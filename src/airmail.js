@@ -7,10 +7,10 @@ import {rideSound} from './rideSound.js'
 // The mail overhead, and whoever is up there for the pleasure of it. Where they
 // are comes from the clock (shared/flights.js), so nothing is sent and nobody
 // sees them anywhere else. Here they get wings, a pilot, a wake and a voice.
-const {hypot,min,max,random,sin,cos,abs}=Math
+const {hypot,min,random,sin,cos}=Math
 const aloft=1900,afloat=520,earshot=430
 const cloth=[0x784532,0x394755,0x516040,0x67445d,0x903b32,0x33635b]
-export function pilotOf(f){
+function pilotOf(f){
  const n=f.id.length*3+f.pilot.length,woman=f.face[0]==='w'
  return {id:-70001-flights.indexOf(f),look:tidyLook({face:f.face,sex:woman?'w':'m',hat:{name:n%2?'peaked':'tuque',tint:0x4a3322},wear:[woman?'blouse':'shirt','trousers','boots','coat'],top:cloth[n%6],bottom:0x33302c,second:0x5a3b22})}
 }

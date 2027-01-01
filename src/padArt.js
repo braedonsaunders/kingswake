@@ -1,4 +1,4 @@
-import {actions,buttonNames,glyph} from './pad.js'
+import {actions,buttonNames} from './pad.js'
 const line=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 export const signs=Object.fromEntries(Object.entries({
  ship:'M3 16h18l-3 4.5H6zM11 3v11M11 4c5 2 7 5 7.5 9H11M9 6.5C7 8.5 5.5 10.500 5 13.500h4',

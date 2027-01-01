@@ -20,7 +20,7 @@ import {
 import { burning } from '../flames.js'
 import { hourOf } from '../../shared/settle/kit.js'
 
-const { PI, sin, cos, abs, min, max, hypot, atan2, floor } = Math
+const {PI,sin,cos,min,max,hypot,atan2,floor}=Math
 
 function makeRng(seed) {
   let s = (seed | 0) || 1
@@ -548,7 +548,7 @@ function sharedCreameryGroundMaterial() {
 //    Building local coords: y = 0 at b._y (-0.95 relative to s.y)
 //    +z = front (downhill toward yard & Highway 535), -z = back (into hillside)
 // ---------------------------------------------------------------------------
-export function buildCreameryStoneHouse(kit, bldg, by) {
+function buildCreameryStoneHouse(kit, bldg, by) {
   const { root, lights, chimneys, ground } = kit
   const W = bldg.w || 11.4
   const D = bldg.d || 8.6
@@ -1157,7 +1157,7 @@ export function buildCreameryStoneHouse(kit, bldg, by) {
 //    Registered as custom prop 'creamery-yard-life'
 // ---------------------------------------------------------------------------
 
-export function buildCreameryYardAndCrowd(kit) {
+function buildCreameryYardAndCrowd(kit) {
   const { root, site: s, ground, lights } = kit
   const baseY = ground(0, 0)
   const host = new T.Group()

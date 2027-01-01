@@ -5,7 +5,7 @@ import {shopHours} from './shops.js'
 import {townKey} from './citizens.js'
 import {rounds,way,streetTime,stopped} from './rounds.js'
 import {weatherAt} from './skies.js'
-const {hypot,atan2,max,min,floor,ceil,cos,sin}=Math,DAY=2400
+const {hypot,atan2,max,min,floor}=Math,DAY=2400
 const plans=new WeakMap(),step=4,easy=1.3,brisk=2.3
 export const downpour=.3
 export const hourOf=time=>{const h=((time%DAY)+DAY)%DAY;return h>2245?h-DAY:h}

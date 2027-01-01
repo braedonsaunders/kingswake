@@ -1,7 +1,7 @@
 // Everything in a harbour that a boat should not go through: piers, stages,
 // whatever stands in the water, and the small boats tied up there.
 import {district} from '../../shared/streets.js'
-const {sin,cos,abs,hypot,ceil,max}=Math
+const {sin,cos,abs,hypot,ceil}=Math
 export function harbourWalls(chart){
  const known=new Map()
  return id=>{

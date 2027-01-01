@@ -1,6 +1,6 @@
 import {route,aloft} from './flight.js'
 import {siteById} from './sites.js'
-const {sin,cos,atan2,min,max,floor,hypot,abs}=Math
+const {sin,cos,atan2,min,max,floor,hypot}=Math
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function curve(points,n=6){
  const out=[],at=i=>points[max(0,min(points.length-1,i))]

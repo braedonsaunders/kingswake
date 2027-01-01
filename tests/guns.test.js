@@ -1,14 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
-import {Vector3,Box3} from 'three'
 import {gunPlay,kicks,spring} from '../src/gunPlay.js'
 import {makeHands} from '../src/hands.js'
 import {acts,poses} from '../src/gunPoses.js'
 import {firearm} from '../src/firearms.js'
 import cast from '../src/gunCast.js'
 import {recipes} from '../shared/workshop.js'
-import {guns,rounds,loadTime,opening} from '../shared/arms.js'
+import {guns,loadTime,opening} from '../shared/arms.js'
 
 // Somebody with a gun and nobody at the other end of the line but the test.
 function shooter(k,loaded=guns[k].holds,more={}){

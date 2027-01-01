@@ -4,7 +4,7 @@ import * as T from 'three'
 import {makeSkiff} from './boats.js'
 import {floorWater,bilgeMaterial} from './webgpu/lakeBilge.js'
 import {bilge} from './webgpu/lakeBucket.js'
-import {hull,seats,scoop,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
+import {hull,seats,scoop,pull,launch,near,ownId,reachable,shallows,slipOf,landing} from '../shared/skiffs.js'
 import {distance} from '../shared/rules.js'
 import {movingSiteById,carrySkiffOnMovingSite,movingSiteTieSpot,isTiedToMovingSite} from '../shared/movingSites.js'
 import {holdTool} from '../shared/kit.js'
@@ -12,7 +12,7 @@ import {pad,cap} from './pad.js'
 // The rowing skiffs, and whoever is in them. The one at the player's own oars is
 // worked out here and told to the lake; all the others are drawn where the lake
 // says, running on a little between one word and the next.
-const {sin,cos,abs,min,max,exp,hypot,atan2,PI,sign}=Math
+const {sin,cos,abs,min,max,exp,hypot,atan2}=Math
 const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
 export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),level=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15

@@ -1,5 +1,4 @@
-import * as T from 'three'
-import {tau,brass,iron,gilt} from './portsMason.js'
+import {tau,iron} from './portsMason.js'
 import {statue} from './beasts.js'
 import {glowball} from './beacons.js'
 import {bell} from './portsTrades.js'
@@ -7,7 +6,7 @@ import {plate,railing,arcs,spot} from './masonry.js'
 import {lathe,hash} from './timbers.js'
 import {boulder,rowboat,log} from './backwoods.js'
 import {keepersOf,tall,onStatue,gallery,steps,bells} from '../shared/siteNarrows.js'
-const {sin,cos,PI,abs}=Math
+const {sin,cos,PI}=Math
 
 export function* ferrymen({b,root,ground,palette,lights,quality}){
  for(const q of keepersOf){

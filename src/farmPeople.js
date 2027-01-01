@@ -1,7 +1,7 @@
 import {stationHand} from './stationHand.js'
 import {familyPose,farmPlan,rounds} from '../shared/farmRounds.js'
 import {absent,reactionAt} from '../shared/citizens.js'
-import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed,farmVoice} from '../shared/farmFolk.js'
+import {family,jobs,jobOf,nextDoor,supper,knocks,hayBed,farmVoice} from '../shared/farmFolk.js'
 import {seeded} from '../shared/rules.js'
 import {DAY} from '../shared/quayRooms.js'
 import {isNight} from '../shared/talk.js'
@@ -12,7 +12,7 @@ import {makeHens} from './farmHens.js'
 // Four people and what they do all day. He splits wood and brings in hay, she
 // has the washing, the well and the garden, the child has the hens, and there is
 // one in the chair on the gallery who has seen all of it before.
-const {sin,cos,atan2,hypot,min,max,floor,abs,PI,exp}=Math,wrap=a=>atan2(sin(a),cos(a))
+const {sin,cos,atan2,hypot,floor,abs,PI}=Math
 const title={man:'Farmer',wife:'The farmer’s wife',elder:'Watching the road',kid:'In charge of the hens'}
 export function makeFarmFolk(root,chart,g,throng,h,others){
  const land=chart.source||chart

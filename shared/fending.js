@@ -6,7 +6,6 @@ import {bridgeTime} from './bridgePlan.js'
 // she is drawn, narrow at the bow, and not as the box she would be sold in. She
 // leans on what she touches, turns off it and slides along it. She does not stop
 // because a corner of the air beside her bow has met a post.
-import {beamOf} from './navy.js'
 import {district} from './streets.js'
 import {sizeOf} from './works.js'
 const {cos,sin,abs,min,max,hypot,round,PI}=Math
@@ -126,5 +125,5 @@ export function fend(list,s,h){
  return met&&{hard,...met}
 }
 // A bump that costs nothing, and one that does.
-export const firm=2.8
+const firm=2.8
 export const bruise=hard=>hard>firm?min(32,.95*(hard-firm)**2+1.5):0

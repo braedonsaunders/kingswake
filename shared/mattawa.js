@@ -4,11 +4,10 @@
 // Survey sources and licence in docs/geography.md and tools/mattawa.py.
 import {relief,reaches} from './mattawaData.js'
 
-const {min,max,abs,floor}=Math
+const {min,max,floor}=Math
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const ramp=z=>ease((z+14000)/4400)*ease((1050-z)/5200)
 export const easternLimit=(z,base)=>base+(53500-base)*ramp(z)
-export const horizon=(x,z)=>x>39000?51200+11200*ramp(z)*ease((x-39000)/9000)-x:51200-abs(x)
 
 let terrain
 export function valley(x,z,ground){

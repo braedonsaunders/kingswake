@@ -49,16 +49,16 @@ import {animalSpec} from '../shared/hunt.js'
 import {initHunt,survey,scatter,hitAnimal} from '../server/hunt.js'
 import {DAY} from '../shared/holds.js'
 
-export const world=new World(undefined,()=>{})
+const world=new World(undefined,()=>{})
 const cityBySite=new Map(cities.map(c=>[c.site,c]))
 // id, the kind of size it is, where its middle is and how far its ground goes.
-export const rows=[
+const rows=[
  ...sites.map(s=>({id:s.id,size:placeSize(s),x:s.x,z:s.z,r:s.r+12,site:s,city:cityBySite.get(s)})),
  ...ports.map(p=>({id:p.id,size:'town',x:p.x,z:p.z,r:220,port:p})),
  ...camps.map(c=>({id:c.id,size:'gang',x:c.x,z:c.z,r:60,camp:c}))
 ]
 // Puts the lake's clock at an hour of a dry day at this place.
-export function at(row,hour){
+function at(row,hour){
  // Dry for an hour before, so nobody is still indoors out of the rain.
  const wet=t=>{const s=weatherAt(t,row.x,row.z);return s.rain>.3||s.storm>.4}
  let day=1
@@ -66,7 +66,7 @@ export function at(row,hour){
  world.w.time=hour*100-620+2400*day
 }
 // Those of this place who can be met now.
-export function about(row){
+function about(row){
  if(row.port)return peopleNear(world,row,row.r).filter(t=>!t.boat&&!t.ship)
  // They are theirs by their key. A wharf can reach past the yard, and
  // whatever drifts is looked for wherever it has got to.
@@ -591,7 +591,6 @@ test('the way in at every open door is clear',()=>{
  assert.ok(doors>250,'doors tried: '+doors)
  ends(barred,0,'open doors barred')
 })
-
 
 // Every animal at every place on the lake comes from the shared animal base
 // (shared/animals.js + server/hunt.js + src/placeAnimals.js): known kind,

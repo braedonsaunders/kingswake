@@ -4,7 +4,8 @@ import {weatherAt} from './skies.js'
 import {family,indoors} from './farmFolk.js'
 const {hypot,PI,atan2}=Math
 // Places in the yard. at and to: where they stand and what they face. by: the way there.
-export const B=(x,z)=>({barn:[x,z]}),W=(x,z)=>({well:[x,z]}),rounds={
+const B=(x,z)=>({barn:[x,z]}),W=(x,z)=>({well:[x,z]})
+export const rounds={
  man:[
   {at:[-5.15,2.3],to:[-6.4,2.2],clip:'chop',prop:'axe',secs:26,by:[B(0,3.4),B(0,7.6),[4.6,1.3],[-2,.6]]},
   {at:[15.5,3.9],to:[17.6,2.5],clip:'lift',prop:null,secs:4.6,by:[[-2,.6],[4.6,1.3]]},
@@ -55,7 +56,7 @@ export function farmPlan(h,f=family(h)){
  }
  const plan={house,kinds,paths,at};plans.set(h,plan);return plan
 }
-export function farmAt(h,id,time,f){
+function farmAt(h,id,time,f){
  if(indoors(time,id==='elder'?130:id==='kid'?-60:0))return
  const {house,kinds,paths}=farmPlan(h,f)
  const as=kinds[id]

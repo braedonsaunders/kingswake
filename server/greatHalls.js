@@ -5,7 +5,7 @@ import {DAY} from '../shared/quayRooms.js'
 
 // What becomes of a visit to the hall at the head of the square.
 const {abs,floor,min}=Math
-export const greatAt=(world,q)=>{
+const greatAt=(world,q)=>{
  const town=townAt(world.atlas,q.x,q.z),l=town?.lots.find(l=>l.great);if(!l)return null
  const at=town.local(q.x,q.z);return abs(at.x-l.x)<l.great.X+.6&&abs(at.z-l.z)<l.d/2+.6&&q.y>l.y-1&&q.y<l.y+4?{town,l,q:l.great,id:town.port.id}:null
 }
@@ -35,6 +35,6 @@ export function greatAction(world,p,a){
  if(a.op==='tune'&&id==='bell'){const first=mine.tune!==today;mine.tune=today;if(first)credit(p,{gold:5});return say('tune',{by:p.id,gold:first?5:0},null)}
 }
 // How many of them somebody has stood in: the rest of what is kept is days.
-export const visited=mine=>Object.keys(mine).filter(k=>k!=='brick'&&k!=='tune').length
+const visited=mine=>Object.keys(mine).filter(k=>k!=='brick'&&k!=='tune').length
 // The House as it stands, with whoever has come in off the lake.
-export function count(v,day){const m=motionOf(day),b=Object.values(v?.by||{});return {ayes:m.ayes+b.filter(k=>k==='aye').length,noes:m.noes+b.filter(k=>k==='no').length}}
+function count(v,day){const m=motionOf(day),b=Object.values(v?.by||{});return {ayes:m.ayes+b.filter(k=>k==='aye').length,noes:m.noes+b.filter(k=>k==='no').length}}

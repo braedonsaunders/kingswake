@@ -158,7 +158,7 @@ export const BEST=3,grades=['','','Fine ','Masterwork ']
 export const gradeOf=(p,k)=>hasArmour(p,k)?Math.min(BEST,+p.gear?.[k]||1):0
 export const titleOf=(p,k)=>{const n=armour[k].name,g=grades[gradeOf(p,k)]||'';return g?g+n[0].toLowerCase()+n.slice(1):n}
 // A better one takes something that is harder to come by, and some of the same stuff again.
-export const betterCost=(k,grade)=>betterOf(armour[k].cost,grade,armour[k].make||k,armour[k].at==='body')
+const betterCost=(k,grade)=>betterOf(armour[k].cost,grade,armour[k].make||k,armour[k].at==='body')
 export const wornOf=(p,at)=>{const k=p.worn?.[at];return isArmour(k)&&armour[k].at===at&&hasArmour(p,k)?k:at==='shield'?'buckler':null}
 const share=(p,k)=>1+.12*(gradeOf(p,k)-1)
 // One piece by itself, as its label has it.

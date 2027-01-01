@@ -8,7 +8,7 @@ import {lathe} from './timbers.js'
 import {yard} from './shipwright.js'
 // Something bought in the street, held up in one hand and got through in three
 // goes, standing where you are.
-const {sin,cos,PI,min,max}=Math
+const {sin,PI,min,max}=Math
 function apple(){const b=new Mason();lathe(b,'plain',0x7a150c,0,-.036,0,[[.0001,.008],[.02,.0],[.034,.012],[.04,.034],[.037,.054],[.024,.068],[.009,.066],[.0001,.06]],20);b.tube('oak',0x4a3422,[[0,.024,0],[.004,.042,.003]],()=>.002,5);b.at(.004,.034,0,.7).face('plain',0x56752e,[0,0,0],[.012,.006,.006],[.026,.004,0],[.012,.004,-.007]);return b.finish(yard())}
 const makes={
  stew(){const o=provision('stew');o.scale.setScalar(1.36);o.position.y=.12;return o},

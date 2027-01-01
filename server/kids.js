@@ -3,10 +3,10 @@ import {store,give} from './goods.js'
 import {whereIs,lengthOf,partOf,span,hours,DAY} from '../shared/holds.js'
 import {kidNames,roomForKids,comings,fostered,words,tag,finds} from '../shared/kids.js'
 import {doorway} from '../shared/foundation.js'
-import {distance,seeded} from '../shared/rules.js'
+import {distance} from '../shared/rules.js'
 import {stepOf} from '../shared/rooms.js'
 import {log,lift} from './townLife.js'
-const {min,max,hypot,sin,cos,floor,round,atan2,PI,random}=Math
+const {min,max,hypot,sin,cos,floor,round,PI,random}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)],first=q=>q.n.split(' ')[0]
 export function child(world,c,A,at,B){
  const {w}=world,{d}=c,kids=d.kids??=[],taken=new Set([...d.folk,...kids].map(first)),kinds=['lad','lass','cub','lass'].filter(k=>kidNames[k].some(n=>!taken.has(n)));if(!kinds.length)return null

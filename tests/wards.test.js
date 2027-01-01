@@ -7,7 +7,7 @@ import {World} from '../server/world.js'
 import {revision} from '../shared/wards.js'
 
 const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
-const {sin,cos,hypot,PI}=Math
+const {sin,cos,hypot}=Math
 
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
 function streets(d){

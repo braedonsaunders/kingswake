@@ -15,7 +15,7 @@ const base=o=>({
 })
 const up=(to,say,first)=>[{say:say+' (The first one is free.)',need:{not:'flown'},flag:'flown',fly:to,sound:'burner'},{say:say,need:{flag:'flown',lacks:'wing'},cost:{gold:6},fly:to,sound:'burner'},{say:say,need:{keep:'wing'},fly:to,sound:'burner'}]
 const board=o=>({id:'board',x:1.8,z:20.2,y:.62,reach:1.5,label:'Look into the basket',read:['The basket',o]})
-export const westair=base({
+const westair=base({
  id:'westair',name:'Hobb’s Balloon',x:-21975,z:-547,yaw:45*rad,
  line:'It is a very large bag of hot air, and it belongs to his brother Hobb, and he will tell you all about it.',
  talk:'A man at West Reach with one eyebrow',
@@ -34,7 +34,7 @@ export const westair=base({
   board('Wicker, and a brass ring, and a hook with nothing on it. Somebody has scratched three names on the rail with a knife, one under the other, in the same handwriting. <b>HOBB</b>. <b>LUCIEN</b>. <b>OZIAS</b>. The last S is backwards.')
  ]
 })
-export const roundair=base({
+const roundair=base({
  id:'roundair',name:'Lucien’s Balloon',x:-33972,z:-1338,yaw:105*rad,
  line:'The same bag of hot air, in blue. Lucien would like it noted that his is the taller.',
  talk:'A blue balloon at Round Bay',
@@ -54,7 +54,7 @@ export const roundair=base({
   board('Very clean. There is a cushion. There is a small framed notice, facing inwards, which says <b>I TOLD YOU TO HOLD ON</b>.')
  ]
 })
-export const eastair=base({
+const eastair=base({
  id:'eastair',name:'Ozias’s Balloon',x:41441,z:1388,yaw:30*rad,
  line:'Ozias went to the far end of the lake to get away from his brothers, and then he built exactly what they have.',
  talk:'A green balloon at Callander',

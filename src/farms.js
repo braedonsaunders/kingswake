@@ -1,13 +1,13 @@
 import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {atmosphere} from './portsAir.js'
-import {straw,shapes,singles,house,barn,shed,oven,well,far,wagon} from './farmYard.js'
+import {straw,shapes,singles,house,barn,shed,oven,well,far} from './farmYard.js'
 import {yardOf} from './farmLife.js'
 import {wearFarm,overgrowFarm} from './trodden.js'
 import {makeFarmFolk} from './farmPeople.js'
-import {homeAt,homeNear,lotHas,yardAt,taken,fetched} from '../shared/farms.js'
+import {homeAt,lotHas,yardAt,taken,fetched} from '../shared/farms.js'
 import {jobs,pickings,mowPoint,reach as arms,homeById,family,farmVoice} from '../shared/farmFolk.js'
-import {lotAt,wide,deep} from '../shared/farmland.js'
+import {wide,deep} from '../shared/farmland.js'
 
 // Farm country. Rails, stooks and haycocks are drawn by the hundred around the
 // eye. A farm is walls and a roof until somebody comes near enough to be asked in.

@@ -3,7 +3,11 @@ import {violin} from './errands.js'
 const {PI}=Math
 // How a thing is held: by what (a hand or the chest), at which point of it, and
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
-export const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
+const R=0
+export const L=1
+const CHEST=2
+export const HEAD=3
+const palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
 // Boarding weapons run along -Z, unlike the farm tools. Their wedge
 // is above the haft on the rack and below it on the downward cut.
 export const weaponRoll={boardingaxe:PI}

@@ -12,10 +12,7 @@
 // 9. wheelbarrowGraniteCairn: Ancient iron-wheeled barrow tipped upright in a granite ring overflowing with goldenrod & brass tripod.
 // 10. copperFoghornTripod: Tall cedar tripod near the 56 m Hwy 654 bridge with coiled brass hand-bellows foghorn & red windsock.
 import * as T from 'three'
-import {
- addPart,mergeParts,beamGeo,onKitClose,
- sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
-} from './stopArt.js'
+import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial} from './stopArt.js'
 import {addPineLog,addPineStump} from '../settle/pineLogs.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {addBatch,chainTurn,makeBox,makeCyl,sharedWildRock,rockGeo,flushPine} from './northKit.js'

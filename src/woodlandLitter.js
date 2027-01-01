@@ -7,7 +7,7 @@ import {reserved} from '../shared/grove.js'
 import {leafy,sward} from './foliage.js'
 import {paint,stroke,tau,windy} from './wildPlants.js'
 
-const {sin,cos,abs,min,max}=Math
+const {sin,cos,abs,min}=Math
 const {smoothstep}=T.MathUtils
 
 export function litter(){

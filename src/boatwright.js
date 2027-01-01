@@ -1,6 +1,6 @@
 import {ride} from './webgpu/lakeMotion.js'
 import * as T from 'three'
-import {Mason,sides,tau,iron,brass} from './portsMason.js'
+import {Mason,sides,tau,iron} from './portsMason.js'
 import {yard,band,moulding,lathe,slab,ringed,sailcloth,canvasFor,tether,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
 import {hang,turns} from './cordage.js'
 import {burning} from './flames.js'
@@ -139,7 +139,7 @@ export function oar(b,from,to,{flat=[0,1,0],r=.021,wide=.075}={}){
 
 // A lateen, set and drawing on its long yard. The cloth is a sheet of points
 // with both faces, sewn in panels and bent to the yard by its robands.
-export function lateen(b,{mast,height,yard:len,dye,trim}){
+function lateen(b,{mast,height,yard:len,dye,trim}){
  const tip=[0,height-.1,mast+len*.5],tack=[0,height-len*.63,mast-len*.52],on=t=>mix(tack,tip,t)
  b.tube('oak',oiled,[0,.25,.5,.75,1].map(on),t=>.052*(1-.5*abs(2*t-1)**1.5),10)
  b.tube('oak',dark,[on(.36),on(.64)].map(p=>add(p,[-.05,.02,0])),.03,8)

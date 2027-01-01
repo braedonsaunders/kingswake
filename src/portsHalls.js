@@ -1,11 +1,11 @@
-import {sides,soot,oak,honey,iron,brass,granite,tau} from './portsMason.js'
+import {sides,oak,honey,iron,brass,granite,tau} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {plan,relief,riddles} from '../shared/quayRooms.js'
 import {shell} from './portsInn.js'
 import {kinds,hanging,between} from './portsInnLooks.js'
 import {fielded} from './portsTrades.js'
 import {wrought,worn} from './portsIronwork.js'
-import {moulding,lathe,band,scale} from './timbers.js'
+import {moulding,lathe} from './timbers.js'
 import {picture,rug} from './prints.js'
 import {has,high} from './props.js'
 
@@ -190,7 +190,7 @@ function scalesSmall(b,{q,X,Z,w,rng,ceiling}){
  for(const f of sides){const m=b.at(f*(X-.0),0,0,-f*PI/2);m.tube('brass',wrought,[[0,2.05,-.0],[0,2.2,.06],[0,2.24,.2],[0,2.2,.28]],.011,6);m.lamp(0,2.2,.28,.62,{a:f,glow:1.5})}
 }
 // --- Where it is all written down -----------------------------------------------------
-export function sheet(b,x,y,z,a,k,s=1,lean=0){
+function sheet(b,x,y,z,a,k,s=1,lean=0){
  const w=.34*s,h=.5*s,m=b.at(x,y,z,a)
  for(const f of sides){
   const g=f>0?m:m.at(0,0,0,PI);g.face('lime',paper,[-w/2,-h,.002+lean],[w/2,-h,.002+lean],[w/2,0,.002],[-w/2,0,.002],.97)

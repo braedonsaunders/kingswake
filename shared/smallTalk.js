@@ -327,7 +327,6 @@ export const again={
   about:['It’s sand and cinders all the way out, and it moves. Every spring the end of the spit’s in a new place and Old Kitto has to walk further to complain about it. Those little humps in the water are Toba’s Islands. Shallow all round. There’s good eating in the weed there, perch as long as your hand, if you can get by the pike.',
    'I asked Edra where the iron comes from and she took me out in a boat with a compass on her knee. Halfway across, it swung right round and pointed down. There’s an island sits on the stuff. Iron Island. She said, remember that the next time you trust a needle. Then she let me row home without one.']}
 }
-export const states=['any','rain','night']
 // Which line somebody has for you now. `n` is how often the two of you have
 // spoken; `had` keeps rain and night to one telling a visit.
 export function sayAgain(id,role,n,{rain=false,night=false,had}={}){

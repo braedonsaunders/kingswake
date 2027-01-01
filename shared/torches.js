@@ -1,10 +1,10 @@
 // A torch hangs on whatever wall there is: rock, a palisade or the inside of a
 // house. The point aimed at, and the way the wall faces, are all it needs.
 import {structureCollision} from './rules.js'
-const {abs,sin,cos,atan2,round,hypot,max,min,PI}=Math
+const {abs,sin,cos,atan2,round,hypot,PI}=Math
 const near=(b,x,z)=>b.done&&b.kind!=='torch'&&abs(b.x-x)<14&&abs(b.z-z)<14
 // What is solid here: true for rock, the building for a wall, or nothing.
-export function firm(chart,builds,x,y,z){
+function firm(chart,builds,x,y,z){
  if(chart.solid?.(x,y,z))return true
  for(const b of builds)if(near(b,x,z)&&structureCollision(b,{x,y,z,posture:2}))return b
 }

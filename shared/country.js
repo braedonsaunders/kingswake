@@ -9,8 +9,8 @@ import {cragRise,isRough,rimEdge} from './crags.js'
 import {field} from './field.js'
 
 export const covers=['forest','marsh','swamp','fen','bog','field','meadow','thicket','rock','beach','road']
-export const soils=['none','rock','sand','clay','gravel','peat','till']
-export const waterKinds=['Lake','Pond','River','Beaver pond','Reservoir','Bog pool']
+const soils=['none','rock','sand','clay','gravel','peat','till']
+const waterKinds=['Lake','Pond','River','Beaver pond','Reservoir','Bog pool']
 const {floor,min,max,abs,sqrt}=Math
 const nx=5120,nz=2304,step=20,hx=nx*step/2,hz=nz*step/2
 const plane=(nx>>2)*(nz>>2)

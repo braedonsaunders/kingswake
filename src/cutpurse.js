@@ -11,7 +11,7 @@ import {single,has} from './props.js'
 import {rogues,cries,pages,held,grab,empty} from '../shared/cutpurse.js'
 import {townAt} from '../shared/lakeside.js'
 import {lawAt} from '../shared/lawPlaces.js'
-import {words,feel} from './pad.js'
+import {feel} from './pad.js'
 import {culprits,wet,itch,thanks} from '../shared/pillory.js'
 import {visage} from './visages.js'
 const {sin,cos,PI,abs,min,max,hypot,atan2,exp,random,round}=Math

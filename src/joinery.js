@@ -5,13 +5,12 @@ import {mayBuild} from '../shared/stores.js'
 import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
-import {nearestDoor,furnishingClear,panels,paints,materials,wallMats,roofMats,quote,costOf,frameCoords,lift,line as wallLine,slotFor,edges,floorSlot,levelOf,turned,isLong,storeys,storeyNames,floors,roofGuess,roofLevel,fitOf,bays,inTheWay,nextEmptyEdge} from '../shared/joinery.js'
+import {nearestDoor,furnishingClear,panels,paints,wallMats,roofMats,quote,frameCoords,lift,line as wallLine,slotFor,edges,floorSlot,levelOf,turned,isLong,storeys,storeyNames,floors,roofGuess,roofLevel,fitOf,bays,inTheWay,nextEmptyEdge} from '../shared/joinery.js'
 import {panelModel,fitPanels} from './carpentry.js'
 import {furniture,extents} from '../shared/workshop.js'
 import {groundUnder} from '../shared/lakeside.js'
 import {roomNews,nearHouse} from '../shared/rooms.js'
 import {houses} from './houseRooms.js'
-import {pad} from './pad.js'
 export function houseDoor(g,send){
   const target=nearestDoor(g.w.province.builds,g.walker,seesDoor)
   if(!target)return null
@@ -20,13 +19,11 @@ export function houseDoor(g,send){
   return [door.open?'Close door':'Open door',()=>send('joinery',{id:b.id,rev:b.joinRev,slot,kind:'toggle'})]
 }
 
-
 // A foundation is one thing, whatever it is made of.
-export const bases={deck:'Foundation',piles:'Foundation',block:'Foundation',brick:'Foundation'}
+const bases={deck:'Foundation',piles:'Foundation',block:'Foundation',brick:'Foundation'}
 export const footings={deck:['Timber',0xa87848],piles:['Trestle',0x7d5433],block:['Stone',0x9b968a],brick:['Brick',0x9a5a42]}
 const all=g=>g.w.province.builds
 const decks=g=>all(g).filter(b=>b.kind==='deck'&&Math.hypot(g.walker.x-b.x,g.walker.z-b.z)<=43)
-const $=id=>document.getElementById(id)
 const groupOf=h=>h.base?'base':panels[h.kind][1]
 // One key for each trade. The same key again takes the next piece of its kind.
 export const trades=[

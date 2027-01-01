@@ -5,7 +5,7 @@ import {streetTime,stopped} from './rounds.js'
 import {reactionAt} from './citizens.js'
 import {isNight} from './talk.js'
 import {boathouse as B,fry,dockTop,lodge} from './siteCamp.js'
-import {hall,fountain} from './siteHaven.js'
+import {hall} from './siteHaven.js'
 import {stand} from './archery.js'
 import {pavilion as P} from './siteArchery.js'
 import {stage as S} from './siteMusic.js'
@@ -18,7 +18,6 @@ export const DAY=2400
 const face=(x,z,tx,tz)=>atan2(tx-x,tz-z)
 const hSeed=str=>{let n=2166136261;for(let i=0;i<str.length;i++)n=Math.imul(n^str.charCodeAt(i),16777619);return (n>>>0)%65521}
 const rnd=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
-const wrap=a=>atan2(sin(a),cos(a))
 
 // Floor evaluation matching shared/sites.js so elevated decks, porches and
 // ramps resolve cleanly without a circular import.
@@ -54,7 +53,7 @@ export function floorLocal(site,x,z,refY=0,step=.68){
 
 // Low roofs, tents, awnings and porches in site-local space. Each entry returns
 // the underside ceiling height in site-local y (above s.y) if (x,z) lies under it.
-export function siteCanopies(site){
+function siteCanopies(site){
  const out=[]
  if(site.land?.big){
   if(site.awning)out.push({name:'awning',x:site.counter,z:3.6,w:3.86,d:2.9,h:(u,v)=>abs(v)>1.28?2.19:2.86-abs(v)/1.38*.49})
@@ -974,4 +973,3 @@ export function wireSiteMarks(sites){
   }
  }
 }
-export {wrap}

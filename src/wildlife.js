@@ -19,7 +19,7 @@ import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {seasonAt} from '../shared/season.js'
 
-const {sin,cos,PI,hypot,atan2,min,max,abs,floor}=Math
+const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
 const voices={loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}

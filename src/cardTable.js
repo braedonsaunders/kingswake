@@ -2,13 +2,13 @@ import './cards.css'
 import {cards,waters,strengths,totals,canPlay,count,legalDeck,deckMin,deckMax,starter} from '../shared/cards.js'
 import {rivals,rivalAt,seatOf} from '../shared/rivals.js'
 
-const {min,max,round,abs}=Math,wait=ms=>new Promise(r=>setTimeout(r,ms))
+const {min,max,abs}=Math,wait=ms=>new Promise(r=>setTimeout(r,ms))
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const kinds={boat:'M3 15h18l-3 5H6zM12 3v10M12 4l6 8h-6zM11 6l-5 6h5z',beast:'M4 19c0-6 3-9 8-9s8 3 8 9M8 10 6 4l5 5M16 10l2-6-5 5',folk:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 21c0-5 3-8 7-8s7 3 7 8',turn:'M13 2 5 14h6l-2 8 9-13h-6z'}
 const names={boat:'Boat',beast:'Creature',folk:'Somebody',turn:'Played, and gone'}
 const pips=c=>'<u>'+[0,1,2].map(w=>`<i class="w${w} ${c.at.includes(w)?'on':''}"></i>`).join('')+'</u>'
 const face=(id,big)=>{const c=cards[id];return `<div class="face front ${c.gold?'gold':''} ${c.k==='turn'?'turn':''}"><img src="/art/cards/${id}.webp" alt="" draggable="false"><svg viewBox="0 0 24 24"><path d="${kinds[c.k]}"/></svg>${c.w?`<b>${c.w}</b>`:''}<span class="${c.n.length>24?'long':''}">${c.n}</span>${pips(c)}</div>`}
-export const cardHTML=(id,extra='')=>`<div class="tc still ${extra}" data-id="${id}"><div class="in">${face(id)}</div></div>`
+const cardHTML=(id,extra='')=>`<div class="tc still ${extra}" data-id="${id}"><div class="in">${face(id)}</div></div>`
 const about=id=>{const c=cards[id];return `<em>${c.gold?'Gold · ':''}${names[c.k]} · ${c.at.length===3?'any water':c.at.map(w=>waters[w]).join(' or ')}</em><h3>${c.n}</h3>${c.rule?`<p class="rule">${c.rule}</p>`:''}${c.gold?'<p class="rule">Nothing can touch it, for good or ill.</p>':''}<p class="say">${c.say}</p>`}
 
 // A whole evening's cards: sitting down, the game itself, and what is in the deck.

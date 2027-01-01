@@ -17,16 +17,13 @@
 //      gleaming brass Dominion Survey Benchmark ("ACTUAL MILE ZERO -> 40 FT EAST"), brass blasting
 //      horn post, roadside timber signboard, stacked ashlar blocks & Shield granite boulders.
 import * as T from 'three'
-import {
- addPart,mergeParts,beamGeo,onKitClose,
- sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
-} from './stopArt.js'
+import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial} from './stopArt.js'
 import {weathered,block} from '../wildRocks.js'
 import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
-const {PI,sin,cos,abs,max,min}=Math
+const {PI,sin,cos,min}=Math
 
 let _shedWallMat=null,_shedFloorMat=null
 let _obeliskTex=null,_tallyTex=null,_botch1Tex=null,_botch2Tex=null,_botch3Tex=null

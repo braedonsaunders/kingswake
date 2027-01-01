@@ -83,7 +83,7 @@ import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
 import {guard as sentry} from '../shared/guard.js'
-import {mates,whereabouts,apart,shipmates,aboard} from '../shared/crewmates.js'
+import {mates,whereabouts,apart,aboard} from '../shared/crewmates.js'
 import {rememberView,showView} from './lastView.js'
 import {watchLoading} from './loading.js'
 import {quiet} from './quiet.js'
@@ -1988,4 +1988,3 @@ function offline(){
  }
  setTimeout(listen,mending?3000:700)
 }
-

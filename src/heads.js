@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
-import {heads,facesFor} from './kinds.js'
+import {heads} from './kinds.js'
 import {unfold} from './tailor.js'
 import {crowdFace} from './webgpu/livingCrowd.js'
 import {loadKtx2Progressive} from './ktxStream.js'
@@ -44,4 +44,3 @@ export function crowdHeads(l,book,caps,lifts){
  material.kw=crowdFace(book,t,per,LONG,sheet,manes,caps,lifts)
  return {geometry,material,head:{far,level:l,sheet,manes,caps,lifts,keys:[]}}
 }
-export {facesFor}

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {model,release} from './workshopArt.js'
 import {easel} from './easel.js'
 import {whenReady} from './props.js'
-import {furniture,extents,limit,snap} from '../shared/workshop.js'
+import {extents,limit,snap} from '../shared/workshop.js'
 import {at,local} from '../shared/foundation.js'
 
 // Product studies, thumbnails and the room cutaway, on the shared easel.

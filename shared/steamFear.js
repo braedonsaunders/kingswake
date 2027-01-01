@@ -1,12 +1,12 @@
-import {places,floorY} from './steamLife.js'
-import {Y0,plank,sheer,pacing,unwalled,standing} from './steamDeck.js'
+import {floorY} from './steamLife.js'
+import {Y0,plank,sheer,pacing,unwalled} from './steamDeck.js'
 import {chartDeck,wayTo} from './deckChart.js'
 // What the passengers of a steamer do when somebody has a sword out. Where each
 // of them has got to follows from the moment it began, so that everybody aboard
 // sees the same person behind the same funnel, and the server knows it as well.
-const {hypot,abs,max,atan2,floor,PI}=Math
+const {hypot,abs,max,atan2,PI}=Math
 export const boards=chartDeck({start:{x:5.75,z:plank.z,y:Y0},pacing,unwalled})
-export const seated=new Set(['sit','dine'])
+const seated=new Set(['sit','dine'])
 // Most get down. Some put their hands up. A good third run, and one in ten has
 // something to say about it.
 export const temper=p=>p.nerve<.3?'duck':p.nerve<.5?'hands':p.nerve<.88?'run':'brave'

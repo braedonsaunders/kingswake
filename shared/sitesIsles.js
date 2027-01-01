@@ -1,9 +1,9 @@
 // Places out along the lake that are mostly a story and a view.
-const {PI,sin,cos}=Math
+const {PI,sin}=Math
 
 // --- La Vase. A fort in the mud at the west end of the portage, still held.
 export const fort={w:36,d:30,gate:3.4}
-const F=fort,wall=(x,z,w,d)=>({x,z,w,d,y:0,top:4.6})
+const wall=(x,z,w,d)=>({x,z,w,d,y:0,top:4.6})
 export const lavase={
  id:'lavase',name:'Fort La Vase',kind:'Ruined fort',big:true,view:1500,far:'Broken palings standing in the mud',tall:9,
  line:'It has been abandoned for a hundred and sixty years. It is also fully manned.',
@@ -50,7 +50,6 @@ export const lavase={
 }
 
 // --- The great sturgeon on Sandy Island.
-export const fish={from:-21,to:15,head:19}
 export const spine=x=>({y:3.4+3.3*Math.exp(-(((x-3)/12.5)**2))-1.5*Math.max(0,(-x-9)/12)**1.3-.9*Math.max(0,(x-9)/6),z:-3+1.6*sin(x*.09+.4)})
 export const sturgeon={
  id:'sturgeon',name:'The Sandy Island Sturgeon',kind:'Bones on a beach',big:true,view:1900,far:'Something enormous lying on the beach',tall:9,

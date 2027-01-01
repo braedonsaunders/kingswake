@@ -8,7 +8,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI,isCurtain,bump} from './streamQueue.js'
 
 // Populated at build time by tools/packPlugin.mjs: { [relPath]: [cutByte, drop, origSize] }
-export const ktxCuts=/*__KW_KTX_CUTS__*/{}
+const ktxCuts=/*__KW_KTX_CUTS__*/{}
 
 const CACHE_NAME='kw-ktx-v1'
 let cachePromise=null

@@ -3,7 +3,7 @@ import {makePerson} from './people.js'
 import {dressed,present} from './figures.js'
 import {likeness} from './visages.js'
 
-const {sin,cos,atan2,abs,max,min,sqrt,floor,PI}=Math
+const {sin,cos,atan2,abs,max,min,floor,PI}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(b,v))
 const ease=x=>{const k=clamp(x);return k*k*(3-2*k)}
 

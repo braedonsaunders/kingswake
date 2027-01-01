@@ -2,7 +2,7 @@
 // stands until it is sold, and what there is to know about it. A horse is sold
 // out of a stall and a car out of a garage. Nothing is for sale in a street.
 import {spots} from './waySpots.js'
-const {sin,cos,PI,floor,abs}=Math
+const {sin,cos,PI,floor}=Math
 // The hide and the mane of every coat but the first, which is how they come.
 export const coats={bay:null,chestnut:[[.4,.16,.06],[.36,.17,.07]],black:[[.026,.025,.028],[.012,.012,.014]],grey:[[.47,.48,.49],[.17,.17,.18]],dun:[[.46,.33,.17],[.045,.032,.024]],cream:[[.7,.57,.38],[.78,.69,.54]],liver:[[.115,.058,.036],[.07,.036,.022]],roan:[[.33,.25,.24],[.055,.04,.038]]}
 export const paints={green:0x164340,red:0x7a1f1c,blue:0x1f3a63,cream:0xd8c79a,plum:0x4a2340,black:0x20242a,yellow:0xc9962c,teal:0x265d63,slate:0x4b5c6e,ochre:0xb56b2a,navy:0x1d3454}

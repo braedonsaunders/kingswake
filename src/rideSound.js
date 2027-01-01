@@ -4,7 +4,7 @@ import {rideSurface} from './rideSurface.js'
 const hoof={board:'hoof-board',snow:'hoof-snow',water:'step-shallow',dirt:'hoof',road:'hoof-road'}
 // What a vehicle sounds like while it goes: the engine at its own speed, wheels
 // on what they roll over, hooves in time with the legs, and the wind past it all.
-const {abs,min,max}=Math
+const {abs,min}=Math
 export function rideSound(g){
  const layers=new Map();let beat=0,foot=0
  function layer(k){

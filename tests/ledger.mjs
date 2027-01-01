@@ -8,7 +8,7 @@ const v=await voyage('ledger',({w,p,ashore})=>{
  Object.assign(p.goods,{wood:37,stone:15,food:16,ore:5,cloth:4,fish:2,grain:7,shot:9,tools:3})
  p.gold=190
 },{width,height,framed:true,options:{uiSize:+process.env.SCALE||100},init:fakePad})
-const {frame:f,snap}=v,{press,down,push}=thumbs(f,snap)
+const {frame:f,snap}=v,{press,down}=thumbs(f,snap)
 const leaf=()=>f.evaluate(()=>document.querySelector('#ledger .active')?.dataset.leaf)
 const check=async label=>{
  await wait(280)

@@ -1,5 +1,5 @@
-import {band,lathe,norm,tau,soul,canoe,paddlers,WOOD,DARK,PALE,SOOT,STEEL,RED,CREAM,GREEN,ROOF,GLASS,NAVY,SNOW} from './echoKit.js'
-const {sin,cos,PI,abs,min,max,hypot,pow,sqrt,round,floor}=Math
+import {band,lathe,norm,tau,soul,canoe,paddlers,WOOD,DARK,SOOT,STEEL,RED,CREAM,GREEN,ROOF,GLASS,NAVY} from './echoKit.js'
+const {sin,cos,PI,min,max,hypot,pow,round,floor}=Math
 
 // The boats that really worked this lake, to their real lengths. Bow at -Z.
 const shape=(L,B,{free=1.1,rise=.9,full=.3,stern=.7,low=-.6}={})=>({

@@ -1,4 +1,4 @@
-import {Mason,sides,soot,oak,honey,iron,brass,lime,gilt,tau} from './portsMason.js'
+import {Mason,sides,oak,honey,iron,lime,gilt,tau} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {band,moulding,scale,norm} from './timbers.js'
 
@@ -11,7 +11,6 @@ const wares={
  rook:'arms',white:'candles',crown:'silver',bell:'bowls',pine:'baskets',
  tarn:'fish',drift:'cloth',ash:'arms'
 }
-const ale=[0x33675c,0xae5529,0x56888c,0x644054]
 const dyes=[0xbb4128,0xe5a636,0x70934a,0xe07429,0x682a3c,0x37828b]
 const harvest=['fruit','bread','fish','jars','cloth','candles','bowls','baskets']
 

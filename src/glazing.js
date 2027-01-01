@@ -53,7 +53,7 @@ function leaded(quarries,clear){
   }
  }
 }
-export const glassTime=t=>{clock.value=t%3600}
+const glassTime=t=>{clock.value=t%3600}
 export function glazing({name,color=0xffffff,emissive=0,clear=false,quarries=[5.6,3.7]}){
  const m=new T.MeshStandardMaterial({name,color,emissive,vertexColors:true,roughness:.08,metalness:0})
  if(clear){m.transparent=true;m.side=T.DoubleSide;m.forceSinglePass=true;m.depthWrite=false}

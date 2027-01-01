@@ -3,7 +3,7 @@ import {isles} from './manitou.js'
 // The Manitou Islands, and what is the matter with them. A burned hotel, five
 // holes in a rock, a mine that filled up, and twenty-nine cottages nobody
 // stayed in. The lake runs in under all of it.
-const {PI,sin,cos,atan2}=Math
+const {PI,sin,cos}=Math
 
 // --- The hotel on the neck of the big island
 export const chimneys=[{x:-11.5,z:-15.5,h:10.6},{x:-.6,z:-16.5,h:7.2},{x:12.4,z:-14.5,h:11.8}]
@@ -14,7 +14,7 @@ export const doctor={x:-22.5,z:20.5,y:-.5}
 export const box={x:3.6,z:27.2,y:-.75}
 export const skiff={x:-14.6,z:66,a:.4}
 const seen='isle-lung'
-export const grand={
+const grand={
  id:'grand',name:'The Grand Manitou',kind:'Burned hotel',big:true,view:1500,far:'Three chimneys, and no house',tall:13,
  line:'Hot baths. Dancing nightly. No vacancies, and nobody in.',
  rumour:'There are five islands out in the middle that nobody will sleep on. There was a hotel there, once. If you go, do not take anything, and do not say anything about it that you would not say to its face.',
@@ -98,7 +98,7 @@ const hear={
  fiddler:['The Fiddler','Three bars of a waltz, very wet. Then the same three bars. Whoever is playing has never got as far as the fourth.<br><br>It comes from the <b>west</b>, along the shore, where the hotel was.','Nothing. Somewhere, somebody has finally been allowed to sit down.'],
  caller:['The Caller','This is the smallest one. Nothing comes out of it at all, for some time.<br><br>Then it says your name.<br><br>It says it the way that you are called in to supper.','It is very quiet. You have the feeling that it is being polite.']
 }
-export const voices={
+const voices={
  id:'voices',name:'The Speaking Holes',kind:'Throat of a volcano',big:true,view:1500,far:'Steam, from a bare rock with nobody on it',tall:14,
  line:'Five holes. Five voices. Somebody has been trying to get your attention.',
  rumour:'There is a rock at the end of Great Manitou with holes in it that talk. My uncle rowed past it once. He rowed past it <i>very</i> well.',
@@ -119,9 +119,10 @@ export const voices={
 }
 
 // --- The mine on Newman Island that filled up
-export const pit={r:8,fall:6,y:-7.5},pump={x:1.5,z:2.6},shed={x:-21,z:9,a:.35,w:4.4,d:3.6,y:.12,top:2.6,doors:[{side:'f',at:.4,w:1.2}]}
+const pit={r:8,fall:6,y:-7.5}
+export const pump={x:1.5,z:2.6},shed={x:-21,z:9,a:.35,w:4.4,d:3.6,y:.12,top:2.6,doors:[{side:'f',at:.4,w:1.2}]}
 const S=room(shed)
-export const crater={
+const crater={
  id:'crater',name:'Number One Shaft',kind:'Drowned mine',view:1300,far:'A headframe, leaning over a hole',tall:15,
  line:'They went down four hundred feet to see what was there. Then the lake came to see what they were doing.',
  rumour:'There was a mine on one of the Manitous. They never took a single load out of it. It fell in on a Sunday, with everybody at dinner, and that is the only luck anybody ever had out there.',
@@ -147,7 +148,7 @@ export const cabin={x:-22,z:-13,a:.08,w:6.4,d:5,y:.4,top:2.6,doors:[{side:'f',at
 export const house={x:-4.6,z:25.5,w:7.4,d:9.4,y:-.85}
 export const frame={x:24,z:-10,a:-.14,w:7,d:5.4}
 const C=room(cabin),H=house
-export const lots={
+const lots={
  id:'lots',name:'Calder Island Estates',kind:'Twenty-nine cottages',view:1100,far:'A row of numbered stakes, and one roof',tall:8,
  line:'Every lot was sold. Then every lot was sold again.',
  rumour:'Somebody sold cottages on one of the Manitous. Twenty-nine of them, in one summer. By the fall you could have had the lot for a sandwich.',
@@ -170,7 +171,7 @@ export const lots={
 }
 
 // --- What it says on every one of them
-export const notices=isles.map(o=>({id:'notice-'+o.id,name:'Notice',kind:'Notice',build:'notice',secret:true,isle:o.id,view:320,x:o.board[0],z:o.board[1],y:o.board[2],yaw:o.board[3],r:5,tall:3,talk:'A notice',line:'',far:'A board on a post',
+const notices=isles.map(o=>({id:'notice-'+o.id,name:'Notice',kind:'Notice',build:'notice',secret:true,isle:o.id,view:320,x:o.board[0],z:o.board[1],y:o.board[2],yaw:o.board[3],r:5,tall:3,talk:'A notice',line:'',far:'A board on a post',
  clear:[{x:0,z:0,r:1.2},{x:0,z:2.6,r:3,lawn:true}],floors:[],solids:[{x:0,z:0,w:1.9,d:.24,y:-1,top:2.4}],
  marks:[{id:'board',x:0,z:.9,y:0,reach:2.6,label:'Read the notice',read:['Notice','<b>PERSONS ARE ADVISED NOT TO LAND ON, CAMP ON, BUILD ON, OR SPEAK ILL OF THESE ISLANDS.</b><br><br>By Order.<br><br>'+o.pencil]}]}))
 export const manitou=[grand,voices,crater,lots,...notices]

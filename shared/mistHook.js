@@ -2,9 +2,9 @@
 // The Mist-Hook Fog Rendezvous (an uncharted open-water gathering that only
 // exists in dense lake fog, about once every three real hours of play).
 
-const {sin,cos,atan2,hypot,min,max,floor,PI}=Math
+const {sin,cos,hypot,min,max,floor,PI}=Math
 
-export const MIST_ID='mist-hook'
+const MIST_ID='mist-hook'
 export const MIST_X=21200
 export const MIST_Z=4200
 
@@ -16,9 +16,9 @@ export const MIST_GATHER_SECS=180   // 3 min: boats glide in one by one out of t
 export const MIST_PEAK_SECS=540     // 9 min: full ring lashed around the bell-float
 export const MIST_DISPERSE_SECS=180 // 3 min: bell tolls dismissal, boats cast off & vanish
 export const MIST_HORN_EXTEND=120   // +2 min held in fog when two players sound the twin horns
-export const MIST_SMELL_LEAD=900    // 15 min pre-warning smell of pine-pitch, wet wool & lamp-oil
-export const MIST_FOG_INNER=240     // Full whiteout radius around the rendezvous
-export const MIST_FOG_OUTER=560     // Outer edge where the fog bank tapers smoothly to clear air
+const MIST_SMELL_LEAD=900    // 15 min pre-warning smell of pine-pitch, wet wool & lamp-oil
+const MIST_FOG_INNER=240     // Full whiteout radius around the rendezvous
+const MIST_FOG_OUTER=560     // Outer edge where the fog bank tapers smoothly to clear air
 
 const clamp=(v,a=0,b=1)=>max(a,min(b,v))
 const smooth=(v,a,b)=>{const k=clamp((v-a)/(b-a));return k*k*(3-2*k)}

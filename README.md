@@ -4,7 +4,9 @@ A first-person survival, building and sailing game for one to six players, playe
 
 ![A paddle steamer of the Thripp Line at dusk](docs/pictures/steamer.jpg)
 
-The king has died without an heir, the roads to the capital are closed, and everybody who can carry something has taken to the water. You have a small ship called Daybreak and 80 kilometres of lake.
+The village on the south shore is burned and its people are gone. You have a canoe, 80 kilometres of lake, and seven peoples between you and whoever took them.
+
+> The lake is being rebuilt as a grounded high fantasy on the `next` branch. What that will be is in [the design](docs/design.md). The list and pictures below show the version that is being played now.
 
 - **The real lake.** The shoreline, islands, land heights and depths come from [public survey data](docs/geography.md), one metre in the game for each metre on the lake.
 - **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
@@ -132,7 +134,7 @@ QUALITY=high TRIPS=west-market,deep-forest node tools/frames.mjs
 
 ## Credits
 
-[Renderer, tools, fonts, art and survey licences](docs/licences.md) · [WebGPU requirements and returning players](docs/webgpu.md)
+[Renderer, tools, fonts, art and survey licences](docs/licences.md) · [Graphics](docs/graphics.md)
 
 Lake, land and depths: contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario) and the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). Full notices are in [docs/geography.md](docs/geography.md).
 

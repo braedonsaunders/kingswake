@@ -3,7 +3,6 @@
 // inn: PORT_ID=west, and AT=x,z,yaw,pitch;x,z,… in the room's own metres.
 import {townSpot} from './townSpot.mjs'
 import {voyage,wait} from './harness.mjs'
-import {ports} from '../shared/harbors.js'
 import {townAt} from '../shared/lakeside.js'
 const part=process.env.PART||'mallet',{atan2}=Math
 process.env.VITE_DIAG='1'

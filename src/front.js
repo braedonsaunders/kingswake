@@ -4,7 +4,7 @@ import {beginTitle,nextTask,endTitle} from './landing.js'
 import {recallView,showView} from './lastView.js'
 import {titleFilm} from './titleFilm.js'
 import {makeAccount} from './account.js'
-import {graphics,loadOptions,saveOptions,slowChip} from './gpu.js'
+import {loadOptions,saveOptions,slowChip} from './gpu.js'
 import {inside} from './zoom.js'
 
 const $=id=>document.getElementById(id)

@@ -211,7 +211,7 @@ export function shopPlan(port,l,row,address){
 
 export const shopDay=time=>Math.floor((time-80)/2400)
 const lots=(n,k)=>14+(n+k.length)%3
-export const shelfCount=(s,o)=>o.k==='ammo'?max(lots(s.n,'powder'),lots(s.n,'shot')):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3
+const shelfCount=(s,o)=>o.k==='ammo'?max(lots(s.n,'powder'),lots(s.n,'shot')):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3
 // Shops store what was sold, not what remains. Keep the fuller shelf
 // even when this port used to receive more of one than the other.
 export function restoreShelves(w){

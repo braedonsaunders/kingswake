@@ -1,5 +1,3 @@
-import {towns,isPort} from './realm.js'
-import {craft} from './traffic.js'
 // What is bought and sold by the lot, on a quay or over the side of a boat, and
 // what the people in the boats have to say for themselves.
 export const lots={wood:{n:50,buy:11,sell:5},stone:{n:50,buy:11,sell:5},ore:{n:20,buy:11,sell:5},food:{n:20,buy:7,sell:3}}
@@ -58,4 +56,3 @@ export const lines={
 const men=['folk-1','folk-3'],ladies=['folk-5','folk-6']
 export const boatVoice=(woman,n)=>(woman?ladies:men)[n%2]
 export const boatCalls=()=>Object.entries(lines).flatMap(([k,list])=>list.flatMap(([text,how],i)=>(k==='own'?[...men,...ladies]:[men[i%2],ladies[i%2]]).map(who=>({who,event:'sea-'+k+'-'+i,text,how}))))
-export const boatName=o=>o.line?.name||craft[o.k].name

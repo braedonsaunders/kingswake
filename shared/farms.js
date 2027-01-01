@@ -1,16 +1,15 @@
 // What stands on the clay plain: the farms along the roads, the rails between
 // the lots, and whatever is out in the fields. One lot looks after itself, its
 // west line and its near end. The country decides where any of it may stand.
-import {lotAt,lotLine,wide,deep,roads,roadGap,mown} from './farmland.js'
+import {lotAt,lotLine,wide,deep,roadGap,mown} from './farmland.js'
 import {seedAt} from './grove.js'
 import {reserveAt} from './reserves.js'
 import {siteCleared} from './sites.js'
 import {clearings} from './clearings.js'
 import {track} from './roads.js'
-const {floor,abs,sin,cos,PI,hypot,min,max,round}=Math
+const {floor,abs,sin,cos,PI,hypot,min,max}=Math
 const roll=(i,j,k)=>seedAt(i*7+k*131,j*11-k*59)/4294967296
 const field=(c,x,z)=>c.country.kind(x,z)===5
-const none=[]
 
 // --- the farm itself ------------------------------------------------------------
 // Around the middle of the yard, +z towards the road. m mirrors the arrangement
@@ -195,7 +194,6 @@ const girth={stook:.62,cock:1.15,scarecrow:.2,plough:.7,wagon:1.25,skep:.34,ston
 // --- walking about in it --------------------------------------------------------
 const box=(u,v,x,z,w,d,r)=>abs(u-x)<w/2+r&&abs(v-z)<d/2+r
 // Walls of the barn round its open doors, in its own frame.
-export const barnDoor={w:3.6,back:1.7}
 const walls=[[-6.7+.1,0,.2,9.4],[6.7-.1,0,.2,9.4],[-4.25,4.6,4.9,.2],[4.25,4.6,4.9,.2],[-3.78,-4.6,5.85,.2],[3.78,-4.6,5.85,.2],[-4.9,-1.35,3.4,6.5],[4.95,-2.6,.12,4],[2.9,-.62,.12,.12],[2.9,-4.5,.12,.12]]
 export function farmBlocked(chart,x,z,y,w){
  if(!chart.country||y<.4)return false

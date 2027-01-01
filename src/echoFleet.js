@@ -1,4 +1,4 @@
-import {lathe,soul,crate,barrel,horse,house,WOOD,DARK,PALE,SOOT,STEEL,RED,CREAM,SNOW,NAVY} from './echoKit.js'
+import {lathe,soul,crate,barrel,horse,WOOD,DARK,PALE,SOOT,STEEL,RED,CREAM,SNOW} from './echoKit.js'
 import {interOcean,gator,booth,belle,tug,chief,cruiser} from './echoShips.js'
 import {soft,bob,H} from './echoScenes.js'
 const {sin,cos,PI,abs,min,max,floor}=Math

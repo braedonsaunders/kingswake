@@ -2,12 +2,7 @@ import * as T from 'three'
 import {iron,brass,sides,tau} from '../portsMason.js'
 import {windAt} from '../../shared/navy.js'
 import {age} from './ironwork.js'
-import {
- addPart,mergeParts,beamGeo,onKitClose,
- sharedMetalMaterial,sharedTimberMaterial,sharedLeatherMaterial,
- sharedCutStumpMaterial,sharedBarberPoleMaterial,sharedMirrorMaterial,sharedPaintedWoodMaterial,
- makeGraniteInstanced,addCastBellParts
-} from './stopArt.js'
+import {addPart,mergeParts,beamGeo,onKitClose,sharedMetalMaterial,sharedTimberMaterial,sharedLeatherMaterial,sharedCutStumpMaterial,sharedBarberPoleMaterial,sharedMirrorMaterial,makeGraniteInstanced,addCastBellParts} from './stopArt.js'
 
 const {sin,cos,min,max,exp,PI}=Math
 const wood=0x8d5732,bark=0x533827,cedar=0xb66f3e,cut=0xd8a15a,red=0xb23322,cream=0xf2e8cf,tar=0x2c2623,stone=0x7c746e,steel=0x9ba3ac

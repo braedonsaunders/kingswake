@@ -7,7 +7,7 @@ import {roleOf} from '../shared/works.js'
 import {size} from '../shared/rules.js'
 const {W,R}=feet,{max,min,abs,hypot,floor}=Math
 const data=new Uint8Array(W*W),map=new T.DataTexture(data,W,W,T.RedFormat);map.magFilter=map.minFilter=T.LinearFilter;map.unpackAlignment=1;map.needsUpdate=true
-export const trodden={treadMap:{value:map},treadAt:{value:new T.Vector4(1e6,1e6,1/W,0)}}
+const trodden={treadMap:{value:map},treadAt:{value:new T.Vector4(1e6,1e6,1/W,0)}}
 let home=null,owner=''
 export const tread={revision:0,cells:new Set()}
 const smooth=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
@@ -81,7 +81,7 @@ export function wearFarm(h){
 }
 export function overgrowFarm(){if(owner.startsWith('farm'))overgrow()}
 // How bare it is at a point, from 0 to 1.
-export function bareAt(x,z){
+function bareAt(x,z){
  if(!home)return 0
  const u=(x-home.x)/home.s+R,v=(z-home.z)/home.s+R,i=floor(u),j=floor(v);if(i<0||j<0||i>=W-1||j>=W-1)return 0
  const f=u-i,g=v-j,k=i+j*W;return ((data[k]*(1-f)+data[k+1]*f)*(1-g)+(data[k+W]*(1-f)+data[k+W+1]*f)*g)/255

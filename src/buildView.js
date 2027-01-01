@@ -24,7 +24,7 @@ export function pinPlan(g){
   s.pin={x,z,tie}
  }
 }
-export function nudge(g,dir){
+function nudge(g,dir){
  const s=g.survey,p=s.pin
  if(!p||p.id!=null)return
  const r=(Math.round(g.walker.yaw*2/Math.PI)+dir)&3

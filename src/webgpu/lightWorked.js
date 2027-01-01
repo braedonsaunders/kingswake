@@ -45,7 +45,7 @@ book.minFilter=book.magFilter=NearestFilter
 book.needsUpdate=true
 const rows=new WeakMap(),turns=Array(tall).fill(null)
 let next=0
-export function rowOf(shots){
+function rowOf(shots){
  if(!shots)return -1
  let row=rows.get(shots)
  if(row===undefined||turns[row]?.deref()!==shots){

@@ -20,7 +20,7 @@ import { skin } from './surfaces.js';
 // View space in decimetres. Every implement shares the same palm centre and
 // handle diameter. Local +Y runs up the haft, -X is the working edge.
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const { sin, cos, PI, abs, pow, max, min } = Math;
+const {sin,cos,PI,abs,max,min}=Math;
 const TAU = 2 * PI;
 const mix = THREE.MathUtils.lerp;
 const smooth = THREE.MathUtils.smoothstep;

@@ -5,11 +5,10 @@ import {boulder,log,rubble,rowboat,dock,cabin,bench,tent,campfire,sign,shingles,
 import {hash,norm,mix,lathe} from './timbers.js'
 import {bough} from './foliage.js'
 import {plant} from './portsGreens.js'
-import {makeFolk} from './folk.js'
 import {makeBeast,known} from './beasts.js'
 import {has} from './props.js'
 import {chessBoard,lureTree} from '../shared/curios.js'
-const {sin,cos,PI,abs,min,max,round,floor,hypot}=Math
+const {sin,cos,PI,abs,min,max,floor,hypot}=Math
 const bone=0xd6d0c6,bark=0xefe6da,daisy=4,hosta=10,foxglove=9,marigold=2,box=14
 
 // A trunk that has had a long life, along points, with stubs and limbs.

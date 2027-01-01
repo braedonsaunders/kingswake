@@ -10,7 +10,7 @@ import {log,peeled,grey} from '../backwoods.js'
 import {has} from '../props.js'
 import {addYardHedgeSegment,addYardShrubInstance,addYardGardenProp} from './yardFoliage.js'
 
-const {PI,min,max,abs,hypot,atan2,round,floor,sin,cos}=Math
+const {PI,min,max,abs,hypot,atan2,round,floor}=Math
 const PALE_COLS=[0xe4dccb,0xd8ceba,0xe9e2d2,0xd0c4ae]
 const WOOD_PALES=[0x948470,0x877864,0x9e8e78,0x7d705d]
 const FIREWOOD_BARK=[0x6a5c4c,0x5d5043,0x756654,0x635547]

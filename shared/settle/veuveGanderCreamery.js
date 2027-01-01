@@ -18,8 +18,8 @@
 //   roadside churn-and-gander iron arch, and 3 punchy Québec-French voices.
 
 export const VEUVE_CREAMERY_ID='veuve-gander-creamery'
-export const VEUVE_CREAMERY_X=-16242
-export const VEUVE_CREAMERY_Z=-15025
+const VEUVE_CREAMERY_X=-16242
+const VEUVE_CREAMERY_Z=-15025
 
 const {sin,cos,abs,max,min,floor,PI}=Math
 

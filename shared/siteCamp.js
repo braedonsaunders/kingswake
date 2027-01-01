@@ -1,4 +1,4 @@
-import {room,block,from} from './plan.js'
+import {room,block} from './plan.js'
 // A fishing camp on Round Bay: lodge, cabins, a boathouse on cribs and
 // something that keeps eating the furniture.
 const {PI}=Math
@@ -10,7 +10,6 @@ export const den={x:-47,z:-57},fry={x:16,z:-13}
 export const dockTop=-.65
 const L=room(lodge),B=boathouse,side=(B.w-B.slip)/2
 const porch={x:0,z:lodge.z+lodge.d/2+1.5,w:14,d:3,y:.32}
-const yes=[{say:'I will keep it in mind.',leave:true}]
 export const camp={
  id:'camp',name:'The Camp',kind:'Fishing lodge',big:true,view:1500,far:'Smoke from a stone chimney',tall:18,
  line:'Cabins, cold water, hot fish. Everybody who comes here once has an opinion about how it used to be.',

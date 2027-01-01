@@ -12,7 +12,7 @@ import {Mason} from './portsMason.js'
 // standing one bends at the neck and the flying one at the shoulder and wrist,
 // all of it in the vertex shader.
 const leave=78,round=210
-const {sin,cos,PI,hypot,atan2,min,max,abs,floor,sqrt,exp}=Math,tau=2*PI
+const {sin,cos,PI,hypot,atan2,min,max,floor,sqrt,exp}=Math,tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t),wrap=a=>atan2(sin(a),cos(a))
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 const forms={

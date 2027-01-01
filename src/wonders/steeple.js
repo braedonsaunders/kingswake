@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sides,brass} from '../portsMason.js'
+import {sides} from '../portsMason.js'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedPaintedWoodMaterial,sharedMetalMaterial,addCastBellParts

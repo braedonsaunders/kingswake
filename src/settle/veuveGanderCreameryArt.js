@@ -30,7 +30,7 @@ import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {isNight} from '../../shared/talk.js'
 
-const {sin,cos,abs,min,max,PI}=Math
+const {sin,cos,abs,min,PI}=Math
 
 const makeRng=seed=>{
  let s=(seed>>>0)||1

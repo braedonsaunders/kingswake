@@ -3,9 +3,9 @@ import * as T from 'three'
 // A body with nobody left in it. Fourteen joints on sticks, thrown by the blow
 // that did it, folded over whatever ground there is, and put back on the bones
 // each frame. What was in the hand comes loose and lands by itself.
-const {max,min,hypot,sqrt}=Math
+const {max,min}=Math
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-const down=V(0,-1,0),ahead=V(0,0,-1),up=V(0,1,0)
+const down=V(0,-1,0)
 const names=['thigh-1','thigh1','arm-1','arm1','head','crown','elbow-1','elbow1','hand-1','hand1','calf-1','calf1','foot-1','foot1']
 const id=Object.fromEntries(names.map((n,i)=>[n,i]))
 const girth=[.115,.115,.1,.1,.09,.1,.05,.05,.04,.04,.065,.065,.07,.07]

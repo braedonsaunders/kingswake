@@ -10,7 +10,7 @@ const near=(x,z)=>{const own=placeAt(x,z,1.2);if(own)return own.name;let best,b=
 const causes={guns:'Broadsides',bow:'Bow guns',fire:'Fire',rock:'The bottom',ram:'Ramming'},crewed={grape:'grape shot',shot:'round shot',deck:'their deck'}
 const advice={guns:q=>q.shots&&q.braced<q.shots/2?'Press B to brace when the lookout calls, and most of it goes into the rail.':'Cross behind her. Nothing on this lake has guns in the stern.',bow:()=>'Get out of the line of her bow. That gun only looks forward.',fire:()=>'Press R to put a fire out. Carpenters at the pumps do it too.',rock:()=>'Pale water on the chart is shallow water. The rocks were here first.',ram:()=>'Turn away from a bow that is pointing at you, or brace for it.'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-export function reckoning(q){
+function reckoning(q){
  if(!q)return ''
  const hull=Object.entries(q.hull).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]),top=hull[0]?.[1]||1;if(!hull.length)return ''
  const lost=Object.entries(q.crew).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]),n=lost.reduce((a,[,k])=>a+k,0),guns=k=>k*2+' guns'

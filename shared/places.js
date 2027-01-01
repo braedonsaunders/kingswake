@@ -11,5 +11,4 @@ export const ranks=[
  {n:110,title:'Lakekeeper',gold:70,marks:90},
  {n:places.length,title:'The Whole Water',gold:150,marks:200}
 ]
-export const rankFor=n=>ranks.filter(r=>r.n<=n).at(-1)
 export const nextRank=n=>ranks.find(r=>r.n>n)

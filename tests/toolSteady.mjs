@@ -1,7 +1,6 @@
 // Far from the middle of the map a tool in the hand must lie as still as near it.
 // Steps of less than a millimetre: whatever moves on the screen is rounding.
 import {voyage,wait} from './harness.mjs'
-import assert from 'node:assert/strict'
 const out={}
 // One place a run: node tests/toolSteady.mjs far
 for(const [name,x,z] of [['middle',null,null],['far',-40140,8339]].filter(o=>o[0]===(process.argv[2]||'far'))){

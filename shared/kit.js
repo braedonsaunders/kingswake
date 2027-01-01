@@ -1,5 +1,5 @@
 import {starter} from './equipment.js'
-import {guns,isGun,loadText} from './arms.js'
+import {guns,loadText} from './arms.js'
 import {suppliesAt} from './stores.js'
 import {tools,names,built,afford} from './rules.js'
 import {supplies as meals} from './meals.js'

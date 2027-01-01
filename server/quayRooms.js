@@ -4,8 +4,8 @@ import {hallOf,shop,boatNames,loads,weighing,tilt,blowing,riddle,riddles,riddlin
 
 // What a visitor does in the room across from the inn. Hands and eyes are the
 // player's own affair. What comes of it, and what it is worth, is settled here.
-const {abs,floor,min,max,round}=Math
-export const hallAt=(world,q)=>{
+const {abs,floor,min,max}=Math
+const hallAt=(world,q)=>{
  const town=townAt(world.atlas,q.x,q.z),l=town?.lots.find(l=>l.hall);if(!l)return null
  const at=town.local(q.x,q.z);return abs(at.x-l.x)<l.w/2+.8&&abs(at.z-l.z)<l.d/2+1.4&&abs(q.y-l.y)<2.5?{town,l,h:hallOf(town.port.id)}:null
 }

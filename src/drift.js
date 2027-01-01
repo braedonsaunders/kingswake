@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {Mason,tau} from './portsMason.js'
-import {boulder,log,rowboat,peeled,grey} from './backwoods.js'
+import {boulder,log,rowboat,grey} from './backwoods.js'
 import {single,has} from './props.js'
 import {makeFolk} from './folk.js'
 import {glowball} from './beacons.js'
 import {drawTreasure} from './treasureMap.js'
-import {hoards,hoardIds,adrift} from '../shared/treasure.js'
+import {hoards,hoardIds} from '../shared/treasure.js'
 import {sites,visited} from '../shared/sites.js'
 import {hash} from './timbers.js'
 const {sin,cos,PI,abs,hypot,min,max}=Math

@@ -1,11 +1,11 @@
 import {give as credit} from './goods.js'
-import {butts,stand,marks,markById,fly,push,rivals,attempt,shown,clear,rank,limit,eyes,quick,most} from '../shared/archery.js'
+import {butts,stand,marks,fly,push,rivals,attempt,shown,clear,rank,limit,eyes,quick,most} from '../shared/archery.js'
 import {bowVelocity} from '../shared/combat.js'
 import {initKit,newItem} from '../shared/kit.js'
 import {tell} from './places.js'
 
 // One shoot at a time. Anybody on the stand when the slate is wiped is in it.
-const {hypot,abs,max,min,round,random}=Math
+const {hypot,max,min,random}=Math
 const near=(q,r=27)=>q&&!q.swim&&hypot(q.x-butts.x,q.z-butts.z-stand.z)<r
 const say=(world,m)=>world.emit({type:'butts',...m})
 export function initArchery(world){
@@ -14,7 +14,6 @@ export function initArchery(world){
 }
 const card=c=>({id:c.id,name:c.name,npc:c.npc||undefined,scores:c.scores,total:c.total})
 const state=s=>({phase:s.phase,mark:s.mark,until:s.until,from:s.from,list:s.list.map(card)})
-export const shootState=world=>world.shoot?state(world.shoot):null
 export function enterShoot(world,p){
  const {w}=world,s=world.shoot
  if(s&&s.phase!=='gather')return 'They are in the middle of one'

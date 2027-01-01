@@ -52,7 +52,7 @@ export function defaultVoice(o={}){
  return (fr?QC_CAST:EN_CAST)[side][h%2]
 }
 
-export const spareRank=f=>/^(?:near\/settle|settle)\/|\/(?:common-|old-|child-|guard-|city-(?:deux|government|glasshouse|bellows|fr-vendor|vendor|fr-shopper|shopper)-|(?:crew|again|deck|rig|helm|cards|cargo|ashore|wages)-)/.test(f)?0:/\/(?:notice-|fire-|flood-|hurt-|alarm|warning)|^(?:drop|door)\//.test(f)?2:/^echo\//.test(f)?3:1
+const spareRank=f=>/^(?:near\/settle|settle)\/|\/(?:common-|old-|child-|guard-|city-(?:deux|government|glasshouse|bellows|fr-vendor|vendor|fr-shopper|shopper)-|(?:crew|again|deck|rig|helm|cards|cargo|ashore|wages)-)/.test(f)?0:/\/(?:notice-|fire-|flood-|hurt-|alarm|warning)|^(?:drop|door)\//.test(f)?2:/^echo\//.test(f)?3:1
 
 // Pick up to 12 general French and 12 general English verified spare clips per speaker.
 export function rankSpares(clips){

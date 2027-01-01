@@ -3,8 +3,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {homecoming} from '../server/homecoming.js'
-import {raid} from '../server/raids.js'
-import {tickHolds} from '../server/holds.js'
 import {outpostError} from '../shared/lakeside.js'
 const X=-18350,Z=2231,{sin,cos,PI,round,floor,min}=Math
 function town(){

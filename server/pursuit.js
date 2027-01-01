@@ -27,7 +27,7 @@ const {abs,min,max,hypot,sin,cos}=Math
 // from their post before they let somebody go who is out of sight. force: how
 // much of a blow they put into it, since up to two stars they mean to take
 // somebody alive and from four they mean to kill. aim: how often a shot tells.
-export const ranks=[
+const ranks=[
  {want:0,blades:0,pause:0,search:0},
  {want:2,blades:1,pause:3,search:120,leash:440,force:.45,aim:.45},
  {want:8,blades:2,pause:4.6,volley:10,search:200,wave:3,leash:560,force:.34,aim:.35},
@@ -39,7 +39,7 @@ export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 
 // How far off somebody standing in the open at noon is picked out.
 const far=72
-export function sees(w,d,g,q,alert,pace=1){
+function sees(w,d,g,q,alert,pace=1){
  const dx=q.x-g.x,dz=q.z-g.z,r=hypot(dx,dz)
  if(q.deck||q.depth>.4||r>far*1.2||abs(q.y-g.y)>12)return false
  const time=w.w.time,v=w.w.province,low=posture(q)

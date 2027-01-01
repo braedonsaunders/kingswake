@@ -42,6 +42,6 @@ export function checkStale(res){
  if(res?.status===404&&res.headers?.get?.('x-kingswake'))notifyStale()
  return res
 }
-export function notifyStale(){
+function notifyStale(){
  onVersionMismatch?.()
 }

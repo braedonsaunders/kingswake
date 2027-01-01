@@ -28,9 +28,3 @@ export function bundleSummary(o){
  const parts=Object.entries(clean).map(([k,n])=>k==='gold'?crowns(n):k==='food'?rations(n):`${n} ${itemName(k)}`)
  return parts.length?parts.join(', '):'Nothing'
 }
-
-export function sameBundle(a,b){
- const ca=cleanBundle(a),cb=cleanBundle(b)
- const ka=Object.keys(ca),kb=Object.keys(cb)
- return ka.length===kb.length&&ka.every(k=>ca[k]===cb[k])
-}

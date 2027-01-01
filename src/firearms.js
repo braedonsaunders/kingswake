@@ -9,7 +9,7 @@ import {asset,checkStale} from './asset.js'
 import {isGun} from '../shared/arms.js'
 import {enqueue,bump,PRI,isCurtain} from './streamQueue.js'
 
-const page=typeof document!=='undefined',racks=new Map(),ownedGuns=new Set(),V=a=>new T.Vector3(...a)
+const racks=new Map(),ownedGuns=new Set(),V=a=>new T.Vector3(...a)
 // Seen from further off only these still move by themselves.
 const loose=new Set(['round','charge','shelll','shellr']),moving=new Set(['blade','rod','lever','barrels','cylinder',...loose])
 let gpu

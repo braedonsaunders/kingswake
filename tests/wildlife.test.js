@@ -1,7 +1,6 @@
 import {signsAround,describeSign,compass} from '../shared/wildSigns.js'
 import {reserveAt} from '../shared/reserves.js'
 import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
-import {windAt} from '../shared/navy.js'
 import * as T from 'three'
 import {makeWildlife} from '../src/wildlife.js'
 import {trackInReach} from '../src/wildSigns.js'

@@ -1,9 +1,9 @@
 import {caves,caveById} from '../shared/caves/index.js'
-import {hollow,caveStep,caveDoorSolid,besideCart} from '../shared/caves/ground.js'
+import {hollow,caveStep,besideCart} from '../shared/caves/ground.js'
 import {railCurve,cartPose,cartDepth,liftLevels,liftY} from '../shared/caves/rails.js'
-import {armCaptain,heavy} from '../shared/heavy.js'
+import {armCaptain} from '../shared/heavy.js'
 import {fighters} from '../shared/combat.js'
-import {posture,eyes} from '../shared/posture.js'
+import {posture} from '../shared/posture.js'
 import {give} from './goods.js'
 import {holdTool} from '../shared/kit.js'
 import {DAY} from '../shared/skies.js'
@@ -15,7 +15,7 @@ export const caveState=(world,id)=>{
  st.lamps??={};st.taken??={};st.doors??={};st.fuses??={};st.pumps??={};st.lifts??={};st.carts??={}
  return book[id]=st
 }
-export function caveLampLit(l,st,now){
+function caveLampLit(l,st,now){
  const v=st?.lamps?.[l.id]
  if(v===0)return false
  if(v>0)return v>now

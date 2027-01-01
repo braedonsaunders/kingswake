@@ -3,8 +3,7 @@
 const {floor,sin}=Math
 export const wide=182,deep=410
 // Every second line across is a road, and every farm lies along one of them.
-export const roads=2*deep
-export const crops=['stubble','wheat','buckwheat','hay','ploughed']
+const roads=2*deep
 const fract=v=>v-floor(v)
 export function lotAt(x,z){
  const u=x/wide+.13*sin(z*.004),v=z/deep,i=floor(u),j=floor(v),h=fract(i*.61803+j*.75488)

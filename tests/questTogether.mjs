@@ -1,7 +1,7 @@
 // One person takes on a side quest; the friend beside them is asked, and joins with one press.
 import assert from 'node:assert/strict'
 import {voyage,known,pulse,wait} from './harness.mjs'
-import {allJobs,resolvePerson,placeById} from '../shared/jobs.js'
+import {allJobs,resolvePerson} from '../shared/jobs.js'
 import '../shared/settle/index.js'
 const job=allJobs().find(j=>j.title==='The Missing Lot-Stake'),g=resolvePerson(job.giver,job._place,900)
 const v=await voyage('quest-together',({world,p,w})=>{

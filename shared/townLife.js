@@ -1,12 +1,12 @@
 // What keeps a town of one's own from running by itself: what it burns, what
 // it wears out, what is on the table, what somebody would like today, and what
 // two of them have fallen out over. Both sides read this. The server decides.
-import {holdAt,traits,DAY,partOf,span,hours} from './holds.js'
+import {DAY,partOf,span,hours} from './holds.js'
 const {min,max,round,floor}=Math
 
 // ---- Wood on the fire, edges on the tools ----------------------------------
 // Timber in a day and a night, for everything that is kept burning.
-export const burns={camp:3,home:3,kitchen:5,smithy:6,tavern:6}
+const burns={camp:3,home:3,kitchen:5,smithy:6,tavern:6}
 const words={camp:'The founding fire',home:'Stoves at home',kitchen:'The bread oven',smithy:'The forge',tavern:'The tavern hearth'}
 const isA=(b,k)=>b.kind===k||b.as===k
 export function fuelOf(done,folk){
@@ -20,7 +20,7 @@ const working=hours.rest+DAY-hours.work
 // Timber a second, at this hour.
 export const burning=(fuel,time)=>{const day=partOf(time)==='work';let n=0;for(const f of fuel)if(!!f.night!==day)n+=f.n/(day?working:DAY-working);return n}
 // How keen the tools are, and what that does to the work.
-export const edges=[[66,'Keen',1],[36,'Good enough',.94],[14,'Dull',.8],[0,'Blunt',.62]]
+const edges=[[66,'Keen',1],[36,'Good enough',.94],[14,'Dull',.8],[0,'Blunt',.62]]
 export const edgeOf=n=>edges.find(([k])=>n>=k)
 export const hone={ore:3,wood:2,gain:65}
 // Crowns and rations for a night nobody will forget, and for sending word.
@@ -57,7 +57,7 @@ export function feelings(q,s,time){
 export const goalOf=list=>max(5,min(100,32+list.reduce((n,o)=>n+o.n,0)))
 
 // ---- What the market may take ----------------------------------------------
-export const keepers={wood:40,stone:30,food:30,ore:12}
+const keepers={wood:40,stone:30,food:30,ore:12}
 export const keepOf=(d,k)=>d.keep?.[k]??keepers[k]??0
 
 // ---- Asked for today -------------------------------------------------------

@@ -5,8 +5,8 @@ export const layout={jump:0,dodge:1,interact:2,wheel:3,prev:4,next:5,guard:6,att
 export const actions={jump:'Jump',dodge:'Dodge  ·  hold crouch',interact:'Use, talk, reload',wheel:'Wheel  ·  tap for hands',prev:'Previous  ·  hold arms',next:'Next tool',guard:'Aim, guard',attack:'Strike, shoot, work',book:'Inventory',menu:'Pause',run:'Run',scope:'Heavy, arrows, spyglass',food:'Eat',survey:'Build',map:'Map',quests:'Quests'}
 export const stickName=n=>n==='L3'?'LS':n==='R3'?'RS':n
 export const buttonNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','Up','Down','Left','Right']
-let settings={},now=0,index=-1,device=null,moved=0,travel=0,travelAt=0
-const b=Array(17).fill(false),stale=Array(17).fill(false),lastHeld=Array(17).fill(0),value=Array(17).fill(0),since=Array(17).fill(0),spent=Array(17).fill(true),tapped=Array(17).fill(-1e9),axes=[0,0,0,0]
+let settings={},now=0,index=-1,device=null,travel=0,travelAt=0
+const b=Array(17).fill(false),stale=Array(17).fill(false),lastHeld=Array(17).fill(0),value=Array(17).fill(0),since=Array(17).fill(0),spent=Array(17).fill(true),tapped=Array(17).fill(-1e9)
 // Drivers that have never heard of the standard layout number things their own
 // way. This is the usual one for a pad on Linux, and for old ones elsewhere.
 function read(c){
@@ -106,7 +106,6 @@ const keys={
 }
 keys.swim={...keys.foot,X:'B'}
 const lookup=k=>(keys[lastContext]||keys.foot)[k]??(lastContext==='fish'&&(buttonNames.includes(k)||k==='LS'||k==='RS')?k:k==='D-pad'?'Pad':null)
-export const forKey=k=>lookup(k)
 const arms={Up:'M10 3.4h4v5h-4z',Down:'M10 15.6h4v5h-4z',Left:'M3.4 10h5v4h-5z',Right:'M15.6 10h5v4h-5z'}
 export function glyph(n){
  if(arms[n])return `<svg viewBox="0 0 24 24"><path class="q" d="M9 2.4h6V9h6.6v6H15v6.6H9V15H2.4V9H9z"/><path class="z" d="${arms[n]}"/></svg>`

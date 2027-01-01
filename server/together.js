@@ -2,7 +2,7 @@ import {sameCompany} from '../shared/jobs.js'
 
 // People who do a thing together have both done it. The clan says who belongs
 // together, and the shore says who was there.
-export const standing=p=>p.travel||(p.ship?.active?p.ship:null)
+const standing=p=>p.travel||(p.ship?.active?p.ship:null)
 export function beside(world,p,r=60,at=standing(p)){
  if(!at)return []
  return [...world.active.values()].filter(o=>{

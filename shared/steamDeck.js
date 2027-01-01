@@ -13,7 +13,8 @@ export const guards=[[-10.6,-4.5],[4.5,9.6]],guardX=6.95
 export const main={x:3.2,z0:-10.2,z1:16},office={z0:-10.05,z1:-5.3,door:[-9.0,-7.7]}
 export const prom={x:4.75,z0:-12.2,z1:17},saloon={x:3.1,z0:-8.7,z1:11.5,door:.72}
 export const roof={x:4.6,z0:-10.4,z1:12.7},house={x:1.55,z0:-9.7,z1:-6.9,door:.5}
-export const stacks=[[-1.35,-5.55],[1.35,-5.55]],stackR=.66
+export const stacks=[[-1.35,-5.55],[1.35,-5.55]]
+const stackR=.66
 // foot, head: [z, y]; x0, x1 how wide.
 export const stairs=[
  {x0:-.62,x1:.62,foot:-15.9,head:-12.2,y0:sheer(-15.9),y1:Y1},
@@ -131,7 +132,7 @@ export const lay=B=>-(8.1+B/2)
 // Drawn solid geometry of a Thripp steamer in her local frame (bow -z, starboard +x, water 0).
 // Open rails, doorways and open windows stay clear so shots stop only on drawn hull, decks, walls and houses.
 const openWin=(v,mid,hw,y,sill,head)=>abs(v-mid)<hw&&y>sill&&y<head
-export function steamSolid(x,y,z,pad=0){
+function steamSolid(x,y,z,pad=0){
  const ax=abs(x)
  // Below-deck hull and solid main-deck bulwark ring (open inside the deck).
  if(z>=-23.4-pad&&z<=23+pad&&y>=-1.35-pad){

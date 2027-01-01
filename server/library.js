@@ -4,7 +4,7 @@ import {createReadStream,existsSync,readFileSync,statSync} from 'node:fs'
 import {readdir,readFile} from 'node:fs/promises'
 import {extname,join,resolve,sep} from 'node:path'
 
-export const types={
+const types={
  '.ktx2':'image/ktx2','.json':'application/json','.bin':'application/octet-stream',
  '.glb':'model/gltf-binary','.m':'application/octet-stream','.html':'text/html',
  '.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp',

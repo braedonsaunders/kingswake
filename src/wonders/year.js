@@ -1,16 +1,11 @@
 import * as T from 'three'
 import {instanceIndex,float,uniform,smoothstep,mix,vec3} from 'three/tsl'
-import {Mason,sides,iron,brass} from '../portsMason.js'
+import {Mason,sides,iron} from '../portsMason.js'
 import {band,norm} from '../timbers.js'
 import {inDays,yearOf,gooseFlight,smeltWave,iceChannel,berryFlush,boxAuction,iceSing} from '../../shared/wonders.js'
 import {weathered,rockMaterial} from '../wildRocks.js'
 import {skin} from '../surfaces.js'
-import {
- cutIceMaps,cutIceBlockGeo,cutIceBankGeo,makeStaticCutIceMaterial,
- lowbushBlueberryGeo,roundBerryClusterGeo,
- makeDullBrassMaterial,makeTinBerryPail,makeSteelyardRig,makeFoldedPicnicBlanket,
- makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo,iceLanternSnowGlowTexture
-} from './yearArt.js'
+import {cutIceMaps,cutIceBlockGeo,cutIceBankGeo,makeStaticCutIceMaterial,lowbushBlueberryGeo,roundBerryClusterGeo,makeTinBerryPail,makeSteelyardRig,makeFoldedPicnicBlanket,makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo,iceLanternSnowGlowTexture} from './yearArt.js'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedMetalMaterial,sharedTimberMaterial,sharedBrickMaterial,
@@ -18,7 +13,6 @@ import {
 } from './stopArt.js'
 
 const {cos,sin,atan2,PI,max,min,abs,sqrt}=Math
-const black=0x221f1a,tin=0xa7a99f,brick=0x853927
 
 // Maple evaporator arch: hand-laid weathered fire-brick masonry furnace, hammered galvanized-tin
 // boiling pan with corrugated divider baffles, glossy rippling amber maple syrup & creamy boiling
@@ -475,7 +469,7 @@ export function skein(kit,pr){
 // ── Night Smelt Dip (pike-rapids-mill, days 46-53) ──────────────────────────
 // Overhanging cedar lantern davits, warm river light pool, animated willow
 // dip-net, and a single-draw InstancedMesh of flashing silver smelt driven by
-// smeltWave(time) with WebGL + WebGPU TSL tail wiggle.
+// smeltWave(time) with a tail wiggle.
 let smeltGeo
 function smeltShape(){
  if(smeltGeo)return smeltGeo
@@ -1710,7 +1704,6 @@ export function berryPicnic(kit,pr){
   if(berries.instanceColor)berries.instanceColor.needsUpdate=true
  }
 }
-
 
 // ── Parish Box Social (st-rochs-folly, days 62-69) ──
 // Single-draw woven-cloth fluttering bunting pennants across the chapel forecourt,

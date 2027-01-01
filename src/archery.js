@@ -1,6 +1,6 @@
 import './archery.css'
 import * as T from 'three'
-import {butts,stand,marks,markById,file,along,far,push,most,rivals,rank,shown,calls} from '../shared/archery.js'
+import {butts,stand,marks,markById,file,along,far,push,most,rivals,rank,calls} from '../shared/archery.js'
 import {windAt} from '../shared/navy.js'
 const {sin,cos,PI,abs,min,max,round,hypot,atan2,exp}=Math
 const dyes={osgood:0xe0a83c,pim:0x5fc07a,peverell:0xf4efe0},mine=0xe2452c,others=0x4ba3e0

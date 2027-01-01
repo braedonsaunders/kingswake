@@ -69,7 +69,7 @@ export function mineralAt(x,z,roll){
 
 // Invented folded seams. Sample the same fold for a chip in the wall
 // and for the miner's reward. Small offshoots continue across tile edges.
-export const strata=['Soil','Clay','Broken rock','Granite','Gneiss']
+const strata=['Soil','Clay','Broken rock','Granite','Gneiss']
 export const horizons=[.55,1.8,6,55]
 export const layerAt=depth=>depth<horizons[0]?0:depth<horizons[1]?1:depth<horizons[2]?2:depth<horizons[3]?3:4
 export const mineralsBelow=['ore','soapstone','garnet','nickel']
@@ -91,7 +91,7 @@ export const deepFinds={
  wheelstone:{name:'Garnet wheelstone',base:185,weight:8,depth:150,from:'Red garnet seams below 150 m'},
  concentrate:{name:'Nickel concentrate',base:220,weight:8,depth:250,from:'Brassy flecks below 250 m'}
 }
-export const richStones=['','mouldstone','wheelstone','concentrate']
+const richStones=['','mouldstone','wheelstone','concentrate']
 export const richBand=y=>y< -250?3:y< -150?2:y< -60?1:0
 export const rockName=(depth,y)=>depth<8||y>=-60?strata[layerAt(depth)]:['','Soapstone schist','Garnet gneiss','Black gneiss'][richBand(y)]
 

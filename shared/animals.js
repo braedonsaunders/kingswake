@@ -23,8 +23,6 @@ export const ANIMAL_KINDS={
  cat:   {name:'Cat',   hp:10,body:[.11,.22,.36],head:[.20,.34,.09],walk:.75,run:4.6,shy:0,r:2.8,size:1,sound:null,meat:0,returnAfter:DAY}
 }
 
-export const PLACE_BEAST_KINDS=new Set(Object.keys(ANIMAL_KINDS))
-
 export function placeAnimalId(siteId,b,index=0){
  return siteId+'.beast.'+(b?.id||(b?.kind||'beast')+'.'+index)
 }

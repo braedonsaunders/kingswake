@@ -2,7 +2,7 @@ import * as T from 'three'
 import {burning} from './flames.js'
 import {flock} from './gulls.js'
 
-const gullFrustum=new T.Frustum(),gullProj=new T.Matrix4(),gullWorld=new T.Sphere()
+const gullFrustum=new T.Frustum(),gullProj=new T.Matrix4()
 
 // Everything that burns or smokes in one ward.
 export function atmosphere(fx){

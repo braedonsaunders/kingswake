@@ -1,10 +1,10 @@
-import {ships,shipOf,line} from './steamers.js'
+import {ships,shipOf} from './steamers.js'
 import {Y0,Y1,Y2} from './steamDeck.js'
 import {shores} from './realm.js'
 import {hourOf} from './attend.js'
 // Who lives and works aboard the Thripp steamers, what they say, and what the
 // purser would rather they did not.
-const {floor,abs,sin}=Math
+const {floor,sin}=Math
 export const DAY=2400,today=t=>floor(t/DAY)
 export const words=['nought','one','two','three','four','five','six','seven','eight','nine']
 const roll=(a,b,n)=>{let h=Math.imul(a*131+b*7919+17,2654435761)>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return (h>>>0)%n}
@@ -13,7 +13,7 @@ const roll=(a,b,n)=>{let h=Math.imul(a*131+b*7919+17,2654435761)>>>0;h^=h>>>15;h
 export const numbers=(id,time)=>{const n=shipOf.get(id).n,d=today(time);return [0,1,2].map(i=>1+roll(n*3+i,d,9))}
 export const inBox=(id,time)=>60+roll(shipOf.get(id).n+400,today(time),9)*5
 // He sits over his books for a while and then has a walk round the deck.
-export const round=132,sits=78
+const round=132,sits=78
 export function purser(id,time){
  const t=((time+shipOf.get(id).n*37)%round+round)%round
  if(t<sits)return {in:true,x:-1.92,z:-7.65,a:-Math.PI/2,left:sits-t}
@@ -129,7 +129,7 @@ export const panic={
 }
 export const dry='“You have had it. I have nothing left but opinions.”'
 // The night’s supper, at the long table. It costs a crown less than an inn.
-export const supper=2,held=8,whistles=20
+export const supper=2,whistles=20
 export const cries={hove:name=>`The ${name} has stopped her engines`,off:'All ashore that is going ashore!',town:id=>shores[id].name+'! '+shores[id].name+', next landing!'}
 // Places to be. The first few of each are always taken; the rest fill up by day.
 const out=[];const add=(x,z,l,a,clip,kind='any')=>out.push({x,z,l,a,clip,kind})
@@ -149,7 +149,7 @@ export const crew={
 }
 // They have both packed for two. A ticket holder can finish the errand
 // on another crossing of the same ship, even if supper has come and gone.
-export const sandwiches=[
+const sandwiches=[
  {role:'aunt',label:'Take a sandwich to the fiddler',hint:'A lady has a parcel in the saloon, up the forward stairs.',text:'She has cut it into fiddler’s fingers. Take it aft, past the dining tables.'},
  {role:'fiddler',label:'Give him the sandwich',hint:'The fiddler is aft, beyond the dining tables.',text:'Without missing a beat he hands you a parcel from under his hat. For the lady in the saloon.'},
  {role:'aunt',label:'Give her the fiddler’s parcel',hint:'Take the parcel back to the lady in the saloon.',text:'Another sandwich. She has cut his into fingers. He has cut hers into little hearts. She gives you one.'}
@@ -162,7 +162,7 @@ const lot=(a,b,c)=>{let h=Math.imul(a*73856093^b*19349663^c*83492791,2654435761)
 const spell=t=>{let n=7;for(const c of t||'')n=(n*31+c.charCodeAt(0))%9973;return n}
 const sorts=['goodwife','merchant','elder','maid','clerk','crone','sailor','lord','abbess','goodwife','rover','maid','smith']
 const full=h=>h>1430||h<330?.16:h<480?.5:h>1230?.72:.8
-export const dancing=(hour,loud)=>hour>1040&&hour<1540&&!loud
+const dancing=(hour,loud)=>hour>1040&&hour<1540&&!loud
 export function roster(id,s,time,{loud=false,most=1e3}={}){
  const n=shipOf.get(id).n,hour=hourOf(time),day=today(time),to=spell(s.port||s.to),want=full(hour),out=[]
  for(let i=0;i<places.length+dancers.length&&out.length<most;i++){
@@ -172,4 +172,3 @@ export function roster(id,s,time,{loud=false,most=1e3}={}){
  }
  return out
 }
-export {line}

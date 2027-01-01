@@ -10,7 +10,7 @@ import {keepOf} from '../shared/townLife.js'
 import {reach,layOfLand,landOf,isKind} from '../shared/holds.js'
 import {load,parcel,packed,berths,townId,isTown,townOf,sendable,fetchable,purseLeft,spare,routeError,loadOf,reckon,bounds,priceOf,asksFor,givesFor,forSale,wantedNow,makes,makeError,madeAt} from '../shared/routes.js'
 import {bySleigh} from '../shared/layUp.js'
-import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
+import {whereBarge,farthest,pace,stay} from '../shared/barges.js'
 import {holdHere,cargoNames} from '../shared/goods.js'
 import {icon} from './icons.js'
 import {capacity,spaceFor} from './marketBook.js'
@@ -24,7 +24,7 @@ const winds=['north','north-east','east','south-east','south','south-west','west
 const bearing=(a,b)=>winds[(round(atan2(b.x-a.x,a.z-b.z)/(PI/4))+8)%8]
 // One press moves to the next of these, so nobody has to press forty times.
 const shares=[.3,.4,.5,.6,.7,.8,.9,1,1.1,1.25,1.5,1.75,2,2.5,3,4]
-export const rungs=k=>{const [low,high]=bounds(k);return [...new Set(shares.map(f=>max(low,min(high,round(wares[k].base*f)))))]}
+const rungs=k=>{const [low,high]=bounds(k);return [...new Set(shares.map(f=>max(low,min(high,round(wares[k].base*f)))))]}
 const amounts=[0,10,20,40,60,100,150,200,300,400,600,800,1000,1500,2000,3000,5000]
 const above=(l,n)=>l.find(r=>r>n),below=(l,n)=>l.findLast(r=>r<n)
 

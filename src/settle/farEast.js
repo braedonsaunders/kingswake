@@ -161,7 +161,7 @@ function drawMilkTrough(kit,pr){
  }
 }
 
-export const models={
+const models={
  'ice-chute':drawIceChute,
  'parasol-stand':drawParasolStand,
  'parasol-arch':drawParasolArch,

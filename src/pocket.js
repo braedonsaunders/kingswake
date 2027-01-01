@@ -7,7 +7,7 @@ import {ammo,isThrown} from '../shared/weapons.js'
 // knowing. Beyond that it counts whatever the thing in your hands uses up, and
 // says nothing about the rest: that is what the pack is for.
 const round=Math.round
-export const eatable=['food','stew',...Object.keys(dishes)]
+const eatable=['food','stew',...Object.keys(dishes)]
 export const picture=k=>`<img alt="" draggable="false" src="/art/gear/${k}.webp">`
 const uses={axe:['wood'],pick:['stone','ore'],shovel:['stone'],hammer:['wood','stone','ore']}
 const words={wood:'Timber',stone:'Stone',ore:'Iron',ammo:'Ammo'}

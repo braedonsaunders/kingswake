@@ -3,7 +3,7 @@ import {leaveLoot} from './loot.js'
 import {flights,flightOf,flightAt,falling,mended,ahead} from '../shared/flights.js'
 // Who has shot at the mail, and what came of it. Where a plane is needs no
 // writing down (shared/flights.js). Only the holes in it do.
-const {max,min,hypot,sin,cos,sign,round,abs}=Math
+const {max,hypot,sin,cos,sign,round,abs}=Math
 const whole=150,range=420
 // Her body and wings, and whoever sits in her, as things that stop a ball.
 export function outline(o){

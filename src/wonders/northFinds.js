@@ -9,17 +9,11 @@
 // 6. bearProofMailbox: 4.2 m sky-high stenciled "R.R. #3" tin mailbox, too-short ladder, postman's wooden stilts, poke-broom, claw marks & pulley flag (no sign panel).
 // 7. fenceGateNoFence: Monumental granite piers & white five-bar gate with red rail-stenciled "SHUT GATE", heavy padlock & chain standing alone in open grass.
 import * as T from 'three'
-import {
- addPart,mergeParts,beamGeo,onKitClose,
- sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial,sharedMirrorMaterial
-} from './stopArt.js'
+import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial,sharedMirrorMaterial} from './stopArt.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {addBatch,chainTurn,makeBox,makeCyl,sharedWildRock,rockGeo,makeTex,attachPlane} from './northKit.js'
 
 const {PI,sin,cos}=Math
-const _texCache=new Map()
-let _wildRockMat=null
-const _rockGeos=new Map()
 
 // 1. THE MOOSE VANITY MIRROR (Hwy 17 North, -12059, -17711) - zero sign panel!
 export function mooseVanityMirror(m,far,kit){

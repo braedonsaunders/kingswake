@@ -3,11 +3,11 @@
 import {World} from '../server/world.js'
 import {tickHolds} from '../server/holds.js'
 import {outpostError,nearbyGround} from '../shared/lakeside.js'
-import {plans,structureCollision,distance,inside} from '../shared/rules.js'
-import {newcomer,whereIs,DAY,span} from '../shared/holds.js'
+import {structureCollision,distance,inside} from '../shared/rules.js'
+import {newcomer,whereIs,DAY} from '../shared/holds.js'
 import {homes} from '../shared/homes.js'
 import {roleOf} from '../shared/works.js'
-const {sin,cos,PI,round,hypot,floor,abs}=Math
+const {sin,cos,PI,round,floor}=Math
 export function crowded(seed=1,folk=42,X=-18350,Z=2231){
  let n=seed*7919;Math.random=()=>((n=n*48271%2147483647)/2147483647)
  const world=new World(undefined,()=>{}),p=world.add('k','Tester'),v=world.w.province

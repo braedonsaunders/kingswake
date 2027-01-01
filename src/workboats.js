@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
-import {single,has} from './props.js'
 import {lathe,moulding,scale,wale,rail,hash} from './timbers.js'
 import {yard,oiled,dark,cream,tarred} from './shipwright.js'
 import {engineRoom,wheelhouse} from './engineRoom.js'
@@ -9,7 +8,7 @@ import {loadOf,holdLimit} from '../shared/goods.js'
 // What the boats that work for a living carry besides sails: a hold with the lid
 // off, and for two of them a boiler, a funnel and a wheel on either side.
 const {sin,cos,PI,min,max,round,abs,ceil}=Math
-const X=[1,0,0],black=0x24211f
+const black=0x24211f
 // --- The hold ------------------------------------------------------------------
 // A coaming high enough to stop a cow, and whatever she has aboard stacked in it
 // for everybody to see.

@@ -8,7 +8,7 @@ import {district} from '../shared/streets.js'
 import {attend} from '../shared/attend.js'
 import {actor} from '../src/portsCitizens.js'
 import {makeBustle} from '../src/bustle.js'
-import {makeShelter} from '../src/shelter.js'
+import {makeShelter} from '../shared/shelter.js'
 const chart=loadAtlas(),step=+(process.env.STEP||1),end=+(process.env.END||2400),start=+(process.env.START||0)
 for(const id of (process.env.TOWNS||'west,cairn,bell').split(',')){
  const d=district(chart,chart.ports.find(p=>p.id===id)),people=[],vendors=vendorsOf(d)

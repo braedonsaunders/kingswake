@@ -12,7 +12,7 @@ function smooth(p,n=14){
 }
 export const track=smooth(marks)
 const run=[0];for(let i=1;i<track.length;i++)run.push(run[i-1]+hypot(track[i][0]-track[i-1][0],track[i][1]-track[i-1][1]))
-export const length=run.at(-1)
+const length=run.at(-1)
 export const stop=run[5*14]
 function along(s){
  let i=1;while(i<run.length-1&&run[i]<s)i++

@@ -3,10 +3,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {inside,plans,size} from '../shared/rules.js'
-import {footing,grading} from '../shared/foundation.js'
+import {plans,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {townAt,outpostError} from '../shared/lakeside.js'
+import {townAt} from '../shared/lakeside.js'
 import {reserveAt} from '../shared/reserves.js'
 import {siteAt} from '../shared/sites.js'
 

@@ -16,7 +16,7 @@ const able=(o,p)=>o!==p&&o.hp>0&&!o.down&&!o.soar&&!o.flight&&!!o.travel&&!!p.tr
 // the lines are still fast. They can climb over again.
 const alongside=(o,p)=>o!==p&&o.hp>0&&!o.down&&!o.soar&&!o.flight&&!o.travel&&!!p.travel?.deck?.hull&&o.ship===p.ship&&!!p.ship?.board
 const far=(o,p)=>o.travel?hypot(o.travel.x-p.travel.x,o.travel.z-p.travel.z):call
-export const helper=(world,p)=>[...world.active.values()].filter(o=>able(o,p)||alongside(o,p)).sort((a,b)=>far(a,p)-far(b,p))[0]
+const helper=(world,p)=>[...world.active.values()].filter(o=>able(o,p)||alongside(o,p)).sort((a,b)=>far(a,p)-far(b,p))[0]
 // True if they are down and not gone.
 export function goDown(world,p){
  if(!p||p.hp>0||p.down)return !!p?.down
@@ -34,7 +34,7 @@ function carried(world,p){
  carry(world,p)
  for(const o of world.active.values())if(o!==p)world.msg(aboard?p.name+' was thrown back aboard '+p.ship.name:'The ferryman has taken '+p.name+' home','',o.id)
 }
-export function up(world,p,by){
+function up(world,p,by){
  delete p.down;p.hp=max(p.hp,spent);p.stamina=100
  for(const o of new Set([p,p.travel]))if(o)o.safe=world.w.time+3
  world.emit({type:'fallen',op:'up',id:p.id,name:p.name,by:by?.id||0,helper:by?.name||''})

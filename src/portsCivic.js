@@ -1,6 +1,6 @@
 import {hallOf} from '../shared/quayRooms.js'
 import * as T from 'three'
-import {Mason,sides,tau,granite,soot,oak,honey,brass,gilt,lime,iron} from './portsMason.js'
+import {Mason,sides,soot,oak,honey,gilt,lime} from './portsMason.js'
 import {flag} from './portsStreet.js'
 import {booth,memorial,services} from './portsTrades.js'
 import {lathe} from './timbers.js'

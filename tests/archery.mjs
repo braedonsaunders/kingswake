@@ -2,7 +2,7 @@
 // on purpose; anything higher shakes the hand, in thousandths of a radian.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-import {marks,butts,file,lead,push,shown,clear} from '../shared/archery.js'
+import {marks,butts,lead,push,shown,clear} from '../shared/archery.js'
 const skill=+(process.env.SKILL||0)/1000,first=process.env.WON!=='1'
 const v=await voyage(process.env.NAME||'archery',({p,w,beside})=>{
  w.time=+process.env.CLOCK||700;beside('fleche','dibble',2,.5);p.keeps=['lute',...first?[]:['gilt']];p.name='Rowan'

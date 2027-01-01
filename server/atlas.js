@@ -17,10 +17,10 @@ const read=name=>{
 }
 // The inland sheets cover the whole map, some 270 MB of memory opened out.
 // Keep only those lately walked on. Opening one again takes a millisecond.
-export const inlandStore=(limit=96)=>store('inland',inland,readInland,limit)
+const inlandStore=(limit=96)=>store('inland',inland,readInland,limit)
 // The raw survey. tools/sharp/crags.py measures against the ground without it.
-export const cragStore=(limit=96)=>store('crags',process.env.KW_BARE?[]:crags,readCrags,limit)
-export const woodStore=(limit=40)=>store('woods',process.env.KW_BARE?[]:woods,readWoods,limit)
+const cragStore=(limit=96)=>store('crags',process.env.KW_BARE?[]:crags,readCrags,limit)
+const woodStore=(limit=40)=>store('woods',process.env.KW_BARE?[]:woods,readWoods,limit)
 function store(folder,sheets,read,limit){
  const known=new Map(sheets.map(([i,j])=>[sheetKey(i,j),folder+'/'+i+'_'+j+'.bin'])),open=new Map()
  return {get(key){

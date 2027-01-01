@@ -6,13 +6,13 @@ import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
 import {wares} from '../shared/market.js'
-import {appetite,bakes,eats,party,invite,burning,fuelOf,edgeOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf} from '../shared/townLife.js'
+import {appetite,bakes,eats,party,invite,burning,fuelOf,hone,tableOf,feelings,goalOf,asks,thanks,gifts,matters,matterById,fill,dayOf} from '../shared/townLife.js'
 import {spare} from './homecoming.js'
-import {underRoof,DAY,partOf,span,hours,grades,traits,wants,whereIs,reach} from '../shared/holds.js'
-import {roleOf,betterment,finer} from '../shared/works.js'
+import {underRoof,DAY,partOf,span,hours,grades,traits,reach} from '../shared/holds.js'
+import {roleOf,betterment} from '../shared/works.js'
 import {distance,plans} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {places,placeById} from '../shared/gazetteer.js'
+import {places} from '../shared/gazetteer.js'
 import {reserveAt} from '../shared/reserves.js'
 import {species} from '../shared/angling.js'
 import {nextEcho} from '../shared/echoes.js'
@@ -291,7 +291,7 @@ export function lifeAction(world,p,a,c){
 
 // ---- Turning in ------------------------------------------------------------
 // Time only runs away when everybody who is about has gone to bed.
-export function rest(world,p,c,fail){
+function rest(world,p,c,fail){
  const {w}=world,{h}=c,q=p.travel,part=partOf(w.time)
  if(!q||q.swim||p.hp<=0)return true
  if(part==='work')return fail('It is the middle of the day')

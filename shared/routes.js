@@ -21,7 +21,7 @@ export const isTown=to=>typeof to==='string'&&to.startsWith('town.')
 export const townOf=(v,to)=>isTown(to)&&v.holds?.find(h=>townId(h)===to)||null
 export const sendable=['best','none',...wareKeys]
 const cargo=wareKeys.filter(k=>!wares[k].depth)
-export const bringable=['gold','folk',...cargo]
+const bringable=['gold','folk',...cargo]
 // Crowns stay behind for wages and wishes. Nobody spends the last of them on cloth.
 export const purseLeft=20
 export const spare=(d,k,folk=0)=>max(0,floor((d.stock[k]||0)-max(d.kept?.[k]||0,keepOf(d,k)+(k==='food'?folk*3:0))))

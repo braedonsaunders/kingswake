@@ -25,7 +25,7 @@ import {hash2,chainTurn,sharpSignTex,sharedWildRock,sharedBrassMaterial} from '.
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
-const {PI,sin,cos,abs,max,min}=Math
+const {PI,sin,cos,max,min}=Math
 
 let _railPaintMat=null,_railWoodMat=null
 let _azimuthMaps=null,_bladeTex=null,_roadSignTex=null,_winTex=null,_beamTex=null,_answerTex=null

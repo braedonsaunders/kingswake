@@ -5,7 +5,7 @@ import {saloon,main,office,house,Y1,Y2} from '../shared/steamDeck.js'
 // What the lamps of a steamer do to her own decks. She carries them with her, so
 // it is written down once in her own frame, a sheet to every deck, and goes where
 // she goes: the same light from the far end of the promenade as from under it.
-const {min,max,hypot,ceil,sqrt}=Math,{across:W,along:H,wide,long,row,data,width}=deckMap,half=T.DataUtils.toHalfFloat
+const {hypot,ceil}=Math,{across:W,along:H,wide,long,row,data,width}=deckMap,half=T.DataUtils.toHalfFloat
 const rooms=[[['office',main.x,office.z0,office.z1]],[['saloon',saloon.x,saloon.z0,saloon.z1]],[['house',house.x,house.z0,house.z1]]]
 // What stands between the two sides of her.
 const blocks=[[main.x,main.z0,main.z1],[saloon.x,saloon.z0,saloon.z1],[house.x,house.z0,house.z1]]

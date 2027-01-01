@@ -14,7 +14,7 @@ import {piece,stock,size,high} from './props.js'
 import {women,glow} from './throng.js'
 import {burning} from './flames.js'
 import {stewpot,kindled} from './stewpot.js'
-const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
+const {PI,sin,cos,hypot,floor,min,max,abs}=Math
 const known=new WeakMap()
 // One child turns the rope while the others catch their breath. In winter
 // they throw in staggered pairs across the same patch of clear paving.

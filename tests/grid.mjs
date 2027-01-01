@@ -29,7 +29,7 @@ const v=await voyage('grid',({world,w,p})=>{
  Object.assign(p.gear,{musket:2,jerkin:2});p.condition={musket:76}
  Object.assign(p.goods,{wood:9,ore:12,cloth:10,ammo:6,pemmican:4,poultice:2,berries:8,grain:9})
 },{width:1280,height:720,framed:true,init:fakePad})
-const {page,frame:f,snap}=v,{press,down}=thumbs(f,snap)
+const {page,frame:f,snap}=v,{press}=thumbs(f,snap)
 page.setDefaultTimeout(4000)
 const open=async(at,id,hold)=>{
  await f.evaluate(c=>kw.inventory.open(c),{at,id,hold})

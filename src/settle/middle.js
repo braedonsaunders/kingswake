@@ -9,7 +9,7 @@ import './southStops.js'
 const {sin,cos,PI}=Math
 
 // Tilted cast-iron locomotive boiler half-buried in cinders with cabbages in its smokebox.
-export function cinderBoiler(b,x,y,z,a=0){
+function cinderBoiler(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),rust=0x4a352c,dark=0x2d2928,band=0x3a322e
  // Cinder mound & wooden cribbing wedges holding the boiler at a slant.
  for(let i=0;i<7;i++){
@@ -43,7 +43,7 @@ export function cinderBoiler(b,x,y,z,a=0){
 }
 
 // 9-metre red-painted railway semaphore mast with twin signal arms, ladder and lamp head.
-export function cinderSemaphore(b,x,y,z,a=0){
+function cinderSemaphore(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),red=0x9a3529,white=0xe3dac6,wood=0x634d39
  // Heavy timber crib base sunk slightly into ground so it never floats on slope.
  m.box('oak',wood,0,-.06,0,1.6,.5,1.6)
@@ -73,7 +73,7 @@ export function cinderSemaphore(b,x,y,z,a=0){
 }
 
 // 5-metre white-pine stump roofed into Harrow Cove's bandstand, pulpit and auction deck.
-export function harrowStumpBandstand(b,x,y,z,a=0){
+function harrowStumpBandstand(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),bark=0x5a4636,heart=0xa68356,cedar=0x7c654c,roof=[0x6d5b49,0x7a6855,0x5f4e3f]
  // Massive flared stump trunk & eight buttress roots gripping the earth.
  m.tube('oak',bark,[[0,-.3,0],[0,1.15,0]],t=>2.65-t*.38,14)
@@ -115,7 +115,7 @@ export function harrowStumpBandstand(b,x,y,z,a=0){
 }
 
 // 14-metre lake schooner hull (the Mary Bell) flipped keel-up atop Pinebar Point's icehouse walls.
-export function pinebarSchoonerHull(b,x,y,z,a=0){
+function pinebarSchoonerHull(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),hull=0x4c585d,trim=0x8d4436,keel=0x3a2f26
  // Inverted schooner hull arching above the icehouse roof eaves (y = 2.85..5.15).
  const N=12,L=13.6
@@ -147,7 +147,7 @@ export function pinebarSchoonerHull(b,x,y,z,a=0){
  for(const u of [-2.4,2.4])log(m,[u,2.78,-L*.48],[u,2.78,L*.48],.14,{tint:grey[2],sides:7})
 }
 
-export const models={
+const models={
  'cinder-boiler':cinderBoiler,
  'cinder-semaphore':cinderSemaphore,
  'harrow-stump-bandstand':harrowStumpBandstand,

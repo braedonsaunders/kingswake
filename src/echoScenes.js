@@ -1,4 +1,4 @@
-import {band,lathe,norm,tau,soul,canoe,paddlers,tree,house,barrel,crate,horse,WOOD,DARK,PALE,BARK,SOOT,STEEL,RED,CREAM,GREEN,ROOF,GLASS,SNOW,CLOTH,NAVY} from './echoKit.js'
+import {lathe,tau,soul,canoe,paddlers,tree,house,barrel,crate,horse,WOOD,DARK,PALE,SOOT,RED,CREAM,ROOF,GLASS,SNOW,CLOTH} from './echoKit.js'
 import {places} from '../shared/gazetteer.js'
 const {sin,cos,PI,abs,min,max,hypot,pow,floor,round,atan2}=Math
 const soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t),turn=(s,T)=>s%T/T
@@ -244,4 +244,4 @@ export const scenes={
 }
 const H0=i=>{const v=sin(i*91.7+3.1)*4375.5;return v-floor(v)}
 const quality=kit=>kit.quality!=='low'
-export {fish,route,soft,turn,bob,H,brigade,where}
+export {fish,route,soft,turn,bob,H}

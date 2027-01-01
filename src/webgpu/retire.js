@@ -1,7 +1,7 @@
 // Forget a replaced texture immediately on the CPU, but keep its allocation
 // through a complete frame with the new bindings. A nested shadow pass can
 // finish while the enclosing pass still has an unsubmitted render bundle.
-export function retireQueue(queue){
+function retireQueue(queue){
  let recording=new Map(),previous=new Map()
  function submitted(){
   if(!previous.size&&!recording.size)return

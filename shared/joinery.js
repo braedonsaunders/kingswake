@@ -50,7 +50,7 @@ export const slotFor=(group,level,r)=>group==='edge'?'e'+level+r:group==='loft'?
 export const edgeSlot=k=>typeof k==='string'&&/^e[0-3][0-3]$/.test(k)
 export const floorSlot=k=>floors.includes(k)
 export const levelOf=slot=>edgeSlot(slot)?+slot[1]:max(0,floors.indexOf(slot))
-export const groupOf=slot=>edgeSlot(slot)?'edge':floorSlot(slot)?'loft':slot
+const groupOf=slot=>edgeSlot(slot)?'edge':floorSlot(slot)?'loft':slot
 
 export function costOf(part){
   if(!part)return {}
@@ -469,7 +469,6 @@ export function nearestDoor(builds,p,visible){
 // whose foot lies n storeys up.
 const held=(at,b,l,r)=>!l||!!b.joinery?.[floors[l-1]]||!!beside(at,b,r)?.joinery?.[floors[l-1]]||isWall(panelAt(at,b,l-1,r)?.kind)
 const bears=(at,b,n)=>n<2||!!b.joinery?.[floors[n-1]]||!!b.joinery?.[floors[n-2]]||[0,1,2,3].some(r=>isWall(panelAt(at,b,n-1,r)?.kind))
-export const storeysHeld=(builds,b,r)=>{const at=seek(builds);let n=1;while(n<storeys&&held(at,b,n,r))n++;return n}
 // Pure quote shared with the preview. Only return canonical parts. The
 // server derives costs, door state, support and reclamation from its save.
 // ground: the height of whatever is under a point outside, for steps.

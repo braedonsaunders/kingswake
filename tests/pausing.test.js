@@ -5,7 +5,7 @@ import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
 import {weatherAt} from '../shared/skies.js'
 import {downpour} from '../shared/attend.js'
-import {makeShelter} from '../src/shelter.js'
+import {makeShelter} from '../shared/shelter.js'
 
 const world=new World(),town=district(world.atlas,world.atlas.ports.find(p=>p.id==='west'))
 test('whoever is stopped on the way out of the rain is still there afterwards, and goes on from that spot',()=>{

@@ -1,8 +1,8 @@
 import './oddments.css'
 import * as T from 'three'
-import {curios,curioRanks,lureTree,chessGame,chessBoard} from '../shared/curios.js'
-import {siteById,toWorld,toLocal} from '../shared/sites.js'
-const {sin,cos,PI,abs,min,max,atan2,hypot,sqrt,exp,random,floor}=Math
+import {curios,lureTree,chessGame,chessBoard} from '../shared/curios.js'
+import {siteById,toWorld} from '../shared/sites.js'
+const {sin,cos,PI,abs,min,max,atan2,hypot,sqrt,exp,random}=Math
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
@@ -168,4 +168,3 @@ export function makeOddments(g,{send,note,modal,resume,page}){
  }
  return Object.assign(o,{use,sit,event,step,interact,pose,update,state:()=>({seat:!!o.seat,fling:!!o.fling,birl:o.birl&&{a:o.birl.a,v:o.birl.v,t:g.clock-o.birl.at,off:!!o.birl.off},hot:o.heat>0,found:g.p.odd?.length||0})})
 }
-export {curioRanks}

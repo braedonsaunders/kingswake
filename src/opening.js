@@ -17,7 +17,7 @@ const approach=[
 ]
 // Cubic interpolation with velocities in metres per second. The last
 // tangent is zero, so the player's first still frame continues the shot.
-export function course(keys,time,out){
+function course(keys,time,out){
  let i=0
  while(i+2<keys.length&&keys[i+1][0]<time)i++
  const a=keys[i],b=keys[i+1],p=keys[i-1]||a,n=keys[i+2]

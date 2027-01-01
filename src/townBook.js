@@ -9,7 +9,7 @@ import {crest} from './bandColours.js'
 // the way they do, who does what, what is in store, and everything that has
 // happened since the first fire.
 import {ours} from '../shared/clans.js'
-import {grades,traits,wants,jobs,goalsOf,DAY,span,partOf} from '../shared/holds.js'
+import {grades,traits,wants,jobs,goalsOf,DAY,span} from '../shared/holds.js'
 import {roleOf,betterment,gains,finer} from '../shared/works.js'
 import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
@@ -29,7 +29,7 @@ const grievances={
  win:'They mean to settle the last fight.'
 }
 const moods=[[82,'Would not live anywhere else'],[64,'Content'],[46,'Getting by'],[26,'Restless'],[0,'Thinking of leaving']]
-export const moodOf=m=>moods.find(([n])=>m>=n)[1]
+const moodOf=m=>moods.find(([n])=>m>=n)[1]
 const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
 const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`

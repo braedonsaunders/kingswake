@@ -1,7 +1,6 @@
 import * as T from 'three/webgpu'
 import {ghostly,mote,sheetMaterial,lineMaterial,meltMaterial,swarmMaterial} from './webgpu/imageEcho.js'
 import {drops} from './webgpu/imageDrops.js'
-export {ghostly}
 import {Mason,tau} from './portsMason.js'
 import {band,lathe,norm} from './timbers.js'
 import {makeFolk} from './folk.js'
@@ -9,7 +8,7 @@ import {makeBeast} from './beasts.js'
 import {inferno} from './flames.js'
 import {glowball} from './beacons.js'
 import {seeded} from '../shared/rules.js'
-const {sin,cos,PI,abs,min,max,hypot,pow,sqrt,floor,ceil,random}=Math
+const {sin,cos,PI,abs,min,max,hypot,pow}=Math
 
 // Water that is not there now, ice that has gone, and a river nobody has seen.
 function sheet(u,kind,w,d,{w0=8,edge=6,cut=0}={}){
@@ -170,7 +169,9 @@ const round=Math.round
 export {band,lathe,norm,tau}
 
 // --- things that turn up in more than one year
-export const WOOD=0xa8865c,DARK=0x54402c,PALE=0xd9c49a,BARK=0xc9a672,SOOT=0x2c2926,STEEL=0x8f989c,RED=0xa8402c,CREAM=0xece2c6,GREEN=0x3f6b4c,ROOF=0x6f675b,BRICK=0xa35c40,GLASS=0xffcf8a,SNOW=0xdfeaf2,CLOTH=0xb8ac94,NAVY=0x35506b
+export const WOOD=0xa8865c,DARK=0x54402c,PALE=0xd9c49a
+const BARK=0xc9a672
+export const SOOT=0x2c2926,STEEL=0x8f989c,RED=0xa8402c,CREAM=0xece2c6,GREEN=0x3f6b4c,ROOF=0x6f675b,BRICK=0xa35c40,GLASS=0xffcf8a,SNOW=0xdfeaf2,CLOTH=0xb8ac94,NAVY=0x35506b
 
 // Somebody seen from too far off to know who. poses are a pair of arms and legs.
 export function soul(b,x,y,z,a=0,{pose='stand',tone=CLOTH,hat=0,skirt=false,h=1.72,lean=0}={}){

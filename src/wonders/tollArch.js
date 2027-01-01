@@ -13,10 +13,7 @@
 //    - Split granite milestone obelisk approach sign, chalked toll tally easel ("WAGONS TOLLED THIS YEAR: 2 (BOTH WERE ME)"),
 //      spare calibration granite weights, iron wheel-chocks, and natural Shield granite verge boulders.
 import * as T from 'three'
-import {
- addPart,mergeParts,beamGeo,onKitClose,
- sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
-} from './stopArt.js'
+import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial} from './stopArt.js'
 import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,rockGeo,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {whitePineLogMaterials,addPineLog} from '../settle/pineLogs.js'

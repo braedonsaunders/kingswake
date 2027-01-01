@@ -18,7 +18,7 @@ import {away} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
 import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
-import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
+import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {quarterStores,form,stowage,lowerDeck,gunMount,bowsprit,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {sinkingTime,pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
@@ -715,7 +715,7 @@ export function canvasFor(s,badge,size){
  m.kw=sail(veil)
  return m
 }
-export function tatter(map,stage,seed,burnt=false){
+function tatter(map,stage,seed,burnt=false){
  const n=map.image.width/512,c=map.image.getContext('2d')
  let k=seed*7919+13|0
  const r=()=>((k=Math.imul(k,1664525)+1013904223>>>0)/4294967296)

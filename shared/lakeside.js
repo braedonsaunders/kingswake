@@ -471,7 +471,8 @@ export function nearbyGround(chart,p,x,z,w){
 export const groundUnder=(chart,land,b)=>(x,z)=>Math.max(-.6,nearbyGround(chart,{x,z,y:b.y-.3},x,z,{...land,builds:land.builds.filter(o=>o!==b&&Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14)}))
 // Feet keep to the bottom until the water is at the chest. Whoever is afloat
 // already stands up a little sooner than they had to start swimming.
-export const afloatAt=1.2,standAt=1
+const afloatAt=1.2
+export const standAt=1
 // Whoever is up to the waist or deeper, on their feet or off them.
 export const soaked=q=>!!q&&(q.swim||(q.wade||0)>.45)
 // Whoever walks along the edge of a quay is kept on it. Whoever walks at the

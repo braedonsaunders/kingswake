@@ -116,7 +116,7 @@ export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return isArmour(k)?ne
 // How far along somebody's own one of these is, for whatever can be bettered.
 export const gradeIn=(p,id)=>{const k=recipes[id][4];return isArmour(k)?gradeOf(p,k):isWeapon(k)?weaponGrade(p,k):0}
 export const needOf=(p,id)=>gradeIn(p,id)===BEST-1?'master':recipes[id][2]
-export const stationKind=k=>['bath','bed'].includes(k)?'cot':k
+const stationKind=k=>['bath','bed'].includes(k)?'cot':k
 export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stationKind(k))
 export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))
 export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
@@ -138,7 +138,7 @@ export function useError(w,p,b,id){
 // Every storey of a bay is a floor of its own to whoever furnishes it, with what
 // stands on it kept apart. It goes by the number of the bay and a quarter for each
 // storey up, and to the rules below it looks like any other floor on the ground.
-export const storeyId=(id,l=0)=>id+l/4
+const storeyId=(id,l=0)=>id+l/4
 export const baseOf=id=>Number.isFinite(id)?[Math.floor(id),Math.round(id%1*4)]:[id,0]
 export function storeyOf(b,l){
  if(!l||b?.kind!=='deck')return l?undefined:b
@@ -150,7 +150,7 @@ export function storeyOf(b,l){
  return {...b,id:storeyId(b.id,l),y:b.y+lift*l,level:l,joinery,fit:undefined,block:undefined,posts:undefined,furniture:b.upper?.[l]||[]}
 }
 export const storeysOf=b=>[b,...b.joinery?[1,2,3].map(l=>storeyOf(b,l)).filter(Boolean):[]]
-export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
+const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
 export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:5)
 // Putting a piece down is done by looking, from anywhere in the same room or so.
 export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:8.5)

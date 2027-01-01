@@ -12,7 +12,6 @@ export async function unfold(response){
  for(const [k,[c,at,size]] of Object.entries(meta.arrays))a[k]=new kinds[c](raw.buffer,4+n+at,size)
  return {...meta,a}
 }
-const SLOTS={skin:0,top:1,bottom:2,second:3,hair:4,fixed:5,under:6}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=hypot(...a)||1;return a.map(v=>v/l)},mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 // The turn that lays the frame (down, forward) of a limb on the frame it is to have.
 function turn(d,f,D,F){

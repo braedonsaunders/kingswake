@@ -68,7 +68,7 @@ export function propExtent(pr){
  return (PROP_EXTENT[pr.type]||1)*(pr.scale||1)
 }
 
-export function siteBodies(site,buildingSpec){
+function siteBodies(site,buildingSpec){
  const out=[],p=site?.settle
  if(!p)return out
  for(const pr of p.props||[]){
@@ -92,7 +92,7 @@ export function siteBodies(site,buildingSpec){
 // Compute foot reach for a mark from the real physical size of the model(s) it
 // sits on or beside. Never shrinks an explicit larger reach, and keeps door and
 // person marks at their own authored reach.
-export function computeMarkReach(site,mark,bodies){
+function computeMarkReach(site,mark,bodies){
  const base=mark.reach||2.4
  if(mark.talk||mark.force)return base
  const isStop=site?.settle?.size==='stop'

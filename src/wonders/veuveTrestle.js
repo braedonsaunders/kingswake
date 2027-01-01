@@ -17,37 +17,16 @@
 //      large-letter OFFICIAL TRAIN TIMETABLE chalkboard (38 years delayed!), snapped telegraph pole stub,
 //      Highway 535 roadside signboard, creosote tie stacks, spare rails & pale Shield granite boulders.
 import * as T from 'three'
-import {
- addPart,mergeParts,beamGeo,onKitClose,
- sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
-} from './stopArt.js'
+import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial} from './stopArt.js'
 import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,rockGeo,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
-let _ballastMat=null,_boxWallMat=null,_boxFloorMat=null
+let _boxWallMat=null,_boxFloorMat=null
 let _endSignTex=null,_timetableTex=null,_roadSignTex=null,_fasciaTex=null
 let _ruleBookTex=null,_clockFaceTex=null,_handcarSignTex=null,_crossbuckTex=null,_waitPlaqueTex=null,_whistleTex=null
-
-function getBallastMat(){
- if(_ballastMat)return _ballastMat
- const S=512
- const c=document.createElement('canvas');c.width=S;c.height=S
- const g=c.getContext('2d')
- g.fillStyle='#8c8379';g.fillRect(0,0,S,S)
- for(let i=0;i<4200;i++){
-  const x=hash2(i,41)*S,y=hash2(i,42)*S,w=2+hash2(i,43)*6,h=2+hash2(i,44)*5
-  const pick=hash2(i,45)
-  g.fillStyle=pick>.72?'#aba093':pick>.42?'#766e65':pick>.18?'#9c8d80':'#5d5750'
-  g.fillRect(x,y,w,h)
- }
- const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,6);map.colorSpace=T.SRGBColorSpace
- _ballastMat=new T.MeshStandardMaterial({map,roughness:.94,metalness:0,vertexColors:true,name:'trestle-gravel-ballast'})
- _ballastMat.userData.shared=true
- return _ballastMat
-}
 
 function getWatchboxInteriorMats(){
  if(_boxWallMat&&_boxFloorMat)return {wall:_boxWallMat,floor:_boxFloorMat}

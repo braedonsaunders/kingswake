@@ -15,7 +15,7 @@ const v=await voyage('one-menu',({world,p,w})=>{
  Object.assign(p.goods,{wood:20,food:9,shot:12});p.first={s:3};p.district='';p.tool='hands'
  p.travel={x:at.x+1.9,z:at.z,y,yaw:-Math.PI/2,pitch:-.1,steps:0}
 },{width:1280,height:720,init:fakePad})
-const {page,snap}=v,{press,down,push}=thumbs(page,snap)
+const {page,snap}=v,{press,down}=thumbs(page,snap)
 const leaf=()=>page.evaluate(()=>document.querySelector('#ledger:not([hidden]) .active')?.dataset.leaf||'')
 const till=async(f,what,t=6000)=>{const end=Date.now()+t;while(Date.now()<end){if(await f())return;await wait(60)}await snap('fail');throw Error(what+' · leaf '+await leaf()+' · '+(await v.state()).mode)}
 const side=()=>page.locator('#dialog [data-grid=side]').count(),cell=()=>page.evaluate(()=>document.querySelector('.pad-at')?.dataset.cell||'')

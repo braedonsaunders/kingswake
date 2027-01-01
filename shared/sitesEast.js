@@ -1,5 +1,4 @@
-import {room,block} from './plan.js'
-const {PI,sin,cos}=Math,tau=2*PI
+const {PI,sin,cos}=Math
 const spot=(a,r,y)=>({x:r*sin(a),z:r*cos(a),y})
 
 // --- Gull Rock. A light on a box of logs, in the middle of everything.

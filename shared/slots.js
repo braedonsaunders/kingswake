@@ -4,7 +4,7 @@
 import {gearWeight} from './equipment.js'
 import {weights} from './goods.js'
 // The four supplies are carried like everything else.
-export const lightKit={dressing:1,stew:1,wedge:1,oil:1}
+const lightKit={dressing:1,stew:1,wedge:1,oil:1}
 export const weightOf=k=>weights[k]??gearWeight(k)
 export const stackOf=k=>Object.hasOwn(lightKit,k)?24:100
 export const across=6

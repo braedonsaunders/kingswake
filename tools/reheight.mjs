@@ -9,7 +9,7 @@ import {pathToFileURL} from 'node:url'
 import {loadAtlas} from '../server/atlas.js'
 import {from} from '../shared/plan.js'
 
-const {hypot,abs,min,max,round,exp,ceil}=Math
+const {hypot,abs,min,max,round,exp}=Math
 const atlas=loadAtlas()
 const file=new URL('../shared/roadLines.js',import.meta.url)
 const before=resolve(process.argv[2])

@@ -4,7 +4,7 @@ import {store,give,pay,deliver} from './goods.js'
 // The nights a town remembers. A bear that knows where the food is, and two of
 // the Magpies in a boat without a lamp. Neither comes when nobody is at home to
 // do something about it; then there is only something to read about at breakfast.
-import {whereIs,lengthOf,DAY,span,hours,reach} from '../shared/holds.js'
+import {whereIs,lengthOf,DAY,span} from '../shared/holds.js'
 import {earshot,arm,catchAt,upright,nerve,most,dusk,dawn,bearOf,thieves,stealth} from '../shared/callers.js'
 import {distance} from '../shared/rules.js'
 import {doorway} from '../shared/foundation.js'

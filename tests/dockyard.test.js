@@ -9,7 +9,7 @@ import {castOff,pose,lasts} from '../shared/pilotage.js'
 import {onWharf} from '../shared/works.js'
 import {walkable} from '../shared/lakeside.js'
 
-export function inspect(world,p){
+function inspect(world,p){
  const v=world.w.province,t=world.atlas,ships=p.ships.filter(s=>s.yardHull)
  assert.deepEqual(ships.map(o=>o.hull).sort(),Object.keys(hulls).sort())
  const start=v.builds.find(b=>b.id===30)

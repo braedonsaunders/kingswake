@@ -27,9 +27,9 @@ const icons={
  grape:'M4 22a6 6 0 1 0 12 0a6 6 0 1 0-12 0M16 22a6 6 0 1 0 12 0a6 6 0 1 0-12 0M10 10a6 6 0 1 0 12 0a6 6 0 1 0-12 0',
  hot:'M17 2C15 13 3 13 7 23q9 12 18 0c3-6-1-10-3-13v6q-3-3-5-14M16 17c-7 10-2 11 0 11s6-3 0-11'
 }
-export const icon=k=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
+const icon=k=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-export const button=(key,label,cls='',disabled=false)=>'<button class="'+cls+'" data-nav="'+esc(key)+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const button=(key,label,cls='',disabled=false)=>'<button class="'+cls+'" data-nav="'+esc(key)+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const coin=n=>'<span class="nv-coin">'+icon('coin')+n+'</span>'
 const tabs={hull:'Hull',rig:'Sails',gun:'Arms',deck:'Build',paint:'Livery',contract:'Freight'}
 const labels={rig:'Rigging',cloth:'Sailcloth',battery:'Broadside',deck:'Foredeck',frame:'Hull works',hold:'Below deck',stern:'Stern defence'}

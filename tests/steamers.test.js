@@ -5,7 +5,7 @@ import {World} from '../server/world.js'
 import {ports} from '../shared/harbors.js'
 import {ships,rounds,routeOf,steamAt,callsAt,berthOf,lagOf,stopped,claimed,stay,every,hull} from '../shared/steamers.js'
 import {plank,standing,free,toWorld,toShip,meant,pacing,stairs,office,main,Y0,Y1} from '../shared/steamDeck.js'
-import {numbers,inBox,purser,places,roster} from '../shared/steamLife.js'
+import {numbers,inBox,purser,roster} from '../shared/steamLife.js'
 import {shotAt,struckSteamer,poseOf} from '../server/steamers.js'
 const PI=Math.PI,atlas=new World().atlas,turn=(a,b)=>Math.abs(((a-b)%(2*PI)+3*PI)%(2*PI)-PI)
 test('every town has a steamer, and nobody waits longer than a round of the clock',()=>{

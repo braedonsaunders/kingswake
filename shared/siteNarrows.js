@@ -7,7 +7,7 @@ export const keepersOf=[
 ]
 // A point in a statue's own frame, as fractions of its height.
 export const onStatue=(q,x,y,z)=>({x:q.x+tall*(cos(q.a)*x+sin(q.a)*z),y:q.y+tall*y,z:q.z+tall*(cos(q.a)*z-sin(q.a)*x)})
-const [man,wife]=keepersOf,light=q=>onStatue(q,...q.lamp)
+const [,wife]=keepersOf,light=q=>onStatue(q,...q.lamp)
 export const gallery={...onStatue(wife,.172,.822,-.138),r:4.7,hole:2.75}
 const front=(q,x,out,y=0)=>({x:q.x+cos(q.a)*x-sin(q.a)*out,z:q.z-sin(q.a)*x-cos(q.a)*out,y})
 export const steps=front(wife,-1.5,12.6),bells=keepersOf.map(q=>front(q,5.4,14.2))

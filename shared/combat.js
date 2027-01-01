@@ -92,7 +92,7 @@ export const blows={
  arrow:[1.35,1.95,.55,'','Arrow'],
  shot:[1.55,1.4,.49,'lock-cock','Shot']
 }
-export const patterns={
+const patterns={
  duelist:['feint','thrust','pair','thrust','cut','feint'],
  mauler:['shove','crush','crush','cut','shove','pair'],
  musketeer:['shove','thrust','thrust','cut','feint'],

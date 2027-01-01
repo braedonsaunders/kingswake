@@ -4,7 +4,7 @@ import * as T from 'three'
 import {breeds,isPen,gate} from '../shared/pens.js'
 import {partOf} from '../shared/holds.js'
 import {keeperOf} from '../shared/yardTalk.js'
-import {yardsNear,trading,counter} from '../shared/livestock.js'
+import {yardsNear,counter} from '../shared/livestock.js'
 import {seeded} from '../shared/rules.js'
 import {createYardHerd,stepYardHerd,holdingFeed} from '../shared/yardHerd.js'
 import {outfit} from './wardrobe.js'
@@ -32,7 +32,7 @@ function notice(person){
  sign.position.set(1.65,1,4.96)
  return sign
 }
-export function yard(scene,chart,g,throng,b){
+function yard(scene,chart,g,throng,b){
  const site=typeof b.id==='string',root=new T.Group(),a=b.a??b.r*PI/2,c=cos(a),s=sin(a),kind=b.kind
  const X=(x,z)=>b.x+c*x+s*z,Z=(x,z)=>b.z-s*x+c*z
  const ground=b.platform!==undefined?()=>0:(x,z)=>chart.height(X(x,z),Z(x,z))-b.y

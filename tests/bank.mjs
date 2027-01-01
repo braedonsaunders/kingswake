@@ -1,8 +1,7 @@
 // Across a small river on foot and by swimming: the eye must never jump, and never be below the ground.
-import {mkdirSync} from 'node:fs'
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
-const [X,Z,A,BACK]=(process.env.AT||'-22391.6,4042.6,.8,14').split(',').map(Number),{sin,cos,abs,max}=Math
+const [X,Z,A,BACK]=(process.env.AT||'-22391.6,4042.6,.8,14').split(',').map(Number),{sin,cos,abs}=Math
 const v=await voyage('bank',o=>{o.w.time=700;o.p.first={s:9};o.ashore(X-sin(A)*BACK,Z+cos(A)*BACK,undefined,A)},{width:1280,height:720}),{page}=v
 try{
  await wait(2500);await page.mouse.click(640,360);await wait(400)

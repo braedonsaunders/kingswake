@@ -1,18 +1,18 @@
 import {gatePosition} from '../shared/swing.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
-import {Mason,tau,brass,iron,gilt} from './portsMason.js'
-import {boulder,dock,rowboat,cataract,falls,pool,mist,flow,lanternLine,log,grey} from './backwoods.js'
+import {tau,brass,gilt} from './portsMason.js'
+import {boulder,dock,rowboat,cataract,pool,mist,flow,lanternLine,log,grey} from './backwoods.js'
 import {lathe,hash,mix,norm,add} from './timbers.js'
-import {shell,plate,railing,arcs,spot,lancet,ringwall,curve} from './masonry.js'
-import {plant,planter,creeper} from './portsGreens.js'
+import {shell,plate,railing,spot,lancet,curve} from './masonry.js'
+import {plant,planter} from './portsGreens.js'
 import {makeFolk} from './folk.js'
 import {has} from './props.js'
 import {market} from './portsMarket.js'
 import {houses,upper,turrets,hall,fountain,levels,trees,stalls,gardens,basins} from '../shared/siteHaven.js'
-const {sin,cos,PI,abs,min,max,round,floor,sqrt}=Math
+const {sin,cos,PI,abs,min,max,round,floor}=Math
 const daisy=4,petunia=5,trailing=7,rose=8,foxglove=9,hosta=10,snapdragon=3,cherry=13
-const white=0xfff6ea,cream=0xefe4cf,rib=0xd9cdb8,blue=0x86acd0,deep=0x628cb8,star=0xffd98a,leaf=0x7d5a34
+const white=0xfff6ea,cream=0xefe4cf,rib=0xd9cdb8,blue=0x86acd0,deep=0x628cb8,star=0xffd98a
 
 function steep(b,w,d,rise,y,col=blue,over=.35){
  const X=w/2+over,Z=d/2+over

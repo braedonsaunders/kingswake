@@ -1,12 +1,11 @@
 // The two buildings of a new town that have an inside: a log cabin for two,
 // and the tavern. Built from the same timbers as the rest of the kit, which
 // hands them over in `kit` so that neither module has to know the other.
-import * as T from 'three';
 import { homes, fittings } from '../shared/homes.js';
 import { has, high } from './props.js';
 const PI = Math.PI, Q = PI / 2, sides = [-1, 1];
 const bark = [0x93806a, 0x857259, 0x9e8a70, 0x8b7862, 0x7d6b56], sawn = 0xd9b483, chink = 0xc9bda2;
-const walnut = 0x623925, oak = 0x99613b, iron = 0x484448, brass = 0xffc568, granite = 0x877e72, lake = 0x236267, rust = 0xa23622;
+const walnut = 0x623925,oak = 0x99613b,iron = 0x484448,brass = 0xffc568,lake = 0x236267,rust = 0xa23622;
 const shakes = [0x9a8a76, 0x8b7b68, 0xa6947c, 0x7f7161, 0x96846d];
 
 export function holdHomes(kit) {

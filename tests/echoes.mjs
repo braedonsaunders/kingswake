@@ -5,7 +5,7 @@
 import {voyage,wait} from './harness.mjs'
 import {awake,echoById} from '../shared/echoes.js'
 process.env.VITE_DIAG='1'
-const {sin,cos,atan2,hypot}=Math,walk=process.env.WALK,only=(process.env.ONLY||'').split(',').filter(Boolean),[from,to]=(process.env.PART||'0/1').split('/').map(Number)
+const {sin,cos}=Math,walk=process.env.WALK,only=(process.env.ONLY||'').split(',').filter(Boolean),[from,to]=(process.env.PART||'0/1').split('/').map(Number)
 // The lake keeps the vision clock private. Expose it only on the test page.
 const before=page=>page.route('**/src/echoes.js*',async r=>{
  const response=await r.fetch(),src=await response.text()

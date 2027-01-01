@@ -2,7 +2,7 @@
 // days. Whoever holds more of the water at sundown takes the day. The rules
 // live here, and nothing in this file knows about pictures or players.
 export const waters=['The Shallows','The Narrows','The Deep']
-const {max,min,abs,floor,round}=Math,any=[0,1,2]
+const {max,min,floor,round}=Math,any=[0,1,2]
 // w strength · at the waters it may go in · k boat, beast, folk or turn (played
 // and gone) · does what it does · gold cannot be hurt, helped or moved.
 export const cards={
@@ -51,7 +51,8 @@ export const cards={
  lightning:{n:'Lightning on the Water',at:any,k:'turn',does:'burn',copies:1,rule:'Destroys the strongest cards in this water, on both sides.',say:'It does not much mind which boat.'}
 }
 for(const [id,c] of Object.entries(cards)){c.id=id;c.copies??=c.gold?1:2}
-export const handSize=9,deckMin=20,deckMax=26
+const handSize=9
+export const deckMin=20,deckMax=26
 export const starter=['rowboat','rowboat','dock','pike','pike','turtle','heron','canoe','canoe','canoe','ferry','ferry','pilot','scout','sloop','sloop','barge','moose','moose','cook','goose','fog','calm','wind']
 export const count=(list,id)=>list.reduce((n,k)=>n+(k===id),0)
 export const legalDeck=(deck,own)=>Array.isArray(deck)&&deck.length>=deckMin&&deck.length<=deckMax&&deck.every(id=>cards[id])&&[...new Set(deck)].every(id=>count(deck,id)<=min(cards[id].copies,count(own,id)))
@@ -75,7 +76,7 @@ export function strengths(m,side,w){
   return fiddle&&c.does!=='fiddle'?v*2:v
  })
 }
-export const power=(m,side,w)=>strengths(m,side,w).reduce((a,b)=>a+b,0)
+const power=(m,side,w)=>strengths(m,side,w).reduce((a,b)=>a+b,0)
 export const totals=m=>[0,1].map(s=>any.map(w=>power(m,s,w)))
 // Who has the day, if the sun went down now: 0, 1, or 2 for nobody.
 export function standing(m){

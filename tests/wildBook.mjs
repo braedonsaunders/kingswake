@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {creatures,roam,awake,habitat} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {outing,onWing,outingTime} from '../src/wildfowl.js'
-const {hypot,cos,sin,abs,PI,max}=Math
+const {cos,sin,abs}=Math
 const height={moose:1.08,bear:.55,deer:.83,fox:.27,wolf:.5,skunk:.19,beaver:.07,loon:.17,heron:.78,eagle:0,otter:.13,turtle:.115,hare:.23,raccoon:.22,porcupine:.23,sheep:.5}
 export function frames(c,all){
  const out=[]

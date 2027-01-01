@@ -1,7 +1,7 @@
-import {pad,strike,cap} from './pad.js'
+import {pad,cap} from './pad.js'
 // Any page made of buttons, driven with a stick. Things are chosen by where
 // they are on the glass, so no page needs to know that this exists.
-const {abs,max,min,hypot,sign,round}=Math
+const {abs,max,min,sign,round}=Math
 const pick='button,select,input,textarea,a[href],[role=button],[data-lb],[data-card],[data-nav],[data-do],[data-item],[data-slot],summary'
 const seen=el=>{const r=el.getBoundingClientRect();return r.width>3&&r.height>3&&!el.disabled&&el.type!=='hidden'&&el.checkVisibility?.({visibilityProperty:true,opacityProperty:true})!==false?r:null}
 const name=el=>el.tagName+JSON.stringify({...el.dataset})+(el.id||'')+(Object.keys(el.dataset).length?'':el.textContent.slice(0,40))
@@ -9,7 +9,6 @@ let last=null,page=null,next=0,going='',cursor=null,free=false,grip=null,slide=0
 let pages=false,looking=false
 export const menuHas=()=>({tabs:pages,cursor:looking,keys:!!keysUp})
 const dot=document.createElement('div');dot.id='pad-cursor';dot.hidden=true
-export const cursorOn=()=>free
 // A mark to point with, for the pages that do their own pointing.
 export function point(x,y,on=true){if(!dot.parentNode)document.body.append(dot);dot.hidden=!on;if(on)dot.style.transform=`translate(${x}px,${y}px)`}
 const all=root=>{

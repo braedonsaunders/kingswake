@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {skies,skyIds,auroraPower,meteorPower,bowPower,weatherAt} from '../shared/skies.js'
-const {sin,cos,abs,min,max,hypot}=Math
+import {skies,skyIds,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
+const {min,max,hypot}=Math
 
 // Watches what the player is looking at. A thing in the sky goes in the book
 // when somebody has stood there and looked at it for a bit.

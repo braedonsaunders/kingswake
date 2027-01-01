@@ -8,13 +8,12 @@ import * as T from 'three'
 import {skin} from './surfaces.js'
 import {glazing} from './glazing.js'
 import {prints} from './prints.js'
-import {streetRandom} from '../shared/streets.js'
 import {piece,stock,has} from './props.js'
 import {blaze} from './flames.js'
 import {hemp,sweep,lay} from './cordage.js'
 import {plate,bloom,leafy} from './foliage.js'
 
-const {PI,sin,cos,hypot,abs,min,max}=Math
+const {PI,sin,cos,hypot,min,max}=Math
 const shades=new Map()
 export const tau=2*PI
 export const sides=[-1,1]

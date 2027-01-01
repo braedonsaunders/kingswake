@@ -16,7 +16,7 @@ const v=await voyage('build-pad',({world,w,p,ashore})=>{
  Object.assign(p.travel,{x:X+10,z:Z+8,y:world.atlas.height(X+10,Z+8)})
 },{options:{god:true},init:fakePad,width:size[0],height:size[1]})
 const {page,state,snap}=v,errs=[];page.on('pageerror',e=>errs.push(e.message))
-const pad=thumbs(page,snap),{press,push,down}=pad
+const pad=thumbs(page,snap),{press,down}=pad
 const on=q=>page.evaluate(q=>[...document.querySelectorAll(q)].map(e=>e.innerText.trim()),q)
 const lit=async()=>{const a=await on('#build-bar .on');assert.equal(a.length,1,'one category is lit: '+a);return a[0].toLowerCase()}
 const page_=async()=>(await on('#build-pages .on')).join().toLowerCase()

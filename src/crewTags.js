@@ -9,7 +9,7 @@ import './crewTags.css'
 // A name over everybody who is sailing with you, wherever on the lake they are.
 // Close by it is only the name. Far away it says how far.
 const {hypot,min,max,exp,atan2}=Math
-export function stackEdgeTags(items,vh=720,gap=8,lo=56,hi=vh-56){
+function stackEdgeTags(items,vh=720,gap=8,lo=56,hi=vh-56){
  if(!items.length)return []
  const total=items.reduce((s,o)=>s+o.h,0)+gap*(items.length-1)
  let y=max(lo,min(vh*.42-total/2,hi-total))

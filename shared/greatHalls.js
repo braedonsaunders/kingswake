@@ -1,7 +1,7 @@
 // The hall at the head of every square, and the room behind its doors. The
 // townsfolk, the walls and whoever draws them all read the same plan. Metres
 // from the middle of the hall, +z towards the doors.
-export const doorway=3.9
+const doorway=3.9
 // w, d and h are the hall as it stands in the square. X is half the width of
 // the room inside, because towers and vaults take their share of the rest, and
 // pane is how much of the day comes in at the windows.

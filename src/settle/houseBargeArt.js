@@ -13,11 +13,7 @@ import {graniteMasonry} from '../webgpu/stonework.js'
 import {skin,pair} from '../surfaces.js'
 import {hemp,ropeGeometry,hang,turns} from '../cordage.js'
 import {single,has} from '../props.js'
-import {
- HOUSE_BARGE_ID,HOUSE_SCOW_W,HOUSE_SCOW_L,HOUSE_SKIRT_Y,
- HOUSE_DECK_Y,HOUSE_FLOOR_Y,HOUSE_TUG_Z,HOUSE_TUG_L,HOUSE_TUG_W,HOUSE_TUG_Y,
- houseBargePose
-} from '../../shared/houseBarge.js'
+import {HOUSE_BARGE_ID,HOUSE_SCOW_W,HOUSE_SCOW_L,HOUSE_SKIRT_Y,HOUSE_DECK_Y,HOUSE_FLOOR_Y,HOUSE_TUG_Z,HOUSE_TUG_W,HOUSE_TUG_Y,houseBargePose} from '../../shared/houseBarge.js'
 
 const {sin,cos,abs,max,min,PI,hypot}=Math
 

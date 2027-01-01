@@ -8,7 +8,7 @@ import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice
 // backs and green ice in their broken sides. They lie on the plates that hold,
 // along the plates that do not, so whoever stands before them knows where the
 // ice ends. All of it belongs to its place in the world.
-const {sin,cos,PI,floor,hypot,min,max,sqrt}=Math
+const {sin,cos,PI,floor,hypot,min,max}=Math
 const across=8,span=across*plateSize,kinds=3,most=1500
 const chance=(i,j,k)=>(hash(i+k*131,j-k*977)>>>8)/16777216
 // A broken slab: an uneven outline, thick as the ice of midwinter, with a worn

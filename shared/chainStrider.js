@@ -9,12 +9,12 @@ export const STRIDER_ID='chain-strider'
 export const STRIDER_X=15500
 export const STRIDER_Z_MID=1500
 export const STRIDER_HALF_TRACK=1600 // z runs cleanly from -100 to +3100 (all -14.5 m deep open water)
-export const STRIDER_SPEED=.90       // m/s (~1.75 kt: visibly moving past buoys, easily overtaken by skiff)
-export const STRIDER_RAMP_SECS=40    // smooth C1 ease-in/ease-out at each anchor buoy
-export const STRIDER_PAUSE_SECS=18   // turnaround pause at North/South anchor capstan buoys
+const STRIDER_SPEED=.90       // m/s (~1.75 kt: visibly moving past buoys, easily overtaken by skiff)
+const STRIDER_RAMP_SECS=40    // smooth C1 ease-in/ease-out at each anchor buoy
+const STRIDER_PAUSE_SECS=18   // turnaround pause at North/South anchor capstan buoys
 export const STRIDER_WHEEL_R=3.35    // 6.7 m spoked chain-wheel; exact rolling contact with chain
-export const STRIDER_BUOY_STEP=160   // floating barrel track-buoys spaced every 160 m along chain
-export const STRIDER_BUOY_X=STRIDER_X+10.5 // channel-marker line clear of hulls, canal, and tied skiffs
+const STRIDER_BUOY_STEP=160   // floating barrel track-buoys spaced every 160 m along chain
+const STRIDER_BUOY_X=STRIDER_X+10.5 // channel-marker line clear of hulls, canal, and tied skiffs
 
 // Hull & arch geometry constants shared identically by collision, walking, and WebGPU rendering.
 export const STRIDER_HULL_X=4.30     // hull centreline offset (±4.30 m)
@@ -32,7 +32,7 @@ const RAMP_DIST=STRIDER_SPEED*STRIDER_RAMP_SECS*.5 // 18 m
 const CRUISE_DIST=TRACK_LEN-2*RAMP_DIST            // 3164 m
 const CRUISE_SECS=CRUISE_DIST/STRIDER_SPEED        // 3515.556 s
 const LEG_SPEC={pause:STRIDER_PAUSE_SECS,ramp:STRIDER_RAMP_SECS,speed:STRIDER_SPEED,span:TRACK_LEN}
-export const STRIDER_LEG_SECS=STRIDER_PAUSE_SECS+2*STRIDER_RAMP_SECS+CRUISE_SECS
+const STRIDER_LEG_SECS=STRIDER_PAUSE_SECS+2*STRIDER_RAMP_SECS+CRUISE_SECS
 export const STRIDER_CYCLE_SECS=STRIDER_LEG_SECS*2
 // Start mid-lake near z = 1500 cruising steadily south at t = 600 so players see motion immediately.
 const START_OFFSET=STRIDER_PAUSE_SECS+STRIDER_RAMP_SECS+(CRUISE_SECS*.5)-600
@@ -138,16 +138,9 @@ const striderCraft=registerMovingSite({
  tie:{lxMin:5.4,lxMax:9.6,lzMax:7.2,tieLx:7.25,lzClamp:4.8,lyaw:(s,pose)=>cos((s.yaw||0)-(pose.yaw||0))>=0?0:PI}
 })
 
-export const chainStriderWaveAt=striderCraft.waveAt
 export const chainStriderFloor=striderCraft.floor
-export const chainStriderOver=striderCraft.over
-export const chainStriderHullHit=striderCraft.hullHit
 export const carryOnStrider=striderCraft.carry
-export const syncStriderRide=striderCraft.sync
-export const reconnectOnStrider=striderCraft.reconnect
 export const striderTieSpot=striderCraft.tieSpot
-export const tieSkiffToStrider=striderCraft.tieSkiff
-export const carrySkiffOnStrider=striderCraft.carrySkiff
 
 // Track buoy coordinates (fixed in world along the starboard channel line so motion reads clearly
 // while keeping the central canal and hull lanes completely unobstructed!).

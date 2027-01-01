@@ -129,7 +129,7 @@ export function spot(t,q,lane,power,time){
 }
 // Habitats use a continuous bed gradient and local cover that varies from
 // point to point. Neighbouring casts share the same feeding ground.
-export function habitat(a){
+function habitat(a){
  return .5+.25*(Math.sin(a.x*.142+a.z*.099)+Math.cos(a.z*.23-a.x*.08))
 }
 export function feeding(a,lure){

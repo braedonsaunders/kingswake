@@ -6,11 +6,11 @@
 import {buildingSpec,buildSeed as hashSeed,roofPitch,gableFront} from '../../shared/settle/kit.js'
 import {furnishRoom,hearthPos,roofHeightAt} from './rooms.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
-import {hash,mix,add} from '../timbers.js'
-import {log,boulder,sign,tent as barkTent} from '../backwoods.js'
+import {hash,mix} from '../timbers.js'
+import {log,sign,tent as barkTent} from '../backwoods.js'
 import {wheel} from '../farmYard.js'
 
-const {sin,cos,PI,min,max,abs,floor,ceil,round,hypot}=Math
+const {sin,cos,PI,min,max,abs,ceil,round,hypot}=Math
 
 // Palettes matching 1880-1910 northern Ontario settlements: painted clapboard,
 // lime-washed plaster with timber framing, barn-painted board-and-batten, peeled &
@@ -240,7 +240,7 @@ function planLooks(place){
  lookCache.set(place,map)
  return map
 }
-export function buildingLook(place,bldg){
+function buildingLook(place,bldg){
  const map=planLooks(place)
  if(map&&map.has(bldg))return map.get(bldg)
  const seed=hashSeed(bldg),cands=typeCandidates(bldg.type),intent=paintIntent(bldg.paint)

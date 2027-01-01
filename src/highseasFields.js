@@ -56,7 +56,7 @@ export function vapour(){
 
 // Two independent directional spectra, with exactly periodic slopes and
 // mips. Long crests travel downwind. Small ripples run across their faces.
-export function capillaries(){
+function capillaries(){
  const n=128,name='Lake effect • cross chop'
  if(ripplePixels)return tile(ripplePixels,n,name)
  const rand=seeded(4137),data=new Uint8ClampedArray(n*n*4)

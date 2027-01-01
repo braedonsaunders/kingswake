@@ -4,7 +4,7 @@ import {makeBeast} from './beasts.js'
 import {whereIs} from '../shared/holds.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {bearOf,bearLines,thiefLines,earshot} from '../shared/callers.js'
-const {sin,cos,atan2,hypot,min,max,abs,exp}=Math
+const {sin,cos,atan2,hypot,min,max,exp}=Math
 const wrap=a=>atan2(sin(a),cos(a)),out={}
 export function makeCallers(scene,chart,g){
  let bear=null,huff=-9,noise=-9,shook=0

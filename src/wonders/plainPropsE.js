@@ -1,6 +1,6 @@
 // Bespoke PBR props for Plain Batch 6 (final 6 stops, 26-31 of 31) of the One-Metre Test.
 // All materials & base textures are cached singletons in stopArt.js so each upgraded stop stays
-// strictly within <= +3 draw calls and <= +0.1 ms, WebGL + WebGPU compatible.
+// strictly within <= +3 draw calls and <= +0.1 ms.
 import * as T from 'three'
 import {
  addPart,mergeParts,beamGeo,onKitClose,

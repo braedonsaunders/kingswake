@@ -5,7 +5,7 @@ import {caves,caveById,caveMouthSpot,caveClear} from '../shared/caves/index.js'
 import {survey} from '../shared/caves/stone.js'
 import {mesh as buildMesh} from '../shared/caves/mesh.js'
 import {hollow,caveStep,caveSafeSpot,caveRay,caveDoorSolid,caveLiftAt} from '../shared/caves/ground.js'
-import {cartDepth,cartPose,liftLevels,liftY} from '../shared/caves/rails.js'
+import {cartDepth,cartPose,liftLevels} from '../shared/caves/rails.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {reserveAt} from '../shared/reserves.js'
 import {DAY} from '../shared/skies.js'
@@ -13,7 +13,7 @@ import {World} from '../server/world.js'
 import {caveState,tickCaveEnemy,tickCaves} from '../server/caves.js'
 import {carry} from '../server/marches.js'
 
-const {abs,hypot,min,max,floor,sqrt}=Math
+const {abs,hypot,min,max,floor}=Math
 
 // Deterministic PRNG so 20,000-spot checks are reproducible.
 function rng(seed){

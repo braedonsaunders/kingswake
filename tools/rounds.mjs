@@ -7,7 +7,7 @@ import {sites,toWorld,siteBlocked,siteOver} from '../shared/sites.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import {DAY,hasRound,siteRound,siteFolkAt,siteObstacles,localBlocked,headroomAt,floorLocal} from '../shared/siteRounds.js'
 
-const {hypot,abs,max}=Math
+const {hypot,abs}=Math
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const verbose=process.argv.includes('--verbose')
 const t0=Date.now()

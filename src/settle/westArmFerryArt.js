@@ -6,16 +6,9 @@
 import * as T from 'three'
 import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {
- FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,FERRY_DECK_Y,
- FERRY_WEST_SHORE_X,FERRY_WEST_SHORE_Y,FERRY_WEST_FLAT_X,FERRY_WEST_LIP_X,
- FERRY_EAST_LIP_X,FERRY_EAST_FLAT_X,FERRY_EAST_SHORE_X,FERRY_EAST_SHORE_Y,
- FERRY_SLIP_HALF_Z,FERRY_X_WEST,FERRY_X_EAST,FERRY_HALF_L,FERRY_HALF_B,
- FERRY_RAMP_LEN,FERRY_RAMP_HALF_Z,FERRY_SPEED,westArmFerryPose
-} from '../../shared/westArmFerry.js'
+import {FERRY_ID,FERRY_ORIGIN_X,FERRY_DECK_Y,FERRY_WEST_SHORE_X,FERRY_WEST_SHORE_Y,FERRY_WEST_FLAT_X,FERRY_WEST_LIP_X,FERRY_EAST_LIP_X,FERRY_EAST_FLAT_X,FERRY_EAST_SHORE_X,FERRY_EAST_SHORE_Y,FERRY_SLIP_HALF_Z,FERRY_HALF_L,FERRY_HALF_B,FERRY_RAMP_LEN,FERRY_RAMP_HALF_Z,FERRY_SPEED,westArmFerryPose} from '../../shared/westArmFerry.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning} from '../flames.js'
-import {clips} from '../throng.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
 
@@ -399,7 +392,7 @@ function makeTimetableTex(){
 // ---------------------------------------------------------------------------
 // 1. CUSTOM BUILDING: FERRYMASTER'S STONE-BASE TOLL OFFICE ('ferry-toll-office')
 // ---------------------------------------------------------------------------
-export function buildFerryTollOffice(kit,bldg,y){
+function buildFerryTollOffice(kit,bldg,y){
  const {root,lights}=kit
  const host=new T.Group()
  host.name='West Arm Ferrymaster Toll Office'
@@ -552,7 +545,7 @@ export function buildFerryTollOffice(kit,bldg,y){
 //    Registered as custom prop 'west-arm-ferry-system'
 // ---------------------------------------------------------------------------
 
-export function buildWestArmFerrySystem(kit){
+function buildWestArmFerrySystem(kit){
  const {root,site:s,ground,lights}=kit
  const disposables=[]
 

@@ -14,7 +14,7 @@ export function trackInReach(builds,q,t){
 // Physical field signs in the bush: rubbed bark, beaver-cut stumps with chips,
 // droppings, scattered feathers and pressed grass beds. One InstancedMesh per
 // sign type, rebuilt only when the walker moves. Zero frame-loop allocations.
-const {sin,cos,PI,hypot,atan2,min,max,abs}=Math
+const {sin,cos,PI,hypot,abs}=Math
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0})
 const stamp=new T.Object3D()
 let geos=null

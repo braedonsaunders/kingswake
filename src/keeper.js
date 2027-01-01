@@ -10,7 +10,7 @@ import {hospitality} from '../shared/quests.js'
 // The one behind the bar: something hot, a bed until whenever you like, and
 // what people have been saying.
 const songs=['Much obliged. The next one’s about you. It’s short.','For that, I’ll do the sad one. No? The other one, then.','Bless you. I only know four, but I know them twice.']
-const {hypot,sin,cos,atan2,round,floor,min,PI}=Math,site=id=>({id:'inn-'+id,name:innName(id)})
+const {hypot,atan2,round,floor,min,PI}=Math,site=id=>({id:'inn-'+id,name:innName(id)})
 let innName=()=>''
 export function makeKeeper(g,{converse,send,note,resume,names}){
  innName=id=>names[id]

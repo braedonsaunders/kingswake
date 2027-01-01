@@ -1,6 +1,6 @@
 // One-off landmarks for Region A (far west) villages.
 // Drawn into the village's shared Mason so they add zero draw calls or lights.
-import {sides,oak,honey,iron,brass,granite,soot} from '../portsMason.js'
+import {sides,honey,iron,brass,granite,soot} from '../portsMason.js'
 import {roofZ,boards} from '../wayKit.js'
 import {log} from '../backwoods.js'
 import {registerProp} from './index.js'
@@ -9,7 +9,7 @@ const {sin,cos,PI}=Math
 
 // Boom Narrows: the Crawling Pike, an amphibious alligator warping tug hauled
 // halfway up greased skids beside a timber boom-sorting gantry.
-export function crawlingPike({b,ground},pr){
+function crawlingPike({b,ground},pr){
  const px=pr?.x??12,pz=pr?.z??10,pa=pr?.a??.15
  const m=b.at(px,ground(px,pz),pz,pa)
  // Greased cedar skids sloping toward the water (+Z)
@@ -66,7 +66,7 @@ export function crawlingPike({b,ground},pr){
 
 // Granite Bench: a tall timber tripod derrick suspending a four-ton carved
 // granite arch keystone with a foundry bell hung right inside its opening.
-export function keystoneBell({b,ground},pr){
+function keystoneBell({b,ground},pr){
  const px=pr?.x??0,pz=pr?.z??14,pa=pr?.a??0
  const m=b.at(px,ground(px,pz),pz,pa)
  // Dressed granite curb and workblocks scattered around the yard
@@ -107,7 +107,7 @@ export function keystoneBell({b,ground},pr){
 
 // Chanter Reach: La Marie-Jeanne, a 40-ft York freight scow hoisted onto cedar
 // cribbing in the village green, roofed with cedar shakes as hall & post counter.
-export function marieJeanne({b,ground},pr){
+function marieJeanne({b,ground},pr){
  const px=pr?.x??0,pz=pr?.z??2,pa=pr?.a??.08
  const m=b.at(px,ground(px,pz),pz,pa)
  // Stacked cedar log cribbing holding the scow 0.9 m off the granite

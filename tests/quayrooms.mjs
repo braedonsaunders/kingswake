@@ -2,7 +2,7 @@
 // node tests/quayrooms.mjs oak   (or west veil cairn lamp tarn …)
 import {voyage,wait} from './harness.mjs'
 import {district} from '../shared/streets.js'
-import {hallOf,loads,weights,tilt,riddles,shop} from '../shared/quayRooms.js'
+import {hallOf,weights,tilt,riddles,shop} from '../shared/quayRooms.js'
 const id=process.argv[2]||'oak',h=hallOf(id),fail=m=>{throw Error(m)};let d,l
 const v=await voyage('quay-'+id,({p,w,world,ashore})=>{
  w.time=+process.env.T||640;p.first={s:9};d=district(world.atlas,world.atlas.ports.find(k=>k.id===id));l=d.lots.find(l=>l.hall)

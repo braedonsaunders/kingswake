@@ -6,7 +6,7 @@ import * as T from 'three/webgpu'
 import {weave} from './webgpu/imageSleeves.js'
 import {kindOf,slotOf,lookOf} from '../shared/looks.js'
 import {armour,makes,wornOf} from '../shared/armour.js'
-const {sin,cos,PI,min,max,exp,hypot,abs,floor}=Math,TAU=PI*2
+const {sin,cos,PI,min,max,exp,hypot,abs}=Math,TAU=PI*2
 const step=(x,a,b)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 function dice(seed){let s=seed;return ()=>{s=(s+0x6d2b79f5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 // Cloth on an arm that has been bent all morning: short creases that run round

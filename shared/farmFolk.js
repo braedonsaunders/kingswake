@@ -2,7 +2,7 @@ import {frozenFields} from './season.js'
 // The people of the clay plain, what they say, and what they could do with a
 // hand with. Everybody on a farm is somebody, and nobody is there for a quest.
 import {lotHas,homeAt} from './farms.js'
-const {floor,hypot}=Math
+const {hypot}=Math
 const men=['Aurèle','Donat','Eusèbe','Omer','Adélard','Ovila','Zéphirin','Hormisdas','Odilon','Napoléon','Alcide','Dosithée','Josaphat','Polydore','Anthime','Théodule']
 const women=['Exilda','Rosanna','Délima','Alma','Malvina','Albertine','Clémentine','Florida','Éva','Célanire','Philoxène','Aurore','Blandine','Zénaïde','Léontine','Corinne']
 const children=['Ti-Paul','Rose-Aimée','Euclide','Marie-Ange','Ti-Jean','Yvonne']
@@ -98,5 +98,5 @@ export const nextDoor=(h,o)=>{const a=Math.atan2(o.x-h.x,-(o.z-h.z));return wind
 // Somebody who has come up the road hungry is given something. Once a day.
 export const supper=['“Sit,” she says, and there is a bowl, and a piece of bread the size of a brick. “Eat. Talk after.”','“You are thin,” she says. You are not. It makes no difference.','“It is only soup.” It is not only soup. There is half a garden in it, and most of a pig.']
 export const knocks=['“It is late,” says somebody behind the door. “The barn is open. There is a blanket on the nail. Good night.”','“Who is it? No, do not say, I shall only lie awake. Take the barn.”','A curtain moves. “We are asleep,” says a voice. “All of us. The hay is dry.”']
-export const abed=[2345,1400]
+const abed=[2345,1400]
 export const indoors=(time,late=0)=>{const t=((time%2400)+2400)%2400;return t>abed[1]+late&&t<abed[0]+late*.2}

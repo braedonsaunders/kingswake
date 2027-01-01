@@ -1,8 +1,7 @@
 import * as T from 'three'
 import {Mason,tau,sides,iron,brass} from './portsMason.js'
-import {hash,mix,add,norm,lathe} from './timbers.js'
+import {hash,add,norm,lathe} from './timbers.js'
 import {log,shingles,rubble,grey,peeled} from './backwoods.js'
-import {skin} from './surfaces.js'
 import {seeded} from '../shared/rules.js'
 
 // What the people of the clay plain built, and what they leave lying in their
@@ -76,7 +75,7 @@ function plough(b){
 }
 export function wheel(b,x,y,z,r,a=0){const m=b.at(x,y,z,a);m.tube('oak',0x7b5634,Array.from({length:21},(_,i)=>[0,r*sin(i/20*tau),r*cos(i/20*tau)]),.045,6);m.tube('plain',iron,Array.from({length:21},(_,i)=>[0,(r+.04)*sin(i/20*tau),(r+.04)*cos(i/20*tau)]),.018,4);each(10,i=>m.beam('oak',0x8a633c,[0,0,0],[0,r*sin(i/10*tau),r*cos(i/10*tau)],.05,.035));m.at(-.1,0,0,PI/2).at(0,0,0).tube('oak',0x5f4128,[[0,0,-.02],[0,0,.22]],.085,9)}
 // A hay wagon with its racks on, as full as it will go.
-export function wagon(b,load=1){
+function wagon(b,load=1){
  const W=1.9,L=3.8,y=.86
  each(8,i=>b.box('oak',grey[i%4],0,y,-L/2+(i+.5)*L/8,W,.05,L/8-.01));for(const f of sides){b.box('oak',0x7b5634,f*.55,y-.13,0,.1,.13,L+.3);wheel(b,f*.98,.52,-1.12,.5);wheel(b,f*.98,.52,1.12,.5)}
  for(const z of [-1.12,1.12])b.beam('oak',0x6b4a2c,[-.95,.52,z],[.95,.52,z],.09);b.beam('oak',0x8a633c,[0,.55,1.9],[0,.12,4.4],.09)
@@ -100,7 +99,7 @@ const looks=[
  {wall:0xb9ccd0,trim:0xf5efe0,door:0x2b4a68,roof:[0x5b6b5a,0x4f5f50,0x68786a,0x566655]},
  {wall:0xc9785c,trim:0xf0e4cc,door:0x243a34,roof:[0x776a5c,0x695d50,0x867a6b,0x71634f]}
 ]
-export const farmhouse={w:8.6,d:6.6,h:2.75}
+const farmhouse={w:8.6,d:6.6,h:2.75}
 export function* house(b,look){
  const {w,d,h}=farmhouse,X=w/2,Z=d/2,c=looks[look],rise=3.5
  b.box('rock',0xb5ada0,0,-1.6,0,w+.16,1.58,d+.16,.75)
@@ -145,7 +144,7 @@ function pane(b,x,y,z,w,h,c,shutters){
  if(shutters)for(const f of sides){const X=x+f*(w/2+.1+w*.24);b.box('oak',c.door,X,y-.02,z+.02,w*.46,h+.04,.04,.86);each(5,i=>b.box('oak',c.door,X,y+.08+i*h*.19,z+.04,w*.34,h*.12,.02,.66))}
 }
 // Thirteen metres of grey boards with the light coming through them.
-export const barnSize={w:13.4,d:9.4,h:3.7,ridge:7.7}
+const barnSize={w:13.4,d:9.4,h:3.7,ridge:7.7}
 export function* barn(b,look){
  const {w,d,h,ridge}=barnSize,X=w/2,Z=d/2,red=look%2===0,tone=red?[0x8e3f30,0x823829,0x994a38,0x7a3527]:grey,rng=seeded(look*31+7)
  for(const [x,z,W,D] of [[-4.2,Z,5.0,.46],[4.2,Z,5.0,.46],[0,-Z,w,.46],[X,0,.46,d],[-X,0,.46,d]])b.box('rock',0xaca496,x,-1.1,z,W,1.2,D,.8)

@@ -1,17 +1,16 @@
 import {breath,sunShaft} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
-import {boulder,log,dock,crib,campfire,bench,sign,rowboat,tent,cavern,shingles,cabin as house_,peeled,grey,flow} from './backwoods.js'
+import {boulder,log,dock,crib,campfire,sign,rowboat,tent,cavern,shingles,cabin as house_,peeled,grey} from './backwoods.js'
 import {lathe,hash,mix,band} from './timbers.js'
 import {plate} from './masonry.js'
 import {makeFolk} from './folk.js'
 import {glowball} from './beacons.js'
-import {has,single} from './props.js'
 import {silenced} from '../shared/manitou.js'
-import {chimneys,stair,deck,walk,doctor,box,skiff,holes,top,lung,tide,pit,pump,shed,cabin,house,frame} from '../shared/sitesManitou.js'
+import {chimneys,stair,deck,walk,doctor,box,skiff,holes,top,lung,tide,pump,shed,cabin,house,frame} from '../shared/sitesManitou.js'
 
 // The Manitou Islands. What was left standing, and what comes up out of the rock.
-const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot,atan2,ceil}=Math
+const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot,atan2}=Math
 const soft=(v,a,b)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 export const char=[0x2c2724,0x38312b,0x463c32,0x241f1c],ash=[0x3c3834,0x2f2c29,0x4c4742]
 const book=g=>g.w?.province?.sites,open=(g,k)=>!!book(g)?.open[k]

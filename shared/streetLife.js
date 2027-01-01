@@ -260,7 +260,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  if(slip)list.push({kind:'wright',as:'docker',look:dress('docker'),size:1,x:slip.f*(slip.q+slip.u-2.32),z:7,a:-slip.f*PI/2})
  return {list,goods,bodies,pots}
 }
-export function onRounds(q,hour){
+function onRounds(q,hour){
  const thing='lamppole',t=elapsed(q,hour)
  const go=(r,run)=>r&&run>=0&&run<r.length?{...along(r,run),clip:'staff',run,thing,walking:true}:null
  if(t<0)return go(q.out,q.out.length+t*lampPace)
@@ -277,10 +277,9 @@ const along=(r,run)=>{
  return {x:ax+(bx-ax)*f,z:az+(bz-az)*f,a:atan2(ax-bx,az-bz)}
 }
 const loads={crate:['crate','crate'],sack:['sling','sack'],barrow:['barrow','wheelbarrow'],pail:['pail','bucket'],log:['shoulder','log']}
-export const wrap=a=>atan2(sin(a),cos(a))
 // Three turns of the crank down and back up. The bail swings out to
 // the carrier, who walks home at a measured pace with a full pail.
-export function fetchWater(q,hour){
+function fetchWater(q,hour){
  const walk=q.route.length/1.15,span=max(54,walk*2+26)
  const t=(hour-120)%span-walk
  if(hour<120||hour-t+walk+16>1470||t>=16+walk)return null

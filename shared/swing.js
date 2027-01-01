@@ -2,7 +2,7 @@
 let offset=0
 export function syncDoors(server){offset=server?server-Date.now():0}
 export const doorTime=()=>Date.now()+offset
-export const duration=640
+const duration=640
 export function swing(open,motion,now=doorTime()){
  const end=open?1:0
  if(!motion)return end

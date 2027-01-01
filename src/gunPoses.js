@@ -19,7 +19,7 @@ const pose=(at,turn)=>({p:V(...at),q:new T.Quaternion().setFromEuler(new T.Euler
 const bring=(point,to,turn)=>{const o=pose(to,turn);o.p.sub(V(...point).multiplyScalar(unit).applyQuaternion(o.q));return o}
 // The rear sight at d before the eye, and the front one dead behind it.
 const sighted=(k,d)=>{const {rear,front}=cast[k].points,tip=Math.atan2(front[1]-rear[1],rear[2]-front[2]);return bring(rear,[0,0,-d],[-tip,0,0])}
-export const pouch=R('pinch',[2.1,-4.6,-3.2],[-.5,.3,-1],[-.4,.8,-.6],'view'),away=L('cradle',[-2.9,-4.9,-2.6],[.5,.8,0],[.5,.3,-.9],'view'),satchel=L('pinch',[-1.9,-4.7,-3.1],[.6,.3,-1],[.4,.7,-.7],'view')
+const pouch=R('pinch',[2.1,-4.6,-3.2],[-.5,.3,-1],[-.4,.8,-.6],'view'),away=L('cradle',[-2.9,-4.9,-2.6],[.5,.8,0],[.5,.3,-.9],'view'),satchel=L('pinch',[-1.9,-4.7,-3.1],[.6,.3,-1],[.4,.7,-.7],'view')
 const P=k=>cast[k].points,pin=(k,n)=>cast[k].parts[n].at
 const wrist=(hold,x,y,z)=>R(hold,[x,y,z],[-1,-.12,.05],[-.05,-.22,-.97])
 // Four fingers and a thumb under the fore-end. y is the underside of the wood.
@@ -58,7 +58,7 @@ const soft=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2
 // held: a loose piece that goes with a hand from its first second to its second, what it
 // stays on after that, and where it is on the gun when that hand is there.
 const m=poses.musket,z=poses.scatter,f=poses.rifle,c=poses.pistol,w=poses.repeater
-const muzzle=P('musket').muzzle,rodEnd=R('fist',[.012,.004,-1.03],[-1,0,0],[0,-.9,-.5],'grasp'),flint=R('fist',[.05,.075,-.055],[-.9,-.3,-.3],[-.3,-.2,-1])
+const rodEnd=R('fist',[.012,.004,-1.03],[-1,0,0],[0,-.9,-.5],'grasp'),flint=R('fist',[.05,.075,-.055],[-.9,-.3,-.3],[-.3,-.2,-1])
 const pour=R('pinch',[.02,.06,-1.215],[-.8,-.3,.5],[-.6,.1,-.8]),shaft=L('fist',[-.014,.02,-.965],[1,.1,.1],[.15,-.55,-.85])
 const drum=L('fist',[-.024,.05,-.079],[1,0,0],[0,.25,-1]),nose=L('fist',[-.014,.05,-.19],[1,-.1,0],[0,.4,-1])
 const shells=L('pinch',[-.026,.066,-.105],[.7,-.5,-.5],[.7,.7,-.2],'barrels'),gate=R('pinch',[.034,.03,-.13],[-.8,-.1,-.6],[-.55,.5,-.7])

@@ -126,43 +126,6 @@ function mergeParts(parts){
  return m
 }
 
-function addGableRoof(parts,w,d,h,x,yBase,z,hex,ry=0,overhang=.40){
- const hw=w/2+overhang,hd=d/2+overhang
- const slopeLen=hypot(hw,h)
- const slopeAng=atan2(h,hw)
- const thickness=.12
- for(const side of [-1,1]){
-  const g=new T.BoxGeometry(slopeLen,thickness,hd*2)
-  g.rotateZ(-side*slopeAng)
-  g.translate(side*hw/2,yBase+h/2+.02,0)
-  if(ry)g.rotateY(ry)
-  g.translate(x,0,z)
-  addPart(parts,g,hex)
- }
- const ridge=new T.BoxGeometry(.18,.18,hd*2+.14)
- ridge.translate(0,yBase+h+.05,0)
- if(ry)ridge.rotateY(ry)
- ridge.translate(x,0,z)
- addPart(parts,ridge,0x42382e)
-}
-
-function addGableTriangles(parts,w,d,h,x,yBase,z,hex,ry=0){
- const hw=w/2,hd=d/2
- const pos=new Float32Array([
-  -hw,0,hd, hw,0,hd, 0,h,hd,
-   hw,0,-hd,-hw,0,-hd, 0,h,-hd
- ])
- const uvs=new Float32Array([0,0, 1,0, .5,1, 0,0, 1,0, .5,1])
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.BufferAttribute(pos,3))
- g.setAttribute('uv',new T.BufferAttribute(uvs,2))
- g.computeVertexNormals()
- g.translate(0,yBase,0)
- if(ry)g.rotateY(ry)
- g.translate(x,0,z)
- addPart(parts,g,hex)
-}
-
 // ── Shared WebGPU-native PBR Materials ──────────────────────────────────────
 // Cool weathered Shield granite (strictly cool greys & slate, NEVER orange!),
 // tamarack/cedar timber, wet glistening chute plank, whitewash, shingle, iron, pine log!

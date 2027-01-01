@@ -28,7 +28,7 @@ async function seed(root,dir){
  writeFileSync(join(dir,'lake.json'),JSON.stringify(world.save()))
 }
 
-export async function rehearse(previous,current,dir){
+async function rehearse(previous,current,dir){
  let server,closed,browser,port=0,expired=false,errors=0
  const builds=Array.isArray(current)?current:[current]
  const timeout=setTimeout(()=>{expired=true;browser?.close();server?.kill('SIGTERM')},Math.min(790000,230000+(builds.length-1)*90000))

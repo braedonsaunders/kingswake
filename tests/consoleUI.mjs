@@ -18,7 +18,7 @@ const v=await voyage('consoleUI',({w,world,p,ashore})=>{
  p.travel.pitch=-.7;p.district=''
  leaveLoot(world,{x,z:z-1.25,y:world.atlas.height(x,z-1.25),name:'Guard of the Line',kind:'outrider',gun:'musket'})
 },{width,height,framed:true,init:fakePad,options:{uiSize,resolution:'full'}})
-const {page,frame,snap}=v,{press,down}=thumbs(frame,snap)
+const {frame,snap}=v,{press,down}=thumbs(frame,snap)
 async function measure(name){
  await wait(400)
  const sizes=await frame.evaluate(()=>{

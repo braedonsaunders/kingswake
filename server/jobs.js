@@ -32,7 +32,7 @@ const animalAliases={
  raccoons:'raccoon',beavers:'beaver',otters:'otter',skunks:'skunk',porcupines:'porcupine',
  herons:'heron',eagles:'eagle',ospreys:'osprey',ducks:'mallard',duck:'mallard',loons:'loon',grouse:'grouse'
 }
-export function normalizeAnimal(name){
+function normalizeAnimal(name){
  const k=String(name||'wolf').toLowerCase().trim()
  if(quarry[k])return k
  if(animalAliases[k])return animalAliases[k]
@@ -336,7 +336,7 @@ const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
  return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
 }
-export function offerJob(world,p,id,list=beside(world,p,85)){
+function offerJob(world,p,id,list=beside(world,p,85)){
  const job=jobById(id);let n=0
  for(const o of list)if(!o.jobs?.open?.[id]&&!o.jobs?.done?.[id]){n++;world.emit({type:'job',op:'offer',only:o.id,id,title:job.title,by:p.id,name:p.name})}
  return n

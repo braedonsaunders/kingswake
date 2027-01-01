@@ -2,13 +2,13 @@ import {people,spot,keyOf} from '../shared/questPeople.js'
 import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {makeFolk} from './folk.js'
-import {quests,readQuest,unlocked,emptyJournal} from '../shared/quests.js'
+import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
 import {townAt} from '../shared/lakeside.js'
 import {byRoad} from '../shared/marches.js'
 import {district} from '../shared/streets.js'
 import {stock,piece} from './props.js'
 import {glowball} from './beacons.js'
-const {hypot,atan2,abs,PI}=Math
+const {hypot,atan2,abs}=Math
 // Those of the mysteries who are not anybody's shopkeeper. Each turns up where
 // their page is read, while it is the page to read, and is gone afterwards.
 // by: the hearth, the bar, the open floor of the inn, or the end of the pier.

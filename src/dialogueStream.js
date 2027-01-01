@@ -11,7 +11,7 @@ import {checkStale} from './asset.js'
 const inflight=new Map(),done=new Set(),queue=[]
 let active=0
 const MAX_PREFETCH=4
-export const streamStats={loaded:0,bytes:0,prefetch:0,demand:0}
+const streamStats={loaded:0,bytes:0,prefetch:0,demand:0}
 
 function fetchShard(url){
  const prev=inflight.get(url)

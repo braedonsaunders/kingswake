@@ -24,7 +24,6 @@ export const harbour=(v,id)=>{if(!isOwn(id))return null;const b=v?.builds?.find(
 // to the shore, so that her bowsprit is over the shallows and the packet and the
 // steamers have the head to themselves. A ship too long for the pier, or too
 // broad for the water beside it, stays out in the roads.
-const {abs}=Math
 export function pierside(chart,port,ship){
  const D=district(chart.source||chart,port),h=specs(ship)
  // West Reach has a second launch on the outside of its narrower pier.

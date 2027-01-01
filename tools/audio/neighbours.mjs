@@ -46,13 +46,13 @@ function qcOrder(o){
 }
 
 // Delivery note for Québécois speakers. It is paid by the letter, so a mood only where it changes the joke.
-export function qcDirect(o){
+function qcDirect(o){
  if(!o||(o.age??30)<13||!isFrenchName(o.name))return ''
  const t=(o.temper||'').toLowerCase(),mood=isPriest(o)?'gentle, ':/cantankerous|cranky|grumpy|crusty/.test(t)?'grumpy, ':/booming|fiery/.test(t)?'booming, ':''
  return `[${mood}thick Québécois accent] `
 }
 
-export function voiceFor(o,taken=new Set(),near=''){
+function voiceFor(o,taken=new Set(),near=''){
  const {name,sex,age}=o,man=/^m/i.test(sex)
  if(age<13){
   const list=pool.child,at=hash(name+near)%list.length,free=list.findIndex((_,i)=>!taken.has(list[(at+i)%list.length]))

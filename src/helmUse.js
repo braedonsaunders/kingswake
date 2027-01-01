@@ -39,8 +39,8 @@ export function bendHint(s,course){
  return 'Bend in '+Math.max(10,Math.round(range(s,q)/10)*10)+' m, '+directions[(i+8)%8]
 }
 export const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
-export const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(where?' at '+where:'')
-export function landingName(g,chart,q,port){
+const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(where?' at '+where:'')
+function landingName(g,chart,q,port){
  const hold=holdAt(g?.w?.province||{},q.x,q.z)
  if(hold?.name)return hold.name
  if(port?.name&&range(q,port)<600)return port.name
@@ -58,7 +58,7 @@ export function rowCloser(chart,s,pin){
   if(!chart.water(s.x+d*sin(a),s.z-d*cos(a)))return m
  }
 }
-export function shoreAhead(s,chart,yaw,look){
+function shoreAhead(s,chart,yaw,look){
  // The server samples along 40 spokes. Give the nearest dry sample in
  // front of us priority, even while looking back from the stern.
  const mid=Math.round(yaw*20/PI)

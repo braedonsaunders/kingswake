@@ -5,7 +5,8 @@ import {seasonAt,lakeDay} from './season.js'
 // Where the herbs stand. One draw for every square of ground, the same on the
 // server and on everybody's screen, so only what has been picked has to be told.
 const {floor,hypot,abs,imul}=Math
-export const patch=19,arm=2.5,again=2*lakeDay
+const patch=19
+export const arm=2.5,again=2*lakeDay
 const roll=(i,j,n)=>{let h=imul(i+7717,0x9e3779b1)^imul(j-3371,0x85ebca6b)^imul(n+1,0xc2b2ae35);h=imul(h^h>>>15,0x2c1b3c6d);h=imul(h^h>>>12,0x297a2d39);return ((h^h>>>15)>>>0)/4294967296}
 // What would grow here, if anything: by the cover of the ground and the water.
 function sort(c,chart,x,z,y,r){
@@ -20,7 +21,7 @@ function sort(c,chart,x,z,y,r){
  const w=c.forest(x,z)
  return w.shut<.72&&r<.13?'yarrow':r>.93?'juniper':null
 }
-export function herbAt(chart,i,j){
+function herbAt(chart,i,j){
  const c=chart.country;if(!c)return null
  const x=(i+.1+.8*roll(i,j,1))*patch,z=(j+.1+.8*roll(i,j,2))*patch
  if(chart.fast(x,z)<-1)return null
@@ -32,7 +33,7 @@ export function herbAt(chart,i,j){
  return {id:i+','+j,k,x,y,z,turn:roll(i,j,4)*6.2832,size:.85+.3*roll(i,j,5)}
 }
 const caches=new WeakMap()
-export function herbFrom(chart,i,j){
+function herbFrom(chart,i,j){
  let cache=caches.get(chart);if(!cache)caches.set(chart,cache=new Map())
  const key=i+j*65536;let h=cache.get(key)
  if(h===undefined){h=herbAt(chart,i,j);if(cache.size>4096)cache.delete(cache.keys().next().value);cache.set(key,h)}
@@ -40,7 +41,7 @@ export function herbFrom(chart,i,j){
 }
 export const herbById=(chart,id)=>{const m=/^(-?\d{1,5}),(-?\d{1,5})$/.exec(id);return m?herbFrom(chart,+m[1],+m[2]):null}
 // Yarrow and hemlock die back under the snow. Bark and juniper are there all year.
-export const inLeaf=(w,k)=>k==='willow'||k==='juniper'||seasonAt(w).snow<.35
+const inLeaf=(w,k)=>k==='willow'||k==='juniper'||seasonAt(w).snow<.35
 export const standing=(w,h)=>!(w.province.picked?.[h.id]>w.time)&&inLeaf(w,h.k)&&!w.province.builds.some(b=>abs(b.x-h.x)<6&&abs(b.z-h.z)<6&&hypot(b.x-h.x,b.z-h.z)<(b.kind==='camp'?1.6:3.2))
 export function herbsNear(chart,x,z,r){
  const out=[]

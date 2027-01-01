@@ -2,13 +2,11 @@
 // MODE=life lets a settled town run for a while, MODE=start founds one by hand.
 import {voyage,wait} from './harness.mjs'
 import {outpostError} from '../shared/lakeside.js'
-import {roleOf} from '../shared/works.js'
-import {grades} from '../shared/holds.js'
 import {tickHolds} from '../server/holds.js'
 const mode=process.env.MODE||'life',X=-18390,Z=2271,{sin,cos,PI,hypot}=Math
 const quality=process.env.QUALITY||'balanced',hour=+(process.env.HOUR||700),width=+(process.env.W||1440),height=+(process.env.H||860)
 const only=process.env.ONLY?.split(',')
-export function raise({world,p,w},kinds,{grade=0,step=2}={}){
+function raise({world,p,w},kinds,{grade=0,step=2}={}){
  const v=w.province,made=[]
  const act=a=>world.action(p,{type:'expedition',op:'plan',...a})
  p.travel={x:X,z:Z+6,y:world.atlas.height(X,Z+6),yaw:0,pitch:0,steps:0}

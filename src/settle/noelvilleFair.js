@@ -1001,7 +1001,7 @@ function appendCarouselAnimal(dstP, dstM, type, coatCol, saddleCol, posX, posZ, 
 // ---------------------------------------------------------------------------
 // 6. MAIN FAIRGROUND BUILDER
 // ---------------------------------------------------------------------------
-export function buildNoelvilleFair(kit) {
+function buildNoelvilleFair(kit) {
   const { root, site: s, ground } = kit
   const baseY = ground(0, 0)
   const host = new T.Group()

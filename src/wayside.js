@@ -5,10 +5,10 @@ import {plant} from './portsGreens.js'
 import {makeFolk} from './folk.js'
 import {makePlaceAnimals} from './placeAnimals.js'
 import {straw,well} from './farmYard.js'
-import {each,boards,trim,roofZ,rails,strawFloor,hayHeap,wheelOff,washing,woodstack,garden,silver,sawn,frameHouse,gallery,dimmed} from './wayKit.js'
+import {each,boards,trim,roofZ,rails,strawFloor,hayHeap,wheelOff,washing,woodstack,garden,silver,frameHouse,gallery,dimmed} from './wayKit.js'
 import {house,pot,posting} from '../shared/wayPlans.js'
 // Houses that stand by themselves along the road, and who has them.
-const {sin,cos,PI,min,max,abs,hypot,floor,round,atan2}=Math
+const {sin,cos,PI,min,max,abs,floor}=Math
 // Beasts that belong to a place. Driven by the unified shared animal base.
 export const herd=(kit,list)=>makePlaceAnimals(kit,list)
 // Whoever is about, and everything that breathes.

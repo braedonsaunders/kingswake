@@ -4,7 +4,7 @@ import {siteById,sites} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {townAt} from '../shared/lakeside.js'
 
-const {hypot,PI,sin,cos,random,floor}=Math
+const {hypot,sin,cos,random,floor}=Math
 const any=a=>a[floor(random()*a.length)]
 
 // A drawing of somewhere. Each hoard is in the ground once for the whole crew,

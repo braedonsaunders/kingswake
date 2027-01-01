@@ -6,7 +6,7 @@ import {byRoad} from '../shared/marches.js'
 import {quests} from '../shared/quests.js'
 process.env.VITE_DIAG='1'
 const part=process.env.PART||'drum6',{atan2,hypot,sin,cos}=Math
-const [id,page,path,tool,time]={drum6:['thorn','stroke',[0]],drum7:['thorn','stroke',[0]],words:['cairn','guess',[0]],brick:['kiln','sample',[0]],bowl:['bowls','sink',[0,0],'lantern'],glass:['lamp','lens',[0],'hands'],slag:['ash','forge',[0],'pick']}[part]
+const [id,page,path,tool]={drum6:['thorn','stroke',[0]],drum7:['thorn','stroke',[0]],words:['cairn','guess',[0]],brick:['kiln','sample',[0]],bowl:['bowls','sink',[0,0],'lantern'],glass:['lamp','lens',[0],'hands'],slag:['ash','forge',[0],'pick']}[part]
 const at=quests[id].pages[page].at,[port,role]=at.split('.')
 const v=await voyage('hands-'+part,({world,p,w,ashore})=>{
  w.time=+(process.env.T||700);p.first={s:9};p.quests={rev:3,track:id,open:{[id]:{path,base:{logging:-1,mining:-1,landed:-1,released:-1}}},done:{},stays:[]};p.tool=tool||'hands';p.gear={...p.gear,sheathed:!tool};

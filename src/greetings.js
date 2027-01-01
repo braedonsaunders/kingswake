@@ -3,7 +3,7 @@
 // is laid over whatever they were at, so hands that are full stay full.
 import * as T from 'three'
 import {put,beckon} from './errands.js'
-const {sin,cos,atan2,hypot,PI,min,max,floor}=Math
+const {sin,cos,atan2,hypot,min,max,floor}=Math
 const ease=(x,a,b)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)},wrap=a=>atan2(sin(a),cos(a))
 // Up, there for a while, and down again.
 const span=(t,secs,up=.32,down=.42)=>ease(t,0,up)*(1-ease(t,secs-down,secs))
@@ -47,8 +47,6 @@ const manners={
 export function mannerOf({as='',child,job}={}){return job==='angler'?'angler':job==='guard'?'guard':child?as==='lass'?'lass':'child':as==='elder'||as==='crone'?'old':['lord','clerk','merchant','abbess'].includes(as)?ladies.has(as)?'lady':'sir':['docker','sailor','rover','smith','deckhand'].includes(as)?'rough':ladies.has(as)?'lady':'plain'}
 // Nobody bows with their hat in your face, and nobody talks with their nose on yours: they take a step back first.
 const leans=new Set(['bow','curtsy','laugh','heart','nod'])
-export const ROOM=1.15
-export const backOff=(d,dt)=>min(ROOM,d+dt*.9)
 // Which one it is this time, never the one they did last. hands: how many are free; off: how far away you are.
 export function chooseGesture(manner,hands,last,luck=Math.random(),off=9){
  const all=(manners[manner]||manners.plain).split(' '),fit=all.filter(n=>gestures[n][1]<=hands&&n!==last&&(off>1.45||!leans.has(n))),list=fit.length?fit:['nod','nods','chin'].filter(n=>n!==last)

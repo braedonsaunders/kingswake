@@ -15,7 +15,7 @@ export const TRESTLE_LEN=60
 export const TRESTLE_RISE=2.6
 export const TRESTLE_RAIL_Y=.62
 export const TRESTLE_DECK_H=.66
-export const HANDCAR_SPAN=1.02
+const HANDCAR_SPAN=1.02
 export const HANDCAR_GRADE=-.78
 export const HANDCAR_PITCH=atan2(TRESTLE_RISE,TRESTLE_LEN)
 
@@ -82,7 +82,7 @@ export function handcarRiderLocal(car,time,role=0){
 
 // Shared geometry and smooth interpolation for the Fallen Pine crosscut saw.
 // Role 0 stands at x = -SAW_SPAN facing +x; Role 1 stands at x = +SAW_SPAN facing -x.
-export const SAW_SPAN=1.32
+const SAW_SPAN=1.32
 export const SAW_STROKE=.20
 
 export function sawPos(st,time){
@@ -184,7 +184,6 @@ export function cecilTubPos(heat,time,to){
  }
 }
 
-
 // Shared geometry and 3-minute descent trajectory for the Manitou Shoal diving bell.
 // Role 0 rides dry inside the patinated copper bell looking out the brass viewing windows;
 // Role 1 works the twin-flywheel brass air pump on deck (or Captain Arthur Bell solos the pump).
@@ -192,7 +191,7 @@ export const DIVE_BELL_X=1.0
 export const DIVE_BELL_Z=10.6
 export const DIVE_PUMP_X=-1.8
 export const DIVE_PUMP_Z=6.8
-export const DIVE_REST_Y=1.55
+const DIVE_REST_Y=1.55
 export const DIVE_MAX_DEPTH=12.6
 export const DIVE_SECS=180
 
@@ -282,7 +281,7 @@ export function pairTarget(offer){
  return cfg?{site,mark,cfg}:null
 }
 
-export function pairWaiter(players,meId,siteId,markId,now){
+function pairWaiter(players,meId,siteId,markId,now){
  if(!Array.isArray(players))return null
  for(const o of players){
   if(!o||o.id===meId||!o.pair||o.down||!(o.hp>0)||!o.travel)continue

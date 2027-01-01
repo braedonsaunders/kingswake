@@ -527,7 +527,7 @@ const figures={
  P:'0A005061645505',E:'60000A6A 0555',S:'601001041556696A0A',F:'0A0060 0555',R:'0A005061645505 256A',
  H:'000A 606A 0565',I:'0060 303A 0A6A',T:'0060 303A',M:'0A0035606A','.':'090A'
 }
-export function enamel(m,value,y,w,h,colour=0xffe9ab){
+function enamel(m,value,y,w,h,colour=0xffe9ab){
  const chars=[...value],unit=w/(chars.length*8),u=h/10
  for(const [i,ch] of chars.entries()){
   const at=(s,j)=>[-w/2+unit*(i*8+1+parseInt(s[j],16)),y+h/2-u*parseInt(s[j+1],16),0]

@@ -5,7 +5,6 @@ import {toWorld,siteById} from '../shared/sites.js'
 
 // The small things along the shore: ropes, logs, berries, a game of chess.
 // Each is asked for through the same door as every other landmark.
-const around=(world,site,r)=>[...world.active.values()].some(p=>p.travel&&Math.hypot(p.travel.x-site.x,p.travel.z-site.z)<r)
 export function foundOdd(world,p,site,tell){
  if(p.odd.includes(site.id))return
  p.odd.push(site.id)

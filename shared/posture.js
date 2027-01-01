@@ -1,5 +1,5 @@
 // The eyes, clearance and shooting line follow the same three stances.
-export const crouchAt=.23,proneAt=.81
+const crouchAt=.23,proneAt=.81
 export const posture=q=>q&&!q.row&&!q.swim&&!q.rung&&(q.posture===1||q.posture===2)?q.posture:0
 export const stature=q=>[1.72,1.18,.51][posture(q)]
 export const eyes=q=>[1.67,1.09,.41][posture(q)]

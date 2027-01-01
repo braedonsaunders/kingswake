@@ -2,7 +2,7 @@
 // program, and a lantern coming or going builds all of them again. Keep the
 // lamps in one table instead. Only those that burn take a turn of the loop.
 import {Lighting,LightsNode,Node,Vector3,Vector4} from 'three/webgpu'
-import {If,Loop,vec3,float,int,uniform,uniformArray,renderGroup,positionView,getDistanceAttenuation} from 'three/tsl'
+import {If,Loop,vec3,float,uniform,uniformArray,renderGroup,positionView,getDistanceAttenuation} from 'three/tsl'
 
 const most=24,stride=3
 const inTable=l=>l.isPointLight&&!l.castShadow&&!l.colorNode

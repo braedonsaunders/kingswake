@@ -11,7 +11,7 @@ import {bearingIce,iceHeight} from './ice.js'
 // tells the lake where it has got to. A body with weight stands on four springs;
 // the tyres hold until they slip; and nothing that is run into takes away more
 // than the part of the speed that was aimed at it.
-const {sin,cos,tan,abs,min,max,hypot,atan2,tanh,exp,sqrt,sign,ceil,PI}=Math
+const {sin,cos,abs,min,max,hypot,atan2,tanh,exp,sqrt,sign,ceil,PI}=Math
 const clamp=(v,a,b)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),G=9.81
 // a, b: from the middle to the front and the back axle. h: how high the weight is.
 // power and pull: what is there at speed, and at a standstill. step: the highest

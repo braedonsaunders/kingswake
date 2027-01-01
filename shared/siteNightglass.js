@@ -3,7 +3,7 @@
 // lake itself, or from a good chart.
 const tau=2*Math.PI
 export const stair={x:0,z:0,r:6.9,hole:5.3,turns:3,rise:8,y:.9,from:.6}
-export const treadAngle=y=>(stair.from+(y-stair.y)/stair.rise*tau)%tau
+const treadAngle=y=>(stair.from+(y-stair.y)/stair.rise*tau)%tau
 export const galleries=[6.5,10.5,14.5,18.5].map(y=>({y,a:treadAngle(y)}))
 export const lens={y:24.9,open:1.75}
 const slices=[{y:.9,top:3,gaps:[[.42,.5]]}]

@@ -1,4 +1,4 @@
-import {route,aloft,flying,spotOf,step,gone,back} from '../shared/flight.js'
+import {route,aloft,spotOf,step,gone,back} from '../shared/flight.js'
 import {sites} from '../shared/sites.js'
 import {leaveAngling} from './angling.js'
 import {tell} from './places.js'

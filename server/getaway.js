@@ -9,7 +9,7 @@ import {deliver} from './goods.js'
 import {boatAt,hull,timber,seats,seatAt,nearestSeat,pace,gone} from '../shared/getaway.js'
 import {barriers,touching} from '../shared/fending.js'
 import {moored} from './flotilla.js'
-const {hypot,round,min,max,abs,random}=Math
+const {hypot,round,min,max,abs}=Math
 const r1=n=>round(n*10)/10
 const afloat=new WeakMap(),boats=world=>{let m=afloat.get(world);if(!m)afloat.set(world,m=new Map());return m}
 const where=p=>p.travel||p.ship
@@ -92,7 +92,7 @@ export function getaways(world){
 }
 // ---- The way home ----------------------------------------------------------
 // The far side of the lake, or as near to it as the water goes.
-export function wayOut(world,from,home,far=2600){
+function wayOut(world,from,home,far=2600){
  const chart=world.atlas,step=45,near=barriers(chart,from,420,world.w.province?.builds,moored(world,null))
  const wet=(x,z)=>chart.water(x,z)&&chart.height(x,z)<-.9&&!(near.length&&hypot(x-from.x,z-from.z)<420&&touching(near,{x,z,yaw:0},{L:5,B:3.4}))
  const at=(i,j)=>[from.x+i*step,from.z+j*step],key=(i,j)=>i*4096+j,came=new Map([[0,null]]),queue=[[0,0]]

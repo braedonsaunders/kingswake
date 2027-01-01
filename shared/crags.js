@@ -7,7 +7,7 @@
 // One opens the first time anything stands on it.
 // Beside the lake, squares of sixteen metres also hold how far it is to the
 // water, every four metres. Water is below nought.
-export const cragSide=2304
+const cragSide=2304
 const CELLS=cragSide/8+1                 // one more row and column, shared with the next sheet
 const RIMS=cragSide/16+1
 const ROUGH=cragSide/32

@@ -1,7 +1,7 @@
 import {wetBoards} from './webgpu/lakeWake.js'
 import {varnish} from './webgpu/placesShips.js'
 import * as T from 'three'
-import {Mason,brass,soot} from './portsMason.js'
+import {Mason,brass} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {skin} from './surfaces.js'
 import {band,norm,lathe,moulding} from './timbers.js'
@@ -10,13 +10,13 @@ import {rug,picture} from './prints.js'
 import {stock} from './props.js'
 import {burning} from './flames.js'
 import {helm} from './errands.js'
-import {Y0,Y1,Y2,half,sheer,wheel,plank,guards,guardX,main,office,prom,saloon,roof,house,stacks,stackR,stairs,tables} from '../shared/steamDeck.js'
+import {Y0,Y1,Y2,half,sheer,wheel,plank,guards,guardX,main,office,prom,saloon,roof,house,stacks,stairs,tables} from '../shared/steamDeck.js'
 
 // A lake steamer of the Thripp Line, all white paint and gilt, drawn from the
 // same plan people walk on. What a round of the lake has for itself is the
 // colour of its sash; what a ship has for herself is her name.
-const {sin,cos,PI,abs,min,max,hypot,pow,sqrt,round,floor,ceil}=Math,tau=2*PI,sides=[-1,1]
-const WHITE=0xf4efe2,CREAM=0xe9dcc0,SHADE=0xcfc6b2,RED=0x6d2c22,BLACK=0x24211f,GOLD=0xe9b04e,DECK=0xb08d62,ROOF=0x8d9296,WALNUT=0x5a3620,HONEY=0xa9733f,GREEN=0x39564a
+const {sin,cos,PI,abs,min,max,hypot,pow,sqrt,round,floor}=Math,tau=2*PI,sides=[-1,1]
+const WHITE=0xf4efe2,CREAM=0xe9dcc0,SHADE=0xcfc6b2,RED=0x6d2c22,BLACK=0x24211f,GOLD=0xe9b04e,DECK=0xb08d62,ROOF=0x8d9296,WALNUT=0x5a3620,HONEY=0xa9733f
 let paints
 // White lead and oil, laid on every spring over last year's. Close to, a wall is
 // boards with a shadow under each; the sun finds the brush marks.
@@ -28,7 +28,7 @@ function gloss(name,boarded,tide,o={}){
  m.kw=varnish()
  return wetBoards(m)
 }
-export function palette(){
+function palette(){
  if(paints)return paints
  const y=yard(),wood=(name,o,k)=>skin(new T.MeshStandardMaterial({vertexColors:true,roughness:.62,name:'Steamer · '+name,...k}),'planks',{unit:[1.8,1.8],...o})
  return paints={...y,white:gloss('paint',false,true),clap:gloss('boards',true,true),sash:gloss('sash',false,false,{roughness:.38}),lead:wood('roof',{tone:[.8,.8,.78],own:.12,bump:.6})}
@@ -203,13 +203,13 @@ export function nameplate(name,colour){
  return new T.MeshStandardMaterial({name:'Steamer · name',map:t,alphaTest:.4,roughness:.5,metalness:0,polygonOffset:true,polygonOffsetFactor:-2})
 }
 // Her name, round the curve of either paddle box and straight across the stern.
-export function lettering(){
+function lettering(){
  const p=[],u=[],n=[],idx=[],{x1,y,z}=wheel,put=(q,m)=>{const s=p.length/3;q.forEach(([v,t])=>{p.push(...v);n.push(...m);u.push(...t)});return s}
  for(const f of sides){const from=.24*PI,to=.76*PI,k=24;let last=null;for(let i=0;i<=k;i++){const a=from+(to-from)*i/k,v=r=>[f*(x1+.05),y+r*sin(a),z+f*r*cos(a)*1],s=put([[v(3.06),[i/k,0]],[v(3.88),[i/k,1]]],[f,0,0]);if(last!==null)idx.push(last,s,s+1,last,s+1,last+1);last=s}}
  const w=2.5,s=put([[[-w,sheer(23)-.13,23.06],[0,0]],[[w,sheer(23)-.13,23.06],[1,0]],[[w,sheer(23)+.5,23.06],[1,1]],[[-w,sheer(23)+.5,23.06],[0,1]]],[0,0,1]);idx.push(s,s+1,s+2,s,s+2,s+3)
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(idx);return g
 }
-export function paddle(near=true){
+function paddle(near=true){
  const b=new Mason(),{x0,x1,r:R}=wheel,n=near?16:10
  for(const f of sides){
   for(const x of near?[x0+.25,(x0+x1)/2,x1-.3]:[x1-.3]){
@@ -222,7 +222,7 @@ export function paddle(near=true){
 }
 // Folding and unfolding up over the roof, where the passengers can watch it think.
 export const BEAM={y:Y2+3.75,z:2.4,arm:2.4}
-export function walkingBeam(){
+function walkingBeam(){
  const b=new Mason(),p=[[0,0,-BEAM.arm],[0,.86,0],[0,0,BEAM.arm],[0,-.86,0]]
  for(let i=0;i<4;i++){const a=p[i],c=p[(i+1)%4];for(const x of [-.16,.16])b.beam('plain',0x2d3034,[x,a[1],a[2]],[x,c[1],c[2]],.09,.26);b.beam('gilt',GOLD,[0,a[1]*1.02,a[2]*1.01],[0,c[1]*1.02,c[2]*1.01],.2,.05)}
  b.beam('plain',0x2d3034,p[1],p[3],.24);for(const z of [-1.2,1.2])b.beam('plain',0x2d3034,[0,.43,z],[0,-.43,z],.2);b.beam('plain',0x2d3034,p[0],p[2],.2)
@@ -230,7 +230,7 @@ export function walkingBeam(){
  return b
 }
 // Forward it goes down to the crank. Aft it stops in the cylinder, which stands on the roof.
-export function rods(long=3.6){const b=new Mason();for(const x of [-.24,.24])b.beam('plain',0x8d9298,[x,0,0],[x,-long,0],.09,.12);b.beam('brass',GOLD,[-.3,0,0],[.3,0,0],.2);return b}
+function rods(long=3.6){const b=new Mason();for(const x of [-.24,.24])b.beam('plain',0x8d9298,[x,0,0],[x,-long,0],.09,.12);b.beam('brass',GOLD,[-.3,0,0],[.3,0,0],.2);return b}
 // --- Funnels, wheelhouse, masts --------------------------------------------------
 function tops(b,near){
  for(const [x,z] of stacks){
@@ -386,7 +386,7 @@ function officeRoom(b){
  b.lamp(.2,Y0+2.42,-7.6,.85,{glow:2.8})
 }
 // The strongbox. Its door is a thing of its own, since it may be opened.
-export function strongbox(){
+function strongbox(){
  const b=new Mason();b.box('plain',0x23292b,0,0,0,1.0,1.12,.74);for(const f of sides){b.box('plain',0x33393a,f*.47,0,.0,.1,1.16,.8);b.box('brass',GOLD,f*.47,1.14,.0,.12,.05,.82)}b.box('plain',0x33393a,0,1.1,0,1.08,.08,.82);b.box('plain',0x0c0d0d,0,.1,.372,.8,.92,.004)
  const d=new Mason();d.box('plain',0x2b3234,.4,0,.03,.8,.92,.07);for(const [x,y] of [[.08,.08],[.72,.08],[.08,.84],[.72,.84]])d.at(x,y,.07).beam('brass',GOLD,[0,0,0],[0,0,.02],.05)
  for(let i=0;i<3;i++){const u=d.at(.22+i*.18,.55,.07);const n=16;for(let k=0;k<n;k++){const a=k*tau/n,c=(k+1)*tau/n;u.face('brass',GOLD,[0,0,.05],[.07*sin(c),.07*cos(c),.03],[.07*sin(a),.07*cos(a),.03]);u.face('brass',0xb8842f,[.07*sin(a),.07*cos(a),.03],[.07*sin(c),.07*cos(c),.03],[.078*sin(c),.078*cos(c),0],[.078*sin(a),.078*cos(a),0])}u.box('plain',BLACK,0,.02,.052,.012,.045,.006)}
@@ -419,7 +419,7 @@ function festoon(b){
  // Where the band sits.
  b.box('deck',DECK,2.4,Y1,15.75,2.4,.16,1.7);b.box('sash',WHITE,2.4,Y1+.02,14.88,2.42,.1,.03)
 }
-export function gangplank(){
+function gangplank(){
  const b=new Mason(),L=3.2;b.box('deck',DECK,0,-.06,L/2,1.35,.07,L);for(let i=1;i<8;i++)b.box('oak',HONEY,0,.01,i*L/8,1.25,.025,.05)
  // The posts and the rope are only put up once she is down on the pier.
  const r=new Mason();for(const f of sides){b.beam('sash',WHITE,[f*.7,-.02,0],[f*.7,-.02,L],.07,.16);for(const z of [.15,L/2,L-.15])r.beam('white',WHITE,[f*.68,0,z],[f*.68,.95,z],.06);r.cord([[f*.68,.92,.15],[f*.68,.8,L*.32],[f*.68,.92,L/2],[f*.68,.8,L*.7],[f*.68,.92,L-.15]],.018,0xd9c79c,5)}

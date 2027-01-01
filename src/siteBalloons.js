@@ -2,14 +2,13 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {tau,brass} from './portsMason.js'
 import {log,dock,sign,peeled,grey} from './backwoods.js'
-import {hash} from './timbers.js'
 import {makeFolk} from './folk.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import {makeBalloon,mouth} from './balloon.js'
 import {has} from './props.js'
-import {barge as B,raft as R,stand,colours} from '../shared/siteBalloons.js'
+import {barge as B,raft as R,colours} from '../shared/siteBalloons.js'
 import {berth} from '../shared/flight.js'
-const {sin,cos,PI,abs,min,max,atan2,hypot}=Math
+const {sin,cos,PI,max,atan2,hypot}=Math
 
 // Three brothers, one face. They would like it known that they chose the
 // trousers separately.

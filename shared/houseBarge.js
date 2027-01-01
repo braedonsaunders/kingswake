@@ -1,5 +1,5 @@
 import {floatingPose} from './floatingDeck.js'
-import {registerMovingSite,movingToLocal,movingToWorld} from './movingSites.js'
+import {registerMovingSite,movingToWorld} from './movingSites.js'
 
 const {abs,min,max,cos,sin,atan2,PI}=Math
 
@@ -11,10 +11,10 @@ const {abs,min,max,cos,sin,atan2,PI}=Math
 export const HOUSE_BARGE_ID='house-barge'
 export const HOUSE_BARGE_CX=7200
 export const HOUSE_BARGE_CZ=-2800
-export const HOUSE_BARGE_TURN_R=130   // smooth 130 m radius U-turns (always tows forward!)
-export const HOUSE_BARGE_HALF_Z=470   // 940 m N-S straight legs (total oval 1200 m x 260 m)
-export const HOUSE_BARGE_TRACK_R=720  // generous bounding radius around (CX, CZ)
-export const HOUSE_BARGE_SPEED=1.55   // m/s (~3.0 kt: brisk from a ship, easy to board by skiff)
+const HOUSE_BARGE_TURN_R=130   // smooth 130 m radius U-turns (always tows forward!)
+const HOUSE_BARGE_HALF_Z=470   // 940 m N-S straight legs (total oval 1200 m x 260 m)
+const HOUSE_BARGE_TRACK_R=720  // generous bounding radius around (CX, CZ)
+const HOUSE_BARGE_SPEED=1.55   // m/s (~3.0 kt: brisk from a ship, easy to board by skiff)
 
 // Hull, house, porch, and steam-launch geometry shared by collision, walking, and WebGPU art.
 export const HOUSE_SCOW_W=11.2        // scow deck beam (-5.6..+5.6 m)
@@ -23,13 +23,12 @@ export const HOUSE_SKIRT_Y=.56        // low port/starboard boarding stage above
 export const HOUSE_DECK_Y=1.08        // main scow deck height above waterline
 export const HOUSE_FLOOR_Y=1.56       // cribbed farmhouse interior & veranda floor height
 export const HOUSE_TUG_Z=21.0         // centre of straining steam launch ahead on towline
-export const HOUSE_TUG_L=8.8          // launch length (+16.6..+25.4 m)
 export const HOUSE_TUG_W=3.4          // launch beam (-1.7..+1.7 m)
 export const HOUSE_TUG_Y=.88          // launch deck height above waterline
 
 const LEG_LEN=HOUSE_BARGE_HALF_Z*2
 const ARC_LEN=PI*HOUSE_BARGE_TURN_R
-export const HOUSE_BARGE_PERIM=2*LEG_LEN+2*ARC_LEN
+const HOUSE_BARGE_PERIM=2*LEG_LEN+2*ARC_LEN
 export const HOUSE_BARGE_CYCLE_SECS=HOUSE_BARGE_PERIM/HOUSE_BARGE_SPEED
 
 // Phase offset so at t = 600 (10:00 AM morning) the farmhouse & tug are cruising steadily
@@ -48,7 +47,7 @@ function deckSpec(x,z,yaw){
 
 // Evaluate position (x, z), tangent heading yaw (local +Z = bow/tug forward), and velocity (vx, vz)
 // along the C1-smooth closed clockwise stadium oval.
-export function houseBargeTrack(sRaw){
+function houseBargeTrack(sRaw){
  const s=((sRaw%HOUSE_BARGE_PERIM)+HOUSE_BARGE_PERIM)%HOUSE_BARGE_PERIM
  const R=HOUSE_BARGE_TURN_R,H=HOUSE_BARGE_HALF_Z
  let x,z,dx,dz
@@ -152,20 +151,8 @@ const houseBargeCraft=registerMovingSite({
  tie:{maxRange:18,lxMax:11.0,lzMax:9.5,tieLx:7.75,lzClamp:4.8,defaultLyaw:PI}
 })
 
-export const houseBargeToLocal=movingToLocal
 export const houseBargeToWorld=movingToWorld
-export const houseBargeWaveAt=houseBargeCraft.waveAt
-export const houseBargeFloor=houseBargeCraft.floor
-export const houseBargeOver=houseBargeCraft.over
 export const carryOnHouseBarge=houseBargeCraft.carry
-export const syncHouseBargeRide=houseBargeCraft.sync
 export const reconnectOnHouseBarge=houseBargeCraft.reconnect
-export const houseBargeTieSpot=houseBargeCraft.tieSpot
 export const tieSkiffToHouseBarge=houseBargeCraft.tieSkiff
 export const carrySkiffOnHouseBarge=houseBargeCraft.carrySkiff
-
-// Buoy stations marking the two turnaround ends of the open-water crossing oval.
-export const HOUSE_BARGE_BUOYS=[
- {x:HOUSE_BARGE_CX,z:HOUSE_BARGE_CZ-HOUSE_BARGE_HALF_Z-HOUSE_BARGE_TURN_R,label:'NORTH TURN'},
- {x:HOUSE_BARGE_CX,z:HOUSE_BARGE_CZ+HOUSE_BARGE_HALF_Z+HOUSE_BARGE_TURN_R,label:'SOUTH TURN'}
-]

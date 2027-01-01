@@ -62,7 +62,7 @@ function departures(world,s){
   return hit
  }
 }
-export function foul(world,s,plan){
+function foul(world,s,plan){
  if(!world.atlas.source)return null
  if(plan.kind==='off')return departures(world,s)(plan)
  const h=specs(s),half=beamOf(h)/2,book=world.w.province?.steam||{},now=plan.at,all=lasts(plan),near=[]

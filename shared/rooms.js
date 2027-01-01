@@ -4,7 +4,7 @@ import {bays as laid,opposite,slotFor,isWall,shuts,isLong,roofLevel,roofOver,hou
 import {furniture} from './workshop.js'
 const {abs,min,max,round,hypot,atan2}=Math
 const dirs=[[0,1],[1,0],[0,-1],[-1,0]]
-export const uses={
+const uses={
  kitchen:{name:'Cookhouse',job:'cook',jobs:1,from:['pot'],group:'work'},
  smithy:{name:'Forge',job:'smith',jobs:1,from:['kiln','bench'],group:'work'},
  shop:{name:'Joiner’s shop',job:'carpenter',jobs:2,from:['table'],group:'work'},

@@ -18,7 +18,7 @@ const known=new WeakMap()
 const berthX=-2.7
 // Every city that declares a packet wharf joins the same berth, name and lay-up rules as ports.
 export const wharves=cities.filter(c=>c.wharf).map(c=>c.wharf)
-export const wharfById=id=>wharves.find(w=>w.id===id)||null
+const wharfById=id=>wharves.find(w=>w.id===id)||null
 export const wharfName=id=>shores[id]?.name||wharfById(id)?.name||id
 export const homePortOf=(chart,id)=>chart.ports.find(p=>p.id===id)||chart.ports.find(p=>p.id===wharfById(id)?.home)
 export const ends=D=>{const pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0];return {D,pier,front:pier.front,inn:D.lots.find(l=>l.room)}}

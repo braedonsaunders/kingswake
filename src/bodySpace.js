@@ -3,7 +3,8 @@
 import {Vector3} from 'three'
 const posed=new Set(),near=[],point=new Vector3()
 const {hypot,abs,max,sqrt}=Math
-export const bodyRadius=.72,eyeGap=.48
+export const bodyRadius=.72
+const eyeGap=.48
 export function posedBody(group){if(group.parent)posed.add(group)}
 export function closeBodies(){return near}
 

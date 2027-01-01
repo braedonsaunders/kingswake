@@ -3,7 +3,7 @@
 // server's log. Nobody else can see what happens on somebody else's screen.
 import {graphics} from './gpu.js'
 // Two numbers: how far the eye is open, and how light the picture is.
-export const broken=(gain,light,usual)=>!Number.isFinite(gain)||!Number.isFinite(light)||gain<=0||usual>.02&&light<usual*.08
+const broken=(gain,light,usual)=>!Number.isFinite(gain)||!Number.isFinite(light)||gain<=0||usual>.02&&light<usual*.08
 export function pictureWatch(g,renderer,tell){
  const {device,faults}=renderer.gpu,story=[],canvas=renderer.domElement
  let gaps=[],from=0,slow=0,held=[]

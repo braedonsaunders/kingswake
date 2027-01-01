@@ -34,7 +34,7 @@ const someone=(p,near,far,up=1.6)=>{const a=random()*2*PI,d=between(near,far);re
 // water begins, or from out in it to where it ends, and how much of the water
 // round about has frozen over and has nothing to say.
 const rings=[1.2,2.5,4,6,9,13,20,32,48]
-export function lakeBy(chart,p){
+function lakeBy(chart,p){
  let edge=99,wet=0,hard=0,breaker
  if(chart){
   const h=(x,z)=>chart.height(x,z),dry=h(p.x,p.z)>-.05

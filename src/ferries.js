@@ -10,9 +10,8 @@ import {outfit} from './wardrobe.js'
 import {Mason,iron} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {packetPlan} from '../shared/packetPeople.js'
-const {sin,cos,hypot,atan2,floor,min,max,abs,PI}=Math
+const {sin,hypot,min,abs,PI}=Math
 const gapZ=.82,shore=1.28
-export const seats=[[-.7,-2.12],[.72,-2.1],[-.8,.12],[.1,.12],[.85,.14],[-.6,1.5],[.65,1.52],[-.2,2.9]]
 export function makeFerries(g,chart,throng){
  const list=()=>laneBoats(chart)
  const {past,busy,placeAt,sitter:passenger}=packetPlan(chart)

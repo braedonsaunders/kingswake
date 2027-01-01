@@ -4,13 +4,7 @@ import fs from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 import {placeById} from '../shared/settle/index.js'
 import {siteFloor,rideFloatingSite} from '../shared/sites.js'
-import {
- FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,FERRY_Z,FERRY_DECK_Y,
- FERRY_WEST_SHORE_X,FERRY_WEST_LIP_X,FERRY_EAST_LIP_X,FERRY_EAST_SHORE_X,
- FERRY_X_WEST,FERRY_X_EAST,FERRY_SPAN,FERRY_CYCLE_SECS,FERRY_LEG_SECS,FERRY_PAUSE_SECS,
- westArmFerryPose,westArmFerryFloor,westArmScowFloor,westArmSlipwayFloor,
- carryOnWestArmFerry,syncWestArmFerryRide,reconnectOnWestArmFerry,westArmFerryStatus
-} from '../shared/westArmFerry.js'
+import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,FERRY_Z,FERRY_DECK_Y,FERRY_WEST_SHORE_X,FERRY_WEST_LIP_X,FERRY_EAST_LIP_X,FERRY_EAST_SHORE_X,FERRY_X_WEST,FERRY_X_EAST,FERRY_LEG_SECS,FERRY_PAUSE_SECS,westArmFerryPose,westArmScowFloor,westArmSlipwayFloor,syncWestArmFerryRide,reconnectOnWestArmFerry,westArmFerryStatus} from '../shared/westArmFerry.js'
 
 test('West Arm Ferry hamlet is ON by default, voiced, dry on both banks, and em-dash free',()=>{
  const place=placeById.get(FERRY_ID)

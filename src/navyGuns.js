@@ -1,12 +1,12 @@
 import {uniform} from 'three/tsl'
 import {guides,fallOfShot} from './webgpu/placesEffects.js'
 import * as T from 'three'
-import {bearing,clamp,direction,loft,offset,range,specs,traverse,volley,wrap} from '../shared/navy.js'
+import {clamp,direction,loft,offset,range,specs,traverse,volley,wrap} from '../shared/navy.js'
 
 // What a gunner sees: the way each shot will go, where it will come down, how
 // far the bank can be trained, and how much of the next charge is home. The
 // server asks the same sums of the same guns, so what is drawn is what happens.
-const {sin,cos,max,min,hypot,PI}=Math,steps=30,ways=26,rings=34
+const {sin,cos,max,min,PI}=Math,steps=30,ways=26,rings=34
 const ready=[1.9,1.42,.62],sure=[2.7,.62,.13],wait=[.55,.72,.86],never=[1.7,.24,.14],foe=[2.6,.2,.08],pale=[1.1,.98,.74]
 
 export function gunsight(scene,chart,wave){

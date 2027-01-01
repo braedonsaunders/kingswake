@@ -14,7 +14,7 @@ export const beckon=(b,t,x,y,flex,k=1)=>{const s=.34*k*sin(t*9.6);b.L.a.rotation
 // An arm sent to a place: the shoulder and the elbow are worked out from where
 // the palm has to be. on: 'chest', or null for the ground they stand on. way:
 // where the fingers point; palm: what the palm looks at, or thumb: where that is.
-const vec=(x=0,y=0,z=0)=>new Vector3(x,y,z),C=new Matrix4(),qC=new Quaternion(),S=vec(),W=vec(),F=vec(),U=vec(),X=vec(),axis=vec(),pole=vec(),up=vec(),low=vec(),M=new Matrix4(),q1=new Quaternion(),q2=new Quaternion(),aim=new Quaternion(),half=new Quaternion(),flat=vec(),one=vec(1,1,1),down=.085
+const vec=(x=0,y=0,z=0)=>new Vector3(x,y,z),C=new Matrix4(),qC=new Quaternion(),S=vec(),W=vec(),F=vec(),U=vec(),X=vec(),axis=vec(),pole=vec(),up=vec(),low=vec(),M=new Matrix4(),q1=new Quaternion(),q2=new Quaternion(),aim=new Quaternion(),half=new Quaternion(),flat=vec(),down=.085
 const frame=(bone,m)=>{m.identity();for(let b=bone;b?.isBone;b=b.parent){b.updateMatrix();m.premultiply(b.matrix)}return m}
 export function put(limb,s,at,{on='chest',way,palm,thumb,elbow}={}){
  frame(limb.a.parent,C);C.decompose(flat,qC,X);const chest=on==='chest'

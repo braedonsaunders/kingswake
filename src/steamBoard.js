@@ -3,12 +3,11 @@ import {ports} from '../shared/harbors.js'
 import {callsAt,line,fare} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
 import {shores} from '../shared/realm.js'
-import {hourOf} from '../shared/attend.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
 // The board at the end of every pier: which aunt is next, where she is going,
 // and how long you have got. One board, always at the pier you are nearest.
-const {hypot,floor,ceil,cos,sin}=Math
+const {hypot,floor,ceil}=Math
 export function timeBoard(root,chart,g){
  let made=null,at=null,said='',spots=new Map()
  // On the right hand going out, clear of whatever stands there.

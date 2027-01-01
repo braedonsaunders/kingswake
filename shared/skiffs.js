@@ -25,7 +25,7 @@ export const spotOn=(b,u,v)=>{const s=sin(b.yaw),c=cos(b.yaw);return {x:b.x+s*u+
 
 // Seven places round her waterline, and what is under each of them.
 const rim=[[2.2,0],[1.3,.62],[1.3,-.62],[-.1,.84],[-.1,-.84],[-1.9,.6],[-1.9,-.6]]
-export const levelAt=(chart,x,z)=>chart.water(x,z)?0:chart.still?.(x,z)??null
+const levelAt=(chart,x,z)=>chart.water(x,z)?0:chart.still?.(x,z)??null
 const probe={x:0,y:0,z:0}
 const REGATTA_SLIPS=[['regatta:1',2.2,17.4],['regatta:2',2.3,23.2]]
 function regattaSlip(id){

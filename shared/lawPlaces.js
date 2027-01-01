@@ -12,7 +12,7 @@ import {watches} from './justice.js'
 import {townAt} from './lakeside.js'
 import {marches} from './marches.js'
 
-const {abs,sin,cos,atan2,hypot,min,max,floor,round,PI}=Math
+const {abs,sin,cos,atan2,hypot,min,max,round,PI}=Math
 const named={
  bellows:{name:'Fork Constables',colour:0x8a4a26,posts:12},
  deux:{name:'Rives Gendarmes',colour:0x33457f,posts:18},
@@ -36,7 +36,7 @@ function enlist(id,title,{name,colour}={}){
 // The places with a watch of their own are the ones the lake counts as a
 // village or a city (shared/residents.js). A floating or walking one has no
 // street to walk a beat on. Hamlets, camps and farms are `small`: see below.
-export const places=[]
+const places=[]
 for(const site of sites){
  const size=placeSize(site)
  if(size!=='village'&&size!=='city'||site.crawler||site.drift||site.settle?.floating)continue
@@ -46,7 +46,6 @@ for(const site of sites){
  places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:city?city.r:max(60,min(130,site.r)),posts,city,number:100+places.length})
  enlist(site.id,name,o)
 }
-export const lawPlace=id=>places.find(p=>p.id===id)
 export function placeAt(x,z,margin=0){
  // Outlaw ground is nobody's, however near a city it lies.
  if(marches.some(c=>hypot(x-c.x,z-c.z)<70))return

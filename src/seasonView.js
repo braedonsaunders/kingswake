@@ -3,7 +3,7 @@ import {slope,tooth,slates,trail,wheels,ragged,flakes,whiten} from './webgpu/roo
 import {winter,plainly,vouched} from './webgpu/lightPlain.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
-import {Fn,vec2,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
+import {Fn,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
 import {MathUtils} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.

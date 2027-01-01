@@ -10,7 +10,6 @@ const {hypot,sin,cos,atan2,abs,min,max,floor,ceil,round,PI}=Math
 const cell=.75,slot=43,errands=12
 // What is worth doing after dark, and what is only worth doing then.
 const late={warm:3.4,gaze:1.3,chat:1,browse:.3,read:.15,tend:.1,mend:.4,tally:.6,lift:.6,knock:1.6,draw:.7},early={warm:.3}
-const wrap=a=>atan2(sin(a),cos(a))
 const known=new WeakMap()
 
 const flat=(i,j)=>(i+128)*1024+j+640
@@ -309,7 +308,6 @@ export function rounds(d){
   }}
  known.set(d,r);return r
 }
-export {wrap}
 
 // A flight is laid out once, in street coordinates. The hands that check
 // a shot and the eyes that see it read the same clock and the same bends.

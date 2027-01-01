@@ -1,17 +1,12 @@
 import './jobs.css'
 import * as T from 'three'
-import {distance} from '../shared/rules.js'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {settleSites} from '../shared/settle/index.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {
- emptyJobs,getPlaces,allJobs,jobsForPerson,jobById,readJob,stepCost,stepTarget,
- locateJob,stepTask,guideLine,personMark,personSpot,resolvePerson,
- bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany
-} from '../shared/jobs.js'
+import {emptyJobs,getPlaces,jobsForPerson,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 

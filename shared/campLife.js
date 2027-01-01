@@ -7,7 +7,7 @@ const {sin,cos,PI,atan2,floor,min,max,hypot}=Math
 const hash=s=>[...String(s||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))%10007,17)
 
 // Transform a local point inside a placed tent (u0,v0,rot) into camp-local (u,v).
-export const inTent=(t,u,v)=>({
+const inTent=(t,u,v)=>({
  u:t.u+cos(t.rot)*u+sin(t.rot)*v,
  v:t.v-sin(t.rot)*u+cos(t.rot)*v
 })
@@ -32,7 +32,7 @@ export function campBunks(c){
  return bunks
 }
 
-export function faceLocal(c,u1,v1,u2,v2){
+function faceLocal(c,u1,v1,u2,v2){
  const a=campPoint(c,u1,v1),b=campPoint(c,u2,v2)
  return atan2(a.x-b.x,a.z-b.z)
 }
@@ -62,7 +62,7 @@ export function prisonerPoint(c){
 
 const layouts=new WeakMap()
 
-export function campLayout(c){
+function campLayout(c){
  let lay=layouts.get(c)
  if(lay)return lay
  const objs=c.objects||[]

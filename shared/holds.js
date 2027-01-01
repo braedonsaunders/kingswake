@@ -2,13 +2,13 @@ import {fishingTrip} from './fishingTrip.js'
 // A town of one's own: who comes to live in it, what they want, and what makes
 // it grow. Both sides read this; only the server decides anything.
 import {rooms} from './rooms.js'
-import {works,berths,roleOf,spotsOf,isPier} from './works.js'
+import {works,berths,roleOf,isPier} from './works.js'
 import {plans,distance,seeded,inside} from './rules.js'
 import {places} from './gazetteer.js'
 import {reserveAt} from './reserves.js'
 import {nearbyGrove} from './grove.js'
 import {siteAt} from './sites.js'
-const {min,max,hypot,sin,cos,floor,round,abs,atan2,PI}=Math
+const {min,max,hypot,sin,cos,floor,atan2,PI}=Math
 import {reach,holdAt,landAt,landOf} from './stores.js'
 export {reach,holdAt,landAt,landOf}
 export const DAY=2400,apart=420,towns=40
@@ -114,7 +114,7 @@ export function placeName(x,z,taken=[]){
  return {name:'New Landing',near:near[0].p,far:near[0].d}
 }
 // Metres to the lake, looking no further than it is worth walking.
-export function shoreFrom(chart,x,z,far=90){
+function shoreFrom(chart,x,z,far=90){
  const wet=(a,b)=>chart.height(a,b)<-.35&&(chart.water?.(a,b)??true)
  if(wet(x,z))return 0
  for(let r=3;r<=far;r+=3)for(let i=0;i<16;i++){const a=i*PI/8;if(wet(x+r*sin(a),z+r*cos(a)))return r}

@@ -5,10 +5,7 @@
 // silt particles, angled volumetric light shafts, swimming 3D Northern Pike & perch,
 // dramatic dim-to-gold copper drop-lantern reveal, and dusk-tinted lacy Ice-Hut foam.
 import * as T from 'three/webgpu'
-import {
- positionWorld,normalWorld,uv,uniform,texture,float,vec3,vec4,
- mix,exp,clamp,length,max,dot,normalize,sin,cos,smoothstep
-} from 'three/tsl'
+import {positionWorld,normalWorld,uv,uniform,texture,float,vec3,vec4,mix,exp,clamp,length,dot,normalize,sin,cos,smoothstep} from 'three/tsl'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
@@ -386,7 +383,6 @@ function makeHaloTex(){
  if(tex)tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
  return tex
 }
-
 
 function makeBurgeeTex(){
  const tex=makeCanvas(256,128,(ctx,w,h)=>{

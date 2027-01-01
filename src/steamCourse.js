@@ -4,7 +4,7 @@ import {steamAt} from '../shared/steamers.js'
 // comes ten times a second and a little late, so she is sailed here as well:
 // whoever has the wheel feels her answer at once, everybody else sees her carry
 // her way, and what the lake says about her is worked in over the next second.
-const {sin,cos,abs,exp,hypot,max,min,floor}=Math,wrap=a=>Math.atan2(sin(a),cos(a))
+const {sin,cos,exp,hypot,max,min,floor}=Math,wrap=a=>Math.atan2(sin(a),cos(a))
 const put=(o,s)=>{o.x=s.x;o.z=s.z;o.yaw=s.yaw;return o}
 export function follow(chart,l,time,st,orders){
  const d=st?.drive,at=l.at

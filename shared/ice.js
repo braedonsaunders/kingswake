@@ -54,7 +54,7 @@ function swell(x,z,size){
 }
 // No ship keeps to the same line twice. The track is wide where they have met
 // and turned out for each other, and narrow where it is only just kept open.
-export const wander=(x,z)=>6*swell(x,z,137)+3.4*swell(x+611,z-277,49)
+const wander=(x,z)=>6*swell(x,z,137)+3.4*swell(x+611,z-277,49)
 // --- The tracks --------------------------------------------------------------
 function segment(a,b,r){
  const u=b.x-a.x,v=b.z-a.z
@@ -79,7 +79,7 @@ function index(lines){
  }
  return bins
 }
-export const track=22
+const track=22
 let trunk
 // Only the steamers go all winter, so only their rounds are kept open. They
 // call at every town on the lake.
@@ -151,7 +151,9 @@ export const cutsFor=chart=>nets.get(chart)?.bins||(main??=index(mainCuts()))
 // whole numbers, and read between those points in the same way by everybody. A
 // tile is four bytes for each of 64 by 64 points: metres to the nearest track,
 // how soon it freezes, how shallow it is, and whether there is a lake near.
-export const every=3,mesh=plateSize*every,tileSize=64
+export const every=3
+const mesh=plateSize*every
+export const tileSize=64
 const tileSpan=mesh*tileSize
 function cutsOf(net,a,b){
  const seen=new Set()
@@ -246,7 +248,7 @@ export function channelGap(ice,x,z){
  return gap>=100?gap:lead(ice,x,z,gap)
 }
 // What the lattice says about a place, whether or not a plate begins there.
-export const soundings=(chart,ice,x,z)=>{
+const soundings=(chart,ice,x,z)=>{
  x/=mesh;z/=mesh
  const i=floor(x),j=floor(z)
  return nodes(chart,ice.net,i,j,x-i,z-j,{gap:0,base:0,shallow:0})
@@ -254,7 +256,7 @@ export const soundings=(chart,ice,x,z)=>{
 // How cold a winter it takes to close the water so far from a track. Runoff
 // opens a narrow lead at the waterline while sheltered bays farther out still
 // bear, and the deep centre breaks up first.
-export const closes=gap=>gap<=0?1.28:1.09-.04*gap
+const closes=gap=>gap<=0?1.28:1.09-.04*gap
 const found={gap:0,base:0,shallow:0}
 export function plateFreeze(chart,ice,q){
  const i=floor(q.i/every),j=floor(q.j/every)

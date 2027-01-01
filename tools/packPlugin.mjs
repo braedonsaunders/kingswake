@@ -17,7 +17,7 @@ const hashOf=buf=>createHash('sha256').update(buf).digest('base64url').slice(0,1
 const pad4=n=>(n+3)&~3
 const pad8=n=>(n+7)&~7
 
-export const LAKE_TX=8,LAKE_TZ=4,LAKE_CO=8
+const LAKE_TX=8,LAKE_TZ=4,LAKE_CO=8
 
 export function computeKtxCuts(publicDir){
  const cuts={}
@@ -362,7 +362,7 @@ export function buildPropsSplit(publicDir,srcDir,cacheDir){
  return {'/props/props.lo.bin':loBuf,'/props/props.hi.bin':hiBuf}
 }
 
-export function preparePackedAssets(rootDir,publicDir){
+function preparePackedAssets(rootDir,publicDir){
  const cacheDir=join(rootDir,'node_modules','.cache','kingswake-pack')
  const files={
   ...buildLakeSplit(publicDir,cacheDir),

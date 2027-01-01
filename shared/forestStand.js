@@ -6,7 +6,7 @@ import {ports} from './harbors.js'
 // dry rock, upland hills, old burns, windthrow, beaver meadows, sugar maples,
 // glacial boulders and deep hemlock shade. Each shifts every few hundred metres.
 export const STANDS=['cedar_swamp','pine_rock','birch_hill','burn','blowdown','beaver_meadow','sugar_bush','boulder_field','hemlock_dark']
-export const STAND_NAMES={
+const STAND_NAMES={
  mixed:'Mixed bush',
  cedar_swamp:'Cedar swamp',
  pine_rock:'Open pine on rock',
@@ -150,10 +150,4 @@ export function standAt(c,x,z,y=4,hint=null){
  out.strength=strength
  out.name=STAND_NAMES[out.kind]
  return out
-}
-
-// Non-aliasing copy for callers that store the result.
-export function standCopy(c,x,z,y=4,hint=null){
- const s=standAt(c,x,z,y,hint)
- return {kind:s.kind,index:s.index,strength:s.strength,name:s.name}
 }

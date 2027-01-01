@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {beast,makeBeast} from './beasts.js'
 
-const {sin,cos,atan2,hypot,abs,max,min,sqrt,floor,PI}=Math
+const {sin,cos,atan2,hypot,max,min,floor,PI}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(b,v))
 
 function hash2(a,b){

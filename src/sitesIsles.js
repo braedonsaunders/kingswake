@@ -4,16 +4,16 @@ import {weatherAt,bowPower} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
 import * as T from 'three'
 import {tau,brass,iron,gilt} from './portsMason.js'
-import {boulder,log,shingles,dock,rowboat,campfire,bench,falls,pool,mist,flow,peeled,grey,fireflies,hollow} from './backwoods.js'
+import {boulder,log,shingles,dock,rowboat,campfire,pool,mist,flow,peeled,grey,fireflies,hollow} from './backwoods.js'
 import {lathe,hash,mix,norm} from './timbers.js'
-import {spot,plate,curve} from './masonry.js'
-import {plant,creeper} from './portsGreens.js'
+import {plate,curve} from './masonry.js'
+import {plant} from './portsGreens.js'
 import {makeFolk} from './folk.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import {single,has} from './props.js'
 import {glowball} from './beacons.js'
 import {spine,trail,fort} from '../shared/sitesIsles.js'
-const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot,exp}=Math
+const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot}=Math
 const open=(g,k)=>!!g.w?.province?.sites?.open?.[k]
 
 // --- La Vase

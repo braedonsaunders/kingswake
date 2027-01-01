@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Mason,iron,brass} from './portsMason.js'
+import {Mason,iron} from './portsMason.js'
 import {band,moulding,lathe,slab,ringed,oiled,dark,pitch,honey,cream,tarred,grain,mix,add,norm,hash,yard} from './shipwright.js'
 import {holdPalette,trunk} from './holdWorks.js'
 import {openBoat,yawl,pole,oar} from './boatwright.js'
@@ -127,7 +127,7 @@ const stack=(b,x,y,z,w,h,d,colour=0xc7a06a,m='deck')=>{const n=ceil(h/.09);for(l
 // under way and stopped. hands: which oar or paddle goes with them.
 const sit=(as,x,y,z,a=0,o={})=>({as,x,y,z,a,go:'sit',stop:'sit',...o}),stand=(as,x,y,z,a,go,stop=go,o={})=>({as,x,y,z,a,go,stop,...o})
 const guests=['goodwife','docker','elder','maid','clerk','crone','sailor','priest','smith']
-export const kinds={
+const kinds={
  yawl(b,v){
   yawl({dye:[ox,blue,ochre,green][v%4],trim:[cream,0x3c4a45,ox,cream][v%4]},b)
   b.put('netheap',.1,.14,1.0,v,.8);b.put('fishbasket',-.42,.14,1.6,v*2,.62);b.put('herring',-.4,.24,1.58,.4,1);b.put('herring',-.45,.25,1.63,.9,1);b.put('coil',.12,.14,-2.5,1,.55);b.put('bucket',-.52,.14,.62,2,.72);b.put('keg',.5,.14,-1.5,v,.42)

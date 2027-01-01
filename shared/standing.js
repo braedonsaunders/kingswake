@@ -16,7 +16,7 @@ export const mayStand=k=>k!=='deck'&&!earthbound.has(k)&&Object.hasOwn(plans,k)
 // Boards on boards would fight over which is seen. A floor of its own lies on top.
 export const above=k=>works[k]?.floor||homes[k]&&k!=='wall'?.05:.015
 // Metres from the floor to the highest point of it.
-export const tall=k=>homes[k]?.top??(pieces[k]?({canopy:3.7,window:2.6,arch:3.2,rail:1.1,trophy:2.2}[k]??3):max(.4,...(works[k]?.solids||[]).map(s=>s[4]))+(works[k]?.solids?.length>1?.9:.05))
+const tall=k=>homes[k]?.top??(pieces[k]?({canopy:3.7,window:2.6,arch:3.2,rail:1.1,trophy:2.2}[k]??3):max(.4,...(works[k]?.solids||[]).map(s=>s[4]))+(works[k]?.solids?.length>1?.9:.05))
 // How far an eave or a doorstep may stand out over the edge of the floor.
 const lip=.3
 const overlap=(a,b)=>min(a[1],b[1])-max(a[0],b[0])

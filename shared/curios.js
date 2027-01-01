@@ -3,7 +3,6 @@
 // them was found by tools/curios.mjs; +Z looks at the water.
 import spots from './curioSpots.js'
 import {room} from './plan.js'
-const {PI}=Math
 const place=(id,o)=>{
  const [x,z,y,yaw,shore]=spots[id]
  return {id,x,z,y,yaw,shore,small:true,build:'curio',what:id.replace(/\d+$/,''),kind:'An odd thing',r:15,view:330,clear:[{x:0,z:0,r:3.6,lawn:true},{x:0,z:.6,r:.9}],...typeof o==='function'?o(shore):o}

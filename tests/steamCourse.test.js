@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {engine} from '../shared/paddle.js'
 import {shipOf} from '../shared/steamers.js'
 import {follow,been,once,gap} from '../src/steamCourse.js'
-const {hypot,sin,cos,PI}=Math
+const {hypot,sin}=Math
 // The lake's side of it: ten ticks a second, heard late and never evenly.
 function voyage({mine,secs=40,delay=.06,jitter=.07}){
  const l={s:shipOf.get('augusta'),at:{}},drive={x:0,z:0,yaw:0,v:0,turn:0,rudder:0,time:0,began:0,from:'west',to:'oak'},post=[],frames=[]

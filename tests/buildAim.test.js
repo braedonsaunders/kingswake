@@ -63,7 +63,6 @@ test('ground plans follow slopes, clamp to water and stay in reach on the horizo
 
 import {loadAtlas} from '../server/atlas.js'
 import {outpostError,realmLand} from '../shared/lakeside.js'
-import {nearbyGrove} from '../shared/grove.js'
 import {startingSite} from '../src/buildStart.js'
 
 test('the survey starts ahead of the player and searches round occupied ground and crew',()=>{

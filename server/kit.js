@@ -14,7 +14,7 @@ const isFood=k=>k==='trailbread'||k==='stew'||Object.hasOwn(portions,k)||isMeal(
 // A few seconds of walking can take a fraction off a full bar.
 const full=(p,k)=>p.food>=(k==='food'?95:100)
 const fightEatTime=1.8,fightEatCool=18,fightEatCap=2,fightReset=15
-export const inFight=(w,p)=>!!(p?.travel&&roadThreat(w,p.travel,22)||p?.fightAt>w.time-10||p?.justice?.pursuit)
+const inFight=(w,p)=>!!(p?.travel&&roadThreat(w,p.travel,22)||p?.fightAt>w.time-10||p?.justice?.pursuit)
 
 export function interruptEating(world,target,reason='hit'){
  const p=world?.active?.get(target?.id)||target

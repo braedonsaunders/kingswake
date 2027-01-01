@@ -534,7 +534,7 @@ function workShore(world,p,a,notify){
  }
 }
 // What it is good for, once, the first time somebody has one in their hands.
-export function learn(world,p,k){
+function learn(world,p,k){
  if(p.seen?.[k])return
  (p.seen??={})[k]=1;world.msg((finds[k]||deepFinds[k]).name+' · '+lessons[k],'page',p.id)
 }

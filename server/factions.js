@@ -8,7 +8,7 @@ const {min,max,floor}=Math
 const districts=new Map(companies.map(f=>[f.id,camps.filter(c=>c.faction===f.id)]))
 const relation=(w,p,s)=>s.ties[allegiance(w,p)]??={mood:0,step:0}
 const bound=n=>min(100,max(0,n))
-export function standing(world,p,id){
+function standing(world,p,id){
  const {w}=world,s=w.factions[id],r=p&&s?.ties?.[allegiance(w,p)]
  return {mood:r?.mood||0,ally:!!r?.ally,gone:!!s?.gone,truce:r?.truce||0,grudge:r?.grudge||0,job:r?.job?.until>w.time?r.job:undefined}
 }

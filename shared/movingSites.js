@@ -237,11 +237,6 @@ export const movingSites=()=>registry
 export const movingSiteById=id=>id?byId.get(id)||null:null
 export const isTiedToMovingSite=s=>!!(s?.tied?.site&&byId.has(s.tied.site))
 
-export function movingSitePose(id,time,state){
- const m=byId.get(id)
- return m?m.pose(time,state):null
-}
-
 export function movingSiteFloor(x,z,y,step=.62,time,state){
  let best=-Infinity
  for(const m of registry){
@@ -261,13 +256,6 @@ export function movingSiteCraftAt(x,z,y,step=.75,time,state){
 export function movingSiteOver(x,z,lo,hi,time,state){
  for(const m of registry){
   if(m.over(x,z,lo,hi,time,state))return true
- }
- return false
-}
-
-export function movingSiteHullHit(x,z,time,state){
- for(const m of registry){
-  if(m.hullHit(x,z,time,state))return true
  }
  return false
 }

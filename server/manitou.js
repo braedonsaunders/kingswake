@@ -2,7 +2,7 @@ import {give as credit,pay as debit,reward as award} from './goods.js'
 import {isleAt,hexes,spared,sources,pace,most,mishaps,room12} from '../shared/manitou.js'
 import {roadThreat} from '../shared/marches.js'
 import {townAt} from '../shared/lakeside.js'
-import {siteAt,toWorld,siteById} from '../shared/sites.js'
+import {siteAt} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 
 // Bad luck, on the minute. It leaves people alone who are talking, fighting,
@@ -24,7 +24,7 @@ function choices(w,p,walking){
  const last=o.last||[]
  return out.filter(k=>!last.includes(k)&&(walking||!mishaps[k].moving))
 }
-export function mishap(world,p,kind){
+function mishap(world,p,kind){
  const {w}=world,o=p.isle,m=mishaps[kind],line=floor(random()*m.lines.length);let n
  if(kind==='trip')p.hp=max(1,p.hp-2)
  if(kind==='pocket'){n=min(p.gold,1+floor(random()*3),most.gold-o.gold);if(n<1)return false;debit(p,{gold:n});o.gold+=n}

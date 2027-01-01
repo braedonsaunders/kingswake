@@ -3,7 +3,6 @@
 import {townSpot} from './townSpot.mjs'
 import assert from 'node:assert/strict'
 import {voyage} from './harness.mjs'
-import {townAt} from '../shared/lakeside.js'
 import {attend} from '../shared/attend.js'
 const [width,height]=(process.env.SIZE||'1280x720').split('x').map(Number);let at
 const v=await voyage('counter',({world,p,w,ashore})=>{

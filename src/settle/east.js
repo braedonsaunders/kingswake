@@ -98,7 +98,7 @@ registerProp('cedar-slip-hull',cedarSlip)
 registerProp('claybank-bell',claybank)
 registerProp('boomhead-gantry',boomhead)
 
-export const eastCustom={
+const eastCustom={
  'cedar-slip':cedarSlip,
  'claybank':claybank,
  'boomhead':boomhead

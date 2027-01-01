@@ -28,7 +28,7 @@ export const FERRY_SLIP_HALF_Z=3.20
 // Moving scow hull & ramp dimensions (double-ended along X, beam along Z).
 export const FERRY_X_WEST=-33881.2       // scow centre when docked at West Slipway
 export const FERRY_X_EAST=-33804.8       // scow centre when docked at East Slipway
-export const FERRY_SPAN=FERRY_X_EAST-FERRY_X_WEST // 76.4 m open-water shuttle
+const FERRY_SPAN=FERRY_X_EAST-FERRY_X_WEST // 76.4 m open-water shuttle
 export const FERRY_HALF_L=6.40           // 12.8 m deck length
 export const FERRY_HALF_B=3.05           // 6.1 m deck beam
 export const FERRY_RAMP_LEN=1.85         // hinged timber drop-ramp length at each end
@@ -36,18 +36,18 @@ export const FERRY_RAMP_HALF_Z=2.35      // drop-ramp width (4.7 m)
 
 // Schedule (deterministic world-clock shuttle: brisk 28.4 s crossing, 16 s dock dwell).
 export const FERRY_SPEED=3.20            // m/s (~6.2 kt)
-export const FERRY_RAMP_SECS=4.5         // C1 ease-in / ease-out at each berth
+const FERRY_RAMP_SECS=4.5         // C1 ease-in / ease-out at each berth
 export const FERRY_PAUSE_SECS=16.0       // docked dwell (13.5 s ramp flat, 2.5 s ramp crank)
-export const FERRY_RAMP_MOVE_SECS=2.4    // seconds to lower/raise hinged drop-ramp
-export const FERRY_SHEAVE_R=.42          // cast-iron cable guide-sheave radius
+const FERRY_RAMP_MOVE_SECS=2.4    // seconds to lower/raise hinged drop-ramp
+const FERRY_SHEAVE_R=.42          // cast-iron cable guide-sheave radius
 
 const ACCEL_DIST=FERRY_SPEED*FERRY_RAMP_SECS*.5 // 7.2 m
 const CRUISE_DIST=FERRY_SPAN-2*ACCEL_DIST       // 62.0 m
 const CRUISE_SECS=CRUISE_DIST/FERRY_SPEED       // 19.375 s
 const LEG_SPEC={pause:FERRY_PAUSE_SECS,ramp:FERRY_RAMP_SECS,speed:FERRY_SPEED,span:FERRY_SPAN}
-export const FERRY_CROSS_SECS=2*FERRY_RAMP_SECS+CRUISE_SECS // 28.375 s
+const FERRY_CROSS_SECS=2*FERRY_RAMP_SECS+CRUISE_SECS // 28.375 s
 export const FERRY_LEG_SECS=FERRY_PAUSE_SECS+FERRY_CROSS_SECS // 44.375 s
-export const FERRY_CYCLE_SECS=FERRY_LEG_SECS*2  // 88.75 s
+const FERRY_CYCLE_SECS=FERRY_LEG_SECS*2  // 88.75 s
 
 // Phase offset so at t = 600 the ferry sits freshly docked at the West Slipway (ramp down!),
 // ready to board right in front of arriving players before casting off across the narrows.
@@ -185,11 +185,7 @@ const ferryCraft=registerMovingSite({
  }
 })
 
-export const westArmFerryWaveAt=ferryCraft.waveAt
 export const westArmScowFloor=(x,z,y,step=.62,time,pose)=>ferryCraft.craftFloor(x,z,y,step,time,undefined,pose)
-export const westArmFerryFloor=ferryCraft.floor
-export const westArmFerryHullHit=ferryCraft.hullHit
-export const carryOnWestArmFerry=ferryCraft.carry
 export const syncWestArmFerryRide=ferryCraft.sync
 export const reconnectOnWestArmFerry=ferryCraft.reconnect
 

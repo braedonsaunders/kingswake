@@ -2,13 +2,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {castOff,comeIn,pose,end,lasts,free,canvasOf,berthed,loose} from '../shared/pilotage.js'
-import {hulls,offset,range,wrap,specs,maxDock} from '../shared/navy.js'
+import {castOff,comeIn,pose,end,lasts,canvasOf,berthed,loose} from '../shared/pilotage.js'
+import {hulls,offset,range,wrap,maxDock} from '../shared/navy.js'
 import {mooring} from '../shared/harbours.js'
 import {district} from '../shared/streets.js'
 import {gangway,atWheel} from '../shared/gangway.js'
 import {helm} from './helm.js'
-const {abs,hypot,max,sin,cos,PI}=Math,world=new World(),chart=world.atlas
+const {abs,hypot,sin,cos,PI}=Math,world=new World(),chart=world.atlas
 // No step longer than a hull moves in a tick, and no spinning on the spot.
 function smooth(p,what){
  let q=pose(p,p.at)

@@ -1,7 +1,7 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
+import {sides,oak,honey,lime,gilt,tau} from './portsMason.js'
 import {moulding,lathe,hash,norm} from './timbers.js'
 import {wrought} from './portsIronwork.js'
-import {high,has} from './props.js'
+import {high} from './props.js'
 // What the great halls are made of: ribs, vaults, coloured windows and the light
 // that falls through them, seats of office, candles by the dozen.
 const {PI,sin,cos,max,min,floor,abs,round,hypot,sqrt}=Math

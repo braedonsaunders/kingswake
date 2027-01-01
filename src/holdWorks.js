@@ -1,7 +1,6 @@
 // What stands in a town of one's own. Every yard is made for the ground it is
 // on, so posts go down to where the earth is and no two are quite alike. The
 // cabin and the tavern, which have an inside, are in holdHomes.js.
-import * as T from 'three'
 import {Mason,pigments,sides,brass,iron,lime,tau} from './portsMason.js'
 import {plant} from './portsGreens.js'
 import {flag} from './portsStreet.js'
@@ -71,7 +70,7 @@ function post(m,g,x,z,top,r=.085,{square=false,lean=0}={}){
 const brace=(m,a,b,w=.07)=>m.beam('oak',old,a,b,w,w)
 // A slope of split shingles over boards. a and b are the ends of the eave, c
 // and d of the ridge above them; every shingle has slipped its own way.
-export function shingles(m,a,b,c,d,rnd,{tints=shake,course=.27,over=.12}={}){
+function shingles(m,a,b,c,d,rnd,{tints=shake,course=.27,over=.12}={}){
  const L=hypot(b[0]-a[0],b[2]-a[2],b[1]-a[1]),H=hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2]),rows=max(2,round(H/course))
  const u=lerp([0,0,0],b.map((v,i)=>v-a[i]),1/L),up=d.map((v,i)=>(v-a[i])/H),n=[u[1]*up[2]-u[2]*up[1],u[2]*up[0]-u[0]*up[2],u[0]*up[1]-u[1]*up[0]]
  if(n[1]<0)for(let i=0;i<3;i++)n[i]*=-1

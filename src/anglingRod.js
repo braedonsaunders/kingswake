@@ -4,7 +4,7 @@ import {seeded} from '../shared/rules.js'
 const v=(...a)=>new T.Vector3(...a)
 const {sin,cos,PI}=Math
 const up=v(0,1,0),tau=2*PI
-const dark=0x291514,hide=0x783c22,oak=0x8f431e,edge=0xbf6730,brass=0xbb7835,gold=0xffcc72,iron=0x292e30
+const dark=0x291514,oak=0x8f431e,brass=0xbb7835,gold=0xffcc72,iron=0x292e30
 const group=parent=>{const a=new T.Group();parent.add(a);return a}
 // Texture in handle space, so neighbouring seams and knuckles share the
 // same grain scale. A smaller fibre pattern breaks up the uninterrupted cane.

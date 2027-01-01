@@ -24,7 +24,7 @@ import {shell,facade,inside,signSheet} from './portsCitiesFronts.js'
 import {bell,tongue,gilt,clockwork} from './portsCitiesMetal.js'
 import {streets,marketGoods} from './portsCitiesGround.js'
 
-const {hypot,min,PI}=Math
+const {hypot,min}=Math
 const skyline=10500
 const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
 // Keep a single upload gate for a connected skyline. The GPU can still
@@ -358,7 +358,6 @@ function district(s,scene,chart,palette,stage,quality){
   materials.letters?.dispose()
  }}
 }
-
 
 export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]

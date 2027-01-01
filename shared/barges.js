@@ -1,9 +1,9 @@
-import {moorage,berthOf} from './works.js'
+import {berthOf} from './works.js'
 // A barge of one's own, between a jetty at home and a harbour on the lake. She
 // is loaded by hand, sails with somebody aboard who has a name, sells what she
 // took and brings back what was asked for. Where she is follows from the moment
 // she cast off, so nobody has to be told more than that.
-const {sin,cos,hypot,floor,ceil,round,min,max,PI,abs}=Math
+const {sin,cos,hypot,floor,round,min,max,PI,abs}=Math
 export const pace=11,stay=48,farthest=15000
 export const names=['Second Thoughts','Slow Comfort','Maybe Tuesday','The Good Heifer','Patience','Wet Sunday','Nobody’s Fault','Half a Loaf','The Tidy Widow','Long Way Round','Dry Feet','Never Late']
 // ---- The way ----------------------------------------------------------------
@@ -53,7 +53,7 @@ export function charted(chart,b,port){
 }
 // Off a harbour, with room to swing.
 const roads=new Map()
-export function anchorage(chart,port){
+function anchorage(chart,port){
  if(roads.has(port.id))return roads.get(port.id)
  let best=null;for(let r=30;r<420&&!best;r+=15)for(let i=0;i<24;i++){const a=i*PI/12,x=port.x+r*sin(a),z=port.z+r*cos(a);let ok=chart.water(x,z);for(let j=0;j<8&&ok;j++)ok=chart.height(x+15*sin(j*PI/4),z+15*cos(j*PI/4))<-1.5;if(ok){best={x,z};break}}
  roads.set(port.id,best);return best
@@ -89,7 +89,7 @@ export function whereBarge(line,time,out={}){
 }
 // As the rest of the traffic knows her.
 export const vesselOf=(landing,line)=>({id:-(2e8+Number(landing)),k:'barge',own:Number(landing),line,seed:landing*7+3,sails:true,v:pace})
-export {moorage,berthOf}
+export {berthOf}
 
 // Match craft.barge's empty, lumber, sacks, stone and crate variants.
 // Unsold cargo stays visible after a refused sale and during unloading.

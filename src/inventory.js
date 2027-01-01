@@ -11,12 +11,12 @@ import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
 import {settle,arrange,place,lift,sorted,weightOf,weigh,across,rowsFor,half} from '../shared/slots.js'
-import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,gradeOf,titleOf,piecePower,wearing,armourKeys} from '../shared/armour.js'
+import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,gradeOf,piecePower,wearing,armourKeys} from '../shared/armour.js'
 import {contents,racked,stowable} from '../shared/gear.js'
 import {nameOf} from './itemName.js'
 import {guns,isGun,gunGoodsDesc} from '../shared/arms.js'
 import {planePartDesc} from '../shared/planeCraft.js'
-import {arms,melee} from '../shared/weapons.js'
+import {arms} from '../shared/weapons.js'
 // What you carry, square by square, and beside it whatever stands open in front
 // of you. Whatever is under the pointer, or under the frame a controller moves,
 // is what is meant: one press sends it across, and nothing has to be chosen

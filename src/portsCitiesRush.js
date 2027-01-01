@@ -3,7 +3,7 @@ import {single} from './props.js'
 import {fits} from './hats.js'
 import {facesFor} from './kinds.js'
 
-const {sin,cos,PI,abs,hypot,min,floor}=Math
+const {sin,cos,abs,hypot,min,floor}=Math
 // Keep each trade to a couple of cuts. The crowd can share the same
 // mesh for a dozen waistcoats while each tailor picks a different dye.
 const tailoring={

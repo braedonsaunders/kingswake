@@ -1,15 +1,14 @@
 import {sitePeople} from '../shared/sitePeople.js'
-import * as T from 'three'
-import {Mason,tau,brass,iron,gilt} from './portsMason.js'
+import {Mason,tau,iron} from './portsMason.js'
 import {boulder,log,shingles,cabin,crib,dock,rowboat,sign,lanternLine,campfire,bench,peeled,grey} from './backwoods.js'
-import {lathe,hash,mix} from './timbers.js'
+import {lathe,hash} from './timbers.js'
 import {makeFolk} from './folk.js'
 import {makeBeast} from './beasts.js'
-import {has,single} from './props.js'
+import {has} from './props.js'
 import {openBoat} from './boatwright.js'
 import {yard} from './shipwright.js'
 import {lodge,cabins,boathouse as B,shed,den,fry,dockTop} from '../shared/siteCamp.js'
-const {sin,cos,PI,abs,min,max,round,floor}=Math
+const {sin,cos,PI,abs,min,round,floor}=Math
 
 // A loon laid into the board in pale wood, as somebody spent a winter doing.
 export function loon(g,W,H,x=.5,k=1){

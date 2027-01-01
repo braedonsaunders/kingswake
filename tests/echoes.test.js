@@ -6,7 +6,6 @@ import {World} from '../server/world.js'
 import {echoes,awake,echoById,eras,reach,listeners,hearsay,nextEcho} from '../shared/echoes.js'
 import {stages} from '../src/echoStage.js'
 import {reserveAt} from '../shared/reserves.js'
-import {toWorld} from '../shared/sites.js'
 import {townAt} from '../shared/lakeside.js'
 const {hypot,sin,cos}=Math
 

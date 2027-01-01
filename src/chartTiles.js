@@ -5,7 +5,8 @@ import {lotAt} from '../shared/farmland.js'
 // square belongs to a place and not to a view of it, so the paper lies still
 // while it is moved about and looked at more closely.
 const N=256,E=N+2
-export const bands=[0,2,4,6,10,16],deeps=[0,2,4,6,10,16,34]
+export const bands=[0,2,4,6,10,16]
+const deeps=[0,2,4,6,10,16,34]
 export const ink=[[104,168,154],[72,143,138],[49,119,125],[34,97,112],[22,73,96],[14,52,80],[8,35,60]]
 // Pigments for the kinds of country, and for the crops of the clay plain.
 const ground=[null,[92,104,66],[52,66,46],[112,106,62],[104,82,56],[150,126,70],[104,104,60],[84,84,52],[128,117,106],[178,158,116],[124,110,82]]

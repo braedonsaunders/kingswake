@@ -15,7 +15,7 @@ import {single,has} from './props.js'
 import {markers} from './animalPose.js'
 import {actorStep} from './tread.js'
 
-const {sin,cos,abs,min,max,hypot,floor,PI}=Math
+const {sin,cos,min,max,hypot,floor,PI}=Math
 const DOG_COATS=[0x6b4728,0x3a2b20,0x9d7a4c,0x5a4a3a]
 const DOG_COLLARS=[0x9a2f26,0x2f5a6a,0x4a6a3a]
 

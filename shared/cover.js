@@ -32,7 +32,7 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
 
 // The bore is below the eye, especially at the hip. Join the sight line
 // beyond arm's reach so a long shot still strikes the point of aim.
-export const clearance=3.5
+const clearance=3.5
 export function barrel(game,eye,d,steady,nodes,limit=clearance){
  const drop=steady?.065:.22,r=Math.min(limit,clearance)
  return obstacle(game,{...eye,y:eye.y-drop},{x:eye.x+d.x*r,y:eye.y+d.y*r-drop*(1-r/clearance),z:eye.z+d.z*r},nodes)

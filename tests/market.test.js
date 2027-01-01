@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {wares,wareKeys,trades,role,costs,pays,afford,strike,push,board,news,word,tidy,remember,best,day,lot,sells} from '../shared/market.js'
-import {towns,shores,distanceKm} from '../shared/realm.js'
+import {towns,distanceKm} from '../shared/realm.js'
 
 const ids=Object.keys(trades),lake=(time=3000)=>({time,market:{}})
 const dice=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return ((seed^seed>>>14)>>>0)/2**32}

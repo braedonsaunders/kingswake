@@ -11,7 +11,7 @@ import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
 process.env.VITE_DIAG='1'
 const scene=process.env.SCENE||'guard',rtts=(process.env.RTT||'0,150').split(',').map(Number)
-const {sin,cos,atan2,hypot,min,max}=Math
+const {atan2,hypot}=Math
 const OUT=process.env.OUT||'output/fights/'+scene
 
 // A town to fight a watch in: the first one a new arrival wakes up.

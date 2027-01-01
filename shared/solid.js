@@ -1,7 +1,8 @@
 // Solid things. Whatever is drawn at the height of a body stands in the way, in
 // the shape it is drawn with, for the server and the page alike. The shapes come
 // from the drawing itself (tools/solidBake.mjs), in each place's own measure.
-export const STEP=.6,HEAD=1.5,GIRTH=.27
+export const STEP=.6,HEAD=1.5
+const GIRTH=.27
 // Leaves give way until they stand as high as a hedge.
 export const softly=high=>high<.95
 
@@ -22,7 +23,7 @@ function book(id){
  return cells
 }
 // Rectangles [x0,z0,x1,z1,y0,y1,soft,turn] sorted into squares of ground.
-export function layPlace(id,rects){
+function layPlace(id,rects){
  const cells=new Map()
  for(const r of rects){
   const c=[[r[0],r[1]],[r[2],r[1]],[r[0],r[3]],[r[2],r[3]]].map(([u,w])=>unturned(u,w,r[7])),x=c.map(p=>p[0]),z=c.map(p=>p[1])
@@ -36,7 +37,6 @@ export function layPlace(id,rects){
 }
 // A source checkout has no list ready: it draws each place when asked.
 export const offer=(id,pack)=>{books.delete(id);waiting.set(id,pack)}
-export const rectsOf=id=>[...new Set([...book(id)?.values()||[]].flat())]
 
 // A body is round: a square one would catch on the corners of everything that
 // stands at a slant.

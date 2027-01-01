@@ -7,7 +7,7 @@ import {handcarPos,sawPos,churnPos} from '../shared/pair.js'
 // What a friend is doing when they are not walking about: sitting on a bench,
 // kneeling over somebody, lying where they fell. Laid over the walking figure
 // after it has moved, and measured from the ground they stand on.
-const {sin,cos,PI,min,max,exp}=Math
+const {sin,PI,min,max}=Math
 const step=(t,a,b)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
 // Sat on the ground with their back to nothing, one hand to their ribs.
 function down(o,b,t,k,help){

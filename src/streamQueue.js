@@ -151,11 +151,6 @@ export function withUrgent(fn){
  return Promise.resolve().then(fn).finally(endUrgent)
 }
 
-export function onStreamChange(fn){
- listeners.add(fn)
- return ()=>listeners.delete(fn)
-}
-
 export function streamStats(){
  let pendingNear=0,pendingTown=0,pendingBg=0
  for(const t of queue){

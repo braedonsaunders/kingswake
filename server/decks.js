@@ -7,7 +7,7 @@ import {toWorld} from '../shared/steamDeck.js'
 // Fighting on something that floats. A deck is a plan with its own floors; the
 // ship under it may be going anywhere. Everybody aboard is kept in her frame
 // and worked out again on the lake every tick.
-const {hypot,abs,min,max,round,sin,cos,PI,atan2}=Math
+const {hypot,abs,min,max,sin,cos,atan2}=Math
 export {chartDeck} from '../shared/deckChart.js'
 export function onDeck(e,s){const at=toWorld(s,e.deck.x,e.deck.z);e.x=at.x;e.z=at.z;e.y=e.deck.y;e.deck.a=(e.angle||0)+s.yaw}
 // Where somebody stands on the lake, worked out from where they stand on her.
@@ -63,7 +63,7 @@ export function deckStep(world,p,a,s,pacing,leave){
 }
 
 // Once clear of the rail the feet keep both the ship's speed and the stride.
-export function transfer(world,p,more){
+function transfer(world,p,more){
  p.walkAt=world.w.time;p.walkCredit=2;p.district='';p.atYard=false
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,...more})
 }

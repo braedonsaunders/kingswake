@@ -148,7 +148,7 @@ export function levelTarget(t,p,r,level,fill){
 // flat, and with one's nose to a wall, looking down or up says which way.
 // level: a height for the far end that was set by hand.
 const reachOf=12,steepest=.62,riser=.36
-export function laneOf(t,p,r,level){
+function laneOf(t,p,r,level){
  const v=heading(p.yaw,p.pitch),ux=Math.sin(p.yaw),uz=-Math.cos(p.yaw),eye={x:p.x,y:p.y+1.4,z:p.z}
  const at=t.ray(eye,v,14),d=at?Math.hypot(at.x-p.x,at.z-p.z):0
  const wall=!!at&&t.density(at.x+ux*.7,at.y+.9,at.z+uz*.7)<0

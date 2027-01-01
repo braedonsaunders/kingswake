@@ -71,7 +71,7 @@ export function offerAt(chart,time,p,id,kind='buggy'){
  return {from:id,to:to.id,k,n,km:round(km*10)/10,seconds:round(km*1000/pace[kind]),back,pay:round((4+.0052*n*freight[k].weight*km)*(1+regular(p,to.id)))}
 }
 // The vehicle that is meant: theirs or a clan friend's, standing by the door.
-export const cartAt=(land,p,e)=>{
+const cartAt=(land,p,e)=>{
  let best=null,near=34
  for(const v of Object.values(land.vehicles||{})){
   if(!trunks[v.kind]||v.kind==='plane'||!ours(v.owner,p)||Math.abs(v.v||0)>.6)continue

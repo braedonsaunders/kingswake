@@ -31,7 +31,7 @@ import {hash2,addBatch,chainTurn,sharedWildRock,sharedBrassMaterial,sharedTinRoo
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
-const {PI,sin,cos,abs,max,min}=Math
+const {PI,sin,cos,max,min}=Math
 
 let _ploughSteelMat=null,_driftMat=null
 let _fasciaTex=null,_alertTex=null,_driftSignTex=null,_gaugeTex=null,_sledSignTex=null

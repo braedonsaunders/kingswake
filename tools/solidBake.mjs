@@ -227,7 +227,7 @@ export function floorsOf(site,ground){
  }
 }
 
-export function bakeSite(site,atlas,builders){
+function bakeSite(site,atlas,builders){
  let s
  const lay=(name,b,parts,ground,kit)=>{
   s??=sieve(floorsOf(site,ground),ground)

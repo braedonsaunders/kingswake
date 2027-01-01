@@ -1,6 +1,6 @@
 import {pad,cap} from './pad.js'
 // Everything that has a key and no button. Hold, lean the stick, let go.
-const {PI,sin,cos,atan2,round,min}=Math
+const {PI,sin,cos,atan2,round}=Math
 const el=document.createElement('div');el.id='pad-wheel';el.hidden=true
 let items=[],at=-1,centre=0,opened=0
 export const wheel={

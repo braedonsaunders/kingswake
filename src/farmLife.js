@@ -1,11 +1,11 @@
-import {Mason,sides,iron} from './portsMason.js'
+import {sides} from './portsMason.js'
 import {hash} from './timbers.js'
-import {log,grey,peeled} from './backwoods.js'
+import {grey,peeled} from './backwoods.js'
 import {fork,haystack} from './farmYard.js'
 import {plant} from './portsGreens.js'
 
 // Everything about a farmyard that is not a building.
-const {sin,cos,PI,floor}=Math,each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
+const {sin,PI,floor}=Math,each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
 export function* yardOf(kit){
  const {b,home:h,ground}=kit,m=h.m,G=(u,v)=>ground(m*u,v),at=(u,v,a=0,y=0)=>b.at(m*u,G(u,v)+y,v,a)
  // Washing day.

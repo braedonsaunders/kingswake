@@ -11,8 +11,8 @@
 // campfire, and 3 lake-wide unique voiced Franco-Ontarian residents.
 
 export const LOOKOUT_ID='wolseley-bush-lookout'
-export const LOOKOUT_X=-42850
-export const LOOKOUT_Z=14700
+const LOOKOUT_X=-42850
+const LOOKOUT_Z=14700
 
 const {sin,max,min}=Math
 

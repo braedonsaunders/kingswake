@@ -1,4 +1,4 @@
-import {hulls,clamp,crossing,clashTime} from './navy.js'
+import {hulls,crossing,clashTime} from './navy.js'
 import {form,hullPlan} from './hullDeck.js'
 import {blocksSight} from './crewDeck.js'
 import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from './shipLife.js'
@@ -14,7 +14,7 @@ import {factions} from './factions.js'
 import {looksLike} from './raids.js'
 import {netYaw} from './lakeHazards.js'
 
-const {sin,cos,abs,min,max,hypot,atan2,floor,ceil,sign,PI}=Math
+const {sin,cos,abs,min,max,hypot,floor,ceil,sign,PI}=Math
 const ease=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 const hash=(a,b=0)=>{let x=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);x=(x^(x>>>13))*1274126177;return ((x^(x>>>16))>>>0)/4294967296}
 const batteries=gunDivisions()
@@ -43,7 +43,7 @@ const hairTones=[0x2b1e13,0x754936,0x312213,0x241811,0x544839,0x3e2818,0xaba392,
 const bottomTones=[0x574732,0x373940,0x645344,0x3d4852]
 const wetTones=[0xa06f2c,0x916d36,0x4a5350,0xab7736]
 
-export function shipDeckLook(i,hull,foe,wet,cabin){
+function shipDeckLook(i,hull,foe,wet,cabin){
  const wear=wet?['shirt','jacket','workpants','boots']:shirts[i%shirts.length].split(' ')
  const hatName=wet?'souwester':['peaked','tuque','peaked',null,'felt','peaked','tuque',null,'peaked'][i%9]
  const look={

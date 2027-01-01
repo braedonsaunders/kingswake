@@ -1,6 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,dot,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
- screenCoordinate,screenSize,uv,materialReference,positionLocal,positionView,cameraViewMatrix,mat3} from 'three/tsl'
+import {Fn,If,Loop,ivec2,vec2,vec4,float,mat4,dot,mix,smoothstep,texture,textureLoad,uniform,renderGroup,screenCoordinate,screenSize,uv,materialReference,positionLocal,positionView,cameraViewMatrix,mat3} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
 import {shadowCache} from './lightShadowCache.js'

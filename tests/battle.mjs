@@ -2,7 +2,7 @@
 //  OUT=dir HULL=swift node tests/battle.mjs
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-import {bearing,offset,range,wrap,vessel,specs} from '../shared/navy.js'
+import {bearing,range,wrap,specs} from '../shared/navy.js'
 const hull=process.env.HULL||'swift'
 const v=await voyage(process.env.NAME||'battle',({p,w,world})=>{
  const s=p.ship;p.first={s:9};p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||820

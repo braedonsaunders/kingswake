@@ -107,7 +107,8 @@ export function smeltCatch(time){
 // tongs (0 m) toward the shore skid (-8.5 m). Client and server compute the
 // exact same blocks from world time so players can spot prime blue heart-ice
 // cakes and time their heave cleanly.
-export const ICE_SLOT_DT=3.8,ICE_SPEED=1.55
+export const ICE_SLOT_DT=3.8
+const ICE_SPEED=1.55
 export function iceSlot(k){
  const n=Math.trunc(k||0)
  const h=Math.imul(n^0x45d9f3b,2654435761)>>>0
@@ -142,7 +143,7 @@ export function iceCatch(time){
 // Four sunlit summit ledges ripen on staggered 26-35 s cycles; players walk
 // the granite knob and pick where the blue clusters hang heaviest into a
 // four-pick tin lard pail before weighing in at the rangers’ brass steelyard.
-export const BERRY_LEDGES=["North Ledge","East Crack","South Moss-Shelf","West Cairn"]
+const BERRY_LEDGES=["North Ledge","East Crack","South Moss-Shelf","West Cairn"]
 const BERRY_PERIODS=[26,31,35,29],BERRY_PHASES=[.05,.38,.72,.21]
 export function berryFlush(time,patch=0){
  const i=((Math.trunc(patch)||0)%4+4)%4,t=Number(time)||0
@@ -166,7 +167,7 @@ export function berryPick(time,patch=0){
 // gallows. Heavy feast baskets visibly sag the spring and sway slowly, while
 // Barnabe's hay-stuffed decoys ride high and light.
 export const BOX_LOT_DT=28
-export const BOX_RIBBONS=[
+const BOX_RIBBONS=[
  {id:'crimson',name:'Crimson Ribbon',hex:0xb82e2a},
  {id:'cobalt',name:'Cobalt Ribbon',hex:0x2a5496},
  {id:'amber',name:'Amber Ribbon',hex:0xc88a24},

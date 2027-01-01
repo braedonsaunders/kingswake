@@ -1,6 +1,6 @@
 import {burner} from './webgpu/placesEffects.js'
 import * as T from 'three'
-import {Mason,tau,brass,iron,gilt} from './portsMason.js'
+import {Mason,tau,brass} from './portsMason.js'
 import {glowball} from './beacons.js'
 import {curve} from './masonry.js'
 import {hash} from './timbers.js'
@@ -9,7 +9,8 @@ const {sin,cos,PI,abs,min,max,hypot,floor,round}=Math
 
 // A silk bag, a wicker basket and a great deal of rope. Heights are above the
 // floor of the basket.
-export const mouth=3.5,crown=mouth+18.2,rim=1.04,wide=1.28,deep=1.02
+export const mouth=3.5
+const rim=1.04,wide=1.28,deep=1.02
 const side=[[.98,0],[1.32,.85],[2.35,2.75],[3.85,5.1],[5.35,7.6],[6.55,10.2],[7.05,12.6],[6.75,14.8],[5.35,16.6],[3.1,17.8],[1.15,18.15],[.03,18.2]]
 const gores=20
 function bag(u,v){

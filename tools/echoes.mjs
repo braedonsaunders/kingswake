@@ -5,11 +5,11 @@
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 import {townAt} from '../shared/lakeside.js'
-import {sites,sitesNear} from '../shared/sites.js'
+import {sites} from '../shared/sites.js'
 import {marches} from '../shared/marches.js'
 import {hoards} from '../shared/treasure.js'
 import {echoes} from '../shared/echoes.js'
-const {sin,cos,PI,hypot,abs,max,min,round,atan2,ceil}=Math,tau=2*PI
+const {sin,cos,PI,hypot,abs,max,min,round}=Math,tau=2*PI
 const atlas=await loadAtlas(),H=(x,z)=>atlas.height(x,z),wet=(x,z)=>atlas.water(x,z)
 const outlines=existsSync(process.argv[2]||'')?JSON.parse(readFileSync(process.argv[2])):null
 const rings=outlines?(outlines.features||outlines).flatMap(f=>{const g=f.geometry||f;return g.rings||(g.type==='Polygon'?g.coordinates:g.coordinates.flat())}).map(r=>r.map(([x,y])=>y>1e6?[x-584000,5122000-y]:[x,y])):[]

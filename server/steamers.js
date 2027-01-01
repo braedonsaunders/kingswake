@@ -4,7 +4,7 @@ import {armedTool} from '../shared/arms.js'
 import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,hastened,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
-import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
+import {lay,alongside,plank,aboard as spots,standing,unwalled,pacing,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
 import {numbers,inBox,purser,purses,crew,places,supper,sandwich,today,DAY,whistles,roster} from '../shared/steamLife.js'
 import {whereabouts,boards,spot} from '../shared/steamFear.js'
 import {fighters} from '../shared/combat.js'
@@ -23,10 +23,10 @@ import {tell as lore} from './places.js'
 // The Thripp Line, as far as anybody can lay a hand on it. Where the ships are
 // is nobody's business here; the clock sees to that. What is kept is who is
 // aboard, who has paid, which box has been opened and who has been told to stop.
-const {hypot,abs,min,max,floor,round,sin,cos,PI,atan2}=Math
+const {hypot,abs,min,max,round,sin,cos,atan2}=Math
 const side=o=>lay(specs(o).B)
 const GATE={x:5.75,z:plank.z},book=w=>w.province.steam??={},page=(w,id)=>book(w)[id]??={}
-export const deckOf=p=>p?.travel?.deck||null
+const deckOf=p=>p?.travel?.deck||null
 export const poseOf=(world,id)=>steamAt(world.atlas,shipOf.get(id),world.w.time,book(world.w)[id],{})
 const tell=(world,p,text,sound='')=>world.msg(text,sound,p.id)
 const say=(world,id,op,o={})=>world.emit({type:'steam',id,op,...o})

@@ -6,8 +6,7 @@ import {personAt} from './settle/kit.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
-const {sin,cos,hypot,floor,ceil,max,min}=Math
-const DAY=2400
+const {sin,cos,hypot,ceil,max,min}=Math
 
 export const emptyJobs=()=>({rev:0,track:'',open:{},done:{}})
 
@@ -63,16 +62,15 @@ export const getPlaces=()=>list
 export const placeById=id=>byPlace.get(id)||null
 export const jobById=id=>byJob.get(id)||null
 export const allJobs=()=>[...byJob.values()]
-export const jobsAt=placeId=>allJobs().filter(j=>j._place===placeId)
 export const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
 
 // Lake clock reads 06:12 at world time 0, 2400 s per day.
-export const clockHour=time=>(((time||0)/100+6.2)%24+24)%24
+const clockHour=time=>(((time||0)/100+6.2)%24+24)%24
 export function placeWorld(p,lx=0,lz=0){
  const c=cos(p.yaw||0),n=sin(p.yaw||0)
  return {x:p.x+c*lx+n*lz,z:p.z-n*lx+c*lz}
 }
-export function spotInPlace(p,target){
+function spotInPlace(p,target){
  if(Array.isArray(target))return placeWorld(p,target[0],target[1])
  const b=(p.buildings||[]).find(o=>o.id===target)
  if(b){
@@ -142,7 +140,7 @@ export function stepCost(step){
  if(step.do==='mend')return normalizeBundle(step.good||step.goods)
  return {}
 }
-export function goodName(k,n=1){
+function goodName(k,n=1){
  if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
  if(n===1)return base
@@ -317,7 +315,7 @@ export function escortOf(w,playerId,jobId){
  const all=w?.province?.jobs?.escorts||{}
  return Object.values(all).find(o=>o.owner===playerId&&o.jobId===jobId)||null
 }
-export const jobChanges=w=>w?.province?.jobs?.changes||{}
+const jobChanges=w=>w?.province?.jobs?.changes||{}
 export const hasChange=(w,key)=>jobChanges(w)[key]||null
 export function sameCompany(w,a,b){
  if(!a||!b)return false

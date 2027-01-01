@@ -1,6 +1,6 @@
 // Bespoke PBR props for Plain Batch 3+ of the One-Metre Test upgrades (yearArt.js / stopArt.js standard).
 // All materials & base textures are cached singletons in stopArt.js / yearArt.js so each upgraded stop stays
-// strictly within <= +3 draw calls and <= +0.1 ms, WebGL + WebGPU compatible.
+// strictly within <= +3 draw calls and <= +0.1 ms.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {

@@ -93,7 +93,7 @@ export function signOn(world,p,a){
  world.emit({type:'rejoin',only:p.id,where:'foot',travel:p.travel,district:p.district,atYard:false})
 }
 // Straight up the side of a clan friend's ship, without a word to anybody.
-export function climbAboard(world,p,a){
+function climbAboard(world,p,a){
  const lead=world.active.get(a.id),q=p.travel
  if(!q||p.hp<=0||p.down||p.flight||p.resting||p.justice?.boards||!friendly(lead,p))return
  const s=lead.ship,from={...q}

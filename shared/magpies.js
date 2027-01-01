@@ -20,7 +20,9 @@ export const stolen=[
 export const stolenById=Object.fromEntries(stolen.map(q=>[q.id,q]))
 // Ten flights and round again. Each is one lane, one way.
 export const flights=[['west','drift'],['crown','white'],['salt','drift'],['white','tarn'],['drift','west'],['ash','white'],['kiln','ash'],['crown','pine'],['elm','drift'],['white','rook']]
-export const period=1500,away=1330,pace=5.3,sight=1500
+export const period=1500,away=1330
+const pace=5.3
+export const sight=1500
 const lead=1100
 // Where they are at this moment, or when they will next put to sea.
 export function flightAt(chart,time){

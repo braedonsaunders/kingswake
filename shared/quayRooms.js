@@ -1,8 +1,9 @@
 // Beside every gate, across from the inn, stands a second big building with its
 // doors open. The inn is where people talk. This is where the town makes the
 // thing it is proud of. Six trades, eighteen rooms, and something to do in each.
-const {PI,min,max,abs,floor,round}=Math
-export const doorway=2.71,DAY=2400
+const {PI,min}=Math
+const doorway=2.71
+export const DAY=2400
 // How each of the six is done, in the words of whoever keeps the room.
 export const howTo={
  lake:'“Look at it. That is all. Whatever you look at, it will tell you what it is. If you want to go there, put a pin in your chart. The brass pins, you have found. The <i>bone</i> ones, you have not. And if you have been somewhere since I saw you last, there is a crown in it for each. Somebody has to do the walking.”',
@@ -88,9 +89,6 @@ const list=[
 ]
 export const halls=Object.fromEntries(list.map(h=>[h.id,h]))
 export const hallOf=id=>halls[id]||null
-export const kinds={
- lake:{act:'Look at the model'},boats:{act:'Take up the plane'},scales:{act:'The scales'},press:{act:'The press'},glass:{act:'Blow a float'},finds:{act:'The long table'}
-}
 
 // Where everything stands. x runs along the quay, +z is the open door. Whoever
 // draws the room and whoever keeps feet out of the furniture both read this.
@@ -179,7 +177,6 @@ export const riddles=[
 ]
 export const riddling={pay:3,all:25}
 export const riddle=id=>riddles.find(r=>r.id===id)
-export const lines=h=>[h.hello,h.again,h.house]
 // What it says on the little flags.
 export const flagged={
  west:'Oars, spoons, and a boat for a button. Everybody starts here. Some of them get no further.',

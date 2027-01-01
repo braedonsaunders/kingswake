@@ -462,7 +462,7 @@ export function beach(chart,s){
  return !!iceLanding(chart,s)||shoreBy(chart,s,pi)
 }
 // Land close enough to row to, within so many radians of the bow.
-export function shoreBy(chart,s,arc=pi){
+function shoreBy(chart,s,arc=pi){
  for(const d of [60,43,27,14])for(let i=0;i<40;i++){
   const a=i*tau/40;if(Math.abs(wrap(a-s.yaw))>arc)continue
   if(!chart.water(s.x+d*Math.sin(a),s.z-d*Math.cos(a)))return true

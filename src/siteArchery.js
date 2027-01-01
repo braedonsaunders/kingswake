@@ -9,10 +9,10 @@ import {has} from './props.js'
 import {glowball} from './beacons.js'
 import {atmosphere} from './portsAir.js'
 import {seeded} from '../shared/rules.js'
-import {stand,marks,markById,file,den,hoop,outline,skunk,rivals} from '../shared/archery.js'
+import {stand,marks,markById,file,den,hoop,outline,skunk} from '../shared/archery.js'
 import {slate,benches,pavilion as P} from '../shared/siteArchery.js'
-const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot,atan2}=Math
-const STRAW=0xd8b05c,CREAM=0xf1e4c4,RED=0xb43a28,TEAL=0x2d6b6a,NAVY=0x2f4763
+const {sin,cos,PI,abs,min,max,round,floor,sqrt}=Math
+const STRAW=0xd8b05c,CREAM=0xf1e4c4,RED=0xb43a28,TEAL=0x2d6b6a
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]}
 const texture=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 // Years of weather over whatever was painted: grain, scuffs, and bare wood.

@@ -1,14 +1,14 @@
 import {singingSeam} from './webgpu/placesEffects.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
-import {Mason,tau,brass,iron,gilt} from './portsMason.js'
-import {boulder,log,shingles,dock,crib,rowboat,sign,campfire,bench,falls,boil,cataract,pool,mist,flow,peeled,grey,lanternLine} from './backwoods.js'
-import {lathe,hash,mix,norm} from './timbers.js'
-import {boards,ringwall,shell,plate,railing,arcs,spot,lancet} from './masonry.js'
+import {Mason,tau,brass,gilt} from './portsMason.js'
+import {boulder,log,shingles,dock,rowboat,sign,campfire,bench,falls,boil,cataract,pool,mist,flow,peeled,grey,lanternLine} from './backwoods.js'
+import {lathe,hash,mix} from './timbers.js'
+import {boards,shell,plate,railing,arcs,spot} from './masonry.js'
 import {makeFolk} from './folk.js'
 import {has} from './props.js'
 import {tower as K,steps,brook,basins,stones} from '../shared/sitesEast.js'
-const {sin,cos,PI,abs,min,max,round,floor,sqrt}=Math
+const {sin,cos,PI,abs,max,round,sqrt}=Math
 const white=0xe9e4d6,red=0x9c3527
 
 // Painted boards round an eight-sided tower that narrows as it climbs.

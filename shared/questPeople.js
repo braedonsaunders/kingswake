@@ -1,4 +1,4 @@
-const {hypot,atan2,abs,PI}=Math
+const {hypot,atan2,PI}=Math
 const fen={name:'Fen',as:'lad',size:.7,look:0x5a4632}
 export const people={
  'toll/start':{...fen,by:'floor',pose:'slate',slate:['my voice','for the bell','~again']},'toll/slate':{...fen,by:'pier',pose:'slate',slate:['| |','| | |']},'toll/answer':{...fen,by:'hearth'},

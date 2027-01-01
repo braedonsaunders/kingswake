@@ -6,7 +6,7 @@ import {bearingIce,iceHeight} from './ice.js'
 // everybody who looks up sees the same wings in the same place. Their ways were
 // surveyed by tools/airways.mjs: off the mooring, down the run, over the towns
 // and in again. Nothing is remembered but whom somebody has shot at.
-const {sin,cos,hypot,atan,atan2,sqrt,max,min,floor,abs,PI}=Math
+const {sin,cos,hypot,atan,atan2,sqrt,max,min,floor,abs}=Math
 const mod=(a,n)=>((a%n)+n)%n,wrap=a=>atan2(sin(a),cos(a)),clamp=(v,a,b)=>min(b,max(a,v))
 export const day=2400
 export const pace={taxi:5.5,lift:19,cruise:31,touch:20}

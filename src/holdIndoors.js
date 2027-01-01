@@ -2,7 +2,6 @@
 // are shut when it is cold or late and open for whoever walks up to them; the
 // people in the beds, under a blanket that goes up and down; and whoever is
 // sitting in the tavern.
-import * as T from 'three'
 import {homes} from '../shared/homes.js'
 import {bedAt,drinkAt,out} from '../shared/indoorPeople.js'
 import {angle,swing} from '../shared/swing.js'

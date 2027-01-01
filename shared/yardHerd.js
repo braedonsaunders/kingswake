@@ -8,7 +8,7 @@ const clamp=(x,lo,hi)=>x<lo?lo:x>hi?hi:x
 // Anyone visibly carrying grain in hand or hauling farm hay/wheat counts as holding feed.
 export const holdingFeed=p=>!!p&&(p.tool==='grain'&&!(p.goods&&!(p.goods.grain>0))||p.farm?.carry==='hay'||p.farm?.carry==='wheat')
 
-export const speciesInfo={
+const speciesInfo={
  byre:{r:.56,walk:.88,trot:1.48},cow:{r:.56,walk:.88,trot:1.48},ox:{r:.6,walk:.82,trot:1.36},
  horse:{r:.58,walk:1.25,trot:2.2},
  pigsty:{r:.36,walk:.72,trot:1.32},pig:{r:.36,walk:.72,trot:1.32},
@@ -19,7 +19,7 @@ export const speciesInfo={
 }
 
 // Local pen geometry matching src/holdWorks.js rails(), troughs, shed and pond.
-export function penLayout(kind,extra){
+function penLayout(kind,extra){
  const hen=kind==='henHouse',pond=kind==='goose'
  const minX=extra?.minX??-5.87,maxX=extra?.maxX??5.87,minZ=extra?.minZ??-4.8,maxZ=extra?.maxZ??4.8
  const fences=extra?.fences?extra.fences.map(f=>({...f})):[]

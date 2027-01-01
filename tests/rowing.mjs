@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {slipOf} from '../shared/skiffs.js'
-import {ownId} from '../shared/skiffs.js'
 process.env.VITE_DIAG='1'
 let slip
 const v=await voyage('rowing',({world,p,w})=>{

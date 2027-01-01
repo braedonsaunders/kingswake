@@ -1,15 +1,11 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,navy,tau} from './portsMason.js'
-import {banner,colours} from './portsStreet.js'
-import {bell,clockFace} from './portsTrades.js'
+import {sides,honey,iron,brass,lime,granite,gilt,navy,tau} from './portsMason.js'
 import {wrought} from './portsIronwork.js'
 import {moulding,lathe} from './timbers.js'
-import {picture,rug} from './prints.js'
-import {high} from './props.js'
-import {run,pale,walnut,straw,black,walls,sheet,course,lip,plinth,string,rib,across,along,vault,lid,column,tiles,boards,steps,carpet,stained,cast,wheel,taper,branch,crown,brazier,bench,table,board,seatOf,briar,rose,boat,oar,hash,norm} from './portsGreatWork.js'
+import {run,walnut,straw,walls,sheet,course,lip,plinth,string,rib,across,along,vault,lid,column,tiles,boards,stained,cast,crown,hash,norm} from './portsGreatWork.js'
 // Behind the great doors. Nine ways of putting up a hall, and eighteen towns
 // that have each filled theirs with whatever they are proudest of. What stands
 // where is settled in shared/greatHalls.js.
-const {PI,sin,cos,max,min,floor,abs,round,hypot,sqrt,acos}=Math
+const {PI,sin,cos,max,min,floor,abs,round,hypot,acos}=Math
 const each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
 // A bracket with a lantern on it, reaching out along x.
 const sconce=(b,x,y,z,f,glow=3.3)=>{b.tube('brass',wrought,[[x-f*.04,y-.32,z],[x+f*.12,y-.1,z],[x+f*.3,y+.08,z],[x+f*.36,y,z]],.014,6);b.box('brass',wrought,x,y-.38,z,.05,.42,.12);b.lamp(x+f*.36,y-.04,z,.85,{a:f,glow})}
@@ -243,4 +239,4 @@ function palaceShell(b,o,stage){
  // What comes down from it falls on the chair.
  for(let i=0;i<4;i++){const x=(i-1.5)*1.1;const N=[0,0,1],v=(p,k)=>b.vertex('shaft',0xffe2a8,p,N,0,0,k),T0=[x*1.2,H+3,D+2],T1=[x*.7,1.3,-Z+2.4+i*.3],w=.9;const A=[v([T0[0]-w,T0[1],T0[2]],0),v(T0,.06),v([T0[0]+w,T0[1],T0[2]],0)],B=[v([T1[0]-w,T1[1],T1[2]],0),v(T1,.03),v([T1[0]+w,T1[1],T1[2]],0)];each(2,j=>b.link('shaft',A[j],B[j],B[j+1],A[j],B[j+1],A[j+1]))}
 }
-export {lamp,upright,each,hullShell,logShell,reedShell,keepShell,exchangeShell,naveShell,glassShell,forgeShell,palaceShell}
+export {lamp,each,hullShell,logShell,reedShell,keepShell,exchangeShell,naveShell,glassShell,forgeShell,palaceShell}

@@ -2,7 +2,7 @@ import {armedTool} from '../shared/arms.js'
 import {racers,pace,tips,rematch} from '../shared/youngsters.js'
 import {nextEcho} from '../shared/echoes.js'
 import './youngsters.css'
-const {hypot,sin,cos,max,min,ceil,round,atan2,PI}=Math
+const {hypot,sin,cos,max,min,ceil,round,PI}=Math
 const voice={lad:0,cub:1,lass:2},short=f=>f<950?round(f/10)*10+' m':(f/1000).toFixed(1)+' km'
 // What the children of a town have to do with you: they shout, they point at
 // your sword, and the quickest of them wants a race.

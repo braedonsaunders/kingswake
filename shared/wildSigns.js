@@ -1,4 +1,4 @@
-import {herds,roam,activeHerd,creatures,habitat} from './wildlife.js'
+import {herds,roam,creatures} from './wildlife.js'
 import {nearbyGrove,reserved} from './grove.js'
 import {yardAt} from './farms.js'
 import {siteCleared} from './sites.js'
@@ -7,7 +7,7 @@ import {reserveAt} from './reserves.js'
 // Field signs left by real local wildlife: rubbed bark, beaver-cut stumps,
 // droppings, plucked feathers and warm grass beds. Each ties back to the herd
 // that made it so reading the sign tells you where the animal actually is.
-const {sin,cos,PI,hypot,floor,atan2,abs,round}=Math,tau=2*PI
+const {sin,cos,PI,hypot,floor,atan2,round}=Math,tau=2*PI
 const cell=560,caches=new WeakMap()
 const roll=(i,j,k)=>{let h=Math.imul(i*73856093^j*19349663^k*83492791,2654435761);h^=h>>>15;h=Math.imul(h,2246822519);return ((h^h>>>13)>>>0)/4294967296}
 

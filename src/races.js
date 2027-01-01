@@ -9,9 +9,9 @@ import {glowball} from './beacons.js'
 import {model} from './shipwright.js'
 import {vessel,windAt} from '../shared/navy.js'
 import {races,raceById,gatesOf,gateAt,clock,cupNames} from '../shared/races.js'
-const {sin,cos,PI,abs,min,max,atan2,hypot,exp,floor,round}=Math
+const {sin,cos,PI,abs,min,max,atan2,hypot,floor,round}=Math
 const wrap=a=>atan2(sin(a),cos(a)),tau=PI*2
-const RED=0xc8321f,GREEN=0x1f7a4c,IVORY=0xf1e6cc,GOLD=0xe8b23a
+const RED=0xc8321f,GREEN=0x1f7a4c,IVORY=0xf1e6cc
 
 // A cage of laths on a float, with a flag on it. Cones are red and go to
 // starboard. Cans are green, and somebody has left them out in all weathers.

@@ -1,13 +1,13 @@
 // Eighteen inns, and nobody would mistake one for another. The bar and the
 // tables follow the same plan as the collision surfaces in streets.js; what
 // they are made of, what hangs over them and what is on the wall is here.
-import {sides,soot,oak,honey,iron,brass,granite,gilt} from './portsMason.js'
+import {sides,oak,honey,iron,brass,granite} from './portsMason.js'
 import {wrought} from './portsIronwork.js'
 import {moulding,lathe} from './timbers.js'
 import {picture} from './prints.js'
 import {has,high} from './props.js'
 
-const {cos,sin,PI,floor,max,min,abs,round}=Math,tau=PI*2,walnut=0x5b3a26
+const {cos,sin,PI,max,min,abs,round}=Math,tau=PI*2,walnut=0x5b3a26
 // wall: what it is built of. wain: the boards along the foot of it. floor:
 // what is underfoot. lamp and art: what hangs. tint: beams and ceiling.
 export const kinds={

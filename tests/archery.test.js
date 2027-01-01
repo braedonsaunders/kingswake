@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {siteById,markAt} from '../shared/sites.js'
-import {marks,butts,file,fly,lead,push,shown,clear,most,rivals,attempt,calls,limit,quick} from '../shared/archery.js'
+import {marks,butts,fly,lead,shown,clear,most,rivals,attempt,calls,limit,quick} from '../shared/archery.js'
 
 const copy=v=>JSON.parse(JSON.stringify(v)),still=[0,0],from={x:0,y:2.97,z:-13}
 function archer(){

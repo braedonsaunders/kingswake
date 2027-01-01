@@ -16,10 +16,7 @@ import {creatures} from '../shared/wildlife.js'
 import {landPlaces} from '../shared/landPlaces.js'
 import {from} from '../shared/plan.js'
 import {regions} from '../shared/settle/index.js'
-import {
- BUILDINGS,BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,
- JOB_KINDS,STEP_DOS,REGION_BOUNDS,buildingSpec,planPlace,seatSite,groundBase
-} from '../shared/settle/kit.js'
+import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,JOB_KINDS,STEP_DOS,REGION_BOUNDS,buildingSpec,planPlace,seatSite,groundBase} from '../shared/settle/kit.js'
 
 const {sin,cos,hypot,min,max,abs,floor,ceil}=Math
 const REGION_ALIAS={a:'farWest',b:'west',c:'middle',d:'east',e:'farEast'}
@@ -162,7 +159,6 @@ function reachableSet(site,place,atlas,baseHeight){
  }
 }
 
-
 function floorHeightLocal(site,x,z){
  let y=null
  for(const f of site.floors){
@@ -179,7 +175,7 @@ function floorHeightLocal(site,x,z){
 // Walk every connected approach path from its outermost entry to its inner
 // terminal end(s), stepping around grazing path-edge stones and stopping at
 // solid walls or deep water.
-export function walkStopApproach(site,place,atlas,baseH,{radius=.32,dryMin=-.35,walkways=true}={}){
+function walkStopApproach(site,place,atlas,baseH,{radius=.32,dryMin=-.35,walkways=true}={}){
  const segs=(place.paths||[]).map(p=>[p[0],p[1],p[2],p[3],p[4]||.8])
  if(walkways){
   for(const pr of place.props||[]){

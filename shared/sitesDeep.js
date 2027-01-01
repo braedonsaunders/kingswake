@@ -1,5 +1,5 @@
 // Iron Island, and the brigade in Frank's Bay.
-const {PI,sin,cos}=Math
+const {PI}=Math
 
 // --- The Iron Island working, dug into the throat of a very old volcano.
 // Six signs go round each ring. The one at the top is the one that counts.

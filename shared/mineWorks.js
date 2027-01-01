@@ -7,7 +7,7 @@ import {square,strokeLow,strokeHigh} from './lakeside.js'
 // landing beside it with room for both feet and a head. Measure from
 // rock again after the next stroke so a ladder can be lengthened.
 const directions=[[0,-1],[1,0],[0,1],[-1,0]]
-export function shaftLadder(chart,q){
+function shaftLadder(chart,q){
  // Square to the shaft where it is dug square, and flat to the rock anywhere else.
  const [ax,az]=directions[Math.round(q.yaw*2/Math.PI)&3]
  return ladderOn(chart,q,ax,az)||ladderOn(chart,q,Math.sin(q.yaw),-Math.cos(q.yaw),true)
@@ -81,9 +81,10 @@ export function trackAt(t,d){
  const a=l[i],b=l[i+1],u=way(i),v=way(i+1),x=u[0]+(v[0]-u[0])*k,z=u[2]+(v[2]-u[2])*k,r=Math.hypot(x,z)||1
  return {x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,z:a[2]+(b[2]-a[2])*k,dx:x/r,dz:z/r,dy:u[1]+(v[1]-u[1])*k}
 }
-export const trackCost=length=>({wood:2+Math.ceil(length/4),ore:1+Math.ceil(length/8)})
+const trackCost=length=>({wood:2+Math.ceil(length/4),ore:1+Math.ceil(length/8)})
 // Track is laid a piece at a time. Each piece goes on from the last one.
-export const longestTrack=48,longestLine=160,trackSection=4
+const longestTrack=48,longestLine=160
+export const trackSection=4
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Lay it out from the point aimed at, in any direction. It keeps to the
 // middle of the passage, round its bends and over an easy slope, and stops
@@ -257,14 +258,14 @@ export function packMine(v,q,mode,owner,people,refund){
 
 // Everything fitted by hand below comes out again, wherever along it one stands.
 // What one looks at in the building view, nearest first.
-export function mineGear(v){
+function mineGear(v){
  const list=[]
  for(const l of v.shafts||[])list.push({gear:'ladder',id:l.id,owner:l.owner,part:l,name:l.hoist?'Lift and ladder':'Ladder',refund:{wood:Math.ceil((l.y1-l.y0)/5)+(l.hoist?5:0),...l.hoist&&{ore:3,tools:1}}})
  for(const t of v.mineRails||[])list.push({gear:'track',id:t.id,owner:t.owner,part:t,name:'Track and cart · '+t.length+' m',refund:trackCost(t.length)})
  for(const p of v.mineProps||[])list.push({gear:'prop',id:'prop:'+[p.x,p.y,p.z].map(n=>n.toFixed(2)).join('/'),owner:p.owner,part:p,name:'Roof prop',refund:{wood:2}})
  return list
 }
-export function* gearPoints({gear,part:o},eye,far=16){
+function* gearPoints({gear,part:o},eye,far=16){
  const near=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)<far
  if(gear==='track'){
   if(Math.hypot(o.x-eye.x,o.z-eye.z)>o.length+far)return

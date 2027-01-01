@@ -9,7 +9,7 @@ import {lotAt} from '../../shared/farmland.js'
 import {awake} from '../../shared/echoes.js'
 import {roadLines,isRoad,track,bridges} from '../../shared/roads.js'
 import {posts} from '../../shared/roadLines.js'
-const {hypot,abs,min,max,atan2,sin,cos,PI,round}=Math
+const {hypot,abs,min,max,atan2,sin,cos,PI}=Math
 export function spotter(atlas,{holds=[]}={}){
  const a=atlas,raw=(x,z)=>a.raw(x,z),taken=[]
  const towns=a.ports.map(p=>({p,d:district(a,p),r:p.kind==='capital'?560:300}))

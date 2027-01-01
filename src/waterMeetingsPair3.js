@@ -52,7 +52,7 @@ function getPair3Mats(){
  strawTex.colorSpace=T.SRGBColorSpace;strawTex.wrapS=strawTex.wrapT=T.RepeatWrapping;strawTex.repeat.set(3,2);strawTex.needsUpdate=true
 
  // 3. Organic multi-lobe luminous white-silver lake mist puff with smooth radial & bottom falloff
- //    so NO puff edge or wave intersection line ever shows (works in WebGL + WebGPU).
+ //    so NO puff edge or wave intersection line ever shows.
  const mc=document.createElement('canvas');mc.width=256;mc.height=256
  const mctx=mc.getContext('2d')
  mctx.clearRect(0,0,256,256)

@@ -1,7 +1,6 @@
 // Every ship the yard sells, from two sides, at sea or in the yard.
 // HULLS=barge,packet node tests/fleet.mjs
 process.env.VITE_DIAG='1'
-import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {hulls,supply} from '../shared/navy.js'
 import {holdLimit} from '../shared/goods.js'

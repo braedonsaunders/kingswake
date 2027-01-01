@@ -2,7 +2,7 @@ import {voyage,wait} from './harness.mjs'
 import {around,whereAt} from '../shared/traffic.js'
 import {fakePad,thumbs} from './gamepad.mjs'
 import assert from 'node:assert/strict'
-const {sin,cos,hypot}=Math
+const {sin,cos}=Math
 let target
 const v=await voyage('helmUse',({world,p,w})=>{
  w.time=700;p.first={s:5};p.travel=null;p.atYard=false

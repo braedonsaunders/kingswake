@@ -12,7 +12,6 @@ const pick=(l,r)=>l[r()*l.length|0]
 
 // How far it is from here to the nearest path that people use.
 import {offPath} from '../shared/streetYards.js'
-export {offPath}
 // Washing: cut in strips, each from one width to another as it goes down, and
 // hung in folds that open towards the hem. The wind has the same side of all of it.
 const cut={

@@ -1,15 +1,14 @@
 // A gun in front of one's own eyes: at the hip, along the sights, in the kick of a
 // shot, and in both hands while it is being loaded. The numbers are in gunPoses.js.
 import * as T from 'three'
-import cast from './gunCast.js'
 import {firearm,gunPiece,gunMaterial} from './firearms.js'
 import {gunHand} from './gunHands.js'
 import {kicks} from './gunPlay.js'
-import {poses,acts,working,away,unit,size,soft,span} from './gunPoses.js'
+import {poses,acts,working,unit,size,soft,span} from './gunPoses.js'
 import {followThrough} from './followThrough.js'
 import {bayonet,opening} from '../shared/arms.js'
 
-const {sin,cos,PI,min,max,abs,exp}=Math,V=(x,y,z)=>new T.Vector3(x,y,z),{damp}=T.MathUtils
+const {sin,cos,PI,min,max}=Math,V=(x,y,z)=>new T.Vector3(x,y,z),{damp}=T.MathUtils
 const pair=['shelll','shellr'],cuff=V(.1,-.05,.99).normalize()
 function blaze(){
  const c=document.createElement('canvas'),n=128;c.width=c.height=n

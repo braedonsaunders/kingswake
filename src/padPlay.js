@@ -12,7 +12,7 @@ import {waters} from '../shared/cards.js'
 import {shipmates,helmOf} from '../shared/crewmates.js'
 // What each button means on each page. The hands do the same things they do for
 // a keyboard, so nothing in the world needs to know which one is being held.
-const {min,max,abs,sign,round}=Math,clamp=(v,a,b)=>max(a,min(b,v))
+const {min,max,abs,sign}=Math,clamp=(v,a,b)=>max(a,min(b,v))
 const $=id=>document.getElementById(id)
 export function makePad(g,h){
  const settings=h.settings,out={fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false}

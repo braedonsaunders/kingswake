@@ -3,7 +3,7 @@
 // and server adjudication so players can time the visual ring or power gauge.
 import { hourOf } from './settle/kit.js'
 
-const { PI, sin, cos, abs, min, max, round } = Math
+const {sin,cos,abs,min,max,round}=Math
 
 // 1. RING TOSS (Cobalt & Cream Tent)
 // A hemp aiming ring sweeps smoothly over the green milk-bottle necks.

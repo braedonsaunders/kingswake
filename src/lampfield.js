@@ -16,7 +16,7 @@ import {glow} from './throng.js'
 import {burning} from './lamplit.js'
 const {min,max,hypot,floor,ceil,abs,sqrt,cos,sin,round}=Math
 const soft=1.3,levels=[{cell:.5,row:0,walls:true},{cell:2,row:N,walls:false}]
-export const strength=halo=>min(150,3.3*halo*halo)
+const strength=halo=>min(150,3.3*halo*halo)
 export function makeLampfield(g){
  const nearby=nearbyLamps(g)
  const field=levels.map(()=>new Float32Array(N*N*4)),shut=new Uint8Array(N*N),shown=lampMap.image.data,out=new Uint16Array(N*N*8)

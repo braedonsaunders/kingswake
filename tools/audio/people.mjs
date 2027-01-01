@@ -25,7 +25,7 @@ const pool={
 }
 // Who sits in the big chair, or stands beside it, when somebody tries it.
 const beside={west:'Hester Wick',oak:'Joy Bell',veil:'Win Reed',thorn:'watch-quay',cairn:'clerk',elm:'Orrin Chime',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mag Crowle',rook:'Lady Vey',white:'Orrin Chime',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint'}
-export const steamVoices={captain:['Edra Flint','Mag Crowle'],m:'Ames Drake',f:'Silke Haw'}
+const steamVoices={captain:['Edra Flint','Mag Crowle'],m:'Ames Drake',f:'Silke Haw'}
 
 // Keep each voice with the person even when the order of stops changes.
 const landVoices={

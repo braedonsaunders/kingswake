@@ -3,11 +3,11 @@
 import * as T from 'three/webgpu'
 import {roomOpenings,casement,sternLight} from './lightRooms.js'
 import {lakeDay} from '../../shared/season.js'
-import {Fn,If,Loop,Break,buffer,renderGroup,sharedUniformGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
- float,vec2,vec3,vec4,mix,smoothstep,max,min} from 'three/tsl'
+import {Fn,If,Loop,Break,buffer,renderGroup,sharedUniformGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,float,vec2,vec4,mix,smoothstep,max,min} from 'three/tsl'
 
 export const rooms=6,movers=4,lampSize=384
-export const moving=13+rooms*3,deck=moving+movers,beams=deck+2,count=beams+movers,deckRows=192,lampRows=lampSize*2+deckRows
+export const moving=13+rooms*3,deck=moving+movers,beams=deck+2,count=beams+movers
+const deckRows=192,lampRows=lampSize*2+deckRows
 const data=new Float32Array(count*4)
 data[0]=1e-6
 const set=(i,x,y,z,w)=>{data[i*4]=x;data[i*4+1]=y;data[i*4+2]=z;if(w!==undefined)data[i*4+3]=w}

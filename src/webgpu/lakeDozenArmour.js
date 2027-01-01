@@ -2,8 +2,8 @@
 // (beacon), Crown Parade (parade), Antlered Guard (moose), Pond Keeper
 // (crease) and Milk-Can Knight (dairy). Each inherits armourBase and supplies
 // only its own silhouette and craft overrides.
-import {finish,hide,welt,soot} from './armourSmith.js'
-import {armourSet,arc,tau,sides,leather,black,bone,bronze,silver,iron,metal,trunk,strap,cape,crosslace,sleeve,toe} from './armourCuts.js'
+import {finish,hide,welt} from './armourSmith.js'
+import {armourSet,arc,tau,sides,leather,black,iron,metal,trunk,strap,cape,crosslace,sleeve,toe} from './armourCuts.js'
 const {sin,cos,PI}=Math
 // Front-facing vertical ring in the XY plane (for lamp bezels, cages and knee rims).
 const ring=(b,m,x,y,z,rx,ry=rx,r=.42,n=b.far?8:20)=>b.wire(m,arc(n,u=>[x+rx*sin(u*tau),y+ry*cos(u*tau),z]),r)

@@ -18,10 +18,7 @@ import {siteAction} from '../server/places.js'
 import {ports} from '../shared/harbors.js'
 import {dens} from '../shared/clearings.js'
 import {landPlaces} from '../shared/landPlaces.js'
-import {
- BUILDINGS,BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,
- planPlace,seatSite,personAt,settlePeople,buildTalk,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY,buildingSpec,seatsOutdoors
-} from '../shared/settle/kit.js'
+import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,planPlace,seatSite,personAt,settlePeople,buildTalk,hourOf,poseOf,toolOf,routePoints,siteShaken,SHOT_MEMORY,buildingSpec,seatsOutdoors} from '../shared/settle/kit.js'
 import {validatePlaces} from '../tools/settle.mjs'
 
 const atlas=loadAtlas()

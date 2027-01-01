@@ -6,13 +6,12 @@ import {fittings} from '../shared/lakeside.js'
 // Talking to the people of your town, the book it is kept in, and the page of
 // the survey that shows what can be built there and what the ground is like.
 import './holds.css'
-import {DAY,buildsOf,underRoof,grades,traits,wants,jobs,helper,goalsOf,census,partOf,holdAt,holdError,layOfLand,slotsOf,reach} from '../shared/holds.js'
+import {DAY,buildsOf,underRoof,grades,traits,wants,jobs,helper,goalsOf,census,partOf,holdAt,layOfLand,slotsOf,reach} from '../shared/holds.js'
 import {works,groups,roleOf,tentOf} from '../shared/works.js'
 import {seesBed} from './fixtureSight.js'
 import {plans,distance,goods} from '../shared/rules.js'
 import {pieces} from '../shared/carpentry.js'
 import {replies,holdVoice} from '../shared/holdTalk.js'
-import {roomNews} from '../shared/rooms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {icon} from './icons.js'
 import {pad,buttonNames} from './pad.js'
@@ -160,7 +159,6 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const r=pages.click(k,h,d);if(r==='leave')return resume();if(r)draw(true)
   }
  }
-
 
  // ---- News ------------------------------------------------------------------
  // Whoever lights the fire says what the place is called.

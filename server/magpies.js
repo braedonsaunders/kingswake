@@ -1,7 +1,7 @@
 import {give as credit,prize as splitPrize} from './goods.js'
 import {recover} from './callers.js'
 import {flightAt,cargo,stolen,sight,away,period} from '../shared/magpies.js'
-import {vessel,offset,range,specs,bearing,wrap,clamp} from '../shared/navy.js'
+import {vessel,offset,range,bearing,wrap,clamp} from '../shared/navy.js'
 import {townAt} from '../shared/lakeside.js'
 import {tell} from './places.js'
 

@@ -1,10 +1,10 @@
-import {sides,soot,oak,honey,iron,brass,gilt,tau} from './portsMason.js'
+import {sides,soot,oak,honey,iron,brass,tau} from './portsMason.js'
 import {wrought} from './portsIronwork.js'
 import {moulding,lathe} from './timbers.js'
 import {has} from './props.js'
 // Whatever the keeper of an inn is going to tell you about is in the room. They
 // point at it. Nobody likes to be pointed at a bare wall.
-const {sin,cos,PI,min,max,abs,floor}=Math,walnut=0x5b3a26,pale=0xd8b27a,chalk=0xe9e2cf
+const {sin,cos,PI,min,max,abs,floor}=Math,walnut=0x5b3a26,chalk=0xe9e2cf
 // Rooms where the place over the fire is taken, and the banner stays away.
 export const taken=new Set(['west','rook','elm','lamp','tarn'])
 // Corners where the wall lamp has made way, and places on the bar kept clear.

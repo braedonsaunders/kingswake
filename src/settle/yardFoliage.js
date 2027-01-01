@@ -93,7 +93,7 @@ function addCane(m,pts,r0,r1,sides=5,col=0x78695a){
 
 // Shared WebGPU TSL materials (compiled once for the whole lake).
 let _mats=null
-export function yardFoliageMaterials(){
+function yardFoliageMaterials(){
  if(_mats)return _mats
  const {clock}=pigments()
  const frost=uniform(exposure().value)

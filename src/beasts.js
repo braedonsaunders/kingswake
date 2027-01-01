@@ -17,7 +17,7 @@ import {makeGoose} from './goose.js'
 
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
 // shares one skin and one pair of pictures, fetched when the first is needed.
-const {sin,cos,PI,max,min,hypot,abs}=Math,tau=2*PI
+const {sin,cos,PI,max,min,abs}=Math,tau=2*PI
 const kinds=modelIndex()
 let gpu,detail=true
 function blank(srgb){

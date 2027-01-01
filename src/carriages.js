@@ -11,7 +11,7 @@ import {machines,seats} from '../shared/transport.js'
 import {dressed,eldest,same} from './dress.js'
 import {fits,ride,sit,take,dressHorse,harnessPoint} from './rides.js'
 const {sin,cos,PI,abs}=Math
-const oak=0x874123,wood=0x552b1a,hide=0x482019,iron=0x24252a,brass=0xe5b45d,paint=0x164340,rim=0xa15224
+const oak=0x874123,wood=0x552b1a,hide=0x482019,iron=0x24252a,brass=0xe5b45d,rim=0xa15224
 const body=new T.MeshStandardMaterial({vertexColors:true,roughness:.67})
 const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.55})
 const vector=(x,y,z)=>new T.Vector3(x,y,z)

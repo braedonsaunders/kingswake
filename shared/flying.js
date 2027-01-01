@@ -18,7 +18,7 @@ export function trimmed(v){
 }
 // What is in the way at a point, at a height. Gives how solid it is: 0 for
 // nothing, 1 for branches, 2 for ground, stone or timber.
-export function inTheWay(chart,land,x,z,y,r=1.2,probe){
+function inTheWay(chart,land,x,z,y,r=1.2,probe){
  if(probe)probe.surface='wall'
  const b=chart.bounds;if(x<b.minX||x>b.maxX||z<b.minZ||z>b.maxZ)return 2
  const ground=chart.height(x,z),icy=y<.4&&bearingIce(chart,x,z)

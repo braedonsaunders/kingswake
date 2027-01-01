@@ -1,7 +1,6 @@
 import {endFitting} from './armourRack.js'
 import {safeThaw} from './ice.js'
 import {easternLimit} from '../shared/mattawa.js'
-import {district} from '../shared/streets.js'
 import {townAt,nearbyGround,walkable} from '../shared/lakeside.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {landings,crossedDeck} from '../shared/deckLanding.js'

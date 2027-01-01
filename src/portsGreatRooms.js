@@ -1,17 +1,17 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,navy,tau} from './portsMason.js'
+import {sides,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {banner,colours} from './portsStreet.js'
 import {bell} from './portsTrades.js'
 import {wrought} from './portsIronwork.js'
 import {moulding,lathe} from './timbers.js'
-import {picture,rug} from './prints.js'
+import {rug} from './prints.js'
 import {has,high} from './props.js'
 import {bough} from './foliage.js'
-import {run,pale,walnut,straw,black,walls,rib,across,column,steps,carpet,stained,cast,wheel,taper,branch,crown,brazier,bench,table,board,seatOf,briar,rose,boat,oar,hash,norm} from './portsGreatWork.js'
-import {lamp,upright,each,hullShell,logShell,reedShell,keepShell,exchangeShell,naveShell,glassShell,forgeShell,palaceShell} from './portsGreat.js'
+import {run,pale,walnut,straw,black,walls,column,steps,carpet,stained,cast,wheel,taper,branch,crown,brazier,bench,table,board,seatOf,briar,rose,boat,oar,hash,norm} from './portsGreatWork.js'
+import {lamp,each,hullShell,logShell,reedShell,keepShell,exchangeShell,naveShell,glassShell,forgeShell,palaceShell} from './portsGreat.js'
 // What each town has put in its great hall. First the big things, then, for
 // whoever has come in, the small ones.
-const {PI,sin,cos,max,min,floor,abs,round,hypot,sqrt}=Math
+const {PI,sin,cos,max,min,floor,abs,round,sqrt}=Math
 const flat=(b,name,x,y,z,w,d,a=0)=>{const m=b.at(x,y,z,a);m.face('print',0xffffff,[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2],[-w/2,0,-d/2],1,(()=>{const n={chart:[0,1024],pilot:[1024,1024]}[name],s=1024;return [n[0]/2048,(n[1]+s)/2048,(n[0]+s)/2048,(n[1]+s)/2048,(n[0]+s)/2048,n[1]/2048,n[0]/2048,n[1]/2048]})())}
 const sheetOf=(b,x,y,z,w,d,a=0,c=0xf2e8cf)=>{const m=b.at(x,y,z,a);m.face('plain',c,[-w/2,0,d/2],[w/2,0,d/2],[w/2,.002,-d/2],[-w/2,.002,-d/2]);each(4,i=>m.face('plain',0x8a7a60,[-w*.36,.004,d*(.3-i*.18)+.006],[w*(.36-.1*(i%2)),.004,d*(.3-i*.18)+.006],[w*(.36-.1*(i%2)),.004,d*(.3-i*.18)-.006],[-w*.36,.004,d*(.3-i*.18)-.006]))}
 const tack=(b,x,y,z,w,c)=>each(w,i=>b.put(c[i%c.length],x+(i-(w-1)/2)*.42,y,z+(i%2?.09:-.08),i*1.9,.9))

@@ -6,7 +6,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {settle} from './settle.mjs'
 process.env.VITE_DIAG='1'
-const {voyage,wait}=await import('./harness.mjs'),scene=process.env.SCENE||'town',port=process.env.TOWN||'west',{sin,cos,PI,hypot,max,min,abs,atan2,log2}=Math
+const {voyage,wait}=await import('./harness.mjs'),scene=process.env.SCENE||'town',port=process.env.TOWN||'west',{sin,cos,PI,max,min,abs,atan2,log2}=Math
 const steps=(process.env.AT||'60,45,34,26,20,16,13,10,8,6').split(',').map(Number),tilt=.33
 const atlas=loadAtlas(),d=scene==='town'&&district(atlas,atlas.ports.find(p=>p.id===port));let lamps=[]
 const v=await voyage('lampwalk-'+(d?port:scene),o=>{

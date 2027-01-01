@@ -19,14 +19,14 @@ import {trackLens} from '../beacons.js'
 
 const {sin,cos,tan,abs,max,min,PI,hypot}=Math
 
-export const TILT=6*PI/180
-export const SLOPE=tan(TILT)
+const TILT=6*PI/180
+const SLOPE=tan(TILT)
 const COS_T=cos(TILT)
 const SIN_T=sin(TILT)
-export const CRIB_Y0=1.68
+const CRIB_Y0=1.68
 
 // World Y of any tilted plane whose height at x=0 is baseY.
-export const leanY=(baseY,wx)=>baseY-wx*SLOPE
+const leanY=(baseY,wx)=>baseY-wx*SLOPE
 
 // Transform local (lx, ly, lz) inside the 6-deg tilted group (origin at 0, CRIB_Y0, 0) to site coords.
 function tiltToSite(lx,ly,lz){

@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {Mason,tau,brass,gilt} from './portsMason.js'
-import {band,lathe,moulding,norm,hash} from './timbers.js'
+import {tau,brass,gilt} from './portsMason.js'
+import {band,lathe,norm,hash} from './timbers.js'
 import {curve,shell,plate,boards,ringwall,winder,railing,lancet,bearing,spot,arcs} from './masonry.js'
 import {stair,galleries,lens} from '../shared/siteNightglass.js'
 import {has} from './props.js'
 
-const {sin,cos,PI,min,max,abs}=Math
-const pale=0xfff6ea,rib=0xb4ada4,dark=0x55585c,teal=0x2f7f86,night=0x24485c
+const {sin,cos,PI,min,abs}=Math
+const pale=0xfff6ea,rib=0xb4ada4,night=0x24485c
 const planks=[0x8a6243,0x7b5539,0x946a48,0x805a3e]
 
 function books(b,x,y,z,a,w,rng){
@@ -18,11 +18,6 @@ function books(b,x,y,z,a,w,rng){
   m.box('canvas',c,u+t/2,0,0,t,h,d,.75);if(rng()<.5)m.box('brass',gilt,u+t/2,h*.72,d/2,t,.012,.003)
   u+=t+.002
  }
-}
-function shelf(b,a,y,rows,w,rng,r=5.1){
- const m=b.at(0,0,0,a),z=r-.0
- for(const f of [-1,1])m.box('oak',0x5e3f28,f*w/2,y,z-3.6+1.0,.05,rows*.42+.08,.3)
- for(let i=0;i<=rows;i++){m.box('oak',0x6b482e,0,y+i*.42,z-2.6,w,.035,.3);if(i<rows)books(m,0,y+i*.42+.035,z-2.58,0,w-.08,rng)}
 }
 
 export function* nightglass({b,root,site,part,palette,rng,ground,lights}){
@@ -238,4 +233,3 @@ function sturgeon(b,k=1,m='brass',c=0x6f8f93){
  for(const f of [-1,1]){b.face(m,c,[f*.1*k,.36*k,.35*k],[f*.32*k,.3*k,.16*k],[f*.1*k,.36*k,.14*k]);b.face(m,c,[f*.1*k,.36*k,.14*k],[f*.32*k,.3*k,.16*k],[f*.1*k,.36*k,.35*k])}
  for(const e of [1,-1]){b.face(m,c,...(e>0?[[.1*k,.42*k,-.72*k],[.14*k,.78*k,-1.0*k],[.09*k,.42*k,-.86*k]]:[[.09*k,.42*k,-.86*k],[.14*k,.78*k,-1.0*k],[.1*k,.42*k,-.72*k]]));b.face(m,c,...(e>0?[[.09*k,.44*k,-.86*k],[.12*k,.22*k,-.95*k],[.1*k,.42*k,-.72*k]]:[[.1*k,.42*k,-.72*k],[.12*k,.22*k,-.95*k],[.09*k,.44*k,-.86*k]]))}
 }
-

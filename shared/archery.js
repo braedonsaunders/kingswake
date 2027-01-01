@@ -4,11 +4,11 @@
 import {gravity,arrowSpeed,arc} from './combat.js'
 import {windAt} from './navy.js'
 import {weatherAt} from './skies.js'
-const {sin,cos,hypot,abs,min,max,PI,floor,sqrt,log}=Math
+const {sin,cos,hypot,abs,min,max,PI,sqrt,log}=Math
 const tau=PI*2
 export const butts={x:-18793,z:1792,y:0}
 export const stand={x:0,z:-11,w:29,d:8,y:1.3}
-export const eyes=1.67,quick=48,sheaf=11
+export const eyes=1.67,quick=48
 const O=butts
 // Rings a hand apart, in the colours everybody uses, for no reason anybody knows.
 const rings=(r,list)=>(x,y)=>{const d=hypot(x,y);for(let i=0;i<list.length;i++)if(d<=r*(i+1)/list.length)return list[i];return 0}
@@ -40,7 +40,7 @@ export const far=m=>Math.round(hypot(m.x,m.z+13))
 export const most=marks.reduce((a,m)=>a+m.n*(m.id==='wand'?20:10),0)
 // A pike, seen from the side, near enough for an arrow. Its nose is at +x.
 export const outline=[[.98,.0],[.86,.075],[.62,.15],[.3,.185],[-.1,.19],[-.36,.17],[-.42,.33],[-.6,.31],[-.63,.12],[-.76,.09],[-1.02,.29],[-.93,.0],[-1.02,-.28],[-.76,-.08],[-.62,-.11],[-.58,-.27],[-.42,-.27],[-.38,-.16],[-.1,-.185],[.3,-.18],[.62,-.12],[.86,-.05]]
-export function within(p,x,y){let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [ax,ay]=p[i],[bx,by]=p[j];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)k=!k}return k}
+function within(p,x,y){let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [ax,ay]=p[i],[bx,by]=p[j];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)k=!k}return k}
 const fish=(x,y)=>within(outline,x,y)
 // Head low, tail high. Metres, for the biggest of the three.
 export const skunk=[[.56,-.1],[.5,.02],[.36,.1],[.22,.12],[.02,.2],[-.24,.21],[-.34,.3],[-.46,.52],[-.66,.62],[-.82,.5],[-.8,.3],[-.66,.18],[-.52,.02],[-.46,-.12],[-.42,-.36],[-.3,-.36],[-.26,-.14],[.1,-.14],[.14,-.36],[.26,-.36],[.3,-.12],[.42,-.18]]

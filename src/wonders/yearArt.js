@@ -4,7 +4,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {wicker} from '../wicker.js'
 
-const {PI,sin,cos,abs,max,min,sqrt,floor}=Math
+const {PI,sin,cos,abs,max,min,sqrt}=Math
 
 // Deterministic PRNG for procedural textures and organic geometry variation.
 function rng(seed){
@@ -425,7 +425,7 @@ function metalGrainMaps(){
 }
 
 // Dull aged yellow-brown brass with realistic metallic specular highlights (NOT orange!).
-export function makeDullBrassMaterial(name='Dull yellow-brown brass'){
+function makeDullBrassMaterial(name='Dull yellow-brown brass'){
  const {bumpMap}=metalGrainMaps()
  return new T.MeshStandardMaterial({
   name,
@@ -438,7 +438,7 @@ export function makeDullBrassMaterial(name='Dull yellow-brown brass'){
 }
 
 // Galvanized weathered tin with crisp specular metal sheen.
-export function makeGalvanizedTinMaterial(name='Galvanized tin'){
+function makeGalvanizedTinMaterial(name='Galvanized tin'){
  const {bumpMap}=metalGrainMaps()
  return new T.MeshStandardMaterial({
   name,

@@ -24,7 +24,7 @@ const types={Standard:T.MeshStandardNodeMaterial,Physical:T.MeshPhysicalNodeMate
 const flags=['KW_PACKED','KW_LEAF','SPRAYS','KW_CLOTH','KW_COAT','KW_FIGURE','KW_DRAINED','KW_BANK','KW_NO_VIEW']
 
 // The tests draw the same scene both ways.
-export const plainOff={off:false}
+const plainOff={off:false}
 
 function dress(Base){
  return class LakeMaterial extends Base{

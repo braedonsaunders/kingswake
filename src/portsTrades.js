@@ -1,6 +1,6 @@
-import {sides,tau,granite,soot,oak,honey,brass,gilt,lime,iron} from './portsMason.js'
+import {sides,tau,granite,soot,oak,honey,brass,gilt,lime} from './portsMason.js'
 import {band,moulding,lathe,slab,scale,norm} from './timbers.js'
-import {wrought,worn,stud} from './portsIronwork.js'
+import {wrought,worn} from './portsIronwork.js'
 import {openBoat,oar} from './boatwright.js'
 import {turns} from './cordage.js'
 import {has} from './props.js'
@@ -92,7 +92,7 @@ export function fielded(m,colour,L,R,B,T,z,q=.075){
  for(const [a,c,d,e,s]of[[[L,B],[R,B],[R-q,B+q],[L+q,B+q],.66],[[R,B],[R,T],[R-q,T-q],[R-q,B+q],.84],[[R,T],[L,T],[L+q,T-q],[R-q,T-q],1.1],[[L,T],[L,B],[L+q,B+q],[L+q,T-q],.84]])
   m.face('oak',colour,[...a,z],[...c,z],[...d,z+.026],[...e,z+.026],s)
 }
-export function desk(b,l,{runner=true}={}){
+function desk(b,l,{runner=true}={}){
  const top=.94,frame=[[-.03,-.04],[.03,-.04],[.04,-.03],[.04,.03],[.03,.04],[-.03,.04]]
  b.box('oak',walnut,0,.12,0,3.86,.68,.98)
  b.box('oak',soot,0,0,0,3.7,.13,.86)

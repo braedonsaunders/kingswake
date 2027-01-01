@@ -1,5 +1,5 @@
-import {lift,line,tread,roofRise,isLong,isPorch,levelOf,edgeSlot,floorSlot,postSpot} from '../shared/joinery.js'
-import {Kit,dice,coats} from './panelKit.js'
+import {lift,line,tread,isLong,isPorch,levelOf,edgeSlot,floorSlot,postSpot} from '../shared/joinery.js'
+import {dice,coats} from './panelKit.js'
 
 // The joiner's pattern book: every piece one can fit to a 3 m bay. Walls stand on
 // the line between two bays, x along it and z out into the weather.
@@ -19,7 +19,7 @@ const stones=[0xb9ab95,0xa79a86,0xc4b7a1,0x9c9284,0xb0a28c]
 const quoins=[0xfff6e4,0xe6dac6,0xf6ead4,0xd9ccb6]
 const tiles={shake:[0x86593d,0x936547,0x7b5039,0x9c6f4d,0x73492f,0x8b6046],silver:[0x8f887a,0x9d9687,0x817a6d,0xa59d8c,0x8a7f6d,0x958d7f],
  slate:[0x5d6872,0x535e69,0x67727b,0x4b5661,0x606a70],copper:[0x5b9484,0x548b7c,0x64a08f,0x4e8375]}
-export const depth={stone:.19,brick:.17,log:.13,batten:.08,timber:.08,lime:.1}
+const depth={stone:.19,brick:.17,log:.13,batten:.08,timber:.08,lime:.1}
 const thick=mat=>depth[mat]||.08,laid=mat=>mat==='stone'||mat==='brick'
 
 // ---- Walls -----------------------------------------------------------------
@@ -219,7 +219,7 @@ function oriel(k,t,paint,mat){
  // The ceiling of the window and the wall on either side of the way in.
  k.face('wood',trim,seat.map(([x,z])=>[x,2.17,z]),p=>[p[0],p[2]],.95)
 }
-export function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
+function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
  const {kind,mat}=part,t=thick(mat),[body,trim,shut]=paint,o={level,paint,lap}
  const lintel=laid(mat)
  if(kind==='wall'||kind==='hearth'){
@@ -303,7 +303,7 @@ function doorLeaves(p,tone,paint,flip){
   latch(k,-side*.665,0)
  }}))
 }
-export function railing(k,part,[a,b]=[2,2],paint){
+function railing(k,part,[a,b]=[2,2],paint){
  // Its line lies just inside the edge. Each end has a newel unless next door has.
  const {mat}=part,[body,trim]=paint,z=-.13,x0=a===2?-1.37:-1.5,x1=b===2?1.37:1.5,w=x1-x0,m=(x0+x1)/2
  if(laid(mat)||mat==='lime'){
@@ -330,12 +330,12 @@ export function railing(k,part,[a,b]=[2,2],paint){
   k.box('wood',c,m,.52,z,.07,.74,.09,'ud')
  }
 }
-export function ladder(k,part){
+function ladder(k,part){
  for(const s of sides){k.beam('wood',dark,[s*.659,-part.drop,-.08],[s*.659,1.06,-.08],.1,.1);k.detail.box('metal',iron,s*.659,.1,-.08,.12,.06,.12)}
  for(let y=-.24;y>-part.drop;y-=.28)k.box('wood',honey,0,y,-.08,1.345,.07,.086,'lr')
 }
 // Down to the ground, one tread at a time, with a rail for the hand.
-export function steps(k,part,paint,[p,q]=[2,2]){
+function steps(k,part,paint,[p,q]=[2,2]){
  const n=part.n||1,[,trim]=paint,{rise,run,half}=tread,x0=p?-half-.03:-1.5,x1=q?half+.03:1.5,m=(x0+x1)/2,w=x1-x0
  for(let i=0;i<n;i++){
   const y=-(i+1)*rise,z=run*(i+.5)
@@ -355,7 +355,7 @@ export function steps(k,part,paint,[p,q]=[2,2]){
   for(let i=1;i<m;i++){const f=i/m,y=a[1]+(b[1]-a[1])*f;k.box('wood',trim,a[0],y+.52,a[2]+(b[2]-a[2])*f,.038,.78,.038,'ud')}
  }
 }
-export function post(k,[level,,style,h,sa,sc],paint,corner){
+function post(k,[level,,style,h,sa,sc],paint,corner){
  const [,trim]=paint,top=lift*h
  if(top<.12)return
  if(style==='log'){
@@ -403,7 +403,7 @@ export function post(k,[level,,style,h,sa,sc],paint,corner){
 }
 
 // ---- Floors ----------------------------------------------------------------
-export function surface(k,kind){
+function surface(k,kind){
  const y=.021
  k.box('wood',dark,0,-.006,0,2.998,.02,2.998,'d',.55)
  const board=(m,c,x0,x1,z0,z1,along,j)=>k.face(m,c,[[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]],p=>m==='stone'?[p[0]+j,p[2]+j*.7]:along?[p[0]+j,p[2]+j*3]:[p[2]+j,p[0]+j*3])
@@ -418,7 +418,7 @@ export function surface(k,kind){
   if((i+j)%2)board('wood',c,x,x+.6,z+a,z+b,true,i+j*2+q);else board('wood',c,x+a,x+b,z,z+.6,false,i*2+j+q)
  }
 }
-export function storey(k,part,paint){
+function storey(k,part,paint){
  const flight=part.kind==='stairs',[,trim]=paint,y=lift
  // Beams on the lines between bays, joists across, boards over them.
  for(const s of sides){k.box('wood',oak,0,y-.2,s*1.5,3,.2,.22,'lru');k.box('wood',oak,s*1.5,y-.2,0,.22,.2,2.78,'fbu')}
@@ -439,7 +439,7 @@ export function storey(k,part,paint){
  k.box('wood',honey,-.08,y+.88,-.35,.08,.07,2.3,'');for(let i=0;i<11;i++)k.box('wood',trim,-.08,y+.42,-1.4+i*.2,.034,.86,.034,'ud')
  for(const [z,a,b] of [[-1.22,0,1.2],[.8,y-.35,y+1]]){k.box('wood',oak,-.1,(a+b)/2,z,.13,b-a,.13,'d');k.lathe('wood',oak,-.1,b,z,[[.05,0],[.035,.025],[.07,.08],[.05,.135],[0,.15]],8)}
 }
-export function trimming(k,paint){
+function trimming(k,paint){
  // A fascia right round the edge of the deck.
  for(let r=0;r<4;r++){const q=k.at(0,0,0,r*PI/2);q.box('wood',paint[1],0,-.13,1.47,r%2?2.89:2.99,.2,.05,'lru');q.box('wood',paint[2],0,-.24,1.465,r%2?2.856:3.004,.03,.074,'lr')}
 }
@@ -486,7 +486,7 @@ function verges(k,o,trim,v0,v1,y,u=1.5+verge){
 }
 function finial(k,x,y,z,c){k.lathe('wood',c,x,y-.62,z,[[0,0],[.05,.05],[.025,.1],[.055,.16],[.05,.5],[.075,.56],[.045,.64],[.04,.8],[.085,.88],[.03,.96],[.022,1.2],[.05,1.27],[0,1.4]],8)}
 function rafters(k,list){for(const [a,b] of list)k.beam('wood',oak,a,b,.08,.15,1,false)}
-export function slope(k,part,{o=0,ridge=0,ends=0,seed=0,truss=0,paint}){
+function slope(k,part,{o=0,ridge=0,ends=0,seed=0,truss=0,paint}){
  const {kind,mat}=part,[,trim,shut]=paint,dorm=kind==='dormer'
  const eave=o&1,left=o&8?-1.5-verge:-1.5,right=o&2?1.5+verge:1.5,first=eave?-2:0,step=3/course
  // The dormer stands between v=.74 and where its own roof runs into this one.
@@ -559,7 +559,7 @@ function gablet(k,mat,seed,paint,{F,peak,low,half}){
  k.lathe('wood',trim,0,peak-.12,fr+.01,[[0,0],[.045,.04],[.03,.12],[.03,.3],[.05,.34],[.02,.4],[.035,.5],[0,.6]],7)
 }
 // Outer corner: two slopes that meet over it. Inner corner: two that run together.
-export function corner(k,part,{o=0,ridge=0,peak=0,ends=0,seed=0,paint}){
+function corner(k,part,{o=0,ridge=0,peak=0,ends=0,seed=0,paint}){
  const {kind,mat}=part,[,trim]=paint,hip=kind==='corner',step=3/course
  for(const turn of [0,1]){
   // The second slope is the first one seen from the other side of the diagonal.
@@ -589,7 +589,7 @@ export function corner(k,part,{o=0,ridge=0,peak=0,ends=0,seed=0,paint}){
  if(peak){k.lathe('metal',brass,-1.5,Y(-1.5)-.05,-1.5,[[.16,0],[.12,.08],[.05,.16],[.05,.4],[.1,.5],[.1,.58],[.03,.68],[.02,1.1],[0,1.25]],10)}
 }
 // The roof of a verandah: low, open at the eaves, with a boarded ceiling.
-export function porch(k,part,{o=0,seed=0,paint,lamp}){
+function porch(k,part,{o=0,seed=0,paint,lamp}){
  const {kind,mat}=part,[,trim]=paint,end=kind==='porchend',n=10,step=3/n,y=v=>-.33+1.03*(1.5-v)/3,ov=.3,ceil=-.3
  for(const turn of end?[0,1]:[0]){
   const q=turn?k.at(0,0,0,PI/2):k,s=turn?-1:1,side=turn?2:1,cross=turn?1:2,eave=o&side,left=!end&&o&8?-1.5-.16:-1.5,right=!end&&o&2?1.5+.16:1.5
@@ -612,12 +612,12 @@ export function porch(k,part,{o=0,seed=0,paint,lamp}){
  if(end)k.beam('roof',tiles[mat][2],[1.5+(o&1&&o&2?ov:0),y(1.5+(o&1&&o&2?ov:0))+.12,1.5+(o&1&&o&2?ov:0)],[-1.5,y(-1.5)+.12,-1.5],.2,.04)
  if(lamp)lantern(k,0,ceil,0)
 }
-export function lantern(k,x,y,z){
+function lantern(k,x,y,z){
  k.box('metal',iron,x,y-.09,z,.012,.18,.012);k.lathe('metal',iron,x,y-.26,z,[[.1,0],[.085,.03],[.03,.08],[.012,.09]],8);k.box('metal',iron,x,y-.52,z,.17,.025,.17)
  for(const a of sides)for(const b of sides)k.box('metal',iron,x+a*.07,y-.385,z+b*.07,.012,.25,.012,'ud')
 }
 // Roofs of one bay: a small gable, a pyramid, a lean-to and the spire of a tower.
-export function cap(k,part,{o=0,seed=0,paint}){
+function cap(k,part,{o=0,seed=0,paint}){
  const {kind,mat}=part,[body,trim]=paint,base=.12
  k.box('wood',trim,0,.03,1.44,2.988,.17,.094);k.box('wood',trim,0,.03,-1.44,2.988,.17,.094);k.box('wood',trim,1.44,.03,0,.094,.17,2.786);k.box('wood',trim,-1.44,.03,0,.094,.17,2.786)
  if(kind==='hip'||kind==='spire'){
@@ -694,4 +694,3 @@ export function sheets(b,fit=b.fit){
  }
  return list
 }
-export const paletteOf=tone=>paints[tone]||paints.sound

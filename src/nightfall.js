@@ -7,12 +7,11 @@ import {buildsOf} from '../shared/holds.js'
 import {buildName} from '../shared/rooms.js'
 import {plans} from '../shared/rules.js'
 import {homeById,family} from '../shared/farmFolk.js'
-import {keeperOf} from '../shared/keepers.js'
 const {min,max,sin,cos,hypot,floor,exp,PI}=Math
 const shut=.95,open=1.1
 // The sun is highest at one o'clock here, in July.
-export const clockOf=time=>{const h=((time%2400)/100+6.2)%24,m=floor(h%1*60/5)*5;return [floor(h),m]}
-export function saying([h,m]){return (h%12||12)+':'+String(m).padStart(2,'0')+(h<4?' at night':h<12?' in the morning':h<18?' in the afternoon':h<21?' in the evening':' at night')}
+const clockOf=time=>{const h=((time%2400)/100+6.2)%24,m=floor(h%1*60/5)*5;return [floor(h),m]}
+function saying([h,m]){return (h%12||12)+':'+String(m).padStart(2,'0')+(h<4?' at night':h<12?' in the morning':h<18?' in the afternoon':h<21?' in the evening':' at night')}
 
 export function makeNight(g,{send,after}){
  const root=document.createElement('div');root.id='night';root.hidden=true

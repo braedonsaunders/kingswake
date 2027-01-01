@@ -215,7 +215,7 @@ function loadFace(id,f,n){
 // Out of the vats, as the light sees them. 0 skin, 1 top, 2 bottom, 3 second, 4 hair, 5 leather, 6 linen.
 const lin=h=>new T.Color(h)
 // More sun, or less: takes a little of every colour, and least of the red.
-export const sunned=t=>t?[-.34,-.5,-.62].map(k=>Math.exp(k*t)):[1,1,1]
+const sunned=t=>t?[-.34,-.5,-.62].map(k=>Math.exp(k*t)):[1,1,1]
 export function vatsFor(dyes,skin,tan=0){
  const c=(h,d)=>{const q=lin(h??d);return new T.Vector4(q.r,q.g,q.b,1)},hair=dyes.hair==null?new T.Vector4(1,1,1,0):c(dyes.hair)
  const sun=sunned(tan);return [new T.Vector4(...skin.map((v,i)=>v*sun[i]),1),c(dyes.top,0xb9ab8c),c(dyes.bottom,0x57412e),c(dyes.second,0x5a4a3a),hair,dyes.fixed==null?new T.Vector4(1,1,1,0):c(dyes.fixed),c(dyes.under,0xd2c8b2)]

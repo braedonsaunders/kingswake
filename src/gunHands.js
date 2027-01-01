@@ -10,7 +10,7 @@ const fingers={index:[.0095,.045],middle:[-.0205,.0095],ring:[-.0475,-.0205],lit
 const knuckles={index:[[-.006,.016],[-.043,.012],[-.068,.003]],middle:[[-.010,.017],[-.050,.012],[-.076,.002]],ring:[[-.006,.016],[-.045,.012],[-.069,.003]],little:[[.002,.013],[-.031,.010],[-.052,.003]]}
 // Bends of each finger at its three joints, and a spread towards the thumb. The
 // thumb: across the palm, down towards the fingers, and its own last joint.
-export const holds={
+const holds={
  // Round a grip or the wrist of a stock, one finger in the guard.
  trigger:{index:[.62,.82,.42,.05],middle:[1.12,1.42,.72,0],ring:[1.2,1.42,.74,0],little:[1.22,1.38,.7,.03],thumb:[.66,-.14,.42]},
  // The same with the finger lying straight along the guard.
@@ -31,7 +31,7 @@ function curl(p,m,z,x,a){
  p.x=x+dx*c+dz*s;p.z=z+dz*c-dx*s
  const mx=m.x,mz=m.z;m.x=mx*c+mz*s;m.z=mz*c-mx*s
 }
-export function bend(position,normal,hold){
+function bend(position,normal,hold){
  const h=holds[hold],r=new T.Vector3(...thumbs.root),j=new T.Vector3(...thumbs.joint)
  for(let i=0;i<position.count;i++){
   v.fromBufferAttribute(position,i);n.fromBufferAttribute(normal,i)

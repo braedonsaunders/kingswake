@@ -3,14 +3,13 @@ import {gatePosition} from '../shared/swing.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
-import {boulder,log,dock,campfire,bench,sign,canoe,paddle,cavern,mist,flow,peeled,grey,tent,fireflies} from './backwoods.js'
-import {lathe,hash,mix,norm} from './timbers.js'
-import {curve} from './masonry.js'
+import {boulder,log,campfire,bench,sign,canoe,paddle,cavern,flow,peeled,grey,tent} from './backwoods.js'
+import {lathe,hash,mix} from './timbers.js'
 import {makeFolk} from './folk.js'
 import {has} from './props.js'
 import {glowball} from './beacons.js'
 import {cave as C,heart as H,signs,wheels} from '../shared/sitesDeep.js'
-const {sin,cos,PI,abs,min,max,round,floor,sqrt,hypot}=Math
+const {sin,cos,PI,abs,min,max,floor,sqrt}=Math
 
 // The six signs, each cut about half a unit high round the origin.
 const glyph={

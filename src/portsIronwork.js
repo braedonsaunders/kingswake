@@ -1,11 +1,12 @@
-import {sides,tau,soot,oak,honey,lime,gilt} from './portsMason.js'
-import {band,moulding,lathe,slab,scale,norm} from './timbers.js'
+import {sides,tau,soot,lime,gilt} from './portsMason.js'
+import {band,moulding,lathe,scale,norm} from './timbers.js'
 
 // What the smith and the joiner put on a house: hinges, handles, brackets,
 // shutters, pipes and awnings. Iron is cut from the brass batch, dark enough
 // to read as blacked iron with a worn edge.
-const {PI,sin,cos,max,min,round,hypot}=Math
-export const wrought=0x38383b,worn=0x62656a,lead=0x7f8b94
+const {PI,sin,cos,max,round,hypot}=Math
+export const wrought=0x38383b,worn=0x62656a
+const lead=0x7f8b94
 
 // Studs face the street, so they are laid as small pyramids of six sides.
 function stud(b,x,y,z,r=.017,c=worn){
@@ -38,7 +39,7 @@ export function strap(b,x,y,z,l,f=1,h=.052){
  for(const t of [.14,.45,.72,.87])stud(b,x+f*l*t,y,z+.011,.012)
 }
 // A ring on a rose, with the keyhole in its own plate below.
-export function handle(b,x,y,z,r=.075){
+function handle(b,x,y,z,r=.075){
  plate(b,wrought,x,y,z,Array.from({length:12},(_,i)=>{const a=i/12*tau,q=r*(i%2?.72:.92);return [q*cos(a),q*sin(a)]}),.012)
  stud(b,x,y,z+.012,.02)
  b.tube('brass',worn,Array.from({length:15},(_,i)=>{const a=i/14*tau;return [x+r*.82*sin(a),y-r*.82+r*.82*cos(a),z+.026+.014*(1-cos(a))]}),.0085,6)
@@ -62,7 +63,7 @@ export function bracket(b,out,{drop=out*.72,r=.014,hook=.1}={}){
  if(hook)b.tube('brass',wrought,[[0,.005,out*.9],[0,-hook*.5,out*.9],[0,-hook*.8,out*.9+.018],[0,-hook,out*.9],[0,-hook*.84,out*.9-.018]],r*.5,5)
 }
 // Boards side by side, each a shade off its neighbour, with chamfered edges.
-export function boards(b,x,y,z,w,h,d,colour,n,seed=0){
+function boards(b,x,y,z,w,h,d,colour,n,seed=0){
  const p=w/n
  for(let i=0;i<n;i++){
   const u=x+(i+.5-n/2)*p,k=.86+.14*(.5+.5*sin(seed*7+i*2.4)),e=p*.055
@@ -242,4 +243,4 @@ function emblem(b,trade){
   }
  }
 }
-export {stud,plate}
+export {stud}

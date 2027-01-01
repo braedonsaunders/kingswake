@@ -1,4 +1,4 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
+import {sides,soot,oak,honey,iron,brass,lime,granite,gilt} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {banner} from './portsStreet.js'
 import {fielded} from './portsTrades.js'

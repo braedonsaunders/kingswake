@@ -12,7 +12,7 @@ import {log} from './townLife.js'
 
 const {min,max,floor,round,hypot}=Math
 const order=({to,send,bring})=>({to,send,bring})
-export function lineOut(l){
+function lineOut(l){
  if(!l)return null
  const {load,got,at,n,made,name,go,back,yaw,who,free,receipt}=l
  return {...order(l),load,got,at,n,made,name,go,back,yaw,who,free,receipt,next:l.next?order(l.next):null}

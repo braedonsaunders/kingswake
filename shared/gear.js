@@ -1,9 +1,8 @@
 import {armour,isArmour,gradeOf} from './armour.js'
 import {rounds} from './arms.js'
 import {weaponGrade} from './weapons.js'
-import {title,owns} from './kit.js'
+import {owns} from './kit.js'
 import {starter,stowable,hasGear} from './equipment.js'
-export {title}
 export * from './equipment.js'
 
 export function stow(p,b,k){

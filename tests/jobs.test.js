@@ -6,10 +6,7 @@ import {tickJobs,hurtEscort} from '../server/jobs.js'
 import {absent} from '../shared/citizens.js'
 import {carried,cargoNames} from '../shared/goods.js'
 import {places as settlePlaces} from '../shared/settle/index.js'
-import {
- setPlaces,getPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,locateJob,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,
- guideLine,personMark,emptyJobs,bundleText,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany
-} from '../shared/jobs.js'
+import {setPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
 
 // Three invented test jobs covering find, ask, bring, carry, choose + branches,
 // and persistent world changes, in the exact shape shared/settle/* uses.
@@ -397,7 +394,6 @@ test('Save and reload preserves jobs, restores dropped parcels, and tolerates ol
  assert.equal(b2.jobs.open.test_pegs.s,0)
 })
 
-
 test('Hunt spawns quarry on approach, cleans up on leave, counts kills and completes',()=>{
  const {game,p,w}=fixture()
  const startGold=p.gold
@@ -551,7 +547,6 @@ test('Mend deducts real goods, records persistent world changes, and survives sa
  assert(placeChanges(game2.w,'alder').some(c=>c.bridge==='mended'))
  assert.equal(hasChange(game2.w,'test_mend')?.bridgeDone,true)
 })
-
 
 test('Escort walks along, rides in spare vehicle/boat seat, gets scared/hurt, waits, restarts cleanly, and arrives',()=>{
  const {game,p,w}=fixture()

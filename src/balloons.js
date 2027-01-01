@@ -5,9 +5,8 @@ import {makeBalloon,burning,burnerY} from './balloon.js'
 import {makePerson} from './people.js'
 import {clubs,clubAt,heading} from '../shared/airPeople.js'
 import {route,aloft,gone,back} from '../shared/flight.js'
-import {siteById} from '../shared/sites.js'
 import {pilots} from './siteBalloons.js'
-const {sin,cos,PI,abs,min,max,hypot,floor,atan2}=Math
+const {sin,cos,abs,min,max,hypot}=Math
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
 export function makeBalloons(scene,chart,g,palette){

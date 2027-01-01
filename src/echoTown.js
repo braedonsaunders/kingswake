@@ -1,7 +1,6 @@
-import {band,lathe,norm,tau,soul,canoe,tree,house,barrel,crate,logpile,horse,WOOD,DARK,PALE,SOOT,STEEL,RED,CREAM,GREEN,ROOF,BRICK,GLASS,SNOW,CLOTH,NAVY} from './echoKit.js'
-import {deckhouse,rail,funnel,crowd} from './echoShips.js'
+import {lathe,tau,soul,canoe,house,barrel,crate,logpile,horse,WOOD,DARK,PALE,SOOT,STEEL,RED,CREAM,ROOF,BRICK,GLASS,SNOW,CLOTH,NAVY} from './echoKit.js'
 import {soft,turn,bob,H,route} from './echoScenes.js'
-const {sin,cos,PI,abs,min,max,hypot,pow,floor,round,atan2,sign}=Math
+const {sin,cos,PI,abs,min,max,hypot,floor,round,atan2,sign}=Math
 const wheel=(b,x,y,z,r,c=SOOT)=>{b.tube('g',c,[[x-.06,y,z],[x+.06,y,z]],r,14);for(let i=0;i<4;i++){const a=i*PI/4;b.beam('g',STEEL,[x+.09,y-r*.86*sin(a),z-r*.86*cos(a)],[x+.09,y+r*.86*sin(a),z+r*.86*cos(a)],.05)}}
 
 // --- the rails. A train is built facing -Z and turned.
@@ -10,7 +9,7 @@ function track(kit,x0,x1,z,{dy=0}={}){
  kit.part(b=>{for(let i=0;i<=n;i++){const x=x0+i*.75;b.box('g',0x6b5a48,x,y(x)-.06,z,.2,.13,2.4)}for(const f of [-1,1])for(let x=x0;x<x1-.1;x+=3)b.beam('g',STEEL,[x,y(x)+.14,z+f*.72],[min(x1,x+3),y(min(x1,x+3))+.14,z+f*.72],.07,.13)},{motes:.4})
  return x=>y(x)+.2
 }
-export function engine(kit,to,{name='',small=false,colour=0x2f3b38,trim=RED}={}){
+function engine(kit,to,{name='',small=false,colour=0x2f3b38,trim=RED}={}){
  const k=small?.8:1
  kit.part(q=>{const b=q.at(0,0,0);b.tube('g',colour,[[0,1.95*k,-3.6*k],[0,1.95*k,1.2*k]],.72*k,16);b.round('g',SOOT,0,0,0,.01,.01);b.tube('g',SOOT,[[0,1.95*k,-3.72*k],[0,1.95*k,-3.58*k]],.74*k,16)
   lathe(b,'g',SOOT,0,2.6*k,-3*k,[[.2*k,0],[.22*k,.6*k],[.52*k,1.3*k],[.5*k,1.5*k],[.24*k,1.62*k]],14);for(const [z,r,h] of [[-1.6,.3,.55],[-.2,.34,.6]])lathe(b,'g',0xd9a441,0,2.6*k,z*k,[[r*k,0],[r*k,h*.7*k],[r*.5*k,h*k],[0,h*k]],12)

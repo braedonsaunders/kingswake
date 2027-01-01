@@ -2,9 +2,9 @@ import {hotGlass} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,sides,oak,honey,iron,brass,tau} from './portsMason.js'
 import {wrought,worn} from './portsIronwork.js'
-import {moulding,lathe} from './timbers.js'
+import {lathe} from './timbers.js'
 import {single} from './props.js'
-import {hallOf,shop,stroke,strokeSaid,weights,loads,tilt,words,blowing,blown,colours,hue,riddles} from '../shared/quayRooms.js'
+import {shop,stroke,strokeSaid,weights,loads,tilt,words,blowing,blown,colours,hue,riddles} from '../shared/quayRooms.js'
 // The things in the five workshops that move when a visitor puts a hand to
 // them: a plane, a pair of scales, a press, a pipe of glass and a long table.
 const {sin,cos,abs,min,max,PI,hypot,exp,floor,random}=Math,ease=t=>{t=max(0,min(1,t));return t*t*(3-2*t)}

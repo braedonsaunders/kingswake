@@ -10,7 +10,7 @@ import {echoes} from '../shared/echoes.js'
 // The whole lake on a table. Look at any of it and it says what it is. Every
 // place a player has found has a brass pin in it. The bone ones are places that
 // nobody has told them about yet, and those are the good ones.
-const {hypot,sin,cos,round,abs,max,min,atan2,PI}=Math,Y=.915
+const {hypot,round,abs,max,min,atan2,PI}=Math,Y=.915
 const flags={haven:0x4f87a8,wood:0x5f8a45,marsh:0x8a9a5a,fort:0xa03a34,market:0xd39a3a,glass:0x4fb0a4,abbey:0xe8e2d0,forge:0xc2622e,capital:0x7a3f8a}
 let picture,shape
 async function load(){

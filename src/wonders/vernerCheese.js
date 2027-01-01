@@ -22,7 +22,7 @@ import {snowOn} from '../seasonView.js'
 import {weatherAt} from '../../shared/skies.js'
 import {milkCarts} from '../../shared/settle/verner.js'
 
-const {PI,sin,cos,abs,min,max}=Math
+const {PI,sin,cos,abs,max}=Math
 
 let _waxTex=null,_curdTex=null,_strawTex=null,_bannerTex=null,_plaqueTex=null,_doorBoardTex=null,_rampSignTex=null,_tapeTex=null,_stoneMat=null,_tallyTex=null,_steamTex=null
 let _vernerArrivals=0
@@ -1059,7 +1059,6 @@ export function vernerYardQueue(kit,pr){
   for(const d of disposables)d.dispose()
  })
 }
-
 
 // 4. Inside The Great Verner Creamery & Vat Hall (w = 15.6, d = 10.4, floor y = +0.08, door at +z):
 //    Four steam-jacketed copper & wood-staved curd vats, two long slatted curd-draining tables piled

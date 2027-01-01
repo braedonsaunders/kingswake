@@ -2,9 +2,9 @@
 // to deal with and the same two walls to deal with it, and no two of them agreed
 // on what to do next. Metres from the middle of the plot, +z down to the square.
 import {has} from './props.js'
-import {tau,sides,oak,honey,iron,lime,granite} from './portsMason.js'
+import {tau,sides,honey,iron,lime,granite} from './portsMason.js'
 import {lathe,hash,norm} from './timbers.js'
-import {bough,bloom} from './foliage.js'
+import {bough} from './foliage.js'
 import {streetRandom} from '../shared/streets.js'
 import {plant,crown,clipped} from './portsGreens.js'
 import {bell} from './portsTrades.js'

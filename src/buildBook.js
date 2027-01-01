@@ -9,7 +9,7 @@ import {supportsStilts} from '../shared/foundation.js'
 import {furniture,learned} from '../shared/workshop.js'
 import {ways} from './roomBuild.js'
 
-export const pages=[['parts','Pieces'],['plans','Buildings'],['rooms','Furniture']]
+const pages=[['parts','Pieces'],['plans','Buildings'],['rooms','Furniture']]
 const svg=d=>`<svg aria-hidden="true" viewBox="0 0 33 24"><path d="${d}"/></svg>`
 const signs={
  found:'M16.500 2C19 7 24 9 23 15A6.500 6 0 0 1 10 15C9.500 11 13 10 13 6 15 8 16 8 16.500 2ZM5 22L28 18M5 18L28 22',
@@ -37,7 +37,7 @@ export function book(g){
  const town=(g.town.shelves?.()||[]).map(q=>({id:q.id,page:'plans',name:q.name,sign:svg(signs[q.id]||signs.home),items:q.items.map(o=>({key:'choose-'+o.kind,kind:o.kind,name:plans[o.kind].name,img:'/art/plans/'+o.kind+'.webp',...o}))}))
  return kept=[...parts,...town,...rooms]
 }
-export const held=s=>s.room?'room-'+s.room.kind:s.house?'join-tool-'+s.house.kind:'choose-'+s.kind
+const held=s=>s.room?'room-'+s.room.kind:s.house?'join-tool-'+s.house.kind:'choose-'+s.kind
 const same=(key,o)=>o.key===key||footings[key.slice(10)]&&o.kind==='deck'&&o.key==='join-tool-deck'
 // Which page, which category and which thing is in hand. There is always one.
 const last={},open={}

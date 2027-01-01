@@ -49,7 +49,7 @@ export function modes(){
   return list
  })
 }
-export const interval=8
+const interval=8
 export function weather(time){
  const start=floor(time/interval)*interval
  const a=windAt(start),b=windAt(start+interval)

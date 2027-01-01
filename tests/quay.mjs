@@ -2,7 +2,6 @@
 // never ends up in the lake. A jump still does. node tests/quay.mjs
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-import {townAt} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
 let d
 const v=await voyage('quay',({world,p,ashore})=>{

@@ -235,7 +235,7 @@ export function fromShore(scene,g,eye,dt,camera){
  fx.group.visible=true
  fx.update(dt,camera,eye,g.clock,[])
 }
-export function battleEffects(scene,g,marks){
+function battleEffects(scene,g,marks){
  const group=new T.Group(),most=760,splinters=340,rags=150
  scene.add(group)
  const air=vapour(most+60);group.add(air.mesh)

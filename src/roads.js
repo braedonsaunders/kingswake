@@ -7,7 +7,7 @@ import * as T from 'three'
 import {spans} from '../shared/roads.js'
 import {trodden} from '../shared/sites.js'
 const {abs,min,max,floor,sqrt}=Math
-export const NEAR=256,FAR=2560
+const NEAR=256,FAR=2560
 export function roadMap(){
  const n=512,buf=new Uint8Array(n*n*4),buf16=new Uint16Array(buf.buffer)
  const blank=new Uint16Array(new Uint8Array([0,127]).buffer)[0],map=new T.DataTexture(buf,n,n*2,T.RGFormat)

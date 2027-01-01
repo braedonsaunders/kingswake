@@ -4,10 +4,9 @@ import {byRoad} from '../shared/marches.js'
 import {factions,companyVoice,companies,lastFlags} from '../shared/factions.js'
 // Grubb & Company, as they look from the shore: who is coming and how far off
 // they are, what he says when he is spoken to, and what is hung up afterwards.
-import {whereIs} from '../shared/holds.js'
 import {boatAt,gone,listed} from '../shared/getaway.js'
 import {scoutNote,assaults,captain,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
-const {sin,cos,atan2,hypot,round,max,min,abs}=Math
+const {sin,cos,atan2,hypot,round,max,abs}=Math
 const winds=['north','north-east','east','south-east','south','south-west','west','north-west']
 const far=d=>d<950?round(d/50)*50+' m':(d/1000).toFixed(1)+' km'
 export function makeRaids(g){

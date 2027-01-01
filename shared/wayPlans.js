@@ -1,6 +1,6 @@
 // The ground plans of what stands along the roads: yards, houses, sheds and
 // kilns. +Z is the front and looks at the road. Heights are above s.y.
-import {room,block} from './plan.js'
+import {room} from './plan.js'
 const {PI}=Math
 const wall=(x,z,w,d,top=1.2,y=0)=>({x,z,w,d,y,top}),post=(x,z,r=.1,top=2.6)=>({x,z,r,y:0,top})
 // dirt is where feet and wheels go: strokes [x0,z0,x1,z1,half width]. gate is
@@ -10,7 +10,7 @@ export const levelled=(s,w,d,{x=0,z=0,fall=4.5,lawn}={})=>({shape:[{x,z,w,d,y:s.
 
 // --- a livery stable: the barn, its lean-to and the yard before it
 export const stable={x:-3.4,z:-5,w:11.6,d:14,y:.06,top:3.6,h:4,ridge:7.7,door:3.7,lean:{x0:2.5,x1:9.4,z0:-9.6,z1:1.6},yard:{x0:-11,x1:10.4,z1:13.9,gate:[-7.4,7]}}
-export function livery(s,o){
+function livery(s,o){
  const B=stable,R=room({...B,doors:[{side:'f',at:0,w:B.door}]}),Y=B.yard,L=B.lean,lv=levelled(s,22,27,{x:-.3,z:1})
  return {dirt:[[-5.4,6.6,5.2,6.6,5],[-3.4,8,-1.4,13,3.4],[6,4,6,-7,2.6]],gate:[-.2,13.2,3.1],r:19.5,view:560,tall:9,...lv,shape:[...lv.shape,R.cut],floors:[R.floor],rooms:[{...R.dark,y1:7}],
   solids:[...R.solids,
@@ -24,7 +24,7 @@ export function livery(s,o){
 }
 // --- a motor works: a brick garage with two wide doors
 export const garage={x:0,z:-4,w:16,d:10,y:.06,top:4.4,h:4.2,doors:[-4.4,4.4],door:4.6}
-export function motor(s,o){
+function motor(s,o){
  const G=garage,R=room({...G,t:.4,doors:G.doors.map(at=>({side:'f',at,w:G.door}))}),lv=levelled(s,21,22,{z:.6})
  return {dirt:[[-6,4.6,6,4.6,3.7]],gate:[0,8,3.2],r:17.5,view:560,tall:7,...lv,shape:[...lv.shape,R.cut],floors:[R.floor],rooms:[{...R.dark,y1:6}],
   solids:[...R.solids,...[-6.72,-2.08,2.08,6.72].map(x=>wall(x,1.65,.2,1.2,3)),wall(0,-8.3,6.4,.9,1.1),post(-1.35,-4.6,.1,3.2),post(1.35,-4.6,.1,3.2),wall(0,-4.6,1.1,1.3,1),wall(-7.2,-7.6,1,2,1.4),wall(7.2,-7.4,1,2.2,2),wall(8.7,3,.9,3.4,1),wall(-8.9,1.6,.9,1.6,1.6)],
@@ -46,7 +46,7 @@ export function hangarRoutine(id,time){
  for(const [at,spot] of list)if(h>=at)cur=spot
  return cur
 }
-export function hangar(s,o){
+function hangar(s,o){
  const H=hangarPlan,J=H.jetty,S=H.slip,R=room({...H,t:.3,doors:[{side:'f',at:4,w:1.5},{side:'b',at:0,w:H.w-.6}]})
  const active=!!o.who
  return {dirt:[[-2,8.6,5,8.6,2.3]],gate:[2.4,10.4,1.6],r:22,view:700,tall:8,shape:[{x:0,z:6,w:18,d:15,y:s.y-.05,fall:5},{x:0,z:-1.5,w:12,d:4,y:s.y-.35,fall:1.5},{x:1,z:-21,w:17,d:21,y:-1.75,fall:5,mode:'cut'},R.cut],clear:[{x:0,z:1.5,w:19,d:24},{x:1.5,z:-15,w:12,d:14}],
@@ -57,7 +57,7 @@ export function hangar(s,o){
 }
 // --- a log house in its clearing. fields: paddock, lean-to, garden, line.
 export const house={x:-6.2,z:-4.6,w:6.6,d:5.2,y:.3,top:2.7,porch:1.7}
-export function homestead(s,o){
+function homestead(s,o){
  const H={...house,...o.house},P={x:H.x,z:H.z+H.d/2+H.porch/2,w:H.w,d:H.porch,y:H.y}
  const solids=[{x:H.x,z:H.z,w:H.w+.3,d:H.d+.3,y:0,top:3},...[-1,-.33,.33,1].map(f=>post(H.x+f*(H.w/2-.12),H.z+H.d/2+H.porch,.1,2.6))]
  const floors=[P,{x:H.x-.9,z:P.z+P.d/2+.45,w:1.5,d:.95,y:H.y,to:0}]
@@ -72,7 +72,7 @@ export function homestead(s,o){
 }
 // --- a lime kiln: a stone pot in a bank, a shed and a heap
 export const pot={x:-6.4,z:-4.4,r:2.5,h:4.6}
-export function limekiln(s,o){
+function limekiln(s,o){
  return {dirt:[[-6.4,.2,5,2,2.4],[2.6,-3,2.6,3,2],[6,3,6.8,9,1.8]],gate:[6.8,9,1.8],r:17,view:420,tall:6,...levelled(s,25,21),shape:[{x:0,z:0,w:25,d:21,y:s.y-.03,fall:4.5},{x:pot.x,z:pot.z-5.2,r:3.4,fall:4,y:s.y+3.6,mode:'raise'}],
   floors:[],solids:[{x:pot.x,z:pot.z,r:pot.r+.5,y:0,top:5},wall(2.6,-6.6,5.4,.2,3),wall(-.1,-4.4,.2,4.4,3),wall(5.3,-4.4,.2,4.4,3),wall(-10.6,2.6,2.2,2.6,1.1)],
   beasts:[{id:'mule',kind:'horse',name:'Mossop’s Mule',x:9.2,z:-4.6,a:.4,size:.82,coat:'roan',graze:true}],
@@ -80,7 +80,7 @@ export function limekiln(s,o){
 }
 // --- the old post-house: a long low house with a carriage arch beside it
 export const posting={x:-5,z:-4.4,w:9.4,d:5.6,y:.3,top:2.8,porch:1.9,shed:{x:6.6,z:-3.4,w:6.4,d:7.4}}
-export function posthouse(s,o){
+function posthouse(s,o){
  const H=posting,S=H.shed
  return {dirt:[[S.x,-2,S.x,9.4,1.8],[-9,6,5,6,1.5]],gate:[S.x,9.4,1.8],at:H,r:17,view:460,tall:6,...levelled(s,25,21,{z:.4}),floors:[{x:H.x,z:H.z+H.d/2+H.porch/2,w:H.w,d:H.porch,y:H.y},{x:H.x,z:H.z+H.d/2+H.porch+.45,w:1.6,d:.95,y:H.y,to:0}],
   solids:[{x:H.x,z:H.z,w:H.w+.3,d:H.d+.3,y:0,top:3},...[-1,-.33,.33,1].map(f=>post(H.x+f*(H.w/2-.12),H.z+H.d/2+H.porch,.1,2.6)),wall(S.x,S.z-S.d/2,S.w,.2,3),wall(S.x-S.w/2,S.z,.2,S.d,3),wall(S.x+S.w/2,S.z,.2,S.d,3),wall(-10.4,4.6,.7,2,.75)],

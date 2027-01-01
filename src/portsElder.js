@@ -1,6 +1,6 @@
-import {sides,tau} from './portsMason.js'
+import {sides} from './portsMason.js'
 import {bough} from './foliage.js'
-import {hash,mix,norm} from './timbers.js'
+import {hash,norm} from './timbers.js'
 // Oakmere's grandfather oak. Two families have gone to law over the two halves
 // of it. Anybody who looks up can see what the court has not been told: one half
 // goes red in the fall a fortnight before the other. It was always two trees.

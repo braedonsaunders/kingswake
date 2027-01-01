@@ -7,7 +7,7 @@ import {
 } from './stopArt.js'
 
 const {sin,cos,PI,min,max,abs}=Math
-const soot=0x231f1e,rust=0x8e4728,red=0xa44026,copper=0xc67237
+const soot=0x231f1e,rust=0x8e4728
 // The shell lies along the keel, with the firebox looking up the bank.
 function plate(b,c,x,y,z,r,n=20){
  for(let j=0;j<n;j++){

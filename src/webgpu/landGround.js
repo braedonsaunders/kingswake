@@ -16,7 +16,7 @@ import {rockPlanes} from '../../shared/rockPlanes.js'
 
 // Cut the same planes through the surveyed slope and the projecting lips.
 // Measure before wrapping so that even a grazing view filters the joint.
-export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,broad,shadeBelow){
+function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,broad,shadeBelow){
  const planes=rockPlanes(),axis=planes.map(({x,y,z})=>vec3(x,y,z))
  const wrap=(d,s)=>d.div(s).add(.5).fract().sub(.5).mul(s)
  const distance=(n,spacing,offset)=>{

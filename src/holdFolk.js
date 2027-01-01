@@ -13,13 +13,12 @@ import {makeLivestock} from './livestock.js'
 // everything there that is not a building: what is in store, what is growing,
 // the smoke, and the board with the name on it.
 import * as T from 'three'
-import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper,lengthOf} from '../shared/holds.js'
+import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper} from '../shared/holds.js'
 import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
-import {roleOf,spotsOf,works,logsOf,logRing} from '../shared/works.js'
+import {roleOf,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
-import {homes} from '../shared/homes.js'
 import {panelHearths,fireFurniture} from '../shared/cookFire.js'
-import {distance,seeded,inside,structureCollision} from '../shared/rules.js'
+import {distance,seeded,inside} from '../shared/rules.js'
 import {enlist} from '../shared/traffic.js'
 import {vesselOf} from '../shared/barges.js'
 import {nearbyGround} from '../shared/lakeside.js'
@@ -40,7 +39,7 @@ import {boatAt} from '../shared/getaway.js'
 import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 import {small,voiceOf} from '../shared/kids.js'
 import {garland,bunting,throne,paints} from './holdDress.js'
-const {sin,cos,atan2,hypot,min,max,floor,ceil,round,abs,PI,exp}=Math
+const {sin,cos,atan2,hypot,min,max,floor,ceil,abs,PI,exp}=Math
 const wrap=a=>atan2(sin(a),cos(a)),tau=PI*2
 const flues={cabin:[-1.75,4.95,-.55,.24],tavern:[-3.05,6.85,-.9,.34],cottage:[1.55,5.93,-.9,.28]}
 const dyes=[[0x9e3b2b,0xd9b45a],[0x2d5876,0xe6dcc0],[0x3f6b4a,0xd9b45a],[0x7a5030,0xc9d2cf]]

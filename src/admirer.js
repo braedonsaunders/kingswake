@@ -12,7 +12,7 @@ import {admirerAt,admirer,cries,chatter,pages,board} from '../shared/admirer.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {roadThreat} from '../shared/marches.js'
 import {isNight} from '../shared/talk.js'
-const {sin,cos,PI,abs,min,max,atan2,hypot,exp,random,floor}=Math
+const {sin,cos,PI,abs,min,max,atan2,hypot,random}=Math
 const wrap=a=>atan2(sin(a),cos(a)),ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
 // Walks where you walked, a little way behind, and stands where told. Everybody

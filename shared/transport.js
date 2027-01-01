@@ -1,4 +1,4 @@
-import {bearingIce,iceHeight,iceMargin} from './ice.js'
+import {iceMargin} from './ice.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {bushNear} from './forestThings.js'
 import {planeSpec,planeState} from './floatplane.js'

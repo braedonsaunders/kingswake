@@ -1,7 +1,7 @@
 // Every tree the laser saw, with its height, its spread and what it is, and
 // what covers the ground on each two metre square. Packed by tools/sharp/woods.py
 // from the survey and Ontario's open aerial pictures.
-export const woodsSide=2304,woodSpacing=4.5
+const woodsSide=2304,woodSpacing=4.5
 export const cover={woods:0,rock:1,juniper:2,heath:3,sedge:4,thicket:5,grass:6,pads:7,water:8,leatherleaf:9}
 // From "named" on, the kind is a form of the grove, by the number.
 export const wood={light:0,dark:1,pine:2,spruce:3,cedar:4,tamarack:5,dead:6,named:16}

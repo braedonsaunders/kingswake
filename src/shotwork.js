@@ -8,7 +8,7 @@ import * as T from 'three'
 // here out of the shot's own number, so that everybody sees the same.
 const {sin,cos,max,min,hypot,floor,PI}=Math,tau=PI*2
 const hash=(n,k)=>{const v=sin(n*12.9898+k*78.233)*43758.5453;return v-floor(v)}
-export const pellets=15,halves=1.15
+const pellets=15,halves=1.15
 const cap={iron:640,coal:48,link:220,bolt:24,pot:16,wake:520}
 
 function boltShape(){

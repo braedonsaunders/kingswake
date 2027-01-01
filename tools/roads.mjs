@@ -15,7 +15,7 @@ import {roadLines as before,unpack,isRoad} from '../shared/roads.js'
 import {dealers} from '../shared/dealers.js'
 import {sites,siteById} from '../shared/sites.js'
 import {reserveAt} from '../shared/reserves.js'
-const {hypot,abs,min,max,round,floor,ceil}=Math
+const {hypot,abs,min,max,round,ceil}=Math
 const atlas=loadAtlas(),a={...atlas,height:atlas.raw}
 const survey=process.argv[2]==='--north',privateFile=process.argv[survey?5:2]
 if(!survey&&before.length>52&&!process.env.DRY)throw Error('Use --north to keep the surveyed roads, or DRY=1 to preview the terrain search')
@@ -29,7 +29,6 @@ const anchor=Object.fromEntries(gates.map(r=>[r[0],r[3].slice(-2)]))
 // one did, and nothing stands along it.
 const leave=(x,z)=>hypot(x-anchor.rook[0],z-anchor.rook[1])<1240&&x>anchor.rook[0]-40
 const P=planner(a,{holds,leave,keep:dealers.map(d=>({x:d.x,z:d.z,r:d.r+1.5,id:d.id}))})
-const lake=(x,z)=>{const s=a.still(x,z);return s!==null&&s>a.height(x,z)?null:a.height(x,z)}
 const water=(x,z)=>{const y=a.height(x,z),s=a.still(x,z);if(s!==null&&s>y+.03)return s;return y<.12?0:null}
 // from, to, width. A place to end at is given by where to stand and what to go up to.
 const plan=[
@@ -211,7 +210,7 @@ function north(file,base){
 if(survey)north(process.argv[3],process.argv[4])
 else for(const [from,to,w] of plan)if(!only||only.includes((from||'')+'-'+to))lay(from,to,w)
 // --- finger posts, wherever one road leaves another or comes in to a place
-const total=roads.map(r=>cum(r.p)),nodes=[],links=[]
+const total=roads.map(r=>cum(r.p)),nodes=[]
 const node=(x,z,o={})=>{let n=nodes.find(n=>hypot(n.x-x,n.z-z)<14);if(!n){n={x,z,links:[],names:[]};nodes.push(n)}if(o.name)n.names.push(o.name);return n}
 const title=id=>atlas.ports.find(p=>p.id===id)?.name||siteById.get(id)?.name
 const stops=roads.map((r,k)=>{const S=total[k],list=[{s:0,n:node(r.p[0][0],r.p[0][1],{name:r.start?null:title(r.from)})},{s:S.at(-1),n:node(r.p.at(-1)[0],r.p.at(-1)[1],{name:r.end?null:title(r.to)})}];return list})

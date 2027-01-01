@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {journeys,byRoad,progress,station,placement,travelling} from '../shared/wayfarers.js'
+import {journeys,byRoad,station,placement,travelling} from '../shared/wayfarers.js'
 import {roadLines,roadAt} from '../shared/roads.js'
 import {siteBlocked} from '../shared/sites.js'
 import {overlap} from '../shared/bodies.js'

@@ -33,10 +33,10 @@ import {homes} from '../shared/homes.js'
 import {landings,linesOut,setRoute,cargoFor,canLoad,loadBarrow,castOff,tickLines} from './routes.js'
 import {load,barrow,spare,madeAt,makeError,passing,priceOf,setPrice} from '../shared/routes.js'
 import {wares,wareKeys} from '../shared/market.js'
-import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
+import {berthOf,jettyBox,jettyEnd,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
+import {maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,soilAt,wornBy,lengthOf,whereIs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {arrival,along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
@@ -70,7 +70,7 @@ export function found(world,p,b){
 const slim=({stock,kept,finished,provisions,waiting,ate,wear,burnt,later,stood,had,askedFor,matterAt,wedAt,occasions,arrivals,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
 const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h))})
-export function tellHolds(world,only){
+function tellHolds(world,only){
  const v=world.w.province;for(const h of v.holds||[])world.emit({type:'hold',op:'all',id:h.id,...whole(world,h),...(only?{only}:{})})
 }
 // For somebody who has just come: everything, once.

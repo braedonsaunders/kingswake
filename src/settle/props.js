@@ -2,14 +2,13 @@
 // Reuses backwoods.js, farmYard.js, animated washing/flag/green materials,
 // and single-draw library meshes via Mason.put so draw counts stay low.
 import {sides,iron,brass,tau} from '../portsMason.js'
-import {hash} from '../timbers.js'
 import {
  log,boulder,dock,rowboat as makeRowboat,canoe as barkCanoe,paddle,
  campfire,bench as logBench,sign,peeled,grey
 } from '../backwoods.js'
 import {well as stoneWell,wheel,singles} from '../farmYard.js'
 
-const {sin,cos,PI,min,max,abs,hypot,atan2,round,ceil}=Math
+const {sin,cos,PI,max,abs,hypot,atan2,round}=Math
 
 const propSeed=pr=>Array.from(String(pr.id||pr.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,round((pr.x||0)*7+(pr.z||0)*13))
 

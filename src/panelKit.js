@@ -9,7 +9,7 @@ import {sashGlass} from './glazing.js'
 const {PI,sin,cos,hypot,abs,min,max,round,floor}=Math
 const real=typeof document!=='undefined'
 let stores
-export function stuff(){
+function stuff(){
  if(stores)return stores
  const make=(name,o={})=>new T.MeshStandardMaterial({vertexColors:true,roughness:.86,name:'House · '+name,...o})
  const wood=make('wood'),paint=make('paint',{roughness:.6}),stone=make('stone',{roughness:.94}),brick=make('brick',{roughness:.97}),plaster=make('plaster',{roughness:.96})

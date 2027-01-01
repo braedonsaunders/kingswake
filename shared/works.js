@@ -231,7 +231,7 @@ export function watchFishing(s,folk){
 // What grows where boards lie, or where a line is to go.
 export const overBoards=(b,x,z)=>b.stage?onStaging(b.stage,x,z,.4)||Math.hypot(x-b.stage[0]-sin(b.stage[2])*(b.stage[3]+1),z-b.stage[1]-cos(b.stage[2])*(b.stage[3]+1))<2.6:isPier(b.kind)&&b.done&&onWharf(b,x,z,.35)
 // The posts, the crane and what is always standing about on the head.
-export function wharfSolids(b){
+function wharfSolids(b){
  if(b.finger)return []
  const J=sizeOf(b),e=J.back+(b.jetty||0)
  return J===jetty?[[-4.6,e+.75,1.1,1.1,3.4],[4.7,e+.55,1.6,.8,1],[-2.5,-1.7,.9,1.2,1.2],[-J.w/2-.02,e-.3,.24,.24,2.4]]:

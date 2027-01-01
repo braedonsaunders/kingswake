@@ -262,7 +262,6 @@ export function waysOut(hull){
  ways.set(hull,good);return good
 }
 const L0=h=>h.L*h.house.at
-export const wayBetween=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*3
 // A ship that has been boarded, and the word for her deck.
 export const deckId=e=>'e:'+e.id
 export const shipOfDeck=(fleet,id)=>fleet?.enemies?.find(e=>'e:'+e.id===id)

@@ -3,7 +3,7 @@ import * as T from 'three'
 // ground and the horse goes over it; then it is picked up, folded and set down
 // again further on. The joints are worked out from where the hoof is, and the
 // body rocks in time with them.
-const {sin,cos,min,max,abs,sqrt,atan2,acos,hypot,PI}=Math,tau=2*PI
+const {sin,cos,min,max,abs,atan2,acos,hypot,PI}=Math,tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>min(b,max(a,v)),soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // at: when each hoof comes down, in strides: near hind, near fore, off hind, off
 // fore. duty: how much of the stride it stays there. stride: a+b*speed metres.

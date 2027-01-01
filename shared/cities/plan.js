@@ -78,7 +78,7 @@ export const deux={
   [6,0,3,149,22,136,58,135,101,115,167]
  ]
 }
-const {hypot,atan2,PI,floor,abs,sin,cos,min,max}=Math
+const {hypot,atan2,PI,floor,abs,sin,cos,min}=Math
 const axes=p=>[[cos(p.a),-sin(p.a)],[sin(p.a),cos(p.a)]]
 function radius(p,x,z){
  const [[u,v],[k,l]]=axes(p)

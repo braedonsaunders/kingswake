@@ -11,7 +11,7 @@ import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {parryCue} from './edgeFeel.js'
-import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
+import {watches,charges,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import '../shared/lawPlaces.js'
 import './justice.css'
 

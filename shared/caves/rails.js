@@ -1,5 +1,5 @@
 // Shared rail spline, mine cart pose, and winch lift helpers for server & client.
-const {hypot,atan2,asin,min,max,sin,cos}=Math
+const {hypot,atan2,asin,min,max}=Math
 const curves=new WeakMap()
 
 export function railCurve(rail){

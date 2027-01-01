@@ -1,6 +1,6 @@
 import {give as credit,pay as debit} from './goods.js'
 import {cardWon} from './holds.js'
-import {cards,starter,legalDeck,newMatch,play,enough,concede,seen,think,count,deckMin,deckMax,totals} from '../shared/cards.js'
+import {cards,starter,legalDeck,newMatch,play,enough,concede,seen,think,count,deckMin,deckMax} from '../shared/cards.js'
 import {rivalAt,seatOf,standings} from '../shared/rivals.js'
 import {townAt} from '../shared/lakeside.js'
 import {tell} from './places.js'
@@ -8,7 +8,7 @@ const {random,floor,hypot}=Math
 const pick=l=>l[floor(random()*l.length)]
 const tables=world=>world.tables??=new Map()
 
-export function ownCards(p){
+function ownCards(p){
  if(!p.cards.length){p.cards=[...starter];p.deck=[...starter]}
  if(!legalDeck(p.deck,p.cards)){
   // A deck from somewhere that no longer exists. Deal the first cards that make one.

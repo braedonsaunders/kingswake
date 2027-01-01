@@ -13,7 +13,7 @@ export function unregisterDeckHull(g,id){
  g?.deckHulls?.delete(id)
 }
 
-export function deckHullRoot(g,ref){
+function deckHullRoot(g,ref){
  if(!ref||!g)return null
  if(ref.root)return ref.root
  if(ref.kind==='ship')return g.drawnHull?.(ref.id)||null
@@ -26,7 +26,7 @@ export function deckHullRoot(g,ref){
 }
 
 // World yaw of any hull root (top-level or nested) from its updated matrixWorld.
-export function rootYaw(root){
+function rootYaw(root){
  const e=root.matrixWorld.elements
  return atan2(e[8],e[10])
 }

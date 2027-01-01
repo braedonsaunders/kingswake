@@ -1,9 +1,9 @@
 // The people who raid a young town in broad daylight, with an appointment. Their
 // captain is called Grubb, and would rather it all went off quietly.
-const {min,max,floor,round}=Math
+const {min,floor,round}=Math
 // He is the size of a door, with a red beard in two plaits, and says please.
 export const looksLike={hair:0xa8481f,top:0x5b4a3a,bottom:0x3a352f,second:0x6d5a45,skin:1}
-export const captain='Captain Grubb',company='Grubb & Company'
+export const captain='Captain Grubb'
 // How many souls it takes before anybody thinks a place worth the rowing.
 export const worth=4,within=95,earshotOf=3200
 // Hours of the day at which they call: after breakfast and well before supper.
@@ -90,8 +90,6 @@ export const cards={
  no:['He rowed off standing up','Which is bad seamanship. He did not look back until he was past the point.']
 }
 export const flagsMost=5
-export const mended=(o)=>o.replace(/\{(\w)\}/g,'')
-export const round5=n=>max(5,round(n/5)*5)
 
 // Marks left at the board. Even in a town without a tower there is time
 // to send a reply before the oars go in.
@@ -106,9 +104,9 @@ export const assaults=[
 ]
 
 // The tier determines the crew. Their scouts decide where to put them.
-export const approaches=['north','north-east','east','south-east','south','south-west','west','north-west']
+const approaches=['north','north-east','east','south-east','south','south-west','west','north-west']
 export const bearing=(h,p)=>round(Math.atan2(p.x-h.x,h.z-p.z)*4/Math.PI+8)%8
-export const counters={
+const counters={
  line:'Hold the store',
  flank:'Watch the far bank',
  gate:'Ignore the decoy',

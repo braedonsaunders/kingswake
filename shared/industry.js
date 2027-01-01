@@ -18,7 +18,7 @@ export function extraWood(n){
  const k=forestProduct(n)
  return k==='maple'?{maple:1}:k==='gum'?{gum:1+(Math.abs(n.x*7)|0)%2}:{}
 }
-export const radius=72
+const radius=72
 export function inRange(n,b,h){
  return n.y>.1&&n.radius>.09&&Math.hypot(n.x-b.x,n.z-b.z)<=radius&&
   (!h||Math.hypot(n.x-h.x,n.z-h.z)<=reach-8)&&!reserveAt(n.x,n.z)

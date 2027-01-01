@@ -5,8 +5,8 @@ import {writeFileSync,existsSync} from 'node:fs'
 const out=new URL('../shared/steamWays.js',import.meta.url)
 if(!existsSync(out))writeFileSync(out,'export const ways={}\n')
 const {World}=await import('../server/world.js'),{lanes}=await import('../shared/lanes.js'),{hull,berthOf,rounds}=await import('../shared/steamers.js'),{turns,wet,clear}=await import('../shared/steamCourse.js')
-const {sin,cos,hypot,atan2,sqrt,ceil,max,min,abs,PI}=Math,tau=2*PI
-const mod=(a,n)=>((a%n)+n)%n,wrap=a=>atan2(sin(a),cos(a)),soft=k=>k<=0?0:k>=1?1:k*k*(3-2*k)
+const {sin,cos,hypot,atan2,sqrt,ceil,max,min,abs}=Math
+const wrap=a=>atan2(sin(a),cos(a)),soft=k=>k<=0?0:k>=1?1:k*k*(3-2*k)
 const ahead=(o,d,off=0)=>({x:o.x+d*sin(o.yaw)-off*cos(o.yaw),z:o.z-d*cos(o.yaw)-off*sin(o.yaw),yaw:o.yaw}) // off: to port
 const step=6
 // She gathers way as she goes, and the faster she goes the wider she has to turn.

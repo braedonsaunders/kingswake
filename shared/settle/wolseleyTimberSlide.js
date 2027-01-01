@@ -13,7 +13,7 @@ export const SLIDE_ID='wolseley-timber-slide'
 export const SLIDE_X=-34040
 export const SLIDE_Z=40
 
-const {sin,abs,max,min,floor}=Math
+const {sin,max,min,floor}=Math
 
 // Deterministic state for the 3 staggered white-pine sawlogs rushing down the
 // 46 m wet timber-crib chute, launching off the apron lip into the West Arm

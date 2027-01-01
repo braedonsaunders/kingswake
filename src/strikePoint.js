@@ -6,7 +6,7 @@ import {size} from '../shared/rules.js'
 // tree, rock, trunk or frame before one; the crosshair may well be a hand's
 // breadth off it. The blow goes to the thing, not to the crosshair.
 const {clamp,smoothstep}=MathUtils
-export const kit={axe:1,pick:1,hammer:1}
+const kit={axe:1,pick:1,hammer:1}
 export function strikePoint(out,q,eye,{node,log,plan}){
  const s=Math.sin(q.yaw),c=-Math.cos(q.yaw)
  if(log){

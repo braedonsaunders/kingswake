@@ -7,7 +7,7 @@ import {voyage,wait} from './harness.mjs'
 import {pierside} from '../shared/harbours.js'
 import {slipOf} from '../shared/skiffs.js'
 process.env.VITE_DIAG='1'
-const part=process.env.PART||'',{sin,cos,atan2,hypot}=Math
+const part=process.env.PART||'',{atan2,hypot}=Math
 let at,slip,D
 const v=await voyage('pierside',({world,p,w})=>{
  world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1};w.time=700

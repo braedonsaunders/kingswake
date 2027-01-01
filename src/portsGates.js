@@ -2,7 +2,7 @@ import {sides,tau,soot,oak,honey,iron,brass,lime,gilt} from './portsMason.js'
 import {banner,flag,light} from './portsStreet.js'
 import {creeper} from './portsGreens.js'
 import {bough} from './foliage.js'
-import {band,lathe,moulding,hash,norm,mix} from './timbers.js'
+import {band,lathe,hash,norm,mix} from './timbers.js'
 // The first thing anybody sees of a town, from the water and from the pier, is
 // what it has put on top of its gate. Six of them went further than the rest.
 // Everything is drawn in the gate's own frame, z being towards the lake, and

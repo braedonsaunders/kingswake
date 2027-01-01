@@ -1,7 +1,7 @@
 // Bespoke WebGPU architecture, 11 distinct boat silhouettes, fog-responsive warm lanterns,
 // wet plank sheen, shared throng crew, spatial fog-audio cues, and clear-air floating relic for:
 //   The Mist-Hook Fog Rendezvous (uncharted, fog-only, once every ~3 hours).
-// Pure Three.js PBR built on stopArt.js materials (zero GLSL, zero WebGL).
+// Pure Three.js PBR built on stopArt.js materials.
 import * as T from 'three'
 import {registerProp} from './registry.js'
 import {

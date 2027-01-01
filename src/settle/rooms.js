@@ -2,15 +2,15 @@
 // buildings. Everything batches into the settlement's shared Mason materials
 // and Goods BatchedMesh (zero per-object draw calls, zero extra point lights).
 import {placesIn} from '../../shared/settle/interiors.js'
-import {sides,iron,brass,gilt,tau,soot,oak,honey} from '../portsMason.js'
-import {hash,moulding,lathe,scale} from '../timbers.js'
+import {sides,iron,brass,gilt,honey} from '../portsMason.js'
+import {hash,moulding,lathe} from '../timbers.js'
 import {fielded} from '../portsTrades.js'
 import {stained,cast,wheel as roseWindow,taper} from '../portsGreatWork.js'
 import {picture,on as printOn} from '../prints.js'
-import {has,high} from '../props.js'
+import {has} from '../props.js'
 
-const {sin,cos,PI,min,max,abs,floor,ceil,round,hypot}=Math
-const walnut=0x5b3a26,elm=0xb8854f,cream=0xf0e7d4,paper=0xf2ead6
+const {sin,cos,PI,min,max,abs,floor,round}=Math
+const walnut=0x5b3a26,cream=0xf0e7d4,paper=0xf2ead6
 
 // Roof soffit height at local (x, z) inside a building.
 export function roofHeightAt(x,z,w,d,h,ridge,frontGable=false,gambrel=false){
@@ -39,7 +39,7 @@ export function hearthPos(b,sp,seed=1){
 }
 
 // Infer a village's livelihood for trade-specific stock and decor.
-export function villageTrade(place,b){
+function villageTrade(place,b){
  const s=String((place?.kind||'')+' '+(place?.on||'')+' '+(b?.name||'')).toLowerCase()
  if(/quarry|granite|stone|mine|nickel|iron|ore|assay|copper|prospect/.test(s))return 'quarry'
  if(/fish|net|portage|boat|ferry|harbour|cove|bay|island|shore/.test(s))return 'fishing'
@@ -64,7 +64,7 @@ const FLOOR_SETS=[
  [0x78593d,0x6c4f35,0x846344,0x62472f]
 ]
 
-export function interiorLook(b,look,place,seed){
+function interiorLook(b,look,place,seed){
  const ext=look?.wallStyle||'clapboard',t=b.type,tr=villageTrade(place,b)
  const h1=floor(hash(seed,31)*100),h2=floor(hash(seed,53)*100),h3=floor(hash(seed,79)*100)
  const wainCol=WAIN_COLS[(seed+h1)%WAIN_COLS.length]
@@ -132,14 +132,14 @@ export function interiorLook(b,look,place,seed){
 // --- Shared architectural & furnishing helpers ---
 
 // Soft 2-stage translucent contact shadow under furniture and wall bases (1 shared material).
-export function contactShadow(m,x,z,w,d,fy=.08,pad=.12){
+function contactShadow(m,x,z,w,d,fy=.08,pad=.12){
  const put=(W,D,y)=>m.face('shade',0xffffff,[x-W/2,y,z+D/2],[x+W/2,y,z+D/2],[x+W/2,y,z-D/2],[x-W/2,y,z-D/2],1)
  put(w+pad*2,d+pad*2,fy+.003)
  put(w+pad*.35,d+pad*.35,fy+.0045)
 }
 
 // Crisp low-poly woven rug using the shared prints texture sheet (~24 tris).
-export function wovenRug(m,name,x,fy,z,w,l,a=0){
+function wovenRug(m,name,x,fy,z,w,l,a=0){
  const g=m.at(x,fy,z,a),nx=3,nz=3,y0=.011
  const lift=(u,v)=>y0+.005*sin(u*PI)*sin(v*PI)
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
@@ -153,7 +153,7 @@ export function wovenRug(m,name,x,fy,z,w,l,a=0){
 }
 
 // Framed wall print/chart on a wall frame (+z points into room).
-export function framedPrint(w,name,x,y,z,W,H,frameCol=walnut){
+function framedPrint(w,name,x,y,z,W,H,frameCol=walnut){
  picture(w,name,x,y,z+.018,W,H,.96)
  const t=.042
  w.box('oak',frameCol,x,y+H/2,z+.014,W+t*2,t,.032,.88)
@@ -162,7 +162,7 @@ export function framedPrint(w,name,x,y,z,W,H,frameCol=walnut){
 }
 
 // Soft daylight pool + faint sunbeam falling inward from a window (fades at night).
-export function windowDaylight(w,x,y,W,H,reach,cols=[0xffe7b8,0xfff2d2],{k=.16,shaft=.032,floorY=.088,slant=.15}={}){
+function windowDaylight(w,x,y,W,H,reach,cols=[0xffe7b8,0xfff2d2],{k=.16,shaft=.032,floorY=.088,slant=.15}={}){
  const nx=3,nz=4,z0=.35,z1=z0+reach
  let last
  for(let j=0;j<=nz;j++){
@@ -188,7 +188,7 @@ export function windowDaylight(w,x,y,W,H,reach,cols=[0xffe7b8,0xfff2d2],{k=.16,s
 }
 
 // Detailed cast-iron stove on a stone hearth pad with glowing firebox, kettle & ceiling thimble.
-export function castStove(m,x,z,fy,roofY,seed=1,{woodSide=null,kettle=true}={}){
+function castStove(m,x,z,fy,roofY,seed=1,{woodSide=null,kettle=true}={}){
  // Stone hearth slab protecting the floorboards + contact shadow
  contactShadow(m,x,z,1.18,1.18,fy,.06,.16)
  m.box('rock',0x777066,x,fy,z,1.12,.055,1.12,.86)
@@ -222,7 +222,7 @@ export function castStove(m,x,z,fy,roofY,seed=1,{woodSide=null,kettle=true}={}){
 }
 
 // Coat-peg rail with hanging wool cloaks and period hats (+z faces into room).
-export function coatRack(w,x,fy,z,seed=1,n=4){
+function coatRack(w,x,fy,z,seed=1,n=4){
  const L=n*.34+.28
  w.box('oak',walnut,x,fy+1.52,z+.02,L,.13,.04,.86)
  w.box('oak',honey,x,fy+1.65,z+.05,L+.06,.045,.1,.9)
@@ -244,7 +244,7 @@ export function coatRack(w,x,fy,z,seed=1,n=4){
 // A clear stretch of wall, W wide between heights y0 and y1, as near to x as one
 // can be had. Windows, doors and whatever hangs there already keep their room.
 // Returns null when the wall has none.
-export function hangAt(ctx,wall,L,x,W,y0,y1){
+function hangAt(ctx,wall,L,x,W,y0,y1){
  const hung=(ctx.hung??={})[wall]??=[]
  const busy=[...(ctx.holes?.[wall]||[]).map(o=>({x:-o.at,w:o.w+.34,y0:o.y0-.06,y1:o.y1+.14})),...hung].filter(o=>o.y1>y0&&o.y0<y1)
  const end=L/2-W/2-.1,free=c=>abs(c)<=end&&busy.every(o=>abs(c-o.x)>=(o.w+W)/2-1e-6)
@@ -353,7 +353,7 @@ function trimOpenings(w,holes,fy,il,b,seed,wallName){
 
 // Complete interior room shell: floor, walls, wainscot/wallpaper/brick, skirting,
 // picture rail, trimmed windows/doors, structural cross-trusses & soffit ceiling.
-export function roomShell(kit,m,b,sp,ctx){
+function roomShell(kit,m,b,sp,ctx){
  const {w,d,h}=sp,X0=w/2,Z0=d/2,fy=.08,wallIn=.14
  const {seed,look,ridge,frontGable,gambrel,holes,place}=ctx
  const il=interiorLook(b,look,place,seed)
@@ -672,7 +672,6 @@ function furnishChapel(kit,m,b,sp,ctx,il){
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
-
 // --- Store Builder (General Store / Trade Outfitter) ---
 
 const TIN_COLS=[0x9e3229,0xc79232,0x2e5846,0x2f4b70,0xd6c7a8,0x7d4429,0x4c6654]
@@ -984,7 +983,6 @@ function furnishStore(kit,m,b,sp,ctx,il){
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
-
 // --- Inn / Tavern Builder ---
 
 const BOTTLE_COLS=[0x2a5c36,0x7d4c1e,0x6e2426,0x274566,0x9e6a26,0x334f2c]
@@ -1253,7 +1251,6 @@ function furnishInn(kit,m,b,sp,ctx,il){
  const lp=m.point(0,h-.55,-Z*.05)
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:8.5,on:g=>.58+.92*(1-(g.day??1))})
 }
-
 
 // --- Home Builder (House / Cabin / Hut) ---
 

@@ -1,13 +1,13 @@
 import {paperShine} from './webgpu/placesEffects.js'
 import {sitePeople} from '../shared/sitePeople.js'
 import * as T from 'three'
-import {Mason,tau,brass,iron,gilt} from './portsMason.js'
-import {boulder,log,dock,rowboat,sign,lanternLine,campfire,bench,peeled,grey} from './backwoods.js'
-import {lathe,hash,mix,norm,add} from './timbers.js'
+import {Mason,tau,brass,gilt} from './portsMason.js'
+import {log,dock,rowboat,lanternLine,campfire,bench,peeled,grey} from './backwoods.js'
+import {lathe,hash} from './timbers.js'
 import {makeFolk} from './folk.js'
 import {has} from './props.js'
 import {stage as S,seats,boats,lights as most} from '../shared/siteMusic.js'
-const {sin,cos,PI,abs,min,max,round,floor,sqrt}=Math
+const {sin,cos,PI,min,max,floor,sqrt}=Math
 const paper=[0xffb45e,0xff8a4a,0xffd58a,0xe9654a,0xf2b0a0]
 
 // An instrument small enough to be held, strung along +Y.

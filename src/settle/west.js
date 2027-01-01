@@ -1,7 +1,7 @@
 // One-off landmark building and prop renderers for Region B (west bay) villages.
 // Drawn into the shared site Mason so there are no extra draw calls or leaks.
 import {registerBuilding,registerProp} from './index.js'
-import {sides,oak,iron,brass,lime,tau} from '../portsMason.js'
+import {sides,oak,iron,brass,tau} from '../portsMason.js'
 import {log,peeled,grey} from '../backwoods.js'
 
 const {sin,cos,PI}=Math

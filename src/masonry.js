@@ -1,5 +1,5 @@
-import {band,cross,norm,add,lathe} from './timbers.js'
-import {tau,sides} from './portsMason.js'
+import {band,norm,add,lathe} from './timbers.js'
+import {tau} from './portsMason.js'
 
 // Bigger shapes for halls and towers, laid into a Mason. An angle is measured
 // from +Z towards +X, the same way the plans in shared/sites.js measure it.

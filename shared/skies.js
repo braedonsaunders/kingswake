@@ -1,8 +1,8 @@
 import {fogAt,fogPower,bank} from './fog.js'
-const {cos,sin,floor,max,min,exp}=Math
+const {cos,sin,floor,max,min}=Math
 const ramp=(v,a,b)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 export const DAY=2400
-export const nightOf=time=>floor(time/DAY)
+const nightOf=time=>floor(time/DAY)
 
 // What the sky is doing. Everything here comes out of the clock and a place, so
 // everybody on the lake is looking at the same one.

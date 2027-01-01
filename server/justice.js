@@ -24,8 +24,6 @@ import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,
 import {DAY} from '../shared/holds.js'
 import {armed,heft,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
-import {inBoughs} from '../shared/grove.js'
-import {posture} from '../shared/posture.js'
 import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
 import {byRoad} from '../shared/marches.js'
@@ -1107,7 +1105,7 @@ function way(d,a,b){
 }
 // A shout goes round corners. A silent blow must be seen. The next
 // person to scream always carries news of the original danger.
-export function scatter(post,source,kind,now){
+function scatter(post,source,kind,now){
  const {w,d}=post,law=w.w.province.justice,flights=law.flights??={}
  const alarm=d.local(source.x,source.z),people=streetPeople(d,w.w,[],true)
  const bell=kind==='bell',shot=kind==='shot',ear=bell?94:shot?61:kind==='cry'?24:5

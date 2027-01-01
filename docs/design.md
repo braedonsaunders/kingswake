@@ -2,49 +2,57 @@
 
 ## The promise
 
-You see a headland from the water and imagine a town there. Weeks later you come around the bend and recognize home by the lighthouse you built with a friend. Boats take a route through the hill that never appeared on the king’s charts.
+You come from a small human village on the south shore of a very large lake. Raiders have broken the old rock cut open and taken the last of your people. So you go after them, in a canoe to begin with, across a real lake whose shores belong to seven peoples. Months later you come round a headland in your own ship and see the lights of a town you founded.
 
-## A kingdom leaves by water
+The tone is grounded high fantasy: worn leather, wet granite, woodsmoke, and magic that is old, rare and costs something. Everything runs on one real map, Lake Nipissing, metre for metre.
 
-The king died without an heir. Rival lords have closed the supply roads to the last great city. Its guilds are escaping by water. They carry the skills needed to build the next civilization. The player can offer them a place to stay.
+## The lake belongs to somebody
 
-The opening gives the players a good view of the lake and room to scout. The first goal is to find a place worth building on. The first local story grows out of that choice. A long introduction or mandatory errand would work against the pleasure of spotting a piece of shore and deciding what belongs there.
+Four peoples keep towns: Humans, Elves, Dwarves and Orcs. Three do not want you there: the Vesk of the marshes, who are reptiles, the Gral under the water and the ice, and the Krell, who are birds and truly fly. Each of the seven has
 
-The guilds that find shelter elsewhere become neighbors. A glassworks across the water can be a customer, a rival or a future recruit. Choices are visible in the skyline, in the people walking the streets and in the routes boats take. Bandits and hostile lords threaten shipments, roads and outlying settlements. An expedition can win back a road. A canal can make that road irrelevant.
+- its own bodies, faces, clothes, voices and names,
+- its own way of building, so that a shore can be told from the water,
+- its own goods, weapons and war animals,
+- its own standing with you and with the other six.
 
-## The world
+Great cities are mixed, with a quarter for each people who live there. A place is where the real shore makes sense of it: dwarves on bare rock, elves in big timber, orcs where the ground is hard and the water is rough.
 
-Use the real extent, shores, islands and land elevations of Lake Nipissing in Ontario for the province. Build original fantasy settlements, keeps, religious houses, guilds and politics there. Give ships a sense of mass and wind, with visible changes to rigs, armament and construction. Make voyages rewarding through trade, naval combat, political choices and the experience of navigating a familiar place.
+## The way east
 
-Real topography upload and pre-game map editing belong to a **later, separate sandbox**. The main world's craft and character take priority. The main way to customize it is to go out with a tool and move the earth.
+The story goes from west to east, and the further it goes the worse the company gets.
 
-## Hands, tools and water
+1. **The West Arm.** Shanty Bay after the raid, the broken cut, the first friendly port, the first ship with a real sail, the first elves, dwarves and orcs, and a marsh you should not enter yet.
+2. **The Narrows and the middle of the lake.** Trade, tolls, the great cities of the north shore and an island that belongs to orcs.
+3. **The Manitous and the east shore.** The capitals, the sunken reach, the birds on the escarpment.
+4. **Callander Bay.** Where it ends.
 
-Walk, fight, gather, dig and build in first person with visible hands and tools. Enter a survey view to plan large projects, then return to the ground to check a view through a window or move the door. The survey view plans work. There is no decision to include army command.
+There is no wall between these parts. Weather, distance, hulls and who lives there do that work.
 
-Both tunnels with intact roofs and navigable water through excavations matter. A shovel starts the work. Later machinery makes ambitious earthworks achievable. Separate solid terrain, exposed air and connected water so a dry tunnel beneath a ridge can become a passage when opened to the lake. A player and their partner must see and collide with the same result.
+## Blood
 
-Players lay out the whole fort before they have all the materials. Every block costs resources. Villagers draw from stockpiles to build in stages. Let players prioritize a wall, help with deliveries or finish a piece by hand. Aim for precise placement, repetition tools and useful interior detail. Deep crafting and adventure take priority over factory management or elaborate structural failure.
+Magic is inherited, not bought. Your family has it and has forgotten it. Eleven great beasts hold the lake's old places. Each one beaten wakes one power in your blood, and the power answers to how that beast lived: the pack leader gives scent, the quarry beast gives skin like stone. They are few, they have a clear cost, and each changes how you travel or build as well as how you fight.
 
-## Shared world, individual craft
+## Ships, seasons and machines
 
-Persistent browser co-op is essential. Either player can join and make progress without the other. Rejoining should reveal the new work and preserve both characters. The world cannot depend on one player keeping a tab open.
+- Ships go in tiers: canoe and raft, then a real sailing boat, then heavier hulls up to war galleys. Each tier opens water that the last could not cross.
+- Winter closes the lake. Ships are laid up, sleds and skates come out, the Gral come up through the ice and a part of the lake that had no road has one.
+- Late, and only from the dwarves: balloons, steam wagons and airships. Nobody else has an engine.
 
-Combine skills learned by doing, discoveries earned by exploring and a technology tree of tools and workshops. The settlement shares access to each learned technology. Once its smith knows steel, both players can commission and use steel equipment. Making it personally takes individual training. Characters develop their own perks and combat styles.
+## Hands, tools and earth
 
-Design opportunities for teamwork with distinct roles and a viable solo approach. Favor responsive, skillful combat, alternate approaches and meaningful choices. Threats to supply routes should give crafting, building, exploration and combat a reason to coexist.
+Walk, fight, gather, dig and build in first person with hands you can see, and plan large work from above. Tunnels with whole roofs and water let in through a cut both work, and everybody sees and bumps into the same result. Blueprints come before materials. Every block costs something. People who settle with you carry the log past you.
 
-## Art and play direction
+A town of your own can be joined by any people who trust you, and it is built in the manner of whoever builds it.
 
-The working art direction is grounded realism with warm, painterly light. Wet granite, dark pine, warm limestone, wood grain, worn iron, canvas sails and woodsmoke. The skyline stays readable across the lake. Evening light catches the sailcloth and windows first. Ordinary towns should feel inhabited. Save the uncanny for specific places.
+## Together
 
-Make movement, hand animation and material response convincing at arm’s length. Aim for a complete, remappable controller experience alongside mouse and keyboard. Keep the view responsive on a laptop. Favor strong silhouettes, atmosphere and interaction over costly effects that interfere with play.
+One lake on a server, and everybody on it. Either friend can come alone and make headway. Nobody is punished for being away. The lake waits with its raids, hunger and quarrels until somebody is back. Fights and big work give two people different things to do, and one person a way through.
 
-## A first voyage
+## Rules for making it
 
-There is one map and one way in: the pier at West Reach, on Lake Nipissing.
-
-1. Osric Grey sells a boat for a button. Take her out past the breakwater.
-2. Land on any shore with nobody on it and light a fire. See who rows in.
-3. Raise a roof, then a town. People arrive with trades, quarrels and wishes of their own.
-4. Sail, trade, hunt, board, fish, ride the steamers and find out what the eighteen towns are not telling you.
+- One system for each job. A new people, animal or town is an entry in a table with its own art, never a copy of the code.
+- What is replaced is removed in the same piece of work: code, pictures, recorded lines and tests. `tests/prune.test.js` fails on leftovers.
+- The real land stays true: heights, rock, trees and shore come from surveys.
+- Nothing is built, hidden or fought over on the land of Nipissing First Nation or Dokis First Nation, or at a burial place or rock painting. None of the seven peoples stands for a real one.
+- It has to run well on a small laptop and look right at 4K.
+- Ordinary life first. A street should be worth standing in before anything happens there.

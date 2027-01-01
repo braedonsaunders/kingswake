@@ -145,7 +145,7 @@ export function panelAim(builds,{origin:o,direction:d},group,storeyOf,previous){
  return edge?ownedEdge(builds,hit):hit
 }
 // The storey somebody's feet are on, and where a roof is or would be.
-export const storeyBelow=(b,y)=>max(0,min(storeys-1,floor((y-b.y-.9)/lift)))
+const storeyBelow=(b,y)=>max(0,min(storeys-1,floor((y-b.y-.9)/lift)))
 const roofTop=b=>b.joinery?.roof?roofLevel(b.joinery):max(1,1+floors.reduce((n,k,i)=>b.joinery?.[k]?i+1:n,0))
 
 // Holding the button lays on along a row: the same piece, the same way round, on

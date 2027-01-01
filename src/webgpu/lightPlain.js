@@ -19,7 +19,8 @@ const blank=(r,g,b,a,srgb)=>{
  t.needsUpdate=true
  return t
 }
-export const white=blank(255,255,255,255,true),level=blank(128,128,255,128)
+export const white=blank(255,255,255,255,true)
+const level=blank(128,128,255,128)
 
 // A hook says here what it does in numbers. Anything added to the material
 // afterwards is a hook nobody vouched for, and keeps its own program.
@@ -51,7 +52,6 @@ export function surfaceKey(m){
  if(!isShared(m,'MeshStandardMaterial')||kw?.tone||kw?.place&&!kw.stance)return null
  return 'surface '+(isWorked(m)?'worked ':'plain ')+(kw?.stance||'')
 }
-export const isPlain=m=>isShared(m)&&!isWorked(m)
 
 const none={}
 export const facts=m=>m.kw?.plain?.facts||none
@@ -73,7 +73,7 @@ const bumps=uniformTexture(level).onObjectUpdate(({material})=>material.normalMa
 
 // What a vertex brings along: the painter's colour, the colour of its copy
 // and the dye of a thing on the stage, all multiplied before the surface.
-export function paint(builder,m){
+function paint(builder,m){
  const {object,geometry}=builder
  let c=null
  const add=n=>{c=c?c.mul(n):n}

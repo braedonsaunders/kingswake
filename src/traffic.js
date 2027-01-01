@@ -22,7 +22,7 @@ import {carry} from './optics.js'
 // Everybody else on the water. Close to, a boat is built plank by plank and has
 // people in her who row her, mend nets and look up as you go by. Further off she
 // is a few hundred triangles, and at night she is a lamp and what the lake makes of it.
-const {sin,cos,PI,abs,min,max,hypot,exp,atan2,floor}=Math
+const {sin,cos,abs,min,max,hypot,exp,atan2,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a)),damp=T.MathUtils.damp,smooth=T.MathUtils.smoothstep
 const dyes=[0xffffff,0xf4e6c6,0xb9654a,0xe0ab66,0x9fb6c0,0xe9dcc0,0x9c775c,0xffffff,0xd08c62].map(c=>new T.Color(c))
 const cap=90,plainly=new Set(['pedlar','raft','racer'])

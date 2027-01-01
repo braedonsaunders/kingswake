@@ -10,9 +10,9 @@ import {herbsNear,standing,arm} from '../shared/herbs.js'
 // are cut from the same pictures as the rest of the undergrowth; the flowers,
 // berries and stems somebody has to spot are really there.
 const {sin,cos,PI,sqrt,hypot,min,max}=Math,tau=PI*2,reach=78
-export const pickWords={yarrow:'Pick yarrow',willow:'Cut willow bark',juniper:'Pick juniper berries',hemlock:'Pick water hemlock  ·  Poison'}
+const pickWords={yarrow:'Pick yarrow',willow:'Cut willow bark',juniper:'Pick juniper berries',hemlock:'Pick water hemlock  ·  Poison'}
 // One card of leaves from the sheet of wild plants, root at from and tip at to.
-export function frond(b,kind,from,to,side,shade=1,color=0xffffff,flip=1){
+function frond(b,kind,from,to,side,shade=1,color=0xffffff,flip=1){
  const n=[.25*side[2],.93,-.25*side[0]]
  const row=t=>[-1,1].map(e=>b.vertex('wild',color,[0,1,2].map(k=>from[k]+(to[k]-from[k])*t+side[k]*.5*e),n,...herb(kind,.5+.5*e*flip,t),shade*(.6+.4*t)))
  const p=row(0),q=row(1);b.link('wild',p[0],p[1],q[1],p[0],q[1],q[0])
@@ -86,7 +86,7 @@ function sway(m,clock){
  })()}
  return m
 }
-export function paints(clock={value:0}){
+function paints(clock={value:0}){
  if(palette.wild)return palette
  palette.clock=clock
  palette.wild=sway(leafy(new T.MeshLambertMaterial({name:'Herbs · leaves',map:plate('herbs'),vertexColors:true,side:T.DoubleSide,alphaTest:.4})),clock)
@@ -94,7 +94,7 @@ export function paints(clock={value:0}){
  snowOn(palette.wild,true,'herbs');snowOn(palette.plain,true,'herbs')
  return palette
 }
-export function herbShape(k){const b=new Mason();makes[k](b);return Object.entries(b.batches).map(([name,o])=>[name,o.geometry()])}
+function herbShape(k){const b=new Mason();makes[k](b);return Object.entries(b.batches).map(([name,o])=>[name,o.geometry()])}
 
 export function makeHerbs(scene,chart,g,quality){
  const most=48,stock={},paint=paints(),low=quality==='low',far=low?46:reach

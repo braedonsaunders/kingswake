@@ -3,7 +3,7 @@
 import {animalSpec} from './hunt.js'
 import {guns,pellets} from './arms.js'
 import {barrel,obstacle} from './cover.js'
-const {hypot,abs,max,sqrt,sin,cos,round}=Math
+const {hypot,max,sqrt,sin,cos,round}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const parts=['arm','arm','leg','leg']
 export function shape(row,e){

@@ -16,7 +16,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {CASIMIR_ID,casimirSawState} from '../../shared/settle/casimirSawCamp.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
-import {yardApron,yardMaterial,yardPool,wheelRut} from './yard.js'
+import {yardApron,yardMaterial,yardPool} from './yard.js'
 import {whitePineLogMaterials,addPineLog,addPineStump} from './pineLogs.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 

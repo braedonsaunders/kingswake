@@ -26,7 +26,7 @@ export function cover(chart,a,b,d){
 
 // Enter a roll where it has got to on the lake clock. A sailor coming
 // round the point hears the same bar as somebody already on the pier.
-export function playRoll(sound,voice,at,r,time,pcm){
+function playRoll(sound,voice,at,r,time,pcm){
  const c=sound.ctx,buffer=c.createBuffer(1,pcm.length,rate)
  buffer.copyToChannel(pcm,0)
  const player=c.createBufferSource(),level=c.createGain()

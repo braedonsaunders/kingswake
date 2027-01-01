@@ -9,10 +9,10 @@
 // split Dutch door, and 3 punchy Québec-French voiced residents.
 
 export const SCOLLARD_ID='scollard-toll-smithy'
-export const SCOLLARD_X=-31858
-export const SCOLLARD_Z=9632
+const SCOLLARD_X=-31858
+const SCOLLARD_Z=9632
 
-const {sin,cos,abs,max,min,floor}=Math
+const {sin,abs,max,min,floor}=Math
 
 // Deterministic state for the Highway 64 counterweight toll-bar, forge bellows,
 // and glowing sleigh-runner forge flare across client and server.

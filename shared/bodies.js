@@ -6,7 +6,7 @@ import {vacant,yardStock} from './dealers.js'
 const {sin,cos,abs,hypot,max,min}=Math
 // from, to: metres ahead of the middle. w: half as wide as it is. top: how high.
 // stand: whoever gets up there can stay up there.
-export const boxes={
+const boxes={
  horse:[{from:-.85,to:.7,w:.34,top:1.62},{from:.7,to:1,w:.2,top:1.9}],
  buggy:[{from:-1.33,to:.92,w:.84,top:.98,stand:true},{from:.92,to:3.15,w:.42,top:1.62},{from:3.15,to:3.65,w:.2,top:1.9}],
  carriage:[{from:-2,to:1.5,w:.9,top:2.28,stand:true},{from:1.5,to:4.05,w:.42,top:1.62},{from:4.05,to:4.55,w:.2,top:1.9}],

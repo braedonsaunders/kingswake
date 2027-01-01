@@ -126,7 +126,7 @@ const names={
 }
 const seedOf=s=>Array.from(String(s)).reduce((n,c)=>(n*31+c.charCodeAt(0))%999983,7)
 
-export const speaksFrench=p=>p.tongue?p.tongue==='fr':
+const speaksFrench=p=>p.tongue?p.tongue==='fr':
  (p.people||[]).filter(o=>isFrenchName(o.name)).length*2>=(p.people?.length||1)||/^(St|Ste|Saint|Sainte)[- ]|^Rivi|^Lac |^La |^Chenal/.test(p.name||'')
 
 // The rest of the household of a roadside house, beside whoever keeps it.

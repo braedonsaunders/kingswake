@@ -248,7 +248,6 @@ function hull(b,x,y,z,a,o,over=false){
 }
 const skiff=(paint,trim=0)=>({L:4.5,B:1.4,D:.22,F:.42,rise:.26,stern:.62,strakes:5,paint,trim,bench:[[-.35,.3],[.1,.3],[.62,.32]]})
 function smoke(b,x,y,z,r=.4){b.effect('smoke',x,y,z,r,.3)}
-function crate(b,x,y,z,k=1,a=0){b.put('case',x,y,z,a,1.15*k);b.put('case',x+.05,y+.31*1.15*k,z,a+.3,1.02*k)}
 const barrel=(b,x,y,z,k=1)=>b.put('barrel',x,y,z,x*7+z*3,k)
 // Sawn boards in stick, so that the air gets through.
 function lumber(b,x,y,z,w,d,h,rng,stage){

@@ -1,9 +1,9 @@
 // Everything that grows in a town: trees in stone tubs, flower boxes, ivy on
 // the walls. The leaves are cards from the garden sheet, laid out one by one.
 import {streetRandom} from '../shared/streets.js'
-import {tau,oak,honey,granite,lime,iron} from './portsMason.js'
+import {tau,honey,granite,lime,iron} from './portsMason.js'
 const {sin,cos,PI,floor,hypot,min,max}=Math
-const geranium=0,blush=1,marigold=2,snapdragon=3,daisy=4,petunia=5,ivy=6,trailing=7,rose=8,foxglove=9,hosta=10,nasturtium=11
+const geranium=0,blush=1,marigold=2,snapdragon=3,daisy=4,petunia=5,ivy=6,trailing=7,foxglove=9,hosta=10,nasturtium=11
 const linden=12,cherry=13,box=14,rowan=15
 // The tree, its height, and what flowers at its foot.
 const beds={

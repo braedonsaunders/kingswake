@@ -21,14 +21,11 @@ export const lotTalk={name:'Osric Grey, beach auctioneer',nodes:{
 }}
 export const hail='You. With the wet boots. Over here!'
 export const done='Somebody saw the smoke. Whoever had that boat before you never found out that they would.'
-export const firstFor=p=>!!p.first&&p.first.s<3
 const wetCover=new Set(['marsh','swamp','fen','bog'])
 export function wetland(chart,x,z){
  const c=(chart.source||chart).country
  return !!c&&(wetCover.has(c.cover(x,z))||c.still(x,z)!==null)
 }
-// Whether a founding fire can be lit here right now.
-export const free=(chart,land,x,z)=>!outpostError(land,chart,{kind:'camp',x,z,r:0})
 // Why a fire cannot be lit here, or empty string if it can.
 export function whyNot(chart,land,x,z){
  const err=outpostError(land,chart,{kind:'camp',x,z,r:0})
@@ -47,7 +44,7 @@ export function dryClearing(chart,land,x,z){
  return true
 }
 // Verify a walkable route between two points on foot (no deep water, cliff, or wall).
-export function walkableRoute(chart,land,ax,az,bx,bz,step=1){
+function walkableRoute(chart,land,ax,az,bx,bz,step=1){
  const dx=bx-ax,dz=bz-az,d=hypot(dx,dz),n=Math.max(1,Math.ceil(d/step))
  const c=chart.floor?chart:{...chart,source:chart,map:new Map(),floor:(x,_y,z)=>chart.height(x,z),water:(x,z)=>chart.height(x,z)<0,solid:()=>false}
  const q={x:ax,z:az,y:Math.max(0,c.height(ax,az)),swim:false,depth:0}

@@ -5,7 +5,7 @@ import {trafficNear} from '../server/marine.js'
 import {World} from '../server/world.js'
 import {tickNavy,navyAction} from '../server/navy.js'
 import {headOf} from '../shared/ferries.js'
-import {offset,range,bearing} from '../shared/navy.js'
+import {range,bearing} from '../shared/navy.js'
 
 test('All eighteen harbour guns fire from their own pier and can be silenced there',()=>{
  const g=new World(),p=g.add('test','Pilot'),s=p.ship,w=g.w

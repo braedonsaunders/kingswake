@@ -7,10 +7,10 @@ import {sites} from '../../shared/sites.js'
 import {homeNear} from '../../shared/farms.js'
 import {roadGap} from '../../shared/farmland.js'
 import {awake} from '../../shared/echoes.js'
-const {hypot,abs,min,max,floor,round,ceil,atan2,PI}=Math
-export const G=16,X0=-36000,Z0=-20800,NX=5400,NZ=2600
+const {hypot,abs,min,max,floor,round,ceil}=Math
+const G=16,X0=-36000,Z0=-20800,NX=5400,NZ=2600
 export const cellOf=(x,z)=>floor((x-X0)/G)+floor((z-Z0)/G)*NX
-export const midOf=k=>[X0+(k%NX+.5)*G,Z0+(floor(k/NX)+.5)*G]
+const midOf=k=>[X0+(k%NX+.5)*G,Z0+(floor(k/NX)+.5)*G]
 export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
  const H=new Float32Array(NX*NZ).fill(NaN),C=new Float32Array(NX*NZ).fill(NaN),W=new Uint8Array(NX*NZ),used=new Uint8Array(NX*NZ)
  const blocks=new Map(),put=(x,z,r,id)=>{for(let i=floor((x-r)/512);i<=floor((x+r)/512);i++)for(let j=floor((z-r)/512);j<=floor((z+r)/512);j++){const k=i+j*4096;if(!blocks.has(k))blocks.set(k,[]);blocks.get(k).push({x,z,r,id})}}
@@ -83,7 +83,6 @@ export function even(p,step){
  for(let i=1;i<p.length;i++){let [x,z]=p[i-1];const [X,Z]=p[i];let l=hypot(X-x,Z-z);while(l>=left){const t=left/l;x+=(X-x)*t;z+=(Z-z)*t;out.push([x,z]);l-=left;left=step}left-=l}
  const e=p.at(-1),q=out.at(-1);if(hypot(e[0]-q[0],e[1]-q[1])<step*.5&&out.length>1)out.pop();out.push(e.slice());return out
 }
-const PIN=(i,n,k)=>i<k||i>=n-k
 // Corners eased until a roadster takes them at a fair pace. ok says where the
 // middle of the road may be.
 export function ease(path,{ok=()=>true,step=8,sigma=34,passes=5}={}){

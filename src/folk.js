@@ -223,7 +223,7 @@ const flinch=({b,hit,wound},t)=>{
  b.chest.rotation.x+=.32*j-.28*h;b.chest.rotation.y+=.45*j*side;b.head.rotation.x+=.25*j-.2*h;b.head.rotation.z+=.25*j
  b.armR.rotation.x+=(2-b.armR.rotation.x)*h;b.elbR.rotation.x+=(2.1-b.elbR.rotation.x)*h
 }
-export const seat=(b,h=.5)=>{
+const seat=(b,h=.5)=>{
  b.hips.position.y=h+.1
  for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.42;calf.rotation.x=-1.42;foot.rotation.x=.03}
 }

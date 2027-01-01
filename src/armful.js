@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {straw,armfuls} from './farmYard.js'
 // Both arms round something that is mostly air and gets down your neck.
-const {sin,cos,PI,min}=Math
+const {sin,cos,min}=Math
 export function makeArmful(arm,shared){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,16/9,.05,40),load=new T.Group(),heel=new T.Vector3(),made={},palette=straw({...shared})
  scene.add(load)

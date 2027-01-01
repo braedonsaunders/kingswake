@@ -6,7 +6,7 @@ import {high} from './props.js'
 // Every town has put something up in its square, and is a little prouder of it
 // than it needs to be. What the plaques say is in shared/squares.js.
 const {sin,cos,PI,hypot,min,max}=Math
-const patina=0x86a898,bronze=0xa87a42,dark=0x6d5230,pale=0xe9e2d2,slate=0x55565f,sea=0xb8b1a3
+const patina=0x86a898,bronze=0xa87a42,dark=0x6d5230,slate=0x55565f,sea=0xb8b1a3
 const post=[[-.09,-.09],[.09,-.09],[.105,-.075],[.105,.075],[.09,.09],[-.09,.09],[-.105,.075],[-.105,-.075]]
 // Turned work lying on its side, with its face towards +z.
 function dial(b,m,c,x,y,z,profile,n=44,shade=1){
@@ -259,7 +259,6 @@ const works={
   for(let k=0;k<5;k++){const a=k*1.3+.4;b.put('hammer',1.02*sin(a),.18,1.02*cos(a),a,[1,.9,1.1,.8,1][k],null,.42)}
  }
 }
-export const standing=new Set([...Object.keys(works),'saint'])
 export function centrepiece(b,p,id){
  const m=b.at(0,0,0,(p.x>0?-1:1)*.95)
  if(id==='saint')plate(m,.27,1.5)

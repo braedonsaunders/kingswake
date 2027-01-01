@@ -12,10 +12,10 @@ import {inBoards} from '../shared/pillory.js'
 // Somebody in every town has an eye on your belt. They come up from behind,
 // they lose their nerve if they are looked at, and they run like anybody
 // would: along real streets, away from you, until they are out of breath.
-const {hypot,atan2,sin,cos,abs,min,max,random,round,PI}=Math
+const {hypot,atan2,sin,cos,abs,min,max,random,round}=Math
 const wrap=a=>atan2(sin(a),cos(a)),any=a=>a[Math.floor(random()*a.length)]
 // What the street knows about somebody, until they go home.
-export const stroll=(world,p)=>{let s=world.strolls.get(p.id);if(!s)world.strolls.set(p.id,s={street:0,next:0});return s}
+const stroll=(world,p)=>{let s=world.strolls.get(p.id);if(!s)world.strolls.set(p.id,s={street:0,next:0});return s}
 const say=(world,j,op,o={})=>world.emit({type:'thief',op,who:j.who,id:j.id,x:j.x,y:j.y,z:j.z,...o})
 const spots=new WeakMap()
 // Everywhere in town that somebody walks to, and so could run to.

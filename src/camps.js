@@ -5,8 +5,8 @@ import {warmLayout} from './webgpu/warmLayout.js'
 import {wind,standard} from './webgpu/places.js'
 import {furnish} from './outlawCamp.js'
 import * as T from 'three'
-import {Mason,sides,gilt,oak,tau} from './portsMason.js'
-import {band,lathe,moulding,norm,slab} from './timbers.js'
+import {Mason,sides,tau} from './portsMason.js'
+import {band,lathe,norm} from './timbers.js'
 import {wrought,worn} from './portsIronwork.js'
 import {blaze,burning} from './flames.js'
 import {yard} from './shipwright.js'
@@ -19,7 +19,7 @@ import {distance,inside,seeded} from '../shared/rules.js'
 // are put together a piece at a time while the player is still far off.
 const {sin,cos,PI,max,min,abs,floor:down}=Math
 const {damp}=T.MathUtils
-const pole=0x6d4a30,dull=0x8b8478
+const pole=0x6d4a30
 const colours=[['#8a3f1c','#c0622a'],['#4c4a28','#6f6b3a'],['#5b1d1b','#8c2f29'],['#22304a','#3a4f76'],['#6e2418','#9d3c24'],['#4d3a22','#7d6138']]
 
 // Cloth hung by its upper edge, blown about on the GPU.
@@ -71,7 +71,7 @@ function device(kind,f){
 }
 
 // Reusable sagging ridge tent pitched to the local terrain with twin straw ticks inside.
-export function* ridgeTent(baseMason,ground,cloth,u0=0,v0=0,rot=0){
+function* ridgeTent(baseMason,ground,cloth,u0=0,v0=0,rot=0){
  const c0=cos(rot),s0=sin(rot),y0=ground(u0,v0)
  const b=u0||v0||rot?baseMason.at(u0,y0,v0,rot):baseMason
  const gLocal=(x,z)=>ground(u0+c0*x+s0*z,v0-s0*x+c0*z)-(u0||v0||rot?y0:0)

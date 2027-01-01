@@ -13,7 +13,6 @@ const rough={
  // Out in the middle: right round the northern Goose Islands.
  goose:{loop:true,every:380,p:[[13.75,-1.55],[13.3,-1.62],[12.92,-1.85],[12.9,-2.2],[13.15,-2.33],[13.5,-2.3],[13.9,-2.33],[14.4,-2.12],[14.62,-1.85],[14.35,-1.6]]}
 }
-const grad=(x,z)=>[(A.height(x+14,z)-A.height(x-14,z))/28,(A.height(x,z+14)-A.height(x,z-14))/28]
 const out={}
 for(const [id,c] of Object.entries(rough)){
  const P=c.p.map(p=>p.map(v=>v*1000)),n=P.length,at=i=>c.loop?P[(i+n)%n]:P[max(0,min(n-1,i))]

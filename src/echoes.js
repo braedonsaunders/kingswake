@@ -9,7 +9,7 @@ import {lineKey} from './soundbank.js'
 import {awake,echoById,eras,reach} from '../shared/echoes.js'
 import {ensureEchoText,prefetchEchoText} from './dialogueStream.js'
 import {isNight} from '../shared/talk.js'
-const {sin,cos,abs,min,max,hypot,exp,floor,atan2,PI}=Math
+const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // Some of what they sound like is on this lake already.
 const beds={'echo-fire':'bonfire','echo-blaze':'steamer','echo-deep':'deep','echo-torrent':'falls','echo-wind':'canopy'}

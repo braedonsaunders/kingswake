@@ -6,7 +6,7 @@ import {coatOf,beast,another,makeBeast,manners} from './beasts.js'
 // A dog. Somewhere back along the line there was a wolf, and it is still in
 // there: the same bones and the same fur, with a shorter nose, ears that have
 // given up, a tail that never has, and a coat of its own.
-const {sin,cos,min,max,hypot,abs,exp,PI}=Math
+const {sin,cos,min,max,abs,exp,PI}=Math
 const soft=(v,a,b)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
 book.dog=book.cur=book.wolf

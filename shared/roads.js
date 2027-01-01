@@ -55,7 +55,6 @@ for(const [n,r] of (cityPreview?[...roadLines,ferryRoad]:roadLines).entries()){
  }
  for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+(r===ferryRoad?72:n)+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
-export const drawbridge=bridges.find(o=>o.road===64&&o.long>100)
 export const crossings=bridges.filter(o=>o.mid!==undefined)
 const marine=new Map()
 for(const o of bridges){

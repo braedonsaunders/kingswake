@@ -1,5 +1,5 @@
 import {sides,iron,brass} from './portsMason.js'
-import {hash,add,norm,lathe} from './timbers.js'
+import {hash,add,lathe} from './timbers.js'
 import {log,shingles,grey,peeled} from './backwoods.js'
 import {haystack,fork} from './farmYard.js'
 import {plant} from './portsGreens.js'
@@ -8,7 +8,7 @@ import {seeded} from '../shared/rules.js'
 // them, roofs, rail fences, straw, wheels, harness, a line of washing.
 const {sin,cos,PI,min,max,abs,floor,round,hypot,ceil}=Math
 export const each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
-export const barnRed=[0x8e3f30,0x823829,0x994a38,0x7a3527],silver=grey,tarred=[0x4a4038,0x413830,0x544a40,0x3a322b],white=[0xe9e2d2,0xded6c4,0xf0eadb,0xd6cdba],sawn=[0xc79c66,0xb98c56,0xd3aa75,0xaf8350]
+export const barnRed=[0x8e3f30,0x823829,0x994a38,0x7a3527],silver=grey,sawn=[0xc79c66,0xb98c56,0xd3aa75,0xaf8350]
 const straws=[0xd9b25c,0xcaa14c,0xe6c676,0xbf9440,0xd3aa58],hays=[0xa9a058,0x968f4a,0xbcae68,0x87843f,0xb1a35a]
 // Nobody paints a barn on the inside.
 const raw=[0x9c8468,0x8c755b,0xaa9274,0x7f694f],paint=tone=>tone===silver||tone===sawn?null:raw
@@ -49,7 +49,6 @@ export function roofZ(b,profile,z0,z1,{seed=1,colours,under=0x6b5a45,edge=0x7a67
   for(const z of [z0,z1])b.beam('oak',edge,[f*x0,y0-.05,z],[f*x1,y1-.05,z],.05,.18)
  }
 }
-export function roofX(b,profile,x0,x1,o={}){roofZ(b.at(0,0,0,PI/2),profile,x0,x1,o)}
 // One slope: its eave runs along z at ax,ay and its top at bx,by.
 export function lean(b,[ax,ay,az],[bx,by,bz],{seed=1,colours}={}){
  const L=[[ax,ay,az],[ax,ay,bz],[bx,by,az],[bx,by,bz]]
@@ -101,7 +100,7 @@ export function garden(b,ground,x,z,w,d,{seed=1,gate=true}={}){
 }
 // Boards laid lengthwise, each lapping the one below. top is a height or, for a
 // gable, [eave,peak]. holes are [x0,x1,y0,y1].
-export function clap(m,L,top,holes=[],colour=0xe9e2d2,{z=0,pitch=.17,seed=1,k:tone=1}={}){
+function clap(m,L,top,holes=[],colour=0xe9e2d2,{z=0,pitch=.17,seed=1,k:tone=1}={}){
  const [h,peak]=Array.isArray(top)?top:[top,top],rows=ceil(peak/pitch)
  each(rows,j=>{
   const y=j*pitch,t=min(peak,y+pitch),half=y<h-.01?L/2:L/2*(1-(y-h)/(peak-h||1)),k=(.9+.12*hash(j,seed))*tone;if(half<.06)return
@@ -111,12 +110,12 @@ export function clap(m,L,top,holes=[],colour=0xe9e2d2,{z=0,pitch=.17,seed=1,k:to
  })
 }
 // A window in a frame house, and a door that is shut.
-export function sash(m,x,y,w,h,{trim:c=0xf5efe0,lit=true,shutters,dye=0x3a5a3c,z=0,broken}={}){
+function sash(m,x,y,w,h,{trim:c=0xf5efe0,lit=true,shutters,dye=0x3a5a3c,z=0,broken}={}){
  m.box('oak',c,x,y-.09,z+.03,w+.24,.08,.15);m.box('oak',c,x,y+h,z+.03,w+.24,.11,.11);for(const f of sides)m.box('oak',c,x+f*(w/2+.05),y,z+.03,.1,h,.09)
  m.panel(lit?'lit':'pane',lit?0xffcf98:0x6f8a92,x,y,z+.012,w,h);m.box('oak',c,x,y,z+.025,.035,h,.03);m.box('oak',c,x,y+h/2-.02,z+.03,w,.04,.04);if(broken)m.box('oak',grey[1],x,y+h*.35,z+.07,w+.3,.16,.03)
  if(shutters)for(const f of sides){const X=x+f*(w/2+.1+w*.25);m.box('oak',dye,X,y-.02,z+.03,w*.47,h+.04,.035,.86);each(5,i=>m.box('oak',dye,X,y+.06+i*h*.19,z+.05,w*.34,h*.12,.02,.66))}
 }
-export function shutDoor(m,x,w,h,colour,{trim:c=0xf5efe0,z=0,light=0,panels=true}={}){
+function shutDoor(m,x,w,h,colour,{trim:c=0xf5efe0,z=0,light=0,panels=true}={}){
  m.box('oak',c,x,0,z+.02,w+.28,h+.14,.08);m.box('oak',colour,x,.02,z+.05,w,h,.08)
  if(panels)for(const f of sides)for(const [y,H] of [[.16,.7],[1.05,h-1.35-light]])if(H>.1)m.box('oak',colour,x+f*w*.24,y,z+.085,w*.36,H,.025,.66)
  if(light)m.panel('lit',0xffcf98,x,h-light-.08,z+.093,w-.2,light);m.round('brass',brass,x+w/2-.12,.98,z+.12,.035,.05,.03,8);m.box('rock',0xa9a093,x,-.22,z+.32,w+.4,.24,.55)

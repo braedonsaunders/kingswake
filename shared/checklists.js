@@ -6,8 +6,8 @@ import {plans,goods} from './rules.js'
 import {slotsOf,isKind,wants} from './holds.js'
 
 const {max,floor}=Math
-export const materialWord=k=>({wood:'timber',ore:'iron',gold:'crowns',food:'food',stone:'stone'}[k]||goods[k]?.toLowerCase()||k)
-export const materialTitle=k=>({wood:'Timber',ore:'Iron',gold:'Crowns',food:'Food',stone:'Stone'}[k]||goods[k]||k)
+const materialWord=k=>({wood:'timber',ore:'iron',gold:'crowns',food:'food',stone:'stone'}[k]||goods[k]?.toLowerCase()||k)
+const materialTitle=k=>({wood:'Timber',ore:'Iron',gold:'Crowns',food:'Food',stone:'Stone'}[k]||goods[k]||k)
 
 // Exact material breakdown and next one-press action for an unfinished building.
 export function buildingNeeds(b,stock=null){

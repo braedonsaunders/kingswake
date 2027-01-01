@@ -11,7 +11,7 @@ import {siteById,toLocal} from '../shared/sites.js'
 import {machines,worth} from '../shared/transport.js'
 import {ours} from '../shared/clans.js'
 import {voices,greeting} from '../shared/yardTalk.js'
-const {hypot,atan2,sin,cos,abs,PI,min,max}=Math
+const {hypot,atan2,sin,cos,abs}=Math
 const takes={livery:['horse','buggy','carriage'],motor:['car'],hangar:['plane']}
 const the=name=>name.replace(/^The /,'the ')
 export const called=v=>v.name||machines[v.kind].name

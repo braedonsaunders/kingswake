@@ -19,7 +19,7 @@ import {onKitClose} from '../wonders/stopArt.js'
 import {burning} from '../flames.js'
 import {seeded} from '../../shared/rules.js'
 
-const PI=Math.PI,sinM=Math.sin,cosM=Math.cos,atan2=Math.atan2,min=Math.min,maxM=Math.max
+const PI=Math.PI,sinM=Math.sin,cosM=Math.cos,min=Math.min,maxM=Math.max
 
 function makeCanvas(w,h,draw){
  if(typeof document==='undefined')return null

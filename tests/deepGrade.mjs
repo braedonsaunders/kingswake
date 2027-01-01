@@ -9,7 +9,7 @@ const v=await voyage('deep-grade',({p,w,ashore,world})=>{
  for(let y=H;y>H-1.7;y-=.8)for(let a=-1.8;a<2;a+=1.2)for(let b=-1.8;b<2;b+=1.2){const e={x:X+a,y,z:Z+b,r:1.45};world.earth.push(e);world.atlas.apply(e)}
  ashore(X,Z+4.6);p.tool='shovel';p.belt=['shovel','axe'];p.gear.shovel=true;p.goods.stone=0
 },{quality:'high',options:{god:true},width:1280,height:720})
-const {page}=v,words=()=>page.evaluate(()=>document.getElementById('prompt').innerText.replace(/\s+/g,' ')),count=()=>page.evaluate(()=>kw.earth.length),feet=()=>page.evaluate(()=>kw.walker.y),ground=(x,z)=>page.evaluate(([x,z])=>kw.chart?.height(x,z)??null,[x,z])
+const {page}=v,words=()=>page.evaluate(()=>document.getElementById('prompt').innerText.replace(/\s+/g,' ')),count=()=>page.evaluate(()=>kw.earth.length),feet=()=>page.evaluate(()=>kw.walker.y)
 const until=async(f,why,t=9000)=>{for(const end=Date.now()+t;Date.now()<end;await wait(60))if(await f())return;await v.snap('fail');throw Error(why+' · '+await words()+' · '+JSON.stringify(await page.evaluate(()=>[kw.walker.x,kw.walker.y,kw.walker.z,kw.p.travel?.y,kw.gradeAt(),kw.digAt])))}
 const hold=async(button,ms)=>{await page.mouse.down({button});await wait(ms);await page.mouse.up({button})}
 try{

@@ -2,11 +2,10 @@
 // a line across the real chart and the moment that it began. The server and
 // every screen work out the rest for themselves.
 import {siteById,toWorld} from './sites.js'
-const {hypot,min,max,sin,floor}=Math
+const {hypot,min,max,sin}=Math
 export const berth={x:0,z:22,y:.95},guest={x:0,z:41,y:.8},step={x:0,z:36.2,y:.62}
 // How long a balloon is gone once it has left, and how long it takes to come down again.
 export const gone=70,back=26
-export const stations=['westair','roundair','eastair']
 export const spotOf=(id,at=berth)=>{const s=siteById.get(id),p=toWorld(s,at.x,at.z);return {x:p.x,z:p.z,y:s.y+at.y}}
 // Waypoints: east, south, height over the lake, metres a second.
 const legs={
@@ -14,7 +13,6 @@ const legs={
  'westair>eastair':[[-20700,420,90,50],[-17000,1150,120,105],[-14300,860,74,62],[-12600,560,74,60],[-8000,-500,150,150],[-1500,-900,150,150],[1500,-300,130,105],[6500,-1500,170,170],[12800,-2100,125,100],[18000,-3700,190,180],[24600,-4900,178,105],[26600,-4300,175,105],[31500,-2500,165,170],[35200,-1250,105,95],[37500,200,120,110],[39500,950,110,80],[40750,1560,95,50]]
 }
 const flip=k=>k.split('>').reverse().join('>'),reversed=pts=>[...pts].reverse()
-export const routes=[...Object.keys(legs),...Object.keys(legs).map(flip)]
 // What the pilot has to say, and where they are when they say it.
 export const remarks=[
  {id:'lift',from:'westair',line:'Hold on to the basket. Not that bit. That bit is decorative.'},
@@ -82,4 +80,3 @@ export function aloft(plan,t){
  const sway=up*down
  return {x:p.x+(q.x-p.x)*f+.5*sway*sin(t*.31),z:p.z+(q.z-p.z)*f+.5*sway*sin(t*.23+1),y:min(a.y+(y-a.y)*up,b.y+(y-b.y)*down)+.35*sway*sin(t*.41)}
 }
-export const flying=(p,now)=>{const f=p?.flight,plan=f&&route(f.key);return plan&&now-f.at<plan.time?{plan,t:now-f.at}:null}
