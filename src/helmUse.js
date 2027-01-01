@@ -6,6 +6,7 @@ import {range,grapple,beach,boardCheck,specs,flagship} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from '../shared/sightline.js'
 import {placeAt} from '../shared/places.js'
+import {siteAt} from '../shared/sites.js'
 import {holdAt} from '../shared/holds.js'
 const {sin,cos,abs,hypot,PI}=Math
 const eye=new Vector3()
@@ -43,6 +44,8 @@ const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(w
 function landingName(g,chart,q,port){
  const hold=holdAt(g?.w?.province||{},q.x,q.z)
  if(hold?.name)return hold.name
+ const site=siteAt(q.x,q.z)
+ if(site?.settle&&!site.gone&&site.name)return site.name
  if(port?.name&&range(q,port)<600)return port.name
  const near=chart?.nearest?.(q.x,q.z)
  if(near?.name&&range(q,near)<600)return near.name
