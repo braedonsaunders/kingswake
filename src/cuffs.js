@@ -64,7 +64,7 @@ export function dressArm(sleeve,plates,p){
  if(sleeve.userData.quilt)cutSleeve(sleeve,sleeve.userData.quilt,p)
  plates.visible=hands==='mail'
  if(plates.visible)finishGear(plates,'metal',t)
- const cuff=plates.visible?null:glove?.show.shell?hands+'/'+armourTier(p,key):hands,rings=body?.make==='mail'
+ const cuff=plates.visible?null:glove?.show.shell||hands==='hide'?hands+'/'+armourTier(p,key):hands,rings=body?.make==='mail'
  for(const [name,key] of [['cuff',cuff],['rings',rings?'mail':null]]){
   if(sleeve[name]?.name==='cuff-'+key){
    if(!key.includes('/'))finishGear(sleeve[name],name==='rings'?'metal':'cloth',name==='rings'?b:t)

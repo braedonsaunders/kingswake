@@ -193,3 +193,41 @@ test('the fifteen blade profiles share one surface and have finite grounds and b
  assert.equal(shapes.size,15)
  assert.equal(surfaces.size,1)
 })
+
+test('maker cuts survive a change of owner and the string still meets both nocks',async()=>{
+ const {fitted}=await import('../src/webgpu/bowyer.js')
+ const {finishGear}=await import('../src/tierSurface.js')
+ for(const k of ['bow','targe','heater','crossbow','maul','waraxe','boardingaxe']){
+  const seen=new Set()
+  const fit=['bow','targe','heater'].includes(k)?fitted(k):null
+  const original=fit?.geometry
+  for(let t=1;t<=15;t++){
+   const model=fit?finishGear(fit,k,t):weaponHand(k,t)
+   const g=fit?.geometry||model.children[0].geometry
+   for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite),k+' '+t)
+   // Compare the actual positions, independent of colours or materials.
+   let stamp=0
+   for(const v of g.attributes.position.array)stamp=31*stamp+Math.round(v*10000)|0
+   seen.add(stamp)
+   if(k!=='bow')continue
+   for(const own of [false,true]){
+    const bow=own?fitted(k,t,true):fit
+    const {attributes:{position:p},morphAttributes:{position:[b]}}=bow.geometry
+    assert.equal(p.count,2560,'a single morph texture width for every bow')
+    for(const sign of [-1,1]){
+     const y=sign*(own?4.707:.62),z=own?1.022:.13
+     let count=0
+     for(let i=0;i<p.count;i++){
+      if(Math.abs(p.getY(i)-y)>.11*(own?1:.1)||Math.abs((own?p.getX(i):p.getZ(i))-z)>.11*(own?1:.1))continue
+      assert.ok(Math.abs(b.getY(i)-p.getY(i)+sign*(own?.513:.064))<.004)
+      assert.ok(Math.abs((own?b.getX(i)-p.getX(i):b.getZ(i)-p.getZ(i))-(own?.836:.138))<.005)
+      count++
+     }
+     assert.ok(count>0)
+    }
+   }
+  }
+  assert.ok(seen.size>=6,k+' has distinct maker profiles')
+  if(fit)assert.equal(finishGear(fit,k,1).geometry,original)
+ }
+})

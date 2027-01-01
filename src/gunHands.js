@@ -65,15 +65,17 @@ export function gunHand(hold){
   const m=root.children[0]
   if(!m)return
   if(!made.has(hold)){
-   const from=m.geometry,index=from.index.array,map=new Map(),list=[],cut=new Uint16Array(index.length)
-   index.forEach((k,i)=>{let to=map.get(k);if(to==null){to=list.length;map.set(k,to);list.push(k)}cut[i]=to})
-   const g=new T.BufferGeometry()
+   const from=m.geometry,g=new T.BufferGeometry()
    for(const [name,a] of Object.entries(from.attributes)){
-    const size=a.itemSize,array=name==='normal'?new Float32Array(list.length*3):new a.array.constructor(list.length*size)
-    list.forEach((k,i)=>{for(let c=0;c<(name==='normal'?3:size);c++)array[i*(name==='normal'?3:size)+c]=name==='normal'?a.getComponent(k,c):a.array[k*size+c]})
-    g.setAttribute(name,new T.BufferAttribute(array,name==='normal'?3:size,name==='normal'?false:a.normalized))
+    if(name==='position')g.setAttribute(name,a.clone())
+    else if(name==='normal'){
+     const normal=new T.Float32BufferAttribute(new Float32Array(a.count*3),3)
+     for(let i=0;i<a.count;i++)normal.setXYZ(i,a.getX(i),a.getY(i),a.getZ(i))
+     g.setAttribute(name,normal)
+    }else g.setAttribute(name,a)
    }
-   g.setIndex(new T.BufferAttribute(cut,1));bend(g.attributes.position,g.attributes.normal,hold)
+   g.setIndex(from.index)
+   bend(g.attributes.position,g.attributes.normal,hold)
    g.computeBoundingSphere();g.userData.shared=true;made.set(hold,g)
   }
   m.geometry=made.get(hold);m.frustumCulled=false

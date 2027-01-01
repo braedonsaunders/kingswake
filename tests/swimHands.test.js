@@ -70,7 +70,7 @@ test('armour changes follow equipped pieces across every grip, even with the who
   a.dress(p)
   assert.equal(a.plates.visible,kind==='mail')
   assert.equal(a.sleeve.rings.name,'cuff-mail')
-  if(kind!=='mail')assert.equal(a.sleeve.cuff.name,'cuff-'+kind)
+  if(kind!=='mail')assert.equal(a.sleeve.cuff.name,kind==='hide'?'cuff-hide/1':'cuff-'+kind)
  }
  for(const shield of ['targe','heater']){
   p.worn.shield=shield
