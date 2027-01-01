@@ -30,7 +30,8 @@ export function nightBoat(w,time){
 export function trickTarget(entry,at,time,w){
  const {record:r,step}=entry,k=step.trick
  let point=at,radius=step.r,name=step.label
- if(k==='stern'||k==='rope'||k==='lace'){
+ if(k==='scuttle'&&r?.b?.[0]===1)point={...at,x:at.x+10}
+ else if(k==='stern'||k==='rope'||k==='lace'){
   const l=lee(w)
   if(r?.cut){
    point=offset(piling,15,-34);radius=3;name='Dive for the cut sail under the red float'
@@ -58,7 +59,7 @@ export function beam(w,r){
 export const turning=t=>t%8>5.4
 export const pause=t=>t%7>4.2
 export function sweep(w,r,target){
- const diverted=!!r.shade
+ const diverted=!!r.shade||r.short&&pause(w.time)
  return {x:target.x-8,z:target.z,y:2.55,lit:true,
   angle:diverted?-.4:Math.PI/2+1.17*Math.cos(w.time*.89)}
 }
@@ -91,6 +92,22 @@ export function instruction(k,q,w,r,target,step,tool){
   case 'stroke':return pause(t)?'Quiet! Let it glide.':step.frozen?'The sledge bell rings · Pull!':'The ferry rattles · Row!'
   case 'wax':case 'seal':return low!==2?'Lie flat at the edge of the pay table':pause(t)?'Now! Press up through the knot':'Wait for the hammer to stop'
   case 'hymn':return pause(t)?'They draw breath · Hands off':'They sing · Crouch to pull the charge'
+  case 'duel':case 'bind':{
+   const wind=tool!=='sword'?'Draw your sword':t%3>1.8?'Guard now!':'Watch his shoulder'
+   return (k==='duel'?'Surrender · E  |  ':'')+wind+' · '+(r.guards||0)+' / 2'
+  }
+  case 'teeth':return pause(t)?'Missing tooth · Kneel and haul':'One · Two · Three · Wait for the gap'
+  case 'picket':return turning(t)?'He looks this way · Stop':'Keep the light out · Move'
+  case 'oar':return fogAt(t,q.x,q.z).inside>.22?target.name:'Wait for a fog bank before dawn · Listen for the scrape'
+  case 'knock':case 'dim':return turning(t)?target.name:'Kneel with your light out. Wait for his back to turn.'
+  case 'rinse':return pause(t)?'Scrub now · Stay low':'Wait for the sheets to drop'
+  case 'scuttle':
+   if(!isNight(t))return 'Wait for dark to board'
+   if(sight(w,r,q,sweep(w,r,target)))return 'Search lamp · Keep below the rail'
+   return step.frozen?'Lie flat at the scuttle':q.rung?(q.y<.6?'Climb halfway up the rope':'Hold on the rope'):'Surface by the rope'
+  case 'seam':case 'halyard':return turning(t)?target.name:'Wait for him to turn'
+  case 'hoops':case 'count':return pause(t)?'Stay still · Wait for the next count':target.name
+  case 'bung':case 'warp':return pause(t)?target.name:'Wait for slack'
   case 'labels':return turning(t)?'He’s looking away · Kneel by the boots':'Wait for the clerk to turn'
   case 'nets':return low?'Keep still. Watch the bird.':'Crouch behind the nets'
   case 'corks':case 'tags':return turning(t)?'He turns! Stay still.':low?'Keep low. Move now.':'Down! The corks will rattle.'

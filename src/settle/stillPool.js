@@ -1,4 +1,4 @@
-import {piers,northLip,southLip,crossing,crossed} from '../../shared/stillPool.js'
+import {piers,gap,northLip,southLip,crossing,crossed} from '../../shared/stillPool.js'
 import {castHands} from './palm.js'
 import {column,stained,cast} from '../portsGreatWork.js'
 import {lathe} from '../timbers.js'
@@ -128,9 +128,36 @@ function paving(b){
  }
  for(let i=-24;i<=24;i++)b.box('brass',patina,i*.48,-.076,0,.058,.063,.44)
 }
+// The turf has grown over the last pieces of the sill. Keep the loose
+// fragments low enough to step over, on both sides of the lost wall.
+function verge(b,ground){
+ const [gx,gz]=gap
+ for(let i=0;i<39;i++){
+  const x=gx-1.53+.079*i,z=gz-.34+.32*sin(i*73)+.13*cos(i*5)
+  const y=ground(x,z),h=.074+.042*cos(i*3.7)+.029*sin(i*.72)
+  b.round('moss',i%3?0x594932:0x46462c,x,y-.035,z,.16,h+.035,.21,6)
+  if(i%3===1){
+   const m=b.at(x,y+.012,z-.08,i*13)
+   m.round('rock',i%2?ash:0x675a4c,0,0,0,.09+.058*sin(i),.073+h*.42,.125,6)
+  }
+  for(let j=0;j<7;j++){
+   const a=i*83+j*5.1,u=x+.079*sin(a),w=z-.09+.13*cos(a),v=y+.02
+   const dx=.104*cos(a)+.047,dz=.085*sin(a),dy=.14+.119*cos(i*.74)+.115*sin(a)+h
+   const base=[u,v,w],mid=[u+dx*.3,v+dy*.65,w+dz*.3],tip=[u+dx,v+dy,w+dz]
+   const colour=[0x777144,0x444c29,0x9c854c,0x535d32][(i+j)%4]
+   const cut=(p,r)=>[p[0]+r,p[1],p[2]+r*sin(a)]
+   const l=cut(mid,-.009),r=cut(mid,.009)
+   b.face('plain',colour,cut(base,-.014),l,r,cut(base,.014))
+   b.face('plain',colour,l,tip,r)
+   b.face('plain',colour,cut(base,.014),r,l,cut(base,-.014))
+   b.face('plain',colour,r,tip,l)
+  }
+ }
+}
 export function* washhouse(kit){
  const {ground,b,part}=kit
  paving(b)
+ verge(b,ground)
  footings(b)
  for(const {x,z} of piers){
   column(b,'granite',ash,x,z,.42,4.54,{y:-.46,head:salt,foot:ash,band:patina})

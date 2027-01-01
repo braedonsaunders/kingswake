@@ -1,7 +1,7 @@
 import {settled,peoples} from '../shared/peoples.js'
 import {listed} from '../shared/getaway.js'
 import {assaults,scoutNote,within} from '../shared/raids.js'
-import {allegiance,companies,lastFlags,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
+import {relationAtSea,allegiance,companies,lastFlags,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
 import {rationsLeft,foodOutlook} from './townSteps.js'
 import {camps,byRoad} from '../shared/marches.js'
 import {crest} from './bandColours.js'
@@ -191,7 +191,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  function companyPage(h,d,t){
   const {w,p}=g,key=allegiance(w,p),all=w.factions
   if(!all)return ''
-  const live=companies.filter(f=>!all[f.id].gone),ties=f=>all[f.id].ties[key]||{}
+  const live=companies.filter(f=>!all[f.id].gone),ties=f=>relationAtSea(w,p,f.id)
   const client=live.find(f=>ties(f).job?.until>w.time)
   const job=client&&ties(client).job
   const work=j=>(j.op==='rescue'?'Free the captive at ':'Take the payroll at ')+byRoad.get(j.camp).name

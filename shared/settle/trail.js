@@ -1,3 +1,4 @@
+import {crossings,meat} from '../fortyOars.js'
 // The trail of the iron ship, from Still Water to the chain at Narrow Port.
 const moss='“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “Six trips for water. We heard them in there. Tell the watch I’ve told you. They can let the boats through now. '
 const tam='“Tell Annis I’m one,” says Tam. “She’ll be counting. One of them was from Lothalen. Wouldn’t sit near that stone. '
@@ -93,7 +94,7 @@ const listeningStone={
     {do:'ask',who:'thorn.local',
      text:'“I was the drum,” says Jon Brack. His fingers go on tapping the table. He looks at them, and they stop. “I can’t get it out of my hands. We rowed the coal out. Brought the empty tubs in. Third trip a little girl sat in the empty tub. Two guards sat either side. We had no lamps, because the hood didn’t need any. At Narrow Port the chain was down. Middle of the night.” The fingers have started again. “I’ve been through there a hundred times. That chain doesn’t go down by itself.”',
      log:'Jon Brack beat the drum on the coal run. At Narrow Port somebody had lowered the harbour chain for them at night.'},
-    {do:'slay',beast:'irontusk',x:-28348,z:3154,r:60,label:'Slay Iron-Tusk behind the palisade',
+    {do:'slay',beast:'irontusk',x:-28348,z:3154,r:60,label:'Hunt Iron-Tusk or cut venison on Tusk Water pier',or:meat,
      text:'',log:'The bull that kept Tusk Water off its own road is dead. There were runes cut into the antlers, and they were not old.'}
    ],
    reward:{hide:4,food:10,gold:20},after:'“So,” says Lord Thorn. “You ask hard questions and then you stay and help with the meat.” He has one of the broken oars taken down and gives it to you. “Show them that at Narrow Port. Tell them it’s from me, and that I have thirty-nine more.”',next:'elm.chain'},
@@ -102,7 +103,7 @@ const listeningStone={
    ask:'What needed repairing?',
    steps:[
     {do:'ask',who:'elm.local',
-     text:'“I sew for the prison. Shirts, mostly.” Giles Fir goes on sewing. “Twenty-two blankets for the iron ship. Good wool. Somebody told me they’d be going up where it freezes. Small sizes extra. I said, who are they for? They said, cargo.” The thread snaps. “I put a good hem on every one. It was all I could think of.”',
+     text:'“I sew for the prison. Shirts, mostly.” Giles Fir goes on sewing. “Twenty-two blankets for the iron ship. Good wool. Somebody told me they’d be going up where it freezes. Small sizes extra. I said, who are they for? They said, cargo.” The thread snaps. “I put a good hem on every one. It was all I could think of.” He puts a bundle of hems in your hand. “The ends. I keep one off each cut till I’m paid. They counted them out at the last ring on the pier.”',
      log:'Giles Fir sewed twenty-two blankets for the people aboard the iron ship, some of them small.'},
     {do:'ask',who:'elm.court',
      text:'“Coal barges. The chain had to come down to get them under her belly. It’s in the book,” says Lord Alder, and opens it. You know the hand. The empty night in Kit’s book. You look at the line. So does he. It is not his writing. He reads it again, with a finger, like a boy at school, and then he sits down. “I don’t remember that night,” he says. “I have been telling everybody about the repairs. I thought that if I said it often enough I would remember them.”',
@@ -115,11 +116,12 @@ const listeningStone={
       {say:'Tell nobody, and set two people to watch the chain who watch each other.',end:'quiet',
        then:[{do:'ask',who:'elm.market',text:'“Two on the chain now, all night, tied together with a bell cord,” says Nan Plumb. “Nobody will say why. One of them is my nephew.” She wraps something in paper and pushes it over. “That’s for not telling me. I can see you’re not telling me.”',log:'Two people watch the chain at Narrow Port now, and each other. Nobody was told why.'}]}
      ]},
-    {do:'find',x:-13464.8,z:781.2,r:6,label:'Look at the last ring on the pier',
-     text:'A bow of red wool, the smallest one yet. Under it somebody has scratched a duck into the planks with a nail. Coal dust in the fresh cuts. The last barge went out to her here. Beyond that there is only water, forty kilometres of it, and not a light to be seen. Somewhere at the far end it is warm.',
+    {do:'find',x:-13464.8,z:781.2,r:5,work:'hem',label:'Count Giles’s hems at the last ring',winter:'Lift the frozen blanket hems at the last ring',
+     text:'Ten long. Eight middling. Four little. Twenty-two. A thumb fits inside the smallest hem. Tug the loose end and the whole side opens up like a bag. Under the tally cord a bow of red wool, the smallest one yet. Under it somebody has scratched a duck into the planks with a nail. Coal dust in the fresh cuts. The last barge went out to her here. Beyond that there is only water, forty kilometres of it, and not a light to be seen. Somewhere at the far end it is warm.',
      log:'Wren was alive at Narrow Port, and she still had wool. They went out onto the open lake, towards the warm bay at the far end.'}
    ],
-   reward:{gold:40,food:10,cloth:2},after:'Behind you the chain comes up out of the lake, link by link, dripping. You are on the outside of it. The nearest light on the water is the big lamp at Stone Keel, and they say nothing passes there without being counted.',next:'lamp.glass'}
+   reward:{gold:40,food:10,cloth:2},after:'Behind you the chain comes up out of the lake, link by link, dripping. You are on the outside of it. The nearest light on the water is the big lamp at Stone Keel, and they say nothing passes there without being counted.',next:'lamp.glass'},
+  ...crossings
  ]
 }
 // An old ice house on the shore below Lungehold, and what is kept in it now.

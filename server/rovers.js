@@ -1,4 +1,7 @@
 import {warrantSight} from './warrants.js'
+import {musterPoint} from '../shared/clanWars.js'
+import {struck} from './clanWars.js'
+import {helmsman} from './mates.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {rovers,roverById,rigs} from '../shared/rovers.js'
@@ -23,9 +26,9 @@ export function reinforce(e){
  e.rating=rating
 }
 const veteran=s=>s?.active&&s.hp>0&&s.victories>=8&&specs(s).guns>=9
-function launch(world,r,state,i){
- const f=world.w.fleet,q=state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
- const e=vessel(-++f.seq,station(q,i),hull),company=world.factions?.[r.faction]
+function launch(world,r,state,i,at){
+ const f=world.w.fleet,q=at||state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
+ const e=vessel(-++f.seq,at||station(q,i),hull),company=world.factions?.[r.faction]
  Object.assign(e.fit,fit,{crest:'star'})
  if(r.id==='gate')e.fit.battery='basilisk'
  supply(e)
@@ -35,6 +38,7 @@ function launch(world,r,state,i){
  reinforce(e)
  delete state.saved[i]
  f.enemies.push(e)
+ return e
 }
 // A course outlives the models sailing it. Pick a different errand on the
 // water each time, then bring the catch home. No time passes on an empty lake.
@@ -59,13 +63,36 @@ export function musterRovers(world,people,ice,last){
  const {w,atlas}=world,{fleet:f,time}=w
  for(const r of rovers){
   let a=f.hunts[r.id]??={lost:{},saved:{},course:courseOf(r)}
-  const live=f.enemies.filter(e=>e.hunt===r.id)
-  if(a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge}
-  for(const e of live)if(!e.lock&&!near(e,people,2280)){
+  const live=f.enemies.filter(e=>!e.warrant&&e.hunt===r.id),b=f.battle,posts=b?.roster.filter(o=>o.hunt===r.id)
+  if(!posts?.length&&a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge}
+  for(const e of live)if(!e.lock&&(e.battle?!b?.visible:!near(e,people,2280))){
+   if(e.battle&&posts){
+    const o=posts.find(r=>r.post===e.post)
+    o.seen=b.age
+    if(e.battle.saved)o.saved={x:e.x,z:e.z,yaw:e.yaw}
+   }
    a.saved[e.post]={id:e.id,hp:e.hp,rating:e.rating,second:e.second,crew:e.crew,rig:e.rig,mag:e.mag,missing:e.missing||0,haul:e.haul,refit:time+60+range(e,r)/9}
    f.enemies.splice(f.enemies.indexOf(e),1)
   }
   if(w.factions?.[r.faction]?.gone)continue
+  if(posts?.length){
+   if(b.visible&&!b.ice)for(const o of posts){
+    if(o.lost||live.some(e=>e.post===o.post))continue
+    const at=musterPoint(b,o,time-b.start)
+    const e=launch(world,r,a,o.post,at)
+    // A late arrival sees the damage since the last sighting, not
+    // another opening broadside. A boat already towed out stays out.
+    e.battle={side:o.side,slot:o.slot, ...o.saved&&{saved:true}}
+    if(o.saved){Object.assign(e,o.saved);continue}
+    const elapsed=Math.max(0,b.age-Math.max(60,o.seen||0))
+    e.hp=Math.max(1,e.hp-Math.floor(elapsed/13)*(o.slot?22:12))
+    const cut=o.side?o.slot===1:!o.slot
+    if(cut&&b.age>=140&&b.roster.some(r=>r.side!==o.side&&r.slot===(o.side?1:2)&&!r.lost))e.rig=Math.min(e.rig,10)
+    if(b.age>6)e.battle.warned=true
+    if(b.age>60)e.battle.next=time+o.slot*1.6
+   }
+   continue
+  }
   const q=a.course
   if(ice||bearingIce(atlas,q.x,q.z))continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
@@ -91,6 +118,9 @@ export function cruise(world,e,r){
  if(e.free||boardable(e)||e.lock)return
  const at=station(q,e.post),d=range(at,e)
  if(d>25){e.free=true;return}
+ sailStation(e,at,q)
+}
+export function sailStation(e,at,q){
  const x=at.x-e.x,z=at.z-e.z,c=Math.cos(q.yaw),s=Math.sin(q.yaw)
  e.speed=10*(s*x-c*z);e.sway=10*(c*x+s*z);e.turn=10*wrap(q.yaw-e.yaw)
  Object.assign(e,{x:at.x,z:at.z,yaw:q.yaw,anchor:!q.speed,sail:q.speed?2:0,canvas:q.speed?.67:0,tactic:q.speed?'On passage':'Unloading'})
@@ -133,6 +163,7 @@ function grievance(e,key){
 }
 export function provoke(w,e,s){
  if(e.warrant)return
+ if(e.battle)return struck(w,e,w.active.get(helmsman(w,s)))
  if(e.hunt==='assize'&&!smallFry(s)&&!challenged(s))return
  if(s.outsailed)delete s.outsailed[e.hunt||e.name]
  // Returning fire does not invite the rest of the squadron. Firing

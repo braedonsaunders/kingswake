@@ -4,15 +4,15 @@ import {iceHeight} from '../shared/ice.js'
 
 // The wake map has 27 cm pixels on balanced, wider than a hoof. Use one
 // small batch for every passing driver instead. Only upload new marks.
-const capacity=384,life=10
-export function snowTracks(scene,scuff=false){
+const life=24
+export function snowTracks(scene,scuff=false,capacity=1024){
  const plane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
  const ink=new T.MeshBasicMaterial({color:scuff?0x190f0a:0x405064,transparent:true,depthWrite:false})
  const clock=uniform(0),marks=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
  plane.setAttribute('mark',marks)
  ink.kw={key:'footprint',cut:({uv})=>{
   const p=uv.mul(2).sub(1),mark=attribute('mark','vec3'),hoof=mark.y.greaterThan(.5)
-  const fade=smoothstep(3,10,clock.sub(mark.x)).oneMinus()
+  const fade=smoothstep(3,mark.y.lessThan(0).select(life,10),clock.sub(mark.x)).oneMinus()
   const arch=smoothstep(.25,.84,p.y).mul(.7,smoothstep(.22,.6,p.x.abs()).oneMinus()).oneMinus()
   const rim=hoof.select(p.length(),p.x.abs())
   return mark.z.mul(fade,hoof.select(arch,1),smoothstep(.55,1,rim).oneMinus())
@@ -22,29 +22,30 @@ export function snowTracks(scene,scuff=false){
  mesh.count=0;mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
- let cursor=0,last=-Infinity
+ let cursor=0,last=-Infinity,fades=-Infinity
  function put(x,z,yaw,w,d,hoof,alpha,t,y=iceHeight+.005,pitch=0){
   stamp.position.set(x,y,z);stamp.rotation.set(pitch,-yaw,0,'YXZ')
   stamp.scale.set(w,1,d);stamp.updateMatrix()
   mesh.setMatrixAt(cursor,stamp.matrix);mesh.instanceMatrix.addUpdateRange(cursor*16,16)
   marks.setXYZ(cursor,t,hoof,alpha);marks.addUpdateRange(cursor*3,3)
   mesh.count=Math.min(capacity,mesh.count+1);cursor=(cursor+1)%capacity
-  last=t
+  last=t;fades=Math.max(fades,t+(hoof<0?life:10))
  }
  function pass(m,v,t){
   const {x,z}=m.root.position,a=m.yaw
   const p=m.track
   if(!p||Math.hypot(x-p.x,z-p.z)>4){m.track={x,z,a,pace:0,step:0};return}
   const d=Math.hypot(x-p.x,z-p.z)
-  if(d<.25)return
+  const runner=v.kind==='runner'
+  if(d<(runner?.86:.25))return
   const wagon=v.kind==='wagon',horse=v.kind==='horse'
-  if(!horse)for(const k of [-1,1]){
-   const s=k*({wagon:.82,buggy:.72,carriage:.7}[v.kind]||.82)
+  if(!horse)for(const k of runner?[-1,0,1]:[-1,1]){
+   const s=k*({runner:.833,wagon:.82,buggy:.72,carriage:.7}[v.kind]||.82)
    const X=p.x+s*Math.cos(p.a),Z=p.z+s*Math.sin(p.a)
    const u=x+s*Math.cos(a)-X,r=z+s*Math.sin(a)-Z
-   put(X+u*.5,Z+r*.5,Math.atan2(u,-r),wagon?.17:.14,Math.hypot(u,r)+.012,0,.27,t)
+   put(X+u*.5,Z+r*.5,Math.atan2(u,-r),runner?.082:wagon?.17:.14,Math.hypot(u,r)+.012,runner?-1:0,runner?.51:.27,t)
   }
-  if(!wagon){
+  if(!wagon&&!runner){
    const stride=Math.min(.72,.34+Math.abs(v.v)*.04)
    p.pace+=d
    while(p.pace>=stride){
@@ -67,7 +68,7 @@ export function snowTracks(scene,scuff=false){
  }
  function finish(t){
   clock.value=t
-  mesh.visible=t-last<life
+  mesh.visible=t<fades
   if(!mesh.visible)mesh.count=cursor=0
   if(t===last)mesh.instanceMatrix.needsUpdate=marks.needsUpdate=true
  }
@@ -85,5 +86,5 @@ export function snowTracks(scene,scuff=false){
   }
   foot={x,y,z,side}
  }
- return {pass,skid,walk,finish,put}
+ return {mesh,pass,skid,walk,finish,put}
 }

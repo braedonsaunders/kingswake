@@ -1,3 +1,4 @@
+import {insideDock} from './dryDock.js'
 import {northWindows} from './stillReflection.js'
 import {packedSnow} from './landSnow.js'
 import * as T from 'three/webgpu'
@@ -79,7 +80,7 @@ export function sheetMaterial(u,own){
   // Farther off than the tiles reach there is only the white.
   const known=sub(1,smoothstep(7300,8200,range)).toVar()
   here.assign(mix(vec4(40,.42,0,1),here,known))
-  If(here.w.lessThan(.25),()=>{
+  If(here.w.lessThan(.25).or(insideDock(rel)),()=>{
    Discard()
   })
   const base=iceLevel.sub(here.y).sub(iceThaw.mul(.56,here.z)).toVar(),cold=clamp(base.add(.16).div(.14),0,1).toVar()
@@ -199,6 +200,20 @@ export function sheetMaterial(u,own){
    const w=add(.02,mul(.2,pair).mul(t2.g)).toVar()
    const seam=sub(1,smoothstep(w,w.add(.05).add(px.mul(.7)),rim.add(mul(.34,t2.b.sub(.5))))).toVar()
    skin.assign(mix(skin,mix(vec3(.3,.375,.42),white.mul(.98),smoothstep(.42,.56,t2.r)),seam.mul(shown,.62).mul(sharp).mul(min(1,div(.3,max(px,.05))))))
+  })
+  // The same pressure ridge and its drift as the runners feel (iceRig).
+  // Put a narrow blue shadow under the lip, fading into the distant sheet.
+  If(range.lessThan(240).and(holds),()=>{
+   const p=vec2(at).add(f).mul(plateSize).toVar()
+   const along=dot(p,vec2(.021,.015)).toVar(),across=dot(p,vec2(-.032,.044))
+   const wave=sin(across.add(sin(along.mul(1.83)).mul(.54)).add(sin(p.x.mul(.18)).mul(.14))).toVar()
+   const bank=sin(along).toVar(),fade=smoothstep(130,240,range).oneMinus()
+   const ridge=smoothstep(.32,.46,bank).mul(smoothstep(.04,.1,abs(wave)).oneMinus(),fade)
+   const drift=smoothstep(.09,.28,bank).mul(smoothstep(.08,.22,abs(wave.sub(.21))).oneMinus(),fade)
+   skin.assign(mix(skin,white,drift.mul(.77)))
+   skin.assign(mix(skin,mix(vec3(.22,.31,.38),white,smoothstep(-.041,.023,wave.add(t2.b.sub(.5).mul(.061)))),ridge.mul(.84)))
+   tilt.addAssign(vec2(-.22,.31).mul(ridge,wave.mul(14)))
+   skin.assign(mix(skin,clear.mul(.81),smoothstep(.1,.17,strength).oneMinus().mul(fade,.6)))
   })
   // Water has washed up over the edge and frozen there.
   If(lip.lessThan(3),()=>{

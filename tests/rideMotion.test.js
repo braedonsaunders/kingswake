@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {followRide} from '../src/rideMotion.js'
-for(const [kind,speed] of Object.entries({horse:13,buggy:10.5,carriage:9.4,wagon:24}))test(kind+' coasts, waits and recovers without a jump after a stalled report',()=>{
+for(const [kind,speed] of Object.entries({runner:18.78,horse:13,buggy:10.5,carriage:9.4,wagon:24}))test(kind+' coasts, waits and recovers without a jump after a stalled report',()=>{
  const a={x:0,y:0,z:0,yaw:0,pitch:0,roll:0},m={at:a},v={...a,kind,v:speed,turn:0}
  const dt=1/60
  for(let i=0;i<720;i++){

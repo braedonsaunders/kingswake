@@ -1,3 +1,4 @@
+import {hutFloors} from '../shared/iceRig.js'
 import * as T from 'three'
 import {furniture,limit,storeysOf} from '../shared/workshop.js'
 import {panelHearths} from '../shared/cookFire.js'
@@ -83,7 +84,7 @@ export function drawFurniture(g){
   }
   // What is being carried to another place has left the one it had.
   const move=g.mode==='survey'&&g.survey.room?.from==='move'?g.survey.room:null,carried=move?.id,hand=move?.home
-  for(const b of g.w.province.builds){
+  for(const b of [...g.w.province.builds,...hutFloors(g.w.province)]){
    const dx=b.x-eye.x,dz=b.z-eye.z
    const mine=Number.isFinite(b.mine)
    if(dx*dx+dz*dz>3600||mine&&Math.abs(b.y-eye.y)>36)continue

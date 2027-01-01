@@ -1,3 +1,4 @@
+import {jollyId} from './shipTrades.js'
 import {angle,swing,gap} from './swing.js'
 import {roomKeys,lockers,extents,furnitureCollision,furniture,atStation,placementError,usable} from './workshop.js'
 import {hulls,offset} from './navy.js'
@@ -336,7 +337,7 @@ export function prizeChest(e,d){
 
 // A swimmer can climb a line on either side, including aft of amidships.
 export function ladderSide(s,q){
- if(!s?.active||!q?.swim||s.lost||s.pilotage||s.board||Math.abs(s.speed)>2.6)return 0
+ if(!s?.active||!(q?.swim||s.anchor&&q?.row&&q.row===jollyId(s))||s.lost||s.pilotage||s.board||Math.abs(s.speed)>2.6)return 0
  const local=shipLocal(s,{...q,aboard:true}),f=form(s.hull)
  if(abs(local.z)>f.half+2.8||abs(local.x)>f.width(max(-1,min(1,local.z/f.half)))+3.4)return 0
  return local.x<0?-1:1

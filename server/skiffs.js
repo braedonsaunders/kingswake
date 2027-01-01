@@ -1,3 +1,12 @@
+import {jollyId,readyToLower,alongside} from '../shared/shipTrades.js'
+import {specs,offset} from '../shared/navy.js'
+import {barriers,touching} from '../shared/fending.js'
+import {dutyOf} from '../shared/stations.js'
+import {moored} from './flotilla.js'
+import {clearToLower} from './navy.js'
+import {loanBoats,punt} from '../shared/longSlip.js'
+import {rankOf} from '../shared/orders.js'
+import {house} from '../shared/driftingHouse.js'
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {snapper,dryHeight,floats} from '../shared/skiffs.js'
@@ -28,9 +37,68 @@ function sit(world,p,id,s,seat){
  if(!seat||!armedAtOars(world.w,p))p.guard=p.aim=false
 }
 export function leaveSkiff(p){if(p.travel?.row){delete p.travel.row;delete p.travel.seat}}
+function embark(world,p,id,s,crew){
+ const q=p.travel,all=skiffs(world),now=world.w.time,chart=world.atlas,notify=t=>world.msg(t,'',p.id)
+ const seat=crew.some(o=>!o.travel.seat)?1:0
+ all[id]??={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{}),...(s.cave?{cave:s.cave}:{})}
+ if(!crew.length)all[id].v=all[id].l=all[id].r=0
+ sit(world,p,id,all[id],seat);q.yaw=s.yaw;q.pitch=-.12;holdTool(p,'hands')
+ p.walkAt=now;p.rowCredit=2;p.district=townAt(chart,q.x,q.z)?.port.id||''
+ if(!seat&&!p.rowed){p.rowed=1}
+ if(!seat&&p.district&&!s.cave&&!s.y&&!bearingIce(chart,s.x,s.z)){
+  const off=spotOn(s,1200,0)
+  if(seaAt(off.x,off.z,now).height>.85&&(!p.firstWatch||firstCrossing(off.x,off.z)>.85))
+   notify('Dockhand  ·  Whitecaps past the point. Keep the islands on your windward side.')
+ }
+ return send(world,p,{skiff:{op:'in',id,seat}})
+}
+function lowerSpot(world,s){
+ const land=world.w.province,chart=world.atlas,h=specs(s)
+ const walls=barriers(chart,s,h.L+6,land.builds,moored(world,s,true))
+ for(const z of [0,h.L*.21,-h.L*.21])for(const side of [-1,1]){
+  const at={...offset(s,side*(h.B/2+1.74),z),y:0,yaw:s.yaw}
+  if(!floats(chart,land,at)||touching(walls,at,hull,at.yaw,.12))continue
+  if([0,2,-2].some(d=>{const q=offset(at,0,d);return bearingIce(chart,q.x,q.z)}))continue
+  if(near(chart,land,at,4.7).length)continue
+  return at
+ }
+}
+export function recoverBoat(world,s){
+ const id=jollyId(s),v=world.w.province
+ if(!id||!v.skiffs?.[id])return true
+ if(others(world,id).length||v.damageAtSea?.['r'+id]?.sunk!=null)return false
+ delete v.skiffs[id]
+ return true
+}
+function fromRail(world,p,a){
+ const s=p.ship,id=jollyId(s),v=world.w.province,now=world.w.time,notify=text=>world.msg(text,'',p.id)
+ if(!id||a.id!==id||p.travel||p.resting||p.fishing||p.soar||dutyOf(s,p.id)||!readyToLower(s))return notify('Bring her to a stop at anchor and leave your station first.')
+ if(s.boundUntil>now||v.damageAtSea?.['r'+id]?.sunk!=null)return notify('The boat cannot go out just now.')
+ if(!clearToLower(world,s))return notify('Lose the pursuit before lowering a boat.')
+ const all=skiffs(world),crew=others(world,id,p)
+ if(a.op==='recover'){
+  if(!all[id])return
+  return notify(recoverBoat(world,s)?'Jolly boat back in her chocks.':'Wait for everyone to step out of the boat.')
+ }
+ if(a.op==='lower'){
+  if(all[id])return notify('The jolly boat is already in the water.')
+  const at=lowerSpot(world,s)
+  if(!at)return notify('No room alongside. Try open water clear of the ice.')
+  all[id]={...at,at:now,v:0,l:0,r:0,of:s.id}
+  world.emit({type:'skiff',op:'launch',id,x:at.x,z:at.z,by:p.id})
+ }
+ const boat=all[id]
+ if(!boat||!alongside(s,boat)||Math.abs(boat.v)>2)return notify('Bring the jolly boat alongside first.')
+ if(crew.length>=seats.length)return notify('She is full.')
+ delete p.yardFrom
+ p.atYard=false;p.travel={steps:0}
+ return embark(world,p,id,boat,crew)
+}
 export function skiffAction(world,p,a){
  const q=p.travel,land=world.w.province,chart=world.atlas,now=world.w.time,notify=t=>world.msg(t,'',p.id)
- if(!q||p.hp<=0||p.down||p.flight||q.deck)return
+ if(p.hp<=0||p.down||p.flight)return
+ if(a.op==='lower'||a.op==='joinBoat'||a.op==='recover')return fromRail(world,p,a)
+ if(!q||q.deck)return
  const all=skiffs(world)
  if(a.op==='move')return q.row&&!q.seat?move(world,p,a):undefined
  if(a.op==='tie'||a.op==='untie'){
@@ -60,18 +128,7 @@ export function skiffAction(world,p,a){
   if(!s||!reachable(s,q))return
   const crew=others(world,a.id,p);if(crew.length>=seats.length)return notify('She is full')
   if(roadThreat(world.w,q)&&!q.swim&&distance(s,q)>2.6)return
-  const seat=crew.some(o=>!o.travel.seat)?1:0
-  all[a.id]??={x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,v:0,l:0,r:0,at:now,...(s.of?{of:s.of}:{}),...(s.cave?{cave:s.cave}:{})}
-  if(!crew.length)all[a.id].v=all[a.id].l=all[a.id].r=0
-  sit(world,p,a.id,all[a.id],seat);q.yaw=s.yaw;q.pitch=-.12;holdTool(p,'hands')
-  p.walkAt=now;p.rowCredit=2;p.district=townAt(chart,q.x,q.z)?.port.id||''
-  if(!seat&&!p.rowed){p.rowed=1}
-  if(!seat&&p.district&&!s.cave&&!s.y&&!bearingIce(chart,s.x,s.z)){
-   const off=spotOn(s,1200,0)
-   if(seaAt(off.x,off.z,now).height>.85&&(!p.firstWatch||firstCrossing(off.x,off.z)>.85))
-    notify('Dockhand  ·  Whitecaps past the point. Keep the islands on your windward side.')
-  }
-  return send(world,p,{skiff:{op:'in',id:a.id,seat}})
+  return embark(world,p,a.id,s,crew)
  }
  if(a.op==='leave'){
   if(!q.row)return
@@ -181,6 +238,17 @@ export function tickSkiffs(world){
   // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
   if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
   else{
+   const tied=s.tied?.site===house&&!q.seat
+   const covered=tied&&rankOf(p,'redwake')>=3&&p.jobs.done['red.table']?.e!=='confess'
+   if(tied&&!covered)delete s.tied.covered
+   if(covered){
+    if(!s.tied.covered){
+     s.tied.covered=true
+     world.msg('The hidden berth · Under cover. The hands bail you dry.','',p.id)
+    }
+    s.bilge=0
+    s.quietUntil=now+.4
+   }
    if(awake(p,'deepcurrent',now))s.quietUntil=now+.4
    occupied.set(s,occupied.get(s)||!!p.firstWatch)
    if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}
@@ -198,7 +266,7 @@ export function tickSkiffs(world){
   if(s.v){s.v=0;s.l=s.r=0}
   const home=slipOf(world.atlas,id),afar=![...world.active.values()].some(p=>{const o=p.travel||p.ship;return o&&distance(o,s)<220})
   if(!home)delete all[id]
-  else if(afar&&now-s.at>keep||distance(home,s)<.3&&now-s.at>30)delete all[id]
+  else if(!loanBoats.includes(id)&&(afar&&now-s.at>keep||distance(home,s)<.3&&now-s.at>30))delete all[id]
  }
 }
 // Keep the forecast with the occupied boat. An empty night
@@ -246,5 +314,5 @@ export function weatherSkiff(world,s,first,due=true){
   const side=Math.abs(Math.sin(s.yaw-s.downwind))
   if(s.sea>.76)s.bilge=Math.min(100,(s.bilge||0)+Math.round((s.sea-.76)*(6+side*6)))
  }
- if(s.bilge&&s.sea<.43&&!(s.heaveAt>time-18))s.bilge=Math.max(0,s.bilge-1)
+ if(s!==world.w.province?.skiffs?.[punt]&&s.bilge&&s.sea<.43&&!(s.heaveAt>time-18))s.bilge=Math.max(0,s.bilge-1)
 }

@@ -98,6 +98,9 @@ export function pigments(){
  weave.name='Port · homespun'
  weave.kw={...wind('homespun',clock,washing),colour:homespun}
  linen.name='Port · washing'
+ // Three leaves custom defines behind on a standard material clone.
+ // The shared scan stores roughness in alpha and its normal in red and alpha.
+ linen.defines={...palette.canvas.defines}
  linen.kw={...palette.canvas.kw,...wind('port washing',clock,washing)}
  palette.boardwood=skin(new T.MeshStandardMaterial({vertexColors:true}),'planks',
   {unit:[2.75,1.52],tone:[.58,.53,.43],own:.08,bump:.24})

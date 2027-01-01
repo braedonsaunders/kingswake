@@ -1,7 +1,7 @@
 import {build,park} from './flotilla.js'
 import {design} from '../shared/navy.js'
 import {muster,officer,companyLimit,learn,roles} from '../shared/officers.js'
-import {jobById} from '../shared/jobs.js'
+import {jobById,ready} from '../shared/jobs.js'
 import {shelveJobs,resumeJobs} from './jobs.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {pay} from './goods.js'
@@ -21,9 +21,16 @@ export function join(world,p,id,atone=false){
  const entry=(book.orders??={})[id]??={standing:0}
  entry.state='joined'
  if(entry.held)resumeJobs(world,p,id)
+ if(id==='tidecallers'&&!book.track)nextLesson(book)
  book.rev++
  world.msg(order.name+' · '+order.ranks[rankOf(p,id)-1].name,'success',p.id)
  return true
+}
+
+// The compass can point to a speaker before the player accepts the work.
+export function nextLesson(book){
+ const id=orders.tidecallers.quests.find(k=>!book.done[k])
+ if(id&&(book.open[id]||ready(jobById(id),book)))book.track=id
 }
 
 export function leave(world,p,id,expelled=false){
@@ -92,6 +99,12 @@ export function credit(world,p,id){
  if(rank>old){
   if(id==='cutwardens'&&rank===4)reliefBoat(world,p)
   if(id==='cutwardens'&&rank===5)volunteer(world,p)
+  if(id==='redwake'&&rank===5){
+   const lead=p.own||p.ship,ship=[lead,...p.ships||[]].find(s=>s&&!s.officers?.boarding)
+   if(ship)muster(ship).boarding=officer('The deaf gunner','human','Redwake')
+   else if(lead)learn(lead,'boarding',70)
+   world.msg(ship?'The gunner takes the boarding watch on '+ship.name+'.':'The gunner drills your boarding master.','canvas',p.id)
+  }
   const r=orders[id].ranks[rank-1]
   if(r.keep&&!p.keeps.includes(r.keep)){p.keeps.push(r.keep);tell(world,p)}
   world.msg(orders[id].name+' · '+r.name+' · '+r.gives,'success',p.id)

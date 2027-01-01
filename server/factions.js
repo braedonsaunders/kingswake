@@ -1,4 +1,4 @@
-import {factions,companies,lastFlags,allegiance,terms,between,commission} from '../shared/factions.js'
+import {relationAtSea,factions,companies,lastFlags,allegiance,terms,between,commission} from '../shared/factions.js'
 import {camps} from '../shared/marches.js'
 import {toRoad} from '../shared/roads.js'
 import {DAY} from '../shared/holds.js'
@@ -9,7 +9,7 @@ const districts=new Map(companies.map(f=>[f.id,camps.filter(c=>c.faction===f.id)
 const relation=(w,p,s)=>s.ties[allegiance(w,p)]??={mood:0,step:0}
 const bound=n=>min(100,max(0,n))
 function standing(world,p,id){
- const {w}=world,s=w.factions[id],r=p&&s?.ties?.[allegiance(w,p)]
+ const {w}=world,s=w.factions[id],r=p&&relationAtSea(w,p,id)
  return {mood:r?.mood||0,ally:!!r?.ally,gone:!!s?.gone,truce:r?.truce||0,grudge:r?.grudge||0,job:r?.job?.until>w.time?r.job:undefined}
 }
 export function initFactions(world){
@@ -340,7 +340,7 @@ export function bargain(world,p,c,a){
   if(!pay(account,{gold:terms.bribe}))return say('The store is short.')
   factionEvent(world,p,id,'pay');r.grudge=0;r.truce=w.time+DAY
  }else if(a.say==='ally'){
-  if(r.ally||r.mood<terms.pact)return
+  if(r.ally||standing(world,p,id).mood<terms.pact)return
   r.ally=true;r.grudge=0
   delete rival.ties[allegiance(w,p)]?.ally
  }else if(a.say==='tip'){

@@ -187,7 +187,7 @@ export const quests=[
   ],'Running Stitch learned.',{requires:['tide.walkers'],rank:4}),
  job('stair',hess,'The school below the stair',
   'I’ve been to see a man about buying a school. He says he can let me have it very reasonably if I’ll take the pupils as well.\n\nThe school has been under water for a thousand years.\n\nDive to the bell in the gap between the stones. On a foggy night the old Warden will answer it.',[
-   {do:'slay',beast:'drowned',x:24200,z:-3289,r:40,label:'Ring the submerged bell on a foggy night · dive at flood, throw at ebb',log:'The rising hand has gone back under the stair.'},
+   {do:'slay',beast:'drowned',x:24200,z:-3289,r:40,label:'Ring the submerged bell in night fog',log:'The rising hand has gone back under the stair.'},
    lesson(null,[24204,-3290],6,'When the ring rises, cast Sounding over the desks','sound',[24200,-3294,4],'Six rows of desks. The first row is very low.'),
    lesson(null,[24200,-3294],3.5,'Dive to the front row','dive',null,'Every desk has a hollow for a left hand. My little finger fits the crooked one.'),
    lesson(null,[24204,-3290],5,'Weak Restoration, then Standing Watch on the stone','watch',[24204,-3290,4],'A little of my strength goes into the stone. On the slate below, a figure changes.'),
@@ -227,10 +227,10 @@ export const quests=[
      {say:'Two keepers. One sends, the other calls home.',end:'pair',after:'She takes a pair of scissors to the coat. She leaves a pocket in each half.'}]}
   ],'Homeward learned. Hess has found a tender at the old scow.',{requires:['tide.mould'],rank:4}),
  job('tender',hess,'The sick ship',
-  'I have had my reply. A boatload of patients. Each is entered on the manifest by weight.\n\nShe puts in at the old scow after dark. Quiet the gangplank. The clamp is between the two beds. There are men on the bank who will be very anxious to keep it shut.',[
+  'I have had my reply. A boatload of patients. Each is entered on the manifest by weight.\n\nShe’s alongside the old scow. Go in after dark, or give the watch a little smoke to look at. Quiet the gangplank. The clamp is between the two beds. There are men on the bank who will be very anxious to keep it shut.',[
    {...ask(tern,'When the cord lights up, get your hand under it. Unclasp. Then get off. They’ve got a man watching for the light.','Tern showed me the way aboard.'),
     memory:{id:'tide.walkers',stay:'She’s made up a bed for you. Second one in. You can go aboard with the linen.',path:'There’s a heel mark cut under the bow. Go up by the foot of the bed. She’ll be on the other side.'}},
-   lesson('stop-barge-keel',[8,21],5,'After dark · Hush on the gangplank','hush',[8,24,1.6],'Nobody on the bank heard my step.'),
+   lesson('stop-barge-keel',[8,21],5,'Under smoke or after dark · Hush on the gangplank','hush',[8,24,1.6],'Nobody on the bank heard my step.'),
    {...lesson('stop-barge-keel',[8,27.5],2.1,'Board the tender between the beds','board',null,'Both women are awake. Neither has a hand free.'),
     ifDone:{id:'tide.walkers',end:'path',other:lesson('stop-barge-keel',[6.9,26],1.06,'Board by the heel marks at the foot of the bed','board',null,'A heel taps once on the boards. The other woman answers.')}},
    lesson('stop-barge-keel',[8,27.5],3,'Unclasp the lit cord','unclasp',[8,29,1.2],'A white stroke goes in. On the way back it takes the light out of every lamp it passes.'),

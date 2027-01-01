@@ -1,3 +1,4 @@
+import {insideDock} from './dryDock.js'
 import {northWindows} from './stillReflection.js'
 import * as T from 'three/webgpu'
 import {attribute,cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
@@ -541,6 +542,7 @@ export function lakeMaterial(u,quality,cast){
  const lake=Fn(()=>{
   const result=vec4(0).toVar()
   const p=relative.xz.toVar()
+  If(insideDock(p),()=>{Discard()})
   If(sternRoom.x.greaterThan(0),()=>{
    const q=intoHold.mul(vec4(relative,1)).xyz.toVar()
    const inside=abs(q.x).lessThan(hold.x).and(q.z.greaterThan(hold.y)).and(q.z.lessThan(hold.z))

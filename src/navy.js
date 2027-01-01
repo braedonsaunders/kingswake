@@ -1,3 +1,6 @@
+import {iceLanding} from '../shared/navy.js'
+import {boatOffer} from './jolly.js'
+import {battleOffer} from '../shared/clanWars.js'
 import {powderLearned} from '../shared/shipTrades.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {holdFor} from './pad.js'
@@ -279,7 +282,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
-    if(now.op==='post')return act('post',{id:now.id})
+    if(now.op==='post'||now.op==='war')return act(now.op,{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
@@ -1196,6 +1199,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
   if(s.lift||s.ballast)return s.mast&&s.mast!=='storm'?{op:'land',text:'Take the ladder down'}:undefined
+  const war=mine()&&battleOffer(g.w.fleet,g.p)
+  if(war)return war
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const work=g.jobs?.rail?.()
   if(work)return work
@@ -1204,8 +1209,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
    return {op:'post',id:post.id,text:'Make fast at '+post.name}
   }
-  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
+  const prompt=helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
+  if(!prompt||prompt.op==='land'&&!iceLanding(chart,s)&&!putting){
+   const launch=boatOffer(g)
+   if(launch)return launch
+  }
+  return prompt
  }
  const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
@@ -1438,7 +1448,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const [ex,,ez]=gunEye(q.hull,deck.job,deck.pos,deck.station),rel=wrap(aim.yaw-q.yaw)
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
-   mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people);mark.q=q
+   mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people,g.w.province.skiffs);mark.q=q
    if(q.raidFit&&!q.post||q.hoist||mark.model.signal)signal(mark.model,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
   }

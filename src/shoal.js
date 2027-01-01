@@ -220,7 +220,9 @@ export function shoalMarks(scene,chart,g,palette){
   if(!q||hypot(target.x-q.x,target.z-q.z)>max(92,target.r+50))return
   // A port can hold a story scene and a local mark. Construct only the
   // tracked scene in range, otherwise the nearest one.
-  const distance=g.p.jobs.track===e.id?-1:hypot(target.x-q.x,target.z-q.z)
+  const gap=hypot(target.x-q.x,target.z-q.z)
+  if(e.step.trick==='duel'&&gap>target.r)return
+  const distance=e.step.trick==='duel'?-2:g.p.jobs.track===e.id?-1:gap
   if(!pick||distance<pick.distance)pick={e,target,distance}
  }
  function show({e,target}){

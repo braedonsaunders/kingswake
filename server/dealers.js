@@ -75,7 +75,7 @@ export function dealerAction(world,p,a){
   return done({op:'bought',id:v.id,name:o.name,kind:o.kind,cost:o.cost})
  }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
+ if(!v||v.kind==='runner'||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
  const what=v.name||machines[v.kind].name
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+fee+' crowns.','money')
@@ -121,6 +121,14 @@ export function clearWalkers(world,v,to){
 const layout=6
 export function initDealers(world,saved){
  const land=world.w.province
+ // Old saves can already be on this road layout. Check the new yard
+ // independently without re-seating every other settlement or vehicle.
+ if(saved&&!land.longSlip){
+  const s=siteById.get('long-slip')
+  if(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||land.holds?.some(h=>hypot(h.x-s.x,h.z-s.z)<120))
+   land.wayGone=[...new Set([...(land.wayGone||[]),s.id])]
+ }
+ land.longSlip=true
  if(saved&&land.roadside!==layout){
   const lost=sites.filter(s=>s.way&&(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||(land.holds||[]).some(h=>hypot(h.x-s.x,h.z-s.z)<120))).map(s=>s.id)
   if(lost.length)land.wayGone=[...new Set([...(land.wayGone||[]),...lost])]

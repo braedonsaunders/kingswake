@@ -1,3 +1,4 @@
+import {carryingBaby} from './oarWork.js'
 import * as T from 'three'
 import {makeHands} from './hands.js'
 import {makeSwimHands} from './swimHands.js'
@@ -84,7 +85,10 @@ export async function viewport(game,lost){
   if(game.p.waking!=null&&!game.conjuring)return null
   let own,stroke
   if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
-  else{
+  else if(carryingBaby(game)){
+   own=carrying??=makeArmful((hands??=makeHands()).arm,game.sites.palette)
+   carrying.update(game,innerWidth/innerHeight,'cradle')
+  }else{
    hands??=makeHands()
    // In a boat one has the whole of oneself. See ownBody.js.
    if(!game.conjuring&&(game.walker?.ride||game.walker?.row&&!game.skiffs?.armed())||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
