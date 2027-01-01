@@ -1,13 +1,11 @@
 import {roadLines} from '../shared/roads.js'
-import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {vehicle} from '../shared/transport.js'
 import {journeys,station,placement,travelling} from '../shared/wayfarers.js'
-import {sites} from '../shared/sites.js'
 import {villagePoses} from '../shared/villager.js'
-import {toWorld} from '../shared/sites.js'
+import {sites,toWorld} from '../shared/sites.js'
 import {reach} from '../shared/fling.js'
 const {hypot,sin,cos,atan2,abs}=Math
 function behind(kind,at,yaw,v,gap=9){
@@ -66,12 +64,13 @@ test('a traveller on the road is thrown clear of the car that is still on top of
  assert(hypot(hit.x-hit.from[0],hit.z-hit.from[2])>4)
  assert.equal(w.w.roadBook[j.id].hp,0)
 })
-test('a villager run down lies where they were thrown, and the village knows who did it',{skip:few(1)},()=>{
- const s=sites.find(s=>s.id==='shanty-bay');assert(s)
+test('a villager run down lies where they were thrown, and the village knows who did it',()=>{
  const w=new World(),p=w.add('rowan','Rowan');p.shipless=false
  w.w.time=12*100-620+2400
- const who=[...villagePoses(s,w.w)].filter(([,q])=>!q.hidden&&!q.indoors)
- assert(who.length>3)
+ const outside=s=>[...villagePoses(s,w.w)].filter(([,q])=>!q.hidden&&!q.indoors)
+ const s=sites.find(s=>s.settle&&!s.settle.floating&&!s.settle.ruin&&outside(s).length>3)
+ assert(s,'a settlement with people out on the street')
+ const who=outside(s)
  let tried=0
  for(const [id,q] of who){
   const at=toWorld(s,q.x,q.z)
@@ -87,7 +86,7 @@ test('a villager run down lies where they were thrown, and the village knows who
   if(tried>=3)break
  }
  assert(tried>=1)
- const cases=Object.entries(w.w.province.casualties||{}).filter(([k,c])=>k.startsWith('shanty-bay.')&&c.back)
+ const cases=Object.entries(w.w.province.casualties||{}).filter(([k,c])=>k.startsWith(s.id+'.')&&c.back)
  assert(cases.length>=1,'nobody was hurt')
  assert(w.w.province.bodies.length>=1,'somebody lies there')
  assert(p.justice?.level>=1,'and it is known')
