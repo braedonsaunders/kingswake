@@ -85,3 +85,17 @@ test('what nobody can see yet is prepared only when it turns up, or in quiet mom
  assert.ok(slow.made.includes('bear')&&!slow.made.includes('balloon'))
  assert.ok(!slow.turns.promote('bear'))
 })
+
+test('behind the loading screen the longest shaders go first, in play the first to be asked for',async()=>{
+ for(const loading of [true,false]){
+  const went=[],open=[];let held=true
+  const device={createShaderModule:({code})=>({code}),createRenderPipelineAsync:what=>new Promise(done=>{went.push(what.label);open.push(done)})}
+  takeTurns(device,()=>loading&&!held,4)
+  const module=n=>device.createShaderModule({code:'x'.repeat(n)})
+  const all=[10,20,500,30,900,40].map((n,i)=>device.createRenderPipelineAsync({label:'p'+i,vertex:{module:module(5)},fragment:i?{module:module(n)}:undefined}))
+  held=false
+  while(open.length){open.shift()();await rest()}
+  await Promise.all(all)
+  assert.deepEqual(went,loading?['p0','p1','p4','p2','p5','p3']:['p0','p1','p2','p3','p4','p5'])
+ }
+})
