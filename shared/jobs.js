@@ -1,3 +1,4 @@
+import {sundayAt,deckY} from './longSlip.js'
 import {calendar} from './season.js'
 import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
@@ -450,6 +451,10 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  if(!step){
   const g=resolvePerson(job.giver,job._place,time,false,w)
   return speakerTarget(g,'giver')
+ }
+ if(step.onSunday){
+  const pose=sundayAt(time,w)
+  return {...movingToWorld(step.x,step.z,pose),y:deckY+pose.y,area:'Sunday · High gallery',name:step.label,r:step.r,kind:step.do}
  }
  if(step.trace)return patternTarget(step,time,w)
  if(step.do==='settle')return null

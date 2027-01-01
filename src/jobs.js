@@ -553,7 +553,7 @@ export function makeJobMarks(scene,chart,g,palette){
    const e=readJob(id,b,true);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(e.job.order==='redwake'&&e.step.do==='choose'&&tgt)tricks.draw(e,tgt)
-   if(e.job.order==='wakewrights'&&tgt&&(e.step.trace||e.step.split||e.step.rig||e.step.do==='clear'&&e.job.steps[e.index+1]?.ice?.rig||e.id==='sunday.knocks'&&e.index<4))tricks.draw(e,tgt)
+   if(e.job.order==='wakewrights'&&tgt&&(e.step.mould!=null||e.step.trace||e.step.split||e.step.rig||e.step.do==='clear'&&e.job.steps[e.index+1]?.ice?.rig||e.id==='sunday.knocks'&&e.index<4))tricks.draw(e,tgt)
    if(e.step.trick&&tgt){tricks.draw(e,tgt);continue}
    if(tgt?.personKey)targets.add(tgt.personKey)
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue

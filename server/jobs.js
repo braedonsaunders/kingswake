@@ -1,7 +1,7 @@
 import {slipOf} from '../shared/skiffs.js'
 import {hasPrint} from '../shared/slipPatterns.js'
 import {traceAt,atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
-import {slip,testBoat,hullStage,spareNote} from '../shared/longSlip.js'
+import {planks,slip,testBoat,hullStage,spareNote} from '../shared/longSlip.js'
 import {frozenFields} from '../shared/season.js'
 import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
@@ -86,7 +86,11 @@ export function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
 export function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
+ // A later subscription adds to the same yard, even when another
+ // family installed the first pattern and chose the other payment.
+ if(key==='sunday.launch')world.w.province.sites.state['long-slip.'+end]=true
  if(change.sunday&&store.changes[key])return
+ if(key==='sunday.feet')world.w.province.sites.state[planks]=true
  store.changes[key]={...(typeof change==='object'?change:{value:change}),place,by,end}
  if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
@@ -522,6 +526,7 @@ function abreast(world,p,id,rec,step){
   if(id==='corkwater.line'&&rec.s===5&&r.supper!==3)return false
   // A berth in the same skiff, or both hands at the same pillow. The
   // other pillow is only 36 metres away, inside the usual sharing radius.
+  if(step.onSunday)return o.travel?.rideSite?.id==='sunday'&&readJob(id,o.jobs)?.step===step
   if(step.work){
    // One may handle both signals or a companion can take the second.
    // Only witnesses at the same task share progress. Answers stay personal.
@@ -1100,6 +1105,10 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   if(id==='sunday.weight'&&rec.s===5&&p.travel&&hypot(p.travel.x-slip.x+8.2,p.travel.z-slip.z-84)<9){
+    const state=w.province.sites.state
+    if(!(state['long-slip.witness']?.until>w.time+3))state['long-slip.witness']={who:rec.b[0]?'kee':'doss',until:w.time+10}
+   }
    if(id==='sunday.proof'&&rec.s>=3&&rec.s<=5&&p.travel&&hypot(p.travel.x-slip.x-testBoat.x,p.travel.z-slip.z-testBoat.z)<12){
     const state=w.province.sites.state
     if(!(state['long-slip.proof']>w.time+3))state['long-slip.proof']=w.time+10
@@ -1123,7 +1132,7 @@ export function tickJobs(world){
      if(frozenFields(viewOf(world,p)?.w||w))return true
      if(step.trace){
       const f=w.fleet,r=f.hunts?.[step.trace]
-      return !!(r?.lost?.[0]&&!f.wrecks.some(o=>o.pattern===step.trace&&o.until>w.time)||step.trace==='match'&&w.factions?.cinder?.gone)
+      return !!(r?.lost?.[0]&&!f.wrecks.some(o=>o.pattern===step.trace&&o.until>w.time)||step.trace==='match'&&w.factions?.cinder?.gone||step.trace==='tongs'&&w.factions?.chain?.gone)
      }
     }
     if(step.ship)return iceState(world.atlas)?.level>.3

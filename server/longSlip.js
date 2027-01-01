@@ -3,9 +3,9 @@ import {distance} from '../shared/rules.js'
 import {slipOf} from '../shared/skiffs.js'
 import {patternTarget,hasPrint} from '../shared/slipPatterns.js'
 import {deckId} from '../shared/hullDeck.js'
-import {hulls} from '../shared/navy.js'
+import {hulls,windAt} from '../shared/navy.js'
 import {isNight} from '../shared/talk.js'
-import {pine,punt,winch,sling,ironFace,patterns} from '../shared/longSlip.js'
+import {passage,sundayAt,deckY,pine,punt,winch,sling,ironFace,patterns} from '../shared/longSlip.js'
 import {diveBed,portFinds} from '../shared/dives.js'
 import {beside} from './together.js'
 
@@ -31,6 +31,8 @@ export function yardWork(world,p,step){
  const q=p.travel,v=world.w.province
  if(!onFoot(q))return 'Step out onto the boards first.'
  if(step.floor!=null&&Math.abs(q.y-step.floor)>.55)return step.floor<0?'Go down the steps inside the dock.':'Go up the staging first.'
+ if(step.onSunday&&Math.abs(q.y-deckY-sundayAt(world.w.time,world.w).y)>.45)return 'Take the high gallery over the stern. Go west for the outside berth.'
+ if(step.launchControl)return launchWork(world.w,p,step.launchControl)
  if(step.pattern){
   if(v.felled?.[pine.id])return
   if(Math.sin(q.yaw)>-.72||aimGrove(world.atlas.source||world.atlas,q,v.felled)?.id!==pine.id)
@@ -79,6 +81,11 @@ export function traceAt(world,p,entry){
  if(at.wreck)return !!(q?.swim||q?.row||!q&&s?.active)&&distance(q||s,at)<=at.r
  const e=w.fleet.enemies.find(o=>o.id===at.ship&&o.hunt===id&&!o.post&&o.hp>0)
  if(!e||!s?.active||s.lift||s.hp<=0)return false
+ if((step.station==='yoke'||step.station==='shear')&&!q&&w.time>record.t+60){
+  record.s--;record.t=w.time;p.jobs.rev++
+  world.msg(id==='warden'?'The lighter slipped its tow. Go back for it.':'Pincer cleared the net. Draw her across again.','',p.id)
+  return false
+ }
  if(step.station==='board'){
   if(w.time<=record.t+30&&q?.deck?.id===deckId(e)&&Math.abs(q.deck.z)<6)return true
   // Missing the first rewind leaves the chain running again. Cross it
@@ -91,7 +98,51 @@ export function traceAt(world,p,entry){
  }
  if(q||distance(s,at)>at.r)return false
  if(id==='night'&&!isNight(w.time))return false
- if(step.station==='trail')return Math.abs(s.speed)>1
+ if(step.station==='trail'){
+  if(Math.abs(s.speed)<=1)return false
+  if(id==='tongs'){
+   const wing=w.fleet.enemies.find(o=>o.hunt===id&&o.post===1&&o.hp>0)
+   if(wing)wing.fouled=Math.max(wing.fouled||0,12)
+  }
+  return true
+ }
+ if(step.station==='shear')return Math.abs(s.speed)>1&&distance(s,e)<32
+ if(step.station==='yoke')return Math.abs(s.speed)<4&&distance(s,e)<43&&distance(s,at)<17
  if(step.station==='wash')return s.order==='pump'&&distance(s,e)<36
  return Math.abs(s.speed)>.3&&distance(s,e)<=hulls[e.hull].L/2+28
+}
+
+// The first hand to work each control moves it for everybody. The
+// journal still requires each crew to visit the station. An abandoned
+// launch comes alongside under its own steam and can be repeated.
+function launchWork(w,p,key){
+ const state=w.province.sites.state,t=w.time,pose=sundayAt(t,w)
+ const hands=p.jobs.done['sunday.boom']?.e==='gang'
+ let run=state[passage]
+ if(key==='gate'){
+  if(!pose.out)state[passage]={outside:pose.moored,gate:t,hands}
+  return
+ }
+ if(!pose.out){
+  const gate=run?.off==null&&run?.gate>t-45?run.gate:t
+  run=state[passage]={outside:pose.moored,gate,off:t,hands}
+  if(key!=='off')return 'The crew is taking her back out. Try the control again beyond the sill.'
+ }
+ if(key==='off'||key==='home'&&run.home!=null)return
+ if(!pose.ready)return 'Hold on until the stern clears the gate or the ship comes alongside.'
+ const order=['helm','bed','raise','patch','home']
+ const i=order.indexOf(key)
+ // A returning member can resume a missed lift at the same control.
+ // Restore previous settings in order, without moving a live helm.
+ for(const prior of order.slice(0,i+1)){
+  if(run[prior]!=null)continue
+  if(prior==='helm'){
+   const wind=windAt(t).yaw
+   run.angle=wind+(wind>0?-1:1)*Math.PI/2
+  }
+  if(prior==='bed'&&t-run.helm<5)return 'Let her come across the wind.'
+  if(prior==='raise'&&t-run.bed<4)return 'Wait for both ends of the bed to sink.'
+  if(prior==='patch'&&t-run.raise<6)return 'Watch the white rib. Give Kee another turn.'
+  run[prior]=t
+ }
 }

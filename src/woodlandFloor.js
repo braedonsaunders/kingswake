@@ -4,6 +4,7 @@ import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js
 import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
+import {iceRigs} from '../shared/longSlip.js'
 import {nearCarry,wornBank} from '../shared/longCarry.js'
 import {streetRandom,district} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
@@ -28,6 +29,7 @@ const {smoothstep}=T.MathUtils
 // in all over instead of from one edge.
 const STRIDE=241
 
+const hauling=Object.values(iceRigs)
 function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0){
  const base=leafy(new T.MeshLambertMaterial({alphaTest:.36,side:T.DoubleSide,vertexColors:true}))
  const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),walk=uniform(clock.walk.value)
@@ -459,6 +461,19 @@ export function understory(chart,quality,clock,copse,patches){
      const scale=min(1,.53/stems[j+3])
      stems[j+3]*=scale;sprays[j]*=scale;sprays[j+1]*=scale
     }
+   }
+  }
+  // Keep the hauling strips open in winter. The low spruces are
+  // undergrowth, so replant them without changing the timber survey.
+  for(const [x,z] of hauling)if(abs(tile.x-x)<tile.span+5&&abs(tile.z-z)<tile.span+7){
+   for(let j=0;j<stems.length;j+=4){
+    const k=sprays[j+2]%32,side=stems[j]-x
+    if(k!==14&&k!==15||abs(side)>3||abs(stems[j+2]-z)>6)continue
+    const u=stems[j]+Math.sign(side||1)*3.65,v=stems[j+2]
+    if(reserved(native,u,v,0,true))continue
+    const h=native.height(u,v)
+    stems[j]=u;stems[j+1]=h
+    lo=min(lo,h);hi=max(hi,h+stems[j+3])
    }
   }
   // Two young conifers at Still Water's eastern stair. Replant on
