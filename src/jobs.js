@@ -14,7 +14,7 @@ export function createJobs(g,api){
  const blank=emptyJobs()
  const state=()=>g.p?.jobs||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
- const why=(entry,o)=>optionBlock(g.w,player(),entry,o)
+ const choiceBlock=(entry,o)=>optionBlock(g.w,player(),entry,o)
  function lead(id){
   const j=allJobs().find(j=>j._giver.place===id&&ready(j,state()))
   if(j)return {name:resolvePerson(j.giver,id,g.w.time)?.name,text:j.rumour||j.title}
@@ -146,7 +146,7 @@ export function createJobs(g,api){
   const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){
-   const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:why(entry,o),cost:o.cost}))
+   const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:choiceBlock(entry,o),cost:o.cost}))
    if(more)choices.push({say:'Something else',more:1})
    mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
@@ -281,7 +281,7 @@ export function createJobs(g,api){
  }
 
  return {
-  state,why,lead,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
+  state,why:choiceBlock,lead,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
   track:id=>sendOp(id,'track'),
   abandon:id=>sendOp(id,'abandon'),
   titleOf:id=>readJob(id,state())?.job.title,
