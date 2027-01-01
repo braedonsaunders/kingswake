@@ -122,6 +122,7 @@ export function croft(root,b,y,place,kit){
  const p={...sp,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:({krell:0xb7ab97,dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
+ if(place.race==='krell'&&place.watch)set.flight(m,place,b,p)
  if(sp.tower||sp.pavilion){
   const deck=sp.tower?h:.45,top=sp.tower?h+2.5:h,e=sp.tower?.2:.25
   const u=root.at(b.x,y,b.z,b.a||0)
