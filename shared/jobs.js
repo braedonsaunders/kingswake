@@ -513,7 +513,8 @@ export function guideLine(entry,p,w,live){
  const dist=here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
- const parts=[task,dist,pay?'For '+pay:''].filter(Boolean)
+ const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:''
+ const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
  return {title:entry.job.title,text:parts.join(' · '),target:spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null,person:!!spot.who,spot}
 }
 

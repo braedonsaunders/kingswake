@@ -33,13 +33,21 @@ export function createJobs(g,api){
  function guide(){
   const e=trackedEntry()
   if(!e)return null
-  return guideLine(e,player(),g.w,g.population?.live)
+  const line=guideLine(e,player(),g.w,g.population?.live)
+  // Until we clear the doorway, the next speaker may be straight through
+  // a wall. Keep their real location on the chart.
+  const hall=g.great?.on,inside=hall&&line.target&&g.great.inside()
+  if(inside){
+   const to=hall.local(line.target),{X,Z}=hall.q
+   if(abs(to.x)>X||abs(to.z)>Z)line.target={...hall.at(0,1.5,Z+.6),name:'Door'}
+  }
+  return line
  }
 
  function pin(){
-  const info=guide()
-  if(!info?.target)return null
-  return {x:info.target.x,z:info.target.z,name:info.title,job:true}
+  const info=guide(),target=info?.spot.target
+  if(!target||target.anywhere)return null
+  return {x:target.x,z:target.z,name:info.title,job:true}
  }
 
  function list(){

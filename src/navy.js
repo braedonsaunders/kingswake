@@ -105,7 +105,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const port=id=>chart.ports.find(q=>q.id===id)||harbour(g.w.province,id)
  const havens=()=>[...chart.ports,...harbours(g.w.province)]
  const sites=()=>g.w.province?.builds||[]
- const goal=()=>port(ship().bill?.to||g.p.bale?.to)
+ // The pilot needs the water off the quay, not a course to a speaker inland.
+ const goal=()=>{
+  const to=ship().bill?.to||g.p.bale?.to
+  if(to)return port(to)
+  const key=g.jobs?.guide()?.spot.personKey
+  if(key?.startsWith('town.'))return port(key.split('.')[1])
+ }
  let enabled=false,page='',events,draft,tab,departure,angle,tilt,zoom,wantedAngle,wantedTilt,wantedZoom,inspect,travel,drag
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
