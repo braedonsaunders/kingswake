@@ -67,6 +67,8 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'hunt.knock':'offer page end after',
+ 'errand.wasi-shingle-mill.one-wing':'1 2 3 4',
  'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
  'quest.patrol.elm':'1 2 3',
