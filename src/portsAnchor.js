@@ -157,6 +157,12 @@ function chains(b,p,k){
   b.box('granite',0x796e5d,0,-.44,0,w-.16,.78,1.82)
   b.box('oak',oak,0,.34,0,w,.13,1.92)
   b.put('capstan',0,.47,0,.14,1)
+  // Three turns round the drum and down to the chain below the stair.
+  b.cord(curve(46,t=>[.294*sin(6*PI*t),.97-.217*t,-.294*cos(6*PI*t)]),.037,0xe2b476)
+  b.cord([[0,.753,-.294],[.72,.75,-.294],[.89,.69,-.294],[.94,.58,-.294],[.94,.45,-.294]],.037,0xe2b476)
+  b.round('brass',iron,.94,.47,-.294,.183,.052,.19,12)
+  b.round('plain',0x211912,.94,.522,-.294,.099,.009,.1,12)
+  for(const f of sides)b.box('plain',iron,1.14*f,.325,0,.105,.156,1.94)
   b.put('coil',.85,.47,.37,.15,.79)
   b.put('bucket',-.88,.47,.41,.38,.8)
  }else{
@@ -282,6 +288,12 @@ function watch(b,p,k){
    for(const f of sides)m.beam('oak',oak,[f*.57,0,.5],[0,2.24,0],.13)
    m.beam('oak',fir,[0,0,-.7],[0,2.23,0],.17)
    m.box('oak',fir,0,.72,.29,1.4,.17,.21)
+   for(let j=0;j<2-i;j++){
+    const x=.32*cos(i*6+j*3),y=1.55+.37*sin(i*4+j*5)
+    const shaft=m.at(x,y,.51,.1*cos(j*7+i))
+    shaft.beam('oak',fir,[0,0,0],[0,.095,.8],.019)
+    for(const f of sides)shaft.beam('canvas',f<0?rust:cream,[0,.075,.63],[0,.09+f*.042,.77],.022)
+   }
    for(const [r,c,z] of [[.8,oak,.28],[.76,cream,.45],[.54,rust,.48],[.36,cream,.51],[.14,soot,.54]]){
     const ring=curve(20,t=>[r*cos(2*PI*t),1.55+r*sin(2*PI*t),z])
     for(let j=0;j<20;j++)m.face('oak',c,[0,1.55,z],ring[j],ring[j+1])

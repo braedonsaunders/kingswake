@@ -386,7 +386,7 @@ function settlement(scene,chart,port,quality){
  }
  for(const p of parts)if(p.dwelling){
   ward(site,[{...p,type:'dwelling',home:p}],1,19).inner=true
-  site.lamps.push({type:'hearth',x:p.x+p.w/2-1.07,z:p.z-p.d/2+1.07,y:p.y+.032})
+  site.lamps.push({type:'hearth',x:p.x+p.inside.desk,z:p.z+.28,y:p.y+1.22})
  }
  return site
 }
