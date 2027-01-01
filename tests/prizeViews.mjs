@@ -18,7 +18,7 @@ const v=await voyage('prizes',({w,p})=>{
  if(p.first)p.first.s=3
  Object.assign(p.ship,start.ship)
  Object.assign(w.fleet,{enemies:start.enemies,hunts:start.hunts,seq:start.seq})
-},{width:1600,height:900,init:fakePad,quality:'high',options:{chosenFor:'benchmark'},preload:'./tests/fightFixture.mjs',before:async page=>{
+},{width:1600,height:900,init:fakePad,quality:'high',options:{chosenFor:'benchmark'},network:{latency:90,downloadThroughput:-1,uploadThroughput:-1},preload:'./tests/fightFixture.mjs',before:async page=>{
  await page.route('**/src/navy.js*',async route=>{
   const reply=await route.fetch()
   await route.fulfill({response:reply,body:(await reply.text()).replace('if(active&&g.scope.aloft',`
@@ -66,7 +66,7 @@ try{
   await picture(id,id+'-bow',id==='night'?[19,8,33]:[21,7,-27],id==='night'?[0,8,4]:[0,6,-3])
   await picture(id,id+'-beam',[39,6,0],id==='night'?[0,9,3]:[0,6,-1])
   await picture(id,id+'-600',[600,3,0],[0,6,0],7)
-  await v.snap(id+'-helm')
+  // The wheel views come from the live trial ticks in prizeHelm.
  }
  for(const hull of ['skiff','crown']){
   const s=vessel(1,{id:'west',x:-17000,z:1500,yaw:0},hull)
