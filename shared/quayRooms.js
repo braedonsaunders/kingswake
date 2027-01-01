@@ -109,6 +109,10 @@ export function plan(id,w,d){
  }else{
   o.table=add(0,-.35,3.7,.86);o.shelf=add(0,-Z+.2,w-1.4,.4);o.keeper={x:-f*.5,z:-1.62,a:0};o.trunk=add(f*(X-.62),1.7,1,.6)
  }
+ if(['cairn','saint','rook'].includes(id)){
+  o.bindery=add(2.77,Z-1.23,1.19,2.26)
+  o.punches=add(-2.78,Z-.55,2.18,.91)
+ }
  return o
 }
 
