@@ -5,6 +5,7 @@ import {bough} from './foliage.js'
 import {tau} from './wildPlants.js'
 import {crownLean} from './crowns.js'
 import {summer} from './woodlandColour.js'
+import {shepherdForms} from './oldWood.js'
 import {treeNames} from '../shared/grove.js'
 
 const {sin,cos,min,max,abs}=Math
@@ -381,20 +382,22 @@ function level(form,lod,[needles,rough,pale],until,shadowUntil,twigs){
  return {until,shadowUntil,object:[{geometry:wood,material},{geometry:sprays,material:needles,leaves:true}]}
 }
 
-export function treeModels(map,clock,group,reach,standing=group,{close=18,clearing=44}={}){
+export function treeModels(map,clock,group,reach,standing=group,{close=18,clearing=44,walking}={}){
  const kit=o=>[trunkMaterial(map,clock,reach,true,o),trunkMaterial('pine',clock,reach,false,o),trunkMaterial('birch',clock,reach,false,o)]
  const finest=kit({tuck:[close*.4,close-1.4]})
  const finer=kit({tuck:[clearing*.5,clearing-5],dim:.8,cast:[clearing*.62,clearing-5]})
  const far=kit({distant:.8}),[,pine,birch]=finest,sections=[]
- const winter=[],tips=[finest,finer,far].map(kit=>twigMaterial(kit[1]))
+ const walkers=[],winter=[],tips=[finest,finer,far].map(kit=>twigMaterial(kit[1]))
  const trees=Array.from({length:16},(_,form)=>{
   const forks=form!==13&&(form%4===1||form%4===2)?[strips(true),strips(true),strips()]:[]
   const levels=[level(form,2,finest,close,.01,forks[0]),level(form,1,finer,clearing,Infinity,forks[1]),level(form,0,far,Infinity,Infinity,forks[2])]
   const [{geometry:wood,material},spray]=levels[0].object,label=treeNames[form]
+  if(walking&&shepherdForms.includes(form))walkers[form]={green:walking(label+' • shepherd',wood,material,6,true,levels)}
   // Keep the same bole and the same pruning cuts. Leafless trees
   // never submit the hundreds of summer sprays to either camera.
   if(forks.length){
    const bare=levels.map(({object,...lod},i)=>({...lod,object:[object[0],{geometry:forks[i].finish(),material:tips[i],leaves:true}]}))
+   if(walkers[form])walkers[form].bare=walking(label+' • bare shepherd',wood,material,6,true,bare)
    winter[form]=standing(label+' • bare',wood,material,1180,true,bare)
   }
   sections.push({wood,material,
@@ -404,7 +407,7 @@ export function treeModels(map,clock,group,reach,standing=group,{close=18,cleari
   })
   return standing(label,wood,material,1180,true,levels)
  })
- return {trees,winter,pine,birch,sections}
+ return {trees,winter,pine,birch,sections,walkers}
 }
 
 // A young tree is scaled from a full model about ten times its height.

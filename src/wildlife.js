@@ -5,7 +5,7 @@ import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
 import {winterView} from './winter.js'
-import {lichen,approachDens,callWood,burntWatch,quarryFace} from './greatBeasts.js'
+import {lichen,approachDens,callWood,burntWatch} from './greatBeasts.js'
 import {awake,dens,groves,wildGround} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
@@ -94,6 +94,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  if(g.p?.travel)approachDens(g.p.travel)
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
+ g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette)
@@ -150,7 +151,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=winter.fighter(kind)||makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
+  body=winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
@@ -217,7 +218,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear'||e.kind==='warbear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   sit:e.sit,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   sit:e.sit,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
@@ -256,7 +257,6 @@ export function makeWildlife(scene,chart,g,quality,palette){
    if(g)g.visible=near
   }
  }
- const stone=quarryFace(root,chart,palette)
  const supper=packetThieves(g,enter)
  let clock=null
  return {live,
@@ -295,7 +295,6 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    watch(q,g.w.province,w)
    winter(q,snow,dt)
-   stone(q,g.w.province,w)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)
