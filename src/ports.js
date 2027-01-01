@@ -1,4 +1,5 @@
 import {workshopLot,slipWork} from './powderWork.js'
+import {belfry,windVane} from './powderStreet.js'
 import {homeRoom,homeFront,workyard,shoreHouse} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
@@ -91,6 +92,7 @@ function draw(b,p,who,k,d){
    else if(d.port.id==='kiln')own.tower(m,p.rad,29,p.cap,l,k)
    else if(d.port.id==='salt')own.tower(m,p.rad,37,'keep',l,k)
    else own.tower(m,p.rad,p.h,p.cap,l,k)
+   if(d.port.id==='powder'&&p.z===-15)belfry(m,p,k)
    break
   case 'monument':own.monument(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
@@ -322,10 +324,10 @@ function disposeWharf(site){
  site.people.length=0
  site.streetJob=null
  site.bustle?.dispose();site.bustle=null
- for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
+ for(const m of [site.charter,site.mill,site.vane,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
  site.fleet?.dispose()
  site.flock?.dispose()
- site.charter=site.mill=site.fleet=site.flock=null;site.hoist=undefined
+ site.charter=site.mill=site.vane=site.fleet=site.flock=null;site.hoist=undefined
 }
 
 // Everything in the first silhouette uses one material. A single upload
@@ -625,6 +627,10 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(distance<440)site.flock??=gulls(site,clock,day)
      site.flock?.update(t,eye,camera)
      site.charter??=charter(site,palette)
+     if(port.id==='powder'){
+      site.vane??=windVane(site,palette)
+      if(site.vane)site.vane.rotation.y=site.wind+d.yaw
+     }
      if(port.id==='oak'){
       site.mill??=millSails(site,palette)
       site.mill.rotation.z=-.29*t+.15*cos(t*.51)
