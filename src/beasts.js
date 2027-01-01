@@ -106,7 +106,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','longcarry','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -200,6 +200,7 @@ export const manners={
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
  sedgemaw:{walk:1.4,run:6,swing:.32,roll:.04,heavy:1,crawl:1,warn:.38},
  marshdrake:{walk:.74,run:4.9,swing:.38,roll:.05,heavy:1,crawl:1,warn:.24},
+ longcarry:{walk:.87,run:3.1,swing:.37,roll:.034,heavy:1,crawl:1,warn:.3},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
  barrowhound:{walk:1.36,run:8.7,swing:.45,roll:.024,heavy:.38,gaits:.72,warn:.31,tail:[[0,.32],[0,.22]]},
@@ -294,7 +295,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
- if(island)mesh.boundingSphere.radius=7
+ if(island||kind==='longcarry')mesh.boundingSphere.radius=7
  if(kind==='galebreaker')return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},update:cragPose(mesh,bones,p)}
  if(bones.fin1){
   const huge=kind!=='sturgeon'
@@ -644,26 +645,34 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
      bones.neck.rotation.x+=.31*mood.tired
      bones.hips.rotation.y+=.046*sin(t*1.62)
      bones.chest.rotation.y-=.092*sin(t*1.62)
-     // After coiling and flinching, put each planted sole on its own
-     // piece of rock. Forks are above ground and follow the limb instead.
-     if(want.floor&&d<43)for(const q of legs){
-      if(q.f==='f'&&want.move==='swipe'&&q.s===want.side)continue
-      point.copy(q.sole)
-      for(let b=q.e;b!==mesh;b=b.parent)point.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position)
-      point.applyQuaternion(group.quaternion).add(group.position)
-      const rise=want.floor(point.x,point.z)-point.y
-      delta.set(0,max(-.41,min(.41,rise))*q.contact,0)
-      for(const b of [group,bones.hips,q.f==='f'?bones.chest:null,q.u]){
-       if(b)delta.applyQuaternion(inv.copy(b.quaternion).invert()).divide(b.scale)
-      }
-      q.l.position.addScaledVector(delta,.53)
-      q.e.position.addScaledVector(delta.applyQuaternion(inv.copy(q.l.quaternion).invert()),.47)
-     }
     }
     for(let i=0;i<tails.length;i++){
      tails[i].rotation.y=(.168+.036*i)*sin(t*1.56-.98*i)
      tails[i].rotation.x=(want.air?-.113:.042)*cos(i*.67)+.03*sin(t*2-i)
     }
+   }
+   if(kind==='longcarry'){
+    // The chin works as he breathes. The tail drags behind the shell.
+    bones.jaw.rotation.x=-.035-.027*breath
+    for(let i=0;i<tails.length;i++){
+     tails[i].rotation.y=(.059+.021*i)*sin(t*.78-.73*i)
+     tails[i].rotation.x=.012*cos(i*.86+t)
+    }
+   }
+   // After the body settles, put each planted sole on its own piece
+   // of rock. A beast in a tree follows its branch instead.
+   if(want.floor&&!want.air&&!want.fall&&d<43)for(const q of legs){
+    if(q.f==='f'&&want.move==='swipe'&&q.s===want.side)continue
+    point.copy(q.sole)
+    for(let b=q.e;b!==mesh;b=b.parent)point.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position)
+    point.applyQuaternion(group.quaternion).add(group.position)
+    const rise=want.floor(point.x,point.z)-point.y
+    delta.set(0,max(-.41,min(.41,rise))*q.contact,0)
+    for(const b of [group,bones.hips,q.f==='f'?bones.chest:null,q.u]){
+     if(b)delta.applyQuaternion(inv.copy(b.quaternion).invert()).divide(b.scale)
+    }
+    q.l.position.addScaledVector(delta,.53)
+    q.e.position.addScaledVector(delta.applyQuaternion(inv.copy(q.l.quaternion).invert()),.47)
    }
    if(bones.bell1){
     for(const s of [-1,1]){
