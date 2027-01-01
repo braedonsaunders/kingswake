@@ -1,6 +1,7 @@
 // Permanent fittings are small enough to aim between. The ray first stops
 // against ordinary scenery. No spell can choose the ring behind a wall.
 import {siteById,toWorld} from '../shared/sites.js'
+import {isNight} from '../shared/talk.js'
 import {bearingIce} from '../shared/ice.js'
 import {throughCut} from '../shared/spells.js'
 import {spellStop} from './magic.js'
@@ -10,18 +11,22 @@ const {sin,cos,hypot,max,min,abs,PI}=Math
 const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const within=(a,b,r)=>abs(a.x-b.x)<r&&abs(a.z-b.z)<r&&dist(a,b)<r
 const bank={x:1480,z:5616},nail={x:-20511,z:-7411}
+const tower=['inland-light',1.32,-1.55,20.93,.94]
 const fixtures={
- ember:[['herbarium-camp',4,0,.94,.88],['the-warm-rock',3.2,7.8,.31,1.45],[null,nail.x,nail.z,.76,1.07]],
- hush:[['listening-stone',2,3,.56,.77],['stop-stump-organ',4.45,12.6,.71,.89]],
- pin:[[null,nail.x,nail.z,.76,.8],['still-pool',8,-7.7,1.34,.55]],
- run:[['still-pool',10,-7.7,1.34,.55]],
+ watch:[[null,24204,-3290,.25,1.25,0]],
+ homeward:[tower],
+ unclasp:[['stop-barge-keel',8,29,1.12,1.2,0],['still-pool',-51,-41.62,1.99,.78,0]],
+ ember:[tower,['herbarium-camp',4,0,.94,.88],['the-warm-rock',3.2,7.8,.31,1.45],[null,nail.x,nail.z,.76,1.07]],
+ hush:[['stop-barge-keel',8,24,.52,1.4,0],['listening-stone',2,3,.56,.77],['stop-stump-organ',4.45,12.6,.71,.89]],
+ pin:[['still-pool',-51,-41.62,1.28,.8,0],[null,nail.x,nail.z,.76,.8],['still-pool',8,-7.7,1.34,.55,'floor']],
+ run:[['still-pool',10,-7.7,1.34,.55,'floor']],
  breakwater:[[null,bank.x,bank.z,.06,1.91]]
 }
 function fitting(world,p,key,pos,v,length){
- for(const [id,x,z,h,r] of fixtures[key]||[]){
+ for(const [id,x,z,h,r,base] of fixtures[key]||[]){
   const s=id&&siteById.get(id),q=s?toWorld(s,x,z):{x,z}
   if(hypot(q.x-pos.x,q.z-pos.z)>length+r||id==='still-pool'&&!p.jobs.done['tide.crossing'])continue
-  q.y=(id==='still-pool'?s.y:world.atlas.height(q.x,q.z))+h
+  q.y=(base==='floor'?s.y:base??world.atlas.height(q.x,q.z))+h
   const d=(q.x-pos.x)*v.x+(q.y-pos.y)*v.y+(q.z-pos.z)*v.z
   if(d<0||d>length+r||hypot(q.x-pos.x-d*v.x,q.y-pos.y-d*v.y,q.z-pos.z-d*v.z)>r)continue
   const hit=spellStop(world.marches,pos,q)
@@ -58,9 +63,54 @@ export function castWork(world,p,key,pos,v,land,end){
  const t=world.w.time,fix=fitting(world,p,key,pos,v,dist(pos,end))
  const at=fix||end,chart=world.atlas
  const fail=text=>world.msg(text,'',p.id)
+ const fields=world.w.province.fields||[]
+ if(key==='unclasp'){
+  const q=p.travel
+  if(q.bound>t){
+   q.bound=q.hung=q.struggle=0
+   return world.msg('Your hands are free.','rope',p.id)
+  }
+  const wire=fields.find(f=>f.spell==='run'&&f.until>t&&f.by===p.id&&(within(f,at,1)||within(f.pin,at,1)))
+  if(wire){wire.until=t;return}
+  if(!fix)return fail('Aim at the binding.')
+  if(fix.x===-12055){
+   if(!p.relief?.last||!p.earthPin||!within(fix,p.earthPin,1.5)||p.jobs.open['tide.plait']?.s!==2)return fail('Ground the ring first.')
+   p.relief.open=true
+  }else if(p.jobs.open['tide.tender']?.s!==3)return fail('The beds are free.')
+  field(world,p,key,at,3)
+  return lessonCast(world,p,key,at)
+ }
  if(!fix&&!land)return fail('Aim at the ground or a fitting.')
  if(dist(at,pos)<.15)return fail('Step clear of the wall.')
- if(key==='ember'){
+ if(key==='watch'){
+  const left=(p.heal?.left||0)+(p.surplus?.until>t?p.surplus.left:0)
+  if(!left)return fail('Cast Weak Restoration on yourself first.')
+  if(at.y<=0)return fail('Find dry ground.')
+  if(!field(world,p,key,at,20,{left}))return
+  p.watchUntil=t+20
+  delete p.heal;delete p.surplus
+ }else if(key==='shore'){
+  const o=p.outline
+  if(!(o?.until>t)||!o.trace?.length)return fail('Take a shadow with Borrowed Light first.')
+  if(at.y>.18||!chart.water(at.x,at.z)||p.travel.wade>.15)return fail('Aim over water from the bank.')
+  const s=sin(p.travel.yaw),c=cos(p.travel.yaw)
+  const trace=o.trace.map(q=>{
+   const x=(q.x-o.x)*c+(q.z-o.z)*s
+   const y=o.y<.3?(q.x-o.x)*s-(q.z-o.z)*c:q.y-o.y
+   return {x:at.x+x*c,y:at.y+1+y,z:at.z+x*s}
+  })
+  if(!field(world,p,key,at,20,{trace}))return
+ }else if(key==='homeward'){
+  const coal=fields.find(f=>f.spell==='ember'&&f.by===p.id&&f.until>t&&within(f,at,2))
+  if(!coal)return fail('Bank an ember there first.')
+  if(!field(world,p,key,at,2,{to:pos}))return
+  coal.until=t
+  const span=dist(pos,coal)
+  for(const f of fields){
+   if(f.k!=='firepot'||f.land>t||f.hearth||f.until<=t)continue
+   if(dist(f,coal)+dist(f,pos)<span+.75){f.until=t;break}
+  }
+ }else if(key==='ember'){
   if(at.y<=0)return fail('Choose a dry footing.')
   const prior=world.w.province.fields?.find(f=>f.spell==='ember'&&f.by===p.id&&f.until>t)
   if(prior)prior.until=t
@@ -68,6 +118,7 @@ export function castWork(world,p,key,pos,v,land,end){
  }else if(key==='hold'){
   if(at.y>.18||!chart.water(at.x,at.z)||!anchor(world,p,at))return fail('Make fresh ice close to a low bank.')
  }else if(key==='hush'){
+  if(fix&&p.jobs.open['tide.tender']?.s===1&&hypot(fix.x+13600,fix.z+2400)<5&&!isNight(t))return fail('Come back after dark.')
   p.hushed={...at,hp:p.hp,until:t+12,inside:hypot(p.travel.x-at.x,p.travel.z-at.z)<3.45}
  }else if(key==='pin'){
   if(at.y<=0||!fix&&at.what==='t')return fail('Set the pin on stone.')

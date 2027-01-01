@@ -142,7 +142,7 @@ export function* washhouse(kit){
  for(const [i,q] of sockets.entries()){
   ring(q)
   const [x,y,z]=q.point(0,.94,.41)
-  kit.lights.push({x,y,z,power:3.2,on:g=>crossing(g.p)===i})
+  kit.lights.push({x,y,z,power:3.2,on:g=>crossing(g.p)===i||i===0&&g.p.jobs?.open?.['tide.plait']?.s<4})
  }
  for(let i=1;i<7;i++){
   const x=-51+6*i,z=-13+1.27*i+1.6
@@ -180,7 +180,15 @@ export function* washhouse(kit){
  const shirts=drying(kit),books=library(kit)
  for(const x of [-6,0,6])for(const z of [-5,5])kit.lights.push({x,y:2.81,z,power:36,on:g=>crossed(g.p)})
  roof.visible=false
+ let heard=false
  kit.turn=({g,d})=>{
+  const stop=g.p.relief?.last&&g.p.relief.open
+  if(stop&&!heard){
+   const by='Nim Rill'
+   g.sound?.written?.('Stop.',{by,rank:4})
+   g.sound?.say?.('Stop.',{by,voice:by,at:g.p.relief.stone,rank:4,exact:true,subtitle:false,wait:.4})
+  }
+  heard=!!stop
   roof.visible=crossed(g.p)&&d<165
   if(panes){
    const sky=g.day??1
