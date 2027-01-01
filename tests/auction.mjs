@@ -11,13 +11,15 @@ const v=await voyage('auction',({world,p,w,ashore})=>{
  const n=d.npc.find(o=>o.role==='market'),pt=d.world(1.4,45.6)
  ashore(pt.x,pt.z,d.ground(pt.x,pt.z),Math.atan2(n.x-pt.x,pt.z-n.z))
  p.shipless=true;p.ship.total=0
+ p.jobs.open={};p.jobs.track=''
  p.jobs.done={'shanty.morning':1,'shanty.cut':1,'corkwater.line':1,'haddo.light':1,'still.witness':1,'drift.things':1}
 },{width:1600,height:900,quality:'high',headed:true,nativeFrames:true})
 try{
  const {page}=v
  await v.until(s=>s.prompt?.includes('Osric'))
  await v.key('e')
- await page.getByRole('button',{name:/A Boat for a Button/i}).click()
+ await v.until(s=>s.mode==='dialog')
+ assert.equal((await v.state()).jobs.track,"still.boat")
  await page.getByRole('button',{name:/What is wrong with the boat/}).click({timeout:5000})
  await page.getByRole('button',{name:/Go on/}).click({timeout:5000})
  await page.getByRole('button',{name:/Continue/}).click({timeout:5000})

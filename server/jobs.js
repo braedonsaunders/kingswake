@@ -368,6 +368,12 @@ function* partners(world,leader){
   yield ally
  }
 }
+// A returning crew can have bought the sloop or visited the grove
+// before freeing Tam. Keep each sailor’s actual last words in the journal.
+function westernEnding(book,id,compact){
+ if(id==='oak.stone'&&!book.done['drift.things'])compact.west='beforeRescue'
+ if(id==='drift.things'&&book.done['still.boat'])compact.west=book.done['oak.stone']?'afterGrove':'afterSail'
+}
 function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
  for(const ally of partners(world,leader)){
@@ -387,13 +393,14 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
+  westernEnding(ab,id,compact)
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
   finishTracking(ab,id)
   ab.rev++
   world.msg(job.title+' (shared with '+leader.name+')'+(text?' · Received '+text:''),'success',ally.id)
-  world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:flat.after||job.after||'',end:flat.end||'',sharedWith:leader.name})
+  world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:readJob(id,ab).after,end:flat.end||'',sharedWith:leader.name})
   followOn(world,ally,job)
  }
 }
@@ -419,12 +426,13 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(rec.b?.length)compact.b=[...rec.b]
  if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
+ westernEnding(book,id,compact)
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
  finishTracking(book,id)
  book.rev++
- const after=flat.after||job.after||''
+ const after=readJob(id,book).after
  const text=bundleText(bundle)
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})

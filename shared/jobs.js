@@ -273,7 +273,7 @@ export function readJob(id,book){
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing
- const after=flat.after||job.after||''
+ const after=flat.after||(done?.west&&job[done.west])||job.after||''
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
  if(done){

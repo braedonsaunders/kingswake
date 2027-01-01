@@ -162,8 +162,13 @@ for(const month of [7,1])for(const n of [1,2])test((month===7?'July':'January')+
    if(id==='haddo.light'&&e.index===1&&w.time<1600){
     act();assert.equal(a.jobs.open[id].s,1)
     w.time=1720;iceClock(atlas,w,plot)
+    w.province.tracks.borrower={...t,den:'borrower',hp:100,target:a.id}
    }
    act()
+   if(id==='haddo.light'&&e.index===1){
+    assert.ok(!a.gifts?.[dens.borrower.gift])
+    delete w.province.tracks.borrower
+   }
    assert.ok(a.jobs.done[id]||a.jobs.open[id]?.s>e.index,id+' '+e.index+' '+notices.at(-1)?.text)
   }
   for(const o of party)assert.ok(o.jobs.done[id],id+' for '+o.name)
@@ -199,4 +204,71 @@ for(const month of [7,1])for(const n of [1,2])test((month===7?'July':'January')+
  for(const o of party)if(o!==p){o.ship=o.own;delete o.own;delete o.mate}
  play('oak.stone')
  for(const o of party)assert.ok(o.jobs.warren&&o.jobs.open['bell.blood'])
+})
+
+test('the grove clears the crew still signed on, even a hand at a different step',()=>{
+ const l=new World(),p=l.add('lead','Moss'),q=l.add('hand','Bee'),visitor=l.add('shore','Ida')
+ const id='oak.stone'
+ p.jobs.done={'still.boat':1,'drift.things':1}
+ p.jobs.open={[id]:{s:0,b:[],n:0}}
+ q.mate=p.id;q.own=q.ship;q.ship=p.ship
+ for(let k=0;k<12&&p.jobs.open[id];k++){
+  const e=readJob(id,p.jobs)
+  if(e.step.do==='slay'){
+   p.gifts={...p.gifts,[dens[e.step.beast].gift]:{at:l.w.time}}
+   tickJobs(l)
+  }else doStep(l,p,id)
+ }
+ assert.ok(p.jobs.done[id]&&q.jobs.warren&&!visitor.jobs.warren)
+ assert.ok(!q.jobs.done[id]&&q.jobs.open['shanty.morning'])
+ delete q.mate;q.ship=q.own;delete q.own
+ l.remove(q)
+ assert.equal(new World(JSON.parse(JSON.stringify(l.save()))).add('hand','Bee').jobs.warren,true)
+})
+
+test('old journals spend two minutes on the lake without repaying a prize or losing a hull',()=>{
+ for(const page of ['still.boat','drift.things']){
+  const [l,p]=load(p=>{
+   p.jobs.done=Object.fromEntries(early.slice(0,early.indexOf(page)).map(k=>[k,1]))
+   p.jobs.open={[page]:{s:0,b:[],n:0}};p.jobs.track=page
+   p.gold=123
+   if(page==='drift.things')delete p.shipless
+   p.ship.name='Reed’s Luck'
+  })
+  const hull=p.ship.hull,book=JSON.stringify(p.jobs)
+  for(let i=0;i<1200;i++)l.tick()
+  assert.equal(p.ship.hull,hull)
+  assert.equal(p.ship.name,'Reed’s Luck')
+  assert.equal(p.gold,123)
+  assert.equal(JSON.stringify(p.jobs),book)
+ }
+})
+
+test('Tam and Moss give directions for the work still ahead in an old book',()=>{
+ for(const page of ['still.boat','oak.stone','drift.things']){
+  const [l,p]=load(p=>{
+   p.jobs.done=Object.fromEntries(early.slice(0,early.indexOf(page)).map(k=>[k,1]))
+   p.jobs.open={[page]:{s:page==='drift.things'?4:page==='oak.stone'?3:0,b:page==='drift.things'?[1]:[],n:0}}
+   p.jobs.track=page
+   if(page!=='still.boat')delete p.shipless
+  })
+  if(page==='oak.stone'){
+   p.gifts={...p.gifts,[dens.redthroat.gift]:{at:l.w.time}}
+   tickJobs(l)
+   assert.match(readJob(page,p.jobs).after,/Lew Hart/)
+  }
+  if(page==='still.boat'){
+   l.w.time=720
+   attend(district(l.atlas,l.atlas.ports.find(o=>o.id==='west')),l.w.time,'',l.w.province.justice)
+   doStep(l,p,page)
+  }
+  const id='drift.things'
+  assert.ok(p.jobs.open[id])
+  Object.assign(p.jobs.open[id],{s:4,b:[1]})
+  doStep(l,p,id)
+  const last=readJob(id,p.jobs)
+  assert.doesNotMatch(last.after,/Osric/)
+  assert.match(last.after,page==='still.boat'?/Still Water/:/Fara Nine/)
+  assert.ok(p.jobs.open[page==='still.boat'?'still.colours':'bell.blood'])
+ }
 })
