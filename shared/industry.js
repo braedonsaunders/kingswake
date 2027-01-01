@@ -40,7 +40,7 @@ export function resourcesAt(chart,b,h,v={},time=0,tapped=v.hearths?.[h?.id]?.tap
  }
  return {all,ready}
 }
-export const specialists={mine:['nickel','garnet','soapstone'],woodyard:['maple','gum']}
+export const specialists={mine:['nickel','garnet','soapstone','goldOre','silverOre'],woodyard:['maple','gum']}
 export function localError(kind,k,resources){
  if(specialists[kind]?.includes(k)&&!resources.all[k])return 'None within '+radius+' m inside this town'
  return ''

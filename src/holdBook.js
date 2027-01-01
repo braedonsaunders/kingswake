@@ -333,7 +333,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(!lay)return
   const L=lay,rows=[]
   if(lay.found){
-   const keys=s.kind==='woodyard'?['maple','gum']:['nickel','soapstone','garnet']
+   const keys=s.kind==='woodyard'?['maple','gum']:['nickel','soapstone','garnet','goldOre','silverOre']
    for(const k of keys)if(lay.found[k])rows.push([wares[k].name,stars(min(5,ceil(lay.found[k]/6))),lay.found[k]+(s.kind==='woodyard'?' trees':' rocks')+' in reach'])
   }
   if(s.kind!=='mine'){

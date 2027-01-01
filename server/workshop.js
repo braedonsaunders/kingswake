@@ -1,4 +1,5 @@
 import {hutFloors,insideHut} from '../shared/iceRig.js'
+import {cargoNames} from '../shared/goods.js'
 import {stock} from '../shared/materials.js'
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
@@ -39,11 +40,12 @@ export function issueGear(p,key,tier,pack=false){
 
 function produce(world,p,b,id,t=nextTier(p,id),binding=t){
  const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id,t,binding),ws=w.workshop
- if(!pay(w,p,cost))return false
+ const bar=key==='goldBar'||key==='silverBar'
+ if(bar&&!has(cargoNames,key)||!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
  if(['runner1','runner2','runner3','plainHut'].includes(key))kit[key]=(kit[key]||0)+1
- else if(has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
+ else if(bar||has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)

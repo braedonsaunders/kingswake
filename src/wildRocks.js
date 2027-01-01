@@ -169,6 +169,8 @@ export function studs(kind,seed,large=false){
  const R=shape(seed,large),rand=seeded(seed*17+kind.length),span=(a,b)=>a+(b-a)*rand()
  const o={
   garnet:{n:12,each:11,wide:.18,r:[.019,.065],flat:.84,sink:.42,tones:[0x851e2f,0x531822,0xa22b31]},
+  goldOre:{n:7,each:16,vein:1.12,wide:.027,r:[.018,.055],flat:.5,sink:.3,tones:[0xffbc25,0xf0ac1e,0xffdf67,0xffedc8]},
+  silverOre:{n:6,each:21,vein:.98,wide:.041,r:[.017,.065],flat:.23,sink:.18,tones:[0xeffaff,0xb4c6d2,0x818ea2]},
   nickel:{n:12,each:19,vein:.74,wide:.058,r:[.012,.05],flat:.58,sink:.4,tones:[0xbe904f,0x976738,0xd9bc79]},
   soapstone:{n:7,each:46,vein:1.5,wide:.026,r:[.021,.058],flat:.4,sink:.4,tones:[0xb9c8b7,0x94aa9e,0xd4ddd4]}
  }[kind]
@@ -207,9 +209,9 @@ export function studs(kind,seed,large=false){
  g.computeVertexNormals()
  return g
 }
-export const studStuff={garnet:{roughness:.16,metalness:.1},nickel:{roughness:.38,metalness:.55},soapstone:{roughness:.42,metalness:0}}
+export const studStuff={goldOre:{roughness:.28,metalness:.67},silverOre:{roughness:.22,metalness:.63},garnet:{roughness:.16,metalness:.1},nickel:{roughness:.38,metalness:.55},soapstone:{roughness:.42,metalness:0}}
 // How the rock itself is coloured by it.
-export const seamTint={garnet:[1.1,1.02,1.02],nickel:[1.62,.88,.5],soapstone:[.92,1.42,1.12]}
+export const seamTint={goldOre:[1.55,1.43,1.32],silverOre:[.74,.89,1.14],garnet:[1.1,1.02,1.02],nickel:[1.62,.88,.5],soapstone:[.92,1.42,1.12]}
 // The scan is of brown sandstone. The lake lies on pink and grey gneiss.
 export function rockMaterial(damage=0) {
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.83})

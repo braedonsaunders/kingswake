@@ -36,7 +36,7 @@ import {restOn,standingOn,handmade} from '../shared/standing.js'
 import {nearestLadder,mount,rungOf} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
-import {seamAt,yieldOf,richPocket,again,finds,findNames,lessons} from '../shared/materials.js'
+import {seamAt,yieldOf,richPocket,seamRest,finds,findNames,lessons} from '../shared/materials.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
 import {inside,distance,plans,goods,reach,spoilFor,strokes,miningGrade,structureCollision,underMallet} from '../shared/rules.js'
@@ -561,7 +561,7 @@ function workShore(world,p,a,notify){
   notify('Timber down  ·  Split the trunk')
  }else{
   p.skills.mining++
-  if(seam){(v.picked??={})['r'+n.id]=Math.round(time+again);learn(world,p,seam)}
+  if(seam){(v.picked??={})['r'+n.id]=Math.round(time+seamRest(seam));learn(world,p,seam)}
   reward(world,p,stoneParts(n,seam))
   notify((richPocket(n,seam)?'Rich pocket · ':'')+'+'+5*factor+' stone  ·  +'+ore+' iron'+(seam?'  ·  +'+found[seam]+' '+findNames[seam]:''))
  }

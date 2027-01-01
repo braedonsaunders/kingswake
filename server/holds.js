@@ -6,7 +6,7 @@ import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip
 import {enlist,fireBattery} from './shoreGun.js'
 import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
 import {reserveAt} from '../shared/reserves.js'
-import {again,seams,seamAt,yieldOf} from '../shared/materials.js'
+import {seamRest,seams,seamAt,yieldOf} from '../shared/materials.js'
 import {frozenFields} from '../shared/season.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {workerKey,absent} from '../shared/citizens.js'
@@ -353,7 +353,7 @@ export function open(world,h){
    const output=mine?seam?{[seam]:yieldOf(n,seam)}:{ore:3}:{stone:round(3*(traits[q.t].load||1)),ore:random()<.7?1:0}
    if(!mine&&seam)output[seam]=yieldOf(n,seam)
    if(mine&&(!room(output)||!['rich',seam||'ore'].includes(madeAt(mine))||q.j!==mine.id||!v.builds.includes(mine)))return false
-   if(seam)(v.picked??={})['r'+n.id]=round(now()+again)
+   if(seam)(v.picked??={})['r'+n.id]=round(now()+seamRest(seam))
    delete v.damage[n.id];v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);sound(n,'shatter');blunt(c,1.1)
    q.haul=output
    if(mine)q.haulFrom=mine.id

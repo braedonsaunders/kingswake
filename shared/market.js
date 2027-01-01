@@ -30,7 +30,7 @@ export const wares={
  ...ingredients,...herbs,...finds,...refined,...deepFinds,...stock
 }
 // Older market books store a row of prices without the names.
-const additions=['heartwood','resin','bark','ribs',...Object.keys(stock)]
+const additions=['heartwood','resin','bark','ribs',...Object.keys(stock),'goldOre','silverOre']
 export const wareKeys=[...Object.keys(wares).filter(k=>!additions.includes(k)),...additions]
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
@@ -77,11 +77,12 @@ for(const [k,m] of Object.entries(stock)){
 for(const [k,[supply,demand]] of Object.entries(localTrade))specialist[k]=[...supply,...demand]
 // Mine samples go after all older quotes, which are positional in saves.
 // Workshops buy them, but no harbour produces them for resale.
-const buyers={mouldstone:['kiln','west','crown'],wheelstone:['thorn','lamp','saint'],concentrate:['oak','rook','white']}
+const buyers={goldOre:['kiln','crown','bell'],silverOre:['thorn','elm','rook'],mouldstone:['kiln','west','crown'],wheelstone:['thorn','lamp','saint'],concentrate:['oak','rook','white']}
+export const minedOnly=k=>Object.hasOwn(buyers,k)
 export const role=(id,k)=>{
  const t=trades[id]
  if(!t||!Object.hasOwn(wares,k))return null
- if(wares[k].depth)return buyers[k].includes(id)?'wants':'takes'
+ if(minedOnly(k))return buyers[k].includes(id)?'wants':'takes'
  const i=specialist[k]?.indexOf(id)??-1
  return i>=0?(i<(localTrade[k]?.[0].length??2)?'makes':'wants'):t[0].includes(k)?'makes':t[1].includes(k)?'wants':'takes'
 }

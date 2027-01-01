@@ -4,7 +4,7 @@ import {batch,localError,resourcesAt,specialists,locked} from '../shared/industr
 // carries, what the market stall asks and pays, what a yard makes, and the
 // counter a visitor finds at the stall.
 import './routeBook.css'
-import {wares,wareKeys,pays,costs,about,role,news} from '../shared/market.js'
+import {minedOnly,wares,wareKeys,pays,costs,about,role,news} from '../shared/market.js'
 import {roomFor,storesOf,manages} from '../shared/stores.js'
 import {keepOf} from '../shared/townLife.js'
 import {reach,layOfLand,landOf,isKind} from '../shared/holds.js'
@@ -128,7 +128,7 @@ export function makeRouteBook({g,send,chart}){
    const out=forSale(d,k,folk),wish=wantedNow(d,k,roomFor(k,storesOf(g.w.province,h))-d.stock[k])
    return `<div class="rt-ware"><span class="rt-good">${icon(k)}<span><b>${name}</b><small>usual price ${wares[k].base}</small></span></span><span class="rt-have"><b>${floor(d.stock[k]||0)}</b></span>
     ${step(kept(below(amounts,keep)),keep,kept(above(amounts,keep)),'Keep '+name)}
-    <span>${wares[k].depth?'':step(at('sell',lower),sell||'<u>Off</u>',at('sell',sell?higher:max(wares[k].base,above(l,buy)||0)),'Selling price of '+name)}<small>${sell?out?out+' for sale':'none to spare':'not for sale'}</small></span>
+    <span>${minedOnly(k)?'':step(at('sell',lower),sell||'<u>Off</u>',at('sell',sell?higher:max(wares[k].base,above(l,buy)||0)),'Selling price of '+name)}<small>${sell?out?out+' for sale':'none to spare':'not for sale'}</small></span>
     <span>${step(buy?at('buy',below(l,buy)??0):'',buy||'<u>Off</u>',buy?room?at('buy',dearer):'':at('buy',start(l,k,sell)),'Buying price of '+name)}<small>${buy?wish?'wants '+wish:d.stock.gold<=purseLeft?'no crowns to spend':'has enough':'not buying'}</small></span>
     ${buy?`<span>${step(at('to',below(amounts,to)),to,at('to',above(amounts,to)),'Buy '+name+' until')}</span>`:'<span></span>'}</div>`
   }
