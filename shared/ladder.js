@@ -49,6 +49,8 @@ export function regionTier(x,z){
  if(x>20000)return 11
  if(x< -18000&&x> -23000&&z< -6500)return 13
  if(x< -32000)return z<0?4:3
+ // The Reed-Hold marsh runs west along the north side of West Bay.
+ if(x> -30000&&z>=0&&z<1300&&x< -24500)return 6
  if(x< -24500)return 5
  if(x< -15000)return 6
  if(x< -9000)return 7

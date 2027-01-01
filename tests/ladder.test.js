@@ -5,7 +5,7 @@ import {uniformOf} from '../shared/armourRack.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {tierOf,tiers,focusPower,cloakPower,markets,powerAt} from '../shared/ladder.js'
+import {tierOf,tiers,focusPower,cloakPower,markets,powerAt,regionTier} from '../shared/ladder.js'
 import {edgeFactor} from '../shared/weapons.js'
 import {costOf,useError} from '../shared/workshop.js'
 import {wearing} from '../shared/armour.js'
@@ -41,6 +41,12 @@ test('every tier has a market and all three materials, and powers a focus',()=>{
   const wand=focusPower(p),staff=focusPower({...p,tool:'staff'})
   assert.ok(staff.power>wand.power&&wand.power>powerAt(t)&&staff.thrift<wand.thrift)
   assert.ok(cloakPower(p).will>0)
+ }
+})
+test('roads follow the local material, including the marsh north of West Bay',()=>{
+ for(const [id,tier] of Object.entries({west:3,drift:4,bell:5,veil:6,saint:7,rook:8,tarn:9,kiln:10,salt:11,pine:12,lamp:13,white:14})){
+  const {x,z}=byRoad.get('road-'+id)
+  assert.equal(regionTier(x,z),tier,id)
  }
 })
 test('a lower shaft is allowed but the edge sets the tier and cannot be downgraded',()=>{
