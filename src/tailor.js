@@ -305,8 +305,40 @@ export class Tailor{
     for(let i=0;i<m;i++)push(i,(want,h,q,of,x,z,i)=>{const d=max(of(N1),want);if(d>0&&d<.2){Q[i*3]+=x*d;Q[i*3+2]+=z*d}})
    }
   }
+  // Cross straps and nets rest on the dressed figure. Sample the
+  // front of the tunic once, so straps follow the chest and belly
+  // through changes of build without picking up a nearby sleeve.
+  const harness=cut.find(c=>c.g.a.hug),coat=cut.find(c=>c.g.meta?.kind==='top')
+  if(harness&&coat){
+   const {P,m,g:{a:{hug}}}=harness,depth=new Float32Array(48*112)
+   for(let i=0;i<coat.m;i++){
+    if(arms(coat.g.a.by[i]))continue
+    const x=round(coat.P[i*3]*100)+24,y=round(coat.P[i*3+1]*100)+25,z=coat.P[i*3+2]
+    if(x<0||x>=48||y<0||y>=112)continue
+    depth[x+y*48]=min(depth[x+y*48],z)
+   }
+   for(let i=0;i<m;i++)if(hug[i]){
+    const x=P[i*3]*100+24,y=P[i*3+1]*100+25
+    let z=0
+    for(let a=max(0,round(x)-4);a<=min(47,round(x)+4);a++)for(let b=max(0,round(y)-4);b<=min(111,round(y)+4);b++){
+     z=min(z,depth[a+b*48]+.0018*((a-x)**2+(b-y)**2))
+    }
+    P[i*3+2]=min(-.065,z)-hug[i]*.001
+   }
+  }
   const skin=V.slice();if(skinUnder)for(let v=0;v<skinUnder.length;v++){const h=skinUnder[v];if(h<0)for(let k=0;k<3;k++)skin[v*3+k]+=N[v*3+k]*max(-.02,h)}
   if(cut.some(c=>['top','gown'].includes(c.g.meta?.kind)))fitSleeve(skin,13380)
+  if(harness?.g.a.fingers){
+   const {a:{fingers,shift},span}=harness.g
+   for(let i=0;i<fingers.length;i++)for(let j=0;j<3;j++)skin[fingers[i]*3+j]+=shift[i*3+j]*span.shift/32767
+  }
+  if(people==='krell')for(let i=0;i<13380;i++){
+   const j=a.joint[i*4]
+   if(j===5||j===13){
+    const k=i*3
+    skin[k+2]+=max(0,-.085-skin[k+2])*.54
+   }
+  }
   // What an outer garment covers of the inner ones and of the skin. A hand is never quite inside a cuff.
   const palm=v=>{let t=0;for(let k=v*4;k<v*4+4;k++){const j=a.joint[k];if(j>7&&j<11||j>15)t+=a.weight[k]}return t>50}
   for(const {g} of cut){const h=g.a.hide,d=g.a.dim;for(let v=0;v<n;v++)if(lost(h,v)&&!palm(v))cover[v]++;for(let v=0;v<13380;v++)dim[v]*=.35+.65*d[v]/255}
@@ -337,7 +369,7 @@ export class Tailor{
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const hairAt=count;if(hairHead)count+=hairHead.a.on.length/3
   const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
-  const trim=[],detail=head&&!crowd&&!farOnly&&count<65200?count:0
+  const trim=[],detail=head&&!head.marks.wild&&!crowd&&!farOnly&&count<65200?count:0
   let next=detail
   if(detail)count+=32+27+18*8
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
@@ -391,7 +423,7 @@ export class Tailor{
    }
    for(let i=0;i<t.length;i+=3){const p=t[i]*3,o=t[i+1]*3,r=t[i+2]*3,x=P[o]-P[p],y=P[o+1]-P[p+1],z=P[o+2]-P[p+2],u=P[r]-P[p],v=P[r+1]-P[p+1],w=P[r+2]-P[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [wl[t[i]]*3,wl[t[i+1]]*3,wl[t[i+2]]*3]){GN[k]+=nx;GN[k+1]+=ny;GN[k+2]+=nz}}
    for(let i=0;i<m;i++){
-    const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;sole=min(sole,P[i*3+1])
+    const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;if(!q.hug)sole=min(sole,P[i*3+1])
     sum.fill(0);for(let j=0;j<3;j++){const v=q.on[i*3+j]*4,f=max(0,q.w[i*3+j]);for(let k=0;k<4;k++)sum[a.joint[v+k]]+=a.weight[v+k]*f}
     // A skirt is one piece of cloth: it goes from one leg to the other without a seam, whatever fold it is in.
     if(arm?.[i]>0&&!arms(q.by[i])){sum.fill(0);sum[P[i*3]>0?15:7]=1}
