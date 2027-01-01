@@ -4,6 +4,7 @@ import {keeperOf} from './keepers.js'
 
 // Time allowed for two 10 Hz world snapshots to bracket a moving actor.
 export const actorDelay=.14
+export const talkReach=3.2
 export const townKey=(port,i)=>'town.'+port+'.'+i
 export const streetKey=(port,i)=>'street.'+port+'.'+i
 export const workerKey=(hold,i)=>'worker.'+hold+'.'+i

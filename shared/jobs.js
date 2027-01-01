@@ -10,7 +10,7 @@ import {shores} from './harbors.js'
 import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
-import {townKey} from './citizens.js'
+import {talkReach,townKey} from './citizens.js'
 import {streetTime} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
@@ -513,7 +513,7 @@ export function guideLine(entry,p,w,live,town){
   spot.range=distance(p.travel,seen)
   spot.here=!p.travel.swim&&spot.range<=spot.target.r
  }
- const here=spot.here&&(!spot.who||spot.range<=3.2)&&!(p.travel?.row&&spot.target?.kind==='clear')
+ const here=spot.here&&(!spot.who||spot.range<=talkReach)&&!(p.travel?.row&&spot.target?.kind==='clear')
  const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
  const dist=door&&spot.range<12?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
