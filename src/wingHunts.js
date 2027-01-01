@@ -4,11 +4,12 @@ import {dens,remembered,wildGround} from '../shared/greatBeasts.js'
 import {hollowLogs,waveSpeed,swarming,hatchDay,shellTree,trailGap} from '../shared/wingHunts.js'
 import {Mason} from './portsMason.js'
 import {makeBeast,beast} from './beasts.js'
+import {glowball} from './beacons.js'
 import {drops} from './webgpu/imageDrops.js'
 import {swarmMaterial} from './webgpu/imageEcho.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 
-const {sin,cos,abs,max,min,hypot,PI}=Math
+const {sin,cos,abs,max,hypot,PI}=Math
 const bird=dens.reddrummer,fly=dens.lasthatch
 const range=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 function timber(chart,palette){
@@ -43,10 +44,10 @@ function timber(chart,palette){
 // One clump of curled leaves or snow crust, carried along the lip.
 function leaves(palette,snow){
  const m=new Mason(),r=seeded(246)
- for(let i=0;i<21;i++){
-  const b=m.at(r()-.5,r()*.31,r()*.68-.34,r()*6.28)
+ for(let i=0;i<14;i++){
+  const b=m.at(r()-.5,r()*.19,r()*.68-.34,r()*6.28)
   const c=snow?0xe3eff7:[0xef9638,0xba3921,0xf6c654,0x914b23][i%4]
-  for(const s of [-1,1])b.face('plain',c,[0,0,-.14],[s*.084,.064,.01],[.014,r()*.21,.16],[0,.048,0])
+  for(const s of [-1,1])b.face('plain',c,[0,0,-.081],[s*.056,.041,.01],[.014,r()*.13,.117],[0,.048,0])
  }
  return m.finish(palette)
 }
@@ -59,7 +60,7 @@ function evening(root,g){
   at.set([d*sin(a),r()*4.4,d*cos(a)],i*3)
   seed.set([r(),r(),r(),r()],i*4)
  }
- const u={k:{value:1},t:{value:0},power:{value:.21},haze:{value:.026},screen:{value:900},tint:{value:new T.Color(0xffbf69)}}
+ const u={k:{value:1},t:{value:0},power:{value:.39},haze:{value:.026},screen:{value:900},tint:{value:new T.Color(0xffbf69)}}
  const swarm=new T.Mesh(drops(at,seed),swarmMaterial(u,4.4,-.19,.48,.92))
  swarm.frustumCulled=false;swarm.renderOrder=904
  const sample=swarm.clone()
@@ -80,14 +81,57 @@ function evening(root,g){
   }
  }
 }
-function wake(palette){
- const m=new Mason()
- for(let j=0;j<2;j++){
-  const f=j?1:-1
-  m.tube('lit',0x91f7fe,[[0,0,-.52],[.042*f,.036,.02],[0,0,.52]],.027,5)
-  m.tube('glass',0x85f4d4,[[f*.91,0,-.55],[f*.94,.05,.55]],.024,4)
+// Five fine strands per tail. The loose ones show the width of the
+// cut. Both ends of every section share a point, even on steep banks.
+function threads(root,palette,chart){
+ const m=new Mason(),n=104
+ for(let row=0;row<3;row++)for(let line=-2;line<=2;line++){
+  const colour=!line?0xcafff7:abs(line)===1?0x61b7bf:0x579690
+  for(let i=0;i<=n;i++){
+   for(let side=0;side<4;side++){
+    const k=m.vertex('fire',colour,[0,0,0],[0,1,0],0,0,1)
+    if(i){
+     const j=k+(side===3?-3:1)
+     m.link('fire',k-4,j-4,k,j-4,j,k)
+    }
+   }
+  }
  }
- return m.finish(palette)
+ const mesh=m.finish(palette).children[0]
+ mesh.frustumCulled=false;mesh.visible=false;mesh.castShadow=false
+ root.add(mesh)
+ const pos=mesh.geometry.attributes.position,heights=new Float32Array(n+1)
+ return (e,t)=>{
+  const a=e?.wind&&e.aim
+  mesh.visible=!!a
+  if(!a)return
+  const b=e.stage?a:e.origin,dx=sin(a.yaw),dz=-cos(a.yaw)
+  const count=e.stage?3:1
+  mesh.geometry.setDrawRange(0,count*5*n*24)
+  let k=0
+  for(let row=0;row<count;row++){
+   const across=e.stage?(row-1)*trailGap:0,span=e.stage?26:14,start=e.stage?-13:-1
+   const x=b.x-across*dz,z=b.z+across*dx
+   for(let i=0;i<=n;i+=4){
+    const u=start+i*span/n
+    heights[i]=max(0,chart.height(x+dx*u,z+dz*u))
+    if(i)for(let j=1;j<4;j++)heights[i-j]=heights[i]+(heights[i-4]-heights[i])*j/4
+   }
+   for(let line=-2;line<=2;line++)for(let i=0;i<=n;i++){
+    const u=start+i*span/n,p=u*.84-t*4+row*1.61+line*.4
+    const wave=sin(p*1.22)+.43*sin(3*p+t)
+    const d=line*(e.stage?.395:.668)+.12*wave
+    const h=heights[i]+.35+.113*sin(p+line)+.074*wave+.38*max(0,1-(e.launch-t)*2)
+    const r=(line?.008:.031)*(.8+.38*sin(p*2.4))*(1+.58*sin(p*.67+line))
+    const X=x+dx*u-d*dz,Z=z+dz*u+d*dx
+    pos.setXYZ(k++,X+r*dz,h,Z-r*dx)
+    pos.setXYZ(k++,X,h+r,Z)
+    pos.setXYZ(k++,X-r*dz,h,Z+r*dx)
+    pos.setXYZ(k++,X,h-r,Z)
+   }
+  }
+  pos.data.needsUpdate=true
+ }
 }
 function shore(chart,palette){
  const m=new Mason(),lights=[]
@@ -100,6 +144,12 @@ function shore(chart,palette){
  }
  const o=m.finish(palette)
  o.position.set(fly.x,0,fly.z)
+ for(const p of lights){
+  const halo=glowball(0xffad43,2.8)
+  halo.position.set(p.x-fly.x,p.y,p.z-fly.z)
+  halo.material.uniforms.power.value=.81
+  o.add(halo)
+ }
  return {o,lights}
 }
 // Keep one draw per existing surface. Reuse the interleaved stock layout
@@ -165,7 +215,7 @@ function cast(palette){
 }
 export function wingSigns(root,chart,g,palette){
  const flies=evening(root,g),lips=[]
- let logs,bank,skin,answer,beat=0,knock=0,rows
+ let logs,bank,skin,answer,beat=0,knock=0,rows,felt
  function add(o){root.add(o);o.visible=false;return o}
  return (q,v,t,snow)=>{
   const here=range(q,bird),near=range(q,fly)<155&&wildGround(v,fly)
@@ -177,7 +227,7 @@ export function wingSigns(root,chart,g,palette){
   if(safe&&!e?.target&&!remembered(g.p,'reddrummer')&&!(v.taken?.['den:reddrummer/0']>t)&&t>knock){
    const a=1-here/300
    g.shake?.(.082*a)
-   for(const delay of [0,.54,.78])g.sound?.emit('knock',{v:(.64+.55*a)*(delay?.68:1),rate:.38+delay*.14,delay})
+   for(const delay of [0,.54,1.08,1.32])g.sound?.emit('knock',{v:(.64+.55*a)*(delay?.68:1),rate:.38+delay*.14,delay})
    knock=t+7.4
   }
   if(e?.wind&&e.aim&&beat!==e.launch){
@@ -185,12 +235,16 @@ export function wingSigns(root,chart,g,palette){
    const delay=max(0,beat-t)
    for(const d of [0,.24,.48,.67,.84,1])g.sound?.emit('knock',{at:e.aim,v:.53+d,rate:.62-d*.24,delay:d*delay})
   }
-  if(!safe||t>beat+2.5)answer=null
+  if(!safe||t>beat+2.5||!e?.hp)answer=null
+  if(answer&&beat!==felt&&t>=beat+range(q,answer)/waveSpeed){
+   felt=beat
+   g.shake?.(.27*max(0,1-range(q,answer)/26))
+  }
   const winter=snow>.45?1:0
   if(safe&&here<105&&!lips[winter])lips[winter]=train(root,leaves(palette,winter),80)
   for(let i=0;i<2;i++)lips[i]?.show(answer&&i===winter)
   if(answer&&lips[winter]){
-   const r=max(.74,(t-beat)*waveSpeed)
+   const r=max(1.42,(t-beat)*waveSpeed)
    for(let i=0;i<80;i++){
     const a=i*PI/40,x=answer.x+r*sin(a),z=answer.z+r*cos(a)
     const turn=a+.49*sin(t*17+i),h=t<beat?.1:.53
@@ -199,23 +253,12 @@ export function wingSigns(root,chart,g,palette){
   }
   if(near&&!bank){
    bank=shore(chart,palette);add(bank.o)
-   rows=train(root,wake(palette),78)
+   rows=threads(root,palette,chart)
   }
   if(!bank)return
   bank.o.visible=near
-  const f=near&&v.tracks?.['den:lasthatch/0'],a=f?.wind&&f.aim
-  rows.show(a)
-  if(a)for(let i=0;i<78;i++){
-   const j=Math.floor(i/26)-1,k=i%26
-   if(!f.stage&&(j||k>=14)){
-    rows.place(i,0,0,0,0,0,0)
-    continue
-   }
-   const b=f.stage?a:f.origin,u=j*trailGap,v=k-(f.stage?12.5:.5),s=sin(a.yaw),c=cos(a.yaw)
-   const x=b.x+u*c+v*s,z=b.z+u*s-v*c
-   const lift=max(0,1-(f.launch-t))
-   rows.place(i,x,max(0,chart.height(x,z))+.24+.112*sin(v*1.56-t*8),z,-s,c,1+lift*3)
-  }
+  const f=near&&v.tracks?.['den:lasthatch/0']
+  rows(f,t)
   const husk=near&&!v.felled?.[shellTree.id]&&(f?.shell||remembered(g.p,'lasthatch'))
   if(husk&&!skin&&beast('lasthatch').ready){
    skin=add(cast(palette))

@@ -55,8 +55,7 @@ function drum(game,e,p,players,refs,finish){
   return
  }
  if(now<e.launch)return
- const m=greatBlows[e.move],seen=passed.get(e)||new Set()
- passed.set(e,seen)
+ const m=greatBlows[e.move],seen=passed.get(e)
  // Test each hunter once as the lip reaches their feet. A jump is
  // measured by the same server arc that clears a rail.
  const r=(now-e.launch)*waveSpeed
@@ -127,7 +126,10 @@ function hatch(game,e,p,players,refs,finish){
  for(const q of struck){
   const hp=q.hp
   refs.defend(game,q,e,m.damage,'cut')
-  if(q.hp<hp)caught.set(q.id,now+1.8)
+  if(q.hp<hp){
+   caught.set(q.id,now+1.8)
+   game.msg('Silk on your weapon. It will tear.','',q.id)
+  }
  }
  tangled.set(e,caught)
  rest(game,e,e.stage?end:e)

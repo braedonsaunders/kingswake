@@ -346,8 +346,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
      bones.tail.rotation.x=.08*sin(t*1.13)-.19*load
      bones.jaw.rotation.x=-.14*beat
      for(const side of [-1,1]){
-      bones['wing'+side].rotation.set(.46*beat,side*.23*load,side*(.043*breath+.012*sin(t*7.8)+.77*beat+.35*hit))
-      bones['ruff'+side].rotation.set(.074*breath,-side*flare*.43,side*flare*.34)
+      bones['wing'+side].rotation.set(.46*beat,side*.23*load,-side*(.043*breath+.012*sin(t*7.8)+.94*beat+.35*hit))
+      bones['ruff'+side].rotation.set(.074*breath,side*flare*.21,-side*flare*.43)
       bones['bib'+side].rotation.x=.046*sin(4.16*t+side*.24)+.137*beat
       bones['fan'+side].rotation.z=side*(.17*flare+.028*breath)
      }
