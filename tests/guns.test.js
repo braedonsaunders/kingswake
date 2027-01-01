@@ -5,6 +5,7 @@ import {gunPlay,kicks,spring} from '../src/gunPlay.js'
 import {makeHands} from '../src/hands.js'
 import {acts,poses} from '../src/gunPoses.js'
 import {firearm} from '../src/firearms.js'
+import {foreEnd} from '../src/webgpu/flintlock.js'
 import cast from '../src/gunCast.js'
 import {recipes} from '../shared/workshop.js'
 import {guns,loadTime,opening} from '../shared/arms.js'
@@ -107,8 +108,10 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
    assert.equal(near.parts.cock.children[0].geometry,firearm('musket').parts.cock.children[0].geometry)
   }
   const original=near.parts.body.children[0].material
+  const round=new Map([near,far].map(m=>[m,m.parts.body.children[0].geometry]))
   for(const model of [near,far])for(const t of [1,6,8,10,13,15]){
    model.group.fitTier(t)
+   assert.equal(model.parts.body.children[0].geometry===round.get(model),!(converted&&t===13))
    const wood=model.parts.body.children[0].material
    assert.deepEqual(wood.defines,original.defines)
    assert.equal(wood.map,original.map)
@@ -121,11 +124,31 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
    const added=model.group.children.find(m=>m.isMesh)
    for(const attr of Object.values(added.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
    assert.equal(added.material.kw.key,'armour')
-   assert.ok(added.geometry.index.count/3<(model===near?4500:2400))
+   const woodFaces=converted?foreEnd(k,t===13?8:model===near?20:10).index.count/3:0
+   assert.ok(added.geometry.index.count/3+woodFaces<(model===near?4500:2400))
   }
   assert.ok(a>3000&&a<=25000,k+' '+a);assert.ok(b<4600,k+' '+b)
   assert.ok(existsSync('public/art/gear/'+k+'.webp'),k)
   assert.equal(!!recipes[k],!['rifle','repeater'].includes(k),k)
+ }
+})
+test('the fore-end follows the bore at the grain scale of the carved stock',()=>{
+ // Grain vectors and pixels per cm measured on the two baked stock charts.
+ for(const [k,u,v,scale] of [['pistol',.835,.55,50],['scatter',.058,.998,11.5]]){
+  for(const n of [20,10,8]){
+   const {position:p,uv}=foreEnd(k,n).attributes
+   // Follow the same side of the stock to the nose. A reflected stretch
+   // can change direction along the grain but never across it.
+   let length=0
+   for(let i=1+Math.floor(n/4);i+n<p.count&&p.getZ(i+n)<p.getZ(i);i+=n){
+    const dx=2048*(uv.getX(i+n)-uv.getX(i)),dy=2048*(uv.getY(i+n)-uv.getY(i))
+    const cm=100*(p.getZ(i)-p.getZ(i+n))
+    length+=cm
+    assert.ok(Math.abs(Math.abs(u*dx+v*dy)-cm*scale)<.2,k)
+    assert.ok(Math.abs(u*dy-v*dx-100*(p.getY(i+n)-p.getY(i))*scale)<.2,k)
+   }
+   assert.ok(length>(k==='pistol'?24:52),k)
+  }
  }
 })
 test('a spring comes back without swinging past',()=>{

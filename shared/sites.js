@@ -1,3 +1,4 @@
+import {mistHookCycle} from './mistHook.js'
 import {gatePosition,lockedDoor} from './swing.js'
 // Hand-built places outside the towns. One plan supplies the ground a player
 // stands on, the walls that stop them and whatever can be used there. The
@@ -8,12 +9,13 @@ import {balloons} from './siteBalloons.js'
 import {fleche} from './siteArchery.js'
 import {awake} from './echoes.js'
 import {dug} from './fairways.js'
+import {reserveAt} from './reserves.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {dogPatch} from './residents.js'
-import {movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
+import {movingSiteById,movingToWorld,movingWaveAt,movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
 import {drawnAt} from './solid.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
@@ -54,6 +56,7 @@ for(const s of sites){
  const clear=(x,z)=>{const p=L(x,z);return lanes.every(([ax,az,bx,bz,w=2.4])=>{const u=bx-ax,v=bz-az,t=max(0,min(1,((p.x-ax)*u+(p.z-az)*v)/(u*u+v*v||1)));return hypot(p.x-ax-u*t,p.z-az-v*t)>w+.7})&&!track(x,z,.4)}
  let along=0;for(let k=0;k<=28;k++){const d=ceil(k/2)*.75*(k%2?1:-1);if(clear(road.x+nx*off+tx*d,road.z+nz*off+tz*d)){along=d;break}}
  const px=road.x+nx*off+tx*along,pz=road.z+nz*off+tz*along
+ if(reserveAt(px,pz)||reserveAt(s.x,s.z)||!clear(px,pz))continue
  let a=atan2(tx,tz)
  // Keep local +X pointing from the post toward the road centerline.
  if(cos(a)*(-nx)-sin(a)*(-nz)<0)a+=PI
@@ -100,10 +103,14 @@ export function retire(ids){
  }
 }
 const none=[]
-export const sitesNear=(x,z)=>grid.get(key(floor(x/cell),floor(z/cell)))||none
+export function sitesNear(x,z){
+ const list=grid.get(key(floor(x/cell),floor(z/cell)))||none
+ for(const s of list)if(s.seat)s.seat()
+ return list
+}
 export function siteAt(x,z,pad=0,big){
  let best
- for(const s of sitesNear(x,z)){if(s.echo||s.dug||big&&s.way)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
+ for(const s of sitesNear(x,z)){if(s.drift||s.crawler||s.echo||s.dug||big&&s.way)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
  return best
 }
 
@@ -198,18 +205,21 @@ function floatDeck(s){
  return d
 }
 export function floatPose(s,time,state){
+ const m=s&&movingSiteById(s.id)
+ if(m?.crawler)return m.pose(time,state)
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
  return floatingPose(floatDeck(s),time)
 }
-function floatHeightAt(s,lx,lz,time){
+export function floatHeightAt(s,lx,lz,time){
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return 0
  return floatingHeightAt(floatDeck(s),lx,lz,time)
 }
+const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle(time,state).active
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
  if(carryOnMovingSite(q,time,state))return true
  for(const s of sitesNear(q.x,q.z)){
-  if(!s.settle?.floating||hypot(s.x-q.x,s.z-q.z)>s.r)continue
+  if(!s.settle?.floating||s.crawler||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
   let best=-Infinity
   for(const f of s.floors){
@@ -223,7 +233,7 @@ export function rideFloatingSite(q,time,state){
 export function siteFloor(x,z,y,step=.62,time,state){
  let best=movingSiteFloor(x,z,y,step,time,state)
  for(const s of sitesNear(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
@@ -238,7 +248,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
 export function siteOver(x,z,lo,hi,time,state){
  if(movingSiteOver(x,z,lo,hi,time,state))return true
  for(const s of sitesNear(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.crawler)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
@@ -265,7 +275,7 @@ function hits(o,x,z){
 }
 export function siteBlocked(x,y,z,state,sight=false){
  for(const s of sitesNear(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
@@ -289,7 +299,7 @@ export function siteDrawn(x,y,z,fromX,fromZ,state,time){
  let met=0
  for(const s of sitesNear(x,z)){
   // The cleft and the far slipway run beyond the occupied part of a hamlet.
-  if(s.gone||hypot(s.x-x,s.z-z)>max(s.r+30,s.settle?s.reach:0))continue
+  if(s.gone||s.crawler||fogAbsent(s,time,state)||hypot(s.x-x,s.z-z)>max(s.r+30,s.settle?s.reach:0))continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
   // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
@@ -340,7 +350,13 @@ export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
 export const markAt=(s,m,time,w)=>{
+ s.seat?.()
  const p=m.at&&time!==undefined?m.at(time,w):m
+ if(s.crawler&&time!=null){
+  const here=s.crawler(time,w),lx=p.x||0,lz=p.z||0
+  const at=movingToWorld(lx,lz,here),fy=movingWaveAt(lx,lz,here)
+  return {x:at.x,z:at.z,y:s.y+fy+(p.y||0)}
+ }
  const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0
  return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}
 }

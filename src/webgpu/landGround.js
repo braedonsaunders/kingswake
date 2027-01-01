@@ -10,6 +10,7 @@ import {runoff} from './lakeRock.js'
 import {cloudBand,cloudShade,radiance,sunDir} from './lightField.js'
 import {exposure,meadow} from '../seasonView.js'
 import {roadAt} from '../roads.js'
+import {pave,bedSlope} from './roadStone.js'
 import {soilStart,earthMaps,period,lights} from '../earth.js'
 import {stoneMaps} from '../wildStone.js'
 import {trod} from '../trodden.js'
@@ -360,14 +361,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(3,dug.mul(.6),vec3(.7,.6,.52))
   soil(7,dug.mul(.5),vec3(.85))
   left.subAssign(dug)
-  // Broken stone at the foot of both Sturgeon approaches.
-  const bankOffset=bank.xz.sub(vec2(-1997.4,-13280)).abs()
-  If(bankOffset.x.lessThan(58).and(bankOffset.y.lessThan(23)).and(bank.y.lessThan(6)),()=>{
-   const d=length(vec2(max(0,sub(28.5,bankOffset.x)).mul(1.35),bankOffset.y))
-   const stone=smoothstep(9,13,d).mul(smoothstep(18,21,d).oneMinus()).mul(smoothstep(3,6,bank.y).oneMinus())
-   face(6,stone,vec3(.91,.96,1.04),.22)
-   soil(7,stone.mul(.6),vec3(.7,.76,.81))
-  })
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
   const cart=cartTrack.toVar()
@@ -376,6 +369,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const wear=mid.r.sub(.5).mul(.94).add(needles.r.sub(.5).mul(.56),mid.g.sub(.5).mul(.46))
   const fringe=cart.x.mul(cart.x.oneMinus(),3.6)
   const way=smoothstep(.045,.94,cart.x.add(wear.mul(fringe))).mul(uncut).toVar()
+  const stone=smoothstep(.15,.78,cart.z).mul(way).toVar()
+  const trackway=smoothstep(.025,.4,cart.w).mul(stone.oneMinus()).toVar()
   const type=cart.y.mul(255).sub(127).toVar()
   const gravel=type.greaterThan(0).toVar()
   const off=sub(5,abs(type).div(25.4)).toVar()
@@ -384,30 +379,43 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const rimMud=float(0).toVar()
   const crown=float(0).toVar()
   If(way.greaterThan(.01),()=>{
-   const worked=smoothstep(.3,.7,mid.b.mul(.5).add(broad.g.mul(.5))).toVar()
-   const wheel=off.add(mid.g.sub(.5).mul(.32),needles.g.sub(.5).mul(.21)).toVar()
-   rut.assign(sub(1,smoothstep(.085,.42,abs(wheel.sub(.79)))).mul(way,mix(.22,.91,worked)))
-   crown.assign(sub(1,smoothstep(.09,.65,wheel)).mul(smoothstep(.35,.68,broad.r.mul(.35).add(mid.g.mul(.48),needles.r.mul(.17)))).mul(way))
+   // Where traffic thins, the two tracks wander and the middle grows in.
+   const worked=smoothstep(.29,.68,mid.b.mul(.57).add(broad.g.mul(.43))).toVar()
+   const gauge=mid.g.sub(.5).mul(.39).add(broad.b.sub(.5).mul(.24),needles.g.sub(.5).mul(.155),.81).toVar()
+   const wheel=abs(off.sub(gauge)).toVar()
+   const tread=smoothstep(.048,add(.31,worked.mul(.12)),wheel).oneMinus().toVar()
+   rut.assign(tread.mul(way,mix(.53,.99,worked)))
+   crown.assign(smoothstep(.08,.73,off).oneMinus().mul(smoothstep(.31,.68,broad.r.mul(.35).add(mid.g.mul(.48),needles.r.mul(.17)))).mul(way))
+   const wheelway=smoothstep(.105,add(.34,needles.a.mul(.22)),wheel).oneMinus()
+   way.mulAssign(mix(1,wheelway,trackway))
    If(gravel,()=>{
     crown.assign(0)
-    rut.mulAssign(.33)
-    soil(7,left.mul(way).mul(.96),vec3(1.05,.98,.87))
+    rut.mulAssign(mix(.65,.91,stone))
+    // Loose pale chips wash out to the sides. The polished middle is
+    // smaller grit pressed into the clay by wheels and hooves.
+    const ballast=smoothstep(1.25,2.65,off.add(needles.a.sub(.5).mul(.73))).mul(stone.oneMinus())
+    soil(6,left.mul(way,ballast,.75),vec3(.91,.8,.68))
+    soil(7,left.mul(way,sub(1,rut.mul(.52))),vec3(1.04,.97,.86))
+   })
+   If(trackway.greaterThan(.01),()=>{
+    const leaves=smoothstep(.35,.66,mid.a.mul(.56).add(needles.r.mul(.44)))
+    soil(2,left.mul(way,trackway,leaves,rut.oneMinus(),.94),vec3(.85,.74,.52))
    })
    // Shallow basins along each wheel track. A wider damp bank dries last.
    If(off.lessThan(1.45).and(range.lessThan(65)),()=>{
     const phase=vec2(wave(vec2(1.17,-.76)),wave(vec2(.69,1.36))).toVar()
     const trough=sin(wave(vec2(.403,-.521))).toVar()
     const depth=mul(.49,sin(phase.x.add(trough))).add(mul(.35,sin(phase.y))).add(mul(.26,trough)).add(mul(.85,broad.b.sub(.5))).add(mul(.25,mid.r.sub(.5))).add(rutWet.mul(.26)).toVar()
-    const across=off.sub(.79).add(mul(.1,mid.b.sub(.5))).mul(sub(3.1,mul(.5,rutWet))).toVar()
-    const basin=depth.sub(.49).sub(across.mul(across)).add(mul(.064,needles.g.sub(.5))).toVar()
+    const across=off.sub(gauge).add(mul(.083,mid.b.sub(.5))).mul(sub(3.5,mul(.63,rutWet))).toVar()
+    const basin=depth.sub(.62).sub(across.mul(across)).add(mul(.22,needles.g.sub(.5)),mul(.17,worked)).toVar()
     const levelRoad=way.mul(smoothstep(.94,.993,landN.y)).mul(sub(1,smoothstep(34,65,range))).toVar()
     rimMud.assign(smoothstep(-.56,-.08,basin).mul(levelRoad))
     puddle.assign(smoothstep(-.09,.14,basin).mul(levelRoad))
    })
    soil(4,left.mul(way).mul(sub(1,crown)).mul(select(gravel,.22,.85)),vec3(1.08,.9,.69).mul(add(.8,mul(.45,mid.g))))
    soil(7,left.mul(way).mul(sub(1,crown)).mul(sub(1,rut)).mul(.3).mul(smoothstep(.4,.6,mid.a)),vec3(.86,.74,.6))
-   soil(3,left.mul(rut).mul(.8),vec3(.82,.66,.5))
-   soil(0,left.mul(crown),vec3(.82,.98,.5))
+   soil(3,left.mul(rut).mul(select(gravel,.48,.89)),vec3(.82,.66,.5))
+   soil(0,left.mul(crown,trackway.oneMinus()),vec3(.72,.89,.43))
    left.mulAssign(sub(1,way))
   })
   // The grader leaves the bottom of the ditch about 1.65 m beyond
@@ -477,11 +485,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const wheaten=step(crops,.56).sub(stubble).toVar()
   const blooming=step(crops,.66).mul(step(.56,crops)).toVar()
   const line=sub(1,smoothstep(.006,.016,abs(fract(p.x.div(182).add(mul(.13,sin(p.z.mul(.004)))).add(.5)).sub(.5)))).toVar()
-  // Every second line across is a road: two ruts, and grass where the horse walks.
-  const road=abs(p.z.sub(mul(820,floor(p.z.div(820).add(.5))))).add(mul(.35,broad.r.sub(.5))).add(mul(.3,needles.r.sub(.5)).mul(sub(1,smoothstep(38,68,range)))).toVar()
-  const furrow=crop.mul(sub(1,smoothstep(.24,.44,abs(road.sub(.84))))).mul(left).mul(sub(1,smoothstep(60,240,range).mul(.35))).toVar()
-  const lane_=crop.mul(sub(1,smoothstep(1.9,3.1,road))).mul(left).toVar()
-  ploughed.mulAssign(sub(1,smoothstep(3.6,2.6,road)))
   const turned=ploughed.mul(crop).toVar()
   If(crop.greaterThan(0),()=>{
    soil(3,left.mul(crop).mul(mix(.3,.95,ploughed)),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows).mul(mix(1,add(.72,mul(.4,rows)),ploughed)))
@@ -524,8 +527,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const loam=mix(vec3(.062,.04,.026),vec3(.15,.105,.068),smoothstep(.2,.95,mix(.5,crest,visible).add(mul(.25,mid.b.sub(.5))))).mul(add(.55,mul(.5,needles.g)).add(mul(.45,mix(.5,smoothstep(.3,.7,lumps.g),visible)))).toVar()
    soilC.assign(mix(soilC,loam.mul(mix(1,relief,visible)),turned.mul(.93).mul(sub(1,steep))))
   })
-  soilC.assign(mix(soilC,mix(vec3(.1,.115,.038),vec3(.17,.15,.065),mid.g).mul(add(.6,mul(.8,needles.g))),lane_.mul(.8)))
-  soilC.assign(mix(soilC,mix(vec3(.21,.16,.108),vec3(.14,.1,.066),smoothstep(.45,.6,mid.b)).mul(add(.62,mul(.76,needles.b))),furrow.mul(.94)))
   // Between the leaves it is dark. A floor all of one brown is a carpet.
   const woods=sub(1,steep).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,min(1,crop.add(mire)))).mul(sub(1,bald)).mul(sub(1,way)).toVar()
   soilC.mulAssign(mix(1,clamp(add(.28,mul(7.4,dot(soilC,vec3(.3,.6,.1)))),.34,1.5),woods.mul(sub(1,mul(.75,soilFar))).mul(.85)).mul(mix(1,.82,woods)))
@@ -577,8 +578,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
    field_.assign(mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming))
    field_.assign(mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line.mul(.8)))
    distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
-   const wide_=max(1.7,fwidth(near.z).mul(.8)).toVar()
-   distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
    // From above the open meadow breaks into swathes between the groves.
    // Keep the brighter grass underfoot and the crop lots distinct.
    const meadowLight=grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b))
@@ -613,6 +612,24 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const ribbon=roadFar.mul(uncut).toVar()
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
   soilC.assign(mix(soilC,vec3(.27,.205,.13).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
+  // Crossfall and the worn troughs share the line used by the wet
+  // patches above. Break the lip of each rut into clods of varying height.
+  If(way.greaterThan(.001).and(range.lessThan(68)),()=>{
+   const grit=mineral(uv(1.83)).toVar()
+   const close=smoothstep(18,52,range).oneMinus().toVar()
+   const spread=select(gravel,add(2.7,stone.mul(1.1)),1.9)
+   const camber=smoothstep(0,spread,off).oneMinus().mul(select(gravel,.097,.048))
+   const hollow=rut.mul(add(.053,grit.r.mul(.007),needles.b.mul(.022)),add(1,trackway.mul(.39)))
+   const lip=rut.mul(rut.oneMinus(),.046,mid.r.add(.5))
+   const h=camber.add(lip).sub(hollow).sub(rimMud.mul(.014)).mul(way).toVar()
+   const dry=close.mul(rimMud.oneMinus())
+   const gritLight=add(1,lip.mul(4),grit.g.sub(.5).mul(.24)).mul(sub(1,rut.mul(.15)))
+   soilC.mulAssign(mix(1,gritLight,way.mul(close)))
+   If(stone.greaterThan(.001),()=>{
+    pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rimMud,soilC,soilN,soilR})
+   })
+   soilN.addAssign(bedSlope(near.xz,h).mul(dry))
+  })
   const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(needles.g.mul(.32).add(.61)))).toVar()
   const wash=max(ledge,steep.mul(uncut,smoothstep(.01,.15,sunk).oneMinus())).toVar()
   If(wash.greaterThan(.01),()=>{
@@ -661,10 +678,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
     // the same low sun as the ripples the wind leaves between trees.
     const mound=windDrift(near.xz,origin.xz)
     const h=heel.mul(-.014).add(crust.mul(.0017),mound).toVar()
-    const dx=near.xz.dFdx(),dy=near.xz.dFdy()
-    const det=dx.x.mul(dy.y).sub(dx.y.mul(dy.x))
-    const rise=dy.mul(h.dFdx()).sub(dx.mul(h.dFdy())).mul(det.sign()).div(det.abs().max(.0000001)).clamp(-.65,.65)
-    soilN.addAssign(vec3(rise.y.negate(),0,rise.x).mul(close,snowCover,1.8))
+    soilN.addAssign(bedSlope(near.xz,h).mul(close,snowCover,1.8))
     // A few ice grains flash in direct sun. Fade them before the
     // footprint exceeds one grain, or the snow crawls as we walk.
     const grains=uv(.875).fract().mul(256).floor()

@@ -19,11 +19,17 @@ The server uses ws (MIT). Vite (MIT) builds the client. Playwright (Apache 2.0) 
 
 Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario) and the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
-Ontario Hydro Network waterbodies and Ontario bathymetry lines supply shores and contours. Natural Resources Canada’s CanElevation MRDEM supplies heights. The [geography notices](geography.md#credits) include the Copernicus WorldDEM credits and terms. The game lays [cart tracks](roads.md) over the terrain. These data are adapted for a game and are unsuitable for navigation.
+Ontario Hydro Network waterbodies and Ontario bathymetry lines supply shores and contours. Natural Resources Canada’s CanElevation MRDEM supplies heights. The [geography notices](geography.md#credits) include the Copernicus WorldDEM credits and terms. The game lays [roads](roads.md) over the terrain. These data are adapted for a game and are unsuitable for navigation.
 
 The banks and islands use the 2020 Lake Nipissing and West Nipissing, 2021 Espanola and 2019 Parry Sound ground and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
 Ledges, waterlines and the places of the trees come from the raw points of the 2020 Lake Nipissing survey in Natural Resources Canada’s CanElevation LiDAR point clouds. The kinds of trees come from Ontario’s Forest Resources Inventory for the Nipissing, Sudbury and French-Severn forests, Natural Resources Canada’s SCANFI maps, and Ontario’s spring and summer aerial imagery services, which also give the ground cover. Contains information licensed under the Open Government Licence – Canada and the Open Government Licence – Ontario.
+
+### Roads
+
+The [Ontario Road Network Composite](https://data.ontario.ca/dataset/ontario-road-network-orn-composite) supplies the primary lines and classes. Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario).
+
+Additional road geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The combined road database is made available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This applies to the road database. The terrain, artwork and game code remain separate. The [machine-readable road files](../public/lake/roads/) and [survey method](../tools/roadSurvey.py) are available with the game. Neither source certifies access rights or endorses the game.
 
 ## Models and pictures
 

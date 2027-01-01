@@ -139,7 +139,7 @@ def build(name,e,rigid):
   # Close gaps in deep fur before reducing the skin.
   skin=cloud([(p,n,uv,k)],[dict(colour=None,normal=None,orm=None)],1200000)[0];v,f=wrap(skin,e['solid'])
   if np.sum(faces(v,f)*v[f[:,0]])<0:f=f[:,::-1]
- (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=None if name in lake else work,tag=name,painter=painter,points=points)
+ (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=None if name in lake else work,tag=name,swell=e.get("swell"),painter=painter,points=points)
  if name in lake:
   from lake import fins
   J,up,w=fins(name,P);names=list(J)

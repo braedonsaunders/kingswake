@@ -1,42 +1,57 @@
 import {bridgePlan,bridgePoint,opening,obstacles,relative,leafAngle} from './bridgePlan.js'
-// The roads of the lake: where they run, how high they lie and what carries
-// them over the water. The ground itself is cut and filled to them, so that
-// trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
-import {rows,posts} from './roadLines.js'
-export {posts}
-const {hypot,min,max,abs,floor,exp,sin,cos,atan2}=Math
-const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
-export const unpack=table=>table.map(([from,to,width,line,y,bridges])=>y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line])
-export const roadLines=unpack(rows)
+import {roadLines,posts,profile} from './roadLines.js'
+export {roadLines,posts}
+const {hypot,min,max,abs,floor,sin,cos,atan2}=Math
 export const isRoad=r=>r.length>4
-const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
-// Metres of bank beyond the shoulder, at the most.
-const REACH=9.4,SHOULDER=.9,put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
+const index=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048
+// Buckets hold packed (road, span) references. Only the neighbourhood
+// under the player and the horizon of the road texture need full spans.
+const nearby=new Map(),lifts=new WeakMap()
+function segment(ref){
+ const road=ref>>>16,i=ref&65535,r=roadLines[road],l=r[3],y=r[4]
+ const u=l[2*i],v=l[2*i+1],dx=l[2*i+2]-u,dz=l[2*i+3]-v
+ const bridge=r[5]?.find(b=>i>=b[0]&&i<b[1])
+ return {u,v,dx,dz,rr:dx*dx+dz*dz,r:r[2]/2,road,i,at:r.S[i],long:r.S[i+1]-r.S[i],
+  y0:y?.[i],y1:y?.[i+1],bridge:bridge||null,crossing:bridge&&lifts.get(bridge),on:!!y}
+}
+function bucket(x,z){
+ const k=key(cell(x),cell(z)),refs=index.get(k)
+ if(!refs)return
+ let list=nearby.get(k)
+ if(!list){
+  list=refs.map(segment)
+  if(nearby.size>=768)nearby.delete(nearby.keys().next().value)
+  nearby.set(k,list)
+ }
+ return list
+}
+const put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
 export const bridges=[]
 for(const [n,r] of roadLines.entries()){
- const [from,to,width,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
+ const [,,width,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
  for(let i=1;i<N;i++)S[i]=S[i-1]+hypot(line[2*i]-line[2*i-2],line[2*i+1]-line[2*i-1])
  r.S=S;r.length_=S[N-1]
- const over=i=>spans?.find(b=>i>=b[0]&&i<b[1])
- // A road takes hold of the ground a little way outside the town gate.
- const ease=i=>!y?0:from?min(S[i]/30,1):1
  for(let i=1;i<N;i++){
   const u=line[2*i-2],v=line[2*i-1],dx=line[2*i]-u,dz=line[2*i+1]-v,rr=dx*dx+dz*dz
   if(!rr)continue
-  const b=over(i-1),span={u,v,dx,dz,rr,r:width*.5,road:n,at:S[i-1],long:S[i]-S[i-1],y0:y?.[i-1],y1:y?.[i],f0:0,f1:0,bridge:b||null,on:!!y}
-  for(let c=cell(min(u,u+dx)-9);c<=cell(max(u,u+dx)+9);c++)for(let d=cell(min(v,v+dz)-9);d<=cell(max(v,v+dz)+9);d++)put(index,key(c,d),span)
-  if(!y)continue
-  span.f0=ease(i-1);span.f1=ease(i)
-  if(b&&S[b[1]]-S[b[0]]<28){
-   span.bank0=S[i-1]-S[b[0]]
-   span.bank1=S[b[1]]-S[i-1]
-  }
-  const R=width*.5+SHOULDER+REACH
-  for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
+  const ref=n*65536+i-1
+  for(let c=cell(min(u,u+dx)-16);c<=cell(max(u,u+dx)+16);c++)for(let d=cell(min(v,v+dz)-16);d<=cell(max(v,v+dz)+16);d++)put(index,key(c,d),ref)
  }
  for(const [s,e,level,draw] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:width+.5,p,level,draw,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
 export const crossings=bridges.filter(o=>o.mid!==undefined)
+// At a fork in wet ground the adjoining decks share a turning area.
+// Keep rails on the outside of the fork only.
+for(const o of bridges)if(o.long<12){
+ const l=roadLines[o.road][3]
+ const meets=([x,,z])=>bucket(x,z)?.some(s=>s.road!==o.road&&s.on&&
+  (s.u===x&&s.v===z||s.u+s.dx===x&&s.v+s.dz===z))
+ if(o.p.some(meets)){
+  o.fork=true
+  for(const b of roadLines[o.road][5])if(l[2*b[0]]===o.p[0][0]&&l[2*b[0]+1]===o.p[0][2])b.fork=true
+ }
+}
+nearby.clear()
 const marine=new Map()
 for(const o of bridges){
  if(o.mid!==undefined){
@@ -47,11 +62,11 @@ for(const o of bridges){
   o.radius=(o.right-o.left)/2
   o.clearance=o.channel.y-o.level-o.depth
   o.gates=[o.left-5,o.right+5].map((d,i)=>({...bridgePoint(o,d),dir:i?-1:1}))
-  for(const s of spans(o.x,o.z,o.long)){
-   if(s.road===o.road&&s.at>=o.at&&s.at<o.at+o.long-.01)s.crossing=o
-  }
+  const r=roadLines[o.road]
+  lifts.set(r[5].find(b=>r.S[b[0]]===o.at),o)
  }
  o.boxes=obstacles(o)
+ if(o.channel)for(const b of o.boxes)b.liftId=o.id
  const R=o.long/2+12
  for(let i=cell(o.x-R);i<=cell(o.x+R);i++)for(let j=cell(o.z-R);j<=cell(o.z+R);j++)put(marine,key(i,j),o)
 }
@@ -59,9 +74,10 @@ for(const o of bridges){
 // says nothing about the mast. Lead the pilot through the two piers,
 // with enough straight water on either side to finish the turn.
 export function fairways(start,path,beam,clear){
- const route=[]
+ const route=[],lead=35
  let from=start
- for(const to of path){
+ for(let i=0;i<path.length;i++){
+  let to=path[i]
   const cuts=[]
   for(const o of crossings){
    const a=relative(o,from),b=relative(o,to)
@@ -69,15 +85,35 @@ export function fairways(start,path,beam,clear){
    const t=a.across/(a.across-b.across),u=a.along+t*(b.along-a.along)
    if(u< -o.mid-beam||u>o.long-o.mid+beam)continue
    const slope=abs((a.along-b.along)/(a.across-b.across))
-   if(abs(u)+beam*.5+6*slope<o.radius-3)continue
+   // The centre line can clear a pier while the stern still swings
+   // into it on the next turn. Allow room for the hull at grid bends.
+   const turn=q=>abs(q.across)<lead&&abs(q.along)+beam*.5>=o.radius-3
+   const tight=i>0&&turn(a)||i+1<path.length&&turn(b)
+   if(!tight&&abs(u)+beam*.5+6*slope<o.radius-3)continue
    cuts.push({t,o,a,b})
   }
   for(const {o,a,b} of cuts.sort((p,q)=>p.t-q.t)){
    const {x,z,a:yaw}=o.channel
    const mark=d=>({x:x+cos(yaw)*d,z:z-sin(yaw)*d})
-   const approach=mark(max(-45,min(45,a.across*.66)))
-   const exit=mark(max(-45,min(45,b.across*.66)))
-   if(!clear(route.at(-1)||from,approach)||!clear(approach,exit)||!clear(exit,to))return []
+   let approach=mark(max(-45,min(45,a.across*.66)))
+   // A grid mark can lie alongside a pier on either bank. Finish
+   // turning before the bow enters and wait for the stern to clear.
+   let exit=mark(max(-45,min(45,b.across*.66)))
+   if(cuts.length===1&&abs(a.across)<lead&&route.length){
+    const prev=route.at(-2)||start,into=relative(o,prev).across
+    const before=mark(max(-45,min(45,into*.66)))
+    if(into*a.across>0&&abs(into)>lead&&clear(prev,before)&&clear(before,exit)){
+     approach=before;route.pop()
+    }
+   }
+   if(cuts.length===1&&abs(b.across)<lead&&i+1<path.length){
+    const next=path[i+1],out=relative(o,next).across
+    const beyond=mark(max(-45,min(45,out*.66)))
+    if(out*b.across>0&&abs(out)>lead&&clear(approach,beyond)&&clear(beyond,next)){
+     exit=beyond;to=next;i++
+    }
+   }
+   if(!clear(route.at(-1)||start,approach)||!clear(approach,exit)||!clear(exit,to))return []
    route.push(approach,exit)
   }
   route.push(to)
@@ -92,7 +128,7 @@ export function bridgeBarriers(x,z,reach,w,visit,planning=false){
   if(!list)continue
   for(const o of list)if(!seen.has(o)){
    seen.add(o)
-   const lift=o.channel?planning?1:opening(w,o).lift:0
+   const lift=o.channel?(planning===true||planning&&planning.some(c=>c.id===o.id)?1:opening(w,o).lift):0
    for(const b of o.boxes){
     if(!b.leaf||!lift)visit(b)
     else{
@@ -137,7 +173,7 @@ export function track(x,z,pad=0){
   const {along,across}=relative(o,{x,z})
   if(abs(abs(along)-o.radius-1.5)<2.4+pad&&abs(across)<o.w/2+2+pad)return true
  }
- const list=index.get(key(cell(x),cell(z)))
+ const list=pad<=12?bucket(x,z):spans(x,z,pad+4)
  if(list)for(const {u,v,dx,dz,rr,r} of list){
   const a=x-u,b=z-v,t=min(1,max(0,(a*dx+b*dz)/rr))
   if((a-t*dx)**2+(b-t*dz)**2<=(r+pad)**2)return true
@@ -150,59 +186,49 @@ export function spans(x,z,r){
   const list=index.get(key(i,j))
   if(list)for(const s of list)found.add(s)
  }
- return found
+ return Array.from(found,segment)
 }
 // The nearest road within a stone's throw: how far off its middle, which way it
 // runs and how far along it one is.
 export function roadAt(x,z,reach=9){
  let best=null,edge=reach
- for(const s of index.get(key(cell(x),cell(z)))||[]){
+ for(const s of (reach<=12?bucket(x,z):spans(x,z,reach+4))||[]){
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz)
-  if(d-s.r<edge){edge=d-s.r;best={road:s.road,gap:d,edge:d-s.r,x:s.u+t*s.dx,z:s.v+t*s.dz,y:s.on?s.y0+(s.y1-s.y0)*t:null,at:s.at+t*s.long,yaw:atan2(s.dx,-s.dz),width:s.r*2,bridge:s.bridge,wagon:s.r>1.5&&s.on}}
+  if(d-s.r<edge){edge=d-s.r;best={road:s.road,gap:d,edge:d-s.r,x:s.u+t*s.dx,z:s.v+t*s.dz,class:roadLines[s.road].class,y:s.on?height(s,t,x,z):null,at:s.at+t*s.long,yaw:atan2(s.dx,-s.dz),width:s.r*2,bridge:s.bridge,wagon:s.on}}
  }
  return best
 }
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
-// The bed is level across, the banks run out into the land, and a wagon road
-// has a ditch on either side where the land lets one be dug.
+function height(s,t,x,z){
+ return profile(s.road,s.i,t,x,z,s.y0+(s.y1-s.y0)*t)
+}
+// Leave the laser bed alone unless a bank, gully or bridge approach
+// disagrees with the continuous running height. Never fill a waterway.
 export function grade(x,z,h){
- const list=fine.get(key(small(x),small(z)))
- if(!list)return h
- let near=Infinity,Y=0,W=0,F=0,wide=false,bank=1
+ const list=bucket(x,z)
+ if(!list||x>-35700&&x< -35200&&z>4700&&z<5150)return h
+ let total=0,w=0,edge=Infinity
  for(const s of list){
+  if(!s.on)continue
+  const a=x-s.u,b=z-s.v,u=(a*s.dx+b*s.dz)/s.rr,t=min(1,max(0,u))
+  const dx=a-t*s.dx,dz=b-t*s.dz,d2=dx*dx+dz*dz
+  if(d2>(s.r+6)**2)continue
   if(s.bridge){
-   // Round ends on the two banks can meet under a short deck and dam
-   // the stream. Run the fill out in the first two metres on each side.
-   if(s.bank0!==undefined){
-    const a=x-s.u,b=z-s.v,t=(a*s.dx+b*s.dz)/s.long
-    if(t>=0&&t<=s.long){
-     const edge=abs(a*s.dz-b*s.dx)/s.long-s.r
-     bank=min(bank,max(smooth(edge/10),1-smooth(min(s.bank0+t,s.bank1-t)/2)))
-    }
-   }
+   if(u>0&&u<1&&d2<(s.r+.25)**2)return h
    continue
   }
-  const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),e=hypot(a-t*s.dx,b-t*s.dz)-s.r
-  if(e>REACH+SHOULDER)continue
-  const f=s.f0+(s.f1-s.f0)*t
-  if(!f)continue
-  // Weight each span by its active grading strength so an easing-in spur
-  // cannot pull a fully graded junction back toward raw ground.
-  const w=f/(.06+max(0,e))**3
-  Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*f;W+=w
-  if(e<near){near=e;wide=s.r>1.5}
+  const e=Math.sqrt(d2)-s.r,k=1/(.16+d2)**2
+  total+=k*height(s,t,x,z);w+=k;edge=min(edge,e)
  }
- if(!W)return h
- Y/=W;F/=W
- const off=near-SHOULDER,dy=Y-h
- let y=Y
- if(off>0){const reach=min(REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
- return h+(y-h)*F*bank
+ if(!w)return h
+ const dy=total/w-h
+ const adjust=abs(dy)<=.12?0:1-.12/abs(dy)*(1-smooth((abs(dy)-.12)/1.4))
+ return h+dy*adjust*(1-smooth((edge-.3)/min(5.7,2+abs(dy)*2)))
 }
 // What one stands on when a road goes over the water, and the rail beside it.
 // End the deck at the abutments instead of projecting its elevation out onto a sloped approach.
 export function roadFloor(x,z,y,step=.62,w){
- const list=fine.get(key(small(x),small(z)))
+ const list=bucket(x,z)
  let top=-Infinity
  if(list)for(const s of list)if(s.bridge){
   const a=x-s.u,b=z-s.v,u=(a*s.dx+b*s.dz)/s.long
@@ -274,8 +300,8 @@ export function roadBlocked(x,z,y,pad=.12,w,from){
  }
  if(bridgeBlocked(x,z,y,pad))return true
  for(const p of posts)if(abs(p[0]-x)<.5&&abs(p[1]-z)<.5&&hypot(p[0]-x,p[1]-z)<.16+pad)return true
- const list=fine.get(key(small(x),small(z)))
- if(list)for(const s of list)if(s.bridge){
+ const list=bucket(x,z)
+ if(list)for(const s of list)if(s.bridge&&!s.bridge.fork){
   const a=x-s.u,b=z-s.v,t=(a*s.dx+b*s.dz)/s.rr
   if(t<0||t>1)continue
   const h=s.y0+(s.y1-s.y0)*t
@@ -291,45 +317,107 @@ export function toRoad(x,z,R=90){
  return best
 }
 
-// Wagon distances are measured from door to verge, along the network and
-// back to the other door. A fork may meet the middle of a long segment.
-// Build the small table of junction distances only when first needed.
-let network
-function junctions(){
- const stops=roadLines.map(()=>[]),nodes=[]
- for(const r of roadLines)if(isRoad(r))for(const i of [0,r[3].length-2]){
-  const x=r[3][i],z=r[3][i+1]
-  if(nodes.some(q=>hypot(x-q.x,z-q.z)<1))continue
-  const n=nodes.length
-  nodes.push({x,z})
-  const joins=new Map()
-  for(const s of spans(x,z,1))if(s.on){
-   const a=x-s.u,b=z-s.v,t=max(0,min(1,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz)
-   if(d<1&&d<(joins.get(s.road)?.d??Infinity))joins.set(s.road,{n,d,at:s.at+t*s.long})
-  }
-  for(const [road,q] of joins)stops[road].push(q)
- }
- const dist=nodes.map((_,i)=>nodes.map((_,j)=>i===j?0:Infinity))
- for(const line of stops)for(const a of line)for(const b of line)dist[a.n][b.n]=min(dist[a.n][b.n],abs(a.at-b.at))
- for(const k of dist.keys())for(const a of dist)for(const j of dist.keys())a[j]=min(a[j],a[k]+dist[k][j])
- return {stops,dist}
-}
-export function wagonDistance(from,to){
- const a=toRoad(from.x,from.z,200),b=toRoad(to.x,to.z,200)
- if(!a||!b)return Infinity
- const {stops,dist}=network??=junctions()
- let d=a.road===b.road?abs(a.at-b.at):Infinity
- for(const u of stops[a.road])for(const v of stops[b.road])d=min(d,abs(a.at-u.at)+dist[u.n][v.n]+abs(b.at-v.at))
- return d+a.d+b.d
-}
+// Wagon distances are computed on demand, without an all-pairs table.
 
-// A road that ends at a place in the country, and not at a gate, a camp or
-// another road, has a post there with the name of the place.
-const placeNames={fleche:'The Long Shoot'}
-export const roadEnds=[]
-for(const [n,r] of roadLines.entries()){
- const l=r[3],name=placeNames[r[1]]
- if(!name)continue
- const i=l.length-2,x=l[i],z=l[i+1]
- roadEnds.push({road:n,x,z,yaw:atan2(x-l[i-2],l[i-1]-z),label:name.toUpperCase()})
+let graph,last
+// Only survey vertices shared by two arcs are turns. In particular an
+// overpass drawn across another line gives no way down onto that line.
+function junctions(){
+ const seen=new Set(),forks=new Map(),nodes=[]
+ const id=(l,i)=>Math.round(l[2*i]*10)+Math.round(l[2*i+1]*10)*2000000
+ for(const r of roadLines)if(isRoad(r))for(let i=0;i<r.S.length;i++){
+  const k=id(r[3],i)
+  if(seen.has(k)&&!forks.has(k)){forks.set(k,nodes.length);nodes.push([])}
+  seen.add(k)
+ }
+ const stops=roadLines.map(r=>{
+  const list=[]
+  if(isRoad(r))for(let i=0;i<r.S.length;i++){
+   const n=forks.get(id(r[3],i))
+   if(n!==undefined)list.push({n,at:r.S[i]})
+  }
+  return list
+ })
+ // Some surveyed branches stop at the edge of the through road.
+ // Allow a turn on the overlapping surface without moving either line.
+ for(const [road,r] of roadLines.entries())if(isRoad(r))for(const i of [0,r.S.length-1]){
+  if(forks.has(id(r[3],i)))continue
+  const x=r[3][2*i],z=r[3][2*i+1],at=r.S[i]
+  let best=2.001,tie
+  for(const s of bucket(x,z)||[])if(s.on&&s.road!==road&&!s.bridge){
+   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
+   const d=hypot(a-s.dx*t,b-s.dz*t)
+   // Use the chart heights so a remote turn never depends on which
+   // detailed sheets a player has visited.
+   if(d<best&&abs(s.y0+t*(s.y1-s.y0)-r[4][i])<.6){
+    best=d;tie={road:s.road,at:s.at+t*s.long}
+   }
+  }
+  if(tie){
+   const n=nodes.length
+   nodes.push([]);stops[road].push({n,at});stops[tie.road].push({n,at:tie.at})
+  }
+ }
+ for(const [road,list] of stops.entries()){
+  list.sort((a,b)=>a.at-b.at)
+  for(let i=1;i<list.length;i++){
+   const u=list[i-1],{n,at}=list[i]
+   nodes[u.n].push({n,road,from:u.at,to:at})
+   nodes[n].push({n:u.n,road,from:at,to:u.at})
+  }
+ }
+ return {stops,nodes}
 }
+function routes(a){
+ const {nodes,stops}=graph??=junctions()
+ if(last?.road===a.road&&last.at===a.at)return last
+ const dist=new Float64Array(nodes.length).fill(Infinity),prev=[],queue=[]
+ function offer(n,d,edge){
+  if(d>=dist[n])return
+  dist[n]=d;prev[n]=edge
+  let i=queue.length
+  while(i&&queue[(i-1)>>1].d>d){queue[i]=queue[(i-1)>>1];i=(i-1)>>1}
+  queue[i]={n,d}
+ }
+ for(const {n,at} of stops[a.road])offer(n,abs(a.at-at),{road:a.road,from:a.at,to:at})
+ while(queue.length){
+  const {n,d}=queue[0],q=queue.pop()
+  if(queue.length){
+   let i=0
+   while(2*i+1<queue.length){
+    let j=2*i+1
+    if(j+1<queue.length&&queue[j+1].d<queue[j].d)j++
+    if(queue[j].d>=q.d)break
+    queue[i]=queue[j];i=j
+   }
+   queue[i]=q
+  }
+  if(dist[n]===d)for(const e of nodes[n])if(d+abs(e.to-e.from)<dist[e.n])offer(e.n,d+abs(e.to-e.from),{...e,n})
+ }
+ return last={road:a.road,at:a.at,dist,prev}
+}
+export function wagonRoute(from,to,trace=false){
+ const a=toRoad(from.x,from.z,200),b=toRoad(to.x,to.z,200)
+ if(!a||!b)return null
+ const {dist,prev}=routes(a)
+ let best=a.road===b.road?abs(a.at-b.at):Infinity,via
+ for(const v of graph.stops[b.road]){
+  const d=dist[v.n]+abs(b.at-v.at)
+  if(d<best){best=d;via=v}
+ }
+ if(!Number.isFinite(best))return null
+ const distance=best+a.d+b.d
+ if(!trace)return {distance}
+ const legs=[{road:b.road,from:via?.at??a.at,to:b.at}]
+ for(let n=via?.n;n!==undefined;n=prev[n].n)legs.push(prev[n])
+ const points=[a]
+ for(const e of legs.reverse()){
+  const r=roadLines[e.road],l=r[3],dir=e.to>e.from?1:-1
+  for(let i=dir>0?0:r.S.length-1;i>=0&&i<r.S.length;i+=dir){
+   if((r.S[i]-e.from)*dir>0&&(r.S[i]-e.to)*dir<=0)points.push({x:l[2*i],z:l[2*i+1]})
+  }
+ }
+ points.push(b)
+ return {distance,points}
+}
+export const wagonDistance=(from,to)=>wagonRoute(from,to)?.distance??Infinity

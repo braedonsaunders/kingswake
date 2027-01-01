@@ -1,3 +1,5 @@
+import {buildingSpec} from '../../shared/settle/kit.js'
+import {furnishSeats} from './rooms.js'
 import {FERRY_ID} from '../../shared/westArmFerry.js'
 // Settlement renderer entry point: near builder (generator) and far stand-in.
 import {distantWestArmFerry,slipways,launch} from './westArmFerryArt.js'
@@ -13,25 +15,34 @@ import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
 
 // A whole settlement in one distant batch per material.
-export function distantSettle(b,s){
+export function distantSettle(b,s,art){
+ art?.distant(b,s)
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
-  croft(b,bldg,bldg._y??bldg.y??0,place)
+  if(!bldg.custom||!art?.buildings.has(bldg.custom))croft(b,bldg,bldg._y??bldg.y??0,place)
  }
 }
 
 // Everything in a village that stays where it is put, one thing at a time, each
 // named as it is finished. The collision bake (tools/solidBake.mjs) runs this
 // same list and nothing else.
-export function* stillThings(kit,boats=[]){
+export function* stillThings(kit,boats=[],art){
  const {site:s,palette,ground}=kit,place=s.settle
  kit.doors=[]
  kit.chimneys=[]
  if(place.props?.some(q=>q.type==='scarecrow'||q.type==='beehives'))straw(palette)
  for(const bldg of place.buildings||[]){
   const y=bldg._y??bldg.y??ground(bldg.x,bldg.z)
-  croft(kit.b,bldg,y,place,kit)
+  const custom=bldg.custom&&art?.buildings.get(bldg.custom)
+  if(custom){
+   const r=custom(kit,bldg,y)
+   if(r&&typeof r.next==='function')yield* r
+   const sp=buildingSpec(bldg),m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
+   if(sp.open&&!sp.tower)furnishSeats(m,bldg,sp,place.race)
+  }else{
+   croft(kit.b,bldg,y,place,kit)
+  }
   yield bldg.id
  }
  if(place.id==='shanty-bay')dragMarks(kit)
@@ -44,16 +55,17 @@ export function* stillThings(kit,boats=[]){
  }
  finishYardFoliage(kit)
  yield 'hedges and bushes'
- for(const pr of place.props||[]){
+ if(art)yield* art.props(kit,boats)
+ else for(const pr of place.props||[]){
   if(pr.custom==='drill-face')spoil(kit,pr)
   else drawProp(kit,pr,boats)
   yield pr.id||pr.custom||pr.type
  }
 }
 // Detailed builder called lazily by src/sites.js when the player approaches.
-export function* settle(kit){
+export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
- yield* stillThings(kit,boats)
+ yield* stillThings(kit,boats,art)
  if(s.id===FERRY_ID)launch(kit)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.
  for(const [i,q] of seatsOutdoors(s).entries()){
@@ -63,6 +75,7 @@ export function* settle(kit){
  }
  yield
  const life=yield* makeSettleLife(kit,boats)
+ if(art)return art.life(kit,life)
  if(!kit.turn&&!kit.close)return life
  return {...life,update(env){life.update(env);kit.turn?.(env)},dispose(){kit.close?.();life.dispose?.()}}
 }

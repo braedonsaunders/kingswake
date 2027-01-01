@@ -1,7 +1,8 @@
 import {rank,muster,quarterPrice} from './officers.js'
 import {weatherAt} from './skies.js'
 import {founders,settled} from './peoples.js'
-import {fairways} from './roads.js'
+import {relative} from './bridgePlan.js'
+import {fairways,crossings} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
 
 // Dimensions are metres at the waterline, speeds m/s, bearings clockwise from north.
@@ -388,6 +389,20 @@ export const maxWaypoints=160
 export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  const need=draught(h)
  if(!chart.water(end.x,end.z)||!channel(chart,start,start,need)||!channel(chart,end,end,need))return []
+ // A maintained channel can carry a keel under the leaves but fail
+ // the extra offshore depth margin of the open-lake search. Sound the
+ // actual beam on a short approach through an opening.
+ if(range(start,end)<220&&crossings.some(o=>range(o.channel,start)<120&&range(o.channel,end)<120&&relative(o,start).across*relative(o,end).across<0)){
+  const half=beamOf(h)/2+1
+  const clear=(a,b)=>{
+   const yaw=bearing(a,b)
+   return [-half,0,half].every(d=>channel(chart,offset({...a,yaw},d,0),offset({...b,yaw},d,0),need))
+  }
+  if(clear(start,end)){
+   const path=fairways(start,[{x:end.x,z:end.z}],beamOf(h),clear)
+   if(path.length)return path
+  }
+ }
  const west=end.x<start.x&&end.x<-28000
  for(const reverse of [west,!west]){
   const a=reverse?end:start,b=reverse?start:end
@@ -402,7 +417,23 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
    }
    const route=reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
    const guided=fairways(start,route,beamOf(h),(a,b)=>channel(chart,a,b,need))
-   if(guided.length)return guided
+   if(guided.length<=maxWaypoints){
+    if(guided.length)return guided
+    continue
+   }
+   // Long runs through the narrows can have a sounding at every grid
+   // point. Remove only straight-through marks, sounding the combined
+   // leg again with the same keel before accepting the shortcut.
+   const compact=[start]
+   for(const q of guided){
+    while(compact.length>1){
+     const a=compact.at(-2),b=compact.at(-1)
+     if(range(a,b)+range(b,q)-range(a,q)>1e-7||!channel(chart,a,q,need))break
+     compact.pop()
+    }
+    compact.push(q)
+   }
+   if(compact.length-1<=maxWaypoints)return compact.slice(1)
   }
  }
  return []
