@@ -1002,6 +1002,7 @@ export function script(){
   add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
  }
  for(const [ref,lines] of Object.entries(tide.greetings))lines.forEach((text,i)=>lessonLine(ref,'rank'+i,text))
+ lessonLine('still-pool.nim','plait-stop','Stop.')
  for(const job of lessons){
   const key=job.id.slice(5)
   lessonLine(job.giver,key+'-offer',job.offer)

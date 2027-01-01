@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {siteById,toWorld} from '../shared/sites.js'
+import {personAt} from '../shared/settle/kit.js'
 import {pool,northLip,southLip,gap,crossed,crossing} from '../shared/stillPool.js'
 import {guideLine,readJob} from '../shared/jobs.js'
 import {Mason} from '../src/portsMason.js'
@@ -9,6 +10,13 @@ import {washhouse} from '../src/settle/stillPool.js'
 import {seeded} from '../shared/rules.js'
 
 const site=siteById.get(pool)
+test('All five keepers stay inside the washhouse and clear of the basin on their rounds',()=>{
+ new World()
+ for(const who of site.settle.people)for(let t=0;t<2400;t+=.5){
+  const {x,z}=personAt(site,who,t)
+  assert.ok(Math.abs(x)<11.75&&Math.abs(z)<8.75&&Math.hypot(x,z)>2.6,`${who.id} at ${t} walked to ${x}, ${z}`)
+ }
+})
 function stand(w,p,[x,z]){
  const at=toWorld(site,x,z)
  p.travel={...at,y:w.atlas.height(at.x,at.z),yaw:-Math.PI/2,pitch:-.19,steps:0}
