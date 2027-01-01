@@ -1,3 +1,4 @@
+import {orderJobs,rankOf} from './orders.js'
 import {resident} from './regard.js'
 import {peoples} from './peoples.js'
 import {cargoNames,carried} from './goods.js'
@@ -92,7 +93,13 @@ function before(id){
  return prior.get(id)
 }
 export const storyStart=()=>allJobs().find(j=>j.main&&!before(j.id).length)
-export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&(!j.requires||j.requires.every(k=>book?.done?.[k]))&&before(j.id).every(o=>book?.done?.[o.id])
+export function ready(j,book){
+ if(book?.open?.[j.id]||book?.done?.[j.id])return false
+ if(j.order&&rankOf({jobs:book},j.order)<(j.rank??1))return false
+ if(j.requires&&!j.requires.every(k=>book?.done?.[k]))return false
+ if(j.endings&&!Object.entries(j.endings).every(([id,end])=>book?.done?.[id]?.e===end))return false
+ return before(j.id).every(o=>book?.done?.[o.id])
+}
 export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book)).sort((a,b)=>(b.main||0)-(a.main||0))
 
 // Lake clock reads 06:12 at world time 0, 2400 s per day.
@@ -561,9 +568,10 @@ export function personMark(placeId,personId,book,w,playerId=0,targets=null){
 
 // Register all region settlements and level pay on load.
 setPlaces(settlePlaces,{level:true})
-for(const j of townJobs){
+for(const j of [...townJobs,...orderJobs]){
+ if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
- const reward={standing:{[resident(place,id)]:5},...j.reward}
+ const reward=j.order?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
  byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
 }
 export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)

@@ -48,6 +48,7 @@ import {diveFind} from '../shared/dives.js'
 import {createQuests} from './jobBook.js'
 import './jobs.css'
 import './handiwork.css'
+import {greeting} from '../shared/orders.js'
 import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
@@ -247,6 +248,10 @@ async function converse(site,mark,node,opts={}){
  if(!node&&site?.id==='land.bearpan'&&mark?.id==='keeper'){
   const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
   if(lodge)page={...page,text:page.text+'<br><br>“'+lodge.line+'”',line:(page.line?page.line+' ':'')+lodge.line}
+ }
+ if(!node&&mark.personId&&!page.lead&&at!=='shaken'&&feeling!=='Hunted'&&feeling!=='Distrusted'){
+  const lead=greeting(g.p,site.id+'.'+mark.personId)
+  if(lead)page={...page,lead,line:page.line||page.text,text:lead+' '+page.text}
  }
  const inTalk=g.mode==='dialog'&&menuPage==='talk'
  if(!opts.back){if(!inTalk)talkStack=[];else if(talkNow&&!opts.reset)talkStack.push(talkNow)}

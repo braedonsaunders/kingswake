@@ -63,3 +63,19 @@ help I need hands here.|Watch, to my side!
 abandon Leave it. The cost is high.|End the search. Come back.
 post In my place again.|I resume the watch.
 arrest You are in custody. This way, please.|Under arrest. Keep your hands open.`)
+
+export const krellLaw=watchBook('krell',[],`
+weapon Down with it! People coming through!|Stow it. I saw you draw!
+warn Last warning! Quick!|I'm done asking. Put it up!
+start Watch! Stop right there!|Runner! Right here!
+chase I'll get ahead!|Faster! Take the turn!
+lost Gone! Who saw where?|Lost them! Look high!
+search Quiet now. Ra.|Check above you first.
+found Kir! Found them!|Here! Same one!
+shoot Down! Shot coming!|Clear my aim! Quick!
+hit Ah! Caught me!|Ow! Through the coat!
+fallen One down! Get over here!|Watch hurt! Help!
+help Tek! I need a hand!|Watch! Quick, over here!
+abandon Break off. Back we go.|Lost the race. Come in.
+post Back on my feet. On watch.|Here again. Who beat me?
+arrest Caught you! Under arrest.|You're in custody. Stay close.`)
