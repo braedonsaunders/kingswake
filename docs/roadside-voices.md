@@ -1,17 +1,18 @@
 # Roadside voice budget
 
-At `24000ce3d`, 284 unrecorded greetings had 32,898 characters of dialogue. The [audit](roadside-audio-review.md) also identified 169 incompatible or doubtful clips. After editing, 1,686 existing recordings remain. All reuse the original speaker. Nobody was recorded in this pass.
+At `24000ce3d`, 284 unrecorded greetings had 32,898 characters of dialogue. The [audit](roadside-audio-review.md) also identified 173 incompatible or doubtful clips. After editing, 1,682 existing recordings remain. All reuse the original speaker. Nobody was recorded in this pass.
 
-There are 106 short lines in [pending](../tools/audio/script.mjs), **2,791 characters** including punctuation and spaces. These counts use the spoken text produced by the script, excluding directions. They do not predict a provider’s bill. Two distinct greetings per speaker keep the first and second conversations different. Where a passing call also works at the door, the same words play from the same recording. Longer stories still suited to the lake can be heard in the conversation as written text.
+There are 110 short lines in [pending](../tools/audio/script.mjs), **2,894 characters** including punctuation and spaces. These counts use the spoken text produced by the script, excluding directions. They do not predict a provider’s bill. Two distinct greetings per speaker keep the first and second conversations different. Where a passing call also works at the door, the same words play from the same recording. Longer stories still suited to the lake can be heard in the conversation as written text.
 
 | Order | Priority | Lines | Characters | Cumulative |
 |---:|---|---:|---:|---:|
-| 1 | Trader and job giver introductions | 54 | 1,415 | 1,415 |
-| 2 | Other introductions | 12 | 324 | 1,739 |
-| 3 | Familiar visitors | 40 | 1,052 | 2,791 |
+| 1 | Trader and job giver introductions | 55 | 1,444 | 1,444 |
+| 2 | Other introductions | 13 | 347 | 1,791 |
+| 3 | Familiar visitors | 42 | 1,103 | 2,894 |
 
 | Order | Script entry | Speaker | Characters | Words |
 |---:|---|---|---:|---|
+| 1 | near.settle.house-barge.elodie.hello | Madame Elodie Gagnon | 29 | Wipe your boots. Dusty waves! |
 | 1 | near.settle.ballast-navvies.jussi.hello | Jussi Koskinen | 24 | Knead it until it sings. |
 | 1 | near.settle.ballast-navvies.pietro.hello | Pietro Bellini | 29 | Don’t lean on the powder keg. |
 | 1 | near.settle.blind-line-rodmen.nigel.hello | Nigel Finch | 21 | Ever tried cedar tea? |
@@ -66,6 +67,7 @@ There are 106 short lines in [pending](../tools/audio/script.mjs), **2,791 chara
 | 1 | near.settle.verner-siding.louise.hello | Louise Courchesne | 29 | Hear them arguing? Four feet. |
 | 1 | near.settle.wasi-crossing.marcel.hello | Marcel Brisson | 26 | I’ve been here since dawn. |
 | 1 | near.settle.wolseley-bush-lookout.elzear.hello | Elzéar Pellerin | 24 | Monte donc voir le lac ! |
+| 2 | near.settle.house-barge.barnaby.hello | Barnaby Fisk | 23 | I came to serve a writ. |
 | 2 | near.settle.deschamps-wagon.ovila.hello | Ovila Deschamps | 31 | Spare a peg for a broken wheel? |
 | 2 | near.settle.gander-station.lea.hello | Léa Gagné | 26 | You should hear the gulls. |
 | 2 | near.settle.goose-channel-ferry.phil.hello | Philemon Ouellette | 22 | Going east? I’ve news. |
@@ -78,6 +80,8 @@ There are 106 short lines in [pending](../tools/audio/script.mjs), **2,791 chara
 | 2 | near.settle.upturned-skiff.josaphat.hello | Josaphat Leblanc | 29 | Give us a hand with the boat. |
 | 2 | near.settle.verner-siding.roland.hello | Roland Brassard | 25 | Our cheese broke an axle. |
 | 2 | near.settle.veuve-flagmans-trestle.zotique.hello | Zotique Plouffe | 25 | Halt! The bridge is busy. |
+| 3 | near.settle.cache-navvies.luigi.again | Luigi Ferraro | 26 | Matteo had a brass wrench. |
+| 3 | near.settle.house-barge.barnaby.again | Barnaby Fisk | 25 | Has the house landed yet? |
 | 3 | near.settle.bark-yard.jules.again | Jules Mercier | 27 | Peel it while the sap runs. |
 | 3 | near.settle.beaudoin-homestead.tigus.again | Ti-Gus Beaudoin | 30 | Two dry spots left under here. |
 | 3 | near.settle.boom-narrows.angus.again | Angus MacRae | 24 | Keep clear of the winch. |

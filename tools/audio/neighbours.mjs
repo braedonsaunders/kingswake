@@ -1,3 +1,4 @@
+import {passingLine} from '../../shared/settle/kit.js'
 // Whoever keeps a shop, sells an animal, is met on the road or lives in one of
 // the small places. The cast lends each a voice by age and sex, and nobody
 // shares one with their next-door neighbour if it can be helped.
@@ -97,7 +98,7 @@ export function neighbours(add,lend){
    const who=lend(o.name,assign(o,taken,p.id)),L=o.lines||{},how=qcDirect(o)
    // A passer-by can hear the same words at the door. Record them once for this speaker.
    const heard=new Set()
-   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',L.hello?.[1]]])if(text&&!heard.has(text)){
+   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]])if(text&&!heard.has(text)){
     heard.add(text)
     add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
    }

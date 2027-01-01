@@ -45,6 +45,9 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'near.settle.house-barge.elodie':'hello',
+ 'near.settle.house-barge.barnaby':'hello again',
+ 'near.settle.cache-navvies.luigi':'again',
  'near.settle.st-charles-creamery.germaine':'hello again',
  'near.settle.st-charles-creamery.celeste':'hello',
  'near.settle.lavigne-lime-works.nazaire':'hello',

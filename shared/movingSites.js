@@ -47,6 +47,7 @@ export function registerMovingSite(spec){
  const {
   id,
   label=id,
+  crawler=false,
   reach=32,
   trackRadius=1800,
   pose,
@@ -219,7 +220,7 @@ export function registerMovingSite(spec){
   return carrySkiff(s,time,state)
  }
  const craft={
-  id,label,reach,trackRadius,tie,pose,waveAt,
+  id,label,crawler,reach,trackRadius,tie,pose,waveAt,
   craftFloor,floor,over,hullHit,carry,sync,reconnect:reconnectPlayer,
   tieSpot,tieSkiff,carrySkiff
  }

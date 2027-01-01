@@ -475,7 +475,7 @@ export function fairgroundGate(m,far,kit){
  disposables.push(boardGeo)
  const board=new T.Mesh(
   boardGeo,
-  sharedSignboardMaterial('lantern-fair-gate','LANTERN FAIR','PRIZES · ROOMS · HWY 535',1091)
+  sharedSignboardMaterial('lantern-fair-gate','LANTERN FAIR','PRIZES · ROOMS',1091)
  )
  board.position.set(0,2.86,0)
  board.castShadow=board.receiveShadow=true

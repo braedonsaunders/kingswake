@@ -349,7 +349,7 @@ export default [
  size:"stop",
  kind:"Wagon road milepost",
  on:"road",
- name:"Milepost Zero",
+ name:"The Crooked Arrow",
  x:-7514.78,
  z:-14676.79,
  yaw:0.0137,
@@ -968,7 +968,7 @@ export default [
   {"id":"painter-clue-1","x":0,"z":1,"label":"Lift the weighted sketchbook page","text":"A torn page reads: \"Curse that one-eyed crow! Watched him fly seven and a half miles northeast across the open water toward the driftwood stack and red canoe on the western shore of Great Manitou Island with my silver palette knife!\" Ink and linseed oil remain.","give":{"ink":1,"oil":1}}
  ],
  people:[
-  {"id":"blenkhorn","name":"Percy Blenkhorn","sex":"m","age":52,"craft":"landscape painter","looks":"smock spotted with ochre, charcoal tucked behind one ear, squinting at clouds","temper":"rambling","day":[[6,"stones","mixes pigment"],[11,"easel","sketches bay"],[16,"easel","cleans brushes"],[19,"bench","watches sunset"]],"lines":{"hello":["The rock’s still warm.","Warm granite reflects right up under the spruce boughs after two o’clock."],"again":["Warm granite reflects right up under the spruce boughs after two o’clock.","Do sit on the bench if you like; you improve the foreground."],"evening":["Ten minutes before dark the whole eastern shore turns copper, and my brushes are never clean in time."],"rain":["Rain washes the dust off the granite and brings the pink veins straight up. Best weather for watercolours if your paper stays under your hat."],"winter":["Winter shadows on snow are pure ultramarine, never grey. Took me three winters and frostbitten thumbs to learn that."],"known":["Nice wave to that boatman. Gave the bay a bit of scale."],"trouble":["Steady on! One jolt and my linseed bottle goes straight into the cracks."],"about":["Everybody paints the big cliffs, and they miss how clean a single flat red rock looks when the lake lies still.","Oh, back on the ledges! I was just telling myself the water goes pewter right before a breeze, same as the lake when my aunt dropped her parasol off the pier at Cobourg, though hers had green fringe."]},"people":"dwarf"}
+  {"id":"blenkhorn","name":"Percy Blenkhorn","sex":"m","age":52,"craft":"landscape painter","looks":"smock spotted with ochre, charcoal tucked behind one ear, squinting at clouds","temper":"rambling","day":[[6,"stones","mixes pigment"],[11,"easel","sketches bay"],[16,"easel","cleans brushes"],[19,"bench","watches sunset"]],"lines":{"hello":["The rock’s still warm."],"again":["Warm granite reflects right up under the spruce boughs after two o’clock.","Do sit on the bench if you like; you improve the foreground."],"evening":["Ten minutes before dark the whole eastern shore turns copper, and my brushes are never clean in time."],"rain":["Rain washes the dust off the granite and brings the pink veins straight up. Best weather for watercolours if your paper stays under your hat."],"winter":["Winter shadows on snow are pure ultramarine, never grey. Took me three winters and frostbitten thumbs to learn that."],"known":["Nice wave to that boatman. Gave the bay a bit of scale."],"trouble":["Steady on! One jolt and my linseed bottle goes straight into the cracks."],"about":["Everybody paints the big cliffs, and they miss how clean a single flat red rock looks when the lake lies still.","Oh, back on the ledges! I was just telling myself the water goes pewter right before a breeze, same as the lake when my aunt dropped her parasol off the pier at Cobourg, though hers had green fringe."]},"people":"dwarf","passFrom":"again"}
  ],
  race:"dwarf",
  roadside:true
