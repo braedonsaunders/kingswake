@@ -34,7 +34,7 @@ const grateful={
  'Watchman’s clerk':'folk-2',Pedlar:'folk-1','Salt carter':'folk-3','Dispatch rider':'folk-4','Pay clerk':'folk-6','Ferry hand':'folk-1',
  Trapper:'folk-3','Miller’s lad':'young-1','Survey clerk':'folk-4',Assayer:'folk-2','Timber scaler':'folk-3','Factor’s runner':'folk-5','Mail carrier':'folk-4',
  'Pay courier':'folk-1','Mine clerk':'folk-2','Fur runner':'folk-5','Pack drover':'folk-6','Timber cruiser':'folk-3',Deckhand:'folk-1','Rail surveyor':'folk-6',
- 'Post courier':'folk-5','River pilot':'folk-2','Mill foreman':'folk-3','Steamer stoker':'folk-1','Schooner mate':'folk-2','Canal pilot':'folk-6',Lightkeeper:'folk-5'
+ 'Post courier':'folk-5','River pilot':'folk-2','Mill foreman':'folk-3','Forge stoker':'folk-1','Schooner mate':'folk-2','Canal pilot':'folk-6',Lightkeeper:'folk-5'
 }
 export function freed(camps,add){
  for(const c of camps){
