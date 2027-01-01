@@ -390,3 +390,27 @@ test('the mill walk is pegged on its pitch and the paint follows the decking',()
   else assert.ok(lo< -22.95&&hi>22.95)
  }
 })
+
+test('both painted faces stand clear of the mill walk posts',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='powder'))
+ const p=town.decks.find(p=>p.type==='boards'&&p.x===42)
+ const b=new Mason()
+ roadbed(b,p,town,1)
+ const floor=(p.end-p.y)*(p.front-37)/p.d
+ for(const f of [-1,1]){
+  let wood=0,front=0,back=0
+  for(const key of ['oak','plain']){
+   const v=b.batches[key].geometry().attributes.position
+   for(let i=0;i<v.count;i++){
+    if(v.getY(i)<floor+1.15)continue
+    const x=v.getX(i)-f*(p.w/2+.009),z=v.getZ(i)-(37-p.z)
+    if(Math.hypot(x,z)>.55)continue
+    const depth=x*Math.sin(f*Math.PI/6)+z*Math.cos(f*Math.PI/6)
+    if(key==='oak'){assert.ok(Math.abs(depth)<.06);wood++}
+    else if(depth>.06)front++
+    else if(depth<-.06)back++
+   }
+  }
+  assert.ok(wood&&front&&back)
+ }
+})

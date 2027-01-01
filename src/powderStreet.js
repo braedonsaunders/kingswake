@@ -145,7 +145,12 @@ export function millWalk(b,p){
  // face of the rail, with nothing on the floor to catch a wheel.
  for(const f of sides){
   const z=37-p.z,[,y]=pt(0,z),m=b.at(f*(W+.009),y,z,f*PI/6)
-  m.box('oak',soot,0,-.49,0,.16,2.47,.17)
+  // Seat both boards on the shoulder. Only a narrow tenon enters
+  // the joint, behind the paint on either face.
+  m.box('oak',soot,0,-.49,0,.16,1.54,.17)
+  m.box('oak',soot,0,1.05,0,.89,.079,.151)
+  m.box('oak',oak,0,1.12,0,.14,.18,.073)
+  m.box('brass',copper,0,1.003,0,.178,.042,.182)
   m.box('oak',0x936239,-.249,1.12,0,.49,1.05,.119)
   m.box('oak',0xa97849,.251,1.09,0,.496,1.092,.119)
   for(const a of [0,PI]){
