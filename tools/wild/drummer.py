@@ -128,6 +128,18 @@ def plumage(sheets,level):
   a=w//2+i%4*m;b=w+i//4*m//2
   sheets[0][b:b+m//2,a:a+m]=np.clip(col*rng.normal(1,.092,(m//2,m,1)),0,255)
   sheets[2][b:b+m//2,a:a+m,1]=61 if i in (12,13,14) else 109 if i in (8,9) else 173
+  if i in (4,5,6,7,10,11):
+   # Barbs bend away from the shaft, fraying into little rafts at the tip.
+   # The packed roughness channel doubles as coverage on these six vanes.
+   barb=abs(u)-.34*v+.019*np.sin(14*v+3*u+i)+.011*np.sin(23*u+5*v)
+   fine=np.sin(143*barb+i)+.54*np.sin(302*barb+2*i)+.37*np.cos(67*barb)
+   edge=np.maximum((v+.068*u*u-.78)*5,(abs(u)-.78)*7)
+   coverage=np.clip(1.67-1.55*edge+.68*fine,0,1)
+   sheets[2][b:b+m//2,a:a+m,1]=53+coverage*133
+   relief=.42*fine+.76*np.exp(-abs(u)*89)+.11*np.sin(183*f)
+   dy,dx=np.gradient(relief)
+   normal=unit(np.stack([-dx,dy,np.ones_like(u)],axis=-1).reshape(-1,3))
+   sheets[1][b:b+m//2,a:a+m]=128+normal.reshape(*u.shape,3)*126
  def pen(bone,c,start,end,n,width,quill=False,point=.3):
   # Cambered vanes. One torn edge. Large feathers show both faces.
   a=np.array(start);d=np.array(end)-a;side=unit(np.cross(d,n));up=unit(np.cross(side,d))

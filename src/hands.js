@@ -393,6 +393,52 @@ export function makeTool(kind,gear={}) {
   return model.group;
 }
 
+// A mayfly at arm’s length. Tail filaments, six bent legs and two
+// upright veined wings. Use the same lit surface as the leather grip.
+function riders(scene,arm,support,mats){
+  const b=new Part(mats),dark=0x3e2c19
+  ball(b,'leather',dark,0,0,.036,.026,.046,.024)
+  ball(b,'leather',0x251811,0,-.048,.033,.019)
+  for(let j=0;j<7;j++)ball(b,'leather',j%2?0xa16734:0x694320,0,.039+j*.022,.031+.003*j,.018-.0016*j,.017,.015-.0013*j)
+  for(const s of [-1,0,1])line(b,'leather',dark,[[0,.18,.05],[s*.047,.31,.055],[s*.114,.48,.009]],.0029,4,3)
+  for(const s of [-1,1]){
+    for(const j of [-1,0,1])line(b,'leather',dark,[[0,j*.019,.032],[s*.052,j*.057,.041],[s*.081,j*.112,-.019]],.0037,3,3)
+    grid(b,'leather',8,9,(u,v,i)=>{
+      const w=(u-.5)*.11*Math.pow(sin(v*PI),.52)
+      return [s*(.01+.112*v+.14*w),v*.065+w,.043+.158*v+.02*sin(PI*u)*sin(PI*v),
+        i%4?0xe1d39f:0x816239,u,v]
+    })
+    line(b,'leather',0x543c20,[[s*.017,-.016,.043],[s*.064,-.024,.121],[s*.122,.065,.202]],.003,5,3)
+  }
+  const fly=b.build(),perches=[]
+  fly.name='Shadfly'
+  for(const [sleeve,y,a,turn] of [[arm,.24,.52,-.72],[arm,.83,-.22,.5],[support,.33,-.21,1.3]]){
+    const o=fly.clone()
+    o.rotation.set(0,a,turn,'YXZ')
+    sleeve.add(o)
+    perches.push({o,sleeve,y,a})
+  }
+  const lens=fly.clone()
+  scene.add(lens)
+  lens.scale.setScalar(.24)
+  return (on,t,camera)=>{
+    for(const {o,sleeve,y,a} of perches){
+      o.visible=!!on
+      if(on){
+        const r=sleeve.userData.cut==='coat'?.65:sleeve.userData.cut==='shirt'&&y>.5?.69:sleeve.userData.cut?.55:.43+y*.062
+        o.position.set(sin(a)*r,y,cos(a)*r)
+      }
+    }
+    const phase=t%5.8
+    lens.visible=!!on&&phase<4.1
+    if(lens.visible){
+      const d=1.3,h=d*Math.tan(camera.fov*PI/360)
+      lens.rotation.set(.31,-.53,.74+.12*sin(t*7))
+      lens.position.set(-h*camera.aspect*(.74+max(0,1-phase*3)+max(0,phase-3.7)),h*(.47+.055*phase),-d)
+    }
+  }
+}
+
 export function makeHands() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(51,16/9,.035,28);
@@ -410,6 +456,7 @@ export function makeHands() {
   const plates=armor(mats),support=sleeve(),left=glove('grip'),pluck=glove('hook');
   let stainedAt=-20,carrying;
   const past=V(),angle=new THREE.Quaternion();
+  const shadflies=riders(scene,arm,support,mats)
   const otherPlates=plates.clone(),trace=bladeWake(scene),pivot=V();
   arm.add(plates);support.add(otherPlates);
   left.scale.x=-1;left.rotation.y=-cock;
@@ -869,6 +916,7 @@ export function makeHands() {
     const palms=bare(p,game.conjuring,time,grip,other,left,hand,open);
     if(palms&&game.conjuring.two)reach(support,palms[1].m.position,-3.29,-3.6,-2.89,null,-1);
     trace(grip,glow,model);
+    shadflies(game.shadflies,time,camera)
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
       if(palms)pivot.copy(palms[0].m.position);

@@ -180,7 +180,8 @@ export function createJobs(g,api){
   let offer=job.offer
   if(job.personal&&job.lead){
    const p=player()
-   if(job.id==='still.coats'?p.seaFlags?.night!=null:remembered(p,job.id==='carry.cradle'?'longcarry':'galebreaker'))offer=job.lead
+   if(job.id==='still.coats'?p.seaFlags?.night!=null:job.id==='salt.dawn'?p.seaFlags?.raid!=null:
+     remembered(p,job.id==='lamp.wick'?'quarrywarden':job.id==='carry.cradle'?'longcarry':'galebreaker'))offer=job.lead
   }
   const pay=job.main?'':bundleText(job.reward)
   const choices=[
@@ -592,6 +593,17 @@ export function makeJobMarks(scene,chart,g,palette){
    const oars=town.port.id==='thorn',kind=oars?'oars':'ring',u=oars?3.19:2.98,v=oars?30:50
    const at=town.world(u,v)
    if(hypot(q.x-at.x,q.z-at.z)<64)want.set(kind,{kind,fixed:true,...at,y:town.level(u,v),yaw:-town.yaw})
+  }
+  const supper=b?.done['saint.graves']?.e
+  if(supper==='hidden'||supper==='home'){
+   const home=supper==='home'
+   const x=home?-36039.21:-6393.81,z=home?4733.88:-13452.31
+   if(hypot(q.x-x,q.z-z)<64)want.set('supper',{kind:supper,fixed:true,x,z,y:chart.height(x,z),yaw:home?.392:.52})
+  }
+  const pot=b?.done['salt.casks']?.e
+  if(town?.port.id==='salt'&&(pot==='gap'||pot==='whole')){
+   const at=town.world(-9,-29)
+   if(hypot(q.x-at.x,q.z-at.z)<55)want.set('pot',{kind:pot,fixed:true,...at,y:town.level(-9,-29),yaw:-town.yaw})
   }
   const carried=b?.open['carry.cradle']
   if(carried&&hypot(q.x+16784,q.z-11398)<85){

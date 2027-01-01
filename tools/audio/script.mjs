@@ -1045,6 +1045,8 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  const voices={
   'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
+  'lamp.wick':'Tom Little','acre.haft':'Hob Marlow','boompoint.pin':'Callum McNab','salt.dawn':'Vanna Tin',
+  'lamp.glass':'Els Catlow','kiln.bricks':'Mogra','salt.casks':'Vanna Tin',
   'carry.cradle':'Lottie Spicer','elm.lining':'Giles Fir','elm.lift':'Nan Plumb'
  }
  for(const job of chapters){
@@ -1055,17 +1057,21 @@ export function script(){
    add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
   }
   if(job.personal){
-   line('offer',job.offer,who,job.id==='carry.cradle'?who:'')
-   line('lead',job.lead,who,job.id==='carry.cradle'?who:'')
+   line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
+   line('lead',job.lead,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
   }
   for(const [i,page] of job.steps.entries()){
    const step=page.or||page
-   if(!job.personal&&!page.or)continue
+   if(page.peace)line(i+'-peace',page.peace.text,n)
+   if(!job.personal&&!page.or&&step.do!=='choose')continue
    const speaker=job.id==='elm.lift'?'Injured oarsman':who
-   line(i+'-work',step.before,speaker)
-   line(i+'-read',step.text,job.id==='carry.cradle'&&i===2?n:speaker)
+   line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
+   line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker)
    for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)
-   for(const opt of step.options||[])line(opt.end,opt.after,['pip','stay'].includes(opt.end)?n:speaker)
+   for(const opt of step.options||[]){
+    if(opt.end==='whole'&&job.id==='salt.casks')add('passage.salt.casks.whole',opt.after,[n,'Adel March',n,who])
+    else line(opt.end,opt.after,['pip','stay','clear','share'].includes(opt.end)?n:opt.end==='drawn'?'Tom Little':speaker)
+   }
   }
  }
  // Rank lines and lessons belong to the resident speaking. Read stage

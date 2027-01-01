@@ -27,7 +27,7 @@ export function stroke(b,t,duration,cat=false){
 }
 // Project the contact through both lenses. Keep the cuff below the palm and
 // the elbow beyond the bottom right corner, even on a narrow screen.
-export function makePetHand(swimArm){
+export function makePetHand(swimArm,grip=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(56,16/9,.035,24),arm=swimArm(),heel=new T.Vector3()
  // The kneeling arm fits a 66 cm reach. The glove and cuff share the
  // same scale so the contact through the hand lens stays put.
@@ -39,8 +39,9 @@ export function makePetHand(swimArm){
   const palm=arm.hand.position.copy(point).project(eye)
   const depth=7.8+.65*back,height=depth*Math.tan(camera.fov*PI/360)
   palm.set(palm.x*aspect*height,palm.y*height,-depth)
-  palm.x+=.19+.27*back+3*(1-k);palm.y-=.035+5.7*(1-k)
-  arm.hand.rotation.set(.31+.08*back,.85,PI/2+.17-.13*lift,'YXZ')
+  palm.x+=(grip?.03:.19+.27*back)+3*(1-k);palm.y-=.035+5.7*(1-k)
+  if(grip)arm.hand.rotation.set(-.34,.28,.46+.13*back,'YXZ')
+  else arm.hand.rotation.set(.31+.08*back,.85,PI/2+.17-.13*lift,'YXZ')
   heel.copy(arm.heel).applyQuaternion(arm.hand.quaternion).add(palm)
   arm.reach(arm.sleeve,heel,heel.x+3.12,heel.y-4.8,heel.z+2.4)
   arm.sleeve.scale.set(.75,1,.75)
