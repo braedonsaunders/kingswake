@@ -1,3 +1,5 @@
+import {ports} from './harbors.js'
+import {founders,settled} from './peoples.js'
 import {driven} from './paddle.js'
 import {ways} from './galleyWays.js'
 import {headOf} from './ferries.js'
@@ -17,12 +19,20 @@ export const wheelGone=130,givesIn=330,mended=600
 const push=.13 // how hard she gathers way and takes it off, m/s²
 // late: how long after the round begins at its first town, against the others.
 export const rounds=[
- {id:'arm',name:'The West Arm round',stops:['west','bell','oak','veil','thorn','drift'],ships:['augusta','philomena','araminta'],late:0,sash:0xb8322a},
- {id:'north',name:'The North Shore round',stops:['thorn','elm','lamp'],ships:['theodora','octavia','millicent'],late:1105,sash:0x2c6ea6},
- {id:'long',name:'The Long Lake round',stops:['elm','kiln','ash','salt','saint','lamp'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana'],late:490,sash:0xd8992a},
- {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:185,sash:0x2f8757},
- {id:'east',name:'The East Bay round',stops:['white','tarn','pine','crown'],ships:['henrietta','seraphina','clementine','perpetua'],late:270,sash:0x7d4d9e}
+ {id:'arm',name:'The West Arm round',stops:['west','bell','oak','veil','thorn','drift'],ships:['augusta','philomena','araminta'],late:0},
+ {id:'north',name:'The North Shore round',stops:['thorn','elm','lamp'],ships:['theodora','octavia','millicent'],late:1105},
+ {id:'long',name:'The Long Lake round',stops:['elm','kiln','ash','salt','saint','lamp'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana'],late:490},
+ {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:185},
+ {id:'east',name:'The East Bay round',stops:['white','tarn','pine','crown'],ships:['henrietta','seraphina','clementine','perpetua'],late:270}
 ]
+// Only the four town builders have yards. On a round beginning at a
+// hostile landing it is the first town down the line that fits her out.
+const colours={human:0xc57d21,elf:0x31664f,dwarf:0x34506b,orc:0x932d20}
+const asked=new Map((import.meta.env?.VITE_PEOPLES||'').split(',').map(s=>s.split(':')))
+for(const r of rounds){
+ r.people=r.stops.map(id=>asked.get(id)||founders(ports.find(p=>p.id===id))).find(id=>settled.includes(id))||'human'
+ r.sash=colours[r.people]
+}
 export const ships=rounds.flatMap((r,j)=>r.ships.map((id,i)=>({id,n:j*10+i,name:id[0].toUpperCase()+id.slice(1),round:r,i})))
 export const shipOf=new Map(ships.map(s=>[s.id,s]))
 

@@ -66,7 +66,7 @@ test('from 12 pier and shore spots across three towns, rays hit every visible pe
    const y=Math.max(D.level(x,z),w.atlas.height(pt.x,pt.z))
    return {x:pt.x,y,z:pt.z}
   })
-  // Spawn galley guards too so guards, crew, purser, captain and passengers are all checked.
+  // Spawn galley guards too so guards, crew, purser, master and passengers are all checked.
   p.travel={...rawSpots[0],yaw:0,pitch:0,steps:0,swim:false,depth:0}
   alarm(w,p,ship.id,'test')
   for(const g of w.w.province.enemies)if(g.group==='galley:'+ship.id){g.stun=t+999;g.hp=999}

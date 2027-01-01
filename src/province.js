@@ -158,7 +158,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    yield
    ready.traffic=makeTraffic(scene,chart,g,ready.towns.throng,quality,sea.uniforms)
    yield
-   ready.line=makeGalleys(scene,chart,g,ready.towns.throng,quality,sea.uniforms,renderer)
+   ready.line=makeGalleys(scene,chart,g,ready.towns.throng,quality,renderer)
    yield
    // Ask for the ground underfoot now. The rest of the shoreline
    // can wait until the shared shaders are in flight.
@@ -297,7 +297,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const beacons=ready?.beacons||signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  await nextTask()
- const line=g.galleys=ready?.line||makeGalleys(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
+ const line=g.galleys=ready?.line||makeGalleys(scene,chart,g,towns.throng,quality,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  await nextTask()

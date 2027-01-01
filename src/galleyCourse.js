@@ -55,21 +55,21 @@ export function follow(chart,l,time,st,orders){
 export const gap=.2
 const slots=256
 export function been(l,time){
- const H=l.hist??=Array.from({length:slots},()=>({n:-1,x:0,z:0,yaw:0,c:1,s:0,port:0,v:0,lost:false})),n=floor(time/gap),{at}=l
+ const H=l.hist??=Array.from({length:slots},()=>({n:-1,x:0,z:0,yaw:0,v:0,lost:false})),n=floor(time/gap),{at}=l
  if(l.logged===n)return
  const from=l.logged<n&&n-l.logged<20?l.logged:n-1,a=H[from&slots-1],kept=a.n===from
  for(let k=from+1;k<=n;k++){
   const o=H[k&slots-1],f=kept?(k-from)/(n-from):1
   o.n=k;o.x=kept?a.x+(at.x-a.x)*f:at.x;o.z=kept?a.z+(at.z-a.z)*f:at.z;o.yaw=kept?a.yaw+wrap(at.yaw-a.yaw)*f:at.yaw
-  o.c=cos(o.yaw);o.s=sin(o.yaw);o.port=at.port?1:0;o.v=at.speed||0;o.lost=false
+  o.v=at.speed||0;o.lost=false
  }
  l.logged=n
 }
 // She was not being watched then: the clock knows, unless somebody had the wheel.
 export function once(chart,l,n,st,past){
- const H=l.hist??=Array.from({length:slots},()=>({n:-1,x:0,z:0,yaw:0,c:1,s:0,port:0,v:0,lost:false})),o=H[n&slots-1];if(o.n===n)return o
+ const H=l.hist??=Array.from({length:slots},()=>({n:-1,x:0,z:0,yaw:0,v:0,lost:false})),o=H[n&slots-1];if(o.n===n)return o
  const t=n*gap
  galleyAt(chart,l.s,t,st?.drive?undefined:st,past)
- o.n=n;o.x=past.x;o.z=past.z;o.yaw=past.yaw;o.c=cos(past.yaw);o.s=sin(past.yaw);o.port=past.port?1:0;o.v=past.speed||0
+ o.n=n;o.x=past.x;o.z=past.z;o.yaw=past.yaw;o.v=past.speed||0
  o.lost=t>l.began&&t<l.until;return o
 }

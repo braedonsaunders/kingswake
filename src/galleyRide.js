@@ -334,7 +334,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
   }
   if(m.op==='alarm'){
    if(close){g.sound?.emit?.('bell-alarm',{at:pos});blast(1,.5);blast(1,1.4);blast(1,2.3)}
-   if(here&&me)g.places.say({box:'The purser has looked in the box',caught:'Caught with a hand on the dial',known:'They know your face',shot:'They were expecting you',white:'Nobody is going to stop you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out',m.why==='white'?'The guards have laid their clubs in a row, tidily. The purser is holding the office door open and looking at you like a schoolteacher.':'Every guard on the '+name+' is on the way. Fight, hide in the coal, or go over the rail.',{kind:'Alarm',time:7})
+   if(here&&me)g.places.say({box:'The purser has looked in the box',caught:'Caught with a hand on the dial',known:'They know your face',shot:'They were expecting you',white:'Nobody is going to stop you',purse:'“Robbery!”',steel:'The guards turn out'}[m.why]||'The guards turn out',m.why==='white'?'The guards have laid their clubs in a row, tidily. The purser is holding the office door open and looking at you like a schoolteacher.':'Every guard on the '+name+' is on the way. Fight, hide among the barrels, or go over the rail.',{kind:'Alarm',time:7})
    return
   }
   if(m.op==='wheel'){if(close){g.sound?.emit?.('mast-crack',{at:pos});blast(.9,.6)}return}
@@ -372,7 +372,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
   if(d&&!cot&&g.clock-boarded>100&&g.mode==='play'&&!alarmed(d.id)){const s=find(d.id)?.at;if(s&&!s.port&&s.eta>150){cot=true;note('The purser, in the office by the plank, has a free cabin. Sleep, and wake up at any town on the round')}}
   // She blows for the pier, and somebody calls out the town.
   for(const l of list){
-   if(l.d>1500)continue;const s=l.at,k=l.s.id+(s.port||s.to)+floor((g.w.time+s.eta)/200)
+   if(l.d>1500)continue;const s=l.at
    if(!s.port&&s.eta<42&&s.eta>30&&l.said!=='in'){l.said='in';g.sound?.emit?.('horn',{at:{x:s.x,y:Y2+4,z:s.z}});if(d?.id===l.s.id)setTimeout(()=>sayAs(cries.town(s.to),'A deckhand','hand',3.4),2600)}
    else if(s.port&&s.at>3&&l.said==='in'){l.said='at';g.sound?.emit?.('bell-ship',{at:{x:s.x,y:Y2+2,z:s.z}})}
    else if(s.port&&s.left<16&&l.said!=='off'){l.said='off';if(d?.id===l.s.id||l.d<60)g.sound?.words?.(cries.off,{by:'A deckhand',secs:3})

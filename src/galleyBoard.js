@@ -31,7 +31,7 @@ export function timeBoard(root,chart,g){
  function paint(time){
   const {c,map}=made,k=c.getContext('2d'),list=callsAt(at.port,time,g.w?.province?.galley||{},5)
   k.setTransform(2,0,0,2,0,0);k.fillStyle='#17302b';k.fillRect(0,0,768,704);for(let i=0;i<260;i++){k.fillStyle=i%2?'#ffffff05':'#0000000c';k.fillRect((i*97)%768,(i*211)%704,120,2)}
-  k.textAlign='center';k.fillStyle='#f0c46c';k.font='600 58px Cinzel, Georgia';k.fillText(line.name.toUpperCase(),384,76);k.font='600 30px "Barlow Condensed"';k.fillStyle='#e9dcbb';k.fillText('STEAMERS FROM '+shores[at.port].name.toUpperCase(),384,122);k.fillStyle='#f0c46c88';k.fillRect(60,146,648,2)
+  k.textAlign='center';k.fillStyle='#f0c46c';k.font='600 58px Cinzel, Georgia';k.fillText(line.name.toUpperCase(),384,76);k.font='600 30px "Barlow Condensed"';k.fillStyle='#e9dcbb';k.fillText('PACKETS FROM '+shores[at.port].name.toUpperCase(),384,122);k.fillStyle='#f0c46c88';k.fillRect(60,146,648,2)
   list.forEach((q,i)=>{const y=210+i*92,d=q.at-time;k.fillStyle='#'+q.ship.round.sash.toString(16).padStart(6,'0');k.beginPath();k.arc(66,y-13,13,0,7);k.fill();k.strokeStyle='#e9dcbb';k.lineWidth=2.5;k.stroke()
    k.textAlign='left';k.fillStyle='#fbf1d8';k.font='600 44px "Barlow Condensed"';k.fillText(q.ship.name,98,y);k.font='italic 29px Lora, Georgia';k.fillStyle='#cfc3a0';k.fillText('for '+shores[q.to].name,98,y+34)
    k.textAlign='right';k.font='600 42px "Barlow Condensed"';k.fillStyle=d<=0?'#ffd36b':'#fbf1d8';k.fillText(d<=0?'BOARDING':d<55?'NOW DUE':ceil(d/60)+' MIN',716,y)})

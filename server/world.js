@@ -65,6 +65,7 @@ import {skyAction,tickSkies} from './skies.js'
 import {echoAction} from './echoes.js'
 import {hailAction,tradeAction} from './afloat.js'
 import {ferryAction} from './ferries.js'
+import {bridge,tread,Y2} from '../shared/galleyDeck.js'
 import {galleyAction,tickGalleys} from './galleys.js'
 import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
@@ -102,7 +103,7 @@ const initPlayer=(id,name)=>({id,name,firstWatch:3600,...newPockets(),hp:100,foo
 // Before the Line changed ships a lake kept the same voyage under other names.
 // Convert those records once, including people already in the water or on deck.
 function restoreLine(saved){
- const {w,people}=saved,v=w.province||{}
+ const {w,people}=saved,v=w.province??={builds:[],logs:{},felled:{},damage:{}}
  const old=v.steam||w.steam
  if(old)v.galley??=old
  delete v.steam;delete w.steam
@@ -112,7 +113,7 @@ function restoreLine(saved){
  for(const b of Object.values(v.galley||{}))if(b.lost)b.lost=b.lost.map(k=>k==='captain'?'master':k)
  for(const d of Object.values(v.damageAtSea||{}))if(d.type==='steamer')d.type='galley'
  for(const e of v.enemies||[])if(e.group?.startsWith('steam:'))e.group='galley:'+e.group.slice(6)
- for(const e of v.bodies||[])if(e.actor?.startsWith('steam.'))e.actor=actor(e.actor)
+ for(const e of v.bodies||[])if(typeof e.actor==='string'&&e.actor.startsWith('steam.'))e.actor=actor(e.actor)
  for(const table of [v.casualties,v.reactions])for(const k of Object.keys(table||{}))if(k.startsWith('steam.')){
   table[actor(k)]=table[k];delete table[k]
  }
@@ -120,9 +121,9 @@ function restoreLine(saved){
   if(p.waypoint?.track==='steamer')p.waypoint.track='galley'
   if(p.keeps?.includes('whistle'))p.keeps=p.keeps.map(k=>k==='whistle'?'horn':k)
   const d=p.travel?.deck
-  if(!old||!d||d.hull||d.y!==7.5)continue
-  if(v.galley[d.id]?.drive?.pilot===p.id||Math.abs(d.x)<1.5&&d.z>-9.7&&d.z<-6.9)d.z+=16
-  else if(d.x>-3.2&&d.x<.2&&Math.abs(d.z)<3.4)d.x=.5
+  if(!old||!d||d.hull||d.y!==Y2)continue
+  if(v.galley[d.id]?.drive?.pilot===p.id||Math.abs(d.x)<1.5&&d.z>-9.7&&d.z<-6.9)Object.assign(d,bridge)
+  else if(Math.abs(d.x-tread.x)<tread.w+.42&&Math.abs(d.z)<3.4)d.x=.5
  }
 }
 
