@@ -6,6 +6,7 @@ import {huntParts} from '../shared/materials.js'
 import {bundle} from '../shared/ladder.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
+import {decoy} from './borrowedStep.js'
 import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
 import {granite,dens,timber,awake} from '../shared/greatBeasts.js'
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
@@ -326,7 +327,10 @@ function strike(game,e,p,{defend,visible,stance}){
  // The head reaches the gunwale. The centre of a four metre animal
  // must stay outside the canoe, including on a head-on charge.
  const reach=p.row&&dens[e.den]?.water?m.reach+1.68:m.reach
- if(e.launch-now>m.lock)e.yaw=heading(e,p)
+ if(e.launch-now>m.lock){
+  const shade=m.speed&&decoy(game,e,14)
+  e.yaw=heading(e,shade&&visible(game,e,shade)?shade:p)
+ }
  if(now+.0001<e.launch)return
  if(m.speed){
   if(e.snared>now){e.wind+=.064;e.duration+=.064}
@@ -471,6 +475,14 @@ function respond(game,e,players,refs,pack,leaders){
  if(s.warn&&!e.wind&&e.hp===s.hp&&leaders.some(o=>distance(e,o)<36)){
   if(e.target)calm(e)
   return trail(game,e,h)
+ }
+ if(s.warn&&!e.wind){
+  const shade=decoy(game,e,s.warn)
+  if(shade&&distance(shade,h)<85&&refs.visible(game,e,shade)){
+   e.yaw=heading(e,shade)
+   if(!shade.row&&distance(e,shade)>1.7)stride(game,e,e.yaw,s.run*.1)
+   return
+  }
  }
  const wolf=e.kind==='wolf'
  let foe=null,nearest=Infinity

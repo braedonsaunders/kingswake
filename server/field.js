@@ -1,3 +1,4 @@
+import {retrace} from './borrowedStep.js'
 import {powerAt} from '../shared/ladder.js'
 import {lineHit} from './deep.js'
 import {boatTrace,damageBoat} from './marine.js'
@@ -138,6 +139,7 @@ export function tickField(game){
  }
  const emit=(kind,f)=>game.emit({type:'field',kind,k:f.k,at:point(f),id:f.by})
  for(const f of w.fields){
+  if(f.k==='borrowedstep'){retrace(game,f);continue}
   if(f.spell){if(now>=f.until)f.spent=true;continue}
   if(now<f.land)continue
   const first=!f.landed
