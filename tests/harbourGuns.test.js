@@ -2,14 +2,14 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {hullHit} from '../shared/marine.js'
 import {trafficNear} from '../server/marine.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickNavy,navyAction} from '../server/navy.js'
 import {headOf} from '../shared/ferries.js'
 import {range,bearing} from '../shared/navy.js'
 
 test('All eighteen harbour guns fire from their own pier and can be silenced there',()=>{
  const g=new World(),p=g.add('test','Pilot'),s=p.ship,w=g.w
- p.travel=null;p.atYard=false;p.first={s:9};w.time=600
+ p.travel=null;p.atYard=false;p.shipless=false;w.time=600
  g.helms.get(p.id).calm=0
  assert.equal(g.atlas.ports.length,18)
  for(const port of g.atlas.ports){

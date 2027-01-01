@@ -3,7 +3,7 @@
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {district} from '../shared/streets.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const port=Number(process.env.PORT||0)
 if(port===4179)throw Error('Choose a free benchmark port')
@@ -18,7 +18,7 @@ const world=new World()
 world.w.time=660
 for(const leg of ['West','Water','Forest','Chart']){
  const name=leg+id,p=world.add(name.toLowerCase(),name)
- p.first={s:9};p.ship.active=false;p.district=''
+ p.shipless=false;p.ship.active=false;p.district=''
  if(name.startsWith('West')){
   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west')),s=d.world(0,-12)
   p.travel={x:s.x,z:s.z,y:d.ground(s.x,s.z),yaw:d.yaw,pitch:-.05,steps:0}

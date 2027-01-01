@@ -6,7 +6,7 @@ import {survivors} from '../shared/marine.js'
 import {tickWrecks,damageBoat} from '../server/marine.js'
 import {collision,swept} from '../shared/ram.js'
 import {contact,tickNavy} from '../server/navy.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const boat=(id,hull,z,yaw=0,speed=0)=>Object.assign(vessel(id,{x:0,z,yaw},hull),{speed,active:true,anchor:false})
 const ram=(a,b)=>collision(a,specs(a),b,specs(b))
@@ -126,7 +126,7 @@ test('three separate damaging hits in a minute on the same boat count as ramming
   Object.assign(s,boat(p.id,'packet',14+b.B/2,0,7))
   contact(w,s,b,true,{...s,z:s.z+3})
  }
- p.first={s:3};p.travel=null
+ p.shipless=false;p.travel=null
  bump(10,'a');bump(18,'b');bump(36,'a');bump(37,'a');bump(71,'a')
  assert.ok(!p.justice?.level)
  bump(85,'a')
@@ -134,7 +134,7 @@ test('three separate damaging hits in a minute on the same boat count as ramming
 })
 test('a Tern leaving Still Water can scrape a canoe without drawing guns or a cutter',()=>{
  const w=new World(),p=w.add('first','First'),s=p.ship
- p.travel=null;p.first={s:1}
+ p.travel=null;p.shipless=false
  const west=w.atlas.ports.find(o=>o.id==='west')
  Object.assign(s,{active:true,anchor:false,speed:13,ambush:1e8})
  const b={...craft.canoe,...offset(s,0,-specs(s).L/2),type:'canoe',key:'test',yaw:s.yaw+Math.PI/2,speed:0}

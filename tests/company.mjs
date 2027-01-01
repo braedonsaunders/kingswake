@@ -8,7 +8,7 @@ import {townAt} from '../shared/lakeside.js'
 const spot=townSpot('west',-2.3,-23.7)
 const v=await voyage('company',({world,p,w,ashore})=>{
  const q=world.add('iris','Iris'),town=townAt(world.atlas,spot.x,spot.z),y=(x,z)=>town?.ground(x,z)??world.atlas.height(x,z);w.time=700
- for(const [o,x,yaw] of [[p,0,Math.PI/2],[q,4.2,-Math.PI/2]]){if(o.first)o.first.s=9;o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0};o.district='west';o.tool='hands'}
+ for(const [o,x,yaw] of [[p,0,Math.PI/2],[q,4.2,-Math.PI/2]]){o.shipless=false;o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0};o.district='west';o.tool='hands'}
 })
 const {page:a}=v,ctx=await a.context().browser().newContext({viewport:{width:1280,height:760}}),b=await ctx.newPage();b.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))
 await b.addInitScript(pulse);await b.addInitScript(()=>{localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})})

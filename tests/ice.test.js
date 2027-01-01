@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {yearStartFor} from '../shared/season.js'
 import {iceClock,bearingIce,iceHeight,channelGap,trackGap,freezeAt} from '../shared/ice.js'
 import {walkable} from '../shared/lakeside.js'
@@ -89,7 +89,7 @@ test('a player and an unattended horse return to dry ground after a thaw, includ
 test('a cutter caught away from port stays intact on reconnect, her captain can step off and send her back to berth',async()=>{
  const {district}=await import('../shared/streets.js')
  const {world}=winter(),p=world.add('pilot','Pilot')
- p.first={s:4};p.travel=null;p.atYard=false
+ p.shipless=false;p.travel=null;p.atYard=false
  world.w.fleet.enemies=[]
  Object.assign(p.ship,{active:true,x:-21760,z:660,yaw:0,anchor:false,sail:3,canvas:1,speed:10})
  const hp=p.ship.hp

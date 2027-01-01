@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {recipes as armoury,armour,makes,bodyPlaces} from '../shared/armour.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {at} from '../shared/foundation.js'
 import {comfort,firstSpace,furniture,furnitureCollision,learned,placementError,recipes,tech} from '../shared/workshop.js'
 

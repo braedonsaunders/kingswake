@@ -2,7 +2,7 @@
 // reason in the server's log, and comes back by itself with lighter graphics.
 import assert from 'node:assert/strict'
 const {voyage,wait}=await import('./harness.mjs')
-const v=await voyage('graphics-lost',({w,p})=>{w.time=700;p.first={s:9}},{width:960,height:540,quality:'balanced'})
+const v=await voyage('graphics-lost',({w,p})=>{w.time=700;p.shipless=false},{width:960,height:540,quality:'balanced'})
 try{
  const {page}=v,cdp=await page.context().browser().newBrowserCDPSession()
  const quality=()=>page.evaluate(()=>JSON.parse(localStorage.kwOptions).quality)

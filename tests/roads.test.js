@@ -1,7 +1,7 @@
 import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {spans,isRoad,roadLines,roadAt,roadFloor,roadBlocked,track,wagonDistance,posts,bridges} from '../shared/roads.js'
 import {vehicle,travelSeat,wrap,ahead} from '../shared/transport.js'
 import {country,driveStep,park} from '../shared/driving.js'
@@ -27,7 +27,7 @@ test('a roadster crosses the long bridge out of Still Water at speed both ways',
  for(const dir of [1,-1]){
   const across=at=>dir===1?at>r.S[finish]+20:at<r.S[start]-30
   const w=new World(),p=w.add('me','Me'),land=w.w.province,i=dir===1?start-13:finish+12
-  p.first={s:3}
+  p.shipless=false
   const v=land.vehicles[100]=vehicle(100,'car',p.id,{x:l[2*i],z:l[2*i+1],yaw:Math.atan2(l[2*i+2*dir]-l[2*i],l[2*i+1]-l[2*i+1+2*dir]),y:r[4][i]})
   p.travel=travelSeat(v)
   const me=driver(w,p)
@@ -512,7 +512,7 @@ test('the chart brings an off-centre course between the fenders before passing t
 test('from Tusk Water every ship under full canvas clears the lift without a knock',()=>{
  for(const [hull,h] of Object.entries(hulls)){
   const world=new World(),p=world.add('pilot','Pilot'),s=p.ship
-  p.first={s:9};p.travel=null;world.w.time=330
+  p.shipless=false;p.travel=null;world.w.time=330
   Object.assign(s,reach(lift,116,hull,h.speed),{anchor:false,active:true,port:'',grace:1e6,ambush:1e9,sail:3,canvas:1})
   supply(s)
   for(let i=0;i<250&&relative(lift,s).across>=-30;i++){

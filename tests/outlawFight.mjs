@@ -1,6 +1,6 @@
 // Two players in turn, same ground. Foot movement checks the shared walk
 // collision, the lake decides range, shots, alarm, parries, wounds and loot.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickMarches} from '../server/marches.js'
 import {waypoint} from '../server/outlaws.js'
 import {visible} from '../server/combat.js'

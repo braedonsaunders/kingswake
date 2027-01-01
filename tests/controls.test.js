@@ -3,7 +3,7 @@ import {walkable} from '../shared/lakeside.js'
 import {helm} from './helm.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {settle} from '../server/navy.js'
 import {apparentWind,wrap} from '../shared/navy.js'
 import {swimSpeed,swimDepth,leaveWater} from '../src/swimming.js'
@@ -23,7 +23,7 @@ test('pennants and dial agree with true wind at anchor and apparent wind under s
 test('solo pause preserves momentum, ends for a partner and never persists across reconnects',()=>{
  const game=new World(),p=game.add('lee','Lee')
  const command=(op,fields)=>game.action(p,{type:'navy',op,rev:p.ship.rev,...fields})
- p.first={s:3};helm(p)
+ p.shipless=false;helm(p)
  command('depart',{port:'west'});settle(game,p.ship)
  game.tick()
  assert.ok(p.ship.speed>0)

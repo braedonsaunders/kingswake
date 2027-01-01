@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const month=Number(process.env.MONTH||7)
 const v=await voyage('seasons',({ashore,w,p})=>{
  const q=townSpot('west',0,28)
- p.first={s:4};w.time=Number(process.env.HOUR||670)
+ p.shipless=false;w.time=Number(process.env.HOUR||670)
  w.yearStart=yearStartFor(w.time,month,5)
  if(process.env.OPEN_ICE)ashore(-21760,400,.075,Math.PI)
  else ashore(q.x,q.z,q.y,q.yaw)

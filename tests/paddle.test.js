@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {poseOf} from '../server/steamers.js'
 import {pilotTick} from '../server/paddle.js'
 import {afloat,atHelm,engine,bridge} from '../shared/paddle.js'
@@ -12,7 +12,7 @@ function setup(){
  w.w.time=560
  const s=poseOf(w,id)
  for(const t of [p,q]){
-  const x=0,z=-6.45,y=Y2;t.first={s:3};t.district=''
+  const x=0,z=-6.45,y=Y2;t.shipless=false;t.district=''
   t.travel={...toWorld(s,x,z),y,deck:{id,x,z,y,yaw:0},yaw:s.yaw,pitch:0,steps:0};t.line={paid:id}
  }
  return {w,p,q,s,b:()=>w.w.province.steam[id]||{}}

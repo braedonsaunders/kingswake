@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {bulk,nearbyGrove,treeNames} from '../shared/grove.js'
 import {stride} from '../shared/lakeside.js'
 import {shape} from '../src/woodlandTrees.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const {atlas}=new World(),{hypot,max,min}=Math
 test('nobody gets their face into the bark of any tree, and nobody is stopped by thin air',()=>{

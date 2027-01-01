@@ -2,7 +2,7 @@ import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 const bank=!!process.env.BANK
 const v=await voyage('strikes',({p,w})=>{
- p.travel=null;p.atYard=false;p.first={s:6};w.time=630
+ p.travel=null;p.atYard=false;p.shipless=false;w.time=630
  Object.assign(p.ship,{active:true,anchor:true,...bank?{x:4400,z:-6500,yaw:0}:{x:-26854,z:981,yaw:.17},speed:0,sail:0,canvas:0,grace:1e8,ambush:1e8})
 },{width:1280,height:720})
 try{

@@ -10,7 +10,7 @@ import {resolve} from 'node:path'
 import {moods,tavern} from '../src/soundbank.js'
 import {known} from './harness.mjs'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {marches} from '../shared/marches.js'
 import {district} from '../shared/streets.js'
 
@@ -20,7 +20,7 @@ const data=mkdtempSync(out+'/saves-'),world=new World(),{atlas}=world
 const west=atlas.ports.find(p=>p.id==='west'),town=district(atlas.source||atlas,west),face=town.npc.find(n=>n.role==='market')
 function visitor(name,x,y,z,yaw=0){
  const p=world.add(name.toLowerCase(),name)
- p.first={s:9};p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'
+ p.shipless=false;p.travel={x,z,y,yaw,pitch:-.05,steps:0};p.district='west'
  return p
 }
 const post=town.local(face.x,face.z),by=town.world(post.x-2,post.z)

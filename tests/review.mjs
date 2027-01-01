@@ -5,7 +5,7 @@
 // measures finished frames. COMPARE=url takes turns with a second server.
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const out=process.env.OUT||'output/review'
 mkdirSync(out,{recursive:true})

@@ -3,7 +3,7 @@
 // each take their share, and all of them run at once.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById,markAt,reachMark,siteBlocked} from '../shared/sites.js'
 import {walkable} from '../shared/lakeside.js'

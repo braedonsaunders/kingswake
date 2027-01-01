@@ -1,7 +1,7 @@
 // One piece of news that cannot be shown must not cost anybody the line.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-const v=await voyage('bad-news',({w,p})=>{w.time=700;p.first={s:9}},{width:960,height:540,quality:'low'})
+const v=await voyage('bad-news',({w,p})=>{w.time=700;p.shipless=false},{width:960,height:540,quality:'low'})
 try{
  const {page}=v,sent=[];let closed=0
  await page.evaluate(()=>{window.kwLines=[];const S=WebSocket.prototype.send;WebSocket.prototype.send=function(t){window.kwLine=this;if(String(t).includes('"broke"'))window.kwLines.push(t);return S.call(this,t)}})

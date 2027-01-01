@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {marks,butts,fly,lead,shown,clear,most,rivals,attempt,calls,limit,quick} from '../shared/archery.js'
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 const before=!!process.env.BEFORE
 const v=await voyage('pilot11',({w,p})=>{
- w.time=620;p.first={s:3};p.travel=null;p.atYard=false
+ w.time=620;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(p.ship,{active:true,anchor:true,x:-26859,z:1024,yaw:Math.PI,sail:0,speed:0,canvas:0,bill:{from:'west',to:'oak',cargo:2,pay:32},grace:1e8,ambush:1e8})
 },{width:1280,height:720})
 const {page,key,snap}=v

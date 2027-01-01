@@ -59,7 +59,7 @@ export const BEAST_KINDS=new Set(['horse','ox','cow','sheep','goat','pig','hen',
 export const PLACE_SIZES=new Set(['village','cluster','camp','stop'])
 export const PLACE_ONS=new Set(['shore','road','bush','island','river','water'])
 export const JOB_KINDS=new Set(['delivery','hunt','mystery','rescue','race','build','bandits','escort','collection','wager'])
-export const STEP_DOS=new Set(['find','ask','bring','carry','hunt','clear','escort','reach','mend','choose'])
+export const STEP_DOS=new Set(['find','ask','bring','carry','hunt','clear','escort','reach','mend','choose','settle'])
 
 export function buildingSpec(b){
  const base=BUILDINGS[b.type]||BUILDINGS.cabin
@@ -1680,6 +1680,8 @@ export function planPlace(rawPlace,{register=false}={}) {
  let tall=5
  // Keep trees out of the heart while leaving wild undergrowth right up to stops.
  clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
+ // Shores and greens that people have kept open.
+ for(const o of place.open||[])clear.push({...o,...cover})
  // Buildings: pads, rooms/solids, porches, lookout decks.
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}

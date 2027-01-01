@@ -11,7 +11,7 @@ const v=await voyage('floatplane',({world,w,p,ashore})=>{
  ashore(u.x,u.z,-.59,plane.yaw+Math.PI/2)
  w.province.vehicles={[++w.serial]:vehicle(w.serial,'plane',p.id,plane)}
  w.province.sold={[plane.id]:2460}
- p.travel.swim=true;p.first={s:3};p.gold=300;p.goods.wood=12;p.goods.ore=4;w.time=660
+ p.travel.swim=true;p.shipless=false;p.gold=300;p.goods.wood=12;p.goods.ore=4;w.time=660
 },{width:1600,height:900,init:fakePad,options:{controlHints:'always'}})
 const {page,snap,until}=v,pad=thumbs(page,snap)
 const data=()=>page.evaluate(()=>({...kw.w.province.vehicles?.[kw.walker.ride],slow:kw.transport.own?.slow}))

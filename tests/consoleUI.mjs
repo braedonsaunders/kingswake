@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 const width=+(process.env.WIDTH||3840),height=+(process.env.HEIGHT||2160),uiSize=+(process.env.SIZE||100)
 const sea=process.argv.includes('helm')
 const v=await voyage('consoleUI',({w,world,p,ashore})=>{
- w.time=670;p.first={s:5};p.tool='sword'
+ w.time=670;p.shipless=false;p.tool='sword'
  if(sea){
   p.travel=null;p.atYard=false
   Object.assign(p.ship,{active:true,anchor:true,x:-21800,z:900,yaw:.4,speed:0,sail:0,canvas:0})

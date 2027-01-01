@@ -3,7 +3,7 @@ import {fogAt} from '../shared/fog.js'
 import assert from 'node:assert/strict'
 const t=398,x=fogAt(t,0,-4000).front
 const v=await voyage('cloud',({p,w,ashore})=>{
- w.time=t;p.first={s:8};ashore(-22131,-415,1.6)
+ w.time=t;p.shipless=false;ashore(-22131,-415,1.6)
 },{width:1200,height:760,quality:'high'})
 try{
  await v.key('F2')

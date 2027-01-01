@@ -1,7 +1,7 @@
 import {helm} from './helm.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {helmsman,aboard} from '../server/mates.js'
 import {settle,pullUp} from '../server/navy.js'
 import {offset,specs} from '../shared/navy.js'
@@ -10,7 +10,7 @@ import {friendly,wayUp} from '../shared/crewmates.js'
 const two=(kin=true)=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),west=world.atlas.ports.find(p=>p.id==='west')
  // Iris has not bought a boat yet: that is no reason to be left in the water.
- a.first={s:3};b.first={s:0}
+ a.shipless=false;b.shipless=true
  for(const p of [a,b]){pullUp(world,p.ship,west);p.travel=null;world.action(p,{type:'expedition',op:'land',port:'west'})}
  if(kin){world.action(a,{type:'clan',op:'invite',id:b.id});const c=world.w.clans?.[0];if(c)world.action(b,{type:'clan',op:'join',id:c.id});a.kin=[b.id];b.kin=[a.id]}
  const sail=()=>{helm(a);world.action(a,{type:'navy',op:'depart',rev:a.ship.rev,port:'west'});settle(world,a.ship);a.ship.grace=a.ship.ambush=1e9;Object.assign(a.ship,{anchor:true,speed:0,sail:0})}
@@ -47,7 +47,7 @@ test('strangers, ships too far off or under way too fast stay out of reach',()=>
  a.ship.speed=0;b.down={};assert.equal(up(),undefined)
 })
 test('a ship of their own left out on the lake is moored, and they are told where',()=>{
- const {a,b,said,sail,up,put}=two();sail();b.first={s:9};const own=b.ship
+ const {a,b,said,sail,up,put}=two();sail();b.shipless=false;const own=b.ship
  Object.assign(own,{active:true,anchor:true,x:a.ship.x+60,z:a.ship.z,hp:own.hp||100});put(1,{swim:true,depth:0})
  assert.equal(up()?.where,'sea');assert.ok(!own.active&&b.own===own)
  assert.ok(said.some(m=>m.only===b.id&&m.text?.startsWith(own.name+' is moored at ')),JSON.stringify(said.map(m=>m.text)))
@@ -55,7 +55,7 @@ test('a ship of their own left out on the lake is moored, and they are told wher
 test('leaving a moored crew puts you back at the foot of their plank, even on reload',()=>{
  for(const how of ['leave','captain','reload','restart']){
   const {world,a,b,up,said}=two()
-  b.first={s:9}
+  b.shipless=false
   const g=gangway(world.atlas,world.w.province,a.ship)
   b.travel={...g.foot,yaw:0,pitch:0,steps:0}
   assert.equal(up()?.where,'foot')

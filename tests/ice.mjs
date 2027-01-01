@@ -3,7 +3,7 @@ import {voyage,wait} from './harness.mjs'
 import {yearStartFor} from '../shared/season.js'
 import {iceHeight} from '../shared/ice.js'
 const v=await voyage('ice',({ashore,w,p})=>{
- p.first={s:5};w.time=680;w.yearStart=yearStartFor(w.time,1,7)
+ p.shipless=false;w.time=680;w.yearStart=yearStartFor(w.time,1,7)
  ashore(-21760,400,iceHeight,Math.PI)
 },{width:1440,height:810})
 try{

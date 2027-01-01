@@ -9,7 +9,7 @@ process.env.VITE_DIAG='1'
 for(const kind of (process.env.SHOTS||'plane,car,carriage,buggy,horse,hole,July,August').split(',')){
  const meadow=['June','July','August','September','October'].includes(kind)
  const game=await voyage('ice-life',({p,ashore,world,w})=>{
-  p.first={s:5};w.time=680;w.yearStart=yearStartFor(w.time,meadow?6+['June','July','August','September','October'].indexOf(kind):1,meadow?11:7)
+  p.shipless=false;w.time=680;w.yearStart=yearStartFor(w.time,meadow?6+['June','July','August','September','October'].indexOf(kind):1,meadow?11:7)
   w.fleet.enemies=[]
   if(meadow){ashore(-19640,-775,world.atlas.height(-19640,-775),-1);return}
   const q={x:kind==='car'?-21757:-21760,z:kind==='plane'?321:kind==='car'?601:400,y:iceHeight,yaw:Math.PI}

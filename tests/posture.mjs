@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 const v=await voyage('posture',({p,ashore})=>{
- p.first={s:3};ashore(-21000,383)
+ p.shipless=false;ashore(-21000,383)
 },{init:fakePad})
 try{
  const {page,snap,until,key,state}=v

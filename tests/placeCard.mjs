@@ -1,7 +1,7 @@
 import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 const v=await voyage('chartcard',({p,w})=>{
- p.first={s:5};p.travel=null;p.atYard=false;w.time=680
+ p.shipless=false;p.travel=null;p.atYard=false;w.time=680
  Object.assign(p.ship,{active:true,anchor:true,x:-26859,z:1024,speed:0})
 },{width:1200,height:720})
 try{

@@ -13,7 +13,7 @@ const shotDir=process.env.SHOT_DIR||''
 let seaX=0,seaZ=0
 const v=await voyage('bow-gun-view',({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=480
- p.first={s:9};q.first={s:9};p.gold=200;q.gold=200
+ p.shipless=false;q.shipless=false;p.gold=200;q.gold=200
  // Find open deep water away from land and harbour batteries.
  const port=world.atlas.ports.find(o=>o.id==='west')
  seaX=0;seaZ=0

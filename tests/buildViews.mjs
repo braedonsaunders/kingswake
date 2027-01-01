@@ -6,7 +6,7 @@ import {nearbyGrove} from '../shared/grove.js'
 let deck
 const v=await voyage('build-views',({world,w,p,ashore})=>{
  world.action(p,{type:'expedition',op:'land',port:'west'})
- p.first={s:3};w.time=700
+ p.shipless=false;w.time=700
  Object.assign(p.goods,{wood:100,stone:40,ore:20})
  ashore(-21000,383);p.district=''
  // A cleared building lot. The server still checks the actual footprint.

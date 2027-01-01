@@ -6,7 +6,7 @@ import {hullPlan,form} from '../shared/hullDeck.js'
 const HULL=process.env.HULL||'brig',plan=hullPlan(HULL),f=form(HULL)
 const fail=m=>{throw Error(m)}
 const v=await voyage('boarding',({p,w})=>{
- w.time=640;const s=p.ship;p.travel=null;p.atYard=false;p.first={s:9};p.god=true;p.quests={rev:0,track:'',open:{},done:{},stays:[]}
+ w.time=640;const s=p.ship;p.travel=null;p.atYard=false;p.shipless=false;p.god=true;p.quests={rev:0,track:'',open:{},done:{},stays:[]}
  Object.assign(s,{active:true,anchor:true,sail:0,canvas:0,x:-17000,z:1500,yaw:1.6,speed:0,grace:1e9,ambush:1e9,total:0})
 },{width:1000,height:600})
 const {page}=v;page.setDefaultTimeout(5000)

@@ -6,7 +6,7 @@ import {machines,ahead} from '../shared/transport.js'
 import {settleSites} from '../shared/settle/index.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {emptyJobs,getPlaces,jobsForPerson,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
@@ -23,6 +23,8 @@ export function createJobs(g,api){
  }
 
  function trackedEntry(){
+  const chart=api.chart()
+  if(chart)setTowns(chart)
   const b=state()
   if(!b.track)return null
   const e=readJob(b.track,b)
@@ -206,7 +208,7 @@ export function createJobs(g,api){
   const place=getPlaces().find(o=>o.id===placeId)
   const person=place?.people?.find(o=>o.id===personId)
   if(!place||!person)return false
-  const avail=jobsForPerson(placeId,personId).find(j=>!b.open?.[j.id]&&!b.done?.[j.id])
+  const avail=offersOf(placeId,personId,b)[0]
   if(avail){showOffer(place,person,avail,face,more);return true}
   return false
  }
@@ -257,7 +259,7 @@ export function createJobs(g,api){
     if(mark!=='offer')continue
     const spot=personSpot(place,person,w?.time)
     if(!spot||spot.hidden||hypot(spot.x-q.x,spot.z-q.z)>4.2||absent(w,spot.key))continue
-    const j=jobsForPerson(place.id,person.id).find(o=>!b.open?.[o.id]&&!b.done?.[o.id])
+    const j=offersOf(place.id,person.id,b)[0]
     if(j)consider(1.0,spot,{focus:true,text:person.name+'  ·  <em class="tale">'+j.title+'</em>',go:()=>showOffer(place,person,j,null,moreFor(place.id,person.id))})
    }
   }
@@ -270,7 +272,7 @@ export function createJobs(g,api){
  function event(m){
   if(m.op==='offer'){
    offered.set(m.id,{...m,until:performance.now()+300000})
-   g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:'Side quest',time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
+   g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
   }
   if(m.op==='done'&&g.mode!=='dialog'){
    const gain=bundleText(m.reward)

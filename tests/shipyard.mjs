@@ -5,7 +5,7 @@ import {castOff} from './castOff.mjs'
 process.env.VITE_DIAG='1'
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-const v=await voyage('shipyard',({p,w})=>{w.time=700;p.first={s:9};p.gold=1000;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768})
+const v=await voyage('shipyard',({p,w})=>{w.time=700;p.shipless=false;p.gold=1000;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768})
 const {page}=v,ship=()=>page.evaluate(()=>{const {hull,active,speed}=window.kw.p.ship;return {hull,active,speed,gold:window.kw.p.gold}})
 const until=async(f,t=9000)=>{const end=Date.now()+t;while(Date.now()<end){const s=await ship();if(f(s))return s;await wait(80)}throw Error('waited for '+f+' '+JSON.stringify(await ship()))}
 try{

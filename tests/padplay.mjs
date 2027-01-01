@@ -143,7 +143,7 @@ const runs={
   }catch(e){await v.snap('failed');throw e}finally{await v.close()}
  },
  async menus(){
-  const {v,down,press,push,reach}=await begin('menus',({p})=>{p.first={s:9}},{width:1920,height:1080})
+  const {v,down,press,push,reach}=await begin('menus',({p})=>{p.shipless=false},{width:1920,height:1080})
   try{
    await wait(1200)
    await press('Left');await wait(400)

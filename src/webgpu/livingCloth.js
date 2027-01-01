@@ -19,7 +19,7 @@ function tint(u,part,fine,row){
   slot.lessThan(3.5).select(dye(d.z,vec4(.1,.07,.042,1)),
   slot.lessThan(5.5).select(vec4(1,1,1,0),vec4(.64,.58,.44,1))))))
 }
-const jersey=Object.keys(garments).indexOf('stripes')+2,frock=Object.keys(garments).indexOf('frock')+2
+const number=name=>Object.keys(garments).indexOf(name)+2
 function body(s,u,{part,p,uv,dx,dy,vat},fine){
  const {rgb,skin,gloss,steel,nap,tilt}=s
  const of=u.cloths.element(int(part.x.add(.5))),layer=int(of.x.add(.5)),slot=part.y
@@ -39,18 +39,50 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  }).Else(()=>{
   const w=of.y,base=tex.rgb.mul(vat.rgb),l=tex.rgb.dot(vec3(.33))
   rgb.assign(mix(base,base.div(.22),tex.a.mul(1.03).min(1)))
-  If(part.x.equal(jersey),()=>{
-   // Two narrow rows of contrast yarn across the upper chest.
-   const chest=step(.172,.144,p.x.abs()).mul(step(-.025,-.067,p.z))
-   const hem=p.y.add(p.x.mul(p.x,.39)).sub(.355).abs()
-   const stripe=step(.0045,.002,hem.sub(.011).abs()).mul(chest)
-   rgb.mulAssign(stripe.mul(.27).add(.79))
-  })
   nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
   gloss.assign(w.equal(6).select(1,w.equal(7).select(1.5,0)))
   steel.assign(w.equal(7).select(1,0))
   If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
   If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
+  // Slightly uneven dye along the warp, polished where the folds rub.
+  If(w.greaterThan(0).and(w.lessThan(7)),()=>{
+   const nap=mottle(p.mul(vec3(85,34,65))).sub(.5)
+   const cloud=mottle(p.mul(14)).sub(.5)
+   rgb.mulAssign(nap.mul(.31).add(1,cloud.mul(.27)))
+  })
+  If(w.equal(7),()=>{rgb.assign(mix(vec3(.177,.165,.147),vat.rgb,.14))})
+  If(w.equal(6).and(slot.lessThan(4)),()=>{
+   rgb.assign(mix(rgb,vec3(.078,.042,.023),.4));gloss.assign(.51)
+  })
+  // A belt and a brass tongue are separate pieces in the same cut.
+  // Keep their colour at every distance, even on a coat of mail.
+  If(slot.greaterThan(4.5).and(of.x.lessThan(0)),()=>{
+   const brass=slot.greaterThan(5.5)
+   rgb.assign(brass.select(vec3(.52,.29,.095),vat.a.greaterThan(.5).select(vat.rgb,vec3(.093,.046,.021))))
+   gloss.assign(brass.select(1.5,.84));steel.assign(brass.select(.72,0));nap.assign(0)
+  })
+  // Wide strips of fulled wool overlap on the calf.
+  If(part.x.equal(number('trousers')).and(p.y.lessThan(-.345)),()=>{
+   const q=p.y.add(p.x.abs().mul(.18),p.z.mul(.23)).mul(23),edge=q.fract()
+   const lap=step(.0,.17,edge).mul(step(1,.92,edge))
+   rgb.assign(mix(rgb,vec3(.126,.096,.061).mul(lap.mul(.63).add(.44)),step(-.345,-.36,p.y)))
+   s.rise.addAssign(lap.mul(.002))
+  })
+  // Tablet-woven borders and crossed ties. Work from the cut edge
+  // so the trim follows the neck and the hem as they move.
+  If(part.x.equal(number('tunic')).or(part.x.equal(number('gambeson'))).or(part.x.equal(number('shirt'))).or(part.x.equal(number('hide'))),()=>{
+   const distance=part.w.mul(.04/255),narrow=part.x.equal(number('shirt'))
+   const edge=step(narrow.select(.012,.032),narrow.select(.007,.025),distance)
+   const row=distance.mul(346).cos().abs(),twist=p.x.add(p.z).mul(300).add(distance.mul(270).sin().mul(2)).sin()
+   const braid=step(.82,.99,row).add(step(.5,.96,twist).mul(.43))
+   const trim=mix(vat.rgb.mul(.48),vec3(.47,.29,.11),braid.mul(narrow.select(.12,.52)))
+   rgb.assign(mix(rgb,trim,edge.mul(slot.lessThan(4).select(.93,0))))
+   If(p.z.lessThan(-.085).and(p.y.greaterThan(.468)).and(p.x.abs().lessThan(.031)),()=>{
+    const line=step(.007,.003,p.x.abs()),cord=step(.003,.0008,p.x.abs().sub(p.y.mul(26).fract().sub(.5).abs().mul(.032)).abs())
+    rgb.assign(mix(rgb.mul(line.mul(-.73).add(1)),vec3(.26,.167,.078),cord))
+    s.rise.addAssign(cord.mul(.002))
+   })
+  })
   if(fine){
    // The crowd uses the same cloth without the raised seams. Let them
    // come into view inside the range of even the low detail figures.
@@ -58,11 +90,6 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    If(close.greaterThan(0),()=>{
     If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
     detail(s,p,uv,of,part.w.div(255))
-    // Fulled coat cloth has a smooth nap above the threads.
-    If(part.x.equal(frock),()=>{
-     tilt.mulAssign(.23)
-     rgb.assign(mix(rgb,vat.rgb,.48))
-    })
    })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.
@@ -83,44 +110,6 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
     const seam=step(.054,.01,r.sub(.86).abs()).mul(q.x.add(q.y).mul(37).sin().mul(.5).add(.5))
     rgb.mulAssign(vec3(.72,.68,.62).sub(1).mul(patch).add(1,seam.mul(.38)))
     s.rise.addAssign(patch.mul(.0012).add(seam.mul(.0004)))
-   })
-   const number=name=>Object.keys(garments).indexOf(name)+2
-   const shirt=number('shirt')
-   // Cotton webbing narrows into leather tabs at the waistband.
-   If(part.x.equal(shirt).and(p.y.greaterThan(.03)),()=>{
-    const tab=step(.12,.07,p.y)
-    // Front and crossed back meet on the ridge of the shoulder.
-    const straps=p.z.lessThan(0).select(p.y.mul(.072).add(.085),p.y.sub(.28).abs().mul(.43))
-    const path=mix(straps,.129,step(.45,.54,p.y))
-    const d=p.x.abs().sub(path).abs()
-    const tape=step(.018,.015,d.add(tab.mul(.007)))
-    const stripe=step(.0016,.0004,d.sub(.011).abs()).mul(tab.oneMinus())
-    const buckle=step(.004,.002,p.y.sub(.143).abs())
-    const band=mix(vec3(.075,.045,.024),vec3(.26,.18,.09),stripe.add(buckle))
-    rgb.assign(mix(rgb,band.mul(tab.mul(-.42).add(1)),tape))
-    s.rise.addAssign(tape.mul(buckle.mul(.002).add(.0018)))
-    gloss.addAssign(tape.mul(buckle))
-   })
-   // A triangular wool shawl with two narrow woven borders.
-   If(part.x.equal(number('dress')).or(part.x.equal(number('blouse'))).and(p.y.greaterThan(.295)),()=>{
-    const down=p.y.sub(.31).sub(p.x.abs().mul(.68))
-    const hem=step(0,.006,down)
-    const trim=step(.0024,.001,down.sub(.018).abs().sub(.005).abs())
-    const wool=vec3(.066,.036,.028).mul(trim.mul(1.35).add(.78,mottle(p.mul(185)).mul(.37)))
-    rgb.assign(mix(rgb,wool,hem))
-    s.rise.addAssign(hem.mul(.0025,down.mul(163).cos().mul(.29).add(1)))
-    nap.assign(mix(nap,1.1,hem))
-   })
-   // A row of horn buttons follows the rest position of the shirt.
-   If(part.x.equal(shirt).and(p.z.lessThan(-.035)).and(p.y.greaterThan(.08)).and(p.y.lessThan(.47)),()=>{
-    const d=vec2(p.x,p.y.sub(.09).div(.058).fract().sub(.5).mul(.058))
-    const edge=p.fwidth().length().clamp(.0005,.004)
-    const disk=step(edge.add(.006),float(.006).sub(edge),d.length())
-    const holes=step(.0018,.00065,vec2(d.x.abs().sub(.0019),d.y).length())
-    const button=disk.mul(step(.008,.003,edge))
-    rgb.assign(mix(rgb,vec3(.39,.28,.15).mul(holes.mul(.81).oneMinus()),button))
-    s.rise.addAssign(button.mul(.002,holes.mul(.55).oneMinus()))
-    gloss.addAssign(button.mul(.65))
    })
    rgb.assign(mix(plain,rgb,close))
    tilt.mulAssign(close)

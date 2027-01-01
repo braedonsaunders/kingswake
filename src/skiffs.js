@@ -135,7 +135,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   camera.quaternion.premultiply(tilt);return true
  }
  // --- What E means ---------------------------------------------------------------
- const mineName=id=>id===ownId(g.p)?'your skiff':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s skiff':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
+ const mineName=id=>id===ownId(g.p)?'your canoe':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s canoe':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
  function handy(q){
   for(const o of near(chart,land(),q,6.5)){
    const m=drawn.get(o.id),s=m?{...o.s,...m.at}:o.s;if(!reachable(s,q))continue
@@ -147,7 +147,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  // From dry land or the water: into her.
  function entry(q){
   const o=handy(q);if(!o)return null
-  return {...o,text:o.seat?'Sit in the stern  ·  '+o.host.name+' has the oars':'Take the oars  ·  '+mineName(o.id).replace(/^./,c=>c.toUpperCase()),go:()=>send('skiff',{op:'take',id:o.id})}
+  return {...o,text:o.seat?'Sit in the stern  ·  '+o.host.name+' has the oars':(String(o.id).startsWith('own.')?'Take the paddle  ·  ':'Take the oars  ·  ')+mineName(o.id).replace(/^./,c=>c.toUpperCase()),go:()=>send('skiff',{op:'take',id:o.id})}
  }
  // A skiff of one's own goes wherever its owner does.
  function carried(q){
@@ -155,7 +155,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   const s=all()[ownId(g.p)];if(s&&distance(s,q)<40)return null
   asked=0
   if(!carried.at||g.clock-carried.at>.35){carried.at=g.clock;carried.spot=shallows(chart,land(),q)}
-  return carried.spot?{text:'Put your skiff in the water',go:()=>{asked=g.clock+2;send('skiff',{op:'launch'})}}:null
+  return carried.spot?{text:'Put your canoe in the water',go:()=>{asked=g.clock+2;send('skiff',{op:'launch'})}}:null
  }
  function offer(q){
   const m=drawn.get(q.row),b=q.seat?m?.at:boat;if(!b)return null

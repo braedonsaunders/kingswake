@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {around,boatById,craft,day,laneBoats,whereAt} from '../shared/traffic.js'
 import {boatCalls,boatPrices,barge,lines} from '../shared/afloat.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {harbourWalls} from '../tools/lib/harbour-walls.mjs'
 const {hypot,abs,PI}=Math,chart=loadAtlas()
 const local=time=>around(chart,time,-21800,900,3600)

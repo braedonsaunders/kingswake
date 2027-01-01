@@ -1,10 +1,10 @@
 import {settle} from '../server/navy.js'
-import {helm,finishSale} from './helm.js'
+import {helm} from './helm.js'
 // A ship in port lies where people can see her: along the pier, with a plank down.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {pierside} from '../shared/harbours.js'
 import {shrouds} from '../shared/hullDeck.js'
@@ -64,7 +64,7 @@ test('the server puts her there, and casts off from the open water beyond',()=>{
  assert.ok(hypot(s.x-at.x,s.z-at.z)<.01,'a new ship lies '+hypot(s.x-at.x,s.z-at.z).toFixed(0)+' m from her berth')
  world.action(p,{type:'expedition',op:'land',port:'west'});assert.equal(townAt(world.atlas,p.travel.x,p.travel.z)?.port.id,'west')
  assert.ok(hypot(p.travel.x-s.x,p.travel.z-s.z)<16,'she cannot be seen from where one comes ashore')
- finishSale(world,p);helm(p);world.action(p,{type:'navy',op:'depart',rev:s.rev,port:'west'})
+ helm(p);world.action(p,{type:'navy',op:'depart',rev:s.rev,port:'west'})
  assert.ok(s.active&&s.pilotage);assert.ok(hypot(s.x-at.x,s.z-at.z)<.01,'she starts from where she lay');settle(world,s);assert.ok(hypot(s.x-at.x,s.z-at.z)>40);assert.ok(world.atlas.height(s.x,s.z)<-3)
 })
 
@@ -87,7 +87,6 @@ test('walk every visible plank in both directions, over the rail and back onto d
 })
 test('the last plank step agrees on the client and server even when one message covers several frames',()=>{
  const w=new World(),p=w.add('a','Rowan'),s=p.ship,d=gangway(w.atlas,w.w.province,s)
- finishSale(w,p)
  for(const frames of [3,4,5,6,7,8,9]){
   p.travel={...d.foot,yaw:0,pitch:0,steps:0};p.walkCredit=3
   const q={...p.travel}
@@ -103,26 +102,10 @@ test('the last plank step agrees on the client and server even when one message 
   assert.ok(p.travel.aboard)
  }
 })
-test('Osric keeps the ship until the deal is finished, including after reconnecting at sea',()=>{
- const w=new World(),p=w.add('a','Rowan'),s=p.ship,send=(type,op,o={})=>w.action(p,{type,op,rev:s.rev,port:s.port,...o})
- send('first','talk',{page:'button'})
- send('first','lot');assert.deepEqual(p.first,{s:0,page:'button'})
- send('expedition','yard');assert.ok(p.travel)
- const d=gangway(w.atlas,w.w.province,s)
- for(const q of [d.foot,{...d.foot,swim:true},{...d.foot,row:'west'}]){
-  p.travel={...q};send('expedition','board');send('navy','depart')
-  assert.ok(!s.active&&!p.travel.aboard)
- }
- helm(p);send('navy','depart');assert.ok(!s.active)
- s.active=true;p.travel=null;s.x+=200
- const back=new World(JSON.parse(JSON.stringify(w.save()))),u=back.add('a','Rowan')
- assert.equal(u.first.page,'button');assert.equal(u.district,'west');assert.ok(!u.ship.active&&u.travel)
-})
 test('boarding on foot keeps the ship moored until somebody actually reaches the wheel',()=>{
  const events=[],w=new World(undefined,m=>events.push(m)),p=w.add('a','Rowan'),s=p.ship
  const d=gangway(w.atlas,w.w.province,s)
  const go=(op,type='expedition')=>w.action(p,{type,op,rev:s.rev,port:s.port})
- finishSale(w,p)
  p.travel={...d.foot,x:d.foot.x+60};go('board');assert.ok(!p.travel.aboard)
  p.travel={...d.foot,swim:true};go('board')
  assert.deepEqual(p.travel,boardPoint(d));assert.ok(!atWheel(d,p.travel))

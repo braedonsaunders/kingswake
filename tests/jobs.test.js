@@ -1,7 +1,7 @@
 import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {hitAnimal} from '../server/hunt.js'
 import {tickJobs,hurtEscort} from '../server/jobs.js'
 import {absent} from '../shared/citizens.js'
@@ -389,7 +389,6 @@ test('Save and reload preserves jobs, restores dropped parcels, and tolerates ol
  assert.equal(readJob('deleted_job',p2.jobs),null)
  assert.equal(readJob('deleted_done',p2.jobs),null)
  // Player from old save without p.jobs can accept jobs normally.
- assert.equal(b2.jobs,undefined)
  moveToJob(game2,b2,'test_pegs')
  game2.action(b2,pkt(b2,'test_pegs','accept'))
  assert.equal(b2.jobs.open.test_pegs.s,0)
@@ -780,8 +779,9 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
   playedJobs++
   for(const branch of branches){
    playedBranches++
-   p.jobs=emptyJobs()
-   p.goods={};p.held={};p.gold=500
+   // A chapter of the story opens once the one before it is behind you.
+   p.jobs=emptyJobs();for(const o of jobs)if(o.next===job.id)p.jobs.done[o.id]=1
+   p.goods={};p.held={};p.gold=500;p.shipless=!!job.boat
    if(p.ship)p.ship.goods={}
    game.w.province.jobs={changes:{},parcels:{},escorts:{}}
    game.w.province.enemies=[]

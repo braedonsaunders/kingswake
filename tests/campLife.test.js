@@ -14,7 +14,7 @@ import {workshopAction} from '../server/workshop.js'
 import {DAY} from '../shared/holds.js'
 import {tickCoves} from '../server/anchorages.js'
 import {rope} from '../shared/bell.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const all=[...marches,...hideouts,...coves]
 

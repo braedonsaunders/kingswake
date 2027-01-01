@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {testingItems} from '../shared/testing.js'
 import {machines,closeTo} from '../shared/transport.js'
 import {equipmentKeys} from '../shared/equipment.js'
@@ -11,7 +11,7 @@ import {boiler} from '../shared/floatplane.js'
 
 function setup(){
  const world=new World(),p=world.add('one','Test'),x=-18390,z=2271
- p.first={s:9};p.god=true;p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}
+ p.shipless=false;p.god=true;p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}
  const run=(id,params={})=>world.action(p,{type:'testing',id,...params})
  return {p,world,run,land:world.w.province}
 }

@@ -18,7 +18,7 @@ function outfit(j,extra=0){
  const face=(woman?['w04','w11','w08']:['m23','m16','m15'])[seed%3]
  const uniform=j.role==='patrol',smart=['wedding','funeral'].includes(j.role)
  const top=uniform?0x202f47:j.role==='wedding'?0xffedce:j.role==='funeral'?0x232127:cloth[n]
- const look=tidyLook({face,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform?'peaked':smart?'topper':['felt','tuque','peaked','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'blouse':n%2?'gansey':'shirt','trousers','boots',n%2?'coat':'bodice'],top,bottom:cloth[(n+1)%8],second:top})
+ const look=tidyLook({face,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform||smart?'felt':['felt','coif','fur','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'shirt':n%2?'tunic':'smock','trousers','boots',n%2?'hood':'apron'],top,bottom:cloth[(n+1)%8],second:top})
  return {id:j.id-extra*10000,look,roadKey:roadKey(j.id,extra)}
 }
 export function driver(m,v){

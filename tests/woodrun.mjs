@@ -14,7 +14,7 @@ const [X,Z,yaw]=(env.AT||'4080,-10752,.7').split(',').map(Number),STEP=+env.STEP
 const at=i=>[X+Math.sin(yaw)*STEP*i,Z-Math.cos(yaw)*STEP*i]
 const path=Array.from({length:STEPS+1},(_,i)=>{const [x,z]=at(i);return [x,atlas.height(x,z)+1.67,z]})
 const mid=at(STEPS/2),trees=nearbyGrove(src,mid[0],mid[1],STEPS*STEP/2+150).filter(n=>n.type==='tree').map(n=>[n.x,n.y,n.z,n.s,n.form])
-const v=await voyage('woodrun',({p,w})=>{w.time=+env.CLOCK||700;p.god=true;p.first={s:9};p.travel={x:X,z:Z,y:atlas.height(X,Z),yaw,pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced',width:W,height:H,before,source:true}),{page}=v
+const v=await voyage('woodrun',({p,w})=>{w.time=+env.CLOCK||700;p.god=true;p.shipless=false;p.travel={x:X,z:Z,y:atlas.height(X,Z),yaw,pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced',width:W,height:H,before,source:true}),{page}=v
 try{
  await wait(+env.SETTLE||5000)
  const out=await page.evaluate(async({path,trees,yaw,W,H,keep,cost})=>{

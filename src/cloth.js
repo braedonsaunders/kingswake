@@ -11,11 +11,9 @@ import {PRI,isCurtain} from './streamQueue.js'
 let gpu
 export const bringCloth=renderer=>{gpu=renderer}
 const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather','mail','quilt','fur']
-// How the plain ones fall, which nobody has painted: 1 gathered linen, 2 a laced bodice, 3 a skirt, 4 an apron out of the press, 5 trousers.
-// The jersey sheet paints the same broad rings over the torso and
-// the sleeves. Work its fine chest stripes into plain cloth instead.
-const layerOf=n=>n==='stripes'?null:garments[n]?.layer
-const falls={shirt:1,stripes:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
+// The folds are measured on the unposed body, before every motion.
+const layerOf=n=>garments[n]?.layer
+const falls={shirt:1,tunic:1,hide:1,smock:1,gown:3,skirt:3,apron:4,trousers:5}
 // For each garment: where its picture is, how it is woven, how many metres go into the picture, and how it falls.
 const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(layerOf(n)??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
 const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}
@@ -229,7 +227,9 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==face?hairStyle:null,hh=donor?heads[headNo(donor)]:null,hf=donor?faceMaps(donor):null,hMane=hh?.mane
  // The side in the light casts the shadow: cast from the far side it starts too late, and light creeps in under every chin.
  const m=new T.MeshStandardMaterial({name:'Figure · '+name,metalness:0,shadowSide:T.FrontSide}),vats=vatsFor(dyes,h?.skin||[1,1,1],tan),sun=new T.Vector4(...sunned(tan),1)
- const bNo=beardNo[beard]||0,swap=hairStyle&&hairStyle!==face?1:0,skinLayer=(sex?sex==='w':face?.startsWith('w'))?1:0
+ // A borrowed cut shaves away the old hair. Sculpted skulls already
+ // carry a hairline and need no forehead fringe, even on mirror cards.
+ const bNo=beardNo[beard]||0,swap=hairStyle&&hairStyle!==face?1:h?.people?-1:0,skinLayer=(sex?sex==='w':face?.startsWith('w'))?1:0
  const own={...clothes,face:{value:f.map},faceBump:{value:f.normal},hairMap:{value:hf?hf.map:nobody[0]},skinUV:{value:new T.Vector2(.25,.26)},vats:{value:vats},sun:{value:sun},mane:{value:new T.Vector4(...(mane||[.1,.1,.1]),mane?1:0)},hairMane:{value:new T.Vector4(...(hMane||[.1,.1,.1]),hMane?1:0)},hairCut:{value:new T.Vector4(h?.marks?.eyes?.[0]?.[1]||.82,h?.marks?.mid?.[2]||-.13,swap,bNo)},beardAt:{value:new T.Vector4(...(h?.marks?.mouth||[0,.75,-.15]),skinLayer)},singe:{value:new T.Vector4(0,9,0,singed?1:0)},glove:{value:new T.Vector4(...(glove==null?[0,0,0]:lin(glove).toArray()),glove==null?0:1)},grinAt:{value:new T.Vector3(0,-9,0)},capAt:{value:none.capAt},capRoom:{value:none.capRoom},capLow:{value:.01},capTop:{value:99}}
  // In the mirror there is no crowd record to supply the measurements.
  own.eye={value:new T.Vector3(...(h?.marks?.eyes?.[1]||[0,0,0]))}

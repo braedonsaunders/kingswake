@@ -1,13 +1,13 @@
 import {few} from './few.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {vehicle} from '../shared/transport.js'
 import {ends,endById,offerAt,reachable,haulHere,regular,freight,room} from '../shared/haulage.js'
 import {trunks} from '../shared/trunks.js'
 const trip=(kind='buggy')=>{
  const said=[],world=new World(null,m=>said.push(m)),{w,atlas}=world,p=world.add('a'.repeat(64),'Rowan'),f=world.add('b'.repeat(64),'Iris');w.time=700
- for(const o of [p,f]){o.first={s:9};o.ship.active=false;o.district='';o.travel=null}
+ for(const o of [p,f]){o.shipless=false;o.ship.active=false;o.district='';o.travel=null}
  w.province.enemies=[]
  const stand=(o,e)=>{o.travel={x:e.x,z:e.z,y:atlas.height(e.x,e.z),yaw:0,pitch:0,steps:0}}
  const v=vehicle(++w.serial,kind,p.id,{x:0,z:0,y:0,yaw:0});w.province.vehicles[v.id]=v

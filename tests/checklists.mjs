@@ -11,7 +11,7 @@ fs.mkdirSync(proofDir,{recursive:true})
 const X=-18390,Z=2271
 const v=await voyage('checklists',({world,p,w})=>{
  w.time=680
- p.first={s:2}
+ p.shipless=false
  p.ship.active=false
  p.district=''
  p.tool='hands'

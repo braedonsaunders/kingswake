@@ -9,7 +9,7 @@ import {leaveLoot} from '../server/loot.js'
 for(const mode of process.argv.length>2?process.argv.slice(2):['shore','deck']){
  const deck=mode==='deck'
  const v=await voyage('loot',({world,p,w,ashore})=>{
-  w.time=deck?560:660;p.first={s:3};p.tool='sword'
+  w.time=deck?560:660;p.shipless=false;p.tool='sword'
   if(deck){
    const s=steamAt(world.atlas,shipOf.get('augusta'),w.time),y=4.72
    const stand=z=>({...toWorld(s,0,z),y,deck:{id:'augusta',x:0,z,y,yaw:Math.PI}})

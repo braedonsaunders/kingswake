@@ -27,7 +27,7 @@ for(const QUALITY of (process.env.QUALITY??'').split(',')){
  const timer=setTimeout(()=>{process.exitCode=1;v?.close()},145000)
  try{
   v=await voyage('laptop',({world,p,w,ashore})=>{
-   w.time=660;p.first={s:9};p.ship.active=false
+   w.time=660;p.shipless=false;p.ship.active=false
    if(water){
     p.travel=null;p.atYard=false;p.district=''
     Object.assign(p.ship,{active:true,anchor:false,x:-5000,z:-5000,yaw:0,sail:3,speed:4.5,canvas:.7,port:'west',grace:1e8,ambush:1e8})

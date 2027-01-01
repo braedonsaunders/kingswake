@@ -9,7 +9,7 @@ const limit=setTimeout(()=>process.emit('SIGALRM'),110000)
 try{
  const start=Date.now()
  v=await voyage('deep-mine',({world,p,w,ashore})=>{
-  w.time=700;p.first={s:9};p.ship.active=false
+  w.time=700;p.shipless=false;p.ship.active=false
   const dig=e=>{world.earth.push(e);world.atlas.apply(e)}
   for(let lo=2;lo>=BEDROCK;lo-=2)dig({x,y:lo+2,z,r:Math.SQRT2,box:1,lo,hi:lo+2.44})
   for(const y of [-100,BEDROCK]){

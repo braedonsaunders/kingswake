@@ -39,17 +39,17 @@ const v=await voyage('pair-ballroom',async({world,p,w})=>{
  const at=markAt(s,danceMark,w.time,w)
  const floorY=world.atlas.height(at.x,at.z)+.38
  // Player 1 (Rowan) stands on the maple floor facing south-east toward Player 2.
- p.first={s:9};p.district='';p.tool='hands';p.safe=1e9
+ p.shipless=false;p.district='';p.tool='hands';p.safe=1e9
  p.travel={x:at.x-1.2,y:floorY,z:at.z-.2,yaw:2.35,pitch:0,steps:0}
  // Player 2 (Iris) approaches the south-east corner of the maple floor facing Player 1.
- q.first={s:9};q.district='';q.tool='hands';q.safe=1e9
+ q.shipless=false;q.district='';q.tool='hands';q.safe=1e9
  const bx=at.x+2.4,bz=at.z+3.2
  q.travel={x:bx,y:floorY,z:bz,yaw:Math.atan2(p.travel.x-bx,bz-p.travel.z),pitch:-.04,steps:0}
  // Player 3 (Clara) stands at the southern edge of the maple floor watching the couple.
- r.first={s:9};r.district='';r.tool='hands';r.safe=1e9
+ r.shipless=false;r.district='';r.tool='hands';r.safe=1e9
  r.travel={x:at.x+.4,y:floorY,z:at.z+5.1,yaw:0,pitch:-.06,steps:0}
  // Player 4 (David) stands by the piano edge so #party shows 3 mates (4 players total).
- d.first={s:9};d.district='';d.tool='hands';d.safe=1e9
+ d.shipless=false;d.district='';d.tool='hands';d.safe=1e9
  d.travel={x:at.x-7.5,y:floorY,z:at.z+5.5,yaw:0,pitch:0,steps:0}
 },{width:1280,height:720,quality:'balanced'})
 

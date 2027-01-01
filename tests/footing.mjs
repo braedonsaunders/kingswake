@@ -6,7 +6,7 @@ process.env.VITE_DIAG='1'
 const part=+(process.env.PART||0),parts=+(process.env.PARTS||3);let towns
 const v=await voyage('footing-'+part,({world,p,w,ashore})=>{
  towns=world.atlas.ports.map(port=>{const d=district(world.atlas,port),s=d.local(d.spawn.x,d.spawn.z),hub=d.world(1.2,(d.street+d.back)/2);return {id:port.id,spots:[d.world(s.x,s.z-14),hub]}}).filter((_,i)=>process.env.TOWN?_.id===process.env.TOWN:i%parts===part)
- w.time=+(process.env.T||620);p.first={s:9};p.ship.active=false;const q=towns[0].spots[0];ashore(q.x,q.z);p.district='';p.tool='hands'
+ w.time=+(process.env.T||620);p.shipless=false;p.ship.active=false;const q=towns[0].spots[0];ashore(q.x,q.z);p.district='';p.tool='hands'
 },{quality:'balanced',options:{god:true},width:960,height:540})
 const {page}=v,found=new Map();let all=0
 try{

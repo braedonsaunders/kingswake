@@ -13,8 +13,8 @@ test('one indexed skinned shell, complete finite attributes in every grade, near
   const rig=rigOf(sex),rest=Object.fromEntries(Object.keys(rig).map(k=>[k,new Matrix4().toArray()]))
   const cut={sex,rest,key:'dummy-'+sex},kind=sex==='m'?'rover':'captain'
   for(const make of Object.keys(uniforms).filter(k=>armour[uniforms[k][0]].show.shell))for(const grade of [1,2,3]){
-   const l=clad({sex,wear:['gown','skirt','clogs']},uniform(make,grade))
-   assert.deepEqual(l.wear,['gansey','breeches','riding'])
+   const l=clad({sex,wear:['gown','skirt','boots']},uniform(make,grade))
+   assert.deepEqual(l.wear,['shirt','breeches','riding'])
    for(const far of [false,true]){
     const g=forged(cut,kind,l,far).levels[0]
     assert.ok(g.index.count>0&&(!far||g.index.count<6000))
@@ -53,7 +53,7 @@ test('mixed pieces keep their own dyes, grade, helmet block and visible layer',(
  const p=uniform('lakeguard',3)
  p.worn.legs='mailLegs';p.gear.mailLegs=2
  p.worn.hands='stoveHands';p.gear.stoveHands=1
- const l=clad({sex:'w',wear:['blouse','skirt','clogs']},p)
+ const l=clad({sex:'w',wear:['shirt','skirt','boots']},p)
  assert.equal(l.forgedHat,true)
  assert.equal(l.glove,armour.stoveHands.show.glove)
  assert.equal(l.bottom,armour.mailLegs.show.dye)

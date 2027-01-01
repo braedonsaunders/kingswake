@@ -3,7 +3,7 @@ import {tickNavy} from '../server/navy.js'
 // what they get away with, and how to be rid of him.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {tickMarches} from '../server/marches.js'
 import {boatAt,struckRaid} from '../server/raids.js'

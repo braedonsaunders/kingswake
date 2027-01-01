@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const q=townSpot('west',0,19)
 const v=await voyage('skylines',({ashore,w,p})=>{
  ashore(q.x,q.z,q.y,q.yaw)
- p.first={s:9};w.time=570
+ p.shipless=false;w.time=570
 },{width:1600,height:900,quality:'high',options:{resolution:'full',fov:76}})
 const views={
  west:[q.x,q.y+1.68,q.z,1,.26,1],bay:[-21106,4,378,1,.27,1],water:[0,2,0,1,.22,.5],

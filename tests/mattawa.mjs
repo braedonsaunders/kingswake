@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 const v=await voyage('mattawa',({ashore,w,p})=>{
- w.time=990;p.first={s:9}
+ w.time=990;p.shipless=false
  ashore(47000,-6322)
  p.district=''
 },{width:1600,height:900,quality:'high',options:{god:true}})

@@ -21,15 +21,13 @@ const keyOf=l=>[l.people,l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
-const open=n=>n==='tunic'||wide.has(n)||['coat','over','wrap'].includes(garments[n].kind)
+const open=n=>wide.has(n)||garments[n].kind==='wrap'||garments[n].kind==='top'&&n!=='shirt'
 const rail=modelIndex()
 export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
  if(m)return m
  const spec=measure(kind,l)
- // The lining shares the shoulder surface, so another layer cannot
- // intersect either side of the bodice or the jumper.
- const linen=spec.wear.includes('tunic')||!l.wear&&spec.wear.some(n=>['gansey','cable','stripes','dress','frockdress','gown','blouse','peasant'].includes(n))
+ const linen=spec.wear.some(n=>!['shirt','smock'].includes(n)&&['top','gown'].includes(garments[n].kind))
  const cut=tailored(spec),outfit=[spec.sex==='m'?'m':'w',...spec.wear];fetchCloth(outfit)
  const make=()=>{const q=fabric({face:spec.head,sex:spec.sex,hairStyle:spec.hairStyle,beard:spec.beard,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,outfit,look:l,remake:make});if(l.hat)capFor(q,l.hat)
   const grin=()=>{const k=cut.marks,u=q.userData.uniforms,[x=0,y=0,z=0]=k?.by||[];if(k?.mouth){u.grinAt.value.fromArray(k.mouth).add({x,y,z});u.beardAt.value.set(k.mouth[0]+x,k.mouth[1]+y,k.mouth[2]+z,(linen?2:0)+(spec.sex==='w'?1:0))}
@@ -77,7 +75,7 @@ export function dressed(group,kind,look,who){
 // The same, for whoever is in charge: out of their own wardrobe, and never bareheaded.
 export function master(who,seed){
  const body=who.group.children[0],kind=body.material.userData.kind;wear(who,seed)
- const l=body.material.userData.look,hat={name:'tricorne',tint:null,lean:0};if(!fits(kind,l))return who
+ const l=body.material.userData.look,hat={name:'felt',tint:null,lean:0};if(!fits(kind,l))return who
  body.material=dyed(kind,{...l,hat});wearHat(who.group,kind,hat);return who
 }
 // Dresses somebody who has just walked on. The same seed is the same person.

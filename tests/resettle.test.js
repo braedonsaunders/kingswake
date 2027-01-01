@@ -1,16 +1,15 @@
 // A town that has moved since the lake was saved takes everybody in it along.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {townAt} from '../shared/lakeside.js'
 import {slipOf} from '../shared/skiffs.js'
-import {finishSale} from './helm.js'
 const {hypot}=Math,far=(a,b)=>hypot(a.x-b.x,a.z-b.z),old={x:-21132.38,z:380.13},key='a'.repeat(64)
 const copy=o=>JSON.parse(JSON.stringify(o))
 // A lake the way it was written down before the towns moved.
 function before(change){
- const w=new World(undefined,()=>{}),p=w.add(key,'Rowan');finishSale(w,p);p.first={s:3}
+ const w=new World(undefined,()=>{}),p=w.add(key,'Rowan');p.shipless=false
  const port=w.atlas.ports[0]
  Object.assign(p.ship,{x:old.x-20,z:old.z+4,port:'west',active:false})
  p.travel={x:old.x+3,z:old.z-20,y:2.2,yaw:0,pitch:0,steps:0};p.district='west'

@@ -30,7 +30,7 @@ function seed(dir,roles,file,cross,large){
  const roads=new Map()
  const players=roles.map((role,i)=>{
   const name='Load '+i,p=world.add(name.toLowerCase(),name)
-  p.first={s:3};p.district='';p.god=true
+  p.shipless=false;p.district='';p.god=true
   const foot=(x,z)=>p.travel={x,z,y:atlas.height(x,z),yaw:0,pitch:0,steps:0}
   if(role==='sea'){
    p.travel=null

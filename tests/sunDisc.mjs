@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {townSpot} from './townSpot.mjs'
 const v=await voyage('sunDisc',({p,w,ashore})=>{
  const {x,y,z}=townSpot('west',0,17)
- ashore(x,z,y);p.first={s:9};w.time=580
+ ashore(x,z,y);p.shipless=false;w.time=580
 },{framed:true,width:1680,height:720,quality:'high',options:{resolution:'full',fov:77}})
 try{
  await v.key('F2')

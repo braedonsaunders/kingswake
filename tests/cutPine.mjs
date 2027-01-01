@@ -6,7 +6,7 @@ let n
 const v=await voyage('cutPine',({ashore,w,p,world})=>{
  n=nearbyGrove(world.atlas.source,-21000,383,65).find(n=>n.type==='tree'&&n.form%4===0&&n.s>.8&&n.y>1)
  ashore(n.x,n.z+1.93);p.travel.pitch=-.34
- w.time=675;p.first={s:8};p.district='';p.tool='axe'
+ w.time=675;p.shipless=false;p.district='';p.tool='axe'
 },{width:1280,height:720,quality:'high'})
 try{
  const chop=async()=>{await v.page.evaluate(()=>kwSend('expedition',{op:'attack'}));await wait(480)}

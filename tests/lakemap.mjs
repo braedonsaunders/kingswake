@@ -3,7 +3,7 @@
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import assert from 'node:assert/strict'
-const v=await voyage('lakemap',({at,p,w})=>{p.first={s:9};at('swing1',.3,-.9,undefined,0);w.time=900;p.cups={town:3,arm:1};p.heard=['fleche','camp'];p.shoot={best:94,won:2,shot:5};p.skies=['wall','aurora','moon'];p.beasts=['moose','loon'];p.keeps=['weatherglass'];p.maps=['pipe','anchor'].filter(Boolean);p.places=['west-bay'];p.odd=['bench1','bell1','swing1'];p.sights=['nightglass','haven'];p.waypoint={x:p.travel.x+350,z:p.travel.z+240,name:'Waypoint'}},{width:1440,height:860,init:fakePad})
+const v=await voyage('lakemap',({at,p,w})=>{p.shipless=false;at('swing1',.3,-.9,undefined,0);w.time=900;p.cups={town:3,arm:1};p.heard=['fleche','camp'];p.shoot={best:94,won:2,shot:5};p.skies=['wall','aurora','moon'];p.beasts=['moose','loon'];p.keeps=['weatherglass'];p.maps=['pipe','anchor'].filter(Boolean);p.places=['west-bay'];p.odd=['bench1','bell1','swing1'];p.sights=['nightglass','haven'];p.waypoint={x:p.travel.x+350,z:p.travel.z+240,name:'Waypoint'}},{width:1440,height:860,init:fakePad})
 const {page,snap}=v,{press,push,down}=thumbs(page,snap),q=s=>page.locator(s),open=()=>page.evaluate(()=>{const e=document.querySelector('.lakebook');return e?.checkVisibility()?e.classList.contains('open'):null})
 const box=s=>q(s).boundingBox(),inside=async s=>{const b=await box(s),z=page.viewportSize();assert(b&&b.x>=0&&b.y>=56&&b.x+b.width<=z.width&&b.y+b.height<=z.height,s+' '+JSON.stringify(b));return b}
 const apart=(a,b)=>a.x+a.width<=b.x+1||b.x+b.width<=a.x+1||a.y+a.height<=b.y+1||b.y+b.height<=a.y+1
