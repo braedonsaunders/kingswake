@@ -8,21 +8,30 @@
 | orc · Ship orders and replies | 4428 | 4 |
 | orc · Watch and battle | 8817 | 5 |
 | orc · Children | 3347 | 6 |
-| dwarf · named roles | 72599 | 7 |
+| dwarf · named roles | 72636 | 7 |
 | dwarf · Greetings, work and customs | 102973 | 8 |
-| dwarf · Street conversations | 8211 | 9 |
+| dwarf · Street conversations | 8220 | 9 |
 | dwarf · Ship orders and replies | 1861 | 10 |
 | dwarf · Watch and battle | 6420 | 11 |
 | dwarf · Children | 2451 | 12 |
+| elf · named roles | 85714 | 13 |
+| elf · Greetings, work and customs | 96201 | 14 |
+| elf · Street conversations | 8545 | 15 |
+| elf · Ship orders and replies | 2019 | 16 |
+| elf · Watch and battle | 5742 | 17 |
+| elf · Children | 2236 | 18 |
 
 Record orcs first after voice selection. Characters count each performance once, excluding directions. Named roles include existing cues awaiting a new reader. The distinct column counts identical ambient subtitles once across performers.
 
 | People | Scenes | New takes | Ambient characters | Distinct | Named recasts |
 | --- | --- | --- | --- | --- | --- |
 | orc | 66 | 2800 | 122702 | 112851 | 80927 |
-| dwarf | 60 | 2165 | 121916 | 30681 | 72599 |
+| dwarf | 60 | 2165 | 121925 | 30690 | 72636 |
+| elf | 60 | 2167 | 114743 | 27862 | 85714 |
 
-Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. Leave a beat for the other hand to dispute the figure.
+Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. They call small change *shavings* and reckon prices in crowns. Leave a beat for the other hand to dispute the figure.
+
+Elves use *ava* for a welcome, *ith* for something still living, *sai* for a beloved one. Let a long interval go by in the space of a breath.
 
 Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-voices.md`. This reads the local cast, recording index and actual harbour plans. No recording service is involved.
 
