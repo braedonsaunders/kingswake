@@ -545,16 +545,16 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     const active=delta<w.range
     w.group.visible=active
     if(active&&w.done&&w.fx.homes){
-     const answer=g.doorstep?.answer?.()
-     const turn=answer&&w.fx.homes.get(answer.o.seed)
-     if(w.ajar&&w.ajar!==turn)w.ajar(0)
-     if(turn)turn(.71*T.MathUtils.smoothstep(Math.min(answer.elapsed,5-answer.elapsed),0,.62))
-     w.ajar=turn
      if(w.fx.openDoors)for(const door of w.fx.openDoors){
       const p=door.home,r=Math.min(site.bustle?.visits?.get(p.seed)??Infinity,hypot(eye.x-p.x,eye.z-p.z-p.d/2))
       const angle=-1.53*(1-T.MathUtils.smoothstep(r,1.6,3.1))
       if(angle!==door.angle){door.turn(angle);door.angle=angle}
      }
+     const answer=g.doorstep?.answer?.()
+     const turn=answer&&w.fx.homes.get(answer.o.seed)
+     if(w.ajar&&w.ajar!==turn)w.ajar(0)
+     if(turn)turn(.71*T.MathUtils.smoothstep(Math.min(answer.elapsed,5-answer.elapsed),0,.62))
+     w.ajar=turn
     }
     if(active&&w.fx.wares?.isGroup){
      const open=stallsOpen(g.w?.time??t)
