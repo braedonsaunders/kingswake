@@ -1,4 +1,3 @@
-import {boat} from './portsGreatWork.js'
 import {flag} from './portsStreet.js'
 import {drum} from './peoples/orcTimber.js'
 import {sides,tau,iron,granite,soot,oak,honey,brass,gilt,lime} from './portsMason.js'
@@ -251,16 +250,36 @@ export function services(b,id,l){
 }
 
 // Boats waiting on the ways. The lantern is hung on an old oar.
-function tender(b,l,k){
+function tender(b,l,k,i){
  if(!k){
   for(const z of [-.86,.86]){
    b.box('oak',soot,0,-.3,z,1.76,.77,.29)
    for(const f of sides)b.beam('oak',oak,[f*.74,.28,z],[f*.44,.92,z],.16)
   }
-  boat(b,0,.44,0,3.39,1.52,.86,[oak,l.dye,lime],{n:11})
+  oar(b,[0,1.23,1.44],[.4,4.84,1.6])
   return
  }
- oar(b,[0,1.23,1.44],[.4,4.84,1.6])
+ // At the quay the boats are close enough to see the laps inside the hull.
+ const m=b.at(0,.85,0)
+ const hull=openBoat(m,{L:3.33,B:1.52,paint:i?l.dye:l.trim,trim:lime,
+  bench:[[-.53,.36],[.02,.36],[.52,.36]],rowing:[-.18,.34]})
+ // One has her awning up. The other shows the thwarts and their knees.
+ if(i){
+  const arch=(t,u)=>{
+   const a=u*PI
+   return [hull.within(t,.5,-.02)*cos(a),hull.sheer(t)+.62*sin(a),t*hull.half]
+  }
+  for(const t of [-.62,-.34,-.06,.22])m.tube('oak',oak,Array.from({length:15},(_,j)=>arch(t,j/14)),.018,7)
+  for(let j=0;j<12;j++)band(m,'canvas',14,(n,e)=>{
+   const t=-.62+.07*(j+e),u=n/14,q=arch(t,u)
+   q[1]+=.019-.044*abs(sin((j+e)*PI/4))*sin(PI*u)
+   return [q,[cos(PI*u),sin(PI*u),0],t,u,n<2||n>12?lime:l.dye]
+  })
+  for(const f of sides)for(let j=0;j<7;j++){
+   const t=-.62+j*.14,a=arch(t,f>0?0:1),q=hull.at(f,t,1,.037)
+   m.cord([a,[q[0],q[1]-.09,q[2]]],.008,lime,4)
+  }
+ }
  b.lamp(.37,4.26,1.6,1.32)
 }
 
