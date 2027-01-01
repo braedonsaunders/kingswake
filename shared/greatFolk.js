@@ -96,11 +96,6 @@ export const company={
   ['new','A new member','maid',0x7a6a34,-5.17,-1.5,0,-1.5,'sit',['“It is my first day. Do I shout, or does somebody tell me when?”','“I have written a speech. It is about mud.”'],{y:.62}],
   ['clerk','The clerk of the House','clerk',0x2f6a48,0,-2.4,0,3,'',['“The ayes have it. The noes would like it back.”','“Order! Not you. The frog.”']]
  ],
- powder:[
-  ['heel','A boot inspector','guard',0x843b28,-2.7,2.2,-4.3,2,'tend',['“That boot squeaks. Keep it. You’ll never lose your mate in the fog.”','“There’s a nail under the heel. There’s always one under the heel.”']],
-  ['rule','A girl with a rule','lass',0x457267,2.9,-1.3,4.3,-1,'',['“I’ve grown two fingers since the thaw.”','“I was wearing the same hat. Ask him.”'],{size:.8}],
-  ['proof','Keeper of the yardstick','clerk',0x424956,2.6,2.4,2.9,-1,'',['“She measures herself every day. It’s a long walk for so little.”','“Yesterday she brought me a pear. Tomorrow I shall measure her in her boots.”']]
- ],
  drift:[
   ['hat','A man in the wrong hat','merchant',0x6b5a3a,-1.9,.4,.2,2,'sit',['“I lost a hat here once. This is not it. But it has been very good to me.”','“I come back every year to look. By now I would be sorry to find it.”']],
   ['found','A boy','lad',0x5a6a7a,-.75,-1.5,0,2,'',['“I am not lost. I am waiting to be found. It is different.”','“She said, stay where you are. So I am where I are.”'],{size:.78}],
@@ -112,6 +107,11 @@ export const company={
   ['brow','A stoker','docker',0x4a4a50,1.437,2.844,0,.5,'sit',['“I had eyebrows when we started this meeting.”','“Pass the water. Not to drink.”']],
   ['item','A clerk with short sleeves','clerk',0x6a4a34,1.418,-1.857,0,.5,'sit',['“Item one. Is anybody on fire? Good. Item two.”','“Keep your papers flat. When they curl up, that is the end of that item.”']],
   ['cold','An engraver','goodwife',0x7a5a3a,-1.437,2.844,0,.5,'sit',['“I am the only one with a coat on. I like to be asked about it.”','“There is a cold spot. Under the ladle. We take turns.”']]
+ ],
+ powder:[
+  ['heel','A boot inspector','guard',0x843b28,-2.7,2.2,-4.3,2,'tend',['“That boot squeaks. Keep it. You’ll never lose your mate in the fog.”','“There’s a nail under the heel. There’s always one under the heel.”']],
+  ['rule','A girl with a rule','lass',0x457267,2.9,-1.3,4.3,-1,'',['“I’ve grown two fingers since the thaw.”','“I was wearing the same hat. Ask him.”'],{size:.8}],
+  ['proof','Keeper of the yardstick','clerk',0x424956,2.6,2.4,2.9,-1,'',['“She measures herself every day. It’s a long walk for so little.”','“Yesterday she brought me a pear. Tomorrow I shall measure her in her boots.”']]
  ]
 }
 // What is there to be touched: where, how it is put, how it sounds, and what

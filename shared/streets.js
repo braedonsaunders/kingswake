@@ -257,7 +257,7 @@ export function survey(chart,port,bare=false){
  // The big pier is long enough for the longest hull on the lake to lie along it and
  // leave the head to the packet and the galleys: everybody can dock everywhere.
  // The small boats and the second piers stay in where the water is quiet.
- const inner=rustic?32:id==='crown'?48:40,tip=id==='saint'?44:54 // Saint Jude has an island in front: a galley could not come about off a longer one.
+ const inner=rustic?32:id==='crown'?48:40,tip=port.pierTip??(id==='saint'?44:54) // Saint Jude has an island in front: a galley could not come about off a longer one.
  const timber=rustic||id==='drift'
  const pierY=1.29
  deck(timber?'boards':'quay',0,q*2,8,-5,quay)
