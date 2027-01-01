@@ -1,3 +1,4 @@
+import {castOther} from './spellPose.js'
 import {magicView} from './magic.js'
 import {prepareTeams} from './workingBeasts.js'
 import {finishHits} from './humanImpact.js'
@@ -440,6 +441,7 @@ export async function province(renderer,chart,g,api,ready){
    const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief)
+   castOther(other,p,g.w.time)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
    else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
@@ -549,7 +551,7 @@ export async function province(renderer,chart,g,api,ready){
   const key=g.parley?.k>.01&&g.keyLight
   const wisp=g.p?.wisp
   const mage=mining&&wisp?.until>g.w.time
-  const other=mage?{at:wisp.at||camera.position,colour:0xffedb1,power:42,reach:17}:key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
+  const other=g.handLight|| (mage?{at:wisp.at||camera.position,colour:0xffedb1,power:42,reach:17}:key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine())
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
   else if(mining&&held&&!diving){
    lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
@@ -779,7 +781,7 @@ export async function province(renderer,chart,g,api,ready){
   finishHits(scene,g.w.time)
   compose.lens=g.parley?.lens
   const warm=renderer.late?.all&&g.mode==='nav'&&!helm.ashore
-  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||g.conjuring||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
+  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||g.conjuring||g.p.waking==null&&helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
   if(landing){
    yield
    yield* landingDraws(renderer,draw,camera)

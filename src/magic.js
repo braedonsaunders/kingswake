@@ -1,3 +1,5 @@
+import {castingPose} from './spellPose.js'
+import {spellLight} from './spellLight.js'
 import {Vector3} from 'three'
 import {vapour,GLOW,SMOKE} from './vapour.js'
 import {cutPoint,wakeAge,firstLight} from '../shared/spells.js'
@@ -43,14 +45,11 @@ export function magicView(scene,g,chart){
   g.lamps.move(q.x,q.y,q.z,n,1)
  }
  function wisp(q,t,k){
-  glow(q,14*k)
-  spark(q,.68,silver,.12*k)
-  spark(q,.107,white,2*k,1.64)
-  for(let i=0;i<43;i++){
-   const a=i*2.4+t*2,r=.1+.05*sin(3*a+t),u=i/43
-   spark({x:q.x+cos(a)*r,y:q.y+.38*(u-.5)+.04*sin(a),z:q.z+sin(a)*r},.028+.018*sin(a*2),i%3?gold:silver,k)
-  }
+  glow(q,13*k)
+  effects.thread(q,t,'light',.113,k)
  }
+ let effects,prior,veiled=false
+ const tendril=new Vector3()
  return camera=>{
   const p=g.p,t=g.w.time,age=wakeAge(p,t),eye=camera.position
   if(g.walker?.ride){
@@ -59,46 +58,62 @@ export function magicView(scene,g,chart){
   }else g.castAim=null
   const near=hypot(eye.x+35466,eye.z-4895)<112
   const awake=age>=0,light=p.wisp?.until>t
+  if(awake!==veiled){document.body.classList.toggle('awakening',awake);veiled=awake}
   if(near&&runes.length<7){
    const i=runes.length
    runes.push(inscription(chart,11+i*9,i%3===1?1:-1))
   }
-  g.conjuring=null
-  if(!mist&&!near&&!awake&&!light)return
-  if(!mist){mist=vapour(2400,{close:true});scene.add(mist.mesh)}
+  g.conjuring=g.handLight=null
+  const fields=g.w.province.fields
+  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
+  if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g);scene.add(mist.mesh)}
   mist.begin()
-  if(near&&(awake||light))for(const [i,sign] of runes.entries()){
-   const k=awake?smooth((age-1-i*.54)/2)*smooth((21-age)/4):.36
+  if(near)for(const [i,sign] of runes.entries()){
+   const k=awake?smooth((age-1-(6-i)*.85)/1.55)*smooth((24-age)/4):light?.62:p.awakened?.105*(1-g.day):0
    if(!k||!sign.length)continue
    const q=sign[0]
-   glow(q,k*7)
-   for(const [j,v] of sign.entries())if(j<sign.length*min(1,k*3)){
-    spark(v,.078,i===6?silver:gold,k*(.62+.25*sin(j*.27+t*3)))
+   glow(q,k*4)
+   for(const [j,v] of sign.entries())if(!awake||j<sign.length*min(1,k*3)){
+    spark(v,.068,i===6?silver:gold,k*(.49+.21*sin(j*.27+t*3)))
+   }
+  }
+  function curl(side,k,c){
+   for(let j=0;j<84;j++){
+    const u=j/84,a=2*PI*u*1.33+t*2.44,r=.058+.018*cos(u*4+t)
+    tendril.set(side*(.28+.076*cos(a)-.13*u),-.194+.15*u+r*sin(a),-.69-.065*sin(a)-u*.09).applyQuaternion(camera.quaternion).add(eye)
+    spark(tendril,.011+.004*sin(u*PI),j%17?c:white,k*sin(u*PI)*1.7)
    }
   }
   if(awake){
    const rise=smooth((age-9)/4),u=smooth((age-firstLight)/2.7),k=rise*(1-smooth((age-18)/1.6))
-   if(k)g.conjuring={k,push:smooth((age-17.5)*1.6),colour:0x91eeff}
+   if(k)g.conjuring={k,push:smooth((age-17.5)*1.6),colour:0xffdd85,focus:'hand'}
    if(age>=firstLight&&last<firstLight)g.sound.play('bell',.34)
    last=age
-   for(let i=0;i<15&&age>7&&age<17;i++){
-    const a=(i/15+t*.63)%1
+   for(let i=0;i<11&&age>7&&age<17;i++){
+    const a=(i/11+t*.63)%1
     hand.set(-.09+.06*sin(i*3)*a,-.15+a*.24,-.32-a*.85).applyQuaternion(camera.quaternion).add(eye)
-    mist.add(SMOKE,hand.x,hand.y,hand.z,.05+.19*a,i/15,a,.16*sin(a*PI),silver)
+    mist.add(SMOKE,hand.x,hand.y,hand.z,.036+.13*a,i/11,a,.078*sin(a*PI),silver)
    }
-   if(k)for(const side of [-1,1]){
-    hand.set(side*.23,-.125,-.61).applyQuaternion(camera.quaternion).add(eye)
-    spark(hand,.176,silver,k*.46);glow(hand,k*.69)
-    for(let j=0;j<27;j++){
-     const a=j*2.4+t*4,r=.025+.037*(j%6)
-     spark({x:hand.x+cos(a)*r,y:hand.y+sin(a)*r,z:hand.z+.11*cos(a*1.6)},.008,j%3?gold:white,k*3)
-    }
-   }
-   if(u>0){
-    hand.set(.23+.37*u,-.11+.38*u,-.59-2*u).applyQuaternion(camera.quaternion).add(eye)
-    wisp(hand,t,fade(u*4))
+   if(k){curl(-1,k,silver);curl(1,k,gold)}
+   if(rise){
+    hand.set(.18+.42*u,-.091+.36*u,-.81-1.8*u).applyQuaternion(camera.quaternion).add(eye)
+    const power=rise*smooth((age-12)/5)
+    effects.thread(hand,t,'light',.041+.067*u,power)
+    g.handLight={at:hand,colour:0xffcf78,power:power*(2+10*u),reach:9}
    }
   }else last=-1
+  if(p.cast){prior=p.cast;g.priming=null}
+  else if(g.priming){prior=g.priming;g.priming=null}
+  if(prior&&t<prior.release+.44&&t>=prior.start-.15&&!p.down){
+   const c=g.conjuring=castingPose(prior,t,p),key=prior.key
+   const k=c.k*(1-c.push),lens=Math.tan(camera.fov*PI/360)/Math.tan(51*PI/360)
+   hand.copy(c.tip).multiplyScalar(.1);hand.x*=lens;hand.y*=lens
+   hand.applyQuaternion(camera.quaternion).add(eye)
+   g.handLight={at:hand,colour:c.colour,power:2.1*k,reach:6}
+   effects.thread(hand,t,key,(.049+.024*k)*(key==='bolt'?1.35:1),k)
+   if(c.focus==='hand')curl(1,k,key==='fire'?gold:silver)
+  }
+  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105)effects.draw(f,t)
   for(const o of g.players){
    if(o.waking!=null||!(o.wisp?.until>t))continue
    const a=o.travel||o.ship

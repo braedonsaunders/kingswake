@@ -1,3 +1,4 @@
+import {focusIn} from './spellPose.js'
 import {edgeContact,heldStroke} from './edgeFeel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 import {tuckSleeve} from './ownSleeves.js';
@@ -473,7 +474,8 @@ export function makeHands() {
 
   function update(dt, time, kind, swing, speed, aspect, game={}) {
     if (!Object.hasOwn(tools,kind)&&!isGun(kind)&&!carried(kind)) kind = 'axe';
-    if (!equipped) equip(kind);
+    if (!equipped||game.conjuring&&equipped!=='hands'){equip(kind);transition=1}
+    const focusItem=focusIn(scene,game.conjuring,10);
     if (equipped !== kind && transition >= 1) transition = 0;
     if (transition < 1) {
       transition = min(1,transition + dt / .326);
@@ -654,8 +656,25 @@ export function makeHands() {
           glove.rotation.set(.31+.76*lift-.94*push,sign*(.54-.33*lift),sign*(.6+.79*lift),'YXZ');
         }
       }
+      if(focusItem){
+        const c=game.conjuring;
+        focusItem.position.copy(c.at);focusItem.rotation.copy(c.turn);
+        pool.position.copy(c.tip);
+        hand.visible=true;open.visible=false;
+        grip.position.copy(c.at);grip.rotation.set(1.24-c.turn.x,.17,-.19);
+        if(c.two){
+          other.visible=false;left.visible=true;
+          left.position.set(0,0,-3.15).applyEuler(c.turn).add(c.at);
+          left.rotation.set(1.22,-.28,-.43);
+        }else if(p.guard)raiseShield(0);
+      }
+      if(left.visible){
+        heel('grip').applyQuaternion(left.quaternion).add(left.position);
+        reach(support,pivot,-side-1.31,-3.6,-2.89,left.quaternion,-1,1.3);
+      }else{
       heel('open').applyQuaternion(other.quaternion).add(other.position);
       reach(support,pivot,-side-1.31,-3.6-drop,-2.89);
+      }
     }else if(thrust){
       // The forward hand slides the spade through the cut, or follows the
       // crank through a complete turn with its wrist free on the spinner.
@@ -830,7 +849,7 @@ export function makeHands() {
     trace(grip,glow,model);
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
-      pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
+      pivot.copy(free&&!focusItem?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
     }
   }
