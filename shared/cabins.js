@@ -60,6 +60,15 @@ export function shipLocal(s,q){
 }
 // Pivots are in deck metres. When a workbench displaces the captain’s
 // table, the little model travels to a shelf at the stern.
+// The two retired working boats kept their draught through the first
+// migration. It also identifies their keepsakes in already converted saves.
+export function workCabin(s){
+ const c=cabinOf(s.hull)
+ if(s.hull!=='tug')return c
+ const old=s.oldDraft===.65?{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a}:
+  s.oldDraft===.7?{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d}:null
+ return old?{...c,glass:{...c.glass,...old}}:c
+}
 export function keepsake(s){
  const c=cabinOf(s.hull),{box,end,floor}=c,list=s.furniture||c.fitted
  const at=(text,x,y,z,r=.18,h=.32)=>({text,x,y:floor+y,z,r,h})
@@ -82,7 +91,12 @@ export function keepsake(s){
   case 'sovereign':return {...at('Turn the compass',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'crown':return {...at('Open the gilt egg',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'frigate':return at('Tip the hat',-.39,1.002,end-.254,.219,.24)
-  case 'tug':return chest('Split a log',.208)
+  case 'tug':{
+   const {trophy}=workCabin(s).glass
+   if(trophy==='tea')return chest('Pour the tea',.157)
+   if(trophy==='winch')return at('Crank the winch',.077,.606,end-.434,.203,.344)
+   return chest('Split a log',.208)
+  }
   case 'liner':return list.length?{...at('Wind the dancers',0,.94,end-.246),shelf:true}:at('Wind the dancers',.435,1.49,end-.72,.207,.294)
   case 'packet':return table('Stamp the parcel',0,.969,-.144,.183)
   case 'twodeck':return table('Lift the cover',0,.864,-.947,.246)

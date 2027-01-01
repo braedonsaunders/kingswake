@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {keepsake} from '../shared/cabins.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {hulls,range,drive,vessel,specs,sailing} from '../shared/navy.js'
@@ -48,6 +49,7 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
   assert.equal(q.gold,933)
   assert.equal(q.ship.crew,specs(q.ship).hands-(key==='launch'?1:0))
   for(const [i,ship] of [q.ship,q.ships[0]].entries()){
+   if(i||key==='launch')assert.equal(keepsake(ship).text,i?'Crank the winch':'Pour the tea')
    assert.equal(ship.name,i?'Low Water':'Salt Wind')
    assert.equal(ship.fit.paint,'orc')
    assert.equal(ship.goods.wood,9)

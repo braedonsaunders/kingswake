@@ -6,7 +6,7 @@ import {extents} from '../shared/workshop.js'
 import {angle,swing,doorTime} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import library from './library.js'
-import {cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom} from '../shared/cabins.js'
+import {workCabin,cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {fittings,rushes,trestle} from './peoples/fittings.js'
 import {band,slab} from './timbers.js'
@@ -1180,6 +1180,28 @@ function curios(m,c,s,palette,contents){
  }else if(hull==='frigate'){
   small.put('hat_felt',0,0,0,Math.PI+.12,1.07)
   turn(small,(o,u)=>{o.position.y+=.144*u;o.rotation.z=-u*.51})
+ }else if(c.glass.trophy==='tea'){
+  small.round('plain',0x29696c,0,0,0,.085,.133,.088,15)
+  small.round('brass',gilt,0,.133,0,.102,.037,.043,14)
+  small.round('plain',walnut,0,.17,0,.017,.021,.017,9)
+  small.tube('plain',0x29696c,[[.065,.041,0],[.12,.071,0],[.153,.151,0]],t=>.031-.017*t,9)
+  small.cord([[-.05,.042,0],[-.133,.038,0],[-.135,.137,0],[-.06,.13,0]],.014,walnut,6)
+  turn(small,(o,u)=>{o.position.x+=u*.044;o.position.y+=.333*u;o.position.z+=.056*u;o.rotation.z=-u*1.08})
+  const tea=new Mason()
+  tea.tube('plain',0x80380e,[[0,0,0],[.013,-.038,0],[.013,-.179,0]],.008,6)
+  turn(tea,(o,u)=>{o.visible=u>.96;o.position.x+=.241;o.position.y+=.269;o.position.z+=.056})
+ }else if(c.glass.trophy==='winch'){
+  base.box('brass',gilt,0,0,0,.03,.324,.034)
+  base.box('brass',gilt,0,.304,-.073,.031,.024,.176)
+  small.box('oak',walnut,0,-.012,0,.127,.024,.021)
+  small.box('brass',gilt,.059,-.012,-.026,.024,.026,.074)
+  turn(small,(o,u)=>{o.position.y+=.104;o.rotation.z=u*PI*4})
+  const hook=new Mason()
+  hook.cord([[0,0,0],[0,-.065,0],[.036,-.08,0],[.058,-.041,0]],.012,gilt,8)
+  turn(hook,(o,u)=>{o.position.y+=.125+.145*u;o.position.z-=.137})
+  const line=new Mason()
+  line.cord([[0,0,0],[0,-.18,0]],.006,cream,5)
+  turn(line,(o,u)=>{o.position.y+=.305;o.position.z-=.137;o.scale.y=1-u*.806})
  }else if(hull==='tug'){
   base.round('oak',walnut,0,0,0,.154,.116,.144,14)
   for(const e of [-1,1]){
@@ -1228,7 +1250,7 @@ function curios(m,c,s,palette,contents){
 }
 
 export function* shipCabin(root,b,s,palette,lights=[]){
- const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
+ const c=workCabin(s),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
  const W=f.width(f.quarter)-.11,H=f.floorY,top=c.top,L=x-w,R=x+w
  const panel=(l,r,y,t,d,color=oak)=>{
   if(t<=y||r<=l)return
