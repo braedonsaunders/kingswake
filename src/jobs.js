@@ -33,7 +33,7 @@ export function createJobs(g,api){
  function guide(){
   const e=trackedEntry()
   if(!e)return null
-  return guideLine(e,player(),g.w)
+  return guideLine(e,player(),g.w,g.population?.live)
  }
 
  function pin(){
@@ -411,8 +411,9 @@ export function makeJobMarks(scene,chart,g){
     const spot=personSpot(place,person,w.time)
     if(!spot||spot.hidden||hypot(spot.x-q.x,spot.z-q.z)>95||absent(w,spot.key))continue
     if(g.mode==='dialog')continue
-    const y=(spot.y??chart.height(spot.x,spot.z))+2.18
-    want.set('p:'+spot.key,{kind,x:spot.x,y,z:spot.z})
+    const at=g.population?.live.get(spot.key)||spot
+    const y=(at.y??chart.height(at.x,at.z))+2.18
+    want.set('p:'+spot.key,{kind,x:at.x,y,z:at.z})
    }
   }
 

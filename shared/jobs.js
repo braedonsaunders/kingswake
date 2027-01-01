@@ -499,10 +499,18 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
-export function guideLine(entry,p,w){
+export function guideLine(entry,p,w,live){
  const spot=locateJob(entry,p,w?.time,w)
  const task=stepTask(entry,p,w)
- const dist=spot.here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
+ // The speaker may be between stops. Show the same person the player
+ // can talk to, and keep the server's allowance for a delayed reply.
+ const seen=spot.personKey&&live?.get(spot.personKey)
+ if(seen&&p.travel){
+  spot.target={...spot.target,x:seen.x,z:seen.z}
+  spot.range=distance(p.travel,seen)
+ }
+ const here=spot.here&&(!spot.who||spot.range<=3.2)&&!(p.travel?.row&&spot.target?.kind==='clear')
+ const dist=here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
  const parts=[task,dist,pay?'For '+pay:''].filter(Boolean)

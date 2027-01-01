@@ -6,7 +6,7 @@ import {dens} from '../shared/greatBeasts.js'
 import {World} from '../server/world.js'
 import {distance} from '../shared/rules.js'
 import {near,ownId,reachable,floats} from '../shared/skiffs.js'
-import {allJobs,readJob,stepTarget,storyStart,flattenSteps} from '../shared/jobs.js'
+import {allJobs,readJob,stepTarget,storyStart,flattenSteps,guideLine} from '../shared/jobs.js'
 import {noShip,startPlace} from '../shared/start.js'
 import {placeById} from '../shared/jobs.js'
 import {found} from '../server/holds.js'
@@ -130,4 +130,16 @@ test('a parked cart sets both wheels on the bank and turns its solid with it',()
  }
  assert.ok(Math.abs(wheel(.82)-wheel(-.82))<.15)
  assert.equal(s.solids.find(o=>o._prop===cart).a,cart.a)
+})
+test('the guide follows a moving speaker and gives metres until close enough to speak',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan')
+ p.jobs.open['shanty.morning'].s=1
+ const e=readJob('shanty.morning',p.jobs),to=stepTarget(e,s.w.time,s.w,p.id)
+ s.stand(p,to)
+ const live=new Map([[to.personKey,{x:to.x+4,z:to.z}]])
+ const line=guideLine(e,p,s.w,live)
+ assert.equal(line.target.x,to.x+4)
+ assert.match(line.text,/4 m/)
+ p.travel.x+=2
+ assert.match(guideLine(e,p,s.w,live).text,/Here/)
 })
