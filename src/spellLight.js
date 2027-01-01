@@ -24,7 +24,7 @@ export function spellLight(mist,g){
    }
   }
   dot(q,r*2.4,c,k*.082)
-  dot(q,r*.24,white,k*1.82,fire?1.65:1)
+  dot(q,r*.34,white,k*2.35,fire?1.65:1)
  }
  function arc(a,b,k,t){
   const count=Math.min(160,Math.ceil(24*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)))
@@ -37,7 +37,7 @@ export function spellLight(mist,g){
   }
  }
  function draw(f,t){
-  const k=f.spell,c=tone[k],u=t-f.land,q=u<0?flight(f,t):f
+  const k=f.spell,c=tone[k],u=k==='mend'?max(0,t-f.land):t-f.land,q=u<0?flight(f,t):f
   if(u>1.48)return
   if(!heard.has(f.id)&&u>=0){
    g.sound.near(f.steam?'hiss':hit[k],q,g.walker||g.p.ship,.64);heard.set(f.id,t)

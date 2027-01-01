@@ -105,7 +105,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
    const power=casting(p,p.spell)
    if(will(p).now<power.cost)return note('You need '+power.cost+' Will.')
    g.priming={key:p.spell,...power,start:t,release:t+spells[p.spell].wind}
-   pose();send('magic',g.castAim)
+   pose();send('magic',g.castAim||{})
   },
   cycle,open,cancel:()=>end(),
   get active(){return !!device},

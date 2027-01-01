@@ -1,4 +1,7 @@
-import {will} from '../shared/will.js'
+import {will,spend} from '../shared/will.js'
+import {caveById} from '../shared/caves/index.js'
+import {caveState} from './caves.js'
+import {weatherAt,DAY} from '../shared/skies.js'
 import {throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
 import {roadThreat} from '../shared/marches.js'
 import {cookFire} from '../shared/cookFire.js'
@@ -63,7 +66,6 @@ export function tickMagic(world){
  }
 }
 
-import {spend} from '../shared/will.js'
 import {spells,casting,practised} from '../shared/spells.js'
 import {obstacle} from '../shared/cover.js'
 import {seaAt} from '../shared/seaState.js'
@@ -150,7 +152,7 @@ export function spellHit(game,shot,at,e,targets,defend){
  }
  const water=at.y<=.13&&game.t.water(at.x,at.z)
  if(key==='fire'){
-  if(water||at.what==='t'&&game.world.w.rain>.3)f.steam=true
+  if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true
   else{
    if(e?.kind==='quarrywarden')e.dry=t+16
    if(e?.kind==='barkback')e.bleed={by:p.id,until:t+5,at:t+1,n:7}
@@ -184,9 +186,16 @@ export function spellHit(game,shot,at,e,targets,defend){
   }
   if(e&&['captain','vanguard','mauler'].includes(e.kind)){e.wind=0;e.stun=t+2;e.next=t+2.3}
  }
+ const cave=caveById.get(p.cave)
+ if(cave&&key!=='bolt')for(const l of cave.lamps||[]){
+  if(l.kind==='crystal'||l.kind==='foxfire')continue
+  const q={x:cave.x+l.at[0],y:cave.y+l.at[1]+.56,z:cave.z+l.at[2]}
+  if(distance(at,q)<2.2&&!obstacle(game,shot.pos,q))caveState(game.world,cave.id).lamps[l.id]=key==='fire'?t+DAY:0
+ }
  if(key!=='bolt')for(const b of game.buildsAt?.(at.x,at.z)||w.builds){
   if(!b.done||!['camp','torch'].includes(b.kind)||distance(b.kind==='torch'?flameOf(b):b,at)>2.45)continue
-  b.doused=key==='frost'?t+18:0
+  const q=b.kind==='torch'?flameOf(b):point(b,.5)
+  if(!obstacle(game,shot.pos,q))b.doused=key==='frost'?t+18:0
  }
  if(e)game.hit(e,p,shot.damage,'pierce',at,.09)
 }

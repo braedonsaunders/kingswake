@@ -575,7 +575,7 @@ export async function province(renderer,chart,g,api,ready){
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
   const wick=(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.trackPlan||g.roofDust||ladders)&&(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
-  const underground=mining?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick):0
+  const underground=mining?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick,g.w.time):0
   sea.uniforms.underground=underground
   sea.uniforms.beltLight=underground&&lamp.intensity>0
   if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)

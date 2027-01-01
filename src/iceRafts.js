@@ -149,7 +149,26 @@ export function iceRafts(scene,chart,quality,grain){
   }
   return list.map(l=>Float32Array.from(l))
  }
+ // A Frost Ball raises a single raft. It shares the broken slabs,
+ // instance material and draw distance of the pressure ridges.
+ let magic
  return (camera,on)=>{
+  const water=iceState(chart),fields=water?.waterfront?.fields
+  if(magic)magic.visible=false
+  if(fields?.some(f=>f.plate&&f.until>water.time)){
+   if(!magic){
+    magic=new T.InstancedMesh(slab(2),material,128)
+    magic.frustumCulled=false;magic.receiveShadow=true;scene.add(magic)
+   }
+   const {x,y,z}=camera.position;seen.value.set(x,y,z,reach)
+   magic.count=0
+   for(const f of fields)if(f.plate&&f.until>water.time&&hypot(x-f.x,z-f.z)<reach&&magic.count<128){
+    const age=water.time-f.land,remain=f.until-water.time
+    const h=iceHeight-.078-.14*max(0,1-age*4)+min(0,remain-1)*.05
+    magic.setMatrixAt(magic.count++,M.compose(P.set(f.x,h,f.z),Q.setFromAxisAngle(up,f.id),S.set(5.4,.135,6.78)))
+   }
+   magic.instanceMatrix.needsUpdate=true;magic.visible=magic.count>0
+  }
   const ice=on&&iceState(chart)
   if(!ice){for(const m of meshes)m.visible=false;return}
   if(!meshes.length)build()

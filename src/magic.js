@@ -1,6 +1,7 @@
 import {castingPose} from './spellPose.js'
 import {spellLight} from './spellLight.js'
-import {Vector3} from 'three'
+import {Mason} from './portsMason.js'
+import {DoubleSide,MeshStandardMaterial,Vector3} from 'three'
 import {vapour,GLOW,SMOKE} from './vapour.js'
 import {cutPoint,wakeAge,firstLight} from '../shared/spells.js'
 
@@ -9,6 +10,24 @@ const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
 const gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
 // Follow the contour of the actual granite for every point of a stroke.
 // One broken ring, seven cuts. No decals across a cleft or above the skyline.
+// A shallow V with a broken outer lip. The dark root and the pale cut
+// are lit by the same sun as the cliff. Only the narrow seam shines.
+function bevel(points,side){
+ const stone=new Mason()
+ for(let j=1;j<points.length;j++){
+  const a=points[j-1],b=points[j]
+  if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>.28)continue
+  const du=(b.x-a.x)*.911+(b.z-a.z)*.412,dy=b.y-a.y,d=hypot(du,dy)||1
+  function edge(q,r,h){
+   const w=r*(1+.19*sin(88*q.y+27*q.x)),x=dy/d*w,z=h*side
+   return [q.x+.911*x+.412*z,q.y-du/d*w,q.z+.412*x-.911*z]
+  }
+  const shape=[[-.074,-.14],[-.045,.012],[-.012,-.018],[.013,-.018],[.045,.012],[.084,-.14]]
+  for(let i=1;i<shape.length;i++)stone.face('stone',[0,0x706962,0xb8ad9f,0x202231,0x46404a,0x95897e][i],
+   edge(a,...shape[i-1]),edge(b,...shape[i-1]),edge(b,...shape[i]),edge(a,...shape[i]),.76+.22*sin(33*j))
+ }
+ return stone.finish({stone:new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.94})})
+}
 function inscription(chart,u,side){
  const points=[]
  function pin(x,y){
@@ -20,7 +39,7 @@ function inscription(chart,u,side){
    if(chart.height(q.x,q.z)>y)r=v
    else l=v
   }
-  q=at(l-.17)
+  q=at(l-.092)
   points.push({...q,y})
  }
  for(let i=0;i<=94;i++){
@@ -61,7 +80,9 @@ export function magicView(scene,g,chart){
   if(awake!==veiled){document.body.classList.toggle('awakening',awake);veiled=awake}
   if(near&&runes.length<7){
    const i=runes.length
-   runes.push(inscription(chart,11+i*9,i%3===1?1:-1))
+   const side=i%3===1?1:-1,sign=inscription(chart,11+i*9,side)
+   runes.push(sign)
+   if(sign.length)scene.add(bevel(sign,side))
   }
   g.conjuring=g.handLight=null
   const fields=g.w.province.fields
@@ -79,8 +100,8 @@ export function magicView(scene,g,chart){
   }
   function curl(side,k,c){
    for(let j=0;j<84;j++){
-    const u=j/84,a=2*PI*u*1.33+t*2.44,r=.058+.018*cos(u*4+t)
-    tendril.set(side*(.28+.076*cos(a)-.13*u),-.194+.15*u+r*sin(a),-.69-.065*sin(a)-u*.09).applyQuaternion(camera.quaternion).add(eye)
+    const u=j/84,a=2*PI*u*1.65+t*2.44,r=.037+.012*cos(u*4+t)
+    tendril.set(side*(.31+.052*cos(a)-.11*u),-.213+.123*u+r*sin(a)-.32*(1-k),-.69-.065*sin(a)-u*.09).applyQuaternion(camera.quaternion).add(eye)
     spark(tendril,.011+.004*sin(u*PI),j%17?c:white,k*sin(u*PI)*1.7)
    }
   }
