@@ -32,7 +32,7 @@ export const remarks=[
  {id:'glass',x:18000,z:-3700,line:'It can go from glass to six feet in fifteen minutes, this lake. I have seen it do it in ten.'},
  {id:'fire',x:24300,z:-4900,line:'The Manitous. Five of them, all in a ring. It used to be a volcano. I am told that it has stopped.'},
  {id:'three',x:35000,z:-1350,line:'The Three Sisters. Listen. No? Well. Sometimes they are in the mood.'},
- {id:'callander',x:39500,z:1000,line:'And Callander, which is another volcano. We do seem to keep on building on them.'},
+ {id:'callander',x:39500,z:1000,line:'And Callander Bay, which is another volcano. We do seem to keep on building on them.'},
  {id:'land',line:'Bend your knees. No. More than that.'},
  {id:'stay',line:'Out you get. I am not stopping. Do not tell him that I said hello.'}
 ]

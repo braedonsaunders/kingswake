@@ -22,12 +22,12 @@ const westair=base({
  rumour:'You could sail up the Arm. Or you could go and see Hobb, round the back of Still Water, and go up it in twenty minutes with your eyes shut. Most people do shut them.',
  marks:[
   {id:'pilot',...stand,reach:3,label:'Talk to Hobb',talk:{name:'Hobb, who has a balloon',nodes:{
-   kin:{opens:true,need:{open:'westair.kin'},text:'He is wearing the hat. It does not fit him either. “We are going to tie all three together,” says Hobb. “At midsummer. One big one. We will be arrested.” He has never been so happy. “<b>Where to?</b>”',choices:[...up('roundair','West, up the Arm to Round Bay.'),...up('eastair','East, right down the lake to Callander.'),{say:'Not today.',leave:true}]},
+   kin:{opens:true,need:{open:'westair.kin'},text:'He is wearing the hat. It does not fit him either. “We are going to tie all three together,” says Hobb. “At midsummer. One big one. We will be arrested.” He has never been so happy. “<b>Where to?</b>”',choices:[...up('roundair','West, up the Arm to Round Bay.'),...up('eastair','East, right down the lake to Callander Bay.'),{say:'Not today.',leave:true}]},
    hat:{opens:true,need:{keep:'hat'},text:'He sees it before you have got it out properly. He stops talking. It is the first time that you have known him to.',choices:[{say:'It is from the hat.',take:'hat',keep:'wing',open:'kin',marks:24,sound:'success',tells:'$ got three brothers to speak to each other',to:'given'},{say:'(Put it away.)',leave:true}]},
    given:{text:'“That is <b>the hat</b>,” says Hobb, after a while. “We only ever had the one. Between the three of us. We took turns.”<br><br>He turns it round and round by the brim. “I thought that Lucien had it,” he says. “And I thought that it was <i>my</i> turn. Nine years.” Then he unpins a small brass wing from his collar and pins it to yours. “You do not pay. Not here, and not at theirs. If they ask you to pay, you tell me, and I will never speak to them again.”',end:true},
-   first:{opens:true,text:'“You want to go up,” says Hobb. It is not a question. He has one eyebrow. The other, he says, is somewhere over Tusk Water.<br><br>Behind him the balloon breathes in and out.',choices:[...up('roundair','West, up the Arm to Round Bay.'),...up('eastair','East, right down the lake to Callander.'),{say:'Is it safe?',to:'safe'},{say:'Who else flies these?',to:'kinfolk'}]},
+   first:{opens:true,text:'“You want to go up,” says Hobb. It is not a question. He has one eyebrow. The other, he says, is somewhere over Tusk Water.<br><br>Behind him the balloon breathes in and out.',choices:[...up('roundair','West, up the Arm to Round Bay.'),...up('eastair','East, right down the lake to Callander Bay.'),{say:'Is it safe?',to:'safe'},{say:'Who else flies these?',to:'kinfolk'}]},
    safe:{text:'“It is <i>perfectly</i> safe,” says Hobb. “It is the ground that is dangerous. I have looked into it. Every single accident that I have ever had has been with the ground.”',choices:[...up('roundair','West, then.'),{say:'I will think about it.',leave:true}]},
-   kinfolk:{text:'“My brother Lucien, at Round Bay. My brother Ozias, at Callander.” He says the names as though they were kinds of weather. “We were born eleven minutes apart, and it has been downhill since. We do not speak.”',choices:[{say:'What about?',to:'why'},{say:'Shall I tell them anything?',to:'word'}]},
+   kinfolk:{text:'“My brother Lucien, at Round Bay. My brother Ozias, at Callander Bay.” He says the names as though they were kinds of weather. “We were born eleven minutes apart, and it has been downhill since. We do not speak.”',choices:[{say:'What about?',to:'why'},{say:'Shall I tell them anything?',to:'word'}]},
    why:{text:'“There was <b>one</b> balloon,” says Hobb. “It was a question of whose.” You look at his balloon, and think of the other two. “Yes,” says Hobb. “You would think that that would have fixed it.”',choices:[{say:'Shall I tell them anything?',to:'word'},{say:'I see.',leave:true}]},
    word:{text:'He thinks about it for longer than you would expect. “Tell Lucien,” says Hobb, “that his <b>knots</b> are <b>soft</b>.” He folds his arms. “He will know.”',choices:[{say:'I will tell him.',flag:'knots',leave:true}]}
   }}},
@@ -46,7 +46,7 @@ const roundair=base({
    send:{text:'“Do not say that it is from me.” He takes it off again, and picks a thread from the brim, and does not quite let go. “Do not say that it is from Ozias either. Say that it is from the <b>hat</b>.”',end:true},
    suits:{text:'“It does not,” says Lucien, from inside it. “But that was kind.”',choices:[{say:'Shall I take it to Hobb?',to:'send'}]},
    knots:{opens:true,need:{flag:'knots',not:'owed'},text:'“<b>Soft?</b>” says Lucien.<br><br>He goes and looks at his knots. He comes back. He goes and looks at them again.',choices:[{say:'I only carry the messages.',to:'reply'},{say:'They look all right to me.',to:'reply'}]},
-   reply:{text:'“This is Ozias,” says Lucien. “This has <i>Ozias</i> all over it. You go to Callander, and you tell Ozias that he still owes me <b>a hat</b>.”',choices:[{say:'A hat. Right.',flag:'owed',leave:true}]},
+   reply:{text:'“This is Ozias,” says Lucien. “This has <i>Ozias</i> all over it. You go to Callander Bay, and you tell Ozias that he still owes me <b>a hat</b>.”',choices:[{say:'A hat. Right.',flag:'owed',leave:true}]},
    first:{opens:true,text:'You have met this man before. You have met him this morning. Same nose, same trousers.<br><br>“<b>No,</b>” says Lucien, before you have opened your mouth. “That is my <i>brother</i>. Mine is the taller balloon.”',choices:[...up('westair','East, to Still Water.'),{say:'It is a very nice balloon.',to:'nice'},{say:'You are not at all alike.',to:'alike'}]},
    nice:{text:'“It has <b>stars</b> on it,” says Lucien. “I painted them on myself. There are three hundred and sixty. Hobb said that nobody would count them.” He waits. You count some of them. He is delighted.',end:true},
    alike:{text:'“Thank you,” says Lucien, and has to look out over the water for a moment. “<i>Thank</i> you. Nobody ever says that.”',end:true}
@@ -57,7 +57,7 @@ const roundair=base({
 const eastair=base({
  id:'eastair',name:'Ozias’s Balloon',x:41441,z:1388,yaw:30*rad,
  line:'Ozias went to the far end of the lake to get away from his brothers, and then he built exactly what they have.',
- talk:'A green balloon at Callander',
+ talk:'A green balloon at Callander Bay',
  rumour:'I came down the whole lake once in an hour, in a basket. I have the marks of my own fingers in my own hands. I would do it again tomorrow.',
  marks:[
   {id:'pilot',...stand,reach:3,label:'Talk to Ozias',talk:{name:'Ozias, who does not have brothers',nodes:{

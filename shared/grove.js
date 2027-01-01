@@ -111,7 +111,7 @@ export function reserved(chart,x,z,pad=0,low=false){
 }
 
 // The west arm survey averages a narrow tongue of forest with the
-// river, exposed stone and a broad modern highway corridor. The actual
+// river, exposed stone and a broad cut through the woods. The actual
 // track and the bridge approaches already have their own clearance.
 export function pineCover(c,x,z,kind,w){
  if(x>=8000||kind!==0&&kind!==8&&kind!==10)return 0

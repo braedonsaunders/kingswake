@@ -10,7 +10,7 @@ The [Ontario Hydro Network waterbody layer](https://services.arcgis.com/wjcPoefz
 
 [Ontario bathymetry lines](https://data.ontario.ca/dataset/bathymetry-lines) provide 2,688 historic contours intersecting the lake. Their clipped samples and the natural shoreline constrain a triangulated depth field. Between 900 and 1,750 metres from the nearest contour, that field fades into a depth estimate based on distance from land. Shallow channels include an allowance for game vessels. The pilot uses a separate island clearance model to plan turns. Treat all depths and bearings as game information only. Never use the game for real navigation.
 
-## Highway 64 narrows
+## West Arm narrows
 
 The West Arm crossing uses the July 2020 West Nipissing bare-earth and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM), project `ON-SPL_ON_West_Nipissing_UTM17_2020-1m`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
@@ -90,7 +90,7 @@ python3 tools/bake-lake.py /tmp/kingswake-atlas
 node --test tests/province.test.js tests/navy.test.js
 ```
 
-The authoring script checks the polygon area and topology. It also snaps the 18 hand-selected port sites to navigable parts of the real shore. Pass `--terrain-only` to retain existing ports. Rebuilding requires access to the public geodata endpoints. The output includes the complete polygon rings, elevation and channel clearance, and interpolated depths.
+The authoring script checks the polygon area and topology. It writes only the terrain. Town sites are authored separately in `shared/harbors.js`. Rebuilding requires access to the public geodata endpoints. The output includes the complete polygon rings, elevation and channel clearance, and interpolated depths.
 
 ## Credits
 

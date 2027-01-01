@@ -260,14 +260,14 @@ const frenchLines={
   'Si on vous demande, vous m’avez vu faire ma ronde.'
  ],
  'fr-news':[
-  'Le journal! Toutes les nouvelles des deux rives!',
-  'Deux sous! La suite de l’affaire est en page trois!',
+  'Oyez! Des nouvelles des deux bords du lac!',
+  'Deux sous! Pis je vous dis comment ça finit!',
   'Le maire répond! On avait oublié la question!',
-  'Dernière édition! Encore chaude!',
+  'La nouvelle est toute chaude!',
   'Les résultats du vote! Avec les vrais chiffres cette fois!',
   'Attention à l’encre. Ça part pas au lavage.',
   'Un sou de plus pis je vous le lis.',
-  'Regardez la photo. C’est mon bras dans le coin.',
+  'Regardez la gravure. C’est mon bras dans le coin.',
   'Des nouvelles du large! Pis du quai aussi!',
   'Le bateau est en retard! C’est écrit ici!',
   'Achetez-en deux. Votre voisin va garder le premier.',

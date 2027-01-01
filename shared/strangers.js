@@ -7,22 +7,20 @@ const {floor}=Math
 // Eight yearly happenings around the lake: spoken only from three days before
 // each event until it ends, and only by townspeople in the two nearest towns.
 const yearTalk=[
- {id:'ice',days:[10,19],towns:['crown','bell'],text:'They are hauling the first ice-train off Portage Landing next week; bring dry mittens if you mean to pull a saw.'},
- {id:'boil',days:[26,33],towns:['lamp','cairn'],text:'The Charrons are firing the maple pan north of Lavigne, and every man in the bush has already doubled his gallon count.'},
- {id:'smelt',days:[46,53],towns:['salt','saint'],text:'The smelt are running thick under the lanterns at Pike Rapids; two minutes with a dip-net fills a frypan.'},
- {id:'social',days:[62,69],towns:['oak','veil'],text:'St. Roch’s Folly has ribbons up for the box social; bid high on the heavy basket, whatever is in it.'},
- {id:'berry',days:[85,92],towns:['crown','white'],text:'The lowbush berries are blue all round Granite Lookout, and somebody carried a teapot up the ladder.'},
- {id:'cider',days:[98,105],towns:['drift','kiln'],text:'They are turning the big press at McLennan’s clearing this week. Bring a mug, and get there before the wasps do.'},
+ {id:'ice',days:[10,19],towns:['crown','bell'],text:'They are hauling the first loads of ice up from the shore next week; bring dry mittens if you mean to pull a saw.'},
+ {id:'boil',days:[26,33],towns:['lamp','cairn'],text:'The Charrons are firing the maple pan above Stone Keel, and every man in the bush has already doubled his gallon count.'},
+ {id:'smelt',days:[46,53],towns:['salt','saint'],text:'The smelt are running thick under the lanterns at the rapids; two minutes with a dip-net fills a frypan.'},
+ {id:'social',days:[62,69],towns:['oak','veil'],text:'The inn has ribbons up for the feast; bid high on the heavy basket, whatever is in it.'},
+ {id:'berry',days:[85,92],towns:['crown','white'],text:'The lowbush berries are blue all on the heights, and somebody carried a teapot up the ladder.'},
+ {id:'cider',days:[98,105],towns:['drift','kiln'],text:'They are turning the big press in the clearing this week. Bring a mug, and get there before the wasps do.'},
  {id:'goose',days:[112,119],towns:['tarn','white'],text:'Tobias Lindholm is out on Goose Island counting them again. Petrus says he has missed twelve already.'},
- {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'Harrow Cove sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
+ {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'The village sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
 ]
-// Nobody talks of a happening that is not on the lake yet. Add its id here with the place itself.
-const yearBuilt=new Set(['boil','goose','smelt','cider','ice','berry','social','lantern'])
 export function yearLine(town,w){
  if(!town||!w)return -1
  const d=dayOfYear(w)
  return yearTalk.findIndex(e=>{
-  if(!yearBuilt.has(e.id)||!e.towns.includes(town))return false
+  if(!e.towns.includes(town))return false
   const a=((e.days[0]-3)%yearDays+yearDays)%yearDays,b=e.days[1]
   return a<=b?d>=a&&d<b+1:d>=a||d<b+1
  })
@@ -76,24 +74,24 @@ const lines={
  hungry:['You want to eat something. You’re the colour of porridge.','Was that your stomach, or is it thunder?','Get a pie down you, before you blow away.'],
  ship:['Is that your ship out there? She sits well. Better than I do.','That’s yours, tied up at the pier? You want to dust it.','Nice boat. Is it meant to lean?'],
  dog:['That dog doesn’t like anybody. Look at it. Terrible judge of character.','Does it bite? Do you?','What a good dog. And you’re all right, too.'],
- west:['Past here it’s the West Arm, and after that it’s moose.','Forty islands out there. I’ve hit most of them.','Still Water. We’re at the end of everything, and it’s very handy.','Take the road north toward Stone Keel past Verret’s Mill and look up the ridge. You can climb inside it if you don’t believe the length.'],
- oak:['We don’t cut the old ones. We ask them to lean the other way.','You can smell the sawdust from the water. That’s how we find home in a fog.','I’ve splinters older than you.','Row out to the east side of Musky Bay on a calm morning. There’s copper sticking out of the lake, and the parson still rings it.'],
- veil:['Two days in ten you can see across the street. This is one of them.','Ring before you tie up. It’s only manners, in a fog.','I’ve never seen the house next door. We write.','If you’re walking past Musky Bay, mind the creek bridge. Two wagons met in the middle in April and one of them’s put down a rug.','Lost a boot to a pike? Try the netshed below Black Rock Bay. He keeps everything they swallow.','Head west to the narrows if you want a crossing. Bring bannock, because the ferryman won’t take silver.'],
- thorn:['We’ve got a wall, a gate, and a man who likes to say “halt”.','Nobody’s ever taken this town. Nobody’s ever asked.','The wall’s not to keep you out. It’s to lean on.','There’s a railway waiting room in the spruce past the old millstone. No track for ten miles, and he still punches tickets.'],
- cairn:['Everything here weighs what it says it weighs. Even me.','Count your change. We’d be hurt if you didn’t.','You can buy anything in Cairn. I bought a door once.','A cruiser came in from the high grass far north-west past Verret’s Mill swearing somebody stood twenty-three cedar frames up with no walls round them. I didn’t ask what they open onto.'],
- elm:['We’re a watching sort of town. We saw you coming on Tuesday.','There’s a good view from the top. That’s why we keep telling people to go up.','I can see my house from everywhere. It’s a curse.','Drift into the quiet bend by the river mouth after dark. Those little lights on the water aren’t a boat.','Walk south past the cedar footbridge to the French River and you’ll find half a timber bridge. They’re still taking coins for the other bank.'],
- lamp:['Somebody’s always up, here. The lamps won’t light themselves.','If you can see us, you’re nearly home. If you can’t, it’s fog.','I haven’t slept properly since they polished the big one.','Cut north off Highway 64 past the Sugar-Bush Camp and bring a crown. There’s a toll bar across open meadow and he watches the daisies.'],
+ west:['Past here it’s the West Arm, and after that it’s moose.','Forty islands out there. I’ve hit most of them.','Still Water. We’re at the end of everything, and it’s very handy.'],
+ oak:['We don’t cut the old ones. We ask them to lean the other way.','You can smell the sawdust from the water. That’s how we find home in a fog.','I’ve splinters older than you.'],
+ veil:['Two days in ten you can see across the street. This is one of them.','Ring before you tie up. It’s only manners, in a fog.','I’ve never seen the house next door. We write.'],
+ thorn:['We’ve got a wall, a gate, and a man who likes to say “halt”.','Nobody’s ever taken this town. Nobody’s ever asked.','The wall’s not to keep you out. It’s to lean on.'],
+ cairn:['Everything here weighs what it says it weighs. Even me.','Count your change. We’d be hurt if you didn’t.','You can buy anything in Hammer Point. I bought a door once.'],
+ elm:['We’re a watching sort of town. We saw you coming on Tuesday.','There’s a good view from the top. That’s why we keep telling people to go up.','I can see my house from everywhere. It’s a curse.'],
+ lamp:['Somebody’s always up, here. The lamps won’t light themselves.','If you can see us, you’re nearly home. If you can’t, it’s fog.','I haven’t slept properly since they polished the big one.'],
  saint:['It’s quiet here on purpose.','They ring it for boats, for bread, and for no reason. That was no reason.','I came for a week of peace. That was nine years ago.'],
- salt:['Don’t lick anything. It’s all salt. Everyone does it once.','Everything keeps, in Crown Shore. Even grudges.','I’ve not needed to season anything in years.','If you pass a green skiff idling off Iron Island with a straw hat pulled low, row softly. Leave him a note on the oar blade.'],
- kiln:['Red hands, red boots, red cat. The cat was a mistake.','If your roof doesn’t leak, that was us.','It’s warm here in winter. It’s warm here in summer as well.','Walk south-east past Frank’s Bay after dusk and you’ll see a white lighthouse sweeping solid pine. Not a ship’s hit the ridge since they lit it.','Row round to the whitewashed island by Hunters Bay before six. Clear the narrows when the bell goes, because Daisy swims straight.'],
- rook:['There are more steps in Pine-Reach than people. Somebody checked, and had to sit down.','Court’s in session. It’s always in session. Nobody’s found the end of it.','Don’t feed the rooks. They write it down.','They light the bush stage at dusk, up past the Post-Rider Box. Just don’t sit on the end of the third row, it’s spoken for.'],
- white:['Stay a year and you’ll have good legs. Or no knees.','It’s lovely at the top of the stair. I’ve been told.','I live at the bottom. I’m not proud.','Step north off Highway 17 east of Beaucage Point when the west wind’s up and put your ear to the cedar pole. The wire remembers more than it should.'],
- crown:['Everything on the lake comes through here, and most of it stops for a pie.','You came by water? Good. The road’s only a rumour.','Seen the Grand Nipissing, up by the falls? Five carpeted landings, brass desk, not a wall on the place.','Careful where you put your boots in the bush north of town. Somebody pegged out the whole lake in string and gets cross if you step on Sturgeon Falls.','On a breezy day, climb north-east past Trout Lake and the red crystal rock. You’ll hear twelve painted horses turning in the pines.','Up north of town there’s a fellow who chalks yesterday’s rain to the minute. Won’t say a word about tomorrow.'],
- bell:['That’s the fog bell. If it rings by itself, we don’t talk about it.','This bay’s an old volcano. It’s been very polite about it.','You stop hearing the bell after a year. What did you say?','Mind your bread if you take Highway 11 north out of town. Court’s sitting on the old west loop, and the bench has a long neck.','South down Highway 11 past Wasi Falls, look for the blue-and-black sign on the west verge. Ring once for Agnes, twice for Walter, and hope you don’t mix them up.'],
+ salt:['Don’t lick anything. It’s all salt. Everyone does it once.','Everything keeps, in Crown Shore. Even grudges.','I’ve not needed to season anything in years.'],
+ kiln:['Red hands, red boots, red cat. The cat was a mistake.','If your roof doesn’t leak, that was us.','It’s warm here in winter. It’s warm here in summer as well.'],
+ rook:['There are more steps in Pine-Reach than people. Somebody checked, and had to sit down.','Court’s in session. It’s always in session. Nobody’s found the end of it.','Don’t feed the rooks. They write it down.'],
+ white:['Stay a year and you’ll have good legs. Or no knees.','It’s lovely at the top of the stair. I’ve been told.','I live at the bottom. I’m not proud.'],
+ crown:['Everything on the lake comes through here, and most of it stops for a pie.','You came by water? Good. The road’s only a rumour.'],
+ bell:['That’s the fog bell. If it rings by itself, we don’t talk about it.','This bay’s an old volcano. It’s been very polite about it.','You stop hearing the bell after a year. What did you say?'],
  pine:['I was up a tree once. Best view I ever had of the ground.','Wind’s in the tops. Hear it? That’s the town talking in its sleep.','You’ll be picking pine needles out of your bread for a week.'],
  tarn:['Dig anywhere here and you’ll strike something. It’s usually water.','Black water, brown bread, and my sister. That’s Silt-Fang.','They say there’s gold down there. They’ve said it for forty years.'],
- drift:['Half this town floated here. The other half swam after it.','That’s not a house. That’s a boat that gave up.','If it’s nailed down, it’s new.','Follow the coal smoke south into the red pines, north of the Chaudière Rapids. There’s a whole steamer sitting dry in the timber, looking for deckhands.','Pull down to the flagged jetty past Wigwam Bay if you fancy a race. Half the morning’s spent reading the rules before anybody gets wet.'],
- ash:['It isn’t ash. It’s sand with a past.','Never turn your back on a campfire, or on the spit.','Everything I own has sand in it. So has everything you own, now.','Keep an eye south past Cockburn Island for a red-and-cream awning drifting on the chop. Pull alongside if you’ve got an overdue book.'],
+ drift:['Half this town floated here. The other half swam after it.','That’s not a house. That’s a boat that gave up.','If it’s nailed down, it’s new.'],
+ ash:['It isn’t ash. It’s sand with a past.','Never turn your back on a campfire, or on the spit.','Everything I own has sand in it. So has everything you own, now.'],
  // At a fire you have lit yourself, and in the town that grows round it.
  home:['There you are! We were just saying. All good.','Morning, boss. Is it boss? What do we call you?','I’ve only been here a week and I’ve already got a favourite log.','Mind the paint. There isn’t any. I’m being hopeful.','I slept like a stone. I think it was a stone.','Best town on the lake. I’ve told the other two people.','It’s coming on, isn’t it? I say that to everything.','Whoever chose this spot had an eye for mud.','You’ve been busy. I’ve been watching you be busy.'],
  year:yearTalk.map(e=>e.text)

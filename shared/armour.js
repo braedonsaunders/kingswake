@@ -144,11 +144,11 @@ suit('crease',[
  ['Pond pads','Buckled stitched-leather shin rolls over steel-rimmed pond boots.']
 ],0x7c1f29,0x6e1d27,0x8f5b2d,0x221f1e)
 suit('dairy',[
- ['Cream-pail helm','An upturned tin bucket with a spout, a bail handle and one hopeful slit.'],
- ['Milk-can cuirass','Ten-gallon galvanized tin with brass badge and carrying handles.'],
- ['Churn cuffs','Brass-hooped tin vambraces hammered on a creamery anvil.'],
- ['Creamery breeches','Apron canvas strapped with tin bands and measuring-cup knees.'],
- ['Flagon boots','Hooped tin greaves over barn-red creamery clogs.']
+ ['Cream-pail helm','An upturned copper bucket with a spout, a bail handle and one hopeful slit.'],
+ ['Dairy cuirass','A great hammered copper churn with brass badge and carrying handles.'],
+ ['Churn cuffs','Brass-hooped copper vambraces hammered on a creamery anvil.'],
+ ['Creamery breeches','Apron canvas strapped with copper bands and measuring-cup knees.'],
+ ['Flagon boots','Hooped copper greaves over barn-red creamery clogs.']
 ],0xc9c0ac,0xbcb39f,0x5c3e28,0x4a3022)
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)

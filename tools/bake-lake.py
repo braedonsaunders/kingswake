@@ -4,15 +4,13 @@ Run with a scratch directory to cache the downloaded polygon and DEM window.
 Requires NumPy, SciPy, pyproj, rasterio and shapely. See docs/geography.md.
 """
 from pathlib import Path
-import gzip, json, struct, sys, urllib.request
+import gzip, struct, sys, urllib.request
 import numpy as np
 import pyproj, rasterio, shapely
 from rasterio.transform import from_origin
 from rasterio.warp import reproject, Resampling
 from rasterio.features import rasterize
 from scipy.ndimage import distance_transform_edt
-from shapely.geometry import Point
-from shapely.ops import nearest_points
 from depths import lake_bed
 
 root=Path(sys.argv[1])
@@ -83,44 +81,4 @@ with open(out/'shore.tmp','wb') as f:
         b.write(heights.tobytes())
         b.write(encoded.tobytes())
 (out/'shore.tmp').replace(out/'shore.bin')
-if '--terrain-only' in sys.argv:
-    sys.exit(0)
-# Authored waterside locations, each snapped to the real coast. The pair of
-# points are a deep-water berth and a landward district centre.
-sites=[
- ('west','Still Water','haven',468,365), ('oak','Sylhaven','wood',380,376),
- ('veil','Reed-Hold','marsh',262,322), ('thorn','Tusk Water','fort',236,438),
- ('cairn','Hammer Point','market',491,303), ('elm','Narrow Port','fort',562,383),
- ('lamp','Stone Keel','glass',553,235),('saint','Sturgeon’s Gate','abbey',675,167),
- ('salt','Crown Shore','market',774,223), ('kiln','Ash Isle','forge',894,360),
- ('rook','Pine-Reach','fort',991,165), ('white','Drowned Reach','abbey',1187,310),
- ('crown','High-Anchor','capital',1304,238),('bell','Lothalen','glass',1417,410),
- ('pine','Valnairia','wood',1196,511),('tarn','Silt-Fang','marsh',1072,413),
- ('drift','Lungehold','haven',718,368),('ash','Ashen Spit','forge',931,246),
-]
-ports=[]
-# Take the largest connected navigable waterway before insetting a further
-# 65 m. Small disconnected basins must not become shipyard spawns.
-basins=lake.buffer(-45,quad_segs=3)
-trunk=max(shapely.get_parts(basins),key=lambda v:v.area)
-deep=trunk.buffer(-65,quad_segs=3)
-for key,name,kind,px,pz in sites:
-    near=Point(532800+px*64,5145040-pz*64)
-    at=nearest_points(near,deep.boundary)[1]
-    beach=nearest_points(at,lake.boundary)[1]
-    x,z=local(at.x,at.y)
-    sx,sz=local(beach.x,beach.y)
-    theta=np.arctan2(x-sx,sz-z)
-    # Find the most useful direction clear to sea, away from the quay.
-    choices=theta+np.linspace(-1.5,1.5,49)
-    step_x,step_z=np.sin(choices),-np.cos(choices)
-    clear=np.full(len(choices),True)
-    score=np.zeros_like(choices)
-    for length in np.arange(40,1240,40):
-        clear&=shapely.contains_xy(lake,at.x+length*step_x,at.y-length*step_z)
-        score+=clear.astype(float)
-    heading=choices[(score-abs(choices-theta)*4).argmax()]
-    assert lake.contains(at)
-    ports.append(dict(id=key,name=name,kind=kind,x=x,z=z,yaw=round(float(heading),5),landX=sx,landZ=sz))
-Path('shared/harbors.js').write_text('// Authored ports on the Ontario shoreline. Regenerate with tools/bake-lake.py.\nexport const ports=[\n '+',\n '.join(json.dumps(p,ensure_ascii=False,separators=(',',':')) for p in ports)+'\n]\n')
 print('Bytes', (out/'shore.bin').stat().st_size)
