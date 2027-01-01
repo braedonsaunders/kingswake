@@ -107,6 +107,7 @@ for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
  ticks(lake,6)
  const f=lake.w.province.fields?.find(f=>f.spell===key)
  assert.ok(f)
+ assert.equal(f.by,p.id)
  assert.equal(p.cast,undefined)
  if(key==='mend'){ticks(lake,18);assert.ok(p.hp>50)}
  if(key==='light'){ticks(lake,6);assert.ok(p.wisp?.at)}
@@ -219,6 +220,23 @@ test('a frost cast into the canoe leaves the hull clear',()=>{
 import {readFileSync} from 'node:fs'
 import {Tailor,unfold} from '../src/tailor.js'
 import {palm} from '../src/spellHands.js'
+import {spellLight} from '../src/spellLight.js'
+
+test('the first light leaves the wand and joins the server flight before impact',()=>{
+ const game={p:{id:5}},view=spellLight({add(){},line(){}},game)
+ const pos={x:0,y:1,z:0},tip={x:.32,y:1.5,z:-1}
+ const f={by:5,spell:'light',pos,v:{x:0,y:0,z:-11},start:0,land:.6,life:1}
+ let prev=0
+ for(const t of [0,.04,.08,.12,.16,.2]){
+  view.draw(f,t,null,tip)
+  const q=game.handLight.at
+  if(!t)assert.deepEqual(q,tip)
+  assert.ok(q.z<prev)
+  prev=q.z
+ }
+ assert.deepEqual(game.handLight.at,{x:0,y:1,z:-2.2})
+ assert.deepEqual(pos,{x:0,y:1,z:0})
+})
 
 test('the web between two fingers stays together through each gesture',async()=>{
  const tailor=new Tailor(await unfold(new Response(readFileSync('public/folk/body.bin'))))
