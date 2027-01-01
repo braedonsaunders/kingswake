@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {build,park} from './flotilla.js'
 import {design} from '../shared/navy.js'
 import {muster,officer,companyLimit,learn,roles} from '../shared/officers.js'
@@ -15,7 +16,7 @@ export function join(world,p,id,atone=false){
  const book=p.jobs,card=book.orders?.[id]
  if(atone!==(card?.state==='expelled'))return false
  if(atone&&!pay(p,{gold:reinstatement})){
-  world.msg('You need '+reinstatement+' crowns to return.','',p.id)
+  world.msg('You need '+crowns(reinstatement)+' to return.','',p.id)
   return false
  }
  const entry=(book.orders??={})[id]??={standing:0}
@@ -38,7 +39,7 @@ export function leave(world,p,id,expelled=false){
  shelveJobs(world,p,id)
  p.jobs.orders[id].state=expelled?'expelled':'left'
  p.jobs.rev++
- world.msg(expelled?'Expelled from the '+orders[id].name+'. Returning costs '+reinstatement+' crowns.':'You left the '+orders[id].name+'. Your work is kept.','',p.id)
+ world.msg(expelled?'Expelled from the '+orders[id].name+'. Returning costs '+crowns(reinstatement)+'.':'You left the '+orders[id].name+'. Your work is kept.','',p.id)
  return true
 }
 

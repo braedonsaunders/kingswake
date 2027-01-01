@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {castDrift} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {give as credit,reward as award} from './goods.js'
@@ -30,7 +31,7 @@ export function digHoard(world,p,hit){
   credit(p,{gold:h.gold})
   const near=[...world.active.values()].filter(q=>q===p||q.travel&&hypot(q.travel.x-h.x,q.travel.z-h.z)<80)
   for(const q of near)credit(q,{gold:14})
-  world.msg(p.name+' dug up '+h.gold+' crowns','success')
+  world.msg(p.name+' dug up '+crowns(h.gold),'success')
   world.emit({type:'hoard',id,by:p.id,x:hit.x,y:hit.y,z:hit.z,gold:h.gold})
   const dug=hoardIds.filter(k=>book.found['hoard.'+k]).length
   if(dug===5||dug===hoardIds.length)for(const q of near)if(!q.keeps.includes('spade'))q.keeps.push('spade')
@@ -94,7 +95,7 @@ function meet(world,p,o){
   const gold=6+floor(random()*9),news=sites.filter(s=>!s.secret&&s.rumour&&!p.sights.includes(s.id)&&!p.heard.includes(s.id)),s=news.length&&any(news)
   credit(p,{gold});credit(p,{gold:6})
   if(s)p.heard.push(s.id)
-  say('Safe aboard',any(strays)[0]+(s?'<br><br>“'+siteById.get(s.id).rumour+'”':''),{note:'+'+(gold+6)+' crowns'})
+  say('Safe aboard',any(strays)[0]+(s?'<br><br>“'+siteById.get(s.id).rumour+'”':''),{note:'+'+crowns(gold+6)})
  }
  world.tell(p)
 }

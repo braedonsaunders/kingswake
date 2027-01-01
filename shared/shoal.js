@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 import {chainStriderPose} from './chainStrider.js'
 import {movingToWorld} from './movingSites.js'
 import {postDecks} from './seaDecks.js'
@@ -151,7 +152,7 @@ export const third=t=>t%3.6>=2.2
 export const shade=t=>t%9<5.6
 export const tipped=(t,r)=>t%8<(r.feel?5:3)
 export const questions={
- mail:['Offer the hem for inspection','Refuse the search and pay 5 crowns'],
+ mail:['Offer the hem for inspection','Refuse the search and pay '+crowns(5)],
  measure:['Show Vernon’s stamp','Count the hat as a second hand'],
  bid:['Set down a bidding stone','Wait for the clerk to drop his purse'],
  gate:['Invite the lady to dance','Open the goose’s travelling basket'],

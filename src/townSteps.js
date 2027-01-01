@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 // What to do next in a town, as a list with ticks. The first one says it a step at
 // a time, for somebody who has never done it: what to build, what to press, and who
 // is still waiting for work. Later on it is what the place needs to grow.
@@ -10,7 +11,7 @@ import {plans} from '../shared/rules.js'
 import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
 const key=k=>`<kbd>${k}</kbd>`
 const some=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' or '+n.at(-1)
-const cost=k=>Object.entries(plans[k].cost).map(([g,n])=>n+' '+({wood:'timber',ore:'iron',gold:'crowns'}[g]||g)).join(', ')
+const cost=k=>Object.entries(plans[k].cost).map(([g,n])=>g==='gold'?crowns(n):n+' '+({wood:'timber',ore:'iron'}[g]||g)).join(', ')
 
 // What to press for one of them. b is the plan of it, if there is one already.
 function build(kinds,t,stock){

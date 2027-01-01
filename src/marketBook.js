@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {quote,sale,parcels} from '../shared/parcels.js'
 import {bundleText,hasCost} from '../shared/jobs.js'
 // The counter in a harbour: what is made here, what is wanted here, and where on
@@ -15,7 +16,7 @@ function hint(w,p,id,r,have){
  const way=(i,s)=>s+' '+place(i)+', '+round(distanceKm(id,i))+' km'
  if(r.role==='makes'){
   const top=best(p,r.k,id),here=costs(w,id,r.k,lot,p)
-  if(top&&top.pays>here)return place(top.id)+' paid '+top.pays+' a crate '+ago(dayOf(w.time)-top.day)
+  if(top&&top.pays>here)return place(top.id)+' paid '+crowns(top.pays)+' a crate '+ago(dayOf(w.time)-top.day)
   return way(nearest(id,r.k,'wants'),'Wanted at')
  }
  return have?'You have '+have:way(nearest(id,r.k,'makes'),'Made at')
@@ -42,7 +43,7 @@ export function marketPage(g,id,send){
   }
   const sections=[{name:'Made here',items:makes.map(item)},{name:'Wanted here',items:wants.map(item)},
    {name:'Other goods',items:owned.filter(r=>r.role==='takes').map(item)}]
-  const wanted=wants.map(r=>wares[r.k].name+' '+r.sell).join(', ')
+  const wanted=wants.map(r=>wares[r.k].name+' '+crowns(r.sell,true)).join(', ')
   return {title:place(id),keeper:'Market',line:capacity(w,p,ship),purse:p.gold,amount:10,sections,on,
    note:['Buying per hundred',wanted,...lines].join('\n')}
  })
@@ -53,7 +54,7 @@ export function parcelTalk(g,site,mark,api){
  let text
  if(b){
   const {back,match,reward}=sale(b,id)
-  text=parcels[b.from][0]+' from '+place(b.from)+'. '+place(b.to)+' will pay '+b.pay+' crowns.'
+  text=parcels[b.from][0]+' from '+place(b.from)+'. '+place(b.to)+' will pay '+crowns(b.pay)+'.'
   choices.push({say:(back?'Return for ':match?'Deliver for ':'Sell here for ')+bundleText(reward),order:{sell:true}})
   if(!stored)choices.push({say:'Leave it here for safekeeping',order:{store:true}})
  }else{
@@ -62,7 +63,7 @@ export function parcelTalk(g,site,mark,api){
   if(stored)choices.push({say:'Collect '+parcels[stored.from][0]+' for '+place(stored.to),order:{collect:true}})
   for(const to of [near,far])for(const coin of [true,false]){
    const {cost,pay}=quote(p,id,to,coin)
-   choices.push({say:ware+' to '+place(to)+' · '+pay+' crowns',extra:Math.round(distanceKm(id,to))+' km · Pay '+bundleText(cost),why:hasCost(p,cost)?'':'Short of supplies',order:{buy:to,coin}})
+   choices.push({say:ware+' to '+place(to)+' · '+crowns(pay),extra:Math.round(distanceKm(id,to))+' km · Pay '+bundleText(cost),why:hasCost(p,cost)?'':'Short of supplies',order:{buy:to,coin}})
   }
  }
  choices.push({say:'Something else'})

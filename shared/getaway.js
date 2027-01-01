@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 // The boat of whoever has come to help themselves, raiders by day or thieves by
 // night: where she is, who sits where, and how she goes with fewer at the oars.
 import {lengthOf} from './holds.js'
@@ -36,5 +37,5 @@ export function nearestSeat(k,men,at,hit){
  return best&&{m:best,d}
 }
 // What they have, in so many words.
-const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'crowns'}
-export const listed=o=>{const l=Object.entries(o).filter(([,n])=>n>0).map(([k,n])=>n+' '+goods[k]);return l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'Nothing'}
+const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'coin'}
+export const listed=o=>{const l=Object.entries(o).filter(([,n])=>n>0).map(([k,n])=>k==='gold'?crowns(n):n+' '+goods[k]);return l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0]||'Nothing'}

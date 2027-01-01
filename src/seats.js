@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 // Everywhere there is to sit down. Whoever builds a bench says so here, and it
 // can be sat on: the player's weight off their feet, the whole screen given
 // over to the view, and nothing at all to do.
@@ -88,6 +89,6 @@ export function makeSeats(g,{send,note}){
   for(const e of [-1,1]){palm.set(e*.152,-.024,.012).applyAxisAngle(side,tip).applyAxisAngle(over,-s.yaw).add(b.position);me.group.worldToLocal(palm);me.hold(e,palm,thumb.set(-e*.3,.85,.35),on,nails.set(-e*.42,-.3,-.85));me.grasp(e,.42*on)}
  }
  const side=new Vector3(1,0,0),over=new Vector3(0,1,0)
- const line=()=>g.sitting.seat?.free?(inn()?dish?'':`<kbd>Q</kbd> ${meal()} · ${prices.meal} crowns &nbsp; `:table()&&!dish?'<kbd>Q</kbd> Eat something &nbsp; ':'')+'<kbd>E</kbd> Stand up':''
+ const line=()=>g.sitting.seat?.free?(inn()?dish?'':`<kbd>Q</kbd> ${meal()} · ${crowns(prices.meal)} &nbsp; `:table()&&!dish?'<kbd>Q</kbd> Eat something &nbsp; ':'')+'<kbd>E</kbd> Stand up':''
  return {near,use,supper,serve,eat,line,clear,verb:s=>g.great?.verb(s)||(s.kind==='his'?'Sit in the chair with the card on it':s.kind==='table'?'Sit down at the table':'Sit down for a while'),count:()=>book.size}
 }

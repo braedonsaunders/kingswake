@@ -5,8 +5,8 @@ import {barterView} from '../server/barter.js'
 import {bundleSummary} from '../shared/barter.js'
 
 test('the trade receipt counts single rations and crowns',()=>{
- assert.equal(bundleSummary({food:1,gold:1}),'1 ration, 1 crown')
- assert.equal(bundleSummary({wood:2,food:2,gold:3}),'2 timber, 2 rations, 3 crowns')
+ assert.equal(bundleSummary({food:1,gold:1}),'1 ration, 10 silver')
+ assert.equal(bundleSummary({wood:2,food:2,gold:3}),'2 timber, 2 rations, 30 silver')
 })
 
 function setup(){
@@ -147,4 +147,16 @@ test('walking too far apart cancels the trade cleanly',()=>{
  world.tick()
  assert.equal(barterView(world,a.id),null)
  assert.equal(a.goods.wood,10)
+})
+
+test('a request for a single copper can be matched and settled once',()=>{
+ const {world,a,b}=setup()
+ const act=(p,op,o={})=>world.action(p,{type:'barter',op,...o})
+ act(a,'open',{to:b.id});act(b,'accept')
+ act(a,'ask',{key:'gold',copper:1});act(b,'match')
+ const {give,termsRev}=barterView(world,b.id)
+ assert.equal(bundleSummary(give),'1 copper')
+ act(a,'agree',{termsRev});act(b,'agree',{termsRev})
+ assert.equal(a.gold,25.001)
+ assert.equal(b.gold,9.999)
 })

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {winterLine} from '../shared/iceLock.js'
 import {questions,signal} from '../shared/shoal.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
@@ -32,8 +33,8 @@ export function createQuests(g,api){
   const task=list.Active.find(work)||list.Rumours.find(work),tracked=task&&task.id===g.jobs.state().track
   const head=`<div class="q-hero q-plain q-order" style="--ink:${colour}">${icon(mark)}<div>${order.quests.length?tag(house):""}<h3>${name}</h3></div></div>`
   if(!order.quests.length)return head+'<div class="q-body"><p>'+status+'</p></div>'
-  const note=['cutwardens','redwake'].includes(id)?'<p class="q-oath">If the watch records an offence while you have a Redwake contract open, the Cutwardens expel you. It costs '+reinstatement+' crowns to return.</p>':''
-  const restore=expelled?'Pay '+reinstatement+' crowns and return':card?'Rejoin':'Join'
+  const note=['cutwardens','redwake'].includes(id)?'<p class="q-oath">If the watch records an offence while you have a Redwake contract open, the Cutwardens expel you. It costs '+crowns(reinstatement)+' to return.</p>':''
+  const restore=expelled?'Pay '+crowns(reinstatement)+' and return':card?'Rejoin':'Join'
   const act=rank||expelled?btn('confirm',rank?'Leave order':'Make amends','q-alt'):btn('jjoinOrder '+id,restore,'q-alt')
   const decide='<div class="q-abandon">'+(rank?'Leave and keep your place? ':'Take the money from your purse? ')+btn((rank?'jleaveOrder ':'jatone ')+id,rank?'Leave':restore,'q-risk',!rank&&g.p.gold<reinstatement)+btn('keep','Cancel')+'</div>'
   const service=rank?'<span class="q-ranks">'+ranks.map((r,i)=>`<i class="${i<rank?'earned':''}"></i>`).join('')+'</span>'+ranks[rank-1].gives:held?held+' on hold. Return to pick up where you left off.':line
@@ -52,7 +53,7 @@ export function createQuests(g,api){
   const b=g.p.bale
   if(b){
    const to=shores[b.to]
-   out.push({id:'~bale',kind:'Expedition',tag:'Parcel',title:parcels[b.from][0],text:'Take it to the market at '+to.name+' for '+b.pay+' crowns.',range:far(to),pin:{x:to.x,z:to.z,name:to.name}})
+   out.push({id:'~bale',kind:'Expedition',tag:'Parcel',title:parcels[b.from][0],text:'Take it to the market at '+to.name+' for '+crowns(b.pay)+'.',range:far(to),pin:{x:to.x,z:to.z,name:to.name}})
   }
   const pies=g.magpies?.errand();if(pies)out.push(pies)
   for(const h of w.province?.holds||[]){
@@ -93,7 +94,7 @@ export function createQuests(g,api){
    body+='<p>Ease below 5 mph. '+(berth?'Use the quiet berth 75 to 110 m off the scales.':'Show the tag when you slow.')+' Fog or a shuttered lamp after dark can hide the tray.</p>'
    body+=btn('jhail '+e.id+' 0',e.record.stowed?'Stowed under ice':'Hide the tray · 6 hold spaces','q-alt',!!e.record.stowed)
    body+=btn('jhail '+e.id+' 2',e.record.shutter?'Open the lamp':'Shutter the lamp','q-alt')
-   if(e.record.warn)body+=btn('jhail '+e.id+' 1','Pay the watch · 4 crowns','q-alt')
+   if(e.record.warn)body+=btn('jhail '+e.id+' 1','Pay the watch · '+crowns(4),'q-alt')
   }
   if(e.step?.do==='choose'&&spot.here){
    body+='<section class="q-speech"><p>'+(e.step.text||'Make your choice.')+'</p></section><div class="q-choices">'+(e.step.options||[]).map((o,i)=>{

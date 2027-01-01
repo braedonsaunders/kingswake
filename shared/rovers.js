@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 // Invented ships. Each captain chooses work on these soundings. The first
 // point is a berth, clear of the trade lane even with two ships alongside.
 export const seaPosts=[
@@ -42,7 +43,7 @@ export function nearPost(s,d){
  }
 }
 export const service={
- tap:'Ale and stew · 3 crowns',float:'Trade 1 cloth for 4 chain shot',gaol:'Free the prisoners',
+ tap:'Ale and stew · '+crowns(3),float:'Trade 1 cloth for 4 chain shot',gaol:'Free the prisoners',
  bones:'Lift the strongbox',keep:'Open the magazine',boom:'Cut the blockade chain'
 }
 export const guards={gaol:'tongs',boom:'gate',keep:'bellows'}

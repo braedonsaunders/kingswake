@@ -1,3 +1,4 @@
+import {copper,amountOf,exactCoin,crowns} from '../shared/purse.js'
 import {armedTool} from '../shared/arms.js'
 import {roomKeys} from '../shared/workshop.js'
 import {restoreShelves} from '../shared/shops.js'
@@ -87,7 +88,7 @@ export function fillBalances(people,v){
  for(const d of Object.values(v.hearths||{}))fill(d.stock)
 }
 export const good=k=>typeof k==='string'&&Object.hasOwn(cargoNames,k)
-const valid=b=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.entries(b).every(([k,n])=>(good(k)||k==='gold')&&Number.isSafeInteger(n)&&n>=0)
+const valid=b=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.entries(b).every(([k,n])=>(k==='gold'?exactCoin(n):good(k)&&Number.isSafeInteger(n))&&n>=0)
 export const hold=s=>({goods:s.goods,limit:holdLimit(s)-racked(s).length-(s.pocket?.n||0)})
 const waiting=p=>({goods:p.held,limit:Infinity})
 export function store(w,h){
@@ -97,8 +98,9 @@ export function store(w,h){
 export const pack=p=>({goods:p.goods,coins:p,worn:p.worn,gear:p.gear,issued:p.issued,weighted:400})
 const accounts=from=>Array.isArray(from)?from:[from.weighted||from.limit!=null||from.room?from:pack(from)]
 const amount=(a,k)=>k==='gold'?a.coins?.gold??0:a.goods[k]||0
-const spare=(a,k)=>Math.max(0,amount(a,k)-(a.kept?.[k]||0))
-const room=(a,k)=>k==='gold'?(a.coins?Number.MAX_SAFE_INTEGER-a.coins.gold:0):a.weighted?fits(a,k,a.weighted):Math.max(0,a.room?Math.floor(a.room(k)-amount(a,k)):a.limit-loadOf(a.goods))
+const units=(k,n)=>k==='gold'?copper(n):n
+const spare=(a,k)=>Math.max(0,units(k,amount(a,k))-units(k,a.kept?.[k]||0))
+const room=(a,k)=>k==='gold'?(a.coins?Number.MAX_SAFE_INTEGER-copper(a.coins.gold):0):a.weighted?fits(a,k,a.weighted):Math.max(0,a.room?Math.floor(a.room(k)-amount(a,k)):a.limit-loadOf(a.goods))
 export function materials(w,p,b){
  const h=townHere(w,p,b)
  if(!manages(h,p))return [pack(p)]
@@ -106,7 +108,7 @@ export function materials(w,p,b){
 }
 export function have(from,cost){
  const list=accounts(from)
- return valid(cost)&&Object.entries(cost).every(([k,n])=>list.reduce((sum,a)=>sum+spare(a,k),0)>=n)
+ return valid(cost)&&Object.entries(cost).every(([k,n])=>list.reduce((sum,a)=>sum+spare(a,k),0)>=units(k,n))
 }
 // Check both sides against a private copy, including shared space between
 // different goods. A refund can use the space the purchase just freed.
@@ -119,12 +121,14 @@ function settle(from,cost,to,credit,other=[]){
  }
  function apply(list,bundle,sign){
   for(const [k,n] of Object.entries(bundle)){
-   let rest=n
+   let rest=units(k,n)
    for(const owner of list){
     const a=stage(owner),take=Math.min(rest,sign<0?spare(a,k):room(a,k))
     if(take>0){
      const dest=k==='gold'?a.coins:a.goods
-     dest[k]=(dest[k]||0)+sign*take;rest-=take
+     const value=units(k,dest[k]||0)+sign*take
+     if(k==='gold'&&copper(amountOf(value))!==value)return false
+     dest[k]=k==='gold'?amountOf(value):value;rest-=take
     }
     if(!rest)break
    }
@@ -399,8 +403,11 @@ function operate(world,p,a,fail){
   if(!moved&&a.to==='pack')return fail(fullPack)
   if(left)fail('Moved '+moved+'. '+left+' did not fit.')
  }else{
-  const {key:k,n,cell,slot}=a,all=a.all===true&&a.from==='pack'&&a.to==='store'
-  if(!all&&(!(good(k)||k==='gold'||stowable(k))||!validN(n)))return
+  const {key:k,cell,slot}=a,all=a.all===true&&a.from==='pack'&&a.to==='store'
+  const change=k==='gold'&&a.copper!==undefined
+  if(!all&&(!(good(k)||k==='gold'||stowable(k))||!validN(change?a.copper:a.n)))return
+  const n=change?amountOf(a.copper):a.n
+  if(change&&copper(n)!==a.copper)return
   if(cell!==undefined&&!matches(from.lay,cell,k,n))return fail(stale)
   if(slot!==undefined&&(!square(slot)||k==='gold'))return
   if(!all&&stowable(k)){
@@ -412,7 +419,7 @@ function operate(world,p,a,fail){
   // Money that everybody shares is moved in front of everybody.
   if(k==='gold'&&(a.from==='store'||a.to==='store')){
    const h=townHere(w,p),put=a.to==='store'
-   for(const o of world.active.values())if(o===p||manages(h,o))world.msg((o===p?'You':p.name)+(put?' put ':' took ')+n+(n===1?' crown ':' crowns ')+(put?'in the store at ':'from the store at ')+h.name,'coin',o.id)
+   for(const o of world.active.values())if(o===p||manages(h,o))world.msg((o===p?'You':p.name)+(put?' put ':' took ')+crowns(n)+' '+(put?'in the store at ':'from the store at ')+h.name,'coin',o.id)
   }
   if(!all){
    if(cell!==undefined)lift(from.lay,cell,k,n)

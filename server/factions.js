@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 import {relationAtSea,factions,companies,lastFlags,allegiance,terms,between,commission} from '../shared/factions.js'
 import {camps} from '../shared/marches.js'
 import {toRoad} from '../shared/roads.js'
@@ -193,10 +194,10 @@ function settle(world,p,id,op,camp){
   const worker=world.active.get(p.id)
   if(!worker)return
   delete r.job
-  worker.gold+=terms.fee
+  worker.gold=plusCoin(worker.gold,terms.fee)
   factionEvent(world,p,f.id,'aid')
   companyEvent(w,f.id,id,'fight')
-  world.msg(f.name+' paid '+terms.fee+' crowns. '+factions[id].leader+' knows who did it.','success',p.id)
+  world.msg(f.name+' paid '+crowns(terms.fee)+'. '+factions[id].leader+' knows who did it.','success',p.id)
   return
  }
 }

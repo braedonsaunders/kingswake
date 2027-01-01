@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {landOf} from '../shared/stores.js'
@@ -65,14 +66,14 @@ export function livestockAction(world,p,a){
    const price=bid(vendor)
    if(!give(p,{gold:price}))return
    remove()
-   return reply('sell','Sold one '+breed.one+' from '+h.name+' for '+price+' crowns.')
+   return reply('sell','Sold one '+breed.one+' from '+h.name+' for '+crowns(price)+'.')
   }
   if(s?.n>=2)return reply('room','There is already a pair in this pen.')
   const n=2-(s?.n||0),price=Math.ceil(pairPrice(kind,vendor.id)*n/2)
   if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
-  if(!pay(p,{gold:price}))return reply('money','You need '+price+' crowns.')
+  if(!pay(p,{gold:price}))return reply('money','You need '+crowns(price)+'.')
   b.herd={n:2,at:w.time,fed:w.time+DAY,birth:w.time+season(kind)}
-  return reply('buy','Delivered '+n+' '+(n===1?breed.one:breed.many)+' to '+h.name+' for '+price+' crowns.')
+  return reply('buy','Delivered '+n+' '+(n===1?breed.one:breed.many)+' to '+h.name+' for '+crowns(price)+'.')
  }
  if(!nearGate(p.travel,b))return say('Stand at the pen gate.')
  if(!s)return say('Buy a pair at a farm or harbour first.')

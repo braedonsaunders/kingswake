@@ -1,3 +1,4 @@
+import {plusCoin} from '../shared/purse.js'
 import {startSpot} from '../shared/start.js'
 import {draw} from '../shared/gear.js'
 
@@ -9,7 +10,7 @@ function returnGoods(p,goods,n=1){
  for(const [k,count] of Object.entries(goods||{})){
   if(!Number.isSafeInteger(count)||count<=0)continue
   if(Object.hasOwn(parts,k))returnGoods(p,parts[k],count*n)
-  else if(k==='gold')p.gold=(p.gold||0)+count*n
+  else if(k==='gold')p.gold=plusCoin(p.gold||0,count*n)
   else{const bag=p.held??={};bag[k]=(bag[k]||0)+count*n}
  }
 }

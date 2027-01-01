@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {store,pay} from './goods.js'
 import {whereIs} from '../shared/holds.js'
 import {boardable,loft,range,bearing,offset} from '../shared/navy.js'
@@ -7,7 +8,7 @@ import {boatAt} from '../shared/getaway.js'
 export function enlist(world,p,c,q,b){
  if(b?.kind!=='shoreGun'||q.militia)return true
  if(!pay(store(world.w,c.h),{gold:6})){
-  world.msg('Hiring a gunner costs 6 crowns from the town store.','',p.id)
+  world.msg('Hiring a gunner costs '+crowns(6)+' from the town store.','',p.id)
   return false
  }
  q.militia=true

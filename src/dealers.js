@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {markings} from './webgpu/livingBatches.js'
 import {uniform,vec3,mix,smoothstep} from 'three/tsl'
 // Talking to whoever sells horses: what stands in the yard, what one's own would fetch, and having it brought here.
@@ -74,7 +75,7 @@ export function makeDealers(g,{send,note}){
      const v=r/reach*.5+turn*.5;if(v<score){score=v;best={o,d}}
     }
    }
-   return best&&{at:best.o,text:'<b>'+best.o.name+'</b>  ·  '+(best.o.title?best.o.title+'  ·  ':'')+best.o.cost+' crowns · Talk to '+best.d.who,go:()=>note('Talk to '+best.d.who+' at '+best.d.name+'.')}
+   return best&&{at:best.o,text:'<b>'+best.o.name+'</b>  ·  '+(best.o.title?best.o.title+'  ·  ':'')+crowns(best.o.cost)+' · Talk to '+best.d.who,go:()=>note('Talk to '+best.d.who+' at '+best.d.name+'.')}
   },
   event(m){
    const site=siteById.get(m.at),mark=site?.marks[0];if(!mark)return
@@ -82,14 +83,14 @@ export function makeDealers(g,{send,note}){
    if(m.op==='money'||m.op==='room')return page(site,mark,'“'+line+'” '+m.text,[{say:'Something else.',other:true}],()=>back(site,mark),undefined,line)
    if(m.op==='sold'){
     g.sound?.play('coin',.8)
-    return page(site,mark,'“'+line+'” Sold '+the(m.name)+' · +'+m.cost+' crowns',[],()=>{},'Thank you',line)
+    return page(site,mark,'“'+line+'” Sold '+the(m.name)+' · +'+crowns(m.cost),[],()=>{},'Thank you',line)
    }
    g.sound?.play(m.op==='bought'?'coin':'page',.8)
    if(m.op==='bought'){
     const horse=m.kind==='horse'
     page(site,mark,'“'+line+'” '+(horse?'“That is that, then. <b>'+m.name+' will be at the gate.</b> Talk to them. It is only manners.”':'“<b>It will be at the gate.</b> Do look at the road now and then.”'),[],()=>{},'Thank you',horse?say.horse:undefined,line)
-    note(m.name+' is waiting by the yard gate  ·  −'+m.cost+' crowns')
-   }else{g.resume();note(called(m)+' is waiting by the yard gate  ·  −'+m.cost+' crowns')}
+    note(m.name+' is waiting by the yard gate  ·  −'+crowns(m.cost))
+   }else{g.resume();note(called(m)+' is waiting by the yard gate  ·  −'+crowns(m.cost))}
   }
  }
 }

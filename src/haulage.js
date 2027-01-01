@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {haulHere,offerAt,endAt,endById,amount,freight} from '../shared/haulage.js'
 import {trunks} from '../shared/trunks.js'
@@ -11,8 +12,8 @@ export function haulage(g,{send,note}){
   if(asked>g.clock)return null
   const o=haulHere(g.shore,g.w,g.p,q);if(!o)return null
   const {k,n,pay,to}=o.haul,go=()=>{asked=g.clock+2;send('haul',{op:o.op})}
-  return {at:o.end,go,text:o.op==='unload'?'Unload '+amount(k,n)+' <span class="hint">'+pay+' crowns</span>'
-   :'Load '+amount(k,n)+' for '+endById.get(to).name+' <span class="hint">'+pay+' crowns'+(o.instead?'  ·  puts back your other load':'')+'</span>'}
+  return {at:o.end,go,text:o.op==='unload'?'Unload '+amount(k,n)+' <span class="hint">'+crowns(pay)+'</span>'
+   :'Load '+amount(k,n)+' for '+endById.get(to).name+' <span class="hint">'+crowns(pay)+(o.instead?'  ·  puts back your other load':'')+'</span>'}
  }
  // Said once to whoever drives in, for nobody looks for work at a door they pass.
  function update(){
@@ -23,7 +24,7 @@ export function haulage(g,{send,note}){
   const mine=g.p.haul?.to===e.id&&g.p.haul.ride===v.id,o=mine?g.p.haul:!g.p.haul&&offerAt(g.shore,g.w.time,g.p,e.id,v.kind)
   if(!o)return
   told.set(e.id,g.clock)
-  note(mine?'Stop here and unload at the door of '+e.name:'A load for '+endById.get(o.to).name+' waits at the door. '+o.pay+' crowns')
+  note(mine?'Stop here and unload at the door of '+e.name:'A load for '+endById.get(o.to).name+' waits at the door. '+crowns(o.pay))
  }
  return {offer,update}
 }

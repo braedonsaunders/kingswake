@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {companyVoice,factions,vaultOrders} from '../shared/factions.js'
 import {words} from './pad.js'
 import {placeById} from '../shared/places.js'
@@ -55,7 +56,7 @@ export function makeAnnouncer(g){
    const p=placeById.get(m.id)
    if(!p||waters.has(p.id))return
    waters.add(p.id)
-   say(p.name,'',{kind:'New water',spot:true,bay:p.kind==='bay',note:m.rank?m.rank+' · +'+(m.gold+m.marks)+' crowns':''})
+   say(p.name,'',{kind:'New water',spot:true,bay:p.kind==='bay',note:m.rank?m.rank+' · +'+crowns(m.gold+m.marks):''})
    g.sound?.play(m.rank?'success':'page',.7)
   }
   if(m.type==='site'){
@@ -66,7 +67,7 @@ export function makeAnnouncer(g){
   }
   if(m.type==='creature'){
    const c=creatures[m.kind]
-   say(c.name,'',{kind:'First sighting',spot:true,note:'+3 crowns'})
+   say(c.name,'',{kind:'First sighting',spot:true,note:'+'+crowns(3)})
    g.sound?.play('page',.8)
   }
   if(m.type==='outlaw'){
@@ -105,11 +106,11 @@ export function makeAnnouncer(g){
     const list=Object.entries(bag).map(([k,n])=>n+' '+cargoNames[k])
     if(weapon&&!isGun(weapon))list.push(weapon==='steel'?'Refitted cutlass':names[weapon])
     if(trophy&&furniture[trophy])list.push(furniture[trophy].name+' (Trophy)')
-    say(c.prize,c.name+' taken. '+list.join(' · '),{kind:trophy?'Stronghold taken':'Bounty collected',note:'+'+marks+' crowns'+(trophy?' · Trophy stored for home':'')})
+    say(c.prize,c.name+' taken. '+list.join(' · '),{kind:trophy?'Stronghold taken':'Bounty collected',note:'+'+crowns(marks)+(trophy?' · Trophy stored for home':'')})
     g.sound?.play('chest',1);return
    }
    say(c.prize,'Taken back from '+c.name+'. '+c.effect+'.',{kind:'The road is clear',
-    note:Object.entries(m.by?{gold:m.marks||0}:{...c.reward,gold:(c.reward.gold||0)+(m.marks||0)}).filter(e=>e[1]).map(([k,n])=>'+'+n+' '+(goods[k]||'crowns').toLowerCase()).join(' · ')})
+    note:Object.entries(m.by?{gold:m.marks||0}:{...c.reward,gold:(c.reward.gold||0)+(m.marks||0)}).filter(e=>e[1]).map(([k,n])=>'+'+(k==='gold'?crowns(n):n+' '+(goods[k]||k).toLowerCase())).join(' · ')})
    g.sound?.play('chest',1);g.sound?.play('treasure',.8)
   }
   if(m.type==='rumour'){

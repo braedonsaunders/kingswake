@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import './quayRooms.css'
 import {papers,gazette} from '../shared/gazette.js'
 import {townJobs} from '../shared/townJobs.js'
@@ -105,10 +106,10 @@ export function makeQuayRooms(scene,chart,g){
   if(m.op==='report'){
    talking=on;if(!m.n)return chat('none')
    const a=on.h.keeper.split(' ')[0];on.paid=m.n===1?`You tell ${a} about it. It takes a while. There is a great deal of pointing. A new brass pin goes in, very gently, with a thumb.`:`You go through them one at a time, and ${a} puts in the pins. There are ${words[m.n]||m.n} of them. By the end there is a small crowd at the door, and somebody has fetched a chair for you.`
-   on.tail='+'+m.gold+(m.gold>1?' crowns':' crown')+'  ·  A crown for every place';g.sound?.play('coin',.8);return chat('paid')
+   on.tail='+'+crowns(m.gold)+'  ·  '+crowns(1)+' for every place';g.sound?.play('coin',.8);return chat('paid')
   }
   if(m.gold&&m.by!==undefined?m.by===g.p.id:m.gold)g.sound?.play('coin',.7)
-  if(m.op==='plank'&&m.by===g.p.id)note('+'+m.gold+' crowns  ·  '+(m.last?'She is finished':m.n+' of '+shop.planks+' planks'))
+  if(m.op==='plank'&&m.by===g.p.id)note('+'+crowns(m.gold)+'  ·  '+(m.last?'She is finished':m.n+' of '+shop.planks+' planks'))
   on.act.event(m)
  }
  return {update,near,event,inside,get busy(){return !!on?.act.busy},

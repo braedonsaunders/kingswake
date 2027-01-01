@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import './ferryRide.css'
 import {boarding,fare,cries,crossings,wharfName} from '../shared/ferries.js'
 // A seat on the packet: the picture goes, a line or two about the crossing, and
@@ -15,7 +16,7 @@ export function makeFerryRide(g,{send}){
   get on(){return !!box},
   near(){const q=g.walker;if(!q||box||!g.traffic)return null;for(const l of g.traffic.near)if(l.o.k==='packet'&&l.s.pier&&boarding(l.s,q))return l;return null},
   at:l=>{const D=l.s.pier.D;return D.world(.8,l.s.pier.front)},
-  verb:l=>'Take the packet to '+wharfName(other(l))+'  \u00b7  '+fare+' crowns',
+  verb:l=>'Take the packet to '+wharfName(other(l))+'  \u00b7  '+crowns(fare),
   board(l){
    if(box)return;if(g.p.gold<fare)return send('ferry',{id:l.o.id})
    let n=Math.floor(Math.random()*crossings.length);if(n===last)n=(n+1)%crossings.length;last=n

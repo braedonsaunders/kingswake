@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {winterWild} from '../shared/winter.js'
 import {bearingIce} from '../shared/ice.js'
 import {reward} from './goods.js'
@@ -290,7 +291,7 @@ export function tickBoarders(world){
      }else{
       const last=c.wave===3
       reward(world,p,{gold:last?32:8,fish:last?6:2})
-      tell(world,p,last?'The last hook falls. A purse of 32 crowns and six fish.':'Clear deck. Eight crowns and two fish in the net.','coin')
+      tell(world,p,last?'The last hook falls. A purse of '+crowns(32)+' and six fish.':'Clear deck. '+crowns(8)+' and two fish in the net.','coin')
      }
     }
     if(aboard){earn(p,{gral:3});tell(world,p,'Clear deck. A salute from the water.','splash')}

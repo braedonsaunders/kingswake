@@ -26,7 +26,7 @@ test('a meal is paid for once and does what it says',()=>{
  const t=inn('oak',10);t.p.hp=30;t.p.food=12
  t.act('meal');assert.equal(t.p.hp,100);assert.equal(t.p.food,100);assert.equal(t.p.gold,10-prices.meal);assert.equal(t.p.fed,900+wellFed)
  t.act('meal');assert.equal(t.p.gold,10-prices.meal,'nobody pays for a meal they cannot eat')
- t.p.hp=20;t.p.gold=1;t.act('meal');assert.equal(t.p.hp,20);assert.match(t.said(),/3 crowns/)
+ t.p.hp=20;t.p.gold=1;t.act('meal');assert.equal(t.p.hp,20);assert.match(t.said(),/30 silver/)
 })
 test('whoever has done the town a good turn sleeps there once for nothing',()=>{
  const t=inn('west',10,(w,p)=>{w.w.time=1500;p.jobs.done['town-bowls']=1})

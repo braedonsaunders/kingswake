@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {recoverBoat} from './skiffs.js'
 import {huntById} from '../shared/patrols.js'
 import {isPeople,founders} from '../shared/peoples.js'
@@ -273,7 +274,7 @@ export function fleetAction(world,p,a,board){
  if(s.winterCamp)return fail('Held in ice. Hire an ice-breaker in Fleet at any harbour.')
  if(s.limp)return fail('Mend her in Fleet first.')
  if(s.eta)return fail(s.name+' is already on the way ('+Math.ceil(Math.max(0,s.eta-now))+' s).')
- if(s.hp<=0||damage(world,s)?.sunk!=null)return fail(s.hp<=0?'Your crew will raise her at '+portOf(world,s.port).name+' for up to 8 crowns.':'Your crew will raise her here for free within two minutes.')
+ if(s.hp<=0||damage(world,s)?.sunk!=null)return fail(s.hp<=0?'Your crew will raise her at '+portOf(world,s.port).name+' for up to '+crowns(8)+'.':'Your crew will raise her here for free within two minutes.')
  if(busy(world,p)||s.pilotage||s.tow||s.board||s.active&&!s.anchor)return fail('Wait until '+s.name+' is anchored and everyone has gone ashore.')
  if(a.op==='take'){
   if(!canBoard(gangway(world.atlas,w.province,s.escort&&s.active?{...s,active:false,waiting:true}:s),q,s))return fail('Move closer to the ship.')
@@ -452,7 +453,7 @@ function orders(world,p,a){
  if(a.op==='hire'&&roles.includes(role)&&!s.officers?.[role]&&Number.isInteger(a.i)&&a.i>=0&&a.i<7){
   if(!port)return say('Hire at a harbour.')
   const o=recruit(s,role,a.i,ships)
-  if(!pay(p,{gold:wage(role)}))return say('Not enough crowns.')
+  if(!pay(p,{gold:wage(role)}))return say('Not enough coin.')
   muster(s)[role]=o
   return say(o.name+' joins '+s.name+'.')
  }
@@ -463,7 +464,7 @@ function orders(world,p,a){
  }
  if(a.op==='mend'&&s.limp&&!s.active){
   if(!port)return say('Mend her at a harbour.')
-  if(!pay(p,{gold:5}))return say('Mending costs 5 crowns.')
+  if(!pay(p,{gold:5}))return say('Mending costs '+crowns(5)+'.')
   supply(s);delete s.limp
   return say(s.name+' is fit to sail.')
  }

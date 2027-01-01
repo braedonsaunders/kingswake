@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import './counter.css'
 import {icon} from './icons.js'
 import {turntable} from './pack.js'
@@ -8,7 +9,7 @@ import {asset} from './asset.js'
 
 const {min,max,floor}=Math
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const money=n=>n==null?'':esc(n)+' '+icon('gold')
+const money=n=>n==null?'':crowns(n,true)+' '+icon('gold')
 const short=s=>(s||'').match(/[^.!?]+[.!?]?/g)?.slice(0,2).join('')||''
 const art=i=>{
  const k=String(i.art||i.id)
@@ -45,7 +46,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  function why(i,op,n){
   if(op==='sell')return i.refuse||(!limit(i,op)?'Not wanted':i.quote&&!price(i,op,n)?'Too few':'')
   if(i.preview)return ''
-  return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough crowns':!limit(i,op)?'No room':'')
+  return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough coin':!limit(i,op)?'No room':'')
  }
  function open(data){
   source=data;s=typeof data==='function'?data():data
@@ -144,7 +145,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    const value=mode==='sell'?i.sell:i.price,bad=mode==='buy'&&price(i,mode,1)>s.purse
    const offer=mode==='buy'&&(i.disabled||i.stock===0&&'Sold out')||i.badge
    const lot=i.lot>1?' ×'+i.lot:''
-   return button(j,`<span class="ct-art">${art(i)}</span><span class="ct-name">${esc(i.name+lot)}</span><span class="ct-cost">${offer?esc(offer):money(value)}${i.unit?' / '+esc(i.unit):''}</span>${i.have?'<small>×'+esc(i.have)+'</small>':''}`,`class="ct-tile${bad?' costly':''}${offer?' marked':''}" data-item="${esc(i.id)}" title="${esc(i.name+lot)}"`)
+   return button(j,`<span class="ct-art">${art(i)}</span><span class="ct-name">${esc(i.name+lot)}</span><span class="ct-cost">${offer?esc(offer):money(value)}${i.unit?' / '+esc(i.unit):''}</span>${i.have?'<small>×'+esc(i.formatQty?i.formatQty(i.have):i.have)+'</small>':''}`,`class="ct-tile${bad?' costly':''}${offer?' marked':''}" data-item="${esc(i.id)}" title="${esc(i.name+lot)}"`)
   }).join('')||'<p>'+(query?'No matches':mode==='sell'?'Nothing to sell here.':'Nothing on this shelf.')+'</p>'
   s.paint?.(grid)
   const at=rows.findIndex(i=>i.id===old)
@@ -179,7 +180,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    const better=lower?value<compare:value>compare
    return '<div>'+esc(name)+'<b>'+(compared&&compare!=null?esc(compare)+' → ':'')+esc(value+unit)+(change?'<em class="'+(better?'better':'worse')+'">'+(value>compare?' ↑':' ↓')+'</em>':'')+'</b></div>'
   }).join('')
-  text.innerHTML=`<small>${esc([i.grade,i.stock!=null?i.stock+' in stock':'',i.have!=null?'You have '+i.have:''].filter(Boolean).join('   ·   '))}</small><h3>${esc(i.name)}${i.lot>1?' × '+esc(i.lot):''}</h3><div class="ct-stats">${stats}</div><p>${esc(short(i.text))}</p>`
+  text.innerHTML=`<small>${esc([i.grade,i.stock!=null?i.stock+' in stock':'',i.op==='give'||i.op==='ask'?i.badge:i.have!=null?'You have '+i.have:''].filter(Boolean).join('   ·   '))}</small><h3>${esc(i.name)}${i.lot>1?' × '+esc(i.lot):''}</h3><div class="ct-stats">${stats}</div><p>${esc(short(i.text))}</p>`
   text.scrollTop=0
   actions()
  }
@@ -192,14 +193,14 @@ export function makeCounter(g,{modal,page,resume,turn}){
    const n=max(1,limit(i,mode)),steps=s.amounts
    amount=min(amount,n)
    if(n>1){
-    html+='<div class="ct-step">'+button('less','−','aria-label="Fewer"')+'<b>'+amount+(i.lot>1?' × '+esc(i.lot):'')+'</b>'+button('more','+','aria-label="More"')+'</div>'
+    html+='<div class="ct-step">'+button('less','−','aria-label="Fewer"')+'<b>'+(i.formatQty?i.formatQty(amount):amount)+(i.lot>1?' × '+esc(i.lot):'')+'</b>'+button('more','+','aria-label="More"')+'</div>'
     hints.push(hint('LT RT','− +','Amount'))
    }
    for(const op of ['buy','sell']){
     if(!s.on?.[op]||!trade(i,op)||mode==='sell'&&op==='buy')continue
     const qty=min(amount,max(1,limit(i,op))),reason=why(i,op,qty),name=label(i,op)
     const value=price(i,op,qty)
-    html+=button(op,esc(reason||name+(qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
+    html+=button(op,esc(reason||name+(i.formatQty?' '+i.formatQty(qty):qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
     hints.push(hint(op==='buy'?'A':'X',op==='buy'?'Enter':'X',name))
    }
    const fit=i.fit||i.actions?.try||s.on?.try&&i.actions?.try!==false,compare=i.stats?.some(v=>v.compare!=null)
@@ -250,7 +251,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  }
  function step(d,wrap=false){
   if(!item())return
-  const n=max(1,limit(item(),mode)),a=s.amounts?.filter(q=>q<=n)
+  const n=max(1,limit(item(),mode)),a=(item().formatQty?[1,5,10,25,50,100,500,1000,2500,5000,10000,50000,100000,500000,1000000,n]:s.amounts)?.filter(q=>q<=n)
   if(a?.length){
    const j=a.indexOf(amount)+d
    amount=a[wrap?(a.length+j)%a.length:max(0,min(a.length-1,j))]

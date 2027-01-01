@@ -1,3 +1,4 @@
+import {amountOf,exactCoin,plusCoin} from '../shared/purse.js'
 import {regionTier,bundle} from '../shared/ladder.js'
 import {signature} from '../shared/heavy.js'
 import {trafficNear} from './marine.js'
@@ -26,6 +27,8 @@ function spoils(e,id){
  const rank=e.kind==='captain'?3:e.maxHp||e.kind==='vanguard'||e.gun?2:1
  const captain=e.danger||e.leader&&e.group?.startsWith('den-')
  const k=e.civilian?null:captain?signature(e.kind,e.danger):gearOf(e),goods={gold:rank*2+roll(4*rank)}
+ // Loose change on ordinary hands. Roll after the equipment so the same
+ // body still yields its original kit.
  const tier=regionTier(e.x,e.z)
  if(!e.civilian)Object.assign(goods,bundle(tier,2))
  const pool=isGun(k)?['ammo']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
@@ -37,6 +40,7 @@ function spoils(e,id){
   weapon={key:k,tier:Math.min(15,tier+(captain||rank===3?1:0)),condition:46+rank*10+roll(23)}
   goods[k]=1
  }
+ if(rank===1)goods.gold=plusCoin(goods.gold,amountOf(1+roll(99)))
  return {goods,weapon}
 }
 
@@ -208,7 +212,8 @@ export function takeLoot(world,p,a,list,give,fail){
  const all=a.op==='all',keys=all?a.keys:[a.key]
  if(keys!==undefined&&!Array.isArray(keys))return
  const stale='Somebody already took that.'
- if(!all&&(!Number.isSafeInteger(a.n)||a.n<1||!Object.hasOwn(items,a.key)||a.n>items[a.key]||
+ const coins=a.key==='gold'
+ if(!all&&((coins?!exactCoin(a.n)||a.n<=0:!Number.isSafeInteger(a.n)||a.n<1)||!Object.hasOwn(items,a.key)||a.n>items[a.key]||
     a.cell!=null&&(lay[a.cell]?.[0]!==a.key||lay[a.cell][1]<a.n)))return fail(stale)
  let left=false
  for(const k of Object.keys(items)){
@@ -236,7 +241,7 @@ export function takeLoot(world,p,a,list,give,fail){
     if(a.cell!=null)lift(lay,a.cell,k,count)
     if(a.slot!=null)placeInPack(p.lay,k,count,a.slot)
    }
-   items[k]-=count
+   items[k]=k==='gold'?plusCoin(items[k],-count):items[k]-count
    if(items[k])continue
   }
   delete items[k]

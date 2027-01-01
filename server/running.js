@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {hold,pay,give} from './goods.js'
 import {wanted} from './justice.js'
 import {believe} from './colours.js'
@@ -54,14 +55,14 @@ export function runCargo(world,p,action){
   const hand=inspector(world,s)
   if(!hand)return
   if(action==='coin'){
-   if(!pay(p,{gold:9}))return say('Nine crowns. He counts twice.')
+   if(!pay(p,{gold:9}))return say(crowns(9)+'. He counts twice.')
   }else if(action==='lie'){
    const look=believe(world,hand,p)
    if(!look.believed||look.exposed)return seize(world,p)
   }else return say('Answer the watch or slip out of sight first.')
   delete lot.hail
   lot.pass=w.time+65
-  return say(action==='lie'?'A sealed consignment for the embassy. The watch salutes.':'Nine crowns go over the rail. The hand waves you on.')
+  return say(action==='lie'?'A sealed consignment for the embassy. The watch salutes.':crowns(9)+' go over the rail. The hand waves you on.')
  }
  if(action==='open'){
   // The reserved space is available again inside this single transaction.
@@ -75,7 +76,7 @@ export function runCargo(world,p,action){
   const gold=premium(paid,w,p)
   give(p,{gold})
   close(s)
-  return say(run.buyer+' · '+gold+' crowns under the seat.')
+  return say(run.buyer+' · '+crowns(gold)+' under the seat.')
  }
 }
 // Called only for an active ship carrying one sealed consignment.

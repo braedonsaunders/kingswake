@@ -1,3 +1,4 @@
+import {crowns,amountOf,copper} from '../shared/purse.js'
 // Keep the revision on the screen with the terms it represents. Agreement
 // must never cover a friend's change that has not reached this screen yet.
 import {itemName,bundleEmpty,bundleSummary,tradableKeys} from '../shared/barter.js'
@@ -6,7 +7,7 @@ const cap=s=>s?s[0].toUpperCase()+s.slice(1):''
 export function makeBarter(g,{resume,note,send}){
  let trade=null,open=false
  function ownQty(k){
-  return k==='gold'?Math.max(0,Math.floor(g.p?.gold||0)):Math.max(0,Math.floor(g.p?.goods?.[k]||0))
+  return k==='gold'?copper(g.p?.gold||0):Math.max(0,Math.floor(g.p?.goods?.[k]||0))
  }
 
  function openWith(toId){
@@ -27,13 +28,13 @@ export function makeBarter(g,{resume,note,send}){
  function counter(){
   const t=trade
   const rows=op=>tradableKeys.flatMap(k=>{
-   const own=ownQty(k),have=t[op][k]||0,ask=op==='ask'
+   const own=ownQty(k),value=t[op][k]||0,have=k==='gold'?copper(value):value,ask=op==='ask'
    if(!ask&&!own&&!have)return []
-   const name=cap(itemName(k)),limit=(ask?9999:own)-have
-   return [{id:op+'/'+k,key:k,op,name,art:k,have,limit:Math.max(0,limit),badge:have?(ask?'Asking ':'Giving ')+have:'',
-    text:'In your pack · '+own,actions:{buy:ask?'Ask':'Give',sell:'Remove'},disabled:limit<=0?'All added':''}]
+   const qty=k==='gold'?n=>crowns(amountOf(n),true):null,name=cap(itemName(k)),limit=(ask?(qty?copper(9999):9999):own)-have
+   return [{id:op+'/'+k,key:k,op,name,art:k,have,formatQty:qty,limit:Math.max(0,limit),badge:have?(ask?'Asking ':'Giving ')+(qty?qty(have):have):'',
+    text:'In your pack · '+(qty?qty(own):own),actions:{buy:ask?'Ask':'Give',sell:'Remove'},disabled:limit<=0?'All added':''}]
   })
-  const edit=(i,n)=>send('barter',{op:i.op,id:t.id,key:i.key,n:(t[i.op][i.key]||0)+n})
+  const edit=(i,n)=>send('barter',{op:i.op,id:t.id,key:i.key,[i.formatQty?'copper':'n']:i.have+n})
   const canAgree=t.otherJoined&&!(bundleEmpty(t.give)&&bundleEmpty(t.theirGive))
   const controls=[
    {label:'Match request',key:'L3',disabled:bundleEmpty(t.theirAsk),run:()=>send('barter',{op:'match',id:t.id})},

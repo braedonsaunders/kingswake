@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 // What it costs to be hit, and what happens when it costs too much. The edges of
 // the sight redden, the heart can be heard, and a beaten man goes down on his
 // side, is carried off in the dark, and wakes where his crew put him.
@@ -60,7 +61,7 @@ export function makeWounds(g){
   // Already on the ground, with a friend who did not get there.
   t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
   const pool=waking[m.cause]||waking.fight
-  const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.galley?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.galley.back?' The Line has taken its '+m.galley.back+' crowns back.':'')]:pool[last=(last+1+(random()*3|0))%pool.length]
+  const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.galley?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.galley.back?' The Line has taken its '+crowns(m.galley.back)+' back.':'')]:pool[last=(last+1+(random()*3|0))%pool.length]
   dark.innerHTML='<div><h2></h2><p></p></div>'
   dark.firstChild.firstChild.textContent=a
   dark.firstChild.lastChild.textContent=b.replace('{port}',()=>m.fell||'the landing')

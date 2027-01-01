@@ -1,3 +1,4 @@
+import {plusCoin} from './purse.js'
 // Read-only town and player balances. Kept independent of plan definitions
 // because plans also use these to check their material costs.
 import {ours} from './clans.js'
@@ -35,7 +36,7 @@ export function suppliesAt(w,p,at=p?.travel){
  const h=townHere(w,p,at),all=carried(p)
  if(manages(h,p)){
   const stock=stockOf(w,h)
-  for(const k in stock)all[k]=(all[k]||0)+stock[k]
+  for(const k in stock)all[k]=k==='gold'?plusCoin(all[k]||0,stock[k]):(all[k]||0)+stock[k]
  }
  return all
 }

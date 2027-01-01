@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 import {returnKit} from './kitOut.js'
 import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
@@ -147,7 +148,7 @@ function morning(world,c){
  const day=d.day;d.day=dayOf(h,now)
  // What was asked for can wait until there is somebody to ask.
  if(world.alone)for(const o of d.asks||[])o.day+=d.day-(day||d.day)
- const was=d.stood||{},diff={};for(const k of Object.keys(d.stock)){const n=floor(d.stock[k]-(was[k]??d.stock[k]));if(n)diff[k]=n}d.stood={...d.stock}
+ const was=d.stood||{},diff={};for(const k of Object.keys(d.stock)){const n=k==='gold'?plusCoin(d.stock[k],-(was[k]??d.stock[k])):floor(d.stock[k]-(was[k]??d.stock[k]));if(n)diff[k]=n}d.stood={...d.stock}
  if(d.fare)d.fare={in:0,out:0,was:[floor(d.fare.in),d.fare.out]}
  // What came of last night.
  if(d.later&&!world.alone){
@@ -244,7 +245,7 @@ export function lifeAction(world,p,a,c){
  if(a.op==='improve'){
   const b=world.w.province.builds.find(b=>b.id===a.b&&distance(b,h)<reach+8),o=b&&!b.up&&betterment(b);if(!o)return true
   if(h.grade<o.grade)return fail('When '+h.name+' is a '+grades[o.grade].name.toLowerCase())
-  const short=Object.keys(o.cost).filter(k=>d.stock[k]<o.cost[k]);if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'crowns'})[k]).join(' or ')+' in store')
+  const short=Object.keys(o.cost).filter(k=>d.stock[k]<o.cost[k]);if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'coin'})[k]).join(' or ')+' in store')
   pay(store(w,h),o.cost)
   b.up={count:0,total:o.strokes};tellState(world,c);return true
  }
@@ -252,7 +253,7 @@ export function lifeAction(world,p,a,c){
  if(a.op==='feast'){
   if(d.folk.length<3)return fail('It takes at least three to dance')
   if(d.feastDay===d.day)return fail('One a day is plenty')
-  if(d.stock.food<party.food||d.stock.gold<party.gold)return fail('That takes '+party.food+' rations and '+party.gold+' crowns')
+  if(d.stock.food<party.food||d.stock.gold<party.gold)return fail('That takes '+party.food+' rations and '+crowns(party.gold))
   pay(store(w,h),{food:party.food,gold:party.gold});d.feastDay=d.day;const s=span(w.time);d.feast=round(w.time-s+hours.bed+(s>hours.bed-60?DAY:0));for(const q of d.folk)lift(c,q,10,'The feast',w.time,1.2)
   const text=p.name+' called for a feast. '+any(['There was singing. Then there was more singing.','Every pan in the place was used, two of them as drums.','By midnight nobody could remember what it was for.']);log(world,c,text,'feast');world.emit({type:'hold',op:'feast',id:h.id,name:h.name,by:p.name,tonight:s<hours.bed-60});tellState(world,c);return true
  }
@@ -260,7 +261,7 @@ export function lifeAction(world,p,a,c){
  if(a.op==='invite'){
   if(!Object.hasOwn(traits,a.t))return true
   if(d.invite)return fail('Word has gone out already')
-  if(d.stock.gold<invite)return fail('That takes '+invite+' crowns')
+  if(d.stock.gold<invite)return fail('That takes '+crowns(invite))
   pay(store(w,h),{gold:invite});d.invite=a.t;tellState(world,c);world.msg('Word has gone out. The next boat will have the right person in it.','build');return true
  }
  if(a.op==='up'){delete p.resting;if(world.rest)wake(world,true);return true}

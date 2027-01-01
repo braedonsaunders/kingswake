@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 import {band} from './regard.js'
 import {settled} from './peoples.js'
 import {fishingTrip} from './fishingTrip.js'
@@ -94,7 +95,7 @@ export const wants={
 }
 export const jobs={
  sawyer:{name:'Sawyer',verb:'cuts wooden pins'},smoker:{name:'Fish smoker',verb:'smokes whitefish'},
- militia:{name:'Militia',verb:'mans the gun · 6 crowns to hire once'},
+ militia:{name:'Militia',verb:'mans the gun · '+crowns(6)+' to hire once'},
  herder:{name:'Animal keeper',verb:'feeds the animals'},
  miner:{name:'Miner',verb:'mines the seam'},woodcutter:{name:'Woodcutter',verb:'fells timber'},mason:{name:'Mason',verb:'breaks stone'},fisher:{name:'Fisher',verb:'fishes the bay'},grower:{name:'Gardener',verb:'keeps the garden'},
  cook:{name:'Cook',verb:'keeps the oven going'},trader:{name:'Trader',verb:'keeps the stall'},keeper:{name:'Tavern keeper',verb:'keeps the tavern'},smith:{name:'Smith',verb:'works the forge'},bargeman:{name:'Bargeman',verb:'loads the barge and sails her'},harbourmaster:{name:'Harbourmaster',verb:'keeps the pier and collects the dues'},carpenter:{name:'Carpenter',verb:'builds what is planned, twice as fast'},guard:{name:'Watch',verb:'keeps the watch'}

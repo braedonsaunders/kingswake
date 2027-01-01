@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {nearestRoad} from '../shared/roadside.js'
 // The yards beside the roads: buying, selling, having one's own fetched, and
 // everybody keeping out from under the wheels.
@@ -66,7 +67,7 @@ export function dealerAction(world,p,a){
   const bay=typeof a.id==='string'&&bayById(a.id)
   if(!bay||bay.dealer!==d.id||vacant(land,bay))return fail('That one has just been sold.')
   const o=offer(land,bay);if(a.name&&a.name!==o.name)return fail('That one has just been sold.')
-  if(p.gold<o.cost)return fail('You need '+o.cost+' crowns.','money')
+  if(p.gold<o.cost)return fail('You need '+crowns(o.cost)+'.','money')
   const at=room(world,d,o.kind)
   if(!at)return fail('The yard is full. Move something out of the way first.','room')
   if(!pay(p,{gold:o.cost}))return
@@ -78,7 +79,7 @@ export function dealerAction(world,p,a){
  if(!v||v.kind==='runner'||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
  const what=v.name||machines[v.kind].name
  if(a.op==='fetch'){
-  if(p.gold<fee)return fail('You need '+fee+' crowns.','money')
+  if(p.gold<fee)return fail('You need '+crowns(fee)+'.','money')
   const at=room(world,d,v.kind,v.id);if(!at)return fail('The yard is full. Move something out of the way first.','room')
   pay(p,{gold:fee});Object.assign(v,{x:at.x,z:at.z,y:at.y,yaw:at.yaw,v:0,turn:0});delete v.onIce
   return done({op:'fetched',id:v.id,name:what,kind:v.kind,cost:fee})

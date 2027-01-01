@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {reading} from '../shared/rook.js'
 import {topics,streetVoices} from './shoreTalk.js'
 import {workTalk} from '../shared/workTalk.js'
@@ -106,9 +107,9 @@ export function makePeople(g,{send,note}={}){
    const k=keeperOf(p.place)
    return {text:k.name+'  ·  Innkeeper',priority:1.25,open:()=>g.keeper.open({...k,bar:p.inn})}
   }
-  if(p.scene&&p.doing==='lute')return {text:'Drop a crown in the bowl',priority:.1,open:()=>send('inn',{op:'tip'})}
+  if(p.scene&&p.doing==='lute')return {text:'Drop '+crowns(1)+' in the bowl',priority:.1,open:()=>send('inn',{op:'tip'})}
   const k=food(p)
-  if(k)return {text:'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'),priority:.1,open:()=>{seller=p;send('inn',{op:'bite',k})}}
+  if(k)return {text:'Buy '+street[k].name+'  ·  '+crowns(street[k].n),priority:.1,open:()=>{seller=p;send('inn',{op:'bite',k})}}
  }
  function offer(q,ship){
   const p=near(q,ship)

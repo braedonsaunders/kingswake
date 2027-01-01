@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {absent,townKey,vendorsOf} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
@@ -30,7 +31,7 @@ export function innAction(world,p,a){
  if(Math.abs(at.x-l.x)>l.w/2||Math.abs(at.z-l.z)>l.d/2+.3||hypot(bar.x-q.x,bar.z-q.z)>(a.op==='meal'?15:6.5)||Math.abs(q.y-bar.y)>3)return fail('Come up to the bar')
  if(p.justice?.level)return fail('“Not in here,” says '+k.name+'. “Settle it with the watch first.”')
  const today=floor(w.time/DAY),book=p.inns??={},me=book[k.id]??={n:0},say=(op,o={})=>{world.emit({type:'inn',only:p.id,op,id:k.id,...o});return true}
- const pay=n=>{if(p.gold<n){fail('That is '+n+' crowns, and there are '+floor(p.gold));return false}debit(p,{gold:n});return true}
+ const pay=n=>{if(p.gold<n){fail('That is '+crowns(n)+'. You have '+crowns(p.gold));return false}debit(p,{gold:n});return true}
  if(a.op==='hello'){me.n=min(999,me.n+1);return true}
  if(a.op==='meal'){
   if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return fail('You could not eat another thing')
@@ -78,13 +79,13 @@ function sill(world,p,q,a){
 function bite(world,p,q,k){
  const {w}=world,o=typeof k==='string'&&Object.hasOwn(street,k)&&street[k],town=townAt(world.atlas,q.x,q.z);if(!o||!town||w.time-(p.bitten||-99)<3)return
  if(p.hp>=100&&p.food>96)return world.msg('You could not eat another thing','',p.id),true
- if(p.gold<o.n){world.msg('That is '+o.n+(o.n>1?' crowns':' crown')+', and there '+(floor(p.gold)===1?'is':'are')+' '+floor(p.gold),'',p.id);return true}
+ if(p.gold<o.n){world.msg('That is '+crowns(o.n)+'. You have '+crowns(p.gold),'',p.id);return true}
  p.bitten=w.time;debit(p,{gold:o.n});p.food=min(100,p.food+o.food);p.hp=min(100,p.hp+o.hp);if(o.fed)p.fed=max(p.fed||0,w.time+o.fed)
  world.emit({type:'inn',only:p.id,op:'bite',id:town.port.id,k});return true
 }
 function tip(world,p,q){
  const {w}=world,town=townAt(world.atlas,q.x,q.z);if(!town||w.time-(p.tipped||-99)<4)return
- if(p.gold<1){world.msg('You have not got a crown to give','',p.id);return true}
+ if(p.gold<1){world.msg('You need '+crowns(1)+' to give','',p.id);return true}
  p.tipped=w.time;debit(p,{gold:1})
  const today=floor(w.time/DAY),sung=p.sung??={},fresh=sung[town.port.id]!==today;sung[town.port.id]=today
  world.emit({type:'inn',only:p.id,op:'song',id:town.port.id,news:fresh?hear(world,p,q):null});return true
