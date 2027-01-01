@@ -28,6 +28,24 @@ test('The hidden sailing pass prepares real splinters and shot without firing',t
  fx.dispose()
 })
 
+test('A foundering row-skiff has no falling mast to splash',t=>{
+ yard()
+ const paper={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}}
+ globalThis.document={createElement:()=>({getContext:()=>paper})}
+ t.after(()=>{delete globalThis.document})
+ const g={p:{},w:{time:604.2,fleet:{shots:[],events:[]}}}
+ const fx=lakeBattle(new Scene(),g),camera=new PerspectiveCamera()
+ t.after(()=>fx.dispose())
+ const boat={id:7,hull:'skiff',fit:{},hp:0,lost:600,mastAt:602,x:0,z:0,yaw:0,speed:0}
+ const mark={gone:4.2}
+ fx.marks.set(boat.id,mark)
+ fx.update(.016,camera,boat,5,[boat])
+ assert.equal(mark.wet,undefined)
+ boat.hull='swift'
+ fx.update(.016,camera,boat,5.1,[boat])
+ assert.ok(mark.wet>0)
+})
+
 test('A shore observer sees and hears the volley just once, even when boarding',t=>{
  // Build ship materials headlessly. Only the smoke needs a canvas.
  yard()

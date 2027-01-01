@@ -1,4 +1,5 @@
-import {dweller,mixed,peoples} from '../shared/peoples.js'
+export {household} from '../shared/peoples.js'
+import {peoples} from '../shared/peoples.js'
 import {kinds,garments,styleOf,facesFor,headNo,heads} from './kinds.js'
 // What everybody has in the chest at the foot of the bed, and the vats it was
 // dyed in. A person has a shirt or a gown, something on their legs, perhaps
@@ -13,10 +14,6 @@ export const parts=['top','bottom','second','hair']
 // What there is to choose from, for somebody who would rather choose.
 export const chest={wool:Object.values(wool).map(mute),hair}
 const has=(list,...of)=>list.some(n=>of.includes(garments[n]?.kind))
-// The door is in town coordinates. Only a mixed harbour needs its position.
-export function household(d,p,seed){
- return dweller(d.port,mixed(d.port)?p:d.port,(Math.imul(seed^d.seed,2654435761)>>>0)/4294967296)
-}
 const local={
  vesk:{wear:['hide breeches boots reed','smock breeches boots carapace','hide breeches boots shell'],top:[0x675239,0x665732,0x453423,0x655d45],second:[0x85653b,0x917049,0x645a34,0x7c6537]},
  gral:{wear:['hide trousers riding seine','tunic trousers riding seine','mail trousers riding scutes'],top:[0x4b4341,0x4e4737,0x474743,0x444740],second:[0x836943,0x594232,0x534535,0x675340]},

@@ -22,12 +22,13 @@ export const crateSize=100
 // These travel as cargo until a seal is broken or a bar changes hands.
 // Silver is the face value of a pouch or the bank rate for a bar.
 export const valuables={
- coinPouch:{name:'deckhand’s pouch',weight:.1,silver:5},
- pursePouch:{name:'trader’s purse',weight:.5,silver:25},
- captainPouch:{name:'captain’s pay bag',weight:2.4,silver:120},
+ coinPouch:{name:'deckhand’s pouch',weight:.1,silver:5,trust:1},
+ pursePouch:{name:'trader’s purse',weight:.5,silver:25,trust:3},
+ captainPouch:{name:'captain’s pay bag',weight:2.4,silver:120,trust:7},
  silverBar:{name:'silver bar',weight:4,silver:100},
  goldBar:{name:'gold bar',weight:6,silver:1000}
 }
+export const pouch=k=>typeof k==='string'&&Object.hasOwn(valuables,k)&&valuables[k].trust?valuables[k]:null
 const byField=field=>Object.fromEntries(Object.entries({...valuables,...tradeGoods}).map(([k,v])=>[k,v[field]]))
 export const cargoNames={...mealNames,...medicineNames,...findNames,...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',trailbread:'trail bread',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()])),...refinedNames,stave:'heartwood bow stave',...byField('name')}
 export const cargoKeys=Object.keys(cargoNames)

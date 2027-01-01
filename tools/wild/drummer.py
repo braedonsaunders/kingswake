@@ -133,8 +133,19 @@ def plumage(sheets,level):
    # The packed roughness channel doubles as coverage on these six vanes.
    barb=abs(u)-.34*v+.019*np.sin(14*v+3*u+i)+.011*np.sin(23*u+5*v)
    fine=np.sin(143*barb+i)+.54*np.sin(302*barb+2*i)+.37*np.cos(67*barb)
+   if i in (4,5,10,11):
+    # Alternate bars span a whole course, with a buff lip along the dark bar.
+    phase=(v-.058*u*u)*3*pi+(i%2)*pi
+    dark=fade(np.sin(phase),-.16,.32)
+    col=np.broadcast_to([161.,65.,32.] if i<6 else [183.,129.,76.],(*u.shape,3))*(1-dark[:,:,None])+dark[:,:,None]*([70,32,21] if i<6 else [59,42,31])
+    col+=fade(np.cos(phase),.7,.98)[:,:,None]*[53,53,45]
+    col*=1+(.079*fine+.08*np.cos(3*u)+.135*np.exp(-abs(u)*68))[:,:,None]
+    sheets[0][b:b+m//2,a:a+m]=np.clip(col,0,255)
    edge=np.maximum((v+.068*u*u-.78)*5,(abs(u)-.78)*7)
    coverage=np.clip(1.67-1.55*edge+.68*fine,0,1)
+   if i in (4,5,10,11):
+    rim=np.hypot(u/.94,np.maximum(0,v-.74)/.225)
+    coverage=np.clip(.52+(1-rim)*3.2+fine*.47,0,1)
    sheets[2][b:b+m//2,a:a+m,1]=53+coverage*133
    relief=.42*fine+.76*np.exp(-abs(u)*89)+.11*np.sin(183*f)
    dy,dx=np.gradient(relief)
@@ -156,14 +167,6 @@ def plumage(sheets,level):
     p.append(a+r*d+width*((v+bend*q*q)*side+(.47*sin(pi*q)-.31*l*l+.046*(i==cols//2))*up))
     uv.append([.5625+.125*(c%4)+l*.057,.802+.05*(c//4)+r*.046])
     if i and j:f.extend([[k-cols-1,k-cols,k],[k-cols-1,k,k-1]])
-  if not level and bone.startswith('bib'):
-   for k in range(4):
-    a=len(p)-cols+k
-    for frac in [.16,.52,.79]:
-     u=np.array(p[a])*(1-frac)+np.array(p[a+1])*frac
-     base=len(p);v=np.array(uv[a])*(1-frac)+np.array(uv[a+1])*frac
-     p.extend([u-side*.007,u+side*.007,u+d*rng.uniform(.054,.15)+up*.009])
-     uv.extend([v,v,v]);f.append([base,base+1,base+2])
   # The cross product of width and length points along the face normal.
   t.mesh(bone,c,p,f);t.t[-len(p):]=uv
   if quill:
@@ -226,15 +229,37 @@ def plumage(sheets,level):
    z=.754-.142*j*j;x=(.625+.364*j)*b
    t.pipe('foot'+str(b),12,[(x,.078,z-.05),(x+.055*b*j,.084,z+.058),(x+.103*b*j,.013,z+.193)],[.059,.041,.004],7-level*2)
  if level<2:
-  # Lay the breast in overlapping courses, with a red throat down the middle.
-  for j in range(10-level*4):
-   for k in range(-8,9):
-    a=(k+j%2*.5)*.136+rng.uniform(-.029,.029)
-    y=3.184-j*(.189+.12*level)+rng.uniform(-.051,.051)+.147*abs(a)
-    w=.58+.377*fade(y,2.96,2.3)
-    def place(h,r):
-     radius=max(.02,1-((h-2.01)/1.21)**2)**.5
-     return [r*w*sin(a)*max(.55,radius),h,.807+r*max(.601 if h>2 else 0,radius)*cos(a)]
-    color=4+(k+j*13)%3 if abs(a)<.33+.21*sin(j*.78)+rng.uniform(-.11,.11) and y>2.24 else int(rng.choice([10,11,7]))
-    pen('bib'+str(1 if a>0 else -1),color,place(y,.938),place(y-rng.uniform(.34,.419),.998+rng.uniform(.01,.081)),[sin(a),.14,cos(a)],rng.uniform(.098,.14),False,.512)
+  # Follow the breast and throat ellipsoids. One third of a vane shows.
+  # The rounded tip lives in coverage, freeing the old fringe triangles.
+  def breast(a,y):
+   r=.05
+   for cy,cz,w,h,d,t0 in [(1.991,.757,.928,1.139,1.002,.24),(2.687,.831,.581,.864,.599,.2)]:
+    A=cos(t0);B=sin(t0);dy=y-cy
+    U=(sin(a)/w)**2+cos(a)**2*((B/h)**2+(A/d)**2)
+    V=dy*cos(a)*A*B*(1/d**2-1/h**2)
+    W=dy**2*((A/h)**2+(B/d)**2)-1
+    r=max(r,(max(0,V*V-U*W)**.5-V)/U+(cz-.757)*cos(a))
+   return np.array([r*sin(a),y,.757+r*cos(a)])
+  rows,cols=(20,17) if not level else (10,10)
+  for j in range(rows):
+   for k in range(-cols,cols+1):
+    a=(k+j%2*.5+rng.uniform(-.23,.23))*1.14/cols
+    y=3.29-(1.73*j+rng.uniform(-.13,.13))/rows+.123*abs(a)+.024*sin(a*9+j*.31)
+    turn=rng.uniform(-.14,.14);lift=rng.uniform(.027,.051)
+    width=rng.uniform(.056,.069)*17/cols
+    c=(4 if abs(a)<.36+.097*sin(j*.4)+rng.uniform(-.053,.053) and y>2.34 else 10)+j%2
+    points=[];uv=[];faces=[]
+    for row,q in enumerate([0,.63,1] if not level else [0,1]):
+     angle=a+turn*(q-.5)*.28
+     h=y-q*5.16/rows
+     base=breast(angle,h)
+     side=np.array([cos(angle),-turn,-sin(angle)])
+     normal=unit(np.cross(side,breast(angle,h+.02)-breast(angle,h-.02)))
+     for i,l in enumerate([-1,0,1] if not level else [-1,1]):
+      idx=len(points);n=3-level
+      points.append(base+width*l*side+normal*(.014+q*lift-.009*l*l))
+      uv.append([.5625+.125*(c%4)+l*.059,.802+.05*(c//4)+q*.047])
+      if i and row:faces.extend([[idx-n-1,idx,idx-n],[idx-n-1,idx-1,idx]])
+    t.mesh('bib'+str(1 if a>0 else -1),c,points,faces)
+    t.t[-len(points):]=uv
  return t.result()

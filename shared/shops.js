@@ -1,3 +1,4 @@
+import {banks} from './banking.js'
 import {fitTrade,trades,tradeNames,benches,packs,uses} from './trades.js'
 import {localTrade} from './refining.js'
 import {portFinds} from './dives.js'
@@ -207,6 +208,16 @@ export function shopPlan(port,l,row,address){
  }
  const name=trade?counters[0].keeper.name.split(' ')[1]+' '+sign[kind]:counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]
  const s={tier:localTier(port.id),id:port.id+'.'+kind,elven:port.people?.[0]==='elf',kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
+ if(kind==='bank'){
+  s.bank=banks[port.id].people
+  s.name=banks[port.id].name
+  s.list=[]
+  const c=counters[0]
+  Object.assign(c,{x:-.35,z:Math.min(.1,-Z+3.65),w:min(4.5,l.w-2.1),armed:false})
+  solid.push({x:0,z:(c.z+.43-Z)/2,w:l.w,d:c.z+.43+Z})
+  s.guard={x:X-1.12,z:c.z+1.29}
+  return s
+ }
  if(!trade)s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})

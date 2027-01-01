@@ -49,7 +49,8 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   const why=g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
   const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+crowns(breakerFare(s)),'breaker')):s.limp&&s.eta?'':s.limp?act('Mend · '+crowns(5),'mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
   const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
-  const actions=change+join+act('Mark on map','mark')
+  const supply=g.p.fleetFund&&s.officers?.captain&&!s.active&&!s.waiting&&!s.limp&&!s.winterCamp&&!sunk&&!s.eta&&(s.kits<h.kits||s.crew<h.hands||s.rig<100||s.hp<h.hp)
+  const actions=change+join+(supply?act('Send captain for repairs and hands · '+crowns(5),'provision'):'')+act('Mark on map','mark')
   const posts=roles.map(k=>{
    const o=s.officers?.[k]
    return act(berths[k]+'<small>'+(o?escaped(o.name)+' · '+o.level:'Open')+'</small>','post','-'+k,k===role)
@@ -67,7 +68,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   const piers=harbours(v).filter(o=>controlsPier(v,g.p,o.own)&&range(o,here)<215)
   const berth=piers.map(o=>{const ship=[...ships,...v.berths||[],...g.players.map(p=>p.ship)].find(s=>s.destination===o.id||(!s.active&&!s.waiting&&!s.eta&&s.port===o.id));return berthSize({L:o.own.span||40})+' berth · '+(ship?escaped(ship.name):'Available')}).join(' · ')
   const tip=sea?'Hold '+(pad.on?'RS and lean':'\\ and move the mouse or press 1–6')+' · Release to signal all, or look at one ship.':berth
-  modal('Fleet','<div class="fleet-book"><div class="shiplist">'+list+'</div><section><strong>'+escaped(s.name)+' · '+h.name+'</strong><small>'+h.type+(s.takenFrom?' · Prize from '+escaped(s.takenFrom):'')+'</small><div class="fleet-actions">'+actions+'</div>'+(why?'<small>'+escaped(why)+'</small>':'')+'<div class="fleet-actions">'+orders+'</div><div class="fleet-posts">'+posts+'</div>'+details+'<div class="fleet-actions">'+training+'</div></section></div><p class="desc">'+tip+'</p>'+(yard()?btn('Open shipyard','fleet-yard','action'):'')+btn('Close','resume'),'Ship’s book',true)
+  modal('Fleet','<div class="fleet-book"><div class="shiplist">'+list+'</div><section><strong>'+escaped(s.name)+' · '+h.name+'</strong><small>'+(g.p.fleetFund?'Fleet fund · '+crowns(g.p.fleetFund.gold)+' · ':'')+h.type+(s.takenFrom?' · Prize from '+escaped(s.takenFrom):'')+'</small><div class="fleet-actions">'+actions+'</div>'+(why?'<small>'+escaped(why)+'</small>':'')+'<div class="fleet-actions">'+orders+'</div><div class="fleet-posts">'+posts+'</div>'+details+'<div class="fleet-actions">'+training+'</div></section></div><p class="desc">'+tip+'</p>'+(yard()?btn('Open shipyard','fleet-yard','action'):'')+btn('Close','resume'),'Ship’s book',true)
  }
  function choose(k){
   if(k==='fleet-yard')return embark()

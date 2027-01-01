@@ -1,4 +1,5 @@
 import {banned,fences,gigNear,illicit,forbidden,parcelSize} from '../shared/tradeGoods.js'
+import {seaPrizes,rigged} from '../shared/seaPrizes.js'
 import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
@@ -130,7 +131,7 @@ export const pinTabs={rig:'rig',deck:'gun',stern:'gun',battery:'gun',hold:'deck'
 export function invoice(s,d,stock,ws,at){
  const lock=buildLock(ws,s,d)
  const order=estimate(s,d),cost=order?.cost,short=cost>stock.gold,bill=order&&rebuild(s,order,stock)
- const hint=lock||(!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?'Earn '+crowns(cost-stock.gold)+' from freight or salvage':'')
+ const hint=lock||(!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?stock.funded?'Add '+crowns(cost-stock.gold)+' to the fleet fund at a bank':'Earn '+crowns(cost-stock.gold)+' from freight or salvage':'')
  return (changed(s,d)?(bill?button('rebuild','Refit '+esc(s.name)+' &nbsp; '+coin(bill.gold)+'<small>'+(Object.keys(bill).length>1?'Use your materials':'Includes yard materials')+' · Keep name and cargo</small>','nv-out',!!lock||stock.gold<bill.gold):'')+(hint?'<span class="nv-short">'+hint+'</span>':'')+
  button('apply',cost?'Commission &nbsp; '+coin(cost):'Fit changes','nv-out',cost==null||short||!!lock)+button('reset','Discard changes','nv-link'):
  button('exchange','Supply 8 timber & 2 ore &nbsp; +'+coin(10),'nv-link',stock.wood<8||stock.ore<2))+
@@ -147,6 +148,8 @@ function printPlan([id,[,title]]){
  const detail={
   night:['M33 18L60 7L87 18ZM32 20H88V58H32ZM37 20V58M45 20V58M53 20V58M69 20V58M77 20V58M85 20V58','Leave one bar out. The dark beat shows a twist in the sling.'],
   match:['M18 38L56 34L99 9L103 14L61 40L44 59H29ZM22 41H57L43 54H32ZM37 38L42 57','Turn the lip back. The wash clears the fire.'],
+  tongs:['M15 8L102 58H79L18 20ZM105 8L18 58H41L102 20ZM53 33a7 7 0 1 0 14 0a7 7 0 1 0 -14 0','Either tail releases the same pivot. Lead one to the little boat.'],
+  warden:['M16 9L60 52L104 9V24L60 63L16 24ZM20 13H100M60 52V10M52 44H68','A short side under load. Drop the long tow and the yoke turns clear.'],
   queen:['M36 14H84V55H36ZM40 20H80V49H40ZM24 32H36M84 32H96M50 20V49M57 20V49M64 20V49M71 20V49M80 17V53','The small gear pays out twice the rope in one turn.']
  }[id]
  return '<figure style="margin:10px 0"><svg aria-hidden="true" width="100%" height="75" viewBox="0 0 120 70" fill="none" stroke="#e8cd94"><path opacity=".4" d="M5 33H115M60 2V67M16 9V62H104V9M20 60V64M100 60V64"/><path stroke-width="1.6" d="'+detail[0]+'"/></svg><figcaption>'+title+'<small>'+detail[1]+'</small></figcaption></figure>'
@@ -159,6 +162,7 @@ function workbench(p,s){
   (bench&&rank>=3?'<p>The visiting bench supplies a spare repair kit on arrival.</p>':'')+
   (rank>=3?'<p>East blocks · Use the capstan at Long Slip with your ship anchored.</p>':'')+
   (rank>=4?Object.entries(hullRunes).map(([id,[name,desc]])=>button('rune/'+id,'<b>'+(s.rune===id?'On this hull · ':'Cut ')+name+'</b><span class="nv-summary">'+(id==='even'&&s.rune===id?balance(s):desc)+'</span>','nv-part',s.rune===id)).join(''):'')+
+  (rank>=5?'<p>Shipwright aboard · Order Carpenters to pump. With a rune cut, your second hand starts repairs even under fire.</p>':'')+
   (plans.length?'<h4>Measured drawings</h4>'+plans.map(printPlan).join(''):'')
 }
 export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
@@ -170,7 +174,7 @@ export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,w
   shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Cannon from tier 5':!d.powder?' · Learn powder at Hammer Point or Stone Keel':'')+'</p>'+lockers(autoRefill,refillBuy):'')
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
- return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(stock.gold)+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
+ return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+(stock.funded?' · Fleet fund':'')+'</small>'+coin(stock.gold)+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
  '<nav>'+Object.entries(tabs).filter(([k])=>(k!=='rig'||!h.steam&&!h.oared)&&(k!=='gun'||!h.oared)).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
  '<section>'+list+(tab==='hull'&&s.hull===d.hull?workbench(p,s):'')+'</section><footer id="nv-invoice">'+invoice(s,d,stock,ws,at)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
@@ -256,10 +260,14 @@ function pocketUI(s,p,w){
   (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
 }
 export function wheelUI(s,mate,p,w){
+ const keeps=mate||s.id!==p?.id?'':Object.keys(seaPrizes).filter(k=>p?.seaPrizes?.[k]).map(k=>{
+  const part=seaPrizes[k]
+  return button('fitting/'+k,'<b>'+(pad.on||s.relics?.[part.end]&&!rigged(s,k)?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use)
+ }).join('')
  const c=s.winterCamp,f=s.freezeWatch
  const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+crowns(breakerFare(s))+' for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
  return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(mate?'':flagUI(s,p)+pocketUI(s,p,w)+yellowPurse(s,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w)+yellowPurse(s,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[
@@ -285,7 +293,7 @@ export function guide(s,confirm){
 // The lines are across. Go yourself, or send somebody.
 const storming=(s,e,tight,over)=>{
  const done=s.board.clear,who=over.length>1?'Your crew are':over[0]+' is'
- return '<div class="nv-clash nv-storm"><small>'+esc(e?.name||'')+' &nbsp; · &nbsp; '+(done?'nobody left to argue':'they have not given up')+'</small><h2>'+(!tight?'Haul her in!':done?'She is waiting for you':over.length?esc(who)+' over there':'The hooks hold')+'</h2>'+
+ return '<div class="nv-clash nv-storm"><small>'+esc(e?.name||'')+' &nbsp; · &nbsp; '+(done?'nobody left to argue':'they have not given up')+'</small><h2>'+(!tight?'Haul her in!':done?'She is waiting for you':s.board.duel&&e?.skipper?esc(e.skipper)+' holds the deck':over.length?esc(who)+' over there':'The hooks hold')+'</h2>'+
  '<div>'+button('storm',(pad.on?cap('A'):key('E'))+(over.length?' After them':' Over the rail'),tight?'nv-gold':'nv-idle')+(done||over.length||s.board.duel?'':button('marines',(pad.on?cap('X'):key('Q'))+' Send the marines'))+'</div>'+(over.length?'':button('cut',(pad.on?cap('B'):key('Esc'))+' Cut loose','nv-link'))+'</div>'
 }
 export function boarding(s,e,now,tight,over=[]){

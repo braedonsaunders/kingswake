@@ -317,7 +317,8 @@ export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mi
 }
 if(import.meta.main){
  const {N,GEAR,PLAY}=process.env
- const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
+ // Trials with no damage or kill have their own interaction tests.
+ const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift&&!dens[k].work)
  for(const kind of names)for(const n of N?[+N]:[1,2]){
   for(const top of GEAR?[GEAR==='top']:[false,true])for(const careful of PLAY?[PLAY==='read']:[true,false]){
    try{play(kind,n,top,careful,(wingHunt(kind)||['longcarry','redthroat'].includes(kind))&&GEAR==='starter',{level:GEAR==='four'?4:undefined,delay:+process.env.DELAY||100,mistakes:+process.env.MISS||0})}

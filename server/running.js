@@ -1,4 +1,4 @@
-import {clandestine} from './customs.js'
+import {clandestine,closePocket} from './customs.js'
 import {illicit} from '../shared/tradeGoods.js'
 import {crowns} from '../shared/purse.js'
 import {hold,pay,give} from './goods.js'
@@ -10,10 +10,6 @@ import {runFor,premium} from '../shared/running.js'
 import {inspection} from '../shared/shoal.js'
 import {rankOf} from '../shared/orders.js'
 
-function close(s){
- if(s.pocket.dark)delete s.unlit
- delete s.pocket
-}
 function inspector(world,s){
  let hand=null,d=225
  for(const a of world.atlas.ports){
@@ -21,7 +17,7 @@ function inspector(world,s){
   if(r<d){hand=a;d=r}
  }
  for(const a of world.w.fleet.enemies){
-  if(!a.hunt||a.hp<=0||a.lock)continue
+  if(a.battle||!a.hunt&&(!a.warrant||a.quarry!==s.id||a.withdraw)||a.hp<=0||a.lock)continue
   const r=range(a,s)
   if(r<d&&r<165){hand=a;d=r}
  }
@@ -29,7 +25,7 @@ function inspector(world,s){
 }
 function seize(world,p){
  const s=p.ship,lot=s.pocket
- close(s)
+ closePocket(s)
  wanted(world,p,1,'smuggling')
  world.msg('Seized · '+lot.n+' '+runFor(lot.key).name.toLowerCase()+'. The rest of the hold is yours.','bell',p.id)
 }
@@ -37,6 +33,19 @@ export function runCargo(world,p,action){
  const {w}=world,s=p.ship,r=rankOf(p,'shoalwalkers'),lot=s.pocket
  if(!s.active||s.hp<=0||s.board||p.mate||p.own||p.travel||s.lift||s.ballast)return
  const say=line=>world.msg(line,'cargo',p.id)
+ // Every hunted captain can close the lamps, cargo or no cargo.
+ if(action==='dark'&&(p.justice?.level||s.shutters||lot&&Math.abs(s.speed)<2.4)){
+  if(s.unlit&&!s.shutters&&!lot?.dark)return say('Another hand has the shutters.')
+  if(s.unlit){
+   if(lot)delete lot.dark
+   delete s.shutters;delete s.unlit
+  }else{
+   if(lot)lot.dark=true
+   else s.shutters=true
+   s.unlit=true
+  }
+  return say(s.unlit?'Light out.':'Light showing.')
+ }
  if(Math.abs(s.speed)>=2.4)return say('Ease below 5 mph to open the floor or speak to the watch.')
  if(illicit(lot?.key)||typeof action==='string'&&(action.includes(':')||action==='lift'))return clandestine(world,p,action)
  if(!lot){
@@ -49,11 +58,6 @@ export function runCargo(world,p,action){
   return say(run.name+' under the boards. Take it to '+run.buyer+'.')
  }
  const run=runFor(lot.key)
- if(action==='dark'){
-  if(s.unlit&&!lot.dark)return say('Another hand has the shutters.')
-  if(lot.dark){delete lot.dark;delete s.unlit}else lot.dark=s.unlit=true
-  return say(s.unlit?'Light out.':'Light showing.')
- }
  if(lot.hail){
   const hand=inspector(world,s)
   if(!hand)return
@@ -70,7 +74,7 @@ export function runCargo(world,p,action){
  if(action==='open'){
   // The reserved space is available again inside this single transaction.
   if(!give(hold({...s,pocket:null}),{[lot.key]:lot.n}))return say('Make room in the hold first.')
-  close(s)
+  closePocket(s)
   return say('Seal broken. Ordinary freight again.')
  }
  if(action==='sell'&&r&&range(run,s)<=74){
@@ -78,7 +82,7 @@ export function runCargo(world,p,action){
   if(!paid)return
   const gold=premium(paid,w,p)
   give(p,{gold})
-  close(s)
+  closePocket(s)
   return say(run.buyer+' · '+crowns(gold)+' under the seat.')
  }
 }

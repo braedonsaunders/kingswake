@@ -14,7 +14,7 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
  for(const {port,lots} of towns){
   if(port.people.length!==7)continue
   const original={...port,people:port.people.slice(0,4)}
-  for(const p of lots)if(p.type==='house'&&p.inside&&!p.shop?.people){
+  for(const p of lots)if(p.type==='house'&&p.inside&&!p.shop?.people&&!p.shop?.bank){
    assert.equal(quarter(port,p.x,p.z),quarter(original,p.x,p.z),port.id+' '+(p.shop?.kind||p.use))
   }
  }

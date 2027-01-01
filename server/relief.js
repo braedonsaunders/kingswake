@@ -1,3 +1,5 @@
+import {bearingIce,iceHeight} from '../shared/ice.js'
+import {refuge} from '../shared/encounters.js'
 import {watchHp} from '../shared/justice.js'
 import {precinct} from '../shared/lawPlaces.js'
 // Sheltered entrances in street coordinates. A cart, a counter and the
@@ -105,6 +107,12 @@ export function ride(w,p,now){
   if(now<call.due||!p.travel||p.travel.deck||w.still.has(p.id))return
   const port=w.atlas.ports.find(o=>o.id===j.port)||w.atlas.nearest(call.x,call.z)
   const d=precinct(w.atlas,{id:key,port,kind:'patrol',x:call.x,z:call.z,r:40})
+  const ice=bearingIce(w.atlas,call.x,call.z)
+  if(ice){
+   const land=d.ground,blocked=d.blocked
+   d.ground=(x,z)=>bearingIce(w.atlas,x,z)?iceHeight:land(x,z)
+   d.blocked=(x,z)=>!bearingIce(w.atlas,x,z)&&blocked(x,z)
+  }
   const home=Math.atan2(port.landX-call.x,port.landZ-call.z),spot=(a,r)=>({x:call.x+sin(a)*r,z:call.z+cos(a)*r})
   const dry=(a,r)=>{for(let k=4;k<=r;k+=4){const t=spot(a,k);if(!(d.ground(t.x,t.z)>.05)||d.blocked(t.x,t.z)&&k>r-12)return false}return true}
   let from
@@ -112,22 +120,22 @@ export function ride(w,p,now){
   for(const r of [190,150,105]){
    for(let i=0;i<16&&!from;i++){
     const a=home+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8
-    if(dry(a,r)&&observers(w).every(q=>hidden(d,q,{...spot(a,r),u:sin(a)*r,v:cos(a)*r,y:d.ground(spot(a,r).x,spot(a,r).z)},100)))from={a,r}
+    if(!refuge(w,spot(a,r))&&dry(a,r)&&observers(w).every(q=>hidden(d,q,{...spot(a,r),u:sin(a)*r,v:cos(a)*r,y:d.ground(spot(a,r).x,spot(a,r).z)},100)))from={a,r}
    }
    if(from)break
   }
   if(!from){call.due=now+10;return}
-  post={d,w,step:{},gate:{x:call.x,z:call.z},hunts:new Map(),guards:[],people:[],targets:[],strength:3,patrol:true,quiet:Infinity}
+  post={d,w,ice,step:{},gate:{x:call.x,z:call.z},hunts:new Map(),guards:[],people:[],targets:[],strength:3,patrol:true,quiet:Infinity}
   for(let i=0;i<3;i++){
    const at=spot(from.a+(i-1)*.022,from.r+i%2*3),y=d.ground(at.x,at.z),here={x:at.x,y,z:at.z}
    post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:watchHp(),hp:watchHp(),path:[here],leg:0,...here,
-    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,hurry:true,target:p.id,next:now+1,arrival:now})
+    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:ice||i?undefined:'pistol',flank:i%2?1:-1,officer:!i,hurry:true,target:p.id,next:now+1,arrival:now})
   }
   w.watch.posts.set(key,post)
   const q=p.travel,near=Math.hypot(q.x-call.x,q.z-call.z)<150?q:call
   post.hunts.set(p.id,{x:near.x,y:d.ground(near.x,near.z),z:near.z,seen:now,look:p.look,started:now})
   j.pursuit=true;j.seen=now;j.grace=now+4
-  w.msg('Shouting in the trees. A patrol from '+port.name+' has found the trail.','toll',p.id)
+  w.msg((ice?'Boots on the ice. A patrol from ':'Shouting in the trees. A patrol from ')+port.name+' has found the trail.','toll',p.id)
  }
  post.people.push(p)
 }

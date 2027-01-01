@@ -14,7 +14,7 @@ import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
- for(const [kind,a] of Object.entries(dens))if(!a.ice&&hypot(q.x-a.x,q.z-a.z)<(kind==='galebreaker'?3900:620)&&(!a.deep||!isCurtain())){
+ for(const [kind,a] of Object.entries(dens))if(!a.ice&&(!a.work||a.kind)&&hypot(q.x-a.x,q.z-a.z)<(kind==='galebreaker'?3900:620)&&(!a.deep||!isCurtain())){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k==='barkback'?'quarrywarden':k)
    if(!p.ready)bump('beast:'+(k==='barkback'?'quarrywarden':k),PRI.FIRST)

@@ -68,7 +68,7 @@ export function hoist(world,p,id){
 // it takes the lookout to judge whether this is worth a chase.
 export function passes(world,e,p){
  const s=p?.ship
- if(!flying(s)||e.contract||e.testing||e.lock||e.hunt==='warden'||e.company===5||
+ if(!flying(s)||e.contract||e.testing||e.lock||e.hunt==='warden'||e.company===5&&!e.warrant||
     e.hitAt>world.w.time-30||e.aimAt>world.w.time)return false
  const look=believe(world,e,p)
  if(!look.flag)return false

@@ -1,11 +1,12 @@
 import {slipOf} from '../shared/skiffs.js'
 import {hasPrint} from '../shared/slipPatterns.js'
 import {traceAt,atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
-import {slip,testBoat,hullStage,spareNote} from '../shared/longSlip.js'
+import {planks,slip,testBoat,hullStage,spareNote} from '../shared/longSlip.js'
 import {frozenFields} from '../shared/season.js'
 import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
+import {watchFire} from './firstFire.js'
 import {westBook,openWarren} from './westWaters.js'
 import {giveFlag} from './colours.js'
 import {dens} from '../shared/greatBeasts.js'
@@ -86,13 +87,17 @@ export function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
 export function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
+ // A later subscription adds to the same yard, even when another
+ // family installed the first pattern and chose the other payment.
+ if(key==='sunday.launch')world.w.province.sites.state['long-slip.'+end]=true
  if(change.sunday&&store.changes[key])return
+ if(key==='sunday.feet')world.w.province.sites.state[planks]=true
  store.changes[key]={...(typeof change==='object'?change:{value:change}),place,by,end}
  if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
 
 export function initJobs(world){
- setTowns(world.atlas)
+ setTowns(world.atlas,world.w)
  storeOf(world.w)
  world.jobs={active:new Map()}
 }
@@ -108,6 +113,10 @@ export function joinJobs(world,p,fresh=false){
    for(const id of ['corkwater.line','haddo.light'])if(!book.done[id]){book.done[id]=1;book.rev++}
    break
   }
+ }
+ // Anyone already past the White Stair made the crossing in the old book.
+ if(book.done['white.stair']&&(book.open['pine.lock']||book.done['pine.lock']||book.open['crown.keys']||book.done['crown.keys'])){
+  for(const id of ['stair.roll','stair.tow'])if(!book.done[id]&&!book.open[id]){book.done[id]=1;book.rev++}
  }
  if(book.done['still.boat'])delete p.shipless
  if(!Object.keys(book.open).some(id=>jobById(id)?.main)){
@@ -398,6 +407,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   const compact={}
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
+  if(id==='stair.tow')compact.castOff=leader.jobs.done[id].castOff
   if(ally.jobs.open[id]?.service)compact.service=true
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   westernEnding(ab,id,compact)
@@ -431,6 +441,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  const changes=flat.changes||job.changes
  if(changes)recordChange(world,id,changes,job._place,p.name,flat.end||'')
  const compact={}
+ if(id==='stair.tow')compact.castOff=world.w.time
  if(rec.b?.length)compact.b=[...rec.b]
  if(rec.service)compact.service=true
  if(rec.routes)compact.routes=rec.routes
@@ -467,6 +478,9 @@ function followOn(world,p,job,tracked){
   return
  }
  if(job.id==='oak.stone')openWarren(world,p)
+ // A lead never closes the old route, even in an unfinished book.
+ if(job.onward)begin(world,p,job.onward,!tracked)
+ if(job.id==='kiln.bricks')begin(world,p,'ash.nail',!tracked)
  if(!job.next)return
  const b=p.jobs
  let id=job.next
@@ -519,14 +533,26 @@ function abreast(world,p,id,rec,step){
  return beside(world,p,85).filter(o=>{
   const r=o.jobs?.open?.[id]
   if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
+  if(r.fire)return false
   if(id==='corkwater.line'&&rec.s===5&&r.supper!==3)return false
   // A berth in the same skiff, or both hands at the same pillow. The
   // other pillow is only 36 metres away, inside the usual sharing radius.
+  if(step.onSunday)return o.travel?.rideSite?.id==='sunday'&&readJob(id,o.jobs)?.step===step
   if(step.work){
    // One may handle both signals or a companion can take the second.
    // Only witnesses at the same task share progress. Answers stay personal.
    const q=o.travel
-   return q&&!q.row&&!q.swim&&!q.ride&&!q.deck&&locateJob(readJob(id,o.jobs,true),o,world.w.time,world.w).here
+   if(!q||q.row||q.ride||q.deck||q.swim&&!step.wet)return false
+   const own=readJob(id,o.jobs,true)
+   if(step.tow){
+    // The hand on the other end can stay there. A bystander on the
+    // beach, or a crew on another sheet of ice, cannot take a turn.
+    const other=own.job.steps[own.index+(own.index%2?-1:1)]
+    const target=stepTarget(own,world.w.time,world.w,o.id)
+    const turn=stepTarget({...own,step:other},world.w.time,world.w,o.id)
+    return !q.swim&&(distance(q,target)<=target.r||distance(q,turn)<=turn.r)
+   }
+   return (!step.wet||!p.travel.swim||q.swim&&q.depth>=1.05)&&locateJob(own,o,world.w.time,world.w).here
   }
   if(id==='carry.cradle'){
    if(!o.travel||o.travel.swim||o.travel.row!==p.travel?.row)return false
@@ -808,7 +834,7 @@ export function jobAction(world,p,a){
 
  const rec=book.open[id]
  if(!rec)return
- const entry=readJob(id,book,true)
+ const entry=readJob(id,book,!(id==='white.stair'&&rec.s===2&&!a.cook))
  const step=entry?.step
  if(!step)return
 
@@ -817,8 +843,11 @@ export function jobAction(world,p,a){
   ;(rec.routes??={})[rec.s+1]='yielded'
   return advance(world,p,id,book,rec,step)
  }
- if(step.work&&(!p.travel||p.travel.row||p.travel.swim||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
+ if(step.wet&&!stepTarget(entry,w.time,w,p.id)?.ice&&!(p.travel?.swim&&p.travel.depth>=1.05))return fail('Dive down to the mark.')
+ if(step.work&&(!p.travel||p.travel.row||p.travel.swim&&!step.wet||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
 
+ if(step.post&&p.travel?.floatPost!==step.post&&!stepTarget(entry,w.time,w,p.id)?.ice)
+  return fail('Anchor alongside and cross the plank.')
  if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
  if(op==='relaunch'&&step.row&&job.order==='wakewrights'){
@@ -866,7 +895,7 @@ export function jobAction(world,p,a){
   }
   if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
    return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
-  if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
+  if(p.travel?p.travel.swim&&!step.wet:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
   if(job.order==='wakewrights'){
@@ -1096,10 +1125,16 @@ export function tickJobs(world){
  for(const p of world.active.values()){
   const book=p.jobs
   if(!book?.open)continue
+  if(book.open['oak.stone'])watchFire(world,p)
   for(const [id,rec] of Object.entries(book.open)){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   if(id==='sunday.weight'&&rec.s===5&&p.travel&&hypot(p.travel.x-slip.x+8.2,p.travel.z-slip.z-84)<9){
+    const state=w.province.sites.state
+    if(!(state['long-slip.witness']?.until>w.time+3))state['long-slip.witness']={who:rec.b[0]?'kee':'doss',until:w.time+10}
+   }
+   if(step.fire)continue
    if(id==='sunday.proof'&&rec.s>=3&&rec.s<=5&&p.travel&&hypot(p.travel.x-slip.x-testBoat.x,p.travel.z-slip.z-testBoat.z)<12){
     const state=w.province.sites.state
     if(!(state['long-slip.proof']>w.time+3))state['long-slip.proof']=w.time+10
@@ -1123,7 +1158,7 @@ export function tickJobs(world){
      if(frozenFields(viewOf(world,p)?.w||w))return true
      if(step.trace){
       const f=w.fleet,r=f.hunts?.[step.trace]
-      return !!(r?.lost?.[0]&&!f.wrecks.some(o=>o.pattern===step.trace&&o.until>w.time)||step.trace==='match'&&w.factions?.cinder?.gone)
+      return !!(r?.lost?.[0]&&!f.wrecks.some(o=>o.pattern===step.trace&&o.until>w.time)||step.trace==='match'&&w.factions?.cinder?.gone||step.trace==='tongs'&&w.factions?.chain?.gone)
      }
     }
     if(step.ship)return iceState(world.atlas)?.level>.3

@@ -53,6 +53,7 @@ export function makePad(g,h){
  // --- the wheel
  const key=(name,icon,code,note='')=>({name,note,icon:signs[icon],code})
  const ashore=()=>[
+  ...(g.p.companion?[key(g.p.companion.wait?'Call dog':'Wait here','orders','Backslash','Whistle to your dog')]:[]),
   key('Ship','ship','KeyN','Shipyard and boarding'),key('Recall ship','orders','fleet','Choose a ship to sail here'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
   ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Inventory','gear','KeyI'),
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[]),
@@ -85,13 +86,15 @@ export function makePad(g,h){
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(bowLike(tool)||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
-  if(p.awakened&&!swim&&!glass&&!g.galley?.steering()){
+  if(p.awakened&&!g.walker?.ride&&!swim&&!glass&&!g.galley?.steering()){
    if(pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
    if(pad.held('next')>195&&!heldCast){pad.take('next');g.quick.cast();heldCast=true}
    if(!pad.down('next'))heldCast=false
   }
   if(g.walker?.ride){
    out.attack=out.guard=false
+   if(pad.hit('prev'))g.transport.stoke()
+   if(pad.hit('next'))g.transport.swivel()
    if(pad.hit('wheel'))g.transport.service()
    if(pad.hit('scope'))g.transport.view()
    if(pad.hit('interact'))h.press('KeyE')
@@ -131,7 +134,7 @@ export function makePad(g,h){
    if(pad.held('food')>=300){pad.take('food');g.mineStroke();pad.rumble(.1,.25,50)}
    else if(pad.tap('food',300))h.press('KeyR')
   }else if(pad.hit('food'))h.press('KeyQ')
-  if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
+  if(pad.hit('map'))h.press(p.justice?.fine?'KeyP':spade?'BracketLeft':'KeyM')
   if(p.justice?.pursuit?pad.tap('quests',300):pad.hit('quests'))h.press(spade?'BracketRight':'KeyL')
   if(pad.hit('survey'))h.press('KeyB')
   if(pad.tap('wheel'))h.press('KeyY')

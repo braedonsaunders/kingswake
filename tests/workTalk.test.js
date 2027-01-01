@@ -66,7 +66,7 @@ test('the dialogue pages belong to the resident, keeper or officer who speaks th
  }
  all(officerVoice({origin:'Chain'}),'human',null,'crew')
  assert.equal(questions.size,54)
- assert.deepEqual([residents,keepers,crew],[54,107,42])
+ assert.deepEqual([residents,keepers,crew],[54,110,42])
 })
 test('all 28 meetings have an answer and a follow-up, including after a past deed',()=>{
  const distinct=new Set()

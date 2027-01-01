@@ -11,7 +11,8 @@ import {placeAt,ranks} from '../shared/places.js'
 import {siteById,siteAt,reachMark,markAt,sites,toLocal} from '../shared/sites.js'
 import {buildingSpec} from '../shared/settle/kit.js'
 import {shopHours} from '../shared/shops.js'
-import {wanted} from './justice.js'
+import {wanted,jurisdiction,clear} from './justice.js'
+import {peopleNear,witnesses} from './citizens.js'
 import {newItem,initKit} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
 import {herdById,roam,perchHeight,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
@@ -82,7 +83,9 @@ function forceDoor(world,p,site,mark){
  world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,sound:'wood',n})
  if(n<4)return world.msg(n===1?'The door holds. Hit it again.':n===2?'The frame is cracking.':'Once more.','',p.id)
  all.delete(key);(book.forced??={})[key]=Math.round(w.time+((80-w.time%2400)+2400)%2400)
- world.msg('The door is broken open.','',p.id);wanted(world,p,1,'burglary')
+ world.msg('The door is broken open.','',p.id)
+ const d=jurisdiction(world,p.travel),near=peopleNear(world,p.travel,26)
+ if(witnesses(world,p,p.travel,d,[...near,...world.w.province.justice.guards],clear))wanted(world,p,1,'burglary')
 }
 export function tickPlaces(world){
  walkAdmirers(world)

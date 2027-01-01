@@ -1,3 +1,4 @@
+import {falseLight,targetOf,prizeShot,seaPrizes} from '../shared/seaPrizes.js'
 import {settlementBearings,settlementBadge} from './chartSettlements.js'
 import {gunAt,silent} from '../shared/harbourBattery.js'
 import {fort,emplacements,across,inland} from '../shared/islandFort.js'
@@ -60,6 +61,11 @@ export function targetAt(camera,s,mouse,enemies,game){
   const d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
   const r=clamp(h.L*innerHeight/(range(q,s)+20)*.5,36,118)
   if(p.visible&&d<r&&d<best){pick=q;best=d}
+ }
+ const float=game?.w?.fleet&&prizeShot(game.w.fleet,s,game.w.time)
+ if(float&&!float.hull){
+  const p=xy(float,1,camera),d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
+  if(p.visible&&d<42&&d<best){pick=null;best=d;point.x=float.x;point.z=float.z}
  }
  if(game)for(const port of game.shore.ports){
   if(range(port,s)>480||silent(game.w.fleet.batteries?.[port.id],game.w.time))continue
@@ -200,6 +206,26 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(extra)extra(p.x,up)
  }
  const f=game.w.fleet
+ const sounding=s.sounding?.until>game.w.time&&!privateIce(game)
+ if(sounding){
+  if(s.sounding.at)marker(s.sounding.at,.58,cyan,'Open track')
+  for(const o of f.enemies)if((o.iced||o.hunt==='ox'&&o.unlit)&&range(s,o)<740)marker(o,1.5,cyan,'Hull under ice')
+ }
+ if(s.birdUntil>game.w.time)for(const o of f.enemies)if(o.hp>0&&range(s,o)<1900&&!o.unlit&&!o.iced)marker(o,20,cyan,'Lookout · '+o.name+' · '+distanceLabel(range(s,o)))
+ const wakes=s.wakesUntil>game.w.time&&!privateIce(game)
+ if(wakes){
+  for(const q of Object.values(game.w.province.tracks||{}))if(q.den&&q.hp>0&&q.y<=0&&range(s,q)<740)marker(q,.38,cyan,'Under the wake  ·  '+distanceLabel(range(s,q)))
+  for(const q of f.enemies)if(q.speed>1&&range(s,q)<740){
+   // The outline catches light in the fog, but a false lamp leaves no track.
+   const stern=specs(q).L*.49
+   for(const side of [-1,1])for(let j=0;j<6;j++){
+    const d=4*j
+    const a=xy(offset(q,side*(2+d*.26),stern+d),.38,camera)
+    const b=xy(offset(q,side*(2.68+d*.26),stern+d+2.6),.38,camera)
+    if(a.visible&&b.visible)line(a.x,a.y,b.x,b.y,cyan,2)
+   }
+  }
+ }
  const {shoal,reading}=s.spotted||{}
  if(reading)marker(reading,1,reading.least<.8?gold:cyan,(reading.least<.8?'Shoal':'Deep water')+'  ·  '+distanceLabel(range(s,reading)))
  // The helmsman can turn into a new shoal while a sounding is still up.
@@ -219,6 +245,35 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
     join=p.visible
    }
    c.strokeStyle=d<=grapple?cyan:gold;c.lineWidth=2.4;c.setLineDash([10,6]);c.stroke();c.restore()
+  }
+  const t=game.w.time,wake=wakes
+  if(wake&&d<740&&e.speed>1)marker(offset(e,0,eh.L*.5+5),.4,cyan,'Wake  ·  '+distanceLabel(d))
+  if(e.ruse?.hands?.includes(s.id)&&!e.ruse.broken&&d<620){
+   const q=e.ruse,night=e.hunt==='night',{at,open,remaining}=targetOf(f,e,t)
+   if(e.hunt==='ox'&&e.unlit){
+    if(e.aimAt>t)for(const a of q.bubbles||[])if(a.id===s.id)marker(a,.4,red,'Horns · '+remaining+' s')
+    continue
+   }
+   if(e.hunt==='bellows'&&e.aimAt>t)for(const spot of q.falls||[])if(spot.id===s.id)marker(spot,.5,red,'Mortar · '+remaining+' s')
+   if(e.hunt==='match')for(const o of q.fires)if(range(o,s)<60)marker(o,1.2,red,'Pitch')
+   if(night){
+    for(const a of q.fires)if(range(s,a)<85)marker(a,1.4,red,'Burning oil')
+    if(!open&&!wake){
+     for(let i=0;i<3;i++)marker(falseLight(e,t,i),3,gold,'Lantern')
+     marker(e,4,gold,'Lantern')
+     continue
+    }
+   }
+   const hint=seaPrizes[e.hunt].ship?targetOf(f,e,t).text:night?q.stage===1?q.left?'Fire float':'Last cage':!q.left?'Bell rope':'Wick’s Lantern':
+    q.stage===1&&!q.left?'Hatches':!q.stage&&!q.left?'Pincer’s key':at.name
+   if(open&&(!q.left||q.scored[s.id]!==q.pass)){
+    marker(at,at.hull?12:2,gold,hint+'  ·  '+remaining+' s')
+    if(at===e)continue
+   }
+  }
+  if(e.ruse?.lead){
+   const lead=f.enemies.find(o=>o.id===e.ruse.lead)
+   if(lead?.ruse?.hands?.includes(s.id)&&lead.ruse.openUntil>t&&targetOf(f,lead,t).at===e&&(!lead.ruse.left||lead.ruse.scored[s.id]!==lead.ruse.pass))continue
   }
   const spotted=s.spotted?.ship===e.id
   marker(e,(eh.masts[0]?.[1]??2)+2,spotted?cyan:red,e.name,(x,y)=>{

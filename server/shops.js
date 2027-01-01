@@ -1,4 +1,8 @@
-import {crowns} from '../shared/purse.js'
+import {bankAction} from './banking.js'
+import {earn} from '../shared/regard.js'
+import {household,peoples} from '../shared/peoples.js'
+import {banks,barRate} from '../shared/banking.js'
+import {crowns,fromSilver,amountOf} from '../shared/purse.js'
 import {counterReply} from '../shared/orcCounter.js'
 import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
@@ -7,9 +11,9 @@ import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
 import {raiseAlarm,fireBack} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
-import {barter,pack,good,move} from './goods.js'
+import {exchange,pay,barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
-import {fits} from '../shared/goods.js'
+import {fits,pouch} from '../shared/goods.js'
 import {stowable,hasGear} from '../shared/equipment.js'
 import {newItem} from '../shared/kit.js'
 import {vendorsOf,absent,townKey} from '../shared/citizens.js'
@@ -24,6 +28,7 @@ export function books(w,s){
  if(day!==book.day)Object.assign(book,{day,sold:{}})
  return book
 }
+const bankIds=Object.keys(banks).map(place=>place+'.bank')
 const alarms=new WeakMap()
 const raised=p=>p.aim&&isGun(p.tool)&&hasGear(p,p.tool)&&loaded(p)&&!p.reload
 function holdUp(world,p,town,s,c,key,reply){
@@ -58,12 +63,52 @@ export function shopAction(world,p,a){
  const shelf=a.op==='buy'&&s.displays.find(d=>d.k===a.k&&Math.hypot(x-d.x,z-d.z)<6.5)
  const rob=a.op==='rob'
  const target=rob&&raised(p)&&threatened(here,town,q)
- if(rob&&!target)return
+ if(rob&&(!target||s.bank))return
  if(!shelf&&!c&&!target)return world.msg('Come up to the counter.','',p.id)
  const seller=target||s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
  const keeper=seller.key??townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper))
  if(absent(w,keeper))return world.msg('The keeper is away.','',p.id)
  const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:counterReply(seller.keeper.name,line)||seller.keeper.lines[line],text})
+ if(['deposit','withdraw','donate'].includes(a.op)){
+  if(s.bank&&c&&seller===c)bankAction(world,p,s,a)
+  return
+ }
+ if(a.op==='weigh'||a.op==='redeem'||a.op==='sellBar'){
+  const k=a.k,rate=barRate(s,k)
+  if(!rate||!c||seller!==c)return
+  if(!p.goods[k])return s.bank?reply(8):undefined
+  const gold=amountOf(fromSilver(rate)),book=books(w,s)
+  if(!s.bank){
+   if(a.op!=='sellBar')return
+   if(!barter([pack(p)],{[k]:1},{gold},{coins:book,goods:{},limit:Infinity}))return world.msg('The till is short.','',p.id)
+   return reply(7,'Received '+crowns(gold))
+  }
+  const scale=book.scale,held=scale?.until>w.time
+  if(a.op==='weigh'){
+   if(held&&scale.by!==p.id)return world.msg('Someone else has a bar on the scale.','',p.id)
+   book.scale={by:p.id,k,at:w.time,until:w.time+40,id:++w.serial}
+   return reply(5,'Redeem for '+crowns(gold))
+  }
+  // The bar stays in the pack until both sides settle together. Moving
+  // it, a stale quote or another player's click cannot create a credit.
+  if(a.op!=='redeem'||!held||scale.by!==p.id||scale.k!==k||scale.id!==a.quote)return
+  if(!exchange(p,{[k]:1},{gold}))return
+  delete book.scale
+  world.msg('Received '+crowns(gold),'coin',p.id)
+  return reply(6+book.day%2,'+'+crowns(gold))
+ }
+ if(a.op==='gift'){
+  const gift=pouch(a.k)
+  if(!gift||seller!==c||s.kind==='bank'||p.pouchGifts?.[s.id+c.role])return
+  const stalls=vendorsOf(town),i=stalls.findIndex(o=>o.keeper===c.keeper)
+  const people=household(town,stalls[i],town.npc.length+town.paths.length+i+109)
+  if(p.standing?.[people]>=100)return world.msg('They already count you as kin. Keep it.','',p.id)
+  if(!pay(p,{[a.k]:1}))return
+  ;(p.pouchGifts??={})[s.id+c.role]=a.k
+  earn(p,{[people]:gift.trust})
+  world.emit({type:'pouch',only:p.id,k:a.k,gift:true})
+  return world.msg(seller.keeper.name+' accepts the gift · '+peoples[people].many+' +'+gift.trust,'',p.id)
+ }
  if(rob)return holdUp(world,p,town,s,target,keeper,reply)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){
@@ -188,7 +233,15 @@ export function tickShops(world){
  const {w}=world
  const pending=alarms.get(world)
  if(pending?.length)alarms.set(world,pending.filter(f=>f()))
- if(world.beats%10||!shopHours(w.time))return
+ if(world.beats%10)return
+ for(const id of bankIds){
+  const book=w.shops?.[id],scale=book?.scale
+  if(!scale)continue
+  const p=world.active.get(scale.by),q=p?.travel
+  const here=q&&shopAt(townAt(world.atlas,q.x,q.z),q)
+  if(!here||here.s.id!==id||!p.goods[scale.k]||!openShop(w,here.s)||scale.until<=w.time||!counterAt(here.s,here.x,here.z))delete book.scale
+ }
+ if(!shopHours(w.time))return
  const seen=new Set()
  for(const p of world.active.values()){
   const q=p.travel,d=q&&townAt(world.atlas,q.x,q.z)

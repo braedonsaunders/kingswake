@@ -1,3 +1,5 @@
+import {slip,deckY,passage,sundayAt} from '../longSlip.js'
+import {movingToWorld} from '../movingSites.js'
 import {roadsideReplies} from './roadTalk.js'
 import {milkCarts} from './verner.js'
 import {mistHookCycle} from '../mistHook.js'
@@ -1595,8 +1597,31 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
- if(site.id==='long-slip'&&person.id==='kee'&&w?.province?.sites?.state?.['long-slip.proof']>time)
-  return {x:-14.5,z:76.02,y:.32,elevated:true,a:Math.PI,indoors:false,moving:false,hidden:false,pose:'gaze',act:'holds the red boat steady'}
+ if(site.id==='long-slip'&&w){
+  const state=w.province?.sites?.state,run=state?.[passage]
+  const witness=state?.['long-slip.witness']
+  if(witness?.until>time&&person.id===witness.who)
+   return {x:-8.6,z:85.25,y:-1.2,elevated:true,a:-2.5,indoors:false,moving:false,hidden:false,pose:'gaze',act:'has a hand on the last shore'}
+  if(person.id==='kee'&&run?.helm!=null){
+   const pose=sundayAt(time,w)
+   if(pose.ready){
+    const q=movingToWorld(6.34,-1.69,pose)
+    return {x:q.x-slip.x,z:q.z-slip.z,y:deckY+pose.y,elevated:true,a:1.17-pose.yaw,indoors:false,moving:false,hidden:false,pose:'gaze',act:'takes up the free end'}
+   }
+  }
+  const hour=hourOf(time)
+  if(person.id==='kee'&&state?.['long-slip.proof']>time)
+   return {x:-14.5,z:76.02,y:.32,elevated:true,a:Math.PI,indoors:false,moving:false,hidden:false,pose:'gaze',act:'holds the red boat steady'}
+  if((state?.['long-slip.pennies']||state?.['long-slip.hands'])&&person.id==='kee'&&hour>=5&&hour<9)
+   return {x:4.8,z:32,y:.68,elevated:true,a:1.57,indoors:false,moving:false,hidden:false,pose:'angle',act:'fishes before breakfast'}
+  if(state?.['long-slip.hands']&&hour>=8&&hour<11){
+   const watch={may:[-5.57,21,'tally','books'],pipet:[-8.46,22,'sweep','broom'],loam:[-6.94,18.7,'hammer','hammer']}[person.id]
+   if(watch){
+    const [x,z,pose,tool]=watch
+    return {x,z,y:1.1,elevated:true,a:Math.atan2(-7-x,20.1-z),indoors:false,moving:false,hidden:false,pose,tool,act:'works a household’s day for Sunday'}
+   }
+  }
+ }
  const meet=site.settle?.gathering,changes=w?.province?.jobs?.changes
  if(meet&&changes?.[meet.start]){
   const result=changes[meet.end],hour=hourOf(time)

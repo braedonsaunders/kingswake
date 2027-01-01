@@ -1,3 +1,4 @@
+import {tackle} from './iceHoist.js'
 import {form,lowerDeck} from '../shared/hullDeck.js'
 import {on,picture,rug} from './prints.js'
 import {crateSize} from '../shared/goods.js'
@@ -15,9 +16,10 @@ const stamp=f=>f.id+'/'+f.rev+(f.rack?'/'+Object.keys(f.rack).join('.'):'')
 // Batch the two exposed levels together in hull space. No transforms or
 // material builds per piece as the ship pitches or changes course.
 export function deckFittings(root,hull,palette){
- const shape=form(hull)
+ const shape=form(hull),yard=tackle(root,hull)
  let batch,key=''
  return (s,far)=>{
+  yard(s,far)
   if(batch)batch.visible=batch.matrixWorldAutoUpdate=far<145
   if(far>=145||!batch&&!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
   const a=s.deckFurniture||[],b=s.quarterFurniture||[]

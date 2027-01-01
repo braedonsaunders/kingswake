@@ -1,3 +1,4 @@
+import {district} from '../shared/streets.js'
 import {crowns} from '../shared/purse.js'
 import {meeting} from '../shared/rook.js'
 import {bowLike} from '../shared/weapons.js'
@@ -17,15 +18,18 @@ import {muster,reinforce,ride} from './relief.js'
 import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
-import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant,escalate} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
+import {isNight} from '../shared/talk.js'
+import {rankOf as orderRank} from '../shared/orders.js'
 import {pay as debit} from './goods.js'
 import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {DAY} from '../shared/holds.js'
-import {armed,heft,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {bearingIce} from '../shared/ice.js'
+import {refuge} from '../shared/encounters.js'
+import {watchDesk,bribePrice,pastChain,territory,armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
@@ -74,7 +78,8 @@ function help(w,p,a){
   w.msg(p.name+' freed you from the stocks.','success',other.id)
   return w.msg('You freed '+other.name+'.','success',p.id)
  }
- if(!j?.level||!j.fine||held(w,other)||a.fine!==j.fine)return no('The fine has changed. Check it again.')
+ if(j?.level===6)return no('Six copies. A purse cannot call them back.')
+ if(!j?.fine||held(w,other)||a.fine!==j.fine)return no('The fine has changed. Check it again.')
  if(!(p.gold>=j.fine))return no('You need '+crowns(j.fine)+' to pay this fine.')
  debit(p,{gold:j.fine});settle(w,other,d,'pay')
  w.msg('You paid '+crowns(j.fine)+' for '+other.name+'.','coin',p.id)
@@ -109,15 +114,54 @@ export function justiceAction(w,p,a){
  if(a?.op==='clock'&&Number.isFinite(a.sent))return w.emit({type:'clock',only:p.id,sent:a.sent})
  if(a?.op==='greet')return greet(w,p,a.key)
  if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
- if(!active(w,p)||!p.justice?.level||held(w,p)||!['pay','surrender'].includes(a?.op))return
- const town=jurisdiction(w,p.travel,a.op==='pay'&&!p.travel.swim&&!p.travel.row?watchMargin:0)||!p.travel.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,p.travel)<16))?.d
- if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
- if(a.op==='pay'){
-  // Holding out a purse is putting the sword away. settle sees to the hands.
-  if(!(p.gold>=p.justice.fine))return w.msg('Short of coin? Surrender to serve your sentence.','',p.id)
-  debit(p,{gold:p.justice.fine})
+ const j=p.justice,q=p.travel
+ if(!active(w,p)||!j||(!j.level&&!j.fine)||held(w,p))return
+ const op=a?.op,t=j.towns?.[j.port],six=j.level===6
+ if(!['pay','surrender','bribe','alias','burn','deed','copy'].includes(op))return
+ const say=text=>w.msg(text,'',p.id)
+ const town=jurisdiction(w,q,op==='pay'&&!q.swim&&!q.row?watchMargin:0)||!q.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,q)<16))?.d
+ if(!town||q.row||q.swim||q.deck)return say('Go ashore at the watch.')
+ if(!six&&t?.region&&territory(q).id!==t.region)return say('That watch has no claim here.')
+ if(op==='surrender'){
+  if(j.level)settle(w,p,town,op)
+  return
  }
- settle(w,p,town,a.op)
+ if(op==='pay'){
+  if(six)return say('Six copies. Get a captain’s word or a false name first.')
+  if(!(p.gold>=j.fine))return say('Short of coin? Surrender to serve your sentence.')
+  debit(p,{gold:j.fine})
+  return settle(w,p,town,op)
+ }
+ if(!t?.fine||!j.level||a.port!==j.port||a.fine!==t.fine||a.level!==t.level)return say('The entry changed. Read it again.')
+ if(armed(p))return say('Put the weapon away first.')
+ if(op==='bribe'){
+  if(six)return say('No one hand can take back six copies.')
+  if(!postOf(w,town)?.guards.some(g=>g.hp&&distance(q,g)<5&&clear(town,q,g)))return say('Find a watchman within five paces.')
+  const price=bribePrice(j)
+  if(p.gold<price)return say('You need '+crowns(price)+'.')
+  debit(p,{gold:price})
+ }else if(op==='deed'){
+  if(!t.word||six)return say('Bring a captain’s word to the watch.')
+ }else if(op==='alias'){
+  if(!orderRank(p,'shoalwalkers')&&!orderRank(p,'redwake'))return say('Join the Shoalwalkers or Redwake first.')
+  if(!isNight(w.w.time))return say('The false clerk works at night.')
+  if(six){
+   t.alias=true
+   return say('False name entered. Burn the original where it was written.')
+  }
+ }else{
+  if(!isNight(w.w.time))return say('Wait for the night watch.')
+  const at=watchDesk(town)
+  if(!at||distance(q,at)>5||abs(q.y-at.y)>3)return say('Stand by the watch post.')
+  if(op==='copy'){
+   if(!six||territory(q).id===t.region)return say('Find a copy at another landing.')
+   t.copy=true
+   return say('You have the seal. Burn the original where it was written.')
+  }
+  if(six&&(!t.word&&!t.alias&&!t.copy||territory(q).id!==t.region))return say('Bring a seal, a false name or a captain’s word to the issuing watch.')
+ }
+ const text={burn:'The page curls up. The watch calls off the hunt.',alias:'A new name in the book. The watch stands down.',deed:'A life for a debt. The watch grants a pardon.',bribe:'The watchman pockets the fine and strikes your name.'}
+ settle(w,p,town,op,text[op])
 }
 
 // The edge of the surveyed streets, not the much larger map discovery
@@ -154,16 +198,25 @@ export function breakFree(w,target){
  w.msg('Broke free of the watch!','page',p.id)
  return true
 }
-function settle(w,p,d,how){
+export function watchArrest(w,p,port){
+ const d=district(w.atlas,port)
+ delete p.yardFrom
+ p.travel={...d.spawn,pitch:0,steps:0};p.atYard=false;p.district=port.id
+ settle(w,p,d,'caught')
+ const t=Object.values(p.justice.towns||{}).find(t=>t.level===6)
+ if(t)t.nextSail=w.w.time+180
+}
+function settle(w,p,d,how,message){
  const now=w.w.time,j=p.justice,paid=how==='pay'
- const duration=paid?0:sentence(j.level)+(how==='caught'?3:0)
+ const duration=paid||message?0:sentence(j.level)+(how==='caught'?3:0)
  resetCombat(w.marches,p)
  leaveAngling(w,p)
  holdTool(p,'hands')
- p.justice={...paidOff(j),level:0,fine:0,port:d.port.id,until:now+duration,duration,
+ const copies=duration&&j.level===6
+ p.justice={...(copies?{towns:j.towns}:paidOff(j)),level:0,fine:0,port:d.port.id,until:now+duration,duration,
   record:j.record,last:j.charge,settled:now,how,town:d.port.name,assessed:j.fine}
- if(!paid)callWatch(w,p,'arrest')
- if(!paid&&d.boards){
+ if(duration)callWatch(w,p,'arrest')
+ if(duration&&d.boards){
   // Out into the square with them, and their neck through the plank.
   const b=d.boards,q=p.travel;Object.assign(q,{x:b.x+.5*sin(b.yaw),z:b.z-.5*cos(b.yaw),y:b.y,yaw:b.yaw+Math.PI,pitch:-.04,swim:false,depth:0,deck:undefined})
   p.justice.boards=true
@@ -171,13 +224,13 @@ function settle(w,p,d,how){
  for(const post of w.watch.posts.values())for(const g of post.guards){
   if(g.target===p.id)standDown(g)
  }
- if(!paid){
+ if(duration){
   p.walkAt=now+duration;p.walkCredit=0
   // Cancel client prediction, including any dodge still in progress.
   w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
  }
- w.msg(paid?'Warrant cleared  ·  '+crowns(j.fine)+' paid':
-  how==='caught'?'Taken to the stocks  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay',paid?'coin':'toll',p.id)
+ w.msg(message||copies&&'Six copies remain. Your sentence buys time.'||(paid?'Warrant cleared  ·  '+crowns(j.fine)+' paid':
+  how==='caught'?'Taken to the stocks  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay'),paid?'coin':'toll',p.id)
 }
 // Let out at the back, where there is room to stretch.
 function release(w,p){
@@ -219,15 +272,19 @@ function charge(w,p,d,crime){
  // A single heavy swing can touch two bodies. Bound escalation to one
  // count for that swing and never replace a violent offence with a lesser one.
  if(j.offenseAt===now&&j.level>=2)return
- if(!violent&&j.level)return
+ if(!violent){
+  if(j.level)return
+  const post=postOf(w,d)
+  if(!post?.guards.some(g=>g.hp&&distance(g,p.travel)<45&&sight(post,g,p.travel))&&
+    !post?.targets.some(t=>t.hp!==0&&!t.friend&&distance(t,p.travel)<26&&clear(d,t,p.travel)))return
+ }
  const first=!j.level
  // Scuffling with the watch is still two stars, however long it lasts. Put one
  // of them down and it is something else: see escalate.
  const stars=!violent?max(j.level||0,1):max(j.level||0,crime==='resist'?2:min(3,max(2,(j.level||0)+1)))
  const debt=recordOffence(w,p,id,crime,violent?crime==='resist'?10:8:3,violent?min(3,stars):1)
- j.port=id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
- j.level=stars
- j.fine=debt?.fine||j.fine
+ if(!debt)return
+ j.record=(j.record||0)+1
  j.warning=false;j.pursuit=true;j.heat=0
  j.seen=now
  j.grace=first?now+(violent?2.6:6):min(j.grace,now+.55)
@@ -238,16 +295,16 @@ function charge(w,p,d,crime){
  }
  if(p.fishing)leaveAngling(w,p)
 }
-// Something done out on the water. There is no watch there to see it, but the
-// nearest town has a runner and he is quick.
+// Only the person who saw it (a purser, a customs hand or a witness at
+// the door) calls this. A second hail is still the same search.
 export function wanted(w,p,n,crime){
+ if(!p||w.active.get(p.id)!==p)return
  const now=w.w.time,j=p.justice??={level:0,fine:0}
- if(j.level>=n&&j.offenseAt>now-90)return
- const at=p.travel||p.ship,port=(p.travel&&lawAt(w.atlas,at.x,at.z)?.port||w.atlas.nearest(at.x,at.z)).id
- const debt=recordOffence(w,p,port,crime,n>1?15:5,n)
- j.port=port;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
- j.level=max(j.level||0,n);j.fine=debt?.fine||j.fine;j.warning=false;j.heat=0
- w.msg(charges[crime]+'  ·  Every town will have heard','toll',p.id)
+ const at=p.travel||p.ship,port=(p.travel&&lawAt(w.atlas,at.x,at.z)?.port||territory(at)).id
+ if(j.port===port&&j.level>=n&&j.offenseAt>now-90)return
+ if(!recordOffence(w,p,port,crime,n>1?15:5,n))return
+ j.record=(j.record||0)+1;j.warning=false;j.heat=0
+ w.msg(charges[crime]+'  ·  '+watches[j.port].name,'toll',p.id)
 }
 // The keeper can report a robbery even on a quiet morning.
 export function raiseAlarm(w,p,d,key){
@@ -333,10 +390,11 @@ export function brandish(w,p,bow){
  station(w,d).alarm={at:point(p.travel),kind:isGun(p.tool)?'shot':'blow'}
  if(p.justice?.level)return
  const now=w.w.time,j=startWarning(w,p,d,now)
- if(j.lastSwing>now-4.5)charge(w,p,d,'threat')
+ if(!bow&&j.lastSwing>now-4.5)charge(w,p,d,'threat')
  else{
-  j.lastSwing=now;j.shock=now+2.7
-  j.heat=max(j.heat||0,watches[j.port].patience*.57)
+  if(!bow)j.lastSwing=now
+  j.shock=now+2.7
+  if(!bow)j.heat=max(j.heat||0,watches[j.port].patience*.57)
   callWatch(w,p,'warn',isGun(p.tool)?'I said stow it. I won’t ask again.':bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
  }
 }
@@ -828,20 +886,26 @@ export function prepareJustice(w){
  for(const p of w.active.values()){
   if(!p.travel||p.soar)continue
   const d=jurisdiction(w,p.travel,watchMargin)
-  if(p.justice?.level){p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null}
+  if(p.justice?.fine||p.justice?.level){
+   if(d)p.justice.desk=watchDesk(d)
+   else delete p.justice.desk
+   p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null
+  }
   if(d){station(w,d).people.push(p);if(!d.precinct)survey(d)}
   else if(p.justice?.level){
    // Somebody with blood on their hands is still wanted tomorrow, wherever they are.
    const j=p.justice
-   if(j.level>3&&!j.patrol&&!p.travel.deck&&!p.travel.swim){
-    j.patrol={due:now+90,x:p.travel.x,z:p.travel.z}
+   const open=pastChain(p)&&!p.travel.deck&&!p.travel.swim&&!refuge(w,p.travel)
+   const ice=open&&bearingIce(w.atlas,p.travel.x,p.travel.z)
+   if(open&&(j.level>3||ice)&&!j.patrol){
+    j.patrol={due:now+(ice?35:90),x:p.travel.x,z:p.travel.z}
     w.msg('A hunting party is out after you.','toll',p.id)
    }
-   if(j.patrol)ride(w,p,now)
+   if(open&&j.patrol)ride(w,p,now)
   }
   if(p.justice?.duration&&p.justice.until<=now){
    p.justice.duration=0;if(p.justice.boards)release(w,p);else{p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding}
-   w.msg('Time served  ·  Warrant cleared','success',p.id)
+   w.msg(Object.values(p.justice.towns||{}).some(t=>t.level===6)?'Time served · Six copies remain':'Time served  ·  Warrant cleared','success',p.id)
   }
   let followed=false
   for(const post of posts.values())if(post.d!==d){
@@ -912,7 +976,6 @@ export function justiceEvent(w,msg){
    const how=shotNear(post,msg.at,msg.yaw,msg.far)
    if(!how)continue
    post.alarm={at:msg.at,kind:'shot'}
-   if(how==='past')charge(w,p,post.d,'resist')
    if(p.justice?.level)pointTo(post,p,msg.at,w.w.time)
   }
  }
@@ -933,13 +996,14 @@ export function justiceEvent(w,msg){
   if(msg.kind==='ram')return {...msg,wound:t.wound,n:0,fatal:false}
   return
  }
- charge(w,p,d,'resist')
+ const answer=msg.kind!=='ram'&&!(t.target===p.id&&!p.justice?.level)
  const breaks=msg.gun||['counter','heavy','smash','head','ram'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
   // Somebody who has just got a guard up takes more than one cut to open.
   t.balance=(t.lastBlock>now-2?t.balance:t.covering>now?3:2)-1;t.lastBlock=now
   if(t.balance>0){
+   if(answer)charge(w,p,d,'resist')
    // A blade caught on a shield cannot carry into the next cut.
    const s=w.marches.combat.stances.get(p.id)
    if(s&&p.tool==='sword'){
@@ -972,45 +1036,19 @@ export function justiceEvent(w,msg){
   }
  }
  if(breaks||msg.kind==='break'){t.stun=max(t.stun||0,now+.82);t.wind=0}
- if(t.hp)callWatch(w,p,'hit')
+ const reported=answer&&(t.hp>0||witnesses(w,p,t,d,contact.list,clear))
+ if(reported)charge(w,p,d,'resist')
+ if(reported&&t.hp)callWatch(w,p,'hit')
  if(!t.hp){
   leaveLoot(w,t);t.down=now;standDown(t)
+  if(!reported)return msg
   callWatch(w,p,'fallen','Watchman down! Bring a litter!')
   p.justice.fallen=(p.justice.fallen||0)+1;escalate(w,p)
  }
  return msg
 }
-// An axe, a mallet or a spade does for a person what it does for a pine. Finds
-// whoever is standing in front of the swing. True when it has found somebody.
-export function strikeBody(w,p){
- const q=p.travel,now=w.w.time
- if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
- const d=jurisdiction(w,q)||[...w.watch.posts.values()].find(post=>post.guards.some(g=>g.hp&&distance(g,q)<4))?.d
- // Somebody at work beside a friend is at work, whatever the friend stands in
- // front of. Only a weapon is ever meant for them.
- const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t)&&!t.roadParty&&(!t.friend||t.foe))]
- let best,score=0
- for(const t of list){
-  const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)
-  if(gap(q,t)>edgeOf(p.tool,p)||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||d&&!clear(d,q,t))continue
-  const v=front*2-r;if(!best||v>score){best=t;score=v}
- }
- if(!best)return false
- w.cool.set(p.id,now+.5)
- w.emit({type:'swing',id:p.id,tool:p.tool})
- if(d)station(w,d).alarm={at:point(q),kind:'blow'}
- if(!best.id){harm(w,p,best,heft[p.tool],d,list,clear);return true}
- charge(w,p,d,'resist')
- const n=heft[p.tool],at=point(best,1.27)
- const event=kind=>w.emit({type:'combat',shore:true,kind,n:kind==='deflect'?0:n,id:p.id,enemy:best.id,at,wound:kind==='deflect'?undefined:best.wound,fatal:!best.hp})
- if(best.block&&!(best.open>now)&&cos(best.angle-facing(best,q))>0){best.braced=now+.18;event('deflect');return true}
- recoil(best,reaction(best,q,at,n,p.tool,now),now)
- best.hp=max(0,best.hp-n);best.flash=now+.17;best.open=0
- if(p.tool==='hammer'||p.tool==='pick'){best.stun=max(best.stun||0,now+.6);best.wind=0}
- if(best.hp)callWatch(w,p,'hit')
- if(!best.hp){leaveLoot(w,best);best.down=now;standDown(best);callWatch(w,p,'fallen','Watchman down! Bring a litter!');p.justice.fallen=(p.justice.fallen||0)+1;escalate(w,p)}
- event('heavy');return true
-}
+// A work stroke belongs to the ground or the building, even if somebody
+// steps across it. Only a combat contact can hurt a bystander.
 export function finishJustice(w){
  const now=w.w.time,{guards,alerts}=w.w.province.justice
  guards.length=alerts.length=0

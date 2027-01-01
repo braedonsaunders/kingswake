@@ -1,3 +1,4 @@
+import {registerMovingSite} from './movingSites.js'
 // The crown lies bow out, with a second clear fairway to the east. The
 // sill is inside the stone, so no sliver of open lake shows at the join.
 export const slip={x:2369,z:3579,axis:-10,mid:62,half:10,length:34,sole:-1.2,keel:1.46,quay:1.1}
@@ -28,7 +29,7 @@ export const walks=[
  {x:-22,z:62,w:4,d:68,y:1.1},
  {x:2,z:62,w:4,d:68,y:1.1},
  {x:24,z:61,w:4,d:70,y:1.1},
- {x:-10,z:97.2,w:28,d:2.4,y:1.1},
+ ...[-22,2].map(x=>({x,z:97.2,w:4,d:2.4,y:1.1})),
  {x:-3,z:92,w:2.6,d:8,y:-1.2,to:1.1},
  {x:5,z:65,w:2,d:58,y:.52},
  {x:5,z:31,w:2,d:10,y:1.1,to:.52},
@@ -73,16 +74,67 @@ export const spareNote='Sunday already carries the first piece. Check it in plac
 // The first seven jobs are already in sailors’ journals. Append to the
 // register so that even an old service receipt keeps its station number.
 export const proofJobs=['pads','cage','horse','scoop','knocks','drum','proof'].map(k=>'sunday.'+k)
-export const sundayJobs=[...slipJobs,...proofJobs]
+export const launchJobs=['feet','pull','tow','night','boom','weight','launch'].map(k=>'sunday.'+k)
+export const sundayJobs=[...slipJobs,...proofJobs,...launchJobs]
+// The winter watch draws up its rig in the same surveyed clearing each year.
+export const iceRigs={night:[-17929,429],match:[18092,4911],queen:[26922,-3322],tongs:[15358,-1138],warden:[25265,-3893]}
 export const ironFace={id:'8mfv9j',x:2338.57,z:-2121.49}
 export const testBoat={x:-14.5,z:74.5,y:.32}
 export const haulPost={x:slip.x+24,z:slip.z+62,y:1.1}
 export const stocks={x:slip.x+14,z:slip.z+63,yaw:Math.PI}
 export const onStocks=s=>s?.waiting&&s.x===stocks.x&&s.z===stocks.z
-export const patterns={night:['sunday.cage','Wick’s shutter cage'],match:['sunday.scoop','Kiln’s red scoop'],queen:['sunday.drum','Crow’s two-speed drum']}
+export const patterns={night:['sunday.cage','Wick’s shutter cage'],match:['sunday.scoop','Kiln’s red scoop'],queen:['sunday.drum','Crow’s two-speed drum'],tongs:['sunday.pull','Bell’s shears'],warden:['sunday.tow','Flint’s yoke']}
 // A drawing records a measurement, never a prize or an occupied mount.
 export const measured=(book,id)=>{
  const job=patterns[id]?.[0]
  return !!(book?.done?.[job]||book?.open?.[job]?.drawing)
 }
 export const atPost=q=>!!q&&!q.ride&&!q.row&&!q.deck&&!q.swim&&!q.aboard&&!q.gang&&Math.hypot(q.x-haulPost.x,q.z-haulPost.z,q.y-haulPost.y)<2.45
+
+// One set of dates for the whole lake. Retain the crossing as well as
+// its destination so the ferry code can carry feet from the previous
+// tick, even on the tick on which another hand puts the helm over.
+export const passage='long-slip.launch',planks='long-slip.deck'
+export const deckY=10.72,outer=-36
+const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
+function sundayPose(t=0,state){
+ const run=state?.[passage],from=run?.outside?outer:slip.axis
+ const off=run?.off??Infinity,helm=run?.helm??Infinity
+ const home=run?.home??off+150
+ const gate=run?.gate??Infinity
+ const close=run?.off==null?gate+45:off+19
+ const go=ease((t-off)/19),back=ease((t-home-10)/19)
+ const turn=ease((t-helm)/5)*(1-ease((t-home)/5))
+ const shift=ease((t-home-5)/5)
+ const left=from===outer?1:shift
+ const z=slip.mid+86*(go-back)
+ const down=Math.max(left,ease((z-65)/34))
+ return {x:slip.x+from+(outer-from)*shift,y:-4.35*down,z:slip.z+z,yaw:turn*(run?.angle||0),
+  open:ease((t-gate)/(run?.hands?2:4))*(1-ease((t-close)/4)),
+  out:t>=off&&t<home+29,ready:t>=off+19&&t<home,moored:t>=home+29||!!run?.outside}
+}
+export const sundayAt=(t,w)=>sundayPose(t,w?.province?.sites?.state)
+const cabinWall=(x,z)=>Math.abs(x)<=3.22&&z>=-18.2&&z<=-10.8&&
+ (Math.abs(x)>2.85||Math.abs(x)>.91&&(z<-17.86||z>-11.14))
+registerMovingSite({
+ id:'sunday',siteId:'long-slip',label:'Sunday',reach:28,pose:sundayPose,
+ localFloor(x,z,y,step,fy,pose,time,state){
+  if(!state?.[planks]||deckY+fy>y+step)return -Infinity
+  return (Math.abs(x)<=4.24&&z>=-24.86&&z<=15||x>=4&&x<=8.98&&Math.abs(z)<3.85)?deckY+fy:-Infinity
+ },
+ localOver(x,z,lo,hi,fy,pose,time,state){
+  return state?.[planks]&&lo<deckY+fy+2.76&&hi>deckY+fy&&cabinWall(x,z)
+ },
+ localHullHit:(x,z,pose,t,state)=>!!state?.[planks]&&Math.abs(x)<5.55&&Math.abs(z)<24,
+ staticFloor(x,z,y,step,t,state){
+  x-=slip.x;z-=slip.z
+  if(Math.abs(x+19)>24||z<31||z>99)return -Infinity
+  const pose=sundayPose(t,state)
+  if(Math.abs(z-97.2)<=1.2&&Math.abs(x-slip.axis)<=10)return 1.1-6*pose.open
+  if(!state?.[planks])return -Infinity
+  if(pose.moored&&x>=outer-1.4&&x<=-22&&Math.abs(z-33)<=1.45)return 7.4
+  if(z<34.5||z>37.25||Math.abs(x-(pose.moored?outer:slip.axis))>1.35)return -Infinity
+  return 7.4+((pose.moored?deckY-4.35:deckY)-7.4)*(z-34.5)/2.75
+ },
+ syncSnap:true,reconnect:{lxMin:-4.2,lxMax:8.9,lzMin:-24.8,lzMax:15,defaultY:deckY}
+})

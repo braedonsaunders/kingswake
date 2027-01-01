@@ -1,4 +1,5 @@
 import {gigNear,illicit} from '../shared/tradeGoods.js'
+import {prizeOffer,seaPrizes,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {iceLanding} from '../shared/navy.js'
 import {boatOffer} from './jolly.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -115,7 +116,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    lock=tiedToPort(g.p)
    if(lock)departure=s.port
    offered=friends().map(q=>q.id+q.ship).join()
-   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({p:g.p,friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
+   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({p:g.p,friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:yardStockFor(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
   }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
   else if(page==='orders')html=wheelUI(s,!mine(),g.p,g.w)
@@ -188,7 +189,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     return
    }
    case 'shelf':
-    return g.aside(()=>g.counter.open(()=>yardStock(ship(),draft,tab,k,carried(g.p).gold,i=>{
+    return g.aside(()=>g.counter.open(()=>yardStock(ship(),draft,tab,k,yardStockFor(g.p).gold,i=>{
      if(i.id.startsWith('shot/'))handle(i.id)
      else{g.counter.close();handle('fit/'+i.id)}
     })))
@@ -274,6 +275,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     act('route',{route:[]});show('helm');return
    case 'use':{
     const s=local||ship(),now=interaction(s,nearest(s,havens()))
+    g.pressed(now?.text)
     if(now?.op==='dock')return act('dock',{port:now.id})
     if(!now&&rowingHint)return
     if(!now){
@@ -284,6 +286,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
+    if(now.op==='pursue'||now.op==='snatch'||now.op==='unlock')return act(now.op,{id:now.id})
     if(now.op==='post'||now.op==='war')return act(now.op,{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
@@ -297,6 +300,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'runCargo':act('runCargo',{action:k});show('helm');return
    case 'ensign':act('ensign',{flag:k==='down'?'':k});show('helm');return
    case 'ammo':act('ammo',{ammo:k});if(page!=='helm')show('helm');sound('haul');return
+   case 'fitting':act('fitting',{key:k});show('helm');return
    case 'order':act('order',{order:k});show('helm');note(orders[k]+'  ·  '+orderInfo[k]);return
    case 'fight':
     counter={choice:+k,key:boardKey}
@@ -448,7 +452,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const bird=bank==='deck'&&specs(s).deck==='bolt'&&g.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&inArc(e))
    if(bird)return act('fire',{bank,target:{x:bird.x,z:bird.z}})
    const list=enemies().filter(inArc)
-   const best=list.find(e=>e.id===locked)||nearest(s,list)
+   const exposed=prizeShot(g.w.fleet,s,g.w.time)
+   const best=list.find(e=>e.id===locked)||(exposed&&inArc(exposed)?exposed:nearest(s,list))
+   if(best&&!best.hull)return act('fire',{bank,target:{x:best.x,z:best.z}})
    if(best){
     if(bank!=='deck'&&!aim&&!drag&&clock>manual&&!locked&&!steady())volley={id:best.id,until:clock+3.5}
     if(best.hunt==='assize'&&locked===best.id)challenge=best.id
@@ -512,6 +518,18 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='jobs'&&/^Digit[1-7]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
+  if(page==='orders'&&(code==='ArrowUp'||code==='ArrowDown')){
+   const list=[...ui.querySelectorAll('button[data-nav]:enabled')]
+   if(!list.length)return
+   const i=list.indexOf(document.activeElement)
+   list[i<0?0:(i+(code==='ArrowDown'?1:-1)+list.length)%list.length].focus()
+   return
+  }
+  if(page==='orders'&&mine()&&ship().id===g.p.id&&(code==='Digit5'||code==='Digit6')){
+   const end=code==='Digit5'?'bow':'stern'
+   const part=ship().relics?.[end]||Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])
+   if(part)return handle('fitting/'+part)
+  }
   if(number&&(page==='helm'||page==='orders'))return handle('ammo/'+Object.keys(ammo)[number-1])
   if(menu(page)){
    if(['Escape','KeyM','KeyN','KeyH','Tab'].includes(code))handle('back')
@@ -684,8 +702,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function editName(e){
   if(e.target===get('name')){
    draft.name=e.target.value.trim()
-   set('invoice',invoice(ship(),draft,carried(g.p),g.w.workshop,port(departure)))
-   set('launch',launch(ship(),draft,departure,havens(),lock,g.p.gold,g.w.workshop))
+   set('invoice',invoice(ship(),draft,yardStockFor(g.p),g.w.workshop,port(departure)))
+   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop))
   }
  }
  let spun=0
@@ -1206,6 +1224,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const work=g.jobs?.rail?.()
   if(work)return work
+  const prize=mine()&&prizeOffer(g.w.fleet,s,g.w.time)
+  if(prize)return prize
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
@@ -1266,7 +1286,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    gig?(range(s,gig)<=74?'Yellow purse · Ease below 5 mph · Orders to trade':'Yellow pennant · Fence off '+gig.name):''
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   save||fight.alert||inspectionHint||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||inspectionHint||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const context=aim?'aim':deck.pos?shipRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
@@ -1516,7 +1536,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function state(){
   const s=ship()
-  return {page,suspended,deck:deck.pos&&{...deck.pos,near:deck.post?.job,job:deck.job},crew:shipmates(g).map(o=>o.deckhand),drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},eye:camera&&[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)],tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
+  return {cameraView:deck.pos?'On deck':aim?'Aiming':['Chase','Helm','Overhead'][travel],page,suspended,deck:deck.pos&&{...deck.pos,near:deck.post?.job,job:deck.job},crew:shipmates(g).map(o=>o.deckhand),drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},eye:camera&&[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)],tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
    wind:windAt(g.w.time),enemies:g.w.fleet.enemies,wrecks:g.w.fleet.wrecks,shots:g.w.fleet.shots}
  }
  // The lines are short enough to step across.
@@ -1535,4 +1555,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   else note('No open channel to '+q.name)
  }
  return {open,preload,update,close,state,page:()=>page,unpause,dispose(){close();ui.remove();fx.dispose();guns.dispose()}}
+}
+
+function yardStockFor(p){
+ const stock=carried(p)
+ return p.fleetFund?{...stock,gold:p.fleetFund.gold,funded:true}:stock
 }

@@ -1,4 +1,4 @@
-import {copper,amountOf,exactCoin,crowns} from '../shared/purse.js'
+import {copper,amountOf,exactCoin,crowns,fromSilver} from '../shared/purse.js'
 import {armedTool} from '../shared/arms.js'
 import {roomKeys} from '../shared/workshop.js'
 import {restoreShelves} from '../shared/shops.js'
@@ -7,7 +7,7 @@ import {takeLoot} from './loot.js'
 // A player has a purse and a pack. Stores, holds and unclaimed rewards use
 // the same transactions. An account never comes from a network message.
 import {settle as layoutFor,sorted,lift,place,arrange,square} from '../shared/slots.js'
-import {cargoKeys,cargoNames,holdLimit,loadOf,manages,fits,burden,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
+import {cargoKeys,cargoNames,pouch,holdLimit,loadOf,manages,fits,burden,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
 import {trunkAccess} from '../shared/trunks.js'
 import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
@@ -153,7 +153,7 @@ export const pay=(from,cost)=>settle(accounts(from),cost,[],{})
 export const give=(to,bundle)=>settle([],{},accounts(to),bundle)
 export const exchange=(at,cost,credit)=>{const a=accounts(at);return settle(a,cost,a,credit)}
 export const barter=(at,cost,credit,other)=>settle(at,cost,at,credit,[other])
-export const move=(from,to,bundle)=>settle(accounts(from),bundle,accounts(to),bundle)
+export const move=(from,to,bundle,credit=bundle)=>settle(accounts(from),bundle,accounts(to),credit)
 export const captain=(world,s)=>world.active.get(s.id)||Object.values(world.people).find(p=>p.id===s.id)
 export function prize(world,s,n){
  const owner=captain(world,s),crew=[...world.active.values()].filter(p=>p.ship===s&&(aboard(p)||!!p.travel?.deck?.hull)&&p!==owner)
@@ -295,6 +295,15 @@ function operate(world,p,a,fail){
  const {w}=world,q=p.travel
  if(a.op==='close'){world.openChests.delete(p.id);return}
  if(!(p.hp>0))return
+ if(a.op==='unseal'){
+  const item=pouch(a.key)
+  if(!item||p.down||!matches(sync(p),a.cell,a.key,1))return fail(stale)
+  const gold=amountOf(fromSilver(item.silver))
+  if(!exchange(p,{[a.key]:1},{gold}))return fail(stale)
+  lift(p.lay,a.cell,a.key,1)
+  world.emit({type:'pouch',only:p.id,k:a.key})
+  return world.msg('Opened the '+item.name+' · +'+crowns(gold),'',p.id)
+ }
  if(a.op==='drop'){
   if(!q||q.row||q.deck||q.swim||p.flight)return fail('Stand on land first.')
   if(!(good(a.key)||stowable(a.key))||!validN(a.n))return

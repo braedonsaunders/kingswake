@@ -1,3 +1,4 @@
+import {patterns} from '../shared/iceFleet.js'
 // The same studio, readback and final size as equipment.mjs, with a clear
 // three-quarter view of each complete rig and its standing shelter.
 import {chromium} from 'playwright'
@@ -18,15 +19,17 @@ try{
   const {sharedLight}=await import('/src/webgpu/light.js');sharedLight(renderer)
   const {easel}=await import('/src/easel.js'),{canvas,scene,paint}=easel()
   const {shop}=await import('/src/carriages.js'),{skiff}=await import('/src/runnerSkiff.js'),{towHut}=await import('/src/iceHut.js')
+  const {coalScuttle}=await import('/src/iceEngines.js')
+  const {rigs}=await import('/shared/iceFleet.js')
   const T=await import('/node_modules/three/build/three.module.js')
   const camera=new T.OrthographicCamera(-1,1,1,-1,.05,60)
   camera.position.z=22
   const c=document.createElement('canvas'),g=c.getContext('2d'),out={}
   c.width=c.height=192
   for(const key of keys){
-   const hut=key==='plainHut'
-   const o=hut?towHut(true):skiff(shop,Number(key.slice(6))).root
-   if(hut)o.getObjectByName('night').visible=false
+   const hut=Object.values(rigs).find(r=>key===r.hut)
+   const o=key==='forgeCoal'?coalScuttle(shop):hut?towHut(true,hut):skiff(shop,Number(key.match(/\d+$/)[0])).root
+   if(hut)o.traverse(m=>{if(m.name==='night')m.visible=false})
    const stand=new T.Group()
    stand.add(o);stand.rotation.set(.3,hut?-.68:-2.07,0,'XYZ')
    const bounds=new T.Box3().setFromObject(stand,true)
@@ -43,6 +46,6 @@ try{
    stand.removeFromParent()
   }
   return out
- },process.argv.slice(2).length?process.argv.slice(2):['runner1','runner2','runner3','plainHut'])
+ },process.argv.slice(2).length?process.argv.slice(2):Object.keys(patterns()))
  for(const [k,data] of Object.entries(items))writeFileSync('public/art/gear/'+k+'.webp',Buffer.from(data,'base64'))
 }finally{try{await browser?.close()}finally{await server.close()}}

@@ -1,7 +1,9 @@
+import {firstFire,tillDark} from '../shared/firstFire.js'
 import {crowns,plusCoin} from '../shared/purse.js'
 import {returnKit} from './kitOut.js'
 import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
+import {fleetAccount} from './banking.js'
 import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
@@ -245,8 +247,13 @@ export function lifeAction(world,p,a,c){
  if(a.op==='improve'){
   const b=world.w.province.builds.find(b=>b.id===a.b&&distance(b,h)<reach+8),o=b&&!b.up&&betterment(b);if(!o)return true
   if(h.grade<o.grade)return fail('When '+h.name+' is a '+grades[o.grade].name.toLowerCase())
-  const short=Object.keys(o.cost).filter(k=>d.stock[k]<o.cost[k]);if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'coin'})[k]).join(' or ')+' in store')
-  pay(store(w,h),o.cost)
+  const fund=a.fund===true&&o.cost.gold&&p.fleetFund
+  if(a.fund&&!fund)return true
+  if(fund&&fund.gold<o.cost.gold)return fail('Top up the fleet fund at a bank.')
+  const short=Object.keys(o.cost).filter(k=>!(fund&&k==='gold')&&d.stock[k]<o.cost[k])
+  if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'coin'})[k]).join(' or ')+' in store')
+  const stock=store(w,h)
+  if(!pay(fund?[fleetAccount(p),{...stock,coins:null}]:stock,o.cost))return fail('Check the stock set aside first.')
   b.up={count:0,total:o.strokes};tellState(world,c);return true
  }
  // A night to remember, for no reason at all.
@@ -274,12 +281,21 @@ export function lifeAction(world,p,a,c){
 function rest(world,p,c,fail){
  const {w}=world,{h}=c,q=p.travel,part=partOf(w.time)
  if(!q||q.swim||p.hp<=0)return true
- if(part==='work')return fail('It is the middle of the day')
+ const fire=firstFire(p)
+ const waiting=fire?.id===h.id&&atFire(p,h,6)&&Math.abs(q.y-fire.y)<3
+ if(waiting&&!tillDark(w))return fail('Meet the traveller by the fire first.')
+ if(!waiting&&part==='work')return fail('It is the middle of the day')
  if(!atFire(p,h,8)&&!c.near().some(b=>underRoof(b,q,2)))return fail('Find a bed, or lie down by the fire')
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  p.resting=h.id;const up=crew(world).filter(o=>!o.resting&&!world.still?.has(o.id))
- if(up.length){world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','');return true}
- const left=hours.rise+14-span(w.time);world.rest={till:w.time+(left<0?left+DAY:left),hold:h.id};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:h.id});return true
+ const dusk=crew(world).some(o=>o.resting&&o.resting===firstFire(o)?.id)&&tillDark(w)
+ if(up.length){
+  const others=up.map(o=>o.name).join(' and ')
+  world.msg(dusk?p.name+' is waiting for nightfall. '+others+' can join in by the tent.':p.name+' has turned in. The night will pass when '+others+' does the same.','')
+  return true
+ }
+ const left=dusk?dusk+1:hours.rise+14-span(w.time)
+ world.rest={till:w.time+(left<0?left+DAY:left),hold:h.id};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:h.id});return true
 }
 export function wake(world,early){
  if(!world.rest)return

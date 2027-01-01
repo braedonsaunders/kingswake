@@ -38,6 +38,11 @@ export function customs(world,p,s,berth=false){
  say(world,p,'Narrow Port seized '+seized.join(', ')+'. '+(closed?'They missed the false floor.':'The watch has your description.'))
 }
 
+export function closePocket(s){
+ if(s.pocket.dark)delete s.unlit
+ delete s.pocket
+}
+
 // Share the Shoalwalkers' one compartment and its reserved hold space.
 // No rank is required. A gig only trades off the captain’s own ship.
 export function clandestine(world,p,action){
@@ -47,7 +52,7 @@ export function clandestine(world,p,action){
  const [op,key]=action.split(':')
  if(op==='lift'&&illicit(lot?.key)){
   if(!give(hold({...s,pocket:null}),{[lot.key]:lot.n}))return reply('Make room in the hold first.')
-  delete s.pocket
+  closePocket(s)
   return reply('Board lifted. The goods are in plain sight.')
  }
  if(!illicit(key))return
@@ -69,7 +74,7 @@ export function clandestine(world,p,action){
   const gold=gig.sell[key]
   if(lot?.key===key&&lot.n===n){
    if(!give(p,{gold}))return
-   delete s.pocket
+   closePocket(s)
   }else if(!exchange(account,{[key]:n},{gold}))return reply('Bring ten in the hold or under the loose board.')
   return reply(gig.name+' · '+crowns(gold)+' for '+n+' × '+name+'.')
  }

@@ -1,4 +1,4 @@
-import {benchWork,oarVerb} from './oarWork.js'
+import {benchWork,oarVerb,placeWork,workPose} from './oarWork.js'
 import * as T from 'three'
 import {single} from './props.js'
 import {Mason} from './portsMason.js'
@@ -347,7 +347,7 @@ function bench(g,root,key){
 }
 
 export function makeHandiwork(scene,g){
- let work=null
+ let work=null,finished
  const el=typeof document==='undefined'?null:card()
  function stop(){
   if(!work)return
@@ -373,12 +373,16 @@ export function makeHandiwork(scene,g){
   root.rotation.y=a
   const x=root.position.x,y=q.y,z=root.position.z
   const w=work={root,key,start,pitch:q.pitch,queue,id:entry.id,record:entry.index}
-  const end=choice=>{if(work===w){stop();finish(choice)}}
+  const end=choice=>{
+   if(work!==w)return
+   if(w.anchor)finished={id:w.id,index:w.record}
+   stop();finish(choice)
+  }
   const say={
    note:t=>g.note?.(t),shake:n=>g.shake?.(n),swing(){if(!g.swing)g.swing=.001},
    answer(){
     w.reply=g.clock
-    w.look=q.pitch
+    w.look=q.pitch;w.heading=q.yaw
    },
    grip(p){
     w.touch={at:g.clock,point:root.localToWorld(new T.Vector3(...p))}
@@ -397,20 +401,35 @@ export function makeHandiwork(scene,g){
    },
    read:()=>end(),choose:end
   }
-  if(acts[key].thing)bench(g,root,key)
+  if(entry.step?.yaw!=null){
+   placeWork(root,workPose(entry,g.w))
+   w.anchor=entry
+  }else if(acts[key].thing)bench(g,root,key)
   const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
   if(!acts[key].thing)act.use?.(false,g.clock,null)
   q.pitch=key==='crossing'?-.7:key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
+  if(w.anchor){
+   act.update(0,g.clock)
+   const [px,py,pz]=act.list()[0].p
+   const target=root.localToWorld(new T.Vector3(px,py,pz))
+   q.pitch=atan2(target.y-(q.swim?g.swimmer?.eye??q.y+1.01:q.y+1.67),hypot(target.x-q.x,target.z-q.z))
+   q.yaw=atan2(target.x-q.x,q.z-target.z)
+  }
   scene.add(root)
  }
  function update(dt){
   if(!work)return
   const {start,act,queue,id,record}=work,t=g.clock,q=g.walker
-  if(!q||q.swim||g.mode!=='play'||hypot(q.x-start.x,q.z-start.z)>.62||g.p.jobs?.open[id]?.s!==record)return stop()
+  if(!q||q.swim&&!work.anchor?.step.wet||g.mode!=='play'||hypot(q.x-start.x,q.z-start.z)>.62||g.p.jobs?.open[id]?.s!==record)return stop()
+  if(work.anchor?.step.post)placeWork(work.root,workPose(work.anchor,g.w))
   while(queue.length&&queue[0].at<=t)queue.shift().f()
   act.update(dt,t,true,g.holding?.())
-  if(work?.reply!=null&&t-work.reply<.72)q.pitch=work.look+(.044-work.look)*ease((t-work.reply)/.72)
+  if(work?.reply!=null&&t-work.reply<.72){
+   const k=ease((t-work.reply)/.72),bird=work.anchor?.step.work==='jess'
+   q.pitch=work.look+((bird?.19:.044)-work.look)*k
+   if(bird)q.yaw=work.heading+(work.anchor.step.yaw-work.heading)*k
+  }
  }
  function offer(){
   if(!work)return null
@@ -419,7 +438,7 @@ export function makeHandiwork(scene,g){
   let best=.989,hit
   for(const o of act.list?.()||[]){
    const v=root.localToWorld(new T.Vector3(...o.p))
-   const score=v.sub(new T.Vector3(q.x,q.y+1.67,q.z)).normalize().dot(direction)
+   const score=v.sub(new T.Vector3(q.x,q.swim?g.swimmer?.eye??q.y+1.01:q.y+1.67,q.z)).normalize().dot(direction)
    if(score>best){hit=o;best=score}
   }
   const text=act.hold||act.tap?.()||(!act.list||hit?act.verb?.(true,hit):'Aim at a piece')
@@ -436,11 +455,11 @@ export function makeHandiwork(scene,g){
   if(t>.75){delete work.touch;return null}
   return {point:h.point,k:ease(t/.19)*ease((.75-t)/.32),back:ease((t-.19)/.47),lift:0}
  }
- return {begin,update,offer,stop,grip,get signal(){
+ return {begin,update,offer,stop,grip,solved:e=>finished?.id===e.id&&finished.index===e.index,get signal(){
    if(work?.reply==null)return 0
    const s=g.clock-work.reply
    return s>.85&&s<1.24||s>1.65&&s<2.03?work.record+1:0
-  },get busy(){return !!work},
+  },get busy(){return !!work},get job(){return work?.id},
   state:()=>work&&{key:work.key,...work.act.state()},
   spots:()=>work?.act.list?.().map(o=>({...work.root.localToWorld(new T.Vector3(...o.p)),name:o.b?.w??o.b?.i??'hand'}))}
 }

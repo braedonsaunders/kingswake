@@ -15,6 +15,7 @@ import {resolve} from 'node:path'
 const {voyage,wait}=await import('../tests/harness.mjs')
 import {ports} from '../shared/harbors.js'
 import {vessel} from '../shared/navy.js'
+import {reportCrime} from '../server/reputation.js'
 import {district} from '../shared/streets.js'
 import {siteById} from '../shared/sites.js'
 import {journeys,station} from '../shared/wayfarers.js'
@@ -659,6 +660,25 @@ for(const attack of [false,true]){
   },
   run:trips['sail-harbour'].run
  }
+}
+
+trips['six-stars']={
+ label:'The sixth copy',
+ preload:'./tests/fightFixture.mjs',
+ setup({world,p,w}){
+  w.time=710;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
+  p.jobs.done['elm.chain']=1
+  Object.assign(p.ship,vessel(p.id,{x:5000,z:0,yaw:0},'brig'),{active:true,anchor:false,sail:2,speed:4,canvas:.6,port:'west',ambush:1e9})
+  reportCrime(world,p,p.ship,'sinking',22,6)
+  w.time+=90
+ },
+ async prepare(v){
+  await v.ask('({world,p})=>{world.helms.get(p.id).calm=0}')
+  await wait(1400)
+  const n=await v.ask('({w,p})=>w.fleet.enemies.filter(e=>e.warrant===p.id).length')
+  if(n!==5)throw Error('Expected five watch ships, saw '+n)
+ },
+ run:trips['sail-harbour'].run
 }
 
 // Keep the eight standard runs comparable. The same road also has a riding check.

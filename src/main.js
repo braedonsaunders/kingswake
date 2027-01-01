@@ -1,4 +1,6 @@
+import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
+import {presses,askHere,answered} from './evening.js'
 import {crowns} from '../shared/purse.js'
 import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
@@ -57,6 +59,7 @@ import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
 import {whileAway} from './homecoming.js'
+import {hasFines,watchPage} from './watchBook.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
@@ -218,6 +221,7 @@ g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.galley=makeGalleyRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
+g.pressed=presses(send)
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select
 g.sitting=makeSitting(g,{send})
@@ -641,10 +645,15 @@ function pause(){
  }
  const flips=[canTest()?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[['Change game','games'],['Invite a friend','game-invite'],...game?.owner?[['Save a copy','game-copy'],['Start this over','game-restart']]:[],[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ if(hasFines(g.p)||g.p.ship?.shutters)rest.unshift(['Watch book','writ'])
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
  <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
+ if(game?.testing){
+  const view=fly?'Flying':sea?ocean?.state()?.cameraView:g.walker?.swim?'Swimming':g.walker?.row?'Rowing':'On foot'
+  askHere($('dialog').firstChild,send,view,ocean?.eye())
+ }
  $('dialog').firstChild.classList.add('pm')
  $('dialog').firstChild.classList.add('start')
 }
@@ -659,7 +668,7 @@ const thumbs=[
  ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. Spade or miner’s kit in hand, tap D-pad up to choose a shape or fitting. Hold RT to work. With the spade, left and right change size, or height after you set it with the right stick.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
- ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. A warrant follows you across the lake.'],
+ ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.'],
  ['Combat','Hold LB to switch weapons, arrows and throws. Tap B to dodge. Hold B to crouch or keep holding to lie down. Tap B again to stand.'],
  ['Sword','Hold LT to guard and press RT to strike. Turn as you strike to choose a side. Raise your guard early in a swing to feint. Strike while guarding to shove, or just after a parry to riposte.'],
  ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty. You can fire a lever rifle while loading.'],
@@ -669,7 +678,7 @@ const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Take the raven’s view']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
-   ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
+   ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.']]},
  'Building':{keys:[['B','Survey'],['Shift B','Build on foot'],['V','Switch view'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
    ['On foot','B starts with a deck or wall. V switches views with your plan in hand. Right click or Tab for all plans. Aim at the ground for a building, or at a deck edge for a panel. Click to place. F pins a preview. Nudge a pinned plan with the arrows or cycle a wall around the bay with R. Use 1–9 or the wheel to change pieces, Q for materials, E for the storey, and middle click to copy. In either view, press X to remove a blueprint. Hold X to remove a building or panel. Press B to finish.'],
@@ -845,10 +854,11 @@ function survey(first=true,pick=null){
  const port=g.shore.nearest(q.x,q.z),nearPort=Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390)
  const hasTown=(g.w.province.holds||[]).some(h=>manages(h,g.p))
  const nearDeck=g.w.province.builds.some(b=>b.kind==='deck'&&Math.hypot(b.x-q.x,b.z-q.z)<=43)
+ const startCamp=firstFire(g.p)
  const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&!nearPort&&g.survey.kind==='camp'
  mode('survey')
  // In a cabin there is nothing to build but what goes in it.
- trigger(q.aboard?pick?.startsWith('room-')?pick:'page-rooms':pick||lastPlan||(foundFirst?'choose-camp':'house'))
+ trigger(q.aboard?pick?.startsWith('room-')?pick:'page-rooms':pick||(startCamp&&!startCamp.id&&!nearPort&&!g.town.near()?'choose-camp':lastPlan)||(foundFirst?'choose-camp':'house'))
  if(first)lock()
 }
 function buildView(first,palette=false){
@@ -1103,6 +1113,19 @@ function trigger(k){
  else if(k==='ship')toShip()
  else if(k==='site-map')ledger.open('map')
  else if(k==='ledger')ledger.open()
+ else if(k==='writ'){
+  menuPage='writ'
+  modal('Watch book',watchPage(g,btn),'Warrants')
+ }
+ else if(k.startsWith('writ-')){
+  if(k==='writ-dark'){
+   // The helm ignores orders while its captain has a page open.
+   resume()
+   return send('navy',{op:'runCargo',action:'dark',rev:g.p.ship.rev})
+  }
+  const {port,fine,level}=g.p.justice
+  send('justice',{op:k.slice(5),port,fine,level});resume()
+ }
  else if(k==='standing')standing()
  else if(k==='next-step')g.goChecklist?.(g.nextAction)
  else if(k.startsWith('need-')){const b=g.w.province.builds.find(b=>b.id===+k.slice(5));if(b)g.goChecklist?.(buildingNeeds(b,suppliesAt(g.w,g.p,b)).action)}
@@ -1213,7 +1236,7 @@ document.addEventListener('pointerlockchange',()=>{
 let touch=false,laying=false
 function pressed(e){
  if(e.target!==view?.canvas)return
- if(g.walker?.ride){lock();return}
+ if(g.walker?.ride){if(e.button===0&&document.pointerLockElement)g.transport.swivel();lock();return}
  if(g.mode==='survey'){
   if(g.survey.first){
    if(e.button===2||g.survey.palette)return trigger('build-menu')
@@ -1358,6 +1381,8 @@ function press(k){
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
   if(k==='KeyE')return ocean.interact()
+  if(k==='KeyB')return g.transport.stoke()
+  if(k==='KeyG')return g.transport.swivel()
   if(k==='KeyR')return g.transport.service()
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
@@ -1368,6 +1393,7 @@ function press(k){
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k)){if(k==='KeyN')note('Cannot send for a ship while in custody.');return}
+ if(g.mode==='play'&&k==='Backslash'&&g.p.companion)return send('companion',{op:'whistle'})
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
  if(g.mode==='play'&&g.walker?.aboard&&k==='KeyO'&&shipWorkshop(g))return
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
@@ -1422,6 +1448,9 @@ function press(k){
    return
   }
   if(g.swimmer?.active){
+   // Hatch catches and school slates use the same grip as work ashore.
+   const work=g.handiwork?.offer()||g.jobs?.offer()
+   if(g.handiwork?.busy||work?.underwater)return work?.go()
    const ride=g.transport.offer(g.walker)
    if(ride?.vehicle)return ride.go()
    const site=g.diveFind()
@@ -1832,6 +1861,7 @@ async function start(){
   Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
+  if(m.type==='eveningNote')return answered(m)
   if(m.type==='renamed'){game.name=m.name;markGame(game);return}
   if(m.type==='restart'||m.type==='deleted'){
    if(m.type==='deleted')address()
@@ -1937,6 +1967,7 @@ async function start(){
   if(m.type==='isle')g.isle?.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
+  if(m.type==='pouch')g.sound?.pouch(m.k,m.gift)
   if(m.type==='shop')g.shops.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {specs,iceLanding} from '../shared/navy.js'
-import {rowCourse} from '../shared/tender.js'
+import {landingThreat,rowCourse} from '../shared/tender.js'
 import {makeSkiff} from './boats.js'
 import {pad,cap} from './pad.js'
 const {sin,cos,PI}=Math
@@ -13,6 +13,7 @@ export function tender(g,env,chart){
  let trip,boat,hint,wait
  const neck=new T.Vector3(),look=new T.Vector3(),end=new T.Vector3(),turn=new T.Quaternion()
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const threatened=()=>g.fight||landingThreat(g.w.province,g.p.id)
  function finish(cancel=false){
   if(!trip)return
   const done=trip.done
@@ -24,7 +25,7 @@ export function tender(g,env,chart){
   const s=g.p.ship
   if(!s?.active||s.lift||!s.anchor||s.board||s.waiting||q?.deck||q?.row||!q||q.swim||reduce.matches||iceLanding(chart,s))return false
   const path=rowCourse(chart,s,q,specs(s))
-  if(!path||trip)return false
+  if(!path||trip||!done&&threatened())return false
   if(!boat){
    boat=makeSkiff();env.scene.add(boat)
    hint=document.createElement('div');hint.id='tender-skip';document.body.append(hint)
@@ -43,7 +44,7 @@ export function tender(g,env,chart){
   if(!trip)return
   const s=g.p.ship
   if(!g.walker||g.mode!=='play'||s?.id!==trip.ship||!s.anchor||s.board||g.wounds?.busy())finish(true)
-  else if(reduce.matches||g.clock-trip.at>=trip.path.seconds)finish()
+  else if(reduce.matches||!trip.done&&threatened()||g.clock-trip.at>=trip.path.seconds)finish()
  }
  function pose(camera,dt){
   if(!trip)return

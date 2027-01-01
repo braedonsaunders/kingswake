@@ -4,6 +4,7 @@ import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
 import {warren} from '../../shared/sluice.js'
+import {fireVisit} from '../../shared/firstFire.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
 import {allJobs as chapters} from '../../shared/settle/index.js'
 import {markedLink} from '../../shared/corkLine.js'
@@ -24,6 +25,8 @@ import {clerk} from '../../shared/shopTalk.js'
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
+import {millWords,boatman} from '../../shared/millwright.js'
+import {netWords,netter} from '../../shared/lastHaul.js'
 import {bowmen} from '../../shared/campCasts.js'
 import {cast as residents} from '../../shared/cast.js'
 import {tales,story as memory,signals} from '../../shared/officers.js'
@@ -69,6 +72,16 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'captain.flint':'hail call beaten away fire last stand',
+ 'captain.tooth':'hail call beaten away fire last stand',
+ 'captain.reed':'hail call beaten away fire last stand',
+ 'captain.kiln':'hail call beaten away fire last stand',
+ 'captain.crow':'hail call beaten away fire last stand',
+ 'captain.squall':'hail call beaten away fire last stand',
+ 'captain.grubb':'hail call beaten away fire last stand',
+ 'captain.pike':'hail call beaten away fire last stand',
+ 'captain.wick':'hail call beaten away fire last stand',
+ 'captain.bell':'hail call beaten away key last stand',
  'treasure.fare':Object.keys(guard.lines).join(' '),
  'hunt.knock':'offer page end after',
  'quest.red.sole':'1 2 3',
@@ -867,6 +880,8 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
+ if(/^(counter\.(crown-5|elm-4|saint-4)|ask\.(crown|elm|saint)\.bank-\d+)\./.test(id))return true
  if(id.startsWith('near.settle.long-slip.')||id.startsWith('near.rank.long-slip.')||id.startsWith('quest.sunday.'))return true
  if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
@@ -931,6 +946,8 @@ export function script(){
   })
   list.push({id,key,clips})
  }
+ for(const [key,text] of Object.entries(millWords))add('hunt.mill.'+key,text,boatman.voice,boatman.voice)
+ for(const [key,text] of Object.entries(netWords))add('hunt.haul.'+key,text,netter.voice,netter.voice)
  for(const p of bowmen)for(const k of ['before','after'])add('hunt.bows.'+p.id+'-'+k,p[k],p.voice,p.voice)
  function hand(id,o){
   const who=officerVoice(o)
@@ -1016,7 +1033,7 @@ export function script(){
  }
  for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
- for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
+ for(const v of [...visits,fireVisit])add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'wasi-shingle-mill.one-wing':{0:n,1:n},
   'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
@@ -1043,7 +1060,10 @@ export function script(){
  // At the pier a saved reply belongs to the person who gave it.
  // The oarsman in the litter has no part elsewhere.
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
+ cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
+  'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
   'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
   'lamp.wick':'Tom Little','acre.haft':'Hob Marlow','boompoint.pin':'Callum McNab','salt.dawn':'Vanna Tin',
   'lamp.glass':'Els Catlow','kiln.bricks':'Mogra','salt.casks':'Vanna Tin',
@@ -1056,15 +1076,18 @@ export function script(){
    if(!text||seen.has(lineKey(text,voice)))return
    add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
   }
-  if(job.personal){
+  const pageStory=job.personal||job.id.startsWith('stair.')
+  if(pageStory){
+   if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
    line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
    line('lead',job.lead,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
   }
   for(const [i,page] of job.steps.entries()){
    const step=page.or||page
-   if(page.peace)line(i+'-peace',page.peace.text,n)
-   if(!job.personal&&!page.or&&step.do!=='choose')continue
-   const speaker=job.id==='elm.lift'?'Injured oarsman':who
+   if(page.peace)line(i+'-peace',page.peace.text,page.peace.work==='supper'?who:n)
+   if(!pageStory&&!page.or&&step.do!=='choose')continue
+   const speaker=job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
+   if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
    line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker)
    for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)

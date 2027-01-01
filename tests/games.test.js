@@ -11,6 +11,7 @@ import {World} from '../server/world.js'
 import {calendar} from '../shared/season.js'
 import {readJob,stepTarget} from '../shared/jobs.js'
 import {range} from '../shared/navy.js'
+import {seaPrizes,prizeOffer} from '../shared/seaPrizes.js'
 import {manages} from '../shared/stores.js'
 import {dens} from '../shared/greatBeasts.js'
 import {spellBook,learned} from '../shared/spells.js'
@@ -51,6 +52,7 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
    const enemy=w.fleet.enemies.find(e=>e.hunt===point.captain.id&&!e.post)
    assert.ok(p.ship.active&&enemy&&range(q,enemy)<310)
    assert.equal(p.ship.hull,point.hull)
+   if(seaPrizes[point.captain.id])assert.equal(prizeOffer(w.fleet,p.ship,w.time)?.id,enemy.id,point.id)
   }
   if(point.id==='fleet')assert.equal(p.ships.filter(s=>s.escort===p.id&&s.officers.captain).length,4)
   if(point.id==='airship')assert.ok(p.ship.lowerFurniture.some(f=>f.kind==='cot')&&p.ship.furniture.some(f=>f.kind==='chart'))

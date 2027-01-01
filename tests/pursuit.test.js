@@ -143,7 +143,7 @@ test('searching for a fugitive in water never speaks ground footfall or track li
  assert.ok([...spoken].every(l=>waterSearchLines.includes(l)||/water|shore|pier|swam/i.test(l)),'unexpected line in water: '+[...spoken].join(' | '))
 })
 
-test('a ball past a watchman is answered from any range, in every watched town',()=>{
+test('a ball past a watchman alerts the post but never earns a charge',()=>{
  const w=new World(),p=w.add('one','Marin')
  w.action(p,{type:'expedition',op:'land'})
  for(const port of w.atlas.ports){
@@ -154,7 +154,8 @@ test('a ball past a watchman is answered from any range, in every watched town',
   // Far out, firing past his ear.
   const at={x:g.x-130,y:g.y+1.5,z:g.z+.8}
   w.marches.emit({type:'combat',shore:true,kind:'report',gun:'rifle',id:p.id,at,yaw:Math.PI/2,pitch:0})
-  assert.ok(p.justice?.level>=2&&post.hunts.has(p.id),port.id)
+  assert.equal(post.alarm.kind,'shot')
+  assert.ok(!p.justice?.level&&!post.hunts.has(p.id),port.id)
   w.watch.posts.clear()
  }
 })
@@ -165,6 +166,7 @@ test('four stars and more send a hunting party after somebody in the open countr
  const q={...d.world(0,d.high-260),yaw:0,pitch:0,steps:0}
  q.y=w.atlas.height(q.x,q.z)
  assert.ok(!jurisdiction(w,q))
+ p.jobs.done['elm.chain']=1
  p.travel=q;p.justice={level:4,port:port.id,fine:80,charge:'killing'}
  for(let i=0;i<1100&&!w.watch.posts.get('patrol.'+p.id);i++)step(w)
  const post=w.watch.posts.get('patrol.'+p.id)

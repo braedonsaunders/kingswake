@@ -1,4 +1,4 @@
-import {slip,walks,slipWalls} from '../longSlip.js'
+import {sundayAt,hullStage,deckY,slip,walks,slipWalls} from '../longSlip.js'
 
 const crew=[
  {id:'kee',name:'Kee',sex:'f',age:68,people:'orc',craft:'Net fisher',home:'mess',temper:'dry',
@@ -77,6 +77,7 @@ export default [{
   {id:'foundry',name:'Sill’s Pour Floor',type:'smithy',x:-14,z:-13,a:Math.PI/2,seed:193,open:true}
  ],
  roofs:[{x:0,z:-34.5,a:Math.PI/2,w:14,d:53,y0:6.88,y1:12.69,gable:2.95,pane:.68},
+  {x:0,z:-14.5,w:6.7,d:7.72,y0:deckY-.25,y1:deckY+2.56,gable:.54,pane:.42,pose:(t,w)=>hullStage(w)>=15&&sundayAt(t,w)},
   {x:-10,z:33,w:27,d:3,y0:6.59,y1:9.72,pane:.95}],
  gangways:[
   [...shore,[2.68,5.4,1.1],[2.68,8,1.1],[2.68,11.06,2.13],[2.68,11.75,2.13],[1.1,11.75,2.13]],

@@ -1,4 +1,6 @@
-import {fitRig,checkRunner} from './iceRig.js'
+import {hoist,workYard} from './iceHoist.js'
+import {rigOf,eachRig} from '../shared/iceFleet.js'
+import {fitRig,checkRunner,looseSwivel,tendForge} from './iceRig.js'
 import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
@@ -10,7 +12,7 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 // Whoever drives works out on their own machine how she goes (shared/driving.js).
 // Nobody is put back for a rail or a hedge the two of them saw differently.
-const top={runner:19,wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
+const top={...eachRig(r=>Math.ceil(r.fast*.44704)),wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
 const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
 function ration(world,p,v){
  const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]*1.5
@@ -25,7 +27,7 @@ function move(world,p,v,a){
  if(crossesGate(v,a,world.w))return put(world,p,v,'way')
  // Whoever is in the way steps aside. In a corner, where they cannot, she stops.
  if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw}))return put(world,p,v,'way')
- if(v.kind==='runner'&&checkRunner(world,v,a,d,put,p)!==true)return
+ if(rigOf(v)&&checkRunner(world,v,a,d,put,p)!==true)return
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
  const from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
@@ -57,11 +59,13 @@ function leave(world,p,v){
  alert(world,p,'No room to get off. Move into the open.')
 }
 export function transportAction(world,p,a){
+ if(a.op==='hoist'||a.op==='lower')return hoist(world,p,a)
  const q=p.travel,w=world.w,land=w.province
  if(!q||q.row||q.aboard||q.deck||q.rung||q.gang||p.flight||p.soar||p.down||p.hp<=0)return
  const list=land.vehicles??={}
  if(q.ride){
   const v=list[q.ride]||world.traffic?.get(q.ride)?.v
+  if(a.op==='swivel'&&v&&ours(v.owner,p))return looseSwivel(world,p,v,a)
   if(q.passenger){
    if(a.op==='stop'&&v)return leave(world,p,v)
    // Over into the empty seat in front, if it is theirs to drive.
@@ -76,6 +80,7 @@ export function transportAction(world,p,a){
    if(Math.abs(v.v)>1.7)return alert(world,p,'Brake before getting off.')
    return leave(world,p,v)
   }
+  if(a.op==='stoke'||a.op==='arm')return tendForge(world,p,v,a.op)
   if(a.op==='move')return move(world,p,v,a)
   return
  }
@@ -83,6 +88,7 @@ export function transportAction(world,p,a){
  if(['launch','hitch','bolt'].includes(a.op))return fitRig(world,p,a)
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
+ if(v?.lifting||v?.carrier)return
  if(v?.hauled)return alert(world,p,'Set her down again from Workshop on the ice.')
  if(a.op==='passenger'){
   if(byId.get(a.id)?.role==='carrier'){
@@ -126,6 +132,7 @@ export function tickTransport(world){
  const land=world.w.province
  for(const id in land.vehicles){
   const v=land.vehicles[id]
+  if(v.lifting)workYard(world,v)
   if(v.landing&&world.active.has(v.owner)){world.msg(v.landing,'page',v.owner);delete v.landing}
  }
  for(const p of world.active.values()){

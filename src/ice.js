@@ -1,3 +1,4 @@
+import {haul} from '../shared/lastHaul.js'
 import * as T from 'three/webgpu'
 import {uniformTexture} from 'three/tsl'
 import {slots,wide} from './webgpu/waterIce.js'
@@ -74,7 +75,7 @@ function grain(renderer,shared){
 }
 export function iceSheet(scene,chart,renderer,u,shared){
  const own={
-  iceLay:{value:new T.Vector2()},iceBlow:{value:new T.Vector2(1,0)},iceRun:{value:new T.Vector4()},iceGrain:{value:null},
+  underNet:{value:new T.Vector4()},iceLay:{value:new T.Vector2()},iceBlow:{value:new T.Vector2(1,0)},iceRun:{value:new T.Vector4()},iceGrain:{value:null},
   iceHull:{value:Array.from({length:12},()=>new T.Vector4())},iceSize:{value:Array.from({length:12},()=>new T.Vector4())}
  }
  const load=tiles(chart,renderer,u)
@@ -117,6 +118,9 @@ export function iceSheet(scene,chart,renderer,u,shared){
   const i=Math.floor(x/plateSize),j=Math.floor(z/plateSize)
   u.icePlate.value.set(i,j);u.iceInto.value.set(x-i*plateSize,z-j*plateSize)
   own.iceLay.value.set(wrap(x*.84+z*.5426,14400),wrap(z*.84-x*.5426,14400))
+  const h=w.province.encounters?.lasthaul
+  const active=h?.here&&!h.home&&h.turn>=3&&Math.abs(x-haul.x)<48&&Math.abs(z-haul.z)<48
+  own.underNet.value.set(haul.x-x,haul.z-z,active?Math.min(3,h.turn-2):0,active?w.time%2400:0)
   drift(dt,x,z,wind)
   hulls?.(own.iceHull.value,own.iceSize.value,x,z)
   sheet.position.set(x,iceHeight,z)
