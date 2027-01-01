@@ -1,6 +1,7 @@
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
+import '../../shared/krellTalk.js'
 import '../../shared/veskTalk.js'
 import '../../shared/gralTalk.js'
 import '../../shared/elfTalk.js'

@@ -115,6 +115,15 @@ test('every bridge leaves open water under its boards or arches',()=>{
  }
 })
 
+test('the long falls keep the surveyed creeks, pond and outlet beyond their pads',()=>{
+ const a=loadAtlas()
+ for(const [x,z] of [[31033,-10073],[30946.54,-10045.71],[41505,4580]]){
+  const level=a.still(x,z)
+  assert.ok(level!=null&&a.height(x,z)<level,'dry bed at '+x+','+z)
+ }
+ assert.ok(a.height(31158.66,-9586.16)<-2,'the outflow reaches the old lake bed')
+})
+
 test('a buggy and a carriage drive across all three movable spans',()=>{
  const world=new World(),g=country(world.atlas,world.w.province)
  for(const b of crossings){
