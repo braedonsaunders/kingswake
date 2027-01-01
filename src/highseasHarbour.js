@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {warren,posts} from '../shared/sluice.js'
 import {isCurtain} from './streamQueue.js'
 import {dens,ringStones,ringClear} from '../shared/greatBeasts.js'
 import {district,moorings} from '../shared/streets.js'
@@ -148,6 +149,21 @@ export function harbour(scene,chart,u,quality){
    if(current!==dens.drowned){well();roofs.follow(dx,dz,0)}
    u.harbourFade.value=u.ringWash.value=1-T.MathUtils.smoothstep(Math.hypot(dx,dz),120,240)
    transform.x=dx;transform.y=dz
+   return
+  }
+  // The boom shares the pier map. Keep the five brightest lenses in
+  // view even from the far side, without drawing a second water surface.
+  if(Math.abs(x-warren.x)<530&&z>1830&&z<3590){
+   if(current!==warren){
+    current=warren
+    roofs.survey({lots:[]});roofs.follow(0,0,0)
+    data.fill(0);tex.needsUpdate=true
+   }
+   const side=x>warren.x?2.22:-2.22
+   const line=posts.slice().sort((a,b)=>Math.abs(a-z)-Math.abs(b-z))
+   for(let i=0;i<5;i++)lamps[i].set(side,line[i]-z,5.48,2.8)
+   transform.set(x-warren.x,0,1,0)
+   u.harbourFade.value=1-T.MathUtils.smoothstep(Math.abs(x-warren.x),400,530)
    return
   }
   const port=chart.nearest?.(x,z)

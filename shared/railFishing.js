@@ -50,6 +50,13 @@ export function railSpot(p,side,deck){
   const dx=q.x-s.x,dz=q.z-s.z,c=cos(s.yaw),b=sin(s.yaw)
   deck={x:dx*c+dz*b,y:q.y,z:dz*c-dx*b}
  }else if(!s.active)return null
+ if(s.winterCamp&&!q){
+  side=side===-1?-1:1
+  const at=berth(s.hull,side),out=s.yaw+side*PI/2
+  if(!at)return null
+  const {x,y,z}=at
+  return {...offset(s,x,z),y,yaw:out,pitch:-.48,out,side,keel:true,rail:{x,y,z,yaw:side*PI/2}}
+ }
  if(s.active&&sternWindow(s,deck)){
   if(!slow(s))return null
   const {x,y,z}=deck,out=s.yaw+PI

@@ -1,3 +1,4 @@
+import {holdLimit,shipLoad} from '../shared/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {harm,neighbours} from '../server/citizens.js'
@@ -221,4 +222,22 @@ test('Each full suit goes on one piece at a time, with separate trousers and boo
    assert.ok(!q.kit[at])
   }
  }
+})
+
+test('Sealed freight leaves no extra room when a crew member returns a coat',()=>{
+ const {p,world,send,give}=home(),s=p.ship,t=world.w.time
+ p.travel=null;s.active=true
+ const target={ship:s.id,index:0,hold:undefined}
+ const post=shipLife(s,t,0,orders(s,t))
+ world.helms.set(p.id,{deck:{x:post.x,y:post.y,z:post.z}})
+ p.gear.coat=1
+ give('coat','body','pack',target)
+ s.pocket={key:'fish',n:50}
+ s.goods.wood=(s.goods.wood||0)+holdLimit(s)-shipLoad(s)
+ const take=()=>send('take',{...target,slot:'body',source:'hold',rev:s.outfits[0].kitRev})
+ assert.match(take().message,/full/)
+ assert.ok(s.outfits[0].kit.body)
+ s.goods.wood--
+ assert.match(take().message,/returned/)
+ assert.equal(shipLoad(s),holdLimit(s))
 })

@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {Mason,pigments} from '../src/portsMason.js'
-import {yard} from '../src/portsYards.js'
+import {banks,yard} from '../src/portsYards.js'
+import {offPath} from '../shared/streetYards.js'
 import {deck} from '../src/portsQuay.js'
+import {grassByPath,wearTown,isBare,overgrow} from '../src/trodden.js'
 import {roadMap} from '../src/roads.js'
+import {roadAt,track} from '../shared/roads.js'
 import {roadbed,footing,laidBy} from '../src/portsPaving.js'
 import {crew} from '../src/peoples/index.js'
 import {banner,flag} from '../src/portsStreet.js'
@@ -54,19 +57,21 @@ test('the whole approach registers as paving and follows the surveyed pitch thro
 })
 
 test('footings leave the middle of each front open and stay close to the surveyed wall',()=>{
- const who=crew(d)
- for(const p of d.lots.filter(p=>p.type==='house')){
-  const b=new Mason().at(p.x,p.y,p.z,p.a)
-  b.style=who(p)[1].style
-  footing(b,p,d)
-  for(const batch of Object.values(b.batches)){
-   const v=batch.geometry().attributes.position
-   for(let i=0;i<v.count;i++){
-    const x=v.getX(i)-b.x,z=v.getZ(i)-b.z
-    const u=Math.abs(x*b.c-z*b.s),w=x*b.s+z*b.c
-    assert.ok(Number.isFinite(v.getY(i)))
-    assert.ok(u<p.w/2+.64&&Math.abs(w)<p.d/2+.64)
-    if(w>p.d/2-.12)assert.ok(u>(p.inside?.door||2)/2)
+ for(const port of atlas.ports){
+  const d=district(atlas,port),who=crew(d)
+  for(const p of d.lots.filter(p=>p.type==='house')){
+   const b=new Mason().at(p.x,p.y,p.z,p.a)
+   b.style=who(p)[1].style
+   footing(b,p,d)
+   for(const batch of Object.values(b.batches)){
+    const v=batch.geometry().attributes.position
+    for(let i=0;i<v.count;i++){
+     const x=v.getX(i)-b.x,z=v.getZ(i)-b.z
+     const u=Math.abs(x*b.c-z*b.s),w=x*b.s+z*b.c
+     assert.ok(Number.isFinite(v.getY(i)))
+     assert.ok(u<p.w/2+.64&&Math.abs(w)<p.d/2+.64)
+     if(w>p.d/2-.12)assert.ok(u>(p.inside?.door||2)/2)
+    }
    }
   }
  }
@@ -127,6 +132,28 @@ test('the landward stair carries the country bond onto the last six treads and o
  assert.equal(stone(p.back-11),0)
 })
 
+test('Still Water wears a pale path down one stone flight right to the sill',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='west'))
+ const flights=town.decks.filter(p=>p.type==='trail')
+ assert.equal(flights.length,2)
+ for(const p of flights){
+  const b=new Mason()
+  deck(b,p,1,town)
+  const {position:v,normal:n,uv,color}=b.batches.street.geometry().attributes
+  const [x,y]=laidBy('human')
+  let count=0
+  for(let i=0;i<v.count;i+=4){
+   if(v.getZ(i)<-p.d/2)continue
+   assert.equal(uv.getX(i),x)
+   assert.equal(uv.getY(i),y)
+   assert.equal(n.getY(i),1)
+   assert.ok(Math.abs(v.getX(i+2))<.1&&color.getX(i+2)>color.getX(i))
+   count++
+  }
+  assert.equal(count,2*Math.ceil(Math.abs(p.end-p.y)/.165))
+ }
+})
+
 test('each doorstep in the outer wards is faced by the household that built it',()=>{
  const who=crew(d),seen=new Set()
  for(const p of d.lots.filter(p=>p.type==='house'&&p.use==='outskirts')){
@@ -142,4 +169,186 @@ test('each doorstep in the outer wards is faced by the household that built it',
   }
  }
  assert.ok(seen.has('krell'))
+})
+
+test('the paving wraps the surveyed cartway at every bend and covers the entire deck',()=>{
+ for(const port of atlas.ports){
+  const town=district(atlas,port)
+  for(const p of town.decks.filter(p=>p.road||['quay','court','dais'].includes(p.type))){
+   const b=new Mason()
+   roadbed(b,p,town,0)
+   const {position:v,snowCoord:axis}=b.batches.street.geometry().attributes
+   assert.equal(axis.count,v.count)
+   let area=0
+   const seams=new Map()
+   for(let i=0;i<v.count;i+=4){
+    const front=v.getZ(i),back=v.getZ(i+2)
+    const w=v.getX(i+1)-v.getX(i),q=v.getX(i+2)-v.getX(i+3)
+    assert.ok(w>0&&q>0&&front>back,port.id)
+    area+=(w+q)*.5*(front-back)
+    for(let j=i;j<i+4;j++){
+     const z=v.getZ(j)
+     assert.ok(Math.abs(v.getX(j))<=p.w/2+.00001)
+     const offset=v.getY(j)-(p.end-p.y)*(.5-z/p.d)
+     assert.ok(Math.abs(offset)<.05)
+     if(seams.has(z))assert.equal(axis.getX(j),seams.get(z))
+     seams.set(z,axis.getX(j))
+    }
+   }
+   if(port.id==='thorn'){
+    const {position:c}=b.batches.pave.geometry().attributes
+    let cobbles=0
+    for(let i=0;i<c.count;i+=4){
+     const front=c.getZ(i),back=c.getZ(i+2)
+     for(let j=i;j<i+4;j++)assert.ok(Math.abs(Math.abs(c.getX(j)-seams.get(c.getZ(j)))-2.48)<.0001)
+     cobbles+=(c.getX(i+1)-c.getX(i))*(front-back)
+    }
+    assert.ok(Math.abs(cobbles-4.96*p.d)<.001)
+    area+=cobbles
+   }
+   assert.ok(Math.abs(area-p.w*p.d)<.001,port.id)
+   for(const [x,z] of town.square?.through||[])if(z>=p.back&&z<=p.front){
+    assert.ok(Math.abs(seams.get(Math.fround(z-p.z))-x)<.0001,port.id)
+   }
+  }
+ }
+})
+
+test('the path under each resident stays bare even at the ends of the outer lanes',()=>{
+ try{
+  for(const port of atlas.ports){
+   const town=district(atlas,port)
+   wearTown(town)
+   for(const [x,z,u,v] of town.lanes){
+    const l=Math.hypot(x-u,z-v),n=Math.max(2,Math.ceil(l/2.2))
+    for(let i=0;i<=n;i++){
+     const t=i/n,o=.55*Math.sin(t*l*.31+x)*Math.min(1,t*4,4-t*4)
+     const p=town.world(x+(u-x)*t+(v-z)/l*o,z+(v-z)*t-(u-x)/l*o)
+     assert.ok(isBare(p.x,p.z),port.id+' lane '+x+','+z+' at '+t)
+    }
+   }
+  }
+ }finally{overgrow()}
+})
+
+test('the metal strips in Stone Keel turn with the gutter around the tower',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='lamp'))
+ const through=town.square.through
+ for(const p of town.decks.filter(p=>p.road||p.type==='court'||p.type==='quay')){
+  const b=new Mason()
+  roadbed(b,p,town,1)
+  const v=b.batches.brass.geometry().attributes.position
+  for(const [x,z] of through)if(z>p.back&&z<p.front){
+   const bands=[]
+   for(let i=0;i<v.count;i++)if(Math.abs(v.getZ(i)+p.z-z)<.0001)bands.push(v.getX(i)-x)
+   for(const offset of [-7.86,-3.89,3.89,7.86]){
+    assert.ok(bands.some(u=>Math.abs(u-offset)<.015))
+   }
+  }
+ }
+})
+
+test('timber squares have cedar wings, lashed mats or charred sleepers bedded in gravel',()=>{
+ const seen=new Set()
+ for(const port of atlas.ports){
+  const town=district(atlas,port)
+  for(const p of town.decks.filter(p=>p.type==='boards')){
+   const b=new Mason()
+   roadbed(b,p,town,1)
+   const {position:v,normal:n}=b.batches.boardwood.geometry().attributes
+   const id=port.people[0]
+   seen.add(id)
+   for(let i=0;i<v.count;i++){
+    assert.ok(n.getY(i)>.99)
+    assert.ok(Math.abs(v.getX(i))<=p.w/2+.001&&Math.abs(v.getZ(i))<=p.d/2+.001)
+   }
+   if(id==='elf'){
+    assert.ok(b.batches.moss&&b.batches.green)
+    let wings=0
+    for(let i=0;i<v.count;i+=4)if(Math.abs(v.getZ(i)-v.getZ(i+1))>.5)wings++
+    assert.ok(wings>p.d)
+   }else if(id==='vesk')assert.ok(b.batches.hemp&&b.batches.oak)
+   else{
+    const uv=b.batches.street.geometry().attributes.uv
+    const [x,y]=laidBy('orc')
+    assert.equal(uv.getX(0),x)
+    assert.equal(uv.getY(0),y)
+   }
+  }
+ }
+ assert.deepEqual(seen,new Set(['elf','vesk','orc']))
+})
+
+test('the planted banks leave the footway open through every crossing',()=>{
+ for(const port of atlas.ports){
+  const town=district(atlas,port)
+  const b=new Mason()
+  for(const _ of banks(b,town)){}
+  const v=b.batches.green.geometry().attributes.position
+  let plants=0
+  for(let i=0;i<v.count;i+=6){
+   const x=(v.getX(i)+v.getX(i+1))/2,z=(v.getZ(i)+v.getZ(i+1))/2
+   assert.ok(offPath(town,x,z)>=1.119,port.id)
+   const o=town.world(x,z)
+   assert.ok(!town.paved(x,z)&&!track(o.x,o.z,.939),port.id)
+   assert.ok(Math.abs(v.getY(i)+.068-town.height(x,z))<.001)
+   plants++
+  }
+  assert.ok(plants>town.lanes.length*30,port.id)
+ }
+})
+
+test('the grass around town paths stays close to the eye and off the paving and the gate road',()=>{
+ try{
+  for(const port of atlas.ports){
+   const d=district(atlas,port)
+   wearTown(d)
+   let count=0
+   function sample(x,z,r=15){
+    const o=d.world(x,z)
+    grassByPath(o.x,o.z,r,(X,y,Z,h,dist)=>{
+     assert.ok(dist<=121&&h>0)
+     const p=d.local(X,Z)
+     assert.equal(y,d.height(p.x,p.z))
+     assert.ok(!d.paved(p.x,p.z)&&!d.blocked(X,Z)&&!track(X,Z,.51))
+     count++
+    },()=>false)
+   }
+   sample(0,d.street)
+   assert.equal(count,0,port.id)
+   const [x,z,u,v]=d.lanes[0]
+   sample(x,z,0)
+   assert.equal(count,0)
+   sample((x+u)/2,(z+v)/2)
+   assert.ok(count>0,port.id)
+  }
+ }finally{overgrow()}
+})
+
+test('Stone Keel carts turn on two bare wheelways with grass between them and on both banks',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='lamp'))
+ const {x,z}=town.world(48,-54.78)
+ const map=roadMap()
+ map.update(x,z)
+ const {data,width}=map.uniforms.roadbed.value.image
+ const center=map.uniforms.roadCentre.value
+ const channel=(X,Z)=>{
+  const i=Math.floor((X-center.x)*2+width/2),j=Math.floor((Z-center.y)*2+width/2)
+  return data[4*(j*width+i)+3]
+ }
+ assert.equal(channel(x,z),255)
+ const count=[0,0,0]
+ try{
+  wearTown(town)
+  grassByPath(x,z,15,(X,y,Z)=>{
+   const q=roadAt(X,Z)
+   if(!q||q.edge>.45)return
+   assert.ok(q.gap<.14||q.edge>0)
+   if(q.gap<.14){
+    assert.equal(channel(X,Z),255)
+    count[1]++
+   }else count[X<q.x?0:2]++
+  },()=>false)
+ }finally{overgrow()}
+ assert.ok(count.every(n=>n>20))
 })

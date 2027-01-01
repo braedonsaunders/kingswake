@@ -1,3 +1,5 @@
+import {dens} from '../shared/greatBeasts.js'
+import {denSeason} from '../shared/encounters.js'
 import {markedLink} from '../shared/corkLine.js'
 import {shoalMarks} from './shoal.js'
 import {leads} from '../shared/orders/shoalwalkers.js'
@@ -123,9 +125,10 @@ export function createJobs(g,api){
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
+  const tail=[entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
   const narration=entry.job.guest||entry.job.order==='tidecallers'
   api.converse(site,{...mark,talk:{exact:!narration&&mark.talk?.exact,voice:narration?undefined:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
-   nodes:{first:{text,tail:gain?'Received  ·  '+gain:'',leave:'Continue',choices:[]}}}})
+   nodes:{first:{text,tail,leave:'Continue',choices:[]}}}})
  }
 
  function ask(town,role,face,more){
@@ -261,6 +264,10 @@ export function createJobs(g,api){
   const sources=missing.map(k=>k==='wood'?'Use your axe to fell a tree, split the trunk and pick up the timber.'
    :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
   let text=missing.length?sources.join('  ·  '):step.text
+  if(id==='haddo.light'&&step.do==='find'&&!denSeason(api.chart(),dens.borrower,w.time,w)){
+   text='The wick is dry. Wait for dusk to put a light to it.'
+   choices[0].why='Come back at dusk'
+  }
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
    text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
@@ -315,7 +322,16 @@ export function createJobs(g,api){
  // Speakers offer their work in conversation. These prompts are for objects and places.
  function offer(){
   const q=g.walker,w=g.w,p=player()
-  if(!q||q.swim||q.ride||q.deck||p.hp<=0||roadThreat(w,q))return null
+  if(!q||q.swim||q.ride||q.deck||p.hp<=0)return null
+  if(roadThreat(w,q)){
+   // Keep the player's hands free to dodge. The Borrower can be on
+   // the wick before the first sailor gets to it.
+   const id='haddo.light',e=p.jobs?.open?.[id]&&readJob(id,p.jobs)
+   if(e?.step?.do!=='find'||!denSeason(api.chart(),dens.borrower,w.time,w))return null
+   const at=stepTarget(e,w.time,w,p.id)
+   if(hypot(at.x-q.x,at.z-q.z)>at.r)return null
+   return {at,text:e.step.label,go:()=>sendOp(id,'step')}
+  }
   const b=state()
   let best=null,score=9
   const consider=(v,at,item)=>{
@@ -361,6 +377,19 @@ export function createJobs(g,api){
  }
 
  // Something a friend has taken on, and there is still time to say yes to.
+ function rail(){
+  const p=g.p,w=g.w
+  if(!p?.ship?.active||p.travel||p.hp<=0)return
+  for(const id of ['still.witness','still.colours']){
+   if(!p.jobs?.open?.[id])continue
+   const e=readJob(id,p.jobs)
+   if(e?.step?.afloat&&locateJob(e,p,w.time,w).here)
+    return {op:'job',id,text:e.step.label,go:()=>g.aside(()=>{
+     g.navPaused=true
+     showStep(e,null,null)
+    })}
+  }
+ }
  const offered=new Map()
  const invited=()=>{const b=state();for(const [id,o] of offered)if(b.open?.[id]||b.done?.[id]||performance.now()>o.until)offered.delete(id);return [...offered.values()]}
  function event(m){
@@ -369,13 +398,13 @@ export function createJobs(g,api){
    g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
   }
   if(m.op==='done'&&g.mode!=='dialog'){
-   const gain=bundleText(m.reward)
-   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:gain?'Received '+gain:''})
+   const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
+   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||(gain?'Received '+gain:'')})
   }
  }
 
  return {
-  state,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
+  state,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
   joinOrder:id=>sendOp(id,'joinOrder'),
   leaveOrder:id=>sendOp(id,'leaveOrder'),
   atone:id=>sendOp(id,'atone'),

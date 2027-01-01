@@ -26,3 +26,35 @@ process.on('message',({shoal:a})=>{
   world.emit({type:'expedition',only:p.id,travel:p.travel,atYard:false,district:''})
  }
 })
+
+import {stepTarget,readJob} from '../shared/jobs.js'
+import {rigTrick} from '../server/shoal.js'
+process.on('message',({late:a})=>{
+ if(!world||!a)return
+ const w=world.w
+ for(const p of world.active.values()){
+  const [job,s,time,x0,z0,u,v,pitch,aboard]=a
+  w.time=time
+  const id=quests[job-1].id,book=p.jobs
+  const r={s,t:time-2,b:[],n:0}
+  book.open={[id]:r}
+  book.track=id;book.rev++
+  const entry=readJob(id,book)
+  rigTrick(p,r,entry.step.trick)
+  const target=stepTarget(entry,time,w,p.id)
+  const site=siteById.get(entry.step.at)
+  const point=(x,z)=>site?toWorld(site,x,z):{x:x+target.x,z:z+target.z}
+  const {x,z}=point(x0,z0),look=point(u,v)
+  const yaw=Math.atan2(look.x-x,z-look.z)
+  if(aboard){
+   p.travel=null
+   Object.assign(p.ship,{x,z,yaw,active:true,speed:0,anchor:true})
+   r.ship=p.ship.id
+  }else{
+   p.ship.active=false
+   const y=Math.max(world.atlas.height(x,z),siteFloor(x,z,5,.62,time))
+   p.travel={x,y,z,yaw,steps:0,pitch}
+  }
+  world.emit({type:'expedition',only:p.id,travel:p.travel,atYard:false,district:''})
+ }
+})

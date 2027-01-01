@@ -1,3 +1,5 @@
+import {winterLine} from '../shared/iceLock.js'
+import {questions,signal} from '../shared/shoal.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {parcels} from '../shared/parcels.js'
 import {shores} from '../shared/harbors.js'
@@ -81,6 +83,11 @@ export function createQuests(g,api){
   let body='<div class="q-goal"><div>'+tag(loc)+'<h4>'+e.task+'</h4></div>'+trackBtn+'</div>'
   if(e.offer)return head+'<div class="q-body">'+body+'<p>'+(e.job.rumour||e.job.offer||'')+'</p></div>'
   if(pay)body+='<p class="q-job-reward">For '+pay+'</p>'
+  const trick=e.step?.trick
+  if(questions[trick]&&spot.here){
+   body+='<p>'+signal(trick,g.walker||g.p.ship,g.w,e.record)+'</p>'
+   for(const [i,line] of questions[trick].entries())body+=btn('jhail '+e.id+' '+i,line,'q-alt')
+  }
   if(e.step?.trick==='quay'&&!e.record.impound&&!e.record.paid&&!g.walker&&g.p.ship?.active&&!g.p.own){
    const berth=jb.done['shoal.alderman']?.e==='berth'
    body+='<p>Ease below 5 mph. '+(berth?'Use the quiet berth 75 to 110 m off the scales.':'Show the tag when you slow.')+' Fog or a shuttered lamp after dark can hide the tray.</p>'
@@ -200,7 +207,7 @@ export function createQuests(g,api){
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
    <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}</aside>
    <article aria-live="polite">${row?row.order?orderPage(row,list):row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+(list.Rumours.length?btn('tab Rumours','Browse rumours','q-alt'):'')+'</div>'}</article></div>
-   <footer>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
+   <footer>${winterLine(g.p.ship,g.w.time).replaceAll('&','&amp;').replaceAll('<','&lt;')} ${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
   if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')){
    root.querySelector('[data-q="'+focus+'"]').focus({preventScroll:true})

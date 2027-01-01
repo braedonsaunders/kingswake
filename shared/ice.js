@@ -81,8 +81,16 @@ function index(lines){
 }
 const track=22
 let trunk
-// Only the galleys go all winter, so only their rounds are kept open. They
-// call at every town on the lake.
+// The fishers keep short branches open from the winter packet route.
+// The first follows the shallow canoe passage through the unaltered Cut.
+const landingTracks=[
+ [[-36032,4784],[-35966,4748],[-35876,4838],[-35846,4852],[-35756,4834],[-35696,4838],[-35666,4856],[-35546,4840],[-35516,4870],[-35486,4890],[-35456,4906],[-35400,4918],[-35336,4912],[-35276,4902],[-35246,4880],[-35157,4966],[-35144,4947],[-35084,4887],[-34568,4643]],
+ [[-35157,4966],[-35150,4927],[-35144,4887]],
+ [[-34568,4643],[-34592,4478],[-34517,4478]],
+ [[-34486,4365],[-34447,4300],[-34443,4268]],
+ [[-33608,2723],[-33542,2693],[-33560,2766],[-33500,2766],[-33320,2646]],
+ [[-34160,-2994],[-33920,-2994],[-33860,-2934],[-33500,-2994],[-33484,-3024]]
+]
 function mainCuts(){
  if(trunk)return trunk
  trunk=[]
@@ -96,6 +104,10 @@ function mainCuts(){
   // At either end she lies at the wharf, and her bow is ahead of her place.
   const end=(i,j)=>{const x=p[i]/10,z=p[i+1]/10,u=x-p[j]/10,v=z-p[j+1]/10,k=27/(hypot(u,v)||1);trunk.push(segment({x,z},{x:x+u*k,z:z+v*k},track))}
   if(p.length>5){end(0,3);end(p.length-3,p.length-6)}
+ }
+ for(const road of landingTracks)for(let i=1;i<road.length;i++){
+  const [x,z]=road[i-1],[X,Z]=road[i]
+  trunk.push(segment({x,z},{x:X,z:Z},32))
  }
  return trunk
 }

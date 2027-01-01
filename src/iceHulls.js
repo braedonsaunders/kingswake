@@ -20,13 +20,19 @@ export function makeIceHulls(g){
   Object.assign(q,{x,z,yaw,L,B,trail,d,swim})
   for(;i&&near[i-1].d>near[i].d;i--){const t=near[i];near[i]=near[i-1];near[i-1]=t}
  }
- const ship=(s,x=s.x,z=s.z,yaw=s.yaw,own)=>{const h=specs(s);add(x,z,yaw,h.L*.94,beamOf(h),abs(s.speed||0)*9,own)}
+ const ship=(s,x=s.x,z=s.z,yaw=s.yaw,own)=>{
+  const h=specs(s)
+  // No travelling bow cut or wake under a refrozen collar.
+  if(s.winterCamp)add(x,z,yaw,h.L*.76,h.B*.67,0,own)
+  else add(x,z,yaw,h.L*.94,beamOf(h),abs(s.speed||0)*9,own)
+ }
  return (helm,hull,size,x,z)=>{
   n=0;ex=x;ez=z
   const q=g.walker
   if(!g.p?.preview)for(const f of g.w?.province?.floes||[]){
    if(hypot(f.x-x,f.z-z)<300)add(f.x,f.z,0,64,64,0,false,-4)
   }
+  for(const p of g.players||[])if(p.fishing?.keel&&Number.isFinite(p.fishing.x))add(p.fishing.x,p.fishing.z,0,1,1,0,false,-2)
   const v=g.w?.province,c=v?.fracture
   if(!g.p?.preview&&(v?.barrow||v?.breathing?.length)){
    if(c&&g.w.time<c.until&&hypot(c.x-x,c.z-z)<100)add(c.x,c.z,0,c.r*2,c.r*2,0,false,g.w.time<c.at?-3:-2)
@@ -46,6 +52,7 @@ export function makeIceHulls(g){
   const winter=privateIce(g)
   for(const p of g.players||[])if(p.ship&&(!winter||!p.ship.active)&&p.ship.id!==mine?.id&&p.ship.hp>0)ship(p.ship)
   for(const s of g.w?.province?.berths||[])if(s.id!==mine?.id)ship(s)
+  if(!winter)for(const e of g.w?.province?.breakers||[])ship(e)
   if(!winter)for(const e of g.w?.fleet?.enemies||[])if(e.hp>0)ship(e)
   for(const l of g.traffic?.near||[]){const c=craft[l.o.k];if(c&&l.x!=null&&l.damage?.sunk==null){
    // The ice has grown right up to whoever is laid up in it.

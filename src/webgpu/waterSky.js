@@ -1,3 +1,4 @@
+import {stillAir} from './stillAir.js'
 import {BackSide} from 'three/webgpu'
 import {cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionGeometry,screenUV,texture,screenCoordinate,screenSize,Fn,max,distance,dot,exp,smoothstep,add,mul,mix,vec3,sub,float,vec2,varyingProperty,varying,mat3,min,If,sqrt,vec4,sin,Loop,pow,abs,div,floor,fract,select,Continue,normalize,cos,cross,clamp,length,degrees,acos,atan,uniform} from 'three/tsl'
 import {inputs,painted} from './water.js'
@@ -350,6 +351,13 @@ export function skyMaterial(u,quality,{diffuse=false,behind,mirror=false}={}){
    const sunup=smoothstep(-.069,.061,sunDir.y)
    const pin=sub(1,smoothstep(.019,.022,solar))
    result.addAssign(vec3(16,10,5).mul(pin,sunup,clear))
+  })
+  // The two bright patches of a 22 degree halo sit level with the sun.
+  If(stillAir.greaterThan(.5).and(sunDir.y.greaterThan(0)),()=>{
+   const edge=distance(d,sunDir).sub(.382).toVar(),alt=d.y.sub(sunDir.y)
+   const halo=exp(edge.mul(edge,-1600)).mul(.12)
+   const flare=exp(alt.mul(alt,-480).sub(edge.mul(edge,2200))).mul(3.2)
+   result.addAssign(mix(vec3(1,.41,.12),vec3(.68,.86,1),smoothstep(-.015,.014,edge)).mul(halo.add(flare),clear))
   })
   If(lunar.lessThan(.22).and(moonDir.y.greaterThan(-.03)),()=>{
    const east=normalize(cross(moonDir,vec3(0,1,0))).toVar()
