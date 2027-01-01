@@ -4,7 +4,7 @@ import {voyage,wait} from './harness.mjs'
 const ride=process.env.RIDE
 const v=await voyage('wanted-sea',async({world,w,p,ashore})=>{
  w.time=640;p.first={s:9}
- const {poseOf}=await import('../server/steamers.js'),{toWorld}=await import('../shared/steamDeck.js')
+ const {poseOf}=await import('../server/galleys.js'),{toWorld}=await import('../shared/galleyDeck.js')
  const a=poseOf(world,'augusta')
  if(ride){
   const q=toWorld(a,-2.76,16.45)
@@ -23,7 +23,7 @@ try{
   assert.ok(await status.isVisible(),name)
   assert.match(await status.innerText(),/sinking a vessel.*36/is)
  }
- await check(ride?'steamer':'helm')
+ await check(ride?'galley':'helm')
  if(!ride){
   await v.page.keyboard.down('e');await wait(150);await v.page.keyboard.up('e')
   await v.page.waitForSelector('#navy.nv-walking',{timeout:4000})

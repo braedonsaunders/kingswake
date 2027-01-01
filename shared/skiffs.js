@@ -12,7 +12,7 @@ import {district} from './streets.js'
 import {townAt,nearbyGround,walkable} from './lakeside.js'
 import {siteBlocked,siteById,toWorld} from './sites.js'
 import {distance} from './rules.js'
-import {berthOf,hull as steamHull} from './steamers.js'
+import {berthOf,hull as galleyHull} from './galleys.js'
 import {headOf} from './ferries.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 export const hull={L:4.5,B:1.72,draft:.3}
@@ -164,23 +164,23 @@ export function glide(b,dt,chart,land,fend,flow=null){
  b.yaw=atan2(sin(b.yaw),cos(b.yaw))
 }
 
-// Clear of the paddle steamer lying across the head of the pier.
-function hitsSteamer(berth,x,z,pad=2){
+// Clear of the paddle galley lying across the head of the pier.
+function hitsGalley(berth,x,z,pad=2){
  if(!berth)return false
  const dx=x-berth.x,dz=z-berth.z,s=sin(berth.yaw),c=cos(berth.yaw)
- return abs(dx*s-dz*c)<steamHull.L/2+pad&&abs(dx*c+dz*s)<steamHull.W/2+pad
+ return abs(dx*s-dz*c)<galleyHull.L/2+pad&&abs(dx*c+dz*s)<galleyHull.W/2+pad
 }
 function laneClear(chart,lake,berth,b,far=38){
  const [ux,uz]=helmOf(b.yaw)
  for(let d=0;d<=far;d+=2.2){
   const x=b.x+ux*d,z=b.z+uz*d
-  if(hitsSteamer(berth,x,z,2))return false
+  if(hitsGalley(berth,x,z,2))return false
   if(!floats(chart,lake,{x,z,yaw:b.yaw,y:0}))return false
  }
  return true
 }
 // Every town keeps one at its pier for whoever needs it, tied up with a clear
-// lane out past the paddle steamer's berth and everybody else's boat.
+// lane out past the paddle galley's berth and everybody else's boat.
 const slips=new WeakMap()
 export function slipOf(chart,id){
  if(id?.startsWith?.('cave:'))return caveBoatSlip(id)
@@ -191,7 +191,7 @@ export function slipOf(chart,id){
   const D=district(base,port),lake={builds:[]},a=D.world(0,0),o=D.world(0,1),yaw=atan2(o.x-a.x,a.z-o.z)
   const berth=berthOf(base,id),head=headOf(base,id)
   const piers=[...D.piers].filter(p=>p.end===p.y&&p.y<1.4&&p.w>3).sort((a,b)=>abs(a.x)-abs(b.x)||b.front-a.front)
-  // Prefer the main pier's port side with an open lane past any berthed steamer.
+  // Prefer the main pier's port side with an open lane past any berthed galley.
   open:for(const pier of piers){
    const sides=!pier.x?[-1]:[-1,1]
    for(const spread of [0,.35,.55,.72,.9,1.08,1.22]){
@@ -216,7 +216,7 @@ export function slipOf(chart,id){
   if(own){const x=D.slip.side*(own.w/2+hull.B/2+.22),at=D.world(x,D.slip.z),b={x:at.x,z:at.z,yaw,y:0};if(floats(chart,lake,b))slip={...b,id,pier:own,side:D.slip.side}}
   find:for(const near of slip?[]:[6.6,4.6])for(const pier of piers)for(let z=pier.front-4;z>pier.back+3;z-=.8)for(const f of [-1,1]){
    const x=pier.x+f*(pier.w/2+hull.B/2+.28)
-   // Clear of the paddle steamer's berth, and of everybody else's boat.
+   // Clear of the paddle galley's berth, and of everybody else's boat.
    if(D.boats.some(b=>abs(b.x-x)<2.3&&abs(b.z-z)<near))continue
    const at=D.world(x,z),b={x:at.x,z:at.z,yaw,y:0}
    if(!floats(chart,lake,b))continue

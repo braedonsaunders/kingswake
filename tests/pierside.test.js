@@ -9,7 +9,7 @@ import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {pierside} from '../shared/harbours.js'
 import {shrouds} from '../shared/hullDeck.js'
 import {hulls,specs,vessel} from '../shared/navy.js'
-import {hull as steam,routeOf,ships,steamAt} from '../shared/steamers.js'
+import {hull as galley,routeOf,ships,galleyAt} from '../shared/galleys.js'
 import {laneBoats,craft,whereAt} from '../shared/traffic.js'
 import {slipOf,hull as skiff} from '../shared/skiffs.js'
 const {sin,cos,abs,hypot,max}=Math
@@ -52,10 +52,10 @@ test('she floats, touches nothing and her plank comes down on bare boards',()=>{
   const q={...at.gate,yaw:0,swim:false,depth:0};assert.ok(walkable(chart,q,at.gate.x,at.gate.z,{builds:[]}),what+': nobody can stand at the plank')
  }
 })
-test('neither the steamers nor the packets come anywhere near her',()=>{
+test('neither the galleys nor the packets come anywhere near her',()=>{
  let near=1e9,seen=0
- const out={},check=(id,o,L,B)=>{for(const l of lies){if(id&&l.p.id!==id||hypot(o.x-l.at.x,o.z-l.at.z)>L/2+30)continue;seen++;const h=l.at.h,g=gap({...l.at,L:h.L,B:h.B},{...o,L,B});if(g<near)near=g;assert.ok(g>.3,l.k+' at '+l.p.id+' is '+g.toFixed(2)+' m from '+(o.what||'a steamer'))}}
- for(const s of new Map(ships.map(s=>[s.round.id,s])).values()){const {P}=routeOf(s.round);for(let t=0;t<P;t+=1.5)check(0,steamAt(chart,s,t,null,out),steam.L,steam.W)}
+ const out={},check=(id,o,L,B)=>{for(const l of lies){if(id&&l.p.id!==id||hypot(o.x-l.at.x,o.z-l.at.z)>L/2+30)continue;seen++;const h=l.at.h,g=gap({...l.at,L:h.L,B:h.B},{...o,L,B});if(g<near)near=g;assert.ok(g>.3,l.k+' at '+l.p.id+' is '+g.toFixed(2)+' m from '+(o.what||'a galley'))}}
+ for(const s of new Map(ships.map(s=>[s.round.id,s])).values()){const {P}=routeOf(s.round);for(let t=0;t<P;t+=1.5)check(0,galleyAt(chart,s,t,null,out),galley.L,galley.W)}
  for(const o of laneBoats(chart))if(o.k==='packet')for(let t=0;t<o.P;t+=1){const q=whereAt(o,t,out);if(q&&q.x!=null)check(0,{...q,what:'a packet'},craft.packet.L,craft.packet.B)}
  assert.ok(seen>500,'nobody came to a pier at all: '+seen)
 })

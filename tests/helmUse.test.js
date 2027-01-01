@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera} from 'three'
 import {helmPrompt,looking,combatWatch,bendHint} from '../src/helmUse.js'
-import {steamerInView} from '../src/helmUse.js'
+import {galleyInView} from '../src/helmUse.js'
 
 const s={x:0,z:0,yaw:0,speed:1}
 const camera=new PerspectiveCamera(65,16/9,.1,500)
@@ -52,9 +52,9 @@ test('a boardable ship alongside is offered and shows retry timers or lock reaso
  assert.equal(locked?.op,'boardWait')
  assert.match(locked.text,/Another crew/)
 })
-test('boarding a steamer is close, hailing takes aim, and a whistle still reaches farther',()=>{
+test('boarding a galley is close, hailing takes aim, and a horn still reaches farther',()=>{
  const ship={s:{id:'lady',name:'Lady'},at:{...at(65),yaw:0,speed:0}}
- const visible=whistle=>steamerInView(s,[ship],looking(s,camera,chart,0),whistle,null,10).l
+ const visible=horn=>galleyInView(s,[ship],looking(s,camera,chart,0),horn,null,10).l
  assert.equal(visible(false),ship)
  ship.at.z=-88
  assert.equal(visible(false),null)

@@ -8,7 +8,7 @@ import * as T from 'three/webgpu'
 // stern has been, so the wash bends the way she came, spreads, and dies away;
 // it is drawn from above into two maps of the lake about the eye, a fine one
 // and one of the wide water beyond, and the lake itself is raised and whitened
-// by them. A rowing boat leaves ripples, a paddle steamer two beaten roads.
+// by them. A rowing boat leaves ripples, a paddle galley two beaten roads.
 //
 // The maps hold: how much froth, the slope of the water either way, and how
 // dark it lies under a hull.

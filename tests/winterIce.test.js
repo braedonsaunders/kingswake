@@ -10,7 +10,7 @@ import {laneBoats,around,whereAt,craft,enlist} from '../shared/traffic.js'
 import {closed,winterBerths} from '../shared/layUp.js'
 import {vesselOf} from '../shared/barges.js'
 import {nextIn} from '../shared/ferries.js'
-import {ships,steamAt} from '../shared/steamers.js'
+import {ships,galleyAt} from '../shared/galleys.js'
 import {pull,launch} from '../shared/skiffs.js'
 import {flightAt} from '../shared/magpies.js'
 import {bySleigh} from '../shared/layUp.js'
@@ -74,10 +74,10 @@ test('no boat of the lake goes through solid ice on any day of the winter',()=>{
  }
  assert(lying>2000&&hidden<lying*.05,[hidden,lying].join())
 })
-test('the steamers keep to their open track all through the darkest day',()=>{
+test('the galleys keep to their open track all through the darkest day',()=>{
  const {chart,w}=lake(),out={}
  for(const s of ships)for(let t=0;t<lakeDay;t+=3){
-  const q=steamAt(chart,s,w.time+t,null,out)
+  const q=galleyAt(chart,s,w.time+t,null,out)
   for(const p of corners(q,46,15))assert(!bearingIce(chart,p.x,p.z),[s.id,t,q.x|0,q.z|0].join())
  }
 })

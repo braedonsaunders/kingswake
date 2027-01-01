@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-import {berthOf} from '../shared/steamers.js'
+import {berthOf} from '../shared/galleys.js'
 import {castRoom} from '../shared/fishingTraffic.js'
 let ship,q
 const v=await voyage('pierCast',({world,w,p,ashore})=>{

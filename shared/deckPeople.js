@@ -3,9 +3,9 @@ import {form,hullPlan} from './hullDeck.js'
 import {blocksSight} from './crewDeck.js'
 import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from './shipLife.js'
 import {shipDeckId,deckBounds} from './deckFall.js'
-import {toShip,toWorld,sheer as steamSheer,Y0 as steamY0} from './steamDeck.js'
-import {muster as steamMuster,station as steamStation,relief as steamRelief,passengerAt} from './steamCrew.js'
-import {floorY as steamFloorY,purser as steamPurser,roster as steamRoster} from './steamLife.js'
+import {toShip,toWorld,sheer as galleySheer,Y0 as galleyY0} from './galleyDeck.js'
+import {muster as galleyMuster,station as galleyStation,relief as galleyRelief,passengerAt} from './galleyCrew.js'
+import {floorY as galleyFloorY,purser as galleyPurser,roster as galleyRoster} from './galleyLife.js'
 import {hourOf} from './attend.js'
 import {boatAt,seats as getawaySeats} from './getaway.js'
 import {seeded} from './rules.js'
@@ -19,7 +19,7 @@ const ease=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 const hash=(a,b=0)=>{let x=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);x=(x^(x>>>13))*1274126177;return ((x^(x>>>16))>>>0)/4294967296}
 const batteries=gunDivisions()
 
-export const deckVesselClasses=['own-ship','enemy-ship','moored-ship','dreadnought','marines','steamer','traffic','ferry','tender','hazard-wagon','hazard-net','hold-raid-boat','floating-site']
+export const deckVesselClasses=['own-ship','enemy-ship','moored-ship','dreadnought','marines','galley','traffic','ferry','tender','hazard-wagon','hazard-net','hold-raid-boat','floating-site']
 
 // One person base for every vessel on the lake. Defaults keep a sailor nailed to
 // their moving deck with reactions turning in place; each vessel overrides role,
@@ -339,36 +339,35 @@ export function marineDeckPeople(w,s,e){
  return out
 }
 
-const steamHats={captain:{name:'peaked',tint:null,lean:0},purser:{name:'peaked',tint:null,lean:.03},gambler:{name:'topper',tint:null,lean:-.09},steward:null}
-export function steamerDeckPeople(w,g,q,reach=150){
- const list=g?.steamers?.list
+export function galleyDeckPeople(w,g,q,reach=150){
+ const list=g?.galleys?.list
  if(!list?.length)return []
  const t=w.time,hour=hourOf(t),out=[]
  for(const l of list){
   if(l.damage?.sunk!=null||l.d>reach||!(l.near?.visible||l.far?.visible))continue
-  const id=l.s.id,s=l.at,st=w.province?.steam?.[id],loud=!!(st?.alarm&&st.alarm.until>t),fear=st?.fear
+  const id=l.s.id,s=l.at,st=w.province?.galley?.[id],loud=!!(st?.alarm&&st.alarm.until>t),fear=st?.fear
   const hull=l.near?.visible?l.near:l.far
   const lost=k=>st?.lost?.includes(k)
   const baseSeed=l.s.n*61+11
-  const crew=steamMuster(id)
+  const crew=galleyMuster(id)
   for(let i=0;i<crew.length;i++){
-   const m=crew[i],token=m.key,key='steam.'+id+'.'+token
+   const m=crew[i],token=m.key,key='galley.'+id+'.'+token
    if(lost(token)||absent(w,key))continue
    if((hour<430||hour>1560)&&m.role==='player')continue
    let x,y,z,a,clip,prop=m.prop||null,purserK
    if(m.role==='purser'){
-    purserK=steamPurser(id,fear&&!fear.end?fear.at:t)
-    x=purserK.x;z=purserK.z;a=purserK.a;y=purserK.in?steamY0:max(steamY0,steamSheer(z))
+    purserK=galleyPurser(id,fear&&!fear.end?fear.at:t)
+    x=purserK.x;z=purserK.z;a=purserK.a;y=purserK.in?galleyY0:max(galleyY0,galleySheer(z))
     clip=loud?'surrender':purserK.walks?'walk':purserK.in?'tally':'gaze'
     prop=purserK.in?m.prop||null:null
    }else{
-    const at=steamStation(id,m,st,t)
-    x=at.x;z=at.z;a=at.a;y=at.l===0?max(steamY0,steamSheer(z)):steamFloorY[at.l]
-    clip=steamRelief(st,token,t)?'wheel':m.clip
-    if(m.role==='captain'&&(st?.drive?.pilot||abs(s.speed)<.2))clip='gaze'
+    const at=galleyStation(id,m,st,t)
+    x=at.x;z=at.z;a=at.a;y=at.l===0?max(galleyY0,galleySheer(z)):galleyFloorY[at.l]
+    clip=galleyRelief(st,token,t)?'wheel':m.clip
+    if(m.role==='master'&&(st?.drive?.pilot||abs(s.speed)<.2))clip='gaze'
     if((hour<430||hour>1560)&&m.role==='fiddler')clip='gaze'
     if(fear&&!fear.end&&t>fear.at+.4){
-     if(m.role==='captain')clip='surrender'
+     if(m.role==='master')clip='surrender'
      else if(m.role==='gambler')clip='huddle'
      else if(m.role!=='aunt'){clip='crouch';prop=null}
     }
@@ -380,15 +379,15 @@ export function steamerDeckPeople(w,g,q,reach=150){
    out.push(vesselPerson({
     id:token,key,as:m.as,role:m.role,seed:baseSeed+i*17,
     size:women.has(m.as)?.95+r()*.04:.98+r()*.05,
-    hat:steamHats[m.role],token,
+    token,
     deck:{id,x,y,z},
-    deckHull:{kind:'steamer',id,root:hull,yaw:s.yaw},
-    steam:{id,token,role:m.role,k:purserK,m},
+    deckHull:{kind:'galley',id,root:hull,yaw:s.yaw},
+    galley:{id,token,role:m.role,k:purserK,m},
     at:{x:world.x,y,z:world.z,a:a-s.yaw,clip,run:t,prop,lx:x,ly:y,lz:z,lyaw:a}
    }))
   }
-  for(const p of steamRoster(id,s,t,{loud})){
-   const token=p.i+'/'+p.key,key='steam.'+id+'.'+token
+  for(const p of galleyRoster(id,s,t,{loud})){
+   const token=p.i+'/'+p.key,key='galley.'+id+'.'+token
    if(lost(token)||absent(w,key))continue
    const at=passengerAt(id,p,st,t)
    if(!at)continue
@@ -401,8 +400,8 @@ export function steamerDeckPeople(w,g,q,reach=150){
     size:women.has(p.as)?.95+r()*.04:.98+r()*.05,
     token,
     deck:{id,x:at.x,y:at.y,z:at.z},
-    deckHull:{kind:'steamer',id,root:hull,yaw:s.yaw},
-    steam:{id,token,i:p.i,key:p.key,p,passenger:true},
+    deckHull:{kind:'galley',id,root:hull,yaw:s.yaw},
+    galley:{id,token,i:p.i,key:p.key,p,passenger:true},
     at:{x:world.x,y:at.y,z:world.z,a:at.a-s.yaw,clip,run:at.run??t,prop:null,lx:at.x,ly:at.y,lz:at.z,lyaw:at.a}
    }))
   }
@@ -568,7 +567,7 @@ export function holdBoatPeople(w,g,q,reach=150){
  return out
 }
 
-// Unified client roster for shared/population.js. Every ship, steamer, traffic
+// Unified client roster for shared/population.js. Every ship, galley, traffic
 // boat, tender, hazard and raid boat feeds through this one cast.
 export const deckCast={
  id:'deck',x:0,y:0,z:0,yaw:0,c:1,s:0,people:[],
@@ -593,7 +592,7 @@ export const deckCast={
   for(const e of fleet)addShip(e)
   for(const f of w.fleet?.foundering||[])addShip(f)
   for(const b of w.province?.berths||[])addShip(b.ship||b)
-  out.push(...steamerDeckPeople(w,g,q,150))
+  out.push(...galleyDeckPeople(w,g,q,150))
   out.push(...trafficDeckPeople(w,g))
   out.push(...tenderDeckPeople(w,g))
   out.push(...hazardDeckPeople(w,g))

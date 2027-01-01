@@ -13,7 +13,7 @@ const shots={
  quay:{time:1312,secs:13,from:[[-21196,3.2,452],[-21131,13,378],46],to:[[-21184,3.8,447],[-21130,13,378],46]},
  mast:{time:1296,secs:13,hull:'brig',ship:[-20968,486,-1.15],sail:2,from:[[-20918,15,508],[-21096,8,444],44],to:[[-20931,13,504],[-21104,9,438],43]},
  above:{time:1300,secs:14,hull:'schooner',ship:[-21130,470,-1.3],sail:1,from:[[-21010,46,560],[-21172,4,404],46],to:[[-21032,42,550],[-21176,5,400],46]},
- steam:{time:1300,secs:13,hull:'packet',ship:[-21150,472,-1.9],sail:2,from:[[-21060,4.2,512],[-21230,12,470],40],to:[[-21064,4.4,508],[-21236,12,468],40]}
+ galley:{time:1300,secs:13,hull:'packet',ship:[-21150,472,-1.9],sail:2,from:[[-21060,4.2,512],[-21230,12,470],40],to:[[-21064,4.4,508],[-21236,12,468],40]}
 }
 const name=process.argv[2]||'bay',out=process.argv[3]||process.env.HOME+'/.scratch/tmp/kingswake/film',s=shots[name],W=+process.env.W||2560,H=+process.env.H||1440
 mkdirSync(out,{recursive:true})

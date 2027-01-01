@@ -1,6 +1,6 @@
 import {falling} from '../server/decks.js'
 import {tickBoarders} from '../server/boarders.js'
-import {toShip} from '../shared/steamDeck.js'
+import {toShip} from '../shared/galleyDeck.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'

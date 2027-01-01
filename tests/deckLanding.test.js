@@ -54,7 +54,7 @@ test('Every rail clears the gap to a player pier at five heights on a slow or a 
   Object.assign(s,mooring(home,s),{active:false,port:home.id})
   const d=gangway(world.atlas,v,s)
   const a=d.plan.spots.filter(o=>o.l===0&&Math.abs(o.z-d.along)>1.1&&Math.abs(o.z)<10&&o.x*d.side>0).sort((l,r)=>d.side*(r.x-l.x))[0]
-  // The wheel guards of the paddle steamers put the hull further out.
+  // The wheel guards of the paddle galleys put the hull further out.
   const speed=s.z+a.x>37.7?7.9:4.8
   for(const fps of [20,60,144])for(const y of [.64,.89,1.15,1.4,1.66]){
    b.y=y

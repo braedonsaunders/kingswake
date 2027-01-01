@@ -550,7 +550,7 @@ export function mapTools(chart){
    read=moved||pointed||!same||canvas.settling
    canvas.settling=false
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
-   if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
+   if(canvas.time!==time){game.galleys?.positions(game.w.time);canvas.time=time}
    if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
    if(same&&reuse){
     reading()
@@ -931,21 +931,21 @@ export function mapTools(chart){
    c.closePath();c.fill();c.stroke();c.restore()
    if(!mini){dot(x,y-25.6,4.8,'#483219');if(!canvas.told&&x>0&&x<width&&y>0&&y<height+20)text(pin.name+' · '+distanceLabel(range(s,pin)),clamp(x,86,width-86),Math.max(22,y-48),gold,'600 19px "Barlow Condensed"')}
   }
-  // A steamer going by should never lay out the names of the lake again.
+  // A galley going by should never lay out the names of the lake again.
   function traffic(s){
    const old=rects.length
    if(!mini)contacts.length=0
-   // The steamers, each in the colour of her round. They pass under the badges and
+   // The galleys, each in the colour of her round. They pass under the badges and
    // the names, and one that lies at a pier lies beside its badge.
    const under=[]
-   for(const l of game.steamers?.list||[]){
+   for(const l of game.galleys?.list||[]){
     const q=l.at,x=sx(q.x),y=sz(q.z);if(!(x>-20&&x<width+20&&y>-20&&y<height+20))continue
-    contact(q,l.s.name,'steamer',l.s.id);under.push({l,x,y})
+    contact(q,l.s.name,'galley',l.s.id);under.push({l,x,y})
     const k=mini?.8:clamp(1.15+Math.log2(view.zoom)*.22,1.15,1.95),by=!mini&&q.port&&view.zoom<9?15*grow+9:0;c.save();c.translate(x+by,y+by*.3);c.rotate(by?0:q.yaw);c.scale(k,k);c.strokeStyle='#071b20';c.lineWidth=1
     c.fillStyle='#f6efe0';c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(4,-4,3,9);c.lineTo(-3,9);c.quadraticCurveTo(-4,-4,0,-10);c.fill();c.stroke()
     c.fillStyle='#'+l.s.round.sash.toString(16).padStart(6,'0');c.fillRect(-5.4,-3,2.8,6);c.fillRect(2.6,-3,2.8,6);c.strokeRect(-5.4,-3,2.8,6);c.strokeRect(2.6,-3,2.8,6);c.restore()
    }
-   // A steamer's name, where nothing else is written.
+   // A galley's name, where nothing else is written.
    if(!mini&&view.zoom>1.9)for(const {l,x,y}of under)if(!l.at.port){
     const font='500 18px "Barlow Condensed"';c.font=font;const w=c.measureText(l.s.name).width/2+2,d=[34,-24,55].find(d=>room(x,y+d,w))
     if(d){text(l.s.name,x,y+d,'#f6e8d0',font);rects.push({x,y:y+d,w,mark:true})}
@@ -1100,7 +1100,7 @@ export function mapTools(chart){
  }
  function target(x,y){
   const raw=point(map,x,y),hit=named(x,y)
-  // A harbour badge is painted above the ships, including steamers at
+  // A harbour badge is painted above the ships, including galleys at
   // the same coordinates. Hit-test it in that same order.
   if(hit?.tag||hit?.port||hit?.post){
    const {x,z,name}=hit.tag?.q||hit.port||hit.post

@@ -1,6 +1,6 @@
 import {finishHits} from './humanImpact.js'
 import {roomForEyes} from './bodySpace.js'
-import {rounds} from '../shared/steamers.js'
+import {rounds} from '../shared/galleys.js'
 import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
@@ -55,9 +55,9 @@ import {makeTollBell} from './tollBell.js'
 import {makeHandiwork} from './handiwork.js'
 import {makeQuayRooms} from './quayRooms.js'
 import {makeGreatHalls} from './greatHalls.js'
-import {makeSteamer} from './steamer.js'
-import {makeSteamships} from './steamships.js'
-import {buildSteamer,fleetSamples} from './steamship.js'
+import {makeNovember} from './november.js'
+import {makeGalleys} from './galleys.js'
+import {buildGalley,fleetSamples} from './galley.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
@@ -158,7 +158,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    yield
    ready.traffic=makeTraffic(scene,chart,g,ready.towns.throng,quality,sea.uniforms)
    yield
-   ready.line=makeSteamships(scene,chart,g,ready.towns.throng,quality,sea.uniforms,renderer)
+   ready.line=makeGalleys(scene,chart,g,ready.towns.throng,quality,sea.uniforms,renderer)
    yield
    // Ask for the ground underfoot now. The rest of the shoreline
    // can wait until the shared shaders are in flight.
@@ -220,7 +220,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    await nextTask()
    if(atTitle())ready.coast(x,z)
   }
-  if(atTitle())await assemble(buildSteamer())
+  if(atTitle())await assemble(buildGalley())
   const trees=ready.forests.prepare(x,z)
   while(atTitle()&&!trees.next().done)await nextTask()
   if(atTitle())await upload()
@@ -260,7 +260,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  dressBeasts(renderer,quality);bringRides(renderer)
  warmHarness(scene);warmStandard(scene)
- // The race and steamer lights use a single card. Distant beacons
+ // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
  warmLayout(scene,glowball(0xffffff))
  // A bench and a kiln use the shipyard palette, but unlike the oars
@@ -281,7 +281,7 @@ export async function province(renderer,chart,g,api,ready){
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
  const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),bell=g.toll=makeTollBell(scene,chart,g),handiwork=g.handiwork=makeHandiwork(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
- const steamer=g.steamer=makeSteamer(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
+ const november=g.november=makeNovember(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
  const lamp=ready?.lamp||lampsFor(scene);let shade=1
@@ -297,7 +297,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const beacons=ready?.beacons||signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  await nextTask()
- const line=g.steamers=ready?.line||makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
+ const line=g.galleys=ready?.line||makeGalleys(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  await nextTask()
@@ -333,7 +333,7 @@ export async function province(renderer,chart,g,api,ready){
   const plan=s.harbourPlan||s.pilotage
   if(plan){const now=g.w.time,q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
   const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta||s.id<0)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
-  const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
+  const x=s.x+u*way*late,z=s.z+v*way*late,line=g.galley?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
   if(Math.hypot(x-at.x,z-at.z)>Math.max(50,way*3)||!way&&!s.active&&!(s.id<0))Object.assign(at,{x,z,yaw:s.yaw})
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
@@ -398,8 +398,8 @@ export async function province(renderer,chart,g,api,ready){
    let q=air||aboard
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
-    const step=tread(spot,deck,g.w,3,deck.lift),on=g.steam.stand(deck,step.x,step.y+step.lift,step.z)
-    q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.steam.poseOf(deck.id).yaw+step.yaw})
+    const step=tread(spot,deck,g.w,3,deck.lift),on=g.galley.stand(deck,step.x,step.y+step.lift,step.z)
+    q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.galley.poseOf(deck.id).yaw+step.yaw})
    }
    q??=placed(p,p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first))leaveCrew(p.id)
@@ -532,7 +532,7 @@ export async function province(renderer,chart,g,api,ready){
     g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
    }
    if(landing)yield
-   g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+   g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('november',()=>november.update(dt,camera,sea.wave))
    if(alternate){
     nextPlace=!nextPlace
     lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)
@@ -654,7 +654,7 @@ export async function province(renderer,chart,g,api,ready){
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
   // Predict whether this frame will refresh the near shadow map so traffic, towns
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
-  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
+  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.galley.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   const moved0=shadowFrom.distanceToSquared(camera.position)
   const gap=sailing?(dt>.024?2:1):renderer.gpu.detailStep>=1?6:dt>.024?4:1
   const needsSun=(moved,frames)=>moved>64||frames>=gap&&(sailing||g.clock>=shadowAt||moved>16)
@@ -678,9 +678,9 @@ export async function province(renderer,chart,g,api,ready){
    g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
    if(landing){
     yield
-    yield* steps('steamers',buildSteamer())
+    yield* steps('galleys',buildGalley())
    }
-   g.safe('steamers',()=>line.update(dt,camera,helm))
+   g.safe('galleys',()=>line.update(dt,camera,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    g.safe('moorings',()=>moorings(dt,helm,mine))
    towns.defer=shadowDue
@@ -708,14 +708,14 @@ export async function province(renderer,chart,g,api,ready){
    culled.clear()
   }
   const walker=g.walker,d=walker?.deck
-  if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.steam.beyond()&&!g.parley?.busy){
-   g.steam.stand(d,d.x,d.y+eyes(walker,g.p?.look)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)
+  if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.galley.beyond()&&!g.parley?.busy){
+   g.galley.stand(d,d.x,d.y+eyes(walker,g.p?.look)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)
    if(d.visitor){
     const root=g.drawnHull(d.visitor)
     if(root)camera.rotation.y=root.rotation.y-d.yaw
    }
    if(!d.hull&&!g.options.steadyDeck){
-    const r=g.steamers.list.find(l=>l.s.id===d.id)?.near?.rotation
+    const r=g.galleys.list.find(l=>l.s.id===d.id)?.near?.rotation
     if(r){
      const c=Math.cos(d.yaw),s=Math.sin(d.yaw)
      camera.rotation.z+=(r.z*c-r.x*s)*.28
@@ -770,7 +770,7 @@ export async function province(renderer,chart,g,api,ready){
   finishHits(scene,g.w.time)
   compose.lens=g.parley?.lens
   const warm=renderer.late?.all&&g.mode==='nav'&&!helm.ashore
-  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
+  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
   if(landing){
    yield
    yield* landingDraws(renderer,draw,camera)
@@ -835,7 +835,7 @@ export async function province(renderer,chart,g,api,ready){
   if(g.night?.pose(camera))eye=-1000
   g.transport.draw(scene,chart,dt,q)
   if(q.ride)g.transport.camera(camera,chart)
-  if(q.deck)g.steam?.camera(camera,chart,dt)
+  if(q.deck)g.galley?.camera(camera,chart,dt)
   const rowing=g.tender?.pose(camera,dt)
   // The opening flies away from the pier. Keep the player's own view
   // until the neighbours have passed through it with their pipelines ready.

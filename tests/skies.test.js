@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {bank,fogAt,fogPower,swayed} from '../shared/fog.js'
 import {skies,skyIds,glassAt,auroraPower,meteorPower,forecast,weatherAt,bowPower} from '../shared/skies.js'
-import {steamerAt,track,crossing,stop,pace} from '../shared/steamer.js'
+import {novemberAt,track,crossing,stop,pace} from '../shared/november.js'
 
 const atlas=loadAtlas(),copy=v=>JSON.parse(JSON.stringify(v))
 function out(x,z,time,saved){
@@ -32,13 +32,13 @@ test('she keeps to deep water, burns while the lamp is dark, and goes by when it
  for(const [x,z] of track)assert.ok(atlas.height(x,z)<-3.4,`${x|0},${z|0} is only ${atlas.height(x,z).toFixed(1)}`)
  let last=null,burnt=false
  for(let t=1200;t<2400;t+=1){
-  const s=steamerAt(t,false);if(s){assert.ok(s.k>=0&&s.k<=1);if(last&&last.pass===s.pass)assert.ok(Math.hypot(s.x-last.x,s.z-last.z)<9);burnt||=s.fire>.9}
+  const s=novemberAt(t,false);if(s){assert.ok(s.k>=0&&s.k<=1);if(last&&last.pass===s.pass)assert.ok(Math.hypot(s.x-last.x,s.z-last.z)<9);burnt||=s.fire>.9}
   last=s
-  const lit=steamerAt(t,true);if(lit)assert.equal(lit.fire,0)
+  const lit=novemberAt(t,true);if(lit)assert.equal(lit.fire,0)
  }
  assert.ok(burnt)
- const end=steamerAt(1440+stop/pace+5,false);assert.equal(end.speed,0)
- assert.equal(steamerAt(700,false),null);assert.equal(steamerAt(700,true),null)
+ const end=novemberAt(1440+stop/pace+5,false);assert.equal(end.speed,0)
+ assert.equal(novemberAt(700,false),null);assert.equal(novemberAt(700,true),null)
 })
 
 test('a sky goes in the book once, and only when it was there to be seen',()=>{
@@ -48,11 +48,11 @@ test('a sky goes in the book once, and only when it was there to be seen',()=>{
  for(const id of ['inside','aurora','burning','november','lantern','meteors','toString','__proto__',null,7])a.w.action(a.p,{type:'sky',id})
  assert.deepEqual(a.p.skies,['wall'],'nothing else was going on')
  // The aurora, at night, with the lamp dark and the old boat burning.
- const s=steamerAt(1700,false),b=out(s.x+600,s.z,1700)
+ const s=novemberAt(1700,false),b=out(s.x+600,s.z,1700)
  b.w.action(b.p,{type:'sky',id:'november'});b.w.action(b.p,{type:'sky',id:'burning'});b.w.action(b.p,{type:'sky',id:'aurora'})
  assert.deepEqual(b.p.skies,['burning','aurora']);assert.ok(b.p.heard.includes('fraser'),'and word of the lamp')
  b.w.w.province.sites.open['fraser.lit']='Iris'
- const g=steamerAt(1700,true);Object.assign(b.s,{x:g.x+200,z:g.z});b.w.action(b.p,{type:'sky',id:'november'});assert.ok(b.p.skies.includes('november'))
+ const g=novemberAt(1700,true);Object.assign(b.s,{x:g.x+200,z:g.z});b.w.action(b.p,{type:'sky',id:'november'});assert.ok(b.p.skies.includes('november'))
  // Five of them, and somebody leaves you a weather glass.
  for(const id of ['moon','sundown','first'])b.w.action(b.p,{type:'sky',id})
  assert.ok(b.p.skies.length>=glassAt&&b.p.keeps.includes('weatherglass'))

@@ -1,5 +1,5 @@
 import {refinedNames,refinedWeights} from './refining.js'
-import {unwalled} from './steamDeck.js'
+import {unwalled} from './galleyDeck.js'
 import {mealNames,mealWeights,benefit} from './meals.js'
 import {gearNames,gearWeights} from './weapons.js'
 import {gunGoods} from './arms.js'

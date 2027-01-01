@@ -6,7 +6,7 @@ import {iceClock,bearingIce,iceHeight,channelGap,trackGap,freezeAt} from '../sha
 import {walkable} from '../shared/lakeside.js'
 import {plot} from '../shared/navy.js'
 import {berthOf} from '../shared/works.js'
-import {ways} from '../shared/steamWays.js'
+import {ways} from '../shared/galleyWays.js'
 import {vehicle,travelSeat} from '../shared/transport.js'
 import {driver} from './driver.mjs'
 import {launch,glide,landing} from '../shared/skiffs.js'
@@ -17,7 +17,7 @@ function winter(){
  const ice=iceClock(world.atlas,w,plot)
  return {world,ice,chart:world.atlas,land:w.province}
 }
-test('every scheduled steamer track stays open at maximum ice, wide in one place and narrow in another, and reaches each town',()=>{
+test('every scheduled galley track stays open at maximum ice, wide in one place and narrow in another, and reaches each town',()=>{
  const {ice,chart}=winter(),wide=[]
  for(const a of Object.values(ways))for(const [,p] of a)for(let i=3;i<p.length;i+=3){
   const x=p[i-3]/10,z=p[i-2]/10,dx=p[i]/10-x,dz=p[i+1]/10-z,L=Math.hypot(dx,dz),n=Math.ceil(L/21)

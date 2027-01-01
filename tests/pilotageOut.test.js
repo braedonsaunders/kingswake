@@ -14,7 +14,7 @@ test('every port gives every hull a clear run in four winds',{timeout:120000},t=
   let count=0,waited=0,total=0,longest=0
   const blocked=[]
   for(const port of atlas.ports)for(const hull in hulls){
-   w.time=time;w.province.steam={}
+   w.time=time;w.province.galley={}
    const s=vessel(1,port,hull),h=specs(s),what=hull+' at '+port.id+' at '+time
    Object.assign(s,mooring(port,s,atlas))
    const {plan}=inTurn(world,s,port,(wait,foul)=>castOff(atlas,port,s,time,{wait,foul,land:w.province}))

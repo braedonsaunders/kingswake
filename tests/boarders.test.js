@@ -7,7 +7,7 @@ import {makeBoarders} from '../src/boarders.js'
 import {hullPlan,lowerDeck,deckId} from '../shared/hullDeck.js'
 import {alongside} from '../server/boarders.js'
 import {defeat} from '../server/navy.js'
-import {toShip} from '../shared/steamDeck.js'
+import {toShip} from '../shared/galleyDeck.js'
 const {hypot,abs}=Math
 const step=(w,n)=>{for(let i=0;i<n;i++)w.tick()}
 const alive=(w,e)=>w.w.province.enemies.filter(o=>o.group==='ship:'+e.id&&o.hp>0)

@@ -8,7 +8,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickNavy,defeat,initNavy,goingDown,contact} from '../server/navy.js'
-import {steamAt,shipOf} from '../shared/steamers.js'
+import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
@@ -282,9 +282,9 @@ test('A captured cutter follows the tow, then stays at anchor when released',()=
  s.z-=30;run(4)
  assert.equal(o.z,at)
 })
-test('Pirate fire can distress a steamer but cannot harm a passenger crossing the line of fire',()=>{
+test('Pirate fire can distress a galley but cannot harm a passenger crossing the line of fire',()=>{
  const {g,p}=meet('needle')
- const id='augusta',at=steamAt(g.atlas,shipOf.get(id),g.w.time)
+ const id='augusta',at=galleyAt(g.atlas,shipOf.get(id),g.w.time)
  const b={x:at.x,z:at.z,alt:1,prey:'s'+id,dmg:14}
  p.travel={...at,deck:{id}}
  assert.ok(pirateShot(g,b))

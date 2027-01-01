@@ -51,7 +51,7 @@ test('the server resolves a ship collision once and never tears two boarding dec
 })
 
 test('30 m/s sweeps catch even boats with no id and a crossing between endpoints',()=>{
- for(const [type,v] of Object.entries({...craft,steamer:{L:46,B:12},rowboat:{L:4.5,B:1.72},harbour:{L:6,B:2},raider:{L:6,B:2},wreck:{L:5,B:3},moored:{L:27,B:6}})){
+ for(const [type,v] of Object.entries({...craft,galley:{L:46,B:12},rowboat:{L:4.5,B:1.72},harbour:{L:6,B:2},raider:{L:6,B:2},wreck:{L:5,B:3},moored:{L:27,B:6}})){
   const a=boat(1,'packet',-40,0,30),b={...v,x:0,z:0,yaw:Math.PI/2,speed:0,mass:12}
   const c=swept(a,specs(a),b,b,{...a,z:40})
   assert.ok(c?.closing>29&&c.t>0&&c.t<1,type)

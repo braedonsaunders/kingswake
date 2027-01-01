@@ -2,7 +2,7 @@
 // metres short of either end of her lane a boat of each sort has to come about,
 // and which of the small boats off the towns had a round that went over the
 // landing stages. Writes shared/laneEnds.js. Run it again whenever a harbour,
-// a lane or the steamers' ways change.
+// a lane or the galleys' ways change.
 //   node tools/lane-ends.mjs
 import {writeFileSync} from 'node:fs'
 const out=new URL('../shared/laneEnds.js',import.meta.url)

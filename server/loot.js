@@ -3,8 +3,8 @@ import {trafficNear} from './marine.js'
 import {fighters} from '../shared/combat.js'
 import {newItem} from '../shared/kit.js'
 import {isGun,gunUpgradeInfo} from '../shared/arms.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
-import {free,toWorld} from '../shared/steamDeck.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
+import {free,toWorld} from '../shared/galleyDeck.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
 import {overRailCheck} from '../shared/deckFall.js'
 import {siteById,floatPose} from '../shared/sites.js'
@@ -56,7 +56,7 @@ function deckPose(world,d){
   return b?.ship||null
  }
  const s=shipOf.get(d.id)
- return s&&steamAt(world.atlas,s,world.w.time,world.w.province.steam?.[d.id])
+ return s&&galleyAt(world.atlas,s,world.w.time,world.w.province.galley?.[d.id])
 }
 function place(world,e,bags){
  const d=e.deck,base=d||e,stand=d&&(d.hull?hullPlan(d.hull).free:free)

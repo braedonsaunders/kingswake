@@ -13,10 +13,10 @@ const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=700
  let x,z,yaw=0,s
  if(place==='deck'){
-  const {poseOf}=await import('../server/steamers.js'),{toWorld,Y2}=await import('../shared/steamDeck.js')
-  const id='augusta';w.time=560;s=poseOf(world,id);target='steam.augusta.captain';gun='pistol'
+  const {poseOf}=await import('../server/galleys.js'),{toWorld,Y2}=await import('../shared/galleyDeck.js')
+  const id='augusta';w.time=560;s=poseOf(world,id);target='galley.augusta.master';gun='pistol'
   for(const [o,u] of [[p,-.7],[q,.7]]){
-   const y=Y2,z=-5.2
+   const y=Y2,z=10.8
    o.travel={...toWorld(s,u,z),y,deck:{id,x:u,z,y,yaw:0},yaw:s.yaw,pitch:-.1,steps:0}
    o.line={paid:id}
   }

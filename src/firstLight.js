@@ -1,5 +1,5 @@
 import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
-import {ships,steamAt} from '../shared/steamers.js'
+import {ships,galleyAt} from '../shared/galleys.js'
 import {atWheel} from '../shared/gangway.js'
 import {pad} from './pad.js'
 import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore,emptyShore} from '../shared/firstLight.js'
@@ -46,7 +46,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    if(g.clock-looked>1){
     looked=g.clock;alongside=''
     for(const ship of ships){
-     const state=g.w.province.steam?.[ship.id],at=steamAt(chart(),ship,g.w.time,state)
+     const state=g.w.province.galley?.[ship.id],at=galleyAt(chart(),ship,g.w.time,state)
      if(at.port===s.port&&hypot(s.x-at.x,s.z-at.z)<45&&!state?.alarm){
       alongside='The '+ship.name+' will make way when you cast off.'
       break

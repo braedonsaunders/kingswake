@@ -147,7 +147,7 @@ function ambush(world,e){
   }
   if(!['boarders','pack','dread'].includes(e.raidFit))return
  }
- const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge','steamer'].includes(q.type)&&q.speed>0))
+ const v=nearest(e,trafficNear(world,e).filter(q=>!q.own&&['trader','barge','galley'].includes(q.type)&&q.speed>0))
  if(!v||range(v,e)>245)return
  e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on '+v.name
  skirmish(world,e,v,true)
@@ -159,7 +159,7 @@ export function pirateShot(world,b){
  if(b.alt>5)return false
  const v=trafficNear(world,b).find(s=>s.key===b.prey)
  if(!v||range(v,b)>v.B*.6)return false
- if(v.type==='steamer'){
+ if(v.type==='galley'){
   for(const p of world.active.values())if(p.travel?.deck?.id===v.id||p.ship?.tow===v.id)return true
   if(world.w.province.damageAtSea?.[v.key]?.damage>=450)return true
  }

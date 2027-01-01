@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {leaveLoot,tickLoot} from '../server/loot.js'
 import {nearby} from '../shared/goods.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
-import {toWorld} from '../shared/steamDeck.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
+import {toWorld} from '../shared/galleyDeck.js'
 import {holdTool} from '../shared/kit.js'
 import {edgeFactor} from '../shared/weapons.js'
 function lake(){
@@ -30,7 +30,7 @@ test('a lethal blow leaves one bag, two players can look but the same bag cannot
 test('bags follow their deck through a restart, reject grabs through the floor and wait through an empty lake',()=>{
  const {g,w,a,q,take}=lake()
  w.time=560
- const id='augusta',pose=steamAt(g.atlas,shipOf.get(id),w.time)
+ const id='augusta',pose=galleyAt(g.atlas,shipOf.get(id),w.time)
  const bag=leaveLoot(g,{...toWorld(pose,0,3),deck:{id,x:0,y:4.72,z:3},y:4.72,kind:'captain'})
  const x=bag.x
  const game=new World(JSON.parse(JSON.stringify(g.save())),()=>{})

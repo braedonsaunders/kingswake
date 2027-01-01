@@ -1,7 +1,7 @@
 import {cabinOf,inCabin,paceCabin} from './cabins.js'
 import {lowerDeck} from './hullDeck.js'
 import {jump,rise,launch,aloft} from './leap.js'
-import {overside,Y0,Y1,Y2,prom,roof} from './steamDeck.js'
+import {overside,Y0,Y1,Y2,prom,roof} from './galleyDeck.js'
 const {abs,min,max,hypot}=Math
 
 export function headroom(hull,q){

@@ -1,5 +1,5 @@
-import {ships,steamAt} from './steamers.js'
-import {toShip,L,beam,wheel,guardX} from './steamDeck.js'
+import {ships,galleyAt} from './galleys.js'
+import {toShip,L,beam,wheel,guardX} from './galleyDeck.js'
 
 // Distances along a cast in metres. Keep the tip, float and the line
 // itself clear, including a line that would land beyond the other rail.
@@ -22,17 +22,17 @@ export function castRoom(from,dx,dz,range,boats){
  }
  return range
 }
-export function nearbySteam(t,w,q){
+export function nearbyGalley(t,w,q){
  const boats=[]
  if(!w.province||!t?.ports)return boats
  for(const ship of ships){
   if(w.province.damageAtSea?.['s'+ship.id]?.sunk!=null)continue
-  const s=steamAt(t,ship,w.time,w.province.steam?.[ship.id])
+  const s=galleyAt(t,ship,w.time,w.province.galley?.[ship.id])
   if(Math.hypot(s.x-q.x,s.z-q.z)<54)boats.push(s)
  }
  return boats
 }
 export function crossed(t,w,q,f){
  const dx=f.x-q.x,dz=f.z-q.z,d=Math.hypot(dx,dz)
- return d>.01&&castRoom(q,dx/d,dz/d,d,nearbySteam(t,w,q))<d
+ return d>.01&&castRoom(q,dx/d,dz/d,d,nearbyGalley(t,w,q))<d
 }

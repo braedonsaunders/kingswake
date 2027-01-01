@@ -5,7 +5,7 @@ import {World} from '../server/world.js'
 import {ballImpact} from '../shared/ballImpact.js'
 import {camps} from '../shared/marches.js'
 import {campPoint} from '../shared/combat.js'
-import {Y1,stairs} from '../shared/steamDeck.js'
+import {Y1,stairs} from '../shared/galleyDeck.js'
 import {furniture} from '../shared/workshop.js'
 import {makePerson} from '../src/people.js'
 import {Director} from '../src/audioDirector.js'
@@ -66,7 +66,7 @@ function hillside(){
  const g={shore,w:{time:1,province:{builds:[],bodies:[b]}},clock:1,walker:b}
  return {g,b}
 }
-test('a fall rests on the slope, a bench, steamer stairs and the saloon table',()=>{
+test('a fall rests on the slope, a bench, galley stairs and the saloon table',()=>{
  const {b,g}=hillside()
  const floor=restingFloor(b,g)
  close(floor(.23,-.83),-.83*.19)

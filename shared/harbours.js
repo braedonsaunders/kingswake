@@ -22,7 +22,7 @@ export function harbours(v){
 export const harbour=(v,id)=>{if(!isOwn(id))return null;const b=v?.builds?.find(b=>b.kind==='harbour'&&b.done&&ownId(b)===id);return b?harbourOf(v,b):null}
 // At a town she lies along the big pier, on the side where the skiff is not: bow
 // to the shore, so that her bowsprit is over the shallows and the packet and the
-// steamers have the head to themselves. A ship too long for the pier, or too
+// galleys have the head to themselves. A ship too long for the pier, or too
 // broad for the water beside it, stays out in the roads.
 export function pierside(chart,port,ship){
  const D=district(chart.source||chart,port),h=specs(ship)

@@ -4,8 +4,8 @@ import {World} from '../server/world.js'
 import {peopleNear,streetPeople,harm,noticeWeapon} from '../server/citizens.js'
 import {roadTargets,start} from '../server/wayfarers.js'
 import {clear} from '../server/justice.js'
-import {poseOf} from '../server/steamers.js'
-import {ships} from '../shared/steamers.js'
+import {poseOf} from '../server/galleys.js'
+import {ships} from '../shared/galleys.js'
 import {child,reactionAt} from '../shared/citizens.js'
 import {district} from '../shared/streets.js'
 import {homeAt} from '../shared/farms.js'
@@ -84,7 +84,7 @@ test('farm, pen, hold, child, volunteer and range contacts follow their shifts',
  }
  for(const key of ['fleche.dibble','westair.pilot',h.id+'.sheepfold.keeper',h.id+'.kid'])assert.ok(seen.has(key),key)
 })
-test('hulls, active steamer watches and town residents can all react',()=>{
+test('hulls, active galley watches and town residents can all react',()=>{
  for(const time of times){
   w.time=time
   for(const {id} of ships){
