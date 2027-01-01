@@ -43,7 +43,7 @@ import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
-import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
+import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored,shipsOf,outside} from './flotilla.js'
 import {steerTraffic,pilotCourse} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -68,7 +68,7 @@ import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
 import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
-import {gangway,atWheel} from '../shared/gangway.js'
+import {gangway,atWheel,boardPoint} from '../shared/gangway.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckGalley} from './galleys.js'
@@ -136,6 +136,12 @@ export function initNavy(world,chart){
    if(!s)continue
    const was=s.hull
    restore(s)
+   // Move the whole saved fleet before anyone signs in. An occupied deck
+   // keeps its local feet and heading, even down in the hold.
+   if(s.hull==='crown'&&!s.active&&!s.waiting&&!s.pilotage&&!s.eta){
+    const port=portOf(world,s.port)
+    if(port){westSlip(world,s,port);reberth(world,p,s,port,true)}
+   }
    if(s.hullVersion||!was)continue
    s.hullVersion=1
    keep(s,was)
@@ -152,6 +158,27 @@ export function initNavy(world,chart){
  }
  for(const e of f.foundering||[])restore(e)
  for(const e of f.enemies){restore(e);e.western??=e.x< -20000;e.fouled??=0;reinforce(e)}
+}
+function reberth(world,p,s,port,restore=false){
+ const q=s===p.ship&&p.travel,old={x:s.x,z:s.z,yaw:s.yaw}
+ let at=lie(world,port,s)
+ if(restore){
+  // Another saved hull may already occupy the new water. Use the same
+  // outside mooring as a ship displaced from a full yard.
+  const neighbours=[]
+  for(const [,o] of shipsOf(world))if(o!==s&&!o.eta&&(!o.active||o.anchor)&&range(o,at)<65)neighbours.push({...specs(o),x:o.x,z:o.z,yaw:o.yaw})
+  const blocked=touching(barriers(world.atlas,at,35,world.w.province.builds,neighbours),at,specs(s),at.yaw)
+  if((blocked||!fitsPier(world.atlas,port,s))&&outside(world,s,port))at={x:s.x,z:s.z,yaw:s.yaw}
+ }
+ if(q?.aboard||q?.gang){
+  const yaw=at.yaw-old.yaw,feet=offset({...at,yaw},q.x-old.x,q.z-old.z)
+  Object.assign(q,feet,{yaw:q.yaw+yaw})
+ }
+ Object.assign(s,at)
+ if(q?.gang){
+  const g=gangway(world.atlas,world.w.province,s)
+  if(g&&!g.foot)p.travel=boardPoint(g)
+ }
 }
 export function joinNavy(world,p){
  const back=world.returning.get(p.id)
@@ -179,7 +206,7 @@ export function joinNavy(world,p){
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
  untangle(world,p)
- if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}}
+ if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);reberth(world,p,s,at)}}
 }
 function still(s){
  delete s.lift;delete s.ballast;delete s.mast
@@ -443,7 +470,7 @@ function yard(world,p,a){
   if(powderLearned(world.w.workshop))s.powder=true
   if(!other)supply(s)
   // A broader ship lies a little further off her own pier.
-  const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}
+  const at=portOf(world,s.port);if(at){westSlip(world,s,at);reberth(world,p,s,at)}
   msg(world,s,name+' ready for sea',other?'launch':'build')
  }else if(a.op==='exchange'){
   const stock=p.goods
@@ -902,7 +929,7 @@ export function navyAction(world,p,a){
    if(Math.abs(s.speed)>13)return msg(world,s,'Slow to 29 mph or less to dock.')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
    westSlip(world,s,port)
-   if(!port.own&&!pierside(world.atlas,port,s))return msg(world,s,s.second&&port.id==='west'?'The free berth at '+port.name+' is too short for this ship. Drop anchor and row ashore.':'The pier at '+port.name+' is too short for this ship. Drop anchor and row ashore.')
+   if(!port.own&&!pierside(world.atlas,port,s)&&!mooring(port,s,world.atlas).buoy)return msg(world,s,s.second&&port.id==='west'?'The free berth at '+port.name+' is too short for this ship. Drop anchor and row ashore.':'The pier at '+port.name+' is too short for this ship. Drop anchor and row ashore.')
    return bringIn(world,s,port)
   }
   case 'tow':return rescue(world,s,false)

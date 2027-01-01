@@ -4,7 +4,7 @@ import {paceCabin,inRoom} from './cabins.js'
 import {offset,specs} from './navy.js'
 import {hullPlan,form,waysOut,plankFoot} from './hullDeck.js'
 import {crewDeck,inReach} from './crewDeck.js'
-import {pierside,harbour,leadAt} from './harbours.js'
+import {pierside,harbour,leadAt,mooring,planks} from './harbours.js'
 import {district} from './streets.js'
 import {jettyEnd,sizeOf} from './works.js'
 const {cos,sin,hypot,abs,min,max,atan2}=Math
@@ -33,7 +33,8 @@ export function gangway(chart,v,s){
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
  const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
- const foot=!s.waiting&&port.own?homeFoot(port.own,s,f):at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
+ const offshore=!s.waiting&&port.own&&s.hull==='crown'&&mooring(port,s,chart).buoy
+ const foot=!s.waiting&&port.own&&!offshore?homeFoot(port.own,s,f):at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.
@@ -46,9 +47,9 @@ export function gangway(chart,v,s){
  const deck={...offset(s,inside.x,inside.z),y:inside.y}
  const wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
  const helm={...offset(s,wheel.x,wheel.z),y:wheel.at.y+1}
- const d=!s.waiting&&!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
+ const d=!s.waiting&&!port.own&&!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
  const g={ship:s,x:s.x,z:s.z,yaw:s.yaw,at,foot,side,along:z,rail,high,low:foot?.y+.07,outer:abs(o?.x||0),plan,inside,deck,helm,wheel,
-  distant:end&&{...end,y:d.level(0,d.tip),yaw:d.yaw}}
+  distant:offshore?planks(port):end&&{...end,y:d.level(0,d.tip),yaw:d.yaw}}
  cache.set(key,g);return g
 }
 // Is this the ship under their feet, or the plank down from her?
