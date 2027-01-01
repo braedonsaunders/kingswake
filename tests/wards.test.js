@@ -21,11 +21,11 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
 })
 
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
-function streets(d,end=d.high-4){
+function streets(d){
  const queue=[[0,4]],seen=new Set(),points=[]
  for(let i=0;i<queue.length;i++){
   const [x,z,y]=queue[i],key=x*4096+z
-  if(seen.has(key)||!d.paved(x,z)||z<end||z>12)continue
+  if(seen.has(key)||!d.paved(x,z)||z<d.high-4||z>12)continue
   const level=d.level(x,z)
   if(Math.abs(level-y)>.55)continue
   seen.add(key)
@@ -91,7 +91,7 @@ test('an old lake clears new walls once, including carried riders and loot',()=>
 })
 
 test('the High-Anchor back ways reach the open rooms, work places and guard muster',()=>{
- const d=towns.find(d=>d.port.id==='crown'),reach=streets(d,-97)
+ const d=towns.find(d=>d.port.id==='crown'),reach=streets(d)
  const houses=d.lots.filter(p=>p.dwelling)
  assert.equal(houses.length,4)
  for(const p of houses){
@@ -103,8 +103,13 @@ test('the High-Anchor back ways reach the open rooms, work places and guard must
   }
  }
  for(const x of [-30.33,30.33])for(let z=-24;z>-62;z-=.25)assert.ok(reach(x,z,.51),x+' '+z)
- for(const [x,z] of [[-10.1,-48.4],[-10.4,-39],[10.5,-41],[-9,-43.6],[8.8,-45],[-11.6,-18.3],[12,-10],[-30,-91],[22,-91],[10,-92]]){
+ for(const [x,z] of [[-10.1,-48.4],[-10.4,-39],[10.5,-41],[-9,-43.6],[8.8,-45],[-11.6,-18.3],[12,-10],[-30,-91],[22,-91],[6.5,-90]]){
   assert.ok(reach(x,z,.55),x+' '+z)
+ }
+ // Follow the guard round the end of the rack, past the market survey.
+ for(let i=0;i<=22;i++){
+  const x=6.5+Math.max(0,i-8)/4,z=-90-Math.min(8,i)/4,q=d.world(x,z)
+  assert.ok(d.paved(x,z)&&!d.runner(q.x,q.z))
  }
  for(const p of d.lots)if(p.type==='stall'||p.type==='house'&&p.use!=='outskirts'){
   const n=p.d/2+.84

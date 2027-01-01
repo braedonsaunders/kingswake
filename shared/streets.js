@@ -1,8 +1,8 @@
-import {anchorYards} from './anchorYards.js'
 import {shopPlan,shopPoint,shopRow} from './shops.js'
 import {quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
+import {anchorYards} from './anchorYards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
 // footsteps, forest clearance and the three people a visitor can speak to.
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
@@ -172,11 +172,13 @@ export function survey(chart,port,bare=false){
    plot(x,z,w,d);plot(x,z-Z+.173,w,.346,true)
    for(const f of [-1,1]){plot(x+f*(X-.17),z,.34,d,true);plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)}
    for(const q of hall.solid)plot(x+q.x,z+q.z,q.w,q.d,true,null,0,!!q.round)
+  }else if(options.dwelling){
+   // Reserve the whole footprint until the survey has placed the gardens.
+   homes.push({item,block:plot(x,z,w,d,true,null,a)})
   }else if(collision){
    // A round tower stands on a wider foot than its walls.
    const foot=type==='tower'?1.15:1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
-   if(options.dwelling)homes.push({item,block})
    if(options.row)addresses.push({item,block})
   }
   item.inside=item.room||item.hall||null
