@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {yearStartFor} from '../shared/season.js'
 import {iceClock,bearingIce} from '../shared/ice.js'
-import {freezeWatch,breakerFare} from '../shared/iceLock.js'
+import {holdLimit} from '../shared/goods.js'
+import {iceTrim,freezeWatch,breakerFare} from '../shared/iceLock.js'
 import {watchLake,breakers} from '../server/iceLock.js'
-import {vessel,plot} from '../shared/navy.js'
+import {vessel,plot,hulls} from '../shared/navy.js'
 
 function watch(hull='swift'){
  const world=new World(),p=world.add('one','One'),{w,atlas:t}=world
@@ -199,4 +200,25 @@ test('a visitor leaves supper and a held captain can set a line under the rail',
  w.time+=.73
  world.action(p,{type:'angling',op:'cast',held:.73,yaw:s.yaw+Math.PI/2})
  assert.ok(p.fishing?.ice&&p.fishing.keel)
+})
+
+test('the freeze fixes each waterline at the load then aboard, including a freight charter',()=>{
+ for(const [id,h] of Object.entries(hulls)){
+  if(h.breaker)continue
+  const {s,stay,step,at}=watch(id)
+  const capacity=holdLimit(s)
+  assert.equal(iceTrim(s,at).sink,0,id)
+  s.bill={cargo:capacity/100}
+  const charter=iceTrim(s,at)
+  delete s.bill
+  s.goods.grain=capacity/2
+  assert.equal(iceTrim(s,at).sink,charter.sink/2,id)
+  s.goods.grain=capacity
+  stay()
+  assert.equal(s.winterCamp.sink,charter.sink,id)
+  assert.ok(s.winterCamp.sink>0&&s.winterCamp.sink<h.H-.075,id)
+  delete s.goods.grain
+  step(at+1)
+  assert.equal(s.winterCamp.sink,charter.sink,id)
+ }
 })

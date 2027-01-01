@@ -3,7 +3,7 @@ import {iceBoarders} from './boarders.js'
 import {bearingIce} from '../shared/ice.js'
 import {reserveAt} from '../shared/reserves.js'
 import {winterWild,winterOf} from '../shared/winter.js'
-import {freezeWatch,breakerFare,watchSeconds,winterLine} from '../shared/iceLock.js'
+import {iceTrim,freezeWatch,breakerFare,watchSeconds,winterLine} from '../shared/iceLock.js'
 import {iceLanding,hulls,offset,range,vessel,maxDock,channel} from '../shared/navy.js'
 import {pay,reward} from './goods.js'
 import {hands,tell} from './mates.js'
@@ -31,7 +31,7 @@ function pin(s){
 }
 function camp(world,s,until){
  pin(s)
- s.winterCamp={until,x:s.x,z:s.z,yaw:s.yaw,work:3*watchSeconds}
+ s.winterCamp={...iceTrim(s,world.w.time),until,x:s.x,z:s.z,yaw:s.yaw,work:3*watchSeconds}
  s.boundUntil=until
  tell(world,s,'The ice holds. Sails down for the tent. Open winter orders to sleep or saw free.','haul')
 }

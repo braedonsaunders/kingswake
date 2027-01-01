@@ -82,7 +82,7 @@ function lines(s){
   return [side*(width(t)*lerp(sin(u*1.82)**f.flat,.973,full*(1-smoothstep(u,.7,1)))+pad),y,half*t*(1-.08*(1-u)*t**4*(1-full))]
  }
  const outer=(side,t,y,pad=0)=>[side*(width(t)-inward(y)+pad),sheer(t)+y,half*t]
- return {...h,h,...f,skinAt,outer}
+ return {...h,h,...f,hull:s.hull,skinAt,outer}
 }
 
 function* planking(b,s,k){
@@ -1912,6 +1912,10 @@ function pullingBoat(root,b,s,k,palette){
    root.visible=true
    root.position.set(q.x,motion.y-(q.hp<=0?clamp((worldTime-q.lost)/sinkingTime,0,1)*3:0),q.z)
    root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
+   if(q.winterCamp&&q.hp>0){
+    root.position.y=-(q.winterCamp.sink||0)
+    root.rotation.set(0,-q.yaw,0,'YXZ')
+   }
    staff.rotation.z=staffAngle(q.rudder||0)
    ship=q;watch=list
    const stroke=clamp(abs(q.speed)/3,0,1)
@@ -2214,6 +2218,11 @@ function* construction(root,own,sheets,s,detail,lamps){
    since+=dt;const shove=since<2.4?blow*Math.exp(-since*2.4)*cos(since*7.5):0
    const inclination=(s.steady?.036:.134)*low+.21*settle+.56*dive+.31*plunge
    root.rotation.set(pitch+.48*dive+.14*plunge,-yaw,roll+shove-side*inclination,'YXZ')
+   if(s.winterCamp&&s.hp>0){
+    pitch=roll=heave=0
+    root.position.set(x,-(s.winterCamp.sink||0),z)
+    root.rotation.set(0,-yaw,0,'YXZ')
+   }
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow&&(lamp||s.lock&&s.cabinOpen)){
     if(lamp){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}

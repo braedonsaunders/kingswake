@@ -1,6 +1,16 @@
 import {freezeAt,iceState} from './ice.js'
 import {dayOfYear,lakeDay,yearDays} from './season.js'
-import {hulls} from './navy.js'
+import {hulls,windAt} from './navy.js'
+import {holdLimit,shipLoad,crateSize} from './goods.js'
+
+// The bilge stays at the line where it froze, even as the crew eats
+// through the stores. A freight bill displaces its own weight in crates.
+export function iceTrim(s,now){
+ const room=holdLimit({...s,bill:null})
+ const load=Math.min(1,(shipLoad(s)+(s.bill?.cargo||0)*crateSize)/Math.max(1,room))
+ const sink=Math.min(.26,hulls[s.hull].H*.21)*load
+ return {sink,wind:Math.sin(windAt(now).yaw-s.yaw)>0?-1:1}
+}
 
 // Invert the very same smoothstep as seasonAt. A galley keeps her track
 // open, but the last winter moorings close with the surrounding deep water.

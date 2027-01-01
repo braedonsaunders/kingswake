@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Mason,iron,brass,sides} from './portsMason.js'
 import {burning} from './flames.js'
+import {iceHeight} from '../shared/ice.js'
 
 // The ridge follows the sheer. Each span hangs between its own pair of
 // lashings, with the bolt rope taking the strain along the eaves.
@@ -120,10 +121,22 @@ export function deckTent(root,k,palette,sheet,lamps){
  root.add(group,skim)
  group.visible=skim.visible=false
  const point=new T.Vector3()
+ let crust,trim
  return (s,time,day)=>{
   skim.visible=!!s.freezeWatch
   group.visible=!!s.winterCamp
   if(!group.visible)return
+  const c=s.winterCamp
+  if(!crust||trim.sink!==c.sink||trim.wind!==c.wind){
+   if(crust){
+    group.remove(crust)
+    crust.traverse(m=>m.geometry?.dispose())
+   }
+   crust=collar(k,palette,c)
+   crust.name='Refrozen slush'
+   group.add(crust)
+   trim=c
+  }
   const flicker=1+.025*Math.sin(time*11)+.03*Math.cos(time*7)
   if(sheet){
    sheet.emissive.setHex(0xff822c)
@@ -134,4 +147,76 @@ export function deckTent(root,k,palette,sheet,lamps){
    lamps.move(point.x,point.y,point.z,15*flicker,1)
   }
  }
+}
+// Trace the waterline through the same flared frames as the planking.
+// The inner strip disappears into the timbers. The outer one runs into
+// the sheet. No floating, screen-aligned ring around the ship.
+function collar(k,palette,c){
+ const b=new Mason(),{half,H,width,skinAt}=k,n=Math.ceil(k.L*3.2)
+ const level=iceHeight+(c.sink||0),sideWind=c.wind||1
+ const raft=k.hull==='raft'
+ const scale=Math.min(1,k.B/4)
+ const noise=i=>.5+.28*Math.sin(i*7.17)+.22*Math.sin(i*1.21)
+ for(const side of sides){
+  const lee=side!==sideWind
+  const at=(t,d,h)=>{
+   t=Math.max(-1,Math.min(1,t))
+   let x,z
+   if(raft){
+    x=side*1.68;z=t*half
+   }else if(k.oared){
+    const lip=H+.23+(k.hull==='skiff'?.16:k.hull==='canoe'?.67:.53)*t**4
+    x=side*width(t)*(.65+.35*(level-H+.58)/(lip-H+.58));z=t*half
+   }else{
+    const bottom=skinAt(side,t,0)[1],deck=k.sheer(t)
+    ;[x,,z]=skinAt(side,t,(level-bottom)/(deck-bottom))
+   }
+   const end=t**7
+   return [x+side*d*(1-.5*Math.abs(end)),level+h,z+end*d]
+  }
+  const strip=(t,i)=>{
+   const rough=noise(i+side*13),roll=.5+.5*Math.cos(t*12+side)
+   const ridge=scale*(lee?.085:.23+.19*roll)*(.85+.35*rough)
+   const length=scale*(.68+.36*rough+(lee?.12:.85*roll))
+   return [at(t,-.28,.022),at(t,.10,.055*scale),at(t,.25+.11*rough,ridge),
+    at(t,length*.78,ridge*.49),at(t,length+.28,.014),at(t,length+.41,-.055)]
+  }
+  let prev
+  for(let i=0;i<=n;i++){
+   const t=2*i/n-1,row=strip(t,i)
+   if(prev){
+    const colours=[0x253e49,0x71a5ac,lee?0xb4cfda:0xe9f2f8,lee?0x89b7c9:0xdcecf3,0xb9d8e6]
+    for(let j=0;j<colours.length;j++){
+     const p=[prev[j],row[j],row[j+1],prev[j+1]]
+     b.face('plain',colours[j],...(side>0?p:p.reverse()))
+    }
+   }
+   prev=row
+  }
+  // Slabs have a white broken crown over a narrow band of blue ice.
+  for(const bank of [-.78,.72])for(let i=0;i<(k.L>25?8:5);i++){
+   const j=i+side*4+bank*51,t=bank+(noise(j)-.5)*.28
+   const span=(.33+.86*noise(j+3))*scale/half,d=scale*(.34+.52*noise(j+2))
+   const h=scale*(.25+.32*noise(j+7))
+   const corners=[[t-span,d,h],[t-span*.7,d+.75*scale,.08],[t+span*.36,d+1.19*scale,.04],[t+span,d+.35*scale,h*.7],[t+span*.66,d-.13,h+.04]]
+   const base=corners.map(([u,r])=>at(u,r,-.04)),top=corners.map(([u,r,y])=>at(u,r,y))
+   const cap=corners.map(([u,r,y])=>at(u,r,y+.047))
+   const face=(colour,...p)=>b.face('plain',colour,...(side<0?p:p.reverse()))
+   for(let m=0;m<5;m++){
+    const a=(m+1)%5
+    face(0x538697,base[m],base[a],top[a],top[m])
+    face(0xc4e3ed,top[m],top[a],cap[a],cap[m])
+    if(m>0&&m<4)face(0xe2eff6,cap[0],cap[m],cap[a])
+   }
+  }
+  // Close the transom and the short strip under the stem.
+  for(const t of [-1,1]){
+   const p=at(t,-.18,.02),q=at(t,.56,.19),r=at(t,1.2,-.02)
+   for(const [a,d] of [[p,q],[q,r]]){
+    const wall=[[0,a[1],a[2]],a,d,[0,d[1],d[2]]]
+    b.face('plain',0xadceda,...(side*t<0?wall:wall.reverse()))
+   }
+  }
+ }
+ return b.finish(palette)
 }

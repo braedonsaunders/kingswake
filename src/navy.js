@@ -219,7 +219,14 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'duty':if(deck.job)press(deck.job==='mend'?'KeyR':'Space');return
    case 'work':deck.use();return
    case 'station':if(deck.pos)deck.flush(angle);act('station',{job:k});show('helm');return
-   case 'winter':show('helm');if(k==='land')putIn();else send('winter',{op:k});return
+   case 'winter':
+    // Orders pause the captain. End that pause on the wire ahead of
+    // the order, without waiting for the next frame to notice.
+    show('helm')
+    send('still',{value:false})
+    if(k==='land')putIn()
+    else send('winter',{op:k})
+    return
    case 'back':show('helm');return
    case 'rescue':confirm=true;paint();return
    case 'tow':act('tow');return
