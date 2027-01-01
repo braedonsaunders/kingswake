@@ -3,16 +3,17 @@
 import {lineKey,story} from './soundbank.js'
 import {shipless,startFrame} from '../shared/start.js'
 
-const duration=18
+const duration=19
 const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
 // Seconds, along the shore, out on the water, height, bearing from the village,
 // tilt, lens. The last key is the player's own camera, with the lens they chose.
 const approach=[
  [0,590,377,8,-1.02,-.01,50],
- [5,462,296,9,-1.0,.0,54],
- [10,215,152,17,-.86,-.05,58],
- [14,46,74,10,-.52,-.045,62],
- [16.2,4,46,3.9,-.16,-.01,66]
+ [4.5,480,310,8,-1.15,0,52],
+ [8.5,330,276,9,-1.05,-.01,55],
+ [12,170,232,9,-.72,-.02,58],
+ [15,54,128,6.5,-.42,-.02,62],
+ [17.2,9,62,3.9,-.14,0,66]
 ]
 // Cubic interpolation with velocities in metres per second. The last
 // tangent is zero, so the player's first still frame continues the shot.
@@ -111,7 +112,7 @@ export function makeOpening(g){
   c.position.set(point.x,height,point.z)
   c.rotation.set(pitch,-place.yaw-yaw,0,'YXZ')
   c.fov=fov
-  return 1-ease((time-10)/8)
+  return 1-ease((time-11)/8)
  }
  function update(){
   if(active&&g.mode!=='play')finish()
@@ -119,7 +120,7 @@ export function makeOpening(g){
   const q=g.walker,p=g.p
   if(!q||g.mode!=='play'||g.fight||p.tool!==lastTool||p.hp<96||p.food<45||q.swim||q.row)return wake()
   const walked=Math.hypot(q.x-origin.x,q.z-origin.z)
-  if(walked>9)return wake()
+  if(walked>9||g.clock-landed>3.5)return wake()
   if(walked>1.2)document.body.classList.add('pier-walk')
   const elapsed=g.clock-landed
   document.body.classList.toggle('pier-hint',elapsed>(skipped?.55:1.65)&&(skipped||!sound.talking))
