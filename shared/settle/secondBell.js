@@ -14,7 +14,12 @@ const place={
  x:-26745,z:195,yaw:Math.PI/3,r:101,view:870,detail:320,
  text:'Two slips on opposite shores. Wet coats by the stove. You ring once for a boat in trouble and twice when the last hand is safe.',
  open:[{x:0,z:0,w:49,d:54},{x0:0,z0:-55,x1:0,z1:68,r:4.8}],
- paths:[[0,-55,0,67,3.3],[-17,0,17,0,2.3],[-7,-15,-7,16,2.2],[7,-15,7,16,2.2],[-15,-17,16,-17,1.9],[-16,17,17,17,1.9]],
+ paths:[
+  [0,-54,-1.5,-41,.93],[-1.5,-41,0,-24,.84],[0,-24,-1.6,-10,.95],[-1.6,-10,-1.6,5,1.23],
+  [-1.6,5,.8,12,1.04],[.8,12,0,24,.96],[0,24,1.65,38,.78],[1.65,38,-1.2,54,.86],[-1.2,54,0,67,.83],
+  [-9,-9,-1.6,-10,.98],[-1.6,-10,9,-10,.89],[-8,10,.8,12,.88],[.8,12,8.8,10,.96],
+  [-4.5,-7,-4,6,.85],[5,-10,4.56,9,.74],[-1.6,4,5,5,.78],[1.5,13,18.5,18.8,.63]
+ ],
  hearth:[-5.8,1.7],walls,buildings:[
   {id:'mess',type:'inn',name:'The Last Bowl',open:true,x:-13,z:-9,a:half,seed:416,yard:false},
   {id:'dry',type:'cookhouse',name:'The Drying Room',soup:true,open:true,x:13,z:-10,a:-half,seed:237,yard:false},
