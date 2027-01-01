@@ -1,3 +1,4 @@
+import {cover} from './roofCells.js'
 import {tau,sides,soot} from '../portsMason.js'
 import {band,mix,add,norm,cross} from '../timbers.js'
 import {streetRandom} from '../../shared/streets.js'
@@ -23,7 +24,7 @@ function sedge(b,x,y,z,rng){
 
 // Keep the corners full down at the wall plate. The courses above it pull
 // in to an oval, often well off centre under the weight of the sod.
-export function hump(b,w,d,H,col,seed,stage,{stone=false,skew=0,drop=.69,round=false,hood=false,vault=false,small=false,outer=false}={}){
+export function hump(b,w,d,H,col,seed,stage,{stone=false,skew=0,drop=.69,round=false,hood=false,vault=false,small=false,outer=false,cells=null}={}){
  if(stage===1)return
  const rng=streetRandom(seed),n=small||outer?16:24,X=w/2+.94,Z=d/2+1.02,phase=rng()*tau
  // Little hoods stop at the daub. The room behind it stays clear.
@@ -32,6 +33,14 @@ export function hump(b,w,d,H,col,seed,stage,{stone=false,skew=0,drop=.69,round=f
   const a=tau*(start+i)/n,s=sin(a),c=cos(a),k=round?1:1+r*((s**8+c**8)**(-1/8)-1)
   const x=X*s*k*r,z=Z*c*k*r,lip=drop*(.21+.79*(1-max(0,c)**4))
   return [x+skew*(1-r),y*H-lip*r**9+.105*r*sin(5*a+phase)+.06*r*sin(9*a),z]
+ }
+ if(cells){
+  cover(b,{...cells,col,skin:'oak',round:true},(f,u,t,v)=>{
+   const q=ring(n*(f>0?1-u:3+u)/4,1-t,Math.sin(t*Math.PI*.5))
+   q[1]+=v
+   return q
+  })
+  return
  }
  const rows=[[1,0],[.914,.32],[.692,.65],[.39,.9],[.134,.99]]
  const pt=(i,j)=>ring(i,...rows[j])

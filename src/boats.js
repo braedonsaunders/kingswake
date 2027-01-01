@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {birch,paddles} from './birch.js'
 import {Mason,sides} from './portsMason.js'
 import {yard,moulding,cream,honey} from './shipwright.js'
 import {openBoat,oar} from './boatwright.js'
@@ -9,9 +10,9 @@ import {carry} from './optics.js'
 
 // The skiff somebody rows, bow to -Z and the waterline at y=0.
 const {sin,cos,min,max,exp,PI}=Math
-let made
+let clinker,bark
 function build(){
- const b=new Mason(),o=openBoat(b,{L:4.5,B:1.72,D:.3,F:.5,rise:.3,stern:.66,strakes:8,paint:0x5e2f26,trim:0xc9b48a,floor:.1,ribs:.36,head:.18,
+ const b=new Mason(),o=openBoat(b,{L:4.5,B:1.72,D:.3,F:.5,rise:.3,stern:.66,strakes:8,paint:0x684732,trim:0x966a40,floor:.1,ribs:.36,head:.18,
   bench:[[-.43,.4,.26],[.245,.4,.29],[.66,.41,.27]],rowing:[THOLE/2.25]})
  // Short decks at the ends, over a locker in the bow.
  const cut=(from,to,y,n=6)=>{for(let k=-5;k<5;k++){
@@ -45,13 +46,16 @@ function oars(root,o){
   return Object.assign(g,{grip,blade})
  })
 }
-export function makeSkiff(){
- made??=build()
+function buildCanoe(){
+ const b=new Mason(),o=birch(b),wood=yard()
+ return {o,goods:b.goods,parts:Object.entries(b.batches).map(([k,v])=>[v.geometry(),wood[k]])}
+}
+export function makeSkiff(canoe=false){
+ const made=canoe?(bark??=buildCanoe()):(clinker??=build())
  const root=new T.Group()
- root.name='Skiff'
+ root.name=canoe?'Birchbark canoe':'Skiff'
  for(const part of made.parts){const m=new T.Mesh(...part);m.castShadow=m.receiveShadow=true;root.add(m)}
  root.add(stock(made.goods))
- const pair=oars(root,made.o)
  root.hull=made.o
  root.pails=sides.map(side=>{
   const handle=new T.Group(),pail=single('bucket')
@@ -60,6 +64,12 @@ export function makeSkiff(){
   root.add(handle)
   return handle
  })
+ if(canoe)paddles(root)
+ else fitOars(root)
+ return carry(root,1.3,1.4,3.1,-.4)
+}
+function fitOars(root){
+ const pair=oars(root,root.hull)
  let lit=0,work=0
  // left and right are how hard each arm pulls, or backs; beat is where in the
  // stroke they are. Blades bite on the way aft, clear the water on the way
@@ -76,5 +86,4 @@ export function makeSkiff(){
  }
  root.blades=pair.map(g=>g.blade);root.grips=pair.map(g=>g.grip)
  root.oars(0,0,0,0,1)
- return carry(root,1.3,1.4,3.1,-.4)
 }

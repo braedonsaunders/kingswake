@@ -1,3 +1,4 @@
+import {district} from '../shared/streets.js'
 import {helm} from './helm.js'
 import {newPockets} from '../server/goods.js'
 import test from 'node:test'
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {maxWaypoints,supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 // A long empty shore across the bay from Still Water.
 const shore={x:-19704,z:-751}
 import {approach,pinCourse,depthAt} from '../src/navyChart.js'
@@ -50,7 +51,7 @@ test('immediate launch, ownership and an atomic bill for the entire design',()=>
  const t=fixture(),{act,s,w}=t
  const old=structuredClone(s)
  const d=design(s)
- Object.assign(d.fit,{rig:'lateen',paint:'flame',deck:'falcon'})
+ Object.assign(d.fit,{rig:'lateen',paint:'orc',deck:'falcon'})
  assert.equal(estimate(s,d).cost,26)
  for(const bad of [{hull:'__proto__'},{fit:{...d.fit,deck:'constructor'}},{fit:{...d.fit,rig:[]}}, {name:'<input>'},{name:' '},{name:'x'.repeat(23)},{hull:'crown'}]){
   act('refit',{design:{...d,...bad}})
@@ -102,7 +103,7 @@ test('fast passage respects cut banks, slows for bends and refuses land routes',
  const t=fixture(chart),{act,s,w}=t
  launch(t)
  act('route',{route:[{x:0,z:-164}]});act('pilot');assert.equal(s.pilot,false)
- act('route',{route:Array(49).fill({x:80,z:-150})});assert.equal(s.route.length,0)
+ act('route',{route:Array(maxWaypoints+1).fill({x:80,z:-150})});assert.equal(s.route.length,0)
  act('passage')
  advance(w,180);assert.ok(s.z>-161&&s.z<-126);assert.ok(!s.passage)
  for(let i=0;i<40;i++){act('helm',{helm:0,oars:-1});advance(w,4)}
@@ -131,34 +132,15 @@ test('freight must depart at origin, docking pays once and unlocks a new berth',
  act('depart',{port:pier.id});assert.ok(range(s,pier)<60)
 })
 
-test('a parcel and each live letter stage require a real crossing between known piers',()=>{
- for(const [bale,stage,choice,closed,relocate] of [
-  [{from:'west',to:'east'},0,null,false,false],
-  [null,1,null,false,false],[null,2,0,false,false],
-  [null,1,0,false,true],[null,2,1,true,true]
- ]){
-  const {w,s,p,act}=fixture()
-  s.known.push(end.id)
-  p.realm={bale,letters:{west:stage}}
-  w.w.realm={tales:{west:{choice,closed}}}
-  act('depart',{port:end.id})
-  assert.equal(s.active,relocate)
-  if(!relocate){
-   assert.equal(s.port,pier.id)
-   act('depart',{port:pier.id});assert.ok(s.active)
-  }
-  assert.equal(p.realm.bale,bale)
- }
-})
-
-test('only the crews escorting a live refugee leg are tied to the embarkation pier',()=>{
- for(const [leg,to,relocate] of [[1,'white',false],[0,'white',true],[1,'commons',true],[1,'pilots',true]]){
-  const {w,s,p,act}=fixture()
-  s.known.push(end.id);p.realm={leg}
-  w.w.realm={moths:[{from:'crown',to}]}
-  act('depart',{port:end.id});assert.equal(s.active,relocate)
-  if(!relocate){act('depart',{port:pier.id});assert.ok(s.active)}
- }
+test('a parcel requires a real crossing between known piers',()=>{
+ const {s,p,act}=fixture()
+ s.known.push(end.id)
+ const bale=p.bale={from:'west',to:end.id}
+ act('depart',{port:end.id})
+ assert.equal(s.active,false)
+ assert.equal(s.port,pier.id)
+ act('depart',{port:pier.id});assert.ok(s.active)
+ assert.equal(p.bale,bale)
 })
 
 test('the chart reports bed depth and takes an inland marker to a nearby anchorage',()=>{
@@ -200,16 +182,16 @@ test('Still Water pilot plots every launch channel and sails the island approach
  const chart=loadAtlas()
  for(const port of chart.ports.slice(1)){
   const route=plot(chart,chart.ports[0],port)
-  assert.ok(route.length>0&&route.length<=48,port.id)
+  assert.ok(route.length>0&&route.length<=maxWaypoints,port.id)
   assert.ok(route.every(q=>chart.water(q.x,q.z)),port.id)
   if(!['veil','cairn','bell'].includes(port.id))continue
   const t=fixture(chart),{w,s,act}=t
   w.w.time=117
   if(port.id==='cairn')s.hull='crown'
   launch(t)
-  act('route',{route});act('pilot');act('passage')
+  act('route',{route:plot(chart,s,port)});act('pilot');act('passage')
   for(let i=0;i<8000&&s.pilot;i++)advance(w,1)
-  assert.ok(range(s,port)<maxDock,port.id)
+  assert.ok(range(s,port)<maxDock,[port.id,s.x,s.z,range(s,port),s.pilot,s.route.length,s.aground].join())
   assert.ok(s.hp===specs(s).hp&&s.anchor)
  }
 })
@@ -610,13 +592,14 @@ test('A harbour looks after whoever is coming in: its guns turn a hunter away an
 
 test('the pilot sails off the Sylhaven spit and out of Keith’s Bay under fast passage',()=>{
  const chart=loadAtlas()
- for(const [x,z,id,hull] of [[-27029,888,'oak','mackinaw'],[-27067,845,'oak','swift'],[-20106,-785,'cairn','swift'],[-20105.7,-785.4,'cairn','mackinaw'],[-21116,285,'oak','swift']]){
+ for(const [u,v,id,hull] of [[-50,125,'oak','mackinaw'],[-80,150,'oak','swift'],[80,-45,'cairn','swift'],[80.3,-45.4,'cairn','mackinaw'],[45,250,'oak','swift']]){
   const t=fixture(chart),{w,s,act}=t
   s.hull=hull;launch(t)
   const port=chart.ports.find(q=>q.id===id)
-  Object.assign(s,{x,z,anchor:true,speed:0,yaw:z<0?Math.PI/2:Math.PI})
+  const {x,z}=district(chart,port).world(u,v)
+  Object.assign(s,{x,z,anchor:true,speed:0,yaw:v<0?Math.PI/2:Math.PI})
   const route=plot(chart,s,port),need=draught(specs(s)),hp=s.hp
-  assert.ok(route.length>0,hull)
+  assert.ok(route.length>0,[id,u,v,hull,chart.height(x,z)].join())
   assert.ok(route.every((q,i)=>channel(chart,route[i-1]||s,q,need,.5)),hull)
   act('route',{route});act('pilot')
   assert.ok(!s.anchor&&s.pilot&&s.sail===3)
@@ -924,4 +907,28 @@ test('passage leaves the anchor down until the neighbouring ship clears',()=>{
  other.x+=100
  act('passage')
  assert.ok(s.passage&&!s.anchor)
+})
+
+test('Builder, sailcloth and carving follow a hull through refits and old saves',()=>{
+ assert.deepEqual(Object.values(hulls).map(h=>h.step),[2,2,3,3,3,3,3,3,4,4,5,5,4,4,5,4,5])
+ const port={id:'oak',people:['elf','human'],x:0,z:0},s=vessel(1,port)
+ assert.equal(s.fit.paint,'elf')
+ assert.equal(vessel(2,port,'liner').fit.paint,'dwarf')
+ const d=design(s)
+ Object.assign(d.fit,{paint:'orc',sail:'check',prow:'human'})
+ assert.equal(estimate(s,d).cost,0)
+ assert.deepEqual(estimate(s,d).fit,d.fit)
+ assert.deepEqual(specs(s),specs({...s,fit:d.fit}))
+ for(const slot of ['paint','sail','prow'])assert.equal(estimate(s,{...d,fit:{...d.fit,[slot]:'constructor'}}),null)
+ s.fit.paint='dawn'
+ delete s.fit.prow
+ s.plans={trader:{fit:{paint:'night'}}}
+ const sinking={hull:'liner',fit:{paint:'dawn'}}
+ const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{fleet:{foundering:[sinking],enemies:[]}}}
+ initNavy(w,{ports:[port]})
+ assert.equal(s.fit.paint,'human')
+ assert.equal(s.fit.prow,'yard')
+ assert.equal(s.plans.trader.fit.paint,'dwarf')
+ assert.equal(w.people[1].ships[0].fit.paint,'orc')
+ assert.equal(sinking.fit.paint,'dwarf')
 })

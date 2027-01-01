@@ -1185,6 +1185,21 @@ const armed={guard:'broadsword',vanguard:'broadsword',raider:'falchion',bandit:'
 // the barrel. work: how it is held to be loaded, muzzle up by, hands down by, and where along it the
 // other hand is busy.
 const holds={musket:{tilt:.42,work:[1.05,.24,.62]},pistol:{tilt:1.16,work:[.55,.3,.12]},scatter:{tilt:.45,work:[-.3,.26,.13]},repeater:{tilt:.5,work:[.12,.24,.15]},rifle:{tilt:.45,work:[.1,.24,.1]}};
+// On a low chair a tall sitter brings the knees above the hips.
+// Keep the lower legs and feet at the angle set by the sitting pose.
+export function seatKnees(bones,height){
+ if(height<=1.1)return
+ const drop=.43*(1-1/height),y=bones.hips.position.y-drop
+ for(const side of [-1,1]){
+  const thigh=bones['thigh'+side],calf=bones['calf'+side]
+  const angle=thigh.rotation.x
+  if(angle<1.25)continue
+  const ankle=.08+.43*Math.cos(angle+calf.rotation.x)
+  const raised=Math.acos(Math.max(-1,Math.min(1,(y-ankle)/.43)))
+  if(raised>angle){thigh.rotation.x=raised;calf.rotation.x-=raised-angle}
+ }
+}
+
 export function makePerson(kind, as, aboard, carries) {
   const maul=kind==='mauler'||carries==='maul';
   if(maul)carries='maul';
@@ -1461,6 +1476,7 @@ export function makePerson(kind, as, aboard, carries) {
   }
   let duck=0,crawl=0,run=0
   function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain, path) {
+    if(figure)mesh.userData.blood=actor.blood?actor.untilBlood>now||actor.gifts?.[actor.blood]?.at>now-3?1:.38:0
     const dt=min(.12,max(0,time-lastTime));
     lastTime=time;
     // Steel bites, and for an instant neither of them can move.

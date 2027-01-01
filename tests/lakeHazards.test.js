@@ -110,7 +110,7 @@ test('The net gives way to reverse, a cut or three seconds sailing on, and Ned c
  for(const way of ['reverse','cut','wait']){
   const {w,a,b,m,act,live,events}=pair('net')
   w.w.time+=10
-  Object.assign(a.ship,{x:m.x0,z:m.z0+4})
+  Object.assign(a.ship,{x:m.x0,z:m.z0+4,yaw:0})
   const hp=a.ship.hp
   tickWaterMeetings(w)
   assert.equal(live().state,'snag')
@@ -139,7 +139,7 @@ test('The bow clears the same lamp as the line swings away',()=>{
 test('No slowdown for a new ship, a careful approach or a pursued crew',()=>{
  const {w,a,m,live}=pair('net')
  w.w.time+=12
- Object.assign(a.ship,{x:m.x0,z:m.z0+4,victories:0})
+ Object.assign(a.ship,{x:m.x0,z:m.z0+4,yaw:0,victories:0})
  tickWaterMeetings(w)
  assert.equal(a.ship.speed,10)
  Object.assign(a.ship,{victories:2,speed:4})

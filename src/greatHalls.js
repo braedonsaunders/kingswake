@@ -7,7 +7,7 @@ import {lathe} from './timbers.js'
 import {district} from '../shared/streets.js'
 import {company,touches,motionOf,tune,scale,candles} from '../shared/greatFolk.js'
 import {wares,wareKeys,role,costs,pays,lot} from '../shared/market.js'
-import {towns} from '../shared/realm.js'
+import {cast} from '../shared/cast.js'
 import {DAY} from '../shared/quayRooms.js'
 // The great halls, for whoever has walked in: the people in them, the one thing
 // in each that is there to be touched, and the big chair.
@@ -131,7 +131,7 @@ export function makeGreatHalls(scene,chart,g){
  }
  // --- what everybody pays -------------------------------------------------------------------------
  function prices(){
-  g.sound?.play('page',.8);const q=g.walker,w=g.w,ware=[...wareKeys].reverse(),rows=chart.ports.map(p=>({p,d:hypot(p.x-q.x,p.z-q.z),t:Object.fromEntries(ware.map(k=>[k,role(p.id,k)==='makes'?{buy:costs(w,p.id,k,lot)}:{sell:pays(w,p.id,k,lot),want:role(p.id,k)==='wants'}]))})).sort((a,b)=>a.d-b.d)
+  g.sound?.play('page',.8);const q=g.walker,w=g.w,ware=[...wareKeys].reverse(),rows=chart.ports.map(p=>({p,d:hypot(p.x-q.x,p.z-q.z),t:Object.fromEntries(ware.map(k=>[k,role(p.id,k)==='makes'?{buy:costs(w,p.id,k,lot,g.p)}:{sell:pays(w,p.id,k,lot,g.p),want:role(p.id,k)==='wants'}]))})).sort((a,b)=>a.d-b.d)
   const low=Object.fromEntries(ware.map(k=>[k,min(...rows.map(r=>r.t[k].buy??Infinity))])),high=Object.fromEntries(ware.map(k=>[k,max(...rows.map(r=>r.t[k].sell??0))]))
   const cell=(r,k)=>{const c=r.t[k];return c.buy?`<td><b${c.buy===low[k]?' class="low"':''}>${c.buy}</b></td>`:`<td>${c.want?`<i${c.sell===high[k]?' class="high"':''}>${c.sell}</i>`:''}</td>`}
   g.print(`<article class="sl"><header><h1>What everybody pays</h1><p>In crowns for a crate of ${lot}. A bold figure is where it is made, and what you give for it. The other is what they give you.</p></header><table><thead><tr><th></th>${ware.map(k=>`<th>${wares[k].name}</th>`).join('')}<th>Away</th></tr></thead><tbody>${rows.map(r=>`<tr${r.p.id===on?.id?' class="here"':''}><th>${r.p.name}</th>${ware.map(k=>cell(r,k)).join('')}<td>${r.p.id===on?.id?'here':(r.d/1000).toFixed(r.d<9950?1:0)+' km'}</td></tr>`).join('')}</tbody></table><footer><b class="low">Cheapest</b> on the lake &nbsp;·&nbsp; <i class="high">Best paid</i> on the lake</footer></article>`)
@@ -139,7 +139,7 @@ export function makeGreatHalls(scene,chart,g){
  // --- the big chair, and the benches of the House ----------------------------------------------------
  function sat(s){
   if(!on||!inside())return
-  if(s.kind==='throne'){const r=on;setTimeout(()=>{if(on===r&&g.sitting.seat)tell(r.q.sit,{by:towns[r.id].court.name,secs:2+r.q.sit.length/14})},1500)}
+  if(s.kind==='throne'){const r=on;setTimeout(()=>{if(on===r&&g.sitting.seat)tell(r.q.sit,{by:cast[r.id].court.name,secs:2+r.q.sit.length/14})},1500)}
   if(s.kind==='aye'||s.kind==='no')send('vote',{v:s.kind})
  }
  const verb=s=>({throne:'Sit in the big chair',aye:'Sit with the ayes',no:'Sit with the noes'})[s.kind]

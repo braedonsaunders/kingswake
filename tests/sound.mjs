@@ -1,4 +1,4 @@
-import {sale,castOff} from './castOff.mjs'
+import {atPier,castOff} from './castOff.mjs'
 // Listens to the real game in a real page: starts its own server with its own
 // saves, visits a town, a camp and a sea fight, and records what comes out.
 //   OUT=/some/folder node tests/sound.mjs [town] [camp] [sea]
@@ -94,17 +94,12 @@ try{
    await page.mouse.click(550,340);await tape('street',12)
    await until(o=>/Osric/.test(o.prompt),5000)
    await key('e')
-   const talk=await until(o=>o.page==='talk'||o.page==='realm',5000)
-   if(talk.page==='talk'){
-    await page.getByText('Buy or sell goods',{exact:true}).first().click({timeout:5000})
-    await until(o=>o.page==='realm',5000)
-   }
+   await until(o=>o.page==='talk',5000)
    await tape('talk',14)
    await page.screenshot({path:out+'/talk.jpg',quality:80})
    // Talking face to face has no book tabs. Open the book from the pier.
    await key('Escape');await until(o=>o.mode==='play')
-   await key('g');await until(o=>o.page==='realm')
-   for(const tab of ['local','court']){await page.click('nav [data-realm="'+tab+'"]',{timeout:5000});await page.waitForTimeout(2500)}
+   await key('g');await until(o=>o.page==='standing')
    await key('Escape');await until(o=>o.mode==='play');await page.waitForTimeout(500)
    await key('l');await until(o=>o.page==='quests');await tape('quest',10);await key('Escape')
    await until(o=>o.mode==='play')
@@ -136,7 +131,7 @@ try{
    const {page,until,tape,report,key}=await visit('','sea')
    await tape('menu',.2).catch(()=>{})
    await page.fill('#pass','red canoe');await page.fill('#name','Ross');
-   await page.click('#start-btn');await sale(page,true);await until(o=>o.nav?.page==='yard');await tape('yard',6)
+   await page.click('#start-btn');await atPier(page,true);await until(o=>o.nav?.page==='yard');await tape('yard',6)
    await page.click('[data-nav="depart"]');await castOff(page);await until(o=>o.nav?.page==='helm')
    for(const k of ['w','w','w'])await key(k),await page.waitForTimeout(600)
    await tape('sail',14)

@@ -287,15 +287,13 @@ test('Bring deducts real goods, carry creates droppable/pickable parcel, and rew
  assert.equal(carried(p).stew,startStew+2)
 })
 
-test('Abandon cleans up parcel and allows restart; tracking is mutually exclusive with story quests',()=>{
+test('Abandon cleans up parcel and allows restart',()=>{
  const {game,p,w}=fixture()
  p.goods.wood=3;p.goods.cloth=2
- p.quests={rev:2,track:'lamp',open:{lamp:{p:'start'}},done:{}}
 
  moveToJob(game,p,'test_cask')
  game.action(p,pkt(p,'test_cask','accept'))
  assert.equal(p.jobs.track,'test_cask')
- assert.equal(p.quests.track,'')
 
  // Advance to carry so a parcel is spawned, then abandon.
  moveToJob(game,p,'test_cask')
@@ -312,10 +310,6 @@ test('Abandon cleans up parcel and allows restart; tracking is mutually exclusiv
  game.action(p,pkt(p,'test_cask','accept'))
  assert.equal(p.jobs.open.test_cask.s,0)
 
- // Tracking a story quest clears p.jobs.track.
- game.action(p,{type:'quest',id:'lamp',op:'track',rev:p.quests.rev})
- assert.equal(p.quests.track,'lamp')
- assert.equal(p.jobs.track,'')
 })
 
 test('Anti-cheat validation rejects stale rev, remote interaction, missing goods, bad choice, absent NPC, and swimming',()=>{
@@ -749,7 +743,8 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
  for(const job of jobs){
   assert(resolvePerson(job.giver,job._place,600),'missing giver for '+job.id+': '+job.giver)
   for(const k of Object.keys(normalizeBundle(job.reward)))assert(validGood(k),'unknown reward good '+k+' in '+job.id)
-  const eff=jobEffort(job)
+  // What the main story gives is written by hand.
+  const eff=jobEffort(job);if(job.main)continue
   assert.equal(job.reward.gold,eff.gold,'levelled gold mismatch on '+job.id)
   assert(eff.gold>=10,'gold floor on '+job.id)
   ranked.push({id:job.id,score:eff.score,gold:eff.gold})

@@ -1,6 +1,6 @@
 // Finds, eases and levels one road. The survey is the atlas itself, read on a
 // sixteen metre grid as the search gets to it.
-import {district} from '../../shared/streets.js'
+import {survey} from '../../shared/streets.js'
 import {clearings} from '../../shared/clearings.js'
 import {reserveAt} from '../../shared/reserves.js'
 import {sites} from '../../shared/sites.js'
@@ -19,7 +19,7 @@ export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
  for(const [id,[x,z]] of Object.entries(clearings))put(x,z,24,'camp.'+id)
  for(const h of holds)put(h.x,h.z,h.r??140,'hold')
  for(const h of keep)put(h.x,h.z,h.r,h.id)
- const towns=a.ports.map(p=>({p,d:district(a,p),r:p.kind==='capital'?500:255}))
+ const towns=a.ports.map(p=>({p,d:survey(a,p,true),r:p.kind==='capital'?500:255}))
  const free=new Set()
  function shut(x,z){
   for(const o of blocks.get(floor(x/512)+floor(z/512)*4096)||[])if(!free.has(o.id)&&(o.x-x)**2+(o.z-z)**2<o.r**2)return true

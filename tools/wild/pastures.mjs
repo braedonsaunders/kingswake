@@ -2,10 +2,15 @@
 // Look for actual land, shallow water and clear ways out past the piers.
 import {writeFileSync} from 'node:fs'
 import {loadAtlas} from '../../server/atlas.js'
+import {habitat} from '../../shared/wildlife.js'
 import {district} from '../../shared/streets.js'
 import {nearbyGrove,reserved} from '../../shared/grove.js'
 import {siteCleared} from '../../shared/sites.js'
 import {marches} from '../../shared/marches.js'
+import yards from '../../shared/stockyards.js'
+// Groves and herd tracks also ask for the district. Leave yesterday's
+// pens out of that survey or every run pushes the next one sideways.
+for(const id in yards)delete yards[id]
 const atlas=loadAtlas(),banks={},tau=Math.PI*2
 const {hypot,abs,cos,sin,min}=Math
 for(const p of atlas.ports){
@@ -36,6 +41,7 @@ for(const p of atlas.ports){
   let best
   for(const q of choices){
    const {x,z,y,delta}=q
+   if(kind!=='ducks'&&!habitat(atlas,{kind,id:p.id},+x.toFixed(2),+z.toFixed(2)))continue
    if(best&&delta>best.cost)break
    let good=true,rough=0
    for(let a=0;room&&a<16;a++){

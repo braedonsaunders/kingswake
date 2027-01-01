@@ -68,7 +68,9 @@ const small=['jaw','chin','cheeks','bones','nose','noseLength','brow','hump']
 export const drawn=shape=>shape?Object.fromEntries(shape.map((v,i)=>[small[i],Math.round(v*55)/100])):null
 // The same sliders for every cut. Keep some of the build even at
 // the far end of a slider or a slight smith looks just like a heavy one.
-const builds={elf:{weight:-.22,shoulders:-.25,neck:-.25},dwarf:{weight:.33,muscle:.36,shoulders:.31,neck:.4},orc:{muscle:.53,shoulders:.43,neck:.62}}
+const builds={
+ vesk:{weight:-.52,muscle:.26,neck:.36,shoulders:-.34},gral:{weight:.61,muscle:.87,neck:1,shoulders:.74},krell:{weight:-.63,muscle:.24,neck:.26,shoulders:-.13},
+ elf:{weight:-.22,shoulders:-.25,neck:-.25},dwarf:{weight:.33,muscle:.36,shoulders:.31,neck:.4},orc:{muscle:.53,shoulders:.43,neck:.62}}
 function buildOf(body,people){
  const base=builds[people]
  if(!base)return body
@@ -80,7 +82,7 @@ function buildOf(body,people){
 export function measure(kind,look){
  const k=kinds[kind],sex=look?.sex||k.sex,body=look?.body||{...k.shape,...drawn(look?.shape),...(look?.girth?{weight:Math.max(-1,Math.min(1,(k.shape.weight||0)+look.girth))}:{})},head=faceOf(kind,look)
  const hairStyle=look?.hairStyle&&look.hairStyle!==head?look.hairStyle:null,beard=look?.people!=='elf'&&sex==='m'&&look?.beard?look.beard:null
- return {sex,shape:buildOf(body,look?.people),wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
+ return {sex,people:look?.people,shape:buildOf(body,look?.people),wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
 }
 // One of a crowd: a body without a head, cut the same for everybody of a kind.
-export const together=(kind,style,people)=>({sex:kinds[kind].sex,shape:buildOf(kinds[kind].shape,people),wear:dress(styleOf(kind,{style})),head:null,crowd:true})
+export const together=(kind,style,people)=>({people,sex:kinds[kind].sex,shape:buildOf(kinds[kind].shape,people),wear:dress(styleOf(kind,{style})),head:null,crowd:true})

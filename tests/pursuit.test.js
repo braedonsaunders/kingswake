@@ -14,12 +14,11 @@ function step(w){
 test('the inland patrol follows beyond the surveyed streets of all eighteen towns',()=>{
  const w=new World(),p=w.add('one','Marin')
  const roads={
-  west:[4,0,0],oak:[18,2,0],veil:[4,0,0],thorn:[-14,0,0],cairn:[18,2,0],elm:[24,-2,0],
-  lamp:[14,0,0],saint:[24,-8,0],salt:[18,8,0],kiln:[4,-6,0],rook:[14,0,0],white:[4,0,0],
-  crown:[24,-12,0],bell:[4,0,0],pine:[18,-2,0],tarn:[18,8,0],drift:[4,0,0],ash:[4,-2,-0.6],
+  thorn:[14,0,0],cairn:[18,2,0],lamp:[18,2,0],salt:[24,-4,0],
+  rook:[24,0,0],crown:[18,0,-.6],tarn:[-4,0,0]
  }
  for(const port of w.atlas.ports){
-  const d=district(w.atlas.source,port),[x,h,slope]=roads[port.id],z=d.high+h-.4
+  const d=district(w.atlas.source,port),[x,h,slope]=roads[port.id]||[4,0,0],z=d.high+h-.4
   p.justice={level:3,port:port.id,grace:Infinity,offenseAt:w.w.time,pursuit:true}
   p.tool='sword'
   const q=p.travel={...d.world(x,z),y:d.level(x,z),yaw:0}
@@ -43,7 +42,7 @@ test('the inland patrol follows beyond the surveyed streets of all eighteen town
   w.still.add(p.id)
   step(w)
   assert.ok(!g.wind&&!g.target&&p.hp===hp)
-  if(port.id==='west'){
+  if(port.id==='veil'){
    for(let i=0;i<420&&g.trail?.length;i++)step(w)
    assert.ok(!g.trail?.length&&distance(g,start)<1)
   }

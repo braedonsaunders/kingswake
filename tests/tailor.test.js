@@ -6,13 +6,17 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {Tailor,unfold} from '../src/tailor.js'
 import {kinds,garments,heads,measure,together,tall,wide,dress,facesFor} from '../src/kinds.js'
-import {wardrobe,decent} from '../shared/looks.js'
+import {dweller,peoples} from '../shared/peoples.js'
+import {seatKnees} from '../src/people.js'
+import {outfit} from '../src/wardrobe.js'
+import {livery} from '../src/bandColours.js'
+import {wardrobe,decent,tidyLook} from '../shared/looks.js'
 
 const file=n=>new URL('../public/folk/'+n,import.meta.url),read=n=>unfold(new Response(readFileSync(file(n)))),kept=new Map(),load=n=>{if(!kept.has(n))kept.set(n,read(n));return kept.get(n)}
 const tailor=load('body.bin').then(b=>new Tailor(b)),names=Object.keys(garments)
-async function make({sex,shape,wear,head,crowd}){
+async function make({sex,people,shape,wear,head,crowd}){
  const w=await Promise.all(wear.map(async n=>({...await load('wear/'+n+'.bin'),no:names.indexOf(n)+2,meta:{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}})))
- return (await tailor).make({sex,shape,wear:w,head:head?await load('heads/'+head+'.bin'):null,crowd})
+ return (await tailor).make({sex,people,shape,wear:w,head:head?await load('heads/'+head+'.bin'):null,crowd})
 }
 const HEAD=255
 function sound(o,what){
@@ -43,7 +47,7 @@ const apart=(p,a,b)=>{const d=b.map((v,k)=>v-a[k]),t=Math.max(0,Math.min(1,p.red
 test('every head is closed at the neck, however it is turned and whatever body it is on',async()=>{
  const bodies=[{},{weight:1,neck:.6,age:.4},{weight:-1,muscle:-.5,neck:-.8},{muscle:1,shoulders:1}]
  for(const [n,h] of heads.entries()){
-  const o=await make({sex:h.sex,shape:h.sex==='c'?{}:bodies[n%bodies.length],wear:[],head:h.id}),{body,head}=rims(o),ring=[...new Set(body.flat())]
+  const o=await make({sex:h.sex,people:h.people,shape:h.sex==='c'?{}:bodies[n%bodies.length],wear:[],head:h.id}),{body,head}=rims(o),ring=[...new Set(body.flat())]
   assert.equal(body.length,42,h.id+': the body is open somewhere else as well')
   // The skin of the head goes on for some millimetres under the skin of the neck. It has
   // to do so all the way round, and to go on doing it when they look over their shoulder.
@@ -169,5 +173,67 @@ test('breeches go down inside high boots all the way round',async()=>{
    const through=L.filter(p=>{const q=at(p);return p[1]<top[q]-.02&&p[1]>top[q]-.05&&Math.hypot(p[0]-cx,p[2]-cz)>out[q]+.002})
    assert.ok(through.length<4,`${sex} ${JSON.stringify(shape)}: ${through.length} points outside the boot`)
   }
+ }
+})
+
+test('marsh, deep and cliff folk use the same faces at work and in a fight',async()=>{
+ for(const [people,faction] of [['vesk','pines'],['gral','chain'],['krell','gull']]){
+  const enemy=livery({faction,index:2,id:47},'raider')
+  assert.equal(enemy.people,people)
+  assert.deepEqual(enemy,livery({faction,index:2,id:47},'raider'))
+  for(const kind of ['lad','rover','deckhand','raider']){
+   const look=kind==='raider'?enemy:outfit(kind,()=>.6,people)
+   const spec=measure(kind,look),o=await make(spec)
+   assert.equal(tidyLook({...look,sex:spec.sex}),null)
+   assert.ok(facesFor(kind,people).includes(spec.head))
+   assert.ok(o.blink.some(x=>x)&&o.agape.some(x=>x))
+   sound(o,people+' '+kind)
+   if(people==='krell'){
+    assert.ok(spec.wear.includes('folded'))
+    const spread=await make({...spec,wear:spec.wear.map(k=>k==='folded'?'spread':k)})
+    assert.ok(spread.position.some((x,i)=>i%3===0&&x>1.7))
+    assert.deepEqual(spread.rest,o.rest)
+   }
+  }
+ }
+})
+test('visitors to mixed towns come from all seven peoples',()=>{
+ const port={people:['human','elf','dwarf','orc']},p={x:2,z:3}
+ const seen=new Set(Array.from({length:1000},(_,i)=>dweller(port,p,i/1000)))
+ assert.equal(seen.size,7)
+ for(const own of ['vesk','gral'])assert.equal(dweller({people:[own]},p,.88),own)
+})
+test('six adults and a child per people fit on the same crowd sheet',async()=>{
+ const crowd=await load('heads/all.bin')
+ assert.equal(crowd.far.length,heads.length)
+ assert.ok(crowd.cells**2>=heads.length)
+ for(const people of ['vesk','gral','krell']){
+  const folk=heads.filter(h=>h.people===people)
+  assert.equal(folk.filter(h=>h.sex==='c').length,1)
+  for(const sex of ['m','w']){
+   const faces=folk.filter(h=>h.sex===sex)
+   assert.deepEqual(faces.map(h=>h.age).sort(),[1,2,3])
+  }
+ }
+})
+test('a Gral clears the lintel with room for the crest and sits with both feet down',async()=>{
+ const {height}=peoples.gral
+ for(const h of heads.filter(h=>h.people==='gral'&&h.sex!=='c')){
+  const kind=h.sex==='m'?'rover':'deckhand'
+  const o=await make(measure(kind,{...outfit(kind,()=>.47,'gral'),face:h.id}))
+  let crown=0
+  for(let i=0;i<o.count;i++)if(o.part[i*4]===HEAD)crown=Math.max(crown,turned(o,i,0,0)[1]*height)
+  assert.ok(crown>2.07&&crown<2.25,h.id+' stands '+crown+' m tall')
+ }
+ const pose={hips:{position:{y:.52}}}
+ for(const side of [-1,1]){
+  pose['thigh'+side]={rotation:{x:1.45}}
+  pose['calf'+side]={rotation:{x:-1.5}}
+ }
+ seatKnees(pose,height)
+ for(const side of [-1,1]){
+  const leg=pose['thigh'+side].rotation.x,shin=leg+pose['calf'+side].rotation.x
+  assert.ok(Math.abs(.43*(1-height)+height*(.52-.43*Math.cos(leg)-.43*Math.cos(shin)-.08))<.001)
+  assert.ok(Math.abs(shin+.05)<.001)
  }
 })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAtlas} from './bareLake.mjs'
+import {loadAtlas,narrows} from './bareLake.mjs'
 import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
 import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
 import {rockPlanes,toJoint} from '../shared/rockPlanes.js'
@@ -122,8 +122,8 @@ test('long blades clear a new shaft across a tile corner but stay above a tunnel
 })
 
 test('the high ledges join the measured face and stop a walker at either end',()=>{
- const chart=loadAtlas(),[p]=rockPlanes()
- for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699],[-30845,2580]]){
+ const chart=narrows(),[p]=rockPlanes()
+ for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699],[-30910,2560]]){
   let count=0
   eachShelf(chart,x,z,45,o=>{
    count++
@@ -148,8 +148,8 @@ test('the high ledges join the measured face and stop a walker at either end',()
 })
 
 test('broken stone runs into the water at the narrows and on other low granite banks',()=>{
- const chart=loadAtlas()
- for(const [x,z] of [[-30845,2580],[-30834,2676],[-30835,2645],[13250,-5494],[-39874,-1694],[-14734,11773]]){
+ const chart=narrows()
+ for(const [x,z] of [[-30970,2650],[-30940,2665],[-30955,2635],[13250,-5494],[-39874,-1694],[-14734,11773]]){
   let chips=0,blocks=0,wet=0
   eachShelf(chart,x,z,26,()=>{},o=>{
    if(o.sx<.17)chips++

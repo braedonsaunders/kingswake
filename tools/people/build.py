@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Everything the people of the lake are made of, ready for the game.
 
- build.py <workspace> <gltfpack> [body] [heads[=ids]] [portraits[=ids]] [wear[=ids]] [outerwear]
+ build.py <workspace> <gltfpack> [body] [heads[=ids]] [portraits[=ids]] [wear[=ids]] [outerwear] [wild] [trappings]
 
 One body from MakeHuman (CC0), its shapes, garments bound to it, and the
 photographed heads of Microsoft Rocketbox (MIT) welded to a ring of its neck.
@@ -497,6 +497,211 @@ def outerwear(out,book):
   bundle(out/'wear'/(name+'.bin'),dict(id=name,layer=None,span=span,scale=[None]*3,density=1,lift=0),arr)
   book['wear'][name]=dict(slot='second',also=[],kind='wrap',weave=weave,layer=None,density=1.45 if weave=='fur' else 1,label={'cloak':'Hooded cloak','hood':'Shoulder hood'}.get(name,name),sex='mw',lift=0,arms=int(name not in ('cloak','hood')))
 
+def trappings(out,book):
+ # Bind everything to the same body as a tunic. A flight feather has
+ # one root on the back, a web takes a different finger on either side.
+ m,b=read(out/'body.bin')
+ body=b['m'].reshape(-1,3)*m['span']['m']/32767.
+ joint=b['joint'].reshape(-1,4)[:,0];ids=np.unique(b['at'])
+ trees={}
+ def bind(where,joints):
+  if joints not in trees:
+   good=ids[np.isin(joint[ids],joints)]
+   trees[joints]=good,cKDTree(body[good])
+  good,tree=trees[joints]
+  return good[tree.query(np.array(where)*.001)[1]]
+ # At the first knuckle the fingers separate into five connected
+ # surfaces. Fuse each pair at the claw while retaining the thumb
+ # and the original weights for closing the hand around a tool.
+ fingers=[];shift=[]
+ T=b['at'][b['t0'].reshape(-1,3)]
+ for side in [-1,1]:
+  d=np.linalg.norm(body-[side*.488,.263,-.207],axis=1)
+  region=np.isin(joint,(16,17,18) if side>0 else (8,9,10))
+  t=T[((d>.121)&region)[T].all(1)]
+  cc=connected_components(coo_matrix((np.ones(t.size),(t.ravel(),np.roll(t,1,1).ravel())),(len(body),len(body))))[1]
+  digits=sorted([np.where(cc==i)[0] for i in np.flatnonzero(np.bincount(cc)>180)],key=lambda f:body[f,2].mean())
+  assert len(digits)==4
+  for i in [1,3]:
+   f=digits[i];g=digits[i-1];tip=body[g[d[g].argmax()]]-body[f[d[f].argmax()]]
+   fingers.extend(f);shift.extend(tip*.84*ramp(d[f],.121,.175)[:,None])
+ for name in ['reed','shell','carapace','seine','scutes','folded','spread']:
+  P=[];U=[];S=[];A=[];J=[];hug=[];levels=[[],[],[]]
+  bird=name in ('folded','spread');fish=name in ('seine','scutes')
+  # A strip may survive at a distance with fewer ribs and a simpler edge.
+  def panel(n,rows,place,slot,root=None,last=2,fit=0,reverse=False,both=False):
+   start=len(P)
+   for r in rows:
+    for i in range(n+1):
+     p,k=place(i/n,r)
+     P.append(np.asarray(p)*.001);U.append((i/n,r));S.append(slot);A.append(k);hug.append(fit)
+     J.append(root if root is not None else bind(p,(0,1)))
+   for l in range(last+1):
+    stride=2**l if n>=4 and n%4==0 else 1
+    # A long feather is narrow at both ends. Keep its widest
+    # section even when the far cut is down to a single rib.
+    step=min(2**l,2) if both else 2**l
+    for j in range(0,len(rows)-1,step):
+     for i in range(0,n,stride):
+      a=start+j*(n+1)+i;b0=start+min(j+step,len(rows)-1)*(n+1)+i
+      for t in [[a,a+stride,b0],[a+stride,b0+stride,b0]]:
+       levels[l].append(t[::-1] if reverse else t)
+       if l and both:levels[l].append(t if reverse else t[::-1])
+  def tube(path,slot,root=None,n=8,last=2):
+   B=np.array(path,float);D=np.gradient(B[:,:3],axis=0)
+   unit=lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-8)
+   L=unit(np.cross(D,[1,0,0] if abs(D[:,0]).mean()<abs(D[:,1:]).mean()*2 else [0,0,1]));H=unit(np.cross(D,L))
+   def point(u,v):
+    i=round(v*(len(B)-1));a=np.pi*2*u
+    return B[i,:3]+B[i,3]*(L[i]*np.cos(a)+H[i]*np.sin(a)),.71+.24*v
+   panel(n,np.linspace(0,1,len(B)),point,slot,root,last)
+  def vane(a,b,width,root,turn=0,last=2,slot=0,light=1):
+   d=np.subtract(b,a,dtype=float);side=np.cross(d,[0,0,1]);side/=max(1,np.linalg.norm(side))
+   side=side*np.cos(turn)+np.array([0,0,1])*np.sin(turn)
+   def feather(u,v):
+    # Ridge along the shaft, bowed edges and a swept, narrow tip.
+    x=2*u-1;t=(.37+.63*np.sin(min(v*2.2,1)*1.7))*(1-v**6*.97)
+    p=a+d*v+side*width*x*t
+    p[2]+=width*(.47*np.sin(v*np.pi)-.28*abs(x)*t)
+    return p,(.34+.49*v+.16*(1-abs(x)))*light
+   panel(4,[0,.22,.56,.82,1],feather,slot,root,last,both=True)
+  if not bird and not fish:
+   # The base is tucked under the belt. The tail has no independent
+   # motion. It follows the pelvis through a stride or a seated turn.
+   tube([(0,160,51,81),(0,104,156,92),(0,25,256,78),(0,-83,331,62),(12,-204,383,46),(32,-277,463,32),(61,-316,572,18),(95,-315,656,2)],0,bind([0,100,80],(0,)),16)
+   for i,(y,z,r) in enumerate([(148,202,66),(96,252,58),(31,313,54),(-41,358,49),(-113,395,36),(-174,423,30)]):
+    tube([(0,y+40,z-45,r*.66),(0,y,z,r*.57),(0,y-43,z+21,1)],2,bind([0,100,80],(0,)),8,1)
+  for side in [-1,1]:
+   root=bind([side*143,538,52],(1,))
+   # Outside claw, centre claw and opposing thumb. Webbing between
+   # the Gral's fingers folds with the same curl joints as the palm.
+   hand=(16,17,18) if side>0 else (8,9,10)
+   tips=[[451,216,-340],[521,170,-376],[551,137,-355],[566,126,-322],[565,130,-287]]
+   if fish:
+    for i in range(1,4):
+     p,q=np.array(tips[i]),np.array(tips[i+1])
+     def web(u,v):
+      a=(1-u)*p+u*q
+      return (a+(np.array([488,263,-207])-a)*(.45*v+.12*np.sin(np.pi*u)))*[side,1,1],.72
+     panel(4,[0,.55,1],web,0,None,1)
+     J[-15:]=[bind(p,hand) for p in np.asarray(P[-15:])*1000]
+   else:
+    for i in [0,1,3]:
+     x,y,z=tips[i];path=[(x-4,y+12,z+11,9),(x,y,z,10),(x-5,y-14,z-12,6),(x-19,y-21,z-15,1)]
+     tube([(side*x,y,z,r) for x,y,z,r in path],5,bind([x*side,y,z],hand),8,1)
+   # A strop passes over each shoulder and crosses the breast.
+   def belt(u,v):
+    x=side*(131-251*v+42*(u-.5));y=656-448*v
+    return [x,y,-187-61*np.sin(v*np.pi*.85)+.00146*x*x],.86-.3*abs(2*u-1)
+   panel(4,np.linspace(0,1,21),belt,3,fit=9+3*side,reverse=side<0)
+   if bird:
+    open_=name=='spread'
+    # Overlapping fans of primaries, secondaries and coverts.
+    # Both cuts start between the same two shoulder blades.
+    for j,(count,length) in enumerate([(13,1),(12,.74),(11,.47),(10,.28),(9,.15)]):
+     for i in range(count):
+      t=i/(count-1);w=length*(1-.04*np.cos(23*i))
+      if open_:
+       x=45+1041*t;y=546+443*t+102*np.sin(np.pi*t)
+       a=[side*x,y,50+12*j+50*t]
+       b0=[side*(x+(122+803*t**3)*w),y+(-609+1012*t**3)*w,223+13*j+113*w]
+       width=86
+      else:
+       x=17+286*t;y=615+217*np.sin(t*2.26)-31*t
+       a=[side*x,y,26+18*j+32*np.sin(t*np.pi)]
+       b0=[side*(x+(34+106*t-417*t*t)*w),y-(624+608*t-161*t*t)*w,241+13*j-64*t+167*w]
+       width=42
+      vane(a,b0,width,root,(t-.42)*side*1.25,2 if j<2 else 1,0,.74+.22*np.cos(27*i))
+    # A rounded leading edge hides the squared ends of the shafts.
+    def shoulder(u,v):
+     a=2*np.pi*v
+     x=45+1041*u if open_ else 17+286*u
+     y=546+443*u+102*np.sin(np.pi*u) if open_ else 615+217*np.sin(u*2.26)-31*u
+     r=9+36*np.sin(np.pi*(.04+.95*u))**.49
+     return [side*(x+19*np.cos(a)),y-16+r*np.cos(a),77+27*u+1.42*r*np.sin(a)],.56+.26*np.sin(a)
+    panel(24,np.linspace(0,1,13),shoulder,0,root,reverse=side>0)
+    # Short coverts follow the bend of the leading edge and lie
+    # over the shafts on the inside as well as on the outside.
+    for i in range(15):
+     t=i/14;x=45+1041*t if open_ else 17+286*t
+     y=546+443*t+102*np.sin(np.pi*t) if open_ else 615+217*np.sin(t*2.26)-31*t
+     for f in (-1,1):
+      z=77+27*t
+      vane([side*x,y+17,z+22*f],[side*(x+24*t),y-122+18*np.cos(17*i),z+104*f+17],64 if open_ else 32,root,side*.39,1,0,.76+.12*np.cos(23*i))
+    for i in range(6):
+     t=i/5
+     vane([side*(362+t*113),401-t*126,-23-179*t],[side*(459+t*58),236-76*t,62-176*t],36,bind([side*413,355,-79],(15,) if side>0 else (7,)),side*1.13,1)
+    # Three toes and a rear spur over the foot. The toes hook down
+    # to the sole, so they do not change the stance of the skeleton.
+    foot=bind([side*196,-787,-74],(13,) if side>0 else (5,))
+    for i in [-1,0,1,2]:
+     x=198 if i==2 else 199+72*i;z=115 if i==2 else -312+abs(i)*46
+     base=-27 if i==2 else -136
+     tube([(side*199,-769,base,36),(side*(151+x*.25),-780,base*.69+z*.31,28),(side*x,-785,z*.9,17),(side*x,-796,z,11)],0,foot)
+     tube([(side*x,-784,z*.87,14),(side*x,-790,z,12),(side*x,-810,z*1.09,1)],5,foot)
+    continue
+   if name=='carapace':
+    # A salvaged turtle shell bound to the crossed breast straps,
+    # with a dark raised rim and smaller side plates.
+    def shield(u,v):
+     a=np.pi*u;r=.03+.97*v
+     return [side*202*r*np.sin(a),389+248*r*np.cos(a),85+141*(1-r*r)**.58+17*np.sin(a*4)**2*r],.76-.33*np.sin(3*v*np.pi)**16
+    panel(28,np.linspace(0,1,15),shield,3,root,reverse=side>0)
+    def rim(u,v):
+     a=np.pi*u;r=1+.047*np.cos(v*2*np.pi)
+     return [side*202*r*np.sin(a),389+248*r*np.cos(a),89+17*np.sin(a*4)**2+15*np.sin(v*np.pi*2)],.61
+    panel(28,np.linspace(0,1,9),rim,5,root,reverse=side<0)
+    continue
+   # Split rushes fall away from a bound neck. The heavier
+   # shell and iron cuts overlap in short scalloped courses.
+   rows=2 if name=='reed' else 1 if name=='seine' else 3
+   for j in range(rows):
+    count=38 if name=='reed' else 9
+    for i in range(count):
+     t=(i+.5)/count;angle=(.029+.981*t)*np.pi
+     if name=='seine' and side<0:continue
+     def scale(u,v):
+      h=(j+.86*v)/rows;a=angle+(u-.5)*np.pi/count*(1.45-v**5*(1.19 if name=='reed' else .54))
+      if name=='seine':h*=.81
+      if name=='shell':h*=.86
+      dx=np.sin(a);dz=-np.cos(a)
+      fringe=1+(.11 if name!='reed' else .32)*np.cos(i*27+j*42)
+      R=102+219*np.sin(h*1.52)+18*v+18*np.sin(u*np.pi)-19*abs(dz)
+      y=691-42*h-131*h*h*fringe-119*abs(dz)*h-18*v*np.sin(u*np.pi)
+      return [side*R*dx,y,-34+dz*(R*.627+34)],.23+.46*v+.17*np.sin(u*np.pi)+.135*np.cos(i*37+j*7)
+     panel(2 if count>10 else 4,[0,.5,1] if count>10 else [0,.25,.6,.9,1],scale,3 if not fish else 2,root,1 if count>10 and i%2 else 2,reverse=side<0)
+   if fish:
+    for j in range(7 if name=='scutes' else 0):
+     a=.16+j*.135
+     x=side*281*np.sin(a);y=456+45*np.sin(a);z=-42-214*np.cos(a)
+     tube([(x,y+72,z+73,13),(x,y+7,z,11),(x+side*5,y-45-j%3*18,z-8,1)],6,root,8,1)
+     tube([(x,y+95,z+20,17),(x,y+73,z-3,14),(x,y+72,z-11,6)],5,root,8,1)
+    if name=='seine':
+     for j in range(-5,6):
+      def knot(u,v):
+       y=342-v*386;x=side*(21*j+110*v-55+5*u)
+       return [x,y,-203],.95
+      panel(1,np.linspace(0,1,13),knot,3,None,1,9,reverse=side<0)
+   if name=='seine':continue
+   # A rolled leather binding protects the cut ends at the neck.
+   def roll(u,v):
+    a=u*np.pi;r=97+12*np.sin(v*2*np.pi)
+    return [side*r*np.sin(a),674-12*np.sin(a)**2+13*np.cos(v*2*np.pi),-27-r*np.cos(a)],.72
+   panel(24,np.linspace(0,1,9),roll,5,bind([0,616,-103],(1,)),reverse=side>0)
+  # Repeating a root in the ordinary binding keeps a feather rigid.
+  P=np.array(P);J=np.array(J);w=np.tile([32767,0,0],(len(P),1)).astype(np.int16)
+  span=dict(w=1);arr=dict(on=J[:,None].repeat(3,1).astype(np.uint16),by=J.astype(np.uint16),weld=np.arange(len(P),dtype=np.uint16),slot=np.array(S,np.uint8),ao=u8(A),uv=(np.array(U)*8191).astype(np.int16),hide=np.zeros((len(body)+7)//8,np.uint8),dim=np.full(13380,255,np.uint8),room=np.full(len(body),127,np.int8),w=w)
+  arr['off'],span['off']=i16(P-body[J])
+  arr['hug']=np.array(hug,np.uint8)
+  if not fish:
+   arr['fingers']=np.array(fingers,np.uint16)
+   arr['shift'],span['shift']=i16(shift)
+  for l,t in enumerate(levels):arr['t%d'%l]=np.array(t,np.uint16)
+  bundle(out/'wear'/(name+'.bin'),dict(id=name,layer=None,span=span,scale=[None]*3,density=1,lift=0),arr)
+  # Keep part numbers stable across partial and full builds.
+  book['wear'].pop(name,None)
+  book['wear'][name]=dict(slot=None,kind='wrap',weave='leather',layer=None,density=1,label=name,sex='mw',lift=0,arms=1,wild=1)
+
 def portrait(job):
  src,people,index,out,packer,work=job
  base=src['id'];name=base+people;s=src['sex'];m,a=read(out/(base+'.bin'))
@@ -588,9 +793,62 @@ def portrait(job):
  else:(out/(name+'.n.ktx2')).write_bytes((out/(base+'.n.ktx2')).read_bytes())
  print(name,[a['t%d'%l].size//3 for l in range(3)],flush=True)
  return dict(src,id=name,people=people,marks=marks,skin=(src['skin']*linear(tone/255)/np.maximum(.005,linear(skin/255))).round(4).tolist(),hair='black' if people=='orc' else src['hair'])
+def wild(job):
+ people,i,out,packer,work=job
+ s='mmwwcmw'[i];name=s+str(i)+people
+ donor=dict(m='m04',w='w13',c='c01')[s]
+ m,a=read(out/(donor+'.bin'))
+ marks=m['marks'];mid=np.array(marks['mid']);scale=.72 if s=='c' else .95 if s=='w' else 1
+ pic,normal,tone=RB.hide(people,i)
+ P,T,U,K,O,B,eye,small=RB.warden(people,i)
+ size=scale*np.array([1.025 if i%2 else 1,1.,.95 if i%2 else 1])
+ if i>=5:size*=[1.035,1.04,1.07]
+ if people=='gral':size*=[1.09,1.14,1.06]
+ offset=np.array(dict(vesk=[0,38,-56],gral=[0,-15,-56],krell=[0,0,-16])[people])*scale*.001
+ P=mid+offset+P*size*.001;O*=size*.001;B*=size*.001
+ ex,ey,ez=eye*size*.001
+ marks['eyes']=[[ex*sign,mid[1]+ey+offset[1],mid[2]+ez+offset[2],.016*scale] for sign in [-1,1]]
+ marks['mouth']=[0,mid[1]+offset[1]-.046*scale,float(P[:,2].min())+.021]
+ marks.update(crown=P[:,1].max(),wide=np.ptp(P[:,0]),front=P[:,2].min(),back=P[:,2].max(),wild=True)
+ # Keep the donor's weld, including the narrow underlap and all of
+ # its shape weights. The throat vanishes inside the back of the jaw.
+ p=a['p'].reshape(-1,3)*m['span']['p']/32767.
+ t=a['t0'].reshape(-1,3);use,t=np.unique(t[((a['kind']==0)&(p[:,1]<mid[1]-.028*scale))[t].all(1)],return_inverse=True)
+ t=t.reshape(-1,3);p=p[use];blend=ramp(p[:,1]-mid[1],-.101*scale,-.045*scale)*(1-a['lean'][use]/255.)
+ p[:,0]*=1+(.53 if people=='gral' else -.13)*blend
+ p[:,2]+=(mid[2]+.085*scale-p[:,2])*blend*(.28 if people=='gral' else .6)
+ # Draw the donor chin into the neck below the raised Vesk skull.
+ if people=='vesk':
+  p[:,2]+=(mid[2]+.052*scale-p[:,2])*ramp(p[:,1]-mid[1],-.13*scale,-.067*scale)*.29*(1-a['lean'][use]/255.)
+ p+=offset*blend[:,None]
+ M=len(P);anchor=a['on'].reshape(-1,3)[np.flatnonzero(a['kind']==2)[0],0]
+ a['on']=np.vstack([np.full((M,3),anchor),a['on'].reshape(-1,3)[use]]).astype(np.uint16)
+ a['w']=np.vstack([np.tile([32767,0,0],(M,1)),a['w'].reshape(-1,3)[use]]).astype(np.int16)
+ a['lean']=np.r_[np.zeros(M,np.uint8),a['lean'][use]]
+ a['kind']=np.r_[K,a['kind'][use]]
+ for key,shift in [('open',O),('blink',B)]:a[key]=np.vstack([shift/.05*127,np.zeros_like(p)]).round().clip(-127,127).astype(np.int8)
+ P=np.vstack([P,p]);U=np.vstack([U,np.c_[((p[:,2]-mid[2])*1000/scale+237)/932,.5-(p[:,1]-mid[1])*1000/scale/380]])
+ T=np.vstack([T,M+t]);N=normals(P,T)
+ a['n']=(127*N).round().astype(np.int8);a['p'],m['span']['p']=i16(P);a['uv']=u16(U)
+ a['t0']=T.astype(np.uint16)
+ # Retain the broad forms where a scar or a lip would be under
+ # a pixel wide. Give the painted scales more weight than the normals.
+ T=T[~np.isin(T,small).any(1)]
+ eyes=(a['kind'][T]==2).all(1)
+ a['t1']=np.vstack([thin(P,N,U,T[eyes],84,.05,work,name+'eye'),thin(P,N,U*[2,1],T[~eyes],2950,.05,work,name,picture=.29,open_=lambda v:v[:,1]<mid[1]-.11*scale)]).astype(np.uint16)
+ # At the handover the crowd reuses this same cut. Simplify in
+ # the packed coordinates used by the common sheet.
+ pos=a['p']*m['span']['p']/32767.;norm=a['n']/127.;uv=a['uv']/65535.*[2,1]
+ a['t2']=np.vstack([thin(pos,norm,uv,T[eyes],70,.05,work,name+'eye'),thin(pos,norm,uv,T[~eyes],1230,.05,work,name,picture=.29)]).astype(np.uint16)
+ bundle(out/(name+'.bin'),dict(id=name,sex=s,marks=marks,span=m['span']),a)
+ for k,im in [('c',pic),('n',normal)]:
+  png=work/(name+'.'+k+'.png');Image.fromarray(im).save(png);ktx.encode(png,out/(name+'.'+k+'.ktx2'),'color' if k=='c' else 'attrib',work,packer)
+ print(name,[a['t%d'%l].size//3 for l in range(3)],flush=True)
+ return dict(id=name,sex=s,people=people,hair='bald',tone=2,age=0 if s=='c' else 3 if i>=5 else 1+i%2,hat=0,marks=marks,skin=(linear(tone/255)/[.52,.29,.19]).round(4).tolist())
+
 def crowd(ws,out,book,packer,work):
  # Everybody's two coarser faces in one parcel, and all of their pictures on one sheet.
- _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=11;W=192;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
+ _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=12;W=168;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
  for i,h in enumerate(book['heads']):
   m,a=read(out/'heads'/(h['id']+'.bin'));t=[]
   # Everybody in a crowd gets the same number of corners, and fewer than somebody who is by themselves.
@@ -601,6 +859,7 @@ def crowd(ws,out,book,packer,work):
   if orc:
    gum=(k_==0)&(a['uv'][::2]>.91*65535)
    T0=T0[~gum[T0].any(1)]
+  if h.get('people') in RB.wardens:T0=a['t2'].reshape(-1,3).astype(int)
   kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
   for l,(most,eye,lock) in enumerate(((1300,70,300),(420,24,110))):
    # Hair in loose strands will not go below a certain number, and then the skin makes room for it.
@@ -618,7 +877,8 @@ def crowd(ws,out,book,packer,work):
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size
   nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;locks=A[:,A.shape[1]//2:]
-  if h.get('people'):
+  if h.get('people') in RB.wardens:locks=locks[:0]
+  elif h.get('people'):
    # Avoid the swatches of ivory, skin and brass below the loose hair.
    locks=locks[:,:locks.shape[1]//2] if h['people']=='elf' else locks[:locks.shape[0]*2//5,locks.shape[1]//2:]
   seen=locks[...,3]>.6
@@ -648,11 +908,18 @@ if __name__=='__main__':
   if w:
    d=dict(w.get());old=book.get('wear',{});old.update(d);book['wear']={n:dict(old[n],layer=layers.get(n)) for n in CLOSET if n in old}
  if 'wear' in ask or 'outerwear' in ask:outerwear(out,book)
+ if 'wear' in ask or 'wild' in ask or 'trappings' in ask:trappings(out,book)
  if 'heads' in ask or 'portraits' in ask:
   old={h['id']:h for h in book['heads'] if not h.get('people') or ask.get('portraits')}
   todo=[(old[base],people,i,out/'heads',packer,work) for people,group in RB.portraits.items() for i,base in enumerate(group.split()) if not ask.get('portraits') or base+people in ask['portraits']]
   with Pool(4) as pool:
    for got in pool.imap(portrait,todo):old[got['id']]=got
   book['heads']=list(old.values())
- if 'crowd' in ask or 'heads' in ask or 'portraits' in ask:crowd(ws,out,book,packer,work)
+ if 'heads' in ask or 'wild' in ask or 'portraits' in ask and not ask.get('portraits'):
+  jobs=[(k,i,out/'heads',packer,work) for k in RB.wardens for i in range(7)]
+  old={h['id']:h for h in book['heads'] if h.get('people') not in RB.wardens}
+  with Pool(4) as pool:
+   for got in pool.imap(wild,jobs):old[got['id']]=got
+  book['heads']=list(old.values())
+ if 'crowd' in ask or 'heads' in ask or 'portraits' in ask or 'wild' in ask:crowd(ws,out,book,packer,work)
  bookf.write_text('// Written by tools/people/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

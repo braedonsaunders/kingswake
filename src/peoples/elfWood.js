@@ -1,3 +1,4 @@
+import {cover} from './roofCells.js'
 // The long timbers are bent while still green. A straight cut underneath
 // the verge lets the boards of the gable run up behind it.
 import {sides,tau,soot} from '../portsMason.js'
@@ -46,7 +47,7 @@ export function pine(b,seed,H,R,spread,limbs,stage){
 }
 
 // A small porch is made in one piece at the quay (stage null).
-export function roof(b,w,d,h,rise,col,wood,stage,peak=0,over=.91,open=false){
+export function roof(b,w,d,h,rise,col,wood,stage,peak=0,over=.91,open=false,cells=null){
  const X=w/2+min(.85,w*.12),D=d/2,Z=D+over,bow=min(1.36,rise*.21)
  const cut=[0,.29,.58,.82,1],ends=[-Z,-D,0,D,Z]
  for(const f of sides){
@@ -54,13 +55,20 @@ export function roof(b,w,d,h,rise,col,wood,stage,peak=0,over=.91,open=false){
    const v=abs(z)/Z,lift=bow*(v**3*(.42+.58*(1-t)**2)+.22*t**9)
    return [peak*(1-t)+f*X*t,h+rise*(1-t)**1.49+lift-drop,z]
   }
+  if(cells){
+   if(f===1)cover(b,{...cells,col,skin:'slate'},(side,u,t,v)=>{
+    const [x,y,z]=pt(1-t,u*Z,-v)
+    return [peak*t+side*(x-peak*t),y,z]
+   })
+   if(cells.ruin>=.36)continue
+  }
   if(stage!==2){
    let course=0
    for(let i=1;i<cut.length;i++){
     const u=cut[i-1],v=cut[i],next=course+hypot(...pt(v,0).map((x,k)=>x-pt(u,0)[k]))
     for(let j=1;j<ends.length;j++){
      const a=f*ends[j-1],e=f*ends[j],A=pt(u,a),B=pt(v,a),C=pt(v,e),E=pt(u,e)
-     if(!stage)b.face('slate',col,B,A,E,C,i===4?.72:.94,[a/2.65,-next/2.65,a/2.65,-course/2.65,e/2.65,-course/2.65,e/2.65,-next/2.65])
+     if(!stage&&!cells)b.face('slate',col,B,A,E,C,i===4?.72:.94,[a/2.65,-next/2.65,a/2.65,-course/2.65,e/2.65,-course/2.65,e/2.65,-next/2.65])
      if(stage===0)continue
      if(open||i>=3||j===1||j===4)b.face('oak',heart,C,E,A,B)
      if(i===4)b.face('oak',heart,pt(1,e,.23),pt(1,a,.23),B,C)

@@ -2,11 +2,12 @@
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {steady,pulse} from './harness.mjs'
+import {testLake,steady,pulse} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
-const out=process.env.OUT||'output/pad',url=process.env.URL||'http://127.0.0.1:4181/'
+const out=process.env.OUT||'output/pad'
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
+const {url,close}=await testLake(browser,'Row')
 const page=await browser.newPage({viewport:{width:1440,height:860}}),errors=[]
 page.setDefaultTimeout(60000)
 page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
@@ -37,16 +38,7 @@ try{
  const creator=async()=>{await wait(1200);if(await page.locator('.mr-foot .action').isVisible().catch(()=>false)){await snap('character');await reach('Start');await press('A');await wait(1500)}}
  await creator();if(await page.locator('#opening').count()){await press('X');await creator();if(await page.locator('#opening').count())await press('X');await until(s=>s.mode==='play')}
  await wait(1500);await snap('ashore')
- // Buy the boat with the controller before walking away from Osric.
- await until(s=>/Talk to Osric/.test(s.prompt))
- await press('X')
- for(const re of [/a button for it/,/do with a boat/,/will light it/,/Goodbye, Osric/]){
-  const reply=page.locator('.replies button').filter({hasText:re})
-  await reply.waitFor()
-  await reach(await reply.evaluate(b=>b.dataset.do||b.textContent.trim().slice(0,40)))
-  await press('A')
- }
- await until(s=>s.mode==='play'&&s.player.first.s===1)
+ assert.ok(!(await state()).player.shipless,'Use the Still Water sailor save')
  const first=(await state()).travel
  await push('L',0,-1,1500)
  const after=(await state()).travel;console.log('walked',Math.hypot(after.x-first.x,after.z-first.z).toFixed(1));assert.ok(Math.hypot(after.x-first.x,after.z-first.z)>3)
@@ -59,7 +51,7 @@ try{
  await press('B');await until(s=>s.mode==='play')
  await press('Menu');await until(s=>s.mode==='dialog');await wait(300);await snap('pause');await press('B');await until(s=>s.mode==='play')
  await press('Right');await wait(500);await snap('gear');await push('R',1,0,400);await press('B');await until(s=>s.mode==='play')
- await press('Left');await wait(900);await snap('realm');await push('R',.6,.3,500);await wait(200);await snap('realm-cursor');await press('B');await until(s=>s.mode==='play')
+ await press('Left');await wait(900);await snap('standing');await push('R',.6,.3,500);await wait(200);await snap('standing-cursor');await press('B');await until(s=>s.mode==='play')
  await press('R3');await wait(700);await snap('glass');await press('RB');await press('RB');await wait(400);await snap('glass-near');await press('B');await wait(300)
  await lean('Quests');await until(s=>s.mode==='dialog');await wait(500);await snap('quests');await press('B');await until(s=>s.mode==='play')
  await lean('Workshop');await until(s=>s.mode==='workshop');await wait(900);await snap('workshop');await press('RB');await wait(500);await snap('workshop-2');await press('B');await until(s=>s.mode==='play')
@@ -89,4 +81,4 @@ try{
  assert.deepEqual(errors,[])
  console.log('pad ok')
 }catch(e){console.log(e.stack);await snap('failed');process.exitCode=1}
-finally{await browser.close()}
+finally{await close()}

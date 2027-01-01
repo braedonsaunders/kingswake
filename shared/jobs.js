@@ -1,10 +1,15 @@
+import {resident} from './regard.js'
+import {peoples} from './peoples.js'
 import {cargoNames,carried} from './goods.js'
 import {distance} from './rules.js'
 import {ours,clanOf} from './clans.js'
 import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
-import {realmNPC,shores} from './realm.js'
+import {castMember} from './cast.js'
+import {shores} from './harbors.js'
 import {district} from './streets.js'
+import {townJobs} from './townJobs.js'
+import {townSite,choiceBlock} from './jobChecks.js'
 import {townKey} from './citizens.js'
 
 // Side quests written in the region files. Both sides read the same plan;
@@ -54,11 +59,11 @@ export function addPlaces(places=[],opts={level:false}){
  }
  if(opts?.level){
   // Second pass after all places are indexed so cross-place distances resolve cleanly.
-  for(const j of added){
+  for(const j of added)if(!j.main){
    const eff=jobEffort(j)
    j._effort=eff
    const base=normalizeBundle(j.reward)
-   j.reward={...base,gold:eff.gold}
+   j.reward={...base,gold:eff.gold,...j.reward?.standing&&{standing:j.reward.standing}}
   }
  }
 }
@@ -70,8 +75,8 @@ const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===pla
 // A chapter of the story opens when the one before it is finished.
 const before=id=>allJobs().filter(j=>j.next===id)
 export const storyStart=()=>allJobs().find(j=>j.main&&!before(j.id).length)
-export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&before(j.id).every(o=>book?.done?.[o.id])
-export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book))
+export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&(!j.requires||j.requires.every(k=>book?.done?.[k]))&&before(j.id).every(o=>book?.done?.[o.id])
+export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book)).sort((a,b)=>(b.main||0)-(a.main||0))
 
 // Lake clock reads 06:12 at world time 0, 2400 s per day.
 const clockHour=time=>(((time||0)/100+6.2)%24+24)%24
@@ -113,7 +118,7 @@ export function personSpot(p,person,time=0){
 let chart=null
 export const setTowns=c=>{chart=c.source||c}
 function townPerson(pid,role){
- const port=shores[pid],who=realmNPC(pid,role)
+ const port=shores[pid],who=castMember(pid,role)
  if(!who)return null
  const d=chart&&district(chart,port),i=d?d.npc.findIndex(n=>n.role===role):-1,at=d?.npc[i]
  return {x:at?.x??port.landX,z:at?.z??port.landZ,y:at?.y,act:'',hidden:false,placeId:pid,placeName:port.name,personId:role,name:who.name,
@@ -169,7 +174,9 @@ function goodName(k,n=1){
 }
 export const bundleText=bundle=>{
  const clean=normalizeBundle(bundle)
- return Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n)).join(' · ')
+ const parts=Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n))
+ for(const [k,n] of Object.entries(bundle?.standing||{}))if(peoples[k])parts.push(peoples[k].many+' '+(n>0?'+':'')+n)
+ return parts.join(' · ')
 }
 export const hasCost=(p,cost)=>{
  const held=carried(p)
@@ -220,6 +227,8 @@ export function readJob(id,book){
  const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
  const flat=flattenSteps(job.steps,branches)
  const reward=normalizeBundle(flat.reward||job.reward)
+ const standing=flat.reward?.standing||job.reward?.standing
+ if(standing)reward.standing=standing
  const after=flat.after||job.after||''
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
@@ -277,7 +286,7 @@ export function jobEffort(job){
   let cur={x:g.x,z:g.z},secs=30,danger=0,dist=0,mat=0
   for(const st of flat.list){
    let to=null
-   if(st.do==='find'||st.do==='mend'||st.do==='hunt'||st.do==='clear'||st.do==='reach'){
+   if(st.do==='slay'||st.do==='find'||st.do==='mend'||st.do==='hunt'||st.do==='clear'||st.do==='reach'){
     const at=stepWorldPos(job,st)
     if(at)to=at;else{dist+=1500;secs+=travelSecs(1500,false)}
    }else if(st.do==='ask'){
@@ -304,6 +313,7 @@ export function jobEffort(job){
    }
    if(st.do==='carry')secs+=35
    if(st.do==='reach')secs+=min(st.within||120,240)*.2
+   if(st.do==='slay'){danger+=6;secs+=180}
    if(st.do==='hunt'){
     const n=st.n||1,big=/bear|moose/i.test(st.animal||'')?3.5:/wolf/i.test(st.animal||'')?2.0:1.0
     danger+=n*big;secs+=60+n*45
@@ -378,6 +388,10 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
+  if(step.site){
+   const port=shores[step.site.split('.')[0]]
+   return chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,kind:'choose',r:0}
+  }
   if(step.who){
    const g=resolvePerson(step.who,job._place,time)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
@@ -389,6 +403,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const home=byPlace.get(job._place)
   return {anywhere:true,name:'Decide',area:home?.name||'',kind:'choose'}
  }
+ if(step.do==='slay')return {...stepWorldPos(job,step),r:step.r,name:step.label,kind:'slay'}
  if(step.do==='hunt'){
   const at=stepWorldPos(job,step)
   return at?{...at,r:step.r||120,name:step.animal||'Quarry',kind:'hunt'}:null
@@ -454,9 +469,10 @@ export function stepTask(entry,p,w){
    const g=resolvePerson(step.to,job._place,w?.time)||byPlace.get(step.to)
    return 'Carry '+(step.parcel||'the parcel')+' to '+(g?.name||step.to)
   }
+  case 'slay':return step.label
   case 'hunt':{
    const n=step.n||1,got=record?.n||0
-   return 'Hunt '+n+' '+(step.animal||'quarry')+' ('+got+'/'+n+')'
+   return (step.label||'Hunt '+n+' '+(step.animal||'quarry'))+(n>1?' ('+got+'/'+n+')':'')
   }
   case 'clear':{
    const n=step.n||1,got=record?.n||0
@@ -478,7 +494,7 @@ export function stepTask(entry,p,w){
   }
   case 'settle':return 'Press B and light a fire where nobody lives'
   case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'
-  case 'choose':return step.label||'Make a choice'
+  case 'choose':return step.label||(step.who?'Talk to '+(resolvePerson(step.who,job._place,w?.time)?.name||step.who):'Make a choice')
   default:return job.title
  }
 }
@@ -486,14 +502,15 @@ export function guideLine(entry,p,w){
  const spot=locateJob(entry,p,w?.time,w)
  const task=stepTask(entry,p,w)
  const dist=spot.here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
- const pay=bundleText(entry.reward)
+ // Nobody looks for the people they have lost for six rations.
+ const pay=entry.job.main?'':bundleText(entry.reward)
  const parts=[task,dist,pay?'For '+pay:''].filter(Boolean)
  return {title:entry.job.title,text:parts.join(' · '),target:spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null,person:!!spot.who,spot}
 }
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').
 export function personMark(placeId,personId,book,w,playerId=0){
- const key=placeId+'.'+personId
+ const key=byPlace.has(placeId)?placeId+'.'+personId:townPerson(placeId,personId)?.key
  for(const id of Object.keys(book?.open||{})){
   const e=readJob(id,book);if(!e?.step)continue
   const t=stepTarget(e,w?.time,w,playerId)
@@ -504,3 +521,10 @@ export function personMark(placeId,personId,book,w,playerId=0){
 
 // Register all region settlements and level pay on load.
 setPlaces(settlePlaces,{level:true})
+for(const j of townJobs){
+ const [place,id]=j.giver.split('.')
+ const reward={standing:{[resident(place,id)]:5},...j.reward}
+ byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
+}
+export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
+export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)

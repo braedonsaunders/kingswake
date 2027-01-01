@@ -7,7 +7,7 @@ import {pierside} from '../shared/harbours.js'
 import {slipOf} from '../shared/skiffs.js'
 import {portFinds} from '../shared/dives.js'
 import {weatherAt} from '../shared/skies.js'
-import {sale,castOff} from './castOff.mjs'
+import {atPier,castOff} from './castOff.mjs'
 
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
@@ -49,9 +49,9 @@ async function lookAround(n){
  await wait(Math.max(0,left(n)))
 }
 async function play(){
- await sale(page);await lock()
- assert.equal((await state()).player.first.s,1)
- say('sale')
+ await atPier(page);await lock()
+ assert.ok(!(await state()).player.shipless)
+ say('pier')
  await lookAround(.55)
  const s=D.local(slip.x,slip.z)
  await walk(0,s.z);await walk(-2.85,s.z);await v.face(D.yaw-Math.PI/2,-.5)
@@ -110,7 +110,7 @@ async function play(){
  await page.waitForFunction(()=>window.render_game_to_text&&document.querySelector('#loading').hidden&&JSON.parse(render_game_to_text()).mode==='play',null,{timeout:45000})
  await lock()
  const back=await state()
- assert.equal(back.district,'west');assert.equal(back.player.first.s,1)
+ assert.equal(back.district,'west');assert.ok(!back.player.shipless)
  say('back in')
  await walk(0,16);await lookAround(12)
 }

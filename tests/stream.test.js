@@ -11,7 +11,6 @@ import {buildStreamData} from '../tools/streamPlugin.mjs'
 import {places as fullPlaces} from '../shared/settle/index.js'
 import {planPlace,buildTalk} from '../shared/settle/kit.js'
 import {echoes as fullEchoes} from '../shared/echoes.js'
-import {towns,stories,witnesses,flotilla,bridges,tables,audienceLine,hydrateRealmPort} from '../shared/realm.js'
 import {hydrateSettleSite} from '../src/dialogueStream.js'
 
 test('streamPlugin strips the prose into per-place hashed shards and round-trips cleanly',async()=>{
@@ -46,8 +45,7 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.equal(personMark.talk.nodes.first.text,origTalk.nodes.first.text)
  assert.equal(findMark._slim,undefined)
  assert.equal(findMark.read[1],origPlace.finds[0].text)
- assert.equal(slimPlace.jobs.length,origPlace.jobs.length)
- assert.equal(slimPlace.jobs[0].offer,origPlace.jobs[0].offer)
+ assert.deepEqual(site.settle.jobs,origPlace.jobs)
 
  // Verify echo shard round-trip
  const origEcho=fullEchoes[0]
@@ -56,21 +54,6 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.equal(eShard.text,origEcho.text)
  assert.equal(eShard.more,origEcho.more)
  assert.deepEqual(eShard.from,origEcho.from)
-
- // Verify realm port shard round-trip
- const westHash=data.realmSlim.realmHashes.west
- assert.ok(westHash)
- const rShard=JSON.parse(data.shards.get(`r.west.${westHash}.json`))
- assert.equal(rShard.town.petition,towns.west.petition)
- assert.equal(rShard.story.opening,stories.west.opening)
- assert.equal(rShard.witness.voice,witnesses.west.voice)
- assert.equal(rShard.flotilla.voice,flotilla.west.voice)
- assert.equal(rShard.bridge[0],bridges.west[1])
- assert.equal(rShard.table.scene,tables.west.scene)
- assert.equal(rShard.responses[0],audienceLine({realm:{rule:'keel'},province:{encounters:{}}},'west'))
- // Ensure hydrateRealmPort mutates cleanly without error
- hydrateRealmPort('west',rShard)
- assert.equal(towns.west.petition,rShard.town.petition)
 })
 
 test('the built chart preserves fractional paths, road heights, galley tracks, soundings and relief',async()=>{

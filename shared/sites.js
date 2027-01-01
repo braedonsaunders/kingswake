@@ -288,7 +288,8 @@ const within=(o,x,z)=>{const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z
 export function siteDrawn(x,y,z,fromX,fromZ,state,time){
  let met=0
  for(const s of sitesNear(x,z)){
-  if(s.gone||hypot(s.x-x,s.z-z)>s.r+30)continue
+  // The cleft and the far slipway run beyond the occupied part of a hamlet.
+  if(s.gone||hypot(s.x-x,s.z-z)>max(s.r+30,s.settle?s.reach:0))continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
   // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue

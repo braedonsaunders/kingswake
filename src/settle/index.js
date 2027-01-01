@@ -1,24 +1,23 @@
+import {FERRY_ID} from '../../shared/westArmFerry.js'
 // Settlement renderer entry point: near builder (generator) and far stand-in.
-import {customBuildings,customProps,registerBuilding,registerProp} from './registry.js'
-import {distantWestArmFerry} from './westArmFerryArt.js'
+import {distantWestArmFerry,slipways,launch} from './westArmFerryArt.js'
 import {straw} from '../farmYard.js'
-import {drawBuilding,distantBuilding} from './buildings.js'
+import {cut,spoil} from './cut.js'
+import {croft} from './buildings.js'
+import {dragMarks} from './remains.js'
 import {drawYard} from './yards.js'
 import {startYardFoliage,finishYardFoliage} from './yardFoliage.js'
 import {drawProp} from './props.js'
-import {seatsOutdoors,buildingSpec} from '../../shared/settle/kit.js'
-import {placesIn} from '../../shared/settle/interiors.js'
+import {seatsOutdoors} from '../../shared/settle/kit.js'
 import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
 
-export {registerBuilding,registerProp}
-
-// Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
+// A whole settlement in one distant batch per material.
 export function distantSettle(b,s){
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
-  distantBuilding(b,bldg,bldg._y??bldg.y??0,place)
+  croft(b,bldg,bldg._y??bldg.y??0,place)
  }
 }
 
@@ -29,20 +28,15 @@ export function* stillThings(kit,boats=[]){
  const {site:s,palette,ground}=kit,place=s.settle
  kit.doors=[]
  kit.chimneys=[]
- straw(palette)
+ if(place.props?.some(q=>q.type==='scarecrow'||q.type==='beehives'))straw(palette)
  for(const bldg of place.buildings||[]){
   const y=bldg._y??bldg.y??ground(bldg.x,bldg.z)
-  const custom=bldg.custom&&customBuildings.get(bldg.custom)
-  if(custom){
-   const r=custom(kit,bldg,y)
-   if(r&&typeof r.next==='function')yield* r
-   const sp=buildingSpec(bldg),m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
-   if(sp.open&&!sp.tower)for(const q of placesIn(bldg,sp).seats)m.put('stool',q.x,sp.pavilion?.45:.08,q.z,q.a,1.1)
-  }else{
-   yield* drawBuilding(kit,bldg,y)
-  }
+  croft(kit.b,bldg,y,place,kit)
   yield bldg.id
  }
+ if(place.id==='shanty-bay')dragMarks(kit)
+ if(place.id==='big-cut'){yield* cut(kit);yield 'cut walls'}
+ if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
@@ -52,8 +46,7 @@ export function* stillThings(kit,boats=[]){
  finishYardFoliage(kit)
  yield 'hedges and bushes'
  for(const pr of place.props||[]){
-  const custom=pr.custom&&customProps.get(pr.custom)
-  if(custom)custom(kit,pr,boats)
+  if(pr.custom==='drill-face')spoil(kit,pr)
   else drawProp(kit,pr,boats)
   yield pr.id||pr.custom||pr.type
  }
@@ -62,6 +55,7 @@ export function* stillThings(kit,boats=[]){
 export function* settle(kit){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats)
+ if(s.id===FERRY_ID)launch(kit)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.
  for(const [i,q] of seatsOutdoors(s).entries()){
   const y=q.y??ground(q.x,q.z),m=kit.b.at(q.x,y,q.z,q.a)

@@ -127,7 +127,7 @@ const own={
   const w=wall(-1).at(-2.36,0,0);w.box('oak',walnut,0,.98,.03,.78,1.36,.03);w.box('plain',0x23282a,0,1.02,.047,.7,1.28,.008)
   for(let i=0;i<206;i++){const g=floor(i/5),k=i%5,x=-.29+(g%6)*.112,y=2.17-floor(g/6)*.155,z=.0545;if(k<4)w.box('plain',chalk,x+k*.017,y-.05+.004*sin(i*7),z,.004,.095,.001);else{w.face('plain',chalk,[x-.012,y-.035,z],[x-.012,y-.042,z],[x+.066,y+.026,z],[x+.066,y+.033,z],1);w.face('plain',chalk,[x-.012,y-.042,z],[x+.066,y+.026,z],[x+.066,y+.033,z],[x-.012,y-.035,z],1)}}
  },
- // The King drank from this cup. And every Tuesday he stood in line for bread.
+ // The Founder drank from this cup. And every Tuesday he stood in line for bread.
  crown(b,{bar,wall}){
   const u=b.at(bar.x+bar.w*.39,1.131,bar.z+.08);lathe(u,'oak',walnut,0,0,0,[[.155,0],[.16,.012],[.15,.03],[.13,.036],[.0001,.038]],18);u.put('chalice',0,.038,0,.6,1.05)
   lathe(u,'glass',0xdfeef0,0,.038,0,[[.12,0],[.122,.15],[.11,.24],[.08,.3],[.035,.335],[.0001,.345]],20);lathe(u,'glass',0xf4fbff,0,.38,0,[[.0001,0],[.016,.008],[.018,.02],[.0001,.036]],10);u.box('brass',brass,0,.004,.166,.11,.022,.006)

@@ -93,8 +93,10 @@ function sampleVillage(over={}){
 }
 
 test('Catalogues cover every contract building, prop and beast type',()=>{
- assert.equal(BUILDING_TYPES.size,28)
- assert.equal(PROP_TYPES.size,39)
+ assert.equal(BUILDING_TYPES.size,29)
+ assert.ok(BUILDING_TYPES.has('hull'))
+ assert.equal(PROP_TYPES.size,41)
+ assert.ok(PROP_TYPES.has('graves')&&PROP_TYPES.has('whitefish'))
  assert.equal(BEAST_KINDS.size,12)
  // Every building type plans cleanly in both open and closed modes.
  for(const type of BUILDING_TYPES){

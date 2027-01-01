@@ -1,3 +1,4 @@
+import {cover} from './roofCells.js'
 import {sides,soot,oak,honey,iron} from '../portsMason.js'
 import {streetRandom} from '../../shared/streets.js'
 
@@ -40,10 +41,14 @@ export function fork(b,size,stage,tint=bone){
 
 // The ridge bows under wet turf. Raise the ends to carry the weight of
 // the projecting gables and lay the poles over the seams of the hides.
-export function roof(b,w,d,rise,col,seed,stage,{scale=1,skew=0,smoke=0,peak=1,flat=false,sod=false}={}){
+export function roof(b,w,d,rise,col,seed,stage,{scale=1,skew=0,smoke=0,peak=1,flat=false,sod=false,cells=null}={}){
  const X=w/2+.58*scale,Z=d/2+.83*scale,sag=flat?0:min(.29*rise,.13*Z),rng=streetRandom(seed)
  const top=u=>rise-sag*(1-u*u)
  const point=(f,u,t,y=0)=>[X*f*(1-t)+skew*t,top(u)*t+y,u*Z]
+ if(cells){
+  cover(b,{...cells,skin:'bark',col},point)
+  if(cells.ruin>=.36)return
+ }
  const size=min(1.91*scale,.45*X)*peak
  for(const f of sides){
   const end=b.at(0,0,f*Z,f<0?PI:0),x=f*skew
@@ -52,7 +57,7 @@ export function roof(b,w,d,rise,col,seed,stage,{scale=1,skew=0,smoke=0,peak=1,fl
    end.face('oak',char,[-X,-.18,-.22],[X,-.18,-.22],[x,rise,-.22])
    for(const k of sides)end.beam('oak',oak,[k*X,-.1,0],[x,rise-.05,0],.33*scale,.34*scale)
    b.beam('oak',soot,[f*X,-.22,-Z],[f*X,-.22,Z],.36*scale,.34*scale)
-   for(let i=-2;i<2;i++){
+   if(!cells)for(let i=-2;i<2;i++){
     const u=i/2,v=u+.5
     b.face('oak',col,point(f,f*v,0),point(f,f*u,0),point(f,f*u,1),point(f,f*v,1),.76)
     b.face('oak',soot,point(f,f*u,0,-.14),point(f,f*v,0,-.14),point(f,f*v,1,-.14),point(f,f*u,1,-.14))

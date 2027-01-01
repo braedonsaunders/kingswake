@@ -57,7 +57,7 @@ try{
     Object.assign(s,{anchor:false,sail:3,canvas:1})
     const q=rules.offset(s,-60,0)
     const e=rules.vessel(-301,{...chart.ports[0],...q,yaw:s.yaw},'brig')
-    e.name='The Reeve';e.fit.paint='crow';e.fit.crest='star';e.fit.rig='square'
+    e.name='The Reeve';e.fit.paint='orc';e.fit.crest='star';e.fit.rig='square'
     e.ready.left=e.ready.right=e.ready.deck=400
     f.enemies.push(e)
    }
@@ -74,10 +74,6 @@ try{
    if(action==='night')world.w.time=1810
    if(action==='day')world.w.time=120
    if(action==='remap')g.options.buttons={attack:1,back:7}
-   if(action==='escort'){
-    p.realm={seen:['crown'],leg:1,track:'moths',letters:{}}
-    world.w.realm={moths:[{from:'crown',to:'white'}],tales:{}}
-   }
    if(action==='outpost'){
     const q=chart.ports[5]
     world.w.province.builds.push({kind:'cottage',id:301,x:q.landX,z:q.landZ,done:true,y:1,r:0})
@@ -118,12 +114,12 @@ try{
  await click('fit/hull/crown')
  await click('tab/rig');await click('fit/rig/square')
  await click('tab/gun');await click('fit/deck/falcon');await click('fit/stern/claw')
- await click('tab/paint');await page.fill('#nv-name','The Whistler');await click('fit/paint/night');await click('fit/crest/fir')
- await shot('royal',750)
+ await click('tab/paint');await page.fill('#nv-name','The Whistler');await click('fit/paint/dwarf');await click('fit/crest/fir')
+ await shot('dwarf',750)
  await click('apply');await step(200)
  assert.equal((await state()).gold,741)
  assert.equal((await state()).ship.name,'The Whistler')
- assert.equal((await state()).ship.fit.paint,'night')
+ assert.equal((await state()).ship.fit.paint,'dwarf')
  await click('camera/1')
  await shot('deck',1100)
  await click('camera/2')
@@ -168,8 +164,6 @@ try{
  await step(100)
  await setup('night');await step(100)
  await shot('night',800)
- await setup('escort');await step(200)
- assert.equal(await page.locator('#nv-port').isDisabled(),true)
  await click('depart');await step(650)
  await press('w');await step(1900)
  await press('v');await shot('shipwheel',700)

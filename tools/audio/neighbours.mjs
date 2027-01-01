@@ -12,12 +12,12 @@ const pool={
  child:['young-1','young-3','young-2'],
  qcM:['qc-felix','qc-pierre','qc-don','qc-darren','qc-louis','qc-old'],
  qcF:['qc-maude','qc-myriam','qc-kasandra','qc-julie'],
- m0:['Jon Brack','Lew Hart','folk-3','topman','folk-1','Per','Tom Little','Bay Red'],
- m1:['Dar Willet','Bram Tilt','Sim Senn','Arthur Loam','Ames Drake','Colm Rust','Hart Oxley','Will Tern','Bryn','clerk','watch-fort','watch-north','watch-quay','watch-pine','folk-2','captain-1','bosun','Albi Lamb','Odo Penn','Lord Alder','Giles Fir'],
- m2:['Moss Pellar','Rufus Clay','Hollis Row','Orrin Chime','Pike Summer','Old Kitto','Ansel','Lord Thorn','captain-3'],
- f0:['Kit Gannet','Lark Cotton','Pip Cole','Ren Ash','Win Reed','folk-4','Rue Moss','Iris Quill','Sola Vir','Tamsin Gill','gunner','Rain Crow'],
- f1:['Nell Hake','Dory Pell','Silke Haw','Jan Sedge','Nan Plumb','Els Catlow','Vanna Tin','Adel March','Mag Crowle','May Dove','Clemency Vale','Dot Kett','Edra Flint','Maud Lye','baker','cook','folk-5','folk-6','watch-gate','watch-abbey','captain-2'],
- f2:['Hester Wick','Ulla Greyfen','Bess Flint','Mother Linnet','Joy Bell','Lady Vey','glassblower']
+ m0:['Jon Brack','Lew Hart','folk-3','topman','folk-1','Per','Tom Little','Skeesh'],
+ m1:['Rissek','Bram Tilt','Sim Senn','Dura Mudlark','Ames Drake','Lorn Rust','Hart Oxley','Will Tern','Bryn','clerk','watch-fort','watch-north','watch-quay','watch-pine','folk-2','captain-1','bosun','Albi Lamb','Odo Penn','Lord Alder','Giles Fir'],
+ m2:['Moss Pellar','Rufus Clay','Hollis Row','Uruul','Pike Summer','Old Kitto','Ansel','Lord Thorn','captain-3'],
+ f0:['Kit Gannet','Lark Hobnail','Ulgan Nineteeth','Ren Ash','Lissk','folk-4','Rue Moss','Iris Quill','Sola Vir','Ussha','gunner','Hroom'],
+ f1:['Nell Hake','Sorrel Dellane','Silke Redhand','Jan Sedge','Nan Plumb','Els Catlow','Vanna Tin','Adel March','Mogra','Glaum','Clemency Vale','Myrtle Sael','Edra Flint','Maud Lye','baker','cook','folk-5','folk-6','watch-gate','watch-abbey','captain-2'],
+ f2:['Tansy Wenlow','Mother Sesska','Tessik','Mother Linnet','Joy Bell','Lady Vey','glassblower']
 }
 const hash=s=>[...s].reduce((n,c)=>(n*31+c.codePointAt(0))%1000003,7)
 const max0=n=>n<0?0:n

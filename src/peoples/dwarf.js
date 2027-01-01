@@ -1,3 +1,4 @@
+import {cover} from './roofCells.js'
 import {sides,oak,soot,brass,iron} from '../portsMason.js'
 import {streetRandom} from '../../shared/streets.js'
 import {entry} from '../portsStreet.js'
@@ -16,11 +17,20 @@ export function livery({port,level}){
 // Some houses take daylight above the hip. Others carry a second hearth,
 // a low terrace or a cross roof with both ends left square.
 function roof(b,p,y,kind,rng,stage){
- const store=!!p.hall,inn=!!p.room,w=p.w+.84,d=p.d+.84
+ const store=!!p.hall,inn=!!p.room,w=(p.span||p.w)+.84,d=(p.run||p.d)+.84
  const ridge=kind===0&&!inn&&!store,loft=kind===1&&!store||inn,flat=kind===2&&!inn||store,steps=kind===3&&!inn&&!store
  const rise=flat?.67:steps?1.72:loft?1.36:ridge?2.24:2.84
  const W=w*(ridge?.25:flat?.84:loft?.77:.54),D=d*(ridge?.94:flat?.82:loft?.57:.42)
  const col=rng()<.43?0x746a68:0x65676c
+ if(p.croft){
+  cover(b,{...p,col,skin:'dressed'},(f,u,t,v)=>[f*w*.5*(1-t),v+p.rise*min(.74,t*1.5),u*d*.5])
+  if(p.ruin<.35)for(const f of sides){
+   const m=b.at(0,0,f*(d-.84)/2,f<0?PI:0)
+   for(let j=0;j<4;j++)course(m,'dressed',grey,p.rise*.18*j,w*(1-j*.125),.38,p.rise*.18,w*(.88-j*.125),.36)
+   if(!p.far)frieze(m,0,p.rise*.33,.2,w*.64,.46,copper)
+  }
+  return
+ }
  const hot=rng()<.52||inn||store,side=rng()<.5?-1:1
  if(!stage){
   b.box('oak',soot,0,y-.31,0,w-.28,.34,d-.28)
@@ -132,6 +142,11 @@ function doorway(b,p,l,stage){
 }
 
 export function house(b,p,l,stage){
+ if(p.croft){
+  for(const m of p.windows)grille(m,0,-.15,0,.69,.89,false)
+  roof(b,p,0,0,streetRandom(p.seed),stage)
+  return
+ }
  const {w,d,floors,use,inside}=p,rng=streetRandom(p.seed)
  const floorH=2.83+.44*rng(),first=inside?.ceiling??floorH+.39
  const h=first+(floors-1)*floorH+.48,base=min(-.12,(p.base??p.y)-p.y-.08)

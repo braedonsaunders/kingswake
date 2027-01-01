@@ -8,13 +8,16 @@ import {townAt} from '../shared/lakeside.js'
 import {sites} from '../shared/sites.js'
 import {marches} from '../shared/marches.js'
 import {hoards} from '../shared/treasure.js'
+import {reserveAt} from '../shared/reserves.js'
 import {echoes} from '../shared/echoes.js'
 const {sin,cos,PI,hypot,abs,max,min,round}=Math,tau=2*PI
-const atlas=await loadAtlas(),H=(x,z)=>atlas.height(x,z),wet=(x,z)=>atlas.water(x,z)
+// Each scene keeps its patch of the old bank when the laser tile arrives.
+// Survey that bank now, or a stone can sink as soon as it is placed.
+const atlas=loadAtlas(),H=atlas.heightBeforeSurvey,wet=(x,z)=>atlas.outline(x,z)<0
 const outlines=existsSync(process.argv[2]||'')?JSON.parse(readFileSync(process.argv[2])):null
 const rings=outlines?(outlines.features||outlines).flatMap(f=>{const g=f.geometry||f;return g.rings||(g.type==='Polygon'?g.coordinates:g.coordinates.flat())}).map(r=>r.map(([x,y])=>y>1e6?[x-584000,5122000-y]:[x,y])):[]
 const edges=rings.map(r=>({r,x0:min(...r.map(p=>p[0])),x1:max(...r.map(p=>p[0])),z0:min(...r.map(p=>p[1])),z1:max(...r.map(p=>p[1]))}))
-const theirs=(x,z)=>edges.some(({r,x0,x1,z0,z1})=>{if(x<x0-60||x>x1+60||z<z0-60||z>z1+60)return false;let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[d,e]=r[j];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c})
+const theirs=(x,z)=>reserveAt(x,z)||edges.some(({r,x0,x1,z0,z1})=>{if(x<x0-60||x>x1+60||z<z0-60||z>z1+60)return false;let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[d,e]=r[j];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c})
 const others=[...sites.filter(s=>!s.echo).map(s=>({x:s.x,z:s.z,r:(s.r||20)+(s.small?14:28)})),...marches.map(s=>({x:s.x,z:s.z,r:90})),...Object.values(hoards).map(s=>({x:s.x,z:s.z,r:22}))]
 const taken=[],out={}
 const still=(x,z)=>{const v=atlas.still(x,z);return v!==null&&v!==undefined}

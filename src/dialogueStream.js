@@ -1,10 +1,8 @@
-// Streams per-place dialogue, job prose, finds, echoes, and
-// port realm prose on approach (~400 m) or immediately on demand, caching each
+// Streams per-place dialogue, job prose, finds and echoes on approach (~400 m) or immediately on demand, caching each
 // immutable shard in memory for the rest of the session.
 import {buildTalk} from '../shared/settle/kit.js'
 import {addPlaces,jobById} from '../shared/jobs.js'
 import {sites} from '../shared/sites.js'
-import {realmHashes,hydrateRealmPort} from '../shared/realm.js'
 import {checkStale} from './asset.js'
 
 const inflight=new Map(),done=new Set(),queue=[]
@@ -47,7 +45,7 @@ export function hydrateSettleSite(site,d){
  }
  if(Array.isArray(d.jobs)){
   place.jobs=d.jobs
-  addPlaces([place])
+  addPlaces([place],{level:true})
  }
  place._loaded=true
  for(const m of site.marks||[]){
@@ -72,7 +70,7 @@ export async function ensureSiteText(site,prefetch=false){
   hydrateSettleSite(site,d);done.add(url)
   return true
  }
-return true
+ return true
 }
 
 export function prefetchSiteText(site){
@@ -117,21 +115,4 @@ export function prefetchEchoText(e){
  const url=`/assets/stream/e.${e.id}.${e._h}.json`
  if(done.has(url)||inflight.has(url))return
  enqueue(()=>ensureEchoText(e,true))
-}
-
-export async function ensurePortText(portId,prefetch=false){
- if(!portId||!realmHashes?.[portId])return true
- const url=`/assets/stream/r.${portId}.${realmHashes[portId]}.json`
- if(done.has(url))return true
- if(prefetch)streamStats.prefetch++;else streamStats.demand++
- const d=await fetchShard(url)
- hydrateRealmPort(portId,d);done.add(url)
- return true
-}
-
-export function prefetchPortText(portId){
- if(!portId||!realmHashes?.[portId])return
- const url=`/assets/stream/r.${portId}.${realmHashes[portId]}.json`
- if(done.has(url)||inflight.has(url))return
- enqueue(()=>ensurePortText(portId,true))
 }

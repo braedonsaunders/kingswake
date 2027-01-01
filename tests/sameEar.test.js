@@ -9,7 +9,7 @@ function listener(x,late){
  const log=[],said=(kind,o={})=>{log.push([g.w.time.toFixed(0),kind,o.id??'',o.turn??''].join(' '));return true}
  const sound={ear:{x,y:1.6,z:0,yaw:0},master:{},emit:(k,o)=>/thunder/.test(k)?said(k+' '+o.delay.toFixed(2)+' '+o.pan.toFixed(2)):true,bark:(w,e,o)=>said(w+' '+e,o),say(){},warm(){},score:{sting(){}}}
  const g={mode:'play',day:1,pace:0,clock:late,p:{id:x?2:1,hp:100,ship:{id:1,ready:{},fit:{},known:[]}},players:[],walker:{x,y:3,z:0,yaw:0},weather:{rain:1,storm:.9,flash:0},
-  w:{time:900,realm:{seals:{}},fleet:{enemies:[],events:[]},province:{enemies:[],builds:[]}}}
+  w:{time:900,fleet:{enemies:[],events:[]},province:{enemies:[],builds:[]}}}
  sound.game=g;return {log,g,d:new Director(sound)}
 }
 test('shouts, thunder and the talk of a camp are the same for two people side by side',()=>{

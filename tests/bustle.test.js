@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
+import {propSize} from '../shared/streetSizes.js'
 import {Group} from 'three'
 import {makeBustle,survey,whereabouts} from '../src/bustle.js'
 
@@ -92,4 +93,18 @@ test('the title prepares each trade once without putting actors on the street',(
  assert.equal(crowd.ready,false)
  crowd.dispose()
  assert.equal(site.root.children.length,0)
+})
+test('street sitters with tails or folded wings have room behind them',()=>{
+ let seats=0
+ for(const {p,list,goods} of towns)for(const q of list){
+  if(q.clip!=='sit'||!['vesk','krell'].includes(q.look.people))continue
+  for(const [kind,x,,z,,k] of goods)if(Math.hypot(x-q.x,z-q.z)<.55){
+   assert.notEqual(kind,'bench',p.id)
+   if(kind==='stool'&&(q.kind==='rest'||q.scene==='stew')){
+    assert.ok(Math.abs(propSize.stool[1]*k-.43-q.rise)<.001,p.id)
+    seats++
+   }
+  }
+ }
+ assert.ok(seats>0)
 })

@@ -5,7 +5,6 @@ import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
 import {halls} from '../shared/greatHalls.js'
 import {company,touches,motions,motionOf,tune,ladder} from '../shared/greatFolk.js'
-import {towns} from '../shared/realm.js'
 import {DAY} from '../shared/quayRooms.js'
 
 const make=(id='west',at=[0,3])=>{
@@ -25,7 +24,6 @@ test('every great hall can be walked into, and everybody and everything in it re
  assert.equal(world.atlas.ports.length,Object.keys(halls).length)
  for(const port of world.atlas.ports){
   const id=port.id,d=district(world.atlas,port),l=d.lots.find(l=>l.great),q=l.great,near=floor(d,l)
-  const plain=s=>s.toLowerCase().replace(/^the /,'');assert.equal(plain(halls[id].name),plain(towns[id].bench),id+' is called one thing')
   assert.ok(near(...q.post,.4),id+' ruler');assert.ok(near(...q.warm,.4),id+' night');assert.ok(near(q.seat[0],q.seat[2],1.95),id+' chair')
   assert.ok(company[id].length>=3&&touches[id].length,id)
   for(const [who,name,,,x,z,,,,lines] of company[id]){assert.ok(near(x,z,2.4),id+' '+who+' '+name);assert.ok(lines.length>1&&lines.every(s=>s.length<190),id+' '+who);assert.ok(Math.abs(x)<q.X&&Math.abs(z)<q.Z,id+' '+who+' indoors')}

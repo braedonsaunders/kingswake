@@ -21,7 +21,7 @@ test('friend labels agree at sea, in the saddle and above the ship',()=>{
  assert.equal(crewDistance(b,a),70)
 })
 test('a friend forty kilometres off can be joined on foot',()=>{
- const {a,b,land,join}=pair();land(a,'west');land(b,'bell')
+ const {a,b,land,join}=pair();land(a,'west');land(b,'crown')
  assert.ok(gap(a,b)>40000)
  assert.equal(join(b,a).where,'foot');assert.ok(gap(a,b)<3.5&&gap(a,b)>.8,gap(a,b));assert.equal(b.ship.port,'west');assert.equal(b.ship.active,false);assert.ok(Math.abs(b.travel.y-a.travel.y)<.8)
 })

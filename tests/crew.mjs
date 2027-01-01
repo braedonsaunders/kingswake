@@ -1,14 +1,15 @@
 import {skipOpening} from './skipOpening.mjs'
-import {sale,castOff,face} from './castOff.mjs'
+import {atPier,castOff} from './castOff.mjs'
 // Two people on one lake: names over heads, marks on the chart, and the way
 // back to each other on foot and at sea. URL=… node tests/crew.mjs
 import {fakePad,thumbs} from './gamepad.mjs'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
-import {steady,pulse} from './harness.mjs'
-const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/crew';mkdirSync(out,{recursive:true})
+import {testLake,steady,pulse} from './harness.mjs'
+const out=process.env.OUT||'output/crew';mkdirSync(out,{recursive:true})
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
+const {url,close}=await testLake(browser,'Rowan','Iris')
 const open=async()=>{
  const c=await browser.newContext({viewport:{width:1280,height:760}}),p=await c.newPage();p.setDefaultTimeout(90000)
  await p.addInitScript(pulse);await p.addInitScript(fakePad);await p.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'balanced',mute:true})})
@@ -20,36 +21,13 @@ const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);awai
 const start=async name=>{
  const p=await open();await p.goto(url);await p.fill('#name',name);await p.fill('#pass','red canoe');await p.click('#start-btn')
  await until(p,s=>s.mode==='play');await skipOpening(p)
- // People arriving together start on different sides of the pier.
- // The second can be beyond earshot, or looking past the auctioneer.
- if(!await p.evaluate(()=>!!document.pointerLockElement))await p.mouse.click(500,360)
- const {travel:q}=await st(p),o=await p.evaluate(()=>{
-  const {x,z}=kw.townAt().npc.find(n=>n.role==='market')
-  return {x,z}
- })
- await face(p,Math.atan2(o.x-q.x,q.z-o.z))
- if(Math.hypot(o.x-q.x,o.z-q.z)>2.5){
-  await p.keyboard.down('KeyW')
-  try{await until(p,s=>/Talk to Osric/.test(s.prompt),3500)}finally{await p.keyboard.up('KeyW')}
- }
- await sale(p);console.log('ashore',name);return p
+ await atPier(p);console.log('ashore',name);return p
 }
 try{
  const a=await start('Rowan'),b=await start('Iris');await wait(1500)
  await a.keyboard.down('KeyW');await wait(3200);await a.keyboard.up('KeyW');await wait(600);await snap(b,'1-name');await snap(a,'1-other')
  console.log('tag',await b.textContent('#crew-tags'))
- // A shared rumour is an offer, not an instruction to replace a friend's pin.
- await a.keyboard.press('KeyL')
  const click=(p,k)=>p.click(k,{timeout:10000})
- await click(a,'[data-q="tab Nearby"]');await click(a,'[data-q="read bowls"]');await click(a,'[data-q="track"]')
- await until(a,s=>s.quests.track==='bowls',6000);await a.keyboard.press('KeyL');await wait(500)
- await a.keyboard.press('Escape');await click(a,'[data-do^="lead-"]');await wait(700)
- assert.ok(!(await st(b)).quests.track)
- await b.keyboard.press('Escape');await snap(b,'rumour')
- await click(b,'[data-do="rumour-bowls"]');await until(b,s=>s.quests.track==='bowls',6000)
- await b.keyboard.press('Escape');await wait(500)
- assert.equal(await b.locator('[data-do="rumour-bowls"]').count(),0)
- await b.keyboard.press('Escape');await wait(400);console.log('ok shared rumour')
  // Rowan sails. Iris follows from the quay.
  await a.keyboard.press('KeyN');await wait(1800);await snap(a,'ship');await until(a,s=>s.mode==='nav');console.log('ship', (await st(a)).nav.page);if((await st(a)).nav.page!=='helm')await a.click('[data-nav="depart"]');await castOff(a);await until(a,s=>s.nav?.page==='helm');await a.keyboard.press('KeyW');await a.keyboard.press('KeyW');await wait(9000);await snap(b,'2-from-shore')
  console.log('from shore',await b.textContent('#crew-tags'))
@@ -82,4 +60,4 @@ try{
  await snap(b,'trim')
  await b.keyboard.press('KeyM');await wait(1500);await snap(b,'4-chart');await b.keyboard.press('Escape');await wait(500)
  assert.deepEqual(errors,[]);console.log('ok crew')
-}catch(e){console.log(errors.slice(0,5));throw e}finally{await browser.close()}
+}catch(e){console.log(errors.slice(0,5));throw e}finally{await close()}

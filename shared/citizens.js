@@ -1,4 +1,4 @@
-import {realmNPC} from './realm.js'
+import {castMember} from './cast.js'
 import {rivalAt} from './rivals.js'
 import {keeperOf} from './keepers.js'
 
@@ -52,7 +52,7 @@ const seen=new WeakMap()
 export function profileOf(d,npc,kind,i,stall){
  if(npc){
   const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
-  return {name:realmNPC(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
+  return {name:castMember(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
  }
  if(stall?.keeper)return {...stall.keeper,kind:'merchant',size:women.has(stall.keeper.as)?.97:1}
  const host=stall?.host&&keeperOf(d.port.id)

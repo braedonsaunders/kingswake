@@ -32,7 +32,7 @@ function pair(id){
  return {world,heard,e,a,b,c,put,of:p=>heard.filter(m=>m.type==='echo'&&m.only===p.id)}
 }
 test('one hand on the stone and everybody near it hears',()=>{
- const {world,heard,e,a,b,c,put,of}=pair('cosby-boats'),gold=a.gold
+ const {world,heard,e,a,b,c,put,of}=pair('big-cut'),gold=a.gold
  put(a,60);world.action(a,{type:'echo',id:e.id});assert.equal(of(a).length,0,'too far to touch')
  put(a,2);world.action(a,{type:'echo',id:e.id})
  assert.deepEqual([a,b,c].map(p=>p.echoes.length),[1,1,0]);assert.equal(of(a)[0].by,0);assert.equal(of(b)[0].by,a.id);assert.equal(of(c).length,0)
@@ -53,8 +53,8 @@ test('the first quay sends a newcomer to the stone down the shore',()=>{
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('a','Rowan'),q=world.atlas.ports.find(q=>q.id==='west'),town=townAt(world.atlas,q.x,q.z)
  const lot=town.lots.find(l=>l.room),at=town.world(lot.x,lot.z);p.ship.active=false;p.travel={x:at.x,z:at.z,y:lot.y,yaw:0,pitch:0,steps:0}
  for(let i=0;i<10*600&&!p.heard.some(k=>k[0]==='~');i++){world.tick(.1);Object.assign(p.travel,{x:at.x,z:at.z});p.hp=100;p.hunger=100}
- assert.equal(p.heard[0],'westair');assert.ok(p.heard.includes('~cosby-boats'),p.heard.join())
- const told=heard.find(m=>m.type==='rumour'&&m.id==='~cosby-boats');assert.ok(told&&told.only===p.id)
- assert.equal(nextEcho(p,p.travel)[1].id===echoById.get('cosby-boats').id,false)
+ assert.equal(p.heard[0],'roundair');assert.ok(p.heard.includes('~big-cut'),p.heard.join())
+ const told=heard.find(m=>m.type==='rumour'&&m.id==='~big-cut');assert.ok(told&&told.only===p.id)
+ assert.equal(nextEcho(p,p.travel)[1].id===echoById.get('big-cut').id,false)
  for(const e of awake)assert.ok(hearsay(e).length>20)
 })

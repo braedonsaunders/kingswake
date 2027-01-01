@@ -14,7 +14,7 @@ import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
 import {roofsOf} from '../shared/settle/kit.js'
-import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
+import {prefetchSiteText} from './dialogueStream.js'
 import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 
 // A wonder without a bespoke distant model still has its survey. Use
@@ -55,7 +55,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})
- let first=true,portScan=0
+ let first=true
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
  // Keep the survey order and a margin for both the eye and a predicted
@@ -126,7 +126,6 @@ export function makeSites(scene,chart,g,quality,renderer){
   clock.value=g.clock%3600
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
   const lit=[]
-  if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
   for(const s of candidates(x,z,approach)){
    if(s.gone)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
@@ -189,7 +188,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:far
+   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.settle.detail??s.r+75:far
    if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&rangeHere>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){

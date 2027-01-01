@@ -1,5 +1,6 @@
+import {testLake} from './harness.mjs'
 // Chrome against a disposable lake only. Covers swimming, diving, salvage and climbing out again.
-import {sale,face} from './castOff.mjs'
+import {atPier,face} from './castOff.mjs'
 import {portFinds} from '../shared/dives.js'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
@@ -7,6 +8,7 @@ import assert from 'node:assert/strict'
 const out=process.env.OUT
 if(out)mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
+const {url,close}=await testLake(browser,'Maren')
 try{
  const page=await browser.newPage({viewport:{width:1440,height:810}})
  const errors=[]
@@ -31,11 +33,11 @@ try{
   try{await wait(fn)}finally{await page.keyboard.up(k)}
   await page.waitForTimeout(245)
  }
- await page.goto(process.env.URL||'http://127.0.0.1:4181/')
+ await page.goto(url)
  await page.fill('#pass','red canoe')
  await page.fill('#name','Maren')
  await page.click('#start-btn')
- await sale(page)
+ await atPier(page)
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(720,405)
  // Walk along the pier until the chest is abeam, then leap over the edge.
  const chest=portFinds.find(o=>o.id==='west'),{yaw}=(await state()).player.ship
@@ -76,4 +78,4 @@ try{
   if(out)await page.screenshot({path:out+'/problem.jpg'})
  }
  throw e
-}finally{await browser.close()}
+}finally{await close()}

@@ -1,3 +1,4 @@
+import {shipless} from '../shared/start.js'
 import * as T from 'three'
 import {skies,skyIds,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
 const {min,max,hypot}=Math
@@ -21,7 +22,7 @@ export function makeSkies(g,u,{send=()=>{}}={}){
   since+=dt;if(since<.25)return
   dt=min(since,.6);since=0
   const p=g.walker||(g.mode==='nav'?g.p?.ship:null),time=g.w?.time||0,fog=g.fog
-  if(!p||!g.p?.skies||g.navPaused||!['play','nav'].includes(g.mode)||g.swimmer?.submerged)return
+  if(!p||!g.p?.skies||shipless(g.p)||g.navPaused||!['play','nav'].includes(g.mode)||g.swimmer?.submerged)return
   camera.getWorldDirection(dir)
   const ship=!g.walker,{x,z}=camera.position,out=!indoors,sun=u.sunDir.value,moon=u.moonDir.value,storm=u.storm.value,flat=hypot(dir.x,dir.z)||1
   const toward=(q,by)=>(dir.x*q.x+dir.z*q.z)/flat/(hypot(q.x,q.z)||1)>by

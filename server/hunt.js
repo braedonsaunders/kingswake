@@ -1,3 +1,5 @@
+import {surveyDens,keepGround,bloodKill} from './greatBeasts.js'
+import {awake} from '../shared/greatBeasts.js'
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
 import {leaveLoot} from './loot.js'
 import {beside,hitBy,wounded} from './together.js'
@@ -47,6 +49,7 @@ function miss(game,e){
  game.emit({type:'combat',kind:'miss',enemy:e.id,beast:true,at:{x:e.x,y:e.y+.8,z:e.z}})
 }
 export function bolt(e,p,now){
+ if(e.den&&!e.index)return
  calm(e)
  e.flee=now+(e.hurt>now?7.5:e.placeAnimal?6.5:4.5)
  e.awayX=p.x;e.awayZ=p.z
@@ -124,7 +127,8 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(!e.hp){
   calm(e);e.fell=now
   if(e.testing)return
-  w.taken[e.id]=now+(e.returnAfter??DAY)
+  w.taken[e.id]=now+(e.den?12:e.returnAfter??DAY)
+  if(e.den&&!e.index)bloodKill(game,e,p)
   const bundle=butcher(e.kind,knife)
   if(Object.keys(bundle).length){
    const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
@@ -134,6 +138,10 @@ export function hitAnimal(game,e,p,n,knife=false){
    for(const id of new Set([p.id,...hitBy(e),...who?beside(game.world,who,45,e).map(o=>o.id):[]]))game.msg(e.name+' · Search the body to collect the goods.','success',id)
   }
   onJobHuntKill(game.world,p,e)
+ }
+ if(e.den){
+  if(e.hp&&!e.target){e.target=p.id;e.next=now+.5}
+  return
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
@@ -162,9 +170,10 @@ export function survey(game,players){
   if(h.kind!=='eagle'&&!(crossing&&flies(h.kind)&&floats(h.kind))&&distance(h,p)>reach(p)+79)continue
   if(quarry[h.kind]&&(waterside(h.kind)||walking.includes(p))&&activeHerd(h,game.world.w))nearby.set(h.id,h)
  }
+ surveyDens(game,walking)
  const nearbySites=wakePlaceSites(game,walking,p=>reach(p)+30)
  for(const [id,e] of Object.entries(hunt.animals)){
-  if(e.jobSpawn||e.testing&&e.hp>0&&walking.some(p=>distance(p,e)<115))continue
+  if(e.den||e.jobSpawn||e.testing&&e.hp>0&&walking.some(p=>distance(p,e)<115))continue
   if(e.placeAnimal){
    if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(p,e)<reach(p)+(e.hurt>now?90:48))||!nearbySites.has(placeMeta.get(e)?.site.id)&&!(e.flee>now)&&!(e.hurt>now)){
     delete hunt.animals[id];delete w.tracks[id]
@@ -193,7 +202,7 @@ function stride(game,e,yaw,amount,straight=false){
  const side=e.index%2?1:-1
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=perchHeight(t,h,x,z)
-  if(abs(y-e.y)>.66||!clear(game,h,x,z,e.jobSpawn||e.testing))continue
+  if(abs(y-e.y)>.66||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
@@ -291,7 +300,7 @@ function strike(game,e,p,{defend,visible,stance}){
  }
  const dx=p.x-e.x,dz=p.z-e.z,gap=hypot(dx,dz)
  const along=dx*sin(e.yaw)-dz*cos(e.yaw)
- const lined=m.speed?abs(dx*cos(e.yaw)+dz*sin(e.yaw))<(e.kind==='wolf'?.74:1.04)&&along>=0:along>=gap*.23
+ const lined=m.speed?abs(dx*cos(e.yaw)+dz*sin(e.yaw))<(e.kind==='wolf'?.74:1.04)&&along>=0:along>=gap*(m.arc??.23)
  if(gap<=m.reach&&lined&&abs(p.y-e.y)<1.65&&visible(game,e,p)){
   finish(game,e,true)
   defend(game,p,e,m.damage,m.heavy?'crush':e.move)
@@ -391,6 +400,7 @@ function fleeLog(e,h,foe){
  }
 }
 function respond(game,e,players,refs,pack){
+ if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm})
  if(e.placeAnimal)return respondPlace(game,e,players)
  const {hunt,w}=game,now=w.time,s=animalSpec(e.kind),h=hunt.herds.get(e.id)
  if(!h||e.hp<=0)return
@@ -469,9 +479,10 @@ export function tickHunt(game,players,refs){
  }
  // The route, rest and bearing of an undisturbed animal are already
  // known on every client. Send only exceptions until it rejoins the route.
+ const unwarded=walkers.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
  const pack=Object.values(hunt.animals)
  for(const e of pack){
-  respond(game,e,waterside(e.kind)?players:walkers,refs,pack)
+  respond(game,e,e.den||e.placeAnimal?walkers:waterside(e.kind)?players:unwarded,refs,pack)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
   if(hunt.animals[e.id]&&(e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
  }

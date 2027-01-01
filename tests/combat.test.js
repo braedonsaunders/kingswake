@@ -15,7 +15,7 @@ import {guns,rounds,loadTime,pellets} from '../shared/arms.js'
 
 // The level ground beside the camp near Ash, with the trees down. Nobody is
 // at the fire unless a test asks for them.
-const camp=byRoad.get('road-ash'),field={x:camp.x-6,z:camp.z+9}
+const camp=byRoad.get('road-ash'),field={x:camp.x+9,z:camp.z+9}
 function party(quiet=true){
   const events=[],game=new World(null,e=>events.push(structuredClone(e)))
   const p=game.add('crew','Kestrel'),w=game.w.province

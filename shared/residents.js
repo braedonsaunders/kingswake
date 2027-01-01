@@ -5,6 +5,7 @@
 // `household:{size,why}` when the usual rule would be wrong for it, and
 // `tongue:'fr'|'en'` when its names do not already say which it speaks.
 import {isFrenchName} from './quebec.js'
+import {names} from './names.js'
 import {QC_CAST} from './voiceBase.js'
 
 const {abs,cos,sin,floor,hypot,max,min}=Math
@@ -23,6 +24,8 @@ const built={camp:'camp',brigade:'camp',music:'camp',haven:'village',fleche:'vil
 export function placeSize(s){
  const p=s.settle
  if(p){
+  // Nobody goes on with their day in a burned place.
+  if(p.ruin)return 'curio'
   // Nobody is counted where they only come with the fog.
   if(p.household||p.fogOnly)return p.household?.size||'curio'
   const n=dwellings(p)
@@ -91,10 +94,10 @@ const works={
  nets:['net mender','mends a net','nets','shopper'],
  fishrack:['fish drier','tends the drying racks','fish','vendor'],
  woodpile:['woodcutter','splits firewood',null,'docker','m'],
- sawhorse:['sawyer','saws planks','joiners','docker','m'],
+ ropewalk:['roper','twists hemp','joiners','docker','m'],
  stump:['chopper','splits kindling',null,'docker','m'],
  well:['water carrier','draws water','gossip','shopper'],
- pump:['water carrier','draws water','gossip','shopper'],
+ loom:['weaver','weaves a belt','gossip','shopper'],
  washing:['washer','pegs out the laundry','gossip','shopper','f'],
  garden:['gardener','hoes the garden','fruit','shopper'],
  kettle:['cook','stirs the kettle','stew','vendor'],
@@ -114,22 +117,14 @@ const works={
 }
 // Where one goes to eat, to gossip and to sleep.
 const sleeps=['house','cabin','bunkhouse','inn','hut','tent','bigtent','leanto','cookhouse']
-const names={
- en:{m:['Albert','Angus','Bert','Charlie','Dan','Eddie','Fred','George','Hank','Isaac','Jack','Lorne','Mick','Ned','Percy','Ross','Sam','Wes'],
-  f:['Ada','Bella','Clara','Dora','Edith','Flora','Grace','Hattie','Ivy','June','Lena','Mabel','Nora','Olive','Pearl','Ruby','Stella','Winnie'],
-  last:['Abbott','Barlow','Carver','Doyle','Ellis','Flett','Grant','Hewitt','Ingram','Keller','Lowe','Marsh','Noble','Orr','Quill','Sorley','Tait','Wylie']},
- fr:{m:['Alphonse','Antoine','Armand','Clovis','Edmond','Félix','Gédéon','Hector','Jules','Léon','Lucien','Octave','Philibert','Rémi','Théo','Ubald','Wilfrid','Zéphirin'],
-  f:['Adèle','Albina','Aurore','Blanche','Célina','Delphine','Élise','Éva','Henriette','Jeanne','Léonie','Lucie','Marie','Odile','Rose','Thérèse','Yvonne','Zélie'],
-  last:['Aubin','Beaulieu','Caron','Dagenais','Fortin','Gagnon','Girard','Labelle','Larocque','Lavoie','Leduc','Martel','Mercier','Ouellet','Pilon','Poirier','Proulx','Sabourin']}
-}
 const seedOf=s=>Array.from(String(s)).reduce((n,c)=>(n*31+c.charCodeAt(0))%999983,7)
 
-const speaksFrench=p=>p.tongue?p.tongue==='fr':
+const speaksFrench=p=>p.race&&p.race!=='human'?false:p.tongue?p.tongue==='fr':
  (p.people||[]).filter(o=>isFrenchName(o.name)).length*2>=(p.people?.length||1)||/^(St|Ste|Saint|Sainte)[- ]|^Rivi|^Lac |^La |^Chenal/.test(p.name||'')
 
 // The rest of the household of a roadside house, beside whoever keeps it.
 export function household(site){
- const seed=seedOf(site.id),french=speaksFrench({name:site.name,people:(site.folk||[]).filter(o=>o.name)}),pool=names[french?'fr':'en']
+ const seed=seedOf(site.id),french=speaksFrench({name:site.name,people:(site.folk||[]).filter(o=>o.name)}),pool=names[french?'french':'human']
  const last=pool.last[seed%pool.last.length]
  return Array.from({length:1+seed%2},(_,i)=>{
   const s=seedOf(site.id+'/'+i),kid=i>0&&s%2===0,sex=s%5<3?'f':'m',age=kid?7+s%6:20+s%35
@@ -151,7 +146,7 @@ export function residents(place){
  // Named people already fill some places. Somebody must still sit up.
  const want=max(size==='homestead'?0:2,base+seed%spread-named.length-child0)
  if(want<=0)return []
- const french=speaksFrench(place),pool=names[french?'fr':'en']
+ const french=speaksFrench(place),pool=names[french?'french':place.race||'human']
  const spot=o=>o.id
  const things=[...buildings,...props].filter(o=>works[o.type]&&(!o.days))
  // What a named person already works at is theirs. Then one of everything,

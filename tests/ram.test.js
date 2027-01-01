@@ -70,7 +70,7 @@ test('At 50 knots the packet sinks a rowing boat, loses speed and can come back 
  const v=w.w.province,d=v.damageAtSea[b.key]
  assert.ok(d.sunk!=null&&v.loot.at(-1).wet)
  assert.ok(s.hp<s.rating&&s.speed>15&&s.speed<25.72)
- assert.equal(p.justice.level,3);assert.ok(p.justice.renown<0)
+ assert.equal(p.justice.level,3);assert.ok(Object.values(p.standing).some(n=>n<0))
  w.w.time+=8;tickWrecks(w);assert.ok(!d.rescued)
  Object.assign(s,survivors(d,w.w.time),{speed:0,sway:0})
  tickWrecks(w);assert.equal(d.rescued,2)

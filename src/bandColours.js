@@ -3,6 +3,7 @@ import {factions} from '../shared/factions.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {canvasFor} from './shipwright.js'
 import {blaze,burning} from './flames.js'
+import {outfit} from './wardrobe.js'
 import {facesFor} from './kinds.js'
 
 // One stencil on the standard, the warrant and the flags at home.
@@ -34,6 +35,11 @@ export function livery(e,kind){
  const f=factions[e.faction]
  if(!f)return
  const n=e.index??e.id,medic=e.special==='medic',pool=facesFor(kind)
+ const people={pines:'vesk',chain:'gral',gull:'krell'}[f.id]
+ if(people&&!e.chief&&!e.danger&&!e.special&&!e.worn&&n%4===2){
+  let seed=(e.id*997+n+7)>>>0
+  return outfit(kind,()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296,people)
+ }
  const [face,name,cut]=chiefs[f.id]
  const hat=e.chief?name:e.kind==='vanguard'?'kettle':n%3===0?'felt':caps[f.id]
  const top=[0x675343,0x414342,0x8d785b,0x686753][n%4]
@@ -51,7 +57,7 @@ const forged=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,metalne
 let wool
 function sailcloth(){
  if(!wool){
-  const bolt=canvasFor({fit:{paint:'fog'}},false,256)
+  const bolt=canvasFor({fit:{paint:'elf'}},false,256)
   wool=new T.MeshStandardMaterial({vertexColors:true,map:bolt.map,normalMap:bolt.normalMap,roughness:.96})
   bolt.dispose()
  }

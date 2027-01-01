@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {hulls,liveries,sailing,wrap} from '../shared/navy.js'
-import {visualTrim} from './navyLoft.js'
+import {visualTrim,sailPlan} from './navyLoft.js'
 const {sin,cos}=Math
 const {smoothstep}=T.MathUtils
 
@@ -11,14 +11,19 @@ function rig(u){
  const canvas=Array.from({length:3},()=>new T.Vector4())
  const spar=new T.Vector4(),cloth=new T.Color()
  Object.assign(u,{canvas:{value:canvas},spar:{value:spar},cloth:{value:cloth},rigCount:{value:0}})
- let paint,angle=0,open=1,previous=-1
+ let paint,hull,rig,plan,late,angle=0,open=1,previous=-1
  return (t,h,s)=>{
   const spec=hulls[s?.hull]
   u.rigCount.value=0
   spar.w=spec?.H??1.6
   // For a steamer canvas is the throttle. Her yards stay bare.
   if(!spec||spec.steam||!s.fit)return
-  const late=s.fit.rig==='lateen'
+  if(hull!==s.hull||rig!==s.fit.rig){
+   hull=s.hull;rig=s.fit.rig
+   plan=spec.masts.map((m,i)=>sailPlan(s,spec,i))
+   // The shader has one angle for all yards. Follow the largest sail.
+   late=plan.reduce((a,b)=>a.width>b.width?a:b).cut==='lateen'
+  }
   const yard=h.yard||s.yard
   const trim=yard?-.92:visualTrim(s,sailing(s,u.drift.value,spec))
   const target=-trim*(late?.41:.81)
@@ -34,11 +39,9 @@ function rig(u){
   if(open<.101||h.ashore&&u.ship.value.lengthSq()>160**2)return
   // The foremast is first. Pack the surviving sails from slot zero.
   const first=s.mastAt==null?0:1
-  u.rigCount.value=Math.max(0,spec.masts.length-first)
-  for(let i=first;i<spec.masts.length;i++){
-   const [z,height]=spec.masts[i]
-   const width=Math.min(height*.75,spec.B*2.2)
-   canvas[i-first].set(-z*spec.L,width*(late?.427:.481),height*(.9-.619*open),height*.9)
+  for(let i=first;i<plan.length;i++){
+   const {z,width,head,fall}=plan[i]
+   if(width)canvas[u.rigCount.value++].set(-z,width*(late?.427:.481),head-fall*open,head)
   }
  }
 }

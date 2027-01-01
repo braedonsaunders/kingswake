@@ -3,10 +3,7 @@ import {registerMovingSite,shuttleLegProfile} from './movingSites.js'
 
 const {abs,min,max}=Math
 
-// West Arm Cable Ferry ("La Traversière du Bras-Ouest"):
-// A working timber-and-iron cable ferry shuttling continuously across the
-// 76.4 m deep narrows of the West Arm along z = 1390 between the West Bank
-// Ferry Hamlet (x = -33908) and the East Bank Landing (x = -33785).
+// A hemp warp between the two landings, hauled round a wooden drum.
 export const FERRY_ID='west-arm-ferry'
 export const FERRY_ORIGIN_X=-33908
 export const FERRY_ORIGIN_Z=1390
@@ -35,11 +32,11 @@ export const FERRY_RAMP_LEN=1.85         // hinged timber drop-ramp length at ea
 export const FERRY_RAMP_HALF_Z=2.35      // drop-ramp width (4.7 m)
 
 // Schedule (deterministic world-clock shuttle: brisk 28.4 s crossing, 16 s dock dwell).
-export const FERRY_SPEED=3.20            // m/s (~6.2 kt)
+const FERRY_SPEED=3.20            // m/s (~6.2 kt)
 const FERRY_RAMP_SECS=4.5         // C1 ease-in / ease-out at each berth
 export const FERRY_PAUSE_SECS=16.0       // docked dwell (13.5 s ramp flat, 2.5 s ramp crank)
 const FERRY_RAMP_MOVE_SECS=2.4    // seconds to lower/raise hinged drop-ramp
-const FERRY_SHEAVE_R=.42          // cast-iron cable guide-sheave radius
+const FERRY_SHEAVE_R=.42          // hemp drum radius
 
 const ACCEL_DIST=FERRY_SPEED*FERRY_RAMP_SECS*.5 // 7.2 m
 const CRUISE_DIST=FERRY_SPAN-2*ACCEL_DIST       // 62.0 m
@@ -155,7 +152,7 @@ export function westArmSlipwayFloor(x,z){
 
 const ferryCraft=registerMovingSite({
  id:FERRY_ID,
- label:'La Traversière',
+ label:'The rope ferry',
  crawler:false,
  reach:12,
  trackRadius:120,
@@ -189,11 +186,27 @@ export const westArmScowFloor=(x,z,y,step=.62,time,pose)=>ferryCraft.craftFloor(
 export const syncWestArmFerryRide=ferryCraft.sync
 export const reconnectOnWestArmFerry=ferryCraft.reconnect
 
-// Human-readable live status string for ringing the brass ferry bell or reading the notice board.
 export function westArmFerryStatus(time){
  const p=westArmFerryPose(time)
- if(p.atWest)return `La Traversière lies at the West Hamlet slipway with her ramp down; she casts off for the East Bank in ${Math.ceil(p.departIn)} seconds.`
- if(p.atEast)return `La Traversière lies across at the East Bank landing; she casts off for the West Hamlet in ${Math.ceil(p.departIn)} seconds.`
- if(p.phase==='eastbound')return `La Traversière is pulling east across the narrows on her steel cable, about ${Math.ceil(p.arriveIn)} seconds off the East Bank slipway.`
- return `La Traversière is hauling back west across the narrows toward the hamlet slipway, due alongside in ${Math.ceil(p.arriveIn)} seconds.`
+ if(p.atWest)return 'The raft is at Ropers’ Landing.'
+ if(p.atEast)return 'The raft lies at the east landing.'
+ return p.phase==='eastbound'?'They’re hauling east.':'They’re hauling west to Ropers’ Landing.'
+}
+
+// A small pinion on the handspike shaft turns the rope drum. The two
+// brothers follow the opposite ends of one bar, even on the return trip.
+export const spindleZ=-1.13
+export const barTurn=p=>-p.sheaveAngle/6
+export function atBar(time,f,o){
+ const p=westArmFerryPose(time),turn=barTurn(p)+(f?Math.PI:0)
+ // Approach from behind the bar, then step round its end at the berth.
+ const swap=p.docked?smooth01((p.departIn-6)/4):0
+ const a=turn+Math.PI*(p.dir===1?swap:1-swap)
+ const radius=1.16+.36*Math.sin(swap*Math.PI)
+ o.x=radius*Math.cos(turn)-.29*Math.sin(a)
+ o.z=spindleZ-radius*Math.sin(turn)-.29*Math.cos(a)
+ o.y=FERRY_DECK_Y
+ o.a=a
+ o.clip=abs(p.vx)>.1?'barrow':'idle'
+ o.run=time
 }

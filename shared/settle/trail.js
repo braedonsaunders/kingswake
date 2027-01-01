@@ -1,6 +1,6 @@
 // The trail of the three boats, from Still Water to the chain at Narrow Port.
 const listeningStone={
- id:'listening-stone',size:'camp',kind:'Old grove',on:'shore',race:'elf',
+ id:'listening-stone',size:'camp',household:{size:'curio',why:'one keeper, and nobody else dares'},kind:'Old grove',on:'shore',race:'elf',
  name:'The Listening Stone',x:-27246,z:2324,yaw:3.41,r:26,view:420,
  open:[{x:0,z:0,r:12}],
  text:'A grey stone as high as a door, older than the trees that stand round it.',
@@ -47,7 +47,7 @@ const listeningStone={
     {do:'find',at:'listening-stone',x:0,z:1.6,r:4,label:'Put your hand where hers was',
      text:'There is a small hand burned into the lichen. You lay your own beside it. The stone is cold. Then it is not. A long way off, something turns its head and looks at you.',
      log:'The stone knew Wren’s hand. It knows mine as well.'},
-    {do:'hunt',animal:'wolf',n:3,x:-27420,z:2240,r:110,label:'Drive the wolves off the path',
+    {do:'slay',beast:'redthroat',x:-27381,z:2287,r:53,label:'Slay Red-Throat at dusk or at night',
      text:'',log:'The wolves have left the path to the grove. They did not run like animals. They left like people who have been called away.'}
    ],
    reward:{pelt:3,food:4,gold:10},after:'“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “They went to Lungehold from here. Everybody does, with something to sell.”',next:'drift.things'},
@@ -116,17 +116,17 @@ const listeningStone={
      text:'A bow of red wool, the smallest one yet. Under it somebody has scratched a duck into the planks with a nail. Beyond that there is only water, forty kilometres of it, and not a light to be seen. Somewhere at the far end it is warm.',
      log:'Wren was alive at Narrow Port, and she still had wool. They went out onto the open lake, towards the warm bay at the far end.'}
    ],
-   reward:{gold:40,food:10,cloth:2},after:'Behind you the chain comes up out of the lake, link by link, dripping. You are on the outside of it.'}
+   reward:{gold:40,food:10,cloth:2},after:'Behind you the chain comes up out of the lake, link by link, dripping. You are on the outside of it. The nearest light on the water is the big lamp at Stone Keel, and they say nothing passes there without being counted.',next:'lamp.glass'}
  ]
 }
 // An old ice house on the shore below Lungehold, and what is kept in it now.
 const pound={
- id:'the-pound',size:'camp',kind:'Slavers’ camp',on:'shore',race:'orc',
+ id:'the-pound',size:'camp',household:{size:'curio',why:'guards, not neighbours'},kind:'Slavers’ camp',on:'shore',race:'orc',
  name:'The Pound',x:-33465,z:-3069,yaw:5.76,r:26,view:420,
  open:[{x:0,z:0,r:15}],
  text:'An ice house with a new lock on the outside.',
  buildings:[
-  {id:'icehouse',type:'store',x:-8,z:-8,a:.5,name:'The ice house',seed:51,open:true},
+  {id:'icehouse',type:'icehouse',x:-8,z:-8,a:.5,name:'The ice house',seed:51,open:true},
   {id:'watch',type:'leanto',x:10,z:-6,a:-.5,name:'The watch',seed:52,open:true}
  ],
  props:[

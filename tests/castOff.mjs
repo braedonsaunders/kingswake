@@ -1,19 +1,13 @@
-// The way into the sailing tests is the same as the way into the game.
-import {skipOpening} from './skipOpening.mjs'
+// Sailing scripts use an existing sailor at Still Water. Brand new
+// characters begin on the landing at Shanty Bay and have only a canoe.
 import {offset} from '../shared/navy.js'
 const state=page=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
 const onFoot=page=>page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode==='play',null,{timeout:90000})
-export async function sale(page,yard=false){
- await onFoot(page);await skipOpening(page);await onFoot(page)
- const p=(await state(page)).player
- if(p.first?.s===0){
-  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(500,360)
-  await page.waitForFunction(()=>/Talk to Osric/.test(document.getElementById('prompt').textContent))
-  await page.keyboard.press('KeyE')
-  for(const re of [/a button for it/,/do with a boat/,/will light it/,/Goodbye, Osric/])await page.locator('.replies button').filter({hasText:re}).click()
-  await onFoot(page)
-  await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).player.first.s===1)
- }
+export async function atPier(page,yard=false){
+ await onFoot(page)
+ await page.waitForSelector('#loading',{state:'hidden',timeout:60000})
+ const {player,travel,district}=await state(page)
+ if(player.shipless||!travel||district!=='west')throw Error('Start this run with the Still Water save from tests/sailors.js')
  if(yard)await page.keyboard.press('KeyN')
 }
 // Turn in small steps. A single large movement is discarded as a pointer

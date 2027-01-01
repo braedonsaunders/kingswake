@@ -1,4 +1,4 @@
-// Two stowaways on the night packet between Elm and Lungehold. Supper
+// Two stowaways on the night packet between Still Water and Lungehold. Supper
 // comes out once a watch. Even a late arrival sees the same empty tin.
 import {isNight} from '../shared/talk.js'
 import {Mason,iron,brass,pigments} from './portsMason.js'
@@ -6,7 +6,7 @@ import {dispose} from './boatwright.js'
 import {burning} from './flames.js'
 
 const {PI,sin,cos,min,max}=Math
-const packet=-100001003
+const packet=-100000603
 function supper(){
  const b=new Mason(),p=new Mason(),lid=new Mason(),lamp=new Mason(),crumbs=new Mason()
  for(let i=-1;i<=1;i++)b.box('oak',i?0xad8050:0xc4986a,0,-.03,i*.22,3.34,.06,.215)

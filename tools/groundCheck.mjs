@@ -12,7 +12,6 @@ import {offset} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {boardAt} from '../shared/notices.js'
 import {castLane} from '../shared/angling.js'
-import {quests,locate,place} from '../shared/quests.js'
 import {sites,siteById,toWorld,markAt,reachMark} from '../shared/sites.js'
 import banks from '../shared/pastures.js'
 import {habitat} from '../shared/wildlife.js'
@@ -81,16 +80,12 @@ export function checkGround(atlas=loadAtlas()){
    check('board',p.id,approach({...t.world(x,z),y:l.y},2.85))
   }
  }
- for(const story of Object.values(quests))for(const {at} of Object.values(story.pages)){
-  const {port}=place(at)
-  if(port==='field')continue
-  const p=ports.get(port),{target}=locate(at,{travel:{x:p?.landX,z:p?.landZ}},chart)
-  check('quest',at,approach(target,4,q=>locate(at,{travel:q},chart).here))
- }
  for(const job of allJobs()){
   const steps=new Set([null])
   for(const branch of allBranches(job))for(const s of flattenSteps(job.steps,branch).list)steps.add(s)
   for(const step of steps){
+   // Settling is the choice of a new site, with no fixed destination.
+   if(step?.do==='settle')continue
    const entry={job,step},t=stepTarget(entry,600)
    check('job',job.id+'.'+(step?.do||'giver'),t&&(t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r)))
    if(step?.do==='escort'){

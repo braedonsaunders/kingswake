@@ -1,6 +1,7 @@
 // The beginning: burned Shanty Bay, a canoe, and the story up to the first ship.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {dens} from '../shared/greatBeasts.js'
 import {World} from '../server/world.js'
 import {distance} from '../shared/rules.js'
 import {near,ownId,reachable,floats} from '../shared/skiffs.js'
@@ -8,7 +9,7 @@ import {allJobs,readJob,stepTarget,storyStart,flattenSteps} from '../shared/jobs
 import {noShip,startPlace} from '../shared/start.js'
 import {placeById} from '../shared/jobs.js'
 import {found} from '../server/holds.js'
-import {tickJobs} from '../server/jobs.js'
+import {tickJobs,onJobHuntKill,onJobClearKill} from '../server/jobs.js'
 const fresh=saved=>{
  const heard=[],world=new World(saved,m=>heard.push(m));world.w.time=640
  const last=p=>heard.filter(m=>m.type==='notice'&&m.only===p.id).at(-1)?.text
@@ -17,12 +18,12 @@ const fresh=saved=>{
  function play(p,id){
   for(let i=0;p.jobs.open[id]&&i<20;i++){
    const e=readJob(id,p.jobs),to=stepTarget(e,world.w.time,world.w,p.id);p.jobs.rev||=0
-   stand(p,to);p.goods.wood=20
-   if(e.step.do==='clear'){p.jobs.open[id].n=e.step.n;advancePast(p,id);continue}
+   stand(p,to);p.goods.wood=20;p.goods.juniper=3;p.gold=Math.max(p.gold||0,12)
+   if(e.step.do==='slay'){p.gifts={[dens[e.step.beast].gift]:{at:world.w.time}};tickJobs(world);continue}
+   if(e.step.do==='clear'||e.step.do==='hunt'){(e.step.do==='hunt'?onJobHuntKill:onJobClearKill)(world,p,{kind:e.step.animal,...to,jobSpawn:{owner:p.id,jobId:id}});continue}
    world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev,...(e.step.do==='choose'&&{choice:0})})
   }
  }
- function advancePast(p,id){p.jobs.open[id].s++;p.jobs.open[id].n=0}
  return {world,w:world.w,heard,last,stand,play}
 }
 test('a newcomer stands on the landing with a canoe of their own, and so does the next one',()=>{
@@ -41,18 +42,19 @@ test('a newcomer stands on the landing with a canoe of their own, and so does th
 })
 test('the story starts by itself, for newcomers and for old hands',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');assert.equal(p.jobs.track,storyStart().id)
- s.world.remove(p);delete p.jobs.open[storyStart().id];p.jobs.track='';p.quests={track:'somewhere'};delete p.shipless
- const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'','it pushed aside what they were doing')
+ s.world.remove(p);delete p.jobs.open[storyStart().id];p.jobs.track='town-bowls';p.jobs.open['town-bowls']={s:0,b:[]};delete p.shipless
+ const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'town-bowls','it pushed aside what they were doing')
 })
 test('nobody sails, and nobody takes their ship, before Osric has sold it',()=>{
  const s=fresh(),p=s.world.add('a','Rowan'),rev=p.ship.rev
  for(const a of [{type:'expedition',op:'board',rev},{type:'expedition',op:'yard'},{type:'navy',op:'depart',rev,port:'west'}]){s.world.action(p,a);assert.ok(!p.ship.active&&!p.atYard&&p.travel);assert.equal(s.last(p),noShip)}
 })
-test('the first chapter leads from the burned house to a ship of one’s own',()=>{
+test('the story can be played from the burned house to its last page, and a ship comes early',()=>{
  const s=fresh(),p=s.world.add('a','Rowan'),seen=[]
- for(let id=storyStart().id;id&&p.shipless;){seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
- assert.deepEqual(seen,['shanty.morning','shanty.cut','still.witness','still.boat']);assert.ok(!p.shipless)
- s.world.action(p,{type:'expedition',op:'land',port:'west'})
+ let early=0
+ for(let id=storyStart().id;id;){if(p.shipless)early++;seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
+ assert.equal(early,4,'the first ship comes with the fourth step');assert.ok(!p.shipless)
+ assert.deepEqual(seen.sort(),allJobs().filter(j=>j.main).map(j=>j.id).sort())
 })
 test('whoever has a ship already is not sold another',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');delete p.shipless;p.jobs.open={'still.witness':{s:0,b:[],n:0}};p.jobs.done={'shanty.morning':1,'shanty.cut':1}

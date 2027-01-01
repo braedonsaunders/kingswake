@@ -202,6 +202,7 @@ export function livingBatches(scene,renderer,book){
      actors[off+60]=heads[id]?.age??1
      actors[off+61]=id
      actors[off+62]=opts.friend?1:0
+     actors[off+43]=o.userData.blood||0
      const head=skeleton.bones[2].matrixWorld
      gaze.setFromMatrixPosition(head)
      const distance=Math.max(.2,gaze.distanceTo(cameraAt))

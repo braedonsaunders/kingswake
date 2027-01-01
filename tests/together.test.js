@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {newcomer} from '../shared/holds.js'
 import {holdAction} from '../server/holds.js'
 import {World} from './sailors.js'
-import {journeys,placement} from '../shared/wayfarers.js'
+import {journeys,placement,travelling} from '../shared/wayfarers.js'
 import {tickTraffic,hitRoad,wayAction} from '../server/wayfarers.js'
 import {harm,neighbours,streetPeople} from '../server/citizens.js'
 import {siteById} from '../shared/sites.js'
@@ -94,7 +94,7 @@ test('a dog leg, a grazing animal and a village alarm can be joined midway',{ski
  const d=district(world.atlas,world.atlas.ports.find(p=>p.id==='west'))
  walkDog(d,law,700,[])
  const leg=law.dogs.west
- const o={x:2,z:9,r:3},site=siteById.get('riviere-aux-joncs')
+ const o={x:2,z:9,r:3},site=siteById.get('shanty-bay')
  w.province.sites={state:{[site.id+'.shot']:700}}
  for(const dt of [0,.4,1,3,9,18,26]){
   w.time=700+dt
@@ -105,7 +105,7 @@ test('a dog leg, a grazing animal and a village alarm can be joined midway',{ski
  }
 })
 test('two lethal hits on the same tick produce one body, one inventory and one killer',{skip:few(1)},()=>{
- const {world,a,b}=pair(),w=world.w,s=siteById.get('riviere-aux-joncs')
+ const {world,a,b}=pair(),w=world.w,s=siteById.get('shanty-bay')
  w.time=700;a.travel=b.travel={x:s.x,z:s.z,y:s.y}
  const list=neighbours(world,a.travel),t={...list[0],saved:false,name:undefined}
  const first=harm(world,a,t,27,null,list,()=>true)
@@ -121,7 +121,7 @@ test('two lethal hits on the same tick produce one body, one inventory and one k
 })
 
 test('a road party answers once and has only one reward and one purse',()=>{
- const {world,a,b}=pair(),j=journeys.find(j=>j.role==='axle'),{w}=world
+ const {world,a,b}=pair(),j=journeys.find(j=>j.role==='axle'&&travelling(j,605,placement(j,605))),{w}=world
  w.time=605;world.beats=5
  const v=placement(j,w.time)
  for(const p of [a,b]){p.travel={...v,x:v.x+2};p.gold=20;p.goods.wood=1}
