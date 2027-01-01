@@ -31,6 +31,9 @@ function lay(type,sp){
    for(const f of [1,-1])for(const g of [.34,-.34])seat(f*(X-1.62),Z*.15+g,f*R,{table:true})
    stand(bx-.9,-Z+1.72,PI);stand(bx+.75,-Z+1.72,PI);stand(X*.5,-Z+1.62,PI,{for:'warm'});stand(X*.5-1,-Z+1.9,PI-.4);stand(-1.05,Z*.62,.5);break
   }
+  case 'icehouse':
+   seat(X-.45,.39,L);seat(-X+.45,.39,R)
+   stand(0,-Z+1.47,PI);stand(.46,Z*.48,0);break
   case 'hull':
    for(const f of [-1,1])for(const z of [-2,0,2])seat(f*(X-.58),z,-f*R,{own:true})
    stand(0,-Z+1.5,PI);stand(0,Z*.5,0);break

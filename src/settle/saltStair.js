@@ -42,7 +42,8 @@ export function galleyShelter(m,b,p,parts){
    for(const y of [.27,1.07,1.94,2.17,4.52])a.box('plain',iron,0,y,0,.58,.085,.5)
    for(const [r,c,z] of [[.026,0xbe9258,.231],[.014,0x160f0d,.246]]){
     a.tube('oak',c,run(24,t=>[.172*sin(t*tau),1.52+.172*cos(t*tau),z]),r,5)
-    const dot=t=>[(r+.025)*sin(t*tau/12),1.52+(r+.025)*cos(t*tau/12),z+.006]
+    if(c===0x160f0d)continue
+    const dot=t=>[.048*sin(t*tau/12),1.52+.048*cos(t*tau/12),z+.006]
     for(let j=0;j<12;j++)a.face('oak',c,[0,1.52,z+.006],dot(j+1),dot(j))
    }
   }else{
@@ -85,15 +86,17 @@ export function whitefish(m){
   m.facets('plain',0x637070,0,.141*i,0,r,.143,max(.01,r-.1),12)
   for(let j=0;j<n;j++){
    const angle=tau*j/n+i*2.4
-   const a=m.at(r*sin(angle),.075+i*.141+.027*sin(j*37),r*cos(angle),angle+.29*sin(7*j+i)+(j%3?0:PI))
+   const rad=r+.071*sin(i*4+j*13),tilt=.18*cos(i*9+j*3)
+   const a=m.at(1.11*rad*sin(angle),.085+i*.141+.04*sin(j*37),rad*cos(angle),angle+.51*sin(7*j+i)+(j%3?0:PI))
    const skin=(i+j)%2?0xc5c5b5:0xe1dfc8
-   const at=(x,h,k)=>[x,h*cos(k*tau/6),h*.9*sin(k*tau/6)]
+   const at=(x,h,k)=>[x,x*tilt+h*cos(k*tau/6),h*.9*sin(k*tau/6)]
    for(const [x,u,X,v] of [[-.33,.026,-.21,.081],[-.21,.081,.04,.106],[.04,.106,.24,.041]])
     for(let k=0;k<6;k++)a.face('plain',k===0||k===5?0x577076:k===1||k===4?0x9bacae:skin,at(x,u,k),at(x,u,k+1),at(X,v,k+1),at(X,v,k))
    for(const f of sides){
-    a.face('plain',0x52676c,[.19,0,0],[.38,f*.113,0],[.32,0,.025])
-    a.face('plain',0x52676c,[.19,0,0],[.32,0,.025],[.38,f*.113,0])
-    a.box('plain',0x192024,-.255,.006,f*.062,.031,.03,.013)
+    const tail=[[.19,.19*tilt,0],[.38,.38*tilt+f*.113,0],[.32,.32*tilt,.025]]
+    a.face('plain',0x52676c,...tail)
+    a.face('plain',0x52676c,...tail.reverse())
+    a.box('plain',0x192024,-.255,.006-.255*tilt,f*.062,.031,.03,.013)
    }
   }
  }

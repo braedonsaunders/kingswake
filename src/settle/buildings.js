@@ -100,7 +100,16 @@ function threshold(m,p,b,kit){
   if(b.id==='home')chalk(m.at(door/2+.12,0,0))
  }else if(open){
   const [x,y,z]=m.point(-door/2,0,0)
-  const pivot=kit.part(a=>leaf(a.at(door/2,0,0),door-.04,H,0),x,y,z,m.a)
+  const pivot=kit.part(a=>{
+   leaf(a.at(door/2,0,0),door-.04,H,0)
+   if(b.type==='icehouse'){
+    const lock=a.at(door-.22,.91,.101)
+    lock.box('plain',0x353239,0,.21,0,.54,.096,.08)
+    lock.box('plain',0xaa8347,0,0,.067,.184,.154,.103)
+    lock.box('plain',0x241d18,0,.055,.121,.023,.052,.008)
+    lock.tube('plain',0x776658,[[-.06,.136,.07],[-.06,.245,.07],[-.03,.293,.067],[.034,.293,.065],[.06,.25,.064],[.06,.198,.064]],.018,6)
+   }
+  },x,y,z,m.a)
   pivot.userData.moves=true
   kit.doors.push({pivot,x:m.x,z:m.z,baseA:m.a,dir:1,open:0,buildingId:b.id})
  }else leaf(m,door,H,0)

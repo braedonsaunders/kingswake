@@ -46,6 +46,12 @@ export function furnish(m,b,p){
    m.put('fishbasket',X,0,-Z+.38,.31,1)
    m.put('coil',X,0,Z-.35,.2,.95)
    break
+  case 'icehouse':
+   rushes(m,0,.01,-Z+.25,w-.66,1.14,p.seed)
+   for(let i=-2;i<=2;i++)for(let j=0;j<(i%2?2:3);j++)
+    m.box('rock',j%2?0xacc1be:0x8fa6a7,i*.76+.03*j,.014+j*.34,-Z+.22,.747,.337,.7)
+   m.put('coil',-X+.23,0,-Z+.97,0,.82)
+   break
   case 'smithy':
    m.put('bucket',-X+.3,0,-Z+.36,.2,.9)
    board(X,0,.68,2.3)
