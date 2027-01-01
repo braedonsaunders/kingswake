@@ -15,6 +15,7 @@ export function clad(l,p){
   if(a.show.shell||k==='mailLegs')return a.show
   const dye=at==='hands'?0x3a2922:at==='feet'?0x35241b:at==='legs'?0x423b34:
    k==='coat'?0x414449:k==='jerkin'?0x66503d:(a.make==='mail'?t.metal:t.cloth).colour
+  if(k==='jerkin')return {...a.show,wear:'shirt',dye:0x82705c}
   if(k==='hideLegs')return {...a.show,wear:'breeches',dye}
   return {...a.show,dye,tint:dye,glove:dye}
  },head=on('head'),body=on('body'),hands=on('hands'),legs=on('legs'),feet=on('feet')

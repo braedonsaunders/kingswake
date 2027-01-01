@@ -20,7 +20,8 @@ function model(k,tier){
  if(['knife','sword','steel','shortsword','longsword','greatsword'].includes(k))return swordModel(k,tier)
  const surface=tiers[tier],ranked=Object.hasOwn(arms,k),focus=k==='wand'||k==='staff'
  const oak=ranked?surface.wood.colour:0x92532c,steel=ranked?surface.metal.colour:0xb0c3cc
- const edge=ranked?finishOf(tier).rim.c.getHex():0xe3eef1,hide=tier===10?0x703329:0x382821
+ const craft=ranked&&finishOf(tier)
+ const edge=ranked?craft.rim.c.getHex():0xe3eef1,hide=tier===10?0x703329:0x382821
  const parts=[[],[]]
  const piece=(geo,c,x=0,y=0,z=0,rot)=>{
   const g=geo.index?geo.toNonIndexed():geo
@@ -28,7 +29,8 @@ function model(k,tier){
   const color=new T.Color(c),n=g.attributes.position.count,colors=new Float32Array(n*3)
   for(let i=0;i<n;i++){
    const p=g.attributes.position,z=p.getZ(i),y=p.getY(i)
-   const shade=ranked&&c===oak?.86+.14*sin(z*(18+surface.wood.pattern)+y*140):1
+   const grain=ranked&&sin(z*(18+surface.wood.pattern)+y*140+p.getX(i)*67)
+   const shade=ranked&&c===oak?.82+.18*grain:ranked&&c===steel?.91+.09*sin(149*y+67*z):1
    color.toArray(colors,i*3)
    for(let j=0;j<3;j++)colors[3*i+j]*=shade
   }
@@ -74,9 +76,10 @@ function model(k,tier){
  }else if(k==='waraxe'){
   shaft(.19,-.99,.024,oak,.032);wrap(-.1,.027,18);wrap(-.47,.028,11)
   for(const s of [-1,1]){
-   const outline=[[-.8,0],[-.93,0],[-1.04,s*.24],[-.93,s*.27],[-.77,s*.27],[-.63,s*.18],[-.78,s*.16]]
+   const breadth=.27*craft.width**.65
+   const outline=[[-.8,0],[-.93,0],[-1.04,s*breadth*.84],[-.93,s*breadth],[-.77,s*breadth],[-.63-craft.sweep*.012,s*breadth*.66],[-.78,s*.16]]
    blade(outline,.051,steel)
-   blade([...outline.slice(2,6),[-.79,s*.239],[-.92,s*.243]],.053,edge)
+   blade([...outline.slice(2,6),[-.79,s*breadth*.88],[-.92,s*breadth*.89]],.053,edge)
   }
   shaft(-.77,-.98,.054,brass);shaft(-.98,-1.12,.041,steel,.001)
  }else if(k==='crossbow'){
@@ -101,7 +104,7 @@ function model(k,tier){
   if(lance)for(let i=0;i<1+Math.floor(tier/3);i++)shaft(a+.11+i*.058,a+.147+i*.058,r,steel,r*1.17)
   if(lance){wrap(-.12,.019,20);wrap(-.59,.018,9);shaft(b,b+.08,.021,iron,.008)}
   else for(const s of [-1,1])blade([[.18,0],[.27,.025*s],[.36,.026*s],[.34,0]],.005,k==='firearrow'?0xb3421b:k==='hemlockarrow'?0x4f7f3a:twine)
-  const l=lance?.34:.133,w=lance?.061:k==='bodkin'?.012:.034
+  const l=lance?.34:.133,w=lance?.061*craft.width:k==='bodkin'?.012:.034
   for(const s of [-1,1])blade([[a-.01,0],[a-.08,w*s],[a-l,0]],.009,steel)
   shaft(a,a-l,.014,edge,.001)
   if(k==='firearrow')globe(.032,0xff8724,0,0,a)
@@ -112,16 +115,18 @@ function model(k,tier){
   shaft(.17,z-.065,r,oak);wrap(-.092,r*1.12,16)
   shaft(.118,.146,r*1.26,brass);shaft(z+.035,z+.053,r*1.4,brass)
   if(axe){
-   box(.076,.124,.121,iron,0,0,z)
+   shaft(z+.066,z-.062,.064,steel,.058)
+   if(tier===10||tier===13)rod([0,0,z],[0,.158,z-.018],.053,steel,.044,6)
    blade([[z+.038,0],[z-.056,.02],[z-.115,.187],[z+.068,.178],[z+.129,.128],[z+.045,.134]],.046,steel)
    blade([[z-.115,.187],[z-.091,.153],[z+.088,.154],[z+.068,.178],[z-.01,.199]],.047,edge)
    rod([0,0,z],[0,-.156,z-.035],.042,iron,.005)
    for(const s of [-1,1])globe(.015,brass,s*.037,.004,z)
   }else if(club){
-   box(.143,.27,.176,steel,0,0,z)
+   const sides=tier===13?6:tier<=2?7:8
+   rod([0,-.145,z],[0,.145,z],.107,steel,.107,sides)
    for(const s of [-1,1]){
-    box(.172,.042,.205,steel,0,s*.132,z)
-    box(.15,.014,.18,brass,0,s*.078,z)
+    rod([0,s*.108,z],[0,s*.163,z],.113,steel,.127,sides)
+    rod([0,s*.083,z],[0,s*.096,z],.111,edge,.11,sides)
     for(let j=-1;j<=1;j++)globe(.015,brass,s*.071,0,z+j*.05)
    }
   }else{
@@ -160,13 +165,33 @@ function model(k,tier){
   rod([0,.173,-.025],[.034,.248,-.019],.009,twine)
   globe(.015,0xf58122,.034,.248,-.019)
  }
+ // Bark seams, silver fibres and knife-cut lozenges run along the haft.
+ if(ranked&&!['crossbow','knife'].includes(k)){
+  const base=k==='staff'?-.24:k==='spear'?-.64:k==='wand'?-.11:-.16
+  const length=k==='staff'?.75:k==='spear'?1.16:k==='wand'?.14:k==='boardingaxe'?.25:.44
+  const r=k==='staff'?.026:k==='wand'?.013:k==='spear'?.018:k==='waraxe'?.029:.022
+  for(let j=0;j<3;j++){
+   const point=(u,v)=>{
+    const a=2*PI*j/3+v
+    return [r*cos(a),r*sin(a),base-u*length]
+   }
+   const col=tier===14?0xc6c9c6:tier===15?0xbaab81:tier===6?0x504030:hide
+   for(let i=0;i<7;i++){
+    const u=i/7
+    if(tier===15)for(const s of [-1,1])rod(point(u,0),point(u+.054,s*.46),.0018,col,.0012,4)
+    if(tier===14)rod(point(u,.35*sin(i)),point((i+1)/7,.35*sin(i+1)),.0015,col,.0013,4)
+    if(tier===6)rod(point(u,-.26),point(u+.008,.2),.0014,col,.0008,4)
+   }
+  }
+  if(tier<=2)for(let j=0;j<6;j++)shaft(base-length+j*.009,base-length+j*.009+.007,r*1.35,twine)
+ }
  const group=new T.Group()
  group.name=k
  parts.forEach((list,i)=>{
   if(!list.length)return
   const g=mergeGeometries(list)
   const roughness=ranked?(i?surface.metal:surface.wood).roughness:i?.38:.77
-  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:i&&ranked?finishOf(tier).face.metal:i?.53:.025,roughness})
+  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:i&&ranked?craft.face.metal:i?.53:.025,roughness})
   if(ranked)skin(m,i?'iron':'timber',{unit:i?1.6:[2+tier*.14,.55],tone:i?[.87,.86,.89]:[.86,.8,.74],rough:roughness,own:.65})
   const mesh=new T.Mesh(g,m)
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
@@ -193,7 +218,7 @@ export function poseWeapon(group,k,t,pose){
  const hard=pose==='heavy',second=pose==='cut2',high=hard||pose==='cut3'||k==='waraxe'
  const f=T.MathUtils.clamp(t,0,1),wind=T.MathUtils.smoothstep(f,0,.31),pass=T.MathUtils.smoothstep(f,.31,.62),ease=T.MathUtils.smoothstep(f,.62,1)
  if(k==='crossbow')return {right:{at:[2,-1.74,-4.3+sin(PI*f)*(pose==='idle'?0:.6)],turn:[.055,.18,0]},left:{at:[1,-1.97,-7.46],turn:[0,0,-.4]}}
- if(k==='waraxe'||k==='greatsword'||k==='longsword'||k==='shortsword')turn.splice(0,3,...({waraxe:[.96,-.09,-.24],greatsword:[.74,.34,.13],longsword:[.58,.19,.44],shortsword:[.46,.35,-.28]})[k])
+ if(k==='waraxe'||k==='greatsword'||k==='longsword'||k==='shortsword')turn.splice(0,3,...({waraxe:[.96,-.09,-.24],greatsword:[.74,.34,-.72],longsword:[.64,.36,-.74],shortsword:[.55,.35,-.56]})[k])
  let a=at,r=turn
  if(pose==='guard'){a=mix(at,[.72,-.96,-5.82],f);r=mix(turn,[.26,.63,1.31],f)}
  else if(pose==='shove'){a=mix(at,[.3,-.53,-8.6],sin(PI*f));r=[.18,.28,.5]}

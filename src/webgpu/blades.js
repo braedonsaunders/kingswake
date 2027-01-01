@@ -43,7 +43,7 @@ export function swordModel(k,t){
  function profile(u,j,s){
   const d=Math.max(0,(u-tip)/(1-tip)),leaf=t===12||t===5||t===6
   let r=w*(1-(leaf?.37:.22)*u+(leaf?.25*sin(u*PI*1.45-.9):0))*(1-d**(brute?.7:1.16))
-  if(stone)r*=.91+.09*noise(j+s)
+  if(stone)r*=.9+.1*noise(j+s)
   if(t===10&&[9,10,25,39,40].includes(j+s))r*=.64
   if(t===9)r*=1-(j%5)*.046
   return r
@@ -55,9 +55,16 @@ export function swordModel(k,t){
    const m=edge?rim:!band&&[5,11,13].includes(t)?hollow:face
    b.grid(m,1,rows+1,(_,j,i)=>{
     const u=j/rows,[x,y]=section[i+band],r=profile(u,j,s),chip=noise(j+s+side)
-    const dent=stone?.43*chip:t===7?.15*chip:t===10?.23*chip:.02*chip
+    const dent=stone?.64*chip:t===7?.15*chip:t===10?.23*chip:.02*chip
     return [side*h*y*(1+dent)*Math.min(1,(1-u)*8),center(u)+s*x*r,-11-u*(length-11),
      (.82+.15*noise(j+band)+.06*chip)*(j<3?.64:1)*(edge?1.36:!band?.73:1)]
+   },false,side===s)
+  }
+  if(stone)for(let i=0;i<12;i++){
+   const j=Math.floor(rows*(.065+i*.067)),u=j/rows,z=-11-u*(length-11),y=center(u),r=profile(u,j,s)
+   b.grid(i%3===0?rim:face,6,4,(v,n)=>{
+    const a=PI*v,d=n/3
+    return [side*h*(.24+.46*d-.22*sin(d*PI)),y+s*r*(.86-.57*d*sin(a)),z+cos(a)*2.3*d,.54+.48*v]
    },false,side===s)
   }
   if(t===12)for(let n=0;n<3;n++)b.wire(n===1?rim:hollow,Array.from({length:55},(_,j)=>{
@@ -66,12 +73,19 @@ export function swordModel(k,t){
   }),.055,3)
   for(let j=0;j<(knife?4:9);j++){
    const u=.07+j*.078,z=-11-u*(length-11),y=center(u),x=side*h*.61
+   if(t===15&&j%2===0)b.line(hollow,[x,y,z+1],[x,y,z-4],.155,4)
+   if(t===13)b.line(rim,[x,y,z-1],[x*1.55,y+s*w*.4,z-2.7],.13,4)
+   if(t===7)b.line(rim,[x,y,z],[x,y,z-6],.084,4)
    if(t===15||t===13||t===6||t===7){
     const v=t===7||t===6?1.7:1
     b.wire(hollow,[[x,y,z],[x*1.64,y+s*v,z-1.1],[x,y,z-(t===15&&j%2?3.8:2.3)]],.118,4)
    }
+   if(t===9)b.grid(j%2?face:hollow,5,4,(v,i)=>{
+    const r=profile(u,j,s)
+    return [side*h*(.72+.19*sin(v*PI)+.09*i),y+s*v*r*.76,z-i*1.72+v*2,.6+i*.18]
+   },false,side===s)
    if(t===9)b.wire(rim,[[x,y,z-2],[side*h,y+s*w*.33,z-1.2],[x,y+s*w*.77,z]],.18,4)
-   if(t===10||t===5)b.ball(hollow,side*h*.56,y+s*(.13+.3*noise(j)),z,.09,.14+.08*sin(j),.29+.18*cos(j),5)
+   if(t===10||t===5||t===3)b.ball(hollow,side*h*.56,y+s*(.13+.3*noise(j)),z,.09,.14+.08*sin(j),.29+.18*cos(j),5)
   }
  }
  const end=great?30:14
@@ -79,22 +93,23 @@ export function swordModel(k,t){
  for(let i=-9;i<end-1;i+=1.35){
   b.wire(t===6&&i>3?wood:i%4<.6&&i>0?sinew:belt,Array.from({length:15},(_,j)=>{
    const a=j*PI/7
-   return [1.98*sin(a),2.02*cos(a),i+j*.097]
-  }),.72,5)
+   return [1.81*sin(a),1.94*cos(a),i+j*.097]
+  }),.69,5)
  }
  for(const s of [-1,1]){
-  const q=span*(t<=2||t===5?.49:1)
+  const q=span*(t<=2||t===5?.49:t===15?1.15:t===12?.82:1)
   const z=-11
   if(t===1||t===5)b.wire(t===1?sinew:face,[[0,0,z+2,2.45],[0,s*q*.54,z+1,2],[0,s*q,z-4,.33]],1)
   else{
    b.wire(face,[[0,0,z,2.42],[0,s*q*.45,z+sweep*.18,1.55],[0,s*q*.84,z+sweep*.73,brute?2.44:1.04],[0,s*q,z+sweep,brute?1.8:.53]],1,brute?5:10)
+   if(t===15)b.wire(hollow,[[0,s*q*.28,z,1.05],[0,s*q*.42,z-5,.67],[0,s*q*.28,z-11,.04]])
    if([2,7,9,10,12,15].includes(t))b.wire(t===2?face:rim,[[0,s*q*.57,z+1,1.32],[0,s*q*.75,z-2,.85],[0,s*q*.84,z-6,.05]])
    if(t===3||t===8||t===11)b.ball(rim,0,s*q,z+sweep,1.2)
   }
   if(t===1||t===2)for(let i=0;i<4;i++)b.line(sinew,[s*1.42,-3,-14-i],[s*1.45,3,-10-i],.48)
-  if(t===6||t===12)b.line(hollow,[s*1.9,0,z],[s*1.43,q*.54,z+1],.2)
+  if(t===6||t===12)b.line(hollow,[1.9,0,z],[1.43,s*q*.54,z+sweep*.19],.2)
  }
- if(sabre)b.wire(face,[[0,span*.9,-11+sweep,1.1],[0,12,1,.98],[0,9,10,.78],[0,0,end,1.44]])
+ if(sabre)b.wire(face,[[0,span*(t<=2||t===5?.43:.86),-11+(t===1||t===5?-3:sweep*.75),1.1],[0,12,1,.98],[0,9,10,.78],[0,0,end,1.44]])
  if(brute||stone)b.wire(face,[[0,0,end-2,2.9],[0,0,end+2,4],[0,0,end+6,.28]],1,5)
  else{
   b.ball(face,0,0,end+1,1.96,3.78,3.78,16)
