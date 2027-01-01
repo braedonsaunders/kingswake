@@ -20,6 +20,15 @@ const work={
  vesk:[[6,-3.25],0xb28969,0x795637,0xcb9d6a],
  krell:[[-3.5,1.75],0xb9a383,0x634d3c,0xa2774b]
 }
+// The bell road at the abbey, the customs street, the crown market,
+// the hill fort and the clinker wash from the forge.
+const highStreet={
+ saint:[[-2.375,-3],0xe0d5c6],
+ elm:[[4.75,3.25],0xd2c2a8],
+ salt:[[-2.25,-3.625],0xead5ac],
+ rook:[[2.75,4.875],0xa29b94],
+ ash:[[-2.125,3.75],0xb57c60]
+}
 export function bond([x,y]){return [x,y,x,y,x,y,x,y]}
 export const laidBy=id=>bond(work[id][0])
 
@@ -203,10 +212,9 @@ export function roadbed(b,p,town,stage){
  const kerb=[2.75,-5.5],walk=[2.625,-3.25]
  const abbey=town.port.kind==='abbey'&&main==='human'
  const royal=town.port.id==='salt'
- const middle=royal?[-2.25,-3.625]:abbey?[-2.375,-3]:town.port.id==='elm'?[4.75,3.25]:[3.625,4.25]
  if(!stage){
-  const [pattern,tint]=work[main]
-  course(-2.48,2.48,D,-D,main==='human'?middle:pattern,main==='human'?abbey?0xe0d5c6:royal?0xead5ac:0xd2c2a8:tint)
+  const [pattern,tint]=main==='human'?highStreet[town.port.id]||[[3.625,4.25],0xd2c2a8]:work[main]
+  course(-2.48,2.48,D,-D,pattern,tint)
  }
  for(const f of sides){
   const id=side(f),style=x=>work[quarter(town.port,p.x+axis(0)+f*x,p.z)]
@@ -246,6 +254,25 @@ export function roadbed(b,p,town,stage){
    }
    continue
   }
+  // The Pine-Reach fort lays replaceable pine slats over the
+  // drain. At the forge, perforated iron trays catch stray clinker.
+  if(town.port.id==='rook'||town.port.id==='ash'){
+   const fort=town.port.id==='rook'
+   for(let z=D-.12;z>-D+1.49;z-=fort?3.74:5.44){
+    for(const x of [2.79,3.11])strip(x-.024,x+.024,z,z-1.4,'dressed',0x423830,.014)
+    for(let j=0;j<10;j++){
+     const t=z-.14*j
+     if(fort){
+      const x=f*2.753,r=f*3.141
+      b.face('boardwood',j%4?0x7d593d:0x99734c,point(min(x,r),t,.022),point(Math.max(x,r),t,.022),
+       point(Math.max(x,r),t-.112,.022),point(min(x,r),t-.112,.022))
+     }else{
+      strip(2.76,3.13,t,t-.06,'dressed',0x48372e,.022)
+      strip(2.921,2.967,t-.06,t-.14,'dressed',0x8c5932,.019)
+     }
+    }
+   }
+  }
   if(royal){
    // A wave of blue slate and gold stone set into the brick edging.
    for(const x of [3.88,7.92]){
@@ -261,7 +288,7 @@ export function roadbed(b,p,town,stage){
   }
   if(!crown)layWalk(b,id,point,f,D,rng,false,sections)
   // Iron combs catch the straw. Leave the bed visible between teeth.
-  for(let z=D-1-rng()*2;z>-D+1;z-=5+rng()*5){
+  if(town.port.id!=='rook'&&town.port.id!=='ash')for(let z=D-1-rng()*2;z>-D+1;z-=5+rng()*5){
    strip(2.78,3.12,z+.35,z-.35,'dressed',0x211c18,-.024)
    for(let i=-4;i<=4;i++)strip(2.77,3.11,z+i*.075+.018,z+i*.075-.018,'dressed',0x6e5946,.002)
    for(const u of [2.77,3.11])strip(u-.022,u+.022,z+.36,z-.36,'dressed',0x503f32,.008)

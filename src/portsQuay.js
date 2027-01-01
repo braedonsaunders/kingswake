@@ -182,7 +182,14 @@ export function deck(b,p,stage,town){
   // The road meets the last horizontal tread. Registering the buried
   // inclined backing here as well cuts a trench beyond the last riser.
   const bed=timber?'oak':type==='trail'?'stone':'pave'
-  if(!paved)b.face(bed,timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
+  if(bridge&&town.port.id==='cairn'){
+   // The granite spine of Hammer Point ends on two narrow bridges.
+   // Leave the last few metres in the rougher country bond.
+   const course=(u,v,pattern)=>b.face('street',0xc1b8ab,[-x,h*u/d,z-u],[x,h*u/d,z-u],
+    [x,h*v/d,z-v],[-x,h*v/d,z-v],1,pattern)
+   course(0,d-3,laidBy('dwarf'))
+   course(d-3,d,bond([0,p.x]))
+  }else if(!paved)b.face(bed,timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
   if(bridge){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){
