@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
 import {World} from './sailors.js'
+import {dens} from '../shared/greatBeasts.js'
+import {tickJobs} from '../server/jobs.js'
 import {townJobs} from '../shared/townJobs.js'
 import {readJob,emptyJobs,allBranches,stepTarget,optionBlock} from '../shared/jobs.js'
 
@@ -23,7 +25,17 @@ test('every town job can be accepted and finished at its speakers and landmarks'
   visit(readJob(id,book))
   act('accept')
   assert.ok(book.open[id],id)
-  for(const choice of path){
+  const choices=path.values()
+  for(let i=0;i<20&&book.open[id];i++){
+   const entry=readJob(id,book)
+   if(entry.step.do==='find'){visit(entry);act('step');continue}
+   if(entry.step.do==='slay'){
+    visit(entry)
+    p.gifts={[dens[entry.step.beast].gift]:{at:w.time}}
+    tickJobs(world)
+    continue
+   }
+   const choice=choices.next().value
    const e=readJob(id,book),opt=e.step.options[choice]
    visit(e)
    const site=e.step.site

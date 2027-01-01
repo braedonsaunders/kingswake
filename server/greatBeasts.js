@@ -2,7 +2,8 @@ import {fogAt} from '../shared/fog.js'
 import {bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
 import {putFighter} from './jobs.js'
-import {timber,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {reward} from './goods.js'
+import {timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -17,8 +18,10 @@ const fire=(game,p)=>p.tool==='lantern'||nearWarmFire(game.w,p)||game.w.fields?.
 function wake(game,den,i){
  const a=dens[den],kind=i?'wolf':a.kind||den,s=animalSpec(kind),group='den:'+den,id=group+'/'+i
  const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
- const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:1,
+ const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:a.scale||1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+ if(a.wood){e.yaw=Math.PI/2;e.sit=true}
+ if(a===cut&&!game.w.denWounds?.[id])game.w.quarry={blocks:[]}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
@@ -38,11 +41,11 @@ export function surveyDens(game,players){
   if(!e&&(!local.length||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
   const season=a.water?!bearingIce(game.t,a.x,a.z):a.fog?isNight(now)&&fogAt(now,a.x,a.z).inside>.42:a.rare?isNight(now)&&Math.floor(now/2400)%3===0:dark
-  const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
+  const wanted=season&&(!a.wood||wildGround(w,a))&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
-  }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
+  }else if(e.hp<=0?now>e.fell+2:!wanted&&(a.wood||!e.target||!dark)){
    for(const o of Object.values(hunt.animals))if(o.den===kind){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -61,6 +64,10 @@ export function bloodKill(game,e,p){
  for(const id of ids){
   const o=world.active.get(id)
   if(!o||remembered(o,e.den))continue
+  if(den===cut){
+   reward(world,o,{ore:8,bar:3,stone:12})
+   world.msg('Good iron and twelve blocks of granite.','success',id)
+  }
   ;(o.gifts??={})[key]={at:w.time}
   o.blood=key;o.untilBlood=0;o.breath=100
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
@@ -127,7 +134,17 @@ function focus(e,players,home){
  return foe
 }
 
-export function hideDamage(e,p,n,now){
+export function hideDamage(e,p,n,now,kind){
+ if(e.kind==='quarrywarden'){
+  if(kind==='pierce'){delete e.bleed;return 1}
+  const dry=e.dry>now,heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'||kind==='smash'
+  e.plates??=0
+  if(heavy&&e.plates<4){
+   e.plates++;e.split=now
+   return round(n*(dry?1.32:.64))
+  }
+  return round(n*(.17+e.plates*.19)*(dry?1.62:1))
+ }
  if(!dens[e.den].gift)return n
  if(e.kind==='irontusk'){
   const front=cos(heading(e,p)-e.yaw)>.52
@@ -159,10 +176,12 @@ export function breakTimber(game,e){
 
 // Movement, lock, hit tests, parries and recovery belong to the ordinary
 // hunt. The den decides who has the next opening and how long to wait for it.
-export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
+export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish}){
  if(!e.hp)return
  const now=game.w.time,home=dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
+ if(home.wood&&!wildGround(game.w,home)){calm(e);return}
+ if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
  if(e.stun>now)return
  if(home.water){
   const boat=game.w.skiffs?.[e.tow]
@@ -174,14 +193,18 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   }
   if(e.tow){delete e.tow;e.next=now+5}
  }
- const p=e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
+ const sleeping=e.kind==='barkback'&&!isNight(now)
+ const p=sleeping?null:e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
  if(e.index&&(!chief?.hp||e.flee>now)){
   if(distance(e,home)<home.r)stride(game,e,heading(chief||home,e),.61)
   return
  }
  if(!p||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
-  if(distance(e,home)>2)stride(game,e,heading(e,home),.34)
+  if(home.wood){
+   e.sit=sleeping||distance(e,home)<1.6||!stride(game,e,heading(e,home),s.run*.1)
+   delete e.aim
+  }else if(distance(e,home)>2)stride(game,e,heading(e,home),.34)
   return
  }
  const d=distance(e,p),a=heading(e,p)
@@ -195,6 +218,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
+  if(home===cut&&(e.move==='heave'||e.move==='rockfall'))return moveStone(game,e,p,players,refs,finish)
   if(home.water&&p.row&&now>=e.launch&&d<3.8){
    e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=0
    e.yaw=heading(e,home)
@@ -210,6 +234,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   if(!e.index)game.msg(home.hint,'',p.id)
  }
  e.target=p.id
+ if(home.wood)e.sit=false
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}
  e.warn=0;e.calmness=0
  if(!e.index){
@@ -226,7 +251,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  const face=cos(heading(p,e)-p.yaw)>-.25
  const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
  if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
-  if(home.water)return
+  if(home.water||home.wood)return
   return circle(game,e,a,d,e.index?6:4.7,stride)
  }
  const bull=e.kind==='irontusk'
@@ -238,14 +263,56 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  // After a spring she comes in on foot. Otherwise circling back to
  // four metres makes every exchange another leap against a standing guard.
  const far=bull?3:home.pack&&e.move==='bound'?6:2.58
- const move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
- if(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
+ let move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3]
+ if(home===cut){
+  const q=game.w.quarry
+  const collapse=!q.fell&&(e.stage||q.blocks.length>=2)
+  const throwing=d>5&&!q.fell&&q.blocks.length<5
+  if((collapse||throwing)&&distance(e,home)>1.48&&d>4){
+   return stride(game,e,heading(e,home),.165)
+  }
+  move=collapse&&distance(e,home)<1.5?'rockfall':throwing?'heave':e.beat%2?'quake':'scythe'
+  if(move==='rockfall')e.yaw=-Math.PI/2
+ }
+ const m=attacks[move]
+ if(move!=='rockfall'&&(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
- e.yaw=a;e.move=move;e.beat++
+ if(move!=='rockfall')e.yaw=a
+ e.move=move;e.beat++
  e.launch=now+m.wind
  e.duration=m.wind+(m.speed?max(0,d-m.reach)/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
+}
+
+// Give up the aim well before the throw. A second hunter can see the
+// same landing spot. Cover protects even a hunter within the impact radius.
+function moveStone(game,e,p,players,refs,finish){
+ const {w,t}=game,now=w.time,m=attacks[e.move],q=w.quarry,fall=e.move==='rockfall'
+ if(!fall&&!e.aim){
+  e.yaw=heading(e,p)
+  if(e.wind-now<=m.lock)e.aim={x:p.x,z:p.z,y:t.height(p.x,p.z)}
+ }
+ if(now<e.wind)return
+ const at=fall?{x:wall.x+6,z:wall.z}:e.aim
+ let hit=false
+ for(const o of players){
+  const inside=fall?Math.abs(o.z-at.z)<5.6&&Math.abs(o.x-at.x)<6:distance(o,at)<2.17
+  if(!inside||Math.abs(o.y-t.height(at.x,at.z))>2.6||!refs.visible(game,e,o))continue
+  refs.defend(game,o,e,m.damage,'crush')
+  refs.stance(game,o).pause=now+.7
+  hit=true
+ }
+ if(fall){
+  q.fell=now
+  for(let j=-2;j<=2;j++){
+   const x=wall.x+7+Math.sin(j*11)*1.6,z=wall.z+j*2.25
+   q.blocks.push({x,y:t.height(x,z),z})
+  }
+ }else if(at.y>.2&&distance(at,e)>2.7)q.blocks.push(at)
+ game.world.emit({type:'shoreHit',sound:'stomp',at:{...at,y:t.height(at.x,at.z)}})
+ delete e.aim
+ finish(game,e,hit)
 }

@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {clearing} from './huntSites.mjs'
+import {surveyDens} from '../server/greatBeasts.js'
 import {hitAnimal} from '../server/hunt.js'
 import {dens,awake} from '../shared/greatBeasts.js'
 import {stepTarget,readJob} from '../shared/jobs.js'
@@ -253,4 +254,65 @@ test('a snapper takes a canoe under the shell, pulls it and releases it',()=>{
  }
  assert.ok(pulled&&b.z<den.z+4)
  assert.ok(!beast().tow)
+})
+
+test('the quarry keeps split plates, shares its iron and skin, then receives the next company',()=>{
+ const {world,w,game,e,team:[p,q],tick,beast,add}=hunters('quarrywarden',2,500)
+ const hit=(kind,n=43)=>game.hit(e,p.travel,n,kind,{x:e.x,y:e.y+1.3,z:e.z})
+ hit('pierce')
+ assert.equal(e.hp,e.maxHp-1)
+ p.tool='maul';hit('cut')
+ assert.equal(e.plates,1)
+ w.province.fields=[{id:11,by:p.id,x:e.x,y:e.y,z:e.z,k:'firepot',land:w.time,until:w.time+6}]
+ tick(2)
+ assert.ok(e.dry>w.time)
+ hit('heavy')
+ const hp=e.hp,at=p.travel,other=q.travel
+ p.travel=q.travel=null;tick(10)
+ assert.ok(!beast())
+ p.travel=at;q.travel=other;tick(8)
+ const back=beast()
+ assert.equal(back.hp,hp);assert.equal(back.plates,2)
+ hitAnimal(game,back,q.travel,10)
+ hitAnimal(game,back,p.travel,back.hp)
+ for(const o of [p,q]){
+  assert.ok(o.goods.stone>=12&&o.goods.ore>=8&&o.gifts.stoneskin)
+  world.action(o,{type:'blood',hold:true})
+  assert.ok(awake(o,'stoneskin',w.time))
+ }
+ tick(130)
+ assert.ok(!beast())
+ add('later');tick(8)
+ assert.ok(beast()?.hp&&!beast().plates)
+})
+
+test('a committed throw misses a sidestep, leaves solid cover and cannot follow the hunter',async()=>{
+ const {granite}=await import('../shared/greatBeasts.js')
+ const {visible}=await import('../server/combat.js')
+ const {e,team:[p],game,w,tick}=hunters('quarrywarden',1,500)
+ const q=p.travel
+ for(let i=0;i<70&&!e.aim;i++)tick()
+ assert.equal(e.move,'heave')
+ assert.ok(e.wind-w.time>1.1)
+ tick();q.x+=3.5
+ tick(16)
+ assert.equal(p.hp,100)
+ const [b]=game.w.quarry.blocks
+ assert.ok(granite(game.w,b.x,b.z,.28))
+ Object.assign(q,{x:b.x,y:b.y,z:b.z+1.7})
+ assert.equal(visible(game,e,q),false)
+})
+
+test('claims put the cut out of play and barkbacks go to sleep at sunrise',()=>{
+ const {game,e,tick,beast}=hunters('quarrywarden',1,550)
+ game.w.holds=[{x:e.x+399,z:e.z}]
+ surveyDens(game,[...game.active.values()])
+ assert.ok(!beast())
+ game.w.holds=[]
+ game.w.builds.push({x:e.x+4,z:e.z,kind:'cottage',done:true,y:e.y})
+ tick(7);assert.ok(!beast())
+ const b=hunters('barkback',1,550)
+ assert.ok(b.e.sit&&!b.e.target)
+ b.w.time=1650;b.tick(3);assert.ok(b.e.target)
+ b.w.time=2450;b.tick(3);assert.ok(!b.e.target&&b.e.sit)
 })

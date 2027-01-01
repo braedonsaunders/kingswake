@@ -36,6 +36,7 @@ export const threats=v=>Object.values(v?.tracks||{}).filter(e=>e.hp>0&&e.target)
 export function butcher(kind,knife=false){
  const spec=animalSpec(kind)
  if(!spec)return {}
+ if(spec.goods)return {...spec.goods}
  const {meat,hide,pelt,furs,skin:own}=spec,goods={}
  if(meat)goods.meat=meat
  const [skin,n]=own||(hide?['hide',hide]:pelt?['pelt',pelt]:['furs',furs])

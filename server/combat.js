@@ -31,6 +31,7 @@ import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens} from '../shared/greatBeasts.js'
+import {awake} from '../shared/greatBeasts.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -203,7 +204,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time)
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,kind)
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -576,6 +577,7 @@ function defend(game,p,e,damage,move,from=e){
   if(p.safe>game.w.time)return
   if(move==='shove'&&!steady(p))p.stagger=now+.48
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
+  if((e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now))damage*=.16
   const protection=1-soak(p,e.beast?'bite':damageKind(move))
   const pierce=e.danger==='blade'?(move==='thrust'?.75:e.lastStand?.52:.31):
     e.danger==='axe'?(move==='crush'||e.lastStand?.42:.2):

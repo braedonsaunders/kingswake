@@ -1,5 +1,5 @@
 import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
-import {dens,timber,awake} from '../shared/greatBeasts.js'
+import {granite,dens,timber,awake} from '../shared/greatBeasts.js'
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
 import {leaveLoot} from './loot.js'
 import {beside,hitBy,wounded} from './together.js'
@@ -140,7 +140,7 @@ export function hitAnimal(game,e,p,n,knife=false){
   onJobHuntKill(game.world,p,e)
  }
  if(e.den){
-  if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage}
+  if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry}
   if(e.hp&&!e.target){e.target=p.id;e.next=now+.5}
   return
  }
@@ -204,7 +204,7 @@ function stride(game,e,yaw,amount,straight=false){
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.water?-.44:perchHeight(t,h,x,z)
   if(h.water?t.height(x,z)>-.65:abs(y-e.y)>.66||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
-  if(e.den&&(timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
+  if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
@@ -407,7 +407,7 @@ function fleeLog(e,h,foe){
  }
 }
 function respond(game,e,players,refs,pack){
- if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm})
+ if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(e.placeAnimal)return respondPlace(game,e,players)
  const {hunt,w}=game,now=w.time,s=animalSpec(e.kind),h=hunt.herds.get(e.id)
  if(!h||e.hp<=0)return
