@@ -307,14 +307,14 @@ const roadPts=[]
 if(westElm){for(let i=0;i<westElm[3].length;i+=2)roadPts.push([westElm[3][i],westElm[3][i+1]])}
 
 const trips={
- 'west-market':{
-  label:'Still Water market',
+ ...Object.fromEntries(Object.entries({west:'Still Water',oak:'Sylhaven',drift:'Lungehold',bell:'Lothalen',cairn:'Hammer Point'}).map(([port,name])=>[port+'-market',{
+  label:name+' market',
   setup({world,p,w,ashore}){
    w.time=660;p.shipless=false;p.ship.active=false
-   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id===port))
    const s=d.world(0,-12)
    ashore(s.x,s.z,d.ground(s.x,s.z),d.yaw)
-   p.district='west'
+   p.district=port
   },
   async run(v,secs){
    const {page}=v
@@ -329,7 +329,7 @@ const trips={
     }
    }finally{await page.keyboard.up('KeyW')}
   }
- },
+ }])),
  'sail-harbour':{
   label:'Sailing out of Still Water harbour',
   setup({world,p,w}){
@@ -590,7 +590,9 @@ trips['horse-road']={...trips['buggy-road'],label:'Road on horseback',setup:ctx=
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
+ const started=performance.now()
  const v=await voyage('frames-'+id,t.setup,{width:W,height:H,dpr:1,quality:QUALITY,init:instrInit,nativeFrames:NATIVE,headed:HEADED})
+ const startMs=Math.round(performance.now()-started)
  const {page}=v
  const extraErrors=[]
  const safeErrRe=/\[[^\]]+\]\s*(?:[A-Z]\w*Error|Error)\b/
@@ -661,7 +663,7 @@ async function runTrip(id){
   for(const [name,count] of data.safeSeen||[])addErr(`[safe:${name}] failed ${count}x`)
   const realErrors=[...errSet]
   return {
-   id,label:t.label,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
+   id,label:t.label,startMs,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
    frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSamples:data.gpuMs,gpuSupported:data.gpuSupported,
    over25:frames.filter(f=>f.frameMs>25).length,over33,over50,
    calls:statsOf(calls),tris:statsOf(tris),
