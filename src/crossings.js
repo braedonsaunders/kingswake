@@ -10,11 +10,29 @@ import {makePerson} from './people.js'
 import {dyed,wear} from './figures.js'
 import {outfit} from './wardrobe.js'
 
-const {sin,cos,min,max}=Math
+const {sin,cos,min,max,PI}=Math
 function hull(broken){
  const b=new Mason()
  if(broken){
-  openBoat(b,{L:13,B:3.8,D:1,F:1.31,rise:.85,stern:.83,strakes:12,paint:0x3c5460,trim:0xbb8546,ribs:.63})
+  const {at}=openBoat(b,{wreck:true,L:13,B:3.8,D:1,F:1.31,rise:.85,stern:.83,strakes:12,paint:0x3c5460,trim:0xbb8546,ribs:.63})
+  // Weed hangs from stranded seams, with broken planks above the waterline.
+  const r=seeded(263)
+  for(const s of [-1,1]){
+   for(let j=0;j<14;j++){
+    const t=r()*1.72-.84,u=.75+r()*.23
+    for(let k=0;k<6;k++){
+     const [x,y,a]=at(s,t+k*.009,u,.035),h=.14+r()*.65,c=[0x565121,0x424d25,0x777238][k%3]
+     const w=.023+r()*.063
+     const leaf=(q,v)=>[x+s*(.073*sin(q*PI)+.083*q),y-h*q,a+v*w*(1-q*.92)+q*.085+.044*sin(q*8+j)]
+     for(let l=0;l<4;l++)b.face('flag',c,leaf(l/4,0),leaf(l/4,1),leaf((l+1)/4,1),leaf((l+1)/4,0))
+    }
+   }
+   for(let i=0;i<7;i++){
+    const t=-.79+i*.24,u=.83+i%3*.047
+    const [x,y,z]=at(s,t,u,.04)
+    b.tube('oak',0x796247,[[x,y,z],[x+s*.147,y+.035,z+.53],[x+s*.29,y-.16+r()*.39,z+.91]],a=>.079-.073*a,5)
+   }
+  }
   b.tube('oak',0x61492e,[[0,.1,-1],[.3,4.6,-1],[.45,5.35,-1.26]], i=>[.21,.14,.03][i*2],10)
   b.tube('oak',0x655035,[[-2,3.42,-1],[.27,4.18,-1],[3,5.14,-1]],.093)
   for(let i=0;i<17;i++){
@@ -85,7 +103,7 @@ export function boatyard(){
   return {root,boats,dispose(){root.removeFromParent();dispose(root)}}
  }
 }
-export function updateCrossing({vis,m},at,t,wave,sample){
+export function updateCrossing({vis,m},at,t,wave,sample,eye){
  const hulk=m.kind==='hulk',age=t-m.t0
  for(const [i,{craft,reeds,actor,seed}] of vis.boats.entries()){
   const q=hulk?at:puntAt(m,t,i),y=sample(wave,q.x,q.z),a=t*.91+seed
@@ -105,8 +123,12 @@ export function updateCrossing({vis,m},at,t,wave,sample){
    g.position.set(afloat?hulk?2.41:1.48:1.14,afloat?y-craft.position.y-1.14-dive:1.55,afloat?0:1).applyAxisAngle(T.Object3D.DEFAULT_UP,-q.yaw)
    g.position.add(craft.position)
    g.rotation.y=-q.yaw+(afloat?1.42:-1.42)
-   b.chest.rotation.x=.28+.27*sin(a*2)
-   for(const s of [-1,1])b['arm'+s].rotation.x=.94+.43*sin(2*a+s)
+   if(eye&&m.state==='acted'){
+    const f=min(1,max(0,(t-m.actAt)*1.6)),angle=Math.atan2(g.position.x-eye.x,g.position.z-eye.z)-g.rotation.y
+    g.rotation.y+=Math.atan2(sin(angle),cos(angle))*f
+   }
+   b.chest.rotation.x=m.state==='acted'?.07:.28+.27*sin(a*2)
+   for(const s of [-1,1])b['arm'+s].rotation.x=m.state==='acted'?.38+.15*sin(a+s):.94+.43*sin(2*a+s)
    continue
   }
   g.position.set(0,reeds?.135:.3,.62).applyQuaternion(craft.quaternion).add(craft.position)

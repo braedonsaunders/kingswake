@@ -1158,7 +1158,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    else e.m=m
    if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
-   if(crossings[m.kind])updateCrossing(e,at,t,wave,sampleWave)
+   if(crossings[m.kind])updateCrossing(e,at,t,wave,sampleWave,eye)
    else if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)
    else if(oddities[m.kind]){
     updateOddity(e,at,t,wave,g)

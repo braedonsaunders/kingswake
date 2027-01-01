@@ -11,7 +11,7 @@ import * as T from 'three'
 import {flock} from './gulls.js'
 import {instanced} from './props.js'
 import {lotAt,lotEdge} from '../shared/farmland.js'
-import {makeBeast,dressBeasts} from './beasts.js'
+import {makeBeast,dressBeasts,warmEyes} from './beasts.js'
 import {flies,floats,passage,passing} from '../shared/flush.js'
 import {makeHeron,makeEagle,warmBirds} from './wildfowl.js'
 import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
@@ -95,7 +95,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const watch=burntWatch(root,chart,palette)
- warmBirds(root)
+ warmBirds(root);warmEyes(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
  // A basking log is often the first oak and moss outside town. Draw
@@ -172,7 +172,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
   const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
-  const y=level+wave+(h.kind==='marshdrake'?-.406+(e.running?.12:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=level+wave+(h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(e.phase!==a.phase&&wet){
    const landed=a.phase==='land'
    a.phase=e.phase
@@ -198,6 +198,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
+  if(h.kind==='marshdrake'&&d<38&&e.hp>0&&(e.wind||warning||e.running)&&clock>=(a.boil||0)){
+   a.boil=clock+.137
+   const f=sin(a.yaw),back=cos(a.yaw)
+   for(const k of [-.48,.65,1.38])g.ripple?.(x+k*f,z-k*back,k>1?1.02:1.45,{shade:true})
+   for(const side of [-1,1]){
+    const k=1.22+.52*sin(clock*9+side),drift=side*(.39+.15*cos(clock*17))
+    g.ripple?.(x+k*f+drift*back,z-k*back+drift*f,.32+.073*sin(clock*26),{wet:1.31})
+   }
+  }
   const {swung}=actorAction(a,e,clock)
   const swing=swung?fraction(1-(clock-swung)/.48):0
   const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
