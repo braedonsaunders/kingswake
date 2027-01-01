@@ -187,7 +187,6 @@ export function shotAt(world,firer,x,z){
   b.shy=w.time+6;b.angry=w.time+420
   if(heave(world,o.id,d<3?130:100,d<3?'hit':'shot',p.id)){
    tell(world,p,d<3?'The '+o.name+' is hit. She stills her paddles, and the guards turn out':'A shot across her bow. The '+o.name+' stills her paddles','toll')
-   if(d<3)wanted(world,p,1,'galley')
   }
   return
  }
@@ -210,7 +209,7 @@ function wound(world,firer,s,ball){
  const id=s.ship.id,b=page(w,id);if(!(b.mend>w.time))Object.assign(b,{hurt:0,wheel:0,white:0})
  b.side=toShip(s,ball.x,ball.z).x>0?1:-1;b.hurt=min(400,(b.hurt||0)+ball.dmg);b.mend=w.time+mended;if(s.port)return
  if(!b.wheel&&b.hurt>=wheelGone){b.wheel=b.mend;b.until=max(b.until||0,b.wheel);say(world,id,'wheel',{by:p.id});tell(world,p,'Her paddle wheel is matchwood  ·  The '+s.ship.name+' is not going anywhere','success')}
- if(!b.white&&b.hurt>=givesIn){b.white=b.mend;say(world,id,'white',{by:p.id});tell(world,p,'A tablecloth goes up the pole  ·  The '+s.ship.name+' gives in','success');lower(world,id);wanted(world,p,2,'galley')}
+ if(!b.white&&b.hurt>=givesIn){b.white=b.mend;say(world,id,'white',{by:p.id});tell(world,p,'A tablecloth goes up the pole  ·  The '+s.ship.name+' gives in','success');lower(world,id)}
  // The Line keeps a cutter for this. It has a long way to come.
  b.sent??={by:p.id,at:w.time+80}
 }

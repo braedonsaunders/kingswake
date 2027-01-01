@@ -70,7 +70,7 @@ test('At 50 knots the packet sinks a rowing boat, loses speed and can come back 
  const v=w.w.province,d=v.damageAtSea[b.key]
  assert.ok(d.sunk!=null&&v.loot.at(-1).wet)
  assert.ok(s.hp<s.rating&&s.speed>15&&s.speed<25.72)
- assert.equal(p.justice.level,3);assert.ok(Object.values(p.standing).some(n=>n<0))
+ assert.ok(!p.justice?.level&&!p.justice?.fine);assert.ok(!Object.values(p.standing).some(n=>n<0))
  w.w.time+=8;tickWrecks(w);assert.ok(!d.rescued)
  Object.assign(s,survivors(d,w.w.time),{speed:0,sway:0})
  tickWrecks(w);assert.equal(d.rescued,2)
@@ -115,10 +115,11 @@ test('a scrape on a civilian boat costs no standing and cannot hide a shot',()=>
   }
   assert.ok(!w.w.province.damageAtSea?.test)
   damageBoat(w,p,{s:b,x:b.x,z:b.z},3)
-  assert.equal(p.justice.charge,'piracy',type)
+  if(type==='moored'||!b.crew)assert.ok(!p.justice?.level,type)
+  else assert.equal(p.justice.charge,'piracy',type)
  }
 })
-test('three separate damaging hits in a minute on the same boat count as ramming',()=>{
+test('even repeated collisions do damage without creating a warrant',()=>{
  const w=new World(),p=w.add('captain','Captain'),s=p.ship
  const bump=(time,key)=>{
   w.w.time=time
@@ -130,7 +131,8 @@ test('three separate damaging hits in a minute on the same boat count as ramming
  bump(10,'a');bump(18,'b');bump(36,'a');bump(37,'a');bump(71,'a')
  assert.ok(!p.justice?.level)
  bump(85,'a')
- assert.equal(p.justice.charge,'piracy')
+ assert.ok(w.w.province.damageAtSea.a.damage>0)
+ assert.ok(!p.justice?.level&&!p.justice?.fine)
 })
 test('a Tern leaving Still Water can scrape a canoe without drawing guns or a cutter',()=>{
  const w=new World(),p=w.add('first','First'),s=p.ship

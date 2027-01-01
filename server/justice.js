@@ -16,7 +16,6 @@ import {muster,reinforce,ride} from './relief.js'
 import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
-import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant,escalate} from './reputation.js'
 import {leaveLoot} from './loot.js'
 import {soak} from '../shared/armour.js'
@@ -24,7 +23,7 @@ import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {DAY} from '../shared/holds.js'
-import {armed,heft,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
@@ -332,10 +331,11 @@ export function brandish(w,p,bow){
  station(w,d).alarm={at:point(p.travel),kind:isGun(p.tool)?'shot':'blow'}
  if(p.justice?.level)return
  const now=w.w.time,j=startWarning(w,p,d,now)
- if(j.lastSwing>now-4.5)charge(w,p,d,'threat')
+ if(!bow&&j.lastSwing>now-4.5)charge(w,p,d,'threat')
  else{
-  j.lastSwing=now;j.shock=now+2.7
-  j.heat=max(j.heat||0,watches[j.port].patience*.57)
+  if(!bow)j.lastSwing=now
+  j.shock=now+2.7
+  if(!bow)j.heat=max(j.heat||0,watches[j.port].patience*.57)
   callWatch(w,p,'warn',isGun(p.tool)?'I said stow it. I won’t ask again.':bow?'Loose another arrow and I’ll have you in irons!':'One more swing and you’ll answer to the watch!')
  }
 }
@@ -911,7 +911,6 @@ export function justiceEvent(w,msg){
    const how=shotNear(post,msg.at,msg.yaw,msg.far)
    if(!how)continue
    post.alarm={at:msg.at,kind:'shot'}
-   if(how==='past')charge(w,p,post.d,'resist')
    if(p.justice?.level)pointTo(post,p,msg.at,w.w.time)
   }
  }
@@ -932,7 +931,8 @@ export function justiceEvent(w,msg){
   if(msg.kind==='ram')return {...msg,wound:t.wound,n:0,fatal:false}
   return
  }
- charge(w,p,d,'resist')
+ const answer=msg.kind!=='ram'&&!(t.target===p.id&&!p.justice?.level)
+ if(answer)charge(w,p,d,'resist')
  const breaks=msg.gun||['counter','heavy','smash','head','ram'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
@@ -971,45 +971,17 @@ export function justiceEvent(w,msg){
   }
  }
  if(breaks||msg.kind==='break'){t.stun=max(t.stun||0,now+.82);t.wind=0}
- if(t.hp)callWatch(w,p,'hit')
+ if(answer&&t.hp)callWatch(w,p,'hit')
  if(!t.hp){
   leaveLoot(w,t);t.down=now;standDown(t)
+  if(!answer)return msg
   callWatch(w,p,'fallen','Watchman down! Bring a litter!')
   p.justice.fallen=(p.justice.fallen||0)+1;escalate(w,p)
  }
  return msg
 }
-// An axe, a mallet or a spade does for a person what it does for a pine. Finds
-// whoever is standing in front of the swing. True when it has found somebody.
-export function strikeBody(w,p){
- const q=p.travel,now=w.w.time
- if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
- const d=jurisdiction(w,q)||[...w.watch.posts.values()].find(post=>post.guards.some(g=>g.hp&&distance(g,q)<4))?.d
- // Somebody at work beside a friend is at work, whatever the friend stands in
- // front of. Only a weapon is ever meant for them.
- const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t)&&!t.roadParty&&(!t.friend||t.foe))]
- let best,score=0
- for(const t of list){
-  const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)
-  if(gap(q,t)>edgeOf(p.tool,p)||abs(t.y-q.y)>1.5||front<(r<.8?.1:.66)||d&&!clear(d,q,t))continue
-  const v=front*2-r;if(!best||v>score){best=t;score=v}
- }
- if(!best)return false
- w.cool.set(p.id,now+.5)
- w.emit({type:'swing',id:p.id,tool:p.tool})
- if(d)station(w,d).alarm={at:point(q),kind:'blow'}
- if(!best.id){harm(w,p,best,heft[p.tool],d,list,clear);return true}
- charge(w,p,d,'resist')
- const n=heft[p.tool],at=point(best,1.27)
- const event=kind=>w.emit({type:'combat',shore:true,kind,n:kind==='deflect'?0:n,id:p.id,enemy:best.id,at,wound:kind==='deflect'?undefined:best.wound,fatal:!best.hp})
- if(best.block&&!(best.open>now)&&cos(best.angle-facing(best,q))>0){best.braced=now+.18;event('deflect');return true}
- recoil(best,reaction(best,q,at,n,p.tool,now),now)
- best.hp=max(0,best.hp-n);best.flash=now+.17;best.open=0
- if(p.tool==='hammer'||p.tool==='pick'){best.stun=max(best.stun||0,now+.6);best.wind=0}
- if(best.hp)callWatch(w,p,'hit')
- if(!best.hp){leaveLoot(w,best);best.down=now;standDown(best);callWatch(w,p,'fallen','Watchman down! Bring a litter!');p.justice.fallen=(p.justice.fallen||0)+1;escalate(w,p)}
- event('heavy');return true
-}
+// A work stroke belongs to the ground or the building, even if somebody
+// steps across it. Only a combat contact can hurt a bystander.
 export function finishJustice(w){
  const now=w.w.time,{guards,alerts}=w.w.province.justice
  guards.length=alerts.length=0

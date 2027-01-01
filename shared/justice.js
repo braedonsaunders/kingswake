@@ -28,9 +28,7 @@ export const watches={
 // A watchman is trained and padded: a good fight by himself, a serious danger
 // in company. Forts and capitals keep the hardest.
 export const watchHp=hard=>hard?220:170
-// A tool is a tool until somebody has been hit with it.
-export const heft={axe:26,pick:24,hammer:18,shovel:15,drill:14,lantern:6}
-export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||bowLike(p.tool)&&!!p.gear?.[p.tool]||p.justice?.level>1&&p.tool in heft
+export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||bowLike(p.tool)&&!!p.gear?.[p.tool]
 export const decisionTime=9
 export const arrestMoveTime=2.2
 export const waterSearchLines=[

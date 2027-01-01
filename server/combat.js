@@ -180,7 +180,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.roadParty){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
-   hitRoad(game.world,e,p,n,wound)
+   hitRoad(game.world,e,p,n,wound,kind)
    emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
    return
   }
