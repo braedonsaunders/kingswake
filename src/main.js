@@ -1087,8 +1087,9 @@ function trigger(k){
  }
  else if(k.startsWith('writ-')){
   if(k==='writ-dark'){
-   send('navy',{op:'runCargo',action:'dark',rev:g.p.ship.rev})
-   return resume()
+   // The helm ignores orders while its captain has a page open.
+   resume()
+   return send('navy',{op:'runCargo',action:'dark',rev:g.p.ship.rev})
   }
   const {port,fine,level}=g.p.justice
   send('justice',{op:k.slice(5),port,fine,level});resume()
