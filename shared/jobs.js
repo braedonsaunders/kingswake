@@ -306,6 +306,8 @@ function buildLogs(list,upto,branches){
   if(st.do==='choose'){
    const opt=(st.options||[])[branches[bi++]]
    if(opt)out.push(opt.log||opt.say)
+   // The old tender and carter pages closed before either offered a reply.
+   else if(st.log)out.push(st.log)
   }else if(st.log)out.push(st.log)
  }
  return out

@@ -350,6 +350,7 @@ export const warmVerbs={salt:'Lift the slip.',sill:'Fit the bricks.'}
 // The supper marks stay in the reader's world. A friend who sent the seven
 // home may see a different supper when the two of them come back together.
 export function supper(b,kind,plump){
+ if(kind==='hidden')return rack(b)
  const pots=kind==='gap'||kind==='whole'
  const w=pots?.62:1.67,d=pots?.56:.84
  for(const s of [-1,1])for(const e of [-1,1])b.box('oak',0x664231,s*(w/2-.065),-.23,e*(d/2-.066),.071,.91,.071)
@@ -370,15 +371,36 @@ export function supper(b,kind,plump){
   }
   return
  }
+}
+// A sloping rail catches each haft behind the iron. The seven edges
+// have just been filed clean. Carry the facets round to the back.
+function rack(b){
+ for(const s of [-1,1]){
+  const x=.874*s
+  b.box('oak',0x603b22,x,-.165,.183,.084,1.27,.083)
+  b.box('oak',ash,x,-.04,.152,.133,.102,.648)
+  b.beam('oak',ash,[x,.088,-.157],[x,.846,.18],.057)
+ }
+ for(const y of [.23,.891]){
+  b.box('oak',ash,0,y,.195,1.81,.107,.075)
+  for(const x of [-.87,.87])b.tube('plain',iron,[[x,y+.052,.22],[x,y+.052,.255]],.02,7)
+ }
  for(let j=-3;j<=3;j++){
-  const x=j*.228
-  b.tube('oak',j%2?ash:flax,[[x,.08,.385],[x,1.47,.222]],.025)
-  b.tube('oak',ash,[[x-.079,1.49,.222],[x+.079,1.49,.222]],.024)
-  b.tube('plain',iron,[[x,.12,.382],[x,.43,.345]],.032)
-  for(let i=-5;i<=5;i++){
-   const dx=.018*i,y=.043+.06*(i/5)**2
-   b.beam('plain',0x555555,[x+dx,y,.482],[x+dx,.31,.37],.019)
-   b.beam('plain',0xc3c3b6,[x+dx,y,.482],[x+dx,y+.032,.469],.02)
+  const x=j*.228,h=1.43+.045*cos(21*j),c=j%2?ash:0xc49962
+  b.tube('oak',c,[[x,.18,.337],[x,h,.185]],.025,10)
+  b.tube('oak',c,[[x-.083,h,.185],[x+.083,h,.185]],.024,10)
+  b.tube('plain',iron,[[x,.16,.346],[x,.44,.304]],.032,10)
+  for(const y of [.324,.418])b.tube('brass',brass,[[x,y,.331-(y-.324)*.15],[x,y+.012,.328-(y-.324)*.15]],.034)
+  for(const dx of [-.051,.051])b.tube('oak',0x58371e,[[x+dx,.951,.2],[x+dx,.978,.336]],.012)
+  if(!j)for(let i=0;i<7;i++)b.tube('plain',coal,[[x-.015,1.22+.017*i,.238],[x+.015,1.223+.017*i,.238]],.004)
+  const point=(i,r)=>{
+   const u=i/6,y=.047+.076*u*u
+   return [x+u*(.092+.009*r),y+(.297-y)*r,.45-.121*r+.021*u*u]
+  }
+  for(let i=-6;i<6;i++)for(const [start,end,col] of [[0,.089,0xb9c0bf],[.089,1,j%2?0x505250:0x474947]]){
+   const side=[point(i,start),point(i+1,start),point(i+1,end),point(i,end)]
+   b.face('plain',col,...side)
+   b.face('plain',col,...side.reverse())
   }
  }
 }

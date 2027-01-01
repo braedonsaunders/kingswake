@@ -101,13 +101,23 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  }
  function colours(l,t){
   const raised=l.o.post===2&&g.p.jobs.open['salt.dawn'].s>0
-  if(!raised)return
-  if(!answering){
-   const mat=canvasFor(g.p.ship,false,256),id=flying(g.p.ship)
+  if(!raised){
+   if(l.o.post===2)answering?.flag.removeFromParent()
+   return
+  }
+  const ship=g.p.ship,id=flying(ship)
+  if(!ship?.fit)return
+  if(!answering||answering.id!==id||answering.paint!==ship.fit.paint){
+   if(answering){
+    answering.flag.removeFromParent()
+    const m=answering.cloth.mesh
+    m.geometry.dispose();m.material.map.dispose();m.material.dispose()
+   }
+   const mat=canvasFor(ship,false,256)
    if(id)paintFlag(mat,id)
    const flag=new T.Group()
    flag.position.set(0,11.96,6.4);flag.rotation.y=-1.52
-   answering={flag,cloth:sailcloth(flag,mat,'flag',3.6,1.9,true)}
+   answering={id,paint:ship.fit.paint,flag,cloth:sailcloth(flag,mat,'flag',3.6,1.9,true)}
   }
   if(answering.flag.parent!==l.rig.root)l.rig.root.add(answering.flag)
   answering.cloth.draw(t,.95,.7,1)

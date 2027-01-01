@@ -1227,7 +1227,7 @@ function turn(dx,dy){
  if(Math.abs(dx)>.007){g.leanSide=Math.sign(dx);g.leanAt=g.clock}
  if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
  q.yaw+=dx
- const limit=q.row&&!q.seat?1.51:1.38
+ const limit=q.row&&!q.seat?1.45:1.38
  q.pitch=clamp(q.pitch+dy*(settings.invert?-1:1),-limit,limit)
 }
 document.addEventListener('pointermove',e=>{

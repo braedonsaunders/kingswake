@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,MeshBasicMaterial} from 'three'
+import {nearbyGround,walkable} from '../shared/lakeside.js'
+import {onJobClearKill} from '../server/jobs.js'
 import {World} from '../server/world.js'
 import {readJob,jobById,stepTarget,stepTask,emptyJobs,ready} from '../shared/jobs.js'
 import {district} from '../shared/streets.js'
@@ -67,6 +69,9 @@ for(const month of [1,7])for(const answer of [0,1])test('Eight jobs through Ash 
   for(let i=0;p.jobs.open[key]&&i<9;i++){
    const e=go(w,p,key),s=e.step
    if(s.work){
+    const {x,z}=p.travel
+    p.travel.y=nearbyGround(w.atlas,{x,z,y:p.travel.y+3},x,z,w.w.province)
+    assert.ok(p.travel.y>0&&walkable(w.atlas,p.travel,x,z,w.w.province),key+' underfoot')
     assert.ok(s.winter)
     assert.equal(stepTask(e,p,w.w),month===1?s.winter:s.label)
     const rev=p.jobs.rev
@@ -121,4 +126,19 @@ for(const [id,s,b] of [['saint.graves',4,[1]],['kiln.bricks',3,[0]]])test('Old a
  assert.equal(readJob(id,q.jobs).step.who,id==='saint.graves'?'quiet-acre.berta':'kiln.market')
  assert.equal(q.gold,p.gold);assert.equal(q.ship.uid,p.ship.uid)
  for(const key of old.slice(0,old.indexOf(id)))assert.ok(q.jobs.done[key])
+})
+
+test('A fight already half done still counts, and old completed pages keep their text',()=>{
+ const {w,p}=start(),id='salt.casks'
+ p.jobs.open={[id]:{s:2,n:3,b:[]}}
+ p.jobs.done['lamp.glass']=1
+ assert.match(readJob('lamp.glass',p.jobs).after,/dips the pen/)
+ assert.match(readJob('lamp.glass',p.jobs).logs.at(-1),/abbey/)
+ assert.match(readJob(id,{done:{[id]:1}}).logs.at(-1),/eighty-eight/)
+ assert.equal(readJob(id,p.jobs,true).step.work,'brake')
+ for(let i=0;i<2;i++)onJobClearKill(w,p,{jobSpawn:{owner:p.id,jobId:id}})
+ assert.equal(readJob(id,p.jobs).step.work,'salt')
+ go(w,p,id);send(w,p,id,'step',0)
+ assert.equal(p.jobs.done[id].e,'gap')
+ assert.ok(p.jobs.open['kiln.bricks'])
 })
