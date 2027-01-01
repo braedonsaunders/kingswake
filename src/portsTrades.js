@@ -90,7 +90,7 @@ function office(b){
  writ(b,-.12,.3,.12);writ(b,.19,.24,-.3)
  lathe(b,'plain',0x2b2f36,.42,.945,.3,[[.05,0],[.052,.02],[.04,.045],[.022,.055],[.025,.068],[.014,.068]],12)
  quill(b,.42,1.0,.3)
- if(has('books'))b.put('books',-.36,.95,-.24,2.6,.8)
+ if(has('scrolls'))b.put('scrolls',-.36,.95,-.24,2.6,.8)
 }
 
 function balance(b){

@@ -313,26 +313,15 @@ export function prop(b,p,l,stage){
  if(p.type==='planter'&&stage===1)planter(b,p.seed,l)
  if(p.type==='crane'&&stage===0)crane(b,p.side,l)
  if(p.type==='lamp'&&stage===1){
-  if(p.standard&&!l?.candle){
-   standard(b,p,l)
-   return
-  }
-  if(p.z>8)berth(b,p,l,stage)
-  if(l?.candle){
-   const f=p.x>0?-1:1
-   b.facets('oak',post,0,0,0,.145,3.22,.088,7)
-   b.box('oak',oak,f*.29,2.9,0,.97,.14,.16)
-   b.beam('oak',post,[0,2.42,0],[f*.43,2.96,0],.113)
-   l.candle(b,f*.54,2.89,0,2)
-   return
-  }
-  // A turned foot, a tapered post and an iron arm to hang the light from.
-  const f=p.x>0?-1:1
-  lathe(b,'oak',post,0,0,0,[[.15,0],[.16,.02],[.16,.16],[.13,.2],[.108,.24],[.1,1.2],[.092,2.4],[.086,3.12],[.115,3.15],[.115,3.2],[.07,3.27],[0,3.33]],14)
-  for(const y of [.27,2.5])lathe(b,'plain',iron,0,y,0,[[.1,0],[.112,.005],[.112,.055],[.1,.06]],14)
-  b.tube('plain',iron,[[0,2.53,0],[f*.13,2.62,0],[f*.27,2.8,0],[f*.33,2.98,0]],.013,7)
-  b.tube('plain',iron,[[0,2.97,0],[f*.2,3.03,0],[f*.42,3.02,0],[f*.54,2.96,0],[f*.565,2.88,0],[f*.54,2.83,0],[f*.51,2.85,0]],t=>.019-.006*t,8)
-  b.lamp(f*.54,2.86,0,1.15,{glow:2})
+  if(p.z>8&&!p.standard)berth(b,p,l,stage)
+  const f=p.x>0?-1:1,h=p.standard?3.81:2.89
+  if(p.standard)b.box('stone',granite,0,-.06,0,.66,.5,.66)
+  b.facets('oak',post,0,0,0,.145,h+.33,.088,7)
+  b.box('oak',oak,f*.29,h,0,.97,.14,.16)
+  b.beam('oak',post,[0,h-.48,0],[f*.43,h+.06,0],.113)
+  if(p.standard&&p.flag)flag(b.at(0,0,-.24,f>0?PI:0),0,2.4,0,4.2,2.3,p.shade?l.dye:l.trim)
+  if(l?.candle)l.candle(b,f*.54,h,0,2)
+  else b.lamp(f*.54,h,0,1,{glow:2})
  }
  if(p.type==='fire'&&stage===1){
   // A harbour beacon: pine knots in an iron basket, burning day and night.
@@ -365,22 +354,6 @@ export function prop(b,p,l,stage){
  if(p.type==='well'&&stage===1)spring(b,p.fountain,l)
  if(p.type==='stall')market(b,p,l,stage)
  if(p.type==='garland')lanes(b,p,l,stage)
-}
-
-function standard(b,p,l){
- const left=p.x<0,color=p.shade?l.dye:l.trim
- // Street lights on cast columns, their plinths worn by a century of carts.
- b.box('stone',granite,0,-.06,0,.66,.5,.66)
- lathe(b,'stone',lime,0,.44,0,[[.42,0],[.42,.03],[.34,.09],[.31,.2],[.31,.42],[.36,.47],[.36,.53],[0,.54]],4)
- lathe(b,'plain',iron,0,.96,0,[[.2,0],[.215,.02],[.215,.1],[.16,.15],[.12,.2],[.15,.28],[.15,.33],[.1,.38],[.088,.6],[.074,1.55],[.082,1.6],[.11,1.64],[.11,1.69],[.072,1.74],[.068,1.98],[.1,2.03],[.12,2.06],[.12,2.1],[0,2.11]],18)
- for(let i=0;i<8;i++){const a=i*tau/8;b.tube('plain',iron,[[.092*cos(a),1.4,.092*sin(a)],[.077*cos(a),2.5,.077*sin(a)]],.013,5)}
- for(const e of sides)b.tube('brass',brass,[...Array(16).keys()].map(i=>{const t=i/15,a=-PI*.5+t*PI*1.9,r=.13*(1-.55*t);return [e*(.09+.13+r*cos(a)*.9),2.72+.05+r*sin(a),0]}),t=>.017-.008*t,7)
- b.put('sternlamp',0,3.06,0,p.seed??0,1.62)
- b.effect('wick',0,3.43,0,.09,.17);b.effect('halo',0,3.62,0,3.4)
- if(p.flag){
-  b.tube('plain',iron,[[0,2.4,0],[0,2.46,-.18],[0,2.62,-.24]],.016,6)
-  flag(b.at(0,0,-.24,left?PI:0),0,2.4,0,4.2,2.3,color)
- }
 }
 
 // A felloe is bent in six pieces and shod with an iron tyre.
