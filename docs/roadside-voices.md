@@ -1,6 +1,6 @@
 # Roadside recording order
 
-At `24000ce3d` there were 284 unrecorded greetings and 1,855 inherited recordings. The [review](roadside-audio-review.md) retires 180. The remaining 1,675 match both the original spoken keys and the original indexed performances. The three greeting slots are separate again. No line borrows a different take. No new audio was generated.
+At `24000ce3d` there were 284 unrecorded greetings and 1,855 inherited recordings. The [review](roadside-audio-review.md) retires 180. The remaining 1,675 match both the original spoken keys and the original indexed performances. The three greeting slots are separate again. No line borrows a different take. A seasonal visitor keeps the same people at both stops. Simeon’s four answers to visitors and three seasonal lines each need one take across Harrow Cove and the Ice-Out Post. No new audio was generated.
 
 The recording order below covers only the returning settlements and puzzles. Counts include spaces and punctuation in the spoken text, exclude direction and count a line once for each speaker who needs a take. Credits depend on the recording settings. Only the release owner records.
 
@@ -12,20 +12,20 @@ The recording order below covers only the returning settlements and puzzles. Cou
 | 4 | Island and terrain puzzles | 10 | 2,773 | 98,742 |
 | 5 | Local stories, work and recognition | 1,339 | 129,953 | 228,695 |
 | 6 | Rain, evening and winter | 1,019 | 94,326 | 323,021 |
-| 7 | The traveller’s people | 1,360 | 202,957 | 525,978 |
-| 8 | Spring, summer and autumn | 1,020 | 96,094 | 622,072 |
-| | **Total** | 5,420 | 622,072 | |
+| 7 | The traveller’s people | 1,356 | 202,334 | 525,355 |
+| 8 | Spring, summer and autumn | 1,017 | 95,823 | 621,178 |
+| | **Total** | 5,413 | 621,178 | |
 
 ## By speaker’s people
 
 | People | Entries | Characters |
 |---|---:|---:|
-| Human | 2,658 | 304,307 |
+| Human | 2,647 | 303,083 |
 | Elf | 528 | 59,718 |
 | Dwarf | 534 | 62,842 |
 | Orc | 976 | 107,199 |
-| Gral | 319 | 39,361 |
-| Krell | 238 | 28,302 |
+| Gral | 324 | 39,795 |
+| Krell | 237 | 28,198 |
 | Vesk | 157 | 17,570 |
 | Puzzle scenes and narrators | 10 | 2,773 |
 
