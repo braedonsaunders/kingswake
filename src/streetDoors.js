@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {Mason} from './portsMason.js'
+import {smallTown} from '../shared/smallHours.js'
 import {eveningTown} from '../shared/streetEvening.js'
 
 // Rounds snap each step to the walking grid. Match it to the actual
 // threshold once. Two houses on opposite alleys can share a coordinate.
 export function doorOf(d,q){
- if(!q.home||!eveningTown(d))return
+ if(!q.home||!eveningTown(d)&&!smallTown(d))return
  const [x,z]=q.home.points[0]
  for(const l of d.lots){
   if(l.type!=='house'||l.shop||l.inside&&!l.dwelling)continue

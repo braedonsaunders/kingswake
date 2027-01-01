@@ -75,6 +75,12 @@ const dip=(b,t,f)=>{
 const ledger=(b,y=0)=>put(b.L,1,[.11,.07+y,-.295],{way:[0,.45,-.9],thumb:[0,1,.5]})
 export const bellowsWidth=t=>.95+.18*sin(t*2.2)
 export const acts={
+ sing(b,t){
+  const s=.5+.5*sin(t*.7)
+  b.R.a.rotation.set(.6+.5*s,0,-.5-.3*s);b.R.e.rotation.x=.5
+  b.L.a.rotation.set(.35,0,.35+.2*s);b.L.e.rotation.x=.8
+  b.head.rotation.x=.16+.08*sin(t*3);b.chest.rotation.y=.2*sin(t*.6)
+ },
  // Turning things over on a stall. Picks one up, holds it to the light.
  browse(b,t){
   const c=t*.42%1,out=ease(c,.08,.2)*(1-ease(c,.3,.42)),up=ease(c,.36,.48)*(1-ease(c,.78,.9)),s=sin(t*.7)

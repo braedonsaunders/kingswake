@@ -244,3 +244,34 @@ test('a hand stays on the sailcloth, the chain smith strikes higher and the caps
  assert.ok(hit.y>1.16&&hit.y<1.23)
  assert.ok(swing(.46)[1].y>hit.y+.23)
 })
+
+test('the crown of the wooden lantern bail passes through the fist from front to back',()=>{
+ const m=grasped('lantern')
+ const at=(x,y,z)=>new Vector3(x,y,z).applyMatrix4(m)
+ assert.ok(at(.003,.526,-.013).length()<.004)
+ const a=at(-.062,.506,-.008),b=at(.066,.506,-.008)
+ assert.ok(a.z>.05&&b.z<-.05&&Math.abs(a.x-b.x)<.008)
+ assert.ok(a.y<0&&b.y<0)
+})
+
+test('the moving glass and the pool on the steps use the same hand position',async()=>{
+ const {makeCarried}=await import('../src/carried.js')
+ const root=new Object3D(),lights=[]
+ const carried=makeCarried(root,(x,y,z)=>lights.push([x,y,z]))
+ const q={x:1,y:3,z:4,a:0,size:.78,offset:1}
+ const glass=new Vector3(1.25,3.42,3.74)
+ for(let i=0;i<2;i++){
+  carried.start()
+  carried.add(q,i,glass)
+  carried.done()
+  assert.deepEqual(lights[i],glass.toArray())
+  for(const m of root.children){
+   const {site,last}=m.geometry.attributes
+   assert.ok(Math.abs(site.getX(0)-glass.x)<1e-5&&Math.abs(site.getZ(0)-glass.z)<1e-5)
+   assert.equal(site.getY(0),q.y)
+   assert.ok(Math.abs(last.getW(0)+q.y-glass.y)<1e-5)
+  }
+  glass.add(new Vector3(.1,.16,-.27))
+ }
+ carried.dispose()
+})

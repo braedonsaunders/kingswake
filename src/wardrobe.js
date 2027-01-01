@@ -1,5 +1,5 @@
-import {dweller,mixed} from '../shared/peoples.js'
-import {kinds,garments,styleOf,facesFor} from './kinds.js'
+import {dweller,mixed,peoples} from '../shared/peoples.js'
+import {kinds,garments,styleOf,facesFor,headNo,heads} from './kinds.js'
 // What everybody has in the chest at the foot of the bed, and the vats it was
 // dyed in. A person has a shirt or a gown, something on their legs, perhaps
 // something over it, and a head of hair; each of them takes a dye of its own.
@@ -53,6 +53,51 @@ export function outfit(kind,rnd,people='human'){
  // A face as well, out of the same draw, and the small things that make it somebody's.
  let s=Math.floor(n*2147483646)+1;const next=()=>{s=s*48271%2147483647;return s/2147483647},face=pool[Math.floor(next()*pool.length)]
  return localDress(kind,{style,top,bottom,second,face,shape:Array.from({length:8},()=>Math.round((next()*2-1)*85)/100)},people)
+}
+// Sun-faded cloth, river clay and the green of a rush stem. These
+// are the street clothes only. Keep the colours of each watch.
+const workday={
+ gral:of('slate teal oat indigo stone rust walnut'),
+ vesk:of('tan pine oat moss walnut rust ochre'),
+ krell:of('walnut slate rust cream tan wine')
+}
+// Companions and neighbours are dealt together. Exhaust the faces that
+// fit the person's trade before a face repeats. Stay inside local dyes
+// and cuts, without taking a single extra draw from the street planner.
+export function streetDress(list){
+ const recent=new Map(),dyed=new Map()
+ for(const q of list){
+  const l=q.look,k=kinds[q.as]
+  if(!k||k.sex==='c'||k.hat||q.work||q.kind==='lamps')continue
+  const key=(l.people||'human')+k.sex,group=recent.get(key)||[]
+  const faces=facesFor(q.as,l.people),last=group.at(-1)
+  const age=f=>heads[headNo(f)]?.age
+  const cost=f=>{
+   const seen=group.findLastIndex(o=>o.face===f)
+   return (seen+1)*4+(last&&age(f)===age(last.face)?2:0)+(f===l.face?0:1)
+  }
+  l.face=faces.reduce((a,b)=>cost(a)<=cost(b)?a:b)
+  const v=l.shape[5]
+  l.girth=v*.46
+  if(!q.rise&&!q.delivery&&q.clip!=='sit'&&q.kind!=='edge')q.size*=1+l.shape[6]*.069
+  if(!peoples[l.people]?.wild){
+   const pool=age(l.face)===3?hair.slice(-3):hair.slice(0,age(l.face)===2?10:8)
+   l.hair=pool[Math.floor((l.shape[7]+.85)/1.71*pool.length)]
+   l.streetHat=true
+  }
+  const dyes=local[l.people]
+  const vat=workday[l.people]
+  if(vat){
+   const worn=dyed.get(l.people)||[]
+   let i=Math.floor((l.shape[3]+.85)/1.71*vat.length)
+   while(worn.includes(vat[i]))i=(i+1)%vat.length
+   l.top=vat[i]
+   dyed.set(l.people,[l.top,...worn.slice(0,2)])
+  }else if(dyes&&last?.top===l.top)l.top=dyes.top[(dyes.top.indexOf(l.top)+1)%dyes.top.length]
+  group.push(l)
+  if(group.length>6)group.shift()
+  recent.set(key,group)
+ }
 }
 // What one colour is the colour of: whatever shows most.
 export function shows(kind,look){const l=look?.wear||styleOf(kind,look);return has(l,'gown')&&!l.includes('robe')||l.includes('skirt')?'bottom':'top'}

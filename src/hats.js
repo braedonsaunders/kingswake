@@ -111,11 +111,11 @@ export const fits=(kind,look)=>!big(faceOf(kind,look),look)
 export const hatWeather=rain=>weathering.snow>.12||weathering.cold>.65?2:rain>.32?1:0
 export function hatFor(kind,look,weather=0){
  const k=kinds[kind];if(!look||big(faceOf(kind,look),look))return null
- if(look.people&&look.people!=='human'&&!k.hat&&!weather)return null
+ if(look.people&&look.people!=='human'&&!k.hat&&!weather&&!look.streetHat)return null
  if(k.hat&&!weather)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}
  const d=dealt[kind];if(!d)return null
  let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.style,look.shape?.[0],look.shape?.[1]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15
- if((h>>>0)%20===0&&!weather)return null
+ if((h>>>0)%20<(look.streetHat&&look.people&&look.people!=='human'?8:1)&&!weather)return null
  const list=d.split(' '),dry=list[(h>>>5)%list.length]
  const name=weather===2?(h&3?'felt':'fur'):weather===1?'straw':dry
  const dyes=name==='felt'?felts:name==='coif'?linens:null
