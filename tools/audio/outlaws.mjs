@@ -55,7 +55,7 @@ const companies={
   bell:['Second shift! Report for duty!', 'All hands! Yes, even on your half day!', 'That ends the dinner hour!'],
   attack:['With our compliments!', 'Mind the ink!', 'One at a time, please!'],
   flee:['Forward my letters!', 'I resign! Effective immediately!', 'Somebody clock me out!'],
-  yield:['I submit. Where do I sign?', 'I give up. May I sit down?', 'Take the till. Leave me the photograph.'],
+  yield:['I submit. Where do I sign?', 'I give up. May I sit down?', 'Take the till.'],
   bargain:['Shall we agree on a figure before anybody limps?', 'A word about your account, if you’ve a moment.', 'We take crowns. We’ll also hear a good excuse.'],
   idle:['I charged a man for the stamp on his own ransom. He asked for two.', 'I robbed the tax collector. He took a third of it straight back.', 'Grubb gave me a raise. I’m to stand on the box now.'],
   boast:['I once got a widow to pay us for being early.', 'See this waistcoat? I stole it off a man who was wearing it.', 'I keep two sets of books. Grubb thinks it’s three.']

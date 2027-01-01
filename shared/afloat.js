@@ -27,7 +27,7 @@ export const lines={
   ['We put the plug in this time. … We did put the plug in?','[proud, then worried] '],
   ['Lovely day for it! Whatever it is!','[cheerful, calling out] ']],
  canoe:[['Three more leagues and then a rest! That’s what he said three leagues ago!','[out of breath, laughing] '],
-  ['From the La Vase River to the French River, and home before the ice! Mind the paddles!','[proud, shouting] '],
+  ['From La Vase to the French River, and home before the ice! Mind the paddles!','[proud, shouting] '],
   ['Can’t stop! If we stop, somebody starts singing!','[shouting, amused] ']],
  barge:[['She doesn’t turn, she doesn’t stop, and she’s always late. What are you buying?','[gruff] '],
   ['Everything on this deck is for sale, except the washing.','[dry] ']],

@@ -20,6 +20,7 @@ function checkWords(f,n){
  if(f==='src/woodlandFloor.js'&&s==='train coast detailWindow calm')return
  if(f==='shared/quayRooms.js'&&!gone.test(s.replace('banks of the La Vase','')))return
  if(s==='warren'&&(f==='shared/flight.js'||f==='shared/resources.js'))return
+ if(f==='shared/afloat.js'&&!gone.test(s.replace('From La Vase to the French River','')))return
  if(f==='shared/galleyLife.js'&&!gone.test(s.replace('carry at La Vase','')))return
  if(!gone.test(s.replace(/baggage train|space for the train|fish to train|Train with the spade/g,'')))return
  if((f==='shared/gazetteer.js'&&s==='Keith’s Bay')||(f==='shared/rapids.js'&&s==='Sturgeon Falls')||(f==='shared/quebec.js'&&s==='Lavigne'))return
@@ -45,6 +46,11 @@ test('every name is declared and the other age stays behind the veil',()=>{
  for(const [name,at] of uses)if(!decl.has(name)&&!known.has(name)&&!bad.has(name))bad.set(name,src.slice(0,at).split('\n').length)
  for(const [n,l] of bad)lost.push(f+':'+l+' '+n)
 }
+ // Some shouts have no written line in the game. Their captions live with the recording.
+ const {barks}=JSON.parse(readFileSync(new URL('../public/sound/voice/index.json',import.meta.url)))
+ for(const events of Object.values(barks))for(const clips of Object.values(events)){
+  for(const [name,,line] of clips)if(gone.test(line.replace('From La Vase to the French River','')))words.push(name+' '+line)
+ }
  assert.deepEqual(lost,[])
  assert.deepEqual(words,[])
 })
