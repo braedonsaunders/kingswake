@@ -747,7 +747,7 @@ export function underground(scene,chart,g){
   const held=g.p?.tool==='lantern'&&!g.swim
   const star=g.p?.keeps?.includes('star')
   const full=star||g.p?.lamp>g.w?.time
-  const torch=g.p.wisp?.until>g.w.time&&!g.p.wisp.at?16:held?(star?17:full?13.5:9.5)*(g.p.gear?.glass?1.25:1):.75
+  const torch=g.p.wisp?.until>g.w.time&&!(g.p.wisp.tucked>g.w.time)&&!g.p.wisp.at?16:held?(star?17:full?13.5:9.5)*(g.p.gear?.glass?1.25:1):.75
   const day=g.day??1,time=g.clock??0,now=g.w?.time??0
   const st=g.w?.province?.caves?.[c.id]
   lampRig?.sync(st,now)

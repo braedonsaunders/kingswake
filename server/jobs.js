@@ -3,7 +3,8 @@ import {seenBy} from './season.js'
 import {refuge} from '../shared/encounters.js'
 import {spawn} from './navy.js'
 import {join,leave,credit} from './orders.js'
-import {fleetLog} from './flotilla.js'
+import {siteById,toWorld} from '../shared/sites.js'
+import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
 import {earn} from '../shared/regard.js'
 import {progressOf} from '../shared/jobChecks.js'
 import {beside} from './together.js'
@@ -21,8 +22,8 @@ import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
 import {shipless} from '../shared/start.js'
 import {
- optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
- stepWorldPos,bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
+ optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,stepWorldPos,stepTask,
+ bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
 } from '../shared/jobs.js'
 
 // Authoritative side-quest engine. Saves only compact progress per player
@@ -83,6 +84,15 @@ export function joinJobs(world,p){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs()
  let story=storyStart()
+ // A saved chapter further down the trail already crossed this gap.
+ if(book.done['shanty.cut']&&!book.open['corkwater.line']&&!book.done['corkwater.line']){
+  for(let j=jobById('still.witness');j;j=j.next&&jobById(j.next)){
+   if(!book.done[j.id]&&!book.open[j.id])continue
+   book.done['corkwater.line']=1
+   book.rev++
+   break
+  }
+ }
  // Older shared finishes paid the prize but missed the handoff.
  while(story&&book.done[story.id]){
   if(story.boat)delete p.shipless
@@ -405,8 +415,16 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job)
 }
 function followOn(world,p,job){
+ if(job.id==='tide.wash'){
+  if(!p.gear.cloak)p.gear.cloak=1
+  ;(p.worn??={}).cloak??='cloak'
+ }
  if(job.order)credit(world,p,job.order)
- if(job.boat)delete p.shipless
+ if(job.id==='corkwater.line'){
+  const s=siteById.get('corkwater')
+  freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
+ }
+ if(job.boat)buySloop(world,p)
  if(job.next)begin(world,p,job.next,!!p.jobs.track)
 }
 // Take it on, here and now.
@@ -414,7 +432,7 @@ function begin(world,p,id,quiet=false){
  const job=jobById(id),book=p.jobs
  if(!job||!ready(job,book))return
  // Nobody is sold a first boat twice.
- if(job.boat&&!shipless(p)){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
+ if(job.boat&&!shipless(p)&&!p.auction){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
  if(job.rumour)rec.base=progressOf(p)
  if(!quiet)book.track=id
@@ -429,7 +447,7 @@ function begin(world,p,id,quiet=false){
 const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
- return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
+ return step?.rite||alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
 }
 function offerJob(world,p,id,list=beside(world,p,85)){
  const job=jobById(id);let n=0
@@ -457,6 +475,25 @@ function advance(world,p,id,book,rec,step,led=null){
   if(step.do==='carry'){clearParcel(world,o,id);delete mine.d}
   advance(world,o,id,o.jobs,mine,step,p)
   world.msg(p.name+' went on with '+job.title+', and you with them.','page',o.id)
+ }
+}
+
+// Spell lessons advance only on a server release or impact, never on a journal click.
+export function lessonCast(world,p,key,hit){
+ const book=p.jobs,q=p.travel,{w}=world
+ if(!q||q.swim||q.ride||q.row||!book)return
+ for(const [id,rec] of Object.entries(book.open)){
+  if(!id.startsWith('tide.'))continue
+  const entry=readJob(id,book),step=entry?.step
+  if(step?.rite!==key||!locateJob(entry,p,w.time,w).here)continue
+  if(step.aim){
+   const [x,z,r]=step.aim,goal=stepWorldPos(entry.job,{at:step.at,x,z})
+   if(!hit||distance(goal,hit)>r||id==='tide.crossing'&&hit.y>.65)return world.msg(step.label,'',p.id)
+  }
+  advance(world,p,id,book,rec,step)
+  const next=readJob(id,book)?.step
+  if(next)world.msg(stepTask(readJob(id,book),p,w),'page',p.id)
+  return
  }
 }
 
@@ -585,6 +622,7 @@ export function jobAction(world,p,a){
   return
  }
 
+ if((op==='accept'||op==='join')&&job.order==='tidecallers'&&!p.awakened)return fail('Let the Cut wake your hand first.')
  if(op==='accept'){
   if(!ready(job,book))return
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
@@ -610,6 +648,8 @@ export function jobAction(world,p,a){
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const friend=beside(world,p,85).filter(o=>o.jobs?.open?.[id])[0]
   if(!friend)return fail('Stand beside somebody who is doing it.')
+  // Joining a lesson lends directions, never the other hand's casts or choices.
+  if(job.order==='tidecallers')return begin(world,p,id)
   const from=friend.jobs.open[id],flat=flattenSteps(job.steps,from.b||[])
   p.jobs=book
   const rec=book.open[id]={s:from.s||0,b:[...from.b||[]],n:0}
@@ -684,6 +724,7 @@ export function jobAction(world,p,a){
  if(p.travel&&roadThreat(w,p.travel)&&step.do!=='choose')return fail('Get clear of the fighting.')
 
  if(step.do==='find'){
+  if(step.rite)return fail(step.label)
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
@@ -919,7 +960,23 @@ export function tickJobs(world){
     book.rev++
     continue
    }
-   if(step.do==='slay'&&remembered(p,step.beast))advance(world,p,id,book,rec,step)
+   if(['wick','dive','plate'].includes(step.rite)){
+    const q=p.travel
+    if(!q||q.ride||q.row||q.deck||p.down||p.hp<=0||distance(q,stepTarget(entry,w.time,w,p.id))>step.r)continue
+    const onIce=!q.swim&&Math.abs(q.y-.075)<.32&&bearingIce(world.atlas,q.x,q.z)
+    if(step.rite==='wick'?p.tales?.includes('shoal-trimmed'):
+     onIce||step.rite==='dive'&&q.swim&&q.depth>.72){
+     advance(world,p,id,book,rec,step)
+     world.msg(step.log,'page',p.id)
+    }
+   }
+   else if(step.rite==='window'&&locateJob(entry,p,w.time,w).here&&p.travel&&!p.travel.ride&&!p.travel.row){
+    if(p.wisp?.until>w.time&&!p.wisp.at)advance(world,p,id,book,rec,step)
+    else if(!world.cool.has('palm'+p.id)||world.cool.get('palm'+p.id)<w.time){
+     world.msg('Look down. Cast Weak Light again.','',p.id);world.cool.set('palm'+p.id,w.time+4)
+    }
+   }
+   else if(step.do==='slay'&&remembered(p,step.beast))advance(world,p,id,book,rec,step)
    else if(step.do==='hunt'){
     // If the party arrives between a den kill and the next spawn,
     // follow the abandoned chain rather than demanding a second kill.

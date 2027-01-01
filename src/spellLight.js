@@ -161,6 +161,15 @@ export function spellLight(mist,g,scene){
  function thread(q,t,key,r,k,v){
   if(k<.015)return
   if(key==='fire')return fire(q,t,r,k,v)
+  if(key==='relief'||key==='borrow'||key==='sound'){
+   const c=key==='borrow'?gold:key==='relief'?[.71,2.42,1.5]:blue
+   for(let j=0;j<32;j++){
+    const a=t*2+j*PI/16
+    if(key==='relief'&&j<4)continue
+    dot(point(q,r*cos(a),r*sin(a)*(key==='sound'?.29:1),-r*sin(a)*.5),.016,c,k)
+   }
+   return
+  }
   if(key==='light')return star(q,t,r,k)
   if(key==='mend')return
   if(key==='bolt'){

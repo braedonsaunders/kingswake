@@ -1,3 +1,4 @@
+import {float,snag} from '../corkLine.js'
 // The terrace above the Cut. The two landings start where the bank drops
 // through a metre. Leave the west side of the long one clear to look up-lake.
 export default [{
@@ -66,7 +67,7 @@ export default [{
     evening:['We used to hang our lamps as high as we could reach.'],rain:['Every drop makes a little crown. See?'],
     about:['The three houses own that net between us. If we fall out, we still have to sit down and mend it together.']
    }},
-  {id:'nev',name:'Nev Firth',sex:'m',age:17,craft:'bow oar',home:'firth',
+  {id:'nev',name:'Nev Firth',sex:'m',age:17,as:'lad',size:.98,hat:{name:'felt',tint:0x713226},craft:'bow oar',home:'firth',
    day:[[5,'short','hauls a line'],[9,'birch','mends the seam'],[14,'line','watches the shallows'],[19,'seat','eats supper'],[21,'home','rests']],
    lines:{
     hello:['If you find a bit of rope with a loop made big enough for a thumb, that’s mine.','I had it twice round my wrist. I had to take it off.'],
@@ -132,5 +133,26 @@ export default [{
     about:['We tied the boats up in pairs. One came back upside down with the other one still tied to it.']
    }}
  ],
- jobs:[]
+ jobs:[{
+  id:'corkwater.line',main:1,giver:'sella',title:'The Cork Line',kind:'mystery',
+  offer:'“Put your lips to the cut in that cork. You can breathe through it. We had the children up under the planks all day.”',
+  ask:'Who cut them?',
+  steps:[
+   {do:'ask',who:'corkwater.sella',text:'“My Nev cut the corks. A chain off that ship caught the net and took our skiff out with it. He had hold of her painter. He let go.” Sella leans past you. “That’s his cap out there. He said he’d leave it till morning. Will you go out to him? Start at the white float.”',
+    log:'Nev went back for the skiff alone. Row beyond the long pier to the white float.'},
+   {do:'find',at:'corkwater',...float,r:6,label:'Lift the white float',
+    text:'A row of corks stands on end. You lift one and the next one goes under. A boy calls across the water. “Don’t wind it round your hand! Come up on my side.”',
+    log:'Follow the sinking corks to Nev at the far end of the net.'},
+   {do:'choose',at:'corkwater',...snag,r:6,label:'Take the strain with Nev',
+    text:'“I can hold her if you cut.” The iron has bitten through the gunwale. One link bears a little ring with a dot in it. The same mark as the chalk on your door. “Quick. I’m losing her.”',
+    options:[
+     {say:'Cut the lashing. Let the iron go.',log:'We kept the net whole. The marked link lies under the reef.',end:'The whole net',reward:{fish:4}},
+     {say:'Cut through the mesh. Keep the link.',log:'The link in Nev’s net bears the mark from my door. I can show Kit.',end:'The marked link'}
+    ]},
+   {do:'ask',who:'corkwater.sella',text:'“Take the skiff. I’ve got a pair of oars here to fit her. He let go to take his sister’s hand. I’d like him to hear me say he chose right.”',
+    log:'Sella gave me the skiff. Follow the shore east to Still Water and ask for Kit Gannet.'}
+  ],
+  after:'Nev puts the oars in. “East to Still Water. Kit’s the one in the chair by the water.” Sella catches your sleeve. “When you get as far as Haddo, keep off the cliffs. Something up in those trees has learned to sit very still.”',
+  next:'still.witness'
+ }]
 }]

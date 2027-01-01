@@ -1,6 +1,6 @@
 import {Vector3,Euler} from 'three'
 import {weaponHand,tipOf} from './armsHands.js'
-import {practised,spells} from '../shared/spells.js'
+import {practised,spellBook as spells} from '../shared/spells.js'
 
 const {sin,min,max}=Math
 const ease=t=>{const x=min(1,max(0,t));return x*x*(3-2*x)}

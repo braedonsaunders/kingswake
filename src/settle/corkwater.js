@@ -1,5 +1,7 @@
+import {hauling,float,snag} from '../../shared/corkLine.js'
+import {hulls} from '../../shared/navy.js'
 import {oar} from '../boatwright.js'
-import {grey,log} from '../backwoods.js'
+import {grey,log,rowboat} from '../backwoods.js'
 import {iron} from '../portsMason.js'
 
 const {sin,cos,PI,abs,hypot}=Math
@@ -77,6 +79,110 @@ export function tornNet(m,w,h){
  m.put('netheap',-.98,0,.53,.3,.87)
 }
 
+// Raised above the spray. The spare red jib is laced to the two yards.
+// Split whitefish hang tail up, their pale bellies turned to the lake.
+function dryingStage(m){
+ const high=5.6
+ for(const [z,h] of [[.6,3.26],[5,high],[9.4,3.26]]){
+  log(m,[0,-1.46,z],[0,h,z],.1,{tint:grey[1],sides:9})
+  for(const f of [-1,1])log(m,[0,1.53,z],[0,2.86,z+f*.75],.048)
+  for(let i=0;i<4;i++)m.cord([[.12,2.76+i*.047,z-.13],[.13,2.81+i*.047,z+.13],[-.12,2.76+i*.047,z+.13],[-.12,2.81+i*.047,z-.13],[.12,2.76+i*.047,z-.13]],.024,twine)
+ }
+ log(m,[0,2.88,-.29],[0,2.88,10.29],.076)
+ const point=(i,j)=>{
+  const t=i/20,u=j/5,h=(1-Math.abs(2*t-1))*2.24
+  return [.13+.59*sin(PI*t)*sin(PI*u)+.06*sin(31*t),3.06+h*u,.64+t*8.72]
+ }
+ for(let i=0;i<20;i++)for(let j=0;j<5;j++){
+  const c=j===0||i===9||i===10?0xe3c999:j===3&&i===15?0x873824:i%3?0xa23f2c:0xb94e36
+  const a=point(i,j),b=point(i+1,j),d=point(i+1,j+1),e=point(i,j+1)
+  m.face('canvas',c,a,b,d,e);m.face('canvas',c,d,b,a,e)
+ }
+ for(const j of [0,5])m.cord(Array.from({length:21},(_,i)=>point(i,j)),.028,twine)
+ for(let i=0;i<=20;i++){
+  const [x,y,z]=point(i,0)
+  m.cord([[x,y,z],[.085,2.86,z],[-.085,2.85,z],[x,y,z]],.014,twine)
+ }
+ for(const j of [0,1]){
+  const at=t=>[.15,2.73-.39*sin(t*PI),.6+(j+t)*4.4]
+  m.cord(Array.from({length:17},(_,i)=>at(i/16)),.022,twine)
+  for(let i=1;i<12;i++){
+   const [x,y,z]=at(i/12),b=m.at(x,y,z,1.23+.54*sin(i*3.5+j))
+   if(i%4===0){cork(b,0,0,0,0);continue}
+   const k=1+.15*sin(17*i+j),p=(h,r,n)=>[r*cos(n*PI/4),-h*k,r*.48*sin(n*PI/4)]
+   b.cord([[0,0,0],[0,-.26*k,0]],.012,twine)
+   for(const [a,r,d,s] of [[.24,.036,.53,.148],[.53,.148,.78,.115],[.78,.115,.92,.025]]){
+    for(let n=0;n<8;n++)b.face('plain',n===0||n===7?0x3c535a:n===1||n===6?0x8ba8aa:0xe6d9b6,p(a,r,n),p(a,r,n+1),p(d,s,n+1),p(d,s,n))
+   }
+   for(const f of [-1,1]){
+    const tail=[[0,-.3*k,0],[.13*f,-.08*k,0],[0,-.155*k,.02]]
+    b.face('plain',0x766556,...tail);b.face('plain',0x766556,...tail.reverse())
+    b.facets('plain',0x252421,.035,-.81*k,.049*f,.017,.021,.015,5)
+    b.cord([[-.02,-.27*k,.016*f],[-.11,-.5*k,.05*f],[-.086,-.74*k,.032*f]],.017,0xc78565,4)
+   }
+  }
+ }
+ bow(m,.06,high-.1,5)
+}
+
+function rescue(kit){
+ const y=-kit.site.y
+ let boat,net,proof,spare
+ function links(b,x,y,z){
+  for(let i=0;i<9;i++){
+   const m=b.at(x,y-i*.144,z,i*PI/2)
+   m.tube('plain',iron,Array.from({length:13},(_,k)=>[.066*cos(PI*k/6),.115*sin(PI*k/6),0]),.022,6)
+  }
+ }
+ function lay(m){
+  m.facets('oak',0xfff8de,0,.075,0,.34,.5,.34,12)
+  m.round('oak',0x765035,0,.25,0,.036,1.25,.028,6)
+  m.round('plain',dress,0,.15,0,.36,.075,.35,12)
+  for(let i=0;i<8;i++){
+   const p=t=>[.45*t,1.42-.23*i/8-.13*t,.12*sin(t*PI*1.3)]
+   const strip=[p(0),p(1),p(1).map((v,k)=>k===1?v-.035:v),p(0).map((v,k)=>k===1?v-.035:v)]
+   m.face('canvas',0xfff1d3,...strip);m.face('canvas',0xfff1d3,...strip.reverse())
+  }
+  const at=(t,r=0)=>[(snag.x-float.x)*t+sin(t*7)*1.1,.08-.12*t-.05*sin(PI*t*12)-r,snag.z*t-float.z*t]
+  const row=Array.from({length:62},(_,i)=>at(i/61))
+  m.cord(row,.021,twine)
+  for(let i=1;i<62;i++)cork(m,...row[i],1.87)
+  for(let i=0;i<5;i++)m.cord([at(1-i*.008),[snag.x-float.x-1,.48,38-i*.25],at(1-i*.008,1)],.016,twine)
+ }
+ return ({g,t})=>{
+  const rec=g.p?.jobs?.open?.['corkwater.line'],done=g.p?.jobs?.done?.['corkwater.line']
+  const out=hauling(kit.site,g.players),show=out||rec?.s===1||rec?.s===2
+  if(show&&!net){
+   net=kit.part(lay,float.x,y,float.z)
+   boat=rowboat(kit,snag.x-2.38,snag.z,0,{...hulls.skiff,y:y+.09,load(m){
+    links(m,1.53,.55,0)
+    m.put('netheap',-.95,.12,1.46,.2,.9)
+    m.put('coil',.8,.12,-1.44)
+   }})
+  }
+  if(net){
+   boat.visible=!!show
+   net.visible=show&&rec?.s!==3
+   if(show){boat.bob(t);net.position.y=y+.044*sin(1.5*t)}
+  }
+  const choice=done?.b?.[0]
+  if(choice===1&&!proof){
+   const p=kit.site.settle.props.find(p=>p.torn)
+   proof=kit.part(m=>{
+    const b=m.at(0,0,0,p.a)
+    links(b,1.38,1.65,.08)
+    b.cord([[1.38,1.58,.08],[1.38,1.82,-.04],[1.38,1.8,.07],[1.38,1.58,.08]],.018,twine)
+   },p.x,kit.ground(p.x,p.z),p.z)
+  }
+  if(proof)proof.visible=choice===1
+  if(choice===0&&!spare)spare=kit.part(m=>{
+   m.put('fishbasket',0,0,0,.7,1.06)
+   m.put('fishbasket',.72,.01,.14,-.26,.94)
+  },-14.3,kit.ground(-14.3,.2),.2)
+  if(spare)spare.visible=choice===0
+ }
+}
+
 export function landings(kit){
  const {site,b}=kit,props=site.settle.props
  const pier=props.find(p=>p.id==='line'),stage=props.find(p=>p.id==='short')
@@ -102,6 +208,7 @@ export function landings(kit){
  kit.lights.push({x:side-.29,y:pier._y+.18,z:pier.z+8.2,colour:0xffab62,power:6,on:g=>g.day<.72})
  bow(m,side,.84,15.47)
  const short=b.at(stage.x,stage._y,stage.z)
+ dryingStage(short.at(1.16,0,1.4))
  short.box('oak',0xccaa7c,0,0,2.3,stage.w,.014,.19)
  for(const x of [-1.06,1.06])short.round('plain',iron,x,.014,2.3,.012,.004)
  short.cord([[1.13,.02,6],[2.1,.11,6.9]],.016,twine)
@@ -131,8 +238,10 @@ export function landings(kit){
  // The talk camera and the normal greeting still belong to the people
  // system. For her first breath, keep her gaze on the escaping bubbles.
  const key=site.id+'.sella'
+ const line=rescue(kit)
  let last=null,watch
  kit.turn=({eye,g,t})=>{
+  line({g,t})
   const sella=g.talking===key&&g.mode==='dialog'&&g.population?.live.get(key)
   if(!sella)watch=null
   else if(sella.at?.jetty===pier){

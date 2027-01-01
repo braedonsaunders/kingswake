@@ -14,6 +14,7 @@ import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView,leanAtPost} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
+import {willingPace} from '../shared/stitches.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {landFall} from '../shared/deckLanding.js'
@@ -437,6 +438,8 @@ export async function crossing(g,view,api){
   }
   const take=g.fleet.offer(q);if(take)return take
   if(q.row){
+   const work=g.jobs?.offer?.()
+   if(work)return work
    const aboard=hulls.beside(q)
    if(aboard&&!boatless(g.p))return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
@@ -771,7 +774,7 @@ export async function crossing(g,view,api){
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
   if(q.cart){leaveWater(g,q);vx=vz=jump=0;caveCartStep(g,q,input,dt,send);if(g.clock-last>.074)pose();return}
   if(q.rung)return scale(q,input,dt)
-  const {slow}=burden(g.p)
+  const slow=willingPace(g.p,g.w.time,burden(g.p).slow)
   // Nobody loses the use of their legs. A jump from a crouch stands them up
   // first, and a heavy pack makes them slower and nothing else.
   // A tap that falls between two frames, or just before the feet touch down, still counts.

@@ -55,7 +55,7 @@ test('the story can be played from the burned house to its last page, and a ship
  const s=fresh(),p=s.world.add('a','Rowan'),seen=[]
  let early=0
  for(let id=storyStart().id;id;){if(p.shipless)early++;seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
- assert.equal(early,4,'the first ship comes with the fourth step');assert.ok(!p.shipless)
+ assert.equal(early,3,'the row-skiff comes before the auction');assert.ok(!p.shipless)
  assert.deepEqual(seen.sort(),allJobs().filter(j=>j.main).map(j=>j.id).sort())
 })
 test('whoever has a ship already is not sold another',()=>{
