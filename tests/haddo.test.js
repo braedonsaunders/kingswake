@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {World} from './sailors.js'
 import {play} from './greatHunts.mjs'
-import {dens,roosts} from '../shared/greatBeasts.js'
+import {dens,roosts,onHaddo} from '../shared/greatBeasts.js'
 import {distance} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -12,9 +12,9 @@ import {bloodAction,tickBlood,surveyDens} from '../server/greatBeasts.js'
 import {tickField} from '../server/field.js'
 import {decoy} from '../server/borrowedStep.js'
 const den=dens.borrower,id='den:borrower/0'
-function ridge(){
+function ridge(time=1280){
  const lake=new World(null,()=>{}),p=lake.add('hiker','Hiker'),w=lake.w,v=w.province
- w.time=660
+ w.time=time
  const x=den.x-4,z=den.z-3
  p.travel={x,z,y:lake.atlas.height(x,z),yaw:0,pitch:-1.15,steps:0}
  p.spell='light';p.awakened=true;p.will=100
@@ -22,6 +22,19 @@ function ridge(){
  tick()
  return {lake,p,w,v,tick,e:v.tracks[id]}
 }
+
+test('Haddo follows the shore and wakes at dusk. Dawn leaves a fight alone.',()=>{
+ const {lake,p,w,v,tick}=ridge(660)
+ assert.ok(onHaddo(lake.atlas,den.x,den.z))
+ assert.ok(!onHaddo(lake.atlas,-33564,2675))
+ assert.ok(!v.tracks[id])
+ w.time=1201;tick(8)
+ assert.ok(v.tracks[id]?.target)
+ w.time=2281;surveyDens(lake.marches,[p.travel])
+ assert.ok(v.tracks[id]?.target)
+ p.travel.x=den.x+36;tick(9)
+ assert.ok(!v.tracks[id])
+})
 
 test('the five forks are real trees on the high end of Haddo and the chase ends at the ridge',()=>{
  const {lake,p,v,tick,e}=ridge()

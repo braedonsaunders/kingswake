@@ -70,7 +70,7 @@ export function surveyDens(game,players){
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
   if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
-  const season=(denSeason(game.t,a,now)||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
+  const season=(denSeason(game.t,a,now)||a===dens.borrower&&e?.target||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
   const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler

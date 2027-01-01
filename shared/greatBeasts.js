@@ -80,6 +80,19 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
 // The animal changes its footing between attacks, never during a tell.
 export const hurtStage=e=>e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
 export const companyHealth=(hp,n)=>Math.round(hp*(1+.42*Math.min(5,Math.max(0,n-1))))
+// The survey's closed shoreline, including the two narrow arms. The
+// channel between them belongs to Warren Bay, even close to shore.
+export function onHaddo(chart,x,z){
+ if(x< -33700||x> -33336||z<2415||z>2733)return false
+ const ring=(chart.source||chart).coast?.[1563]
+ if(!ring)return false
+ let inside=false
+ for(let i=1;i<ring.length;i++){
+  const [u,v]=ring[i-1],[a,b]=ring[i]
+  if((v>z)!==(b>z)&&x<u+(a-u)*(z-v)/(b-v))inside=!inside
+ }
+ return inside
+}
 // The southern ridge of Haddo. Keep the forks tied to their trees.
 export const roosts=[
  ['979sdh',-33525.5,2684.5,3.7],['97b6xz',-33520.5,2693.5,4.4],
@@ -90,7 +103,7 @@ export const roosts=[
  return {id,x,z,h,yaw,tipX:x+2.63*Math.cos(yaw),tipZ:z-2.63*Math.sin(yaw)}
 })
 export const dens={
- borrower:{phases:['The long shadow','The branches','The theft'],name:'The Borrower',gift:'borrowedstep',x:-33524,z:2684,r:26,elder:true,voice:'huff',
+ borrower:{phases:['The long shadow','The branches','The theft'],name:'The Borrower',dark:true,gift:'borrowedstep',x:-33524,z:2684,r:26,elder:true,voice:'huff',
   hint:'Step off the long shadow. Cast Light on it to hold him.',
   moves:['longshadow','castbranch','theft'],
   quarry:{hp:1310,body:[.46,1.26,1.42],head:[1.49,1.12,.32],warn:22,run:7,furs:2}},
