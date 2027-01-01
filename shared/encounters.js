@@ -17,7 +17,7 @@ export function refuge(world,q,water=false){
  return !!reserveAt(q.x,q.z)
 }
 export function inReeds(chart,q){
- if(!chart?.country)return false
+ if(!chart?.country||!chart.water(q.x,q.z))return false
  const y=chart.height(q.x,q.z)
  if(y>-.42||y< -3.6||bearingIce(chart,q.x,q.z))return false
  for(const [u,v] of [[0,0],[22,0],[-22,0],[0,22],[0,-22],[39,39],[39,-39],[-39,39],[-39,-39]]){

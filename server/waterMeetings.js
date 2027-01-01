@@ -1,3 +1,5 @@
+import {crossings} from '../shared/crossings.js'
+import {answer,stepCrossing} from './crossings.js'
 import {planCrossings} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {tickShadows,tribute} from './skyWatch.js'
@@ -301,6 +303,7 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
   state:'idle',actAt:0,by:0,byName:'',
   seed,side:placed.side||1
  }
+ if(placed.span)m.span=placed.span
  if(kind==='sofa'){
   let sx=opts.sx??placed.sx,sz=opts.sz??placed.sz,sdist=opts.sdist??placed.sdist
   if(!Number.isFinite(sx)||!Number.isFinite(sz)){
@@ -604,11 +607,11 @@ function followRaft(id,q,t){
 
 // Put a sight just off the approaching bow, once per crossing per lake day.
 const sights=Object.values(oddities)
-function passingSight(world,st,boat,t){
+function passingSight(world,st,boat,t,willing){
  if(boat.v<=0)return
  const dx=sin(boat.yaw),dz=-cos(boat.yaw),x=boat.x+dx*265,z=boat.z+dz*265
  for(const q of sights){
-  if(st.sights?.[q.id]>t)continue
+  if(st.sights?.[q.id]>t||!willing(q.id,6))continue
   const across=max(0,abs(q.x-x)-(q.span||0))
   if(across**2+(q.z-z)**2>290**2)continue
   const offset=boat.isShip?17:6
@@ -624,7 +627,7 @@ function passingSight(world,st,boat,t){
   spawnWaterMeeting(world,boat,q.id,{x0,z0,yaw:boat.yaw,seed:0,cook})
   st.sights??={}
   st.sights[q.id]=t+DAY
-  return
+  return q.id
  }
 }
 
@@ -656,6 +659,7 @@ export function tickWaterMeetings(world){
    st.dirty=true
    continue
   }
+  if(crossings[m.kind])stepCrossing(world,st,m)
   if(t>=m.t0+m.ttl){st.live.delete(id);st.meta.delete(id);st.dirty=true}
  }
 
@@ -673,6 +677,7 @@ export function meetingAction(world,p,a){
  if(!pos)return
  const t=world.w.time
  if(absent(world.w,'meeting.'+m.id)||!canMeetAction(m,pos,t,pos.isShip,p.id))return
+ if(crossings[m.kind])return answer(world,st,m,p,pos)
  if(hazards[m.kind])return help(world,p,pos,m,st,notifyNear)
 
  const cur=meetingAt(m,t)

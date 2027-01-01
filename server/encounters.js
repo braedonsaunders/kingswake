@@ -1,4 +1,6 @@
-import {balance,refuge,restAfter} from '../shared/encounters.js'
+import {fogAt} from '../shared/fog.js'
+import {setting} from './crossings.js'
+import {balance,inReeds,refuge,restAfter} from '../shared/encounters.js'
 import {oddities} from '../shared/lakeOddities.js'
 import {hazards} from '../shared/lakeHazards.js'
 import {roadThreat} from '../shared/marches.js'
@@ -164,12 +166,28 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
    spend(people,key,t,price)
    for(const r of timers){r.quiet=0;r.coolUntil=t+delay}
   }
+  if(quiet>=5&&t>=cool){
+   const v=groupVessels.find(q=>q.v>0&&inReeds(world.atlas,q))
+   if(v&&st.sea(world.w,v.x,v.z)<=MAX_WAVE){
+    const dusk=t%DAY>1190&&t%DAY<1460
+    const kind=dusk||fogAt(t,v.x,v.z).inside>.4?'reeds':'fishing',price=kind==='reeds'?65:9
+    const where=willing(kind,price)&&setting(world,v,kind)
+    if(where&&spawnWaterMeeting(world,v,kind,where)){
+     livePos.push({x:where.x0,z:where.z0})
+     book(kind,price,COOL_MIN)
+     continue
+    }
+   }
+  }
   if(quiet>=5&&t>=cool&&willing('shadow',65)&&groupVessels.some(v=>shadow(world,v))){
    book('shadow',65,COOL_MAX)
    continue
   }
   if(quiet<QUIET_SECONDS||t<cool){
-   if(quiet>=20&&people.every(p=>account(p).until<=t)&&max(QUIET_SECONDS-quiet,cool-t)>35)passingSight(world,st,groupVessels[0],t)
+   if(quiet>=20&&people.every(p=>account(p).until<=t)&&max(QUIET_SECONDS-quiet,cool-t)>35){
+    const sight=passingSight(world,st,groupVessels[0],t,willing)
+    if(sight)book(sight,6,Math.max(0,cool-t))
+   }
    continue
   }
 
@@ -187,6 +205,7 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
    if(hazards[k]&&!inSeason(k,lead,t))return false
    return true
   })
+  if(seaH<=MAX_WAVE&&willing('hulk',15))kinds.splice(-1,0,'hulk','hulk','hulk')
   if(!kinds.length)continue
   // Try randomly chosen kind first; if placement requires shore (sofa) and we are mid-lake, fall back cleanly.
   let chosenKind='',placed=null
@@ -194,7 +213,7 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
   while(pool.length&&!placed){
    const idx=floor(st.rng()*pool.length)
    chosenKind=pool.splice(idx,1)[0]
-   placed=pickPlacement(world,st,lead,chosenKind)
+   placed=chosenKind==='hulk'?setting(world,lead,'hulk'):pickPlacement(world,st,lead,chosenKind)
   }
   if(!placed)continue
 

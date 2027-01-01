@@ -43,7 +43,7 @@ export function surveyDens(game,players){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
   }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
-   for(const o of Object.values(hunt.animals))if(o.den===kind){
+   for(const o of Object.values(hunt.animals))if(o.group===e.group){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
   }

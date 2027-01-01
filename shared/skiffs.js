@@ -116,6 +116,10 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null}){
  const drag=.12+.1*hypot(b.vx,b.vz)/pace
  let ax=ux*mean*power*shove*braking,az=uz*mean*power*shove*braking
  const shell=snapper(land,b)
+ if(shell?.hp&&shell.meeting&&distance(shell,b)<2.7){
+  const k=6*(2.7-distance(shell,b))
+  ax+=(b.x-shell.x)*k;az+=(b.z-shell.z)*k
+ }
  if(shell?.hp&&shell.tow===b.id&&b.id){
   const dx=shell.x-b.x,dz=shell.z-b.z,k=min(2.4,5/max(.1,hypot(dx,dz)))
   ax+=dx*k-b.vx*.75;az+=dz*k-b.vz*.75

@@ -198,7 +198,8 @@ export class Director{
    }
   }
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
-  put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
+  const hush=g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
+  if(!hush)put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   // A cedar swamp drips, and swallows everything else.
   if(outdoors&&!afloat&&!town&&land?.kind){
    if(this.bush===undefined||now>this.bushAt||away(this.bushP,p)>12){const st=standAt(land,p.x,p.z,p.y||0);this.bush=st.kind==='cedar_swamp'?st.strength:0;this.bushAt=now+4;this.bushP={x:p.x,z:p.z}}

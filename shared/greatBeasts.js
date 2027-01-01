@@ -16,7 +16,7 @@ const drake={kind:'marshdrake',name:'Marsh-drake',water:true,r:64,voice:'huff',
  moves:['surge','snap','lash','snap'],
  quarry:{hp:142,body:[.39,1.04,.67],head:[1.46,.48,.32],warn:24,run:5.1,meat:7,hide:3}}
 export const dens={
- marshdrake:{...drake,x:-15390,z:-650},
+ marshdrake:{...drake,x:-14957,z:93},
  silt:{...drake,x:15890,z:4315},
  rushes:{...drake,x:-8498,z:-12640},
  warbear:{...bear,x:-28314,z:3300},

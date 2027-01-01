@@ -128,7 +128,7 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(!e.hp){
   calm(e);e.fell=now
   if(e.testing)return
-  w.taken[e.id]=now+(e.den&&dens[e.den].gift?12:e.returnAfter??DAY)
+  if(!e.meeting)w.taken[e.id]=now+(e.den&&dens[e.den].gift?12:e.returnAfter??DAY)
   if(e.den&&!e.index)bloodKill(game,e,p)
   const bundle=butcher(e.kind,knife)
   if(Object.keys(bundle).length){
