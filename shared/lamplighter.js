@@ -24,8 +24,10 @@ export function roundOf(d){
  }
  function path(a,b){
   const r=way(map,a,b);if(!r||r.length<.1)return null
+  // The curve past the shop at Narrow Port just grazes a doorpost.
+  // Sample more finely than the clearance at that corner.
   for(let j=1;j<r.points.length;j++){
-   const [x,z]=r.points[j-1],[u,v]=r.points[j],n=Math.ceil(hypot(u-x,v-z)*10)
+   const [x,z]=r.points[j-1],[u,v]=r.points[j],n=Math.ceil(hypot(u-x,v-z)*50)
    for(let k=0;k<=n;k++)if(!free(x+(u-x)*k/n,z+(v-z)*k/n))return null
   }
   return r

@@ -48,7 +48,7 @@ export function tailored(spec){
    A.blink=new T.BufferAttribute(r.blink,4,true)
    A.agape=new T.BufferAttribute(r.agape,4,true)
   }
-  r.levels.forEach((ix,l)=>{const g=c.levels[l];g.deleteAttribute('position');for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new T.BufferAttribute(ix,1));g.userData.shared=true})
+  r.levels.forEach((ix,l)=>{const g=c.levels[l]??=empty();g.deleteAttribute('position');for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new T.BufferAttribute(ix,1));g.userData.shared=true})
   keepModel(c)
   // From the way the tailor's dummy stands to the way a skeleton rests.
   const rig=rigOf(spec.sex);c.inverses=Object.entries(rig).map(([n,[,x,y,z]])=>{const m=new T.Matrix4().fromArray(r.rest[n]||r.rest.head);return new T.Matrix4().makeTranslation(-x*.01,-y*.01,-z*.01).multiply(m)})

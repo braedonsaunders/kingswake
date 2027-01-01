@@ -6,7 +6,9 @@ export const watches=[
  [[-13,3,Math.PI],[-28,3,Math.PI],[-53,5,Math.PI],[-33,3,0]],
  [[18,3,Math.PI],[32,3,Math.PI],[54,5,Math.PI],[52,32,1.86],[53,5,0],[34,3,0]],
  [[-3,-28,0],[-2.25,-46,1.57],[-1,-62,0],[2,-48,-1.57],[3,-31,Math.PI]],
- [[-3,-70,Math.PI],[-7,-93,Math.PI],[-30,-93,Math.PI],[-6,-94,0],[4,-73,Math.PI]]
+ // Turn on the landing before going across the apron. The diagonal
+ // from the steps cuts through the petitioners and their table.
+ [[2,-70,Math.PI],[2,-91,Math.PI],[-6,-94.5,Math.PI],[-28.5,-94.5,Math.PI],[-6,-94.5,0],[2,-91,0],[2,-73,Math.PI]]
 ]
 
 // The route nearest the water is for wheels. Only hand loads go up

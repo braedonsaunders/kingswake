@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {eveningTown} from '../shared/streetEvening.js'
 import assert from 'node:assert/strict'
 import {stallsOpen} from '../shared/attend.js'
 
@@ -67,11 +68,15 @@ test('lookouts have a solid bench and a clear front in each town',()=>{
 import {atPost} from '../shared/attend.js'
 import {vendorsOf} from '../shared/citizens.js'
 import {rounds} from '../shared/rounds.js'
-test('after curfew only a few late walkers, the watch and inn guests are still out',()=>{
+test('after curfew the shops shut, the cities keep a late shift and villages go quiet',()=>{
  for(const d of towns){
   const c=crowd(d),r=rounds(d),v=vendorsOf(d)
   for(const t of [1580,1810,2100,3980]){
-   assert.ok(c.filter(q=>whereabouts(q,t)).length<=3,d.port.id)
+   const out=c.filter(q=>whereabouts(q,t)).length
+   if(eveningTown(d)){
+    const supper=t%2400===1580
+    assert.ok(out>=(supper?24:6)&&out<=(supper?90:26),d.port.id+' at '+t+' has '+out)
+   }else assert.ok(out<=3,d.port.id)
    assert.ok(!c.some(q=>q.kind==='angler'&&whereabouts(q,t)))
    assert.ok(r.who.some(q=>q.kind==='guard'&&r.at(q.k,t)))
    assert.ok(v.filter(q=>atPost(q,t)).every(q=>q.guest||q.host))
@@ -131,7 +136,7 @@ test('porters carry goods up the gate steps, keep wheels on the quay and go home
  }
  assert.ok(uphill>=5&&wheels>=2)
  assert.ok(list.some(q=>q.scene==='stew'&&whereabouts(q,1458)?.clip==='stir'))
- assert.ok(!list.some(q=>q.kind==='scene'&&whereabouts(q,1580)))
+ assert.ok(list.some(q=>q.scene==='lute'&&whereabouts(q,1580)?.clip==='lute'))
 })
 
 test('High-Anchor workers keep to the two back streets and the work surfaces that exist',()=>{
@@ -152,5 +157,57 @@ test('High-Anchor workers keep to the two back streets and the work surfaces tha
  for(const q of speakers){
   const turns=new Set(Array.from({length:28},(_,n)=>whereabouts(q,q.on+n)?.clip))
   assert.ok(turns.has('chat')&&turns.has('hear'))
+ }
+})
+
+test('High-Anchor empties gradually, with late suppers, changing watch and a morning tide',()=>{
+ const d=towns.find(d=>d.port.id==='crown'),{list,bodies}=plan(d)
+ const outside=t=>list.filter(q=>whereabouts(q,t))
+ assert.ok(!bodies.some(b=>Math.abs(b.x)<4+b.r&&b.z>=-63-b.r&&b.z<=-24+b.r))
+ for(const [time,min,max] of [[1458,150,200],[1580,60,90],[1790,15,25],[2050,15,25],[2220,15,25]]){
+  const count=outside(time).length
+  assert.ok(count>=min&&count<=max,time+' has '+count)
+ }
+ for(let t=1380;t<=1750;t+=5)assert.ok(Math.abs(outside(t).length-outside(t+5).length)<22,'abrupt change at '+t)
+ for(const [t,scene] of [[580,'petition'],[580,'lesson'],[580,'landing'],[1458,'relief'],[1580,'last orders'],[1790,'tide'],[2180,'bread']]){
+  assert.ok(outside(t).some(q=>q.scene===scene),scene)
+ }
+ for(const t of [580,1458,1790]){
+  const people=outside(t).map(q=>whereabouts(q,t))
+  assert.ok(people.filter(p=>p.z< -86&&p.z> -96).length>=5,'apron '+t)
+  assert.ok(people.filter(p=>p.z>2&&p.z<8).length>=4,'quay '+t)
+ }
+ for(const q of list.filter(q=>q.job==='round'||q.scene==='relief'||q.scene==='tide'||q.scene==='bread')){
+  for(const t of [q.on,q.off,2245,2400]){
+   const a=whereabouts(q,t-.1),b=whereabouts(q,t+.1)
+   if(!a&&!b)continue
+   assert.ok(a&&b&&Math.hypot(a.x-b.x,a.z-b.z)<.4,q.as+' jump at '+t)
+  }
+  for(let t=q.on-q.home.length/1.15;t<q.off+q.home.length/1.15;t+=.5){
+   const p=whereabouts(q,t)
+   if(!p)continue
+   const w=d.world(p.x,p.z)
+   assert.ok(!d.blocked(w.x,w.z)&&d.level(p.x,p.z)>.6,q.as+' off the road at '+t)
+  }
+ }
+})
+
+test('capital trades have their own work, reachable on foot with the load they carry',()=>{
+ const trades={elm:'customs',saint:'fish row',salt:'colours',lamp:'sheers',pine:'song',kiln:'muster',drift:'bounty'}
+ for(const d of towns){
+  const id=d.port.id,scene=trades[id]
+  if(!scene)continue
+  const list=crowd(d),staff=list.filter(q=>q.scene===scene),hands=list.filter(q=>q.delivery)
+  assert.ok(staff.filter(q=>whereabouts(q,720)).length>=2,id+' '+scene)
+  assert.ok(hands.length>=1,id+' deliveries')
+  for(const q of [...staff,...hands]){
+   const end=q.delivery?q.on+q.span:q.on+1
+   for(let t=q.on-q.home.length/1.15;t<end;t+=.4){
+    const p=whereabouts(q,t)
+    if(!p)continue
+    const at=d.world(p.x,p.z)
+    assert.ok(!d.blocked(at.x,at.z)&&d.level(p.x,p.z)>.6,id+' '+q.as+' at '+p.x+','+p.z)
+   }
+  }
  }
 })
