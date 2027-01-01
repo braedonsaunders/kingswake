@@ -325,7 +325,9 @@ function junctions(){
   for(const s of bucket(x,z)||[])if(s.on&&s.road!==road&&!s.bridge){
    const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
    const d=hypot(a-s.dx*t,b-s.dz*t)
-   if(d<best&&abs(height(s,t,x,z)-r[4][i])<.6){
+   // Use the chart heights so a remote turn never depends on which
+   // detailed sheets a player has visited.
+   if(d<best&&abs(s.y0+t*(s.y1-s.y0)-r[4][i])<.6){
     best=d;tie={road:s.road,at:s.at+t*s.long}
    }
   }
