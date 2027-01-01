@@ -160,7 +160,16 @@ function nearby(world,p,i,at=target(world,p)){
 }
 function chapter(world,p,i,point){
  equip(p,point.tier)
- if(point.port){
+ if(point.id==='chapter6'){
+  const lead=Object.values(world.people).find(o=>o!==p)
+  if(lead){
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+  }
+  pullUp(world,p.ship,portOf(world,'pine'))
+  nearby(world,p,i)
+  p.tool='hands'
+ }else if(point.port){
   pullUp(world,p.ship,portOf(world,point.port))
   nearby(world,p,i)
   p.district=point.port
@@ -223,6 +232,7 @@ for(const [id,title,line,job,tier,time,port] of [
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
  ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
+ ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,680],
  ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
 ])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){
@@ -486,9 +496,9 @@ export function placePlayer(world,p,i,point){
  if(point.opening)return
  // Enough time for the first page and the other player's arrival.
  p.safe=world.w.time+20
- const fifth=point.chapter==='ash.nail'
- story(world,p,fifth?'white.stair':point.chapter||'oak.stone')
- if(fifth)begin(world,p,'ash.nail')
+ const fifth=point.chapter==='ash.nail',sixth=point.chapter==='mill.file'
+ story(world,p,fifth?'white.stair':sixth?'pine.lock':point.chapter||'oak.stone')
+ if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
 }

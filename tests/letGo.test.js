@@ -21,14 +21,14 @@ const leads=['ash.nail','rook.flight','kiln.tally','fair.sail']
 const mat=new MeshBasicMaterial()
 const palette=Object.fromEntries(['plain','oak','glass','brass','canvas','hemp'].map(k=>[k,mat]))
 const send=(world,p,id,choice)=>world.action(p,{type:'job',id,op:'step',cook:true,choice,rev:p.jobs.rev})
-function start(month=7){
- const world=buildStart(starts.get('chapter5'),crew)
+function start(month=7,card='chapter5'){
+ const world=buildStart(starts.get(card),crew)
  const {w}=world
  w.yearStart=yearStartFor(w.time,month,9)
  checkIce(world)
- for(const port of world.atlas.ports)if(['ash','rook','kiln','tarn','white'].includes(port.id))attend(district(world.atlas,port),w.time,'',w.province.justice)
+ for(const port of world.atlas.ports)if(['ash','rook','kiln','tarn','white','pine','crown'].includes(port.id))attend(district(world.atlas,port),w.time,'',w.province.justice)
  const [a,b]=world.active.values()
- a.kin=[b.id];b.kin=[a.id]
+ if(card==='chapter5'){a.kin=[b.id];b.kin=[a.id]}
  return {world,w,a,b}
 }
 function stand(world,p,id){
@@ -229,4 +229,34 @@ test('The last skiff clears the hot end too. The cogs start beyond the posts.',a
    }
   }
  }
+})
+
+for(const month of [1,7])test('The smiths and the two ducks, month '+month,()=>{
+ const {world,w,a,b}=start(month,'chapter6')
+ assert.ok(a.kin.includes(b.id))
+ for(const p of [a,b]){
+  assert.equal(p.jobs.track,'mill.file')
+  const target=stepTarget(readJob('mill.file',p.jobs),w.time,w)
+  assert.ok(Math.hypot(target.x-p.travel.x,target.z-p.travel.z)<3)
+  assert.equal(p.ship.port,'pine')
+ }
+ for(const id of ['mill.file','reed.post']){
+  for(let n=0;a.jobs.open[id]&&n<6;n++){
+   const e=stand(world,a,id)
+   stand(world,b,id)
+   if(e.step.work){
+    assert.equal(stepTask(e,a,w),month===1?e.step.winter:e.step.label)
+    play(w,a,e)
+   }
+   if(e.step.do==='choose'){
+    send(world,a,id,0)
+    assert.equal(b.jobs.open[id].s,e.index)
+    send(world,b,id,1)
+   }else send(world,n%2?b:a,id)
+  }
+  assert.deepEqual(a.jobs.done[id]?.b,[0],id)
+  assert.deepEqual(b.jobs.done[id]?.b,[1],id)
+ }
+ assert.equal(a.jobs.track,'pine.lock')
+ assert.ok(w.province.jobs.changes['mill.file'].nightShift)
 })

@@ -1,3 +1,4 @@
+import {watchWork} from './watchWork.js'
 import {towWork} from './towWork.js'
 import {easternWork} from './letGoWork.js'
 import {stepTarget} from '../shared/jobs.js'
@@ -219,7 +220,7 @@ function litter({part,spot,cold}){
    bed.rotation.z=rope.rotation.z=.084*k(1)
   }}
 }
-const patterns={...towWork,...easternWork,...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
+const patterns={...watchWork,...towWork,...easternWork,...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
 const verbs={...warmVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
 export const oarVerb=key=>verbs[key]||'Take a closer look.'
 export function workPose(entry,w){
