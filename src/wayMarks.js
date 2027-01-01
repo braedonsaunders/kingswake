@@ -102,12 +102,20 @@ export function makeWayMarks(scene,chart,palette,stage){
   ...posts.map(p=>({x:p[0],z:p[1],y:null,a:0,far:260,build:k=>finger(k,p)})),
   ...roadStops.map(rs=>({x:rs.x,z:rs.z,y:null,a:rs.a,far:260,build:k=>stopSign(k,rs)}))
  ],live=new Map()
+ // Keep a margin for travel between searches, including the distance
+ // at which a mark leaves the scene. A jump can leave a whole town behind.
+ let lastX=Infinity,lastZ=Infinity,near=[]
  function drop(o,e){for(const h of e.moves)h.remove();e.batch?.remove();e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
  return {live,update({x,z},w,population){
   bridgeClock(w)
   verges({x,z})
+  if(hypot(x-lastX,z-lastZ)>64){
+   lastX=x;lastZ=z
+   near=all.filter(o=>hypot(o.x-x,o.z-z)<=o.far*1.2+64)
+   for(const [o,e] of live)if(hypot(o.x-x,o.z-z)>o.far*1.2)drop(o,e)
+  }
   const start=performance.now()
-  for(const o of all){
+  for(const o of near){
    const d=hypot(o.x-x,o.z-z);let e=live.get(o)
    if(d>o.far){if(e&&d>o.far*1.2)drop(o,e);continue}
    if(!e){const root=new T.Group(),b=new Mason({},{});o.y??=chart.height(o.x,o.z);root.name='Way mark';root.position.set(o.x,o.y,o.z);if(o.a)root.rotation.y=o.a;scene.add(root);const moves=[];live.set(o,e={root,b,moves,job:o.build({b,root,palette,moves,stage,ground:(u,v)=>chart.height(u,v)})})}
