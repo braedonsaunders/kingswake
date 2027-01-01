@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Mason,sides,oak,soot,honey,gilt,brass} from './portsMason.js'
 import {shell} from './portsInn.js'
+import {crew} from './peoples/index.js'
 import {lookOf} from './portsInnLooks.js'
 import {fielded} from './portsTrades.js'
 import {atmosphere} from './portsAir.js'
@@ -14,7 +15,7 @@ import {dressShop,tickShopDressing} from './shopDressing.js'
 const {PI,min,max,round,hypot,abs}=Math
 export function shopFront(b,p,l,k){
  const {shop:s,w,d}=p
- if(!k)shell(b,l,{w,d,...s},lookOf(l.port.id),0)
+ if(!k)shell(b,l,{w,d,...s},lookOf(l),0)
  if(k!==1)return
  const Z=d/2
  b.box('oak',soot,0,2.61,Z+1.13,min(w-.5,4.4),.67,.11)
@@ -56,12 +57,12 @@ function dresser(b,w,look){
  }
 }
 function counter(b,w,look,gun){
- const n=max(2,round(w/.78)),bay=w/n,h=gun?.89:1.04
+ const n=max(3,round(w/.32)),bay=w/n,h=gun?.89:1.04
  b.box('oak',soot,0,.014,0,w,h-.055,.76)
- for(let j=0;j<n;j++)fielded(b,look.bar,(j-n/2+.09)*bay,(j-n/2+.91)*bay,.14,h-.15,.389,.066)
- b.box('oak',honey,0,h-.07,0,w+.07,.07,.86)
- b.box('oak',oak,0,.04,0,w+.03,.09,.83)
- b.box('brass',brass,0,h-.057,.431,w,.015,.009)
+ for(let j=0;j<n;j++)b.box('oak',j%4?look.bar:oak,(j+.5-n/2)*bay,.042,.388,bay-.012,h-.082,.051)
+ for(const f of sides)b.box('oak',look.cap,f*(w/2-.073),.02,.41,.138,h-.051,.11)
+ b.box('oak',honey,0,h-.084,0,w+.07,.084,.86)
+ b.box('oak',oak,0,.082,0,w+.03,.112,.85)
  if(!gun)return
  b.box('canvas',0x27544a,0,h,0,w-.09,.013,.76)
  for(const f of sides){
@@ -103,21 +104,19 @@ function guns(root,b,l){
  b.beam('brass',brass,[x,2.9,-Z+.4],[x,2.96,-Z+1.05],.04)
  b.put('ledger',c.x+f*(c.w/2-.42),.927,c.z,-.17,.73,null,0,-PI/2)
 }
-const bottles={tonic:0x36766e,cordial:0x812d2b,laudanum:0x693818,charcoal:0x302e37}
+const glazes={tonic:0x36766e,cordial:0x812d2b,laudanum:0x693818,charcoal:0x302e37}
 function general(b,s){
  for(const o of s.displays){
   const {x,y,z,k}=o,m=b.at(x,y-.14,z,o.side?-s.f*PI/2:0)
-  const colour=bottles[k]
+  const colour=glazes[k]
   if(colour){
    for(const i of o.shelf?[-1,0,1]:[0]){
     const a=m.at(i*.188,.002,0),h=k==='charcoal'?.16:.21
-    a.round('plain',colour,0,0,0,.081,h)
-    a.round('plain',colour,0,h,0,.081,.05,.039)
-    a.round('plain',colour,0,h+.05,0,.039,.056)
-    a.round('oak',honey,0,h+.106,0,.032,.031)
-    a.round('canvas',0xffedba,0,.038,0,.083,.093)
-    a.round('plain',colour,0,.077,0,.084,.012)
-    a.round('brass',brass,0,h+.084,0,.045,.019)
+    a.round('oak',colour,0,0,0,.061,h*.37,.088,9)
+    a.round('oak',colour,0,h*.37,0,.088,h*.61,.079,9)
+    a.round('oak',colour,0,h*.98,0,.079,.06,.049,9)
+    a.round('oak',honey,0,h+.058,0,.052,.026,.054,9)
+    for(const y of [.06,.13])a.round('oak',0xb9935a,0,y,0,.089,.009,.087,9)
    }
   }else{
    const name={bannock:'loaf',rope:'coil',stew:'bowl',oil:'jug'}[k]
@@ -185,8 +184,9 @@ function cloth(root,b,l){
  }
 }
 function furnish(l,site,palette){
- const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,look=lookOf(site.d.port.id)
- shell(b,site.l,{w,d,...s},look,1)
+ const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,local=crew(site.d)(l)[1],look=lookOf(local)
+ b.style=local.style
+ shell(b,local,{w,d,...s},look,1)
  for(const c of counters)counter(b.at(c.x,0,c.z),c.w,look,s.kind==='gun')
  for(const j of sides){
   const last=counters.find(c=>c.x*j>0)||counters[0],end=last.x+j*last.w/2,gap=w/2-.34-j*end
@@ -216,7 +216,7 @@ function furnish(l,site,palette){
  if(armed){
   const {group}=firearm('scatter',{far:true})
   group.traverse(m=>m.castShadow=false)
-  group.name='Under the till'
+  group.name='Under the counter'
   group.rotation.y=PI
   group.position.set(armed.x+.15,.69,armed.z-.52)
   root.add(group)

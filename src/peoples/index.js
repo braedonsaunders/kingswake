@@ -7,6 +7,7 @@
 //   tower(b,r,h,style,l,stage,foot)
 //   livery(d)              the colours and stones of a whole town: see portsStreet.js
 // stage 0 is what is seen from far off, 1 is added at the quay, 2 within reach.
+import {fittings} from './fittings.js'
 import * as dwarf from './dwarf.js'
 import * as human from './human.js'
 import {quarter,founders} from '../../shared/peoples.js'
@@ -21,10 +22,13 @@ export const builders=id=>whole[id]||whole.human
 const asked=new Map((import.meta.env?.VITE_PEOPLES||'').split(',').filter(Boolean).map(s=>s.split(':')))
 // One set for the walls and the hall of a town, and one for every plot in it.
 export function crew(d){
- const as=asked.get(d.port.id),own=builders(as||founders(d.port)),l=own.livery(d),by=new Map([[own,l]])
+ const as=asked.get(d.port.id),by=new Map()
  return p=>{
-  const set=p.type==='house'?builders(as||quarter(d.port,p.x,p.z)):own
-  if(!by.has(set))by.set(set,set.livery(d))
-  return [set,by.get(set)]
+  const id=as||(p.type==='house'?quarter(d.port,p.x,p.z):founders(d.port))
+  if(!by.has(id)){
+   const set=builders(id),style=fittings(id)
+   by.set(id,[set,{...set.livery(d),style,candle:style.candle}])
+  }
+  return by.get(id)
  }
 }

@@ -1,6 +1,7 @@
 // What people put round the houses that stand off the paving: steps up to the
 // door, a hood over it, a lean-to, a fence as far as it will go, and behind
 // the fence cabbages, washing and the wood for the winter.
+import {boundary,fittings} from './peoples/fittings.js'
 import {plot} from '../shared/streets.js'
 import {sides,oak,honey,granite,soot} from './portsMason.js'
 import {has} from './props.js'
@@ -83,7 +84,7 @@ function woodpile(b,x,z0,z1,g,rng){
  for(let j=0;j<rows;j++)for(let i=0;i<n-(j===rows-1?2+(rng()*4|0):0);i++){const z=z0+r+(i+(j%2)*.4)*r*1.95;if(z>z1)continue;billet(b,x,g(x-L/2,z)+r*.7+j*r*1.62,z,rng()*6.3,r*(.92+.3*rng()),L*(.92+.14*rng()),rng)}
 }
 export function yard(b,p,l,stage,d){
- const {rng,D,W,hood,shed,style,tint:shade,deep,left,right,z0,z1,X0,X1,wash,crops,wood,f,bench,hens}=plot(p),c=cos(p.a),s=sin(p.a),{w}=p,tint=grey[shade*4|0]
+ const {rng,D,W,hood,shed,tint:shade,deep,left,right,z0,z1,X0,X1,wash,crops,wood,f,bench,hens}=plot(p),c=cos(p.a),s=sin(p.a),{w}=p,tint=grey[shade*4|0]
  const at=(u,v)=>[p.x+c*u+s*v,p.z-s*u+c*v],g=(u,v)=>d.height(...at(u,v))-p.y
  const free=(u,v,way=0)=>{const q=at(u,v),o=d.world(...q);if(way&&offPath(d,...q)<way)return false;return !d.blocked(o.x,o.z)&&d.height(...q)>.3&&d.level(...q)===d.height(...q)}
  if(stage===1){
@@ -127,8 +128,7 @@ export function yard(b,p,l,stage,d){
     const u=ax+(bx-ax)*i/m,v=az+(bz-az)*i/m;if(!free(u,v,.95)||(k===0||k===4)&&m>1&&i===1&&left+right>5.5){last=null;continue}
     const y=g(u,v);b.beam('oak',tint,[u,y-.4,v],[u,y+1.02,v],.1)
     if(last&&abs(last[1]-y)<.9){
-     for(const h of style==='rail'?[.36,.68,.94]:[.3,.8])b.beam('oak',h>.9?honey:tint,[last[0],last[1]+h,last[2]],[u,y+h,v],.055,.09)
-     if(style==='pale'){const q=hypot(u-last[0],v-last[2]),t=round(q/.2);for(let j=1;j<t;j++){const f=j/t,Y=last[1]+(y-last[1])*f;b.beam('oak',grey[(i+j)%4],[last[0]+(u-last[0])*f,Y+.06,last[2]+(v-last[2])*f],[last[0]+(u-last[0])*f,Y+1.0+.05*((i*7+j*3)%3),last[2]+(v-last[2])*f],.1,.022)}}
+     boundary(b,l.style||fittings(l.port.people?.[0]),last,[u,y,v])
     }
     last=[u,y,v]
    }
