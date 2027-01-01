@@ -6,7 +6,7 @@ import {makeFolk} from './folk.js'
 import {district} from '../shared/streets.js'
 import {hallOf,shop,words,howTo} from '../shared/quayRooms.js'
 import {makeLake} from './quayLake.js'
-import {makeShop,makeScales,makeGlass,makeFinds} from './quayTrades.js'
+import {makeShop,makeScales,makeGlass,makeFinds,makePress} from './quayTrades.js'
 // The open room across from the inn, once somebody is near enough to look in:
 // who keeps it, and the one thing in it that is there to be touched.
 const {hypot,sin,cos,abs,atan2,PI}=Math
@@ -33,9 +33,10 @@ export function makeQuayRooms(scene,chart,g){
   room.folk=makeFolk({root,site:{id:'hall-'+h.id,yaw:turn},toWorld:(x,z)=>town.world(lot.x+x,lot.z+z)},[{id:'keeper',name:h.keeper,as:h.as,dye:h.dye,x:q.keeper.x,z:q.keeper.z,a:q.keeper.a+PI,turns:true,far:34},...guests[h.kind](q).map(o=>({...o,a:o.a+PI,far:30}))])
   room.keeper=room.folk.all[0]
   room.act=makers[h.kind](room,g,{say,send,note,card:show,converse:(node,nodes,pick)=>{talking=room;g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:room.keeper,pick,talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,nodes:{first:nodes[node],...nodes}}},node)}})
+  if(q.bindery)room.press=makePress(room,g,()=>paper(room))
   return room
  }
- function close(){if(!on)return;on.act.dispose();on.folk.dispose();on.root.removeFromParent();on=null;show(null)}
+ function close(){if(!on)return;on.press?.dispose();on.act.dispose();on.folk.dispose();on.root.removeFromParent();on=null;show(null)}
  // --- every frame ------------------------------------------------------------------
  function update(dt,camera,night=0){
   const t=g.clock,eye=camera.position
@@ -55,7 +56,7 @@ export function makeQuayRooms(scene,chart,g){
   }
   if(!on)return
   on.folk.update({t,g,camera,night});const q=g.walker,far=hypot(on.o.x-eye.x,on.o.z-eye.z)
-  if(far<22&&q)on.act.update(dt,camera,t);else if(card.className)show(null)
+  if(far<22&&q){on.act.update(dt,camera,t);on.press?.update(dt,camera,g.clock)}else if(card.className)show(null)
  }
  // --- with E --------------------------------------------------------------------------
  const eye=new T.Vector3(),dir=new T.Vector3(),v=new T.Vector3()
@@ -68,6 +69,8 @@ export function makeQuayRooms(scene,chart,g){
  }
  function near(){
   if(!inside())return null
+  const press=on.press?.near(aim)
+  if(press){hand=g.clock;return press}
   const act=on.act.near(aim);if(act?.v>=1||act?.busy)hand=g.clock;if(act?.v>=3||act?.busy)return act
   const s=aim([[on.plan.keeper.x,1.5,on.plan.keeper.z],[on.plan.keeper.x,1.1,on.plan.keeper.z]],3.6,.93)
   if(s&&!(act&&act.v>=1.5&&s.k<.985))return {v:1.4,...on.at(on.plan.keeper.x,0,on.plan.keeper.z),text:on.h.keeper+'  ·  '+on.h.title,go:talk}

@@ -33,7 +33,7 @@ const adverts=['<b>Lost:</b> one oar. <b>Found:</b> how to go in a circle. Ask f
  '<b>Au Bon Repos</b> · Dors tranquille. You can sleep through the bells here. We made very sure of it.',
  '<b>La Rive</b> · On imprime les deux versions. We print both sides of the story. One on each bank.',
  '<b>Les Trois Sœurs</b> · On est quatre maintenant. There are four sisters now. Paint costs money.',
- '<b>Caisse du Quai</b> · On prête aux deux rives. We lend to both banks. The river still owes us a bridge.',
+ '<b>Caisse du Quai</b> · On prête sur chaque rive. We lend to both banks. The river still owes us a bridge.',
  '<b>La Mie Dorée</b> · Il reste un pain. One loaf left. That fellow in the window is yesterday’s.',
  '<b>Le Signet</b> · Laisse le livre ouvert. Leave the book open. The cat is still reading.',
  '<b>Le Fil en Aiguille</b> · Pas de poches ? No pockets? You must be from Tusk Water.',

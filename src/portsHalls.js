@@ -219,20 +219,7 @@ function bindery(b,{q,l,ceiling}){
  for(const f of sides)lathe(c,'oak',oak,f*.24,0,1,turned.map(([r,y])=>[r*.7,y*.985]),10)
  c.box('oak',oak,0,.62,1.02,.62,.08,.07)
 
- // An iron screw, a handle worn smooth, and the leather waiting in its bed.
- const platen=c.at(0,1.02,back),bar=c.at(0,1.36,back),bed=c.at(0,.777,.62)
- platen.box('oak',0x5b3a26,0,0,0,.56,.11,.6);platen.box('plain',0x2a2624,0,-.02,0,.52,.02,.56);lathe(platen,'brass',worn,0,.11,0,[[.08,0],[.09,.03],[.05,.06],[.05,.12],[.055,.13],[.044,.15],[.044,.36],[.055,.38],[.0001,.4]],14);for(let i=0;i<9;i++)lathe(platen,'brass',wrought,0,.26+i*.024,0,[[.044,0],[.056,.006],[.044,.012]],14)
- bar.tube('brass',wrought,[[0,0,0],[.16,.0,.12],[.3,.0,.42],[.34,.01,.78]],t=>.022-.004*t,8);bar.tube('oak',honey,[[.335,.008,.6],[.342,.01,.86]],.027,9);lathe(bar,'brass',wrought,0,-.04,0,[[.05,0],[.06,.02],[.06,.06],[.05,.08]],12)
- bed.box('oak',honey,0,0,0,.66,.075,.86);bed.box('marble',0xcfcac0,0,.075,0,.58,.03,.78);bed.box('plain',0x2d2b2a,0,.105,0,.5,.016,.68)
- bed.box('canvas',l.dye,0,.121,0,.42,.019,.59)
- for(const f of sides){
-  bed.box('brass',brass,f*.18,.14,0,.009,.003,.53)
-  bed.box('brass',brass,0,.14,f*.265,.36,.003,.009)
- }
- for(let i=0;i<8;i++){
-  const a=i*tau/8
-  bed.beam('brass',brass,[0,.145,0],[.135*Math.sin(a),.145,.135*Math.cos(a)],.009)
- }
+ // The rolling stone and platen are moving parts of the press.
  // The old drawers hold the binder's punches, sorted by size.
  const s=q.punches,m=b.at(s.x,0,s.z,Math.PI),W=s.w
  m.box('oak',walnut,0,0,-.05,W,.82,s.d-.2);for(let i=0;i<8;i++)for(let j=0;j<5;j++){const x=(i-3.5)*W/8;fielded(m,0x7d5334,x-W/16+.012,x+W/16-.012,.07+j*.146,.205+j*.146,s.d/2-.146,.015);m.box('brass',brass,x,.125+j*.146,s.d/2-.11,.05,.012,.016)}
