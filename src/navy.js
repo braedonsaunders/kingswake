@@ -1467,7 +1467,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   return {vessel:local,bowAhead,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
    ships:ships.filter(q=>!q.lift).map(q=>{
     const {L:length,B:beam}=specs(q)
-    return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}
+    return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,lift:q.lift,length,beam}
    })}
  }
  function positionOf(p){

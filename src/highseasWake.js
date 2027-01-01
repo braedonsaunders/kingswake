@@ -54,7 +54,7 @@ export function sternWake(u,trails){
  const cut=new T.Vector3()
  Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into},deckCut:{value:cut}})
  return function update(t,camera,h,vessel){
-  if(vessel?.lost&&(h.ashore||!h.oars)){
+  if(vessel?.lift>1||vessel?.lost&&(h.ashore||!h.oars)){
    u.hollow.value=u.rigCount.value=u.drive.value=0
    hull.set(100000,100000,0,-1)
    trails.tracks.delete('s'+vessel.id)

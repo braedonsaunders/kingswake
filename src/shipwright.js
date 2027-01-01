@@ -1,4 +1,5 @@
 import {envelope,relicRadius} from './balloon.js'
+import {crewKey,watches} from '../shared/shipLife.js'
 import {tiers} from '../shared/ladder.js'
 import {weatherAt} from '../shared/skies.js'
 import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
@@ -1337,7 +1338,7 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
   b.put('sternlamp',x,base,z,pi/6,q)
   lanternCap(b,s,x,base,z,q)
   glow.push([x,base+.33*q,z])
-  lights.push(['halo',x,base+.35*q,z,3.4],['wick',x,base+.2*q,z,.09,.2])
+  lights.push(['halo',x,base+.35*q,z,5.6],['wick',x,base+.2*q,z,.17,.35])
  }
  // A lantern in the waist and one at the bulkhead.
  const mz=spars(s.hull).reduce((a,b)=>a.height>b.height?a:b).z,hang=[-.62,H+2.5,mz]
@@ -1424,14 +1425,19 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
  const oars=[]
  for(const e of sides){
   const o=new Mason()
-  for(const z of [-.16,0,.16]){
-   const a=[-e*B*.1,.42,z*L],c=[e*B*.74,-H-.18,z*L],d=norm(add(c,a,-1))
+  const stations=k.sweeps?Array.from({length:10},(_,j)=>(j-4.5)*.063):[-.16,0,.16]
+  for(const z of stations){
+   const a=[-e*B*.1,.42,z*L],c=[e*B*(k.sweeps?1.02:.74),-H-.18,z*L],d=norm(add(c,a,-1))
+   if(k.sweeps){
+    const p=k.skinAt(e,z*2,.88,.12)
+    b.tube('plain',iron,[p,[p[0]+e*.16,p[1],p[2]]],.26,9)
+   }
    o.tube('oak',honey,[a,mix(a,c,.12),mix(a,c,.75)],t=>.03+.022*min(1,t*5),9)
    const p=mix(a,c,.74),q=mix(a,c,1.02)
    moulding(o,'oak',honey,[p,mix(p,q,.25),mix(p,q,.6),q],[0,0,1],[[-.11,-.012],[0,-.03],[.11,-.012],[.11,.012],[0,.03],[-.11,.012]],{up:[e,1,0]})
    o.cord(ringed(mix(a,c,.36),d,.05,.013,4),.013,cream,5)
   }
-  const m=o.finish(yard());m.position.set(e*B*.44,H+.42,0);for(const ch of m.children)freezeLocal(ch);m.visible=m.matrixWorldAutoUpdate=false;root.add(m);oars.push(m)
+  const m=o.finish(yard());m.position.set(e*B*.44,k.sweeps?H-.44:H+.42,0);for(const ch of m.children)freezeLocal(ch);m.visible=m.matrixWorldAutoUpdate=false;root.add(m);oars.push(m)
  }
  // The rudder, hung on iron pintles, and its tiller head under the counter.
  const rudder=new T.Group(),r=new Mason()
@@ -1444,6 +1450,8 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
  for(const h of [.7,.05,-.55])r.box('plain',iron,0,h*H-H*.7,.24,.17,.06,.5)
  const bladeMesh=freezeLocal(r.finish(yard()));rudder.add(bladeMesh);rudder.position.set(0,H*.7,half+.02);root.add(rudder)
  const p=new T.Vector3(),q=new T.Vector3()
+ const sweepPitch=new T.Matrix4()
+ let beat=0
  return {helm,wheel,glow,swing,update(s,t,dt,far,day){
   swing.rotation.x=damp(swing.rotation.x,-root.rotation.x*.86,4,dt)
   swing.rotation.z=damp(swing.rotation.z,-root.rotation.z*.86,4,dt)
@@ -1455,8 +1463,19 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
   hook.rotation.x=damp(hook.rotation.x,-root.rotation.x*.72,3.5,dt)
   hook.position.y=damp(hook.position.y,s.anchor&&!s.yard?-2.6-1.7*f:stowed,2.2,dt)
   cable(p.set(hook.position.x,ay+.02,az),q.set(hook.position.x,hook.position.y+1.64*.82*f,az))
-  const row=!!(s.oars||k.h.sweeps&&s.burst)&&!k.h.steam
-  oars.forEach((o,i)=>{o.visible=o.matrixWorldAutoUpdate=row;if(!row)return;const e=i?1:-1;o.rotation.y=sin(t*3.9)*e*.43*(s.oars||1);o.rotation.z=cos(t*3.9)*e*.169})
+  const row=!!(s.oars||k.sweeps)&&!k.steam
+  beat+=dt*(s.burst?4.2:2.55)
+  oars.forEach((o,i)=>{o.visible=o.matrixWorldAutoUpdate=row;if(!row)return;const e=i?1:-1
+   if(k.sweeps){
+    const pull=s.oars||clamp(s.speed/3,0,1)
+    // Shear the bank about each fixed rowlock. Turning the group
+    // around a single pivot pulls the end oars through the planks.
+    const a=sin(beat)*.59*pull,lift=.12-.14*cos(beat)*abs(pull)
+    o.matrixAutoUpdate=false
+    o.matrix.makeRotationY(a*e).multiply(sweepPitch.makeRotationZ(lift*e))
+    o.matrix.elements[8]=o.matrix.elements[9]=0;o.matrix.elements[10]=1
+    o.matrix.setPosition(o.position);o.matrixWorldNeedsUpdate=true
+   }else{o.rotation.y=sin(t*3.9)*e*.43*s.oars;o.rotation.z=cos(t*3.9)*e*.169}})
  }}
 }
 
@@ -1783,15 +1802,17 @@ function pullingBoat(root,b,s,k,palette){
  for(const e of sides)handle.tube('plain',trim,[[.24*e,1.12,0],[.27*e,1.12,0]],.046)
  const staff=handle.finish(palette)
  staff.position.set(...wheel.slice(0,3));root.add(staff)
- for(const e of sides){
-  const a=new Mason(),x=e*(B*.48),y=H+.38
-  for(const z of heavy||square?[-.93,.93]:[0]){
-   a.tube('oak',honey,[[-e*(B*.48-.23),0,z],[e*1.88,0,z]],.043)
-   a.beam('oak',paint,[e*1.32,0,z],[e*2.09,0,z],.21,.06)
-   a.beam('oak',trim,[e*1.94,0,z],[e*2,0,z],.22,.065)
-   b.tube('plain',iron,[[x-.07,y-.08,z],[x-.07,y+.07,z],[x+.07,y+.07,z],[x+.07,y-.08,z]],.022)
-  }
-  const m=a.finish(palette);m.position.set(x,y,0);root.add(m);oars.push([m,e])
+ const palm=new T.Vector3(),axis=new T.Vector3(),dir=new T.Vector3()
+ for(const [i,seat] of watches(s.hull).entries())for(const e of sides){
+  const a=new Mason(),x=e*(B*.48),y=H+.53,z=seat.path[0].z+.39
+  const reach=B*.48-.23
+  a.tube('oak',honey,[[-e*(reach+.1),0,0],[e*1.88,0,0]],.043)
+  a.beam('oak',paint,[e*1.32,0,0],[e*2.09,0,0],.21,.06)
+  a.beam('oak',trim,[e*1.94,0,0],[e*2,0,0],.22,.065)
+  b.tube('plain',iron,[[x-.07,y-.08,z],[x-.07,y+.07,z],[x+.07,y+.07,z],[x+.07,y-.08,z]],.022)
+  b.tube('oak',dark,[[x,H+.2,z],[x,y-.06,z]],.052,7)
+  const m=a.finish(palette),pin=new T.Vector3(x,y,z)
+  m.position.copy(pin);root.add(m);oars.push({m,e,i,pin,reach})
  }
  carry(root,B+2,H+2,half+1,-1)
  const crew=company(root,s,k,{},true,wheel)
@@ -1803,7 +1824,20 @@ function pullingBoat(root,b,s,k,palette){
    root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
    staff.rotation.z=staffAngle(q.rudder||0)
    const stroke=clamp(abs(q.speed)/3,0,1)
-   for(const [m,e] of oars)m.rotation.set(0,e*sin(worldTime*tau/2.7)*stroke*.31,-e*(.24+stroke*.19*cos(worldTime*tau/2.7)),'YXZ')
+   for(const {m,e,i,pin,reach} of oars){
+    const person=list?.population?.live?.get(crewKey(q,i)),hand=person?.hand
+    const at=person?.person?.at
+    if(hand?.clip==='row'&&at&&list.throng?.palm(hand,-e,palm)){
+     palm.applyAxisAngle(axis.set(0,1,0),at.lyaw)
+     palm.x+=at.lx;palm.y+=at.ly;palm.z+=at.lz
+     dir.subVectors(pin,palm).normalize()
+     m.position.copy(palm).addScaledVector(dir,reach)
+     m.quaternion.setFromUnitVectors(axis.set(e,0,0),dir)
+    }else{
+     m.position.copy(pin)
+     m.rotation.set(0,e*sin(worldTime*tau/2.7)*stroke*.31,-e*(.31+stroke*.19*cos(worldTime*tau/2.7)),'YXZ')
+    }
+   }
    crew.update(q,worldTime,dt,root.rotation.z,helm,away(q.x,0,q.z),list,true,day,[])
   }}
 }

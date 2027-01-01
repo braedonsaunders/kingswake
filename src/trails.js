@@ -82,7 +82,7 @@ export function makeTrails(renderer,quality,u,wave){
  }
  const drive=(v,L)=>min(.95,v/sqrt(9.81*L))
  function row(o,x,z,nx,nz,W,d,age,v,q,i=hullRows-1){
-  const f=drive(v,q.length)
+  const f=drive(v,q.length)*(q.swimmer?1:1+.43*T.MathUtils.smoothstep(q.d,180,480))
   side.array[o]=side.array[o+1]=q.shape?.side[i]??0
   // The same mode channel marks a kick (-1), a hull (0) or paddle wheels (1).
   for(let e=0;e<2;e++){const k=(e?1:-1)*W,i=o+e;A.setXYZW(i,x+nx*k,z+nz*k,k,d);B.setXYZW(i,age,f,v,q.beam*.5);C.setXYZW(i,q.length,q.swimmer?-1:q.wheels,q.duration,q.slam)}
