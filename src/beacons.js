@@ -57,7 +57,7 @@ export function glowball(hex,size=15){
 
 export function makeBeacons(scene,g){
  const pairs=sites.flatMap(s=>[s.beacon||[]].flat().map(o=>[s,o]))
- for(const z of posts)pairs.push([{index:z,x:warren.x,y:0,z,c:1,n:0},{y:5.48,size:9,colour:0xff9a31,flame:true,bay:true}])
+ for(const z of posts)pairs.push([{index:z,x:warren.x,y:0,z,c:1,n:0},{y:5.48,size:5,colour:0xff9a31,flame:true,bay:true}])
  const n=pairs.length
  // All site halos share one instanced draw so distant lights cost a single call.
  const at=new Float32Array(n*3),tint=new Float32Array(n*3),size=new Float32Array(n),pow=new Float32Array(n),col=new T.Color()

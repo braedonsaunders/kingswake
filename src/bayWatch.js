@@ -3,10 +3,14 @@ import {Group,MathUtils} from 'three'
 import {Mason,brass,iron} from './portsMason.js'
 import {warren,posts,spans,cleared} from '../shared/sluice.js'
 import {vessel,hulls} from '../shared/navy.js'
+import {piece} from '../shared/kitOut.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 
 const {PI,abs}=Math
 const ash=0x62452c,pale=0xbd9465,fir=0x1b5948,ivory=0xf5e5b4
+const silver=key=>piece(key,[12]),fur=key=>piece(key,[10])
+const guardKit={hand:silver('spear'),head:silver('helm'),body:silver('coat'),hands:silver('plates'),legs:silver('mailLegs'),feet:silver('greaves')}
+const lampKit={head:fur('furHat'),body:fur('furCoat'),hands:fur('furMitts'),legs:fur('furLegs'),feet:fur('furBoots')}
 // Curved laths around a glass oil cell. A brass crown throws the rain
 // clear of the vent. The lower ribs turn back in under the belly.
 function lens(b,x,y,z,s){
@@ -146,7 +150,7 @@ export function makeWarren(scene,chart,g,palette){
    if(bearingIce(chart,x,z)){
     for(const f of [-1,1])if(bearingIce(chart,x,z+f*1.25))
      guards.push({id:i*2+(f+1)/2,key:'firWatch.'+i+'.'+f,as:f<0?'guard':'sailor',people:'elf',seed:1551+i*22+f,role:'watch',saved:true,mobile:true,walk:false,size:1,
-      at:{x,y:iceHeight,z:z+f*1.25,a:-PI/2,clip:'idle',prop:f<0?'spear':'lantern'}})
+      kitRev:1,kit:f<0?guardKit:lampKit,at:{x,y:iceHeight,z:z+f*1.25,a:-PI/2,clip:'idle',prop:f>0?'lantern':null}})
    }else{
     const mark=g.w.fleet?.warren?.[i]
     if(mark)Object.assign(ship,mark)
