@@ -1,8 +1,7 @@
 import {route,stand} from './populationMoves.js'
 import {hourOf} from './settle/kit.js'
 import {seeded} from './rules.js'
-import {westArmFerryPose,westArmSlipwayFloor,FERRY_HALF_B,FERRY_DECK_Y} from './westArmFerry.js'
-const {PI}=Math
+import {westArmFerryPose,westArmSlipwayFloor,atBar} from './westArmFerry.js'
 // One roster per yard. Stand at the bench or take a load round a route.
 // The evening shift comes on by the lake clock, even in bad weather.
 export function yardCasts(sites,cast){
@@ -16,13 +15,12 @@ export function yardCasts(sites,cast){
     as==='citizen'&&h<.68?{name:'felt',tint:0x363b42}:null
    return {...sp,as,seed,phase,hat,size:.95+r()*.10,walkClip:sp.clip,plan:path?route(path,speed):stand}
   })
-  people.push({id:'ferryman',as:'citizen',seed:8999,role:'captain',saved:true,walk:false,yield:false,size:1.03,hat:{name:'felt',tint:0x243246}})
+  for(let i=0;i<2;i++)people.push({id:i?'roper':'ferryman',as:i?'docker':'sailor',seed:8999+i,
+   role:'ferryman',saved:true,walk:false,yield:false,mobile:true,deckPose:westArmFerryPose,bar:i})
   cast({...site,site,r:130,people,pose(p,time,o){
    const h=hourOf(time),eve=h>=17.5||h<5.5
-   if(p.id==='ferryman'){
-    const f=westArmFerryPose(time),moving=Math.abs(f.vx)>.15
-    o.x=f.x-site.x-1.55;o.z=f.z-site.z+FERRY_HALF_B-1.64;o.y=f.y+FERRY_DECK_Y-site.y
-    o.a=moving?0:f.atWest?PI/2:-PI/2;o.clip=moving?'wheel':eve?'idle':'tally';o.prop=moving?null:eve?'lantern':'books'
+   if(p.deckPose){
+    atBar(time,p.bar,o)
     return true
    }
    if(p.mode!=='all'&&(p.mode==='eve')!==eve)return false

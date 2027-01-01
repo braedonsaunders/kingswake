@@ -1,3 +1,4 @@
+import {croft} from './buildings.js'
 // Automatic house yards: terrain-hugging split-rail/paling fences or real
 // instanced foliage hedges (cedar, lilac, currant, wild rose), stacked split
 // woodpile with skids and chopping block, board-and-batten privy, raised
@@ -140,30 +141,7 @@ function drawPrivy(kit,o,pr,seed,baseY){
  const {b,ground,site}=kit
  const p=from(o,pr.x,pr.z),gy=ground(p.x,p.z)
  if(gy+site.y<.35||abs(gy-baseY)>3.2)return
- const m=b.at(p.x,gy,p.z,o.a+(pr.a||0))
- const W=1.14,D=1.14,H=2.12,X=W/2,Z=D/2
- const wallCol=grey[seed%4],trimCol=grey[(seed+2)%4],roofCol=0x5e544a
- // Footing skirt down -0.35m so nothing floats on yard slopes
- m.box('rock',0x8a8275,0,-.35,0,W+.12,.45,D+.12,.82)
- // Board-and-batten shell
- m.box('oak',wallCol,0,.08,0,W,H-.08,D,.85)
- for(const fx of [-.38,0,.38]){
-  m.box('oak',trimCol,fx,.08,-Z-.015,.045,H-.14,.02,.76)
- }
- for(const fz of [-.36,0,.36]){
-  for(const s of sides)m.box('oak',trimCol,s*(X+.015),.08,fz,.02,H-.14,.045,.76)
- }
- // Recessed front door, latch bar & carved vent diamond
- m.box('oak',0x584431,0,.12,Z+.015,.72,1.76,.04,.82)
- m.box('oak',trimCol,-.38,.12,Z+.03,.06,1.82,.04,.88)
- m.box('oak',trimCol,.38,.12,Z+.03,.06,1.82,.04,.88)
- m.box('oak',trimCol,0,1.88,Z+.03,.82,.06,.04,.88)
- m.box('oak',0x3c2e22,0,1.56,Z+.04,.15,.15,.02,.6)
- m.box('oak',0x423d38,.25,.98,Z+.045,.12,.03,.03,.7)
- // Sloped shed roof (slate -> catches snow)
- const oh=.2
- m.face('slate',roofCol,[-X-oh,H+.26,Z+oh],[X+oh,H+.26,Z+oh],[X+oh,H-.04,-Z-oh],[-X-oh,H-.04,-Z-oh],.88)
- m.box('oak',trimCol,0,H+.18,Z+oh-.04,W+oh*2,.08,.06,.86)
+ croft(b,{id:'privy',type:'privy',seed,...p,w:1.14,d:1.14,h:2.12,door:.72,a:o.a+(pr.a||0)},gy,site.settle,kit)
 }
 
 function drawGarden(kit,o,gd,seed,baseY){

@@ -188,7 +188,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:far
+   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.settle.detail??s.r+75:far
    if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&rangeHere>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){

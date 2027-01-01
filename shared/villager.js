@@ -94,7 +94,7 @@ export function villageChildSpec(s){
  if(!s?.settle)return null
  if('_childSpec' in s)return s._childSpec
  const place=s.settle
- if(place.size!=='village'||!(place.paths||[]).length)return s._childSpec=null
+ if(place.ruin||place.size!=='village'||!(place.paths||[]).length)return s._childSpec=null
  const best=[...place.paths].sort((a,b)=>hypot(b[2]-b[0],b[3]-b[1])-hypot(a[2]-a[0],a[3]-a[1]))[0]
  const dx=best[2]-best[0],dz=best[3]-best[1],L=hypot(dx,dz)
  if(L<6)return s._childSpec=null
