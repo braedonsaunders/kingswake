@@ -1,3 +1,4 @@
+import {secondBell,watchKit} from './secondBell.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 import {furnishSeats} from './rooms.js'
 import {FERRY_ID} from '../../shared/westArmFerry.js'
@@ -17,6 +18,7 @@ import {makeSettleLife} from './life.js'
 // A whole settlement in one distant batch per material.
 export function distantSettle(b,s,art){
  art?.distant(b,s)
+ if(s.id==='second-bell')secondBell(b,s,true)
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
@@ -45,6 +47,7 @@ export function* stillThings(kit,boats=[],art){
   }
   yield bldg.id
  }
+ if(place.id==='second-bell'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
  if(place.id==='shanty-bay')dragMarks(kit)
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
@@ -76,6 +79,7 @@ export function* stillThings(kit,boats=[],art){
 export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
+ if(s.id==='second-bell')watchKit(kit)
  if(s.id===FERRY_ID)launch(kit)
  for(const mark of s.marks)if(mark.find?.model)drawFind(kit,mark)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.

@@ -193,3 +193,18 @@ body.ledger-on[data-leaf=testing] .ct-tabs{overflow:auto;min-height:0;scrollbar-
 body.ledger-on[data-leaf=testing] .ct-controls{flex:none}
 body.ledger-on[data-leaf=testing] .ct-controls button{padding:.45em;text-align:left}
 body.ledger-on[data-leaf=testing] #dialog:not([hidden])~#notices{top:calc(var(--bar) + 9px);bottom:auto;left:auto;right:2vw;transform:none}
+
+/* Keep every leaf and the close control in sight on a phone. */
+@media(max-width:900px){
+ body.ledger-on #ledger{padding:0 38px 0 6px}
+ body.ledger-on #ledger .turn{display:none}
+}
+@media(max-width:700px){
+ body.ledger-on{--bar:68px}
+ body.ledger-on #ledger{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;font-size:14px}
+ body.ledger-on #ledger [data-leaf]{padding:0;min-width:0}
+ body.ledger-on #ledger [data-leaf]::after{bottom:1px}
+ body.ledger-on:has(#ledger [data-leaf=testing]) #ledger{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.ledger-on:has(#ledger [data-leaf=testing]){--bar:90px}
+}
+@media(max-width:360px){body.ledger-on #ledger{font-size:12px}}

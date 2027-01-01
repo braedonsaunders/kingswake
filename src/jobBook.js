@@ -18,7 +18,7 @@ export function createQuests(g,api){
   const list=g.jobs.list()
   list.Orders=Object.values(orders).map(order=>{
    const {id,name,ranks}=order,rank=rankOf(g.p,order),card=g.p.jobs?.orders?.[id]
-   const tag=rank?ranks[rank-1].name:card?.state==='expelled'?'Expelled':card?'Left':'Open to you'
+   const tag=!order.quests.length?'They have not found you yet':rank?ranks[rank-1].name:card?.state==='expelled'?'Expelled':card?'Left':'Open to you'
    return {id:'~'+id,title:name,tag,rank,card,order}
   })
   return list
@@ -28,7 +28,8 @@ export function createQuests(g,api){
   const standing=card?.standing||0,expelled=card?.state==='expelled',held=Object.keys(card?.held||{}).length
   const work=e=>e.job.order===id
   const task=list.Active.find(work)||list.Rumours.find(work),tracked=task&&task.id===g.jobs.state().track
-  const head=`<div class="q-hero q-plain q-order" style="--ink:${colour}">${icon(mark)}<div>${tag(house)}<h3>${name}</h3></div></div>`
+  const head=`<div class="q-hero q-plain q-order" style="--ink:${colour}">${icon(mark)}<div>${order.quests.length?tag(house):""}<h3>${name}</h3></div></div>`
+  if(!order.quests.length)return head+'<div class="q-body"><p>'+status+'</p></div>'
   const note=['cutwardens','redwake'].includes(id)?'<p class="q-oath">If the watch records an offence while you have a Redwake contract open, the Cutwardens expel you. It costs '+reinstatement+' crowns to return.</p>':''
   const restore=expelled?'Pay '+reinstatement+' crowns and return':card?'Rejoin':'Join'
   const act=rank||expelled?btn('confirm',rank?'Leave order':'Make amends','q-alt'):btn('jjoinOrder '+id,restore,'q-alt')

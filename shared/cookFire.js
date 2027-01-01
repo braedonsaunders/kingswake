@@ -1,3 +1,4 @@
+import {sitesNear,toWorld} from './sites.js'
 // Query the same built hearths, stoves, fireplaces and campfires on both sides of the socket.
 import {at} from './foundation.js'
 import {fittings} from './homes.js'
@@ -63,6 +64,10 @@ export function cookFire(chart,v,q){
    }
    if(!blocked)offer({x:h.x,y:h.y+.45,z:h.z,kind:'hearth',label:'Fireplace',build:b,level:h.l,slot:h.slot})
   }
+ }
+ for(const s of sitesNear(q.x,q.z))if(s.settle?.hearth){
+  const o=toWorld(s,...s.settle.hearth),y=chart.height(o.x,o.z)
+  if(near(o,y))offer({...o,y,kind:'camp',label:s.name+' fire'})
  }
  const d=townAt(chart,q.x,q.z)
  if(d)for(const lot of d.lots){
