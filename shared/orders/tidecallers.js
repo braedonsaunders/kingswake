@@ -240,7 +240,7 @@ export const quests=[
  job('linen',nim,'The washing',
   'Six shirts. There’s a date inside each collar. Will you wet them for me? It brings the writing up. Then hang them out. Earliest first. I’d like to see which one’s mine.',[
    find(pool,[0,2.9],2.5,'Soak the collars','The years come up in brown thread. Two hundred years between the first and the last. All six are marked NIM.'),
-   find(pool,[-3,6.6],2,'Hang the oldest shirt at the left','The first burn is on the inside of the arm.'),
+   find(pool,[-3,6.6],2,'Hang the oldest shirt at the door end','The first burn is on the inside of the arm.'),
    find(pool,[0,6.6],2,'Hang the middle pair','Smaller and smaller cuffs. The fourth has a string to pull the hand free.'),
    find(pool,[3,6.6],2,'Hang the last three','The string has been cut off the sixth.'),
    {...ask(tern,'They’ve each put a light behind their own. See the first one? That’s hers. She was first in the chair.\n\nNobody’s put a light behind the last one.', 'The last shirt is still dark.'),
