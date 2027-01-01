@@ -27,7 +27,7 @@ function run(w,p,o,yaw,v,secs){
  }
 }
 const bandit=(w,at,id=91)=>{const e={id,kind:'bandit',wild:true,group:'test',name:'Bandit',x:at.x,z:at.z,y:w.atlas.height(at.x,at.z),angle:0,hp:80,next:1e9};w.w.province.enemies.push(e);return e}
-const open=station(journeys.find(j=>roadLines[j.road][0]==='west'),420,0)
+const open=station(journeys.find(j=>roadLines[j.road].class==='king'),420,0)
 test('a wagon throws whoever stands in front of it, and is not stopped by them',()=>{
  const yaw=open.yaw,{w,p,o,heard}=behind('wagon',open,yaw,12)
  const e=bandit(w,open),was={x:e.x,z:e.z}

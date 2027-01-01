@@ -7,9 +7,9 @@ import {overlap} from '../shared/bodies.js'
 import {start,advance,tickTraffic,hitRoad,roadTargets,fright} from '../server/wayfarers.js'
 import {World} from './sailors.js'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-test('a day on every road, including the path to the archery, never leaving the carriageway',()=>{
+test('a day on every carrier route, never leaving the carriageway',()=>{
  let metres=0,people=0,night=0
- for(const [i,r] of roadLines.entries())if(r[4]){
+ for(const [i,r] of roadLines.entries())if(r.traffic){
   assert.ok(byRoad.has(i))
   metres+=r.length_
   for(const j of byRoad.get(i)){
@@ -39,7 +39,7 @@ test('a stopped cart in the lane is never driven through',()=>{
  }
 })
 test('a traveller held up by a walker hands back at the same point and survives a save',()=>{
- const world=new World(),p=world.add('aa','Anne'),j=journeys.find(o=>o.kind==="horse")
+ const world=new World(),p=world.add('aa','Anne'),j=journeys.find(o=>o.kind==="horse"&&o.speed<7&&o.length>1600&&o.duty<.6)
  world.w.time=700;world.w.roadTime={[j.id]:700+(j.phase-300)/j.speed}
  p.travel=station(j,315);world.beats=0
  tickTraffic(world)
@@ -53,7 +53,7 @@ test('a traveller held up by a walker hands back at the same point and survives 
 })
 
 function waitingFor(role){
- const world=new World(),p=world.add('test','Lynn'),j=journeys.find(j=>j.role===role&&travelling(j,605,placement(j,605)))
+ const world=new World(),p=world.add('test','Lynn'),j=journeys.find(j=>j.role===role&&travelling(j,605,placement(j,605))&&!siteBlocked(placement(j,605).x,placement(j,605).y,placement(j,605).z,{})&&placement(j,605).end>25)
  world.w.time=605;world.beats=5
  const v=placement(j,605)
  p.shipless=false;p.travel={...v,x:v.x+1.9};p.gold=20
@@ -148,14 +148,17 @@ test('count crossings while driving both ways along every main road, including s
 })
 
 test('a walker steps out to pass the shepherd and the other walkers leave room too',()=>{
- const feet=journeys.filter(j=>j.kind==='walk')
- for(let t=18000;t<27600;t+=2){
+ for(const group of byRoad.values()){
+  const feet=group.filter(j=>j.kind==='walk')
+  if(feet.length<2)continue
+  for(let t=18000;t<27600;t+=2){
   const here=[]
   for(const j of feet){
    const p=placement(j,t)
    if(!travelling(j,t,p))continue
-   for(const q of here)if(Math.abs(p.x-q.x)<.6)assert.ok(gap(p,q)>=.6,j.id+' and '+q.id+' at '+t)
+   for(const q of here)assert.ok(gap(p,q)>=.6,j.id+' and '+q.id+' at '+t)
    here.push({x:p.x,z:p.z,id:j.id})
+  }
   }
  }
 })

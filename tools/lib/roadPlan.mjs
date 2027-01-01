@@ -5,14 +5,14 @@ import {clearings} from '../../shared/clearings.js'
 import {reserveAt} from '../../shared/reserves.js'
 import {sites} from '../../shared/sites.js'
 import {homeNear} from '../../shared/farms.js'
-import {roadGap} from '../../shared/farmland.js'
+import {frontageGap} from '../../shared/farmland.js'
 import {awake} from '../../shared/echoes.js'
 const {hypot,abs,min,max,floor,round,ceil}=Math
 const G=16,X0=-36000,Z0=-20800,NX=5400,NZ=2600
-export const cellOf=(x,z)=>floor((x-X0)/G)+floor((z-Z0)/G)*NX
+const cellOf=(x,z)=>floor((x-X0)/G)+floor((z-Z0)/G)*NX
 const midOf=k=>[X0+(k%NX+.5)*G,Z0+(floor(k/NX)+.5)*G]
 export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
- const H=new Float32Array(NX*NZ).fill(NaN),C=new Float32Array(NX*NZ).fill(NaN),W=new Uint8Array(NX*NZ),used=new Uint8Array(NX*NZ)
+ const H=new Float32Array(NX*NZ).fill(NaN),C=new Float32Array(NX*NZ).fill(NaN),W=new Uint8Array(NX*NZ)
  const blocks=new Map(),put=(x,z,r,id)=>{for(let i=floor((x-r)/512);i<=floor((x+r)/512);i++)for(let j=floor((z-r)/512);j<=floor((z+r)/512);j++){const k=i+j*4096;if(!blocks.has(k))blocks.set(k,[]);blocks.get(k).push({x,z,r,id})}}
  for(const s of sites)if(!s.way)put(s.x,s.z,s.small?s.r+7:min(s.r,60)+16,s.id)
  for(const e of awake)put(e.x,e.z,e.stand==='water'?20:46,e.id)
@@ -29,7 +29,7 @@ export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
    if(d.pens?.some(b=>hypot(b.x-x,b.z-z)<15))return true
   }
   if(reserveAt(x,z)&&!leave(x,z))return true
-  if(roadGap(z)<90){const h=homeNear(a,x,z);if(h){if(abs(x-h.x)<27&&abs(z-h.z)<29||h.pens.some(b=>abs(b.x-x)<12&&abs(b.z-z)<12))return true}}
+  if(frontageGap(z)<90){const h=homeNear(a,x,z);if(h){if(abs(x-h.x)<27&&abs(z-h.z)<29||h.pens.some(b=>abs(b.x-x)<12&&abs(b.z-z)<12))return true}}
   return false
  }
  function read(k){
@@ -43,7 +43,7 @@ export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
   if(shut(x,z)){C[k]=Infinity;return}
   const kind=a.country.kind(x,z)
   C[k]=[1,2.4,2.1,2.4,2.6,1,.95,1.05,1.25,1.3,.8][kind]??1
-  if(kind===5&&roadGap(z)<9)C[k]=.62
+  if(kind===5&&frontageGap(z)<9)C[k]=.62
   if(y<1)C[k]*=1.5
   if(reserveAt(x,z))C[k]=9
  }
@@ -64,7 +64,7 @@ export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
     const m=k+d;if(shutNow.has(m))continue
     // Whatever lies between the two counts as well.
     let c=0,bad=false;const N=max(abs(u),abs(v))
-    for(let q=1;q<=N;q++){const w=q===N?m:k+round(u*q/N)+round(v*q/N)*NX;read(w);let t=C[w];if(t===Infinity&&w!==goal&&q<N||t===Infinity&&w!==goal){bad=true;break}if(t===Infinity)t=1;if(used[w])t=min(t,.42);c+=t/N}
+    for(let q=1;q<=N;q++){const w=q===N?m:k+round(u*q/N)+round(v*q/N)*NX;read(w);let t=C[w];if(t===Infinity&&w!==goal&&q<N||t===Infinity&&w!==goal){bad=true;break}if(t===Infinity)t=1;c+=t/N}
     if(bad)continue
     const g=abs(H[m]-H[k])/l;if(g>.42)continue
     let cost=l*(c+(g>.045?((g-.045)/.05)**2*.75:0)+(g>.13?(g-.13)*42:0))
@@ -75,7 +75,7 @@ export function planner(a,{holds=[],keep=[],leave=()=>false}={}){
   }
   return null
  }
- return {find,shut,free,H,C,W,used,read}
+ return {find,shut,free,H,C,W,read}
 }
 // Even steps along a line.
 export function even(p,step){
@@ -99,33 +99,4 @@ export function ease(path,{ok=()=>true,step=8,sigma=34,passes=5}={}){
   p=even(q.map((o,i)=>[p[i][0]+(o[0]-p[i][0])*hold[i],p[i][1]+(o[1]-p[i][1])*hold[i]]),step)
  }
  return p
-}
-export const radius=(a,b,c)=>{const A=hypot(b[0]-a[0],b[1]-a[1]),B=hypot(c[0]-b[0],c[1]-b[1]),D=hypot(c[0]-a[0],c[1]-a[1]),s=abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));return s<1e-6?1e6:A*B*D/(2*s)}
-// Opens every bend that is tighter than r.
-export function widen(p,r,{ok=()=>true,step=8,rounds=400}={}){
- const n=max(1,round(r*.45/step))
- for(let q=0;q<rounds;q++){
-  let worst=0
-  for(let i=n;i<p.length-n;i++){
-   const R=radius(p[i-n],p[i],p[i+n]);if(R>=r)continue
-   worst++;const m=[(p[i-n][0]+p[i+n][0])/2,(p[i-n][1]+p[i+n][1])/2],k=.22*(1-R/r)+.05
-   const x=p[i][0]+(m[0]-p[i][0])*k,z=p[i][1]+(m[1]-p[i][1])*k;if(ok(x,z))p[i]=[x,z]
-  }
-  if(!worst)break
-  if(q%8===7)p=even(p,step)
- }
- return even(p,step)
-}
-// Points that a straight line and an even slope between their neighbours would
-// not already give.
-export function thin(p,tol=.18,up=.08){
- const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1
- const stack=[[0,p.length-1]]
- while(stack.length){
-  const [a,b]=stack.pop();if(b-a<2)continue
-  const A=p[a],B=p[b],dx=B[0]-A[0],dz=B[1]-A[1],rr=dx*dx+dz*dz||1;let best=0,at=-1
-  for(let i=a+1;i<b;i++){const t=min(1,max(0,((p[i][0]-A[0])*dx+(p[i][1]-A[1])*dz)/rr)),e=max(hypot(p[i][0]-A[0]-t*dx,p[i][1]-A[1]-t*dz)/tol,p[i].length>2?abs(p[i][2]-A[2]-t*(B[2]-A[2]))/up:0);if(e>best){best=e;at=i}}
-  if(best>1||b-a>28){if(at<0)at=(a+b)>>1;keep[at]=1;stack.push([a,at],[at,b])}
- }
- return p.filter((_,i)=>keep[i])
 }

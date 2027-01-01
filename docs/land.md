@@ -1,6 +1,6 @@
 # The shore and the bush
 
-See [Geography](geography.md) for the survey of the land, [Roads](roads.md) for the cart tracks and [Settlements](settlements.md) for the places travellers can visit.
+See [Geography](geography.md) for the survey of the land, [Roads](roads.md) for the surveyed routes and [Settlements](settlements.md) for the places travellers can visit.
 
 ## Thibeault Hill
 

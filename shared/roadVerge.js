@@ -29,7 +29,7 @@ export function verge(chart,i,j){
     const x=q.x+f*q.v*(s.r+.68),z=q.z-f*q.u*(s.r+.68)
     if(!inside(x,z))continue
     const low=a.height(x+q.v*f*4,z-q.u*f*4)
-    if(turn*f<.16&&q.y-low<1.8)continue
+    if(turn*f<.16&&a.height(q.x,q.z)-low<1.8)continue
     if(track(x,z,.4)||reserveAt(x,z)||posts.some(p=>hypot(p[0]-x,p[1]-z)<4))continue
     list.push({x,z,y:chart.height(x,z),a:atan2(q.u,q.v)})
    }

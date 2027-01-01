@@ -3,7 +3,7 @@ import {isNight} from './talk.js'
 import {southForWinter} from './season.js'
 import {siteCleared} from './sites.js'
 import banks from './pastures.js'
-import {deep,wide,lotEdge,roadGap} from './farmland.js'
+import {deep,wide,lotEdge,frontageGap} from './farmland.js'
 import {homeAt,yardAt} from './farms.js'
 import {reserved,field,nearbyGrove} from './grove.js'
 import {roadAt} from './roads.js'
@@ -101,7 +101,7 @@ export function habitat(chart,h,x,z){
  if(!fits[h.kind](chart.height(x,z)))return false
  const c=chart.source||chart
  if(reserved(c,x,z,.65)||yardAt(c,x,z,1))return false
- if(h.kind==='sheep'&&h.id.includes('.farm.')&&(roadGap(z)<8||lotEdge(x,z)<3))return false
+ if(h.kind==='sheep'&&h.id.includes('.farm.')&&(frontageGap(z)<8||lotEdge(x,z)<3))return false
  return true
 }
 // Four short survey lines across each old square. The old addresses

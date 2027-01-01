@@ -1,5 +1,5 @@
 import {reserved,nearbyGrove} from './grove.js'
-import {lotEdge,roadGap} from './farmland.js'
+import {lotEdge,frontageGap} from './farmland.js'
 import {reserveAt} from './reserves.js'
 import {seasonAt,lakeDay} from './season.js'
 // Where the herbs stand. One draw for every square of ground, the same on the
@@ -17,7 +17,7 @@ function sort(c,chart,x,z,y,r){
  if(kind===8||kind===9)return r<.42?'juniper':null
  if(kind===6||kind===7)return r<.3?'yarrow':null
  if(kind===10)return null
- if(kind===5)return r<.6&&lotEdge(x,z)<2.4&&roadGap(z)>2.6?'yarrow':null
+ if(kind===5)return r<.6&&lotEdge(x,z)<2.4&&frontageGap(z)>2.6?'yarrow':null
  const w=c.forest(x,z)
  return w.shut<.72&&r<.13?'yarrow':r>.93?'juniper':null
 }
