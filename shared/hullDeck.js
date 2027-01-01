@@ -8,7 +8,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
  dreadnought:[2.65,-1.68,3.46,5.34],
- swift:[1.04,-.69,.66,.08],mackinaw:[.94,-.86,.62,-1.12],
+ swift:[.65,-.69,.66,.08],mackinaw:[.71,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
  barge:[.76,-.88,1.44,-1.55],longbarge:[.81,-1.83,1.79,0],
