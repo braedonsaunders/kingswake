@@ -1,3 +1,4 @@
+import {movingSiteById} from './movingSites.js'
 import {roleOf,folkOf} from './settle/kit.js'
 import {villagePoses,villageChildSpec,villageChildAt} from './villager.js'
 
@@ -12,7 +13,7 @@ export function villageCasts(sites,cast){
   }))
   const kid=villageChildSpec(site)
   if(kid)people.push({...kid,people:site.settle.race,role:'child',yield:false})
-  const r=Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
+  const r=site.crawler?movingSiteById(site.id).trackRadius:Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
   cast({...site,site,r,people,village:true,prepare(w){
    const poses=villagePoses(site,w)
    if(kid)poses.set(kid.id,villageChildAt(site,w))

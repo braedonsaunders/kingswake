@@ -2,7 +2,7 @@
 // hand work and held tools, sheltering in storms/night, greetings, villager
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals (via the shared placeAnimals base), night lamps, and ambient village sounds.
-import {roleOf,hourOf,siteShaken,folkOf} from '../../shared/settle/kit.js'
+import {roleOf,hourOf,siteShaken,folkOf,passingLine} from '../../shared/settle/kit.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {seasonAt} from '../../shared/season.js'
 import {weatherAt} from '../../shared/skies.js'
@@ -115,7 +115,7 @@ export function* makeSettleLife(kit,boats=[]){
        const wp=kit.toWorld(q.o.x,q.o.z)
        const from={x:wp.x,y:s.y+q.o.y+1.5,z:wp.z},bid=()=>g.sound?.bark('folk','greet',{id:q.voice,at:from,rank:1,chance:.65,rest:18})
        // What this one calls out to whoever walks by, in their own voice. Once a day is enough.
-       const own=q.o.person.lines?.hello?.[1],day=Math.floor(time/2400),who=s.id+'.'+q.o.id
+       const own=passingLine(q.o.person),day=Math.floor(time/2400),who=s.id+'.'+q.o.id
        if(own&&hailed.get(who)!==day&&g.sound?.say){
         hailed.set(who,day);nextGreetSound=t+24
         g.sound.say(own,{voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok){hailed.delete(who);bid()}})

@@ -98,6 +98,11 @@ export function castsNear(atlas,{x,z},reach=150,w){
   const list=grid.get(index(i,j))
   if(list)for(const c of list)if(!out.includes(c)&&hypot(x-c.x,z-c.z)<=c.r+reach){
    if(c.active&&w&&!c.active(w))continue
+   // Index the whole route but draw the crew only near the moving hull.
+   if(c.site?.crawler&&w){
+    const f=floatPose(c.site,w.time,w.province?.sites?.state)
+    if(hypot(x-f.x,z-f.z)>reach+80)continue
+   }
    out.push(c)
   }
  }
