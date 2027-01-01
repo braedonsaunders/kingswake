@@ -10,7 +10,7 @@ import {hulls} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {works} from '../shared/works.js'
 
-const south=['raft','dugout','sovereign','mackinaw','swift','canoe','heron','gunscow','scow','trader']
+const south=['sovereign','dugout','raft','mackinaw','swift','canoe','heron','gunscow','scow','trader']
 const steamSlips=[['skiff',39],['tug',54],['liner',72]]
 const east=['schooner','barge','brig','packet','crown','longbarge','frigate']
 export function testDock(world,p,{extendOnly=false}={}){
@@ -54,7 +54,7 @@ export function testDock(world,p,{extendOnly=false}={}){
   if(!own.known.includes(port.id))own.known.push(port.id)
  }
  if(!existing.length){
-  south.forEach((key,i)=>park(key,-99+[0,9,21,34,45,55,67,81,95,109][i],65.5,1))
+  south.forEach((key,i)=>park(key,-99+[0,16,27,38,49,60,71,84,97,110][i],65.5,1))
   east.forEach((key,i)=>park(key,89.5,-66+18*i,0))
  }
  // Leave the spare at +27 untouched. These three are additions to the south walk.

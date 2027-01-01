@@ -49,6 +49,8 @@ test('a complete passage to Lothalen leaves the spare hull in its rented mooring
  for(let i=0;i<16000&&s.pilot;i++)tick(w)
  assert(range(s,target)<maxDock,'remaining '+range(s,target))
  go(w,p,'dock')
+ // The faster passage can now coincide with a scheduled packet.
+ for(let i=0;i<2400&&s.turnIn;i++)tick(w)
  assert(s.pilotage)
  for(let i=0;i<500&&s.pilotage;i++)tick(w)
  assert(!s.active&&s.port==='bell')

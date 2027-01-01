@@ -204,7 +204,8 @@ test('Only the fleet three-decker adds a third tier of firing positions',()=>{
  assert.ok(!Object.keys(hulls).includes('dreadnought'))
  for(const hull of Object.getOwnPropertyNames(hulls)){
   const h=hulls[hull]
-  assert.deepEqual(muzzle(h,'deck'),[0,h.H+1.45,-h.L*.395-.85])
+  if(h.twins)assert.equal(muzzle(h,'deck',1)[0],.69)
+  assert.deepEqual(muzzle(h,'deck'),[h.twins?-.69:0,h.H+1.45,-h.L*.395-.85])
   for(const bank of ['left','right']){
    const e=bank==='left'?-1:1
    for(let i=0;i<h.guns+(h.lower||0);i++){

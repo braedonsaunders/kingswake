@@ -58,10 +58,10 @@ test('the dock order brings her back to her own slip',()=>{
  assert.ok(!s.active)
  for(const o of p.ships)assert.ok(range(o,s)>4,o.name)
 })
-test('At 30 m/s the bow stops at moored hulls, narrow piers, rocks and log booms',()=>{
+test('At 75 mph the bow stops at moored hulls, narrow piers, rocks and log booms',()=>{
  const h=specs({hull:'packet',fit:{}})
  for(const material of ['moored','pier','rock','raft']){
-  const s={x:0,z:23,yaw:0,speed:30,sway:0,turn:0}
+  const s={x:0,z:23,yaw:0,speed:33.528,sway:0,turn:0}
   const list=material==='moored'?barriers(water,s,30,[],[{x:0,z:0,id:123,L:6,B:2,yaw:Math.PI/2}]):[{x:0,z:0,w:4,d:.15,a:0,material}]
   let hit
   for(let i=0;i<90&&!hit;i++){s.z-=s.speed/90;hit=fend(list,s,h)}

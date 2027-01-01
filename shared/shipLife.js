@@ -15,6 +15,11 @@ const plans=new Map()
 export function watches(hull){
  if(plans.has(hull))return plans.get(hull)
  const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
+ if(h.oared){
+  const seats=(h.hands===2?[-.36]:[-1.32,.54]).map(z=>({path:[{x:0,y:h.H+.05,z}]}))
+  plans.set(hull,seats)
+  return seats
+ }
  const top=half*quarter,main=spars(hull).reduce((a,b)=>a.height>b.height?a:b),mz=main.z
  const grid=new Map(),cell=(x,z)=>round(x/.3)*256+round((z-top-.02)/.3)
  function add(x,y,z,l){
@@ -338,8 +343,9 @@ function onDeck(s,t,i,o,previous){
 export function shipLife(s,t,i,o=orders(s,t),previous){
  const h=hulls[s.hull]
  if(h.oared){
-  const z=h.hands===2?-.36:i? .54:-1.32
-  return {track:{path:hullPlan(s.hull).spots},x:0,y:h.H-.1,z,yaw:PI,walk:0,job:o.underway?'row':'sit',time:t}
+  const track=watches(s.hull)[i]
+  if(!track)return
+  return {track,...track.path[0],yaw:PI,walk:0,job:o.underway?'row':'sit',time:t}
  }
  const q=onDeck(s,t,i,o,previous)
  if(q){
