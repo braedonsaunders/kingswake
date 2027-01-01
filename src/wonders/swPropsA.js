@@ -91,9 +91,9 @@ function sharedVaneDialMaterial(){
   }
   ctx.fillStyle='#f0deae';ctx.textAlign='center';ctx.textBaseline='middle'
   ctx.font='bold 42px Georgia, serif'
-  ctx.fillText('DAOUST VANE',w*0.5,108)
+  ctx.fillText('RIDGE VANE',w*0.5,108)
   ctx.fillStyle='#d4b26a';ctx.font='bold 24px Georgia, serif'
-  ctx.fillText('SOUTH CUT · 184° · HWY 64',w*0.5,180)
+  ctx.fillText('SOUTH CUT · 184°',w*0.5,180)
   for(const [rx,ry] of [[28,28],[w-28,28],[28,h-28],[w-28,h-28]]){
    ctx.fillStyle='#b58f45';ctx.beginPath();ctx.arc(rx,ry,6,0,PI*2);ctx.fill()
   }
@@ -544,7 +544,7 @@ export function waystationSign(m,far,kit){
  disposables.push(boardGeo)
  const board=new T.Mesh(
   boardGeo,
-  sharedSignboardMaterial('daoust-waystation-sign','DAOUST RIDGE','ROOMS · FORGE · HWY 64',1051)
+  sharedSignboardMaterial('daoust-waystation-sign','RIDGE HOUSE','ROOMS · FORGE',1051)
  )
  board.position.set(0,1.81,0)
  board.castShadow=board.receiveShadow=true

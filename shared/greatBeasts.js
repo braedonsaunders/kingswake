@@ -62,7 +62,7 @@ export const groves={
   'A man in grey put his hand on the rock.',
   'He had a letter too. In his palm.',
   'Will you show me yours?']},
- islepine:{...shepherd,kind:'pineent',name:'Last Ashore',x:8508,z:3433,mark:'9ah65c',lines:[
+ islepine:{...shepherd,kind:'pineent',name:'Last Ashore',x:8498.5,z:3421.5,mark:'9ah65c',lines:[
   'Another boat. I used to count them.',
   'Three came through the rock. The night went out.',
   'I heard the old blood in the first boat.',
@@ -133,7 +133,7 @@ export const dens={
  highfir:{...bark,x:20448,z:-14978},
  oldbank:{...bark,x:-24884,z:-954},
  warbear:{...bear,x:-28314,z:3300},
- pound:{...bear,x:-33454,z:-3064},
+ pound:{...bear,x:-33400,z:-3065},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
  pines:{...hound,x:-13398,z:926,fog:true},
  vesksnapper:{name:'Reed-Hold snapper',x:-29760,z:360,r:78,water:true,voice:'slap',

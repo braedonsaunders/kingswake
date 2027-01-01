@@ -1847,6 +1847,17 @@ function step(w,s,h,helm,pilot){
   // sails stay up and nobody lets go of an anchor.
   const at={x:q.x,z:q.z,yaw:s.yaw,speed:s.speed,sway:s.sway,turn:s.turn},met=shore.length&&fend(shore,at,h)
   if(met){
+   // The chart's deep-water mark can be beyond a floating market.
+   // End the course at the last clear position once the berth is in
+   // reach, before applying the next step into the timbers.
+   if(!ai&&s.pilot&&!met.ship&&(met.material==='raft'||met.material==='pier')){
+    const dock=dockTarget(chart,s,havens(w)),goal=s.route.at(-1)
+    if(dock?.near&&goal&&range(goal,dock.port)<2){
+     hold(s);s.speed=s.sway=s.turn=0;s.yaw=priorYaw;s.route.length=0
+     msg(w,s,dock.port.name+' pier · '+Math.round(dock.distance)+' m · Anchor down','anchor')
+     break
+    }
+   }
    if(met.material==='boom')ramBoom(w,s,met.hard)
    impact(w,s,met.hard,met.material,met.x,met.z)
    const hurt=bruise(met.hard)

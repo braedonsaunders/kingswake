@@ -6,7 +6,7 @@ import {allowed} from '../shared/talk.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track} from '../shared/roads.js'
 
-const roosts=sites.filter(s=>s.settle?.race==='krell')
+const roosts=sites.filter(s=>s.settle?.watch&&s.settle.race==='krell')
 function visit(s){
  const w=new World(),p=w.add('visitor','Visitor')
  const {x,z}=toWorld(s,0,9)

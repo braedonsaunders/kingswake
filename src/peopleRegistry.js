@@ -2,6 +2,7 @@ import {armedTool} from '../shared/arms.js'
 import {hourOf} from '../shared/attend.js'
 import {weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
+import {talkReach} from '../shared/citizens.js'
 import {castMember} from '../shared/cast.js'
 import {street,keeperOf} from '../shared/keepers.js'
 import {orders} from '../shared/navy.js'
@@ -48,16 +49,17 @@ export function makePeople(g,{send,note}={}){
   const u=a.x-eye.x,v=a.z-eye.z,d=hypot(u,v)
   if(!(d<=range))return
   const dot=d<.04?1:(dx*u+dz*v)/d
-  // Two people on opposite sides of a market stall are over three
-  // metres apart even with both pressed against the counter.
-  if(d>2.6&&(p.role!=='vendor'||dot<.96)||dot<(d<1.6?.55:.77))return
+  // Allow for a market counter or an inn table when looking straight
+  // at the speaker. Keep the nearer range for passing greetings.
+  if(d>2.6&&(dot<.96||!(p.role==='vendor'||p.contact&&d<=talkReach)))return
+  if(dot<(d<1.6?.55:.77))return
   const value=(1-dot)*12+d-(p.contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return
   best=p;score=value;aim=dot;dist=d
  }
  function near(q=g.walker,ship){
   if(!q||q.swim||q.lift||g.p.flight||g.p.soar)return
-  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=town||ship!=null?2.6:3.68
+  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=ship!=null?2.6:town?talkReach:3.68
   dx=sin(q.yaw);dz=-cos(q.yaw);best=null;score=Infinity
   each(q,range,consider,ship)
   return best

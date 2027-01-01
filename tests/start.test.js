@@ -1,11 +1,12 @@
 // The beginning: burned Shanty Bay, a canoe, and the story up to the first ship.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {siteById,toWorld} from '../shared/sites.js'
 import {dens} from '../shared/greatBeasts.js'
 import {World} from '../server/world.js'
 import {distance} from '../shared/rules.js'
 import {near,ownId,reachable,floats} from '../shared/skiffs.js'
-import {allJobs,readJob,stepTarget,storyStart,flattenSteps} from '../shared/jobs.js'
+import {allJobs,readJob,stepTarget,storyStart,flattenSteps,guideLine} from '../shared/jobs.js'
 import {noShip,startPlace} from '../shared/start.js'
 import {placeById} from '../shared/jobs.js'
 import {found} from '../server/holds.js'
@@ -83,4 +84,168 @@ test('the real Big Cut is the way out, and nobody digs there',()=>{
  assert.ok(seen[-35400-X+(4918-Z)*W],'a canoe cannot get through the cut')
  for(let x=-35600;x<-35410;x+=6)for(let z=4830;z<4925;z+=6)assert.equal(chart.height(x,z),chart.raw(x,z))
  assert.ok(!dug.some(d=>Math.hypot(d.x+35465,d.z-4899)<400))
+})
+test('a shared fire opens the Cut for both, one camp survives a departure, and each bids separately',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),c=s.world.add('c','Grey')
+ a.kin=[b.id,c.id];b.kin=[a.id];c.kin=[a.id]
+ for(const p of [a,b])p.jobs.open['shanty.morning'].s=2
+ const target=id=>stepTarget(readJob(id,a.jobs),s.w.time,s.w,a.id)
+ for(const p of [a,b,c])s.stand(p,target('shanty.morning'))
+ s.play(a,'shanty.morning')
+ assert.equal(b.jobs.track,'shanty.cut')
+ assert.ok(b.jobs.open['shanty.cut'])
+ assert.equal(c.jobs.open['shanty.morning'].s,0)
+ for(const p of [a,b])s.stand(p,target('shanty.cut'))
+ tickJobs(s.world)
+ const camp=()=>s.w.province.enemies.filter(e=>e.jobSpawn?.jobId==='shanty.cut')
+ assert.equal(camp().length,3)
+ s.world.remove(a);tickJobs(s.world)
+ assert.equal(camp().length,3)
+ for(const p of [a,b]){
+  p.jobs.open={'still.boat':{s:0,b:[],n:0}}
+  p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1}
+ }
+ s.world.add('a','Rowan')
+ for(const p of [a,b])s.stand(p,target('still.boat'))
+ s.play(a,'still.boat')
+ assert.ok(b.shipless&&b.jobs.open['still.boat'])
+ s.play(b,'still.boat')
+ for(const p of [a,b])assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
+})
+test('an old shared completion reconnects to the next chapter without another payout',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan')
+ s.world.remove(p)
+ p.jobs.open={};p.jobs.track='';p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1,'still.boat':1}
+ const wood=p.goods.wood
+ s.world.add('a','Rowan')
+ assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
+ assert.equal(p.goods.wood,wood)
+})
+test('a parked cart sets both wheels on the bank and turns its solid with it',()=>{
+ const {world}=fresh(),s=[...siteById.values()].find(o=>o.settle?.id===startPlace)
+ const cart=s.settle.props.find(o=>o.type==='cart')
+ const wheel=x=>{
+  const q=toWorld(s,cart.x+x*Math.cos(cart.a),cart.z-x*Math.sin(cart.a))
+  return world.atlas.height(q.x,q.z)
+ }
+ assert.ok(Math.abs(wheel(.82)-wheel(-.82))<.15)
+ assert.equal(s.solids.find(o=>o._prop===cart).a,cart.a)
+})
+test('the guide follows a moving speaker and gives metres until close enough to speak',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan')
+ p.jobs.open['shanty.morning'].s=1
+ const e=readJob('shanty.morning',p.jobs),to=stepTarget(e,s.w.time,s.w,p.id)
+ s.stand(p,to)
+ const live=new Map([[to.personKey,{x:to.x+4,z:to.z}]])
+ const line=guideLine(e,p,s.w,live)
+ assert.equal(line.target.x,to.x+4)
+ assert.match(line.text,/4 m/)
+ p.travel.x+=2
+ assert.match(guideLine(e,p,s.w,live).text,/Here/)
+ // Stopped for a greeting well away from the scheduled position.
+ p.travel.x=to.x+9
+ live.set(to.personKey,{x:to.x+10,z:to.z})
+ assert.match(guideLine(e,p,s.w,live).text,/Here/)
+ p.travel.swim=true
+ assert.doesNotMatch(guideLine(e,p,s.w,live).text,/Here/)
+})
+
+test('at night the job points to the door of a sleeping keeper and lets a caller knock',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='oak.stone'
+ s.w.time=2010
+ p.jobs.open={[id]:{s:1,b:[],n:0}}
+ const e=readJob(id,p.jobs),t=stepTarget(e,s.w.time,s.w,p.id)
+ assert.ok(t.hidden)
+ s.stand(p,t)
+ assert.match(guideLine(e,p,s.w).text,/Knock for Linden Vay/)
+ s.world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
+ assert.equal(readJob(id,p.jobs).step.do,'find')
+ s.w.time=660
+ assert.match(guideLine(e,p,s.w).text,/Talk to Linden Vay/)
+})
+
+test('paying and going to the judge lead to the same four slavers and keep both decisions',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),id='drift.things'
+ a.kin=[b.id];b.kin=[a.id]
+ for(const [i,p] of [a,b].entries()){
+  p.jobs.open={[id]:{s:3,b:[i],n:0}}
+  s.stand(p,stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id))
+ }
+ tickJobs(s.world)
+ const band=s.w.province.enemies.filter(e=>e.jobSpawn?.jobId===id)
+ assert.equal(band.length,4)
+ for(const e of band)onJobClearKill(s.world,b,e)
+ for(const [i,p] of [a,b].entries()){
+  assert.equal(readJob(id,p.jobs).step.who,'the-pound.tam')
+  assert.deepEqual(p.jobs.open[id].b,[i])
+ }
+})
+
+test('finishing a tracked side job puts the open story back on the compass',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='still.smoke'
+ p.jobs.open[id]={s:0,b:[],n:0}
+ p.jobs.track=id
+ s.w.province.holds=[{owner:p.id}]
+ tickJobs(s.world)
+ assert.ok(p.jobs.done[id])
+ assert.equal(p.jobs.track,'shanty.morning')
+})
+
+test('a roper who stops to speak can still take the grease when his rounds move on',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='west-arm-ferry.tallow-sheaves',key='west-arm-ferry.oss'
+ const pos=t=>stepTarget(readJob(id,p.jobs),t,s.w,p.id)
+ const here=pos(832)
+ s.w.time=850
+ assert.ok(distance(here,pos(s.w.time))>5.5)
+ s.stand(p,here)
+ s.w.province.justice.stops={[key]:{at:832,resume:832,until:855,by:p.id}}
+ const act=op=>s.world.action(p,{type:'job',op,id,rev:p.jobs.rev})
+ act('accept')
+ assert.ok(p.jobs.open[id])
+ p.goods.grease=1
+ act('step')
+ assert.equal(p.jobs.open[id].s,1)
+})
+
+test('the bear and handler stay clear of the freed captive at the ice house',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='drift.things'
+ p.jobs.open={[id]:{s:4,n:0,b:[0]}}
+ const rescue=stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id)
+ s.stand(p,rescue)
+ assert.ok(distance(dens.pound,rescue)>dens.pound.r+15)
+ for(let i=0;i<30;i++)s.world.tick()
+ assert.ok(s.w.province.enemies.some(e=>e.handler==='pound'))
+ s.world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
+ assert.ok(p.jobs.open['bell.blood'])
+})
+
+test('recruiters do not double when companions approach by different paths or return with different counts',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),id='cairn.brothers'
+ a.kin=[b.id];b.kin=[a.id]
+ for(const p of [a,b]){
+  p.jobs.open={[id]:{s:2,b:[],n:0}}
+  p.jobs.track=id
+  s.stand(p,stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id))
+ }
+ const camp=()=>s.w.province.enemies.filter(e=>e.jobSpawn?.jobId===id&&e.hp>0)
+ // One is at the far end of the hall. Both are in range of the camp.
+ b.travel.z+=97
+ tickJobs(s.world)
+ assert.equal(camp().length,4)
+ // On return one sailor has killed three, the other one.
+ for(const p of [a,b])p.travel.z+=220
+ tickJobs(s.world)
+ assert.equal(camp().length,0)
+ a.travel.z-=220;b.travel.z-=317
+ a.jobs.open[id].n=3;b.jobs.open[id].n=1
+ tickJobs(s.world)
+ assert.equal(camp().length,3)
+ for(let i=0;i<3;i++){
+  const e=camp()[0]
+  e.hp=0
+  onJobClearKill(s.world,b,e)
+  tickJobs(s.world)
+  assert.equal(camp().length,2-i)
+ }
+ for(const p of [a,b])assert.equal(p.jobs.track,'thorn.oars')
 })

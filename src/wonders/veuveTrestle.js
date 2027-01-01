@@ -5,7 +5,7 @@
 //      viaduct straight out over the real 5.5 m Veuve River valley drop (5 colossal X-braced timber bents
 //      grounded individually to kit.ground), ending abruptly in thin air at an iron-bound timber bumper block
 //      with red danger lantern and sign: "ROAD ENDS (EST. LAST SPRING) / FAR ABUTMENT PENDING OTTAWA".
-//    - Animated chained pump-handcar ("THE VEUVE FLYER") on the rails with rocking walking-beam handle.
+//    - Animated chained pump-handcar ("THE WAGONER’S FLYER") on the rails with rocking walking-beam handle.
 //    - Towering 10.5 m twin-arm Semaphore Signal Mast with pivoting blades & glowing red/green Fresnel lamps.
 // 2. veuveFlagmanBox (custom walkable building, open:true, w:4.4, d:4.0, h:2.55):
 //    - Bespoke 1890s CPR railway crossing watchbox in mustard-ochre clapboard & maroon trim (zero generic bed/rug):
@@ -88,13 +88,13 @@ function getTimetableTex(){
  g.strokeStyle='#e2c060';g.lineWidth=18;g.strokeRect(16,16,W-32,H-32)
  g.textAlign='center'
  g.fillStyle='#f8e08a';g.font='bold 68px Georgia, serif'
- g.fillText('VEUVE COACH TIMETABLE',W/2,110,W-90)
+ g.fillText('WAGONER’S COACH TIMETABLE',W/2,110,W-90)
  g.fillStyle='#e2c060';g.fillRect(58,136,W-116,5)
  g.textAlign='left'
  const rows=[
   ['08:10 NORTH MAIL','DELAYED (38 YRS)','#f06852'],
   ['12:45 NORTH BAY','NO TRACK YET','#f0c458'],
-  ['16:15 VERNER MILK','STILL WAITING','#f0c458'],
+  ['16:15 THREE CARTS MILK','STILL WAITING','#f0c458'],
   ['NEXT REAL COACH','ASK OTTAWA','#8cd896']
  ]
  let ry=228
@@ -126,7 +126,7 @@ function getRoadSignTex(){
  g.fillText('NORTH SHORE CARRIERS',W/2,40,W-80)
  g.fillText('TEST GATES · LIFT FLAG · PUMP TREAD CART',W/2,H-18,W-80)
  g.fillStyle='#5c1814';g.font='bold 86px Georgia, serif'
- g.fillText('VEUVE POST',W/2,196,W-110)
+ g.fillText('WAGONER’S POST',W/2,196,W-110)
  g.fillStyle='#1f252b';g.font='bold 56px Georgia, serif'
  g.fillText('POP. 1 · NO COACHES SINCE LAST SPRING',W/2,296,W-110)
  g.fillStyle='#2a5a32';g.font='bold 46px Georgia, serif'
@@ -183,7 +183,7 @@ function getFasciaTex(){
  g.strokeStyle='#e6be52';g.lineWidth=12;g.strokeRect(12,12,W-24,H-24)
  g.textAlign='center'
  g.fillStyle='#faf2dc';g.font='bold 76px Georgia, serif'
- g.fillText('VEUVE WATCHBOX NO. 4',W/2,118,W-70)
+ g.fillText('WAGONER’S WATCHBOX NO. 4',W/2,118,W-70)
  g.fillStyle='#f0c85c';g.font='bold 38px Georgia, serif'
  g.fillText('NORTH SHORE GUILD · CROSSING GUARD',W/2,178,W-70)
  _fasciaTex=sharpSignTex(c)
@@ -231,14 +231,14 @@ function getClockFaceTex(){
   g.fillText(nums[i],cx+cos(a)*S*.32,cy+sin(a)*S*.32)
  }
  g.fillStyle='#782018';g.font='bold 22px Georgia, serif'
- g.fillText('VEUVE REGULATOR',cx,cy-60)
+ g.fillText('WAGONER’S REGULATOR',cx,cy-60)
  g.fillStyle='#3c3228';g.font='bold 20px Georgia, serif'
  g.fillText('4:15 DUE',cx,cy+72)
  _clockFaceTex=sharpSignTex(c)
  return _clockFaceTex
 }
 
-// Side plate for the chained pump-handcar "THE VEUVE FLYER"
+// Side plate for the chained pump-handcar "THE WAGONER’S FLYER"
 function getHandcarSignTex(){
  if(_handcarSignTex)return _handcarSignTex
  const W=1024,H=320
@@ -248,7 +248,7 @@ function getHandcarSignTex(){
  g.strokeStyle='#1f242a';g.lineWidth=18;g.strokeRect(14,14,W-28,H-28)
  g.textAlign='center'
  g.fillStyle='#1c2026';g.font='bold 88px Georgia, serif'
- g.fillText('THE VEUVE FLYER',W/2,140,W-90)
+ g.fillText('THE WAGONER’S FLYER',W/2,140,W-90)
  g.fillStyle='#8c1e16';g.font='bold 52px Georgia, serif'
  g.fillText('CHAINED SHORT OF BENT 5!',W/2,244,W-90)
  _handcarSignTex=sharpSignTex(c)
@@ -325,7 +325,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBox(stone,1.1,1.8,3.6,-2.8,-1.55,.4,0xb7aaa0,-.32)
  addBox(stone,1.1,1.8,3.6, 2.8,-1.55,.4,0xb7aaa0, .32)
 
- // --- B. THE 46-METRE TIMBER TRESTLE VIADUCT STEPPING DOWN INTO THE REAL VEUVE RIVER GORGE! ---
+ // --- B. THE 46-METRE TIMBER TRESTLE VIADUCT STEPPING DOWN INTO THE REAL WAGONER’S RIVER GORGE! ---
  // Runs straight NORTH from z = -2 out to z = -48 where ground drops 5.5 m below the rails!
  const bentZs=[-6,-14,-22,-30,-38,-46]
  for(let bi=0;bi<bentZs.length;bi++){
@@ -419,7 +419,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  const esBack=new T.Mesh(esGeo,endSignMat);esBack.position.set(0,deckY+2.70,-47.18);esBack.rotation.y=PI
  host.add(esFront,esBack);disposables.push(esGeo)
 
- // --- D. ANIMATED CHAINED PUMP-TREAD CART ("THE VEUVE FLYER") ON THE RAILS (localZ = +1.4) ---
+ // --- D. ANIMATED CHAINED PUMP-TREAD CART ("THE WAGONER’S FLYER") ON THE RAILS (localZ = +1.4) ---
  const carGrp=new T.Group()
  carGrp.position.set(0,deckY+.32,1.4)
  host.add(carGrp)
@@ -448,7 +448,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBatch(carGrp,cp,paintMat,disposables,true,true)
  addBatch(carGrp,cm,metalMat,disposables,true,true)
  addBatch(carGrp,cb,brassMat,disposables,true,false)
- // Crisp yellow side stencil plates ("THE VEUVE FLYER · CHAINED SHORT OF BENT 5!")
+ // Crisp yellow side stencil plates ("THE WAGONER’S FLYER · CHAINED SHORT OF BENT 5!")
  const hcGeo=new T.PlaneGeometry(1.56,.46)
  const hcL=new T.Mesh(hcGeo,handcarSignMat);hcL.position.set(-.90,.46,0);hcL.rotation.y=-PI/2
  const hcR=new T.Mesh(hcGeo,handcarSignMat);hcR.position.set( .90,.46,0);hcR.rotation.y= PI/2
@@ -669,7 +669,7 @@ export function veuveFlagmanBox(kit,bldg,y){
  addBox(paint,dw+.22,.11,.18,0,flY+dh,hd-.05,trimCol)
  for(const sx of [-1,1])addBox(paint,.10,dh,.18,sx*(dw*.5+.04),flY,hd-.05,trimCol)
 
- // Painted timber fascia board over the front door ("VEUVE WATCHBOX NO. 4")
+ // Painted timber fascia board over the front door ("WAGONER’S WATCHBOX NO. 4")
  addBox(paint,3.3,.56,.08,0,flY+H-.28,hd+.07,trimCol)
  const fcGeo=new T.PlaneGeometry(3.16,.46)
  const fcM=new T.Mesh(fcGeo,fasciaMat);fcM.position.set(0,flY+H,hd+.12)
@@ -920,7 +920,7 @@ export function veuveTrestleYard(kit,pr){
   addBatch(bellGrp,bb,brassMat,disposables,true,false)
  }
 
- // --- B. Huge Crisp Chalked "VEUVE COACH TIMETABLE" Board facing the yard & road (at x=-4.4, z=12.8) ---
+ // --- B. Huge Crisp Chalked "WAGONER’S COACH TIMETABLE" Board facing the yard & road (at x=-4.4, z=12.8) ---
  const ttX=-4.4,ttZ=12.8,ttY=gnd(ttX,ttZ)
  for(const dx of [-1.02,1.02])addBox(wood,.14,2.45,.14,ttX+dx,ttY-.12,ttZ,0x523c28)
  addBox(wood,2.38,1.50,.10,ttX,ttY+1.02,ttZ,0x483422,.24)
