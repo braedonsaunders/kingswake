@@ -45,6 +45,7 @@ export function shotwork(parent){
  const ball=new T.SphereGeometry(1,18,12)
  const make=(g,m,n)=>{const q=new T.InstancedMesh(g,m,n);q.frustumCulled=false;q.count=0;q.instanceMatrix.setUsage(T.DynamicDrawUsage);parent.add(q);return q}
  const sets={iron:make(ball,iron,cap.iron),coal:make(ball,coal,cap.coal),link:make(new T.TorusGeometry(1,.3,6,12),iron,cap.link),bolt:make(boltShape(),painted,cap.bolt),pot:make(potShape(),painted,cap.pot),wake:make(wakeShape(),air,cap.wake)}
+ sets.iron.userData.approach=sets.wake.userData.approach=true
  sets.wake.setColorAt(0,new T.Color());sets.wake.instanceColor.setUsage(T.DynamicDrawUsage);sets.wake.renderOrder=7
  const count={},m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),turn=new T.Quaternion(),flight=new T.Quaternion(),ahead=new T.Vector3(),away=new T.Vector3(0,0,-1),o=new T.Vector3(),axis=new T.Vector3(),hue=new T.Color()
  const put=(k,x,y,z,quat,a,b=a,c=a)=>{if(count[k]>=cap[k])return;sets[k].setMatrixAt(count[k]++,m.compose(p.set(x,y,z),quat,s.set(a,b,c)))}
@@ -83,8 +84,8 @@ export function shotwork(parent){
     put('iron',x,y,z,flight,max(.105,far*.0024));wake(x,y,z,max(.085,far*.002),long,.3,day)
    }
   },
-  end(){
-   for(const k in cap){const o=sets[k];o.count=count[k];o.visible=count[k]>0;if(count[k]){o.instanceMatrix.clearUpdateRanges();o.instanceMatrix.addUpdateRange(0,count[k]*16);o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}}
+  end(warm=false){
+   for(const k in cap){const o=sets[k];o.count=count[k];o.visible=count[k]>0||warm&&o.userData.approach===true;if(count[k]){o.instanceMatrix.clearUpdateRanges();o.instanceMatrix.addUpdateRange(0,count[k]*16);o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}}
   },
   dispose(){for(const k in sets){sets[k].geometry.dispose();sets[k].dispose()}for(const o of [iron,coal,painted,air])o.dispose()}
  }

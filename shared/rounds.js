@@ -169,15 +169,37 @@ function company(d,who,places,evening,yearStart){
  return visits
 }
 
+// A harbour can come up fast enough to need its first walker before
+// the whole street has been surveyed. The same search can finish in
+// one go for an immediate visit. A paused search must not borrow the
+// scratch space that way() uses between frames.
+const surveys=new WeakMap()
+export function prepareRounds(d){
+ if(known.has(d))return true
+ let job=surveys.get(d)
+ if(!job){
+  job=survey(d,{stamp:new Uint8Array(field.stamp.length),back:[],count:0})
+  surveys.set(d,job)
+ }
+ return job.next().done
+}
 export function rounds(d){
- let r=known.get(d);if(r)return r
- const map=ground(d),{list,mid}=reasons(d,map),who=[],plans=new Map()
+ const ready=known.get(d)
+ if(ready)return ready
+ const job=surveys.get(d)||survey(d,field)
+ let step
+ do step=job.next();while(!step.done)
+ return step.value
+}
+function* survey(d,work){
+ const map=ground(d),{list,mid}=reasons(d,map)
  // Which of them can be walked to at all, from the middle of the street.
  const hub=map.near(...(d.square?.hub||[0,(d.street+d.back)/2]),6)
  // A diagonal in way() needs both adjoining squares, so walking the
  // four edges finds exactly the same component. Only build a weighted
  // path later, when somebody actually makes that trip.
- const {stamp,back:queue}=field,mark=++field.count
+ const {stamp,back:queue}=work,mark=++work.count
+ if(work!==field)yield
  let end=0
  function visit(i,j){
   const k=flat(i,j)
@@ -188,9 +210,14 @@ export function rounds(d){
  for(let n=0;n<end;n++){
   const k=queue[n],i=(k>>10)-128,j=(k&1023)-640
   visit(i-1,j);visit(i+1,j);visit(i,j-1);visit(i,j+1)
+  if(work!==field&&n%128===127)yield
  }
  const reached=p=>{const t=map.near(p.x,p.z);return t&&stamp[flat(t.i,t.j)]===mark}
- const ok=list.filter(reached),talk=mid.filter(reached)
+ const r=itineraries(d,map,list.filter(reached),mid.filter(reached))
+ surveys.delete(d);known.set(d,r);return r
+}
+function itineraries(d,map,ok,talk){
+ const who=[],plans=new Map()
  let watch=0
  for(const [k,path] of d.paths.entries()){
   const index=d.npc.length+k,[x,z]=path.points[0],speed=1.02+.075*(index*7%6)
@@ -279,7 +306,7 @@ export function rounds(d){
    if(r?.length)return r
   }
  }
- r={who,ok,talk,map,slot,lap:slot*(errands+1),
+ return {who,ok,talk,map,slot,lap:slot*(errands+1),
   at(k,now,shops,yearStart){
    const w=who[k];if(!w?.home)return null
    const hour=((now+155)%2400+2400)%2400-155,off=1240+k*47%145
@@ -324,7 +351,6 @@ export function rounds(d){
    const [x,z]=r.points[i-1],[X,Z]=r.points[i],span=max(.001,r.run[i]-r.run[i-1]),nx=(X-x)/span,nz=(Z-z)/span
    return {x:x+nx*(run-r.run[i-1]),z:z+nz*(run-r.run[i-1]),nx,nz,a:atan2(-nx,-nz),walk:1,act:'',n:0,left:r.length-run,supper:!!w.out}
   }}
- known.set(d,r);return r
 }
 
 // A flight is laid out once, in street coordinates. The hands that check

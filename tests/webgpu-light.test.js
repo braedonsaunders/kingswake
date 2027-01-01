@@ -36,6 +36,28 @@ test('The clock, six rooms, lamps and movers keep their slots in the shared buff
  }
 })
 
+test('Packed red and alpha normals keep one key across the texture upload',()=>{
+ class Draw{
+  constructor(material){this.material=material}
+  getCacheKey(){return this.getMaterialCacheKey()}
+  getMaterialCacheKey(){return this.material.normalMap.format}
+ }
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ renderer._objects={createRenderObject:m=>new Draw(m)}
+ gpu.dressMaterials(renderer)
+ const map=new T.Texture(),m=new T.MeshStandardMaterial({normalMap:map})
+ m.defines.KW_PACKED=1
+ const draw=renderer._objects.createRenderObject(m)
+ const first=draw.getCacheKey()
+ map.format=T.RGBA_ASTC_6x6_Format
+ assert.equal(draw.getCacheKey(),first)
+ assert.equal(m.normalMap,map)
+ assert.equal(map.format,T.RGBA_ASTC_6x6_Format)
+ delete m.defines.KW_PACKED
+ assert.equal(draw.getCacheKey(),map.format)
+ assert.notEqual(draw.getCacheKey(),first)
+})
+
 test('Plain material conversion retains the hooks and flags',()=>{
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  gpu.dressMaterials(renderer)
