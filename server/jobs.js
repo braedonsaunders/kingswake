@@ -1,7 +1,7 @@
 import {FERRY_ID} from '../shared/westArmFerry.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {seenBy,viewOf} from './season.js'
-import {seasonAt} from '../shared/season.js'
+import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {refuge} from '../shared/encounters.js'
 import {spawn} from './navy.js'
 import {join,leave,credit} from './orders.js'
@@ -416,7 +416,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job)
 }
 function followOn(world,p,job){
- if(job.order)credit(world,p,job.order)
+ if(job.order&&!job.contact)credit(world,p,job.order)
  if(job.boat)delete p.shipless
  if(job.next)begin(world,p,job.next,!!p.jobs.track)
 }
@@ -976,10 +976,10 @@ export function tickJobs(world){
     const tgt=stepTarget(entry,w.time,w,p.id)
     if(step.light){
      // Match the local sky. Midsummer still has full sunlight at eight.
-     const t=w.time%2400,cold=seasonAt(viewOf(world,p)?.w||w).cold
-     const set=1470-360*cold,rise=2290+360*cold
      if(p.tool!=='lantern')continue
-     if(step.light==='dusk'?t<set-120||t>set+70:t<set&&t+2400>rise||t>rise)continue
+     const span=daylightSpan(seasonAt(viewOf(world,p)?.w||w).cold)
+     const pastSunset=sinceDawn(w.time,span)-span
+     if(step.light==='dusk'?pastSunset < -120||pastSunset>70:pastSunset<0)continue
     }
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
     if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue
