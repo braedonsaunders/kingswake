@@ -11,6 +11,7 @@ import {district} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
 import {townKey} from './citizens.js'
+import {streetTime} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
@@ -124,13 +125,15 @@ function townPerson(pid,role){
  return {x:at?.x??port.landX,z:at?.z??port.landZ,y:at?.y,act:'',hidden:false,placeId:pid,placeName:port.name,personId:role,name:who.name,
   key:at?townKey(pid,i):pid+'.'+role,person:{id:role,name:who.name,craft:who.title},town:true}
 }
-export function resolvePerson(ref,homePlace='',time=0){
+export function resolvePerson(ref,homePlace='',time=0,w=null){
  if(!ref||typeof ref!=='string')return null
  const [pid,id]=ref.includes('.')?ref.split('.'):[homePlace,ref]
  const p=byPlace.get(pid)
  if(!p)return townPerson(pid,id)
  const person=p?.people?.find(o=>o.id===id)
- return person?personSpot(p,person,time):null
+ // A greeting holds a walker in place. The same delay applies while
+ // they catch up with their rounds after the conversation.
+ return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time)):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -361,7 +364,7 @@ export function placeChanges(w,placeId){
 export function stepTarget(entry,time=0,w=null,playerId=0){
  const {job,step}=entry
  if(!step){
-  const g=resolvePerson(job.giver,job._place,time)
+  const g=resolvePerson(job.giver,job._place,time,w)
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
  if(step.do==='settle')return null
@@ -375,11 +378,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return at?{...at,r:step.r||4.5,name:step.label||(step.do==='mend'?'Mend':'Inspect'),kind:step.do}:null
  }
  if(step.do==='ask'){
-  const g=resolvePerson(step.who,job._place,time)
+  const g=resolvePerson(step.who,job._place,time,w)
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'ask'}:null
  }
  if(step.do==='bring'){
-  const g=resolvePerson(step.to,job._place,time)
+  const g=resolvePerson(step.to,job._place,time,w)
   if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'bring'}
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(12,(dp.r||40)*.4),name:dp.name,area:dp.name,kind:'bringPlace'}:null
@@ -387,14 +390,14 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  if(step.do==='carry'){
   const bag=playerId&&parcelOf(w,playerId,job.id)
   if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
-  const g=resolvePerson(step.to,job._place,time)
+  const g=resolvePerson(step.to,job._place,time,w)
   if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'carry'}
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
   if(step.who){
-   const g=resolvePerson(step.who,job._place,time)
+   const g=resolvePerson(step.who,job._place,time,w)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
   }
   if(step.at||step.x!=null){
@@ -424,12 +427,12 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  if(step.do==='escort'){
   const esc=playerId&&escortOf(w,playerId,job.id)
   if(!esc){
-   const g=resolvePerson(step.who,job._place,time)
+   const g=resolvePerson(step.who,job._place,time,w)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'escortStart'}:null
   }
   const destPlace=byPlace.get(step.to)
   if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
-  const g=resolvePerson(step.to,job._place,time)
+  const g=resolvePerson(step.to,job._place,time,w)
   if(g)return {x:g.x,z:g.z,r:step.r||8,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escort'}
   if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,r:step.r||12,name:step.label||'Destination',area:'The wilds',kind:'escort'}
  }

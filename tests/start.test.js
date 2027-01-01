@@ -184,3 +184,19 @@ test('finishing a tracked side job puts the open story back on the compass',()=>
  assert.ok(p.jobs.done[id])
  assert.equal(p.jobs.track,'shanty.morning')
 })
+
+test('a roper who stops to speak can still take the grease when his rounds move on',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='west-arm-ferry.tallow-sheaves',key='west-arm-ferry.oss'
+ const pos=t=>stepTarget(readJob(id,p.jobs),t,s.w,p.id)
+ const here=pos(832)
+ s.w.time=850
+ assert.ok(distance(here,pos(s.w.time))>5.5)
+ s.stand(p,here)
+ s.w.province.justice.stops={[key]:{at:832,resume:832,until:855,by:p.id}}
+ const act=op=>s.world.action(p,{type:'job',op,id,rev:p.jobs.rev})
+ act('accept')
+ assert.ok(p.jobs.open[id])
+ p.goods.grease=1
+ act('step')
+ assert.equal(p.jobs.open[id].s,1)
+})
