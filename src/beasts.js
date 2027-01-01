@@ -594,6 +594,11 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
       q.l.rotation.x+=(front?-2.11:2.19)*k
       q.e.rotation.x+=(front?.46:-.63)*k
      }
+    }else if(kind==='longcarry'&&drop){
+     bones.hips.position.y-=.48*drop
+     bones.neck.rotation.x-=.43*drop
+     bones.head.rotation.z+=.27*drop
+     for(const q of legs)q.u.rotation.z+=q.s*drop*.43
     }else if(drop){
      bones.hips.rotation.z+=side*1.48*drop
      if(way.rack){bones.neck.rotation.y-=side*.23*drop;bones.head.rotation.z-=side*way.rack*drop}
@@ -652,10 +657,32 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     }
    }
    if(kind==='longcarry'){
-    // The chin works as he breathes. The tail drags behind the shell.
-    bones.jaw.rotation.x=-.035-.027*breath
+    // Draw the head in for almost the whole warning. The neck uncoils
+    // in the last fifth of a second and stays out over the hook.
+    const bill=want.move==='bill',wind=want.wind||0,hit=want.swing||0
+    const load=bill?soft(wind*1.3):0,snap=bill?max(soft((wind-.89)/.11),soft(hit)):0
+    const rest=bill?mood.tired:0,coil=load*(1-snap)
+    bones.neck.position.z=joints.neck[3]-joints.chest[3]+.62*coil-1.84*snap-.43*rest
+    bones.neck.rotation.x+=.19*coil-.21*rest+.2*hit
+    bones.head.rotation.x+=.27*load-.3*snap
+    bones.jaw.rotation.x=-.035-.027*breath-.79*load-.13*rest-.17*(want.fall||0)
+    if(want.move==='gunwale'){
+     const rock=soft(wind)-soft(hit)
+     bones.hips.rotation.z+=rock*.18
+     bones.hips.rotation.y+=rock*.27
+     bones.neck.rotation.y+=rock*.69
+    }
+    for(const b of [-1,1]){
+     const key='bow'+b,bow=bones[key],age=b===1?want.loose:want.secondBow
+     const f=want.bows&(b===1?1:2)?1:min(1,max(0,(age||0)/1.4))
+     const pull=want.move==='painter'&&want.lineSide===b?wind:0
+     bow.rotation.z=b*(.21*pull+1.4*f)
+     bow.position.x=joints[key][1]-b*(pull*.23+f*2.23)
+     bow.position.y=joints[key][2]-joints.hips[2]+.16*pull-2.7*f*f
+     bow.scale.setScalar(max(.0001,1-soft((f-.82)/.18)))
+    }
     for(let i=0;i<tails.length;i++){
-     tails[i].rotation.y=(.059+.021*i)*sin(t*.78-.73*i)
+     tails[i].rotation.y=(.059+.021*i)*sin(t*.78-.73*i)+(want.move==='gunwale'?.36*(soft(wind)-soft(hit)):0)
      tails[i].rotation.x=.012*cos(i*.86+t)
     }
    }
