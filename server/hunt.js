@@ -1,3 +1,9 @@
+function denParts(e){
+ const t=({vesksnapper:6,marshdrake:6,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
+ return t?bundle(t):{}
+}
+import {huntParts} from '../shared/materials.js'
+import {bundle} from '../shared/ladder.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
 import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
@@ -142,7 +148,7 @@ export function hitAnimal(game,e,p,n,knife=false){
    const body=leaveLoot(game.world,e,null)
    Object.assign(body,{plates:e.plates,carryAt:w.taken[e.id]})
   }
-  const bundle=butcher(e.kind,knife)
+  const bundle={...butcher(e.kind,knife),...huntParts(e),...denParts(e)}
   if(Object.keys(bundle).length){
    const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
    const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)

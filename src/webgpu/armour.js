@@ -40,8 +40,8 @@ export function forged(cut,kind,l,far){
  const fit={wide:1+.15*weight+.055*muscle+.05*belly,deep:1+.065*Math.abs(weight)+.11*belly+.065*bust,
   shoulder:100*shoulder+1.4+1.5*weight+1.5*shoulders,wrist:100*shoulder,
   arm:1+.056*weight+.055*muscle,leg:1+.06*weight+.045*hips}
- for(const [k,grade] of l.plates){
-  const {at,make}=armour[k],set=sets[make],p=set.palette(grade)
+ for(const [k,tier] of l.plates){
+  const {at,make}=armour[k],set=sets[make],p=set.palette(tier)
   if(at==='head'){
    const q=cut.marks?.eyes&&block(cut.marks,'kettle')
    const [x,y,z]=q?new T.Vector3(q.x,q.y,q.z).applyMatrix4(new T.Matrix4().fromArray(cut.rest.head)).multiplyScalar(100).toArray():[0,171,-5]
@@ -81,12 +81,12 @@ export function mountArmour(who,look){
   m.bind(body.skeleton,body.bindMatrix);who.group.add(m)
  }
 }
-export function ownCuff(make,grade){
- const key=make+grade
+export function ownCuff(make,tier){
+ const key=make+tier
  if(!cuffs.has(key)){
   const b=smith(null),set=sets[make]
   b.bind('elbow',0,.15,0,1.15,1.18,1.15)
-  set.cuff(b,set.palette(grade))
+  set.cuff(b,set.palette(tier))
   cuffs.set(key,b.done())
  }
  return new T.Mesh(cuffs.get(key),mat)

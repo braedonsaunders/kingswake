@@ -1,26 +1,24 @@
-// Invert the actual price lists once, on first inspection. Include the next two
-// grades even for a player who hasn't made the weapon or garment yet.
-import {recipes,tech,furniture,costOf,needOf,gradeIn,timed} from './workshop.js'
+// Invert the actual price lists once, on first inspection. Include the material
+// tiers even for a player who hasn't made the weapon or garment yet.
+import {recipes,tech,furniture,costOf,needOf,tiered,nextTier,timed} from './workshop.js'
 import {plans,crafts} from './rules.js'
 import {supplies} from './kit.js'
 import {dishes} from './meals.js'
 import {batches,townTools} from './industry.js'
-import {isArmour} from './armour.js'
-import {isWeapon} from './weapons.js'
+import {BEST} from './ladder.js'
 
 let index
 function catalogue(){
  const use=Object.create(null),made=Object.create(null)
  function add(r){
   for(const k in r.cost)if(r.cost[k]>0)(use[k]??=[]).push(r)
-  if(r.key&&!r.grade)(made[r.key]??=[]).push(r)
+  if(r.key&&(!r.tier||r.tier===nextTier({gear:{}},r.id)))(made[r.key]??=[]).push(r)
  }
  for(const [id,[at,name,,,key,n,desc]] of Object.entries(recipes)){
   const yard=Object.keys(batches).find(k=>Object.values(batches[k]).includes(id))
-  for(let grade=0;grade<=(isArmour(key)||isWeapon(key)?2:0);grade++){
-   const p={gear:{[key]:grade}}
-   if(gradeIn(p,id)!==grade)continue
-   add({id,key:timed(key)?null:key,n,name,desc,grade,at:furniture[at].name,yard:plans[yard]?.name,need:needOf(p,id),cost:costOf(p,id)})
+  const p={gear:{}}
+  for(let tier=nextTier(p,id);tier<=(tiered(key)&&id!=='elfbow'?BEST:nextTier(p,id));tier++){
+   add({id,key:timed(key)?null:key,n,name,desc,tier:tiered(key)?tier:null,at:furniture[at].name,yard:plans[yard]?.name,need:needOf(p,id,tier),cost:costOf(p,id,tier)})
   }
  }
  add({name:'Mend half the hull',at:'Ship’s hold',cost:{ribs:1},desc:'Order repairs after the last kit is gone.'})

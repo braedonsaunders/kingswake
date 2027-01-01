@@ -1,3 +1,4 @@
+import {tierOf,tierLabels,powerAt} from '../shared/ladder.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {machines} from '../shared/transport.js'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
@@ -6,7 +7,7 @@ import {rounds,isGun,guns} from '../shared/arms.js'
 import {paintCards} from './wearCards.js'
 import {arms} from '../shared/weapons.js'
 import {hats} from '../shared/looks.js'
-import {armour,isArmour,gradeOf,piecePower,wornOf} from '../shared/armour.js'
+import {armour,isArmour,armourTier,piecePower,wornOf} from '../shared/armour.js'
 import {threatened,clothesOf,ownsClothes,tryOn,shopAt,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
 import {tackle} from './tackle.js'
 
@@ -26,18 +27,18 @@ function shelf(s,o){
 const brief={
  powder:'Black powder for any gun. Each shot takes one measure of powder and one lead ball.',
  shot:'Lead balls fit every gun. Each round takes one ball and one measure of powder.',
- gunparts:'Assemble guns and bayonets at a gunsmith’s bench. A musket takes two parts and two timber.'
+ gunparts:'Assemble guns and bayonets at a gunsmith’s bench. A musket takes two gun parts, a barrel and a stock.'
 }
-function stats(p,k){
+function stats(p,k,tier){
  const row=(name,value,compare,unit='',lower=false)=>({name,value,compare,unit,lower})
  if(isArmour(k)){
-  const old=wornOf(p,armour[k].at),a=piecePower(k,gradeOf(p,k)||1),b=old?piecePower(old,gradeOf(p,old)):{}
+  const old=wornOf(p,armour[k].at),a=piecePower(k,tier||1),b=old?piecePower(old,armourTier(p,old)):{}
   return [a.guard!=null&&row('Blade protection',a.guard,b.guard,'%'),a.shot!=null&&row('Shot protection',a.shot,b.shot,'%'),a.warm!=null&&row('Warmth',a.warm,b.warm),row('Weight',a.weight,b.weight,'',true)].filter(Boolean)
  }
  if(!guns[k]&&!arms[k])return
  const table=guns[k]?guns:arms,a=table[k],b=table[p.tool]||table[Object.keys(table).find(t=>hasGear(p,t))]||{}
  const power=v=>v.damage*(v.pellets||1)
- return [row('Damage',power(a),b.damage&&power(b)),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
+ return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,p.tool)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
 function stock(g,s,o){
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
@@ -45,12 +46,12 @@ function stock(g,s,o){
  const gear=wear||stowable(k)||o.tackle
  const have=gear?Number(!!(suit?ownsClothes(p,o):o.tackle?ownedTackle(p,k):hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))):p.goods[k]||0
  const mine=gear&&have,repair=mine&&!wear&&p.condition?.[k]<100
- const look=fit&&{...fit,gear:{...p.gear,[k]:p.gear[k]||1},tool:'hands',name:p.name,id:p.id}
+ const look=fit&&{...fit,gear:{...p.gear,[k]:o.tier||p.gear[k]||1},tool:'hands',name:p.name,id:p.id}
  const art=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
- return {id:k,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
+ return {id:k,grade:o.tier?tierLabels[o.tier]:undefined,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
   price:repair?3:mine||o.onlySell?undefined:cost(s,o),sell:gear?undefined:buyingPrice(s,o),limit:gear?1:undefined,
   stock:mine||o.onlySell?undefined:remaining(g.w,s,o),disabled:mine&&!wear&&!repair?'Owned':'',
-  actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k),text:brief[k]||o.desc,
+  actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:brief[k]||o.desc,
   model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k))?k:null,fit:fit?{kind:'me',player:look}:null}
 }
 export function makeShops(g,{send,note}){

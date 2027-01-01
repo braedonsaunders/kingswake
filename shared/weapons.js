@@ -1,14 +1,21 @@
-import {betterOf} from './materials.js'
+import {powerAt,tierOf} from './ladder.js'
 // Times are seconds to recover and seconds to contact. Reach is measured
 // from the player. Gear lives with its owner. Missiles travel as cargo.
 const arm=(name,brief,desc,reach,delay,contact,power,heavy,damage,cost,sound)=>({
  name,brief,use:['Fighting',desc],reach,delay,contact,power,heavy,damage,cost,sound
 })
 export const arms={
- boardingaxe:arm('Boarding axe','Axe','Hook a raised shield aside. Follow with a heavy cut.',2.63,.63,.26,.98,.49,34,{bar:2,wood:2},'chop'),
+ shortsword:arm('Short sword','Short','Snap a quick cut under a guard.',2.28,.42,.16,.72,.31,23,{bar:1,wood:1},'draw-cut'),
+ longsword:arm('Long sword','Long','Reach past a short blade with a rising cut.',3.05,.68,.31,1.08,.56,37,{bar:2,wood:1},'draw-point'),
+ greatsword:arm('Greatsword','Great','Sweep a broad arc with both hands.',3.52,.95,.43,1.38,.72,52,{bar:3,wood:1},'swing-heavy'),
+ waraxe:arm('War axe','War axe','Bring both edges down through a guard.',3.21,.83,.39,1.21,.63,46,{bar:2,wood:2},'chop'),
+ crossbow:arm('Crossbow','Cross','A flat shot. Wind the string between bolts.',112,1.18,.14,1.18,.14,56,{bar:2,wood:2},'draw-point'),
+ wand:arm('Wand','Wand','Cast with one hand. Spend less Will.',1.8,.38,.15,.58,.28,14,{wood:1,bar:1},'draw-point'),
+ staff:arm('Staff','Staff','Cast with both hands. Save more Will.',3.75,.76,.36,1.15,.61,26,{wood:2,bar:1},'swing-heavy'),
+ boardingaxe:arm('Battle axe','Axe','Hook a raised shield aside. Follow with a heavy cut.',2.63,.63,.26,.98,.49,34,{bar:2,wood:2},'chop'),
  spear:arm('Hunting spear','Spear','Thrust from a distance. A heavy thrust stops a charge. Guard and use heavy attack to throw. Pick it up where it lands.',4.1,.69,.29,1.03,.51,28,{peg:2,ore:1},'draw-point'),
- knife:arm('Belt knife','Knife','Quick and quiet. Double damage from behind. Finish a hunt with it to recover more hide.',1.95,.34,.12,.56,.29,18,{bar:1,leather:1},'draw-cut'),
- maul:arm('War maul','Maul','Break a guard and stagger an opponent. Heavy blows cost more stamina.',2.95,.9,.46,1.29,.74,43,{bar:3,wood:3},'swing-heavy')
+ knife:arm('Dagger','Dagger','Quick and quiet. Double damage from behind. Finish a hunt with it to recover more hide.',1.95,.34,.12,.56,.29,18,{bar:1,leather:1},'draw-cut'),
+ maul:arm('Warhammer','Hammer','Break a guard and stagger an opponent. Heavy blows cost more stamina.',2.95,.9,.46,1.29,.74,43,{bar:3,wood:3},'swing-heavy')
 }
 const item=(name,brief,desc,weight,base,station,tech,cost,n=1)=>({name,brief,use:[tech==='traps'?'Trapping':'Fighting',desc],weight,base,station,tech,cost,n})
 export const thrown={
@@ -36,17 +43,18 @@ export const recipes={
  ...Object.fromEntries(Object.entries(arms).map(([k,a])=>[k,['bench',a.name,'arms',a.cost,k,1,a.use[1]]])),
  ...Object.fromEntries(Object.entries(expendables).map(([k,a])=>[k,[a.station,a.name,a.tech,a.cost,k,a.n,a.use[1]]]))
 }
-export const melee=k=>k==='sword'||Object.hasOwn(arms,k)
-export const isWeapon=k=>k==='bow'||k==='steel'||melee(k)
+export const bowLike=k=>k==='bow'||k==='crossbow'
+export const twoHands=k=>bowLike(k)||['spear','maul','greatsword','waraxe','staff'].includes(k)
+export const melee=k=>k==='sword'||k!=='crossbow'&&Object.hasOwn(arms,k)
+export const isWeapon=k=>bowLike(k)||k==='steel'||melee(k)
 export const isAmmo=k=>Object.hasOwn(expendables,k)
 export const isThrown=k=>Object.hasOwn(thrown,k)
 export const trap=k=>isThrown(k)&&thrown[k].tech==='traps'
-export const weaponGrade=(p,k)=>Math.min(3,+p.gear?.[k]||0)
-export const weaponCost=(p,k,cost)=>{const g=weaponGrade(p,k);return g?betterOf(cost,g,k):cost}
-export const conditionFactor=(p,k)=>.65+.0035*(p.condition?.[k]??100)
+export const weaponTier=(p,k)=>p.gear?.[k]?tierOf(p,k):0
+const conditionFactor=(p,k)=>.65+.0035*(p.condition?.[k]??100)
 export function edgeFactor(p,k){
  if(k==='sword'&&p.gear?.steel)k='steel'
- return conditionFactor(p,k)*(1+.16*Math.max(0,weaponGrade(p,k)-1))
+ return conditionFactor(p,k)*powerAt(tierOf(p,k))
 }
 export const weaponDelay=(k,heavy)=>arms[k]?.[heavy?'power':'delay']||(isThrown(k)?.8:heavy?.93:.57)
 export const arrowName=k=>ammo[k]?.brief||'Plain'

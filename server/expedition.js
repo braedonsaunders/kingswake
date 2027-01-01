@@ -1,4 +1,6 @@
 import {mawGap,groves} from '../shared/greatBeasts.js'
+import {bowLike} from '../shared/weapons.js'
+import {timberParts,stoneParts} from '../shared/materials.js'
 import {sawFight} from './blade.js'
 import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
@@ -200,7 +202,7 @@ export function expedition(world,p,a){
  }
  if(q.deck){
   if(a.op!=='move')return
-  holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
+  holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
   q.posture=posture(a)
   return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
  }
@@ -214,7 +216,7 @@ export function expedition(world,p,a){
   if(a.op==='move'){
    if(Number.isFinite(a.yaw))q.yaw=a.yaw
    if(Number.isFinite(a.pitch))q.pitch=a.pitch
-   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
+   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
    return
   }
   if(['haul','climb'].includes(a.op))return
@@ -328,7 +330,7 @@ export function expedition(world,p,a){
   }
   // A trunk in the way is split where it lies.
   if(!underground)for(const o of Object.values(land.logs))if(inside(b,o,.6)){
-   const goods={wood:o.wood,...o.gum&&{gum:o.gum},...o.maple&&{maple:o.maple}}
+   const goods={wood:o.wood,...o.parts,...o.gum&&{gum:o.gum},...o.maple&&{maple:o.maple}}
    if(!give(p,goods))land.piles.push({id:++world.w.serial,x:q.x,z:q.z,y:q.y,by:p.name,timber:true,goods:{...emptyGoods(),...goods},lay:[]})
    delete land.logs[o.id]
   }
@@ -382,7 +384,7 @@ export function expedition(world,p,a){
  if(a.op==='attack')return workShore(world,p,a,notify)
  if(a.op!=='move')return
  holdTool(p,a.tool)
- p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
+ p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
  return walkTo(world,p,a,locked)
 }
 
@@ -514,7 +516,7 @@ function workShore(world,p,a,notify){
    const along=Math.max(-2,Math.min(2,(q.x-log.x)*log.dx+(q.z-log.z)*log.dz))
    const side=along<-1.2?((q.x-log.x)*log.dz-(q.z-log.z)*log.dx>=0?.88:-.88):0
    const x=log.x+along*log.dx+side*log.dz,z=log.z+along*log.dz-side*log.dx
-   const goods={...emptyGoods(),wood:amount,...gum&&{gum},...maple&&{maple}}
+   const goods={...emptyGoods(),wood:amount,...log.parts,...gum&&{gum},...maple&&{maple}}
    v.piles.push({id:++w.serial,x,z,y:Math.max(0,atlas.height(x,z)),by:p.name,timber:true,goods,lay:[]})
    impact(log,'split')
    p.skills.logging++
@@ -550,11 +552,12 @@ function workShore(world,p,a,notify){
   }
   const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
   const x=n.x+2.35*dx,z=n.z+2.35*dz
-  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,...extraWood(n)}
+  v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,parts:timberParts(n),...extraWood(n)}
   notify('Timber down  ·  Split the trunk')
  }else{
   p.skills.mining++
   if(seam){(v.picked??={})['r'+n.id]=Math.round(time+again);learn(world,p,seam)}
+  reward(world,p,stoneParts(n,seam))
   notify((richPocket(n,seam)?'Rich pocket · ':'')+'+'+5*factor+' stone  ·  +'+ore+' iron'+(seam?'  ·  +'+found[seam]+' '+findNames[seam]:''))
  }
 }

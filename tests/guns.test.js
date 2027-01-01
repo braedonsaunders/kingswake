@@ -90,7 +90,7 @@ test('every way of loading fits in the time it takes and ends where it began',()
  }
  assert.ok(opening<.4)
 })
-test('every gun has a full model, a light one for a distance, its files, a picture and a recipe',()=>{
+test('every gun has a full model, a light one for a distance, its files, a picture and the right availability',()=>{
  for(const k in guns){
   const near=firearm(k),far=firearm(k,{far:true})
   for(const o of [near,far])for(const p of ['muzzle','rear','front','fore'])assert.ok(o.points[p],k+' '+p)
@@ -99,7 +99,7 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
   assert.ok(a>3000&&a<=25000,k+' '+a);assert.ok(b<4600,k+' '+b)
   for(const file of ['.bin','.c.ktx2','.n.ktx2','.m.ktx2'])assert.ok(existsSync('public/guns/'+k+file),k+file)
   assert.ok(existsSync('public/art/gear/'+k+'.webp'),k)
-  assert.ok(recipes[k],k+' can be made')
+  assert.equal(!!recipes[k],!['rifle','repeater'].includes(k),k)
  }
 })
 test('a spring comes back without swinging past',()=>{
@@ -112,10 +112,10 @@ test('gun parts, ammo explain in plain words what they are for, what guns they f
  assert.ok(gunGoodsDesc,'expected gunGoodsDesc export')
  for(const k of ['gunparts','ammo']){
   const text=gunGoodsDesc[k]||''
-  assert.match(text,/musket|revolver|shotgun|rifle/i,k+' names firearms')
+  assert.match(text,/musket|pistol|blunderbuss|rifle/i,k+' names firearms')
   assert.match(text,/gunsmith/i,k+' names where to do it')
  }
  assert.match(gunGoodsDesc.gunparts,/bench/i)
- assert.match(gunGoodsDesc.gunparts,/town gunsmith/i)
+ assert.match(gunGoodsDesc.gunparts,/dwarven forge/i)
  assert.match(gunGoodsDesc.ammo,/one round of ammo per shot/i)
 })

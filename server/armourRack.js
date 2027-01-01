@@ -44,17 +44,17 @@ export function splitBoots(people,v){
  for(const o of [...v.builds,...v.piles,...Object.values(v.hearths||{}),...Object.values(v.trunks||{})])rack(o)
 }
 
-// Putting on a lower grade to compare finishes must never destroy the better
+// Putting on a lower tier to compare finishes must never destroy the better
 // piece. Keep it until the test ends, including across a save and reload.
 export function endFitting(p){
  for(const k in p.reservedGear)p.gear[k]=Math.max(p.gear[k]||0,p.reservedGear[k])
  delete p.reservedGear
 }
-export function wardrobe(p,{kind,grade}){
- if(!p.god||typeof kind!=='string'||!Number.isInteger(grade)||grade<1||grade>BEST)return
+export function wardrobe(p,{kind,tier}){
+ if(!p.god||typeof kind!=='string'||!Number.isInteger(tier)||tier<1||tier>BEST)return
  const fit=k=>{
-  if((p.gear[k]||0)>grade)(p.reservedGear??={})[k]=Math.max(p.reservedGear?.[k]||0,p.gear[k])
-  p.gear[k]=grade
+  if((p.gear[k]||0)>tier)(p.reservedGear??={})[k]=Math.max(p.reservedGear?.[k]||0,p.gear[k])
+  p.gear[k]=tier
   if(isArmour(k))p.worn[armour[k].at]=k
  }
  if(Object.hasOwn(suits,kind))return suits[kind].forEach(fit)
@@ -77,4 +77,34 @@ export function wardrobe(p,{kind,grade}){
  }
  const tool=kind==='steel'?'sword':kind
  newItem(p,tool);holdTool(p,tool)
+}
+
+// Only equipment used the old three ranks. A town's standing and a
+// weapon's condition, chamber and ownership flags are independent.
+export function restoreTiers({people,w}){
+ const v=w.province,seen=new Set()
+ const convert=n=>n===3?9:n===2?5:+n
+ const ranked=k=>weapons.includes(k)||isArmour(k)
+ function upgrade(piece){
+  if(piece?.grade&&ranked(piece.key||piece.k)){
+   piece.tier=convert(piece.grade)
+   delete piece.grade
+  }
+ }
+ function storage(o){
+  if(!o||seen.has(o))return
+  seen.add(o)
+  for(const [k,r] of Object.entries(o.rack||{}))if(ranked(k)&&Array.isArray(r))r[0]=convert(r[0])
+  for(const a of o.spares||[])upgrade(a)
+  for(const q of [...Object.values(o.outfits||{}),...o.folk||[]])for(const a of Object.values(q.kit||{}))upgrade(a)
+  upgrade(o.weapon)
+ }
+ for(const p of Object.values(people)){
+  for(const gear of [p.gear,p.reservedGear])for(const k in gear)if(ranked(k)&&gear[k])gear[k]=convert(gear[k])
+  for(const s of [p,p.ship,p.own,...p.ships||[]])storage(s)
+  p.tierNotice=true
+ }
+ for(const o of [v,...v.builds,...v.piles||[],...v.loot||[],...Object.values(v.hearths||{}),...Object.values(v.trunks||{})])storage(o)
+ for(const a of v.fields||[])upgrade(a)
+ if(w.workshop?.known?.locks)w.workshop.blackPowder=true
 }

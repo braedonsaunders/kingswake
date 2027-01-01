@@ -1,3 +1,4 @@
+import {powerAt} from '../shared/ladder.js'
 import {wardrobe} from './armourRack.js'
 import {guided,materialGuide} from './materialGuide.js'
 import './inventory.css'
@@ -11,7 +12,7 @@ import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
 import {settle,arrange,place,lift,sorted,weightOf,weigh,across,rowsFor,half} from '../shared/slots.js'
-import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,gradeOf,piecePower,wearing,armourKeys} from '../shared/armour.js'
+import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,armourTier,piecePower,wearing,armourKeys} from '../shared/armour.js'
 import {contents,racked,stowable} from '../shared/gear.js'
 import {nameOf} from './itemName.js'
 import {guns,isGun,gunGoodsDesc} from '../shared/arms.js'
@@ -30,7 +31,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 export function makeInventory(g,{modal,send,select,resume,note,began}){
  const guide=[]
- let rack=false,grade=1
+ let rack=false,tier=1
  let origin=null
  let root=null,want=null,sel=null,focused=null,look=null,more=false,carry=null,amount=0,find='',ghost=null,held=null,early=null,drawn='',dial=null,over=null
  // ---- What there is ----------------------------------------------------------
@@ -101,9 +102,10 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   lid=id
  }
  // ---- Weapon stats & comparison ---------------------------------------------
- function weaponStats(k,grade=1,used=100){
-  const mult=(.65+.0035*(used??100))*(1+.16*max(0,grade-1))
+ function weaponStats(k,tier=1,used=100){
+  const mult=(.65+.0035*(used??100))*powerAt(tier)
   if(isGun(k)){const u=guns[k];return {kind:'gun',k,name:nameOf(k),dmg:round(u.damage*u.pellets*mult),range:u.range,holds:u.holds,reload:u.reload,each:!!u.each}}
+  if(k==='crossbow')return {kind:'bow',k,name:nameOf(k),dmg:round(56*mult),range:112}
   if(k==='bow')return {kind:'bow',k,name:nameOf(k),dmg:round(35*mult),range:90}
   if(k==='sword'||k==='steel'||arms[k]){
    const u=arms[k],base=u?u.damage:(k==='steel'||g.p.gear?.steel?46:29)
@@ -114,8 +116,8 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  const cellWeapon=(ref,c)=>{
   const s=ref?.at&&side(ref.at)?.lay[ref.i]
   if(!s)return null
-  const {grade,used}=piece(ref.at==='pack',s[0],c)
-  return weaponStats(s[0],grade,used)
+  const {tier,used}=piece(ref.at==='pack',s[0],c)
+  return weaponStats(s[0],tier,used)
  }
  function compareRef(cur,curRef,c){
   if(!cur)return null
@@ -129,7 +131,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   for(const k of candidates){
    const key=k==='sword'&&p.gear?.steel?'steel':k
    if(key===cur.k||k===cur.k)continue
-   const {grade,used}=piece(true,k,c),w=weaponStats(k,grade,used)
+   const {tier,used}=piece(true,k,c),w=weaponStats(k,tier,used)
    if(w&&(k===p.tool||w.kind===cur.kind))return w
   }
   return null
@@ -277,13 +279,13 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   const info=piece(pack,k,c),dim=find&&!nameOf(k).toLowerCase().includes(find),pin=pack?p.belt.indexOf(hand):-1
   const worn=pack&&(isArmour(k)?wornOf(p,armour[k].at)===k:p.tool===hand)
   const file=k==='axe'&&(pack?p.gear.axe:!info.entry?.[2])?'oak':k
-  return `<button class="iv-cell${mine?' on':''}${worn?' held':''}${dim?' dim':''}" data-cell="${at}/${i}" data-key="${k}" aria-label="${nameOf(k)}, ${n}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+file+'.webp">'}<b>${n>1?'×'+n:info.grade>1?'★'.repeat(info.grade-1):''}</b><i>${weightOf(k)?num(n*weightOf(k))+' lb':''}</i>${info.used!=null&&info.used<100?`<em class="iv-fit${info.used<30?' bad':''}" title="Condition ${round(info.used)}%"><s style="width:${max(4,info.used)}%"></s></em>`:''}${worn?'<u>On</u>':pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
+  return `<button class="iv-cell${mine?' on':''}${worn?' held':''}${dim?' dim':''}" data-cell="${at}/${i}" data-key="${k}" aria-label="${nameOf(k)}, ${n}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+file+'.webp">'}<b>${n>1?'×'+n:info.tier>1?'T'+info.tier:''}</b><i>${weightOf(k)?num(n*weightOf(k))+' lb':''}</i>${info.used!=null&&info.used<100?`<em class="iv-fit${info.used<30?' bad':''}" title="Condition ${round(info.used)}%"><s style="width:${max(4,info.used)}%"></s></em>`:''}${worn?'<u>On</u>':pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
  }
  function piece(pack,k,c){
   if(!stowable(k))return {}
-  if(pack)return {grade:isArmour(k)?gradeOf(g.p,k):+g.p.gear[k]||1,used:g.p.condition?.[k]}
+  if(pack)return {tier:isArmour(k)?armourTier(g.p,k):+g.p.gear[k]||1,used:g.p.condition?.[k]}
   const entry=c?.rack?.[k],weapon=c?.weapon?.key===k?c.weapon:null
-  return {entry,grade:entry?.[0]||weapon?.grade||1,used:entry?.[1]??weapon?.condition}
+  return {entry,tier:entry?.[0]||weapon?.tier||1,used:entry?.[1]??weapon?.condition}
  }
  const grid=(at,least,c)=>{const l=side(at).lay,rows=rowsFor(l,least);return `<div class="iv-grid" data-grid="${at}">${Array.from({length:rows*across},(_,i)=>cell(at,l[i],i,c)).join('')}</div>`}
  const tool=(op,label,name,off)=>`<button class="iv-tool" data-iv="${op}" ${off?'disabled':''} title="${name}" aria-label="${name}">${sign(label)}</button>`
@@ -321,7 +323,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
  function you(){
   const p=g.p,list=places(),on=k=>sel?.kit===k
   const w=wearing(p),extra=[p.gear.glass&&'Beacon lens',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
-  const wear=Object.entries(bodyParts).map(([at,name])=>{const k=wornOf(p,at);return `<button class="iv-cell iv-place${k?'':' iv-bare'}${sel?.place===at?' on':''}" data-place="${at}" aria-label="${name}: ${k?armour[k].name:'nothing'}">${k?`<img alt="" draggable="false" src="/art/gear/${k}.webp">`:''}${k&&gradeOf(p,k)>1?`<b>${'★'.repeat(gradeOf(p,k)-1)}</b>`:''}<span>${k?armour[k].name:name}</span></button>`}).join('')
+  const wear=Object.entries(bodyParts).map(([at,name])=>{const k=wornOf(p,at);return `<button class="iv-cell iv-place${k?'':' iv-bare'}${sel?.place===at?' on':''}" data-place="${at}" aria-label="${name}: ${k?armour[k].name:'nothing'}">${k?`<img alt="" draggable="false" src="/art/gear/${k}.webp">`:''}${k&&armourTier(p,k)>1?`<b>${'T'+armourTier(p,k)}</b>`:''}<span>${k?armour[k].name:name}</span></button>`}).join('')
   return `<header><h3>You</h3>${list.length?`<div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}">Open ${esc(o.name)}</button>`).join('')}</div>`:''}</header>
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
 <div class="iv-guard"><span title="How much of a blow your armour stops"><b>${round(w.guard)}%</b>Blows</span><span title="How much of an arrow or a bullet your armour stops"><b>${round(w.shot)}%</b>Shots</span><span title="How well it keeps the cold out, of 100"><b>${round(w.warm)}</b>Warmth</span><span title="What your armour weighs"><b>${num(w.weight)}</b>Weight</span></div>
@@ -379,7 +381,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
    if(k)return `<div class="iv-what"><b>${armour[k].name}</b><p>${armour[k].desc}</p></div><div class="iv-do"><span>${armour[k].free?'':pad.on?padWay('A','Take off'):way('Click','Take off')}</span></div>`
    return `<div class="iv-what"><b>${bodyParts[thing.place]}</b><p>${armourKeys.some(k=>armour[k].at===thing.place&&hasArmour(p,k)&&!armour[k].free)?'Choose a piece in your inventory to put it on.':'Nothing to put on yet. Make some at a loom, a tanner’s frame or a weapons bench.'}</p></div>`
   }
-  if(rack)return '<div class="iv-what"><b>Free in God mode</b><p>Choose a grade, then wear a set or pick one piece. Scroll down for weapons and ammunition.</p></div>'
+  if(rack)return '<div class="iv-what"><b>Free in God mode</b><p>Choose a tier, then wear a set or pick one piece. Scroll down for weapons and ammunition.</p></div>'
   const ref=activeRef(),s=ref&&side(ref.at)?.lay[ref.i]
   if(!s){
    if(pad.on)return `<div class="iv-what iv-help"><p>Move to a stack to see what it is and what you can do with it.</p></div>`
@@ -387,13 +389,13 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   }
   const [k,n]=s;if(!(amount>=1&&amount<=n))amount=n
   const mine=ref.at==='pack',blocked=mine?c?.at==='loot'||c?.at==='held':c?.mayTake===false
-  const a=isArmour(k)&&armour[k],{grade,used}=piece(mine,k,c),q=a&&piecePower(k,grade),hand=k==='steel'?'sword':k
+  const a=isArmour(k)&&armour[k],{tier,used}=piece(mine,k,c),q=a&&piecePower(k,tier),hand=k==='steel'?'sword':k
   const verb=useName(ref.at,ref.i),fx=consumeEffects(k)
-  const wStat=weaponStats(k,grade,used),wCmp=wStat&&compareRef(wStat,ref,c)
+  const wStat=weaponStats(k,tier,used),wCmp=wStat&&compareRef(wStat,ref,c)
   const facts=a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):(used!=null?'Condition '+used+'%. ':'')+(fx?fx+' ':'')
   const desc=k==='gold'?'Goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
   const cmpHtml=wStat?formatStats(wStat,wCmp):'',over=mine?'Put in':'Take'
-  const what=`<div class="iv-what"><b>${grade>1?grade===3?'Masterwork ':'Fine ':''}${nameOf(k)}</b>${cmpHtml}<p>${facts} ${desc}</p></div>`
+  const what=`<div class="iv-what"><b>${tier>1?'Tier '+tier+' · ':''}${nameOf(k)}</b>${cmpHtml}<p>${facts} ${desc}</p></div>`
   if(pad.on){
    const list=squarePadMoves(ref.at,ref.i)
    return `${what}<div class="iv-do iv-ways"><span>${list.map(([b,label])=>padWay(b,label)).join('')}</span></div>`
@@ -541,7 +543,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const exactSel=from&&`[data-${from}="${CSS.escape(on.dataset[from])}"]`
   const right=root.querySelector('.iv-right'),down=right?.querySelector('.iv-you')&&!c?right.scrollTop:0
   const typing=document.activeElement?.matches?.('.iv-find input')
-  root.innerHTML=`<section class="iv-side">${rack?wardrobe(g.p,grade):`<header><h3>Inventory</h3>${g.p.god?'<div class="iv-tabs"><button class="on" data-iv="wardrobe">Wardrobe</button></div>':''}<span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
+  root.innerHTML=`<section class="iv-side">${rack?wardrobe(g.p,tier):`<header><h3>Inventory</h3>${g.p.god?'<div class="iv-tabs"><button class="on" data-iv="wardrobe">Wardrobe</button></div>':''}<span class="iv-gold">${icon('gold')}<b>${g.p.gold}</b></span></header>
 <div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${c||pad.on?'':tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
 ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>${popover()}`
@@ -649,8 +651,8 @@ ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):yo
   if(op==='more-open'){if(ref)openMore(ref.at,ref.i);return}
   if(op==='more-close'){padBack();return}
   if(op==='wardrobe'&&g.p.god){rack=!rack;want=sel=look=focused=carry=null;more=false;return paint()}
-  if(op==='grade'&&rack){grade=+a;return paint()}
-  if(op==='fit'&&rack){look=sel=null;send('wardrobe',{kind:a,grade});return}
+  if(op==='tier'&&rack){tier=+a;return paint()}
+  if(op==='fit'&&rack){look=sel=null;send('wardrobe',{kind:a,tier});return}
   if(op==='guide'){
    const i=guide.indexOf(a)
    if(i>=0)guide.length=i

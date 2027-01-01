@@ -1,3 +1,4 @@
+import {powerAt} from '../shared/ladder.js'
 import {lineHit} from './deep.js'
 import {boatTrace,damageBoat} from './marine.js'
 // Small objects left on shore. The server owns the flight, landing place,
@@ -78,12 +79,12 @@ export function placeField(game,p,k,{obstacle,opponents,intercept}){
   }
   at.y=game.t.height(at.x,at.z)
  }
- const grade=k==='spear'?+p.gear.spear:0
- if(grade){delete p.gear.spear;holdTool(hero,'hands')}
+ const tier=k==='spear'?+p.gear.spear:0
+ if(tier){delete p.gear.spear;holdTool(hero,'hands')}
  else if(!pay(hero,{[k]:1}))return
  else if(!hero.goods[k])holdTool(hero,'hands')
  const land=now+flight
- fields.push({...at,k,id:++w.serial,by:p.id,land,from,v,target,grade,start:now,
+ fields.push({...at,k,id:++w.serial,by:p.id,land,from,v,target,tier,start:now,
   until:land+(k==='smokepot'?10:k==='firepot'?6:k==='grenade'?.95:0)})
  game.cool.set(p.id,now+.8)
  game.emit({type:'field',kind:kit?'set':'throw',id:p.id,k,at:point(p)})
@@ -99,7 +100,7 @@ export function takeField(world,p,id){
   f.catch=null;f.ready=w.time+20
   return
  }
- if(f.k==='spear')p.gear.spear=max(+p.gear.spear||0,f.grade)
+ if(f.k==='spear')p.gear.spear=max(+p.gear.spear||0,f.tier)
  else reward(world,p,{[f.k]:1})
  w.fields.splice(w.fields.indexOf(f),1)
  world.msg((f.k==='spear'?'Hunting spear':thrown[f.k].name)+' collected.','tools',p.id)
@@ -148,7 +149,7 @@ export function tickField(game){
   if(portable(f.k)){
    if(first){
     const e=targets.find(o=>o.id===f.target&&distance(o,f)<1.6)
-    if(e)strike(e,f,f.k==='spear'?46+8*(f.grade-1):32)
+    if(e)strike(e,f,f.k==='spear'?Math.round(46*powerAt(f.tier)):32)
     emit('land',f)
    }
    continue

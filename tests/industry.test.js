@@ -32,16 +32,16 @@ test('the guide covers every workshop cost including upgrades and follows ore to
   assert.equal(r,recipes[id])
   for(const input in r[3])assert.ok(usesOf(input).some(o=>o.id===id&&o.yard))
  }
- for(const [id,r] of Object.entries(recipes))for(const k in r[3])assert.ok(usesOf(k).some(o=>o.id===id&&!o.grade),id+' '+k)
+ for(const [id,r] of Object.entries(recipes))for(const k in r[3])assert.ok(usesOf(k).some(o=>o.id===id),id+' '+k)
  for(const key of [...Object.keys(finds),...Object.keys(refined),'gum'])assert.ok(usesOf(key).length,key)
  for(const k of cargoKeys)assert.ok(usesOf(k).length||sourcesOf(k).length,k+' lacks a source or use')
  assert.equal(sourcesOf('tools')[0].at,'Town forge')
  assert.ok(usesOf('fish').some(o=>o.key==='spitfish'))
  assert.ok(sourcesOf('nsteel').some(o=>o.cost.nickel))
- const r=usesOf('nsteel').find(o=>o.key==='steel'&&o.grade===2)
+ const r=usesOf('metal11').find(o=>o.key==='steel'&&o.tier===11)
  assert.equal(r.need,'master')
- assert.deepEqual(r.cost,costOf({gear:{steel:2}},r.id))
- assert.ok(usesOf('garnet').some(o=>o.key==='bow'&&o.grade===2))
+ assert.deepEqual(r.cost,costOf({gear:{steel:10}},r.id))
+ assert.ok(usesOf('wood7').some(o=>o.key==='bow'&&o.tier===7))
 })
 
 test('old workshop balances enter cargo once, including a full pack',()=>{

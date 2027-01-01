@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {ownCuff} from './webgpu/armour.js'
-import {armour,wornOf,gradeOf} from '../shared/armour.js'
+import {armour,wornOf,armourTier} from '../shared/armour.js'
 import {armourDye,gloveDye} from './props.js'
 import {cutSleeve} from './ownSleeves.js'
 
@@ -60,7 +60,7 @@ export function dressArm(sleeve,plates,p){
  armourDye(body?.show.dye)
  if(sleeve.userData.quilt)cutSleeve(sleeve,sleeve.userData.quilt,p)
  plates.visible=hands==='mail'
- const cuff=plates.visible?null:glove?.show.shell?hands+'/'+gradeOf(p,key):hands,rings=body?.make==='mail'
+ const cuff=plates.visible?null:glove?.show.shell?hands+'/'+armourTier(p,key):hands,rings=body?.make==='mail'
  for(const [name,key] of [['cuff',cuff],['rings',rings?'mail':null]]){
   if(sleeve[name]?.name==='cuff-'+key)continue
   if(sleeve[name]){sleeve.remove(sleeve[name]);sleeve[name]=null}

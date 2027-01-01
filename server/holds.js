@@ -338,7 +338,7 @@ export function open(world,h){
   try{
    if(!(yield* c.go(q,l,{short:1.1})))return
    for(let i=l.hits;i<2;i++){yield* c.act(q,'chop',3.1/c.craft(q),l);if(!v.logs[l.id])return;l.hits++;sound(l,i?'split':'chop')}
-   delete v.logs[l.id];q.haul={wood:l.wood,...l.gum&&{gum:l.gum},...l.maple&&{maple:l.maple}};yield* deliver(q)
+   delete v.logs[l.id];q.haul={wood:l.wood,...l.parts,...l.gum&&{gum:l.gum},...l.maple&&{maple:l.maple}};yield* deliver(q)
   }finally{c.claimed.delete(l.id)}
  }
  c.break=function*(q,n,mine=null){

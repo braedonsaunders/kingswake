@@ -1,5 +1,5 @@
 import {mountArmour} from './webgpu/armour.js'
-import {armour,wornOf,bodyPlaces,gradeOf} from '../shared/armour.js'
+import {armour,wornOf,bodyPlaces,armourTier} from '../shared/armour.js'
 import {slotOf} from '../shared/looks.js'
 import {styleOf} from './kinds.js'
 import {dyed} from './figures.js'
@@ -28,19 +28,19 @@ export function clad(l,p){
  if(hands)o.glove=hands.glove
  for(const at of bodyPlaces){
   const key=wornOf(p,at)
-  if(key&&(armour[key].show.shell||key==='mailLegs'))(o.plates??=[]).push([key,gradeOf(p,key)])
+  if(key&&(armour[key].show.shell||key==='mailLegs'))(o.plates??=[]).push([key,armourTier(p,key)])
  }
  if(head?.shell)o.forgedHat=true
  return o
 }
 
 // Public equipment boundary. Pass the result of makePerson or throng.add and
-// {worn,gear}. A costume without an ownership ledger defaults to plain grade.
+// {worn,gear}. A costume without an ownership ledger defaults to plain tier.
 // Weapon and shield attachments stay with the caller.
 export function dressArmour(who,actor){
  const p=actor?.gear?actor:{worn:actor?.worn,gear:Object.fromEntries(Object.values(actor?.worn||{}).map(k=>[k,1]))}
  const keys=bodyPlaces.map(at=>wornOf(p,at)).filter(Boolean)
- const sig=keys.map(k=>k+gradeOf(p,k)).join(',')
+ const sig=keys.map(k=>k+armourTier(p,k)).join(',')
  if(who.setArmour)return who.setArmour(sig,p)
  const body=who.group.children[0],last=who.armourFit
  if(!last&&!sig||last?.material===body.material&&last.sig===sig)return

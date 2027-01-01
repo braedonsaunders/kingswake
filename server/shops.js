@@ -64,6 +64,10 @@ export function shopAction(world,p,a){
  if(rob)return holdUp(world,p,town,s,target,keeper,reply)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){
+  if(['lamp.gun','cairn.gun'].includes(s.id)&&!w.workshop.blackPowder){
+   w.workshop.blackPowder=true
+   world.msg('Learned dwarven black powder. Make guns at a gunsmith’s bench.','success',p.id)
+  }
   visits[key]=Math.min(999,n+1)
   return reply(p.justice?.level?4:!n?0:w.time%2400>=1180?2:n>1?3:1)
  }
@@ -132,8 +136,8 @@ export function shopAction(world,p,a){
  if(!(equipment&&hasGear(p,k)&&upgrade(p,o))&&fits(p,k)<amount)return world.msg('No room in your pack.','',p.id)
  if(equipment){
   if(!move(p,till,{gold:price}))return
-  p.gear[k]=o.grade||1
-  if(o.grade&&k==='bow'){p.elfbow=true;if(p.condition)delete p.condition[k]}
+  p.gear[k]=o.tier||1
+  if(s.elven&&k==='bow'){p.elfbow=true;if(p.condition)delete p.condition[k]}
   if(isArmour(k))p.worn=tryOn(p,o).worn
  }else{
   if(!good(k))return

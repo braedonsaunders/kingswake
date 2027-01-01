@@ -158,7 +158,7 @@ function pieces(source){
  const list=key==='pack'?gearOf(owner).map(k=>inPack(owner,k)):racked(owner).map(k=>piece(k,owner.rack[k]))
  return list.concat(owner.spares||[]).filter(o=>Object.keys(slots).some(at=>fitsSlot(o.key,at)))
 }
-const equal=(o,p)=>o&&p&&o.key===p.key&&o.grade===p.grade&&o.condition===p.condition&&o.issued===p.issued&&o.loaded===p.loaded
+const equal=(o,p)=>o&&p&&o.key===p.key&&o.tier===p.tier&&o.condition===p.condition&&o.issued===p.issued&&o.loaded===p.loaded
 // Stage only the inventory fields. A failed swap changes neither the
 // pack nor the worker, even if the old piece would exceed the weight limit.
 const fields=['gear','issued','worn','condition','belt','tool','stowed','guard','aim','loaded','rack','spares']

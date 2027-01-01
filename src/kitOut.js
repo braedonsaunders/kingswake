@@ -9,7 +9,7 @@ import {manages} from '../shared/stores.js'
 import {slots,attack,protection,weapon,fighterKit,labelOf,fitsSlot,slotOf} from '../shared/kitOut.js'
 
 const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
-const image=o=>kitIcon(o.key,{gear:{[o.key]:o.issued?0:o.grade}})
+const image=o=>kitIcon(o.key,{gear:{[o.key]:o.issued?0:o.tier}})
 function effect(o,stock){
  if(!weapon(o.key)){
   const p=protection(o)
@@ -50,8 +50,8 @@ export function makeEquipment(g,{send,modal,began,note}){
    const {at,name}=armour[key],worn=state.kit[at]?.key===key
    const from=state.sources.find(s=>s.pieces.some(o=>o.key===key))
    const o=worn?state.kit[at]:from?.pieces.find(o=>o.key===key)
-   if(o)outfit.gear[key]=o.grade
-   return '<li>'+image(o||{key,grade:1})+'<span>'+name+'</span><small>'+(worn?'Worn':from?safe(from.name):'Not here')+'</small></li>'
+   if(o)outfit.gear[key]=o.tier
+   return '<li>'+image(o||{key,tier:1})+'<span>'+name+'</span><small>'+(worn?'Worn':from?safe(from.name):'Not here')+'</small></li>'
   }).join('')
   root.innerHTML=`<header><div><small>Trying on · ${safe(state.name)}</small><h2>${set.name}</h2></div></header>
    <div class="ko-sides ko-fit"><div class="ko-glass"></div><section>

@@ -116,7 +116,7 @@ function wear(who,q,changed=false){
   for(const at in kit){
    const o=kit[at]
    if(at!=='hand'&&at!=='second')worn[at]=o.key
-   gear[o.key]=o.grade
+   gear[o.key]=o.tier
   }
   who.fitted=kit?{rev:q.kitRev,kit,actor:{worn,gear}}:null
   changed=true

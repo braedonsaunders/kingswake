@@ -1,6 +1,6 @@
-import {armour,isArmour,gradeOf} from './armour.js'
+import {armour,isArmour,armourTier} from './armour.js'
 import {rounds} from './arms.js'
-import {weaponGrade} from './weapons.js'
+import {weaponTier} from './weapons.js'
 import {owns} from './kit.js'
 import {starter,stowable,hasGear} from './equipment.js'
 export * from './equipment.js'
@@ -8,9 +8,9 @@ export * from './equipment.js'
 export function stow(p,b,k){
  if(!stowable(k)||!hasGear(p,k))return 'You do not have one of those.'
  if(b.rack?.[k])return 'There is one of those in there already.'
- const grade=isArmour(k)?gradeOf(p,k):weaponGrade(p,k)||1
+ const tier=isArmour(k)?armourTier(p,k):weaponTier(p,k)||1
  const used=p.condition?.[k]
- const entry=[Math.max(grade,p.reservedGear?.[k]||0)]
+ const entry=[Math.max(tier,p.reservedGear?.[k]||0)]
  if(p.reservedGear)delete p.reservedGear[k]
  if(used!=null)entry.push(used)
  if(!p.gear[k])entry[2]=true

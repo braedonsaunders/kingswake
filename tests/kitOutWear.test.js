@@ -5,7 +5,7 @@ import {makePerson} from '../src/people.js'
 import {wearTownKit} from '../src/kitOutWear.js'
 
 test('The watch grips both ends of a musket, draws a second weapon and returns the borrowed figure bare',()=>{
- const who={clip:'idle',setArmour(){}},q={kit:{hand:{key:'musket',grade:1},second:{key:'boardingaxe',grade:1}},fighting:'musket'}
+ const who={clip:'idle',setArmour(){}},q={kit:{hand:{key:'musket',tier:1},second:{key:'boardingaxe',tier:1}},fighting:'musket'}
  for(const kind of ['smith','goodwife']){
   const man=makePerson('settler',kind)
   function pose(fighting){
@@ -33,7 +33,7 @@ test('The watch grips both ends of a musket, draws a second weapon and returns t
 
 test('Returning the leather coat clears the turned collar on the same borrowed figure',()=>{
  const who={clip:'idle',setArmour(){}},man=makePerson('settler','sailor')
- wearTownKit(who,{kit:{body:{key:'jerkin',grade:1}},kitRev:1})
+ wearTownKit(who,{kit:{body:{key:'jerkin',tier:1}},kitRev:1})
  who.fitKit(man)
  const rim=man.jerkinEdge
  assert.equal(rim.parent,man.bones.chest)

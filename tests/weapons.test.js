@@ -68,7 +68,7 @@ test('knife rewards the back, axe hooks, maul breaks and the long spear stops a 
   tick();move('attack');tick(5)
   assert.equal(150-e.hp,loss,k)
   if(k!=='knife')assert.ok(e.open>v.time&&!e.wind,k)
-  p.gear[k]=3;assert.ok(edgeFactor(p,k)>1.3)
+  p.gear[k]=9;assert.ok(edgeFactor(p,k)>1.3)
  }
 })
 test('special arrows spend one, plain never runs out and a bodkin pierces a guard',()=>{
@@ -85,7 +85,7 @@ test('special arrows spend one, plain never runs out and a bodkin pierces a guar
   if(k==='broadhead'){const hp=e.hp;tick(12);assert.equal(e.hp,hp-5)}
  }
 })
-test('a thrown grade-three spear and a knife land, hurt once, and only their owner retrieves them once',()=>{
+test('a thrown tier-three spear and a knife land, hurt once, and only their owner retrieves them once',()=>{
  for(const k of ['spear','throwknife']){
   const {game,v,p,q,foe,tick,move,take}=field(k)
   if(k==='spear')p.gear.spear=3

@@ -91,7 +91,7 @@ test('Every trade reachable from raw goods on one small deck, including master t
  const {g,w,p,act,b,ws,place,peer}=start('deck')
  // Start with the bulk ingredients in the same town store that production uses.
  p.gold=100
- const stock={...p.goods,wood:160,food:80,stone:30,ore:90,furs:55,sugar:4,grain:4,gold:0}
+ const stock={...p.goods,metal1:80,wood1:80,cloth1:80,wood:160,food:80,stone:30,ore:90,furs:55,sugar:4,grain:4,gold:0}
  ;(w.province.holds??=[]).push({id:b.id,x:b.x,z:b.z,owner:p.id,grade:1})
  ;(w.province.hearths??={})[b.id]={stock,folk:[]}
  Object.assign(p.travel,at(b,0,.83));Object.assign(peer.travel,p.travel)
@@ -128,17 +128,18 @@ test('Every trade reachable from raw goods on one small deck, including master t
   }
   make(id);assert.equal(p.gear[id],1,id)
  }
- make('coat');assert.equal(p.gear.coat,1,'a fine one takes garnet')
- p.goods.garnet=2;make('coat');assert.equal(p.gear.coat,2);assert.equal(p.goods.garnet,0)
+ make('coat');assert.equal(p.gear.coat,1,'tier two needs bone and pelt')
+ p.goods.metal2=2;p.goods.cloth2=1;make('coat');assert.equal(p.gear.coat,2);assert.equal(p.goods.metal2,0)
  // The first thing made for a place is put on, and nothing after it is.
- assert.deepEqual(p.worn,Object.fromEntries(bodyPlaces.concat('shield').map(at=>[at,Object.keys(armoury).find(k=>armour[k].at===at)])))
+ assert.deepEqual(p.worn,Object.fromEntries(bodyPlaces.concat('shield','cloak').map(at=>[at,Object.keys(armoury).find(k=>armour[k].at===at)])))
  assert.ok(p.gear.bow&&p.gear.steel&&p.gear.drill)
  assert.equal(p.goods.dressing,4)
  assert.equal(p.gold,110)
  make('parts',5);make('ammo')
- for(const k of ['pistol','musket','scatter','bayonet','rifle']){make(k);assert.ok(p.gear[k])}
- assert.equal(p.goods.ammo,10);assert.equal(p.goods.gunparts,1)
- Object.assign(p.goods,{gunparts:5,bar:2,wood:2});make('repeater');assert.ok(p.gear.repeater);assert.equal(p.goods.gunparts,0)
+ ws.blackPowder=true;Object.assign(stock,{metal8:6,wood8:3})
+ for(const k of ['pistol','musket','scatter','bayonet']){make(k);assert.ok(p.gear[k])}
+ assert.equal(p.goods.ammo,10);assert.equal(p.goods.gunparts+p.held.gunparts+p.ship.goods.gunparts,6)
+ assert.ok(!recipes.repeater&&!recipes.rifle)
  const loaded=new World(JSON.parse(JSON.stringify(g.save())))
  assert.equal(loaded.add('one','Pine').workshop.edge,735)
 })
@@ -247,7 +248,7 @@ test('the table, still and bench work the three gifts of an entling',()=>{
   const before={...p.goods}
   act('craft',id,{id:b.furniture[0].id})
   for(const k in cost)assert.equal(p.goods[k],before[k]-cost[k],id)
-  if(key==='bow')assert.ok(p.elfbow&&p.gear.bow===3)
+  if(key==='bow')assert.ok(p.elfbow&&p.gear.bow===7)
   else assert.equal(p.goods[key],before[key]+n)
  }
 })

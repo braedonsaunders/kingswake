@@ -92,12 +92,12 @@ export function bloodKill(game,e,p){
    world.msg('Reed-bark plating is ready at the shipyard.','build',id)
   }
   if(key==='deepcurrent'){
-   o.gear.plates=3
+   o.gear.plates=Math.max(14,o.gear.plates||0)
    reward(world,o,{nsteel:4,bar:8})
    world.msg('He bows. Ancient ironwork lies on the step.','bell-ship',id)
   }
   if(key==='bloodcurrent'){
-   o.gear.scalebuckler=3
+   o.gear.scalebuckler=Math.max(9,o.gear.scalebuckler||0)
    world.msg('Scale buckler and barbed heads. Your harpoon bites deeper.','success',id)
   }
   if(key==='winterblood'){
