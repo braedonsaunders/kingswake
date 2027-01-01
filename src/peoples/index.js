@@ -9,7 +9,8 @@
 // stage 0 is what is seen from far off, 1 is added at the quay, 2 within reach.
 import * as human from './human.js'
 import {quarter,founders} from '../../shared/peoples.js'
-const sets={human}
+import * as orc from './orc.js'
+const sets={human,orc}
 const whole=Object.fromEntries(Object.entries(sets).map(([k,set])=>[k,{...human,...set}]))
 export const builders=id=>whole[id]||whole.human
 // VITE_PEOPLES=west:elf,oak:orc dresses a town as somebody else's while drawing.

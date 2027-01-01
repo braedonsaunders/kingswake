@@ -1,3 +1,4 @@
+import {frontage} from './portsCourts.js'
 import {boardAt} from '../shared/notices.js'
 import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,navy,tau} from './portsMason.js'
 import {roof,flag,banner,entry,light} from './portsStreet.js'
@@ -89,27 +90,28 @@ export function tower(b,r,h,style,l,stage,foot=Math.min(-.5,-b.y-1.6)){
   }
  }
 }
+export function noticeBoard(b,p){
+ const at=boardAt(p),m=b.at(at.x-p.x,0,at.z-p.z)
+ const coping=b.at(p.x-at.x,0,2.04)
+ for(let j=0;j<3;j++)for(const f of sides)coping.box('stone',granite,f*.39,j*.22-.04,0,.77,.214,.58)
+ coping.box('stone',lime,0,.62,0,1.67,.16,.68)
+ for(const f of sides)m.box('oak',soot,f*.77,-.4,0,.115,2.57,.14)
+ for(let j=0;j<6;j++)m.box('oak',j%2?oak:honey,0,.83+.19*j,0,1.62,.184,.083)
+ for(const y of [.77,1.96])m.box('oak',soot,0,y,.035,1.79,.09,.16)
+ m.box('oak',honey,0,2.067,0,1.94,.07,.43)
+ for(const [x,y,w,h,col] of [[-.52,1.19,.37,.65,0xf1dfad],[-.08,.94,.4,.57,0xcbaa76],[.42,1.14,.44,.71,0xeee4c7],[-.09,1.57,.36,.25,0xe2cd96]]){
+  m.box('plain',col,x,y,.066,w,h,.016)
+  for(let i=0;i<5;i++)m.panel('plain',soot,x,y+h*(.77-i*.116),.078,w*(i===4?.43:.7),i?.01:.035)
+  m.box('plain',0x952917,x+w*.23,y+.037,.08,.059,.053,.017)
+  m.box('brass',brass,x,y+h-.04,.08,.024,.024,.02)
+ }
+}
 export function gate(b,p,l,stage){
  const {w,h,style,opening}=p,k=opening/2
  const timber=style==='timber',castle=style==='castle'
  const a=w/2-k,bare=open.has(l.port.id)&&p.z>-5
  const spire=l.port.id==='crown'?'onion':l.port.id==='rook'?'teeth':'spire'
- if(stage===1){
-  const at=boardAt(p),m=b.at(at.x-p.x,0,at.z-p.z)
-  const coping=b.at(p.x-at.x,0,2.04)
-  for(let j=0;j<3;j++)for(const f of sides)coping.box('stone',granite,f*.39,j*.22-.04,0,.77,.214,.58)
-  coping.box('stone',lime,0,.62,0,1.67,.16,.68)
-  for(const f of sides)m.box('oak',soot,f*.77,-.4,0,.115,2.57,.14)
-  for(let j=0;j<6;j++)m.box('oak',j%2?oak:honey,0,.83+.19*j,0,1.62,.184,.083)
-  for(const y of [.77,1.96])m.box('oak',soot,0,y,.035,1.79,.09,.16)
-  m.box('oak',honey,0,2.067,0,1.94,.07,.43)
-  for(const [x,y,w,h,col] of [[-.52,1.19,.37,.65,0xf1dfad],[-.08,.94,.4,.57,0xcbaa76],[.42,1.14,.44,.71,0xeee4c7],[-.09,1.57,.36,.25,0xe2cd96]]){
-   m.box('plain',col,x,y,.066,w,h,.016)
-   for(let i=0;i<5;i++)m.panel('plain',soot,x,y+h*(.77-i*.116),.078,w*(i===4?.43:.7),i?.01:.035)
-   m.box('plain',0x952917,x+w*.23,y+.037,.08,.059,.053,.017)
-   m.box('brass',brass,x,y+h-.04,.08,.024,.024,.02)
-  }
- }
+ if(stage===1)noticeBoard(b,p)
  entrance(b,p,l,stage)
  if(stage&&p.z>-5)behind(b,p,l,stage)
  if(stage===0){
@@ -262,7 +264,7 @@ function hall(b,l,w,d,h,rise,stage,col=l.roof,q=null){
  }
 }
 // The great doors, standing open, folded back into the thickness of the wall.
-function portal(b,l,d,stage){
+export function portal(b,l,d,stage){
  const z=d/2,w=1.95,h=3.95
  if(stage===1){
   for(const f of sides){
@@ -404,6 +406,10 @@ function kiln(b,h,r,l,stage){
  }
 }
 export function monument(b,p,l,stage){
+ landmark(b,p,l,stage)
+ frontage(b,p,l,stage)
+}
+function landmark(b,p,l,stage){
  const style=p.landmark,q=greatHall(l.port.id,l.port.kind,style)
  if(style==='palace')return palace(b,l,stage,q)
  if(l.port.kind==='fort')return fortress(b,l,stage,style,q)
