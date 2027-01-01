@@ -501,10 +501,10 @@ export function stepTask(entry,p,w){
 }
 export function guideLine(entry,p,w,live){
  const spot=locateJob(entry,p,w?.time,w)
- const task=stepTask(entry,p,w)
+ const task=spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
  // The speaker may be between stops. Show the same person the player
  // can talk to, and keep the server's allowance for a delayed reply.
- const seen=spot.personKey&&live?.get(spot.personKey)
+ const seen=!spot.target?.hidden&&spot.personKey&&live?.get(spot.personKey)
  if(seen&&p.travel){
   spot.target={...spot.target,x:seen.x,z:seen.z}
   spot.range=distance(p.travel,seen)

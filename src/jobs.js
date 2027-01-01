@@ -259,7 +259,14 @@ export function createJobs(g,api){
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const t=stepTarget(e,w?.time,w,p.id)
-   if(!t||t.anywhere||t.hidden)continue
+   if(!t||t.anywhere)continue
+   // Off duty, a keeper’s spot is the doorstep. Call through the door
+   // for an open errand without putting a second person in the street.
+   if(t.hidden){
+    if(e.step.do==='ask'&&hypot(t.x-q.x,t.z-q.z)<3.2&&!absent(w,t.personKey))
+     consider(.8,t,{focus:true,text:'Knock for '+t.name,go:()=>showStep(e,null,null)})
+    continue
+   }
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
    if(e.step.site||t.kind==='find'||t.kind==='mend'){

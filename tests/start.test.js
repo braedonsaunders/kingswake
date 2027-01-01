@@ -143,3 +143,17 @@ test('the guide follows a moving speaker and gives metres until close enough to 
  p.travel.x+=2
  assert.match(guideLine(e,p,s.w,live).text,/Here/)
 })
+
+test('at night the job points to the door of a sleeping keeper and lets a caller knock',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='oak.stone'
+ s.w.time=2010
+ p.jobs.open={[id]:{s:1,b:[],n:0}}
+ const e=readJob(id,p.jobs),t=stepTarget(e,s.w.time,s.w,p.id)
+ assert.ok(t.hidden)
+ s.stand(p,t)
+ assert.match(guideLine(e,p,s.w).text,/Knock for Linden Vay/)
+ s.world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
+ assert.equal(readJob(id,p.jobs).step.do,'find')
+ s.w.time=660
+ assert.match(guideLine(e,p,s.w).text,/Talk to Linden Vay/)
+})
