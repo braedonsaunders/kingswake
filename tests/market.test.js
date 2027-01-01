@@ -102,7 +102,7 @@ const counterOf=async()=>{
 test('the pack holds all market wares, crafted supplies and untraded staves, pouches and bars',async()=>{
  const {supplies}=await import('../shared/kit.js')
  const {cargoKeys}=await counterOf()
- assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies),'stave','coinPouch','pursePouch','captainPouch','silverBar','goldBar'].sort())
+ assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies),'stave','coinPouch','pursePouch','captainPouch','goldPiece','silverPiece','silverBar','goldBar'].sort())
 })
 test('a purchase goes into the ship at the pier first, and only what fits is sold',async()=>{
  const {marketAction,world,said,make,loadOf,holdLimit}=await counterOf(),p=make('ann'),n=holdLimit(p.ship)+10;p.gold=5000

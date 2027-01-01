@@ -18,12 +18,14 @@ import {specs} from './navy.js'
 import {trunks,trunkOf,trunkAccess,lidOf} from './trunks.js'
 
 export const crateSize=100
-// These travel as cargo until a seal is broken or a bar changes hands.
-// Silver is the face value of a pouch or the bank rate for a bar.
+// These travel as cargo until a seal is broken or metal changes hands.
+// Silver is the face value of a pouch or the bank rate for a bar or an old coin.
 export const valuables={
  coinPouch:{name:'deckhand’s pouch',weight:.1,silver:5,trust:1},
  pursePouch:{name:'trader’s purse',weight:.5,silver:25,trust:3},
  captainPouch:{name:'captain’s pay bag',weight:2.4,silver:120,trust:7},
+ silverPiece:{name:'old silver coin',weight:.04,silver:1},
+ goldPiece:{name:'old gold coin',weight:.06,silver:10},
  silverBar:{name:'silver bar',weight:4,silver:100},
  goldBar:{name:'gold bar',weight:6,silver:1000}
 }

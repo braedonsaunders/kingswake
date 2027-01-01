@@ -292,3 +292,56 @@ test('both returns on every bar match the signed terms, including early mill cou
   assert.equal(p.bank.receipt.success,win)
  }
 })
+
+test('the bank, merchant and fence settle six forms of metal to the last copper',()=>{
+ const {p,visit}=fixture()
+ for(const [id,kind,prices] of [
+  ['crown','bank',[15000,2500,1000,100,100000,10000]],
+  ['elm','general',[11250,1875,750,75,75000,7500]],
+  ['ash','general',[7500,1250,500,50,50000,5000]]
+ ]){
+  const {send,book}=visit(id,kind)
+  book.gold=240
+  for(const [i,k] of ['goldOre','silverOre','goldPiece','silverPiece','goldBar','silverBar'].entries()){
+   const bar=k.endsWith('Bar'),lots=bar?1:2
+   assert.ok(give(p,{[k]:lots}))
+   const before=copper(p.gold),till=copper(book.gold),net=prices[i]*lots
+   if(!bar)send('sellMetal',k,{lots,price:999999})
+   else if(kind==='bank'){
+    send('weigh',k)
+    send('redeem',k,{quote:book.scale.id})
+   }else send('sellBar',k)
+   assert.equal(copper(p.gold)-before,net,id+' '+k)
+   assert.equal(till-copper(book.gold),kind==='bank'?0:net)
+   assert.equal(p.goods[k],0)
+  }
+ }
+})
+test('a copper short, a forged price, a loose bar or a distant customer cannot cost either side',()=>{
+ const {p,q,visit}=fixture()
+ assert.ok(give(p,{silverPiece:2,goldOre:1,goldBar:1,coinPouch:1}))
+ const start=copper(p.gold)
+ const {send,book}=visit('crown','general')
+ book.gold=.149
+ for(const lots of [0,-1,1.1,'1',[],null,3,2,Number.MAX_SAFE_INTEGER])send('sellMetal','silverPiece',{lots})
+ for(const k of ['gold','goldBar','coinPouch','__proto__',['silverPiece']])send('sellMetal',k,{lots:1})
+ send('sellBar','silverPiece')
+ send('sellMetal','silverPiece',{lots:1},q)
+ assert.equal(copper(p.gold),start)
+ assert.equal(copper(book.gold),149)
+ assert.equal(p.goods.silverPiece,2)
+ send('sellMetal','silverPiece',{lots:1,price:1})
+ assert.equal(copper(book.gold),74)
+ assert.equal(copper(p.gold),start+75)
+ visit('crown','gun').send('sellMetal','goldOre',{lots:1})
+ send('sellMetal','silverPiece',{lots:1})
+ const b=visit('saint')
+ for(const op of ['donate','deposit','sellBar','weigh'])b.send(op,'goldOre',{lots:1})
+ b.send('sellMetal','goldBar',{lots:1})
+ b.send('sellMetal','gold',{lots:1})
+ assert.equal(p.goods.silverPiece,1)
+ assert.equal(p.goods.goldOre,1)
+ assert.equal(p.goods.goldBar,1)
+ assert.equal(copper(p.gold),start+75)
+ assert.ok(!b.book.scale)
+})

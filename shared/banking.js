@@ -1,3 +1,4 @@
+import {fromSilver} from './purse.js'
 import {valuables} from './goods.js'
 
 // Existing doors on the survey. All the earlier shop and witness numbers
@@ -17,9 +18,12 @@ export const banks={
   work:['Why do you touch the counter?','When the weight is even, the wood stops singing.','Has it stopped?','Almost. Someone in the next room is eating an apple.']}
 }
 export const barKeys=['goldBar','silverBar']
-export function barRate(s,k){
- if(!barKeys.includes(k))return 0
- if(s.bank)return valuables[k].silver
- if(s.kind!=='general')return 0
- return valuables[k].silver*(s.id==='ash.general'?.5:.75)
+export const looseMetals=['goldOre','silverOre','goldPiece','silverPiece']
+const oreSilver={goldOre:150,silverOre:25}
+export const metalCounter=s=>s.bank?'Bank':s.kind!=='general'?null:s.id==='ash.general'?'Fence':'Merchant'
+// All quotes are for one unit in copper, including half a silver penny.
+export function metalPrices(k){
+ if(!barKeys.includes(k)&&!looseMetals.includes(k))return null
+ const Bank=fromSilver(oreSilver[k]??valuables[k].silver)
+ return {Bank,Merchant:Bank*3/4,Fence:Bank/2}
 }

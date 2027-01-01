@@ -2,8 +2,8 @@ import {ventureAction,tickVentures} from './ventures.js'
 import {bankAction} from './banking.js'
 import {earn} from '../shared/regard.js'
 import {household,peoples} from '../shared/peoples.js'
-import {banks,barRate} from '../shared/banking.js'
-import {crowns,fromSilver,amountOf} from '../shared/purse.js'
+import {banks,barKeys,metalCounter,metalPrices} from '../shared/banking.js'
+import {crowns,amountOf} from '../shared/purse.js'
 import {counterReply} from '../shared/orcCounter.js'
 import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
@@ -78,15 +78,22 @@ export function shopAction(world,p,a){
   if(s.bank&&c&&seller===c)bankAction(world,p,s,a)
   return
  }
- if(a.op==='weigh'||a.op==='redeem'||a.op==='sellBar'){
-  const k=a.k,rate=barRate(s,k)
+ if(['weigh','redeem','sellBar','sellMetal'].includes(a.op)){
+  const {k,op}=a,rate=metalPrices(k)?.[metalCounter(s)],bar=barKeys.includes(k)
   if(!rate||!c||seller!==c)return
-  if(!p.goods[k])return s.bank?reply(8):undefined
-  const gold=amountOf(fromSilver(rate)),book=books(w,s)
+  if(bar?op==='sellMetal':op!=='sellMetal')return
+  const lots=bar?1:a.lots
+  if(!Number.isSafeInteger(lots)||lots<1||!Number.isSafeInteger(rate*lots))return
+  if(!(p.goods[k]>=lots))return s.bank&&bar?reply(8):undefined
+  const gold=amountOf(rate*lots),book=books(w,s)
   if(!s.bank){
-   if(a.op!=='sellBar')return
-   if(!barter([pack(p)],{[k]:1},{gold},{coins:book,goods:{},limit:Infinity}))return world.msg('The till is short.','',p.id)
+   if(bar&&op!=='sellBar')return
+   if(!barter([pack(p)],{[k]:lots},{gold},{coins:book,goods:{},limit:Infinity}))return world.msg('The till is short.','',p.id)
    return reply(7,'Received '+crowns(gold))
+  }
+  if(!bar){
+   if(exchange(p,{[k]:lots},{gold}))world.msg('Received '+crowns(gold),'coin',p.id)
+   return
   }
   const scale=book.scale,held=scale?.until>w.time
   if(a.op==='weigh'){

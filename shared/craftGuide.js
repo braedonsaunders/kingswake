@@ -40,9 +40,12 @@ function catalogue(){
  for(const r of Object.values(furniture))add({...r,at:'Furnishings'})
  for(const r of Object.values(plans))add({...r,at:'Building'})
  for(const [key,v] of Object.entries(valuables)){
-  const item=key.endsWith('Bar')?'the stamped bar':'the sealed pouch'
+  const piece=key.endsWith('Piece')
+  if(piece)add({key,n:1,at:'Salvage',name:key==='goldPiece'?'Search a captain’s bag':'Search a fallen raider',cost:{},
+   desc:'The old stamp is out of circulation. A bank pays '+v.silver+' silver for it.'})
+  const item=key.endsWith('Bar')?'the stamped bar':piece?'the old coin':'the sealed pouch'
   add({key,n:1,at:'Trade with another player',name:'Ask for '+item,cost:{},
-   desc:'Face the other player and choose Trade, then Ask for. A '+v.name+' weighs '+v.weight+' lb and takes one space in the hold. Check both offers before agreeing.'})
+   desc:'Face the other player and choose Trade, then Ask for. '+(piece?'An ':'A ')+v.name+' weighs '+v.weight+' lb and takes one space in the hold. Check both offers before agreeing.'})
  }
  return {use,made}
 }

@@ -44,8 +44,12 @@ function spoils(e,id){
  if(!e.civilian){
   if(rank===3||captain){
    goods.captainPouch=1
+   goods.goldPiece=1
    if(roll(12)===0)goods.goldBar=1
-  }else if(roll(4)===0)goods[rank===2?'pursePouch':'coinPouch']=1
+  }else{
+   if(roll(4)===0)goods[rank===2?'pursePouch':'coinPouch']=1
+   if(roll(5)===0)goods.silverPiece=1+roll(3)
+  }
  }
  return {goods,weapon}
 }

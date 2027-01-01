@@ -1,5 +1,5 @@
 import {bankEntries} from './bankBook.js'
-import {barKeys,barRate} from '../shared/banking.js'
+import {barKeys,looseMetals,metalCounter,metalPrices} from '../shared/banking.js'
 import {crowns,amountOf} from '../shared/purse.js'
 import {counterPeople,counterTrade} from './counterPeople.js'
 import {workTalk} from '../shared/workTalk.js'
@@ -70,6 +70,37 @@ function stock(g,s,o){
   actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:o.desc,
   model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k)||['bow','steel','sword'].includes(k))?k:null,fit:fit?{kind:'me',player:look}:null}
 }
+// The same offer belongs on the shelf and in the player's sell list.
+// Banks buy loose metal outright, but the assayer has to weigh each bar.
+function metalEntries(groups,s,p,w){
+ const here=metalCounter(s),scale=w.shops?.[s.id]?.scale,held=scale?.until>w.time
+ const descriptions={
+  goldOre:'Smelt three loads into one gold bar at a bellows furnace. Bring two pieces of wood.',
+  silverOre:'Smelt two loads into one silver bar at a bellows furnace. Bring one piece of wood.',
+  goldPiece:'The cutter went out of circulation years ago. A bank still honours the stamp.',
+  silverPiece:'Old anchor money. Keep it in the pack until you find a good price.'
+ }
+ const entries=keys=>keys.filter(k=>s.bank||p.goods[k]).map(k=>{
+  const prices=metalPrices(k),rate=amountOf(prices[here]),have=p.goods[k]||0,bar=barKeys.includes(k)
+  const stats=Object.entries(prices).map(([name,n])=>({name:(name==='Fence'?'Ashen Spit fence':name)+(name===here?' · here':''),value:crowns(amountOf(n),true)}))
+  const item={id:k,art:k,name:title(k),model:valuables[k]?k:null,have,stats,badge:crowns(rate,true),grade:'Price per '+(bar?'bar':valuables[k]?'coin':'load')}
+  if(!bar||!s.bank)return {...item,operation:bar?'sellBar':'sellMetal',limit:bar?1:have,want:bar?1:have,
+   payout:rate,sell:rate,actions:{buy:'Sell'},disabled:have?'':'None in pack',
+   text:descriptions[k]||'Banks pay full weight at High-Anchor, Narrow Port and Sturgeon’s Gate.'}
+  const weighed=held&&scale.by===p.id&&scale.k===k
+  return {...item,operation:weighed?'redeem':'weigh',quoteId:weighed?scale.id:null,
+   limit:1,grade:valuables[k].weight+' lb',actions:{buy:(weighed?'Redeem':'Weigh')+' · '+crowns(rate),sell:false},
+   disabled:!have?'Bring a bar in your pack':held&&scale.by!==p.id?'Scale in use':'',
+   text:weighed?'The scale is level. Redeem one bar or take it away.':'Set one bar on the scale. You keep it until you accept the payment.'}
+ })
+ if(s.bank){
+  groups.set('Weigh & redeem',entries(barKeys))
+  groups.set('Ore & old coin',entries(looseMetals))
+ }else{
+  const items=entries([...barKeys,...looseMetals])
+  if(items.length)groups.set(here==='Fence'?'Fence':'Precious metals',items)
+ }
+}
 export function makeShops(g,{send,note}){
  let shop,keeper,line
  function chat(s,c){
@@ -98,7 +129,7 @@ export function makeShops(g,{send,note}){
    pledge=null
    tell(i.operation||(i.gift?'gift':i.repair?'repair':'buy'),i,{lots,quote:i.quoteId,venture:i.venture})
   }}
-  if(!s.bank)on.sell=(i,lots,all)=>tell('sell',i,{lots,all})
+  if(!s.bank)on.sell=(i,lots,all)=>tell(i.operation||'sell',i,{lots,all})
   const paint=root=>{
    const look=clothesOf(g.p)
    paintCards(root,look)
@@ -122,20 +153,7 @@ export function makeShops(g,{send,note}){
     text:'Four seats and an iron chest. Fired with coal and steered by a tiller. Collect it on the road outside the gate.',
     disabled:greatCaptain(g.p)?'':'Requires a fifth-tier ship'
    }])
-   if(s.bank||s.kind==='general'){
-    const scale=g.w.shops?.[s.id]?.scale,held=scale?.until>g.w.time
-    const bars=barKeys.filter(k=>s.bank||g.p.goods[k]).map(k=>{
-     const rate=barRate(s,k),have=g.p.goods[k]||0,weight=valuables[k].weight
-     const weighed=held&&scale.by===g.p.id&&scale.k===k
-     const action=s.bank?weighed?'Redeem':'Weigh':'Sell'
-     return {id:k,art:k,name:title(k),model:k,operation:s.bank?weighed?'redeem':'weigh':'sellBar',quoteId:weighed?scale.id:null,
-      have,limit:1,badge:rate+' silver',grade:weight+' lb',actions:{buy:action+' · '+rate+' silver',sell:false},
-      disabled:!have?'Bring a bar in your pack':held&&scale.by!==g.p.id?'Scale in use':'',
-      text:s.bank?weighed?'The scale is level. Redeem one bar or take it away.':'Set one bar on the scale. You keep it until you accept the payment.':
-       (s.id==='ash.general'?'Fence':'Merchant')+' price. A bank pays '+valuables[k].silver+' silver at High-Anchor, Narrow Port or Sturgeon’s Gate.'}
-    })
-    if(bars.length)groups.set(s.bank?'Weigh & redeem':s.id==='ash.general'?'Fence':'Bullion',bars)
-   }
+   if(metalCounter(s))metalEntries(groups,s,g.p,g.w)
    if(s.kind!=='bank'&&!g.p.pouchGifts?.[s.id+c.role]){
     const gifts=Object.entries(valuables).filter(([k,v])=>v.trust&&g.p.goods[k]).map(([k,v])=>({
      id:k,name:title(k),gift:true,art:k,role:c.role,limit:1,badge:v.silver+' silver',actions:{buy:'Give sealed',sell:false},

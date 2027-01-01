@@ -9,7 +9,7 @@ import {firearm} from './firearms.js'
 export function smallGoods(k){
  if(Object.hasOwn(valuables,k)){
   const m=valuableModel(k)
-  m.rotation.set(k.endsWith('Bar')?-.54:.21,-.26,k.endsWith('Bar')?.13:.51)
+  m.rotation.set(k.endsWith('Bar')?-.54:.21,-.26,k.endsWith('Pouch')?.51:.13)
   return m
  }
  // The bayonet is the very one that goes on the musket.
