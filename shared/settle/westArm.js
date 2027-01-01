@@ -192,7 +192,7 @@ const shantyBay={
      text:'',log:'Three scavengers were picking over the camp at the Big Cut. They are not any more.'},
     {do:'find',at:'big-cut',x:26,z:18,r:5,label:'Look at the drilled boulder',
      text:'Somebody drilled it first. The holes go in by the dozen, neat as a comb and slanting to the left. But no powder did the rest. Under every hole the granite has run, like candle wax, and set again as black glass. It is still warm.',
-     log:'The Big Cut was drilled by somebody who knew how. Then something melted the rock. That was not powder.'},
+     log:'The Big Cut was drilled by somebody who knew how. Then something melted the rock. That was not powder. For thousands of years the Cut bound our Will. Now it is open.'},
     {do:'ask',who:'big-cut.dorn',
      text:'“Left-handed, aye. That’s my drilling.” The dwarf holds up the hand with the iron on it. “Forty of us they hired at Hammer Point. Good money for a harbour, they said. When we saw the houses on the other side I put down my tools, so they put me on this. I never fired a charge. None of us did. The one in the hood took a glove off and laid a hand on the stone.” He looks at the water for a while. “Three long boats, no lights, drum in the last one. They’d go past Still Water. There’s a pilot there who never sleeps.”',
      log:'Dorn Flint drilled the cut for wages. The one in the grey hood opened it with a bare hand. Three long boats without lights went east, past Still Water.'},

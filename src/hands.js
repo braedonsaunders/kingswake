@@ -1,3 +1,4 @@
+import {focusIn} from './spellPose.js'
 import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
 import {edgeContact,heldStroke} from './edgeFeel.js'
@@ -443,6 +444,7 @@ export function makeHands() {
   left.scale.x=-1;left.rotation.y=-cock;
   const shieldGrip=new THREE.Group(),shields={buckler:buckler()};
   let shieldName;
+  const offhand=new Map();
   scene.add(grip,arm,support,left,pluck,shieldGrip);
   let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,reading=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
   const kickTurn=new THREE.Quaternion(),kickAxis=new THREE.Vector3(.67,.41,.61).normalize(),upAxis=new THREE.Vector3(0,1,0)
@@ -486,8 +488,12 @@ export function makeHands() {
 
   function update(dt, time, kind, swing, speed, aspect, game={}) {
     if (!Object.hasOwn(tools,kind)&&!isGun(kind)&&!carried(kind)) kind = 'axe';
+    for(const item of offhand.values())item.visible=false;
+    const focusItem=focusIn(scene,game.conjuring,10);
     const tier=tierOf(game.p,kind)
-    if (!equipped||equipped===kind&&currentTier!==tier) equip(kind,tier);
+    if (!equipped||equipped===kind&&currentTier!==tier||game.conjuring&&equipped!=='hands'){
+      equip(kind,tier);transition=1;
+    }
     if (equipped !== kind && transition >= 1) transition = 0;
     if (transition < 1) {
       transition = min(1,transition + dt / .326);
@@ -505,7 +511,7 @@ export function makeHands() {
     const breath = sin(time*1.87);
     const {p={},feedback={}}=game;
     if(!isGun(equipped)){guns.hide();pool.color.setHex(0xff9c3f);}
-    pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04:0;
+    pool.distance=1;pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04:0;
     const yaw=p.yaw||0,view=p.pitch||0;
     const damp=THREE.MathUtils.damp;
     const clamp=THREE.MathUtils.clamp;
@@ -548,7 +554,7 @@ export function makeHands() {
     const s=edge?heldStroke(swing,swingTime(equipped,game.power),ageAtEdge,wood?edge.stop:feedback.stop):
       swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
     if(hitAge>(feedback.stop??.048))stop=max(0,stop-dt*.8);
-    block=damp(block,p.guard&&melee(equipped)?1:0,22,dt);
+    block=damp(block,p.guard&&(melee(equipped)||!!focusItem)?1:0,22,dt);
     focus=damp(focus,game.aim&&(isGun(equipped)||equipped==='bow')?1:0,10,dt);
 
     const wind = smooth(s,0,.207) * (1-smooth(s,.209,.425));
@@ -658,8 +664,53 @@ export function makeHands() {
           -2.49+bob+.29*pump+.16*run-drop,-5.82-.39*pump);
         glove.rotation.set(.3+.08*pump-.2*lower,sign*(.42+.07*pump),sign*(.7-.15*pump),'YXZ');
       }
+      if(game.conjuring){
+        const {k,push,colour}=game.conjuring;
+        pool.color.setHex(colour);pool.intensity=k*1.7;pool.distance=5;
+        pool.position.set(1,-.3,-6.4);
+        for(const sign of [-1,1]){
+          const glove=sign===1?grip:other;
+          const lift=k*(sign===1?1:.83);
+          glove.position.lerp(pivot.set(sign*(2.14-push*.84),-1.48+.46*push+.08*breath,-6.2-push*1.27),lift);
+          glove.rotation.set(.31+.76*lift-.94*push,sign*(.54-.33*lift),sign*(.6+.79*lift),'YXZ');
+        }
+      }
+      if(focusItem){
+        const c=game.conjuring;
+        focusItem.position.copy(c.at);focusItem.rotation.copy(c.turn);
+        pool.position.copy(c.tip);
+        if(c.staff){pool.distance=16;pool.intensity*=7}
+        hand.visible=true;open.visible=false;
+        grip.position.copy(c.at);grip.rotation.set(1.24-c.turn.x,.17,-.19);
+        if(c.two){
+          other.visible=false;left.visible=true;
+          left.position.set(0,0,-3.15).applyEuler(c.turn).add(c.at);
+          left.rotation.set(1.22,-.28,-.43);
+        }else if(c.rowing){
+          // The left arm still follows the real oar on the hull.
+          other.visible=support.visible=false;
+        }else if(p.guard||p.worn?.shield){
+          other.visible=false;raiseShield(0);
+        }else if(p.tool==='sword'||p.tool==='pistol'){
+          const key=p.tool+'/'+tierOf(p,p.tool)+'/'+!!p.gear.steel;
+          if(!offhand.has(key)){
+            const tool=makeTool(p.tool,p.gear);scene.add(tool);offhand.set(key,tool);
+          }
+          const tool=offhand.get(key);
+          tool.visible=left.visible=true;other.visible=false;
+          left.position.set(-2.9,-2.34-.21*c.push,-5.5);
+          left.rotation.set(.77,-.33,-.24);
+          tool.position.copy(left.position);
+          tool.rotation.set(p.tool==='pistol'?.19:-1.06,-.31,.21);
+        }
+      }
+      if(left.visible){
+        heel('grip').applyQuaternion(left.quaternion).add(left.position);
+        reach(support,pivot,-side-1.31,-3.6,-2.89,left.quaternion,-1,1.3);
+      }else if(!game.conjuring?.rowing){
       heel('open').applyQuaternion(other.quaternion).add(other.position);
       reach(support,pivot,-side-1.31,-3.6-drop,-2.89);
+      }
     }else if(thrust){
       // The forward hand slides the spade through the cut, or follows the
       // crank through a complete turn with its wrist free on the spinner.
@@ -834,7 +885,7 @@ export function makeHands() {
     trace(grip,glow,model);
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
-      pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
+      pivot.copy(free&&!focusItem?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
     }
   }

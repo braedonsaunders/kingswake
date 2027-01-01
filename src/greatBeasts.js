@@ -150,7 +150,7 @@ export function oldBlood(g,send,chart){
   }
   const pool=will(p)
   if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t){
-   text(gifts[p.blood].name+'  ·  Will '+Math.ceil(pool.now)+((p.blood==='mistmire'||p.blood==='packscent')&&p.howl>t?'  ·  Ready in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   text(gifts[p.blood].name+((gifts[p.blood]?.tap||p.blood==='packscent')&&p.howl>t?'  ·  Ready in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker

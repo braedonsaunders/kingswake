@@ -38,7 +38,7 @@ export function cookFire(chart,v,q){
  const offer=(o,d=Math.hypot(q.x-o.x,q.z-o.z))=>{if(d<bestD){bestD=d;best=o}}
  for(const b of v.builds){
   if(!b.done||Math.abs(q.x-b.x)>12||Math.abs(q.z-b.z)>12)continue
-  if(b.kind==='camp'&&near(b))offer({...b,kind:'camp',label:'Campfire',build:b})
+  if(b.kind==='camp'&&!(b.doused>v.time)&&near(b))offer({...b,kind:'camp',label:'Campfire',build:b})
   if(b.kind==='kitchen'){
    const o=at(b,-1.45,-.5)
    if(near(o,b.y))offer({...o,y:b.y+.85,kind:'kitchen',label:'Cookhouse stove',build:b})
@@ -89,7 +89,7 @@ export function nearWarmFire(v,q){
  const close=(x,y,z)=>Math.hypot(x-q.x,z-q.z)<7&&Math.abs(y-q.y)<3.5
  for(const b of v.builds){
   if(!b.done||Math.abs(b.x-q.x)>12||Math.abs(b.z-q.z)>12)continue
-  if(b.kind==='camp'&&close(b.x,b.y,b.z))return true
+  if(b.kind==='camp'&&!(b.doused>v.time)&&close(b.x,b.y,b.z))return true
   if(b.kind==='kitchen'&&close(b.x,b.y,b.z))return true
   if(fittings[b.kind]?.hearth){const [hx,hz]=fittings[b.kind].hearth,o=at(b,hx,hz);if(close(o.x,b.y,o.z))return true}
   for(const h of panelHearths(b))if(close(h.x,h.y,h.z))return true
