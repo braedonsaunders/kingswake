@@ -95,7 +95,7 @@ export function lettering(site){
  ctx.fillText('GUNS  ·  PROVISIONS  ·  DRUGS',384,1959,706)
  ctx.font='bold 34px Georgia, serif'
  ctx.fillText(d.shops.length>3?'ON THE QUAY     /     CLOTHES & HARDWARE IN THE SQUARE':(quay?'ON THE QUAY':'UP THE STREET')+'     /     CLOTHIERS IN THE SQUARE',384,2010,715)
- draw(gate.x,gate.y+gate.h-(gate.style==='timber'?1.55:gate.style==='castle'?3:1.58),gate.z+2.07,4.25,.68,1920,2048)
+ if(!l.carvedSigns)draw(gate.x,gate.y+gate.h-(gate.style==='timber'?1.55:gate.style==='castle'?3:1.58),gate.z+2.07,4.25,.68,1920,2048)
  const board=new T.Mesh(signs.batches.boards.geometry(),material)
  board.name=d.port.name+' • '+towns[d.port.id].bench
  board.receiveShadow=true

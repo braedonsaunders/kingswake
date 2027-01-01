@@ -7,11 +7,12 @@
 //   tower(b,r,h,style,l,stage,foot)
 //   livery(d)              the colours and stones of a whole town: see portsStreet.js
 // stage 0 is what is seen from far off, 1 is added at the quay, 2 within reach.
+import * as dwarf from './dwarf.js'
 import * as human from './human.js'
 import {quarter,founders} from '../../shared/peoples.js'
 import * as orc from './orc.js'
 import * as elf from './elf.js'
-const sets={human,orc,elf}
+const sets={human,elf,dwarf,orc}
 const whole=Object.fromEntries(Object.entries(sets).map(([k,set])=>[k,{...human,...set}]))
 export const builders=id=>whole[id]||whole.human
 // VITE_PEOPLES=west:elf,oak:orc dresses a town as somebody else's while drawing.
