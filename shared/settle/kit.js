@@ -1682,6 +1682,8 @@ export function planPlace(rawPlace,{register=false}={}) {
  let tall=5
  // Keep trees out of the heart while leaving wild undergrowth right up to stops.
  clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
+ // Shores and greens that people have kept open.
+ for(const o of place.open||[])clear.push({...o,...cover})
  // Buildings: pads, rooms/solids, porches, lookout decks.
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}
