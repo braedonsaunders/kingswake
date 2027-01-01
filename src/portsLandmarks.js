@@ -3,9 +3,11 @@ import {sides,soot,oak,honey,iron,brass,lime,granite,gilt} from './portsMason.js
 
 export function noticeBoard(b,p){
  const at=boardAt(p),m=b.at(at.x-p.x,0,at.z-p.z)
+ if(p.type==='gate'){
  const coping=b.at(p.x-at.x,0,2.04)
  for(let j=0;j<3;j++)for(const f of sides)coping.box('stone',granite,f*.39,j*.22-.04,0,.77,.214,.58)
  coping.box('stone',lime,0,.62,0,1.67,.16,.68)
+ }
  for(const f of sides)m.box('oak',soot,f*.77,-.4,0,.115,2.57,.14)
  for(let j=0;j<6;j++)m.box('oak',j%2?oak:honey,0,.83+.19*j,0,1.62,.184,.083)
  for(const y of [.77,1.96])m.box('oak',soot,0,y,.035,1.79,.09,.16)

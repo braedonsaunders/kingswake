@@ -23,12 +23,21 @@ export const founders=port=>port.people?.[0]||'human'
 export function quarter(port,x,z){
  const list=port.people
  if(!mixed(port))return founders(port)
+ if(list.length===7){
+  // Keep the inn, stores and square facing the same streets. The low
+  // streets on either shore trade by water, the high ones by air.
+  if(Math.abs(x)<29)return x<0?(z>-6?list[0]:list[1]):z>-6?list[3]:list[2]
+  if(z>-26)return x<0?'vesk':'gral'
+  if(z<-72)return 'krell'
+  return x<0?'elf':'dwarf'
+ }
  return list[floor((atan2(x,-z-22)/(2*PI)+.5)*list.length)%list.length]
 }
 // Whoever lives in a house is mostly of the people who built it.
 const visitors=Object.keys(peoples)
 export function dweller(port,p,roll){
  const own=quarter(port,p.x,p.z),town=mixed(port)
+ if(port.people?.length===7)return port.people[floor(roll*7)%7]
  if(roll<(town?.86:.94))return own
  if(!town)return settled[floor(roll*997)%settled.length]
  // The street uses evenly spaced rolls. Mix their low bits so

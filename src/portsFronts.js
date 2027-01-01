@@ -717,6 +717,21 @@ const U0=(p,u)=>p.f*(p.q+u)
 
 // One of the fronts, a stage at a time. The frame is the town's own.
 export function front(b,p,l,stage,d){
+ if(p.kind==='canal'){
+  const m=b.at(-p.x,0,-p.z),rng=streetRandom(p.seed)
+  if(!stage){
+   for(const x of [p.u,p.near])for(const z of [13,18]){
+    const u=x+Math.sign(x-p.x)*1.12
+    m.facets('oak',dark,u,-7,z,.15,11,.12,6)
+    m.facets('lit',x===p.u?0xcad67d:0x68cbbc,u,3.4,z,.24,.57,.16,6)
+   }
+  }else if(stage===1)for(let i=0;i<136;i++){
+   const x=p.u+1.18+rng()*.57,z=12+rng()*12,h=.83+1.16*rng()
+   m.face('oak',i%3?0x818342:0xc1a657,[x-.08,-.47,z],[x+.08,-.47,z],[x+rng()*.52,h,z+.44])
+   if(i%5===0)m.facets('oak',dark,x,-.34,z,.019,h,.02,4),m.facets('oak',0x8d5730,x,h-.35,z,.042,.26,.039,5)
+  }
+  return
+ }
  const U=u=>U0(p,u)
  make[p.kind]?.(b.at(-p.x,-p.y,-p.z),p,l,stage,d,U,(u,z)=>d.height(U(u),z))
 }
