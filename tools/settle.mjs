@@ -7,6 +7,7 @@ import {floats} from '../shared/skiffs.js'
 import {canOfferInMode} from '../shared/stopReach.js'
 import {ports} from '../shared/harbors.js'
 import {realmNPC} from '../shared/realm.js'
+import {dens as lairs} from '../shared/greatBeasts.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
 import {rows} from '../shared/roadLines.js'
@@ -387,6 +388,11 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    }else if(st.do==='carry'){
     if(!st.parcel)add(sc,'carry step needs parcel description')
     checkRef(sc,st.to,true)
+   }else if(st.do==='slay'){
+    const den=lairs[st.beast]
+    if(!den)add(sc,`unknown beast "${st.beast}"`)
+    else if(!(Math.hypot(st.x-den.x,st.z-den.z)<=st.r))add(sc,'the hunt must include the den')
+    if(reserveAt(st.x,st.z))add(sc,'hunt point on reserve')
    }else if(st.do==='hunt'){
     if(!ANIMALS.has(st.animal))add(sc,`unknown animal "${st.animal}"`)
     if(!Number.isFinite(st.n)||st.n<=0)add(sc,'hunt step needs positive n')
