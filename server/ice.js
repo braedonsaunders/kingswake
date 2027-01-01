@@ -75,7 +75,7 @@ export function checkIce(world){
  const site=barrowAt(w,chart)
  if(site)v.barrow=site
  else delete v.barrow
- if(v.breathing?.length)v.breathing=v.breathing.filter(h=>site&&h.until>w.time&&winterWild(chart,v,h.x,h.z,2))
+ if(v.breathing?.length)v.breathing=v.breathing.filter(h=>(site||h.ember)&&h.until>w.time&&winterWild(chart,v,h.x,h.z,2))
  const c=v.fracture
  if(c&&(!site||c.until<=w.time))delete v.fracture
  if(v.floes?.length)for(const f of [...v.floes]){
