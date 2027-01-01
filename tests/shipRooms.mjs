@@ -133,6 +133,7 @@ try{
     ['day',680,[-2.34,H+1.51,1.25],[-.52,H+.71,-1.48]],
     ['cabin',730,[c.x,c.floor+1.5,c.z+c.run+.18],[-.7,c.floor+.78,c.end-.88]],
     ['hold',750,[0,a.y+1.6,4.94],[0,a.y+.82,.1]],
+    ['dusk',1497,[-2.34,H+1.51,1.25],[-.52,H+.71,-1.48]],
     ['night',1700,[-2.34,H+1.51,1.25],[-.52,H+.71,-1.48]]]){
     await v.ask('({w,arg})=>w.time=arg',time)
     await view(first,eye,target,84);await wait(1400);await v.snap(name)
