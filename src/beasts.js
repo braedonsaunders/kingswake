@@ -273,10 +273,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
-<<<<<<< HEAD
  const island=kind==='sedgemaw'&&roost(bones)
  if(island)mesh.boundingSphere.radius=7
-=======
  if(bones.fin1){
   const huge=kind!=='sturgeon'
   mesh.boundingSphere.radius=huge?9:3
@@ -312,7 +310,6 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     }
    }}
  }
->>>>>>> next
  const saddle=kind==='warbear'&&fitWarSeat(bones)
  const eyes=close&&pupils[kind]&&gaze(kind)
  if(eyes)bones.head.add(eyes)
