@@ -55,7 +55,7 @@ export const groves={
 const small={kind:'entling',name:'Entling',wood:true,r:21,voice:'chitter',
  quarry:{hp:24,body:[.18,.14,.59],head:[.096,.49,.098],run:4.1,goods:{heartwood:1,resin:1,bark:2}}}
 const shoots={}
-for(const [j,{x,z}] of [...Object.values(groves),{x:-30976,z:3081},{x:-30716,z:3299},{x:-8609,z:-13402},{x:-5078,z:-10754}].entries()){
+for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3299},{x:-8609,z:-13402},{x:-5078,z:-10754}].entries()){
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={

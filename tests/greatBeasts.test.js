@@ -316,3 +316,94 @@ test('claims put the cut out of play and barkbacks go to sleep at sunrise',()=>{
  b.w.time=1650;b.tick(3);assert.ok(b.e.target)
  b.w.time=2450;b.tick(3);assert.ok(!b.e.target&&b.e.sit)
 })
+
+test('the cut and old trees stand on the survey, clear of harbours and reserve land',async()=>{
+ const {reserveAt}=await import('../shared/reserves.js')
+ const {nearbyGrove}=await import('../shared/grove.js')
+ const {roadLines}=await import('../shared/roads.js')
+ const {atlas:t}=new World()
+ for(const [id,h] of Object.entries(dens))if(h.wood){
+  assert.ok(t.height(h.x,h.z)>.15,id)
+  for(let x=-h.r;x<=h.r;x+=4)for(let z=-h.r;z<=h.r;z+=4)assert.ok(!reserveAt(h.x+x,h.z+z),id)
+  assert.ok(t.ports.every(o=>Math.hypot(h.x-o.landX,h.z-o.landZ)>400+h.r),id)
+  if(h.mark){
+   const tree=nearbyGrove(t.source,h.x,h.z,26).find(n=>n.id===h.mark)
+   assert.ok(tree?.height>=15,id)
+   assert.equal(h.lines.filter(l=>l.endsWith('?')).length,1)
+  }
+  if(h.kind==='barkback')for(const [,,,path] of roadLines){
+   for(let i=2;i<path.length;i+=2){
+    const dx=path[i]-path[i-2],dz=path[i+1]-path[i-1],x=h.x-path[i-2],z=h.z-path[i-1]
+    const u=Math.max(0,Math.min(1,(dx*x+dz*z)/(dx*dx+dz*dz||1)))
+    assert.ok(Math.hypot(x-u*dx,z-u*dz)>400,id)
+   }
+  }
+ }
+ const {x,z}=dens.quarrywarden,X=x+10,Z=z+1,y=t.height(X,Z)
+ for(let a=0;a<Math.PI*2;a+=Math.PI/4)assert.ok(Math.abs(y-t.height(X+8*Math.cos(a),Z+8*Math.sin(a)))<.65)
+ assert.ok(t.height(X-18,Z)>y+6)
+})
+
+test('only the marked tree rouses the shepherd, and the axe hand can flee',async()=>{
+ const {nearbyGrove}=await import('../shared/grove.js')
+ const {world,e,team:[p,q],tick,den,w}=hunters('pineent',2,550)
+ const trees=nearbyGrove(world.atlas.source,den.x,den.z,26).filter(n=>n.type==='tree')
+ const fell=n=>{
+  p.tool='axe'
+  Object.assign(p.travel,{x:n.x,z:n.z+2,y:world.atlas.height(n.x,n.z+2),yaw:0})
+  for(let i=0;i<16&&!w.province.felled[n.id];i++){
+   world.action(p,{type:'expedition',op:'attack'});tick(6)
+  }
+  assert.ok(w.province.felled[n.id])
+ }
+ tick(15)
+ assert.ok(!e.target&&!e.wind)
+ fell(trees.find(n=>n.id!==den.mark))
+ assert.ok(!e.target)
+ fell(trees.find(n=>n.id===den.mark))
+ assert.equal(e.target,p.id)
+ p.travel.z=den.z+den.r+2
+ tick(3)
+ assert.ok(!e.target&&!e.wind&&q.hp===100)
+})
+
+test('a fire in the grove has a long warning and leaves an innocent visitor alone',()=>{
+ const {w,tick,team:[p,q],e,game,den}=hunters('pineent',2,550)
+ w.province.fields=[{id:7,by:p.id,x:den.x+9,y:e.y,z:den.z,k:'firepot',land:w.time,until:w.time+6}]
+ tick()
+ assert.ok(e.warn>w.time+1)
+ assert.equal(e.target,p.id)
+ tick(16)
+ assert.ok(e.wind>w.time+1.4)
+ tick();p.travel.z+=4
+ tick(22)
+ assert.equal(p.hp,100);assert.equal(q.hp,100)
+ hitAnimal(game,e,p.travel,e.hp)
+ assert.ok(game.w.loot.some(b=>b.goods.heartwood))
+ assert.ok(Object.values(game.hunt.animals).some(o=>o.mourn))
+})
+
+test('three entlings share a single visit to a pocket and leave the last berry',()=>{
+ const {team:[p],world,tick,e,game}=hunters('shoot40',1,650)
+ const group=Object.values(game.hunt.animals).filter(o=>o.kind==='entling')
+ assert.equal(group.length,3)
+ p.goods.berries=2
+ Object.assign(p.travel,{x:e.x,z:e.z+1,y:e.y})
+ world.still.add(p.id);tick(6)
+ assert.equal(p.goods.berries,2)
+ world.still.delete(p.id);tick(20)
+ assert.equal(p.goods.berries,1)
+ assert.equal(p.goods.heartwood+p.goods.resin+p.goods.bark,1)
+ hitAnimal(game,e,p.travel,e.hp)
+ assert.ok(game.w.loot.some(b=>b.goods.bark&&b.goods.resin&&b.goods.heartwood))
+})
+
+test('a thorn ward buys two minutes to pass a waking barkback',()=>{
+ const {team:[p],tick,e,world}=hunters('barkback',1,1650)
+ p.goods.thornward=1
+ world.action(p,{type:'use',kind:'thornward'})
+ tick(10)
+ assert.ok(p.guards.beasts>118&&!e.wind&&!e.target)
+ p.guards.beasts=0;tick()
+ assert.equal(e.target,p.id)
+})
