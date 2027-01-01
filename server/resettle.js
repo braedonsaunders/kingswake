@@ -87,7 +87,21 @@ function clearStreets(world,d){
   if(q?.ride){
    if(parked.has(q.ride))Object.assign(q,travelSeat(land.vehicles[q.ride],q.passenger))
   }else if(!p.flight&&!p.soar)move(q)
-  move(p.waypoint)
+  // Chart pins store a shop's name and centre. Follow a moved counter
+  // only when the pin is still on its old lot, leaving custom marks alone.
+  const pin=p.waypoint
+  if(pin&&!pin.track&&(d.port.id==='salt'||d.port.id==='tarn')){
+   const to=d.shops.find(l=>l.shop.name===pin.name&&(l.row==='L0'||l.row==='L1'))
+   if(to){
+    const from=d.lots.find(l=>l.row===(to.row==='L0'?'L1':'L0'))
+    const at=d.local(pin.x,pin.z)
+    if(hypot(at.x-from.x,at.z-from.z)<1){
+     Object.assign(pin,d.world(to.x,to.z))
+     continue
+    }
+   }
+  }
+  move(pin)
  }
  for(const list of [land.piles,land.loot,land.bodies,land.enemies,land.thieves])for(const o of Object.values(list||{}))move(o)
 }

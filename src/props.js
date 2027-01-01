@@ -512,6 +512,15 @@ function geometryOf(name,close=false,above=null){
  }
  return g
 }
+// Instance batches own their pose attributes and draw range. Keep the
+// cut's bounds too. Sorting an unbounded view would visit every vertex
+// in the goods library, even for a single wheelbarrow.
+export function propGeometryView(src){
+ const geo=new T.BufferGeometry()
+ for(const [key,value] of Object.entries(src.attributes))geo.setAttribute(key,value)
+ if(src.boundingSphere)geo.boundingSphere=src.boundingSphere.clone()
+ return geo.setIndex(src.index)
+}
 export function single(name,{close=false,lit=false,above=null,own=false}={}){
  const root=new T.Group()
  root.name=name

@@ -29,7 +29,7 @@ import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
-import {single,has,whenReady} from './props.js'
+import {single,has,whenReady,propGeometryView} from './props.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {coatOf} from './beasts.js'
 import {catCoat} from './cat.js'
@@ -49,7 +49,7 @@ const gait=.74,turn=2*PI/(4.65+5.1*gait)
 // And flat out, which is mostly done by children.
 const flat=1.5,pelt=1.84
 // name: seconds, frames a second. Walks are exactly one turn of the legs long.
-const walks=['walk','ledger','crate','cradle','shoulder','sling','pail','barrow','haul','staff'],stands={caulk:[4,20],kindle:[4.6,12],idle:[5.6,9],browse:[4.76,11],draw:[4.05,13],warm:[5.4,11],read:[5,8],tally:[3.7,13],count:[3.7,13],lift:[5.26,11],mend:[4.83,12],tend:[4.19,11],knock:[8.5,9],gaze:[6,8],chat:[6.8,12],hear:[6.8,9],
+const walks=['walk','ledger','crate','cradle','shoulder','sling','pail','barrow','haul','staff'],stands={sing:[7.5,12],caulk:[4,20],kindle:[4.6,12],idle:[5.6,9],browse:[4.76,11],draw:[4.05,13],warm:[5.4,11],read:[5,8],tally:[3.7,13],count:[3.7,13],lift:[5.26,11],mend:[4.83,12],tend:[4.19,11],knock:[8.5,9],gaze:[6,8],chat:[6.8,12],hear:[6.8,9],
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],swim:[1.6,14],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
  row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14],
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],brandish:[2.6,16],
@@ -258,24 +258,23 @@ function shape(name){
  g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true
  made.set(name,{g,m:iron});return made.get(name)
 }
-function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
+function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name
+ // The lighter cut of the wooden lantern ends at the hood. Only the
+ // original cut has the wire bail above it.
+ return has(of)?single(of,{close:of==='lantern'}):null
+}
 // A nearby worker carries the basket in one hand. A barrow rolls
 // along the ground in its own instance batch. Neither uses the
 // posed goods layout for loads that move with a distant worker.
-function toolGeometry(src){
- const geo=new T.BufferGeometry()
- for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v)
- return geo.setIndex(src.geometry.index)
-}
 export function warmMarket(scene){
  const basket=piece('handbasket').children[0]
- const m=new T.Mesh(toolGeometry(basket),basket.material)
+ const m=new T.Mesh(propGeometryView(basket.geometry),basket.material)
  m.castShadow=m.receiveShadow=true
  warmLayout(scene,m)
  whenReady(()=>{
   const barrow=piece('wheelbarrow')?.children[0]
   if(!barrow)return
-  const mesh=new T.InstancedMesh(toolGeometry(barrow),barrow.material,1)
+  const mesh=new T.InstancedMesh(propGeometryView(barrow.geometry),barrow.material,1)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.receiveShadow=true
   warmLayout(scene,mesh)
@@ -421,7 +420,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    grab.copy(grasped(name))
    const grip=grab.clone()
    q.mesh=batch(n=>{
-    const geo=toolGeometry(src)
+    const geo=propGeometryView(src.geometry)
     // Ground loads need no grip uniforms. Keep the library material
     // so the first barrow uses the graph prepared for the market.
     let mat=src.material
@@ -449,7 +448,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(automatic)hat=hatFor(kind,look,worn)
   // Use the same breadth on either side of the handover. The distant
   // suits share one cut per trade, so vary the frame beneath it too.
-  const breadth=size*(1+(look.shape?.[1]||0)*.082)
+  const breadth=size*(1+(look.shape?.[1]||0)*.082+(look.girth||0)*.14)
   const q={kind,look,plainLook:look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   const {height=1,width=1}=peoples[look.people]||{}
   q.height=height;q.width=width
@@ -592,8 +591,22 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size*q.height,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
+  else if(clip==='sing')man.speak?.(.53+.26*sin(q.run*4.3+q.offset))
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
+ }
+ const glass=new T.Vector3()
+ function lantern(q,t,d){
+  // The glass hangs 30 cm below the bail, including when a short
+  // carrier swings an arm on the way up a flight of stairs.
+  if(d?.hand){
+   root.worldToLocal(d.bones.hand1.localToWorld(glass.copy(d.hand.position)))
+  }else if(q.far<40&&palm(q,1,glass,true)){
+   const x=glass.x*q.breadth*q.width,z=glass.z*q.breadth*q.width,c=cos(q.a),s=sin(q.a)
+   glass.set(q.x+x*c+z*s,q.y+glass.y*q.size*q.height,q.z+z*c-x*s)
+  }else return carried.add(q,t)
+  glass.y-=.30*q.size*q.height
+  carried.add(q,t,glass)
  }
  const chosen=new Set(),shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  let epoch=null,prevCt=0
@@ -754,7 +767,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far<q.detail+1.5||(q.bow||q.wound||q.weaponSlot)&&q.far<24)near.push(q)
    if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
    q.px=q.x;q.py=q.y;q.pz=q.z
-   if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
   }
   near.sort((a,b)=>Number(!!b.wound)-Number(!!a.wound)||a.far-b.far)
   // Pace crowd-to-actor promotions (at most one per non-shadow frame) so a group
@@ -770,9 +782,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far>reach)continue
    if(chosen.has(q)){
     double(q,t,dt)
+    if(q.prop==='lantern')lantern(q,t,doubles.get(q))
     // Keep the old body and its head for the first real colour draw.
     if(doubles.get(q).painted){shown++;q.drawn=true;continue}
-   }
+   }else if(q.prop==='lantern'&&q.far<150)lantern(q,t)
    sphere.center.set(q.x,q.y+1,q.z);const inView=q.speaking||frustum.intersectsSphere(sphere)
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue

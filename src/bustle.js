@@ -1,6 +1,7 @@
 import {partOf} from '../shared/voiceParts.js'
 import {racers} from '../shared/youngsters.js'
 import {peoples} from '../shared/peoples.js'
+import {smallTown} from '../shared/smallHours.js'
 import {eveningTown} from '../shared/streetEvening.js'
 import {doorOf,stepInside,approach} from './streetDoors.js'
 import {stationHand} from './stationHand.js'
@@ -14,7 +15,7 @@ import {streetPlan,whereabouts} from '../shared/streetLife.js'
 const DAY=2400
 import * as T from 'three'
 import {hourOf} from '../shared/attend.js'
-import {outfit,household,localDress} from './wardrobe.js'
+import {outfit,household,localDress,streetDress} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {women,glow,strideOf} from './throng.js'
 import {burning} from './flames.js'
@@ -121,7 +122,7 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   const pieces=[]
   for(const [n,x,y,z,a,s,p] of plan.goods){
-   if(n==='hen'&&eveningTown(d))flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
+   if(n==='hen'&&(eveningTown(d)||smallTown(d)))flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
    else pieces.push(piece(n,x,y,z,a,s,null,p))
   }
   // The same hen models from the stalls and gardens, in one moving batch.
@@ -266,8 +267,9 @@ export function* survey(d){
  for(const [i,q] of plan.list.entries()){
   const [x,z]=q.home?.points?.[0]||q.route?.points?.[0]||[q.x||0,q.z||0]
   const child=q.kind==='champ'&&partOf(racers[d.port.id]?.name)
-  q.look=localDress(q.as,q.look,child?child.split('-')[0]:household(d,q.door||{x,z},i))
+  q.look=localDress(q.as,q.look,child?child.split('-')[0]:q.people||household(d,q.door||{x,z},i))
  }
+ streetDress(plan.list)
  // A pair sharing the soup bench still need to face the pot. Give
  // each a stool when either needs room for a tail or folded wings.
  const sitting=plan.list.filter(q=>q.clip==='sit')
