@@ -1,3 +1,4 @@
+import {watchRoles,habits} from './officers.js'
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin,paceCabin} from './cabins.js'
@@ -217,6 +218,10 @@ function duty(s,t,i,q,track,o,back,turn){
  if(o.storm>.67)return gale[i]
  if(i===0&&o.steam&&!lowerDeck(s.hull))return 'stoke'
  if(i===3&&rail&&!back&&o.underway){q.yaw=-side*PI/2;return 'sound'}
+ const role=watchRoles[i],officer=s.officers?.[role]
+ if(officer&&o.supper)return 'bite'
+ if(officer&&o.night&&(floor(t/180)+i)%3===0)return 'doze'
+ if(officer&&turn%3!==0)return habits[role]
  if(i===2&&o.supper){q.yaw=side*.67;return 'bite'}
  if(i===2&&back)return 'gaze'
  if(i===3&&!back&&rail&&turn%4===0){q.yaw=-side*PI/2;return 'fish'}
@@ -756,7 +761,12 @@ export function cabinWatch(s,t,watch,o,players){
 
 export const crewKey=(s,i)=>'crew.'+s.id+'.'+i
 export const watchKinds=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor']
-export const watchSize=s=>min(s.hull==='dreadnought'?6:9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
+export function watchSize(s){
+ const n=floor(hulls[s.hull].hands/2),ordinary=min(s.hull==='dreadnought'?6:9,n+(s.fit.hold==='hammocks'?2:0))
+ if(!s.officers||ordinary>=6)return ordinary
+ for(let i=min(n+2,6)-1;i>=ordinary;i--)if(s.officers[watchRoles[i]])return i+1
+ return ordinary
+}
 
 // Six hands already have individual routes to the first, middle and
 // last gun on each side. Fill in the rest of the three-decker by pairs.

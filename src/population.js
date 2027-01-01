@@ -44,6 +44,9 @@ export function population(throng){
     const key=p.key
     let q=live.get(key)
     if(q?.station||q?.group)q=null
+    if(q&&p.deckHull?.kind==='ship'&&p.name!==q.person.name){
+     q.hand.shown=false;q.hand.leave();live.delete(key);q=null
+    }
     const o=worldPose(c,p,g.w,g.shore,q||pose,players,plan)
     if(!o)continue
     if(!q){

@@ -6,6 +6,7 @@ export const berths={
 }
 export const roles=Object.keys(berths)
 export const signals=['Follow','Attack','Defend','Hold','Board','Retreat']
+export const flagDyes=['#64d8b6','#ef5039','#5cafff','#ffc451','#ed9762','#faf5d8']
 export const companyLimit=4
 export function muster(ship){
  const crew=ship.officers??={}
