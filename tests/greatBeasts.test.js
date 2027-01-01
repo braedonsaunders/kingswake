@@ -43,6 +43,8 @@ test('a kill counts for both hunters including one down, even if they hear the s
  p.jobs.open[job]={s:3,b:[],n:0}
  const at=stepTarget(readJob(job,p.jobs),w.time,w,p.id)
  assert.equal(at.x,e.x);assert.equal(at.z,e.z)
+ const wolf=game.hunt.animals[e.group+'/1']
+ hitAnimal(game,wolf,p.travel,wolf.hp)
  hitAnimal(game,e,q.travel,29)
  q.down={until:w.time+20}
  hitAnimal(game,e,p.travel,e.hp)
@@ -58,6 +60,9 @@ test('a kill counts for both hunters including one down, even if they hear the s
  const late=add('late')
  tick(6)
  assert.ok(beast()?.hp)
+ const returned=game.hunt.animals[wolf.id]
+ hitAnimal(game,returned,late.travel,11)
+ assert.equal(returned.hp,returned.maxHp-11)
  assert.ok(!late.gifts?.packscent)
  const lake=new World(JSON.parse(JSON.stringify(world.save())),()=>{})
  assert.deepEqual(lake.add('hunter0','Hunter').gifts,p.gifts)

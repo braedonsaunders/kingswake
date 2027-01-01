@@ -40,7 +40,7 @@ export function surveyDens(game,players){
   const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
-   for(let i=0;i<=(a.pack||0);i++)wake(game,kind,i)
+   for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
   }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
    if(a.handler)w.enemies=w.enemies.filter(o=>o.handler!==kind)
    for(const o of Object.values(hunt.animals))if(o.den===kind){
@@ -65,7 +65,12 @@ export function bloodKill(game,e,p){
   o.blood=key;o.untilBlood=0;o.breath=100
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
  }
- for(const o of Object.values(game.hunt.animals))if(o.group===e.group&&o.index)game.frighten(o,e)
+ // A slain wolf stays down on the walk back. A new company faces a full pack.
+ for(let i=1;i<=den.pack;i++){
+  const id=e.group+'/'+i,o=game.hunt.animals[id]
+  delete w.taken[id]
+  if(o?.hp>0)game.frighten(o,e)
+ }
 }
 
 export function bloodAction(world,p,a){
