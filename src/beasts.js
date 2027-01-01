@@ -109,7 +109,7 @@ export function coatOf(kind){
   // Only the cold turquoise in the hole and between ribs lights itself.
   material.kw={key:'hollow',glow:()=>{
    const c=materialReference('map','texture').rgb
-   return vec3(.28,1.48,1.76).mul(smoothstep(.18,.64,c.g.sub(c.r)))
+   return vec3(.22,1.12,1.34).mul(smoothstep(.13,.72,c.g.sub(c.r)))
   }}
  }
  coats.set(kind,material)
@@ -526,6 +526,19 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
       q.l.position.y+=(q.f==='b'?.165:.11)*drop
       q.u.rotation.z-=q.s*.73*drop
       q.e.rotation.z+=q.s*.51*drop
+     }
+    }else if(drop&&kind==='hollowking'){
+     // The foreknees catch him first, then the haunches settle.
+     const bend=soft(min(1,drop*1.6)),rest=soft(max(0,(drop-.27)/.73))
+     bones.hips.position.y-=.31*bend+.83*rest
+     bones.hips.rotation.x-=.46*(bend-rest)
+     bones.neck.rotation.x-=.54*drop
+     bones.head.rotation.x-=.33*drop
+     for(const q of legs){
+      const front=q.f==='f',k=front?bend:rest
+      q.u.rotation.x+=(front?.84:-.87)*k
+      q.l.rotation.x+=(front?-2.11:2.19)*k
+      q.e.rotation.x+=(front?.46:-.63)*k
      }
     }else if(drop){
      bones.hips.rotation.z+=side*1.48*drop

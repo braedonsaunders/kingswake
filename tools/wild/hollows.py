@@ -24,7 +24,7 @@ def trim(sheets,level):
  palette=[[18,20,21],[132,85,38],[220,165,79],[96,249,246],
   [44,50,30],[75,81,41],[121,124,72],[161,160,111],
   [59,40,30],[90,55,35],[128,91,61],[211,193,150],
-  [169,192,184],[238,232,209],[66,78,81],[20,92,100]]
+  [169,192,184],[238,232,209],[66,78,81],[34,152,163]]
  for i,c in enumerate(palette):
   u=w//2+i%4*m;v=w+i//4*m//2
   sheet[v:v+m//2,u:u+m]=np.clip(t.rng.normal(1,.105,(m//2,m,1))*c,0,255)
@@ -117,9 +117,9 @@ def rack(sheets,level):
  for b in [-1,1]:
   eye=[b*.293,3.866,2.042]
   t.lump('head',0,eye,[.075,.069,.094],9,.018)
-  t.lump('head',3,[b*.344,3.865,2.084],[.027,.043,.054],8,.01)
-  t.lump('head',0,[b*.361,3.866,2.107],[.012,.011,.045],7,.01)
-  if not level:t.lump('head',13,[b*.366,3.89,2.114],[.011]*3,5,.01)
+  t.lump('head',3,[b*.318,3.866,2.12],[.041,.04,.029],8,.01)
+  t.lump('head',0,[b*.325,3.866,2.145],[.034,.011,.012],7,.01)
+  if not level:t.lump('head',13,[b*.321,3.889,2.15],[.011]*3,5,.01)
   # Main beam sweeps back and then up and forward into a divided crown.
   beam=np.array([[b*x,y,z] for x,y,z in [(.16,4.014,1.66),(.267,4.269,1.581),(.48,4.393,1.397),(.747,4.577,1.148),(.944,4.666,1.107),(1.19,4.665,1.55),(1.4,4.761,1.872),(1.47,4.982,2.28),(1.42,5.22,2.48)]])
   beam[:,1]+=np.arange(len(beam))**2*b*.0017
@@ -168,7 +168,7 @@ def rack(sheets,level):
    return [.319+.218*sin(a*pi),2.245+h*.57*cos(a*pi),z-.176*a+.12]
   t.pipe('chest',13,[bone(a) for a in np.linspace(.03,.97,11)],[.044,.054,.051,.047,.039,.033,.031,.032,.027,.019,.004],7-level)
   if i<7:
-   t.pipe('chest',3,[[.313+.035*sin(a*pi),2.24+h*.38*cos(a*pi),z+.15-.147*a] for a in np.linspace(.11,.91,7)],[.005,.03,.052,.059,.047,.022,.003],5)
+   t.pipe('chest',15,[[.313+.035*sin(a*pi),2.24+h*.38*cos(a*pi),z+.15-.147*a] for a in np.linspace(.11,.91,7)],[.003,.014,.036,.047,.029,.015,.003],5)
  return t.result()
 
 def sculpt(name):
@@ -280,6 +280,16 @@ def veil(sheets,level):
   for j in range(2):
    tip=d+[.26*cos(j*3),-.03,.26*sin(j*3+.418)]
    t.pipe('claw'+k,10,[c,(c+d)*.5,d,tip],[.078,.051,.038,.003],5)
+ # Interlaced girdle under the belly, with a gap for the heart.
+ for b in [-1,1]:
+  for j in range([9,5,3][level]):
+   path=[];sizes=[]
+   for u in np.linspace(-1,1,16-level*4):
+    a=2.34+u*.98-j*.151
+    r=1+.063*sin(10*u+pi*j)-.192*u*u
+    path.append([b*r*1.15*sin(a),2.39+1.24*r*cos(a),-.31+1.54*u])
+    sizes.append(.037+.084*(1-u*u))
+   t.pipe('hips',8+j%3,path,sizes,6-level)
  # Ragged beard under the hole. Fine silk lies across a heavier fall of moss.
  for i in range([158,69,26][level]):
   a=i*2.399;x=.618*sin(a);z=1.417+.249*cos(a)
