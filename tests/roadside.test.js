@@ -1,4 +1,5 @@
-import {siteById} from '../shared/sites.js'
+import {siteById,toWorld,siteFloor} from '../shared/sites.js'
+import {farmBlocked} from '../shared/farms.js'
 import {loadBuilder} from '../src/siteBuilders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -170,4 +171,15 @@ test('lunch belongs at a bench and the smith stands by the working face of the a
  assert.equal(buildingSpec(b).door,5.6)
  const mill=siteById.get('wasi-shingle-mill').settle
  assert.ok(buildingSpec(mill.buildings.find(q=>q.id==='bunkhouse')).open)
+})
+
+test('the stone apron at Red Nail carries a walker all the way in without crossing a stook',()=>{
+ const world=new World(),s=siteById.get('scollard-toll-smithy')
+ const b=s.settle.buildings.find(q=>q.id==='mail-smithy')
+ const y=s.y+(b._y||0)+.08
+ for(const u of [-.3,0,.3])for(let v=5.1;v>=2.8;v-=.08){
+  const {x,z}=toWorld(s,b.x+u,b.z-v)
+  assert.ok(Math.abs(siteFloor(x,z,y)-y)<.03,'apron at '+v)
+  assert.equal(farmBlocked(world.atlas.source||world.atlas,x,z,y,world.w.province),false,'bundle at '+v)
+ }
 })

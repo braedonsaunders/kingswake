@@ -85,3 +85,12 @@ test('roadside recording pages use the present roads and trades',()=>{
   for(const c of l.clips)assert.doesNotMatch(c.text,old,l.id)
  }
 })
+
+test('Simeon keeps the same words and voice on his seasonal visit',()=>{
+ const home=meet('harrow-cove','simeon'),away=meet('ice-out-post','simeon')
+ const spoken=script().filter(l=>/^near\.settle\.(harrow-cove|ice-out-post)\.simeon\./.test(l.id))
+ for(const slot of ['guesthuman','guestelf','guestdwarf','guestorc','spring','summer','autumn']){
+  assert.equal(home.talk.nodes[slot].line,away.talk.nodes[slot].line)
+  assert.equal(spoken.filter(l=>l.id.endsWith('.'+slot)).length,1,slot)
+ }
+})
