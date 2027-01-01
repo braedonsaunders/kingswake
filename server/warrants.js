@@ -1,7 +1,7 @@
 // The Line's cutter and the watch share the same dispatch. No second
 // pursuit clock follows a character from one ship to the next.
 import {pastChain,territory,watches} from '../shared/justice.js'
-import {hulls,range,supply} from '../shared/navy.js'
+import {hulls,range,supply,liveries} from '../shared/navy.js'
 import {officer,muster,learn,tales} from '../shared/officers.js'
 import {beset} from '../shared/iceHull.js'
 import {refuge} from '../shared/encounters.js'
@@ -52,7 +52,8 @@ export function dispatch(world,players,spawn){
    const name=tales[people][0][0]
    Object.assign(e,{warrant:p.id,quarry:s.id,issuer:j.port,stars:j.level,wing:i,skipper:name,
     name:names[i],quiet:true,hoist:cloth[j.level],flagAt:time+i*.45,signalAt:time,searchAt:time,active:true})
-   e.fit.paint=people
+   // A captain can come from any of the seven peoples. Paint comes from a yard.
+   e.fit.paint=liveries[people]?people:hulls[e.hull].people
    if(j.level>=4)e.fit.battery='basilisk'
    const officers=muster(e)
    officers.captain=officer(name,people,'Watch')

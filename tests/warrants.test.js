@@ -99,7 +99,7 @@ for(const ledger of [true,false])test('old '+(ledger?'town ledger':'single fine'
 })
 
 import {tickNavy,defeat} from '../server/navy.js'
-import {vessel,hulls} from '../shared/navy.js'
+import {vessel,hulls,liveries} from '../shared/navy.js'
 import {iceClock,bearingIce,iceHeight} from '../shared/ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {plot} from '../shared/navy.js'
@@ -124,6 +124,7 @@ test('the watch signals before firing, keeps clear of the first chapter and leav
   const wing=ships()
   assert.equal(wing.length,Math.min(n,5),'star '+n)
   assert.equal(new Set(wing.map(e=>e.skipper)).size,wing.length)
+  assert.ok(wing.every(e=>liveries[e.fit.paint]))
   assert.ok(wing.every(e=>e.warrant===p.id&&!e.hunt&&!e.battle&&e.quiet&&!e.aimAt))
   if(n>=5)assert.equal(hulls[wing[0].hull].tier,7)
   const q=game.add('two','Gull');q.travel=null
