@@ -187,21 +187,21 @@ function scalesSmall(b,{q,X,Z,w,rng,ceiling}){
 }
 // --- Where the glass is ---------------------------------------------------------------
 function glass(b,{q,X,Z,w,ceiling}){
- const s=q.furnace,c=b.at(s.x,0,s.z),D=s.d,W=s.w,R=.27,Y=1.24,F=D/2,red=0xb58a76
+ const s=q.furnace,c=b.at(s.x,0,s.z),D=s.d,W=s.w,R=.27,Y=1.24,F=D/2,ash=0x877665
  // Brick, with a mouth in the front of it. The rest of the room keeps its distance.
- for(const f of sides){c.box('brick',red,f*(W/2+R)/2,0,0,W/2-R,1.78,D);c.box('stone',granite,f*(W/2-.02),0,F-.02,.12,1.8,.12)}
- c.box('brick',red,0,0,0,R*2,Y-.16,D);c.box('brick',red,0,Y+R+.16,0,R*2,1.78-Y-R-.16,D)
- for(let i=0;i<10;i++){const a=i/10*PI,e=(i+1)/10*PI,p=[R*cos(e),Y+R*sin(e),F],s=[R*cos(a),Y+R*sin(a),F];c.face('brick',red,p,s,[s[0],Y+R+.16,F],[p[0],Y+R+.16,F])}
- for(const f of sides)c.box('brick',red,f*(R+.001),Y-.16,F-.06,.004,.16,.12)
+ for(const f of sides){c.box('stone',ash,f*(W/2+R)/2,0,0,W/2-R,1.78,D);c.box('stone',granite,f*(W/2-.02),0,F-.02,.12,1.8,.12)}
+ c.box('stone',ash,0,0,0,R*2,Y-.16,D);c.box('stone',ash,0,Y+R+.16,0,R*2,1.78-Y-R-.16,D)
+ for(let i=0;i<10;i++){const a=i/10*PI,e=(i+1)/10*PI,p=[R*cos(e),Y+R*sin(e),F],s=[R*cos(a),Y+R*sin(a),F];c.face('stone',ash,p,s,[s[0],Y+R+.16,F],[p[0],Y+R+.16,F])}
+ for(const f of sides)c.box('stone',ash,f*(R+.001),Y-.16,F-.06,.004,.16,.12)
  c.arch(0,Y,F-.12,R,.15,.3,0xb06a50,0,11);c.box('stone',granite,0,Y-.2,F+.02,R*2+.5,.09,.26)
  c.panel('fire',0xff8a2a,0,Y-.16,F-.5,R*2.1,R+.34);for(const f of sides)c.at(f*R*.98,0,0,-f*PI/2).panel('fire',0xff6a18,0,Y-.12,.0,D*.8,R*.9)
  c.face('fire',0xffa040,[-R,Y-.115,F-.06],[R,Y-.115,F-.06],[R,Y-.115,F-.6],[-R,Y-.115,F-.6])
  // Shoulders, and a flue.
  const top=[[-W/2,1.78],[-.62,2.42],[.62,2.42],[W/2,1.78]]
  for(let i=0;i<3;i++){const [a,e]=[top[i],top[i+1]];
-  c.face('brick',red,[a[0],a[1],a===top[0]?F:.45],[e[0],e[1],e===top[3]?F:.45],[e[0],e[1],e===top[3]?-F:-.45],[a[0],a[1],a===top[0]?-F:-.45],.9)}
- c.face('brick',red,[-W/2,1.78,F],[W/2,1.78,F],[.62,2.42,.45],[-.62,2.42,.45],.95)
- c.box('brick',red,0,2.4,0,1.1,ceiling-2.42,.86);moulding(c,'stone',granite,[[-W/2-.04,1.79,F],[W/2+.04,1.79,F]],[0,0,1],[[-.06,-.05],[.05,-.05],[.08,0],[.05,.05],[-.06,.05]])
+  c.face('stone',ash,[a[0],a[1],a===top[0]?F:.45],[e[0],e[1],e===top[3]?F:.45],[e[0],e[1],e===top[3]?-F:-.45],[a[0],a[1],a===top[0]?-F:-.45],.9)}
+ c.face('stone',ash,[-W/2,1.78,F],[W/2,1.78,F],[.62,2.42,.45],[-.62,2.42,.45],.95)
+ c.box('stone',ash,0,2.4,0,1.1,ceiling-2.42,.86);moulding(c,'stone',granite,[[-W/2-.04,1.79,F],[W/2+.04,1.79,F]],[0,0,1],[[-.06,-.05],[.05,-.05],[.08,0],[.05,.05],[-.06,.05]])
  for(const y of [.42,1.02])c.box('plain',iron,0,y,0,W+.02,.05,D+.02)
  for(const f of sides){const m=c.at(f*.83,0,F);m.box('plain',0x2a2624,0,.52,.02,.5,.4,.04);m.tube('brass',wrought,[[-.1,.76,.05],[0,.78,.09],[.1,.76,.05]],.012,6);for(const k of [.58,.84])m.box('plain',iron,-f*.2,k,.045,.14,.03,.02)}
  // Two forks for the pipe, and the iron ring that every float has to fill.

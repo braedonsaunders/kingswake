@@ -5,7 +5,7 @@ import {has,high} from './props.js'
 import {fittings} from './peoples/fittings.js'
 import {founders} from '../shared/peoples.js'
 
-const {cos,sin,PI,max,min,abs,round}=Math,tau=PI*2
+const {cos,sin,PI,max,min,round}=Math,tau=PI*2
 // The wall lining and the boards underfoot follow the local craft.
 const finishes={
  human:['lime',0xa78b63,'boards','wheel','herbs'],

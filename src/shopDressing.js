@@ -11,7 +11,7 @@ import {makeCat} from './cat.js'
 import {size} from './props.js'
 
 const {PI,sin,min,max,round,abs}=Math
-const walnut=0x563723,iron=0x2c292b,bone=0xdccba8,boneDark=0xbba37b
+const walnut=0x563723,bone=0xdccba8,boneDark=0xbba37b
 const furDark=0x382518,furMid=0x4d3423,furBell=0x2b1b12
 const DYES=[0x8c2e32,0x2b4866,0x345e45,0xc2933a,0xd8cbb0]
 
@@ -390,7 +390,7 @@ export const SHOP_KINDS={
    ['piece:candles','o',2.05,0,.88,0]
   ],
   compact:[
-   {mirror:true},
+   {loom:true},
    {put:['crate','f',.74,0,'front',.82,.1,.84]},
    {put:['bolts','f',.74,.40,'front',.82,.3,.56,DYES[0]]},
    {put:['bolts','f',.74,.54,'front',.82,-.2,.52,DYES[1]]}
@@ -634,7 +634,7 @@ function dressFromSpec(root,b,l,look,spec,cats){
    if(item.minFloor&&floor<item.minFloor)continue
    if(item.maxFloor&&floor>=item.maxFloor)continue
    if(item.minStoveGap&&((stoveZ??0)-cz)<item.minStoveGap)continue
-   if(item.mirror){
+   if(item.loom){
     if(mZ1-cz>=1.55)loom(b.at(o*(X-.74),0,cz+1.05,-o*PI/2+.25))
     continue
    }
