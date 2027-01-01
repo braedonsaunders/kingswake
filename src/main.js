@@ -265,6 +265,8 @@ async function converse(site,mark,node,opts={}){
  if(mark.personId&&(from===hub||!list.length||at==='bought'||at==='sold')){
   const more=()=>converse(site,mark,undefined,{reset:true})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
+  // Start with the answer the compass led here for. Something else reopens the full menu.
+  if(!node&&!opts.reset&&!opts.back&&work[0]?.current)return work[0].run()
   list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
   if(site.town&&['market','court','local'].includes(mark.personId))list.push({i:'extra/ask',say:'Have you got a minute?',runAction:()=>g.jobs.ask(site.id,mark.personId,mark.face,more)})
   if(mark.trade)list.splice(work.length,0,{i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade},{i:'extra/parcels',say:'Trade parcels',runAction:mark.parcels})

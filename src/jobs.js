@@ -272,13 +272,13 @@ export function createJobs(g,api){
   for(const id of Object.keys(b.open)){
    const e=readJob(id,b)
    if(e?.step&&stepTarget(e,w.time,w,g.p.id)?.personKey===who.key)
-    list.push({job:e.job,run:()=>showStep(e,face,more)})
+    list.push({job:e.job,current:id===b.track,run:()=>showStep(e,face,more)})
   }
   for(const job of offersOf(placeId,personId,b)){
    const place=who.place||{id:placeId,name:who.placeName}
    list.push({job,run:()=>showOffer(place,who.person,job,face,more)})
   }
-  return list.sort((a,b)=>(b.job.main||0)-(a.job.main||0))
+  return list.sort((a,b)=>Number(!!b.current)-Number(!!a.current)||(b.job.main||0)-(a.job.main||0))
  }
  // Speakers offer their work in conversation. These prompts are for objects and places.
  function offer(){
