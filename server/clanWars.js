@@ -1,4 +1,4 @@
-import {quarrels,replies,sides,musterPoint,battleOffer,freight,sideName} from '../shared/clanWars.js'
+import {quarrels,iceCalls,replies,sides,musterPoint,battleOffer,freight,sideName} from '../shared/clanWars.js'
 import {roverById} from '../shared/rovers.js'
 import {factions} from '../shared/factions.js'
 import {range,nearest,boardable,bearing,offset,clamp} from '../shared/navy.js'
@@ -45,8 +45,8 @@ export function struck(world,e,p){
  h.fired=(h.fired||0)|(1<<i)
  hostile(world,p,b,i)
  if(h.side===i)delete h.side
- deed(world,p,b,i,-12,5,'opened fire on '+e.name+' for '+sideName(b,1-i))
- shout(world,b,i,p,replies.fire)
+ deed(world,p,b,i,-12,5,(b.ice?'crossed blades with ':'opened fire on ')+e.name+' for '+sideName(b,1-i))
+ shout(world,b,i,p,b.ice?replies.blade:replies.fire)
 }
 export function rescued(world,p,d){
  if(!d.fromWing)return
@@ -81,7 +81,7 @@ function release(b,f,h){
 export function answer(world,p,id){
  const {fleet:f}=world.w,b=f.battle
  if(!b||p.down||p.air||b.ice&&(!p.travel||p.travel.deck||p.travel.swim)||!b.ice&&helmsman(world,p.ship)!==p.id)return
- const offer=battleOffer(f,p)
+ const offer=battleOffer(f,p,world.w.province.enemies)
  if(!offer||offer.id!==id)return
  const h=hands(b,p),[,op,num]=id.split('/'),s=point(p)
  if(op==='peace'){
@@ -94,7 +94,7 @@ export function answer(world,p,id){
   h.side=+num
   hostile(world,p,b,1-h.side)
   deed(world,p,b,h.side,6,-5,'flew the colours of '+sideName(b,h.side))
-  shout(world,b,h.side,p,replies.hail)
+  shout(world,b,h.side,p,b.ice?replies.runners:replies.hail)
   return
  }
  if(!b.ice&&Math.hypot(s.speed,s.sway)>3)return world.msg('Slow almost to a stop to take the line.','toll',p.id)
@@ -259,10 +259,11 @@ export function battleClock(world,people,ice){
  }
  const q=quarrels[b.kind]
  b.open=b.age>=162
- const i=q.calls.findLastIndex(([t])=>b.age>=t)
+ const calls=b.ice?iceCalls[b.kind]:q.calls
+ const i=calls.findLastIndex(([t])=>b.age>=t)
  if(i>=0&&b.call!==i){
   b.call=i
-  const [,side,line]=q.calls[i]
+  const [,side,line]=calls[i]
   for(const p of witnesses)shout(world,b,side,p,line)
  }
  if(b.ice&&!b.taken&&!b.thief&&!b.loose){

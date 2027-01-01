@@ -146,15 +146,22 @@ test('a real cripple follows the hawser clear and can only earn thanks once',()=
  assert.equal(g.factionStanding(p,'grubb').mood,14)
 })
 test('bearing ice puts the same companies on foot beside a cuttable freight sledge',()=>{
- const g=new World(),{w}=g,p=g.add('ice','Ice')
+ const g=new World(),{w}=g,p=g.add('ice','Ice'),calls=[]
+ g.emit=o=>{if(o.call)calls.push(o.call.text)}
  w.time=3050;w.yearStart=yearStartFor(w.time,1,7)
  iceClock(g.atlas,w,plot)
  p.travel={x:19400,z:-6500,y:iceHeight,yaw:0,pitch:0,steps:0}
  g.marches.active.set(p.id,{...p,...p.travel})
  for(let k=0;k<1020;k++){run(g,1);tickCombat(g.marches)}
+ assert.match(calls[0],/sledge/)
  const b=w.fleet.battle,men=w.province.enemies.filter(e=>e.battle)
  assert.ok(b.ice&&!w.fleet.enemies.some(e=>e.battle))
  assert.ok(men.length===6&&men.some(e=>e.hp<e.full)&&men.every(e=>e.y===iceHeight))
+ Object.assign(p.travel,{x:men[2].x,z:men[2].z})
+ const hail=battleOffer(w.fleet,p,men)
+ assert.match(hail.text,/Chain Gang/)
+ g.action(p,{type:'war',id:hail.id})
+ assert.equal(b.hands[p.id].side,0)
  Object.assign(p.travel,b.boat)
  g.action(p,{type:'war',id:battleOffer(w.fleet,p).id})
  assert.equal(b.thief,p.id)
@@ -224,4 +231,13 @@ test('all four skippers have exact pending takes for the battle and the replies'
  assert.equal(new Set(rows.map(r=>r.clips[0].who)).size,4)
  assert.ok(rows.some(r=>r.clips[0].text.includes('reflection')))
  for(const r of rows)assert.ok(unspoken.test(r.id),r.id)
+})
+test('a real weather front interrupts the wedding before anyone collects the price of a wreck',()=>{
+ const g=new World(),p=sail(g,'Watch',24100,1760),{w}=g
+ w.time=7850
+ tickPatrols(g,[p.ship])
+ assert.equal(w.fleet.battle.kind,1)
+ for(let i=0;i<220&&w.fleet.battle;i++){w.time++;tickPatrols(g,[p.ship])}
+ assert.ok(!w.fleet.battle&&!w.fleet.wrecks.length)
+ assert.match(w.rumours[0].text,/Weather/)
 })

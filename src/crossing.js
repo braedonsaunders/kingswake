@@ -534,7 +534,7 @@ export async function crossing(g,view,api){
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const caveItem=caveOffer(g,send)
   if(caveItem)add(1.5,caveItem,{focus:true,text:caveItem.text,go:caveItem.go})
-  const iceWar=g.w.fleet?.battle?.ice&&battleOffer(g.w.fleet,g.p)
+  const iceWar=g.w.fleet?.battle?.ice&&battleOffer(g.w.fleet,g.p,g.w.province.enemies)
   if(iceWar)add(.96,null,{focus:true,text:iceWar.text,go:()=>send('war',{id:iceWar.id})})
   const sideJob=g.jobs?.offer?.()
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})

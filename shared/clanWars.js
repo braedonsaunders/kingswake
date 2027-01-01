@@ -37,7 +37,34 @@ export const quarrels=[
    [186,0,'Twelve new hands, signed on a minute after dawn.'],
    [198,1,'In the same ink! You didn’t even let them stand up!']]}
 ]
+// In winter the boats are laid up. Their crews bring the same account
+// out on runners, and remember the occasion differently.
+export const iceCalls=[
+ [[0,0,'Two tolls outstanding! The cloth stays on my sledge.'],
+  [24,1,'You’ve kept that cloth since the first frost, Bell!'],
+  [60,0,'They’re coming for the rope. Pincer, go wide!'],
+  [108,1,'Footing’s good in their tracks. Follow me!'],
+  [162,1,'Read those two receipts on the sledge. What did I pay for?'],
+  [170,0,'Little Hem. Four crowns in July. Little Hem again, four crowns.'],
+  [179,1,'On the same day. Why’s that second boat upside down?'],
+  [188,0,'That’s how she passed me. Underneath the first.'],
+  [196,1,'You charged me for my reflection!'],
+  [205,0,'And if you’d come by today I’d have let you through for half.']],
+ [[0,0,'Give us the groom! The runners go no further!'],
+  [30,1,'We saved your wedding cake. Mind you, it’s hard as a dock post.'],
+  [90,0,'Cut the traces! There’s a helm book under that cake.'],
+  [162,1,'Read the last entry there. Who steered the Iron Ox into the wedding boat?'],
+  [175,0,'He signed it with a little heart! That’s the groom!'],
+  [190,1,'He shut his eyes. Bad luck to see the bride.']],
+ [[0,1,'Kit! I paid the ransom in full before the freeze!'],
+  [32,0,'Aye, and I turned them loose. Ask any man on this rope.'],
+  [84,1,'Twelve of them hauling her sledge. The very twelve I paid for.'],
+  [162,0,'There’s the roll on the sledge. Twelve crosses for twelve free men.'],
+  [178,1,'And twelve more on the other sheet, joining the Press Gang!'],
+  [193,0,'It was a cold morning. I was the only one with mittens.']]]
 export const replies={
+ blade:'Watch that blade. Take the long way round!',
+ runners:'Here! Walk in our tracks. Mind the blue ice!',
  fire:'Mark that one! Bring her under the guns!',
  hail:'Come up on our quarter! Keep your head down!',
  thief:'Thief! They’ve got our line!',
@@ -60,7 +87,7 @@ export function freight(at,ice){
  return {...offset(at,0,ice?3:29),yaw:at.yaw}
 }
 export const sideName=(b,i)=>factions[b.sides[i]].name
-export function battleOffer(f,p){
+export function battleOffer(f,p,foot=[]){
  const b=f?.battle,s=b?.ice?p.travel:p.ship
  if(!b||!s||!b.visible||b.result||range(b,s)>420)return
  if(!b.ice&&(p.travel||!s.active||s.board||s.hp<=0||s.pilotage||s.lift||s.ballast))return
@@ -70,15 +97,15 @@ export function battleOffer(f,p){
  if(s.hawser||s.tow)return
  if(hand?.rope)return offer('drop','Cast off · tow past the fighting to get clear')
  const close=range(s,b.boat)<(b.ice?3.5:27)
- if(b.ice&&b.open&&close&&!b.thief&&!b.taken)return offer('peace','Read the papers pinned to the sledge')
+ if(b.ice&&b.open&&close&&!b.thief&&!b.taken&&range(s,b.boat)<2)return offer('peace','Read the papers pinned to the sledge')
  if(!b.taken&&!b.thief&&close)return offer('steal',b.ice?'Cut the freight sledge loose':'Cut the prize tow and make fast')
  const ships=f.enemies.filter(e=>e.battle&&e.hp>0&&!e.lock)
  const cripple=!b.ice&&nearest(s,ships.filter(e=>e.battle.slot&&boardable(e)&&!e.battle.tug&&!e.battle.saved))
  if(cripple&&range(s,cripple)<43)return offer('tow/'+cripple.id,'Pass a line to '+cripple.name)
  if(hand?.side!=null||hand?.wanted)return
- const q=b.ice?b.roster.map(r=>({...r,...musterPoint(b,r,b.age)})):ships
+ const q=b.ice?foot.filter(e=>e.battle&&e.hp>0):ships
  const at=nearest(s,q)
  if(!at||range(at,s)>(b.ice?16:195))return
- const side=at.battle?.side??at.side
+ const side=at.battle.side
  return offer('hail/'+side,'Answer '+sideName(b,side)+' · raise their colours')
 }
