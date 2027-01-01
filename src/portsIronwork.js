@@ -1,10 +1,10 @@
 import {sides,tau,soot,lime,gilt} from './portsMason.js'
-import {band,moulding,lathe,scale,norm} from './timbers.js'
+import {band,moulding,lathe,norm} from './timbers.js'
 
 // What the smith and the joiner put on a house: hinges, handles, brackets,
-// shutters and awnings. Iron is cut from the brass batch, dark enough
+// shutters and signs. Iron is cut from the brass batch, dark enough
 // to read as blacked iron with a worn edge.
-const {PI,sin,cos,max,round,hypot}=Math
+const {PI,sin,cos,round,hypot}=Math
 export const wrought=0x38383b,worn=0x62656a
 
 // Studs face the street, so they are laid as small pyramids of six sides.
@@ -114,34 +114,6 @@ export function leaves(b,x,z,w,h,colour,seed=0,step=true){
   handle(b,hinge+f*lw*.86,1.12,z+.092,pair?.09:.072)
  }
  if(step)doorstep(b,x,z,w)
-}
-// Striped canvas over a shop front, sagging on its bars, the edge cut in
-// tongues. Seen from the street and from beneath.
-export function awning(b,x,y,z,w,colour,out=1.12,fall=.5,foot=w*.485){
- w=max(w,foot*2+.15)
- const stripes=max(7,round(w/.46)),wide=w/stripes
- const at=(u,t)=>[x+u,y-fall*t-.075*sin(t*PI)*(1-.55*Math.abs(cos(u/w*PI*3))),z+out*t]
- const post=0x4a3426,bar=[[-.025,-.03],[.025,-.03],[.032,-.02],[.032,.02],[.025,.03],[-.025,.03],[-.032,.02],[-.032,-.02]]
- for(let j=0;j<stripes;j++){
-  const u0=-w/2+wide*j,c=j%2?lime:colour
-  for(const f of sides)for(const half of [0,.5])band(b,'canvas',6,(i,e)=>{
-   const t=i/6,u=u0+wide*(half+e*.5)
-   return [at(u,t),norm([0,f*(.92-.1*cos(t*PI)),f*.4]),u/2.2,t*.55,c,f>0?1-.08*t:.66]
-  })
-  const drop=.23+.012*sin(j*2.1)
-  for(const f of sides)band(b,'canvas',6,(i,e)=>{
-   const t=i/6,u=u0+wide*t,p=at(u,1)
-   return [[p[0],p[1]-drop*(.62+.42*sin(t*PI))*e,p[2]+.018*e+.012*sin(u*5+1)*e],[0,.1,f],u/2.2,e*.1,c,(e?.88:1)*(f>0?1:.7)]
-  })
- }
- moulding(b,'oak',post,[at(-w/2-.04,1),at(w/2+.04,1)].map(p=>[p[0],p[1]-.03,p[2]-.02]),[0,0,1],bar)
- moulding(b,'oak',post,[[x-w/2-.04,y+.02,z+.02],[x+w/2+.04,y+.02,z+.02]],[0,0,1],scale(bar,1.4))
- for(const f of sides){
-  const u=x+f*foot
-  b.tube('brass',wrought,[[u,y-fall-1.02,z],[u,y-fall-.7,z+.1],[u,y-fall-.3,z+out*.62],[u,y-fall-.03,z+out*.97]],.016,6)
-  b.tube('brass',wrought,[[u,y-.02,z],[u,y-fall*.5-.09,z+out*.5],[u,y-fall-.03,z+out]],.013,6)
-  plate(b,wrought,u,y-fall-1.02,z,[[-.035,-.08],[.035,-.08],[.035,.08],[-.035,.08]],.012)
- }
 }
 // A painted board on two chains under a scrolled arm, carved on both faces.
 export function shopSign(b,x,y,z,dye,trade){
