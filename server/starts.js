@@ -1,3 +1,4 @@
+import {charts} from '../shared/treasure.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {join,credit} from './orders.js'
@@ -400,6 +401,31 @@ function town(world,p,i,{id}){
 }
 card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town,gold:500})
 card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town,gold:500})
+// Approach along dry ground, with space beside the first reader for a
+// friend who joins after the lake has been saved.
+function treasure(world,p,i,{leaf,course,distance}){
+ const h=charts[leaf],a=course*Math.PI/180,side=i*1.65
+ stand(world,p,h.x+distance*Math.sin(a)+side*Math.cos(a),h.z-distance*Math.cos(a)+side*Math.sin(a),undefined,a-Math.PI)
+ p.maps.push(leaf)
+ if(!h.cache){
+  p.gear.shovel=3
+  p.tool='shovel'
+ }
+ if(h.half)p.tales.push((i%2?'right.':'left.')+leaf)
+ if(i){
+  const lead=Object.values(world.people).find(o=>o!==p&&o.maps.includes(leaf))
+  if(lead){
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+  }
+ }
+}
+card('Treasure maps','shore','One place laid','Two spades, one map. Open the Lake Book and find the crossed sticks on Jennings Island.',5,
+ {time:580,place:treasure,leaf:'table',course:240,distance:28})
+card('Treasure maps','halves','The two wings','Each of you has half a gull. Open both charts in the Lake Book to see where to dig.',5,
+ {time:710,place:treasure,leaf:'gullWing',course:30,distance:26})
+card('Treasure maps','rivals','The last spike','Race the red boat down the slope on Iron Island. Beat them to the lock or split the take.',5,
+ {time:425,place:treasure,leaf:'nail',course:0,distance:57})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
