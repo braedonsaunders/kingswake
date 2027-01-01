@@ -34,9 +34,9 @@ export function notices(w,id,eye,p){
  })))
  let best=0,trade=''
  for(const k of wareKeys){
-  const price=costs(w,id,k,lot);if(!price)continue
+  const price=costs(w,id,k,lot,p);if(!price)continue
   for(const to of ids){
-   const value=pays(w,to,k,lot)
+   const value=pays(w,to,k,lot,p)
    if(to!==id&&value-price>best){
     best=value-price;trade=wares[k].name+' · Buy '+lot+' here for '+price+' crowns. '+shores[to].name+' pays '+value+' today.'
    }

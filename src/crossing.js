@@ -68,7 +68,7 @@ import {realmLand,townAt,roomToRise} from '../shared/lakeside.js'
 import {shores} from '../shared/harbors.js'
 import {castMember} from '../shared/cast.js'
 import {buildTalk} from '../shared/settle/kit.js'
-import {marketPage} from './marketBook.js'
+import {marketPage,parcelTalk} from './marketBook.js'
 import {ensureSiteText} from './dialogueStream.js'
 import {cartWork,layMine} from './mineGuide.js'
 import {looseRoof,airLimit,packableMine,trackAt} from '../shared/mineWorks.js'
@@ -322,7 +322,10 @@ export async function crossing(g,view,api){
   if(stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
   const site={...town.port,town:true},person={...castMember(id,role),id:role}
   const mark={id:role,personId:role,face:g.towns.person(id,i)?.actor,talk:buildTalk(site,{...person,craft:person.title})}
-  if(role==='market')mark.trade=()=>marketPage(g,id,send)
+  if(role==='market'){
+   mark.trade=()=>marketPage(g,id,send)
+   mark.parcels=()=>parcelTalk(g,site,mark,api)
+  }
   api.converse(site,mark)
  }
  // A stall on the square, with whoever keeps it behind the counter.

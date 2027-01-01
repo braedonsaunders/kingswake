@@ -1563,12 +1563,12 @@ export function buildTalk(place,person){
  const trade=person.trade&&typeof person.trade==='object'?person.trade:null
  if(trade?.sells){
   for(const [k,price] of Object.entries(trade.sells)){
-   if(price>0)choices.push({say:'Buy '+goodLabel(k)+' ('+price+' crowns)',cost:{gold:price},give:{[k]:1},sound:'coin',flag:met,to:'bought'})
+   if(price>0)choices.push({say:'Buy '+goodLabel(k),cost:{gold:price},give:{[k]:1},sound:'coin',flag:met,to:'bought'})
   }
  }
  if(trade?.buys){
   for(const [k,price] of Object.entries(trade.buys)){
-   if(price>0)choices.push({say:'Sell '+goodLabel(k)+' (+'+price+' crowns)',cost:{[k]:1},give:{gold:price},sound:'coin',flag:met,to:'sold'})
+   if(price>0)choices.push({say:'Sell '+goodLabel(k),cost:{[k]:1},give:{gold:price},sound:'coin',flag:met,to:'sold'})
   }
  }
  if(Array.isArray(person.deals)){
@@ -1585,7 +1585,7 @@ export function buildTalk(place,person){
  }
  const homeB=(place.buildings||[]).find(b=>b.id===person.home)
  const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
- if(homeB?.type==='inn'||/\binn/i.test(occ)){
+ if(!place.town&&(homeB?.type==='inn'||/\binn/i.test(occ))){
   choices.push({say:'Take a bed until morning.',bed:true,flag:met,leave:true})
  }
  choices.push({say:'Good day to you.',flag:met,leave:true})

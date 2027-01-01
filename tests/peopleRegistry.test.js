@@ -78,12 +78,12 @@ test('a resident appears once, with the worker key and the militia record used f
  assert.equal(picked.role,'militia')
  assert.equal(picked.resident,q)
 })
-test('a town story outranks a passer and a departed source no longer answers',()=>{
+test('a named town speaker outranks a passer and a departed source no longer answers',()=>{
  const {g,api}=fixture(),actor={key:'town.west.0',index:0,ready:()=>true}
  const t={port:{id:'west'},npc:[{role:'local'}]}
  g.townAt=()=>t
  g.towns={near:()=>[{who:actor,x:0,y:0,z:-2}]}
- g.first={seeingOff:()=>false,meets:()=>true,talk:()=>opened=true}
+ api.contact=(id,role)=>opened=id==='west'&&role==='local'
  const off=api.register({near(q,r,visit){visit({at:{x:0,y:0,z:-1},id:47,kind:'docker'})}})
  let opened=false
  api.offer(here).go()

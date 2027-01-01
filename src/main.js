@@ -1,3 +1,4 @@
+import {band,speaker} from '../shared/regard.js'
 import {standingPage} from './standing.js'
 import {smoothHeight} from './earthBrush.js'
 import {earthTools} from './earthTools.js'
@@ -215,6 +216,7 @@ g.note=note
 g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
 let gone=new Set(),hub='',talkReq=0,talkStack=[],talkNow=null
+const greeted=new WeakMap()
 async function converse(site,mark,node,opts={}){
  const req=++talkReq,stop=g.w.province.justice?.stops?.[site.id+'.'+mark.id]
  if(!node&&stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
@@ -223,7 +225,16 @@ async function converse(site,mark,node,opts={}){
   try{await ensureSiteText(site)}catch{return}
   if(req!==talkReq)return
  }
- const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night)
+ const night=isNight(g.w.time),t=mark.talk
+ let visitor=g.p
+ if(!node&&site.town){
+  const key='met.'+site.id+'.'+mark.id,met=greeted.get(g.p)||new Set()
+  if(met.has(key))visitor={...g.p,tales:[key]}
+  met.add(key);greeted.set(g.p,met)
+ }
+ let at=node||opening(t,visitor,g.w,site,night)
+ const feeling=mark.personId&&!node&&at!=='shaken'?band(g.p.standing?.[speaker(site,mark)]):''
+ if((feeling==='Welcome'||feeling==='Kin')&&t.nodes.known)at='known'
  let page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
  if(!node&&site?.id==='land.bearpan'&&mark?.id==='keeper'){
   const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
@@ -239,11 +250,11 @@ async function converse(site,mark,node,opts={}){
   const more=followUp(site,mark,hub,at,gone,g.p,g.w,night)
   if(more.length){list=more;from=hub}
  }
- if(mark.personId&&from===hub){
+ if(mark.personId&&(from===hub||!list.length||at==='bought'||at==='sold')){
   const more=()=>converse(site,mark,undefined,{reset:true})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
   list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
-  if(mark.trade)list.push({i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade})
+  if(mark.trade)list.push({i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade},{i:'extra/parcels',say:'Trade parcels',runAction:mark.parcels})
  }
  if(!list.length&&!opts.back)talkStack=[]
  talkNow={site,mark,node:at}

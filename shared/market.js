@@ -1,3 +1,4 @@
+import {marketRate} from './regard.js'
 import {refined,localTrade} from './refining.js'
 import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
@@ -109,19 +110,19 @@ function sum(w,id,k,n,way){
  return way>0?mid*(1+cut)*(exp(s*n)-1)/s:mid*(1-cut)*(1-exp(-s*n))/s
 }
 const whole=n=>Number.isInteger(n)&&n>0&&n<=2000
-export const costs=(w,id,k,n)=>whole(n)&&sells(id,k)?max(1,ceil(sum(w,id,k,n,1)-1e-9)):null
-export const pays=(w,id,k,n)=>whole(n)&&role(id,k)?floor(sum(w,id,k,n,-1)+1e-9):null
+export const costs=(w,id,k,n,p)=>whole(n)&&sells(id,k)?max(1,ceil(sum(w,id,k,n,1)*(1-marketRate(p,id))-1e-9)):null
+export const pays=(w,id,k,n,p)=>whole(n)&&role(id,k)?floor(sum(w,id,k,n,-1)*(1+(sells(id,k)?min(0,marketRate(p,id)):marketRate(p,id)))+1e-9):null
 // As many as this purse can buy.
-export function afford(w,id,k,gold){
+export function afford(w,id,k,gold,p){
  if(!sells(id,k)||gold<1)return 0
- const s=depth(id)/lot,mid=calm(id,k,w.time)/lot*exp(push(w,id,k))*(1+cut)
+ const s=depth(id)/lot,mid=calm(id,k,w.time)/lot*exp(push(w,id,k))*(1+cut)*(1-marketRate(p,id))
  let n=min(2000,floor(log(1+gold*s/mid)/s)+1)
- while(n>0&&costs(w,id,k,n)>gold)n--
+ while(n>0&&costs(w,id,k,n,p)>gold)n--
  return n
 }
 // Counts it over the table. Whoever calls this moves the goods and the crowns.
-export function strike(w,id,k,n,way){
- const crowns=way>0?costs(w,id,k,n):pays(w,id,k,n)
+export function strike(w,id,k,n,way,p){
+ const crowns=way>0?costs(w,id,k,n,p):pays(w,id,k,n,p)
  if(!crowns)return null
  const now=push(w,id,k)+way*depth(id)*n/lot
  ;((w.market??={})[id]??={})[k]=[round(now*1e4)/1e4,round(w.time*10)/10]
@@ -133,19 +134,19 @@ export function tidy(w){
 }
 // ---- The board ----------------------------------------------------------------
 // The cargoes a town lives by come first, and what one shop has after them.
-export function board(w,id){
+export function board(w,id,p){
  if(!trades[id])return []
  const {short,glut}=news(w.time),order={makes:0,wants:1,takes:2}
  return wareKeys.map(k=>{
-  const r=role(id,k),p=push(w,id,k)
-  return {k,role:r,buy:costs(w,id,k,lot),sell:pays(w,id,k,lot),news:short.id===id&&short.k===k?'short':glut.id===id&&glut.k===k?'glut':'',
+  const r=role(id,k),lean=push(w,id,k)
+  return {k,role:r,buy:costs(w,id,k,lot,p),sell:pays(w,id,k,lot,p),news:short.id===id&&short.k===k?'short':glut.id===id&&glut.k===k?'glut':'',
    // Which way the price has been pushed, once it is enough to notice.
-   lean:p>.08?1:p<-.08?-1:0}
+   lean:lean>.08?1:lean<-.08?-1:0}
  }).sort((a,b)=>order[a.role]-order[b.role]||!!specialist[a.k]-!!specialist[b.k]||wares[b.k].base-wares[a.k].base)
 }
 // Owned saleable stacks first with actual crown payouts, regional harbour list below.
 export function marketBoard(w,p,id,ship){
- const rows=board(w,id),have=k=>(p.goods?.[k]||0)+(ship?.goods?.[k]||0)
+ const rows=board(w,id,p),have=k=>(p.goods?.[k]||0)+(ship?.goods?.[k]||0)
  const owned=rows.map(r=>{const n=have(r.k);return n>0?{...r,have:n,payout:pays(w,id,r.k,n)||0}:null}).filter(Boolean).sort((a,b)=>b.payout-a.payout||b.have-a.have)
  return {owned,makes:rows.filter(r=>r.role==='makes'),wants:rows.filter(r=>r.role==='wants')}
 }
@@ -160,8 +161,8 @@ export function remember(p,w,id){
  if(!trades[id])return
  // Most hundred-unit quotes fit two digits. Escape unusually high prices.
  const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+columns.map(k=>k?quote(pays(w,id,k,lot)):'00').join('')+
-  '/'+wareKeys.filter(k=>sells(id,k)).map(k=>quote(costs(w,id,k,lot))).join('')
+ ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+columns.map(k=>k?quote(pays(w,id,k,lot,p)):'00').join('')+
+  '/'+wareKeys.filter(k=>sells(id,k)).map(k=>quote(costs(w,id,k,lot,p))).join('')
 }
 function prices(value){
  if(Array.isArray(value))return value

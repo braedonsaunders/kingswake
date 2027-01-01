@@ -1,3 +1,5 @@
+import {restoreStanding} from './oldLake.js'
+import {standings} from '../shared/regard.js'
 import './solids.js'
 import {testingAction} from './testing.js'
 import {restoreCabins} from '../shared/cabins.js'
@@ -141,7 +143,7 @@ export class World{
   if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
   if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
   refit(this.w.province.builds)
-  initWorkshop(this);pardon(this)
+  initWorkshop(this);pardon(this);restoreStanding(this)
   this.earth=saved?.earth||[]
   kinfolk(this)
   const v=this.w.province
@@ -179,6 +181,7 @@ export class World{
    Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true});markNewPlayer(this,this.people[key])
   }
   const p=this.people[key]
+  p.standing??=standings()
   // nearby(w,p) sees the same pier as the client, even between ticks. These
   // positions come from the current district and never belong in a save.
   Object.defineProperty(p,'goodsQuay',{configurable:true,enumerable:false,get:()=>quay(this,p)})

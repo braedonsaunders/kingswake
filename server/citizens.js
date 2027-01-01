@@ -1,3 +1,5 @@
+import {resident} from '../shared/regard.js'
+import {dweller} from '../shared/peoples.js'
 import {eventPeople} from '../shared/eventPeople.js'
 import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {indoorsAt} from '../shared/indoorPeople.js'
@@ -49,7 +51,9 @@ function census(d){
  for(let i=0;i<d.npc.length+d.paths.length+shops.length;i++){
   const k=i-d.npc.length,v=shops[k-d.paths.length]
   const kind=d.paths[k]?.kind||(v?.host?'smith':v?.guest||v?.angler?'settler':'merchant')
-  profiles.push({...profileOf(d,d.npc[i],kind,i,v),index:i,key:townKey(d.port.id,i),saved:!!(d.npc[i]||v&&!v.guest&&!v.angler||v?.rival)})
+  const npc=d.npc[i],[x,z]=d.paths[k]?.points[0]||[0,0]
+  const people=npc?resident(d.port.id,npc.role):dweller(d.port,v||{x,z},(Math.imul((i+109)^d.seed,2654435761)>>>0)/4294967296)
+  profiles.push({...profileOf(d,npc,kind,i,v),people,index:i,key:townKey(d.port.id,i),saved:!!(d.npc[i]||v&&!v.guest&&!v.angler||v?.rival)})
  }
  const c={profiles,day,shops,work:streetPlan(d)}
  cache.set(d,c);return c

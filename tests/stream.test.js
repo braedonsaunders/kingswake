@@ -45,8 +45,8 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.equal(personMark.talk.nodes.first.text,origTalk.nodes.first.text)
  assert.equal(findMark._slim,undefined)
  assert.equal(findMark.read[1],origPlace.finds[0].text)
- assert.equal(slimPlace.jobs.length,origPlace.jobs.length)
- assert.equal(slimPlace.jobs[0].offer,origPlace.jobs[0].offer)
+ assert.equal(site.settle.jobs.length,origPlace.jobs.length)
+ assert.equal(site.settle.jobs[0].offer,origPlace.jobs[0].offer)
 
  // Verify echo shard round-trip
  const origEcho=fullEchoes[0]

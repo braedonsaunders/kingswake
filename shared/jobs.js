@@ -1,3 +1,5 @@
+import {resident} from './regard.js'
+import {peoples} from './peoples.js'
 import {cargoNames,carried} from './goods.js'
 import {distance} from './rules.js'
 import {ours,clanOf} from './clans.js'
@@ -61,7 +63,7 @@ export function addPlaces(places=[],opts={level:false}){
    const eff=jobEffort(j)
    j._effort=eff
    const base=normalizeBundle(j.reward)
-   j.reward={...base,gold:eff.gold}
+   j.reward={...base,gold:eff.gold,...j.reward?.standing&&{standing:j.reward.standing}}
   }
  }
 }
@@ -172,7 +174,9 @@ function goodName(k,n=1){
 }
 export const bundleText=bundle=>{
  const clean=normalizeBundle(bundle)
- return Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n)).join(' · ')
+ const parts=Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n))
+ for(const [k,n] of Object.entries(bundle?.standing||{}))if(peoples[k])parts.push(peoples[k].many+' '+(n>0?'+':'')+n)
+ return parts.join(' · ')
 }
 export const hasCost=(p,cost)=>{
  const held=carried(p)
@@ -223,6 +227,8 @@ export function readJob(id,book){
  const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
  const flat=flattenSteps(job.steps,branches)
  const reward=normalizeBundle(flat.reward||job.reward)
+ const standing=flat.reward?.standing||job.reward?.standing
+ if(standing)reward.standing=standing
  const after=flat.after||job.after||''
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
@@ -514,7 +520,8 @@ export function personMark(placeId,personId,book,w,playerId=0){
 setPlaces(settlePlaces,{level:true})
 for(const j of townJobs){
  const [place,id]=j.giver.split('.')
- byJob.set(j.id,{...j,_place:place,_giver:{place,id}})
+ const reward={standing:{[resident(place,id)]:5},...j.reward}
+ byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
 }
 export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
 export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)

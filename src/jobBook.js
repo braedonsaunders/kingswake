@@ -1,3 +1,5 @@
+import {parcels} from '../shared/parcels.js'
+import {shores} from '../shared/harbors.js'
 import './quests.css'
 import {grades} from '../shared/holds.js'
 import {icon} from './icons.js'
@@ -15,6 +17,11 @@ export function createQuests(g,api){
  function errands(){
   const out=[],w=g.w,me=g.walker||g.p.ship
   const far=o=>me&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
+  const b=g.p.bale
+  if(b){
+   const to=shores[b.to]
+   out.push({id:'~bale',kind:'Expedition',tag:'Parcel',title:parcels[b.from][0],text:'Take it to the market at '+to.name+' for '+b.pay+' crowns.',range:far(to),pin:{x:to.x,z:to.z,name:to.name}})
+  }
   const pies=g.magpies?.errand();if(pies)out.push(pies)
   for(const h of w.province?.holds||[]){
    const d=g.hearths?.[h.id];if(!d)continue
@@ -32,7 +39,7 @@ export function createQuests(g,api){
   return `<div class="q-hero q-plain">${icon(glyph[o.kind])}<div>${tag(o.tag)}<h3>${o.title}</h3></div></div><div class="q-body"><div class="q-goal"><div>${tag(near)}<h4>${o.text}</h4></div>${track}</div>${go}${o.more?'<p>'+o.more+'</p>':''}</div>`
  }
  function jobPage(row){
-  const e=row,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.main?'main':e.job.kind),pay=J.bundleText(e.reward)
+  const e=row,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.main?'main':e.job.kind),pay=e.job.main?'':J.bundleText(e.reward)
   const head='<div class="q-hero q-plain">'+icon(k.icon)+'<div>'+tag(k.label+(e.spot?.area?' &nbsp; / &nbsp; '+e.spot.area:''))+'<h3>'+e.job.title+'</h3></div></div>'
   const logHtml=e.logs?.length?'<details open><summary>Notes · '+e.logs.length+'</summary><ul class="q-job-log">'+e.logs.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>':''
   if(e.done){

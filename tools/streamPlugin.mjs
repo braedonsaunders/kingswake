@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url'
 
 const hashOf=text=>createHash('sha256').update(text).digest('base64url').slice(0,10)
 // The files of places in shared/settle, one for each chapter.
-const REGIONS=['westArm']
+const REGIONS=['westArm','trail']
 
 export async function buildStreamData(rootDir=process.cwd()){
  const shards=new Map() // fileName -> json string
@@ -36,7 +36,7 @@ export async function buildStreamData(rootDir=process.cwd()){
     _h:h,
     people:(p.people||[]).map(({lines:_l,...rest})=>rest),
     finds:(p.finds||[]).map(({text:_t,...rest})=>({...rest,text:''})),
-    jobs:(p.jobs||[]).map(j=>({id:j.id,giver:j.giver,title:j.title,kind:j.kind,main:j.main,next:j.next,_slim:1}))
+    jobs:(p.jobs||[]).map(j=>({id:j.id,giver:j.giver,title:j.title,kind:j.kind,main:j.main,next:j.next,requires:j.requires,_slim:1}))
    }
   })
  }

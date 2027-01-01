@@ -1,3 +1,4 @@
+import {earn} from '../shared/regard.js'
 import {progressOf} from '../shared/jobChecks.js'
 import {beside} from './together.js'
 import {absent,escorted} from '../shared/citizens.js'
@@ -268,7 +269,8 @@ function enterStep(world,p,id,rec,step){
  }
 }
 
-function payBundle(world,p,bundle){
+function payBundle(world,p,{standing,...bundle}){
+ earn(p,standing)
  if(!Object.keys(bundle).length)return
  award(world,p,bundle)
  for(const k of Object.keys(bundle))if(Object.hasOwn(supplies,k))newItem(p,k)
@@ -308,7 +310,7 @@ function completeJob(world,p,id,book,rec,flat,job){
  const prize=readJob(id,book)?.reward||{}
  const bundle={}
  for(const [k,v] of Object.entries(prize)){
-  if(v>0)bundle[k]=v
+  if(v>0||k==='standing')bundle[k]=v
  }
  payBundle(world,p,bundle)
  clearParcel(world,p,id)

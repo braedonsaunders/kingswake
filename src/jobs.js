@@ -103,7 +103,7 @@ export function createJobs(g,api){
   const site={id:place.id,name:place.name}
   const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
   const title=occ?person.name+', '+occ:person.name
-  const pay=bundleText(job.reward)
+  const pay=job.main?'':bundleText(job.reward)
   const choices=[
    {say:job.ask||'I will do it.',accept:1,step:true,extra:pay?'Reward: '+pay:''},
    ...(more?[{say:'Something else',more:1}]:[])
@@ -138,7 +138,7 @@ export function createJobs(g,api){
   const spot=locateJob(entry,p,w?.time,w)
   const place=getPlaces().find(o=>o.id===job._place)||{id:job._place,name:spot.area||'Settlement'}
   const who=spot.who
-  const site={id:place.id,name:spot.area||place.name}
+  const site={id:spot.target?.placeId||place.id,name:spot.area||place.name}
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
   const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}
@@ -295,6 +295,7 @@ export function createJobs(g,api){
 // 3D overhead marks, visible carried/vehicle/dropped parcels, and live escorted NPCs.
 // Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
 export function makeJobMarks(scene,chart,g){
+ setTowns(chart)
  const root=new T.Group();root.name='Job marks';scene.add(root)
  const items=new Map()
  const geoDiamond=new T.OctahedronGeometry(.18,0)
@@ -388,6 +389,12 @@ export function makeJobMarks(scene,chart,g){
    }
   }
 
+  const town=g.townAt?.()
+  if(town&&g.mode!=='dialog')for(const n of town.npc){
+   if(hypot(n.x-q.x,n.z-q.z)>95)continue
+   const kind=personMark(town.port.id,n.role,b,w,g.p?.id||0)
+   if(kind)want.set('p:'+town.port.id+'.'+n.role,{kind,x:n.x,y:n.y+2.18,z:n.z})
+  }
   // Overhead marks over nearby settlement people
   for(const place of getPlaces()){
    if(hypot(place.x-q.x,place.z-q.z)>(place.r||60)+120)continue
