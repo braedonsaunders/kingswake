@@ -64,7 +64,7 @@ function about(row){
  if(row.port)return peopleNear(world,row,row.r).filter(t=>!t.boat&&!t.ship)
  // They are theirs by their key. A wharf can reach past the yard, and
  // whatever drifts is looked for wherever it has got to.
- const reach=row.site?.settle?.floating||row.site?.crawler?4000:row.r+40
+ const reach=row.site?.settle?.floating?4000:row.r+40
  return castPeople(world,row,reach).filter(t=>t.key.startsWith(row.id+'.'))
 }
 function ends(faults,known,what){
@@ -113,7 +113,7 @@ test('no dog has a wall in its patch',()=>{
 })
 
 // The law, everywhere.
-const governed=rows.filter(r=>(r.size==='village'||r.size==='city'||r.size==='town')&&!r.site?.crawler&&!r.site?.drift&&!r.site?.settle?.floating)
+const governed=rows.filter(r=>(r.size==='village'||r.size==='city'||r.size==='town')&&!r.site?.drift&&!r.site?.settle?.floating)
 const ground=r=>lawAt(world.atlas,r.port?.landX??r.x,r.port?.landZ??r.z,40)
 test('every village, city and town has a watch',()=>{
  ends(governed.filter(r=>!ground(r)).map(r=>r.id),0,'no watch')
@@ -456,7 +456,7 @@ test('no paved place anywhere has drawn ground above paving or grass on a steep 
      mesh.position.set(d.port.x,0,d.port.z);mesh.rotation.y=d.yaw
      meshes.push(mesh)
     }
-   }else if(row.site&&!row.site.drift&&!row.site.crawler&&!row.site.settle?.floating){
+   }else if(row.site&&!row.site.drift&&!row.site.settle?.floating){
     const s=row.site,name=s.build||s.id,builders=await loadBuilder(name)
     if(!builders?.[name])continue
     const b=new Mason({},{}),root=new T.Group()
@@ -589,7 +589,7 @@ test('every animal at every place uses the shared base, flees gunfire, can be sh
  initHunt(game)
  for(const row of rows){
   const site=row.site
-  if(!site||site.gone||!site.beasts?.length||site.settle?.floating||site.crawler||site.drift)continue
+  if(!site||site.gone||!site.beasts?.length||site.settle?.floating||site.drift)continue
   const ids=new Set()
   for(let i=0;i<site.beasts.length;i++){
    const b=site.beasts[i],id=placeAnimalId(site.id,b,i)

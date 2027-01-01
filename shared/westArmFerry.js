@@ -153,7 +153,6 @@ export function westArmSlipwayFloor(x,z){
 const ferryCraft=registerMovingSite({
  id:FERRY_ID,
  label:'The rope ferry',
- crawler:false,
  reach:12,
  trackRadius:120,
  pose:westArmFerryPose,

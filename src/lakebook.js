@@ -187,7 +187,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   return {
    places:[known,places.length,'waters named',prev?prev.title:'New to the lake','Sail to a water and its name is yours.',next&&next.n-known+' more to '+next.title],
    echoes:[n,awake.length,'echoes heard',ear?ear.title:'The Other Lake','Look for a split stone with light in it, or a lamp on open water. Everything in this part of the book really happened there.',heard&&heard.n-n+' more to '+heard.title],
-   wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.way&&!s.secret)).length,sites.filter(s=>!s.way&&!s.secret).length,'wonders seen','Wonders','Rumours in the inns point at the stretch of shore. The rest is walking.'],
+   wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.way&&!s.secret)).length,sites.filter(s=>!s.way&&!s.secret).length,'landmarks seen','Landmarks','Rumours in the inns point at the stretch of shore. The rest is walking.'],
    beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still. The spyglass counts from much further off.'],
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
    friends:[Object.keys(p.dogs||{}).length+(p.noses||[]).length,Object.keys(dogs).length+Object.keys(culprits).length,'friends made','Friends','The ones nobody writes histories about.'],
