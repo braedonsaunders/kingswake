@@ -1,4 +1,4 @@
-import {shopPlan,shopPoint,shopRow} from './shops.js'
+import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
 import {founders,quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
@@ -814,4 +814,26 @@ export function survey(chart,port,bare=false){
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
+}
+
+// The quay rooms and the street shops all open on local +z. Lead a
+// visitor round the corner before pointing through the opening. Keep
+// to the stair side of the quay rooms, clear of the drop at the ends.
+export function roomDoor(town,q,target){
+ if(!town||!q||!target)return
+ const a=town.local(q.x,q.z),b=town.local(target.x,target.z)
+ for(const l of town.lots){
+  if(!l.inside||l.plot?.gone)continue
+  const X=l.w/2,Z=l.d/2,here=inShop(l,a),there=inShop(l,b)
+  const inside=p=>Math.abs(p.x)<X&&Math.abs(p.z)<Z
+  const leaving=inside(here)
+  if(leaving===inside(there))continue
+  const forward=here.z>Z-.65&&Math.abs(here.x)<l.inside.door/2
+  if(forward&&!leaving)return
+  const side=!leaving&&here.z<Z-.3
+  const behind=here.z< -Z&&Math.abs(here.x)<X+.5
+  const sign=behind&&(l.room||l.hall)?-Math.sign(l.x):Math.sign(here.x)||1
+  const point=shopPoint(l,side?sign*(X+1):0,side&&behind? -Z-1:Z+.85)
+  return {...town.world(point.x,point.z),name:'Door',y:l.y}
+ }
 }

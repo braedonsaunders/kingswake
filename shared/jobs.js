@@ -7,7 +7,7 @@ import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
 import {castMember} from './cast.js'
 import {shores} from './harbors.js'
-import {district} from './streets.js'
+import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
 import {townKey} from './citizens.js'
@@ -502,7 +502,7 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
-export function guideLine(entry,p,w,live){
+export function guideLine(entry,p,w,live,town){
  const spot=locateJob(entry,p,w?.time,w)
  const task=spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
  // The speaker may be between stops. Show the same person the player
@@ -514,12 +514,13 @@ export function guideLine(entry,p,w,live){
   spot.here=!p.travel.swim&&spot.range<=spot.target.r
  }
  const here=spot.here&&(!spot.who||spot.range<=3.2)&&!(p.travel?.row&&spot.target?.kind==='clear')
- const dist=here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
+ const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
+ const dist=door?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:''
  const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
- return {title:entry.job.title,text:parts.join(' · '),target:spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null,person:!!spot.who,spot}
+ return {title:entry.job.title,text:parts.join(' · '),target:door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
 }
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').

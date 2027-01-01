@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
-import {district} from '../shared/streets.js'
+import {district,roomDoor} from '../shared/streets.js'
 import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
 import {World} from './sailors.js'
 import {revision,stairTurn} from '../shared/wards.js'
@@ -108,4 +108,16 @@ test('the compass takes the bend on the way to the court and back to the pier',(
   assert.equal(stairTurn(town,road[3],court),undefined)
   assert.equal(stairTurn(town,quay,town.world(0,-800)),undefined)
  }
+})
+
+test('a speaker on the far side of the inn wall leads the caller round to the door',()=>{
+ const d=towns.find(d=>d.port.id==='bell'),inn=d.lots.find(l=>l.room)
+ const joy=d.world(inn.x-5.5,inn.z-1.28),wall=d.world(inn.x-5.5,inn.z-inn.d/2-.31)
+ const back=roomDoor(d,wall,joy),front=roomDoor(d,back,joy),door=roomDoor(d,front,joy)
+ assert.ok(d.local(back.x,back.z).x>inn.x+inn.w/2)
+ assert.ok(d.local(front.x,front.z).z>inn.z+inn.d/2)
+ assert.ok(Math.abs(d.local(door.x,door.z).x-inn.x)<.01)
+ assert.equal(roomDoor(d,door,joy),undefined)
+ assert.equal(roomDoor(d,joy,joy),undefined)
+ assert.deepEqual(roomDoor(d,joy,wall),door)
 })

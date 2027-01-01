@@ -835,7 +835,7 @@ export async function crossing(g,view,api){
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&g.jobs?.guide?.()
+  const clue=!pin&&!danger&&g.jobs?.guide?.(town)
   // The route to a distant speaker begins at the plank, then the wheel.
   if(clue?.spot?.range>500&&!p.ship.total&&!p.ship.active&&!boatless(p)&&!p.mate){
    const dock=g.dock(),onShip=q.aboard||q.gang
@@ -845,7 +845,7 @@ export async function crossing(g,view,api){
     clue.text=onShip?'Climb the stern steps to the wheel and cast off':'Go aboard '+p.ship.name+' at the plank'
    }
   }
-  if(clue&&town&&!q.aboard&&!q.row&&!q.swim){
+  if(clue&&clue.target?.name!=='Door'&&town&&!q.aboard&&!q.row&&!q.swim){
    const turn=stairTurn(town,q,clue.target)
    if(turn){clue.target={...turn,name:'Steps'};clue.person=false}
   }

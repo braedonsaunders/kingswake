@@ -30,10 +30,10 @@ export function createJobs(g,api){
   return e?.step||e?.offer?e:null
  }
 
- function guide(){
+ function guide(town){
   const e=trackedEntry()
   if(!e)return null
-  const line=guideLine(e,player(),g.w,g.population?.live)
+  const line=guideLine(e,player(),g.w,g.population?.live,town)
   // Until we clear the doorway, the next speaker may be straight through
   // a wall. Keep their real location on the chart.
   const hall=g.great?.on,inside=hall&&line.target&&g.great.inside()
