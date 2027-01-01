@@ -1,3 +1,4 @@
+import {casts,worldPose} from '../shared/population.js'
 import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
 import {issueGear} from './workshop.js'
@@ -82,6 +83,7 @@ export function bloodKill(game,e,p){
  const {world,w}=game,den=dens[e.den],key=den.gift
  if(!key)return
  if(e.den==='frostking')delete w.fracture
+ if(e.hunters)w.taken['siege.home']=w.time+98
  if(den===cut)w.quarry.spent=true
  if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
@@ -308,16 +310,20 @@ function siege(game,e,players){
    w.fields?.some(f=>f.mist&&f.until>now&&distance(e,f)<f.mist))e.cooled=now+4
  }
  e.heat=e.wind&&e.move==='coalroar'?1+2.4*Math.max(0,1-(e.launch-now)/2.2):e.cooled>now?.04:.25+e.stage*.31
- if(!e.target||!players.length){delete e.hunters;return}
- const friend=players.find(o=>world.active.get(o.id)?.standing?.orc>=20&&distance(o,e)<35)
+ const friend=players.find(o=>world.active.get(o.id)?.standing?.orc>=20&&distance(o,dens.cinderback)<55)
  if(!friend){delete e.hunters;return}
- const home=dens.cinderback
- e.hunters??=[-1,1].map(s=>{
-  const x=home.x+s*8.7,z=home.z+s*5
-  return {x,z,y:t.height(x,z),ready:now+1.8+s*.84}
- })
- for(const o of e.hunters)if(o.ready<now&&distance(o,e)<26&&e.hp>24){
-  o.shot=now;o.ready=now+5.8
+ const party=casts.find(c=>c.id==='siege')
+ if(!e.hunters){
+  e.hunters={}
+  for(const p of party.people)e.hunters[p.id]={ready:now+1.8+p.side*.84}
+ }
+ if(!e.target)return
+ for(const p of party.people){
+  const h=e.hunters[p.id]
+  if(h.ready>now||e.hp<=24)continue
+  const o=worldPose(party,p,world.w,t)
+  h.ready=now+5.8
+  if(!o||o.clip!=='idle'||distance(o,e)>=26)continue
   game.hit(e,{...o,id:friend.id,tool:'bow'},13,'cover',{x:e.x,y:e.y+1.45,z:e.z})
  }
 }
