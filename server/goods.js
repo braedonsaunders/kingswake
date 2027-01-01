@@ -229,7 +229,11 @@ export function syncStorage(world,saving=false){
  for(const p of saving?Object.values(world.people):world.active.values()){
   sync(p);sync(p,p.held,'heldLay');sync(p.ship)
   if(p.own)sync(p.own)
-  if(p.ship&&!p.mate)for(const key of roomKeys)for(const f of p.ship[key]||[])if(f.goods)sync(f)
+  // Transfers mark both lockers dirty, including changes to racked gear.
+  // Don't rebuild a weapon list for every coffer on every sailing tick.
+  if(p.ship&&!p.mate)for(const key of roomKeys)for(const f of p.ship[key]||[]){
+   if(f.goods&&(dirty.has(f.goods)||!seen.has(f.goods)))sync(f)
+  }
   const id=world.openChests.get(p.id)
   if(id&&(!(p.hp>0)||p.flight||p.travel?.swim||p.travel?.deck||p.travel?.row||!(v.vehicles?.[id]?trunkAccess(v,p,v.vehicles[id]):chestAccess(world.w,p,v.builds.find(b=>b.id===id)))))world.openChests.delete(p.id)
  }
