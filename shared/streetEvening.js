@@ -1,3 +1,4 @@
+import {smallTown,smallHours} from './smallHours.js'
 // Last calls and shift changes on the same clock as the market.
 // Keep partners together, and time a walk to finish at the homeward turn.
 const {hypot,atan2,round,sin,cos}=Math
@@ -39,8 +40,8 @@ function lastCall(list){
 // Work in local metres. A station belongs to one household and has an
 // actual walk to the nearest front door, both before and after the shift.
 export function* evening(d,{list,dress,path,doors,free,home}){
- if(!eveningTown(d))return
- lastCall(list)
+ if(!eveningTown(d)&&!smallTown(d))return
+ if(eveningTown(d))lastCall(list)
  const crown=d.port.id==='crown',used=list.filter(q=>!q.lane&&q.x!=null)
  function* post(scene,as,clip,thing,x,z,fx,fz,on,off){
   let spot
@@ -58,8 +59,9 @@ export function* evening(d,{list,dress,path,doors,free,home}){
   const a=atan2(spot.x-fx,spot.z-fz),size=children.has(as)?.62+list.length%4*.045:.96+list.length%6*.016
   const q={kind:'scene',as,scene,clip,thing,...spot,a,on,off,door,home:route,size,look:dress(as)}
   if(!thing&&(clip==='chat'||clip==='hear'))q.exchange=list.length*6.8
-  used.push(q);list.push(q)
+  used.push(q);list.push(q);return q
  }
+ const short=smallTown(d)?yield* smallHours(d,list,post):null
  if(crown){
   // A clerk takes petitions under the west arcade. Opposite, a lesson
   // on the arms above the gate. Leave the landing for the guard patrol.
@@ -119,20 +121,22 @@ export function* evening(d,{list,dress,path,doors,free,home}){
  }
  // Carry light along the unlit stretches between the square and the
  // two inns. Take a whole number of trips and end at the starting door.
- const lamps=crown?[[-30,-36,-30,-60],[30,-49,30,-24],[-3,-56,-3,-25],[3,-29,3,-63],[-10,-35,10,-46],[3,-18,-3,9]]:[[3,d.street,3,d.back],[-2,5,-2,d.street]]
+ const lamps=short||(crown?[[-30,-36,-30,-60],[30,-49,30,-24],[-3,-56,-3,-25],[3,-29,3,-63],[-10,-35,10,-46],[3,-18,-3,9]]:[[3,d.street,3,d.back],[-2,5,-2,d.street]])
  for(const [i,[x,z,u,v]] of lamps.entries()){
   const stop=(x,z)=>{const p=free.near(x,z,3);return p&&{x:p.i*.75,z:p.j*.75,a:atan2(x,z-d.street),act:'gaze'}}
   const a=stop(x,z),b=stop(u,v)
   if(!a||!b)continue
   const distance=p=>hypot(p.x-a.x,p.z-a.z),door=doors.reduce((a,b)=>distance(a)<distance(b)?a:b,doors[0]||home)
   const entry=yield* path(door,a),r=yield* path(a,b)
-  if(!entry||!r||r.length<5||r.length>hypot(u-x,v-z)*1.8)continue
+  if(!entry||!r||r.length<2||!short&&(r.length<5||r.length>hypot(u-x,v-z)*1.8))continue
   const back={points:r.points.slice().reverse(),run:r.run.map(n=>r.length-n).reverse(),length:r.length}
-  const speed=1.04+i*.041,walk=r.length/speed,stay=6+i,span=2*(walk+stay),on=1300+i*23
+  const speed=1.04+i*.041,walk=r.length/speed,stay=6+i,span=2*(walk+stay),on=short?round(1458-walk*.5-stay+i*2):1300+i*23
   const legs=[{at:a,r,from:0,walk,stay},{at:b,r:back,from:walk+stay,walk,stay}]
-  const as=i%2?'guard':'sailor'
-  list.push({kind:'walk',job:'round',thing:'lantern',as,look:dress(as),size:1,door,home:entry,legs,span,shift:-on,speed,side:0,on,off:on+round((2320-on)/span)*span})
+  const as=short?(d.port.id==='cairn'?i%2?'smith':'docker':'sailor'):i%2?'guard':'sailor'
+  const off=short?on+Math.max(1,Math.floor(((i?1570:2150)-on)/span))*span:on+round((2320-on)/span)*span
+  list.push({kind:'walk',job:'round',scene:short?'late boat':null,thing:'lantern',as,look:dress(as),size:1,door,home:entry,legs,span,shift:-on,speed,side:0,on,off})
  }
+ if(short)return
  // The last boats come in on one tide and go out on the next.
  const dock=crown?24:8,inn=d.lots.find(l=>l.use==='inn')
  for(const f of [-1,1]){

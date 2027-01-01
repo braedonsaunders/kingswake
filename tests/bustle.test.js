@@ -1,3 +1,4 @@
+import {smallTown} from '../shared/smallHours.js'
 import {atPost} from '../shared/attend.js'
 import {vendorsOf} from '../shared/citizens.js'
 import test from 'node:test'
@@ -60,7 +61,7 @@ test('children are called in before dusk, porters and anglers go home, the watch
    if(['lad','cub','lass'].includes(q.as))assert.equal(whereabouts(q,1380),null,p.id+' child at 20:00')
    if(q.job==='porter'||q.kind==='angler')assert.equal(whereabouts(q,1450),null,p.id+' after work')
    // Whoever lights the lamps is out until the last one burns.
-   if(!eveningTown(d)&&whereabouts(q,1580))assert.ok(q.kind==='lamps'||q.kind==='walk'&&q.job!=='porter',p.id+' '+q.kind)
+   if(!eveningTown(d)&&!smallTown(d)&&whereabouts(q,1580))assert.ok(q.kind==='lamps'||q.kind==='walk'&&q.job!=='porter',p.id+' '+q.kind)
   }
   const outside=day.who.filter(w=>{
    const q=day.at(w.k,1580)

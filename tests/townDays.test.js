@@ -1,3 +1,4 @@
+import {smallTown} from '../shared/smallHours.js'
 import test from 'node:test'
 import {eveningTown} from '../shared/streetEvening.js'
 import assert from 'node:assert/strict'
@@ -76,6 +77,8 @@ test('after curfew the shops shut, the cities keep a late shift and villages go 
    if(eveningTown(d)){
     const supper=t%2400===1580
     assert.ok(out>=(supper?24:6)&&out<=(supper?90:26),d.port.id+' at '+t+' has '+out)
+   }else if(smallTown(d)){
+    assert.ok(out>=2&&out<=(t%2400===1580?10:6),d.port.id+' has '+out+' at '+t)
    }else assert.ok(out<=3,d.port.id)
    assert.ok(!c.some(q=>q.kind==='angler'&&whereabouts(q,t)))
    assert.ok(r.who.some(q=>q.kind==='guard'&&r.at(q.k,t)))
@@ -207,6 +210,39 @@ test('capital trades have their own work, reachable on foot with the load they c
     if(!p)continue
     const at=d.world(p.x,p.z)
     assert.ok(!d.blocked(at.x,at.z)&&d.level(p.x,p.z)>.6,id+' '+q.as+' at '+p.x+','+p.z)
+   }
+  }
+ }
+})
+
+test('small harbours keep local hours and walk their trades home',()=>{
+ const trades={veil:'rush market',white:'choir',cairn:'pay book'}
+ for(const d of towns.filter(smallTown)){
+  const id=d.port.id,list=crowd(d),r=rounds(d)
+  const outside=t=>list.filter(q=>whereabouts(q,t)).length+r.who.filter(q=>r.at(q.k,t)).length
+  for(let t=60;t<=1220;t+=10){
+   const n=outside(t)
+   assert.ok(n>=40&&n<=120,id+' at '+t+' with '+n)
+  }
+  assert.ok(Math.abs(outside(1458)-outside(580)/3)<9,id)
+  for(const t of [1790,1900,2100])assert.ok(outside(t)>=3&&outside(t)<=9,id)
+  const hands=list.filter(q=>q.scene===trades[id])
+  assert.ok(hands.filter(q=>whereabouts(q,1458)).length>=4,id)
+  if(id==='white'){
+   assert.deepEqual(new Set(hands.map(q=>q.verse)),new Set([0,1]))
+   assert.ok(hands.every(q=>q.people==='gral'&&q.z>3))
+   for(const t of [1458,1464])assert.ok(hands.some(q=>whereabouts(q,t).clip==='sing'))
+  }
+  if(id==='cairn')assert.ok(list.filter(q=>q.job==='round'&&whereabouts(q,1458)?.walking).length>=3)
+  for(const q of list.filter(q=>hands.includes(q)||q.job==='round'||q.scene==='shore light')){
+   let last
+   for(let t=q.on-q.home.length/1.15;t<q.off+q.home.length/1.15;t+=.25){
+    const a=whereabouts(q,t)
+    if(!a)continue
+    const w=d.world(a.x,a.z)
+    assert.ok(!d.blocked(w.x,w.z)&&d.level(a.x,a.z)>.6,id+' '+q.scene+' at '+t)
+    if(last)assert.ok(Math.hypot(last.x-a.x,last.z-a.z)<.6,id+' '+q.scene+' jumps at '+t)
+    last=a
    }
   }
  }

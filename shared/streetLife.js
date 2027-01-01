@@ -334,6 +334,11 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   for(const q of list)if(!q.lane&&(q.scene==='gossip'||q.scene==='dice')&&q.clip!=='sit'&&!q.thing)
    q.exchange=turn++*6.8
  }
+ // Errands across the square. Leave both members of a pair free
+ // to talk, with no parcel between them.
+ for(const [i,q] of list.entries())if(q.job==='stroll'&&!q.thing&&q.off<DAY){
+  q.thing=['books',null,'seed',null,'handbasket',null,null][i%7]
+ }
  yield* evening(d,{list,dress,path,doors,free,home})
  return {list,goods,bodies,pots}
 }
@@ -353,7 +358,9 @@ const along=(r,run)=>{
  const f=min(1,max(0,(run-at[i-1])/max(.001,at[i]-at[i-1]))),[ax,az]=points[i-1],[bx,bz]=points[i]
  return {x:ax+(bx-ax)*f,z:az+(bz-az)*f,a:atan2(ax-bx,az-bz)}
 }
-const loads={crate:['crate','crate'],sack:['sling','sack'],barrow:['barrow','wheelbarrow'],pail:['pail','bucket'],log:['shoulder','log']}
+const loads={
+ fish:['crate','fishbasket'],rushes:['crate','bolts'],basket:['crate','basket'],timber:['shoulder','plank'],
+ crate:['crate','crate'],sack:['sling','sack'],barrow:['barrow','wheelbarrow'],pail:['pail','bucket'],log:['shoulder','log']}
 // Three turns of the crank down and back up. The bail swings out to
 // the carrier, who walks home at a measured pace with a full pail.
 function fetchWater(q,hour){
@@ -375,7 +382,7 @@ export function whereabouts(q,time){
  if(q.kind==='lamps')return onRounds(q,hour)
  if(q.kind==='wright')return hour>35&&hour<1450?{x:q.x,z:q.z,a:q.a,clip:'caulk',run:hour,thing:'mallet'}:null
  if(q.sky&&weatherAt(time,q.sky.x,q.sky.z).rain>.15)return null
- if(q.kind==='walk'&&hour<=q.off&&(!q.delivery&&q.job!=='round'||hour>=q.on)){
+ if(q.kind==='walk'&&hour<=q.off&&(!q.roundTrip&&!q.delivery&&q.job!=='round'||hour>=q.on)){
   if(hour<q.on)return null
   const t=(((q.off>DAY?time:hour)+q.shift)%q.span+q.span)%q.span;let i=q.legs.length-1;while(i&&q.legs[i].from>t)i--
   const l=q.legs[i],s=t-l.from,out=i%2===0,cart=q.load==='barrow',[gait,thing]=q.job==='porter'&&(out||cart)?loads[q.load]:['walk',q.thing]
@@ -423,6 +430,10 @@ export function whereabouts(q,time){
  if(hour<q.on&&q.home){const run=(hour-q.on+walk)*1.15,p=along(q.home,run);return {...p,clip:'walk',run,thing:null,walking:true}}
  if(hour>q.off&&q.home){const run=(hour-q.off)*1.15,p=along(q.home,q.home.length-run);return {x:p.x,z:p.z,a:p.a+PI,clip:'walk',run,thing:null,walking:true}}
  if(q.kind==='champ'){const s=(time+q.x)%19;return {x:q.x,z:q.z,a:q.a+.5*sin(time*.23),clip:s<3?'cheer':s<11?'idle':s<14?'wave':'gaze',run:s,thing:null}}
+ if(q.verse!=null){
+  const beat=(time+q.verse*6)%12
+  return {x:q.x,z:q.z,a:q.a,clip:beat<7.5?'sing':'gaze',run:beat,thing:null}
+ }
  if(q.clip==='ahoy'){
   const run=(hour-q.on)%31
   return {x:q.x,z:q.z,a:q.a+.23*sin(run*2*PI/31),clip:run<4.8?'ahoy':'gaze',run,thing:null}
