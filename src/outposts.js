@@ -181,6 +181,7 @@ export function makeOutposts(scene,chart){
  }
  function update(g,camera,enclosed=false){
   const seen=new Set()
+  let until=0
   for(const b of g.w.province.builds){
    const mine=Number.isFinite(b.mine)
    if(enclosed&&!mine)continue
@@ -192,7 +193,18 @@ export function makeOutposts(scene,chart){
    if(b.fit&&fits.get(b.id)?.[0]!==b.fit)fits.set(b.id,[b.fit,JSON.stringify(b.fit)])
    const cut=b.fit&&fits.get(b.id)[1]
    const builders=buildersOf(g.w.province,b)
-   if(!obj||obj.userData.builders!==builders||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.base!==b.baseDepth||obj.userData.fit!==cut||obj.userData.custom!==custom){
+   // Stream the view of a new town and refit an existing one over several
+   // frames. Keep the old drawing live until its replacement is ready.
+   let redraw=!obj||obj.userData.builders!==builders
+   if(redraw&&!mine&&b.done){
+    const now=performance.now()
+    if(!until)until=now+3
+    else if(now>until&&Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>10){
+     if(!obj)continue
+     redraw=false
+    }
+   }
+   if(redraw||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.base!==b.baseDepth||obj.userData.fit!==cut||obj.userData.custom!==custom){
     if(obj){obj.userData.doors?.removeFromParent();field.remove(b.id,g.clock*1000);disposeBuild(obj)}
     obj=structure({...b,builders},(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
     // Keep the lantern below a gallery ceiling, level with the rock light.

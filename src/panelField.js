@@ -16,7 +16,7 @@ export function panelField(scene){
  function add(id,obj,now){
   const {x,z}=obj.position,i=Math.floor(x/size),j=Math.floor(z/size),key=i+','+j
   let c=cells.get(key)
-  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,goods:null,fire:null,due:0,dirty:false})
+  if(!c)cells.set(key,c={x:(i+.5)*size,z:(j+.5)*size,bays:new Map(),meshes:[],group:null,goods:null,fire:null,changed:0,added:0,dirty:false})
   obj.updateMatrixWorld(true)
   const parts=[],live=new T.Group(),pins=[],goods=[],fires=[],skip=new Set()
   obj.traverse(m=>{
@@ -65,7 +65,7 @@ export function panelField(scene){
   }
   if(live.children.length){live.matrixAutoUpdate=false;live.matrixWorldAutoUpdate=false;live.updateMatrixWorld(true);scene.add(live)}
   c.bays.set(id,{obj,parts,pins,goods,fires,live:live.children.length?live:null,baked:false});home.set(id,c)
-  scene.add(obj);c.dirty=true;c.due=now+rest
+  scene.add(obj);c.dirty=true;c.added++;c.changed=now
  }
  // Take a bay out of the drawing without laying the rest again.
  function strike(c,id,back){
@@ -95,7 +95,7 @@ export function panelField(scene){
   }
   for(const m of o.fires)if(m.userData.localGeometry)m.geometry.dispose()
   o.obj.removeFromParent();if(o.live){o.live.traverse(m=>{if(m.release&&m.name==='Goods'&&!m.isGoods)m.release();if(m.userData.localGeometry)m.geometry.dispose()});o.live.removeFromParent()}
-  c.bays.delete(id);home.delete(id);c.dirty=true;c.due=now+rest
+  c.bays.delete(id);home.delete(id);c.dirty=true;c.changed=now
  }
  function clear(c){c.goods?.release?.();c.goods=null;c.fire?.mesh.geometry.dispose();c.fire=null;for(const q of c.meshes)q.mesh.geometry.dispose();c.group?.removeFromParent();c.meshes=[];c.group=null}
  function bake(c){
@@ -111,7 +111,7 @@ export function panelField(scene){
    }
    for(const m of o.fires)allFires.push({m,id})
   }
-  clear(c);c.dirty=false
+  clear(c);c.dirty=false;c.added=0
   if(!c.bays.size){for(const [k,v] of cells)if(v===c)cells.delete(k);return}
   c.group=new T.Group();c.group.position.set(c.x,0,c.z);c.group.name='House cell'
   const cast=[]
@@ -245,7 +245,10 @@ export function panelField(scene){
     if(q.fine)q.mesh.visible=d<near
     else if(q.shade)q.mesh.castShadow=d<240
    }
-   if(c.dirty&&now>c.due&&d<best&&!c.bays.has(out)){best=d;next=c}
+   // A whole street came into view or changed hands. Merge it as soon
+   // as the stream pauses. Keep the grace period for an individual edit.
+   const ready=now-c.changed>(c.added>=4?0:rest)
+   if(c.dirty&&ready&&d<best&&!c.bays.has(out)){best=d;next=c}
   }
   // One stretch at a time, so that nobody sees the work.
   if(next)bake(next)
