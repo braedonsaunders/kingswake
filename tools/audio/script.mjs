@@ -1,3 +1,4 @@
+import {order as tide,quests as lessons} from '../../shared/orders/tidecallers.js'
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
@@ -748,6 +749,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
@@ -877,6 +879,28 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ // Rank lines and lessons belong to the resident speaking. Read stage
+ // directions in the teller's voice, including the saved alternatives.
+ function lessonLine(ref,key,text){
+  if(!text)return
+  if(!ref)return tell('tide.'+key,text,n)
+  const [site,id]=ref.split('.'),name=sites.find(s=>s.id===site).settle.people.find(p=>p.id===id).name
+  const parts=text.split('\n\n'),aside=parts.length===3
+  const aloud=aside?'“'+parts[0]+'” '+parts[1]+' “'+parts[2]+'”':text
+  add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
+ }
+ for(const [ref,lines] of Object.entries(tide.greetings))lines.forEach((text,i)=>lessonLine(ref,'rank'+i,text))
+ for(const job of lessons){
+  const key=job.id.slice(5)
+  lessonLine(job.giver,key+'-offer',job.offer)
+  for(const [i,step] of job.steps.entries()){
+   if(step.memory){
+    for(const [end,line] of Object.entries(step.memory))if(end!=='id')lessonLine(step.who,key+'-'+i+'-'+end,line+'\n\n'+step.text)
+   }else lessonLine(step.who,key+'-'+i,step.text)
+   step.options?.forEach((o,j)=>lessonLine(null,key+'-'+i+'-'+j,o.after))
+  }
+  lessonLine(null,key+'-after',job.after)
+ }
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.
  for(const [town,row] of Object.entries(trades))for(const i of row.keys()){

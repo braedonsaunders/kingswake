@@ -25,8 +25,8 @@ export const spells={
 }
 export const practised=p=>(p.skills?.magic||0)>=75
 export function casting(p,key,focus=p.focus){
- const a=spells[key],f=focusPower(focus?{tool:focus,gear:p.gear}:p)
- return {focus:f.kind,tier:f.tier,cost:Math.ceil(a.cost*f.thrift),force:Math.round(a.force*f.power*(1+cloakPower(p).power))}
+ const a=spellBook[key],f=focusPower(focus?{tool:focus,gear:p.gear}:p)
+ return {focus:f.kind,tier:f.tier,cost:Math.ceil(a.cost*f.thrift),force:Math.round(a.force*f.power*(key==='mend'?1:1+forceGrade(p.skills?.magic)/100)*(1+cloakPower(p).power))}
 }
 export function flight(f,time){
  const age=Math.min(f.life,Math.max(0,time-f.start)),{pos,v}=f
@@ -45,4 +45,26 @@ export function casterOf(e){
  if(e.den==='icewight')return walker
  const c=teachers[e.group]
  if(c&&c.index===e.index)return c
+}
+
+// The first five remain the Cut's whole gift. A teacher lends just the
+// current movement, at the practice ledge, until the lesson is finished.
+export const forms={
+ borrow:{...spell('Borrowed Light',16,.6,0,22,0,0xffda81,'M4 19 V9 A8 8 0 0 1 20 9 V19 Z M9 15 L12 7 15 15 Z'),tier:2,job:'tide.wash',step:0,x:-12006,z:-912},
+ sound:{...spell('Sounding',12,.5,0,26,0,0x72ecff,'M3 7 Q12 12 21 7 M3 13 Q12 18 21 13 M12 2 V22 M8 18 L12 22 16 18'),job:'tide.wick',step:2,x:-16249,z:-2032},
+ relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,x:-12004,z:-919}
+}
+export const spellBook={...spells,...forms}
+export function learned(p,key){
+ if(Object.hasOwn(spells,key))return true
+ if(!Object.hasOwn(forms,key))return false
+ const a=forms[key],q=p.travel,s=p.jobs?.open?.[a.job]?.s
+ return !!p.jobs?.done?.[a.job]||!!(q&&(s===a.step||key==='relief'&&s===3)&&Math.hypot(q.x-a.x,q.z-a.z)<9)
+}
+export const purpose={fire:'Burn on impact',frost:'Slow their advance',bolt:'Chain through water',light:'Light the way',mend:'Heal a friend',borrow:'Hold a shadow',sound:'Find climbing ledges',relief:'Take their burden'}
+export const grades=[25,75,150]
+const forceGrade=n=>grades.filter(x=>n>=x).length*10
+export function forceLine(n){
+ const next=grades.find(x=>x>n)
+ return '+'+forceGrade(n)+'% force'+(next?' · Next '+next:'')
 }
