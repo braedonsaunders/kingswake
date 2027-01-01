@@ -199,7 +199,7 @@ export function house(b,p,l,stage){
     m.box('granite',deep,x,base,.174,.74,.87-base,.61)
    }
   }
-  if(stage===2&&(!outer||!i))weed(m,len*(.22*sin(seed+i)),h-.12,.215,len*.49,1.87,seed+i)
+  if(stage===2&&(!outer||!i))weed(m,len*(.22*sin(seed+i)),h-.12,.215,len*.49,min(1.87,h-2.46),seed+i)
   if(outer&&i&&(stage===2||i!==2))continue
   for(let j=0;j<floors;j++)for(let a=0;a<n;a++){
    const k=seed+17*i+7*j+5*a,x=(a+.5-n/2)*step,y=j?first+(j-1)*fh:0

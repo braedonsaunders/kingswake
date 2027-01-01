@@ -290,10 +290,10 @@ export function gate(b,p,l,stage){
    b.beam('oak',tar,[f*(k+.42),3.87,1.4],[f*(k+.42),3.87,2.92],.2)
    float(b,f*(k+.42),3.78,2.71,.46)
    weed(b,x,3.14,1.93,W,1.14,5+f)
-  }else if(stage===2&&f<0)anchor(b.at(x,0,1.94),1.48)
+  }else if(stage===2&&f<0)anchor(b.at(x-.28,0,1.94),min(1.48,W*.61))
  }
  walk(b.at(0,h-.67,.77),opening+1.33,0,.71,stage)
- bells(b.at(0,h-.42,1.87),opening+1,.94,3,stage)
+ bells(b.at(0,h-.42,1.87),opening+1,h<7?.38:.94,3,stage)
 }
 
 export function monument(b,p,l,stage){
