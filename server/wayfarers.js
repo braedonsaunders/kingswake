@@ -135,6 +135,10 @@ export function tickBridges(world){
   keepers.set(world,keep)
   setBridges(w,{})
  }
+ // Traffic and the navy can advance together or separately. Run the
+ // keeper once at this instant, before the first of them moves.
+ if(keep.time===now)return
+ keep.time=now
  const motors=bridgeStates(w)
  for(const k of keep)k.eta=Infinity
  function vessel(s){
@@ -146,7 +150,13 @@ export function tickBridges(world){
    k.eta=min(k.eta,passage(o,s,h,airDraft(h)))
   }
  }
- for(const [,s] of shipsOf(world))vessel(s)
+ for(const [,s] of shipsOf(world)){
+  vessel(s)
+  const calls=world.deliveries?.[s.uid]?.calls
+  if(calls)for(const c of calls)if(now<=c.until)for(const k of keep){
+   if(k.o.id===c.id)k.eta=min(k.eta,max(0,c.at-now))
+  }
+ }
  for(const s of w.fleet?.enemies||[])vessel(s)
  for(const k of keep){
   const {o}=k,id=o.id,m=motors[id]

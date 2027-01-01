@@ -200,14 +200,14 @@ test('a puddle fades up the slope before it reaches the rim',()=>{
  g.dispose()
 })
 
-test('the cart road out of Still Water has a packed centre and two graded shoulders',()=>{
+test('the lane south of Still Water has a packed centre and two graded shoulders',()=>{
  loadAtlas()
  const r=roadMap()
- r.update(-34149,4669)
+ r.update(-34559,7233)
  const map=r.uniforms.roadbed.value,{data,width}=map.image
- // Walk north to south across a straight run by the lake.
+ // Walk north to south across the lane. Red is the packed fraction in RGBA.
  const levels=[]
- for(let i=-18;i<=18;i++)levels.push(data[((width/2+i)*width+width/2)*2])
+ for(let i=-18;i<=18;i++)levels.push(data[((width/2+i)*width+width/2)*4])
  const slope=a=>a.filter(t=>t>0&&t<255).length
  assert.equal(levels[0],0)
  assert.equal(levels.at(-1),0)
