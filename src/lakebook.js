@@ -76,7 +76,7 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 // over the left edge of it for as long as somebody is reading.
 import {gifts} from '../shared/greatBeasts.js'
 export function makeLakebook(g,{modal,resume,note,chart}){
- let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
+ let tab='places',drawer=false,tools,chosen=null,hover=null,pointed=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
  const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
  let last='',check=0,query='',answers=[],friendAt=0
@@ -357,7 +357,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const changed=tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
   // How wide the paper is only shows once it has been drawn.
   if(home){const to=typeof home==="object"?home:me;home=false;Object.assign(m,over(to,m.zoom))}
-  if((changed||peeking&&shown!==peeking)&&(!drag||shown||chosen))card(canvas)
+  // Pointing at nothing, or away from the paper, puts the card away as well.
+  if((changed||peeking&&shown!==peeking||hover!==pointed)&&(!drag||shown||chosen)){pointed=hover;card(canvas)}
   prompts(canvas)
  }
  // The named thing under a point of the glass, if there is one.
