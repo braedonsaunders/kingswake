@@ -21,11 +21,11 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
 })
 
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
-function streets(d){
+function streets(d,end=d.high-4){
  const queue=[[0,4]],seen=new Set(),points=[]
  for(let i=0;i<queue.length;i++){
   const [x,z,y]=queue[i],key=x*4096+z
-  if(seen.has(key)||!d.paved(x,z)||z<d.high-4||z>12)continue
+  if(seen.has(key)||!d.paved(x,z)||z<end||z>12)continue
   const level=d.level(x,z)
   if(Math.abs(level-y)>.55)continue
   seen.add(key)
@@ -88,4 +88,56 @@ test('an old lake clears new walls once, including carried riders and loot',()=>
  assert.equal(land.piles[0].goods.wood,8)
  assert.equal(after.save().towns.cairn[2],revision('cairn'))
  assert.deepEqual(new World(after.save()).people.reed.travel,after.people.reed.travel)
+})
+
+test('the High-Anchor back ways reach the open rooms, work places and guard muster',()=>{
+ const d=towns.find(d=>d.port.id==='crown'),reach=streets(d,-97)
+ const houses=d.lots.filter(p=>p.dwelling)
+ assert.equal(houses.length,4)
+ for(const p of houses){
+  assert.ok(reach(p.x,p.z,.45))
+  for(const side of [-1,1])assert.ok(reach(p.x+side*3.4,p.z+2.8,.5))
+  for(let z=p.z;z<p.z+p.d/2+1.2;z+=.12){
+   const q=d.world(p.x,z)
+   assert.equal(d.runner(q.x,q.z),false)
+  }
+ }
+ for(const x of [-30.33,30.33])for(let z=-24;z>-62;z-=.25)assert.ok(reach(x,z,.51),x+' '+z)
+ for(const [x,z] of [[-10.1,-48.4],[-10.4,-39],[10.5,-41],[-9,-43.6],[8.8,-45],[-11.6,-18.3],[12,-10],[-30,-91],[22,-91],[10,-92]]){
+  assert.ok(reach(x,z,.55),x+' '+z)
+ }
+ for(const p of d.lots)if(p.type==='stall'||p.type==='house'&&p.use!=='outskirts'){
+  const n=p.d/2+.84
+  assert.ok(reach(p.x+sin(p.a)*n,p.z+cos(p.a)*n),p.type+' '+p.x+' '+p.z)
+ }
+})
+
+test('two old High-Anchor saves keep people, goods and bearings after the yard opens',()=>{
+ const d=towns.find(d=>d.port.id==='crown')
+ for(const [work,old] of [['weigh',0],['arms',3]]){
+  const l=d.lots.find(p=>p.work===work),[u,v]=l.solids[0]
+  const w=new World(),p=w.add('reed','Reed'),at={...d.world(l.x+u,l.z+v),y:l.y,yaw:1.25,steps:0}
+  assert.ok(d.blocked(at.x,at.z))
+  p.travel={...at};p.district='crown'
+  p.waypoint=d.world(0,-31)
+  w.w.province.piles.push({...at,id:99,goods:{wood:8}})
+  const lake=JSON.parse(JSON.stringify(w.save()))
+  if(old)lake.towns.crown[2]=old
+  else lake.towns.crown.length=2
+  const next=new World(lake)
+  next.add('reed','Reed')
+  const start=next.w.time
+  for(const o of [next.people.reed.travel,next.w.province.piles[0]]){
+   assert.ok(!d.blocked(o.x,o.z))
+   assert.ok(hypot(o.x-at.x,o.z-at.z)<4)
+  }
+  assert.deepEqual(next.people.reed.waypoint,p.waypoint)
+  assert.equal(next.people.reed.travel.yaw,1.25)
+  assert.equal(next.w.province.piles[0].goods.wood,8)
+  for(let i=0;i<1200;i++)next.tick()
+  const saved=next.save()
+  assert.notEqual(next.w.time,start)
+  assert.equal(saved.towns.crown[2],revision('crown'))
+  assert.deepEqual(new World(saved).people.reed.travel,next.people.reed.travel)
+ }
 })
