@@ -9,7 +9,7 @@ import {streetPlan,whereabouts} from '../shared/streetLife.js'
 const DAY=2400
 import * as T from 'three'
 import {hourOf} from '../shared/attend.js'
-import {outfit} from './wardrobe.js'
+import {outfit,household,localDress} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {women,glow} from './throng.js'
 import {burning} from './flames.js'
@@ -145,7 +145,7 @@ export function makeBustle(site,throng,share=1){
    const {q,key}=h,duty=q.kind==='lamps'||q.kind==='wright',stamp=g?.w?.province?.successors?.[key]
    if(g?.w&&!(g.clock<h.answer?.end)&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
    if(stamp&&stamp!==h.stamp){
-    h.who.leave();h.stamp=stamp;h.who=citizen(q,outfit(q.as,seeded(stamp)));h.who.street=true
+    h.who.leave();h.stamp=stamp;h.who=citizen(q,outfit(q.as,seeded(stamp),q.look.people));h.who.street=true
    }
    h.who.shotId=key
    h.held=stopped(g?.w?.province?.justice,key,time)
@@ -221,7 +221,14 @@ export function makeBustle(site,throng,share=1){
   dispose(){doors.dispose();for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
-export function survey(d){return streetPlan(d,{outfit,size,high})}
+export function* survey(d){
+ const plan=yield* streetPlan(d,{outfit,size,high})
+ for(const [i,q] of plan.list.entries()){
+  const [x,z]=q.home?.points?.[0]||q.route?.points?.[0]||[q.x||0,q.z||0]
+  q.look=localDress(q.as,q.look,household(d,q.door||{x,z},i))
+ }
+ return plan
+}
 // The inn door yields from either side. Anyone stepping up to it can
 // still get in, even with a room full of frightened customers.
 let refugeWood,refugeIron

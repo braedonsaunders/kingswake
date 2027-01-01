@@ -12,6 +12,7 @@ import {join} from './webgpu/livingCrowd.js'
 // a hundred of them cost about what three used to. Whoever comes within a few
 // steps of the player is swapped for the real thing, in the same clothes and in
 // the same middle of the same movement.
+import {peoples} from '../shared/peoples.js'
 import {child} from '../shared/citizens.js'
 import {logShape,plankShape,timberSkin} from './logSkin.js'
 import {plumb} from './plumb.js'
@@ -415,16 +416,19 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // suits share one cut per trade, so vary the frame beneath it too.
   const breadth=size*(1+(look.shape?.[1]||0)*.082)
   const q={kind,look,plainLook:look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const {height=1,width=1}=peoples[look.people]||{}
+  q.height=height;q.width=width
+  const uniform=l=>{
+   const wear=dress(l.wear)
+   return {key:'/'+(look.people||'human')+'/'+wear.join(','),cut:tailored({...together(kind,q.style,look.people),wear}),wear}
+  }
+  const own=q.uniform=look.people&&look.people!=='human'?uniform({...look,wear:look.wear||styleOf(kind,look)}):null
   const originalHat=hat
   q.setArmour=(sig,p)=>{
    if((q.suit||'')===sig)return
    drop(q);q.cloth=null;q.suit=sig;q.equipment=sig?p:null
    q.look=sig?clad({...look,wear:look.wear||styleOf(kind,look)},p):look
-   q.plateBatch=null;q.uniform=null
-   if(sig){
-    const wear=dress(q.look.wear)
-    q.uniform={key:'/'+wear.join(','),cut:tailored({...together(kind,q.style),wear}),wear}
-   }
+   q.plateBatch=null;q.uniform=sig?uniform(q.look):own
    q.colour=packed(kind,q.look)
    q.helmet=!!wornOf(p,'head')
    q.hat=q.helmet?q.look.hat:automatic?(worn<0?null:hatFor(kind,look,worn)):originalHat
@@ -469,9 +473,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
-   q.x=q.bx=x;q.y=y;q.z=q.bz=z;q.a=a;q.run=run;q.shown=true
+   const seated=clip==='sit'||clip==='dine'||clip==='dangle'||clip==='row'
+   q.x=q.bx=x;q.y=y+(seated?.43*(1-height)*size:0);q.z=q.bz=z;q.a=a;q.run=run;q.shown=true
   }
-  q.prepared=()=>q.shown&&(doubles.has(q)||cutOf(kind,q.style).ready&&headsReady()&&placeOf(kind).knows.has('walk'))
+  q.prepared=()=>q.shown&&(doubles.has(q)||(q.uniform?.cut||cutOf(kind,q.style)).ready&&headsReady()&&placeOf(kind).knows.has('walk'))
   q.ready=()=>q.shown&&submitted(doubles.get(q)?.man.group.children[0]||q)
   q.hide=()=>{if(speaking(q))q.waitHide=true;else q.shown=false}
   // Good day to you too. manner: how such people answer; smile: how gladly.
@@ -481,7 +486,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved,undefined,off)};return q.waved
   }
   q.leave=()=>{if(!disposed&&speaking(q)){q.waitLeave=true;return}people.delete(q);q.cloth=null;drop(q);if(q.taper){q.taper.removeFromParent();q.taper.geometry.dispose()}}
-  people.add(q);placeOf(kind);cutOf(kind,q.style);return q
+  people.add(q);placeOf(kind);if(!own)cutOf(kind,q.style);return q
  }
  const speaking=q=>q.reply>0||aside.with?.(q)
  function drop(q){const d=doubles.get(q);if(!d)return;q.fitKit?.(d.man,true);if(q.suit){d.man.fittings({});mountArmour(d.man,null)}doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
@@ -537,9 +542,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const glance=notice*(.66+.34*sin(t*1.8+q.offset*3))
    d.glance=(d.fresh?0:d.glance||0)+(glance-(d.fresh?0:d.glance||0))*(1-Math.exp(-dt*6))
    d.bones.head.rotation.y+=max(-.62,min(.62,angle))*d.glance
-   d.bones.head.rotation.x+=max(-.24,min(.24,(spot.y-q.y-1.65*q.size)/max(.6,q.far)))*d.glance
+   d.bones.head.rotation.x+=max(-.24,min(.24,(spot.y-q.y-1.65*q.size*q.height)/max(.6,q.far)))*d.glance
   }
-  if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size,spot.z-q.z,q.a))q.regard=null
+  if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size*q.height,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
@@ -689,7 +694,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    // Allow for the eye height when catching the edge of the 12 m circle.
    if(update.hurry&&q.far<13){
     placeOf(q.kind).cut.prioritise?.()
-    cutOf(q.kind,q.style).prioritise?.()
+    const cut=q.uniform?.cut||cutOf(q.kind,q.style);cut.prioritise?.()
    }
    if(!q.speaking||!doubles.has(q))q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
@@ -744,7 +749,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<q.fine?1:2,q.uniform)||body(q.kind,q.style,2,q.uniform),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
-   here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth,q.size,q.breadth));here.setPosition(q.x,q.y,q.z)
+   here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth*q.width,q.size*q.height,q.breadth*q.width));here.setPosition(q.x,q.y,q.z)
    if(q.shot){
     const hit=q.shot,u=max(.01,t-hit.time)/.065,k=hit.ball*u*Math.exp(1-u)
     const x=hit.x*cos(q.a)-hit.z*sin(q.a),z=hit.x*sin(q.a)+hit.z*cos(q.a)
