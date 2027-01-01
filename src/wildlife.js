@@ -400,7 +400,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     const look=o=>{if(!o)return;const d=hypot(o.x-x,o.z-z);if(d<gap){gap=d;foe=o}}
     let closest
     for(const player of g.players){
-     if(awake(player,'beastward',w))continue
+     if(player.guards?.beasts>0||awake(player,'beastward',w))continue
      const prev=foe
      look(player.travel||(player.ship?.active&&player.ship))
      if(foe!==prev)closest=player

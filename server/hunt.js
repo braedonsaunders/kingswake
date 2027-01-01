@@ -126,7 +126,10 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(e.hp&&!s.warn)e.hurt=now+lame
  if(dens[e.den]?.mark){
   e.angry=now+45;e.enemy=p.id
-  if(!e.hp)for(const id of hitBy(e))game.msg('The little ones are trying to stand the tree back up.','fall',id)
+  if(!e.hp){
+   for(const o of Object.values(game.hunt.animals))if(o.kind==='entling'&&distance(e,o)<52)o.mourn={x:e.x,z:e.z,until:now+45}
+   for(const id of hitBy(e))game.msg('The little ones are trying to stand the tree back up.','fall',id)
+  }
  }
  if(!e.hp){
   calm(e);e.fell=now
@@ -146,8 +149,8 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(e.den){
   if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry}
   if(e.hp&&!e.target&&e.kind!=='entling'){
-   if(dens[e.den].wood)e.next=now+.5
-   else{e.target=p.id;e.next=now+.5}
+   if(!dens[e.den].wood)e.target=p.id
+   e.next=now+.5
   }
   return
  }

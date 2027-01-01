@@ -30,8 +30,7 @@ import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
-import {dens} from '../shared/greatBeasts.js'
-import {awake} from '../shared/greatBeasts.js'
+import {dens,awake} from '../shared/greatBeasts.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -288,7 +287,7 @@ function strike(game,cut){
       continue
     }
     // Do not sweep up a hare with a cut aimed at a swordsman.
-    if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+bodyHeight(e)*.72-p.y-1.61,d))>.48))continue
+    if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+min(1.72,bodyHeight(e)*.72)-p.y-1.61,d))>.48))continue
     if(weapon==='spear'&&front<.81)continue
     if(pointed&&front<.84)continue
     if(bash&&front<.56)continue
@@ -535,6 +534,7 @@ function advance(game,shot){
   emit(game,'stick',{shot:id,at:stop||hit||b,ground:!!stop})
   if(shot.arrow==='firearrow'&&!source.deck&&!victim?.deck){
     const at=stop||hit||b,y=game.t.height(at.x,at.z)
+    if(!stop&&hit&&victim?.kind==='quarrywarden')victim.dry=w.time+16
     if(y>0&&at.y-y<3)onFire(game,{...at,y},source.id)
   }
   if(!hit||stop)return false

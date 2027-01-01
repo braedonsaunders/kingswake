@@ -21,7 +21,7 @@ function wake(game,den,i){
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:a.scale||1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
  if(a.wood){e.yaw=Math.PI/2;e.sit=!a.mark&&kind!=='entling'}
- if(a===cut&&!game.w.denWounds?.[id])game.w.quarry={blocks:[]}
+ if(a===cut&&(!game.w.quarry||game.w.quarry.spent))game.w.quarry={blocks:[]}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
@@ -58,6 +58,7 @@ export function surveyDens(game,players){
 export function bloodKill(game,e,p){
  const {world,w}=game,den=dens[e.den],key=den.gift
  if(!key)return
+ if(den===cut)w.quarry.spent=true
  if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
  if(who)for(const ally of beside(world,who,55,e))ids.add(ally.id)
@@ -243,7 +244,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  }
  if(e.open>now||e.swung+.45>now)return
  if(!e.target){
-  if(d>s.warn||e.index&&!chief.target)return
+  if(d>s.warn&&!(home.wood&&e.flash>now)||e.index&&!chief.target)return
   e.warn=now+(e.index?1.75:1.45)
   e.wait=now
   if(!e.index)game.msg(home.hint,'',p.id)
@@ -283,7 +284,10 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(home===cut){
   const q=game.w.quarry
   const collapse=!q.fell&&(e.stage||q.blocks.length>=2)
-  const throwing=d>5&&!q.fell&&q.blocks.length<5
+  // Leave the cliff to round a block. Only retreat to pull a stone
+  // while the hunter is visible from the lip.
+  const throwing=d>5&&d<attacks.heave.reach&&!q.fell&&q.blocks.length<5&&
+   refs.visible(game,{...e,x:home.x,z:home.z,y:game.t.height(home.x,home.z)},p)
   if((collapse||throwing)&&distance(e,home)>1.48&&d>4){
    return stride(game,e,heading(e,home),.165)
   }
@@ -296,6 +300,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  }
  wounded(chief,p.id)
  if(move!=='rockfall')e.yaw=a
+ delete e.aim
  e.move=move;e.beat++
  e.launch=now+m.wind
  e.duration=m.wind+(m.speed?max(0,d-m.reach)/m.speed:0)
@@ -338,6 +343,13 @@ function moveStone(game,e,p,players,refs,finish){
 function curious(game,e,players,home,stride){
  const now=game.w.time,p=focus(e,players,home)
  e.target=0
+ if(e.mourn?.until>now){
+  e.yaw=heading(e,e.mourn)
+  if(distance(e,e.mourn)>1.24)stride(game,e,e.yaw,.21)
+  else e.sit=true
+  return
+ }
+ e.sit=false
  if(!p||distance(e,home)>home.r){
   if(distance(e,home)>2)stride(game,e,heading(e,home),.26)
   return
