@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {snapper} from '../shared/skiffs.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
@@ -101,9 +102,9 @@ export function skiffAction(world,p,a){
 }
 // The oarsman says where she is, and no faster than two arms could do it.
 function oars(world,p,a){
- if(armedAtOars(world.w,p)&&(a.tool==='sword'||a.tool==='bow')&&holdTool(p,a.tool)){
+ if(armedAtOars(world.w,p)&&(a.tool==='sword'||bowLike(a.tool))&&holdTool(p,a.tool)){
   p.guard=p.tool==='sword'&&a.guard===true
-  p.aim=p.tool==='bow'&&a.aim===true
+  p.aim=bowLike(p.tool)&&a.aim===true
  }else holdTool(p,'hands')
 }
 function move(world,p,a){
@@ -129,7 +130,7 @@ export function rideSkiff(world,p,a){
  const q=p.travel,s=skiffs(world)[q.row];if(!s)return leaveSkiff(p)
  if(q.seat){
   holdTool(p,a.tool);sit(world,p,q.row,s,q.seat)
-  p.aim=a.aim===true&&p.tool==='bow'
+  p.aim=a.aim===true&&bowLike(p.tool)
   p.guard=a.guard===true&&p.tool==='sword'&&armedAtOars(world.w,p)
  }else oars(world,p,a)
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})

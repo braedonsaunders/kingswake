@@ -455,7 +455,7 @@ export function combatAction(game,p,a){
   if(power&&!melee(p.tool))return
   if(isGun(p.tool)&&!pointed)return gunAction(game,p,state,a)
   if(a.move==='reload'||!pointed&&!bowLike(p.tool)&&!melee(p.tool))return
-  if(bowLike(p.tool)&&!p.gear[p.tool])return game.msg('Craft a yew bow first  ·  C','',p.id)
+  if(bowLike(p.tool)&&!p.gear[p.tool])return game.msg('Make a bow first  ·  C','',p.id)
   if(bowLike(p.tool)){
     const cross=p.tool==='crossbow',focused=state.aimAt!=null&&now-state.aimAt>=focusTime
     const v=bowVelocity(p.yaw,p.pitch,cross?64:p.keeps?.includes('gilt')?48:undefined)

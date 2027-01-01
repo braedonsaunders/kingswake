@@ -14,6 +14,7 @@ try{
  await page.evaluate(async()=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=await viewport({options:{quality:'balanced'},p:{},clean:true})
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
+  const {sharedLight}=await import('/src/webgpu/light.js');sharedLight(renderer)
   const {dressFigures}=await import('/src/figures.js');dressFigures(renderer)
   await Promise.all([loadProps(renderer),loadSurfaces(renderer),loadPlants(renderer)])
   const {dressGuns}=await import('/src/firearms.js'),{guns}=await import('/shared/arms.js')

@@ -128,7 +128,7 @@ function model(k,tier){
    rod([0,0,z],[0,-.156,z-.035],.042,iron,.005)
    for(const s of [-1,1])globe(.015,brass,s*.037,.004,z)
   }else if(club){
-   box(.143,.27,.176,iron,0,0,z)
+   box(.143,.27,.176,steel,0,0,z)
    for(const s of [-1,1]){
     box(.172,.042,.205,steel,0,s*.132,z)
     box(.15,.014,.18,brass,0,s*.078,z)

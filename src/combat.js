@@ -690,7 +690,7 @@ function combatHUD(game,scene) {
         // At the butts there is a pin for every fifteen paces, and nobody to
         // say which one to use.
         if(game.sight){
-          const speed=p.keeps?.includes('gilt')?48:arrowSpeed
+          const speed=p.tool==='crossbow'?64:p.keeps?.includes('gilt')?48:arrowSpeed
           for(const d of [30,45,60,75]){
             const at=trajectory(camera.position,bowVelocity(p.yaw,p.pitch,speed),d/speed/Math.cos(p.pitch))
             const down=-coord.copy(at).project(camera).y*cy,main=d===30||d===60
@@ -702,7 +702,7 @@ function combatHUD(game,scene) {
         }
         // The small pin follows arrow drop at the measured range, so
         // both sticks and a mouse can place a shot on a small animal.
-        const speed=p.keeps?.includes('gilt')?48:arrowSpeed
+        const speed=p.tool==='crossbow'?64:p.keeps?.includes('gilt')?48:arrowSpeed
         const pin=trajectory(camera.position,bowVelocity(p.yaw,p.pitch,speed),max(1,far)/speed)
         const offset=clamp(-coord.copy(pin).project(camera).y*cy,-cy*.12,cy*.2)
         ctx.fillStyle='#140d0c';ctx.fillRect(cx-3,cy+offset-1,6,4)

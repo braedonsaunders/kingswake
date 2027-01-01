@@ -1,3 +1,4 @@
+import {twoHands} from './weapons.js'
 import {windAt} from './navy.js'
 import {seasonAt} from './season.js'
 import {weatherAt} from './skies.js'
@@ -199,7 +200,7 @@ export const dodgeShare=p=>setOf(p)==='quilt'?.67:1
 export const blockShare=p=>(setOf(p)==='crease'?.75:1)*(!shieldOut(p)?1:piecePower(wornOf(p,'shield'),armourTier(p,wornOf(p,'shield'))).breath)
 export const blockWidth=p=>(shieldOut(p)?armour[wornOf(p,'shield')].wide:.12)-(setOf(p)==='crease'?.1:0)
 // Whoever has made a shield uses it; the round one takes a second rank in fighting to be any use.
-export const shieldOut=p=>wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2
+export const shieldOut=p=>!twoHands(p.tool)&&(wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2)
 export const steady=p=>['mail','parade'].includes(setOf(p))
 export const hunger=p=>['fur','dairy'].includes(setOf(p))?.5:1
 export const quiet=p=>['hide','moose'].includes(setOf(p))?.5:1+.3*loadPenalty(p)

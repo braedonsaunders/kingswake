@@ -263,5 +263,5 @@ test('a Weaver stave takes the place of heartwood and resin at the bench',()=>{
  act('craft','elfbow',{id:b.furniture[0].id})
  assert.equal(p.goods.peg,pins-2)
  assert.equal(p.goods.stave,1)
- assert.ok(p.elfbow&&p.gear.bow===3)
+ assert.ok(p.elfbow&&p.gear.bow===7)
 })

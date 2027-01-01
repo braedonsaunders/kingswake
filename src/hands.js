@@ -396,7 +396,7 @@ function assemble(kind,mats,tier=1) {
 // finishes as the view model. The caller owns the group's GPU resources.
 export function makeTool(kind,gear={}) {
   if(carried(kind)||isAmmo(kind)||kind==='plain'){
-    const model=weaponHand(kind,tierOf({gear},kind));if(arms[kind])model.rotation.set(kind==='crossbow'?.88:0,-Math.PI/2,0,'YXZ');model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
+    const model=weaponHand(kind,tierOf({gear},kind));if(arms[kind])model.rotation.set(0,-Math.PI/2,kind==='crossbow'?1.12:0,'YXZ');model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
   }
   if(kind==='steel') {kind='sword';gear={...gear,steel:gear.steel||1}}
   if(isGun(kind)){
@@ -412,6 +412,7 @@ export function makeTool(kind,gear={}) {
   const model=assemble(kind,surfaces());
   if(model.inlay){model.inlay.visible=!!gear.steel;model.blade.visible=!gear.steel}
   if(kind==='sword'||kind==='bow')finishGear(model.group,kind,tierOf({gear},kind))
+  if(kind==='sword')model.group.rotation.y=1.12
   model.group.name=kind;
   return model.group;
 }
