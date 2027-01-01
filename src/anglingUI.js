@@ -1,5 +1,6 @@
+import {greatFish} from '../shared/greatFish.js'
 import {tackle} from './tackle.js'
-import {lureSkill} from '../shared/angling.js'
+import {haunt,lureSkill} from '../shared/angling.js'
 import {clamp,feeding,kg,lures,ranks,species,yieldFor,kept,cupLength,sunlight} from '../shared/angling.js'
 import {plate} from './anglingArt.js'
 import {fishingView} from './anglingView.js'
@@ -28,13 +29,13 @@ function meter(m){
  if(phase==='nibble')return ['A nibble','Wait for the float to sink…','']
  if(phase==='bite')return ['Set the hook!',key(press,'strike now')+(m.pad?'':key(action,'strike')),'<div class="fish-count"></div>']
  if(phase==='fight'){
-  const text=f.tension>.78?'Ease off!':f.tension<.24?'Reel in!':f.run?'Running '+(f.side>0?'right':'left'):species[f.id].name
+  const text=f.tension>.78?'Ease off!':f.tension<.24?'Reel in!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
   const dir=m.pad?'LS':f.side>0?'A':'D'
   return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+'<span>Release to ease</span>',
    '<div class="fish-meter tension"><i></i><b></b></div><div class="fish-scale"><span>Slack</span><strong>Line tension</strong><span>Snap</span></div><div class="fish-vigor"><i></i></div>']
  }
  if(phase==='net')return ['Lift the net!',key(m.pad?'A':'E','land your catch'),'<div class="fish-count"></div>']
- if(phase==='lift')return [species[m.bookData.catch.id].name,'In the net','']
+ if(phase==='lift')return [m.bookData.catch.great?greatFish[m.bookData.catch.id].name:species[m.bookData.catch.id].name,'In the net','']
  return ['Fish away',m.reason||'Hold to cast again','']
 }
 const latin=s=>'<div class="fish-latin">'+(s.also?s.also+' &nbsp;·&nbsp; ':'')+'<i>'+s.latin+'</i></div>'
@@ -45,7 +46,7 @@ function ranking(board,score){
 }
 function journal(m,w){
  const {bookData:b,page,pad}=m,{hall,records,cup,champion}=w.fishery
- const tabs=['Silver Creel','Field guide','Tackle']
+ const tabs=['Silver Creel','Field guide','Tackle','Tales from the lake']
  let body=''
  if(!page)body='<section><div class="fish-label">All time · biggest catch</div><ol>'+ranking(hall)+'</ol></section>'+
   '<section><div class="fish-label">This round · '+timer(cupLength-w.time%cupLength)+' left</div><ol>'+ranking(cup.board,true)+'</ol><p>Your best fish counts. Weight is scored against the size of a trophy of its species. Beat a friend in five minutes to win the Creel.</p>'+(champion?'<p>Last winner · '+pretty(champion.name)+' · '+champion.points+' pts</p>':'')+'</section>'
@@ -54,18 +55,25 @@ function journal(m,w){
   body='<section class="fish-species">'+Object.entries(species).map(([k,x],i)=>'<div class="'+(i===m.selected?'chosen':'')+'">'+x.name+'<strong>'+(b.best[k]?kg(b.best[k].g):'—')+'</strong></div>').join('')+'</section>'+
    '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3>'+latin(s)+'<div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p class="fish-habits">'+habits(s)+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
  }
+ if(page===3){
+  const tales=Object.entries(greatFish),[id,f]=tales[m.tale],released=b.great?.[id]!=null
+  const count=tales.filter(([k])=>b.great?.[k]!=null).length
+  body='<section class="fish-tales"><div class="fish-species">'+tales.map(([k,x],i)=>'<div class="'+(i===m.tale?'chosen':'')+'">'+x.name+'<strong>'+(b.great?.[k]!=null?x.cm+' cm':'')+'</strong></div>').join('')+
+   '<div class="fish-label">'+count+' / '+tales.length+' released</div></div><p>Cast on the seam. Work the bait as it settles. Each fish will take your line once a day.</p></section>'+
+   '<section><div class="fish-label">'+species[id].name+' · '+(released?'Released':'Heard at the wharf')+'</div><h3>'+f.name+'</h3><div class="fish-plate" data-fish="'+id+'" '+(released?'data-great':'')+'></div><p>“'+f.rumour+'”</p><p class="fish-habits">'+(released?f.mark+' · '+f.cm+' cm<br>Replica · Rooms / Decor':'Release it for a life-size replica.')+'</p></section>'
+ }
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+
   '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=lureSkill(b)?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
  return '<div class="fish-label">Lake Nipissing · '+b.landed+' landed · '+b.released+' released · '+(b.wins||0)+' cups</div><h2>'+tabs[page]+'</h2>'+rule+
- '<div class="fish-columns">'+body+'</div>'+rule+'<footer>'+key(pad?'D-pad':'← →','turn page')+(page===1?key('↑ ↓','species'):'')+key(pad?'B':'Tab','close')+'</footer>'
+ '<div class="fish-columns">'+body+'</div>'+rule+'<footer>'+key(pad?'D-pad':'← →','turn page')+(page===1||page===3?key('↑ ↓','fish'):'')+key(pad?'B':'Tab','close')+'</footer>'
 }
 function caught(m){
- const f=m.bookData.catch,v=yieldFor(f)
+ const f=m.bookData.catch,v=yieldFor(f),great=f.great&&greatFish[f.id]
  return '<div class="fish-label">'+(f.trophy?'Trophy specimen · ':'')+(f.champion?'New lake record':f.first?'First of its kind in the lake records':f.personal?'Personal best':'In the net')+'</div>'+
-  '<h2>'+species[f.id].name+'</h2>'+latin(species[f.id])+'<div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
-  '<div class="fish-plate" data-fish="'+f.id+'"></div>'+
+  '<h2>'+(great?great.name:species[f.id].name)+'</h2>'+(great?'<div class="fish-latin">'+species[f.id].name+' · '+great.mark+'</div>':latin(species[f.id]))+'<div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
+  '<div class="fish-plate" data-fish="'+f.id+'" '+(great?'data-great':'')+'></div>'+
   '<div class="fish-caption">'+f.place+' &nbsp; · &nbsp; '+lures[f.lure].name+' &nbsp; · &nbsp; +'+f.xp+' skill &nbsp; · &nbsp; '+f.points+' pts</div>'+rule+
-  '<footer>'+(kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+' & lunch</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
+  '<footer>'+(great?'<p>'+(m.bookData.great?.[f.id]!=null?'You know each other.':'Release for a life-size replica · Rooms / Decor')+'</p>':kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+(f.ice?' & chowder':' & lunch')+'</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
 }
 export function makeFisheryUI(){
  const root=document.createElement('aside')
@@ -90,12 +98,13 @@ export function makeFisheryUI(){
   if(open){
    set(page,m.book?journal(m,g.w):caught(m))
    const art=page.querySelector('.fish-plate')
-   if(art&&!art.firstChild)art.append(plate(art.dataset.fish))
+   if(art&&!art.firstChild)art.append(plate(art.dataset.fish,art.hasAttribute('data-great')))
    return
   }
   const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=point?.ice?'Ice fishing':point?.zone
   const ready=['ready','wind','lost'].includes(phase)
-  const hint=point&&ready?species[feeding(point,m.lure)[0].id].name:null
+  const local=ready&&haunt(m.hotspot,m.lure)
+  const hint=local&&now-(b.great?.[local]??-Infinity)>=2400?greatFish[local].name+' · Work the bait':point&&ready?species[feeding(point,m.lure)[0].id].name:null
   set(header,'<div class="fish-label">'+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')
   const leader=g.w.fishery?.cup.board[0]
   set(top,'<div class="fish-label">Silver Creel · '+timer(cupLength-now%cupLength)+'</div><span>'+(leader?pretty(leader.name)+' · '+leader.points+' pts':'First catch takes the lead')+'</span>')

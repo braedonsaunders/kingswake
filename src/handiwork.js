@@ -22,8 +22,123 @@ const card=()=>document.getElementById('handiwork')||document.body.appendChild(O
 // Each of these sets something down and says what a hand can do with it. on: the
 // thing has been begun. Every one of them ends in say.read() or say.choose(n).
 const acts={
+ 'bell/seam':{thing:true,make(root,say){
+  const wool=mat('Prison blue',{color:0x143e66,roughness:1}),lining=mat('Lining',{color:0xbaa783,roughness:1})
+  const yarn=mat('Net thread',{color:0x277ec4,roughness:.94})
+  const side=mesh(new T.BoxGeometry(.76,.029,.21),wool,0,.78,-.11)
+  root.add(side,mesh(new T.BoxGeometry(.76,.03,.42),lining,0,.746,0))
+  root.add(mesh(new T.BoxGeometry(.76,.038,.195),wool,0,.78,.117))
+  for(let i=-16;i<=16;i++){
+   const x=i*.021
+   root.add(rod([x,.775,-.07],[x+.02,.775,.08],.011,yarn))
+  }
+  const stitches=[-.31,-.105,.105,.31].map((x,i)=>{
+   const knot=new T.Group()
+   knot.position.set(x,.81,0)
+   root.add(knot)
+   for(let j=-1;j<=1;j++)knot.add(rod([j*.022,0,-.057],[j*.022+.01,0,.068],.008,lining))
+   const pin=mesh(new T.SphereGeometry(.023,12,8),brass(),0,.032,.048)
+   knot.add(pin)
+   return {p:[x,.81,0],b:{i},knot,pin}
+  })
+  let n=0,done=0
+  return {
+   begin(){say.card('Pull the loose stitch by the brass pin')},
+   list:()=>stitches.slice(n),verb:()=> 'Pick out a stitch',
+   use(on,t,hit){
+    if(hit!==stitches[n]){say.sound('thump',{v:.25});say.card('Still tight. Work from the loose end.');return}
+    hit.knot.visible=false
+    say.sound('knock',{rate:1.65,v:.3})
+    if(++n===4){done=t;say.card('Blue cord inside. The same three strands as the net.')}
+    else say.card('Follow the loose end')
+   },
+   update(dt,t){
+    for(const {pin,b} of stitches)pin.visible=b.i===n
+    side.position.z+=(-.11-n*.034-side.position.z)*min(1,dt*6)
+    if(done&&t-done>1.7)say.read()
+   },state:()=>({n})
+  }
+ }},
+ 'bell/sights':{thing:true,make(root,say){
+  const rails=[-.065,.11].map((z,i)=>{
+   const post=new T.Group()
+   root.add(post)
+   post.position.set(0,1.23,z)
+   post.add(rod([0,-.46,0],[0,-.075,0],.018,dark()),mesh(new T.TorusGeometry(.09,.012,8,28),i?brass():dark()))
+   root.add(rod([-.36,.765,z],[.36,.765,z],.022,wood()))
+   return post
+  })
+  const lever=new T.Group()
+  root.add(lever)
+  lever.position.set(-.37,.78,.19)
+  lever.add(rod([0,0,0],[0,.3,0],.019,dark()),rod([-.06,.3,0],[.06,.3,0],.035,wood()))
+  root.add(rod([0,.73,-.195],[0,1.37,-.195],.008,brass()),rod([-.07,1.23,-.195],[.07,1.23,-.195],.008,brass()))
+  let phase=0,n=0,done=0
+  const start=()=>say.card('Hold to slide the '+(n?'brass':'iron')+' sight. Release over the pin.')
+  return {
+   begin:start,hold:'Slide the sight',
+   update(dt,t,on,holding){
+    if(done){
+     lever.rotation.x=ease((t-done)*3)*1.38
+     if(t-done>1.85)say.read()
+     return
+    }
+    if(holding)phase+=dt*1.17
+    for(let i=n;i<2;i++)rails[i].position.x=(i?1:-1)*.29*cos(i===n?phase:0)
+    if(abs(rails[n].position.x)<.06){
+     if(holding){say.card('Let go now');return}
+     rails[n++].position.x=phase=0
+     say.sound('metal',{v:.38})
+     if(n===2){
+      done=t
+      for(const [delay,rate] of [[.3,.82],[.77,1.06]])say.later(delay,()=>say.sound('bell',{rate,v:.65}))
+      say.card('One pull. Two strokes.')
+      return
+     }
+    }
+    start()
+   },state:()=>({n,off:abs(rails[n]?.position.x||0)})
+  }
+ }},
+ 'bell/winch':{make(root,say,g){
+  const drum=new T.Group(),net=new T.Group(),rope=mat('Wet warp',{color:0x836339,roughness:.92})
+  root.add(drum,net)
+  drum.position.set(0,1.18,0)
+  for(const side of [-1,1]){
+   root.add(rod([side*.34,0,0],[side*.34,1.33,0],.055,wood()))
+   drum.add(rod([side*.245,0,0],[side*.28,0,0],.178,wood()))
+   root.add(rod([side*.4,.84,.13],[side*.21,.84,.13],.015,brass()))
+  }
+  drum.add(rod([-.44,0,0],[.48,0,0],.048,dark()),rod([.46,0,0],[.46,.23,0],.027,brass()),rod([.46,.23,0],[.59,.23,0],.036,wood()))
+  for(let i=-8;i<=8;i++)drum.add(rod([.028*i-.014,0,0],[.028*i+.012,0,0],.115,rope))
+  for(let i=-4;i<=4;i++){
+   const x=.068*i
+   net.add(rod([x,-.52,.13],[x,.48,.13],.007,rope))
+   net.add(mesh(new T.SphereGeometry(.027,9,6),brass(),x,0,.13))
+  }
+  for(let i=-4;i<=4;i++)net.add(rod([-.28,.107*i,.13],[.28,.107*i,.13],.007,rope))
+  let lift=0,stop=0,click=0
+  return {
+   hold:'Wind the drum',begin(){say.card('Level the knots with the brass pins')},
+   update(dt,t,on,holding){
+    if(stop){if(t-stop>.85)say.read();return}
+    if(holding){
+     lift+=dt*.31
+     if(lift>1){lift=0;say.sound('thump',{v:.7});say.card('The rope slipped. Take up the slack.')}
+     if((click+=dt)>.27){click=0;say.sound('knock',{rate:.84,v:.38})}
+    }
+    drum.rotation.x=-lift*8
+    net.position.y=.18+lift*.86
+    const level=abs(net.position.y-.84)<.083
+    if(level&&!holding){stop=t;say.sound('metal',{v:.62});say.card('Seventeen loops. All taking the same weight.')}
+    else say.card(level?'Let go now':lift>.86?'Past the pins. Wind through.':'Level the knots with the brass pins',[],lift)
+   },state:()=>({lift,stop})
+  }
+ }},
+
  // --- Drumskin ------------------------------------------------------------------
- 'thorn/stroke':{make(root,say){
+ 'thorn/stroke':{make(root,say,g,entry){
+  const bell=entry.id==='bell.beat'
   const red=mat('Drum shell',{color:0x8c2a20,roughness:.55}),rope=mat('Drum cord',{color:0xd9c9a2,roughness:.9}),hide=mat('Drum skin',{color:0xe6d6b4,roughness:.78}),top=.86
   root.add(mesh(new T.CylinderGeometry(.3,.285,.46,32,1,true),red,0,top-.24,0))
   for(const y of [top-.015,top-.455]){const h=mesh(new T.TorusGeometry(.304,.02,8,36),brass(),0,y,0);h.rotation.x=PI/2;root.add(h)}
@@ -31,29 +146,31 @@ const acts={
   const at=(i,y)=>{const a=i/16*2*PI;return [.315*cos(a),y,.315*sin(a)]};for(let i=0;i<16;i++)root.add(rod(at(i,i%2?top-.03:top-.44),at(i+1,i%2?top-.44:top-.03),.006,rope))
   for(let i=0;i<3;i++){const a=i/3*2*PI+PI/6;root.add(rod([.2*cos(a),top-.44,.2*sin(a)],[.36*cos(a),0,.36*sin(a)],.02,wood()))}
   const sticks=[-1,1].map(e=>{const g=new T.Group();g.add(rod([0,0,0],[0,0,-.36],.013,wood(),.009),mesh(new T.SphereGeometry(.022,12,10),wood(),0,0,-.37));root.add(g);return {e,g,hit:-9}})
-  const goose=single('goose');goose.position.set(-1.05,0,.1);goose.rotation.y=.9;root.add(goose);let n=0,last=0,hop=-9,over=false
-  const said=['The goose looks up','The guard has a hand on the cart','Lord Thorn watches from his chair','Somebody in the yard is counting too','<em>One more for the gate</em>','The guard takes his hand off the cart','Lord Thorn stands to read the charge','“Fire!” Somebody runs for the well']
-  const face=(text,k)=>say.card(text,Array.from({length:drum.most},(_,i)=>[i<n,['gate','rope','fire'][i-5]||'']),k)
+  const goose=single('goose');goose.visible=!bell;goose.position.set(-1.05,0,.1);goose.rotation.y=.9;root.add(goose);let n=0,last=0,hop=-9,over=false
+  const said=bell?['One','Two for the doors','Three','Four for the boats','<em>Now let the silence stand</em>','That was the all-clear. Try again.']:['The goose looks up','The guard has a hand on the cart','Lord Thorn watches from his chair','Somebody in the yard is counting too','<em>One more for the gate</em>','The guard takes his hand off the cart','Lord Thorn stands to read the charge','“Fire!” Somebody runs for the well']
+  const face=(text,k)=>say.card(text,Array.from({length:bell?5:drum.most},(_,i)=>[i<n,bell?'':['gate','rope','fire'][i-5]||'']),k)
   return {
    verb:on=>on?'Beat the drum':'Take up the sticks',at:[[0,top,0]],far:2.5,
    use(on,t){
-    if(over)return;if(!on){n=0;last=t;face('<em>Six opens the gate  ·  Seven calls the hangman  ·  Eight is for a fire</em>');return true}
+    if(over)return;if(!on){n=0;last=t;face(bell?'<em>Two for the doors. Two for the boats. One for the line.</em>':'<em>Six opens the gate  ·  Seven calls the hangman  ·  Eight is for a fire</em>');return true}
     n++;last=t;hop=t;sticks[n%2].hit=t;say.sound('knock',{v:1.1,rate:.46});say.sound('thump',{v:.8,rate:.62});say.shake(.07);face(said[n-1],1)
-    if(n>=drum.most)over=t
+    if(bell&&n>5){n=0;last=1e9}else if(n>=drum.most)over=t
    },
    update(dt,t,on){
     for(const s of sticks){const k=t-s.hit,up=on?1:0,lift=k<.09?k/.09:exp(-(k-.09)*7);s.up=(s.up||0)+(up-(s.up||0))*min(1,dt*6);const u=s.up;s.g.position.set(s.e*(.1+.05*u),top+.018+.17*u,.17+.17*u);s.g.rotation.set(u*(k<.6?.34-.86*lift*(k<.09?1:1):.34),s.e*(.5-.25*u),0);if(k<.6)s.g.position.y-=.05*lift*u}
     skin.position.y=top-.012*exp(-(t-hop)*16)*cos((t-hop)*70);const h=max(0,1-(t-hop)/.34);goose.position.y=.16*sin(PI*h)*(h>0?1:0);goose.rotation.y=.9+.5*sin(n*2.4)
     if(!on)return
     const left=1-(t-last)/drum.quiet
-    if(!over&&n>=drum.least)face(said[n-1],max(0,left))
-    if(!over&&n&&left<=0){if(verdict(n)<0){n=0;last=1e9;face('<em>Nobody moves. The clerk turns his glass over. From the beginning</em>')}else over=t}
-    if(over&&t-over>.7){say.choose(verdict(n));over=false;n=0;last=1e9}
+    if(!over&&n>=(bell?5:drum.least))face(said[n-1],max(0,left))
+    if(!over&&n&&left<=0){if(bell?n!==5:verdict(n)<0){n=0;last=1e9;face(bell?'<em>Jon shakes his head. From the beginning.</em>':'<em>Nobody moves. The clerk turns his glass over. From the beginning</em>')}else over=t}
+    if(over&&t-over>.7){say.choose(bell?undefined:verdict(n));over=false;n=0;last=1e9}
    },state:()=>({beats:n})
   }
  }},
  // --- A Pound of Silence -----------------------------------------------------------
- 'cairn/guess':{make(root,say,g){
+ 'cairn/guess':{make(root,say,g,entry){
+  const tackle=entry.id==='bell.weight',names=tackle?{boat:'pin',man:'hook',king:'shackle'}:null
+  const label=w=>names?.[w]||w
   const top=.84,lift=.56,arm=.27,drop=.36,beam=new T.Group(),pans=[],type=mat('Type metal',{color:0x8d9297,roughness:.42,metalness:.75})
   build(g,root,b=>{for(let i=0;i<4;i++)b.box('oak',[0xa9774a,0xb07f50,0x9f6f44,0xab7a4c][i],0,top-.045,(i-1.5)*.142,1.02,.045,.138);for(const x of [-.4,.4]){b.box('oak',0x7a5232,x,top-.1,0,.05,.055,.5);for(const z of [-.2,.2])b.beam('oak',0x84593a,[x,top-.09,z],[x*1.1,0,z*1.25],.05);b.beam('oak',0x7a5232,[x*1.06,.28,-.225],[x*1.06,.28,.225],.035)}b.beam('oak',0x7a5232,[-.42,.28,0],[.42,.28,0],.035)})
   root.add(mesh(new T.CylinderGeometry(.075,.095,.025,24),brass(),0,top+.012,-.1),rod([0,top,-.1],[0,top+lift,-.1],.012,brass()),mesh(new T.SphereGeometry(.024,14,10),brass(),0,top+lift+.02,-.1))
@@ -61,18 +178,22 @@ const acts={
   for(const e of [-1,1]){const p=new T.Group(),dish=mesh(new T.LatheGeometry([[0,0],[.07,.003],[.11,.016],[.128,.036]].map(v=>new T.Vector2(...v)),28),brass());dish.material.side=T.DoubleSide;dish.position.y=-drop;p.add(dish);for(let i=0;i<3;i++){const a=i/3*2*PI+.5;p.add(rod([0,0,0],[.125*cos(a),.034-drop,.125*sin(a)],.0022,brass()))}root.add(p);pans.push({e,p})}
   const plate=(text,w,h,size)=>picture(w,h,(x)=>{x.fillStyle='#a9aeb2';x.fillRect(0,0,w,h);x.strokeStyle='#63686c';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#22262a';x.font='700 '+size+'px Cinzel, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+4)},{lit:true,m:{roughness:.5,metalness:.35}})
   const six=plate('VI',128,128,84),weight=mesh(new T.CylinderGeometry(.045,.052,.075,24),dark());const tag=mesh(new T.CircleGeometry(.036,24),six,0,.0385,0);tag.rotation.x=-PI/2;weight.add(tag);root.add(weight)
-  const blocks=words.map((w,i)=>{const long=.1+.018*w.length*.5,g=new T.BoxGeometry(long,.05,.07),p=plate(w.toUpperCase(),256,112,76),q=plate(w.toUpperCase(),256,96,66),o=mesh(g,[type,type,p,type,q,type]);root.add(o);return {w,o,i,on:false,k:1,from:[0,0,0],home:[(i-1)*.25,top+.026,.17]}})
+  const blocks=words.map((w,i)=>{const long=.1+.018*w.length*.5,g=new T.BoxGeometry(long,.05,.07),p=plate(label(w).toUpperCase(),256,112,76),q=plate(label(w).toUpperCase(),256,96,66),o=mesh(g,[type,type,p,type,q,type]);root.add(o);return {w,o,i,on:false,k:1,from:[0,0,0],home:[(i-1)*.25,top+.026,.17]}})
   let tip=0,spin=0,sure=-1
   const on=()=>blocks.filter(b=>b.on),place=b=>{if(!b.on)return b.home;const p=pans[1].p.position,i=on().indexOf(b);return [p.x+(i?.006:-.004),p.y-drop+.031+.051*i,p.z+(i?.004:0)]}
-  const tell=()=>{const l=on().map(b=>b.w),d=weigh(l)-seized;say.card(l.length?'<em>'+l.join(' and ')+'</em>  ·  '+(d?abs(d)+(d<0?' too light':' too heavy'):'six on the nose'):'<em>Two words. The censor took six</em>')}
+  const tell=()=>{const l=on().map(b=>b.w),d=weigh(l)-seized;say.card(l.length?'<em>'+l.map(label).join(' and ')+'</em>  ·  '+(d?abs(d)+(d<0?' too light':' too heavy'):'six on the nose'):tackle?'Find six pounds in two pieces':'<em>Two words. The censor took six</em>')}
   return {
    list:()=>[...blocks.map(b=>({b,p:b.o.position.toArray()})),...(on().length===2?[{hand:true,p:[pans[1].p.position.x,top+lift-.1,-.1]}]:[])],
    at:[[0,top+.2,0]],far:2.4,
-   verb:(on_,s)=>!s?'Weigh the missing words':s.hand?'Order “'+on().map(b=>b.w).join('” and “')+'”':'“'+s.b.w[0].toUpperCase()+s.b.w.slice(1)+'”  ·  '+(s.b.on?'back on the table':'onto the pan'),
+   verb:(on_,s)=>tackle?(!s?'Weigh the tackle':s.hand?'Press the pan':label(s.b.w)):!s?'Weigh the missing words':s.hand?'Order “'+on().map(b=>b.w).join('” and “')+'”':'“'+s.b.w[0].toUpperCase()+s.b.w.slice(1)+'”  ·  '+(s.b.on?'back on the table':'onto the pan'),
    use(begun,t,s){
     if(!s)return tell(),true
+    if(tackle&&s.hand){
+     if(weigh(on().map(b=>b.w))!==seized){say.card('Not level yet. Take a piece off.');return true}
+     say.sound('coin',{v:.6});say.read();return true
+    }
     if(s.hand){sure=order(on().map(b=>b.w));say.sound('coin',{v:.5});say.choose(sure);return true}
-    const b=s.b;if(!b.on&&on().length===2){say.note('Two words, and no more');return true}
+    const b=s.b;if(!b.on&&on().length===2){say.note(tackle?'Only two pieces':'Two words, and no more');return true}
     b.from=b.o.position.toArray();b.on=!b.on;b.k=0;say.sound('metal',{v:.4,rate:1.5-.12*lead[b.w]});tell();return true
    },
    update(dt,t){
@@ -134,24 +255,35 @@ const acts={
   }
  }},
  // --- Moths at Noon -------------------------------------------------------------------------
- 'lamp/lens':{thing:true,make(root,say){
+ 'lamp/lens':{thing:true,make(root,say,g,entry){
+  const bell=entry.id==='bell.glass',start=bell?'<em>Bring the hanging weight upright</em>':'<em>A ship, and she is upside down</em>'
   const R=.19,glass=new T.Group();glass.position.set(0,1.2,.2);root.add(glass);const ring=mesh(new T.TorusGeometry(R,.013,10,44),brass()),stand=mesh(new T.TorusGeometry(R+.022,.009,8,30,PI),dark(),0,1.2,.2);stand.rotation.z=PI;root.add(stand,rod([0,.74,.2],[0,1.2-R-.02,.2],.013,dark()));for(let i=0;i<4;i++)ring.add(mesh(new T.SphereGeometry(.014,10,8),brass(),(R+.01)*cos(i*PI/2),(R+.01)*sin(i*PI/2),0))
   const m=picture(512,512,x=>{
    x.translate(256,256);const g=x.createRadialGradient(0,20,20,0,0,250);g.addColorStop(0,'#d6ffd0');g.addColorStop(.55,'#5fc98a');g.addColorStop(1,'#1d5a44');x.fillStyle=g;x.beginPath();x.arc(0,0,254,0,7);x.fill()
+   if(bell){
+    // The small return hammer shows through the hollow in the first.
+    x.strokeStyle='#875427';x.lineWidth=13;x.beginPath();x.arc(0,-127,18,0,2*PI);x.stroke()
+    x.fillStyle='#443825';x.fillRect(-15,-112,30,166)
+    x.beginPath();x.arc(0,74,72,0,2*PI);x.fill()
+    x.fillStyle='#e8c874';x.beginPath();x.arc(0,74,50,0,2*PI);x.fill()
+    x.fillStyle='#563918';x.fillRect(5,29,11,45);x.beginPath();x.arc(10,83,23,0,2*PI);x.fill()
+    return
+   }
    x.fillStyle='rgba(9,38,30,.9)';x.beginPath();x.moveTo(-150,70);x.quadraticCurveTo(-120,132,-20,134);x.quadraticCurveTo(110,134,158,58);x.lineTo(120,72);x.closePath();x.fill()
    x.lineWidth=9;x.strokeStyle='rgba(9,38,30,.9)';for(const [X,h] of [[-70,170],[22,205],[98,140]]){x.beginPath();x.moveTo(X,76);x.lineTo(X+4,76-h);x.stroke();for(const [a,w] of [[.28,40],[.6,31],[.86,22]]){const y=76-h*a;x.fillStyle='rgba(9,38,30,.78)';x.beginPath();x.moveTo(X-w,y);x.quadraticCurveTo(X+10,y+14,X+w,y);x.lineTo(X+w*.8,y-h*.22);x.quadraticCurveTo(X+8,y-h*.16,X-w*.8,y-h*.22);x.closePath();x.fill()}}
    x.strokeStyle='rgba(214,255,226,.45)';x.lineWidth=5;for(let i=0;i<4;i++){x.beginPath();x.moveTo(-190+i*14,150+i*16);x.quadraticCurveTo(0,128+i*17,190-i*14,150+i*16);x.stroke()}
    x.strokeStyle='rgba(240,255,244,.6)';x.lineWidth=2;x.beginPath();x.moveTo(-250,-40);x.lineTo(-60,-96);x.lineTo(60,-20);x.lineTo(248,-70);x.moveTo(-60,-96);x.lineTo(-20,-250);x.stroke()
   },{m:{transparent:true,opacity:.94,side:T.DoubleSide,toneMapped:false}})
   const disc=new T.Mesh(new T.CircleGeometry(R,48),m);glass.add(disc,ring)
-  const wing=picture(64,48,x=>{x.fillStyle='#d3dcc0';for(const e of [-1,1]){x.beginPath();x.ellipse(32+e*13,18,14,10,e*.5,0,7);x.fill();x.beginPath();x.ellipse(32+e*9,33,9,8,-e*.4,0,7);x.fill()}x.fillStyle='#6d6a4a';x.fillRect(30.5,10,3,28)},{m:{transparent:true,depthWrite:false,side:T.DoubleSide}}),fleet=Array.from({length:12},(_,i)=>{const o=new T.Mesh(new T.PlaneGeometry(.05,.037),wing);o.visible=false;root.add(o);return {o,a:i*2.4,r:.03+.012*i,s:.7+.06*(i%5)}})
+  const wing=picture(64,48,x=>{x.fillStyle='#d3dcc0';for(const e of [-1,1]){x.beginPath();x.ellipse(32+e*13,18,14,10,e*.5,0,7);x.fill();x.beginPath();x.ellipse(32+e*9,33,9,8,-e*.4,0,7);x.fill()}x.fillStyle='#6d6a4a';x.fillRect(30.5,10,3,28)},{m:{transparent:true,depthWrite:false,side:T.DoubleSide}}),fleet=Array.from({length:bell?0:12},(_,i)=>{const o=new T.Mesh(new T.PlaneGeometry(.05,.037),wing);o.visible=false;root.add(o);return {o,a:i*2.4,r:.03+.012*i,s:.7+.06*(i%5)}})
   let a=PI,v=0,done=0,click=0
   const off=()=>abs(atan2(sin(a),cos(a)))
   return {
-   hold:'Turn the glass',begin(){say.card('<em>A ship, and she is upside down</em>')},
+   hold:'Turn the glass',begin(){say.card(start)},
    update(dt,t,on,holding){
     v+=((on&&holding&&!done?.42+.95*min(1,max(0,off()-.12)/.7):0)-v)*min(1,dt*(holding?6:10));a+=v*dt;glass.rotation.z=a+(done?0:.02*sin(t*1.3));click+=v*dt;if(click>.26){click=0;say.sound('metal',{v:.12,rate:2.2})}
-    if(on&&!done){say.card(off()<.24?'There. Let go':off()<1?'She is coming upright':'<em>A ship, and she is upside down</em>');if(off()<.24&&!holding&&v<.12){done=t;say.sound('glint',{v:.6});say.card('The sails are moving')}}
+    if(on&&!done){say.card(off()<.24?'There. Let go':off()<1?'Nearly upright':start);if(off()<.24&&!holding&&v<.12){done=t;say.sound('glint',{v:.6});say.card(bell?'A second shadow in the first':'The sails are moving')
+     if(bell){say.sound('metal',{rate:.55});say.later(.44,()=>say.sound('metal',{rate:.83,v:.53}))}}}
     if(done){a-=atan2(sin(a),cos(a))*min(1,dt*6);m.opacity=.94-.3*ease((t-done)/1.5)}
     for(const f of fleet){const k=done?(t-done)*f.s-.1:0;f.o.visible=k>0;if(k>0){const r=f.r+.34*k,b=f.a+k*1.7;f.o.position.set(r*sin(b),1.2+.1*sin(b*2.3)+.33*k,.22+.3*k+.1*cos(b));f.o.rotation.set(-.5,b,.5*sin(k*5));f.o.scale.set(.35+.65*abs(cos(t*19+f.a)),1,1)}}
     if(done&&t-done>2.4&&!disc.read){disc.read=1;say.read()}
@@ -181,6 +313,12 @@ const acts={
 // The optional practical reply sits alongside the written replies. A finished
 // activity goes through the very same choice, distance and tool checks.
 const activities={
+ 'bell.blue':['bell/seam','Unpick the cuff.'],
+ 'bell.chair':['bell/sights','Set both sights.',3],
+ 'bell.weight':['cairn/guess','Weigh the tackle.'],
+ 'bell.line':['bell/winch','Haul the net.',2],
+ 'bell.glass':['lamp/lens','Turn the glass against the light.'],
+ 'bell.beat':['thorn/stroke','Play Jon’s five strokes.'],
  'town-thorn':['thorn/stroke','Take up the sticks.'],
  cairn:['cairn/guess','Put the words on the scales.'],
  'town-kiln':['kiln/sample','Knock on the bricks.'],
@@ -248,10 +386,10 @@ export function makeHandiwork(scene,g){
    read:()=>end(),choose:end
   }
   if(acts[key].thing)bench(g,root,key)
-  const act=w.act=acts[key].make(root,say,g)
+  const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
-  if(!acts[key].thing)act.use(false,g.clock,null)
-  q.pitch=key==='lamp/lens'?-.4:key==='cairn/guess'?-.46:-.65
+  if(!acts[key].thing)act.use?.(false,g.clock,null)
+  q.pitch=key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
   scene.add(root)
  }
  function update(dt){

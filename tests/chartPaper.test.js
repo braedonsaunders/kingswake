@@ -231,6 +231,17 @@ test('a late course cannot replace the new pin and the compass shares the result
  assert.deepEqual(s.route,[])
 })
 
+test('the chart keeps long West Arm courses up to the pilot’s waypoint limit',async()=>{
+ const {surveyCourse}=await import('../src/chartCourse.js')
+ const {maxWaypoints}=await import('../shared/navy.js')
+ const s={x:0,z:0,hull:'swift'}
+ for(const count of [54,maxWaypoints,maxWaypoints+1]){
+  const path=Array.from({length:count},(_,i)=>({x:i+1,z:i%2}))
+  const chart={height:()=>-8,paper:{course:async()=>path}}
+  assert.deepEqual(await surveyCourse(chart,s,path.at(-1),false),count>maxWaypoints?[]:path)
+ }
+})
+
 test('a shared sheet cannot send the pilot through a filled channel',async()=>{
  const {surveyCourse}=await import('../src/chartCourse.js')
  const s={x:0,z:0,hull:'swift'},end={x:60,z:0}

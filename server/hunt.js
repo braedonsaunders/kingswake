@@ -6,6 +6,7 @@ import {huntParts} from '../shared/materials.js'
 import {bundle} from '../shared/ladder.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
+import {decoy} from './borrowedStep.js'
 import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
 import {granite,dens,timber,awake} from '../shared/greatBeasts.js'
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
@@ -142,13 +143,20 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(!e.hp){
   calm(e);e.fell=now
   if(e.testing)return
-  if(!e.meeting)w.taken[e.id]=now+(e.den&&dens[e.den].gift?12:e.returnAfter??DAY)
+  if(!e.meeting){
+   const delay=e.index&&dens[e.den]?.pack?600:dens[e.den]?.gift?12:e.returnAfter??DAY
+   w.taken[e.id]=now+delay
+  }
   if(e.den&&!e.index)bloodKill(game,e,p)
   const bundle={...butcher(e.kind,knife),...huntParts(e),...denParts(e)}
   if(Object.keys(bundle).length){
-   const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
+   const air=e.phase==='fly'||e.phase==='land'||e.kind==='borrower'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
    const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)
    if(air&&bag)game.w.bodies.at(-1).fall=max(0,e.y-bag.y)
+   if(e.kind==='longcarry'&&bag){
+    const body=game.w.bodies.find(b=>b.id===bag.id)
+    if(body)body.bows=(e.loose?1:0)|(e.secondBow?2:0)
+   }
    if(e.kind==='quarrywarden'){
     const body=game.w.bodies.find(b=>b.id===bag.id)
     Object.assign(body,{plates:e.plates,carryAt:w.taken[e.id]})
@@ -165,6 +173,7 @@ export function hitAnimal(game,e,p,n,knife=false){
   }
   if(e.hp&&!e.index&&dens[e.den].gift){
    const hurt=(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry,heart:e.heart,pinned:e.pinned}
+   if(e.kind==='longcarry')Object.assign(hurt,{x:e.x,y:e.y,z:e.z,yaw:e.yaw,crossing:e.crossing,slope:e.slope,castAt:e.castAt,loose:e.loose,secondBow:e.secondBow})
    // Keep credit through a retreat without putting hunter ids on the wire.
    for(const id of hitBy(e))wounded(hurt,id)
   }
@@ -227,7 +236,7 @@ export function survey(game,players){
    hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}
  }
 }
-const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
+const clear=(game,h,x,z,job)=>job?(h.kind==='longcarry'?game.t.height(x,z)>-1.9:floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
 function stride(game,e,yaw,amount,straight=false){
  if(e.slow>game.w.time)amount*=.41
  if(e.snared>game.w.time)amount*=.36
@@ -238,7 +247,7 @@ function stride(game,e,yaw,amount,straight=false){
   if(h.hollow&&distance({x,z},h)>h.r)continue
   if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>(e.den==='sedgemaw'&&e.stage===2?.17:-.65)||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
-  if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
+  if(nodes.some(o=>!(e.kind==='longcarry'&&o.type==='rock'&&o.height<.55)&&!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
   Object.assign(e,{x,y,z,yaw:a,speed:amount*10})
@@ -315,7 +324,7 @@ function finish(game,e,hit){
  e.wind=e.launch=e.running=e.speed=0
  e.swung=now;e.next=now+m.rest*(e.burn?.53:1)
  if(!hit){
-  e.open=now+m.rest*.86
+  e.open=now+(e.kind==='redthroat'?2:m.rest*.86)
   miss(game,e)
  }
 }
@@ -326,7 +335,10 @@ function strike(game,e,p,{defend,visible,stance}){
  // The head reaches the gunwale. The centre of a four metre animal
  // must stay outside the canoe, including on a head-on charge.
  const reach=p.row&&dens[e.den]?.water?m.reach+1.68:m.reach
- if(e.launch-now>m.lock)e.yaw=heading(e,p)
+ if(e.launch-now>m.lock){
+  const shade=m.speed&&decoy(game,e,14)
+  e.yaw=heading(e,shade&&visible(game,e,shade)?shade:p)
+ }
  if(now+.0001<e.launch)return
  if(m.speed){
   if(e.snared>now){e.wind+=.064;e.duration+=.064}
@@ -351,6 +363,9 @@ function strike(game,e,p,{defend,visible,stance}){
  const lined=m.speed?abs(dx*cos(e.yaw)+dz*sin(e.yaw))<(e.kind==='wolf'?.74:1.04)&&along>=0:along>=gap*(m.arc??.23)
  if(gap<=reach&&lined&&abs(p.y-e.y)<1.65&&visible(game,e,p)){
   if(e.kind==='vesksnapper'&&p.row&&!p.guard&&along>gap*.25){
+   // Catching the punt is still a blow. A passive rower used to
+   // cancel every bite, even with no guard up.
+   if(e.punt)defend(game,p,e,m.damage,e.move)
    e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=e.running=0
    e.yaw=heading(e,game.hunt.herds.get(e.id))
    return
@@ -358,7 +373,8 @@ function strike(game,e,p,{defend,visible,stance}){
   if(e.move==='upwell'&&p.row&&game.w.skiffs?.[p.row])game.w.skiffs[p.row].heaveAt=now
   finish(game,e,true)
   if(e.move==='tines'&&gap<2.46){e.open=now+1.5;return}
-  defend(game,p,e,m.damage,m.heavy?'crush':e.move)
+  const answer=defend(game,p,e,m.damage,m.heavy?'crush':e.move)
+  if(e.kind==='redthroat'&&answer)e.open=now+(answer==='block'?1.35:2)
   const s=stance(game,p)
   s.previous=e.id;s.pause=now+.64
  }else if(!m.speed||now>=e.wind+(e.move==='gore'?.87:.22))finish(game,e,false)
@@ -472,6 +488,14 @@ function respond(game,e,players,refs,pack,leaders){
   if(e.target)calm(e)
   return trail(game,e,h)
  }
+ if(s.warn&&!e.wind){
+  const shade=decoy(game,e,s.warn)
+  if(shade&&distance(shade,h)<85&&refs.visible(game,e,shade)){
+   e.yaw=heading(e,shade)
+   if(!shade.row&&distance(e,shade)>1.7)stride(game,e,e.yaw,s.run*.1)
+   return
+  }
+ }
  const wolf=e.kind==='wolf'
  let foe=null,nearest=Infinity
  for(const p of players){
@@ -537,7 +561,7 @@ export function tickHunt(game,players,refs){
  const walkers=players.filter(p=>living(p)&&!(p.safe>w.time))
  for(const p of walkers){
   const prev=hunt.feet.get(p.id),pace=prev?max((prev.pace||0)*.7,min(9,distance(prev,p)*10)):0
-  hunt.feet.set(p.id,{x:p.x,z:p.z,pace})
+  hunt.feet.set(p.id,{x:p.x,z:p.z,pace:game.world.active.get(p.id)?.hushed?.inside?0:pace})
  }
  // The route, rest and bearing of an undisturbed animal are already
  // known on every client. Send only exceptions until it rejoins the route.
@@ -547,7 +571,7 @@ export function tickHunt(game,players,refs){
  const leaders=pack.filter(o=>o.den&&!o.index&&o.target&&o.hp>0&&dens[o.den]?.gift)
  for(const e of pack){
   const home=dens[e.den]
-  const eyes=home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
+  const eyes=home===dens.longcarry&&e.target?players.filter(p=>p.hp>0&&!p.down&&!p.row&&!p.deck&&!p.aboard&&!(p.safe>w.time)):home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
    home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack,leaders)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1

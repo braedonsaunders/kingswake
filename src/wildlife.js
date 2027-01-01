@@ -1,3 +1,5 @@
+import {carrySigns} from './longCarry.js'
+import {haddo} from './haddo.js'
 import {prepareCrag} from './crag.js'
 import {prepareIron} from './cinder.js'
 import {hollowSigns} from './hollows.js'
@@ -106,7 +108,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
- const hollow=hollowSigns(root,chart,g,palette)
+ const crossing=carrySigns(root,chart,g,palette)
+ const hollow=hollowSigns(root,chart,g,palette),ridge=haddo(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
  warmBirds(root,g.p?.ship?.active);warmEyes(root);prepareIsland(root);prepareIron(root);prepareCrag(root)
@@ -199,13 +202,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='galebreaker'?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='galebreaker'||h.kind==='borrower'?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
-  const keel=jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
+  const keel=h.kind==='borrower'&&e.fell?max(chart.height(x,z),level-4.9*max(0,clock-e.fell)**2):jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
   const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(body.teeth)body.teeth.visible=d<24
@@ -250,7 +253,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
-  const targetPitch=jaw?.205*heave:dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
+  const targetPitch=h.kind==='borrower'&&e.phase==='perch'&&level>ground(x,z)+.6?0:jaw?.205*heave:dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
@@ -286,12 +289,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   ground,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,air:aloft,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   loose:e.loose&&clock-e.loose,secondBow:e.secondBow&&clock-e.secondBow,lineSide:e.crossing===7?-1:1,
+   ground,floor:(h.kind==='borrower'||h.kind==='longcarry')&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
   if(e.den)callWood(g,a,e,q)
-  if(e.kind==='galebreaker'&&d<46){
+  if((e.kind==='galebreaker'||e.kind==='borrower')&&d<46){
    if(aloft&&!a.flying)g.sound?.near('wings',{x,y,z},q)
    if(!aloft&&a.flying)g.sound?.near('stomp',{x,y,z},q)
    if(!aloft&&e.speed&&clock>=(a.plant||0)){
@@ -374,9 +378,10 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const high=range<3210&&!tracks[galeTrack]&&!(taken[galeTrack]>w)&&!g.p?.gifts?.windcall&&
     (!me||me.swim||me.row||me.deck||range>110)&&wildGround(g.w.province,peak)
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
+   crossing(q,g.w.province,w)
    rings(q,g.w.province)
    watch(q,g.w.province,w)
-   hollow(q,g.w.province,w,dt)
+   hollow(q,g.w.province,w,dt);ridge(q,g.w.province,w,dt)
    winter(q,snow,dt)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){

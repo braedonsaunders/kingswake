@@ -1,3 +1,4 @@
+import {greatFish,mountKey} from './greatFish.js'
 import {guns,isGun,loadText} from './arms.js'
 import {refined} from './refining.js'
 import {suppliesAt} from './stores.js'
@@ -36,6 +37,9 @@ export const count=(w,p,id)=>suppliesAt(w,p)[id]||0
 export const missing=(w,p,cost)=>Object.keys(cost).filter(k=>count(w,p,k)<cost[k])
 
 // Width across the front, depth, collision height. Front faces world +Z at r=0.
+export const lockers={chest:80,cabinet:50,rack:40}
+export const seats=['stool','seat','settee','throne']
+export const roomKeys=['furniture','lowerFurniture','deckFurniture','quarterFurniture']
 const catalog=[
  ['table','Crafting table','Stations','roots',1.5,.8,1.15,0,4,{wood:2,stone:1},'Pin, bind and shape timber. Start here to learn new trades.'],
  ['kiln','Bellows furnace','Stations','fire',1.1,1,1.72,0,6,{stone:3,wood:1},'Smelt iron into steel billets for the weapons bench.'],
@@ -54,7 +58,7 @@ const catalog=[
  ['cot','Wool cot','Rest','roots',1,2,.83,1,4,{wood:2,food:1},'Sleep until morning, rest to recover health, or give to a resident.'],
  ['bed','Canopy bed','Rest','fibre',1.4,2,2.15,4,10,{wood:3,cloth:2},'Sleep until morning, rest to recover health, or give to a resident.'],
  ['bath','Cedar soaking tub','Rest','tonic',1.7,.9,.78,3,7,{wood:2,spirit:1},'Take a restorative bath with juniper and lake salts.'],
- ['chest','Bound coffer','Storage','roots',1,.6,.62,1,3,{wood:2},'Open the crew’s stores to furnish another property.'],
+ ['chest','Bound coffer','Storage','roots',1,.6,.62,1,3,{wood:2},'Aboard, holds 80 kg apart from the cargo hold. Ashore, opens your stores.'],
  ['cabinet','Glass cupboard','Storage','join',1.1,.5,1.86,2,6,{wood:2,peg:2},'A painted dresser lined with cups and glazes. Opens stores.'],
  ['books','Folio library','Storage','letters',1.3,.5,2,3,8,{wood:3,ink:1},'Read the crew’s collected discoveries. Opens the tech tree.'],
  ['rack','Blade stand','Storage','arms',1.1,.5,1.7,2,7,{bar:1,wood:1},'Keep spare blades close. Hone your weapons here.'],
@@ -65,12 +69,21 @@ const catalog=[
  ['bloom','Wildflower urn','Decor','herb',.6,.6,1.05,2,3,{stone:1,food:1},'Lavender and gold blooms from the marshes.'],
  ['banner','Guild colours','Decor','arms',1,.5,2.15,3,7,{cloth:2,peg:1},'Carry the gold star of the guilds into your hall.'],
  ['globe','Celestial globe','Decor','letters',.8,.8,1.38,3,9,{ink:1,bar:1},'A brass meridian around a painted map of the heavens.'],
+ ['mat','Hatch mat','Decor','roots',.55,.65,0,1,2,{cloth:1},'A small woven mat for wet boots.'],
  ['runner','Hearth runner','Decor','fibre',.9,2,0,2,4,{cloth:1},'A ruby flatweave. Lay it under furniture.'],
  ['carpet','Crown carpet','Decor','master',2,2,0,4,9,{cloth:2,ink:1},'An indigo medallion woven in gold. Fits beneath furniture.'],
+ ['chart','Chart table','Living','letters',1.7,.94,1,2,9,{wood:2,ink:1},'Spread out the lake chart.'],
+ ['horn','Brass horn','Living','join',.82,.55,1.16,1,6,{bar:1,wood:1},'Sound a call across the water.'],
  ['wheel','Sloop’s Brass Wheel','Decor','roots',.8,.5,1.35,4,0,{},'Taken from Red Sluice. A polished brass and oak helm wheel mounted on a stand.',true],
  ['foundry','Depot Brass Bell','Decor','roots',.7,.7,1.45,4,0,{},'Taken from High Skidway. A cast-bronze lumber yard bell hung in an oak yoke.',true],
  ['telegraph','Bronze Signal Horn','Decor','roots',.6,.6,1.32,4,0,{},'Taken from The Iron Grounding. A bronze signal horn salvaged from the wreck.',true]
 ]
+// An oak back against a wall or on its own feet in a cabin. A replica
+// is earned at the net and moves through stores like any other trophy.
+for(const [id,f] of Object.entries(greatFish)){
+ const length=f.cm/100
+ catalog.push([mountKey(id),f.name+' · '+f.cm+' cm','Decor','roots',length+.17,.34,1.24+length*.21,3,0,{},f.mark+'. A life-size carving of the fish you let go.',true])
+}
 export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h,comfort,price,cost,desc,trophy])=>
  [id,{id,name,group,need,w,d,h,comfort,price,cost,desc,trophy:!!trophy}]))
 
@@ -170,9 +183,9 @@ export function storeyOf(b,l){
 }
 export const storeysOf=b=>[b,...b.joinery?[1,2,3].map(l=>storeyOf(b,l)).filter(Boolean):[]]
 const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
-export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:5)
+export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.weather?b.span+1:b.runBelow?b.runBelow+1:5)
 // Putting a piece down is done by looking, from anywhere in the same room or so.
-export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:8.5)
+export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.weather?b.span+1:b.runBelow?b.runBelow+1:8.5)
 export function usable(b,f,q){
  if(!reach(b,q)||Math.abs(q.y-b.y)>1.25||Math.hypot(f.x-q.x,f.z-q.z)>2.45)return false
  if(b.runBelow&&b.screens.some(z=>(f.z-z)*(q.z-z)<0&&Math.abs(q.x+(f.x-q.x)*(z-q.z)/(f.z-q.z))>.78))return false
@@ -195,7 +208,7 @@ function intersects(f,x,z,w,d){
 export function furnitureCollision(b,x,y,z,pad=0){
  const hit=(list,base)=>!!list?.length&&y+1.72>base&&list.some(f=>{
   const h=furniture[f.kind].h
-  return h>0&&y-base<h&&intersects(f,x,z,pad,pad)
+  return h>0&&y-base<h+(f.rise||0)&&intersects(f,x,z,pad,pad)
  })
  if(hit(b.furniture,b.y))return true
  if(b.upper)for(const l in b.upper)if(hit(b.upper[l],b.y+lift*l))return true
@@ -208,10 +221,13 @@ export const snap=v=>Math.round(v*20)/20
 export const snapInside=(n,lo,hi)=>Math.max(Math.ceil(lo*20-.001),Math.min(Math.floor(hi*20+.001),Math.round(n*20)))/20
 export function placementError(b,f,people=[]){
  const [u,v]=extents(f),solid=furniture[f.kind].h>0
+ const fault=b.check?.(f,u,v)
+ if(fault)return fault
+ if(f.rise&&(!solid||![.05,.1,.15,.2].includes(f.rise)))return 'Keep the feet on the floor.'
  if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
- if(b.kind==='cabin'){
+ if(b.kind==='cabin'&&!b.weather){
   if(!b.span)return 'There is no spare floor here.'
-  if(furniture[f.kind].h>b.height)return 'That is too tall for this cabin.'
+  if(furniture[f.kind].h+(f.rise||0)>b.height)return 'That is too tall for this cabin.'
   if(b.runBelow){
    if(!b.bays.some(([l,r,a,d])=>f.x-u>=l-.0001&&f.x+u<=r+.0001&&f.z-v>=a-.0001&&f.z+v<=d+.0001))return 'Leave the passage and berths clear.'
   }else if(solid){

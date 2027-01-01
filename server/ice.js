@@ -1,3 +1,4 @@
+import {shipsOf} from './flotilla.js'
 import {weatherAt} from '../shared/skies.js'
 import {exchange} from './goods.js'
 import {barrowAt,winterOf,stallAt,fairOpen,onSheet,winterWild} from '../shared/winter.js'
@@ -72,8 +73,14 @@ export function checkIce(world){
  if(!changed&&world.lastIce===Math.floor(w.time))return
  world.lastIce=Math.floor(w.time)
  const v=w.province
- const site=barrowAt(w,chart)
- if(site)v.barrow=site
+ // Pick the wreck once for this freeze, clear of any ship already
+ // wintering there. A hired tow must not move it under somebody's feet.
+ const winter=winterOf(w),site=barrowAt(w,chart,(x,z)=>{
+  if(v.barrow&&(v.barrow.winter??winter)===winter)return v.barrow.x!==x||v.barrow.z!==z
+  if(world.wintering)for(const [,s] of shipsOf(world))if(s.winterCamp&&Math.hypot(s.x-x,s.z-z)<80)return true
+  return false
+ })
+ if(site)v.barrow={...site,winter}
  else delete v.barrow
  if(v.breathing?.length)v.breathing=v.breathing.filter(h=>(site||h.ember)&&h.until>w.time&&winterWild(chart,v,h.x,h.z,2))
  const c=v.fracture
@@ -139,6 +146,7 @@ export function winterTrade(world,p){
 // shore, pausing or taking refuge at anchor all cancel the warning.
 const watches=new WeakMap()
 export function freezeIn(world,s,crew){
+ if(s.winterCamp)return true
  if(hulls[s.hull]?.breaker||s.lift){if(s.boundUntil)release(world,s);return false}
  const {w,atlas:t}=world,now=w.time,v=w.province,day=dayOfYear(w),clock=now%2400
  if(s.boundUntil){
@@ -187,7 +195,8 @@ export function freezeIn(world,s,crew){
 }
 export function leaveFloe(world,p){
  watches.delete(p.ship)
- if(!p.mate&&p.ship.boundUntil)release(world,p.ship)
+ if(!p.mate&&p.ship.freezeWatch)delete p.ship.freezeWatch.stay
+ if(!p.mate&&!p.ship.winterCamp&&p.ship.boundUntil)release(world,p.ship)
 }
 function release(world,s){
  const {w}=world,v=w.province

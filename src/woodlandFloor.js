@@ -4,11 +4,12 @@ import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js
 import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
-import {streetRandom} from '../shared/streets.js'
+import {streetRandom,district} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {paint,stroke,tau,stalks} from './wildPlants.js'
+import {grassByPath} from './trodden.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
@@ -340,6 +341,7 @@ export function understory(chart,quality,clock,copse,patches){
  // Generate the same native cover before and after a tile is unloaded.
  // Excavation and foundations mask it separately in clearPlants().
  const native=chart.source||chart,country=native.country
+ const west=native.ports?.find(p=>p.id==='west')
  const high=quality==='high',low=quality==='low'
  const span=15,reach=high?37:low?25:33
  const count=low?17:high?28:24
@@ -447,6 +449,23 @@ export function understory(chart,quality,clock,copse,patches){
    lo=min(lo,y);hi=max(hi,y+h)
   }
   if(!stems.length)return
+  // Two young conifers at Still Water's eastern stair. Replant on
+  // their own side of the walk, retaining their age, turn and seed.
+  // Only the decorative saplings move. The timber survey stays put.
+  if(west&&abs(tile.x-west.landX)<140&&abs(tile.z-west.landZ)<140){
+   const d=district(native,west),gate=d.decks.find(p=>p.type==='trail'&&p.x>0)
+   if(gate)for(let j=0;j<stems.length;j+=4){
+    const k=sprays[j+2]%32
+    if(k!==14&&k!==15)continue
+    const {x,z}=d.local(stems[j],stems[j+2]),side=x-gate.x
+    if(z>gate.back||z<gate.back-6||abs(side)>gate.w/2+.45)continue
+    const q=d.world(gate.x+Math.sign(side||1)*(gate.w/2+2.46),z+.18)
+    if(reserved(native,q.x,q.z,0,true))continue
+    const y=native.height(q.x,q.z)
+    stems[j]=q.x;stems[j+1]=y;stems[j+2]=q.z
+    lo=min(lo,y);hi=max(hi,y+stems[j+3])
+   }
+  }
   return patch(tile,stems,sprays,lo,hi,shrubs)
  }
  function patch(tile,stems,sprays,lo,hi,material){
@@ -802,6 +821,7 @@ export function chips(stage,chart,quality,stone,clock,water){
     tuft(X,y,Z,a.getW(i),d,spray.getZ(i),angle,excluded)
    }
   }
+  grassByPath(x,z,lawn,tuft,excluded)
   end()
  }
 }

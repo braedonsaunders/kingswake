@@ -88,3 +88,26 @@ The settlement validator (`node tools/settle.mjs`) also passed after merging `b4
 After merging the local release at `6e53c5af3` and its follow-up `cbc661c44`, the related run covered 202 tests in 24 files at concurrency four. It passed 200 on the first run of that comparison. The names check and the prop catalogue failed. A rerun of all 76 tests in the ten affected settlement, voice and lint files passed after the elf dialogue clarified the cloak and woodworking references and the catalogue explicitly counted the vats. The settlement validator passed. The production build completed with the runtime asset URL and large chunk warnings. The release owner is running the full suite for this merge.
 
 The last changes since the photographs support the full 1.85 m stone apron at Red Nail and prevent a sheaf appearing across the bay. Cleared farm props leave their positions in the harvest list so subsequent bundles keep their save keys. The new walk checks the surface and the clearance at three offsets. The photographs and timing samples predate these corrections and the later voice merges.
+
+## Repeat on the release reference
+
+One exclusive run compared 76e5182be (A) and 896cf3f9b (B). Both already had the villages. Each pair started a new browser at High, 1920 × 1080, using the same survey and native frame callbacks. The first two pairs started at Granite Bench. The last two started at Three Carts Cheese Market. Each approach was 107 m, with 11.4 seconds of input. The callback column measures elapsed time in the game callback. The gap runs from the end of that callback to the start of the next one. All times are milliseconds.
+
+|Pass|Village|Frame median|Frame p95|Callback median|GPU median|Gap median|
+|---|---|---:|---:|---:|---:|---:|
+|A1|Granite Bench|33.4|50.1|16.3|8.8|18.5|
+|B1|Granite Bench|33.4|83.2|15.4|9.2|21.1|
+|B2|Granite Bench|116.7|133.4|18.1|11.9|98.4|
+|A2|Granite Bench|116.7|133.4|18.1|11.9|96.7|
+|A1|Three Carts Cheese Market|50.0|133.2|14.6|9.8|24.3|
+|B1|Three Carts Cheese Market|50.0|133.3|14.9|9.8|34.5|
+|B2|Three Carts Cheese Market|100.0|133.4|19.3|10.9|79.0|
+|A2|Three Carts Cheese Market|116.7|133.4|18.9|11.6|94.6|
+
+The median rose on both builds in the second half. Most of that delay came between callbacks. The cause of the change in browser pacing remains open. One frame at Three Carts on B took 203 ms with a 201 ms GPU sample. The early p95 at Granite Bench also needs watching. These runs cannot isolate the cost of the reintroduced villages because the reference already has them.
+
+## Water and survey
+
+The long outlet at Duchesnay enlarged the landmark’s search radius. Using that whole radius to clear country for settlement removed a creek under bridge1563.11. Wasi lost a pond in the same way. The landmark list in 180e14603 opts out of both broad settlement clearing and bank suppression. Each explicit pad, ledge and pool remains.
+
+Compared with 76e5182be, all 965 bridges were checked every 25 cm. Of 27,840 samples two were slightly lower and none higher. All 1,026,778 bed samples along 7,383 streams matched, as did 15,280 nearby bank samples and 1,927 pond samples. The coast check covered 543,790 samples. Disabling just the explicit landmark shapes in a separate comparison eliminated all 858 rises. Creek and shore spacing was at most 5 m, tightened to 50 cm near the changes.

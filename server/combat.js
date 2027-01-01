@@ -1,3 +1,5 @@
+import {crossWire,sheltered} from './tideWork.js'
+import {coolCut} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
 import {spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
@@ -37,7 +39,9 @@ import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
+import {cutsPainter} from './longCarry.js'
 import {cutSilk} from './hollows.js'
+import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -221,7 +225,8 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       delete e.aim
       game.emit({type:'shoreHit',sound:'snap',at})
     }
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':kind)
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':at.snout&&e.den==='longcarry'?'snout':at.spell||kind)
+    if(!n&&(e.den==='borrower'||e.den==='longcarry'))return
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -286,6 +291,8 @@ function trample(game,{p,ram:{ride,kind,way,speed,back}}){
 }
 function strike(game,cut){
   if(cut.ram)return trample(game,cut)
+  const actor=game.world?.active?.get(cut.p.id)
+  if(actor?.hushed)delete actor.hushed
   const {p,origin,step,bash,shove,pointed,power,weapon}=cut
   if(cut.cancelled||weapon&&p.tool!==weapon)return
   const arm=arms[weapon]
@@ -299,9 +306,9 @@ function strike(game,cut){
   let closing=false
   for(const e of opponents(game,p)){
     const d=distance(p,e),front=dot(p,e,-p.yaw)
-    if(e.hp<=0||abs(p.y-e.y)>2.25||front<(d<.85?-.28:step===2?.58:.44))continue
+    if(e.hp<=0||abs(p.y-e.y)>(e.den==='longcarry'?3.35:2.25)||front<(d<.85?-.28:step===2?.58:.44))continue
     const short=gap(p,e)-(bash?1.61:edgeOf(weapon,p))
-    if(short>0){
+    if(short>0&&(bash||e.den!=='longcarry'||!cutsPainter(e,p))){
       if(!bash&&short<1.35&&front>.84&&distance(origin,e)>d+.05)closing=true
       continue
     }
@@ -325,6 +332,7 @@ function strike(game,cut){
   }
   if(!targets.length&&game.world)emit(game,'surface',{id:p.id,at:point(p,1.48),yaw:p.yaw,pitch:min(-.17,p.pitch),reach:bash?1.6:edgeOf(weapon,p)})
   targets.sort((a,b)=>a.score-b.score)
+  if(!bash&&game.world)coolCut(game,p,targets[0]?.e,edgeOf(weapon,p),visible)
   const heavy=step===3
   const sweep=!bash&&(weapon==='greatsword'&&!heavy||heavy&&p.skills.fighting>=3&&(!arm||weapon==='maul'))
   for(const {e} of targets.slice(0,sweep?2:1)){
@@ -514,6 +522,10 @@ function intercept(a,b,target){
   const head=cylinder(a,b,{x:target.x+sin(target.yaw)*ahead,y:target.y,z:target.z-cos(target.yaw)*ahead},
     hr*s,hr*s,(y-hr)*s,(y+hr)*s,0)
   const first=head&&(!body||head.u<body.u)?{...head,snout:true}:body
+  if(target.kind==='borrower'&&target.phase==='fly'){
+    const fold=cylinder(a,b,target,2.17,.83,.66,1.14,target.yaw)
+    return fold&&(!first||fold.u<first.u)?{...fold,mend:true}:first
+  }
   if(target.kind!=='galebreaker'||target.pinned)return first
   // The middle finger carries the patch. Folded, it lies by the
   // shoulder. In a stoop it is a full arm's length beyond the wrist.
@@ -561,6 +573,10 @@ function advance(game,shot){
     }
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
+  }
+  if(source.wild&&sheltered(game,a,hit||b)){
+    if(shot.spell)shot.spell.until=w.time
+    return false
   }
   if(shot.spell){
     const end=hit||b
@@ -638,7 +654,6 @@ function defend(game,p,e,damage,move,from=e){
     return result
   }
   if(p.safe>game.w.time)return
-  if(move==='shove'&&!steady(p))p.stagger=now+.48
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
   if((e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now))damage*=.16
   const protection=1-soak(p,e.beast?'bite':damageKind(move))
@@ -650,7 +665,8 @@ function defend(game,p,e,damage,move,from=e){
   // shield still checked the blow. The answering cast can always hit.
   if(!block&&e.target===p.id&&(dens[e.den]?.water||e.kind==='pineweaver'))e.rolled=now+1.6
   const wound=reaction(p,from,at,n,move,now,move==='shot')
-  interrupt(game,p,wound)
+  const braced=interrupt(game,p,wound)
+  if(!braced&&move==='shove'&&!steady(p))p.stagger=now+.48
   p.hp-=n
   interruptEating(game.world,p,'hit')
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
@@ -1033,6 +1049,14 @@ export function fight(game,e,c,players){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
   }
+  if(!e.wind&&!e.post&&!e.danger&&!e.jobSpawn&&e.wild){
+    const shade=decoy(game,e,14)
+    if(shade&&distance(shade,c)<15&&visible(game,e,shade)){
+      e.angle=bearing(e,shade);e.walk=0
+      if(!shade.row&&distance(e,shade)>1.65)approach(game,e,shade,3.2)
+      return
+    }
+  }
   // Somebody shot at from outside the camp doesn't lose the shooter for
   // being a long way from the fire: a rifle reaches further than that.
   const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?165:14)&&(game.yard||!shelter(w,p))
@@ -1211,6 +1235,7 @@ export function tickCombat(game){
   encountersTick(game,players)
   roadsAtNight(game,players)
   outlawTick(game,players,outlawOps)
+  const wires=w.fields?.some(f=>f.spell==='run')
   for(const e of w.enemies){
     if(e.rooted>w.time){e.walk=0;continue}
     if(e.hp<=0||e.contact||e.flight||e.shadow)continue
@@ -1222,6 +1247,7 @@ export function tickCombat(game){
       e.pushX*=.42;e.pushZ*=.42
     }
     if(!e.wild||e.post)continue
+    if(wires)crossWire(game,e)
     const c=byRoad.get(e.group)||e.testCamp||e.handler&&{...dens[e.handler],id:e.group,radius:32,facing:0}||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
     if(c&&(fighters[e.kind]||e.beast)&&(e.sore>game.w.time||players.some(p=>distance(p,c)<70)))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
   }

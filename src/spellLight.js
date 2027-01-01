@@ -160,7 +160,20 @@ export function spellLight(mist,g,scene){
  }
  function thread(q,t,key,r,k,v){
   if(k<.015)return
+  if(key==='ember')return fire(q,t,r*.68,k,v)
+  if(key==='hold'||key==='breakwater')key='frost'
+  if(key==='pin'||key==='run')key='bolt'
+  if(key==='hush')key='sound'
   if(key==='fire')return fire(q,t,r,k,v)
+  if(key==='relief'||key==='borrow'||key==='sound'){
+   const c=key==='borrow'?gold:key==='relief'?[.71,2.42,1.5]:blue
+   for(let j=0;j<32;j++){
+    const a=t*2+j*PI/16
+    if(key==='relief'&&j<4)continue
+    dot(point(q,r*cos(a),r*sin(a)*(key==='sound'?.29:1),-r*sin(a)*.5),.016,c,k)
+   }
+   return
+  }
   if(key==='light')return star(q,t,r,k)
   if(key==='mend')return
   if(key==='bolt'){
@@ -248,7 +261,7 @@ export function spellLight(mist,g,scene){
   const key=f.spell,u=t-f.land
   let q=u<0?released(f,t,tip):f
   if(f.plate&&u>=0)flowers(f,t)
-  if(u>1.1)return
+  if(u>1.1||['run','hold','ember','breakwater'].includes(key))return
   if(!heard.has(f.id)&&u>=0){
    const eye=g.walker||g.p.ship
    g.sound.near(hit[key],q,eye,key==='bolt'?.95:.64)

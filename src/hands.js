@@ -1,3 +1,4 @@
+import {rankOf} from '../shared/orders.js'
 import {fitted} from './webgpu/bowyer.js'
 import {spellHands} from './spellHands.js'
 import {focusIn} from './spellPose.js'
@@ -412,6 +413,10 @@ export function makeHands() {
   arm.add(plates);support.add(otherPlates);
   left.scale.x=-1;left.rotation.y=-cock;
   const shieldGrip=new THREE.Group(),shields={buckler:buckler()};
+  // Open at the thumb. The smith leaves the gap in every Oar's ring.
+  const splitRing=new THREE.Mesh(new THREE.TorusGeometry(.39,.062,7,28,PI*1.74),
+    new THREE.MeshStandardMaterial({color:0xe9ae4f,metalness:.55,roughness:.38}));
+  splitRing.position.set(.37,1.34,.13);
   let shieldName;
   const offhand=new Map();
   scene.add(grip,arm,support,left,pluck,shieldGrip);
@@ -495,8 +500,9 @@ export function makeHands() {
       if(!shields[which]){
         const m=fitting(which);m.scale.multiplyScalar(10);shields[which]=m;
       }
-      shieldGrip.clear();shieldGrip.add(shields[which]);shieldName=which;
+      shieldGrip.clear();shieldGrip.add(shields[which],splitRing);shieldName=which;
     }
+    splitRing.visible=rankOf(p,'cutwardens')>=2;
     if(which!=='buckler')finishGear(shields[which],which,tierOf(p,which))
     const hitAge=time-(feedback.time??-10);
     const impact=(1-smooth(hitAge,0,.31))*cos(hitAge*21)*(feedback.strength||0);

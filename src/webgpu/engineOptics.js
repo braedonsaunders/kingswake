@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varying,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,ivec2,textureSize,screenCoordinate} from 'three/tsl'
-import {heat} from './spellMarks.js'
+import {heat,threshold,otherHour} from './spellMarks.js'
 import {centreView} from './eyeSpace.js'
 import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
@@ -114,6 +114,36 @@ function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size)
    const bend=sin(v.y.mul(23).add(heat.w)).add(sin(v.y.mul(57).add(heat.w.mul(1.4))))
    const q=st.add(px.mul(vec2(bend,sin(v.x.mul(28).sub(heat.w))),1.9,a.oneMinus()))
    c.assign(sample(image,q).rgb)
+  })
+ })
+ // Intersect the eye ray with the missing window. A trunk on the near
+ // side stays sharp. Only the evening on the far side can move.
+ If(threshold.w.greaterThan(0).and(z.greaterThan(0)),()=>{
+  const ray=u.viewTo.mul(eye(st,z,u)).toVar()
+  const k=threshold.z.div(ray.z).toVar()
+  If(k.greaterThan(0).and(k.lessThan(1)),()=>{
+   const p=ray.xy.mul(k).sub(threshold.xy).toVar()
+   const d=max(length(vec2(p.x,max(0,p.y.sub(1.59)))).sub(1.04),p.y.negate()).toVar()
+   If(d.lessThan(.09),()=>{
+    const t=threshold.w,wave=sin(p.y.mul(18).add(t.mul(2),sin(p.x.mul(5).sub(t)))).toVar()
+    // Look through the arch at a closer stand of the same trees. Only
+    // the boundary refracts. There is no coloured pane over the view.
+    const edge=d.add(wave.mul(.013)),rim=smoothstep(.13,0,abs(edge))
+    const shift=vec2(wave,cos(p.x.mul(15).sub(t.mul(1.6))))
+    const delta=vec3(p.x,p.y.sub(1.31),0)
+    const offset=vec2(dot(delta,u.viewTo.element(0)),dot(delta,u.viewTo.element(1)).negate()).div(u.inverse.mul(max(1,z.mul(k))))
+    const q=st.sub(offset.mul(.094)).add(px.mul(shift,rim,4.5))
+    const trees=sample(image,q).rgb.toVar()
+    const sun=trees.mul(vec3(3.9,2.05,.79))
+    // A pair of warm divided lights, visible only on the night side.
+    const x=abs(abs(p.x.add(.43)).sub(.24)),y=p.y.sub(1.16).add(p.x.mul(.16))
+    const arch=length(vec2(x,max(0,y.sub(.09))))
+    const window=smoothstep(.135,.117,arch).mul(smoothstep(-.16,-.14,y))
+    const panes=smoothstep(.006,.019,x).mul(smoothstep(.006,.019,abs(y)))
+    const light=window.mul(panes,.83).add(smoothstep(.34,.03,length(vec2(x,y))).pow3().mul(.24))
+    const night=trees.mul(vec3(.16,.22,.32)).add(vec3(2.11,1.04,.28).mul(light))
+    c.assign(mix(c,mix(night,sun,otherHour),smoothstep(.017,-.017,edge)))
+   })
   })
  })
  if(shade)If(z.lessThan(contactRange(u)).and(raw.lessThan(1)),()=>{

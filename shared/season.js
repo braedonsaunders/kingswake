@@ -10,6 +10,9 @@ export const lakeDay=2400,monthDays=12,yearDays=144
 export const months=['January','February','March','April','May','June','July','August','September','October','November','December']
 const seasons=['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Autumn','Autumn','Autumn','Winter']
 const mod=(x,n)=>((x%n)+n)%n
+// Solar noon stays fixed as winter takes daylight from both ends.
+export const daylightSpan=cold=>1580-720*cold
+export const sinceDawn=(time,span)=>mod(time-680+span*.5,lakeDay)
 // The existing clock reads 06:12 at world time zero. Months change at
 // local midnight. A test save can choose any date without resetting time.
 export function yearStartFor(time,month=7,day=1){

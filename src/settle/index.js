@@ -1,4 +1,9 @@
+import {balance} from './lowWater.js'
+import {pool,crossed} from '../../shared/stillPool.js'
+import {kettle,lastRib,landingCuts} from './lessonThings.js'
+import {washhouse} from './stillPool.js'
 import {landings} from './corkwater.js'
+import {secondBell,watchKit} from './secondBell.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 import {furnishSeats} from './rooms.js'
 import {FERRY_ID} from '../../shared/westArmFerry.js'
@@ -18,6 +23,7 @@ import {makeSettleLife} from './life.js'
 // A whole settlement in one distant batch per material.
 export function distantSettle(b,s,art){
  art?.distant(b,s)
+ if(s.id==='second-bell'||s.id==='watch-store')secondBell(b,s,true)
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
@@ -46,6 +52,7 @@ export function* stillThings(kit,boats=[],art){
   }
   yield bldg.id
  }
+ if(place.id==='second-bell'||place.id==='watch-store'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
  if(place.id==='shanty-bay')dragMarks(kit)
  if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
@@ -78,6 +85,25 @@ export function* stillThings(kit,boats=[],art){
 export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
+ if(s.id==='second-bell')watchKit(kit)
+ if(s.id==='low-water')balance(kit)
+ if(s.id===pool)yield* washhouse(kit)
+ if(s.id==='reef-salvagers'){
+  const fingers=kettle(kit)
+  kit.turn=({g})=>fingers(g.p)
+ }
+ if(s.id==='stop-barge-keel')lastRib(kit)
+ if(s.id==='listening-stone'){
+  const y=ground(2,3)
+  kit.b.round('granite',0x77736d,2,y+.05,3,.51,.42,.51,11)
+  kit.b.put('bowl',2,y+.42,3,0,1.6)
+ }
+ if(s.id==='the-warm-rock'){
+  const y=ground(3,-38)
+  kit.b.tube('brass',0xb37949,Array.from({length:16},(_,i)=>[3+.31*Math.cos(i),ground(3,-23-i)+.065,-23-i]),.042)
+  kit.b.round('brass',0xb78953,3,y+.12,-38,.28,.14,.51,12)
+ }
+ if(s.id==='stop-lighthouse-lens')landingCuts(kit)
  if(s.id===FERRY_ID)launch(kit)
  for(const mark of s.marks)if(mark.find?.model)drawFind(kit,mark)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.
@@ -90,5 +116,5 @@ export function* settle(kit,art){
  const life=yield* makeSettleLife(kit,boats)
  if(art)return art.life(kit,life)
  if(!kit.turn&&!kit.close)return life
- return {...life,update(env){life.update(env);kit.turn?.(env)},dispose(){kit.close?.();life.dispose?.()}}
+ return {...life,update(env){if(s.id!==pool||crossed(env.g.p))life.update(env);kit.turn?.(env)},dispose(){kit.close?.();life.dispose?.()}}
 }

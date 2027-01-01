@@ -1,8 +1,10 @@
+import {carryId} from '../shared/longCarry.js'
 import {ringLevel} from '../shared/greatBeasts.js'
 import {summitWind,windDrift} from '../shared/grove.js'
 import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
+import {willingPace} from '../shared/stitches.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {landOnDeck} from './decks.js'
 import {launchSpeed,rise,aloft} from '../shared/leap.js'
@@ -65,7 +67,7 @@ function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0,flight){
  const q={...from},u=q.x,v=q.z,depth=q.depth||0
  // The bell steps flood and drain under a stationary hunter. The first
  // dive packet cannot change depth until the server sees them afloat.
- if(X===u&&Z===v&&toDepth===depth&&(q.tide||0)===ringLevel(X,Z,land.tide))return q
+ if(!land.tracks[carryId]&&X===u&&Z===v&&toDepth===depth&&(q.tide||0)===ringLevel(X,Z,land.tide))return q
  const dx=X-u,dz=Z-v,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/stride))
  if(up)q.lift=(q.lift||0)+up
  for(let i=1;i<=steps;i++){
@@ -123,12 +125,13 @@ export function walkTo(world,p,a,locked){
  if(q.rung){if(a.rung!==undefined)return rung(world,p,a);delete q.rung}
  else if(a.rung!==undefined)return correct(world,p,'ladder')
  // The animals have moved on since the browser stepped round them.
- const land=Object.create(world.w.province,{tracks:{value:{}},tide:{value:world.w.province.tracks?.['den:drowned/0']?.tide}})
+ const carry=world.w.province.tracks?.[carryId]
+ const land=Object.create(world.w.province,{tracks:{value:carry?{[carryId]:carry}:{}},tide:{value:world.w.province.tracks?.['den:drowned/0']?.tide}})
  bridgeClock(world.w,land)
  carryOnMovingSite(q,world.w.time,world.w.province.sites?.state)
  const way=(Array.isArray(a.path)?a.path.slice(0,24):[]).filter(e=>Array.isArray(e)&&Number.isFinite(e[0])&&Number.isFinite(e[1]))
  way.push([x,z,a.depth,a.air])
- const target=posture({...q,posture:a.posture}),{slow}=burden(p)
+ const target=posture({...q,posture:a.posture}),slow=willingPace(p,world.w.time,burden(p).slow)
  const rate=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
  const gust=summitWind(world.w.province,chart,q,world.w.time)
  const drift=gust?windDrift(a.air||way.some(e=>e[3]),p.guard):0

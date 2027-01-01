@@ -1,6 +1,8 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ borrowedstep:{name:'Borrowed Step',cost:18,tap:true,burst:4,line:'Tap comma. Your shadow walks your last four seconds again, even in a canoe.'},
+ drykeel:{name:'Dry Keel',cost:25,tap:true,burst:24,line:'At the oars tap comma. Carry the loaded boat over low ground for 24 seconds.'},
  windcall:{name:'Wind-Call',cost:30,tap:true,burst:12,line:'Tap comma for twelve seconds of fair wind aboard. Ashore it turns arrows aside within six metres.'},
  emberroar:{name:'Ember-Roar',cost:38,tap:true,line:'Tap comma to stagger foes, break ice and kindle wood and arrows.'},
  rootsnare:{name:'Root-Snare',cost:24,tap:true,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
@@ -79,7 +81,37 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
 // The animal changes its footing between attacks, never during a tell.
 export const hurtStage=e=>e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
 export const companyHealth=(hp,n)=>Math.round(hp*(1+.42*Math.min(5,Math.max(0,n-1))))
+// The survey's closed shoreline, including the two narrow arms. The
+// channel between them belongs to Warren Bay, even close to shore.
+export function onHaddo(chart,x,z){
+ if(x< -33700||x> -33336||z<2415||z>2733)return false
+ const ring=(chart.source||chart).coast?.[1563]
+ if(!ring)return false
+ let inside=false
+ for(let i=1;i<ring.length;i++){
+  const [u,v]=ring[i-1],[a,b]=ring[i]
+  if((v>z)!==(b>z)&&x<u+(a-u)*(z-v)/(b-v))inside=!inside
+ }
+ return inside
+}
+// The southern ridge of Haddo. Keep the forks tied to their trees.
+export const roosts=[
+ ['979sdh',-33525.5,2684.5,3.7],['97b6xz',-33520.5,2693.5,4.4],
+ ['978dt2',-33522.5,2674.5,3.8],['97ahns',-33514.5,2689.5,3.9],
+ ['97b6xx',-33527.5,2694.5,3.35]
+].map(([id,x,z,h],i)=>{
+ const yaw=[2.88,2.4,3.77,2.57,4.17][i]
+ return {id,x,z,h,yaw,tipX:x+2.63*Math.cos(yaw),tipZ:z-2.63*Math.sin(yaw)}
+})
 export const dens={
+ borrower:{phases:['The long shadow','The branches','The theft'],name:'The Borrower',dusk:true,gift:'borrowedstep',x:-33524,z:2684,r:26,elder:true,voice:'huff',
+  hint:'Step off the long shadow. Cast Light on it to hold him.',
+  moves:['longshadow','castbranch','theft'],
+  quarry:{hp:1310,body:[.46,1.26,1.42],head:[1.49,1.12,.32],warn:22,run:7,furs:2}},
+ longcarry:{phases:['The red wool','Between waters','The last hook'],name:'The Long Carry',gift:'drykeel',dawn:true,x:-12722,z:10718,r:84,elder:true,voice:'creak',
+  hint:'One bite. Then a long breath. Strike the red wool while he rests.',
+  moves:['bill','gunwale','painter'],
+  quarry:{hp:2650,body:[1.96,2.58,2.62],head:[3.63,1.86,.75],warn:22,run:1.54,goods:{wood:7,cloth:2}}},
  galebreaker:{phases:['First gust','Low sweeps','Headwind'],name:'The Gale-Breaker',gift:'windcall',x:-16242,z:-4405,r:48,elder:true,voice:'eagle',
   hint:'Watch the needles. Take cover behind rock. Shoot the sailcloth.',
   moves:['crosswind','stoop','wingbeat','hookbill'],
@@ -187,6 +219,12 @@ export const cords=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4],[0,6],[6,7],[7,8],
 export const threaded=(v,e,i)=>!(e?.cut&1<<i)&&cords[i].every(n=>!v.felled[n.id])
 export const procession=[[31115,5323],[31132,5333],[31150,5343], [31167,5353]].map(([x,z])=>({x,z}))
 export const greatBlows={
+ longshadow:{pose:'leap',wind:2.48,lock:2.48,reach:1.92,damage:15,rest:3.25,label:'Shadow · step aside',sound:'wings'},
+ castbranch:{pose:'swipe',wind:2.22,lock:2.22,reach:1.55,damage:14,rest:2.35,label:'Branch · move aside',sound:'snap'},
+ theft:{pose:'bite',wind:2.44,lock:2.44,reach:1.48,damage:18,rest:3,label:'Your shadow · step clear',sound:'draw-point'},
+ bill:{wind:1.85,lock:1.35,reach:6.45,damage:53,rest:8.4,label:'Beak · Step sideways',sound:'huff'},
+ gunwale:{wind:2.25,lock:1.75,reach:5.65,damage:34,rest:4.6,label:'Broadside · Back away or climb',sound:'creak'},
+ painter:{wind:3.35,lock:3.35,reach:8,damage:25,rest:5,label:'Taut rope · Cut it or step clear',sound:'rope'},
  crosswind:{wind:1.65,lock:1.35,reach:48,damage:0,rest:2.75,label:'Gust · find cover',sound:'wings'},
  stoop:{wind:2.66,lock:1.58,reach:4.36,damage:39,rest:2.55,label:'Stoop · sidestep',sound:'eagle',arc:.9,heavy:true},
  wingbeat:{pose:'sweep',wind:1.64,lock:1.04,reach:5.34,damage:26,rest:2.25,heavy:true,label:'Wing · step back',sound:'wings',arc:-.15},

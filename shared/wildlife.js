@@ -1,6 +1,6 @@
 import {fishingSites,fishingPosition,eaglePosition} from './fishingBirds.js'
 import {isNight} from './talk.js'
-import {southForWinter} from './season.js'
+import {southForWinter,frozenFields} from './season.js'
 import {siteCleared} from './sites.js'
 import banks from './pastures.js'
 import {deep,wide,lotEdge,frontageGap} from './farmland.js'
@@ -434,7 +434,11 @@ export function awake(kind,night,w){
  if(w&&southForWinter(w)&&(away.has(kind)||kind==='bear'))return false
  return late.has(kind)?night:always.has(kind)||!night||['hare','deer','porcupine','frog','mallard','merganser'].includes(kind)
 }
+const venison=new Set(['deer','moose','hare','grouse','turkey','beaver','porcupine'])
 export function activeHerd(h,w){
+ // The same families shelter in cover all winter. Keep the fixed herds
+ // at landmarks, domestic flocks and the dangers along the trails.
+ if((h.woods||h.open)&&venison.has(h.kind)&&h.activity>=.36&&frozenFields(w))return false
  const night=isNight(w.time),t=(w.time%2400+2400)%2400,edge=t<180||t>1150&&t<1530||t>2180
  // Wolves also move along ridges and timber openings at dusk, dawn and winter mornings.
  if(h.open&&h.kind==='wolf'){

@@ -4,7 +4,8 @@ import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions
 import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {Mason,pigments,sides} from './portsMason.js'
 import {angleRod} from './rodGrip.js'
-import {airborne,overRail,approachFriend} from './peerPose.js'
+import {poses} from './folk.js'
+import {handles,airborne,overRail,approachFriend} from './peerPose.js'
 import {dressed,same,eldest} from './dress.js'
 
 const {sin,cos,abs,min,floor}=Math
@@ -67,7 +68,11 @@ export function company(root,s,k,deck,detail,wheel){
     const path=o.path??={}
     path.x=v.x;path.z=v.z;path.yaw=-g.rotation.y
     o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
-    if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
+    if(q.seated){
+     const seat=q.seated
+     v.set(seat.x,q.y,seat.z);g.rotation.set(0,-seat.yaw,0)
+     poses.sit(handles(o),t,null,{sits:seat.top})
+    }else if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
     else if(q.lift)airborne(o,q.lift)
     if(p.fishing)angleRod(o,p.fishing,t,list.lake?.time)
     return

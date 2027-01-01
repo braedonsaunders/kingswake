@@ -1,3 +1,8 @@
+import {floats} from '../shared/skiffs.js'
+import {carry,carryHit} from './longCarry.js'
+import {followStep,double} from './borrowedStep.js'
+import {borrow,borrowerHit,roost,releaseShadow} from './borrower.js'
+import {readJob} from '../shared/jobs.js'
 import {hulls} from '../shared/navy.js'
 import {enemyCast} from './magic.js'
 import {casts,worldPose} from '../shared/population.js'
@@ -33,6 +38,7 @@ export function wake(game,den,i,meeting,a=dens[den],group=meeting?.id||'den:'+de
  const x=meeting?.x0??a.x+(i?sin(i*2)*6:0),z=meeting?.z0??a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:a.scale||1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.ice?iceHeight:a.deep?-1.75:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+ if(den==='borrower')roost(game,e)
  if(a.bell)Object.assign(e,{y:-7,rung:game.w.time})
  if(a.wood){e.yaw=Math.PI/2;e.sit=!a.mark&&kind!=='entling'}
  if(a===cut&&(!game.w.quarry||game.w.quarry.spent))game.w.quarry={blocks:[]}
@@ -62,12 +68,24 @@ export function surveyDens(game,players){
  for(const [kind,a] of Object.entries(dens)){
   if(a.ice)continue
   const id='den:'+kind+'/0',e=hunt.animals[id]
-  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&(!q.swim||a===dens.longcarry&&e?.target)||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  // A boat caught in the line turns the shell towards the rescuer.
+  // Ordinary hunts and passing boats outside this rescue keep their rules.
+  if(kind==='vesksnapper'&&e)e.punt=local.some(q=>{
+   const book=game.world.active.get(q.id)?.jobs
+   return book?.open?.['bell.shell']&&readJob('bell.shell',book)?.step?.den===kind
+  })
   // A handler may outlive his bear. Leave him on the road until the party goes.
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
   if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
-  const season=(denSeason(game.t,a,now)||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
+  // A hunter following a specific collar can draw its owner out on
+  // any dark night. The den, refuge rules and combat are unchanged.
+  const tracked=a.rare&&dark&&local.some(q=>{
+   const book=game.world.active.get(q.id)?.jobs
+   return Object.keys(book?.open||{}).some(id=>readJob(id,book)?.step?.den===kind)
+  })
+  const season=(denSeason(game.t,a,now,game.world.w)||tracked||(a===dens.borrower||a.dawn||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
   const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler
@@ -194,6 +212,12 @@ export function bloodAction(world,p,a){
   if(gift.burst){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
+   if(p.blood==='drykeel'){
+    const v=world.w.province,s=q?.row&&v.skiffs?.[q.row]
+    if(!s||q.seat||s.cave||s.tied||s.y||s.portage||!floats(world.atlas,v,s))return world.msg('Take the oars in open water first.','',p.id)
+    s.portage={x:s.x,z:s.z,yaw:s.yaw,by:p.id,until}
+   }
+   if(p.blood==='borrowedstep'&&!double(world,p,until))return
    if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
    if(p.blood==='windcall'){
     // Signed-on hands share the ship object with the helm.
@@ -235,6 +259,7 @@ export function bloodAction(world,p,a){
 export function tickBlood(world){
  const now=world.w.time
  for(const p of world.active.values()){
+  if(p.gifts?.borrowedstep)followStep(world,p)
   if(!p.blood&&!p.awakened)continue
   if(p.roots&&p.roots.until<=now)delete p.roots
   if(!p.travel&&!p.ship?.active||p.down||p.hp<=0)p.untilBlood=0
@@ -259,7 +284,7 @@ function focus(e,players,home){
  let foe,score=Infinity
  for(const p of players){
   const d=distance(e,p)
-  if(d>home.r||distance(p,home)>home.r)continue
+  if(d>home.r&&home!==dens.borrower||distance(p,home)>home.r)continue
   const back=cos(heading(p,e)-p.yaw)<-.27
   const rank=d-(back&&!e.index?7:0)-(e.target===p.id?3:0)
   if(rank<score){score=rank;foe=p}
@@ -275,11 +300,18 @@ function turn(e,now){
 }
 export function hideDamage(e,p,n,now,game,melee,kind){
  const h=dens[e.den]
+ if(e.den==='longcarry')return carryHit(game,e,p,n,melee,kind)
+ if(e.den==='borrower')return borrowerHit(e,p,n,now,melee,kind)
  if(melee&&(e.den==='frostking'||e.den==='icewight')&&awake(game.world.active.get(p.id),'winterblood',now)){
   delete game.w.fracture
   e.wind=e.launch=0;e.open=e.stun=now+1.8
   game.world.emit({type:'shoreHit',sound:'collapse',at:{x:e.x,y:e.y,z:e.z}})
   return round(n*1.8)
+ }
+ if(e.punt){
+  // A turned shell sheds a blow. Take the flank or catch her jaws open.
+  const side=Math.abs(sin(heading(e,p)-e.yaw))>.76
+  return max(1,round(n*(side?.58:e.open>now?.38:e.wind?.16:.10)))
  }
  if(h.gift){
   const a=heading(e,p)-e.yaw,flank=Math.abs(sin(a))>.47
@@ -333,7 +365,9 @@ export function hideDamage(e,p,n,now,game,melee,kind){
   }else if(e.den==='irontusk'){
    bite=e.caught>now?.94:open?.68:cos(a)<.52?.104:.041
   }else if(e.den==='redthroat'){
+   // A starter blade can reach the throat too. Better steel still cuts deeper.
    bite=open?e.call+1.85>now?.6:.48:.071
+   if(open&&melee)n=min(n*1.5,48+n*.16)
   }else if(e.den==='frostking'){
    bite=open?.30:.045
   }else if(e.den==='hollowking')bite=open?.31:flank?.08:.043
@@ -404,7 +438,7 @@ export function breakTimber(game,e){
 
 function breakTime(e){
  switch(e.den){
-  case 'redthroat':return e.beat%3===1?4.15:2.3
+  case 'redthroat':return e.beat%3===1?4.6:3.05
   case 'irontusk':return e.beat%4===0?3.65:2.23
   case 'quarrywarden':return e.move==='rockfall'?0:e.beat%3===1?4.86:3.12
   case 'galebreaker':return e.beat===1?0:e.beat%3===0?6.2:4.4
@@ -562,7 +596,10 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   delete e.flank
  }
  if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
+  delete e.castAround
   calm(e);e.calmness=1;e.wait=0
+  if(home===dens.longcarry){delete e.aim;return}
+  if(home===dens.borrower){releaseShadow(game,e);roost(game,e);return}
   if(home.hollow){delete e.mirrors;delete e.aim;e.stage=0}
   if(home.wood){
    e.sit=sleeping||distance(e,home)<1.6||!stride(game,e,heading(e,home),s.run*.1)
@@ -580,6 +617,8 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   calm(e);e.next=now+.8
   return circle(game,e,a,d,9,stride)
  }
+ if(home===dens.longcarry&&e.target)return carry(game,e,p,players,refs,stride,finish)
+ if(home===dens.borrower&&e.wind)return borrow(game,e,p,refs,finish)
  if(e.wind){
   if(e.move==='crosswind'){
    if(now>=e.launch){
@@ -612,8 +651,26 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
  }
  e.target=p.id
+ if(home===dens.longcarry)return carry(game,e,p,players,refs,stride,finish)
  if(spider)e.stage=e.burn||e.hp<e.maxHp*.48?2:1
  if(home.wood)e.sit=false
+ // Break across the lantern once on first contact. Remember the direction
+ // the hunter was looking so a player who hears the collar can turn in time.
+ if(home===dens.barrowhound&&!e.meeting&&e.castAround!==false){
+  if(!e.castAround&&d<5.8&&distance(p,home)<home.r-7){
+   const side=sin(heading(p,e)-p.yaw)<0?1:-1
+   e.castAround={until:now+3.6,yaw:p.yaw,side}
+   game.emit({type:'shoreHit',sound:home.voice,at:{x:e.x,y:e.y,z:e.z}})
+  }
+  const arc=e.castAround
+  if(arc){
+   if(now<arc.until&&(d<4||cos(a-arc.yaw)<.91)&&distance(e,home)<home.r-1){
+    const turn=Math.PI/2+max(-.55,min(1.13,(6-d)*.4))
+    if(stride(game,e,a+arc.side*turn,s.run*.1))return
+   }
+   e.castAround=false
+  }
+ }
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}
  e.warn=0;e.calmness=0
  if(e.den==='icewight'&&enemyCast(game,e,p,d,!fire(game,p)&&!fire(game,e))){e.yaw=a;return}
@@ -643,6 +700,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
    return
   }
  }
+ if(home===dens.borrower)return borrow(game,e,p,refs,finish)
  // Break contact after committing. A wound on the near side sends
  // the next pass the other way. Later passes come from farther round.
  if(home.gift&&!e.index&&!spider&&!home.water&&e.swung&&e.beat&&e.swung+breakTime(e)>now&&!(e.caught>now)){
@@ -758,11 +816,12 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(move==='whitehart')apparitions(game,e,p)
  else if(king)delete e.mirrors
  e.move=move;e.beat++
- e.launch=now+m.wind
+ const wind=m.wind+(e.kind==='redthroat'&&move==='tear'?.45:0)
+ e.launch=now+wind
  if(move==='crosswind'){
   e.windYaw=a;e.fromWind=e.launch;e.untilWind=e.launch+2.42
  }
- e.duration=m.wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
+ e.duration=wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
 }

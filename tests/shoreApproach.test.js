@@ -14,11 +14,13 @@ import {district} from '../shared/streets.js'
 
 test('the broken granite at the quay foot stays between the fenders and clear of the gangway',()=>{
  const b=new Mason().at(0,2,0)
- deck(b,{type:'quay',x:0,y:2,end:2,w:40,d:13,bottom:-4},1,{port:{id:'west'},seed:37,piers:[{x:0,w:7.6}]})
+ deck(b,{type:'quay',x:0,y:2,end:2,w:40,d:13,bottom:-4},1,{port:{id:'west',people:['human']},seed:37,piers:[{x:0,w:7.6}]})
  const g=b.batches.dressed.geometry(),p=g.attributes.position
  const heights=new Set()
  let high=-1,low=1
  for(let i=0;i<p.count;i++){
+  // The paving up on the quay is laid flush and may run to the gangway.
+  if(p.getY(i)>1.9)continue
   assert.ok(Math.abs(p.getX(i))>3.8)
   assert.ok(p.getZ(i)<7.1)
   const y=p.getY(i)

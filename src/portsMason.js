@@ -3,9 +3,9 @@ import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
 import {cobbles,lakeFoot,landing,trodden} from './webgpu/portStone.js'
 import {worked} from './webgpu/lightPlain.js'
 import {snowOn} from './seasonView.js'
-import {seated} from './seats.js'
+import {seated} from './seatBook.js'
 import * as T from 'three'
-import {skin} from './surfaces.js'
+import {canvasUnit,skin} from './surfaces.js'
 import {glazing} from './glazing.js'
 import {prints} from './prints.js'
 import {piece,stock,has} from './props.js'
@@ -27,8 +27,8 @@ const scans={
  marble:['ashlar',{unit:4.7,tone:[.9,.885,.85],own:.12,bump:.8}],
  oak:['timber',{unit:[1.5,1.3],tone:[.6,.5,.38],own:.25,bump:1.1}],
  slate:['slate',{unit:3.7,tone:[.52,.5,.5],bump:1.2}],
- canvas:['hessian',{unit:.9,tone:[.72,.69,.6],own:0,bump:.7}],
- flag:['hessian',{unit:.9,tone:[.74,.68,.55],own:0,bump:.5}],
+ canvas:['hessian',{unit:canvasUnit,tone:[.72,.69,.6],own:0,bump:.7}],
+ flag:['hessian',{unit:canvasUnit,tone:[.74,.68,.55],own:0,bump:.5}],
  pave:['cobble',{unit:4.3,tone:[.5,.47,.42],bump:1.3}],
  lime:['plaster',{unit:4,tone:[.86,.84,.8],own:.1,bump:1.1}],
  brick:['brick',{unit:[2.6,2.6],tone:[.78,.68,.6],own:.2,bump:1.3}],
@@ -190,6 +190,7 @@ export class Mason{
    root.add(m)
   }
   if(this.goods.length)root.add(stock(this.goods))
+  for(const mesh of this.goods.exhibits||[])root.add(mesh)
   seated(root,this.goods.seats)
   return root
  }
@@ -225,6 +226,7 @@ export class Mason{
    data[j++]=X;data[j++]=Y;data[j++]=Z
    data[j++]=uv?uv[i*2]:i===0||i===3?0:!d&&i===2?w/2:w
    data[j++]=uv?uv[i*2+1]:i<2?0:h
+   if(m==='street')(g.heat??=[]).push(this.roadAxis?.(p[2])||0,0)
    if(m==='slate'||m==='boardwood'){
     const points=g.heat??=[]
     if(m==='boardwood')points.push(p[0],p[2])
@@ -254,7 +256,8 @@ export class Mason{
   }
   this.face(m,color,a,b,c,e,shade,frontUV);this.face(m,color,j,i,o,n,shade,frontUV)
   this.face(m,color,b,j,n,c,shade);this.face(m,color,i,a,e,o,shade)
-  this.face(top,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)
+  if(top)this.face(top,color,e,c,n,o,1,topUV)
+  this.face(m,color,i,j,b,a)
  }
  beam(m,c,a,b,w,d=w){
   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],h=hypot(x,y,z)
@@ -285,6 +288,7 @@ export class Mason{
   if(m==='street'&&this.bond){u=this.bond[0];v=this.bond[1]}
   data[j+6]=u;data[j+7]=v
   data[j+8]=col.r*shade;data[j+9]=col.g*shade;data[j+10]=col.b*shade
+  if(m==='street')(g.heat??=[]).push(0,0)
   if(m==='slate'||m==='boardwood')(g.heat??=[]).push(12,12)
   return g.count++
  }

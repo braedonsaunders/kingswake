@@ -79,9 +79,12 @@ function dairy(p,c,l){
  return blendCoat(body,skin,muzzle)
 }
 function fur(kind){
- const dye=uniform(new T.Vector4(...(winter[kind]||[0,0,0,kind==='cow'?-1:0])))
+ const dye=uniform(new T.Vector4(...(winter[kind]||[kind==='borrower'?-1:0,0,0,kind==='cow'?-1:0])))
  const frost=uniform(exposure().value)
- return {key:'fur',markings:markings(dye),rough:({rough})=>rough.max(.75),colour:({colour:c})=>{
+ return {key:'fur',markings:markings(dye),
+  // The last row of the fisher's atlas carries its thin skin.
+  through:uv=>dye.x.lessThan(0).and(uv.x.greaterThan(.5)).and(uv.y.greaterThan(.95)),
+  rough:({rough})=>dye.x.lessThan(0).select(rough,rough.max(.75)),colour:({colour:c})=>{
   const p=varying(positionGeometry),l=c.dot(vec3(.299,.587,.114))
   const white=dye.w.greaterThan(.9)
   const coat=white.select(l.mul(2.7).add(.47).min(1),l.mul(3.1).add(.066))
@@ -103,7 +106,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','longcarry','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -186,6 +189,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
+ borrower:{walk:1.9,run:8,swing:.45,roll:.042,arch:true},
  pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
  hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
@@ -196,6 +200,7 @@ export const manners={
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
  sedgemaw:{walk:1.4,run:6,swing:.32,roll:.04,heavy:1,crawl:1,warn:.38},
  marshdrake:{walk:.74,run:4.9,swing:.38,roll:.05,heavy:1,crawl:1,warn:.24},
+ longcarry:{walk:.87,run:3.1,swing:.37,roll:.034,heavy:1,crawl:1,warn:.3},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
  barrowhound:{walk:1.36,run:8.7,swing:.45,roll:.024,heavy:.38,gaits:.72,warn:.31,tail:[[0,.32],[0,.22]]},
@@ -206,6 +211,7 @@ export const manners={
  hare:{locks:.009,walk:1.1,run:9,swing:.62,roll:0,heavy:.1,hop:1},porcupine:{walk:.35,run:1.1,swing:.42,roll:.09,heavy:.6},
  goose:{walk:.85,run:4.2,swing:.45,roll:.06,heavy:.2},gander:{walk:.92,run:4.4,swing:.45,roll:.06,heavy:.2}
 }
+manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let plume,white,preyGeo,preyMat
@@ -290,7 +296,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
- if(island)mesh.boundingSphere.radius=7
+ if(island||kind==='longcarry')mesh.boundingSphere.radius=7
  if(kind==='galebreaker')return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},update:cragPose(mesh,bones,p)}
  if(bones.fin1){
   const huge=kind!=='sturgeon'
@@ -589,6 +595,11 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
       q.l.rotation.x+=(front?-2.11:2.19)*k
       q.e.rotation.x+=(front?.46:-.63)*k
      }
+    }else if(kind==='longcarry'&&drop){
+     bones.hips.position.y-=.48*drop
+     bones.neck.rotation.x-=.43*drop
+     bones.head.rotation.z+=.27*drop
+     for(const q of legs)q.u.rotation.z+=q.s*drop*.43
     }else if(drop){
      bones.hips.rotation.z+=side*1.48*drop
      if(way.rack){bones.neck.rotation.y-=side*.23*drop;bones.head.rotation.z-=side*way.rack*drop}
@@ -616,6 +627,80 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
     }
+   }
+   if(kind==='borrower'){
+    // The wrists and ankles draw the sheet taut. Keep the stern trailing
+    // behind the shoulders and drop the nose to sight the landing.
+    const spread=want.air?1:(want.spread||0)*.6
+    for(const q of legs){
+     const front=q.f==='f'
+     q.u.scale.y=1+spread*.91
+     q.u.rotation.z=mix(q.u.rotation.z,-q.s*1.51,spread)
+     q.u.rotation.x=mix(q.u.rotation.x,front?.12:-.15,spread)
+     q.u.rotation.y=q.s*(front?-.24:.31)*spread
+     q.l.rotation.x=mix(q.l.rotation.x,front?-.18:.13,spread)
+     q.e.rotation.z=q.s*spread*1.19
+    }
+    if(want.air){
+     bones.hips.rotation.x=-.045+.045*sin(t*4)
+     bones.chest.rotation.set(.035,0,0)
+     bones.neck.rotation.x=-.142
+     bones.head.rotation.x=-.074
+    }else if(!want.fall){
+     bones.head.rotation.x*=.41
+     bones.neck.rotation.x+=.31*mood.tired
+     bones.hips.rotation.y+=.046*sin(t*1.62)
+     bones.chest.rotation.y-=.092*sin(t*1.62)
+    }
+    for(let i=0;i<tails.length;i++){
+     tails[i].rotation.y=(.168+.036*i)*sin(t*1.56-.98*i)
+     tails[i].rotation.x=(want.air?-.113:.042)*cos(i*.67)+.03*sin(t*2-i)
+    }
+   }
+   if(kind==='longcarry'){
+    // Draw the head in for almost the whole warning. The neck uncoils
+    // in the last fifth of a second and stays out over the hook.
+    const bill=want.move==='bill',wind=want.wind||0,hit=want.swing||0
+    const load=bill?soft(wind*1.3):0,snap=bill?max(soft((wind-.89)/.11),soft(hit)):0
+    const rest=bill?mood.tired:0,coil=load*(1-snap)
+    bones.neck.position.z=joints.neck[3]-joints.chest[3]+.62*coil-1.84*snap-.43*rest
+    bones.neck.rotation.x+=.19*coil-.21*rest+.2*hit
+    bones.head.rotation.x+=.27*load-.3*snap
+    bones.jaw.rotation.x=-.035-.027*breath-.79*load-.13*rest-.17*(want.fall||0)
+    if(want.move==='gunwale'){
+     const rock=soft(wind)-soft(hit)
+     bones.hips.rotation.z+=rock*.18
+     bones.hips.rotation.y+=rock*.27
+     bones.neck.rotation.y+=rock*.69
+    }
+    for(const b of [-1,1]){
+     const key='bow'+b,bow=bones[key],age=b===1?want.loose:want.secondBow
+     const f=want.bows&(b===1?1:2)?1:min(1,max(0,(age||0)/1.4))
+     const pull=want.move==='painter'&&want.lineSide===b?wind:0
+     bow.rotation.z=b*(.21*pull+1.4*f)
+     bow.position.x=joints[key][1]-b*(pull*.23+f*2.23)
+     bow.position.y=joints[key][2]-joints.hips[2]+.16*pull-2.7*f*f
+     bow.scale.setScalar(max(.0001,1-soft((f-.82)/.18)))
+    }
+    for(let i=0;i<tails.length;i++){
+     tails[i].rotation.y=(.059+.021*i)*sin(t*.78-.73*i)+(want.move==='gunwale'?.36*(soft(wind)-soft(hit)):0)
+     tails[i].rotation.x=.012*cos(i*.86+t)
+    }
+   }
+   // After the body settles, put each planted sole on its own piece
+   // of rock. A beast in a tree follows its branch instead.
+   if(want.floor&&!want.air&&!want.fall&&d<43)for(const q of legs){
+    if(q.f==='f'&&want.move==='swipe'&&q.s===want.side)continue
+    point.copy(q.sole)
+    for(let b=q.e;b!==mesh;b=b.parent)point.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position)
+    point.applyQuaternion(group.quaternion).add(group.position)
+    const rise=want.floor(point.x,point.z)-point.y
+    delta.set(0,max(-.41,min(.41,rise))*q.contact,0)
+    for(const b of [group,bones.hips,q.f==='f'?bones.chest:null,q.u]){
+     if(b)delta.applyQuaternion(inv.copy(b.quaternion).invert()).divide(b.scale)
+    }
+    q.l.position.addScaledVector(delta,.53)
+    q.e.position.addScaledVector(delta.applyQuaternion(inv.copy(q.l.quaternion).invert()),.47)
    }
    if(bones.bell1){
     for(const s of [-1,1]){

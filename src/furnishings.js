@@ -1,3 +1,6 @@
+import {furniture} from '../shared/workshop.js'
+import {greatFish,mountKey} from '../shared/greatFish.js'
+import {mountedFish} from './anglingArt.js'
 import {sides,oak,honey,brass,gilt,granite,lime,tau} from './portsMason.js'
 import {band,lathe,moulding,norm,slab} from './timbers.js'
 import {wrought,worn} from './portsIronwork.js'
@@ -311,11 +314,37 @@ const make={
   }
   goods(b,['candlestick',-.36,1.98,0,0,1],['bust',.3,1.96,0,-.2,.55])
  },
- rack(b){
+ chart(b){
+  for(const f of sides){
+   trestle(b,f*.56,.84,.79,b.style||fittings('human'))
+   lathe(b,'brass',brass,f*.67,.84,.33,[[.06,0],[.06,.03],[.024,.04],[.031,.09]],12)
+  }
+  rail(b,[-.64,.3,0],[.64,.3,0],.03,.04,walnut)
+  top(b,.84,1.7,.94,.06,honey)
+  b.face('print',0xffffff,[-.62,.846,.38],[.62,.846,.38],[.62,.846,-.38],[-.62,.846,-.38],1,[...on('chart',0,1),...on('chart',1,1),...on('chart',1,0),...on('chart',0,0)])
+  for(const f of sides)b.tube('canvas',linen,[[f*.61,.878,-.39],[f*.61,.878,.39]],.038,10)
+  b.tube('brass',gilt,[[-.45,.853,.28],[.19,.853,-.2]],.013,8)
+  goods(b,['ink',.71,.84,-.23],['book',-.72,.84,.08,1.5,.58])
+ },
+ horn(b){
+  for(const f of sides)post(b,f*.31,0,0,.7,.04,walnut)
+  top(b,.72,.82,.48,.06,oak)
+  b.tube('brass',gilt,[[-.24,.89,0],[.19,.86,0],[.24,.79,0],[-.3,.78,0],[-.32,.96,0],[.05,1,0],[.24,1,0],[.33,1,0]],u=>.021+.134*u**11,16)
+  for(const x of [-.21,.16])b.box('brass',brass,x,.84,0,.031,.25,.046)
+ },
+ rack(b,fitting){
+
   // Blades stand point-down in a stand of oak, hilts to the hand.
   for(const f of sides){post(b,f*.5,0,-.05,1.6,.04,walnut);rail(b,[f*.5,.045,-.24],[f*.5,.045,.24],.045,.045,walnut);lathe(b,'oak',honey,f*.5,1.6,-.05,[[.045,0],[.03,.02],[.052,.055],[.03,.09],[.0001,.1]],12)}
   rail(b,[-.5,.14,.02],[.5,.14,.02],.09,.035,oak);rail(b,[-.5,1.02,.0],[.5,1.02,.0],.04,.045,oak);rail(b,[-.5,1.5,-.05],[.5,1.5,-.05],.03,.05,oak)
   for(let i=0;i<5;i++)for(const g of sides)b.tube('oak',honey,[[-.4+i*.2+g*.035,1.02,.03],[-.4+i*.2+g*.035,1.03,.115]],.009,6)
+  if(fitting?.goods){
+   for(const [i,key] of Object.keys(fitting.rack||{}).entries()){
+    const n=has(key)?key:/axe/.test(key)?'axe':/maul|hammer/.test(key)?'warhammer':'sword'
+    if(has(n))b.put(n,(i-2)*.2,.18,.08,0,Math.min(1,1.4/size(n)[1]))
+   }
+   return
+  }
   goods(b,['sword',-.4,1.5,.075,0,.9,null,PI],['sword',-.2,1.5,.075,0,.9,null,PI],['sabre',0,1.42,.075,0,.9,null,PI],['axe',.2,.17,.075,PI/2,.98],['warhammer',.4,.17,.075,PI/2,.95],['shield',0,1.0,-.12,0,.62,0x3d5d7c])
  },
  lamp(b){
@@ -370,6 +399,7 @@ const make={
   for(const f of sides)band(b,'oak',48,(i,e)=>{const a=i/48*tau,R=e?.395:.352;return [[R*cos(a),.955+f*.014,R*sin(a)],[0,f,0],a*.3,e*.04,0xb07a48]});band(b,'oak',48,(i,e)=>{const a=i/48*tau;return [[.395*cos(a),.955+(e-.5)*.028,.395*sin(a)],[cos(a),0,sin(a)],a*.3,e*.03,oak]})
   for(const f of sides)lathe(m.at(-f*sin(tilt)*.3,f*cos(tilt)*.3,0),'brass',gilt,0,-.012,0,[[.0001,0],[.016,.006],[.016,.02],[.0001,.026]],10)
  },
+ mat(b){rug(b,'kilim',0,.008,0,.54,.64)},
  runner(b){rug(b,'kilim',0,.004,0,.88,1.94)},
  carpet(b){
   // Woven from the middle outward, so that both halves match.
@@ -415,4 +445,34 @@ const make={
   b.round('plain',dark,0,1.25,.17,.14,.004,.14,14)
  }
 }
-export const furnish=(b,kind)=>(make[kind]||make.stool)(b)
+for(const [id,f] of Object.entries(greatFish))make[mountKey(id)]=b=>{
+ const length=f.cm/100,w=length+.15,h=.26+length*.34,y=1.06
+ for(const side of sides){
+  const x=side*w*.32
+  turned(b,x,0,-.075,y,.044,walnut)
+  b.box('oak',walnut,x,0,0,.119,.061,.32)
+  b.box('brass',brass,x,.014,.15,.124,.034,.022)
+ }
+ rail(b,[-w*.32,.29,-.075],[w*.32,.29,-.075],.021,.035)
+ b.box('oak',walnut,0,y-h/2,-.083,w,h,.06)
+ b.box('brass',gilt,0,y-h/2+.018,-.051,w-.035,h-.036,.012)
+ b.box('plain',0x123431,0,y-h/2+.026,-.04,w-.052,h-.052,.016)
+ for(const side of sides)for(const a of sides){
+  const x=side*(w/2-.045)
+  b.box('brass',gilt,x,y+a*(h/2-.051),-.028,.014,.014,.016)
+ }
+ b.box('brass',brass,0,y-h/2+.041,-.023,.194,.041,.022)
+ const fish=mountedFish(id)
+ fish.scale.setScalar(length)
+ fish.position.set(...b.point(0,y,.024+length*.018));fish.rotation.y=b.a
+ ;(b.goods.exhibits??=[]).push(fish)
+}
+export function furnish(b,kind,f){
+ if(f?.rise){
+  const {w,d}=furniture[kind]
+  b.box('oak',walnut,0,f.rise/2,0,w-.035,f.rise,d-.035)
+  b.box('brass',brass,0,f.rise-.018,0,w-.024,.013,d-.024)
+  b=b.at(0,f.rise,0)
+ }
+ return (make[kind]||make.stool)(b,f)
+}

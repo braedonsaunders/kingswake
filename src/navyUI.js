@@ -1,3 +1,7 @@
+import {rankOf} from '../shared/orders.js'
+import {runs,runFor,offerFor} from '../shared/running.js'
+import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
+import {winterLine,breakerFare} from '../shared/iceLock.js'
 import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
 import {buildLock,rebuild,timbers} from '../shared/shipTrades.js'
@@ -173,13 +177,40 @@ export function stationUI(s,id){
   return button('station/'+job,'<b>'+(pad.on?'':key(i+1)+' ')+label+(job===k?' · Current':'')+'</b>'+(taken?'Already taken':disabled?'Steam power':info),job===k?'on':'',!!(taken||disabled))
  }).join('')+'</div>'+button('back','Back to ship','nv-link')+'</div></div>'
 }
-export function wheelUI(s,mate){
- return '<div class="nv-overlay"><div class="nv-wheel">'+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+function flagUI(s,p){
+ const ids=Object.keys(colours).filter(id=>hasFlag(p,id)),up=flying(s)
+ if(!ids.length&&!up)return ''
+ if(hulls[s.hull].oared)return '<p>Flags need a ship with a flagstaff.</p>'
+ const hints=Object.values(flagFinds).filter(([id])=>!hasFlag(p,id))
+ return '<h4>False colours · '+(up?colours[up].name:'Home colours')+' aloft</h4>'+
+  '<div class="nv-flags">'+ids.map(id=>button('ensign/'+id,colours[id].name,up===id?'on':'')).join('')+
+  (up?button('ensign/down','Strike flag','nv-gold'):'')+'</div>'+
+  '<p>Hoist out of sight. Keep your stern away. Firing under a borrowed flag costs 8 standing.</p>'+
+  (hints.length?'<details><summary>Where to find the other flags</summary>'+hints.map(([id,text])=>'<p>'+colours[id].name+' · '+text+'</p>').join('')+'</details>':'')
+}
+function pocketUI(s,p,w){
+ const rank=rankOf(p,'shoalwalkers'),lot=s.pocket
+ if(!lot&&!rank)return ''
+ const act=(id,text)=>button('runCargo/'+id,text)
+ const n=rank>=3?100:50
+ if(!lot)return '<h4>Shoalwalkers · Seal '+n+' from the hold</h4><p>Ease below 5 mph. Carry at least 1,400 m. A search risks your cargo and a fine.</p><div class="nv-flags">'+
+  runs.map(o=>act(o.key,o.name+' · '+o.buyer+' · '+offerFor(w,p,o,n)+' crowns')).join('')+'</div>'
+ const o=runFor(lot.key),d=range(o,s)
+ const bearing=Math.round((360+Math.atan2(o.x-s.x,s.z-o.z)*180/Math.PI)%360)
+ return '<h4>'+o.name+' · '+lot.n+' hidden</h4><p>'+o.buyer+' · '+distanceLabel(d)+' · '+bearing+'° · '+offerFor(w,p,o,lot.n)+' crowns</p>'+
+  '<p>Ease below 5 mph. Lose a search in fog, a darkened night or shallows under '+(rank>=4||p.jobs?.done?.['shoal.onion']?.e==='free'?'4.6':'2.25')+' m.</p><div class="nv-flags">'+
+  act('dark',lot.dark?'Show light':'Douse light')+(lot.hail?act('coin','Bribe · 9 crowns')+act('lie','Claim embassy freight · Needs convincing colours'):
+  (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
+}
+export function wheelUI(s,mate,p,w){
+ const c=s.winterCamp,f=s.freezeWatch
+ const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+breakerFare(s)+' crowns for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
+ return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(mate?'':flagUI(s,p)+pocketUI(s,p,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[
- ['Deck','E','Leave or take the wheel, open a door or use a station'],['Cabin','B','Furnish the cabin'],['Cargo','Shift E','Open outside combat'],['Helm','A D','Turn the rudder'],['Sail','W S','Raise or reef one stage'],['Reverse','S','Hold once the sails are in or the engine is stopped'],['Trim','[ ] U','U restores automatic trim'],['Anchor','Space','Stop and furl sails'],['Fish','K','At anchor, face the rail'],['Look','Mouse','Wheel zooms, Y resets'],['Burst','Shift','Hold for extra speed'],['View','V','Chase, helm or overhead'],['Chart','M','Mark a point and plot a route'],['Others','Enter','Write to everybody on the lake'],['Point','.','Share a place with others'],['Fly','F4','Over the whole lake, and back again'],['Pilot','P','Follow course, steer to cancel'],['Passage','N','Up to 32× in open water'],['Use','F','Dock, land, board or salvage'],['Hunt','I','Call a hostile challenger'],['Glass','T','Track enemy or hold for spyglass'],['Lake book','J','Names, wonders, maps and keepsakes'],['Quests','L','What you have promised, and to whom'],['Stern','Z','Use '+specs(s).stern.name.toLowerCase()],['Aim','RMB / G','Hold to aim the guns'],['Fire','Click','While aiming'],['Foredeck','X','Quick shot at nearest target'],['Broadside','Q / Shift E','Port or starboard volley'],['Shot','1 – 4','Round, chain, grape or fire'],['Orders','Tab','Station crew and load shot'],['Brace','B','Reduce damage for 2 seconds'],['Repair','R','Put out fires and repair']]
+ ['Deck','E','Leave or take the wheel, open a door or use a station'],['Cabin','B','Furnish the cabin'],['Cargo','Shift E','Open outside combat'],['Helm','A D','Turn the rudder'],['Sail','W S','Raise or reef one stage'],['Reverse','S','Hold once the sails are in or the engine is stopped'],['Trim','[ ] U','U restores automatic trim'],['Anchor','Space','Stop and furl sails'],['Fish','K','At anchor, face the rail'],['Look','Mouse','Wheel zooms, Y resets'],['Burst','Shift','Hold for extra speed'],['View','V','Chase, helm or overhead'],['Chart','M','Mark a point and plot a route'],['Others','Enter','Write to everybody on the lake'],['Point','.','Share a place with others'],['Fly','F4','Over the whole lake, and back again'],['Pilot','P','Follow course, steer to cancel'],['Passage','N','Up to 32× in open water'],['Use','F','Dock, land, board or salvage'],['Hunt','I','Call a hostile challenger'],['Glass','T','Track enemy or hold for spyglass'],['Lake book','J','Names, wonders, maps and keepsakes'],['Quests','L','What you have promised, and to whom'],['Stern','Z','Use '+specs(s).stern.name.toLowerCase()],['Aim','RMB / G','Hold to aim the guns'],['Fire','Click','While aiming'],['Foredeck','X','Quick shot at nearest target'],['Broadside','Q / Shift E','Port or starboard volley'],['Shot','1 – 4','Round, chain, grape or fire'],['Orders','Tab','Station crew, load shot and fly colours'],['Brace','B','Reduce damage for 2 seconds'],['Repair','R','Put out fires and repair']]
  const held=[['Cargo','Wheel','Open cargo'],['Helm','LS','Steer. Hold back to slow, stop and then reverse'],['Look','RS','All the way round'],['Sail','Up Down','Raise or reef one stage'],['Anchor','A','Stop and furl sails'],['Deck','X','Leave or take the wheel, open a door or use a station'],['Cabin','B','Furnish the cabin'],['Use','X','Dock, land, board or salvage'],['Brace','B','Reduce damage for 2 seconds'],['Aim','LT','Hold and look with the right stick'],['Fire','RT','Quick shot at the nearest when not aiming'],['Broadside','LB RB','Port or starboard volley'],['Shot','Left Right','While aiming. Round, chain, grape or fire'],['Chart','Left','Mark a point and plot a route'],['Repair','Right','Quench fire, mend hull and rig'],['Burst','L3','Hold for extra speed'],['Glass','R3','Spyglass. X pins, bumpers zoom. With a hostile near it keeps her in view'],['Inventory','View','Gear and supplies'],['Wheel','Wheel','Pilot, passage, view, crew and fishing at anchor'],['Centre','Y','Tap to look ahead again']]
  lines.push(['Fleet','\\','Hold and move the mouse or press 1–6. Release to signal.'])
  held.push(['Fleet','R3','Hold and lean the stick. Release to signal.'])
@@ -230,7 +261,7 @@ export function guestUI(s,lead,at){
 export const helmUI=()=>'<div id="nv-crew"></div><canvas id="nv-bearings"></canvas><div class="nv-nav"><button data-nav="pause">'+key('Esc')+' Menu</button><button data-nav="guide">'+key('H')+' Controls</button><button data-nav="book">'+key('J')+' Lake book</button><button data-nav="hunt">'+key('I')+' Hunt</button><button data-nav="fly">'+key('F4')+' Fly</button></div><div id="nv-log"></div><div id="nv-vitals"></div><div id="nv-weapons"></div><div id="nv-mapbox"><button data-nav="map"><canvas id="nv-dial"></canvas><span>'+key('M')+' Chart</span></button></div><div id="nv-sail"></div><div id="nv-use"></div><div id="nv-tips"></div>'
 export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100,walking=false,job,freight,berth){
  const h=specs(s),route=(s.pilot||!bound)&&s.route.at(-1)
- set('log','<small>'+esc(s.name)+' &nbsp; / &nbsp; '+h.name+'</small><div>'+(route?(s.pilot?'Pilot':'Course')+' &nbsp; · &nbsp; '+distanceLabel(range(s,route)):bound?bound.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,bound)):port.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,port)))+'</div>'+
+ set('log','<small>'+esc(s.name)+' &nbsp; / &nbsp; '+h.name+(flying(s)?' · '+colours[s.ensign].name:'')+'</small><div>'+(route?(s.pilot?'Pilot':'Course')+' &nbsp; · &nbsp; '+distanceLabel(range(s,route)):bound?bound.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,bound)):port.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,port)))+'</div>'+
  (freight?'<div class="nv-freight">Freight · '+esc(freight.name)+(berth?' pier':'')+' · '+distanceLabel(range(s,berth||freight))+' · '+crowns(s.bill.pay)+'</div>':'')+
  (s.fire?'<strong>Fire aboard &nbsp; · &nbsp; '+(pad.on?cap('Right'):'R')+' to repair</strong>':alert?'<strong>'+words(alert)+'</strong>':bound?.tip?'<em>'+words(bound.tip)+'</em>':''))
  set('vitals',(you<100?'<div class="nv-you">'+icon('hp')+gauge(you,100)+'<b>'+Math.ceil(you)+'</b></div>':'')+'<div class="nv-hull">'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',(pad.on?'':key('Tab')+' ')+s.crew+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair)+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+(!s.kits&&s.goods?.ribs?s.goods.ribs+' ribs':s.kits+(s.kits===1?' kit':' kits'))),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits&&!s.goods?.ribs?'nv-idle':'')+'</div>')

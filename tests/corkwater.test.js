@@ -64,3 +64,147 @@ test('Sella waits for each question, including a second hearing in another order
   assert.ok(mark.talk.nodes[id].line.includes(word))
  }
 })
+
+import {readJob,stepTarget} from '../shared/jobs.js'
+import {ownId} from '../shared/skiffs.js'
+import {distance} from '../shared/rules.js'
+import {floatable} from '../shared/flotilla.js'
+import {specs} from '../shared/navy.js'
+
+const line='corkwater.line'
+function step(lake,p,id,choice){
+ const e=readJob(id,p.jobs),q=stepTarget(e,lake.w.time,lake.w,p.id)
+ p.travel={x:q.x,z:q.z,y:Math.max(0,lake.atlas.height(q.x,q.z)),yaw:0,pitch:0}
+ if(id===line&&[1,2].includes(e.index))p.travel.row=ownId(p)
+ lake.action(p,{type:'job',op:'step',id,choice,rev:p.jobs.rev})
+ assert.ok(p.jobs.done[id]||p.jobs.open[id]?.s===e.index+1,id+' '+e.index)
+}
+for(const choice of [0,1])test('the family skiff survives the button auction and the link choice '+choice,()=>{
+ const a=new World(),p=a.add('row','Rowan')
+ a.w.time=720
+ const uid=p.ship.uid,wood=17
+ p.ship.goods.wood=wood
+ p.jobs.open={[line]:{s:0,b:[],n:0}}
+ p.jobs.done={'shanty.morning':1,'shanty.cut':1}
+ p.jobs.track=line
+ step(a,p,line)
+ a.action(p,{type:'sky',id:'iron'})
+ assert.ok(!p.sawIron)
+ step(a,p,line)
+ const cast=castPeople(a,p.travel,145,true).filter(q=>q.key==='corkwater.nev')
+ assert.equal(cast.length,1)
+ assert.ok(distance(cast[0],stepTarget(readJob(line,p.jobs),a.w.time,a.w))<2)
+ step(a,p,line,choice)
+ step(a,p,line)
+ step(a,p,line)
+ p.jobs.open[line].supper=3
+ step(a,p,line)
+ assert.equal(p.ship.hull,'skiff')
+ assert.ok(!p.shipless&&p.ship.waiting&&distance(p.ship,site)<67)
+ assert.ok(floatable(a.atlas,p.ship,specs(p.ship)))
+ assert.ok(a.w.province.skiffs[ownId(p)])
+ assert.equal(p.auction.uid,uid)
+ const skiff=p.ship.uid
+ a.w.time=1458
+ a.action(p,{type:'sky',id:'iron'})
+ assert.equal(p.sawIron,true)
+ a.remove(p)
+ const b=new World(JSON.parse(JSON.stringify(a.save()))),q=b.add('row','Rowan')
+ assert.equal(q.sawIron,true)
+ assert.deepEqual(q.jobs.done[line].b,[choice])
+ assert.equal(q.ship.uid,skiff)
+ step(b,q,'haddo.light')
+ b.w.time=1710
+ step(b,q,'haddo.light')
+ b.w.time=720
+ step(b,q,'still.witness')
+ step(b,q,'still.witness')
+ step(b,q,'still.witness')
+ assert.ok(q.jobs.open['drift.things'])
+ // Resume the auction after the rescue, which has its own co-op tests.
+ q.jobs.done['drift.things']=1
+ delete q.jobs.open['drift.things']
+ q.jobs.open['still.boat']={s:0,n:0,b:[]}
+ step(b,q,'still.boat',choice)
+ if(choice)step(b,q,'still.boat')
+ assert.equal(q.ship.uid,uid)
+ assert.equal(q.ship.goods.wood,wood)
+ assert.equal(q.ships.filter(s=>s.uid===skiff).length,1)
+ assert.ok(!q.auction&&q.jobs.open['oak.stone'])
+})
+for(const [id,s,b] of [['still.witness',1,[]],['still.boat',1,[1]]])test('an old '+id+' keeps the open page over 1200 ticks',()=>{
+ const a=new World(),p=a.add('old','Old')
+ a.remove(p)
+ p.jobs.open={[id]:{s,b,n:0}}
+ p.jobs.track=id
+ p.jobs.done={'shanty.morning':1,'shanty.cut':1}
+ if(id==='still.boat')p.jobs.done['still.witness']=1
+ const saved=JSON.parse(JSON.stringify(a.save())),lake=new World(saved),q=lake.add('old','Old')
+ for(let i=0;i<1200;i++)lake.tick()
+ assert.equal(q.jobs.track,id)
+ assert.deepEqual(q.jobs.open[id],{s,b,n:0})
+ assert.ok(!q.jobs.open[line]&&!q.auction&&q.shipless)
+ assert.equal(q.ship.uid,p.ship.uid)
+})
+
+import {meeting,visits,roadside,traveller,wizard} from '../shared/rook.js'
+import {district} from '../shared/streets.js'
+
+test('Rook follows seven pages, waits until out of sight and leaves only the reader who spoke to him',()=>{
+ const lake=new World(),p=lake.add('reed','Reed'),other=lake.add('wit','Wit')
+ const g={p,clock:0}
+ for(const v of visits){
+  const at=roadside(lake.atlas,v),q=p.travel=g.walker={...at,z:at.z+1.5,yaw:0}
+  p.jobs.open={};p.jobs.done={}
+  assert.equal(meeting(lake.atlas,p,q,5),undefined)
+  if(v.step)p.jobs.open[v.job]={s:v.step,n:0,b:[]}
+  else p.jobs.done[v.job]={b:[0]}
+  const port=lake.atlas.ports.find(t=>t.id===v.place)
+  if(port)assert.ok(!district(lake.atlas,port).runner(at.x,at.z),v.place)
+  assert.ok(at.y>0&&!reserveAt(at.x,at.z),v.place)
+  const [man]=traveller(g,lake.atlas,q,80)
+  assert.equal(man.visit,v)
+  assert.equal(man.name,wizard)
+  const greet={type:'justice',op:'greet',key:man.key}
+  q.x+=12;lake.action(p,greet);q.x-=12
+  assert.ok(!p.rook?.includes(v.place))
+  g.talking=man.key
+  lake.action(p,greet)
+  assert.equal(traveller(g,lake.atlas,q,80)[0],man)
+  assert.ok(p.rook.includes(v.place))
+  g.talking=null
+  assert.equal(traveller(g,lake.atlas,q,80)[0],man)
+  const start={...man.at}
+  g.clock+=1.1
+  assert.equal(traveller(g,lake.atlas,q,80)[0].at.clip,'walk')
+  assert.ok(distance(start,man.at)>.2)
+  q.yaw=Math.PI
+  assert.equal(traveller(g,lake.atlas,q,80).length,0)
+  q.yaw=0
+  assert.equal(traveller(g,lake.atlas,q,80).length,0)
+  other.jobs=p.jobs
+  assert.equal(meeting(lake.atlas,other,q,5).visit,v)
+ }
+ lake.remove(p)
+ const loaded=new World(JSON.parse(JSON.stringify(lake.save())))
+ assert.deepEqual(loaded.add('reed','Reed').rook,visits.map(v=>v.place))
+})
+
+import {makePeople} from '../src/peopleRegistry.js'
+
+test('the travelling stranger has a title and a story, with no crew equipment to manage',()=>{
+ const p={id:1,hp:100,jobs:{done:{[line]:{b:[0]}}}}
+ const q={...roadside(atlas,visits[0]),yaw:0}
+ q.z+=1.7
+ let mark
+ const g={p,walker:q,w:world.w,mode:'play',clock:5,converse(s,m){mark=m}}
+ const [person]=traveller(g,atlas,q,80)
+ const hand={shown:true,greet(){}},one={person,key:person.key,hand,cast:{id:'road'},...person.at}
+ g.population={live:new Map([[person.key,one]]),hold(){}}
+ const offer=makePeople(g).offer(q)
+ assert.ok(offer.text.includes(wizard))
+ assert.ok(!offer.person.friend)
+ offer.go()
+ assert.equal(mark.talk.title,'Traveller')
+ assert.match(mark.talk.nodes.first.text,/blister/)
+})
