@@ -798,7 +798,10 @@ export async function crossing(g,view,api){
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
   g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  // A walking shepherd can stay behind a trotting flock. Running still
+  // lets either keeper pass the sheep to turn them from the other side.
+  const herding=g.players.some(o=>o.flock&&(o.id===g.p.id||g.p.kin?.includes(o.id))&&o.flock.heads.some(h=>Math.hypot(h.x-q.x,h.z-q.z)<11))
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))

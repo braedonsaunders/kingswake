@@ -1,4 +1,6 @@
-import {byFold} from '../shared/keptAnimals.js'
+import {kinfolk} from './clans.js'
+import {drove} from './flocks.js'
+import {keptAnimal,byFold} from '../shared/keptAnimals.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {join,credit} from './orders.js'
@@ -53,6 +55,39 @@ card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lotha
  const q=byFold(world.atlas,i%2?1.25:-1.25,9.34+Math.floor(i/2)*1.2)
  stand(world,p,q.x,q.z,q.y,q.yaw)
  p.travel.pitch=-.52
+}})
+
+card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Backslash calls the dog. Lead with grain if they scatter.',5,{month:1,time:680,place(world,p,i){
+ const x=-31232,z=2471,v=world.w.province
+ equip(p,3,'fur')
+ p.goods.grain=5
+ if(!i){
+  stand(world,p,x+8,z+7)
+  p.goods.wood=12
+  const plan=(kind,x)=>world.action(p,{type:'expedition',op:'plan',kind,x,z,r:0})
+  plan('camp',x+14)
+  const h=v.holds[0]
+  h.grade=3
+  plan('sheepfold',x)
+  const b=v.builds.find(o=>o.kind==='sheepfold')
+  b.done=true;b.paid={...b.cost};b.count=b.total
+  p.flock=drove(world,p,b,6,41)
+  for(const sheep of p.flock.heads)sheep.yaw=0
+  p.companion=keptAnimal(++world.w.serial,p,'dog',0,{x:x-3.5,y:iceHeight,z:z+44,yaw:0})
+  p.companion.wait=true
+  v.pups={0:world.w.time+2400}
+ }else{
+  const h=v.holds[0]
+  if(!h.with.includes(p.name))h.with.push(p.name)
+  const first=Object.values(world.people).find(o=>o.flock)
+  if(first){
+   const c=world.w.clans??=[]
+   if(!c.length)c.push({id:++world.w.serial,name:'The drovers',lead:first.id,with:[first.id],asked:[]})
+   c[0].with.push(p.id);kinfolk(world)
+  }
+ }
+ stand(world,p,x+(i%2?4.8:0),z+48.5+Math.floor(i/2)*1.3,iceHeight)
+ p.travel.pitch=-.16
 }})
 
 function pier(world,p){
