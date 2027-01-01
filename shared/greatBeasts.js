@@ -62,7 +62,7 @@ export const groves={
   'A man in grey put his hand on the rock.',
   'He had a letter too. In his palm.',
   'Will you show me yours?']},
- islepine:{...shepherd,kind:'pineent',name:'Last Ashore',x:8508,z:3433,mark:'9ajza9',lines:[
+ islepine:{...shepherd,kind:'pineent',name:'Last Ashore',x:8508,z:3433,mark:'9ah65c',lines:[
   'Another boat. I used to count them.',
   'Three came through the rock. The night went out.',
   'I heard the old blood in the first boat.',
