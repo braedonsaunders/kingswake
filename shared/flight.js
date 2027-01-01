@@ -68,10 +68,17 @@ export function route(key){
  return plan
 }
 // Where the floor of the basket is, t seconds after the ropes were let go.
+// The steam helm supplies its own horizontal course. Ballast changes
+// take the same eased rise and settling legs as a passenger flight.
+export function ballast(s,now,to,mast){
+ const y=s.lift||0,secs=max(6,Math.abs(to-y)/34*(to>y?rise:settle))
+ return {vertical:true,at:now,time:secs,a:{y},b:{y:to},mast}
+}
 export function aloft(plan,t){
  const {a,b,track,time}=plan
  if(t<=0)return {...a}
  if(t>=time)return {...b,done:true}
+ if(plan.vertical)return {y:a.y+(b.y-a.y)*smooth(t/time)}
  const s=drift(t-rise,track.at(-1).t)
  let lo=0,hi=track.length-1
  while(hi-lo>1){const m=(lo+hi)>>1;if(track[m].t<=s)lo=m;else hi=m}

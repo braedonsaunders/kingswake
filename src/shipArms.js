@@ -56,18 +56,52 @@ export function bombard(){
  return cast
 }
 
+// Same runners, pivot, recoil and instance buffer as a cannon. The tiller
+// sits behind the string so the bolt clears both cheeks of the stock.
+const frames=new Map()
+function engine(catapult){
+ if(frames.has(catapult))return frames.get(catapult)
+ const b=new Mason(),m='plain'
+ for(const e of sides){
+  const x=e*.26
+  b.beam(m,0x875027,[x,.14,.47],[x,.14,-.54],.14)
+  b.beam(m,0x784422,[x,.16,.41],[x,.65,-.29],.1)
+  b.beam(m,0xa06032,[x,.18,-.32],[x,.77,-.32],.13)
+  for(const z of [-.42,.33])b.tube(m,iron,[[x,.13,z],[x*1.33,.13,z]],.128,10)
+  if(!catapult){
+   const tip=[e*.87,.68,-.14]
+   b.tube(m,0xce9c53,[[0,.68,-.72],[e*.34,.68,-.67],[e*.69,.68,-.46],tip],t=>.083-.053*t,8)
+   b.tube(m,0xffebbf,[tip,[0,.68,.47]],.014,5)
+  }
+ }
+ b.tube(m,edge,[[-.4,.59,-.29],[.4,.59,-.29]],.081)
+ if(catapult){
+  b.beam(m,0xae7037,[0,.28,-.52],[0,1.21,.37],.16)
+  b.round(m,bronze,0,1.18,.37,.17,.17,.32,12)
+  b.round(m,tar,0,1.34,.37,.24,.21,.14,10)
+ }else{
+  b.beam(m,0x83502e,[0,.59,.61],[0,.59,-1.04],.16,.12)
+  b.tube(m,iron,[[0,.7,.41],[0,.7,-1.26]],.035)
+  b.tube(m,edge,[[0,.7,-1.03],[0,.7,-1.31]],t=>.097*(1-t))
+ }
+ const g=b.batches.plain.geometry()
+ g.userData.shared=true;frames.set(catapult,g);return g
+}
+
 const gunMat=new T.Matrix4(),gunPos=new T.Vector3(),gunQuat=new T.Quaternion(),gunScale=new T.Vector3(),gunAxis=new T.Vector3(0,1,0)
 export function armament(root,b,s,k,material){
  const parts=[]
  // Batch broadside guns into one instanced mesh so idle batteries cost one draw.
- const broad=k.guns>0?new T.InstancedMesh(bombard(),material,k.guns*2):null
+ const broad=k.guns>0?new T.InstancedMesh(k.shot.bow?engine(false):k.plant==='tug'?engine(true):bombard(),material,k.guns*2):null
  if(broad){broad.matrixAutoUpdate=false;broad.castShadow=broad.receiveShadow=true;root.add(broad)}
  parts.broad=broad
- const put=(name,base,scale)=>{
-  const obj=new T.Group(),m=single(name)
-  m.scale.set(scale,1,1);obj.add(m)
+ const put=(name,base,scale,i)=>{
+  const obj=new T.Group(),m=name?single(name):new T.Mesh(kind==='pot'?engine(true):bombard(),material)
+  m.scale.set(scale,1,1)
+  if(!name){m.position.y=-.66;m.castShadow=m.receiveShadow=true}
+  obj.add(m)
   obj.position.set(...base);root.add(obj)
-  parts.push({obj,bank:'deck',i:0,kick:0,base:new T.Vector3(...base)})
+  parts.push({obj,bank:'deck',i,kick:0,base:new T.Vector3(...base)})
  }
  let idx=0
  for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
@@ -109,12 +143,15 @@ export function armament(root,b,s,k,material){
    })
   }
  }
- const [,y,z]=muzzle(k.h,'deck'),at=[0,y,z+.85],kind=s.fit.deck,foot=k.sheer(at[2]/k.half)+.03
- const name=kind==='pot'?'mortar':'ballista'
- if(kind==='pot')lathe(b,'oak',0x664632,0,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],16)
+ const kind=k.deck
+ for(let i=0;i<(k.twins?2:1);i++){
+ const [x,y,z]=muzzle(k.h,'deck',i),at=[x,y,z+.85],foot=k.sheer(at[2]/k.half)+.03
+ const name=kind==='bolt'?'ballista':null
+ if(kind==='pot')lathe(b,'oak',0x664632,x,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],16)
  else lathe(b,'oak',0xa07853,0,foot,at[2],[[.24,0],[.24,.06],[.17,.1],[.13,.3],[.115,.6],[.14,.68],[.14,.74],[.115,.78],[.12,y-.42-foot],[.0,y-.42-foot]],16),
   b.tube('plain',iron,[[0,y-.5,at[2]],[0,y-.44,at[2]]],.13,16)
- put(name,at,kind==='pot'||kind==='bolt'?1:.68)
+ put(name,at,1,i)
+ }
  parts.kick=(bank,i,yaw)=>{
   const g=parts.find(o=>o.bank===bank&&o.i===i)
   if(!g)return

@@ -1,3 +1,4 @@
+import {powderLearned} from '../shared/shipTrades.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {holdFor} from './pad.js'
 import {ours} from '../shared/clans.js'
@@ -188,10 +189,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'fit':
     if(k==='hull'){
      const stored=v===s.hull?s:s.plans?.[v]||{fit:{paint:builder(v,port(s.port)||{})}}
-     draft={hull:v,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
+     draft={hull:v,powder:powderLearned(g.w.workshop)||stored?.powder,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
     paint()
     sound('wood');return
+   case 'rebuild':act('refit',{design:draft,rebuild:true});return
    case 'apply':act('refit',{design:draft});return
    case 'reset':draft=design(s);paint();return
    case 'exchange':act('exchange');return
@@ -378,7 +380,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   wantedTilt=[.24,.13,.79][travel]
  }
  function raise(source){
-  if(page!=='helm'||aim||!local||suspended)return
+  if(page!=='helm'||aim||!local||suspended||hulls[ship().hull].oared)return
   // Whoever is near the middle of the view is who the captain means.
   const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),ships=enemies()
   const ahead=ships.filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
@@ -413,6 +415,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function fire(bank,aimPoint=false){
   const s=ship()
+  if(hulls[s.hull].oared)return note('No siege mounts on this boat.')
   if(battery(deck.job)&&bank!==deck.job)return
   if(s.ready[bank]>g.w.time||s.brace>7)return
   let target,challenge
@@ -425,6 +428,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const a=solution(s,bank,e)
     return Math.abs(a.angle)<traverse(bank)&&range(s,e)<=a.max
    }
+   const bird=bank==='deck'&&specs(s).deck==='bolt'&&g.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&inArc(e))
+   if(bird)return act('fire',{bank,target:{x:bird.x,z:bird.z}})
    const list=enemies().filter(inArc)
    const best=list.find(e=>e.id===locked)||nearest(s,list)
    if(best){
@@ -531,6 +536,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    staged=clamp((stagedUntil>clock?staged:s.sail)+(code==='KeyW'?1:-1),0,3)
    stagedUntil=clock+.25;nextReef=clock+.48;act('canvas',{sail:staged});sound('canvas',.6)
   }
+  if(code==='KeyU'&&hulls[s.hull].airship&&mine()&&!deck.pos)return act('ballast')
   if(code==='BracketLeft'||code==='BracketRight'||code==='KeyU'){
    if(notMine('trim'))return
    const value=code==='KeyU'?null:sailing(s,g.w.time).trim+(code==='BracketLeft'?-5:5)
@@ -900,7 +906,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const head={...q,yaw:q.yaw+q.turn*lag*.5},aim=offset(head,q.sway*rate*lag,-q.speed*rate*lag)
   // Her own captain does not wait for the lake to answer. The same sums the
   // server does are done here at once, and its word quietly corrects them.
-  if(main&&mine()&&!(q.boundUntil>g.w.time)&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
+  if(main&&mine()&&!(q.boundUntil>g.w.time)&&q.active&&!q.ballast&&!q.mast&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    // However long the last picture took, she sailed all of it.
@@ -908,12 +914,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    for(let i=0;i<parts;i++){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
+    if(q.lift||q.ballast){Object.assign(sim,to);continue}
     if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
     ice=!(q.cutUntil>g.w.time)&&throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})
    }
-   if(!ice?.stop){
+   if(!q.lift&&!q.ballast&&!ice?.stop){
     // The same fenders the server has out, so that she leans on a pier here in
     // the moment that she touches it.
     const at={x:to.x,z:to.z,yaw:sim.yaw,speed:sim.speed,sway:sim.sway,turn:sim.turn},met=fend(nearShore(q,h),at,h)
@@ -987,7 +994,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // Step clear of the shrouds for a broadside. Keep the point on
   // the water under the sight as the eye moves past the quarter.
   const wide=steady()?0:smooth(n,.52,.9)*smooth(aim.close,.43,.98)
-  const base=n*(h.B*.62+3.4)+c*(h.L*.36+3),rise=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+marks.get(s.id).model.root.position.y*.3
+  const base=n*(h.B*.62+3.4)+c*(h.L*.36+3),rise=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+(marks.get(s.id).model.root.position.y-(s.lift||0))*.3
   const reach=h.L*(1.58+.65*Math.max(0,1.4-camera.aspect))/aim.zoom
   const back=base+(reach-base)*wide,lift=rise+(reach*.38-rise)*wide
   const rail=gap(h)*h.L*Math.sin(rel)+c*(Math.cos(rel)>0?-1:1)*h.B*.72
@@ -995,7 +1002,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   aim.back=damp(aim.back??back,back,7,dt);aim.height=damp(aim.height??lift,lift,5,dt)
   aim.side=damp(aim.side??side,side,7,dt)
   const from=offset({...s,yaw},aim.side,aim.back)
-  const height=Math.max(aim.height,chart.height(from.x,from.z)+1.4)
+  const height=Math.max((s.lift||0)+aim.height,chart.height(from.x,from.z)+1.4)
   const ahead=Math.max(6,aim.range+aim.back),pitch=Math.atan2(height,Math.hypot(ahead,aim.side*wide))
   aim.pitch=damp(aim.pitch??pitch,pitch,20,dt)
   camera.position.set(from.x-Math.sin(yaw)*punch*.5,height+punch*.12,from.z+Math.cos(yaw)*punch*.5)
@@ -1060,7 +1067,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const boardingTarget=s.board&&enemies().find(q=>q.id===s.board.enemy)
   if(volley&&(clock>=volley.until||clock<manual||drag||travel!==0))volley=null
-  const yard=!s.active,top=Math.max(...spars(s.hull).map(m=>m.height))
+  const yard=!s.active,top=Math.max(hulls[s.hull].airship?30:3,...spars(s.hull).map(m=>m.height))
   const track=locked||volley?.id,enemy=track&&enemies().find(q=>q.id===track)
   const frame=enemy&&travel===0&&!steady()&&!glass()&&!drag&&clock>manual&&range(s,enemy)<520
   if(!yard){
@@ -1134,7 +1141,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const targetX=focus.x-Math.sin(y)*r*Math.cos(pitch)+Math.cos(y)*step,targetZ=focus.z+Math.cos(y)*r*Math.cos(pitch)+Math.sin(y)*step
   const terrain=chart.height(targetX,targetZ)
   const rock=marks.get(s.id).model.root.position.y
-  const base=height+r*Math.sin(pitch)+(travel===1?rock:rock*.24)
+  const base=height+r*Math.sin(pitch)+(travel===1||s.lift?rock:rock*.24)
   const targetY=Math.max(base,terrain+1.8)
   camera.position.set(targetX,targetY,targetZ)
   const extra=travel===1?0:Math.atan2(targetY-base,r)
@@ -1173,6 +1180,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(s.boundUntil>g.w.time&&!deck.pos)return {op:'land',text:'Make camp on the ice'}
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
+  if(s.lift||s.ballast)return s.mast&&s.mast!=='storm'?{op:'land',text:'Take the ladder down'}:undefined
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
@@ -1185,7 +1193,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
- function putIn(){const s=ship();if(s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
+ function putIn(){const s=ship();if(s.mast||s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
  function hud(s,h,ships,labels){
   const port=nearest(s,havens()),foe=nearby()
   const tracked=locked&&enemies().find(e=>e.id===locked)
@@ -1196,7 +1204,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(aim){
    const {point,pick}=targetAt(camera,s,cross,enemies(),g)
    const bank=aim.source==='post'?deck.job:bankFor(s,pick?bearing(s,pick):viewYaw),target=pick?lead(s,pick,bank):point
-   focus={...focus,bank,point,pick,target:{x:target.x,z:target.z},source:aim.source}
+   focus={...focus,bank,point,pick,target:{x:target.x,z:target.z,y:target.y},source:aim.source}
    if(queued||holdFire&&s.ready[bank]<=g.w.time&&clock>(lastFrame||0)){
     fire(bank,true);lastFrame=clock+.3;queued=false
    }
@@ -1227,7 +1235,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
    save||fight.alert||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
-  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
+  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
    combat:[['RMB','Aim','LT']],
@@ -1383,6 +1391,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    slipway=slip(h);slipway.name=q.hull;scene.add(slipway)
   }else if(!yard&&slipway){dispose(slipway);slipway=null}
   local=position(q,dt,true)
+  // The register still describes the old deck until the bill is paid.
+  marks.get(q.id).model.root.userData.preview=yard&&s.hull!==q.hull?q:null
   if(s.hawser||hawser)towLine(local)
   const ships=[local]
   const winter=privateIce(g)
@@ -1458,8 +1468,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
   snap=false
-  return {vessel:local,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
-   ships:ships.map(q=>{
+  // Give the existing landing queue six seconds to prepare the next pier.
+  const bowAhead=!yard&&local.speed>17?offset(local,0,-6*local.speed):null
+  return {vessel:local,bowAhead,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
+   ships:ships.filter(q=>!q.lift).map(q=>{
     const {L:length,B:beam}=specs(q)
     return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}
    })}

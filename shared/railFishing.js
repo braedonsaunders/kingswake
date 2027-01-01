@@ -29,7 +29,7 @@ function berth(hull,side){
 const passenger=(p,s)=>s.active&&!p.travel&&s.wheel!==p.id&&
  (p.mate===s.id||p.id===s.id&&s.wheel>0)
 const slow=s=>abs(s.speed)<=3&&abs(s.sway)<.75&&abs(s.turn)<.22
-export const ownsRail=p=>!!p.ship&&(passenger(p,p.ship)||p.ship.id===p.id&&!p.mate&&(p.ship.anchor||p.ship.active&&p.ship.wheel===-1))
+export const ownsRail=p=>!!p.ship&&!p.ship.lift&&!p.ship.ballast&&(passenger(p,p.ship)||p.ship.id===p.id&&!p.mate&&(p.ship.anchor||p.ship.active&&p.ship.wheel===-1))
 export function railReady(p){
  const s=p.ship
  return ownsRail(p)&&s.hp>0&&!s.board&&!s.lost&&!s.pilotage&&!s.fire&&!s.eta&&

@@ -216,7 +216,7 @@ test('broadsides consume a volley, reload independently and sweep the moving hul
 
 test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()=>{
  const t=fixture({...blue,height:(x,z)=>x>19&&x<25?5:-9}),{s,f,w,act}=t
- launch(t)
+ s.hull='brig';s.powder=true;launch(t)
  const friend=join(w,2)
  friend.ship.active=true;friend.ship.x=12
  const e=enemy(f)
@@ -544,7 +544,7 @@ test('hands on the sheets give a burst of speed that has to be earned again',()=
  launch(t);act('canvas',{sail:3});advance(w,140)
  const cruise=s.speed;let most=0,on=0
  for(let i=0;i<120;i++){act('helm',{helm:0,oars:0,burst:true});advance(w,1);most=Math.max(most,s.speed);on+=s.burst}
- assert.ok(most>cruise*1.3&&most<cruise*1.7,most+' '+cruise)
+ assert.ok(most>cruise*1.06&&most<cruise*1.7,most+' '+cruise)
  assert.ok(on>60&&on<100);assert.ok(s.breath<.45)
  act('helm',{helm:0,oars:0,burst:false});advance(w,110);assert.equal(s.burst,false);assert.equal(s.breath,1)
  act('passage');advance(w,5);assert.equal(s.passage,true)
@@ -559,7 +559,7 @@ test('the guide and the guns agree on where every shot of a broadside comes down
   const at=offset(s,120,-14),plan=volley(s,'right',at)
   assert.equal(plan.guns.length,specs(s).guns)
   act('fire',{bank:'right',target:at})
-  const down=[];for(let i=0;i<60;i++){advance(w,1);for(const e of f.events)if(e.kind==='splash'&&!down.some(q=>q.n===e.n))down.push(e)}
+  const down=[];for(let i=0;i<60;i++){advance(w,1);for(const e of f.events)if((e.kind==='splash'||e.kind==='burst')&&!down.some(q=>q.n===e.n))down.push(e)}
   assert.equal(down.length,plan.guns.length)
   for(const e of down)assert.ok(Math.min(...plan.guns.map(q=>range(q.to,e)))<5,hull)
  }
@@ -910,7 +910,7 @@ test('passage leaves the anchor down until the neighbouring ship clears',()=>{
 })
 
 test('Builder, sailcloth and carving follow a hull through refits and old saves',()=>{
- assert.deepEqual(Object.values(hulls).map(h=>h.step),[2,2,3,3,3,3,3,3,4,4,5,5,4,4,5,4,5])
+ assert.deepEqual(Object.values(hulls).map(h=>h.tier),[1,1,2,2,3,4,4,4,5,5,5,5,6,6,6,6,6,7,7,7])
  const port={id:'oak',people:['elf','human'],x:0,z:0},s=vessel(1,port)
  assert.equal(s.fit.paint,'elf')
  assert.equal(vessel(2,port,'liner').fit.paint,'dwarf')

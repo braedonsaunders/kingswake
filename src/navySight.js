@@ -18,7 +18,7 @@ const xy=(o,h,camera)=>{
 // Pin the six work orders to their actual deck stations as the ship turns.
 // Split labels between the two rails in projected order to keep leaders apart.
 export function showPins(panel,ship,h,camera){
- const {L,B,H,masts}=h,[station,top]=masts.reduce((a,b)=>a[1]>b[1]?a:b)
+ const {L,B,H,masts}=h,[station,top]=masts.reduce((a,b)=>a[1]>b[1]?a:b,[0,H])
  const side=Math.sin(ship.rotation.y-camera.rotation.y)>0?-1:1
  const spots={
   rig:[0,top*.7,L*station],deck:[0,H+1.46,-L*.405],battery:[side*B*.52,H+.64,L*.13],
@@ -81,6 +81,11 @@ export function targetAt(camera,s,mouse,enemies,game){
    const x=a.x+(end.x-a.x)*t,z=a.z+(end.z-a.z)*t
    if(t>0&&Math.abs(a.y*(1-t)-.2)<.9&&Math.abs(across(x,z)+6)<38){point.x=x;point.z=z}
   }
+ }
+ if(game&&specs(s).deck==='bolt')for(const e of game.w.province?.enemies||[]){
+  if(e.hp<=0||e.shadow?.key!=='S:'+s.id)continue
+  const p=xy(e,e.y+1,camera)
+  if(p.visible&&Math.hypot(mouse.x-p.x,mouse.y-p.y)<68)return {point:{x:e.x,z:e.z,y:e.y+1},pick:null}
  }
  return {point,pick}
 }
@@ -216,7 +221,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    c.strokeStyle=d<=grapple?cyan:gold;c.lineWidth=2.4;c.setLineDash([10,6]);c.stroke();c.restore()
   }
   const spotted=s.spotted?.ship===e.id
-  marker(e,eh.masts[0][1]+2,spotted?cyan:red,e.name,(x,y)=>{
+  marker(e,(eh.masts[0]?.[1]??2)+2,spotted?cyan:red,e.name,(x,y)=>{
    line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
   })
   if(focus.showArc&&focus.pick===e){
@@ -242,7 +247,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   })
  }
  if(!privateIce(game))for(const p of game.players){
-  if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,specs(p.ship).masts[0][1]+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
+  if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,(p.ship.lift||0)+(specs(p.ship).masts[0]?.[1]??2)+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
  }
  for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))
  for(const q of f.wrecks)if(range(s,q)<440)marker(q,2.8,gold,'Salvage  ·  '+distanceLabel(range(s,q)))

@@ -9,6 +9,16 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 test('Each hand walks a clear path and changes stations on every hull',()=>{
  for(const hull in hulls){
   const s=ship(hull),plan=hullPlan(hull),tracks=watches(hull)
+  if(hulls[hull].oared){
+   assert.equal(tracks.length,Math.min(2,hulls[hull].hands-1))
+   for(const [i,seat] of tracks.entries()){
+    const q=shipLife(s,610,i)
+    assert.ok(plan.free(q.x,q.z,q.y))
+    assert.equal(q.track,seat)
+    assert.ok(!i||distance(q,shipLife(s,610,0))>1)
+   }
+   continue
+  }
   assert.ok(tracks.length>=Math.min(9,Math.floor(hulls[hull].hands/2)),hull)
   for(const [i,route] of tracks.entries()){
    const start=shipLife(s,610,i)
@@ -136,7 +146,7 @@ test('Swimmers, fire and a leak interrupt the ordinary watch',()=>{
 })
 test('The last handhold on every sailing hull is within reach before the watch changes',()=>{
  for(const hull in hulls){
-  if(hulls[hull].steam)continue
+  if(!hulls[hull].masts.length||hulls[hull].steam)continue
   const s=ship(hull,1),track=watches(hull)[1]
   Object.assign(s,{sail:2,canvas:2/3,anchor:false})
   let peak=0
@@ -410,7 +420,7 @@ test('Leave room for a blanket on the Tern and a bandage on the Loon',()=>{
 test('Firewood travels down to the boiler, never up through the coaming',()=>{
  const s=ship('tug',1),legs=new Set()
  for(let t=750;t<860;t+=.2){
-  const q=shipLife(s,t,3)
+  const q=shipLife(s,t,watches(s.hull).length-1)
   if(q.down==null)continue
   legs.add(q.down)
   assert.equal(q.job,q.down?'stoke':'walk')
@@ -497,7 +507,7 @@ test('the stoker sees a captain approaching the hatch before they reach the firs
 
 test('The watch climbs a working shroud even on a boat with an after derrick',()=>{
  for(const hull in hulls){
-  if(hulls[hull].steam)continue
+  if(!hulls[hull].masts.length||hulls[hull].steam)continue
   const {main,stay}=watches(hull)[1]
   assert.ok(main.width,hull)
   assert.equal(main,spars(hull)[main.i])

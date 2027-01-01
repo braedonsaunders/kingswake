@@ -7,9 +7,7 @@ const cabins=new Map()
 const galleries={
  dreadnought:{trophy:'blockade',table:[0,5.9,3.21,4.6],paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
  twodeck:{trophy:'banquet',table:[0,5.24,2.52,5.16],paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
- alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
  tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
- launch:{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a,panes:2,steel:true},
  gunscow:{trophy:'ordnance',paint:0x383e41,cloth:0x783632,lining:0xe4d8bb,strake:0xad633e,panes:3,lights:[.74,.843]},
  longbarge:{trophy:'lumber',paint:0x793622,cloth:0x475549,lining:0xeec18b,strake:0xb98957,panes:6,double:true,table:[1.26,2.61,1.81,1.31],lights:[.683,.784,.841,.94]},
  barge:{trophy:'freight',paint:0x435c3e,cloth:0x9d6543,lining:0xefe1c3,strake:0xc2976b,panes:4,lights:[.659,.742,.82,.915]},
@@ -21,6 +19,7 @@ const galleries={
  schooner:{trophy:'regatta',paint:0x1d383b,cloth:0x297c74,lining:0xe2eee0,strake:0xc9a868,panes:4,table:[.793,2.07,.807,1.72],lights:[.704,.829,.869,.94]},
  liner:{steel:true,trophy:'dance',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,lights:[.658,.73,.749,.826,.841,.93]},
  brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[1.121,1.613,1.36,1.62],lights:[.684,.78,.812,.923]},
+ sovereign:{arch:true,trophy:'goose',paint:0x163b38,cloth:0x387565,lining:0xdef1db,strake:0xc9d6b4,panes:9,table:[0,1.65,1.76,1.76],lights:[.646,.729,.76,.837,.869,.956]},
  crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[0,1.65,1.76,1.76],lights:[.646,.729,.76,.837,.869,.956]},
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
  frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[0,3.19,1.61,2.54],lights:[.67,.78,.85,.946]}
@@ -34,7 +33,7 @@ export function cabinOf(hull){
  const bed={x:-wide+.46,z:end-1.05},box={x:wide-.51,z:end-.37}
  const span=Math.floor(20*min(wide-.28,(end-z-1.21)*.5,2.5))/20
  const centre=z+.27+span
- const workshop=!['crown','liner','packet','dreadnought','twodeck'].includes(hull)
+ const workshop=!['crown','sovereign','liner','packet','dreadnought','twodeck'].includes(hull)
  const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
  if(workshop&&span>=1.94)fitted.push({kind:hull==='frigate'?'cabinet':'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
@@ -45,13 +44,13 @@ export function cabinOf(hull){
   lights.push({a,b,y:Math.max(f.sheer(b/f.half)+.15,floor+1.07),head:ceiling-.2})
  }
  const counter=min(f.sheer(1),floor+.91)
- const plan={glass,counter,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const plan={oared:hulls[hull].oared,glass,counter,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan
 }
 export function inCabin(c,q){
- return q.z>c.z-.31&&q.y<c.sill+.16&&
+ return !c.oared&&q.z>c.z-.31&&q.y<c.sill+.16&&
   (q.z>c.z+.24||abs(q.x-c.x)<c.w+.1)
 }
 export function shipLocal(s,q){
@@ -80,12 +79,11 @@ export function keepsake(s){
   case 'longbarge':return table('Turn the sweep',-.48,.969,.326,.251)
   case 'gunscow':return at('Run out the gun',-.11,.633,end-.216,.323)
   case 'brig':return chest('Call the owl',.194)
+  case 'sovereign':return {...at('Turn the compass',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'crown':return {...at('Open the gilt egg',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'frigate':return at('Tip the hat',-.39,1.002,end-.254,.219,.24)
-  case 'launch':return chest('Pour the tea',.157)
   case 'tug':return chest('Split a log',.208)
   case 'liner':return list.length?{...at('Wind the dancers',0,.94,end-.246),shelf:true}:at('Wind the dancers',.435,1.49,end-.72,.207,.294)
-  case 'alligator':return at('Crank the winch',.077,.606,end-.434,.203,.344)
   case 'packet':return table('Stamp the parcel',0,.969,-.144,.183)
   case 'twodeck':return table('Lift the cover',0,.864,-.947,.246)
   case 'dreadnought':return table('Advance the ship',.9,.921,1.126,.251,.419)
@@ -98,6 +96,7 @@ export function nearKeepsake(s,q){
  if(d<2.35&&x*sin(q.yaw)-z*cos(q.yaw)>.68*d)return a
 }
 export function cabinUse(s,q){
+ if(hulls[s.hull].oared)return
  if(!q)return
  if(below(s,q))return cabinPiece(s,q)?'piece':undefined
  const c=cabinOf(s.hull),inside=inCabin(c,q)&&q.z>c.z
@@ -195,6 +194,7 @@ function occupied(c,ship,x,z){
 }
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)
+ if(c.oared)return d.pacing(q,dx,dz)
  const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*(c.sliding?1-k:cos(angle*k))
  const clear=x=>c.glass?.double?abs(x-c.x)<gap(2*c.w,k):k>.99||x>tip+.13
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
