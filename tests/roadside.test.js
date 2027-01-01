@@ -29,10 +29,8 @@ test('the restored plans keep their shops, specialist art and working days',()=>
    const id=s.id+'.'+o.id
    assert.ok(casts.get(s.id)?.people.some(q=>q.person===o),id)
    assert.ok(o.day?.length,id)
-   if(p.people?.includes(o)){
-    assert.ok(o.lines?.hello?.length,id)
-    assert.ok(buildTalk(p,o).nodes.first.line,id)
-   }
+   assert.ok(buildTalk(p,o).nodes.first.line,id)
+   if(p.people?.includes(o))assert.ok(o.lines?.hello?.length,id)
   }
  }
 })
