@@ -4,7 +4,7 @@ import {World} from './sailors.js'
 import {dockTarget,mooring} from '../shared/harbours.js'
 import {helmPrompt} from '../src/helmUse.js'
 import {settle,tickNavy} from '../server/navy.js'
-import {specs,range,hulls,plot} from '../shared/navy.js'
+import {specs,range,hulls,plot,maxWaypoints} from '../shared/navy.js'
 const w=new World(),chart=w.atlas,oak=chart.ports.find(p=>p.id==='oak')
 const p=w.add('a'.repeat(64),'Cole'),s=p.ship
 p.shipless=false;p.travel=null;p.atYard=false
@@ -70,7 +70,10 @@ test('freight is plotted from the end of the actual cast off, before any helm in
  s.pilotage=castOff(chart,west,s,w.w.time)
  settle(w,s)
  assert.ok(s.route.length>0&&range(s.route.at(-1),oak)<1)
- for(const to of chart.ports)if(to!==west)assert.ok(plot(chart,s,to).length,to.id)
+ for(const to of chart.ports)if(to!==west){
+  const course=plot(chart,s,to)
+  assert.ok(course.length&&course.length<=maxWaypoints,to.id+' '+course.length)
+ }
 })
 
 test('the hands pole out at Still Water and show sail while making way into Sylhaven',()=>{

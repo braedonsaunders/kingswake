@@ -52,11 +52,27 @@ test('she floats, touches nothing and her plank comes down on bare boards',()=>{
   const q={...at.gate,yaw:0,swim:false,depth:0};assert.ok(walkable(chart,q,at.gate.x,at.gate.z,{builds:[]}),what+': nobody can stand at the plank')
  }
 })
-test('neither the galleys nor the packets come anywhere near her',()=>{
- let near=1e9,seen=0
- const out={},check=(id,o,L,B)=>{for(const l of lies){if(id&&l.p.id!==id||hypot(o.x-l.at.x,o.z-l.at.z)>L/2+30)continue;seen++;const h=l.at.h,g=gap({...l.at,L:h.L,B:h.B},{...o,L,B});if(g<near)near=g;assert.ok(g>.3,l.k+' at '+l.p.id+' is '+g.toFixed(2)+' m from '+(o.what||'a galley'))}}
- for(const s of new Map(ships.map(s=>[s.round.id,s])).values()){const {P}=routeOf(s.round);for(let t=0;t<P;t+=1.5)check(0,galleyAt(chart,s,t,null,out),galley.L,galley.W)}
- for(const o of laneBoats(chart))if(o.k==='packet')for(let t=0;t<o.P;t+=1){const q=whereAt(o,t,out);if(q&&q.x!=null)check(0,{...q,what:'a packet'},craft.packet.L,craft.packet.B)}
+// Keep the packet survey independent of the galley timetable. A foul
+// turn in one fleet should still leave a reading for the other.
+for(const fleet of ['packets','galleys'])test('the '+fleet+' clear every ship at the pier',()=>{
+ let seen=0
+ const out={},check=(o,L,B,name)=>{
+  for(const {k,p,at} of lies){
+   if(hypot(o.x-at.x,o.z-at.z)>L/2+30)continue
+   seen++
+   const g=gap({...at,L:at.h.L,B:at.h.B},{...o,L,B})
+   assert.ok(g>.3,k+' at '+p.id+' is '+g.toFixed(2)+' m from '+name+' at '+o.x.toFixed(1)+','+o.z.toFixed(1))
+  }
+ }
+ if(fleet==='galleys'){
+  for(const s of new Map(ships.map(s=>[s.round.id,s])).values()){
+   const {P}=routeOf(s.round)
+   for(let t=0;t<P;t+=1.5)check(galleyAt(chart,s,t,null,out),galley.L,galley.W,s.name)
+  }
+ }else for(const o of laneBoats(chart))if(o.k==='packet')for(let t=0;t<o.P;t++){
+  const q=whereAt(o,t,out)
+  if(q&&q.x!=null)check(q,craft.packet.L,craft.packet.B,o.id)
+ }
  assert.ok(seen>500,'nobody came to a pier at all: '+seen)
 })
 test('the server puts her there, and casts off from the open water beyond',()=>{
