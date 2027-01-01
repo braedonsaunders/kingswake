@@ -1,3 +1,4 @@
+import {isCurtain} from './streamQueue.js'
 import {prepareTow,swimAlong,tow} from './sturgeon.js'
 import {meetingPerson} from '../shared/eventPeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
@@ -1138,7 +1139,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function update(dt,camera,wave){
-  if(!underway&&g.p?.ship&&Math.abs(g.p.ship.speed)>.5){
+  if(!underway&&!isCurtain()&&(g.p?.travel?.row||Math.abs(g.p?.ship?.speed)>.5)){
    underway=true
    prepareTow(palette)
   }
@@ -1150,6 +1151,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
 
   for(let i=0;i<list.length;i++){
    const m=list[i]
+   if((m.kind==='keel'||m.kind==='sturgeon')&&isCurtain())continue
    const at=meetingAt(m,t,cur)
    const d=eye?hypot(at.x-eye.x,at.z-eye.z):0
    // Hard 600 m draw cull.

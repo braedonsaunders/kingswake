@@ -1,3 +1,5 @@
+import {nextTask} from './landing.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 import {seeded} from '../shared/rules.js'
 import {enqueue,PRI,isCurtain} from './streamQueue.js'
 import {PointLight} from 'three'
@@ -6,8 +8,8 @@ import {Mason} from './portsMason.js'
 const {sin,cos,PI,hypot}=Math
 const slate=0x51646a,pale=0xb5b19b,old=0x498478,gold=0xe9b662
 
-function wrack(m,x,y,z,length,seed){
- for(let i=0;i<4;i++){
+function wrack(m,x,y,z,length,seed,strands=4){
+ for(let i=0;i<strands;i++){
   const a=i*2.4+seed,r=.07*sin(a),k=length*(.75+.25*cos(17*a))
   const path=Array.from({length:7},(_,j)=>{
    const t=j/6
@@ -121,9 +123,10 @@ function block(b,w,d,base,top,seed,{r=Infinity,lean=0,tilt=0,tone=ash,rag=.11}={
 }
 
 const post=i=>({rise:3.68+2.3*sin(i*6.76)+.62*cos(i),lean:.36*sin(i*18.5)})
-function stones(m){
+async function stones(m){
  for(const [i,o] of ringStones.entries()){
   const b=m.at(o.x,0,o.z,o.a),d=o.width*.5
+  if(i%8===7)await nextTask()
   const tone=[ash,0x858879,0x9a9284,0x837d70,0xb1b0a2][i%5]
   block(b,o.w*.5,d,-15,o.y,i,{r:o.r,tilt:.124*sin(i*5),tone,rag:.156})
   // The outside skin has sheared off along the bedding, leaving ledges
@@ -163,7 +166,7 @@ function stones(m){
  }
 }
 
-function growth(m){
+async function growth(m){
  const rand=seeded(791)
  function crust(b,x,y,z,size,c){
   for(let i=0;i<12;i++){
@@ -173,6 +176,7 @@ function growth(m){
  }
  for(const [i,o] of ringStones.entries()){
   const b=m.at(o.x,0,o.z,o.a),d=o.width*.5,s=i%2?-1:1,x=rand()*1.6-.8
+  if(i%5===4)await nextTask()
   crust(b,x,o.y-.023,s*.68,.13+.24*rand(),i%4?lichen:0xdcd8b8)
   if(o.high){
    const {rise:h,lean:u}=post(i)
@@ -185,7 +189,7 @@ function growth(m){
     }
    }
    wrack(b,.64,o.y+.42,d+.201,1.03,i)
-   for(let j=0;j<5;j++)wrack(b,.13+.154*j,o.y+.395+.052*cos(4*j),d+.362,.44+rand()*.67,i+j)
+   for(let j=0;j<5;j++)wrack(b,.13+.154*j,o.y+.395+.052*cos(4*j),d+.362,.44+rand()*.67,i+j,2)
   }
   // Clusters of mussels along the wash mark. Keep the long weeds in
   // the crevices, where they hang over the rock instead of growing out.
@@ -194,13 +198,13 @@ function growth(m){
    const a=j*2.4,r=Math.sqrt(j)*.096
    wall.facets('plain',j%3?0x262425:0x504737,r*sin(a),-.169+.44*r*cos(a),rand()*.08-.064,.039+rand()*.034,.084+rand()*.093,.016,5)
   }
-  wrack(wall.at(0,0,0,PI),0,.04,.039,.51+.59*rand(),i)
+  wrack(wall.at(0,0,0,PI),0,.04,.039,.51+.59*rand(),i,2)
  }
 }
 
-function build(palette){
+async function build(palette){
  const m=new Mason()
- stones(m)
+ await stones(m)
  // The bell hangs in open water between the two lowest steps.
  for(const s of [-1,1]){
   m.facets('stone',slate,2.52*s,-3,11,.88,6.44,.68,9)
@@ -227,20 +231,34 @@ function build(palette){
 }
 
 export function saltRing(root,palette,g){
- let group,near=false,detail,building=false
+ let group,near=false,detail,building=false,started=false
  return (q,v)=>{
   const {x,z}=dens.drowned,d=hypot(x-q.x,z-q.z)
   if(isCurtain()||d>760&&!group)return
   if(!group){
-   group=build(palette)
-   root.add(group)
+   if(started)return
+   started=true
+   // A bell answered at night is the first falling water out here.
+   // Ask for the existing fountain layout on approach, well before it rings.
+   const sample=new Mason()
+   for(const kind of ['spring','dressed'])sample.facets(kind,pale,0,0,0,.1,.1)
+   for(const mesh of [...sample.finish(palette).children])warmLayout(root,mesh)
+   enqueue({priority:PRI.NEAR,afterCurtain:true,run:async()=>{
+    group=await build(palette)
+    group.visible=false
+    root.add(group)
+   }})
+   return
   }
   if(d<350&&!detail&&!building){
    building=true
-   enqueue({priority:PRI.NEAR,afterCurtain:true,run:()=>{
+   enqueue({priority:PRI.NEAR,afterCurtain:true,run:async()=>{
     const m=new Mason()
-    growth(m)
-    detail=m.finish(palette);group.add(detail)
+    await growth(m)
+    detail=m.finish(palette)
+    detail.visible=false
+    for(const mesh of detail.children)mesh.castShadow=false
+    group.add(detail)
    }})
   }
   if(detail)detail.visible=d<87
