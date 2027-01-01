@@ -152,13 +152,14 @@ function crossing(rep=0,t=1700,n=1){
 }
 test('a quiet stretch of deep water brings a slow boat company, and welcome keeps the hooks down',()=>{
  for(const [standing,t] of [[0,360],[26,1700]]){
-  const {world,tick,current,w,b}=crossing(standing,t)
+  const {tick,current,w,b}=crossing(standing,t)
+  const hp=b.hp
   tick(186)
   assert.equal(current()?.kind,'sturgeon')
   assert.ok(Math.abs(meetingAt(current(),w.time+5).x-b.x)<7)
   tick(260)
   assert.ok(!current())
-  assert.equal(b.hp,world.active.get(b.id).ship.hp)
+  assert.equal(b.hp,hp)
  }
 })
 test('the whole watch hears the answer once, from either hand on board',()=>{
@@ -226,4 +227,29 @@ test('the helm can land a real bolt and a broadside on the exposed flank',()=>{
   tick(8)
   assert.ok(foe.hp<foe.maxHp,bank)
  }
+})
+
+import {castMember} from '../shared/cast.js'
+import {buildTalk} from '../shared/settle/kit.js'
+import {choices} from '../shared/talk.js'
+test('Uruul gives directions until the Warden bows, and recalls him afterwards',()=>{
+ const site={id:'white',town:true},role={id:'court',...castMember('white','court')}
+ const talk=buildTalk(site,role)
+ for(const done of [false,true]){
+  const ask=choices(site,{id:role.id,talk},'first',{gifts:{deepcurrent:done}},{province:{}}).filter(o=>o.say.includes('rings'))
+  assert.equal(ask.length,1)
+  assert.match(talk.nodes[ask[0].to].line,done?/breakfast/:/bell/)
+ }
+})
+
+test('two sailors can stand their own deck together and both receive the salute',()=>{
+ const {start,tick,members,w,world,b}=crossing(-25,1700,2)
+ assert.ok(start());tick(162)
+ world.tick()
+ const [a,c]=members.map(p=>p.travel.deck)
+ assert.equal(a.id,c.id)
+ assert.ok(Math.hypot(a.x-c.x,a.z-c.z)>.85)
+ for(const e of w.province.enemies)if(e.keel===b.id)e.hp=0
+ world.tick()
+ for(const p of members){assert.ok(!p.travel);assert.equal(p.standing.gral,-22)}
 })

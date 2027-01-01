@@ -4,6 +4,8 @@ import {model} from './craft.js'
 import {Mason} from './portsMason.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
+import {outfit} from './wardrobe.js'
+import {seeded} from '../shared/rules.js'
 import {likeness} from './visages.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {offset} from '../shared/navy.js'
@@ -46,6 +48,10 @@ export function tow(m,palette){
  let drover,barge,stringer
  if(!wild){
   tackle(palette)
+  if(m.hostile)for(let i=0;i<min(4,m.hands.length+1);i++){
+   const kind=i?'cutthroat':'raider'
+   enqueue({key:'hook:'+i,priority:PRI.NEAR,afterCurtain:true,run:()=>dyed(kind,outfit(kind,seeded(740+i),'gral'))})
+  }
   barge=model('barge','gral').root.clone()
   root.add(barge)
   drover=makePerson('settler','sailor',false)
@@ -116,9 +122,9 @@ export function swimAlong(e,at,t,dt,d,wave,g){
   body.rotation.y=-yaw
   b.update(t,dt,speed,{},d)
   if(rope){
-   rope.visible=!m.mark
+   rope.visible=s<0||!m.mark
    rope.position.set(x,y,z)
-   rope.rotation.set(atan2(y-sea(x,z),4.86),-yaw,0,'YXZ')
+   rope.rotation.set(atan2(y-barge.position.y-8*barge.rotation.x,4.86),-yaw,0,'YXZ')
   }
   if(d<110&&dive<.4){
    g.trails?.pass(m.id+s,x,z,yaw,max(2,speed),4,.94)

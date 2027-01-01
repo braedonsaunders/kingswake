@@ -327,10 +327,11 @@ export function meetingAt(m,t,out={}){
 
  if(m.kind==='sturgeon'||m.kind==='keel'){
   const wild=m.kind==='sturgeon',gone=m.actAt!=null?max(0,t-m.actAt):0
-  const forward=wild?(m.speed||0)*min(1,t-m.pt)+1.3*sin(age*.53)-max(0,4-age)*2:-(28+36*(1-ease((age-gone)/12))+gone*2)
-  const side=wild?m.side+.41*sin(age*.83)+max(0,4-left):0
+  const turn=min(PI,gone*.49)
+  const forward=wild?(m.speed||0)*min(1,t-m.pt)+1.3*sin(age*.53)-max(0,4-age)*2:-(28+36*(1-ease((age-gone)/12)))+6*sin(turn)-3*max(0,gone-PI/.49)
+  const side=wild?m.side+.41*sin(age*.83)+max(0,4-left):6*(1-cos(turn))
   out.x=m.x0+dirX*forward+rightX*side;out.z=m.z0+dirZ*forward+rightZ*side
-  out.yaw=baseYaw;out.age=age;out.left=left;out.hidden=false;out.speed=wild?m.speed||1:3
+  out.yaw=baseYaw+(wild?0:turn);out.age=age;out.left=left;out.hidden=false;out.speed=wild?m.speed||1:3
   return out
  }
  if(m.kind==='breakfast'){

@@ -21,6 +21,11 @@ import {sureOf,inChest} from '../shared/prize.js'
 // the floor is hers, and what is left of her crew are standing on it.
 const {hypot,abs,min,max,round}=Math
 const navs=new Map(),navOf=h=>{if(!navs.has(h))navs.set(h,chartDeck(hullPlan(h)));return navs.get(h)}
+// Plot the deck in the pause between ticks at the first knock. Even a
+// long hull has twelve seconds before the first hook can catch.
+export function prepareDeck(hull){
+ if(!navs.has(hull))setImmediate(()=>navOf(hull).list())
+}
 const group=e=>'ship:'+e.id
 const over=p=>p?.travel?.deck?.hull?p.travel.deck:null
 const preyOf=(world,s)=>s?.board&&world.w.fleet.enemies.find(e=>e.id===s.board.enemy&&e.hp>0)
