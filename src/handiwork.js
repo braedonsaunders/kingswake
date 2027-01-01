@@ -1,3 +1,4 @@
+import {benchWork,oarVerb} from './oarWork.js'
 import * as T from 'three'
 import {single} from './props.js'
 import {Mason} from './portsMason.js'
@@ -22,6 +23,7 @@ const card=()=>document.getElementById('handiwork')||document.body.appendChild(O
 // Each of these sets something down and says what a hand can do with it. on: the
 // thing has been begun. Every one of them ends in say.read() or say.choose(n).
 const acts={
+ 'crossing':benchWork,
  'bell/seam':{thing:true,make(root,say){
   const wool=mat('Prison blue',{color:0x143e66,roughness:1}),lining=mat('Lining',{color:0xbaa783,roughness:1})
   const yarn=mat('Net thread',{color:0x277ec4,roughness:.94})
@@ -326,7 +328,8 @@ const activities={
  'town-lamp':['lamp/lens','Turn the green glass.'],
  'town-ash':['ash/forge','Break the slag.']
 }
-export function activity({id,index}){
+export function activity({id,index,step}){
+ if(step?.work)return ['crossing',oarVerb(step.work)]
  const a=activities[id]
  if(a&&index===(a[2]||0))return a
 }
@@ -363,7 +366,7 @@ export function makeHandiwork(scene,g){
   stop()
   const [key]=activity(entry),q=g.walker
   const root=new T.Group(),start={x:q.x,z:q.z},queue=[]
-  const a=-q.yaw,r=key==='kiln/sample'?1.13:1.28
+  const a=-q.yaw,r=key==='crossing'?.98:key==='kiln/sample'?1.13:1.28
   root.position.set(q.x-r*sin(a),q.y,q.z-r*cos(a))
   root.rotation.y=a
   const x=root.position.x,y=q.y,z=root.position.z
@@ -389,7 +392,7 @@ export function makeHandiwork(scene,g){
   const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
   if(!acts[key].thing)act.use?.(false,g.clock,null)
-  q.pitch=key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
+  q.pitch=key==='crossing'?-.7:key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
   scene.add(root)
  }
  function update(dt){
