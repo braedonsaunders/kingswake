@@ -8,7 +8,7 @@ import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {will} from '../shared/will.js'
 import {seeded} from '../shared/rules.js'
-import {gifts,dens,stakes,stockade,wildGround,awake} from '../shared/greatBeasts.js'
+import {greatBlows,gifts,dens,stakes,stockade,wildGround,awake} from '../shared/greatBeasts.js'
 import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
@@ -146,7 +146,12 @@ export function oldBlood(g,send,chart){
    const a=leader,h=a.hp/a.maxHp,phase=dens[a.den].phases?.[a.stage]
    const open=a.open>t&&!(a.rolled>t)
    let line=phase|| (h===1?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing')
-   if(a.den==='longcarry'){
+   if(a.den==='reddrummer'||a.den==='lasthatch'){
+    if(open)line=a.den==='reddrummer'?'Strike the red breast':'Strike under the wing'
+    else if(a.shed)line='Watch the ash'
+    else if(a.wind)line=greatBlows[a.move].label
+   }
+   else if(a.den==='longcarry'){
     if(a.wind)line=({bill:'Beak · Step sideways',gunwale:'Broadside · Back away or climb',painter:'Cut the rope or step clear'})[a.move]
     else if(open)line=a.move==='painter'&&a.swung===(a.secondBow||a.loose)?'Bow loose · Strike under the rim':'Strike the red wool'
     else if(a.stage===1&&a.crossing<8)line=g.walker&&onShell(a,g.walker)?'Wait for the rope to pull tight':'Up the tail · Cut the rope'
@@ -200,7 +205,7 @@ export function oldBlood(g,send,chart){
   if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t){
    const until=gifts[p.blood]?.burst?p.untilBlood:0
    const ready=(gifts[p.blood]?.tap&&!gifts[p.blood].burst||p.blood==='packscent')&&p.howl
-   text(gifts[p.blood].name+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   text((p.note?'Aim · Comma to release':gifts[p.blood].name)+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker
