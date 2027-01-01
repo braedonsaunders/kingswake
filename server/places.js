@@ -1,3 +1,4 @@
+import {tendHouse} from './redwake.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
 import {meetOddities,listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
@@ -90,6 +91,7 @@ export function tickPlaces(world){
  const {w}=world
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  lockUp(world)
+ tendHouse(world)
  for(const p of world.active.values()){
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||p.hp<=0)continue

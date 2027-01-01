@@ -259,6 +259,7 @@ export function spellLight(mist,g,scene){
  }
  function draw(f,t,crew,tip){
   const key=f.spell,u=t-f.land
+  if(['watch','unclasp','homeward','shore'].includes(key))return
   let q=u<0?released(f,t,tip):f
   if(f.plate&&u>=0)flowers(f,t)
   if(u>1.1||['run','hold','ember','breakwater'].includes(key))return

@@ -33,7 +33,7 @@ import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,sailW
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
-import {sites as wonders,siteById,visited} from '../shared/sites.js'
+import {chartSite,sites as wonders,siteById,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
 import {whereBarge} from '../shared/barges.js'
@@ -734,7 +734,7 @@ export function mapTools(chart){
   for(const port of chart.ports)settle(port,bySettlement.get('h.'+port.id)?.rank||4,true)
   for(const {q,rank,port} of (mini?settlements:towns)){
    if(port||!mini&&view.zoom<(rank===3?1.55:rank===2?3.2:0))continue
-   settle(q,rank,false)
+   settle(chartSite(q,game.w),rank,false)
   }
   tags.sort((a,b)=>b.rank-a.rank||b.current-a.current)
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
@@ -1132,8 +1132,8 @@ export function mapTools(chart){
   // A harbour badge is painted above the ships, including galleys at
   // the same coordinates. Hit-test it in that same order.
   if(hit?.tag||hit?.port||hit?.post){
-   const {x,z,name}=hit.tag?.q||hit.port||hit.post
-   return {x,z,name,kindName:hit.tag&&bySettlement.get((hit.port?'h.':'s.')+hit.tag.q.id)?.kind}
+   const {x,z,name,track,id}=hit.tag?.q||hit.port||hit.post
+   return {x,z,name,...track==='site'&&{track,id},kindName:hit.tag&&bySettlement.get((hit.port?'h.':'s.')+hit.tag.q.id)?.kind}
   }
   const ship=contacts.findLast(o=>Math.hypot(x-o.x,y-o.y)<15*grow)
   if(ship)return ship.target

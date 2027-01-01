@@ -1,3 +1,4 @@
+import {chartSite} from '../shared/sites.js'
 import {settlements,bySettlement} from './chartSettlements.js'
 import {places,kinds} from '../shared/gazetteer.js'
 import {trades,wares,wareKeys,sells,harbourNotes} from '../shared/market.js'
@@ -66,7 +67,7 @@ export function matches(g,ports,from,query){
  }
  for(const {q,port,key,rank,kind} of settlements){
   if(port||['market','camp','falls','crew'].includes(term))continue
-  add(q,key,kind,kind,rank)
+  add(chartSite(q,g.w),key,kind,kind,rank)
  }
  for(const q of places){
   const river=q.id==='chaudiererapids'

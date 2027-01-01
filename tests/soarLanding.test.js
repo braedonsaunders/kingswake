@@ -65,8 +65,10 @@ test('a visitor and the crew stay on the same moving boards away from the centre
    const q=drop(to.x,to.z)
    assert.equal(q.rideSite?.id,s.id)
    const cast=castsNear(atlas,q,40,w).find(c=>c.id===s.id)
-   assert.equal(cast?.people.length,5)
+   assert.equal(cast?.people.length,s.settle.people.length)
    for(const person of cast.people){
+    // Someone a chapter brings home comes aboard only when it is told.
+    if(person.person?.returns)continue
     const at={}
     assert.ok(worldPose(cast,person,w,atlas,at))
     assert.ok(Math.hypot(at.x-here.x,at.z-here.z)<s.r,person.key)

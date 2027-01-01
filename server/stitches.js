@@ -9,7 +9,12 @@ export function openHand(world,p,deliberate=false){
  const other=world.active.get(link.other)
  if(other?.relief?.other===p.id)delete other.relief
  delete p.relief
- if(deliberate&&link.stone)lessonCast(world,p,'release')
+ if(link.last){
+  const rec=p.jobs?.open?.['tide.plait']
+  if(deliberate&&rec?.s===3&&link.open)lessonCast(world,p,'release')
+  if(rec&&rec.s>0&&rec.s<4){rec.s=0;p.jobs.rev++;world.msg('Take Relief on the palm again.','',p.id)}
+  delete p.earthPin
+ }else if(deliberate&&link.stone)lessonCast(world,p,'release')
 }
 export function stitchAction(world,p,a){
  const t=world.w.time
@@ -23,10 +28,12 @@ export function stitchAction(world,p,a){
    delete p.stitches[k]
    if(k==='cloak'&&p.wisp)delete p.wisp.tucked
    if(p.braced?.key===k)delete p.braced
+   if(p.gutter?.key===k)delete p.gutter
    if(p.cold?.key===k)delete p.cold
    break
+  case 'rim':p.gutter={key:k,until:t+8};break
   case 'brace':p.braced={key:k,until:t+8};break
-  case 'watch':case 'sleeve':case 'cold':(p.stitches??={})[k]=act.id;break
+  case 'gutter':case 'watch':case 'sleeve':case 'cold':(p.stitches??={})[k]=act.id;break
   case 'hide':p.wisp.tucked=t+30;break
   case 'show':delete p.wisp.tucked;break
   case 'cool':p.cold={key:k,until:t+10};break

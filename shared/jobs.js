@@ -129,10 +129,10 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time,undefined,p.gathering?w:undefined)
-  const pose=site.crawler?.(time,w)
+  const loc=personAt(site,person,time,undefined,p.gathering||person.returns?w:undefined)
+  const pose=site.crawler?.(w?.time??time,w)
   const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
-  const y=site._ground&&loc.y!=null?(site.y||0)+loc.y+(pose?movingWaveAt(loc.x,loc.z,pose):0):undefined
+  const y=pose?(loc.y||0)+movingWaveAt(loc.x,loc.z,pose):site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
   return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
  }
  const h=clockHour(time),day=person.day||[]
@@ -544,6 +544,7 @@ export function stepTask(entry,p,w){
  if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ if(step.rite==='board'&&!p?.hushed?.inside)return 'Cast Hush on the gangplank again'
  if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){
   case 'find':return step.label||'Look around'

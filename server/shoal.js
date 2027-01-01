@@ -1,5 +1,6 @@
+import {beside} from './together.js'
 import {flying} from '../shared/colours.js'
-import {bay,beam,rampUp,third,shade,tipped,questions,inspection,lee,nightBoat,pause,sight,turning} from '../shared/shoal.js'
+import {bay,beam,sweep,rampUp,third,shade,tipped,questions,inspection,lee,nightBoat,pause,sight,turning} from '../shared/shoal.js'
 import {posture} from '../shared/posture.js'
 import {range} from '../shared/navy.js'
 import {isNight} from '../shared/talk.js'
@@ -161,6 +162,58 @@ export function workTrick(world,p,entry,target){
   return c.heat>=limit
  }
  const free=p.tool==='hands',sail=!p.travel&&q.active&&!q.board&&!q.lift,slow=Math.abs(q.speed)<2.4
+ // A search costs the next few seconds of cover, never a passenger.
+ if(entry.job.order==='redwake'){
+  const watch=(risk,line)=>{
+   if(heat(risk,14,line)){
+    c.heat=0;c.work=0;delete r.warn;r.held=t+4;p.jobs.rev++
+    tell('They search the wrong end. Stay down for four seconds.','wood')
+   }
+   return !risk&&!r.warn
+  }
+  if(r.held>t)return false
+  const dark=p.tool!=='lantern'
+  const punt=q.row&&w.province.skiffs?.[q.row]
+  const rowing=punt&&!punt.tied&&q.seat===0
+  switch(k){
+   case 'trail':case 'heels':case 'stitch':{
+    if(!p.travel||!isNight(t))return false
+    const hiding=k==='stitch'?step.frozen?low:foot||q.swim:low
+    const safe=watch(d<6&&(!dark||!hiding||moving&&turning(t)),'He turns. Keep low and still.')
+    return hold(safe&&near&&hiding&&dark&&!moving&&!turning(t),10)
+   }
+   case 'catch':case 'heel':case 'toe':case 'aboard':
+    return hold(near&&foot&&q.rideSite?.id===step.at&&(k==='aboard'||(k==='catch'?low===2:low)),12)
+   case 'lid':case 'dip':case 'sheets':{
+    if(!p.travel)return false
+    const mate=k==='sheets'&&near&&beside(world,p,12).find(o=>{
+     const a=o.travel
+     return a&&o.tool==='lantern'&&!a.swim&&range(a,target)>3&&range(a,target)<10
+    })
+    if((mate?.id||0)!==(r.shade||0)){
+     if(mate)r.shade=mate.id
+     else delete r.shade
+     p.jobs.rev++
+    }
+    const covered=k==='dip'&&step.frozen&&low===2
+    const safe=watch(d<5&&!covered&&(!dark||sight(w,r,q,sweep(w,r,target))),'The lamp swings back. Hide!')
+    const ready=k==='sheets'?low&&!moving:step.frozen?low:k==='lid'?rowing:q.swim
+    return hold(safe&&near&&ready&&dark,mate?5:12)
+   }
+   case 'stroke':{
+    const driving=p.travel&&(step.frozen?foot||q.ride:rowing)
+    const safe=watch(driving&&d<12&&moving&&pause(t),'The tail hears you! Stop between strokes.')
+    return hold(near&&driving&&moving&&safe&&!pause(t),4)
+   }
+   case 'wax':case 'seal':case 'hymn':case 'labels':{
+    const copying=k==='wax'||k==='seal'
+    const ready=copying?low===2:low
+    const safe=watch(near&&(!ready||!dark),'They look down. Put the light out and get low.')
+    const moment=copying?pause(t):k==='labels'?turning(t):!pause(t)
+    return hold(safe&&near&&ready&&dark&&moment&&!moving,10)
+   }
+  }
+ }
  switch(k){
   case 'flash':return hold(near&&foot&&p.tool==='lantern',9)
   case 'screen':{

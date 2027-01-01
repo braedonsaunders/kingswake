@@ -1,3 +1,4 @@
+import {procession} from './redwake.js'
 import {runFor} from '../shared/running.js'
 import {sceneFor,waitingGig} from './shoalScenes.js'
 import * as T from 'three'
@@ -202,9 +203,10 @@ export function shoalMarks(scene,chart,g,palette){
  const hint=document.createElement('div')
  hint.className='shoal-watch';hint.hidden=true
  document.getElementById('hud').append(hint)
- let frame,key='',used=false
+ let frame,key='',pick
  function clear(){
   hint.hidden=true
+  frame?.close?.()
   root.traverse(o=>{
    if(o.isGoods||o.userData.shared)return
    o.geometry?.dispose()
@@ -214,13 +216,20 @@ export function shoalMarks(scene,chart,g,palette){
   root.clear();key='';frame=null
  }
  function draw(e,target){
-  const k=e.step.trick,r=e.record,q=g.walker||g.p.ship,w=g.w,t=w.time
+  const q=g.walker||g.p.ship
   if(!q||hypot(target.x-q.x,target.z-q.z)>max(92,target.r+50))return
-  used=true
-  const id=[k,r.cut,r.impound,r.lostGlass,r.stripped,r.forfeit,target.ring,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
+  // A port can hold a story scene and a local mark. Construct only the
+  // tracked scene in range, otherwise the nearest one.
+  const distance=g.p.jobs.track===e.id?-1:hypot(target.x-q.x,target.z-q.z)
+  if(!pick||distance<pick.distance)pick={e,target,distance}
+ }
+ function show({e,target}){
+  const k=e.step.trick,r=e.record,q=g.walker||g.p.ship,w=g.w,t=w.time
+  const id=[e.id,e.index,e.step.frozen,k,r.cut,r.impound,r.lostGlass,r.stripped,r.forfeit,target.ring,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
   if(id!==key){
    clear();key=id
-   if(['nets','corks','tags'].includes(k))frame=bird(root,palette,g)
+   if(e.job.order==='redwake')frame=procession({root,g,e,chart,draw:fn=>build(root,palette,fn),pin,buoy})
+   else if(['nets','corks','tags'].includes(k))frame=bird(root,palette,g)
    else if(!r.cut&&['stern','rope','lace'].includes(k))frame=watch(root,palette,g)
    else if(k==='wake'||k==='shutter')frame=nightRun(root,g,k,r,target)
    else if(r.cut){
@@ -231,14 +240,14 @@ export function shoalMarks(scene,chart,g,palette){
    }else if(['ice','bolts','legs','scale','pole','hat','quay'].includes(k))props(root,palette,k,target,chart)
    else frame=sceneFor({root,g,e,target,chart,draw:fn=>build(root,palette,fn),pin,buoy})
   }
-  frame?.(t,r)
-  const text=instruction(k,q,w,r)||target.name
-  hint.hidden=g.mode!=='play'&&g.mode!=='nav'
+  frame?.(t,r,target)
+  const text=r.held>t?'Search · Stay down for '+Math.ceil(r.held-t)+' s':instruction(k,q,w,r,target,e.step,g.p.tool)||target.name
+  hint.hidden=!k||g.mode!=='play'&&g.mode!=='nav'
   if(hint.textContent!==text)hint.textContent=text
   hint.classList.toggle('spotted',!!r.warn)
  }
  function end(){
-  if(used)return
+  if(pick)return show(pick)
   const ship=g.p?.ship,lot=ship?.pocket,run=lot&&runFor(lot.key)
   if(run&&ship.active&&!g.walker&&hypot(ship.x-run.x,ship.z-run.z)<250){
    if(key!==run.key){clear();key=run.key;frame=waitingGig(root,run)}
@@ -249,5 +258,5 @@ export function shoalMarks(scene,chart,g,palette){
    if(hint.textContent!==next)hint.textContent=next
   }else if(key)clear()
  }
- return {draw,begin(){used=false},end,dispose(){clear();root.removeFromParent();hint.remove()}}
+ return {draw,begin(){pick=null},end,dispose(){clear();root.removeFromParent();hint.remove()}}
 }

@@ -187,6 +187,37 @@ async function stones(m){
  }
 }
 
+function school(m){
+ // Rows down the stair below the bell. A child's slate and the
+ // hollow for a left hand are still set into each tread.
+ for(let row=0;row<6;row++){
+  const stair=m.at(.09*sin(row),-2.1-row*.39,6.8-row*1.24)
+  // Leave a place in the middle that a diver can swim through.
+  for(const side of [-1,1]){
+   block(stair.at(side*2.01,0,0),1.43,.645,-15,-.52,row+98*side,{tone:basalt,rag:.061})
+   for(let i=0;i<2;i++){
+    const n=row*7+i*3+side
+    const b=stair.at(side*(1.32+i*1.39),0,0,.06*cos(73*n))
+    block(b,.59,.31,-.61,-.05,n+814,{tone:slate,rag:.02})
+    block(b,.64,.38,-.11,.015,n+54,{tone:0xb2ad92,rag:.014})
+    const page=b.at(.16,.02,0,.12*sin(71*n))
+    page.box('dressed',mould,0,0,0,.51,.022,.39)
+    page.box('dressed',0x283639,0,.014,0,.48,.023,.36)
+    for(let j=0;j<=row;j++)page.beam('marble',pale,[-.18+.052*j,.031,-.1],[-.16+.052*j,.031,-.027],.009)
+    // Crooked little finger, four other channels and a brass rim.
+    b.round('brass',old,-.31,.018,0,.093,.021,.082,12)
+    b.round('stone',0x344943,-.31,.027,0,.077,.016,.074,12)
+    for(let j=0;j<4;j++){
+     const x=-.367+j*.039,z=-.19+.018*(j-2)**2
+     b.tube('brass',old,[[x,.036,-.044],[x,.036,-.1],[x+(j?0:-.049),.036,z]],.014,6)
+    }
+    b.beam('brass',old,[-.259,.036,.021],[-.171,.036,-.047],.028)
+    if(i&&row%2)wrack(b,side*.51,.015,.39,.61,n,3)
+   }
+  }
+ }
+}
+
 async function growth(m){
  const rand=seeded(791)
  function crust(b,x,y,z,size,c){
@@ -252,7 +283,7 @@ async function build(palette){
 }
 
 export function saltRing(root,palette,g){
- let group,near=false,detail,building=false,started=false
+ let group,near=false,detail,desks,building=false,started=false
  return (q,v)=>{
   const {x,z}=dens.drowned,d=hypot(x-q.x,z-q.z)
   if(isCurtain()||d>760&&!group)return
@@ -266,6 +297,11 @@ export function saltRing(root,palette,g){
    for(const mesh of [...sample.finish(palette).children])warmLayout(root,mesh)
    enqueue({priority:PRI.NEAR,afterCurtain:true,run:async()=>{
     group=await build(palette)
+    const m=new Mason()
+    school(m)
+    desks=m.finish(palette)
+    desks.visible=false
+    group.add(desks)
     group.visible=false
     root.add(group)
    }})
@@ -285,6 +321,11 @@ export function saltRing(root,palette,g){
   if(detail)detail.visible=d<87
   group.visible=d<510&&ringClear(v)
   if(!group.visible)return
+  // Sounding brings up the stair. A new company ringing the bell
+  // always has the full, unobstructed well for the fight.
+  const job=g.p?.jobs,step=job?.open?.['tide.stair']?.s
+  desks.visible=d<87&&(step>=2||!!job?.done?.['tide.stair'])&&!(v.tracks?.['den:drowned/0']?.hp>0)
+  if(step>0||desks.visible)return
   const at=hypot(bell.x-q.x,bell.z-q.z)
   if(at<5&&!near){
    near=true

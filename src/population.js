@@ -89,5 +89,5 @@ export function population(throng){
    q.release?.();q.hand.shown=false;q.hand.leave();live.delete(k)
   }
  }
- return {live,hold,track,update,wearTownKit,get frame(){return frame}}
+ return {live,hold,track,update,wearTownKit,palm:throng.palm,get frame(){return frame}}
 }
