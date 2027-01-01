@@ -1,6 +1,6 @@
 # Where the old stories went
 
-The survey at `3defa22c` had 28 town stories and 103 village jobs. Against `07cbae5b4`, 27 survived and 104 were missing. All 98 roadside returns below are checked against the five region files in local commit `8db39fdea`. The two town and four mail yard returns are in this branch. The mail yard keeps its original job keys at High-Anchor. Its railway, the express and the wire have given way to a cutter, a cistern and a timber turntable.
+The survey at `3defa22c` had 28 town stories and 103 village jobs. Against `07cbae5b4`, 27 survived and 104 were missing. There is exactly one entry for each story on the combined lake. The 98 roadside returns came through local commit `8db39fdea`. The two town and four mail yard returns are in this branch. The mail yard keeps its original job keys at High-Anchor. Its railway, the express and the wire have given way to a cutter, a cistern and a timber turntable.
 
 Each row gives the original steps and authored reward before level adjustment. Town pages can branch. A mark is now a crown. Voice entries name recorded pages under the original quest key. A tick means this version reuses the recording. A dash means no recorded quest dialogue was found. The village greeting, return and passing clips belong to residents separately.
 
