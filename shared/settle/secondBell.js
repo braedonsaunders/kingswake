@@ -27,7 +27,7 @@ const place={
  },supper:{brass:[-5.8,-3.52,Math.PI],ladle:[-5.8,-5.48,0]},removed:{ladle:[-6.91,-3.12,2.5]}},
  hearth:[-5.8,1.7],walls,buildings:[
   {id:'mess',type:'inn',name:'The Last Bowl',open:true,x:-13,z:-9,a:half,seed:416,yard:false},
-  {id:'dry',type:'cookhouse',name:'The Drying Room',soup:true,open:true,x:13,z:-10,a:-half,seed:237,yard:false},
+  {id:'dry',type:'cookhouse',name:'The Drying Room',soup:true,open:true,d:10.4,x:14,z:-10,a:-half,seed:237,yard:false},
   {id:'berths',type:'bunkhouse',open:true,x:13,z:10,a:-half,seed:51,yard:false,name:'The off watch'},
   {id:'forge',type:'smithy',open:true,x:-13,z:10,a:half,seed:118,yard:false,name:'Ring forge'},
   ...towers

@@ -1413,6 +1413,7 @@ function sweepBank(root,b){
  }
  return (s,t,list)=>{
   ship=s;watch=list
+  if(s.winterCamp){bank.count=0;return}
   const beat=t*tau/2.7*(s.burst?1.65:1),work=s.oars||clamp(s.speed/3,0,1)
   let n=0
   for(const [i,{side:e,seat}] of sweepSeats.entries()){
@@ -1962,6 +1963,8 @@ function pullingBoat(root,b,s,k,palette){
    ship=q;watch=list
    const stroke=clamp(abs(q.speed)/3,0,1)
    for(const {m,e,i,pin,reach} of oars){
+    m.visible=!q.winterCamp
+    if(!m.visible)continue
     if(!pull(list,q,i,e,pin,reach,m)){
      m.position.copy(pin)
      m.rotation.set(0,e*sin(worldTime*tau/2.7)*stroke*.31,-e*(.31+stroke*.19*cos(worldTime*tau/2.7)),'YXZ')
