@@ -142,9 +142,32 @@ export function oldBlood(g,send,chart){
   const {p,w}=g,t=w.time,x=innerWidth*.5,y=innerHeight
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
-   const a=leader,h=a.hp/a.maxHp
-   const line=a.den==='galebreaker'?windSign(g,a,chart()):a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.den==='sedgemaw'?(a.bellow>t?'Throat open · harpoon [’]':['The moving shore','The lanes','Open mud'][a.stage]):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const a=leader,h=a.hp/a.maxHp,phase=dens[a.den].phases?.[a.stage]
+   const open=a.open>t&&!(a.rolled>t)
+   let line=phase|| (h===1?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing')
+   if(a.gale>t)line='Ice splitting'
+   else if(a.den==='galebreaker'&&(a.untilWind>t||!a.pinned))line=windSign(g,a,chart())
+   else if(a.caught>t)line=a.den==='ironjaw'?'Stranded':a.den==='cinderback'?'Spear set':'Antlers caught'
+   else if(a.kind==='hollowking'&&a.move==='tines'&&a.wind)line='Step inside the rack'
+   else if(a.den==='redthroat'&&a.call+1.85>t)line='Calling the pack'
+   else if(a.open>t&&dens[a.den].water)line=(open?'Exposed':'Turning')+' · Harpoon [’]'
+   else if(open)line='Exposed · Strike'
+   else if(a.kind==='pineweaver')line=a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'
+   else if(a.den==='sedgemaw')line=['The moving shore','The lanes','Open mud'][a.stage]
+   else if(a.kind==='quarrywarden'||a.den==='cinderback'&&a.cooled>t){
+    line=(a.cooled>t?'Steaming':a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates'
+   }
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
+   // Keep the hit visible even when the body is below the waves.
+   const width=min(246,x*1.3),left=x-width/2
+   ctx.fillStyle='#1d1814'
+   ctx.fillRect(left-1,foot+5,width+2,6)
+   ctx.fillStyle=a.flash>t?'#ffe3ba':open?'#b0c997':'#bf5941'
+   ctx.fillRect(left,foot+6,width*h,4)
+   if(phase){
+    ctx.fillStyle='#1d1814'
+    for(const at of [.31,.66])ctx.fillRect(left+width*at,foot+6,2,4)
+   }
   }
   const q=p.travel
   if(q?.bound>t)text(q.hung?'Strike to cut free':'Held by roots',x,y*.59,'#f8d8ac',19)

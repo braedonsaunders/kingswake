@@ -1,6 +1,8 @@
 import {partOf} from '../shared/voiceParts.js'
 import {racers} from '../shared/youngsters.js'
 import {peoples} from '../shared/peoples.js'
+import {eveningTown} from '../shared/streetEvening.js'
+import {doorOf,stepInside,approach} from './streetDoors.js'
 import {stationHand} from './stationHand.js'
 import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
@@ -112,14 +114,14 @@ export function makeRoom(d,watch,h,p,i){
 }
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
- const doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
+ const visits=new Map(),doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
  const citizen=(q,look)=>q.kind==='lamps'?stationHand(throng,{as:q.as,ground:d.ground,look:{...look,style:3,top:0xd5bc8f,second:0x285066,bottom:0x483627},hat:{name:'felt',tint:0x983625,lean:0}}):stationHand(throng,{as:q.as,ground:d.ground,look,size:q.size})
  let hens
  const flock=[]
  const lots=()=>{
   const pieces=[]
   for(const [n,x,y,z,a,s,p] of plan.goods){
-   if(d.port.id==='crown'&&n==='hen')flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
+   if(n==='hen'&&eveningTown(d))flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
    else pieces.push(piece(n,x,y,z,a,s,null,p))
   }
   // The same hen models from the stalls and gardens, in one moving batch.
@@ -129,7 +131,7 @@ export function makeBustle(site,throng,share=1){
   }
   goods=stock(pieces);site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.who.work=q.work;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
+  plan.list.forEach((q,i)=>{here.push({q,door:doorOf(d,q),flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.who.work=q.work;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
    if(h.pose)h.answer={start:at,end:at+secs,x:h.x,z:h.z,walk:h.pose.walking,pose:h.pose,from:h.time}
    return h.who.greet({secs,...o})
   };h.nudge=()=>{}});ready=true
@@ -151,6 +153,7 @@ export function makeBustle(site,throng,share=1){
    if(!plan)return
    lots()
   }
+  stepInside(visits,dt)
   doors.update(dt,time,eye,g?.w?.province?.justice)
   site.well?.rest()
   bodies.length=0
@@ -210,8 +213,14 @@ export function makeBustle(site,throng,share=1){
    if(p&&q.kind==='call'&&g?.mode==='play'&&h.called!==floor(time/DAY)&&hypot(q.x-eye.x,q.z-eye.z)<26){
     h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
    }
-   // Out this late you bring your own light.
-   if(p&&dark&&q.kind==='walk'&&(p.clip==='walk'||d.port.id==='crown'&&q.off>DAY)&&(q.job!=='pair'||q.side<0))p.thing='lantern'
+   if(h.door&&p?.walking&&!p.covered){
+    const {x,z,seed}=h.door,dist=hypot(p.x-x,p.z-z)
+    if(dist<approach)visits.set(seed,min(dist,visits.get(seed)??Infinity))
+   }
+   // The watch keeps its light between stops. A few late walkers
+   // share theirs on the way home.
+   if(p?.walking&&q.thing==='lantern')p.thing=q.thing
+   if(p&&dark&&q.kind==='walk'&&(q.off>DAY||n%4===0)&&(p.clip==='walk'||d.port.id==='crown'&&q.off>DAY)&&(q.job!=='pair'||q.side<0))p.thing='lantern'
    if(!p){h.who.hide();h.seen=false;continue}
    const run=g?.w&&reactionAt(g.w,key)
    if(!run&&g?.walker&&p.walking&&p.clip==='walk'&&abs(p.x-eye.x)<4&&abs(p.z-eye.z)<4&&abs(d.level(p.x,p.z)-g.walker.y)<1.4){
@@ -248,7 +257,7 @@ export function makeBustle(site,throng,share=1){
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }
  }
- return {prepare,update,here,pots,share,near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
+ return {prepare,update,here,pots,visits,share,near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
   dispose(){doors.dispose();hens?.dispose();flock.length=0;for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
@@ -277,7 +286,7 @@ function refuge(site){
  const {d}=site,doors=[]
  refugeWood??=new T.MeshStandardMaterial({name:'Refuge wood',color:0x60351b})
  refugeIron??=new T.MeshStandardMaterial({name:'Refuge iron',color:0x312b24})
- for(const l of d.lots)if(l.inside?.door&&!l.shop){
+ for(const l of d.lots)if(l.inside?.door&&!l.shop&&!l.dwelling){
   const width=l.inside.door/2,z=l.z+l.d/2
   const leaves=[]
   for(const side of [-1,1]){

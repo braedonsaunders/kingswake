@@ -454,7 +454,7 @@ function fleeLog(e,h,foe){
   e.y=h.log.y+.36;e.yaw=heading(e,foe);e.speed=0;e.rest=1
  }
 }
-function respond(game,e,players,refs,pack){
+function respond(game,e,players,refs,pack,leaders){
  if(e.rooted>game.w.time){e.speed=0;calm(e);return}
  if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(e.placeAnimal)return respondPlace(game,e,players)
@@ -466,6 +466,12 @@ function respond(game,e,players,refs,pack){
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players)
  if(!clear(game,h,e.x,e.z,e.jobSpawn||e.testing)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
  if(e.stun>now)return
+ // A wild predator gives an occupied den a wide berth. Don't start
+ // a second fight in the middle of the great animal's warning.
+ if(s.warn&&!e.wind&&e.hp===s.hp&&leaders.some(o=>distance(e,o)<36)){
+  if(e.target)calm(e)
+  return trail(game,e,h)
+ }
  const wolf=e.kind==='wolf'
  let foe=null,nearest=Infinity
  for(const p of players){
@@ -538,11 +544,12 @@ export function tickHunt(game,players,refs){
  const unwatched=players.filter(p=>!(p.guards?.beasts>0)&&!awake(game.world.active.get(p.id),'beastward',w.time))
  const unwarded=unwatched.length===players.length?walkers:unwatched.filter(p=>living(p)&&!(p.safe>w.time))
  const pack=Object.values(hunt.animals)
+ const leaders=pack.filter(o=>o.den&&!o.index&&o.target&&o.hp>0&&dens[o.den]?.gift)
  for(const e of pack){
   const home=dens[e.den]
   const eyes=home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
    home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
-  respond(game,e,eyes,refs,pack)
+  respond(game,e,eyes,refs,pack,leaders)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
   if(hunt.animals[e.id]&&(e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
  }

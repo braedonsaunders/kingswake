@@ -29,7 +29,8 @@ import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
-import {single,has} from './props.js'
+import {single,has,whenReady} from './props.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 import {coatOf} from './beasts.js'
 import {catCoat} from './cat.js'
 import {dogCoat} from './dog.js'
@@ -258,6 +259,29 @@ function shape(name){
  made.set(name,{g,m:iron});return made.get(name)
 }
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
+// A nearby worker carries the basket in one hand. A barrow rolls
+// along the ground in its own instance batch. Neither uses the
+// posed goods layout for loads that move with a distant worker.
+function toolGeometry(src){
+ const geo=new T.BufferGeometry()
+ for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v)
+ return geo.setIndex(src.geometry.index)
+}
+export function warmMarket(scene){
+ const basket=piece('handbasket').children[0]
+ const m=new T.Mesh(toolGeometry(basket),basket.material)
+ m.castShadow=m.receiveShadow=true
+ warmLayout(scene,m)
+ whenReady(()=>{
+  const barrow=piece('wheelbarrow')?.children[0]
+  if(!barrow)return
+  const mesh=new T.InstancedMesh(toolGeometry(barrow),barrow.material,1)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.receiveShadow=true
+  warmLayout(scene,mesh)
+ })
+}
+
 // A sack over the shoulder of somebody who is not one of the crowd.
 export function shouldered(name='sack'){const o=piece(name);if(!o)return null;const root=new T.Group();root.add(o);root.matrixAutoUpdate=false;root.matrix.copy(grasped(name));return root}
 // The same tools, put into the hand of somebody who lives by the road.
@@ -284,13 +308,13 @@ export function sayAt(at,v,r=1.5){
 }
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:10,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
  const coats=()=>[coatOf('hollowking'),coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
- const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,basketCloth,iron,timberSkin,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
+ const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,piece,basketCloth,iron,timberSkin,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
  bodyRoot.matrixWorldAutoUpdate=crownRoot.matrixWorldAutoUpdate=thingRoot.matrixWorldAutoUpdate=false
- const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?0:quality==='high'?34:24
+ const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:19,shadow=low?0:quality==='high'?34:24
  const people=new Set(),closePeople=[],bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
   const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0
@@ -320,7 +344,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const key=kind+(uniform?.key||style)+'/'+level;let m=bodies.get(key)
   if(m)return m
   const cut=uniform?.cut||cutOf(kind,style);if(!cut.ready||!headsReady()||!placeOf(kind).knows.has('walk'))return null
-  fetchCloth([cast[kind].sex==='m'?'m':'w',...uniform?.wear||styleOf(kind,{style})]);const src=cut.levels[level]
+  fetchCloth([cast[kind].sex==='m'?'m':'w',...uniform?.wear||styleOf(kind,{style})]);const src=cut.levels[level]||cut.levels[2]
   m=batch(n=>{
    const g=new T.BufferGeometry();for(const [k,a] of Object.entries(src.attributes))if(k!=='blink'&&k!=='agape')g.setAttribute(k,a);g.setIndex(src.index)
    const mesh=new T.InstancedMesh(g,join(crowdCloth(kind),book),n);followActor(mesh,0,{members:[]});mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
@@ -385,20 +409,28 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   return crowns[l]=batch(n=>{const h=crowdHeads(l,book,capAll(),lifts.value),mesh=new T.InstancedMesh(h.geometry,h.material,n);followActor(mesh,1,{members:[],head:h.head});mesh.userData.dyed=true;mesh.name='Throng · heads'+l;mesh.receiveShadow=true;mesh.castShadow=l===0&&shadow>0;return mesh},l?room*2:96,crownRoot)
  }
  const grab=new T.Matrix4(),plainWool=new T.Color(0xffffff),wool=new T.Color()
- function thing(name){
-  let q=things.get(name)
+ function thing(name,distant=false){
+  const woven=distant&&name==='handbasket',key=woven?'basket at distance':name
+  let q=things.get(key)
   if(q)return q.ready?q:null
   const g=grips[name],part=g&&piece(name);if(!part)return null
-  q={ready:false,g};things.set(name,q)
+  if(woven)part.children[0].geometry=wicker({distant:true})
+  q={ready:false,g};things.set(key,q)
   const fill=()=>{
    const src=part.children[0];if(!src){setTimeout(fill,120);return}
    grab.copy(grasped(name))
    const grip=grab.clone()
    q.mesh=batch(n=>{
-    const geo=new T.BufferGeometry();for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v);geo.setIndex(src.geometry.index)
-    const mat=src.material.clone();mat.defines={...src.material.defines};mat.kw=src.material.kw
+    const geo=toolGeometry(src)
+    // Ground loads need no grip uniforms. Keep the library material
+    // so the first barrow uses the graph prepared for the market.
+    let mat=src.material
+    if(!g.ground){
+     mat=mat.clone();mat.defines={...src.material.defines};mat.kw=src.material.kw
+     mat=join(mat,book,grip,g.hung)
+    }
     const bulky=!!(g.ground||broad.has(name)||long.has(name)||snug.has(name))
-    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,book,grip,g.hung),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
+    const mesh=new T.InstancedMesh(geo,mat,n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
     if(!g.ground)followActor(mesh,g.hung?3:2,{grip,members:[]})
     return mesh
    },g.fit?110:64,thingRoot)
@@ -744,7 +776,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    sphere.center.set(q.x,q.y+1,q.z);const inView=q.speaking||frustum.intersectsSphere(sphere)
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
-   const m=body(q.kind,q.style,q.far<q.fine?1:2,q.uniform)||body(q.kind,q.style,2,q.uniform),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
+   const level=q.far<q.fine?1:q.far>(low?25:43)?3:2
+   const m=body(q.kind,q.style,level,q.uniform)||body(q.kind,q.style,2,q.uniform),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth*q.width,q.size*q.height,q.breadth*q.width));here.setPosition(q.x,q.y,q.z)
    if(q.shot){
     const hit=q.shot,u=max(.01,t-hit.time)/.065,k=hit.ball*u*Math.exp(1-u)
@@ -763,7 +796,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(inView&&q.hat&&!q.look.forgedHat&&!q.flat&&q.far<reach*.7&&q.far<q.hatRange){const p=thing('hat_'+q.hat.name);if(p&&p.mesh.count<110){writeCol(p.mesh,p.mesh.count,wool.copy(q.tint));write(p.mesh,p.mesh.count++,q,place,true)}}
    // What fills both arms is there for as long as the arms are.
    if(q.prop&&q.far<(broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip)?reach:min(reach*.55,q.prop==='lantern'?reach:q.hatRange))){
-    const p=thing(q.prop)
+    const p=thing(q.prop,q.far>16)
     if(p&&(inView||p.mesh.userData.canCast&&q.far<shadow)&&p.mesh.count<64){if(p.g.ground){clash.copy(here).multiply(grasped(q.prop));writeMat(p.mesh,p.mesh.count++,clash,q,inView)}else write(p.mesh,p.mesh.count++,q,place,inView)}
     const o=p?.g.also&&thing(p.g.also);if(o&&(inView||o.mesh.userData.canCast&&q.far<shadow)&&o.mesh.count<64)write(o.mesh,o.mesh.count++,q,place,inView)
     if(p&&q.lit&&q.prop==='lamppole'&&palm(q,-1,q.taper.position,true)){
@@ -815,7 +848,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   disposed=true
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
-  for(const m of [...bodies.values(),...metal.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
+  for(const m of [...bodies.values(),...metal.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){
+   if(m.userData.held!==false)m.material.dispose()
+   for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k)
+   m.dispose()
+  }
   skin?.dispose()
   crowds.delete(self);carried.dispose();root.removeFromParent()
  }

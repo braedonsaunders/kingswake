@@ -102,6 +102,11 @@ export function pigments(){
  palette.boardwood.kw=worked({key:'landing boards',colour:landing},'landing')
  palette.pave.userData.paving=true
  palette.pave.kw=worked({key:'quay',colour:cobbles,rough:trodden},'quay')
+ // The terrain registry sees the whole bed. Its UVs describe the bond.
+ const street=palette.street=new T.MeshStandardMaterial({name:'Port · street',vertexColors:true})
+ street.userData.paving=true
+ street.kw=worked({key:'street'},'street')
+ snowOn(street,false,'pave')
  for(const key of ['slate','pave','boardwood','oak','bark','canvas','dressed','rock','lime'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
@@ -189,6 +194,7 @@ export class Mason{
   return root
  }
  face(m,color,a,b,c,d,shade=1,uv){
+  if(m==='street'&&this.bond)uv=this.bond
   const g=this.batches[m]??=new Batch()
   g.reserve()
   const start=g.count,data=g.vertices
@@ -239,7 +245,7 @@ export class Mason{
  panel(m,c,x,y,z,w,h,shade=1){
   this.face(m,c,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],shade)
  }
- box(m,color,x,y,z,w,h,d,shade=.82,topUV,frontUV,rise=0){
+ box(m,color,x,y,z,w,h,d,shade=.82,topUV,frontUV,rise=0,top=m){
   const l=x-w/2,r=x+w/2,f=z+d/2,k=z-d/2,t=y+h
   const a=[l,y,f],b=[r,y,f],c=[r,t,f],e=[l,t,f],i=[l,y,k],j=[r,y,k],n=[r,t,k],o=[l,t,k]
   if(rise){
@@ -248,7 +254,7 @@ export class Mason{
   }
   this.face(m,color,a,b,c,e,shade,frontUV);this.face(m,color,j,i,o,n,shade,frontUV)
   this.face(m,color,b,j,n,c,shade);this.face(m,color,i,a,e,o,shade)
-  this.face(m,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)
+  this.face(top,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)
  }
  beam(m,c,a,b,w,d=w){
   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],h=hypot(x,y,z)
@@ -276,6 +282,7 @@ export class Mason{
   g.maxX=max(g.maxX,x);g.maxY=max(g.maxY,y);g.maxZ=max(g.maxZ,z)
   data[j]=x;data[j+1]=y;data[j+2]=z
   data[j+3]=n[0]*this.c+n[2]*this.s;data[j+4]=n[1];data[j+5]=n[2]*this.c-n[0]*this.s
+  if(m==='street'&&this.bond){u=this.bond[0];v=this.bond[1]}
   data[j+6]=u;data[j+7]=v
   data[j+8]=col.r*shade;data[j+9]=col.g*shade;data[j+10]=col.b*shade
   if(m==='slate'||m==='boardwood')(g.heat??=[]).push(12,12)

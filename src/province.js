@@ -94,7 +94,7 @@ import {makeTraffic} from './traffic.js'
 import {laneBoats} from '../shared/traffic.js'
 import {makeEchoes} from './echoes.js'
 import {angleRod} from './rodGrip.js'
-import {given} from './throng.js'
+import {given,warmMarket} from './throng.js'
 import {errand} from './errands.js'
 import {posture,placed} from './posture.js'
 import {airborne,pivot,approachFriend} from './peerPose.js'
@@ -268,6 +268,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
  warmHarness(scene);warmStandard(scene)
+ if(g.p?.district&&g.p.travel)warmMarket(scene)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
  warmLayout(scene,glowball(0xffffff))

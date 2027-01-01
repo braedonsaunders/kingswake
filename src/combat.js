@@ -630,7 +630,11 @@ function combatHUD(game,scene) {
       const active=e.target===p.id||danger
       if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
       if(active&&e.warn&&!warning)warning={side:'',label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
-      const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
+      // The server locks a charge to a line, not a distance. Closing
+      // on the animal brings contact forward from the first estimate.
+      const rush=e.den&&e.wind&&attacks[e.move]?.speed
+      const remain=rush?max(0,e.launch-t)+max(0,d-attacks[e.move].reach)/rush:e.wind-t
+      const progress=clamp(1-remain/(e.duration||.8),0,1)
       const color=parryCue(p,e.move,remain,atan2(e.x-p.x,p.z-e.z)-p.yaw)?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
       // In the gap between Grubb's two cuts there is still time to

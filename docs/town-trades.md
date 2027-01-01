@@ -24,7 +24,7 @@ Silt-Fang | 3 | 4 | 3 | 4 | 9
 Ashen Spit | 3 | 4 | 1 | 3 | 7
 **Total** | **56** | **89** | **32** | **91** | **233**
 
-[Compare all 33 workshops at the door in High 4K](shop-doors.md). The room links in the town register below preserve the earlier survey. Compare [the empty bakehouse shelf](pictures/trades/crown.baker.jpg) with [the full shelf](pictures/trades/crown.baker-shelf.jpg) in High-Anchor. The full shelf and the Reed-Hold herbalist use staged completed journals. The first listed room in each town keeps a top shelf of objects left by finished stories. The result belongs to the lake. Each traveller keeps their own account in the journal. A later crew can leave a different object for the same story.
+[Compare the cost of all 33 workshops](shop-doors.md). The illustrated register in `~/.scratch/kingswake-crew/town-shops/town-trades.md` preserves the earlier survey and links to the High 4K door views. Compare the empty bakehouse shelf with the full shelf in High-Anchor. The full shelf and the Reed-Hold herbalist use staged completed journals. The first listed room in each town keeps a top shelf of objects left by finished stories. The result belongs to the lake. Each traveller keeps their own account in the journal. A later crew can leave a different object for the same story.
 
 The original armourer, general store and outfitter remain everywhere. High-Anchor and Sylhaven also keep hardware. Traders stock regional packs using the existing goods. Each of the seven peoples has a pack available only from its own traders. Its ingredients can also be earned or bought separately. Local sources carry more at a discount, while scarce goods cost more. Maps mark actual dives and stables put a saddled horse at the gate. Mending the cooper’s tub opens hot baths at the High-Anchor herbalist.
 
@@ -34,11 +34,11 @@ See [the 131 earlier stories](returning-jobs.md) for the old routes, rewards and
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | [Bakehouse](pictures/trades/crown.baker.jpg) | Ivy Sedge | Glasshouse | Night watch
-L2 | [Chandlery](pictures/trades/crown.chandler.jpg) | Tom Nail | Bellows Fork | Slipway chest
-L3 | [Charts](pictures/trades/crown.charts.jpg) | Kit Hawthorn | Glasshouse | Cloud post
-L4 | [Jeweller](pictures/trades/crown.jeweller.jpg) | Edwin Locke | Bellows Fork | Slipway chest
-R1 | [Herbalist](pictures/trades/crown.healer.jpg) | Martha Weeks | Bellows Fork | Grove dressing
+L1 | Bakehouse | Ivy Sedge | Glasshouse | Night watch
+L2 | Chandlery | Tom Nail | Bellows Fork | Slipway chest
+L3 | Charts | Kit Hawthorn | Glasshouse | Cloud post
+L4 | Jeweller | Edwin Locke | Bellows Fork | Slipway chest
+R1 | Herbalist | Martha Weeks | Bellows Fork | Grove dressing
 
 - **Iris Quill · Laundress** — The Last Pocket · The Milk Run · A Boot in the Bath · The last clean shirt
 - **Odo Penn · Palace purveyor** — The Express Mail Snatch · The Turntable Wager · The Baker’s Sack
@@ -48,8 +48,8 @@ R1 | [Herbalist](pictures/trades/crown.healer.jpg) | Martha Weeks | Bellows Fork
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | [Fish & Game](pictures/trades/salt.market.jpg) | Gilles Bisson | Deux-Rives | Night watch
-R1 | [Stables](pictures/trades/salt.stable.jpg) | Luc Brisson | Deux-Rives | Night watch
+L1 | Fish & Game | Gilles Bisson | Deux-Rives | Night watch
+R1 | Stables | Luc Brisson | Deux-Rives | Night watch
 
 - **Sim Senn · Cask broker** — Thirteen Eggs · Fresh Fog
 - **Adel March · Pickler** — The measure of thirst · The Brine Lease · The Split Paddle
@@ -59,8 +59,8 @@ R1 | [Stables](pictures/trades/salt.stable.jpg) | Luc Brisson | Deux-Rives | Nig
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L2 | [Jeweller](pictures/trades/lamp.jeweller.jpg) | George Reed | Bellows Fork | Slipway chest
-R1 | [Chandlery](pictures/trades/lamp.chandler.jpg) | Alma Pike | Glasshouse | Slipway chest
+L2 | Jeweller | George Reed | Bellows Fork | Slipway chest
+R1 | Chandlery | Alma Pike | Glasshouse | Slipway chest
 
 - **Tom Little · Chimney blower** — Where the Blue Thread Ends · A Married Man
 - **Sola Vir · Night tender** — The Cost of a Chain · Moths at Noon · Six Yards of Sail · The blind light
@@ -69,8 +69,8 @@ R1 | [Chandlery](pictures/trades/lamp.chandler.jpg) | Alma Pike | Glasshouse | S
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | [Fletcher](pictures/trades/pine.fletcher.jpg) | Émile Proulx | Vieux-Port | Grove dressing
-R3 | [Herbalist](pictures/trades/pine.healer.jpg) | Irène Pilon | Vieux-Port | Grove dressing
+L1 | Fletcher | Émile Proulx | Vieux-Port | Grove dressing
+R3 | Herbalist | Irène Pilon | Vieux-Port | Grove dressing
 
 - **Will Tern · Tree climber** — The Fourth Bow · The Wandering Alder · A Ladder for the Wind · A nest of letters
 - **Hart Oxley · Surveyor of pines** — Which End Goes Up
@@ -80,8 +80,8 @@ R3 | [Herbalist](pictures/trades/pine.healer.jpg) | Irène Pilon | Vieux-Port | 
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L2 | [Tannery](pictures/trades/kiln.tanner.jpg) | Penny Hill | Bellows Fork | Boarding party
-L3 | [Fish & Game](pictures/trades/kiln.market.jpg) | Alice Leduc | Deux-Rives | Boarding party
+L2 | Tannery | Penny Hill | Bellows Fork | Boarding party
+L3 | Fish & Game | Alice Leduc | Deux-Rives | Boarding party
 
 - **Dura Mudlark · Clay treader** — A Left Mitten · A Vote in Leather
 - **Ulgan Nineteeth · Brick counter** — The Hollow Brick · Finger marks · The Last Firing
@@ -91,10 +91,10 @@ L3 | [Fish & Game](pictures/trades/kiln.market.jpg) | Alice Leduc | Deux-Rives |
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | [Charts](pictures/trades/elm.charts.jpg) | Jules Picard | Vieux-Port | Grove dressing
-R1 | [Stables](pictures/trades/elm.stable.jpg) | Guy Martel | Deux-Rives | Grove dressing
-R2 | [Tannery](pictures/trades/elm.tanner.jpg) | Jeanne Bois | Vieux-Port | Boarding party
-L3 | [Chandlery](pictures/trades/elm.chandler.jpg) | Violet Bell | Glasshouse | Slipway chest
+L1 | Charts | Jules Picard | Vieux-Port | Grove dressing
+R1 | Stables | Guy Martel | Deux-Rives | Grove dressing
+R2 | Tannery | Jeanne Bois | Vieux-Port | Boarding party
+L3 | Chandlery | Violet Bell | Glasshouse | Slipway chest
 
 - **Giles Fir · Prison tailor** — Sentence in Blue · The Honest Pocket · A Yard of Skin · A coat for spring
 - **Lord Alder · Master of road warrants** — The Fifth Hearth · Crate Twenty-Eight · The Blank Pass
@@ -104,10 +104,10 @@ L3 | [Chandlery](pictures/trades/elm.chandler.jpg) | Violet Bell | Glasshouse | 
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L2 | [Fish & Game](pictures/trades/saint.market.jpg) | Luce Roy | Vieux-Port | Grove dressing
-L3 | [Herbalist](pictures/trades/saint.healer.jpg) | Rose Carrier | Deux-Rives | Reed boat
-L4 | [Bakehouse](pictures/trades/saint.baker.jpg) | Fred West | Glasshouse | Grove dressing
-R3 | [Fletcher](pictures/trades/saint.fletcher.jpg) | Rekka Wren | New | Cloud post
+L2 | Fish & Game | Luce Roy | Vieux-Port | Grove dressing
+L3 | Herbalist | Rose Carrier | Deux-Rives | Reed boat
+L4 | Bakehouse | Fred West | Glasshouse | Grove dressing
+R3 | Fletcher | Rekka Wren | New | Cloud post
 
 - **Rufus Clay · Grave digger** — The Borrowed Grave · Dead on Time · The Open Grave · What the ice kept
 - **Albi Lamb · Guest brother** — The Traveller’s Stitch · A Bed for the Seal · Six Mornings Late
@@ -117,8 +117,8 @@ R3 | [Fletcher](pictures/trades/saint.fletcher.jpg) | Rekka Wren | New | Cloud p
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L0 | [Chandlery](pictures/trades/drift.chandler.jpg) | Mok Halyard | New | Boarding party
-R0 | [Charts](pictures/trades/drift.charts.jpg) | Vera Sound | New | Night watch
+L0 | Chandlery | Mok Halyard | New | Boarding party
+R0 | Charts | Vera Sound | New | Night watch
 
 - **Lew Hart · Wreck bidder** — Salvage of a Shadow · The Last Bid
 - **Rue Moss · Ship’s fiddler** — The dancing floor · The Little Bell
@@ -128,7 +128,7 @@ R0 | [Charts](pictures/trades/drift.charts.jpg) | Vera Sound | New | Night watch
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-R2 | [Bakehouse](pictures/trades/west.baker.jpg) | Dot Crust | New | Night watch
+R2 | Bakehouse | Dot Crust | New | Night watch
 
 - **Osric Grey · Beach auctioneer** — The Empty Ferry · A Lungful of Bells
 - **Nell Hake · Ferry cook** — A Fire in the Rain · The blue spoon
@@ -138,7 +138,7 @@ R2 | [Bakehouse](pictures/trades/west.baker.jpg) | Dot Crust | New | Night watch
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-R1 | [Tannery](pictures/trades/oak.tanner.jpg) | Yew Thimble | New | Grove dressing
+R1 | Tannery | Yew Thimble | New | Grove dressing
 
 - **Sorrel Dellane · Maul maker** — The Verdict of a Tree · My father’s height
 - **Tansy Wenlow · Raft measurer** — The Mark of the Axe
@@ -147,7 +147,7 @@ R1 | [Tannery](pictures/trades/oak.tanner.jpg) | Yew Thimble | New | Grove dress
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-R2 | [Herbalist](pictures/trades/veil.healer.jpg) | Issa Sedge | New | Reed boat
+R2 | Herbalist | Issa Sedge | New | Reed boat
 
 - **Tessik · Midwife and egg warden** — The Heron’s Fee · The second cradle
 - **Mother Sesska · Mother of the reeds** — A Mouthful of Marsh
@@ -156,7 +156,7 @@ R2 | [Herbalist](pictures/trades/veil.healer.jpg) | Issa Sedge | New | Reed boat
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L2 | [Stables](pictures/trades/thorn.stable.jpg) | Hurk Strap | New | Boarding party
+L2 | Stables | Hurk Strap | New | Boarding party
 
 - **Jon Brack · Gate drummer** — Drumskin · The Last Saddle · The long roll
 
@@ -164,7 +164,7 @@ L2 | [Stables](pictures/trades/thorn.stable.jpg) | Hurk Strap | New | Boarding p
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-R1 | [Jeweller](pictures/trades/cairn.jeweller.jpg) | Bran Foil | New | Slipway chest
+R1 | Jeweller | Bran Foil | New | Slipway chest
 
 - **Lark Hobnail · Ballad printer** — The Star Book · A Pound of Silence · A verse too many
 
@@ -172,7 +172,7 @@ R1 | [Jeweller](pictures/trades/cairn.jeweller.jpg) | Bran Foil | New | Slipway 
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L2 | [Fletcher](pictures/trades/rook.fletcher.jpg) | Finch Rook | New | Night watch
+L2 | Fletcher | Finch Rook | New | Night watch
 
 - **Hollis Row · Falconer** — The Ransom Bird · A bird in the hand
 - **Ames Drake · Ransom clerk** — Seven Lefts
@@ -181,7 +181,7 @@ L2 | [Fletcher](pictures/trades/rook.fletcher.jpg) | Finch Rook | New | Night wa
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | [Chandlery](pictures/trades/white.chandler.jpg) | Uruk Deep | New | Under the keel
+L1 | Chandlery | Uruk Deep | New | Under the keel
 
 - **Hroom · Finder of lost things** — The Weight of a Promise · Under the Step (crew bonus)
 - **Glaum · Carver of stone** — Under the tongue
@@ -190,7 +190,7 @@ L1 | [Chandlery](pictures/trades/white.chandler.jpg) | Uruk Deep | New | Under t
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-R2 | [Jeweller](pictures/trades/bell.jeweller.jpg) | Leth Moss | New | Grove dressing
+R2 | Jeweller | Leth Moss | New | Grove dressing
 
 - **Joy Bell · Chime tuner** — A Contest in Glass · Three Lights Inland · The silent peal
 
@@ -198,7 +198,7 @@ R2 | [Jeweller](pictures/trades/bell.jeweller.jpg) | Leth Moss | New | Grove dre
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | [Fish & Game](pictures/trades/tarn.market.jpg) | Sses Pike | New | Reed boat
+L1 | Fish & Game | Sses Pike | New | Reed boat
 
 - **Lissk · Painter of decoys** — A Decoy for Winter · A flock of mirrors
 - **Skeesh · Mender of traps** — A Ring on the Line
@@ -208,7 +208,7 @@ L1 | [Fish & Game](pictures/trades/tarn.market.jpg) | Sses Pike | New | Reed boa
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L2 | [Chandlery](pictures/trades/ash.chandler.jpg) | Tob Crackle | New | Night watch
+L2 | Chandlery | Tob Crackle | New | Night watch
 
 - **Old Kitto · Nail seller** — Cold Iron
 - **Ren Ash · Apprentice founder** — The weight of a song
@@ -227,20 +227,20 @@ The pictures show the movable pieces checked in isolation on a pier. The journal
 
 Town | Story | Activity
 --- | --- | ---
-Tusk Water | Drumskin | [Beat the signal](pictures/workshops/town-thorn.jpg)
-Hammer Point | A Pound of Silence | [Weigh the type](pictures/workshops/cairn.jpg)
-Ash Isle | The Hollow Brick | [Tap the bricks](pictures/workshops/town-kiln.jpg)
-Still Water | The Empty Ferry | [Examine the bowl](pictures/workshops/town-bowls.jpg)
-Stone Keel | Moths at Noon | [Sight through the lens](pictures/workshops/town-lamp.jpg)
-Ashen Spit | Cold Iron | [Strike the iron](pictures/workshops/town-ash.jpg)
+Tusk Water | Drumskin | Beat the signal
+Hammer Point | A Pound of Silence | Weigh the type
+Ash Isle | The Hollow Brick | Tap the bricks
+Still Water | The Empty Ferry | Examine the bowl
+Stone Keel | Moths at Noon | Sight through the lens
+Ashen Spit | Cold Iron | Strike the iron
 
 At the binder’s bench inside three trade halls, ink the type, fold the page down, pull the bar and take the paper. The hall keeper also hands out the current edition.
 
 Hall | Press | Paper
 --- | --- | ---
-The Ore Scales | [Hammer Point](pictures/workshops/cairn-press.jpg) | [The Morning Chronicle](pictures/workshops/paper-cairn.jpg)
-The Window Loft | [Sturgeon’s Gate](pictures/workshops/saint-press.jpg) | [The Abbey Messenger](pictures/workshops/paper-saint.jpg)
-The Old Slip | [Pine-Reach](pictures/workshops/rook-press.jpg) | [The King’s Gazette](pictures/workshops/paper-rook.jpg)
+The Ore Scales | Hammer Point | The Morning Chronicle
+The Window Loft | Sturgeon’s Gate | The Abbey Messenger
+The Old Slip | Pine-Reach | The King’s Gazette
 
 ## What stayed out
 
