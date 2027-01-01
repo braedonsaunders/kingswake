@@ -48,6 +48,24 @@ test('a hollow trunk casts a narrow shadow and three threads leave two clear lan
   assert.deepEqual([-3.6,-1.8,0,1.8,3.6].map(cross),[true,false,true,false,true])
  }
 })
+test('a sidestep off the bank ends the attack and leaves the same wounded nymph',()=>{
+ const {lake,q,v,p}=shore('lasthatch'),id='den:lasthatch/0'
+ const e=v.tracks[id]
+ for(let i=0;i<40&&!e.wind;i++)lake.tick()
+ assert.ok(e.wind)
+ e.hp-=127
+ const hp=e.hp
+ Object.assign(q,{swim:true,z:dens.lasthatch.z+26,y:-.59})
+ for(let i=0;i<32;i++)lake.tick()
+ assert.equal(v.tracks[id],e)
+ assert.ok(!e.target&&!e.wind)
+ assert.equal(p.hp,100)
+ Object.assign(q,{swim:false,z:dens.lasthatch.z+12,y:lake.atlas.height(q.x,dens.lasthatch.z+12)})
+ for(let i=0;i<32&&!e.wind;i++)lake.tick()
+ assert.equal(e.hp,hp)
+ assert.equal(e.target,p.id)
+ assert.ok(e.wind)
+})
 test('the little flies have the previous dusk to themselves',()=>{
  const {w}=shore('lasthatch')
  assert.ok(timeToHatch(w))

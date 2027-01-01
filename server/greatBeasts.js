@@ -73,7 +73,10 @@ export function surveyDens(game,players){
  for(const [kind,a] of Object.entries(dens)){
   if(a.ice)continue
   const id='den:'+kind+'/0',e=hunt.animals[id]
-  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&(!q.swim||a===dens.longcarry&&e?.target)||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  // A dodge into deep water ends the attack, not the hunt. Swimmers
+  // can keep an existing hatch in sight but cannot wake it offshore.
+  const afloat=a===dens.lasthatch&&e||a===dens.longcarry&&e?.target
+  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&(!q.swim||afloat)||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
   // A boat caught in the line turns the shell towards the rescuer.
   // Ordinary hunts and passing boats outside this rescue keep their rules.
   if(kind==='vesksnapper'&&e)e.punt=local.some(q=>{
