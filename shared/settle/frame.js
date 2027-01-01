@@ -17,8 +17,7 @@ function hearthPos(b,sp,seed=1){
   case 'cookhouse':return {x:.6,z:-Z+.5,kind:v===0?'brick':'pipe'}
   case 'depot':case 'station':return {x:-X+.7,z:Z-.48,kind:v===0&&b.type==='station'?'brick':'pipe'}
   case 'sugarshack':return {x:0,z:-Z+.7,kind:'pipe'}
-  case 'hut':return sp.open?{x:X-.65,z:-Z+.65,kind:'pipe'}:null
-  case 'cabin':case 'house':return {x:X-.65,z:-Z+.65,kind:b.type==='house'?(v===1?'brick':'stone'):(v===0&&b.type==='cabin'?'stone':'pipe')}
+  case 'cabin':case 'house':case 'hut':return {x:X-.65,z:-Z+.65,kind:b.type==='house'?(v===1?'brick':'stone'):(v===0&&b.type==='cabin'?'stone':'pipe')}
   default:return null
  }
 }
