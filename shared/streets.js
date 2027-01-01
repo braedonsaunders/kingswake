@@ -183,12 +183,13 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll
+ const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
   const opening=style==='timber'?5.4:6.4
   if(open){
+   if(capital){x=0;z=-22;y=level(0,z)}
    lot('notice',x,z,y,w,3.4,0,{opening},false)
    plot(x+(opening+w)/4,z+2.17,1.79,.19,true)
    return
@@ -638,6 +639,13 @@ export function survey(chart,port,bare=false){
  })()
  // What this harbour has beside its quay, put in last so that nothing else has
  // to move for it. The rocks under the quay make way.
+ if(capital){
+  for(const f of [-1,1]){
+   plot(5.92*f,-10,4.18,21,true)
+   plot(6*f,-1.97,5.72,5.72,true,null,0,true)
+  }
+  lots.push({type:'throat',x:0,y:quay,z:0,a:0,w:19,d:40})
+ }
  if(toll){
   for(const f of [-1,1]){
    plot(f*6.35,0,2.5,4,true)

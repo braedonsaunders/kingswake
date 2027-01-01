@@ -7,6 +7,7 @@ import {lightUniforms} from './light.js'
 const {PI,sin,cos,abs,min,max}=Math
 const tau=2*PI
 let surface
+export const pressureIce=()=>surface??=packedIce(lightUniforms().kwGrain.value)
 // One indexed skin for the whole shove, including the snow blown over it.
 // Bands run all the way round a plate. The dark green layer is usually only
 // visible through the broken ends under a much whiter crust.
@@ -116,7 +117,7 @@ function shove(near){
   // Same vertex layout and opaque shadow passes as the timbers.
   const geo=b.batches.ice.geometry()
   geo.setIndex(index);geo.computeVertexNormals()
-  const m=new T.Mesh(geo,surface??=packedIce(lightUniforms().kwGrain.value))
+  const m=new T.Mesh(geo,pressureIce())
   m.castShadow=m.receiveShadow=true
   return m
  }

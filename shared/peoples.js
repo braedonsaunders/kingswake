@@ -28,6 +28,12 @@ export function quarter(port,x,z){
   // streets on either shore trade by water, the high ones by air.
   if(Math.abs(x)<29)return x<0?(z>-6?list[0]:list[1]):z>-6?list[3]:list[2]
   if(z>-26)return x<0?'vesk':'gral'
+  if(port.id==='crown'){
+   if(z<-119)return x< -95?'krell':x<0?'elf':x>95?'orc':'human'
+   if(x< -96)return 'orc'
+   if(x>95)return 'dwarf'
+   return x<0?'human':'elf'
+  }
   if(z<-72)return 'krell'
   return x<0?'elf':'dwarf'
  }
@@ -36,8 +42,12 @@ export function quarter(port,x,z){
 // Whoever lives in a house is mostly of the people who built it.
 const visitors=Object.keys(peoples)
 export function dweller(port,p,roll){
+ // Innkeepers keep their original build and reach across the bar.
+ if(port.people?.length===7){
+  if(!p.host)return port.people[floor(roll*7)%7]
+  port={...port,people:port.people.slice(0,4)}
+ }
  const own=quarter(port,p.x,p.z),town=mixed(port)
- if(port.people?.length===7)return port.people[floor(roll*7)%7]
  if(roll<(town?.86:.94))return own
  if(!town)return settled[floor(roll*997)%settled.length]
  // The street uses evenly spaced rolls. Mix their low bits so

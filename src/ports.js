@@ -32,7 +32,8 @@ import {lightStreet} from './lamplit.js'
 import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
-import {bones,fishbench,customs,foundry,treetop,roost} from './portsArrival.js'
+import {seasonAt} from '../shared/season.js'
+import {wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
 
@@ -43,9 +44,9 @@ function draw(b,p,who,k,d){
  m.style=l.style
  switch(p.type){
   case 'house':
-   if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85)roost(m,p,k)
+   if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k)
    own.house(m,p,l,k)
-   if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
+   if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
@@ -53,11 +54,12 @@ function draw(b,p,who,k,d){
    break
   case 'notice':if(k===1)noticeBoard(m,p);break
   case 'fishbench':fishbench(m,p,l,k);break
+  case 'throat':throat(m,d,k);break
   case 'customs':customs(m,l,k,d);break
   case 'bones':bones(m,d,k);break
   case 'gate':own.gate(m,p,l,k);break
   case 'wall':own.wall(m,p,l,k);break
-  case 'tower':if(d.port.id==='saint'||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k);else own.tower(m,p.rad,p.h,p.cap,l,k);break
+  case 'tower':if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k);else own.tower(m,p.rad,p.h,p.cap,l,k);break
   case 'monument':own.monument(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
@@ -267,6 +269,10 @@ function ward(site,parts,stage,range){
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
+ if(site.ice){
+  for(const m of Object.values(site.ice)){clear(m);m.removeFromParent()}
+  site.ice=null
+ }
  unmerge(site)
  for(const shop of site.shops||[])shop.dispose()
  site.shops=null
@@ -528,6 +534,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
    }
    if(range<650&&wards[0].done){
+    if(port.id==='crown'){
+     if(!site.ice){
+      site.ice=wallIce(d)
+      site.root.add(site.ice.store,site.ice.rim)
+     }
+     site.ice.rim.visible=seasonAt(g.w).ice>.25
+    }
     if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw
