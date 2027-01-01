@@ -45,11 +45,6 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
- 'place.livery.west.keeper':'way',
- 'place.livery.elm.keeper':'way',
- 'place.livery.salt.keeper':'way',
- 'place.livery.bell.keeper':'way',
- 'place.livery.pine.keeper':'way',
  'near.settle.st-charles-creamery.germaine':'hello pass again',
  'near.settle.st-charles-creamery.celeste':'hello pass',
  'near.settle.lavigne-lime-works.gervais':'pass',
