@@ -77,7 +77,8 @@ test('a directed pending greeting reaches the registry and caption without borro
  const line=script().find(q=>q.key===lineKey(first.text,slot))
  assert.equal(line.clips[0].direct,first.direct)
  assert.equal(line.clips[0].who,slot)
- assert.equal(unspoken.test(line.id),cast[slot][0]===null)
+ // Pending until its take is in the index, cast or not.
+ assert.ok(unspoken.test(line.id))
  api.offer(here).go()
  g.clock+=5
  api.offer(here).go()
