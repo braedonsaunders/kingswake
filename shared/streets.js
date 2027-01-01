@@ -502,7 +502,8 @@ export function survey(chart,port,bare=false){
     ;(p.breakwater??=[]).push({x:X-p.x,z:Z-p.z,w,d,a,seed:floor(surf()*4294967296),timber,rock})
    }
   }
-  for(const f of [-1,1])edge(p.x+p.w*f*.5,p.z,f*PI/2,p.d)
+  // The oak landing continues the quay on the yard side.
+  for(const f of [-1,1])if(id!=='powder'||p.type!=='quay'||f>0)edge(p.x+p.w*f*.5,p.z,f*PI/2,p.d)
   if(p.front<=street){
    edge(p.x,p.back,PI,p.w)
    edge(p.x,p.front,0,p.w)
@@ -899,7 +900,7 @@ export function survey(chart,port,bare=false){
  }
  if(id==='powder'){
   powderWork({walk,lot,plot,contact,level})
-  openHomes(plot,homes)
+  openHomes(plot,homes,p=>quarter(port,p.x,p.z)==='elf')
   for(const l of lots)if(l.type==='lamp')l.waterGlass=true
  }
  if(id==='crown')anchorYards(lots,plot,level,homes)

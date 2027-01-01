@@ -43,7 +43,7 @@ import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
 import {seasonAt} from '../shared/season.js'
-import {powderMill} from './portsPowder.js'
+import {bootGate,powderMill} from './portsPowder.js'
 import {sheers,heartTree,procession,wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
@@ -85,7 +85,10 @@ function draw(b,p,who,k,d){
   case 'sheers':sheers(m,k);break
   case 'heartTree':heartTree(m,d,l,k);break
   case 'bones':bones(m,d,k);break
-  case 'gate':own.gate(m,p,l,k);break
+  case 'gate':
+   own.gate(m,p,l,k)
+   if(d.port.id==='powder')bootGate(m,p,k)
+   break
   case 'wall':own.wall(m,p,l,k);break
   case 'tower':
    if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k)

@@ -116,6 +116,14 @@ export function* evening(d,{list,dress,path,doors,free,home,passage}){
    yield* post('muster','guard','gaze','lantern',f*3,-6,0,0,1440,2445)
    yield* post('muster','guard','hear',null,f*3,-17,0,-15,70,1330)
   }
+ }else if(d.port.id==='powder'){
+  // The relief checks soles in pairs. Only buckets go out on the mill walk.
+  yield* post('relief','guard','gaze',null,36.6,4.8,42,7,64,1480)
+  yield* post('relief','guard','gaze',null,37.9,4.8,42,7,1430,2464)
+  yield* post('relief','deckhand','hear','pail',40,54,42,56,1390,2280)
+  yield* post('relief','guard','gaze','lantern',-46,8,-62,20,1470,2450)
+  yield* post('relief','clerk','tally','books',-49,5.8,-46,8,1310,1770)
+  yield* post('relief','smith','chat',null,-50,6.1,-49,5.8,1316,1755)
  }else if(d.port.id==='drift'){
   yield* post('bounty','clerk','read','books',-4,-15,-3,-12,60,1460)
   for(const [i,as] of ['rover','smith','sailor','guard'].entries())

@@ -81,7 +81,7 @@ test('nonsense is refused and changes nothing',()=>{
 test('the news is the same for everybody, lasts a day and is worth sailing for',()=>{
  const a=news(5000);assert.deepEqual(news(5000),a);assert.ok(a.ends>5000)
  const seen=new Set();for(let d=0;d<400;d++){const n=news(d*day);assert.notEqual(n.short.id,n.glut.id);assert.equal(role(n.short.id,n.short.k),'wants');assert.equal(role(n.glut.id,n.glut.k),'makes');seen.add(n.short.id)}
- assert.equal(seen.size,18)
+ assert.equal(seen.size,19)
  assert.ok(board(lake(5000),a.short.id).find(r=>r.k===a.short.k).news==='short')
  for(const s of word(5000))assert.match(s,/until morning\.$/)
 })
@@ -119,7 +119,7 @@ test('a thousand trades by two people make and lose nothing but what was agreed'
  let deals=0
  for(let i=0;i<1000;i++){
   const p=people[i%2],all=k=>p.goods[k]+p.ship.goods[k],k=wareKeys[Math.floor(r()*10)],n=[1,10,1+Math.floor(r()*50)][Math.floor(r()*3)],op=r()<.55?'buy':'sell'
-  if(r()<.1){p.district=ids[Math.floor(r()*18)];if(r()<.8)p.ship.port=p.district}
+  if(r()<.1){p.district=ids[Math.floor(r()*ids.length)];if(r()<.8)p.ship.port=p.district}
   if(r()<.2)w.time+=r()*900
   const was={k:p.ship.port===p.district?all(k):p.goods[k],gold:p.gold,all:Object.fromEntries(wareKeys.map(x=>[x,all(x)]))},due=op==='buy'?costs(w,p.district,k,n,p):pays(w,p.district,k,n,p),lines=said.length
   marketAction(world,p,{op,k,n})

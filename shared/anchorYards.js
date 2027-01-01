@@ -1,11 +1,11 @@
 // Local metres from the landing rock. Lay out the yards after the house
 // survey, so adding a workbench never changes a deed or a shopkeeper.
-export function openHomes(plot,homes){
+export function openHomes(plot,homes,sling=p=>p.x>0){
  for(const {item:p,block} of homes){
-  const X=p.w/2,Z=p.d/2,door=1.9,wing=X-door/2,elf=p.x>0
+  const X=p.w/2,Z=p.d/2,door=1.9,wing=X-door/2,east=p.x>0
   block.solid=false
   const near=p.z>-50
-  p.inside={door,ceiling:3.55,trade:elf?(near?'spinner':'scribe'):(near?'fisher':'pilot'),desk:near?-1.8:1.8}
+  p.inside={door,ceiling:3.55,trade:east?(near?'spinner':'scribe'):(near?'fisher':'pilot'),desk:near?-1.8:1.8}
   const wall=(x,z,w,d)=>plot(p.x+x,p.z+z,w,d,true)
   wall(0,-Z+.1,p.w,.2)
   for(const f of [-1,1]){
@@ -13,7 +13,7 @@ export function openHomes(plot,homes){
    wall(f*(X-wing/2),Z-.1,wing,.2)
   }
   // Bed, washstand, hearth, dining table and cupboard in furnishHome.
-  wall(-X+.96,-Z+1.3+(elf?.54:0),1.36,2.04)
+  wall(-X+.96,-Z+1.3+(sling(p)?.54:0),1.36,2.04)
   wall(0,-Z+.5,1.4,.7)
   wall(X-1.07,-Z+1.07,1.65,1.65)
   wall(X-1.3,(Z-.42)*.2,1.12,1.65)

@@ -62,13 +62,14 @@ const give={capital:.014,market:.017}
 const depth=id=>give[shores[id]?.kind]||.02
 // Small specialist trades alongside the staple cargoes. Two suppliers
 // and three distinct buyers, distributed along the lake.
-const specialist={}
+// Keep the old routes stable when a new quay opens. The oak market
+// sells timber by the tree through its own shop counters.
+const specialist={},routes=Object.keys(trades).filter(id=>id!=='powder')
 for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs,...finds}).entries()){
- const ports=Object.keys(trades)
- specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
+ specialist[k]=[0,5,9,12,15].map(n=>routes[(i*7+n)%routes.length])
 }
 for(const [k,m] of Object.entries(stock)){
- const ports=Object.keys(trades),t=m.pattern
+ const ports=routes,t=m.pattern
  const origins=ports.filter(id=>markets[id]?.includes(t))
  const partner=['','drift','drift','cairn','west','oak','thorn','saint','rook','ash','kiln','saint','crown','crown','crown','pine'][t]
  if(origins.length===1)origins.push(partner)

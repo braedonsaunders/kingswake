@@ -7,11 +7,11 @@ import {tickNavy,navyAction} from '../server/navy.js'
 import {headOf} from '../shared/ferries.js'
 import {range,bearing} from '../shared/navy.js'
 
-test('All eighteen harbour guns fire from their own pier and can be silenced there',()=>{
+test('All nineteen harbour guns fire from their own pier and can be silenced there',()=>{
  const g=new World(),p=g.add('test','Pilot'),s=p.ship,w=g.w
  p.travel=null;p.atYard=false;p.shipless=false;w.time=600
  g.helms.get(p.id).calm=0
- assert.equal(g.atlas.ports.length,18)
+ assert.equal(g.atlas.ports.length,19)
  for(const port of g.atlas.ports){
   const {D,front}=headOf(g.atlas,port.id),gun=D.world(2.41,front-1.57),near=D.world(2.41,front+105)
   // Wait for a clear shot. A galley tied up across the pier can take the ball.

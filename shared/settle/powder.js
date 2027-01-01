@@ -27,7 +27,7 @@ export function powderWharves({deck,house,lot,level,path,court,quay}){
   lamp(x+1.14,-40)
   lamp(x+1.14,-55)
  }
- // Climb the western outcrop by a dogleg, ending on the court.
+ // Climb the foundry rock by a dogleg, ending on the court.
  // The last steps run across the slope, behind the coopers' houses.
  deck('boards',-65,58,14,6.5,quay)
  deck('stairs',-85,18,6.5,-6,quay,5.65)
@@ -57,5 +57,5 @@ export function powderWharves({deck,house,lot,level,path,court,quay}){
   lot('cargo',x+4,54,1.75,2.8,1.42)
  }
  for(const [x,z] of [[43.6,3],[40.4,14],[43.6,29],[40.4,43],[37,53],[51,59],[63,70]])lamp(x,z)
- path('settler',[37,4],[42,4],[42,56],[56,56])
+ path('settler',[37,4],[42,4],[42,57.8],[56,57.8])
 }

@@ -41,7 +41,7 @@ function restored(w){
  return [next,next.add('one','Marin')]
 }
 
-test('all 18 watches patrol solid streets, use local calls and spare ordinary tools',()=>{
+test('all 19 watches patrol solid streets, use local calls and spare ordinary tools',()=>{
  const {w,p,v}=crew()
  const calls=new Set(),ids=new Set()
  for(const port of w.atlas.ports){
@@ -68,7 +68,7 @@ test('all 18 watches patrol solid streets, use local calls and spare ordinary to
   }
  }
  assert.ok(ids.size>=54)
- assert.equal(calls.size,18)
+ assert.equal(calls.size,19)
 })
 
 test('stowing cools a warning, brief swaps preserve heat and a fresh warning earns no instant hit',()=>{

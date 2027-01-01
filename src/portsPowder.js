@@ -21,3 +21,32 @@ export function powderMill(m,p,k){
   }
  }else for(const f of sides)wheel(m,0,h,z+f*.59,r,Math.PI/2)
 }
+
+// A pair of copper boots over the arch and a shelf of felt ones on the
+// old stone coping. Only the big pair are allowed nails in the soles.
+export function bootGate(b,p,k){
+ if(!k)return
+ const copper=0xb36132,red=0x833421,dark=0x43251c
+ function boot(m,r,colour,sole){
+  m.facets('oak',sole,0,0,0,.18*r,.064*r,.18*r,10)
+  m.facets('oak',colour,0,.06*r,0,.17*r,.49*r,.192*r,10)
+  m.facets('oak',sole,0,.52*r,0,.215*r,.077*r,.222*r,10)
+  m.facets('plain',dark,0,.596*r,0,.167*r,.005*r,.167*r,10)
+  for(let j=1;j<=3;j++){
+   const z=j*.094*r,h=(.27-.027*j)*r
+   m.round('oak',sole,0,.008*r,z,.17*r,.055*r,.17*r,10)
+   m.round('oak',colour,0,.06*r,z,.168*r,h,.105*r,10)
+  }
+ }
+ if(k===1){
+  b.beam('oak',dark,[0,7.57,1.69],[0,7.57,2.66],.16)
+  for(const f of sides){
+   const h=f<0?5.81:5.55
+   b.cord([[0,7.53,2.5],[f*.23,7.14,2.48],[f*.42,h+1,2.47]],.044,0xb18851)
+   boot(b.at(f*.42,h,2.47,f*1.35),1.85,copper,0xe0b35f)
+  }
+ }else for(let j=0;j<6;j++){
+  const x=-(p.w+p.opening)/4+(j-2.5)*.255
+  boot(b.at(x,.78,1.96+.026*(j%2),.19*Math.sin(j)),.58,j<2?red:j<4?0xb9a684:0x4a675e,dark)
+ }
+}

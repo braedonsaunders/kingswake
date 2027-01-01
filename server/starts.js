@@ -3,7 +3,9 @@ import {tickPatrols} from './patrols.js'
 import {join,credit} from './orders.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
-import {freeSkiff,buySloop,fleetLog,build,layEscort} from './flotilla.js'
+import {powderName} from '../shared/settle/powder.js'
+import {pullUp} from './navy.js'
+import {freeSkiff,buySloop,outside,fleetLog,build,layEscort} from './flotilla.js'
 import {giveFlag} from './colours.js'
 import {beside} from './rejoin.js'
 import {World} from './world.js'
@@ -234,6 +236,19 @@ for(const [id,time,line,chapter] of [
  ['redthroat',1300,'Meet the pack in the grove at nightfall.','oak.stone'],
  ['frostking',510,'Face the king at the frozen ferry.','crown.keys']
 ])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
+
+card('Story','powder',powderName,'Land by the shipyard. Follow the wind bell uphill to the oak market.',10,{
+ time:720,chapter:'elm.chain',
+ place(world,p,i){
+  equip(p,8)
+  p.gold=500
+  const port=world.atlas.ports.find(o=>o.id==='powder')
+  pullUp(world,p.ship,port)
+  if(i)outside(world,p.ship,port)
+  p.travel=null
+  world.action(p,{type:'expedition',op:'land',port:port.id})
+ }
+})
 
 function helm(world,p,hull){
  p.travel=null;p.atYard=false

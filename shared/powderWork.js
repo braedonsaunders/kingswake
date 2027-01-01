@@ -67,7 +67,7 @@ const work=(x,z,label,text,extra)=>({do:'find',site:'powder.work',local:[x,z],la
 const strike=(z,label,text,stage)=>work(-57.8,z,label,text,{stage,personal:true,...(stage===2?{work:'keelPins'}:{})})
 const lesson={
  id:keelJob,personal:true,title:'The first shilling',kind:'build',giver:who('rusk'),
- rumour:'Rusk takes pupils at the west yard in '+powderName+'. You keep the ship.',
+ rumour:'Rusk takes pupils by the twin chimneys in '+powderName+'. You keep the ship.',
  offer:'You can have my last set of irons if you’ll lay the keel yourself. I want one shilling under her mast. Ask Leth what goes below water. He’s got a trick with a cup.',
  ask:'I’ll lay a Lake Brig. Where’s Leth?',
  steps:[
@@ -77,7 +77,7 @@ const lesson={
     ask('leth','Blow again. Now imagine the lake blowing back. Let’s keep the red up on deck. Take that white stick to Silt at the mills.','White below, red above. Silt will take the offcut.')]}),
   ask('silt','I’ll stamp your oak. Leave the lamp here. Wet the mill cake in the copper tub, then put it under the screw. I’ve got a dry one from yesterday for Tern.','Silt has a charge ready in exchange for a wet cake.'),
   work(38.6,55,'Wet the mill cake in the copper tub','The last speck of dust settles. A wet thumbprint stays on the cake.',{personal:true,work:'wetCake'}),
-  work(44.5,56,'Turn the mill press','The screw creaks. Silt swaps the cake for a sealed charge and sends me back to the west slip.',{personal:true,work:'pressCake'}),
+  work(44.5,56,'Turn the mill press','The screw creaks. Silt swaps the cake for a sealed charge and sends me back to the slip.',{personal:true,work:'pressCake'}),
   strike(19,'Lower the white oak onto the first block','The heel settles into the chalk line. Two pins to go.',1),
   strike(28,'Drive the middle pin and step the mast','My shilling rings once under the mast. The frames go up around it.',2),
   strike(38,'Drive the bow pin and fasten the red deck','Rusk has her hand on the wedges. Tern wants me at the proving gun.',3),
@@ -133,7 +133,7 @@ const jobs=[
  task('flag','tern','The flag nobody saw','build','coil',
   'I couldn’t see the mill’s danger flag at ten. Silt swears it went up. Stand where she stood. Find out which of us needs spectacles.',
   'I’ll sight back from the mill.',[
-   work(42,53.4,'Sight west along the mill rail','A length of red cloth lies along the rail. The wind has wrapped the line round its own peg.',{give:{peg:1,wood:1}}),
+   work(42,53.4,'Sight along the mill rail','A length of red cloth lies along the rail. The wind has wrapped the line round its own peg.',{give:{peg:1,wood:1}}),
    fix(42,53.4,'Fit a crosspiece to the flag line',{peg:1,wood:1},'The cloth spreads broadside to the yard.'),
    work(-84,12.6,'Check the red flag from the proving ground','A square of red above the mill, clear even from the lowest step.'),
    ask('tern','I can see the patch on it. Now will you tell her I’m sorry? No, I’ll go myself.','Tern took the long way round with two mugs.')],{gold:14,oil:2},'Silt and Tern can see each other at work.'),

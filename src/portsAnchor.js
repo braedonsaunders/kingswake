@@ -31,7 +31,7 @@ export function homeRoom(b,p,l){
  const window=at=>({kind:'window',at,w:1.03,y0:1.18,y1:2.28})
  const front=[{kind:'door',at:0,w:door,y0:.08,y1:2.71},window(-3.75),window(3.75)]
  furnishRoom({},b.at(0,-.052,0),{type:'house',id:seed},sp,{
-  seed:seed%65521,place:{id:'crown'},ridge:0,frontGable:true,holes:{front,back:[window(-1.48)],left:[window(2.43)],right:[window(-2.45)]},
+  seed:seed%65521,place:l.port,ridge:0,frontGable:true,holes:{front,back:[window(-1.48)],left:[window(2.43)],right:[window(-2.45)]},
   hearth:{x:w/2-1.07,z:-d/2+1.07},look:{wallStyle:'plaster',trim:l.style.rim}
  })
  homeWork(b.at(0,.028,0),p.inside,l.style)

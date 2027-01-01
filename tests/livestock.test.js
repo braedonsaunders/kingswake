@@ -16,9 +16,9 @@ import {outpostError} from '../shared/lakeside.js'
 import {tidings} from '../shared/tidings.js'
 
 const c=loadAtlas(),copy=x=>JSON.parse(JSON.stringify(x))
-test('there are fenced yards with reachable gates in all 18 towns, clear of roads, lots and quest sites',()=>{
+test('there are fenced yards with reachable gates in all 19 towns, clear of roads, lots and quest sites',()=>{
  const prices={}
- assert.equal(c.ports.length,18)
+ assert.equal(c.ports.length,19)
  for(const p of c.ports){
   const d=district(c,p),before=survey(c,p,true)
   assert.ok(d.pens.length>=2,p.id)
@@ -174,5 +174,5 @@ test('all selling pens have distinct keepers on open ground and a full set of li
    assert.equal(greeting(k,{...customer,justice:{level:1}},500),k.lines.wanted)
   }
  }
- assert.equal(names.size,25)
+ assert.equal(names.size,26)
 })

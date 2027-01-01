@@ -30,11 +30,12 @@ test('the roots on the Lothalen steps keep the eye out of the bark',()=>{
 
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
 function streets(d){
+ const front=Math.max(12,...d.lots.filter(l=>l.type==='house').map(l=>l.z+l.d))
  const back=Math.min(d.high-4,...d.shops.map(l=>l.z-l.d))
  const queue=[[0,4]],seen=new Set(),points=[]
  for(let i=0;i<queue.length;i++){
   const [x,z,y]=queue[i],key=x*4096+z
-  if(seen.has(key)||!d.paved(x,z)||z<back||z>12)continue
+  if(seen.has(key)||!d.paved(x,z)||z<back||z>front)continue
   const level=d.level(x,z)
   if(Math.abs(level-y)>.55)continue
   seen.add(key)
@@ -47,7 +48,7 @@ function streets(d){
 }
 test('the same houses keep their deed numbers, and Still Water keeps its street',()=>{
  // Sum of the house seeds in each survey on the cart road map.
- const deeds={west:70228752112,oak:68108306616,veil:59079992543,thorn:120580832924,cairn:88097968797,elm:139772504130,lamp:69726308671,saint:56935390578,salt:63037614063,kiln:63690850970,rook:102282641023,white:53143896395,crown:315305569370,bell:44656700937,pine:72527061718,tarn:77134790812,drift:134534123485,ash:56735804390}
+ const deeds={west:70228752112,oak:68108306616,veil:59079992543,thorn:120580832924,cairn:88097968797,elm:139772504130,lamp:69726308671,saint:56935390578,salt:63037614063,kiln:63690850970,rook:102282641023,white:53143896395,crown:315305569370,bell:44656700937,pine:72527061718,tarn:77134790812,drift:134534123485,ash:56735804390,powder:64306203176}
  for(const d of towns){
   assert.equal(d.lots.filter(l=>l.type==='house').reduce((n,l)=>n+l.seed,0),deeds[d.port.id],d.port.id)
   assert.equal(d.lots.filter(l=>l.room).length,1)
