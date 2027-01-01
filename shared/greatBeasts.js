@@ -1,6 +1,7 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ mistmire:{name:'Mist & Mire',cost:32,tap:true,line:'Tap comma for twenty seconds of fog. Gold water is shallow. Blue is deep.'},
  deepcurrent:{name:'Deep-Current',cost:2.4,line:'Hold comma for quiet water, long dives and sight of thin ice.'},
  bloodcurrent:{name:'Blood-Current',cost:4,line:'Hold comma to swim, paddle and ram harder.'},
  winterblood:{name:'Winter-Blood',cost:2.6,line:'Hold comma to turn the cold and break cursed ice with a blow.'},
@@ -66,6 +67,10 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={
+ sedgemaw:{name:'Old Sedge-Maw',gift:'mistmire',x:26600,z:13140,r:86,water:true,elder:true,voice:'huff',
+  hint:'She follows the oars. Drift on her blind side. Strike the old irons.',
+  moves:['mawsnap','mawsnap','broadtail','upwell'],
+  quarry:{hp:945,body:[1.27,2.89,1.34],head:[3.66,1.67,.85],warn:65,run:5.8}},
  drowned:{name:'The Drowned Warden',gift:'deepcurrent',x:24200,z:-3300,r:39,water:true,deep:true,bell:true,voice:'bell-ship',
   hint:'Stand on stone at ebb. Dive when the ring floods. Throw when he bows.',
   moves:['sound','undertow'],
@@ -140,6 +145,9 @@ export function granite(v,x,z,r,y,clear=false){
  return q?.blocks?.some(b=>(y==null||y<b.y+1.98&&y>b.y-.28)&&(x-b.x)**2+(z-b.z)**2<(1.07+r)**2)
 }
 export const greatBlows={
+ mawsnap:{pose:'bite',wind:1.79,lock:1.15,reach:5.9,damage:37,rest:2.2,label:'Bow bite · turn across',sound:'huff',arc:.82},
+ broadtail:{pose:'sweep',wind:2.25,lock:1.54,reach:7,damage:28,rest:2.6,label:'Tail · back away',sound:'slap',arc:-1},
+ upwell:{pose:'buck',wind:2.6,lock:1.86,reach:5,damage:25,rest:2.8,label:'Rising back · pull clear',sound:'plunge',arc:.46},
  sound:{wind:2.9,reach:3.65,damage:22,rest:6.6,label:'A hand above the stone. Step aside.',sound:'bell-ship'},
  undertow:{wind:3.5,reach:3.2,damage:19,rest:7,label:'The water draws in. Swim across or dive.',sound:'plunge'},
  upstrike:{wind:2.65,reach:3.4,damage:21,rest:4.6,label:'Below the keel! Pull clear or brace.',sound:'slap'},
