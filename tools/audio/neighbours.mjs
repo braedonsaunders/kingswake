@@ -70,7 +70,7 @@ function voiceFor(o,taken=new Set(),near=''){
 }
 
 export function neighbours(add,lend){
- const known=new Map()
+ const known=new Map(),heardBy=new Map()
  const assign=(o,taken,near='')=>{
   let v=known.get(o.name)
   if(v){taken?.add(v);return v}
@@ -89,18 +89,16 @@ export function neighbours(add,lend){
   if(o.blocked)add('road.'+o.role+'.blocked',o.blocked,who,who,'',how)
  }
  // In the villages, hamlets and camps: how they greet somebody new, what they
- // call out in passing, and what they say to a face they know. The rest is read.
+ // call out in passing, and what they say to a face they know. A seasonal
+ // visitor keeps the same voice and the same take at both ends of a journey.
  for(const p of places){
   const taken=new Set()
   // Reserve voices of seasonal recurring visitors first so nobody shares their voice in this place.
   for(const o of p.people||[])if(known.has(o.name))taken.add(known.get(o.name))
   for(const o of p.people||[]){
    if(o.voiceAfter)continue // held back from recording until after the marked date
-   const who=lend(o.name,assign(o,taken,p.id)),L=o.lines||{},how=qcDirect(o)
-   // A reply about the weather may also open the conversation.
-   const heard=new Set(),local=roadsideReplies(p,o)
-   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)],...local?detailLines(p,o,local):[]])if(text&&!heard.has(text)){
-    heard.add(text)
+   const who=lend(o.name,assign(o,taken,p.id)),how=qcDirect(o)
+   for(const [key,text] of spokenHere(p,o,heardBy)){
     add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
    }
   }
@@ -134,17 +132,23 @@ function detailLines(p,o,local){
  for(const j of p.jobs||[])if(j.giver===o.id)lines.push(['offer-'+j.id.split('.').at(-1),j.offer])
  return lines
 }
+function* spokenHere(p,o,heardBy){
+ const L=o.lines||{},local=roadsideReplies(p,o)
+ const heard=heardBy.get(o.name)||new Set()
+ heardBy.set(o.name,heard)
+ const greetings=[['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]]
+ for(const [key,text] of greetings.concat(local?detailLines(p,o,local):[])){
+  if(!text||heard.has(text))continue
+  heard.add(text)
+  yield [key,text]
+ }
+}
 export function pendingReplies(){
- const pending={}
+ const pending={},heardBy=new Map()
  for(const p of places)for(const o of p.people||[]){
-  const local=roadsideReplies(p,o)
-  if(!local||o.voiceAfter)continue
-  const seen=new Set([o.lines.hello[0],passingLine(o),o.lines.again[0]])
+  if(o.voiceAfter)continue
   const keys=[]
-  for(const [key,text] of detailLines(p,o,local))if(text&&!seen.has(text)){
-   seen.add(text)
-   keys.push(key)
-  }
+  for(const [key] of spokenHere(p,o,heardBy))if(!['hello','again','pass'].includes(key))keys.push(key)
   if(keys.length)pending['near.settle.'+p.id+'.'+o.id]=keys.join(' ')
  }
  return pending
