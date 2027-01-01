@@ -377,7 +377,7 @@ function localBed(m,w,d,top){
 
 // The wall behind a serving board or a bed is also working storage.
 // Hang from the rafters, brace to the floor or grow out of the corner.
-function stockFrame(m,w,h){
+export function stockFrame(m,w,h){
  const {id,rim,wood,stone,cloth}=m.style
  for(const f of sides){
   const x=f*w/2
@@ -526,7 +526,7 @@ function pendant(m,x,y,z,s,glow){
 }
 
 // Crisp low-poly woven rug using the shared prints texture sheet (~24 tris).
-function wovenRug(m,name,x,fy,z,w,l,a=0){
+export function wovenRug(m,name,x,fy,z,w,l,a=0){
  if(m.style.id!=='human')return floorWork(m.at(x,fy,z,a),w,l)
  const g=m.at(x,fy,z,a),nx=3,nz=3,y0=.011
  const lift=(u,v)=>y0+.005*sin(u*PI)*sin(v*PI)
@@ -541,7 +541,7 @@ function wovenRug(m,name,x,fy,z,w,l,a=0){
 }
 
 // Framed wall print/chart on a wall frame (+z points into room).
-function framedPrint(w,name,x,y,z,W,H,frameCol=walnut){
+export function framedPrint(w,name,x,y,z,W,H,frameCol=walnut){
  picture(w,name,x,y,z+.018,W,H,.96)
  const t=.042
  w.box('oak',frameCol,x,y+H/2,z+.014,W+t*2,t,.032,.88)
@@ -1528,7 +1528,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
 const BOTTLE_COLS=[0x2a5c36,0x7d4c1e,0x6e2426,0x274566,0x9e6a26,0x334f2c]
 
 // Row of gleaming turned glass bottles along a tavern back-bar shelf.
-function bottleRow(m,x,y,z,w,seed){
+export function bottleRow(m,x,y,z,w,seed){
  const n=max(4,min(8,floor(w/.11))),step=w/n
  for(let i=0;i<n;i++){
   const bx=x-w/2+(i+.5)*step,bh=.18+.06*((i+seed)%3),c=BOTTLE_COLS[(i*3+seed)%BOTTLE_COLS.length]

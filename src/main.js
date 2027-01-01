@@ -266,6 +266,7 @@ async function converse(site,mark,node,opts={}){
   const more=()=>converse(site,mark,undefined,{reset:true})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
   list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
+  if(site.town&&['market','court','local'].includes(mark.personId))list.push({i:'extra/ask',say:'Have you got a minute?',runAction:()=>g.jobs.ask(site.id,mark.personId,mark.face,more)})
   if(mark.trade)list.splice(work.length,0,{i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade},{i:'extra/parcels',say:'Trade parcels',runAction:mark.parcels})
  }
  if(!list.length&&!opts.back)talkStack=[]
