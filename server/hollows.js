@@ -113,7 +113,7 @@ export function catchRoots(game,e,p,players,refs,finish,m){
  const now=game.w.time
  if(now+.0001<e.wind)return
  const silk=e.move==='shroud',near=distance(p,e.aim)<(silk?1.61:1.34)&&!p.lift
- const held=near&&!refs.defend(game,p,e,m.damage,e.move)&&p.hp>0&&!p.down
+ const held=near&&!game.away?.(p)&&!refs.defend(game,p,e,m.damage,e.move)&&p.hp>0&&!p.down
  if(held){
   const friend=silk&&players.some(o=>o!==p&&distance(o,p)<28&&!(o.bound>now))
   p.bound=now+(silk?6:1.55);p.struggle=now+(silk?friend?2.5:.63:.46)
@@ -130,7 +130,11 @@ export function catchRoots(game,e,p,players,refs,finish,m){
 export function apparitions(game,e,p){
  const a=bearing(p,e),now=game.w.time,r=distance(p,e)
  e.mirrors=[]
- for(const turn of [.58,-.58]){
+ // The true tracks might lead down any of the three paths.
+ const slot=(e.beat+1)%3
+ for(let i=0;i<3;i++){
+  if(i===slot)continue
+  const turn=.58*(i-slot)
   const x=p.x+sin(a+turn)*r,z=p.z-cos(a+turn)*r
   e.mirrors.push({x,z,yaw:a+turn+Math.PI})
  }
