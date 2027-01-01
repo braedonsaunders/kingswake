@@ -1,6 +1,6 @@
 // The trail of the three boats, from Still Water to the chain at Narrow Port.
 const listeningStone={
- id:'listening-stone',size:'camp',kind:'Old grove',on:'shore',race:'elf',
+ id:'listening-stone',size:'camp',household:{size:'curio',why:'one keeper, and nobody else dares'},kind:'Old grove',on:'shore',race:'elf',
  name:'The Listening Stone',x:-27246,z:2324,yaw:3.41,r:26,view:420,
  open:[{x:0,z:0,r:12}],
  text:'A grey stone as high as a door, older than the trees that stand round it.',
@@ -47,7 +47,7 @@ const listeningStone={
     {do:'find',at:'listening-stone',x:0,z:1.6,r:4,label:'Put your hand where hers was',
      text:'There is a small hand burned into the lichen. You lay your own beside it. The stone is cold. Then it is not. A long way off, something turns its head and looks at you.',
      log:'The stone knew Wren’s hand. It knows mine as well.'},
-    {do:'hunt',animal:'wolf',n:3,x:-27420,z:2240,r:110,label:'Drive the wolves off the path',
+    {do:'hunt',animal:'wolf',n:3,x:-27480,z:2340,r:90,label:'Drive the wolves off the path',
      text:'',log:'The wolves have left the path to the grove. They did not run like animals. They left like people who have been called away.'}
    ],
    reward:{pelt:3,food:4,gold:10},after:'“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “They went to Lungehold from here. Everybody does, with something to sell.”',next:'drift.things'},
@@ -121,7 +121,7 @@ const listeningStone={
 }
 // An old ice house on the shore below Lungehold, and what is kept in it now.
 const pound={
- id:'the-pound',size:'camp',kind:'Slavers’ camp',on:'shore',race:'orc',
+ id:'the-pound',size:'camp',household:{size:'curio',why:'guards, not neighbours'},kind:'Slavers’ camp',on:'shore',race:'orc',
  name:'The Pound',x:-33465,z:-3069,yaw:5.76,r:26,view:420,
  open:[{x:0,z:0,r:15}],
  text:'An ice house with a new lock on the outside.',
