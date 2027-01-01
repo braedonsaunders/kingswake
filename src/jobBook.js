@@ -49,6 +49,8 @@ export function createQuests(g,api){
  }
  function errands(){
   const out=[],w=g.w,me=g.walker||g.p.ship
+  const first=g.jobs.outing()
+  if(first)out.push(first)
   const far=o=>me&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
   const b=g.p.bale
   if(b){
@@ -149,8 +151,9 @@ export function createQuests(g,api){
    root.querySelector('[data-q="'+next.dataset.q+'"]')?.focus()
   })
   const list=pages()
-  selected=list.Active.find(e=>e.job.main)?.id||g.jobs.state().track||list.Nearby[0]?.id||list.Active[0]?.id
-  tab=tabs.find(t=>list[t].some(e=>e.id===selected))||'Nearby'
+  const first=g.jobs.outing()
+  selected=first?.id||g.jobs.state().track||list.Active.find(e=>e.job.main)?.id||list.Nearby[0]?.id||list.Active[0]?.id
+  tab=first?'Active':tabs.find(t=>list[t].some(e=>e.id===selected))||'Nearby'
   pending=null;confirm=false
   paint(list,true)
   root.querySelector('nav button[aria-pressed=true]')?.focus({preventScroll:true})
