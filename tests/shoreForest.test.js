@@ -57,11 +57,11 @@ test('the planted pines and conifers follow the survey in each 11 km band',()=>{
  assert.ok(white>rim*.6&&white<rim*.95,'white pine '+white+'/'+rim)
 })
 
-test('without laser returns white and red pine close over both banks and the island at the West Arm narrows',()=>{
+test('without laser returns white and red pine close over three wooded banks at the West Arm narrows',()=>{
  const atlas=bare,chart={...atlas,country:{...atlas.country,crowns:null}}
  // Use the same fifteen-metre crown radii as the aerial portraits.
  // Count the inner three quarters, leaving out the transparent fringe.
- for(const [x0,x1,z0,z1] of [[-31000,-30865,2630,2780],[-31000,-30865,2435,2570],[-30875,-30780,2590,2680]]){
+ for(const [x0,x1,z0,z1] of [[-31410,-31275,2700,2840],[-31250,-31115,2300,2440],[-30770,-30635,2400,2540]]){
   let trees=0,pines=0,dry=0,shade=0
   const covered=new Set()
   for(let i=Math.floor((x0-12)/spacing);i*spacing<=x1+12;i++)for(let j=Math.floor((z0-12)/spacing);j*spacing<=z1+12;j++){
@@ -122,15 +122,15 @@ test('the laser survey keeps the real leaders including pairs in one cell',()=>{
  assert.ok(hardwood>leaders*.06&&hardwood<leaders*.12)
 })
 
-test('the island beside the West Arm narrows resolves into small pine crowns from above',()=>{
+test('the point beside the West Arm narrows resolves into small pine crowns from above',()=>{
  const chart=bare,c=chart.country
  let crowns=0,trees=0,snags=0
- const tip=groveCell(chart,Math.floor(-30811.5/spacing),Math.floor(2658.5/spacing))
+ const tip=groveCell(chart,Math.floor(-31121.0/spacing),Math.floor(2684.4/spacing))
  assert.ok(tip?.young&&tip.form===0&&tip.y>0)
  assert.ok(nearbyGrove(chart,tip.x,tip.z,2).some(t=>t.id===tip.id))
- for(let i=Math.floor(-30840/spacing);i*spacing<-30780;i++)for(let j=Math.floor(2611/spacing);j*spacing<2671;j++){
+ for(let i=Math.floor(-31160/spacing);i*spacing<-31100;i++)for(let j=Math.floor(2640/spacing);j*spacing<2700;j++){
   for(let n=groveCell(chart,i,j);n;n=n.next){
-   if(n.type!=='tree'||Math.hypot(n.x+30810,n.z-2641)>30)continue
+   if(n.type!=='tree'||Math.hypot(n.x+31130,n.z-2670)>30)continue
    if(n.young&&n.form===13)snags++
    if(!n.diameter)continue
    trees++
