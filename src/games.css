@@ -30,3 +30,8 @@
 .game-detail p{overflow-wrap:anywhere}
 #dialog .game-tools button{width:auto;flex:1}
 #dialog .game-list>.action{margin-bottom:14px}
+#evening-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:12px;padding-top:12px;border-top:1px solid #c7a86a2e;font:500 16px var(--small);color:var(--dim)}
+#evening-note input{flex:1;min-width:100px;width:100%;padding:6px 8px;font:inherit;color:#f3e7cd;background:#091417;border:1px solid #cfac7099}
+#evening-note .pm-link{width:auto;margin:0;color:var(--gold)}
+#evening-note small:not(:empty){width:100%;text-align:right}
+#evening-note small:empty{display:none}

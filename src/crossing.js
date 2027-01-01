@@ -1,3 +1,6 @@
+import {millOffer} from './millwright.js'
+import {lineOffer} from './lastHaul.js'
+import {waitForNight} from '../shared/firstFire.js'
 import {battleView} from './clanWars.js'
 import {battleOffer} from '../shared/clanWars.js'
 import {onHaddo} from '../shared/greatBeasts.js'
@@ -12,6 +15,7 @@ import {kitSlot} from './earthTools.js'
 import {bringRides} from './rides.js'
 import {footfall} from './footsteps.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
+import {carryOnMovingSite} from '../shared/movingSites.js'
 import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView,leanAtPost} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
@@ -386,6 +390,10 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
+  if(!danger){
+   const work=lineOffer(g,q,send)||millOffer(g,q,send)
+   if(work)return work
+  }
   if(g.handiwork?.busy&&!danger)return g.handiwork.offer()
   if(p.doing?.track){
    const {track,k}=p.doing
@@ -399,6 +407,8 @@ export async function crossing(g,view,api){
    return {text:'Step away'+(action?' <span class="hint">Forward or jump to '+action+'</span>':''),go:()=>send('doing')}
   }
   if(q.floatPost){
+   const job=!danger&&g.jobs?.offer()
+   if(job)return job
    const offer=atPost(q,p.ship,g.w.fleet,g.w.time)
    return offer&&{text:offer.text,go:()=>{pose();move('visit',{key:offer.key})}}
   }
@@ -546,7 +556,7 @@ export async function crossing(g,view,api){
   const iceWar=g.w.fleet?.battle?.ice&&battleOffer(g.w.fleet,g.p,g.w.province.enemies)
   if(iceWar)add(.96,null,{focus:true,text:iceWar.text,go:()=>send('war',{id:iceWar.id})})
   const sideJob=g.jobs?.offer?.()
-  if(sideJob?.urgent)return sideJob
+  if(sideJob?.urgent||sideJob?.underwater)return sideJob
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
@@ -641,7 +651,7 @@ export async function crossing(g,view,api){
   const bed=g.town.bunk()
   // Whoever is being looked in the face is spoken to first, however late it is.
   const met=[resident,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
-  if(bed)add(met?1.7:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
+  if(bed)add(met?1.7:bed===waitForNight?5.5:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
   const foe=g.cards.near(town)
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()
@@ -654,7 +664,7 @@ export async function crossing(g,view,api){
   const cat=g.cats?.near()
   if(cat)add(.74,cat,{focus:true,text:'Pet the cat',go:()=>g.cats.use(cat)})
   const pet=g.dogs?.near()
-  if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
+  if(pet)add(pet.pup?3:.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(person&&person.priority<1&&(!best||best.soft)&&!g.doorstep.near())return person
@@ -674,7 +684,9 @@ export async function crossing(g,view,api){
    if(g.clock-sleepy<4)return send('flight',{op:'sleep'})
    sleepy=g.clock;return
   }
-  const o=offer(roadThreat(g.w,g.walker));if(o?.cook)g.cook.hold(o);else o?.go?.()
+  const o=offer(roadThreat(g.w,g.walker))
+  g.pressed(o?.text)
+  if(o?.cook)g.cook.hold(o);else o?.go?.()
  }
  function pose(off){
   if(boarding>g.clock)return
@@ -721,6 +733,7 @@ export async function crossing(g,view,api){
  }
  function walk(input,dt){
   const q=g.walker
+  if(q.rideSite&&g.mode!=='play')carryOnMovingSite(q,g.w.time,g.w.province.sites?.state)
   syncCart(q)
   g.lean=input
   if(q.fall){
@@ -808,7 +821,10 @@ export async function crossing(g,view,api){
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
   g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  // A walking shepherd can stay behind a trotting flock. Running still
+  // lets either keeper pass the sheep to turn them from the other side.
+  const herding=g.players.some(o=>o.flock&&(o.id===g.p.id||g.p.kin?.includes(o.id))&&o.flock.heads.some(h=>Math.hypot(h.x-q.x,h.z-q.z)<11))
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
@@ -1034,7 +1050,7 @@ export async function crossing(g,view,api){
   // At this distance the ordinary prompt covers the dancer's mouth.
   document.getElementById('prompt').style.top=q.ride?'84%':warning||minePrompt?'72%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
-  write('prompt',g.sitting.seat?.free?g.seats.line():g.haul||g.sitting.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
+  write('prompt',g.sitting.seat?.free?g.seats.line():g.haul||g.sitting.busy||g.youngsters.racing()?'':q.swim&&now&&(g.handiwork?.busy||now.underwater)?'<kbd>E</kbd> '+now.text:q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
   write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)
   const mark=document.getElementById('marker')
@@ -1120,6 +1136,10 @@ export async function crossing(g,view,api){
   // second, detailed hull or measure the chart during those first steps.
   if(g.p?.ship&&!g.p.ship.active&&g.walker&&!boatless(g.p))prepareNavy().then(n=>n.preload(),()=>{})
  }
- return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,move,
+ function eye(){
+  const {position,quaternion}=env.camera,angle=new Euler().setFromQuaternion(quaternion,'YXZ')
+  return [position.x,position.y,position.z,-angle.y,angle.x]
+ }
+ return {chart,eye,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;g.tender.cancel();navy?.close()},state:()=>navy?.state()}
 }

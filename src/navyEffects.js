@@ -1,3 +1,6 @@
+import {bellLine,falseLight,netEnds,targetOf} from '../shared/seaPrizes.js'
+import {makeBird} from './wildfowl.js'
+import {cage,bellFloat,colours} from './prizeRig.js'
 import {spars} from '../shared/hullDeck.js'
 import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
@@ -260,6 +263,9 @@ function battleEffects(scene,g,marks){
  const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),speed(),threads)
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
+ const floats=[]
+ let lanternFrame,staff,pan,scout,pontoon,valve,block
+ let bell
  let rushed=0
  function rush(dt,s,camera){
   const v=max(0,s.speed||0),want=clamp((v-13)/17,0,1)
@@ -299,9 +305,12 @@ function battleEffects(scene,g,marks){
  // The tip touches first. Water spreads across the spar on both
  // sides and the last of the froth settles in the hollow it leaves.
  function fallenSpar(m,h,mark){
+  // A foundering hull gets a mast fall time even if she only carries oars.
+  const mast=spars(m.hull)[0]
+  if(!mast)return
   if(mark.crash!==m.mastAt){mark.crash=m.mastAt;mark.wet=0}
   const age=g.w.time-m.mastAt,side=m.mastSide||(m.id%2?1:-1)
-  const {z,height}=spars(m.hull)[0],c=cos(m.yaw),s=sin(m.yaw)
+  const {z,height}=mast,c=cos(m.yaw),s=sin(m.yaw)
   const n=clamp(Math.ceil(height*.5),6,20)
   while(mark.wet<n){
    const i=mark.wet,u=1-(i+.5)/n
@@ -474,9 +483,9 @@ function battleEffects(scene,g,marks){
   else lag=min(.1,lag+dt)
   const wind=windAt(g.w.time),wx=sin(wind.yaw),wz=-cos(wind.yaw)
   let ropes=0
-  function throwLine(a,b,shift,amount){
+  function throwLine(a,b,shift,amount,end){
    const u=offset(a,0,shift),v=offset(b,0,-shift*.4)
-   const length=range(u,v),from=specs(a).H+.95,to=specs(b).H+.85
+   const length=range(u,v),from=specs(a).H+.95,to=end??specs(b).H+.85
    const height=t=>from+(to-from)*t-sin(t*Math.PI)*amount
    for(let i=0;i<14&&ropes<132;i++){
     const t=(i+.5)/14,delta=height(t+1/28)-height(t-1/28)
@@ -486,6 +495,182 @@ function battleEffects(scene,g,marks){
     cable.setMatrixAt(ropes++,matrix.matrix)
    }
   }
+  let used=0
+  function lantern(q,lit=false){
+   let lamp=floats[used]
+   if(!lamp){
+    // Share the copperwork. A batched Goods mesh needs its placement
+    // list at construction and cannot be cloned with an Object3D.
+    if(!lanternFrame){
+     const m=new Mason()
+     cage(m);lanternFrame=m.finish(palette)
+    }
+    lamp=lanternFrame.clone()
+    const keg=single('keg')
+    keg.position.y=-.46;keg.scale.setScalar(1.16);lamp.add(keg)
+    floats.push(lamp);group.add(lamp)
+   }
+   const u=q.from?clamp((q.arm-g.w.time)/1.2,0,1):0
+   const x=u?q.x+(q.from.x-q.x)*u:q.x,z=u?q.z+(q.from.z-q.z)*u:q.z
+   const y=.48+.13*sin(time*2+used)+u*(6+18*(1-u))
+   lamp.visible=true;lamp.position.set(x,y,z);lamp.rotation.z=.12*cos(time*3+used)+u*6
+   g.lamps?.move(x,y+.4,z,lit?6:3,1)
+   if(lit&&range(s,q)<360){
+    const k=u?.6:1
+    puff(GLOW,x+rnd()*k,y+.45,z+rnd()*k,rnd()*2,2.6+random(),rnd()*2,ember,.7*k,.47,{grow:.8,alpha:1.6,drag:2})
+    if(random()<.42)puff(SMOKE,x,y+.74,z,rnd()+wx,1.8,rnd()+wz,soot,.86*k,1.9,{grow:2.2,heat:.95,lift:1.9,alpha:.74})
+   }
+   used++
+  }
+  for(const o of ships){
+   if(o.spindle?.until>g.w.time)throwLine(o,{...o,...o.spindle},0,.4,.3)
+   if(o.winch?.until>g.w.time){
+    const foe=ships.find(a=>a.id===o.winch.id)
+    if(foe)throwLine(o,foe,0,.4)
+   }
+  }
+  if(scout)scout.group.visible=false
+  function circle(at,y,r){
+   if(!scout){
+    scout=makeBird('eagle',{scale:2})
+    scout.pose.air=true;group.add(scout.group)
+   }
+   const a=time*1.37
+   scout.group.visible=true
+   scout.group.position.set(at.x+r*sin(a),y+1.4*sin(2*a),at.z+r*cos(a))
+   scout.group.rotation.set(.08,Math.PI*.5-a,-.46,'YXZ')
+   scout.pose.power=.4+.37*cos(a);scout.draw(dt,range(s,at))
+  }
+  if(s.birdUntil>g.w.time)circle(s,19,27)
+  if(bell)bell.visible=false
+  if(staff)staff.visible=false
+  if(pan)pan.visible=false
+  if(pontoon)pontoon.visible=false
+  if(valve)valve.visible=false
+  if(block)block.visible=false
+  for(const e of ships)if(e.ruse&&!e.post&&!e.ruse.broken){
+   const now=g.w.time,q=e.ruse
+   if(e.hunt==='warden'&&q.stage<2){
+    const [a,b]=netEnds(f,e)
+    if(!q.stage&&a!==e)throwLine(e,a,3,1.18)
+    if(b!==e){
+     const buoy=q.float&&q.openUntil>now&&{...e,...q.float}
+     if(buoy){throwLine(e,buoy,-2,.7,.35);throwLine(b,buoy,0,1,.35)}
+     else throwLine(e,b,-3,1.18)
+    }
+   }
+   if(e.hunt==='ox'&&e.unlit){
+    puff(SMOKE,e.x,.25,e.z,wx,3,wz,white,2.1,2.2,{grow:4,alpha:.78})
+    if(e.aimAt>now)for(const a of q.bubbles||[]){
+     for(let i=0;i<3;i++)puff(WATER,a.x+rnd()*6,.34,a.z+rnd()*6,0,4+random()*4,0,white,1.12,.88,{fall:9,alpha:.86})
+    }
+   }
+   if(e.hunt==='match')for(const fire of q.fires)lantern(fire,true)
+   if(e.hunt==='bellows'&&q.stage<2){
+    const fall=q.falls?.find(o=>o.id===s.id)
+    circle(e.aimAt&&fall?fall:e,e.aimAt?10:22,9)
+    const {x,y,z}=scout.group.position
+    throwLine(e,{...e,x,z},0,2,y)
+   }
+   if(q.stage===1&&q.slack){
+    const end=e.hunt==='queen'&&e.aimAt&&q.left?q.chain:q.slack
+    const hot=e.hunt==='queen'&&e.aimAt&&q.left
+    if(e.hunt==='needle'){
+     if(!pontoon){
+      const m=new Mason()
+      for(const side of [-1,1]){
+       m.beam('oak',0x432820,[side*1.05,-.29,-2.76],[side*1.05,-.29,2.76],.76)
+       m.beam('oak',0x5d3524,[side*1.05,.12,0],[side*1.05,1.07,0],.28)
+       m.box('brass',0xe1a844,side*1.05,1.04,0,.32,.12,.32)
+      }
+      for(let j=-5;j<=5;j++)m.box('oak',j%2?0xa76932:0x905628,0,.14,j*.44,3.3,.17,.42)
+      pontoon=m.finish(palette);group.add(pontoon)
+     }
+     pontoon.position.set(end.x,.12*sin(time*2),end.z);pontoon.visible=true
+    }
+    lantern(end,hot)
+    throwLine(e,{...e,...end},0,hot?.18:1.44,.69)
+    if(hot)for(let j=1;j<11;j++){
+     const x=e.x+(end.x-e.x)*j/11,z=e.z+(end.z-e.z)*j/11
+     puff(GLOW,x,.69+specs(e).H*(1-j/11),z,wx,2,wz,ember,.68,.48,{alpha:1.8})
+    }
+   }
+   if(e.hunt==='assize'&&q.signal&&e.aimAt>now){
+    const hand=netEnds(f,e)[q.signal-1]
+    const flare=offset(hand,0,specs(hand).L*.5)
+    puff(GLOW,flare.x,14,flare.z,0,2,0,ember,1.7,.4,{alpha:2})
+   }
+   if(q.float&&e.hunt!=='night'&&q.openUntil>now){
+    const flag=e.hunt==='raid'
+    if(flag&&!staff){
+     const m=new Mason()
+     colours(m,5.2,0xb33826)
+     staff=m.finish(palette);group.add(staff)
+    }
+    if(e.hunt==='ox'&&!valve){
+     const m=new Mason()
+     lathe(m,'brass',0x433c38,0,0,0,[[1.1,-.2],[1.36,.2],[.67,1],[.68,1.4],[.9,1.43],[.89,1.61],[.53,1.61],[.49,.2]],16)
+     for(const sign of [-1,1])m.beam('brass',0xc33f21,[sign*1.2,.39,0],[sign*1.2,2.4,0],.25)
+     valve=m.finish(palette);group.add(valve)
+    }
+    if(e.hunt==='warden'&&!block){
+     const m=new Mason()
+     lathe(m,'oak',0x996844,0,0,0,[[1.1,0],[1.35,.12],[1.3,.46],[.56,.54],[.63,1.42],[1.2,1.47],[1.25,1.8],[0,1.83]],18)
+     for(let i=0;i<5;i++)lathe(m,'brass',0xdab166,0,.57+i*.17,0,[[.72,0],[.85,.08],[.72,.15]],16)
+     block=m.finish(palette);group.add(block)
+    }
+    if(e.hunt==='assize'&&!pan){
+     const m=new Mason()
+     lathe(m,'brass',0xe7ad4d,0,0,0,[[.1,-.42],[1.6,0],[2.3,.42],[2.36,.67],[.1,.23]],24)
+     pan=m.finish(palette);group.add(pan)
+    }
+    const part=flag?staff:e.hunt==='ox'?valve:e.hunt==='warden'?block:pan
+    part.visible=true;part.position.set(q.float.x,.14*sin(time*3),q.float.z)
+    if(e.hunt==='ox')puff(SMOKE,q.float.x,1.68,q.float.z,wx,3,wz,white,.71,.9,{grow:2,alpha:.61})
+    else lantern(q.float)
+   }
+   if(e.hunt==='night'){
+    const a=bellLine(e)
+    for(let i=0;i<3;i++)lantern(falseLight(e,now,i))
+    for(const p of q.fires)lantern(p,true)
+    if(q.float)lantern(q.float,true)
+    if(q.stage===0){
+     if(!bell){
+      const buoy=new Mason()
+      bellFloat(buoy)
+      bell=buoy.finish(palette);group.add(bell)
+     }
+     bell.visible=true;bell.position.set(a.x,.12+.085*sin(time*2.6),a.z)
+     bell.rotation.z=.17*cos(time*3)
+     throwLine(e,{...e,...a},0,.42,.31)
+    }
+   }else if(e.hunt==='tongs'&&!(q.cut>now)){
+    const [a,b]=netEnds(f,e)
+    if(a!==b){
+     const slack=targetOf(f,e,now).open?4:.42
+     for(const z of [-1.7,0,1.7])throwLine(a,b,z,slack+z*.17)
+     // Lash the two edges and centre rope together. Keep the ends on
+     // the gunwales as Anvil and Pincer turn in opposite directions.
+     const rail=specs(a).H+.95
+     const node=(d,z)=>{
+      const u=offset(a,0,z),v=offset(b,0,-z*.4)
+      return [u.x+(v.x-u.x)*d,rail-.1*d-sin(d*Math.PI)*(slack+z*.17),u.z+(v.z-u.z)*d]
+     }
+     for(let i=0;i<14&&ropes<130;i++)for(const side of [-1,1]){
+      const [x,y,z]=node(i/14,side*1.7),[X,Y,Z]=node((i+1)/14,-side*1.7)
+      matrix.position.set((x+X)/2,(y+Y)/2,(z+Z)/2)
+      matrix.quaternion.setFromUnitVectors(unit,pivot.set(X-x,Y-y,Z-z).normalize())
+      matrix.scale.set(.76,hypot(X-x,Y-y,Z-z),.76);matrix.updateMatrix()
+      cable.setMatrixAt(ropes++,matrix.matrix)
+     }
+    }
+    for(const jaw of [a,b])if(jaw.ruse?.hold>now){
+     const boat=ships.find(o=>o.id===jaw.ruse.hook)
+     if(boat)throwLine(jaw,boat,0,.26)
+    }
+   }
+  }
+  for(let i=used;i<floats.length;i++)floats[i].visible=false
   for(const own of ships)if(own.board){
    const foe=ships.find(q=>q.id===own.board.enemy)
    if(foe)for(const p of [-1,0,1])throwLine(own,foe,p*specs(own).L*.22,.55+.21*sin(time*3+p))
@@ -634,6 +819,11 @@ function battleEffects(scene,g,marks){
  }
  return {update,group,marks,get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
   battles.delete(scene)
+  if(lanternFrame)dispose(lanternFrame)
+  if(bell)dispose(bell)
+  if(staff)dispose(staff)
+  for(const piece of [pan,pontoon,valve,block])if(piece)dispose(piece)
+  scout?.dispose()
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
   air.dispose();group.removeFromParent()

@@ -1,3 +1,4 @@
+import {prizeRig} from './prizeRig.js'
 import {markedSide,carriesBoat,jollyId} from '../shared/shipTrades.js'
 import {lines} from './shipLines.js'
 import {deckTent} from './deckTent.js'
@@ -1868,6 +1869,9 @@ export function model(s,detail=true,lamps){
 function keel(s,detail,lamps,ready){
  const root=new T.Group(),own=[],sheets=[]
  root.visible=false
+ // Even at anchor her halos travel. The shore map would bake all of
+ // them into the water and light the boards twice when she gets under way.
+ root.userData.adrift=true
  const steps=construction(root,own,sheets,s,detail,lamps)
  let gone=false
  const ship={root,kick(){},lower(){},
@@ -2188,6 +2192,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  panes.emissive.setHex(0xffa04e)
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
+ const turnkey=(s.relics||s.hunt)?prizeRig(b,k,s,lights,root,palette):null
  yield
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
@@ -2312,6 +2317,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    if(cut)cut.visible=!!hit
    if(jolly)jolly.visible=!skiffs?.[jollyId(s)]
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
+   turnkey?.(s,worldTime)
    fitDeck(s,far);room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    lift?.(s,t,dt)
@@ -2367,7 +2373,11 @@ function* construction(root,own,sheets,s,detail,lamps){
    heave=damp(heave,motion.y,trim+1.4,dt)
    const settle=smoothstep(sinking,0,.45),dive=smoothstep(sinking,.26,.79),plunge=smoothstep(sinking,.62,1)
    const depth=k.H*(low*.22+settle*.64+dive*.5)+k.L*(.14*dive+.85*plunge)
-   root.position.set(x,(s.lift||0)+(s.lift?0:heave)-depth,z)
+   // The Ox takes water forward before the horns surface. No change
+   // to the steering or to a boardable, grounded or occupied deck.
+   const sound=s.hunt==='ox'&&s.unlit&&s.ruse&&!s.ruse.broken?
+    clamp((s.ruse.strike-worldTime)*1.35,0,1)*clamp((worldTime-(s.ruse.openUntil||s.ruse.start))*1.35,0,1):0
+   root.position.set(x,(s.lift||0)+(s.lift?0:heave)-depth-sound*(s.winterRun?6.1:2.7),z)
    if(s.steady&&!s.active&&s.port&&!s.yard){
     // A fender takes the inshore shove before the lines check her.
     // Even inside a breakwater a gust catches the bare spars.
@@ -2386,22 +2396,23 @@ function* construction(root,own,sheets,s,detail,lamps){
     root.position.set(x,-(s.winterCamp.sink||0),z)
     root.rotation.set(0,-yaw,0,'YXZ')
    }
-   if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
+   if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(glow?4.2:22+k.L*1.5)
    if(glow&&(lamp||s.lock&&s.cabinOpen)){
     if(lamp){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
     if(far<k.half+8&&!s.unlit&&day<.92){
      const lowerY=lower?.visible&&lowerDeck(s.hull)?.y
      const floors=lower?.visible?[s.lowerFurniture]:[s.deckFurniture,s.quarterFurniture,s.furniture]
      for(const pieces of floors)for(const f of pieces||[]){
-      if(f.kind!=='lamp'&&f.kind!=='candles'&&f.kind!=='brazen')continue
+      const hearth=f.kind==='pot'||f.kind==='kiln'
+      if(!hearth&&f.kind!=='lamp'&&f.kind!=='candles'&&f.kind!=='brazen')continue
       const y=lower?.visible?lowerY:pieces===s.furniture?cabinOf(s.hull).floor:pieces===s.quarterFurniture?k.floorY:k.sheer(f.z/k.half)
-      root.localToWorld(glow.set(f.x,y+(f.rise||0)+(f.kind==='lamp'?1.34:1),f.z))
-      lamps.move(glow.x,glow.y,glow.z,8*(1-day),.8)
+      root.localToWorld(glow.set(f.x,y+(f.rise||0)+(hearth?.46:f.kind==='lamp'?.79:1),f.z))
+      lamps.move(glow.x,glow.y,glow.z,hearth?1.25:(f.kind==='candles'?1.15:2.95)*(1-day),.8)
      }
     }
     if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of lower?.visible?lower.lamps:below){
      root.localToWorld(glow.set(x,y,z))
-     lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)
+     lamps.move(glow.x,glow.y,glow.z,Math.min(I,3.6)*(.95+.04*sin(t*11+z)),.8)
     }
    }
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day,list,worldTime);works?.update(s,t,dt,far,wave,helm);linesPool.commit();stow?.(s)

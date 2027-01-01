@@ -1,3 +1,5 @@
+import {tradeGoods} from '../shared/tradeGoods.js'
+import {sample} from './tradeModels.js'
 import {pennies} from './pennies.js'
 import {valuables} from '../shared/goods.js'
 import {valuableModel} from './valuables.js'
@@ -7,6 +9,7 @@ import {firearm} from './firearms.js'
 
 // The pack turntable and the workshop share the same objects and lighting.
 export function smallGoods(k){
+ if(Object.hasOwn(tradeGoods,k))return sample(k)
  if(Object.hasOwn(valuables,k)){
   const m=valuableModel(k)
   m.rotation.set(k.endsWith('Bar')?-.54:.21,-.26,k.endsWith('Pouch')?.51:.13)

@@ -1,3 +1,4 @@
+import {towScene} from './towScene.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {distantBoats} from './webgpu/placesShips.js'
 import {lanternLight} from './webgpu/placesEffects.js'
@@ -75,6 +76,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   let m=far.get(k);if(m)return m
   const geo=silhouette(k);m=new T.InstancedMesh(geo,stuff,64);geo.setAttribute('dye',new T.InstancedBufferAttribute(new Float32Array(192),3).setUsage(T.DynamicDrawUsage));m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;m.count=0;m.name='Far · '+k;root.add(m);far.set(k,m);return m
  }
+ const crossing=towScene(root,g)
  const survivors=rescue(root,g,throng)
  const ferries=makeFerries(g,chart,throng)
  const list=[],hands=[new T.Vector3(),new T.Vector3()],P=new T.Vector3(),Q=new T.Vector3(),M=new T.Matrix4(),E=new T.Euler(),up=new T.Vector3(),sideways=new T.Vector3()
@@ -123,7 +125,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   answering.cloth.draw(t,.95,.7,1)
  }
  const of=o=>{let l=live.get(o.id);if(l&&l.o!==o&&o.line)l.o=o;if(!l)live.set(o.id,l={o,s:{},ox:0,oz:0,roll:0,shy:0,manned:false,rig:null,seen:0,wave:-99,dye:dyes[plainly.has(o.k)?0:o.line?2:(o.seed*7)%dyes.length],tint:(o.seed*7)%dyes.length,variant:o.line?laden(o):o.seed%variants[o.k],lift:o.seed%60*.1});return l}
- function strip(l){l.manned=false;if(l.rig){dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
+ function strip(l){l.manned=false;if(l.rig){if(l.rig.tackle)dispose(l.rig.tackle);dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
  function rig(l){
   const proto=model(l.o.k,l.variant),r=proto.root.clone(true);r.traverse(o=>{if(o.isMesh){if(o.userData.canvas)o.material=tinted(plainly.has(l.o.k)||l.o.line?0:l.tint);o.castShadow=!low&&o.castShadow}})
   const goods=stock(proto.goods);r.add(goods);let fire=null
@@ -273,6 +275,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)upload(lamps.site,nl*2);lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
   survivors(camera.position,time,t,near)
   convoy(near,t,ex,ez)
+  crossing.show(near,t,ex,ez,of)
   close_(near,dt,camera,t,time,day);ferries.update(dt,camera,time,live,root)
   for(const [id,l] of live)if(l.seen<t-3||l.seen>t+1){strip(l);live.delete(id)}
   api.near=near
@@ -299,7 +302,8 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    l.roll*=exp(-dt*.7);const sail=o.k==='yawl'||o.k==='racer'||o.k==='packet'||o.k==='trader'
    const pitch=motion.pitch*heavy,roll=motion.roll*heavy*.6+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=motion.y
    const sink=founder(l.damage,time,max(c.B*1.5,c.L*.49))
-   const r=l.rig.root;r.position.set(l.x,y-sink.drop,l.z);r.rotation.set(pitch,-l.yaw,roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
+   const r=l.rig.root;r.position.set(l.x,s.ice?.67:y-sink.drop,l.z);r.rotation.set(s.ice?0:pitch,-l.yaw,s.ice?0:roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
+   if(o.tow)crossing.fit(l)
    if(o.post)colours(l,t)
    if(l.rig.wick)l.rig.wick.visible=o.post&&g.handiwork?.signal===o.post||day<.75&&!frozen(s)
    // Her sails are up in somebody's loft until the spring.
@@ -322,7 +326,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const count=l.rig.proto.crew.length
    people+=count
    const me=g.walker||g.helm?.vessel,dist=me?hypot(l.x-me.x,l.z-me.z):1e9
-   if(!o.post&&dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
+   if(!o.post&&!o.tow&&dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
    const going=s.way>.12
    if(going&&l.d<fine*.8){
     for(const q of byBoat.get(o.id)||[]){

@@ -1,3 +1,6 @@
+import {iceHeight} from './ice.js'
+import {witness,boatman} from './millwright.js'
+import {haul,netter} from './lastHaul.js'
 import {dens} from './greatBeasts.js'
 import {camps} from './marches.js'
 import {campPoint} from './combat.js'
@@ -16,6 +19,16 @@ export const bowmen=[
 ].map(p=>({...p,as:'sailor',role:'hunter',people:'orc',friend:true,saved:true,yield:false,bow:true}))
 
 export function campCasts(cast){
+ cast({id:'millwright',x:witness.x,z:witness.z,r:140,people:[boatman],pose:prepared,prepare(w){
+  const s=w.province?.encounters?.millwright,list=new Map()
+  if(s?.here)list.set(boatman.id,{x:0,z:0,a:2.16,clip:s.open?'gaze':s.home?'chat':'hear',run:w.time})
+  return list
+ }})
+ cast({id:'lasthaul',x:haul.x,z:haul.z,r:140,people:[netter],pose:prepared,prepare(w){
+  const s=w.province?.encounters?.lasthaul,list=new Map()
+  if(s?.here)list.set(netter.id,{x:0,y:iceHeight,z:0,a:0,clip:s.home?'gaze':s.pull?'heave':'warm',run:w.time})
+  return list
+ }})
  const ridge=dens.cinderback
  cast({id:'siege',x:ridge.x,z:ridge.z,r:134,people:bowmen,pose:prepared,prepare(w){
   const v=w.province,e=v?.tracks?.['den:cinderback/0'],list=new Map()

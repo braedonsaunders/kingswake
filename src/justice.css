@@ -127,3 +127,13 @@
  .watch-status:has(.watch-yield:not([hidden])) {flex-wrap:wrap;gap:5px;width:max-content;max-width:90vw}
 }
 @media(pointer:coarse){.watch-yield em{display:none}.watch-yield{min-height:42px}}
+.watch-status.afloat {border-right:4px solid var(--dye,transparent)}
+.writ ul {padding:0}
+.writ li {list-style:none;border-left:6px solid var(--dye);display:flex;align-items:center;gap:12px;padding:7px 12px;background:#0c191a73;margin-bottom:4px}
+.writ i {font:normal 16px var(--small);letter-spacing:.12em;color:#f4c47c}
+.writ span {margin-left:auto}
+.writ div {margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.writ small {display:block;margin-top:16px;color:var(--lit);line-height:1.4}
+.hearing p {border-block:1px solid #d8b16a55;padding:16px 0;font:18px/1.55 var(--body,serif);color:#f3e4be}
+.hearing div button:last-child:nth-child(odd) {grid-column:1/-1}
+@media(max-width:570px){.hearing div {grid-template-columns:1fr}}

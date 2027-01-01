@@ -67,7 +67,7 @@ for(const n of [1,2])test('a pre-road lake keeps its people, belongings and disc
   const p=again.people['keeper'+i]
   assert.ok(p.ship)
   assert.deepEqual(p.keeps,['glass','pan'])
-  assert.equal(p.gold,311+i)
+  assert.equal(p.gold,1000*(311+i),"the save counts copper")
   assert.equal(p.goods.wood,7+i)
  }
  assert.ok(again.w.province.sites.found['west-arm-ferry.fare'])

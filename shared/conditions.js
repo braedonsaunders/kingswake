@@ -24,7 +24,8 @@ export function matter(p){
 export const warmAt=(w,p,t)=>{
  const q=p.travel;if(!q)return !p.ship?.active||p.atYard||p.ship.boundUntil>w.time
  if(q.swim)return false
- const v=w.province
+ const v=w.province,ride=v.vehicles?.[q.ride]
+ if(ride?.kind==='dread'||ride?.kind==='steam'&&ride.fuel>0)return true
  if(v.fields?.some(f=>f.spell==='ember'&&f.until>w.time&&Math.hypot(f.x-q.x,f.y-q.y,f.z-q.z)<3.6))return true
  if(hutAt(v,q)||q.room||p.district||q.cave||p.fishing?.ice||inBank(v,q)||shelter(v,q))return true
  if(manages(holdAt(v,q.x,q.z),p)||winterRefuge(t,w,q))return true

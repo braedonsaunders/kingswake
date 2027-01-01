@@ -172,7 +172,7 @@ export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Mari
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
-export const fitKey=s=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...s.figurehead?[s.figurehead]:[]].join('/')
+export const fitKey=s=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
 export const design=s=>({hull:s.hull,powder:s.powder,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
@@ -228,7 +228,7 @@ export const grapple=70
 export const flagship=s=>s.hunt==='warden'&&!s.post
 // A dismasted flagship can still work her broadside. Hull damage or
 // grape can silence the battery even with her sails intact.
-export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
+export const boardable=s=>s.hp>0&&(s.ruse?!!s.ruse.broken:flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
  s.id<0&&s.raidFit?s.hp<=s.rating*.16||s.crew<=specs(s).hands*.24||s.raidFit!=='dread'&&s.rig<=22:
  s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export function boardCheck(s,e,now=0){
@@ -237,7 +237,7 @@ export function boardCheck(s,e,now=0){
  if(d>grapple)return {ok:false,why:'far',d,text:'Come within '+grapple+' m of a ship that is dead in the water'}
  const wait=s?.hooks>now?Math.ceil(s.hooks-now):0
  if(wait)return {ok:false,why:'hooks',d,wait,text:'Still clearing the hooks  ·  '+wait+' s'}
- if(e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
+ if(e.ruse&&!e.ruse.hands?.includes(s?.id)||e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
  return {ok:true,d}
 }
 // Seconds from the fatal hit until the keel disappears. The recovery

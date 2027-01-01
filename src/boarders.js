@@ -171,9 +171,9 @@ export function makeBoarders(g,{send,note}){
  function guide(){
   const d=deck(),e=d&&preyOf(d.id);if(!e)return null
   const plan=hullPlan(d.hull),spot=(o,up)=>{const p=stand(d.id,o.x,o.y+up,o.z,new T.Vector3());return {x:p.x,y:p.y,z:p.z}}
-  if(clear())return {title:'The '+e.name.replace(/^The /,''),text:e.chest?'Haul down her colours at the stern, and she is yours.':'Haul down her colours at the stern. The captain’s chest is beside them.',target:spot(plan.colours,1.6)}
+  if(clear())return {title:e.ruse?e.name:'The '+e.name.replace(/^The /,''),text:e.chest?'Haul down her colours at the stern, and she is yours.':'Haul down her colours at the stern. The captain’s chest is beside them.',target:spot(plan.colours,1.6)}
   const n=men(d.id).length,boss=men(d.id).some(o=>o.kind==='captain')
-  return {title:'Take the '+e.name.replace(/^The /,''),text:(n===1?boss?'Only her captain is left':'One of them is left':many[n][0].toUpperCase()+many[n].slice(1)+' of them'+(boss?', and one is the captain':''))+'. Your own rail is the way back.',target:null}
+  return {title:e.ruse?'Take '+e.name:'Take the '+e.name.replace(/^The /,''),text:(n===1?boss?'Only her captain is left':'One of them is left':many[n][0].toUpperCase()+many[n].slice(1)+' of them'+(boss?', and one is the captain':''))+'. Your own rail is the way back.',target:null}
  }
  const near=()=>[]
  // --- Every frame ---------------------------------------------------------------------

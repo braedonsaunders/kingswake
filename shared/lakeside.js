@@ -26,6 +26,7 @@ import {climbs,topsAt,rockTop} from './tops.js'
 import {mayStand} from './standing.js'
 import {district} from './streets.js'
 import {camps} from './marches.js'
+import {raftFloor,millBlocked} from './millwright.js'
 import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
@@ -452,6 +453,7 @@ export function nearbyGround(chart,p,x,z,w){
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  const shell=w?.tracks?.[carryId]
  if(shell&&Math.abs(x-shell.x)<6&&Math.abs(z-shell.z)<6)y=Math.max(y,shellTop(shell,x,z))
+ if(w?.encounters?.rafts&&p.y>-.78)y=Math.max(y,raftFloor(w.encounters.rafts,x,z))
  y=Math.max(y,ringFloor(x,z,w),ropeWalk(chart,w,x,z,p.y))
  // The jetty at Red Sluice is low enough for a swimmer to climb out.
  if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
@@ -648,6 +650,7 @@ function tread(chart,p,x,z,w,checkGrove){
   if(lift&&chart.solid(x,Math.max(y,p.y+lift)+head-.08,z))return false
   if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false
   if(ringPost(x,z)&&!ringPost(p.x,p.z)&&ringClear(w))return false
+  if(millBlocked(w,p,q))return false
   if(granite(w,x,z,.28,y)&&!granite(w,p.x,p.z,.28,p.y))return false
   if(timber(w,x,z,.28)&&!timber(w,p.x,p.z,.28))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false

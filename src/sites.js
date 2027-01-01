@@ -298,7 +298,8 @@ export function makeSites(scene,chart,g,quality,renderer){
  const rooms=eye=>{
   const out=[],near=[]
   for(const [s,e] of live)if(e.root.visible)for(const r of s.settle?s._roofs??=roofsOf(s):s.rooms||[]){
-   const pose=s.crawler?.(g.w?.time??0,g.w)
+   const pose=(r.pose||s.crawler)?.(g.w?.time??0,g.w)
+   if(r.pose&&!pose)continue
    const p=pose?movingToWorld(r.x,r.z,pose):toWorld(s,r.x,r.z)
    const off=Math.hypot(p.x-eye.x,p.z-eye.z)
    if(off>(s.settle?34+Math.max(r.w,r.d)/2:90))continue

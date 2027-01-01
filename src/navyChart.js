@@ -1,3 +1,4 @@
+import {watchChart} from './watchChart.js'
 import {fair,fairOpen,iceRoads} from '../shared/winter.js'
 import {shipless} from '../shared/start.js'
 import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
@@ -669,6 +670,7 @@ export function mapTools(chart){
   }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
+  watchChart(c,game.p?.justice,sx,sz)
   const route=preview?.length?preview:s.route
   const overland=game.walker&&game.p?.waypoint&&landCourse(game.walker,game.p.waypoint)
   if(overland){
@@ -748,7 +750,7 @@ export function mapTools(chart){
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
-  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
+  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>!v.carrier&&ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   const nudges=[[0,0],[24,-15],[-24,-15],[24,17],[-24,17],[0,-26],[0,26],[32,0],[-32,0]]
   for(const v of [...parked,...(scale>.22?stables:[])]){
    const x0=sx(v.x),y0=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
@@ -1026,7 +1028,21 @@ export function mapTools(chart){
     }
     contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
    }
-   if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
+   if(!privateIce(game))for(const enemy of game.w.fleet.enemies){
+    if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue
+    const x=sx(enemy.x),y=sz(enemy.z)
+    if(mini)dot(x,y,4,red)
+    else if(enemy.warrant){
+     // Keep the dot on the hull. Extend the true bearing when two
+     // symbols would cover each other at this chart scale.
+     const d=range(s,enemy),dx=(enemy.x-s.x)/(d||1),dy=(enemy.z-s.z)/(d||1)
+     const r=Math.max(124,d*scale+35),u=sx(s.x)+dx*r,v=sz(s.z)+dy*r
+     line(x,y,u,v,'#ff9f7b',1.5)
+     dot(x,y,6,'#1f1918');dot(x,y,4,red)
+     text(Math.round(d)+' m',u,v+5,'#ffd1bc','600 16px "Barlow Condensed"')
+    }else vessel(x,y,enemy.yaw,1.6*grow,red)
+    contact(enemy,enemy.name,'enemy',enemy.id)
+   }
    for(const o of mates(game)){
     const at=whereabouts(o);if(!at||at.ship&&privateIce(game))continue
     const x=sx(at.x),y=sz(at.z)

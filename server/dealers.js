@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {crowns} from '../shared/purse.js'
 import {nearestRoad} from '../shared/roadside.js'
 // The yards beside the roads: buying, selling, having one's own fetched, and
@@ -76,7 +77,7 @@ export function dealerAction(world,p,a){
   return done({op:'bought',id:v.id,name:o.name,kind:o.kind,cost:o.cost})
  }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||v.kind==='runner'||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
+ if(!v||rigOf(v)||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
  const what=v.name||machines[v.kind].name
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+crowns(fee)+'.','money')

@@ -54,7 +54,10 @@ export function gameBook(dir,rooms,stopping=()=>false){
   const before=book.games
   book.games=before.filter(g=>!old.includes(g))
   try{write()}catch{book.games=before;return}
-  for(const g of old)forget(file(g))
+  for(const g of old){
+   forget(file(g))
+   forget(join(root,g.id,'evening.jsonl'))
+  }
  }
  sweep()
  setInterval(sweep,3600000).unref()
@@ -149,6 +152,7 @@ export function gameBook(dir,rooms,stopping=()=>false){
     forget(before)
    }else update(g,{deleted:Date.now()})
    if(room){
+    await room.run(room.report.close)
     rooms.delete(g.id)
     room.meter.stop()
     room.broadcast({type:restart?'restart':'deleted'})

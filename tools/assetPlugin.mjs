@@ -13,8 +13,8 @@ function scanPublic(publicDir){
   if(!e.isFile()||e.name.startsWith('.')||e.name.endsWith('.br'))continue
   const abs=join(e.parentPath,e.name)
   const rel='/'+relative(publicDir,abs).split(sep).join('/')
-  // Voice mp3s are hashed inside their per-speaker voice shards, not startup.
-  if(rel.startsWith('/sound/voice/')&&rel.endsWith('.mp3'))continue
+  // Voice clips carry their hashes in the lazy voice shards.
+  if(rel.startsWith('/sound/voice/')&&/\.(mp3|webm)$/.test(rel))continue
   map[rel]=hashOf(readFileSync(abs))
  }
  return map

@@ -1,3 +1,4 @@
+import {sounding} from '../tow.js'
 // The original survey of the lake, in local metres. +Z faces the approach.
 export default [
 {
@@ -1297,6 +1298,7 @@ export default [
 },
 {
  id:"survey-barge",
+ jobs:[sounding],
  size:"cluster",
  kind:"Channel survey & diving barge",
  on:"water",

@@ -1,3 +1,5 @@
+import {tickFlocks} from './flocks.js'
+import {tickCompanions,companionAction} from './companions.js'
 import {coinSave,readCoins} from './coinSave.js'
 import {crowns} from '../shared/purse.js'
 import {answer} from './clanWars.js'
@@ -94,7 +96,7 @@ import {tuneAction,tickTunes} from './tunes.js'
 import {tickFlights,flightAction} from './flight.js'
 import {cardAction,tickCards} from './cards.js'
 import {pardon} from './reputation.js'
-import {justiceAction,justiceBlocked,strikeBody} from './justice.js'
+import {justiceAction,justiceBlocked} from './justice.js'
 import {initWorkshop,workshopAction} from './workshop.js'
 import {joineryAction} from './joinery.js'
 import {refit} from '../shared/joinery.js'
@@ -206,6 +208,10 @@ export class World{
   joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
+  if(p.justice?.oldFine){
+   p.fleetNotice=(p.fleetNotice+' Old fines kept. No stars added.').trim()
+   delete p.justice.oldFine
+  }
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
@@ -313,6 +319,7 @@ export class World{
   if(a.type==='blood')return bloodAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)
+  if(a.type==='companion')return companionAction(this,p,a)
   if(a.type==='livestock')return livestockAction(this,p,a)
   if(a.type==='kitOut')return kitOut(this,p,a)
   if(a.type==='goods')return goodsAction(this,p,a)
@@ -326,7 +333,6 @@ export class World{
    if(a.type==='navy')a={op:'cast',rev:a.rev}
    if(a.op==='attack'&&p.travel?.row&&!p.travel.seat&&!((bowLike(p.tool)||p.tool==='sword')&&armedAtOars(this.w,p)))return
    if(a.op==='attack'&&p.travel&&armedTool(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
-   if(a.op==='attack'&&p.travel&&strikeBody(this,p))return
    const result=expedition(this,p,a)
    if(!p.travel)leaveRoad(this,p)
    return result
@@ -419,7 +425,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions,tickFlocks])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }
