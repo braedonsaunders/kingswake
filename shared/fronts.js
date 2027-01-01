@@ -99,6 +99,9 @@ const plans={
   k.solid(u+.8,3,7.2,7.2,0,true);k.solid(u+3.6,9.4,2.4,.7,.5);k.solid(u-4.8,9.2,1.4,1.4,0,true)
   k.spot('gaze',u-.4,11.4,u-.4,30,{weight:2});k.spot('warm',u-2.6,8,u-.2,5.6,{weight:1.6});k.spot('chat',u-5.6,5.4,u-3,7)
   k.put('chapel',{u,Y})
+  // Two piers either side of the old cut. The lower one disappears into
+  // the water. Access from the outer end survives a rise in the lake.
+  k.canal(-9,-15)
  },
  // The healing waters. They heal nothing, but they are very wide.
  salt(k){
@@ -196,6 +199,15 @@ export function waterfront(c){
  for(const f of sides[id]?[sides[id]]:[-1,1]){
   const X=u=>f*(q+u)
   const k={f,q,quay,
+   canal(x,u){
+    for(const a of [x,u]){
+     const z=a===x?20:25
+     c.walk(a,10,2.35,4,low,{end:quay,kind:'ramp'})
+     c.walk(a,(z+12)/2,2.35,z-12,low,{kind:'plank'})
+     if(a===x)c.walk(a,z+3,2.35,6,-1.25,{end:low,kind:'slip'})
+    }
+    list.push({type:'front',kind:'canal',x:(x+u)/2,z:17,w:12,d:18,y:0,a:0,seed,u,near:x})
+   },
    flat:(u0,u1,z0,z1,y=low,kind='plank',o={})=>c.walk(X((u0+u1)/2),(z0+z1)/2,u1-u0,z1-z0,y,{kind,...o,a:(o.a||0)*f}),
    disc:(u,z,r,y=low,kind='plank')=>c.walk(X(u),z,r*2,r*2,y,{kind,round:true}),
    // Off the quay and down to the boards, or up.

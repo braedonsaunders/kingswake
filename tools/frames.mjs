@@ -24,6 +24,7 @@ const [W,H]=(process.env.SIZE||'1600x900').split('x').map(Number)
 const SECS=+(process.env.SECS||20)
 const CPU=+(process.env.CPU||4)
 const QUALITY=process.env.QUALITY||'balanced'
+const PORT_ID=process.env.PORT_ID||'west'
 const VILLAGE=process.env.VILLAGE||'shanty-bay'
 const SAVE=process.env.SAVE
 const NATIVE=process.env.NATIVE==='1'
@@ -308,13 +309,13 @@ if(westElm){for(let i=0;i<westElm[3].length;i+=2)roadPts.push([westElm[3][i],wes
 
 const trips={
  'west-market':{
-  label:'Still Water market',
+  label:ports.find(p=>p.id===PORT_ID).name+' market',
   setup({world,p,w,ashore}){
    w.time=660;p.shipless=false;p.ship.active=false
-   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
-   const s=d.world(0,-12)
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id===PORT_ID))
+   const s=d.world(d.square?.bend?d.square.through[2][0]:0,-12)
    ashore(s.x,s.z,d.ground(s.x,s.z),d.yaw)
-   p.district='west'
+   p.district=PORT_ID
   },
   async run(v,secs){
    const {page}=v
@@ -352,13 +353,13 @@ const trips={
   }
  },
  'sail-harbour':{
-  label:'Sailing out of Still Water harbour',
+  label:'Sailing out of '+ports.find(p=>p.id===PORT_ID).name+' harbour',
   setup({world,p,w}){
    w.time=660;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
-   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id===PORT_ID))
    const p0=d.world(0,d.tip+30),p1=d.world(0,d.tip+120)
    const yaw=Math.atan2(p1.x-p0.x,p0.z-p1.z)
-   Object.assign(p.ship,{active:true,anchor:false,x:p0.x,z:p0.z,yaw,sail:3,speed:4.5,canvas:.7,port:'west',grace:1e8,ambush:1e8})
+   Object.assign(p.ship,{active:true,anchor:false,x:p0.x,z:p0.z,yaw,sail:3,speed:4.5,canvas:.7,port:PORT_ID,grace:1e8,ambush:1e8})
   },
   async run(v,secs){
    const {page}=v

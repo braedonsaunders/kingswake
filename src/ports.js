@@ -32,6 +32,8 @@ import {lightStreet} from './lamplit.js'
 import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
+import {bones,fishbench,foundry,treetop,roost} from './portsArrival.js'
+import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
 
 const {hypot,cos,sin,max}=Math
@@ -41,15 +43,20 @@ function draw(b,p,who,k,d){
  m.style=l.style
  switch(p.type){
   case 'house':
+   if(d.port.id==='saint'&&p.use==='outskirts'&&p.x< -68&&p.z< -65)roost(m,p,k)
    own.house(m,p,l,k)
+   if(d.port.id==='saint'&&p.use==='outskirts'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45)foundry(m,p,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
    if(k&&p.use==='outskirts')yard(m,p,l,k,d)
    break
+  case 'notice':if(k===1)noticeBoard(m,p);break
+  case 'fishbench':fishbench(m,p,l,k);break
+  case 'bones':bones(m,d,k);break
   case 'gate':own.gate(m,p,l,k);break
   case 'wall':own.wall(m,p,l,k);break
-  case 'tower':own.tower(m,p.rad,p.h,p.cap,l,k);break
+  case 'tower':if(d.port.id==='saint')treetop(m,p,d,k);else own.tower(m,p.rad,p.h,p.cap,l,k);break
   case 'monument':own.monument(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
@@ -270,7 +277,7 @@ function disposeWharf(site){
  for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
  site.fleet?.dispose()
  site.flock?.dispose()
- site.charter=site.mill=site.fleet=site.flock=site.hoist=null
+ site.charter=site.mill=site.fleet=site.flock=null;site.hoist=undefined
 }
 
 // Everything in the first silhouette uses one material. A single upload
@@ -524,8 +531,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw
      site.fleet.update(g.w?.time??t,eye,g.w,camera,g.seaWave)
-     site.hoist??=hoist(site,palette)
-     site.hoist.update(t)
+     if(site.hoist===undefined)site.hoist=hoist(site,palette)
+     site.hoist?.update(t)
      if(distance<440)site.flock??=gulls(site,clock,day)
      site.flock?.update(t,eye,camera)
      site.charter??=charter(site,palette)

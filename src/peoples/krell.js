@@ -94,7 +94,7 @@ export function ledge(m,p,kit){
 
 // The first courses follow a nearly square wall. Above the eaves they pull
 // tight into a round throat. Each overlapping course casts its own thin shadow.
-function nest(b,w,d,h,seed,far){
+export function nest(b,w,d,h,seed,far){
  const n=far?12:24,rows=far?3:12,lean=.18*w*sin(seed)
  function point(i,t,out=0){
   const a=tau*i/n,curve=v=>sign(v)*abs(v)**(.32+.68*t)
