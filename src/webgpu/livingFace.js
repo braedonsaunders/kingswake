@@ -149,7 +149,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
    const r=q.length(),iris=step(.00655,.00565,r),ring=step(.00562,.0048,r)
    const pupil=step(.00325,.0025,r)
    const fibre=grit(vec2(atan(q.x,q.y).mul(32),r.mul(260)))
-   const pigment=tex.rgb.mul(.24).add(vec3(.037,.026,.016)).mul(fibre.mul(.68).add(.62),ring).add(.006)
+   const pigment=tex.rgb.mul(.24).add(vec3(.037,.026,.016),vec3(.65,.29,.036).mul(u.blood??0)).mul(fibre.mul(.68).add(.62),ring).add(.006)
    const white=tex.rgb.mul(.36).add(.068).min(vec3(.28,.25,.23))
    const eye=mix(white,mix(pigment,vec3(.003,.002,.002),pupil),iris)
    rgb.assign(mix(tex.rgb,eye.mul(mix(.99,.41,step(-.002,.004,q.y))),u.detail))
