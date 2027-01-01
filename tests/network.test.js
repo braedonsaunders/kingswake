@@ -259,7 +259,7 @@ test('one lake hands over duplicate joins, reject excess ones and route private 
   assert.ok(!a.messages.some(m=>m.type==='state'&&m.players.find(p=>p.id===a.welcome.id)?.travel?.x===X-4))
   step(X,back.placed)
   a.send('craft',{kind:'steel'})
-  assert.match((await a.wait('notice',m=>!!m.only)).text,/forge/)
+  await a.wait('notice',m=>!!m.only&&/forge/.test(m.text))
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
   await b.wait('state',m=>m.w.province.builds.length===1)
   // What is meant for one person reaches nobody else. Ash may well be told something of their own.
