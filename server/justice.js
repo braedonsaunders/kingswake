@@ -1,5 +1,7 @@
 import {district} from '../shared/streets.js'
 import {crowns} from '../shared/purse.js'
+import {siteById,reachMark} from '../shared/sites.js'
+import {house} from '../shared/driftingHouse.js'
 import {meeting} from '../shared/rook.js'
 import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
@@ -29,7 +31,7 @@ import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,
 import {DAY} from '../shared/holds.js'
 import {bearingIce} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
-import {watchDesk,bribePrice,pastChain,territory,armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {atOffice,watchDesk,bribePrice,pastChain,territory,armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
@@ -115,12 +117,15 @@ export function justiceAction(w,p,a){
  if(a?.op==='greet')return greet(w,p,a.key)
  if(a?.op==='free'||a?.op==='cover')return help(w,p,a)
  const j=p.justice,q=p.travel
- if(!active(w,p)||!j||(!j.level&&!j.fine)||held(w,p))return
+ if(!active(w,p)||!j||held(w,p)||p.down)return
+ if(a.op==='shroud')return buryName(w,p,a)
+ if(!j.level&&!j.fine)return
  const op=a?.op,t=j.towns?.[j.port],six=j.level===6
  if(!['pay','surrender','bribe','alias','burn','deed','copy'].includes(op))return
  const say=text=>w.msg(text,'',p.id)
  const town=jurisdiction(w,q,op==='pay'&&!q.swim&&!q.row?watchMargin:0)||!q.swim&&[...w.watch.posts.values()].find(post=>post.hunts.has(p.id)&&post.guards.some(g=>g.hp&&g.target===p.id&&distance(g,q)<16))?.d
  if(!town||q.row||q.swim||q.deck)return say('Go ashore at the watch.')
+ if(a.receipt&&(a.port!==j.port||!matches(t,a)))return say('The entry changed. Read it again.')
  if(!six&&t?.region&&territory(q).id!==t.region)return say('That watch has no claim here.')
  if(op==='surrender'){
   if(j.level)settle(w,p,town,op)
@@ -136,7 +141,7 @@ export function justiceAction(w,p,a){
  if(armed(p))return say('Put the weapon away first.')
  if(op==='bribe'){
   if(six)return say('No one hand can take back six copies.')
-  if(!postOf(w,town)?.guards.some(g=>g.hp&&distance(q,g)<5&&clear(town,q,g)))return say('Find a watchman within five paces.')
+  if(!postOf(w,town)?.guards.some(g=>g.hp&&distance(q,g)<5&&clear(town,q,g))&&!atOffice(q,town))return say('Find a watchman or the harbour office.')
   const price=bribePrice(j)
   if(p.gold<price)return say('You need '+crowns(price)+'.')
   debit(p,{gold:price})
@@ -162,6 +167,30 @@ export function justiceAction(w,p,a){
  }
  const text={burn:'The page curls up. The watch calls off the hunt.',alias:'A new name in the book. The watch stands down.',deed:'A life for a debt. The watch grants a pardon.',bribe:'The watchman pockets the fine and strikes your name.'}
  settle(w,p,town,op,text[op])
+}
+
+function matches(t,a){
+ return t?.fine>0&&t.fine===a.fine&&t.level===a.level&&t.last===a.last
+}
+
+// Hem can bury the name on a distant landing's papers even in daylight.
+// Check the moving deck itself. An invitation or a waypoint is not proof.
+function buryName(w,p,a){
+ const j=p.justice,q=p.travel,t=j.towns?.[a.port],say=text=>w.msg(text,'',p.id)
+ if(!matches(t,a)||!t.level||t.alias)return say('That page has changed.')
+ if(!orderRank(p,'redwake')||armed(p)||q.swim||q.deck||q.row||q.ride)return say('Come to Hem empty-handed as a member of Redwake.')
+ const site=siteById.get(house),hem=site.marks.find(m=>m.personId==='hem')
+ if(!hem||absent(w.w,house+'.hem')||!reachMark(q,site,hem,4.2,w.w.time,w.w))return say('Speak to Hem on the Drifting House.')
+ if(t.level===6){
+  t.alias=true
+  return say('Hem seals the empty box. Burn the original at the issuing watch by night.')
+ }
+ const text='Hem ties the last knot. Your name goes over the side.'
+ if(j.port!==a.port){
+  paidOff({towns:j.towns,port:a.port})
+  return say(text)
+ }
+ settle(w,p,district(w.atlas,w.atlas.ports.find(o=>o.id===t.region)),'alias',text)
 }
 
 // The edge of the surveyed streets, not the much larger map discovery
@@ -767,6 +796,8 @@ function patrol(w,post,g,now,engaged){
   return
  }
  if(j.pursuit&&!q.swim&&!armed(p)&&close){
+  // A scheduled hearing lasts only while the petitioner stays at the desk.
+  if(j.hearing>now&&atOffice(q,post.d)){g.angle=facing(g,q);return}
   if(j.grabCool>now)return
   if(!j.arrest)j.arrest=now+decisionTime
   j.withWatch=now
@@ -887,6 +918,7 @@ export function prepareJustice(w){
   if(!p.travel||p.soar)continue
   const d=jurisdiction(w,p.travel,watchMargin)
   if(p.justice?.fine||p.justice?.level){
+   if(p.justice.hearing&&(!(p.justice.hearing>now)||armed(p)||!atOffice(p.travel,d)))delete p.justice.hearing
    if(d)p.justice.desk=watchDesk(d)
    else delete p.justice.desk
    p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null

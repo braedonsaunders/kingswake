@@ -180,7 +180,7 @@ export function tickWrecks(world){
      d.rescued=d.crew
      const j=p.justice,t=j?.towns?.[j.port]
      if(t?.level&&!t.word&&d.by!==p.id&&d.type!=='crew'){
-      t.word=true
+      t.word=true;t.witness='crew'
       world.msg('The rescued crew will speak for you. Take their word to the watch.','success',p.id)
      }
      rescued(world,p,d)
