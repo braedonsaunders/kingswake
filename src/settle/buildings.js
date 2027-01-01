@@ -14,6 +14,14 @@ import {anvil,leaf,chalk,ashes} from './remains.js'
 
 const {PI,min,ceil}=Math
 const coal=0x272122
+// Keep the entrance wall clear for a peg rail, and a solid bay between lights
+// for the charts, shelves and tools that hang there.
+function casement(p,q){
+ if(q.post||q.side==null||q.side===2||q.h!==p.h||q.w<=1.52||p.openFront||p.canvas||p.soup||p.ruin>=.23)return false
+ if(!p.open||p.type==='chapel')return true
+ if(!q.side)return q.x>0&&q.x<p.door/2+q.w
+ return p.d<7?Math.abs(q.z)<=q.w*.51:Math.abs(q.z)>.1
+}
 function wall(m,p,q){
  const {far,wood,ruin:r,seed}=p,{w,h,post}=q
  const c=h<p.h||r>.3?coal:wood
@@ -50,7 +58,7 @@ function wall(m,p,q){
   else if(p.race==='dwarf')course(m,'dressed',tone,i*dy,w,.3,dy,w-.022,.257,shade)
   else m.box('oak',tone,0,i*dy,0,w,dy-.006,.24+.034*hash(seed,i),shade)
  }
- if(!p.openFront&&h===p.h&&w>1.52&&q.side!==2&&r<.29){
+ if(casement(p,q)){
   p.windows.push(m.at(0,1.09,.16))
  }
  if(!r&&p.race==='elf'&&w>1.44){
@@ -69,7 +77,7 @@ function openings(b,p,parts){
  if(b.type==='boathouse')holes.back=[{kind:'door',at:0,w:w-.8,y0:.08,y1:h-.18}]
  if(!p.canvas&&!p.openFront&&!b.soup&&p.ruin<.23){
   for(const q of parts){
-   if(q.post||q.side==null||q.side===2||q.h<h||q.w<=1.52)continue
+   if(!casement(p,q))continue
    const name=['front','right','back','left'][q.side]
    const at=q.x*Math.cos(q.a)-q.z*Math.sin(q.a)
    ;(holes[name]??=[]).push({at,kind:'window',w:b.type==='store'?1.04:.76,y0:1.05,y1:min(h-.19,b.type==='chapel'?2.58:2.09)})
@@ -134,7 +142,7 @@ export function croft(root,b,y,place,kit){
  const sp=buildingSpec(b),{w,d,h,porch}=sp,m=root.at(b.x,y+.08,b.z,b.a||0)
  const set=builders(place.race),l=set.livery({port:place,level:0})
  const seed=buildSeed(b),ruin=b.ruin||0,front=sp.canvas||gableFront(b,sp)
- const p={...sp,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
+ const p={...sp,type:b.type,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:({krell:0xb7ab97,dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
  if(sp.tower||sp.pavilion){
@@ -175,7 +183,10 @@ export function croft(root,b,y,place,kit){
    }
    a.facets('rock',coal,0,q.h,0,.47,.16,.42,8)
    if(!ruin)kit.chimneys.push({buildingId:b.id,always:b.soup,x:a.x,y:a.y+q.h,z:a.z})
-  }else if(q.anvil)anvil(a)
+  }else if(q.anvil){
+   if(kit&&ruin<.4)a.put('anvil',0,0,0,.35,1.22)
+   else anvil(a)
+  }
   else if(set.infill&&kit&&!ruin&&!q.post)set.infill(a,p,q)
   else wall(a,p,q)
  }

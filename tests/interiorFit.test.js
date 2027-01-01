@@ -30,7 +30,12 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
   const {seats,stands}=placesIn(b,sp)
   for(const q of stands){
    clear(q.x,q.z,q.y)
-   for(const [x,z] of q.via||[])clear(x,z)
+   let u=0,v=sp.d/2-.3
+   for(const [x,z] of [...q.via||[],[q.x,q.z]]){
+    const n=Math.ceil(Math.hypot(x-u,z-v)/.06)
+    for(let i=1;i<=n;i++)clear(u+(x-u)*i/n,v+(z-v)*i/n,q.y)
+    u=x;v=z
+   }
   }
   for(const q of seats){
    // Check the seated torso, leaving room for a backrest and elbows.

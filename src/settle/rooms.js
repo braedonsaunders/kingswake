@@ -245,7 +245,7 @@ function hangAt(ctx,wall,L,x,W,y0,y1){
  const hung=(ctx.hung??={})[wall]??=[]
  const busy=[...(ctx.holes?.[wall]||[]).map(o=>({x:-o.at,w:o.w+.34,y0:o.y0-.06,y1:o.y1+.14})),...hung].filter(o=>o.y1>y0&&o.y0<y1)
  const end=L/2-W/2-.1,free=c=>abs(c)<=end&&busy.every(o=>abs(c-o.x)>=(o.w+W)/2-1e-6)
- const spot=[x,...busy.flatMap(o=>sides.map(f=>o.x+f*(o.w+W)/2))].filter(free).sort((a,b)=>abs(a-x)-abs(b-x))[0]
+ const spot=[x,end,-end,...busy.flatMap(o=>sides.map(f=>o.x+f*(o.w+W)/2))].filter(free).sort((a,b)=>abs(a-x)-abs(b-x))[0]
  if(spot===undefined)return null
  hung.push({x:spot,w:W+.08,y0,y1})
  return spot
@@ -263,8 +263,10 @@ function hangCoats(m,sp,ctx,x,fy,seed,n,walls=['front','left','right']){
  }
 }
 function hangPrint(m,sp,ctx,wall,name,x,y,W,H,col){
- const [w,L]=wallFrame(m,sp,wall),c=hangAt(ctx,wall,L,x,W+.1,y-H/2-.05,y+H/2+.05)
- if(c!==null)framedPrint(w,name,c,y,.01,W,H,col)
+ for(const side of new Set([wall,'front','right','left'])){
+  const [w,L]=wallFrame(m,sp,side),c=hangAt(ctx,side,L,x,W+.1,y-H/2-.05,y+H/2+.05)
+  if(c!==null)return framedPrint(w,name,c,y,.01,W,H,col)
+ }
 }
 
 // --- Interior Shell Builder (walls, wainscot, stripes, trim, curtains, beams, floor) ---
@@ -318,7 +320,7 @@ function trimOpenings(w,holes,fy,il,b,seed,wallName){
    continue
   }
   // Leaded light recessed between the inner case and the outer shutter.
-  w.panel('stained',0xf8deb1,x,y,-.006,W,H,.78)
+  w.panel('pane',0x94aab3,x,y,-.006,W,H)
   for(const f of sides)w.box('oak',tc,x+f*W/6,y,.002,.023,H,.025)
   w.box('oak',tc,x,y+H*.52,.002,W,.031,.029)
   // Window: full 4-sided jamb reveal box hiding exterior wall thickness & raw log ends
@@ -1002,7 +1004,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
  // 6. Woven runner rug in front of the counter, framed print/chart, coat rack by door
  wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,cz+.95,min(2.6,cw*.68),1.15,0)
  if(w>=6.2){
-  hangCoats(m,sp,ctx,-w/2+.7,fy,seed,3,['front'])
+  hangCoats(m,sp,ctx,w/2-1.25,fy,seed,3,['front'])
   hangPrint(m,sp,ctx,'front',['chart','pilot','hanging'][seed%3],w/2-.6,fy+1.62,.62,.47,il.trimCol)
  }
 
@@ -2547,6 +2549,7 @@ function furnishCamp(kit,m,b,sp,ctx){
   m.put('crate',X-.44,fy,.12,-.2,.76)
   if(has('lantern'))m.put('lantern',X-.44,fy+.36,.12,0,.78)
  }
+ m.put('stool',-.64,fy,Z-.22,.12,.75)
  const tp=tr==='quarry'?'pick':(tr==='timber'?'hatchet':'books')
  if(has(tp))m.put(tp,X-.44,fy,Z*.46,.3,.82)
  const lp=m.point(0,h*.75,0)

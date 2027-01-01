@@ -40,34 +40,36 @@ function lay(type,sp){
   case 'soup':
    for(const f of [-1,1])for(let i=0;i<(f<0?4:3);i++)
     seat(f*(X-.69),-Z+1.42+i*2.12,-f*R,{own:true})
-   stand(0,-Z+1.37,PI,{for:'stir'});stand(-.9,Z*.45,0);stand(.9,Z*.45,0);break
+   stand(0,-Z+1.37,PI,{for:'stir',via:[[1.35,.4],[1.35,-2.52]]});stand(-.9,Z*.45,0);stand(.9,Z*.45,0);break
   case 'chapel':{
    const rows=max(3,floor((d-3.2)/1.15)),pw=max(1.2,X-.7)
    stand(0,-Z+1.5,0,{y:.24,keeper:true})
    for(let r=0;r<rows;r++)for(const g of [.2,-.27])for(const f of r%2?[1,-1]:[-1,1]){
     const z=-Z+2.57+r*1.12,x=f*(X*.52+g*pw);seat(x,z-.02,PI,{own:true,via:[[0,z-.46],[x,z-.46]]})
    }
-   stand(-.72,-Z+1.41,PI,{y:.24});stand(.72,-Z+1.41,PI,{y:.24});stand(0,Z*.72,PI);break
+   for(const f of [-1,1])stand(f*.72,-Z+1.41,PI,{y:.24,via:[[0,-Z+2.08],[0,-Z+1.55]]});stand(0,Z*.72,PI);break
   }
   case 'school':{
    const rows=max(2,floor((d-3.4)/1.25))
-   stand(0,-Z+.5,0,{via:[[1.35,-Z+1.9],[1.35,-Z+.5]],keeper:true})
+   // Turn down the outside aisle and pass behind the teacher's desk.
+   const aisle=[[-X+.68,Z-1.28],[-X+.48,Z-1.88],[-X+.28,-Z+1.08]]
+   stand(0,-Z+.5,0,{via:aisle,keeper:true})
    for(let r=0;r<rows;r++)for(const g of [-.34,.34])for(const f of [-1,1]){
     const z=-Z+2.96+r*1.2,x=f*X*.52+g;seat(x,z,PI,{own:true,via:[[0,z+.33],[x,z+.33]]})
    }
-   stand(1.5,-Z+1.5,PI+.4);stand(0,Z*.75,PI);break
+   stand(1.5,-Z+1.5,PI+.4,{via:[...aisle,[-.8,-Z+.48],[.8,-Z+.28]]});stand(0,Z*.75,PI);break
   }
   case 'smithy':
-   stand(.3,-Z+2.0,PI,{keeper:true});stand(-X+2.66,-Z+.59,L,{for:'warm'});stand(X-1.49,-.74,R);stand(X*.3,Z*.6,PI)
+   stand(.3,-Z+2.0,PI,{keeper:true});stand(-X+2.66,-Z+.59,L,{for:'warm',via:[[-.9,0]]});stand(X-1.49,-.74,R);stand(X*.3,Z*.6,PI)
    seat(X-1.1,Z*.62,L-.3);seat(-X+1.2,Z*.66,R+.3);break
   case 'barn':case 'stable':
-   stand(X-2.4,-Z+1.9,R+.5);stand(-X+2.4,-Z+1.9,L-.5);stand(X-2.35,.55,R);stand(-X+2.35,.55,L);stand(0,-Z+1.1,PI)
+   stand(X-2.4,-Z+1.9,R+.5);stand(-X+2.4,-Z+1.9,L-.5,{via:[[0,-Z+1.9]]});stand(X-2.35,.55,R);stand(-X+2.35,.55,L);stand(0,-Z+1.1,PI)
    seat(X-1.35,Z*.62,L-.2);seat(X*.2,-Z+.9,.2);break
   case 'boathouse':case 'netshed':
    stand(-X+1.2,0,L,{keeper:true});stand(-X+1.2,-min(1,d*.2),L);stand(X-1.35,-.55,R);stand(0,Z*.35,PI)
    seat(X-1.4,.55,R);seat(-X+1.35,Z*.45,.4);break
   case 'mill':
-   stand(1.45,-Z+1.4,L,{keeper:true});stand(-1.45,-Z+1.4,R);stand(X-1.35,.1,R);stand(0,Z*.45,PI)
+   stand(1.45,-Z+1.4,L,{keeper:true,via:[[1.45,Z-.8]]});stand(-1.45,-Z+1.4,R,{via:[[-2,Z-1.48]]});stand(X-1.35,.1,R);stand(0,Z*.45,PI)
    seat(-X+1.5,Z*.55,R-.4);seat(X-1.4,Z*.62,L);break
   case 'bunkhouse':{
    const n=max(2,floor((d-1.6)/2.05))
@@ -79,7 +81,7 @@ function lay(type,sp){
    for(const g of [-.34,.34])for(const f of [1,-1])seat(f*.8,.3+g,-f*R,{own:true,table:true})
    stand(-1.95,-Z+1.6,PI+.4,{via:[[-1.95,1.25]]});stand(X-.8,Z*.6,L);stand(-X+.9,Z*.5,R);break
   case 'sugarshack':
-   stand(1.25,-Z+1.6,L,{keeper:true});stand(-1.25,-Z+1.6,R);stand(-1.2,Z*.55,PI);seat(-X+1.1,Z*.72,R+.5);seat(X-.9,Z*.7,L);break
+   stand(1.25,-Z+1.6,L,{keeper:true,via:[[1.25,Z-.8]]});stand(-1.25,-Z+1.6,R,{via:[[-1.25,Z-.8]]});stand(-1.2,Z*.55,PI);seat(-X+1.1,Z*.72,R+.5);seat(X-.9,Z*.7,L);break
   case 'depot':case 'station':{
    const end=min(w*.5,3.4)/2+.5
    stand(0,-Z+.35,0,behind(end,-Z+1.93,-Z+.35))
@@ -100,7 +102,7 @@ function lay(type,sp){
    if(roomy)seat(X-1.42,Z*.2,R,{table:true})
    seat(-X+.68,Z*.35,R,{own:true})
    if(roomy&&Z>1.8)seat(X-1.55,-Z+1.15,R+.6)
-   stand(roomy?X-.65:.12,roomy?-Z+1.6:-Z+.45,roomy?PI:R,{for:'stir'});stand(roomy?-.35:-.1,-Z*.35,.3);stand(-X+1.7+(roomy?.32:0),-Z+1.1-(roomy?.32:0),L);stand(roomy?-.9:-.4,Z*.72,.4);stand(roomy?.45:0,Z*.3,PI)
+   stand(roomy?X-.65:.12,roomy?-Z+1.6:-Z+.45,roomy?PI:R,{for:'stir',via:roomy?[[.6,-Z+1.28]]:[]});stand(roomy?-.35:-.1,-Z*.35,.3);stand(-X+1.7+(roomy?.32:0),-Z+1.1-(roomy?.32:0),L,{via:[[0,-Z+1.6]]});stand(roomy?-.9:-.4,Z*.72,.4);stand(roomy?.45:0,Z*.3,PI)
   }
  }
  return {seats,stands}
