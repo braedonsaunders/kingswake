@@ -78,8 +78,8 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    steel.assign(.72)
    // Town-dyed hauberks have a split surcoat. Leave the sleeves,
    // collar and plain undyed mail in the smith's iron.
-   const colour=vat.rgb,contrast=colour.r.max(colour.g).max(colour.b).sub(colour.r.min(colour.g).min(colour.b))
-   If(part.x.equal(number('mail')).and(slot.lessThan(1.5)).and(contrast.greaterThan(.065)),()=>{
+   const colour=vat.rgb,bright=colour.r.max(colour.g).max(colour.b),dark=colour.r.min(colour.g).min(colour.b)
+   If(part.x.equal(number('mail')).and(slot.lessThan(1.5)).and(dark.lessThan(bright.mul(.74))),()=>{
     const side=p.x.abs(),hem=p.y.add(.23).sub(side.mul(.22))
     const neck=p.y.sub(.591).sub(side.min(.106).mul(.76))
     const border=side.sub(.163).max(hem.negate()).max(neck).max(p.y.add(.06).max(side.sub(.022)).negate())
