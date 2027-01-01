@@ -1,10 +1,11 @@
 // The cart road runs from the landing through the gate. Work in the
 // coordinates of each surveyed deck, including the two changes of pitch.
 // Nothing here changes the floor underneath a foot or a wheel.
+import {sleepers,shells} from './webgpu/roadStone.js'
 import {quarter} from '../shared/peoples.js'
 import {streetRandom} from '../shared/streets.js'
 import {sides} from './portsMason.js'
-import {plant} from './portsGreens.js'
+import {plant,verge} from './portsGreens.js'
 
 const {sin,cos,PI,min,floor}=Math
 // A negative first number turns the courses diagonally. A negative
@@ -14,36 +15,138 @@ const work={
  human:[[3,3.875],0xcfb79b,0x8a715b,0x9c856b],
  elf:[[-1.75,-3.25],0xbcc0a0,0x507364,0xb2ad90],
  dwarf:[[2.25,-2.25],0xaba8a2,0x484851,0x8b705c],
- orc:[[3.125,2],0xb59883,0x674031,0x8c6049],
- gral:[[-1.75,1.75],0x97a8a5,0x354a52,0x829798],
+ orc:[sleepers,0xb59883,0x674031,0x8c6049],
+ gral:[shells,0x97a8a5,0x354a52,0x829798],
  vesk:[[6,-3.25],0xb28969,0x795637,0xcb9d6a],
  krell:[[-3.5,1.75],0xb9a383,0x634d3c,0xa2774b]
 }
 export function bond([x,y]){return [x,y,x,y,x,y,x,y]}
 export const laidBy=id=>bond(work[id][0])
 
+// Carry the survey's bends through the joints, gutter and wheel marks.
+// Keep the outside edges fixed at the walls of the original deck.
+function cartway(p,town){
+ const points=town.square?.through||[]
+ const turns=points.map(([x,z])=>[x,z-p.z])
+ const cuts=turns.map(q=>q[1]).filter(z=>z<p.d/2&&z>-p.d/2)
+ const axis=z=>{
+  for(let i=1;i<turns.length;i++){
+   const [x,u]=turns[i-1],[y,v]=turns[i]
+   if(z<=u&&z>=v&&u>v)return x+(y-x)*(u-z)/(u-v)
+  }
+  return 0
+ }
+ function sections(front,back,panel){
+  for(const z of cuts)if(z<front&&z>back){panel(front,z);front=z}
+  panel(front,back)
+ }
+ return {axis,sections}
+}
+
+// Pieces set into an existing walk. All four corners follow its pitch.
+// Board ends, iron keys and shell fans are cut into the same local frame.
+function layWalk(b,id,point,f,D,rng,boards,sections){
+ const edge=work[id][2]
+ const face=(material,col,x,r,z,v,h,shade=1)=>{
+  const [a,c]=f>0?[x,r]:[-r,-x]
+  sections(z,v,(u,t)=>b.face(material,col,point(a,u,h),point(c,u,h),point(c,t,h),point(a,t,h),shade))
+ }
+ const reed=id==='vesk',cedar=id==='elf',burnt=id==='orc'
+ if(cedar||reed||burnt||id==='krell'){
+  const step=burnt?.94:cedar?.34:reed?.221:.43
+  const span=burnt?.23:step-.009
+  const stock=cedar?[0xaf794e,0xac845d,0x89674a]:reed?[0x92754c,0xad955c,0x997641]:burnt?[0x493831,0x372c25,0x675043]:[0x86604a,0xb39066,0xac7e4d]
+  if(!boards)for(let i=0,z=D;z>-D+.02;z-=step,i++){
+   const back=Math.max(z-span,-D)
+   face('boardwood',stock[floor(rng()*3)],3.63,8.18,z,back,.006,.76+rng()*.23)
+   if(burnt||i%3===1)for(const x of [3.84,7.91]){
+    face('dressed',burnt?0x201916:edge,x-.03,x+.03,z-.05,z-.095,.009)
+   }
+  }
+  if(cedar){
+   // Damp moss gathers in the gap between two long cedar sills.
+   for(const x of [3.71,8.29])for(let z=D-.19;z>-D+.8;z-=.7+rng()*2){
+    const a=point(f*x,z,.007)
+    plant(b,10,a[0],a[1]-.033,z,.095+rng()*.082,.29,0,{color:0x788741})
+    face('moss',0x707c45,x-.089,x+.089,z,z-.32-rng()*.39,.01)
+   }
+  }
+  if(reed){
+   for(let z=D-.68;z>-D+2.4;z-=4.69){
+    for(let j=0;j<30;j++){
+     const t=z-j*.069,k=rng()*.08
+     face('oak',j%7<2?0x78583a:j%2?0xc8ab66:0xe0c188,4.03+k,6.22-k,t,t-.068,.014,.8)
+    }
+    for(const x of [4.27,5.12,5.97])face('hemp',0x72532d,x,x+.035,z+.01,z-2.08,.018)
+   }
+  }
+  if(id==='krell')for(let z=D-.35;z>-D+1;z-=.55){
+   b.beam('hemp',0xd3b881,point(f*3.78,z,.013),point(f*4.16,z-.39,.013),.032)
+   b.beam('hemp',0xa38559,point(f*4.16,z-.39,.013),point(f*4.55,z,.013),.032)
+  }
+ }else if(id==='dwarf'){
+  // Iron cramps in paired dovetail sockets hold the cut flags together.
+  for(const x of [3.89,7.86]){
+   face('dressed',0x413b3b,x-.094,x+.094,D,-D,.003)
+   face('brass',0xae834a,x-.014,x+.014,D,-D,.005)
+   for(let z=D-.44;z>-D+.35;z-=1.78){
+    for(const sign of sides){
+     const p=(u,v)=>point(f*x+sign*u,z+sign*v,.008)
+     b.face('dressed',0x363332,p(0,.042),p(.178,.092),p(.178,-.092),p(0,-.042))
+    }
+    face('brass',0xd7a961,x-.028,x+.028,z+.034,z-.034,.011)
+   }
+  }
+ }else if(id==='gral'){
+  // Small fans of shell crushed into the wet edge of the slabs.
+  for(let z=D-.62;z>-D+.45;z-=1.13+rng()*.48){
+   const x=4.02*f
+   for(let j=-3;j<=3;j++){
+    const tip=(a,r)=>point(x+sin(a*.36)*r,z+cos(a*.36)*r,.008)
+    b.face('marble',j%2?0xe1d7c9:0x92c0b7,tip(0,0),tip(j-.46,.29),tip(j+.46,.29))
+   }
+  }
+ }
+}
+
 export function roadbed(b,p,town,stage){
  const W=p.w/2,D=p.d/2,rise=(p.end-p.y)/p.d
  const rng=streetRandom(town.seed^Math.round(173*p.front))
- const point=(x,z,h=0)=>[x,(D-z)*rise+h,z]
+ const crown=town.port.id==='crown',folk=town.port.people[0]
+ const {axis,sections}=cartway(p,town),main=crown?'human':folk
+ const point=(x,z,h=0)=>[x+axis(z)*min(1,(W-Math.abs(x))/(W-8.45)),(D-z)*rise+h,z]
+ const side=f=>quarter(town.port,p.x+axis(0)+f*6,p.z)
+ if(p.type==='boards'){
+  if(stage)for(const f of sides)layWalk(b,side(f),point,f,D,rng,true,sections)
+  return
+ }
+ b.roadAxis=axis
  // Each strip replaces its share of the top. The curved lips and shallow
  // channel therefore survive the view along the street without decals.
  function course(l,r,front,back,pattern,c,h=0,k=h){
-  b.face(stage?'dressed':'street',c,point(l,front,h),point(r,front,k),point(r,back,k),point(l,back,h),1,
+  const panel=(a,t)=>b.face(stage?'dressed':'street',c,point(l,a,h),point(r,a,k),point(r,t,k),point(l,t,h),1,
    stage?undefined:bond(pattern))
+  sections(front,back,panel)
  }
  const kerb=[2.75,-5.5],walk=[2.625,-3.25]
- if(!stage)course(-2.48,2.48,D,-D,[3.625,4.25],0xd2c2a8)
+ const abbey=town.port.kind==='abbey'&&main==='human'
+ const middle=abbey?[-2.375,-3]:town.port.id==='elm'?[4.75,3.25]:[3.625,4.25]
+ if(!stage){
+  const [pattern,tint]=work[main]
+  course(-2.48,2.48,D,-D,main==='human'?middle:pattern,main==='human'?abbey?0xe0d5c6:0xd2c2a8:tint)
+ }
  for(const f of sides){
-  const style=x=>work[quarter(town.port,p.x+f*x,p.z)]
+  const id=side(f),style=x=>work[quarter(town.port,p.x+axis(0)+f*x,p.z)]
+  const granite=id==='dwarf'||main==='dwarf'
+  const lip=granite?[2.25,-4.5]:kerb
   const strip=(a,c,...args)=>f>0?course(a,c,...args):course(-c,-a,...args)
   const [,,edge]=style(5)
   if(!stage){
-   strip(2.48,2.73,D,-D,kerb,0xc9b595)
+   strip(2.48,2.73,D,-D,lip,granite?0x615d60:abbey?0x785045:0xc9b595)
    strip(2.73,2.82,D,-D,kerb,edge,...(f>0?[0,-.046]:[-.046,0]))
    strip(2.82,3.06,D,-D,[5,3],0x615844,-.046)
    strip(3.06,3.17,D,-D,kerb,edge,...(f>0?[-.046,.022]:[.022,-.046]))
-   strip(3.17,3.54,D,-D,kerb,0xae9f86,.022)
+   strip(3.17,3.54,D,-D,lip,granite?0x88878b:0xae9f86,.022)
    strip(3.54,3.62,D,-D,kerb,edge,...(f>0?[.022,0]:[0,.022]))
    // The outer yards belong to the households behind the stalls.
    let x=3.62
@@ -59,12 +162,13 @@ export function roadbed(b,p,town,stage){
      line(4.04,7.32,[-2,-2],0x929699)
      line(7.32,7.52,kerb,0xd6c6ad)
      line(7.52,p.d,pattern,tint)
-    }else strip(x,r-cut,D,-D,x<8?walk:pattern,x<8?0xbfb19a:tint)
+    }else strip(x,r-cut,D,-D,x<8&&crown?walk:pattern,x<8&&crown?0xbfb19a:tint)
     if(cut)strip(r-cut,r,D,-D,kerb,border)
     x=r
    }
    continue
   }
+  if(!crown)layWalk(b,id,point,f,D,rng,false,sections)
   // Iron combs catch the straw. Leave the bed visible between teeth.
   for(let z=D-1-rng()*2;z>-D+1;z-=5+rng()*5){
    strip(2.78,3.12,z+.35,z-.35,'dressed',0x211c18,-.024)
@@ -75,6 +179,7 @@ export function roadbed(b,p,town,stage){
   // stall has been re-laid. Do not let the patch straddle the kerb.
   for(const row of [1.87,6,10.7,16,30.5,43.3]){
    if(row+1>W)break
+   if(!crown&&row===6&&id!=='human')continue
    const [,,rim,cut]=style(row)
    for(let z=D-1-rng()*5;z>-D+1;z-=5+rng()*7){
     const x=row+(rng()-.5)*(row<2?.19:1.5)
@@ -106,7 +211,10 @@ export function roadbed(b,p,town,stage){
     b.face('oak',j%2?0xc7a25a:0xa48941,point(f*x-u,s-v,y),point(f*x+u,s+v,y),
      point(f*x+u+v*.105,s+v-u*.105,y),point(f*x-u+v*.105,s-v-u*.105,y))
    }
-   if(i%4===0)plant(b,10,f*3.08,-.046,z,.1+rng()*.13,.24,rng()*PI,{color:0xa2a15a})
+   if(i%4===0){
+    const [u,y]=point(f*3.08,z,-.054)
+    plant(b,10,u,y,z,.1+rng()*.13,.24,rng()*PI,{color:0xa2a15a})
+   }
   }
  }
 }
@@ -155,6 +263,10 @@ export function footing(b,p,d){
   }
   if(!k){lay(-W,-gap);lay(gap,W)}
   else lay(-W,W)
+  if(outside){
+   const seed=streetRandom(p.seed^(173+k))
+   if(k!==2||seed()>.5)verge(m,d,seed,(seed()>.5?1:-1)*(W-.53),.296,.172,true)
+  }
   // High hooks leave the side lanes clear. A house at the edge of
   // town lights its own stoop instead of borrowing a shop light.
   const hook=outside?!k&&W>gap+.8&&p.seed%3===1:k===2&&Math.abs(p.x)<30&&p.z< -23

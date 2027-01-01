@@ -225,6 +225,7 @@ export class Mason{
    data[j++]=X;data[j++]=Y;data[j++]=Z
    data[j++]=uv?uv[i*2]:i===0||i===3?0:!d&&i===2?w/2:w
    data[j++]=uv?uv[i*2+1]:i<2?0:h
+   if(m==='street')(g.heat??=[]).push(this.roadAxis?.(p[2])||0,0)
    if(m==='slate'||m==='boardwood'){
     const points=g.heat??=[]
     if(m==='boardwood')points.push(p[0],p[2])
@@ -285,6 +286,7 @@ export class Mason{
   if(m==='street'&&this.bond){u=this.bond[0];v=this.bond[1]}
   data[j+6]=u;data[j+7]=v
   data[j+8]=col.r*shade;data[j+9]=col.g*shade;data[j+10]=col.b*shade
+  if(m==='street')(g.heat??=[]).push(0,0)
   if(m==='slate'||m==='boardwood')(g.heat??=[]).push(12,12)
   return g.count++
  }

@@ -149,3 +149,51 @@ export function creeper(b,rng,x0,x1,h,z=.03){
   b.spray(ivy,[x,y,z+.03+.05*rng()],[x+lean*s,y-s,z+.05+.07*rng()],[s*1.05,lean*s,0],[lean*.4,.36,.86],{steps:1,shade:.74+.36*rng()})
  }
 }
+
+// A verge is cropped by feet on the path side and grows long against
+// stone. Root the plants separately so a tuft can straddle a slope.
+export function verge(b,d,rng,x,z,width,tall){
+ const at=(u,v)=>{
+  const [a,,c]=b.point(u,0,v)
+  if(d.paved(a,c))return
+  const y=d.height(a,c)
+  if(y>.38)return [u,y-b.y,v]
+ }
+ const p=at(x,z)
+ if(!p)return
+ // White clover. Three round leaflets open from each joint. The small
+ // cream heads stand above the mat on stems turned towards the light.
+ const phase=rng()*tau
+ for(let j=0;j<4;j++){
+  const a=phase+j*2.4
+  const base=at(x+sin(a)*width,z+cos(a)*width)
+  if(!base)continue
+  const [u,y,v]=base
+  plant(b,j===1?daisy:hosta,u,y-.07,v,(tall?.27:.19)+.105*cos(a),width*(1.13+.29*sin(a)),a,{lean:.12*width,color:0xbabe76})
+ }
+ for(let i=0;i<7;i++){
+  const a=i*2.4+phase,r=width*rng()
+  const base=at(x+sin(a)*r,z+cos(a)*r)
+  if(!base)continue
+  const [u,y,v]=base,h=.046+.07*rng(),l=.035+rng()*.042
+  for(let j=0;j<3;j++){
+   const q=a+j*tau/3,c=cos(q)*l,s=sin(q)*l
+   const leaf=(k,w,t)=>[u+s*k+c*w,y+h+l*t,v+c*k-s*w]
+   b.face('oak',i%2?0x779747:0x668243,leaf(.04,0,-.17),leaf(.66,-.52,.3),leaf(1.18,0,.18),leaf(.66,.52,.42),.52)
+  }
+  if(i%3===1){
+   b.beam('oak',0x71803c,[u,y-.05,v],[u,y+h+.05,v],.009)
+   b.facets('lime',0xf7e9b9,u,y+h+.037,v,.031,.048,.018,5)
+  }
+ }
+ // Splayed fescue, with a few seed heads among the blades.
+ const [u,y,v]=p,H=tall?.35+.25*rng():.14+.14*rng()
+ for(let i=0;i<15;i++){
+  const a=phase+i*2.4,s=sin(a),c=cos(a),r=rng()*.095
+  const tip=H*(.52+.48*rng()),lean=tip*(.09+.19*rng())
+  const foot=[u+s*r,y-.065,v+c*r],end=[u+s*(r+lean),y+tip,v+c*(r+lean)]
+  const edge=[foot[0]+c*.031,y-.04,foot[2]-s*.031]
+  b.face('oak',i%3?0x879047:0xa49654,foot,edge,end,null,.31)
+  if(tall&&i%6===0)b.beam('oak',0xc2a05c,end,[end[0]+s*.023,end[1]+.076,end[2]+c*.023],.013)
+ }
+}

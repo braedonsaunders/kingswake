@@ -51,7 +51,7 @@ export function roadMap(){
    // The first landing outside the city stair is still stone. Let the
    // split flags thin into dirt before the footpath reaches its fork.
    const line=roadLines[s.road]
-   if(s.i===0&&line[0]==='crown'&&line[1]==='gate'){
+   if(s.i===0&&line[1]==='gate'){
     const t=min(1,6/s.long)
     stroke(0,NEAR,x,z,s.u,s.v,s.dx*t,s.dz*t,1.77,1.44,2)
    }

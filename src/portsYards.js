@@ -91,11 +91,11 @@ export function yard(b,p,l,stage,d){
  if(stage===1){
   // Up to the door, whatever the ground does.
   const drop=max(.12,-g(0,D+.9)),n=min(14,ceil(drop/.19))
-  const tread=d.port.id==='crown'?laidBy(l.style.id):null
+  const tread=laidBy(l.style.id)
   for(let i=0;i<n;i++){
    const z=D+.34+i*.3,low=min(g(-.8,z),g(.8,z))-.35,top=-.02-i*drop/n
    if(top<low)break
-   b.box('stone',i%2?granite:l.rock,0,low,z,2.15,top-low,.34,.86,tread,null,0,tread?'street':'stone')
+   b.box('stone',i%2?granite:l.rock,0,low,z,2.15,top-low,.34,.86,tread,null,0,'street')
   }
   if(n>4)for(const f of sides){const z=D+.3+n*.3;b.beam('oak',oak,[f*1.02,-.1,D+.25],[f*1.02,.95,D+.25],.1);b.beam('oak',oak,[f*1.02,-drop-.1,z],[f*1.02,-drop+.95,z],.1);b.beam('oak',honey,[f*1.02,.92,D+.25],[f*1.02,-drop+.92,z],.075)}
   if(hood){

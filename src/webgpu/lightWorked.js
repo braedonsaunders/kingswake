@@ -80,7 +80,7 @@ export function workedSurface(m,builder,detail){
  const args={colour:c,at,normal,ground,street,position:p}
  const crest=tideMark(p,worn.z),band=worn.x.mul(crest.tide).toVar(),spray=worn.y.mul(crest.spray).toVar()
  const tracks=float(0).toVar()
- If(is('street'),()=>{streetStone({...args,pattern:cloth,map:stoneMaps().minerals.value,tracks,tilt,rough})})
+ If(is('street'),()=>{streetStone({...args,street:street.sub(coord.x),pattern:cloth,map:stoneMaps().minerals.value,tracks,tilt,rough})})
  .ElseIf(is('quay'),()=>{c.assign(cobbles(args))})
  .ElseIf(is('landing'),()=>{c.assign(landing(args))})
  .ElseIf(is('washed'),()=>{c.assign(lakeFoot(args))})

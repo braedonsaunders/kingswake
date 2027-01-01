@@ -84,6 +84,10 @@ export function pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rim
  soilR.assign(mix(soilR,sub(.69,polish.mul(.29)).add(grain.mul(.24)),lay.mul(face)))
 }
 
+// Special finishes on the ordinary lattice. Both the builder and
+// the shader read these values in stones per metre.
+export const sleepers=[3.125,2],shells=[-1.75,1.75]
+
 // Same quarry, grain, splits, chipped edges and wear on both sides of a
 // gate. The builder supplies the course size, the survey the walking plane.
 export function streetStone({ground,street,normal,pattern,map,tracks,colour,tilt,rough}){
@@ -91,6 +95,10 @@ export function streetStone({ground,street,normal,pattern,map,tracks,colour,tilt
  const mineral=at=>texture(map,at).toVar()
  const mid=mineral(uv(.034)),needles=mineral(uv(.32))
  const loose=pattern.x.equal(0)
+ // The orcs have rammed gravel between the sleepers where the others
+ // split flags. The shell walk holds a film of water even in sunlight.
+ const laid=([x,y])=>pattern.x.sub(x).abs().lessThan(.001).and(pattern.y.sub(y).abs().lessThan(.001))
+ const gravel=laid(sleepers),wet=laid(shells)
  const fit=loose.select(0,pattern.y.lessThan(0).select(.95,.68))
  const size=loose.select(vec2(1.875,2.4375),pattern.abs())
  const bond={size,fit,turn:pattern.x.lessThan(0).select(1,0)}
@@ -106,10 +114,22 @@ export function streetStone({ground,street,normal,pattern,map,tracks,colour,tilt
  tilt.assign(vec3(0))
  If(range.lessThan(68),()=>{
   const grit=mineral(uv(1.83))
-  // A dark mortar under the facing. Fade it out with the joints.
-  colour.mulAssign(smoothstep(27,68,range).mul(.65).add(.35),grit.g.mul(.42).add(.79))
-  pave({near,origin,range,stone:float(1),off:float(0),mid,needles,grit,rut,rimMud,
-   soilC:colour,soilN:tilt,soilR:rough,bond})
+  If(gravel,()=>{
+   const chip=mineral(uv(4.81))
+   const gritBed=grit.r.mul(.61).add(chip.g.mul(.66),needles.b.mul(.33)).toVar()
+   const shade=mix(vec3(.083,.065,.058),vec3(.51,.421,.336),smoothstep(.33,1.31,gritBed))
+   colour.assign(mix(shade.mul(sub(1,rut.mul(.36))),bed,smoothstep(27,68,range)))
+   tilt.assign(bedSlope(near.xz,gritBed.mul(.011)).mul(smoothstep(10,28,range).oneMinus()))
+   rough.assign(mix(sub(.88,rut.mul(.24)),.78,smoothstep(27,68,range)))
+  }).Else(()=>{
+   // A dark mortar under the facing. Fade it out with the joints.
+   colour.mulAssign(smoothstep(27,68,range).mul(.65).add(.35),grit.g.mul(.42).add(.79))
+   pave({near,origin,range,stone:float(1),off:float(0),mid,needles,grit,rut,rimMud,
+    soilC:colour,soilN:tilt,soilR:rough,bond})
+  })
  })
+ const wash=wet.select(smoothstep(.26,.59,mid.g.add(needles.r.mul(.23))),0)
+ rough.assign(mix(rough,.29,wash))
+ colour.mulAssign(sub(1,wash.mul(.24)))
  tilt.assign(normal.add(tilt).normalize())
 }

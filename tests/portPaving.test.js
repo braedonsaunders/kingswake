@@ -5,6 +5,7 @@ import {district} from '../shared/streets.js'
 import {Mason,pigments} from '../src/portsMason.js'
 import {yard} from '../src/portsYards.js'
 import {deck} from '../src/portsQuay.js'
+import {wearTown,isBare,overgrow} from '../src/trodden.js'
 import {roadMap} from '../src/roads.js'
 import {roadbed,footing,laidBy} from '../src/portsPaving.js'
 import {crew} from '../src/peoples/index.js'
@@ -54,19 +55,21 @@ test('the whole approach registers as paving and follows the surveyed pitch thro
 })
 
 test('footings leave the middle of each front open and stay close to the surveyed wall',()=>{
- const who=crew(d)
- for(const p of d.lots.filter(p=>p.type==='house')){
-  const b=new Mason().at(p.x,p.y,p.z,p.a)
-  b.style=who(p)[1].style
-  footing(b,p,d)
-  for(const batch of Object.values(b.batches)){
-   const v=batch.geometry().attributes.position
-   for(let i=0;i<v.count;i++){
-    const x=v.getX(i)-b.x,z=v.getZ(i)-b.z
-    const u=Math.abs(x*b.c-z*b.s),w=x*b.s+z*b.c
-    assert.ok(Number.isFinite(v.getY(i)))
-    assert.ok(u<p.w/2+.64&&Math.abs(w)<p.d/2+.64)
-    if(w>p.d/2-.12)assert.ok(u>(p.inside?.door||2)/2)
+ for(const port of atlas.ports){
+  const d=district(atlas,port),who=crew(d)
+  for(const p of d.lots.filter(p=>p.type==='house')){
+   const b=new Mason().at(p.x,p.y,p.z,p.a)
+   b.style=who(p)[1].style
+   footing(b,p,d)
+   for(const batch of Object.values(b.batches)){
+    const v=batch.geometry().attributes.position
+    for(let i=0;i<v.count;i++){
+     const x=v.getX(i)-b.x,z=v.getZ(i)-b.z
+     const u=Math.abs(x*b.c-z*b.s),w=x*b.s+z*b.c
+     assert.ok(Number.isFinite(v.getY(i)))
+     assert.ok(u<p.w/2+.64&&Math.abs(w)<p.d/2+.64)
+     if(w>p.d/2-.12)assert.ok(u>(p.inside?.door||2)/2)
+    }
    }
   }
  }
@@ -142,4 +145,70 @@ test('each doorstep in the outer wards is faced by the household that built it',
   }
  }
  assert.ok(seen.has('krell'))
+})
+
+test('the paving wraps the surveyed cartway at every bend and covers the entire deck',()=>{
+ for(const port of atlas.ports){
+  const town=district(atlas,port)
+  for(const p of town.decks.filter(p=>p.road||['quay','court','dais'].includes(p.type))){
+   const b=new Mason()
+   roadbed(b,p,town,0)
+   const {position:v,snowCoord:axis}=b.batches.street.geometry().attributes
+   assert.equal(axis.count,v.count)
+   let area=0
+   const seams=new Map()
+   for(let i=0;i<v.count;i+=4){
+    const front=v.getZ(i),back=v.getZ(i+2)
+    const w=v.getX(i+1)-v.getX(i),q=v.getX(i+2)-v.getX(i+3)
+    assert.ok(w>0&&q>0&&front>back,port.id)
+    area+=(w+q)*.5*(front-back)
+    for(let j=i;j<i+4;j++){
+     const z=v.getZ(j)
+     assert.ok(Math.abs(v.getX(j))<=p.w/2+.00001)
+     const offset=v.getY(j)-(p.end-p.y)*(.5-z/p.d)
+     assert.ok(Math.abs(offset)<.05)
+     if(seams.has(z))assert.equal(axis.getX(j),seams.get(z))
+     seams.set(z,axis.getX(j))
+    }
+   }
+   assert.ok(Math.abs(area-p.w*p.d)<.001,port.id)
+   for(const [x,z] of town.square?.through||[])if(z>=p.back&&z<=p.front){
+    assert.ok(Math.abs(seams.get(Math.fround(z-p.z))-x)<.0001,port.id)
+   }
+  }
+ }
+})
+
+test('the path under each resident stays bare even at the ends of the outer lanes',()=>{
+ try{
+  for(const port of atlas.ports){
+   const town=district(atlas,port)
+   wearTown(town)
+   for(const [x,z,u,v] of town.lanes){
+    const l=Math.hypot(x-u,z-v),n=Math.max(2,Math.ceil(l/2.2))
+    for(let i=0;i<=n;i++){
+     const t=i/n,o=.55*Math.sin(t*l*.31+x)*Math.min(1,t*4,4-t*4)
+     const p=town.world(x+(u-x)*t+(v-z)/l*o,z+(v-z)*t-(u-x)/l*o)
+     assert.ok(isBare(p.x,p.z),port.id+' lane '+x+','+z+' at '+t)
+    }
+   }
+  }
+ }finally{overgrow()}
+})
+
+test('the metal strips in Stone Keel turn with the gutter around the tower',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='lamp'))
+ const through=town.square.through
+ for(const p of town.decks.filter(p=>p.road||p.type==='court'||p.type==='quay')){
+  const b=new Mason()
+  roadbed(b,p,town,1)
+  const v=b.batches.brass.geometry().attributes.position
+  for(const [x,z] of through)if(z>p.back&&z<p.front){
+   const bands=[]
+   for(let i=0;i<v.count;i++)if(Math.abs(v.getZ(i)+p.z-z)<.0001)bands.push(v.getX(i)-x)
+   for(const offset of [-7.86,-3.89,3.89,7.86]){
+    assert.ok(bands.some(u=>Math.abs(u-offset)<.015))
+   }
+  }
+ }
 })
