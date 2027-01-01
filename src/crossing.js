@@ -377,6 +377,7 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
+  if(g.handiwork?.busy&&!danger)return g.handiwork.offer()
   if(p.doing?.track){
    const {track,k}=p.doing
    if(k==='dive'){

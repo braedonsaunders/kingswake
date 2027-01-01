@@ -1,3 +1,6 @@
+import {trades,tradeNames,benches,packs,uses} from './trades.js'
+import {localTrade} from './refining.js'
+import {portFinds} from './dives.js'
 import {markets,localTier,tiers} from './ladder.js'
 import {lookOf,tidyLook,wardrobe,hats,hatNames,slotOf} from './looks.js'
 import {armour,isArmour,piecePower,makes} from './armour.js'
@@ -19,9 +22,9 @@ const rows={
  drift:['L1','R1','R2'],ash:['R1','L1','R2']
 }
 export const shopTowns=Object.keys(rows)
-export const shopRow=(port,row)=>rows[port.id]?.includes(row)
+export const shopRow=(port,row)=>rows[port.id]?.includes(row)||trades[port.id]?.some(t=>t[0]===row)
 const kinds=['gun','general','cloth','hardware'],{sin,cos,min,max,abs}=Math
-export const sign={gun:'Gunsmith',general:'General store',cloth:'Outfitter',hardware:'Hardware'}
+export const sign={...tradeNames,gun:'Gunsmith',general:'General store',cloth:'Outfitter',hardware:'Hardware'}
 // A forge takes orders from a captain who has already fitted out a great ship.
 export const forgePrice=760
 export const takesOrders=s=>s.id==='lamp.general'||s.id==='cairn.general'
@@ -118,8 +121,15 @@ function hardware(s){
  return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
 }
 const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
+// The old pilots' linings have their original dyes and wardrobe receipts.
+const pilots={
+ elm:[['deux',11,'North bank'],['vieux',2,'South bank']],
+ saint:[['glasshouse',12,'Ferry']],crown:[['bellows',1,'Mail cutter']]
+}
 function clothes(s,port){
- const list=[{k:'lined.'+port.id,name:port.name+' lined cloak',wear:'cloak',tint:dyes[s.n],base:14,desc:'A wool lining adds 24 warmth in the cold.'}]
+ const list=[[port.id,s.n,port.name],...pilots[port.id]||[]].map(([id,n,name])=>({
+  k:'lined.'+id,name:name+' lined cloak',wear:'cloak',tint:dyes[n],base:14,desc:'A wool lining adds 24 warmth in the cold.'
+ }))
  for(const [wear,w] of Object.entries(wardrobe)){
   if(w.arms)continue
   const at=slotOf(wear)
@@ -167,10 +177,37 @@ export function tryOn(p,o){
 export function cost(s,item){
  return max(1,Math.round(item.base*(1+((s.n*5+item.k.length)%9-4)*.02)))
 }
+function workbench(s,port,l){
+ const c=s.counters[0],items=benches[s.kind],side=s.side
+ const list=items.map(([k,prop,price,qty=1])=>{
+  const [source,demand]=localTrade[k]||[[],[]],trade=source.includes(port.id)?1:demand.includes(port.id)?-1:0
+  const food=dishes[k],desc=food?benefits[food.effect][1]+' for '+food.seconds/60+' minutes. '+food.fill+' food.':
+   expendables[k]?.use[1]||uses[k]||medicines[k]?.desc||herbUses[k]||provisions[k]?.[1]
+  return {k,prop,desc,qty,base:price*(1-.2*trade),lots:(s.large?7:4)+trade*2,section:sign[s.kind]}
+ })
+ const people=s.people,[name,goods,base]=packs[people]
+ list.push({k:'kit.'+people,name,goods,base,lots:2,section:'Local work'})
+ if(s.id==='crown.healer')list.push({k:'bath',heal:25,name:'Hot bath',base:2,lots:8,section:'Washhouse',desc:'Restore 25 health once the cooper’s tub holds water.'})
+ if(s.kind==='stable')list.push({k:'horse',horse:true,name:'Saddle horse',base:22,lots:2,section:'Mounts',desc:'Saddled at the gate. Marks your map.'})
+ if(s.kind==='charts')for(const q of portFinds)
+  list.push({k:'chart.'+q.id,name:q.label,base:3,chart:q,lots:4,section:'Soundings',desc:'Mark '+q.find+' on your map. Replaces your waypoint.'})
+ const count=Math.max(3,Math.floor(c.w/.53))
+ for(const [r,y] of [.56,1.04,1.54,2.04].entries()){
+  for(const [along,n] of [[false,count],[true,Math.max(2,Math.floor(side.d/.51))]]){
+   const span=(along?side.d:c.w)/n
+   for(let j=0;j<n;j++){
+    const {k,prop}=list[(r*2+Math.floor(j/2)+(along?1:0))%items.length],u=(j+.5-n/2)*span
+    s.displays.push({k,prop,span,side:along,x:along?side.x:c.x+u,y:y+.14,z:along?side.z+u:-l.d/2+.7})
+   }
+  }
+ }
+ return list
+}
 export function shopPlan(port,l,row,address){
- const i=address?.i??rows[port.id]?.indexOf(row)
+ const slot=trades[port.id]?.findIndex(t=>t[0]===row)??-1
+ const trade=trades[port.id]?.[slot],i=trade?4+slot:address?.i??rows[port.id]?.indexOf(row)
  if(!(i>=0))return
- const kind=kinds[i],n=address?.n??Object.keys(rows).indexOf(port.id),large=['capital','market','fort'].includes(port.kind)
+ const kind=trade?.[1]||kinds[i],n=address?.n??Object.keys(rows).indexOf(port.id),large=['capital','market','fort'].includes(port.kind)
  const X=l.w/2,Z=l.d/2,f=(n+i)%2?1:-1,grocery=i===1
  const door=2.72,z=-Z+2.52+min(.9,(l.d-6)*.25)+(n%3)*.13
  const solid=[],counters=[],width=min(grocery?7.8:5.6,l.w-1.25)
@@ -178,13 +215,18 @@ export function shopPlan(port,l,row,address){
   const keeper=clerk(port.id,role,n),w=grocery?width/2-.09:width,x=grocery?(role===1?f:-f)*width/4:f*min(.82,(l.w-1.25-width)*.46)
   counters.push({x,z,w,d:.86,reach:.79,armed:(n+role*2)%5===0,keeper,role})
  }
- const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]
+ const name=trade?counters[0].keeper.name.split(' ')[1]+' '+sign[kind]:counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]
  const s={tier:localTier(port.id),id:port.id+'.'+kind,elven:port.people?.[0]==='elf',kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
- s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
+ if(!trade)s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
  const side=s.side={x:f*(X-.72),z:(z+Z)/2+.14,w:.6,d:min(3.2,Z-z-1.18)}
  solid.push(side)
+ if(trade){
+  s.people=trade[4]||port.people[0]
+  s.list=workbench(s,port,l)
+  s.keeps=slot===0
+ }
  // Keep walkers clear of the opposite-wall showcase, stove and corner stock when wide enough.
  const floorDepth=Z-z
  if(l.w>=8.2&&floorDepth>=3.2){
@@ -228,7 +270,7 @@ export function shopPlan(port,l,row,address){
 
 export const shopDay=time=>Math.floor((time-80)/2400)
 const lots=(n,k)=>14+(n+k.length)%3
-const shelfCount=(s,o)=>o.k==='ammo'?max(lots(s.n,'powder'),lots(s.n,'shot')):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3
+const shelfCount=(s,o)=>o.lots??(o.k==='ammo'?max(lots(s.n,'powder'),lots(s.n,'shot')):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3)
 // Shops store what was sold, not what remains. Keep the fuller shelf
 // even when this port used to receive more of one than the other.
 export function restoreShelves(w){

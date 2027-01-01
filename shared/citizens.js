@@ -90,7 +90,8 @@ export function vendorsOf(d){
     z:inn.z+table.z+side*.904,y:inn.y,a:side<0?Math.PI:0})
   }
  }
- for(const l of d.shops||[])for(const c of l.shop.counters){
+ // Saved witness keys use the position in this list. Append new counters.
+ for(const l of [...d.shops||[]].sort((a,b)=>Number(!!a.shop.people)-Number(!!b.shop.people)))for(const c of l.shop.counters){
   vendors.push({...c,...c.at,shop:l.shop.id})
  }
  return vendors

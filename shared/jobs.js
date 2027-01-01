@@ -30,6 +30,11 @@ export const jobKinds={
  bandits:{label:'Bandits',icon:'people'},
  escort:{label:'Escort',icon:'people'},
  collection:{label:'Collection',icon:'food'},
+ battle:{label:'Battle',icon:'people'},
+ dive:{label:'Dive',icon:'compass'},
+ feud:{label:'Feud',icon:'people'},
+ trial:{label:'Trial',icon:'lantern'},
+ smuggling:{label:'Smuggling',icon:'compass'},
  wager:{label:'Wager',icon:'food'}
 }
 
@@ -376,9 +381,9 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
  if(step.do==='settle')return null
- if(step.site&&(step.do==='find'||step.do==='choose')){
+ if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]
-  const at=chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
+  const at=chart?townSite(step,district(chart,port),w):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
   return at&&{...at,kind:step.do}
  }
  if(step.do==='find'||step.do==='mend'){
@@ -512,7 +517,7 @@ export function stepTask(entry,p,w){
 }
 export function guideLine(entry,p,w,live,town){
  const spot=locateJob(entry,p,w?.time,w)
- const task=spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
+ const task=spot.target?.dive?spot.name:spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
  // The speaker may be between stops. Show the same person the player
  // can talk to, and keep the server's allowance for a delayed reply.
  const seen=!spot.target?.hidden&&spot.personKey&&live?.get(spot.personKey)

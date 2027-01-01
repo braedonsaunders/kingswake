@@ -1,3 +1,4 @@
+import {roadsideKeys} from './roadsideKeys.js'
 import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -763,16 +764,20 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
  }
 
  // 2. Play every currently resolved job on every branch from accept to done.
+ const earlier=new Set([...roadsideKeys.flatMap(row=>row[2]),'west-arm-ferry.tallow-sheaves'])
  const game=new World()
  game.w.time=600 // midday so all villagers are awake and outside
- const p=game.add('runner','Runner')
+ const p=game.add('runner','Runner'),mate=game.add('mate','Mate')
+ p.kin=[mate.id];mate.kin=[p.id]
  let playedJobs=0,playedBranches=0
  for(const job of jobs){
   const branches=allBranches(job)
   const playable=branches.every(b=>flattenSteps(job.steps,b).list.every(st=>resolvedStep(job,st)))
   if(!playable)continue
   playedJobs++
-  for(const branch of branches){
+  const returned=earlier.delete(job.id)
+  for(const branch of branches)for(const pair of returned?[false,true]:[false]){
+   mate.jobs=emptyJobs();mate.travel=null;mate.goods={};mate.held={};mate.ship.goods={}
    playedBranches++
    // A chapter of the story opens once the one before it is behind you.
    p.jobs=emptyJobs();for(const o of jobs)if(o.next===job.id)p.jobs.done[o.id]=1
@@ -787,9 +792,14 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    const offerTgt=stepTarget(readJob(job.id,p.jobs),game.w.time,game.w,p.id)
    assert(offerTgt,'expected offer target for '+job.id)
    standAt(p,offerTgt)
+   if(pair)standAt(mate,offerTgt)
    game.action(p,pkt(p,job.id,'accept'))
    assert(p.jobs.open[job.id]||p.jobs.done[job.id],'failed to accept '+job.id)
 
+   if(pair){
+    game.action(mate,pkt(mate,job.id,'join'))
+    assert.ok(mate.jobs.open[job.id],job.id)
+   }
    let bi=0,guard=0
    const totalDebited={}
    while(p.jobs.open[job.id]&&guard++<30){
@@ -799,6 +809,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     const tgt=stepTarget(entry,game.w.time,game.w,p.id)
     assert(tgt,'missing step target on '+job.id+' step '+entry.index)
     if(!tgt.anywhere)standAt(p,tgt)
+    if(pair)standAt(mate,p.travel)
 
     if(st.do==='find'||st.do==='ask'){
      game.action(p,pkt(p,job.id,'step'))
@@ -849,6 +860,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
      assert(dest&&dest.kind==='escort','expected escort destination on '+job.id)
      esc.x=dest.x;esc.z=dest.z
      standAt(p,dest)
+     if(pair)standAt(mate,dest)
      tickJobs(game)
     }else{
      assert.fail('unhandled step type '+st.do+' in '+job.id)
@@ -856,6 +868,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    }
    assert(!p.jobs.open[job.id],'job did not finish: '+job.id)
    assert(p.jobs.done[job.id],'job not recorded done: '+job.id)
+   if(pair)assert.deepEqual(mate.jobs.done[job.id],p.jobs.done[job.id],job.id)
    assert.equal(p.gold,500+(expectedReward.gold||0),'gold reward mismatch on '+job.id+' branch '+JSON.stringify(branch))
    for(const [k,v] of Object.entries(expectedReward)){
     if(k==='gold')continue
@@ -863,6 +876,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    }
   }
  }
+ assert.deepEqual([...earlier],[])
  assert(playedJobs>=1,'expected playable region jobs, got '+playedJobs)
  assert(playedBranches>=1,'expected playable branches, got '+playedBranches)
 })

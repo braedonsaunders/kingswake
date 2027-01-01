@@ -301,14 +301,19 @@ function payBundle(world,p,{standing,...bundle}){
 function finishTracking(book,id){
  if(book.track===id)book.track=Object.keys(book.open).find(k=>jobById(k)?.main)||''
 }
-function shareResult(world,leader,id,bundle,flat,job,companions){
+function* partners(world,leader){
  const q=leader.travel||leader.ship
  if(!q)return
- const text=bundleText(bundle)
  for(const ally of world.active.values()){
   if(ally===leader||!sameCompany(world.w,leader,ally))continue
   const aq=ally.travel||ally.ship
   if(!aq||distance(q,aq)>85)continue
+  yield ally
+ }
+}
+function shareResult(world,leader,id,bundle,flat,job,companions){
+ const text=bundleText(bundle)
+ for(const ally of partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
   if(job.main&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
@@ -340,6 +345,10 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  const bundle={}
  for(const [k,v] of Object.entries(prize)){
   if(v>0||k==='standing')bundle[k]=v
+ }
+ // A second hand must have signed on and still be there at delivery.
+ if(job.together&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id])){
+  for(const [k,n] of Object.entries(job.together))bundle[k]=(bundle[k]||0)+n
  }
  payBundle(world,p,bundle)
  clearParcel(world,p,id)
