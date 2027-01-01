@@ -80,6 +80,9 @@ def sculpt(name):
    x=.56+.118*j
    stem([(s*x,1.795,.23,.149),(s*(x+.066),1.72,-.63,.137),(s*(x+.126),1.49,-1.31+.17*np.sin(.37*j),.028)],.083)
   stem([(s*1.5,1.76,.27,.175),(s*2.54,1.731,1.12,.146),(s*2.53,1.736,-.58,.062)],.07)
+ # Reserve more of the same atlas for the eye, cheek and cutting edge.
+ def swell(p):
+  return 1+2.25*fade(p[:,2],1.21,1.74)*fade(p[:,1],1.96,2.25)
  def paint(p,n,c):
   x,y,z=p.T;a=abs(x)
   d,f,g=grainAt(p)
@@ -109,8 +112,6 @@ def sculpt(name):
   col[bill&(y<2.091+.016*f)]=[173,160,134]
   col[(np.hypot(z-2.223,(y-2.553-.31*(z-2.22))*2)<.067)&(a>.11)]=[35,28,19]
   col[(abs(y-2.292+.05*(z-2.2))<.015)&(z>1.89)&(z<2.545)]=[32,27,21]
-  scar=(x<-.19)&(y>2.255)&(abs(z-1.84+.44*(y-2.5)+.014*g)<.02)
-  col[scar]=[141,112,91]
   # Old parallel scratches in the horn and the bony ridge above the orbit.
   for t in (.03,.066):
    nick=(a>.066)&(y>2.21)&(abs(z-2.36+.37*(y-2.5)+.009*d-t)<.007)
@@ -119,8 +120,18 @@ def sculpt(name):
   col[(y<.79)&(z>-.68)]=[141,116,76]
   col[(y<.155)&(z>-.66)&((z>.384)|(z<-.24))]=[36,32,29]
   striae=np.sin(227*y+16*f+49*x+87*z)
-  return col*(1+.09*d+.087*f+.069*g+.053*chips+.048*striae)[:,None]
- return (*h.surface(),dict(tall=1,bind=bind,px=2048,tris=34500,rough=165,dress=plumage,fingers=fingers),paint)
+  # A puckered seam tapering to a hairline at the corner of the mouth.
+  # Raise the two lips unevenly and leave a thin dark furrow between them.
+  t=(y-2.466)*4.97
+  width=.019*fade(abs(t),1.05,.28)*fade(x,-.221,-.29)
+  u=z-1.837+.44*(y-2.5)+.004*np.sin(9*t)+.002*f
+  lip=fade(abs(u),width*1.6+.002,width*.42)*fade(width,0,.006)
+  cut=fade(abs(u+.002*d),.006,.001)*lip
+  col=mix(col,[145,111,93],lip)
+  col=mix(col,[64,39,30],cut)
+  col*= (1+.09*d+.087*f+.069*g+.053*chips+.048*striae)[:,None]
+  return col,200-32*lip,lip*(1.3+.4*np.sign(u)) - 2*cut
+ return (*h.surface(),dict(tall=1,bind=bind,swell=swell,px=2048,tris=34500,rough=165,dress=plumage,fingers=fingers),paint)
 
 def plumage(sheets,level):
  rng=np.random.default_rng(4761)
