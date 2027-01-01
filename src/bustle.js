@@ -12,7 +12,7 @@ import {streetPlan,whereabouts} from '../shared/streetLife.js'
 const DAY=2400
 import * as T from 'three'
 import {hourOf} from '../shared/attend.js'
-import {outfit,household,localDress} from './wardrobe.js'
+import {outfit,household,localDress,streetDress} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
 import {women,glow,strideOf} from './throng.js'
 import {burning} from './flames.js'
@@ -266,6 +266,7 @@ export function* survey(d){
   q.look=localDress(q.as,q.look,household(d,q.door||{x,z},i))
  }
  // A pair sharing the soup bench still need to face the pot. Give
+ streetDress(plan.list)
  // each a stool when either needs room for a tail or folded wings.
  const sitting=plan.list.filter(q=>q.clip==='sit')
  plan.goods=plan.goods.flatMap(g=>{

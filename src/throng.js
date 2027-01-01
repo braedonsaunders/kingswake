@@ -453,7 +453,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(automatic)hat=hatFor(kind,look,worn)
   // Use the same breadth on either side of the handover. The distant
   // suits share one cut per trade, so vary the frame beneath it too.
-  const breadth=size*(1+(look.shape?.[1]||0)*.082)
+  const breadth=size*(1+(look.shape?.[1]||0)*.082+(look.girth||0)*.14)
   const q={kind,look,plainLook:look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   const {height=1,width=1}=peoples[look.people]||{}
   q.height=height;q.width=width

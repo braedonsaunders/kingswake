@@ -24,3 +24,19 @@ test('a hat is as wide as the head it is on',()=>{
  for(const h of heads)if(h.hat)for(const name of rack){const q=block(h.marks,name);assert.ok(q.rx*2>h.marks.wide*.9&&q.rx*2<h.marks.wide*1.5,`${name} on ${h.id}: ${q.rx*2} for ${h.marks.wide}`)}
  for(const sex of ['m','w','c'])assert.ok(usualMarks(sex).wide>.1)
 })
+
+test('neighbours in the same trade have different faces, ages, builds and hats',async()=>{
+ const {streetDress}=await import('../src/wardrobe.js')
+ const group=people=>Array.from({length:48},()=>({as:'clerk',size:1,look:outfit('clerk',rnd,people)}))
+ for(const kind of ['dwarf','elf','orc','human','gral','vesk','krell']){
+  const list=group(kind)
+  streetDress(list)
+  const faces=list.map(q=>q.look.face),hats=list.map(q=>hatFor(q.as,q.look))
+  assert.ok(faces.every((f,i)=>!i||f!==faces[i-1]),kind)
+  assert.ok(new Set(faces.map(f=>heads.find(h=>h.id===f).age)).size>=2,kind)
+  assert.ok(Math.max(...list.map(q=>q.size))-Math.min(...list.map(q=>q.size))>.08)
+  assert.ok(Math.max(...list.map(q=>q.look.girth))-Math.min(...list.map(q=>q.look.girth))>.4)
+  if(['gral','vesk','krell'].includes(kind))assert.ok(hats.every(h=>!h))
+  else assert.ok(new Set(hats.filter(Boolean).map(h=>h.name)).size>=2)
+ }
+})
