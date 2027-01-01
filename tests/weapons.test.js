@@ -62,7 +62,7 @@ test('mail resists shoves only while complete, slows recovery and protects from 
 test('knife rewards the back, axe hooks, maul breaks and the long spear stops a charge',()=>{
  for(const [k,d,properties,loss] of [
   ['knife',1.7,{angle:0},36],['knife',1.7,{},18],['knife',2.2,{},0],
-  ['boardingaxe',2,{guard:true},9],['maul',2,{guard:true},43],['spear',3.6,{wind:800},28]
+  ['boardingaxe',2,{guard:true},9],['waraxe',2,{guard:true},28],['maul',2,{guard:true},43],['spear',3.6,{wind:800},28]
  ]){
   const {p,foe,move,tick,v}=field(k),e=foe(d,properties)
   tick();move('attack');tick(5)
@@ -70,6 +70,12 @@ test('knife rewards the back, axe hooks, maul breaks and the long spear stops a 
   if(k!=='knife')assert.ok(e.open>v.time&&!e.wind,k)
   p.gear[k]=9;assert.ok(edgeFactor(p,k)>1.3)
  }
+})
+test('a sweeping greatsword catches two fighters in front and spares the one behind',()=>{
+ const {foe,move,tick,q}=field('greatsword')
+ const a=foe(2,{x:q.x-.6}),b=foe(2,{x:q.x+.6}),c=foe(-1.8)
+ tick();move('attack');tick(6)
+ assert.deepEqual([a.hp,b.hp,c.hp],[98,98,150])
 })
 test('special arrows spend one, plain never runs out and a bodkin pierces a guard',()=>{
  for(const tool of ['bow','crossbow'])for(const k of ['broadhead','bodkin','firearrow','plain']){

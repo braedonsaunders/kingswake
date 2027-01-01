@@ -316,7 +316,8 @@ function strike(game,cut){
   if(!targets.length&&game.world)emit(game,'surface',{id:p.id,at:point(p,1.48),yaw:p.yaw,pitch:min(-.17,p.pitch),reach:bash?1.6:edgeOf(weapon,p)})
   targets.sort((a,b)=>a.score-b.score)
   const heavy=step===3
-  for(const {e} of targets.slice(0,heavy&&p.skills.fighting>=3&&(!arm||weapon==='maul')?2:1)){
+  const sweep=!bash&&(weapon==='greatsword'&&!heavy||heavy&&p.skills.fighting>=3&&(!arm||weapon==='maul'))
+  for(const {e} of targets.slice(0,sweep?2:1)){
     const spar=e.spar===p.id,counter=(spar?e.exposed:e.open)>w.time
     const behind=weapon==='knife'&&!spar&&dot(e,p,e.beast?-e.yaw:e.angle)<-.42
     const base=Math.round((pointed?27:arm?.damage||(p.gear.steel?46:29))*edgeFactor(p,weapon)*(behind?2:1))
@@ -340,10 +341,11 @@ function strike(game,cut){
       continue
     }
     const blocked=e.guard&&!e.yield&&!e.surrendered&&!e.fled&&!e.leaving&&dot(e,p,e.angle)>.03&&!counter
-    if(blocked&&(weapon==='boardingaxe'||weapon==='maul')){
-      stun(e,w.time,weapon==='maul'?1.5:1.04)
+    if(blocked&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
+      stun(e,w.time,weapon==='maul'?1.5:weapon==='waraxe'?.8:1.04)
       e.open=e.stun
-      impact(game,e,p,weapon==='maul'?damage:9,'break',at,.26)
+      const through=weapon==='maul'?damage:weapon==='waraxe'?Math.round(damage*.6):9
+      impact(game,e,p,through,'break',at,.26)
       continue
     }
     if(blocked&&!heavy){
