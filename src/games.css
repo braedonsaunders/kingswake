@@ -20,3 +20,13 @@
 .game-detail [role=alert]:empty{display:none}
 .game-detail h3{margin:5px 0}
 #menu .action small{display:block;font:500 16px var(--small);color:#fce6bc;max-width:260px;overflow-wrap:anywhere}
+.game-entry{display:flex;flex-direction:column;min-width:0}
+.game-entry .game-card{width:100%;flex:1}
+.game-entry .game-tools{border-top:0;justify-content:space-between}
+.game-entry .game-tools button{font-size:15px;padding:7px 13px}
+.game-list h3{margin-top:20px}
+.game-detail form label{display:block;margin:12px 0}
+.game-detail form button{margin-top:8px}
+.game-detail p{overflow-wrap:anywhere}
+#dialog .game-tools button{width:auto;flex:1}
+#dialog .game-list>.action{margin-bottom:14px}
