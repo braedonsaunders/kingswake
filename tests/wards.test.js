@@ -20,6 +20,14 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
  }
 })
 
+test('the roots on the Lothalen steps keep the eye out of the bark',()=>{
+ const bell=towns.find(d=>d.port.id==='bell')
+ const stair=bell.lots.find(p=>p.type==='tower'&&p.z===-15)
+ assert.ok(bell.blocked(-30810.86,2709.71))
+ const outside=bell.world(stair.x,stair.z+stair.rad*1.27+.4)
+ assert.ok(!bell.blocked(outside.x,outside.z))
+})
+
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
 function streets(d){
  const queue=[[0,4]],seen=new Set(),points=[]

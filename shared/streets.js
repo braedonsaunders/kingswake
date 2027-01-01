@@ -1,5 +1,5 @@
 import {shopPlan,shopPoint,shopRow} from './shops.js'
-import {quarter} from './peoples.js'
+import {founders,quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
@@ -172,8 +172,8 @@ export function survey(chart,port,bare=false){
    for(const f of [-1,1]){plot(x+f*(X-.17),z,.34,d,true);plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)}
    for(const q of hall.solid)plot(x+q.x,z+q.z,q.w,q.d,true,null,0,!!q.round)
   }else if(collision){
-   // A round tower stands on a wider foot than its walls.
-   const foot=type==='tower'?1.15:1
+   // The flared roots of a watch tree reach beyond the stone footing.
+   const foot=type==='tower'?(founders(port)==='elf'?1.27:1.15):1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
    if(options.row)addresses.push({item,block})
   }
