@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {play} from './greatHunts.mjs'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {yearStartFor,yearDays,lakeDay} from '../shared/season.js'
@@ -101,32 +102,7 @@ test('light checks a wight and a shelter ends pursuit',()=>{
 })
 
 test('two swords can finish the ferry fight after a tick of input delay',()=>{
- const {world,crew,w,tick,e,v}=watch(8500,510,2)
- const crossed=new Set()
- for(let i=0;e.hp&&i<760;i++){
-  const actions=[]
-  for(const [j,p] of crew.entries()){
-   const q=p.travel
-   if(!q||p.down||q.swim)continue
-   const c=v.fracture,leave=c&&Math.hypot(q.x-c.x,q.z-c.z)<3.1
-   const d=Math.hypot(e.x-q.x,e.z-q.z)
-   if(leave){
-    crossed.add(c.at)
-    q.z+=.47
-   }else if(d>2.32){
-    q.x+=(e.x-q.x)/d*.34
-    q.z+=(e.z-q.z)/d*.34
-   }
-   q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
-   const guard=e.wind>w.time&&e.wind-w.time<.36&&e.target===p.id
-   actions.push(()=>{
-    p.guard=guard
-    if(!guard&&i%7===j&&d<2.75)world.action(p,{type:'combat',move:'attack'})
-   })
-  }
-  tick()
-  for(const act of actions)act()
- }
+ const {crew,e,cracks:crossed}=play('frostking')
  assert.equal(e.hp,0)
  assert.ok(crossed.size>0)
  assert.ok(crew.every(p=>p.gifts?.winterblood))

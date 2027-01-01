@@ -4,9 +4,11 @@
 
 The local comparison gallery is in `~/.scratch/kingswake-crew/town-shops/shop-doors.md`. Each picture opens at 3840 × 2160. Both passes use High with the camera 67 cm inside the door. The first pass is from `7f7b9395c`. The second uses the same position and angle. The hour changes in some views to catch a gap in the queue. Customers and weather are live. The workshop follows its suppliers’ craft. The person behind the till can come from a different part of town.
 
+The survey predates the [two moves to the fish landings](town-trades.md#fish-landings). The figures below include the larger quay rooms.
+
 ## Room cost
 
-Across the 33 interiors the draw count fell from 356 to 315. At highest detail the triangle total fell from 6,297,513 to 2,881,097. These are sums of isolated rooms. The game opens them as you approach. The same measurement at medium and distant detail went from 2,714,537 to 1,306,244 and from 934,823 to 501,254. The figures exclude the street, customers and keeper. They do not measure frame time.
+Across the 33 interiors the draw count fell from 356 to 315. At highest detail the triangle total fell from 6,297,513 to 2,881,577. These are sums of isolated rooms. The game opens them as you approach. The same measurement at medium and distant detail went from 2,714,537 to 1,306,724 and from 934,823 to 501,734. The figures exclude the street, customers and keeper. They do not measure frame time.
 
 [The budget test](../tests/tradeRooms.test.js) checks each room separately with the till safe and no completed jobs. It counts the indexed triangles of each library object at each detail, plus the room geometry, effects and batches. [The door walk](../tests/tradeDoors.mjs) captures the in-game views.
 
@@ -36,7 +38,7 @@ Martha Weeks (Gral) · 12 → 10 draws · 300,081 → 238,141 triangles
 
 ### Fish & Game · Human workshop
 
-Gilles Bisson (Human) · 11 → 8 draws · 94,376 → 27,476 triangles
+Gilles Bisson (Human) · 11 → 8 draws · 94,376 → 27,792 triangles
 
 ### Stables · Human workshop
 
@@ -170,7 +172,7 @@ Leth Moss (Elf) · 11 → 10 draws · 285,854 → 181,051 triangles
 
 ### Fish & Game · Vesk workshop
 
-Sses Pike (Vesk) · 11 → 10 draws · 69,827 → 29,044 triangles
+Sses Pike (Vesk) · 11 → 10 draws · 69,827 → 29,208 triangles
 
 ## Ashen Spit
 

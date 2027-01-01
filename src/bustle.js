@@ -1,3 +1,5 @@
+import {partOf} from '../shared/voiceParts.js'
+import {racers} from '../shared/youngsters.js'
 import {peoples} from '../shared/peoples.js'
 import {smallTown} from '../shared/smallHours.js'
 import {eveningTown} from '../shared/streetEvening.js'
@@ -188,7 +190,7 @@ export function makeBustle(site,throng,share=1){
     h.held=null
     const {x,z,a,clip,run}=flight,y=d.level(x,z)+(h.who.flat?.18:0)
     const X=d.port.landX+c*x-s*z,Z=d.port.landZ+s*x+c*z
-    if(hypot(x-eye.x,z-eye.z)<18)g.people?.alarm(d.port.id,f,time,X,y,Z,f.her)
+    if(hypot(x-eye.x,z-eye.z)<18)g.people?.alarm(d.port.id,f,time,X,y,Z,f.her,h)
     h.x=h.px=x;h.z=h.pz=z;h.a=a;h.y=y;h.seen=true
     h.who.put(X,y,Z,a-d.yaw,clip==='faint'?h.who.flat?'idle':'crouch':clip==='run'&&f.link?f.link:clip,run,clip==='shout'?'pitchfork':null)
     if(hypot(x-eye.x,z-eye.z)<6){
@@ -236,7 +238,7 @@ export function makeBustle(site,throng,share=1){
    const far=hypot(x-eye.x,z-eye.z);if(far>130){h.who.hide();h.seen=false;continue}
    if(g?.p?.justice?.towns?.[d.port.id]?.murder>time&&far<6){
     const w=d.world(x,z)
-    g.people?.alarm(d.port.id,null,time,w.x,d.level(x,z),w.z,h.voice>=3)
+    g.people?.alarm(d.port.id,null,time,w.x,d.level(x,z),w.z,h.voice>=3,h)
    }
    if(q.kind==='tag'&&!run&&!p.covered){
     h.y=d.level(x,z)
@@ -264,7 +266,8 @@ export function* survey(d){
  const plan=yield* streetPlan(d,{outfit,size,high})
  for(const [i,q] of plan.list.entries()){
   const [x,z]=q.home?.points?.[0]||q.route?.points?.[0]||[q.x||0,q.z||0]
-  q.look=localDress(q.as,q.look,q.people||household(d,q.door||{x,z},i))
+  const child=q.kind==='champ'&&partOf(racers[d.port.id]?.name)
+  q.look=localDress(q.as,q.look,child?child.split('-')[0]:q.people||household(d,q.door||{x,z},i))
  }
  streetDress(plan.list)
  // A pair sharing the soup bench still need to face the pot. Give

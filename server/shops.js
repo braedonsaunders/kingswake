@@ -1,3 +1,4 @@
+import {counterReply} from '../shared/orcCounter.js'
 import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
@@ -61,7 +62,7 @@ export function shopAction(world,p,a){
  const seller=target||s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
  const keeper=seller.key??townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper))
  if(absent(w,keeper))return world.msg('The keeper is away.','',p.id)
- const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:seller.keeper.lines[line],text})
+ const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:counterReply(seller.keeper.name,line)||seller.keeper.lines[line],text})
  if(rob)return holdUp(world,p,town,s,target,keeper,reply)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){

@@ -6,8 +6,22 @@ import {errand} from '../src/errands.js'
 import {fist} from '../src/handy.js'
 import {poses} from '../src/folk.js'
 import {given} from '../src/throng.js'
+import {single,propGeometryView} from '../src/props.js'
 import {toolOf} from '../shared/settle/kit.js'
 import {grips,grasped,upright} from '../src/propGrips.js'
+
+test('a batch borrows the prop buffers and keeps the bounds of its own cut',()=>{
+ for(const name of ['wheelbarrow','hen','goose']){
+  const cut=single(name).children[0].geometry,view=propGeometryView(cut)
+  assert.equal(view.attributes.position,cut.attributes.position)
+  assert.equal(view.index,cut.index)
+  assert.ok(view.boundingSphere?.equals(cut.boundingSphere),name)
+  view.boundingSphere.radius=0
+  view.setDrawRange(0,0)
+  assert.ok(cut.boundingSphere.radius>0)
+  assert.ok(cut.drawRange.count>0)
+ }
+})
 
 // Work in the actor's frame. Faces look along -Z. The player's own left
 // is also -X, even though that hand appears on the right from the front.

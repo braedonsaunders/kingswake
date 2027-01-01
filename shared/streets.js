@@ -789,6 +789,16 @@ export function survey(chart,port,bare=false){
   }
  }
  // Open the shops after the survey. The rest of the town keeps its addresses.
+ // The fishmongers took the quay houses. Survey the two left doors in
+ // their former order so witness keys still refer to the same keepers.
+ if(id==='salt'||id==='tarn'){
+  const outer=addresses.findIndex(a=>a.item.row==='L0'),inner=addresses.findIndex(a=>a.item.row==='L1')
+  const fish=addresses[outer]
+  fish.item.use='shop'
+  if(id==='tarn')addresses[inner].item.use='house'
+  addresses[outer]=addresses[inner]
+  addresses[inner]=fish
+ }
  for(const {item:l,block} of addresses){
   if(!shopRow(port,l.row))continue
   const porch=shopPoint(l,0,l.d/2+1.65)
