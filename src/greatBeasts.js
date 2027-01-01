@@ -1,12 +1,15 @@
+import {byRoad} from '../shared/marches.js'
+import {prisonerPoint} from '../shared/campLife.js'
+import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
-import {gifts,dens,awake} from '../shared/greatBeasts.js'
+import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
 import {bump,PRI} from './streamQueue.js'
 import {beast} from './beasts.js'
 
-const {sin,cos,hypot,atan2,PI}=Math
+const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
  for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
-  for(const k of a.pack?[kind,'wolf']:[kind]){
+  for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k)
    if(!p.ready)bump('beast:'+k,PRI.FIRST)
   }
@@ -44,13 +47,20 @@ function wake(sound){
 }
 
 export function oldBlood(g,send,chart){
- let start,again,held=false,last=0,howl=0
+ let start,again,held=false,last=0,sample=0,chosen
  const point=new Vector3(),trails=new Map()
  function up(){
   if(start==null)return
   if(held)send('blood',{hold:false})
   else if(g.p.blood==='packscent'&&g.mode==='play')send('blood',{howl:true})
   start=null;held=false
+ }
+ function cycle(){
+  const p=g.p,all=Object.keys(gifts).filter(k=>p.gifts?.[k])
+  if(!all.length)return
+  const key=all[(all.indexOf(p.blood)+1)%all.length]
+  if(key!==p.blood)send('blood',{choose:key})
+  return gifts[key].name+' · '+gifts[key].line
  }
  function update(keys){
   const p=g.p,t=g.w.time
@@ -60,12 +70,12 @@ export function oldBlood(g,send,chart){
   else if(g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
   const at=p.gifts?.[p.blood]?.at
   if(at&&at!==last&&t-at<2){wake(g.sound);last=at}
-  for(const o of g.players)if(o.howl>t+64&&o.travel&&o.howl>howl){
-   howl=o.howl;g.sound.emit('wolf',{at:o.travel,rate:.81,v:1.6})
-  }
-  if(!awake(p,'packscent',t)&&!awake(p,'beastward',t)){trails.clear();return}
-  const scent=awake(p,'packscent',t),q=g.walker
-  if(!q)return
+  // Remember the last few seconds even before the hunter raises their head.
+  if(chosen!==p.blood){trails.clear();chosen=p.blood;sample=0}
+  const scent=chosen==='packscent',q=g.walker
+  if(!q||!scent&&!awake(p,'beastward',t)){trails.clear();return}
+  if(t<sample&&sample-t<.3)return
+  sample=t+(p.untilBlood>t?.08:.25)
   function follow(id,at,color,prints){
    if(!at||hypot(at.x-q.x,at.z-q.z)>65)return
    let line=trails.get(id)
@@ -88,17 +98,21 @@ export function oldBlood(g,send,chart){
    for(const e of g.w.province.enemies)if(e.hp>0&&!e.contact&&!e.beast&&!e.surrendered)follow(e.id,e,'#fd8161')
    for(const o of g.players)if(o.id!==p.id&&o.down)follow('fallen'+o.id,o.travel,'#a6ecdf')
    for(const e of Object.values(g.w.province.jobs?.escorts||{}))follow(e.id,e,'#a6ecdf')
-   const goal=g.jobs?.guide()?.target
+   for(const [id,state] of Object.entries(g.w.province.encounters||{})){
+    if(state.spawned&&!state.retired&&!state.freed)follow('camp'+id,prisonerPoint(byRoad.get(id)),'#a6ecdf')
+   }
+   const goal=g.jobs?.guide()?.spot.target
    if(goal?.personKey)follow(goal.personKey,goal,'#a6ecdf')
   }
   for(const [id,l] of trails)if(t-l.steps.at(-1).t>10)trails.delete(id)
  }
  function draw(ctx,camera,text,leader){
   const {p,w}=g,t=w.time,x=innerWidth*.5,y=innerHeight
-  if(leader){
+  const foot=y*.96-min(64,max(38,x*.085))-45
+  if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
-   text(a.name+'   ·   '+line,x,y-58,'#edd9b6',18)
+   const line=a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   if(!p.blood)return
   const age=t-p.gifts[p.blood].at
@@ -113,8 +127,9 @@ export function oldBlood(g,send,chart){
    ctx.restore()
   }
   if(p.untilBlood>t||p.breath<99||held){
-   text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,y-35,'#eec78d',15)
+   text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
+  if(!g.walker||!awake(p,'packscent',t)&&!awake(p,'beastward',t))return
   ctx.save()
   for(const {steps,color} of trails.values()){
    ctx.fillStyle=ctx.shadowColor=ctx.strokeStyle=color;ctx.shadowBlur=6
@@ -135,5 +150,66 @@ export function oldBlood(g,send,chart){
   }
   ctx.restore()
  }
- return {update,up,draw}
+ return {update,up,draw,cycle}
+}
+
+// The former watch on the burnt shore. Each panel falls about its own
+// foot, leaving the ragged stumps in the ash until the timber grows back.
+export function burntWatch(root,chart,palette){
+ let panels
+ const {x,z}=dens.irontusk
+ function raise(){
+  const ground=new Mason()
+  const base=chart.height(x,z),height=(i,j)=>chart.height(x+i,z+j)-base
+  for(let i=0;i<52;i++){
+   const u=7.3*sin(i*82),v=6.6*cos(i*65),a=i*17.51,r=.023+.036*(1+sin(i*13)),l=r*(4+sin(i*63)*2)
+   const marks=[]
+   for(const f of [-1,0,1]){
+    const x=u+f*l*cos(a),z=v+f*l*sin(a)
+    marks.push([x,height(x,z)+r*.46+.058,z])
+   }
+   ground.tube('oak',i%4?0x221f1e:0x706655,marks,t=>t===1?r*.49:r,5)
+  }
+  for(let i=-9;i<9;i++)for(let j=-8;j<8;j++){
+   const d=hypot(i,j)+1.6*sin(i*4+j*9)
+   if(d>8)continue
+   const at=(u,v)=>{
+    const s=u+.22*sin(v*8+u*11),t=v+.21*sin(u*17-v*14)
+    return [s,height(s,t)+.033,t]
+   }
+   ground.face('rock',d>6?0x53483c:0x322c29,at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),.83+.14*sin(i*j))
+  }
+  panels=stakes.map(({x:u,z:v,id},j)=>{
+   const m=new Mason(),y=chart.height(u,v)
+   for(let i=0;i<14;i++){
+    const a=(i-6.5)*.28,b=.054*sin(i*115+j),h=1.54+.21*cos(i*455+j)+.42*sin(i*.31+j*9)
+    const foot=chart.height(u+a,v)-y
+    m.tube('oak',i%3?0x473931:0x342b26,[[a,foot-.065,b],[a,h,b],[a+.084*sin(i*22),h+.26,b-.03]],t=>t===1?.006:.145,7,p=>min(1,.46+p[1]*.32))
+    ground.tube('oak',0x28201c,[[u+a-x,foot+y-base-.18,v-z+b],[u+a-x,foot+y-base+.18+.075*sin(i),v-z+b]],.142,6)
+   }
+   for(const h of [.46,1.1]){
+    m.box('oak',0x604b37,0,h,.178,4,.15,.125)
+    for(const i of [-1.64,-.48,.67,1.63])for(let j=-1;j<=1;j++){
+     const a=i+.038*j
+     m.tube('oak',0x9e835d,[[a-.04,h-.15,.086],[a,h-.07,.254],[a+.035,h+.09,.254],[a+.04,h+.165,.076]],.021,4)
+    }
+   }
+   const group=m.finish(palette)
+   group.position.set(u,y,v)
+   root.add(group)
+   return {group,id}
+  })
+  const ash=ground.finish(palette)
+  ash.position.set(x,base,z);root.add(ash)
+ }
+ return (q,v,now)=>{
+  const near=hypot(q.x-x,q.z-z)<180
+  if(!panels&&near)raise()
+  for(const {group,id} of panels||[]){
+   const at=v.felled[id]
+   const fall=at?min(1,max(0,(now-at+600)*1.7)):0
+   group.visible=near
+   group.rotation.x=fall*fall*1.49
+  }
+ }
 }

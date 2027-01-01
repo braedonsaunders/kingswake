@@ -6,7 +6,7 @@ import {toShip,toWorld} from '../shared/galleyDeck.js'
 import {surrenderSeats} from '../shared/deckPeople.js'
 import {logs} from '../shared/prize.js'
 import {Mason} from './portsMason.js'
-import {model,yard} from './shipwright.js'
+import {buildShip,yard} from './shipwright.js'
 import {hang} from './cordage.js'
 import {ship as shipCompany} from './dress.js'
 import {holdTool} from '../shared/kit.js'
@@ -82,8 +82,8 @@ export function makeBoarders(g,{send,note}){
   if(held&&held.id!==e.id)drop()
   held??={id:e.id}
   held.at={x:e.x,z:e.z,yaw:e.yaw,speed:0}
-  if(!held.foe){held.foe=model({...e},false,g.lamps);g.scene.add(held.foe.root)}
-  if(!held.own){held.own=model({...s},true,g.lamps);held.ownId=s.id;g.scene.add(held.own.root)}
+  if(!held.foe){held.foe=buildShip({...e},false,g.lamps);g.scene.add(held.foe.root)}
+  if(!held.own){held.own=buildShip({...s},true,g.lamps);held.ownId=s.id;g.scene.add(held.own.root)}
   if(!held.gear)rig(e,s)
   return held
  }

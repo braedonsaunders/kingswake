@@ -11,6 +11,8 @@ const {sin,cos,abs,min,floor}=Math
 const {smoothstep,lerp}=T.MathUtils
 const palm=new T.Vector3(),along=new T.Vector3()
 const emptyFolk=[]
+export const staffAngle=rudder=>-.205*rudder
+export const staffGrip=(a,e)=>[.184*e*cos(a)-1.12*sin(a),1.12*cos(a)+.184*e*sin(a)]
 
 // Real players aboard (helmsman and friends), gun carriage recoil, dreadnought
 // sponge/rammer props, and cabin ambience. All NPC sailors come from the one population.
@@ -106,9 +108,9 @@ export function company(root,s,k,deck,detail,wheel){
     helmsman.update(t,walking?1:0,0,false,{tool:'hands'},t)
     if(rail)angleRod(helmsman,who.fishing,t,list.lake?.time)
     else if(!walking)for(const e of sides){
-     const a=clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1
-     const x=cos(a)*.365,y=wheel[1]-floorY-.02+sin(a)*.365
-     hold(helmsman,e,x/size,y/size,-.48/size,-sin(a),cos(a),0)
+     const a=wheel[3]?staffAngle(s.rudder):clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1
+     const [x,v]=wheel[3]?staffGrip(a,e):[cos(a)*.365,sin(a)*.365],y=wheel[1]-floorY-.02+v
+     hold(helmsman,e,x/size,y/size,-.48/size,wheel[3]?cos(a):-sin(a),wheel[3]?sin(a):cos(a),0)
      helmsman.grasp(e,1)
     }
    }

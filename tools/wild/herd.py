@@ -42,7 +42,7 @@ class Hide:
   return v,-n,f.copy()
 
 def sculpt(name):
- pig=name=='pig';goat=name=='goat';ox=name=='ox';horse=name=='horse';cow=name=='cow'
+ pig=name=='pig';goat=name=='goat';horse=name=='horse';cow=name=='cow'
  h=Hide(.006 if pig or goat else .0068 if horse else .009)
  oval,stem=h.oval,h.stem
  # Coordinates of the eyes, muzzle, pelvis, shoulders and feet.
@@ -111,7 +111,7 @@ def sculpt(name):
   for s in (-1,1):
    stem([(.089*s,1.418,.936,.059),(.241*s,1.437,.9,.061),(.363*s,1.487,.929,.012)],.012)
    oval(.241*s,1.445,.959,.086,.032,.034,-.008)
-   L=1 if ox else .42
+   L=.42
    stem([(.103*s,1.441,1.023,.051),((.163+.1*L)*s,1.53,1.036,.038),((.15+.245*L)*s,1.54+.048*L,1.06,.029),((.132+.33*L)*s,1.571+.134*L,1.121,.006)],.012)
    oval(.141*s,1.397,1.101,.057,.027,.081,.017,-.12)
    if cow:
@@ -177,10 +177,8 @@ def sculpt(name):
    dye((y<.085),[58,52,46])
    dye(((y>1.942)&(z<1.072))|((x>.055)&(y>1.295+z*.674+.028*fleck)&(z<.89)),[37,24,19])
    dye((y>2.03)&(z>.88)&(X>.062),[131,81,61])
-  else:
-   dye(True,[155,78,39]);dye((y>1.27)&(z>1.05)&(X<.15),[174,101,57])
-  if ox or cow:
-   dye(y>1.511,[221,203,156]);dye(y>(1.654 if ox else 1.606),[57,42,32])
+  if cow:
+   dye(y>1.511,[221,203,156]);dye(y>1.606,[57,42,32])
    dye((y<.64)&(z<-1),[62,44,32])
   dye(y<r*1.94,[60,49,40])
   y0,z0,a,b=nose

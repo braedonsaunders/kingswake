@@ -70,7 +70,7 @@ import {loadSurfaces} from './surfaces.js'
 import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
-import {model,yard} from './shipwright.js'
+import {buildShip,yard} from './shipwright.js'
 import {Mason} from './portsMason.js'
 import {wreckField,sinkingHulls,fromShore} from './navyEffects.js'
 import {fitKey,windAt,specs} from '../shared/navy.js'
@@ -369,7 +369,7 @@ export async function province(renderer,chart,g,api,ready){
     const drawn=active.has(id)
     active.add(id)
     if(!models.has(id)){
-     const m=model(s,false);m.shipId=s.id
+     const m=buildShip(s,false);m.shipId=s.id
      if(quality==='low')m.root.cullRadius=56
      scene.add(m.root);models.set(id,m)
     }

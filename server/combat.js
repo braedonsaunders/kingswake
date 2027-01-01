@@ -30,6 +30,8 @@ import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
+import {dens} from '../shared/greatBeasts.js'
+import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
@@ -200,7 +202,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
-    if(e.den&&!e.index)n=Math.round(n*(e.call+1.85>game.w.time?1.35:e.open>game.w.time?1:.78))
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time)
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -1141,7 +1143,7 @@ export function tickCombat(game){
       e.pushX*=.42;e.pushZ*=.42
     }
     if(!e.wild||e.post)continue
-    const c=byRoad.get(e.group)||e.testCamp||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
+    const c=byRoad.get(e.group)||e.testCamp||e.handler&&{...dens[e.handler],id:e.group,radius:32,facing:0}||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
     if(c&&(fighters[e.kind]||e.beast)&&(e.sore>game.w.time||players.some(p=>distance(p,c)<70)))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
   }
   remember(game)

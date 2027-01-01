@@ -53,7 +53,7 @@ test('the packets leave the pier to her',()=>{
 })
 // --- Aboard ------------------------------------------------------------------------
 const shipAt=(id,t,w)=>galleyAt(atlas,ships.find(o=>o.id===id),t,w,{})
-function deck({t=30,id='augusta',gold=40,sea=false,...o}={}){
+function deck({sea=false,t=sea?350:30,id='augusta',gold=40,...o}={}){
  const world=new World(),p=world.add('c'.repeat(64),'Rowan'),said=[],seen=[]
  world.w.time=t;p.gold=gold;p.hp=100;p.food=80;Object.assign(p,o)
  const msg=world.msg.bind(world),emit=world.emit.bind(world);world.msg=(a,...r)=>{said.push(a);return msg(a,...r)};world.emit=m=>{seen.push(m);return emit(m)}
@@ -86,12 +86,12 @@ test('walls, rails and long strides are what they are ashore',()=>{
  g.act({type:'expedition',op:'plan',kind:'camp',x:g.p.travel.x,z:g.p.travel.z,r:0});assert.ok(!g.world.w.province.builds.length)
 })
 test('from your own deck to hers in the middle of the lake, and back',()=>{
- const g=deck({t:640,sea:true});g.board();assert.equal(g.p.travel?.deck?.id,'augusta');assert.equal(g.p.gold,35);assert.equal(g.p.ship.tow,'augusta')
+ const g=deck({sea:true});g.board();assert.equal(g.p.travel?.deck?.id,'augusta');assert.equal(g.p.gold,35);assert.equal(g.p.ship.tow,'augusta')
  g.run(30);const s=g.pose();assert.ok(Math.hypot(g.p.ship.x-s.x,g.p.ship.z-s.z)<20,'the line parted')
  g.act({type:'galley',op:'leave',how:'ship'});assert.equal(g.p.travel,null);assert.ok(g.p.ship.active&&!g.p.ship.tow&&!g.p.ship.anchor)
 })
 test('a passenger without a crown is freight as far as the next town',()=>{
- const g=deck({t:640,sea:true,gold:0});g.board();assert.ok(g.p.line.stow);g.run(g.pose().eta+10);assert.equal(g.p.travel.deck,undefined);assert.ok(g.p.district)
+ const g=deck({sea:true,gold:0});g.board();assert.ok(g.p.line.stow);g.run(g.pose().eta+10);assert.equal(g.p.travel.deck,undefined);assert.ok(g.p.district)
 })
 test('wave and she stops; go over the side and she stops for that too',()=>{
  const g=deck({t:300,sea:true});g.act({type:'galley',op:'hail',id:'augusta'});g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.equal(g.ops()[0],'hove')
@@ -114,7 +114,7 @@ test('there is room to walk round to the foot of both the big stairs, and up the
  }
 })
 test('the box opens to the day’s three numbers while the purser is out, and he is not out for long',()=>{
- const g=deck({t:640,sea:true});g.board();const id='augusta',at=()=>Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9}),open=code=>g.act({type:'galley',op:'box',code})
+ const g=deck({sea:true});g.board();const id='augusta',at=()=>Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9}),open=code=>g.act({type:'galley',op:'box',code})
  at();while(!purser(id,g.world.w.time).in)g.run(1);open(numbers(id,g.world.w.time));assert.ok(g.ops().includes('seen'));assert.equal(g.p.gold,35)
  while(purser(id,g.world.w.time).in||purser(id,g.world.w.time).near)g.run(1)
  at();const code=numbers(id,g.world.w.time);open([...code.slice(0,2),code[2]%9+1]);{const m=g.seen.filter(m=>m.type==='galley').at(-1);assert.equal(m.right,2,JSON.stringify(m))};for(const junk of [null,[1,2],['1',2,3],[1.5,2,3],[[],[],[]]])open(junk)
@@ -123,17 +123,17 @@ test('the box opens to the day’s three numbers while the purser is out, and he
  assert.ok(g.ops().includes('alarm'));assert.ok(g.world.w.province.enemies.some(e=>e.deck?.id===id)||g.p.travel&&!g.p.travel.deck)
 })
 test('three wrong guesses ring the bell',()=>{
- const g=deck({t:640,sea:true});g.board();while(purser('augusta',g.world.w.time).in||purser('augusta',g.world.w.time).near)g.run(1)
+ const g=deck({sea:true});g.board();while(purser('augusta',g.world.w.time).in||purser('augusta',g.world.w.time).near)g.run(1)
  Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9});const c=numbers('augusta',g.world.w.time).map(v=>v%9+1);for(let i=0;i<3;i++)g.act({type:'galley',op:'box',code:c})
  assert.equal(g.world.w.province.enemies.filter(e=>e.deck).length,3)
 })
 test('guards come to you by the stairs and through the doors, and they can be beaten',()=>{
  for(const [x,z,y] of [[2,-16.6,1.9],[0,8,4.72],[4.3,0,4.72],[2.2,-2,7.5],[-2.45,-6.6,1.9],[0,20.9,1.9]]){
-  const g=deck({t:640,sea:true});g.board();const f=standing(x,z,y+.2);assert.ok(f&&free(x,z,f[0]),`${x} ${z} ${y}`);Object.assign(g.p.travel.deck,{x,z,y:f[0]});g.p.tool='sword';g.run(7);assert.ok(g.ops().includes('steel')&&g.ops().includes('alarm'))
+  const g=deck({sea:true});g.board();const f=standing(x,z,y+.2);assert.ok(f&&free(x,z,f[0]),`${x} ${z} ${y}`);Object.assign(g.p.travel.deck,{x,z,y:f[0]});g.p.tool='sword';g.run(7);assert.ok(g.ops().includes('steel')&&g.ops().includes('alarm'))
   let best=99;for(let i=0;i<300&&g.p.travel.deck;i++){g.p.hp=100;g.world.tick();const list=g.world.w.province.enemies;for(const e of list){assert.ok(standing(e.deck.x,e.deck.z,e.deck.y+.1),'off the ship');best=Math.min(best,Math.hypot(e.deck.x-g.p.travel.deck.x,e.deck.z-g.p.travel.deck.z)+Math.abs(e.deck.y-g.p.travel.deck.y))}}
   assert.ok(best<2.6,`nobody reached ${x} ${z} ${y}: ${best}`)
  }
- const g=deck({t:640,sea:true});g.board();Object.assign(g.p.travel.deck,{x:2,z:-16.6});g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick();assert.ok(!g.world.w.province.enemies.length)
+ const g=deck({sea:true});g.board();Object.assign(g.p.travel.deck,{x:2,z:-16.6});g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick();assert.ok(!g.world.w.province.enemies.length)
  const before=g.p.gold;Object.assign(g.p.travel.deck,{x:-2.45,z:-6.6,y:1.9});g.act({type:'galley',op:'box',force:true});assert.ok(g.p.gold>before)
  // A passenger is robbed where they have run to, not where they used to sit.
  g.run(8);const id=g.p.travel.deck.id,b=g.world.w.province.galley[id],now=g.world.w.time,list=roster(id,poseOf(g.world,id),now),at=e=>whereabouts(id,e,b.fear,now)||spot(e.place)
@@ -160,22 +160,22 @@ test('passengers run, duck and put their hands up on boards that are there, and 
  assert.ok(ran>400);for(const k of ['run','crouch','huddle','surrender','shout'])assert.ok(kinds.has(k),k)
 })
 test('whoever has the ship tells the master when she sails',()=>{
- const g=deck({t:640,sea:true});g.board();const id=g.p.travel.deck.id;g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick()
+ const g=deck({sea:true});g.board();const id=g.p.travel.deck.id;g.p.tool='sword';g.run(7);for(const e of g.world.w.province.enemies)e.hp=0;g.world.tick()
  const b=g.world.w.province.galley[id];Object.assign(g.p.travel.deck,{x:0,z:8.4,y:7.5});g.run(60)
  g.act({type:'galley',op:'order'});assert.ok(b.until-g.world.w.time>170&&b.alarm.until-g.world.w.time>170);assert.ok(stopped(b,g.world.w.time))
  g.act({type:'galley',op:'order',go:true});g.run(3);assert.ok(!b.alarm&&!stopped(b,g.world.w.time));assert.ok(g.ops().includes('calm'));assert.equal(g.p.ship.tow,id)
 })
 test('beaten passengers are put down at the next town, without the money',()=>{
- const g=deck({t:640,sea:true});g.board();g.p.line.last=30;g.p.gold=50;g.p.tool='sword';g.run(1);g.world.marches.rescue(g.p.travel)
+ const g=deck({sea:true});g.board();g.p.line.last=30;g.p.gold=50;g.p.tool='sword';g.run(1);g.world.marches.rescue(g.p.travel)
  assert.ok(!g.p.travel.deck);assert.ok(g.p.district);assert.equal(g.p.gold,20);assert.equal(g.p.tool,'hands');assert.ok(!g.p.ship.tow)
 })
 test('a shot across the bow stops her, and a hit is a crime',()=>{
- const g=deck({t:640,sea:true}),s=g.pose(),q=toWorld(s,0,-60);shotAt(g.world,g.p.ship,q.x,q.z);g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(!g.p.justice?.level)
- g.close();g.board();assert.ok(g.ops().includes('alarm'));const h=deck({t:640,sea:true}),r=h.pose();shotAt(h.world,h.p.ship,r.x,r.z);assert.equal(h.p.justice.level,1)
+ const g=deck({sea:true}),s=g.pose(),q=toWorld(s,0,-60);shotAt(g.world,g.p.ship,q.x,q.z);g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(!g.p.justice?.level)
+ g.close();g.board();assert.ok(g.ops().includes('alarm'));const h=deck({sea:true}),r=h.pose();shotAt(h.world,h.p.ship,r.x,r.z);assert.equal(h.p.justice.level,1)
  shotAt(h.world,{id:-4},r.x,r.z);shotAt(h.world,null,r.x,r.z)
 })
 test('enough of a broadside and her wheel is gone, a good deal more and she gives in',()=>{
- const g=deck({t:640,sea:true}),ball=(n,dmg=22)=>{for(let i=0;i<n;i++){const s=g.pose(),q=toWorld(s,-6,0);assert.ok(struckGalley(g.world,g.p.ship,{...q,alt:3,dmg,id:g.p.id}));g.run(.2)}}
+ const g=deck({sea:true}),ball=(n,dmg=22)=>{for(let i=0;i<n;i++){const s=g.pose(),q=toWorld(s,-6,0);assert.ok(struckGalley(g.world,g.p.ship,{...q,alt:3,dmg,id:g.p.id}));g.run(.2)}}
  const page=()=>g.world.w.province.galley.augusta
  ball(5);assert.ok(!page().wheel);ball(1);assert.ok(page().wheel>g.world.w.time);assert.ok(!page().white);assert.ok(g.ops().includes('wheel'))
  g.run(30);assert.ok(Math.abs(g.pose().speed)<.01);ball(9);assert.ok(page().white>g.world.w.time);assert.equal(g.p.justice.level,2)
@@ -185,7 +185,7 @@ test('enough of a broadside and her wheel is gone, a good deal more and she give
  g.run(200);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(g.world.w.province.galley.augusta.sent)
 })
 test('the Line sends somebody after whoever did it, once they are back at their own helm',()=>{
- const g=deck({t:640,sea:true});Object.assign(g.p.ship,{ambush:1e9});const s=g.pose(),q=toWorld(s,-6,0);struckGalley(g.world,g.p.ship,{...q,alt:3,dmg:22,id:g.p.id})
+ const g=deck({sea:true});Object.assign(g.p.ship,{ambush:1e9});const s=g.pose(),q=toWorld(s,-6,0);struckGalley(g.world,g.p.ship,{...q,alt:3,dmg:22,id:g.p.id})
  const cutter=()=>g.world.w.fleet.enemies.find(e=>e.name==='The Long Account');g.run(60);assert.ok(!cutter());g.run(40);assert.ok(cutter(),'the cutter comes')
  assert.ok(!g.world.w.province.galley.augusta?.sent)
 })
@@ -252,7 +252,7 @@ test('A slanting stick crosses both landings of every flight at walking pace',()
 test('After a robbery the master takes every size of tow to the next landing even with the sword still out',async()=>{
  const {alarm,tickGalleys}=await import('../server/galleys.js'),{hulls,specs}=await import('../shared/navy.js')
  const id='augusta'
- for(const t of [640,2600,5100]){
+ for(const t of [350,2600,5100]){
   const g=deck({t,sea:true}),{world,p}=g,w=world.w
   assert.ok(!g.pose().port)
   for(const key of Object.keys(hulls)){

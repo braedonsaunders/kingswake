@@ -148,7 +148,9 @@ test('shots work from galley deck to shore, into moored ship decks, and leave no
  // 2. Person standing on a moored player ship can be shot over the bulwark from shore, while a hull shot stops on the hull.
  // The default port watch stands between this ray and the deckhand.
  b.ship.crew=0
- b.ship.active=false;b.ship.hull='swift';b.ship.x=shoreSpot.x+16;b.ship.z=shoreSpot.z;b.ship.yaw=0;b.ship.hp=155
+ // Look across the pier. Due east can put the target inside the galley.
+ const D=s.head.D
+ Object.assign(b.ship,D.world(16.6,s.head.front-3),{active:false,hull:'swift',yaw:D.yaw,hp:155})
  p.travel={x:shoreSpot.x,y:shoreY,z:shoreSpot.z,yaw:0,pitch:0,steps:0,swim:false,depth:0}
  const onMoored={id:++w.w.serial,hp:80,kind:'bandit',name:'Deckhand',wild:true,x:b.ship.x,y:1.35,z:b.ship.z,angle:0,walk:0,stun:900,next:900,wind:0,beat:0}
  w.w.province.enemies.push(onMoored)
@@ -157,7 +159,7 @@ test('shots work from galley deck to shore, into moored ship decks, and leave no
  assert.equal(r2?.what,'b','shot from pier hits visible target on moored ship deck')
  assert.ok(onMoored.hp<80)
  const hullHitPt=boatTrace(w,p,eye,{x:b.ship.x,y:.6,z:b.ship.z})
- assert.ok(hullHitPt&&hullHitPt.s.type==='moored'&&abs(hullHitPt.x-(b.ship.x-2.1))<=.3,'hull shot stops on moored ship drawn hull')
+ assert.ok(hullHitPt&&hullHitPt.s.type==='moored'&&abs(hypot(hullHitPt.x-b.ship.x,hullHitPt.z-b.ship.z)-2.1)<=.3,'hull shot stops on moored ship drawn hull')
 
  // 3. After the galley leaves her berth, the old berth has no invisible wall.
  w.w.time=t+120

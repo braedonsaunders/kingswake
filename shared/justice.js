@@ -116,7 +116,7 @@ export const watchCalls={
  ],
  fallen:[
   'One of ours is down!','Get a hand under that head!','Quick, a surgeon!','Stay with me, old friend.',
-  'Who’s got a clean rag?','Make room for the fallen!','Carry them out of reach!','Oh God, we’ve lost another.',
+  'Who’s got a clean rag?','Make room for the fallen!','Carry them out of reach!','Oh no, we’ve lost another.',
   'Take that belt off. Bind it tight!','Somebody get a blanket!','Keep them off our wounded!','Call to the infirmary!'
  ],
  help:[

@@ -41,7 +41,7 @@ export const cast={
    trouble:[],
    about:['My people will tell you that we have always been here. It isn’t so. We came down the lake in nine boats, and everybody was sick, and somebody said: if I have to get back into that boat I shall lie down under this tree and die. That was my aunt. She’s still under it. She’s very well, thank you, she comes in for supper.','There’s hardly earth enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put one root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
   market:{name:'Tansy Wenlow',title:'Raft measurer',look:'crop silver 1 cap',lines:{
-   hello:['Hester Wick. I measure rafts. And people, a little.'],
+   hello:['Tansy Wenlow. I measure rafts. And people, a little.'],
    again:['Stand against that log a moment. Hm. You’d make eleven good shingles.','My eyes are gone for faces. For a warped plank I could spot you from across the bay.','Everything floats, love. It’s only a matter of how long, and whether you’re under it.'],
    evening:['I count the raft again before bed. It’s never changed yet. The year I don’t look, it will.'],
    rain:['Wet logs weigh double and the buyers know it. So today I’m deaf.'],
@@ -50,7 +50,7 @@ export const cast={
    trouble:[],
    about:['My people will tell you that we have always been here. It isn’t so. We came down the lake in nine boats, and everybody was sick, and somebody said: if I have to get back into that boat I shall lie down under this tree and die. That was my aunt. She’s still under it. She’s very well, thank you, she comes in for supper.','There’s hardly earth enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put one root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
   local:{name:'Sorrel Dellane',title:'Maul maker',look:'braid black 2 bare',lines:{
-   hello:['Dory. I’d shake your hand but it’s all glue.'],
+   hello:['Sorrel. I’d shake your hand but it’s all glue.'],
    again:['Here, feel the balance on that. No, let the head do the work. There. Now you’ve been taught by the best.','I’ve made two hundred mauls and they all have names. The one you’re leaning on is Gerald.','Somebody asked me for a quiet one. A quiet hammer. I’ve been awake three nights thinking about it.'],
    evening:['Late to be swinging anything. Come and sit. You can hear the acorns come down on the roof, that’s the town clock.'],
    rain:['Bring it in out of the wet, whatever it is. A handle remembers rain for a year.'],
@@ -255,7 +255,7 @@ export const cast={
   local:{name:'Adel March',title:'Pickler',look:'braid dark 0 cap',lines:{
    hello:['Smell that? No? Then it’s ready.'],
    again:['Close your eyes, open your mouth. Good, eh? It’s a turnip. It used to be a turnip.','You can pickle anything that holds still. I did a boot for a bet. Won, too. He had seconds.','I can tell it’s you by the walk. The rest of them come round the corner nose first.'],
-   evening:['I do the last stir at midnight, when it’s cool. You can hear them all fizzing. Like a church full of whispering.'],
+   evening:['I do the last stir at midnight, when it’s cool. You can hear them all fizzing. Like a hall full of whispering.'],
    rain:['Rain gets in the crocks and they go cloudy. Then I have to eat them. It’s a hard life. Fetch a fork.'],
    winter:[],
    known:['You’re back! Try this. Don’t ask.'],
@@ -314,7 +314,7 @@ export const cast={
    hello:['Still, now. She’s looking at you.'],
    again:['She’s looking at your buttons. Don’t be flattered. She looks at mice the same way.','You never own one. You stand very still and hope to be thought of as a branch.','Three words: Glove. Meat. Patience. I’ve plenty of the first two.'],
    evening:['Hooded and asleep, all but one. She likes to be told about the day. So it’s you, tonight. Go on, I’ll pass it to her.'],
-   rain:['They sulk in the wet. Look at that. Like a wet bishop.'],
+   rain:['They sulk in the wet. Look at that. Like a wet judge.'],
    winter:[],
    known:['She remembers you. I can tell by the foot.'],
    trouble:[],
