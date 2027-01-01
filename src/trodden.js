@@ -2,6 +2,8 @@ import {texture,uniform} from 'three/tsl'
 // Ground that people live on. One soft map of where it has been walked bare,
 // a metre to the texel, read by the earth itself and by whatever grows there.
 import * as T from 'three'
+import {cartBend} from './roads.js'
+import {track} from '../shared/roads.js'
 import {feet} from '../shared/holds.js'
 import {roleOf} from '../shared/works.js'
 import {size} from '../shared/rules.js'
@@ -45,9 +47,16 @@ export function wearTown(d){
  const key=d?.lanes.length?'town:'+d.port.id:''
  if(owner==='hold'||owner===key)return
  if(!key){if(!owner.startsWith('farm'))overgrow();return}
- const homes=d.lots.filter(l=>l.use==='outskirts'),x=homes.map(l=>l.x),z=homes.map(l=>l.z),low=[min(...x),min(...z)],high=[max(...x),max(...z)]
- const c=d.world((low[0]+high[0])/2,(low[1]+high[1])/2),s=max(1,(max(high[0]-low[0],high[1]-low[1])*1.12+44)/W)
- home={x:Math.round(c.x),z:Math.round(c.z),s};owner=key;data.fill(0)
+ const homes=d.lots.filter(l=>l.use==='outskirts')
+ // The texture is aligned with the lake. Bounds taken along the streets
+ // clip the outer rows in towns whose quays run on a diagonal.
+ const extents=homes.map(l=>d.world(l.x,l.z))
+ for(const p of d.decks)if(p.type==='trail')extents.push(d.world(p.x,p.back))
+ for(const [x,z,u,v] of d.lanes)extents.push(d.world(x,z),d.world(u,v))
+ const x=extents.map(o=>o.x),z=extents.map(o=>o.z)
+ const c={x:(min(...x)+max(...x))/2,z:(min(...z)+max(...z))/2}
+ const s=max(.55,(max(max(...x)-min(...x),max(...z)-min(...z))+36)/W)
+ home={x:Math.round(c.x),z:Math.round(c.z),s,town:d};owner=key;data.fill(0)
  const spot=(X,Z,r,v,fade=1.5)=>{
   const u=(X-home.x)/s+R,w=(Z-home.z)/s+R,n=Math.ceil((r+fade)/s)+1
   for(let j=floor(w)-n;j<=floor(w)+n;j++)for(let i=floor(u)-n;i<=floor(u)+n;i++){
@@ -56,11 +65,35 @@ export function wearTown(d){
   }
  }
  for(const [ax,az,bx,bz] of d.lanes){const l=hypot(bx-ax,bz-az),n=Math.ceil(l/.8)
-  for(let i=0;i<=n;i++){const t=i/n,o=.55*Math.sin(t*l*.31+ax)*min(1,t*4,(1-t)*4),p=d.world(ax+(bx-ax)*t+(bz-az)/l*o,az+(bz-az)*t-(bx-ax)/l*o);spot(p.x,p.z,.75,.93)}}
+  for(let i=0;i<=n;i++){const t=i/n,o=.55*Math.sin(t*l*.31+ax)*min(1,t*4,(1-t)*4),p=d.world(ax+(bx-ax)*t+(bz-az)/l*o,az+(bz-az)*t-(bx-ax)/l*o);spot(p.x,p.z,.38+.15*Math.cos(i*.33+az),1,1.37+s*.34)}}
+ // Stray feet wear the ground as they cut in from either side of
+ // the last tread. Thin patches run along the base of each kerb.
+ for(const p of d.decks)if(p.type==='trail'&&!p.cross){
+  for(let i=0;i<9;i++){
+   const u=d.world(p.x+.24*Math.sin(i*.7),p.back-i*.59)
+   spot(u.x,u.z,1.12-i*.107,.92-i*.071,1.88)
+  }
+  for(const f of [-1,1])for(let i=0;i<p.d;i++){
+   const t=i*.97+p.x
+   const q=d.world(p.x+f*(p.w/2+.41+.46*Math.sin(t)),p.back+i)
+   spot(q.x,q.z,.46,.66+.22*Math.cos(t*1.11),1.83)
+   if(i%4===0){
+    const w=d.world(p.x+f*(p.w/2+1.58+.61*Math.cos(t)),p.back+i)
+    spot(w.x,w.z,.4,.67,1.66)
+   }
+  }
+ }
  for(const l of homes){
   const ca=Math.cos(l.a),sa=Math.sin(l.a),at=(u,v)=>d.world(l.x+ca*u+sa*v,l.z-sa*u+ca*v),a=l.w/2,e=l.d/2
-  for(let u=-a;u<=a+.01;u+=a/4){let p=at(u,e+.5);spot(p.x,p.z,.7,.96,2.1);p=at(u,-e-.1);spot(p.x,p.z,.2,.72,1.2)}
-  for(let v=-e;v<=e+.01;v+=e/4)for(const f of [-1,1]){const p=at(f*(a+.2),v);spot(p.x,p.z,.3,.82,1.5)}
+  // The door opens onto the lane, while the corners and the back
+  // are softer, broken by feet fetching washing, wood and water.
+  for(const v of [.38,1.02,1.52]){const q=at(0,e+v);spot(q.x,q.z,.69,1,1.23)}
+  for(let u=-a;u<=a+.01;u+=a/4){
+   const k=Math.sin(l.x+u*1.53)
+   let p=at(u,e+.52);spot(p.x,p.z,.31,.69+.15*k,1.62+k*.34)
+   p=at(u,-e-.1);spot(p.x,p.z,.2,.48-.19*k,1.78)
+  }
+  for(let v=-e;v<=e+.01;v+=e/4)for(const f of [-1,1]){const p=at(f*(a+.2),v);spot(p.x,p.z,.17,.63+.18*Math.sin(l.z+v*1.71),1.68)}
  }
  trodden.treadAt.value.set(home.x,home.z,1/(W*s),1);map.needsUpdate=true;index()
 }
@@ -97,4 +130,43 @@ export function trod(local,base){
  const x=phase(local.x,base.x,.83).add(phase(local.y,base.y,.31).sin().mul(1.7)).sin()
  const y=phase(local.y,base.y,.97).add(phase(local.x,base.x,.43).sin().mul(1.3)).cos()
  return at.w.lessThan(.5).or(edge.greaterThan(.496)).or(b.lessThan(.01)).select(0,b.sub(x.add(y).mul(.11)))
+}
+
+// At the edge of a path the same fescue as in the fields grows through
+// the taller planting. Only ask for blades within a few paces of the eye.
+// Sample the worn map first so the cost falls away in the paved centre.
+export function grassByPath(x,z,range,tuft,excluded){
+ const d=home?.town
+ if(!d||range<=0)return
+ const r=min(range,11),step=.66
+ // A clipped crown between the wheels, taller grass on the shoulders.
+ if(d.port.id==='lamp')for(const q of cartBend(x,z,r)){
+  for(let i=.23;i<q.length;i+=.43){
+   const angle=7*Math.sin(i*4.1+q.x)
+   for(const f of [-1,0,1]){
+    const offset=f*(q.r+.25)+.084*Math.sin(angle)
+    const X=q.x+i*q.c+offset*q.t,Z=q.z+i*q.t-offset*q.c
+    const dist=(X-x)**2+(Z-z)**2
+    if(dist>=r*r||excluded({x:X,z:Z}))continue
+    const p=d.local(X,Z)
+    if(d.paved(p.x,p.z)||d.blocked(X,Z))continue
+    const h=(f?.42:.24)*(.94+.26*Math.sin(angle+f))*smooth((1-dist/(r*r))*1.9)
+    if(h>.067)tuft(X,d.height(p.x,p.z),Z,h,dist,3,angle,excluded)
+   }
+  }
+ }
+ for(let i=floor((x-r)/step);i*step<x+r;i++)for(let j=floor((z-r)/step);j*step<z+r;j++){
+  const angle=9*Math.sin(i*15.17+j*1.43)
+  const X=i*step+.27*Math.cos(angle),Z=j*step+.27*Math.sin(angle)
+  const dist=(X-x)**2+(Z-z)**2
+  if(dist>r*r)continue
+  const wear=bareAt(X,Z)
+  if(wear<.032||wear>patchy(X,Z)+.035)continue
+  const p=d.local(X,Z)
+  if(d.paved(p.x,p.z)||d.blocked(X,Z)||track(X,Z,.51)||excluded({x:X,z:Z}))continue
+  const y=d.height(p.x,p.z)
+  if(y<.55)continue
+  const h=(.49+.13*Math.sin(angle*2))*(1-wear)*smooth((1-dist/(r*r))*1.9)
+  if(h>.067)tuft(X,y,Z,h,dist,3,angle,excluded)
+ }
 }
