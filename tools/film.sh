@@ -4,13 +4,13 @@
 set -e
 cd ${0:A:h}/..
 F=${1:-$HOME/.scratch/tmp/kingswake/film}
-shots=(bay mast quay galley) long=(14 11 11 10.5) d=2
+shots=(elves keel orcs reeds) long=(12 13 12 12) d=2
 # A little contrast and colour on top of what the game drew, as on the still.
 grade="curves=all='0/0 0.05/0.005 0.25/0.2 0.5/0.535 0.75/0.835 0.91/1 1/1',eq=saturation=1.12"
 in=() graph="" ; n=${#shots}
 for i in {1..$n};do in+=(-ss 0.7 -t $long[$i] -i $F/$shots[$i].webm);graph+="[$((i-1)):v]fps=30,scale=1920:1080:flags=lanczos,$grade,format=yuv420p,setpts=PTS-STARTPTS,settb=1/30[s$i];";done
 # The last shot melts into the first one, so that it never ends: the film starts
-# d seconds into the bay, and what was cut off comes back at the end.
+# d seconds into the first shot, and what was cut off comes back at the end.
 graph+="[s1]split[a][b];[a]trim=$d,setpts=PTS-STARTPTS[x1];[b]trim=0:$d,setpts=PTS-STARTPTS[e];"
 at=$((long[1]-d))
 for i in {2..$n};do graph+="[x$((i-1))][s$i]xfade=transition=fade:duration=$d:offset=$((at-d))[x$i];";at=$((at+long[i]-d));done

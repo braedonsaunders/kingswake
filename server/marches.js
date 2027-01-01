@@ -73,7 +73,8 @@ export function initMarches(world){
    if(e.boss&&!e.yield&&!e.leaving&&e.hp<=0){e.hp=1;e.yield=true;e.guard=false;e.wind=0;e.act='surrender'}
    if(e.hp<=0&&!e.testing){
     if(e.handler)w.province.taken[e.group]=w.time+2400
-    leaveLoot(world,e)
+    if(e.flight||e.shadow)e.y=atlas.water(e.x,e.z)?-.01:atlas.height(e.x,e.z)
+    leaveLoot(world,e,e.taken?{[e.taken]:1}:undefined)
     if(!q.ally)for(const id of new Set([q.id,...hitBy(e)])){const o=world.active.get(id);if(o)o.skills.fighting++}
     onJobClearKill(world,q,e)
    }

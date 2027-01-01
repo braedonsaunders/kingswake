@@ -1,14 +1,25 @@
+import {pinions} from './pinions.js'
 import {Tailor,unfold} from './tailor.js'
 // The tailor's own room, so that nobody has to stand still while he sews.
 let body,hashes={}
 const urlOf=p=>hashes[p]?`/v/${hashes[p]}${p}`:p
 const cut=new Map(),load=u=>{let p=cut.get(u);if(!p){p=fetch(urlOf('/folk/'+u)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return unfold(r)});cut.set(u,p);p.catch(()=>cut.delete(u))}return p}
-export async function sew({sex,people,shape,wear,head,hairStyle,beard,crowd},order){
+export async function sew({sex,pinions:flies,people,shape,wear,head,hairStyle,beard,crowd},order){
  body??=load('body.bin').then(b=>new Tailor(b))
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==head?hairStyle:null
  const [t,h,hh,...w]=await Promise.all([body,head?load('heads/'+head+'.bin'):null,donor?load('heads/'+donor+'.bin'):null,...wear.map(async([n,no,meta])=>({...await load('wear/'+n+'.bin'),no,meta}))])
  if(order)await turn(order)
- return t.make({sex,people,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
+ let fans
+ if(flies){
+  const i=w.findIndex(g=>g.id==='folded')
+  if(i>=0){
+   const cut=pinions(w[i],await load('wear/spread.bin'))
+   w[i]=cut.body;fans=cut.fans
+  }
+ }
+ const result=t.make({sex,people,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
+ if(fans)result.marks.fans=fans
+ return result
 }
 // Let the patterns download together, but leave a turn between cuts so
 // a request from the mirror or the pier can overtake the rest of town.

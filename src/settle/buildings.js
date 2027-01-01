@@ -120,7 +120,7 @@ export function croft(root,b,y,place,kit){
  const set=builders(place.race),l=set.livery({port:place,level:0})
  const seed=buildSeed(b),ruin=b.ruin||0,front=sp.canvas||gableFront(b,sp)
  const p={...sp,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
-  wood:({dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
+  wood:({krell:0xb7ab97,dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
  if(sp.tower||sp.pavilion){
   const deck=sp.tower?h:.45,top=sp.tower?h+2.5:h,e=sp.tower?.2:.25
@@ -138,7 +138,8 @@ export function croft(root,b,y,place,kit){
   return
  }
  if(sp.canvas)p.col=p.race==='human'?(seed%2?0xb19975:0xc7b28d):fittings(place.race).cloth
- m.box(kit?'rock':'oak',ruin>.32?0x38302e:l.rock,0,-1.48,porch/2,w,1.45,d+porch)
+ if(set.ledge&&!ruin)set.ledge(m,p,kit)
+ else m.box(kit?'rock':'oak',ruin>.32?0x38302e:l.rock,0,-1.48,porch/2,w,1.45,d+porch)
  if(kit){
   const n=ceil(w/.35)
   for(let i=0;i<n;i++)m.box('oak',ruin>.31?i%4?coal:0x433b39:p.wood,(i+.5)*w/n-w/2,-.14,porch/2,w/n-.006,.14,d+porch,.76)
@@ -159,6 +160,7 @@ export function croft(root,b,y,place,kit){
    a.facets('rock',coal,0,q.h,0,.47,.16,.42,8)
    if(!ruin)kit.chimneys.push({buildingId:b.id,always:b.soup,x:a.x,y:a.y+q.h,z:a.z})
   }else if(q.anvil)anvil(a)
+  else if(set.infill&&kit&&!ruin&&!q.post)set.infill(a,p,q)
   else wall(a,p,q)
  }
  if(sp.canvas){

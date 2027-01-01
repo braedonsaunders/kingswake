@@ -874,7 +874,7 @@ function raising(){
 let oiled=-1e9
 function select(k){
  if(g.waking)return
- if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
+ if(g.skiffs?.mine(k))return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
  const kit=k==='miner'
  if(kit)k='shovel'
