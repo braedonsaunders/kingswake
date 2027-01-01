@@ -258,9 +258,9 @@ export default [
  kind:"Bush tinker block",
  on:"bush",
  name:"The Wagon Iron Anvil",
- x:-21262.76,
- z:-15629.29,
- yaw:1.58275,
+ x:-20202.73,
+ z:-16012.28,
+ yaw:3.12308,
  r:22,
  text:"A four-foot length of cast-off steel rail sits spiked atop a broad tamarack block in a northern clearing, beside a small coal hearth worn bright by travelling smiths.",
  sight:[

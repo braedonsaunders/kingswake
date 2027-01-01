@@ -1212,9 +1212,9 @@ export default [
  kind:"Roadside spring",
  on:"road",
  name:"Granite Trough Spring",
- x:-26450.63,
- z:-2029.7,
- yaw:3.10652,
+ x:-28698.56,
+ z:-2936.97,
+ yaw:1.5946,
  r:15,
  text:"A clear cold spring bubbling out of a pink granite seam and piped along a split cedar spout into a hollowed horse trough beside the Veilwater road.",
  props:[

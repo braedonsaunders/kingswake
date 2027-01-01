@@ -268,9 +268,9 @@ export default [
  kind:"Parked timber sleigh",
  on:"bush",
  name:"Winter Sleigh Runners",
- x:19036.33,
- z:-17286.34,
- yaw:-2.98826,
+ x:15413.25,
+ z:-19690.76,
+ yaw:2.96761,
  r:15,
  text:"A pair of nine-foot iron-shod winter logging runners propped off the damp moss on birch skids, oiled and waiting patiently for December snow.",
  props:[

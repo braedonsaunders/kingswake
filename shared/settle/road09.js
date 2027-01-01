@@ -481,9 +481,9 @@ export default [
  kind:"Mortar barrow",
  on:"road",
  name:"Frozen Wheelbarrow",
- x:1660.44,
- z:-8905.58,
- yaw:-1.52321,
+ x:1367.11,
+ z:-8888.7,
+ yaw:0.15183,
  r:15,
  text:"A contractor’s wooden wheelbarrow brimming with rock-hard Portland mortar and a bricklayer’s trowel set upright like a sword in stone.",
  props:[

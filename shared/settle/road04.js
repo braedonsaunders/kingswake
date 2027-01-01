@@ -1360,9 +1360,9 @@ export default [
  kind:"Timber cutters’ camp",
  on:"bush",
  name:"Birch Hollow Cutters",
- x:17355.95,
- z:-15797.33,
- yaw:1.44726,
+ x:16152.07,
+ z:-14390.83,
+ yaw:-0.20806,
  r:18,
  text:"Four winter pine cutters, two North-Shore Finns and two Crown Shore-Valley Frenchmen, camped in a quiet hollow filing seven-foot crosscut teeth ahead of the first hard frost.",
  buildings:[
