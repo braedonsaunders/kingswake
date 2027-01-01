@@ -87,6 +87,7 @@ const ready=(world,p)=>p.awakened&&p.hp>0&&!p.down&&!p.flight&&!p.soar&&!world.s
 export function magicAction(world,p,a){
  const t=world.w.time
  if(!ready(world,p)||p.cast)return
+ if(p.travel.ride&&world.w.province.vehicles?.[p.travel.ride]?.kind!=='horse')return
  if(a.choose){
   if(typeof a.choose!=='string'||!Object.hasOwn(spells,a.choose))return
   const f=a.focus
@@ -198,7 +199,14 @@ export function spellHit(game,shot,at,e,targets,defend){
    if(!stop||b.hearth&&distance(stop,b)<1.25)b.until=t
   }
   if(water&&seaAt(at.x,at.z,t).height<.55&&!throughCut(at)){
-   f.plate=true;f.until=t+9;f.y=.075
+   // Leave water beside the hull even with a very short cast.
+   let radius=2.45
+   for(const boat of Object.values(w.skiffs||{})){
+    const dx=at.x-boat.x,dz=at.z-boat.z,s=sin(boat.yaw),c=cos(boat.yaw)
+    const along=max(0,Math.abs(dx*s-dz*c)-1.44)
+    radius=min(radius,(hypot(along,dx*c+dz*s)-.88)*.84)
+   }
+   if(radius>.36){f.plate=radius;f.until=t+9;f.y=.075}
   }
  }
  if(key==='bolt'){

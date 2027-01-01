@@ -13,7 +13,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
  const el=document.createElement('div')
  el.id='quick-arms';el.hidden=true;document.body.append(el)
  let pending=0,device='',pages=[],page=0,items=[],index=-1,x=0,y=0
- const allowed=()=>g.mode==='play'&&g.p.waking==null&&g.walker&&(!g.walker.ride||g.p.awakened)&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&(!g.skiffs?.mine()||g.p.awakened)&&!g.balloons?.riding
+ const allowed=()=>g.mode==='play'&&g.p.waking==null&&g.walker&&(!g.walker.ride||g.p.awakened&&g.w.province.vehicles?.[g.walker.ride]?.kind==='horse')&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&(!g.skiffs?.mine()||g.p.awakened)&&!g.balloons?.riding
  const available=()=>arrows.filter(k=>k==='plain'||g.p.goods[k]>0)
  function arrow(k){
   if(!owns(g.p,'bow'))return

@@ -157,15 +157,21 @@ export function iceRafts(scene,chart,quality,grain){
   if(magic)magic.visible=false
   if(fields?.some(f=>f.plate&&f.until>water.time)){
    if(!magic){
-    magic=new T.InstancedMesh(slab(2),material,128)
+    magic=new T.InstancedMesh(slab(2),material,512)
     magic.frustumCulled=false;magic.receiveShadow=true;scene.add(magic)
    }
    const {x,y,z}=camera.position;seen.value.set(x,y,z,reach)
    magic.count=0
-   for(const f of fields)if(f.plate&&f.until>water.time&&hypot(x-f.x,z-f.z)<reach&&magic.count<128){
+   for(const f of fields)if(f.plate&&f.until>water.time&&hypot(x-f.x,z-f.z)<reach&&magic.count+9<=512){
     const age=water.time-f.land,remain=f.until-water.time
     const h=iceHeight-.078-.14*max(0,1-age*4)+min(0,remain-1)*.05
-    magic.setMatrixAt(magic.count++,M.compose(P.set(f.x,h,f.z),Q.setFromAxisAngle(up,f.id),S.set(5.4,.135,6.78)))
+    const r=f.plate
+    magic.setMatrixAt(magic.count++,M.compose(P.set(f.x,h,f.z),Q.setFromAxisAngle(up,f.id),S.set(2.08*r,.135,2.73*r)))
+    for(let j=0;j<8;j++){
+     const a=f.id+j*.785,d=r*(.91+.08*sin(a*7))
+     Q.setFromAxisAngle(up,a).multiply(R.setFromAxisAngle(axis.set(1,0,0),.14+.17*sin(5*a)))
+     magic.setMatrixAt(magic.count++,M.compose(P.set(f.x+d*sin(a),h-.01,f.z+d*cos(a)),Q,S.set(.63*r,.13,.36*r)))
+    }
    }
    magic.instanceMatrix.needsUpdate=true;magic.visible=magic.count>0
   }

@@ -533,9 +533,9 @@ function advance(game,shot){
   shot.t=min(life,shot.t+.1)
   const b=shot.spell?flight(shot.spell,shot.spell.start+shot.t):arc(pos,v,shot.t)
   let hit=null,victim
-  const targets=source.wild?standing(game):opponents(game,source)
+  const targets=shot.spell?.spell==='light'?[]:source.wild?standing(game):opponents(game,source)
   for(const t of targets){
-    if(shot.spell&&(shot.spell.spell==='light'||t.spar||!source.wild&&game.active.has(t.id)))continue
+    if(shot.spell&&(t.spar||!source.wild&&(game.active.has(t.id)||t.contact&&game.world.watch.contacts.get(t.id)?.t.friend)))continue
     if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}

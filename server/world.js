@@ -248,7 +248,7 @@ export class World{
   const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time)
   if(a.type==='cards')return cardAction(this,p,a)
   // From a seat you can still reach your pack and the trunk behind you.
-  if(!p.soar&&p.travel?.ride&&!(a.type==='soar'&&a.op==='up')&&!['transport','still','look','goods','belt','pack','use','wear','site'].includes(a.type))return
+  if(!p.soar&&p.travel?.ride&&!(a.type==='soar'&&a.op==='up')&&!['transport','magic','still','look','goods','belt','pack','use','wear','site'].includes(a.type))return
   if(flightAction(this,p,a))return
   if(a.type==='justice')return justiceAction(this,p,a)
   if(justiceBlocked(this,p,a))return

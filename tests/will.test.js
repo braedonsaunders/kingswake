@@ -90,7 +90,9 @@ test('at the paddle, only owned foci change cost, and a cloak increases Will',()
 })
 for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
  const {lake,p,cast}=mage()
- p.hp=45;cast(key)
+ p.hp=45
+ if(key==='frost')p.travel.pitch=-.21
+ cast(key)
  assert.ok(p.cast)
  ticks(lake,Math.round(spells[key].wind*10)-1)
  assert.ok(p.cast)
@@ -148,4 +150,56 @@ test('frost heals the wight, lightning skips friends and a wall stops the jump',
  game.t={...game.t,water:()=>true,ray:()=>at}
  spellHit(game,shot('bolt'),at,null,[enemy])
  assert.deepEqual(hits,[enemy])
+})
+
+import {sites,toWorld} from '../shared/sites.js'
+import {spellStop,tickMagic} from '../server/magic.js'
+import {vehicle,travelSeat} from '../shared/transport.js'
+test('the pitch kettle catches a spark and frost puts it out without a blast',()=>{
+ const {lake,p}=mage(),game=lake.marches
+ game.w.fields=[]
+ const site=sites.find(s=>s.settle?.props?.some(o=>o.type==='pitchpot'))
+ const pot=site.settle.props.find(o=>o.type==='pitchpot'),q=toWorld(site,pot.x,pot.z)
+ const pos={...q,y:site.y+1.3,z:q.z-2}
+ const at=spellStop(game,pos,{...q,y:site.y+.44})
+ assert.ok(at)
+ const hit=spell=>spellHit(game,{spell:{spell},pos,source:p.travel},at,null,[])
+ hit('fire')
+ const fire=game.w.fields.find(f=>f.k==='firepot')
+ assert.ok(fire.hearth&&fire.until>game.w.time)
+ hit('frost')
+ assert.equal(fire.until,game.w.time)
+})
+test('the rider can direct light independently of the reins and keep it close',()=>{
+ const {lake,p}=mage(),q=p.travel
+ const horse=vehicle(++lake.w.serial,'horse',p.id,{x:q.x,y:0,z:q.z,yaw:.4})
+ lake.w.province.vehicles[horse.id]=horse
+ p.travel=travelSeat(horse)
+ lake.action(p,{type:'magic',choose:'light',focus:'hand'})
+ lake.action(p,{type:'magic',yaw:2,pitch:-1})
+ assert.equal(p.cast.yaw,2)
+ ticks(lake,6)
+ assert.ok(p.wisp?.until>lake.w.time&&!p.wisp.at)
+ assert.equal(p.travel.ride,horse.id)
+})
+test('from the deck restoration reaches a friend and the lightest attack cannot hurt them',()=>{
+ const {lake,p,cast}=mage(),o=lake.add('b','B')
+ const q=p.travel
+ delete q.row;q.deck={id:p.id};q.y=2;q.yaw=0;q.pitch=-.06
+ o.hp=40;o.travel={x:q.x,y:q.y,z:q.z-5,deck:q.deck}
+ cast('mend');lake.w.time+=1.61;tickMagic(lake)
+ assert.ok(o.heal?.left>0&&!p.heal)
+ assert.equal(lake.w.province.fields.at(-1).z,o.travel.z)
+ lake.w.time+=1
+ cast('fire');lake.w.time+=.71;tickMagic(lake)
+ assert.equal(lake.marches.combat.shots.at(-1).pos.y,3.52)
+ for(let i=0;i<5;i++){lake.w.time+=.1;tickCombat(lake.marches)}
+ assert.equal(o.hp,40)
+})
+test('a frost cast into the canoe leaves the hull clear',()=>{
+ const {lake,p,cast}=mage()
+ p.travel.pitch=-1.1;cast('frost')
+ ticks(lake,11)
+ const f=lake.w.province.fields.find(f=>f.spell==='frost')
+ assert.ok(f&&!f.plate&&!bearingIce(lake.atlas,f.x,f.z))
 })

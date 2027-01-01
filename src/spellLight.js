@@ -78,7 +78,7 @@ export function spellLight(mist,g){
     pos.set(q.x+cos(a)*d,q.y+u*(2+4*h-6*u),q.z+sin(a)*d)
     if(i%7===0&&(k==='fire'||f.steam))mist.add(SMOKE,pos.x,q.y+.3+1.16*u,pos.z,.22+r*.66,h,u,life,f.steam?steam:ash,f.steam?0:.85)
     if(!f.steam)dot(pos,.039+h*.073,i%3?c:white,life,k==='frost'?2.7:1)
-    if(f.plate)dot({x:q.x+2.4*cos(a),y:.13,z:q.z+2.4*sin(a)},.12,blue,life*.44)
+    if(f.plate)dot({x:q.x+f.plate*cos(a),y:.13,z:q.z+f.plate*sin(a)},.12,blue,life*.44)
    }
   }
  }
