@@ -1041,7 +1041,9 @@ export function script(){
  // At the pier a saved reply belongs to the person who gave it.
  // The oarsman in the litter has no part elsewhere.
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
+ cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
   'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
   'lamp.wick':'Tom Little','acre.haft':'Hob Marlow','boompoint.pin':'Callum McNab','salt.dawn':'Vanna Tin',
   'lamp.glass':'Els Catlow','kiln.bricks':'Mogra','salt.casks':'Vanna Tin',
@@ -1062,7 +1064,8 @@ export function script(){
    const step=page.or||page
    if(page.peace)line(i+'-peace',page.peace.text,n)
    if(!job.personal&&!page.or&&step.do!=='choose')continue
-   const speaker=job.id==='elm.lift'?'Injured oarsman':who
+   const speaker=job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
+   if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
    line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker)
    for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)

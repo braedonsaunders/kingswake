@@ -815,6 +815,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     const tgt=stepTarget(entry,game.w.time,game.w,p.id)
     assert(tgt,'missing step target on '+job.id+' step '+entry.index)
     if(!tgt.anywhere)standAt(p,tgt)
+    if(st.post&&!tgt.ice)p.travel.floatPost=st.post
     if(pair)standAt(mate,p.travel)
 
     if(st.do==='find'||st.do==='ask'){

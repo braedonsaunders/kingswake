@@ -92,7 +92,7 @@ function recordChange(world,key,change,place,by,end=''){
 }
 
 export function initJobs(world){
- setTowns(world.atlas)
+ setTowns(world.atlas,world.w)
  storeOf(world.w)
  world.jobs={active:new Map()}
 }
@@ -467,6 +467,9 @@ function followOn(world,p,job,tracked){
   return
  }
  if(job.id==='oak.stone')openWarren(world,p)
+ // A lead never closes the old route, even in an unfinished book.
+ if(job.onward)begin(world,p,job.onward,!tracked)
+ if(job.id==='kiln.bricks')begin(world,p,'ash.nail',!tracked)
  if(!job.next)return
  const b=p.jobs
  let id=job.next
@@ -819,6 +822,8 @@ export function jobAction(world,p,a){
  }
  if(step.work&&(!p.travel||p.travel.row||p.travel.swim||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
 
+ if(step.post&&p.travel?.floatPost!==step.post&&!stepTarget(entry,w.time,w,p.id)?.ice)
+  return fail('Anchor alongside and cross the plank.')
  if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
  if(op==='relaunch'&&step.row&&job.order==='wakewrights'){

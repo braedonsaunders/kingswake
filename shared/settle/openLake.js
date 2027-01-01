@@ -1,3 +1,4 @@
+import {nail,flight,tally,sail} from '../letGo.js'
 import {lamp,handle,brake,convoy} from '../warmBay.js'
 // The second chapter: across the open lake, from the chain at Narrow Port to the
 // mouth of the warm bay. Of the twenty-two who are still gone, sixteen are found.
@@ -197,6 +198,7 @@ const saltStair={
   {id:'hoard',x:-13,z:-5,y:.4,label:'Look at what the Gral have saved for you',text:'It has all been laid out in order of size: one shoe, a fiddle with no strings, a harbour bell, a wedding hat. And money, in a soup plate. Nobody down there can think what it is for.',give:{gold:28}}
  ],
  jobs:[
+  nail,flight,tally,sail,
   {id:'white.stair',main:1,giver:'white.court',title:'The Twelfth Step',kind:'rescue',
    offer:'“You are dripping on the wrong side of the door,” says the Warden of the steps. “Up here we try to be dry. For the visitors.”',
    ask:'I am looking for fifteen people.',
