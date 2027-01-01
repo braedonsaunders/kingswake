@@ -326,3 +326,35 @@ export function heartTree(b,d,l,k){
   b.tube('oak',oak,tips,.083,6)
  }
 }
+
+// Loads swing in over the landing from two sheer legs. The near winch
+// has just raised a granite lintel high enough for the dray.
+export function sheers(b,k){
+ if(k===2)return
+ for(const f of sides){
+  const m=b.at(f*5.46,0,.2,-f*.29),h=f===1?13:19,H=h+3,D=h*.71
+  if(!k){
+   m.facets('granite',0x807b77,0,-.46,0,1.42,2.42,1.13,8)
+   for(const s of sides){
+    m.beam('oak',soot,[s*.73,1.91,0],[s*.34,h,-.3],.64)
+    m.beam('oak',oak,[s*.63,3,-.21],[s*.18,H,D],.54)
+    m.beam('oak',soot,[s*.47,h,-.3],[s*.18,H,D],.36)
+   }
+   m.beam('oak',oak,[0,1,-.62],[0,h,-3.6],.48)
+   m.beam('plain',iron,[0,h,-3.6],[0,H+.34,D],.13)
+   m.box('plain',iron,0,h-.41,-1.91,.42,.62,4)
+   m.box('granite',0x605b59,0,h-3.1,-3.41,1.72,3.26,1.72)
+  }else{
+   for(let i=0;i<7;i++)m.box('brass',iron,0,2.02+i*(h-2)/7,-.16,2.23-i*.115,.41,.94)
+   m.lamp(0,4.65,.64,2.1)
+   m.beam('brass',iron,[-.9,H,D],[.9,H,D],.72)
+   const r=f>0?7.1:10
+   chain(m,[0,H,D],[0,r,D],0,Math.round((H-r)*2.15))
+   for(const s of sides){
+    m.beam('hemp',0x977153,[0,r,D],[s*1.42,r-1.99,D],.12)
+    m.box('brass',iron,s*1.42,r-3.5,D,.23,1.57,1.49)
+   }
+   m.box('rock',0x977f72,0,r-3.41,D,4.35,1.41,1.44)
+  }
+ }
+}
