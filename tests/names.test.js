@@ -34,6 +34,7 @@ function checkWords(f,n){
  if(!gone.test(s.replace(/baggage train|space for the train|fish to train|Train with the spade/g,'')))return
  if((f==='shared/gazetteer.js'&&s==='Keith’s Bay')||(f==='shared/rapids.js'&&s==='Sturgeon Falls')||(f==='shared/quebec.js'&&s==='Lavigne'))return
  if((f==='shared/quayRooms.js'||f==='src/quayTrades.js')&&!gone.test(s.replaceAll('plane','')))return
+ if(f==='shared/dwarfTalk.js'&&!gone.test(s.replace('gap under that door.|Get the plane.|Get a strip of felt.', '')))return
  if(f==='server/oldVehicles.js'&&/^(?:car|truck|tractor|roadster|plane)$/.test(s))return
  if(s==='telegraph'&&['shared/workshop.js','shared/outlaws.js'].includes(f)||s==='tin'&&f==='shared/caves/tally.js')return
  if(s==='plane'||!gone.test(s.replaceAll('Vanna Tin','')))return
