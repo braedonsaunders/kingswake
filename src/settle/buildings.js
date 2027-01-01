@@ -729,27 +729,14 @@ function buildRoof(m,w,d,h,ridge,roofStyle,{seed=1,trim=0x4f3826,over=.42,eave=.
  }
 }
 
-// Stone chimney or iron stovepipe with rain cap; registers into kit.chimneys for occupancy smoke.
+// The foot of a small stack disappears inside the hood of the hearth.
 function addChimney(kit,m,b,sp,{x,z,kind='pipe',always=false,roofY=null}){
  const top=sp.h+sp.ridge+1.05,ry=roofY??(sp.h+sp.ridge*.4)
- const base=sp.open?max(sp.h-.08,ry-.1):sp.h*.4
- if(kind==='stone'){
-  m.box('rock',0x9e9588,x,base,z,.95,max(.4,top-base),.9,.82)
-  m.box('rock',0x857c70,x,top-.06,z,1.12,.14,1.06,.9)
-  m.box('plain',0x181310,x,top+.06,z,.55,.04,.55,.5)
- }else if(kind==='brick'){
-  m.box('brick',0x964536,x,base,z,.68,max(.4,top-base),.68,.86)
-  m.box('brick',0x80392c,x,top-.05,z,.82,.12,.82,.92)
-  m.box('plain',0x181310,x,top+.05,z,.4,.04,.4,.5)
- }else{
-  // Sheet-iron stovepipe with roof flashing collar, wire stays and conical rain cap
-  const pb=sp.open?max(sp.h-.08,ry-.08):sp.h*.65
-  m.round('plain',0x2c2a28,x,pb,z,.105,max(.4,top-pb),.095,8)
-  m.round('plain',0x3d3a37,x,ry-.02,z,.21,.16,.13,8)
-  for(const f of sides)m.round('plain',iron,x+f*.087,top-.01,z,.012,.1,.012,5)
-  m.round('plain',0x242220,x,top+.08,z,.21,.11,.02,8)
-  for(const fx of sides)m.beam('plain',iron,[x,top-.35,z],[x+fx*.85,ry+.06,z+.25],.012)
- }
+ const w=kind==='stone'?.95:kind==='brick'?.68:.54
+ const base=sp.open?max(sp.h-.08,ry-.1):kind==='pipe'?sp.h*.65:sp.h*.4
+ m.box('rock',0x9e9588,x,base,z,w,max(.4,top-base),w*.92,.82)
+ m.box('rock',0x857c70,x,top-.06,z,w+.17,.14,w+.13,.9)
+ m.box('plain',0x181310,x,top+.06,z,w*.62,.04,w*.59,.5)
  const pt=m.point(x,top+.09,z)
  kit.chimneys.push({buildingId:b.id,always,x:pt[0],y:pt[1],z:pt[2],r:b.type==='mill'||b.type==='smithy'?.88:kind==='pipe'?.34:.46})
 }

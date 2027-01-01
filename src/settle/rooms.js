@@ -6,7 +6,7 @@ import {sides,iron,brass,gilt,honey} from '../portsMason.js'
 import {hash,moulding,lathe} from '../timbers.js'
 import {fielded} from '../portsTrades.js'
 import {stained,cast,wheel as roseWindow,taper} from '../portsGreatWork.js'
-import {picture,on as printOn} from '../prints.js'
+import {fittings,cookfire,rushes} from '../peoples/fittings.js'
 import {has} from '../props.js'
 
 const {sin,cos,PI,min,max,abs,floor,round}=Math
@@ -19,8 +19,6 @@ export function roofHeightAt(x,z,w,d,h,ridge,frontGable=false,gambrel=false){
  return h+ridge*(1-u)
 }
 
-// Where the stove or hearth flue rises in an open building so exterior chimney
-// and interior stovepipe/chimney breast always align cleanly.
 export function hearthPos(b,sp,seed=1){
  const {w,d}=sp,X=w/2-.42,Z=d/2-.42,v=(b.style??(seed%3))%3
  switch(b.type){
@@ -53,10 +51,6 @@ function villageTrade(place,b){
 // building type, exterior wall style, village livelihood, and seed.
 const WAIN_COLS=[0x6d4a2f,0x855a37,0x496150,0x4a5f6c,0x5a3c28,0x7d6142]
 const PLASTER_COLS=[0xece3cf,0xe4d5b7,0xdedbd0,0xe8dec9,0xdcd4c0]
-const PAPER_SCHEMES=[
- {a:0xd9ceb2,b:0xcbbda0},{a:0xc4d0c2,b:0xb4c2b2},{a:0xdcc5b4,b:0xceb2a0},
- {a:0xc7d2d8,b:0xb6c3cb},{a:0xe0d1a8,b:0xd1bf92}
-]
 const FLOOR_SETS=[
  [0x9c744c,0x8e6742,0xa77f56,0x825e3b],
  [0x8b6745,0x7d5b3c,0x97714d,0x725235],
@@ -66,18 +60,17 @@ const FLOOR_SETS=[
 
 function interiorLook(b,look,place,seed){
  const ext=look?.wallStyle||'clapboard',t=b.type,tr=villageTrade(place,b)
- const h1=floor(hash(seed,31)*100),h2=floor(hash(seed,53)*100),h3=floor(hash(seed,79)*100)
+ const h1=floor(hash(seed,31)*100),h2=floor(hash(seed,53)*100)
  const wainCol=WAIN_COLS[(seed+h1)%WAIN_COLS.length]
  const plasterCol=PLASTER_COLS[(seed+h2)%PLASTER_COLS.length]
- const paperPair=PAPER_SCHEMES[(seed+h3)%PAPER_SCHEMES.length]
  const floors=FLOOR_SETS[(seed+h1)%FLOOR_SETS.length]
  const trimCol=ext==='log'?0x5a3e28:(look?.trim&&((look.trim>>16)&255)>180?0x6a4930:(look?.trim||0x543a26))
 
- // A brick exterior shows brick or plaster+wainscot inside — never raw red wood.
+ // Leave the rubble core visible in working rooms.
  if(ext==='brick'){
   const showBrick=t==='smithy'||t==='mill'||(seed%3===0)
   const rawLower=showBrick&&(t==='smithy'||t==='mill')
-  const brickCol=[0x7d4c3e,0x8a5848,0x72463a][seed%3]
+  const brickCol=[0x867a65,0x8a7458,0x776e61][seed%3]
   return {
    upper:showBrick?'brick':'plaster',
    lower:rawLower?'brick':'wainscot',
@@ -86,8 +79,7 @@ function interiorLook(b,look,place,seed){
    wainH:rawLower?0:1.05,
    trimCol,beamCol:0x4a3322,ceilCol:0x6b5038,floors,
    floorKind:t==='smithy'||(t==='inn'&&seed%2===0)?'flags':'boards',
-   curtains:['house','inn','school','cabin','hut'].includes(t),
-   curtainCol:[0x8c3b32,0x37584a,0x455c72,0xb38a4c][seed%4],
+   wool:[0x8c3b32,0x37584a,0x455c72,0xb38a4c][seed%4],
    accentCol:[0x8f342d,0x2f5345,0x374c6b,0x7d582e][seed%4],
    trade:tr
   }
@@ -104,26 +96,22 @@ function interiorLook(b,look,place,seed){
    wainH:lined?1.12:(t==='chapel'||t==='inn'||t==='store'?.96:0),
    trimCol:0x573b26,beamCol:0x4e3522,ceilCol:0x71543a,floors,
    floorKind:t==='smithy'?'flags':'boards',
-   curtains:['house','inn','school','cabin','hut'].includes(t),
-   curtainCol:[0x8a3b30,0x365647,0x425b70,0xa97f44][seed%4],
+   wool:[0x8a3b30,0x365647,0x425b70,0xa97f44][seed%4],
    accentCol:[0x8c342e,0x2e5244,0x344a68,0x8c6430][seed%4],
    trade:tr
   }
  }
  // Clapboard, batten, or plaster exteriors get genuine finished interiors.
- const usePaper=(t==='house'||t==='inn'||t==='cabin')&&(seed%2===1)
  const rusticWork=['barn','stable','boathouse','netshed','mill','smokehouse','icehouse','sugarshack'].includes(t)
  return {
-  upper:rusticWork?'boards':(usePaper?'wallpaper':'plaster'),
+  upper:rusticWork?'boards':'plaster',
   lower:rusticWork?'boards':(t==='smithy'?'stone':'wainscot'),
   upperCol:rusticWork?0x8c6c4d:plasterCol,
-  paperPair,
   wainCol:t==='chapel'?[0x65452c,0x775336,0x4e3725][seed%3]:wainCol,
   wainH:rusticWork?0:(t==='chapel'?1.18:1.02),
   trimCol,beamCol:0x4d3523,ceilCol:t==='chapel'||t==='school'?0x8c6b49:0x6e5239,floors,
   floorKind:t==='smithy'?'flags':(t==='inn'&&seed%3===1?'flags':'boards'),
-  curtains:['house','inn','school','cabin','hut'].includes(t),
-  curtainCol:[0x8e3c33,0x355849,0x415a72,0xb88f4c][seed%4],
+  wool:[0x8e3c33,0x355849,0x415a72,0xb88f4c][seed%4],
   accentCol:[0x8c332c,0x2d5446,0x334b6b,0x8b6230][seed%4],
   trade:tr
  }
@@ -138,27 +126,16 @@ function contactShadow(m,x,z,w,d,fy=.08,pad=.12){
  put(w+pad*.35,d+pad*.35,fy+.0045)
 }
 
-// Crisp low-poly woven rug using the shared prints texture sheet (~24 tris).
-function wovenRug(m,name,x,fy,z,w,l,a=0){
- const g=m.at(x,fy,z,a),nx=3,nz=3,y0=.011
- const lift=(u,v)=>y0+.005*sin(u*PI)*sin(v*PI)
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-  const u0=i/nx,u1=(i+1)/nx,v0=j/nz,v1=(j+1)/nz
-  const P=(u,v)=>[(u-.5)*w,lift(u,v),(v-.5)*l]
-  g.face('print',0xffffff,P(u0,v1),P(u1,v1),P(u1,v0),P(u0,v0),.94,[...printOn(name,u0,v1),...printOn(name,u1,v1),...printOn(name,u1,v0),...printOn(name,u0,v0)])
+function cloth(w,x,y,z,W,H,wood){
+ const c=w.style.cloth
+ w.box('oak',wood,x,y+H/2,z+.06,W+.21,.042,.065)
+ for(let j=0;j<12;j++){
+  const point=i=>[x+(i/12-.5)*W,y-H/2+.035*cos(i*.53),z+.061+.024*sin(i*2)]
+  const a=point(j),e=point(j+1)
+  w.face('canvas',j===1||j===10?cream:c,a,e,[e[0],y+H/2,e[2]],[a[0],y+H/2,a[2]])
  }
- // Subtle woven fringe bars at both ends + dark contact rim underneath.
- for(const f of sides)g.face('canvas',0xdfd2b6,[-w*.48,.006,f*(l/2+.055)],[w*.48,.006,f*(l/2+.055)],[w*.48,.009,f*l/2],[-w*.48,.009,f*l/2],.85)
- contactShadow(m,x,z,w,l,fy,.04,.22)
-}
-
-// Framed wall print/chart on a wall frame (+z points into room).
-function framedPrint(w,name,x,y,z,W,H,frameCol=walnut){
- picture(w,name,x,y,z+.018,W,H,.96)
- const t=.042
- w.box('oak',frameCol,x,y+H/2,z+.014,W+t*2,t,.032,.88)
- w.box('oak',frameCol,x,y-H/2-t,z+.014,W+t*2,t,.032,.84)
- for(const f of sides)w.box('oak',frameCol,x+f*(W/2+t/2),y-H/2,z+.014,t,H,.032,.86)
+ for(const f of sides)for(const k of sides)
+  w.beam('oak',cream,[x+f*W*.21,y,z+.095],[x,y+k*H*.33,z+.093],.031,.012)
 }
 
 // Soft daylight pool + faint sunbeam falling inward from a window (fades at night).
@@ -187,38 +164,8 @@ function windowDaylight(w,x,y,W,H,reach,cols=[0xffe7b8,0xfff2d2],{k=.16,shaft=.0
  for(let i=0;i<2;i++)for(let j=0;j<2;j++)w.link('shaft',R[i][j],R[i+1][j],R[i+1][j+1],R[i][j],R[i+1][j+1],R[i][j+1])
 }
 
-// Detailed cast-iron stove on a stone hearth pad with glowing firebox, kettle & ceiling thimble.
-function castStove(m,x,z,fy,roofY,seed=1,{woodSide=null,kettle=true}={}){
- // Stone hearth slab protecting the floorboards + contact shadow
- contactShadow(m,x,z,1.18,1.18,fy,.06,.16)
- m.box('rock',0x777066,x,fy,z,1.12,.055,1.12,.86)
- m.box('rock',0x8d8579,x,fy+.045,z,1.02,.02,1.02,.92)
- // Four short iron legs + cast-iron base plate + ash lip
- for(const fx of sides)for(const fz of sides)m.box('plain',0x1f1d1c,x+fx*.26,fy+.055,z+fz*.26,.07,.16,.07,.75)
- m.round('plain',0x282624,x,fy+.2,z,.37,.06,.37,10)
- // Main belly barrel + cast-iron decorative bands + stepped top lid
- m.round('plain',0x252321,x,fy+.26,z,.34,.66,.31,10)
- m.round('plain',0x363330,x,fy+.44,z,.36,.04,.36,10)
- m.round('plain',0x363330,x,fy+.76,z,.34,.045,.34,10)
- m.round('plain',0x2c2a28,x,fy+.92,z,.35,.06,.32,10)
- // Firebox door with brass latch & glowing ember grille
- m.box('plain',0x1c1a19,x,fy+.34,z+.32,.28,.3,.05,.7)
- m.box('plain',0x3b2214,x,fy+.41,z+.342,.2,.14,.02,.9)
- m.box('brass',brass,x+.12,fy+.48,z+.355,.035,.08,.025,.95)
- m.effect('ember',x,fy+.47,z+.35,.2,.14)
- m.effect('halo',x,fy+.48,z+.44,1.35)
- // Stovepipe rising cleanly into the ceiling/roof thimble collar
- const pipeH=max(1.2,roofY-(fy+.95)+.14)
- m.round('plain',0x1f1d1c,x,fy+.95,z,.095,pipeH,.09,8)
- // Cast-iron flue collar, damper key & flanged ceiling thimble plate at roof soffit
- m.round('plain',0x34312e,x,fy+1.42,z,.115,.04,.11,8)
- m.box('plain',0x45403c,x+.11,fy+1.43,z,.06,.022,.022,.85)
- m.round('plain',0x3a3734,x,roofY-.06,z,.22,.08,.18,10)
- // Copper/iron kettle warming on the stovetop
- if(kettle&&has('stockpot'))m.put('stockpot',x-.08,fy+.98,z+.06,seed*.7,.62)
- // Split firewood beside stove (kept inside footprint & away from traffic)
- const ws=woodSide??(x>0?-.74:.74)
- m.put('woodpile',x+ws,fy,z,0,.62)
+function hearthFire(m,x,z,fy,roofY){
+ cookfire(m.at(x,fy,z,z>0?PI:0),roofY-fy,.94)
 }
 
 // Coat-peg rail with hanging wool cloaks and period hats (+z faces into room).
@@ -265,12 +212,12 @@ function hangCoats(m,sp,ctx,x,fy,seed,n,walls=['front','left','right']){
   }
  }
 }
-function hangPrint(m,sp,ctx,wall,name,x,y,W,H,col){
+function hangCloth(m,sp,ctx,wall,x,y,W,H,col){
  const [w,L]=wallFrame(m,sp,wall),c=hangAt(ctx,wall,L,x,W+.1,y-H/2-.05,y+H/2+.05)
- if(c!==null)framedPrint(w,name,c,y,.01,W,H,col)
+ if(c!==null)cloth(w,c,y,.01,W,H,col)
 }
 
-// --- Interior Shell Builder (walls, wainscot, wallpaper, trim, curtains, beams, floor) ---
+// The wall lining stops at every opening.
 
 const CAP_PROF=[[-.02,-.03],[.04,-.03],[.055,-.01],[.055,.02],[.035,.035],[-.02,.035]]
 const BASE_PROF=[[-.02,-.08],[.035,-.08],[.035,.05],[.015,.08],[-.02,.08]]
@@ -332,16 +279,10 @@ function trimOpenings(w,holes,fy,il,b,seed,wallName){
   w.box('oak',honey,x,y-.035,.065,W+.3,.05,.12,.94)
   w.box('oak',tc,x,y-.11,.02,W+.18,.07,.035,.82)
 
-  // Tied-back curtains on domestic/inn/school windows
-  if(il.curtains&&W>=.65){
-   w.tube('brass',brass,[[x-W/2-.18,y+H+.07,.09],[x+W/2+.18,y+H+.07,.09]],.012,6)
-   for(const f of sides){
-    w.round('brass',brass,x+f*(W/2+.2),y+H+.07,.09,.022,.025,.018,6)
-    for(let q=0;q<2;q++){
-     const u=x+f*(W/2+.06-q*.075)
-     w.tube('canvas',il.curtainCol,[[u,y+H+.05,.09],[u+f*.01,y+H*.58,.095],[u+f*(.055+q*.025),y+H*.3,.105],[u+f*.02,y-.02,.09]],t=>.042*(1-.2*abs(t-.65)),6,()=>.78+.18*q)
-    }
-   }
+  if(W>=.65)for(const f of sides){
+   const leaf=w.at(x+f*W*.49,y,.06,f*.96),l=W*.34
+   for(let j=0;j<3;j++)leaf.box('oak',tc,-f*l*(j+.5)/3,0,0,l/3-.005,H,.04,.76+.07*j)
+   for(const v of [.16,.8])leaf.box('oak',iron,-f*l*.5,v*H,.02,l,.044,.026)
   }
   // Soft daylight pool + gentle shaft from side & front windows (skipped on chapels which cast coloured glass)
   if(b.type!=='chapel'&&(wallName==='left'||wallName==='right'||wallName==='front')){
@@ -351,8 +292,7 @@ function trimOpenings(w,holes,fy,il,b,seed,wallName){
  }
 }
 
-// Complete interior room shell: floor, walls, wainscot/wallpaper/brick, skirting,
-// picture rail, trimmed windows/doors, structural cross-trusses & soffit ceiling.
+// Cut through the lining as well as the wall so the light reaches the floor.
 function roomShell(kit,m,b,sp,ctx){
  const {w,d,h}=sp,X0=w/2,Z0=d/2,fy=.08,wallIn=.14
  const {seed,look,ridge,frontGable,gambrel,holes,place}=ctx
@@ -411,27 +351,16 @@ function roomShell(kit,m,b,sp,ctx){
    }
    wallRail(wf,L,wainTop,.008,hs,'oak',il.trimCol,CAP_PROF)
   }else if(il.lower==='brick'){
-   wallFill(wf,L,fy,h,.005,hs,(x,y,W,H)=>wf.panel('brick',il.upperCol,x,y,.005,W,H,.92))
+   wallFill(wf,L,fy,h,.005,hs,(x,y,W,H)=>wf.panel('stone',il.upperCol,x,y,.005,W,H,.92))
   }else if(il.lower==='stone'){
    wallFill(wf,L,fy,fy+1.1,.005,hs,(x,y,W,H)=>wf.panel('rock',0x867f75,x,y,.005,W,H,.82))
   }
 
-  // Upper wall (plaster, period striped wallpaper, dressed boards, or exposed log)
   const uStart=il.lower==='wainscot'?wainTop:(il.lower==='stone'?fy+1.1:fy)
   if(il.upper==='plaster'&&il.lower!=='brick'){
    wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('lime',il.upperCol,x,y,.002,W,H,.92))
-  }else if(il.upper==='wallpaper'){
-   const stripes=max(8,round(L/.36)),sw=L/stripes
-   wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>{
-    const s0=max(0,floor((x-W/2+L/2)/sw)),s1=min(stripes-1,floor((x+W/2+L/2-.001)/sw))
-    for(let s=s0;s<=s1;s++){
-     const p0=max(x-W/2,-L/2+s*sw),p1=min(x+W/2,-L/2+(s+1)*sw)
-     if(p1-p0<.01)continue
-     wf.panel('lime',s%2?il.paperPair.a:il.paperPair.b,(p0+p1)/2,y,.002,p1-p0,H,.94)
-    }
-   })
   }else if(il.upper==='brick'&&il.lower!=='brick'){
-   wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('brick',il.upperCol,x,y,.002,W,H,.86))
+   wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('stone',il.upperCol,x,y,.002,W,H,.86))
   }else if(il.upper==='boards'){
    wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('oak',il.upperCol,x,y,.002,W,H,.84))
   }else if(il.upper==='log'){
@@ -441,7 +370,7 @@ function roomShell(kit,m,b,sp,ctx){
 
   // Skirting baseboard + picture rail / top cornice
   wallRail(wf,L,fy+.075,.012,hs,'oak',il.trimCol,BASE_PROF)
-  if(il.upper==='plaster'||il.upper==='wallpaper'){
+  if(il.upper==='plaster'){
    wallRail(wf,L,h-.28,.01,hs,'oak',il.trimCol,[[-.015,-.02],[.03,-.02],[.038,0],[.03,.022],[-.015,.022]])
   }
   // Top plate cornice sealing the wall-to-roof joint cleanly
@@ -452,7 +381,7 @@ function roomShell(kit,m,b,sp,ctx){
   // Line the gable to match the walls. A log house shows its own logs up there.
   const isGable=frontGable?(name==='front'||name==='back'):(name==='left'||name==='right')
   if(isGable&&il.upper!=='log'){
-   const mat=il.upper==='brick'?'brick':il.upper==='boards'?'oak':'lime',col=il.upper==='wallpaper'?il.paperPair.a:il.upperCol
+   const mat=il.upper==='brick'?'stone':il.upper==='boards'?'oak':'lime',col=il.upperCol
    if(gambrel){
     const u=L/2*.625,y=h+ridge*.52
     wf.face(mat,col,[-L/2,h,.004],[L/2,h,.004],[u,y,.004],[-u,y,.004],.94)
@@ -460,7 +389,6 @@ function roomShell(kit,m,b,sp,ctx){
    }else wf.face(mat,col,[-L/2,h,.004],[L/2,h,.004],[0,h+ridge+.03,.004],undefined,.94)
   }
 
-  // Interior window & door casings, sills, curtains, daylight shafts
   trimOpenings(wf,hs,fy,il,b,seed,name)
  }
 
@@ -565,7 +493,7 @@ function furnishChapel(kit,m,b,sp,ctx,il){
  m.box('oak',honey,px,ay+1.14,pz,.68,.07,.6,.92)
  // Slanted reading desk & candle on the pulpit
  m.face('oak',honey,[px-.28,ay+1.21,pz+.22],[px+.28,ay+1.21,pz+.22],[px+.28,ay+1.32,pz-.16],[px-.28,ay+1.32,pz-.16],.95)
- if(has('books'))m.put('books',px-.04,ay+1.25,pz+.04,0,.78)
+ if(has('scrolls'))m.put('scrolls',px-.04,ay+1.25,pz+.04,0,.78)
  taper(m,px+pSide*.24,ay+1.21,pz-.1,.8,1.1)
 
  // 4. Low oak communion rail flanking the central aisle at the chancel step
@@ -623,9 +551,7 @@ function furnishChapel(kit,m,b,sp,ctx,il){
   for(let k=0;k<cnt;k++)backW.box('lime',paper,hx-(cnt-1)*.065+k*.13,ry+.026,.05,.095,.12,.01,.96)
  }
 
- // 7. Moulded pews with shaped ends & slanted hymnal book racks (exact placesIn coords!)
  const rows=max(3,floor((d-3.2)/1.15)),pw=max(1.2,X-.7)
- const bookCols=[0x5c2320,0x273b54,0x2c4a38,0x4a3324,0x6e3a28]
  for(let r=0;r<rows;r++){
   const pz=-Z+2.3+r*1.12
   for(const f of sides){
@@ -641,51 +567,33 @@ function furnishChapel(kit,m,b,sp,ctx,il){
     m.box('oak',walnut,ex,fy,pz,.08,.94,.42,.8)
     m.box('oak',honey,ex,fy+.94,pz+.04,.095,.05,.46,.9)
    }
-   // Book rack on the back of each pew holding hymnals
-   m.box('oak',0x63442a,px,fy+.62,pz+.235,pw-.18,.04,.09,.82)
-   m.box('oak',honey,px,fy+.66,pz+.275,pw-.18,.045,.02,.88)
-   for(let k=0;k<3;k++){
-    if((r*3+k+seed)%5===0)continue
-    const bx=px+(k-1)*(pw*.28)
-    m.box('canvas',bookCols[(r+k+seed)%bookCols.length],bx,fy+.66,pz+.235,.13,.15,.035,.9)
-    m.box('lime',paper,bx,fy+.665,pz+.235,.115,.14,.025,.95)
-   }
    m.seat(px,fy+.46,pz,PI,pw*.9,'bench')
   }
  }
 
- // 8. Chapel cast-iron stove in a clear front corner aligned with exterior stovepipe
  if(hearth){
   const ry=roofHeightAt(hearth.x,hearth.z,w,d,h,ridge,frontGable,gambrel)
-  castStove(m,hearth.x,hearth.z,fy,ry,seed,{woodSide:hearth.x>0?-.72:.72,kettle:false})
+  hearthFire(m,hearth.x,hearth.z,fy,ry)
  }
 
- // 9. Two warm wrought-iron hanging sanctuary/nave lanterns down the central aisle
  for(const lz of [-Z*.42,Z*.24]){
   const topY=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel)
   const dropY=h-.28
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.88,{glow:3.4})
  }
- // Warm interior lighting (stronger golden glow in evening/night!)
- const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ // Keep the pool low, just clear of the hood.
+ const lp=m.point(hearth?.x??0,1.24,(hearth?.z??0)-.54)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.9,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Store Builder (General Store / Trade Outfitter) ---
 
-const TIN_COLS=[0x9e3229,0xc79232,0x2e5846,0x2f4b70,0xd6c7a8,0x7d4429,0x4c6654]
 const CLOTH_COLS=[0x8c2e2b,0x2c4a6b,0x355947,0xb88d42,0xcfc2a7,0x61394b,0x526348]
 
-// Row of colourful banded pantry tins on a shelf (+z faces customer).
-function tinRow(m,x,y,z,w,seed){
- const n=max(3,min(6,floor(w/.13))),step=w/n
- for(let i=0;i<n;i++){
-  const tx=x-w/2+(i+.5)*step,h=.14+.04*((i+seed)%2),c=TIN_COLS[(i*3+seed)%TIN_COLS.length]
-  m.round('plain',0x9fa3a6,tx,y,z,.048,h,.048,8)
-  m.round('canvas',c,tx,y+.025,z,.051,h-.05,.051,8)
-  m.round('lime',paper,tx,y+h*.42,z,.052,.038,.052,8)
- }
+function crocks(m,x,y,z,w,seed){
+ const n=max(2,min(6,floor(w/.21)))
+ for(let j=0;j<n;j++)m.put(['jar','jug','pitcher','bowl'][(seed+j)%4],x+w*((j+.5)/n-.5),y,z,j,.66+.13*sin(seed+j))
 }
 
 // Neat stack of rolled wool/cotton cloth bolts on a shelf.
@@ -718,52 +626,42 @@ function parcel(m,x,y,z,W=.26,H=.12,D=.2,a=0){
  g.box('canvas',0x6e5438,0,0,0,W+.008,H+.008,.018,.8)
 }
 
-// Period walnut & brass cash till box on the shop counter.
-function shopTill(m,x,y,z){
- m.box('oak',walnut,x,y,z,.42,.15,.32,.84)
- m.box('oak',0x5a3c24,x,y+.15,z-.03,.4,.17,.24,.88)
- m.box('brass',brass,x,y+.05,z+.165,.34,.06,.014,.94)
- m.round('brass',gilt,x,y+.075,z+.18,.018,.025,.018,6)
- m.box('brass',gilt,x,y+.19,z+.095,.3,.09,.014,.96)
- m.box('brass',brass,x,y+.32,z-.03,.36,.035,.18,.92)
-}
-
 const TRADE_STOCK={
  quarry:{
-  shelf:['jar','can','lantern','compass','hammer','bottle','mug','bolts','jug','pewter'],
+  shelf:['jar','jar','candlestick','compass','hammer','jug','mug','bolts','jug','pewter'],
   floor:['barrel','crate','keg','sack','pick','bucket','coil','chest'],
-  hang:['lantern','bucket','coil','pan','ham','garlic'],
-  tools:['pick','hammer','spade','axe','lantern','coil']
+  hang:['candlestick','bucket','coil','pan','ham','garlic'],
+  tools:['pick','hammer','spade','axe','candlestick','coil']
  },
  fishing:{
-  shelf:['jar','jug','bottle','can','lantern','compass','bolts','bowl','mug','pewter'],
+  shelf:['jar','jug','jug','jar','candlestick','compass','bolts','bowl','mug','pewter'],
   floor:['barrel','fishbasket','netheap','coil','keg','crate','bucket','sack'],
-  hang:['coil','lantern','bucket','herbs','ham','pan'],
-  tools:['coil','lantern','hatchet','bucket','hat_straw','hat_felt']
+  hang:['coil','candlestick','bucket','herbs','ham','pan'],
+  tools:['coil','candlestick','hatchet','bucket','hat_straw','hat_felt']
  },
  timber:{
-  shelf:['can','bolts','jar','jug','bottle','lantern','mug','plates','plane','hat_felt'],
+  shelf:['jar','bolts','jar','jug','jug','candlestick','mug','plates','plane','hat_felt'],
   floor:['barrel','sack','grain','crate','keg','bucket','chest','coil'],
-  hang:['ham','pan','bucket','lantern','coil','onions'],
-  tools:['axe','saw','hatchet','plane','coil','lantern']
+  hang:['ham','pan','bucket','candlestick','coil','onions'],
+  tools:['axe','saw','hatchet','plane','coil','candlestick']
  },
  farm:{
-  shelf:['jar','cheese','loaf','pitcher','bowl','plates','bottle','bolts','can','mug'],
+  shelf:['jar','cheese','loaf','pitcher','bowl','plates','jug','bolts','jar','mug'],
   floor:['barrel','apples','potato','sack','grain','pumpkin','cabbage','crate'],
   hang:['garlic','onions','herbs','ham','handbasket','bucket'],
   tools:['spade','trowel','hat_straw','hat_coif','axe','bucket']
  },
  rail:{
-  shelf:['lantern','compass','can','bottle','jar','bolts','case','pewter','hat_felt','mug'],
+  shelf:['candlestick','compass','jar','jug','jar','bolts','case','pewter','hat_felt','mug'],
   floor:['crate','chest','barrel','sack','case','keg','coil','bucket'],
-  hang:['lantern','coil','bucket','ham','pan','herbs'],
-  tools:['lantern','hammer','pick','coil','hat_felt','case']
+  hang:['candlestick','coil','bucket','ham','pan','herbs'],
+  tools:['candlestick','hammer','pick','coil','hat_felt','case']
  },
  general:{
-  shelf:['jar','bottle','bolts','can','cheese','plates','bowl','pitcher','jug','hat_felt'],
+  shelf:['jar','jug','bolts','jar','cheese','plates','bowl','pitcher','jug','hat_felt'],
   floor:['barrel','sack','crate','apples','keg','grain','basket','chest'],
-  hang:['ham','garlic','onions','herbs','bucket','pan','lantern'],
-  tools:['axe','saw','spade','lantern','coil','hat_straw']
+  hang:['ham','garlic','onions','herbs','bucket','pan','candlestick'],
+  tools:['axe','saw','spade','candlestick','coil','hat_straw']
  }
 }
 
@@ -773,7 +671,6 @@ function furnishStore(kit,m,b,sp,ctx,il){
  const st=TRADE_STOCK[il.trade]||TRADE_STOCK.general
  const cw=min(w*.62,4.4),cz=-Z*.28,cy=fy+1.03
 
- // 1. Panelled oak shop counter with brass scale, cash till, flat ledger, showcase & parcels
  contactShadow(m,0,cz,cw,.74,fy,.08)
  m.box('oak',walnut,0,fy,cz,cw,.96,.68,.84)
  m.box('oak',0x473120,0,fy,cz+.02,cw+.04,.1,.72,.78)
@@ -786,28 +683,18 @@ function furnishStore(kit,m,b,sp,ctx,il){
  // Overhanging honey-oak counter slab with brass edge rail
  m.box('oak',honey,0,fy+.96,cz,cw+.14,.07,0.8,.94)
  m.box('brass',brass,0,fy+.985,cz+.405,cw+.14,.025,.018,.94)
- // Countertop fittings: till, flat open ledger, brass balance scale, glazed display case, parcels & lamp
  const flip=seed%2?1:-1
- shopTill(m,-flip*cw*.34,cy,cz-.05)
+ m.put('basket',-flip*cw*.34,cy,cz-.05,0,.63)
+ clothStack(m,flip*cw*.34,cy,cz,.45,seed)
  m.put('ledger',-flip*cw*.1,cy+.01,cz+.02,.08,.82,null,0,-PI/2)
  m.round('plain',0x22201f,-flip*cw*.1+.26,cy,cz-.08,.028,.055,.024,8)
  m.put('scale',flip*cw*.13,cy,cz+.02,-.18,1.02)
- // Glazed countertop display case on the far end with rolled fabric & tins inside
- const gx=flip*cw*.34
- m.box('oak',walnut,gx,cy,cz-.02,.64,.04,.38,.86)
- m.box('oak',walnut,gx,cy+.25,cz-.02,.64,.03,.38,.86)
- for(const fx of sides)for(const fz of sides)m.box('oak',walnut,gx+fx*.305,cy+.03,cz-.02+fz*.175,.03,.23,.03,.86)
- m.box('glass',0xddeef5,gx,cy+.04,cz-.02,.59,.21,.34,.95)
- m.box('canvas',CLOTH_COLS[seed%CLOTH_COLS.length],gx-.14,cy+.04,cz-.02,.18,.1,.22,.92)
- m.box('canvas',CLOTH_COLS[(seed+2)%CLOTH_COLS.length],gx+.1,cy+.04,cz-.02,.18,.1,.22,.92)
- if(has('jar'))m.put('jar',gx-.12,cy+.28,cz-.02,.3,.78)
  parcel(m,flip*cw*.24,cy,cz-.16,.24,.11,.19,.18)
  parcel(m,flip*cw*.24,cy+.11,cz-.16,.2,.09,.16,-.12)
  // Countertop oil lamp / candle taper
  taper(m,-flip*cw*.22,cy,cz-.18,.9,1.2)
  if(has('jar'))m.put('jar',flip*cw*.01,cy,cz-.18,.4,.86)
 
- // 2. Floor-to-ceiling back-wall shop dresser packed with tins, cloth bolts, jars, boxes & crockery
  const backZ=-d/2+wallIn,backW=m.at(0,0,backZ,0)
  const dw=min(w-.76,max(3.6,w*.86)),dd=.38,nb=max(3,min(5,round(dw/1.05))),bw=dw/nb
  const shelfYs=[fy+.82,fy+1.26,fy+1.7,fy+2.14].filter(y=>y<h-.34)
@@ -845,8 +732,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
      }
     }
    }else if(r===1){
-    // Eye-level shelf: colourful tins, tea caddies, bottles & jars
-    if(slot===1||slot===4)tinRow(backW,bx,sy,.2,inner,seed+i*5+r)
+    if(slot===1||slot===4)crocks(backW,bx,sy,.2,inner,seed+i*5+r)
     else if(slot===2)goodsBoxes(backW,bx,sy,.19,inner,seed+i*3)
     else{
      for(let k=-1;k<=1;k++){
@@ -855,10 +741,9 @@ function furnishStore(kit,m,b,sp,ctx,il){
      }
     }
    }else if(r===2){
-    // Upper-mid shelf: dry-goods boxes, cloth bolts, bottles & hardware
     if(slot===0)goodsBoxes(backW,bx,sy,.19,inner,seed+i*11+2)
     else if(slot===2)clothStack(backW,bx,sy,.19,inner,seed+i*5+3)
-    else if(slot===4)tinRow(backW,bx,sy,.2,inner,seed+i*7+9)
+    else if(slot===4)crocks(backW,bx,sy,.2,inner,seed+i*7+9)
     else{
      for(let k of [-1,1]){
       const p=st.shelf[(i*4+k+7+seed)%st.shelf.length]
@@ -899,7 +784,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
    for(let r=0;r<3;r++){
     const sy=fy+.95+r*.42
     leftW.box('oak',honey,sx,sy,.14,sw,.04,.28,.88)
-    if(r===0)tinRow(leftW,sx,sy+.04,.16,sw-.12,seed+si*9)
+    if(r===0)crocks(leftW,sx,sy+.04,.16,sw-.12,seed+si*9)
     else if(r===1)clothStack(leftW,sx,sy+.04,.15,sw-.12,seed+si*7+1)
     else{
      const p0=st.shelf[(si*3+seed)%st.shelf.length],p1=st.shelf[(si*3+2+seed)%st.shelf.length]
@@ -923,7 +808,6 @@ function furnishStore(kit,m,b,sp,ctx,il){
   }
  }
 
- // 4. Overhead wrought-iron hanging goods rail above the counter (hams, garlic, buckets, lanterns, coils)
  const railZ=cz+.16,railW=cw*.86,railY=max(2.38,h-.38)
  for(const fx of sides){
   const rx=fx*(railW*.42),topY=roofHeightAt(rx,railZ,w,d,h,ridge,frontGable,gambrel)
@@ -958,46 +842,29 @@ function furnishStore(kit,m,b,sp,ctx,il){
   const topItem=st.floor[(seed+3)%st.floor.length]
   if(has(topItem)&&topItem!=='barrel'&&topItem!=='crate')m.put(topItem,-X+.36,fy+.56,-Z+.52,-.3,.82)
  }
- // Front-right corner beside door (clear of door at x=0 and stove stools at X-1.5)
  putFloor(st.floor,X-.36,Z-.34,-.4,.94,2)
  if(has('grain'))m.put('grain',X-.86,fy,Z-.32,.25,.88)
 
- // 6. Woven runner rug in front of the counter, framed print/chart, coat rack by door
- wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,cz+.95,min(2.6,cw*.68),1.15,0)
+ rushes(m,0,fy+.016,cz+.95,min(2.6,cw*.68),1.15,0)
  if(w>=6.2){
   hangCoats(m,sp,ctx,-w/2+.7,fy,seed,3,['front'])
-  hangPrint(m,sp,ctx,'front',['chart','pilot','hanging'][seed%3],w/2-.6,fy+1.62,.62,.47,il.trimCol)
+  hangCloth(m,sp,ctx,'front',w/2-.6,fy+1.62,.62,.47,il.trimCol)
  }
 
- // 7. Aligned cast-iron stove + warm overhead hanging shop lamps
  const sx=hearth?hearth.x:X-.6,sz=hearth?hearth.z:Z*.4
  const ry=roofHeightAt(sx,sz,w,d,h,ridge,frontGable,gambrel)
- castStove(m,sx,sz,fy,ry,seed,{woodSide:.42,kettle:true})
+ hearthFire(m,sx,sz,fy,ry)
 
  for(const lz of [cz+.08,Z*.46]){
   const topY=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.3
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.86,{glow:3.5})
  }
- const lp=m.point(0,h-.6,cz+.45)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ const lp=m.point(sx,1.05,sz-.53)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.9,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Inn / Tavern Builder ---
-
-const BOTTLE_COLS=[0x2a5c36,0x7d4c1e,0x6e2426,0x274566,0x9e6a26,0x334f2c]
-
-// Row of gleaming turned glass bottles along a tavern back-bar shelf.
-function bottleRow(m,x,y,z,w,seed){
- const n=max(4,min(8,floor(w/.11))),step=w/n
- for(let i=0;i<n;i++){
-  const bx=x-w/2+(i+.5)*step,bh=.18+.06*((i+seed)%3),c=BOTTLE_COLS[(i*3+seed)%BOTTLE_COLS.length]
-  m.round('plain',c,bx,y,z,.034,bh*.68,.034,8)
-  m.round('plain',c,bx,y+bh*.66,z,.015,bh*.34,.015,6)
-  m.round('oak',0x8f6b47,bx,y+bh*.98,z,.013,.022,.013,6)
-  if((i+seed)%2===0)m.round('lime',paper,bx,y+bh*.26,z,.036,.06,.036,8)
- }
-}
 
 // Fanned playing cards, draw deck, and brass coin pot on a tavern table (geometric, no text).
 function cardGame(m,x,y,z,seed){
@@ -1070,7 +937,6 @@ function furnishInn(kit,m,b,sp,ctx,il){
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const bx=-X*.35,barW=w*.44,barZ=-Z+.9,by=fy+1.09
 
- // 1. Panelled tavern bar with brass footrail, keg, tankards, bottles & flat guest register
  contactShadow(m,bx,barZ,barW,.76,fy,.08)
  m.box('oak',walnut,bx,fy,barZ,barW,1.02,.68,.84)
  m.box('oak',0x452f1e,bx,fy,barZ+.02,barW+.04,.1,.72,.78)
@@ -1087,16 +953,14 @@ function furnishInn(kit,m,b,sp,ctx,il){
   m.tube('brass',brass,[[bx+fx*barW,fy+.01,barZ+.47],[bx+fx*barW,fy+.16,barZ+.47]],.014,6)
   m.tube('brass',brass,[[bx+fx*barW,fy+.16,barZ+.35],[bx+fx*barW,fy+.16,barZ+.47]],.014,6)
  }
- // Bar counter items: oak keg on cradle, bottles, tankards, mugs, cheese, ledger & candles
  m.put('keg',bx-barW*.34,by,barZ-.02,.25,.95)
  m.box('brass',gilt,bx-barW*.34,by+.14,barZ+.24,.03,.03,.1,.95)
- m.put('bottle',bx-barW*.14,by,barZ-.12,.2,1);m.put('bottle',bx-barW*.08,by,barZ-.18,-.3,.92)
+ m.put('jug',bx-barW*.14,by,barZ-.12,.2,1);m.put('jug',bx-barW*.08,by,barZ-.18,-.3,.92)
  m.put('tankard',bx+.02,by,barZ+.08,.5,1);m.put('mug',bx+.14,by,barZ+.14,-.4,.95)
  m.put('cheese',bx+barW*.22,by,barZ-.06,.1,.9);m.put('bowl',bx+barW*.12,by,barZ-.12,0,.85)
  m.put('ledger',bx+barW*.35,by+.01,barZ+.06,-.12,.8,null,0,-PI/2)
  taper(m,bx-barW*.22,by,barZ-.16,.9,1.1);taper(m,bx+barW*.28,by,barZ-.18,.88,2.2)
 
- // 2. Back-bar bottle dresser with framed mirror & glowing bottle rows (leaves aisle for keeper at z=-Z+.14)
  const backZ=-d/2+wallIn,backW=m.at(bx,0,backZ,0),dw=min(barW+.2,4.4),dd=.32
  contactShadow(m,bx,backZ+dd/2,dw,dd,fy,.05)
  backW.box('oak',walnut,0,fy,dd/2,dw,.82,dd,.82)
@@ -1105,17 +969,16 @@ function furnishInn(kit,m,b,sp,ctx,il){
  for(const fx of [-.5,-.22,.22,.5])backW.box('oak',walnut,fx*dw,fy,dd/2,.055,2.52,dd,.84)
  backW.box('oak',walnut,0,fy+2.48,dd/2+.03,dw+.14,.1,dd+.09,.88)
  backW.box('oak',honey,0,fy+2.56,dd/2+.05,dw+.2,.05,dd+.12,.92)
- // Central dark-oak back-bar bay with framed tavern print & extra bottle shelf
  const mw=dw*.42
  backW.box('oak',0x452f1e,0,fy+.86,.035,mw-.08,1.62,.025,.76)
- framedPrint(backW,['hanging','chart','kilim'][seed%3],0,fy+1.82,.045,mw-.36,.84,walnut)
+ cloth(backW,0,fy+1.82,.045,mw-.36,.84,walnut)
  backW.box('oak',honey,0,fy+1.26,dd/2,mw-.06,.04,dd-.02,.88)
- bottleRow(backW,0,fy+1.3,.17,mw-.14,seed+43)
+ crocks(backW,0,fy+1.3,.17,mw-.14,seed+43)
  for(const sy of [fy+.88,fy+1.36,fy+1.84,fy+2.26]){
   for(const side of sides){
    const sx=side*dw*.36,sw=dw*.26
    backW.box('oak',honey,sx,sy,dd/2,sw,.04,dd-.02,.88)
-   if(sy<fy+1.9)bottleRow(backW,sx,sy+.04,.17,sw-.08,seed+(side>0?11:3)+round(sy*10))
+   if(sy<fy+1.9)crocks(backW,sx,sy+.04,.17,sw-.08,seed+(side>0?11:3)+round(sy*10))
    else{
     for(const k of [-1,1]){
      const p=['tankard','jug','mug','pitcher','plates','pewter'][abs(round(sy*10)+k+seed)%6]
@@ -1125,8 +988,7 @@ function furnishInn(kit,m,b,sp,ctx,il){
   }
  }
  // Bottle row on the mirror ledge too
- bottleRow(backW,0,fy+.865,.18,mw-.14,seed+29)
- // Overhead wrought-iron bar beam with hanging herbs & lanterns
+ crocks(backW,0,fy+.865,.18,mw-.14,seed+29)
  const brY=max(2.38,h-.38)
  for(const f of sides){
   const rx=bx+f*barW*.38,topY=roofHeightAt(rx,barZ+.08,w,d,h,ridge,frontGable,gambrel)
@@ -1137,11 +999,10 @@ function furnishInn(kit,m,b,sp,ctx,il){
  m.lamp(bx+barW*.24,brY-.16,barZ+.08,.78,{glow:3.0})
  if(has('herbs'))m.put('herbs',bx,brY-.48,barZ+.08,.2,.85)
 
- // 3. Grand stone/brick hearth fireplace with roaring fire, mantel clock, fender & hearth rug
  const hx=hearth?hearth.x:X*.5,hz=hearth?hearth.z:-Z+.32
  const ry=roofHeightAt(hx,hz,w,d,h,ridge,frontGable,gambrel)
- const hMat=(il.lower==='brick'||seed%2===0)?'brick':'rock'
- const hCol=hMat==='brick'?0x764336:0x867e72,hCol2=hMat==='brick'?0x693b30:0x7a7368
+ const hMat=il.lower==='brick'?'stone':'rock'
+ const hCol=0x867e72,hCol2=0x7a7368
  // Stone hearth slab + wrought-iron fender rail
  contactShadow(m,hx,hz+.24,2.35,1.2,fy,.06)
  m.box('rock',0x6e675e,hx,fy,hz+.28,2.32,.06,1.16,.84)
@@ -1157,21 +1018,13 @@ function furnishInn(kit,m,b,sp,ctx,il){
  m.box('oak',walnut,hx,fy+1.3,hz+.44,2.16,.14,.28,.86)
  m.box('oak',honey,hx,fy+1.43,hz+.46,2.24,.055,.32,.94)
  for(const f of sides)m.box('oak',walnut,hx+f*.86,fy+1.16,hz+.46,.12,.16,.22,.82)
- // Victorian mahogany mantel clock (30cm tall, clear of the framed print above!)
- m.box('oak',walnut,hx,fy+1.49,hz+.48,.34,.05,.18,.86)
- m.box('oak',0x4a2f1c,hx,fy+1.54,hz+.48,.26,.22,.15,.88)
- m.round('oak',0x4a2f1c,hx,fy+1.74,hz+.48,.13,.04,.14,10)
- m.panel('brass',gilt,hx,fy+1.58,hz+.56,.16,.16,.96)
- m.panel('lime',paper,hx,fy+1.595,hz+.565,.13,.13,.98)
- m.box('plain',0x1d1b19,hx,fy+1.655,hz+.572,.012,.048,.006,.8)
- m.box('plain',0x1d1b19,hx+.02,fy+1.655,hz+.572,.04,.01,.006,.8)
  for(const f of sides){
   lathe(m,'brass',brass,hx+f*.82,fy+1.49,hz+.5,[[.06,0],[.025,.05],[.02,.16],[.045,.2],[.001,.21]],8)
   taper(m,hx+f*.82,fy+1.7,hz+.5,.78,f*1.4)
  }
  if(has('plates'))m.put('plates',hx-.44,fy+1.49,hz+.48,.1,.82)
  if(has('jug'))m.put('jug',hx+.44,fy+1.49,hz+.48,-.3,.82)
- framedPrint(m.at(hx,0,hz+.34,0),['hanging','chart','kilim'][(seed+1)%3],0,fy+2.42,.01,.94,.68,walnut)
+ cloth(m.at(hx,0,hz+.34,0),0,fy+2.42,.01,.94,.68,walnut)
  // Iron andirons, horizontal split firewood logs, roaring animated fire & glowing embers
  for(const f of sides){
   m.box('plain',0x22201e,hx+f*.28,fy+.08,hz+.16,.05,.24,.38,.75)
@@ -1184,8 +1037,7 @@ function furnishInn(kit,m,b,sp,ctx,il){
  m.effect('ember',hx,fy+.16,hz+.26,.64,.28)
  m.effect('halo',hx,fy+.62,hz+.42,2.8)
  m.put('woodpile',hx+1.36,fy,hz+.18,PI/2,.78)
- // Warm woven hearth rug in front of the fender
- wovenRug(m,['kilim','rug','faded'][(seed+2)%3],hx,fy,hz+1.32,1.95,1.05,0)
+ rushes(m,hx,fy+.016,hz+1.32,1.95,1.05,0)
 
  // 4. Two tavern tables with panelled wall settles, half-finished meals & playing cards (exact placesIn coords!)
  const mealSide=seed%2?1:-1
@@ -1214,18 +1066,18 @@ function furnishInn(kit,m,b,sp,ctx,il){
    m.put('plates',tx-.14,ty,tz-.42,.2,.88);m.put('bowl',tx+.16,ty,tz-.32,-.3,.9)
    m.put('loaf',tx-.04,ty,tz+.06,.4,.92);m.put('cheese',tx+.18,ty,tz+.18,-.2,.88)
    m.put('dish',tx-.16,ty,tz+.44,.1,.86);m.put('tankard',tx+.18,ty,tz-.54,.7,.95)
-   m.put('mug',tx-.18,ty,tz+.24,-.4,.92);m.put('bottle',tx+.06,ty,tz-.12,.1,.94)
+   m.put('mug',tx-.18,ty,tz+.24,-.4,.92);m.put('jug',tx+.06,ty,tz-.12,.1,.94)
    if(has('spoon'))m.put('spoon',tx+.02,ty+.01,tz-.34,.6,.9)
    taper(m,tx-.02,ty,tz+.32,.86,0)
   }else{
    cardGame(m,tx,ty,tz+.02,seed)
    m.put('tankard',tx-.22,ty,tz-.54,.4,.96);m.put('mug',tx+.2,ty,tz+.52,-.5,.94)
-   m.put('bottle',tx+.24,ty,tz-.42,.2,.96);m.put('bowl',tx-.2,ty,tz+.56,0,.85)
+   m.put('jug',tx+.24,ty,tz-.42,.2,.96);m.put('bowl',tx-.2,ty,tz+.56,0,.85)
    taper(m,tx+.04,ty,tz-.52,.86,1.8)
   }
  }
  // Central woven tavern carpet runner
- wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,Z*.14,min(2.6,w*.26),2.2,0)
+ rushes(m,0,fy+.016,Z*.14,min(2.6,w*.26),2.2,0)
 
  // 5. Timber stair to upstairs guest rooms with braided hemp rope across bottom (front-right bay, clear of all paths!)
  if(w>=8.2&&d>=6.4){
@@ -1233,8 +1085,7 @@ function furnishInn(kit,m,b,sp,ctx,il){
   if(stX1-stX0>=1.8)innStair(m,stX0,stX1,stZ,fy,min(2.45,h-.7),il)
  }
 
- // 6. Coat-peg rack with wool cloaks & hats by front door + framed prints on clear walls
- hangPrint(m,sp,ctx,'left',['chart','pilot','hanging'][seed%3],0,fy+1.72,.98,.7,il.trimCol)
+ hangCloth(m,sp,ctx,'left',0,fy+1.72,.98,.7,il.trimCol)
  hangCoats(m,sp,ctx,w/2-1.85,fy,seed,4)
 
  // 7. Overhead wrought-iron & oak wheel chandelier + warm tavern evening light
@@ -1248,8 +1099,8 @@ function furnishInn(kit,m,b,sp,ctx,il){
   taper(m,cos(a0)*rCh,chY+.03,chZ+sin(a0)*rCh,.74,i*.9)
  }
  m.lamp(0,chY-.1,chZ,.9,{glow:3.8})
- const lp=m.point(0,h-.55,-Z*.05)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:8.5,on:g=>.58+.92*(1-(g.day??1))})
+ const lp=m.point(hx,1.03,hz+.75)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:6.1,on:g=>.58+.92*(1-(g.day??1))})
 }
 
 // --- Home Builder (House / Cabin / Hut) ---
@@ -1265,15 +1116,16 @@ const QUILT_SETS=[
 function quiltBed(m,x,z,fy,w,l,seed){
  const cols=QUILT_SETS[seed%QUILT_SETS.length]
  contactShadow(m,x,z,w,l,fy,.07)
- // Bedstead rails, corner posts with turned finials, panelled headboard & footboard
+ // The wool at the foot pulls back to leave a seat on the edge.
  m.box('oak',walnut,x,fy+.24,z,w,.18,l,.84)
+ m.box('oak',walnut,x,fy+1.84,z,w+.04,.11,l+.04)
+ m.box('oak',honey,x,fy+.4,z-l/2+.04,w-.05,1.44,.065)
  for(const fx of sides)for(const fz of sides){
-  const ph=fz<0?1.12:.72
-  m.box('oak',walnut,x+fx*(w/2-.04),fy,z+fz*(l/2-.04),.085,ph,.085,.82)
-  lathe(m,'oak',honey,x+fx*(w/2-.04),fy+ph,z+fz*(l/2-.04),[[.048,0],[.035,.04],[.052,.08],[.001,.13]],8)
+  const u=x+fx*(w/2-.04),v=z+fz*(l/2-.04)
+  m.box('oak',walnut,u,fy,v,.091,1.84,.091)
+  const hem=(i,t)=>[u+fx*(.014+.043*sin(i*2)),fy+.37+t*1.48,v-fz*i*(.049+.021*t)]
+  for(let j=0;j<8;j++)m.face('canvas',cols[0],hem(j,0),hem(j+1,0),hem(j+1,1),hem(j,1))
  }
- m.box('oak',0x6a492e,x,fy+.42,z-l/2+.04,w-.12,.64,.055,.86)
- m.box('oak',honey,x,fy+1.06,z-l/2+.04,w-.06,.05,.075,.92)
  m.box('oak',0x6a492e,x,fy+.38,z+l/2-.04,w-.12,.32,.055,.86)
  // Cream mattress + plump folded pillow at headboard
  m.box('canvas',cream,x,fy+.4,z,w-.1,.18,l-.1,.96)
@@ -1311,7 +1163,6 @@ function washstand(w,x,fy,z,seed,mirrorX=x){
  }
 }
 
-// Woven wicker dog bed with plump cushion pad & food bowl by the stove.
 function dogBed(m,x,z,fy,seed){
  const c=[0x7d322c,0x345445,0x374c6b,0x9e7134][seed%4]
  contactShadow(m,x,z,.64,.5,fy,.05)
@@ -1354,7 +1205,7 @@ function furnishHome(kit,m,b,sp,ctx,il){
   m.box('oak',0x6e4d30,ntx,fy,ntz,.42,.56,.4,.84)
   m.box('oak',honey,ntx,fy+.56,ntz,.46,.04,.44,.92)
   taper(m,ntx,fy+.6,ntz,.82,.4)
-  if(has('books'))m.put('books',ntx+.06,fy+.6,ntz+.08,.2,.68)
+  if(has('scrolls'))m.put('scrolls',ntx+.06,fy+.6,ntz+.08,.2,.68)
  }
 
  // 2. Washstand with basin, pitcher, towel & mirror on back wall (keeps center window clear!)
@@ -1365,11 +1216,9 @@ function furnishHome(kit,m,b,sp,ctx,il){
   washstand(backW,wx,fy,.01,seed,mx)
  }
 
- // 3. Aligned cast-iron cookstove in back-right corner + kitchen crockery shelf
  const sx=hearth?hearth.x:X-.65,sz=hearth?hearth.z:-Z+.65
  const ry=roofHeightAt(sx,sz,w,d,h,ridge,frontGable,gambrel)
- castStove(m,sx,sz,fy,ry,seed,{woodSide:.42,kettle:true})
- // Wall crockery/spice shelf on back wall near stove
+ hearthFire(m,sx,sz,fy,ry)
  if(w>=5.5){
   const shx=sx-.42
   backW.box('oak',honey,shx,fy+1.45,.12,.96,.04,.22,.88)
@@ -1382,7 +1231,6 @@ function furnishHome(kit,m,b,sp,ctx,il){
   if(has('bowl'))backW.put('bowl',shx+.2,fy+1.9,.12,0,.8)
  }
 
- // 4. Cozy dog bed warmed by the stove (snug against back wall, clear of stove stool!)
  dogBed(m,sx-1.15,-d/2+wallIn+.4,fy,seed)
 
  // 5. Laid kitchen table on the right side (exact placesIn coords: X-.88, Z*.2)
@@ -1406,22 +1254,20 @@ function furnishHome(kit,m,b,sp,ctx,il){
  m.box('oak',0x67472c,cx,fy,cz,.48,.44,.94,.84)
  m.box('oak',honey,cx,fy+.44,cz,.52,.045,.98,.92)
  for(const g of sides)m.box('plain',0x272523,cx+.245,fy+.06,cz+g*.36,.016,.38,.05,.72)
- m.box('canvas',il.curtainCol,cx,fy+.485,cz-.24,.44,.045,.36,.92)
+ m.box('canvas',il.wool,cx,fy+.485,cz-.24,.44,.045,.36,.92)
  m.seat(cx,fy+.46,cz,PI/2,.85,'bench')
 
- // 7. Wooden children's toys near front-left corner + central woven rug
  homeToys(m,-X+.68,Z-.48,fy,seed)
- wovenRug(m,['rug','kilim','faded'][seed%3],-.12,fy,.2,min(2.1,w*.32),min(1.65,d*.3),0)
+ rushes(m,-.12,fy+.016,.2,min(2.1,w*.32),min(1.65,d*.3),0)
 
- // 8. Coat pegs with hanging clothes & hats + framed wall print + warm hanging lamp
- hangPrint(m,sp,ctx,'right',['hanging','chart','kilim'][(seed+2)%3],0,fy+1.58,.78,.58,il.trimCol)
+ hangCloth(m,sp,ctx,'right',0,fy+1.58,.78,.58,il.trimCol)
  hangCoats(m,sp,ctx,w/2-1.25,fy,seed,3)
 
  const topY=roofHeightAt(0,0,w,d,h,ridge,frontGable,gambrel),dropY=h-.26
  m.tube('brass',iron,[[0,topY-.06,0],[0,dropY,0]],.011,6)
  m.lamp(0,dropY,0,.82,{glow:3.4})
- const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:6.8,on:g=>.55+.9*(1-(g.day??1))})
+ const lp=m.point(sx,.98,sz+.53)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.5,on:g=>.55+.9*(1-(g.day??1))})
 }
 
 // --- Schoolhouse Builder ---
@@ -1473,43 +1319,16 @@ function furnishSchool(kit,m,b,sp,ctx,il){
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const backW=m.at(0,0,-d/2+wallIn,0)
 
- // 1. Large framed slate chalkboard with geometric chalk lesson (no text!)
  const cbW=min(3.1,w*.44),cbH=1.18
  chalkboard(backW,0,fy+1.06,.005,cbW,cbH,seed)
 
- // 2. Pull-down roller wall map on left of chalkboard + schoolhouse wall clock & bookshelf on right
- const mapX=-min(w/2-wallIn-.62,cbW/2+.95)
- const mapW=min(1.12,max(.72,(w/2-wallIn)-cbW/2-.45)),mapH=.96
- picture(backW,['chart','pilot'][seed%2],mapX,fy+1.72,.024,mapW,mapH,.96)
- backW.box('oak',walnut,mapX,fy+1.72+mapH/2,.03,mapW+.12,.04,.04,.86)
- backW.box('oak',walnut,mapX,fy+1.72-mapH/2-.04,.03,mapW+.12,.04,.04,.86)
- backW.tube('hemp',0xc8b086,[[mapX-mapW*.35,fy+1.72+mapH/2+.03,.02],[mapX,fy+1.72+mapH/2+.22,.02],[mapX+mapW*.35,fy+1.72+mapH/2+.03,.02]],.008,5)
- // Octagon schoolhouse wall clock + oak bookcase on right of chalkboard
- const rSideX=min(w/2-wallIn-.62,cbW/2+.95)
- backW.box('oak',walnut,rSideX,fy+1.98,.02,.44,.44,.06,.86)
- backW.panel('brass',gilt,rSideX,fy+2.04,.054,.32,.32,.96)
- backW.panel('lime',paper,rSideX,fy+2.07,.058,.26,.26,.98)
- backW.box('plain',0x1c1a18,rSideX,fy+2.2,.065,.016,.09,.008,.8)
- backW.box('plain',0x1c1a18,rSideX+.04,fy+2.2,.065,.075,.014,.008,.8)
- // Warm panelled oak bookcase packed with colourful schoolbooks below the clock
- {
-  const bkw=min(1.06,max(.72,(w/2-wallIn)-cbW/2-.48)),bkh=1.54,bkd=.3
-  backW.box('oak',walnut,rSideX,fy,bkd/2,bkw,.08,bkd,.82)
-  backW.panel('oak',0x4c3420,rSideX,fy+.06,.02,bkw-.06,bkh-.1,.74)
-  for(const f of sides)backW.box('oak',walnut,rSideX+f*(bkw/2-.025),fy,bkd/2,.05,bkh,bkd,.84)
-  backW.box('oak',honey,rSideX,fy+bkh,bkd/2+.02,bkw+.1,.055,bkd+.06,.92)
-  const bcols=[0x7a2a24,0x274261,0x2d5440,0x9e712e,0x593a2b,0x41564a]
-  for(let sh=0;sh<3;sh++){
-   const sy=fy+.14+sh*.44
-   backW.box('oak',honey,rSideX,sy,bkd/2,bkw-.08,.035,bkd-.03,.88)
-   const nb=max(5,floor((bkw-.14)/.075))
-   for(let k=0;k<nb;k++){
-    if((k+sh*3+seed)%7===0)continue
-    const bx=rSideX-(bkw-.18)/2+(k+.5)*(bkw-.18)/nb,bh=.18+.06*((k+sh+seed)%3)
-    backW.box('canvas',bcols[(k*3+sh+seed)%bcols.length],bx,sy+.035,.16,.048,bh,.18,.9)
-   }
-  }
-  if(has('lantern'))backW.put('lantern',rSideX,fy+bkh+.055,.16,0,.78)
+ // Tally sticks and rolls of parchment beside the master's board.
+ for(const f of sides){
+  const x=f*min(w/2-wallIn-.62,cbW/2+.95)
+  backW.box('oak',walnut,x,fy+1.16,.14,.99,.086,.3)
+  backW.put('scrolls',x,fy+1.246,.14,f*.09,.94)
+  for(let i=0;i<7;i++)backW.box('oak',i%2?honey:walnut,x+(i-3)*.106,fy+1.68,.024,.048,.27+i*.035,.06)
+  backW.box('oak',walnut,x,fy+1.79,.061,.85,.065,.045)
  }
 
  // 3. Teacher's desk centered at (0, -Z+1.36) — clear of stand(0,-Z+.5) & via x=1.35!
@@ -1518,18 +1337,16 @@ function furnishSchool(kit,m,b,sp,ctx,il){
  m.box('oak',walnut,0,fy,tdz,tdw,.74,tdd,.84)
  fielded(m.at(0,fy,tdz+tdd/2+.004),0x755235,-tdw*.44,tdw*.44,.12,.68,0,.035)
  m.box('oak',honey,0,fy+.74,tdz,tdw+.12,.06,tdd+.1,.94)
- // Teacher's desk items: flat open ledger, brass school bell, stacked books, apple & candle
  m.put('ledger',-.22,tdy+.01,tdz+.02,.08,.82,null,0,-PI/2)
  if(has('bell'))m.put('bell',.45,tdy,tdz+.1,0,.78)
  else lathe(m,'brass',gilt,.45,tdy,tdz+.1,[[.065,0],[.05,.04],[.025,.1],[.015,.16],[.001,.18]],8)
- if(has('books'))m.put('books',-.55,tdy,tdz-.1,.15,.92)
+ if(has('scrolls'))m.put('scrolls',-.55,tdy,tdz-.1,.15,.92)
  if(has('apple'))m.put('apple',.2,tdy,tdz+.14,0,1)
  m.round('plain',0x22201e,.08,tdy,tdz-.14,.025,.05,.022,8)
  taper(m,.56,tdy,tdz-.16,.84,.8)
 
  // 4. Rows of double pupil desks with individual writing slates & inkwells (exact placesIn coords!)
  const rows=max(2,floor((d-3.4)/1.25)),dw=1.34
- const bookCols=[0x5c2320,0x273b54,0x2c4a38,0x6e3a28]
  for(let r=0;r<rows;r++){
   const seatZ=-Z+2.96+r*1.2,deskZ=seatZ-.36
   for(const f of sides){
@@ -1546,7 +1363,6 @@ function furnishSchool(kit,m,b,sp,ctx,il){
    m.box('oak',0x7a5636,px,fy+.42,seatZ,dw,.048,.3,.88)
    m.box('oak',0x6b4b2e,px,fy+.46,seatZ+.14,dw,.34,.04,.82)
    m.seat(px,fy+.46,seatZ,PI,dw*.92,'bench')
-   // Two framed writing slates + inkwells on every pupil desk!
    for(const g of [-.34,.34]){
     const sx=px+g,sy=fy+.74
     m.box('oak',0x7a5434,sx,sy,deskZ+.02,.28,.018,.22,.88)
@@ -1555,27 +1371,23 @@ function furnishSchool(kit,m,b,sp,ctx,il){
     m.box('lime',0xd8d4c6,sx-.02,sy+.022,deskZ+.02,.12,.003,.01,.9)
     m.round('plain',0x1d1c1b,sx+.15,sy,deskZ-.14,.02,.03,.02,6)
    }
-   // Occasional schoolbook tucked in the cubby or resting on desktop
-   if((r*2+(f>0?1:0)+seed)%2===0){
-    m.box('canvas',bookCols[(r+seed)%bookCols.length],px,fy+.74,deskZ-.06,.14,.035,.19,.9)
-   }
+   if((r+seed)%2===0)m.box('plain',0x45403b,px,fy+.74,deskZ-.06,.14,.018,.19,.9)
   }
  }
 
- // 5. Coat-peg racks flanking front door + aligned cast-iron stove + warm hanging lamps
  hangCoats(m,sp,ctx,-w/2+.8,fy,seed,4)
  hangCoats(m,sp,ctx,w/2-.8,fy,seed+5,4)
  if(hearth){
   const ry=roofHeightAt(hearth.x,hearth.z,w,d,h,ridge,frontGable,gambrel)
-  castStove(m,hearth.x,hearth.z,fy,ry,seed,{woodSide:hearth.x>0?-.72:.72,kettle:false})
+  hearthFire(m,hearth.x,hearth.z,fy,ry)
  }
  for(const lz of [-Z*.35,Z*.28]){
   const topY=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.28
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.86,{glow:3.5})
  }
- const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ const lp=m.point(hearth?.x??0,1.12,(hearth?.z??0)-.54)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.9,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Smithy / Forge Builder ---
@@ -1585,10 +1397,10 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const hx=hearth?hearth.x:-X+.9,hz=hearth?hearth.z:-Z+.55
  const ry=roofHeightAt(hx,hz,w,d,h,ridge,frontGable,gambrel)
- const fMat=(il?.lower==='brick'||seed%2===1)?'brick':'rock'
- const fCol=fMat==='brick'?0x6f3e32:0x746d63,fCol2=fMat==='brick'?0x5e3328:0x635d54
+ const fMat=il?.lower==='brick'?'stone':'rock'
+ const fCol=0x746d63,fCol2=0x635d54
 
- // 1. Stone/brick blacksmith forge hearth, glowing coal bed, iron hood & full-height flue
+ // 1. Stone blacksmith forge hearth, glowing coal bed, iron hood & full-height flue
  contactShadow(m,hx,hz+.22,1.88,1.42,fy,.07)
  m.box(fMat,fCol,hx,fy,hz+.24,1.64,.9,1.22,.82)
  m.box('rock',0x555049,hx,fy+.88,hz+.24,1.74,.065,1.3,.86)
@@ -1598,7 +1410,7 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
  m.fire(hx,fy+1.04,hz+.28,1.05)
  m.effect('ember',hx,fy+.98,hz+.3,.54,.24)
  m.effect('halo',hx,fy+1.25,hz+.34,2.9)
- // Sloped wrought-iron forge hood supported on iron straps, rising cleanly into brick/stone flue (clear of left window)
+ // Sloped wrought-iron forge hood supported on iron straps, rising cleanly into stone flue (clear of left window)
  for(const fx of sides)m.beam('plain',0x242220,[hx+.04+fx*.62,fy+.94,hz+.78],[hx+.04+fx*.42,fy+1.98,hz+.36],.045,.045)
  m.box('plain',0x252321,hx+.04,fy+1.66,hz+.2,1.36,.36,1.04,.76)
  m.box('plain',0x1f1d1b,hx+.04,fy+2.02,hz+.08,1.08,.32,.8,.74)
@@ -1674,8 +1486,8 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
   m.tube('plain',0x22201e,[[lx,topY-.06,lz],[lx,dropY,lz]],.012,6)
   m.lamp(lx,dropY,lz,.84,{glow:3.6})
  }
- const lp=m.point(-.2,h-.55,-Z*.18)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:8.0,on:g=>.68+.82*(1-(g.day??1))})
+ const lp=m.point(hx,1.22,hz+.76)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:5.7,on:g=>.68+.82*(1-(g.day??1))})
 }
 
 // --- Bunkhouse Builder ---
@@ -1731,11 +1543,9 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
   }
  }
 
- // 2. Central cast-iron camp stove at (0,-Z+1.0) + overhead timber drying rack with wool clothes
  const sx=hearth?hearth.x:0,sz=hearth?hearth.z:-Z+1.0
  const ry=roofHeightAt(sx,sz,w,d,h,ridge,frontGable,gambrel)
- castStove(m,sx,sz,fy,ry,seed,{woodSide:.78,kettle:true})
- // Overhead wooden drying rail anchored cleanly into roof deck above stovepipe
+ hearthFire(m,sx,sz,fy,ry)
  {
   const dryY=min(h-.22,2.48),rx=.84,rz=.54
   for(const fx of sides)for(const fz of sides){
@@ -1752,20 +1562,19 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
   }
  }
 
- // 3. Back-wall camp shelf & framed chart, central woven aisle runner, coat racks by front door
  const backW=m.at(0,0,-d/2+wallIn,0)
- framedPrint(backW,['chart','pilot','hanging'][seed%3],-2.1,fy+1.65,.01,1.02,.74,walnut)
+ cloth(backW,-2.1,fy+1.65,.01,1.02,.74,walnut)
  // Camp gear shelf on back-right wall
  backW.box('oak',honey,2.1,fy+1.45,.14,1.35,.045,.26,.88)
  for(const f of sides)backW.box('oak',walnut,2.1+f*.55,fy+1.2,.12,.05,.26,.22,.82)
- if(has('lantern'))backW.put('lantern',1.65,fy+1.5,.15,0,.85)
+ if(has('candlestick'))backW.put('candlestick',1.65,fy+1.5,.15,0,.85)
  if(has('mug'))backW.put('mug',2.05,fy+1.5,.15,.4,.9)
- if(has('books'))backW.put('books',2.45,fy+1.5,.15,-.2,.85)
+ if(has('scrolls'))backW.put('scrolls',2.45,fy+1.5,.15,-.2,.85)
  // Corner packs/crates against back wall (clear of bunks and stands)
  if(has('backpack'))m.put('backpack',-2.2,fy,-Z+.38,.4,.96)
  if(has('crate')){contactShadow(m,2.2,-Z+.42,.62,.62,fy,.05);m.put('crate',2.2,fy,-Z+.42,.15,.92)}
  // Woven camp aisle runner & twin coat racks flanking front door
- wovenRug(m,['faded','kilim','rug'][seed%3],0,fy,Z*.22,1.55,min(2.8,d*.42),0)
+ rushes(m,0,fy+.016,Z*.22,1.55,min(2.8,d*.42),0)
  hangCoats(m,sp,ctx,-w/2+1.2,fy,seed,4)
  hangCoats(m,sp,ctx,w/2-1.2,fy,seed+3,4)
 
@@ -1775,8 +1584,8 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[lx,topY-.06,lz],[lx,dropY,lz]],.011,6)
   m.lamp(lx,dropY,lz,.84,{glow:3.5})
  }
- const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb462,power:8.0,on:g=>.58+.88*(1-(g.day??1))})
+ const lp=m.point(sx,.94,sz+.61)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb462,power:5.7,on:g=>.58+.88*(1-(g.day??1))})
 }
 const tierBedroll=(i,f,seed)=>((i+(f>0?1:0)+seed)%2===0)
 
@@ -1787,40 +1596,13 @@ function furnishCookhouse(kit,m,b,sp,ctx,il){
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const backW=m.at(0,0,-d/2+wallIn,0)
 
- // 1. Large cast-iron camp range at (0,-Z+.62) with glowing firebox, brass rail, warming shelf & aligned flue
- const rx=0,rz=-Z+.62,rw=2.42,rd=.86,ryTop=fy+.86
- contactShadow(m,rx,rz,rw+.16,rd+.16,fy,.06)
- m.box('rock',0x736c63,rx,fy,rz,rw+.24,.045,rd+.2,.84)
- m.box('plain',0x242220,rx,fy+.045,rz,rw,.8,rd,.76)
- m.box('plain',0x33302d,rx,fy+.82,rz,rw+.08,.045,rd+.08,.82)
- // Brass towel/pot bar across range front + twin oven doors + glowing firebox
- m.tube('brass',brass,[[rx-rw*.46,fy+.74,rz+rd/2+.08],[rx+rw*.46,fy+.74,rz+rd/2+.08]],.014,6)
- for(const fx of [-.68,.55]){
-  m.box('plain',0x1b1a18,rx+fx,fy+.16,rz+rd/2+.01,.62,.46,.03,.72)
-  m.box('brass',brass,rx+fx,fy+.48,rz+rd/2+.03,.16,.025,.025,.95)
- }
- // Firebox ember grille on left end of range
- m.box('plain',0x3a2012,rx-.7,fy+.48,rz+rd/2+.015,.36,.16,.02,.88)
- m.effect('ember',rx-.7,fy+.54,rz+rd/2+.03,.32,.14)
- m.effect('halo',rx-.7,fy+.58,rz+rd/2+.16,1.65)
- // Six round cast-iron stove burner lids + upper warming shelf on iron brackets
- for(let c=-1;c<=1;c++)for(const r of [-.18,.18])m.round('plain',0x1a1817,rx+c*.62,ryTop,rz+r,.16,.018,.16,10)
- for(const fx of [-.95,.95])m.box('plain',0x242220,rx+fx,ryTop,rz-rd/2+.06,.05,.62,.05,.76)
- m.box('plain',0x2d2a28,rx,ryTop+.56,rz-rd/2+.16,rw-.16,.04,.28,.82)
- if(has('plates'))m.put('plates',rx-.65,ryTop+.6,rz-rd/2+.16,.1,.82)
- if(has('bowl'))m.put('bowl',rx-.15,ryTop+.6,rz-rd/2+.16,0,.82)
- if(has('jug'))m.put('jug',rx+.28,ryTop+.6,rz-rd/2+.16,.3,.82)
- // Aligned stovepipe rising cleanly from hearthPos (.6, -Z+.5) to roofHeightAt
+ const rz=-Z+.62
  const px=hearth?hearth.x:.6,pz=hearth?hearth.z:-Z+.5
  const roofY=roofHeightAt(px,pz,w,d,h,ridge,frontGable,gambrel)
- m.round('plain',0x1e1c1a,px,ryTop,pz,.105,max(1.2,roofY-ryTop+.16),.1,8)
- m.round('plain',0x363330,px,roofY-.06,pz,.22,.08,.18,10)
- // Simmering pots & pans on the range top (well clear of stovepipe!)
- if(has('stockpot'))m.put('stockpot',rx-.68,ryTop+.01,rz+.14,.2,1.05)
- if(has('cauldron'))m.put('cauldron',rx-.04,ryTop+.01,rz-.12,0,.98)
- if(has('pan'))m.put('pan',rx+.26,ryTop+.01,rz+.22,.25,1.0)
-
- // 2. Overhead iron pot & provisions rack above range (skipping stovepipe x, cords tied cleanly to every prop!)
+ cookfire(m.at(px,fy,pz),roofY-fy,1.08)
+ m.box('oak',walnut,-.58,fy,rz,1.16,.75,.74)
+ crocks(m,-.58,fy+.75,rz,1,seed)
+ // Pots within reach of the hearth.
  {
   const rkY=max(2.26,h-.46),rkZ=rz+.24
   for(const fx of sides){
@@ -1844,10 +1626,10 @@ function furnishCookhouse(kit,m,b,sp,ctx,il){
   if(shw<.55)continue
   for(const sy of [fy+.95,fy+1.45,fy+1.95]){
    backW.box('oak',honey,shx,sy,.16,shw,.04,.28,.88)
-   if(sy<fy+1.1)tinRow(backW,shx,sy+.04,.18,shw-.1,seed+(side>0?5:1))
+   if(sy<fy+1.1)crocks(backW,shx,sy+.04,.18,shw-.1,seed+(side>0?5:1))
    else if(sy<fy+1.6){
     if(has('jar'))backW.put('jar',shx-shw*.24,sy+.04,.17,.2,.88)
-    if(has('bottle'))backW.put('bottle',shx+shw*.24,sy+.04,.17,-.2,.88)
+    if(has('jug'))backW.put('jug',shx+shw*.24,sy+.04,.17,-.2,.88)
    }else{
     if(has('pitcher'))backW.put('pitcher',shx-shw*.2,sy+.04,.17,.3,.86)
     if(has('bowl'))backW.put('bowl',shx+shw*.22,sy+.04,.17,0,.86)
@@ -1909,8 +1691,8 @@ function furnishCookhouse(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.84,{glow:3.5})
  }
- const lp=m.point(0,h-.55,-.2)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:7.8,on:g=>.58+.88*(1-(g.day??1))})
+ const lp=m.point(px,.95,pz+.69)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:5.6,on:g=>.58+.88*(1-(g.day??1))})
 }
 
 // --- Railway Depot & Station Builder ---
@@ -1919,9 +1701,8 @@ function furnishDepot(kit,m,b,sp,ctx,il){
  const {w,d,h}=sp,X=w/2-.42,Z=d/2-.42,fy=.08,wallIn=.14
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const cw=min(w*.5,3.4),cz=-Z+.85,cy=fy+1.03
- const backW=m.at(0,0,-d/2+wallIn,0),frontW=m.at(0,0,d/2-wallIn,PI)
+ const backW=m.at(0,0,-d/2+wallIn)
 
- // 1. Panelled oak ticket counter with brass ticket-window grille, telegraph key, bell & flat freight ledger
  contactShadow(m,0,cz,cw,.74,fy,.07)
  m.box('oak',walnut,0,fy,cz,cw,.96,.68,.84)
  m.box('oak',0x46301f,0,fy,cz+.02,cw+.04,.1,.72,.78)
@@ -1931,54 +1712,13 @@ function furnishDepot(kit,m,b,sp,ctx,il){
   fielded(cf,0x724e31,bx-bw*.42,bx+bw*.42,.15,.88,0,.04)
  }
  m.box('oak',honey,0,fy+.96,cz,cw+.14,.07,.8,.94)
- // Upper wooden ticket-window screen & vertical brass grille bars (with pass-through arch open!)
- {
-  const gw=min(1.65,cw*.52),gh=1.08,gz=cz+.28
-  for(const fx of sides)m.box('oak',walnut,fx*(gw/2),cy,gz,.09,gh,.1,.86)
-  m.box('oak',walnut,0,cy+gh-.06,gz,gw+.16,.09,.12,.88)
-  m.box('oak',honey,0,cy+gh+.03,gz,gw+.24,.045,.16,.92)
-  // Vertical brass grille rods stopping .28m above counter so tickets/parcels slide under
-  const nbars=9
-  for(let i=1;i<nbars;i++){
-   const gx=-gw/2+i*gw/nbars,cut=abs(gx)<.24?.3:.08
-   m.round('brass',brass,gx,cy+cut,gz,.009,gh-cut-.06,.009,6)
-  }
-  m.box('brass',brass,0,cy+.3,gz,gw-.08,.018,.018,.95)
- }
- // Ticket counter fittings: flat open freight ledger, brass telegraph key, bell, scale, parcel & lantern
- m.put('ledger',-cw*.3,cy+.01,cz+.02,.08,.82,null,0,-PI/2)
- m.box('oak',0x462d1b,cw*.02,cy,cz-.08,.2,.025,.14,.84)
- m.box('brass',gilt,cw*.02,cy+.025,cz-.08,.12,.04,.04,.96)
- m.round('plain',0x1f1d1b,cw*.02,cy+.065,cz-.04,.024,.02,.024,6)
- if(has('bell'))m.put('bell',cw*.28,cy,cz+.12,0,.76)
- if(has('scale'))m.put('scale',cw*.38,cy,cz-.06,-.2,.86)
- parcel(m,-cw*.38,cy,cz-.14,.26,.12,.2,.15)
- if(has('lantern'))m.put('lantern',-cw*.06,cy,cz-.18,0,.8)
+ m.put('scale',cw*.32,cy,cz,.16,.96)
+ m.put('scrolls',0,cy,cz,-.12,.92)
+ m.put('basket',-cw*.29,cy,cz,.21,.78)
+ backW.box('oak',walnut,0,fy+1.63,.2,cw,.088,.36)
+ crocks(backW,0,fy+1.718,.18,cw,seed)
+ for(const f of sides)backW.put('herbs',f*cw*.31,fy+1.2,.22,0,.98)
 
- // 2. Stationmaster back wall: pigeonhole ticket cabinet, octagon station wall clock & Lake Nipissing map
- {
-  const pw=min(1.6,cw*.48),ph=.92,py=fy+.98
-  backW.box('oak',walnut,0,py,.12,pw,ph,.24,.84)
-  backW.box('oak',honey,0,py+ph,.14,pw+.1,.05,.28,.92)
-  for(let r=0;r<3;r++)backW.box('oak',0x7a5636,0,py+.08+r*.28,.13,pw-.08,.03,.22,.88)
-  for(let c=-2;c<=2;c++)backW.box('oak',0x6c4c2f,c*(pw*.2),py+.04,.13,.03,ph-.08,.22,.84)
-  const slips=[0xf0e6ce,0xd9c298,0xc4d0c2,0xdec4b8]
-  for(let c=-1;c<=1;c++)for(let r=0;r<2;r++){
-   backW.box('lime',slips[(c+2+r+seed)%4],c*(pw*.2)+.06,py+.11+r*.28,.16,.12,.12,.14,.92)
-  }
-  // Crisp octagon station wall clock centered above ticket cubby
-  backW.box('oak',walnut,0,py+ph+.08,.02,.44,.44,.065,.86)
-  backW.panel('brass',gilt,0,py+ph+.14,.056,.32,.32,.96)
-  backW.panel('lime',paper,0,py+ph+.17,.06,.26,.26,.98)
-  backW.box('plain',0x1c1a18,0,py+ph+.3,.068,.016,.09,.008,.8)
-  backW.box('plain',0x1c1a18,.038,py+ph+.3,.068,.075,.014,.008,.8)
-  // Framed route/waterway chart on left & right of back wall
-  const mapX=min(w/2-wallIn-.7,cw/2+.6)
-  framedPrint(backW,['chart','pilot'][seed%2],-mapX,fy+1.72,.01,.96,.72,walnut)
-  framedPrint(backW,['pilot','chart'][seed%2],mapX,fy+1.72,.01,.96,.72,walnut)
- }
-
- // 3. Twin slatted oak railway waiting benches at exact placesIn own:true coords (±(X-.55), Z*.2)!
  for(const f of sides){
   const bx=f*(X-.55),bz=Z*.2,bl=1.12
   contactShadow(m,bx,bz,.48,bl,fy,.05)
@@ -2002,32 +1742,18 @@ function furnishDepot(kit,m,b,sp,ctx,il){
  if(has('barrel'))m.put('barrel',-X+.48,fy,-Z+1.34,.2,.92)
  parcel(m,X-.54,fy+.6,-Z+.56,.3,.14,.22,.22)
 
- // 5. Geometric timetable slate on front wall (pure lines/dots, zero text!) + coat rack + rug + stove
- {
-  const sw=.72,sh=.74,sy=fy+1.28,sx=hangAt(ctx,'front',w-.28,w/2-.6,sw+.12,sy,sy+sh+.12)??0
-  if(sx){
-  frontW.box('oak',walnut,sx,sy,.02,sw+.12,sh+.12,.045,.84)
-  frontW.box('plain',0x1e2524,sx,sy+.06,.044,sw,sh,.012,.76)
-  for(let r=0;r<4;r++){
-   const ly=sy+.16+r*.15
-   frontW.box('lime',0xd8d4c6,sx,ly,.052,sw-.14,.012,.005,.9)
-   frontW.box('lime',0xf0dfa0,sx-.22+(r%3)*.2,ly+.04,.052,.06,.04,.005,.94)
-  }
-  }
- }
  hangCoats(m,sp,ctx,-w/2+.8,fy,seed,3)
- wovenRug(m,['faded','rug','kilim'][seed%3],0,fy,cz+1.05,min(2.4,cw*.72),1.05,0)
- // Aligned cast-iron waiting-room stove in front-left corner (completely clear of waiting bench!)
+ rushes(m,0,fy+.016,cz+1.05,min(2.4,cw*.72),1.05,0)
  const stX=hearth?hearth.x:-X+.7,stZ=hearth?hearth.z:Z-.48
  const stRY=roofHeightAt(stX,stZ,w,d,h,ridge,frontGable,gambrel)
- castStove(m,stX,stZ,fy,stRY,seed,{woodSide:.72,kettle:true})
+ hearthFire(m,stX,stZ,fy,stRY)
  for(const lx of [-w*.2,w*.2]){
   const lz=.15,topY=roofHeightAt(lx,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.28
   m.tube('brass',iron,[[lx,topY-.06,lz],[lx,dropY,lz]],.011,6)
   m.lamp(lx,dropY,lz,.86,{glow:3.6})
  }
- const lp=m.point(0,h-.58,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8.0,on:g=>.56+.88*(1-(g.day??1))})
+ const lp=m.point(stX,.93,stZ-.67)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:5.7,on:g=>.56+.88*(1-(g.day??1))})
 }
 
 // --- Grist & Saw Mill Builder ---
@@ -2101,7 +1827,6 @@ function furnishMill(kit,m,b,sp,ctx,il){
   if(has(tp))backW.put(tp,-w/2+.8+i*.45,fy+1.15,.11,0,.88)
  }
 
- // 5. Hanging mill lanterns + 1 warm interior light
  for(const [lx,lz] of [[0,Z*.3],[-1.5,-Z*.25],[1.5,-Z*.25]]){
   const ty=roofHeightAt(lx,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.35
   m.tube('plain',0x242220,[[lx,ty-.06,lz],[lx,dropY,lz]],.011,6)
@@ -2136,7 +1861,7 @@ function furnishBoathouse(kit,m,b,sp,ctx,il){
   if(has('plane'))m.put('plane',bx,by,bz-.1,.3,.95)
   if(has('saw'))m.put('saw',bx-.06,by,bz+.52,.2,.92)
   if(has('coil'))m.put('coil',bx+.02,by,bz-bl*.35,.4,.78)
-  if(has('lantern'))m.put('lantern',bx-.06,by,bz+bl*.34,0,.84)
+  if(has('candlestick'))m.put('candlestick',bx-.06,by,bz+bl*.34,0,.84)
   const fish=['trout','pike','perch','herring'][seed%4]
   if(has(fish))m.put(fish,bx+.06,by+.05,bz+.22,PI/2+.2,1.0)
  }
@@ -2191,7 +1916,6 @@ function furnishBoathouse(kit,m,b,sp,ctx,il){
   if(big&&has('anchor'))m.put('anchor',-X+.62,fy,-Z+.68,.5,.52)
  }
 
- // 5. Hanging shiplamps / lanterns + 1 warm interior light
  const lzs=big?[-Z*.32,Z*.32]:[0]
  for(const lz of lzs){
   const ty=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.26
@@ -2276,7 +2000,6 @@ function furnishBarn(kit,m,b,sp,ctx,il){
  }
  if(has('broom'))m.put('broom',X-.34,fy,Z-.35,-.2,.95)
 
- // 4. Hanging barn lanterns + 1 warm interior light
  for(const lz of [-Z*.25,Z*.28]){
   const ty=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.35
   m.tube('plain',0x242220,[[0,ty-.06,lz],[0,dropY,lz]],.011,6)
@@ -2293,29 +2016,19 @@ function furnishSugarshack(kit,m,b,sp,ctx,il){
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const ex=0,ez=-Z+1.32
 
- // 1. Brick maple-sap evaporator arch, glowing firebox, dark tinned-iron pan with amber sap & dark tapered hood
+ // A pair of kettles boiling down sap over the fire.
  contactShadow(m,ex,ez,1.38,2.16,fy,.06)
- m.box('brick',0x8a4233,ex,fy,ez,1.28,.82,2.06,.84)
+ m.box('rock',0x705d4a,ex,fy,ez,1.28,.82,2.06,.84)
  m.box('rock',0x6c665d,ex,fy+.8,ez,1.34,.045,2.12,.86)
  m.box('plain',0x201e1c,ex,fy+.16,ez+1.03,.74,.48,.04,.74)
  m.box('plain',0x3b2012,ex,fy+.26,ez+1.05,.48,.22,.02,.88)
  m.effect('ember',ex,fy+.35,ez+1.06,.44,.2)
  m.fire(ex,fy+.36,ez+1.06,.65)
  m.effect('halo',ex,fy+.48,ez+1.18,2.1)
- // Weathered tinned-iron evaporator pan filled with rich simmering maple sap
- m.box('slate',0x464b50,ex,fy+.845,ez,1.16,.18,1.9,.84)
- m.box('oak',0x8a4814,ex,fy+1.015,ez,1.02,.022,1.76,.92)
- for(let i=-2;i<=2;i++)m.box('slate',0x34383b,ex,fy+1.025,ez+i*.34,1.08,.025,.035,.82)
- // Tapered sheet-metal steam hood hung cleanly above pan + stovepipe at hearthPos
+ for(const f of sides)m.put('cauldron',ex,fy+.845,ez+f*.43,0,1.24)
  const px=hearth?hearth.x:0,pz=hearth?hearth.z:-Z+.7
  const roofY=roofHeightAt(px,pz,w,d,h,ridge,frontGable,gambrel)
- for(const fx of sides)for(const fz of sides){
-  const rx=ex+fx*.46,rz=ez+fz*.76,ryc=roofHeightAt(rx,rz,w,d,h,ridge,frontGable,gambrel)
-  m.tube('plain',0x262422,[[rx,fy+1.96,rz],[rx,ryc+.04,rz]],.01,5)
- }
- m.box('slate',0x3a3e42,ex,fy+1.94,ez,1.1,.22,1.82,.78)
- m.box('slate',0x2d3033,ex,fy+2.16,ez-.12,.76,.22,1.24,.76)
- m.round('plain',0x1e1c1a,px,fy+1.0,pz,.11,max(1.0,roofY-(fy+1.0)+.16),.105,8)
+ m.box('stone',0x847261,px,fy+.84,pz,.53,roofY-fy-.84,.44)
 
  // 2. Sap buckets, maple syrup barrels, bottling shelf with amber jugs & generous cordwood pile
  if(has('barrel')){contactShadow(m,-X+.48,-.15,.68,.68,fy,.05);m.put('barrel',-X+.48,fy,-.15,.2,1)}
@@ -2329,15 +2042,14 @@ function furnishSugarshack(kit,m,b,sp,ctx,il){
  for(const f of sides){
   const c=hangAt(ctx,'left',d-wallIn*2,f*1.4,.9,fy+1.16,fy+1.6);if(c===null)continue
   leftW.box('oak',honey,c,fy+1.22,.14,.86,.045,.26,.88)
-  for(const i of [0,1]){const p=i?'bottle':'jug';if(has(p))leftW.put(p,c-.2+i*.4,fy+1.265,.15,i*.3+f,.88)}
+  for(const i of [0,1]){const p=i?'jug':'jug';if(has(p))leftW.put(p,c-.2+i*.4,fy+1.265,.15,i*.3+f,.88)}
  }
 
- // 3. Warm hanging lantern + 1 warm firelight
  const topY=roofHeightAt(0,Z*.4,w,d,h,ridge,frontGable,gambrel)
  m.tube('plain',0x242220,[[0,topY-.06,Z*.4],[0,h-.28,Z*.4]],.011,6)
  m.lamp(0,h-.28,Z*.4,.82,{glow:3.5})
- const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffa44c,power:7.5,on:g=>.64+.82*(1-(g.day??1))})
+ const lp=m.point(ex,.71,ez+1.22)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffa44c,power:4.9,on:g=>.64+.82*(1-(g.day??1))})
 }
 
 // --- Smokehouse Builder ---
@@ -2416,7 +2128,7 @@ function furnishIcehouse(kit,m,b,sp,ctx,il){
   m.box('oak',0x735032,tx,fy+.7,tz,.7,.06,1.1,.88)
   for(const fx of sides)for(const fz of sides)m.box('oak',walnut,tx+fx*.28,fy,tz+fz*.44,.07,.7,.07,.8)
   if(has('scale'))m.put('scale',tx,ty,tz-.22,-PI/2,.86)
-  if(has('lantern'))m.put('lantern',tx+.06,ty,tz+.28,0,.82)
+  if(has('candlestick'))m.put('candlestick',tx+.06,ty,tz+.28,0,.82)
  }
  if(has('barrel'))m.put('barrel',-X+.48,fy,Z-.48,.3,.95)
  if(has('crate'))m.put('crate',X-.48,fy,Z-.48,-.2,.9)
@@ -2443,7 +2155,7 @@ function furnishCamp(kit,m,b,sp,ctx){
  m.box('canvas',0x9a8c70,0,fy-.02,0,w-.56,.03,d-.64,.82)
 
  if(b.type==='bigtent'){
-  wovenRug(m,['faded','kilim','rug'][seed%3],0,fy,.35,min(2.2,w*.42),min(2.2,d*.36),0)
+  rushes(m,0,fy+.016,.35,min(2.2,w*.42),min(2.2,d*.36),0)
   // Folding wooden camp drafting table with spread map, flat open ledger, compass & candle
   const tz=-Z+.86,tw=1.52,td=.78,ty=fy+.76
   contactShadow(m,0,tz,tw,td,fy,.06)
@@ -2452,10 +2164,10 @@ function furnishCamp(kit,m,b,sp,ctx){
    m.beam('oak',walnut,[fx*(tw/2-.12),fy,tz-td*.4],[fx*(tw/2-.12),fy+.71,tz+td*.4],.055,.055)
    m.beam('oak',walnut,[fx*(tw/2-.12),fy,tz+td*.4],[fx*(tw/2-.12),fy+.71,tz-td*.4],.055,.055)
   }
-  m.face('print',0xffffff,[-.42,ty+.005,tz+.28],[.42,ty+.005,tz+.28],[.42,ty+.005,tz-.28],[-.42,ty+.005,tz-.28],.96,[...printOn('chart',0,1),...printOn('chart',1,1),...printOn('chart',1,0),...printOn('chart',0,0)])
+  m.put('scrolls',0,ty,tz,.17,.94)
   m.put('ledger',.48,ty+.01,tz+.04,.1,.78,null,0,-PI/2)
   if(has('compass'))m.put('compass',-.52,ty,tz-.16,.3,.88)
-  if(has('lantern'))m.put('lantern',-.56,ty,tz+.18,0,.8)
+  if(has('candlestick'))m.put('candlestick',-.56,ty,tz+.18,0,.8)
   taper(m,.56,ty,tz-.2,.82,1.1)
 
   // Twin canvas folding camp cots tucked neatly along left & right walls (clear of stools at ±1.35!)
@@ -2489,7 +2201,7 @@ function furnishCamp(kit,m,b,sp,ctx){
   if(has('bedroll'))m.put('bedroll',-X+.46,fy+.12,bz,.15,.85)
   if(has('pelt'))m.put('pelt',.45,fy+.13,bz+.02,-.2,.72)
   if(has('backpack'))m.put('backpack',-X+.45,fy,Z*.05,.6,.9)
-  if(has('crate')){m.put('crate',X-.45,fy,-Z+.58,-.25,.78);if(has('lantern'))m.put('lantern',X-.45,fy+.37,-Z+.58,.2,.8)}
+  if(has('crate')){m.put('crate',X-.45,fy,-Z+.58,-.25,.78);if(has('candlestick'))m.put('candlestick',X-.45,fy+.37,-Z+.58,.2,.8)}
   if(has('trap'))m.put('trap',X-.48,fy,Z*.12,.4,.78)
   if(has('axe'))m.put('axe',-X+.32,fy,Z*.52,.3,.9)
   if(has('woodpile'))m.put('woodpile',X-.42,fy,Z*.62,0,.62)
@@ -2506,26 +2218,15 @@ function furnishCamp(kit,m,b,sp,ctx){
  if(has('backpack'))m.put('backpack',X-.42,fy,-Z+.48,-.5,.86)
  if(has('crate')){
   m.put('crate',X-.44,fy,.12,-.2,.76)
-  if(has('lantern'))m.put('lantern',X-.44,fy+.36,.12,0,.78)
+  if(has('candlestick'))m.put('candlestick',X-.44,fy+.36,.12,0,.78)
  }
- const tp=tr==='quarry'?'pick':(tr==='timber'?'hatchet':'books')
+ const tp=tr==='quarry'?'pick':(tr==='timber'?'hatchet':'scrolls')
  if(has(tp))m.put(tp,X-.44,fy,Z*.46,.3,.82)
  const lp=m.point(0,h*.75,0)
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:5.4,on:g=>.5+.85*(1-(g.day??1))})
 }
 
 // --- Bandstand Pavilion Builder ---
-
-function musicStand(m,x,sy,z,yaw){
- const g=m.at(x,sy,z,yaw)
- g.round('oak',walnut,0,0,0,.22,.04,.22,8)
- g.round('oak',walnut,0,.04,0,.028,.92,.028,8)
- g.box('oak',0x735032,0,.92,0,.46,.3,.035,.88)
- g.box('oak',honey,0,.77,.035,.48,.035,.07,.92)
- g.box('lime',paper,-.1,.82,.024,.18,.24,.008,.96)
- g.box('lime',paper,.1,.82,.024,.18,.24,.008,.96)
- for(const fx of [-.1,.1])for(let l=0;l<4;l++)g.box('plain',0x302c28,fx,.86+l*.045,.03,.13,.007,.004,.82)
-}
 
 function furnishBandstand(kit,m,b,sp,ctx){
  const {w,d,h,ridge}=sp,X=w/2,Z=d/2,sy=.47,{seed}=ctx
@@ -2539,10 +2240,11 @@ function furnishBandstand(kit,m,b,sp,ctx){
   m.box('oak',0x5a4028,x,h-.1,z,W,.12,D,.85)
  }
  m.tube('plain',0x242220,[[0,h+ridge-.05,0],[0,h-.08,0]],.012,5)
- // Woven performance rug cleanly atop the .47 plank deck & flanking music stands clear of piano/stools
- wovenRug(m,['kilim','rug','faded'][seed%3],0,sy+.004,.35,2.0,1.3,0)
- musicStand(m,-1.62,sy,-.22,-.45)
- musicStand(m,1.62,sy,-.22,.45)
+ rushes(m,0,sy+.02,.35,2.0,1.3,0)
+ for(const f of sides){
+  m.facets('oak',walnut,f*1.62,sy,-.22,.21,.39,.24,10)
+  m.facets('canvas',cream,f*1.62,sy+.39,-.22,.25,.063,.25,10)
+ }
  if(has('lute'))m.put('lute',-1.72,sy,-1.35,.4,.95)
  for(const f of sides){
   if(has('urnflowers'))m.put('urnflowers',f*1.95,sy,-1.85,f*.3,.82)
@@ -2559,6 +2261,7 @@ function furnishBandstand(kit,m,b,sp,ctx){
 
 // Main entry called by src/settle/buildings.js for every open:true building.
 export function furnishRoom(kit,m,b,sp,ctx){
+ m.style=fittings(ctx.place?.people?.[0])
  const fy=.08
  // Mix village id into interior seed so two buildings of a type in different villages never match.
  const rseed=Array.from(String((ctx.place?.id||ctx.place?.name||'')+':'+(b.id||b.type))).reduce((n,c)=>(n*33+c.charCodeAt(0))%65521,(ctx.seed||7)^137)
