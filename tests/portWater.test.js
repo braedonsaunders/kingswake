@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {dockTarget,mooring} from '../shared/harbours.js'
 import {helmPrompt} from '../src/helmUse.js'
 import {settle,tickNavy} from '../server/navy.js'

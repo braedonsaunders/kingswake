@@ -2,7 +2,7 @@
 // they bring home, and everything still there after the server has been away.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {distance} from '../shared/rules.js'
 import {outpostError} from '../shared/lakeside.js'

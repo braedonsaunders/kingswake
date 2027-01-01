@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {expedition,workOutposts} from '../server/expedition.js'
 import {digCheck,BEDROCK,PATCH_LIMIT,ARCHIVE_LIMIT} from '../shared/digging.js'

@@ -1,5 +1,5 @@
 import {rowCourse} from '../shared/tender.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {findBeach} from '../shared/expedition.js'
 import {specs} from '../shared/navy.js'
 import test from 'node:test'

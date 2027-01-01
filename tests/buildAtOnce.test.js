@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {nearbyGrove} from '../shared/grove.js'
 
 const X=-18321,Z=2187

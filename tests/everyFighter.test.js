@@ -8,7 +8,7 @@ import {makePerson} from '../src/people.js'
 import {bladeLength} from '../server/blade.js'
 import {blows,fighters} from '../shared/combat.js'
 import {heavy} from '../shared/heavy.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {launch,pull,aground,top} from '../shared/skiffs.js'
 import {current,inReach,kettles,riverPoint,sectionAt,shelves,shelfHeight} from '../shared/chaudiere.js'
 import {places} from '../shared/gazetteer.js'

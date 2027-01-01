@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {pierLanding,walkable,townAt} from '../shared/lakeside.js'
 
 const w=new World(null,()=>{}),p=w.add('w','Walker'),land=w.w.province,chart=w.atlas

@@ -1,6 +1,6 @@
 // How often anybody in a crowded town stands or walks inside something solid,
 // over a whole day. node tests/clipping.mjs [seed]
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickHolds} from '../server/holds.js'
 import {outpostError,nearbyGround} from '../shared/lakeside.js'
 import {structureCollision,distance,inside} from '../shared/rules.js'

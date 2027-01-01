@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tidings} from '../shared/tidings.js'
 import {COOL_MIN,HAT_OWNER_DELAY,LOON_RACE_DIST,LOON_RACE_TIME,MAX_STORM_WAVE,MAX_WAVE,NEW_PLAYER_SECONDS,QUIET_SECONDS,TEARAFT_SOLO_DELAY,canMeetAction,isMeetingNight,meetingAt,meetingPrompt,meetingSea} from '../shared/waterMeetings.js'
 import {initWaterMeetings,meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'

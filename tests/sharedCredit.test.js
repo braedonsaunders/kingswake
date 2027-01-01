@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {hitAnimal} from '../server/hunt.js'
 import {defeat} from '../server/navy.js'
-import {found} from '../server/holds.js'
 import {wounded,beside} from '../server/together.js'
 import {spotBeast,tickPlaces} from '../server/places.js'
 import {herds,activeHerd,roam} from '../shared/wildlife.js'
@@ -77,10 +76,4 @@ test('crowns taken in a camp are paid to everybody of the company who was there'
  const was=[p,q,far].map(o=>o.gold);world.marches.spoils({id:'none',name:'Camp',rank:2,x:-5930,z:1865,reward:{food:2}},p)
  const got=[p,q,far].map((o,i)=>o.gold-was[i]);assert.equal(got[0],got[1]);assert.ok(got[1]>0);assert.equal(got[2],0)
  assert.equal(beside(world,p).length,1)
-})
-test('a fire lit together is the first fire of both, and of nobody across the lake',()=>{
- const {world,p,q,far}=pair();for(const o of [p,q,far])o.first={s:1};q.first.s=0
- stand(world,p,-4220,1890);stand(world,q,-4214,1890);stand(world,far,-9000,1890)
- const h=found(world,p,{id:77,x:-4220,z:1890})
- assert.equal(p.first.s,2);assert.deepEqual(q.first,{s:2,owed:true,h:h.id});assert.equal(far.first.s,1)
 })

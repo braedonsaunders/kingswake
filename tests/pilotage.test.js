@@ -1,7 +1,7 @@
 // Leaving a pier and coming back to one: nobody is put anywhere.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {castOff,comeIn,pose,end,lasts,canvasOf,berthed,loose} from '../shared/pilotage.js'
 import {hulls,offset,range,wrap,maxDock} from '../shared/navy.js'
 import {mooring} from '../shared/harbours.js'

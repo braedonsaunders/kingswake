@@ -1,11 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {berthKey} from '../shared/flotilla.js'
 import {gangway} from '../shared/gangway.js'
 import {tickNavy} from '../server/navy.js'
 import {plot,range,maxDock} from '../shared/navy.js'
-import {helm,finishSale} from './helm.js'
+import {helm} from './helm.js'
 const go=(w,p,op,a={})=>w.action(p,{type:['board','cast'].includes(op)?'expedition':'navy',op,rev:p.ship.rev,...a})
 const tick=w=>{w.w.time+=.1;tickNavy(w)}
 test('two Daybreaks can be bought, boarded and cast off without sharing a slip',()=>{
@@ -13,7 +13,6 @@ test('two Daybreaks can be bought, boarded and cast off without sharing a slip',
  assert.notEqual(berthKey(a.ship),berthKey(b.ship))
  assert(range(a.ship,b.ship)>13)
  for(const p of [a,b]){
-  finishSale(w,p)
   const g=gangway(w.atlas,w.w.province,p.ship)
   assert(g.at.clear)
   Object.assign(p.travel,g.foot)

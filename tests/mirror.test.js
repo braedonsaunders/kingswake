@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {tidyLook,hairStyles,beards,spectacles,canWearHat,hasHair} from '../shared/looks.js'
 import {Tailor,unfold} from '../src/tailor.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const loadBin=p=>unfold(new Response(readFileSync('public/folk/'+p)))
 

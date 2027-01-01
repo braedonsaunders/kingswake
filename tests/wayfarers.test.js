@@ -5,7 +5,7 @@ import {roadLines,roadAt} from '../shared/roads.js'
 import {siteBlocked} from '../shared/sites.js'
 import {overlap} from '../shared/bodies.js'
 import {start,advance,tickTraffic,hitRoad,roadTargets,fright} from '../server/wayfarers.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 test('a day on every road, including the path to the archery, never leaving the carriageway',()=>{
  let metres=0,people=0,night=0

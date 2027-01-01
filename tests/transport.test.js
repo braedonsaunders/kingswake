@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {roadLines,track,roadAt,roadFloor} from '../shared/roads.js'
 import {vehicle,machines} from '../shared/transport.js'
 import {country,driveStep,park} from '../shared/driving.js'

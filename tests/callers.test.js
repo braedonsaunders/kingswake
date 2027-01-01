@@ -3,7 +3,7 @@ import {boatTargets,crewAfloat} from '../server/getaway.js'
 // who can be run down before they reach their boat.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {recover} from '../server/callers.js'
 import {outpostError} from '../shared/lakeside.js'

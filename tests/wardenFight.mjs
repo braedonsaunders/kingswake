@@ -1,6 +1,6 @@
 // Vary wind, range and bearing. All ships use the game tick and the
 // helmsman can only give orders, never change position or heading.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickNavy,navyAction} from '../server/navy.js'
 import {tickPatrols} from '../server/patrols.js'
 import {supply,offset,range,boardable,bearing,wrap,specs,clamp} from '../shared/navy.js'

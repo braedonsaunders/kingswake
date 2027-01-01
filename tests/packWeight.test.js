@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {burden} from '../shared/goods.js'
 import {contents} from '../shared/gear.js'
 import {weightOf} from '../shared/slots.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 test('the squares of a pack add up to the weight at the top, guns and worn armour included',()=>{
  const world=new World(),p=world.add('a','Elm')

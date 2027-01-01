@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {parts,share,afloat} from './walks.js'
 import {echoById} from '../shared/echoes.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById} from '../shared/sites.js'
 import {townAt} from '../shared/lakeside.js'
@@ -19,7 +19,7 @@ const atlas=loadAtlas(),copy=v=>JSON.parse(JSON.stringify(v)),list=v=>v===undefi
 const index=k=>JSON.parse(readFileSync(new URL('../public/sound/'+k+'/index.json',import.meta.url)))
 function party(){
  const events=[],w=new World(null,e=>events.push(copy(e))),p=w.add('one','Iris'),q=w.add('two','Gareth')
- q.first={s:3};w.action(q,{type:'expedition',op:'yard'})
+ q.shipless=false;w.action(q,{type:'expedition',op:'yard'})
  return {w,p,q,v:w.w.province,book:w.w.province.sites,events}
 }
 // Puts somebody within reach of a mark, on whatever is there to stand on.

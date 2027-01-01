@@ -1,7 +1,7 @@
 // Aboard a ship in a crowded yard: she stays yours, and there is always a way off.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {testDock} from '../tools/testyard-dock.mjs'
 import {gangway,besidePier} from '../shared/gangway.js'
 import {crewDeck} from '../shared/crewDeck.js'

@@ -2,7 +2,7 @@
 // accounting checks advance just the boats so that no other industry runs.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {paths} from '../server/prepare.js'
 import {found,hearths,tickHolds} from '../server/holds.js'
 import {keeping} from '../server/homecoming.js'

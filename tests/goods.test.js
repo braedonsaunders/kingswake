@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {found} from '../server/holds.js'
 import {tally} from '../shared/slots.js'
 import {syncStorage,emptyGoods,gather,give,pay,move,hold,store,exchange,materials,reward,prize} from '../server/goods.js'

@@ -8,7 +8,7 @@ import {tidings,heed} from '../shared/tidings.js'
 import {structure} from '../src/foundation.js'
 import {panelField} from '../src/panelField.js'
 import {guardDoors} from '../server/doorways.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {Director} from '../src/audioDirector.js'
 
 const bay=()=>({id:3,kind:'deck',x:0,y:4,z:0,r:0,done:true,owner:1,paid:{wood:3},joinRev:1,joinery:{e00:{kind:'door',mat:'timber',open:true}}})

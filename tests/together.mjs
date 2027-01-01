@@ -62,7 +62,7 @@ const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
   x=who.x;z=who.z+5;target=s.id+'.'+who.o.id
  }
  for(const [o,dx] of [[p,-1],[q,1]]){
-  o.first={s:9};o.district=place==='town'?'west':''
+  o.shipless=false;o.district=place==='town'?'west':''
   if(place!=='deck')o.travel={x:x+dx,z,y:townAt(world.atlas,x+dx,z)?.ground(x+dx,z)??world.atlas.height(x+dx,z),yaw,pitch:-.04,steps:0}
   o.tool='hands';o.safe=1e9
   const k=o===p?gun:'rifle'

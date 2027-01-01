@@ -6,7 +6,7 @@ import '../shared/settle/index.js'
 const job=allJobs().find(j=>j.title==='The Missing Lot-Stake'),g=resolvePerson(job.giver,job._place,900)
 const v=await voyage('quest-together',({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=900
- for(const [who,x] of [[p,2],[q,4.5]]){if(who.first)who.first.s=9;who.travel={x:g.x+x,z:g.z+1,y:world.atlas.height(g.x+x,g.z+1),yaw:x>3?-Math.PI/2:Math.PI/2,pitch:-.05,steps:0};who.district='';who.tool='hands'}
+ for(const [who,x] of [[p,2],[q,4.5]]){who.shipless=false;who.travel={x:g.x+x,z:g.z+1,y:world.atlas.height(g.x+x,g.z+1),yaw:x>3?-Math.PI/2:Math.PI/2,pitch:-.05,steps:0};who.district='';who.tool='hands'}
  w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,q.id],asked:[]}]
 },{quality:'high'})
 const {page:a}=v,ctx=await a.context().browser().newContext({viewport:{width:1280,height:760}}),b=await ctx.newPage();b.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))

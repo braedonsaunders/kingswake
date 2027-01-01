@@ -2,7 +2,7 @@
 // go and find a flatter place.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {plans,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {townAt} from '../shared/lakeside.js'
