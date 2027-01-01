@@ -64,10 +64,10 @@ test('food and picked-up bundles come up without revealing the sleeve end',()=>{
 })
 
 test('the helmsman can reach both grips at full lock on every hull',async()=>{
- const {lookout,wheelGrip}=await import('../src/shipwright.js'),{hulls}=await import('../shared/navy.js'),{form}=await import('../shared/hullDeck.js')
+ const {lookout,wheelGrip,helmPoint}=await import('../src/shipwright.js'),{hulls}=await import('../shared/navy.js'),{form}=await import('../shared/hullDeck.js')
  const glove={position:new Vector3(),rotation:new Vector3()},wrist=new Vector3(),shoulder=new Vector3()
  for(const [id,h] of Object.entries(hulls)){
-  const wheel=[0,form(id).floorY+1.1,h.L*.38+.09],eye=lookout(h,id)
+  const wheel=helmPoint({...h,...form(id)},id),eye=lookout(h,id)
   for(const side of [-1,1])for(let i=-100;i<=100;i++){
    wheelGrip(glove,wrist,shoulder,side,i/100,wheel,eye)
    assert.ok(shoulder.distanceTo(wrist)<.66,id)

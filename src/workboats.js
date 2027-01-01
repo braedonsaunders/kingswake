@@ -46,12 +46,13 @@ export function openHold(root,b,k,{w,d,z,y}){
  }
 }
 // --- Steam ---------------------------------------------------------------------
-export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
+export function* steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
  const top=y+tall,open=k.h.plant==='launch',tug=k.h.plant==='tug',screw=open||tug
- const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie)
+ const engine=k.h.plant?yield* engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie):null
  if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x55301d)
  else if(!engine){
+ yield
  const painted=(x,py,z,a,b2,c,col=cream)=>b.box('hull',col,x,py,z,a,b2,c)
  // The boiler house: smoked oak, a door at each end, and a window for every
  // face that wants to look out.
@@ -70,6 +71,7 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  }
  b.box('oak',paint,0,top,hz,W*2+.42,.09,D*2+.5);b.box(open?'plain':'deck',open?0x694430:0xb39a78,0,top+.09,hz,W*2+.34,.03,D*2+.42)
  for(const e of sides){b.box('oak',trim,e*(W+.215),top+.005,hz,.02,.075,D*2+.5);b.box('oak',trim,0,top+.005,hz+e*(D+.255),W*2+.42,.075,.02)}
+ yield
  // The forge throat widens above the uptake, with a bronze cage round the flue.
  const r=open?.316:big?.91:.54,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.99:k.h.plant==='liner'?7.6:big?5.4:tug?4.55:3.6
  // Black Spruce carries her uptake aft in a low casing under the
@@ -99,6 +101,7 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  b.tube('plain',iron,[[-r*1.8,top+.1,fz],[-r*1.8,top+high*.42,fz],[-r*1.8-.1,top+high*.45,fz]],.045,8)
  // Split wood for the fire, stacked where the stoker can reach it.
  if(!engine)for(const e of sides)for(let l=0;l<3;l++)for(let i=0;i<5-l;i++)b.tube('oak',[0xb98d5c,0xa67a4c,0xc79d6b][(i+l)%3],[[e*(W*.55)-.4,y+.09+l*.15,hz+D+.62+i*.17+l*.08],[e*(W*.55)+.4,y+.09+l*.15,hz+D+.62+i*.17+l*.08]],.08,8)
+ yield
  // --- the wheels
  const R=big?2.45:1.5,wide=(k.h.guard||0)-.28,cy=big?.95:.62,x0=width(hz/half)+.1,x1=x0+wide,mid=(x0+x1)/2,deckY=k.H+.02
  const wheel=new T.Group();wheel.position.set(0,cy,hz);root.add(wheel)
@@ -118,6 +121,7 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   for(const v of [-1,1])b.box('oak',dark,e*seat,cy-.49,hz+v*.258,.38,.96,.081)
  }
  wheel.add(turning.finish(yard()))
+ yield
  // Boxes over them, with a sunburst on the face, and guards fore and aft.
  const rim=R+.18,seg=22,floorA=Math.asin(min(.95,max(-.6,(deckY-cy)/rim)))
  for(const f of sides){

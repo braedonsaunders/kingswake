@@ -127,13 +127,23 @@ function milker(g){
   p.setXYZ(i,x*(1+.06*belly+.1*bag-.07*chin),y-.052*belly-.03*bag+.026*chin-.043*horn,z+.042*bag-.033*chin+.037*horn)
  }
 }
+const skinFile=kind=>fetch(asset('/wild/'+kind+'.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
+// A team or carving can share the animal's shape without fetching a coat.
+export async function sculpt(kind,lod){
+ const p=kinds.get(kind)
+ if(p?.ready)return p.levels[lod]
+ const raw=await enqueue({key:'sculpt:'+kind,priority:PRI.NEAR,track:false,run:()=>skinFile(kind)})
+ const g=new T.BufferGeometry(),shape=book[kind]
+ unpack(raw,{...shape,lods:[shape.lods[lod]]},[g])
+ return g
+}
 async function load(kind,p,colour,normal){
  const [raw,c,n]=await enqueue({
   key:'beast:'+kind,priority:kind==='wolf'?PRI.NEAR:PRI.TOWN,afterCurtain:true,track:false,
   run:()=>{
    const ktx=transcoder(gpu)
    return Promise.all([
-    fetch(asset('/wild/'+kind+'.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return r.arrayBuffer()}),
+    skinFile(kind),
     ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
   }
  })

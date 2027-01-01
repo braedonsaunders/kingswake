@@ -19,11 +19,11 @@ export const wheelGone=130,givesIn=330,mended=600
 const push=.13 // how hard she gathers way and takes it off, m/s²
 // late: how long after the round begins at its first town, against the others.
 export const rounds=[
- {id:'arm',name:'The West Arm round',stops:['west','bell','oak','veil','thorn','drift'],ships:['augusta','philomena','araminta'],late:0},
- {id:'north',name:'The North Shore round',stops:['thorn','elm','lamp'],ships:['theodora','octavia','millicent'],late:1105},
- {id:'long',name:'The Long Lake round',stops:['elm','kiln','ash','salt','saint','lamp'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana'],late:490},
- {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:185},
- {id:'east',name:'The East Bay round',stops:['white','tarn','pine','crown'],ships:['henrietta','seraphina','clementine','perpetua'],late:270}
+ {id:'arm',name:'The West Arm round',stops:['west','bell','cairn','oak','veil','thorn','drift'],ships:['augusta','philomena','araminta'],late:0},
+ {id:'north',name:'The North Shore round',stops:['thorn','lamp','elm'],ships:['theodora','octavia','millicent'],late:252},
+ {id:'long',name:'The Long Lake round',stops:['elm','kiln','ash','salt','saint','lamp'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana'],late:1060},
+ {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:890},
+ {id:'east',name:'The East Bay round',stops:['white','tarn','pine','crown'],ships:['henrietta','seraphina','clementine','perpetua'],late:1080}
 ]
 // Only the four town builders have yards. On a round beginning at a
 // hostile landing it is the first town down the line that fits her out.

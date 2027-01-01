@@ -55,7 +55,7 @@ export function wheelhouse(b,x,z,w,d,y,h,paint){
 }
 // Boiler, valve chest and crank occupy the centre of the space. Both long
 // sides open onto the walk, in the gaps left by the shared deck plan.
-export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
+export function* engineRoom(root,b,h,y,top,paint,trim,palette,tie){
  const {solids,x,z,r,bore:R,open,liner}=machinery(h),a=z-r*.58,d=z+r*.14
  const red=open?0xb96732:liner?0x244b59:claret
  for(const [l,u,f,t] of solids.slice(1)){
@@ -114,6 +114,7 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
    b.put('shiplamp',u,y+.97,z+r-.16,PI,.83)
   }
  }
+ yield
  // Cylinder jackets, two reciprocating piston rods and a guarded flywheel.
  b.tube('plain',black,[[0,y+height-.22,a],[0,top+.14,a]],R*.54,18)
  lathe(b,'plain',open?red:black,0,y,a,[[R,.01],[R,.14],[R*.87,.18],[R*.87,height-.44],[R*.73,height-.3],[R*.5,height-.25],[R*.47,height]],24)
@@ -139,6 +140,7 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
   dial.tube('brass',brass,[[0,-.37,-.12],[0,0,-.12]],.034,10)
   gauge(dial,.157,.04)
  }
+ yield
  const crank=new Mason(),radius=open?.23:.31
  for(let i=0;i<20;i++){
   const point=j=>[R,radius*sin(tau*j/20),radius*cos(tau*j/20)]
@@ -170,6 +172,7 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
   b.box('oak',buff,0,top+1.94,Z,span*2,.142,l*2+.72)
   b.box('deck',red,0,top+2.08,Z,span*2+.05,.055,l*2+.77)
  }
+ yield
  let screw,tow
  if(!liner){
   const blades=new Mason(),span=open?.3:.53

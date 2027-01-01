@@ -10,7 +10,7 @@ const wrap=a=>atan2(sin(a),cos(a)),soft=k=>k<=0?0:k>=1?1:k*k*(3-2*k)
 const ahead=(o,d,off=0)=>({x:o.x+d*sin(o.yaw)-off*cos(o.yaw),z:o.z-d*cos(o.yaw)-off*sin(o.yaw),yaw:o.yaw}) // off: to port
 const step=6
 // She gathers way as she goes, and the faster she goes the wider she has to turn.
-const push=.13,quick=12.6,brisk=s=>min(quick,sqrt(2*push*max(0,s)))
+const push=.13,quick=13.5,brisk=s=>min(quick,sqrt(2*push*max(0,s)))
 // The two narrowest circles are for a harbour where nothing wider will do.
 function swing(chart,p,q,clear,leaving){
  let best=null
@@ -23,9 +23,34 @@ function swing(chart,p,q,clear,leaving){
 }
 const laid=(c,n=ceil(c.L/step))=>Array.from({length:n+1},(_,i)=>c.at(c.L*i/n))
 const off=11,slide=36
-const sidle=(b,way,out)=>Array.from({length:9},(_,i)=>{const k=i/8,d=slide*k;return ahead(b,way*(out?d:d-slide),off*soft(out?k:1-k))})
+const sidle=(b,way,out,L=slide)=>Array.from({length:9},(_,i)=>{const k=i/8,d=L*k;return ahead(b,way*(out?d:d-L),off*soft(out?k:1-k))})
 function lane(chart,a,b){
  const f=lanes.find(l=>l[0]===a&&l[1]===b),r=f||lanes.find(l=>l[0]===b&&l[1]===a),p=[];for(let i=0;i<r[2].length;i+=2)p.push([r[2][i],r[2][i+1]])
+ // A dogleg round a sandbar may leave the lane almost doubling back.
+ // Cut across it if the whole hull clears it.
+ for(let i=1;i<p.length-1;i++){
+  const [x,z]=p[i],[a,b]=p[i-1],[c,d]=p[i+1]
+  if((x-a)*(c-x)+(z-b)*(d-z)>0)continue
+  let best=0,u,v
+  for(let j=max(0,i-9);j<i;j++)for(let k=i+1;k<=min(i+9,p.length-1);k++){
+   const [x,z]=p[j],[X,Z]=p[k],L=hypot(X-x,Z-z),yaw=atan2(X-x,z-Z),n=max(1,ceil(L/6))
+   if(k-j<=best||L>600)continue
+   let ok=true;for(let t=0;t<=n&&ok;t++)ok=wet(chart,{x:x+(X-x)*t/n,z:z+(Z-z)*t/n,yaw})
+   if(ok){best=k-j;u=j;v=k}
+  }
+  if(best){p.splice(u+1,v-u-1);i=u}
+ }
+ // In the Narrows one galley passes while another lies at Tusk Water.
+ // Give her room to come about.
+ if(r[0]==='cairn'&&r[1]==='oak'){
+  const i=p.findIndex(([x])=>x>-28400),j=p.findIndex(([x])=>x>-27980)
+  p.splice(i,j-i,[-28350,3480],[-28240,3534],[-28170,3540],[-28070,3430],[-28010,3360])
+ }
+ // Pass south of the shoal on the way back from Sturgeon’s Gate.
+ if(r[0]==='lamp'&&r[1]==='saint'){
+  const i=p.findIndex(([x])=>x>-9360),j=p.findIndex(([x])=>x>-8940)
+  p.splice(i,j-i,[-9290,-5610],[-9170,-5540],[-9040,-5550])
+ }
  if(!f)p.reverse()
  const at=[0];for(let i=1;i<p.length;i++)at.push(at[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))
  const L=at.at(-1),n=ceil(L/8),raw=[];for(let i=0,j=1;i<=n;i++){const s=L*i/n;while(j<at.length-1&&at[j]<s)j++;const k=(s-at[j-1])/(at[j]-at[j-1]||1);raw.push([p[j-1][0]+(p[j][0]-p[j-1][0])*k,p[j-1][1]+(p[j][1]-p[j-1][1])*k])}
@@ -41,11 +66,19 @@ function lane(chart,a,b){
  return q.map(([x,z],i)=>{const [a,b]=q[max(0,i-3)],[c,d]=q[min(q.length-1,i+3)];return {x,z,yaw:atan2(c-a,-(d-b))}})
 }
 function leg(chart,a,b){
- const A=berthOf(chart,a),B=berthOf(chart,b),mid=lane(chart,a,b),clearOf=(h,id)=>{const port=chart.ports.find(p=>p.id===id);return o=>hypot(o.x-port.x,o.z-port.z)>27&&clear(h,o)}
+ const A=berthOf(chart,a),B=berthOf(chart,b),mid=lane(chart,a,b),clearOf=(h,id)=>{const port=chart.ports.find(p=>p.id===id);return o=>hypot(o.x-port.x,o.z-port.z)>27&&(id==='cairn'&&h.D.local(o.x,o.z).x>40||clear(h,o))}
  const reach=(h,o)=>hypot(o.x-h.x,o.z-h.z),runs=[];let go=null,come=null,i=0,j=mid.length-1
- for(const far of [230,300,380,480,620]){
+ // At Hammer Point she has to back round into the pool beyond the head,
+ // then come out past the east bank. The lane itself runs behind the pier.
+ if(a==='cairn'){
+  const out=sidle(A,-1,true,24),q={...A.head.D.world(30,125),yaw:.8},reverse=o=>({...o,yaw:wrap(o.yaw+Math.PI)})
+  const back=[...turns(reverse(out.at(-1)),reverse(q),24)].find(c=>c.L<90&&laid(c).every(o=>wet(chart,o)&&clearOf(A.head,a)(o)))
+  i=mid.findIndex(o=>reach(A,o)>145)
+  const c=swing(chart,q,mid[i],clearOf(A.head,a),true)
+  if(back&&c)go={way:-1,out:[...out,...laid(back).slice(1).map(reverse)],c}
+ }else for(const far of [230,250,270,300,340,380,430,480,620]){
   i=mid.findIndex(o=>reach(A,o)>far)
-  for(const way of [1,-1])for(const more of way>0?[0]:[0,40,80]){
+  for(const way of [1,-1])for(const more of way>0?[0]:[0,20,40,60,80]){
    const p=ahead(A,way*(slide+more),off),c=swing(chart,p,mid[i],clearOf(A.head,a),true);if(!c)continue
    const out=[...sidle(A,way,true),...more?[p]:[]];if(!out.every(o=>chart.height(o.x,o.z)<-hull.deep))continue
    if(!go||c.L<go.c.L-150)go={way,out,c}
@@ -54,7 +87,7 @@ function leg(chart,a,b){
   if(go)break
  }
  // In a narrow cove she holds on until she is nearly at the pier.
- for(const far of [230,300,380,480,620,190,160,130]){
+ for(const far of [230,250,270,300,340,380,430,480,620,190,160,130]){
   j=mid.length-1;while(j>0&&reach(B,mid[j])<far)j--
   const c=swing(chart,mid[j],ahead(B,-slide,off),clearOf(B.head,b),false);if(c){come=c;break}
  }
