@@ -25,6 +25,20 @@ export function restoreStanding({w,people}){
   for(const [id,t] of Object.entries(lake?.tales||{}))if(t?.closed)done.add(id)
   for(const id of done)if(isPort(id))earn(p,{[founders(shores[id])]:5})
   restorePages(p)
+  // A court letter was shared by the lake. Keep an answer already chosen
+  // and resume at the sender, without another payment for a closed letter.
+  for(const [key,t] of Object.entries(lake?.tales||{})){
+   const id='letter-'+key
+   if(!t||!jobById(id))continue
+   const book=p.jobs??=emptyJobs()
+   if(book.done[id]||book.open[id])continue
+   const b=[0,1,2].includes(t.choice)?[t.choice]:[]
+   if(t.closed)book.done[id]={b}
+   else{
+    book.open[id]={s:b.length?2:0,n:0,b}
+    if(old?.track===key&&!book.track)book.track=id
+   }
+  }
   delete p.realm;delete p.quests;delete p.rumour
   if(p.justice){
    delete p.justice.renown;delete p.justice.heal

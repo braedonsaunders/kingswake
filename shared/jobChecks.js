@@ -27,6 +27,11 @@ export function choiceBlock(w,p,entry,option){
   if(!camp?.cleared&&!camp?.retired)return 'Clear the camp first.'
  }
  if(!need)return ''
+ if(need==='sailing'&&!(p.skills?.sailing>=3))return 'Reach Sailing 3'
+ if(need.startsWith('road-')){
+  const camp=w.province.encounters?.[need]
+  if(!camp?.cleared&&!camp?.retired)return 'Clear '+byRoad.get(need).name
+ }
  if(need==='dues'&&!w.salvage?.crown)return 'Dive for the iron strongbox off High-Anchor'
  if(need==='seal'&&!w.salvage?.saint)return 'Lift the pilgrim seal off Sturgeon’s Gate'
  if(need==='chest'&&!w.salvage?.drift)return 'Dive for the shipwright’s chest off Lungehold'

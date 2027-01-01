@@ -1,3 +1,5 @@
+import {letters} from './letters.js'
+import {coast} from './coastJobs.js'
 import {narrows} from './narrows.js'
 import {counterJobs} from './counterJobs.js'
 // Town work uses the same steps and saved branches as the hamlets.
@@ -339,7 +341,7 @@ export const townJobs=[
      {say:'Bring the bowl back to Joy.',end:'A letter in blue',after:'You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',reward:{stew:3,gold:14}}
     ]}]}
   ]}]},
- ...counterJobs,...narrows
+ ...counterJobs,...narrows,...letters,...coast
 ]
 
 // The original stories have fixed saved paths. Attach the evidence at the
