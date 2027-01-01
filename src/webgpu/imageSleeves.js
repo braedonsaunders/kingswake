@@ -12,11 +12,16 @@ function gold(c,s,v){
   const phase=healing.y.mul(6).sub(s.mul(3.8))
   const reached=smoothstep(-.45,.12,phase)
   const wave=phase.sin().mul(.36).add(.64)
-  const path=v.add(s.mul(5).sin().mul(.076),s.mul(19).sin().mul(.021))
-  const thread=path.mul(8).sin().abs()
-  const branches=path.mul(13).add(s.mul(4)).sin().abs()
-  const main=smoothstep(.02,.21,thread).oneMinus()
-  const fork=smoothstep(.02,.11,branches).oneMinus().mul(s.mul(8).sin().max(0))
+  // Warp across the wrist as well as along it. Each tributary opens
+  // at a different point on the parent vein and narrows towards its end.
+  const bend=v.mul(4.1).add(s.mul(1.7)).sin()
+  const path=v.mul(8.7).add(bend.mul(.81),s.mul(7).add(v.mul(8)).sin().mul(.42),
+   s.mul(23).add(bend.mul(3)).sin().mul(.106)).toVar()
+  const thread=path.sin().abs()
+  const forkAge=s.mul(2.8).add(v.mul(6).cos(),.25).fract()
+  const branches=path.sub(forkAge.mul(1.4,bend)).sin().abs()
+  const main=smoothstep(.014,.18,thread).oneMinus().mul(bend.mul(.23).add(.77))
+  const fork=smoothstep(.008,.106,branches).oneMinus().mul(forkAge.oneMinus(),.84)
   const inner=thread.mul(-3.8).exp().mul(.7)
   const veins=vec3(3.9,1.84,.28).mul(main.add(fork,inner),wave,reached,healing.x)
   out.addAssign(veins)

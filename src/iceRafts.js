@@ -124,11 +124,18 @@ function frazil(){
   const dx=sin(a),dz=cos(a),l=vertex(x-dz*w,h,z+dx*w,k),r=vertex(x+dz*w,h,z-dx*w,k)
   idx.push(l,vertex(x+dx*d,h+.001,z+dz*d,k),r)
  }
- for(let i=0;i<39;i++){
-  const a=i*2.4,d=.69+.24*chance(i,1,1),x=d*sin(a),z=d*cos(a)
-  for(let j=-5;j<=5;j++){
+ for(let i=0;i<55;i++){
+  const a=i*2.4,d=.72+.21*chance(i,1,1),x=d*sin(a),z=d*cos(a)
+  for(let j=-4;j<=4;j++){
    const l=chance(i,j,2)
-   split(x,z,a+j*.21,(1-d)*(.48+l*.64),.001+l*.006,.23+l*.7,.004+l*.018)
+   const b=a+j*.23+.09*l,len=(1-d)*(.55+l*.64),h=.004+l*.019
+   split(x,z,b,len,.0011+l*.0028,.36+l*.6,h)
+   // Particularly long crystals carry pairs of tapering barbs.
+   if(l>.46)for(let n=1;n<=5;n++){
+    const u=n*.14,base=len*u
+    for(const sign of [-1,1])split(x+sin(b)*base,z+cos(b)*base,b+sign*(.57+.14*l),
+     len*(1-u)*(.24+.18*chance(n,j,i+4)),.00135,.53+l*.45,h+.001*u)
+   }
   }
  }
  for(let i=0;i<8;i++){
