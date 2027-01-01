@@ -517,7 +517,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(page==='jobs'&&/^Digit[1-7]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
   if(page==='orders'&&mine()&&ship().id===g.p.id&&(code==='Digit5'||code==='Digit6')){
    const end=code==='Digit5'?'bow':'stern'
-   const part=Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])
+   const part=ship().relics?.[end]||Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])
    if(part)return handle('fitting/'+part)
   }
   if(number&&(page==='helm'||page==='orders'))return handle('ammo/'+Object.keys(ammo)[number-1])

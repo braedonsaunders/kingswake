@@ -6,6 +6,7 @@ import {offset,bearing,wrap,clamp,specs,vessel,range} from '../shared/navy.js'
 import {prizeOffer,targetOf} from '../shared/seaPrizes.js'
 const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
 const delay=250+Number(process.env.LAG||0),ticks=Math.floor(delay/100)
+export const boats={raid:['swift',122],assize:['crown',1790]}
 const round=Math.round
 function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
@@ -19,9 +20,10 @@ function decide(c,e,f,t){
  }
  const d=range(s,at),close=!q.left&&!q.broken||q.broken&&c.board||specs(s).oared
  const angle=bearing(s,at),rel=wrap(angle-s.yaw)
- const course=close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
+ const stern=e.hunt==='assize'&&q.stage===2&&!close&&(d>92||Math.cos(bearing(e,s)-e.yaw)>-.36)
+ const course=stern?bearing(s,offset(e,0,d>92?31:68)):close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
  send('helm',{helm:clamp(wrap(course-s.yaw-s.turn*.68)*2,-1,1),oars:1})
- const sail=close?d>53?3:1:d>130?3:d>90?2:1
+ const sail=stern?2:close?d>53?3:1:d>130?3:d>90?2:1
  if(s.sail!==sail)send('canvas',{sail})
  const defence=e.hunt==='tongs'&&q.strike-t<2.5
  const crew=s.fire?'pump':defence?'steel':close?'sheet':'gun'
@@ -41,8 +43,8 @@ function decide(c,e,f,t){
  return orders
 }
 export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,without,observe}={}){
- const count=mode==='pair'?2:1,hull=boat||(id==='night'?'swift':'brig')
- const {w:g,p,s,e,f,act}=encounter(id,{time:(id==='night'?1497:86)+i*27,hull,side:(i-1)*34,distance:176+i*21})
+ const count=mode==='pair'?2:1,hull=boat||boats[id]?.[0]||(id==='night'?'swift':'brig')
+ const {w:g,p,s,e,f,act}=encounter(id,{time:(boats[id]?.[1]??(id==='night'?1497:86))+i*27,hull,side:(i-1)*34,distance:176+i*21})
  const {w}=g,hands=[]
  for(let j=0;j<count;j++){
   const player=j?g.add('two','Hannah'):p,o=player.ship

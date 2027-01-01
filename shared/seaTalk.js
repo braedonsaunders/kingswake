@@ -14,6 +14,22 @@ function part(events){
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
 const challenge=part(['hail','call','beaten','away','fire','last','stand'])
 export const skipper={
+ grubb:challenge('Septimus Grubb','The Last Assize',
+  '[across the water] Tell the court what you owe me. We have all night.',
+  '[sharp command] Writ! Summons! Call the first debt.',
+  '[winded, conceding] Paper floats. Pick up every page before the prisoners do.',
+  '[over the shoulder] Your account stays open. Interest runs on Sundays.',
+  '[to the hands] Bring up the scales. We’ll weigh the evidence in iron.',
+  '[urgent shout] Turn the stern away! The debt books are in there!',
+  '[low, face to face] The last name in the book is mine.'),
+ pike:challenge('Jacob Pike','Pike’s Pardon',
+  '[across the water] I earned that flag twice. Once in the war, once getting away from it.',
+  '[sharp command] Copy their hoist! Quick, before the merchant sees!',
+  '[winded, conceding] Leave me the boat with the patched sail. I’ve six men still on the run.',
+  '[over the shoulder] That’s right. Tell them I was going east.',
+  '[to the hands] She’s answered them! Get the spare colours up!',
+  '[urgent shout] Bring her alongside! I won’t swing for desertion!',
+  '[low, face to face] That pardon’s got my brother’s name on it.'),
  wick:challenge('Ada Wick','Wick’s Lantern',
   '[a warning across the water] Those little coats are paid for. You can tell the customs man I said so.',
   '[urgent, to her stern hand] Get that bell rope in! They can hear us turning!',

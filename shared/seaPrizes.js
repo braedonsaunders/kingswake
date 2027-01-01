@@ -3,12 +3,27 @@ import {isNight} from './talk.js'
 import {day} from './traffic.js'
 import {range,offset,hulls,boardable} from './navy.js'
 export const seaPrizes={
- night:{name:'Wick’s cage',end:'bow',captain:'Ada Wick',use:'Mark wakes for every ship nearby.',
+ raid:{voice:'pike',ship:'Pike’s Pardon',name:'Pardon pennant',end:'stern',captain:'Jacob Pike',use:'Lead pursuers off a friendly ship.',
+  watch:[0,320],threat:['False colours · Answer the hail','Crossfire · Drop the false staff','Pike is coming alongside'],
+  stages:['Answer, then shoot the hoist','Shoot the false flag afloat','Guard the trader · Fire inside 115 m'],calls:['Ask the trader for her signal','Send the trader back at Pike'],
+  after:'The deserters are asking for passage. Their pardon has the wrong names on it.'},
+ assize:{voice:'grubb',ship:'The Last Assize',name:'Grubb’s scales',end:'bow',captain:'Septimus Grubb',use:'Give up a broadside to direct fleet guns.',
+  watch:[1710,1980],threat:['Watch the signalling ship','Sentence · Break the lit scale','Stern guns · Cut across'],
+  stages:['Silence the witness','Shoot the lit pan','Rake the stern inside 115 m'],calls:['Seize the writ','Unlock the debt books'],
+  after:'Prisoners fished the pages out of the lake and fed them to the cook fire.'},
+ night:{voice:'wick',name:'Wick’s cage',end:'bow',captain:'Ada Wick',use:'Mark wakes for every ship nearby.',
   stages:['Break the shutters','Sink the fire floats','Shoot Wick inside 115 m'],calls:['Pull the bell rope','Douse the last cage']},
- tongs:{name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
+ tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
   stages:['Break Pincer’s hooks','Hit Anvil’s net drum','Shoot the flagship inside 115 m'],calls:['Hook the key from the yard','Open the prison hatches']}
 }
-const onWatch=(e,t)=>e.hunt==='night'?isNight(t):t%day<400
+function onWatch(e,t){
+ const watch=seaPrizes[e.hunt].watch
+ return watch?t%day>=watch[0]&&t%day<watch[1]:e.hunt==='night'?isNight(t):t%day<400
+}
+export function witness(f,e){
+ const q=e.ruse
+ return netEnds(f,e)[(q.signal||1)-1]
+}
 export const bellLine=e=>offset(e,0,hulls[e.hull].L*.5+18)
 export function falseLight(e,t,i=0){
  const f=Math.min(1,Math.max(0,(t-e.ruse.start)/6))
@@ -21,7 +36,8 @@ export function netEnds(f,e){
 export function targetOf(f,e,t){
  const q=e.ruse,night=e.hunt==='night',part=seaPrizes[e.hunt]
  const {stage,left}=q
- const at=night?stage===1&&q.float?q.float:!left&&!stage?bellLine(e):e:
+ const at=part.ship?left&&q.float?q.float:e.hunt==='assize'&&!stage&&left?witness(f,e):e:
+  night?stage===1&&q.float?q.float:!left&&!stage?bellLine(e):e:
   stage===2||stage===1&&!left?e:netEnds(f,e)[stage]
  const open=q.openUntil>t,remaining=Math.ceil(Math.max(0,(open?q.openUntil:q.strike)-t))
  return {at,open,remaining,text:q.broken?'Board or sink her':left?part.stages[stage]:part.calls[stage]}
@@ -41,13 +57,14 @@ export function prizeOffer(f,s,t){
   const q=e.ruse
   if(!q){
    if(!onWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue
-   return {id:e.id,op:'pursue',text:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
+   return {id:e.id,op:'pursue',text:seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
   }
   if(!q.hands.includes(s.id)){
    if(range(s,e)<=310)return {id:e.id,op:'pursue',text:'Join the chase'}
    continue
   }
   const {at,open,text}=targetOf(f,e,t)
+  if(e.hunt==='raid'&&!q.stage&&q.left&&e.aimAt>t&&q.answer!==q.pass+1&&range(s,e)<240)return {id:e.id,op:'snatch',text:'Answer the trader'}
   if(!open||s.snaredUntil>t||range(s,at)>36)continue
   if(!q.left)return {id:e.id,op:q.stage?'unlock':'snatch',text}
   if(hulls[s.hull].oared&&q.scored[s.id]!==q.pass)return {id:e.id,op:'snatch',text:'Cut a lashing'}
@@ -64,9 +81,10 @@ export function chaseHint(f,s,t){
  const {open,remaining,text}=targetOf(f,e,t)
  const n=q.stage+1+' / 3 · '
  if(!open){
-  const threat=night?q.stage?'Burning oil · Turn away':'Raking fire':q.stage===2?'Crush · Clear the bow':'Net · Steer outside'
+  const threat=seaPrizes[e.hunt].threat?.[q.stage]??(night?q.stage?'Burning oil · Turn away':'Raking fire':q.stage===2?'Crush · Clear the bow':'Net · Steer outside')
   return n+threat+' · '+(s.brace>7?'Braced':remaining<=2?'Brace B':'Brace in '+(remaining-1)+' s')
  }
+ if(e.hunt==='raid'&&!q.stage&&q.left&&q.answer!==q.pass)return n+'Missed hail · Answer the next bell'
  if(!q.left)return n+text+' · 36 m'
  if(q.scored[s.id]===q.pass)return n+'Line cut · Make room to turn'
  if(hulls[s.hull].oared)return n+'Cut the line · 36 m · '+q.left+' left'

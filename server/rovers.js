@@ -1,3 +1,4 @@
+import {seaPrizes} from '../shared/seaPrizes.js'
 import {musterPoint} from '../shared/clanWars.js'
 import {struck} from './clanWars.js'
 import {helmsman} from './mates.js'
@@ -35,7 +36,7 @@ function launch(world,r,state,i,at){
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
   anchor:!q.speed,sail:q.speed?2:0,canvas:q.speed?.67:0},state.saved[i])
  reinforce(e)
- if(r.id==='tongs'&&state.returning&&!state.saved[i])e.hp=Math.round(e.hp*.75)
+ if(seaPrizes[r.id]&&state.returning&&!state.saved[i])e.hp=Math.round(e.hp*.75)
  delete state.saved[i]
  f.enemies.push(e)
  return e

@@ -4,7 +4,8 @@ import {fightingRail,galleryRise} from './shipCarving.js'
 import {burning} from './flames.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
-import {rigged} from '../shared/seaPrizes.js'
+import {liveries} from '../shared/navy.js'
+import {rigged,seaPrizes} from '../shared/seaPrizes.js'
 const tar=0x251d23,brass=0xe3ab4f,red=0x943629,bone=0xffde8a,iron=0x49464f
 const {PI,sin,cos}=Math
 function loop(b,x,y,z,r,t,metal=brass){
@@ -52,15 +53,46 @@ export function mount(s,k,sign){
  const q=Math.min(1.24,.38+k.half*.066)
  return {x:sign*(k.width(t)+over+.31*q),y:k.sheer(t)+k.wall(t)+rim+.32*q,z:t*k.half,q}
 }
+// Stitched, forked signal flags and a suspended brass weighing beam.
+// Both the trophy and its parent use the same profile at different scales.
+export function colours(b,h,cloth){
+ b.beam('oak',tar,[0,0,0],[0,h,0],h*.034)
+ for(const f of [.54,.94,1])b.box('brass',brass,0,h*f,0,h*.054,h*.023,h*.054)
+ for(let i=0;i<12;i++){
+  const point=(u,v)=>[sin(u*9)*.058*h,(.94-v*.35+u*.07)*h,(u*.74-Math.abs(.5-Math.abs(v-.5))*Math.max(0,u-.45)*.68)*h]
+  for(let j=0;j<4;j++){
+   const face=[point(i/12,j/4),point(i/12,(j+1)/4),point((i+1)/12,(j+1)/4),point((i+1)/12,j/4)]
+   const dye=i===2||i===3?bone:i===1||i===4?brass:cloth
+   b.face('plain',dye,...face);b.face('plain',dye,...face.reverse())
+  }
+ }
+}
+function balance(b,r){
+ const p=(x,y,z)=>[x*r,y*r,z*r]
+ b.beam('brass',brass,p(0,0,0),p(0,1.69,0),r*.08)
+ loop(b,0,1.7*r,0,.14*r,.04*r)
+ for(const side of [-1,1]){
+  const y=1.39+side*.15
+  b.beam('brass',brass,p(0,1.39,0),p(0,y,side),r*.095)
+  for(let i=0;i<3;i++){
+   const a=2*PI*i/3
+   b.beam('brass',iron,p(0,y,side),p(.336*sin(a),y-.68,side+.336*cos(a)),r*.025)
+  }
+  lathe(b,'brass',brass,0,(y-.84)*r,side*r,[[.01,0],[.21,.04],[.34,.16],[.36,.2],[.31,.21],[.01,.035]].map(([x,h])=>[x*r,h*r]),16)
+ }
+}
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
  for(const sign of [-1,1]){
   const bow=sign<0
-  if(!rigged(s,bow?'night':'tongs'))continue
+  const key=s.relics?.[bow?'bow':'stern']
+  if(!seaPrizes[key]||!rigged(s,key))continue
   const {x,y,z,q}=mount(s,k,sign)
   const m=new Mason()
   for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-sign*.48,h,0],.096)
-  if(bow){
+  if(key==='raid')colours(m,1.94,red)
+  else if(key==='assize')balance(m,.94)
+  else if(bow){
    m.beam('oak',tar,[0,-.5,0],[0,1.87,0],.11)
    m.beam('brass',brass,[0,1.85,.19],[0,1.85,-.94],.093)
    m.beam('brass',brass,[0,1.42,0],[0,1.84,-.42],.073)
@@ -68,8 +100,27 @@ export function prizeRig(b,k,s,lights,root,palette){
    lights.push(['halo',x,y+q,z-.72*q,2.8])
   }else shears(m)
   const piece=m.finish(palette)
-  piece.name=bow?'Wick’s cage':'Bell’s shears'
+  piece.name=seaPrizes[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
+ }
+ if(s.hunt==='raid'){
+  for(const sign of [-1,1]){
+   const x=sign*width(sign*.85),z=sign*half*.85,h=sign<0?13:17
+   b.beam('oak',tar,[x,sheer(sign*.85),z],[0,h*.64,z+sign*3],.34)
+   const colour=parseInt(liveries[s.ruse?.paint||'human'][1].slice(1),16)
+   colours(b.at(x,sheer(sign*.85),z,sign<0?PI:0),h,sign<0?red:colour)
+  }
+ }
+ if(s.hunt==='assize'){
+  if(s.post)colours(b.at(0,5,half),10,s.post===1?red:bone)
+  else{
+   for(const side of [-1,1]){
+    const x=side*width(.82)
+    b.beam('oak',tar,[x,sheer(.82),half*.82],[0,14,half],.59)
+    b.beam('brass',brass,[x,7,half*.82],[0,17,half],.21)
+   }
+   balance(b.at(0,11,half),8.4)
+  }
  }
  if(s.hunt==='night'){
   // The sweep of the stolen lamplighter's yard runs fore and aft.

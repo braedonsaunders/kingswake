@@ -1,5 +1,5 @@
 import {bellLine,falseLight,netEnds,targetOf} from '../shared/seaPrizes.js'
-import {cage,bellFloat} from './prizeRig.js'
+import {cage,bellFloat,colours} from './prizeRig.js'
 import {spars} from '../shared/hullDeck.js'
 import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
@@ -263,7 +263,7 @@ function battleEffects(scene,g,marks){
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
  const floats=[]
- let lanternFrame
+ let lanternFrame,staff,pan
  let bell
  let rushed=0
  function rush(dt,s,camera){
@@ -519,8 +519,31 @@ function battleEffects(scene,g,marks){
    used++
   }
   if(bell)bell.visible=false
+  if(staff)staff.visible=false
+  if(pan)pan.visible=false
   for(const e of ships)if(e.ruse&&!e.post&&!e.ruse.broken){
    const now=g.w.time,q=e.ruse
+   if(e.hunt==='assize'&&q.signal&&e.aimAt>now){
+    const hand=netEnds(f,e)[q.signal-1]
+    const flare=offset(hand,0,specs(hand).L*.5)
+    puff(GLOW,flare.x,14,flare.z,0,2,0,ember,1.7,.4,{alpha:2})
+   }
+   if(q.float&&e.hunt!=='night'&&q.openUntil>now){
+    const flag=e.hunt==='raid'
+    if(flag&&!staff){
+     const m=new Mason()
+     colours(m,5.2,0xb33826)
+     staff=m.finish(palette);group.add(staff)
+    }
+    if(!flag&&!pan){
+     const m=new Mason()
+     lathe(m,'brass',0xe7ad4d,0,0,0,[[.1,-.42],[1.6,0],[2.3,.42],[2.36,.67],[.1,.23]],24)
+     pan=m.finish(palette);group.add(pan)
+    }
+    const part=flag?staff:pan
+    part.visible=true;part.position.set(q.float.x,.14*sin(time*3),q.float.z)
+    lantern(q.float)
+   }
    if(e.hunt==='night'){
     const a=bellLine(e)
     for(let i=0;i<3;i++)lantern(falseLight(e,now,i))

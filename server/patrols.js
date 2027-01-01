@@ -1,3 +1,4 @@
+import {seaPrizes} from '../shared/seaPrizes.js'
 import {battleClock,exchange} from './clanWars.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -36,7 +37,7 @@ function sail(f,r,i,q,memory,returning){
  }
  Object.assign(e,q,{hunt:r.id,post:i,active:true,anchor:!q.speed,name:i?guard?i===1?'The Bailiff':'The Turnkey':i===1?'Farthing':'Florin':r.name,
   company:i?2:1,quiet:true,unlit:r.id==='night',sail:q.speed?2:0,canvas:q.speed?.67:0,order:'steel'},memory)
- if(returning&&!memory&&r.id==='night')e.hp=Math.round(e.hp*.75)
+ if(returning&&!memory&&seaPrizes[r.id])e.hp=Math.round(e.hp*.75)
  f.enemies.push(e)
  return e
 }

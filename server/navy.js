@@ -1091,7 +1091,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   return
  }
  // Every ship that hit her and is still about has a share of what she was worth.
- const crew=(e.raidFit||e.hunt==='night')&&killer?.id>0?claimants(w,e,killer):null
+ const crew=(e.raidFit||e.ruse)&&killer?.id>0?claimants(w,e,killer):null
  const others=!crew&&killer?.id>0?hitBy(e).map(id=>id!==killer.id&&w.active.get(id)?.ship).filter(s=>s?.id>0&&s!==killer&&s.active&&s.hp>0&&range(s,e)<600):[]
  const divide=n=>{
   if(crew?.length){
@@ -1200,7 +1200,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  }
  if(v.id<0&&boarded(w,v))return
  if(v.ruse&&chaseHit(w,v,attacker,kind,creditCrew))return
- if(v.hunt==='assize'&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
+ if(v.hunt==='assize'&&!v.ruse&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
  if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
  const brace=v.brace>7?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
@@ -1243,7 +1243,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // for sailing alone and no unattended ship sinks from a leak.
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
- if((v.raidFit||v.hunt==='night')&&attacker?.id>0)creditCrew(w,v,attacker)
+ if((v.raidFit||v.ruse)&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-9*rig*brace)
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
@@ -1499,6 +1499,11 @@ function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.ruse&&chaseStep(w,e,step,hit))return
  if(e.battle)return
+ if(e.decoy?.until>w.w.time&&!e.iced&&!e.lock&&!boardable(e)){
+  e.tactic='Answering the pennant';e.sail=2;e.aimAt=0
+  step(w,e,specs(e),clamp(wrap(bearing(e,e.decoy)-e.yaw)*2,-1,1))
+  return
+ }
  if(e.retreat>w.w.time)targets=[]
  if(e.merchant){e.hp=0;return}
  if(!e.lock&&!boardable(e)&&targets.some(s=>s.ensign))targets=targets.filter(s=>

@@ -5,7 +5,7 @@ import {boardTrial} from './prizeBoard.mjs'
 import {bearing} from '../shared/navy.js'
 import assert from 'node:assert/strict'
 process.env.VITE_DIAG='1'
-for(const id of ['night','tongs']){
+for(const id of process.argv.length>2?process.argv.slice(2):['night','tongs']){
  let key
  const stats=await boardTrial(id,undefined,({w,p,s,e,foes,gap})=>{
   if(key||foes.length!==1||foes[0].kind!=='captain'||gap>3.7)return

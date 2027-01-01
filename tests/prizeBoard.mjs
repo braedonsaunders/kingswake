@@ -1,17 +1,17 @@
 // From the wheel all the way to the enemy colours, using the same
 // paths as the crew and ordinary sword, guard, walking and use inputs.
 import {setTimeout as wait} from 'node:timers/promises'
-import {trial} from './prizeTrials.mjs'
+import {trial,boats} from './prizeTrials.mjs'
 import {chartDeck,wayTo} from '../shared/deckChart.js'
 import {hullPlan} from '../shared/hullDeck.js'
-import {bearing,range} from '../shared/navy.js'
+import {bearing,range,hulls} from '../shared/navy.js'
 import {armour} from '../shared/armour.js'
 export async function boardTrial(id,boat,observe){
- const tier=id==='night'&&boat!=='skiff'?4:7
+ const tier=boats[id]?2*hulls[boat||boats[id][0]].tier-1:id==='night'&&boat!=='skiff'?4:7
  const {g,p,e,s,stats}=await trial(id,'board',0,{boat,perfect:boat==='skiff',observe({j,p}){
   if(j)return
-  p.skills.fighting=tier-1;p.gear.sword=tier
-  for(const [key,item] of Object.entries(armour))if(item.make===(tier===7?'hide':'quilt')){
+  p.skills.fighting=Math.min(6,tier-1);p.gear.sword=tier
+  for(const [key,item] of Object.entries(armour))if(item.make===(tier>=9?'mail':tier>=5?'hide':'quilt')){
    p.gear[key]=tier;(p.worn??={})[item.at]=key
   }
  }})
@@ -53,4 +53,4 @@ export async function boardTrial(id,boat,observe){
  }
  return {...stats,captain,low,defence:[seen.size,[...seen.values()].filter(o=>!o).length],deckWall:Math.round(performance.now()-wall),deckSeconds:Math.round((w.time-start)*10)/10,result:p.seaPrizes?.[id]?'won':'failed'}
 }
-if(import.meta.main)for(const id of ['night','tongs'])console.log(JSON.stringify(await boardTrial(id,process.env.BOAT)))
+if(import.meta.main)for(const id of process.argv.length>2?process.argv.slice(2):['night','tongs'])console.log(JSON.stringify(await boardTrial(id,process.env.BOAT)))
