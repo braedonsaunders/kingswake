@@ -310,40 +310,50 @@ function timber(b,l,k,i){
  }
 }
 
-// The last two racks carry the long sheer poles for lifting whole mast trees.
-// Sling both ends of a single pine, well above the uphill end of the street.
+// The outer racks foot two pairs of sheers. Rake the heads over the quay
+// to lift whole mast pines clear of the tree crowns and the house fronts.
 function mastTree(b,p,k){
- const stations=p.stands.slice(1).map(([x,z],i)=>[x,p.levels[i+1]-b.y+(i?22:14),z])
+ const racks=[0,2]
+ const stations=racks.map((j,i)=>[i?7.4:-7.4,p.levels[j]-b.y+(i?21:15),6])
  const along=t=>stations[0].map((v,j)=>v+t*(stations[1][j]-v))
- for(let i=0;i<2;i++){
-  const [x,y,z]=stations[i],foot=p.levels[i+1]-b.y,h=y+4.4
+ for(const [i,j] of racks.entries()){
+  const [x,y,z]=stations[i],foot=p.levels[j]-b.y,h=y+3.67
+  const [u,v]=p.stands[j]
   for(const f of sides){
-   const a=[x+f*1.12,foot-.25,z+f*1.63],c=[x-f*.56,h+2,z-f*.5]
+   const a=[u+f*1.12,foot-.25,v+f*1.63],c=[x-f*.39,h,z-f*.28]
    if(!k){
-    b.tube('oak',honey,[a,c],t=>.31-.14*t,8)
-    b.tube('oak',0x996837,[[x,h,z],[x+f*.42,y,z+f*.58],[x,y-.63,z]],.083,6)
-   }else b.cord([[x,h,z],[x-f*1.18,foot+1,z+f*1.61]],.042,0x926646,5)
+    b.tube('oak',honey,[a,c],t=>.39-.16*t,8)
+    b.tube('oak',0x996837,[[x,h,z],[x,y,z+f*.89],[x,y-.86,z]],.108,6)
+    b.tube('oak',soot,[[x,h,z],[u-f*1.1,foot+.83,v+f*1.61]],.067,5)
+   }else{
+    const [gx,gz]=p.stands[1]
+    b.cord([[x,h,z],[gx+1.11*f,p.levels[1]-b.y+6.52,gz-1.63]],.063,0x926646,5)
+   }
   }
   if(!k){
-   b.beam('oak',soot,[x-.84,h,z],[x+.84,h,z],.51,.88)
-   b.facets('lit',0x9fdb84,x,h+.26,z,.49,1.16,.26,6)
-   b.facets('oak',oak,x,h+1.42,z,.62,.84,.04,6)
+   b.beam('oak',soot,[x-.93,h,z],[x+.93,h,z],.58,1.16)
+   b.facets('fire',0x9db77a,x,h+.29,z,.62,1.23,.41,6)
+   b.facets('oak',oak,x,h+1.52,z,.84,.97,.04,6)
   }else{
-   b.effect('glow',x,h+.86,z,5)
+   b.effect('glow',x,h+.91,z,6.2)
    b.facets('oak',soot,x,h-.97,z,.34,.87,.32,8)
-   for(let j=0;j<4;j++)b.tube('hemp',honey,[along(i-.044+j*.022),along(i-.033+j*.022)],.642-i*.15,10)
+   for(let a=0;a<6;a++){
+    const m=b.at(x,h,z,a*tau/6)
+    m.beam('oak',soot,[0,.28,.62],[0,1.54,.41],.11)
+   }
+   for(let n=0;n<4;n++)b.tube('hemp',honey,[along(i-.044+n*.022),along(i-.033+n*.022)],.826-i*.15,10)
   }
  }
  if(!k){
-  const log=[along(-.44),along(.35),along(1.48)]
-  b.tube('oak',0xe3af6a,log,t=>.68-.28*t,12)
+  const log=[along(-.34),along(.5),along(1.34)]
+  b.tube('oak',0xffd89a,log,t=>.84-.28*t,12)
   for(const f of sides){
-   const t=f<0?-.44:1.48
-   b.tube('oak',soot,[along(t),along(t-.004*f),along(t-.042*f)],u=>u===0?.001:f<0?.697:.425,12)
+   const t=f<0?-.34:1.34
+   b.tube('oak',soot,[along(t),along(t-.004*f),along(t-.042*f)],u=>u===0?.001:f<0?.854:.581,12)
   }
  }else for(let j=0;j<5;j++){
-  const t=-.38+j*.42
-  b.tube('bark',0x96613f,[along(t),along(t+.12)],.623-.145*t,10)
+  const t=-.28+j*.37
+  b.tube('bark',0x96613f,[along(t),along(t+.095)],.806-.165*t,10)
  }
 }
 
@@ -422,9 +432,16 @@ function hammer(b,l,k){
   for(const [j,row] of sections.entries()){
    const rim=ring(...row)
    if(last)for(let i=0;i<8;i++){
-    const n=(i+1)%8,hot=i===1||i===7
-    const col=hot?(j===1||j===11?0xb66b32:j===7?0x8e4522:0x6f3c26):i===0?0xa75a32:i%2?0xada99c:colours[j-1]
-    b.face(hot?'fire':'brass',col,last[i],rim[i],rim[n],last[n],.69)
+    const n=(i+1)%8
+    if(i===1||i===7){
+     // Two pools of firelight fading up the bevel and out to the cold ends.
+     const edge=(p,lower)=>{
+      const heat=1/(1+1.65*(abs(p[0])-1.09)**2)
+      return b.vertex('fire',0x974822,p,[-.09,-.7,i===1?.7:-.7],0,0,(lower?.87:.19)*(.09+heat))
+     }
+     const a=edge(last[i],i===1),c=edge(rim[i],i===1),d=edge(rim[n],i===7),e=edge(last[n],i===7)
+     b.link('fire',a,c,d,a,d,e)
+    }else b.face('brass',i===0?0xa75a32:i%2?0xada99c:colours[j-1],last[i],rim[i],rim[n],last[n],.69)
    }
    if(!j||j===sections.length-1){
     for(let i=0;i<8;i++)b.face('brass',j?worn:0x909295,point(row[0],0,0),rim[j?(i+1)%8:i],rim[j?i:(i+1)%8])
@@ -443,7 +460,7 @@ function hammer(b,l,k){
   const rim=diamond(.86,1.045),lip=diamond(.71,1.19),inner=diamond(.53,1.19),sink=diamond(.41,1.07)
   for(let i=0;i<4;i++){
    const j=(i+1)%4,low=i===0||i===3
-   b.face(low?'fire':'brass',low?0x9b5828:brass,rim[i],rim[j],lip[j],lip[i])
+   b.face(low?'fire':'brass',low?0x66361e:brass,rim[i],rim[j],lip[j],lip[i])
    b.face('brass',gilt,lip[i],lip[j],inner[j],inner[i])
    b.face('brass',low?wrought:worn,inner[i],inner[j],sink[j],sink[i])
   }
@@ -451,7 +468,7 @@ function hammer(b,l,k){
   for(const u of [-.63,.63])for(const v of [-.76,.76])b.tube('brass',brass,[cheek(u,v,1.03),cheek(u,v,1.14),cheek(u,v,1.17)],t=>.104-.099*t**4,7)
   // Unequal bright nicks where the corners have been struck away.
   for(let i=0;i<9;i++){
-   const u=-3.43+.051*i,v=.9-.21*i+.06*sin(i*7),n=.054+.083*cos(i*4)**2
+   const u=-3.45+.19*(1+sin(i*7)),v=.9-.21*i+.061*sin(i*4),n=.023+.107*cos(i*4)**2
    b.face('brass',0xc0b39c,cheek(u*f,v,1.284),cheek((u+.031)*f,v-.06,1.284),cheek((u+n)*f,v+.17,1.284))
   }
  }
