@@ -18,6 +18,7 @@ import {roadLines} from '../shared/roads.js'
 import {ahead,vehicle,wrap} from '../shared/transport.js'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
+import {vessel} from '../shared/navy.js'
 import {fighters} from '../shared/combat.js'
 
 const [W,H]=(process.env.SIZE||'1600x900').split('x').map(Number)
@@ -585,13 +586,35 @@ const trips={
  }
 }
 
+// Same open water and hull for both runs. As in the server load test,
+// the four patrols have a mark before the first helm packet arrives.
+for(const attack of [false,true]){
+ trips[attack?'sea-fight':'storm']={
+  label:attack?'Five ships in action':'Open water in a storm',
+  setup({p,w}){
+   w.time=attack?800:625
+   p.shipless=false;p.travel=null;p.atYard=false;p.district='';p.god=true
+   Object.assign(p.ship,{active:true,anchor:false,x:5000,z:0,yaw:0,sail:2,speed:4,canvas:.6,port:'west',ambush:1e9})
+   if(attack)for(const [x,z] of [[-64,-76],[44,-96],[86,-34],[-105,-30]]){
+    const e=vessel(-++w.fleet.seq,{id:'west',x:5000+x,z,yaw:Math.atan2(-x,z)})
+    Object.assign(e,{name:"Patrol "+(-e.id),active:true,anchor:false,lock:p.id,hunt:'raid',post:0,free:true})
+    w.fleet.enemies.push(e)
+   }
+  },
+  run:trips['sail-harbour'].run
+ }
+}
+
 // Keep the eight standard runs comparable. The same road also has a riding check.
 trips['horse-road']={...trips['buggy-road'],label:'Road on horseback',setup:ctx=>trips['buggy-road'].setup(ctx,'horse')}
 
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
- const v=await voyage('frames-'+id,t.setup,{width:W,height:H,dpr:1,quality:QUALITY,init:instrInit,nativeFrames:NATIVE,headed:HEADED})
+ const v=await voyage('frames-'+id,t.setup,{width:W,height:H,dpr:1,quality:QUALITY,
+  // An unlabelled Low preset asks the game to retest the adapter on
+  // a fresh profile. Keep the requested preset for every trip.
+  options:{chosenFor:'benchmark'},init:instrInit,nativeFrames:NATIVE,headed:HEADED})
  const {page}=v
  const extraErrors=[]
  const safeErrRe=/\[[^\]]+\]\s*(?:[A-Z]\w*Error|Error)\b/
@@ -602,6 +625,8 @@ async function runTrip(id){
  })
  let cdp=null
  try{
+  const actual=await page.evaluate(()=>kw.options.quality)
+  if(actual!==QUALITY)throw Error('Requested '+QUALITY+', running '+actual)
   await hookApp(page)
   await wait(3000)
   if(t.prepare)await t.prepare(v)
