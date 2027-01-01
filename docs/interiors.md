@@ -67,6 +67,33 @@ Each type uses its default dimensions, seed 11, an open door and the human joine
 | Gral shelter | — | 11,216 | — | 1 | New plan |
 | Quiet Acre hospice | — | 6,900 | — | 5 | New plan |
 
+### Capitals cross-check
+
+This second count follows the capitals audit. It includes only named models from the library across all rooms in each town. Each column gives distinct models / total placements. A bench carved directly into a wall, a hand-built lamp, a rug or an inn painting adds nothing to these figures. The first two columns use the audit’s original inventories, including the original plans for Drift and Rook. The last uses the restored rooms on the merged branch.
+
+| Town | 3defa22c | d1fbbddb0 | Restored |
+|---|---:|---:|---:|
+| saint | 65 / 309 | 58 / 289 | 74 / 341 |
+| elm | 69 / 311 | 63 / 284 | 73 / 313 |
+| crown | 72 / 356 | 63 / 382 | 82 / 429 |
+| salt | 66 / 360 | 59 / 337 | 70 / 360 |
+| pine | 60 / 235 | 57 / 378 | 73 / 407 |
+| lamp | 55 / 214 | 53 / 209 | 70 / 223 |
+| kiln | 61 / 283 | 50 / 256 | 73 / 309 |
+| veil | 59 / 260 | 53 / 238 | 73 / 271 |
+| tarn | 71 / 232 | 62 / 231 | 82 / 255 |
+| white | 66 / 317 | 61 / 361 | 72 / 406 |
+| cairn | 61 / 265 | 58 / 278 | 70 / 311 |
+| oak | 70 / 308 | 60 / 410 | 74 / 450 |
+| thorn | 66 / 339 | 52 / 267 | 71 / 318 |
+| drift | 79 / 313 | 78 / 379 | 88 / 377 |
+| bell | 69 / 273 | 62 / 413 | 71 / 416 |
+| west | 73 / 307 | 51 / 247 | 74 / 252 |
+| rook | 63 / 252 | 60 / 250 | 71 / 259 |
+| ash | 65 / 263 | 57 / 241 | 72 / 278 |
+
+All 18 towns now have more distinct library models. Still Water and Thorn have fewer placements than the old towns. Their compact premises, changed displays and hand-built lights account for much of that difference. The chart rooms have a lead line with a block and deadeye next to their map drawers. The shop counter light uses its old strength of 12 again, on the existing shared point light.
+
 ### Town rooms
 
 Every surveyed lot in each version of the town uses its own footprint and keeper. The survey combines shell and near stages for inns and quay halls, both interior stages for great halls, and the fitted interior for shops. Room names below include the port key to match the art files.
@@ -80,7 +107,7 @@ Every surveyed lot in each version of the town uses its own footprint and keeper
 |---|---:|---:|---:|---:|---|
 | west · Inn | 166,350 | 178,850 | 34 | 36 |  |
 | west · Great hall | 74,954 | 63,418 | 19 | 19 | L |
-| west · Quay hall | 42,218 | 33,600 | 10 | 11 | L, W |
+| west · Quay hall | 42,218 | 39,288 | 10 | 13 | L, W |
 | west · General store | 146,960 | 118,045 | 28 | 36 | L, W, S |
 | west · Cloth shop | 132,378 | 80,120 | 24 | 24 | L, W, S |
 | west · Arms shop | 143,635 | 79,294 | 26 | 28 | L, W, S |
@@ -153,10 +180,10 @@ Every surveyed lot in each version of the town uses its own footprint and keeper
 | white · Arms shop | 99,057 | 146,011 | 24 | 31 |  |
 | crown · Inn | 150,204 | 187,060 | 34 | 34 |  |
 | crown · Great hall | 194,969 | 171,260 | 13 | 13 | L |
-| crown · Quay hall | 42,232 | 34,684 | 10 | 11 | L, W |
-| crown · General store | 176,910 | 174,276 | 35 | 39 | L, W, S |
+| crown · Quay hall | 42,232 | 40,372 | 10 | 13 | L, W |
+| crown · General store | 176,910 | 173,610 | 35 | 39 | L, W, S |
 | crown · Cloth shop | 79,287 | 225,702 | 16 | 25 |  |
-| crown · Arms shop | 99,869 | 146,153 | 24 | 31 |  |
+| crown · Arms shop | 99,869 | 111,193 | 24 | 29 |  |
 | crown · Hardware | 90,792 | 243,430 | 18 | 25 |  |
 | bell · Inn | 152,883 | 357,101 | 34 | 36 |  |
 | bell · Great hall | 81,476 | 72,812 | 12 | 12 | L |
