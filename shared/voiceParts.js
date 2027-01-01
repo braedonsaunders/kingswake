@@ -10,6 +10,8 @@ export const voiceParts={
  'Hester Crow':['Hester Crow'],
  'Old Kiln':['Old Kiln'],
  'Reed':['Reed'],
+ 'Brass Tooth':['Brass Tooth'],
+ 'Abel Flint':['Abel Flint'],
  'Ada Wick':['Ada Wick'],
  'Lockjaw Bell':['Lockjaw Bell'],
  'dwarf-f1':["May Rowan","Penny Hill","Mabel Vance","Noëlla Lavoie","Madame Elodie Gagnon"],

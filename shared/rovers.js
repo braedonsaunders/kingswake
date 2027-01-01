@@ -24,13 +24,13 @@ export const rovers=[
  ['gate','The Lock','pack','grubb','boom',125,2,'Long guns and hot shot. Break one wing first.',[[31700,1150],[29400,-1300],[30850,-2300],[33100,1900]],['Latch','Bar']],
  ['press','The Press Gang','boarders','gull','tap',145,2,'Use grape before the hooks catch. Marines guard the guns.',[[12300,1600],[9000,1500],[10700,-1800],[13500,750]]],
  ['match','The Slow Match','fire','cinder','bones',85,1,'At the Broken Keel after noon, hail Old Kiln. Flood his fuse trough with your bow wave.',[[22000,2350],[21100,1100],[24600,3650],[22700,4700]]],
- ['ox','The Iron Ox','ram','grubb','boom',120,2,'Armoured bow. Dodge the ram and hit her flank.',[[32150,1200],[30900,2750],[28500,1100],[31600,-1700]]],
+ ['ox','The Iron Ox','ram','grubb','boom',120,2,'Hail Brass Tooth by the Red Gate in winter or late afternoon. Watch the steam and dodge the last two bubbles.',[[32150,1200],[30900,2750],[28500,1100],[31600,-1700]]],
  ['bellows','The Bellows','mortar','chain','keep',180,3,'Hail Reed off Fort Flintlock at noon. The bird marks mortar shot. Loose the tether inside 120 m.',[[27050,-4520],[28400,-6000],[31700,-6800],[27900,-7700]]],
  ['assize','The Last Assize','dread','grubb','gaol',420,4,'Hail Grubb at midnight. Watch which witness signals. Break the scales and rake the stern.',[[18500,-6600],[15100,-5100],[22700,-2500],[21200,-7400]],['Writ','Summons']],
  ['snip','The Snip','cutter','gull','bones',60,1,'Chain shot, then hooks. Make smoke and run.',[[22450,2060],[24600,300],[20000,1320],[23700,4100]]]
 ].map(([id,name,role,faction,home,bounty,rank,story,points,wing=[]])=>{
  const stops=points.map(([x,z])=>({x,z}))
- return {id,name,role,faction,home,bounty,rank,story,stops,wing,hull:rigs[role].hull,...stops[0]}
+ return {id,name,role,faction,home,bounty,rank,story,stops,wing,hull:id==='ox'?'liner':rigs[role].hull,...stops[0]}
 })
 export const roverById=new Map(rovers.map(r=>[r.id,r]))
 

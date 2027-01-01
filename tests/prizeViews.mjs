@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {encounter} from './prizeFixture.mjs'
+import {seaPrizes} from '../shared/seaPrizes.js'
 import {vessel,bearing} from '../shared/navy.js'
 import {fakePad,thumbs} from './gamepad.mjs'
 process.env.VITE_DIAG='1'
@@ -54,7 +55,7 @@ async function picture(id,name,eye,target,angle=46){
 }
 try{
  await v.until(o=>o.mode==='nav')
- for(const id of ['night','tongs']){
+ if(!process.env.PARTS)for(const id of ['night','tongs']){
   if(id==='tongs')await v.ask('({w,p,arg})=>{w.time=arg.time;Object.assign(p.ship,arg.ship);Object.assign(w.fleet,{enemies:arg.enemies,hunts:arg.hunts,seq:w.fleet.seq+300})}',lake(id))
   await wait(2200)
   await v.until(o=>o.nav?.interaction==='pursue',9000)
@@ -79,8 +80,34 @@ try{
    await picture(hull,'shears',[4,1.7,.9],'Bell’s shears',49)
   }
  }
+ if(process.env.PARTS){
+  const parts=Object.keys(seaPrizes),bow=parts.filter(k=>seaPrizes[k].end==='bow'),stern=parts.filter(k=>seaPrizes[k].end==='stern')
+  for(let i=0;i<bow.length;i++){
+   const relics={bow:bow[i],stern:stern[i]}
+   await v.ask('({p,arg})=>{p.ship.relics=arg.relics;p.seaPrizes=Object.fromEntries(arg.parts.map(k=>[k,true]))}',{relics,parts})
+   await wait(1600)
+   for(const [end,key] of Object.entries(relics)){
+    if(['night','tongs'].includes(key))continue
+    await picture('crown',key,[end==='bow'?-4:4,1.8,1.4],seaPrizes[key].name,47)
+   }
+  }
+ }
  await page.keyboard.press('Tab');await wait(600)
  await v.snap('orders')
+ if(process.env.PARTS){
+  for(let i=0;i<35;i++){
+   await page.keyboard.press('ArrowDown')
+   if(await page.evaluate(()=>document.activeElement.dataset.nav==='fitting/needle'))break
+  }
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.nav),'fitting/needle')
+  await page.keyboard.press('Enter');await wait(550)
+  assert.equal(await v.ask('({p})=>p.ship.relics.bow'),'needle')
+  await pad.down('A',0);await wait(500)
+  await pad.lean('Orders')
+  await pad.reach('fitting/night')
+  await pad.press('A',150);await wait(520)
+  await page.keyboard.press('Tab');await wait(600)
+ }
  await page.keyboard.press('5')
  await wait(640)
  assert.ok(await v.ask('({w,p})=>p.ship.wakesUntil>w.time'),'keyboard cage')

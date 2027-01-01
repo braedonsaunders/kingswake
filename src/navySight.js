@@ -206,6 +206,11 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(extra)extra(p.x,up)
  }
  const f=game.w.fleet
+ const sounding=s.sounding?.until>game.w.time&&!privateIce(game)
+ if(sounding){
+  if(s.sounding.at)marker(s.sounding.at,.58,cyan,'Open track')
+  for(const o of f.enemies)if((o.iced||o.hunt==='ox'&&o.unlit)&&range(s,o)<740)marker(o,1.5,cyan,'Hull under ice')
+ }
  if(s.birdUntil>game.w.time)for(const o of f.enemies)if(o.hp>0&&range(s,o)<1900&&!o.unlit&&!o.iced)marker(o,20,cyan,'Lookout · '+o.name+' · '+distanceLabel(range(s,o)))
  const wakes=s.wakesUntil>game.w.time&&!privateIce(game)
  if(wakes){
@@ -245,6 +250,10 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(wake&&d<740&&e.speed>1)marker(offset(e,0,eh.L*.5+5),.4,cyan,'Wake  ·  '+distanceLabel(d))
   if(e.ruse?.hands?.includes(s.id)&&!e.ruse.broken&&d<620){
    const q=e.ruse,night=e.hunt==='night',{at,open,remaining}=targetOf(f,e,t)
+   if(e.hunt==='ox'&&e.unlit){
+    if(e.aimAt>t)for(const a of q.bubbles||[])if(a.id===s.id)marker(a,.4,red,'Horns · '+remaining+' s')
+    continue
+   }
    if(e.hunt==='bellows'&&e.aimAt>t)for(const spot of q.falls||[])if(spot.id===s.id)marker(spot,.5,red,'Mortar · '+remaining+' s')
    if(e.hunt==='match')for(const o of q.fires)if(range(o,s)<60)marker(o,1.2,red,'Pitch')
    if(night){

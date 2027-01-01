@@ -2373,7 +2373,11 @@ function* construction(root,own,sheets,s,detail,lamps){
    heave=damp(heave,motion.y,trim+1.4,dt)
    const settle=smoothstep(sinking,0,.45),dive=smoothstep(sinking,.26,.79),plunge=smoothstep(sinking,.62,1)
    const depth=k.H*(low*.22+settle*.64+dive*.5)+k.L*(.14*dive+.85*plunge)
-   root.position.set(x,(s.lift||0)+(s.lift?0:heave)-depth,z)
+   // The Ox takes water forward before the horns surface. No change
+   // to the steering or to a boardable, grounded or occupied deck.
+   const sound=s.hunt==='ox'&&s.unlit&&s.ruse&&!s.ruse.broken?
+    clamp((s.ruse.strike-worldTime)*1.35,0,1)*clamp((worldTime-(s.ruse.openUntil||s.ruse.start))*1.35,0,1):0
+   root.position.set(x,(s.lift||0)+(s.lift?0:heave)-depth-sound*(s.winterRun?6.1:2.7),z)
    if(s.steady&&!s.active&&s.port&&!s.yard){
     // A fender takes the inshore shove before the lines check her.
     // Even inside a breakwater a gust catches the bare spars.

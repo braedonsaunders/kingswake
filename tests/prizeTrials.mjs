@@ -6,7 +6,7 @@ import {offset,bearing,wrap,clamp,specs,vessel,range} from '../shared/navy.js'
 import {prizeOffer,targetOf} from '../shared/seaPrizes.js'
 const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
 const delay=250+Number(process.env.LAG||0),ticks=Math.floor(delay/100)
-export const boats={match:['scow',900],bellows:['frigate',740],needle:['scow',330],queen:['brig',1140],raid:['swift',122],assize:['crown',1790]}
+export const boats={ox:['liner',1080],warden:['frigate',720],match:['scow',900],bellows:['frigate',740],needle:['scow',330],queen:['brig',1140],raid:['swift',122],assize:['crown',1790]}
 const round=Math.round
 function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
@@ -21,11 +21,14 @@ function decide(c,e,f,t){
  }
  const d=range(s,at),close=!q.left&&!q.broken||q.broken&&c.board||specs(s).oared
  const angle=bearing(s,at),rel=wrap(angle-s.yaw)
+ const line=e.hunt==='warden'&&q.stage===2&&!close&&Math.abs(Math.cos(bearing(e,s)-e.yaw))<.62
  const stern=e.hunt==='assize'&&q.stage===2&&!close&&(d>92||Math.cos(bearing(e,s)-e.yaw)>-.36)
  const fall=e.hunt==='bellows'&&e.aimAt>t&&q.falls.find(o=>o.id===s.id&&range(o,s)<33)
- const course=fall?bearing(s,fall)-c.sign*1.45:stern?bearing(s,offset(e,0,d>92?31:68)):close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
- send('helm',{helm:clamp(wrap(course-s.yaw-s.turn*.68)*2,-1,1),oars:1})
- const sail=fall?3:stern?2:close?d>53?3:1:d>130?3:d>90?2:1
+ if(e.hunt==='warden'&&q.stage===2&&!close&&d<38&&Math.abs(s.speed)<1.4&&Math.abs(rel)<1.6)c.reverse=t+4
+ const wedged=c.reverse>t&&d<56&&!close
+ const course=wedged?angle:line?bearing(s,offset(e,0,Math.cos(bearing(e,s)-e.yaw)>0?-72:72)):fall?bearing(s,fall)-c.sign*1.45:stern?bearing(s,offset(e,0,d>92?31:68)):close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
+ send('helm',{helm:clamp(wrap(course-s.yaw-s.turn*.68)*2,-1,1),oars:wedged?-1:1})
+ const sail=wedged?0:line?2:fall?3:stern?2:close?d>53?3:1:d>130?3:d>90?2:1
  if(s.sail!==sail)send('canvas',{sail})
  if(e.hunt==='needle'&&q.stage===1&&!q.pinned&&!s.shroud&&s.ready.stern<=t)send('stern')
  const defence=['tongs','needle'].includes(e.hunt)&&q.strike-t<2.5
@@ -47,7 +50,7 @@ function decide(c,e,f,t){
 }
 export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,without,observe}={}){
  const count=mode==='pair'?2:1,hull=boat||boats[id]?.[0]||(id==='night'?'swift':'brig')
- const {w:g,p,s,e,f,act}=encounter(id,{time:(boats[id]?.[1]??(id==='night'?1497:86))+i*27,hull,side:(i-1)*34,distance:176+i*21})
+ const {w:g,p,s,e,f,act}=encounter(id,{winter:id==='ox',time:(boats[id]?.[1]??(id==='night'?1497:86))+i*27,hull,side:(i-1)*34,distance:176+i*21})
  const {w}=g,hands=[]
  for(let j=0;j<count;j++){
   const player=j?g.add('two','Hannah'):p,o=player.ship

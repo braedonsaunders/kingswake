@@ -8,8 +8,8 @@ import {liveries} from '../shared/navy.js'
 import {rigged,seaPrizes} from '../shared/seaPrizes.js'
 const tar=0x251d23,brass=0xe3ab4f,red=0x943629,bone=0xffde8a,iron=0x49464f
 const {PI,sin,cos}=Math
-function loop(b,x,y,z,r,t,metal=brass){
- b.tube('brass',metal,Array.from({length:25},(_,i)=>[x,y+r*cos(i*PI/12),z+r*sin(i*PI/12)]),t,8)
+function loop(b,x,y,z,r,t,metal=brass,n=24){
+ b.tube('brass',metal,Array.from({length:n+1},(_,i)=>[x,y+r*cos(i*2*PI/n),z+r*sin(i*2*PI/n)]),t,n===24?8:5)
 }
 export function cage(b,x=0,y=0,z=0){
  const m=b.at(x,y,z)
@@ -96,7 +96,7 @@ function windlass(m,r){
    m.beam('brass',brass,v(.28*side,.65,0),v(.28*side,.65+.6*sin(a),.6*cos(a)),.06*r)
   }
  }
- for(let j=-2;j<=2;j++)loop(m,j*.1*r,.65*r,0,.29*r,.083*r,j%2?iron:brass)
+ for(let j=-2;j<=2;j++)loop(m,j*.1*r,.65*r,0,.29*r,.083*r,j%2?iron:brass,12)
 }
 function perch(m,h){
  const v=(x,y,z)=>[x*h,y*h,z*h]
@@ -109,10 +109,28 @@ function perch(m,h){
  lathe(m,'oak',0x865330,0,.8*h,0,[[.04,0],[.19,.09],[.21,.16],[.18,.16],[.05,.052]].map(([x,y])=>[x*h,y*h]),16)
 }
 function scoop(m){
- m.beam('oak',tar,[0,-.39,0],[0,1.75,0],.12)
+ m.beam('oak',tar,[0,-.39,0],[0,.27,0],.12)
  lathe(m,'oak',red,0,.22,0,[[.03,0],[.27,.07],[.37,.65],[.34,.74],[.3,.68],[.21,.11],[.04,.08]],16)
  for(const y of [.39,.84])lathe(m,'brass',brass,0,y,0,[[.3+(y-.39)*.16,0],[.31+(y-.39)*.16,.06]],16)
  loop(m,0,1.04,0,.31,.048)
+}
+function horns(m,r){
+ for(const e of [-1,1]){
+  const path=[[0,.04,0],[e*.23,.36,-.19],[e*.41,.62,-.48],[e*.46,1.1,-.68],[e*.39,1.55,-.58]]
+  m.tube('brass',brass,path.map(p=>p.map(x=>x*r)),t=>r*(.134+.083*Math.pow(t,5)),14)
+  const x=.39*e*r
+  lathe(m,'plain',tar,x,1.54*r,-.58*r,[[.18*r,0],[.17*r,.036*r],[0,.031*r]],14)
+  lathe(m,'brass',bone,x,1.51*r,-.58*r,[[.23*r,0],[.235*r,.037*r],[.2*r,.066*r]],14)
+ }
+}
+function yoke(m,r){
+ const v=(y,z)=>[0,y*r,z*r]
+ m.tube('oak',red,[v(.41,-1),v(.75,-.92),v(.92,-.6),v(.72,0),v(.92,.6),v(.75,.92),v(.41,1)],.126*r,12)
+ for(const e of [-1,1]){
+  m.beam('oak',tar,v(-.28,.57*e),v(1,.57*e),.137*r)
+  loop(m,0,.4*r,e*.81*r,.17*r,.047*r)
+ }
+ loop(m,0,.98*r,0,.23*r,.05*r)
 }
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
@@ -123,7 +141,19 @@ export function prizeRig(b,k,s,lights,root,palette){
   const {x,y,z,q}=mount(s,k,sign)
   const m=new Mason()
   for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-sign*.48,h,0],.096)
-  if(key==='match')scoop(m)
+  // Seat each trophy on the two clamps. The yoke and drum need a
+  // transverse bed so both uprights bear on the same timber.
+  if(key!=='night'&&key!=='tongs'){
+   const fork=key==='warden'||key==='queen',h=fork?-.24:0
+   lathe(m,'brass',iron,0,-.54,0,[[.096,0],[.1,.54+h],[.135,.56+h],[.126,.61+h],[0,.61+h]],12)
+   if(fork){
+    const x=key==='queen'?.43:0,z=x?0:.57
+    m.beam('oak',tar,[-x,h,-z],[x,h,z],.14)
+   }
+  }
+  if(key==='ox')horns(m,.97)
+  else if(key==='warden')yoke(m,.83)
+  else if(key==='match')scoop(m)
   else if(key==='bellows')perch(m,1.86)
   else if(key==='needle')spindle(m)
   else if(key==='queen')windlass(m,1)
@@ -140,9 +170,29 @@ export function prizeRig(b,k,s,lights,root,palette){
   piece.name=seaPrizes[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
  }
+ if(s.hunt==='ox'){
+  horns(b.at(0,sheer(-.94),-half*.94),7.8)
+  for(let i=0;i<4;i++){
+   const t=.32+i*.16,y=sheer(t)
+   for(const side of [-1,1]){
+    const x=side*(width(t)+.25),h=8-i*1.39,z=half*t
+    lathe(b,'brass',iron,x,y,z,[[.79,0],[.81,.57],[.48,.88],[.52,h],[.82,h+.34],[.73,h+.48],[.49,h+.38]],12)
+    lights.push(['smoke',x,y+h,z,.85,5])
+   }
+  }
+ }
+ if(s.hunt==='warden'&&!s.post){
+  for(const side of [-1,1]){
+   const x=side*(width(.78)+.21),z=half*.78
+   b.beam('oak',tar,[x,sheer(.78),z],[x,12,z],.64)
+   b.beam('oak',tar,[x,sheer(.78),half*.42],[x,11,z],.34)
+   yoke(b.at(x,10.7,z),5.5)
+   windlass(b.at(x,7,z),3.1)
+  }
+ }
  if(s.hunt==='match'){
   for(let i=-1;i<=1;i++){
-   const z=half*i*.71,y=sheer(i*.71),x=width(i*.71)+.54,h=12-i*2
+   const z=half*i*.71,y=sheer(i*.71),x=width(i*.71)+.54,h=16-i*2.5
    const p=b.at(x,y,z)
    p.beam('oak',tar,[-1.1,0,0],[0,2,0],.57)
    lathe(p,'plain',iron,0,0,0,[[1,0],[1.17,1.3],[.74,2.1],[.61,h-1.2],[1,h],[.71,h],[.53,h-1.8]],14)
@@ -175,7 +225,7 @@ export function prizeRig(b,k,s,lights,root,palette){
   for(const e of [-1,1]){
    const p=b.at(e*(width(.72)+.32),y,0)
    p.tube('oak',tar,Array.from({length:19},(_,i)=>[0,20*sin(i*PI/18),z*cos(i*PI/18)]),.53,12)
-   for(let i=2;i<=16;i++)loop(p,0,18.8*sin(i*PI/18),.92*z*cos(i*PI/18),.92,.16,i%3?iron:brass)
+   for(let i=2;i<=16;i++)loop(p,0,18.8*sin(i*PI/18),.92*z*cos(i*PI/18),.92,.16,i%3?iron:brass,12)
    windlass(p.at(e*.63,2,z),2.56)
   }
  }

@@ -516,6 +516,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='jobs'&&/^Digit[1-7]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
+  if(page==='orders'&&(code==='ArrowUp'||code==='ArrowDown')){
+   const list=[...ui.querySelectorAll('button[data-nav]:enabled')]
+   if(!list.length)return
+   const i=list.indexOf(document.activeElement)
+   list[i<0?0:(i+(code==='ArrowDown'?1:-1)+list.length)%list.length].focus()
+   return
+  }
   if(page==='orders'&&mine()&&ship().id===g.p.id&&(code==='Digit5'||code==='Digit6')){
    const end=code==='Digit5'?'bow':'stern'
    const part=ship().relics?.[end]||Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])

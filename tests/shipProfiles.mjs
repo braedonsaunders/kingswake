@@ -12,17 +12,21 @@ try{
  const png=await v.page.evaluate(async hunts=>{
   const {model}=await import('/src/shipwright.js'),{vessel,hulls}=await import('/shared/navy.js')
   const c=document.createElement('canvas'),ctx=c.getContext('2d')
-  const W=576,H=384;c.width=W*4;c.height=H*(hunts?1:4)+100
+  const W=hunts?830:576,H=hunts?492:384;c.width=W*4;c.height=H*(hunts?3:4)+124
   ctx.fillStyle='#faf8f0';ctx.fillRect(0,0,c.width,c.height)
-  ctx.fillStyle='#1e353c';ctx.font='bold 39px Georgia';ctx.fillText(hunts?'Kingswake    /    The first two hunts':'Kingswake    /    Ships of the lake',38,62)
-  ctx.font='23px Georgia';ctx.fillText('Broadside    ·    '+(hunts?600:500)+' m    ·    One scale    ·    60° trim',1680,60)
+  ctx.fillStyle='#1e353c';ctx.font='bold 39px Georgia';ctx.fillText(hunts?'Kingswake    /    Ten ships worth hunting':'Kingswake    /    Ships of the lake',38,62)
+  ctx.font='23px Georgia';ctx.fillText('Broadside    ·    '+(hunts?600:500)+' m    ·    One scale    ·    60° trim',c.width-624,60)
   let n=0
-  const row=hunts?[['heron'],['heron','night','Wick’s Lantern'],['gunscow'],['gunscow','tongs','The Tongs']]:Object.keys(hulls).map(k=>[k])
+  const {huntById}=await import('/shared/patrols.js'),{seaPrizes}=await import('/shared/seaPrizes.js')
+  const row=hunts?['night','tongs','raid','assize','needle','queen','match','bellows','ox','warden'].map(key=>{
+   const r=huntById.get(key)
+   return [r.hull,key,seaPrizes[key].ship||r.name]
+  }):Object.keys(hulls).map(k=>[k])
   for(const [id,hunt,name] of row){
    const h=hulls[id]
    if(h.tier<3)continue
    const s=Object.assign(vessel(1,{x:0,z:0},id),{active:true,anchor:false,canvas:1,trim:60,speed:7,yaw:0,sail:3,powder:true})
-   if(hunt)Object.assign(s,{hunt,post:0,raidFit:hunt==='tongs'?'pack':undefined})
+   if(hunt)Object.assign(s,{hunt,post:0,raidFit:huntById.get(hunt).role})
    const m=model(s,false)
    m.update(s,8,1,null)
    m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);m.root.updateMatrixWorld(true)
@@ -43,7 +47,7 @@ try{
     const points=new Float32Array(p.count*2)
     for(let j=0;j<p.count;j++){
      const u=p.getX(j),v=p.getY(j),w=p.getZ(j)
-     const scale=(hunts?6100:3520)/((hunts?600:500)+a[0]*u+a[4]*v+a[8]*w+a[12])
+     const scale=(hunts?4640:3520)/((hunts?600:500)+a[0]*u+a[4]*v+a[8]*w+a[12])
      points[j*2]=(a[2]*u+a[6]*v+a[10]*w+a[14])*scale
      points[j*2+1]=-(a[1]*u+a[5]*v+a[9]*w+a[13])*scale
     }

@@ -264,7 +264,7 @@ function battleEffects(scene,g,marks){
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
  const floats=[]
- let lanternFrame,staff,pan,scout
+ let lanternFrame,staff,pan,scout,pontoon,valve,block
  let bell
  let rushed=0
  function rush(dt,s,camera){
@@ -542,8 +542,26 @@ function battleEffects(scene,g,marks){
   if(bell)bell.visible=false
   if(staff)staff.visible=false
   if(pan)pan.visible=false
+  if(pontoon)pontoon.visible=false
+  if(valve)valve.visible=false
+  if(block)block.visible=false
   for(const e of ships)if(e.ruse&&!e.post&&!e.ruse.broken){
    const now=g.w.time,q=e.ruse
+   if(e.hunt==='warden'&&q.stage<2){
+    const [a,b]=netEnds(f,e)
+    if(!q.stage&&a!==e)throwLine(e,a,3,1.18)
+    if(b!==e){
+     const buoy=q.float&&q.openUntil>now&&{...e,...q.float}
+     if(buoy){throwLine(e,buoy,-2,.7,.35);throwLine(b,buoy,0,1,.35)}
+     else throwLine(e,b,-3,1.18)
+    }
+   }
+   if(e.hunt==='ox'&&e.unlit){
+    puff(SMOKE,e.x,.25,e.z,wx,3,wz,white,2.1,2.2,{grow:4,alpha:.78})
+    if(e.aimAt>now)for(const a of q.bubbles||[]){
+     for(let i=0;i<3;i++)puff(WATER,a.x+rnd()*6,.34,a.z+rnd()*6,0,4+random()*4,0,white,1.12,.88,{fall:9,alpha:.86})
+    }
+   }
    if(e.hunt==='match')for(const fire of q.fires)lantern(fire,true)
    if(e.hunt==='bellows'&&q.stage<2){
     const fall=q.falls?.find(o=>o.id===s.id)
@@ -554,6 +572,19 @@ function battleEffects(scene,g,marks){
    if(q.stage===1&&q.slack){
     const end=e.hunt==='queen'&&e.aimAt&&q.left?q.chain:q.slack
     const hot=e.hunt==='queen'&&e.aimAt&&q.left
+    if(e.hunt==='needle'){
+     if(!pontoon){
+      const m=new Mason()
+      for(const side of [-1,1]){
+       m.beam('oak',0x432820,[side*1.05,-.29,-2.76],[side*1.05,-.29,2.76],.76)
+       m.beam('oak',0x5d3524,[side*1.05,.12,0],[side*1.05,1.07,0],.28)
+       m.box('brass',0xe1a844,side*1.05,1.04,0,.32,.12,.32)
+      }
+      for(let j=-5;j<=5;j++)m.box('oak',j%2?0xa76932:0x905628,0,.14,j*.44,3.3,.17,.42)
+      pontoon=m.finish(palette);group.add(pontoon)
+     }
+     pontoon.position.set(end.x,.12*sin(time*2),end.z);pontoon.visible=true
+    }
     lantern(end,hot)
     throwLine(e,{...e,...end},0,hot?.18:1.44,.69)
     if(hot)for(let j=1;j<11;j++){
@@ -573,14 +604,27 @@ function battleEffects(scene,g,marks){
      colours(m,5.2,0xb33826)
      staff=m.finish(palette);group.add(staff)
     }
-    if(!flag&&!pan){
+    if(e.hunt==='ox'&&!valve){
+     const m=new Mason()
+     lathe(m,'brass',0x433c38,0,0,0,[[1.1,-.2],[1.36,.2],[.67,1],[.68,1.4],[.9,1.43],[.89,1.61],[.53,1.61],[.49,.2]],16)
+     for(const sign of [-1,1])m.beam('brass',0xc33f21,[sign*1.2,.39,0],[sign*1.2,2.4,0],.25)
+     valve=m.finish(palette);group.add(valve)
+    }
+    if(e.hunt==='warden'&&!block){
+     const m=new Mason()
+     lathe(m,'oak',0x996844,0,0,0,[[1.1,0],[1.35,.12],[1.3,.46],[.56,.54],[.63,1.42],[1.2,1.47],[1.25,1.8],[0,1.83]],18)
+     for(let i=0;i<5;i++)lathe(m,'brass',0xdab166,0,.57+i*.17,0,[[.72,0],[.85,.08],[.72,.15]],16)
+     block=m.finish(palette);group.add(block)
+    }
+    if(e.hunt==='assize'&&!pan){
      const m=new Mason()
      lathe(m,'brass',0xe7ad4d,0,0,0,[[.1,-.42],[1.6,0],[2.3,.42],[2.36,.67],[.1,.23]],24)
      pan=m.finish(palette);group.add(pan)
     }
-    const part=flag?staff:pan
+    const part=flag?staff:e.hunt==='ox'?valve:e.hunt==='warden'?block:pan
     part.visible=true;part.position.set(q.float.x,.14*sin(time*3),q.float.z)
-    lantern(q.float)
+    if(e.hunt==='ox')puff(SMOKE,q.float.x,1.68,q.float.z,wx,3,wz,white,.71,.9,{grow:2,alpha:.61})
+    else lantern(q.float)
    }
    if(e.hunt==='night'){
     const a=bellLine(e)
@@ -775,7 +819,7 @@ function battleEffects(scene,g,marks){
   if(lanternFrame)dispose(lanternFrame)
   if(bell)dispose(bell)
   if(staff)dispose(staff)
-  if(pan)dispose(pan)
+  for(const piece of [pan,pontoon,valve,block])if(piece)dispose(piece)
   scout?.dispose()
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}

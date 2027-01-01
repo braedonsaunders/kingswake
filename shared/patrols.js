@@ -11,7 +11,7 @@ export const hunts=[
  ['gold','Grubb’s Payroll','barge',18399,4966,27257,8536,3.2,115,'Grubb pays his crews in silver. Two escorts guard the pay barge off Valnairia.'],
  ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'A longship blocks the narrows west of Lothalen. Run past her guns or take her.'],
  ['queen','Captain Hester Crow','frigate',32707,-7198,27774,6464,8,150,'Hail Crow’s Widow before dusk on the eastern crossing. Slip under the slack end of the burning chain.'],
- ['warden','The Warden','twodeck',15100,-4500,23400,-4500,6,245,'Dangerous. Captain Abel Flint commands a two-decker and two armed cogs. Fire along her deck from the bow or stern.']
+ ['warden','The Warden','twodeck',15100,-4500,23400,-4500,6,245,'Hail Captain Abel Flint at noon on the northern track. Cut the two tows, then rake the open ends.']
 ].map(([id,name,hull,x,z,X,Z,speed,bounty,story],i)=>{
  const end={x:X,z:Z},start={x,z},len=range(start,end),yaw=bearing(start,end)
  return {id,name,hull,x,z,len,yaw,speed,bounty,story,phase:(i+1)*367}

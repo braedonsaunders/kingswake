@@ -6,7 +6,7 @@ import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {rovers,roverById,rigs} from '../shared/rovers.js'
 import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft,windAt} from '../shared/navy.js'
-import {bearingIce} from '../shared/ice.js'
+import {bearingIce,iceState} from '../shared/ice.js'
 import {pay,reward} from './goods.js'
 import {canHunt} from './anchorages.js'
 import {shipless} from '../shared/start.js'
@@ -28,7 +28,7 @@ export function reinforce(e){
 const veteran=s=>s?.active&&s.hp>0&&s.victories>=8&&specs(s).guns>=9
 function launch(world,r,state,i,at){
  const f=world.w.fleet,q=at||state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
- const e=vessel(-++f.seq,at||station(q,i),hull),company=world.factions?.[r.faction]
+ const e=vessel(-++f.seq,at||station(q,i),i?hull:r.hull),company=world.factions?.[r.faction]
  Object.assign(e.fit,fit,{crest:'star'})
  if(r.id==='gate')e.fit.battery='basilisk'
  supply(e)
@@ -95,7 +95,7 @@ export function musterRovers(world,people,ice,last){
    continue
   }
   const q=a.course
-  if(ice||bearingIce(atlas,q.x,q.z))continue
+  if((ice||bearingIce(atlas,q.x,q.z))&&r.id!=='ox')continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
   if(!live.length&&r.rank===4&&!people.some(p=>!p.travel&&veteran(p.ship)&&range(q,p.ship)<2100)&&people.filter(p=>!p.travel&&p.ship?.active&&range(q,p.ship)<2100).length<2)continue
   if(!forming(q,people,2100,last==null?0:1700)||refuge(world,q,true))continue
@@ -109,7 +109,8 @@ export function musterRovers(world,people,ice,last){
 }
 export function cruise(world,e,r){
  const {w,atlas}=world,a=w.fleet.hunts[r.id],q=a.course
- if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,q.x,q.z)){
+ if(e.hunt==='ox'&&!e.post)e.winterRun=!!iceState(atlas)?.level
+ if(!specs(e).breaker&&(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,q.x,q.z))){
   e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;return
  }
  if(e.iced){delete e.iced;e.free=true}

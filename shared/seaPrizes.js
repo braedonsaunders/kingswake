@@ -3,6 +3,14 @@ import {isNight} from './talk.js'
 import {day} from './traffic.js'
 import {range,offset,hulls,boardable} from './navy.js'
 export const seaPrizes={
+ ox:{voice:'tooth',ship:'The Iron Ox',people:'dwarf',captain:'Brass Tooth',end:'bow',name:'Ox horns',use:'Sound a way to open water and mark hulls under ice.',
+  watch:[970,1320],threat:['Steam trail · Turn off the ram','Vent scald · Keep off the bow','Twin bubbles · Clear the lane'],
+  stages:['Shoot the horn valves','Hit the vent floats','Strike the boiler inside 115 m'],calls:['Open the blowpipe','Jam the diving vanes'],
+  after:'The Ox blew a hole in the shelf. There’s a little time to make the sounding line.'},
+ warden:{voice:'flint',ship:'The Warden',captain:'Captain Abel Flint',end:'stern',name:'Flint’s yoke',use:'Tow a drifting fleet ship to safety.',
+  watch:[600,950],threat:['Port guns · Bailiff screens','Lower guns · Cut the far tow','Both decks · Face the bow'],
+  stages:['Shoot Bailiff’s fairlead','Shoot Turnkey’s tow float','Fire down the ends inside 115 m'],calls:['Cast Bailiff loose','Send the wounded home'],
+  after:'Bailiff put in at the first landing with the wounded under clean sheets.'},
  match:{voice:'kiln',ship:'The Slow Match',people:'orc',captain:'Old Kiln',end:'bow',name:'Kiln’s red scoop',use:'Quench a burning deck within 85 m.',
   watch:[780,1130],threat:['Pitch runs downwind','Fire pots · Sheer away','All three pots · Keep moving'],
   stages:['Shoot the pitch pipes','Break the fuse locks','Shoot the last pot inside 115 m'],calls:['Flood the trough under sail','Rescue the ledger'],
@@ -24,7 +32,7 @@ export const seaPrizes={
   stages:['Answer, then shoot the hoist','Shoot the false flag afloat','Guard the trader · Fire inside 115 m'],calls:['Ask the trader for her signal','Send the trader back at Pike'],
   after:'The deserters are asking for passage. Their pardon has the wrong names on it.'},
  assize:{voice:'grubb',ship:'The Last Assize',name:'Grubb’s scales',end:'bow',captain:'Septimus Grubb',use:'Give up a broadside to direct fleet guns.',
-  watch:[1710,1980],threat:['Watch the signalling ship','Sentence · Break the lit scale','Stern guns · Cut across'],
+  watch:[1710,2100],threat:['Watch the signalling ship','Sentence · Break the lit scale','Stern guns · Cut across'],
   stages:['Silence the witness','Shoot the lit pan','Rake the stern inside 115 m'],calls:['Seize the writ','Unlock the debt books'],
   after:'Prisoners fished the pages out of the lake and fed them to the cook fire.'},
  night:{voice:'wick',name:'Wick’s cage',end:'bow',captain:'Ada Wick',use:'Mark wakes for every ship nearby.',
@@ -32,8 +40,10 @@ export const seaPrizes={
  tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
   stages:['Break Pincer’s hooks','Hit Anvil’s net drum','Shoot the flagship inside 115 m'],calls:['Hook the key from the yard','Open the prison hatches']}
 }
-function onWatch(e,t){
+export function prizeWatch(e,t){
+ if(!seaPrizes[e.hunt]||e.warrant||e.battle)return false
  const watch=seaPrizes[e.hunt].watch
+ if(e.hunt==='ox'&&e.winterRun)return true
  return watch?t%day>=watch[0]&&t%day<watch[1]:e.hunt==='night'?isNight(t):t%day<400
 }
 export function witness(f,e){
@@ -46,15 +56,19 @@ export function falseLight(e,t,i=0){
  return offset(e,Math.sin(e.ruse.start+i*3)>0?(65+i*24)*f:-(65+i*24)*f,f*(i*41-13))
 }
 export function netEnds(f,e){
- const wing=i=>f.enemies.find(q=>!q.warrant&&!q.battle&&q.hunt===e.hunt&&q.post===i&&q.hp>0&&!q.lock)
+ const wing=i=>f.enemies.find(q=>!q.warrant&&!q.battle&&q.hunt===e.hunt&&q.post===i&&q.hp>0&&!q.lock&&(!e.ruse||q.ruse?.lead===e.id))
  return [wing(1)||e,wing(2)||e]
 }
 export function targetOf(f,e,t){
- const q=e.ruse,night=e.hunt==='night',part=seaPrizes[e.hunt]
+ const q=e.ruse,part=seaPrizes[e.hunt]
  const {stage,left}=q
- const at=!left&&stage===1&&q.slack?q.slack:part.ship?left&&q.float?q.float:e.hunt==='assize'&&!stage&&left?witness(f,e):e:
-  night?stage===1&&q.float?q.float:!left&&!stage?bellLine(e):e:
-  stage===2||stage===1&&!left?e:netEnds(f,e)[stage]
+ let at=e
+ if(!left&&stage===1&&q.slack)at=q.slack
+ else if(q.float&&(left||e.hunt==='night'))at=q.float
+ else if(e.hunt==='night'&&!left&&!stage)at=bellLine(e)
+ else if(e.hunt==='warden'&&!stage)at=netEnds(f,e)[0]
+ else if(e.hunt==='assize'&&!stage&&left)at=witness(f,e)
+ else if(e.hunt==='tongs'&&(!stage||stage===1&&left))at=netEnds(f,e)[stage]
  const open=q.openUntil>t,remaining=Math.ceil(Math.max(0,(open?q.openUntil:q.strike)-t))
  return {at,open,remaining,text:q.broken?'Board or sink her':left?part.stages[stage]:part.calls[stage]}
 }
@@ -68,11 +82,13 @@ export function prizeShot(f,s,t){
 }
 export function prizeOffer(f,s,t){
  if(!s||s.racing||s.shroud||s.lift||s.ballast||s.board||s.lost||s.pilotage||s.mast||s.winterCamp||s.boundUntil>t)return
+ const mine=f.enemies.find(o=>o.ruse?.hands?.includes(s.id))
  for(const e of f.enemies){
+  if(mine&&mine!==e)continue
   if(e.post||e.battle||e.warrant||e.retreat>t||!seaPrizes[e.hunt]||e.hp<=0||e.iced||e.lock||e.struck||e.dead||boardable(e))continue
   const q=e.ruse
   if(!q){
-   if(!onWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue
+   if(!prizeWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue
    return {id:e.id,op:'pursue',text:seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
   }
   if(!q.hands.includes(s.id)){
@@ -81,7 +97,9 @@ export function prizeOffer(f,s,t){
   }
   const {at,open,text}=targetOf(f,e,t)
   if(e.hunt==='raid'&&!q.stage&&q.left&&e.aimAt>t&&q.answer!==q.pass+1&&range(s,e)<240)return {id:e.id,op:'snatch',text:'Answer the trader'}
-  if(!open||s.snaredUntil>t||range(s,at)>36)continue
+  // Two long iron bows can touch before the centres come within 36 m.
+  const reach=e.hunt==='ox'&&!q.left&&Math.abs(s.speed)<1.6?Math.max(36,(hulls[s.hull].L+hulls[e.hull].L)*.5+2):36
+  if(!open||s.snaredUntil>t||range(s,at)>reach)continue
   if(!q.left&&e.hunt==='match'&&!q.stage&&Math.abs(s.speed)<3)return
   if(!q.left)return {id:e.id,op:q.stage?'unlock':'snatch',text}
   if(hulls[s.hull].oared&&q.scored[s.id]!==q.pass)return {id:e.id,op:'snatch',text:'Cut a lashing'}
@@ -103,6 +121,7 @@ export function chaseHint(f,s,t){
  }
  if(e.hunt==='raid'&&!q.stage&&q.left&&q.answer!==q.pass)return n+'Missed hail · Answer the next bell'
  if(e.hunt==='needle'&&q.stage===1&&q.left&&!q.pinned)return n+'Smoke or marines inside 30 m'
+ if(!q.left&&e.hunt==='match'&&!q.stage&&Math.abs(s.speed)<3)return n+'Raise sail · Flood the trough at 7 mph'
  if(!q.left)return n+text+' · 36 m'
  if(q.scored[s.id]===q.pass)return n+'Line cut · Make room to turn'
  if(hulls[s.hull].oared)return n+'Cut the line · 36 m · '+q.left+' left'

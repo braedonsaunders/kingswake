@@ -14,6 +14,22 @@ function part(events){
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
 const challenge=part(['hail','call','beaten','away','fire','last','stand'])
 export const skipper={
+ flint:challenge('Abel Flint','The Warden',
+  '[across the water] I gave my word to bring them both home. That was before I knew whom they carried.',
+  '[sharp command] Bailiff! Take my port tow. Keep the wounded below.',
+  '[winded, conceding] Give the cogs the road. Let the wounded see home.',
+  '[over the shoulder] They’ll remember you stood aside.',
+  '[to the hands] Turnkey, take the strain! Leave the first one to me.',
+  '[urgent shout] Both lines gone. Clear the lower ports!',
+  '[low, face to face] A word’s a funny thing. You can keep it and still be wrong.'),
+ tooth:challenge('Brass Tooth','The Iron Ox',
+  '[across the water] That ice is my road. Every mile cost me a tooth.',
+  '[sharp command] Down by the head. Let them count the bubbles.',
+  '[winded, conceding] Take the lane before it binds. You’ve a hundred heartbeats.',
+  '[over the shoulder] Go home while there’s water under you.',
+  '[to the hands] Port vent’s gone. Blow through the horns.',
+  '[urgent shout] Run both boilers dry! We’ll come up under them!',
+  '[low, face to face] Take the horns if you must. I made the little one myself.'),
  reed:challenge('Reed','The Bellows',
   '[across the water] Give back our nesting cliffs. Your fort stands on a hundred broken eggs.',
   '[sharp command] Follow her shadow. Drop one there.',

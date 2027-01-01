@@ -1,8 +1,9 @@
 import {seaPrizes,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../shared/seaPrizes.js'
 import {trafficNear} from './marine.js'
 import {hail} from './rovers.js'
+import {bearingIce,channelGap,iceState} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
-import {offset,bearing,wrap,range,specs,clamp,boardable,loft,windAt} from '../shared/navy.js'
+import {offset,bearing,wrap,range,specs,clamp,boardable,loft,windAt,draught,channel} from '../shared/navy.js'
 
 // A challenge belongs to the existing hunt. No other party can be
 // caught in this net, even if they cross it with the quarry.
@@ -27,9 +28,10 @@ export function lostChase(w,s){
 }
 function finish(w,e){
  for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt&&o.ruse){
+  if(o.ruse.name)o.name=o.ruse.name
   delete o.ruse
   delete o.aimAt
-  if(o.hunt==='night')o.unlit=true
+  o.unlit=o.hunt==='night'
   o.hookAt=o.aimAt=0
  }
 }
@@ -39,6 +41,9 @@ export function earnFitting(w,e,crew){
  // Bram still answers an ordinary attack. Bell commands the morning chase.
  for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship.id,'beaten')
  finish(w,e)
+ if(e.hunt==='ox')for(const s of new Set(crew.map(p=>p.ship))){
+  if(!s.winterCamp&&!(s.boundUntil>w.w.time))s.cutUntil=Math.max(s.cutUntil||0,w.w.time+100)
+ }
  for(const p of crew){
   if(p.seaPrizes?.[e.hunt])continue
   ;(p.seaPrizes??={})[e.hunt]=true
@@ -47,6 +52,15 @@ export function earnFitting(w,e,crew){
   w.msg(part.name+' fitted · '+part.use+' See Orders.','bell',p.id)
  }
  w.rumour?.(part.after||(e.hunt==='night'?'Little coats are washing up in cork boxes. Every one has a name sewn in.':'They opened the prison hatches. Even the turnkey went over the side.'))
+}
+// A sounding is a direction, never permission to pass through a plate.
+export function soundTrack(chart,s){
+ const ice=iceState(chart),need=draught(specs(s))
+ if(!ice)return
+ for(let d=20;d<=360;d+=20)for(let i=0;i<32;i++){
+  const p=offset({...s,yaw:s.yaw+i*Math.PI/16},0,-d)
+  if(channelGap(ice,p.x,p.z)<=0&&!bearingIce(chart,p.x,p.z)&&channel(chart,s,p,need))return p
+ }
 }
 export function useFitting(w,p,key){
  const s=p.ship,{time,fleet}=w.w
@@ -60,6 +74,17 @@ export function useFitting(w,p,key){
  if(key==='night'){
   for(const o of w.active.values())if(o.ship?.active&&!o.travel&&range(s,o.ship)<=320)o.ship.wakesUntil=time+22
   w.msg('Wakes lit for nearby ships · 22 s','bell',p.id)
+ }else if(key==='ox'){
+  const at=soundTrack(w.atlas,s)
+  for(const o of w.active.values())if(o.ship?.active&&!o.travel&&range(o.ship,s)<320){
+   o.ship.sounding={until:time+22,at}
+  }
+  w.msg(at?'Sounded track · Check ice ahead.':'No open track within 360 m. Sounding for hulls.','bell',p.id)
+ }else if(key==='warden'){
+  const boat=p.ships?.filter(o=>o.waiting&&!o.eta&&!o.active&&!o.board&&o.hp>0&&range(s,o)<90).sort((a,b)=>range(s,a)-range(s,b))[0]
+  if(!boat||s.hawser||s.tow||s.lift||s.pilotage||boat.winterCamp||boat.boundUntil>time)return w.msg('Come within 90 m of a waiting fleet ship.','',p.id)
+  s.hawser=boat.uid
+  w.msg(boat.name+' in tow · Anchor to release.','haul',p.id)
  }else if(key==='match'){
   const target=[...w.active.values()].map(o=>o.ship).filter(a=>a?.active&&a.fire>0&&range(s,a)<85&&!a.lift).sort((a,b)=>b.fire-a.fire)[0]
   if(!target)return w.msg('No burning deck within 85 m.','',p.id)
@@ -91,9 +116,9 @@ export function useFitting(w,p,key){
  }else if(key==='raid'){
   const mark={...offset(s,0,160),until:time+16}
   if(safe(w,mark)||w.atlas.height(mark.x,mark.z)>=0)return w.msg('Keep open water astern.','',p.id)
-  const foes=fleet.enemies.filter(e=>!e.ruse&&!e.battle&&!e.warrant&&!e.merchant&&!e.quiet&&!e.iced&&!e.lock&&e.hp>0&&range(e,s)<320&&!safe(w,e))
+  const foes=fleet.enemies.filter(e=>!e.ruse&&!e.battle&&!e.warrant&&!e.merchant&&!e.quiet&&!e.iced&&!boardable(e)&&!e.lock&&e.hp>0&&range(e,s)<320&&!safe(w,e))
   if(!foes.length)return w.msg('No pursuers within 320 m.','',p.id)
-  for(const e of foes)e.decoy=mark
+  for(const e of foes){e.free=true;e.decoy=mark}
   w.msg('False rally raised astern · 16 s','bell',p.id)
  }else if(key==='assize'){
   const mark=fleet.enemies.filter(e=>!e.merchant&&!e.lock&&!e.quiet&&!boardable(e)&&e.hp>0&&range(e,s)<460&&!safe(w,e)).sort((a,b)=>range(s,a)-range(s,b))[0]
@@ -145,11 +170,12 @@ export function chaseAction(w,s,a,credit){
  if(safe(w,e)||boardable(e))return
  if(a.op==='pursue'){
   if(!e.ruse){
-   e.ruse={id:s.id,start:time,hp:e.hp,hands:[],pass:0,scored:{},fires:[]}
-   for(const o of f.enemies)if(o.hunt===e.hunt&&!o.warrant&&!o.battle&&!o.lock&&!o.iced){
+   e.ruse={name:e.name,id:s.id,start:time,hp:e.hp,hands:[],pass:0,scored:{},fires:[]}
+   for(const o of f.enemies)if(o.hunt===e.hunt&&!o.warrant&&!o.battle&&!o.lock&&!o.iced&&!(o.retreat>time)){
     o.free=true;o.anchor=false;o.hookAt=o.aimAt=0
     if(o.post)o.ruse={lead:e.id}
    }
+   if(seaPrizes[e.hunt].ship)e.name=seaPrizes[e.hunt].ship
    if(e.hunt==='raid')e.ruse.paint=s.fit.paint
    e.ruse.hands.push(s.id)
    stage(w,e,0)
@@ -160,7 +186,7 @@ export function chaseAction(w,s,a,credit){
  const q=e.ruse
  if(safe(w,targetOf(f,e,time).at))return
  credit(w,e,s)
- if(e.hunt==='raid'&&!q.stage&&q.left){
+ if(e.hunt==='raid'&&!q.stage&&q.left&&e.aimAt>time){
   q.answer=q.pass+1
   const trader=trafficNear(w,e).find(v=>!v.own&&['trader','barge','galley'].includes(v.type)&&range(e,v)<600)
   if(trader){
@@ -171,6 +197,7 @@ export function chaseAction(w,s,a,credit){
  }
  if(q.left){
   if(e.hunt==='needle'&&q.stage===1&&!q.pinned)return
+  if(e.hunt==='raid'&&!q.stage&&q.answer!==q.pass)return
   return score(w,e,s,1)
  }
  for(const id of q.hands)say(w,e,id,q.stage?'last':e.hunt==='tongs'?'key':'fire')
@@ -202,6 +229,7 @@ export function chaseHit(w,v,s,kind,credit){
  if(e.hunt==='raid'&&!q.stage&&q.answer!==q.pass)return true
  if(e.hunt==='assize'&&q.stage===2&&Math.cos(bearing(e,s)-e.yaw)>-.2)return true
  if(e.hunt==='needle'&&q.stage===1&&!q.pinned)return true
+ if(e.hunt==='warden'&&q.stage===2&&Math.abs(Math.cos(bearing(e,s)-e.yaw))<.48)return true
  if(e.hunt==='bellows'&&q.stage===1&&range(s,e)>120)return true
  if(targetOf(f,e,w.w.time).at!==v||q.stage===2&&range(s,e)>115)return true
  credit(w,e,s);score(w,e,s,2)
@@ -211,7 +239,7 @@ export function floatHit(w,b,s,floats){
  if(b.alt>3||!s)return false
  for(const e of floats){
   const q=e.ruse
-  if(!q?.float||!q.hands.includes(s.id)||range(q.float,b)>5||q.openUntil<=w.w.time)continue
+  if(!q?.float||!q.hands.includes(s.id)||range(q.float,b)>5||q.openUntil<=w.w.time||safe(w,q.float)||safe(w,s))continue
   score(w,e,s,2)
   return true
  }
@@ -241,6 +269,12 @@ function attack(w,e,ships,hit){
  const q=e.ruse,{time:t,fleet:f}=w.w,night=e.hunt==='night'
  q.pass++;q.openUntil=t+7;q.strike=t+pace
  if(night&&q.stage===1)q.float=bellLine(e)
+ if(q.stage===1&&e.hunt==='ox')q.float=offset(e,q.pass%2?-21:21,1)
+ if(q.stage===1&&e.hunt==='warden'){
+  const end=netEnds(f,e)[1]
+  // The line pays out round a buoy on the outside of the turn.
+  q.float=offset(end,31,23)
+ }
  if(q.stage===1&&q.left){
   if(e.hunt==='needle')q.slack=offset(e,24,-15)
   if(e.hunt==='queen')q.slack=q.chain||offset(ships[0],38,-19)
@@ -261,14 +295,29 @@ function attack(w,e,ships,hit){
   if(s.shroud||s.board)continue
   const d=range(s,e)
   if(d>420)continue
-  if(e.hunt==='match'){
+  if(e.hunt==='ox'){
+   rake(w,e,s,e.winterRun?6:10)
+   if(q.bubbles?.some(a=>a.id===s.id&&range(s,a)<8.5)){
+    hit(w,s,e,e.winterRun?9:15,'ram')
+    w.msg('Caught over the horns · Turn off the bubbles.','toll',s.id)
+   }
+   if(q.stage===1&&d<40)hit(w,s,e,5,'hot')
+  }else if(e.hunt==='warden'){
+   const guard=netEnds(f,e)[q.stage]||e
+   rake(w,guard,s,q.stage?9:10)
+   if(q.stage>0)rake(w,e,s,3)
+   if(q.stage<2&&guard!==e&&overLine(s,e,guard)){
+    hit(w,s,e,10,'ram');s.fouled=3
+    w.msg('In the tow · Turn round the outside.','anchor',s.id)
+   }
+  }else if(e.hunt==='match'){
    rake(w,e,s,4)
    for(let j=-q.stage;j<=q.stage;j+=2){
     const at=offset(s,j*6,-Math.max(4,s.speed*1.8))
     q.fires.push({...at,from:{x:e.x,z:e.z},arm:t+1.2,until:t+11})
    }
   }else if(e.hunt==='bellows'){
-   rake(w,e,s,13)
+   rake(w,e,s,11)
    for(const mark of q.falls||[])if(mark.id===s.id){
     const distance=range(e,mark)
     f.shots.push({id:e.id,quarry:s.id,n:++f.seq,bank:'deck',kind:'pot',i:0,x:e.x,y:5,z:e.z,
@@ -330,7 +379,9 @@ function guide(w,e,lead,s,step){
  const open=q.openUntil>t,side=e.post===1?-1:1
  const sweep=night?Math.sin((t-q.start)*.16)*.78:0
  const reach=clamp((q.strike-t)*5,12,61)
- const aim=e.hunt==='match'?windAt(t).yaw+Math.PI/2+(d>96?wrap(bearing(e,s)-windAt(t).yaw-Math.PI/2):0):
+ const aim=e.hunt==='ox'?e.aimAt&&q.bubbles?.length?bearing(e,q.bubbles[0]):d<40?bearing(s,e):bearing(e,s):
+  e.hunt==='warden'?e.post?bearing(e,offset(lead,side*(e.post<=q.stage?155:58),31)):q.stage===2?bearing(e,s):bearing(e,s)+1.16:
+  e.hunt==='match'?windAt(t).yaw+Math.PI/2+(d>96?wrap(bearing(e,s)-windAt(t).yaw-Math.PI/2):0):
   e.hunt==='bellows'?d<60?bearing(s,e):bearing(e,s)+1.07:
   e.hunt==='needle'?bearing(e,offset(s,(q.pass%2?1:-1)*43,46)):
   e.hunt==='queen'?bearing(e,s)+(q.stage===1?1.54:q.stage===2?0:.76):
@@ -338,7 +389,7 @@ function guide(w,e,lead,s,step){
   e.hunt==='assize'?e.post?bearing(e,offset(lead,side*68,40)):q.stage===2?bearing(s,e):bearing(e,s)+.9:
   night?d<58?bearing(s,e)+sweep:bearing(e,s)+sweep:
   bearing(e,offset(s,e.post?side*reach:0,e.post?q.stage===1?0:24:q.stage===2?-24:-76))
- e.quiet=false;e.unlit=night&&!open;e.sail=d>140?3:1
+ e.quiet=false;e.unlit=(night||e.hunt==='ox')&&!open;e.sail=d>140?3:1
  e.tactic=seaPrizes[e.hunt].threat?.[q.stage]||(night?open?'Shutters open':'Running dark':e.post===1?'Crossing astern':e.post?'Paying out the net':'Closing the jaws')
  e.speed=Math.min(e.speed,d>140?11:e.post?7:open?2.4:5.6)
  step(w,e,specs(e),clamp(wrap(aim-e.yaw)*1.7,-1,1))
@@ -371,6 +422,9 @@ export function chaseStep(w,e,step,hit){
   q.hands=ships.map(o=>o.id)
   if(e.hunt==='tongs')q.spare=netEnds(f,e)[0]===e
   if(t>=q.strike-3.5&&!e.aimAt){
+   if(e.hunt==='ox'){
+    q.bubbles=ships.flatMap(o=>(q.stage===2?[-12,12]:[0]).map(x=>({id:o.id,...offset(o,x,-o.speed*3.2)})))
+   }
    if(e.hunt==='bellows'){
     q.falls=ships.flatMap(o=>(q.stage===1?[0,24]:[0]).map(x=>({id:o.id,...offset(o,x,-o.speed*(q.stage===2?5:3))})))
    }

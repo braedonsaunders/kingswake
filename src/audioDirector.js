@@ -1,3 +1,4 @@
+import {prizeWatch} from '../shared/seaPrizes.js'
 import {coldSnap} from '../shared/winter.js'
 import {speaks} from '../shared/strangers.js'
 import {lawPart} from '../shared/orcLaw.js'
@@ -420,6 +421,8 @@ export class Director{
    near=min(near,d)
    if(d<340&&(e.hull==='crown'||e.hull==='brig'||foes.length>2))boss=true
    // Roaming captains speak for their whole squadron.
+   // A challenged captain already speaks through the ship’s hails.
+   if(e.ruse||prizeWatch(e,g.w.time)){this.fleet.delete(e.id);continue}
    if(e.raidFit)continue
    this.fleet.set(e.id,{hp:e.hp,hailed:old?.hailed,tactic:e.tactic,x:e.x,z:e.z,y:4,company:e.company})
    if(!old&&d<620)s.bark('topman','enemy',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
@@ -444,13 +447,13 @@ export class Director{
    const foe=this.fleet.get(e.id)||foes.find(q=>q.id===e.id)
    if(e.kind==='gun'){
     if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0,turn:e.n})
-    else if(e.id<0&&!e.i&&foe&&!foe.raidFit&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0,turn:e.n})
+    else if(e.id<0&&!e.i&&foe&&!foe.raidFit&&!foe.ruse&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0,turn:e.n})
    }else if(e.kind==='hit'&&e.by){if(e.by===own&&lot('good',e.n)<.4)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
    }else if(e.kind==='hit'){
     if(e.id===own){if(lot('hit',e.n)<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5,turn:e.n});if(lot('mast',e.n)<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
     else if(e.id<0&&foe){
      if(lot('good',e.n)<.55)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
-     else if(!foe.raidFit&&away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4,turn:e.n})
+     else if(!foe.raidFit&&!foe.ruse&&away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4,turn:e.n})
     }
    }else if(e.kind==='splash'&&e.id===own&&lot('miss',e.n)<.3)s.bark('gunner','miss',{at:deck,delay:.8,turn:e.n})
    else if((e.kind==='sink'||e.kind==='prize')&&e.id<0){
