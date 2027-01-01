@@ -2,7 +2,8 @@ import {Group} from 'three'
 import {mill,boatman,millWords,witness,plug,braces,boards,raftTop,millTask,millPose} from '../shared/millwright.js'
 import {distance,seeded} from '../shared/rules.js'
 import {Mason} from './portsMason.js'
-import {makeBeast} from './beasts.js'
+import {millCoat,pads} from './millCoat.js'
+import {another,beast,coatOf,makeBeast} from './beasts.js'
 
 const {sin,cos,max,PI}=Math
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -96,8 +97,17 @@ function brush(palette){
  for(let i=0;i<13;i++)snag(b.at((r()-.5)*.82,i*.054,(r()-.5)*.54,1+r()),1.51+r()*.79,.084,woods[i%5],true)
  return b.finish(palette)
 }
-function mother(palette){
- const body=makeBeast('beaver',{scale:10.5,seed:18,close:true})
+function mother(palette,detail){
+ const body=makeBeast('beaver',{scale:10.5,seed:18,close:true,soles:pads})
+ // Keep her own painted pelt and use the bear's warm undercoat.
+ const p=beast('beaver')
+ body.mesh.material=another(p)
+ body.mesh.material.kw=coatOf('bear').kw
+ if(detail){
+  const prepare=()=>millCoat(p.levels[0]).then(coat=>{body.pelt=coat})
+  if(p.ready)prepare()
+  else p.waiting.push(prepare)
+ }
  const m=new Mason()
  // Fit the enamel against the lip of the actual head joint.
  for(const e of [-1,1]){
@@ -106,8 +116,12 @@ function mother(palette){
    [a,e<0?-.069:-.091,e<0?-.145:-.14]],u=>.015-.003*u,9)
   m.tube('plain',0xf4c477,[[a,e<0?-.068:-.089,e<0?-.145:-.14],[a,e<0?-.072:-.094,e<0?-.145:-.139]],u=>.012*(1-u*.94),8)
   for(let j=0;j<12;j++){
-   const y=-.044+.0024*j,z=-.13+.002*(j%4)
-   m.tube('plain',j%3?0x563c28:0xceb99b,[[e*.026,y,z],[e*.069,y-.003,z-.013],[e*(.094+.026*sin(j)),y-.018+.019*sin(j*.46),z-.023+.013*cos(j)]],u=>.00087*(1-.93*u),4)
+   const y=-.043+.002*j,z=-.128+.003*(j%4),a=sin(j*17+e)
+   const hair=Array.from({length:9},(_,i)=>{
+    const t=i/8
+    return [e*(.026+(.081+.016*a)*t),y+.0032*(j-5)*t-.023*t*t,z-.041*t+(.023+.019*cos(j*7))*t*t]
+   })
+   m.tube('plain',j%3?0x563c28:0xceb99b,hair,u=>.00067*(1-.94*u),4)
   }
  }
  body.bones.head.add(m.finish(palette))
@@ -134,10 +148,10 @@ function kitsAtHome(root){
  }
  return kits
 }
-function yard(root,palette){
+function yard(root,palette,detail){
  const camp=new Group()
  camp.position.set(mill.x,0,mill.z)
- const jam=lodge(palette),dam=brush(palette),ma=mother(palette),kits=kitsAtHome(camp)
+ const jam=lodge(palette),dam=brush(palette),ma=mother(palette,detail),kits=kitsAtHome(camp)
  camp.add(jam,dam,ma.group)
  const spars=braces.map(p=>{
   const o=spar(palette)
@@ -176,6 +190,7 @@ function yard(root,palette){
 export function watchMill(root,g,chart,palette){
  let kit,creak=0,cry=0,swing,board
  const bridges=[]
+ const shore=(x,z)=>chart.height(mill.x+x,mill.z+z)
  return (q,v,t,dt)=>{
   let n=0
   for(const id in v.encounters?.rafts){
@@ -191,17 +206,18 @@ export function watchMill(root,g,chart,palette){
   }
   for(let i=n;i<bridges.length;i++)bridges[i].visible=false
   const d=distance(q,mill),s=v.encounters?.millwright
-  if(!kit&&d<540)kit=yard(root,palette)
+  if(!kit&&d<540)kit=yard(root,palette,g.options.quality!=='low')
   if(!kit)return
   const {camp,ma,kits,dam,run,post,spars,dust}=kit
   camp.visible=!!s?.here&&d<132
   if(!camp.visible)return
   const done=s.home?t-s.home:0,noise=!!s.open
   const {x,z,yaw,moving}=millPose(s,t)
-  const ground=chart.height(mill.x+x,mill.z+z)
+  const ground=shore(x,z)
   ma.group.position.set(x,max(-1.24,ground),z)
   ma.group.rotation.y=yaw
-  ma.update(t,dt,moving?.29:0,{graze:noise?.82:0,look:.37*sin(.86*t),alert:noise?0:.6,swim:ground<-.9?1:0},d*.11)
+  ma.update(t,dt,moving?.29:0,{graze:noise?.82:0,look:.37*sin(.86*t),alert:noise?0:.6,swim:ground<-.9?1:0,floor:ground<-.9?null:shore},d*.11)
+  if(ma.pelt&&Math.hypot(q.x-mill.x-x,q.z-mill.z-z)<23)ma.mesh.geometry=ma.pelt
   for(let j=0;j<3;j++){
    const k=kits[j],p=smooth((done-j*.74-.76)/4),u=smooth((p-.46)/.54)
    k.group.visible=done>0&&p>0
