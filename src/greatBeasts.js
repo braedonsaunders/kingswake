@@ -1,0 +1,139 @@
+import {Vector3} from 'three'
+import {gifts,dens,awake} from '../shared/greatBeasts.js'
+import {bump,PRI} from './streamQueue.js'
+import {beast} from './beasts.js'
+
+const {sin,cos,hypot,atan2,PI}=Math
+export function approachDens(q){
+ for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
+  for(const k of a.pack?[kind,'wolf']:[kind]){
+   const p=beast(k)
+   if(!p.ready)bump('beast:'+k,PRI.FIRST)
+  }
+ }
+}
+export function callWood(g,a,e,q){
+ if(e.call&&a.callAt!==e.call&&g.w.time-e.call<1&&hypot(e.x-q.x,e.z-q.z)<70){
+  a.callAt=e.call
+  const sound=g.sound,k=dens[e.den].voice
+  sound.emit(k,{at:e,rate:.68,v:1.8})
+  if(k==='wolf')for(const [delay,pan,rate] of [[.74,-.8,1.05],[1.22,.72,.89],[2.1,-.3,1.24]]){
+   sound.emit(k,{delay,pan,rate,v:.74})
+  }
+ }
+}
+
+// A breath caught in the throat. Two sliding resonances beat against one
+// another as the sound of the shore drops away.
+function wake(sound){
+ const c=sound.ctx
+ if(!sound.world||c?.state!=='running')return
+ const now=c.currentTime,world=sound.world.gain
+ world.setTargetAtTime(.11,now,.062)
+ world.setTargetAtTime(1,now+1.16,.54)
+ for(const f of [66,71,296]){
+  const o=c.createOscillator(),v=c.createGain()
+  o.frequency.setValueAtTime(f*1.9,now)
+  o.frequency.exponentialRampToValueAtTime(f,now+.32)
+  o.frequency.exponentialRampToValueAtTime(43,now+2.5)
+  v.gain.setValueAtTime(0,now)
+  v.gain.linearRampToValueAtTime(f>200?.032:.13,now+.16)
+  v.gain.exponentialRampToValueAtTime(.0001,now+2.45)
+  o.connect(v);v.connect(sound.ui);o.start();o.stop(now+2.5)
+ }
+}
+
+export function oldBlood(g,send,chart){
+ let start,again,held=false,last=0,howl=0
+ const point=new Vector3(),trails=new Map()
+ function up(){
+  if(start==null)return
+  if(held)send('blood',{hold:false})
+  else if(g.p.blood==='packscent'&&g.mode==='play')send('blood',{howl:true})
+  start=null;held=false
+ }
+ function update(keys){
+  const p=g.p,t=g.w.time
+  if(!p.blood)return
+  if(g.mode!=='play'||!keys.has('Comma'))up()
+  else if(start==null){start=g.clock;again=start+.18}
+  else if(g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
+  const at=p.gifts?.[p.blood]?.at
+  if(at&&at!==last&&t-at<2){wake(g.sound);last=at}
+  for(const o of g.players)if(o.howl>t+64&&o.travel&&o.howl>howl){
+   howl=o.howl;g.sound.emit('wolf',{at:o.travel,rate:.81,v:1.6})
+  }
+  if(!awake(p,'packscent',t)&&!awake(p,'beastward',t)){trails.clear();return}
+  const scent=awake(p,'packscent',t),q=g.walker
+  if(!q)return
+  function follow(id,at,color,prints){
+   if(!at||hypot(at.x-q.x,at.z-q.z)>65)return
+   let line=trails.get(id)
+   if(!line){
+    trails.set(id,line={color,steps:[]})
+    if(scent&&prints?.length){
+     const steps=prints.slice(-12)
+     for(const [i,b] of steps.entries())line.steps.push({x:b.x,y:chart().height(b.x,b.z),z:b.z,t:t-(steps.length-i)*.55})
+    }
+   }
+   const l=line.steps,prev=l.at(-1)
+   if(!prev||hypot(at.x-prev.x,at.z-prev.z)>.64){
+    if(!scent||prev&&hypot(at.x-prev.x,at.z-prev.z)>7)l.length=0
+    l.push({x:at.x,y:at.y??chart().height(at.x,at.z),z:at.z,t})
+    if(l.length>36)l.shift()
+   }else prev.t=t
+  }
+  for(const [id,a] of g.wild?.live||[])if(!a.fowl)follow(id,a.at,'#f5d493',a.prints)
+  if(scent){
+   for(const e of g.w.province.enemies)if(e.hp>0&&!e.contact&&!e.beast&&!e.surrendered)follow(e.id,e,'#fd8161')
+   for(const o of g.players)if(o.id!==p.id&&o.down)follow('fallen'+o.id,o.travel,'#a6ecdf')
+   for(const e of Object.values(g.w.province.jobs?.escorts||{}))follow(e.id,e,'#a6ecdf')
+   const goal=g.jobs?.guide()?.target
+   if(goal?.personKey)follow(goal.personKey,goal,'#a6ecdf')
+  }
+  for(const [id,l] of trails)if(t-l.steps.at(-1).t>10)trails.delete(id)
+ }
+ function draw(ctx,camera,text,leader){
+  const {p,w}=g,t=w.time,x=innerWidth*.5,y=innerHeight
+  if(leader){
+   const a=leader,h=a.hp/a.maxHp
+   const line=a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   text(a.name+'   ·   '+line,x,y-58,'#edd9b6',18)
+  }
+  if(!p.blood)return
+  const age=t-p.gifts[p.blood].at
+  if(age>=0&&age<3.2){
+   const k=sin(PI*Math.sqrt(age/3.2))
+   ctx.save()
+   const iris=ctx.createRadialGradient(x,y*.5,0,x,y*.5,x*1.18)
+   iris.addColorStop(0,'#161a1f25');iris.addColorStop(.57,'#47190566');iris.addColorStop(1,'#050a0e')
+   ctx.globalAlpha=k;ctx.fillStyle=iris;ctx.fillRect(0,0,2*x,y)
+   ctx.font='italic 28px Georgia';ctx.textAlign='center';ctx.fillStyle='#ffe7ae'
+   ctx.fillText(gifts[p.blood].name,x,y*.34)
+   ctx.restore()
+  }
+  if(p.untilBlood>t||p.breath<99||held){
+   text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,y-35,'#eec78d',15)
+  }
+  ctx.save()
+  for(const {steps,color} of trails.values()){
+   ctx.fillStyle=ctx.shadowColor=ctx.strokeStyle=color;ctx.shadowBlur=6
+   let prev
+   for(const b of steps){
+    const age=t-b.t
+    if(age>10)continue
+    point.set(b.x,b.y+.095,b.z).project(camera)
+    if(point.z>1||point.z<0){prev=null;continue}
+    const u=(point.x+1)*x,v=(1-point.y)*y*.5
+    ctx.globalAlpha=.78*(1-age/10)
+    if(prev){ctx.beginPath();ctx.moveTo(...prev);ctx.lineTo(u,v);ctx.lineWidth=1.3;ctx.stroke()}
+    prev=[u,v]
+    ctx.beginPath();ctx.arc(u,v,1.8,0,2*PI);ctx.fill()
+   }
+   const b=steps.at(-1),a=atan2(b.x-g.walker.x,g.walker.z-b.z)-g.walker.yaw
+   ctx.globalAlpha=.65;ctx.beginPath();ctx.arc(x+sin(a)*82,y*.5-cos(a)*82,2,0,2*PI);ctx.fill()
+  }
+  ctx.restore()
+ }
+ return {update,up,draw}
+}

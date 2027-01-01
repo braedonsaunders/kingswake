@@ -1,3 +1,4 @@
+import {gifts} from '../shared/greatBeasts.js'
 import {earthArt} from './earthArt.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {owns,title} from '../shared/kit.js'
@@ -33,7 +34,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const kit=own.includes('shovel')?['miner']:[]
   pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k))),...kit]),
    ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
-   ...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
+   ...group('Old blood',Object.keys(gifts).filter(k=>p.gifts?.[k])),...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
    ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
   el.hidden=false
   draw()
@@ -42,6 +43,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const [name,keys]=pages[page]
   x=y=0;index=-1
   items=keys.map(k=>{
+   if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}
    const a=name==='Arrows',grade=weaponGrade(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
    return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
@@ -60,7 +62,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=items[i]
   el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
   el.querySelector('b').textContent=item?.name||'Choose an item'
-  el.querySelector('span').textContent=!item?'':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  el.querySelector('span').textContent=!item?'':item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
   if(device==='pad')pad.rumble(0,.17,28)
  }
  function change(n){page=(page+pages.length+n)%pages.length;draw()}
@@ -68,7 +70,8 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=device?items[index]:null
   device='';pending=0;el.hidden=true
   if(!accept||!item||!allowed())return
-  if(item.a)arrow(item.k)
+  if(item.gift){send('blood',{choose:item.k});note(gifts[item.k].line)}
+  else if(item.a)arrow(item.k)
   else{select(item.k);pose()}
  }
  addEventListener('pointermove',e=>{

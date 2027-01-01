@@ -198,6 +198,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
+    if(e.den&&!e.index)n=Math.round(n*(e.call+1.85>game.w.time?1.35:e.open>game.w.time?1:.78))
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -337,11 +338,11 @@ function strike(game,cut){
       riposte(e,w.time,.45)
       continue
     }
-    if(counter&&!e.danger)e.open=0
-    if(weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)){
+    if(counter&&!e.danger&&!e.den)e.open=0
+    if(!e.den&&weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)){
       stun(e,w.time,power?1.24:.58);e.open=e.stun
     }
-    if(weapon==='maul'&&(e.wild||e.beast)&&(!e.wind||heavy)){
+    if(!e.den&&weapon==='maul'&&(e.wild||e.beast)&&(!e.wind||heavy)){
       stun(e,w.time,heavy?1.36:.73);e.open=e.stun
     }
     if(e.wild&&!arm){

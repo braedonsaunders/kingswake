@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {quarry} from '../shared/hunt.js'
+import {animalSpec} from '../shared/hunt.js'
 import {floats} from '../shared/flush.js'
 import {Mason} from './portsMason.js'
 import * as T from 'three'
@@ -106,7 +106,7 @@ export function signs(root,chart){
    }
   }
   function shadow(a){
-   const {at,h,body}=a,r=quarry[h.kind]?.body
+   const {at,h,body}=a,r=animalSpec(h.kind)?.body
    if(!r||!at||at.d>30||a.fowl||h.log||h.trunk||h.perch||floats(h.kind)||!body.group.visible||m>=40)return
    const {x,z}=at,y=chart.height(x,z)
    if(at.y-y>.38||y<0)return

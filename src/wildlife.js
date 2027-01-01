@@ -4,6 +4,8 @@ import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
+import {approachDens,callWood} from './greatBeasts.js'
+import {dens} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {flock} from './gulls.js'
@@ -88,6 +90,7 @@ function followers(root,g,chart,country){
 
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
+ if(g.p?.travel)approachDens(g.p.travel)
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
@@ -143,7 +146,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const fowl=h.fishing?makeFisher(h,{palette,g}):h.kind==='heron'?makeHeron(h,{chart,g,splash}):makeEagle(h,{chart,g,palette,splash})
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
-  const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=beastScale(h,k)
+  const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
   body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
@@ -211,14 +214,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
+   call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d)
+  if(e.den)callWood(g,a,e,q)
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
-   const key=warning?(bear?'huff':e.kind):move.sound
+   const key=warning?(bear?'huff':dens[e.kind]?.voice||e.kind):move.sound
    if(!warning||e.kind!=='wolf'||!k)g.sound?.near(key,{x,y:y+.9,z},q)
   }
   if(d<22&&e.running&&clock>(a.foot||0)){
@@ -233,7 +237,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.scare=0;a.ox=a.oz=a.vx=a.vz=0
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
-  if(e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
+  if(!e.den&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
  const supper=packetThieves(g,enter)
  let clock=null
@@ -241,6 +245,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   // Prime one herd cell at a time before the first scan, the same as
   // when we look ahead of a moving player.
   *survey(q){
+   approachDens(q)
    const r=passing(g.w,g.w.province.taken||{})?1700:g.scope?.on?1020:710
    for(let i=floor((q.x-r)/560);i<=floor((q.x+r)/560);i++)for(let j=floor((q.z-r)/560);j<=floor((q.z+r)/560);j++){
     herds(chart,(i+.5)*560,(j+.5)*560,0)
@@ -258,6 +263,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
+    approachDens(q)
     zoom=!!g.scope?.on
     nextScan=g.clock+.7
     const crossing=passing(g.w,taken)
@@ -306,9 +312,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const id in tracks){
      const e=tracks[id]
      if(keep.has(id)||e.hp<=0)continue
-     if((e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
+     if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
-      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
+      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
       continue
      }
      if(!floats(e.kind)||hypot(e.x-q.x,e.z-q.z)>(zoom?815:465))continue
@@ -342,7 +348,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    fieldSigns.update(q,clock)
    for(const [id,a] of live){
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
-    if(tracks[id]?.fell!=null){drop(id,a);continue}
+    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]

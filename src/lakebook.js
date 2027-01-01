@@ -74,10 +74,11 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 // One book for the whole lake: its chart, its names, the strange things on it
 // and whatever you carried home. The chart is the whole screen. The book lies
 // over the left edge of it for as long as somebody is reading.
+import {gifts} from '../shared/greatBeasts.js'
 export function makeLakebook(g,{modal,resume,note,chart}){
  let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
- const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.places?.length,g.p.sights?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
+ const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
  let last='',check=0,query='',answers=[],friendAt=0
  const el=k=>document.getElementById('lb-'+k)
  // What has no place on the lake opens out where it stands in the list.
@@ -177,7 +178,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
     crew.map(o=>`<div class="lb-row"><b style="font-weight:400">${say(o.name)}</b><button class="secondary small" data-lb="ask/${o.id}">Ask for a game</button></div>`).join('')+
     `<h3>Around the lake · ${beat.length} / ${rivals.length} beaten</h3>`+rivals.map(r=>{const port=chart().ports.find(q=>q.id===r.id);return `<div class="lb-row ${beat.includes(r.id)?'been':''}"><b style="font-weight:400">${beat.includes(r.id)||r.id==='west'?r.name:'Somebody'}</b><span>${port.name}${beat.includes(r.id)?' · beaten':''}</span></div>`}).join('')
   }
-  return `<h3>Keepsakes · ${(p.keeps||[]).length} / ${Object.keys(keeps).length}</h3>`+((p.keeps||[]).map(k=>keeps[k]&&row({name:keeps[k].name,key:'k.'+k},true,keeps[k].use?'Useful':'Keepsake')).join('')||'<p class="desc">Your pockets are empty.</p>')+`<h3>Stolen goods · ${(p.returned||[]).length} / ${stolen.length} brought home</h3>`+((p.hauled||[]).map(k=>row({name:stolenById[k].name,key:'t.'+k},p.returned?.includes(k),p.returned?.includes(k)?'Back home':'For '+chart().ports.find(q=>q.id===stolenById[k].port).name)).join('')||'<p class="desc">A family of thieves works the lanes, under black and white sails. Whatever is missing, they have it.</p>')
+  const blood=p.blood?'<h3>Breath of the old blood</h3><p class="desc">Choose on the R wheel. Rest or eat to recover.</p>'+Object.entries(gifts).filter(([k])=>p.gifts[k]).map(([k,v])=>'<div class="lb-row"><b>'+v.name+(p.blood===k?' · Chosen':'')+'</b><span>'+v.line+'</span></div>').join(''):''
+  return blood+`<h3>Keepsakes · ${(p.keeps||[]).length} / ${Object.keys(keeps).length}</h3>`+((p.keeps||[]).map(k=>keeps[k]&&row({name:keeps[k].name,key:'k.'+k},true,keeps[k].use?'Useful':'Keepsake')).join('')||'<p class="desc">Your pockets are empty.</p>')+`<h3>Stolen goods · ${(p.returned||[]).length} / ${stolen.length} brought home</h3>`+((p.hauled||[]).map(k=>row({name:stolenById[k].name,key:'t.'+k},p.returned?.includes(k),p.returned?.includes(k)?'Back home':'For '+chart().ports.find(q=>q.id===stolenById[k].port).name)).join('')||'<p class="desc">A family of thieves works the lanes, under black and white sails. Whatever is missing, they have it.</p>')
  }
  // Every part of the book counts its own things.
  function counts(){
