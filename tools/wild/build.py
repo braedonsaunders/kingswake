@@ -178,7 +178,7 @@ def build(name,e,rigid):
    lo=np.minimum(lo,a.min(0));hi=np.maximum(hi,a.max(0))
  for level,want in enumerate((0,tris//4,tris//(12 if not rigid else 14))):
   if level:
-   (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=work,tag=name);x=(level-1)*strip
+   (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=None if name in lake else work,tag=name);x=(level-1)*strip
    for sheet,im in zip(sheets,ims):sheet[px:,x:x+strip]=np.asarray(im)
    t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
