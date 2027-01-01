@@ -128,7 +128,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     return false
    }
   }
-  if(page==='yard'&&!g.p.mate)ui.querySelector('aside section').scrollTop=scroll
+  // The aboard view and a guest's berth have no fittings list.
+  const list=page==='yard'&&ui.querySelector('aside section')
+  if(list)list.scrollTop=scroll
   if(focused)ui.querySelector('[data-nav="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true})
   nextHud=0
  }
