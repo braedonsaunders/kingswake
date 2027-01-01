@@ -2351,8 +2351,8 @@ function* construction(root,own,sheets,s,detail,lamps){
       const hearth=f.kind==='pot'||f.kind==='kiln'
       if(!hearth&&f.kind!=='lamp'&&f.kind!=='candles'&&f.kind!=='brazen')continue
       const y=lower?.visible?lowerY:pieces===s.furniture?cabinOf(s.hull).floor:pieces===s.quarterFurniture?k.floorY:k.sheer(f.z/k.half)
-      root.localToWorld(glow.set(f.x,y+(f.rise||0)+(hearth?.46:f.kind==='lamp'?1.34:1),f.z))
-      lamps.move(glow.x,glow.y,glow.z,hearth?1.25:(f.kind==='candles'?1.15:3.4)*(1-day),.8)
+      root.localToWorld(glow.set(f.x,y+(f.rise||0)+(hearth?.46:f.kind==='lamp'?.79:1),f.z))
+      lamps.move(glow.x,glow.y,glow.z,hearth?1.25:(f.kind==='candles'?1.15:2.95)*(1-day),.8)
      }
     }
     if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of lower?.visible?lower.lamps:below){
