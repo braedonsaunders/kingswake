@@ -101,6 +101,7 @@ function fur(kind){
 }
 // Prepare the coats for the loading screen without fetching animal models.
 const coats=new Map()
+const pulse=uniform(new T.Vector2())
 export function coatOf(kind){
  if(coats.has(kind))return coats.get(kind)
  const colour=blank(true),normal=blank(false),material=new T.MeshStandardMaterial({name:'Beast · '+kind,map:colour,normalMap:normal,metalness:0,roughness:1})
@@ -114,8 +115,14 @@ export function coatOf(kind){
  }
  if(kind==='pineweaver'||kind==='hollowking'||kind==='lasthatch'){
   // Low reflected light inside the ribs, amber sap and the light in the mayfly’s tail.
-  material.kw={key:'hollow',glow:()=>{
+  material.kw={key:kind==='lasthatch'?'cerci':'hollow',glow:()=>{
    const c=materialReference('map','texture').rgb
+   if(kind==='lasthatch'){
+    const z=varying(positionGeometry).z
+    const flash=z.mul(3.9).sub(pulse.x).cos().mul(.5).add(.5).pow(5)
+    const light=smoothstep(3.87,4.72,z).mul(flash.mul(3.2).add(.33))
+    return vec3(.29,.93,1.18).mul(smoothstep(.054,.38,c.g.sub(c.r)),pulse.y,light.add(.08))
+   }
    return vec3(.18,.86,1.08).mul(smoothstep(.1,.6,c.g.sub(c.r)))
     .add(vec3(.32,.126,.021).mul(smoothstep(.45,.79,c.r.sub(c.b))))
   }}
@@ -323,14 +330,27 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},
    update(t,dt,speed=0,want={},d=0){
     mesh.geometry=p.levels[d<42?0:d<144?1:2];mesh.visible=p.ready
-    if(fly)pose(t,d)
-    else{
-     const breath=sin(t*2.71)
-     bones.neck.rotation.x=.027*breath
-     bones.head.rotation.y=.13*sin(1.28*t)+.087*Math.tanh(12*sin(2.72*t))
-     bones.crest.rotation.x=.041*sin(t*3.16)
-     bones.tail.rotation.x=.08*sin(t*1.13)
-     for(const side of [-1,1])bones['wing'+side].rotation.z=side*(.043*breath+.012*sin(t*7.8))
+    const fall=want.fall||0
+    bones.hips.position.y=joints.hips[2]-fall*(fly?.92:1.04)
+    bones.hips.rotation.z=fall*(fly?.74:1.09)
+    if(fly){
+     pulse.value.set(t*6.2,want.dusk??1)
+     pose(t,d,want)
+    }else{
+     const breath=sin(t*2.71),load=want.wind||0,hit=want.swing||0
+     const drums=want.move==='roll'?9:5
+     const beat=load*(.5-.5*cos(load*drums*6.28)),flare=(want.angry?.52:0)+.39*load
+     bones.neck.rotation.x=.027*breath-.16*load+.34*hit+.48*fall
+     bones.head.rotation.y=.26+.082*sin(1.28*t)+.087*Math.tanh(12*sin(2.72*t))
+     bones.crest.rotation.x=.041*sin(t*3.16)-flare*.18
+     bones.tail.rotation.x=.08*sin(t*1.13)-.19*load
+     bones.jaw.rotation.x=-.14*beat
+     for(const side of [-1,1]){
+      bones['wing'+side].rotation.set(.46*beat,side*.23*load,side*(.043*breath+.012*sin(t*7.8)+.77*beat+.35*hit))
+      bones['ruff'+side].rotation.set(.074*breath,-side*flare*.43,side*flare*.34)
+      bones['bib'+side].rotation.x=.046*sin(4.16*t+side*.24)+.137*beat
+      bones['fan'+side].rotation.z=side*(.17*flare+.028*breath)
+     }
     }
     for(const q of feet){
      q.l.position.copy(q.shin);q.e.position.copy(q.toe)

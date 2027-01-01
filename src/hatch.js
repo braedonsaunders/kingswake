@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
 import book from './wildCast.js'
@@ -28,22 +29,36 @@ function membranes(){
  }
  return film
 }
+export function prepareHatch(root){
+ const m=membranes()[0],sample=m.clone()
+ sample.geometry=m.geometry.clone()
+ warmLayout(root,sample)
+}
 export function hatchPose(bones){
  const wings=membranes().map((m,i)=>{
   const o=m.clone()
   bones['wing'+(i?1:-1)].add(o)
   return o
  })
- return (t,d)=>{
-  for(const o of wings)o.visible=d<120
+ return (t,d,want)=>{
+  const spread=want.stage===0?0:want.shed?Math.min(1,Math.max(0,(want.shed-.54)*2.18)):1
+  const flap=want.air&&!want.shed?.58*sin(t*19):.067*sin(t*1.38)
+  const fold=1-spread
+  for(const o of wings)o.visible=spread>.1&&d<120
   for(const side of [-1,1]){
-   const a=side*(.067*sin(t*1.38)+.011*sin(t*9))
-   bones['wing'+side].rotation.z=a
+   const b=bones['wing'+side]
+   b.rotation.z=side*(flap+.011*sin(t*9)-.74*(want.fall||0))
+   b.scale.setScalar(.024+.976*spread)
+   for(let j=0;j<3;j++){
+    const step=sin(t*12+side*1.57+j*3.14)
+    bones['leg'+j+side].rotation.x=want.air&&!want.shed?.59+.047*step:fold*(want.wind||want.shed||0)*.34*step
+   }
   }
   bones.head.rotation.y=.116*sin(1.08*t)
   bones.head.rotation.x=.074*cos(1.74*t)
   for(let i=0;i<6;i++){
    const b=bones['tail'+i]
+   b.scale.setScalar(1-.094*fold)
    b.rotation.x=.023*sin(t*2-i*.74)
    b.rotation.y=.038*cos(t*1.44-.71*i)
   }

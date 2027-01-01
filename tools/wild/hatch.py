@@ -67,8 +67,8 @@ def sculpt(name):
    o(s*(.336+.031*i),2.041-.066*i,.433-.346*i,.226,.291,.433,.021,.309)
    stem([(s*.29,2.154-.067*i,.441-.346*i,.109),(s*.349,2.453-.113*i,.163-.346*i,.026)],.019)
   for leg in legs:
-   stem([(s*x,y,z,r) for x,y,z,r in leg],.033)
-   for x,y,z,r in leg[1:-1]:o(s*x,y,z,r*1.29,r*1.227,r*1.208,.026)
+   stem([(s*x,y,z,r*(.62 if y<.54 else 1)) for x,y,z,r in leg],.033)
+   for x,y,z,r in leg[1:-1]:o(s*x,y,z,r*(.8 if y<.54 else 1.29),r*(.79 if y<.54 else 1.227),r*(.75 if y<.54 else 1.208),.018)
   # Paired dome eyes and a crown of three small light organs.
   o(.398*s,1.857,1.561,.349,.409,.374,.029,-.018)
   o(.174*s,2.077,1.729,.091,.105,.074,.016)
@@ -125,11 +125,14 @@ def lace(sheets,level):
   x=w//2+i%4*m;y=w+i//4*m//2
   sheets[0][y:y+m//2,x:x+m]=np.clip(t.rng.normal(1,.086,(m//2,m,1))*c,0,255)
   sheets[2][y:y+m//2,x:x+m,1]=71 if i>=8 else 144
+ for i in range(m):
+  u=i/m
+  sheets[0][w+m:w+m*3//2,w//2+2*m+i]=np.array([63,42,24])+np.array([54,138,161])*u
  for s in [-1,1]:
   for h in range(2):
    def vein(c,coords,r0,r1,m=4):
     path=[wing(h,u,v)*[s,1,1] for u,v in coords]
-    t.pipe('wing'+str(s),c,path,np.linspace(r0,r1,len(path)),m)
+    t.pipe('wing'+str(s),c,path,np.linspace(r0,r1,len(path))*[1,1.94,3.46][level],m)
    # Strong costa and anal margin. The thinner veins fork and then
    # divide again towards the torn outer edge.
    rows=[25,15,10][level]
@@ -153,7 +156,7 @@ def lace(sheets,level):
      if j in [5,7,9,11,13,14,15] or i in (0,1):
       a,b=branch(i,u),branch(other,u+t.rng.uniform(-.034,.034))
       mid=(a+b)*.5+[0,t.rng.uniform(-.028,.032),0]
-      t.pipe('wing'+str(s),6 if i==0 else 5,[a,mid,b],[.011,.007,.005],4)
+      t.pipe('wing'+str(s),6 if i==0 else 5,[a,mid,b],np.array([.011,.007,.005])*(1+level),4)
      if level==0 and j in (6,11,14) and i%2==0:
       a,b=branch(i,u),branch(other,u+t.rng.uniform(.076,.131))
       t.pipe('wing'+str(s),9,[a,(a+b)*.5+[0,.043,0],b],[.013,.009,.005],4)
@@ -207,6 +210,10 @@ def lace(sheets,level):
    path.append((j*(.092+1.241*u)+.16*sin(6*u+j)*u,1.966+.57*sin(5.45*u+.45*j)*u+.651*u+.78*u**5,-3.86-(3.21-.36*j*j)*u))
    r.append(.051*(1-u)**.82+.008)
   t.pipe('tail5',10,path,r,6-level)
+  # The cyan vane on the tail uses a dark bronze follicle.
+  for k in range(len(path)):
+   u=k/(len(path)-1)
+   for i in range(6-level):t.t[-(len(path)-k)*(6-level)+i]=[.784+.069*u,.929]
   if level<2:
    for k in range(4,len(path)-1,9):
     t.pipe('tail5',11,path[k:k+2],[r[k]*1.16,r[k]],6)

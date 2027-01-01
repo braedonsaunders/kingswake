@@ -25,6 +25,10 @@ def bind(p):
  bone('head','neck',(0,3.16,1.03),fade(y,2.96,3.33))
  bone('jaw','head',(0,3.408,1.475),fade(z,1.44,1.92)*fade(y,3.408,3.298))
  bone('crest','head',(0,3.77,1.041),0)
+ for b in [-1,1]:
+  bone('ruff'+str(b),'neck',(.414*b,2.9,.77),0)
+  bone('bib'+str(b),'neck',(.17*b,2.315,1.49),0)
+  bone('fan'+str(b),'tail',(0,1.89,-1.29),0)
  return J,up,np.array(list(w.values())).T,list(J)
 
 def sculpt(name):
@@ -32,19 +36,20 @@ def sculpt(name):
  o,s=h.oval,h.stem
  o(0,1.892,-.016,1.045,1.081,1.676,.104,-.043)
  o(0,1.991,.757,.928,1.139,1.002,.17,.24)
- o(0,2.687,.831,.627,.942,.646,.183,.2)
- o(0,3.464,1.153,.494,.487,.587,.115,.164)
+ o(0,2.687,.831,.581,.864,.599,.149,.2)
+ o(0,3.464,1.153,.416,.407,.515,.086,.084)
  # The cornified bill is short and deep, with a slight overbite.
- h.sections([(1.397,3.435,.352,.267),(1.693,3.452,.263,.204),(1.91,3.443,.16,.151),
-             (2.046,3.407,.074,.105),(2.111,3.301,.008,.019)],.039)
- o(0,3.355,1.851,.361,.023,.331,-.012,-.056)
+ h.sections([(1.404,3.431,.175,.205),(1.625,3.43,.161,.191),(1.764,3.389,.118,.163),
+             (1.848,3.315,.065,.114),(1.887,3.224,.013,.046)],.027)
+ o(0,3.327,1.684,.218,.016,.158,-.009,-.147)
  for b in [-1,1]:
-  o(.227*b,3.509,1.812,.046,.041,.107,-.013,.18)
-  o(.411*b,3.51,1.374,.119,.103,.124,-.031)
+  o(.14*b,3.477,1.682,.028,.026,.051,-.009,.18)
+  o(.351*b,3.51,1.339,.112,.097,.114,-.035)
+  o(.313*b,3.596,1.303,.089,.065,.239,.034,-.007)
   # The scarlet comb over the eye is a narrow serrated flap.
   for j in range(11):
    a=.16+j*.277
-   o((.411-.074*cos(a))*b,3.523+.094*sin(a),1.363+.144*cos(a),.047,.061+.017*sin(j*13),.044,.021)
+   o((.37-.056*cos(a))*b,3.559+.037*sin(a),1.331+.16*cos(a),.042,.047+.019*sin(j*13),.044,.021)
   o(.996*b,2.018,-.108,.414,.644,1.244,.071,.208)
   o(.57*b,1.299,.12,.431,.681,.537,.084,-.252)
   s([(.557*b,1.333,.153,.318),(.592*b,.718,-.34,.153),(.621*b,.159,.081,.105)],.042)
@@ -79,14 +84,18 @@ def paint(p,n,c):
  mask=y+.23*(z-1.28)+.056*g+.019*q+.014*d
  c=mix(c,[174,123,65],fade(abs(mask-3.73),.102,.024)+fade(abs(mask-3.28),.124,.046))
  c=mix(c,[21,17,14],fade(np.hypot(y-3.504,z-1.382),.274,.158))
- c=mix(c,[197,42,13],fade(y,3.538,3.594)*fade(abs(z-1.34),.217,.142)*fade(X,.283,.387))
+ c=mix(c,[197,42,13],fade(y,3.573,3.615)*fade(abs(z-1.34),.217,.142)*fade(X,.283,.387))
  c=mix(c,[137,101,59],fade(y,.91,.553))
- bill=fade(z-.36*X,1.427,1.602)*fade(y,3.091,3.253)
+ bill=fade(z-.36*X,1.481,1.598)*fade(y,3.091,3.253)
  c=mix(c,[111,82,52],bill)
- c=mix(c,[32,26,24],bill*fade(z-.29*X,1.81,2.051))
- c=mix(c,[20,12,9],bill*fade(abs(y-3.355+.055*(z-1.85)),.046,.019))
- c=mix(c,[24,15,11],fade(np.hypot(1.5*(y-3.509),z-1.81),.084,.045)*bill)
- return c*(1+.077*g+.109*q+.15*d)[:,None],163-68*bill+q*15,.73*shaft+.27*bar+.31*d
+ c=mix(c,[32,26,24],bill*fade(z-.29*X,1.602,1.82))
+ c=mix(c,[20,12,9],bill*fade(abs(y-3.327+.147*(z-1.684)),.046,.019))
+ c=mix(c,[24,15,11],fade(np.hypot(1.5*(y-3.477),z-1.682),.055,.024)*bill)
+ # Broken vanes lie along the skull towards the nape.
+ tuft=fade(y,3.12,3.48)*(1-bill)
+ streak=np.sin(y*318+X*249+z*61+g*2+q)
+ c*=1+((streak*.144+.1*np.sin(z*132+streak))*tuft)[:,None]
+ return c*(1+.077*g+.109*q+.15*d)[:,None],163-68*bill+q*15,.73*shaft+.27*bar+.31*d+.33*streak*tuft
 
 def plumage(sheets,level):
  t=Trim(sheets,level);rng=t.rng;w=sheets[0].shape[1];m=w//8
@@ -94,9 +103,9 @@ def plumage(sheets,level):
  # A pale band and black terminal stripe run across the spread fan.
  y,x=np.mgrid[:m//2,:m];u=(x/m-.5)*2;v=y*2/m
  for i,c in enumerate([[158,81,36],[194,123,64],[120,65,33],[224,170,106],
-  [126,27,17],[191,44,18],[156,40,16],[110,61,26],
+  [114,38,22],[155,55,27],[136,47,24],[110,61,26],
   [20,26,24],[28,33,32],[97,58,37],[192,134,77],
-  [13,10,7],[148,74,19],[255,242,197],[189,33,8]]):
+  [13,10,7],[82,42,15],[255,242,197],[189,33,8]]):
   col=np.tile(np.array(c,dtype=float),(m//2,m,1))
   if i<12:
    f=v-.12*abs(u)+.054*np.sin(v*6.28+i)+.021*u
@@ -109,7 +118,8 @@ def plumage(sheets,level):
     col[np.sin(f*19.4+i)>.32]=[47,31,24]
     col[abs(d-.81-.05*np.cos(4*u+i))<.051]=[190,149,96]
    elif i<7:
-    col[np.sin(28*d+i)>.67]*=.71
+    col[np.sin(32*f+i+.13*np.sin(u*12))>.42]*=.48
+    col[np.sin(32*f+i)>.954]+=[59,38,16]
     col[d>.921]=[64,25,19]
    else:
     col+=np.maximum(0,np.sin(v*11+u+i))[:,:,None]*[2,20,25]
@@ -134,6 +144,14 @@ def plumage(sheets,level):
     p.append(a+r*d+width*((v+bend*q*q)*side+(.47*sin(pi*q)-.31*l*l+.046*(i==cols//2))*up))
     uv.append([.5625+.125*(c%4)+l*.057,.802+.05*(c//4)+r*.046])
     if i and j:f.extend([[k-cols-1,k-cols,k],[k-cols-1,k,k-1]])
+  if not level and bone.startswith('bib'):
+   for k in range(4):
+    a=len(p)-cols+k
+    for frac in [.16,.52,.79]:
+     u=np.array(p[a])*(1-frac)+np.array(p[a+1])*frac
+     base=len(p);v=np.array(uv[a])*(1-frac)+np.array(uv[a+1])*frac
+     p.extend([u-side*.007,u+side*.007,u+d*rng.uniform(.054,.15)+up*.009])
+     uv.extend([v,v,v]);f.append([base,base+1,base+2])
   # The cross product of width and length points along the face normal.
   t.mesh(bone,c,p,f);t.t[-len(p):]=uv
   if quill:
@@ -141,7 +159,7 @@ def plumage(sheets,level):
  for j in range(-9,10):
   a=j*.156
   r=3.07-.45*(j/9)**2+rng.uniform(-.073,.077)
-  pen('tail',j%3,[.18*sin(a),1.85,-1.21],[r*sin(a),1.81+r*cos(a)*.91,-1.7-r*cos(a)*.55+.09*j/9],[0,.46,1],.313,True,.083)
+  pen('fan'+str(1 if j>0 else -1) if j else 'tail',j%3,[.18*sin(a),1.85,-1.21],[r*sin(a),1.81+r*cos(a)*.91,-1.7-r*cos(a)*.55+.09*j/9],[0,.46,1],.313,True,.083)
  for b in [-1,1]:
   wing='wing'+str(b)
   # Heavy flight feathers trail the downstroke, red inside a barred border.
@@ -157,13 +175,23 @@ def plumage(sheets,level):
   # Collar of green-black feathers framing the resonating throat.
   for j in range(21-6*level):
    a=j/(20-6*level)
-   pen('neck',8+j%2,[b*.435,3.13-.51*a,1.159-.42*a],
+   pen('ruff'+str(b),8+j%2,[b*.435,3.13-.51*a,1.159-.42*a],
     [b*(1.04+.42*sin(a*3.3)),3.39-1.426*a+.11*sin(j*12),.77-.54*a],[b*.49,.14,1],.17,True,.512)
   for j in range(8-level*2):
    pen('crest',[10,7,8][j%3],[b*.043,3.761,1.318-.061*j],
     [b*(.061+.046*j),4.374-.047*j+.102*sin(j*1.96),.959-.132*j],[.31*b,.3,1],.118,True,.641)
+  if level==0:
+   # Short overlapping feathers over the skull. Leave the bare comb clear.
+   for j in range(10):
+    for i in range(9):
+     a=(i+.52+rng.uniform(-.24,.24))*.151
+     l=.24+j*.229
+     def spot(a,l,k):
+      return [b*.414*k*sin(a)*sin(l),3.455+.413*k*cos(a),1.14+.508*k*sin(a)*cos(l)]
+     if cos(l)>.23 and a>.74:continue
+     pen('head',8 if a<.46 else 10,spot(a,l,.943),spot(a+.072,l+.447,1.039),[b*sin(a),cos(a),.14],.058,False,.612)
   # Glossy orbit set into a rough red comb.
-  centre=np.array([.405*b,3.51,1.372]);out=np.array([.849*b,.069,.524])
+  centre=np.array([.331*b,3.51,1.337]);out=unit(np.array([.927*b,.019,.36]))
   right=unit(np.cross([0.,1.,0.],out));up=np.cross(out,right)
   def lens(c,r,h,offset,dx=0,dy=0):
    p=[];f=[];m=[22,12,6][level]
@@ -174,12 +202,12 @@ def plumage(sheets,level):
      p.append(centre+out*(offset+h*cos(a))+right*(dx+r*sin(a)*cos(v))+up*(dy+r*sin(a)*sin(v)))
      if j:f.extend([[k-m,k,l-m],[l-m,k,l]])
    t.mesh('head',c,p,f)
-  lens(12,.103,.071,0);lens(13,.054,.02,.057);lens(12,.041,.012,.07)
+  lens(12,.096,.067,0);lens(13,.054,.017,.054);lens(12,.038,.012,.063,.008*b,.001)
   if level<2:
-   lens(14,.007,.005,.08,-.021,.023)
+   lens(14,.007,.005,.073,-.021,.023)
    for sign in [-1,1]:
     a=np.linspace(.0,pi,15)
-    path=[centre+right*(.103*cos(v))+up*(sign*(.071 if sign<0 else .052)*sin(v))+out*((.052 if sign<0 else .067)*sin(v)) for v in a]
+    path=[centre+right*(.103*cos(v))+up*(sign*(.063 if sign<0 else .037)*sin(v))+out*((.052 if sign<0 else .067)*sin(v)) for v in a]
     t.pipe('head',12 if sign<0 else 15,path,[.014]*15,6)
 
   for j in [-1,0,1]:
@@ -189,12 +217,12 @@ def plumage(sheets,level):
   # Lay the breast in overlapping courses, with a red throat down the middle.
   for j in range(10-level*4):
    for k in range(-8,9):
-    a=(k+j%2*.5)*.143+rng.uniform(-.029,.029)
+    a=(k+j%2*.5)*.136+rng.uniform(-.029,.029)
     y=3.184-j*(.189+.12*level)+rng.uniform(-.051,.051)+.147*abs(a)
     w=.58+.377*fade(y,2.96,2.3)
     def place(h,r):
      radius=max(.02,1-((h-2.01)/1.21)**2)**.5
      return [r*w*sin(a)*max(.55,radius),h,.807+r*max(.601 if h>2 else 0,radius)*cos(a)]
     color=4+(k+j*13)%3 if abs(a)<.33+.21*sin(j*.78)+rng.uniform(-.11,.11) and y>2.24 else int(rng.choice([10,11,7]))
-    pen('neck' if y>2.71 else 'hips',color,place(y,.938),place(y-rng.uniform(.34,.419),.998+rng.uniform(.01,.081)),[sin(a),.14,cos(a)],rng.uniform(.113,.174))
+    pen('bib'+str(1 if a>0 else -1),color,place(y,.938),place(y-rng.uniform(.34,.419),.998+rng.uniform(.01,.081)),[sin(a),.14,cos(a)],rng.uniform(.098,.14),False,.512)
  return t.result()
