@@ -155,7 +155,8 @@ function yoke(g){
    a.tube('plain',0xbb8947,[[e*.172,1.128,-1.135],[e*.198,1.07,-1.084],[e*.224,1.023,-.84],[e*.25,1.102,-.52]],.012,6)
    a.tube('plain',0x9e6533,[[e*.247,1.55,-.531],[e*.264,1.124,-.5],[e*.17,.927,-.471],[0,.89,-.47]],.033,7)
   }
-  a.box('plain',oak,0,1.442,-.524,1.117,.112,.146)
+  a.box('plain',oak,0,1.442,-.524,1.12,.112,.146)
+  a.box('plain',iron,-f*.51,1.425,-.524,.1,.146,.174)
   for(const e of sides)a.box('plain',iron,e*.294,1.431,-.524,.052,.144,.154)
  }
  return b.batches.plain.geometry()
@@ -183,7 +184,9 @@ export function team(kit,material,shadow){
     const foot=abs(z)<.93?max(0,1-y/.91):0,phase=a+((z>0?0:1)+(x>f*.56?2:0))*PI/2
     const u=z+.31*k*sin(phase)*foot,lift=.15*k*max(0,-cos(phase))
     const head=min(1,max(0,(-z-.84)*3)),jaw=z< -1.38?min(1,max(0,(1.08-y)*11)):0
-    p.setXYZ(i,x+chew*jaw*.45,y+bob*(1-foot)+nod*head+chew*jaw+foot*(lift+r-sqrt(r*r-u*u)),u)
+    // Both shoulders lift the same yoke. Hold its iron joint still.
+    const sway=bob*min(1,abs(x)*4)*(1-foot)
+    p.setXYZ(i,x+chew*jaw*.45,y+sway+nod*head+chew*jaw+foot*(lift+r-sqrt(r*r-u*u)),u)
    }
   }
   p.data.needsUpdate=true
