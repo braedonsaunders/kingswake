@@ -164,6 +164,7 @@ export const manners={
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
+ irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
  redthroat:{walk:1.7,run:10,swing:.44,roll:.023,heavy:.65,locks:.022,gaits:.78,tail:[[.05,.43],[0,.27]],warn:.39},
  bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{locks:.017,walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
  moose:{walk:1.4,run:8,swing:.42,roll:.03,heavy:.9},buck:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},doe:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},sheep:{walk:.8,run:4,swing:.4,roll:.03,heavy:.5},turtle:{walk:.1,run:.5,swing:.5,roll:.03,heavy:.2},skunk:{walk:.5,run:2,swing:.5,roll:.07,heavy:.3},
@@ -205,7 +206,7 @@ function guardHairs(kind,g){
  geo.setIndex(new T.BufferAttribute(corners,1))
  return geo
 }
-const pupils={redthroat:[.128,1.233,-1.012,.014,.019],horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
+const pupils={irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.128,1.233,-1.012,.014,.019],horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
 const glass=new T.MeshStandardMaterial({color:0x21150e,roughness:.09})
 const sockets=new Map()
 function gaze(kind){
@@ -419,6 +420,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
     bones.hips.position.y-=reach*(.12*mood.tired+.09*flinch)
     if(drop){
      bones.hips.rotation.z+=side*1.48*drop
+     if(way.rack){bones.neck.rotation.y-=side*.23*drop;bones.head.rotation.z-=side*way.rack*drop}
      bones.hips.position.y*=1-.67*drop
      for(const q of legs){q.u.rotation.x+=drop*.58;q.l.rotation.x-=drop*1.16}
     }

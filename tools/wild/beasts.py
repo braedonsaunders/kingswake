@@ -5,6 +5,7 @@ import great
 def b(tall,hips,chest,neck,head,nose,tail,shoulder,hip,knee,elbow,hock=(.15,-.12),wrist=(.1,-.06),**k):
  return dict(tall=tall,hips=hips,chest=chest,neck=neck,head=head,nose=nose,tail=tail,shoulder=shoulder,hip=hip,knee=knee,elbow=elbow,hock=hock,wrist=wrist,**k)
 BEASTS={
+ 'irontusk':b(3.115,(.535,-.401),(.535,-.058),(.611,.128),(.653,.283),(.568,.483),[(.585,-.472),(.525,-.535)],(.465,.018),(.474,-.412),(.326,-.355),(.304,-.004),(.195,-.062),(.083,-.041),mid=.05,headx=.084,turn=-56,fit=True,trim=('head',great.lichen),rigid=great.rack,paint=great.irontusk,light=1.22,belly=.33,girth=.131,low=.115,tris=10500),
  'redthroat':b(1.55,(.65,-.396),(.66,.12),(.7,.285),(.802,.514),(.67,.8),[(.69,-.54),(.46,-.603,.03),(.215,-.68,.098)],(.57,.235),(.573,-.406),(.39,-.312),(.344,.15),(.197,-.068),(.102,-.063),mid=-.024,belly=.4,girth=.19,turn=-59,light=1.09,fit=True,straight=(-.024,.435,37,.255,.524),paint=great.redthroat,apart=True),
  'bear':b(1.05,(.72,-.4),(.68,.12),(.76,.3),(.84,.46),(.72,.72),[(.76,-.62),(.68,-.68)],(.6,.2),(.62,-.42),(.42,-.36),(.37,.2),belly=.3,girth=.18),
  'skunk':b(.36,(.5,-.22),(.48,.12),(.53,.25),(.58,.36),(.46,.54),[(.56,-.3),(.72,-.35),(.9,-.42)],(.38,.18),(.4,-.24),(.25,-.22),(.22,.2),(.12,-.1),(.08,-.05),belly=.18,girth=.13,light=1.7),

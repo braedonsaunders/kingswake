@@ -140,6 +140,9 @@ def build(name,e,rigid):
    pw/=pw.sum(1,keepdims=True)
   for _ in range(e.get('soft',5)):pw=.5*pw+.5*(A@pw)
   w=pw[back]
+  if 'rigid' in e:
+   for bone,mask in e['rigid'](P):
+    w*=1-mask[:,None];w[:,names.index(bone)]+=mask
   if e.get('plumb'):P,N,J=square(P,N,w,names,J,ends,e)
  # The game looks down -z.
  F=np.array([-1,1,-1])*e['tall'];flip=np.array([-1,1,-1]);strip=px//4;deep=px+strip;sheets=[np.zeros((deep,px,3),np.uint8) for _ in range(3)]
@@ -152,6 +155,11 @@ def build(name,e,rigid):
    t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
   _,j=near.query(q);ww=w[j]
+  if not level and 'trim' in e:
+   bone,trim=e['trim'];a,h,u,f=trim(sheets)
+   weights_=np.zeros((len(a),len(names)));weights_[:,names.index(bone)]=1
+   kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
+   lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
   if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))
   top=np.argsort(-ww,1)[:,:4];g=np.take_along_axis(ww,top,1);g=np.round(g/g.sum(1,keepdims=True)*255).astype(int);g[:,0]+=255-g.sum(1);q=np.clip(q*F,lo,hi)
   rec=np.zeros(len(q),dtype=[('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),('w','u1',4)])

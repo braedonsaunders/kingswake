@@ -22,11 +22,12 @@ def fit(p,n,e):
   # A bite missing from the outer edge of the near ear.
   x+=.031*fade(x,-.085,-.159)*fade(abs(y-.957),.022,0)*fade(z,.51,.57)
  # Meet the ground with all four feet, even on an uneven scan.
+ split=(e["hip"][1]+e["shoulder"][1])*.5
  for side in (1,-1):
   for front in (1,-1):
    below=(x-e.get('mid',0))*side
-   on=(below>0)&(z*front>0)
-   y-=y[on].min()*fade(below,0,.035)*fade(front*z,0,.08)*fade(y,.32,.08)
+   on=(below>0)&((z-split)*front>0)
+   y-=y[on].min()*fade(below,0,.035)*fade(front*(z-split),0,.08)*fade(y,.32,.08)
  return p,n
 
 def redthroat(p,n,c):
@@ -47,3 +48,53 @@ def redthroat(p,n,c):
   c=mix(c,np.array([65,38,28]),fade(d,.014,.005)*ends)
   c=mix(c,np.array([174,137,118]),fade(d,.006,.002)*ends)
  return c*(1+grain[:,None]*.092)
+
+# The tines and the wood caught in them have to turn as one with the skull.
+def rack(p):
+ x,y,z=p.T
+ yield 'head',np.maximum(fade(y,.62,.71)*fade(abs(x-.06),.103,.17),fade(z,.151,.26)*fade(y,.36,.431))
+
+def irontusk(p,n,c):
+ x,y,z=p.T
+ grain=np.sin(x*512-y*331+z*183)*np.cos(614*y+z*97)
+ wood=fade(c[:,0]-c[:,2],18,39)
+ rack=fade(abs(x-.06),.125,.17)*fade(y,.65,.72)
+ iron=c.mean(1)[:,None]*[.88,.94,1.02]
+ c=mix(c,iron,rack*(1-wood))
+ # Three old marks cut down each palm, with a light lip on the lower edge.
+ for side in (1,-1):
+  u=z-(.255 if side<0 else .168)
+  v=y-(.888 if side<0 else .85)+u*.58
+  field=rack*(side*(x-.06)>0)*(1-wood)
+  for i in (-1,0,1):
+   h=u-i*.041
+   d=abs(abs(h)*1.7+abs(v)-.018) if not i else np.minimum(abs(h),abs(v-i*h*.88-.005)*(1+(h*i<0)*5))
+   on=field*fade(abs(v),.026,.019)*fade(abs(h),.018,.013)
+   c=mix(c,np.array([37,32,26]),on*fade(d,.007,.002))
+   c=mix(c,np.array([221,205,159]),on*fade(d,.0038,.0008))
+ moss=fade(abs(x-.06),.175,.238)*fade(y,.794,.727)*fade(z,.41,.32)
+ return mix(c,c.mean(1)[:,None]*[.87,1.08,.47],moss)*(1+grain[:,None]*.11)
+
+# Ragged, hanging lengths of lichen. These would vanish in reduction, so add
+# them to the nearest skin only and use the blank corner beside the far maps.
+def lichen(sheets):
+ rng=np.random.default_rng(7)
+ sheet=sheets[0];h,w=sheet.shape[:2]
+ sheet[w:,w//2:]=rng.uniform(.54,1.24,(h-w,w//2,1))*[81,85,46]
+ roots=[(-.29,.805,.402),(-.318,.799,.417),(-.19,.847,.294),(.315,.761,.294),(.372,.833,.232),(.414,.914,.156)]
+ P=[];N=[];T=[];K=[]
+ for root in roots:
+  for i in range(5):
+   length=rng.uniform(.052,.149)
+   a=rng.uniform(0,6.28)
+   for j,r in enumerate([.009,.005,.0026,.0005]):
+    centre=root+np.array([.014*np.sin(a+j),-j*length/3,.016*np.cos(2*a+j)])
+    first=len(P)
+    for k in range(3):
+     t=a+k*2*np.pi/3
+     normal=np.array([np.sin(t),0,np.cos(t)])
+     P.append(centre+r*normal);N.append(normal);T.append([.6+k*.08,.84+j*.04])
+     if j:
+      b=first+k;d=first+(k+1)%3
+      K.extend([[b-3,b,d],[d,d-3,b-3]])
+ return np.array(P),np.array(N),np.array(T),np.array(K)
