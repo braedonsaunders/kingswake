@@ -1,0 +1,90 @@
+import {rankOf} from '../../shared/orders.js'
+import {brass,iron} from '../portsMason.js'
+const gold=0xf9af15,pine=0xac7042,tar=0x4c3021,white=0xffefb7,blue=0x185468
+const sides=[-1,1]
+// The same removable shop front fits over the slip's floating casks.
+export function frontage(m){
+ for(const x of [-2.4,2.4]){
+  m.round('oak',tar,x,-.38,1.4,.1,3.2)
+  m.round('brass',brass,x,2.8,1.4,.14,.31,.025)
+  m.beam('oak',pine,[x,2.76,1.4],[x,3.25,-1.35],.14)
+  m.lamp(x,2.43,1.63,1.25)
+  for(let i=0;i<6;i++)m.box('oak',i%2?blue:0x276776,x*.82,.12+i*.18,1.36,1.12,.176,.11)
+  m.box('oak',pine,x*.82,1.19,1.36,1.24,.09,.32)
+ }
+ for(let i=-5;i<=5;i++){
+  const x=i*.48,colour=i%2?gold:white
+  m.face('canvas',colour,[x-.24,3.36,-1.46],[x-.24,2.76,1.55],[x+.24,2.76,1.55],[x+.24,3.36,-1.46],.6)
+  m.box('canvas',colour,x,2.46,1.54,.48,.32,.036)
+  m.face('canvas',colour,[x-.24,2.48,1.56],[x,2.26,1.56],[x+.24,2.48,1.56],null,.6)
+ }
+ m.box('oak',tar,0,2.59,1.48,5.26,.13,.12)
+}
+function onion(m){
+ m.round('plain',0xc75e36,0,0,0,.18,.38,.29)
+ m.round('plain',0xf07d4f,0,.36,0,.32,.087)
+ m.round('plain',tar,0,.44,0,.28,.009)
+ m.round('plain',0xe1ae68,0,.45,0,.16,.12,.058)
+ for(let i=0;i<7;i++)m.at(0,.56,0,i*2.4).tube('plain',i%2?0x578621:0x7eab32,[[0,0,0],[0,.24,.06],[0,.31+i*.05,.17]],.024)
+}
+export function balance(kit){
+ const {site,b,ground,moving}=kit
+ if(!moving)return
+ const water=-site.y,roof=moving(frontage,0,ground(0,4),4)
+ const axle=moving(m=>{
+  for(const z of [-1.86,1.86]){
+   m.box('oak',tar,0,-.16,z,13.2,.36,.28)
+   m.box('oak',gold,0,.12,z,13.32,.09,.32)
+   for(const side of sides){
+    m.beam('oak',pine,[side*5,0,z],[0,1.32,z],.18)
+    for(let i=1;i<=5;i++)m.box('brass',brass,side*i,-.08,z,.065,.2,.31)
+   }
+  }
+  m.box('oak',blue,0,1.16,0,.38,.33,4.7)
+  m.round('brass',brass,0,1.48,0,.38,.93,.076)
+ },0,water+6.05,22)
+ const pans=[]
+ for(const side of sides){
+  const x=side*5.88
+  for(const z of [20.14,23.86]){
+   b.round('oak',tar,side*2.32,water-5,z,.18,9.12)
+   b.beam('oak',pine,[side*2.32,water+3.65,z],[0,water+6,z],.29)
+   b.box('plain',iron,side*2.32,water+3.32,z,.42,.23,.42)
+  }
+  pans.push(moving(m=>{
+   for(let i=-4;i<=4;i++)m.box('oak',i%2?pine:gold,0,0,i*.41,1.65,.12,.405)
+   for(const f of sides){
+    m.box('oak',blue,0,-.2,f*1.53,1.76,.2,.17)
+    for(const e of sides)m.cord([[e*.79,0,f*1.8],[0,2.22,f*1.86],[0,5.12,f*1.86]],.048)
+   }
+   m.put(side<0?'coil':'barrel',0,.13,0,.24,.91)
+  },x,water+1,22))
+ }
+ b.box('plain',iron,0,water+5.89,22,.27,.27,5.26)
+ const key=moving(m=>{
+  m.box('oak',blue,0,0,0,1.08,.68,.65)
+  for(const x of [-.41,.41])m.box('brass',brass,x,0,0,.048,.71,.69)
+  m.box('brass',brass,0,.35,.35,.16,.19,.05)
+  m.put('coil',0,.7,0,0,.67)
+ },-2.36,ground(-2.36,6),6)
+ const pocket=moving(m=>{
+  m.box('canvas',gold,0,0,0,.66,.76,.03)
+  m.box('canvas',white,0,.62,0,.67,.07,.04)
+ },0,water+4.97,24.3)
+ const pots=moving(m=>{for(let i=0;i<3;i++)onion(m.at(i*.71,0,0))},2.2,ground(2.2,4.9),4.9)
+ const slate=moving(m=>{
+  m.box('oak',tar,0,.03,0,1.45,.93,.08)
+  m.box('plain',blue,0,.09,.05,1.33,.81,.034)
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++)m.box('plain',white,(j-1)*.38,.21+i*.13,.074,.13+.11*Math.sin(i+j),.024,.01)
+ },2.95,ground(2.95,5.96),5.96,-1.57)
+ kit.turn=({g,t})=>{
+  const rank=rankOf(g.p,'shoalwalkers'),jobs=g.p?.jobs
+  const angle=.095*Math.sin(.82*t)
+  axle.rotation.z=angle
+  for(const o of pans)o.position.y=water+1+o.position.x*Math.sin(angle)
+  key.visible=rank>=3;pocket.visible=rank>=4
+  pots.visible=!!jobs?.done?.['shoal.onion']
+  slate.visible=pots.visible
+  roof.visible=!pots.visible&&!(jobs?.open?.['shoal.onion']?.s>0)
+ }
+}

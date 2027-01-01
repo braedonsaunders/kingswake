@@ -116,6 +116,11 @@ export function makeBeacons(scene,g){
    if(val>.0005)any=true
    if(Math.abs(val-pow[i])>1e-4||(!val&&pow[i])){pow[i]=val;dirty=true}
   }
+  const lamp=g.searchLamp
+  if(eye&&lamp?.lit){
+   pos.set(lamp.x,lamp.y,lamp.z).sub(eye)
+   if(pos.length()<Math.min(closest,70))sweepLight(pos.x,pos.y,pos.z,lamp.power,Math.sin(lamp.angle),Math.cos(lamp.angle),25,lamp.y,0xffbc60,0,(lamp.y+.59)/10)
+  }
   halos.visible=any
   if(any&&dirty)powAttr.needsUpdate=true
  }

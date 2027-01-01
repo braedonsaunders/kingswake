@@ -1,3 +1,4 @@
+import {movingToWorld,movingWaveAt} from './movingSites.js'
 import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
 import {resident} from './regard.js'
@@ -128,8 +129,9 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
   const loc=personAt(site,person,time,undefined,p.gathering?w:undefined)
-  const at=placeWorld(p,loc.x||0,loc.z||0)
-  const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
+  const pose=site.crawler?.(time,w)
+  const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
+  const y=site._ground&&loc.y!=null?(site.y||0)+loc.y+(pose?movingWaveAt(loc.x,loc.z,pose):0):undefined
   return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
  }
  const h=clockHour(time),day=person.day||[]
@@ -474,7 +476,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
    return {x:entry.record.sx,z:entry.record.sz,r:12,name:'Start',area:home?.name||'Start',kind:'reachRetry'}
   }
   const at=stepWorldPos(job,step)
-  if(step.trick&&at)return trickTarget(entry,at,time,w)
+  if(step.trick&&at){
+   const pose=bySite.get(step.at)?.crawler?.(time,w)
+   if(pose)Object.assign(at,movingToWorld(step.x,step.z,pose))
+   return trickTarget(entry,at,time,w)
+  }
   return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
  }
  if(step.do==='escort'){
@@ -504,7 +510,7 @@ export function locateJob(entry,p,time=0,w=null){
  const range=hold?.by===p?.id&&Number.isFinite(hold?.x)&&Number.isFinite(hold.z)
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
- const here=(!!p?.travel&&!p.travel.swim||onBoat)&&range<=target.r
+ const here=(!!p?.travel&&(!p.travel.swim||entry.step?.trick==='bid')||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
 }
 

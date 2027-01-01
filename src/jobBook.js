@@ -1,4 +1,5 @@
 import {winterLine} from '../shared/iceLock.js'
+import {questions,signal} from '../shared/shoal.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {parcels} from '../shared/parcels.js'
 import {shores} from '../shared/harbors.js'
@@ -82,6 +83,11 @@ export function createQuests(g,api){
   let body='<div class="q-goal"><div>'+tag(loc)+'<h4>'+e.task+'</h4></div>'+trackBtn+'</div>'
   if(e.offer)return head+'<div class="q-body">'+body+'<p>'+(e.job.rumour||e.job.offer||'')+'</p></div>'
   if(pay)body+='<p class="q-job-reward">For '+pay+'</p>'
+  const trick=e.step?.trick
+  if(questions[trick]&&spot.here){
+   body+='<p>'+signal(trick,g.walker||g.p.ship,g.w,e.record)+'</p>'
+   for(const [i,line] of questions[trick].entries())body+=btn('jhail '+e.id+' '+i,line,'q-alt')
+  }
   if(e.step?.trick==='quay'&&!e.record.impound&&!e.record.paid&&!g.walker&&g.p.ship?.active&&!g.p.own){
    const berth=jb.done['shoal.alderman']?.e==='berth'
    body+='<p>Ease below 5 mph. '+(berth?'Use the quiet berth 75 to 110 m off the scales.':'Show the tag when you slow.')+' Fog or a shuttered lamp after dark can hide the tray.</p>'

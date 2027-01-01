@@ -35,7 +35,7 @@ export function fits(p,k,limit=400){
  return Math.max(0,Math.floor((limit-weight+1e-9)/unit))
 }
 export const pileDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)
-export const shipLoad=s=>loadOf(s.goods)+racked(s).length
+export const shipLoad=s=>(s.pocket?.n||0)+loadOf(s.goods)+racked(s).length
 export const holdLimit=s=>Math.max(0,specs(s).cargo-(s.bill?.cargo||0))*crateSize
 function harbourHere(w,p){
  if(!p.travel)return !p.mate&&!p.ship.active?p.ship.port:null

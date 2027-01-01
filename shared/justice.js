@@ -47,7 +47,7 @@ export function justicePhase(j,now=0){
  return {phase:'fine',tone:'fine',label:'Unpaid fine  ·  '+(j.fine||0)+' crowns',short:'Fine  ·  '+(j.fine||0)+'c'}
 }
 export const sentence=level=>8+level*2
-export const charges={robbery:'Armed robbery',piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',burglary:'Breaking in',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',galley:'Trouble aboard a galley'}
+export const charges={smuggling:'Smuggling',robbery:'Armed robbery',piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',burglary:'Breaking in',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',galley:'Trouble aboard a galley'}
 export const reach={relief:13,wary:11,afraid:17,panic:26}
 const weight={relief:1,wary:2,afraid:3,panic:4}
 
