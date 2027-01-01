@@ -27,36 +27,76 @@ export function waterGlass(b,x,y,z){
  m.effect('halo',0,-.56,0,2.6)
 }
 
-// A belt on the boards, whitewash on each side of the red lead. The
-// paint wears through under both wheels. The crossed flame can be read
-// from either direction and by somebody who cannot read a notice.
-function stripe(b,pt,rng,sign=false){
- const draw=(colour,points,h)=>b.face(sign?'plain':'dressed',colour,...points.map(([x,z])=>pt(x,z,h)))
- if(!sign)for(let j=0;j<32;j++){
-  const x=j*.125-2,r=x+.125
-  for(const f of sides){
-   const t=.22+rng()*.022
-   draw(lime,[[x,t*f+.033],[r,t*f+.033],[r,t*f-.033],[x,t*f-.033]],.015)
-  }
-  const worn=Math.abs(Math.abs(x)-.87)<.18
-  const t=.167-rng()*(worn?.17:.024),u=-.173+rng()*.036
-  draw(j%4?red:0xc93019,[[x,t],[r,t-.015],[r,u],[x,u-.01]],.016)
-  if(worn)for(let k=1;k<4;k++){
-   const a=t+k*.043
-   if(a<.17)draw(red,[[x,a],[r,a],[r,a-.012],[x,a-.012]],.017)
+// The watch paints the same two warnings on the planks and on waste
+// oak offcuts above the snow. Work from the bottom of each brushful.
+function warning(b,point,rng,boot,board=false){
+ const paint=(colour,h,...corners)=>b.face(board?'plain':'dressed',colour,...corners.map(([x,y])=>point(x,y,h)))
+ const chalk=0xffe2a1,black=0x2e1f18
+ // Every row is height, left edge, right edge. The old leather and
+ // three tongues of fire show through the gaps in the red strokes.
+ function wash(c,h,rows){
+  for(let i=1;i<rows.length;i++){
+   const [a,l,r]=rows[i-1],[v,x,z]=rows[i]
+   paint(c,h,[l,a],[r,a],[z,v],[x,v])
   }
  }
- const at=(a,r)=>[sin(a)*r,cos(a)*r]
- for(let j=0;j<32;j++){
-  const a=j*tau/32,c=a+tau/32
-  draw(lime,[[0,0],at(a,.72),at(c,.72)],.021)
-  draw(red,[at(a,.71),at(c,.71),at(c,.604),at(a,.604)],.023)
+ if(boot){
+  wash(black,.012,[[-.32,-.41,.51],[-.21,-.41,.5],[-.14,-.4,.43],[-.09,-.39,.2],[.07,-.37,.02],[.43,-.39,.05]])
+  wash(chalk,.014,[[-.215,-.36,.455],[-.15,-.35,.37],[-.11,-.355,.14],[.03,-.33,-.035],[.35,-.35,-.007]])
+  wash(chalk,.015,[[.34,-.426,.061],[.435,-.44,.081]])
+  wash(black,.016,[[-.394,-.41,-.13],[-.309,-.415,-.117]])
+  for(const [x,y] of [[-.343,-.389],[-.2,-.389],[.023,-.314],[.149,-.31],[.274,-.309],[.41,-.313]]){
+   paint(black,.017,[x-.04,y-.041],[x+.014,y-.124],[x+.041,y-.04],[x+.042,y+.027])
+   paint(chalk,.018,[x-.034,y+.002],[x+.031,y+.003],[x+.027,y+.041],[x-.036,y+.036])
+  }
+  for(let i=0;i<3;i++){
+   const y=.08*i+.08
+   paint(black,.018,[-.16,y],[-.018,y+.02],[-.023,y+.045],[-.15,y+.021])
+  }
+ }else{
+  wash(black,.012,[[-.48,-.084,.12],[-.425,-.22,.25],[-.27,-.326,.323],[-.04,-.34,.32],[.067,-.215,.208],[.24,-.046,.144],[.43,-.1,.071],[.6,-.18,-.167]])
+  wash(black,.013,[[-.11,-.32,-.13],[.096,-.387,-.205],[.31,-.338,-.33]])
+  wash(black,.013,[[-.19,.1,.33],[.057,.121,.39],[.29,.295,.304]])
+  wash(chalk,.015,[[-.4,-.101,.13],[-.33,-.194,.21],[-.205,-.246,.263],[.024,-.145,.153],[.213,.004,.088],[.385,-.031,-.013]])
+  wash(chalk,.016,[[-.29,.1,.224],[.003,.177,.313],[.145,.291,.297]])
+  wash(0xd87a27,.017,[[-.393,-.069,.076],[-.28,-.111,.126],[-.17,-.01,.074],[.031,.047,.054]])
  }
- const fire=[[0,.45],[.21,.39],[.31,.21],[.17,.04],[.13,-.31],[0,-.5],[-.02,-.27],[-.2,-.11],[-.31,.06],[-.28,.26],[-.18,.39]]
- draw(soot,[[.31,.21],[.28,-.04],[.17,.04]],.025)
- draw(soot,[[-.2,-.11],[-.23,-.25],[-.31,.06]],.025)
- for(let j=0;j<fire.length;j++)draw(soot,[[0,.13],fire[j],fire[(j+1)%fire.length]],.025)
- draw(red,[[-.54,.41],[-.41,.54],[.54,-.41],[.41,-.54]],.029)
+ // The loaded end spreads. At the other end the bristles come apart.
+ for(const f of sides){
+  const x=-.55*f+rng()*.054,y=.43+rng()*.13,u=.53*f,v=-.41-rng()*.105
+  const at=(t,w)=>[x+(u-x)*t+w,y+(v-y)*t+f*w-.056*sin(PI*t)]
+  let last
+  for(let i=0;i<=12;i++){
+   const t=i/12,w=.071-.043*t
+   const next=[at(t,-w-rng()*.018),at(t,w+rng()*.012)]
+   if(i)paint(i<3?0x9f1d0d:red,.022+f*.002,last[1],last[0],next[0],next[1])
+   last=next
+  }
+  for(let j=-3;j<=3;j++){
+   const u=j*.015
+   paint(red,.025+f*.0005,at(.88,u+.009),at(.88,u),at(1+rng()*.086,u))
+  }
+  for(const t of [0,.07,.88]){
+   const [a,k]=at(t,0),end=k-(board?.23:.12)*rng()-.053
+   wash(red,.027,[[end,a-.011,a+.012],[end+.027,a-.006,a+.005],[k,a-.016,a+.016]])
+  }
+ }
+}
+
+function stripe(b,pt,rng){
+ // A broken red line with two dry wheel tracks. Leave the old surface
+ // under the pictures visible between the ragged ends of the brush.
+ for(const f of sides){
+  warning(b,(x,y,h)=>pt(f*.69+x,-y,h),rng,f>0)
+  for(let j=0;j<9;j++){
+   const w=.016+j*.023
+   for(const [l,r] of [[1.31+rng()*.11,1.92+rng()*.08],[.025,.069+rng()*.046]]){
+    const a=f<0?-r:l,c=f<0?-l:r
+    const z=w-.118+.024*sin(j*.42)+rng()*.012
+    b.face('dressed',j%4?red:0xbd4726,pt(a,z,.013),pt(c,z+.02,.013),pt(c,z-.001,.013),pt(a,z-.022,.013))
+   }
+  }
+ }
 }
 
 // Oak joined with wooden pegs. Stagger the butts on the mill platform.
@@ -101,16 +141,17 @@ export function millWalk(b,p){
    }
   }
  }
- // The same crossed flame above the snow. It is fixed to the outside
+ // Nail both halves of the split board onto the outer
  // face of the rail, with nothing on the floor to catch a wheel.
  for(const f of sides){
   const z=37-p.z,[,y]=pt(0,z),m=b.at(f*(W+.009),y,z,f*PI/6)
   m.box('oak',soot,0,-.49,0,.16,2.47,.17)
-  m.box('oak',red,0,1.14,0,.77,.87,.113)
+  m.box('oak',0x936239,-.249,1.12,0,.49,1.05,.119)
+  m.box('oak',0xa97849,.251,1.09,0,.496,1.092,.119)
   for(const a of [0,PI]){
    const face=m.at(0,1.575,0,a)
-   face.panel('oak',lime,0,-.38,.061,.69,.76)
-   stripe(face,(x,z,h)=>[x*.365,-z*.365,.064+h],streetRandom(57),true)
+   for(const x of [-.425,.425])for(const y of [-.35,.483])face.box('brass',copper,x,y,.066,.041,.042,.024)
+   warning(face,(x,y,h)=>[x*.69,y*.69+.062,.06+h*.43],streetRandom(57+f),f<0,true)
   }
  }
 }

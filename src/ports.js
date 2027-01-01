@@ -629,7 +629,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      site.charter??=charter(site,palette)
      if(port.id==='powder'){
       site.vane??=windVane(site,palette)
-      if(site.vane)site.vane.rotation.y=site.wind+d.yaw
+      if(site.vane)site.vane.rotation.y=Math.PI-site.wind+d.yaw
      }
      if(port.id==='oak'){
       site.mill??=millSails(site,palette)

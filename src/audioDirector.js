@@ -763,9 +763,9 @@ export class Director{
    if(town&&this.port!==undefined&&this.started)s.emit('bell-town',{at:{...town.world(8,town.street),y:20},v:ship?.8:1})
   }
   // The mill watch rings twice when the wind begins blowing sparks
-  // east towards the mills. Give the vane some play before resetting.
+  // across the quay towards the mills. Give the vane some play before resetting.
   if(this.port==='powder'){
-   const drift=Math.sin(windAt(g.w.time).yaw)
+   const drift=sin(windAt(g.w.time).yaw-town.yaw)
    if(drift>.15&&this.millWind===false){
     const p=town.lots.find(o=>o.type==='tower'&&o.z===-15)
     if(p)for(const delay of [0,1.15])s.emit('bell-town',{at:{...town.world(p.x,p.z),y:p.y+p.h+4},delay})

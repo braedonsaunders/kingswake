@@ -386,7 +386,7 @@ test('the mill walk is pegged on its pitch and the paint follows the decking',()
    assert.ok(Math.abs(x)<=2.002&&Math.abs(z)<=23.001)
    lo=Math.min(lo,z);hi=Math.max(hi,z)
   }
-  if(key==='dressed')assert.ok(Math.abs(p.z+lo-36.28)<.01&&Math.abs(p.z+hi-37.72)<.01)
+  if(key==='dressed')assert.ok(p.z+lo>36.2&&p.z+lo<36.5&&p.z+hi>37.51&&p.z+hi<37.82)
   else assert.ok(lo< -22.95&&hi>22.95)
  }
 })
