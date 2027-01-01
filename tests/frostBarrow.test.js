@@ -131,3 +131,19 @@ test('two swords can finish the ferry fight after a tick of input delay',()=>{
  assert.ok(crossed.size>0)
  assert.ok(crew.every(p=>p.gifts?.winterblood))
 })
+
+test('a breathing hole opens before the blade and heals after the hunter leaves',()=>{
+ const {tick,e,crew:[p],v,world}=watch(10000)
+ tick(34)
+ const h=v.breathing[0]
+ assert.ok(e.submerged&&!e.wind&&iceMargin(world.atlas,h.x,h.z)<0)
+ p.travel.z+=12
+ tick(6)
+ assert.ok(!e.wind)
+ world.still.add(p.id)
+ const friend=world.add('friend','Friend')
+ friend.travel={x:8500,y:iceHeight,z:200,yaw:0,pitch:0,steps:0}
+ tick(156)
+ assert.ok(iceMargin(world.atlas,h.x,h.z)>0)
+ assert.equal(p.hp,100)
+})

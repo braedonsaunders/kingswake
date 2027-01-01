@@ -285,6 +285,7 @@ export const freezeAt=(chart,ice,x,z)=>plateFreeze(chart,ice,plateAt(x,z,spot))
 export function iceMargin(chart,x,z){
  const ice=iceState(chart)
  if(!ice||!chart.water(x,z))return -2
+ if(ice.waterfront?.breathing?.some(h=>(h.x-x)**2+(h.z-z)**2<.84**2))return -1
  const c=ice.waterfront?.fracture
  if(c&&ice.time>=c.at&&ice.time<c.until&&(x-c.x)**2+(z-c.z)**2<c.r*c.r)return -1
  if(ice.waterfront?.floes?.some(f=>{

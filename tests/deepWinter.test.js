@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {yearStartFor} from '../shared/season.js'
 import {iceHeight,iceMargin} from '../shared/ice.js'
-import {checkIce} from '../server/ice.js'
+import {expedition} from '../server/expedition.js'
+import {checkIce,freezeIn} from '../server/ice.js'
 import {tickConditions} from '../server/conditions.js'
-import {fair,iceRoads,winterWild} from '../shared/winter.js'
+import {fair,iceRoads,winterWild,roadStops} from '../shared/winter.js'
 
 function winter(x=-21760,z=400){
  const world=new World(),{w,atlas:t}=world,p=world.add('one','One')
@@ -51,8 +52,6 @@ test('the spruce roads run over sound ice between cuts and the market trades onl
  assert.equal(p.goods.fish,1)
 })
 
-import {freezeIn} from '../server/ice.js'
-import {expedition} from '../server/expedition.js'
 test('a warned crew can anchor, camp together or wait aboard for dawn',()=>{
  const {world,t,w,p,v}=winter(),s=p.ship
  w.time=1450;w.yearStart=yearStartFor(w.time,12,6)
@@ -75,10 +74,28 @@ test('a warned crew can anchor, camp together or wait aboard for dawn',()=>{
  assert.equal(v.floes.length,1)
  expedition(world,p,{op:'land'})
  assert.ok(iceMargin(t,p.travel.x,p.travel.z)>0)
+ assert.ok(v.floes[0].camp)
+ const camp=v.floes[0].camp
+ Object.assign(p.travel,{x:camp.x,z:camp.z})
+ p.chill=52;tickConditions(world,p,.5,{})
+ assert.equal(p.chill,0)
  w.time=2651;checkIce(world)
  assert.equal(p.travel,null)
  assert.ok(s.cutUntil>w.time&&s.active&&!s.boundUntil)
  assert.equal(v.floes.length,0)
  s.anchor=false;w.time=1450;until(1700)
  assert.ok(!s.boundUntil)
+})
+
+test('the brazier, the roadside huts and a return home all end a chill',()=>{
+ const {world,t,p,q,v}=winter(fair.x,fair.z)
+ const warm=()=>{p.chill=80;tickConditions(world,p,.5,{});assert.equal(p.chill,0)}
+ warm()
+ const hut=[...roadStops(q,1000)].find(o=>o.hut)
+ Object.assign(q,{x:hut.x+8*hut.dx,z:hut.z+8*hut.dz})
+ assert.ok(iceMargin(t,q.x,q.z)>.12)
+ warm()
+ q.x+=80
+ ;(v.holds??=[]).push({x:q.x,z:q.z,owner:p.id})
+ warm()
 })

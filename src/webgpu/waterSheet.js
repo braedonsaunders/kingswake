@@ -234,10 +234,12 @@ export function sheetMaterial(u,own){
    })
    If(z.w.lessThan(0),()=>{
     const r=length(d).div(z.x).toVar()
+    If(r.greaterThan(1.5),()=>{Continue()})
     If(z.w.lessThan(-1.5),()=>{
-     If(z.w.greaterThan(-2.5).and(r.lessThan(1)),()=>{Discard()})
-     const flake=r.add(t2.g.sub(.5).mul(.12)).toVar()
-     const ring=sub(1,smoothstep(.018,.08,abs(flake.sub(1)))).toVar()
+     const flake=r.add(t2.g.sub(.5).mul(.15)).add(sin(d.x.mul(29).add(d.y.mul(13))).mul(.023)).add(sin(d.y.mul(17)).mul(.041)).toVar()
+     If(z.w.greaterThan(-2.5).and(flake.lessThan(1)),()=>{Discard()})
+     skin.assign(mix(skin,vec3(.15,.31,.39),sub(1,smoothstep(1,1.29,flake))))
+     const ring=sub(1,smoothstep(.029,.082,abs(flake.sub(1.06)))).toVar()
      const split=abs(fract(flake.mul(2.5).add(t2.r.mul(.54))).sub(.5)).toVar()
      skin.assign(mix(skin,vec3(.014,.058,.082),sub(1,smoothstep(.97,1.05,r)).mul(sub(.98,mul(.53,smoothstep(.02,.13,split))))))
      skin.assign(mix(skin,vec3(.75,.95,1),ring))

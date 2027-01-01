@@ -1,4 +1,5 @@
-import {inBank} from './winter.js'
+import {manages,holdAt} from './stores.js'
+import {inBank,winterRefuge} from './winter.js'
 import {sitesNear,toLocal} from './sites.js'
 import {buildingSpec} from './settle/kit.js'
 import {chilled} from './armour.js'
@@ -19,11 +20,12 @@ export function matter(p){
  return o
 }
 // By a fire that burns, under a roof, or in a town.
-export const warmAt=(w,p)=>{
+export const warmAt=(w,p,t)=>{
  const q=p.travel;if(!q)return !p.ship?.active||p.atYard||p.ship.boundUntil>w.time
  if(q.swim)return false
  const v=w.province
  if(q.room||p.district||q.cave||p.fishing?.ice||inBank(v,q)||shelter(v,q))return true
+ if(manages(holdAt(v,q.x,q.z),p)||winterRefuge(t,w,q))return true
  if(v.builds.some(b=>b.done&&Math.abs(q.x-b.x)<(b.w||5)/2+.25&&Math.abs(q.z-b.z)<(b.d||5)/2+.25&&
   (b.kind==='room'||b.kind==='cabin'||b.kind==='deck'&&b.joinery)))return true
  for(const s of sitesNear(q.x,q.z))if(s.settle&&!s.gone&&Math.hypot(q.x-s.x,q.z-s.z)<s.r){

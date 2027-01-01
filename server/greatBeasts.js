@@ -1,6 +1,6 @@
 import {fogAt} from '../shared/fog.js'
 import {melee as iron} from '../shared/weapons.js'
-import {fair,onSheet,winterWild,inBank,kingsTrack} from '../shared/winter.js'
+import {winterRefuge,fair,onSheet,winterWild,inBank,kingsTrack} from '../shared/winter.js'
 import {weatherAt} from '../shared/skies.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
@@ -290,7 +290,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
 function iceHunter(game,q){
  const p=game.world.active.get(q.id)
  return p&&!p.preview&&!p.fishing?.ice&&!game.world.still.has(q.id)&&q.hp>0&&!q.down&&!(q.safe>game.w.time)&&
-  onSheet(game.t,q)&&!inBank(game.w,q)&&distance(q,fair)>110&&winterWild(game.t,game.w,q.x,q.z)
+  onSheet(game.t,q)&&!inBank(game.w,q)&&!winterRefuge(game.t,game.world.w,q)&&distance(q,fair)>110&&winterWild(game.t,game.w,q.x,q.z)
 }
 function surveyIce(game,players){
  const {w,hunt,t}=game,now=w.time,site=w.barrow
@@ -349,10 +349,23 @@ function throughHole(game,e,players,refs,strike,calm){
  }
  const h=game.hunt.herds.get(e.id)
  if(!h.stop||distance(p,h.stop)>3.2)h.stop={x:p.x,z:p.z,at:now}
- const a=p.yaw+.72,d=min(1.3,distance(e,p))
- const x=p.x+sin(a)*2,z=p.z-cos(a)*2,k=min(1,d/(Math.hypot(e.x-x,e.z-z)||1))
- e.x+=(x-e.x)*k;e.z+=(z-e.z)*k;e.yaw=p.yaw
- if(now<h.stop.at+5||distance(e,p)>2.4||!bearingIce(game.t,e.x,e.z)||refs.stance(game,p).pause>now)return
+ if(h.hole&&distance(e,p)>2.45){
+  h.stop={x:p.x,z:p.z,at:now}
+  delete h.hole
+ }
+ if(!h.hole){
+  const a=p.yaw+.72,x=p.x+sin(a)*2,z=p.z-cos(a)*2
+  const k=min(1,1.3/(Math.hypot(e.x-x,e.z-z)||1))
+  e.x+=(x-e.x)*k;e.z+=(z-e.z)*k;e.yaw=p.yaw
+  if(now<h.stop.at+3||!winterWild(game.t,game.w,e.x,e.z,3)||!bearingIce(game.t,e.x,e.z)||game.t.height(e.x,e.z)>-8||
+     [...game.world.active.values()].some(o=>o.travel&&distance(o.travel,e)<1.5))return
+  const holes=game.w.breathing??=[]
+  if(holes.length>=8)return
+  h.hole={x:e.x,z:e.z,at:now,until:now+14}
+  holes.push(h.hole)
+  game.world.emit({type:'shoreHit',sound:'slap',at:{x:e.x,y:iceHeight,z:e.z}})
+ }
+ if(now<h.stop.at+5||now<h.hole.at+2||refs.stance(game,p).pause>now)return
  e.submerged=false;e.rise=now;e.yaw=heading(e,p);e.move='hookice'
  e.duration=attacks[e.move].wind;e.wind=e.launch=now+e.duration
  game.msg('A hand through the ice!','slap',p.id)

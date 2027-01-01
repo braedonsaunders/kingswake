@@ -20,6 +20,29 @@ export function fairOpen(t,w){
  return deepWinter(w)&&winterWild(t,w.province,fair.x,fair.z,56)&&iceMargin(t,fair.x,fair.z)>.15
 }
 
+// A pair of tops every 42 metres. The hut stands to one side of
+// the runners so neither the sleigh nor the door gets blocked.
+export function* roadStops(q,range){
+ for(const line of iceRoads)for(let j=1;j<line.length;j++){
+  const [x,z]=line[j-1],u=line[j][0]-x,r=line[j][1]-z,d=Math.hypot(u,r)
+  const i=((q.x-x)*u+(q.z-z)*r)/d
+  if(i< -range||i>d+range||Math.abs((q.x-x)*r-(q.z-z)*u)/d>range)continue
+  for(let a=Math.max(0,Math.floor((i-range)/42));a*42<Math.min(i+range,d);a++){
+   if(!a&&x===fair.x)continue
+   yield {x:x+u*a*42/d,z:z+r*a*42/d,a,dx:r/d,dz:-u/d,hut:a%31===15}
+  }
+ }
+}
+export function winterRefuge(t,w,q){
+ if(!t||!w.province.barrow||Math.abs(q.y-iceHeight)>.02)return false
+ if(Math.hypot(q.x-fair.x-2.7,q.z-fair.z-1.43)<5&&fairOpen(t,w))return true
+ for(const {x,z,dx,dz,hut} of roadStops(q,12)){
+  if(hut&&Math.hypot(q.x-x-dx*8,q.z-z-dz*8)<1.5&&winterWild(t,w.province,x,z,12)&&
+     iceMargin(t,x,z)>=.1&&iceMargin(t,x+dx*8,z+dz*8)>.12)return true
+ }
+ return false
+}
+
 export const stalls=[
  {x:fair.x,z:fair.z,price:{fish:1},give:{peasoup:1},text:'Trade a fish for hot pea soup'},
  {x:fair.x-8,z:fair.z-1,price:{gold:4},give:{furs:1},text:'Buy a fur for four crowns'},

@@ -4,7 +4,7 @@ import {beast} from './beasts.js'
 import {outfit} from './wardrobe.js'
 import {wear,master} from './figures.js'
 import {iceHut} from './iceHut.js'
-import {galeAt,onSheet,inBank,stalls,fair,fairOpen,iceRoads,deepWinter,winterWild} from '../shared/winter.js'
+import {galeAt,onSheet,inBank,stalls,fair,fairOpen,roadStops,deepWinter,winterWild} from '../shared/winter.js'
 import {Mason} from './portsMason.js'
 import {windAt} from '../shared/navy.js'
 import {iceMargin,iceHeight} from '../shared/ice.js'
@@ -151,11 +151,14 @@ export function winterView(root,chart,palette,g){
   }
   for(;fires<camps.length;fires++)camps[fires].visible=false
   if(!wolves&&snow>.08){beast('wolf');wolves=true}
+  if(snow>.18&&!g.p.preview)for(const kind of ['underice','icewight','frostking'])if(!pool.has(kind)){
+   fighter(kind).dispose()
+   break
+  }
   if(site&&!g.p.preview){
    if(!tomb){tomb=keel(palette);root.add(tomb)}
    tomb.position.set(site.x,iceHeight,site.z-11)
    tomb.visible=hypot(site.x-eye.x,site.z-eye.z)<1350
-   for(const kind of ['underice','icewight','frostking'])if(!pool.has(kind)){fighter(kind).dispose();break}
   }else if(tomb)tomb.visible=false
   if(wind&&!veil){
    veil=document.createElement('div')
@@ -259,26 +262,18 @@ function roads(root,g,chart,palette){
    market=village(palette);root.add(market.root)
   }
   if(market)market.root.visible=open&&hypot(q.x-fair.x,q.z-fair.z)<480&&fairOpen(chart,w)
-  if(open)for(const line of iceRoads)for(let j=1;j<line.length;j++){
-   const [x,z]=line[j-1],u=line[j][0]-x,r=line[j][1]-z,d=hypot(u,r)
-   const i=((q.x-x)*u+(q.z-z)*r)/d
-   if(i< -360||i>d+360||Math.abs((q.x-x)*r-(q.z-z)*u)/d>360)continue
+  if(open)for(const {x,z,a,dx,dz,hut} of roadStops(q,360)){
+   if(!winterWild(chart,v,x,z,12)||iceMargin(chart,x,z)<.1)continue
    pattern??=spruce(palette)
-   for(let a=max(0,Math.floor((i-360)/42));a*42<min(i+360,d);a++){
-    const X=x+u*a*42/d,Z=z+r*a*42/d
-    if(!a&&x===fair.x||!winterWild(chart,v,X,Z,9)||iceMargin(chart,X,Z)<.1)continue
-    const hut=a%31===15
-    for(const k of [-1,1]){
-     const h=X+k*r*3/d,l=Z-k*u*3/d
-     const o=tops[n]??=pattern.clone()
-     if(!o.parent)root.add(o)
-     o.visible=true;o.position.set(h,iceHeight,l);o.rotation.y=a+k;n++
-    }
-    if(hut&&iceMargin(chart,X+r*8/d,Z-u*8/d)>.12){
-     const o=huts[used]??=iceHut()
-     if(!o.parent)root.add(o)
-     o.visible=true;o.position.set(X+r*8/d,iceHeight,Z-u*8/d);o.rotation.y=Math.atan2(r,-u);used++
-    }
+   for(const k of [-1,1]){
+    const o=tops[n]??=pattern.clone()
+    if(!o.parent)root.add(o)
+    o.visible=true;o.position.set(x+k*dx*3,iceHeight,z+k*dz*3);o.rotation.y=a+k;n++
+   }
+   if(hut&&iceMargin(chart,x+dx*8,z+dz*8)>.12){
+    const o=huts[used]??=iceHut()
+    if(!o.parent)root.add(o)
+    o.visible=true;o.position.set(x+dx*8,iceHeight,z+dz*8);o.rotation.y=Math.atan2(dx,dz);used++
    }
   }
   for(;n<tops.length;n++)tops[n].visible=false
