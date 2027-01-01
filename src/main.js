@@ -1,3 +1,4 @@
+import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
 import {band,speaker} from '../shared/regard.js'
 import {standingPage} from './standing.js'
@@ -1927,6 +1928,7 @@ async function start(){
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
   if(m.type==='shoreHit'&&g.walker)sound.near(m.sound,m.at,g.walker)
   if(m.type==='notice'){g.ferry.refused();
+   if(m.call)sound.say(m.call.text,{exact:true,voice:skipper[m.call.hunt].who,subtitle:false,wait:1})
    if((m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')&&(mouseDown||keys.has('KeyX'))&&g.clock-(g.lastHint||0)<3)return
    if(m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')g.lastHint=g.clock
    const el=note(m.text);sound.play(m.sound)

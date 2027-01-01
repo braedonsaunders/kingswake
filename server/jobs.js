@@ -23,6 +23,8 @@ import {absent,escorted} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {supplies,newItem} from '../shared/kit.js'
+import {putFighter} from './muster.js'
+export {putFighter}
 import {fighters} from '../shared/combat.js'
 import {companyHealth,remembered} from '../shared/greatBeasts.js'
 import {quarry,beastScale} from '../shared/hunt.js'
@@ -260,13 +262,6 @@ export function putAnimal(world,herd,spot,k,source){
  hunt.herds.set(id,herd)
  hunt.animals[id]=e
  ;(world.w.province.tracks??={})[id]=e
- return e
-}
-export function putFighter(world,kind,spot,group,k,source){
- const {name,hp,gun}=fighters[kind]
- const e={...spot,id:++world.w.serial,kind,wild:true,group,index:k,name,hp,full:hp,gun,
-  angle:(k*1.7)%(2*PI),walk:0,wind:0,next:world.w.time+.7,beat:k%3,...source}
- world.w.province.enemies.push(e)
  return e
 }
 // A contract ship uses the ordinary fleet, boarding, damage and pursuit.

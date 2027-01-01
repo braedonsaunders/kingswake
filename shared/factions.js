@@ -35,6 +35,11 @@ export const allegiance=(w,p)=>{
  const clan=w.clans?.find(c=>c.with.includes(p.id))
  return clan?'c'+clan.id:'p'+p.id
 }
+// A sailor can answer a hail without signing for their entire town.
+export function relationAtSea(w,p,id){
+ const ties=w.factions[id]?.ties,r=ties?.[allegiance(w,p)],sea=ties?.['p'+p.id]?.sea
+ return sea?{...r,mood:Math.max(-100,Math.min(100,(r?.mood||0)+sea))}:r||{}
+}
 export const might=s=>s.gone?0:Math.round(s.men+s.stores/3+s.held*3)
 export const disposition=r=>r?.ally?'Allies':r?.mood<=-40?'At war':r?.mood<0?'Hostile':r?.mood>=25?'Friendly':'Wary'
 export const terms={trade:8,bribe:20,pact:25,season:150,days:3*monthDays,fee:24}
