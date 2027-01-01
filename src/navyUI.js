@@ -1,3 +1,4 @@
+import {seaPrizes,rigged} from '../shared/seaPrizes.js'
 import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
@@ -227,10 +228,14 @@ function pocketUI(s,p,w){
   (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
 }
 export function wheelUI(s,mate,p,w){
+ const keeps=mate||s.id!==p?.id?'':Object.keys(seaPrizes).filter(k=>p?.seaPrizes?.[k]).map(k=>{
+  const part=seaPrizes[k]
+  return button('fitting/'+k,'<b>'+(pad.on||s.relics?.[part.end]&&!rigged(s,k)?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use)
+ }).join('')
  const c=s.winterCamp,f=s.freezeWatch
  const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+breakerFare(s)+' crowns for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
  return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(mate?'':flagUI(s,p)+pocketUI(s,p,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[
@@ -256,7 +261,7 @@ export function guide(s,confirm){
 // The lines are across. Go yourself, or send somebody.
 const storming=(s,e,tight,over)=>{
  const done=s.board.clear,who=over.length>1?'Your crew are':over[0]+' is'
- return '<div class="nv-clash nv-storm"><small>'+esc(e?.name||'')+' &nbsp; · &nbsp; '+(done?'nobody left to argue':'they have not given up')+'</small><h2>'+(!tight?'Haul her in!':done?'She is waiting for you':over.length?esc(who)+' over there':'The hooks hold')+'</h2>'+
+ return '<div class="nv-clash nv-storm"><small>'+esc(e?.name||'')+' &nbsp; · &nbsp; '+(done?'nobody left to argue':'they have not given up')+'</small><h2>'+(!tight?'Haul her in!':done?'She is waiting for you':s.board.duel&&e?.skipper?esc(e.skipper)+' holds the deck':over.length?esc(who)+' over there':'The hooks hold')+'</h2>'+
  '<div>'+button('storm',(pad.on?cap('A'):key('E'))+(over.length?' After them':' Over the rail'),tight?'nv-gold':'nv-idle')+(done||over.length||s.board.duel?'':button('marines',(pad.on?cap('X'):key('Q'))+' Send the marines'))+'</div>'+(over.length?'':button('cut',(pad.on?cap('B'):key('Esc'))+' Cut loose','nv-link'))+'</div>'
 }
 export function boarding(s,e,now,tight,over=[]){

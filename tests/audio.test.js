@@ -142,6 +142,18 @@ function ear(){
 const ship=()=>({id:1,sail:0,anchor:true,oars:0,brace:0,repair:0,fire:0,hp:155,ready:{left:0,right:0,deck:0,stern:0},ammo:'round',order:'sheet',fit:{stern:'fog'},known:['west'],active:true,port:'west'})
 const voyage=()=>({mode:'nav',day:1,pace:0,helm:{x:0,z:0,yaw:0,speed:6,length:14},p:{id:1,x:0,y:0,z:0,hp:100,ship:ship()},players:[],
  weather:{rain:0,storm:0,flash:0},w:{time:10,fleet:{enemies:[],events:[]},province:{enemies:[],builds:[]}}})
+test('a challenge gives the named captain the hail and the guns',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage()
+ sound.game=g
+ const foe={id:-4,hp:100,x:0,z:-200,hull:'swift',hunt:'raid'}
+ g.w.fleet.enemies=[foe]
+ d.look(g)
+ foe.ruse={hands:[1]}
+ d.seen=0
+ g.w.fleet.events=[{n:1,id:foe.id,kind:'gun',bank:'left',i:0,x:0,z:-200}]
+ d.look(g)
+ assert.ok(!sound.heard('bark','captain'))
+})
 test('the crew answers orders and reports what happens',()=>{
  const sound=ear(),d=new Director(sound),g=voyage(),foe={id:-4,hp:100,x:0,z:-200,hull:'swift',tactic:'Closing',company:1}
  sound.game=g

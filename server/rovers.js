@@ -1,4 +1,5 @@
 import {warrantSight} from './warrants.js'
+import {seaPrizes} from '../shared/seaPrizes.js'
 import {musterPoint} from '../shared/clanWars.js'
 import {struck} from './clanWars.js'
 import {helmsman} from './mates.js'
@@ -6,7 +7,7 @@ import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {rovers,roverById,rigs} from '../shared/rovers.js'
 import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,grapple,supply,loft,windAt} from '../shared/navy.js'
-import {bearingIce} from '../shared/ice.js'
+import {bearingIce,iceState} from '../shared/ice.js'
 import {pay,reward} from './goods.js'
 import {canHunt} from './anchorages.js'
 import {shipless} from '../shared/start.js'
@@ -28,7 +29,7 @@ export function reinforce(e){
 const veteran=s=>s?.active&&s.hp>0&&s.victories>=8&&specs(s).guns>=9
 function launch(world,r,state,i,at){
  const f=world.w.fleet,q=at||state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
- const e=vessel(-++f.seq,at||station(q,i),hull),company=world.factions?.[r.faction]
+ const e=vessel(-++f.seq,at||station(q,i),i?hull:r.hull),company=world.factions?.[r.faction]
  Object.assign(e.fit,fit,{crest:'star'})
  if(r.id==='gate')e.fit.battery='basilisk'
  supply(e)
@@ -36,6 +37,7 @@ function launch(world,r,state,i,at){
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
   anchor:!q.speed,sail:q.speed?2:0,canvas:q.speed?.67:0},state.saved[i])
  reinforce(e)
+ if(seaPrizes[r.id]&&state.returning&&!state.saved[i])e.hp=Math.round(e.hp*.75)
  delete state.saved[i]
  f.enemies.push(e)
  return e
@@ -64,7 +66,7 @@ export function musterRovers(world,people,ice,last){
  for(const r of rovers){
   let a=f.hunts[r.id]??={lost:{},saved:{},course:courseOf(r)}
   const live=f.enemies.filter(e=>!e.warrant&&e.hunt===r.id),b=f.battle,posts=b?.roster.filter(o=>o.hunt===r.id)
-  if(!posts?.length&&a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge}
+  if(!posts?.length&&a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge,returning:true}
   for(const e of live)if(!e.lock&&(e.battle?!b?.visible:!near(e,people,2280))){
    if(e.battle&&posts){
     const o=posts.find(r=>r.post===e.post)
@@ -94,7 +96,7 @@ export function musterRovers(world,people,ice,last){
    continue
   }
   const q=a.course
-  if(ice||bearingIce(atlas,q.x,q.z))continue
+  if((ice||bearingIce(atlas,q.x,q.z))&&r.id!=='ox')continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
   if(!live.length&&r.rank===4&&!people.some(p=>!p.travel&&veteran(p.ship)&&range(q,p.ship)<2100)&&people.filter(p=>!p.travel&&p.ship?.active&&range(q,p.ship)<2100).length<2)continue
   if(!forming(q,people,2100,last==null?0:1700)||refuge(world,q,true))continue
@@ -108,7 +110,8 @@ export function musterRovers(world,people,ice,last){
 }
 export function cruise(world,e,r){
  const {w,atlas}=world,a=w.fleet.hunts[r.id],q=a.course
- if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,q.x,q.z)){
+ if(e.hunt==='ox'&&!e.post)e.winterRun=!!iceState(atlas)?.level
+ if(!specs(e).breaker&&(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,q.x,q.z))){
   e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;return
  }
  if(e.iced){delete e.iced;e.free=true}
@@ -253,7 +256,7 @@ export function lookOver(w,e,s,step){
 }
 // A warning is addressed to one ship. Her mates hear the same words,
 // even when an escort was the first to see them.
-function hail(world,r,s,line){
+export function hail(world,r,s,line){
  const {fleet:f,time}=world.w
  f.events.push({n:++f.seq,t:time,id:s.id,x:s.x,z:s.z,kind:'hail',captain:r.id,line})
 }

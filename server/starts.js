@@ -23,6 +23,7 @@ import {fitMine} from '../shared/mineWorks.js'
 import {forms} from '../shared/spells.js'
 import {cargoKeys} from '../shared/goods.js'
 import {captains,patrolAt} from '../shared/patrols.js'
+import {seaPrizes} from '../shared/seaPrizes.js'
 import {offset,bearing,range,specs,supply,hulls} from '../shared/navy.js'
 import {floatable} from '../shared/flotilla.js'
 import {orders} from '../shared/orders.js'
@@ -294,15 +295,15 @@ function duel(world,p,i,{captain:r,hull}){
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
 }
 const intercept={
- night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',580],
- needle:['scow',330],tongs:['brig',86],gate:['brig',680],press:['brig',680],match:['scow',900],ox:['liner',690],
+ night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
+ needle:['scow',330],tongs:['brig',86],gate:['brig',680],press:['brig',680],match:['scow',900],ox:['liner',1080],
  bellows:['frigate',740],assize:['crown',1790],snip:['scow',680]
 }
 for(const captain of captains){
  const {id,name}=captain,[hull,time]=intercept[id]||['brig',680]
- card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':name,
+ card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':seaPrizes[id]?.ship||name,
   hulls[hull].name+' · '+(id==='toll'?'Get past Martha Gate.':captain.story),5,
-  {hull,time,captain,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
+  {hull,time,captain,month:id==='ox'?1:7,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
 }
 // The first skipper signed the prize receipt. A friend can run alongside
 // without starting with a warrant of their own.

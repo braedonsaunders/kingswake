@@ -1,3 +1,4 @@
+import {prizeOffer,seaPrizes,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {iceLanding} from '../shared/navy.js'
 import {boatOffer} from './jolly.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -284,6 +285,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
+    if(now.op==='pursue'||now.op==='snatch'||now.op==='unlock')return act(now.op,{id:now.id})
     if(now.op==='post'||now.op==='war')return act(now.op,{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
@@ -297,6 +299,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'runCargo':act('runCargo',{action:k});show('helm');return
    case 'ensign':act('ensign',{flag:k==='down'?'':k});show('helm');return
    case 'ammo':act('ammo',{ammo:k});if(page!=='helm')show('helm');sound('haul');return
+   case 'fitting':act('fitting',{key:k});show('helm');return
    case 'order':act('order',{order:k});show('helm');note(orders[k]+'  ·  '+orderInfo[k]);return
    case 'fight':
     counter={choice:+k,key:boardKey}
@@ -448,7 +451,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const bird=bank==='deck'&&specs(s).deck==='bolt'&&g.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&inArc(e))
    if(bird)return act('fire',{bank,target:{x:bird.x,z:bird.z}})
    const list=enemies().filter(inArc)
-   const best=list.find(e=>e.id===locked)||nearest(s,list)
+   const exposed=prizeShot(g.w.fleet,s,g.w.time)
+   const best=list.find(e=>e.id===locked)||(exposed&&inArc(exposed)?exposed:nearest(s,list))
+   if(best&&!best.hull)return act('fire',{bank,target:{x:best.x,z:best.z}})
    if(best){
     if(bank!=='deck'&&!aim&&!drag&&clock>manual&&!locked&&!steady())volley={id:best.id,until:clock+3.5}
     if(best.hunt==='assize'&&locked===best.id)challenge=best.id
@@ -512,6 +517,18 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='jobs'&&/^Digit[1-7]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
+  if(page==='orders'&&(code==='ArrowUp'||code==='ArrowDown')){
+   const list=[...ui.querySelectorAll('button[data-nav]:enabled')]
+   if(!list.length)return
+   const i=list.indexOf(document.activeElement)
+   list[i<0?0:(i+(code==='ArrowDown'?1:-1)+list.length)%list.length].focus()
+   return
+  }
+  if(page==='orders'&&mine()&&ship().id===g.p.id&&(code==='Digit5'||code==='Digit6')){
+   const end=code==='Digit5'?'bow':'stern'
+   const part=ship().relics?.[end]||Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])
+   if(part)return handle('fitting/'+part)
+  }
   if(number&&(page==='helm'||page==='orders'))return handle('ammo/'+Object.keys(ammo)[number-1])
   if(menu(page)){
    if(['Escape','KeyM','KeyN','KeyH','Tab'].includes(code))handle('back')
@@ -1206,6 +1223,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const work=g.jobs?.rail?.()
   if(work)return work
+  const prize=mine()&&prizeOffer(g.w.fleet,s,g.w.time)
+  if(prize)return prize
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
@@ -1263,7 +1282,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   rowingHint=rowIn>0?'Row '+rowIn+' m closer to land · '+(pad.on?'LS up':'↑'):rowIn===0?Math.abs(s.speed)>1.4?'Stop to go ashore · '+(pad.on?'A':'Space'):'Look towards land to go ashore':''
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   save||fight.alert||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const context=aim?'aim':deck.pos?shipRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
