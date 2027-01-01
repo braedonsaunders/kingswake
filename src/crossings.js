@@ -41,7 +41,7 @@ function hull(broken){
 function brake(){
  const b=new Mason(),r=seeded(35)
  for(let j=0;j<85;j++){
-  const x=r()*4-2,z=r()*1.25,h=.5+r()**.7*1.16,t=x+r()*.32
+  const cluster=j%3,x=(cluster-1)*1.78+(r()-.5)*1.7,z=r()*1.3+sin(cluster*8),h=.31+r()**.7*(cluster===1?1.55:.93),t=x+r()*.55-.11
   b.tube('oak',0x7d7738,[[x,-.3,z],[x,h*.62,z],[t,h,z]],i=>[.019,.014,.008][i*2],4)
   b.tube('oak',0x673d23,[[t,h,z],[t+.046,h+.17,z]],.033,5)
   for(const s of [-1,1])b.face('flag',j%3?0x697938:0xa49449,[x,.05,z],[x+.06,.05,z],[x+s*.31,h*.8,z+.07],[x+s*.2,h*.72,z+.08])
@@ -55,17 +55,23 @@ export function boatyard(){
  return function buildCrossing(m){
   const root=new T.Group(),boats=[],hulk=m.kind==='hulk',ambush=m.kind==='reeds'
   for(let i=0;i<(ambush?2:1);i++){
-   const {shape,cargo}=forms[+hulk],craft=shape.clone(),seed=m.seed+17*i,people=hulk?wreckers[seed%4][0]:'vesk'
+   const {shape,cargo}=forms[+hulk],craft=shape.clone(),seed=m.seed+17*i,people=hulk?wreckers[seed%4][0]:m.kind==='diving'?'gral':'vesk'
    const actor=makePerson('settler','sailor')
    wear(actor,seed,outfit('sailor',seeded(seed),people))
    craft.add(stock(cargo))
    const reeds=ambush?forms[2].shape.clone():null
    root.add(craft,actor.group)
    if(reeds)root.add(reeds)
-   if(!hulk&&seed%4===0&&!ambush){
+   if(m.kind==='fishing'&&seed%4===0){
     const b=new Mason()
     b.tube('oak',0x9d7747,[[.3,.73,.32],[.3,1.09,.05],[.44,1.83,-2.82]],i=>[.026,.022,.009][i*2],5)
     b.tube('hemp',0xb89f71,[[.44,1.83,-2.82],[.47,-.12,-2.91]],.006,4)
+    craft.add(b.finish(yard()))
+   }
+   if(m.kind==='diving'){
+    const b=new Mason()
+    b.tube('hemp',0xd7ba82,[[.6,.41,0],[1,.1,.01],[1.06,-3,.03]],.019,6)
+    b.tube('oak',0xda6633,[[1,.09,-.22],[1,.1,.23]],.108,8)
     craft.add(b.finish(yard()))
    }
    boats.push({actor,craft,reeds,seed})
@@ -82,30 +88,31 @@ export function updateCrossing({vis,m},at,t,wave,sample){
    reeds.position.set(start.x,y,start.z)
    reeds.rotation.set(-.29*cos(wind),0,-.29*sin(wind)+.09*sin(a*4))
   }
-  const sink=reeds?min(1,max(0,(4-age)/1.65)):0
+  const sink=reeds?min(1,max(0,(4-age)/1.65,m.state==='left'?(t-m.actAt-5)*.44:0)):0
   craft.position.set(q.x,y-(hulk?.74+.18*sin(a*.6):.03)-sink*2,q.z)
   craft.rotation.set(.023*sin(a),-q.yaw,(hulk?.36:0)+.04*cos(a*.83),'YXZ')
   actor.update(t,0,0,false,{id:seed,tool:'hands'},t)
   const b=actor.bones,g=actor.group,duty=seed%4
-  if(hulk){
-   const dive=!duty&&m.state==='idle'?max(0,sin(a*.59))*2.2:0
-   g.position.set(duty?-1.15:-2.1,duty?1.03:-.96-dive,duty?1:0).applyAxisAngle(T.Object3D.DEFAULT_UP,-q.yaw)
+  if(hulk||m.kind==='diving'){
+   const afloat=!hulk||!duty
+   const dive=afloat&&m.state==='idle'?max(0,sin(a*.59))*2.2:0
+   g.position.set(afloat?hulk?2.41:1.48:1.14,afloat?y-craft.position.y-1.23-dive:1.55,afloat?0:1).applyAxisAngle(T.Object3D.DEFAULT_UP,-q.yaw)
    g.position.add(craft.position)
-   g.rotation.y=-q.yaw-1.42
+   g.rotation.y=-q.yaw+(afloat?1.42:-1.42)
    b.chest.rotation.x=.28+.27*sin(a*2)
    for(const s of [-1,1])b['arm'+s].rotation.x=.94+.43*sin(2*a+s)
    continue
   }
-  g.position.set(0,.3,.62).applyQuaternion(craft.quaternion).add(craft.position)
+  g.position.set(0,reeds?.135:.3,.62).applyQuaternion(craft.quaternion).add(craft.position)
   g.quaternion.copy(craft.quaternion)
   const sit=!reeds&&duty!==3
   if(sit)b.hips.position.y=.5
-  b.chest.rotation.x=sit?(duty===2?-.38:.13+.1*sin(a*2)):0
+  b.chest.rotation.x=sit?(duty===2?-.38:duty===1?.31+.16*sin(a*2):.12):0
   b.head.rotation.y=.45*sin(a*.76)
   for(const s of [-1,1]){
    if(sit){b['thigh'+s].rotation.x=1.51;b['calf'+s].rotation.x=-1.64}
    b['arm'+s].rotation.x=sit?.6+.22*sin(a*2+s):s===1?1.9+.1*sin(a*3):.24
-   b['elbow'+s].rotation.x=sit?.76:.32
+   b['elbow'+s].rotation.x=sit?duty===1?1.21+s*.46*sin(3*a):.76:.32
   }
  }
 }

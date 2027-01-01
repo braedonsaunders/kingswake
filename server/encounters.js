@@ -36,6 +36,7 @@ export function challengeAt(world,q,key,chosen=false){
  if(!world?.active)return true
  const now=world.w.time,p=world.active.get(q.id)
  if(!p)return true
+ if(world.still?.has(p.id))return false
  const b=account(p)
  if(b.contact===key&&b.seen+12>=now){b.seen=now;b.until=now+restAfter;return true}
  const party=company(world,q)
@@ -86,6 +87,7 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
  const vesselMap=new Map()
  const activeRacers=[]
  for(const p of world.active.values()){
+  if(world.still?.has(p.id))continue
   if(p.race){
    const pos=playerWaterPos(world,p)
    if(pos)activeRacers.push(pos)
@@ -206,6 +208,7 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
    return true
   })
   if(seaH<=MAX_WAVE&&willing('hulk',15))kinds.splice(-1,0,'hulk','hulk','hulk')
+  if(seaH<=MAX_WAVE&&willing('diving',9)&&world.atlas.height(lead.x,lead.z)<-11)kinds.splice(-1,0,'diving','diving')
   if(!kinds.length)continue
   // Try randomly chosen kind first; if placement requires shore (sofa) and we are mid-lake, fall back cleanly.
   let chosenKind='',placed=null
@@ -213,7 +216,7 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
   while(pool.length&&!placed){
    const idx=floor(st.rng()*pool.length)
    chosenKind=pool.splice(idx,1)[0]
-   placed=chosenKind==='hulk'?setting(world,lead,'hulk'):pickPlacement(world,st,lead,chosenKind)
+   placed=chosenKind==='hulk'||chosenKind==='diving'?setting(world,lead,'hulk'):pickPlacement(world,st,lead,chosenKind)
   }
   if(!placed)continue
 

@@ -275,7 +275,7 @@ export class Director{
    else if(b.kind==='cottage')put('fire',home===b?.3:.16,{x:b.x,y:(b.y??p.y)+.6,z:b.z,r:9})
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
-  if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
+  if(outdoors&&!hush)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
   if(!ship&&own.worn?.head==='stoveHead'&&g.pace>.75&&!g.swim&&this.due('stove',now,2,3.6))s.emit('hiss',{v:.16})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})

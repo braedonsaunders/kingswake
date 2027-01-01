@@ -261,10 +261,10 @@ export async function province(renderer,chart,g,api,ready){
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
  warmLayout(scene,glowball(0xffffff))
- // A bench and a kiln use the shipyard palette, but unlike the oars
+ // The camps, punts and wrecks use the shipyard palette. Unlike oars
  // and staged port buildings they arrive as ordinary meshes.
  const furniture=new Mason()
- for(const key of ['oak','brick','print'])furniture.box(key,0xffffff,0,0,0,1,1,1)
+ for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
  for(const mesh of [...furniture.finish(yard()).children])warmLayout(scene,mesh)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)

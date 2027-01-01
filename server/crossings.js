@@ -15,6 +15,7 @@ export function setting(world,v,kind){
  const d=reeds?Math.min(28,v.speed*5):kind==='fishing'?42:Math.max(90,v.speed*11)
  const m={kind,span,x0:v.x+d*Math.sin(v.yaw),z0:v.z-d*Math.cos(v.yaw),yaw:v.yaw,t0:0}
  if(!wet(world,{x:m.x0,z:m.z0}))return
+ if(kind==='diving'&&world.atlas.height(m.x0,m.z0)>-10)return
  if(kind==='hulk'){
   m.yaw+=1.18
   if(world.atlas.height(m.x0,m.z0)<-5&&[5,10,15].every(d=>wet(world,{x:m.x0+d,z:m.z0})))m.vx=.065
@@ -64,7 +65,36 @@ export function stepCrossing(world,st,m){
   for(const p of near(world,m,56))reward(world,p,{fish:2,gold:6})
   return leave(world,st,m,'The punts back off. Two fish and six crowns apiece.')
  }
+ // A high rail keeps teeth off the crew. The keeper gives one run at
+ // the rudder. A sailor can turn clear of the line, or brace at impact.
+ if(m.ship){
+  const p=crew.find(o=>!o.travel&&o.ship.id===m.ship)
+  if(!p)return leave(world,st,m)
+  const s=p.ship,run=t-m.actAt-3
+  if(run<0)return
+  const f=Math.min(1,run/m.duration)
+  const x=m.fromX+(m.toX-m.fromX)*f,z=m.fromZ+(m.toZ-m.fromZ)*f
+  if(!wet(world,{x,z}))return leave(world,st,m)
+  Object.assign(e,{x,z,speed:5})
+  if(f<1)return
+  if(distance(e,s)>5)return leave(world,st,m,'The jaws close on empty water.')
+  if(s.brace>7){
+   for(const q of near(world,m,56))reward(world,q,{fish:2,gold:6})
+   return leave(world,st,m,'The shell glances off. The punts give way.')
+  }
+  s.speed*=.18
+  return leave(world,st,m,'A blow under the stern takes the way off her.')
+ }
  if(e.calm&&(age>=21||e.hp<e.maxHp)){
+  if(crew.every(p=>!p.travel)){
+   const s=crew[0].ship
+   e.yaw=Math.atan2(s.x-e.x,e.z-s.z)
+   const duration=Math.max(1,Math.ceil(distance(e,s)/5))
+   st.live.set(m.id,{...m,state:'fight',actAt:t,ship:s.id,fromX:e.x,fromZ:e.z,toX:s.x,toZ:s.z,duration})
+   st.dirty=true
+   for(const p of crew)world.msg('A run at the rudder. Turn or brace in '+(duration+3)+' seconds.','slap',p.id)
+   return
+  }
   e.calm=false;e.target=0;e.next=t+1.5
   for(const p of crew)world.msg('The keeper cuts the leash. Guard or turn out.','slap',p.id)
   st.live.set(m.id,{...m,state:'fight',actAt:t});st.dirty=true
@@ -72,7 +102,7 @@ export function stepCrossing(world,st,m){
 }
 export function answer(world,st,m,p,pos){
  const now=world.w.time
- if(m.state!=='idle'||refuge(world,pos,true)||world.still.has(p.id))return
+ if(p.race||m.state!=='idle'||refuge(world,pos,true)||world.still.has(p.id))return
  const who=near(world,meetingAt(m,now),60),from=pos.isShip?[pack(p),hold(p.ship)]:p
  if(m.kind==='reeds'){
   const e=world.marches.hunt.animals[m.id+'/0']
@@ -82,7 +112,12 @@ export function answer(world,st,m,p,pos){
   for(const q of who)earn(q,{vesk:trade?4:2})
   return leave(world,st,m,trade?'“Both heads. Good.”':'“Go softly, then.”')
  }
- if(m.kind==='hulk'){
+ if(m.kind==='diving'){
+  for(const q of who){
+   earn(q,{gral:2});reward(world,q,{fish:2})
+   world.msg('“Two for the dry end of the rope.”','haul',q.id)
+  }
+ }else if(m.kind==='hulk'){
   const k=m.seed%4
   if(k===2&&!pay(from,{food:1}))return world.msg('The pirates want a ration.','',p.id)
   for(const q of who){

@@ -641,6 +641,7 @@ export function tickWaterMeetings(world){
   stepHatOwners(world,st,t)
   stepMooseSpace(world,st,t)
   for(const m of st.live.values()){
+   if(crossings[m.kind]&&m.ship)stepCrossing(world,st,m)
    if(m.kind==='boom')brushTimber(world,m,t)
    if(m.kind==='net')tendNet(world,st,m,t,notifyNear)
   }
@@ -659,7 +660,7 @@ export function tickWaterMeetings(world){
    st.dirty=true
    continue
   }
-  if(crossings[m.kind])stepCrossing(world,st,m)
+  if(crossings[m.kind]&&!m.ship)stepCrossing(world,st,m)
   if(t>=m.t0+m.ttl){st.live.delete(id);st.meta.delete(id);st.dirty=true}
  }
 
