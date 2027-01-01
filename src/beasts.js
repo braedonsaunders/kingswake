@@ -211,6 +211,7 @@ export const manners={
  hare:{locks:.009,walk:1.1,run:9,swing:.62,roll:0,heavy:.1,hop:1},porcupine:{walk:.35,run:1.1,swing:.42,roll:.09,heavy:.6},
  goose:{walk:.85,run:4.2,swing:.45,roll:.06,heavy:.2},gander:{walk:.92,run:4.4,swing:.45,roll:.06,heavy:.2}
 }
+manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let plume,white,preyGeo,preyMat
