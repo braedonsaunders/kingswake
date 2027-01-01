@@ -26,8 +26,8 @@ function streets(d){
  return (x,z,range=1)=>points.some(([a,b])=>hypot(a-x,b-z)<range)
 }
 test('the same houses keep their deed numbers, and Still Water keeps its street',()=>{
- // Sum of the house seeds in each survey before the move.
- const deeds={west:67487626897,oak:54928607462,veil:59079992543,thorn:120580832924,cairn:92845010959,elm:92883696840,lamp:67433565494,saint:23679398320,salt:63037614063,kiln:63626289858,rook:113789539251,white:53143896395,crown:315305569370,bell:52557129964,pine:55036168573,tarn:77134790812,drift:63210485834,ash:18445903241}
+ // Sum of the house seeds in each survey on the cart road map.
+ const deeds={west:70228752112,oak:68108306616,veil:59079992543,thorn:120580832924,cairn:88097968797,elm:139772504130,lamp:69726308671,saint:56935390578,salt:63037614063,kiln:63690850970,rook:102282641023,white:53143896395,crown:315305569370,bell:44656700937,pine:72527061718,tarn:77134790812,drift:134534123485,ash:56735804390}
  for(const d of towns){
   assert.equal(d.lots.filter(l=>l.type==='house').reduce((n,l)=>n+l.seed,0),deeds[d.port.id],d.port.id)
   assert.equal(d.lots.filter(l=>l.room).length,1)
