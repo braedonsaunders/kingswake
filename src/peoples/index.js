@@ -11,7 +11,7 @@ import * as human from './human.js'
 import {quarter,founders} from '../../shared/peoples.js'
 const sets={human}
 const whole=Object.fromEntries(Object.entries(sets).map(([k,set])=>[k,{...human,...set}]))
-export const builders=id=>whole[id]||whole.human
+const builders=id=>whole[id]||whole.human
 // VITE_PEOPLES=west:elf,oak:orc dresses a town as somebody else's while drawing.
 const asked=new Map((import.meta.env?.VITE_PEOPLES||'').split(',').filter(Boolean).map(s=>s.split(':')))
 // One set for the walls and the hall of a town, and one for every plot in it.
