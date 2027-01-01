@@ -63,8 +63,13 @@ export function forged(cut,kind,l,far){
  const fit={wide:1+.15*weight+.055*muscle+.05*belly,deep:1+.065*Math.abs(weight)+.11*belly+.065*bust,
   shoulder:100*shoulder+1.4+1.5*weight+1.5*shoulders,wrist:100*shoulder,
   arm:1+.056*weight+.055*muscle,leg:1+.06*weight+.045*hips}
- for(const [k,tier] of l.plates){
-  if(k==='cloak'){mantle(b,fit,tier,surface(sets.hide,tier));continue}
+ for(const [k,tier,lined] of l.plates){
+  if(k==='cloak'){
+   const dye=surface(sets.hide,tier)
+   if(lined)dye.lining=finish(0xa32122,.02,.8)
+   mantle(b,fit,tier,dye)
+   continue
+  }
   const {at,make}=armour[k],set=sets[make],p=surface(set,tier)
   if(at==='head'){
    const q=cut.marks?.eyes&&block(cut.marks,'kettle')
