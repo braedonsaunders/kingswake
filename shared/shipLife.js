@@ -1,5 +1,5 @@
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
-import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
+import {form,hullPlan,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin,paceCabin} from './cabins.js'
 import {furnitureCollision} from './workshop.js'
 import {crewDeck} from './crewDeck.js'
@@ -15,7 +15,7 @@ const plans=new Map()
 export function watches(hull){
  if(plans.has(hull))return plans.get(hull)
  const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
- const top=half*quarter,main=masts.reduce((a,b)=>a[1]>b[1]?a:b),mz=main[0]*L
+ const top=half*quarter,main=spars(hull).reduce((a,b)=>a.height>b.height?a:b),mz=main.z
  const grid=new Map(),cell=(x,z)=>round(x/.3)*256+round((z-top-.02)/.3)
  function add(x,y,z,l){
   if(l===0&&z>top-1.25&&abs(x-f.door)<.75)return
@@ -109,19 +109,21 @@ export function watches(hull){
   }
   const start=path[0],end=path.at(-1)
   const gunner=abs(start.z-gz)<.85&&abs(start.x-x)<.9&&!tracks.some(o=>o.gunner&&o.bank===bank&&o.gun===gun)
-  const lines=shrouds(hull,main).filter(([a])=>a[0]*side>0)
+  const lines=shrouds(hull,masts[main.i],main.height).filter(([a])=>a[0]*side>0)
   const reach=([a])=>hypot(a[0]-end.x,a[2]-end.z)
   const middle=lines[floor(lines.length/2)]
   const stay=reach(middle)<1.6?middle:lines.sort((a,b)=>reach(a)-reach(b))[0]
-  tracks.push({path,long,bank,gun,gx,gz,mz,side,main,gunner,stay,
+  tracks.push({path,long,bank,gun,gx,gz,side,main,gunner,stay,
    rail:width(end.z/half)-abs(end.x)<1.1})
  }
  // Give both hands the same change of watch even on a broad hull
  // where it takes several seconds to reach the foot of the shrouds.
  if(tracks.length>=2){
-  const {stay:[a,b],long}=tracks[1]
-  const climb=long/1.23+1+(b[1]-a[1]-.22)*2/1.12
-  tracks[0].span=tracks[1].span=max(16,5+tracks[0].long/1.11,5+long/1.23,main[1]*1.15,climb)
+  // A shorter rig takes less time to climb. Keep the bell on the
+  // original watch so the crew still meet for meals and relief.
+  const {long,stay:[a,b]}=tracks[1],height=masts[main.i][1]
+  const climb=long/1.23+1+(b[1]-a[1]-.22+.72*max(0,height-main.height))*2/1.12
+  tracks[0].span=tracks[1].span=max(16,5+tracks[0].long/1.11,5+long/1.23,height*1.15,climb)
  }
  plans.set(hull,tracks)
  return tracks
@@ -140,9 +142,9 @@ export function orders(s,t,list,victory){
  const {rain,storm}=weatherAt(t,s.x,s.z),wet=rain>.32
  const setting=s.sail>0&&abs(s.canvas-s.sail/3)>.06
  const underway=!s.anchor&&s.sail>0,steam=hulls[s.hull].steam
- // Only the first mast goes by the board. On a frigate the taller
+ // Only the first mast goes by the board. On a war galley the taller
  // mainmast still has its shrouds and its working party.
- const dismasted=s.mastAt!=null&&watches(s.hull)[1]?.main===hulls[s.hull].masts[0]
+ const dismasted=s.mastAt!=null&&watches(s.hull)[1]?.main.i===0
  const trim=!steam&&!dismasted&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
  const reload=max(s.ready?.left||0,s.ready?.right||0,s.ready?.deck||0)
  const hit=s.hitAt?t-s.hitAt:Infinity
@@ -191,7 +193,7 @@ const duties={
  longbarge:{3:['tally','coil'],4:['hammer','caulk'],5:['splice','coil'],6:['tally','read']}
 }
 function duty(s,t,i,q,track,o,back,turn){
- const {bank,side,rail,main,mz}=track
+ const {bank,side,rail,main}=track
  q.yaw=side*2.45
  if(s.order==='pump'&&!o.dry&&i===2)return 'caulk'
  if(o.fight){
@@ -209,7 +211,7 @@ function duty(s,t,i,q,track,o,back,turn){
  if(i<2&&o.dismasted)return i?'splice':'coil'
  if(i<2&&!o.steam&&(o.trim||o.underway&&!back)){
   q.yaw=-side*PI/2;q.pull=t*(o.trim?4.8:2.85)
-  q.high=main[1]*.66-q.y;q.aft=side*(mz-q.z);q.beam=abs(q.x)
+  q.high=main.height*.66-q.y;q.aft=side*(main.z-q.z);q.beam=abs(q.x)
   return o.setting&&abs(s.speed)<2?'weigh':'haul'
  }
  if(o.storm>.67)return gale[i]

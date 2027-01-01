@@ -24,7 +24,7 @@ function arm(world,c,state,index){
  const {fleet:f,time}=world.w,round=state.round
  const hull=c.hulls[(round+index)%c.hulls.length],at=c.berths[index]
  const e=vessel(-++f.seq,at,hull)
- Object.assign(e.fit,{paint:['crow','flame','night','ox'][c.rank],crest:'star',deck:c.rank?'falcon':'bolt',battery:c.rank>=2?'basilisk':'saker',rig:index?'lateen':'square',frame:index?'beak':'cedar'})
+ Object.assign(e.fit,{paint:['orc','elf','dwarf','human'][c.rank],crest:'star',deck:c.rank?'falcon':'bolt',battery:c.rank>=2?'basilisk':'saker',rig:index?'lateen':'square',frame:index?'beak':'cedar'})
  Object.assign(e,{active:true,name:index?['Second Bell','Gull','Back Pay','Little Mercy'][(index+round+c.rank)%4]:captainAt(c,round),
   haven:c.id,post:index,company:(index+c.rank+round)%5,order:'steel',watch:true,quiet:true,tactic:'At anchor'})
  e.hp=specs(e).hp;e.ready.left=e.ready.right=e.ready.deck=time+6

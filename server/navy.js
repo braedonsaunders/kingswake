@@ -88,7 +88,18 @@ export function initNavy(world,chart){
  world.returning=new Map()
  const f=world.w.fleet??={seq:0,enemies:[],shots:[],wrecks:[],events:[]}
  f.mines??=[]
- for(const e of f.enemies){e.fit={...defaults,...e.fit};e.fouled??=0;reinforce(e)}
+ // Old plans named a paint pot. Keep the nearest yard's colours on every
+ // stored hull, including a prize or a wreck still visible on the lake.
+ const old={dawn:'human',ox:'human',night:'dwarf',fog:'elf',flame:'orc',crow:'orc'}
+ function restore(s){
+  if(!s?.hull&&!s?.fit)return
+  s.fit={...defaults,...s.fit}
+  if(Object.hasOwn(old,s.fit.paint))s.fit.paint=hulls[s.hull]?.steam?'dwarf':old[s.fit.paint]
+  for(const plan of Object.values(s.plans||{}))restore(plan)
+ }
+ for(const p of Object.values(world.people||{}))for(const s of [p.ship,p.own,...p.ships||[]])restore(s)
+ for(const e of f.foundering||[])restore(e)
+ for(const e of f.enemies){restore(e);e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
  const back=world.returning.get(p.id)
@@ -103,7 +114,7 @@ export function joinNavy(world,p){
  p.ship.goods??=emptyGoods()
  register(world,p)
  const s=p.ship
- s.fit={...defaults,...s.fit};s.rating??=specs(s).hp
+ s.rating??=specs(s).hp
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
  if(!portOf(world,s.port)){
   // The pier she lay at may have been taken up in the meantime.
@@ -440,7 +451,7 @@ function seize(world,p,s,id){
  const q=Object.assign(whereAt(o,escapeTime(d,now)),w.province.yielding?.[id])
  if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
  if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 9 knots to board.')
- const c=craft[o.k],e=vessel(-++w.fleet.seq,q,o.k==='trader'?'trader':'scow')
+ const c=craft[o.k],e=vessel(-++w.fleet.seq,{...q,people:portOf(world,o.a)?.people},o.k==='trader'?'trader':'scow')
  Object.assign(e,{name:c.name,active:true,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
  if(d)e.hp=Math.max(1,Math.round(e.hp*(1-d.damage/d.max)))
  const state=all[key]??={damage:0,max:Math.round(18+c.L*3.8),type:o.k,name:c.name,crew:c.crew,side:1,hit:now-90}
@@ -1136,13 +1147,13 @@ function ballistics(w,ships){
 // Each company has preferred water, a fighting distance and a distinct
 // fitting worth taking aboard. The first hunt is the balanced lake saker.
 const companies=[
- {name:'Ash Jackal',paint:'flame',rig:'lug',deck:'pot',battery:'saker',shot:'hot',distance:103},
- {name:'Red Reeve',paint:'crow',rig:'square',deck:'bolt',battery:'saker',shot:'chain',distance:69},
- {name:'Gallows Knot',paint:'crow',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
- {name:'Dust & Iron',paint:'fog',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:134},
- {name:'The Turncoat',paint:'night',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85},
- // The cutter the Thripp Line sends after whoever has been rude to a galley.
- {name:'The Long Account',paint:'ox',rig:'square',deck:'falcon',battery:'saker',shot:'chain',distance:74}
+ {name:'Ash Jackal',paint:'orc',rig:'lug',deck:'pot',battery:'saker',shot:'hot',distance:103},
+ {name:'Red Reeve',paint:'orc',rig:'square',deck:'bolt',battery:'saker',shot:'chain',distance:69},
+ {name:'Gallows Knot',paint:'orc',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
+ {name:'Dust & Iron',paint:'elf',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:134},
+ {name:'The Turncoat',paint:'dwarf',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85},
+ // The ship the Thripp Line sends after whoever has been rude to a galley.
+ {name:'The Long Account',paint:'human',rig:'square',deck:'falcon',battery:'saker',shot:'chain',distance:74}
 ],rogues=5
 // Water to turn in, and a clear way across: nobody lies in wait in a marsh.
 export function roomy(chart,q,s){
@@ -1186,7 +1197,7 @@ export function spawn(w,s,force=false,who,testHull){
    return true
   }
   if(testHull)return e
-  msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A cutter in the Line’s colours  ·  '+e.name+' would like a word','toll')
+  msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A ship in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
 }

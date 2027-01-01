@@ -281,7 +281,7 @@ async function open(url){
    if(shot.battle){
     const at=(a,b)=>{const c=Math.cos(s.yaw),n=Math.sin(s.yaw);return {x:s.x+c*a-n*b,z:s.z+n*a+c*b}}
     if(!window.foe){
-     const e=window.foe=Object.assign(navy.vessel(-4,chart.ports[0],'trader'),{active:true,anchor:false,sail:3,canvas:1,name:'Grey Widow',speed:6,hp:120,rig:58});Object.assign(e.fit,{paint:'crow',crest:'star'});navy.supply(e)
+     const e=window.foe=Object.assign(navy.vessel(-4,chart.ports[0],'trader'),{active:true,anchor:false,sail:3,canvas:1,name:'Grey Widow',speed:6,hp:120,rig:58});Object.assign(e.fit,{paint:'orc',crest:'star'});navy.supply(e)
      e.model=model(e);env.scene.add(e.model.root);e.hp=130
      g.w.fleet={events:[],shots:[],mines:[{...at(-12,-14)},{...at(-15,-9)}],wrecks:[{...at(-15,-7),id:-9,until:1e9}]}
      window.fx=battleEffects(env.scene,g,new Map([[s.id,{model:boat}],[e.id,{model:e.model}]]));window.tick=0;window.count=0
