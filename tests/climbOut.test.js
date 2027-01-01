@@ -50,9 +50,14 @@ test('every town pier can be climbed from any open side, corner, or sloped appro
   }
  }
 })
-test('wading against Still Water side pier boards climbs straight onto the pier',()=>{
- const port=chart.ports.find(o=>o.name==='Still Water'),t=townAt(chart,port.landX,port.landZ)
- const q={x:-22131,z:-443,y:chart.height(-22131,-443),swim:false,depth:0,wade:-chart.height(-22131,-443),yaw:-Math.PI/2,pitch:0,steps:0,posture:0}
+test('wading against Elm side pier boards climbs straight onto the pier',()=>{
+ const port=chart.ports.find(o=>o.id==='elm'),t=townAt(chart,port.landX,port.landZ)
+ let q
+ for(const pier of t.piers)if(pier.x)for(let v=8;v<pier.front;v+=.25)for(const f of [-1,1]){
+  const {x,z}=t.world(pier.x+f*(pier.w/2+.6),v),y=chart.height(x,z)
+  if(y<-.1&&y> -1.15&&!t.blocked(x,z))q={x,z,y,swim:false,depth:0,wade:-y,yaw:t.yaw-f*Math.PI/2,pitch:0,steps:0,posture:0}
+ }
+ assert.ok(q)
  const to=pierLanding(t,q)
  assert.ok(to&&!t.blocked(to.x,to.z)&&to.y>1.2,'expected climb landing from Still Water boards')
  p.travel={...q}

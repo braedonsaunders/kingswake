@@ -91,12 +91,12 @@ test('a cutter caught away from port stays intact on reconnect, her captain can 
  const {world}=winter(),p=world.add('pilot','Pilot')
  p.shipless=false;p.travel=null;p.atYard=false
  world.w.fleet.enemies=[]
- Object.assign(p.ship,{active:true,x:-21760,z:660,yaw:0,anchor:false,sail:3,canvas:1,speed:10})
+ Object.assign(p.ship,{active:true,x:-32814,z:2730,yaw:0,anchor:false,sail:3,canvas:1,speed:10})
  const hp=p.ship.hp
  const helm={helm:0,until:1e9};world.helms.set(p.id,helm)
  for(let i=0;i<120;i++)world.tick()
  const edge=p.ship.z
- assert(edge>560&&Math.abs(p.ship.speed)<.3&&p.ship.hp===hp,[edge,p.ship.speed,p.ship.hp].join())
+ assert(edge>2670&&Math.abs(p.ship.speed)<.3&&p.ship.hp===hp,[edge,p.ship.speed,p.ship.hp].join())
  // Nothing holds her there. The oars take her off again at once.
  Object.assign(p.ship,{sail:0,oars:-1})
  for(let i=0;i<120;i++){p.ship.oars=-1;world.tick()}

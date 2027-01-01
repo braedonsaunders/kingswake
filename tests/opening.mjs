@@ -1,5 +1,7 @@
 // New arrivals and returns on an isolated lake. Test with a controller that
 // first connects mid-shot as well as the mouse and keyboard.
+import {startSpot} from '../shared/start.js'
+import {loadAtlas} from '../server/atlas.js'
 import {looked} from './skipOpening.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
@@ -60,28 +62,16 @@ try{
   assert.equal(now.mode,'play')
   assert.equal(now.player.tool,before.player.tool)
   assert.ok(Math.hypot(now.travel.x-before.travel.x,now.travel.z-before.travel.z)<.2)
-  if(test==='Watch'){
-   await page.waitForFunction(()=>document.getElementById('subtitle')?.textContent.includes('wet boots'),null,{timeout:6000})
-   for(const id of ['prompt','quest','heading','vitals','bar','keys','landfall'])assert.equal(await visible(id),false,id)
-   await snap('hail')
-  }
-  await page.waitForFunction(()=>document.body.classList.contains('pier-hint'),null,{timeout:10000})
-  await page.waitForTimeout(450)
-  assert.match((await state()).prompt,/Talk to Osric Grey/)
-  assert.ok(await visible('prompt'))
-  for(const id of ['padline','bar','keys','quest','landfall'])assert.equal(await visible(id),false,id)
+  assert.ok(now.player.shipless)
+  assert.ok(now.player.gear.skiff)
+  const {x,z}=startSpot(loadAtlas())
+  assert.ok(Math.hypot(now.travel.x-x,now.travel.z-z)<12)
   await snap(test)
-  if(test==='Pad')await pad.press('X')
-  else await page.keyboard.press('e')
-  await page.waitForFunction(()=>document.getElementById('dialog').textContent.includes('Lot forty-one'),null,{timeout:6000})
-  assert.equal((await state()).mode,'dialog')
   if(test==='Watch'){
-   await page.waitForTimeout(1400)
-   await snap('conversation')
    await page.reload()
    await page.click('[data-do="continue"]')
    await arrive()
-   assert.equal(await page.locator('#opening,body.first-pier').count(),0)
+   assert.equal(await page.locator('#opening').count(),0)
    await snap('return')
   }
   console.log('ok',test)

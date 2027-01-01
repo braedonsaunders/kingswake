@@ -34,9 +34,11 @@ function store(folder,sheets,read,limit){
  }}
 }
 export function loadAtlas(){
- if(loaded)return loaded
+ return loaded??=readLake()
+}
+export function readLake(ports){
  const terrain=new Map()
  for(const [i,j] of sheets)terrain.set(sheetKey(i,j),()=>readRelief(read('relief/'+i+'_'+j+'.bin')))
  const country=decodeCountry(read('land.bin'),null,read('narrows.bin'),terrain,inlandStore(),cragStore(),woodStore())
- return loaded=decodeAtlas(read('shore.bin'),country)
+ return decodeAtlas(read('shore.bin'),country,null,ports)
 }

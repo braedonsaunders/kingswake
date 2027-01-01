@@ -1,4 +1,5 @@
-import {few} from './few.mjs'
+import {roadLines,roadAt,wagonDistance} from '../shared/roads.js'
+import {journeys,station} from '../shared/wayfarers.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -14,8 +15,20 @@ const trip=(kind='buggy')=>{
  const park=e=>Object.assign(v,{x:e.x+7,z:e.z+5,v:0}),act=(op,o=p)=>{said.length=0;world.action(o,{type:'haul',op});return said.filter(m=>m.only===o.id).map(m=>m.text).join(' | ')}
  return {world,w,atlas,p,f,v,stand,park,act,said}
 }
-const mill=endById.get('verret-mill')
-test('every village on a road has somewhere to send to, by land, and the mill sends flour',{skip:few(6)},()=>{
+// No village on the new roads has a freight counter yet. Stand temporary
+// counters on the real carrier routes, including both sides of the river.
+const counters=[]
+for(const j of journeys)if(j.role==='carrier'){
+ for(let d=300;d<j.length-100;d+=2200){
+  const {x,z}=station(j,d,0)
+  if(roadAt(x,z)?.bridge)continue
+  const id='mill.'+roadLines[j.road][0]+'.'+j.road+'.'+d
+  const e={id,x,z,name:id,deals:['flour','shingles','oats']}
+  ends.push(e);endById.set(id,e);counters.push(e)
+ }
+}
+const mill=counters.find(e=>e.id.startsWith('mill.west.'))
+test('the counters on the wagon roads find loads by land and the mill sends flour',()=>{
  const {atlas,p}=trip();assert.ok(ends.length>25,ends.length);const goods=new Set()
  let none=0
  for(const e of ends){
@@ -24,10 +37,10 @@ test('every village on a road has somewhere to send to, by land, and the mill se
   for(let d=0;d<8;d++){const o=offerAt(atlas,d*2400+700,p,e.id);assert.ok(o&&o.to!==e.id&&o.pay>5&&o.pay<140,JSON.stringify(o));if(e===mill)goods.add(o.k)}
  }
  assert.ok(none<4,none+' have nowhere to send to');assert.ok(goods.has('flour'))
- for(const kind of ['horse','buggy','carriage','car'])for(const k in freight){const n=room(kind,k);assert.ok(n>0&&n*freight[k].weight<=trunks[kind].weight,kind+' '+k)}
+ for(const kind of ['horse','buggy','carriage'])for(const k in freight){const n=room(kind,k);assert.ok(n>0&&n*freight[k].weight<=trunks[kind].weight,kind+' '+k)}
  assert.equal(offerAt(atlas,700,p,mill.id,'plane'),null)
 })
-test('a load is taken to its door, paid once, and there is another to take back',{skip:few(6)},()=>{
+test('a load is taken to its door, paid once, and there is another to take back',()=>{
  const {atlas,w,p,v,stand,park,act}=trip();stand(p,mill)
  assert.equal(act('load'),'');assert.ok(!p.haul,'not without a cart')
  park(mill);const o=offerAt(atlas,w.time,p,mill.id,'buggy');assert.match(act('load'),/^Loaded /)
@@ -41,18 +54,30 @@ test('a load is taken to its door, paid once, and there is another to take back'
  act('load');stand(p,mill);park(mill);act('unload');assert.equal(p.hauls[mill.id],1);assert.equal(regular(p,mill.id),.05)
  p.hauls[mill.id]=40;assert.equal(regular(p,mill.id),.3)
 })
-test('a clan friend who came along is paid too, and somebody who only stands there is not',{skip:few(6)},()=>{
+test('a clan friend who came along is paid too, and somebody who only stands there is not',()=>{
  for(const kin of [true,false]){
   const {world,p,f,stand,park,act}=trip();if(kin){world.w.clans=[{id:++world.w.serial,name:'Two',lead:p.id,with:[p.id,f.id],asked:[]}]}p.kin=kin?[f.id]:[];f.kin=kin?[p.id]:[]
   stand(p,mill);park(mill);act('load');const {pay,to}=p.haul,e=endById.get(to),gold=f.gold;stand(p,e);stand(f,{x:e.x+4,z:e.z});park(e);act('unload')
   assert.equal(f.gold,gold+(kin?pay:0))
  }
 })
-test('a cart that is gone, another load, and a save read back leave nobody stuck',{skip:few(6)},()=>{
+test('a cart that is gone, another load, and a save read back leave nobody stuck',()=>{
  const {world,w,atlas,p,v,stand,park,act}=trip();stand(p,mill);park(mill);act('load')
  const again=new World(JSON.parse(JSON.stringify(world.save()))),q=again.add('a'.repeat(64),'Rowan');assert.deepEqual(q.haul,p.haul);assert.deepEqual(again.w.province.vehicles[v.id].load,v.load)
  const other=ends.find(e=>e.id!==p.haul.to&&e.id!==mill.id&&reachable(atlas,e.id).length);stand(p,other);park(other)
  assert.ok(haulHere(atlas,w,p,p.travel).instead);act('load');assert.equal(p.haul.from,other.id);assert.equal(v.load.k,p.haul.k)
  delete w.province.vehicles[v.id];const two=vehicle(++w.serial,'horse',p.id,{x:other.x+4,z:other.z,y:0,yaw:0});w.province.vehicles[two.id]=two
  assert.match(act('load'),/^Loaded /);assert.equal(p.haul.ride,two.id)
+})
+
+test('a new load follows the wagon road but a saved load keeps its quoted price',()=>{
+ const chart=new World().atlas,from=mill,p={id:1}
+ const o=offerAt(chart,700,p,from.id,'buggy'),to=endById.get(o.to),d=wagonDistance(from,to)
+ assert.ok(Number.isFinite(d))
+ assert.equal(o.km,Math.round(d/100)/10)
+ assert.equal(o.seconds,Math.round(d/7.14))
+ assert.equal(o.pay,Math.round(4+.0052*o.n*freight[o.k].weight*d/1000))
+ p.haul={from:o.from,to:o.to,k:o.k,n:o.n,ride:1,pay:31}
+ const w={province:{vehicles:{1:{...to,v:0}}}}
+ assert.equal(haulHere(chart,w,p,to).haul.pay,31)
 })

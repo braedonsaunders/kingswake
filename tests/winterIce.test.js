@@ -104,8 +104,8 @@ test('every hull stops at the edge, can turn and back away, and is cut out if th
   const {world,w,chart}=lake(),p=world.add('pilot','Pilot');p.shipless=false;p.travel=null;p.atYard=false;w.fleet.enemies=[]
   const s=p.ship,h=(Object.assign(s,vessel(p.id,s,hull),{uid:s.uid}),specs(s))
   // From the middle of the track at the ice beside it.
-  let north=720;while(!bearingIce(chart,-21760,north))north--
-  Object.assign(s,{active:true,x:-21760,z:north+h.L/2+12,yaw:0,anchor:false,sail:3,canvas:1,speed:8,hp:h.hp})
+  let north=2730;while(!bearingIce(chart,-32814,north))north--
+  Object.assign(s,{active:true,x:-32814,z:north+h.L/2+12,yaw:0,anchor:false,sail:3,canvas:1,speed:8,hp:h.hp})
   if(chart.height(s.x,s.z)>-h.draft-2)continue
   const helm={helm:0,until:1e9};world.helms.set(p.id,helm)
   let most=0
@@ -163,13 +163,13 @@ test('an old save without any of this loads, and a winter lake can be previewed 
  assert(dayOfYear(w)<12)
 })
 test('a rowing skiff stops at the edge, and one that the ice has caught is shoved out by hand',()=>{
- const {w,chart}=lake(),land=w.province;let z=720;while(!bearingIce(chart,-21760,z))z--
- const b=launch(-21760,z+14,0)
+ const {w,chart}=lake(),land=w.province;let z=2730;while(!bearingIce(chart,-32814,z))z--
+ const b=launch(-32814,z+14,0)
  for(let i=0;i<500;i++){pull(b,{fwd:1,turn:0},.05,{chart,land});assert(!bearingIce(chart,b.x,b.z))}
  assert(b.z<z+4&&Math.hypot(b.vx,b.vz)<.5)
  for(let i=0;i<200;i++)pull(b,{fwd:-1,turn:0},.05,{chart,land})
  assert(b.z>z+5)
- const c=launch(-21760,z-9,Math.PI);assert(bearingIce(chart,c.x,c.z));let steps=0
+ const c=launch(-32814,z-9,Math.PI);assert(bearingIce(chart,c.x,c.z));let steps=0
  for(;steps<900&&bearingIce(chart,c.x,c.z);steps++){const at={x:c.x,z:c.z};pull(c,{fwd:1,turn:0},.05,{chart,land});assert(Math.hypot(c.x-at.x,c.z-at.z)<=2*.05||!bearingIce(chart,c.x,c.z))}
  assert(steps<900)
 })

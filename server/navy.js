@@ -45,7 +45,7 @@ import {hitBy,wounded} from './together.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
-import {sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
+import {maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
@@ -238,7 +238,7 @@ function piloted(world,s,time=world.w.time){
   const dest=s.bill&&portOf(world,s.bill.to)
   if(dest&&!s.route.length){
    const legs=plot(world.atlas,s,dest)
-   if(legs.length&&legs.length<=48)s.route=legs.map(({x,z})=>({x,z}))
+   if(legs.length&&legs.length<=maxWaypoints)s.route=legs.map(({x,z})=>({x,z}))
    else msg(world,s,'Freight for '+dest.name+'. Move into deeper water to plot a course.')
   }
   return
@@ -728,7 +728,7 @@ export function navyAction(world,p,a){
   case 'route':
    // Anybody may work the chart, so long as nobody is steering by it.
    if(s.pilot&&helmsman(world,s)!==p.id)return
-   if(!Array.isArray(a.route)||a.route.length>48||a.route.some(q=>!point(q)||!world.atlas.water(q.x,q.z)))return
+   if(!Array.isArray(a.route)||a.route.length>maxWaypoints||a.route.some(q=>!point(q)||!world.atlas.water(q.x,q.z)))return
    s.route=a.route.map(q=>({x:q.x,z:q.z}))
    s.pilot=false
    break

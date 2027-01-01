@@ -13,7 +13,7 @@ import {around,boatById} from '../shared/traffic.js'
 import {castLane,openWater} from '../shared/angling.js'
 import {anglingAction,tickAngling} from '../server/angling.js'
 
-const floe={x:-21760,z:400,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
+const floe={x:-32786,z:2610,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
 function lake(){
  const world=new World(),w=world.w
  w.time=680;w.yearStart=yearStartFor(w.time,1,7)
@@ -71,7 +71,7 @@ test('a driver is warned of a weak surface before reaching open water',()=>{
 test('a floatplane lands, parks, is serviced from ice, takes off again and skims open leads',()=>{
  const {world,p,chart,land}=lake()
  const v=land.vehicles[150]=vehicle(150,'plane',p.id,floe)
- Object.assign(v,{z:337,v:21,y:3,vy:-1,air:true})
+ Object.assign(v,{z:floe.z-63,v:21,y:3,vy:-1,air:true})
  p.travel=travelSeat(v)
  const me=driver(world,p)
  for(let i=0;i<70&&v.air;i++)me.go({go:-1,climb:-.2})
@@ -86,8 +86,8 @@ test('a floatplane lands, parks, is serviced from ice, takes off again and skims
  me.again().go({go:1,climb:1},65)
  assert(v.air&&!v.onIce&&v.y>4&&v.hp===100,JSON.stringify(v))
  let lead=floe.z
- while(lead<720&&(bearingIce(chart,floe.x,lead)||bearingIce(chart,floe.x,lead+20)))lead++
- assert(lead<720)
+ while(lead<2740&&(bearingIce(chart,floe.x,lead)||bearingIce(chart,floe.x,lead+20)))lead++
+ assert(lead<2740)
  Object.assign(v,{...floe,z:lead+2,air:false,v:7,vy:0,pitch:0,onIce:true})
  me.again().go({go:.5},20)
  assert.equal(me.back,null)

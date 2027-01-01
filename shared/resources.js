@@ -26,7 +26,7 @@ export const veins=[
 // itself is abundant, including the outcrops within a short walk of Still Water.
 export const outcrops=[
  {id:'southbay',name:'South Bay Bluffs',k:'ore',x:25620,z:12860},
- {id:'west',name:'Still Water Hills',k:'ore',x:-23802,z:-145}
+ {id:'west',name:'Still Water Hills',k:'ore',x:-34402,z:5082}
 ]
 export const stands=[
  {id:'south',name:'South River',k:'maple',x:28020,z:14510},

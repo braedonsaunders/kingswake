@@ -1,4 +1,5 @@
-import {sale,castOff} from './castOff.mjs'
+import {testLake} from './harness.mjs'
+import {atPier,castOff} from './castOff.mjs'
 // Measure actual completed WebGPU work separately from the browser's
 // presentation rate. Compare the same page before and after joining.
 import {skipOpening} from './skipOpening.mjs'
@@ -6,6 +7,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const errors=[]
 const browser=await chromium.launch({headless:true,channel:'chrome'})
+const {url,close}=await testLake(browser,'Paceyard','Pacesail')
 try{
  const page=await browser.newPage({viewport:{width:+process.env.WIDTH||1440,height:+process.env.HEIGHT||860}})
  page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;errors.push(e.message);console.log(e.stack.slice(0,350))})
@@ -27,15 +29,15 @@ try{
       function frame(ms){if(window.measurement){requestAnimationFrame(frame);last=ms;return}`)
   await r.fulfill({response:res,body})
  })
- await page.goto(process.env.URL||'http://127.0.0.1:4181/')
+ await page.goto(url)
  for(const where of (process.env.AREA||'land,yard').split(',')){
   await page.evaluate(quality=>{localStorage.kwOptions=JSON.stringify({quality,mute:true})},process.env.QUALITY||'balanced')
   await page.context().clearCookies();await page.evaluate(()=>delete localStorage.kwName);await page.reload();await page.waitForSelector('#who')
-  await page.fill('#name','Pace'+Date.now()%1e6);await page.fill('#pass','red canoe')
+  await page.fill('#name','Pace'+where);await page.fill('#pass','red canoe')
   const loading=Date.now()
   await page.click('#start-btn')
   await page.waitForFunction(()=>window.render_game_to_text&&['nav','play'].includes(JSON.parse(window.render_game_to_text()).mode),null,{timeout:40000})
-  if(where==='land')await skipOpening(page);else await sale(page,true)
+  if(where==='land')await skipOpening(page);else await atPier(page,true)
   if(where==='sail'){
    await page.click('[data-nav="depart"]');await castOff(page)
    await page.keyboard.press('w')
@@ -79,4 +81,4 @@ try{
   console.log(result)
  }
  assert.deepEqual(errors,[])
-}finally{await browser.close()}
+}finally{await close()}

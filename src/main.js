@@ -429,7 +429,7 @@ function unveil(ms){
   if(ws?.readyState===1){delete sessionStorage.kwTries;delete sessionStorage.kwLost}
   sliceUploads(true);setCurtain(false);preloadDeferred()
   const pos=g.walker||g.p?.travel||g.p?.ship
-  if(pos&&ocean?.chart?.streamAround)ocean.chart.streamAround(pos.x??-22152,pos.z??-445)
+  if(pos?.x!=null&&pos.z!=null)ocean?.chart?.streamAround?.(pos.x,pos.z)
   g.hush.wake();landed?.();landed=null
  },420)
 }

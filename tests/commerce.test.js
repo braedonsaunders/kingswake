@@ -262,7 +262,7 @@ test('workers tap living maples, salt fish, reap grain and make tools from spare
  const world=new World(),{w}=world,v=w.province,p=world.add('ash','Ash'),other=world.add('elm','Elm')
  const build=(kind,i,j)=>{
   // A dry bench with a walk to the sugar bush and room for the fishery.
-  const x=-21160+i,z=-332+j,b={kind,x,z,r:0,y:world.atlas.height(x,z),id:++w.serial,owner:p.id,done:true,paid:{},cost:{},count:1,total:1}
+  const x=-21166+i,z=-330+j,b={kind,x,z,r:0,y:world.atlas.height(x,z),id:++w.serial,owner:p.id,done:true,paid:{},cost:{},count:1,total:1}
   v.builds.push(b);return b
  }
  w.time=2340
@@ -278,7 +278,7 @@ test('workers tap living maples, salt fish, reap grain and make tools from spare
   make(p,b,k);assert.equal(b.makes,k)
   make(p,b,'cloth');assert.equal(b.makes,k)
  }
- let i=60,j=0;for(let k=0;k<4000&&soilAt(world.atlas,-21160+i,-332+j).yield>=.9;k++){i=(40+k*.1)*Math.cos(k*2.4);j=(40+k*.1)*Math.sin(k*2.4)}
+ let i=60,j=0;for(let k=0;k<4000&&soilAt(world.atlas,-21166+i,-330+j).yield>=.9;k++){i=(40+k*.1)*Math.cos(k*2.4);j=(40+k*.1)*Math.sin(k*2.4)}
  const poor=build('garden',i,j)
  make(p,poor,'grain');assert.equal(poor.makes,undefined)
  for(let i=0;i<13800;i++){w.time=Math.round((w.time+.1)*10)/10;tickHolds(world)}

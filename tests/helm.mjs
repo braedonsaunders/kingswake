@@ -1,5 +1,6 @@
+import {testLake} from './harness.mjs'
 import {loadAtlas} from '../server/atlas.js'
-import {sale,castOff} from './castOff.mjs'
+import {atPier,castOff} from './castOff.mjs'
 // Chrome against a disposable lake only. Covers real multi-button chords,
 // camera inputs, fullscreen, pausing and stow on a round trip through town.
 import {chromium} from 'playwright'
@@ -8,6 +9,7 @@ import assert from 'node:assert/strict'
 const out=process.env.OUT
 if(out)mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',headless:true})
+const {url,close}=await testLake(browser,'Marin')
 try{
  const page=await browser.newPage({viewport:{width:1440,height:810}})
  const errors=[]
@@ -28,7 +30,7 @@ try{
  }
  const key=k=>page.keyboard.press(k),mouse=page.mouse
  const full=()=>page.evaluate(()=>!!document.fullscreenElement)
- await page.goto(process.env.URL||'http://127.0.0.1:4181/')
+ await page.goto(url)
  await page.click('#front [data-do="fullscreen"]')
  await page.waitForFunction(()=>document.fullscreenElement!=null)
  await key('Alt+Enter')
@@ -36,7 +38,7 @@ try{
  await page.fill('#pass','red canoe')
 
  await page.fill('#name','Marin')
- await page.click('#start-btn');await sale(page,true)
+ await page.click('#start-btn');await atPier(page,true)
  await wait(o=>o.nav?.page==='yard')
  await page.waitForTimeout(850)
  await snap('yard')
@@ -148,5 +150,5 @@ try{
  assert.deepEqual(errors,[])
  console.log('PASS empty hands, equipment, orbit, deliberate aim and fire, release, tracking, menus, pause, fullscreen')
 }finally{
- await browser.close()
+ await close()
 }

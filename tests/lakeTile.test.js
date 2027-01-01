@@ -26,9 +26,11 @@ const cache=join(root,'node_modules','.cache','kingswake-pack')
 test('tiled lake atlas matches monolithic server atlas bit-for-bit at every port and seam',()=>{
  const shoreRaw=gunzipSync(readFileSync(join(pub,'lake','shore.bin')))
  const landRaw=gunzipSync(readFileSync(join(pub,'lake','land.bin')))
+ // The Narrows laser survey arrives with its tile, including the shore at Lothalen.
+ const relief=gunzipSync(readFileSync(join(pub,'lake','narrows.bin')))
  const mono=decodeAtlas(
   shoreRaw.buffer.slice(shoreRaw.byteOffset,shoreRaw.byteOffset+shoreRaw.byteLength),
-  decodeCountry(landRaw.buffer.slice(landRaw.byteOffset,landRaw.byteOffset+landRaw.byteLength))
+  decodeCountry(landRaw.buffer.slice(landRaw.byteOffset,landRaw.byteOffset+landRaw.byteLength),null,relief.buffer.slice(relief.byteOffset,relief.byteOffset+relief.byteLength))
  )
 
  const files=buildLakeSplit(pub,cache)
@@ -137,7 +139,7 @@ test('the laser shore lands with its crowns and keeps its navigable channel',asy
   return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
  }
  const server=loadAtlas(),client=decodeTiledAtlas(buffer('base'))
- const x=-30818.5,z=2514.5
+ const x=-31384.5,z=3044
  assert.equal(client.surveyAt(x,z),0)
  const stamp=client.country.stamp,tile=buffer('t_1_2')
  const seating=client.tileSteps(tile)
@@ -152,7 +154,7 @@ test('the laser shore lands with its crowns and keeps its navigable channel',asy
  assert.equal(client.country.stamp,stamp+1)
  assert.equal(client.surveyAt(x,z),1)
  assert.equal(client.surveyAt(x+2000,z),0)
- assert.equal(client.height(x,z),7.75)
+ assert.equal(client.height(x,z),7.15)
  assert.ok(client.heightBeforeSurvey(x,z)<4)
  assert.ok(client.country.crowns(x,z).trees.length>1000)
  assert.deepEqual(client.country.crowns(x,z).trees,server.country.crowns(x,z).trees)
@@ -160,10 +162,10 @@ test('the laser shore lands with its crowns and keeps its navigable channel',asy
  const a=new Uint8Array(4),b=new Uint8Array(4)
  dressPoint(a,b,0,x,z,client.height(x,z),land)
  assert.ok(a[3]>220&&b[3]<30)
- for(const [u,v] of [[-31029,2604]]){
+ for(const [u,v] of [[-31055,2604]]){
   assert.equal(client.height(u,v),server.heightBeforeSurvey(u,v))
  }
- assert.ok(client.height(-31029,2604)<=-3.7)
+ assert.ok(client.height(-31055,2604)<=-3.7)
  await surveySheets(Object.assign(client,{ensureAt:async()=>{},prefetchNear:()=>{}}),x,z,async name=>{
   const b=gunzipSync(readFileSync(join(pub,'lake',name)))
   return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)

@@ -27,7 +27,7 @@ import {pad} from './pad.js'
 import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
-import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
+import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
@@ -1081,7 +1081,7 @@ export function mapTools(chart){
  }
  function route(s,p){
   const path=plot(chart,s,p)
-  return path.length&&path.length<=48?path:[]
+  return path.length&&path.length<=maxWaypoints?path:[]
  }
  // How near the pointer has to be to a thing to mean it.
  function hand(){return 17*grow}

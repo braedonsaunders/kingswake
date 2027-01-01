@@ -85,7 +85,7 @@ test('a named town speaker outranks a passer and a departed source no longer ans
  g.towns={near:()=>[{who:actor,x:0,y:0,z:-2}]}
  api.contact=(id,role)=>opened=id==='west'&&role==='local'
  const off=api.register({near(q,r,visit){visit({at:{x:0,y:0,z:-1},id:47,kind:'docker'})}})
- let opened=false
+ let opened
  api.offer(here).go()
  assert.ok(opened)
  actor.down=true

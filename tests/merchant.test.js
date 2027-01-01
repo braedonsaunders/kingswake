@@ -11,7 +11,7 @@ for(const k of ['trader','barge'])test(k+' can be boarded once and raises the lo
  const o=laneBoats(w.atlas).find(o=>o.k===k&&!whereAt(o,640).pier&&((q)=>w.atlas.height(q.x,q.z)<-6)(whereAt(o,640)))
  const q=whereAt(o,640),action=(p,op,data)=>w.action(p,{type:'navy',op,id:o.id,...data})
  for(const player of [p,r]){
-  player.travel=player.first=null;player.atYard=false
+  player.travel=null;player.atYard=false
   Object.assign(player.ship,offset(q,21,0),{active:true,anchor:true,ambush:1e8,grace:1e8})
  }
  const s=p.ship

@@ -1,5 +1,5 @@
 import {valley} from './mattawa.js'
-import {ports} from './harbors.js'
+import {ports as towns} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade,bridges} from './roads.js'
@@ -39,8 +39,8 @@ function lonlat(x,z){
 // Precompute short strips of coast segments. A contour winding test is
 // only needed in the cells next to a shoreline. The coarse field handles
 // open water and distant terrain, with every island ring retained up close.
-export function decodeAtlas(buffer,country=null,tiled=null){
- return finish(readAtlas(buffer,country,tiled))
+export function decodeAtlas(buffer,country=null,tiled=null,ports=towns){
+ return finish(readAtlas(buffer,country,tiled,ports))
 }
 
 function finish(parts){
@@ -49,7 +49,7 @@ function finish(parts){
  return step.value
 }
 
-function* readAtlas(buffer,country,tiled){
+function* readAtlas(buffer,country,tiled,ports=towns){
  const [version,nx,nz,step,n]=new Uint32Array(buffer,0,5)
  if(version!==1||nx!==5120||nz!==2304||step!==20||n<1038||n>4000)throw Error('Unrecognized shore survey')
  const hx=nx*step/2,hz=nz*step/2
@@ -245,9 +245,6 @@ function* readAtlas(buffer,country,tiled){
  }
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
  country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
- // The Sturgeon approach fills fan out from the bridge ends. Their
- // engineered slope must meet the same bed the road was graded on.
- const abutments=bridges.filter(b=>b.road===52&&b.long>50).flatMap(b=>[b.p[0],b.p.at(-1)])
  const original=country?(x,z)=>country.shape(x,z,height(x,z),undefined,measuredAt(x,z)):height
  const surveyAt=(x,z)=>country?.crowns(x,z)?1:0
  // What lay here before the shore survey, and before the inland one. Roads
@@ -398,13 +395,7 @@ function* readAtlas(buffer,country,tiled){
   // point across the waterline. Keep actual pond and creek beds.
   const inland=tile.cells&&d<8&&near>0?1-d/8:0
   let weight=extent*country.wild(x,z)*Math.max(inland,Math.min(1,near/8))
-  if(tile.cells){
-   weight*=surveyed(x,z)
-   for(const [u,,v] of abutments)if(Math.abs(x-u)<36&&Math.abs(z-v)<36){
-    const t=Math.min(1,Math.max(0,(Math.hypot(x-u,z-v)-21)/15))
-    weight*=t*t*(3-2*t)
-   }
-  }
+  if(tile.cells)weight*=surveyed(x,z)
   // A landing or a wilderness stop may extend beyond the clearing.
   // Keep its grade, including the walk from the water.
   if(tile.cells)for(const s of bankSites(x,z)){

@@ -10,8 +10,10 @@ process.env.VITE_DIAG='1'
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 const {voyage,wait}=await import('../tests/harness.mjs')
+import {ports} from '../shared/harbors.js'
 import {district} from '../shared/streets.js'
 import {siteById} from '../shared/sites.js'
+import {journeys,station} from '../shared/wayfarers.js'
 import {roadLines} from '../shared/roads.js'
 import {ahead,vehicle,wrap} from '../shared/transport.js'
 import {byRoad} from '../shared/marches.js'
@@ -22,13 +24,13 @@ const [W,H]=(process.env.SIZE||'1600x900').split('x').map(Number)
 const SECS=+(process.env.SECS||20)
 const CPU=+(process.env.CPU||4)
 const QUALITY=process.env.QUALITY||'balanced'
-const VILLAGE=process.env.VILLAGE||'riviere-aux-joncs'
+const VILLAGE=process.env.VILLAGE||'shanty-bay'
 const SAVE=process.env.SAVE
 const NATIVE=process.env.NATIVE==='1'
 const HEADED=process.env.HEADED==='1'
 const SNAP_DIR=process.env.SNAP_DIR?resolve(process.env.SNAP_DIR):null
 const OUT_JSON=process.env.OUT_JSON?resolve(process.env.OUT_JSON):null
-const ALL=['west-market','sail-harbour','deep-forest','village','car-road','fly-low','fight','own-town']
+const ALL=['west-market','sail-harbour','deep-forest','village','buggy-road','fly-low','fight','own-town']
 const WANT=(process.env.TRIPS?process.env.TRIPS.split(',').map(s=>s.trim()).filter(Boolean):ALL)
 
 if(SNAP_DIR)mkdirSync(SNAP_DIR,{recursive:true})
@@ -299,9 +301,10 @@ async function stopRec(page){
  })
 }
 
-const westCairn=roadLines.find(r=>r[0]==='west'&&r[1]==='cairn')
+const flyFrom=ports.find(p=>p.id==='west')
+const westElm=roadLines.find(r=>r[0]==='west'&&r[1]==='elm')
 const roadPts=[]
-if(westCairn){for(let i=0;i<westCairn[3].length;i+=2)roadPts.push([westCairn[3][i],westCairn[3][i+1]])}
+if(westElm){for(let i=0;i<westElm[3].length;i+=2)roadPts.push([westElm[3][i],westElm[3][i+1]])}
 
 const trips={
  'west-market':{
@@ -377,7 +380,9 @@ const trips={
    const s=siteById.get('settle.'+VILLAGE)||siteById.get(VILLAGE)||[...siteById.values()].find(o=>o.settle?.id===VILLAGE)
    if(!s)throw Error('Unknown village: '+VILLAGE)
    const g=s.settle.paths?.[0]||[0,20,0,30]
-   at(s.id,(g[0]+g[2])/2,(g[1]+g[3])/2,undefined,Math.atan2(g[0]-g[2],g[3]-g[1])-s.yaw)
+   // Walk towards the houses, whichever end of the path is the landing.
+   const dir=Math.hypot(g[0],g[1])>Math.hypot(g[2],g[3])?1:-1
+   at(s.id,(g[0]+g[2])/2,(g[1]+g[3])/2,undefined,Math.atan2(dir*(g[2]-g[0]),dir*(g[1]-g[3]))-s.yaw)
    p.travel.pitch=-.04
   },
   async run(v,secs){
@@ -396,12 +401,12 @@ const trips={
    }finally{await page.keyboard.up('KeyW')}
   }
  },
- 'car-road':{
-  label:'Road by car at full speed',
-  setup({world,p,w,ashore},kind='car'){
+ 'buggy-road':{
+  label:'Road by buggy at full speed',
+  setup({world,p,w,ashore},kind='buggy'){
    w.time=660;p.shipless=false;p.gold=200;p.ship.active=false;p.district=''
-   const q={x:-22005.4,z:-889.6,yaw:.461,side:1}
-   const {x,z}=ahead(q,0,-q.side*1.7)
+   const q=station(journeys.find(j=>roadLines[j.road]===westElm),420,0)
+   const {x,z}=ahead(q,0,-1.7)
    w.province.vehicles={[++w.serial]:vehicle(w.serial,kind,p.id,{...q,y:world.atlas.height(q.x,q.z)})}
    ashore(x,z,world.atlas.height(x,z),Math.atan2(q.x-x,z-q.z))
   },
@@ -460,27 +465,29 @@ const trips={
   label:'Flying low',
   setup({world,p,w,ashore}){
    w.time=660;p.shipless=false;p.ship.active=false;p.district=''
-   ashore(-22200,-600,world.atlas.height(-22200,-600),1.4)
+   const {landX:x,landZ:z}=flyFrom
+   ashore(x,z,world.atlas.height(x,z),1.4)
   },
   async prepare(v){
    await v.page.evaluate(()=>window.kw.soar.start())
    await v.until(s=>s.soar,8000)
    await v.page.evaluate(()=>{
     const b=window.kw.soar.body
-    b.x=-22200;b.z=-600;b.y=42;b.yaw=1.45;b.pitch=-.18
+    b.y=42;b.yaw=1.45;b.pitch=-.18
    })
    await wait(500)
   },
   async run(v,secs){
    const {page}=v
    await page.evaluate(()=>{
+    const {x,z}=window.kw.soar.body
     let t0=0
     window.__tripStep=ts=>{
      if(!t0)t0=ts
      const s=(ts-t0)/1000,b=window.kw?.soar?.body,ch=window.kw?.shore
      if(!b)return
-     b.x=-22200+s*55
-     b.z=-600-s*12+Math.sin(s*.4)*40
+     b.x=x+s*55
+     b.z=z-s*12+Math.sin(s*.4)*40
      const g=ch?Math.max(0,ch.height(b.x,b.z)):0
      b.y=g+32
      b.yaw=1.35+Math.cos(s*.4)*.12
@@ -578,7 +585,7 @@ const trips={
 }
 
 // Keep the eight standard runs comparable. The same road also has a riding check.
-trips['horse-road']={...trips['car-road'],label:'Road on horseback',setup:ctx=>trips['car-road'].setup(ctx,'horse')}
+trips['horse-road']={...trips['buggy-road'],label:'Road on horseback',setup:ctx=>trips['buggy-road'].setup(ctx,'horse')}
 
 async function runTrip(id){
  const t=trips[id]

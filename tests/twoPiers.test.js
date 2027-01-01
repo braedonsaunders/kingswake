@@ -31,14 +31,14 @@ test('two Daybreaks can be bought, boarded and cast off without sharing a slip',
   assert(p.ship.active&&!p.ship.pilotage)
  }
 })
-test('a complete passage to Sylhaven leaves the spare hull in its rented mooring',()=>{
+test('a complete passage to Lothalen leaves the spare hull in its rented mooring',()=>{
  const w=new World(),p=w.add('1','Oar'),s=p.ship
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
  go(w,p,'refit',{design:{name:'Dancer',hull:'trader',fit:s.fit}})
  const spare=p.ships[0],start={...spare}
  assert(spare.rented&&spare.waiting)
  spare.goods.fish=19
- const target=w.atlas.ports.find(o=>o.id==='oak')
+ const target=w.atlas.ports.find(o=>o.id==='bell')
  helm(p);go(w,p,'cast')
  assert(s.pilotage)
  for(let i=0;i<500&&s.pilotage;i++)tick(w)
@@ -51,7 +51,7 @@ test('a complete passage to Sylhaven leaves the spare hull in its rented mooring
  go(w,p,'dock')
  assert(s.pilotage)
  for(let i=0;i<500&&s.pilotage;i++)tick(w)
- assert(!s.active&&s.port==='oak')
+ assert(!s.active&&s.port==='bell')
  assert.equal(range(spare,start),0)
  const next=new World(JSON.parse(JSON.stringify(w.save()))),other=next.add('1','Oar').ships[0]
  assert.equal(other.goods.fish,19)

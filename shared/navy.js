@@ -335,14 +335,18 @@ export function channel(chart,a,b,need,step=1.5){
  }
  return true
 }
+// Long West Arm passages can have over a hundred soundings on the
+// bends alone. The chart and the helm must accept the same courses.
+export const maxWaypoints=160
 export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  const need=draught(h)
  if(!chart.water(end.x,end.z)||!channel(chart,start,start,need)||!channel(chart,end,end,need))return []
  const west=end.x<start.x&&end.x<-28000
  for(const reverse of [west,!west]){
   const a=reverse?end:start,b=reverse?start:end
-  // The lanes at the far end of the West Arm are narrower than a wide stride.
-  for(const hop of Math.min(start.x,end.x)<-28000?[120,60,30]:[120,60]){
+  // A shoal can close both a 60 m grid and its half steps. Offset the
+  // soundings on a final pass through the narrows.
+  for(const hop of Math.min(start.x,end.x)<-28000?[120,60,30,45]:[120,60]){
    let path=search(chart,a,b,hop,need,false)
    if(!path.length)continue
    if(!path.every((q,i)=>channel(chart,path[i-1]||a,q,need))){
@@ -395,7 +399,7 @@ function search(chart,start,end,hop,need,fine){
   return top
  }
  offer({x:start.x,z:start.z,u:0,v:0,key:0,g:0,f:0})
- const most=hop===30?60000:18000
+ const most=hop<=45?60000:18000
  while(open.length&&done.size<most){
   const q=take()
   if(done.has(q.key))continue

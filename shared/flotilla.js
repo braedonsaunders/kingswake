@@ -143,6 +143,12 @@ export function passage(chart,s,to,time,around={}){
   const y=chart.height(x,z)
   if(y>=0)return y
   const q={x,z,yaw:0},pad=min(h.L*.5,range(q,start)*.4,range(q,goal)*.4)
+  // After a grounding check both sides of the keel on the second chart.
+  // Ease the margin at each end where the pier pilot takes over.
+  if(pad>h.B){
+   const d=h.B*.6
+   if(chart.height(x+d,z)>-.6||chart.height(x-d,z)>-.6||chart.height(x,z+d)>-.6||chart.height(x,z-d)>-.6)return 0
+  }
   return survey(q,pad)?y:0
  }})
 }

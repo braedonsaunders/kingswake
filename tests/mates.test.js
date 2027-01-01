@@ -16,8 +16,8 @@ import {startPlace} from '../shared/start.js'
 const atHome=p=>Math.hypot(p.travel.x-placeById(startPlace).x,p.travel.z-placeById(startPlace).z)<60
 const crew=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
- a.shipless=false;b.shipless=false
- const land=(p,id)=>{Object.assign(p.ship,{port:id,active:false,x:port(id).x,z:port(id).z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:id})}
+ a.shipless=b.shipless=false
+ const land=(p,id)=>{if(!p.ship.known.includes(id))p.ship.known.push(id);Object.assign(p.ship,{port:id,active:false,x:port(id).x,z:port(id).z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:id})}
  const nav=(p,op,more={})=>{world.action(p,{type:'navy',op,rev:p.ship.rev,...more});settle(world,p.ship)}
  const out=(p,id)=>{helm(p);nav(p,'depart',{port:id});p.ship.grace=1e9;p.ship.ambush=1e9}
  const ticks=n=>{for(let i=0;i<n;i++)world.tick()}
@@ -25,13 +25,13 @@ const crew=()=>{
  return {world,a,b,said,port,land,nav,out,ticks,join}
 }
 test('a friend signs on in port, and is taken along when she casts off',()=>{
- const {a,b,land,join,out,said,ticks,port}=crew();land(a,'west');land(b,'west')
+ const {a,b,land,join,out,said,ticks,port}=crew();land(a,'elm');land(b,'elm')
  const own=b.ship
  assert.equal(join(b,a),undefined);assert.equal(b.ship,a.ship);assert.equal(b.own,own);assert.ok(b.travel)
- said.length=0;out(a,'west')
+ said.length=0;out(a,'elm')
  assert.equal(said.find(m=>m.type==='rejoin'&&m.only===b.id).where,'sea')
- assert.ok(aboard(b)&&b.ship.active&&!own.active);assert.equal(own.port,'west')
- ticks(30);assert.ok(a.ship.speed>0);assert.ok(Math.hypot(a.ship.x-port('west').x,a.ship.z-port('west').z)>3)
+ assert.ok(aboard(b)&&b.ship.active&&!own.active);assert.equal(own.port,'elm')
+ ticks(30);assert.ok(a.ship.speed>0);assert.ok(Math.hypot(a.ship.x-port('elm').x,a.ship.z-port('elm').z)>3)
 })
 test('casting off and tying up leave the other sailor in the cabin or hold',()=>{
  const {world,a,b,land,join,out,nav,port}=crew()
@@ -57,7 +57,7 @@ test('casting off and tying up leave the other sailor in the cabin or hold',()=>
  }
 })
 test('one steers, the other shoots, and the wheel is asked for and handed over',()=>{
- const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm')
+ const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'elm');out(a,'elm');land(b,'ash')
  assert.equal(join(b,a).where,'sea');ticks(20)
  const s=a.ship;nav(b,'canvas',{sail:0});assert.equal(s.sail,2);nav(b,'helm',{helm:1,oars:0});ticks(3);assert.ok(Math.abs(s.rudder)<.02)
  nav(b,'fire',{bank:'left'});assert.ok(s.ready.left>world.w.time)
@@ -133,7 +133,7 @@ test('a lake that stops halfway gives everybody their own ship back',()=>{
  p.gold+=5;assert.equal(again.people['a'.repeat(64)].gold,a.gold);assert.equal(p.gold,b.gold+5)
 })
 test('flying off, or setting down elsewhere, does not take the ship from under a friend',()=>{
- const {world,a,b,land,join,out,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a);ticks(60)
+ const {world,a,b,land,join,out,ticks}=crew();land(a,'elm');out(a,'elm');land(b,'ash');join(b,a);ticks(60)
  const s=a.ship,go=(p,op,more)=>world.action(p,{type:'soar',op,...more})
  go(b,'up');assert.ok(s.sail);go(b,'land',{x:-18390,z:2271,yaw:0});assert.ok(b.travel&&s.active&&s.sail)
  world.rejoined?.clear();world.action(b,{type:'rejoin',id:a.id});assert.ok(aboard(b)&&b.ship===s)

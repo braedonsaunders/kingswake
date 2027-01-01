@@ -83,12 +83,12 @@ test('the meadow above the reeds continues into pockets of soil on the rocky ban
 })
 
 test('low shrubs take root in a joint and leave the adjacent polished rock bare',()=>{
- const chart=loadAtlas(),c=chart.country,z=2623
+ const chart=loadAtlas(),c=chart.country,z=3095
  const bush=x=>undergrowth(c,x,z,chart.height(x,z),true,.1,.7,.42)
- assert.ok(bush(-30861.5))
+ assert.ok(bush(-31379.5))
  assert.equal(herbNames[plant.kind],'juniper')
  assert.ok(plant.high<.55)
- assert.ok(!bush(-30862.5)&&!bush(-30860.5))
+ assert.ok(!bush(-31380.5)&&!bush(-31378.5))
 })
 
 test('the shrubs by both landings vary in height and leave open ground',()=>{
@@ -200,12 +200,12 @@ test('a puddle fades up the slope before it reaches the rim',()=>{
  g.dispose()
 })
 
-test('the highway at the lime works has a packed centre and two graded shoulders',()=>{
+test('the cart road out of Still Water has a packed centre and two graded shoulders',()=>{
  loadAtlas()
  const r=roadMap()
- r.update(-26152,-6504)
+ r.update(-34149,4669)
  const map=r.uniforms.roadbed.value,{data,width}=map.image
- // Walk north to south across the highway, away from the entrance.
+ // Walk north to south across a straight run by the lake.
  const levels=[]
  for(let i=-18;i<=18;i++)levels.push(data[((width/2+i)*width+width/2)*2])
  const slope=a=>a.filter(t=>t>0&&t<255).length

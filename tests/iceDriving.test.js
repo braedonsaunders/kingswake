@@ -10,10 +10,10 @@ test('a roadster reaching a jagged shipping channel stops without a sideways kic
  const world=new World(),w=world.w
  w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(world)
  const c=country(world.atlas,w.province)
- for(let x=-21780;x<-21730;x+=3){
-  let z=400
-  while(z<900&&bearingIce(world.atlas,x,z))z+=.25
-  assert.ok(z<900)
+ for(let x=-32834;x<-32784;x+=3){
+  let z=2490
+  while(z<2800&&bearingIce(world.atlas,x,z))z+=.25
+  assert.ok(z<2800)
   const s=park(c,{x,z:z-8,y:iceHeight,yaw:Math.PI,kind:'car',v:13})
   let hit=false
   for(let i=0;i<90;i++){

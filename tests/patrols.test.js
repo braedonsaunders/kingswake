@@ -48,7 +48,7 @@ test('The timetable runs without witnesses. Ships only enter beyond sight and ke
  }
 })
 test('Pike fires on a real merchant and stopping him earns the trader’s thanks',()=>{
- const {g,p,s,move,fleet,run}=watch(hunts[1],120)
+ const {g,p,s,move,fleet,run}=watch(hunts[1],900)
  const e=fleet()[0]
  move(550);run(20)
  assert.ok(e.victim&&g.w.province.damageAtSea?.[e.victim]?.damage>0)

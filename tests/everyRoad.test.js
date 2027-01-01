@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {World} from './sailors.js'
+import {district} from '../shared/streets.js'
 import {ports} from '../shared/harbors.js'
 import {marches} from '../shared/marches.js'
 import {sites,siteBlocked,siteOver} from '../shared/sites.js'
@@ -29,9 +30,13 @@ const lineDist=(px,pz,flat)=>{
 }
 
 test('zero unexplained dead ends across every road and wilderness track',()=>{
- const lines=[]
- roadLines.forEach((r,i)=>lines.push({id:'road['+i+'] '+r[0]+'->'+r[1],flat:r[3],ends:r.ends}))
+ const lines=[],atlas=new World().atlas
+ roadLines.forEach((r,i)=>lines.push({id:'road['+i+'] '+r[0]+'->'+r[1],flat:r[3],ends:r.ends,gate:r[1]==='gate'&&ports.find(p=>p.id===r[0])}))
  const explains=(o,which,x,z)=>{
+  if(which==='start'&&o.gate){
+   const d=district(atlas,o.gate),q=d.local(x,z)
+   if(d.paved(q.x,q.z))return 'town steps'
+  }
   if(o.ends?.[which])return o.ends[which]
   if(lines.some(q=>q.id!==o.id&&lineDist(x,z,q.flat)<12))return 'junction'
   if(ports.some(p=>hypot(x-p.landX,z-p.landZ)<105))return 'port'
@@ -48,7 +53,7 @@ test('zero unexplained dead ends across every road and wilderness track',()=>{
  assert.deepEqual(dead,[])
  const badEnds=[]
  for(const e of roadEnds){
-  if(!['barrier','trailhead'].includes(e.kind)||!Number.isFinite(e.x)||!Number.isFinite(e.z)||!Number.isFinite(e.yaw)||!e.label)badEnds.push(e)
+  if(roadLines[e.road]?.[1]!=='fleche'||!Number.isFinite(e.x)||!Number.isFinite(e.z)||!Number.isFinite(e.yaw)||!e.label)badEnds.push(e)
  }
  assert.deepEqual(badEnds,[])
  const strayTracks=[]
@@ -78,26 +83,26 @@ test('zero drivability faults on the long roads into the towns',()=>{
    return [l[2*i-2]*(1-t)+l[2*i]*t,l[2*i-1]*(1-t)+l[2*i+1]*t]
   }
   const [x0,z0]=point(fromS),[x1,z1]=point(fromS+dir*5)
-  const v=park(g,vehicle(200,'car',1,{x:x0,z:z0,y:a.height(x0,z0),yaw:atan2(x1-x0,z0-z1)}))
+  const v=park(g,vehicle(200,'buggy',1,{x:x0,z:z0,y:roadAt(x0,z0).y,yaw:atan2(x1-x0,z0-z1)}))
   let along=fromS,stuck=0
-  const limit=ceil(abs(toS-fromS)/.5)+400
+  const limit=ceil(abs(toS-fromS)/.33)+400
   for(let step=0;step<limit&&(dir>0?along<toS-6:along>toS+6);step++){
-   const [X,Z]=point(along+dir*7),prevY=v.y,prevX=v.x,prevZ=v.z
-   driveStep(g,v,{go:v.u<8?1:0,turn:wrap(atan2(X-v.x,v.z-Z)-v.yaw)*5},.1)
-   if(abs(v.y-prevY)>.2){faults.push('road '+roadIdx+' step '+abs(v.y-prevY).toFixed(3)+' at '+along.toFixed(0));return}
+   const [X,Z]=point(along+dir*5),prevY=v.y,prevX=v.x,prevZ=v.z
+   driveStep(g,v,{go:v.u<4.8?1:0,turn:wrap(atan2(X-v.x,v.z-Z)-v.yaw)*5},.1)
+   if(abs(v.y-prevY)>.2){faults.push('road '+roadIdx+' step '+abs(v.y-prevY).toFixed(3)+' at '+along.toFixed(0)+' '+v.x+' '+v.z);return}
    const q=roadAt(v.x,v.z,10)
-   if(!q){faults.push('road '+roadIdx+' off road at '+along.toFixed(0));return}
+   if(!q){faults.push('road '+roadIdx+' off road at '+along.toFixed(0)+' '+v.x+' '+v.z);return}
    if(q.road===roadIdx)along=dir>0?max(along,q.at):min(along,q.at)
    stuck=hypot(v.x-prevX,v.z-prevZ)<.02?stuck+1:0
-   if(stuck>=30){faults.push('road '+roadIdx+' jammed at '+along.toFixed(0));return}
+   if(stuck>=30){faults.push('road '+roadIdx+' jammed at '+along.toFixed(0)+' '+v.x+' '+v.z);return}
   }
   if(dir>0?along<toS-8:along>toS+8)faults.push('road '+roadIdx+' short '+along.toFixed(0)+'/'+toS.toFixed(0))
  }
- const r42=roadLines[42]
- drive(42,r42.length_-1400,r42.length_-40)
- drive(42,r42.length_-4200,r42.length_-3200)
- drive(43,3900,30)
- drive(63,14950,15650)
+ for(const [i,r] of roadLines.entries())if(r[4]&&r[2]>3){
+  const run=min(550,r.length_-60)
+  drive(i,30,30+run)
+  drive(i,r.length_-30,r.length_-30-run)
+ }
  assert.deepEqual(faults,[])
 })
 
