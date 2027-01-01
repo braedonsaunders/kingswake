@@ -27,7 +27,7 @@ export function reaction(e,from,at,n,move,now,shot=false){
 
 export function recoil(e,hit,now){
  e.wound=hit
- if(!hit.hard)return
+ if(!hit.hard||e.den&&!e.index)return
  const courage=e.kind==='captain'||e.boss||e.officer||abs(e.id)%3===1
  const pause=hit.grave?(courage?1.85:2.35):hit.part==='head'?.95:.62
  e.wind=e.follow=e.walk=0;e.block=e.guard=false

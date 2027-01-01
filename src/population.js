@@ -49,7 +49,7 @@ export function population(throng){
     if(!q){
      const r=seeded(p.seed),kind=present(p.as,women.has(p.as))
      if(p.packet){r();r()}else if(c.deck)r()
-     const look=p.name?likeness(p.name,kind,p.dye,p.family):{...outfit(p.as,r),...p.look}
+     const look=p.name?likeness(p.name,kind,p.dye,p.family,p.people):{...outfit(p.as,r,p.people),...p.look}
      if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
      if(p.role==='speech'){look.style=1;look.second=0x63352e}
      const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)

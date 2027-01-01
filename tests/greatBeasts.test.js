@@ -1,0 +1,128 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {hitAnimal} from '../server/hunt.js'
+import {dens,awake} from '../shared/greatBeasts.js'
+import {stepTarget,readJob} from '../shared/jobs.js'
+
+function hunters(kind='redthroat',count=2,time=1300){
+ const log=[],world=new World(null,m=>log.push(m)),{w,marches:game}=world
+ w.time=time
+ const den=dens[kind],id='den:'+kind+'/0'
+ function add(k,i=0){
+  const p=world.add(k,k),x=den.x+i*1.8,z=den.z+6
+  p.tool='sword'
+  p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}
+  return p
+ }
+ const team=Array.from({length:count},(_,i)=>add('hunter'+i,i))
+ const tick=(n=1)=>{while(n-->0)world.tick()}
+ tick()
+ const beast=()=>w.province.tracks[id]
+ return {world,team,game,w,log,tick,add,den,beast,e:beast()}
+}
+
+test('the pack comes at dusk, waits out fire and gives up the chase outside the wood',()=>{
+ const {w,den,team:[p],game,tick,beast}=hunters('redthroat',1,640)
+ assert.ok(!beast())
+ w.time=1300;p.tool='lantern';tick(38)
+ const e=beast(),pack=Object.values(game.hunt.animals).filter(o=>o.den&&o.index)
+ assert.equal(pack.length,3)
+ assert.ok(pack.every(o=>!o.wind&&!o.swung))
+ assert.equal(e.target,p.id)
+ p.travel.z=den.z+den.r+4
+ tick(3)
+ assert.ok(!e.wind&&!e.target&&e.calmness===1)
+})
+
+test('a kill counts for both hunters including one down, even if they hear the story later',()=>{
+ const {world,game,w,team:[p,q],e,tick,add,beast}=hunters()
+ assert.ok(e.maxHp>dens.redthroat.quarry.hp)
+ const job='oak.stone'
+ p.jobs.open[job]={s:3,b:[],n:0}
+ const at=stepTarget(readJob(job,p.jobs),w.time,w,p.id)
+ assert.equal(at.x,e.x);assert.equal(at.z,e.z)
+ hitAnimal(game,e,q.travel,29)
+ q.down={until:w.time+20}
+ hitAnimal(game,e,p.travel,e.hp)
+ assert.deepEqual(q.gifts,p.gifts)
+ assert.ok(q.gifts.packscent)
+ tick()
+ assert.ok(p.jobs.done[job])
+ q.jobs.open[job]={s:3,b:[],n:0}
+ tick()
+ assert.ok(q.jobs.done[job])
+ tick(126)
+ assert.ok(!beast())
+ const late=add('late')
+ tick(6)
+ assert.ok(beast()?.hp)
+ assert.ok(!late.gifts?.packscent)
+ const lake=new World(JSON.parse(JSON.stringify(world.save())),()=>{})
+ assert.deepEqual(lake.add('hunter0','Hunter').gifts,p.gifts)
+})
+
+test('a company can win with ordinary blades and one tick of input latency',()=>{
+ const {world,game,team,e,tick,w,log}=hunters()
+ let stage=0
+ for(let i=0;e.hp&&i<380;i++){
+  const actions=[]
+  for(const p of team){
+   const q=p.travel
+   if(p.down||!q)continue
+   q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
+   const d=Math.hypot(e.x-q.x,q.z-e.z)
+   const guard=e.wind>w.time&&e.wind-w.time<.32&&e.target===p.id
+   actions.push(()=>{
+    p.guard=guard
+    if(!guard&&i%7===0&&d<2.85)world.action(p,{type:'combat',move:'attack'})
+   })
+  }
+  tick()
+  for(const act of actions)act()
+  stage=Math.max(e.stage,stage)
+ }
+ assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
+ assert.ok(stage>0)
+ assert.equal(e.hp,0)
+ assert.ok(team.every(p=>p.gifts.packscent))
+ assert.ok(game.w.bodies.some(b=>b.actor===e.id))
+})
+
+test('only earned gifts work, a held gift expires on lost input and a howl spends breath once',()=>{
+ const {world,team:[p],game,e,tick,w}=hunters()
+ const use=a=>world.action(p,{type:'blood',...a})
+ use({choose:'beastward'});assert.ok(!p.blood)
+ hitAnimal(game,e,p.travel,e.hp)
+ use({hold:true});tick(4)
+ assert.ok(awake(p,'packscent',w.time)&&p.breath<100)
+ tick(6)
+ assert.ok(!awake(p,'packscent',w.time))
+ p.stamina=30;use({howl:true})
+ const left=p.breath
+ assert.ok(left<70&&p.stamina>30)
+ use({howl:true});assert.equal(p.breath,left)
+ p.fed=w.time+60;tick(10);assert.ok(p.breath>left)
+})
+
+test('each tell leaves time to turn and parry after a delayed packet',()=>{
+ const {world,game,team:[p],tick,e,w,log,den}=hunters('redthroat',1)
+ for(const o of Object.values(game.hunt.animals))if(o.den&&o.index)o.flee=w.time+100
+ for(const [i,move] of den.moves.entries()){
+  const d=i?2:5
+  Object.assign(e,{x:den.x,z:den.z,yaw:Math.PI,beat:i-1,wait:0,next:0,open:0,stun:0,warn:0,swung:0,target:p.id})
+  const q=p.travel
+  Object.assign(q,{x:den.x,z:den.z+d,yaw:0,y:world.atlas.height(den.x,den.z+d)})
+  p.guard=false;p.stamina=100
+  for(let j=0;!e.wind&&j<20;j++)tick()
+  assert.equal(e.move,move)
+  assert.ok(e.wind-w.time>.61)
+  while(e.wind-w.time>.32)tick()
+  tick()
+  p.guard=true
+  const n=log.length
+  for(let j=0;e.wind&&j<9;j++)tick()
+  assert.ok(log.slice(n).some(m=>m.kind==='parry'||m.kind==='block'),move)
+  tick(10)
+ }
+})

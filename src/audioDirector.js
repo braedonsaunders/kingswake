@@ -11,7 +11,7 @@ import {cast} from '../shared/cast.js'
 import {hulls,windAt} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
 import {watches} from '../shared/justice.js'
-import {quarry} from '../shared/hunt.js'
+import {animalSpec} from '../shared/hunt.js'
 import {hearPlaces} from './audioPlaces.js'
 import {bearingIce} from '../shared/ice.js'
 import {cartPose,liftY} from '../shared/caves/rails.js'
@@ -568,9 +568,9 @@ export class Director{
   const s=this.sound,own=g.p.id;let state=null
   for(const [id,e] of Object.entries(province?.tracks||{})){
    const old=this.game?.get(id),d=away(e,p);(this.game??=new Map()).set(id,{hp:e.hp,target:e.target})
-   if(e.hp<=0){if(old?.hp>0&&old.target===own&&quarry[e.kind]?.warn&&d<40)s.score.sting('st-victory',.5);continue}
+   if(e.hp<=0){if(old?.hp>0&&old.target===own&&animalSpec(e.kind)?.warn&&d<40)s.score.sting('st-victory',.5);continue}
    if(e.target===own&&d<60)state='fight'
-   else if(!state&&quarry[e.kind]?.warn&&e.target&&d<34)state='near'
+   else if(!state&&animalSpec(e.kind)?.warn&&e.target&&d<34)state='near'
   }
   if(this.game)for(const id of this.game.keys())if(!province?.tracks?.[id])this.game.delete(id)
   if(!state&&!p.deck&&!p.row&&g.wild?.fierce?.(p.x,p.z,30))state='near'
@@ -619,7 +619,7 @@ export class Director{
   if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
-   const beast={wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
+   const beast={redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
    const key=beast||(m.fatal?'dying':m.wound.part==='chest'&&m.wound.hard?'winded':'pain')+'-'+voice
    put(key,1.16,{rate:beast&&['fox','hare','raccoon'].includes(voice)?1.48:1,r:60})
    if((m.gun||m.move==='shot')&&!m.told)thud()

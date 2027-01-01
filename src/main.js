@@ -21,6 +21,7 @@ import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
+import {oldBlood} from './greatBeasts.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
 import {threats} from '../shared/hunt.js'
@@ -236,6 +237,10 @@ async function converse(site,mark,node,opts={}){
  const feeling=mark.personId&&!node&&at!=='shaken'?band(g.p.standing?.[speaker(site,mark)]):''
  if((feeling==='Welcome'||feeling==='Kin')&&t.nodes.known)at='known'
  let page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
+ if(feeling==='Hunted'||feeling==='Distrusted'){
+  const line=feeling==='Hunted'?'Keep away from the watch. They’ll cut you down on sight.':'Keep your hands where I can see them.'
+  page={...page,text:'“'+line+'”',line}
+ }
  if(!node&&site?.id==='land.bearpan'&&mark?.id==='keeper'){
   const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
   if(lodge)page={...page,text:page.text+'<br><br>“'+lodge.line+'”',line:(page.line?page.line+' ':'')+lodge.line}
@@ -297,6 +302,7 @@ g.equipment=makeEquipment(g,{modal,send,note,began(){if(g.mode==='nav')g.navPaus
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.earthTools=earthTools(g,{lamp:()=>survey(true,'choose-lamp')})
+g.oldBlood=oldBlood(g,send,()=>ocean.chart)
 g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
 g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
@@ -553,7 +559,7 @@ function crewList(){
  const visiting=shipless(g.p)
  const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
  const back=visiting&&ashore?btn('Go home<span class="desc">Shanty Bay, where your canoe is'+(g.p.mate?' · leave the crew':'')+'</span>','mate-home'):''
- if(!list.length)return back
+ if(!list.length)return back&&'<div class="crewmates">'+back+'</div>'
  return '<div class="crewmates">'+back+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
@@ -1396,7 +1402,7 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
-window.addEventListener('keyup',e=>{if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
+window.addEventListener('keyup',e=>{if(e.code==='Comma')g.oldBlood.up();if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.counter.cancel();g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
@@ -1657,6 +1663,7 @@ function frame(ms){
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
+ if(g.p?.blood&&g.w)safe('blood',()=>g.oldBlood.update(keys))
  safe('pad',()=>pads.update(dt))
  safe('opening',()=>g.opening.update())
  if(g.talking&&g.walker&&g.mode==='dialog')g.population?.hold(g.talking,g.walker)
