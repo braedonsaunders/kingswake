@@ -15,6 +15,7 @@ import {kitSlot} from './earthTools.js'
 import {bringRides} from './rides.js'
 import {footfall} from './footsteps.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
+import {carryOnMovingSite} from '../shared/movingSites.js'
 import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView,leanAtPost} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
@@ -732,6 +733,7 @@ export async function crossing(g,view,api){
  }
  function walk(input,dt){
   const q=g.walker
+  if(q.rideSite&&g.mode!=='play')carryOnMovingSite(q,g.w.time,g.w.province.sites?.state)
   syncCart(q)
   g.lean=input
   if(q.fall){

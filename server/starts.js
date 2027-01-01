@@ -32,7 +32,8 @@ import {seaPrizes} from '../shared/seaPrizes.js'
 import {offset,bearing,range,specs,supply,hulls} from '../shared/navy.js'
 import {floatable} from '../shared/flotilla.js'
 import {orders} from '../shared/orders.js'
-import {syncMovingSiteRide} from '../shared/movingSites.js'
+import {passage,sundayAt} from '../shared/longSlip.js'
+import {movingToWorld,syncMovingSiteRide} from '../shared/movingSites.js'
 import {shopPoint} from '../shared/shops.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
@@ -191,7 +192,16 @@ function lesson(world,p,i,{order,index,tier}){
  p.jobs.track=id
  const at=target(world,p),step=readJob(id,p.jobs).step
  p.tool='hands'
- if(id==='bell.coats')stand(world,p,at.x+i*2,at.z+12)
+ if(id==='sunday.launch'){
+  // On the stern together, even if the other player has already cast off.
+  const state=w.province.sites.state
+  state[passage]??={gate:w.time-5}
+  p.jobs.open[id].s=2
+  const pose=sundayAt(w.time,w),at=target(world,p)
+  const spot=movingToWorld((i%2-.5)*1.22,Math.floor(i/2)*.85-.85,{...at,yaw:pose.yaw})
+  stand(world,p,spot.x,spot.z,at.y,Math.PI-pose.yaw)
+  syncMovingSiteRide(p.travel,w.time,state)
+ }else if(id==='bell.coats')stand(world,p,at.x+i*2,at.z+12)
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
   nearby(world,p,i,{...at,y:d.level(0,-65)})
@@ -218,6 +228,9 @@ for(const [order,o] of Object.entries(orders)){
   })
  }
 }
+card('Orders','sunday','Launch Sunday','Cast off together. Lift Kee’s red boat and mend it before dawn.',10,{
+ order:'wakewrights',index:20,time:680,chapter:'white.stair',tier:11,place:lesson
+})
 for(const [id,title,line,job,tier,time,port] of [
  ['slavers','The slavers at Lungehold','Fight your way to Tam Orchard.','drift.things',1,880],
  ['auction','Osric’s auction','Take a good look at Daybreak before you bid.','still.boat',1,990],
