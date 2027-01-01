@@ -49,7 +49,7 @@ function watch(root,palette,w){
  const {s,h,rope,empty}=lee(w())
  const rig=pin(build(root,palette,b=>{
   if(empty)b.round('oak',oak,-.55,-6,0,.19,9)
-  tackle(b,h.floorY)
+  tackle(b.at(-.58,0,0),h.floorY)
  }),rope,0,-s.yaw)
  const light=build(root,palette,b=>{
   b.round('brass',brass,0,-.22,0,.22,.07)
@@ -76,7 +76,7 @@ function watch(root,palette,w){
 }
 function bird(root,palette){
  const s=siteById.get('gander-station'),post=toWorld(s,1.35,32),end=toWorld(s,1.35,46)
- const start=toWorld(s,2.7,21)
+ const start=toWorld(s,2.7,21),deck=s.y+s.settle.props.find(o=>o.type==='jetty')._y
  pin(build(root,palette,b=>{
   b.round('oak',oak,0,0,0,.1,3.14)
   b.round('plain',cream,0,2.97,0,.115,.1)
@@ -86,7 +86,7 @@ function bird(root,palette){
   pin(build(root,palette,b=>{
    b.cord([[0,1,-7],[0,.72,0],[0,1,7]],.016)
    for(let n=-6;n<=6;n++)b.round('oak',n%2?red:cream,0,.67+.04*Math.abs(n),n,.064,.13)
-  }),at,0,s.yaw)
+  }),at,deck,s.yaw)
  }
  const f=fisher(palette,false)
  root.add(f.group)
@@ -95,15 +95,15 @@ function bird(root,palette){
  }})
  pin(boat,toWorld(s,2.55,46),0,s.yaw)
  for(const at of [post,end])pin(build(root,palette,b=>{
-  b.round('oak',oak,0,-2,0,.12,3.62)
+  b.round('oak',oak,0,-3,0,.12,4.62)
   b.round('plain',cream,0,1.38,0,.13,.12)
- }),at)
+ }),at,deck)
  return (t,r)=>{
   const u=r.s?min(1,(t-r.t)/2.8):0
   const a=r.s===1?u:r.s===2?1:0
   const sweep=r.s===2?u:0
   const x=start.x+(post.x-start.x)*a+(end.x-post.x)*sweep,z=start.z+(post.z-start.z)*a+(end.z-post.z)*sweep
-  const y=3.3-1.52*a+2.2*sin(PI*u)
+  const y=3.3+(deck-1.52)*a+2.2*sin(PI*u)
   f.update(u>0&&u<1?33.6+u:0,2)
   pin(f.group,{x,z},y,s.yaw+(turning(t)?PI:0))
   boat.bob(t)

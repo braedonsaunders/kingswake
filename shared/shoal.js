@@ -16,7 +16,7 @@ const run=huntById.get('night')
 export function lee(w){
  const e=w?.fleet?.enemies?.find(o=>o.haven===bay&&!o.post&&o.watch&&o.hp>0&&range(o,piling)<4)
  const s=e||piling,h=form(e?.hull||'mackinaw')
- return {s,h,rope:offset(s,h.beam+.48,h.half*.78),stern:offset(s,0,h.half+1.8),empty:!e}
+ return {s,h,rope:offset(s,h.beam+1.08,h.half*.78),stern:offset(s,0,h.half+1.8),empty:!e}
 }
 export function nightBoat(w,time){
  const fleet=w?.fleet

@@ -138,7 +138,7 @@ export function workTrick(world,p,entry,target){
     const {s,rope,h}=lee(w)
     r.grip=rope
     mount(q,{...rope,b:{id:bay},e:'lee',y0:-.59,y1:h.floorY+.6})
-    q.yaw=s.yaw-Math.PI/2;q.pitch=.1
+    q.yaw=s.yaw-Math.PI/2+.48;q.pitch=.28
     world.emit({type:'expedition',only:p.id,travel:q,atYard:false,district:''})
     p.jobs.rev++
     return k==='rope'
