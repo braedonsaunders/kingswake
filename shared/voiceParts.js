@@ -46,7 +46,7 @@ export const voiceParts={
  'elf-f1':["Merrow","Leah Pike","Leth Moss","Mina Stone","Hattie Zwicker","Aline Desjardins","Evelyn Halstead","Céleste Moreau","Bessy Calder"],
  'elf-f2':["Irène Pilon","Ellen Parks","Clara Morrow","Maggie Quinn","Eulalie Gagnon","Yvonne Charette","Rose Birch"],
  'elf-f3':["Vara Pell","Fenella Sparrow","Tilda Marl","Annis","Luce Roy","Mairi Haldane","Dorcas Fawcett","Beatrice Cowl","Myrtle MacQuarrie","Bess Corrigan","Fay Reed"],
- 'elf-f4':["Silrin Reed","Tansy Boot","Amity","Jeanne Bois","Flora Lee","Jane Hartley","Lucille Charron","Beatrice Haddon","Martha O’Neil","Martha Morrison","Ingrid Halloran"],
+ 'elf-f4':["Vessa Quill","Silrin Reed","Tansy Boot","Amity","Jeanne Bois","Flora Lee","Jane Hartley","Lucille Charron","Beatrice Haddon","Martha O’Neil","Martha Morrison","Ingrid Halloran"],
  'elf-lead1':["Mallow Ash"],
  'elf-lead10':["Will Tern"],
  'elf-lead11':["Sorrel Dellane"],

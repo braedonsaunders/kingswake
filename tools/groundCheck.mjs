@@ -49,9 +49,9 @@ export function checkGround(atlas=loadAtlas()){
   return false
  }
  for(const [id,t] of Object.entries(hoards)){
-  const w={time:1600,province:{sites:{found:{}}}},p={hp:100,maps:[id],tales:['joined.'+t.half]}
+  const w={time:t.noon?580:1600,province:{sites:{found:{}}}},p={hp:100,maps:[id],tales:['joined.'+t.half]}
   const reachable=q=>reachChest(w,p,q,chart)?.id===id
-  const ok=t.bed==null?dry(t,.3)&&approach(t,2,t.cache?reachable:undefined):
+  const ok=t.bed==null?dry(t,.3)&&approach(t,2,t.cache||t.grave?reachable:undefined):
    wet(t)&&Array.from({length:16},(_,i)=>{
     const x=t.x+Math.cos(i*Math.PI/8),z=t.z+Math.sin(i*Math.PI/8),depth=Math.max(0,-t.bed-1.3)
     return chart.water(x,z)&&chart.height(x,z)<-.59-depth&&reachable({x,z,y:-.59-depth,swim:true,depth})

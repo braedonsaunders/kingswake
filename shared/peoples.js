@@ -43,6 +43,7 @@ export function quarter(port,x,z){
 // Whoever lives in a house is mostly of the people who built it.
 const visitors=Object.keys(peoples)
 export function dweller(port,p,roll){
+ if(p?.fare)return 'elf'
  // Innkeepers keep their original build and reach across the bar.
  if(port.people?.length===7){
   if(!p.host)return port.people[floor(roll*7)%7]

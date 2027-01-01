@@ -54,6 +54,7 @@ import {exchanges,parts as sides} from '../../shared/gossip.js'
 import {awake} from '../../shared/echoes.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
+import {guard} from '../../shared/ferryFare.js'
 import {pending as watch} from './watch.mjs'
 import {peopleScript} from '../../shared/peopleTalk.js'
 import {greetings} from '../../shared/strangers.js'
@@ -68,6 +69,7 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'treasure.fare':Object.keys(guard.lines).join(' '),
  'hunt.knock':'offer page end after',
  'quest.red.sole':'1 2 3',
  'quest.red.measure':'1 2 3 4',
@@ -1080,6 +1082,7 @@ export function script(){
   }
   lessonLine(null,key+'-after',job.after)
  }
+ for(const [k,text] of Object.entries(guard.lines))add('treasure.fare.'+k,text,guard.voice,guard.voice)
  for(const line of shoalLines)add(...line)
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.

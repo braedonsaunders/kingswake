@@ -49,7 +49,7 @@ function courses(c,h){
 
 // Somebody's drawing of a piece of shore, in ink on a page that has been wet.
 // The coast in it is the real one. That is the whole trick.
-export function drawTreasure(canvas,id,chart,done,open=true){
+export function drawTreasure(canvas,id,chart,done,open=true,slips=[]){
  const h=hoards[id],W=canvas.width,H=canvas.height,c=canvas.getContext('2d'),seed=[...id].reduce((a,k)=>a*31+k.charCodeAt(0)|0,7)%997
  const k=2*h.r/W,cx=h.x+(hash(seed,1)-.5)*h.r*.8,cz=h.z+(hash(seed,2)-.5)*h.r*.5,X=x=>(x-cx)/k+W/2,Z=z=>(z-cz)/k+H/2
  const rough=(x,y,s=1)=>[x+(hash(x*.7,y*.3+seed)-.5)*s,y+(hash(y*.9,x*.4+seed)-.5)*s]
@@ -59,7 +59,26 @@ export function drawTreasure(canvas,id,chart,done,open=true){
   const q=4*(j*W+i),e=min(i,j,W-1-i,H-1-j),n=.5+.25*sin(i*.021+sin(j*.017)*2.1+seed)+.25*sin(j*.029+sin(i*.013)*1.7),g=hash(i,j),burn=max(0,1-e/(26+18*n))**2,fold=abs(i-W/2)<1.2||abs(j-H/2)<1.1?.9:1,v=(.9+.1*n+.05*(g-.5)-.55*burn)*fold
   D[q]=236*v;D[q+1]=214*v*(1-.1*burn);D[q+2]=168*v*(1-.25*burn);D[q+3]=255
  }
- if(h.view||h.verse||h.bearings||!open&&h.night){
+ if(h.slip!=null&&done||id==='fare'&&!open){
+  c.putImageData(im,0,0)
+  letter(c,'Fare received in full',60,31)
+  for(let i=0;i<4;i++){
+   const x=99+i*110
+   c.save();c.beginPath();c.rect(x,83,108,244)
+   c.strokeStyle='#916233';c.lineWidth=1;c.setLineDash([3,6]);c.stroke();c.clip()
+   if(slips.includes(i)){
+    c.setLineDash([]);c.strokeStyle='#53382a';c.lineWidth=4
+    c.beginPath();c.moveTo(88,137);c.lineTo(277,130);c.lineTo(288,175);c.lineTo(414,176);c.lineTo(421,250);c.lineTo(469,249);c.lineTo(476,169);c.lineTo(549,162);c.stroke()
+    for(let u=0;u<8;u++){c.beginPath();c.moveTo(106+u*59,269);c.quadraticCurveTo(134+u*59,287,165+u*59,269);c.stroke()}
+    c.strokeStyle='#912819';c.beginPath();c.moveTo(127,216);c.bezierCurveTo(158,131,333,345,452,218);c.stroke()
+    c.fillStyle='#482e16';c.fillText(['Call','Milk','Cheese','Sword'][i],x+54,317,97)
+   }
+   c.restore()
+  }
+  letter(c,slips.length===4?'Take these to the watch at High-Anchor':slips.length+' of 4 receipts',375,24,'#892517')
+  return
+ }
+ if(h.view||h.verse||h.bearings||!open&&(h.night||h.noon)){
   c.putImageData(im,0,0)
   if(h.view){
    letter(c,'From the water',59,24)
@@ -72,9 +91,9 @@ export function drawTreasure(canvas,id,chart,done,open=true){
    letter(c,'—   •   —',366,26,'#832c17')
   }else if(h.bearings)courses(c,h)
   else{
-   letter(c,'☾',175,82)
-   letter(c,'While the owl keeps watch',248,28)
-   letter(c,'9 at night to 4 in the morning',299,21)
+   letter(c,h.noon?'☀':'☾',175,82)
+   letter(c,h.noon?'By the shortest shadow':'While the owl keeps watch',248,28)
+   letter(c,h.noon?'11 in the morning to 1 in the afternoon':'9 at night to 4 in the morning',299,21)
   }
   if(done)stamp(c)
   return

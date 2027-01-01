@@ -10,7 +10,7 @@ import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
 import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
-import {bottleAt,reachChest,otherHalf} from '../shared/treasure.js'
+import {bottleAt,reachChest,otherHalf,charts} from '../shared/treasure.js'
 import {transport} from './transport.js'
 import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
@@ -1391,7 +1391,16 @@ function press(k){
  if(k==='KeyE'){
   pose()
   const lid=reachChest(g.w,g.p,g.walker,ocean.chart)
-  if(lid)return send('treasure',{op:'open',id:lid.id})
+  if(lid){
+   const h=charts[lid.id]
+   if(!h.grave)return send('treasure',{op:'open',id:lid.id})
+   menuPage='letter'
+   modal(h.name,'<div class="letter">'+h.grave+'</div>'+btn('Set the board upright and leave the seal','leave','action')+btn('Ready the spade','dig'),'A sailor’s resting place')
+   for(const op of ['leave','dig'])$('dialog').querySelector('[data-do="'+op+'"]').onclick=e=>{
+    e.stopPropagation();send('treasure',{op,id:lid.id});resume()
+   }
+   return
+  }
   if(g.swimmer?.active){
    const ride=g.transport.offer(g.walker)
    if(ride?.vehicle)return ride.go()

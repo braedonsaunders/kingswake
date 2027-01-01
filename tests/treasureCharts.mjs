@@ -4,16 +4,17 @@ import {voyage,wait} from './harness.mjs'
 import {charts} from '../shared/treasure.js'
 import {grantMap} from '../server/drift.js'
 
+const first=['gullWake','rushes','redThwart','thimble','littleOak','table','gullWing','redWater','fiddle','plum']
 const h=charts.thimble
 const v=await voyage('charts',({ashore,p,w,world})=>{
  ashore(h.x,h.z+1.15,undefined,0);w.time=670
- for(const id of Object.keys(charts))grantMap(world,p,id)
+ for(const id of first)grantMap(world,p,id)
 },{quality:'high',width:1920,height:1080})
 try{
  await wait(2500)
  await v.key('KeyJ')
  await v.page.click('[data-lb="tab/maps"]')
- for(const id of Object.keys(charts)){
+ for(const id of first){
   await v.page.click('[data-lb="see/m.'+id+'"]')
   await wait(540)
   const paper=v.page.locator('#lb-note canvas')

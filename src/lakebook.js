@@ -19,7 +19,7 @@ import {kinds} from '../shared/gazetteer.js'
 import {chartSite,sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
-import {hoards,readable} from '../shared/treasure.js'
+import {hoards,readable,fares,finds,slipsFound,missingPins} from '../shared/treasure.js'
 import {keeps} from '../shared/keeps.js'
 import {dogs} from '../shared/dogs.js'
 import {culprits} from '../shared/pillory.js'
@@ -434,9 +434,23 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   if(kind==='m'){
    const m={...hoards[id],id,done:!!g.w.province?.sites?.found?.['hoard.'+id]}
    m.open=m.done||readable(m,g.p,g.w)
-   const hint=m.bed!=null?(m.bed< -2?'Dive and open the chest.':'Reach down in the shallows.'):m.cache?'Open the box by hand.':'Bring a spade.'
+   m.slips=slipsFound(g.w)
+   const hint=m.grave?'Read the board before digging.':m.frost&&g.p.tales.includes('frozen.'+id)?'Carry the frozen box to a lit fire.':m.bed!=null?(m.bed< -2?'Dive and open the chest.':'Reach down in the shallows.'):m.cache?'Open the box by hand.':'Bring a spade.'
    chosen={sheet:m,name:m.name,text:(m.verse?'The last line tells where to look.':m.open&&m.joined||m.text)+(m.done||!m.open?'':'<br><br><b>'+hint+'</b>'),
     html:'<canvas width="640" height="420" style="width:100%"></canvas>',paint:c=>g.drawTreasure?.(c,m)}
+  }
+  if(chosen?.sheet){
+   const m=chosen.sheet
+   if(m.pins&&!m.done){
+    const missing=missingPins(g.w,m)
+    chosen.text+=missing.length?'<br>Missing brass pins · '+missing.map(k=>hoards[k].name).join(', '):'<br>All three pins fit.'
+   }
+   if(m.done&&m.find&&g.p.tales.includes('relic.'+m.find)){
+    const [name,tier,story]=finds[m.find]
+    chosen.text='<b>'+name+' · Tier '+tier+'</b><br>'+story
+   }
+   if(m.done&&m.slip!=null)chosen.text=fares[m.slip]+'<br><br>'+m.slips.length+' of 4 receipts. Match their backs. Find the guard on the main pier at High-Anchor.'
+   if(m.grave&&m.done)chosen.text=g.w.province.sites.state['rest.'+m.id]?'The seal remains whole.':'The seal was broken.'
   }
   if(chosen)chosen.key=key
   return chosen

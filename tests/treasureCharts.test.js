@@ -2,10 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {World} from './sailors.js'
-import {grantMap,pirateMap} from '../server/drift.js'
+import {cargoKeys} from '../shared/goods.js'
+import {townAt} from '../shared/lakeside.js'
+import {quayGuard} from '../shared/citizens.js'
+import {heirloom} from '../src/foundGear.js'
+import {divideChest,digHoard,grantMap,pirateMap,tickDrift} from '../server/drift.js'
 import {places} from '../shared/gazetteer.js'
 import {markAt,siteById} from '../shared/sites.js'
-import {charts,hoardIds,readable,reachChest} from '../shared/treasure.js'
+import {charts,hoardIds,readable,reachChest,finds,slipsFound,guardTalk} from '../shared/treasure.js'
 
 const first=['gullWake','rushes','redThwart','thimble','littleOak','table','gullWing','redWater','fiddle','plum']
 const stand=(w,h,d=0)=>({x:h.x,z:h.z+d,y:w.atlas.height(h.x,h.z+d),yaw:0,pitch:-.72,steps:0})
@@ -14,13 +18,13 @@ function match(w,p,id){
  const ask=()=>w.action(p,{type:'site',op:'match',site,mark})
  ask();assert.equal(readable(h,p,w.w),false)
  p.travel={...markAt(s,m,w.w.time,w.w),yaw:0,pitch:0,steps:0}
- ask();assert.ok(readable(h,p,w.w))
+ ask();assert.ok(readable(h,p,w.w),id)
 }
 test('pirate charts and clan copies persist without giving away a finished hole',()=>{
  const w=new World(),p=w.add('a','Al'),q=w.add('b','Bea'),r=w.add('c','Cal')
  p.kin=[q.id];q.kin=[p.id]
  for(let i=0;i<=hoardIds.length;i++)pirateMap(w,p,1)
- assert.deepEqual(p.maps.slice().sort(),hoardIds.slice().sort())
+ assert.deepEqual(p.maps.slice().sort(),hoardIds.filter(k=>k!=='fare').sort())
  for(let i=0;i<2;i++)w.action(p,{type:'treasure',op:'unfold',id:'rushes'})
  assert.deepEqual(q.maps,['rushes']);assert.deepEqual(r.maps,[])
  const next=new World(JSON.parse(JSON.stringify(w.save())))
@@ -58,5 +62,99 @@ for(const id of first)test('follow the leaf to '+id+' and take it once',()=>{
  assert.equal(claim(),p.name)
  const gold=p.gold;open();assert.equal(p.gold,gold)
  assert.equal(events.filter(e=>e.type==='hoard').length,1)
- assert.ok(gold>0)
+ assert.ok(cargoKeys.includes('coinPouch')?p.goods.captainPouch>0:gold>0)
+})
+function dive(w,p,h){
+ const depth=Math.max(0,-h.bed-1.4)
+ p.travel={...stand(w,h),swim:true,y:-.59-depth,depth}
+}
+test('all sixty leaves, including four receipts, a thaw, three pins and the watch at High-Anchor',()=>{
+ const w=new World(),p=w.add('a','Al'),v=w.w.province
+ assert.equal(hoardIds.length,60)
+ assert.equal(new Set(Object.values(charts).map(h=>h.find).filter(Boolean)).size,12)
+ const open=id=>w.action(p,{type:'treasure',op:'open',id})
+ const show=()=>w.action(p,{type:'treasure',op:'receipt',id:'fare'})
+ const watch=townAt(w.atlas,charts.fare.x,charts.fare.z)
+ w.w.time=580
+ const quay={...watch.world(-2,29),y:1.29,steps:0,yaw:0,pitch:0}
+ p.travel=quay;show();assert.ok(!p.maps.includes('fare'))
+ for(const [id,h] of Object.entries(charts).sort(([,a],[,b])=>Number(!!a.pins)-Number(!!b.pins))){
+  if(first.includes(id)||id==='fare')continue
+  if(h.view)assert.ok(existsSync(new URL('../public/treasure/'+h.view+'.webp',import.meta.url)))
+  w.w.time+=2400-(w.w.time%2400)+580
+  if(!p.maps.includes(id))grantMap(w,p,id)
+  if(h.half)match(w,p,id)
+  if(h.night)w.w.time+=1120
+  assert.ok(readable(h,p,w.w),id)
+  for(const k of h.bearings||[])assert.ok(places.some(v=>v.name===k),k)
+  if(h.bed!=null||h.cache){
+   if(h.bed!=null)dive(w,p,h)
+   else p.travel=stand(w,h)
+   open(id)
+   if(h.frost){
+    assert.ok(p.tales.includes('frozen.'+id),id)
+    p.travel=stand(w,charts.boots)
+    open(id);assert.ok(!v.sites.found['hoard.'+id])
+    v.builds.push({...p.travel,done:true,kind:'camp'})
+    open(id);v.builds.pop()
+   }
+  }else{
+   p.travel=stand(w,h)
+   if(h.grave){
+    assert.ok(!digHoard(w,p,h))
+    w.action(p,{type:'treasure',op:id==='boots'?'leave':'dig',id})
+   }
+   if(id!=='boots')assert.ok(digHoard(w,p,h),id)
+  }
+  assert.equal(v.sites.found['hoard.'+id],p.name,id)
+  if(h.find)assert.equal(p.gear[h.find],finds[h.find][1],id)
+ }
+ assert.deepEqual(slipsFound(w.w),[0,1,2,3])
+ assert.equal(v.sites.state['rest.boots'],true)
+ assert.ok(!digHoard(w,p,charts.boots))
+ w.w.time=580;show();assert.ok(!readable(charts.fare,p,w.w))
+ assert.ok(quayGuard(watch,w.w,quay))
+ assert.equal(guardTalk(w.w,p).nodes.first.choices[0].to,'see')
+ p.travel=quay;show()
+ assert.ok(readable(charts.fare,p,w.w))
+ open('fare');assert.ok(!v.sites.found['hoard.fare'])
+ dive(w,p,charts.fare);open('fare')
+ assert.equal(p.gear.longsword,11)
+ const restored=new World(JSON.parse(JSON.stringify(w.save()))),sailor=restored.add('a','Al')
+ assert.ok(sailor.tales.includes('relic.longsword'))
+ assert.equal(restored.w.province.sites.found['hoard.fare'],p.name)
+})
+test('an unfinished voyage cannot skip the pins and the other crew keeps rowing after a save',()=>{
+ const w=new World(),p=w.add('a','Al'),book=w.w.province.sites
+ w.w.time=600
+ grantMap(w,p,'bell');dive(w,p,charts.bell)
+ w.action(p,{type:'treasure',op:'open',id:'bell'})
+ assert.ok(!book.found['hoard.bell'])
+ assert.ok(p.maps.includes('toll'))
+ dive(w,p,charts.toll)
+ tickDrift(w)
+ assert.equal(book.state['race.toll'],642)
+ const restored=new World(JSON.parse(JSON.stringify(w.save())))
+ assert.equal(restored.w.province.sites.state['race.toll'],642)
+})
+test('whole bars in the big boxes only, a single purse divided between those present',()=>{
+ for(const gold of [25,36,78,110,116,145])for(const n of [1,2,6]){
+  const shares=divideChest(gold,n)
+  assert.equal(shares.length,n)
+  assert.ok(shares.every(q=>Object.keys(q).length&&Object.values(q).every(Number.isInteger)))
+  assert.equal(shares.reduce((s,q)=>s+(q.goldBar||0),0),Number(gold>=100))
+  assert.equal(shares.reduce((s,q)=>s+1000*(q.goldBar||0)+120*(q.captainPouch||0)+25*(q.pursePouch||0)+5*(q.coinPouch||0),0),gold*10)
+ }
+})
+test('each find has its own casting on the hand model',()=>{
+ const patterns=new Set()
+ for(const k of Object.keys(finds)){
+  const part=heirloom(k),g=part.geometry
+  g.computeBoundingSphere()
+  assert.ok(g.boundingSphere.radius>0&&g.boundingSphere.radius<1,k)
+  assert.equal(g.attributes.color.count,g.attributes.position.count)
+  assert.equal(heirloom(k).geometry,g)
+  patterns.add(g)
+ }
+ assert.equal(patterns.size,12)
 })
