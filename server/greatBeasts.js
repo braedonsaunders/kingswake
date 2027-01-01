@@ -134,9 +134,9 @@ export function bloodAction(world,p,a){
  if(!p.gifts?.[p.blood])return
  const gift=gifts[p.blood]
  if(gift.tap){
-  if(!a.tap||p.howl>now||p.breath<gift.cost)return
+  if(!a.tap||p.howl>now||will(p).now<gift.cost)return
   if(p.blood==='mistmire'&&!mist(world.w.province,q||p.ship,25,20,p.id))return
-  p.howl=now+55;p.breath-=gift.cost
+  p.howl=now+55;spend(p,gift.cost)
   return
  }
  if(a.howl){
@@ -200,7 +200,7 @@ export function hideDamage(e,p,n,now,game,melee,kind){
  }
  if(e.den==='sedgemaw'){
   const a=heading(e,p)-e.yaw
-  const iron=melee&&p.tool==='hammer'&&Math.abs(sin(a))>.47
+  const iron=melee&&(p.tool==='hammer'||p.tool==='maul')&&Math.abs(sin(a))>.47
   if(iron)e.open=now+1.7
   return round(n*(iron?3.1:e.bellow>now&&cos(a)>.5?2.65:sin(a)<-.32?1.65:e.open>now?1:.47))
  }

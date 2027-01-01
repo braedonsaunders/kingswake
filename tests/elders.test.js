@@ -51,6 +51,7 @@ test('both hands learn the mist, onlookers lose sight both ways and reed bark fi
   assert.ok(specs(d).hp>specs(o.ship).hp)
  }
  bloodAction(world,p,{tap:true})
+ assert.equal(p.will,68)
  const a=p.travel,b={...a,x:a.x+26}
  assert.ok(obscured(game,a,b)&&obscured(game,b,a))
  assert.equal(v.fields.filter(f=>f.mist).length,1)
