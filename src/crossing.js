@@ -436,6 +436,8 @@ export async function crossing(g,view,api){
   }
   const take=g.fleet.offer(q);if(take)return take
   if(q.row){
+   const work=g.jobs?.offer?.()
+   if(work)return work
    const aboard=hulls.beside(q)
    if(aboard&&!boatless(g.p))return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()

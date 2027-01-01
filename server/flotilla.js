@@ -142,8 +142,41 @@ export function berths(world){
 }
 const busy=(world,p)=>[...world.active.values()].some(o=>o!==p&&o.ship===p.ship)
 const damage=(world,s)=>world.w.province?.damageAtSea?.['m'+s.id]
-function changeShip(world,p,other){
- const s=p.ship,stored={...s,id:s.uid},all=world.w.province?.damageAtSea
+// Before the auction, the unbought sloop is a complete ship in the save.
+// Keep her out of the fleet until the button changes hands.
+export function freeSkiff(world,p,shore){
+ const west=portOf(world,'west'),s=build(p,{hull:'skiff',name:'Thumb Knot'},west)
+ const clear=soundings(world.atlas,s,{land:world.w.province,ships:moored(world,null,true)})
+ for(let i=0;i<48;i++){
+  const q={...shore(i),yaw:Math.PI/16}
+  if(!floatable(world.atlas,q,specs(s))||!clear(q))continue
+  settled(s,q,west.id);s.waiting=true;break
+ }
+ if(!s.waiting)park(world,p,s,west)
+ const owner=p.own||p.ship
+ if(p.shipless&&owner.hull==='swift'){
+  p.auction=changeShip(world,p,s,owner)
+  p.ships.pop()
+ }else p.ships.push(s)
+ if(!owner.owned.includes('skiff'))owner.owned.push('skiff')
+ delete p.shipless
+ lying.delete(world)
+}
+export function buySloop(world,p){
+ delete p.shipless
+ const s=p.auction
+ if(!s)return
+ delete p.auction
+ const west=portOf(world,'west')
+ westSlip(world,s,west)
+ dock(world,s,west)
+ // Leave a travelling party, its helm and its cargo on their own boat.
+ if(p.mate||p.ship.active||p.ship.eta||busy(world,p)||p.ship.hull!=='skiff')p.ships.push(s)
+ else changeShip(world,p,s)
+ lying.delete(world)
+}
+function changeShip(world,p,other,s=p.ship){
+ const stored={...s,id:s.uid},all=world.w.province?.damageAtSea
  // Captain/crew references and the selected ship id remain stable, while
  // damage, bill, cargo, fittings and ammunition follow the individual hull.
  const hits=damage(world,s),next=damage(world,other)

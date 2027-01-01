@@ -1,5 +1,6 @@
 import {join,leave,credit} from './orders.js'
-import {fleetLog} from './flotilla.js'
+import {siteById,toWorld} from '../shared/sites.js'
+import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
 import {earn} from '../shared/regard.js'
 import {progressOf} from '../shared/jobChecks.js'
 import {beside} from './together.js'
@@ -79,6 +80,15 @@ export function joinJobs(world,p){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs()
  let story=storyStart()
+ // A saved chapter further down the trail already crossed this gap.
+ if(book.done['shanty.cut']&&!book.open['corkwater.line']&&!book.done['corkwater.line']){
+  for(let j=jobById('still.witness');j;j=j.next&&jobById(j.next)){
+   if(!book.done[j.id]&&!book.open[j.id])continue
+   book.done['corkwater.line']=1
+   book.rev++
+   break
+  }
+ }
  // Older shared finishes paid the prize but missed the handoff.
  while(story&&book.done[story.id]){
   if(story.boat)delete p.shipless
@@ -375,7 +385,11 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
 }
 function followOn(world,p,job){
  if(job.order)credit(world,p,job.order)
- if(job.boat)delete p.shipless
+ if(job.id==='corkwater.line'){
+  const s=siteById.get('corkwater')
+  freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
+ }
+ if(job.boat)buySloop(world,p)
  if(job.next)begin(world,p,job.next,!!p.jobs.track)
 }
 // Take it on, here and now.
@@ -383,7 +397,7 @@ function begin(world,p,id,quiet=false){
  const job=jobById(id),book=p.jobs
  if(!job||!ready(job,book))return
  // Nobody is sold a first boat twice.
- if(job.boat&&!shipless(p)){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
+ if(job.boat&&!shipless(p)&&!p.auction){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
  if(job.rumour)rec.base=progressOf(p)
  if(!quiet)book.track=id

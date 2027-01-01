@@ -1,3 +1,4 @@
+import {hauling,snag} from './corkLine.js'
 import {movingSiteById} from './movingSites.js'
 import {roleOf,folkOf} from './settle/kit.js'
 import {villagePoses,villageChildSpec,villageChildAt} from './villager.js'
@@ -14,8 +15,10 @@ export function villageCasts(sites,cast){
   const kid=villageChildSpec(site)
   if(kid)people.push({...kid,people:site.settle.race,role:'child',yield:false})
   const r=site.crawler?movingSiteById(site.id).trackRadius:Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
-  cast({...site,site,r,people,village:true,prepare(w){
+  cast({...site,site,r,people,village:true,prepare(w,atlas,players){
    const poses=villagePoses(site,w)
+   if(site.id==='corkwater'&&hauling(site,players))
+    poses.set('nev',{x:snag.x-1.53,z:snag.z-.58,y:.08-site.y,elevated:true,a:1.14,pose:'mend'})
    if(kid)poses.set(kid.id,villageChildAt(site,w))
    // Somebody running from a shot has left their day, so their heading has to
    // be measured here. Everybody else comes already facing the way they go.

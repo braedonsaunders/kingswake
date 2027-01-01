@@ -1,5 +1,7 @@
+import {hauling,float,snag} from '../../shared/corkLine.js'
+import {hulls} from '../../shared/navy.js'
 import {oar} from '../boatwright.js'
-import {grey,log} from '../backwoods.js'
+import {grey,log,rowboat} from '../backwoods.js'
 import {iron} from '../portsMason.js'
 
 const {sin,cos,PI,abs,hypot}=Math
@@ -123,6 +125,50 @@ function dryingStage(m){
  bow(m,.06,high-.1,5)
 }
 
+function rescue(kit){
+ const y=-kit.site.y
+ let boat,net,proof
+ function links(b,x,y,z){
+  for(let i=0;i<9;i++){
+   const m=b.at(x,y-i*.144,z,i*PI/2)
+   m.tube('plain',iron,Array.from({length:13},(_,k)=>[.066*cos(PI*k/6),.115*sin(PI*k/6),0]),.022,6)
+  }
+ }
+ function lay(m){
+  m.facets('oak',0xf2e5be,0,.075,0,.34,.5,.34,12)
+  m.round('oak',0x765035,0,.25,0,.036,1.25,.028,6)
+  m.round('plain',dress,0,.15,0,.32,.075,.28,12)
+  for(let i=0;i<8;i++){
+   const p=t=>[.45*t,1.42-.23*i/8-.13*t,.12*sin(t*PI*1.3)]
+   m.face('canvas',0xfff1d3,p(0),p(1),p(1).map((v,k)=>k===1?v-.035:v),p(0).map((v,k)=>k===1?v-.035:v))
+  }
+  const at=(t,r=0)=>[(snag.x-float.x)*t+sin(t*7)*1.1,.08-.12*t-.05*sin(PI*t*12)-r,snag.z*t-float.z*t]
+  const row=Array.from({length:62},(_,i)=>at(i/61))
+  m.cord(row,.021,twine)
+  for(let i=1;i<62;i++)cork(m,...row[i],1.87)
+  for(let i=0;i<5;i++)m.cord([at(1-i*.008),[snag.x-float.x-1,.48,38-i*.25],at(1-i*.008,1)],.016,twine)
+ }
+ return ({g,t})=>{
+  const rec=g.p?.jobs?.open?.['corkwater.line'],done=g.p?.jobs?.done?.['corkwater.line']
+  const out=hauling(kit.site,g.players),show=out||rec?.s===1||rec?.s===2
+  if(show&&!net){
+   net=kit.part(lay,float.x,y,float.z)
+   boat=rowboat(kit,snag.x-2.38,snag.z,0,{...hulls.skiff,y,load(m){
+    links(m,1.53,.55,0)
+    m.put('netheap',-.95,.12,1.46,.2,.9)
+    m.put('coil',.8,.12,-1.44)
+   }})
+  }
+  if(net){
+   net.visible=boat.visible=!!show
+   if(show){boat.bob(t);net.position.y=y+.044*sin(1.5*t)}
+  }
+  const kept=(rec||done)?.b?.[0]===1
+  if(kept&&!proof)proof=kit.part(m=>links(m,0,0,0),-3.05,kit.ground(-3.05,9.7)+1.74,9.7)
+  if(proof)proof.visible=kept
+ }
+}
+
 export function landings(kit){
  const {site,b}=kit,props=site.settle.props
  const pier=props.find(p=>p.id==='line'),stage=props.find(p=>p.id==='short')
@@ -178,8 +224,10 @@ export function landings(kit){
  // The talk camera and the normal greeting still belong to the people
  // system. For her first breath, keep her gaze on the escaping bubbles.
  const key=site.id+'.sella'
+ const line=rescue(kit)
  let last=null,watch
  kit.turn=({eye,g,t})=>{
+  line({g,t})
   const sella=g.talking===key&&g.mode==='dialog'&&g.population?.live.get(key)
   if(!sella)watch=null
   else if(sella.at?.jetty===pier){
