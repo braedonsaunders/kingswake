@@ -33,7 +33,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
    ...sites.filter(s=>!s.way).map(s=>({x:s.x,z:s.z,name:s.name,rank:4,far:26000,colour:'#8ff0dd',lift:22})),
    ...sites.filter(s=>s.way&&!s.gone&&!s.uncharted).map(s=>{
     const size=bySettlement.get('s.'+s.id)?.rank||1
-    return {x:s.x,z:s.z,name:s.name,rank:size>=4?size+1:size,far:[0,1500,4200,15000,60000,85000][size],colour:size>=4?'#ffd58c':'#8ff0dd',lift:[0,7,11,16,34,48][size]}
+    return {at:s.settle?.stations&&s.crawler,x:s.x,z:s.z,name:s.name,rank:size>=4?size+1:size,far:[0,1500,4200,15000,60000,85000][size],colour:size>=4?'#ffd58c':'#8ff0dd',lift:[0,7,11,16,34,48][size]}
    }),
    ...places.filter(p=>!sites.some(s=>bare(s.name)===bare(p.name))).map(p=>({x:p.x,z:p.z,name:p.name,rank:p.weight,far:[0,4200,13000,38000][p.weight]||4200,colour:'#e9e2d0',lift:10,soft:true}))]
  }
@@ -183,6 +183,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   if(!names&&!showing||age>5||down)return
   const seen=[],p=camera.position
   for(const m of list()){
+   if(m.at){const {x,z}=m.at(g.w.time,g.w);m.x=x;m.z=z;m.y=0}
    const d=hypot(m.x-p.x,m.z-p.z)
    if(d>m.far||d<20||fast&&m.rank<4)continue
    m.y??=floor(m.x,m.z)

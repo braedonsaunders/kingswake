@@ -146,7 +146,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  if(Math.abs(bow-mid)>34)label('Bow',bow,top+23,cyan,14)
  settlementBearings(s,view,(a,rank)=>{
   if(Math.abs(a)>.09)settlementBadge(c,mid+a*scale/1.42,top,4+rank,rank,false,gold)
- })
+ },game.w)
  diamond(mid,top,gold)
  label(degrees(view),mid,top+19,gold)
  label(dateOn(game.w),mid,top+38,cream,15)
