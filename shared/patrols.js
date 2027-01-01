@@ -6,7 +6,7 @@ import {day} from './traffic.js'
 // A straight run each way, with a half circle at either end. These reaches
 // were sounded on both sides of the shipping lanes, including the turns.
 export const hunts=[
- ['night','Ada Wick','heron',-20700,715,-15100,887,10,28,'Hail Wick’s Lantern after dusk between Still Water and Narrow Port. Follow the wake. Hook the bell rope astern.'],
+ ['night','Wick’s Lantern','heron',-20700,715,-15100,887,10,28,'Hail Wick’s Lantern after dusk between Still Water and Narrow Port. Follow the wake. Hook the bell rope astern.'],
  ['raid','Jacob Pike','brig',-2586,-7790,-5478,310,7,50,'A deserter is stripping the Crown Shore traders. Save one and ask for your share.'],
  ['gold','Grubb’s Payroll','barge',18399,4966,27257,8536,3.2,115,'Grubb pays his crews in silver. Two escorts guard the pay barge off Valnairia.'],
  ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'A longship blocks the narrows west of Lothalen. Run past her guns or take her.'],
