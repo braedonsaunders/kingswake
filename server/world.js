@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {restoreStanding} from './oldLake.js'
 import {standings} from '../shared/regard.js'
@@ -15,7 +16,7 @@ import {tickTransport,transportAction,parkRide} from './transport.js'
 import {cabinAction} from './cabins.js'
 import {resettle} from './resettle.js'
 import {initDealers,dealerAction} from './dealers.js'
-import {register,berths,fleetAction,underway} from './flotilla.js'
+import {register,berths,fleetLog,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
 import {waypointAction,tickWaypoints} from './waypoint.js'
@@ -43,7 +44,7 @@ import {mateAction} from './mates.js'
 import {doingAction,tickDoing} from './doing.js'
 import {sayAction,pointAction,signAction,tickCompany} from './company.js'
 import {initBarter,barterAction,leaveBarter,tickBarter} from './barter.js'
-import {splitBoots,wardrobe} from './armourRack.js'
+import {restoreTiers,splitBoots,wardrobe} from './armourRack.js'
 import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
@@ -145,6 +146,7 @@ export class World{
   this.w.province.vehicles??={}
   if(saved)restoreVehicles(this,chart)
   if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
+  if(saved&&!saved.materialTiers)restoreTiers(this)
   if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
   refit(this.w.province.builds)
   initWorkshop(this);pardon(this);restoreStanding(this)
@@ -175,7 +177,7 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+  return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
  }
  // The rectangles where an older ground is still in force.
  kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}
@@ -196,6 +198,7 @@ export class World{
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
+  fleetLog(this,p,fresh)
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
@@ -310,7 +313,7 @@ export class World{
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
   if(a.type==='expedition'||a.type==='navy'&&a.op==='depart'){
    if(a.type==='navy')a={op:'cast',rev:a.rev}
-   if(a.op==='attack'&&p.travel?.row&&!p.travel.seat&&!((p.tool==='bow'||p.tool==='sword')&&armedAtOars(this.w,p)))return
+   if(a.op==='attack'&&p.travel?.row&&!p.travel.seat&&!((bowLike(p.tool)||p.tool==='sword')&&armedAtOars(this.w,p)))return
    if(a.op==='attack'&&p.travel&&armedTool(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
    if(a.op==='attack'&&p.travel&&strikeBody(this,p))return
    const result=expedition(this,p,a)
@@ -384,6 +387,10 @@ export class World{
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return syncStorage(this)
   }
   w.time=Math.round((w.time+stepTime)*10)/10
+  for(const p of this.active.values())if(p.tierNotice){
+   delete p.tierNotice
+   this.msg('Your gear now has tiers. You kept every piece, at least as strong as before.','page',p.id)
+  }
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))

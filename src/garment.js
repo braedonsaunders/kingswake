@@ -1,3 +1,4 @@
+import {finishGear} from './tierSurface.js'
 import * as T from 'three'
 import {dressed} from './dress.js'
 import {fitting} from './people.js'
@@ -16,13 +17,13 @@ const only=(mesh,keep)=>{
  g.setIndex(list);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g
 }
 // Gives back a group, and says when it is finished: a coat takes a moment to cut.
-export function garment(k,sex='m',outfit,grade=1){
+export function garment(k,sex='m',outfit,tier=1){
  const a=outfit?{at:'body',show:{wear:outfit.wear}}:armour[k],group=new T.Group()
  group.name=k
- if(a.at==='shield'){const o=fitting(k);group.add(o);group.ready=Promise.resolve(group);return group}
+ if(a.at==='shield'){const o=finishGear(fitting(k),k,tier);group.add(o);group.ready=Promise.resolve(group);return group}
  // A hat is a thing by itself already. [half its width, the middle of it]
- if(a.at==='head'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,a.show.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
- const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:grade},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}
+ if(a.at==='head'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,clad({wear:[]},{gear:{[k]:tier},worn:{head:k}}).hat.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
+ const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:tier},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}
  if(outfit){
   p.look.wear=[outfit.wear,'trousers']
   p.look.top=outfit.tint
@@ -53,10 +54,10 @@ export function garment(k,sex='m',outfit,grade=1){
 }
 // A full armour set posed on an empty tailor's frame — every worn garment,
 // forged shell and helmet without skin or hair underneath.
-export function armourSet(worn,shield,sex='m',grade=1){
+export function armourSet(worn,shield,sex='m',tier=1){
  const group=new T.Group(),keys=Object.values(worn).filter(Boolean)
  group.name='Armour mannequin · '+(worn.body||keys[0]||'set')
- const gear=Object.fromEntries(keys.map(k=>[k,grade]))
+ const gear=Object.fromEntries(keys.map(k=>[k,tier]))
  const p={id:1,name:'nobody',hp:100,tool:'hands',gear,worn:{...worn},look:{sex,face:sex==='w'?'w01':'m01',hairStyle:'bald',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}
  const keepParts=new Set(clad(p.look,p).wear.map(garmentNo))
  const who=dressed(p,true),body=who.group.children[0],cut=body.material.userData.cut

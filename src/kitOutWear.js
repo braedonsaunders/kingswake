@@ -1,3 +1,4 @@
+import {finishGear} from './tierSurface.js'
 import {Vector3} from 'three/webgpu'
 import {arms} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
@@ -32,7 +33,7 @@ const point=new Vector3(0,0,-1),trigger=new Vector3(.12,1.435,-.18)
 function sling(man,o,side,back,drawn){
  const k=o.key,gun=isGun(k),bow=k==='bow'
  const gunModel=gun&&firearm(k,{far:true})
- const m=gun?gunModel.group:arms[k]?weaponHand(k):fitting(k==='axe'&&!o.issued?'hardwood':k)
+ const m=arms[k]?weaponHand(k,o.tier):finishGear(gun?gunModel.group:fitting(k==='axe'&&!o.issued?'hardwood':k),k,o.tier)
  // A neighbour can own a gun the player has never seen. Bring the small
  // model forward before its empty geometry can enter a draw list.
  if(gun&&!gunReady(k)){
@@ -116,7 +117,7 @@ function wear(who,q,changed=false){
   for(const at in kit){
    const o=kit[at]
    if(at!=='hand'&&at!=='second')worn[at]=o.key
-   gear[o.key]=o.grade
+   gear[o.key]=o.tier
   }
   who.fitted=kit?{rev:q.kitRev,kit,actor:{worn,gear}}:null
   changed=true

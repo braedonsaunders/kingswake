@@ -41,7 +41,7 @@ test('from the landing to every shop counter, with room for a customer',()=>{
   }
  }
  assert.equal(keepers.size,74)
- for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.ok(stock.has(k),k)
+ for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler'].includes(k),k)
 })
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
 function visit(p){
@@ -54,7 +54,14 @@ test('purse and till balance through purchases, returns, repairs, refusals and s
  give(p,{gold:400})
  const total=p.gold+book.gold
  act('buy','musket')
- assert.equal(p.gear.musket,1)
+ assert.ok(!p.gear.musket)
+ const forge=towns.find(t=>t.port.id==='lamp'),lot=forge.shops.find(l=>l.shop.kind==='gun'),smith=lot.shop.counters[0]
+ p.travel=point(forge,lot,smith.x,smith.z+1.3)
+ world.action(p,{type:'shop',id:lot.shop.id,op:'hello'})
+ assert.ok(world.w.workshop.blackPowder)
+ visit(p)
+ act('buy','musket')
+ assert.equal(p.gear.musket,8)
  const paid=p.gold
  act('buy','musket')
  assert.equal(p.gold,paid)
@@ -170,7 +177,7 @@ test('every garment fits somebody, and the mirror keeps their original belonging
  }
  for(const [k,w] of Object.entries(wardrobe))if(!w.arms)assert.ok(stock.has('wear.'+k),k)
  for(const hat of hats)assert.ok(stock.has('hat.'+hat),hat)
- for(const [k,a] of Object.entries(armour))if(!a.free)assert.ok(stock.has(k),k)
+ for(const [k,a] of Object.entries(armour))if(!a.free)assert.equal(stock.has(k),!['repeater','rifle','scalebuckler'].includes(k),k)
  const lot=d.shops.find(l=>l.shop.kind==='cloth'),store=lot.shop,b=books(world.w,store)
  const buy=k=>world.action(p,{type:'shop',op:'buy',id:store.id,k})
  p.travel=point(d,lot,0,store.counters[0].z+1.4)
@@ -242,6 +249,7 @@ test('a loaded gun trained on a keeper raises the watch and shuts the shop for a
 test('a traveller can pay for every weapon and ammunition bundle, and for building supplies',()=>{
  const game=new World(null,()=>{}),p=game.add('gear','Eli')
  game.w.time=700
+ game.w.workshop.blackPowder=true
  give(p,{gold:1800})
  // Their starter tools are already in a chest.
  p.issued={}
@@ -310,7 +318,7 @@ test('Lothalen sells an upgrade for a plain bow and supplies for the woods and t
   const l=town.shops.find(l=>l.shop.list.some(o=>o.k===k)),s=l.shop,c=s.counters[0]
   p.travel=point(town,l,c.x,c.z+1.7)
   game.action(p,{type:'shop',op:'buy',k,id:s.id})
-  if(k==='bow')assert.ok(p.gear.bow===3&&p.elfbow)
+  if(k==='bow')assert.ok(p.gear.bow===7&&p.elfbow)
   else assert.equal(p.goods[k],1)
  }
 })

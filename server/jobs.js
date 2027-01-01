@@ -1,3 +1,4 @@
+import {fleetLog} from './flotilla.js'
 import {earn} from '../shared/regard.js'
 import {progressOf} from '../shared/jobChecks.js'
 import {beside} from './together.js'
@@ -314,6 +315,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
   ab.done[id]=Object.keys(compact).length?compact:1
+  if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
   if(ab.track===id)ab.track=''
   ab.rev++
@@ -340,6 +342,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(rec.b?.length)compact.b=[...rec.b]
  if(flat.end)compact.e=flat.end
  book.done[id]=Object.keys(compact).length?compact:1
+ if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
  if(book.track===id)book.track=''
  book.rev++

@@ -528,3 +528,6 @@ export const cast={
 export function castMember(id,role){
  return Object.hasOwn(cast,id)&&['market','court','local'].includes(role)?cast[id][role]:null
 }
+
+// Use the same named likeness for a watch, a conversation and the fleet book.
+export const officerKind=o=>o.name==='Fen Rook'||/^(Bess|Moll|Elva|Orra|Urra|Raska|Alba|Tatter)\b/.test(o.name)?'deckhand':'sailor'

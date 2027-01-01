@@ -1,3 +1,4 @@
+import {regionTier,bundle} from '../shared/ladder.js'
 import {signature} from '../shared/heavy.js'
 import {trafficNear} from './marine.js'
 import {fighters} from '../shared/combat.js'
@@ -16,7 +17,7 @@ import {deliver} from './goods.js'
 import {reach} from '../shared/fling.js'
 
 const {hypot,cos,sin}=Math
-const gearOf=e=>e.gun||fighters[e.kind]?.gun||(e.kind==='archer'?e.close?'knife':'bow':e.kind==='mauler'?'maul':e.kind==='captain'||e.kind==='vanguard'?'steel':e.kind==='brute'?'boardingaxe':'sword')
+const gearOf=e=>e.weapon||e.gun||fighters[e.kind]?.gun||(e.kind==='archer'?e.close?'knife':'bow':e.kind==='mauler'?'maul':e.kind==='captain'||e.kind==='vanguard'?'steel':e.kind==='brute'?'boardingaxe':'sword')
 const odds={archer:['broadhead','bodkin','berries'],watch:['dressing','stew','food'],crew:['fish','cloth','oil'],captain:['gunparts','oil','tools'],civilian:['sugar','berries','grain','food','cloth'],bandit:['throwknife','wedge','food','furs']}
 function spoils(e,id){
  // Draw once, on the lake. Reopening a bag cannot reroll it.
@@ -25,13 +26,15 @@ function spoils(e,id){
  const rank=e.kind==='captain'?3:e.maxHp||e.kind==='vanguard'||e.gun?2:1
  const captain=e.danger||e.leader&&e.group?.startsWith('den-')
  const k=e.civilian?null:captain?signature(e.kind,e.danger):gearOf(e),goods={gold:rank*2+roll(4*rank)}
+ const tier=regionTier(e.x,e.z)
+ if(!e.civilian)Object.assign(goods,bundle(tier,2))
  const pool=isGun(k)?['ammo']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
  const i=roll(pool.length)
  goods[pool[i]]=1+roll(rank)
  if(pool.length>1&&(rank>1||roll(2)))goods[pool[(i+1)%pool.length]]=1+roll(rank)
  let weapon
- if(k&&(captain||roll(5))){
-  weapon={key:k,grade:captain||rank===3?2:1,condition:46+rank*10+roll(23)}
+ if(k&&!['repeater','rifle'].includes(k)&&(captain||roll(5))){
+  weapon={key:k,tier:Math.min(15,tier+(captain||rank===3?1:0)),condition:46+rank*10+roll(23)}
   goods[k]=1
  }
  return {goods,weapon}
@@ -213,18 +216,18 @@ export function takeLoot(world,p,a,list,give,fail){
   if(keys&&!keys.includes(k))continue
   const n=all?items[k]:a.n
   if(b.weapon?.key===k){
-   const {grade,condition}=b.weapon,old=+p.gear[k]||(k==='sword'&&p.issued?.sword?1:0)
-   if(grade>old||grade===old&&condition>(p.condition?.[k]??100)){
+   const {tier,condition}=b.weapon,old=+p.gear[k]||(k==='sword'&&p.issued?.sword?1:0)
+   if(tier>old||tier===old&&condition>(p.condition?.[k]??100)){
     if(!old&&!fits(p,k)){left=true;continue}
-    const gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,condition):null
-    p.gear[k]=grade;(p.condition??={})[k]=condition;newItem(p,k)
+    const gunInfo=isGun(k)?gunUpgradeInfo(p,k,tier,condition):null
+    p.gear[k]=tier;(p.condition??={})[k]=condition;newItem(p,k)
     if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }else{
     const part=k==='musket'||k==='pistol'?'gunparts':'tools'
     if(!give(p,{[part]:1})){left=true;continue}
     world.msg('You already have a better weapon. You recovered '+(part==='tools'?'tools':'gun parts')+'.','',p.id)
    }
-   if(!all&&p.gear[k]===grade&&p.condition?.[k]===condition&&a.slot!=null)placeInPack(p.lay,k,1,a.slot)
+   if(!all&&p.gear[k]===tier&&p.condition?.[k]===condition&&a.slot!=null)placeInPack(p.lay,k,1,a.slot)
    delete b.weapon
   }else{
    const count=all&&k!=='gold'?Math.min(n,fits(p,k)):n

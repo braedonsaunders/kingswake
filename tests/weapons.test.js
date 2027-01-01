@@ -8,7 +8,7 @@ import {arms,expendables,recipes,edgeFactor,trapSite} from '../shared/weapons.js
 import {cargoKeys} from '../shared/goods.js'
 import {role,trades} from '../shared/market.js'
 import {clearing} from './huntSites.mjs'
-import {weaponHand,poseWeapon} from '../src/armsHands.js'
+import {weaponHand,poseWeapon,tipOf} from '../src/armsHands.js'
 
 function field(tool,kind='deer',range=22){
  const log=[],game=new World(null,m=>log.push(structuredClone(m))),p=game.add('crew','Brook')
@@ -62,18 +62,24 @@ test('mail resists shoves only while complete, slows recovery and protects from 
 test('knife rewards the back, axe hooks, maul breaks and the long spear stops a charge',()=>{
  for(const [k,d,properties,loss] of [
   ['knife',1.7,{angle:0},36],['knife',1.7,{},18],['knife',2.2,{},0],
-  ['boardingaxe',2,{guard:true},9],['maul',2,{guard:true},43],['spear',3.6,{wind:800},28]
+  ['boardingaxe',2,{guard:true},9],['waraxe',2,{guard:true},28],['maul',2,{guard:true},43],['spear',3.6,{wind:800},28]
  ]){
   const {p,foe,move,tick,v}=field(k),e=foe(d,properties)
   tick();move('attack');tick(5)
   assert.equal(150-e.hp,loss,k)
   if(k!=='knife')assert.ok(e.open>v.time&&!e.wind,k)
-  p.gear[k]=3;assert.ok(edgeFactor(p,k)>1.3)
+  p.gear[k]=9;assert.ok(edgeFactor(p,k)>1.3)
  }
 })
+test('a sweeping greatsword catches two fighters in front and spares the one behind',()=>{
+ const {foe,move,tick,q}=field('greatsword')
+ const a=foe(2,{x:q.x-.6}),b=foe(2,{x:q.x+.6}),c=foe(-1.8)
+ tick();move('attack');tick(6)
+ assert.deepEqual([a.hp,b.hp,c.hp],[98,98,150])
+})
 test('special arrows spend one, plain never runs out and a bodkin pierces a guard',()=>{
- for(const k of ['broadhead','bodkin','firearrow','plain']){
-  const {v,p,q,move,foe,tick}=field('bow'),e=foe(7,{guard:k==='bodkin'||k==='plain'})
+ for(const tool of ['bow','crossbow'])for(const k of ['broadhead','bodkin','firearrow','plain']){
+  const {v,p,q,move,foe,tick}=field(tool),e=foe(7,{guard:k==='bodkin'||k==='plain'})
   q.pitch=-.07
   if(k!=='plain')p.goods[k]=1
   tick();move('arrowKind',{k});move('attack');tick(5)
@@ -85,7 +91,7 @@ test('special arrows spend one, plain never runs out and a bodkin pierces a guar
   if(k==='broadhead'){const hp=e.hp;tick(12);assert.equal(e.hp,hp-5)}
  }
 })
-test('a thrown grade-three spear and a knife land, hurt once, and only their owner retrieves them once',()=>{
+test('a thrown tier-three spear and a knife land, hurt once, and only their owner retrieves them once',()=>{
  for(const k of ['spear','throwknife']){
   const {game,v,p,q,foe,tick,move,take}=field(k)
   if(k==='spear')p.gear.spear=3
@@ -163,5 +169,14 @@ test('existing goods maps gain zero balances and new items have recipes, markets
    const {left,right}=poseWeapon(null,k,.66,pose)
    for(const a of [left,right])if(a)assert.ok([...a.at,...a.turn].every(Number.isFinite))
   }
+ }
+})
+
+test('a focus ends at its casting light, in metres from the grip',()=>{
+ for(const key of ['wand','staff'])for(let tier=1;tier<=15;tier++){
+  const model=weaponHand(key,tier),tip=tipOf(key,tier)
+  const ends=model.children.map(o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.min.z})
+  assert.ok(Math.abs(Math.min(...ends)-tip.z)<.002)
+  assert.ok(tip.z<0&&!tip.x&&!tip.y)
  }
 })

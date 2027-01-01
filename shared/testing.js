@@ -28,14 +28,14 @@ for(const [k,m] of Object.entries(machines))add('Vehicles','vehicle',k,m.name,k,
 add('Ammunition','goods','ammo','Ammo','ammo',{stack:true,hint:'One round per shot for any gun'})
 for(const k of equipmentKeys){
  if(isArmour(k))continue
- const gun=isGun(k),graded=gun||isWeapon(k)
- add(graded||k==='bayonet'?'Weapons':'Tools','gear',k,gearName(k),k,{graded,hint:gun?'Loaded · 10 spare rounds':k==='bow'?'Unlimited plain arrows':''})
+ const gun=isGun(k),tiered=gun||isWeapon(k)
+ add(tiered||k==='bayonet'?'Weapons':'Tools','gear',k,gearName(k),k,{tiered,hint:gun?'Loaded · 10 spare rounds':k==='bow'?'Unlimited plain arrows':''})
 }
 for(const [k,m] of Object.entries(makes)){
  const pieces=Object.keys(armour).filter(key=>armour[key].make===k)
- add('Armour','set',k,m.name+' set',pieces.find(key=>armour[key].at==='body'),{pieces,graded:true})
+ add('Armour','set',k,m.name+' set',pieces.find(key=>armour[key].at==='body'),{pieces,tiered:true})
 }
-for(const [k,a] of Object.entries(armour))add('Armour','piece',k,a.name,k,{pieces:[k],graded:!a.free})
+for(const [k,a] of Object.entries(armour))add('Armour','piece',k,a.name,k,{pieces:[k],tiered:!a.free})
 add('Goods','goods','gold','Crowns','gold',{stack:true})
 for(const k of cargoKeys){
  if(k==='ammo')continue

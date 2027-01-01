@@ -1,13 +1,15 @@
+import {twoHands} from './weapons.js'
 import {windAt} from './navy.js'
 import {seasonAt} from './season.js'
 import {weatherAt} from './skies.js'
-import {betterOf} from './materials.js'
+import {tierOf,tierLabels,BEST,cloakPower} from './ladder.js'
+export {tierLabels,BEST}
 // What stands between a person and the world: five places to wear something,
 // and a shield.  Steel keeps a blade
 // out and lets the cold in, fur does it the other way about, and nothing is
 // best at everything. A player owns a piece for good (p.gear), wears it or
-// does not (p.worn), and can have it bettered twice.
-export const places={head:'Head',body:'Body',hands:'Hands',legs:'Legs',feet:'Feet',shield:'Shield'}
+// does not (p.worn), and can have it bettered at a bench.
+export const places={head:'Head',body:'Body',hands:'Hands',legs:'Legs',feet:'Feet',shield:'Shield',cloak:'Cloak'}
 // For all five pieces together: how much of a blow and of a shot they stop, in
 // percent, how warm they are out of 100, and what they weigh.
 export const makes={
@@ -32,6 +34,7 @@ export const makes={
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
 const piece=(at,make,name,desc,cost,bench,need,show)=>({at,make,name,desc,cost,bench,need,show})
 export const armour={
+ cloak:piece('cloak',null,'Spell cloak','More Will and stronger spells. Wear it over armour.',{cloth:2,wood:1},'loom','fibre',{wear:'cloak'}),
  quiltCap:piece('head','quilt','Lined felt cap','Red wool outside, and three layers of linen where it matters.',{cloth:1},'loom','fibre',{hat:'felt',tint:0xa3382a}),
  quiltJack:piece('body','quilt','Quilted jack','Thirty layers of linen, stitched until they stand up by themselves.',{cloth:4},'loom','fibre',{wear:'jack',dye:0x9c8a66}),
  quiltMitts:piece('hands','quilt','Stitched gloves','A padded back, and the palm left thin enough to hold a rope.',{cloth:1},'loom','fibre',{glove:0x85754f}),
@@ -55,8 +58,8 @@ export const armour={
  // A shield counts only when it is up. breath: how much of the usual breath a block takes.
  scalebuckler:{at:'shield',name:'Scale buckler',desc:'Old Iron-Jaw’s scales turn a blow with little effort.',breath:.45,wide:-.08,weight:4},
  buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. You can use it from fighting rank 2.',breath:1,wide:.12,weight:0,free:true},
- targe:{at:'shield',name:'Leather targe',desc:'Hide over oak, with a boss in the middle. Light on the arm, and blocks take a quarter less breath.',cost:{wood:2,leather:2,peg:1},bench:'tanner',need:'hides',breath:.75,wide:.12,weight:5},
- heater:{at:'shield',name:'Steel shield',desc:'Faced and rimmed with steel. Blocks take half the breath, and it covers more of your side.',cost:{wood:2,bar:3,leather:1},bench:'bench',need:'arms',breath:.5,wide:-.12,weight:11}
+ targe:{at:'shield',name:'Wooden targe',desc:'Hide over oak, with a boss in the middle. Light on the arm, and blocks take a quarter less breath.',cost:{wood:2,leather:2,peg:1},bench:'tanner',need:'hides',breath:.75,wide:.12,weight:5},
+ heater:{at:'shield',name:'Metal shield',desc:'Faced and rimmed with steel. Blocks take half the breath, and it covers more of your side.',cost:{wood:2,bar:3,leather:1},bench:'bench',need:'arms',breath:.5,wide:-.12,weight:11}
 }
 // The cloth next to the skin is cut by the tailor. The smith fits the shell over it.
 function suit(make,names,cloth,legs,glove,boots){
@@ -155,18 +158,21 @@ suit('dairy',[
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)
 export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
-// 1 as it was made, 2 well made, 3 the best there is.
-export const BEST=3,grades=['','','Fine ','Masterwork ']
-export const gradeOf=(p,k)=>hasArmour(p,k)?Math.min(BEST,+p.gear?.[k]||1):0
-export const titleOf=(p,k)=>{const n=k==='furCoat'&&p.gifts?.emberroar?'Cinder hide':armour[k].name,g=grades[gradeOf(p,k)]||'';return g?g+n[0].toLowerCase()+n.slice(1):n}
-// A better one takes something that is harder to come by, and some of the same stuff again.
-const betterCost=(k,grade)=>betterOf(armour[k].cost,grade,armour[k].make||k,armour[k].at==='body')
+export const armourTier=(p,k)=>hasArmour(p,k)?tierOf(p,k):0
+export const titleOf=(p,k)=>[tierLabels[armourTier(p,k)],k==='furCoat'&&p.gifts?.emberroar?'Cinder hide':armour[k].name].filter(Boolean).join(' ')
+export const heavyPiece=k=>makes[armour[k]?.make]?.weight>=30
+export function loadPenalty(p){
+ let sum=0
+ for(const at of bodyPlaces)if(heavyPiece(wornOf(p,at)))sum+=part[at]
+ return sum
+}
 export const wornOf=(p,at)=>{const k=p.worn?.[at];return isArmour(k)&&armour[k].at===at&&hasArmour(p,k)?k:at==='shield'?'buckler':null}
-const share=(p,k)=>1+.12*(gradeOf(p,k)-1)
+const share=(p,k)=>1+.03*(armourTier(p,k)-1)
 // One piece by itself, as its label has it.
-export function piecePower(k,grade=1){
- const a=armour[k];if(a.at==='shield')return {breath:a.breath*(1-.08*(grade-1)),wide:a.wide,weight:a.weight}
- const m=makes[a.make],f=part[a.at],up=1+.12*(grade-1),r=v=>Math.round(v*10)/10
+export function piecePower(k,tier=1){
+ const a=armour[k];if(k==='cloak')return {guard:0,shot:0,warm:0,weight:1,...cloakPower({gear:{cloak:tier},worn:{cloak:k}})}
+ if(a.at==='shield')return {breath:a.breath*(1-.02*(tier-1)),wide:a.wide,weight:a.weight}
+ const m=makes[a.make],f=part[a.at],up=1+.03*(tier-1),r=v=>Math.round(v*10)/10
  return {guard:r(m.guard*f*up),shot:r(m.shot*f*up),warm:r(m.warm*f),weight:r(m.weight*f)}
 }
 export function wearing(p){
@@ -186,25 +192,24 @@ export const setOf=p=>wearing(p).set
 const flying=new Set(['arrow','shot','pierce'])
 // What is left of a blow by the time it arrives. A shove is a matter of weight, and teeth are a blow.
 export function soak(p,kind='cut'){
- const o=wearing(p);return 1-Math.min(.75,(flying.has(kind)?o.shot:o.guard)/100)
+ const o=wearing(p);return 1-Math.min(.85,(flying.has(kind)?o.shot:o.guard)/100)
 }
 // How quickly breath comes back under all that, and what a move costs.
 export const breathing=p=>Math.max(.7,1-Math.max(0,wearing(p).weight-14)/190)*(chilled(p)?.75:1)*(p.guards?.energy>0?1.35:1)
 export const dodgeShare=p=>setOf(p)==='quilt'?.67:1
-export const blockShare=p=>(setOf(p)==='crease'?.75:1)*(!shieldOut(p)?1:piecePower(wornOf(p,'shield'),gradeOf(p,wornOf(p,'shield'))).breath)
+export const blockShare=p=>(setOf(p)==='crease'?.75:1)*(!shieldOut(p)?1:piecePower(wornOf(p,'shield'),armourTier(p,wornOf(p,'shield'))).breath)
 export const blockWidth=p=>(shieldOut(p)?armour[wornOf(p,'shield')].wide:.12)-(setOf(p)==='crease'?.1:0)
 // Whoever has made a shield uses it; the round one takes a second rank in fighting to be any use.
-export const shieldOut=p=>wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2
+export const shieldOut=p=>!twoHands(p.tool)&&(wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2)
 export const steady=p=>['mail','parade'].includes(setOf(p))
 export const hunger=p=>['fur','dairy'].includes(setOf(p))?.5:1
-export const quiet=p=>['hide','moose'].includes(setOf(p))?.5:1
+export const quiet=p=>['hide','moose'].includes(setOf(p))?.5:1+.3*loadPenalty(p)
 export const diveAir=p=>setOf(p)==='diver'?.5:1
 // From 0 to 100. It only slows a person down: wounds close at half the pace and
 // breath comes back later. Nobody dies of it, and any fire or roof puts it right.
 // ---- Making it ----------------------------------------------------------------
-// One line at a bench does for the first one and for both better ones after it.
+// One line at a bench does for the first one and for all later tiers.
 export const recipes=Object.fromEntries(armourKeys.filter(k=>armour[k].cost).map(k=>[k,[armour[k].bench,armour[k].name,armour[k].need,armour[k].cost,k,1,armour[k].desc]]))
-export const nextCost=(p,k)=>gradeOf(p,k)?betterCost(k,gradeOf(p,k)):armour[k].cost
 // ---- Cold --------------------------------------------------------------------
 export const COLD=60
 export const chilled=p=>(p.chill||0)>=COLD

@@ -1,7 +1,19 @@
-.shiplist{display:grid;gap:8px;margin:1em 0;overflow:auto;max-height:52vh}
-.shiplist article{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7em;padding:1em;background:#191d1a88;border:1px solid #dac49240;border-radius:5px}
-.shiplist strong{display:block;font-size:1.18em;color:#ffe1a1}
-.shiplist small{display:block;line-height:1.5;margin-top:.15em}
-.shiplist small.warn{color:#ffaa82}
-.shiplist article>div+div{display:flex;flex-wrap:wrap;gap:.5em}
-.shiplist article button{margin:0;width:auto}
+.fleet-book{display:grid;grid-template-columns:34% 1fr;gap:1.25em;margin-top:.7em}
+.fleet-book :is(section,.shiplist){max-height:59vh;overflow:auto;padding:4px}
+.fleet-book .shiplist{display:flex;flex-direction:column;gap:6px}
+.fleet-book button{margin:0;min-width:0}
+.fleet-book .shiplist button{display:flex;align-items:center;gap:.75em;padding:.34em .55em;min-height:74px;text-align:left;width:100%;text-transform:none;letter-spacing:normal}
+.shiplist .chosen{background:#64441f77;border-color:#e9bb67}
+.fleet-book strong,.shiplist b{font:600 20px/1.2 'Barlow Condensed';color:#ffe1a1}
+.fleet-book small{display:block;line-height:1.35;color:#d8cdb7;font:16px/1.26 'Barlow Condensed';text-transform:none;letter-spacing:.01em}
+.fleet-book .action small{color:inherit}
+.fleet-face{display:block;flex:none;width:54px;height:54px;border:1px solid #cfab6c85;background-color:#09171a88;border-radius:49%}
+.fleet-face.vacant{display:grid;place-items:center;color:#edc987;font-size:28px}
+.fleet-actions{display:flex;flex-wrap:wrap;gap:6px;margin:.55em 0}
+.fleet-book .fleet-actions button{width:auto;padding:6px 11px}
+.fleet-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.fleet-book .fleet-posts button{width:100%;padding:6px;font-size:16px;letter-spacing:0;text-transform:none}
+.fleet-card{display:flex;align-items:center;gap:1em;margin-top:1em;border-top:1px solid #ceae6960;padding-top:1em}
+.fleet-card i{width:106px;height:106px}
+.fleet-card p{font:15px/1.45 Lora,serif;margin:.45em 0}
+@media(max-width:720px){.fleet-book{display:block}.fleet-book .shiplist{max-height:24vh}.fleet-book section{max-height:none}.fleet-card i{width:72px;height:85px}}

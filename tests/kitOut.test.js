@@ -39,7 +39,7 @@ test('Only a neighbour with a key may change a kit. Two open books cannot take i
  give('helm','head')
  assert.equal(p.worn.head,null)
  const a=send('open',{},b)
- assert.equal(a.kit.head.grade,2)
+ assert.equal(a.kit.head.tier,2)
  send('take',{slot:'head'})
  assert.match(send('take',{rev:a.rev,slot:'head'},b).message,/changed/)
  assert.equal(p.gear.helm,2);assert.ok(!b.gear.helm&&!q.kit.head)
@@ -76,7 +76,7 @@ test('At the store the whole watch shares a rack. Departures put even matching p
  d.stock.broadhead=1
  const view=send('all')
  assert.ok(view.armoury)
- assert.equal(q.kit.head.grade,2);assert.equal(b.kit.head.grade,1)
+ assert.equal(q.kit.head.tier,2);assert.equal(b.kit.head.tier,1)
  assert.ok(!p.gear.helm&&!d.rack.helm)
  const bow=Object.values(q.kit).find(o=>o.key==='bow')
  assert.ok(bow)
@@ -85,7 +85,7 @@ test('At the store the whole watch shares a rack. Departures put even matching p
  assert.equal(d.stock.broadhead,0)
  returnKit(world,c,q);returnKit(world,c,b);returnKit(world,c,b)
  assert.equal(d.rack.helm[0],2);assert.equal(d.spares.length,1)
- assert.equal(d.spares[0].grade,1)
+ assert.equal(d.spares[0].tier,1)
 })
 test('A failed exchange leaves both packs alone. An accessible chest takes the old piece',()=>{
  const {p,v,q,send,give}=home()
@@ -94,9 +94,9 @@ test('A failed exchange leaves both packs alone. An accessible chest takes the o
  give('helm','head')
  p.gear.helm=3;p.gear.hideCap=2
  assert.match(give('hideCap','head').message,/already/)
- assert.equal(p.gear.hideCap,2);assert.equal(q.kit.head.grade,1)
+ assert.equal(p.gear.hideCap,2);assert.equal(q.kit.head.tier,1)
  give('furHat','head','chest81')
- assert.equal(q.kit.head.grade,2);assert.equal(v.builds.at(-1).rack.helm[0],1)
+ assert.equal(q.kit.head.tier,2);assert.equal(v.builds.at(-1).rack.helm[0],1)
  p.goods.wood=201
  assert.match(send('take',{slot:'head'}).message,/full/)
  assert.ok(!p.gear.furHat&&q.kit.head)
@@ -124,7 +124,7 @@ test('A second helmet appears on the rack when the first goes out, including aft
  d.rack={helm:[1]}
  returnKit(world,c,q)
  give('helm','head','store')
- assert.equal(q.kit.head.grade,1)
+ assert.equal(q.kit.head.tier,1)
  assert.equal(d.rack.helm[0],3)
  returnKit(world,c,q)
  world.action(p,{type:'goods',op:'move',key:'helm',from:'store',to:'pack',n:1,hold:h.id})
@@ -132,11 +132,11 @@ test('A second helmet appears on the rack when the first goes out, including aft
  assert.equal(d.rack.helm[0],1)
  assert.equal(send('open').sources.find(s=>s.key==='store').pieces.length,1)
 })
-test('A forged grade, changed source or wrong slot never moves an item',()=>{
+test('A forged tier, changed source or wrong slot never moves an item',()=>{
  const {q,p,send}=home()
  p.gear.musket=1
  const list=send('open').sources[0].pieces,item=list.findIndex(o=>o.key==='musket'),piece=list[item]
- for(const more of [{piece:{...piece,grade:3}},{source:'hold'},{slot:'head'},{item:-1}]){
+ for(const more of [{piece:{...piece,tier:3}},{source:'hold'},{slot:'head'},{item:-1}]){
   assert.match(send('give',{item,piece,slot:'hand',...more}).message,/changed/)
   assert.ok(!q.kit);assert.equal(p.gear.musket,1)
  }
@@ -164,7 +164,7 @@ test('The barge watch keeps its own kit by key, can defend the landing and canno
  p.gear.musket=3;d.stock.ammo=1
  const view=send('open',{key}),list=view.sources[0].pieces,item=list.findIndex(o=>o.key==='musket')
  send('give',{item,slot:'hand',piece:list[item],key})
- assert.equal(v.outfits[key].kit.hand.grade,3)
+ assert.equal(v.outfits[key].kit.hand.tier,3)
  assert.equal(v.outfits[key].home,h.id)
  c.call={}
  const now=world.w.time,[friend]=visitingWatch(world,c,now)

@@ -10,7 +10,7 @@ const {floor,ceil,round,min,max}=Math
 export const load=100,barrow=20
 // A specialist order can leave with one small parcel. A full barrow
 // still carries twenty, even on a route collecting five at a time.
-export const parcel=k=>Object.hasOwn(localTrade,k)&&wares[k].base>=40?5:barrow
+export const parcel=k=>wares[k]?.pattern||Object.hasOwn(localTrade,k)&&wares[k].base>=40?5:barrow
 export const packed=(k,n)=>Math.floor(Math.min(load,n)/parcel(k))*parcel(k)
 // Every landing has its own barge and its own two people.
 export {berths} from './works.js'

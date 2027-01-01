@@ -6,11 +6,15 @@ let items=[],at=-1,centre=0,opened=0
 export const wheel={
  get open(){return !el.hidden},
  get items(){return items},
+ get fleet(){return !el.hidden&&!!items[0]?.flag},
+ pick(i){if(i!==at){at=i;mark()}},
+ finish(){el.hidden=true;return items[at]},
  show(list){
   if(!el.parentNode)document.body.append(el)
+  el.classList.toggle('signals',!!list[0]?.flag)
   items=list;at=-1;centre=0;opened=performance.now()
   const n=items.length,R=164
-  el.innerHTML=`<div class="ring"></div>${items.map((q,i)=>{const a=i*2*PI/n;return `<div class="it" style="left:${R*sin(a)}px;top:${-R*cos(a)}px"><i>${q.icon||''}</i></div>`}).join('')}<div class="mid"><b></b><small></small></div><div class="hand"></div><div class="wheel-pieces"></div>`
+  el.innerHTML=`<div class="ring"></div>${items.map((q,i)=>{const a=i*2*PI/n;return `<div class="it" style="left:${R*sin(a)}px;top:${-R*cos(a)}px"><i>${q.icon||''}</i>${q.flag?'<span>'+q.name+'</span>':''}</div>`}).join('')}<div class="mid"><b></b><small></small></div><div class="hand"></div><div class="wheel-pieces"></div>`
   el.hidden=false;mark()
  },
  // Returns the thing chosen when the button comes up.
@@ -35,6 +39,7 @@ function mark(){
  const q=items[at];[...el.querySelectorAll('.it')].forEach((e,i)=>e.classList.toggle('on',i===at))
  const list=q?.choices
  el.querySelector('.wheel-pieces').innerHTML=list?cap('LB')+list.map((p,i)=>'<span class="'+(i===centre?'picked':'')+'">'+p.icon+p.name+'</span>').join('')+cap('RB'):''
- el.querySelector('b').textContent=q?q.name:'';el.querySelector('small').textContent=list?list[centre].name:q?q.note||'':'Lean the stick'
+ el.querySelector('b').textContent=q?q.name:items[0]?.flag?'Orders':''
+ el.querySelector('small').textContent=items[0]?.flag?items[0].note:list?list[centre].name:q?q.note||'':'Lean the stick'
  const h=el.querySelector('.hand');h.style.opacity=q?1:0;h.style.transform=`rotate(${at*360/items.length}deg)`
 }

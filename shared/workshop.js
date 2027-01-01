@@ -4,11 +4,11 @@ import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision,floors,lift} from './joinery.js'
 import {at,local} from './foundation.js'
 import {fittings} from './homes.js'
-import {recipes as armourRecipes,armour,makes,isArmour,gradeOf,nextCost,BEST} from './armour.js'
+import {recipes as armourRecipes,armour,makes,isArmour,armourTier,heavyPiece,BEST} from './armour.js'
 import {recipes as mealRecipes} from './meals.js'
 import {recipes as medicineRecipes} from './medicine.js'
 import {recipes as findRecipes} from './materials.js'
-import {recipes as weaponRecipes,isWeapon,weaponGrade,weaponCost} from './weapons.js'
+import {recipes as weaponRecipes,isWeapon,weaponTier} from './weapons.js'
 
 // Tiers run left to right in the book. Every link is a prerequisite.
 // Research is shared. Materials come from a pack or a town store.
@@ -40,7 +40,7 @@ const catalog=[
  ['table','Crafting table','Stations','roots',1.5,.8,1.15,0,4,{wood:2,stone:1},'Pin, bind and shape timber. Start here to learn new trades.'],
  ['kiln','Bellows furnace','Stations','fire',1.1,1,1.72,0,6,{stone:3,wood:1},'Smelt iron into steel billets for the weapons bench.'],
  ['bench','Weapons bench','Stations','forge',1.6,.8,1.53,1,8,{wood:2,bar:1,peg:1},'Hone blades and tune bows. Forge personal arms and armour.'],
- ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Mastery unlocks the lever rifle, the long-range rifle and the bayonet.'],
+ ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Learn black powder at the forge in Stone Keel or Hammer Point.'],
  ['pot','Copper range','Stations','salt',1,.8,1.37,1,5,{stone:2,peg:1},'Cook provisions for the road or serve a hot meal here.'],
  ['loom','Birch loom','Stations','fibre',1.2,.6,1.68,1,5,{wood:2,peg:1},'Weave flax linen for fine furnishings, bandages and armour.'],
  ['tanner','Tanner’s frame','Stations','hides',1.5,.8,1.75,1,6,{wood:3,peg:2},'Turn furs into leather. Sew leather and fur armour here.'],
@@ -86,18 +86,19 @@ export const recipes={
  recast:['kiln','Reclaim iron','forge',{stone:4,wood:1},'bar',1,'Smelt traces of iron from spare stone.'],
  borer:['kiln','Crank borer','arms',{bar:2,peg:2,stone:2},'drill',1,'Excavate channels with a hand drill.'],
  edge:['bench','Hone weapons','forge',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
- elfbow:['bench','Elven bow','arms',{heartwood:3,resin:2,peg:2},'bow',1,'Bend living heartwood or string a stave from the Weaver.'],
+ elfbow:['bench','Elven bow','arms',{heartwood:3,resin:2,peg:2},'bow',1,'Bend heartwood or string the Weaver’s stave for a tier 7 bow.'],
  ribs:['table','Ship ribs','join',{heartwood:2,bark:3,peg:4},'ribs',1,'Carry in the hold. Mend half the hull when the last repair kit is gone.'],
- bow:['bench','Yew bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
- sword:['bench','Steel blade','arms',{bar:3,peg:1},'steel',1,'Upgrade your sword to 46 base damage.'],
+ bow:['bench','Bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
+ sword:['bench','Cutlass','arms',{bar:3,peg:1},'steel',1,'Refit your cutlass. The new blade strikes for 46 before tier bonuses.'],
  arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
  parts:['gunsmith','Gun parts','locks',{bar:1,peg:1},'gunparts',3,'Trade them or use them here to make a gun.'],
  ammo:['gunsmith','Ammo','locks',{gold:2,ore:1},'ammo',10,'Ten rounds for any firearm.'],
- ...Object.fromEntries([['musket','locks',{gunparts:2,wood:2}],['pistol','locks',{gunparts:3,wood:1}],['scatter','locks',{gunparts:3,bar:1,wood:1}],['repeater','master',{gunparts:5,bar:2,wood:2}],['rifle','master',{gunparts:5,bar:2,wood:2}]].map(([k,tech,cost])=>[k,['gunsmith',guns[k].name,tech,cost,k,1,guns[k].desc+' '+(guns[k].holds>1?guns[k].holds+' rounds, ':'')+guns[k].range+' m range, '+loadText(k)+'.']])),
+ ...Object.fromEntries([['musket','locks',{gunparts:2,wood:2}],['pistol','locks',{gunparts:3,wood:1}],['scatter','locks',{gunparts:3,bar:1,wood:1}]].map(([k,tech,cost])=>[k,['gunsmith',guns[k].name,tech,cost,k,1,guns[k].desc+' '+(guns[k].holds>1?guns[k].holds+' rounds, ':'')+guns[k].range+' m range, '+loadText(k)+'.']])),
  bayonet:['gunsmith','Socket bayonet','master',{bar:1,gunparts:1},'bayonet',1,'Adds a thrust to your musket, even when empty.'],
  serve:['pot','Serve chowder','salt',{food:1},'meal',1,'Restore 60 health and fill your hunger.'],
  preserve:['pot','Hunter’s stew','salt',{food:2},'stew',2,'Pack two stews for hunger and endurance.'],
  feast:['pot','Guild banquet','master',{food:3,spirit:1},'stew',6,'Pack six stews for the expedition.'],
+ mat:['loom','Weave rushes','fibre',{food:1,wood:1},'cloth1',3,'Twist cattail and hemp into tier 1 cloth.'],
  spin:['loom','Weave linen','fibre',{food:1,wood:1},'cloth',2,'Spin flax for furniture and medicines.'],
  wraps:['loom','Linen wraps','fibre',{cloth:1},'dressing',4,'Cut four dressings for the road.'],
  extract:['still','Distil herbs','herb',{food:1,stone:1},'spirit',2,'Concentrate herbs into a fragrant extract.'],
@@ -111,22 +112,39 @@ export const recipes={
  oilstone:['rack','Hone weapons','arms',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
  ...armourRecipes,...mealRecipes,...medicineRecipes,...findRecipes,...weaponRecipes
 }
-// What the next one costs this player, and what they must have learned for it.
-export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return id==='elfbow'?p.goods?.stave?{stave:1,peg:2}:cost:isArmour(k)?nextCost(p,k):isWeapon(k)?weaponCost(p,k,cost):cost}
-// How far along somebody's own one of these is, for whatever can be bettered.
-export const gradeIn=(p,id)=>{const k=recipes[id][4];return isArmour(k)?gradeOf(p,k):isWeapon(k)?weaponGrade(p,k):0}
-export const needOf=(p,id)=>id!=='elfbow'&&gradeIn(p,id)===BEST-1?'master':recipes[id][2]
+// The working part sets the tier. A binding, shaft or lining can come
+// from either neighbour. Never spend better stock without being asked.
+export const tiered=k=>isArmour(k)||isWeapon(k)||isGun(k)
+export const ownedTier=(p,id)=>{const k=recipes[id][4];return isArmour(k)?armourTier(p,k):tiered(k)?weaponTier(p,k):0}
+export function partsOf(k){
+ if(k==='targe'||['bow','staff','wand','crossbow'].includes(k))return ['wood',k==='targe'||k==='bow'?'cloth':'metal']
+ if(isArmour(k))return k==='heater'?['metal','wood']:heavyPiece(k)?['metal','cloth']:['cloth',k==='cloak'?'metal':'wood']
+ return ['metal','wood']
+}
+export const nextTier=(p,id)=>id==='elfbow'?7:Math.min(BEST,Math.max(isGun(id)?8:1,ownedTier(p,id)+1))
+export function costOf(p,id,t=nextTier(p,id),binding=t){
+ const [,,,cost,k]=recipes[id]
+ if(id==='elfbow'&&p.goods?.stave)return {stave:1,peg:2}
+ if(!tiered(k)||id==='elfbow')return cost
+ const [a,b]=partsOf(k)
+ return {[a+t]:armour[k]?.at==='body'||isGun(k)?2:1,[b+binding]:1,...isGun(k)&&{gunparts:cost.gunparts}}
+}
+export const needOf=(p,id,t=nextTier(p,id))=>t>=11&&!isGun(id)?'master':recipes[id][2]
+// The guide and town ledgers read the same minimum cost as the bench.
+for(const [id,r] of Object.entries(recipes))if(tiered(r[4]))r[3]=costOf({gear:{}},id)
 const stationKind=k=>['bath','bed'].includes(k)?'cot':k
 export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stationKind(k))
 export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))
 export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
-export function useError(w,p,b,id){
- const [,,,,key,n]=recipes[id],need=needOf(p,id),cost=costOf(p,id)
- if(isArmour(key)&&makes[armour[key].make]?.issued&&!gradeOf(p,key))return makes[armour[key].make].source
- if(gradeIn(p,id)>=BEST)return 'This is as good as it gets'
+export function useError(w,p,b,id,t=nextTier(p,id),binding=t){
+ const [,,,,key,n]=recipes[id],need=needOf(p,id,t),cost=costOf(p,id,t,binding)
+ if(isArmour(key)&&makes[armour[key].make]?.issued&&!armourTier(p,key))return makes[armour[key].make].source
+ if(ownedTier(p,id)>=BEST||id==='elfbow'&&ownedTier(p,id)>=7)return 'This is as good as it gets'
+ if(!Number.isInteger(t)||!Number.isInteger(binding)||t<nextTier(p,id)||t>BEST||binding<1||binding>BEST||Math.abs(t-binding)>1||id==='elfbow'&&t!==7)return 'Choose neighbouring tiers'
+ if(isGun(key)&&!w.workshop.blackPowder)return 'Visit the gunsmith at Hammer Point or Stone Keel'
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
- if((['axe','drill','bayonet'].includes(key)||isGun(key))&&p.gear[key])return 'Already equipped'
+ if(['axe','drill','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
  if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
  const until=w.time+duration(b,n)-5
