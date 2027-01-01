@@ -280,8 +280,11 @@ test('the quarry keeps split plates, shares its iron and skin, then receives the
   world.action(o,{type:'blood',hold:true})
   assert.ok(awake(o,'stoneskin',w.time))
  }
+ const body=game.w.bodies.find(b=>b.actor===back.id)
  tick(130)
- assert.ok(!beast())
+ assert.ok(!beast()&&!game.w.bodies.includes(body))
+ const left=game.w.loot.find(b=>b.id===body.id)
+ assert.ok(!left.body&&!left.beast&&left.goods.metal13)
  add('later');tick(8)
  assert.ok(beast()?.hp&&!beast().plates)
 })
@@ -452,7 +455,15 @@ test('two mauls can finish the Warden on foot with a tick of input delay',()=>{
  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
  assert.equal(e.hp,0)
  assert.ok(team.every(p=>p.gifts.stoneskin))
- assert.ok(game.w.bodies.some(b=>b.actor===e.id&&b.plates===4))
+ const bodies=game.w.bodies.filter(b=>b.actor===e.id)
+ assert.equal(bodies.length,1)
+ const [body]=bodies
+ assert.equal(body.plates,4)
+ assert.equal(body.carryAt,w.province.taken[e.id])
+ const bag=game.w.loot.find(b=>b.id===body.id)
+ assert.equal(bag.goods.metal13,3)
+ world.action(team[0],{type:'goods',op:'all',from:'loot',to:'pack',id:body.id})
+ assert.equal(team[0].goods.metal13,3)
 })
 
 test('the axe can bite the trunk of a tree-height shepherd at eye level',()=>{
