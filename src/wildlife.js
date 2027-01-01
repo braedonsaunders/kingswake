@@ -183,6 +183,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const keel=jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
   const y=keel+wave-(e.tide||0)+(deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(body.trim)body.trim.visible=d<(jaw?35:84)
+  if(body.teeth)body.teeth.visible=d<24
   if(deep&&d<90){
    const dx=sin(e.yaw),dz=-cos(e.yaw)
    if(e.open>clock&&e.speed>1&&clock>(a.foam||0)){

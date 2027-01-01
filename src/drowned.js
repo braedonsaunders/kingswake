@@ -11,9 +11,9 @@ const slate=0x51646a,pale=0xb5b19b,old=0x498478,gold=0xe9b662
 function wrack(m,x,y,z,length,seed,strands=4){
  for(let i=0;i<strands;i++){
   const a=i*2.4+seed,r=.07*sin(a),k=length*(.75+.25*cos(17*a))
-  const path=Array.from({length:7},(_,j)=>{
-   const t=j/6
-   return [x+r*t+.036*sin(8*t+a)*t,y-k*t,z+t*(.12+.08*cos(a))+sin(12*t+a)*.049*t]
+  const path=Array.from({length:13},(_,j)=>{
+   const t=j/12
+   return [x+r*t+.036*sin(7*t+a)*t,y-k*t,z+t*(.12+.08*cos(a))+sin(9*t+a)*.049*t]
   })
   m.tube('plain',i%2?0x696732:0x404722,path,t=>.018*(1.13-t),4)
  }
@@ -29,6 +29,17 @@ function oldHooks(m){
   a.tube('brass',rust,Array.from({length:12},(_,i)=>[s*.105,-.21+.039*cos(i*2*PI/11),.082+.039*sin(i*2*PI/11)]),.01,5)
   a.tube('plain',0x88754b,[[s*.105,-.239,.082],[s*.131,-.286,.11],[s*.127,-.377,.264],[s*.079,-.39,.42]],.009,5)
   wrack(a,s*.105,-.225,.082,s>0?.33:.16,s)
+ }
+}
+
+// The larger teeth on the lower jaw point back into the palate. Thin
+// enough to disappear in the reduced skin, so carry these on the hinge.
+function fangs(m){
+ for(const s of [-1,1])for(let i=0;i<14;i++){
+  if(i===3+s||i===9-s)continue
+  const a=i*7.9+s,x=s*(.264+.018*cos(a)),z=-.69-.078*i-.014*sin(a)
+  const y=-.322+.04*i/13,h=.14+.072*sin(13*a)**2
+  m.tube('plain',i%3?0xd8cc9c:0xb2a17b,[[x,y,z],[x*.98,y+h*.63,z+.012],[x*.90,y+h,z+.048]],t=>.022*(1-t),6)
  }
 }
 
@@ -60,7 +71,12 @@ const trimmings=new Map()
 export function trimOf(kind,palette){
  if(!trimmings.has(kind)){
   const m=new Mason()
-  if(kind==='ironjaw')oldHooks(m)
+  if(kind==='ironjaw'){
+   oldHooks(m)
+   const teeth=new Mason()
+   fangs(teeth)
+   trimmings.set('teeth',teeth.finish(palette))
+  }
   else crown(m)
   trimmings.set(kind,m.finish(palette))
  }
@@ -71,6 +87,10 @@ export function dressDeep(body,palette){
  const head=body.bones.head,warden=body.kind==='drowned'
  const trim=trimOf(body.kind,palette).clone()
  head.add(trim)
+ if(!warden){
+  body.teeth=trimmings.get('teeth').clone()
+  body.bones.jaw.add(body.teeth)
+ }
  if(warden)for(const s of [-1,1]){
   const light=new PointLight(0x76ffee,10,5.6)
   light.position.set(s*2.48,2.71,-3.35)
@@ -208,7 +228,7 @@ async function build(palette){
  await stones(m)
  // The bell hangs in open water between the two lowest steps.
  for(const s of [-1,1]){
-  m.facets('stone',slate,2.52*s,-3,11,.88,6.44,.68,9)
+  m.facets('stone',slate,2.52*s,0,11,.78,3.44,.68,9)
   for(const h of [.57,2.74,3.15])m.facets('brass',old,2.52*s,h,11,.81,.17,.81,9)
  }
  m.arch(0,3.14,11,1.87,1.16,1.56,pale,0,17)
