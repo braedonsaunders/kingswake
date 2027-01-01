@@ -21,7 +21,7 @@ export function writer(room,remaining){
    if(room.unsaved)world.msg('Game saved')
   }catch(err){
    if(!room.unsaved){
-    console.error('Lake save failed',err.code)
+    console.error('Lake save failed',room.game?.id,err.code)
     world.msg('Unable to save the game. Trying again shortly.')
    }
   }

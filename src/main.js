@@ -611,7 +611,7 @@ async function rejoined(m){
 }
 // What stops the game, and nothing else. Whatever can be read is in the ledger.
 let game,joining=invited
-const games=gamePage({modal,btn,escaped,show:()=>menuPage='games',exit:()=>view?pause():home(),current:()=>game,play:id=>{
+const games=gamePage({modal,btn,escaped,show:()=>menuPage='games',exit:()=>{if(view)return pause();home();account.look()},current:()=>game,play:id=>{
  if(id===game?.id)return resume()
  if(!view){joining=id;return start()}
  address(id)
@@ -635,7 +635,7 @@ function pause(){
   if(canTest())go.push(['Take the raven’s view','soar','feather','F4'])
  }
  const flips=[canTest()?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
- const rest=[['Change game','games'],['Invite a friend','game-invite'],[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ const rest=[['Change game','games'],['Invite a friend','game-invite'],...game?.owner?[['Save a copy','game-copy'],['Start this over','game-restart']]:[],[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
@@ -705,7 +705,12 @@ function options(){
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label>
  <h3>Buttons &amp; keys</h3><label class="pick"><span>Control hints</span><select id="controlHints"><option value="brief">Brief</option><option value="always">Always</option><option value="off">Off</option></select></label>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('controlHints').value=settings.controlHints
- $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view
+ if(game&&game.id!=='main'){
+  $('flying').checked=game.testing
+  $('flying').disabled=true
+  $('preview-month').hidden=!game.testing
+ }
+ $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view||game?.testing===false
  $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution==='50'?'performance':settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
@@ -1810,6 +1815,13 @@ async function start(){
   Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
+  if(m.type==='renamed'){game.name=m.name;markGame(game);return}
+  if(m.type==='restart'||m.type==='deleted'){
+   if(m.type==='deleted')address()
+   else sessionStorage.kwBack=1
+   location.reload()
+   return
+  }
   if(m.type==='clock'){g.line.echo(m.sent);return}
   if(m.type==='error'){serverError=m.text;note(m.text);return}
   if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m);g.places.remember(m.lore?.places)}
@@ -2012,7 +2024,7 @@ async function pickUp(){
 const sealed=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(sealed)}}
 async function welcomeBack(m){
  // Somebody dug while we were away, or this is not who we were: start afresh.
- if(m.game?.id!==game?.id||m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
+ if(m.game?.turn!==game?.turn||m.game?.id!==game?.id||m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
  if(m.earthPage){g.earth=[];receiveEarth(g.earth,m.earthPage,g.shore)}
  else if(m.earth){g.earth=m.earth;g.shore?.replay(g.earth)}
  if(soar.on)soar.leave()
