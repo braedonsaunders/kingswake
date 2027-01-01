@@ -199,13 +199,13 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
   takePrint(hand,e.hunt)
   if(e.hunt==='queen'&&hand.jobs&&!hand.jobs.drum){hand.jobs.drum=true;hand.jobs.rev++}
  }
+ const paid=divide(r.bounty)
  if(r.stops){
   state.grudge=p.id
   w.fleet.lastCaptain=r.id
   const salute={at:w.time+2,until:w.time+10,x:e.x,z:e.z,colour:e.colour??0xcc4522}
   ;(w.fleet.salutes??=[]).push(salute)
   const team=crew?.length?crew:[p],cargo=3+Math.floor(w.time/day)%4
-  divide(r.bounty)
   for(const [i,o] of team.entries()){
    if(!e.battle)world.factionEvent?.(o,r.faction,'win')
    const tools=Math.floor(cargo/team.length)+Number(i<cargo%team.length)
@@ -230,14 +230,13 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
     hangFlags(o)
    }
    if(e.raidFit==='dread')mine.figurehead='eagle'
-   const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
+   const gold=paid.get(o)||0
    world.msg(r.name+' defeated. '+crowns(gold)+(tools?' and '+tools+(tools===1?' tool':' tools'):'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
   }
   world.rumour?.(r.name+' is beaten.')
  }else{
-  divide(r.bounty)
   reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
-  world.msg(r.name+' defeated. '+crowns(r.bounty)+' and cargo.','haul',p.id)
+  for(const [hand,gold] of paid)world.msg(r.name+' defeated. '+crowns(gold)+(hand===p?' and cargo.':'.'),'haul',hand.id)
  }
  if(flagship(e)&&!s.owned.includes('warden')){
   s.owned.push('warden')
