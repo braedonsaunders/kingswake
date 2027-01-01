@@ -8,6 +8,7 @@ export function finishGear(group,key,tier){
  const part=tiers[tier]?.[key==='bow'||key==='targe'?'wood':key==='cloth'?'cloth':'metal']
  if(!part||group.userData.finish===part.key)return group
  group.userData.finish=part.key
+ if(group.fitTier){group.fitTier(tier);return group}
  group.traverse(o=>{
   if(!o.isMesh||!o.material?.color)return
   const m=bases.get(o.material)||o.material

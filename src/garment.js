@@ -79,7 +79,7 @@ export function armourSet(worn,shield,sex='m',tier=1){
   shown.position.copy(body.position);shown.quaternion.copy(body.quaternion);shown.scale.copy(body.scale)
   who.group.add(shown);shown.bind(body.skeleton,body.bindMatrix)
   if(shield){
-   const s=fitting(shield)
+   const s=finishGear(fitting(shield),shield,tier)
    s.traverse(o=>o.castShadow=false)
    s.position.set(-.34,1.02,.12);s.rotation.set(0,.42,0)
    who.group.add(s)

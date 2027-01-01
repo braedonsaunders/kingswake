@@ -1,3 +1,4 @@
+import {fitted} from './webgpu/bowyer.js'
 import {focusIn} from './spellPose.js'
 import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
@@ -23,7 +24,7 @@ import { skin } from './surfaces.js';
 // View space in decimetres. Every implement shares the same palm centre and
 // handle diameter. Local +Y runs up the haft, -X is the working edge.
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const {sin,cos,PI,abs,max,min}=Math;
+const {sin,cos,PI,max,min}=Math;
 const TAU = 2 * PI;
 const mix = THREE.MathUtils.lerp;
 const smooth = THREE.MathUtils.smoothstep;
@@ -245,25 +246,6 @@ function drill(p) {
 }
 
 function bow(p, mats) {
-  for (const s of [-1,1]) {
-    const limb = [[0,.167,0],[.679,.145,.011],[.948,.156,-.043],[1.66,.135,-.127],
-      [2.35,.109,-.068],[3.04,.093,.127],[3.716,.088,.51],[4.149,.086,.865],
-      [4.424,.076,.998],[4.693,.066,1.018],[4.951,.054,.956],[5.145,0,.887]];
-    const rows = limb.map(([y,r,x])=>[s*y,r,y>4.7?iron:ash,r*.93,x]);
-    lathe(p,'wood',s>0 ? rows : rows.reverse(),16);
-    line(p,'wood',0x532b1d,limb.slice(1,-1).map(([y,r,x])=>[x+r*.43,s*y,r*.82]),.021);
-    line(p,'wood',cord,limb.slice(1,-1).map(([y,r,x])=>[x-r*.476,s*y,r*.78]),.011);
-    for (const [y,x,r,h] of [[.724,0,.171,.088],[.978,-.045,.168,.061],[4.704,1.015,.079,.111]])
-      band(p,'metal',s*y,h,r,bronze,gilt,r,x);
-  }
-  winding(p,-.659,12,.18,.108);
-  // Bound limb fades and a horn arrow shelf just above the grip.
-  for(const s of [-1,1]){
-    line(p,'wood',cord,[[.19,s*.87,-.044],[.082,s*1.13,-.071],[-.012,s*1.84,-.056],
-      [-.002,s*2.17,-.069],[.096,s*2.56,-.063]],.014);
-    for(let i=0;i<5;i++)band(p,'leather',s*(1.04+i*.039),.035,.166,i%2?hide:dark,edge,.156,-.066);
-  }
-  block(p,'metal',bronze,0,.551,-.187,.25,.093,.231,.042);
   const arrow = new Part(mats);
   line(arrow,'wood',ash,[[-5.45,0,0],[.021,0,0]],.036,1,10);
   const m = new THREE.Matrix4().makeRotationZ(PI/2);
@@ -334,21 +316,6 @@ function armor(mats) {
   return p.build();
 }
 
-// Bend the limb around the stiff riser, including its horn tips, inlays
-// and bindings. Only the bow uses this morph, the string joins the same tips.
-function flexBow(group) {
-  for(const mesh of group.children) {
-    const attr=mesh.geometry.attributes.position;
-    const end=attr.clone();
-    for(let i=0;i<attr.count;i++) {
-      const y=attr.getY(i),t=smooth(abs(y),.95,5.1);
-      end.setXYZ(i,attr.getX(i)+.89*t*t,y-Math.sign(y)*.54*t*t,attr.getZ(i));
-    }
-    mesh.geometry.morphAttributes.position=[end];
-    mesh.updateMorphTargets();
-  }
-}
-
 function bladeWake(scene) {
   const g=new THREE.BufferGeometry(),a=new THREE.BufferAttribute(new Float32Array(36),3);
   const index=[],colors=[];
@@ -390,7 +357,7 @@ function assemble(kind,mats,tier=1) {
   const parts = tools[kind](p, mats,tier);
   const group = p.build();
   if(kind==='bow'){
-    flexBow(group);
+    group.add(fitted('bow',tier,true));
     parts.arrow.position.set(1.022,.607,-.218);
     parts.string.geometry.attributes.position.setXYZ(1,1.022,.607,-.218);
   }
@@ -415,8 +382,7 @@ export function makeTool(kind,gear={}) {
     const root=new THREE.Group();root.add(model.group);return root;
   }
   if(!Object.hasOwn(tools,kind))return new THREE.Group();
-  const model=assemble(kind,surfaces());
-  if(kind==='bow')finishGear(model.group,kind,tierOf({gear},kind))
+  const model=assemble(kind,surfaces(),tierOf({gear},kind));
   model.group.name=kind;
   return model.group;
 }
@@ -480,7 +446,6 @@ export function makeHands() {
     const key=kind+'/'+tier
     if (!cache.has(key)) cache.set(key,assemble(kind,mats,tier));
     model = cache.get(key);
-    if(kind==='bow')finishGear(model.group,kind,tier)
     grip.add(model.group);
   }
 
