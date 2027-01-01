@@ -31,6 +31,7 @@ import {shipLife,watchKinds} from '../shared/shipLife.js'
 import {crewCast} from '../shared/crewCalls.js'
 import {shopPoint} from '../shared/shops.js'
 import {seeded} from '../shared/rules.js'
+import {yard} from '../src/portsYards.js'
 import {Mason,pigments} from '../src/portsMason.js'
 import {crew} from '../src/peoples/index.js'
 import {deck} from '../src/portsQuay.js'
@@ -443,17 +444,18 @@ test('no paved place anywhere has drawn ground above paving or grass on a steep 
   for(const row of rows){
    const meshes=[]
    if(row.port){
-    const d=district(a,row.port),b=new Mason(),[own,l]=crew(d)({})
-    for(const q of d.decks){
+    const d=district(a,row.port),b=new Mason(),who=crew(d),[own,l]=who({})
+    for(const q of d.decks)for(const stage of [0,1]){
      const m=b.at(q.x,q.y,q.z,q.a||0)
-     if(q.type==='walk')walkway(m,q,1,d,l)
-     else{deck(m,q,1,d);square(m,q,l,1)}
+     if(q.type==='walk')walkway(m,q,stage,d,l)
+     else{deck(m,q,stage,d);square(m,q,l,stage)}
     }
+    for(const q of d.lots)if(q.type==='house'&&q.use==='outskirts')yard(b.at(q.x,q.y,q.z,q.a),q,who(q)[1],1,d)
     for(const q of d.front?.list||[])front(b.at(q.x,q.y,q.z,q.a||0),q,l,1,d)
     for(const q of d.lots||[])if(q.type==='monument')own.monument(b.at(q.x,q.y,q.z,q.a||0),q,l,1)
-    if(b.batches.pave?.used){
-     const mesh=new T.Mesh(b.batches.pave.geometry())
-     mesh.position.set(d.port.x,0,d.port.z);mesh.rotation.y=d.yaw
+    for(const [key,batch] of Object.entries(b.batches))if(batch.used&&palette[key].userData.paving){
+     const mesh=new T.Mesh(batch.geometry())
+     mesh.position.set(d.port.landX,0,d.port.landZ);mesh.rotation.y=-d.yaw
      meshes.push(mesh)
     }
    }else if(row.site&&!row.site.drift&&!row.site.settle?.floating){

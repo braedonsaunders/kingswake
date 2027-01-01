@@ -101,12 +101,17 @@ test('the landward stair carries the country bond onto the last six treads and o
  const p=d.decks.find(p=>p.type==='trail'&&p.x>0)
  const b=new Mason()
  deck(b,p,1,d)
- const {uv}=b.batches.street.geometry().attributes
- let loose=0
+ const {uv,position}=b.batches.street.geometry().attributes
+ let loose=0,sill=0
  for(let i=0;i<uv.count;i+=4)if(uv.getX(i)===0){
   assert.ok(Math.abs(uv.getY(i)-p.x)<.01)
-  loose++
+  if(position.getZ(i)<-p.d/2){
+   const gap=p.y+position.getY(i)-d.height(p.x,p.back)
+   assert.ok(gap>0&&gap<.04)
+   sill++
+  }else loose++
  }
+ assert.equal(sill,1)
  assert.equal(loose,6)
  const start=d.world(p.x,p.back-1)
  const roads=roadMap()

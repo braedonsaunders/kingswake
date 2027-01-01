@@ -171,7 +171,10 @@ export function deck(b,p,stage,town){
   }
   const top=stairs?-.12:timber?-.034:0
   const sand=town.port.id==='kiln'&&(type==='quay'||p.road)
-  if(!paved)b.face(sand?'rock':timber?'oak':'pave',sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
+  // The road meets the last horizontal tread. Registering the buried
+  // inclined backing here as well cuts a trench beyond the last riser.
+  const bed=sand?'rock':timber?'oak':type==='trail'&&town.port.id==='crown'?'stone':'pave'
+  if(!paved)b.face(bed,sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
   if(bridge){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){
@@ -198,6 +201,12 @@ export function deck(b,p,stage,town){
      a=end
     }
    }
+  }
+  if(type==='trail'&&town.port.id==='crown'){
+   // Bed a splayed sill in the road, just proud of the ground at
+   // the survey line. Carry it under the ends of both side kerbs.
+   const level=town.height(p.x,p.back)-y+.026
+   b.box('stone',0xd6bba5,0,level-.64,-z-.21,w+.39,.64,.38,.74,bond([0,p.x]),null,0,'street')
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
