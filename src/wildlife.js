@@ -118,28 +118,35 @@ export function makeWildlife(scene,chart,g,quality,palette){
   mesh.geometry=mesh.geometry.clone()
   warmLayout(sample,mesh)
  }
- // A first scan of a new row can settle four patches at once. Look
- // ahead along the direction of travel, one patch per idle callback.
- // A zero-radius lookup fills the shared herd cache without spawning.
- const ahead=[]
- let idle=false,lastX,lastZ
- function settleAhead(deadline){
-  idle=false
-  if(!ahead.length||!deadline.didTimeout&&deadline.timeRemaining()<3)return
-  const [x,z]=ahead.pop()
-  herds(chart,x,z,0)
+ // Keep the survey nearest the eye first. A jump across several towns
+ // must not do the whole new district (or obsolete work) in one frame.
+ const jobs=new Map()
+ let lastX,lastZ
+ function defer(key,finish,x,z){
+  if(!jobs.has(key))jobs.set(key,{finish,x,z})
+ }
+ function work(q){
+  const until=performance.now()+2
+  while(jobs.size){
+   let best=Infinity,first
+   for(const [key,p] of jobs){
+    const d=(p.x-q.x)**2+(p.z-q.z)**2
+    if(d<best){best=d;first=key}
+   }
+   if(!jobs.get(first).finish(until))break
+   jobs.delete(first)
+   if(performance.now()>=until)break
+  }
  }
  function planAhead(q,radius){
   const dx=q.x-lastX,dz=q.z-lastZ,d=hypot(dx,dz)
   lastX=q.x;lastZ=q.z
-  if(!(d>1)||!globalThis.requestIdleCallback)return
+  if(!(d>1))return
   const x=q.x+dx/d*140,z=q.z+dz/d*140
-  // The grid in shared/wildlife.js is 560 metres across.
   const cell=v=>floor(v/560)
-  ahead.length=0
   for(let i=cell(x-radius);i<=cell(x+radius);i++)for(let j=cell(z-radius);j<=cell(z+radius);j++){
    if(i>=cell(q.x-radius)&&i<=cell(q.x+radius)&&j>=cell(q.z-radius)&&j<=cell(q.z+radius))continue
-   ahead.push([(i+.5)*560,(j+.5)*560])
+   herds(chart,(i+.5)*560,(j+.5)*560,0,defer)
   }
  }
  // Zero-alloc undergrowth height estimate matching woodlandFloor density.
@@ -362,7 +369,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
     nextScan=g.clock+.7
     const crossing=passing(g.w,taken)
     const radius=crossing?1700:zoom?1020:710
-    near=herds(chart,q.x,q.z,radius)
+    for(const [key,p] of jobs)if(abs(p.x-q.x)>radius+420||abs(p.z-q.z)>radius+420)jobs.delete(key)
+    near=herds(chart,q.x,q.z,radius,g.mode==='loading'?null:defer)
     // The arrival camera sweeps back across the pier. It says nothing
     // about where the player will walk after skipping the shot.
     planAhead(g.opening?.active&&me?me:q,radius)
@@ -438,9 +446,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0&&!inSight(a,q,camera,snow))drop(id,a)
     scanned=true
    }
-   if(!idle&&ahead.length){idle=true;requestIdleCallback(settleAhead,{timeout:120})}
+   if(jobs.size)work(q)
    prints(live,q,clock,snow)
-   fieldSigns.update(q,clock)
+   fieldSigns.update(q,clock,defer)
    for(const [id,a] of live){
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
     if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind)){drop(id,a);continue}

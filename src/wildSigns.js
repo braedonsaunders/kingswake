@@ -106,11 +106,14 @@ export function makeWildSigns(root,chart,g){
   return roam(chart,h,0,clock)
  }
  return {
-  update(q,clock){
+  update(q,clock,defer){
    if(hypot(q.x-lastX,q.z-lastZ)<18&&clock<nextAt)return
    lastX=q.x;lastZ=q.z;nextAt=clock+2.4
    const felled=g.w.province.felled
-   list=signsAround(chart,q.x,q.z,130).filter(s=>!s.trunkId||!felled?.[s.trunkId])
+   list=signsAround(chart,q.x,q.z,130,(...args)=>{
+    nextAt=clock+.25
+    defer(...args)
+   }).filter(s=>!s.trunkId||!felled?.[s.trunkId])
    const counts={droppings:0,rub:0,beaver_stump:0,feathers:0,bed:0}
    for(const s of list){
     const k=s.type,m=meshes[k]

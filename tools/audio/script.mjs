@@ -187,20 +187,11 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  return list
 }
-// A few shopkeepers have new names and trades. Never greet a customer
-// with a former keeper's name while waiting for the new performance.
-const unvoiced={
- 'Sorrel Dellane':'meet-1','Mother Sesska':'meet-1 again-1 deal-1',Rissek:'meet-1 again-1 deal-1',
- Tessik:'again-1','Lord Thorn':'meet-1 deal-1',Mogra:'meet-1 again-1',Uruul:'meet-1 again-1',
- Hroom:'meet-1 again-1 deal-1',Glaum:'meet-1 again-1 deal-1','Clemency Vale':'meet-1','Odo Penn':'meet-1',
- Ussha:'meet-1 again-1',Skeesh:'meet-1 again-1 deal-1',Lissk:'meet-1 again-1 deal-1','folk-5':'greet-3'
-}
-export function shouts(all=false){
+export function shouts(){
  return Object.entries(barks).flatMap(([who,events])=>Object.entries(events).flatMap(([event,texts])=>
   texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text}))))
-  .filter(c=>all||!unvoiced[c.who]?.split(' ').includes(c.file.split('/').pop()))
   // Both sides of every conversation in the street, each by a man and by a woman.
-  .concat(Object.values(exchanges(all)).flat().flatMap(({list:n,lines})=>lines.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
+  .concat(Object.values(exchanges()).flat().flatMap(({list:n,lines})=>lines.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
   .concat(campShouts())
   .concat(crewShouts())
   // What is shouted from one boat to another.
@@ -209,7 +200,7 @@ export function shouts(all=false){
 }
 export {watchPorts}
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
- const lines=script(),cries=shouts(true)
+ const lines=script(),cries=shouts()
  if(process.argv[2]==='--json')console.log(JSON.stringify({cast,lines,barks:cries}))
  else{
   const sum={}
