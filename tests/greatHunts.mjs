@@ -193,8 +193,18 @@ export function play(kind,n=2,top=false,careful=true){
   const o=saved['hand'+k]
   assert.ok(o.gifts[h.gift])
   if(job){
-   assert.ok(o.jobs.done[job.id])
-   assert.ok(o.gold>=job.reward.gold)
+   // These two hunts now return to a named witness for a choice. The
+   // kill earns the gift but must not pick an ending for either hunter.
+   const witness={'salt-fin':'salt.market','white-sound':'white.local'}[job.id]
+   if(witness){
+    const entry=readJob(job.id,o.jobs)
+    assert.equal(entry.step?.do,'choose')
+    assert.equal(entry.step.who,witness)
+    assert.equal(o.jobs.open[job.id].b.length,0)
+   }else{
+    assert.ok(o.jobs.done[job.id])
+    assert.ok(o.gold>=job.reward.gold)
+   }
   }
   const count=k=>o.goods[k]+o.held[k]
   switch(kind){
