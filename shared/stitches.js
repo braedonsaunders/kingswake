@@ -9,18 +9,19 @@ export function stitches(p,t){
  const out=[],add=(id,name,hint,key='',cost=0)=>out.push({id,name,hint,key,cost})
  if(p.relief)add('release','Release Relief','Open your hand')
  else if(p.awakened)add('consent',p.offerHand>t?'Withdraw hand':'Offer hand',p.offerHand>t?'End the offer':'Accept Relief · 20s')
- const k=blade(p)
+ const k=blade(p),coat=p.worn?.body
  if(atBench(p)){
-  for(const [key,job,type,n,c] of [['cloak','wash','sleeve','Spare Sleeve',24],[k,'catch','cold','Cold Side',30]]){
+  for(const [key,job,type,n,c] of [['cloak','wash','sleeve','Spare Sleeve',24],[k,'catch','cold','Cold Side',30],[coat,'yards','watch','Short Watch',36]]){
    if(!key||!hasGear(p,key))continue
    if(p.stitches?.[key])add('remove','Unpick '+n,'Remove stitch free',key)
-   else if(p.jobs?.done?.['tide.'+job])add(type,'Sew '+n,key==='cloak'?'Hide your light':'Cool the edge',key,c)
+   else if(p.jobs?.done?.['tide.'+job])add(type,'Sew '+n,key==='cloak'?'Hide your light':key===coat?'Brace your coat':'Cool the edge',key,c)
   }
  }
  if(p.worn?.cloak==='cloak'&&p.gear.cloak&&p.stitches?.cloak==='sleeve'&&p.wisp?.until>t){
   if(p.wisp.tucked>t)add('show','Spare Sleeve','Show your light','cloak')
   else add('hide','Spare Sleeve','Hide your light','cloak',9)
  }
+ if(coat&&hasGear(p,coat)&&p.stitches?.[coat]==='watch'&&!(p.braced?.until>t))add('brace','Short Watch','Resist one stagger',coat,18)
  if(k&&hasGear(p,k)&&p.stitches?.[k]==='cold'&&!(p.cold?.until>t))add('cool','Cold Side','Quench next cut',k,12)
  return out
 }

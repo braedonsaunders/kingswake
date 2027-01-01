@@ -38,6 +38,7 @@ export function drawFind({b,ground,site},{x,y,z,find:{model,cover,on,y:lift}}){
  }
 }
 
+import {press} from './lessonThings.js'
 export function drawProp(kit,pr,boats){
  const {b,ground,site}=kit
  const y=pr._y??ground(pr.x,pr.z),a=pr.a||0,m=b.at(pr.x,y,pr.z,a),seed=propSeed(pr)
@@ -297,7 +298,8 @@ export function drawProp(kit,pr,boats){
   case 'table':{
    m.put('trestle',0,0,0,0,1)
    m.put('bench',0,0,.78,PI,1);m.put('bench',0,0,-.78,0,1)
-   m.put('bowl',-.35,.78,.05,.2,1);m.put('jug',.3,.78,-.08,.5,1)
+   if(site.id==='herbarium-camp'&&pr.id==='press')press(m)
+   else{m.put('bowl',-.35,.78,.05,.2,1);m.put('jug',.3,.78,-.08,.5,1)}
    break
   }
   case 'washing':{
