@@ -379,13 +379,14 @@ export class Tailor{
    const eY=(head.marks.eyes[0][1]+head.marks.eyes[1][1])/2,eZ=(head.marks.eyes[0][2]+head.marks.eyes[1][2])/2,midZ=head.marks.mid[2]
    isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.011&&abs(q.p[i*3+2]*kp-eZ)<.015&&abs(abs(q.p[i*3]*kp)-.031)<.02
    for(let i=0;i<m;i++){
-    const e=headAt+i,l=q.lean[i]/255;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
+    const e=headAt+i,l=q.lean[i]/255,drape=i>=head.marks.plaits;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
     for(let k=0;k<3;k++){let v=q.p[i*3+k]*kp;for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k;v+=(F[o]-B[o])*q.w[i*3+j]/32767}pos[e*3+k]=v}
-    if(l){for(let j=0;j<3;j++){const o=q.on[i*3+j]*3,w=q.w[i*3+j]/32767;mx+=N[o]*w;my+=N[o+1]*w;mz+=N[o+2]*w}nx+=(mx-nx)*l;ny+=(my-ny)*l;nz+=(mz-nz)*l}
+    if(l&&!drape){for(let j=0;j<3;j++){const o=q.on[i*3+j]*3,w=q.w[i*3+j]/32767;mx+=N[o]*w;my+=N[o+1]*w;mz+=N[o+2]*w}nx+=(mx-nx)*l;ny+=(my-ny)*l;nz+=(mz-nz)*l}
     const r=hypot(nx,ny,nz)||1;face(e,nx/r,ny/r,nz/r);uv[e*2]=q.uv[i*2]/65535;uv[e*2+1]=q.uv[i*2+1]/65535
-    // Skin moves with the skin of the body; hair and eyes go with the skull.
+    // Lean blends the neck into the body. On plaits it is just the
+    // pull of the chest on the ends of the hanging hair.
     sum.fill(0);for(let j=0;j<3;j++){const v=q.on[i*3+j]*4,f=q.w[i*3+j];for(let k=0;k<4;k++)sum[a.joint[v+k]]+=a.weight[v+k]*f}
-    const deep=q.kind[i]>99,c=q.kind[i]&&!deep?0:sum[1]/((sum[1]+sum[2])||1)*max(l,.0);ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(c*255);jw[e*4]=255-jw[e*4+1]
+    const deep=q.kind[i]>99,c=drape?l:q.kind[i]&&!deep?0:sum[1]/((sum[1]+sum[2])||1)*max(l,.0);ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(c*255);jw[e*4]=255-jw[e*4+1]
     part[e*4]=255;part[e*4+1]=q.kind[i]===1?4:0;part[e*4+2]=deep?round((q.kind[i]-100)*2.4):255;part[e*4+3]=q.kind[i]===2?1:q.kind[i]===1?2:3
     for(let k=0;k<3;k++){blink[e*4+k]=q.blink[i*3+k];open[e*4+k]=q.open[i*3+k]}
    }

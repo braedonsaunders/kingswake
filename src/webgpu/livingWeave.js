@@ -109,7 +109,7 @@ export function detail({rgb,rise,tilt},p,uv,of,hem){
  })
  const pick=(pairs,other)=>pairs.reduce((v,[i,a])=>w.equal(i).select(a,v),float(other))
  const thick=pick([[1,.0011],[2,.0016],[3,.0019],[4,.0024],[5,.0058],[7,.0105],[8,.05],[9,.0075]],.0035)
- const out=p.dFdx().cross(p.dFdy()).abs(),q=w.greaterThan(6).select(vec2(out.x.greaterThan(out.z).select(p.z,p.x),p.y),uv.mul(of.z)).div(thick)
+ const out=p.dFdx().cross(p.dFdy()).abs(),q=w.greaterThan(6).and(of.x.greaterThanEqual(0)).select(vec2(out.x.greaterThan(out.z).select(p.z,p.x),p.y),uv.mul(of.z)).div(thick)
  const near=step(.22,.62,max(q.dFdx().length(),q.dFdy().length())).oneMinus()
  If(near.greaterThan(.01).and(w.greaterThan(0)),()=>{
   const h=thread(w,q),g=vec2(thread(w,q.add(vec2(.18,0))),thread(w,q.add(vec2(0,.18)))).sub(h)
