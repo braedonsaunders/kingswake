@@ -1,11 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {coach} from '../src/carriages.js'
-import {floatplane} from '../src/floatplane.js'
 import {fits} from '../src/rides.js'
 test('lamps switch with daylight and stay out of the static map and shadow passes',()=>{
- for(const kind of ['plane','car','buggy','carriage']){
-  const c=kind==='plane'?floatplane():coach(kind)
+ for(const kind of ['wagon','buggy','carriage']){
+  const c=coach(kind)
   const at=day=>c.update(null,0,.01,{v:0},6,day,false)
   at(1);assert.ok(!c.root.getObjectByName('Lantern glass'))
   at(.4)

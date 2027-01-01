@@ -40,7 +40,7 @@ const young=[
 const before=[
  '“Water,” he says. “All of it. This was the bottom of a lake, when the lake was a sea. That is why it is flat, and why it is clay, and why each of my boots weighs eleven pounds.”',
  '“My grandfather’s axe says pine. My grandfather’s back says the same.” He looks along the fence. “And people. The Nipissing were here when it was trees, and they are here now. We get our maple sugar from them. They know which bush.”',
- '“The railway put us down in ’eighty-three. You got off, and there was a stump, and somebody had written your name on it. That was the farm. The rest you had to bring.”',
+ '“We came on the last barge before the freeze. You got off, and there was a stump, and somebody had written your name on it. That was the farm. The rest you had to bring.”',
  '“Trees, and then a fire, and then my wife’s father with a mule and a map. The mule could read it better.”'
 ]
 const hers=[
@@ -67,7 +67,7 @@ export function family(h){
 export const jobs={
  sheaves:{need:5,par:150,gold:14,food:2,
   ask:['“It is going to rain,” he says. The sky is perfectly blue. “Not today. But it is <i>thinking</i> about it. There are five of those I would sooner have under a roof.”',
-   '“The boy has gone to Sturgeon Falls for a hinge. That was Monday. I have five of those to get in, and two arms, and one of the arms is not what it was.”',
+   '“The boy has gone to the smith for a hinge. That was Monday. I have five of those to get in, and two arms, and one of the arms is not what it was.”',
    '“You have a back,” he says, and walks round you to make sure. “That is a good back. Five of those, into the barn. I would call it a kindness.”'],
   title:'Bring it in',goal:'Fetch one from the field',carry:'Carry it into the barn',take:'Take it up in your arms',
   put:['One in. That one was damp underneath, you see?','Two. You are not doing it how I do it. Go on.','Three. My brother-in-law stops here for his pipe.','Four. One more, and he owes me a crown.','And that is five.'],

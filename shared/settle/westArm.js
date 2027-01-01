@@ -190,13 +190,13 @@ const shantyBay={
    steps:[
     {do:'clear',at:'big-cut',x:-4,z:6,who:'Scavengers',n:3,grade:1,r:44,
      text:'',log:'Three scavengers were picking over the camp at the Big Cut. They are not any more.'},
-    {do:'find',at:'big-cut',x:9,z:13,r:5,label:'Look at the broken rock',
-     text:'Somebody drilled it first. The holes go in by the dozen, neat as a comb and slanting to the left. But no powder did the rest. Along the whole face the granite has run, like candle wax, and set again as black glass. It is still warm.',
+    {do:'find',at:'big-cut',x:26,z:18,r:5,label:'Look at the drilled boulder',
+     text:'Somebody drilled it first. The holes go in by the dozen, neat as a comb and slanting to the left. But no powder did the rest. Under every hole the granite has run, like candle wax, and set again as black glass. It is still warm.',
      log:'The Big Cut was drilled by somebody who knew how. Then something melted the rock. That was not powder.'},
     {do:'ask',who:'big-cut.dorn',
      text:'“Left-handed, aye. That’s my drilling.” The dwarf holds up the hand with the iron on it. “Forty of us they hired at Hammer Point. Good money for a harbour, they said. When we saw the houses on the other side I put down my tools, so they put me on this. I never fired a charge. None of us did. The one in the hood took a glove off and laid a hand on the stone.” He looks at the water for a while. “Three long boats, no lights, drum in the last one. They’d go past Still Water. There’s a pilot there who never sleeps.”',
      log:'Dorn Flint drilled the cut for wages. The one in the grey hood opened it with a bare hand. Three long boats without lights went east, past Still Water.'},
-    {do:'find',at:'big-cut',x:-26,z:9,r:5,label:'Look at the thorn bush by the water',
+    {do:'find',at:'big-cut',x:-5,z:15.5,r:5,label:'Look at the thorn bush by the water',
      text:'A strand of red wool, tied in a bow. Not caught. Tied. Wren has one red mitten, and she has started to unpick it.',
      log:'Wren is leaving red wool behind for me to follow.'}
    ],
@@ -233,26 +233,27 @@ const shantyBay={
    reward:{gold:12,wood:10},after:'Somebody saw the smoke. Whoever had that boat before you never found out that they would.'}
  ]
 }
-// What is left of the raiders' camp, on the east side of the new cut.
+// What is left of the raiders' camp, on the shore at the lake end of the cut. The
+// cut is the real one: nothing here may shape its ground.
 const bigCut={
  id:'big-cut',size:'camp',kind:'Raiders’ camp',on:'shore',
- name:'The Big Cut',x:-35262,z:4866,yaw:3.14159,r:40,view:620,detail:410,
- open:[{x0:10,z0:25,x1:138,z1:8,r:17},{x0:138,z0:8,x1:238,z1:9,r:17}],
+ name:'The Big Cut',x:-35400,z:4946,yaw:3.14159,r:34,view:620,detail:410,wild:true,
+ bare:[[0,0,17],[14,10,9],[26,18,7]],
  household:{size:'post',why:'The raiders left Dorn behind.'},
  text:'Until three nights ago this was the end of the lake.',
  buildings:[
-  {id:'tent',type:'bigtent',x:-8,z:-4,a:.2,name:'The raiders’ tent',seed:31,open:true},
+  {id:'tent',type:'bigtent',x:1,z:-2,a:.2,name:'The raiders’ tent',seed:31,open:true},
   {id:'store',type:'leanto',x:12,z:-7,a:-.3,name:'Drill store',seed:32,open:true}
  ],
  props:[
-  {id:'fire',type:'fire',x:1,z:2,a:0},
-  {id:'crates',type:'crates',x:6,z:-4,a:.4},
+  {id:'fire',type:'fire',x:5,z:7,a:0},
+  {id:'crates',type:'crates',x:9,z:1,a:.4},
   {id:'barrels',type:'barrels',x:-14,z:1,a:.1},
-  {id:'post',type:'hitch',x:16,z:1,a:0},
+  {id:'post',type:'hitch',x:12,z:5,a:0},
   {id:'sledge',type:'sledge',x:-16,z:-6,a:1.2},
-  {id:'stones',type:'stones',x:9,z:10.7,a:2.85,custom:'drill-face'}
+  {id:'stones',type:'stones',x:26,z:15.6,a:0,custom:'drill-face'}
  ],
- paths:[[0,0,0,16,1.6],[0,0,16,0,1.2]],
+ paths:[[2,3,5,16,1.6],[6,8,25,18,1.3]],
  beasts:[],
  people:[
   {id:'dorn',name:'Dorn Flint',sex:'m',age:58,people:'dwarf',craft:'driller, lately unemployed',
@@ -270,7 +271,7 @@ const bigCut={
    }}
  ],
  finds:[
-  {id:'chest',x:-10,z:-6,y:.5,label:'Open the pay chest',text:'Wages for forty drillers, in forty little bags. Nobody came back for them. You find two that were dropped.',give:{gold:14}}
+  {id:'chest',x:-1,z:-4,y:.5,label:'Open the pay chest',text:'Wages for forty drillers, in forty little bags. Nobody came back for them. You find two that were dropped.',give:{gold:14}}
  ],
  jobs:[]
 }

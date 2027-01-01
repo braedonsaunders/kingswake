@@ -1,6 +1,4 @@
 // node tools/load.mjs [seconds per lake] [people] [save to copy]
-// The ordinary matrix crosses 88 km in free flight. For a full floatplane
-// crossing at 60 m/s with extra fuel, use node tools/load.mjs --cross (~25 min).
 // LARGE=1 adds 2.6 MB of saved race records. Rates count compressed wire bytes.
 // KINGSWAKE_STRICT=1 node --test tests/load.test.js checks the Mac budgets.
 import {spawn} from 'node:child_process'
@@ -23,7 +21,7 @@ import {vehicle,travelSeat} from '../shared/transport.js'
 import {district} from '../shared/streets.js'
 import {journeys,progress,station,travelling} from '../shared/wayfarers.js'
 
-function seed(dir,roles,file,cross,large){
+function seed(dir,roles,file,large){
  const world=new World(file?JSON.parse(readFileSync(file)):null),{atlas,w}=world,v=w.province
  if(!file)w.time=450
  w.yearStart=yearStartFor(w.time,roles.includes('sea')?7:1,9)
@@ -43,19 +41,15 @@ function seed(dir,roles,file,cross,large){
    const c=marches.find(c=>c.id==='road-thorn')
    v.encounters[c.id]={};v.enemies=v.enemies.filter(e=>e.group!==c.id)
    foot(c.x,c.z+3);p.tool='sword'
-  }else if(role==='car'||role==='horse'||role==='plane'){
+  }else if(role==='wagon'||role==='horse'||role==='carriage'){
    let at
-   if(role==='plane')at={x:cross?atlas.bounds.minX:-16600,z:-6300,y:230,yaw:Math.PI/2}
-   else{
-    for(const j of journeys){
-     const phase=progress(j,w.time,w.roadTime?.[j.id]||0),q=station(j,phase)
-     if(!travelling(j,w.time,q)||q.end<400||Math.abs(q.x-(role==='horse'?23000:-8000))>6000)continue
-     roads.set(role,{j,phase:phase-35});at=station(j,phase-35);break
-    }
-    assert.ok(at)
+   for(const j of journeys){
+    const phase=progress(j,w.time,w.roadTime?.[j.id]||0),q=station(j,phase)
+    if(!travelling(j,w.time,q)||q.end<400||Math.abs(q.x-(role==='horse'?23000:role==='carriage'?-24000:-8000))>6000)continue
+    roads.set(role,{j,phase:phase-35});at=station(j,phase-35);break
    }
+   assert.ok(at)
    const ride=vehicle(++w.serial,role,p.id,at)
-   if(role==='plane')Object.assign(ride,{air:true,y:at.y,v:60,...(cross?{fuel:1500}:{})})
    v.vehicles[ride.id]=ride;p.travel=travelSeat(ride)
   }else if(role==='build'){
    const x=-19704,z=-751
@@ -78,12 +72,12 @@ function seed(dir,roles,file,cross,large){
  writeFileSync(join(dir,'lake.json'),text)
  return {roads,players,size:Buffer.byteLength(text)}
 }
-const sets={1:['west'],2:['crown','west'],4:['car','horse','crown','west'],6:['sea','camp','car','horse','plane','build']}
-export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]}={}){
+const sets={1:['west'],2:['crown','west'],4:['wagon','horse','crown','west'],6:['sea','camp','wagon','horse','carriage','build']}
+export async function load(n,seconds,{file,large=false,roles=sets[n]}={}){
  const dir=mkdtempSync(join(tmpdir(),'kw-load-')),peers=[],actions=[],joins=[],errors=[],checks=new Set()
- let child,closed,port,flight=0
+ let child,closed,port,carried=0
  try{
-  const {roads,players,size}=seed(dir,roles,file,cross,large)
+  const {roads,players,size}=seed(dir,roles,file,large)
   child=spawn(process.execPath,['server/index.js'],{cwd:new URL('../',import.meta.url),env:{...process.env,PORT:'0',HOST:'127.0.0.1',KINGSWAKE_PUBLIC:'1',KINGSWAKE_PROFILE:'1',KINGSWAKE_PASSWORD:'',KINGSWAKE_ORIGIN:'',KINGSWAKE_BUILD:join(dir,'none'),KINGSWAKE_DATA:dir}})
   closed=once(child,'close')
   child.stderr.on('data',b=>errors.push(String(b)))
@@ -114,10 +108,10 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
      checks.add('soar')
      if(players.some(p=>p!==me&&p.gear))checks.add('flyby')
     }
-    if(peer.role==='plane'&&me.travel)flight=Math.max(flight,me.travel.x-peer.p.travel.x)
     if(w.fleet.shots.length)checks.add('shots')
     if(w.province.enemies.some(e=>e.group==='road-thorn'))checks.add('camp')
     if(w.traffic.length)checks.add('traffic')
+    if(peer.role==='carriage'&&me.travel)carried=Math.max(carried,Math.hypot(me.travel.x-peer.p.travel.x,me.travel.z-peer.p.travel.z))
     if(peer.role==='build'&&w.province.builds.at(-1)?.count)checks.add('build')
     if(me.travel&&Math.hypot(me.travel.x-peer.p.travel.x,me.travel.z-peer.p.travel.z)>.4)checks.add(peer.role)
    })
@@ -142,8 +136,8 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
     send({type:'navy',op:'helm',helm:.15,rev})
     if(i%10===0)send({type:'navy',op:'fire',bank:'right',rev})
    }else if(q.ride){
-    const v=role==='plane'?60:role==='horse'?13:24,r=roads.get(role)
-    const at=r?station(r.j,r.phase+t*v):{...q,x:q.x+t*v,air:true,throttle:1}
+    const v=role==='carriage'?9.4:role==='horse'?13:24,r=roads.get(role)
+    const at=station(r.j,r.phase+t*v)
     send({...at,type:'transport',op:'move',id:q.ride,v})
    }else{
     const busy=role==='build'||role==='camp'
@@ -163,7 +157,7 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
    if(errors.length)throw Error(errors.join('\n'))
    const t=(performance.now()-begin)/1000
    for(const peer of peers)drive(peer,t,i)
-   if(i&&i%15===0&&!cross){
+   if(i&&i%15===0){
     const peer=peers.at(-1)
     peer.bytes+=peer.ws._socket.bytesRead-peer.base
     peer.ws.close();await once(peer.ws,'close',deadline());peer.me=null;await enter(peer)
@@ -173,12 +167,11 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
   const elapsed=(performance.now()-begin)/1000
   const bytes=peers.map(o=>Math.round((o.bytes+o.ws._socket.bytesRead-o.base)/elapsed))
   const totalBytes=peers.map((o,i)=>Math.round(bytes[i]+o.arrivals/elapsed))
-  if(cross)assert.ok(flight>87940,'plane reached '+flight+' m')
   const m=await (await fetch(url+'/metrics',deadline())).json()
   const denied=await fetch(url+'/metrics',{...deadline(),headers:{'X-Forwarded-For':'127.0.0.1'}})
   assert.equal(denied.status,404)
   assert.equal(m.people,n);assert.deepEqual(errors,[])
-  return {...m,size,roles,bytes,totalBytes,flight,joins:stats(joins),actions:stats(actions),checks:[...checks]}
+  return {...m,size,roles,bytes,totalBytes,carried,joins:stats(joins),actions:stats(actions),checks:[...checks]}
  }finally{
   for(const peer of peers)peer?.ws?.terminate()
   if(child){child.kill('SIGTERM');if(child.exitCode===null){await wait(60);if(child.exitCode===null)child.kill('SIGTERM')}await closed}
@@ -186,10 +179,9 @@ export async function load(n,seconds,{file,cross=false,large=false,roles=sets[n]
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
- const cross=process.argv.includes('--cross')
- for(const n of cross?[6]:+process.argv[3]?[+process.argv[3]]:[1,2,4,6]){
-  const m=await load(n,cross?88000/60:+process.argv[2]||10,{cross,file:process.argv[4],large:process.env.LARGE==='1'})
-  console.log(n,'people',m.roles,'bytes/s each after welcome',m.bytes,'including joins',m.totalBytes,'flight m',m.flight,'checks',m.checks,'save',m.size,'ticks over 50 ms',m.over50,'memory',m.memory)
+ for(const n of +process.argv[3]?[+process.argv[3]]:[1,2,4,6]){
+  const m=await load(n,+process.argv[2]||10,{file:process.argv[4],large:process.env.LARGE==='1'})
+  console.log(n,'people',m.roles,'bytes/s each after welcome',m.bytes,'including joins',m.totalBytes,'checks',m.checks,'save',m.size,'ticks over 50 ms',m.over50,'memory',m.memory)
   console.table({...Object.fromEntries(['tick','late','loop','gc','joins','actions','bytesPerSecond'].map(k=>[k,m[k]])),...Object.fromEntries(Object.entries(m.parts).filter(([k,v])=>k!=='tick'&&v.worst>.5))})
  }
 }

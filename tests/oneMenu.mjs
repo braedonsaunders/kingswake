@@ -1,5 +1,5 @@
 // One menu, whatever one is doing. View opens it, LB and RB turn its pages and
-// View closes it: on foot, swimming, at the wheel of a car, on a horse, beside
+// View closes it: on foot, swimming, at the wheel of a wagon, on a horse, beside
 // an open trunk, in the air and at the helm.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
@@ -9,9 +9,9 @@ import {vehicle} from '../shared/transport.js'
 const at={x:-15192,z:1912}
 const v=await voyage('one-menu',({world,p,w})=>{
  const y=world.atlas.height(at.x,at.z);w.time=700
- const car=vehicle(++w.serial,'car',p.id,{...at,y,yaw:0}),horse=vehicle(++w.serial,'horse',p.id,{x:at.x+14,z:at.z,y:world.atlas.height(at.x+14,at.z),yaw:0})
- w.province.vehicles={[car.id]:car,[horse.id]:horse}
- car.goods={wood:12,food:6}
+ const wagon=vehicle(++w.serial,'wagon',p.id,{...at,y,yaw:0}),horse=vehicle(++w.serial,'horse',p.id,{x:at.x+14,z:at.z,y:world.atlas.height(at.x+14,at.z),yaw:0})
+ w.province.vehicles={[wagon.id]:wagon,[horse.id]:horse}
+ wagon.goods={wood:12,food:6}
  Object.assign(p.goods,{wood:20,food:9,shot:12});p.shipless=false;p.district='';p.tool='hands'
  p.travel={x:at.x+1.9,z:at.z,y,yaw:-Math.PI/2,pitch:-.1,steps:0}
 },{width:1280,height:720,init:fakePad})
@@ -41,9 +41,9 @@ async function round(where,mode,trunk){
 try{
  await down('A',0);await wait(400)
  await round('foot','play',false)
- await press('X');await till(()=>page.evaluate(()=>!!window.kw.walker?.ride),'in the car');await wait(500)
- await round('car','play',true)
- await down('RT',1);await wait(900);await round('car-moving','play',true);await down('RT',0)
+ await press('X');await till(()=>page.evaluate(()=>!!window.kw.walker?.ride),'in the wagon');await wait(500)
+ await round('wagon','play',true)
+ await down('RT',1);await wait(900);await round('wagon-moving','play',true);await down('RT',0)
  await page.evaluate(()=>window.kw.soar.start());await v.until(s=>s.mode==='fly',8000);await wait(600);await round('air','fly',false)
  assert.deepEqual(v.errors,[]);assert(order.length)
 }finally{await v.close()}

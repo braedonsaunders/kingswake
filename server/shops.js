@@ -1,3 +1,5 @@
+import {wagonSite} from './dealers.js'
+import {forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
 import {raiseAlarm,fireBack} from './justice.js'
@@ -64,6 +66,15 @@ export function shopAction(world,p,a){
  if(a.op==='hello'){
   visits[key]=Math.min(999,n+1)
   return reply(p.justice?.level?4:!n?0:w.time%2400>=1180?2:n>1?3:1)
+ }
+ if(a.op==='buy'&&a.k==='wagon'&&takesOrders(s)){
+  if(!greatCaptain(p))return world.msg('The forge takes orders from captains of a great ship.','',p.id)
+  const at=wagonSite(world,town.port.id)
+  if(!at)return world.msg('Clear the road by the gate first.','',p.id)
+  if(!move(p,{coins:books(w,s),goods:{},limit:Infinity},{gold:forgePrice}))return reply(9)
+  Object.assign(at,{id:++w.serial,owner:p.id,cost:forgePrice})
+  w.province.vehicles[at.id]=at
+  return reply(5,'Your forge wagon stands on the road outside the gate.')
  }
  if(!o)return
  const {k,qty=1}=o,book=books(w,s),till={coins:book,goods:{},limit:Infinity}

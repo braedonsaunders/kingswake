@@ -9,7 +9,6 @@ import {build,shipsOf} from './flotilla.js'
 import {haven,spawn} from './navy.js'
 import {vehicle,ahead,machines} from '../shared/transport.js'
 import {loadedTrunk} from '../shared/trunks.js'
-import {boiler,restFloats} from '../shared/floatplane.js'
 import {burden,weights,shipLoad} from '../shared/goods.js'
 import {gearWeight,hasGear} from '../shared/equipment.js'
 import {cure} from './conditions.js'
@@ -144,31 +143,22 @@ function peace(world,p,q){
  })
  return 'Nearby enemies dispersed'
 }
-function* inFront(world,q,plane){
- for(let d=plane?5:3;d<=(plane?85:18);d+=plane?4:2){
+function* inFront(world,q){
+ for(let d=3;d<=18;d+=2){
   for(const angle of [0,-.48,.48,-.94,.94]){
    const yaw=q.yaw+angle,{x,z}=ahead({...q,yaw},d)
-   yield {x,z,y:world.atlas.height(x,z),yaw:plane?yaw:yaw+Math.PI/2}
+   yield {x,z,y:world.atlas.height(x,z),yaw:yaw+Math.PI/2}
   }
- }
-}
-function launch(world,spots){
- const {atlas,w}=world,others=Object.values(w.province.vehicles)
- for(const q of spots){
-  if(q.y>-.7||others.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<10))continue
-  const clear=(d,r)=>{const a=ahead(q,d,r);return atlas.water(a.x,a.z)&&atlas.height(a.x,a.z)<-.5}
-  if(clear(0,0)&&clear(4,0)&&clear(-4,0)&&clear(0,5)&&clear(0,-5))return q
  }
 }
 function put(world,p,o){
  const q=p.soar?.air||p.travel||p.ship
  if(!q)return 'Stand outside first.'
  const {w}=world,land=w.province
- const plane=o.key==='plane',spots=inFront(world,q,plane)
- const at=plane?launch(world,spots):vehicleSite(world,spots,o.key)
- if(!at)return plane?'Face clear water and try again.':'Face open ground and try again.'
+ const spots=inFront(world,q)
+ const at=vehicleSite(world,spots,o.key)
+ if(!at)return 'Face open ground and try again.'
  const v=vehicle(++w.serial,o.key,p.id,at)
- if(plane)restFloats(world.atlas,v)
  land.vehicles[v.id]=v
  remember(p,()=>{
   if(land.vehicles[v.id]!==v||v.owner!==p.id)return
@@ -180,7 +170,7 @@ function put(world,p,o){
  return machines[o.key].name+' · '+Math.round(Math.hypot(q.x-v.x,q.z-v.z))+' m ahead'
 }
 function grant(world,p,o,n,grade,wear){
- const k=o.key,v=world.w.province.vehicles[p.travel?.ride]
+ const k=o.key
  const full='No room in your pack.'
  if(o.op==='gear'||o.pieces){
   const {weight,most}=burden(p)
@@ -250,13 +240,9 @@ function grant(world,p,o,n,grade,wear){
    p.hp=100;cure(p,'cold',...Object.keys(p.ills||{}))
    return 'Full health'
   case 'feed':p.food=100;return 'Fed'
-  case 'fuel':
-   if(v?.kind!=='plane'||v.owner!==p.id)return 'Get in your floatplane first.'
-   v.fuel=boiler;return 'Boiler full'
   case 'repair':{
-   if(v?.kind==='plane'&&v.owner===p.id){v.hp=100;return 'Floatplane repaired'}
    const s=p.ship
-   if(!s?.active||s.lost||p.mate||p.travel&&!p.travel.deck)return 'Board your ship or floatplane first.'
+   if(!s?.active||s.lost||p.mate||p.travel&&!p.travel.deck)return 'Board your ship first.'
    s.hp=specs(s).hp;s.rig=100;s.fire=0
    return 'Ship repaired'
   }

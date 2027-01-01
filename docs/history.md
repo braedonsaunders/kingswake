@@ -1,4 +1,8 @@
-# The history in the other lake
+# Veil-Sight and the history of the other lake
+
+A stone or a lamp opens the veil for a minute. The shore is the same, but the age belongs to the other lake. Dates and the names of machines belong to the visions and their pages in the Lake Book. Local rumours describe only what someone on this shore could recognise.
+
+`src/echoStage.js` loads the scenes together when a vision begins. The old vehicles are scenery, built in place by the scene artists. They have no seats, controls, travel state or saved inventory.
 
 Kingswake is set on the real Lake Nipissing. 103 true stories about it are in the game: 70 can be found and watched where they happened, and 33 are only told in the Lake Book. This page lists each one with its sources. The words in the game are in `shared/echoes.js`; run `node tools/history.mjs` after changing them.
 

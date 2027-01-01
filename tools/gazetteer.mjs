@@ -84,6 +84,8 @@ for(const [key,[title,weight,kind,radius,note]] of Object.entries(pick)){
  // CGNDB locates the mouth at the outer edge of the delta. Anchor
  // the label on the last unbranched reach in our shoreline survey.
  if(name==='Sturgeon River'){x=-4940;z=-9080;r=780}
+ // The names base rounds this one a hundred metres off the slot in the survey.
+ if(name==='Big Cut'){x=-35465;z=4899}
  if(kind==='isle'){
   // The nearest closed shoreline gives an island its true extent.
   let best=Infinity,ring

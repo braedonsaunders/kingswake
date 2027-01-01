@@ -48,7 +48,7 @@ const field=(rocks=[],bite=.8)=>({chart:{},land:{builds:[]},sky:{},road:()=>fals
 const at0={x:0,z:0,y:0,yaw:0}
 const run=(world,kind,c,seconds,s=park(world,{kind,...at0}))=>{for(let t=0;t<seconds-1e-6;t+=1/60)driveStep(world,s,typeof c==='function'?c(t,s):c,1/60);return s}
 test('every one of them gathers way, has weight and comes to a stand when braked',()=>{
- for(const kind of ['car','buggy','carriage','horse']){
+ for(const kind of ['wagon','buggy','carriage','horse']){
   const world=field(),s=run(world,kind,{go:1,fast:true},1),early=s.u
   assert(early>.4&&early<machines[kind].speed*.6,kind+' leaps to '+early)
   run(world,kind,{go:1,fast:true},9,s)
@@ -62,7 +62,7 @@ test('every one of them gathers way, has weight and comes to a stand when braked
  }
 })
 test('what is run into takes the speed that was aimed at it and no more',()=>{
- for(const kind of ['car','buggy']){
+ for(const kind of ['wagon','buggy']){
   const tree={x:.95,z:-22,y:0,radius:.4,height:9,type:'tree',R:.3}
   let hit=0,least=99;const s=run(field([tree]),kind,(t,s)=>{if(s.knock){hit=Math.max(hit,s.knock)}if(hit)least=Math.min(least,Math.hypot(s.u,s.w));return {go:1,fast:true}},8)
   assert(hit>.5,kind+' touched it')
@@ -70,26 +70,26 @@ test('what is run into takes the speed that was aimed at it and no more',()=>{
   assert(s.z<-26,kind+' went on past it to '+s.z)
  }
  const wall={x:0,z:-22,y:0,radius:.9,height:9,type:'tree',R:.9}
- let deepest=0;run(field([wall]),'car',(t,s)=>{deepest=Math.max(deepest,-s.z);return {go:1,fast:true}},5)
+ let deepest=0;run(field([wall]),'wagon',(t,s)=>{deepest=Math.max(deepest,-s.z);return {go:1,fast:true}},5)
  assert(deepest<22-.9-1.4,'went into the trunk '+deepest)
 })
 test('small stones are ridden over, and a horse takes a rock in its stride',()=>{
  const stone={x:0,z:-14,y:0,radius:.6,height:.42,type:'rock'},rock={...stone,z:-26,radius:.7,height:.95}
- for(const kind of ['car','buggy','carriage','horse']){
+ for(const kind of ['wagon','buggy','carriage','horse']){
   const s=run(field([stone]),kind,{go:1,fast:true},8)
   assert(s.z<-30,kind+' was held up by a stone at '+s.z)
  }
  let top=0;const h=run(field([rock]),'horse',(t,s)=>{top=Math.max(top,s.y);return {go:1,fast:true}},5)
  assert(h.z<-34&&top>.7,'jumped '+top+' and got to '+h.z)
 })
-test('a car slides with the hand brake on and holds the road without it',()=>{
- const road=()=>field([],1.02),grip=run(road(),'car',t=>({go:1,fast:true,turn:t>3?.5:0}),5)
- let most=0;run(road(),'car',(t,s)=>{most=Math.max(most,Math.abs(s.w));return {go:t<3?1:0,fast:true,turn:t>3?1:0,hand:t>3&&t<4}},5)
+test('a wagon slides with the hand brake on and holds the road without it',()=>{
+ const road=()=>field([],1.02),grip=run(road(),'wagon',t=>({go:1,fast:true,turn:t>3?.5:0}),5)
+ let most=0;run(road(),'wagon',(t,s)=>{most=Math.max(most,Math.abs(s.w));return {go:t<3?1:0,fast:true,turn:t>3?1:0,hand:t>3&&t<4}},5)
  assert(Math.abs(grip.w)<1.6&&most>2,grip.w+' against '+most)
  assert(Math.abs(grip.yaw)>.3)
 })
 test('the same drive comes out the same at sixty and at twenty pictures a second',()=>{
- for(const kind of ['car','carriage','horse']){
+ for(const kind of ['wagon','carriage','horse']){
   const go=n=>{const w=field(),s=park(w,{kind,...at0});for(let i=0;i<5*n;i++)driveStep(w,s,{go:1,fast:true,turn:i>2*n?.25:0},1/n);return s}
   const a=go(60),b=go(20);assert(Math.hypot(a.x-b.x,a.z-b.z)<1.2,kind+' '+Math.hypot(a.x-b.x,a.z-b.z))
  }
@@ -107,7 +107,7 @@ test('the lake believes a drive, and sends back a leap across the map',()=>{
 })
 test('every kind has a trunk its owner can fill, lock and drive off with',()=>{
  const {w,p}=start(),land=w.w.province,friend=w.add('two','Two'),at=road
- for(const [i,kind] of ['horse','buggy','carriage','car'].entries()){
+ for(const [i,kind] of ['horse','buggy','carriage','wagon'].entries()){
   const y=w.atlas.height(at.x,at.z),v=land.vehicles[900+i]=vehicle(900+i,kind,p.id,{...at,y}),send=(who,o)=>w.action(who,{type:'goods',...o})
   const lid=lidOf(v),beside=who=>who.travel={x:lid.x,z:lid.z,y,yaw:0,pitch:0,steps:0}
   beside(p);beside(friend);p.goods.wood=20
@@ -141,7 +141,7 @@ test('roads stay above water on land or a bridge',()=>{
 test('steering angles differ inside and outside a bend, and nothing turns under the seat that should not',async()=>{
  const {fits}=await import('../src/rides.js'),{makes,wheelsOf}=await import('../shared/driving.js')
  // The picture and the sums stand on the same wheels.
- for(const kind of ['car','buggy','carriage'])for(const [i,[l,f]] of wheelsOf(makes[kind]).entries()){
+ for(const kind of ['wagon','buggy','carriage'])for(const [i,[l,f]] of wheelsOf(makes[kind]).entries()){
   const [x,,z,side]=fits[kind].wheels[i]
   assert.equal(Math.sign(f),side);assert(Math.abs(z+l)<.03,kind+' '+i);assert(Math.abs(Math.abs(x)-makes[kind].half)<.06,kind+' '+i)
  }
@@ -149,7 +149,7 @@ test('steering angles differ inside and outside a bend, and nothing turns under 
 test('The force and material of the hardest contact survive to the end of the frame',()=>{
  for(const type of ['rock','tree','vehicle']){
   const w=field([{type,x:0,y:0,z:-3,radius:.7,R:.7,height:3}])
-  for(const kind of ['car','buggy','carriage','horse']){
+  for(const kind of ['wagon','buggy','carriage','horse']){
    const s=park(w,{kind,...at0,v:30})
    driveStep(w,s,{},.1)
    assert.ok(s.knock>5,kind+' '+type);assert.equal(s.material,type,kind)
@@ -159,12 +159,12 @@ test('The force and material of the hardest contact survive to the end of the fr
 test('Impacts are heard at the seat with the struck material and the force of the blow',async()=>{
  const {rideSound}=await import('../src/rideSound.js'),calls=[]
  const sound=rideSound({sound:{emit:(key,o)=>calls.push({key,...o})}})
- for(const kind of ['car','plane','buggy','carriage','horse']){
-  for(const [material,key] of Object.entries({rock:'rockfall',tree:'creak',fence:'snap',water:'plunge',wall:'stone',person:'thump',ice:'iceboom',vehicle:['car','plane'].includes(kind)?'metal':'ride-crash'})){
+ for(const kind of ['wagon','buggy','carriage','horse']){
+  for(const [material,key] of Object.entries({rock:'rockfall',tree:'creak',fence:'snap',water:'plunge',wall:'stone',person:'thump',ice:'iceboom',vehicle:kind==='wagon'?'metal':'ride-crash'})){
    calls.length=0
    sound.impact(kind,material,1)
    assert.ok(calls.some(o=>o.key===key&&!o.at&&o.v>.8),kind+' '+material)
-   if(kind==='car'&&material==='rock')assert.equal(calls[0].key,'ride-crash')
+   if(kind==='wagon'&&material==='rock')assert.equal(calls[0].key,'ride-crash')
    const loud=calls[0].v
    sound.impact(kind,material,.1)
    assert.ok(calls.at(-1).v<loud)

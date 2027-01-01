@@ -1,3 +1,5 @@
+import {forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
+import {machines} from '../shared/transport.js'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
 import {cargoNames} from '../shared/goods.js'
 import {rounds,isGun,guns} from '../shared/arms.js'
@@ -72,6 +74,12 @@ export function makeShops(g,{send,note}){
     if(!groups.has(key))groups.set(key,[])
     groups.get(key).push(item)
    }
+   if(takesOrders(s))groups.set('Dwarven forge',[{
+    id:'wagon',role:1,name:machines.wagon.name,price:forgePrice,limit:1,actions:{buy:'Order'},
+    art:'<svg viewBox="0 0 100 72" fill="#93603a" stroke="#ebc882" stroke-width="3"><path d="M8 39h84v11H8zM12 39V23h10V10l-3-6h16l-3 6v13h6v16M48 39V20h6v19m8 0V27h24V17h5v22"/><g fill="#332621"><circle cx="25" cy="51" r="14"/><circle cx="75" cy="51" r="14"/></g><path d="M25 38v26M12 51h26m37-13v26M62 51h26"/></svg>',
+    text:'Four seats and an iron chest. Fired with coal and steered by a tiller. Collect it on the road outside the gate.',
+    disabled:greatCaptain(g.p)?'':'Requires a fifth-tier ship'
+   }])
    const sections=[...groups].map(([name,items])=>({name,items}))
    return {title:s.name,keeper,line,hours,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
   })

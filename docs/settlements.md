@@ -1,14 +1,10 @@
 # Settlements
 
-Settlements across Lake Nipissing are authored as plain data in five region files under `shared/settle/`, planned into standard site records by `shared/settle/kit.js`, rendered on approach by `src/settle/`, and checked by `tools/settle.mjs`.
+Settlements across Lake Nipissing are authored as plain data by chapter under `shared/settle/`, planned into standard site records by `shared/settle/kit.js`, rendered on approach by `src/settle/`, and checked by `tools/settle.mjs`.
 
 ## Files
 
-- `shared/settle/farWest.js` (Region A, `x < -24000`)
-- `shared/settle/west.js` (Region B, `-24000` to `-11000`)
-- `shared/settle/middle.js` (Region C, `-11000` to `8000`)
-- `shared/settle/east.js` (Region D, `8000` to `26000`)
-- `shared/settle/farEast.js` (Region E, `x > 26000`)
+- `shared/settle/westArm.js`, `trail.js` and `openLake.js` hold the chapters in story order.
 - `shared/settle/index.js` exports `regions`, `places`, `placeById`, `settleSites`, `allJobs`
 - `shared/settle/kit.js` turns each place into a `shared/sites.js` plan and computes villager positions and talk trees
 - `src/settle/index.js`, `buildings.js`, `props.js`, `life.js` build distant stand-ins, close-up meshes, interiors, people, and beasts
@@ -48,7 +44,7 @@ Each region file has `export default [ place, ... ]`.
   trade: {sells: {bannock: 2}, buys: {whitefish: 3}}
  }],
  finds: [
-  {id: 'tin', x: 2, z: -3, y: .8, label: 'Open the biscuit tin', text: '...', give: {gold: 2}}
+  {id: 'box', x: 2, z: -3, y: .8, label: 'Open the birch box', text: '...', give: {gold: 2}}
  ],
  jobs: []
 }
@@ -58,30 +54,30 @@ Each region file has `export default [ place, ... ]`.
 
 - Local coordinates `(x, z)` rotate by `yaw` around `(place.x, place.z)` with `+Z` facing the front.
 - `seatSettle` in `shared/settle/kit.js` runs once during `decodeAtlas` and seats `place.y`, every building's ground pad, floors, solids, rooms, jetties, finds, and marks onto real terrain height. Authors do not need to hard-code `y` unless placing a find on a table or shelf (where `f.y` is height above the floor or ground).
-- Buildings with `open: true` get walkable floors, doorway openings, roofed interior darkness, and interior furnishings. Otherwise the door is closed and the building is a solid exterior volume. `tent`, `bigtent`, `leanto`, and `bandstand` default to open. `lookout` gets a climbable deck and ladder marks.
+- Buildings with `open: true` get walkable floors, doorway openings, roofed interior darkness, and interior furnishings. Otherwise the door is closed and the building is a solid exterior volume. `hull`, `tent`, `bigtent`, `leanto` and `bandstand` default to open. `lookout` gets a climbable deck and ladder marks.
 
 ## Building types
 
-All 28 types with default `(w, d, h)` in metres (any building may override `w`, `d`, `h`, `ridge`, `door`, `porch`, `paint`, `seed`, `style`, `open`, `name`):
+All 29 types with default `(w, d, h)` in metres (any building may override `w`, `d`, `h`, `ridge`, `door`, `porch`, `paint`, `seed`, `style`, `open`, `name`):
 
 - Dwellings: `cabin`, `house`, `hut`, `bunkhouse`, `cookhouse`, `inn`
 - Trade & civic: `store`, `chapel`, `school`, `depot`, `station`, `bandstand`, `lookout`
 - Work & farm: `smithy`, `barn`, `stable`, `mill`, `sugarshack`, `smokehouse`, `icehouse`, `cellar`, `henhouse`, `privy`
-- Shore & camp: `boathouse`, `netshed`, `tent`, `bigtent`, `leanto`
+- Shore & camp: `hull`, `boathouse`, `netshed`, `tent`, `bigtent`, `leanto`
 
-`boathouse` and `netshed` are marked `shore: true` so they can sit near the waterline without raising a land pad into the lake.
+`hull`, `boathouse` and `netshed` are marked `shore: true` so they can sit near the waterline without raising a land pad into the lake.
 
 ## Prop types
 
-All 39 types (give any prop an `id` if a person's `day` schedule refers to it):
+All 41 types (give any prop an `id` if a person's `day` schedule refers to it):
 
-`canoe`, `rowboat`, `nets`, `fishrack`, `fire`, `woodpile`, `sawhorse`, `well`, `garden`, `fence`, `cart`, `sledge`, `barrels`, `crates`, `trough`, `hitch`, `bench`, `table`, `washing`, `sign`, `lantern`, `grindstone`, `stump`, `beehives`, `scarecrow`, `swing`, `pump`, `flag`, `jetty`, `footbridge`, `stones`, `raft`, `trap`, `hides`, `kettle`, `still`, `telescope`, `easel`, `piano`.
+`canoe`, `rowboat`, `nets`, `fishrack`, `fire`, `woodpile`, `ropewalk`, `well`, `garden`, `fence`, `cart`, `sledge`, `barrels`, `crates`, `trough`, `hitch`, `bench`, `table`, `washing`, `sign`, `lantern`, `grindstone`, `stump`, `beehives`, `scarecrow`, `swing`, `hemp`, `flag`, `jetty`, `footbridge`, `stones`, `graves`, `whitefish`, `raft`, `trap`, `hides`, `kettle`, `pitchpot`, `spindle`, `easel`, `loom`.
 
 `jetty` and `footbridge` require `to: [x, z]` in local coordinates and produce walkable decking. `fence` accepts `to: [x, z]` to span a run of rail fencing.
 
 ## Beasts
 
-All 10 kinds: `horse`, `ox`, `cow`, `sheep`, `goat`, `pig`, `hen`, `duck`, `dog`, `cat`.
+The 12 kinds are `horse`, `ox`, `cow`, `sheep`, `goat`, `pig`, `hen`, `duck`, `goose`, `gander`, `dog`, `cat`.
 
 Optional fields: `n` (count, 1..20), `a` (facing), `r` (roam radius), `coat` (dog/horse coat index), `size` (dog scale).
 
@@ -95,15 +91,15 @@ Optional fields: `n` (count, 1..20), `a` (facing), `r` (roam radius), `coat` (do
 
 ## Extending with one-off meshes
 
-To register a bespoke building or prop renderer for a landmark without changing the core files, call `registerBuilding(type, fn)` or `registerProp(type, fn)` from `src/settle/index.js`.
+Use `croft` in `src/settle/buildings.js` for the building shell and `drawProp` in `src/settle/props.js` for props. The near and distant builders in `src/settle/index.js` both read the shared plan.
 
 ## Validation
 
 Run before committing any region file:
 
 ```sh
-node tools/settle.mjs          # validate all five regions
-node tools/settle.mjs west     # validate one region (farWest|west|middle|east|farEast or A..E)
+node tools/settle.mjs          # validate all chapters
+node tools/settle.mjs westArm  # validate one chapter (westArm, trail or openLake)
 ```
 
-The validator checks schema, region x-bounds, reserves (`reserveAt`), distances (90 m from sites and other settlements, 500 m from town gates, 6 m from road edges, clear of bandit camps), water/flood elevation and slope under every building, building overlaps, foot reachability from `paths` into every `open: true` building, valid goods/animals, text rules (no em dashes, no duplicates vs other places or `shared/landPlaces.js`), and job/step cross-references. It prints one plain line per fault and exits 0 when clean.
+The validator checks schema, reserves (`reserveAt`), distances (90 m from sites and other settlements, 500 m from town gates, 6 m from road edges, clear of bandit camps), water/flood elevation and slope under every building, building overlaps, foot reachability from `paths` into every `open: true` building, valid goods/animals, text rules (no em dashes, no duplicates vs other places or `shared/landPlaces.js`), and job/step cross-references. It prints one plain line per fault and exits 0 when clean.

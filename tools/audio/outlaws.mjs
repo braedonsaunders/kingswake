@@ -34,7 +34,7 @@ const grateful={
  'Watchman’s clerk':'folk-2',Pedlar:'folk-1','Salt carter':'folk-3','Dispatch rider':'folk-4','Pay clerk':'folk-6','Ferry hand':'folk-1',
  Trapper:'folk-3','Miller’s lad':'young-1','Survey clerk':'folk-4',Assayer:'folk-2','Timber scaler':'folk-3','Factor’s runner':'folk-5','Mail carrier':'folk-4',
  'Pay courier':'folk-1','Mine clerk':'folk-2','Fur runner':'folk-5','Pack drover':'folk-6','Timber cruiser':'folk-3',Deckhand:'folk-1','Rail surveyor':'folk-6',
- 'Post courier':'folk-5','River pilot':'folk-2','Mill foreman':'folk-3','Steamer stoker':'folk-1','Schooner mate':'folk-2','Canal pilot':'folk-6',Lightkeeper:'folk-5'
+ 'Post courier':'folk-5','River pilot':'folk-2','Mill foreman':'folk-3','Forge stoker':'folk-1','Schooner mate':'folk-2','Canal pilot':'folk-6',Lightkeeper:'folk-5'
 }
 export function freed(camps,add){
  for(const c of camps){
@@ -55,7 +55,7 @@ const companies={
   bell:['Second shift! Report for duty!', 'All hands! Yes, even on your half day!', 'That ends the dinner hour!'],
   attack:['With our compliments!', 'Mind the ink!', 'One at a time, please!'],
   flee:['Forward my letters!', 'I resign! Effective immediately!', 'Somebody clock me out!'],
-  yield:['I submit. Where do I sign?', 'I give up. May I sit down?', 'Take the till. Leave me the photograph.'],
+  yield:['I submit. Where do I sign?', 'I give up. May I sit down?', 'Take the till.'],
   bargain:['Shall we agree on a figure before anybody limps?', 'A word about your account, if you’ve a moment.', 'We take crowns. We’ll also hear a good excuse.'],
   idle:['I charged a man for the stamp on his own ransom. He asked for two.', 'I robbed the tax collector. He took a third of it straight back.', 'Grubb gave me a raise. I’m to stand on the box now.'],
   boast:['I once got a widow to pay us for being early.', 'See this waistcoat? I stole it off a man who was wearing it.', 'I keep two sets of books. Grubb thinks it’s three.']

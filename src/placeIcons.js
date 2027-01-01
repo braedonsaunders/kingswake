@@ -16,26 +16,25 @@ export const placeKinds={
  sight:{name:'Something to see',r:7.5,d:'M-8 6.500L-2.500 -5.500L1 1.200L3.300 -2L8 6.500Z'},
  cave:{name:'Cave',r:9.5,d:'M-8 7V-1Q-8 -7.5 0 -7.5Q8 -7.5 8 -1V7H4.2V1Q4.2 -3.2 0 -3.2Q-4.2 -3.2 -4.2 1V7Z'},
  mine:{name:'Old mine',r:9.5,d:'M-8.5 -5H8.5V-2H6.5V7H3.6V-2H-3.6V7H-6.5V-2H-8.5ZM-2.2 1H2.2V2.6H-2.2ZM-2.2 4.2H2.2V5.8H-2.2Z'},
- odd:{name:'An odd thing',r:7.5,line:true,d:'M-3 -3.200Q-3 -6.500 0.200 -6.500Q3.500 -6.500 3.500 -3.500Q3.500 -1.400 1.200 -0.400Q0.200 0.200 0.200 2M0.200 5.300V5.700'}
 }
 const by={}
 for(const [icon,list] of Object.entries({
- home:'house farm dairy school foundation homestead homestead2',inn:'inn',store:'store stall depot',camp:'camp sugar hide lookout',
- work:'yard kiln smithy hoist mill tannery shed lime gear print brickworks quarry siding pit frame slide office pump',
+ home:'house farm dairy school foundation homestead homestead2',inn:'inn',store:'store stall market',camp:'camp sugar hide lookout',
+ work:'yard kiln smithy hoist mill tannery shed lime gear print brickworks quarry pit frame slide office pump',
  post:'post sign gate slate ballot steps',find:'wagon stack chest barrel rack wheel pail sack crib shelf line',track:'bear antler',
  sight:'outcrop survey well bog stump bench target tower sleigh walk platform cairn rink trail'
 }))for(const k of list.split(' '))by[k]=icon
 const sizes={village:'village',cluster:'home',camp:'camp'}
-const words=[[/inn|post-house|boarding|hotel/i,'inn'],[/store|shop|stall|exchange|trad/i,'store'],[/camp|tent/i,'camp'],[/landing|wharf|dock|boat|ferry|fish/i,'boat'],[/mill|forge|smith|yard|kiln|works|mine|dam|station/i,'work'],[/house|home|farm|cabin|church|chapel|school/i,'home'],[/sign|post|letter/i,'post'],[/track|den|bear|wolf/i,'track']]
+const words=[[/inn|post-house|boarding|hotel/i,'inn'],[/store|shop|stall|exchange|trad/i,'store'],[/camp|tent/i,'camp'],[/landing|wharf|dock|boat|ferry|fish/i,'boat'],[/mill|forge|smith|yard|kiln|works|mine|dam/i,'work'],[/house|home|farm|cabin|church|chapel|school/i,'home'],[/sign|post|letter/i,'post'],[/track|den|bear|wolf/i,'track']]
 export function iconOf(s){
  if(s.icon)return s.icon
  const q=s.settle
  if(q&&(q.size==='village'||q.size==='camp'))return sizes[q.size]
  const said=words.find(([w])=>w.test(s.kind||''))?.[1]
  if(q)return said||sizes[q.size]||'find'
- return s.way?said||'home':'odd'
+ return said||(s.way?'home':'sight')
 }
-export const tints={village:'#ffe2ab',home:'#e9c58c',inn:'#e9c58c',store:'#f0b86a',work:'#d8a06a',camp:'#a9d39a',boat:'#9fd3e0',post:'#e6dcc4',find:'#ffd18a',track:'#d3b39a',sight:'#cfd7bf',cave:'#9ec4d4',mine:'#d4a86e',odd:'#e2b7e8'}
+export const tints={village:'#ffe2ab',home:'#e9c58c',inn:'#e9c58c',store:'#f0b86a',work:'#d8a06a',camp:'#a9d39a',boat:'#9fd3e0',post:'#e6dcc4',find:'#ffd18a',track:'#d3b39a',sight:'#cfd7bf',cave:'#9ec4d4',mine:'#d4a86e'}
 const shapes=new Map(),shape=k=>{let p=shapes.get(k);if(!p)shapes.set(k,p=new Path2D(placeKinds[k].d));return p}
 // One little drawing each, kept, since a chart may show several hundred.
 const kept=new Map()

@@ -1,4 +1,4 @@
-"""Pack the Highway 64 reach from the Canadian elevation survey."""
+"""Pack the West Arm narrows from the Canadian elevation survey."""
 from pathlib import Path
 import gzip
 import signal
@@ -69,6 +69,6 @@ def pack(dtm, dsm, x, z, level):
 
 if __name__ == '__main__':
     signal.alarm(100)
-    # Median July return in the open channel at Highway 64.
+    # Median July return in the open channel in the narrows.
     tile = pack(read('dtm'), read('dsm'), X, Z, 195.32)
     Path('public/lake/narrows.bin').write_bytes(gzip.compress(tile, mtime=0))

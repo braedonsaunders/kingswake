@@ -4,7 +4,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {reek} from './reek.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {paintCar} from './dealers.js'
+import {forgeWagon} from './forgeWagon.js'
 import {makeBeast} from './beasts.js'
 import {carry} from './optics.js'
 import {machines,seats} from '../shared/transport.js'
@@ -24,7 +24,12 @@ export function shop(parent){
   if(rot)a.applyQuaternion(rot)
   a.translate(x,y,z)
   const n=a.attributes.position.count,col=new T.Color(c),rgb=new Float32Array(n*3)
-  for(let i=0;i<n;i++)col.toArray(rgb,3*i)
+  // The spaces under the planks and hoops catch little sky.
+  const pos=a.attributes.position
+  for(let i=0;i<n;i++){
+   const l=parent.name==='Forge'?Math.min(1,.53+pos.getY(i)*.37)*(.93+.07*Math.sin(pos.getX(i)*47+pos.getZ(i)*37)):1
+   rgb[3*i]=col.r*l;rgb[3*i+1]=col.g*l;rgb[3*i+2]=col.b*l
+  }
   a.setAttribute('color',new T.BufferAttribute(rgb,3))
   groups[+(c===brass||c===iron||c===rim)].push(a)
  }
@@ -59,7 +64,7 @@ export function shop(parent){
 }
 const models=new Map()
 // Exhaust puffs expand and drift back along the slipstream.
-export function exhaust(root,x,y,z){
+function exhaust(root,x,y,z){
  // The same turbulent, soft-edged billboards as the tugs. Leave
  // steam at the world position of the vent while the engine turns away.
  const n=40,{mesh,habit,site,m}=reek(n)
@@ -176,10 +181,10 @@ function runners(wheels){
 // Everything that goes on land. The machine is a model (rides.js), and this is
 // what moves about it: wheels, shafts, the horse and whoever has the reins.
 export function coach(kind,look){
- const horse=kind==='horse',car=kind==='car',spec=fits[kind]
- const root=new T.Group(),animal=car?null:makeBeast('horse')
+ const horse=kind==='horse',wagon=kind==='wagon',spec=fits[kind]
+ const root=new T.Group(),animal=wagon?null:makeBeast('horse')
  const get=(k,f)=>{if(!models.has(k))models.set(k,f());return models.get(k).clone()}
- const base=horse?null:ride(kind,look?.paint?o=>paintCar(o,look.paint):null);if(base)root.add(base.root)
+ const base=horse?null:ride(kind,wagon?far=>forgeWagon(shop,spec,far):null);if(base)root.add(base.root)
  let tack,lines,traces,sled
  // The team stands on the front axle and swings round with it.
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0
@@ -224,7 +229,7 @@ export function coach(kind,look){
    if(p.roadKey)reactFigure(model,reactionAt(p.lake,p.roadKey))
   }
  }
- const steam=car?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
+ const steam=wagon?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
  const axle=spec?.wheels&&spec.wheels[2][2]-spec.wheels[0][2]
  const seat=vector(),rise=vector()
  let person,steering=0,leaning=0,still=0,lastSwing=NaN
@@ -234,7 +239,7 @@ export function coach(kind,look){
   const steaming=steam?.update(t,p?Math.max(.4,speed):0)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
   if(abs(steering)<1e-5&&!(v.steer||0))steering=0
-  const swing=car?0:-.8*steering
+  const swing=wagon?0:-.8*steering
   let dirty=!!p||!!steaming||speed>.01||abs(steering)>1e-4||!!(horse&&v.air)||!!places?.some(s=>s.model)
   if(root.position.x!==lx||root.position.y!==ly||root.position.z!==lz||root.rotation.x!==lrx||root.rotation.y!==lry||root.rotation.z!==lrz){
    lx=root.position.x;ly=root.position.y;lz=root.position.z;lrx=root.rotation.x;lry=root.rotation.y;lrz=root.rotation.z
@@ -260,7 +265,7 @@ export function coach(kind,look){
    if(dirty||stepped||baseChanged)base.turn('shafts',o=>draw(team,animal,spec.shafts,traces,o,swing))
    for(const [i,[x,y,,side]] of spec.wheels.entries()){
     const front=i<2,path=1-side*abs(x)*Math.tan(steering)/axle
-    const angle=!front?0:car?Math.atan2(Math.tan(steering),path):-swing
+    const angle=!front?0:wagon?Math.atan2(Math.tan(steering),path):-swing
     if(front||!v.locked)spun[i]=(spun[i]-v.v*dt*path*(v.spin&&!front?1+v.spin*1.5:1)/(y*cos(angle)))%(2*PI)
     const vis=!sled?.visible,wy=y+(v.wheels?.[i]?.drop||0),rz=v.broken&&i===3?.32:0
     // Each wheel goes up and down with its own bit of road.
@@ -270,7 +275,7 @@ export function coach(kind,look){
      }
     })
    }
-   if(spec.helm)base.turn('helm',o=>{const ry=-steering*2.6;if(o.rotation.y!==ry){o.rotation.y=ry;dirty=true}})
+   if(spec.helm)base.turn('helm',o=>{const ry=-steering*.91;if(o.rotation.y!==ry){o.rotation.y=ry;dirty=true}})
   }
   const original=players&&p&&eldest(players,p)
   if(person&&(!p||players&&!same(person,p,original))){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
@@ -291,10 +296,10 @@ export function coach(kind,look){
   sit(person,horse?[seat.x,seat.y,seat.z]:spec.hip,horse?{first,thigh:.62,calf:-.84,apart:.66,lean:animal.bones.hips.rotation.x,roll:animal.bones.hips.rotation.z}:{first,thigh:spec.thigh,calf:spec.calf,roll:leaning})
   b.chest.rotation.x=(horse?-.13-.014*speed:-.03)-.04*stride*(horse?1:.4);b.head.rotation.x=.09
   if(horse)b.chest.rotation.z+=leaning
-  if(car){
-   // Hands stay on the rim and go round with it as far as an arm will.
-   const {at,tilt,r}=spec.helm,a=Math.max(-1.1,Math.min(1.1,steering*2.6))
-   for(const s of [-1,1]){const u=s*PI/2-.32*s+a,x=sin(u)*r,f=cos(u)*r;take(person,s,[at[0]+x,at[1]+f*sin(tilt)+.012,at[2]-f*cos(tilt)+.02],[0,-.35,-1])}
+  if(wagon){
+   // The hands follow the crossbar about its vertical pin.
+   const [x,y,z]=spec.helm,a=-steering*.91
+   for(const s of [-1,1])take(person,s,[x+.163*s*cos(a),y,z-.163*s*sin(a)],[0,-.35,-1])
   }else for(const s of [-1,1]){
    const at=horse?[s*.1,rise.y+.22,rise.z-.42]:spec.hands[(s+1)/2]
    if(horse){b['calf'+s].rotation.z=-s*.28;b['foot'+s].rotation.z=-s*.32}

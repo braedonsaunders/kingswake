@@ -377,6 +377,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
  // At the edge of a lookup square include the stops across the line,
  // or that fade ends in a vertical step, even on identical samples.
  const margins=new Map()
+ // A wild stop stands on the surveyed ground as it is.
  function bankSites(x,z){
   const i=Math.floor(x/256),j=Math.floor(z/256),key=i+j*4096
   let list=margins.get(key)
@@ -384,7 +385,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   list=[]
   for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const s of sitesNear(u*256,v*256)){
    const r=(s.reach??s.r)+32
-   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||list.includes(s))continue
+   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||s.settle?.wild||list.includes(s))continue
    list.push(s)
   }
   margins.set(key,list)

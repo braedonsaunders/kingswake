@@ -51,7 +51,7 @@ export function block(marks,name){
 }
 // A brim that slopes has to be cleared as well: metres down for a metre out, and
 // a minus where it is mostly behind.
-const drop={kettle:.46}
+const drop={straw:.29,kettle:.46}
 const press=(marks,name)=>{if(name==='circlet')return null;const q=block(marks,name);return {at:new T.Vector4(q.x,q.y,q.z,q.tip),room:new T.Vector4(q.rx*.92,q.rz*.92,q.room,drop[name]||0),low:Math.abs(drop[name]||0)>.3?.036:.016}}
 // Tells the hair what it is under.
 export function capFor(material,hat){

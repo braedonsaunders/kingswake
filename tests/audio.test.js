@@ -25,9 +25,9 @@ test('every written line and every cry is recorded, by the right person',()=>{
   }
  }
  assert.equal(Object.keys(lines).length,script().filter(l=>!unspoken.test(l.id)).length,'The index holds lines that are no longer in the game')
- for(const {who,event,file:name} of shouts()){
+ for(const {who,event,file:name,text} of shouts()){
   used.add('voice/'+name+'.mp3')
-  assert.ok(barks[who]?.[event]?.some(c=>c[0]===name)&&existsSync(file('voice/'+name)),name)
+  assert.ok(barks[who]?.[event]?.some(c=>c[0]===name&&c[2]===text)&&existsSync(file('voice/'+name)),name)
  }
  for(const name of tree('voice/'))if(name.endsWith('.mp3'))assert.ok(used.has(name),'Nobody says '+name)
 })
