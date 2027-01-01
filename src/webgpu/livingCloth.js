@@ -43,6 +43,8 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const line=step(.036,.012,d),tip=step(.71,.92,v.add(mottle(p.mul(85)).mul(.12)))
    const fibres=v.mul(270).sin().mul(.087).add(v.mul(423).cos().mul(.04))
    rgb.mulAssign(vec3(.99,.74,.51).mul(fibres.add(.94,line.mul(.63),tip.mul(-.44),step(.45,.5,d).mul(.38))))
+   const edge=step(.415,.493,d.add(fibres.mul(.13)))
+   rgb.mulAssign(edge.mul(-.28).add(1,mottle(p.mul(105)).sub(.5).mul(.27)))
    s.rise.addAssign(line.mul(.0007).add(fibres.mul(.00054)))
    skin.assign(0);nap.assign(.61)
   })
@@ -56,8 +58,8 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   const w=of.y,base=tex.rgb.mul(vat.rgb),l=tex.rgb.dot(vec3(.33))
   rgb.assign(mix(base,base.div(.22),tex.a.mul(1.03).min(1)))
   nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
-  gloss.assign(w.equal(6).select(1,w.equal(7).select(1.5,0)))
-  steel.assign(w.equal(7).select(1,0))
+  gloss.assign(w.equal(6).select(1,0))
+  steel.assign(0)
   If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
   If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
   // Slightly uneven dye along the warp, polished where the folds rub.
@@ -66,7 +68,16 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const cloud=mottle(p.mul(14)).sub(.5)
    rgb.mulAssign(nap.mul(.31).add(1,cloud.mul(.27)))
   })
-  If(w.equal(7),()=>{rgb.assign(mix(vec3(.177,.165,.147),vat.rgb,.14))})
+  If(w.equal(7),()=>{
+   // Hammered iron. The hem darkens and catches more light where
+   // the mail trails through the shallows.
+   const dent=mottle(p.mul(61)).sub(.5),pit=mottle(p.mul(291)).sub(.5)
+   const damp=step(-.09,-.29,p.y.add(dent.mul(.083)))
+   rgb.assign(mix(vec3(.085,.079,.071),vat.rgb,.08).mul(dent.mul(.53).add(.94,pit.mul(.38),damp.mul(-.35))))
+   gloss.assign(damp.mul(.52).add(.43,dent.mul(.21)))
+   steel.assign(.72)
+   s.rise.addAssign(dent.mul(.0017).add(pit.mul(.00029)))
+  })
   If(w.equal(6).and(slot.lessThan(4)),()=>{
    rgb.assign(mix(rgb,vec3(.078,.042,.023),.4));gloss.assign(.51)
   })
@@ -87,6 +98,14 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const worn=mix(rgb,vec3(.25,.162,.064),band.mul(.45))
    rgb.assign(worn.mul(edge.mul(.25).add(.69,grain.mul(.69),v.mul(.15))))
    s.rise.addAssign(grain.mul(.001).add(band.mul(.0014)))
+  })
+  If(part.x.equal(number('scutes')).or(part.x.equal(number('shell'))).and(slot.lessThan(4)),()=>{
+   const v=uv.y,edge=step(.9,.99,v),flake=mottle(p.mul(214)).sub(.5)
+   const ridge=v.mul(45).add(flake.mul(1.4)).cos(),lip=step(.038,.009,v.sub(.93).abs())
+   const horn=vec3(.138,.12,.085).mul(flake.mul(.69).add(.86,ridge.mul(.13),edge.mul(.65)))
+   rgb.assign(mix(rgb,horn,step(.25,.91,v).mul(.78)))
+   s.rise.addAssign(lip.mul(.0018).add(ridge.mul(.00026)))
+   gloss.assign(edge.mul(.37).add(.52))
   })
   // Wide strips of fulled wool overlap on the calf.
   If(part.x.equal(number('trousers')).and(p.y.lessThan(-.345)),()=>{
@@ -314,10 +333,28 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
       // The pattern crosses the neck weld in the same body coordinates.
       const p=data.p,hide=step(.025,.078,u.beardAt.y.sub(p.y)).mul(s.close)
       const fleck=mottle(p.mul(175)).sub(.5),patch=mottle(p.mul(51)).sub(.5)
-      const shade=fleck.mul(.97).add(patch.mul(.68),-.12)
+      const shade=fleck.mul(.52).add(patch.mul(.39),-.1)
+      // Stagger the throat plates. A ridge on each lower edge
+      // catches the same light as the scales under the jaw.
+      const throat=hide.mul(step(.152,.086,p.x.abs()),step(.25,.17,u.beardAt.y.sub(p.y)))
+      const row=p.y.add(p.z.mul(.17)).mul(63),across=p.x.add(p.z.mul(.53)).mul(54)
+      const d=across.add(row.floor().mul(.5),patch.mul(.094)).fract().sub(.5)
+      const seam=step(.13,.026,row.fract().sub(.25).sub(d.mul(d,.83)).abs())
+      const ledge=seam.add(step(.416,.5,d.abs()).mul(.56)).mul(throat,head.and(uv.x.greaterThan(.91)).select(0,1))
+      s.rgb.mulAssign(ledge.mul(-.32).add(1))
+      s.rise.subAssign(ledge.mul(.0013))
       s.rgb.mulAssign(hide.mul(shade).add(1))
       s.rise.addAssign(fleck.mul(hide,.00135))
       s.skin.assign(0);s.nap.assign(.16);s.gloss.assign(.31)
+      // Water collects inside the rim of each lid and on the lip.
+      If(head,()=>{
+       const q=vec3(p.x.abs(),p.yz).sub(u.eye.xyz)
+       const rim=vec2(q.x.mul(.6).add(q.z.mul(.8)),q.y.mul(1.49)).length()
+       const lid=step(.005,.001,rim.sub(.015).abs()).mul(step(.027,.012,q.length()))
+       const lip=uv.x.greaterThan(.52).and(uv.x.lessThan(.57)).and(uv.y.lessThan(.115))
+       s.gloss.assign(lip.select(1.12,lid.mul(.84).add(.31)))
+       s.rgb.mulAssign(lid.mul(-.28).add(1))
+      })
      })
      if(u.eye)If(u.beardAt.w.greaterThan(1.5).and(lateral(u.eye).not()),()=>{
       const p=data.p,x=p.x.abs(),below=u.beardAt.y.sub(p.y)
