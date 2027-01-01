@@ -1,3 +1,4 @@
+import {dens} from './greatBeasts.js'
 import {camps} from './marches.js'
 import {campPoint} from './combat.js'
 import {hollow} from './caves/ground.js'
@@ -7,7 +8,39 @@ import {offset} from './navy.js'
 import {castaway} from './marine.js'
 const {min,max,atan2,PI}=Math
 
+export const bowmen=[
+ {id:'orr',name:'Orr',seed:2,voice:'folk-1',side:-1,
+  before:'Wet the iron. I’ll keep his head turned.',after:'My brother made that last plate. He’d be glad to see it off.'},
+ {id:'ved',name:'Ved',seed:41,voice:'folk-2',side:1,
+  before:'Set your spear. Give him a reason to run.',after:'Counted my arrows twice. Still one short.'}
+].map(p=>({...p,as:'sailor',role:'hunter',people:'orc',friend:true,saved:true,yield:false,bow:true}))
+
 export function campCasts(cast){
+ const ridge=dens.cinderback
+ cast({id:'siege',x:ridge.x,z:ridge.z,r:134,people:bowmen,pose:prepared,prepare(w){
+  const v=w.province,e=v?.tracks?.['den:cinderback/0'],list=new Map()
+  // Past the ends of the burnt fence, then east along the ridge towards Pine.
+  const age=w.time+98-v?.taken?.['siege.home']
+  for(const p of bowmen){
+   const s=p.side,h=e?.hunters?.[p.id]
+   let x=s*8.7,z=s*5,a=atan2(-x,-z),clip='idle',run=w.time,draw
+   if(h&&e.hp>0){
+    a=atan2(e.x-ridge.x-x,e.z-ridge.z-z)
+    if(e.target&&h.ready>w.time&&h.ready<w.time+1.45)
+     draw={aimX:e.x,aimY:e.y+1.45,aimZ:e.z,wind:h.ready}
+   }else if(age>=0&&age<98){
+    run=max(0,age-8-s)*1.48
+    if(run){
+     clip='walk'
+     z+=s*min(7,run)
+     x+=max(0,run-7)
+     a=run<7?s<0?PI:0:PI/2
+    }
+   }else continue
+   list.set(p.id,{x,z,a,clip,run,draw,answer:h&&e.hp>0?p.before:p.after})
+  }
+  return list
+ }})
  for(const c of camps){
   const bound=c.prisoner||c.bellCaptive
   if(!bound&&c.id!=='den-mine')continue

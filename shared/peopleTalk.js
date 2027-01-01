@@ -112,6 +112,7 @@ export function introduction(p){
 }
 export function reply(p,c,heard){
  if(p.officer)return {heap:'crew',text:story(p.officer)[c.times%3]}
+ if(p.population?.at?.answer)return {text:p.population.at.answer}
  if(c.french)return frenchReply(p,c,heard)
  const order=[]
  if(p.deck!=null||/^folk-/.test(c.voice)){

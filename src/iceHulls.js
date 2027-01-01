@@ -28,7 +28,7 @@ export function makeIceHulls(g){
    if(hypot(f.x-x,f.z-z)<300)add(f.x,f.z,0,64,64,0,false,-4)
   }
   const v=g.w?.province,c=v?.fracture
-  if(!g.p?.preview&&v?.barrow){
+  if(!g.p?.preview&&(v?.barrow||v?.breathing?.length)){
    if(c&&g.w.time<c.until&&hypot(c.x-x,c.z-z)<100)add(c.x,c.z,0,c.r*2,c.r*2,0,false,g.w.time<c.at?-3:-2)
    for(const h of v.breathing||[])if(hypot(h.x-x,h.z-z)<85)add(h.x,h.z,0,1.68,1.68,0,false,-2)
    for(const id in v.tracks){
