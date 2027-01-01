@@ -202,7 +202,7 @@ export function plate(b,p,f){
  })
 }
 export function mantle(b,f,t,p){
- cape(b,f,p.cloth,p.edge,90+t*.94,33+t*.53,t%3*2,t===6||t===7?4:0)
+ cape(b,f,p.cloth,p.edge,90+t*.94,33+t*.53,t%3*2,t===6||t===7?4:0,p.lining)
  trunk(b,f)
  b.shell(p.cloth,[[146,24,19,-2],[151,20,16,-2],[156,12,11,-2]],{warp:a=>[-5*cos(a)**4,0]})
  b.oval(p.edge,146,24,19,-2,.55,-PI,PI,a=>-5*cos(a)**4)

@@ -1,3 +1,4 @@
+import {drapedHull,funeralDeck} from './driftingHouse.js'
 import {balance} from './lowWater.js'
 import {pool,crossed} from '../../shared/stillPool.js'
 import {kettle,lastRib,landingCuts} from './lessonThings.js'
@@ -23,6 +24,7 @@ import {makeSettleLife} from './life.js'
 // A whole settlement in one distant batch per material.
 export function distantSettle(b,s,art){
  art?.distant(b,s)
+ if(s.id==='drifting-house')drapedHull(b,true)
  if(s.id==='second-bell'||s.id==='watch-store')secondBell(b,s,true)
  distantWestArmFerry(b,s)
  const place=s.settle
@@ -53,6 +55,7 @@ export function* stillThings(kit,boats=[],art){
   yield bldg.id
  }
  if(place.id==='second-bell'||place.id==='watch-store'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
+ if(place.id==='drifting-house'){kit.turn=funeralDeck(kit);yield 'funeral canopy'}
  if(place.id==='shanty-bay')dragMarks(kit)
  if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}

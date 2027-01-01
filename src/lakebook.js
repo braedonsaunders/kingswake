@@ -16,7 +16,7 @@ import {racers,marbleRanks} from '../shared/youngsters.js'
 import {races,raceById,cupNames,clock} from '../shared/races.js'
 import {places,ranks,nextRank,placeById} from '../shared/places.js'
 import {kinds} from '../shared/gazetteer.js'
-import {sites,visited} from '../shared/sites.js'
+import {chartSite,sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
 import {hoards} from '../shared/treasure.js'
@@ -238,7 +238,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(tab==='wonders')for(const s of sites){
    if(s.gone)continue
    const met=found(p,s)
-   if(met||!s.way&&p.heard?.includes(s.id))put({...s,key:'s.'+s.id},met)
+   if(met||!s.way&&p.heard?.includes(s.id))put({...chartSite(s,g.w),key:'s.'+s.id},met)
   }
   if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
   if(tab==='races')for(const r of races)put({x:r.gates[0][0],z:r.gates[0][1],key:'r.'+r.id},!!p.cups?.[r.id])
@@ -340,6 +340,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   paint()
   const s=g.p.ship,me=self(),m=tools.map,now=performance.now(),dt=Math.min(.05,(now-tick)/1000);tick=now
   // Something under way keeps its card beside it.
+  if(chosen?.track==='site'&&chosen.crawler){const {x,z}=chosen.crawler(g.w.time,g.w);chosen.x=x;chosen.z=z}
   if(chosen?.track==='galley'){const l=g.galleys?.list.find(l=>l.s.id===chosen.id)?.at;if(l){chosen.x=l.x;chosen.z=l.z}}
   if(chosen?.track==='mate'&&now>=friendAt){
    friendAt=now+250
@@ -368,6 +369,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   let best=null,near=tools.hand();for(const q of el('map').marks||[]){const d=Math.hypot(w+(q.x-m.x)*m.scale-x,h+(q.z-m.z)*m.scale-y);if(d<near){near=d;best=q}}
   if(best)return read(best.key)
   const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
+  if(q.track==='site')return read('s.'+q.id)
   if(q.track==='mate')return read('f.'+q.id)
   if(q.track)return {...q,kindName:{galley:'Galley',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
   if(hit?.place)return placeCard(hit.place)
@@ -409,7 +411,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    const been=g.reveal||met
    // Where it stands is on the chart. What it is called you learn by going there.
    const settlement=bySettlement.get(key),named=been||settlement
-   chosen={...s,x:s.x,z:s.z,name:named?s.name:s.kind,site:true,faint:!named,kindName:settlement?.kind||(named?s.kind:'Not visited yet')}
+   chosen={...chartSite(s,g.w),name:named?s.name:s.kind,site:true,faint:!named,kindName:settlement?.kind||(named?s.kind:'Not visited yet')}
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)
@@ -479,6 +481,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  function marked(){
   const q=g.p.waypoint;if(!q)return null
   const at=(list,k)=>{const o=list.find(o=>Math.hypot(o.x-q.x,o.z-q.z)<1);return o&&read(k+o.id)}
+  if(q.track==='site')return read('s.'+q.id)
   if(q.track==='mate')return read('f.'+q.id)||{...q,kindName:'Last seen'}
   if(!q.track)if(sameMark(upperBank,q))return upperBank
   return !q.track&&(at(chart().ports,'h.')||at(places,'p.')||at(camps,'a.'))||{...q,kindName:q.track?'Ship':chart().water(q.x,q.z)?'Open water':'Dry land'}

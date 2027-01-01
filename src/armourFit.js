@@ -38,7 +38,7 @@ export function clad(l,p){
  if(feet){off(of('feet'));o.wear.push(feet.wear);if(feet.dye==null)delete o.fixed;else o.fixed=feet.dye}
  if(head)o.hat={name:head.hat,...(head.tint!=null?{tint:head.tint}:{})}
  if(hands)o.glove=hands.glove
- if(cloak){off(of('over'));(o.plates??=[]).push([cloak,armourTier(p,cloak)])}
+ if(cloak){off(of('over'));(o.plates??=[]).push([cloak,armourTier(p,cloak),p.keeps?.includes('red-lining')])}
  for(const at of bodyPlaces){
   const key=wornOf(p,at)
   if(key&&(armour[key].show.shell||['helm','mailLegs','coat','jerkin','hideLegs','hideBoots','hideGloves','hideCap'].includes(key)))(o.plates??=[]).push([key,armourTier(p,key)])
@@ -53,7 +53,7 @@ export function clad(l,p){
 export function dressArmour(who,actor){
  const p=actor?.gear?actor:{worn:actor?.worn,gear:Object.fromEntries(Object.values(actor?.worn||{}).map(k=>[k,1]))}
  const keys=[...bodyPlaces,'cloak'].map(at=>wornOf(p,at)).filter(Boolean)
- const sig=keys.map(k=>k+armourTier(p,k)).join(',')
+ const sig=keys.map(k=>k+armourTier(p,k)+(k==='cloak'&&p.keeps?.includes('red-lining')?'red':'')).join(',')
  if(who.setArmour)return who.setArmour(sig,p)
  const body=who.group.children[0],last=who.armourFit
  if(!last&&!sig||last?.material===body.material&&last.sig===sig)return

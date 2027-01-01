@@ -138,9 +138,12 @@ def paint(p,n,c):
  plate=mix(plate,[79,92,39],moss*.86)
  plate=mix(plate,[179,179,125],fade(q+.21*d+.25*a,1.19,1.57)*fade(g,-.32,.3))
  c=mix(c,plate,cover)
- c=mix(c,[85,45,37],fade(abs(y-1.579),.047,.008)*fade(z,3.47,3.724)*fade(z,4.171,3.942)*fade(X,.46,.281))
+ # The pale lining darkens where the tongue meets the gullet.
+ mouth=fade(abs(y-1.618-.05*(z-3.99)),.094,.061)*fade(z,3.35,3.51)*fade(z,4.258,4.101)*fade(X+.48*(z-3.8),.545,.423)
+ folds=np.cos((z+.43*X**2)*62+q*.4)
+ c=mix(c,mix(c*0+[92,40,39],[205,129,98],.38+.36*folds+.17*g),mouth)
  c=mix(c,[65,85,43],fade(cut+q*.041,.099,.009)*cover*moss)
- return c*(1+.092*g+.086*q+.092*d+.138*a)[:,None],124+43*cover+18*q+13*d,.44*scales-.76*brow*cells+.31*a+.16*q+cover*(bands*.41+fade(cut,.032,.087))
+ return c*(1+.092*g+.086*q+.092*d+.138*a)[:,None],124+43*cover+18*q+13*d-73*mouth,.44*scales-.76*brow*cells+.31*a+.16*q+cover*(bands*.41+fade(cut,.032,.087))+mouth*folds
 
 def bind(p):
  x,y,z=p.T;X=abs(x);J={};up={};weights=[]
@@ -199,9 +202,17 @@ def wreck(t,b):
    for j in range(7,35):
     u=j/36
     if j%5 in [0,1]:continue
-    for du in [0,.005]:
-     p=at(side,u+du,1)
-     beam(10,[p+[side*.052,-.044,0],p+[side*.054,.039,0],p+[-.055*side,.045,0],p+[-.05*side,-.032,0]],.011,4)
+    # Split spruce root drawn snug around the actual tilt of the rail.
+    # Each pair bites into the birch, with one turn climbing the other.
+    p=at(side,u,1)
+    tangent=at(side,u+.002,1)-at(side,u-.002,1)
+    tangent/=np.linalg.norm(tangent)
+    right=np.cross(tangent,[0.,1.,0.]);right/=np.linalg.norm(right)
+    up=np.cross(right,tangent)
+    for k in [0,1]:
+     path=[p+(.047+.002*cos(3*a+j))*(sin(a)*right+cos(a)*up)+
+      (.015*k+.003*a+.004*sin(j+a))*tangent for a in np.linspace(-2.84,2.92,9)]
+     beam(10 if (j+k)%4 else 9,path,.008+.001*sin(j),5)
   # Torn birch, with a black pitch seam and individual root stitches.
   for i in range(12):
    u=.4+i*.05
@@ -224,13 +235,47 @@ def wreck(t,b):
   for v in np.linspace(.34,1,11):
    beam(10,[at(-1,.965,v),at(1,1,v)+[0,0,b*.045],at(1,.965,v)],.014,4)
 
+def throat(t,sheets):
+ # A continuous pleated membrane. The folds fork on the midline,
+ # running up the sides and disappearing into the cheeks.
+ w=sheets[0].shape[1];m=w//8
+ i,j=np.mgrid[0:m//2,0:m]
+ def fold(x,u):
+  a=abs(x)
+  v=4.5*u+1.7*u*u+.91*a**1.46+.112*np.sin(x*5+u*10)
+  return (.5-.5*np.cos(v*pi*2))**1.46*(.51+.49*np.sin(a*3.43))*(1-.76*np.exp(-211*(x-.043*np.sin(u*14))**2))
+ X=(j/m-.5)*2.2;U=(i*2/m-.05)/.90
+ pleat=fold(X,U)
+ wet=fade(U,-.15,.85)*fade(abs(X),1,.61)
+ flesh=mix(np.full((X.size,3),[83.,36.,37.]),[218,146,114],(.14+wet*.62+pleat*.31).ravel())
+ sheets[0][w+3*m//2:,w//2+m:w//2+2*m]=np.clip(flesh.reshape((*X.shape,3))*t.rng.normal(1,.062,(*X.shape,1)),0,255)
+ for roof in [False,True]:
+  bone='head' if roof else 'jaw'
+  path=[];uv=[];f=[];rows,cols=([(37,19),(18,11),(7,7)] if roof else [(18,15),(12,9),(6,7)])[t.l]
+  for j,u in enumerate(np.linspace(0,1,rows)):
+   for i,x in enumerate(np.linspace(-1,1,cols)):
+    z=3.386+.812*u-.136*x*x*u+.06*x*x*(1-u)
+    k=len(path);a=abs(x);ridge=fold(x,u)
+    y=1.614+.044*(z-3.93)
+    d=(.046+.025*(1-u)+.052*a**4-.027*ridge-.018*a)*(1-.27*sin(pi*u))
+    if roof:y+=d
+    else:y-=.041-.036*sin(pi*u)*(1-a*a)+.06*a**3-.008*ridge
+    path.append((x*(.478-.205*u**2),y,z))
+    uv.append([.6875+x*.056,.9525+u*.045])
+    if i and j:
+     step=1 if roof else -1
+     f.extend([[k-cols-1,k-cols,k][::step],[k-cols-1,k,k-1][::step]])
+  t.mesh(bone,13,path,f)
+  t.t[-len(path):]=uv
+
 def dress(sheets,level):
  t=Trim(sheets,level,True);w=sheets[0].shape[1];m=w//8
- for i,c in enumerate([[14,12,9],[91,51,17],[206,126,44],[255,239,175],[42,50,23],[69,84,36],[125,128,64],[190,160,104],
-   [63,42,30],[104,70,43],[160,112,64],[204,177,122],[53,61,66],[123,133,122],[122,36,18],[202,66,24]]):
+ for i,c in enumerate([[14,12,9],[91,51,17],[206,126,44],[255,239,175],[42,50,23],[69,84,36],[134,71,61],[190,160,104],
+   [63,42,30],[104,70,43],[160,112,64],[204,177,122],[53,61,66],[218,154,115],[122,36,18],[202,66,24]]):
   u=w//2+i%4*m;v=w+i//4*m//2
   sheets[0][v:v+m//2,u:u+m]=np.clip(t.rng.normal(1,.143,(m//2,m,1))*c,0,255)
-  sheets[2][v:v+m//2,u:u+m,1]=78 if i<4 or i in (12,13) else 174
+  sheets[2][v:v+m//2,u:u+m,1]=63 if i in (6,13) else 78 if i<4 or i==12 else 174
+ throat(t,sheets)
  for b in [-1,1]:
   wreck(t,b)
   # A ringed brass iris, horizontal pupil and small wet highlight.
@@ -266,7 +311,7 @@ def dress(sheets,level):
  ring=[(.591+.178*cos(a),1.346+.19*sin(a),3.748+.044*cos(a)) for a in np.linspace(-.81*pi,.561*pi,22-level*7)]
  shank=[(.674,1.091,3.462),(.514,1.114,3.617)]
  t.pipe('jaw',12,shank+ring+[(.503,1.526,3.726)],[.038]*(len(ring)+1)+[.026,.004],8-level*2)
- t.pipe('jaw',13,[(.674+.082*cos(a),1.091+.083*sin(a),3.462) for a in np.linspace(0,pi*2,16-level*5)],[.018]*(16-level*5),6-level)
+ t.pipe('jaw',12,[(.674+.082*cos(a),1.091+.083*sin(a),3.462) for a in np.linspace(0,pi*2,16-level*5)],[.018]*(16-level*5),6-level)
  t.pipe('jaw',12,[(.57,1.519,3.737),(.616,1.488,3.752)],[.015,.001],4)
  for j in range(3):
   t.pipe('jaw',14+j%2,[(.663,1.026,3.462),(.578+.064*j,.962,3.482),(.537+.079*j,.743+.068*j,3.357)],[.048,.045,.006],5-level)
@@ -297,7 +342,7 @@ def dress(sheets,level):
      d=.91+.172*sin(v*2.459)+k*v*.34
      path.append((2.024*sin(a)*d+k*v,1.412-.13*v-length*(1-.108*i)*v**1.52,2.654*cos(a)*d-.19-.187*v*v))
      r.append(.002+(.033-.005*i)*(1-v**1.55))
-    t.pipe('hips',int(t.rng.choice([4,4,5,5,6])),path,r,3)
+    t.pipe('hips',int(t.rng.choice([4,4,5,5,5])),path,r,3)
   # Threads of painter caught over the gunwale. Short lengths of reed
   # and torn fibres are tangled in the bindings.
   path=[(1.13,2.241,-.63),(1.587,2.782,-.238),(1.606,3.032,.054),(1.491,3.089,.146),(1.52,2.971,.247),(1.795,2.204,.427),(2.093,1.668,.626),(2.173,1.131,.739),(2.13,.89,.733)]
