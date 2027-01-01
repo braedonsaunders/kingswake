@@ -78,6 +78,12 @@ export function roof(b,w,d,h,rise,col,wood,stage,peak=0,over=.91,open=false,cell
      const z=D*k,A=pt(u,z),B=pt(v,z),a=[A[0],h-.04,z],e=[B[0],h-.04,z]
      const face=(m,c,...p)=>b.face(m,c,...(k===f?p:p.reverse()))
      if(!stage)face('oak',wood,a,e,B,A)
+     // Line the inside on the same curved cut as the roof. The offset
+     // peak leaves daylight past a centred triangular end wall.
+     if(cells?.open&&!cells.far&&cells.ruin<=.23){
+      const inside=([x,y])=>[x,y,k*(D-.176)]
+      face('oak',wood,inside(A),inside(B),inside(e),inside(a))
+     }
      if(stage===0)continue
      if(open)face('oak',heart,[e[0],e[1],z-k*.04],[a[0],a[1],z-k*.04],[A[0],A[1],z-k*.04],[B[0],B[1],z-k*.04])
      face('oak',heart,pt(u,k*Z,.27),pt(v,k*Z,.27),pt(v,k*Z),pt(u,k*Z))

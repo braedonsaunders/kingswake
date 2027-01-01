@@ -1,6 +1,68 @@
 # Furnished rooms
 
-The survey covers 26 village plans and 110 town rooms. Of the 134 with old counterparts, 102 gained distinct named furnishings and 32 kept the same count. Triangle counts fell in 55 rooms. The tables below identify the changes. The largest visual compromise is the loss of some freestanding display tables in the compact shops.
+The survey covers 26 village plans and 110 town rooms. Of the 134 with old counterparts, 102 gained distinct named furnishings and 32 kept the same count. Triangle counts fell in 55 rooms. The tables below identify the changes. The largest visual compromise is the loss of some freestanding display tables in the compact shops. The seven designs share the working floor plan. The smithies in particular keep the same central anvil, tool board and workbench positions.
+
+## Seven village interiors
+
+The five doorways below use the same High camera, room dimensions and seed in every column. Select a picture to see the full frame. The human column is the restored joinery. NPCs use the same walking routes, bar service points, pew rows and table places in every column. The bed corner, stove flue and door stay within the shared plan.
+
+| Room | Human | Elf | Dwarf | Orc | Vesk | Gral | Krell |
+|---|---|---|---|---|---|---|---|
+| House | [![Human house](pictures/interiors/after-house.jpg)](pictures/interiors/after-house.jpg) | [![Elf house](pictures/interiors/after-house-elf.jpg)](pictures/interiors/after-house-elf.jpg) | [![Dwarf house](pictures/interiors/after-house-dwarf.jpg)](pictures/interiors/after-house-dwarf.jpg) | [![Orc house](pictures/interiors/after-house-orc.jpg)](pictures/interiors/after-house-orc.jpg) | [![Vesk house](pictures/interiors/after-house-vesk.jpg)](pictures/interiors/after-house-vesk.jpg) | [![Gral house](pictures/interiors/after-house-gral.jpg)](pictures/interiors/after-house-gral.jpg) | [![Krell house](pictures/interiors/after-house-krell.jpg)](pictures/interiors/after-house-krell.jpg) |
+| Inn | [![Human inn](pictures/interiors/after-inn.jpg)](pictures/interiors/after-inn.jpg) | [![Elf inn](pictures/interiors/after-inn-elf.jpg)](pictures/interiors/after-inn-elf.jpg) | [![Dwarf inn](pictures/interiors/after-inn-dwarf.jpg)](pictures/interiors/after-inn-dwarf.jpg) | [![Orc inn](pictures/interiors/after-inn-orc.jpg)](pictures/interiors/after-inn-orc.jpg) | [![Vesk inn](pictures/interiors/after-inn-vesk.jpg)](pictures/interiors/after-inn-vesk.jpg) | [![Gral inn](pictures/interiors/after-inn-gral.jpg)](pictures/interiors/after-inn-gral.jpg) | [![Krell inn](pictures/interiors/after-inn-krell.jpg)](pictures/interiors/after-inn-krell.jpg) |
+| Store | [![Human store](pictures/interiors/after-store.jpg)](pictures/interiors/after-store.jpg) | [![Elf store](pictures/interiors/after-store-elf.jpg)](pictures/interiors/after-store-elf.jpg) | [![Dwarf store](pictures/interiors/after-store-dwarf.jpg)](pictures/interiors/after-store-dwarf.jpg) | [![Orc store](pictures/interiors/after-store-orc.jpg)](pictures/interiors/after-store-orc.jpg) | [![Vesk store](pictures/interiors/after-store-vesk.jpg)](pictures/interiors/after-store-vesk.jpg) | [![Gral store](pictures/interiors/after-store-gral.jpg)](pictures/interiors/after-store-gral.jpg) | [![Krell store](pictures/interiors/after-store-krell.jpg)](pictures/interiors/after-store-krell.jpg) |
+| Smithy | [![Human smithy](pictures/interiors/after-smithy.jpg)](pictures/interiors/after-smithy.jpg) | [![Elf smithy](pictures/interiors/after-smithy-elf.jpg)](pictures/interiors/after-smithy-elf.jpg) | [![Dwarf smithy](pictures/interiors/after-smithy-dwarf.jpg)](pictures/interiors/after-smithy-dwarf.jpg) | [![Orc smithy](pictures/interiors/after-smithy-orc.jpg)](pictures/interiors/after-smithy-orc.jpg) | [![Vesk smithy](pictures/interiors/after-smithy-vesk.jpg)](pictures/interiors/after-smithy-vesk.jpg) | [![Gral smithy](pictures/interiors/after-smithy-gral.jpg)](pictures/interiors/after-smithy-gral.jpg) | [![Krell smithy](pictures/interiors/after-smithy-krell.jpg)](pictures/interiors/after-smithy-krell.jpg) |
+| Chapel | [![Human chapel](pictures/interiors/after-chapel.jpg)](pictures/interiors/after-chapel.jpg) | [![Elf chapel](pictures/interiors/after-chapel-elf.jpg)](pictures/interiors/after-chapel-elf.jpg) | [![Dwarf chapel](pictures/interiors/after-chapel-dwarf.jpg)](pictures/interiors/after-chapel-dwarf.jpg) | [![Orc chapel](pictures/interiors/after-chapel-orc.jpg)](pictures/interiors/after-chapel-orc.jpg) | [![Vesk chapel](pictures/interiors/after-chapel-vesk.jpg)](pictures/interiors/after-chapel-vesk.jpg) | [![Gral chapel](pictures/interiors/after-chapel-gral.jpg)](pictures/interiors/after-chapel-gral.jpg) | [![Krell chapel](pictures/interiors/after-chapel-krell.jpg)](pictures/interiors/after-chapel-krell.jpg) |
+
+* Elf beds hang from the beams. Forked timber grows into the counter and splits again under the stock shelves. Leaf blades surround the light.
+* Dwarf box beds have stone lintels and curtain panels. Riveted metal binds the slab seats, hobs and stepped forge hoods.
+* Orcs sleep on skins. Horns and trophies hang above split logs, a long fire and hide seats.
+* Vesk keep lidded jars under the counter and hang herbs to dry above it. Rush mats cover the floor beside a clay stove.
+* Gral sling net beds between stone posts and lace their shelves with cord. Shell lights fall on a blue-green stone floor.
+* Krell lash perches together and sleep in suspended nests. Quills hang from the rail above the stock.
+
+### Interior triangles and furnishing types
+
+Cells give interior triangles / distinct furnishings, using the room survey method below. The old buildings have one reference plan. A sleeping sling counts as one bed, a perch as one seat and a floor inlay as one floor covering. The support frames and forge hood add no extra type. In the low Krell chapel the roof leaves no room for the high rose window. The stained glass over the altar and the side windows remain.
+
+| Room | 3defa22c | Human | Elf | Dwarf | Orc | Vesk | Gral | Krell |
+|---|---|---|---|---|---|---|---|---|
+| House | 50,946 / 24 | 53,240 / 28 | 55,138 / 29 | 50,820 / 29 | 52,634 / 30 | 54,014 / 29 | 56,256 / 29 | 56,458 / 29 |
+| Inn | 99,148 / 27 | 95,212 / 30 | 88,242 / 30 | 82,514 / 30 | 85,940 / 31 | 89,476 / 30 | 91,022 / 30 | 89,602 / 30 |
+| Store | 115,758 / 42 | 118,065 / 44 | 121,183 / 44 | 117,287 / 44 | 118,385 / 44 | 121,955 / 44 | 124,347 / 44 | 121,755 / 44 |
+| Smithy | 41,309 / 14 | 35,095 / 15 | 36,525 / 15 | 33,557 / 15 | 35,010 / 15 | 37,819 / 16 | 38,541 / 15 | 36,641 / 15 |
+| Chapel | 32,503 / 10 | 27,911 / 11 | 39,461 / 11 | 31,887 / 11 | 31,697 / 11 | 42,329 / 12 | 39,985 / 11 | 43,169 / 10 |
+
+### Cost of the seven designs
+
+Each cell gives triangles for the **whole building** at High before and after this pass, starting at 5770ad4c2. These totals include the roof, walls and placed models, unlike the interior-only survey below. The human geometry stays unchanged. All new joinery uses existing shared materials. The added work is in the near model only. A stock stool alone costs 1,300 triangles before distance reduction. Replacing up to four with fitted seats brings down the cost of many rooms, especially the inns. The largest increase is in the Krell chapel, where every row now has lashings and feather backs.
+
+| Room | Human | Elf | Dwarf | Orc | Vesk | Gral | Krell |
+|---|---|---|---|---|---|---|---|
+| House | 58,976 → 58,976 | 59,347 → 60,369 | 58,246 → 55,784 | 57,354 → 57,076 | 57,516 → 57,790 | 60,891 → 62,335 | 61,546 → 64,398 |
+| Inn | 103,896 → 103,896 | 103,075 → 95,305 | 102,266 → 89,344 | 101,448 → 92,214 | 101,250 → 94,994 | 105,341 → 99,289 | 104,670 → 98,734 |
+| Store | 125,871 → 125,871 | 125,774 → 128,068 | 125,145 → 124,063 | 124,331 → 124,431 | 124,021 → 127,391 | 127,892 → 132,264 | 127,687 → 130,991 |
+| Smithy | 40,927 → 40,927 | 41,273 → 41,919 | 40,505 → 38,757 | 39,753 → 39,484 | 39,367 → 41,611 | 42,967 → 44,647 | 43,225 → 44,425 |
+| Chapel | 36,945 → 36,945 | 35,959 → 46,685 | 35,485 → 38,917 | 34,373 → 37,879 | 33,873 → 47,771 | 38,929 → 48,993 | 36,233 → 53,141 |
+
+These paired studio timings isolate each room from the surrounding village. Each entry is the median of five alternating batches of 24 renders with a GPU completion wait, in milliseconds per frame, after warm-up. Calls are per render. The in-game village and town samples are further down.
+
+| Room | Before ms | After ms | Calls before | Calls after |
+|---|---:|---:|---:|---:|
+| house · krell | 0.28 | 0.31 | 36 | 35 |
+| inn · orc | 0.47 | 0.51 | 47 | 47 |
+| store · vesk | 0.27 | 0.26 | 57 | 57 |
+| smithy · dwarf | 0.30 | 0.32 | 31 | 30 |
+| chapel · gral | 0.40 | 0.47 | 27 | 28 |
+| house · elf | 0.41 | 0.37 | 36 | 36 |
+| inn · elf | 0.32 | 0.32 | 47 | 46 |
+| chapel · krell | 0.32 | 0.28 | 22 | 23 |
+| house · dwarf | 0.27 | 0.30 | 36 | 35 |
+| house · orc | 0.30 | 0.49 | 36 | 37 |
+| house · vesk | 0.25 | 0.26 | 35 | 35 |
+| house · gral | 0.28 | 0.28 | 38 | 38 |
+
+Across these 12 views the mean of the medians rose from 0.322 to 0.346 ms. Draw calls averaged 37.33 before and 37.25 after. The biggest difference was 0.19 ms and one extra draw in the orc house. No view added more than one call. These are isolated render costs on a shared GPU. The measurements cannot establish identical speed on other hardware.
 
 ## High comparisons
 
@@ -67,6 +129,41 @@ Each type uses its default dimensions, seed 11, an open door and the human joine
 | Gral shelter | — | 11,216 | — | 1 | New plan |
 | Quiet Acre hospice | — | 6,900 | — | 5 | New plan |
 
+### Capitals cross-check
+
+This second count follows the capitals audit. It includes only named models from the library across all rooms in each town. Each column gives distinct models / total placements. A bench carved directly into a wall, a hand-built lamp, a rug or an inn painting adds nothing to these figures. The first two columns use the audit’s original inventories, including the original plans for Drift and Rook. The last uses the restored rooms on the merged branch.
+
+| Town | 3defa22c | d1fbbddb0 | Restored |
+|---|---:|---:|---:|
+| saint | 65 / 309 | 58 / 289 | 74 / 341 |
+| elm | 69 / 311 | 63 / 284 | 73 / 313 |
+| crown | 72 / 356 | 63 / 382 | 82 / 429 |
+| salt | 66 / 360 | 59 / 337 | 70 / 360 |
+| pine | 60 / 235 | 57 / 378 | 73 / 407 |
+| lamp | 55 / 214 | 53 / 209 | 70 / 223 |
+| kiln | 61 / 283 | 50 / 256 | 73 / 309 |
+| veil | 59 / 260 | 53 / 238 | 73 / 271 |
+| tarn | 71 / 232 | 62 / 231 | 82 / 255 |
+| white | 66 / 317 | 61 / 361 | 72 / 406 |
+| cairn | 61 / 265 | 58 / 278 | 70 / 311 |
+| oak | 70 / 308 | 60 / 410 | 74 / 450 |
+| thorn | 66 / 339 | 52 / 267 | 71 / 318 |
+| drift | 79 / 313 | 78 / 379 | 88 / 377 |
+| bell | 69 / 273 | 62 / 413 | 71 / 416 |
+| west | 73 / 307 | 51 / 247 | 74 / 252 |
+| rook | 63 / 252 | 60 / 250 | 71 / 259 |
+| ash | 65 / 263 | 57 / 241 | 72 / 278 |
+
+All 18 towns now have more distinct library models. Still Water and Thorn have fewer placements than the old towns. Their compact premises, changed displays and hand-built lights account for much of that difference. The chart rooms have a lead line with a block and deadeye next to their map drawers. The shop counter light uses its old strength of 12 again, on the existing shared point light.
+
+The three shop pairs use the capitals audit’s in-game camera coordinates, pitch, yaw and 78° field of view at High, 1600 × 900. The new views include the game interface. The people have moved between shots.
+
+| Shop | d1fbbddb0 | Restored |
+|---|---|---|
+| High-Anchor general store | ![Audit view of High-Anchor general store](pictures/interiors/audit-crown-general.jpg) | ![Restored High-Anchor general store](pictures/interiors/play-crown-general.jpg) |
+| Sturgeon’s Gate cloth shop | ![Audit view of Sturgeon’s Gate cloth shop](pictures/interiors/audit-saint-cloth.jpg) | ![Restored Sturgeon’s Gate cloth shop](pictures/interiors/play-saint-cloth.jpg) |
+| Narrow Port arms shop | ![Audit view of Narrow Port arms shop](pictures/interiors/audit-elm-gun.jpg) | ![Restored Narrow Port arms shop](pictures/interiors/play-elm-gun.jpg) |
+
 ### Town rooms
 
 Every surveyed lot in each version of the town uses its own footprint and keeper. The survey combines shell and near stages for inns and quay halls, both interior stages for great halls, and the fitted interior for shops. Room names below include the port key to match the art files.
@@ -80,7 +177,7 @@ Every surveyed lot in each version of the town uses its own footprint and keeper
 |---|---:|---:|---:|---:|---|
 | west · Inn | 166,350 | 178,850 | 34 | 36 |  |
 | west · Great hall | 74,954 | 63,418 | 19 | 19 | L |
-| west · Quay hall | 42,218 | 33,600 | 10 | 11 | L, W |
+| west · Quay hall | 42,218 | 39,288 | 10 | 13 | L, W |
 | west · General store | 146,960 | 118,045 | 28 | 36 | L, W, S |
 | west · Cloth shop | 132,378 | 80,120 | 24 | 24 | L, W, S |
 | west · Arms shop | 143,635 | 79,294 | 26 | 28 | L, W, S |
@@ -153,10 +250,10 @@ Every surveyed lot in each version of the town uses its own footprint and keeper
 | white · Arms shop | 99,057 | 146,011 | 24 | 31 |  |
 | crown · Inn | 150,204 | 187,060 | 34 | 34 |  |
 | crown · Great hall | 194,969 | 171,260 | 13 | 13 | L |
-| crown · Quay hall | 42,232 | 34,684 | 10 | 11 | L, W |
-| crown · General store | 176,910 | 174,276 | 35 | 39 | L, W, S |
+| crown · Quay hall | 42,232 | 40,372 | 10 | 13 | L, W |
+| crown · General store | 176,910 | 173,610 | 35 | 39 | L, W, S |
 | crown · Cloth shop | 79,287 | 225,702 | 16 | 25 |  |
-| crown · Arms shop | 99,869 | 146,153 | 24 | 31 |  |
+| crown · Arms shop | 99,869 | 111,193 | 24 | 29 |  |
 | crown · Hardware | 90,792 | 243,430 | 18 | 25 |  |
 | bell · Inn | 152,883 | 357,101 | 34 | 36 |  |
 | bell · Great hall | 81,476 | 72,812 | 12 | 12 | L |
@@ -202,15 +299,15 @@ The first camera stands 1.6 m forward of the room centre. The second looks back 
 | Still Water inn, inside | 67.03 | 62.40 | 15.45 | 16.25 | 270.92 | 277.16 |
 | Still Water inn, outside | 78.70 | 60.55 | 14.32 | 13.19 | 305.54 | 308.33 |
 
-The browser queue shares the GPU with other jobs. Weather, shadows, passers-by and asset streaming also vary during play. These figures describe the sampled sessions. They cannot establish a speedup or isolate a small regression. The geometry counts above are independent of those conditions. The largest increase in world CPU time was 0.80 ms inside the town inn, where the mean draw count rose by 6.24. The four views showed no increase in average frame time. This run preceded the last Gral roof seam fix and the merge of unrelated spell changes.
+The browser queue shares the GPU with other jobs. Weather, shadows, passers-by and asset streaming also vary during play. These figures describe the sampled sessions. They cannot establish a speedup or isolate a small regression. The geometry counts above are independent of those conditions. The largest increase in world CPU time was 0.80 ms inside the town inn, where the mean draw count rose by 6.24. The four views showed no increase in average frame time. This run preceded the last Gral roof seam fix and the later work on town shop light, chart rooms and the six nonhuman furnishing styles.
 
 ## Checks
 
-The comparison uses the existing collision and seat lists. The added interior fit test slices the drawn village geometry, follows each standing route in steps of at most 6 cm, and checks the stools and built-in seats. It also draws the five main room types for all seven peoples and checks the Gral roof corners from eye height.
+The comparison uses the existing collision and seat lists. The added interior fit test slices the drawn village geometry, follows each standing route in steps of at most 6 cm, and checks the stools and built-in seats. It also draws the five main room types for all seven peoples and checks the Gral roof corners and the offset elf and orc gables from eye height.
 
 ```sh
-node --test --test-concurrency=2 tests/{interiorFit,settle,hamlets,everyPlace,landmarks,campLife,siteRounds,innRounds,storeDoors,taproom,greatHalls,quayRooms,quay,quaySpacing,shops,names,prune,parleySeat,walks.{1..8}}.test.js
+node --test --test-concurrency=2 tests/{construction,krellKit,wards,interiorFit,settle,hamlets,everyPlace,landmarks,campLife,siteRounds,innRounds,storeDoors,taproom,greatHalls,quayRooms,quay,quaySpacing,shops,names,prune,parleySeat,walks.{1..8}}.test.js
 node tools/settle.mjs
 ```
 
-The final run passed 145 tests. Five existing tests skipped because only one village meets their fixture requirements. They cover the full-day walk, child pairing and three door-lock scenarios. The other daily rounds, walkability, shop, seat and damage checks ran, as did the names and prune checks. The settlement lint command exited successfully.
+The final run passed 170 tests. Five existing tests skipped because only one village meets their fixture requirements. They cover the full-day walk, child pairing and three door-lock scenarios. The other daily rounds, walkability, shop, seat and damage checks ran, as did the names and prune checks. The settlement lint command exited successfully.
