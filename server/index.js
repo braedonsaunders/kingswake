@@ -28,7 +28,7 @@ import {gameScope} from './gameScope.js'
 
 const root=process.env.KINGSWAKE_BUILD?resolve(process.env.KINGSWAKE_BUILD):fileURLToPath(new URL('../dist',import.meta.url))
 const dir=resolve(process.env.KINGSWAKE_DATA||'data')
-const rooms=new Map(),games=gameBook(dir,rooms)
+const rooms=new Map(),games=gameBook(dir,rooms,()=>ending)
 mkdirSync(dir,{recursive:true,mode:0o700})
 const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 // Open to anybody with the address, behind a proxy that says who is calling.
@@ -172,7 +172,7 @@ ws.on('connection',c=>{
  c.on('pong',()=>c.heard=Date.now())
  c.on('error',err=>cut(c,err.code||err.message))
  c.on('message',async data=>{
-  if(ending||c.joining)return
+  if(ending||c.joining||c.room?.busy)return
   c.heard=Date.now()
   if(Date.now()-stamp>1000){stamp=Date.now();bucket=0}
   if(++bucket>400)return
@@ -203,7 +203,7 @@ ws.on('connection',c=>{
     return await room.run(async()=>{
      const {world,joining}=room
      while(joining.has(key))await joining.get(key)
-     if(c.readyState!==1||ending)return
+     if(c.readyState!==1||ending||room.busy)return
      const {name,fresh}=enlist(world.people,c.who)
      // The same person again: a second tab, another computer, or a line that
      // dropped before we noticed. The newest one is where they are now.
@@ -280,7 +280,7 @@ let ticks=0,due
 // so waking, joining or a slow step can end the rush immediately.
 function night(room,rest,left,beat){
  const {world}=room
- if(ending||!room.clients.size||beat!==ticks||!rest||world.rest!==rest||due-performance.now()<8||hurry(world)===1)return
+ if(ending||room.busy||!room.clients.size||beat!==ticks||!rest||world.rest!==rest||due-performance.now()<8||hurry(world)===1)return
  const start=performance.now()
  world.safe('tick',()=>world.tick())
  room.meter.extra(start)
@@ -298,6 +298,7 @@ function clock(){
  // the meantime, they could not see it, so it does them no harm.
  ticks++
  for(const room of rooms.values()){
+  if(room.busy)continue
   if(room.game.id!=='main'&&!room.clients.size){
    if(!room.joining.size&&!room.closing&&Date.now()-room.idle>=120000)closeIdle(room)
    continue
@@ -318,7 +319,7 @@ async function closeIdle(room){
  const idle=room.idle,ok=await room.run(room.save)
  room.closing=false
  if(!ok){room.idle=Date.now();return}
- if(room.clients.size||room.joining.size||idle!==room.idle)return
+ if(room.busy||rooms.get(room.game.id)!==room||room.clients.size||room.joining.size||idle!==room.idle)return
  rooms.delete(room.game.id)
  room.meter.stop()
 }
