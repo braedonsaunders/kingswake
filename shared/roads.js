@@ -74,7 +74,7 @@ for(const o of bridges){
 // says nothing about the mast. Lead the pilot through the two piers,
 // with enough straight water on either side to finish the turn.
 export function fairways(start,path,beam,clear){
- const route=[]
+ const route=[],lead=35
  let from=start
  for(let i=0;i<path.length;i++){
   let to=path[i]
@@ -85,7 +85,11 @@ export function fairways(start,path,beam,clear){
    const t=a.across/(a.across-b.across),u=a.along+t*(b.along-a.along)
    if(u< -o.mid-beam||u>o.long-o.mid+beam)continue
    const slope=abs((a.along-b.along)/(a.across-b.across))
-   if(abs(u)+beam*.5+6*slope<o.radius-3)continue
+   // The centre line can clear a pier while the stern still swings
+   // into it on the next turn. Allow room for the hull at grid bends.
+   const turn=q=>abs(q.across)<lead&&abs(q.along)+beam*.5>=o.radius-3
+   const tight=i>0&&turn(a)||i+1<path.length&&turn(b)
+   if(!tight&&abs(u)+beam*.5+6*slope<o.radius-3)continue
    cuts.push({t,o,a,b})
   }
   for(const {o,a,b} of cuts.sort((p,q)=>p.t-q.t)){
@@ -95,17 +99,17 @@ export function fairways(start,path,beam,clear){
    // A grid mark can lie alongside a pier on either bank. Finish
    // turning before the bow enters and wait for the stern to clear.
    let exit=mark(max(-45,min(45,b.across*.66)))
-   if(cuts.length===1&&abs(a.across)<35&&route.length){
+   if(cuts.length===1&&abs(a.across)<lead&&route.length){
     const prev=route.at(-2)||start,into=relative(o,prev).across
     const before=mark(max(-45,min(45,into*.66)))
-    if(into*a.across>0&&abs(into)>35&&clear(prev,before)&&clear(before,exit)){
+    if(into*a.across>0&&abs(into)>lead&&clear(prev,before)&&clear(before,exit)){
      approach=before;route.pop()
     }
    }
-   if(cuts.length===1&&abs(b.across)<35&&i+1<path.length){
+   if(cuts.length===1&&abs(b.across)<lead&&i+1<path.length){
     const next=path[i+1],out=relative(o,next).across
     const beyond=mark(max(-45,min(45,out*.66)))
-    if(out*b.across>0&&abs(out)>35&&clear(approach,beyond)&&clear(beyond,next)){
+    if(out*b.across>0&&abs(out)>lead&&clear(approach,beyond)&&clear(beyond,next)){
      exit=beyond;to=next;i++
     }
    }
