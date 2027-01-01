@@ -196,9 +196,13 @@ export function bedding(root,chart,quality){
   mesh.setColorAt(mesh.count,stone?color.setRGB(.34,.48,.59):color.setRGB(1,1,1))
   lie.array.set(n.gradient.lie,16*mesh.count++)
  }
+ // A bare stone landing can be just a few steps from the first patch.
+ // Submit the empty batch once with the axe cuts as a loading spare.
+ let first=true
  return {anchor,begin(){mesh.count=0},end(){
-  mesh.visible=mesh.count>0
-  if(mesh.visible)for(const a of [mesh.instanceMatrix,mesh.instanceColor,lie])a.needsUpdate=true
+  mesh.visible=first||mesh.count>0
+  first=false
+  if(mesh.count)for(const a of [mesh.instanceMatrix,mesh.instanceColor,lie])a.needsUpdate=true
  }}
 }
 
