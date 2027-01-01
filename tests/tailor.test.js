@@ -237,3 +237,25 @@ test('a Gral clears the lintel with room for the crest and sits with both feet d
   assert.ok(Math.abs(shin+.05)<.001)
  }
 })
+
+test('the long side of the hide and the net at the belt survive the distance cuts',async()=>{
+ for(const kind of ['docker','deckhand']){
+  for(const [people,item] of [['orc','pelt'],['gral','seine']]){
+   const spec=measure(kind,outfit(kind,()=>.47,people))
+   spec.wear=people==='gral'?['tunic','trousers','riding',item]:['smock','breeches','furboots',item]
+   const o=await make(spec),id=names.indexOf(item)+2
+   sound(o,people+' '+kind)
+   for(const level of o.levels){
+    let back=1,front=1,pocket=0
+    for(const i of level)if(o.part[i*4]===id){
+     const x=o.position[i*3],y=o.position[i*3+1],z=o.position[i*3+2]
+     if(z>0)back=Math.min(back,y)
+     else front=Math.min(front,y)
+     if(people==='gral'&&z<-.13&&y<.15&&x>0)pocket++
+    }
+    if(people==='orc')assert.ok(back+.06<front,kind+' has lost the fall of the hide')
+    else assert.ok(pocket>0,kind+' has lost the net')
+   }
+  }
+ }
+})
