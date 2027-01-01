@@ -1,4 +1,4 @@
-import {quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
+import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
@@ -763,6 +763,7 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const job of portJobs)pending['quest.'+job.id]='1 2 3'
 const shoalLines=[]
 for(const job of shoalJobs){
  const [home,id]=job.giver.split('.'),voice=villages.find(v=>v.id===home).people.find(o=>o.id===id).name
@@ -957,6 +958,8 @@ export function script(){
   }
  }
  for(const job of orderJobs){
+  // The roadside conversations above use exact speaker keys, including both endings.
+  if(shoalJobs.includes(job))continue
   let serial=0
   const say=(text,ref)=>{
    if(!text||seen.has(lineKey(text)))return

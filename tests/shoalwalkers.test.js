@@ -1,12 +1,15 @@
+import {attend} from '../shared/attend.js'
+import {district} from '../shared/streets.js'
+import {createJobs} from '../src/jobs.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {doWonder} from '../server/wonders.js'
 import {siteById} from '../shared/sites.js'
 import {tickJobs} from '../server/jobs.js'
-import {quests} from '../shared/orders/shoalwalkers.js'
+import {contacts,quests} from '../shared/orders/shoalwalkers.js'
 import {rankOf} from '../shared/orders.js'
-import {readJob,ready,stepTarget,jobById} from '../shared/jobs.js'
+import {readJob,ready,stepTarget,jobById,resolvePerson} from '../shared/jobs.js'
 import {bay,nightBoat,piling,sight} from '../shared/shoal.js'
 import {rungOf,climb} from '../shared/ladders.js'
 
@@ -154,5 +157,45 @@ test('There is time for a careful climb on each type of cutter, even with a dela
    }
   }
   assert.equal(r.s,3,hull);assert.ok(!r.cut)
+ }
+})
+
+for(const choice of [0,1])test('seven private port hand-ins leave the house standing intact, path '+choice,async t=>{
+ t.mock.timers.enable({apis:['setInterval']})
+ const {world,p,w,stand,target}=setup()
+ for(const port of world.atlas.ports)attend(district(world.atlas,port),w.time)
+ let mark
+ const ui=createJobs({p,w,get walker(){return p.travel}},{chart:()=>world.atlas,converse:(_,o)=>{mark=o},resume(){},
+  send:(type,data)=>world.action(p,{type,...data})})
+ async function play(id,person,index=0){
+  stand(id);mark=null
+  if(person)await ui.conversations(...person.split('.')).find(o=>o.job.id===id).run()
+  else await ui.offer().go()
+  const pick=mark.talk.nodes.first.choices[index]
+  assert.ok(!pick.why,id+' '+pick.why)
+  mark.pick(pick)
+  t.mock.timers.tick(51)
+ }
+ assert.deepEqual(contacts.map(o=>o.giver.split('.')[0]),['crown','elm','saint','salt','pine','lamp','kiln'])
+ p.gold=70
+ p.goods.wood=3
+ p.goods.food=4
+ for(const {id,giver} of contacts){
+  const job=jobById(id)
+  assert.ok(job.contact&&!job.board&&ready(job,p.jobs))
+  const person=resolvePerson(giver).key;assert.equal(target(id).personKey,person)
+  await play(id,giver)
+  const step=readJob(id,p.jobs).step
+  assert.ok(step,id)
+  assert.equal(step.site,giver.split('.')[0]+'.pier')
+  const option=step.options[choice]
+  p.tool=option.need||'hands'
+  await play(id,null,choice)
+  assert.equal(target(id)?.personKey,person,id)
+  const before=p.gold
+  await play(id,giver)
+  assert.equal(p.jobs.done[id]?.e,option.end,id)
+  assert.equal(p.gold,before+job.reward.gold)
+  assert.equal(p.jobs.orders.shoalwalkers.standing,0)
  }
 })

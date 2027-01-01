@@ -146,7 +146,7 @@ export function createJobs(g,api){
   const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
   const title=occ?person.name+', '+occ:person.name
   let lead
-  if(job.order==='shoalwalkers'){
+  if(job.order==='shoalwalkers'&&!job.contact){
    const lines=leads[job.id.split('.')[1]]||{},p=player(),q=p.travel||p.ship,w=g.w
    lead=lines[p.jobs.done[job.requires[0]]?.e]||lines[p.look?.people||'human']||
     lines[calendar(w).season.toLowerCase()]||(isNight(w.time)&&lines.night)||

@@ -28,7 +28,7 @@ Years ago Eero Salonen used to sail an empty boat past the watch with an enormou
 |---|---|---|---|---|---|
 | 8 · Pike light | Weedy Bay, Luc Desjardins | Stop a watch launch mistaking his fishing light for a signal. | Wade off the gravel, hood the jack-lantern and draw the launch round the reeds with its reflection. | A second light copies every move. It comes from a little black gig with wool round its oars. | Leave the fishing ground off the chart or mark it for the pilots. In 15 Luc lends his lamp or the pilots lend their skiff. Earn Sounder. |
 | 9 · The return fare | Narrows Scow Landing, Nora MacLeod | Find out why her empty scow draws half a foot more on the return trip. | Crawl under the ramp as it rises, feel which drum is pulling and free the hook between the chains. | A paying customer has been towing a whole second boat underneath the fare board. He asks for his money back. | Refund him for the tow harness or impound the boat. In 19 you can tow a load underwater or split it between two hulls. |
-| 10 · Wear it inside out | The Bent Hook, Céline Roy | Pass a mailbag across the blockade without giving up the ferryman. | Bend on a borrowed flag out of sight, keep your stern away and answer the hail before they count guns. | The guard recognises the stitching. His mother made the flag and always put the hem outside. | Name the boat that earned the hail in 5 or let him chase you. The named boat is recognised as a decoy in 19. |
+| 10 · Wear it inside out | The Bent Hook, Céline Roy | Pass a mailbag across the blockade without giving up the ferryman. | Use the colours earned since Still Water. Hide the change from the first lookout, show only your bow to the second and answer before they count guns. | The guard recognises the stitching. His mother made the flag and always put the hem outside. | Name the boat that earned the hail in 5 or let him chase you. The named boat is recognised as a decoy in 19. |
 | 11 · Low Water | Shoal Point Nets, Sylvie Pelton | Reopen the Order’s net loft without letting the factor count who comes in. | Take the wet entrance. Belay the loft tackle while the customer from 2 walks through the shore door. | Both floors rest on the arms of an enormous balance. Someone outside can weigh a visitor from a boat. | Cut the outside line for privacy or splice a tuft into it. In 14 you have a private bidding room or can feel the other bidder lean in. |
 | 12 · One cord short | Cordwood Cove, Duncan McCrae | Prove he sold a full measure of oak and keep his crew in work. | Restack the load to its stamped height. Answer a search with Vernon’s stamp or his crooked count. | The missing space fits a seated passenger. Out steps the factor’s daughter. She cuts the pockets for every sail her father sells. | Give her a share and hire her or pay her fare home. She makes the disguise in 16 or leaves you the pattern and tells her father someone is coming. |
 | 13 · What the chain brings up | Chain-Strider Arch, Beatrice Plumb | Free a jam before the moving span pulls her galley apart. | Board on the move, brake the clutch and use Bea’s oak to switch the load or prise up the chain. | Fourteen pay purses, each sewn shut round a pebble. The throwaway stones are counters from the auction at Mist-Hook. | Keep a bidding stone or send the whole bag back with a live crayfish inside. In 14 you bid as a regular or watch the startled clerk empty his pockets. Earn Pilot. |
@@ -90,3 +90,38 @@ Join the Shoalwalkers in the Orders page of Quests. Start with Tommy Walsh at Ga
 * Dive at both ends of Ole’s table. Take Ada’s run after dusk, follow astern and slow down when the cradle comes past. Declare a hat at Vernon’s scale, lift his bar and duck back without headgear. On the Glass-Well Scow lower the copper lantern and work the real grapple with a partner or Hector. Hold through the pause.
 
 The [server tests](../tests/shoalwalkers.test.js) play both paths of all seven jobs and exercise detection, recovery and the three different hulls at the first berth. The [picture run](../tests/shoalwalkers.mjs) uses a disposable save to start each scene, then sends keyboard input in the browser.
+
+## First playable checkpoint
+
+The first seven chapters run through the existing journal and give a Runner the green silk neckcloth. At the nets, crouch and stop when the cormorant turns. At Lampblack a full sweep in the light costs up to eight crowns and the watch cuts the sail loose. The red float marks a second route to it. On the way to Crown Shore, a seizure sends the buyer’s duplicate to a float. Neither loss consumes a player’s own provisions.
+
+### Flags at the helm
+
+Still Water teaches the trick before any Order membership. The story calls `giveFlag(world,p,'elf')` at the completion of `still.colours` for each recipient. Read ownership with `hasFlag(p,'elf')`. The Warren Bay watch reads `flying(p.ship)` and the hull tier for passage. Its hail can use `believe(world,observer,p)`. Keep the same observer object from tick to tick. Passing the watch permanently after `oak.stone` is a story decision.
+
+Open Orders with Tab or the controller wheel on a ship with a flagstaff. Hoist out of sight, let the lookout see your bow and strike before firing. A lookout remembers a change in plain sight. Darkness, a shuttered lamp, rain and fog shorten a look. A crew already fighting you keeps its grievance. An attack under borrowed colours costs eight standing with the people whose flag you flew and blows cover for ninety seconds. The ordinary fleet signals, the ship’s own paint, trophy pennants and player identities stay intact.
+
+After the elven flag, the locker gives directions to six working objects. Each flag belongs to the sailor who works it. The chosen flag flies on the ship.
+
+| Cloth | Where to look |
+|---|---|
+| Harbour sun | Tip the bucket at the Carrying Divide. |
+| Paired tusks | Work the bellows on Booth’s Floating Wanigan. |
+| Forge anvil | Strike the Wagon Iron Anvil with the bolt. |
+| Reed knot | Ring the iron and trim the light on Fog-Bell Rock. |
+| Sounding rings | Cast the lead from the Manitou Shoal Tender. |
+| Split feather | Pull the bell at the foot of Escarpment Signal Tower. |
+
+### Private work in port
+
+Take each job directly from the contact, make the choice at the local pier, and go back to the same person for payment. The jobs stay off public boards and leave house standing alone.
+
+| Port | Contact | Work |
+|---|---|---|
+| High-Anchor | Odo Penn | Get his brother’s crossings out of the lining of a confiscated coat. |
+| Narrow Port | Giles Fir | Intercept a moving barrel with a fare inside. |
+| Sturgeon’s Gate | Albi Lamb | Follow a barefoot pearl runner. |
+| Crown Shore | Adel March | Send a basket of hens and a set of dice on different boats. |
+| Valnairia | Myrtle Sael | Recover the voice of her sister’s bell. |
+| Stone Keel | Sola Vir | Catch the crew selling a chain from both ends. |
+| Ash Isle | Dura Mudlark | Find out who profits from the watch’s soup. |

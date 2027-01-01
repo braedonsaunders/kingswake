@@ -6,7 +6,6 @@ import {glowball} from './beacons.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {beam,lee,turning,instruction,nightBoat} from '../shared/shoal.js'
 import {offset} from '../shared/navy.js'
-import './shoal.css'
 
 const {sin,cos,min,max,PI,hypot}=Math
 const red=0xbc3620,oak=0x90532b,cream=0xffedb9,yellow=0xffbd13
