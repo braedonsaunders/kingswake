@@ -608,3 +608,55 @@ test('Root-Snare holds foes on soil, slows great beasts and leaves the caster fr
  w.time+=4;q.deck={}
  world.action(p,{type:'blood',tap:true});assert.equal(p.will,76)
 })
+
+test('neither hollow can wake within four hundred metres of a claim at its edge',async()=>{
+ const {reserveAt}=await import('../shared/reserves.js')
+ const {stems,procession}=await import('../shared/greatBeasts.js')
+ for(const [kind,time,places] of [['pineweaver',580,stems],['hollowking',6950,procession]]){
+  const {game,e,beast,den,world,team:[p]}=hunters(kind,1,time)
+  assert.ok(e)
+  for(const s of places){
+   assert.ok(world.atlas.height(s.x,s.z)>0&&!reserveAt(s.x,s.z))
+   for(const harbour of world.atlas.ports)assert.ok(Math.hypot(harbour.x-s.x,harbour.z-s.z)>400)
+  }
+  game.w.holds=[{x:den.x+den.r+399,z:den.z}]
+  surveyDens(game,[p.travel])
+  assert.ok(!beast())
+ }
+})
+
+test('a lone hunter cuts out of the cocoon with a free hand after one late packet',()=>{
+ const {e,team:[p],tick,w,world}=hunters('pineweaver',1,580)
+ e.beat=2
+ for(let i=0;!e.wind&&i<30;i++)tick()
+ assert.equal(e.move,'shroud')
+ const q=p.travel
+ assert.ok(e.wind>w.time+1.5)
+ while(e.wind)tick()
+ assert.ok(q.hung&&q.bound>w.time)
+ p.tool='hands'
+ world.action(p,{type:'combat',move:'escape'})
+ assert.ok(q.bound>w.time)
+ tick(8)
+ world.action(p,{type:'combat',move:'escape'})
+ assert.ok(!q.hung&&!q.bound)
+})
+
+test('the antler charm discounts held gifts and a tap, and a fresh hunter sees the King again',()=>{
+ const {e,game,team:[p,q],tick,world,add,beast}=hunters('hollowking',2,6950)
+ hitAnimal(game,e,p.travel,10)
+ hitAnimal(game,e,q.travel,3000)
+ for(const o of [p,q])assert.ok(o.kingSpear&&o.gifts.veilsight.antler)
+ const use=a=>world.action(p,{type:'blood',...a})
+ p.gifts.packscent={}
+ use({choose:'packscent'})
+ use({howl:true})
+ assert.equal(p.will,77.5)
+ use({hold:true});tick()
+ assert.ok(p.will<77.5)
+ tick(130)
+ assert.ok(!beast())
+ const late=add('late')
+ tick(6)
+ assert.ok(beast()?.hp&&!late.gifts?.veilsight)
+})
