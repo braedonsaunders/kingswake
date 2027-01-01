@@ -1,5 +1,6 @@
 // A customer can talk to a working keeper and get back to the same till.
 import {voyage,wait} from './harness.mjs'
+import {fakePad,thumbs} from './gamepad.mjs'
 import {district} from '../shared/streets.js'
 import {shopPoint} from '../shared/shops.js'
 import assert from 'node:assert/strict'
@@ -9,7 +10,7 @@ const v=await voyage('counterTalk',({world,w,ashore,p})=>{
  const l=d.shops.find(l=>l.shop.kind==='baker'),c=l.shop.counters[0]
  const q=shopPoint(l,c.x,c.z+1.48),a=d.world(q.x,q.z),b=d.world(c.at.x,c.at.z)
  ashore(a.x,a.z,l.y,Math.atan2(b.x-a.x,a.z-b.z));p.district='crown'
-},{quality:'high',width:1600,height:900,preload:'./tests/fightFixture.mjs'})
+},{init:fakePad,quality:'high',width:1600,height:900,preload:'./tests/fightFixture.mjs'})
 try{
  await v.until(s=>s.mode==='play',45000)
  await wait(2600)
@@ -32,6 +33,15 @@ try{
  await choose('I had another question')
  await choose('Let me see your stock')
  await counter.waitFor({timeout:5000})
+ const pad=thumbs(v.page,v.snap)
+ await pad.press('Down',160)
+ await pad.press('View',160)
+ await v.page.locator('.replies button').filter({hasText:'How do you tell'}).waitFor({timeout:5000})
+ await pad.reach('Let me see your stock.',10)
+ await pad.press('A',160)
+ await counter.waitFor({timeout:5000})
+ await pad.press('B',160)
+ await v.until(s=>s.mode==='play',5000)
  assert.equal(v.errors.length,0,v.errors[0])
 } catch(e){
  await v.snap('failed')
