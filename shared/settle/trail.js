@@ -126,7 +126,7 @@ const pound={
  open:[{x:0,z:0,r:15}],
  text:'An ice house with a new lock on the outside.',
  buildings:[
-  {id:'icehouse',type:'store',x:-8,z:-8,a:.5,name:'The ice house',seed:51,open:true},
+  {id:'icehouse',type:'icehouse',x:-8,z:-8,a:.5,name:'The ice house',seed:51,open:true},
   {id:'watch',type:'leanto',x:10,z:-6,a:-.5,name:'The watch',seed:52,open:true}
  ],
  props:[
