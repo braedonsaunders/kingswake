@@ -225,7 +225,7 @@ function stride(game,e,yaw,amount,straight=false){
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.ice?iceHeight:h.water?-.44:perchHeight(t,h,x,z)
   if(h.hollow&&distance({x,z},h)>h.r)continue
-  if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>-.65||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
+  if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>(e.den==='sedgemaw'&&e.stage===2?.17:-.65)||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
@@ -340,6 +340,7 @@ function strike(game,e,p,{defend,visible,stance}){
    e.yaw=heading(e,game.hunt.herds.get(e.id))
    return
   }
+  if(e.move==='upwell'&&p.row&&game.w.skiffs?.[p.row])game.w.skiffs[p.row].heaveAt=now
   finish(game,e,true)
   if(e.move==='tines'&&gap<2.46){e.open=now+1.5;return}
   defend(game,p,e,m.damage,m.heavy?'crush':e.move)

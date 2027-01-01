@@ -1,3 +1,4 @@
+import {will} from '../shared/will.js'
 import {hitPerson} from './humanImpact.js'
 import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
@@ -514,7 +515,7 @@ function combatHUD(game,scene) {
     wounded(scene,w,p,near)
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&(!game.walker?.row||game.skiffs?.armed())&&!game.balloons?.riding&&!game.scope?.on
-    const blood=p.blood&&(p.untilBlood>t||p.breath<100||t-p.gifts[p.blood].at<3.2)
+    const blood=p.blood&&(p.untilBlood>t||will(p).now<will(p).max||t-p.gifts[p.blood].at<3.2)
     const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.

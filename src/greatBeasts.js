@@ -4,6 +4,7 @@ import {prisonerPoint} from '../shared/campLife.js'
 import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
+import {will} from '../shared/will.js'
 import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
 import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
@@ -67,7 +68,8 @@ export function oldBlood(g,send,chart){
  let iceAt=0
  function up(){
   if(start==null)return
-  if(held)send('blood',{hold:false})
+  if(!held&&gifts[g.p.blood]?.tap&&['play','nav'].includes(g.mode))send('blood',{tap:true})
+  else if(held)send('blood',{hold:false})
   else if(g.p.blood==='packscent'&&g.mode==='play')send('blood',{howl:true})
   start=null;held=false
  }
@@ -81,11 +83,9 @@ export function oldBlood(g,send,chart){
  function update(keys){
   const p=g.p,t=g.w.time
   if(!p.blood)return
-  const cast=gifts[p.blood]?.burst
   if(!['play','nav'].includes(g.mode)||!keys.has('Comma'))up()
-  else if(cast){if(start==null){start=g.clock;send('blood',{cast:true})}}
   else if(start==null){start=g.clock;again=start+.18}
-  else if(g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
+  else if(!gifts[p.blood]?.tap&&g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
   const at=p.gifts?.[p.blood]?.at
   if(at&&at!==last&&t-at<2){wake(g.sound);last=at}
   // Remember the last few seconds even before the hunter raises their head.
@@ -129,7 +129,7 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.den==='sedgemaw'?(a.bellow>t?'Throat open · harpoon [’]':['The moving shore','The lanes','Open mud'][a.stage]):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   const q=p.travel
@@ -147,8 +147,9 @@ export function oldBlood(g,send,chart){
    ctx.fillText(gifts[p.blood].name,x,y*.34)
    ctx.restore()
   }
-  if(p.untilBlood>t||p.breath<99||held){
-   text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+  const pool=will(p)
+  if(p.untilBlood>t||pool.now<pool.max||held){
+   text(gifts[p.blood].name+'  ·  Will '+Math.ceil(pool.now)+((p.blood==='mistmire'||p.blood==='packscent')&&p.howl>t?'  ·  Ready in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker

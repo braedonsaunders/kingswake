@@ -1,6 +1,7 @@
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
+import {townJobs} from '../../shared/townJobs.js'
 import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
 import {racers,rematch,tips} from '../../shared/youngsters.js'
@@ -40,6 +41,7 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'hunt.sedge':'offer page end after',
  "story":"arrival",
  "white":"warning",
  "crown":"warning",
@@ -196,6 +198,10 @@ export function script(){
    return {file:shared||id.replaceAll('.','/')+(all.length>1?'-'+(i+1):''),who:name,text:line,direct:tone[id+(all.length>1?'.'+i:'')]||how}
   })
   list.push({id,key,clips})
+ }
+ for(const job of townJobs.filter(j=>j.id==='town-sedge')){
+  const id='hunt.'+job.id.slice(5)+'.'
+  for(const [k,t] of Object.entries({offer:job.offer,page:job.steps[0].text,end:job.steps[1].text,after:job.after}))add(id+k,t,n)
  }
  for(const [k,[who,text]] of Object.entries(story))add('story.'+k,text,who)
  for(const {id} of ports){

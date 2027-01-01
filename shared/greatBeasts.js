@@ -1,8 +1,9 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
- rootsnare:{name:'Root-Snare',cost:24,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
- veilsight:{name:'Veil-Sight',cost:16,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
+ rootsnare:{name:'Root-Snare',cost:24,tap:true,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
+ veilsight:{name:'Veil-Sight',cost:16,tap:true,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
+ mistmire:{name:'Mist & Mire',cost:32,tap:true,line:'Tap comma for twenty seconds of fog. Gold water is shallow. Blue is deep.'},
  deepcurrent:{name:'Deep-Current',cost:2.4,line:'Hold comma for quiet water, long dives and sight of thin ice.'},
  bloodcurrent:{name:'Blood-Current',cost:4,line:'Hold comma to swim, paddle and ram harder.'},
  winterblood:{name:'Winter-Blood',cost:2.6,line:'Hold comma to turn the cold and break cursed ice with a blow.'},
@@ -74,6 +75,10 @@ export const dens={
  hollowking:{name:'Hollow-King',gift:'veilsight',hollow:true,fog:true,x:31167,z:5353,r:70,voice:'bell-ship',
   hint:'Trust the tracks. Step inside his antlers.',
   moves:['whitehart','tines'],quarry:{hp:890,body:[.69,1.77,3.05],head:[2.04,3.65,.46],warn:24,run:9}},
+ sedgemaw:{name:'Old Sedge-Maw',gift:'mistmire',x:26600,z:13140,r:86,water:true,elder:true,voice:'huff',
+  hint:'She follows the oars. Drift on her blind side. Strike the old irons.',
+  moves:['mawsnap','mawsnap','broadtail','upwell'],
+  quarry:{hp:945,body:[1.27,2.89,1.34],head:[3.66,1.67,.85],warn:65,run:5.8}},
  drowned:{name:'The Drowned Warden',gift:'deepcurrent',x:24200,z:-3300,r:39,water:true,deep:true,bell:true,voice:'bell-ship',
   hint:'Stand on stone at ebb. Dive when the ring floods. Throw when he bows.',
   moves:['sound','undertow'],
@@ -163,6 +168,9 @@ export const greatBlows={
  shroud:{wind:1.67,lock:1.22,reach:26,damage:11,rest:2.64,label:'Cocoon',sound:'furl'},
  whitehart:{pose:'charge',wind:1.82,lock:1.28,reach:3.07,damage:41,rest:2.34,label:'Pale charge',sound:'bell-ship',speed:13,heavy:true},
  tines:{pose:'sweep',wind:1.31,lock:.79,reach:4.24,damage:32,rest:1.7,label:'Hook · Step in',sound:'draw-point',arc:-.26},
+ mawsnap:{pose:'bite',wind:1.79,lock:1.15,reach:5.9,damage:37,rest:2.2,label:'Bow bite · turn across',sound:'huff',arc:.82},
+ broadtail:{pose:'sweep',wind:2.25,lock:1.54,reach:7,damage:28,rest:2.6,label:'Tail · back away',sound:'slap',arc:-1},
+ upwell:{pose:'buck',wind:2.6,lock:1.86,reach:5,damage:25,rest:2.8,label:'Rising back · pull clear',sound:'plunge',arc:.46},
  sound:{wind:2.9,reach:3.65,damage:22,rest:6.6,label:'A hand above the stone. Step aside.',sound:'bell-ship'},
  undertow:{wind:3.5,reach:3.2,damage:19,rest:7,label:'The water draws in. Swim across or dive.',sound:'plunge'},
  upstrike:{wind:2.65,reach:3.4,damage:21,rest:4.6,label:'Below the keel! Pull clear or brace.',sound:'slap'},

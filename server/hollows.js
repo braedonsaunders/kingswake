@@ -1,4 +1,5 @@
 import {cords,dens,stems,threaded,procession} from '../shared/greatBeasts.js'
+import {will} from '../shared/will.js'
 import {posture} from '../shared/posture.js'
 import {distance} from '../shared/rules.js'
 import {isWeapon,isThrown} from '../shared/weapons.js'
@@ -39,7 +40,7 @@ export function pilgrims(game,e,players){
    r.since??=now
    if(now-r.since<.85)continue
    ;(p.gifts??={}).veilsight={at:now,bowed:true}
-   p.blood='veilsight';p.breath=100;p.untilBlood=0;e.bow=now
+   p.blood='veilsight';p.will=will(p).max;p.untilBlood=0;e.bow=now
    bell(game,e)
    game.msg('He bows in return. Veil-Sight wakes. Tap comma to see through the veil.','',p.id)
   }else delete r.since

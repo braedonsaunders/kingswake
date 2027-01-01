@@ -99,7 +99,7 @@ test('a company can win with ordinary blades and one tick of input latency',()=>
  assert.ok(game.w.bodies.some(b=>b.actor===e.id))
 })
 
-test('only earned gifts work, a held gift expires on lost input and a howl spends breath once',()=>{
+test('only earned gifts work, a held gift expires on lost input and a howl spends Will once',()=>{
  const {world,team:[p,q],game,e,tick,w,log}=hunters()
  p.kin=[q.id];q.tool='lantern'
  const use=a=>world.action(p,{type:'blood',...a})
@@ -107,15 +107,15 @@ test('only earned gifts work, a held gift expires on lost input and a howl spend
  hitAnimal(game,e,p.travel,e.hp)
  assert.ok(q.gifts.packscent,'the companion holding the light fought too')
  use({hold:true});tick(4)
- assert.ok(awake(p,'packscent',w.time)&&p.breath<100)
+ assert.ok(awake(p,'packscent',w.time)&&p.will<100)
  tick(6)
  assert.ok(!awake(p,'packscent',w.time))
  p.stamina=q.stamina=30;use({howl:true})
- const left=p.breath
+ const left=p.will
  assert.ok(left<70&&p.stamina>30&&q.stamina>30)
- use({howl:true});assert.equal(p.breath,left)
+ use({howl:true});assert.equal(p.will,left)
  assert.equal(log.filter(m=>m.type==='shoreHit'&&m.sound==='wolf').length,1)
- p.fed=w.time+60;tick(10);assert.ok(p.breath>left)
+ p.fed=w.time+60;tick(10);assert.ok(p.will>left)
 })
 
 for(const kind of ['redthroat','irontusk'])test(kind+' leaves time to turn and parry after a delayed packet for every blow',()=>{
@@ -232,7 +232,7 @@ test('the ward settles a bear already facing the hunter and the howl sends it ru
  const e=world.marches.hunt.animals[id]
  assert.equal(e.target,p.id)
  p.gifts={beastward:{at:1},packscent:{at:2}}
- p.breath=100
+ p.will=100
  const use=a=>world.action(p,{type:'blood',...a})
  use({choose:'beastward'});use({hold:true})
  world.tick()
@@ -558,8 +558,8 @@ test('the night bell needs fog, and all three stones must be passed with weapons
  assert.equal(e.target,p.id)
  hitAnimal(game,e,p.travel,2000)
  assert.ok(p.gear.spear===3&&p.gifts.veilsight.antler)
- world.action(p,{type:'blood',cast:true})
- assert.equal(p.breath,88)
+ world.action(p,{type:'blood',tap:true})
+ assert.equal(p.will,88)
  assert.ok(awake(p,'veilsight',w.time))
 })
 
@@ -595,16 +595,16 @@ test('the stag charges with two false bodies, then catches a distant guard',()=>
 test('Root-Snare holds foes on soil, slows great beasts and leaves the caster free',()=>{
  const {game,e,team:[p],w,world}=hunters('pineweaver',1,580)
  const q=p.travel
- Object.assign(p,{gifts:{rootsnare:{at:w.time}},blood:'rootsnare',breath:100})
+ Object.assign(p,{gifts:{rootsnare:{at:w.time}},blood:'rootsnare',will:100})
  const foe={id:'bandit',wild:true,hp:90,x:e.x,y:e.y,z:e.z+1}
  game.w.enemies.push(foe)
  q.pitch=-.19
- world.action(p,{type:'blood',cast:true})
+ world.action(p,{type:'blood',tap:true})
  assert.ok(p.roots&&p.roots.until===w.time+3)
  assert.ok(foe.rooted===p.roots.until&&e.snared===foe.rooted&&!e.rooted&&!q.bound)
- assert.equal(p.breath,76)
+ assert.equal(p.will,76)
  assert.ok(world.snap().players.find(o=>o.id===p.id).roots)
- world.action(p,{type:'blood',cast:true});assert.equal(p.breath,76)
+ world.action(p,{type:'blood',tap:true});assert.equal(p.will,76)
  w.time+=4;q.deck={}
- world.action(p,{type:'blood',cast:true});assert.equal(p.breath,76)
+ world.action(p,{type:'blood',tap:true});assert.equal(p.will,76)
 })
