@@ -79,7 +79,21 @@ const pending={
  'quest.red.rate':'1 2 3 4 5',
  'quest.red.pine':'1 2 3 4 5',
  'quest.red.sock':'1 2 3',
- 'quest.red.captain':'1 2 3 4 5 6',
+ 'quest.red.captain':'1 2 3 4 5 6 7 8',
+ 'quest.red.peg':'1 2 3',
+ 'quest.red.widow':'1 2 3 4 5',
+ 'quest.red.decline':'1 2 3 4 5 6 7 8 9 10 11',
+ 'quest.red.sound':'1 2 3 4 5',
+ 'quest.red.mist':'1 2 3 4 5 6 7',
+ 'quest.red.table':'1 2 3 4 5 6',
+ 'quest.red.black':'1 2 3 4 5 6',
+ 'quest.red.home':'1 2 3 4 5',
+ 'quest.red.staves':'1 2',
+ 'quest.red.print':'1 2',
+ 'quest.red.plot':'1 2',
+ 'quest.red.glass':'1 2',
+ 'quest.red.rosin':'1 2',
+ 'quest.red.collar':'1 2',
  'quest.red.sizes':'1 2',
  'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
@@ -1081,6 +1095,11 @@ export function script(){
   function steps(list){
    for(const step of list||[]){
     if(step.ifDone)steps([step.ifDone.other])
+    if(step.unless)steps([step.unless.other])
+    if(step.yielded)steps([step.yielded])
+    if(job.order==='redwake'&&step.memory)for(const [key,text] of Object.entries(step.memory)){
+     if(key!=='id')say(text+'\n\n'+step.text,step.who,step.guest)
+    }
     if(step.ice)steps([step.ice])
     say(step.before,step.who)
     say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to,step.guest)

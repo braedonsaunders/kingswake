@@ -533,6 +533,7 @@ export async function crossing(g,view,api){
   const caveItem=caveOffer(g,send)
   if(caveItem)add(1.5,caveItem,{focus:true,text:caveItem.text,go:caveItem.go})
   const sideJob=g.jobs?.offer?.()
+  if(sideJob?.urgent)return sideJob
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()

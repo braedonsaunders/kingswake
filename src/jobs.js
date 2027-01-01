@@ -154,7 +154,7 @@ export function createJobs(g,api){
   }
   const site={id:place.id,name:place.name}
   const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
-  const title=job.guest?job.guest+', guest of '+person.name:occ?person.name+', '+occ:person.name
+  const title=job.letter?'A sealed letter from '+job.guest:job.guest?job.guest+', guest of '+person.name:occ?person.name+', '+occ:person.name
   let lead
   if(job.order==='shoalwalkers'&&!job.contact){
    const lines=leads[job.id.split('.')[1]]||{},p=player(),q=p.travel||p.ship,w=g.w
@@ -167,7 +167,7 @@ export function createJobs(g,api){
    {say:job.ask||'I will do it.',accept:1,step:true,extra:pay||''},
    ...(more?[{say:'Something else',more:1}]:[])
   ]
-  const voice=job.guest||(place.roadside||job.order==='tidecallers'&&!job.contact?person.name:undefined)
+  const voice=job.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?person.name:undefined)
   api.converse(site,{id:person.id,face,
    talk:{exact:!!voice,voice,name:title,title:job.title,tale:job.title,nodes:{first:{lead:lead||'',line:job.offer,text:lead?lead+' '+job.offer:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
@@ -202,7 +202,7 @@ export function createJobs(g,api){
   const site={id:typeof at==='string'&&at.includes('.')?at.split('.')[0]:place.id,name:spot.area||place.name}
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=step.guest?step.guest+', guest of '+who.name:who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
-  const voice=step.guest||(place.roadside||job.order==='tidecallers'&&!job.contact?who?.name:undefined)
+  const voice=step.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?who?.name:undefined)
   const mark={id:who?.id||'step',face,talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){
@@ -367,6 +367,7 @@ export function createJobs(g,api){
    if(!t||t.anywhere||t.hidden||t.dive)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
+   if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
    if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
@@ -507,7 +508,7 @@ export function makeJobMarks(scene,chart,g,palette){
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='choose'&&!tgt.personKey||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
-    const y=chart.height(tgt.x,tgt.z)+(high?1.8:.9)
+    const y=(tgt.y??chart.height(tgt.x,tgt.z))+(high?1.8:.9)
     want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }

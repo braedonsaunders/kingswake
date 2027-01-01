@@ -17,6 +17,7 @@ export function visitor(world,p,{time,month=7,x,z,u=0,v=0,pitch=0,completed=6,jo
  w.yearStart=yearStartFor(time,month,8)
  iceClock(atlas,w,plot)
  tendHouse(world)
+ if(job)completed=orders.redwake.quests.indexOf(job)
  book.orders={redwake:{state:'joined',standing:completed}}
  for(const id of orders.redwake.quests)delete book.done[id]
  for(const id of orders.redwake.quests.slice(0,completed))book.done[id]={b:[]}

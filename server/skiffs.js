@@ -183,7 +183,10 @@ export function tickSkiffs(world){
   // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
   if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
   else{
-   if(s.tied?.site===house&&!q.seat&&rankOf(p,'redwake')>=3&&p.jobs.done['red.table']?.e!=='confess'){
+   const tied=s.tied?.site===house&&!q.seat
+   const covered=tied&&rankOf(p,'redwake')>=3&&p.jobs.done['red.table']?.e!=='confess'
+   if(tied&&!covered)delete s.tied.covered
+   if(covered){
     if(!s.tied.covered){
      s.tied.covered=true
      world.msg('The hidden berth · Under cover. The hands bail you dry.','',p.id)

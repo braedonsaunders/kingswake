@@ -167,7 +167,15 @@ export function drapedHull(b,far=false){
     const x=3.79*f
     if(far)b.box('canvas',wine,x,1,z+s*1.22,.14,2.91,.59)
     else curtain(b,x,z,s)
-    if(!far)b.box('brass',gold,x,2.02,z+s*1.36,.37,.087,.53)
+    if(!far){
+     const knot=z+s*1.44
+     for(const strand of [-1,1]){
+      const loop=Array.from({length:17},(_,i)=>[x+.105+.165*cos(i*PI/8),2.04+.02*strand+.015*sin(i*PI/4),knot+.19*sin(i*PI/8)])
+      b.tube('canvas',strand<0?honey:gold,loop,.024,6)
+     }
+     b.tube('canvas',gold,[[x-.06*f,2.06,knot],[x-.13*f,1.94,knot+.04*s],[x-.15*f,1.76,knot+.03*s]],.018)
+     b.round('canvas',gold,x-.15*f,1.64,knot+.03*s,.054,.13,.023)
+    }
    }
   }
  }
@@ -213,7 +221,7 @@ export function funeralDeck({b,moving,lights}){
   m.box('canvas',linen,i*.84,1.41,-8.35,.19,.23,.022)
   m.box('canvas',red,i*.84,1.42,-8.334,.12,.03,.018)
  }
- boots(m.at(2.52,1.44,-8.03))
+ if(!moving)boots(m.at(2.52,1.44,-8.03))
  for(const f of sides){
   m.box('oak',oak,f*3.21,0,-5,.97,.82,3.08)
   m.box('oak',honey,f*3.21,.82,-5,1.06,.088,3.18)
@@ -275,6 +283,14 @@ export function funeralDeck({b,moving,lights}){
    }
   }
  },0,.943,0)
+ const seventh=moving(q=>boots(q),2.52,2.38,-8.03)
+ const deeds=moving(q=>{
+  for(const f of sides){
+   q.box('canvas',linen,0,0,.31*f,.44,.021,.59)
+   for(let i=0;i<5;i++)q.box('plain',bark,0,.022,.31*f+.07*i-.16,.33-.02*i,.004,.012)
+   q.round('plain',tar,.12,.023,.31*f+.18,.06,.014)
+  }
+ },0,1.16,1.75)
  const safe=moving(q=>{
   for(let i=-3;i<3;i++)boots(q.at(i*.84,0,0),[oak,tar,bark][(i+3)%3])
  },0,2.38,-8.03)
@@ -297,7 +313,9 @@ export function funeralDeck({b,moving,lights}){
   }
   prints.visible=seasonAt(g.w).snow>.13
   const done=g.p?.jobs?.done
-  safe.visible=!!done?.['red.six']
+  seventh.visible=!done?.['red.home']&&done?.['red.decline']?.e!=='dead'
+  deeds.visible=!!done?.['red.black']
+  safe.visible=!!done?.['red.six']&&!done?.['red.home']
   seals.visible=!!done?.['red.fees']
   band.visible=!!done?.['red.measure']
  }

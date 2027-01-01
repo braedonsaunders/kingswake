@@ -52,6 +52,8 @@ function finish(world,t){
   }
   const won=over.who===side,end=ends[side]={won,draw:over.who===2,left:!!over.left,prize:[],gold:0}
   if(!t.rival)continue
+  const wedge=p.jobs?.open?.['red.widow']
+  if(t.rival==='elm'&&wedge?.s===0&&!over.left){wedge.played=true;p.jobs.rev++}
   const r=rivalAt(t.rival)
   if(end.draw){credit(p,{gold:t.stake});continue}
   if(!won)continue

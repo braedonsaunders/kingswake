@@ -92,6 +92,12 @@ export function credit(world,p,id){
  if(rank>old){
   if(id==='cutwardens'&&rank===4)reliefBoat(world,p)
   if(id==='cutwardens'&&rank===5)volunteer(world,p)
+  if(id==='redwake'&&rank===5){
+   const lead=p.own||p.ship,ship=[lead,...p.ships||[]].find(s=>s&&!s.officers?.boarding)
+   if(ship)muster(ship).boarding=officer('The deaf gunner','human','Redwake')
+   else if(lead)learn(lead,'boarding',70)
+   world.msg(ship?'The gunner takes the boarding watch on '+ship.name+'.':'The gunner drills your boarding master.','canvas',p.id)
+  }
   const r=orders[id].ranks[rank-1]
   if(r.keep&&!p.keeps.includes(r.keep)){p.keeps.push(r.keep);tell(world,p)}
   world.msg(orders[id].name+' · '+r.name+' · '+r.gives,'success',p.id)
