@@ -31,8 +31,6 @@ import {seats} from '../shared/seats.js'
 import {toWorld} from '../shared/galleyDeck.js'
 import {trafficNear} from './marine.js'
 import {company} from '../shared/greatFolk.js'
-import {people,keyOf,spot} from '../shared/questPeople.js'
-import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
 import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {whereIs,DAY} from '../shared/holds.js'
 import {rounds,flightAt} from '../shared/rounds.js'
@@ -102,15 +100,6 @@ export function streetPeople(d,w,players=[],crowd=false){
  const lot=d.lots.find(b=>b.great)
  if(lot)for(const [id,name,as,,x,z,lx,lz,,,more={}] of company[d.port.id]||[]){
   out.push({...d.world(lot.x+x,lot.z+z),y:lot.y+(more.y||0),key:'great-'+d.port.id+'.'+id,as,name,size:more.size,angle:atan2(x-lx,z-lz)-d.yaw,saved:true})
- }
- const seen=new Set()
- for(const p of players)for(const [id,t] of Object.entries(people)){
-  if(!crowd&&child(t)||seen.has(id))continue
-  const story=id.split('/')[0],book=p.quests||emptyJournal(),e=readQuest(story,book)
-  if(!e.page?.at.startsWith(d.port.id+'.')||id!==story+'/'+keyOf(e.story,e.page)||!e.record&&!unlocked(e.story,book,p,w))continue
-  const pos=spot(d,t.by)
-  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a+Math.PI,as:t.as,kid:child(t),size:t.size,saved:true})
-  seen.add(id)
  }
  const moved={}
  for(const t of out)if(flightAt(w.province.justice?.flights?.[t.key],now,moved)){

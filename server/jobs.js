@@ -1,3 +1,4 @@
+import {progressOf} from '../shared/jobChecks.js'
 import {beside} from './together.js'
 import {absent,escorted} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
@@ -12,7 +13,7 @@ import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
 import {shipless} from '../shared/start.js'
 import {
- emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
+ optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
  bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
 } from '../shared/jobs.js'
 
@@ -74,7 +75,7 @@ export function joinJobs(world,p){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs(),story=storyStart()
  // The story finds everybody, but never pushes aside what they are busy with.
- if(story&&ready(story,book)){const busy=book.track;begin(world,p,story.id,!!busy||!!p.quests?.track);if(busy)book.track=busy}
+ if(story&&ready(story,book)){const busy=book.track;begin(world,p,story.id,!!busy);if(busy)book.track=busy}
  for(const [id,rec] of Object.entries(p.jobs.open)){
   const e=readJob(id,p.jobs)
   if(!e?.step)continue
@@ -97,9 +98,6 @@ export function leaveJobs(world,p){
  clearEnemies(world,p.id)
 }
 
-function clearOtherTrack(p){
- if(p.quests?.track){p.quests.track='';p.quests.rev=(p.quests.rev||0)+1}
-}
 function spawnParcel(world,p,jobId,step,droppedAt){
  const store=storeOf(world.w),q=p.travel||p.ship||{x:0,y:0,z:0}
  const id='p.'+p.id+'.'+jobId
@@ -296,6 +294,7 @@ function shareResult(world,leader,id,bundle,flat,job){
   payBundle(world,ally,bundle)
   const compact={}
   if(flat.end)compact.e=flat.end
+  if(flat.used)compact.b=[...leader.jobs.done[id].b]
   ab.done[id]=Object.keys(compact).length?compact:1
   delete ab.open[id]
   if(ab.track===id)ab.track=''
@@ -340,7 +339,8 @@ function begin(world,p,id,quiet=false){
  // Nobody is sold a first boat twice.
  if(job.boat&&!shipless(p)){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
- if(!quiet){book.track=id;clearOtherTrack(p)}
+ if(job.rumour)rec.base=progressOf(p)
+ if(!quiet)book.track=id
  enterStep(world,p,id,rec,flat.list[0])
  book.rev++
  world.emit({type:'job',op:'accept',only:p.id,id,title:job.title})
@@ -452,15 +452,14 @@ export function jobAction(world,p,a){
  if(!job)return
 
  if(op==='track'){
-  if(!book.open[id])return
+  if(!book.open[id]&&!ready(job,book))return
   book.track=book.track===id?'':id
-  if(book.track)clearOtherTrack(p)
   book.rev++
   return
  }
 
  if(op==='abandon'){
-  if(!book.open[id])return
+  if(job.main||!book.open[id])return
   clearParcel(world,p,id)
   clearEscort(world,p.id,id)
   clearHunt(world,p.id,id)
@@ -493,7 +492,7 @@ export function jobAction(world,p,a){
 
  // They start where their friend has got to, with their own part still to do.
  if(op==='join'){
-  if(book.open[id]||book.done[id])return
+  if(!ready(job,book))return
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const friend=beside(world,p,85).filter(o=>o.jobs?.open?.[id])[0]
   if(!friend)return fail('Stand beside somebody who is doing it.')
@@ -501,7 +500,7 @@ export function jobAction(world,p,a){
   p.jobs=book
   const rec=book.open[id]={s:from.s||0,b:[...from.b||[]],n:0}
   book.track=id
-  clearOtherTrack(p)
+  if(job.rumour)rec.base=progressOf(p)
   enterStep(world,p,id,rec,flat.list[rec.s])
   book.rev++
   world.emit({type:'job',op:'accept',only:p.id,id,title:job.title,by:friend.name})
@@ -641,9 +640,11 @@ export function jobAction(world,p,a){
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'the right place')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
+  const opt=opts[a.choice],why=optionBlock(w,p,entry,opt)
+  if(why)return fail(why)
+  if(opt.cost)pay(p,opt.cost)
   rec.b??=[]
   rec.b.push(a.choice)
-  const opt=opts[a.choice]
   return advance(world,p,id,book,rec,{...step,log:opt.log||opt.say||step.log})
  }
 }

@@ -70,4 +70,4 @@ export function tickFallen(world){
   if(now>d.until)carried(world,p)
  }
 }
-export const helpless=(p,a)=>!!p.down&&!['fallen','still','quest'].includes(a.type)&&!(a.type==='expedition'&&a.op==='move')
+export const helpless=(p,a)=>!!p.down&&!['fallen','still'].includes(a.type)&&!(a.type==='expedition'&&a.op==='move')

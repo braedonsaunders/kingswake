@@ -51,13 +51,6 @@ export function peopleSources(g,register,registry){
   p.at=b;p.place=b.t.port.id;p.role='innkeeper';p.inn=b
   visit(p)
  }
- function tale(q,r,visit){
-  const story=g.quests?.ready(),f=story&&g.questFolk?.of(story)
-  if(!f||absent(g.w,'quest.'+f.key))return
-  const p=person(f.actor||f)
-  p.at=f.at;p.quest=story;p.name=f.name;p.thing=f.thing;p.place=f.port
-  visit(p)
- }
  function hold(q,r,visit){
   if(!g.holds)return
   for(const [id,l] of g.holds.live)for(const f of l.folk.values()){
@@ -116,7 +109,7 @@ export function peopleSources(g,register,registry){
  // The live map includes the riders, landmark rigs and moving stations.
  // Town duties and residents above add their own business to the same keys.
  register({name:'Population',near(q,r,visit){
-  town(q,r,visit);inn(q,r,visit);tale(q,r,visit);hold(q,r,visit)
+  town(q,r,visit);inn(q,r,visit);hold(q,r,visit)
   if(g.population)for(const e of g.population.live.values()){
    const at=e.hand?.pauseAt?e.hand:e
    if(abs(at.x-q.x)>r||abs(at.z-q.z)>r||e.hand?.talk?.ship!=null)continue

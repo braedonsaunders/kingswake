@@ -5,6 +5,8 @@ import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
 import {realmNPC,shores} from './realm.js'
 import {district} from './streets.js'
+import {townJobs} from './townJobs.js'
+import {townSite,choiceBlock} from './jobChecks.js'
 import {townKey} from './citizens.js'
 
 // Side quests written in the region files. Both sides read the same plan;
@@ -70,8 +72,8 @@ const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===pla
 // A chapter of the story opens when the one before it is finished.
 const before=id=>allJobs().filter(j=>j.next===id)
 export const storyStart=()=>allJobs().find(j=>j.main&&!before(j.id).length)
-export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&before(j.id).every(o=>book?.done?.[o.id])
-export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book))
+export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&(!j.requires||j.requires.every(k=>book?.done?.[k]))&&before(j.id).every(o=>book?.done?.[o.id])
+export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book)).sort((a,b)=>(b.main||0)-(a.main||0))
 
 // Lake clock reads 06:12 at world time 0, 2400 s per day.
 const clockHour=time=>(((time||0)/100+6.2)%24+24)%24
@@ -378,6 +380,10 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
+  if(step.site){
+   const port=shores[step.site.split('.')[0]]
+   return chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,kind:'choose',r:0}
+  }
   if(step.who){
    const g=resolvePerson(step.who,job._place,time)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
@@ -478,7 +484,7 @@ export function stepTask(entry,p,w){
   }
   case 'settle':return 'Press B and light a fire where nobody lives'
   case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'
-  case 'choose':return step.label||'Make a choice'
+  case 'choose':return step.label||(step.who?'Talk to '+(resolvePerson(step.who,job._place,w?.time)?.name||step.who):'Make a choice')
   default:return job.title
  }
 }
@@ -493,7 +499,7 @@ export function guideLine(entry,p,w){
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').
 export function personMark(placeId,personId,book,w,playerId=0){
- const key=placeId+'.'+personId
+ const key=byPlace.has(placeId)?placeId+'.'+personId:townPerson(placeId,personId)?.key
  for(const id of Object.keys(book?.open||{})){
   const e=readJob(id,book);if(!e?.step)continue
   const t=stepTarget(e,w?.time,w,playerId)
@@ -504,3 +510,9 @@ export function personMark(placeId,personId,book,w,playerId=0){
 
 // Register all region settlements and level pay on load.
 setPlaces(settlePlaces,{level:true})
+for(const j of townJobs){
+ const [place,id]=j.giver.split('.')
+ byJob.set(j.id,{...j,_place:place,_giver:{place,id}})
+}
+export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
+export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)

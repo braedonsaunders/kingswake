@@ -41,8 +41,7 @@ import {heading,goods,plans,crafts,talents,tools,distance,strokes,narrow,wide,br
 import {makePenBook} from './penBook.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
-import {quests as rumours} from '../shared/quests.js'
-import {createQuests} from './quests.js'
+import {createQuests} from './jobBook.js'
 import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
@@ -533,13 +532,11 @@ g.barter=makeBarter(g,{resume,note,send})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
- const offer=g.p.rumour,track=g.p.quests?.track
  const visiting=shipless(g.p)
  const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
  const back=visiting&&ashore?btn('Go home<span class="desc">Shanty Bay, where your canoe is'+(g.p.mate?' · leave the crew':'')+'</span>','mate-home'):''
- if(!list.length&&!offer)return back
- const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
- return '<div class="crewmates">'+back+accept+list.map(o=>{
+ if(!list.length)return back
+ return '<div class="crewmates">'+back+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=o.air?escaped(o.name)+' · '+g.clan.location(o.id):by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
@@ -549,14 +546,13 @@ function crewList(){
   const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
    btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
-  const share=track?btn('Share '+escaped(rumours[track].title)+' with '+escaped(o.name),'lead-'+o.id+'-'+track):''
   const quest=g.p.jobs?.track&&g.jobs?.titleOf(g.p.jobs.track),pass=quest&&d<=85&&g.clan.clan?.with.includes(o.id)?btn('Share '+escaped(quest)+' with '+escaped(o.name),'job-share-'+o.id):''
   const both=g.jobs?.invited().filter(k=>k.by===o.id).map(k=>btn('Join '+escaped(k.title)+'<span class="desc">'+escaped(o.name)+' has taken this on</span>','job-join-'+k.id)).join('')||''
   const j=o.justice,help=me?.foot&&at?.foot&&d<=4&&j?j.boards&&j.until>g.w.time?
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
-  return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
+  return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+pass+ask
  }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here':'Return to Shanty Bay')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
@@ -1064,15 +1060,6 @@ function trigger(k){
  else if(k.startsWith('cover-')||k.startsWith('free-')){
   const [op,id,n]=k.split('-')
   send('justice',{op,id:+id,[op==='cover'?'fine':'until']:+n});resume()
- }else if(k.startsWith('lead-')){
-  const [,to,id]=k.split('-')
-  send('quest',{op:'share',id,with:+to,rev:g.p.quests?.rev||0});resume()
- }else if(k.startsWith('rumour-')){
-  const id=k.slice(7)
-  if(id===g.p.rumour?.id&&id!==g.p.quests?.track){
-   send('quest',{op:'track',id,rev:g.p.quests?.rev||0});g.lakePin=null;g.hunt='';g.shorePin=null
-  }
-  resume()
  }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
  }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
@@ -1711,7 +1698,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),galley:g.galley.state(),boarding:g.boarders.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),november:g.november?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,jobs:g.jobs.state(),workshop:g.workshop.state(),cards:g.cards.state(),galley:g.galley.state(),boarding:g.boarders.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),november:g.november?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 // One line in the server's log on what went wrong here. Nobody else can see it.
 const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}

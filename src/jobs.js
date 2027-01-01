@@ -6,7 +6,7 @@ import {machines,ahead} from '../shared/transport.js'
 import {settleSites} from '../shared/settle/index.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {allJobs,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
@@ -14,6 +14,11 @@ export function createJobs(g,api){
  const blank=emptyJobs()
  const state=()=>g.p?.jobs||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
+ const why=(entry,o)=>optionBlock(g.w,player(),entry,o)
+ function lead(id){
+  const j=allJobs().find(j=>j._giver.place===id&&ready(j,state()))
+  if(j)return {name:resolvePerson(j.giver,id,g.w.time)?.name,text:j.rumour||j.title}
+ }
  const siteById=new Map((settleSites||[]).map(s=>[s.id,s]))
  let waiting=null
 
@@ -28,7 +33,7 @@ export function createJobs(g,api){
   const b=state()
   if(!b.track)return null
   const e=readJob(b.track,b)
-  return e?.step?e:null
+  return e?.step||e?.offer?e:null
  }
 
  function guide(){
@@ -45,24 +50,32 @@ export function createJobs(g,api){
 
  function list(){
   const b=state(),p=player(),w=g.w
-  const Nearby=[],Active=[],Resolved=[]
+  const Nearby=[],Active=[],Resolved=[],Rumours=[]
+  for(const j of allJobs()){
+   if(!ready(j,b))continue
+   const e=readJob(j.id,b)
+   e.spot=locateJob(e,p,w?.time,w)
+   e.task=stepTask(e,p,w)
+   Rumours.push(e)
+   if(e.spot.range<180)Nearby.push(e)
+  }
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
-   e.isJob=true
-   Active.push(e)
+    Active.push(e)
    if(e.spot.here||e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.done||{})){
    const e=readJob(id,b);if(!e)continue
-   e.isJob=true
-   Resolved.push(e)
+    Resolved.push(e)
   }
-  const rank=e=>(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
+  const rank=e=>(e.job.main?-500:0)+(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
   Nearby.sort((a,b)=>rank(a)-rank(b))
   Active.sort((a,b)=>rank(a)-rank(b))
-  return {Nearby,Active,Resolved:Resolved.reverse()}
+  Rumours.sort((a,b)=>rank(a)-rank(b)||a.spot.range-b.spot.range)
+  Resolved.reverse().sort((a,b)=>(b.job.main||0)-(a.job.main||0))
+  return {Nearby,Active,Rumours,Resolved}
  }
 
  function sendOp(id,op,extra={}){
@@ -138,7 +151,7 @@ export function createJobs(g,api){
   const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){
-   const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true}))
+   const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:why(entry,o),cost:o.cost}))
    if(more)choices.push({say:'Something else',more:1})
    mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
@@ -196,21 +209,27 @@ export function createJobs(g,api){
   api.converse(site,mark)
  }
 
- // Hook for talking to a settlement person (returns true if a job screen opened).
- function talkPerson(placeId,personId,face=null,more=null){
-  const b=state(),w=g.w,p=player(),key=placeId+'.'+personId
-  if(absent(w,key))return false
-  for(const id of Object.keys(b.open||{})){
-   const e=readJob(id,b);if(!e?.step)continue
-   const t=stepTarget(e,w?.time,w,p.id)
-   if(t?.personKey===key){showStep(e,face,more);return true}
+ // A speaker can have several jobs, including work already in hand.
+ function conversations(placeId,personId,face,more){
+  const b=state(),w=g.w,who=resolvePerson(placeId+'.'+personId,'',w.time)
+  if(!who||absent(w,who.key))return []
+  const list=[]
+  for(const id of Object.keys(b.open)){
+   const e=readJob(id,b)
+   if(e?.step&&stepTarget(e,w.time,w,g.p.id)?.personKey===who.key)
+    list.push({job:e.job,run:()=>showStep(e,face,more)})
   }
-  const place=getPlaces().find(o=>o.id===placeId)
-  const person=place?.people?.find(o=>o.id===personId)
-  if(!place||!person)return false
-  const avail=offersOf(placeId,personId,b)[0]
-  if(avail){showOffer(place,person,avail,face,more);return true}
-  return false
+  for(const job of offersOf(placeId,personId,b)){
+   const place=who.place||{id:placeId,name:who.placeName}
+   list.push({job,run:()=>showOffer(place,who.person,job,face,more)})
+  }
+  return list.sort((a,b)=>(b.job.main||0)-(a.job.main||0))
+ }
+ function talkPerson(placeId,personId,face,more){
+  const first=conversations(placeId,personId,face,more)[0]
+  if(!first)return false
+  first.run()
+  return true
  }
 
  // Nearest interactive job prompt in the world (dropped parcel, find/mend spot, giver, active step NPC).
@@ -240,7 +259,7 @@ export function createJobs(g,api){
    if(!t||t.anywhere||t.hidden)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
-   if(t.kind==='find'||t.kind==='mend'){
+   if(e.step.site||t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
@@ -281,7 +300,7 @@ export function createJobs(g,api){
  }
 
  return {
-  state,pinned:()=>!!trackedEntry(),guide,pin,list,offer,talkPerson,event,
+  state,why,lead,pinned:()=>!!trackedEntry(),guide,pin,list,offer,talkPerson,event,
   track:id=>sendOp(id,'track'),
   abandon:id=>sendOp(id,'abandon'),
   titleOf:id=>readJob(id,state())?.job.title,
@@ -366,7 +385,7 @@ export function makeJobMarks(scene,chart,g){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
+   if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
     const y=chart.height(tgt.x,tgt.z)+(high?1.8:.9)
     want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})

@@ -2,7 +2,7 @@ import {armedTool} from '../shared/arms.js'
 import {hourOf} from '../shared/attend.js'
 import {weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
-import {realmNPC,ids as realmIds,stories as realmStories} from '../shared/realm.js'
+import {realmNPC} from '../shared/realm.js'
 import {street,keeperOf} from '../shared/keepers.js'
 import {orders} from '../shared/navy.js'
 import {shipLocal} from '../shared/cabins.js'
@@ -18,7 +18,6 @@ import {peopleSources} from './peopleSources.js'
 import {listeners} from './peopleListeners.js'
 
 const {sin,cos,hypot,abs,max}=Math
-const hasRealmBusiness=(g,role)=>{const r=g.w.realm,a=g.p.realm,id=g.p.district;return !!(r&&a&&(realmIds.some(k=>realmStories[k].to===id&&realmStories[k].role===role&&a.letters[k]===1&&r.tales[k]?.choice==null)||role==='market'&&a.bale?.to===id))}
 
 // One question for a street, a room or the deck moving under both feet.
 // Sources own their actors. Only the chosen actor needs a prompt.
@@ -52,7 +51,7 @@ export function makePeople(g,{send,note}={}){
   // Two people on opposite sides of a market stall are over three
   // metres apart even with both pressed against the counter.
   if(d>2.6&&(p.role!=='vendor'||dot<.96)||dot<(d<1.6?.55:.77))return
-  const value=(1-dot)*12+d-(p.quest||p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
+  const value=(1-dot)*12+d-(p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return
   best=p;score=value;aim=dot;dist=d
  }
@@ -69,16 +68,13 @@ export function makePeople(g,{send,note}={}){
  }
  // A story already begun comes before the day's business.
  function business(p){
-  if(p.quest)return {text:p.thing?'<em class="tale">'+p.quest.page.task+'</em>':p.name+'  ·  <em class="tale">'+p.quest.story.title+'</em>',priority:1.3,open:()=>g.quests.talk(p.quest)}
   if(p.realm){
    const role=p.realm,who={...p.at,...realmNPC(p.place,role),role,speaker:p.who}
-   const t=g.quests.ready(role)
-   const tale=t&&(t.record||g.quests.state().track===t.id||!hasRealmBusiness(g,role))?t:null
-   const text=who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title)
+   const text=who.name+'  ·  '+who.title
    return {who,text,priority:1.05,open:()=>{
     const c=g.w.province.casualties?.[p.id]
     if(c?.returned&&c.by===g.p.id)note('“I remember that blow. Keep your hands to yourself this time.”')
-    return tale?g.quests.talk(tale,()=>api.realm(role)):api.realm(role)
+    return g.jobs.talkPerson(p.place,role,who,()=>api.realm(role))||api.realm(role)
    }}
   }
   if(p.hold!=null)return {text:p.name.split(' ')[0]+'  ·  '+g.holds.titleOf(p.resident),priority:1.2,open:()=>g.town.resident(p)}
@@ -105,7 +101,7 @@ export function makePeople(g,{send,note}={}){
  function deeds(t){
   const {p,w}=g,list=[],s=p.ship,hold=w.province?.holds?.find(h=>h.owner===p.id)||w.province?.holds?.[0],fish=(w.fishery?.hall||[]).find(f=>f.who===p.id)
   if(s?.victories>1)list.push('victor');if(hold)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
-  if(p.echoes?.length>2)list.push('stones');if(g.quests?.kindnesses?.()>0)list.push('kind');if(p.gold>400)list.push('rich');else if(p.gold<2)list.push('poor')
+  if(p.echoes?.length>2)list.push('stones');if(Object.keys(p.jobs?.done||{}).length)list.push('kind');if(p.gold>400)list.push('rich');else if(p.gold<2)list.push('poor')
   if(p.food<30)list.push('hungry');if(s&&!s.active&&s.hp>0&&s.port===t?.port?.id)list.push('ship');if(g.dogs?.heel?.())list.push('dog')
   return list
  }
@@ -122,7 +118,7 @@ export function makePeople(g,{send,note}={}){
   if(stop&&stop.until>g.w.time&&stop.by!==g.p.id){note('Already speaking to somebody.');return true}
   if(job){
    last=now
-   if(!p.realm&&!p.quest)p.turn?.(q,{secs:2,gesture:'nod'})
+   if(!p.realm)p.turn?.(q,{secs:2,gesture:'nod'})
    return job.open()
   }
   for(const [id,value] of met)if(now-value.at>=600||value.at>now)met.delete(id)
@@ -264,7 +260,7 @@ export function makePeople(g,{send,note}={}){
   const t=ship==null?g.townAt?.():null
   let speaker,line,who,nearest=4
   each(q,nearest,p=>{
-   if(!p.at||p.quest||p.inn||p.realm||p.hold!=null||p.scene||p.busy||spoke.has(p)||now-met.get(p.id)?.at<90)return
+   if(!p.at||p.inn||p.realm||p.hold!=null||p.scene||p.busy||spoke.has(p)||now-met.get(p.id)?.at<90)return
    const a=p.at,u=a.x-q.x,v=a.z-q.z,r=hypot(u,v)
    if(r<1.15||r>=nearest||abs(q.y-a.y)>1.2||u*sin(q.yaw)-v*cos(q.yaw)<-.25*r)return
    const angle=a.a??p.who?.a??p.who?.group?.rotation.y-(t?.yaw||0)

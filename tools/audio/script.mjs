@@ -8,11 +8,9 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {towns,stories,bridges,witnesses,flotilla,tables,houses,postscripts,ids} from '../../shared/realm.js'
 import * as realm from '../../shared/realm.js'
-import {quests} from '../../shared/questsStories.js'
 import {sites} from '../../shared/sites.js'
 import {rivals} from '../../shared/rivals.js'
 import {keepers,dry,barTalk,cardTalk,hisChair} from '../../shared/keepers.js'
-import {asks} from '../../shared/handiwork.js'
 import {homes,places} from '../../shared/doors.js'
 import {squares} from '../../shared/squares.js'
 import {remarks,route} from '../../shared/flight.js'
@@ -64,13 +62,6 @@ const speakers={
 const spoken=t=>t.replace(/<\/?[bi]>/g,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/ ([.,!?;:])/g,'$1').trim()
 // Nobody has to be told who is speaking when they can hear them.
  .replace(/” says [A-Z][\p{L}’]*( [A-Z][\p{L}’]*)*\.( |$)/gu,'” ').replace(/” says [A-Z][\p{L}’]*( [A-Z][\p{L}’]*)*, “/gu,' ').replace(/[,.]?” “/g,m=>m[0]===','||m[0]==='.'?'. ':' ').trim()
-const readers={
- 'bowls.sink':[n,'Per'],'coals.start':n,'toll.start':n,'toll.slate':n,'toll.answer':['Fen',n,'Fen'],
- 'map.line':n,'veil.nest':['cook',n,'cook'],'thorn.goose':['clerk',n],'saint.dig':[n,'baker'],
- 'crown.bake':n,'pine.report':['Dot Kett',n,'+','+'],'hook.start':n,'ache.start':n,'snow.start':n,'charcoal.start':n,
- 'soundings.start':n,'soundings.third':[n,'Maud Lye'],'soundings.reply':[n,'Maud Lye',n,'Maud Lye'],
- 'star.copy':n,'beacon.last':[n,'glassblower']
-}
 export function parts(text,who){
  if(typeof who==='string')return [[who,plain(text)]]
  const bits=text.match(/“[^”]*”|[^“]+/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s)||s.length>1||/[.,]/.test(s))
@@ -121,15 +112,6 @@ export function script(){
  }
  for(const [k,h] of Object.entries(houses))add('realm.ending-'+k,h.ending,n)
  for(const [k,text] of Object.entries(postscripts))add('realm.moths-'+k,text,n)
- for(const [id,q] of Object.entries(quests)){
-  add('quest.'+id+'.rumor',q.rumor,n)
-  for(const [k,page] of Object.entries(q.pages)){
-   const [port,role]=page.at.split('.'),person=towns[port]?.[role]?.name
-   if(page.text.includes('“')&&!person&&!readers[id+'.'+k])throw Error('Who speaks in '+id+'.'+k+'?')
-   add('quest.'+id+'.'+k,page.text,readers[id+'.'+k]||(page.text.includes('“')?{quote:person}:n))
-   page.choices.forEach((c,i)=>c.after&&add('quest.'+id+'.'+k+'-end-'+(i+1),c.after,n))
-  }
- }
  for(const voice of new Set(Object.values(watchVoice)))
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
  // The same words from two mouths are two recordings.
@@ -148,7 +130,6 @@ export function script(){
  }
  // Who is behind the bar, and who is behind the door.
  for(const k of keepers){for(const s of ['hello','again','house','eat','bed','round'])if(k[s].includes('“'))add('inn.'+k.id+'.'+s,k[s],{quote:k.name});else add('inn.'+k.id+'.'+s,k[s],n)}
- for(const [k,t] of Object.entries(asks)){const [port]=k.split('/');tell('work.'+port,t,{quote:named(port,port==='thorn'?'court':'market')})}
  // Dusk, at a front door.
  tell('street.supper','Children! Come in for supper!','folk-6')
  // What any innkeeper might say is recorded once for each of them.

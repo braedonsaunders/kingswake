@@ -445,8 +445,6 @@ export async function crossing(g,view,api){
    return {text:(ladder.down?'Ride back':'Ride the cart')+' · '+ladder.y1+' m'+(crew?' · '+crew:''),go:()=>transfer('climb')}
   }
   if(ladder)return {shaft:ladder.e==='shaft',text:ladder.hoist?'Ride the lift':ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
-  const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
-  const job=g.handiwork.near();if(job?.busy||job?.v>=3)return job.busy?null:{...job,text:job.text+(job.hint?' <span class="hint">'+job.hint+'</span>':'')}
   const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
   const errand=g.town.sending
   if(errand)return {errand,go:()=>g.town.point()}
@@ -603,25 +601,16 @@ export async function crossing(g,view,api){
   if(rural)add(rural.v,rural.v>2?null:rural,{focus:rural.v<1.2,text:rural.text,go:rural.go})
   const civic=g.great.near()
   if(civic)add(civic.v,civic,{focus:true,text:civic.text+(civic.hint?' <span class="hint">'+civic.hint+'</span>':''),go:civic.go})
-  if(job)add(job.v,job,{focus:!job.still,still:job.still,text:job.text,go:job.go})
-  if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
   const cat=g.cats?.near()
   if(cat)add(.74,cat,{focus:true,text:'Pet the cat',go:()=>g.cats.use(cat)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
-  // What somebody has set out to do here comes before their own boat, which will wait.
-  const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(person&&person.priority<1&&(!best||best.soft)&&!g.doorstep.near())return person
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
-  const tale=g.quests.ready()
-  // Somebody who is standing there in person is spoken to face to face.
-  if(tale&&!g.questFolk?.of(tale))return {soft:true,text:tale.page.task,go:()=>g.quests.talk(tale)}
-  const rest=g.quests.bed()
-  if(rest)return {soft:true,text:'Sleep at the inn, on the house',go:()=>g.quests.sleep(rest)}
   const own=g.skiffs.carried(q);if(own)return {soft:true,...own}
   const door=g.doorstep.near()
   if(door)return {soft:true,text:g.doorstep.verb(door),go:()=>g.doorstep.knock(door)}
@@ -823,7 +812,7 @@ export async function crossing(g,view,api){
   const danger=roadThreat(w,q)
   const site=marches.find(c=>distance(c,q)<19&&!v.encounters?.[c.id]?.looted)
   // Somebody you have asked after comes before anywhere you meant to go.
-  const seek=!danger&&g.town.seeking(),chosen=g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.jobs?.pinned?.()||g.lakePin
+  const seek=!danger&&g.town.seeking(),chosen=g.hunt||g.shorePin||g.picked||g.jobs?.pinned?.()||g.lakePin
   const bSite=q.row?null:underMallet(v.builds,q)
   let malletCard=null
   if(bSite&&!danger){
@@ -832,7 +821,7 @@ export async function crossing(g,view,api){
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
+  const clue=!pin&&!danger&&g.jobs?.guide?.(),home=seek||!pin&&!danger&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
   const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null
   const nextAct=story?.action||pinNeeds?.action||(pin&&pin.x!=null?{op:'map',x:pin.x,z:pin.z,name:pin.name||(pin.kind?plans[pin.kind]?.name:'Marked spot'),buildId:pin.kind?pin.id:undefined,label:'Show on map'}:null)
   g.nextAction=nextAct

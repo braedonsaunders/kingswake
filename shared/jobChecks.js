@@ -1,0 +1,35 @@
+import {byRoad} from './marches.js'
+
+export function townSite(step,d){
+ const [port,kind]=step.site.split('.')
+ const inn=d.lots.find(l=>l.room)
+ const at=kind==='road'?byRoad.get('road-'+port):kind==='pier'?d.spawn:inn&&d.world(inn.x,inn.z)
+ if(!at)return null
+ return {x:at.x,z:at.z,name:step.label,area:d.port.name,r:kind==='road'?12:5,kind:'choose'}
+}
+
+export const progressOf=p=>({
+ logging:p.skills?.logging||0,mining:p.skills?.mining||0,
+ landed:p.angling?.landed||0,released:p.angling?.released||0
+})
+const tasks={logging:'Split a fresh trunk',mining:'Mine stone or dig with a spade',landed:'Land a fresh fish',released:'Release a fresh catch'}
+const tools={lantern:'lantern',pick:'pick',hammer:'mallet',shovel:'spade'}
+export function choiceBlock(w,p,entry,option){
+ const {need}=option,site=entry.step.site
+ if(site?.endsWith('.road')){
+  const camp=w.province.encounters?.['road-'+site.split('.')[0]]
+  if(!camp?.cleared&&!camp?.retired)return 'Clear the camp first.'
+ }
+ if(!need)return ''
+ if(tools[need]&&p.tool!==need)return 'Equip your '+tools[need]
+ if((need==='climb'||need==='hands')&&p.tool!=='hands')return 'Free both hands'
+ if(need==='climb'&&(p.travel?.steps||0)<55)return 'Walk another '+Math.ceil(55-(p.travel?.steps||0))+' m'
+ if(need==='record'&&!p.justice?.record)return 'Only for those with a watch record'
+ if(need==='hungry'&&p.food>=45)return 'Come back hungry'
+ if(tasks[need]&&progressOf(p)[need]<=(entry.record.base?.[need]||0))return tasks[need]
+ if(need==='twoFinds'||need==='threeFinds'){
+  const n=need==='twoFinds'?2:3,found=Object.keys(w.salvage||{}).length
+  if(found<n)return 'Dive for treasure at the buoys · '+found+' / '+n+' recovered'
+ }
+ return ''
+}

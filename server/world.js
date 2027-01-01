@@ -49,7 +49,6 @@ import {resetCombat} from './combat.js'
 import {kitOut} from './kitOut.js'
 import {kitAction} from './kit.js'
 import {diveAction} from './dives.js'
-import {questAction} from './quests.js'
 import {initJobs,joinJobs,leaveJobs,jobAction,tickJobs} from './jobs.js'
 import {haulAction} from './haulage.js'
 import {marbleAction} from './youngsters.js'
@@ -262,7 +261,6 @@ export class World{
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
   if(a.type==='bottle')return takeBottle(this,p,a.id)
   if(a.type==='dive')return diveAction(this,p,a)
-  if(a.type==='quest')return questAction(this,p,a)
   if(a.type==='job')return jobAction(this,p,a)
   if(a.type==='haul')return haulAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)

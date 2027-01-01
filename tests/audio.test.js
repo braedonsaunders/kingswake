@@ -56,7 +56,7 @@ test('every bed and key the game asks for is known',()=>{
  const director=text('src/audioDirector.js')
  for(const [,k] of director.matchAll(/put\('([a-z-]+)',(?!\d*\.?\d+\)?;?\)?$)/g))assert.ok(fx[k]?.loop||bank[k],k)
  for(const [,k] of director.matchAll(/emit\('([a-z-]+)'/g))if(!k.endsWith('-'))assert.ok(bank[k],k)
- for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/realm.js','src/quests.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
+ for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/realm.js','src/jobBook.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
   for(const [,k] of text(f).matchAll(/(?:\bsound(?:\?\.|\.)(?:play|near)(?:\?\.)?\(|\bsound\(|\bsound:)'([a-z]+)'/g))assert.ok(bank[k]||story[k],f+' asks for '+k)
 })
 test('everybody who can be asked to speak has something to say',()=>{

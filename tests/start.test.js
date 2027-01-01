@@ -41,8 +41,8 @@ test('a newcomer stands on the landing with a canoe of their own, and so does th
 })
 test('the story starts by itself, for newcomers and for old hands',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');assert.equal(p.jobs.track,storyStart().id)
- s.world.remove(p);delete p.jobs.open[storyStart().id];p.jobs.track='';p.quests={track:'somewhere'};delete p.shipless
- const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'','it pushed aside what they were doing')
+ s.world.remove(p);delete p.jobs.open[storyStart().id];p.jobs.track='town-bowls';p.jobs.open['town-bowls']={s:0,b:[]};delete p.shipless
+ const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'town-bowls','it pushed aside what they were doing')
 })
 test('nobody sails, and nobody takes their ship, before Osric has sold it',()=>{
  const s=fresh(),p=s.world.add('a','Rowan'),rev=p.ship.rev

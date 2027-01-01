@@ -12,7 +12,6 @@ import {offset} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {boardAt} from '../shared/notices.js'
 import {castLane} from '../shared/angling.js'
-import {quests,locate,place} from '../shared/quests.js'
 import {sites,siteById,toWorld,markAt,reachMark} from '../shared/sites.js'
 import banks from '../shared/pastures.js'
 import {habitat} from '../shared/wildlife.js'
@@ -80,12 +79,6 @@ export function checkGround(atlas=loadAtlas()){
    const {x,z}=boardAt(l)
    check('board',p.id,approach({...t.world(x,z),y:l.y},2.85))
   }
- }
- for(const story of Object.values(quests))for(const {at} of Object.values(story.pages)){
-  const {port}=place(at)
-  if(port==='field')continue
-  const p=ports.get(port),{target}=locate(at,{travel:{x:p?.landX,z:p?.landZ}},chart)
-  check('quest',at,approach(target,4,q=>locate(at,{travel:q},chart).here))
  }
  for(const job of allJobs()){
   const steps=new Set([null])
