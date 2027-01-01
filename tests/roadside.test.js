@@ -83,3 +83,18 @@ test('packet lanes and galley courses leave room for a hull beside every restore
  for(const [a,b,path] of lanes)check(a+' to '+b,path,2,1)
  for(const [route,legs] of Object.entries(ways))for(const [,path] of legs)check(route,path,3,10)
 })
+
+test('each occupied verge is set back from the survey and has another settlement in wagon reach',async()=>{
+ const {nearestRoad}=await import('../shared/roadside.js')
+ const {wagonDistance}=await import('../shared/roads.js')
+ const plots=roads.map(s=>s.settle).filter(p=>p.on==='road'||p.on==='bush'&&!p.wild)
+ assert.equal(plots.length,253)
+ for(const p of plots){
+  const q=nearestRoad(p.x,p.z)
+  assert.ok(q,p.id)
+  const gap=Math.hypot(p.x-q.x,p.z-q.z)-q.r-p.r
+  assert.ok(gap>=2.5&&gap<=6.5,p.id+' setback '+gap)
+  const near=settleSites.filter(s=>s.id!==p.id&&Math.hypot(s.x-p.x,s.z-p.z)<5000)
+  assert.ok(near.some(s=>wagonDistance(p,s)<5000),p.id+' has no wagon neighbour within 5 km')
+ }
+})
