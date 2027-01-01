@@ -7,6 +7,7 @@ import road02 from './road02.js'
 import road03 from './road03.js'
 import road04 from './road04.js'
 import road05 from './road05.js'
+import road06 from './road06.js'
 // Every village, camp and farm on the lake, all of them made by kit.js.
 import heights from './heights.js'
 import westArm from './westArm.js'
@@ -15,7 +16,7 @@ import openLake from './openLake.js'
 import {planPlace} from './kit.js'
 
 // One file to a chapter of the story.
-export const regions={westArm,trail,openLake,heights,road01,road02,road03,road04,road05}
+export const regions={westArm,trail,openLake,heights,road01,road02,road03,road04,road05,road06}
 export const settleSites=Object.values(regions).flat().map(p=>planPlace(p,{register:true}))
 for(const site of settleSites)if(site.settle.roadside){
  const p=site.settle
