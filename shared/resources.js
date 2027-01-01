@@ -16,26 +16,26 @@ export const veins=[
  vein('warren','Warren Bay','nickel',-33963,3029,31,450,78),
  vein('bear','Bear Bay','nickel',-20546,-947,-57,218,46),
  vein('northwest','Northwest Bay','garnet',-21453,-7791,28,790,132),
- vein('corvenne','Corvenne Heights','garnet',31479,-9547,-35,320,68),
+ vein('corvenne','High-Anchor Heights','garnet',31479,-9547,-35,320,68),
  vein('callander','Callander Ridge','garnet',41930,4114,-48,524,102),
  vein('french','French River Ledges','soapstone',-12200,10650,26,880,146),
  vein('meadow','Meadow Bay','soapstone',18380,6455,9,390,84),
  vein('durrell','Durrell’s Bay','soapstone',21017,7978,48,270,62)
 ]
 // The basic iron and stone yield is unchanged. Here the exposed rock
-// itself is abundant, including the outcrops within a short walk of West Reach.
+// itself is abundant, including the outcrops within a short walk of Still Water.
 export const outcrops=[
  {id:'southbay',name:'South Bay Bluffs',k:'ore',x:25620,z:12860},
- {id:'west',name:'West Reach Hills',k:'ore',x:-23802,z:-145}
+ {id:'west',name:'Still Water Hills',k:'ore',x:-23802,z:-145}
 ]
 export const stands=[
  {id:'south',name:'South River',k:'maple',x:28020,z:14510},
  {id:'hunters',name:'Hunters Bay',k:'maple',x:-1028,z:4942},
- {id:'oak',name:'Oakmere',k:'maple',x:-27478,z:1371},
+ {id:'oak',name:'Sylhaven',k:'maple',x:-27478,z:1371},
  {id:'wasi',name:'Wasi Lowlands',k:'gum',x:40261,z:5019},
  {id:'east',name:'Meadow Bay Hollow',k:'gum',x:19130,z:6905},
  {id:'pines',name:'West Arm Pines',k:'wood',x:-38635,z:643},
- {id:'kiln',name:'Red Kilns',k:'wood',x:4184,z:2858}
+ {id:'ash',name:'Ashen Spit',k:'wood',x:4184,z:2858}
 ]
 // The trace on the map and the ore in the ground follow the same fold.
 export const bend=t=>16*Math.sin(t/75)+5*Math.sin(t/29)

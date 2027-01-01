@@ -181,7 +181,7 @@ try{
  await step(1350)
  await page.keyboard.up('ArrowLeft')
  await shot('convoy',800)
- assert.match(await page.locator('#nv-tips').textContent(),/White Stair/)
+ assert.match(await page.locator('#nv-tips').textContent(),/Drowned Reach/)
  await setup('day');await step(100)
  await shot('families',250)
  await pad(3);assert.equal((await state()).page,'map')

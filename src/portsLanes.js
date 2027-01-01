@@ -115,7 +115,7 @@ export function lanes(b,p,l,stage){
   case 'saint':rope(b,l,r,7.31,1.43,'light');break
   case 'kiln':rope(b,l,r,6.25,1.16,'chime',-1.41);break
   // The white abbey, palace and brine pans look best with an open axis.
-  // Brinecourt already shades the feasting tables with three long awnings.
+  // Crown Shore already shades the feasting tables with three long awnings.
  }
 }
 

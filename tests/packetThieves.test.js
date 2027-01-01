@@ -5,7 +5,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {boatById,whereAt} from '../shared/traffic.js'
 import {packetThieves} from '../src/packetThieves.js'
 
-test('two crews see the same theft on the Driftwood packet and a late arrival only sees crumbs',()=>{
+test('two crews see the same theft on the Lungehold packet and a late arrival only sees crumbs',()=>{
  const o=boatById(loadAtlas(),-100001003)
  assert.equal(o.k,'packet')
  assert.equal(o.a,'drift')

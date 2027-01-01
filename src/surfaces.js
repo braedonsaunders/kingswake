@@ -152,7 +152,7 @@ const NEAR_SURFACES=new Set([
  'planks','boards','timber','cobble','flags','cottage','slate',
  'grass','forest','leaves','mud','trail','sand','pebbles','gravel','cliff','moss'
 ])
-// Surfaces not seen on the West Reach pier wait until the curtain lifts.
+// Surfaces not seen on the first pier wait until the curtain lifts.
 const LATE_SURFACES=new Set(['brick','leather'])
 
 // A return to a workshop needs the brick before the first visible draw.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {matchesView,showView,recallView,rememberView} from '../src/lastView.js'
 
 const here={name:'Voyager',position:{x:0,z:3}}
-const view={name:'Voyager',x:34,z:14,place:'West Reach'}
+const view={name:'Voyager',x:34,z:14,place:'Still Water'}
 
 test('only the returning traveller near the remembered shore sees the local picture',()=>{
  assert.ok(matchesView(here,view))
@@ -25,7 +25,7 @@ test('a late image and the welcome answer cannot change the picture during loadi
  assert.equal(last,undefined)
  el.hidden=true
  showView(el,here.name)
- assert.equal(heading.textContent,'West Reach')
+ assert.equal(heading.textContent,'Still Water')
  assert.ok(last instanceof Image)
  await recallView(null)
  assert.equal(localStorage.kwView,undefined)

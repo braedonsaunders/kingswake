@@ -25,7 +25,7 @@ function streets(d){
  }
  return (x,z,range=1)=>points.some(([a,b])=>hypot(a-x,b-z)<range)
 }
-test('the same houses keep their deed numbers, and West Reach keeps its street',()=>{
+test('the same houses keep their deed numbers, and Still Water keeps its street',()=>{
  // Sum of the house seeds in each survey before the move.
  const deeds={west:67487626897,oak:54928607462,veil:59079992543,thorn:120580832924,cairn:92845010959,elm:92883696840,lamp:67433565494,saint:23679398320,salt:63037614063,kiln:63626289858,rook:113789539251,white:53143896395,crown:315305569370,bell:52557129964,pine:55036168573,tarn:77134790812,drift:63210485834,ash:18445903241}
  for(const d of towns){

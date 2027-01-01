@@ -3,7 +3,7 @@ function rise(x,lo,hi){
  const t=max(0,min(1,(x-lo)/(hi-lo)))
  return t*t*(3-2*t)
 }
-// The first crossing runs from West Reach to the camp on Keith's Bay.
+// The first crossing runs from Still Water to the camp on Keith's Bay.
 // Include the approaches, then return to the forecast over a kilometre.
 export function firstCrossing(x,z){
  return .6+2*rise(max(abs(x+21000)-2200,abs(z+600)-1500),0,1000)

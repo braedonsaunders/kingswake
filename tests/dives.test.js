@@ -79,7 +79,7 @@ test('a buried site cannot be claimed or rendered, and locating it never edits t
  assert.equal(t.height(q.x,q.z),bed)
 })
 
-test('the West Reach pilot’s chest is a short swim from the starting pier',()=>{
+test('the Still Water pilot’s chest is a short swim from the starting pier',()=>{
  const game=new World(),p=game.add('one','Gannet')
  const site=portFinds.find(s=>s.id==='west')
  const town=district(game.atlas,game.atlas.ports[0]),from=town.local(p.travel.x,p.travel.z),to=town.local(site.x,site.z)

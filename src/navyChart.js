@@ -226,39 +226,6 @@ export function mapTools(chart){
  }
  // Real names, where they really are. Waters lean and land stands upright, as
  // on any lake chart. The great bays show first and the coves as you close in.
- // Choose a visible stretch of each highway, leaving room for towns
- // and the open book. A long highway can carry another shield further on.
- function* shields(c,view,sx,sz,rects,edge,brow){
-  const placed=[],{width,height}=view
-  for(const r of roads){
-   if(!r.number||sx(r.x1)<edge||sx(r.x0)>width||sz(r.z1)<brow||sz(r.z0)>height)continue
-   yield
-   const p=r.path,w=r.number>99?16:13
-   let gap=0
-   for(let i=2;i<p.length;i+=2){
-    const u=sx(p[i-2]),v=sz(p[i-1]),dx=sx(p[i])-u,dz=sz(p[i+1])-v,d=Math.hypot(dx,dz)
-    for(;gap<d;gap+=26){
-     // Highway 535 runs just beside the book at whole-lake scale.
-     // Hang the shield inside the margin and lead back to the road.
-     const at=u+dx*gap/d,x=at<edge+28?edge+46:at,y=v+dz*gap/d
-     if(at<edge||x>width-48||y<brow+20||y>height-56)continue
-     if(placed.some(o=>Math.hypot(x-o.x,y-o.y)<(o.number===r.number?Math.min(width*.43,380):75)))continue
-     const off=[0,-23,23].find(t=>y+t>brow+16&&!rects.some(o=>Math.abs(o.x-x)<w+o.w+5&&Math.abs(o.y-y-t)<23+(o.h||0)))
-     if(off===undefined)continue
-     placed.push({x,y,number:r.number});rects.push({x,y:y+off+4,w,h:4,mark:true})
-     c.save();c.translate(Math.round(x),Math.round(y+off))
-     c.strokeStyle='#ffd18a';c.lineWidth=1.5
-     if(off||x!==at){c.beginPath();c.moveTo(0,0);c.lineTo(at-x,-off);c.stroke()}
-     c.beginPath();c.moveTo(-w,-10);c.lineTo(w,-10);c.lineTo(w,1)
-     c.quadraticCurveTo(w,10,0,13);c.quadraticCurveTo(-w,10,-w,1);c.closePath()
-     c.fillStyle='#0a292c';c.strokeStyle='#101917';c.lineWidth=4;c.stroke();c.fill()
-     c.strokeStyle='#f5c784';c.lineWidth=1.5;c.stroke()
-     c.fillStyle='#ffedc8';c.font='700 16px "Barlow Condensed"';c.textAlign='center';c.fillText(String(r.number),0,6);c.restore()
-    }
-    gap-=d
-   }
-  }
- }
  // Put the fixed camp pins down before choosing which side of each
  // harbour to write on. Camp names take the remaining gaps.
  function campPins(game,view,width,height,sx,sz,rects){
@@ -384,7 +351,6 @@ export function mapTools(chart){
     if(at)rects.push({x,y:at.y,w,wonder:s})
    }
   }
-  yield* shields(c,view,sx,sz,rects,edge,brow)
   if(view.zoom>1.6)for(const q of caves){
    const x=sx(q.x),y=sz(q.z);if(x<10||x>width-10||y<24||y>height-10)continue
    if(view.zoom<6&&!room(x,y+5,7,5))continue
@@ -850,7 +816,7 @@ export function mapTools(chart){
   }
   if(layered)yield
   // Give harbours first choice of lettering before filling the shore
-  // with sights, highway shields and the names of passing vessels.
+  // with sights and the names of passing vessels.
   if(!mini)townNames()
   if(layered)yield
   if(!mini)yield* name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,room,mx+edge,my+brow)

@@ -204,7 +204,7 @@ function forgeShell(b,o,stage,{brick=0xa8938a}={}){
   b.beam('plain',iron,[0,h-.9,z],[0,h+rise-1.1,z],.09,.09);for(let i=-4;i<=4;i++)b.round('brass',wrought,i*1.1,h-.84,z+.05,.035,.03,.02,6)
  }
 }
-// Corvenne: marble, two orders of columns and a dome of stars.
+// High-Anchor: marble, two orders of columns and a dome of stars.
 function palaceShell(b,o,stage){
  const {q,l}=o,{X,Z,H}=q,cx=5.6,cz=[-7.6,-3.8,0,3.8,7.6,11.4],G=11.4,R=6.6,D=-2
  if(stage!==1)return

@@ -24,7 +24,7 @@ export const dogs={
  rook:{name:'Chancellor',coat:'#151416',white:'#efe9df',chest:1,socks:.7,face:1,tip:1,patch:.12,size:1.34,collar:'#7a1f2b',
   first:'Chancellor sits down. Several people step round him, and one of them bows.',tale:'He once slept across the door of the treasury for nine days. They called it prudent, and put it in the minutes.'},
  white:{name:'Landing',coat:'#d8c19a',chest:.7,socks:.5,face:.6,tip:.9,size:.9,collar:'#7d8f9c',
-  first:'Landing has come down four hundred steps to say hello. He would like you to know that.',tale:'He lives halfway up. Everybody in White Stair has stopped to pet him and pretended that it was not to get their breath.'},
+  first:'Landing has come down four hundred steps to say hello. He would like you to know that.',tale:'He lives halfway up. Everybody in Drowned Reach has stopped to pet him and pretended that it was not to get their breath.'},
  crown:{name:'Pie',coat:'#f0e8da',white:'#2a2320',patch:.42,chest:0,socks:0,face:0,tip:0,size:.94,collar:'#b5532c',
   first:'Pie looks at your pockets, and then at you, and then at your pockets.',tale:'Named for what he stole. It was cooling. He was only a puppy, and it was a very large pie.'},
  bell:{name:'Clapper',coat:'#3a2a20',points:'#17120f',saddle:.8,chest:.9,socks:.6,face:.9,tip:1,size:1.08,collar:'#c79a45',

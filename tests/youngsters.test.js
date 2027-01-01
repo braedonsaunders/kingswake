@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {racers,pace,topSpeed,marbleRanks} from '../shared/youngsters.js'
 import {townAt} from '../shared/lakeside.js'
-// Somebody standing in the middle of West Reach, with two good legs.
+// Somebody standing in the middle of Still Water, with two good legs.
 function ready(){
  const events=[],w=new World(undefined,e=>events.push(e)),p=w.add('kid','Rowan')
  const port=w.atlas.ports[0],town=townAt(w.atlas,port.landX,port.landZ),end=town.world(0,town.tip),square=town.world(0,-20)

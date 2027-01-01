@@ -10,7 +10,7 @@ const records={
  veil:['The Reed Blind','Pilots have seen lanterns under the reeds. The lights draw laden ferries into the mud.','Hooded signal lamp',2],
  thorn:['Bastion of Thorns','Three of the old watch sold their keys. One still wears the captain’s cloak.','Warden’s seal',3],
  cairn:['The Empty Measure','Someone has been buying rye with hollow weights. Follow the trail of spilled grain.','False pound weight',1],
- elm:['The Gallows Wood','The patrol that deserted at Elmwatch still flies the king’s colours at midnight.','Blue elm pennon',3],
+ elm:['The Gallows Wood','The patrol that deserted at Narrow Port still flies the king’s colours at midnight.','Blue elm pennon',3],
  lamp:['An Unlit Wick','A cart of lamp oil vanished uphill in broad daylight. The guards blame ghosts.','Oilman’s silver cap',2],
  saint:['The Bell Thieves','An abbey novice followed the tracks of the bell cart to a rough camp by the water.','Abbey clapper',1],
  salt:['The Penny War','Soldiers on half pay have begun taxing the salt road. The council cannot spare a single sword.','Defaced copper penny',0],

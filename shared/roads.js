@@ -1,40 +1,28 @@
-import {bridgePlan,bridgePoint,opening,obstacles,liftApproach,relative,leafAngle} from './bridgePlan.js'
+import {bridgePlan,bridgePoint,opening,obstacles,relative,leafAngle} from './bridgePlan.js'
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
-import {ports} from './harbors.js'
-import {rows,posts as rawPosts} from './roadLines.js'
+import {rows,posts} from './roadLines.js'
+export {posts}
 const {hypot,min,max,abs,floor,exp,sin,cos,atan2}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
-// The optional last pair marks the stretch of an old road shared with a highway.
-export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
- const r=y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line]
- if(wide)r.wide=wide
- return r
-})
+export const unpack=table=>table.map(([from,to,width,line,y,bridges])=>y?[from,to,width,runs(line,2),runs(y,1),bridges||[]]:[from,to,width,line])
 export const roadLines=unpack(rows)
-// The number applies only to the shared stretch of an older road.
-for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58,65,66]],[64,[61,62,63]],[535,[64]],[654,[44,67,68]],[534,[69,70,71]]]){
- for(const id of ids)if(roadLines[id])roadLines[id].number=number
-}
 export const isRoad=r=>r.length>4
 const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
 // Metres of bank beyond the shoulder, at the most.
 const REACH=9.4,SHOULDER=.9,put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
 export const bridges=[]
 for(const [n,r] of roadLines.entries()){
- const [from,to,base,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
+ const [from,to,width,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
  for(let i=1;i<N;i++)S[i]=S[i-1]+hypot(line[2*i]-line[2*i-2],line[2*i+1]-line[2*i-1])
  r.S=S;r.length_=S[N-1]
- liftApproach(n,S,y,spans)
- const widthAt=i=>r.wide&&i>=r.wide[0]&&i<r.wide[1]?4.9:base
  const over=i=>spans?.find(b=>i>=b[0]&&i<b[1])
  // A road takes hold of the ground a little way outside the town gate.
- const ease=i=>!y?0:from&&rows[n][6]!=='join'?min(S[i]/30,1):1
+ const ease=i=>!y?0:from?min(S[i]/30,1):1
  for(let i=1;i<N;i++){
   const u=line[2*i-2],v=line[2*i-1],dx=line[2*i]-u,dz=line[2*i+1]-v,rr=dx*dx+dz*dz
   if(!rr)continue
-  const width=widthAt(i-1)
   const b=over(i-1),span={u,v,dx,dz,rr,r:width*.5,road:n,at:S[i-1],long:S[i]-S[i-1],y0:y?.[i-1],y1:y?.[i],f0:0,f1:0,bridge:b||null,on:!!y}
   for(let c=cell(min(u,u+dx)-9);c<=cell(max(u,u+dx)+9);c++)for(let d=cell(min(v,v+dz)-9);d<=cell(max(v,v+dz)+9);d++)put(index,key(c,d),span)
   if(!y)continue
@@ -43,13 +31,10 @@ for(const [n,r] of roadLines.entries()){
    span.bank0=S[i-1]-S[b[0]]
    span.bank1=S[b[1]]-S[i-1]
   }
-  // The Sturgeon has high approaches on both sides of a wide channel.
-  // Let the fill fan out at the abutments, clear of the river centre.
-  span.reach=n===52&&!b&&spans.some(([s,e])=>(i===s||i===e+1)&&S[e]-S[s]>50)?18:REACH
-  const R=width*.5+SHOULDER+span.reach
+  const R=width*.5+SHOULDER+REACH
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
- for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
+ for(const [s,e,level,draw] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:width+.5,p,level,draw,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
 export const crossings=bridges.filter(o=>o.mid!==undefined)
 const marine=new Map()
@@ -62,24 +47,8 @@ for(const o of bridges){
   o.radius=(o.right-o.left)/2
   o.clearance=o.channel.y-o.level-o.depth
   o.gates=[o.left-5,o.right+5].map((d,i)=>({...bridgePoint(o,d),dir:i?-1:1}))
-  // The northern cut and both highway crossings have shoals between
-  // the piers. Keep the dredged reach local to these three channels.
-  if(o.approach&&o.radius===16){
-   for(let i=small(o.channel.x-70);i<=small(o.channel.x+70);i++)for(let j=small(o.channel.z-70);j<=small(o.channel.z+70);j++){
-    const k=key(i,j)
-    if(!fine.has(k))fine.set(k,[])
-    fine.get(k).cut=o
-   }
-  }
   for(const s of spans(o.x,o.z,o.long)){
-   if(s.road===o.road&&s.at>=o.at&&s.at<o.at+o.long-.01){
-    s.crossing=o
-    // Stop the embankment at the stone abutment, clear of both fenders.
-    if(o.approach){
-     s.bank0=s.at-o.at
-     s.bank1=o.long-s.bank0
-    }
-   }
+   if(s.road===o.road&&s.at>=o.at&&s.at<o.at+o.long-.01)s.crossing=o
   }
  }
  o.boxes=obstacles(o)
@@ -199,12 +168,7 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function grade(x,z,h){
  const list=fine.get(key(small(x),small(z)))
  if(!list)return h
- if(list.cut){
-  const {along,across}=relative(list.cut,{x,z})
-  const edge=max((abs(along)-13)/3,(abs(across)-41)/21,0)
-  if(edge<1)h=min(h,h+(-3.7-h)*(1-smooth(edge)))
- }
- let near=Infinity,limit=REACH,Y=0,W=0,F=0,wide=false,crowned=false,bank=1
+ let near=Infinity,Y=0,W=0,F=0,wide=false,bank=1
  for(const s of list){
   if(s.bridge){
    // Round ends on the two banks can meet under a short deck and dam
@@ -219,25 +183,20 @@ export function grade(x,z,h){
    continue
   }
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),e=hypot(a-t*s.dx,b-t*s.dz)-s.r
-  if(e>s.reach+SHOULDER)continue
+  if(e>REACH+SHOULDER)continue
   const f=s.f0+(s.f1-s.f0)*t
   if(!f)continue
   // Weight each span by its active grading strength so an easing-in spur
   // cannot pull a fully graded junction back toward raw ground.
   const w=f/(.06+max(0,e))**3
   Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*f;W+=w
-  if(e<near){
-   near=e;wide=s.r>1.5;crowned=s.r>2.4;limit=s.reach
-   // Spread across the road more than along it, leaving the channel open.
-   if(limit>REACH)limit=min(limit,12+.4*abs(a*s.dz-b*s.dx)/s.long)
-  }
+  if(e<near){near=e;wide=s.r>1.5}
  }
  if(!W)return h
  Y/=W;F/=W
  const off=near-SHOULDER,dy=Y-h
- // A shallow crown drains the numbered gravel roads to both sides.
- let y=Y+(near<0&&crowned?.035*smooth(-near/2.45):0)
- if(off>0){const reach=min(dy>0?limit:REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
+ let y=Y
+ if(off>0){const reach=min(REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
  return h+(y-h)*F*bank
 }
 // What one stands on when a road goes over the water, and the rail beside it.
@@ -364,31 +323,13 @@ export function wagonDistance(from,to){
  return d+a.d+b.d
 }
 
-// Every non-junction road terminal that is not a town gate, camp clearing or
-// declared door gets a visible provincial barrier or trailhead post automatically.
-const portName=Object.fromEntries(ports.map(p=>[p.id,p.name]))
-const endNames={brigade:'Brigade Camp',ferrymen:'Ferry Keepers',music:'Midsummer Stage',fleche:'The Long Shoot',lavase:'Fort La Vase',duchesnay:'Duchesnay Falls'}
+// A road that ends at a place in the country, and not at a gate, a camp or
+// another road, has a post there with the name of the place.
+const placeNames={fleche:'The Long Shoot'}
 export const roadEnds=[]
 for(const [n,r] of roadLines.entries()){
- const l=r[3]
- for(const [which,i,j] of [['start',0,2],['end',l.length-2,l.length-4]]){
-  if(r.ends?.[which]||which==='start'&&r[1]==='gate'||which==='end'&&r[1]==='camp')continue
-  const x=l[i],z=l[i+1]
-  let joined=false
-  for(const s of spans(x,z,12)){
-   if(s.road===n)continue
-   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
-   if(hypot(a-t*s.dx,b-t*s.dz)<12){joined=true;break}
-  }
-  if(joined)continue
-  const kind=r.number?'barrier':'trailhead'
-  const dx=kind==='barrier'?l[j]-x:x-l[j],dz=kind==='barrier'?l[j+1]-z:z-l[j+1]
-  const id=which==='end'&&r[1]!=='gate'?r[1]:r[0]
-  const name=(endNames[id]||portName[id]||id||'Trailhead').toUpperCase()
-  const label=r.endLabel||(r.number?'PROVINCE LINE\nHIGHWAY '+r.number:r[1]==='gate'?name+'\nISLAND LANE':name+'\nTRAILHEAD')
-  roadEnds.push({road:n,which,kind,x,z,yaw:atan2(dx,-dz),label})
- }
+ const l=r[3],name=placeNames[r[1]]
+ if(!name)continue
+ const i=l.length-2,x=l[i],z=l[i+1]
+ roadEnds.push({road:n,x,z,yaw:atan2(x-l[i-2],l[i-1]-z),label:name.toUpperCase()})
 }
-export const posts=[...rawPosts,
- [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
- [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]]]

@@ -1,4 +1,4 @@
-// Two real browsers trading on the West Reach quay: hand something over, ask
+// Two real browsers trading on the Still Water quay: hand something over, ask
 // for something, both see the same live state, agree, and verify mid-trade
 // disconnect leaves zero loss and zero duplication. Modelled on tests/company.mjs.
 import assert from 'node:assert/strict'

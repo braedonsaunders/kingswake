@@ -88,15 +88,15 @@ if '--terrain-only' in sys.argv:
 # Authored waterside locations, each snapped to the real coast. The pair of
 # points are a deep-water berth and a landward district centre.
 sites=[
- ('west','West Reach','haven',468,365), ('oak','Oakmere','wood',380,376),
- ('veil','Veilwater','marsh',262,322), ('thorn','Thornweir','fort',236,438),
- ('cairn','Cairnmarket','market',491,303), ('elm','Elmwatch','fort',562,383),
- ('lamp','Lamplighters’ Rest','glass',553,235),('saint','Saint Orra','abbey',675,167),
- ('salt','Brinecourt','market',774,223), ('kiln','Red Kilns','forge',894,360),
- ('rook','Rookhaven','fort',991,165), ('white','White Stair','abbey',1187,310),
- ('crown','Corvenne','capital',1304,238),('bell','Bellsound','glass',1417,410),
- ('pine','Pinefast','wood',1196,511),('tarn','Tarnmouth','marsh',1072,413),
- ('drift','Driftwood','haven',718,368),('ash','Ashen Spit','forge',931,246),
+ ('west','Still Water','haven',468,365), ('oak','Sylhaven','wood',380,376),
+ ('veil','Reed-Hold','marsh',262,322), ('thorn','Tusk Water','fort',236,438),
+ ('cairn','Hammer Point','market',491,303), ('elm','Narrow Port','fort',562,383),
+ ('lamp','Stone Keel','glass',553,235),('saint','Sturgeon’s Gate','abbey',675,167),
+ ('salt','Crown Shore','market',774,223), ('kiln','Ash Isle','forge',894,360),
+ ('rook','Pine-Reach','fort',991,165), ('white','Drowned Reach','abbey',1187,310),
+ ('crown','High-Anchor','capital',1304,238),('bell','Lothalen','glass',1417,410),
+ ('pine','Valnairia','wood',1196,511),('tarn','Silt-Fang','marsh',1072,413),
+ ('drift','Lungehold','haven',718,368),('ash','Ashen Spit','forge',931,246),
 ]
 ports=[]
 # Take the largest connected navigable waterway before insetting a further

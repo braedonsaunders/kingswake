@@ -903,7 +903,7 @@ Along (m) | Chart x, z and offset (m) | Invented stop and model | What you find 
 Along (m) | Chart x, z and offset (m) | Invented stop and model | What you find | In play
 ---:|---|---|---|---
 807 | -28413.5, 3731.3 · 16.7 | **Free Air** [Stage road](#stage-road) | A bored wheelwright has hung a price on everything, including the hole in a hub. | Pull the two test pins (once, 2 × wooden pin).
-1574 | -27693.1, 3738.2 · 23.2 | **Thornweir Exchange** [Store counter](#store-counter) | A counter long enough to slide a parcel from the grocer to the postmistress. | Vi Sands, postmistress. “That bundle’s for a fiddler. He ordered strings and got sausages. He’s keeping both.” Trade wrapping cloth for ink (cloth → ink).
+1574 | -27693.1, 3738.2 · 23.2 | **Tusk Water Exchange** [Store counter](#store-counter) | A counter long enough to slide a parcel from the grocer to the postmistress. | Vi Sands, postmistress. “That bundle’s for a fiddler. He ordered strings and got sausages. He’s keeping both.” Trade wrapping cloth for ink (cloth → ink).
 2388 | -26889.1, 3767.3 · 16.7 | **Lilacs in the Cellar** [Stage road](#stage-road) | The lilacs have found the cellar stairs. The top step still has a scraper. | Read the school district on a slate → Opposite the Farm.
 3159 | -26148.4, 3962.8 · 16.7 | **A Barrel of Rain** [Mixed farm](#mixed-farm) | A gutter from half a roof feeds a barrel twice the size of the house. | Unhook the bundle of bark (once, willow bark).
 3910 | -25425.5, 4168.6 · 16.7 | **The Wrong End** [Log drive](#log-drive) | A log rests against a notice that says NO LOGS THIS END. | Draw the jammed wedge (once, splitting wedge).

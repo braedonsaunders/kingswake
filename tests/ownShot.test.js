@@ -113,7 +113,7 @@ test('a shot in the street meets the people of the town at once',()=>{
 })
 
 import {homeAt} from '../shared/farms.js'
-import {keeperAt} from '../shared/processionPeople.js'
+import {keeperAt} from '../shared/yardKeepers.js'
 import {journeys} from '../shared/wayfarers.js'
 import {roadTargets,start} from '../server/wayfarers.js'
 import {neighbours} from '../server/citizens.js'

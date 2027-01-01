@@ -4,7 +4,7 @@ import {indoorsAt} from '../shared/indoorPeople.js'
 import {buildsOf} from '../shared/holds.js'
 import {roadTargets} from './wayfarers.js'
 import {visible} from './combat.js'
-import {processionPeople} from '../shared/processionPeople.js'
+import {yardKeepers} from '../shared/yardKeepers.js'
 import {minerAt} from '../shared/mineWorks.js'
 import {shipsOf} from './flotilla.js'
 import {deckTargets} from '../shared/deckPeople.js'
@@ -127,7 +127,7 @@ function aloft(world,t){
  return age>0&&age<gone+back
 }
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...castPeople(world,q,reach).filter(t=>!aloft(world,t))]
+ const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...yardKeepers(world,q,reach),...passengers(world,q,reach),...castPeople(world,q,reach).filter(t=>!aloft(world,t))]
  if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){

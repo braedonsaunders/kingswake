@@ -6,7 +6,7 @@ const {sin,cos,ceil,hypot,PI}=Math
 // Lighting a fire on one's own settles the errand, not the sale.
 export const waiting=p=>p?.first?.s===0||!!p?.first?.owed
 export const unsold=p=>!p?.mate&&waiting(p)
-export const osricLine='Daybreak belongs to Osric Grey. Talk to him on the West Reach pier.'
+export const osricLine='Daybreak belongs to Osric Grey. Talk to him on the Still Water pier.'
 export const shore={x:-19704,z:-751,name:'A shore with nobody on it'}
 export const gift={wood:10,food:4},thanks=12
 export const lotTalk={name:'Osric Grey, beach auctioneer',nodes:{

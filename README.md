@@ -20,10 +20,10 @@ The village on the south shore is burned and its people are gone. You have a can
 
 | | |
 | --- | --- |
-| ![Boarding a steamer at the end of the pier](docs/pictures/pier.jpg) | ![Saint Orra at midday](docs/pictures/saint-orra.jpg) |
-| ![Lamplighters’ Rest under northern lights](docs/pictures/night.jpg) | ![Evening fire in a player’s own town](docs/pictures/evening-fire.jpg) |
-| ![Aiming a broadside](docs/pictures/broadside.jpg) | ![The Coppice Hen in Oakmere](docs/pictures/inn.jpg) |
-| ![The model of the lake in West Reach](docs/pictures/lake-room.jpg) | ![Blowing a glass float at Red Kilns](docs/pictures/glass.jpg) |
+| ![Boarding a steamer at the end of the pier](docs/pictures/pier.jpg) | ![Sturgeon’s Gate at midday](docs/pictures/saint-orra.jpg) |
+| ![Stone Keel under northern lights](docs/pictures/night.jpg) | ![Evening fire in a player’s own town](docs/pictures/evening-fire.jpg) |
+| ![Aiming a broadside](docs/pictures/broadside.jpg) | ![The Coppice Hen in Sylhaven](docs/pictures/inn.jpg) |
+| ![The model of the lake in Still Water](docs/pictures/lake-room.jpg) | ![Blowing a glass float at Ash Isle](docs/pictures/glass.jpg) |
 
 ![A burned hotel on Great Manitou, seen from the lake at night](docs/pictures/manitou.jpg)
 

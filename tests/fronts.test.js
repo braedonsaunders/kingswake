@@ -59,7 +59,7 @@ test('it can be walked end to end, and climbed back on to from the water',()=>{
  }
 })
 
-test('a pond of logs can be run along at Oakmere',()=>{
+test('a pond of logs can be run along at Sylhaven',()=>{
  const [,d]=towns.find(([p])=>p.id==='oak'),logs=d.walks.filter(w=>w.kind==='boom');assert.equal(logs.length,3)
  const [a]=logs,from=d.world(a.x,a.back+.4),q={x:from.x,z:from.z,y:a.y,swim:false,depth:0,yaw:0}
  for(let z=a.back+.4;z<a.front-.3;z+=.3){const at=d.world(a.x,z);assert.ok(walkable(chart,q,at.x,at.z),'stopped at '+z);assert.ok(!q.swim)}

@@ -16,7 +16,7 @@ const cloth=[0x784532,0x394755,0x516040,0x67445d,0xbc9864,0x903b32,0x33635b,0xe0
 function outfit(j,extra=0){
  const seed=j.seed+extra,n=seed%8,who=travellers.get(j.role),woman=extra?false:who.sex==='f'
  const face=(woman?['w04','w11','w08']:['m23','m16','m15'])[seed%3]
- const uniform=j.role==='patrol',smart=['proud','cab','wedding','funeral'].includes(j.role)
+ const uniform=j.role==='patrol',smart=['wedding','funeral'].includes(j.role)
  const top=uniform?0x202f47:j.role==='wedding'?0xffedce:j.role==='funeral'?0x232127:cloth[n]
  const look=tidyLook({face,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform?'peaked':smart?'topper':['felt','tuque','peaked','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'blouse':n%2?'gansey':'shirt','trousers','boots',n%2?'coat':'bodice'],top,bottom:cloth[(n+1)%8],second:top})
  return {id:j.id-extra*10000,look,roadKey:roadKey(j.id,extra)}
@@ -44,7 +44,7 @@ export function driver(m,v){
   else if(role==='milk'||role==='fish')for(const x of [-.29,.29])load.push(piece('barrel',x,.9,.92,0,.75))
   else load.push(piece('crate',0,.9,.96,.04,.81),piece('sack',.2,1.45,.98,-.14,.66))
  }
- if(role==='mail')load.push(piece('sack',.14,2.55,.75,0,.82))
+ if(role==='carrier')load.push(piece('sack',.14,2.55,.75,0,.82))
  if(role==='wedding'||role==='funeral'){
   m.guests=[1,2].map(i=>({...outfit(j,i),travel:{ride:v.id,passenger:i+1}}))
   for(const s of [-1,1])for(let i=0;i<7;i++)load.push(piece('flowers',s*.86,2.24-.06*Math.sin(i*.5),.12+i*.23,0,.67,role==='wedding'?0xffefdb:0x36312e))
@@ -80,13 +80,13 @@ export function unload(m){
  }
 }
 export function onFoot(v){
- const root=new T.Group(),j=byId.get(v.id),who=travellers.get(j.role),school=j.role==='school',band=j.role==='band'
+ const root=new T.Group(),j=byId.get(v.id),who=travellers.get(j.role),young=j.role==='children',band=j.role==='minstrels'
  const parts=[]
  for(const [i,{as,x,z,size}] of roadCompany(j).entries()){
   const person=makePerson('settler',as),{group,bones}=person
-  const hat=dressed(group,as,school?cloth[(i+2)%8]:likeness(who.name+i,as,band?0x862c23:cloth[(j.seed+i)%8]),who.name)
+  const hat=dressed(group,as,young?cloth[(i+2)%8]:likeness(who.name+i,as,band?0x862c23:cloth[(j.seed+i)%8]),who.name)
   group.position.set(x,0,z);group.scale.setScalar(size);root.add(group)
-  const pack=stock([piece(school?'books':'backpack',0,-.17,.24,0,school?.75:.82)])
+  const pack=stock([piece('backpack',0,-.17,.24,0,young?.6:.82)])
   bones.chest.add(pack)
   let horn
   if(band){
@@ -121,7 +121,7 @@ export function offerRoad(g,q,send){
   }
  }
  if(!current)return
- const {id,stop}=current,j=byId.get(id),person=travellers.get(j.role),mail=j.role==='mail'
+ const {id,stop}=current,j=byId.get(id),person=travellers.get(j.role),mail=j.role==='carrier'
  const helped=!current.need&&(j.role==='axle'||j.role==='bolted'),title=helped?j.role==='axle'?'Farm cart':'Rider':person.title
  if(armed(g.p)&&score<4.65&&!current.hands){
   return {text:'Hold up '+person.name,go:()=>send('wayfarer',{op:'hold',id})}
@@ -160,7 +160,7 @@ export function acknowledge(m,v,g,d,dt){
  const party=m.party??=roadCompany(byId.get(v.id))
  const pose=(model,i)=>{
   if(!model)return
-  const key=roadKey(v.id,i),kid=byId.get(v.id).role==='school'
+  const key=roadKey(v.id,i),kid=byId.get(v.id).role==='children'
   model.group.shotId=kid?false:i?key:v.id
   model.group.populationKey=key
   model.group.visible=!absent(g.w,key)
@@ -192,7 +192,7 @@ export function acknowledge(m,v,g,d,dt){
   if(hit.part==='leg'&&age>=0&&age<9)bones.hips.position.y-=.08*Math.max(0,Math.sin(age*6))
  }
  const since=(now+byId.get(v.id).seed%29)%29
- const wave=role==='funeral'||role==='band'?0:Math.min(1,(1.35-since)*5,since*5)
+ const wave=role==='funeral'||role==='minstrels'?0:Math.min(1,(1.35-since)*5,since*5)
  if(v.hands||wave>0){
   const k=v.hands?1:wave
   for(const side of [-1,1])if(v.hands||side===-1){

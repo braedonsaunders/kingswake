@@ -113,6 +113,6 @@ export function makeBalloons(scene,chart,g,palette){
   if(s<=0||s>=gone+back)return 0
   return s<gone?Infinity:190*(1-smooth((s-gone)/back))**1.3
  }
- const ends=()=>ride&&{t:ride.t,left:ride.plan.time-ride.t,name:{westair:'West Reach',roundair:'Round Bay',eastair:'Callander'}[ride.plan.to]}
+ const ends=()=>ride&&{t:ride.t,left:ride.plan.time-ride.t,name:{westair:'Still Water',roundair:'Round Bay',eastair:'Callander'}[ride.plan.to]}
  return {carry,update,shine,height,away:id=>height(id)>.3,ends,get riding(){return !!ride},burning}
 }

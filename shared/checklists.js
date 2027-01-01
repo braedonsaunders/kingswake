@@ -34,14 +34,14 @@ export function buildingNeeds(b,stock=null){
 export function firstLightAction({step,west,aboard,onDryGround,osric,shipSide,helm,destination,clearing}){
  if(step===0){
   const at=osric||{x:0,z:0}
-  return {op:'map',x:at.x,z:at.z,key:'h.west',name:'Osric Grey · West Reach',kindName:'West Reach',label:'Show West Reach on map'}
+  return {op:'map',x:at.x,z:at.z,key:'h.west',name:'Osric Grey · Still Water',kindName:'Still Water',label:'Show Still Water on map'}
  }
  if(step===1){
   if(onDryGround)return {op:'build',kind:'camp',label:'Place founding fire'}
   const to=clearing||destination
   if(to)return {op:'map',x:to.x,z:to.z,name:to.name||'Empty shore',kindName:'Landing',label:'Show shore on map'}
   if(aboard&&helm)return {op:'map',x:helm.x,z:helm.z,name:'Chart',label:'Open map'}
-  if(west&&shipSide)return {op:'map',x:shipSide.x,z:shipSide.z,key:'h.west',name:'West Reach pier',label:'Show pier on map'}
+  if(west&&shipSide)return {op:'map',x:shipSide.x,z:shipSide.z,key:'h.west',name:'Still Water pier',label:'Show pier on map'}
   return {op:'map',label:'Open map'}
  }
  return null

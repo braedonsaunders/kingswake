@@ -232,7 +232,7 @@ test('a first visit to a captain brings neither bounty circulars nor a fictitiou
  assert.ok(a.lastNotice||a.huntNotice)
  world.action(b,{type:'mate',op:'leave'})
  assert.equal(b.district,'thorn')
- assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/West Reach/)
+ assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/Still Water/)
  world.action(b,{type:'mate',op:'osric'})
  assert.equal(b.district,'west')
 })
@@ -307,7 +307,7 @@ test('a sounding stays on the water through a turn and gives way to a new shoal'
  }finally{world.atlas.height=height}
 })
 
-test('signing on 12 m from Oakmere leaves its berth and first-call money open',()=>{
+test('signing on 12 m from Sylhaven leaves its berth and first-call money open',()=>{
  const {world,a,b,land,join,out,port,said}=crew()
  land(a,'west');out(a,'west');land(b,'west')
  const own=b.ship,{x,z}=own,gold=b.gold
@@ -336,7 +336,7 @@ test('signing on 12 m from Oakmere leaves its berth and first-call money open',(
   }
  }
  assert.ok(own.known.includes('oak'));assert.equal(b.gold,gold+18)
- assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('Oakmere')&&m.text.includes('+18 crowns')))
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('Sylhaven')&&m.text.includes('+18 crowns')))
 })
 
 test('a sailor joining from open water puts their boat back at its own last berth',()=>{

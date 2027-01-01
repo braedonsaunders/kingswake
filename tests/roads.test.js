@@ -22,7 +22,7 @@ import {hulls,plot,supply} from '../shared/navy.js'
 import {airDraft,barriers,touching} from '../shared/fending.js'
 import {station as onRoad} from '../shared/wayfarers.js'
 
-test('a roadster crosses the long bridge out of West Reach at speed both ways',()=>{
+test('a roadster crosses the long bridge out of Still Water at speed both ways',()=>{
  const r=roadLines.find(([a,b])=>a==='west'&&b==='lamp'),l=r[3],[start,finish]=r[5][0]
  for(const dir of [1,-1]){
   const across=at=>dir===1?at>r.S[finish]+20:at<r.S[start]-30
@@ -68,7 +68,7 @@ test('a vehicle clears its own team and stops at other bodies, walls and rails',
  assert(!free(toWorld(stable,1,2),from))
 })
 
-test('the bends near Veilwater, Elm and West Reach have at least 35 metres of radius',()=>{
+test('the bends near Reed-Hold, Elm and Still Water have at least 35 metres of radius',()=>{
  for(const [from,to,x,z] of [['veil','thorn',-28644,390],['thorn','elm',-15109,1529],['west','cairn',-21927,-1315]]){
   const [,,,line]=roadLines.find(([a,b])=>a===from&&b===to)
   let tight=Infinity
@@ -251,7 +251,7 @@ test('the highways join each other and the old roads to the landings',()=>{
  assert.equal(wagonDistance(at(66,-2),at(70)),0)
 })
 
-test('Oakmere, Saint Orra, White Stair and Ashen Spit still rely on boats',()=>{
+test('Sylhaven, Sturgeon’s Gate, Drowned Reach and Ashen Spit still rely on boats',()=>{
  const a=loadAtlas(),[x,z]=roadLines[39][3]
  for(const id of ['oak','saint','white','ash']){
   const p=a.ports.find(q=>q.id===id)
@@ -509,7 +509,7 @@ test('the chart brings an off-centre course between the fenders before passing t
  }
 })
 
-test('from Thornweir every ship under full canvas clears the lift without a knock',()=>{
+test('from Tusk Water every ship under full canvas clears the lift without a knock',()=>{
  for(const [hull,h] of Object.entries(hulls)){
   const world=new World(),p=world.add('pilot','Pilot'),s=p.ship
   p.first={s:9};p.travel=null;world.w.time=330

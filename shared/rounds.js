@@ -119,7 +119,7 @@ function reasons(d,map){
 function standingRoom(d,map,inn){
  const {bar,table,fireSeats}=inn.room,s=sin(bar.a),c=cos(bar.a),places=[],floor=[]
  const keep=[...fireSeats,[bar.x+1.36*s,bar.z+1.36*c]]
- // Fen stands on the floor at West Reach and the censor at Cairn's bar.
+ // Fen stands on the floor at Still Water and the censor at Cairn's bar.
  const by=d.port.id==='west'?'floor':d.port.id==='cairn'?'bar':null
  if(by){
   const p=spot(d,by)

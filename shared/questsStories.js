@@ -23,7 +23,7 @@ export const quests={
    end('Leave the back door on the latch.','A quiet table','Nell sets a row of little bowls behind the flour bin. A whistle comes from the wall. She answers very badly and has to start again.',{marks:3,stew:2}),
    end('Make the breakfast run a paying job.','A breakfast crew','Nell sews nine stars on nine aprons. The rope house sends a man to count them. She charges him for a seat.',{marks:9},null,{food:2}))
  }),
- coals:story('A Fire in the Rain','Survival','A tin matchbox is tied to the Bottle Post, along the shore from West Reach. The name on the lid has been struck through twice.',{
+ coals:story('A Fire in the Rain','Survival','A tin matchbox is tied to the Bottle Post, along the shore from Still Water. The name on the lid has been struck through twice.',{
   start:page('west.pier','Open the matchbox at the head of the pier','One dry match, a curl of birch bark and a dare in a child’s hand. “Bet you can’t get a fire going as quick as Grandad. No taking wood from his pile. Cinders count.”',
    go('Take the dare.','coal','The children play by the Town Swing. I need to split a fresh trunk or strike a stone with my pick.')),
   coal:page('west.inn','Look for live coals at the back of the inn','A little hand has raked the ash into a nest. Beside it lies a stack of very small boots, all dripping. Someone downwind is doing their best to hold in a sneeze.',
@@ -45,17 +45,17 @@ export const quests={
  }),
  map:story('Where the Blue Thread Ends','Expedition','A blue thread caught on the Loon Bell runs straight into the lake. In places it has been spliced with human hair.',{
   start:page('lamp.pier','Take up the thread at the pier bell','The knots are a boat’s length apart. A needle of bone is stuck in the bell post, still threaded. The last knot points east.',
-   go('Wind it round the needle.','line','The thread leads east, to the bench where the pilots sit near Driftwood.')),
+   go('Wind it round the needle.','line','The thread leads east, to the bench where the pilots sit near Lungehold.')),
   line:page('salt.pier','Trace the line at the pilots’ bench','Wound about the arm of the bench is a braid of grey hair. There’s a message in knots. You can feel where the old pilot stopped to warm her fingers. “Keep on to the east. Look into the light.”',
    go('Follow her last bearing.','glass','I should bring a lantern to Gull Rock Light, far out to the east.'),
    end('Leave the line here for the next boat.','A handrail in fog','Your needle fits a hole in the back of the bench. Under tension the hair sings low enough to feel through a hull.',{oil:2,marks:4})),
   glass:page('rook.pier','Hold a lantern up at the pier light','A pattern of needle holes throws a map onto your sleeve. A woman in a little boat has sewn a path between every house on the shore. One window in the north is still dark.',
-   go('Copy the map onto my cuff.','last','Only one window is dark on the pilot’s map. It looks down on the Bench at the End, by Corvenne.','lantern')),
+   go('Copy the map onto my cuff.','last','Only one window is dark on the pilot’s map. It looks down on the Bench at the End, by High-Anchor.','lantern')),
   last:page('crown.pier','Light the last window at the end of the pier','Folded under the seat, in oilcloth, you find the pilot’s unfinished embroidery. She has stitched herself in the boat, standing up. There’s room on the seat for one more.',
    end('Sew in the needle as a silver oar.','The last crossing','A breeze catches the cloth. For the length of a breath her boat sets off, the bright oar dipping into the blue.',{marks:16,oil:2}),
    end('Unpick the boat and sew a house around her.','Home by water','You put her chair where she can see the lake. In the seams of the old sail you find a winter’s worth of provisions.',{food:7,stew:3,dressing:2}))
  }),
- oak:story('The Verdict of a Tree','Survival','At Oakmere two families have inherited opposite halves of a living tree.',{
+ oak:story('The Verdict of a Tree','Survival','At Sylhaven two families have inherited opposite halves of a living tree.',{
   start:page('oak.local','Hear Dory’s case','“My aunt gets the sunny half. I get the shady half. It’s a grandfather oak, and last week the whole blessed thing turned round. You work timber. Is that possible?”',
    go('I’ll split a fresh log to show you.','ring','Split a fallen trunk with an axe. Take a reading to Moss on the hill.'),
    go('Show me the deed.','deed','Dory’s aunt left the deed with Hester at the pier.')),
@@ -68,7 +68,7 @@ export const quests={
  }),
  veil:story('The Heron’s Fee','Survival','Bess pays for fish put back alive. The reward doubles if the fish has already been caught.',{
   start:page('veil.local','Find Bess on the reed walk','“I stitched up a pike once. Spent a month cutting thread out of myself with those teeth marks. Now a bird comes to my door for breakfast. Let a fish go for me, will you? I want to see which way she flies.”',
-   go('I’ll cast and set one free.','flight','Catch and release a fish with K, then look out from the Veilwater pier.')),
+   go('I’ll cast and set one free.','flight','Catch and release a fish with K, then look out from the Reed-Hold pier.')),
   flight:page('veil.pier','Watch for the heron after a release','The heron lifts from the reeds with a wriggling tail in her bill. You lose sight of her behind the roofs. Three white heads bob up over the inn chimney.',
    go('Follow her to the nest.','nest','Three chicks live over the quayside inn.','released')),
   nest:page('veil.inn','Check the chimney from inside','“When the fire’s lit they settle,” says the cook. “When it goes out they scream. They’ve got us baking all night.”',
@@ -100,7 +100,7 @@ export const quests={
    end('Print it under my name.','Six ounces of treason','Your name comes out backwards. Lark swears it’s safer that way.',{marks:10}),
    end('Sell it to the town crier.','A human voice','The crier has to practise saying the last word without laughing. He pays for the lesson.',{gold:4,marks:3}))
  }),
- elm:story('Sentence in Blue','Intrigue','The tailor at Elmwatch makes a particular coat for men who have escaped him.',{
+ elm:story('Sentence in Blue','Intrigue','The tailor at Narrow Port makes a particular coat for men who have escaped him.',{
   start:page('elm.local','Try on Giles’s blue coat','“I put a map inside every lining. The last fellow came back to tell me I’d put a tree on the wrong side of the road. Would you see what’s out there now?”',
    go('I’ll check the tree line.','wood','Inspect the deserted patrol’s camp at The Gallows Wood. Clear it first.'),
    go('I know what it’s like to stand before the watch.','bench','Giles will trust my word about the courts. I can show the judge his work.','record')),
@@ -122,7 +122,7 @@ export const quests={
  }),
  saint:story('The Borrowed Grave','Mystery','Rufus has dug the same grave on four mornings. By noon each day someone has filled it in.',{
   start:page('saint.local','Speak with the gravedigger','“There’s something warm in there. I’ve dug enough holes to know when a body’s had time to cool. Bring a spade and meet me where the guests sleep.”',
-   go('Keep the earth loose for me.','dig','Take a spade to the inn at Saint Orra.')),
+   go('Keep the earth loose for me.','dig','Take a spade to the inn at Sturgeon’s Gate.')),
   dig:page('saint.inn','Lift the loose hearthstone','A draught of hot air flutters your sleeves. In the clay under the inn a woman is drawing loaves from an oven. “If you’ve come for the burial fee you can have it in bread.”',
    go('Hand her the spade to turn the loaves.','linnet','The grave is a chimney for an underground bakehouse.','shovel')),
   linnet:page('saint.court','Tell Mother Linnet what rises','“A grave costs a penny a year to keep. A bakery costs thirty in tax.” The abbess rustles through a stack of invoices. “Have you thought about what you’d like on your stone?”',
@@ -131,7 +131,7 @@ export const quests={
  }),
  salt:story('Thirteen Eggs','Survival','Adel’s shipwreck provisions include a sealed egg for the thirteenth day. She wants a volunteer.',{
   start:page('salt.market','Volunteer at Sim’s stall','“Thirteen days on a wreck and the only egg left rattled. Adel swears she can do better. Want to try one?”',
-   go('I’ll eat with Adel.','egg','Adel tests hunger cures in Brinecourt. Turn up hungry or bring a fresh catch record.')),
+   go('I’ll eat with Adel.','egg','Adel tests hunger cures in Crown Shore. Turn up hungry or bring a fresh catch record.')),
   egg:page('salt.local','Test the last egg','“If it rattles, it’s full of salt. If it sings, we’ve got trouble.” A faint piping comes from your pocket.',
    end('Give it the warmth of a hungry belly.','The fourteenth day','A damp yellow chick tumbles into your lap. Adel fetches you a very large bowl of soup by way of apology.',{marks:9,stew:3},'hungry'),
    end('Set out some fresh fish as bait.','A saltwater chicken','A beak pokes out and grabs the first scrap. Sim writes a new label for his cask. “May contain poultry.”',{marks:8,food:4},'landed'),
@@ -151,7 +151,7 @@ export const quests={
    go('Follow the boot prints uphill.','spur','Clear A Rook in Winter. Look for the falcon’s red leather at the fire.'),
    go('Ask who collects the money.','ledger','Ames keeps the list of ransom payments by the water.')),
   spur:page('rook.road','Match the leather at the camp','The boot has a hole through the heel large enough for a thumb. Inside, a dozen receipts made out to the widows of the garrison.',
-   go('Bring the receipts to Vey.','vey','The ransom is a pension for the widows of Rookhaven.')),
+   go('Bring the receipts to Vey.','vey','The ransom is a pension for the widows of Pine-Reach.')),
   ledger:page('rook.market','Follow the money with Ames','“I collect it. I also pay it. In between there’s an hour where I’m the richest man on the lake.” He asks if you’d care to watch his books while he goes for a walk.',
    end('Sign a release for the bird.','Paid in full','The bird takes the signed release to the far shore. She comes back with a bill for carriage.',{marks:6,oil:1}),
    go('Find the account under the blotter.','vey','Ames borrows the ransom for the widows’ fund and pays it back on payday.','hands')),
@@ -161,7 +161,7 @@ export const quests={
  }),
  white:story('The Weight of a Promise','Expedition','May Dove carves footsteps into new stairs. Her commission calls for the tread of a person with nothing to lose.',{
   start:page('white.market','Take Rain’s wax impressions','“Up to the very top. No tools in your hands. No shortcuts. If you’re careful you’ll leave a little of yourself in every step.”',
-   go('Press the soles of my boots into wax.','top','Climb to Orrin at White Stair on foot. Walk at least 55 m from the pier and empty my hands with R.')),
+   go('Press the soles of my boots into wax.','top','Climb to Orrin at Drowned Reach on foot. Walk at least 55 m from the pier and empty my hands with R.')),
   top:page('white.court','Present the wax to Orrin','“You drag your left heel. My brother walked like that. I’d know the sound of him coming up the stair even now.” Orrin turns the wax over. “Will you give him a way down?”',
    go('Carry the wax back to May.','cut','Orrin wants May to carve a descending set of treads.','climb')),
   cut:page('white.local','Choose a direction for the footprints','“Look at this.” May lays two prints side by side. “The feet of a man going up and the feet of a man going down. Side by side it looks like they’re dancing.”',
@@ -181,7 +181,7 @@ export const quests={
    end('Let Iris sell the secret of the pocket.','A fashionable cut','Soon every courtier has a bread pocket. Some of them remember to fill it before they go out.',{gold:4,marks:5}),
    end('Stamp the blank with nine little stars.','A ferry to the hatch','Per brings the first breakfast boat into the capital. Eight apprentices tumble ashore, each carrying a loaf exactly as long as an arm.',{marks:16,stew:2},'stars'))
  }),
- bell:story('An Election in Glass','Mystery','The last vote in Bellsound ended in a chord nobody will admit to playing.',{
+ bell:story('An Election in Glass','Mystery','The last vote in Lothalen ended in a chord nobody will admit to playing.',{
   start:page('bell.local','Learn the rules from Joy','“The highest note gets the floor. Water lowers the pitch. On the night of the vote, Colm’s glass was full to the brim and mine was bone dry. His rang higher.”',
    go('Inspect the glass before anyone drinks.','test','Water lowers a note. Colm won with a full glass.')),
   test:page('bell.market','Test Colm’s glass','It sloshes. A line of bubbles rises along the outside. Colm turns his back and invites you to name the trick.',
@@ -191,7 +191,7 @@ export const quests={
    end('Break it for the record.','A single clear note','The highest note ever heard in the chamber belongs to a shard on the floor. Joy gets the deciding vote.',{marks:11}),
    end('Give every voter a double glass.','The silent toast','The election ends in a perfect unison. After three more rounds they agree to draw straws.',{oil:3,marks:6}))
  }),
- pine:story('A Ladder for the Wind','Survival','Pinefast will pay a finder’s fee for the first person to hear the next storm.',{
+ pine:story('A Ladder for the Wind','Survival','Valnairia will pay a finder’s fee for the first person to hear the next storm.',{
   start:page('pine.local','Listen with Will Tern','“A storm sounds like a hundred little doors opening. You feel it in your knees before you hear a thing. Stand under a roof you put up yourself and put your hand to the beams.”',
    go('I’ll test a building on the lake.','roof','Stand by a completed building of your own, in your town or at an outpost. Your crew’s work counts.')),
   roof:page('field','Test a completed building with a mallet','Your mallet strikes once. Twice. A third knock comes back from the other side of the timber, soft as a moth.',
@@ -240,20 +240,20 @@ export const quests={
  ache:story('The Traveller’s Stitch','Encounter','An old field surgeon stitched instructions into your cuff. You can read them now that the thread has gone red.',{
   start:page('field','Turn back the stained cuff','“When the blood comes through, fold twice. If there’s a friend close enough to tie the knot, buy them a drink. If there isn’t, use your teeth.”',
    end('Pull the knot tight with my teeth.','The single-handed knot','A neat double loop stays in place when you let go. The surgeon left you just enough linen to practise.',{dressing:2}),
-   go('Learn the surgeon’s name.','grave','The cuff bears the hospice stamp of Saint Orra.')),
+   go('Learn the surgeon’s name.','grave','The cuff bears the hospice stamp of Sturgeon’s Gate.')),
   grave:page('saint.local','Ask Rufus about the surgeon','“That was my mother’s stitch. She made me sew my own sleeve shut till I could do it in the dark.”',
    end('Trade sleeves with Rufus.','Left handed','You give Rufus his mother’s handwriting. He gives you a lifetime of practice in six tidy rolls.',{dressing:6,marks:6}))
  },(_,p)=>p.hp<65),
  snow:story('What the Wolf Left','Encounter','On an empty stomach you smell it from a long way off. A little cache of smoked meat hangs just out of reach.',{
   start:page('field','Search for the source of the smoke','There’s a leather tag on the string. “Emergency stores. Take one. Replace it when you can.” The last two words have been gnawed nearly away.',
    end('Take only what I need.','A fair share','You hang the rest a little higher. A damp nose under your elbow registers a strong objection.',{stew:1}),
-   go('Cut the string and follow the tracks.','wolf','A grey dog has been guarding the cache. It keeps looking towards Driftwood, where somebody hangs boots on a fence.')),
+   go('Cut the string and follow the tracks.','wolf','A grey dog has been guarding the cache. It keeps looking towards Lungehold, where somebody hangs boots on a fence.')),
   wolf:page('tarn.inn','Lead the dog home to the fence behind the inn','Four boots lie in a row. The dog sniffs each one in turn before sitting on the smallest.',
    end('Fold a new tag around the string.','Property of Grey','You write the dog’s name on the tag. Someone adds a bowl to the row of boots.',{stew:2,marks:4}))
  },(_,p)=>p.food<45),
  charcoal:story('The Fifth Hearth','Encounter','In the ash of a cleared camp you find a chalk diagram of five fires. Someone has put a cross through the first four.',{
   start:page('field','Unfold the camp diagram','A list of five companies. The first four are familiar. The fifth is simply called “The ones who stayed behind”. Under the paper is a little purse of back pay.',
-   go('Trace the fifth company.','meet','Ask the sutler at Elmwatch about the cooks and stretcher bearers.'),
+   go('Trace the fifth company.','meet','Ask the sutler at Narrow Port about the cooks and stretcher bearers.'),
    end('Divide the purse among our crew.','Spoils','At the bottom of the purse you find a shopping list for onions, salt and a new pair of mittens.',{gold:3})),
   meet:page('elm.market','Ask Nan about the fifth hearth','“There were no wages for the people who followed the carts. I used to knit on the road. I could make a pair of mittens in the time it took to bury a man.”',
    end('Make good on the shopping list.','A pair of mittens','Nan buys a ball of red wool. Before you leave, she asks how far apart you can spread your fingers.',{marks:9,stew:2}))
@@ -278,7 +278,7 @@ export const quests={
  },(_,p,w)=>Object.keys(w.salvage||{}).length>0),
  // The ferryman's story continues across the western shore. The terms of
  // the settlement follow the player all the way to the royal laundry.
- star:story('The Star Printer','Intrigue','Nine stars have appeared on a handbill in Cairnmarket. Per has sent a corner of it back in a breakfast bowl.',{
+ star:story('The Star Printer','Intrigue','Nine stars have appeared on a handbill in Hammer Point. Per has sent a corner of it back in a breakfast bowl.',{
   start:page('cairn.local','Ask Lark who ordered the stars','“A fellow with a gap in his teeth. Ordered a hundred copies of a schoolbook. Paid for a hundred and one. The spare one has every letter turned round.”',
    go('Hold the book up to the light.','copy','The reversed page is a stencil for the ropemakers’ brand.','lantern')),
   copy:page('cairn.inn','Read the stencil at the inn','The brand fits over the nine stars. A note in a careful child’s hand reads “Teacher, can you teach us to be somebody else?”',
@@ -290,11 +290,11 @@ export const quests={
    end('Register them as Free Keels.','A floating school','Eight children sign the charter in eight different hands. The ninth signature belongs to a man learning to write at forty.',{marks:12,oil:2}),
    end('Teach Kit the breakfast run.','A family of pilots','Every morning eight small Gannets march aboard and remind the first pilot to take the pot off the fire.',{marks:14,dressing:3},'public'))
  },b=>!!b.done.bowls),
- beacon:story('Three Lights Inland','Expedition','The moths of Lamplighters’ Rest have begun to gather on your sleeves. Each carries a fleck of the blue glass made at Bellsound.',{
-  start:page('bell.local','Tell Joy about the moths','“Blue glass is for the dead. If you put a light behind it on White Stair, a person on the far shore can see it right through fog. I owe somebody an apology. Would you carry it up?”',
-   go('Take the blue shard.','high','Carry Joy’s apology to White Stair. Bring a lantern.')),
+ beacon:story('Three Lights Inland','Expedition','The moths of Stone Keel have begun to gather on your sleeves. Each carries a fleck of the blue glass made at Lothalen.',{
+  start:page('bell.local','Tell Joy about the moths','“Blue glass is for the dead. If you put a light behind it on Drowned Reach, a person on the far shore can see it right through fog. I owe somebody an apology. Would you carry it up?”',
+   go('Take the blue shard.','high','Carry Joy’s apology to Drowned Reach. Bring a lantern.')),
   high:page('white.court','Light the blue shard beside Orrin','A second blue light answers from the lower terrace. A third flickers in the window of the inn. Orrin smiles. “We have been waiting for her to play the last note.”',
-   go('Follow the third light.','last','Someone waiting at the White Stair inn knows Joy’s last note.','lantern')),
+   go('Follow the third light.','last','Someone waiting at the Drowned Reach inn knows Joy’s last note.','lantern')),
   last:page('white.inn','Find the player behind the screen','An old glassblower sits with a bowl between her knees. “My girl made the first cup that ever sang. I dropped it. We haven’t exchanged a word since.”',
    end('Let her see the moths.','A wing against the glass','One moth lands on the rim. The faintest hum fills the room. Her face crumples. “That was it. That was exactly it.”',{marks:18,oil:3}),
    end('Bring the bowl back to Joy.','A letter in blue','You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',{marks:14,stew:3}))

@@ -1,4 +1,4 @@
-// The band can be heard from the wheel at West Reach. It should take a
+// The band can be heard from the wheel at Still Water. It should take a
 // request from the skiff without taking the helm away from the captain.
 import assert from 'node:assert/strict'
 import {voyage} from './harness.mjs'

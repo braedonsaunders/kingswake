@@ -47,7 +47,7 @@ try{
   await snap('landing')
   await click('tab Rumours')
   await click('read bell')
-  await expect('Bellsound')
+  await expect('Lothalen')
   await snap('rumours')
   await click('track')
   await page.waitForSelector('[data-q=track][aria-pressed=true]')

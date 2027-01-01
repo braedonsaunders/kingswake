@@ -1,5 +1,5 @@
 // One player lies at anchor. The clan friend in the water beside her climbs up with one press.
-// MOORED=1: she lies at the West Reach pier instead, and the friend walks up the plank.
+// MOORED=1: she lies at the Still Water pier instead, and the friend walks up the plank.
 import assert from 'node:assert/strict'
 import {voyage,known,pulse,wait} from './harness.mjs'
 import {offset,specs} from '../shared/navy.js'

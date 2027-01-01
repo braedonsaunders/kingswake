@@ -174,7 +174,7 @@ test('a friend can bail too, each only with their own bucket stroke',()=>{
  assert.deepEqual(world.w.province.skiffs[id],left)
 })
 
-test('the first hour covers the West Reach crossing and ends in open water',()=>{
+test('the first hour covers the Still Water crossing and ends in open water',()=>{
  const {world,people:[p]}=crew()
  for(let x=-22400;x<=-19600;x+=100)assert.equal(firstCrossing(x,-700),.6)
  assert.ok(firstCrossing(30400,-2800)>1.8)

@@ -86,7 +86,7 @@ def circlet(f):
  c=(0,.0125,-RZ*1.03-.0024);f.lathe([(.0064,-.001),(.0064,.0016),(.0052,.0024)],'gold',16,(c,(0,0,-1)),caps=(False,False));f.lathe([(.005,.001),(.0044,.0036),(.0022,.0052),(.0004,.0056)],'stone',14,(c,(0,0,-1)),caps=(False,False))
  for a in (-.52,-.27,.27,.52):p=loop(np.array([a]),1.03,.0034,.0075)[0];n=unit(p*np.array([1,0,1]));f.lathe([(.0026,-.001),(.0024,.0012),(.0004,.0024)],'stone' if abs(a)>.4 else 'pearl',9,(tuple(p),tuple(n)),caps=(False,False))
 def kettle(f):
- """Hammered out of one plate in the forges at Red Kilns, and warm in no weather"""
+ """Hammered out of one plate in the forges at Ash Isle, and warm in no weather"""
  brim=lambda o:-(o/.055)**1.1*(.022-.006*np.cos(Q)**2)
  R=[loop(Q,.97,0,.02),loop(Q,1,0,.001)]+[loop(Q,1,o,brim(o)) for o in (.018,.036,.05)]+[loop(Q,1,.0555,brim(.055)+.0014),loop(Q,1,.0545,brim(.055)+.0044)]+[loop(Q,1,o,brim(o)+.0036) for o in (.05,.036,.018,.004)]+[loop(Q,1.02,0,.008)]
  comb=lambda y:1+.0*y

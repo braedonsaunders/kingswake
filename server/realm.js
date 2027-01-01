@@ -170,7 +170,7 @@ export function realmAction(game,p,a){
   const why=succession(r,k).why
   if(why)return fail(why)
   r.rule=k
-  event('Corvenne · '+houses[k].motion,'toll')
+  event('High-Anchor · '+houses[k].motion,'toll')
  }else return
  r.rev++
 }

@@ -5,7 +5,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {outpostError} from '../shared/lakeside.js'
 import {crafts,plans} from '../shared/rules.js'
 
-// A stretch of wild shore a short walk from West Reach.
+// A stretch of wild shore a short walk from Still Water.
 const X=-21000,Z=383
 const tick=(game,n)=>{for(let i=0;i<n;i++)game.tick()}
 const act=(game,p,type,fields={})=>game.action(p,{type,...fields})

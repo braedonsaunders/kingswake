@@ -243,7 +243,7 @@ function lodge(b,l,id){
  }
 }
 function hull(b){
- // Rib cage of the upturned hull above Driftwood's lintel.
+ // Rib cage of the upturned hull above Lungehold's lintel.
  for(let j=-8;j<=8;j++){
   const t=j/8,x=3+t*6.6
   const h=7+2.23*t*t

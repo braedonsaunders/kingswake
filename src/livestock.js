@@ -1,5 +1,5 @@
 import {stationHand} from './stationHand.js'
-import {keeperAt} from '../shared/processionPeople.js'
+import {keeperAt} from '../shared/yardKeepers.js'
 import * as T from 'three'
 import {breeds,isPen,gate} from '../shared/pens.js'
 import {partOf} from '../shared/holds.js'

@@ -42,30 +42,16 @@ function* finger(kit,[X,Z,arms]){
   y-=h+.08;yield
  }
 }
-// Timber barricade at a provincial survey end, or a trailhead fingerpost at a landmark spur.
+// A post with one board at the end of a road that leads to a place in the country.
 function* roadEnd(kit,o){
  const {b,palette,root}=kit
- if(o.kind==='barrier'){
-  const m=b.at(0,0,0,-o.yaw)
-  for(const x of [-1.75,1.75]){
-   m.box('rock',0xaca496,x,-.25,0,.56,.38,.56,.8)
-   m.box('oak',peeled[3],x,-.45,0,.18,1.88,.18)
-   for(const s of [-1,1])m.beam('oak',peeled[2],[x,.95,0],[x,.05,s*.68],.09,.09)
-  }
-  m.box('oak',0xe8dec5,0,.95,0,4.3,.22,.09)
-  m.box('oak',0x2b1d12,0,.55,0,4.1,.14,.08)
-  for(const x of [-1.55,-.52,.52,1.55])m.box('oak',0x2b1d12,x,.95,0,.42,.23,.1)
-  b.lamp(0,1.62,0,.8,{glow:4.2})
-  sign({palette,root},o.label,{x:0,y:1.58,z:0,a:-o.yaw,w:2.2,h:.78,size:.5,px:196,ink:'#fff5dc',wood:['#352215','#23160d'],lit:true,border:true})
- }else{
-  b.box('rock',0xaca496,0,-.3,0,.62,.42,.62,.8)
-  b.box('oak',peeled[3],0,-.5,0,.18,3.2,.18);b.box('oak',0x5b432e,0,2.72,0,.28,.08,.28)
-  b.lamp(0,2.96,0,.82,{glow:4.4})
-  const a=PI/2-o.yaw,w=2.04,h=.66,out=w/2+.02,dx=sin(o.yaw),dz=-cos(o.yaw)
-  sign({palette,root},o.label,{x:dx*out,y:2.26,z:dz*out,a,w,h,size:.48,px:196,ink:'#fff5dc',wood:['#362417','#24170e'],lit:true,border:true})
-  const m=b.at(dx*(w+.04),2.26,dz*(w+.04),a)
-  for(const f of sides)m.face('oak',0x362417,...(f>0?[[0,-h/2,.03],[.22,0,.03],[0,h/2,.03]]:[[0,h/2,-.03],[.22,0,-.03],[0,-h/2,-.03]]),undefined,.9)
- }
+ b.box('rock',0xaca496,0,-.3,0,.62,.42,.62,.8)
+ b.box('oak',peeled[3],0,-.5,0,.18,3.2,.18);b.box('oak',0x5b432e,0,2.72,0,.28,.08,.28)
+ b.lamp(0,2.96,0,.82,{glow:4.4})
+ const a=PI/2-o.yaw,w=2.04,h=.66,out=w/2+.02,dx=sin(o.yaw),dz=-cos(o.yaw)
+ sign({palette,root},o.label,{x:dx*out,y:2.26,z:dz*out,a,w,h,size:.48,px:196,ink:'#fff5dc',wood:['#362417','#24170e'],lit:true,border:true})
+ const m=b.at(dx*(w+.04),2.26,dz*(w+.04),a)
+ for(const f of sides)m.face('oak',0x362417,...(f>0?[[0,-h/2,.03],[.22,0,.03],[0,h/2,.03]]:[[0,h/2,-.03],[.22,0,-.03],[0,-h/2,-.03]]),undefined,.9)
  yield
 }
 // Split longer stop names onto two balanced lines so letters stay bold at 25 m.

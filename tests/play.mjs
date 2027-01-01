@@ -1,6 +1,6 @@
 import {sale,castOff} from './castOff.mjs'
 // A new voyage from the front page, the way everybody meets the game: the pier
-// at West Reach, the pages, a flight, the survey on an empty shore, the yard.
+// at Still Water, the pages, a flight, the survey on an empty shore, the yard.
 // OUT=dir node tests/play.mjs
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'

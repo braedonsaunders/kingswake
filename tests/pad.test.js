@@ -42,7 +42,7 @@ test('written hints name the buttons, and leave other words alone',()=>{
  assert.equal(words('Plan a building with B, then work beside it'),'Plan a building with D-pad down, then work beside it')
  assert.equal(words('Open the council  ·  G'),'Open the council  ·  Y wheel')
  assert.equal(words('Moth wants a game  ·  Y to sit down'),'Moth wants a game  ·  Y to sit down')
- assert.equal(words('A Boat for the Goose'),'A Boat for the Goose');assert.equal(words('Rookhaven  ·  A letter'),'Rookhaven  ·  A letter')
+ assert.equal(words('A Boat for the Goose'),'A Boat for the Goose');assert.equal(words('Pine-Reach  ·  A letter'),'Pine-Reach  ·  A letter')
  assert.equal(words('1 of 127 waters named'),'1 of 127 waters named')
  page='helm';step();assert.equal(words('Shoals ahead  ·  Space to anchor'),'Shoals ahead  ·  A to anchor')
 })

@@ -1,13 +1,17 @@
 // Look for a defensible clearing off a road beyond each port. Terrain
-// and grove generation are identical to the game. Bake to keep saves stable.
+// and grove generation are identical to the game. Bake to keep saves stable: a
+// camp keeps its place for as long as its town does.
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {writeFileSync} from 'node:fs'
+import {clearings} from '../shared/clearings.js'
+import {readFileSync,writeFileSync} from 'node:fs'
 
 // Start the offline survey without any existing camp reservations.
 const atlas={...loadAtlas(),clearings:{}},places={}
 for(const port of atlas.ports){
+ const was=clearings[port.id]
+ if(was&&Math.hypot(was[0]-port.landX,was[1]-port.landZ)<700){places[port.id]=was;continue}
  const town=district(atlas,port)
  let candidate,score=-1e9
  const {landX:u,landZ:v}=port
@@ -38,4 +42,5 @@ for(const port of atlas.ports){
  places[port.id]=candidate
  console.log(port.id,candidate,Math.round(score))
 }
-writeFileSync('shared/clearings.js','// UTM offsets and tent headings in radians. See tools/marches.mjs.\nexport const clearings='+JSON.stringify(places,null,1).replace(/\[\s+(-?[0-9]+),\s+(-?[0-9]+),\s+(-?[0-9.]+)\s+\]/g,'[$1,$2,$3]')+'\n')
+const file='shared/clearings.js',list=Object.entries(places).map(([id,q])=>` "${id}": ${JSON.stringify(q)}`).join(',\n')
+writeFileSync(file,readFileSync(file,'utf8').replace(/export const clearings=\{[^}]*\}/,'export const clearings={\n'+list+'\n}'))

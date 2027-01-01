@@ -143,7 +143,7 @@ export function millSails(site,palette){
  }
  const mill=b.finish(palette),p=site.d.lots.find(p=>p.type==='monument')
  mill.position.set(-9,p.y+13,p.z+7.11)
- mill.name='Oakmere • the timber mill'
+ mill.name='Sylhaven • the timber mill'
  site.root.add(mill)
  return mill
 }

@@ -363,7 +363,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const list=line_()?.list;if(!list)return
   if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
   const d=mine();outcry();wheel()
-  if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,note:sandwich(g.p,l.s.id)?.hint,time:7})}
+  if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Stone Keel.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Lothalen at the end of it.'}[l.s.round.id]||''),{kind:line.name,note:sandwich(g.p,l.s.id)?.hint,time:7})}
   // Twenty minutes of lake is not for everybody.
   if(d&&!cot&&g.clock-boarded>100&&g.mode==='play'&&!alarmed(d.id)){const s=find(d.id)?.at;if(s&&!s.port&&s.eta>150){cot=true;note('The purser, in the office by the plank, has a free cabin. Sleep, and wake up at any town on the round')}}
   // She blows for the pier, and somebody calls out the town.

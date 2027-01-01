@@ -1,68 +1,19 @@
 // Distances along a deck are measured from the first surveyed bank. The
 // drawings and the collision shapes take their bearings from the same pegs.
 const {hypot,atan2,cos,sin,min,max,ceil,abs}=Math
-// Centre of the fairway along the survey, half span, and deck elevation.
-// The northern cut runs close to the first bank. The southern road bends
-// around a headland, well away from the midpoint of its chord.
-const lifts={
- 'bridge36.20':[48,20,7.4],
- 'bridge35.217':[36,18,7.4],
- 'bridge35.61':[20,16,7.25],
- 'bridge63.451':[21,16,8],
- 'bridge63.500':[22,16,8],
- 'bridge72.0':[45,19,7.1]
-}
-// The other four lake channels carry boats on the existing soundings.
-// Leave the surveyed road and the banks at their original elevations.
-const channels={
- 'bridge45.290':[20,11],
- 'bridge52.48':[25,14],
- 'bridge62.38':[31,18],
- 'bridge64.648':[16.5,9.5]
-}
-// Carry the level deck out to the abutments. Let a 6% approach meet
-// the surveyed grade where it is already high enough on either side.
-export function liftApproach(n,S,y,spans){
- for(const [s,e] of spans||[]){
-  const plan=lifts['bridge'+n+'.'+s]
-  if(!plan)continue
-  const top=plan[2]
-  for(let i=s;i<=e;i++)y[i]=top
-  for(const dir of [-1,1]){
-   const at=dir<0?s:e
-   for(let i=at+dir;i>=0&&i<S.length;i+=dir){
-    const h=top-.06*abs(S[at]-S[i])
-    if(y[i]>=h)break
-    y[i]=h
-   }
-  }
- }
-}
 export function bridgePlan(o){
  const S=[0]
  for(let i=1;i<o.p.length;i++)S.push(S[i-1]+hypot(o.p[i][0]-o.p[i-1][0],o.p[i][2]-o.p[i-1][2]))
  const air=min(...o.p.map(p=>p[1]))-o.level
- const plan=lifts[o.id]||channels[o.id]
- if(plan){
-  const [mid,r]=plan
-  return {S,kind:'bascule',mid,piers:[mid-r,mid+r],depth:.68,approach:!!lifts[o.id]}
+ // Where boats pass there is a pair of leaves. tools/roads.mjs says where.
+ if(o.draw){
+  const [mid,r]=o.draw
+  return {S,kind:'bascule',mid,piers:[mid-r,mid+r],depth:.68}
  }
- if(o.road===64&&o.long>100){
-  const mid=o.long/2
-  return {S,kind:'bascule',mid,piers:[9,mid-17,mid+17,o.long-9],depth:.68}
- }
- const kind=o.road===44&&o.long>19&&o.long<21?'covered'
-  :o.road===39&&o.long>23&&o.long<25?'pony'
-  :o.long>=40&&(air>=4||o.long>=48)?'through'
-  :o.long>=15&&air>=3?'arch'
-  :o.long>=10?'king':o.long<7.9?'culvert':'timber'
- const bays=ceil(o.long/(kind==='arch'?36:15))
- if(kind==='arch'||kind==='culvert'||kind==='king'||kind==='covered'||kind==='pony'){
-  const piers=Array.from({length:bays-1},(_,i)=>(i+1)*o.long/bays)
-  return {S,kind,piers,depth:kind==='arch'||kind==='culvert'?.62:.54,rise:min(air-.75,4.8)}
- }
- const inset=min(air>=7?14:9,o.long*.24)
- return {S,kind,piers:kind==='through'?[inset,...(o.long>85?[o.long/2]:[]),o.long-inset]:[],depth:kind==='through'?.68:.55}
+ const kind=o.long>=26?'arch':o.long>=10?'king':o.long<7.9?'culvert':'timber'
+ const bays=ceil(o.long/(kind==='arch'?14:15)),stone=kind==='arch'||kind==='culvert'
+ const piers=kind==='timber'?[]:Array.from({length:bays-1},(_,i)=>(i+1)*o.long/bays)
+ return {S,kind,piers,depth:stone?.62:.54,rise:min(air-.75,4.8)}
 }
 export function bridgePoint(o,d,u=0,h=0){
  const {S}=o

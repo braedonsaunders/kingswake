@@ -108,7 +108,7 @@ async function lake(t,env={}){
   }
 }
 
-// A stretch of wild shore a short walk from West Reach.
+// A stretch of wild shore a short walk from Still Water.
 const X=-21000,Z=383,atlas=loadAtlas()
 const wild=type=>nearbyGrove(atlas,X,Z,35).filter(n=>n.type===type&&n.y>1)
 const at=(x,z,more)=>({district:'',atYard:false,travel:{x,z,y:atlas.height(x,z),yaw:0,pitch:0,steps:0},...more})
