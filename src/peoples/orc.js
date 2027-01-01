@@ -101,6 +101,11 @@ function porch(b,p,l,stage){
 }
 
 export function house(b,p,l,stage){
+ if(p.croft){
+  for(const m of p.windows)for(const k of [1,2])slit(m,.92,false,k)
+  roof(b,p.span,p.run,p.rise,l.roof,p.seed,stage,{scale:.78,skew:p.span*.09,peak:.76,cells:p})
+  return
+ }
  const {w,d,use,floors,seed}=p,rng=streetRandom(seed)
  const floorH=2.83+.44*rng(),h=.82+floorH*floors,base=min(-.12,(p.base??p.y)-p.y-.08)
  const outer=use==='outskirts',store=use==='warehouse',inn=use==='inn'

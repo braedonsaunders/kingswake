@@ -7,7 +7,7 @@ const {ceil,hypot,min,max}=Math
 const coal=0x231e1e
 export function cover(b,p,point){
  const {seed,ruin:r,span,run,col,skin,far,canvas}=p
- const n=2*ceil(run*.94),rows=2*ceil(span*.62),depth=canvas?.028:.21
+ const n=far?6:2*ceil(run*.94),rows=far?4:2*ceil(span*.62),depth=canvas?.028:.21
  const burn=seed%2?1:-1
  for(const f of sides){
   const edge=(i,j)=>hypot((i-n*.5)/(n*.83),(j-rows*.5)/rows)*.51+.017+hash(seed+i,j)*.077+(f===burn?0:.15)
@@ -34,14 +34,14 @@ export function cover(b,p,point){
      b.face('oak',hot?coal:0x897b56,at(i+.1,j,.014),end,at(i+.6,j+.64,.026),null,.69)
     }
    }
-   if(!canvas&&!far&&r<.26){
+   if(!canvas&&!far&&r<.26&&skin!=='dressed'){
     for(let k=0;k<4;k++){
      const a=i+k*.23
      b.face('oak',k%2?0x716240:0x978056,at(a,0,-.28-.13*hash(k,i)),at(a+.24,0,-.23),at(a+.24,.8,.05),at(a,.73,.03),.53)
     }
     if(i%3===1)b.beam('oak',0x65503b,at(i,rows-1,.04),at(i,rows+.36,.09),.084)
    }
-   if(i%2||far)continue
+   if(i%2||far||p.round)continue
    const stop=max(0,min(1,1-(r-.23-hash(seed,i)*.17)*4))
    if(stop>0){
     const x=at(i,0,-depth),y=at(i,rows*stop,-depth)
@@ -49,7 +49,7 @@ export function cover(b,p,point){
     if(stop<1)b.beam('oak',coal,y,at(i,rows*stop+.35,-depth),.077)
    }
   }
-  if(r<.39){
+  if(!p.round&&r<.39){
    const top=r<.24?1:1-(r-.24)*5
    const y=at(0,rows),x=at(0,0)
    b.beam('oak',r>.26?coal:0x59402e,x,at(0,rows*top),canvas?.09:.24)

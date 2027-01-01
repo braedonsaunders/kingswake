@@ -16,12 +16,12 @@ test('the raid leaves eleven homes, two survivors and a clear beach',()=>{
  assert.deepEqual(folkOf(settleSites.find(s=>s.id==='big-cut').settle).map(p=>p.id),['dorn'])
 })
 test('as the roof and walls fall, only the surviving frame stops a walker',()=>{
- for(const folk of ['human','elf','orc','gral','vesk','dwarf']){
+ for(const race of ['human','elf','orc','gral','vesk','dwarf']){
   let previous=Infinity
   for(const ruin of [.1,.5,1]){
    const b={id:'test',type:'house',ruin,x:2,z:1,a:.63}
-   const site=planPlace({id:'burn',name:'Burn',folk,size:'stop',x:0,z:0,r:20,buildings:[b],people:[],household:{size:'curio'}})
-   assert.equal(site.settle.folk,folk)
+   const site=planPlace({id:'burn',name:'Burn',race,size:'stop',x:0,z:0,r:20,buildings:[b],people:[],household:{size:'curio'}})
+   assert.equal(site.settle.race,race)
    assert.equal(roofsOf(site).length,ruin<.4?1:0)
    assert.equal(site.rooms.length,ruin<.4?1:0)
    const standing=frame(b,buildingSpec(b),buildSeed(b)).filter(p=>p.h>=.32)
@@ -39,4 +39,29 @@ test('as the roof and walls fall, only the surviving frame stops a walker',()=>{
    if(ruin===1)assert.ok(standing.every(q=>q.post||q.stack))
   }
  }
+})
+
+test('each of the six town kits can raise and burn the same hamlet',async()=>{
+ await import('../tools/solidBake.mjs')
+ const {Mason}=await import('../src/portsMason.js')
+ const {croft}=await import('../src/settle/buildings.js')
+ const roofs=new Set()
+ for(const race of ['human','elf','orc','gral','vesk','dwarf']){
+  for(const type of ['house','inn','smithy','boathouse','netshed','barn','store','leanto','tent']){
+   let previous=Infinity
+   for(const ruin of [0,.1,.5,1]){
+    const m=new Mason(),kit={doors:[],chimneys:[],part(draw){draw(new Mason());return {userData:{}}}}
+    croft(m,{id:type,type,x:0,z:0,open:true,ruin},0,{id:'hamlet',race},kit)
+    let count=0
+    for(const g of Object.values(m.batches)){
+     assert.ok(g.vertices.subarray(0,g.count*11).every(Number.isFinite),race+' '+type+' '+ruin)
+     count+=g.used
+    }
+    if(type==='house'&&!ruin)roofs.add(count)
+    if(ruin===.5&&type==='house')assert.ok(count<previous)
+    previous=count
+   }
+  }
+ }
+ assert.equal(roofs.size,6)
 })

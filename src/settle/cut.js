@@ -125,8 +125,6 @@ export function* cut(kit){
     if(i%31<17&&A[7][1]+s.y>2.4){
      const base=at(6,.5,.13)
      // Sight a row to one height before the next run of holes.
-     const datum=columns[i-i%31][6][1]
-     if(Math.abs(datum-base[1])<.58)base[1]=datum
      bore(b,(x,y,z)=>[base[0]-f*x,base[1]+y,base[2]-f*z],.098)
     }
     if(i%32===0)yield
@@ -149,7 +147,7 @@ function collar(b,x,y,z,a){
  m.box('brass',0xb68a4a,.193,.096,0,.029,.016,.029)
 }
 
-export function spoil({b,site,ground}){
+export function spoil({b,site,ground},pr){
  const tent=site.settle.buildings.find(q=>q.id==='tent')
  const pay=b.at(-10,tent._y+.08,-6,tent.a)
  pay.box('oak',0x744632,0,0,0,1.17,.52,.63)
@@ -158,16 +156,16 @@ export function spoil({b,site,ground}){
  pay.box('brass',0xc69f56,0,.31,.35,.15,.32,.053)
  pay.box('plain',deep,0,.38,.38,.045,.073,.013)
  for(let i=0;i<4;i++)collar(pay,.87+i*.24,0,.58+.3*sin(i*2),i)
- const x=9,z=13,y=ground(x,z)
- const m=b.at(x,y,z,-.32)
+ const {x,z}=pr,y=ground(x,z)
+ const m=b.at(x,y,z,pr.a)
  m.box('rock',0xb8a395,0,-1.6,0,2.8,3.05,1.34)
  for(const f of sides)boulder(m,1.21*f,.45,0,1.1,1.92,1.2,{seed:f+7,fine:1,moss:0,tint:chalk})
  for(let i=-5;i<=5;i++){
   const u=i*.235
   bore(m,(x,y,z)=>[x+u,1.22+y,.687+z],.064)
-  m.beam('brass',glass,[u,1.1,.689],[u+.07,.18+.48*hash(i),.705],.124,.094)
+  m.tube('brass',glass,[[u,1.17,.68],[u-.03,.95,.69],[u+.07,.18+.48*hash(i),.69]],t=>.114-.097*t,6)
  }
- rubble(b,ground,x+1,z,13)
+ for(const f of sides)rubble(b,ground,x+f,z,16)
  const thorn=b.at(-26,ground(-26,9),9)
  for(const f of sides){
   thorn.tube('bark',0x453028,[[0,-.21,0],[.29*f,.7,0],[.69*f,1,.21]],.042,5)

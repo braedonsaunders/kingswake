@@ -170,6 +170,11 @@ function threshold(b,p,l,stage){
 }
 
 export function house(b,p,l,stage){
+ if(p.croft){
+  for(const m of p.windows)for(const k of [1,2])hole(m.at(0,-.26,0),p.seed,k)
+  hull(b,p.span,p.run,p.rise,l.roof,stage,false,p)
+  return
+ }
  const {w,d,floors,seed,inside,use}=p,rng=streetRandom(seed)
  const fh=2.83+.44*rng(),first=inside?.ceiling??fh+.39,base=min(-.12,(p.base??p.y)-p.y-.08)
  const h=first+(floors-1)*fh+.39,col=[0x657777,0x7d8179,0x58686a,grey][seed%4]

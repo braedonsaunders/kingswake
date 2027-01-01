@@ -24,9 +24,9 @@ const westArmFerry={
   {id:'freight-cart',type:'cart',x:-9.5,z:-1.5,a:.15},
   {id:'yard-hitch',type:'hitch',x:-13.0,z:4.8,a:.35},
   {id:'yard-woodpile',type:'woodpile',x:-14.0,z:-10.2,a:.25},
-  {id:'repair-sawhorse',type:'sawhorse',x:-6.5,z:-17.2,a:.4},
+  {id:'repair-ropewalk',type:'ropewalk',x:-6.5,z:-17.2,a:.4},
   {id:'landing-canoe',type:'canoe',x:2.2,z:-12.8,a:1.35},
-  {id:'landing-pump',type:'pump',x:-8.8,z:4.6,a:0},
+  {id:'landing-hemp',type:'hemp',x:-8.8,z:4.6,a:0},
   {id:'tea-lantern',type:'lantern',x:-5.8,z:5.8,a:0},
   {id:'store-lantern',type:'lantern',x:-10.8,z:1.2,a:0}
  ],
@@ -101,7 +101,7 @@ const westArmFerry={
    }},
   {id:'eero',name:'Eero Koskinen',sex:'m',age:41,craft:'winch & cable smith',
    looks:'heavy canvas greasing apron, rolled flannel sleeves, iron wrench tucked in belt, calm Nordic eyes',temper:'steady',
-   day:[[6,'boathouse','saws spare oak planks'],[9,[9.4,-2.4],'hammers tight the West Winch bolts'],[14,'repair-sawhorse','saws fresh drop-ramp timbers'],[18,'ferry-cabin','stirs his tallow kettle']],
+   day:[[6,'boathouse','saws spare oak planks'],[9,[9.4,-2.4],'hammers tight the West Winch bolts'],[14,'repair-ropewalk','saws fresh drop-ramp timbers'],[18,'ferry-cabin','stirs his tallow kettle']],
    lines:{
     hello:[
      'Ninety-five metres of braided crucible-steel wire stretched tight between two timber A-frames, and not a single kink in six summers.',
@@ -300,7 +300,7 @@ const bigCut={
   {id:'barrels',type:'barrels',x:-14,z:1,a:.1},
   {id:'post',type:'hitch',x:16,z:1,a:0},
   {id:'sledge',type:'sledge',x:-16,z:-6,a:1.2},
-  {id:'stones',type:'stones',x:9,z:13,a:0,custom:'drill-face'}
+  {id:'stones',type:'stones',x:9,z:10.7,a:2.85,custom:'drill-face'}
  ],
  paths:[[0,0,0,16,1.6],[0,0,16,0,1.2]],
  beasts:[],

@@ -61,7 +61,7 @@ export function ashes(m,b,p,kit){
   const [x,y,z]=m.point(-w*.23,.1,d*.21)
   kit.chimneys.push({x,y,z,r:.21+r*.22,stoked:true})
  }
- if(b.id==='longhouse'){
+ if(b.id==='longhouse'&&r<.8){
   for(const f of sides){
    const z=f*d*.41
    for(const s of sides){

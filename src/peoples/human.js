@@ -144,6 +144,7 @@ function frame(m,w,h,n,form,stage,front){
 
 export function house(b,p,l,stage){
  if(p.croft){
+  for(const m of p.windows)for(const k of [1,2])opening(m,.65,.72,false,false,p.seed%3===1,weathered,k,true)
   const {span,run,rise,seed,col}=p
   roof(b,span,run,rise,col,seed,stage,{thatch:true,wall:p.wood,cells:p})
   return
