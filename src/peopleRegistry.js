@@ -76,7 +76,7 @@ export function makePeople(g,{send,note}={}){
  function business(p){
   const v=p.population?.person?.visit
   if(v)return {text:'Talk to '+p.name,priority:1.25,open:()=>{
-   const talk={name:p.name,exact:true,nodes:{first:{text:reading(v),choices:[],end:true}}}
+   const talk={name:p.name,title:'Traveller',exact:true,nodes:{first:{text:reading(v),choices:[],end:true}}}
    return g.converse({id:'road'},{id:'rook',talk},'first')
   }}
   if(p.contact){

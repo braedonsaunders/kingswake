@@ -81,7 +81,7 @@ export function traveller(g,atlas,q,reach){
  if(!stop)return []
  const {at,visit}=stop
  g.roadGuest={reader:g.p.id,key:'road.rook',id:'rook',name:wizard,role:'traveller',as:'elder',age:79,
-  seed:1743,detail:2,saved:true,friend:true,visit,at:{...at,clip:'gaze'},
-  hat:{name:'felt',tint:0x34453e},dye:{face:'m26',wear:['robe','boots'],top:0x344d4b,second:0x9e703e,bottom:0x302b28,hair:0xd4d0c2}}
+  seed:1743,detail:2,saved:true,visit,at:{...at,clip:'gaze'},
+  hat:{name:'felt',tint:0x34453e},dye:{face:'m27',wear:['robe','boots'],top:0x344d4b,second:0x9e703e,bottom:0x302b28,hair:0xd4d0c2}}
  return [g.roadGuest]
 }

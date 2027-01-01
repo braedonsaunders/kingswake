@@ -176,3 +176,22 @@ test('Rook follows seven pages, waits until out of sight and leaves only the rea
  const loaded=new World(JSON.parse(JSON.stringify(lake.save())))
  assert.deepEqual(loaded.add('reed','Reed').rook,visits.map(v=>v.place))
 })
+
+import {makePeople} from '../src/peopleRegistry.js'
+
+test('the travelling stranger has a title and a story, with no crew equipment to manage',()=>{
+ const p={id:1,hp:100,jobs:{done:{[line]:{b:[0]}}}}
+ const q={...roadside(atlas,visits[0]),yaw:0}
+ q.z+=1.7
+ let mark
+ const g={p,walker:q,w:world.w,mode:'play',clock:5,converse(s,m){mark=m}}
+ const [person]=traveller(g,atlas,q,80)
+ const hand={shown:true,greet(){}},one={person,key:person.key,hand,cast:{id:'road'},...person.at}
+ g.population={live:new Map([[person.key,one]]),hold(){}}
+ const offer=makePeople(g).offer(q)
+ assert.ok(offer.text.includes(wizard))
+ assert.ok(!offer.person.friend)
+ offer.go()
+ assert.equal(mark.talk.title,'Traveller')
+ assert.match(mark.talk.nodes.first.text,/blister/)
+})
