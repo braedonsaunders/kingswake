@@ -1,4 +1,5 @@
 import {sides,oak,soot,iron} from '../portsMason.js'
+import {fittings} from './fittings.js'
 import {streetRandom} from '../../shared/streets.js'
 
 const {PI,sin,cos,min,floor,ceil,round}=Math
@@ -48,6 +49,12 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
  const point=(f,u,t,v=0)=>[f*x*(1-t)+lean*t,top(u,t)+v,u*z]
  const vent=stack&&thatch&&seed%3!==0,cx=lean+(seed%2?1:-1)*x*.29,cz=d*(rng()-.5)*.63
  if(!stage&&stack)b.flue=[cx,cz]
+ if(!stage&&thatch){
+  // Bundles folded over the ridge, laid thickest around the gable ends.
+  const spine=Array.from({length:13},(_,j)=>point(1,j/6-1,1,-.117+.044*sin(j*3)))
+  b.tube('lime',col,spine,t=>.31+.078*cos(t*PI*2)+.022*sin(t*PI*13),9)
+  for(const f of sides)b.facets('lime',col,lean,rise+off*f-.31,z*f,.31,.412,.17,8)
+ }
  for(const f of sides){
   const m=b.at(0,0,f*d/2,f<0?PI:0),r=rise+off*f
   if(!stage){
@@ -58,11 +65,11 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
     const u=f*(1-i*.5),v=u-.5*f
     const a=point(f,u,0),c=point(f,v,0),e=point(f,v,1),g=point(f,u,1)
     const U=i*z/7,V=Math.hypot(x-f*lean,rise)/3.2,S=U+z/7
-    b.face(thatch?'oak':'slate',col,a,c,e,g,.72,thatch?[0,U,0,S,V,S,V,U]:[U,0,S,0,S,V,U,V])
+    b.face(thatch?'lime':'slate',col,a,c,e,g,.72,thatch?[0,U*3.1,0,S*3.1,V*.47,S*3.1,V*.47,U*3.1]:[U,0,S,0,S,V,U,V])
     const low=point(f,u,0,-drop),end=point(f,v,0,-drop)
     b.face('oak',thatch?col:heart,low,end,c,a,.49)
     b.face('oak',soot,point(f,u,1,-drop),point(f,v,1,-drop),end,low)
-    b.beam('oak',thatch?weathered:heart,g,e,.24,.29)
+    if(!thatch)b.beam('oak',heart,g,e,.24,.29)
    }
    for(const s of sides){
     const a=point(s,f,0),c=point(s,f,1)
@@ -85,11 +92,18 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
     m.box('oak',oak,0,.01,.18,1.49,.12,.43)
    }
    if(thatch){
-    const n=ceil(z*5)
+    const n=ceil(z*10)
     for(let i=0;i<n;i++){
-     const u=f*(1-2*i/n),v=f*(1-2*(i+1)/n),a=-drop-rng()*.13
-     const tip=(u,h)=>[f*(x+.017),top(u,0)+h,u*z]
-     b.face('oak',i%4?col:0x887251,tip(u,a),tip(v,a+.03),tip(v,.01),tip(u,.01),.35)
+     const u=f*(1-2*i/n),v=u-2*f/n,c=i%7?col:0x958562
+     // Keep neighbouring handfuls joined at the bottom, then tease the
+     // top into the slope so there is no horizontal seam up the roof.
+     const section=(t,k)=>{
+      const h=drop+.033*sin(k*4.23)+.034*cos(k*1.47),l=.106+.026*sin(k*2.8)
+      const lip=(a,y)=>[f*(x+a),top(t,0)+y,t*z]
+      return [lip(-.18,-drop+.018),lip(.043,-h),lip(l,-h*.27),lip(.046,.019+.033*sin(k*1.16)),point(f,t,.06+.033*cos(k*5.3),-.038)]
+     }
+     const A=section(u,i),B=section(v,i+1),s=.89+.17*rng()
+     for(let k=0;k<4;k++)b.face('canvas',c,A[k],B[k],B[k+1],A[k+1],s*[.31,.58,.79,.68][k],[0,0,.19,0,.19,.29,0,.29])
     }
    }
   }else if(stage===2){
@@ -108,10 +122,16 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
      b.face('oak',j%4?weathered:0x81715a,p(u,0),p(v,0),p(v,.16/rows),p(u,.16/rows),.4)
     }
    }else{
-    for(let j=0;j<32;j++){
-     const u=f*(1-2*j/32),v=u-f*.061,t=.09+rng()*.14
-     const c=j%4?0x746a47:0x887855
-     b.face('oak',c,point(f,u,0,.014),point(f,v,0,.014),point(f,v,t*.63,.018),point(f,u,t,.017),.56)
+    const n=ceil(z*29)
+    for(let i=0;i<n;i++){
+     const u=f*(1-2*rng()),v=u-f*(.019+.067*rng())/z,t=.07+.5*rng()
+     const c=i%7?col:0x736a48
+     for(const a of [0,.22+.53*rng()]){
+      const k=min(1,a+t)
+      b.face('canvas',c,point(f,u,a,.024),point(f,v,a+.016,.031),point(f,v,k,.019),null,.68+.28*rng(),[0,u,0,u+.039,.14,u])
+     }
+     const y=top(u,0)-drop+.09
+     b.face('canvas',c,[f*(x+.156),y+.24,u*z],[f*(x+.166),y+.21,v*z],[f*(x+.082),y-.24*rng(),v*z+.025],null,.52,[0,0,.027,0,.027,.15])
     }
    }
    // Poles pinned through the ridge hold the bundles against a crosswind.
@@ -181,13 +201,4 @@ export function opening(b,w,h,lit,rich,shut,shade,stage,close){
  }
 }
 
-// Greased horn and a tallow candle under a peaked iron hood.
-export function candle(b,x,y,z,glow=1.82){
- const m=b.at(x,y,z)
- m.box('plain',iron,0,-.56,0,.31,.06,.31)
- m.box('fire',0xdf913d,0,-.5,0,.245,.31,.245,.39)
- m.facets('plain',iron,0,-.19,0,.267,.18,.053,4)
- for(const f of sides)for(const s of sides)m.box('plain',iron,f*.12,-.51,s*.12,.039,.36,.039)
- m.effect('wick',0,-.43,0,.05,.1)
- if(glow)m.effect('halo',0,-.31,0,glow)
-}
+export const candle=fittings('human').candle

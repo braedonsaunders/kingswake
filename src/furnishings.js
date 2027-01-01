@@ -4,6 +4,7 @@ import {wrought,worn} from './portsIronwork.js'
 import {fielded} from './portsTrades.js'
 import {plant} from './portsGreens.js'
 import {rug,on} from './prints.js'
+import {fittings} from './peoples/fittings.js'
 import {has,size} from './props.js'
 import {bough} from './foliage.js'
 
@@ -57,7 +58,7 @@ function blanket(b,x,y,z,w,d,drop,c,trim,ruck=.012){
   return [[x+(over?f*(w/2+.012+hang):s),y+(over?-over:0)+wave*(over?.2:1)+.012,z-d/2+v*d],over?[f,.15,0]:norm([-.3*cos(v*17+s*4)*ruck*20,1,-.5*cos(v*17+s*4)*ruck*20]),s*.3,v*d*.3,stripe?trim:c,(over?.72:1)*(.92+.08*sin(v*17+s*4))]
  })
 }
-function bottles(b,x,y,z,list){list.forEach(([dx,dz,s,t],i)=>goods(b,['bottle',x+dx,y,z+dz,i*1.3,s,t]))}
+function jugs(b,x,y,z,list){list.forEach(([dx,dz,s,t],i)=>goods(b,['jug',x+dx,y,z+dz,i*1.3,s,t]))}
 
 const make={
  table(b){
@@ -67,7 +68,7 @@ const make={
   b.box('oak',walnut,0,.9,-.372,1.44,.025,.05)
   for(let i=0;i<8;i++){const x=-.6+i*.11;b.tube('oak',i%2?honey:0x8d5a35,[[x,.87,-.34],[x,1.0,-.34]],t=>.013+.004*sin(t*PI),8);b.tube('brass',worn,[[x,.84,-.34],[x,.76-.02*(i%3),-.34]],t=>.006,5)}
   b.at(0,.843,0,.09).face('print',0xffffff,[-.36,0,.24],[.2,.001,.24],[.2,.001,-.22],[-.36,0,-.22],1,[...on('pilot',0,1),...on('pilot',1,1),...on('pilot',1,0),...on('pilot',0,0)])
-  goods(b,['plane',-.02,.842,.27,1.9,1],['hammer',.42,.86,.1,.6,1,null,PI/2],['saw',.46,.85,-.16,1.5,.9,null,PI/2],['candlestick',-.62,.84,.18,0,1.1],['books',.55,.27,-.02,.3,.7],['crate',-.36,.245,0,.1,.38],['coil',.12,.25,.05,0,.5])
+  goods(b,['plane',-.02,.842,.27,1.9,1],['hammer',.42,.86,.1,.6,1,null,PI/2],['saw',.46,.85,-.16,1.5,.9,null,PI/2],['candlestick',-.62,.84,.18,0,1.1],['scrolls',.55,.27,-.02,.3,.7],['crate',-.36,.245,0,.1,.38],['coil',.12,.25,.05,0,.5])
   flame(b,-.62,1.09,.18)
   // Leg vice with a wooden screw.
   moulding(b,'oak',walnut,[[-.5,.1,.41],[-.5,.85,.43]],[0,0,1],[[-.03,-.075],[.03,-.075],[.045,-.05],[.045,.05],[.03,.075],[-.03,.075]],{up:[1,0,0]})
@@ -131,16 +132,13 @@ const make={
   g.tube('brass',worn,[[-.08,.19,0],[.1,.19,0],[.11,.13,.02],[.17,.13,.02]],.01,7)
  },
  pot(b){
-  // A brick range with an iron top and copper simmering on it.
-  b.box('brick',0xb0705a,0,.0,0,.94,.7,.72);b.box('stone',granite,0,-.01,0,1,.07,.78)
-  moulding(b,'stone',lime,[[-.47,.72,.36],[.47,.72,.36],[.47,.72,-.36],[-.47,.72,-.36],[-.47,.72,.36]],i=>[[-1,0,1],[1,0,1],[1,0,-1],[-1,0,-1],[-1,0,1]][i],[[-.2,-.03],[.01,-.03],[.035,-.01],[.035,.03],[-.2,.03]],{size:4.7,ends:false})
-  b.box('brass',wrought,0,.75,0,.96,.022,.74)
-  const m=b.at(0,0,.362)
-  m.box('plain',0x090504,0,.15,.0,.42,.36,.004)
-  for(let i=0;i<9;i++){const a=PI*i/9+.02,c=PI*(i+1)/9-.02,p=(t,R,z)=>[R*cos(t),.32+R*sin(t),z];m.face('brick',i%2?0xc98468:0xa8634c,p(a,.21,.03),p(a,.29,.03),p(c,.29,.03),p(c,.21,.03));m.face('brick',0x8d5240,p(a,.29,.03),p(a,.29,-.02),p(c,.29,-.02),p(c,.29,.03),.8)}
-  for(const f of sides)m.box('brick',0xa8634c,f*.25,.08,.012,.08,.25,.036)
-  goods(m,['embers',0,.1,.05,0,.6]);m.fire(0,.14,.03,.26,.24,{n:4,sparks:false,halo:3.6})
-  b.box('stone',granite,0,.06,.38,.6,.05,.1)
+  b.box('stone',granite,0,-.01,0,1,.113,.78)
+  b.box('stone',0x463428,0,.09,-.27,.87,.62,.16)
+  for(const f of sides)b.box('stone',granite,f*.37,.103,0,.21,.61,.72)
+  for(const z of [-.27,-.135,0,.135,.27])b.box('brass',wrought,0,.71,z,.96,.065,.066)
+  for(const f of sides)b.beam('oak',walnut,[-.27,.131,.11+f*.11],[.29,.18,.11-f*.11],.084)
+  goods(b,['embers',0,.113,.128,0,.63])
+  b.fire(0,.16,.119,.42,.49,{n:4,sparks:false,halo:2.2})
   // The big copper, half full.
   lathe(b,'brass',copper,-.18,.77,-.02,[[.0001,0],[.17,.01],[.235,.06],[.255,.15],[.24,.24],[.215,.275],[.245,.3],[.25,.312],[.232,.312],[.205,.275]],28)
   lathe(b,'plain',0x9c5a22,-.18,1.02,-.02,[[.225,0],[.0001,.004]],24)
@@ -198,8 +196,8 @@ const make={
   b.tube('brass',copper,Array.from({length:15},(_,i)=>{const t=i/14;return [x+t*.66,1.52+.1*sin(PI*min(1,t*1.25))-.32*max(0,t-.35)**1.4*2,0]}),t=>.04-.024*t,12)
   goods(b,['keg',.42,.84,-.02,0,.62],['tub',.42,.84,-.02,0,.6])
   for(let i=0;i<4;i++)b.tube('brass',copper,Array.from({length:17},(_,k)=>{const a=k/16*tau;return [.42+.115*cos(a),1.09+.012*i+k*.0007,-.02+.115*sin(a)]}),.009,6)
-  bottles(b,0,.84,0,[[.06,.2,.9,0x4a7a5a],[-.02,-.22,1,0xa8642c],[.13,-.2,.8,0x3c5d86],[.6,.24,.75,0xb23c2c],[.16,.24,.6,0xd9b45a]])
-  goods(b,['books',.32,.27,0,.1,.75],['jar',-.36,.245,.02,0,.8],['jar',-.12,.245,-.05,2,.62,0xc89a6a],['bowl',-.58,.84,.22,0,.7])
+  jugs(b,0,.84,0,[[.06,.2,.9,0x4a7a5a],[-.02,-.22,1,0xa8642c],[.13,-.2,.8,0x3c5d86],[.6,.24,.75,0xb23c2c],[.16,.24,.6,0xd9b45a]])
+  goods(b,['scrolls',.32,.27,0,.1,.75],['jar',-.36,.245,.02,0,.8],['jar',-.12,.245,-.05,2,.62,0xc89a6a],['bowl',-.58,.84,.22,0,.7])
  },
  desk(b){
   // Pedestals of drawers, a sloped writing board, and the day's papers.
@@ -211,7 +209,7 @@ const make={
   slab(s,'oak',ash,[[-.27,.03,.2],[.27,.03,.2],[.27,.15,-.13],[-.27,.15,-.13]],.02)
   for(const f of sides)s.face('oak',walnut,...(f>0?[[.27,0,.2],[.27,0,-.13],[.27,.14,-.13],[.27,.02,.2]]:[[-.27,0,-.13],[-.27,0,.2],[-.27,.02,.2],[-.27,.14,-.13]]))
   s.face('print',0xffffff,[-.19,.038,.18],[.17,.038,.18],[.19,.144,-.11],[-.17,.144,-.11],1,[...on('chart',0,1),...on('chart',1,1),...on('chart',1,0),...on('chart',0,0)])
-  goods(b,['books',-.38,.972,-.25,0,.72],['books',.05,.972,-.25,0,.6,0xc9a08a],['bottle',.44,.8,.1,0,.62,0x27324c],['candlestick',.56,.8,-.05,0,1.05],['goblet',-.52,.8,.12,0,.8])
+  goods(b,['scrolls',-.38,.972,-.25,0,.72],['scrolls',.05,.972,-.25,0,.6,0xc9a08a],['jug',.44,.8,.1,0,.62,0x27324c],['candlestick',.56,.8,-.05,0,1.05],['goblet',-.52,.8,.12,0,.8])
   flame(b,.56,1.04,-.05)
   // Quill in the ink, and rolls in the pigeon holes.
   for(const f of sides)band(b,'plain',9,(i,e)=>{const t=i/9,w=(e?1:-1)*f*.018*sin(PI*min(1,t*.95+.05))*(t<.25?.1:1);return [[.44+.05*t*t+w,.93+.26*t,.1-.08*t],[0,.2,f],0,0,0xf0e8d8,.75+.25*t]})
@@ -303,11 +301,13 @@ const make={
   goods(b,['goblet',.32,1.155,-.08,0,.85],['goblet',.42,1.155,-.12,1,.85],['mug',.36,1.155,-.0,2,.9],['pitcher',-.36,.842,-.02,2.4,.95],['jug',-.1,.842,-.06,.6,.8],['vase',.4,.842,-.08,0,.8],['bowl',.14,.842,-.02,0,.85],['mug',-.36,1.475,-.03,1,.9],['mug',.0,1.475,-.03,2,.9],['jar',.33,1.475,-.02,0,.62])
  },
  books(b){
-  const [w,h,d]=has('bookshelf')?size('bookshelf'):[1.37,2.06,.58]
-  goods(b,['bookshelf',0,0,0,0,[1.28/w,1.98/h,.48/d],0xb98d66])
-  const shelf=[.075,.4,.72,1.04,1.36,1.68],tint=[0xffffff,0xc98a72,0x9fb0a0,0xc7b27a,0xa7889c]
-  for(const [j,y]of shelf.entries())for(let i=0;i<2;i++)if((i*3+j*2)%7!==3)goods(b,['books',-.29+i*.58,y,.02,0,[.94,1.02+.12*((i+j)%3)/2,1],tint[(i*2+j)%5]])
-  goods(b,['jar',.4,1.36,.05,0,.6],['candlestick',-.36,1.98,0,0,1],['bust',.3,1.96,0,-.2,.55])
+  for(const f of sides)b.box('oak',walnut,f*.601,0,0,.078,1.97,.449)
+  for(let j=0;j<=5;j++){
+   const y=.09+.378*j
+   b.box('oak',oak,0,y-.068,0,1.28,.068,.45)
+   if(j<5)goods(b,['scrolls',-.269,y,0,j*.041,.82],['ledger',.228,y,0,.16,.68,null,0,-PI/2])
+  }
+  goods(b,['candlestick',-.36,1.98,0,0,1],['bust',.3,1.96,0,-.2,.55])
  },
  rack(b){
   // Blades stand point-down in a stand of oak, hilts to the hand.
@@ -320,7 +320,7 @@ const make={
   lathe(b,'brass',wrought,0,0,0,[[.17,0],[.17,.02],[.12,.035],[.05,.06],[.03,.1],[.022,.14]],20);for(let i=0;i<3;i++){const a=i*tau/3;b.tube('brass',wrought,[[.03*cos(a),.12,.03*sin(a)],[.11*cos(a),.08,.11*sin(a)],[.17*cos(a),.012,.17*sin(a)]],.011,7)}
   b.tube('brass',wrought,[[0,.1,0],[0,.8,0],[0,1.28,0],[.02,1.4,0],[.09,1.44,0],[.14,1.39,0]].map(([x,y,z])=>[x-.02,y,z]),.0115,9)
   for(const y of[.32,.7,1.06])lathe(b,'brass',brass,-.02,y,0,[[.012,0],[.024,.012],[.012,.024]],12)
-  b.lamp(.12,1.395,0,.82,{glow:3})
+  fittings('human').candle(b,.12,1.395,0,3,.82)
  },
  candles(b){
   lathe(b,'brass',wrought,0,0,0,[[.2,0],[.2,.02],[.13,.035],[.05,.07],[.03,.12]],20)
@@ -404,19 +404,12 @@ const make={
   b.cord([[0,.56,0],[0,.34,.04],[.02,.18,.08]],.016,0xdcc08a)
  },
  telegraph(b){
-  // Brass engine-room telegraph on a tapered pedestal (The Iron Grounding trophy).
-  lathe(b,'brass',wrought,0,0,0,[[.24,0],[.24,.04],[.16,.09],[.1,.18],[.07,.55],[.06,.92],[.08,.96]],20)
-  lathe(b,'brass',brass,0,.95,0,[[.08,0],[.1,.04],[.08,.07]],16)
-  const m=b.at(0,1.12,0)
-  for(const f of sides){
-   m.round('brass',gilt,0,-.16,f*.045,.17,.012,.17,22)
-   band(m,'plain',22,(i,e)=>{const a=i/22*tau,r=e?.145:.01;return [[r*cos(a),r*sin(a),f*.058],[0,0,f],0,0,0xf0e6ce]})
-  }
-  m.round('brass',brass,0,-.17,0,.18,.09,.18,24)
-  for(const f of sides){
-   b.tube('brass',gilt,[[f*.09,1.12,0],[f*.13,1.12,0],[f*.13,1.26,.09]],.015,8)
-   b.tube('oak',walnut,[[f*.11,1.26,.09],[f*.18,1.26,.09]],.022,8)
-  }
+  // The bronze horn of the wreck on its forked rest.
+  lathe(b,'oak',walnut,0,0,0,[[.26,0],[.26,.08],[.13,.13],[.06,.72],[.113,.81]],10)
+  for(const f of sides)b.beam('oak',oak,[0,.72,0],[f*.16,1.04,0],.067)
+  b.tube('brass',brass,[[0,.84,-.22],[0,.86,-.07],[0,.93,.08],[0,1.11,.16],[0,1.23,.17]],t=>.023+.14*t*t,14)
+  b.round('brass',gilt,0,1.21,.17,.168,.04,.177,14)
+  b.round('plain',dark,0,1.25,.17,.14,.004,.14,14)
  }
 }
 export const furnish=(b,kind)=>(make[kind]||make.stool)(b)
