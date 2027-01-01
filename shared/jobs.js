@@ -269,6 +269,7 @@ export function readJob(id,book){
  if(job.order)for(const [i,st] of flat.list.entries()){
   const flag=st.ifDone
   if(flag&&(flag.end==null?book?.done?.[flag.id]:book?.done?.[flag.id]?.e===flag.end))flat.list[i]=flag.other
+  if(st.unless&&book?.done?.[st.unless.id]?.e===st.unless.end)flat.list[i]=st.unless.other
   const route=(record||done)?.routes?.[i]
   if(route&&flat.list[i][route])flat.list[i]=flat.list[i][route]
  }
@@ -476,6 +477,8 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   }
   if(step.at||step.x!=null){
    const at=stepWorldPos(job,step)
+   const pose=bySite.get(step.at)?.crawler?.(time,w)
+   if(at&&pose)Object.assign(at,movingToWorld(step.x,step.z,pose),{y:(pose.y||0)+(step.y||0)})
    return at?{...at,r:step.r||5.5,name:step.label||'Decide',kind:'choose'}:null
   }
   const home=byPlace.get(job._place)

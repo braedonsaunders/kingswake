@@ -5,6 +5,7 @@ import {registerMovingSite} from './movingSites.js'
 // the passenger coming aboard and the one at the tiller have different books.
 export const moorings=[{x:-14650,z:-1985},{x:-6500,z:-6600},{x:3200,z:-1685}]
 export const house='drifting-house'
+export const patchAway=(g,key)=>key===house+'.patch'&&(g.p?.jobs?.done?.['red.decline']?.e==='dead'||g.duellingPatch)
 const deck={B:10,L:23,heave:.43,tilt:.33}
 export function housePose(time=0,state){
  const station=moorings[state?.redBerth]||moorings[0]

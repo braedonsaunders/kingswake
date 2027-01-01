@@ -92,7 +92,7 @@ export function initCombat(game){
   game.clearTo=(a,b)=>!obstacle(game,point(a,.48),point(b,.65))
   game.combat={stances:new Map(),shots:[],cuts:[],serial:0}
 }
-function stance(game,p){
+export function stance(game,p){
   const map=game.combat.stances
   p.stamina??=100
   if(!map.has(p.id))map.set(p.id,{last:-10,guardAt:-10,ready:0,step:0,aimAt:null})

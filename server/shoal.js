@@ -1,3 +1,7 @@
+import {stance} from './combat.js'
+import {meet} from './sword.js'
+import {fogAt} from '../shared/fog.js'
+import {winterWild} from '../shared/winter.js'
 import {beside} from './together.js'
 import {flying} from '../shared/colours.js'
 import {bay,beam,sweep,rampUp,third,shade,tipped,questions,inspection,lee,nightBoat,pause,sight,turning} from '../shared/shoal.js'
@@ -38,7 +42,7 @@ function wet(world,p){
  }
 }
 export function dropLine(world,p,id){
- if(id==='shoal.supper')wet(world,p)
+ if(id==='shoal.supper'&&p.travel?.rung?.id===bay||id==='red.captain'&&p.travel?.rung?.id===id)wet(world,p)
  const r=p.jobs?.open?.[id]
  if(r?.shutter){
   if(r.shutter===p.ship.id)delete p.ship.unlit
@@ -176,6 +180,92 @@ export function workTrick(world,p,entry,target){
   const punt=q.row&&w.province.skiffs?.[q.row]
   const rowing=punt&&!punt.tied&&q.seat===0
   switch(k){
+   case 'lift':case 'papers':case 'shoes':
+    return hold(near&&foot&&free&&!moving&&!low,13)
+   case 'wedge':case 'thread':case 'fold':case 'clay':case 'bury':
+    return hold(near&&low&&free&&!moving,14)
+   case 'annis':return near&&foot&&r.played
+   case 'burn':case 'resin':return hold(near&&foot&&!moving&&!dark,17)
+   case 'smear':return hold(near&&low===2&&!moving,12)
+   case 'knock':case 'dim':case 'rinse':
+    return hold(near&&low&&!moving&&dark&&(k==='rinse'?pause(t):turning(t)),12)
+   case 'picket':{
+    const safe=watch(d<10&&(!dark||moving&&turning(t)),'They hear you! Stop while he looks this way.')
+    return hold(near&&safe&&!moving&&turning(t)&&(step.frozen?foot||q.ride:rowing),9)
+   }
+   case 'duel':case 'bind':{
+    if(!near||!foot||p.tool!=='sword'){delete c.beat;return false}
+    const beat=Math.floor(t/3)
+    if(c.beat==null)c.beat=beat
+    if(c.beat===beat)return false
+    c.beat=beat
+    // Neither man is a damage target. Use the same stance and stamina
+    // as a shore duel. Even losing the exchange leaves both alive.
+    const met=meet(p,stance(world.marches,p),t,'cut',1)
+    if(met==='parry'||met==='block'){
+     r.guards=(r.guards||0)+1;p.jobs.rev++
+     tell(r.guards===1?'Steel on steel. Once more.':'You have his blade.','wood')
+     return r.guards>=2
+    }
+    c.hits=(c.hits||0)+1
+    if(c.hits===3&&k==='duel'){
+     ;(r.routes??={})[r.s+1]='yielded'
+     tell('He takes your sword. Both of you are safe.')
+     return true
+    }
+    tell('His point touches your coat. Guard the cut.','wood')
+    return false
+   }
+   case 'teeth':{
+    const help=p.jobs.done['red.decline']?.e==='refuse'
+    return hold(near&&low&&!moving&&pause(t),help?6:16)
+   }
+   case 'oar':{
+    const fog=fogAt(t,q.x,q.z).inside>.22
+    return hold(near&&dark&&fog&&(step.frozen?low:rowing||q.swim),10)
+   }
+   case 'pennant':{
+    const safe=watch(d<6&&(!dark||turning(t)&&moving),'He turns with the oar. Stay still.')
+    return hold(near&&safe&&(step.frozen?low===2:q.swim&&q.depth>.55),12)
+   }
+   case 'well':
+    if(!step.frozen)return hold(near&&q.swim&&q.depth>=1,9)
+    if(hold(near&&low&&!moving,18)){
+     const {x,z}=target
+     if(!winterWild(world.atlas,w.province,x,z,2))return tell('The ice is protected here. Come back at thaw.')
+     ;(w.province.breathing??=[]).push({x,z,until:t+180,ember:true})
+     tell('Ice through! Dive at the float.','wood')
+     c.work=0
+    }
+    return false
+   case 'flap':return hold(near&&foot,5)
+   case 'inspect':return hold(near&&foot&&dark&&!low&&!moving,18)
+   case 'muster':case 'ports':return hold(near&&p.travel&&!dark&&!moving,12)
+   case 'tally':return hold(near&&low&&!moving,16)
+   case 'sock':return hold(near&&(step.frozen?low:q.swim),24)
+   case 'founder':return hold(near&&p.travel,32)
+   case 'seam':case 'hoops':case 'bung':case 'count':case 'warp':case 'halyard':{
+    const pulling=k==='warp'||k==='halyard'
+    const ready=pulling&&!step.frozen?rowing||q.swim:k==='bung'||k==='seam'?low===2:low
+    const moment=k==='seam'||k==='halyard'?turning(t):k==='bung'||k==='warp'?pause(t):!pause(t)
+    const safe=watch(near&&(!dark||!ready),'They hear you. Down and lights out!')
+    return hold(safe&&near&&ready&&moment&&(!moving||pulling),12)
+   }
+   case 'scuttle':{
+    if(!p.travel||!isNight(t))return false
+    if(p.jobs.done['red.rate']?.e==='rate'&&!r.short){r.short=true;p.jobs.rev++}
+    const safe=watch(d<6&&(!dark||sight(w,r,q,sweep(w,r,target))),'Stay below the rail. Wait for the beam.')
+    if(!step.frozen&&near&&q.swim&&q.depth<.35&&safe){
+     mount(q,{...target,b:{id:entry.id},e:'lee',y0:-.59,y1:2.2})
+     q.yaw=Math.PI/2;q.pitch=.21
+     world.emit({type:'expedition',only:p.id,travel:q,atYard:false,district:''})
+    }
+    if(hold(near&&safe&&(step.frozen?low===2:q.rung?.id===entry.id&&q.y>=.6),11)){
+     if(!step.frozen)wet(world,p)
+     return true
+    }
+    return false
+   }
    case 'trail':case 'heels':case 'stitch':{
     if(!p.travel||!isNight(t))return false
     const hiding=k==='stitch'?step.frozen?low:foot||q.swim:low

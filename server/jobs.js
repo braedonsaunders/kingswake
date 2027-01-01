@@ -12,6 +12,7 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {spawn} from './navy.js'
+import {recordOffence} from './reputation.js'
 import {join,leave,credit,apprentice,nextLesson} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
@@ -423,7 +424,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
   if(v>0||k==='standing')bundle[k]=v
  }
  // A second hand must have signed on and still be there at delivery.
- if(job.together&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id]&&(!job.order||path(a.jobs.open[id])===path(rec)))){
+ if(job.together&&!(job.order==='redwake'&&flat.reward?.gold===0)&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id]&&(!job.order||path(a.jobs.open[id])===path(rec)))){
   for(const [k,n] of Object.entries(job.together))bundle[k]=(bundle[k]||0)+n
  }
  payBundle(world,p,bundle)
@@ -507,7 +508,7 @@ const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
  // A passenger and the hand at the oars share a passage, never a choice.
- if(!step?.frozen&&p.travel?.row&&['stroke','lid'].includes(step?.trick)){
+ if(!step?.frozen&&p.travel?.row&&['stroke','lid','picket','oar','halyard','warp'].includes(step?.trick)){
   return beside(world,p,6).filter(o=>{
    const r=o.jobs?.open?.[id]
    return r&&o.travel?.row===p.travel.row&&r.s===rec.s&&path(r)===path(rec)
@@ -748,7 +749,7 @@ export function jobAction(world,p,a){
   const friend=beside(world,p,85).filter(o=>o.jobs?.open?.[id])[0]
   if(!friend)return fail('Stand beside somebody who is doing it.')
   // Joining a lesson lends directions, never the other hand's casts or choices.
-  if(job.order==='tidecallers')return begin(world,p,id)
+  if(job.order==='tidecallers'||job.order==='redwake'&&(friend.jobs.open[id].b?.length||id==='red.widow'))return begin(world,p,id)
   const from=friend.jobs.open[id],flat=flattenSteps(job.steps,from.b||[])
   // Rehearse the manoeuvre on your own hull, or wind your own brake.
   // A fresh hand cannot inherit another boat's seal or a running clock.
@@ -801,6 +802,11 @@ export function jobAction(world,p,a){
  const step=entry?.step
  if(!step)return
 
+ if(op==='surrender'&&id==='red.decline'&&step.trick==='duel'){
+  // Leave the bout immediately. A delayed cut cannot reopen it.
+  ;(rec.routes??={})[rec.s+1]='yielded'
+  return advance(world,p,id,book,rec,step)
+ }
  if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
  if(op==='relaunch'&&step.row&&job.order==='wakewrights'){
@@ -920,8 +926,11 @@ export function jobAction(world,p,a){
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   const opt=opts[a.choice],why=optionBlock(w,p,entry,opt)
   if(why)return fail(why)
+  if(opt.end==='dead'&&id==='red.decline'&&!(w.time-rec.confirmAt>=1.5))return fail('Take a breath. Decide again when you are sure.')
+  if(id==='red.decline'&&opt.then?.[0]?.options?.some(o=>o.end==='dead'))rec.confirmAt=w.time
   if(opt.cost)pay(p,opt.cost)
   rec.b??=[]
+  if(id==='red.pine'&&opt.end==='own')recordOffence(world,p,'salt','smuggling',24)
   rec.b.push(a.choice)
   return advance(world,p,id,book,rec,{...step,log:opt.log||opt.say||step.log})
  }
