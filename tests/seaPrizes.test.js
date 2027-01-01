@@ -9,6 +9,7 @@ import {boardTrial} from './prizeBoard.mjs'
 import {trial} from './prizeTrials.mjs'
 import {targetOf,prizeShot,rigged,seaPrizes} from '../shared/seaPrizes.js'
 import {form,hullPlan} from '../shared/hullDeck.js'
+import {lookout} from '../src/shipwright.js'
 import {mount} from '../src/prizeRig.js'
 import {fightingRail,galleryRise} from '../src/shipCarving.js'
 import {hulls,offset,boardCheck,boardable} from '../shared/navy.js'
@@ -174,6 +175,15 @@ test('A missed crossing snares only the quarry and tears the rig.',()=>{
  assert.ok(s.rig<=86)
 })
 
+test('The brig’s aft shield boards leave the horizon visible from the wheel',()=>{
+ const hull='brig',k={...hulls[hull],...form(hull)}
+ const [,eye]=lookout(k,hull)
+ for(let i=0;i<=6;i++){
+  const t=.683+(.985-.683)*i/6
+  const cap=k.sheer(t)+k.wall(t)+fightingRail({hull},k,1)+.35
+  assert.ok(eye-cap>.3)
+ }
+})
 test('Both prize mounts clear the gunwale and fighting castles on every hull',()=>{
  for(const [hull,h] of Object.entries(hulls)){
   const s={hull},k={...h,...form(hull)}

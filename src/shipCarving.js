@@ -61,9 +61,12 @@ export function galleryRise(hull,t){
  if(hull!=='longbarge'&&hull!=='crown')return 0
  return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
 }
+// The brig carries her aft shield boards outboard of the planks,
+// leaving the crenels just above the rail and below the helmsman's eye.
+const apron=(s,end)=>s.hull==='brig'&&end>0?1.08:0
 export function fightingRail(s,k,end){
  if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
- return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)
+ return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)-apron(s,end)
 }
 export function rails(b,s,k){
  const {half,width,sheer,wall,gang}=k,id=s.fit.paint,[,paint,trim]=liveries[id]
@@ -94,8 +97,8 @@ export function rails(b,s,k){
   if(!fightingRail(s,k,1))continue
   for(const end of sides){
    const n=end<0?5:6,start=end<0?.714:.683
-   const h=fightingRail(s,k,end)
-   const p=(i,y,u=.32)=>sideAt(e,end*(start+(.985-start)*i/n),y,u)
+   const drop=apron(s,end),h=fightingRail(s,k,end)+drop
+   const p=(i,y,u=.32)=>sideAt(e,end*(start+(.985-start)*i/n),y-drop,u)
    for(let i=0;i<=n;i++){
     const a=p(i,-.08),c=p(i,h+.035)
     b.beam('oak',tar,p(i,-.81,-.02),a,.158,.14)
