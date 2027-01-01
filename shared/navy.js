@@ -333,7 +333,13 @@ export function portX(h,z){
  const t=z*2/h.L,c=h.cut
  return h.B*.5*(t<0?(1-(-t)**c.bow)**c.bluff:1-c.tail*t**2.3)
 }
-export const muzzle=(h,bank,i=0)=>bank==='deck'?[h.twins?(i?.69:-.69):0,h.H+1.45,-h.L*.395-.85]:
+// The two torsion engines sit outboard, one forward, one aft.
+export function tower(h,e){
+ const z=e*.255*h.L
+ return [e*(portX(h,z)+.27),h.H+6.56,z]
+}
+export const muzzle=(h,bank,i=0)=>bank==='deck'&&h.twins?tower(h,i?1:-1):
+ bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:
  [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(h.lower>h.guns&&i>=2*h.guns?-3.28:i>=h.guns?-1.64:.68),gunAt(h,i)]
 export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
 export const traverse=bank=>bank==='deck'?pi:.62

@@ -161,7 +161,7 @@ export function machinery(h){
  return {solids,x,z,r,bore,liner,open}
 }
 // The pilot boat has a bronze collar in place of the heavy timber partners.
-export const partners=hull=>hulls[hull].steam?1.21:hull==='swift'?1.9:2.5
+export const partners=hull=>hulls[hull].steam?1.21:hull==='swift'?1.9:hull==='heron'?1.55:2.5
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
  if(h.oared||h.open||h.steam||hull==='swift')return
@@ -171,7 +171,7 @@ export function windlass(hull){
 // shared by the modeller, the watch and the boarding party.
 export const quarterStores={
  frigate:[['coop',2.34,12.07,.42,.68],['light',-2.47,12.95,.52,.81],['spars',2.21,15.77,.37,1.83]],
- crown:[['light',2.04,11.04,.52,.81],['coop',-1.99,14.16,.42,.68]],
+ crown:[['light',2.47,17.32,.52,.81],['coop',-2.71,22.36,.42,.68]],
  twodeck:[['boat',3.57,20.47,.73,2.35],['light',-3.18,16.94,.52,.81],['spars',-3.29,22.95,.37,2.22],['coop',2.19,24.16,.42,.68]],
  dreadnought:[['boat',4.86,21.11,.73,2.35],['light',-3.73,19.41,.52,.81],['light',3.21,19.41,.52,.81],['coop',-5.5,19.25,.42,.68],['spars',-4.79,26.96,.37,2.19],['spars',4.79,26.96,.37,2.19]]
 }
@@ -199,7 +199,7 @@ export function hullPlan(hull){
  // An open hold is not for walking over, and neither is a boiler.
  if(h.plant)solid[0].push(...machinery(h).solids)
  for(const q of [h.open,!h.plant&&h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
- if(!h.oared){const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
+ if(!h.oared&&!h.twins){const [,,z]=muzzle(h,'deck');solid[0].push(post(0,z+.85,.42))}
  const a=lowerDeck(hull)
  if(a)solid[0].push([a.x-.56,a.x+.56,a.z-a.run,a.z])
  const hood=companion(hull)
@@ -356,7 +356,7 @@ const lower={
  longbarge:[-.34,3.51,-9.5,9,0,-6.16,1.92],
  gunscow:[-.7,1.72,-4.9,4.8,0,.94,1.47],
  brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
- crown:[1.69,3.09,-8.3,8,-1.34,1.8,2.38],
+ crown:[1.69,3.09,-8.3,8,-1.68,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
  tug:[-.57,1.67,-5,4.9,0,-3.14,1.59],
  liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],

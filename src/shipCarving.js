@@ -1,4 +1,4 @@
-import {liveries,gunAt} from '../shared/navy.js'
+import {liveries,gunAt,tower} from '../shared/navy.js'
 import {sides,iron,tau} from './portsMason.js'
 
 const {sin,cos,abs,min,PI}=Math
@@ -191,15 +191,12 @@ export function profile(b,s,k){
    const m=b.at(0,0,-L)
    m.tube('oak',bone,[[e*1.67,.92,1.2],[e*1.91,.44,-.87],[e*2.02,.9,-2.67],[e*2.14,2.4,-3.8]],u=>.49*(1-u*u)+.02,12)
    // Two timber torsion towers, staggered fore and aft of the mast.
-   const t=e*.51,x=e*(width(t)+.27),z=L*t
+   const [x,,z]=tower(k,e)
    for(const a of sides)for(const d of sides){
     b.tube('oak',tar,[[x+d*.74-e*.65,H-.33,z+a*1.18],[x+d*.58,H+4.56,z+a*.84]],.16,8)
     b.beam('oak',paint,[x+d*.58,H+.34,z+a],[x+d*.58,H+3.31,z-a],.15)
    }
    for(let j=0;j<6;j++)b.beam('oak',j%2?tar:iron,[x-.63,H+3.15,z-1+j*.4],[x+.63,H+3.15,z-1+j*.4],.43,.28)
-   b.tube('oak',bronze,[[x,H+3.2,z-.82],[x,H+6.13,z+1.38]],.19,8)
-   b.round('plain',tar,x,H+6.21,z+1.42,.61,.42,.62,12)
-   b.round('plain',iron,x,H+6.5,z+1.42,.44,.43,.44,10)
   }
   if(k.breaker||k.airship||k.twins){
    for(let j=-12;j<12;j++){
