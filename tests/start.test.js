@@ -218,3 +218,34 @@ test('the bear and handler stay clear of the freed captive at the ice house',()=
  s.world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
  assert.ok(p.jobs.open['bell.blood'])
 })
+
+test('recruiters do not double when companions approach by different paths or return with different counts',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),id='cairn.brothers'
+ a.kin=[b.id];b.kin=[a.id]
+ for(const p of [a,b]){
+  p.jobs.open={[id]:{s:2,b:[],n:0}}
+  p.jobs.track=id
+  s.stand(p,stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id))
+ }
+ const camp=()=>s.w.province.enemies.filter(e=>e.jobSpawn?.jobId===id&&e.hp>0)
+ // One is at the far end of the hall. Both are in range of the camp.
+ b.travel.z+=97
+ tickJobs(s.world)
+ assert.equal(camp().length,4)
+ // On return one sailor has killed three, the other one.
+ for(const p of [a,b])p.travel.z+=220
+ tickJobs(s.world)
+ assert.equal(camp().length,0)
+ a.travel.z-=220;b.travel.z-=317
+ a.jobs.open[id].n=3;b.jobs.open[id].n=1
+ tickJobs(s.world)
+ assert.equal(camp().length,3)
+ for(let i=0;i<3;i++){
+  const e=camp()[0]
+  e.hp=0
+  onJobClearKill(s.world,b,e)
+  tickJobs(s.world)
+  assert.equal(camp().length,2-i)
+ }
+ for(const p of [a,b])assert.equal(p.jobs.track,'thorn.oars')
+})

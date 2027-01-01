@@ -248,8 +248,9 @@ function ensureClearSpawns(world,p,id,entry,rec){
  if(d>110)return
  const group='job:'+p.id+':'+id
  v.enemies??=[]
- // Count a nearby companion’s camp once. On departure their guards go
- // home and the next tick supplies only the ones still owed.
+ // Count the camp once even if companions enter from opposite sides.
+ // Each owner's guards already leave at 150 m. The next tick supplies
+ // only the ones still owed.
  const allies=new Map()
  const live=v.enemies.filter(e=>{
   if(e.jobSpawn?.jobId!==id||e.hp<=0)return false
@@ -257,7 +258,7 @@ function ensureClearSpawns(world,p,id,entry,rec){
   // Different choices can converge on the very same fight.
   const o=world.active.get(e.jobSpawn.owner)
   if(!o?.travel)return false
-  if(!allies.has(o))allies.set(o,distance(o.travel,p.travel)<=85&&sameCompany(world.w,p,o)&&readJob(id,o.jobs)?.step===step)
+  if(!allies.has(o))allies.set(o,sameCompany(world.w,p,o)&&readJob(id,o.jobs)?.step===step)
   return allies.get(o)
  })
  if(live.length>=need)return
