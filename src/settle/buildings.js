@@ -1,14 +1,13 @@
 import {galleyShelter} from './saltStair.js'
 import {frame} from '../../shared/settle/frame.js'
 import {buildingSpec,buildSeed,roofPitch,gableFront} from '../../shared/settle/kit.js'
-import {placesIn} from '../../shared/settle/interiors.js'
 import {builders} from '../peoples/index.js'
 import {cover} from '../peoples/roofCells.js'
 import {courses} from '../peoples/orcTimber.js'
 import {course} from '../peoples/dwarfStone.js'
 import {block} from '../peoples/gralWreck.js'
 import {fittings,cookfire} from '../peoples/fittings.js'
-import {furnish} from './rooms.js'
+import {furnishRoom} from './rooms.js'
 import {hash} from '../timbers.js'
 import {sides} from '../portsMason.js'
 import {anvil,leaf,chalk,ashes} from './remains.js'
@@ -61,6 +60,22 @@ function wall(m,p,q){
   const x=w*(hash(i,seed+q.x)-.5)
   m.face('oak',coal,[x-.21,h,.146],[x,h*(.23+.65*hash(seed,i)),.146],[x+.14,h,.146])
  }
+}
+
+// The inner frame and the exterior casement belong to the same surveyed bay.
+// Coordinates on each wall run to the right when seen from outdoors.
+function openings(b,p,parts){
+ const {w,d,h,door}=p,holes={front:[{kind:'door',at:0,w:door,y0:.08,y1:.08+(b.soup?1.89:min(2.24,h-.17))}]}
+ if(b.type==='boathouse')holes.back=[{kind:'door',at:0,w:w-.8,y0:.08,y1:h-.18}]
+ if(!p.canvas&&!p.openFront&&!b.soup&&p.ruin<.23){
+  for(const q of parts){
+   if(q.post||q.side==null||q.side===2||q.h<h||q.w<=1.52)continue
+   const name=['front','right','back','left'][q.side]
+   const at=q.x*Math.cos(q.a)-q.z*Math.sin(q.a)
+   ;(holes[name]??=[]).push({at,kind:'window',w:b.type==='store'?1.04:.76,y0:1.05,y1:min(h-.19,b.type==='chapel'?2.58:2.09)})
+  }
+ }
+ return holes
 }
 
 function threshold(m,p,b,kit){
@@ -132,7 +147,7 @@ export function croft(root,b,y,place,kit){
    for(let i=.23;i<h;i+=.31)u.box('oak',p.wood,0,i,d/2,.91,.064,.085)
   }else{
    for(let i=0;i<3;i++)u.box('oak',p.wood,0,.3-.15*i,d/2+.18+.36*i,2.2,.15,.36)
-   if(kit)for(const q of placesIn(b,sp).seats)u.put('stool',q.x,deck,q.z,q.a,1.1)
+   if(kit)furnishRoom(kit,u,b,p,{seed,place})
   }
   set.house(u.at(0,top,0,front?0:PI/2),p,l,0)
   return
@@ -142,15 +157,16 @@ export function croft(root,b,y,place,kit){
  else m.box(kit?'rock':'oak',ruin>.32?0x38302e:l.rock,0,-1.48,porch/2,w,1.45,d+porch)
  if(kit){
   const n=ceil(w/.35)
-  for(let i=0;i<n;i++)m.box('oak',ruin>.31?i%4?coal:0x433b39:p.wood,(i+.5)*w/n-w/2,-.14,porch/2,w/n-.006,.14,d+porch,.76)
+  for(let i=0;i<n;i++)m.box('oak',ruin>.31?i%4?coal:0x433b39:p.wood,(i+.5)*w/n-w/2,-.14,porch/2,w/n-.006,sp.open&&!sp.canvas&&!sp.openFront&&ruin<=.23?.126:.14,d+porch,.76)
  }
- const parts=frame(b,sp,seed)
+ const parts=frame(b,sp,seed),stack=parts.find(q=>q.stack)
+ p.stone=l.rock
  if(b.type==='hull')return galleyShelter(m,b,p,parts)
  for(const q of parts){
   const a=m.at(q.x,0,q.z,q.a)
   if(q.stack){
-   const hearth=kit&&!ruin&&sp.open?1.6:0
-   if(hearth)cookfire(a,hearth,.94,l.rock)
+   const hearth=kit&&sp.open&&ruin<.4?(b.soup?1.6:h):0
+   if(b.soup&&hearth)cookfire(a,hearth,.94,l.rock)
    a.facets(kit?'rock':'oak',ruin>.25?0x524747:l.rock,0,hearth,0,.56,q.h-hearth,.39,7)
    if(!kit)continue
    for(let i=hearth/.36;i<q.h/.36;i++){
@@ -192,5 +208,9 @@ export function croft(root,b,y,place,kit){
  if(!kit)return
  threshold(m.at(0,0,d/2),p,b,kit)
  if(ruin)ashes(m,b,p,kit)
- if(sp.open&&ruin<.4)furnish(m,b,p)
+ if(sp.open&&ruin<.4){
+  const wallStyle=p.race==='orc'?'log':p.race==='dwarf'?'brick':'plaster'
+  furnishRoom(kit,m.at(0,-.08,0),b,p,{seed,place,frontGable:front,ridge:p.rise,
+   holes:openings(b,p,parts),hearth:stack,look:{wallStyle,trim:fittings(p.race).rim}})
+ }
 }
