@@ -682,3 +682,9 @@ export function canMeetAction(m,pos,t,isShip=false,playerId=0){
  if(m.kind==='hat'&&m.state==='owner')reach=isShip?(def.ownerShipReach||def.ownerReach):def.ownerReach
  return hypot(pos.x-at.x,pos.z-at.z)<=reach
 }
+
+// The encounter stays with the fighter, so a change of watch cannot leave
+// a second prompt on the same boat.
+export function overhead(w,id){
+ return w.province?.enemies?.find(e=>e.hp>0&&!e.index&&e.shadow&&e.shadow.who===id&&e.shadow.phase!=='leave')
+}

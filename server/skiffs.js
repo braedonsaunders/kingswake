@@ -1,3 +1,4 @@
+import {overhead} from '../shared/waterMeetings.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSiteCraftAt,syncMovingSiteRide} from '../shared/movingSites.js'
 import {bearingIce} from '../shared/ice.js'
@@ -97,6 +98,12 @@ export function skiffAction(world,p,a){
  }
 }
 // The oarsman says where she is, and no faster than two arms could do it.
+function oars(world,p,a){
+ if(overhead(world.w,p.id)&&(a.tool==='sword'||a.tool==='bow')&&holdTool(p,a.tool)){
+  p.guard=p.tool==='sword'&&a.guard===true
+  p.aim=p.tool==='bow'&&a.aim===true
+ }else holdTool(p,'hands')
+}
 function move(world,p,a){
  const q=p.travel,s=skiffs(world)[q.row],now=world.w.time
  if(!s)return
@@ -110,6 +117,7 @@ function move(world,p,a){
  const arm=v=>Number.isFinite(v)?Math.round(Math.max(-1,Math.min(1,v))*10)/10:0
  Object.assign(s,{x:tidy(x),z:tidy(z),yaw:tidy(Math.atan2(Math.sin(yaw),Math.cos(yaw))),v:Number.isFinite(a.v)?Math.round(Math.max(-4,Math.min(top,a.v))*10)/10:0,l:arm(a.l),r:arm(a.r),at:now})
  const k=q.steps||0;sit(world,p,q.row,s,0)
+ oars(world,p,a)
  Object.assign(q,{yaw:a.look,pitch:Math.max(-1.45,Math.min(1.45,a.pitch)),steps:k})
  q.out=(q.out||0)+d;p.district=townAt(world.atlas,q.x,q.z)?.port.id||''
  if(d>0)p.rowed=Math.round(((p.rowed||0)+d)*10)/10
@@ -117,7 +125,7 @@ function move(world,p,a){
 // A guest looks about, holds what they like, and goes where the boat goes.
 export function rideSkiff(world,p,a){
  const q=p.travel,s=skiffs(world)[q.row];if(!s)return leaveSkiff(p)
- if(q.seat){holdTool(p,a.tool);p.aim=a.aim===true&&p.tool==='bow';sit(world,p,q.row,s,q.seat);p.aim=a.aim===true&&p.tool==='bow'}else holdTool(p,'hands')
+ if(q.seat){holdTool(p,a.tool);p.aim=a.aim===true&&p.tool==='bow';sit(world,p,q.row,s,q.seat);p.aim=a.aim===true&&p.tool==='bow'}else oars(world,p,a)
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
 }
 export function tickSkiffs(world){

@@ -1,3 +1,4 @@
+import {tickShadows,shadow,tribute} from './skyWatch.js'
 import {absent} from '../shared/citizens.js'
 import {oddities,kettleAt} from '../shared/lakeOddities.js'
 import {around,boatById,whereAt} from '../shared/traffic.js'
@@ -645,6 +646,7 @@ function passingSight(world,st,boat,t){
 }
 
 export function tickWaterMeetings(world){
+ tickShadows(world)
  const st=ensure(world),t=world.w.time
  // Fast check every tick ONLY when an active stateful meeting is live.
  if(st.live.size){
@@ -774,6 +776,10 @@ export function tickWaterMeetings(world){
   if(hasNearMeeting)continue
 
   rec.quiet+=dt
+  if(rec.quiet>=5&&t>=rec.coolUntil&&groupVessels.some(v=>shadow(world,v))){
+   rec.coolUntil=t+COOL_MAX;rec.quiet=0
+   continue
+  }
   if(rec.quiet<QUIET_SECONDS||t<rec.coolUntil){
    if(rec.quiet>=20&&max(QUIET_SECONDS-rec.quiet,rec.coolUntil-t)>35)passingSight(world,st,groupVessels[0],t)
    continue
@@ -842,6 +848,7 @@ export function tickWaterMeetings(world){
 
 export function meetingAction(world,p,a){
  if(!p||p.hp<=0||p.down||typeof a?.id!=='string')return
+ if(a.id.startsWith('sky.'))return tribute(world,p,a.id)
  const st=world.waterMeetings
  if(!st)return
  const m=st.live.get(a.id)

@@ -504,7 +504,7 @@ function combatHUD(game,scene) {
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<(animalSpec(e.kind)?.hp||0))).filter(e=>distance(e,p)<(e.danger||e.den?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
-    const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.balloons?.riding&&!game.scope?.on
+    const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&(!game.walker?.row||game.skiffs?.armed())&&!game.balloons?.riding&&!game.scope?.on
     const blood=p.blood&&(p.untilBlood>t||p.breath<100||t-p.gifts[p.blood].at<3.2)
     const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
     canvas.hidden=!shown
