@@ -299,9 +299,12 @@ function battleEffects(scene,g,marks){
  // The tip touches first. Water spreads across the spar on both
  // sides and the last of the froth settles in the hollow it leaves.
  function fallenSpar(m,h,mark){
+  // A foundering hull gets a mast fall time even if she only carries oars.
+  const mast=spars(m.hull)[0]
+  if(!mast)return
   if(mark.crash!==m.mastAt){mark.crash=m.mastAt;mark.wet=0}
   const age=g.w.time-m.mastAt,side=m.mastSide||(m.id%2?1:-1)
-  const {z,height}=spars(m.hull)[0],c=cos(m.yaw),s=sin(m.yaw)
+  const {z,height}=mast,c=cos(m.yaw),s=sin(m.yaw)
   const n=clamp(Math.ceil(height*.5),6,20)
   while(mark.wet<n){
    const i=mark.wet,u=1-(i+.5)/n
