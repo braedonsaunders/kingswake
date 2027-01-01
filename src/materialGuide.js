@@ -3,12 +3,11 @@ import {role,wares,news} from '../shared/market.js'
 import {suppliesAt,cargoNames} from '../shared/goods.js'
 import {tech,learned} from '../shared/workshop.js'
 import {usesOf,sourcesOf} from '../shared/craftGuide.js'
-import {planeParts} from '../shared/planeCraft.js'
 import {survey} from './resourceChart.js'
 import {icon} from './icons.js'
 import './materialGuide.css'
 
-const label=k=>wares[k]?.name||planeParts[k]?.name||cargoNames[k]||k
+const label=k=>wares[k]?.name||cargoNames[k]||k
 const picture=k=>`<img src="/art/gear/${k}.webp" loading="lazy" alt="">`
 const grade=['','Fine ','Masterwork ']
 export const guided=k=>usesOf(k).length||sourcesOf(k).length
@@ -41,7 +40,7 @@ export function materialGuide(g,k){
  const items=usesOf(k)
  // Make the end product visible when a raw material first needs refining.
  const next=items.length===1&&items[0].key
- return `<section class="mg"><header>${icon(k)}<div><h3>${label(k)} · ${have[k]||0} available</h3><p>${wares[k]?.from||planeParts[k]?.from||''}</p></div>${button('return','Back')}</header>
+ return `<section class="mg"><header>${icon(k)}<div><h3>${label(k)} · ${have[k]||0} available</h3><p>${wares[k]?.from||''}</p></div>${button('return','Back')}</header>
  <div class="mg-scroll"><div class="mg-trade"><div>${sells?`<p><b>Suppliers</b> ${sells}</p>`:''}${buys?`<p><b>In demand</b> ${buys}</p>`:''}
  ${today?`<p><b>Today</b> ${ports.find(t=>t.id===today.id).name} ${today===short?'pays 50% more':'sells for 20% less'}</p>`:''}</div>${site?button('map/'+site.key,'Show '+site.siteName+' on map'):''}</div>
  ${rows('How to make it',sourcesOf(k))}${rows('What it makes',items)}${next?rows('Then with '+label(next).toLowerCase(),usesOf(next)):''}</div></section>`

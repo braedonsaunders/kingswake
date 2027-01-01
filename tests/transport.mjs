@@ -5,7 +5,6 @@ const open={x:-22005.4,z:-889.6,yaw:.461,side:1}
 import {ahead,machines,vehicle,wrap} from '../shared/transport.js'
 import assert from 'node:assert/strict'
 for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
- if(kind==='plane')continue
  const q=open
  const {x,z}=ahead(q,0,-q.side*1.7)
  const v=await voyage('transport',({w,p,ashore,world})=>{

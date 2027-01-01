@@ -13,7 +13,7 @@ export const parts=8
 export const afloat=sites.filter(s=>s.drift)
 // The arch that crawls along its chain is climbed while it moves, in
 // tests/chainStrider.test.js.
-export const share=k=>sites.filter(s=>!s.drift&&!s.crawler).filter((_,i)=>i%parts===k-1)
+export const share=k=>sites.filter(s=>!s.drift).filter((_,i)=>i%parts===k-1)
 export function walks(k){
  const atlas=loadAtlas(),w=new World(null,()=>{}),v=w.w.province
  // A step has to be shorter than anything is thick, or the walk goes straight

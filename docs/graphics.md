@@ -272,7 +272,7 @@ The colour score is the mean Euclidean distance in OKLab multiplied by 100. The 
 | stars | 0.00000 | 0.00000 | 1.00000 |
 | waves | 0.00000 | 0.00000 | 1.00000 |
 
-For the one-minute checks on foot, on horseback and in the air, use the optional horse route on the same road as the car. It leaves the eight standard trips unchanged.
+For the one-minute checks on foot, on horseback and in the air, use the optional horse route on the same road as the buggy. It leaves the eight standard trips unchanged.
 
 ```sh
 NATIVE=1 CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json node tools/frames.mjs

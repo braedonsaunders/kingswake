@@ -27,12 +27,12 @@ export function hitPerson(scene,m,now,traffic){
  const seen=find(scene,m.enemy)
  if(!seen)return
  const {live,person,matrix}=seen,hit={...m.wound,at:0}
- const car=traffic?.find(v=>v.id===m.enemy||'road.'+v.id===live?.populationKey)
- const speed=car?.v||0
+ const wagon=traffic?.find(v=>v.id===m.enemy||'road.'+v.id===live?.populationKey)
+ const speed=wagon?.v||0
  let book=hits.get(scene)
  if(!book)hits.set(scene,book=new Map())
  book.set(m.enemy,{at:now,last:now,live,hit,x:matrix.elements[12],z:matrix.elements[14],
-  vx:speed*Math.sin(car?.yaw||0),vz:-speed*Math.cos(car?.yaw||0)})
+  vx:speed*Math.sin(wagon?.yaw||0),vz:-speed*Math.cos(wagon?.yaw||0)})
  if(person)person.shot={...hit,time:now}
 }
 

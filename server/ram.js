@@ -3,7 +3,7 @@
 // that a person under a wheel is hurt by the same rules as a person before a gun.
 import {heft} from '../shared/fling.js'
 const {abs,ceil,hypot,max,min}=Math
-const top={car:29,horse:16,buggy:13,carriage:12}
+const top={wagon:29,horse:16,buggy:13,carriage:12}
 export function rolled(world,p,v,was){
  const speed=min(abs(v.v),top[v.kind]||0);if(!heft[v.kind]||speed<2.6)return
  const book=world.rams??=new Map();let r=book.get(v.id)

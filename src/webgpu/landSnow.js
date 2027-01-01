@@ -148,14 +148,14 @@ export function trail(){
   if(d<.075)return
   const walk=kind==='walk',horse=kind==='horse',yaw=q.yaw??prev.yaw
   if(!horse&&!walk){
-   const half=kind==='car'?.82:kind==='plane'?1.16:.72
+   const half=kind==='wagon'?.82:.72
    for(const side of [-half,half]){
     const a=prev.x+side*Math.cos(prev.yaw),b=prev.z+side*Math.sin(prev.yaw)
     const u=x+side*Math.cos(yaw)-a,v=z+side*Math.sin(yaw)-b,h=Math.hypot(u,v)
     const count=Math.ceil(h/.32)
     for(let i=0;i<count;i++){
      const t=(i+.5)/count
-     press(a+u*t,b+v*t,u/h,-v/h,kind==='car'?.108:.085,h/(2*count)+.028,true)
+     press(a+u*t,b+v*t,u/h,-v/h,kind==='wagon'?.108:.085,h/(2*count)+.028,true)
     }
    }
   }

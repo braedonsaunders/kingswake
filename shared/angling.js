@@ -15,7 +15,7 @@ export const rank=xp=>ranks.findLastIndex(r=>xp>=r.xp)
 export const lureSkill=b=>Math.max(b.xp,b.spoon?12:0)
 export const lures=[
  {name:'Earthworm',hint:'Perch, sunfish & bullhead',xp:0,action:'Lift the worm',sink:.31},
- {name:'Tin minnow',hint:'Bass & pickerel',xp:0,action:'Twitch the minnow',sink:.13},
+ {name:'Silvered minnow',hint:'Bass & pickerel',xp:0,action:'Twitch the minnow',sink:.13},
  {name:'Copper spoon',hint:'Pike & muskie',xp:12,action:'Flash the spoon',sink:.21},
  {name:'Glow jig',hint:'Deep & night fish',xp:36,action:'Bounce the jig',sink:.46}
 ]

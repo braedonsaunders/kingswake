@@ -22,7 +22,7 @@ function lake(){
  p.shipless=false;p.travel={...floe};p.district=''
  return {world,w,p,chart:world.atlas,land:w.province}
 }
-const mounts=['car','horse','buggy','carriage']
+const mounts=['wagon','horse','buggy','carriage']
 test('all four road vehicles cross deep frozen water, stop short of open channels and back away',()=>{
  for(const kind of mounts){
   const {world,p,chart,land}=lake()
@@ -46,9 +46,9 @@ test('all four road vehicles cross deep frozen water, stop short of open channel
   assert(v.z<z-4&&v.onIce&&Math.abs(v.y-iceHeight)<.04,kind)
  }
 })
-test('the roadster can drive off the bank beside Bear Landing and back up on dry ground',()=>{
+test('the wagon can drive off the bank beside Bear Landing and back up on dry ground',()=>{
  const {world,p,chart,land}=lake(),x=-19625.9693,z=-765.4011
- const v=land.vehicles[40]=vehicle(40,'car',p.id,{x,z,y:chart.height(x,z),yaw:Math.PI})
+ const v=land.vehicles[40]=vehicle(40,'wagon',p.id,{x,z,y:chart.height(x,z),yaw:Math.PI})
  p.travel=travelSeat(v)
  const me=driver(world,p).go({go:1},51)
  assert(v.z>z+25&&v.onIce&&Math.abs(v.y-iceHeight)<.04)
@@ -68,34 +68,9 @@ test('a driver is warned of a weak surface before reaching open water',()=>{
   assert.equal(iceWarning(chart,v),'')
  }
 })
-test('a floatplane lands, parks, is serviced from ice, takes off again and skims open leads',()=>{
- const {world,p,chart,land}=lake()
- const v=land.vehicles[150]=vehicle(150,'plane',p.id,floe)
- Object.assign(v,{z:floe.z-63,v:21,y:3,vy:-1,air:true})
- p.travel=travelSeat(v)
- const me=driver(world,p)
- for(let i=0;i<70&&v.air;i++)me.go({go:-1,climb:-.2})
- assert(!v.air&&v.onIce&&v.v>7&&Math.abs(v.y-iceHeight)<.02&&v.hp===100,JSON.stringify(v))
- for(let i=0;i<120&&v.v>1;i++)me.go({go:-1,brake:true})
- const act=(op,data)=>world.action(p,{type:'transport',op,...data})
- act('stop');assert(!p.travel.swim&&!p.travel.ride&&p.travel.y===iceHeight)
- act('take',{id:v.id});assert.equal(p.travel.ride,v.id)
- p.goods.wood=1;v.fuel=100;act('service');assert.equal(v.fuel,250)
- act('stop');assert(!p.travel.swim&&!p.travel.ride&&p.travel.y===iceHeight)
- act('take',{id:v.id})
- me.again().go({go:1,climb:1},65)
- assert(v.air&&!v.onIce&&v.y>4&&v.hp===100,JSON.stringify(v))
- let lead=floe.z
- while(lead<2740&&(bearingIce(chart,floe.x,lead)||bearingIce(chart,floe.x,lead+20)))lead++
- assert(lead<2740)
- Object.assign(v,{...floe,z:lead+2,air:false,v:7,vy:0,pitch:0,onIce:true})
- me.again().go({go:.5},20)
- assert.equal(me.back,null)
- assert(!bearingIce(chart,v.x,v.z)&&Math.abs(v.y)<.2);assert(!v.onIce&&!v.air&&v.hp===100)
-})
-test('thaw takes a moving car and its driver ashore together',()=>{
+test('thaw takes a moving wagon and its driver ashore together',()=>{
  const {world,w,p,chart,land}=lake()
- const v=land.vehicles[41]=vehicle(41,'car',p.id,floe)
+ const v=land.vehicles[41]=vehicle(41,'wagon',p.id,floe)
  p.travel=travelSeat(v)
  const me=driver(world,p).go({go:1},30)
  assert(v.onIce&&v.v>1&&!me.back)
@@ -104,19 +79,18 @@ test('thaw takes a moving car and its driver ashore together',()=>{
  assert(!v.onIce&&!chart.water(v.x,v.z)&&v.v===0)
  assert.deepEqual(p.travel,travelSeat(v))
 })
-test('an unattended fleet survives thaw across a restart, and the floatplane stays afloat at the same place',()=>{
+test('an unattended fleet survives thaw across a restart',()=>{
  const {world,p,land}=lake()
- for(const [i,kind] of [...mounts,'plane'].entries())land.vehicles[i+1]=vehicle(i+1,kind,p.id,{...floe,x:floe.x+i*8})
+ for(const [i,kind] of mounts.entries())land.vehicles[i+1]=vehicle(i+1,kind,p.id,{...floe,x:floe.x+i*8})
  world.w.time++;checkIce(world);world.remove(p)
  const saved=JSON.parse(JSON.stringify(world.save()))
  saved.w.yearStart=yearStartFor(saved.w.time,6,1)
  const next=new World(saved),all=Object.values(next.w.province.vehicles)
  for(const v of all)for(const u of all)if(v!==u)assert(Math.hypot(v.x-u.x,v.z-u.z)>5)
- assert.equal(all.length,5)
+ assert.equal(all.length,mounts.length)
  for(const v of all){
   assert.equal(v.owner,p.id);assert(!v.onIce)
-  if(v.kind==='plane')assert(v.y===0&&v.z===floe.z&&v.hp===100)
-  else assert(!next.atlas.water(v.x,v.z)&&v.y>0,JSON.stringify(v))
+  assert(!next.atlas.water(v.x,v.z)&&v.y>0,JSON.stringify(v))
  }
 })
 test('the fishing hole is over water and holds the line through the bite, never during thaw',()=>{
@@ -157,28 +131,28 @@ test('winter farm work, wildlife, fishing boats and warm clothes follow the same
 test('snow tracks share one bounded batch, split across teleports and fade after the driver stops',async()=>{
  const {snowTracks}=await import('../src/snowTracks.js')
  const {Scene,Group}=await import('three')
- const scene=new Scene(),tracks=snowTracks(scene),horse={root:new Group(),yaw:0},car={root:new Group(),yaw:0}
+ const scene=new Scene(),tracks=snowTracks(scene),horse={root:new Group(),yaw:0},wagon={root:new Group(),yaw:0}
  const batch=scene.getObjectByName('Tracks in snow')
  function sample(t){
   tracks.pass(horse,{kind:'horse',v:7},t)
-  tracks.pass(car,{kind:'car',v:12},t)
+  tracks.pass(wagon,{kind:'wagon',v:12},t)
   tracks.finish(t)
  }
  sample(0)
  horse.root.position.z=-2
- car.root.position.z=-1
+ wagon.root.position.z=-1
  sample(.1)
  assert(batch.visible&&batch.count>=5)
  const mark=batch.geometry.getAttribute('mark')
  assert(mark.isInstancedBufferAttribute&&mark.itemSize===3)
  assert([...mark.array].some((n,i)=>i%3===1&&n===1))
  const count=batch.count
- car.root.position.z-=1000
+ wagon.root.position.z-=1000
  sample(.2)
  assert.equal(batch.count,count)
  for(let k=1;k<=500;k++){
   horse.root.position.z-=.48
-  car.root.position.z-=.7
+  wagon.root.position.z-=.7
   sample(.2+k/20)
  }
  assert.equal(scene.children.length,1)

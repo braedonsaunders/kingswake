@@ -469,7 +469,7 @@ const qcBarks={
   bump:['[angry, thick Québécois accent] Hey! Ciboire! You try to knock me in the ditch?','[sharp, thick Québécois accent] Câlisse de bon sens! Walk around, mon grand!','[angry, thick Québécois accent] Ayoye! Do that again, tabarnac, and you swim!','[sarcastic, thick Québécois accent] Oh, pardon! I was standing in your way since Monday!','[sharp, thick Québécois accent] Heille! Big lake, big road, small brain, ostie!'],
   shot:['[startled, thick Québécois accent] TABARNAC! My ears are ringing clear to Montreal!','[furious, thick Québécois accent] Crisse de malade! Shoot at the lake, not here!'],
   dock:['[shouting, thick Québécois accent] Hey, ostie! My paint was dry since Tuesday!','[exasperated, thick Québécois accent] Câlisse! You kiss a dock, you don’t marry her!'],
-  horse:['[shouting, thick Québécois accent] Hey, tabarnac! Get out of the road, she’s loose!','[startled, thick Québécois accent] Ostie de bête! She runs faster than the mail train!'],
+  horse:['[shouting, thick Québécois accent] Hey, tabarnac! Get out of the road, she’s loose!','[startled, thick Québécois accent] Ostie de bête!'],
   rain:['[grumbling, thick Québécois accent] Ostie de câlisse de pluie! Always on laundry day!','[sharp, thick Québécois accent] Tabarnac, my hair! Inside, tout le monde!'],
   stuck:['[teasing, thick Québécois accent] Ciboire! Put planks under her before she grows roots!'],
   tool:['[amused, thick Québécois accent] Ostie de ferraille! Go see the blacksmith, mon chum!']

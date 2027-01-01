@@ -68,7 +68,7 @@ export const outlawPlaces=[
   [['rock',-5,-4,3,4,2.2],['awning',4,-4,3.6,2,1.2],['cover',4,3,1.8,1,1.1],['cover',-3,5,1.8,1,1.1]],[[4,1,5,-1,'cover'],[-3,3,-4,2,'cover'],[1,6,5,6,'lookout']]],
  ['ashpit',0,'Charcoal Ring','Burners turned highwaymen guard a charred crib and a hound on the south pine ridge.','Charcoal pay','ore','mauler bandit archer bandit',
   [['char',4,-4,6,.48,2.4],['cart',-4,4,2,1,1],['logs',4,3,3,.66,.78],['kennel',-4,-4,1.8,2,1.2]],[[4,1,5,-1],[-2,6,4,6,'torch'],[5,5,7,4]]],
- ['hemlock',0,'Hemlock Blind','Three woodsmen watch the southern cut from a brush blind with long guns.','Ranger’s tin','furs','archer musketeer outrider',
+ ['hemlock',0,'Hemlock Blind','Three woodsmen watch the southern cut from a brush blind with long guns.','Ranger’s purse','furs','archer musketeer outrider',
   [['cover',4,3,1.8,1,1.1],['cover',-4,-3,1.8,1,1.1],['rack',0,-5,3,.7,2]],[[4,1,5,-1,'cover'],[-4,-1,-5,-2,'cover']]],
  ['boulder',1,'Granite Notch','Outlaws fortified a narrow granite saddle with a timber watchtower and twin tents.','Notch strongbox','cloth','vanguard musketeer duelist mauler archer bandit corsair',
   [['tower',6,5,3.4,3.4,4.6],['rock',-7,-5,4,6,2.8],['rock',7,-6,4,5,2.6],['cover',-3,6,1.8,1,1.1],['cover',4,-4,1.8,1,1.1],['tent',-6.8,1.5,0,0,1.57],['tent',5.8,-1.2,0,0,-1.57]],[[0,8,4,8,'lookout'],[-3,4,-4,3,'cover'],[4,-5,2,-6,'cover'],[-4,-6,2,-6,'torch'],[6,1,8,-2]]],
@@ -87,7 +87,7 @@ export const outlawPlaces=[
  ['depot',2,'High Skidway','Deserters dug a brass field gun into an old hilltop lumber depot covering the road. Flank the gun to spike it, or trip the stacked log chute to crush the gate squad.','Depot strongbox','tools','captain mauler vanguard musketeer duelist bandit outrider archer musketeer mauler corsair bandit vanguard duelist musketeer bandit',
   [...fort(-1),['fieldgun',-1.3,12.5,2.2,2.4,1.5],['chute',-9,9,3.4,4.4,1.9],['mill',11,3,4.8,12,2],['logs',-10,-5,5,.66,.78],['cart',-10,1,2,1,1],['cover',-6,-3,1.8,1,1.1],['cover',6,6,1.8,1,1.1],['cover',5,11,1.8,1,1.1],['tent',-11.4,-10.4,0,0,1.57],['tent',.4,8.6,0,0,Math.PI],['tent',7.2,-11.4,0,0,-.4]],
   [[0,-9,0,-7],[3,-10,3,-7],[-3,-8,-4,-10],[0,-4,4,-4],[-7,-4,-8,-2,'cover'],[-6,1,-4,3,'torch'],[-11,5,-9,2],[2,5,6,3],[6,5,5,4,'cover'],[3,12,2,8],[5,10,3,9,'cover'],[-4,17,4,17,'lookout'],[-7,6,-5,8]]],
- ['wreck',2,'The Iron Grounding','Pirates turned a beached lake steamer into an iron fort on the eastern shore. Climb the gangplank, slip the port breach, or shoot the pressurized boiler and oil drums inside.','Steamer’s purser safe','gunparts','captain musketeer corsair vanguard duelist mauler bandit archer musketeer corsair outrider bandit mauler duelist musketeer',
+ ['wreck',2,'The Iron Grounding','Pirates turned a stranded dwarven forge ship into an iron fort on the eastern shore. Climb the gangplank, slip the port breach, or shoot the pressurized boiler and oil drums inside.','Purser’s strongbox','gunparts','captain musketeer corsair vanguard duelist mauler bandit archer musketeer corsair outrider bandit mauler duelist musketeer',
   [...fort(1),['steamer',11.5,1.5],['boiler',6,3.5,2.4,1.8,1.8],['awning',-10,-4,4.6,2.8,1.2],['ale',-10,2,2,1,1.2],['cover',-6,7,1.8,1,1.1],['cover',6,8,1.8,1,1.1],['cover',-3,2,1.8,1,1.1],['tent',-11.4,6.4,0,0,1.57],['tent',-11.2,-9.5,0,0,1.57],['tent',8.5,-10.5,0,0,-.6]],
   [[0,-9,0,-6],[-4,-7,-3,-10],[4,-7,2,-6],[-9,4,-6,2,'torch'],[5,6,7,6,'cover'],[-1,4,3,5],[2,11,-3,10],[-6,6,-7,4,'cover'],[8,-2,10,-5,'cover'],[-4,17,4,17,'lookout'],[-3,-2,-1,-3],[4,1,2,0]]]
 ]
@@ -125,7 +125,7 @@ const campPrisoners={
  wolfden:[2.4,-5.4,'Post courier','Twelve of them in one stockade. Glad it was you who found me!'],
  mouth:[-7.5,-2.5,'River pilot','They chained me up while they rigged the sloop at the jetty!'],
  depot:[7.2,-2.8,'Mill foreman','Cut that log chute loose if you want to clear the hill!'],
- wreck:[-7.2,-2.5,'Steamer stoker','That old boiler’s still under pressure. One ball through the oil drums will lift the deck!']
+ wreck:[-7.2,-2.5,'Forge stoker','That old boiler’s still under pressure. One ball through the oil drums will lift the deck!']
 }
 const campTrophies={
  mouth:'wheel',
@@ -137,7 +137,7 @@ export const strongholdRumours={
  keep:'Grubb’s men locked their payroll under the roof at The Company Vault. Slip past the wagons on the left before the captain draws his pistol.',
  mouth:'Smugglers palisaded the Sturgeon River mouth at Red Sluice with a jetty and an armed sloop. Cut their bell rope before she slips her cable, or blast the red kegs.',
  depot:'Deserters dragged a brass field gun onto the hill at High Skidway overlooking the Lungehold road. Flank it to spike the vent, or trip the stacked log chute above their gate.',
- wreck:'Pirates turned a beached lake steamer into a fort at The Iron Grounding on the east beach. Her old boiler’s still under pressure beside the oil drums.'
+ wreck:'Pirates turned a stranded dwarven forge ship into a fort at The Iron Grounding on the east beach. Her old boiler’s still under pressure beside the oil drums.'
 }
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr','Rory Vance','Cora Whelm','Jude Cramp','Tessa Ward','Owen Rigg','Mabel Thorn','Gideon Pike','Ruth Finch','Paddy Moss','Lydia Croft','Silas Reed','Hannah Drake','Caleb Sloat','Nora Bent','Jonas Weir','Tamsin Holt','Ezra Rook','Fletcher Ward','Orla Vance','Hector Pike','Mina Crow','Bram Rook']
 export const leader=(c,round=0)=>!round&&factions[c.faction]?.seat===c.id?factions[c.faction].leader:names[(c.number+round*7)%names.length]

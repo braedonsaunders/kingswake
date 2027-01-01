@@ -38,8 +38,8 @@ for(const kind of Object.keys(seats))test(kind+' riders sit independently of the
  assert.partialDeepStrictEqual(q.travel,travelSeat(v,1))
  act(w,q,'stop',v);assert.ok(!q.travel.ride)
 })
-test('no spare seat on a horse or a plane',()=>{
- for(const k of ['horse','plane'])assert.ok(!setup(k).q.travel.ride)
+test('no spare seat on a horse',()=>{
+ for(const k of ['horse'])assert.ok(!setup(k).q.travel.ride)
 })
 test('a passenger takes the reins of their clan’s carriage once the driver has gone, and nobody else’s',()=>{
  const {w,p,q,v}=setup('buggy')
@@ -54,7 +54,7 @@ test('a passenger takes the reins of their clan’s carriage once the driver has
 test('the owner sees a shared vehicle in use until the driver steps down',()=>{
  const owner={id:1},rider={id:2,kin:[1],travel:{ride:7}},g={p:owner,players:[owner,rider]}
  const sent=[],offer=kind=>rideOffer(g,{id:7,owner:1,kind,v:0},kind,(type,m)=>sent.push(m.op))
- for(const kind of ['horse','plane']){
+ for(const kind of ['horse']){
   const full=offer(kind)
   assert.match(full.text,/In use/)
   full.go()
@@ -63,7 +63,7 @@ test('the owner sees a shared vehicle in use until the driver steps down',()=>{
  delete rider.travel.ride
  offer('horse').go()
  g.p=rider
- offer('plane').go()
+ offer('horse').go()
  assert.deepEqual(sent,['passenger','take','take'])
  g.p={id:3}
  assert.match(offer('horse').text,/Privately owned/)

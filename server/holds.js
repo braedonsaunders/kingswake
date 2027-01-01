@@ -12,11 +12,7 @@ import {iceState,bearingIce} from '../shared/ice.js'
 import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
-import {newStore,deliver as returnSacks,store,give,pay,exchange,unload,materials as resources} from './goods.js'
-import {learned} from '../shared/workshop.js'
-import {vehicle} from '../shared/transport.js'
-import {restFloats} from '../shared/floatplane.js'
-import {planeStages,planeStageOf,nextPlaneStage,planePaints,builtPlaneCost,launchSpot} from '../shared/planeCraft.js'
+import {newStore,deliver as returnSacks,store,give,pay,exchange,unload} from './goods.js'
 // The life of a town somebody founded. Nobody in it is a number: whoever works
 // walks there, does it with their hands, and carries the result home. A task is
 // told to everybody once, when it begins; the clock does the rest.
@@ -974,29 +970,6 @@ export function holdAction(world,p,a){
  if(a.op==='price'){
   if(!setPrice(d,a.k,a))return world.msg('Set a lower buying price than the selling price.','',p.id)
   tellState(world,c);return
- }
- if(a.op==='plane-build'||a.op==='plane-launch'){
-  const b=v.builds.find(b=>b.id===a.b&&b.done&&b.kind==='airSlip'&&landOf(v,b)===h)
-  if(!b||!at||distance(at,b)>9)return world.msg('Stand beside the plane boathouse first.','',p.id)
-  if(a.op==='plane-build'){
-   if(!learned(w.workshop,'flight'))return world.msg('Study Aviation in the workshop first.','',p.id)
-   const next=nextPlaneStage(b)
-   if(!next)return world.msg('This floatplane is ready to launch.','',p.id)
-   if(!pay(resources(w,p,b),next.cost))return world.msg('More materials needed.','',p.id)
-   b.planeStage=next.stage;b.joinRev=(b.joinRev||0)+1;p.skills.building=(p.skills.building||0)+1
-   return world.msg(p.name+'  ·  '+next.name+' ('+next.stage+'/'+planeStages.length+')','build')
-  }
-  if(planeStageOf(b)<planeStages.length)return world.msg('Finish all four assembly stages first.','',p.id)
-  const spot=launchSpot(world.atlas,v,b)
-  if(!spot)return world.msg('Clear the water outside the boathouse first.','',p.id)
-  const paint=planePaints.includes(a.paint)?a.paint:'cream'
-  const raw=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26)
-  const name=raw.length>=2?raw:(h.name.split(' ')[0]+' Flyer').slice(0,26)
-  const craft={...vehicle(++w.serial,'plane',p.id,{...spot,y:0}),name,cost:builtPlaneCost,look:{paint},hp:100}
-  restFloats(world.atlas,craft)
-  ;(v.vehicles??={})[craft.id]=craft
-  b.planeStage=0;b.joinRev=(b.joinRev||0)+1
-  return world.msg(p.name+' launched '+name+' from '+h.name,'success')
  }
  if(a.op==='makes'){
   const b=v.builds.find(b=>b.id===a.b&&b.done&&landOf(v,b)===h)

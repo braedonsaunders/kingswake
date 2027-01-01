@@ -5,15 +5,14 @@ import {asset} from './asset.js'
 import {bump,enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {burning} from './flames.js'
-// The car, the carts and the floatplane as they were built. The models are made
+// The carts as they were built. The models are made
 // after free ones, and public/rides/CREDITS.md says whose. Everything here is
-// measured on the model itself, in metres from its middle on the ground, or for
-// the floatplane from the water she sits on. Forward is -z.
+// measured on the model itself, in metres from its middle on the ground. Forward is -z.
 export const fits={
- car:{box:[1.1,2.05,1.95],
-  wheels:[[-.821,.404,-1.255,-1],[.817,.404,-1.255,1],[-.82,.404,1.254,-1],[.816,.404,1.254,1]],
-  hip:[-.24,1.19,.28],thigh:1.36,calf:-.98,helm:{at:[-.222,1.395,-.053],tilt:.8203,r:.158},
-  lamps:[[-.41,.895,-1.44,2.6],[.41,.895,-1.44,2.6],[-.42,.65,1.58,.7]],vent:[.34,.36,1.62]},
+ wagon:{box:[1.1,2.24,1.95],
+  wheels:[[-.81,.404,-1.25,-1],[.81,.404,-1.25,1],[-.81,.404,1.25,-1],[.81,.404,1.25,1]],
+  hip:[-.24,1.19,.28],thigh:1.36,calf:-.98,helm:[-.24,1.453,-.146],
+  lamps:[[-.603,1.244,-1.46,2.6],[.603,1.244,-1.46,2.6],[-.53,1.23,1.535,.7]],vent:[.31,2.18,-1.183]},
  buggy:{box:[1,2.4,1.5],
   wheels:[[-.722,.526,-.761,-1],[.722,.526,-.761,1],[-.722,.563,.76,-1],[.722,.563,.76,1]],
   hip:[.21,1.375,.29],thigh:1.42,calf:-1.02,hands:[[.12,1.56,-.12],[.3,1.56,-.12]],over:[0,1.4,-.83],
@@ -22,18 +21,16 @@ export const fits={
   wheels:[[-.665,.623,-1.254,-1],[.665,.623,-1.254,1],[-.73,.76,1.256,-1],[.73,.76,1.256,1]],
   hip:[.3,2.01,-.72],thigh:1.38,calf:-1.0,hands:[[.2,2.19,-1.12],[.4,2.19,-1.12]],over:[0,2.14,-1.8],
   shafts:{z:-1.78,y:1.1,pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303],spread:.0205,lift:[-.02,-.02,-.02]},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
- plane:{box:[5.2,3.4,5.9],lamps:[[-1.16,.325,-2.58,2.2],[1.16,.325,-2.58,2.2]],hip:[0,1.89,1.58],thigh:1.25,calf:-.62,stick:[0,2.13,1.27],lever:[-.285,2.11,1.23],vent:[0,3.2,.05]}
 }
 const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
 let gpu,reader
-export function bringRides(renderer,mail=false){
+export function bringRides(renderer){
  gpu=renderer
- if(mail)requestRide('plane')
 }
 // When someone asks for a vehicle, get its outline on the ground before
 // the other distant details. Its close model follows by the usual route.
 export function requestRide(kind){
- if(!fits[kind])return
+ if(!fits[kind]||kind==='wagon')return
  level(kind,2)
  bump('ride:'+kind+':2',PRI.FIRST)
 }
@@ -69,7 +66,7 @@ function part(mesh,scene,{z,y,pivot,horse,hook,spread,lift},lod){
 }
 async function open(kind,i){
  const run=async()=>(await loader()).loadAsync('/rides/'+kind+names[i])
- const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:kind!=='plane'||i!==2,track:false,run})),bodies=[]
+ const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:true,track:false,run})),bodies=[]
  scene.traverse(o=>{
   if(!o.isMesh)return
   const glass=o.material.name==='glass';o.castShadow=!glass;o.receiveShadow=true;o.isGoods=true;o.renderOrder=glass?3:0
@@ -215,20 +212,22 @@ function lanterns(lamps){
  glow.userData.moves=true;glow.matrixAutoUpdate=false;glow.add(glass)
  return glow
 }
-const kinNames=['shafts','helm','prop','rudder','elevator','aileron_l','aileron_r','wheel_fl','wheel_fr','wheel_rl','wheel_rr']
-export function ride(kind,finish){
+const kinNames=['shafts','helm','wheel_fl','wheel_fr','wheel_rl','wheel_rr']
+export function ride(kind,make){
  const root=new T.Group(),own=[],{box:[x,y,z],lamps}=fits[kind];let shown=-1,nodes={},glow
  root.matrixAutoUpdate=false
- carry(root,x,y,z,kind==='plane'?-.4:-.05)
- level(kind,2)
+ carry(root,x,y,z,-.05)
+ if(!make)level(kind,2)
  return {root,get ready(){return shown>=0},
   // d: how far the eye is. Puts out the finest level that has come.
   near(d,dark=0){
    let changed=false
-   const i=best(kind,d)
+   const i=make?Number(d>33):best(kind,d)
    if(i!=null&&i!==shown){
     if(!own[i]){
-     const copy=own[i]=shelves.get(kind+i).scene.clone();finish?.(copy)
+     const key=kind+i
+     if(make&&!shelves.has(key))shelves.set(key,{scene:make(i)})
+     const copy=own[i]=shelves.get(key).scene.clone()
      const kin=copy.kin=Object.fromEntries(kinNames.map(k=>[k,copy.getObjectByName(k)]).filter(([,o])=>o))
      const moving=new Set(Object.values(kin))
      copy.traverse(o=>{if(!moving.has(o)){o.updateMatrix();o.matrixAutoUpdate=false}})

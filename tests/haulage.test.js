@@ -38,7 +38,7 @@ test('the counters on the wagon roads find loads by land and the mill sends flou
  }
  assert.ok(none<4,none+' have nowhere to send to');assert.ok(goods.has('flour'))
  for(const kind of ['horse','buggy','carriage'])for(const k in freight){const n=room(kind,k);assert.ok(n>0&&n*freight[k].weight<=trunks[kind].weight,kind+' '+k)}
- assert.equal(offerAt(atlas,700,p,mill.id,'plane'),null)
+ assert.equal(offerAt(atlas,700,p,mill.id,'unknown'),null)
 })
 test('a load is taken to its door, paid once, and there is another to take back',()=>{
  const {atlas,w,p,v,stand,park,act}=trip();stand(p,mill)

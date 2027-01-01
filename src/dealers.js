@@ -13,12 +13,12 @@ const the=name=>name.replace(/^The /,'the ')
 export const called=v=>v.name||machines[v.kind].name
 // The dealer's painted signs, in the colours of the thing outside.
 function plaque(v){
- const type=v.kind||'plane',paint=paints[v.look?.paint],coat=v.look?.coat
+ const type=v.kind,paint=paints[v.look?.paint],coat=v.look?.coat
  const tint=paint?'#'+paint.toString(16).padStart(6,'0'):({grey:'#b4b2a3',black:'#34343c',chestnut:'#a35632'})[coat]||'#985539'
  const wheels=[28,91].map(x=>'<circle fill="#18262a" cx="'+x+'" cy="58" r="14"/><circle fill="#bd975f" cx="'+x+'" cy="58" r="5"/>').join('')
  const shape=type==='horse'?'<path d="M28 70l6-27-4-9Q11 30 13 55Q2 21 35 21l38 4L88 7l1-6 6 8 19 14-5 6-15-4-9 7-3 14 5 22-7 2-13-24-14-1-17 25z"/><path fill="#402b20" d="M40 21l25 2-3 15-19-2z"/><circle fill="#131b21" cx="97" cy="15" r="2"/>':
-  type==='plane'?'<path d="M8 45l-4-20 9 1 10 11 38-4 8-15h15l9 14 14 3v11L71 51zM35 9h72l-5 6H35zM31 63h77l-8 6H45z"/><path fill="none" d="M60 48l6 15 19-14 9 14m16-47v46M71 18v-5"/><path fill="#aec9c8" d="M71 22h12l6 10H69z"/>':
-  '<path d="M7 52V33h30V15h12v23h35l7-13h15l6 28z"/>'+(type==='car'?'<path d="M70 37V12h2v25M92 25h12V11h-9z"/>':'')+(type==='carriage'?'<path d="M13 33V7h70v30H43V16H25v17z"/>':'')+wheels
+  type==='wagon'?'<path d="M6 54V28H44V40H57V24H89V12L86 7H104L101 12V24H112V54ZM17 28V40M33 28V40M6 40H112M67 24V40M83 24V40"/>'+wheels:
+  '<path d="M7 52V33h30V15h12v23h35l7-13h15l6 28z"/>'+(type==='carriage'?'<path d="M13 33V7h70v30H43V16H25v17z"/>':'')+wheels
  return '<svg viewBox="0 0 120 80" fill="'+tint+'" stroke="#ecd099" stroke-width="1.6" stroke-linejoin="round">'+shape+'</svg>'
 }
 export function makeDealers(g,{send,note}){
@@ -37,7 +37,7 @@ export function makeDealers(g,{send,note}){
   g.sound?.say(line,{voice:d.who,by:d.who,rank:3,subtitle:false})
  }
  function service(v,price,action,text){
-  return {id:v.id,type:v.kind||'plane',art:plaque(v),name:v.name||called(v),price,text,actions:{buy:action}}
+  return {id:v.id,type:v.kind,art:plaque(v),name:v.name||called(v),price,text,actions:{buy:action}}
  }
  function stock(site,mark){
   const d=dealerById.get(site.id),list=bays(d)
@@ -45,7 +45,7 @@ export function makeDealers(g,{send,note}){
   shelf(site,mark,'buy',line,list.map(o=>({...service(o,o.cost,'Buy',o.say),stock:1,grade:o.title||machines[o.kind].name})))
  }
  function fetch(site,mark){
-  const d=dealerById.get(site.id),list=mine(true).filter(v=>v.kind!=='plane'&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
+  const d=dealerById.get(site.id),list=mine(true).filter(v=>hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
   if(!list.length)return page(site,mark,'“It is <i>here</i>. You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
   shelf(site,mark,'fetch',say.gate,list.map(v=>service(v,3,'Bring here',far(v))))
  }
@@ -93,9 +93,9 @@ export function makeDealers(g,{send,note}){
   }
  }
 }
-// The way out of a stall or a garage to the gate, as it is led.
+// The way out of a stall to the gate, as it is led.
 export function wayOut(id,v){
- const bay=bayById(id),d=bay&&dealerById.get(bay.dealer),s=d&&siteById.get(d.id);if(!s||v.kind==='plane')return null
+ const bay=bayById(id),d=bay&&dealerById.get(bay.dealer),s=d&&siteById.get(d.id);if(!s)return null
  const a=toLocal(s,bay.x,bay.z),b=toLocal(s,v.x,v.z),at=(x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
  const mid=v.kind==='horse'?[[-3.4,a.z],[-3.4,2.6]]:[[a.x,3.4]]
  return [{x:bay.x,z:bay.z},...mid.map(p=>at(...p)),{x:at(b.x,b.z).x,z:at(b.x,b.z).z}]
@@ -111,7 +111,7 @@ export function coated(from,coat){
  }}
  return c
 }
-const washed=new Map(),painted=new Map()
+const washed=new Map()
 export function dressUp(m,v){
  const look=v.look;if(!look)return
  if(look.coat&&look.coat!=='bay'&&coats[look.coat])m.root.traverse(o=>{
@@ -119,42 +119,5 @@ export function dressUp(m,v){
   const key=o.material.uuid+look.coat;let c=washed.get(key)
   if(!c)washed.set(key,c=coated(o.material,look.coat))
   o.material=c
- })
-}
-// Body paint is part of the roadster texture. Keep the brass and leather.
-export function paintCar(root,paint){
- if(!paint||paint==='green'||paints[paint]===undefined)return
- root.traverse(o=>{
-  if(!o.isMesh||o.material.name!=='body')return
-  const key=o.material.uuid+paint
-  if(!painted.has(key)){
-   const m=o.material.clone(),colour=uniform(new Color(paints[paint]))
-   m.defines={...o.material.defines}
-   m.kw={...o.material.kw,key:'car paint',colour:({colour:c})=>{
-    const mask=smoothstep(.003,.019,c.g.min(c.b).sub(c.r))
-    return mix(c,colour.mul(c.g.div(.06).clamp(.2,1.8)),mask)
-   }}
-   painted.set(key,m)
-  }
-  o.material=painted.get(key)
- })
-}
-// Doped linen and painted hull surfaces of a floatplane, keeping struts, brass and iron.
-export function paintPlane(root,paint){
- if(!paint||paint==='cream'||paints[paint]===undefined)return
- root.traverse(o=>{
-  if(!o.isMesh||o.material.name!=='body')return
-  const key='plane:'+o.material.uuid
-  o.planeColour=new Color(paints[paint])
-  if(!painted.has(key)){
-   const m=o.material.clone(),colour=uniform(o.planeColour).onObjectUpdate(({object})=>object.planeColour)
-   m.defines={...o.material.defines}
-   m.kw={...o.material.kw,key:'plane paint',colour:({colour:c})=>{
-    const l=c.dot(vec3(.3,.59,.11))
-    return mix(c,colour.mul(l.div(.48).clamp(.32,1.5)),smoothstep(.16,.28,l).mul(.92))
-   }}
-   painted.set(key,m)
-  }
-  o.material=painted.get(key)
  })
 }

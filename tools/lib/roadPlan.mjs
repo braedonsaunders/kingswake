@@ -83,7 +83,7 @@ export function even(p,step){
  for(let i=1;i<p.length;i++){let [x,z]=p[i-1];const [X,Z]=p[i];let l=hypot(X-x,Z-z);while(l>=left){const t=left/l;x+=(X-x)*t;z+=(Z-z)*t;out.push([x,z]);l-=left;left=step}left-=l}
  const e=p.at(-1),q=out.at(-1);if(hypot(e[0]-q[0],e[1]-q[1])<step*.5&&out.length>1)out.pop();out.push(e.slice());return out
 }
-// Corners eased until a roadster takes them at a fair pace. ok says where the
+// Corners eased until a carriage takes them at a fair pace. ok says where the
 // middle of the road may be.
 export function ease(path,{ok=()=>true,step=8,sigma=34,passes=5}={}){
  let p=even(path,step)

@@ -132,7 +132,7 @@ export default {
  ],
 
  things: [
-  { id: 'box', kind: 'chest', at: [6.8, -11.9, -30.5], label: 'Open the tin box', text: '...', give: { gold: 4 }, once: 'player' }
+  { id: 'box', kind: 'chest', at: [6.8, -11.9, -30.5], label: 'Open the birch box', text: '...', give: { gold: 4 }, once: 'player' }
  ],
 
  people: [

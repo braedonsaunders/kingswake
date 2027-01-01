@@ -1,5 +1,5 @@
 // True things that happened on the real Lake Nipissing, each where it happened.
-// The other lake, the one on the road map, comes through at these places. Names,
+// The veil opens onto another age of the same shore. Names,
 // dates and numbers are real; docs/history.md says where every one comes from.
 //
 // at is the true spot in metres. stand, off, half and within tell tools/echoes.mjs
@@ -16,7 +16,7 @@ export const eras={
  timber:{name:'Pine and steam winches',tint:0xb9e6a8},
  rail:{name:'The rails arrive',tint:0xffe3b8},
  steam:{name:'The steamers',tint:0xaee4ff},
- modern:{name:'In living memory',tint:0xa9f3dc}
+ modern:{name:'The youngest visions',tint:0xa9f3dc}
 }
 export const echoes=[
  {id:'callander-crater',name:'Callander Bay, Drowned Volcano',year:'c. 577 million years ago',era:'stone',at:[40280,3069],stand:'water',off:60,half:40,within:900,
@@ -475,7 +475,7 @@ const whispers={
  'nipissing-village':'There’s a city at that stone. Streets, numbers, everything. It’s all on paper, and the paper blows away.',
  'callander-raft':'A raft as big as a barn floor, with a whole family on it, and the chairs, and the children waving. I waved. There was no raft.',
  'inter-ocean':'I heard a chimney coughing on the water. The stone showed me. It had wheels on its sides and it was ever so proud.',
- 'manitou-lime-kiln':'They were cooking rocks out there. The stone will show you. I asked what for, and they said, for the railway. What’s a railway?',
+ 'manitou-lime-kiln':'They were cooking rocks out there. The stone will show you. Big as a house, that oven. I never saw who fed it.',
  'ferguson-nails':'That whole place is named for a barrel of nails. The stone swears to it. I have looked for the nails.',
  'train-car-church':'A church on wheels! They rolled it in, sang, and rolled it away again. Touch the stone. I’m not a drinker.',
  'cache-bay-name':'Somebody hid their dinner by that rock and forgot to come back. Now it’s on the map.',
@@ -483,7 +483,7 @@ const whispers={
  'smith-franks-bay':'There was a town in that bay. You can hear saws and a school bell. Then you take your hand off, and it’s ducks.',
  'jackladder':'At the stone by the falls the logs climb the hill by themselves, one behind the other, dripping.',
  'booth-railway':'Five miles of iron road and a thing with a chimney running up and down it, all day, for logs. The stone hums with it.',
- 'booth-crossing':'An old man at that stone made a whole train stop and wait. He was not even rude about it.',
+ 'booth-crossing':'An old man at that stone made a whole iron roadful of wagons stop and wait. He was not even rude about it.',
  'first-alligator':'I saw a boat walk. Out of the water, up the bank, over the hill, pulling itself along by a rope. No more ale for me, I said.',
  'burritt-sails':'Go in the evening. There’s a sail coming in, and a lot of cold people in blankets, and somebody saying, you’re all right now.',
  'monetville':'The man at the stone has a new name and an old friend he doesn’t talk about. He’s good company, if you wait.',

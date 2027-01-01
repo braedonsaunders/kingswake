@@ -452,7 +452,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   }
   if(tiles.size){
    // Keep the first skyline ahead of the eye. After that allow the
-   // ground rings their share of the frame as the aircraft moves.
+   // ground rings their share of the frame as the viewpoint moves.
    // A flight can cover hundreds of metres every frame. Rebuilding
    // the entire canopy for each step makes the next step longer.
    const until=performance.now()+(now&&!flying?400:up>27&&ready<=mid?2.6:1.2)
