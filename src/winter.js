@@ -1,12 +1,13 @@
+import {village} from './iceMarket.js'
 import {frozenMantle} from './frozenMantle.js'
 import {barrow,hollow} from './barrow.js'
 import {makePerson} from './people.js'
 import {blaze,burning} from './flames.js'
 import {beast} from './beasts.js'
 import {outfit} from './wardrobe.js'
-import {wear,master} from './figures.js'
+import {wear} from './figures.js'
 import {iceHut} from './iceHut.js'
-import {galeAt,onSheet,inBank,stalls,fair,fairOpen,roadStops,deepWinter,winterWild} from '../shared/winter.js'
+import {galeAt,onSheet,inBank,fair,fairOpen,roadStops,deepWinter,winterWild} from '../shared/winter.js'
 import {Mason} from './portsMason.js'
 import {windAt} from '../shared/navy.js'
 import {iceMargin,iceHeight} from '../shared/ice.js'
@@ -189,58 +190,11 @@ function spruce(palette){
  m.tube('plain',0xe8eff6,[[0,-.04,0],[0,.13,0],[0,.17,0]],t=>.42*(1-t)+.05,9)
  return m.finish(palette)
 }
-function village(palette){
- const m=new Mason(),people=[]
- for(const [i,o] of stalls.entries()){
-  const x=o.x-fair.x,z=o.z-fair.z,b=m.at(x,0,z),colour=[0x9b3123,0x31554f,0x334867][i]
-  for(const k of [-1,1]){
-   for(const j of [-1,1])b.tube('oak',0x644530,[[k*1.65,0,j*1.2],[k*1.61,2.26,j*1.2]],.075)
-   b.beam('oak',0x694431,[k*1.62,2.16,-1.4],[k*1.62,2.16,1.42],.115)
-   for(let v=0;v<7;v++){
-    const a=b.at(0,0,0,k===1?0:PI),pt=(u,j)=>[2*u,2.94-u*.75+.055*cos(j*4)-.18*sin(PI*u),j*.45-1.58]
-    a.face('canvas',colour,pt(0,v),pt(0,v+1),pt(1,v+1),pt(1,v))
-    a.face('canvas',colour,pt(1,v),pt(1,v+1),pt(0,v+1),pt(0,v),.56)
-    a.face('canvas',v%2?colour:0xfbdcb1,pt(1,v),pt(1,v+1),[2,1.87,(v+.5)*.45-1.58])
-   }
-   b.box('oak',0x674632,k*1.34,0,0,.18,.94,.59)
-   b.box('oak',0x64412a,0,.94,k*.19,3.3,.084,.37)
-  }
-  b.lamp(1.33,2.15,.8,1.2)
-  b.put('bucket',-1.9,.05,1,.44,.96)
-  if(!i)b.put('brazier',2.7,0,1.43,0,1.13)
-  for(const k of [-1,1])b.beam('oak',0x694431,[k*1.8,2.15,1.48],[0,2.91,1.48],.095)
-  b.panel('canvas',colour,0,.11,-1.19,3.22,2.04)
-  b.beam('oak',0x6e4931,[0,2.95,-1.8],[0,2.95,1.88],.1)
-  for(let j=0;j<9;j++)b.panel('canvas',j%2?0xf2d49c:colour,(j-4)*.36,.24,.37,.358,.69,.79)
-  for(let j=0;j<6;j++){
-   const a=b.at(j*.46-1.1,1.02,.04,j*.4)
-   if(i===2)a.put('trout',0,.067,0,.6,.56)
-   else if(i===1)a.tube('plain',j%2?0x654333:0x988373,[[0,.14,-.31],[0,.14,.31]],.149)
-   else{
-    a.round('oak',0x996533,0,0,0,.078,.124,.181,12)
-    a.round('plain',0xe6aa48,0,.122,0,.155,.01,.155,12)
-   }
-  }
-  const p=master(makePerson('merchant',i===1?'goodwife':'merchant'),'winter'+i)
-  p.group.position.set(x,.01,z-.72);people.push(p)
- }
- const root=m.finish(palette)
- root.add(burning(blaze(2.7,1.11,1.43,.55,.74,{smoke:.41,halo:4})))
- for(const a of people)root.add(a.group)
- for(let i=0;i<6;i++){
-  const hut=iceHut()
-  hut.position.set((i-2.5)*7,0,-8-i*i*.28)
-  hut.rotation.y=PI+.17*i;root.add(hut)
- }
- root.position.set(fair.x,iceHeight,fair.z)
- return {root,people}
-}
 function roads(root,g,chart,palette){
  const tops=[],huts=[]
  let pattern,market,next=0
  return (q,snow)=>{
-  if(market?.root.visible&&hypot(fair.x-q.x,fair.z-q.z)<70)
-   for(const [i,p] of market.people.entries())p.update(g.w.time+i,0,0,false,{},g.w.time,chart)
+  market?.update(q,g.w.time,chart)
   if(g.clock<next)return
   next=g.clock+.35
   let n=0

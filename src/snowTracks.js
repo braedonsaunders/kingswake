@@ -85,5 +85,5 @@ export function snowTracks(scene,scuff=false){
   }
   foot={x,y,z,side}
  }
- return {pass,skid,walk,finish}
+ return {pass,skid,walk,finish,put}
 }
