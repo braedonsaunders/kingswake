@@ -2286,7 +2286,7 @@ export default [
  ],
  doings:[
   {"id":"watch","label":"Sign the ship’s articles","lines":["Captain Pringle hands you a broom and a pencil. You sweep pine needles off the foredeck and log the wind: light, southwest, no shoals sighted."],"again":["Pringle chalks your name under Bosun on the bulkhead. The galley kettle is already on."],"rain":["You check the draft marks on the stem. Sixteen metres short of floating, but holding steady."],"flag":"bright-bosun"},
-  {"id":"pull-whistle","do":"call","x":-3.2,"z":-3.2,"y":2.8,"sound":"bell-ship","label":"Pull the barge whistle","needs":"bright-bosun","shut":"Captain Pringle catches your sleeve. Only signed hands pull the whistle cord.","lines":["A low brass blast shakes the needles off the red pines. Half a minute later, a thin flicker answers from the ridge to the east."],"again":["One long blast and two short ones. Even the squirrels pause on the bowsprit."]},
+  {"id":"pull-whistle","do":"call","x":1.72,"z":0,"y":2.8,"sound":"bell-ship","label":"Pull the barge whistle","needs":"bright-bosun","shut":"Captain Pringle catches your sleeve. Only signed hands pull the whistle cord.","lines":["A low brass blast shakes the needles off the red pines. Half a minute later, a thin flicker answers from the ridge to the east."],"again":["One long blast and two short ones. Even the squirrels pause on the bowsprit."]},
   {"id":"strike-bells","do":"ring","x":-4.8,"z":4.8,"label":"Strike the ship’s bell","lines":["Four crisp strokes carry through the red pines."],"rain":["Ira pokes his head out of the hatch: “Are we afloat yet?”"],"night":["The bell answers itself off the ridge. Somewhere east, the inland light blinks once."],"heard":"inland-light"}
  ],
  race:"dwarf",

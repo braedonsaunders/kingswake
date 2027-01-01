@@ -8,7 +8,7 @@ import {tickJobs,hurtEscort} from '../server/jobs.js'
 import {absent} from '../shared/citizens.js'
 import {carried,cargoNames} from '../shared/goods.js'
 import {places as settlePlaces} from '../shared/settle/index.js'
-import {setPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
+import {setPlaces,addPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,bundleText,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
 
 // Three invented test jobs covering find, ask, bring, carry, choose + branches,
 // and persistent world changes, in the exact shape shared/settle/* uses.
@@ -200,6 +200,9 @@ test('Play find, ask, and choose on every branch with world changes and goods ac
   game.action(p,pkt(p,'test_ledger','step'))
   assert.equal(p.jobs.open.test_ledger.s,1)
   assert.equal(personMark('alder','bram',p.jobs,w,p.id),'step')
+  const targets=new Set([stepTarget(readJob('test_ledger',p.jobs),w.time,w,p.id).personKey])
+  assert.equal(personMark('alder','bram',p.jobs,w,p.id,targets),'step')
+  assert.equal(personMark('alder','maren',p.jobs,w,p.id,targets),'')
 
   // Step 1: ask Bram.
   moveToJob(game,p,'test_ledger')
@@ -916,4 +919,29 @@ test('everybody who is ever walked somewhere is known by the key of the person a
   n++;assert(resolvePerson(step.who,job._place)?.key,job.id+' walks with nobody')
  }
  assert(n>=4,n+' escorts')
+})
+
+test('absolute instructions name the destination even when the chapter opens elsewhere',()=>{
+ const job={_place:'listening-stone',_giver:{place:'cairn'}}
+ assert.equal(stepWorldPos(job,{x:-30440,z:3625}).area,'Hammer Point')
+ assert.equal(stepWorldPos(job,{x:-27900,z:3200}).area,'The wilds')
+})
+
+test('job rewards and missing goods distinguish a single tool or berry from several',()=>{
+ assert.equal(bundleText({tools:1,ore:6,gold:20}),'1 tool · 6 iron · 20 crowns')
+ assert.equal(bundleText({food:1,juniper:1}),'1 ration · 1 juniper berry')
+ assert.equal(bundleText({tools:2,juniper:3}),'2 tools · 3 juniper berries')
+})
+
+test('a new page of dialogue can add an offer and a prerequisite after the first visit',()=>{
+ const {p,w}=fixture()
+ const mark=()=>personMark('alder','newcomer',p.jobs,w,p.id,new Set())
+ assert.equal(mark(),'')
+ const place=samplePlaces[0],offer={id:'later',giver:'newcomer',steps:[]}
+ addPlaces([{...place,jobs:[offer]}])
+ assert.equal(mark(),'offer')
+ addPlaces([{...place,jobs:[{id:'first',giver:'bram',next:'later',steps:[]}]}])
+ assert.equal(mark(),'')
+ p.jobs.done.first=1
+ assert.equal(mark(),'offer')
 })
