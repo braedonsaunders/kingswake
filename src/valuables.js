@@ -31,8 +31,37 @@ export function valuableModel(key){
   for(const s of [-1,1])cord(c,.069*r,[x,y+.74*r,z],[x+s*.45*r,y+.1*r,z],[x,y-.76*r,z])
   cord(c,.06*r,[x-.4*r,y+.1*r,z],[x+.4*r,y+.1*r,z])
  }
- const bar=key.endsWith('Bar')
- if(bar){
+ const bar=key.endsWith('Bar'),piece=key.endsWith('Piece')
+ if(piece){
+  // A cutter under sail on gold, a kedge on silver. A second, off-centre
+  // strike around the beaded rim leaves a little of the old field showing.
+  const gold=key==='goldPiece',face=gold?0xd99124:0x94a5b5,high=gold?0xffda7a:0xe9f3ff,low=gold?0x854111:0x424e5c
+  disc(low,1,.135,0,0,0)
+  disc(face,.975,.14,0,0,.025)
+  ring(high,.955,.032,0,0,.083)
+  ring(low,.777,.023,.014,-.014,.092)
+  for(let j=0;j<36;j++){
+   const a=PI*j/18
+   disc(high,.038,.035,.86*cos(a),.86*sin(a),.102)
+  }
+  const stamp=(...points)=>{
+   const path=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
+   put(new T.ExtrudeGeometry(path,{depth:.024,bevelSize:.015,bevelThickness:.01,bevelSegments:1}),low,0,0,.094)
+  }
+  if(gold){
+   stamp([-.6,-.19],[.56,-.19],[.34,-.4],[-.36,-.4])
+   stamp([-.14,.48],[-.14,-.08],[-.55,-.08])
+   stamp([.01,.53],[.03,-.08],[.48,-.08],[.32,.25])
+   cord(high,.021,[-.44,-.47,.1],[-.23,-.51,.1],[.05,-.46,.1],[.34,-.5,.1])
+  }else{
+   ring(low,.128,.046,0,.46,.105)
+   cord(low,.055,[0,.33,.11],[0,-.52,.11])
+   cord(low,.051,[-.29,.18,.11],[.29,.18,.11])
+   cord(low,.055,[-.5,-.12,.11],[-.32,-.39,.11],[0,-.53,.11],[.32,-.39,.11],[.5,-.12,.11])
+   for(const s of [-1,1])stamp([s*.55,.01],[s*.32,-.14],[s*.54,-.24])
+  }
+  die(0,0,-.072,.48,face)
+ }else if(bar){
   const gold=key==='goldBar',base=gold?0xe99b26:0xaabbce,edge=gold?0xffd56a:0xf0f3ff,ink=gold?0x824011:0x43526c
   const g=new RoundedBoxGeometry(2,1,.44,3,.07),p=g.attributes.position
   for(let i=0;i<p.count;i++){
@@ -81,8 +110,8 @@ export function valuableModel(key){
    die(0,-.26,.686,.098,0xffce6a)
   }
  }
- const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:bar?.39:.76,metalness:bar?.28:0}))
- mesh.geometry.scale(...Array(3).fill(bar?.086:key==='coinPouch'?.053:key==='pursePouch'?.074:.111))
+ const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:bar||piece?.39:.76,metalness:bar||piece?.28:0}))
+ mesh.geometry.scale(...Array(3).fill(piece?.046:bar?.086:key==='coinPouch'?.053:key==='pursePouch'?.074:.111))
  cache.set(key,mesh)
  return mesh.clone()
 }

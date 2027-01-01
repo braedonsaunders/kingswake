@@ -214,3 +214,134 @@ test('a second storey takes the timber from the town and only the agreed fee fro
  assert.equal(stock.gold,gold)
  assert.equal(p.fleetFund.gold,0)
 })
+
+test('review binds one bar, one branch, one player and one live offer',()=>{
+ const {p,q,visit,world}=fixture()
+ give(p,{goldBar:2,silverBar:1})
+ give(q,{goldBar:1})
+ const {send}=visit('crown'),venture='yard'
+ send('consider','goldBar',{venture})
+ const order={venture,quote:p.bank.offer.ticket}
+ send('invest','goldBar',order,q)
+ send('invest','silverBar',order)
+ send('invest','goldBar',{...order,venture:'mill'})
+ visit('elm').send('invest','goldBar',order)
+ visit('crown')
+ world.w.time+=61
+ send('invest','goldBar',order)
+ assert.equal(p.goods.goldBar,2)
+ assert.equal(p.goods.silverBar,1)
+ assert.equal(q.goods.goldBar,1)
+ send('consider','goldBar',{venture})
+ order.quote=p.bank.offer.ticket
+ send('invest','goldBar',order)
+ send('invest','goldBar',order)
+ assert.equal(p.goods.goldBar,1)
+ assert.equal(p.bank.positions.yard.age,0)
+ assert.equal(p.bank.gold,0)
+ assert.ok(!world.snap().players.find(o=>o.id===p.id).ventureDraws)
+})
+test('a standing lake, another player and a reload all wait for the investor',async()=>{
+ const {tickVentures}=await import('../server/ventures.js')
+ const {p,world,visit}=fixture()
+ give(p,{silverBar:1})
+ const {send}=visit('elm')
+ send('consider','silverBar',{venture:'mill'})
+ send('invest','silverBar',{venture:'mill',quote:p.bank.offer.ticket})
+ tickVentures(world)
+ world.still.add(p.id)
+ tickVentures(world)
+ world.remove(p)
+ world.w.time+=240000
+ for(let i=0;i<100;i++)tickVentures(world)
+ assert.equal(p.bank.positions.mill.age,1)
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ copy.standing=true
+ copy.tick()
+ assert.equal(copy.people.one.bank.positions.mill.age,1)
+ const back=copy.add('one','Rowan')
+ assert.deepEqual(back.ventureDraws,p.ventureDraws)
+ tickVentures(copy)
+ assert.equal(back.bank.positions.mill.age,2)
+})
+test('both returns on every bar match the signed terms, including early mill coupons and a wet flour boat',async()=>{
+ const {subscribe,tickVentures}=await import('../server/ventures.js')
+ const {terms,ventures}=await import('../shared/ventures.js')
+ const {lakeDay}=await import('../shared/season.js')
+ for(const [id,v] of Object.entries(ventures))for(const k of ['silverBar','goldBar'])for(const win of [false,true]){
+  const {world,p,visit}=fixture(),{send}=visit('saint')
+  const t=terms(v,k),quote=++world.w.serial
+  give(p,{[k]:1})
+  assert.ok(subscribe(p,id,k,quote,win?(v.chance-1)/100:v.chance/100))
+  const r=p.bank.positions[id],collect=()=>send('collect',k,{venture:id,quote})
+  collect()
+  assert.equal(p.bank.gold,0)
+  if(id==='mill'){
+   r.age=7*lakeDay-1
+   tickVentures(world)
+   collect();collect()
+   assert.equal(copper(p.bank.gold),t.weekly*100)
+  }
+  r.age=v.days*lakeDay-1
+  tickVentures(world)
+  assert.equal(r.success,win)
+  collect();collect()
+  assert.equal(copper(p.bank.gold),100*(win?t.rich:t.wet))
+  assert.equal(p.goods[k],0)
+  assert.equal(p.bank.positions[id],undefined)
+  assert.equal(p.bank.receipt.success,win)
+ }
+})
+
+test('the bank, merchant and fence settle six forms of metal to the last copper',()=>{
+ const {p,visit}=fixture()
+ for(const [id,kind,prices] of [
+  ['crown','bank',[15000,2500,1000,100,100000,10000]],
+  ['elm','general',[11250,1875,750,75,75000,7500]],
+  ['ash','general',[7500,1250,500,50,50000,5000]]
+ ]){
+  const {send,book}=visit(id,kind)
+  book.gold=240
+  for(const [i,k] of ['goldOre','silverOre','goldPiece','silverPiece','goldBar','silverBar'].entries()){
+   const bar=k.endsWith('Bar'),lots=bar?1:2
+   assert.ok(give(p,{[k]:lots}))
+   const before=copper(p.gold),till=copper(book.gold),net=prices[i]*lots
+   if(!bar)send('sellMetal',k,{lots,price:999999})
+   else if(kind==='bank'){
+    send('weigh',k)
+    send('redeem',k,{quote:book.scale.id})
+   }else send('sellBar',k)
+   assert.equal(copper(p.gold)-before,net,id+' '+k)
+   assert.equal(till-copper(book.gold),kind==='bank'?0:net)
+   assert.equal(p.goods[k],0)
+  }
+ }
+})
+test('a copper short, a forged price, a loose bar or a distant customer cannot cost either side',()=>{
+ const {p,q,visit}=fixture()
+ assert.ok(give(p,{silverPiece:2,goldOre:1,goldBar:1,coinPouch:1}))
+ const start=copper(p.gold)
+ const {send,book}=visit('crown','general')
+ book.gold=.149
+ for(const lots of [0,-1,1.1,'1',[],null,3,2,Number.MAX_SAFE_INTEGER])send('sellMetal','silverPiece',{lots})
+ for(const k of ['gold','goldBar','coinPouch','__proto__',['silverPiece']])send('sellMetal',k,{lots:1})
+ send('sellBar','silverPiece')
+ send('sellMetal','silverPiece',{lots:1},q)
+ assert.equal(copper(p.gold),start)
+ assert.equal(copper(book.gold),149)
+ assert.equal(p.goods.silverPiece,2)
+ send('sellMetal','silverPiece',{lots:1,price:1})
+ assert.equal(copper(book.gold),74)
+ assert.equal(copper(p.gold),start+75)
+ visit('crown','gun').send('sellMetal','goldOre',{lots:1})
+ send('sellMetal','silverPiece',{lots:1})
+ const b=visit('saint')
+ for(const op of ['donate','deposit','sellBar','weigh'])b.send(op,'goldOre',{lots:1})
+ b.send('sellMetal','goldBar',{lots:1})
+ b.send('sellMetal','gold',{lots:1})
+ assert.equal(p.goods.silverPiece,1)
+ assert.equal(p.goods.goldOre,1)
+ assert.equal(p.goods.goldBar,1)
+ assert.equal(copper(p.gold),start+75)
+ assert.ok(!b.book.scale)
+})

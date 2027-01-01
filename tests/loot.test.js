@@ -125,3 +125,18 @@ test('looting a new or better gun emits a separate gunFind callout with comparis
  assert.equal(find3.key,'musket')
  assert.match(find3.beats,/Pistol/i)
 })
+
+test('old stamped coins travel in bags, gold from captains and silver from ordinary hands',()=>{
+ const {g,q}=lake()
+ const bag=kind=>leaveLoot(g,{...q,kind}).goods
+ assert.equal(bag('captain').goldPiece,1)
+ let silver=0
+ for(let i=0;i<40;i++){
+  const goods=bag('bandit')
+  assert.ok(!goods.goldPiece&&!goods.goldBar&&!goods.silverBar)
+  silver+=goods.silverPiece||0
+ }
+ assert.ok(silver>0)
+ const citizen=leaveLoot(g,{...q,civilian:true}).goods
+ assert.ok(!citizen.goldPiece&&!citizen.silverPiece)
+})

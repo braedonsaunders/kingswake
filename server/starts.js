@@ -11,6 +11,7 @@ import {recordOffence} from './reputation.js'
 import {territory} from '../shared/justice.js'
 import {house} from '../shared/driftingHouse.js'
 import {join,credit} from './orders.js'
+import {subscribe} from './ventures.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
 import {freeSkiff,buySloop,fleetLog,build,layEscort} from './flotilla.js'
@@ -40,7 +41,7 @@ import {movingToWorld,syncMovingSiteRide} from '../shared/movingSites.js'
 import {shopPoint} from '../shared/shops.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
-import {yearStartFor} from '../shared/season.js'
+import {yearStartFor,lakeDay} from '../shared/season.js'
 import {iceHeight} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
 import {ahead} from '../shared/transport.js'
@@ -587,15 +588,33 @@ card('Treasure maps','halves','The two wings','Each of you has half a gull. Open
  {time:710,place:treasure,leaf:'gullWing',course:30,distance:26})
 card('Treasure maps','rivals','The last spike','Race the red boat down the slope on Iron Island. Beat them to the lock or split the take.',5,
  {time:425,place:treasure,leaf:'nail',course:0,distance:57})
-function bank(world,p,i){
- const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='crown'))
- const l=d.shops.find(l=>l.shop.bank),c=l.shop.counters[0]
+function atCounter(world,p,i,port,kind){
+ const d=district(world.atlas,world.atlas.ports.find(o=>o.id===port))
+ const l=d.shops.find(l=>l.shop.kind===kind),c=l.shop.counters[0]
  const q=shopPoint(l,c.x+(i%2?1:-1)*.72,c.z+2.36+Math.floor(i/2)*.76),a=d.world(q.x,q.z)
  stand(world,p,a.x,a.z,l.y,d.yaw-l.a)
- p.district='crown'
+ p.district=port
+}
+function bank(world,p,i,point){
+ atCounter(world,p,i,point.id==='ventures'?'elm':'crown','bank')
  Object.assign(p.goods,{goldBar:2,silverBar:2,coinPouch:1,pursePouch:1,captainPouch:1})
 }
 card('Fleet','bank','The left pan','Weigh two bars at High-Anchor. Open a pouch, use the strongbox or pay the fleet.',5,{chapter:'crown.keys',place:bank,time:620,gold:12.05})
+function investments(world,p,i,point){
+ bank(world,p,i,point)
+ subscribe(p,'mill','silverBar',++world.w.serial)
+ subscribe(p,'voyage','goldBar',++world.w.serial)
+ p.bank.positions.mill.age=7*lakeDay-8
+ p.bank.positions.voyage.age=lakeDay-16
+}
+card('Fleet','ventures','Rich or wet','The mill owes you a week’s pay. A flour boat is due and the shipyard wants oak.',5,{chapter:'crown.keys',place:investments,time:620,gold:12.05})
+function metals(world,p,i){
+ atCounter(world,p,i,'ash','general')
+ p.travel.yaw+=i%2?-.24:.24
+ p.travel.pitch=-.12
+ Object.assign(p.goods,{goldOre:3,silverOre:2,goldPiece:1,silverPiece:1,goldBar:1,silverBar:1})
+}
+card('Fleet','metals','What the fence pays','Compare the offers for ore, bars and old coins. Take half now at Ashen Spit or sail to a bank.',5,{chapter:'crown.keys',place:metals,time:620,gold:12.05})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
