@@ -74,6 +74,7 @@ for(const choice of [0,1])test('Lot Fourteen, seven signings and seven personal 
   }
   assert.equal(p.jobs.done[id]?.e,j.steps.at(-2).options[choice].end,id)
   assert.equal(rankOf(p,'shoalwalkers'),i<3?1:2)
+  assert.equal(p.keeps.filter(k=>k==='shoal-silk').length,i<3?0:1)
  }
 })
 test('The alderman hears corks. Stillness saves the approach. Standing up resets it.',()=>{
