@@ -274,3 +274,14 @@ test('The approaches underfoot and underwater match the actual survey and the mo
   delete p.jobs.open[job.id]
  }
 })
+test('Closing the lake on the very tick the first pan falls does not lose the bid',()=>{
+ const {p,tick,stand,w}=setup(),id='shoal.hammer'
+ const r=p.jobs.open[id]={s:2,b:[],n:0,t:w.time}
+ p.jobs.orders.shoalwalkers.standing=20
+ stand(id);tick(13)
+ assert.equal(r.s,3)
+ w.time+=1600
+ stand(id,low);tick(13)
+ assert.equal(r.s,4)
+ assert.ok(!r.forfeit)
+})

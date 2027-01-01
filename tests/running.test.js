@@ -79,3 +79,32 @@ test('The lookout buys one warning. Turn away, return under colours, then run ou
  assert.equal(s.goods.furs,30);assert.ok(!s.pocket)
  assert.equal(p.justice.charge,'smuggling')
 })
+test('Seal and shutters survive a save. Leaving the order never strands a load.',()=>{
+ const {world,s,act}=crossing()
+ s.goods.ore=122
+ act('ore');act('dark')
+ const lake=new World(JSON.parse(JSON.stringify(world.save()))),other=lake.add('salmon','Salmon')
+ assert.equal(other.ship.pocket?.n,100)
+ assert.equal(other.ship.goods.ore,22)
+ assert.ok(other.ship.unlit)
+ other.jobs.orders={}
+ other.travel=null;other.ship.speed=0;other.ship.active=true
+ const open=()=>lake.action(other,{type:'navy',op:'runCargo',action:'open'})
+ open();open()
+ assert.equal(other.ship.goods.ore,122)
+ assert.ok(!other.ship.pocket&&!other.ship.unlit)
+})
+test('Running dark in sheltered water breaks a search and the night rate rewards the green silk.',()=>{
+ const {w,s,p,act,check}=crossing(4)
+ s.goods.cloth=75
+ act('cloth')
+ s.speed=3;check()
+ assert.ok(s.pocket.hail)
+ s.speed=0;act('dark')
+ w.time=1700;check()
+ assert.ok(s.pocket&&!s.pocket.hail)
+ const quote=()=>offerFor(w,p,runs[2],50)
+ const ordinary=quote()
+ p.keeps=['shoal-silk']
+ assert.ok(quote()>ordinary)
+})

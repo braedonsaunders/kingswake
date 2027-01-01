@@ -96,6 +96,7 @@ function resetTrick(r,t){
  r.s=0;r.t=t
  delete r.warn
  delete r.limit
+ delete r.remaining
  delete r.answered
 }
 const bow=(k,q)=>Math.cos(q.yaw+(k==='mail'?.43:0))>.45
@@ -220,7 +221,7 @@ export function workTrick(world,p,entry,target){
    if(!near||!foot||!(p.wonders?.[step.use]>r.visits))return false
    if(k==='clutch'&&q.y<8||k==='prism'&&q.y<10)return false
    if(k==='clutch'){
-    delete r.remaining;r.limit=t+34
+    r.remaining=34;r.limit=t+r.remaining
     tell('Thirty-four seconds. Down the east stairs and aft to the winch.','bell')
    }
    if(k==='snag')delete r.warn
@@ -244,7 +245,8 @@ export function workTrick(world,p,entry,target){
   case 'tail':return hold(near&&sail&&(r.chased?q.speed>3.13:q.speed>1.35&&q.speed<5),18)
   case 'pan':
    if(hold(near&&foot&&!low&&!moving,13)){
-    delete r.remaining;r.limit=t+12+(r.weight?4:0)+(r.quit?4:0)+(r.dog?3:0)
+    r.remaining=12+(r.weight?4:0)+(r.quit?4:0)+(r.dog?3:0)
+    r.limit=t+r.remaining
     tell('Now! Across to the other pan before the hammer falls.','bell')
     return true
    }
