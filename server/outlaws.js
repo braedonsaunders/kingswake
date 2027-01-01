@@ -1,3 +1,4 @@
+import {shipmate} from '../shared/anchorages.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {setOf} from '../shared/armour.js'
@@ -33,7 +34,7 @@ const call=(game,c,key,at,more)=>game.emit({type:'outlaw',camp:c.id,key,who:type
 function add(game,c,state,i,point){
  const {w}=game,kind=i===c.members.length?'wolf':c.members[i],a=kind==='wolf'?{hp:42,name:'Yard dog'}:fighters[kind],post=kind==='wolf'?duty({posts:[c.dog]},0,0):duty(c,i,state.round)
  const boss=i===0
- const e={...point,kind,post,id:++w.serial,wild:true,group:c.id,index:i,task:post.task,leader:boss,
+ const e={...point,kind,post,id:++w.serial,wild:true,group:c.id,index:i,task:post.task,leader:boss,people:boss?undefined:shipmate(c.number+state.round,i),
   name:boss?leader(c,state.round):a.name,hp:a.hp+c.rank*4,gun:a.gun,angle:c.facing+Math.PI,
   walk:0,wind:0,next:w.time+.7,beat:(i+state.round)%3}
  if(c.size===2){

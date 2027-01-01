@@ -67,7 +67,7 @@ export function castDrift(world,p,options,place){
  s.driftAt=t+190+Math.random()*170
 }
 function vesselFor(world,p){
- if(!p||p.hp<=0||p.down||p.flight||p.soar)return null
+ if(!p||p.hp<=0||p.down||p.soar)return null
  const q=p.travel
  if(q?.row&&!q.cave){
   const s=world.w.province?.skiffs?.[q.row]

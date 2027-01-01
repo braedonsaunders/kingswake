@@ -1,3 +1,4 @@
+import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
 import {refuge,harbourPeace} from '../shared/encounters.js'
 import {recoverCrew} from './kitOut.js'
@@ -1199,6 +1200,13 @@ export function spawn(w,s,force=false,who,testHull){
    return true
   }
   if(testHull)return e
+  if(who===undefined&&!force){
+   const [name,line]=articles[e.company]
+   e.skipper=name
+   if(e.company<2)e.terms=w.w.time+10
+   msg(w,s,name+' of '+e.name+' · '+line,'toll')
+   return true
+  }
   msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A ship in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
@@ -1334,6 +1342,19 @@ function skipper(w,e,targets){
   step(w,e,specs(e),.3)
   return
  }
+ if(e.terms){
+  if(now<e.terms&&!e.hitAt&&!e.lock){
+   e.aimAt=0;e.sail=1;e.quiet=true
+   if(!s.sail&&range(e,s)<600){
+    msg(w,s,e.skipper+' · “Keep her. I know that patch on the sail.”','toll')
+    delete e.terms
+    e.passed=s.id
+   }
+   return step(w,e,specs(e),0)
+  }
+  delete e.terms
+ }
+ if(e.passed&&!e.hitAt&&!e.lock)return turnAway(w,e,s,step)
  if(e.lock){e.lock=0;e.anchor=false}
  // Beaten is beaten. The sails come down, she loses her way, and she waits.
  if(boardable(e)){

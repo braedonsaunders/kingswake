@@ -104,12 +104,12 @@ function applyCampAct(a,e,t){
 const spoils={'den-mouth':'lakeguard','den-depot':'stove','den-wreck':'storm'}
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
- if(e.sailor&&e.as&&!e.danger){
+ if(e.sailor&&e.as&&!e.danger&&!e.people){
   const a=master(makePerson(e.kind,e.as),e.id)
   if(e.worn)dressArmour(a,e)
   return a
  }
- const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
+ const as=e.sailor&&e.as?e.as:e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
  const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
  if(e.handler)return wear(a,e.id,outfit(a.group.children[0].material.userData.kind,()=>.43,'orc'))
  if(!e.danger&&!e.special&&!e.worn&&e.index===3&&Object.hasOwn(spoils,e.group)){

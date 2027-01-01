@@ -1,7 +1,8 @@
+import {challengeAt} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {chain,chainUp} from '../shared/sluice.js'
 import {chest} from '../shared/islandFort.js'
-import {coves,havenById,captainAt} from '../shared/anchorages.js'
+import {coves,havenById,captainAt,shipmate,articles} from '../shared/anchorages.js'
 import {range,nearest,specs,vessel,wrap,bearing,clamp,boardable} from '../shared/navy.js'
 import {day} from '../shared/traffic.js'
 import {isNight} from '../shared/talk.js'
@@ -35,10 +36,12 @@ function arm(world,c,state,index){
 function muster(world,c,state){
  const {w,marches:area}=world,v=w.province,mark=camp(world,c)
  if(mark.retired||mark.looted)return
+ // A lean crew one season, a full complement of cutthroats the next.
+ const members=c.fort||!state.round?c.members:state.round%2?[...c.members,'corsair']:c.members.slice(0,2)
  if(!mark.spawned){
   const start=v.enemies.length
-  for(const [index,kind]of c.members.entries()){
-   const plan=campTask(c,index,c.members.length,w.time,null,state.round)
+  for(const [index,kind]of members.entries()){
+   const plan=campTask(c,index,members.length,w.time,null,state.round)
    let at
    if(plan.act==='sleep'&&plan.bunk){
     const b=campPoint(c,plan.bunk.u,plan.bunk.v)
@@ -46,7 +49,9 @@ function muster(world,c,state){
    }else at=place(area,c,index)
    if(!at){v.enemies.splice(start);return}
    const {name,hp,gun}=fighters[kind]
-   const e={...at,id:++w.serial,wild:true,kind,group:c.id,index,name:index?name:'Lookout',hp,full:hp,gun,
+   const e={...at,id:++w.serial,wild:true,kind,group:c.id,index,
+    people:c.fort?undefined:shipmate(c.seed+state.round,index),
+    name:!index?'Lookout':!c.fort&&index===members.length-1?captainAt(c,state.round):name,hp,full:hp,gun,
     angle:plan.act==='sleep'?plan.angle:c.yaw,walk:0,wind:0,next:w.time+2,beat:0}
    if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
    v.enemies.push(e)
@@ -67,13 +72,16 @@ function muster(world,c,state){
  if(crew.some(e=>!e.fled&&!e.surrendered))return
  if(!mark.cleared){
   mark.cleared=true
+  state.due??=w.time+3*day
   for(const p of world.active.values())if(range(coast(p),c)<90)world.msg(c.fort?'The guns are silent. Take the payroll from the black timber house.':'The camp is clear. Collect the chest beside the fire.','success',p.id)
  }
  for(const p of world.active.values())if(p.travel&&!p.down&&p.hp>0&&range(p.travel,c.fort?chest:c)<(c.fort?1.7:2.5)){
   mark.looted=true
-  ;(p.tales??=[]).push('cove.'+c.id+'.'+state.round)
-  reward(world,p,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
-  world.msg(c.name+' taken. '+c.bounty+' crowns and supplies.','haul',p.id)
+  for(const q of world.active.values())if(!world.still.has(q.id)&&range(coast(q),c)<90){
+   ;(q.tales??=[]).push('cove.'+c.id+'.'+state.round)
+   reward(world,q,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
+   world.msg(c.name+' taken. '+c.bounty+' crowns and supplies.','haul',q.id)
+  }
   break
  }
 }
@@ -123,6 +131,12 @@ export function tickCoves(world){
    w.province.encounters[c.id]={}
    f.enemies=f.enemies.filter(e=>e.haven!==c.id)
   }
+  if(refuge(world,c,true)||c.berths.some(b=>refuge(world,b,true))){
+   w.province.enemies=w.province.enemies.filter(e=>e.group!==c.id)
+   mark.spawned=false
+   f.enemies=f.enemies.filter(e=>e.haven!==c.id)
+   continue
+  }
   if(!near.length){
    for(const e of f.enemies)if(e.haven===c.id){
     ;(state.saved??={})[e.post]={hp:e.hp,rig:e.rig,missing:e.missing||0,name:e.name,id:e.id}
@@ -146,7 +160,16 @@ export function tickCoves(world){
    }
    const empty=mark.cleared||isNight(w.time)
    if(!e.wake)e.crew=empty?1:Math.max(1,specs(e).hands-(e.missing||0))
-   if(!empty&&!e.wake&&near.some(p=>!p.travel&&canHunt(world,p.ship)&&range(e,p.ship)<165))ring(world,c.id)
+   if(!empty&&!e.wake)for(const p of near){
+    if(p.travel||!canHunt(world,p.ship))continue
+    const d=range(e,p.ship)
+    if(!c.fort&&!i&&d<312&&d>165&&!(p.hailedAt>w.time)){
+     const [,line]=articles[e.company]
+     world.msg(e.name+' · '+line.replace(/Strike sail.*/, 'Stay outside the lamps.”'),'toll',p.id)
+     p.hailedAt=w.time+75
+    }
+    if(d<165&&challengeAt(world,p.ship,c.id))ring(world,c.id)
+   }
    if(e.wake&&e.wake<=w.time&&!bearingIce(atlas,e.x,e.z)){
     e.watch=e.quiet=e.anchor=false;delete e.wake
    }
