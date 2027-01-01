@@ -1,6 +1,11 @@
 import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
 import {issueGear} from './workshop.js'
+import {answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
+import {melee as iron} from '../shared/weapons.js'
+import {winterRefuge,fair,onSheet,winterWild,inBank,kingsTrack} from '../shared/winter.js'
+import {weatherAt} from '../shared/skies.js'
+import {iceHeight,bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
 import {denSeason,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -18,11 +23,12 @@ const heading=(e,p)=>atan2(p.x-e.x,e.z-p.z)
 const leader=(game,e)=>game.hunt.animals[e.group+'/0']
 const fire=(game,p)=>p.tool==='lantern'||nearWarmFire(game.w,p)||game.w.fields?.some(f=>f.k==='firepot'&&f.land<=game.w.time&&f.until>game.w.time&&distance(f,p)<6)
 
-export function wake(game,den,i,meeting){
- const a=dens[den],kind=i?'wolf':a.kind||den,s=animalSpec(kind),group=meeting?.id||'den:'+den,id=group+'/'+i
+export function wake(game,den,i,meeting,a=dens[den],group=meeting?.id||'den:'+den){
+ const kind=i?'wolf':a.kind||den,s=animalSpec(kind),id=group+'/'+i
  const x=meeting?.x0??a.x+(i?sin(i*2)*6:0),z=meeting?.z0??a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:a.scale||1,
-  hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+  hp:s.hp,maxHp:s.hp,x,z,y:a.ice?iceHeight:a.deep?-1.75:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+ if(a.bell)Object.assign(e,{y:-7,rung:game.w.time})
  if(a.wood){e.yaw=Math.PI/2;e.sit=!a.mark&&kind!=='entling'}
  if(a===cut&&(!game.w.quarry||game.w.quarry.spent))game.w.quarry={blocks:[]}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
@@ -37,22 +43,24 @@ export function wake(game,den,i,meeting){
 
 export function surveyDens(game,players){
  const {hunt,w}=game,now=w.time
+ if(w.barrow||w.floes?.length||hunt.onIce)surveyIce(game,players)
  for(const [kind,a] of Object.entries(dens)){
+  if(a.ice)continue
   const id='den:'+kind+'/0',e=hunt.animals[id]
   const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
   // A handler may outlive his bear. Leave him on the road until the party goes.
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
-  if(!e&&(!local.length||w.taken[id]>now))continue
+  if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
   const season=(denSeason(game.t,a,now)||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
-  const wanted=season&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
+  const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler
   })
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
-  }else if(e.hp<=0?now>e.fell+(a.hollow?4:2):!wanted&&(a.hollow||a.wood||!e.target||!dark)){
+  }else if(e.hp<=0?now>e.fell+(a.hollow?4:2):!wanted&&(a.deep||a.hollow||a.wood||!e.target||!dark)){
    for(const o of Object.values(hunt.animals))if(o.group===e.group){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -65,6 +73,7 @@ export function surveyDens(game,players){
 export function bloodKill(game,e,p){
  const {world,w}=game,den=dens[e.den],key=den.gift
  if(!key)return
+ if(e.den==='frostking')delete w.fracture
  if(den===cut)w.quarry.spent=true
  if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
@@ -86,6 +95,19 @@ export function bloodKill(game,e,p){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
+  if(key==='deepcurrent'){
+   o.gear.plates=3
+   reward(world,o,{nsteel:4,bar:8})
+   world.msg('He bows. Ancient ironwork lies on the step.','bell-ship',id)
+  }
+  if(key==='bloodcurrent'){
+   o.gear.scalebuckler=3
+   world.msg('Scale buckler and barbed heads. Your harpoon bites deeper.','success',id)
+  }
+  if(key==='winterblood'){
+   o.gifts[key].stone='The Big Cut · An old key-stone. Seven notches. Six worn smooth, one fresh.'
+   world.msg(o.gifts[key].stone,'page',id)
+  }
   o.blood=key;o.untilBlood=0;o.breath=100
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
  }
@@ -99,7 +121,9 @@ export function bloodKill(game,e,p){
 
 export function bloodAction(world,p,a){
  const now=world.w.time,q=p.travel
- if(!q&&!(p.ship?.active&&(p.blood==='veilsight'||a.choose==='veilsight'))||p.down||p.hp<=0||world.still.has(p.id))return
+ if(a.bell)return answerBell(world,p,wake)
+ if(a.harpoon)return harpoon(world,p)
+ if(!q&&!p.ship?.active||p.down||p.hp<=0||world.still.has(p.id))return
  if(a.choose){
   if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!p.gifts?.[a.choose])return
   p.blood=a.choose;p.untilBlood=0
@@ -115,6 +139,7 @@ export function bloodAction(world,p,a){
   return
  }
  if(a.howl){
+  if(!q)return
   if(p.blood!=='packscent'||p.howl>now||p.breath<30*rate)return
   p.howl=now+65;p.breath-=30*rate
   world.emit({type:'shoreHit',sound:'wolf',at:{x:q.x,y:q.y+1.35,z:q.z}})
@@ -133,7 +158,7 @@ export function tickBlood(world){
  for(const p of world.active.values()){
   if(!p.blood)continue
   if(p.roots&&p.roots.until<=now)delete p.roots
-  if(!p.travel&&!(p.blood==='veilsight'&&p.ship?.active)||p.down||p.hp<=0)p.untilBlood=0
+  if(!p.travel&&!p.ship?.active||p.down||p.hp<=0)p.untilBlood=0
   if(awake(p,p.blood,now)){
    if(gifts[p.blood].burst)continue
    p.breath=max(0,p.breath-gifts[p.blood].cost*(p.gifts.veilsight?.antler?.075:.1))
@@ -161,10 +186,19 @@ function focus(e,players,home){
  return foe
 }
 
-export function hideDamage(e,p,n,now,kind){
- if(e.kind==='pineweaver'&&!e.target&&!e.burn&&p.posture&&distance(p,e)<4&&kind!=='pierce'){
+export function hideDamage(e,p,n,now,game,melee,kind){
+ if(e.kind==='pineweaver'&&melee&&!e.target&&!e.burn&&p.posture&&distance(p,e)<4&&kind!=='pierce'){
   e.heart=now
   return max(269,n*4)
+ }
+ if(melee&&(e.den==='frostking'||e.den==='icewight')){
+  if(awake(game.world.active.get(p.id),'winterblood',now)){
+   delete game.w.fracture
+   e.wind=e.launch=0;e.open=e.stun=now+1.8
+   game.world.emit({type:'shoreHit',sound:'collapse',at:{x:e.x,y:e.y,z:e.z}})
+   return round(n*1.8)
+  }
+  if(e.den==='icewight')return round(n*(iron(p.tool)||p.tool==='axe'||p.tool==='pick'?1.62:.56))
  }
  if(e.kind==='quarrywarden'){
   if(kind==='pierce'){delete e.bleed;return 1}
@@ -177,6 +211,12 @@ export function hideDamage(e,p,n,now,kind){
   return round(n*(.17+e.plates*.19)*(dry?1.62:1))
  }
  if(!dens[e.den].gift)return n
+ if(e.den==='drowned'){
+  if(e.flooded)e.dived=true
+  else e.stood=true
+  if(!e.dived||!e.stood)return min(n,max(0,e.hp-1))
+ }
+ if(dens[e.den].deep)return round(n*(e.caught>now?1.55:1))
  if(e.kind==='irontusk'){
   const front=cos(heading(e,p)-e.yaw)>.52
   return round(n*(e.caught>now?front?1.15:1.9:front?.46:e.open>now?1.2:.84))
@@ -209,11 +249,24 @@ export function breakTimber(game,e){
 // hunt. The den decides who has the next opening and how long to wait for it.
 export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish}){
  if(!e.hp)return
- const now=game.w.time,home=e.meeting?game.hunt.herds.get(e.id):dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
+ const now=game.w.time,home=e.meeting||dens[e.den].ice?game.hunt.herds.get(e.id):dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
  if((home.wood||home.hollow)&&!wildGround(game.w,home)){calm(e);return}
  if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
  if(e.calm||e.stun>now)return
+ if(home.deep)return keepDeep(game,e,home,refs,calm)
+ if(home.ice){
+  players=players.filter(q=>distance(e,q)<home.r+4&&iceHunter(game,q))
+  if(e.den==='underice')return throughHole(game,e,players,refs,strike,calm)
+  if(e.den==='icewight'||e.den==='icewolf'){
+   const torch=players.find(q=>distance(e,q)<8&&fire(game,q))
+   if(torch||fire(game,e)){
+    calm(e);e.open=now+.72
+    if(torch)stride(game,e,heading(torch,e),.21)
+    return
+   }
+  }
+ }
  if(home.water){
   const boat=game.w.skiffs?.[e.tow]
   if(boat&&!refuge(game.world,boat,true)&&e.pull>now&&distance(e,boat)<6){
@@ -297,6 +350,12 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
   if(home.gift&&stage>e.stage&&!(e.call+5>now)){
    e.stage=stage
+   if(e.den==='frostking'){
+    e.call=now;e.gale=now+6;e.open=e.next=now+3.4;e.yaw=a
+    game.w.fracture={x:p.x,z:p.z,r:2.25,at:Math.ceil(now+2.7),until:now+11}
+    for(const q of players)if(distance(q,e)<46)game.msg('Ice splitting. Run clear of the cracks!','collapse',q.id)
+    return
+   }
    if(!home.pack){e.warn=now+.78;e.next=e.warn;e.yaw=a;return}
    e.call=now;e.open=e.next=now+1.85;e.yaw=a
    for(const o of pack)if(o.group===e.group&&o.index&&o.hp>0)o.next=now+o.index*.36
@@ -359,6 +418,90 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  e.duration=m.wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
+}
+
+function iceHunter(game,q){
+ const p=game.world.active.get(q.id)
+ return p&&!p.preview&&!p.fishing?.ice&&!game.world.still.has(q.id)&&q.hp>0&&!q.down&&!(q.safe>game.w.time)&&
+  onSheet(game.t,q)&&!inBank(game.w,q)&&!winterRefuge(game.t,game.world.w,q)&&distance(q,fair)>110&&winterWild(game.t,game.w,q.x,q.z)
+}
+function surveyIce(game,players){
+ const {w,hunt,t}=game,now=w.time,site=w.barrow
+ const feet=players.filter(q=>iceHunter(game,q))
+ const wanted=site&&(feet.some(q=>distance(q,site)<132&&!remembered(game.world.active.get(q.id),'frostking'))||
+  w.fracture&&players.some(q=>q.swim&&distance(q,site)<62))
+ const nearby=[]
+ for(const e of Object.values(hunt.animals))if(dens[e.den]?.ice){
+  const home=hunt.herds.get(e.id)
+  const keep=e.den==='frostking'?wanted&&distance(home,site)<1:
+   (e.den!=='icewolf'||w.floes?.includes(home.floe))&&e.leave>now&&feet.some(q=>distance(q,e)<69)
+  if((e.hp?keep:e.fell+2>now)&&winterWild(t,w,e.x,e.z,3)){nearby.push(e);continue}
+  delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id)
+  if(!e.fell&&e.den!=='frostking')w.taken[e.id]=now+65
+  if(e.den==='frostking'&&!feet.some(q=>distance(q,e)<64))delete w.fracture
+ }
+ if(wanted&&!hunt.animals[kingsTrack]&&!(w.taken[kingsTrack]>now))wake(game,'frostking',0,null,{...dens.frostking,...site})
+ hunt.onIce=!!(site||nearby.length||w.floes?.length)
+ for(const q of feet){
+  if(site&&distance(q,site)<155||nearby.some(e=>distance(q,e)<88)||!winterWild(t,w,q.x,q.z,90))continue
+  if(awake(game.world.active.get(q.id),'beastward',now))continue
+  const floe=w.floes?.find(f=>distance(q,f)<32)
+  const storm=weatherAt(now,q.x,q.z).storm
+  if(!floe&&(!site||storm<.72&&t.height(q.x,q.z)>-9))continue
+  if(nearby.length>=8||fire(game,q)||feet.some(p=>distance(p,q)<45&&p.tool==='lantern'))continue
+  const den=floe?'icewolf':storm>.72?'icewight':'underice'
+  const group='den:'+den+':'+q.id
+  if(w.taken[group+'/0']>now)continue
+  const d=den==='underice'?3:17,x=(floe||q).x+sin(q.yaw+.51)*d,z=(floe||q).z-cos(q.yaw+.51)*d
+  if(!bearingIce(t,x,z)||!winterWild(t,w,x,z,50))continue
+  const home={...dens[den],x,z,floe}
+  const e=wake(game,den,0,null,home,group)
+  if(floe){
+   Object.assign(hunt.herds.get(e.id),{x:floe.x,z:floe.z})
+   e.stun=now+9
+   game.msg('Wolves on the far side of the fire.','wolf',q.id)
+  }
+  if(den==='underice'){
+   e.submerged=true;e.target=q.id
+   game.msg(home.hint,'slap',q.id)
+  }
+  e.leave=now+(floe?240:55);e.returnAfter=135
+  nearby.push(e)
+ }
+}
+
+// A hunter swims abreast of a traveller. It can only come through a hole
+// it has had time to make. Once through, its feet are pinned to that spot.
+function throughHole(game,e,players,refs,strike,calm){
+ const now=game.w.time,p=players.find(q=>q.id===e.target)
+ if(!p||distance(p,e)>22){calm(e);e.leave=now;return}
+ if(!e.submerged){
+  if(e.wind)return strike(game,e,p,refs)
+  if(now>e.swung+3.8||!e.swung)e.leave=now
+  return
+ }
+ const h=game.hunt.herds.get(e.id)
+ if(!h.stop||distance(p,h.stop)>3.2)h.stop={x:p.x,z:p.z,at:now}
+ if(h.hole&&distance(e,p)>2.45){
+  h.stop={x:p.x,z:p.z,at:now}
+  delete h.hole
+ }
+ if(!h.hole){
+  const a=p.yaw+.72,x=p.x+sin(a)*2,z=p.z-cos(a)*2
+  const k=min(1,1.3/(Math.hypot(e.x-x,e.z-z)||1))
+  e.x+=(x-e.x)*k;e.z+=(z-e.z)*k;e.yaw=p.yaw
+  if(now<h.stop.at+3||!winterWild(game.t,game.w,e.x,e.z,3)||!bearingIce(game.t,e.x,e.z)||game.t.height(e.x,e.z)>-8||
+     [...game.world.active.values()].some(o=>o.travel&&distance(o.travel,e)<1.5))return
+  const holes=game.w.breathing??=[]
+  if(holes.length>=8)return
+  h.hole={x:e.x,z:e.z,at:now,until:now+14}
+  holes.push(h.hole)
+  game.world.emit({type:'shoreHit',sound:'slap',at:{x:e.x,y:iceHeight,z:e.z}})
+ }
+ if(now<h.stop.at+5||now<h.hole.at+2||refs.stance(game,p).pause>now)return
+ e.submerged=false;e.rise=now;e.yaw=heading(e,p);e.move='hookice'
+ e.duration=attacks[e.move].wind;e.wind=e.launch=now+e.duration
+ game.msg('A hand through the ice!','slap',p.id)
 }
 
 // Give up the aim well before the throw. A second hunter can see the

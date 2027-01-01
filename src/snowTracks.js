@@ -71,5 +71,19 @@ export function snowTracks(scene,scuff=false){
   if(!mesh.visible)mesh.count=cursor=0
   if(t===last)mesh.instanceMatrix.needsUpdate=marks.needsUpdate=true
  }
- return {pass,skid,finish}
+ let foot
+ function walk(q,t,skating){
+  if(q.swim||q.deck||q.aboard||q.row||q.rung||q.wade||q.cave||q.lift||q.gang){foot=null;return}
+  const {x,y,z,yaw:a}=q,d=foot?Math.hypot(x-foot.x,z-foot.z):Infinity
+  if(d<(skating?.32:.74))return
+  const side=foot?.side===1?-1:1
+  if(d<2&&Math.abs(y-foot.y)<.46){
+   for(const s of skating?[-1,1]:[side]){
+    const dx=skating?(x-foot.x)*.5:0,dz=skating?(z-foot.z)*.5:0
+    put(x-dx+s*.12*Math.cos(a),z-dz+s*.12*Math.sin(a),skating?Math.atan2(dx,-dz):a+s*.08,skating?.024:.16,skating?d+.02:.34,skating?0:1,.48,t,y+.017)
+   }
+  }
+  foot={x,y,z,side}
+ }
+ return {pass,skid,walk,finish,put}
 }

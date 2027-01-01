@@ -34,6 +34,7 @@ import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
 import {cutSilk} from './hollows.js'
+import {inPlace} from './deep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -155,7 +156,9 @@ export const riposte=(e,now,soon)=>{e.next=max(now+.3,min(e.next??now,now+soon))
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
+  if(e.submerged)return
   if(e.hp<=0)return
+  if(dens[e.den]?.deep&&(!(e.open>game.w.time)||e.den==='drowned'&&(!inPlace(e,p)||p.row)))return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
   if(e.escort&&!e.yield&&!e.leaving&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){
@@ -206,7 +209,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,kind)
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&kind!=='pierce',kind)
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return

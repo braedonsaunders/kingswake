@@ -8,7 +8,7 @@ import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {shopClock} from '../shared/shops.js'
-import {checkIce,safeThaw} from './ice.js'
+import {checkIce,safeThaw,digBank,winterTrade} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {restoreVehicles} from './oldVehicles.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
@@ -294,6 +294,7 @@ export class World{
   if(a.type==='swap')return tradeAction(this,p,a)
   if(a.type==='barter')return barterAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
+  if(a.type==='snow')return a.trade?winterTrade(this,p):digBank(this,p)
   if(a.type==='blood')return bloodAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)

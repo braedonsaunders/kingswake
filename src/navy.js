@@ -869,7 +869,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const head={...q,yaw:q.yaw+q.turn*lag*.5},aim=offset(head,q.sway*rate*lag,-q.speed*rate*lag)
   // Her own captain does not wait for the lake to answer. The same sums the
   // server does are done here at once, and its word quietly corrects them.
-  if(main&&mine()&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
+  if(main&&mine()&&!(q.boundUntil>g.w.time)&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    // However long the last picture took, she sailed all of it.
@@ -878,7 +878,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
     if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
-    ice=throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
+    ice=!(q.cutUntil>g.w.time)&&throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})
    }
@@ -1139,6 +1139,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  let approachOars=false,rowingHint='',helmOffer
  function interaction(s,port){
+  if(s.boundUntil>g.w.time&&!deck.pos)return {op:'land',text:'Make camp on the ice'}
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
@@ -1153,7 +1154,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
- function putIn(){const s=ship();if(beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
+ function putIn(){const s=ship();if(s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
  function hud(s,h,ships,labels){
   const port=nearest(s,havens()),foe=nearby()
   const tracked=locked&&enemies().find(e=>e.id===locked)
@@ -1406,6 +1407,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
   const crewed=yard||winter?[]:prizes(ships,local,dt)
   const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,g.clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
+  const heave=g.w.time-g.p.ship?.heaveAt
+  if(!yard&&heave>=0&&heave<1.4){
+   const decay=Math.exp(-heave*2.7)
+   cam.position.y+=Math.sin(heave*8)*.67*decay
+   cam.rotation.z+=Math.sin(heave*11)*.15*decay
+   cam.updateMatrixWorld()
+  }
   if(effects.shake>.001){
    const a=effects.shake*(aim?.16:travel===1?.56:1)
    cam.position.y+=Math.sin(clock*95)*a

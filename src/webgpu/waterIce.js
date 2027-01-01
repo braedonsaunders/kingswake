@@ -1,4 +1,4 @@
-import {Fn,vec2,vec4,ivec2,mix,floor,select} from 'three/tsl'
+import {Fn,length,smoothstep,vec2,vec4,ivec2,mix,floor,select} from 'three/tsl'
 import {plateSize,every,tileSize} from '../../shared/ice.js'
 import {inputs} from './water.js'
 
@@ -18,7 +18,8 @@ export function iceField(u){
   const grid=p.add(iceInto).div(plateSize)
   return [ivec2(icePlate.add(grid.floor())),grid.fract()]
  }
- const iceBelow=p=>iceAt(...icePlace(p))
+ const {iceCamp}=inputs(u,'iceCamp')
+ const iceBelow=p=>mix(vec4(45,-1,0,1),iceAt(...icePlace(p)),smoothstep(38,48,length(p.sub(iceCamp))))
  const iceStill=q=>iceLevel.sub(q.y).sub(iceThaw.mul(.56,q.z)).add(.16).div(.14).clamp().mul(.94)
  const iceMargin=(q,loose)=>{
   const gap=q.x.sub(loose)

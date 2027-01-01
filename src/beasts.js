@@ -280,6 +280,41 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ if(bones.fin1){
+  const huge=kind!=='sturgeon'
+  mesh.boundingSphere.radius=huge?9:3
+  let phase=seed,load=0
+  return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},
+   update(t,dt,speed=0,want={},d=0){
+    mesh.geometry=p.levels[d<(huge?48:14)?0:d<(huge?105:48)?1:2]
+    mesh.visible=p.ready
+    load+=(min(1,speed/(huge?8:3))-load)*min(1,dt*6)
+    phase+=dt*((huge?2.1:3.6)+load*5)
+    const snap=want.swing||0,pull=want.wind||0,side=want.side||1
+    bones.hips.rotation.y=sin(phase)*(.046+.09*load)+.18*side*(pull-snap)
+    bones.hips.rotation.z=sin(phase-.8)*.058+(want.caught?.97:0)+snap*.43*side
+    bones.head.rotation.x=.046*sin(phase+.9)+snap*.25
+    bones.head.rotation.y=-bones.hips.rotation.y*.66
+    if(kind==='drowned'){
+     bones.head.rotation.x=.13*pull-.39*(want.tired||0)-.32*snap
+     bones.hips.rotation.z*=.45
+    }
+    if(bones.jaw){
+     bones.jaw.rotation.x=.017-.59*snap-.21*pull
+     bones.jaw.position.y=joints.jaw[2]+.214*(1-snap)
+    }
+    for(let i=0;i<5;i++)bones['tail'+i].rotation.y=(.064+load*.093+.16*snap)*sin(phase-.74*i)
+    for(const s of [-1,1]){
+     const fin=bones['fin'+s]
+     fin.rotation.z=s*(.15*sin(phase-.45)+snap*.47)
+     fin.rotation.y=s*(.14*cos(phase)+.33*load)
+     if(kind==='drowned'){
+      fin.rotation.z-=s*(s===side?.93:.31)*(pull-snap)
+      fin.rotation.x=.64*pull-.49*snap
+     }
+    }
+   }}
+ }
  const saddle=kind==='warbear'&&fitWarSeat(bones)
  const eyes=close&&pupils[kind]&&gaze(kind)
  if(eyes)bones.head.add(eyes)

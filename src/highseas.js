@@ -1,3 +1,6 @@
+import {awake,dens} from '../shared/greatBeasts.js'
+import {galeAt} from '../shared/winter.js'
+import {weathering} from './seasonView.js'
 import {iceSheet,iceUniforms} from './ice.js'
 import {iceRafts} from './iceRafts.js'
 import {makeIceHulls} from './iceHulls.js'
@@ -57,6 +60,8 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  u.swimming={value:0}
  // Among reeds and up the rivers nothing breaks on the shore.
  u.calm={value:0}
+ u.current={value:new T.Vector4()}
+ u.back={value:new T.Vector4()}
  Object.assign(u,chuteUniforms)
  const land=(chart.source||chart).country
  const still_=land?quiet(land,chart):()=>0
@@ -74,7 +79,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const shoals=openShoals(scene,chart,u,quality)
  const mirror=lakeMirror(renderer,sky,quality)
  const material=lakeMaterial(u,quality,sky.cast)
- const ice=iceSheet(scene,chart,renderer,{iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
+ const ice=iceSheet(scene,chart,renderer,{iceCamp:u.iceCamp,iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
  const surface=new T.Mesh(surfaceGrid(quality),material)
  surface.name='Lake Nipissing';surface.userData.noShade='water is the floor boats stand in'
  surface.frustumCulled=false
@@ -108,14 +113,32 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   // waves underneath them take much longer to answer a wind shift.
   const force=Math.max(u.storm.value,T.MathUtils.smoothstep(air.speed,12,20))
   u.airflow.value.set(Math.sin(air.yaw),-Math.cos(air.yaw),Math.min(1,air.speed/8)+.83*force,force)
-  drops.shower(passed,camera)
+  drops.shower(passed,camera,weathering.snow,galeAt(g.w,g.walker))
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
+  const warden=g.w.province?.tracks?.['den:drowned/0'],jaw=g.w.province?.tracks?.['den:ironjaw/0']
+  const q=g.walker||g.p?.ship
+  const zone=u.current.value
+  // Use the interpolated skin, including heave. A network sample can
+  // already be a metre ahead of it by the time the wave is drawn.
+  const fish=g.wild?.live.get('den:ironjaw/0')?.body
+  const back=u.back.value
+  if(jaw&&fish?.mesh.visible&&fish.group.visible&&Math.abs(fish.group.rotation.x)<.06){
+   const {x,y,z}=fish.group.position
+   back.set(x,y,z,-fish.group.rotation.y-fish.bones.hips.rotation.y)
+  }else back.y=-100
+  if(warden?.tide)zone.set(dens.drowned.x,dens.drowned.z,warden.tide,1)
+  else if(q&&awake(g.p,'deepcurrent',g.w.time))zone.set(q.x,q.z,0,-1)
+  else if(jaw?.wind||jaw?.open>t){
+   // Centre at the bill. z is heading and w carries the crest height over 2.
+   zone.set(jaw.x+5.65*Math.sin(jaw.yaw),jaw.z-5.65*Math.cos(jaw.yaw),jaw.yaw,jaw.wind?2.29:2.115)
+  }
+  else zone.w=0
   field.update(dt,camera,g.clock,helm,energy,t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
-  landing(camera)
+  landing(camera,g.w.province)
   hits(t,camera,g,helm)
   if(!helm.ashore&&!helm.yard)for(const q of (helm.ships||[]).slice(1))trails.pass('s'+q.id,q.x,q.z,q.yaw,q.speed,q.length,q.beam)
   // The shipyard supplies the live draft. Ashore only the saved,
@@ -125,7 +148,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
    trails.swim(g.p.id,g.walker.x,g.walker.z,t)
   const passing=trails.update(t,camera.position)
   drops(dt,camera,helm,passing)
-  roofs(dt,camera,!u.submerged.value&&u.rain.value>.002)
+  roofs(dt,camera,!u.submerged.value&&u.snowfall.value>.002)
  }
  return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast,ice}
 }

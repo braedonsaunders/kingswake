@@ -120,7 +120,7 @@ export function walkTo(world,p,a,locked){
  if(q.rung){if(a.rung!==undefined)return rung(world,p,a);delete q.rung}
  else if(a.rung!==undefined)return correct(world,p,'ladder')
  // The animals have moved on since the browser stepped round them.
- const land=Object.create(world.w.province,{tracks:{value:{}}})
+ const land=Object.create(world.w.province,{tracks:{value:{}},tide:{value:world.w.province.tracks?.['den:drowned/0']?.tide}})
  bridgeClock(world.w,land)
  carryOnMovingSite(q,world.w.time,world.w.province.sites?.state)
  const way=(Array.isArray(a.path)?a.path.slice(0,24):[]).filter(e=>Array.isArray(e)&&Number.isFinite(e[0])&&Number.isFinite(e[1]))

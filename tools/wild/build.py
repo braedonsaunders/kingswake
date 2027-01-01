@@ -118,7 +118,8 @@ def build(name,e,rigid):
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif e.get('sculpt'):
-  from herd import sculpt
+  if name in lake:from lake import sculpt
+  else:from herd import sculpt
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
@@ -135,8 +136,11 @@ def build(name,e,rigid):
   # Close gaps in deep fur before reducing the skin.
   skin=cloud([(p,n,uv,k)],[dict(colour=None,normal=None,orm=None)],1200000)[0];v,f=wrap(skin,e['solid'])
   if np.sum(faces(v,f)*v[f[:,0]])<0:f=f[:,::-1]
- (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter,points=points)
- if 'bind' in e:J,up,w,names=e['bind'](P)
+ (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=None if name in lake else work,tag=name,painter=painter,points=points)
+ if name in lake:
+  from lake import fins
+  J,up,w=fins(name,P);names=list(J)
+ elif 'bind' in e:J,up,w,names=e['bind'](P)
  elif rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
  else:
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
@@ -175,7 +179,7 @@ def build(name,e,rigid):
    lo=np.minimum(lo,a.min(0));hi=np.maximum(hi,a.max(0))
  for level,want in enumerate((0,tris//4,tris//(12 if not rigid else 14))):
   if level:
-   (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=work,tag=name);x=(level-1)*strip
+   (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=None if name in lake else work,tag=name);x=(level-1)*strip
    for sheet,im in zip(sheets,ims):sheet[px:,x:x+strip]=np.asarray(im)
    t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
@@ -207,8 +211,9 @@ def build(name,e,rigid):
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
+lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
-livestock=['cow','goat','pig','marshdrake']
+livestock=['cow','goat','pig','marshdrake',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 upright=['pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})

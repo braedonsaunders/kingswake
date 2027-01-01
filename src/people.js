@@ -919,7 +919,14 @@ export function fitting(name) {
   if (!fittings.has(name)) {
     const m = new Tailor({base:0});
     m.bind('base');
-    if(name==='buckler'){
+    if(name==='scalebuckler'){
+      m.oval(bronze,0,0,-6,20,20,3,32,8)
+      for(const [r,n,z] of [[15,16,-9],[10,11,-11],[5,6,-13]])for(let i=0;i<n;i++){
+        const a=i*tau/n
+        m.oval(i%2?0x56706a:0x789188,r*cos(a),r*sin(a),z,3.7,4.5,1.8,10,5)
+      }
+      m.oval(gold,0,0,-14,5,5,3,16,6)
+    }else if(name==='buckler'){
       m.oval(iron,0,0,-6,17,17,4,26,8);
       m.oval(steel,0,0,-9,16.6,16.6,4,26,8);
       m.oval(bronze,0,0,-12,7.2,7.2,3,13,7);
@@ -1913,11 +1920,12 @@ export function makePerson(kind, as, aboard, carries) {
           .lerp(key.set(-.04,1.37,-.51),sweep)
           .lerp(key.set(-.035,.96,-.385),fall)
           .lerp(key.set(-.21,1.08,-.36),rest);
-        direction.set(.52,.81,-.33)
+        const wide=actor.den==='frostking'
+        direction.set(wide?.89:.52,wide?.34:.81,-.33)
           .lerp(key.set(.08,.93,.36),lift)
           .lerp(key.set(.03,-.04,-1),sweep)
           .lerp(key.set(.1,-.72,-.72),fall)
-          .lerp(key.set(.52,.81,-.33),rest);
+          .lerp(key.set(wide?.89:.52,wide?.34:.81,-.33),rest);
         if(shove)palm.z-=.27*pass*(1-rest);
       }
       palm.lerp(key.set(-.54,.88,.13),stagger*.94);

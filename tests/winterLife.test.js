@@ -161,3 +161,36 @@ test('snow tracks share one bounded batch, split across teleports and fade after
  assert.equal(batch.count,0)
  assert(!batch.visible)
 })
+
+test('ice traders, diners, skaters and shoppers use the same people on both sides of the lake clock',async()=>{
+ const {fair}=await import('../shared/winter.js')
+ const {castsNear,worldPose}=await import('../shared/population.js')
+ const {peopleNear,noticeWeapon}=await import('../server/citizens.js')
+ const {reactionAt}=await import('../shared/citizens.js')
+ const {world,w,p,chart}=lake()
+ const c=castsNear(chart,fair,40,w).find(c=>c.id==='iceFair')
+ const roster=c.roster(w,chart)
+ assert.equal(roster.length,29)
+ assert.equal(new Set(roster.map(p=>p.name)).size,29)
+ const contacts=new Map(peopleNear(world,fair,40).map(o=>[o.key,o]))
+ for(const person of roster){
+  const t=contacts.get(person.key),o=worldPose(c,person,w,chart)
+  assert.ok(t&&t.name===person.name)
+  assert.equal(!!person.kid,t.kid)
+  assert.deepEqual([o.x,o.y,o.z],[t.x,t.y,t.z])
+  p.travel={x:t.x,y:t.y,z:t.z+3,yaw:0};p.tool='musket'
+  noticeWeapon(world,p,[t],null,()=>true)
+  assert.ok(reactionAt(w,t.key))
+  delete w.province.casualties[t.key]
+ }
+ const q=roster.find(o=>o.id==='buyer1'),clips=new Set()
+ for(let t=0;t<33;t+=.2){
+  const o={}
+  c.pose(q,t,o)
+  assert.equal(o.prop,'handbasket')
+  clips.add(o.clip)
+ }
+ assert.deepEqual(clips,new Set(['walk','browse']))
+ assert.equal(c.roster({...w,time:1800},chart).length,0)
+ assert.equal(c.roster({...w,yearStart:yearStartFor(w.time,7,4)},chart).length,0)
+})

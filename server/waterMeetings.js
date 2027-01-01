@@ -2,7 +2,7 @@ import {crossings} from '../shared/crossings.js'
 import {answer,stepCrossing} from './crossings.js'
 import {planCrossings} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
-import {tickShadows,tribute} from './skyWatch.js'
+import {tickShadows,tribute,knockBack,followBelow} from './skyWatch.js'
 import {absent} from '../shared/citizens.js'
 import {oddities,kettleAt} from '../shared/lakeOddities.js'
 import {around,boatById,whereAt} from '../shared/traffic.js'
@@ -641,6 +641,7 @@ export function tickWaterMeetings(world){
   stepHatOwners(world,st,t)
   stepMooseSpace(world,st,t)
   for(const m of st.live.values()){
+   if(m.kind==='keel'||m.kind==='sturgeon')followBelow(world,st,m,t)
    if(crossings[m.kind]&&m.ship)stepCrossing(world,st,m)
    if(m.kind==='boom')brushTimber(world,m,t)
    if(m.kind==='net')tendNet(world,st,m,t,notifyNear)
@@ -673,6 +674,7 @@ export function meetingAction(world,p,a){
  const st=world.waterMeetings
  if(!st)return
  const m=st.live.get(a.id)
+ if(m?.kind==='keel')return knockBack(world,p,m,a.food===true)
  if(!m)return
  const pos=playerWaterPos(world,p)
  if(!pos)return

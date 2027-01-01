@@ -3,6 +3,9 @@ import {reserveAt} from './reserves.js'
 export const gifts={
  rootsnare:{name:'Root-Snare',cost:24,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
  veilsight:{name:'Veil-Sight',cost:16,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
+ deepcurrent:{name:'Deep-Current',cost:2.4,line:'Hold comma for quiet water, long dives and sight of thin ice.'},
+ bloodcurrent:{name:'Blood-Current',cost:4,line:'Hold comma to swim, paddle and ram harder.'},
+ winterblood:{name:'Winter-Blood',cost:2.6,line:'Hold comma to turn the cold and break cursed ice with a blow.'},
  stoneskin:{name:'Stone-Skin',cost:13,line:'Hold comma to turn claws, arrows and cold. Your feet weigh a ton.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
@@ -71,6 +74,28 @@ export const dens={
  hollowking:{name:'Hollow-King',gift:'veilsight',hollow:true,fog:true,x:31167,z:5353,r:70,voice:'bell-ship',
   hint:'Trust the tracks. Step inside his antlers.',
   moves:['whitehart','tines'],quarry:{hp:890,body:[.69,1.77,3.05],head:[2.04,3.65,.46],warn:24,run:9}},
+ drowned:{name:'The Drowned Warden',gift:'deepcurrent',x:24200,z:-3300,r:39,water:true,deep:true,bell:true,voice:'bell-ship',
+  hint:'Stand on stone at ebb. Dive when the ring floods. Throw when he bows.',
+  moves:['sound','undertow'],
+  quarry:{hp:1040,body:[2.62,4.1,4.3],head:[4.8,3.86,1.64],warn:32,run:5}},
+ ironjaw:{name:'Old Iron-Jaw',gift:'bloodcurrent',x:15460,z:-1435,r:172,water:true,deep:true,voice:'slap',
+  hint:'A wake against the wind. Lead her south onto the shoal. Throw when she rolls.',
+  moves:['upstrike','rakeOars'],
+  quarry:{hp:940,body:[.78,4.92,1.06],head:[4.4,.14,.75],warn:80,run:11}},
+ frostking:{name:'The Frost-Barrow King',ice:true,gift:'winterblood',voice:'collapse',r:54,
+  hint:'Carved on the keel · Oswin, ferryman. He took the children across first.',
+  moves:['keel','keel','hewer','keel'],
+  quarry:{hp:840,body:[.64,.52,2.95],head:[.04,2.65,.4],warn:34,run:4.6}},
+ icewight:{name:'Ice-wight',ice:true,voice:'collapse',r:36,
+  hint:'Fire holds them. Iron breaks them.',
+  moves:['hewer','hewer','keel','hewer'],
+  quarry:{hp:128,body:[.42,.39,1.98],head:[.06,1.79,.26],warn:24,run:4.9}},
+ underice:{name:'Gral hunter',ice:true,voice:'slap',r:62,
+  hint:'Breathing holes. Keep moving.',
+  moves:['hookice','hookice','hookice','hookice'],
+  quarry:{hp:115,body:[.47,.44,2],head:[.07,1.78,.28],warn:16,run:5}},
+ icewolf:{name:'Lake wolf',kind:'wolf',ice:true,voice:'wolf',r:31,
+  hint:'Hold up a lantern or make for the ship.',moves:['leap','tear','rake','savage']},
  marshdrake:{...drake,x:-14957,z:93},
  silt:{...drake,x:15890,z:4315},
  rushes:{...drake,x:-8498,z:-12640},
@@ -138,6 +163,13 @@ export const greatBlows={
  shroud:{wind:1.67,lock:1.22,reach:26,damage:11,rest:2.64,label:'Cocoon',sound:'furl'},
  whitehart:{pose:'charge',wind:1.82,lock:1.28,reach:3.07,damage:41,rest:2.34,label:'Pale charge',sound:'bell-ship',speed:13,heavy:true},
  tines:{pose:'sweep',wind:1.31,lock:.79,reach:4.24,damage:32,rest:1.7,label:'Hook · Step in',sound:'draw-point',arc:-.26},
+ sound:{wind:2.9,reach:3.65,damage:22,rest:6.6,label:'A hand above the stone. Step aside.',sound:'bell-ship'},
+ undertow:{wind:3.5,reach:3.2,damage:19,rest:7,label:'The water draws in. Swim across or dive.',sound:'plunge'},
+ upstrike:{wind:2.65,reach:3.4,damage:21,rest:4.6,label:'Below the keel! Pull clear or brace.',sound:'slap'},
+ rakeOars:{wind:2.9,reach:4.6,damage:13,rest:4,label:'Along the oars! Turn away.',sound:'slap'},
+ keel:{pose:'crush',wind:1.57,lock:.84,reach:3.15,damage:32,rest:2.1,label:'Maul',sound:'collapse',heavy:true},
+ hewer:{pose:'cut',wind:1.19,lock:.64,reach:2.47,damage:21,rest:1.55,label:'Hew',sound:'huff',arc:-.18},
+ hookice:{pose:'thrust',wind:1.72,lock:1.03,reach:2.5,damage:24,rest:2,label:'From below',sound:'slap'},
  bough:{pose:'scythe',wind:1.91,lock:1,reach:6.7,damage:49,rest:2.1,label:'Low branch',sound:'fall',arc:-.3,heavy:true},
  uproot:{pose:'quake',wind:2.39,lock:1.54,reach:6.3,damage:56,rest:2.7,label:'Roots',sound:'stomp',arc:-1,heavy:true},
  heave:{wind:2.65,lock:1.42,reach:31,damage:36,rest:2.54,label:'Thrown stone',sound:'fall',heavy:true},
@@ -156,4 +188,37 @@ export const greatBlows={
  tear:{pose:'rush',wind:.85,lock:.44,reach:2.25,damage:17,rest:1.18,label:'Bite',sound:'dog-bark'},
  rake:{pose:'swipe',wind:1,lock:.48,reach:2.55,damage:22,rest:1.32,label:'Rake',sound:'huff',arc:-.14},
  savage:{pose:'maul',wind:1.42,lock:.64,reach:2.39,damage:34,rest:1.94,label:'Throat',sound:'wolf',heavy:true}
+}
+
+// Two broken causeways. The gaps are wide enough for a canoe. The last arch
+// faces the small island. The bronze hangs below its lintel, under the lake.
+export const bell={x:dens.drowned.x,z:dens.drowned.z+11,y:-1.45}
+export const ringStones=[]
+for(const [r,n,width] of [[11,21,3.4],[21,35,2.9]])for(let i=0;i<n;i++){
+ if((r===11?[0,5,6,15]:[0,1,9,16,17,21,24,25,26,32,34]).includes(i))continue
+ const a=i*2*Math.PI/n
+ ringStones.push({x:r*Math.sin(a),z:r*Math.cos(a),a,r,w:2*r*Math.tan(Math.PI/n),width,y:.28+.116*Math.sin(i*31+r),high:i%5===2})
+}
+const protectedStone=h=>Math.hypot(h.x-dens.drowned.x,h.z-dens.drowned.z)<=425
+export const ringClear=v=>!v?.holds?.some(protectedStone)&&!v?.builds?.some(b=>b.kind==='cottage'&&protectedStone(b))
+export function ringPost(x,z){
+ x-=dens.drowned.x;z-=dens.drowned.z
+ if(Math.abs(x)>25||Math.abs(z)>25)return false
+ return Math.hypot(Math.abs(x)-2.52,z-11)<1.02||ringStones.some(o=>o.high&&Math.hypot(x-o.x-(o.width*.5-.56)*Math.sin(o.a),z-o.z-(o.width*.5-.56)*Math.cos(o.a))<.9)
+}
+export function ringFloor(x,z,v){
+ x-=dens.drowned.x;z-=dens.drowned.z
+ if(Math.abs(x)>25||Math.abs(z)>25||!ringClear(v))return -Infinity
+ for(const o of ringStones){
+  const u=x-o.x,v=z-o.z
+  if(Math.abs(u)>3||Math.abs(v)>3)continue
+  const s=Math.sin(o.a),c=Math.cos(o.a),d=u*s+v*c
+  if(Math.abs(d)<o.width*.5&&Math.abs(u*c-v*s)<o.w*.5*(1+d/o.r))return o.y
+ }
+ return -Infinity
+}
+export function ringLevel(x,z,tide){
+ if(!tide)return 0
+ const d=Math.hypot(x-dens.drowned.x,z-dens.drowned.z)
+ return tide*Math.max(0,Math.min(1,(35-d)/11))
 }

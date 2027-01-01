@@ -1,3 +1,4 @@
+import {lineHit} from './deep.js'
 import {boatTrace,damageBoat} from './marine.js'
 // Small objects left on shore. The server owns the flight, landing place,
 // time of impact and right to recover each one. A trap holds one catch.
@@ -138,6 +139,11 @@ export function tickField(game){
   if(now<f.land)continue
   const first=!f.landed
   f.landed=true
+  if(f.harpoon){
+   if(first)lineHit(game,targets.find(o=>o.id===f.target),f)
+   emit('land',f);f.spent=true
+   continue
+  }
   if(portable(f.k)){
    if(first){
     const e=targets.find(o=>o.id===f.target&&distance(o,f)<1.6)

@@ -7,7 +7,7 @@ import {roadThreat} from '../shared/marches.js'
 import {DAY} from '../shared/skies.js'
 import {ACTIVE_MEETING_KINDS,CLEAR_RADIUS,COOL_MAX,COOL_MIN,GROUP_RADIUS,MAX_WAVE,MAX_STORM_WAVE,MEETING_KINDS,QUIET_SECONDS,isMeetingNight,meetingAt} from '../shared/waterMeetings.js'
 import {inSeason} from './lakeHazards.js'
-import {shadow} from './skyWatch.js'
+import {shadow,below} from './skyWatch.js'
 
 const {min,max,abs,floor}=Math
 const books=new WeakMap()
@@ -187,10 +187,22 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
    book('shadow',65,COOL_MAX)
    continue
   }
+  if(quiet>=18&&quiet-dt<18&&t>=cool){
+   let meeting
+   for(const v of groupVessels){
+    if(st.sea(world.w,v.x,v.z)<=MAX_WAVE&&(meeting=below(world,v,st,willing)))break
+   }
+   if(meeting){
+    livePos.push(meetingAt(meeting,t))
+    book(meeting.kind,meeting.kind==='keel'?65:6,COOL_MAX)
+    continue
+   }
+  }
   if(quiet<QUIET_SECONDS||t<cool){
    if(quiet>=20&&people.every(p=>account(p).until<=t)&&max(QUIET_SECONDS-quiet,cool-t)>35){
     const sight=passingSight(world,st,groupVessels[0],t,willing)
-    if(sight)book(sight,6,Math.max(0,cool-t))
+    // A small sight never puts off the next real meeting.
+    if(sight)spend(people,sight,t,6)
    }
    continue
   }

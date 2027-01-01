@@ -20,6 +20,7 @@ import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
+import {bell} from '../shared/greatBeasts.js'
 import {oldBlood} from './greatBeasts.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
@@ -646,7 +647,7 @@ const lessons={
    ['House','B → House. Lay a deck, then point at a brass edge to fit a timber wall, shuttered or leaded window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. Press R for shapes. Scroll to change size. Hold the mouse button to work, or right click to fill. In Level, X takes a height from the ground. [ and ] lower and raise it. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
+  text:[['Winter','Shift on ice to skate. Let go to brake. Dark seams give underfoot. K sets up a fishing hut. With a shovel, Shift + K digs a snow shelter. A fire dries you. Fur keeps the wind out.'],['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. Press R for shapes. Scroll to change size. Hold the mouse button to work, or right click to fill. In Level, X takes a height from the ground. [ and ] lower and raise it. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Put weapon away'],['Hold Backspace','Surrender to the watch']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
@@ -1335,6 +1336,7 @@ function press(k){
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a galley')
  if(g.p.down)return
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
+ if(k==='KeyK'&&g.mode==='play'&&g.p.tool==='shovel'&&(keys.has('ShiftLeft')||keys.has('ShiftRight')))return send('snow')
  if(k==='KeyK'&&g.mode==='play'&&!g.angling.ready){if(!g._anglingWait){g._anglingWait=true;g.angling.enter().catch(()=>{}).finally(()=>{g._anglingWait=false})}return}
  if(k==='KeyJ')return openBook()
  if(k==='KeyU'&&g.mode==='play'&&g.p.keeps?.includes('lute'))return send('tune')
@@ -1402,6 +1404,20 @@ window.addEventListener('keydown',e=>{
  if(e.code==='F3'&&view){e.preventDefault();if(!e.repeat)meter.toggle();return}
  if(g.mode==='nav'&&e.code==='KeyY'&&!e.repeat&&g.cards.yes())e.stopImmediatePropagation()
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
+ if(g.mode==='nav'&&ocean?.state()?.page==='helm'&&!e.repeat){
+  if(e.code==='Comma')keys.add(e.code)
+  if(e.code==='Semicolon'&&g.p.blood)note(g.oldBlood.cycle())
+ }
+ if((g.mode==='play'||g.mode==='nav'&&ocean?.state()?.page==='helm')&&!e.repeat){
+  if(e.code==='KeyE'&&g.walker?.swim&&Math.hypot(g.walker.x-bell.x,g.walker.z-bell.z)<3){
+   e.preventDefault();return send('blood',{bell:true})
+  }
+  if(e.code==='Quote'&&!e.target.matches('input,select,textarea')){
+   const raid=g.w.meetings?.find(m=>m.kind==='keel'&&m.state==='knock'&&m.hands.includes(g.p.id))
+   if(raid)send('meeting',{id:raid.id,food:e.shiftKey})
+   else send('blood',{harpoon:true})
+  }
+ }
  if(g.mode==='nav'||g.mode==='workshop')return
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return

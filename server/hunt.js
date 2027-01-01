@@ -1,3 +1,4 @@
+import {bearingIce,iceHeight} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
 import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
 import {granite,dens,timber,awake} from '../shared/greatBeasts.js'
@@ -122,7 +123,7 @@ export function scatter(game,p,radius){
 }
 export function hitAnimal(game,e,p,n,knife=false){
  const {w}=game,now=w.time,s=animalSpec(e.kind)
- if(e.hp<=0||w.taken[e.id]>now)return
+ if(e.submerged||e.hp<=0||w.taken[e.id]>now)return
  e.flash=now+.26;e.hp=max(0,e.hp-n);wounded(e,p.id)
  if(e.hp&&!s.warn)e.hurt=now+lame
  if(dens[e.den]?.mark){
@@ -222,9 +223,9 @@ function stride(game,e,yaw,amount,straight=false){
  const {t,w,nodes}=game,h=game.hunt.herds.get(e.id),r=animalSpec(e.kind).body[0]*e.scale
  const side=e.index%2?1:-1
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
-  const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.water?-.44:perchHeight(t,h,x,z)
+  const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.ice?iceHeight:h.water?-.44:perchHeight(t,h,x,z)
   if(h.hollow&&distance({x,z},h)>h.r)continue
-  if(h.water?t.height(x,z)>-.65||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
+  if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>-.65||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue

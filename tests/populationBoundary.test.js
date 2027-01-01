@@ -2,11 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 
-// The driver, rig, other players, enemies and the fallen. Until migration is
+// The driver of a cart, the crew of a passing boat or a barge below it, the rig, other players, enemies and the fallen. Until migration is
 // complete this also lists every old producer. Delete each name with its loop.
 const allowed=`
 admirer.js
 balloons.js
+carriages.js
+crossings.js
 cutpurse.js
 dress.js
 folk.js
@@ -18,11 +20,13 @@ portsCitizens.js
 remains.js
 road.js
 stationHand.js
+sturgeon.js
 throng.js
 waterMeetingsPair2.js
 waterMeetingsPair3.js
 wayfarers.js
 webgpu/roadBridges.js
+winter.js
 `.trim().split(/\s+/)
 test('new places may register data, never draw people themselves',()=>{
  const root=new URL('../src/',import.meta.url)

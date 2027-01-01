@@ -8,6 +8,7 @@ import {armedTool} from '../shared/arms.js'
 import {townAt,square} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
 import {cast} from '../shared/cast.js'
+import {seasonAt} from '../shared/season.js'
 import {hulls,windAt} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
 import {watches} from '../shared/justice.js'
@@ -197,16 +198,17 @@ export class Director{
     put('wash',clamp(v/12)*(.07+.12*sea)*loose)
    }
   }
+  const frost=seasonAt(g.w).snow
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   const hush=g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
-  if(!hush)put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
+  if(!hush)put('birds',(1-frost*.85)*(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   // A cedar swamp drips, and swallows everything else.
   if(outdoors&&!afloat&&!town&&land?.kind){
    if(this.bush===undefined||now>this.bushAt||away(this.bushP,p)>12){const st=standAt(land,p.x,p.z,p.y||0);this.bush=st.kind==='cedar_swamp'?st.strength:0;this.bushAt=now+4;this.bushP={x:p.x,z:p.z}}
    if(this.bush)put('cedar-bog',.2*this.bush*(1-storm*.6)*(1-rain*.7)*loose)
   }
-  put('crickets',.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
-  put('night',.17*clamp(night*1.4-.3)*open);put('frogs',.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(afloat?reeds(chart,p):1))
+  put('crickets',(1-frost)*.15*clamp(night*1.5-.4)*(1-rain)*(1-storm)*open*(afloat?0:1))
+  put('night',.17*clamp(night*1.4-.3)*open);put('frogs',(1-frost)*.17*clamp(night*1.5-.5)*wet*(1-storm)*open*(afloat?reeds(chart,p):1))
   if(tunnel){
    put('hollow',caveObj?.approach?.echo?.size?.32:.2)
    put('drip',.22)
@@ -219,7 +221,8 @@ export class Director{
    if(nearC?.approach?.bats&&this.due('cavebats',now,7,18))s.emit('bats',{v:.8,at:{x:nearC.x,y:nearC.y+2.5,z:nearC.z}})
   }
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
-  if(rain>.02||storm>.1){
+  if(frost>.5&&storm>.1)put('gale',(.12+.43*storm)*open)
+  else if(rain>.02||storm>.1){
    if(ship){put('rain-canvas',rain*.3);put('rain-water',rain*.26)}
    else if(roofed)put('rain-roof',rain*.42)
    else{put('rain',rain*.34*open);put('rain-water',rain*.24*wet*open)}

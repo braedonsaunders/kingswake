@@ -24,6 +24,20 @@ export function makeIceHulls(g){
  return (helm,hull,size,x,z)=>{
   n=0;ex=x;ez=z
   const q=g.walker
+  if(!g.p?.preview)for(const f of g.w?.province?.floes||[]){
+   if(hypot(f.x-x,f.z-z)<300)add(f.x,f.z,0,64,64,0,false,-4)
+  }
+  const v=g.w?.province,c=v?.fracture
+  if(!g.p?.preview&&v?.barrow){
+   if(c&&g.w.time<c.until&&hypot(c.x-x,c.z-z)<100)add(c.x,c.z,0,c.r*2,c.r*2,0,false,g.w.time<c.at?-3:-2)
+   for(const h of v.breathing||[])if(hypot(h.x-x,h.z-z)<85)add(h.x,h.z,0,1.68,1.68,0,false,-2)
+   for(const id in v.tracks){
+    if(!id.startsWith('den:underice:'))continue
+    const e=v.tracks[id]
+    if(e.den!=='underice'||hypot(e.x-x,e.z-z)>85)continue
+    if(e.submerged)add(e.x,e.z,e.yaw,3.8,1.5,0,false,-1)
+   }
+  }
   if(g.swimmer?.active&&q&&!q.pool&&!q.cave&&q.depth<.5)add(q.x,q.z,0,4,2,0,false,true)
   for(const l of g.galleys?.list||[])if(l.damage?.sunk==null&&l.d<2600)add(l.at.x,l.at.z,l.at.yaw+(l.at.way<0?Math.PI:0),galley.L,galley.W,40+abs(l.at.speed||0)*34)
   const mine=g.p?.ship
@@ -40,7 +54,7 @@ export function makeIceHulls(g){
   for(const id in g.w?.province?.skiffs||{}){const s=g.w.province.skiffs[id];if(!s.y)add(s.x,s.z,s.yaw,skiff.L,skiff.B,0)}
   for(let i=0;i<most;i++){
    const q=near[i];if(i>=n){size[i].x=0;continue}
-   hull[i].set(q.x-x,q.z-z,sin(q.yaw),-cos(q.yaw));size[i].set(q.L/2,q.B/2,min(420,q.trail),q.swim?1:0)
+   hull[i].set(q.x-x,q.z-z,sin(q.yaw),-cos(q.yaw));size[i].set(q.L/2,q.B/2,min(420,q.trail),Number(q.swim))
   }
  }
 }

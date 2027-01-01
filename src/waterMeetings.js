@@ -1,3 +1,5 @@
+import {isCurtain} from './streamQueue.js'
+import {prepareTow,swimAlong,tow} from './sturgeon.js'
 import {crossings} from '../shared/crossings.js'
 import {boatyard,updateCrossing} from './crossings.js'
 import {meetingPerson} from '../shared/eventPeople.js'
@@ -762,6 +764,7 @@ function delayedWave(hist,targetT,fallback){
 // 5. Main client water-meetings controller
 // ---------------------------------------------------------------------------
 export function makeWaterMeetings(scene,chart,g,palette,send){
+ let underway=false
  const buildCrossing=boatyard()
  const live=new Map()
  const cued=new Set()
@@ -855,7 +858,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function createEntry(m){
-  const vis=crossings[m.kind]?buildCrossing(m)
+  const vis=m.kind==='keel'||m.kind==='sturgeon'?tow(m,palette):crossings[m.kind]?buildCrossing(m)
    :hazards[m.kind]?buildHazard(m,palette,g)
    :oddities[m.kind]?buildOddity(m,palette)
    :m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
@@ -1140,6 +1143,10 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function update(dt,camera,wave){
+  if(!underway&&!isCurtain()&&(g.p?.travel?.row||Math.abs(g.p?.ship?.speed)>.5)){
+   underway=true
+   prepareTow(palette)
+  }
   const list=g.w?.meetings||[]
   const t=g.w?.time||0
   gullClock.value=t
@@ -1148,6 +1155,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
 
   for(let i=0;i<list.length;i++){
    const m=list[i]
+   if((m.kind==='keel'||m.kind==='sturgeon')&&isCurtain())continue
    const at=meetingAt(m,t,cur)
    const d=eye?hypot(at.x-eye.x,at.z-eye.z):0
    // Hard 600 m draw cull.
@@ -1156,6 +1164,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    let e=live.get(m.id)
    if(!e)e=createEntry(m)
    else e.m=m
+   if(e.vis.fish){swimAlong(e,at,t,dt,d,wave,g);continue}
    if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
    if(crossings[m.kind])updateCrossing(e,at,t,wave,sampleWave,eye)

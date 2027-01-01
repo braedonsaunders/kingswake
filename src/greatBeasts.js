@@ -1,15 +1,16 @@
+import {iceMargin} from '../shared/ice.js'
 import {byRoad} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
 import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
-import {bump,PRI} from './streamQueue.js'
+import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
- for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
+ for(const [kind,a] of Object.entries(dens))if(!a.ice&&hypot(q.x-a.x,q.z-a.z)<620&&(!a.deep||!isCurtain())){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k==='barkback'?'quarrywarden':k)
    if(!p.ready)bump('beast:'+(k==='barkback'?'quarrywarden':k),PRI.FIRST)
@@ -62,7 +63,8 @@ function wake(sound){
 
 export function oldBlood(g,send,chart){
  let start,again,held=false,last=0,sample=0,chosen
- const point=new Vector3(),trails=new Map()
+ const point=new Vector3(),trails=new Map(),thin=[]
+ let iceAt=0
  function up(){
   if(start==null)return
   if(held)send('blood',{hold:false})
@@ -74,13 +76,13 @@ export function oldBlood(g,send,chart){
   if(!all.length)return
   const key=all[(all.indexOf(p.blood)+1)%all.length]
   if(key!==p.blood)send('blood',{choose:key})
-  return gifts[key].name+' · '+gifts[key].line
+  return gifts[key].name+' · '+(p.gifts[key].stone||gifts[key].line)
  }
  function update(keys){
   const p=g.p,t=g.w.time
   if(!p.blood)return
   const cast=gifts[p.blood]?.burst
-  if(g.mode!=='play'&&!(g.mode==='nav'&&p.blood==='veilsight')||!keys.has('Comma'))up()
+  if(!['play','nav'].includes(g.mode)||!keys.has('Comma'))up()
   else if(cast){if(start==null){start=g.clock;send('blood',{cast:true})}}
   else if(start==null){start=g.clock;again=start+.18}
   else if(g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
@@ -127,7 +129,7 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   const q=p.travel
@@ -147,6 +149,23 @@ export function oldBlood(g,send,chart){
   }
   if(p.untilBlood>t||p.breath<99||held){
    text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+  }
+  if(awake(p,'deepcurrent',t)&&g.walker){
+   const q=g.walker
+   ctx.save();ctx.fillStyle='#8be3f5';ctx.globalAlpha=.8
+   if(t>=iceAt||iceAt-t>.25){
+    iceAt=t+.24;thin.length=0
+    for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
+     const u=3*(Math.round(q.x/3)+i),v=3*(Math.round(q.z/3)+j)
+     const margin=iceMargin(chart(),u,v)
+     if(margin>=-.07&&margin<=.085)thin.push([u,v])
+    }
+   }
+   for(const [u,v] of thin){
+    point.set(u,.13,v).project(camera)
+    if(point.z>=0&&point.z<=1)ctx.fillRect((point.x+1)*x-4,(1-point.y)*y*.5,8,2)
+   }
+   ctx.restore()
   }
   if(!g.walker||!awake(p,'veilsight',t)&&!awake(p,'packscent',t)&&!awake(p,'beastward',t))return
   ctx.save()
