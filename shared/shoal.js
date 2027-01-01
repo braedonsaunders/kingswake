@@ -57,8 +57,13 @@ export function beam(w,r){
 }
 export const turning=t=>t%8>5.4
 export const pause=t=>t%7>4.2
-export function sight(w,r,q){
- const lamp=beam(w,r),dx=q.x-lamp.x,dz=q.z-lamp.z,d=Math.hypot(dx,dz)
+export function sweep(w,r,target){
+ const diverted=!!r.shade
+ return {x:target.x-8,z:target.z,y:2.55,lit:true,
+  angle:diverted?-.4:Math.PI/2+1.17*Math.cos(w.time*.89)}
+}
+export function sight(w,r,q,lamp=beam(w,r)){
+ const dx=q.x-lamp.x,dz=q.z-lamp.z,d=Math.hypot(dx,dz)
  if(!lamp.lit||d>25||q.depth>.44||q.rung&&q.y<.16)return false
  const across=Math.abs(dx*Math.cos(lamp.angle)-dz*Math.sin(lamp.angle))
  return across<1.5+.25*d&&dx*Math.sin(lamp.angle)+dz*Math.cos(lamp.angle)>0
@@ -70,9 +75,23 @@ export function inspection(w,s){
  const room=holdLimit(s)-shipLoad(s)
  return {quiet,room,covered:quiet&&(fog>.4||rain>.65||dark&&s.unlit),conceal}
 }
-export function instruction(k,q,w,r){
+export function instruction(k,q,w,r,target,step,tool){
  const low=posture(q),t=w.time
  switch(k){
+  case 'trail':case 'heels':case 'stitch':
+   if(!isNight(t))return 'Wait till dark · The customer comes after the lamps go out'
+   if(k==='stitch')return step.frozen?'Kneel at the sledge · Find the red thread':'Feel under the tongue · Stay still'
+   return turning(t)?'He looks back · Freeze':low?'Follow the boots · Keep low':'Crouch and put out your light'
+  case 'catch':return low===2?'Keep your thumb on the catch':'Lie flat between the boards'
+  case 'lid':case 'dip':case 'sheets':
+   if(r.shade)return 'He’s following the other lamp · Kneel behind the sheet'
+   if(sight(w,r,q,sweep(w,r,target)))return k==='dip'?(step.frozen?'Lie flat on the ice':'Dive below the light'):'In the light · Wait for the sweep to pass'
+   if(k==='sheets'&&tool==='lantern')return 'Stand off to the side · Keep the lamp up for your mate'
+   return target.name
+  case 'stroke':return pause(t)?'Quiet! Let it glide.':step.frozen?'The sledge bell rings · Pull!':'The ferry rattles · Row!'
+  case 'wax':case 'seal':return low!==2?'Lie flat at the edge of the pay table':pause(t)?'Now! Press up through the knot':'Wait for the hammer to stop'
+  case 'hymn':return pause(t)?'They draw breath · Hands off':'They sing · Crouch to pull the charge'
+  case 'labels':return turning(t)?'He’s looking away · Kneel by the boots':'Wait for the clerk to turn'
   case 'nets':return low?'Keep still. Watch the bird.':'Crouch behind the nets'
   case 'corks':case 'tags':return turning(t)?'He turns! Stay still.':low?'Keep low. Move now.':'Down! The corks will rattle.'
   case 'stern':case 'rope':case 'lace':

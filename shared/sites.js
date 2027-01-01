@@ -32,7 +32,7 @@ const landmarks=[nightglass,mine,brigade,gullrock,duchesnay,wasi,sisters,lavase,
 for(const s of landmarks)s.keepSurvey=true
 // Existing site indices choose the storyteller at the inn and seed parts
 // of the landscape. New shores go after the last of the old lake.
-const added=s=>s.settle.id==='corkwater'||s.settle.id==='watch-store'
+const added=s=>s.settle.id==='drifting-house'||s.settle.id==='corkwater'||s.settle.id==='watch-store'
 export const sites=[...balloons,fleche,...waySites,...settleSites.filter(s=>!added(s)),...landmarks,...settleSites.filter(added)].map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.

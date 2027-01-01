@@ -39,7 +39,7 @@ export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,villa
   keys.add(key);p.key=key
  }
  casts.push(c)
- for(let i=floor((x-r)/cell);i<=floor((x+r)/cell);i++)for(let j=floor((z-r)/cell);j<=floor((z+r)/cell);j++){
+ for(const {x,z} of site?.settle?.stations||[c])for(let i=floor((x-r)/cell);i<=floor((x+r)/cell);i++)for(let j=floor((z-r)/cell);j<=floor((z+r)/cell);j++){
   const k=index(i,j)
   if(!grid.has(k))grid.set(k,[])
   grid.get(k).push(c)
@@ -98,7 +98,7 @@ export function castsNear(atlas,{x,z},reach=150,w){
  const out=[]
  for(let i=floor((x-reach)/cell);i<=floor((x+reach)/cell);i++)for(let j=floor((z-reach)/cell);j<=floor((z+reach)/cell);j++){
   const list=grid.get(index(i,j))
-  if(list)for(const c of list)if(!out.includes(c)&&hypot(x-c.x,z-c.z)<=c.r+reach){
+  if(list)for(const c of list)if(!out.includes(c)&&(c.site?.settle?.stations||hypot(x-c.x,z-c.z)<=c.r+reach)){
    if(c.active&&w&&!c.active(w))continue
    // Index the whole route but draw the crew only near the moving hull.
    if(c.site?.crawler&&w){

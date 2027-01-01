@@ -1,0 +1,216 @@
+// A funeral canopy on bent ribs. Each shoe loop has its mate. One of the
+// seven pegs has been up long enough to leave a shadow in the varnish.
+const {sin,cos,PI}=Math
+const sides=[-1,1],tar=0x262129,bark=0x432921,oak=0x86502c,honey=0xc58b54,linen=0xe2cfa2
+const red=0x9f2223,wine=0x591524,iron=0x29252b,gold=0xdf9c46
+const curve=(x,z)=>[x,3.85+1.6*cos(x*.36),z]
+function rib(b,z){
+ const points=Array.from({length:21},(_,i)=>curve((i-10)*.43,z))
+ b.tube('oak',bark,points,.133)
+ b.tube('brass',gold,points.map(([x,y])=>[x,y-.108,z]),.023,5)
+ for(const s of sides){
+  b.box('oak',bark,3.74*s,.93,z,.19,3.36,.22)
+  for(const y of [1.15,3.74])b.box('brass',gold,3.74*s,y,z,.21,.082,.24)
+  b.beam('oak',oak,[3.74*s,3.28,z],[2.32*s,4.81,z],.15)
+ }
+}
+function rail(b,f,z,w){
+ b.box('oak',tar,f*4.88,.88,z,.18,.29,w)
+ b.box('oak',red,f*4.88,1.17,z,.2,.055,w)
+ b.box('oak',honey,f*4.88,1.225,z,.224,.043,w)
+ for(let i=-2;i<=2;i++){
+  const u=z+i*(w-.23)/4
+  b.box('oak',bark,f*4.88,.64,u,.23,.87,.23)
+  b.box('brass',gold,f*4.88,1.51,u,.25,.054,.25)
+  if(i<2)b.cord([[4.88*f,1.46,u],[4.88*f,1.32,u+w/8],[4.88*f,1.46,u+(w-.23)/4]],.029)
+ }
+}
+export function boots(b,dye=bark){
+ for(const s of sides){
+  const m=b.at(s*.104,0,s*.019,.14*s)
+  m.box('plain',iron,0,0,-.033,.138,.048,.165)
+  m.box('plain',dye,0,.035,.036,.15,.097,.28)
+  m.round('plain',dye,0,.035,.172,.077,.079,.052,9)
+  m.round('plain',dye,0,.09,-.042,.079,.246,.093,9)
+  m.round('plain',oak,0,.303,-.042,.099,.045,.096,9)
+  m.round('plain',tar,0,.35,-.042,.08,.006,.08,9)
+  for(let j=0;j<4;j++)m.beam('hemp',linen,[-.04,.14+j*.035,.023],[.04,.16+j*.035,.03],.009)
+  m.tube('canvas',red,[[0,.33,-.079],[-s*.09,.52,-.09],[-s*.11,.57,-.07]],.012,5)
+ }
+}
+export function coffin(b,shut=false){
+ const outline=[[-.255,-1.06],[-.41,.43],[-.32,1.06],[.32,1.06],[.41,.43],[.255,-1.06]]
+ for(const [i,[x,z]] of outline.entries()){
+  const [u,v]=outline[(i+1)%6]
+  const board=b.at((x+u)/2,0,(z+v)/2,Math.atan2(u-x,v-z)),length=Math.hypot(u-x,v-z)
+  board.box('oak',bark,0,0,0,.05,.45,length+.015)
+  board.box('brass',gold,0,.447,0,.061,.029,length+.02)
+  board.box('oak',red,0,.09,0,.054,.039,length+.016)
+  const y=shut?.451:.035
+  b.face('oak',shut?bark:wine,[0,y,0],[x,y,z],[u,y,v])
+ }
+ for(const s of sides)for(const z of [-.6,.44]){
+  b.tube('brass',gold,[[s*.34,.22,z-.12],[s*.46,.23,z-.12],[s*.46,.23,z+.12],[s*.34,.22,z+.12]],.019)
+ }
+ if(shut){
+  b.box('canvas',linen,0,.454,.25,.8,.018,.42)
+  b.box('canvas',red,0,.473,.25,.81,.012,.045)
+ }else{
+  b.box('canvas',linen,0,.043,.74,.59,.121,.47)
+  b.box('brass',gold,-.37,.36,.39,.134,.09,.13)
+ }
+}
+function bow(b,end,far){
+ const m=b.at(0,0,end*10.86,end>0?0:PI)
+ for(const s of sides){
+  m.beam('oak',tar,[s*5,.39,0],[s*1.3,1.11,.64],.74,.39)
+  m.beam('oak',red,[s*4.98,.81,.14],[s*1.3,1.49,.74],.14,.21)
+  m.beam('brass',gold,[s*4.98,.91,.15],[s*1.3,1.59,.76],.037,.21)
+  m.box('oak',bark,s*3.85,.93,-.55,.18,2.66,.19)
+  m.beam('oak',oak,[3.85*s,3.41,-.6],[4.54*s,3.41,-.6],.12)
+  m.lamp(s*4.35,3.35,-.6,1.68)
+  if(!far){
+   m.cord([[s*3.85,3.24,-.57],[s*2.49,2.49,-.57],[0,2.26,-.57]],.022)
+   for(let j=0;j<4;j++){
+    const x=(.5+.73*j)*s
+    m.box('canvas',j%2?wine:linen,x,1.9+.059*x*x,-.58,.28,.39,.023)
+   }
+   m.put('coil',s*3.3,.95,-1.19,s,1.22)
+  }
+ }
+ m.box('oak',tar,0,.4,.22,2.64,1.24,1.12)
+ m.box('oak',wine,0,1.64,.22,2.69,.09,1.16)
+ m.box('brass',gold,0,1.73,.22,2.7,.037,1.17)
+ // Red thread through the eye of a needle, picked out against the sky.
+ m.round('oak',bark,0,1.76,.42,.107,2.49,.073)
+ const eye=Array.from({length:25},(_,i)=>[.35*sin(i*PI/12),4.95+.79*cos(i*PI/12),.42])
+ m.tube('brass',gold,eye,.067)
+ m.tube('canvas',red,[[-1.66,4.67,.84],[-1.12,4.51,.86],[0,4.97,.48],[1.42,5.22,.12],[2.18,4.85,.03]],.067)
+ m.lamp(0,4.05,.4,1.48)
+}
+export function drapedHull(b,far=false){
+ b.box('oak',tar,0,-1.18,0,9.84,2,21.98)
+ for(const s of sides){
+  for(let j=0;j<5;j++)b.box('oak',j===3?red:j===4?honey:tar,s*(4.76+.051*j),-.59+j*.28,0,.14,.278,22)
+  b.box('oak',bark,5.62*s,.13,0,1.26,.3,8)
+  if(!far){
+   for(let j=-9;j<=9;j++)b.box('oak',j%3?oak:honey,5.63*s,.367,j*.42,1.25,.063,.407)
+   for(let i=-3;i<=3;i++)b.box('oak',tar,s*6.16,-.24,i*1.11,.16,.68,.18)
+   for(const z of [-7.5,7.5])rail(b,s,z,7)
+  }
+  bow(b,s,far)
+ }
+ if(far)b.box('oak',oak,0,.8,0,10,.14,22)
+ else for(let i=0;i<32;i++){
+  const join=4.5*sin(i*16.8),x=(i-15.5)*.3125
+  for(const f of sides)b.box('oak',[0x875334,0x915933,0x734835,0x805035][i%4],x,.8,(11*f+join)/2,.305,.14,11-f*join-.009)
+  for(const z of [-10.84,join-.13,join+.13,10.84])b.round('plain',iron,x,.94,z,.017,.005,.017,5)
+ }
+ for(let i=-10;i<10;i++){
+  const x=.43*i,u=x+.43,c=i===-1||i===0?red:i%2?0x262633:0x302433
+  const p=curve(x,-9.32),q=curve(x,4.32),r=curve(u,4.32),v=curve(u,-9.32)
+  b.face('canvas',c,p,q,r,v)
+  b.face('canvas',i%2?0x77402c:0x804835,v,r,q,p)
+ }
+ for(const z of far?[-9,4]:[-9,-5.75,-2.5,.75,4])rib(b,z)
+ for(const f of sides){
+  b.box('oak',tar,3.76*f,3.79,-2.5,.24,.27,13.46)
+  for(let j=0;j<4;j++){
+   const z=-7.35+3.25*j
+   for(const s of sides){
+    const x=3.79*f
+    for(let i=0;i<(far?1:6);i++){
+     const t=far?.5:i/5,u=z+s*(1.51-.83*t),v=z+s*(1.51-.32*t),x0=x+.09*cos(3*i)
+     b.beam('canvas',i%2?wine:red,[x0,3.92,u],[x0,2.06,v],far?.11:.15,far?.97:.19)
+     b.beam('canvas',i%2?wine:red,[x0,2.07,v],[x0,1.04,u+.26*s],far?.11:.15,far?.86:.16)
+    }
+    if(!far)b.box('brass',gold,x,2.02,z+s*1.36,.37,.087,.53)
+   }
+  }
+ }
+ b.round('oak',bark,0,5.32,-2.5,.14,3.87,.072)
+ b.round('brass',gold,0,9.17,-2.5,.125,.2,.037)
+ for(const f of sides){
+  b.cord([[0,8.76,-2.5],[3*f,5.12,-6],[4.88*f,1.46,-9.2]],.038)
+  b.beam('oak',tar,[0,7.61,-2.5],[1.66*f,7.61,-2.5],.09)
+  b.lamp(1.45*f,7.55,-2.5,2)
+ }
+ for(let i=0;i<9;i++){
+  const point=(j,d)=>[.06+j*.53,9.09-d+.16*sin(j*.88)-.036*j,.28*sin(j*1.13)-2.5]
+  b.face('flag',red,point(i,0),point(i+1,0),point(i+1,.73-i*.062),point(i,.79-i*.062))
+ }
+}
+
+export function funeralDeck({b,moving,lights}){
+ drapedHull(b)
+ const m=b.at(0,.94,0)
+ coffin(m.at(0,0,1.8))
+ // The peg rail faces the entrance. Leave open alleys on both sides.
+ m.box('oak',tar,0,0,-8.53,6.65,2.92,.13)
+ for(let i=-9;i<=9;i++)m.box('oak',i%2?bark:oak,i*.34,.08,-8.45,.329,2.79,.13)
+ for(const y of [.27,1.81,2.68])m.box('oak',honey,0,y,-8.37,6.65,.12,.12)
+ for(let i=-3;i<=3;i++){
+  m.beam('brass',gold,[i*.84,1.86,-8.37],[i*.84,2.02,-8.02],.058)
+  m.box('canvas',linen,i*.84,1.41,-8.35,.19,.23,.022)
+  m.box('canvas',red,i*.84,1.42,-8.334,.12,.03,.018)
+ }
+ boots(m.at(2.52,1.44,-8.03))
+ for(const f of sides){
+  m.box('oak',oak,f*3.21,0,-5,.97,.82,3.08)
+  m.box('oak',honey,f*3.21,.82,-5,1.06,.088,3.18)
+  for(const z of [-5.97,-4.1]){
+   m.box('oak',bark,f*3.21,0,z,.96,.78,.085)
+   if(f>0){
+    // Low forepart, high instep, the wedge slot just visible at the heel.
+    const foot=m.at(3.15,.91,z,-PI/2)
+    foot.round('oak',honey,0,.06,.04,.126,.18,.082)
+    foot.box('oak',oak,0,.034,.14,.206,.118,.34)
+    foot.round('oak',honey,0,.034,.31,.103,.083,.064)
+    foot.box('oak',tar,0,0,.05,.14,.037,.12)
+   }else boots(m.at(-3.16,.91,z,PI/2))
+  }
+  m.put('stool',f*2.27,0,-3.86,.2*f,1.05)
+  for(const z of [-1.6,-.27]){
+   const cot=m.at(2.55*f,0,z,f>0?PI:0)
+   cot.box('oak',bark,0,0,0,2.1,.36,.93)
+   cot.box('canvas',linen,0,.36,0,2.06,.14,.9)
+   cot.box('canvas',0x36535c,.36,.49,0,1.31,.07,.91)
+   cot.box('canvas',0xf1e3cb,-.81,.49,0,.38,.121,.71)
+   for(const u of [.71,.82])cot.box('canvas',honey,u,.56,0,.051,.007,.91)
+  }
+  m.put('barrel',f*4.15,0,6,-.2*f,.92)
+  m.put('coil',f*4.2,0,7.18,.41,.81)
+  for(const z of [-5.61,3.8]){
+   m.cord([[f*2.86,3.51,z],[f*2.86,2.68,z]],.017)
+   m.lamp(f*2.86,2.68,z,1.52)
+   lights?.push({x:f*2.86,y:3.15,z,power:16,colour:0xffb358})
+  }
+  lights?.push({x:f*4.35,y:2.8,z:10.26,power:13,colour:0xff953d})
+ }
+ m.round('plain',iron,0,0,-6.31,.43,.83,.36)
+ m.round('brass',gold,0,.83,-6.31,.41,.079)
+ m.box('fire',0xfa7e28,0,.26,-5.925,.43,.3,.047)
+ for(let j=-2;j<=2;j++)m.box('plain',iron,j*.092,.26,-5.894,.023,.31,.051)
+ m.round('plain',iron,0,.9,-6.31,.09,4.71)
+ m.round('brass',gold,0,5.61,-6.31,.21,.09,.095)
+ lights?.push({x:0,y:1.49,z:-5.55,colour:0xff6523,power:7})
+ if(!moving)return
+ const safe=moving(q=>{
+  for(let i=-3;i<3;i++)boots(q.at(i*.84,0,0),[oak,tar,bark][(i+3)%3])
+ },0,2.38,-8.03)
+ const seals=moving(q=>{
+  for(const s of sides){
+   const paper=q.at(.14*s,.02*s,0,.22*s)
+   paper.box('canvas',linen,0,0,0,.28,.41,.021)
+   for(let i=0;i<4;i++)paper.box('plain',bark,0,.21+i*.042,.013,.18-i*.017,.014,.008)
+   paper.box('canvas',red,0,.045,.016,.066,.063,.023)
+  }
+ },-2.88,2.93,-8.25)
+ const band=moving(q=>q.box('canvas',red,0,0,0,.58,.033,.29),0,1.12,2.48)
+ return ({g})=>{
+  const done=g.p?.jobs?.done
+  safe.visible=!!done?.['red.six']
+  seals.visible=!!done?.['red.fees']
+  band.visible=!!done?.['red.measure']
+ }
+}

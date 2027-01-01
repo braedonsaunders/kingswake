@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import {fileURLToPath} from 'node:url'
+import {voyage} from './harness.mjs'
+import {visitor} from './redwakeFixture.mjs'
+import {fogAt} from '../shared/fog.js'
+import {house} from '../shared/driftingHouse.js'
+
+const dusk={time:1600,x:-1.35,z:9.83,v:-5,pitch:.045}
+const v=await voyage('redwake',({world,p})=>visitor(world,p,dusk),{
+ preload:fileURLToPath(new URL('./redwakeFixture.mjs',import.meta.url)),quality:'high',width:1920,height:1080
+})
+const {page,wait}=v
+async function show(name){
+ const status=await page.evaluate(()=>{
+  const {w,walker:q,p}=kw
+  return {time:w.time,x:q.x,z:q.z,y:q.y,deck:q.rideSite?.id,pose:q.posture,task:p.jobs.track,s:p.jobs.open[p.jobs.track]?.s,hint:document.querySelector('.shoal-watch')?.textContent}
+ })
+ console.log(name,JSON.stringify(status))
+ await v.snap(name)
+ return status
+}
+async function stage(red){
+ v.fixture({red})
+ await page.waitForFunction(({job,time})=>kw.walker&&Math.abs(kw.w.time-time)<4&&(!job||kw.p.jobs.track===job),red,{timeout:10000})
+ await wait(1250)
+}
+try{
+ await wait(1800)
+ await show('night')
+ await stage({time:1355,x:-1.39,z:5.36,u:.36,v:1,pitch:-.27})
+ await show('deck')
+ await stage({time:1115,x:1.12,z:-4.17,u:0,v:-8.31,pitch:-.08})
+ await show('pegs')
+ await stage({time:5,x:-16,z:21.4,v:1,pitch:.12})
+ const mist=await show('fog')
+ assert.ok(fogAt(mist.time,mist.x,mist.z).inside>.85)
+ await stage({time:740,month:1,x:15,z:20.3,v:.8,pitch:.12})
+ await show('ice')
+ await stage({time:770,month:1,x:10,z:1.45,u:0,v:1.45,pitch:-.13})
+ await page.keyboard.down('KeyW')
+ try{
+  await page.waitForFunction(id=>kw.walker.rideSite?.id===id&&kw.walker.y>.8,house,{timeout:5000})
+ }finally{await page.keyboard.up('KeyW')}
+ await show('boarding')
+ await stage({time:815,month:1,x:0,z:1.8,v:-2,completed:1,job:'red.measure',pitch:-.19})
+ await v.key('KeyV',1010)
+ await page.waitForFunction(()=>kw.p.jobs.open['red.measure']?.s===1,null,{timeout:6000})
+ await show('catch')
+ await stage({time:980,month:1,pier:true,x:3.2,z:5.6,pitch:-.09,completed:5,job:'red.six'})
+ await wait(1200)
+ await show('sheets')
+ await stage({time:1310,month:1,pier:true,x:2.1,z:3.6,pitch:-.1,job:'red.funeral',s:2})
+ await show('funeral')
+ assert.deepEqual(v.errors,[])
+}finally{await v.close()}
