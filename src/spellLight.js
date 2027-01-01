@@ -44,7 +44,9 @@ export function spellLight(mist,g){
    if(heard.size>60)heard.delete(heard.keys().next().value)
   }
   const late=Math.max(0,u)
-  g.lamps.move(q.x,q.y+.18,q.z,(k==='mend'?3:u<0?5:11)*max(0,1-late*1.4),1)
+  // The caster's moving lamp carries the colour all the way to impact.
+  // A second, amber lantern here would turn frost orange over the rail.
+  if(f.by!==g.p.id||k==='mend')g.lamps.move(q.x,q.y+.18,q.z,(k==='mend'?3:u<0?5:11)*max(0,1-late*1.4),1)
   if(k==='mend'){
    const origin=f.pos
    for(let i=0;i<74;i++){
