@@ -1,3 +1,5 @@
+import {orders,orderJobs} from '../../shared/orders.js'
+import {resolvePerson} from '../../shared/jobs.js'
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
@@ -58,6 +60,23 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.rank.second-bell.coats':'1 2',
+ 'near.rank.second-bell.ladle':'1 2',
+ 'near.rank.second-bell.thimble':'1 2',
+ 'near.rank.second-bell.rivet':'1 2',
+ 'near.rank.second-bell.brass':'1 2',
+ 'quest.bell.coats':'1 2 3 4 5',
+ 'quest.bell.cuff':'1 2 3 4 5 6',
+ 'quest.bell.sight':'1 2 3 4',
+ 'quest.bell.tongue':'1 2 3 4',
+ 'quest.bell.sledge':'1 2 3 4 5',
+ 'quest.bell.glass':'1 2 3 4 5',
+ 'quest.bell.beat':'1 2 3 4 5',
  'errand.town-coals':'2 1 3',
  'errand.town-toll':'1',
  'errand.town-map':'1',
@@ -910,6 +929,33 @@ export function script(){
    }
   }
   line(job.rumour);line(job.offer,job.giver);pages(job.steps);line(job.after)
+ }
+ // Use a member's own voice for the salutation, independently of the
+ // conversation which follows it. Orders may also call at an older town.
+ for(const order of Object.values(orders))for(const [key,lines] of Object.entries(order.greetings||{})){
+  const name=resolvePerson(key)?.name
+  lines.forEach((line,i)=>add('near.rank.'+key+'.'+(i+1),line,name,name))
+ }
+ for(const site of sites)if(site.id==='second-bell')for(const o of site.settle.people){
+  for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
+   if(!seen.has(lineKey(text,o.name)))add('near.settle.'+site.id+'.'+o.id+'.'+key+i,text,o.name,o.name)
+  }
+ }
+ for(const job of orderJobs){
+  let serial=0
+  const say=(text,ref)=>{
+   if(!text||seen.has(lineKey(text)))return
+   const who=ref&&resolvePerson(ref,job.giver.split('.')[0])?.name
+   add('quest.'+job.id+'.'+(++serial),text,who&&text.includes('“')?{quote:who}:who||n)
+  }
+  function steps(list){
+   for(const step of list||[]){
+    say(step.before,step.who)
+    say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to)
+    for(const opt of step.options||[]){steps(opt.then);say(opt.after)}
+   }
+  }
+  say(job.offer,job.giver);say(job.rumour);steps(job.steps);say(job.after)
  }
  // These pages use page.voice in the same conversation as the job or crew orders.
  for(const [id,text,name,people] of workScript()){

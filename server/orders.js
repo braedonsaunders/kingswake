@@ -7,7 +7,7 @@ import {pay} from './goods.js'
 // opinion of the player is a separate account.
 export function join(world,p,id,atone=false){
  const order=orders[id]
- if(!order||rankOf(p,id))return false
+ if(!order?.quests.length||rankOf(p,id))return false
  const book=p.jobs,card=book.orders?.[id]
  if(atone!==(card?.state==='expelled'))return false
  if(atone&&!pay(p,{gold:reinstatement})){

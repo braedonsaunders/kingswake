@@ -1,3 +1,7 @@
+import {iceState,bearingIce} from '../shared/ice.js'
+import {seenBy} from './season.js'
+import {refuge} from '../shared/encounters.js'
+import {spawn} from './navy.js'
 import {join,leave,credit} from './orders.js'
 import {fleetLog} from './flotilla.js'
 import {earn} from '../shared/regard.js'
@@ -18,7 +22,7 @@ import {roleOf} from '../shared/settle/kit.js'
 import {shipless} from '../shared/start.js'
 import {
  optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
- bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
+ stepWorldPos,bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
 } from '../shared/jobs.js'
 
 // Authoritative side-quest engine. Saves only compact progress per player
@@ -191,13 +195,16 @@ function clearHunt(world,playerId,jobId=''){
  }
 }
 function clearEnemies(world,playerId,jobId=''){
+ // Let the navy retire or finish a fight already under way. A later
+ // commission must never be credited for an old, abandoned opponent.
+ for(const e of world.w.fleet?.enemies||[])if(e.contract?.owner===playerId&&(!jobId||e.contract.id===jobId)&&e.hp>0)delete e.contract
  const list=world.w.province?.enemies
  if(!list?.length)return
  world.w.province.enemies=list.filter(e=>!(e.jobSpawn?.owner===playerId&&(!jobId||e.jobSpawn.jobId===jobId)))
 }
 function ensureHuntSpawns(world,p,id,entry,rec){
  const hunt=world.marches?.hunt,step=entry.step
- if(!hunt||!p.travel)return
+ if(!hunt||!p.travel||step.den)return
  const tgt=stepTarget(entry,world.w.time,world.w,p.id)
  if(!tgt)return
  const need=max(0,(step.n||1)-(rec.n||0))
@@ -238,6 +245,29 @@ export function putFighter(world,kind,spot,group,k,source){
  world.w.province.enemies.push(e)
  return e
 }
+// A contract ship uses the ordinary fleet, boarding, damage and pursuit.
+function intercept(world,p,id,entry){
+ const {w}=world,s=p.ship,step=entry.step
+ if(!s?.active||p.travel||s.hp<=0||s.board||s.down||refuge(world,s,true))return
+ const target=stepWorldPos(entry.job,step)
+ if(!target||distance(s,target)>step.r)return
+ if(w.fleet.enemies.some(e=>e.contract?.id===id&&e.hp>0&&sameCompany(w,p,world.active.get(e.contract.owner))))return
+ if((entry.record.tryAt||0)>w.time)return
+ entry.record.tryAt=w.time+4
+ spawn(world,s,true,undefined,undefined,{id,owner:p.id,hull:step.ship,name:step.who})
+}
+export function onJobShipKill(world,enemy,killer){
+ const {id,owner}=enemy.contract,lead=world.active.get(owner)
+ if(!lead||!sameCompany(world.w,lead,killer))return
+ const step=readJob(id,lead.jobs)?.step
+ if(!step?.ship)return
+ for(const p of world.active.values()){
+  const q=p.travel||(p.ship?.active?p.ship:null)
+  if(!q||distance(q,enemy)>720||!sameCompany(world.w,lead,p)||readJob(id,p.jobs)?.step!==step)continue
+  advance(world,p,id,p.jobs,p.jobs.open[id],step)
+ }
+}
+
 function ensureClearSpawns(world,p,id,entry,rec){
  const v=world.w.province,step=entry.step
  if(!v||!p.travel)return
@@ -263,10 +293,11 @@ function ensureClearSpawns(world,p,id,entry,rec){
   return allies.get(o)
  })
  if(live.length>=need)return
- const roster=clearRoster(step.grade||1)
+ const roster=step.roster||clearRoster(step.grade||1)
  for(let k=live.length;k<need;k++){
   const kind=roster[k%roster.length],base=fighters[kind]
   const spot=findSpawnSpot(world,tgt.x,tgt.z,4,min(step.r||18,16),k*2.1+p.id,false)
+  if(entry.job.order&&(refuge(world,spot)||spot.y<.25))continue
   const hp=base.hp+(step.grade||1)*6
   putFighter(world,kind,spot,group,k,{name:step.who&&need===1?step.who:base.name,hp,full:hp,
    jobSpawn:{owner:p.id,jobId:id,cx:tgt.x,cz:tgt.z,r:step.r||36}})
@@ -274,7 +305,7 @@ function ensureClearSpawns(world,p,id,entry,rec){
 }
 
 function enterStep(world,p,id,rec,step){
- rec.n=0;delete rec.t;delete rec.d;delete rec.expired;delete rec.sx;delete rec.sz
+ rec.n=0;delete rec.tryAt;delete rec.t;delete rec.d;delete rec.expired;delete rec.sx;delete rec.sz
  if(!step)return
  if(step.do==='carry')spawnParcel(world,p,id,step)
  if(step.do==='reach'){
@@ -441,7 +472,8 @@ export function onJobHuntKill(world,killer,animal){
    if(!e?.step||e.step.do!=='hunt')continue
    const ownSpawn=animal.jobSpawn?.owner===p.id&&animal.jobSpawn.jobId===id
    let match=ownSpawn&&(p===actor||allied||!actor)
-   if(!match&&(p===actor||allied)&&normalizeAnimal(e.step.animal)===animal.kind){
+   if(e.step.den)match=(p===actor||allied)&&animal.den===e.step.den&&!animal.index
+   else if(!match&&(p===actor||allied)&&normalizeAnimal(e.step.animal)===animal.kind){
     const tgt=stepTarget(e,world.w.time,world.w,p.id)
     if(tgt&&distance(animal,tgt)<=max(e.step.r||80,120)+40)match=true
    }
@@ -876,8 +908,25 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   // Freeze the route per step. A thaw while fighting ashore cannot
+   // replace the landing party with a fresh ship or unpin the journal.
+   if(step.ice&&seenBy(world,p,()=>{
+    if(step.ship)return iceState(world.atlas)?.level>.3
+    const q=stepWorldPos(entry.job,step)
+    return bearingIce(world.atlas,q.x,q.z)
+   })){
+    rec.iced=entry.index
+    book.rev++
+    continue
+   }
    if(step.do==='slay'&&remembered(p,step.beast))advance(world,p,id,book,rec,step)
-   else if(step.do==='hunt')ensureHuntSpawns(world,p,id,entry,rec)
+   else if(step.do==='hunt'){
+    // If the party arrives between a den kill and the next spawn,
+    // follow the abandoned chain rather than demanding a second kill.
+    if(step.den&&w.province.taken?.['den:'+step.den+'/0']>w.time&&p.travel&&distance(p.travel,stepWorldPos(entry.job,step))<step.r)advance(world,p,id,book,rec,step)
+    else ensureHuntSpawns(world,p,id,entry,rec)
+   }
+   else if(step.do==='clear'&&step.ship)intercept(world,p,id,entry)
    else if(step.do==='clear')ensureClearSpawns(world,p,id,entry,rec)
    else if(step.do==='settle'){if(w.province.holds?.some(h=>h.owner===p.id||h.with?.includes(p.id)))advance(world,p,id,book,rec,step)}
    else if(step.do==='reach'){
@@ -898,6 +947,8 @@ export function tickJobs(world){
      continue
     }
     const tgt=stepTarget(entry,w.time,w,p.id)
+    if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
+    if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue
     if(tgt&&distance(q,tgt)<=(tgt.r||12))advance(world,p,id,book,rec,step)
    }
   }
