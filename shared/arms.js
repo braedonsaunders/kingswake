@@ -1,4 +1,5 @@
-import {melee,isThrown} from './weapons.js'
+import {tierLabels,powerAt} from './ladder.js'
+import {melee,isThrown,bowLike} from './weapons.js'
 // The guns of the lake, about 1850 to 1880. holds: rounds it takes. reload: seconds
 // to fill it, or with each, seconds for every single round. delay: seconds between
 // two shots. wide and true: how far a shot strays from the mark, in radians, from the
@@ -6,36 +7,36 @@ import {melee,isThrown} from './weapons.js'
 // rest is what somebody else needs between shots; they are not in such a hurry.
 export const guns={
  musket:{name:'Flintlock musket',holds:1,range:55,damage:88,wide:.042,true:.009,fall:.3,reload:2.4,delay:.35,rest:4.6,pellets:1,sound:'musket-fire',desc:'Cheap, and it hits hard. Fit a bayonet for close quarters.'},
- pistol:{name:'Cap revolver',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reloading swaps the whole cylinder.'},
- scatter:{name:'Double shotgun',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two barrels of buckshot. Nothing hits harder close up.'},
- repeater:{name:'Lever rifle',holds:10,range:70,damage:42,wide:.04,true:.0055,fall:.34,reload:.36,each:true,delay:.56,rest:3.2,pellets:1,sound:'repeater-fire',desc:'Ten rounds, loaded one at a time. You can fire at any moment while you load.'},
- rifle:{name:'Long-range rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
+ pistol:{name:'Pistol',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reloading swaps the whole cylinder.'},
+ scatter:{name:'Blunderbuss',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two barrels of buckshot. Nothing hits harder close up.'},
+ repeater:{name:'Dwarven lever rifle',holds:10,range:70,damage:42,wide:.04,true:.0055,fall:.34,reload:.36,each:true,delay:.56,rest:3.2,pellets:1,sound:'repeater-fire',desc:'Ten rounds, loaded one at a time. You can fire at any moment while you load.'},
+ rifle:{name:'Dwarven long rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
 export const gunGoods={ammo:'Ammo',gunparts:'Gun parts'}
 export const gunGoodsDesc={
- gunparts:'Parts for building firearms: Flintlock musket (2 parts, 2 timber), Cap revolver (3 parts, 1 timber), Double shotgun (3 parts, 1 iron bar, 1 timber), Lever rifle or Long-range rifle (5 parts, 2 iron bars, 2 timber), or Socket bayonet. Assemble at a Gunsmith’s bench at your camp (research Gunsmithing in Workshop), or buy finished guns at any town Gunsmith (7 AM to 9 PM).',
- ammo:'One round of Ammo per shot for every musket, revolver, shotgun and rifle. Reload with a gun in hand. Buy at a town Gunsmith or make at a Gunsmith’s bench.'
+ gunparts:'Learn black powder at a dwarven forge. Make a musket, pistol or blunderbuss at a gunsmith’s bench.',
+ ammo:'One round of Ammo per shot for every musket, pistol, blunderbuss and rifle. Reload with a gun in hand. Buy at a town Gunsmith or make at a Gunsmith’s bench.'
 }
-export const armedTool=k=>melee(k)||isThrown(k)||k==='bow'||isGun(k)
+export const armedTool=k=>melee(k)||isThrown(k)||bowLike(k)||isGun(k)
 export const bayonet=p=>p.tool==='musket'&&p.gear?.bayonet
 
 // Rounds in the gun. Older saves only know loaded or not: that counts as full.
 export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];return !g?0:n===true?g.holds:Math.min(g.holds,Math.max(0,Math.floor(+n)||0))}
 export const spare=p=>p.goods?.ammo||0
-const gunOrder=['pistol','musket','scatter','repeater','rifle'],gradeWord=['','Standard','Fine','Masterwork']
+const gunOrder=['pistol','musket','scatter','repeater','rifle'],tierWord=tierLabels
 const shotPower=k=>guns[k].damage*guns[k].pellets
-export function gunUpgradeInfo(p,key,grade=1,condition=100){
+export function gunUpgradeInfo(p,key,tier=1,condition=100){
  const g=guns[key];if(!g)return null
  const belt=p.belt||[],onBelt=belt.includes(key)
- const prevGrade=+p.gear?.[key]||0,prevCond=p.condition?.[key]??100
+ const prevTier=+p.gear?.[key]||0,prevCond=p.condition?.[key]??100
  const owned=gunOrder.filter(k=>k!==key&&p.gear?.[k])
- const name=(grade>1?gradeWord[grade]+' ':'')+g.name
- const stats=shotPower(key)+' dmg, '+(g.holds>1?g.holds+' rounds':'1 round')+', '+g.range+' m'
+ const name=(tier>1?tierWord[tier]+' ':'')+g.name
+ const stats=Math.round(shotPower(key)*powerAt(tier))+' dmg, '+(g.holds>1?g.holds+' rounds':'1 round')+', '+g.range+' m'
  let beats=''
- if(prevGrade){
-  beats=grade>prevGrade
-   ?'Beats your '+(prevGrade>1?gradeWord[prevGrade].toLowerCase()+' ':'')+g.name+' ('+gradeWord[grade]+', '+condition+'% vs '+prevCond+'%)'
+ if(prevTier){
+  beats=tier>prevTier
+   ?'Beats your '+(prevTier>1?tierWord[prevTier].toLowerCase()+' ':'')+g.name+' ('+tierWord[tier]+', '+condition+'% vs '+prevCond+'%)'
    :'Beats your '+g.name+' ('+condition+'% condition vs '+prevCond+'%)'
  }else if(owned.length){
   const other=owned.sort((a,b)=>shotPower(b)*guns[b].holds-shotPower(a)*guns[a].holds)[0],o=guns[other]
@@ -46,7 +47,7 @@ export function gunUpgradeInfo(p,key,grade=1,condition=100){
  }
  let slot=onBelt?belt.indexOf(key):belt.indexOf(null)
  if(slot<0){const gs=belt.findIndex(k=>k&&isGun(k));slot=gs>=0?gs:7}
- return {key,name,grade,condition,beats,slot,onBelt}
+ return {key,name,tier,condition,beats,slot,onBelt}
 }
 // Opening the gate and closing it again, for a gun that is fed round by round.
 export const opening=.28

@@ -1,3 +1,9 @@
+import {turntable} from './pack.js'
+import {tiers,powerAt,focusPower,markets,trails} from '../shared/ladder.js'
+import {shores} from '../shared/harbors.js'
+import {arms} from '../shared/weapons.js'
+import {guns} from '../shared/arms.js'
+import {piecePower,isArmour,heavyPiece} from '../shared/armour.js'
 import {seesPiece} from './fixtureSight.js'
 import {cabinBase,inRoom} from '../shared/cabins.js'
 import {localPlayer} from './cabinUse.js'
@@ -13,8 +19,8 @@ import {mayBuild} from '../shared/stores.js'
 import {landOf,DAY} from '../shared/holds.js'
 import {buildName,roomMap} from '../shared/rooms.js'
 import {atStation,comfort,count,duration,furniture,learned,materials,missing,
- costOf,needOf,gradeIn,prerequisites,reach,storeysOf,recipes,tech,timed,usable,useError} from '../shared/workshop.js'
-import {BEST,grades} from '../shared/armour.js'
+ costOf,needOf,ownedTier,nextTier,tiered,partsOf,prerequisites,reach,storeysOf,recipes,tech,timed,usable,useError} from '../shared/workshop.js'
+import {BEST,tierLabels} from '../shared/armour.js'
 import {wares} from '../shared/market.js'
 import {studio,blank} from './workshopStudio.js'
 import {drawFurniture} from './workshopArt.js'
@@ -48,7 +54,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  root.setAttribute('role','dialog');root.setAttribute('aria-label','Workshop')
  document.body.append(root)
  const $=s=>root.querySelector(s)
- let art,baseId,tab,trade,current,recipe,signature,check=0,health,second
+ let art,rack,baseId,tab,trade,current,recipe,signature,check=0,health,second
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
@@ -68,7 +74,27 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  const short=cost=>{
   const keys=missing(g.w,g.p,cost)
   // What no bench makes has to be gone and got, so it says where.
-  return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))+list(keys.filter(k=>!sources[k]&&wares[k]?.from),k=>`<p class="wk-from"><b>${called[k]}</b> ${wares[k].from}</p>`)
+  return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))+list(keys.filter(k=>!sources[k]&&!wares[k]?.pattern&&wares[k]?.from),k=>`<p class="wk-from"><b>${called[k]}</b> ${wares[k].from}</p>`)
+ }
+ let choice,tier,binding
+ function selectors(k,has){
+  const low=nextTier(g.p,recipe)
+  if(recipe!==choice||tier<low){choice=recipe;tier=binding=low}
+  if(!tiered(k))return ''
+  const m=tiers[tier],market=Object.keys(markets).find(id=>markets[id].includes(tier))
+  const [a,b]=partsOf(k)
+  const change=(op,t,title,min,max)=>'<div class="wk-part">'+button(op+':-1','−','',t<=min)+'<span>'+title+'</span>'+button(op+':1','+','',t>=max)+'</div>'
+  const control=has===BEST||recipe==='elfbow'?'':change('tier',tier,tier+' · '+m[a].name,low,BEST)+change('binding',binding,binding+' · '+tiers[binding][b].name,Math.max(1,tier-1),Math.min(BEST,tier+1))
+  const power=t=>{
+   if(isArmour(k)){
+    const p=piecePower(k,t)
+    return k==='cloak'?'+'+p.will+' Will · +'+Math.round(p.power*100)+'% spells':p.breath?Math.round(100*(1-p.breath))+'% less block cost':(heavyPiece(k)?'Heavy':'Light')+' · '+p.guard+'% guard'
+   }
+   if(k==='wand'||k==='staff')return '×'+focusPower({tool:k,gear:{[k]:t}}).power.toFixed(2)+' spells'
+   return Math.round((guns[k]?guns[k].damage*guns[k].pellets:arms[k]?.damage|| (k==='bow'?35:46))*powerAt(t))+' damage'
+  }
+  return tag((has?'Yours · '+has+'   /   ':'')+tierLabels[tier])+'<strong class="wk-power">'+(has&&has<tier?power(has)+' → ':'')+power(tier)+'</strong>'+control+
+   '<p class="wk-region">'+m.region+' · '+trails[tier]+' · Trade at '+shores[market].name+'</p>'
  }
  function craft(b){
   const stations=recipesFor(b)
@@ -82,17 +108,17 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   current=f.id
   const opts=atStation(f.kind)
   if(!opts.includes(recipe))recipe=opts[0]
-  const [,,,,key,n,desc]=recipes[recipe],need=needOf(g.p,recipe),cost=costOf(g.p,recipe),has=gradeIn(g.p,recipe),best=has>=BEST
+  const [,,,,key,n,desc]=recipes[recipe],has=ownedTier(g.p,recipe),best=has>=BEST,controls=selectors(key,has),need=needOf(g.p,recipe,tier),cost=costOf(g.p,recipe,tier,binding)
   const countMade=ws().made[recipe]||0
-  const issue=!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe)
+  const issue=!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe,tier,binding)
   const output=timed(key)?clock(duration(b,n)):n>1?'× '+n:''
   const choices=list(stations,o=>button('station:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===f.id?'wk-on':'')))
   const patterns=list(opts,k=>{
    const [,name,need,,key,n]=recipes[k]
-   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:gradeIn(g.p,k)?(grades[gradeIn(g.p,k)]||'You have it').trim():timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
+   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:ownedTier(g.p,k)?(tierLabels[ownedTier(g.p,k)]||'You have it').trim():timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
   })
   return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
-   <aside>${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${has?tag('Yours: '+((grades[has]||'As made').trim()+(best?'':'  ›  '+grades[recipe==='elfbow'?BEST:has+1].trim()))):''}${copy(desc)}
+   <aside>${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${controls}${copy(desc)}
    ${costs(cost)}${short(cost)}
    ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':has&&!best?'Make it better':'Craft','wk-primary',!!issue)}
    ${message(issue||(countMade?'Crew completions  ·  '+countMade:'First craft grants one building skill point.'),!!issue)}</aside>`
@@ -142,6 +168,13 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if($('select'))$('select').onchange=e=>{
    baseId=Number(e.target.value);current=undefined;render()
   }
+  const result=$('.wk-result'),key=recipe&&recipes[recipe]?.[4]
+  if(result&&tiered(key)){
+   result.replaceChildren()
+   rack??=turntable()
+   rack.attach(result,key,{[key]:tier},g.p)
+   rack.render(.28)
+  }
   if($('.wk-product'))art.display($('.wk-product'),fixture(b)?.kind||'table')
   scrolls.forEach((s,i)=>{if($(s))$(s).scrollTop=prev[i]})
   let target=focus&&!(pad.on&&focus.startsWith('tab:'))?[...root.querySelectorAll('[data-wk]')].find(el=>el.dataset.wk===focus&&!el.disabled):null
@@ -151,7 +184,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  }
  function stamp(){
   const b=selected()
-  const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe):''
+  const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe,tier,binding):''
   return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.gear])
  }
  function sendAction(op,extra){
@@ -186,8 +219,10 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    baseId=found.j.id;selectStation(found.o);recipe=id
   }
   if(op==='recipe')recipe=key
+  if(op==='tier')binding=tier+=Number(key)
+  if(op==='binding')binding+=Number(key)
   if(op==='study')sendAction('study',{kind:trade})
-  if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe})
+  if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe,tier,binding})
   g.sound?.play('page',.45)
   render()
   if(['tab','trade','source','pattern','station'].includes(op))for(const s of ['.wk-scroll','aside'])if($(s))$(s).scrollTop=0
@@ -239,6 +274,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(performance.now()<check)return true
   check=performance.now()+100
   if(signature!==stamp())render()
+  else if($('.wk-result canvas'))rack.render(g.w.time)
   if(second!==Math.floor(g.w.time)){
    second=Math.floor(g.w.time)
    $('.wk-effects').innerHTML=effects()
@@ -324,5 +360,5 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   return {primary:cleanLabel(prim?.textContent)||'Choose'}
  }
  return {open,openBed,bedKey,interact,update,padInfo,thumb:k=>(art??=studio()).thumb(k),draw:drawFurniture(g),state:()=>!root.hidden?{
-  tab,base:baseId,trade,current,recipe,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}:undefined}
+  tab,base:baseId,trade,current,recipe,tier,binding,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}:undefined}
 }

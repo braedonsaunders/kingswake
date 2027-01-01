@@ -90,7 +90,7 @@ test('a player remembers what was paid where they have been',()=>{
  remember(p,w,'west');remember(p,w,'cairn')
  assert.equal(best(p,'furs').id,'cairn');assert.equal(best(p,'furs','cairn').id,'west')
  assert.equal(best(p,'furs').pays,pays(w,'cairn','furs',lot))
- assert.ok(JSON.stringify(p).length<260)
+ assert.ok(JSON.stringify(p).length<260+6*45)
 })
 // ---- Over the counter -------------------------------------------------------
 const counterOf=async()=>{
@@ -170,7 +170,7 @@ test('marketBoard lists owned saleable stacks first with actual crown payouts be
 })
 
 test('older price books still line up and new finds keep their own quotes',()=>{
- const p={},w=lake(),id='bell',old=wareKeys.slice(0,-4)
+ const p={},w=lake(),id='bell',old=wareKeys.slice(0,wareKeys.indexOf('heartwood'))
  const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
  const columns=old.slice()
  columns.splice(columns.indexOf('ammo')+1,0,null)

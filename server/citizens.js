@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {resident} from '../shared/regard.js'
 import {dweller} from '../shared/peoples.js'
 import {eventPeople} from '../shared/eventPeople.js'
@@ -203,7 +204,7 @@ export function frighten(world,q,list,d,canSee,shot=false){
  }
 }
 export function noticeWeapon(world,p,list,d,canSee){
- if(!p.travel||p.soar||p.down||p.hp<=0||!(isGun(p.tool)||p.tool==='bow'&&p.aim))return
+ if(!p.travel||p.soar||p.down||p.hp<=0||!(isGun(p.tool)||bowLike(p.tool)&&p.aim))return
  frighten(world,p.travel,list,d,canSee)
 }
 const near=(a,b,r)=>hypot(a.x-b.x,a.z-b.z)<r&&abs(a.y-b.y)<4

@@ -127,13 +127,13 @@ test('only managers set production, prices, routes and reserves. The stall check
  assert.deepEqual(totals(),before)
 })
 
-test('one thousand orders across two boards, six barges and two purses balance through a restart at sea',()=>{
+test('two thousand orders across two boards, six barges and two purses balance through a restart at sea',()=>{
  let game=lake(),seed=72457,trips=0,trades=0
  const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/2**32*n)}
  const before=game.totals()
- for(let i=0;i<1000;i++){
+ for(let i=0;i<2000;i++){
   const {towns,act,trade,route,visit,sail,advance}=game,j=rand(2),c=towns[j],t=towns[1-j],b=c.wharves[rand(3)]
-  const k=wareKeys[rand(wareKeys.length)],n=1+rand(38),base=wares[k].base,p=t.p,old=p.gold
+  const k=wareKeys[rand(wareKeys.length)],n=1+rand(12),base=wares[k].base,p=t.p,old=p.gold
   visit(p,c)
   switch(rand(8)){
    case 0:act(c,'price',{k,buy:base*.65,sell:base*(1+rand(4)),to:280+rand(310)});break
@@ -144,7 +144,7 @@ test('one thousand orders across two boards, six barges and two purses balance t
    case 6:if(sail(c,b,(1+rand(5))*barrow))trips++;break
    case 7:advance(80+rand(240));break
   }
-  if(i===499){
+  if(i===999){
    advance(500)
    const home=towns.find(o=>o.wharves.some(z=>!o.d.lines[z.id].at)),dock=home.wharves.find(z=>!home.d.lines[z.id].at)
    const live=route(home,towns.find(o=>o!==home),'none','wood',dock)
@@ -304,30 +304,30 @@ test('an empty boat waits for both a seller and enough money, or a shared surplu
  b.d.stock.tools=100;a.d.stock.gold=0;assert.ok(sail(a))
 })
 
-test('a second player buys nickel steel by barge and makes a masterwork blade from the delivery',()=>{
+test('a second player buys highborne steel by barge and makes a tier eleven blade from the delivery',()=>{
  const {world,w,v,towns:[a,b],act,route,sail,advance,totals}=lake()
  const {p,h,d}=b,send=a.d.stock
- Object.assign(send,{nsteel:8});d.stock.nsteel=0
- act(a,'keep',{k:'nsteel',n:3})
- act(b,'price',{k:'nsteel',buy:400,sell:600,to:5})
- const line=route(a,b,'nsteel'),before=totals(),gold=d.stock.gold
- assert.ok(sail(a));assert.equal(send.nsteel,3)
+ Object.assign(send,{metal11:8});d.stock.metal11=0;d.stock.wood11=1;p.goods.wood11=0
+ act(a,'keep',{k:'metal11',n:3})
+ act(b,'price',{k:'metal11',buy:1200,sell:1400,to:5})
+ const line=route(a,b,'metal11'),before=totals(),gold=d.stock.gold
+ assert.ok(sail(a));assert.equal(send.metal11,3)
  advance(runs(line).all+1)
- assert.equal(line.receipt?.n,5);assert.equal(line.receipt.gross,20)
- assert.equal(d.stock.gold,gold-20);assert.equal(d.stock.nsteel,5)
+ assert.equal(line.receipt?.n,5);assert.equal(line.receipt.gross,60)
+ assert.equal(d.stock.gold,gold-60);assert.equal(d.stock.metal11,5)
  assert.deepEqual(totals(),before)
  const x=h.x+15,z=h.z+12,y=world.atlas.height(x,z)
  const bench={id:++w.serial,kind:'bench',x,z:z+1,r:0}
  const base={id:++w.serial,owner:p.id,kind:'deck',done:true,x,y,z,r:0,furniture:[bench]}
  v.builds.push(base);w.workshop.known.master=true
  const improve=q=>{
-  q.gear.steel=2;q.travel={x,y,z,yaw:0,pitch:0,steps:0}
+  q.gear.steel=10;q.travel={x,y,z,yaw:0,pitch:0,steps:0}
   world.action(q,{type:'workshop',op:'craft',kind:'sword',base:base.id,id:bench.id})
  }
  improve(a.p)
- assert.equal(a.p.gear.steel,2,'the shipper cannot spend another town’s order')
+ assert.equal(a.p.gear.steel,10,'the shipper cannot spend another town’s order')
  improve(p)
- assert.equal(p.gear.steel,3)
- assert.equal(d.stock.nsteel,2);assert.equal(p.goods.nsteel,0)
- assert.equal(totals().bar,before.bar-3);assert.equal(totals().peg,before.peg-1)
+ assert.equal(p.gear.steel,11)
+ assert.equal(d.stock.metal11,4);assert.equal(p.goods.metal11,0)
+ assert.equal(totals().wood11,before.wood11-1)
 })

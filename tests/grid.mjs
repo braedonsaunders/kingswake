@@ -24,7 +24,7 @@ const v=await voyage('grid',({world,w,p})=>{
  const home=found(world,p,add({kind:'camp',...near(-5,0),paid:{wood:2}}));store=home.id
  home.name='Test'
  pile=++w.serial;w.province.piles.push({...near(0,1.5),id:pile,by:p.name,goods:{...emptyGoods(),food:1}})
- body=++w.serial;(w.province.loot??=[]).push({id:body,body:true,by:'Archer',until:4000,...near(0,-1),goods:{bow:1,gold:15,poultice:1},weapon:{key:'bow',grade:2,condition:68}})
+ body=++w.serial;(w.province.loot??=[]).push({id:body,body:true,by:'Archer',until:4000,...near(0,-1),goods:{bow:1,gold:15,poultice:1},weapon:{key:'bow',tier:2,condition:68}})
  table=add({kind:'deck',...near(0,3.7),furniture:['loom','pot'].map((kind,i)=>({id:++w.serial,kind,r:0,...near(i-.5,2.35)}))}).id
  Object.assign(p.gear,{musket:2,jerkin:2});p.condition={musket:76}
  Object.assign(p.goods,{wood:9,ore:12,cloth:10,ammo:6,pemmican:4,poultice:2,berries:8,grain:9})
