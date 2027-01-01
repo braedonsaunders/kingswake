@@ -10,6 +10,7 @@ import {anchored,live} from './land.js'
 import {packedSnow} from './landSnow.js'
 import {slope,slates,trail,wheels,ragged,flakes,whiten} from './roofSnow.js'
 import {cobbles,lakeFoot,landing,trodden} from './portStone.js'
+import {streetStone} from './roadStone.js'
 import {ashlar} from './stonework.js'
 import {stoneMaps} from '../wildStone.js'
 import {moss,barkMoss,asleep} from './places.js'
@@ -17,7 +18,7 @@ import {soot,holes,gloss,brushed,waterLight} from './placesShips.js'
 import {tideMark} from './lakeWake.js'
 import {lamplit} from '../lamplit.js'
 
-export const recipes=['','quay','landing','washed','mossy','log','paint','granite','nap']
+export const recipes=['','quay','landing','washed','mossy','log','paint','granite','nap','street']
 const number=name=>{
  const n=recipes.indexOf(name||'')
  if(n<0)throw Error('No such recipe: '+name)
@@ -78,7 +79,9 @@ export function workedSurface(m,builder,detail){
  const c=b.bare.toVar(),tilt=vec3(0).toVar(),rough=b.scanned.toVar()
  const args={colour:c,at,normal,ground,street,position:p}
  const crest=tideMark(p,worn.z),band=worn.x.mul(crest.tide).toVar(),spray=worn.y.mul(crest.spray).toVar()
- If(is('quay'),()=>{c.assign(cobbles(args))})
+ const tracks=float(0).toVar()
+ If(is('street'),()=>{streetStone({...args,pattern:cloth,map:stoneMaps().minerals.value,tracks,tilt,rough})})
+ .ElseIf(is('quay'),()=>{c.assign(cobbles(args))})
  .ElseIf(is('landing'),()=>{c.assign(landing(args))})
  .ElseIf(is('washed'),()=>{c.assign(lakeFoot(args))})
  .ElseIf(is('mossy'),()=>{c.assign(moss({...args,tone,up:place.w}))})
@@ -102,6 +105,7 @@ export function workedSurface(m,builder,detail){
   .ElseIf(snow.equal(3),()=>{dust.assign(slates({face,coord,cloth,snow:frost.z}))})
   .Else(()=>{
    dust.assign(slope(face,frost.z))
+   If(snow.equal(4),()=>{dust.mulAssign(tracks.oneMinus())})
    If(snow.equal(5),()=>{dust.mulAssign(trail(coord))})
   })
   dust.mulAssign(snowy)
@@ -116,7 +120,7 @@ export function workedSurface(m,builder,detail){
   })
  })
   singe(positionWorld,c)
- return {...b,drained:work.y,
+ return {...b,drained:work.y,masonry:is('granite'),
   colour:vec4(c,1),rough,
   worn:({rough:r,normal})=>{
    const shine=b.worn({rough:r,normal}).toVar()
@@ -124,7 +128,7 @@ export function workedSurface(m,builder,detail){
    .ElseIf(is('paint'),()=>{shine.addAssign(gloss(p))})
    return mix(mix(shine,.23,band),.23,spray)
   },
-  drift:({normal})=>mix(mix(is('granite').select(tilt,lift(normal)),face,dust.mul(.67)).normalize(),face,over.mul(.67)).normalize(),
+  drift:({normal})=>mix(mix(is('granite').or(is('street')).select(tilt,lift(normal)),face,dust.mul(.67)).normalize(),face,over.mul(.67)).normalize(),
   finish:args=>{If(work.z.greaterThan(0),()=>{waterLight({...args,position:p})})}
  }
 }

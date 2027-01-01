@@ -1,5 +1,6 @@
 import {Vector2} from 'three/webgpu'
 import {uniform,modelWorldMatrix,positionPrevious,positionGeometry,uv,vec2,vec3,attribute,normalGeometry,normalWorldGeometry,cameraPosition,positionWorld,atan,mix,smoothstep,varying,faceDirection} from 'three/tsl'
+import {frost} from './lightPlain.js'
 import {noise} from './lightField.js'
 import {anchored} from './land.js'
 
@@ -24,9 +25,15 @@ export function wind(key,clock,bend){
 }
 
 export function flag(p,t){
- const w=uv().x,f=t.mul(4.1).add(p.z,p.y.mul(.78)).sub(w.mul(6))
- const flap=f.sin().mul(.22).add(f.mul(2.13).add(p.y.mul(.2)).sin().mul(.085))
- return p.add(vec3(0,w.mul(.082,f.mul(1.31).sin()),w.mul(flap)))
+ // Hanging standards store the drop below the crossbar in the second
+ // coordinate. Other flags are attached along their left edge.
+ const hanging=uv().y.lessThan(0),u=uv().x.clamp()
+ const w=hanging.select(uv().y.negate().sub(1).clamp().pow2(),u)
+ const gust=p.xz.dot(vec2(.24,-.28)).sub(t.mul(.83)).sin().mul(.34).add(.66)
+ const f=t.mul(3.6).add(p.z,p.y.mul(.87)).sub(u.mul(5.8))
+ const wave=f.sin().mul(.19).add(f.mul(2.17).add(p.y.mul(.31)).sin().mul(.061))
+ const free=w.mul(gust),billow=hanging.select(wave.mul(.58).add(.145),wave)
+ return p.add(vec3(hanging.select(.048,0).mul(f.cos()),f.mul(1.31).sin().mul(.076),billow).mul(free))
 }
 export function washing(p,t){
  const hang=uv().y.mul(.9).clamp(0,1.1).pow2()
@@ -43,8 +50,13 @@ export function garden(clock,petal=1){
   const tip=uv().y.mul(4).fract()
   const puff=p.xz.dot(vec2(.31,-.17)).sub(t.mul(.9)).sin().mul(.45).add(.55)
   const stir=p.dot(vec3(2.1,1.7,2.6)).sub(t.mul(2.9)).sin()
-  return p.add(vec3(.05,stir.mul(.012),-.024).mul(soft,tip,tip,puff,stir.mul(.6).add(.6)))
+  return p.add(vec3(.05,stir.mul(.012),-.024).mul(soft.mul(.62).add(.38),tip,tip,puff,stir.mul(.6).add(.6)))
  })
+ // The third tree on the bottom row of the spray atlas is the elm.
+ // Autumn takes the green first, then most leaves fall.
+ const elm=uv().y.greaterThan(.75).and(uv().x.greaterThan(.5)).and(uv().x.lessThan(.75)).select(soft.oneMinus(),0)
+ hooks.colour=({colour})=>colour.mul(mix(vec3(1),vec3(1.51,.74,.28),elm.mul(frost.x)))
+ hooks.cut=({alpha})=>alpha.mul(elm.mul(frost.y,.56).oneMinus())
  hooks.bump=({normal})=>normal.mul(mix(1,faceDirection,soft))
  return hooks
 }
