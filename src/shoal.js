@@ -4,7 +4,7 @@ import {rowboat} from './backwoods.js'
 import {fisher} from './fishingBirds.js'
 import {glowball} from './beacons.js'
 import {siteById,toWorld} from '../shared/sites.js'
-import {beam,lee,turning,instruction,nightBoat} from '../shared/shoal.js'
+import {beam,lee,instruction,nightBoat} from '../shared/shoal.js'
 import {offset} from '../shared/navy.js'
 
 const {sin,cos,min,max,PI,hypot}=Math
@@ -44,7 +44,8 @@ function tackle(b,h){
  }
  for(let i=-6;i<=6;i++)b.box('plain',oak,-.283,h-.68,i*.1,.016,.018,.065)
 }
-function watch(root,palette,w){
+function watch(root,palette,g){
+ const w=()=>g.w
  const {s,h,rope,empty}=lee(w())
  const rig=pin(build(root,palette,b=>{
   if(empty)b.round('oak',oak,-.55,-6,0,.19,9)
@@ -59,21 +60,15 @@ function watch(root,palette,w){
  })
  const glow=glowball(0xffb35d,3)
  glow.userData.own=true;light.add(glow)
- const shaft=new T.Mesh(new T.ConeGeometry(3.1,14,24,1,true),new T.MeshBasicMaterial({
-  color:0xffb64f,transparent:true,opacity:.092,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}))
- shaft.userData.own=true
- shaft.rotation.x=-PI/2-.32
- shaft.position.set(0,-2.2,6.64)
- light.add(shaft)
  return (t,r)=>{
   const l=beam(w(),r)
   pin(light,l,l.y,l.angle);light.visible=l.lit
   glow.material.uniforms.power.value=.93+.08*sin(t*9)
   rig.position.y=.035*sin(t*1.6)
-  shaft.material.opacity=(r.warn?.17:.092)+.007*sin(t*13)
+  g.searchLamp={...l,power:(r.warn?1.45:1.12)+.04*sin(t*13)}
  }
 }
-function bird(root,palette){
+function bird(root,palette,g){
  const s=siteById.get('gander-station'),post=toWorld(s,1.35,32),end=toWorld(s,1.35,46)
  const start=toWorld(s,2.7,21),deck=s.y+s.settle.props.find(o=>o.type==='jetty')._y
  pin(build(root,palette,b=>{
@@ -89,6 +84,16 @@ function bird(root,palette){
  }
  const f=fisher(palette,false)
  root.add(f.group)
+ f.group.traverse(o=>{if(o.isMesh)o.castShadow=true})
+ // The wing sweeps across the boards as he sets his feet. Keep this
+ // contact shadow at low quality too, when the sun map is unavailable.
+ const wing=new T.Shape()
+ wing.moveTo(0,-.55)
+ for(const [x,z] of [[-.12,-.24],[-.84,-.15],[-1.1,.22],[-.48,.11],[-.11,.2],[0,.47],[.11,.2],[.48,.11],[1.1,.22],[.84,-.15],[.12,-.24]])wing.lineTo(x,z)
+ const shade=new T.Mesh(new T.ShapeGeometry(wing),new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x191621,side:T.DoubleSide}))
+ shade.userData.own=true;shade.rotation.order='YXZ';shade.rotation.x=-PI/2
+ root.add(shade)
+ let last
  const boat=rowboat({root},0,0,0,{paint:0x203f52,trim:cream,load:b=>{
   for(let i=-3;i<3;i++)b.box('brass',brass,-.76,.31,i*.24,.03,.12,.18)
  }})
@@ -104,7 +109,21 @@ function bird(root,palette){
   const x=start.x+(post.x-start.x)*a+(end.x-post.x)*sweep,z=start.z+(post.z-start.z)*a+(end.z-post.z)*sweep
   const y=3.3+(deck-1.52)*a+2.2*sin(PI*u)
   f.update(u>0&&u<1?33.6+u:0,2)
-  pin(f.group,{x,z},y,s.yaw+(turning(t)?PI:0))
+  const phase=t%8,turn=T.MathUtils.smoothstep(phase,4.52,5.4)*(1-T.MathUtils.smoothstep(phase,7.54,8))
+  const step=phase>5.03?2:phase>4.57?1:0
+  if(last!=null&&step>last&&r.s&&g.mode==='play')g.sound?.play('step-board',step===1?.8:1)
+  last=step
+  pin(f.group,{x,z},y+.086*sin(phase*14)**2*sin(turn*PI),s.yaw+turn*PI)
+  const player=g.walker
+  shade.visible=!!(r.s&&player&&Math.abs(player.y-deck)<.5&&phase>4.36)
+  if(shade.visible){
+   const d=(player.x-s.x)*s.n+(player.z-s.z)*s.c
+   const aim=toWorld(s,.62-.85*turn,Math.max(29,Math.min(47,d+1.65)))
+   shade.visible=d>27&&d<47
+   pin(shade,aim,deck+.026,s.yaw+turn*PI)
+   shade.scale.x=.46+.44*sin(turn*PI)
+   shade.material.opacity=turn*.39
+  }
   boat.bob(t)
  }
 }
@@ -189,6 +208,7 @@ export function shoalMarks(scene,chart,g,palette){
    o.geometry?.dispose()
    if(o.userData.own)o.material.dispose()
   })
+  g.searchLamp=null
   root.clear();key='';frame=null
  }
  function draw(e,target){
@@ -198,8 +218,8 @@ export function shoalMarks(scene,chart,g,palette){
   const id=[k,r.cut,r.impound,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
   if(id!==key){
    clear();key=id
-   if(['nets','corks','tags'].includes(k))frame=bird(root,palette)
-   else if(!r.cut&&['stern','rope','lace'].includes(k))frame=watch(root,palette,()=>g.w)
+   if(['nets','corks','tags'].includes(k))frame=bird(root,palette,g)
+   else if(!r.cut&&['stern','rope','lace'].includes(k))frame=watch(root,palette,g)
    else if(k==='wake'||k==='shutter')frame=nightRun(root,g,k,r,target)
    else if(r.cut){
     pin(build(root,palette,b=>{

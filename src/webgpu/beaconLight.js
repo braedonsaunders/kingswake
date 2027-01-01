@@ -3,8 +3,9 @@ import {If,vec3,dot,length,smoothstep,uniform} from 'three/tsl'
 
 // Only the closest lighthouse in range can light the scene. Its position
 // is relative to the eye so the narrow end stays on the lens across the lake.
-const lamp=uniform(new T.Vector4(0,0,0,0)),axis=uniform(new T.Vector4()),tint=uniform(new T.Color()),pulse=uniform(0)
-export function sweepLight(x,y,z,power,dx,dz,reach,height,colour,flash){
+const lamp=uniform(new T.Vector4(0,0,0,0)),axis=uniform(new T.Vector4()),tint=uniform(new T.Color()),pulse=uniform(0),dip=uniform(0)
+export function sweepLight(x,y,z,power,dx,dz,reach,height,colour,flash,slope=0){
+ dip.value=slope
  lamp.value.set(x,y,z,power)
  axis.value.set(dx,dz,reach,height)
  tint.value.set(colour)
@@ -17,10 +18,10 @@ export function clearSweep(){lamp.value.w=0}
 export function beamAt(hit){
  const c=vec3(0).toVar()
  If(lamp.w.greaterThan(.001),()=>{
-  const offset=hit.sub(lamp.xyz),dir=vec3(axis.x,0,axis.y)
+  const offset=hit.sub(lamp.xyz),dir=vec3(axis.x,dip.negate(),axis.y).normalize()
   const along=dot(offset,dir),run=along.abs().div(axis.z)
-  const distance=offset.sub(dir.mul(along)).length().div(along.abs().mul(.038).add(.22))
-  c.assign(tint.mul(lamp.w,distance.pow2().mul(-1.8).sub(run.mul(4.5)).exp(),smoothstep(.6,1,run).oneMinus(),.29))
+  const distance=offset.sub(dir.mul(along)).length().div(along.abs().mul(dip.greaterThan(0).select(.21,.038)).add(.22))
+  c.assign(tint.mul(lamp.w,dip.greaterThan(0).select(smoothstep(0,.4,along),1),distance.pow2().mul(-1.8).sub(run.mul(4.5)).exp(),smoothstep(.6,1,run).oneMinus(),.29))
  })
  return c
 }
@@ -28,6 +29,22 @@ export function beamAt(hit){
 export function inBeam(c,p,z,u,transmission){
  If(lamp.w.greaterThan(.001).and(z.greaterThan(0)),()=>{
   const hit=u.viewTo.mul(p).toVar(),distance=length(hit).max(.001).toVar(),ray=hit.div(distance)
+  // A hand lamp has a single, downward beam. Integrate a soft cone
+  // along the eye ray only as far as the first opaque surface. The same
+  // angular falloff at that surface makes a long oval on grazing water.
+  If(dip.greaterThan(0),()=>{
+   const dir=vec3(axis.x,dip.negate(),axis.y).normalize().toVar()
+   const face=dot(ray,dir),v=ray.sub(dir.mul(face)).toVar()
+   const closest=dot(lamp.xyz,v).div(dot(v,v).max(.0001)).clamp(0,distance).toVar()
+   const gap=ray.mul(closest).sub(lamp.xyz),run=dot(gap,dir).toVar()
+   const fog=u.mist.sqrt(),width=run.max(0).mul(fog.mul(.045).add(.172)).add(.15)
+   const radial=gap.sub(dir.mul(run)).div(width).toVar()
+   const air=dot(radial,radial).mul(-1.75).exp().mul(smoothstep(0,.58,run),smoothstep(8,axis.z,run).oneMinus(),
+    fog.mul(.24).add(.072),smoothstep(0,.7,closest),smoothstep(width.negate(),width,distance.sub(closest)))
+   const b=hit.sub(lamp.xyz),fall=dot(b,dir).toVar(),off=b.sub(dir.mul(fall)).div(fall.max(0).mul(.19).add(.18)).toVar()
+   const spot=dot(off,off).mul(-1.64).exp().mul(smoothstep(0,.5,fall),smoothstep(13,axis.z,fall).oneMinus(),transmission)
+   c.addAssign(tint.mul(lamp.w,air.add(spot.mul(c.mul(.75).add(.54)))))
+  }).Else(()=>{
   const dir=vec3(axis.x,0,axis.y),reach=axis.z
   // Closest approach of the eye ray to the two opposed shafts. Cut
   // the illuminated air off at the first surface, including the water.
@@ -54,5 +71,6 @@ export function inBeam(c,p,z,u,transmission){
   const pool=across.pow2().add(below.pow2(),run.mul(.024)).negate().exp()
    .mul(smoothstep(.35,2,run),smoothstep(.24,.72,run.div(reach)).oneMinus(),clear(distance))
   c.addAssign(tint.mul(lamp.w,beam.add(flash,c.mul(1.6).add(.038).mul(pool,transmission))))
+  })
  })
 }
