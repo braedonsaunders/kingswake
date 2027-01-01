@@ -72,10 +72,10 @@ export function iceRafts(scene,chart,quality,grain){
     const dx=o.x-x,dz=o.z-z,d=hypot(dx,dz);if(d>plateSize*1.35)continue
     const many=floor(1+13*chance(i*3+u,j*3+v,1)**2.2)
     for(let n=0;n<many;n++){
-     const r=k=>chance(i*9+e,j*9+n,k),big=r(2)**4,L=.16+.3*r(13)+1.5*big,thick=min(L*.55,.09+.1*r(3)),along=(r(4)-.5)*4.6,back=.08+r(5)**2*1.7
+     const r=k=>chance(i*9+e,j*9+n,k),big=r(2)**4,L=.16+.3*r(13)+1.5*big,thick=min(L*.55,.09+.1*r(3)+.14*big),along=(r(4)-.5)*4.6,back=.08+r(5)**2*1.7
      const X=x+dx*.5-dx/d*back-dz/d*along,Z=z+dz*.5-dz/d*back+dx/d*along
      // It has to lie on something that holds.
-     const tip=(r(6)<.2?.45+.5*r(7):.04+.3*r(7))*(1-.35*big),turn=Math.atan2(dx,dz)+(r(8)-.5)*1.5
+     const tip=(r(6)<.2?.45+.5*r(7):.04+.3*r(7))*(1+.12*big),turn=Math.atan2(dx,dz)+(r(8)-.5)*1.5
      R.setFromAxisAngle(up,turn);Q.setFromAxisAngle(axis.set(1,0,0),r(9)<.7?-tip:tip);R.multiply(Q)
      Q.setFromAxisAngle(axis.set(0,1,0),r(10)*6.3);R.multiply(Q)
      const y=iceHeight+sin(tip)*L*.3+thick*.2

@@ -8,7 +8,7 @@ import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
- for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
+ for(const [kind,a] of Object.entries(dens))if(!a.ice&&hypot(q.x-a.x,q.z-a.z)<620){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k)
    if(!p.ready)bump('beast:'+k,PRI.FIRST)
@@ -60,7 +60,7 @@ export function oldBlood(g,send,chart){
   if(!all.length)return
   const key=all[(all.indexOf(p.blood)+1)%all.length]
   if(key!==p.blood)send('blood',{choose:key})
-  return gifts[key].name+' · '+gifts[key].line
+  return gifts[key].name+' · '+(p.gifts[key].stone||gifts[key].line)
  }
  function update(keys){
   const p=g.p,t=g.w.time
@@ -111,7 +111,7 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.caught>t?'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   if(!p.blood)return

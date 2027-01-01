@@ -27,6 +27,16 @@ export function makeIceHulls(g){
   if(!g.p?.preview)for(const f of g.w?.province?.floes||[]){
    if(hypot(f.x-x,f.z-z)<300)add(f.x,f.z,0,64,64,0,false,-4)
   }
+  const v=g.w?.province,c=v?.fracture
+  if(!g.p?.preview&&v?.barrow){
+   if(c&&g.w.time<c.until&&hypot(c.x-x,c.z-z)<100)add(c.x,c.z,0,c.r*2,c.r*2,0,false,g.w.time<c.at?-3:-2)
+   for(const id in v.tracks){
+    const e=v.tracks[id]
+    if(e.den!=='underice'||hypot(e.x-x,e.z-z)>85)continue
+    if(e.submerged)add(e.x,e.z,e.yaw,3.8,1.5,0,false,-1)
+    else add(e.x,e.z,0,1.68,1.68,0,false,-2)
+   }
+  }
   if(g.swimmer?.active&&q&&!q.pool&&!q.cave&&q.depth<.5)add(q.x,q.z,0,4,2,0,false,true)
   for(const l of g.galleys?.list||[])if(l.damage?.sunk==null&&l.d<2600)add(l.at.x,l.at.z,l.at.yaw+(l.at.way<0?Math.PI:0),galley.L,galley.W,40+abs(l.at.speed||0)*34)
   const mine=g.p?.ship

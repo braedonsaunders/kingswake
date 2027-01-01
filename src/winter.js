@@ -1,11 +1,12 @@
 import {makePerson} from './people.js'
-import {master} from './figures.js'
+import {beast} from './beasts.js'
+import {outfit} from './wardrobe.js'
+import {wear,master} from './figures.js'
 import {iceHut} from './iceHut.js'
-import {stalls,fair,fairOpen,iceRoads,deepWinter,winterWild} from '../shared/winter.js'
+import {galeAt,onSheet,inBank,stalls,fair,fairOpen,iceRoads,deepWinter,winterWild} from '../shared/winter.js'
 import {Mason} from './portsMason.js'
 import {windAt} from '../shared/navy.js'
 import {iceMargin,iceHeight} from '../shared/ice.js'
-import {onSheet,inBank} from '../shared/winter.js'
 
 const {sin,cos,max,min,hypot,PI}=Math
 // The low report travels a long way. The high partials arrive first,
@@ -88,19 +89,52 @@ function breath(g){
 function hollow(palette){
  const m=new Mason()
  const at=(i,j)=>{
-  const a=.67+i*(2*PI-1.34)/44,n=.066*sin(19*a)+.035*cos(27*a)
+  const a=.67+i*(2*PI-1.34)/44,n=.087*sin(5*a)+.046*cos(7*a)
   const f=min(1,i/8,(44-i)/8),r=[1.35,1.46,1.58,1.82,2.18,2.72,3.4][j]+n
   const h=[-.2,.83,1.44,1.55,.97,.28,-.22][j]
   return [sin(a)*r,(h+n)*(.14+f*.86)-.19*(1-f),cos(a)*r]
  }
  for(let i=0;i<44;i++)for(let j=0;j<6;j++)
-  m.face('plain',[0x829dbb,0xbdd4e3,0xe6f1ff,0xe4ecf6,0xd4dfed,0xb9c9dd][j],at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),.94+.05*cos(i*8+j))
+  m.face('plain',[0x829dbb,0xbdd4e3,0xe6f1ff,0xe4ecf6,0xd4dfed,0xb9c9dd][j],at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),.98+.015*cos(i*8+j))
+ // Each shovel stroke joins its neighbour without a crease.
+ const b=m.batches.plain,data=b.vertices,normals=new Map()
+ for(let i=0;i<b.count*11;i+=11){
+  const key=data[i]+','+data[i+1]+','+data[i+2],n=normals.get(key)||[0,0,0]
+  for(let j=0;j<3;j++)n[j]+=data[i+3+j]
+  normals.set(key,n)
+ }
+ for(let i=0;i<b.count*11;i+=11){
+  const n=normals.get(data[i]+','+data[i+1]+','+data[i+2]),length=hypot(...n)||1
+  for(let j=0;j<3;j++)data[i+3+j]=n[j]/length
+ }
  return m.finish(palette)
 }
 export function winterView(root,chart,palette,g){
  const markers=roads(root,g,chart,palette),breathe=breath(g),banks=[]
- let bank
- return (eye,snow,dt)=>{
+ const pool=new Map()
+ function fighter(kind){
+  if(!['frostking','icewight','underice'].includes(kind))return
+  const list=pool.get(kind)||[]
+  pool.set(kind,list)
+  return list.pop()||iceFighter(kind,palette,chart,list)
+ }
+ let bank,tomb,veil,wolves
+ const update=(eye,snow,dt)=>{
+  const site=g.w.province.barrow,wind=galeAt(g.w,g.walker)
+  if(!wolves&&snow>.08){beast('wolf');wolves=true}
+  if(site&&!g.p.preview){
+   if(!tomb){tomb=keel(palette);root.add(tomb)}
+   tomb.position.set(site.x,iceHeight,site.z-11)
+   tomb.visible=hypot(site.x-eye.x,site.z-eye.z)<1350
+   for(const kind of ['underice','icewight','frostking'])if(!pool.has(kind)){fighter(kind).dispose();break}
+  }else if(tomb)tomb.visible=false
+  if(wind&&!veil){
+   veil=document.createElement('div')
+   veil.style.cssText='position:fixed;pointer-events:none;inset:0;background:radial-gradient(ellipse,#e1effe88 9%,#f4faff 83%)'
+   document.body.append(veil)
+  }
+  if(veil)veil.style.opacity=wind*(.84+.13*sin(g.clock*9))
+
   markers(eye,snow)
   breathe(g.walker,snow,dt)
   let n=0
@@ -115,6 +149,8 @@ export function winterView(root,chart,palette,g){
   }
   for(;n<banks.length;n++)banks[n].visible=false
  }
+ update.fighter=fighter
+ return update
 }
 
 // Spruce tops set in auger holes. Each whorl droops under the snow.
@@ -150,6 +186,8 @@ function village(palette){
    b.box('oak',0x674632,k*1.34,0,0,.18,.94,.59)
    b.box('oak',0x64412a,0,.94,k*.19,3.3,.084,.37)
   }
+  b.lamp(1.33,2.15,.8,1.2)
+  for(const k of [-1,1])b.beam('oak',0x694431,[k*1.8,2.15,1.48],[0,2.91,1.48],.095)
   b.panel('canvas',colour,0,.11,-1.19,3.22,2.04)
   b.beam('oak',0x6e4931,[0,2.95,-1.8],[0,2.95,1.88],.1)
   for(let j=0;j<9;j++)b.panel('canvas',j%2?0xf2d49c:colour,(j-4)*.36,.24,.37,.358,.69,.79)
@@ -214,4 +252,83 @@ function roads(root,g,chart,palette){
   for(;n<tops.length;n++)tops[n].visible=false
   for(;used<huts.length;used++)huts[used].visible=false
  }
+}
+
+// The old ferry stands on her keel with her planking torn off. A little
+// ochre still clings to the high ends of the ribs above the ice.
+function keel(palette){
+ const m=new Mason()
+ for(let i=-7;i<=7;i++){
+  const x=i*1.38,k=1-(i/7.7)**2,w=3.3*k,h=3.5+1.7*(1-k)
+  for(const side of [-1,1]){
+   const end=h+.57*sin(i*12.7+side)
+   const curve=[[x,-.18,0],[x,.7,w*.8*side],[x,1.92,w*side],[x+.09*i,end,w*.83*side]]
+   m.tube('oak',0x412921,curve,t=>.24-.11*t,7)
+   m.tube('oak',0x953426,[[x+.09*i,end-.46,w*.83*side],[x+.09*i,end,w*.83*side]],.148,7)
+   for(let j=0;j<5;j++){
+    const z=(w+.85*sin(i*281+j))*side,y=(.65+2.54*(.5+.5*cos(i*23+j*91)))*(.6+.4*k)
+    const a=x+j*.29
+    const b=m.at(a,-.12,z,i+j*2.41),h=y*(.44+.46*cos(i*8)+.32*sin(j*7))+.7
+    const tile=[[-.9,0,-.41],[.92,0,-.4],[1.1,0,.33],[-.7,0,.33]]
+    const top=tile.map(([x,,z],k)=>[x*.83+.39*sin(j),h*(.84+.19*cos(i+k*2+j)),z+.58])
+    for(let k=0;k<4;k++){
+     const l=(k+1)%4
+     b.face('plain',k%2?0x7897a8:0xb1c8d6,tile[k],top[k],top[l],tile[l],.84+.13*sin(i*j+k))
+    }
+    b.face('plain',0xe3edf4,top[3],top[2],top[1],top[0])
+    if(j%2)b.beam('oak',0x675044,[-1.72,.09,.1],[1.5,h*.92,.31],.16)
+   }
+  }
+ }
+ m.tube('oak',0x3d2117,[[-11,5,0],[-9,1.05,0],[0,.44,0],[9,1.05,0],[11,6,0]],.43,8)
+ m.tube('oak',0x493227,[[0,0,0],[-1.5,13,0]],t=>.31-.21*t,8)
+ m.beam('oak',0x372116,[-6,7.6,0],[4.4,10.2,0],.24)
+ for(const k of [-1,1]){
+  m.tube('plain',0x382a24,[[-1.39,12,0],[k*4,5.6,.3],[k*9,1.4,0]],.044,5)
+  for(let i=0;i<9;i++){
+   const x=k*(1.4+i*.42)-1.1,y=9.47+x*.25
+   const top=[x,y,0],right=[x+.43,y+.11,0],tip=[x-.36,y-2-1.29*sin(i*93.9+k),.84]
+   const far=[tip[0]+.39,tip[1]+.64*sin(i),.79]
+   m.face('canvas',i%6===0?0xd8b15d:0x81291d,top,tip,far,right)
+   m.face('canvas',0x632317,right,far,tip,top)
+  }
+ }
+ return m.finish(palette)
+}
+
+// The ordinary fitted bodies, heads, clothes and weapon grips. The crown
+// and the broken mantle ride the bones, even on a parry or a stagger.
+function iceFighter(kind,palette,chart,list){
+ const king=kind==='frostking',gral=kind==='underice'
+ const a=makePerson(king?'captain':'raider',king?'brute':'raider',false,king?'maul':gral?'sword':'boardingaxe')
+ const look=outfit(king?'brute':'raider',()=>king?.36:.69,gral?'gral':'human')
+ wear(a,kind,gral?look:{...look,skin:0,hair:0xd4e4e7,top:king?0x152d3a:0x678897,second:king?0x943526:0xbfd7de,bottom:0x243641})
+ a.group.scale.setScalar(king?1.54:1.1)
+ if(!gral){
+  const m=new Mason(),cape=new Mason()
+  for(let i=0;i<14;i++){
+   const b=m.at(0,0,0,i*PI/7)
+   if(king)b.beam('brass',0xbe803e,[-.034,.171,-.145],[.034,.171,-.145],.051)
+   if(i%2===0){
+    const h=(king?.416:.29)+.08*sin(i*8)
+    b.tube(king?'brass':'plain',king?0xc69350:0xc4e0ea,[[0,.15,-.135],[0,.246,-.152],[0,h,-.22]],t=>.043*(1-t)+.003,5)
+   }
+   const ang=i*.27-1.74,x=.288*sin(ang),z=.205*cos(ang)
+   cape.tube('plain',i%3?0x9dbdcf:0xe2eaf4,[[x*.54,.39,z*.6],[x,.38,z],[x*1.27,.17+.15*cos(i*7),z*1.26]],t=>.104*(1-t)+.006,5)
+  }
+  // A broken mail veil under the circlet.
+  for(let i=-5;i<=5;i++){
+   const b=m.at(0,0,0,i*.25)
+   b.tube('plain',0x283d46,[[0,.178,-.147],[0,.112,-.153],[0,-.02-.036*cos(i*4),-.138]],t=>.027*(1-t)+.006,6)
+   if(i===-1||i===1)b.round('fire',0x91e9ff,0,.126,-.176,.014,.009,.01,7)
+  }
+  a.bones.head.add(m.finish(palette));a.bones.chest.add(cape.finish(palette))
+ }
+ const body={group:a.group,bones:a.bones,dispose(){list.push(body)},update(t,dt,speed,pose,d,e){
+  const g=a.group
+  if(e.submerged){g.visible=false;return}
+  if(gral)g.position.y-=.35+1.56*max(0,1-(t-e.rise)*1.6)
+  a.update(t,min(1,speed*.3),pose.swing,false,{...e,id:king?7:gral?5:3,move:pose.move},t,chart)
+ }}
+ return body
 }

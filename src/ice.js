@@ -11,7 +11,7 @@ import {plot} from '../shared/navy.js'
 // decides how much of it can still be made out.
 export const iceUniforms=()=>({
  iceTiles:uniformTexture(new T.DataTexture(new Uint8Array(4),1,1)),icePlate:{value:new T.Vector2()},iceInto:{value:new T.Vector2()},
- iceLevel:{value:0},iceThaw:{value:0}
+ iceCamp:{value:new T.Vector2(1e5,1e5)},iceLevel:{value:0},iceThaw:{value:0}
 })
 // Rings about the eye, so that no edge is ever long on the picture.
 function rings(){
@@ -107,6 +107,10 @@ export function iceSheet(scene,chart,renderer,u,shared){
   u.iceLevel.value=on?ice.level:0
   if(!on){if(sheet)sheet.visible=false;return false}
   const {x,y,z}=camera.position
+  const camp=u.iceCamp.value
+  camp.set(1e5,1e5)
+  if(!w.lakeYear)for(const f of w.province.floes||[])
+   if(Math.hypot(f.x-x,f.z-z)<camp.length())camp.set(f.x-x,f.z-z)
   if(!sheet)build(camera)
   load(ice,x,z,sheet.visible?1.2:9)
   u.iceThaw.value=ice.thaw

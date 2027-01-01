@@ -17,7 +17,8 @@ import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
 import {dateOn} from './seasonView.js'
-import {stallAt,onSheet,fairOpen} from '../shared/winter.js'
+import {windAt} from '../shared/navy.js'
+import {galeAt,stallAt,onSheet,fairOpen} from '../shared/winter.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent,vendorsOf} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
@@ -737,6 +738,12 @@ export async function crossing(g,view,api){
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
+  const gust=galeAt(g.w,q)
+  if(gust&&!q.swim&&!g.p.guard){
+   const yaw=windAt(g.w.time).yaw
+   vx+=Math.sin(yaw)*gust*24*dt
+   vz-=Math.cos(yaw)*gust*24*dt
+  }
   // Nobody walks off along the bottom of a shaft while still falling down it.
   if(g.plunge>1.4)vx=vz=0
   const sprung=spring>g.clock&&!q.airTime&&!(g.plunge>1.4);if(sprung)spring=-9

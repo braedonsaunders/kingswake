@@ -225,7 +225,23 @@ export function sheetMaterial(u,own){
    If(z.w.lessThan(-3.5),()=>{
     If(length(d).lessThan(z.x),()=>{
      holds.assign(true)
-     skin.assign(mix(skin,vec3(.28,.37,.43),smoothstep(24,32,length(d)).mul(.69)))
+     skin.assign(mix(white.mul(add(.56,mul(.4,t2.r))),vec3(.28,.37,.43),smoothstep(24,32,length(d)).mul(.83)))
+    })
+    Continue()
+   })
+   If(z.w.lessThan(0),()=>{
+    const r=length(d).div(z.x).toVar()
+    If(z.w.lessThan(-1.5),()=>{
+     If(z.w.greaterThan(-2.5).and(r.lessThan(1)),()=>{Discard()})
+     const flake=r.add(t2.g.sub(.5).mul(.12)).toVar()
+     const ring=sub(1,smoothstep(.018,.08,abs(flake.sub(1)))).toVar()
+     const split=abs(fract(flake.mul(2.5).add(t2.r.mul(.54))).sub(.5)).toVar()
+     skin.assign(mix(skin,vec3(.014,.058,.082),sub(1,smoothstep(.97,1.05,r)).mul(sub(.98,mul(.53,smoothstep(.02,.13,split))))))
+     skin.assign(mix(skin,vec3(.75,.95,1),ring))
+    }).Else(()=>{
+     const a=dot(d,h.zw).div(z.x),b=dot(d,vec2(h.w.negate(),h.z)).div(z.y)
+     const shade=length(vec2(a,b.mul(add(1.6,mul(.58,a.negate()))))).add(t2.b.sub(.5).mul(.4))
+     skin.assign(mix(skin,vec3(.014,.052,.067),sub(1,smoothstep(.46,1.22,shade)).mul(.86)))
     })
     Continue()
    })
