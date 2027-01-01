@@ -124,7 +124,7 @@ const rooms={
    for(const [x,z,c] of [[-3.3,-3.4,1.5],[3.3,-3.4,1.5],[-3.3,2,1.5],[3.3,2,1.5],[0,4.6,1.3]]){b.cord([[x*.9,8,z],[x,4.1,z]],.01,0x9c7a48);b.lamp(x,4.1,z,c,{glow:4.6})}
   }else{
    // Lilies, and candles set on the water in walnut shells.
-   each(15,i=>{const x=(hash(i,1)-.5)*3.9,z=-.55+(hash(i,2)-.5)*5.3;if(abs(x)<.8&&z<-.6&&z>-4)return;const r=.13+.12*hash(i,3),a=hash(i,4)*tau;const c=b.vertex('green',0x4f8a4a,[x,.312,z],[0,1,0],0,0);let last;for(let k=0;k<=10;k++){const t=a+k/10*(tau-.5);const v=[x+r*cos(t),.312,z+r*sin(t)];if(last)b.face('plain',i%3?0x3f7a44:0x5a9450,[x,.313,z],v,last);last=v};if(i%4===0)rose(b,[x,.32,z],.09,0xf4e6ee,i)})
+   each(15,i=>{const x=(hash(i,1)-.5)*3.9,z=-.55+(hash(i,2)-.5)*5.3;if(abs(x)<.8&&z<-.6&&z>-4)return;const r=.13+.12*hash(i,3),a=hash(i,4)*tau;let last;for(let k=0;k<=10;k++){const t=a+k/10*(tau-.5);const v=[x+r*cos(t),.312,z+r*sin(t)];if(last)b.face('plain',i%3?0x3f7a44:0x5a9450,[x,.313,z],v,last);last=v};if(i%4===0)rose(b,[x,.32,z],.09,0xf4e6ee,i)})
    for(const [x,z] of [[-1.5,.8],[1.3,1.4],[-.6,1.9],[1.7,-.5],[-1.7,-1.6],[.5,.5]]){lathe(b,'oak',0x8a5a34,x,.3,z,[[.0001,0],[.07,.015],[.1,.05],[.085,.05],[.0001,.03]],10);taper(b,x,.33,z,.7,1.5)}
    b.put('trap',5.4,0,4.9,1);b.put('trap',5.0,0,5.5,2);b.put('netheap',-5.1,0,4.9,1);b.put('fishbasket',-4.2,0,5.4,1);b.put('basket',5.2,0,-5,1,1.6);b.put('urnflowers',-3.6,.17,-5.5,1);b.put('urnflowers',3.6,.17,-5.5,2);b.put('loon',1.2,.24,.9,2.4,.9)
   }
