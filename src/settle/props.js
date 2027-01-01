@@ -1,10 +1,11 @@
 // Handcrafted builders for all 39 settlement prop types.
 // Reuses backwoods.js, farmYard.js, animated washing/flag/green materials,
 // and single-draw library meshes via Mason.put so draw counts stay low.
+import {birch} from '../birch.js'
 import {net} from '../peoples/gralWreck.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {
- log,boulder,dock,rowboat as makeRowboat,canoe as barkCanoe,paddle,
+ log,boulder,dock,rowboat as makeRowboat,paddle,
  campfire,bench as logBench,sign,peeled,grey
 } from '../backwoods.js'
 import {well as stoneWell,wheel,singles} from '../farmYard.js'
@@ -19,10 +20,7 @@ export function drawProp(kit,pr,boats){
 
  switch(pr.type){
   case 'canoe':{
-   // Birchbark canoe with cedar ribs, thwarts & red paddle leaning across it
-   const c=b.at(pr.x,y+.02,pr.z,a)
-   barkCanoe(c,{L:4.9,B:.94,D:.42,bark:seed%2?0xd9bd8c:0xc9ad7e,end:seed%3?0x8f3a2b:0x365b4c})
-   paddle(c.at(.25,.38,-.4,a+.4),{L:1.45})
+   birch(m.at(0,.28,0))
    break
   }
   case 'rowboat':{

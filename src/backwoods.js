@@ -184,21 +184,6 @@ export function bench(b,x,y,z,a,L=1.8,{r=.17}={}){
 
 // --- moving water
 
-// A birchbark canoe, bow towards +z, keel at y 0. Everything on it is bark,
-// split cedar or spruce root.
-export function canoe(b,{L=9.4,B=1.5,D=.62,bark=0xd9bd8c,end=0x8f3a2b,mark=0xf0e6cc}={}){
- const n=30,m=7,half=s=>B/2*Math.max(0,1-abs(s)**2.5)**.72,sheer=s=>D+.62*abs(s)**6,keel=s=>.02+.22*abs(s)**7,at=(s,v,f,k=1)=>{const w=half(s)*k;return [f*w*v**.5*(1-.1*v**4),keel(s)+(sheer(s)-keel(s))*v**1.7+(k<1?.012:0),s*L/2+(abs(s)>.96?(s>0?1:-1)*.16*sin(v*PI):0)]}
- for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(const f of [-1,1]){
-  const s0=-1+2*i/n,s1=-1+2*(i+1)/n,v0=j/m,v1=(j+1)/m,e=abs(s0+s1)/2>.86,c=e?end:[0xffffff,0xf3ead8,0xe9dcc2][(floor(i/3)+j)%3],q=[at(s0,v0,f),at(s1,v0,f),at(s1,v1,f),at(s0,v1,f)],r=[at(s0,v0,f,.965),at(s1,v0,f,.965),at(s1,v1,f,.965),at(s0,v1,f,.965)],hull=e?end:new T.Color(bark).multiply(new T.Color(c)).getHex(),sh=.66+.34*v1
-  if(f>0){b.face('lime',hull,q[1],q[0],q[3],q[2],sh);b.face('oak',0xb98e58,...r,.55+.3*v1)}else{b.face('lime',hull,...q,sh);b.face('oak',0xb98e58,r[1],r[0],r[3],r[2],.55+.3*v1)}
- }
- const line=(v,f,k=1,s0=-1,s1=1,c=24)=>Array.from({length:c+1},(_,i)=>at(s0+(s1-s0)*i/c,v,f,k))
- for(const f of [-1,1]){b.tube('oak',0x8a6238,line(1,f),.026,5);b.tube('oak',0xa87c48,line(.99,f,.95,-.95,.95),.02,5);for(let i=1;i<10;i++){if(i%3)continue;b.tube('plain',0x1c1713,Array.from({length:7},(_,j)=>{const p=at(-1+i/5,j/6,f);return [p[0]*1.006+f*.004,p[1],p[2]]}),.011,4)}}
- for(let i=1;i<22;i++){const s=-.88+i*.08;for(const f of [-1,1])b.tube('oak',0xc79a62,Array.from({length:6},(_,j)=>at(s,j/5,f,.95)),.016,4)}
- for(const s of [-.62,-.34,-.06,.22,.5]){const w=half(s)*.97,y=sheer(s)-.05;b.box('oak',0xa87c48,0,y,s*L/2,2*w,.032,.11)}
- for(const f of [-1,1])for(const e of [-1,1]){const p=at(e*.925,.7,f),c=b.at(p[0]+f*.05,p[1],p[2],f*PI/2-e*f*.32);for(let i=0;i<8;i++){const a=i*tau/8,R=i%2?.055:.13;c.face('plain',mark,[0,0,.05],[R*cos(a),R*sin(a),.05],[(i%2?.13:.055)*cos(a+tau/8),(i%2?.13:.055)*sin(a+tau/8),.05])}}
- return {sheer,half}
-}
 export function paddle(b,{L=1.45}={}){
  b.tube('oak',0xb98a52,[[0,.5,0],[0,-.55,0]],.017,6);b.tube('oak',0xb98a52,[[-.06,.5,0],[.06,.5,0]],.017,6)
  for(const f of [1,-1]){const z=f*.009,q=[[-.03,-.5,z],[.03,-.5,z],[.075,-.7,z],[.075,-1.02,z],[0,-1.09,z],[-.075,-1.02,z],[-.075,-.7,z]];for(let i=1;i<6;i++)f>0?b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i+1],q[i]):b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i],q[i+1])}
