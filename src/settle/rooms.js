@@ -486,14 +486,19 @@ function roomShell(kit,m,b,sp,ctx){
 
   // Line the gable to match the walls. A log house shows its own logs up there.
   const isGable=frontGable?(name==='front'||name==='back'):(name==='left'||name==='right')
+  if(id==='gral'&&!isGable){
+   // The sheer lifts both ends above the top plate. Carry the lining
+   // up to the first overlapping strake along the sides as well.
+   for(let j=0;j<4;j++)wf.panel('oak',wood,0,h-.04+j*ridge*.096,0,L+.08,ridge*.098,.8+.05*(j%2))
+  }
   if(isGable&&id!=='krell'&&il.upper!=='log'){
    const mat=il.upper==='stone'?'stone':il.upper==='brick'?'brick':il.upper==='boards'?'oak':'lime',col=il.upper==='stripes'?il.paperPair.a:il.upperCol
    if(id==='gral'){
     // The upturned roof rises above a straight gable on either side of
     // the ridge. Fit the end boards to its rounded section.
     const arch=i=>{
-     const t=i/10
-     return [L*.5*sin(t*PI/2),h+ridge*(.88*(1-abs(t)**1.58)**.67+.105),.004]
+     const t=i*.081
+     return [(L*.5+.04)*sin(t*PI/2)/sin(.405*PI),h+ridge*(.88*(1-abs(t)**1.58)**.67+.105),.004]
     }
     for(let i=-10;i<10;i++){
      const a=arch(i),c=arch(i+1)

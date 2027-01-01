@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {Mason} from '../src/portsMason.js'
 import {croft} from '../src/settle/buildings.js'
 import {places} from '../shared/settle/index.js'
@@ -60,5 +61,20 @@ test('all seven joiners furnish the same rooms, with their own fittings and flam
    drawings.add(m.batches.oak.used+' '+m.batches.oak.vertices.slice(0,11))
   }
   assert.equal(drawings.size,7,type)
+ }
+})
+
+test('the Gral roof meets both upper corners when seen from the door',()=>{
+ const ray=new Raycaster(),material=new MeshBasicMaterial()
+ for(const type of ['house','store','inn','chapel','smithy']){
+  const b={id:type,type,x:0,z:0,seed:11,open:true},sp=buildingSpec(b)
+  const m=draw({id:'west-arm-ferry',race:'gral'},b)
+  const roof=['oak','rock','stone'].filter(k=>m.batches[k]).map(k=>new Mesh(m.batches[k].geometry(),material))
+  const eye=new Vector3(0,1.68,sp.d/2-.12)
+  for(const f of [-1,1])for(let i=0;i<6;i++)for(let j=0;j<=20;j++){
+   const edge=new Vector3(f*(sp.w/2-.37+i*.092),sp.h+.04+j*.062,-sp.d/2+.18)
+   ray.set(eye,edge.sub(eye).normalize())
+   assert.ok(ray.intersectObjects(roof).length,type+' eaves at '+[f,i,j])
+  }
  }
 })
