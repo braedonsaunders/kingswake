@@ -183,13 +183,14 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'
+ const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'||id==='kiln'
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
   const opening=style==='timber'?5.4:6.4
   if(open){
    if(capital){x=0;z=-22;y=level(0,z)}
+   if(id==='kiln'){x=1.8;z=-2.1}
    if(id==='lamp'){x=1.11;z=-.39}
    lot('notice',x,z,y,w,3.4,0,{opening},false)
    plot(x+(opening+w)/4,z+2.17,1.79,.19,true)
@@ -290,7 +291,7 @@ export function survey(chart,port,bare=false){
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
- if(fishMarket||id==='pine'||id==='lamp')random()
+ if(fishMarket||id==='pine'||id==='lamp'||id==='kiln')random()
  else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)
  lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
@@ -646,6 +647,21 @@ export function survey(chart,port,bare=false){
    plot(6*f,-1.97,5.72,5.72,true,null,0,true)
   }
   lots.push({type:'throat',x:0,y:quay,z:0,a:0,w:19,d:40})
+ }
+ if(id==='kiln'){
+  // Paired stakes guard the first turn. The inner line ends where
+  // the foot of the watch takes over.
+  const stakes=[]
+  for(const f of [-1,1])for(let j=0;j<(f<0?15:8);j++){
+   const z=2.08-1.52*j,x=f*(3.61+.13*sin(12*j))-min(6.4,max(0,1.34*(-z-3.93)))
+   plot(x,z,.82,.82,true,null,0,true)
+   if(j){
+    const a=stakes.at(-1),dx=a.x-x,dz=a.z-z
+    plot(x+dx/2,z+dz/2,.34,hypot(dx,dz),true,null,Math.atan2(dx,dz))
+   }
+   stakes.push({x,z,y:level(x,z),h:3.14+.99*cos(j*2.42+f)+(j%4===0?1.94:0),f,j})
+  }
+  lots.push({type:'stakes',x:0,y:quay,z:0,a:0,w:24,d:42,stakes})
  }
  if(id==='lamp'){
   for(const f of [-1,1])plot(f*5.46,.2,2.84,2.84,true,null,0,true)

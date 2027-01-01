@@ -1,3 +1,4 @@
+import {palisade} from './peoples/orcStockade.js'
 import {population} from './population.js'
 import {quayRoom} from '../shared/quayRoom.js'
 import {keepForPicking} from './webgpu/staticBuffers.js'
@@ -58,6 +59,7 @@ function draw(b,p,who,k,d){
   case 'throat':throat(m,d,k);break
   case 'customs':customs(m,l,k,d);break
   case 'procession':procession(m,p,l,k);break
+  case 'stakes':palisade(m,p,k);break
   case 'sheers':sheers(m,k);break
   case 'heartTree':heartTree(m,d,l,k);break
   case 'bones':bones(m,d,k);break
@@ -65,6 +67,7 @@ function draw(b,p,who,k,d){
   case 'wall':own.wall(m,p,l,k);break
   case 'tower':
    if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k)
+   else if(d.port.id==='kiln')own.tower(m,p.rad,29,p.cap,l,k)
    else if(d.port.id==='salt')own.tower(m,p.rad,37,'keep',l,k)
    else own.tower(m,p.rad,p.h,p.cap,l,k)
    break
