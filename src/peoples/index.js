@@ -14,7 +14,7 @@ import * as orc from './orc.js'
 import * as elf from './elf.js'
 const sets={human,elf,dwarf,orc}
 const whole=Object.fromEntries(Object.entries(sets).map(([k,set])=>[k,{...human,...set}]))
-const builders=id=>whole[id]||whole.human
+export const builders=id=>whole[id]||whole.human
 // VITE_PEOPLES=west:elf,oak:orc dresses a town as somebody else's while drawing.
 const asked=new Map((import.meta.env?.VITE_PEOPLES||'').split(',').filter(Boolean).map(s=>s.split(':')))
 // One set for the walls and the hall of a town, and one for every plot in it.

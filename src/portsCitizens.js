@@ -3,7 +3,7 @@ import {passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
 import * as T from 'three'
 import {reaction} from '../shared/justice.js'
-import {Mason,sides,tau,brass,honey,oak} from './portsMason.js'
+import {Mason,sides,tau,brass,honey,oak,soot} from './portsMason.js'
 import {has,size,single} from './props.js'
 import {lathe} from './timbers.js'
 import {plumb} from './plumb.js'
@@ -193,6 +193,14 @@ function barCloth(group){
  mesh.name='Bar cloth';mesh.receiveShadow=true;group.add(mesh)
  return mesh
 }
+// A bar is as high as humans like it. A shorter keeper stands on something.
+function standing(high,size,palette){
+ const b=new Mason(),top=.05,long=1.5
+ b.box('oak',honey,0,-top,-.02,long,top,.52)
+ for(const f of sides)b.box('oak',soot,f*(long/2-.12),-high,-.02,.07,high-top,.46)
+ b.box('oak',soot,0,-high*.62,.16,long-.3,.07,.04)
+ const m=b.finish(palette);m.name='Keeper\'s plank';m.scale.setScalar(1/size);return m
+}
 // The cuffs folded over the marshal's hands. Red thread has worn away
 // in patches. The pearl stud still holds the two layers together.
 function shirt(group,palette){
@@ -226,6 +234,8 @@ export function actor(site,i,palette,successor=0){
  const low=site.quality==='low'
  if(low)group.cullRadius=fishing?9:4
  site.root.add(group)
+ const plank=stall?.host&&profile.size<.9?1.131*(1-profile.size):0
+ const near=plank?.6*(1-profile.size):0
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {hat,mug,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const sewing=profile.name==='Lady Vey'
@@ -254,8 +264,9 @@ export function actor(site,i,palette,successor=0){
   group.position.set(stall.x,stall.y,stall.z)
   group.rotation.y=stall.a
  }else if(stall){
-  const shift=stall.reach??.51
-  group.position.set(stall.x-shift*sin(stall.a),stall.y,stall.z-shift*cos(stall.a))
+  const shift=(stall.reach??.51)+near
+  group.position.set(stall.x-shift*sin(stall.a),stall.y+plank,stall.z-shift*cos(stall.a))
+  if(plank)group.add(standing(plank,profile.size,palette))
   group.rotation.y=stall.a+PI
  }
  if(npc){
@@ -622,7 +633,7 @@ export function actor(site,i,palette,successor=0){
    const scale=group.scale.x,hearing=serving(talking),phase=t*2.32+i
    if(!hearing&&!fear||!rag.position.y){
     const stroke=.5+.5*cos(.57*t+i)
-    rag.position.set((-.144+.122*sin(phase)*stroke)/scale,1.131/scale,(-.569-.035*cos(phase)*stroke)/scale)
+    rag.position.set((-.144+.122*sin(phase)*stroke)/scale,(1.131-plank)/scale,(near-.569-.035*cos(phase)*stroke)/scale)
     rag.rotation.y=.13*sin(phase-.6)
    }
    if(!fear){
@@ -642,9 +653,9 @@ export function actor(site,i,palette,successor=0){
      stall.way=[X/l,.1,Z/l]
     }
     const way=stall.way||[0,0,-1],turned=(a,i)=>a+(way[i]-a)*aim
-    put(wiping,-1,[mix(x,lift[0]/scale)-.08*aim,mix(y+.034,lift[1]/scale)+wag-.02*aim,mix(z,-.42/scale)-.03*aim],{on:null,way:[turned(mix(.14,.1),0),turned(mix(-.018,.12)+wag*2,1),turned(-1,2)],palm:[u,u-1,0]})
+    put(wiping,-1,[mix(x,lift[0]/scale)-.08*aim,mix(y+.034,(lift[1]-plank)/scale)+wag-.02*aim,mix(z,(near-.42)/scale)-.03*aim],{on:null,way:[turned(mix(.14,.1),0),turned(mix(-.018,.12)+wag*2,1),turned(-1,2)],palm:[u,u-1,0]})
     const up=does==='shrug'?v:0
-    put(resting,1,[.232+.1*up,y+.021+.2*up,-.557/scale+.1*up],{on:null,way:[-.31+.75*up,-.06+.2*up,-1],palm:[0,-1+2*up,0]})
+    put(resting,1,[.232+.1*up,y+.021+.2*up,(near-.557)/scale+.1*up],{on:null,way:[-.31+.75*up,-.06+.2*up,-1],palm:[0,-1+2*up,0]})
     if(up){head.rotation.z+=.12*up;chest.rotation.x+=.05*up}
    }
    return
