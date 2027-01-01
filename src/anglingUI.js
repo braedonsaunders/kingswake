@@ -1,7 +1,8 @@
 import {crowns} from '../shared/purse.js'
 import {greatFish} from '../shared/greatFish.js'
 import {tackle} from './tackle.js'
-import {haunt,lureSkill} from '../shared/angling.js'
+import {calendar} from '../shared/season.js'
+import {haunt,lureSkill,seasons,shoal,gramsAt} from '../shared/angling.js'
 import {clamp,feeding,kg,lures,ranks,species,yieldFor,kept,cupLength,sunlight} from '../shared/angling.js'
 import {plate} from './anglingArt.js'
 import {fishingView} from './anglingView.js'
@@ -14,6 +15,7 @@ function meter(m){
  const phase=m.phase,f=m.f
  const action=m.pad?'RT':'Space',press=m.pad?'RT':'Click'
  if(phase==='ready'||phase==='wind'){
+  if(m.assist&&phase!=='wind')return ['Net it for '+pretty(m.assist.name)+'!',key(m.pad?'A':'E','lend a hand · +3 skill'),'']
   if(!m.point)return ['Find open water','Turn with '+(m.pad?'right stick':'A / D or mouse'),'']
   const cast=phase==='wind'
   return [cast?'Release in gold':m.point.ice?'Lower the line':'Hold to cast',cast?(m.point.ice?'Lower the bait gently':'A quiet landing draws larger fish'):(m.pad?key('RT','hold'):key('Click','or Space'))+'<span>Release in gold</span>','<div class="fish-meter cast"><i></i><b></b></div>']
@@ -21,19 +23,20 @@ function meter(m){
  if(phase==='flight')return [m.point?.ice?'Lowering bait…':'Casting…','Watch the float','']
  if(phase==='wait'){
   if(f.tug!=null)return [f.worked?'Good drift':'Line out',f.worked?'Better trophy chance · watch the float':'Let it settle · watch the float','']
-  if(!f.tugAt||m.time>f.tugAt+.92)return ['Line out','Watch for the float to sink','']
+  if(!f.tugAt||m.tick>f.tugAt+.92)return ['Line out','Watch for the float to sink','']
   // The interpolated clock can lead the server by one tick. Only signal a
   // playable lift once a snapshot confirms the gold window has opened.
   const ready=m.tick>=f.tugAt
-  return [ready?lures[m.lure].action:'Let it sink',key(m.pad?'A':'E',ready?'now · tempt a trophy':'in gold · optional')+'<span>Wait to strike</span>','<div class="fish-meter sink"><i></i><b></b></div>']
+  return [ready?lures[m.lure].action:f.trail?greatFish[f.trail].name:'Let it sink',key(m.pad?'A':'E',ready?'now · tempt a trophy':'in gold · optional')+'<span>Wait to strike</span>','<div class="fish-meter sink"><i></i><b></b></div>']
  }
  if(phase==='nibble')return ['A nibble','Wait for the float to sink…','']
  if(phase==='bite')return ['Set the hook!',key(press,'strike now')+(m.pad?'':key(action,'strike')),'<div class="fish-count"></div>']
  if(phase==='fight'){
-  const text=f.tension>.78?'Ease off!':f.tension<.24?'Reel in!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
+  const text=f.tension>.78?'Ease off!':f.tension<.24?'Reel in!':f.ice&&f.run?'Diving!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
   const dir=m.pad?'LS':f.side>0?'A':'D'
-  return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+'<span>Release to ease</span>',
-   '<div class="fish-meter tension"><i></i><b></b></div><div class="fish-scale"><span>Slack</span><strong>Line tension</strong><span>Snap</span></div><div class="fish-vigor"><i></i></div>']
+  const drag=['Light','Medium','Tight'][m.drag+1]
+  return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+key('↑ ↓','drag · '+drag),
+   '<div class="fish-meter tension"><i></i><b></b></div><div class="fish-scale"><span>Slack</span><strong>'+(f.payout?'Giving line':'Release to ease')+'</strong><span>Snap</span></div><div class="fish-vigor"><i></i></div>']
  }
  if(phase==='net')return ['Lift the net!',key(m.pad?'A':'E','land your catch'),'<div class="fish-count"></div>']
  if(phase==='lift')return [m.bookData.catch.great?greatFish[m.bookData.catch.id].name:species[m.bookData.catch.id].name,'In the net','']
@@ -41,7 +44,17 @@ function meter(m){
 }
 const latin=s=>'<div class="fish-latin">'+(s.also?s.also+' &nbsp;·&nbsp; ':'')+'<i>'+s.latin+'</i></div>'
 // When it feeds, how far down, what it takes, and how long it grows here.
-const habits=s=>({low:'Dawn and dusk',day:'Daylight',night:'After dark'})[s.light]+' &nbsp;·&nbsp; about '+(s.depth<2?s.depth.toFixed(1):Math.round(s.depth))+' m down &nbsp;·&nbsp; '+lures.filter((l,i)=>s.bait[i]>=.55).map(l=>l.name.toLowerCase()).join(', ')+'<br>'+s.min+' to '+s.max+' cm'+(s.inland?' &nbsp;·&nbsp; creeks and inland lakes, not the big water':'')
+function habits(id,s,w){
+ const season=calendar(w).season
+ const strip=seasons.map(name=>{
+  const {depth,rate}=shoal(id,name)
+  return '<span class="'+(name===season?'current':'')+'">'+name+'<b>'+depth+' m</b>'+(rate>=1.3?'Keen':rate>=.7?'Steady':'Slow')+'</span>'
+ }).join('')
+ const light={low:'Dawn and dusk',day:'Daylight',night:'After dark'}[s.light]
+ const bait=lures.filter((l,i)=>s.bait[i]>=.55).map(l=>l.name.toLowerCase()).join(', ')
+ const mass=n=>kg(Math.round(gramsAt(s,n)))
+ return '<div class="fish-year">'+strip+'</div><p class="fish-habits">'+light+' · '+bait+'<br>'+s.min+'–'+s.max+' cm · about '+mass(s.min)+'–'+mass(s.max)+(s.inland?'<br>Creeks and inland lakes only':'')+'</p>'
+}
 function ranking(board,score){
  return board.length?board.map((f,i)=>'<li><em>'+(i+1)+'</em><div>'+pretty(f.name)+'<small>'+species[f.id].name+' · '+f.place+'</small></div><strong>'+(score?f.points+' pts':kg(f.g))+'</strong></li>').join(''):'<li class="fish-empty">Land the first fish to claim a place.</li>'
 }
@@ -54,14 +67,14 @@ function journal(m,w){
  if(page===1){
   const [id,s]=Object.entries(species)[m.selected],best=b.best[id],record=records[id]
   body='<section class="fish-species">'+Object.entries(species).map(([k,x],i)=>'<div class="'+(i===m.selected?'chosen':'')+'">'+x.name+'<strong>'+(b.best[k]?kg(b.best[k].g):'—')+'</strong></div>').join('')+'</section>'+
-   '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3>'+latin(s)+'<div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p><p class="fish-habits">'+habits(s)+'</p><p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
+   '<section><div class="fish-label">Folio '+(m.selected+1)+' / '+Object.keys(species).length+' · '+Object.keys(b.best).length+' discovered</div><h3>'+s.name+'</h3>'+latin(s)+'<div class="fish-plate" data-fish="'+id+'"></div><p>'+s.hint+'</p>'+habits(id,s,w)+'<p>Personal best · '+(best?kg(best.g)+' · '+best.cm+' cm':'Uncaught')+'<br>Lake record · '+(record?pretty(record.name)+' · '+kg(record.g):'Unclaimed')+'</p></section>'
  }
  if(page===3){
   const tales=Object.entries(greatFish),[id,f]=tales[m.tale],released=b.great?.[id]!=null
   const count=tales.filter(([k])=>b.great?.[k]!=null).length
   body='<section class="fish-tales"><div class="fish-species">'+tales.map(([k,x],i)=>'<div class="'+(i===m.tale?'chosen':'')+'">'+x.name+'<strong>'+(b.great?.[k]!=null?x.cm+' cm':'')+'</strong></div>').join('')+
    '<div class="fish-label">'+count+' / '+tales.length+' released</div></div><p>Cast on the seam. Work the bait as it settles. Each fish will take your line once a day.</p></section>'+
-   '<section><div class="fish-label">'+species[id].name+' · '+(released?'Released':'Heard at the wharf')+'</div><h3>'+f.name+'</h3><div class="fish-plate" data-fish="'+id+'" '+(released?'data-great':'')+'></div><p>“'+f.rumour+'”</p><p class="fish-habits">'+(released?f.mark+' · '+f.cm+' cm<br>Replica · Rooms / Decor':'Release it for a life-size replica.')+'</p></section>'
+   '<section><div class="fish-label">'+species[id].name+' · '+(released?'Released':'Heard at the wharf')+'</div><h3>'+f.name+'</h3><div class="fish-plate" data-fish="'+id+'" '+(released?'data-great':'')+'></div><p>“'+f.rumour+'”</p><p class="fish-habits">'+f.trick+'<br>'+(released?f.mark+' · '+f.cm+' cm<br>Replica · Furniture / Decor':'Release it for a life-size replica.')+'</p></section>'
  }
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+
   '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=lureSkill(b)?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
@@ -73,8 +86,8 @@ function caught(m){
  return '<div class="fish-label">'+(f.trophy?'Trophy specimen · ':'')+(f.champion?'New lake record':f.first?'First of its kind in the lake records':f.personal?'Personal best':'In the net')+'</div>'+
   '<h2>'+(great?great.name:species[f.id].name)+'</h2>'+(great?'<div class="fish-latin">'+species[f.id].name+' · '+great.mark+'</div>':latin(species[f.id]))+'<div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
   '<div class="fish-plate" data-fish="'+f.id+'" '+(great?'data-great':'')+'></div>'+
-  '<div class="fish-caption">'+f.place+' &nbsp; · &nbsp; '+lures[f.lure].name+' &nbsp; · &nbsp; +'+f.xp+' skill &nbsp; · &nbsp; '+f.points+' pts</div>'+rule+
-  '<footer>'+(great?'<p>'+(m.bookData.great?.[f.id]!=null?'You know each other.':'Release for a life-size replica · Rooms / Decor')+'</p>':kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+(f.ice?' & chowder':' & lunch')+'</small>')+key(m.pad?'X':'2','Sell <small>+'+crowns(v.gold)+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
+  '<div class="fish-caption">'+(f.netter?'Netted by '+pretty(f.netter)+' · ':'')+f.place+' &nbsp; · &nbsp; '+lures[f.lure].name+' &nbsp; · &nbsp; +'+f.xp+' skill &nbsp; · &nbsp; '+f.points+' pts</div>'+rule+
+  '<footer>'+(great?'<p>'+(m.bookData.great?.[f.id]!=null?'You know each other.':'Release for a wall trophy · Furniture / Decor')+'</p>':kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+(f.ice?' & chowder':' & lunch')+'</small>')+key(m.pad?'X':'2','Sell <small>+'+crowns(v.gold)+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
 }
 export function makeFisheryUI(){
  const root=document.createElement('aside')
@@ -105,8 +118,8 @@ export function makeFisheryUI(){
   const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=point?.ice?'Ice fishing':point?.zone
   const ready=['ready','wind','lost'].includes(phase)
   const local=ready&&haunt(m.hotspot,m.lure)
-  const hint=local&&now-(b.great?.[local]??-Infinity)>=2400?greatFish[local].name+' · Work the bait':point&&ready?species[feeding(point,m.lure)[0].id].name:null
-  set(header,'<div class="fish-label">'+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')
+  const hint=local&&now-(b.great?.[local]??-Infinity)>=2400?greatFish[local].name+' · '+(greatFish[local].lift<0?'Lift early':'Wait for gold'):point&&ready?species[feeding(point,m.lure)[0].id].name:null
+  set(header,'<div class="fish-label">'+(point?.season||calendar(g.w).season)+' · '+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')
   const leader=g.w.fishery?.cup.board[0]
   set(top,'<div class="fish-label">Silver Creel · '+timer(cupLength-now%cupLength)+'</div><span>'+(leader?pretty(leader.name)+' · '+leader.points+' pts':'First catch takes the lead')+'</span>')
   set(lower,tackle[m.lure]+'<div><div class="fish-label">'+ranks[level].name+' · '+b.xp+' skill</div><h3>'+lures[m.lure].name+'</h3><span>'+(ready?key(pad?'D-pad':'1–'+lures.filter(a=>a.xp<=lureSkill(b)).length,'lures'):phase==='fight'?species[f.id].name+' · '+Math.ceil(100*f.energy)+'% vigor':lures[m.lure].hint)+'</span></div>')
@@ -121,7 +134,7 @@ export function makeFisheryUI(){
   dial.style.setProperty('--vigor',(f?.energy||0)*100+'%')
   dial.style.setProperty('--timer',clamp((f?.until-t)/(f?.until-f?.at)||0)*100+'%')
   focus.hidden=!point||phase==='flight'||phase==='lift'
-  set(focus,(phase==='bite'?'!':m.range.toFixed(1)+' m'))
+  set(focus,(phase==='bite'?'!':phase==='fight'&&f.ice?f.down.toFixed(1)+' m down':m.range.toFixed(1)+' m'))
  }
  return {show,update,...fishingView(focus)}
 }

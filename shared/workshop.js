@@ -83,7 +83,7 @@ const catalog=[
 // is earned at the net and moves through stores like any other trophy.
 for(const [id,f] of Object.entries(greatFish)){
  const length=f.cm/100
- catalog.push([mountKey(id),f.name+' · '+f.cm+' cm','Decor','roots',length+.17,.34,1.24+length*.21,3,0,{},f.mark+'. A life-size carving of the fish you let go.',true])
+ catalog.push([mountKey(id),f.name+' · '+f.cm+' cm','Decor','roots',length+.17,.34,1.24+length*.21,3,0,{},f.mark+'. Look at a solid wall to hang this carving or down to stand it on the floor.',true])
 }
 export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h,comfort,price,cost,desc,trophy])=>
  [id,{id,name,group,need,w,d,h,comfort,price,cost,desc,trophy:!!trophy}]))
@@ -222,12 +222,31 @@ export const limit=b=>b.span??(b.kind==='deck'?1.18:2.07)
 export const snap=v=>Math.round(v*20)/20
 // Cabin walls can lie between grid lines. Round inwards at either wall.
 export const snapInside=(n,lo,hi)=>Math.max(Math.ceil(lo*20-.001),Math.min(Math.floor(hi*20+.001),Math.round(n*20)))/20
+// A fish uses the ordinary room inventory. The ghost and the server must
+// agree on a particular wall, not just a position near a floor boundary.
+export function fishPeg(b,kind,side,along){
+ if(!kind.startsWith('replica-')||!furniture[kind]||!['deck','cottage'].includes(b.kind))return
+ const edge=(side-b.r+4)%4,cottage=b.kind==='cottage'
+ if(!cottage&&b.joinery?.['e0'+edge]?.kind!=='wall')return
+ const half=furniture[kind].w/2,max=(cottage?2.06:1.22)-half
+ if(Math.abs(along)>max+.06)return
+ const u=snapInside(along,-max,max)
+ // Leave the door and the deep window reveals clear.
+ if(cottage&&Math.abs(u-(edge===1?-.89:0))<half+(edge===0?1:.8))return
+ const pos=at({...b,r:side},u,cottage?1.89:1.2)
+ return {x:snap(pos.x),z:snap(pos.z),r:(side+2)%4,hung:true}
+}
 export function placementError(b,f,people=[]){
  const [u,v]=extents(f),solid=furniture[f.kind].h>0
  const fault=b.check?.(f,u,v)
  if(fault)return fault
+ if(f.hung){
+  const side=(f.r+2)%4,[u]=local({...b,r:side},f)
+  const peg=fishPeg(b,f.kind,side,u)
+  if(!peg||f.x!==peg.x||f.z!==peg.z||f.rise)return 'Aim at a solid wall'
+ }
  if(f.rise&&(!solid||![.05,.1,.15,.2].includes(f.rise)))return 'Keep the feet on the floor.'
- if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.kind==='iceHut'?(b.hz||1.8)-.09:b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
+ if(!f.hung&&(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.kind==='iceHut'?(b.hz||1.8)-.09:b.runBelow??limit(b))+.0001))return 'Keep inside the brass border'
  if(b.kind==='iceHut'){
   if(b.rig==='dread'&&Math.abs(Math.abs(f.x-b.x)-1.5)<u+.32)return 'Leave the doors between modules clear.'
   if(furniture[f.kind].h>1.85||['kiln','still','pot'].includes(f.kind))return 'Keep the canvas clear of heat.'
@@ -252,9 +271,10 @@ export function placementError(b,f,people=[]){
   if(Math.abs(x-cx)<width/2+w+.04&&Math.abs(z-cz)<depth/2+d+.04)return 'Keep the fireplace clear'
   if(solid&&Math.abs(x)<.78+w&&z+d>.95)return 'Leave the doorway clear'
  }
- if(b.furniture?.some(o=>o.id!==f.id&&(furniture[o.kind].h>0)===solid&&intersects(o,f.x,f.z,u+.025,v+.025)))return 'Another piece is in the way'
+ const low=o=>furniture[o.kind].h+(o.rise||0)<1.06
+ if(b.furniture?.some(o=>o.id!==f.id&&!(f.hung&&low(o)||o.hung&&low(f))&&(furniture[o.kind].h>0)===solid&&intersects(o,f.x,f.z,u+.025,v+.025)))return 'Another piece is in the way'
  if(!solid)return ''
- if(!furnishingClear(b,f.x,f.z,u,v))return 'Leave the stairs clear'
+ if(!furnishingClear(b,f.x,f.z,u,v,f.hung))return 'Leave the stairs clear'
  if(people.some(q=>q&&q.y-b.y<furniture[f.kind].h&&q.y+1.72>b.y&&intersects(f,q.x,q.z,.26,.26)))return 'Leave space for the crew'
  return ''
 }

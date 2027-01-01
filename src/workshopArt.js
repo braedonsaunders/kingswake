@@ -15,11 +15,11 @@ import {needSurface} from './surfaces.js'
 const brickwork=kind=>kind==='kiln'||kind==='pot'||kind==='still'
 
 // A piece on its own, for the catalogue and the floor plan.
-export function model(kind,lit=true,builders){
+export function model(kind,lit=true,builders,piece){
  if(brickwork(kind))needSurface('brick')
  const b=new Mason()
  b.style=fittings(builders)
- furnish(b,kind)
+ furnish(b,kind,piece)
  const root=b.finish(yard()),fires=lit?flames(b.fx):[]
  if(fires.length)root.add(burning(fires))
  root.userData.dims=[furniture[kind].w,Math.max(.06,furniture[kind].h),furniture[kind].d]
@@ -106,7 +106,7 @@ export function drawFurniture(g){
    if(!gr)groups.set(ck,gr={cx:(ci+.5)*CELL,cz:(cj+.5)*CELL,list:[],sig:[]})
    const lift=b.y+(b.joinery?.floor?.032:.004)
    gr.list.push(b);gr.sig.push(b.id,lift,list.length,buildersOf(g.w.province,b))
-   for(const f of list)gr.sig.push(f.kind,f.x,f.z,f.r)
+   for(const f of list)gr.sig.push(f.kind,f.x,f.z,f.r,f.hung,f.rise)
   }
   let built=0
   const start=performance.now()
@@ -143,10 +143,11 @@ export function drawFurniture(g){
   if(p&&p.base){
    const b=p.base,lift=b.y+(p.rise||0)+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]
    const builders=buildersOf(g.w.province,b)
-   if(placer.kind!==p.kind||placer.builders!==builders){
+   if(placer.kind!==p.kind||placer.builders!==builders||placer.hung!==p.hung){
+    placer.hung=p.hung
     placer.builders=builders
     if(placer.mesh){placer.piece.remove(placer.mesh);release(placer.mesh)}
-    placer.mesh=model(p.kind,false,builders)
+    placer.mesh=model(p.kind,false,builders,p.hung?{hung:true}:undefined)
     placer.holo.apply(placer.mesh)
     placer.piece.add(placer.mesh)
     placer.kind=p.kind

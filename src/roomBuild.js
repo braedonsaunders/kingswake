@@ -9,7 +9,8 @@ import {localPlayer} from './cabinUse.js'
 import {seesPiece} from './fixtureSight.js'
 import {suppliesAt} from '../shared/goods.js'
 import {mayBuild} from '../shared/stores.js'
-import {tech,learned,missing,furniture,extents,limit,snap,snapInside,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
+import {local} from '../shared/foundation.js'
+import {fishPeg,tech,learned,missing,furniture,extents,limit,snap,snapInside,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
 
 const {abs,max,min,hypot}=Math
 const ray=new T.Raycaster(),hit=new T.Vector3(),inverse=new T.Matrix4()
@@ -70,6 +71,24 @@ export function roomBuilder(g,{send,pose}){
    ray.ray.at(t,hit);const span=(b.span??(b.kind==='deck'?1.5:2.5))+.35
    if(abs(hit.x-b.x)<=span&&abs(hit.z-b.z)<=(b.runBelow??span)){best=t;to={b,x:hit.x,z:hit.z}}
   }
+  o.hung=false
+  if(o.kind.startsWith('replica-')){
+   // Only snap a level look at a solid panel. Looking down keeps the stand.
+   for(const b of list)for(let side=0;side<4;side++){
+    const wall={...b,r:side},[x,z]=local(wall,e),[u,v]=local({x:0,z:0,r:side},d)
+    if(v<=.01)continue
+    const t=((b.kind==='cottage'?2.16:1.4)-z)/v,h=e.y+t*d.y-b.y
+    if(t<=.1||t>=best||h<.87||h>2.32||Math.abs(z)>2.2)continue
+    const peg=fishPeg(b,o.kind,side,x+t*u)
+    if(peg){best=t;to={b,peg}}
+   }
+   if(to?.peg){
+    const {b,peg}=to
+    Object.assign(o,peg,{baseId:b.id,base:b,y:b.y,rise:0})
+    o.error=fault(b,o)
+    return o
+   }
+  }
   const b=to?.b||list.find(b=>b.id===o.baseId)||list[0]
   if(b.runBelow&&o.fitted!==o.kind&&!o.from){
    o.fitted=o.kind
@@ -118,7 +137,7 @@ export function roomBuilder(g,{send,pose}){
   const o=at();if(!o?.base||o.error)return false
   if(g.mode!=='nav')pose()
   const from=source(o)
-  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,rise:o.rise||0,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
+  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,hung:o.hung,rise:o.rise||0,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
   g.sound?.play('page',.5)
   // Whatever was carried to a new place is out of one's hands again.
   if(from==='move'){delete o.from;delete o.home;delete o.id;delete o.rev}

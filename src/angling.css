@@ -123,3 +123,8 @@
 /* A page of the Angler's Book, or a fish, is not something to write a place name across. */
 body:has(#angling.is-open:not([hidden])) #landfall,body:has(#angling.is-open:not([hidden])) #heard{visibility:hidden}
 .is-fishing #heard{bottom:max(24%,190px)}
+.fish-year{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #d3b37352;text-align:center;font-size:.86em;color:#d6d8c8}
+.fish-year span{padding:.45em .1em}
+.fish-year b{display:block;color:var(--water);font-weight:500;font-size:1.1em}
+.fish-year .current{color:var(--gilt);background:#d3b3731f;box-shadow:inset 0 -2px var(--gilt)}
+#angling[data-phase=fight] .fish-keys{font-size:.88em;gap:.75em}

@@ -53,6 +53,8 @@ export function makeLine(){
    const low=still||this.silent>1.6?0:.951
    return shown+=dt*Math.min(1.049,Math.max(low,rate))
   },
+  // Input windows must wait for the lake even if the animation runs ahead.
+  get confirmed(){return heard},
   get transit(){return Number.isFinite(transit)?Math.min(.125,transit):0},
   get late(){return late},
   get silent(){return ahead==null?0:seconds()-at}

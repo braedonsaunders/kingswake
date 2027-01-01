@@ -1,4 +1,5 @@
 import {fishingHole} from './iceRig.js'
+import {calendar} from './season.js'
 import {greatFish} from './greatFish.js'
 import {castRoom} from './fishingTraffic.js'
 // Metres, seconds, centimetres and whole grams. The player sees the same
@@ -47,6 +48,38 @@ export const species={
  brook:{name:'Speckled trout',also:'Brook trout',latin:'Salvelinus fontinalis',weight:16,bait:[1,.5,.55,.3],depth:.9,light:'low',min:11,max:44,body:1.08,power:.86,style:'dart',inland:true,hint:'Not in the big lake. Up the cold creeks, under the bank, with a worm and no shadow.'},
  laker:{name:'Lake trout',also:'Laker',latin:'Salvelinus namaycush',weight:9,bait:[.1,.5,1,.9],depth:6,light:'low',min:34,max:92,body:.98,power:1.2,style:'dive',inland:true,hint:'Nipissing is too shallow and too warm for it. The deep cold lakes back in the hills are not.'}
 }
+// Spring, summer, autumn, winter. Depths in metres and relative feeding
+// rates are play values for our soundings, not observations or catch limits.
+// www.ontario.ca/page/lake-nipissing-fisheries-management-plan
+// www.ontario.ca/page/learn-fish-guide
+export const seasons=['Spring','Summer','Autumn','Winter']
+const shoals={
+ perch:    [[1.4,2.6,3.4,3.1],[1.5,1,1.2,1.4]],
+ walleye:  [[1.9,3.6,4.5,4.1],[1.2,1,1.5,1.1]],
+ bass:     [[1.5,2.6,3.7,5.5],[.7,1.4,1,.1]],
+ rockbass: [[1,1.4,2.1,3.4],[.8,1.4,.9,.25]],
+ sunfish:  [[.7,.9,1.8,2.9],[1,1.5,.7,.25]],
+ cisco:    [[3.8,5.2,3.1,5.4],[1,1,1.25,1.5]],
+ pike:     [[.9,1.9,2.6,2.2],[1.6,1,1.4,1.2]],
+ burbot:   [[3.4,4.8,4,3.6],[.8,.35,1.2,2.2]],
+ whitefish:[[3.5,5.7,2.8,5.3],[1,.65,1.4,1.7]],
+ sucker:   [[1.1,2.4,3,3.6],[1.7,1,.85,.6]],
+ bullhead: [[1.1,1.5,2,3.6],[1.1,1.5,.8,.08]],
+ large:    [[1,1.3,2.3,4.2],[.85,1.6,1,.08]],
+ drum:     [[2.3,3.4,3.8,5],[.8,1.5,1,.22]],
+ sturgeon: [[3.6,6.4,5.6,6.8],[1,1,1,.25]],
+ muskie:   [[1.8,3.2,3.7,4.8],[.7,1,1.65,.08]],
+ gar:      [[.8,1.1,2,3.9],[1.2,1.6,.6,.03]],
+ bowfin:   [[.8,1.1,1.9,3],[1.3,1.65,.65,.05]],
+ brook:    [[.7,.9,.8,1.2],[1.5,.8,1.1,.7]],
+ laker:    [[2,6,3.5,4.4],[1.5,.7,1,1.25]]
+}
+export function shoal(id,season){
+ const i=seasons.indexOf(season)
+ const [depth,rate]=shoals[id]
+ return i<0?{depth:species[id].depth,rate:1}:{depth:depth[i],rate:rate[i]}
+}
+export const gramsAt=(s,cm)=>s.body*cm**3/100
 // What turns up in water nobody has ever put a net in.
 const small={brook:1,perch:.8,sunfish:.8,sucker:.6,bullhead:.6,rockbass:.4,large:.3,pike:.25}
 export const kg=g=>g<1000?g+' g':(g/1000).toFixed(3)+' kg'
@@ -125,7 +158,7 @@ export function charge(seconds){
  const turn=seconds/1.32%2
  return .5-.5*Math.cos(Math.PI*turn)
 }
-export function spot(t,q,lane,power,time){
+export function spot(t,q,lane,power,time,world){
  const distance=lane.min+(lane.end-lane.min)*power
  const x=q.x+lane.dx*distance,z=q.z+lane.dz*distance
  const level=waterLevel(t,x,z)||0,pond=level?t.country?.waterAt(x,z):null
@@ -133,7 +166,7 @@ export function spot(t,q,lane,power,time){
  const depth=sounding>.25?sounding:level-t.floor(x,level,z)
  const place=pond?pond.name||(pond.half?'A nameless creek':'A nameless '+(pond.kind||'water').toLowerCase()):t.nearest(x,z).name
  const zone=depth<1.6?'Shallows':depth<3.1?'Shelf':depth<4.7?'Drop-off':'Deep water'
- return {x,z,depth,distance,place,zone,...lane.ice?{ice:true,...lane.keel?{keel:true}:{}}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
+ return {x,z,depth,distance,place,zone,...world?{season:calendar(world).season}:{},...lane.ice?{ice:true,...lane.keel?{keel:true}:{}}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
 }
 // Habitats use a continuous bed gradient and local cover that varies from
 // point to point. Neighbouring casts share the same feeding ground.
@@ -145,7 +178,8 @@ export function feeding(a,lure){
  const list=a.fish?.toLowerCase(),cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
  return Object.entries(species).map(([id,s])=>{
   const light=s.light==='night'?(night?2.5:day?.012:.25):s.light==='day'?(night?.11:day?1:.78):night?.68:day?.45:1.4
-  const depth=Math.exp(-Math.abs(Math.log((a.depth+.15)/(s.depth+.15)))*2.3)
+  const pref=shoal(id,a.season)
+  const depth=pref.rate*Math.exp(-Math.abs(Math.log((a.depth+.15)/(pref.depth+.15)))*2.3)
   const structure=['large','pike','sunfish','bullhead','gar','bowfin'].includes(id)?.34+1.48*cover:['bass','walleye','muskie'].includes(id)?1.82-1.48*cover:1
   // Every inland water holds the fish the biologists found in it.
   const here=list?surveyed(list,s)?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
@@ -174,8 +208,8 @@ export function specimen(a,lure,accurate,rng,worked=false,luck=0){
  const s=species[id],trophy=rng()<(accurate?.052:.014)+(worked?.035:0)
  const size=Math.min(1,luck+(trophy?.905+rng()*.095:.05+Math.pow(rng(),worked?1.18:1.75)*.81+(accurate?.035:0)))
  const cm=Math.round((s.min+size*(s.max-s.min))*10)/10
- const g=Math.round(s.body*cm**3*(.91+rng()*.18)/100)
- const points=Math.round(1000*g/(s.body*s.max**3/100))
+ const g=Math.round(gramsAt(s,cm)*(.91+rng()*.18))
+ const points=Math.round(1000*g/gramsAt(s,s.max))
  return {id,g,cm,trophy,points}
 }
 // Sturgeon were here with the glaciers, and there are not enough of them left.
@@ -184,4 +218,10 @@ export function yieldFor(f){
  const value=Math.sqrt(f.g*.001)
  if(f.great||!kept(f.id))return {food:0,gold:0,xp:f.trophy?16:10}
  return {food:Math.min(8,1+Math.floor(value*2)),gold:Math.min(6,Math.ceil(value)+(f.trophy?1:0)),xp:f.trophy?4:2}
+}
+
+// The point of the net must reach the fish. A friend in the next skiff
+// can help, someone in a room above the angler cannot.
+export function netReach(q,f){
+ return canStand(q)&&f?.phase==='net'&&Math.abs(q.y-(f.level||0))<2.5&&Math.hypot(q.x-f.x,q.z-f.z)<=5
 }
