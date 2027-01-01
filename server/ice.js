@@ -1,6 +1,6 @@
 import {weatherAt} from '../shared/skies.js'
 import {exchange} from './goods.js'
-import {winterOf,stallAt,fairOpen,onSheet,winterWild} from '../shared/winter.js'
+import {barrowAt,winterOf,stallAt,fairOpen,onSheet,winterWild} from '../shared/winter.js'
 import {channelGap,bearingIce,iceMargin,iceClock,iceState,iceHeight} from '../shared/ice.js'
 import {dayOfYear,seasonAt} from '../shared/season.js'
 import {district} from '../shared/streets.js'
@@ -34,6 +34,13 @@ export function safeThaw(world,p,joining=false,why='The ice melted. You are safe
  if(!p.onIce)return
  delete p.onIce
  if(!chart.water(q.x,q.z)||chart.height(q.x,q.z)>-.12)return
+ const crack=world.w.province.fracture
+ if(crack&&Math.hypot(q.x-crack.x,q.z-crack.z)<crack.r){
+  q.z=crack.z+crack.r+1
+  p.onIce=true
+  world.emit({type:'expedition',only:p.id,travel:q,district:'',atYard:false})
+  return
+ }
  // Walking off the edge of a cut is allowed. Return an absent player,
  // or someone still standing exactly where the spring thaw reached them.
  if(!joining&&(!p.lastFloe||Math.hypot(q.x-p.lastFloe.x,q.z-p.lastFloe.z)>.2))return
@@ -65,6 +72,11 @@ export function checkIce(world){
  if(!changed&&world.lastIce===Math.floor(w.time))return
  world.lastIce=Math.floor(w.time)
  const v=w.province
+ const site=barrowAt(w,chart)
+ if(site)v.barrow=site
+ else delete v.barrow
+ const c=v.fracture
+ if(c&&(!site||c.until<=w.time))delete v.fracture
  if(v.floes?.length)for(const f of [...v.floes]){
   const s=world.active.get(f.id)?.ship
   if(!s?.active||!s.boundUntil)v.floes=v.floes.filter(o=>o!==f)
@@ -81,6 +93,11 @@ export function checkIce(world){
  }
  const day=dayOfYear(w),warning=ice&&(day>=129&&day<145?'The lake is freezing. Use the open shipping channels.':day>28&&day<48?'The ice is melting. Move to shore.':'')
  for(const p of world.active.values()){
+  const q=p.travel
+  if(q&&v.fracture&&w.time>=c.at&&Math.hypot(q.x-c.x,q.z-c.z)<c.r&&!q.swim&&Math.abs(q.y-iceHeight)<.02&&!q.ride&&!q.aboard&&!q.row&&!q.deck&&!p.preview&&!world.still.has(p.id)){
+   Object.assign(q,{swim:true,depth:0,y:-.59})
+   world.emit({type:'expedition',only:p.id,travel:q,district:'',atYard:false})
+  }
   seenBy(world,p,()=>safeThaw(world,p))
   if(p.onIce)p.lastFloe={x:p.travel.x,z:p.travel.z}
   else delete p.lastFloe
@@ -124,6 +141,7 @@ export function freezeIn(world,s,crew){
  const {w,atlas:t}=world,now=w.time,v=w.province,day=dayOfYear(w),clock=now%2400
  if(s.boundUntil){
   if(s.boundUntil>now&&winterWild(t,v,s.x,s.z,45)){
+   if(!v.floes?.some(f=>f.id===s.id))(v.floes??=[]).push({x:s.x,z:s.z,id:s.id,until:s.boundUntil})
    s.anchor=true;s.speed=s.sway=s.oars=s.sail=s.turn=0
    return true
   }

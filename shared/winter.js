@@ -29,3 +29,19 @@ export const stallAt=q=>stalls.find(o=>Math.hypot(q.x-o.x,q.z-o.z)<3)
 
 // The freeze and the thaw belong to the same winter, across New Year.
 export const winterOf=w=>Math.floor(((w.time-w.yearStart)/lakeDay+30)/yearDays)
+
+const keels=[[8500,0],[10000,-3100],[13500,-4200],[6500,-2000]]
+export function barrowAt(w,t){
+ if(!deepWinter(w))return
+ for(let i=0;i<keels.length;i++){
+  const [x,z]=keels[(winterOf(w)+i)&3]
+  if(winterWild(t,w.province,x,z,130)&&t.height(x,z)<-9&&iceMargin(t,x,z)>.16)return {x,z}
+ }
+}
+export const kingsTrack='den:frostking/0'
+export const galeAt=(w,q)=>{
+ const e=w.province.tracks?.[kingsTrack]
+ if(q&&e?.gale>w.time&&Math.hypot(q.x-e.x,q.z-e.z)<46)
+  return Math.min(1,(e.gale-w.time)*.66,(w.time-e.call)*.8)
+ return 0
+}

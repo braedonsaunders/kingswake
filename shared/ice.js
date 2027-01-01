@@ -207,11 +207,11 @@ export function iceFor(chart,w,plot){
  if(d>=48&&d<129){all.delete(w.yearStart);return}
  const second=floor(w.time)
  let ice=all.get(w.yearStart)
- if(ice)ice.waterfront=w.province
+ if(ice){ice.waterfront=w.province;ice.time=w.time}
  if(ice&&ice.second===second)return ice
  if(!ice){if(all.size>13)all.clear();all.set(w.yearStart,ice={})}
  const net=network(chart,w,plot)
- return Object.assign(ice,{waterfront:w.province,second,key:w.yearStart,level:seasonAt(w).ice,thaw:d>28&&d<48?min(1,(d-28)/12):0,id:net.id,net,bins:net.bins,lines:net.lines})
+ return Object.assign(ice,{time:w.time,waterfront:w.province,second,key:w.yearStart,level:seasonAt(w).ice,thaw:d>28&&d<48?min(1,(d-28)/12):0,id:net.id,net,bins:net.bins,lines:net.lines})
 }
 // The lake's own date, for everybody who has not asked to be shown another.
 export function iceClock(chart,w,plot){
@@ -270,6 +270,7 @@ export function plateFreeze(chart,ice,q){
 // track is too narrow for waves of its own.
 export function swellAt(chart,x,z){
  const ice=iceState(chart);if(!ice||ice.level<.055)return 1
+ if(ice.waterfront?.floes?.some(f=>(x-f.x)**2+(z-f.z)**2<36**2))return .06
  const q=soundings(chart,ice,x,z),m=ice.level-q.base-ice.thaw*.56*q.shallow
  return 1-.94*max(0,min(1,(m+.16)/.14))
 }
@@ -278,6 +279,8 @@ export const freezeAt=(chart,ice,x,z)=>plateFreeze(chart,ice,plateAt(x,z,spot))
 export function iceMargin(chart,x,z){
  const ice=iceState(chart)
  if(!ice||!chart.water(x,z))return -2
+ const c=ice.waterfront?.fracture
+ if(c&&ice.time>=c.at&&ice.time<c.until&&(x-c.x)**2+(z-c.z)**2<c.r*c.r)return -1
  if(ice.waterfront?.floes?.some(f=>(x-f.x)**2+(z-f.z)**2<32**2))return .31
  return ice.level-freezeAt(chart,ice,x,z)
 }

@@ -31,7 +31,7 @@ export const attacks={
  charge:{wind:1.32,lock:.58,reach:2.1,damage:34,rest:1.95,label:'Charge',sound:'moose',speed:10,heavy:true}
 }
 export const bodyHeight=e=>e.beast?(animalSpec(e.kind)?.body[2]??1)*(e.scale||1):1.9
-export const threats=v=>Object.values(v?.tracks||{}).filter(e=>e.hp>0&&e.target)
+export const threats=v=>Object.values(v?.tracks||{}).filter(e=>!e.submerged&&e.hp>0&&e.target)
 
 export function butcher(kind,knife=false){
  const spec=animalSpec(kind)

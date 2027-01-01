@@ -1,5 +1,6 @@
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ winterblood:{name:'Winter-Blood',cost:2.6,line:'Hold comma to turn the cold and break cursed ice with a blow.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
 }
@@ -12,6 +13,20 @@ const hound={kind:'barrowhound',name:'Barrow-hound',voice:'dog-bark',dark:true,r
  moves:['leap','tear','rake','savage'],
  quarry:{hp:104,body:[.32,.63,1.09],head:[.7,1.08,.25],warn:18,run:8.2,pelt:1}}
 export const dens={
+ frostking:{name:'The Frost-Barrow King',ice:true,gift:'winterblood',voice:'collapse',r:54,
+  hint:'Carved on the keel · Oswin, ferryman. He took the children across first.',
+  moves:['keel','keel','hewer','keel'],
+  quarry:{hp:840,body:[.64,.52,2.95],head:[.04,2.65,.4],warn:34,run:4.6}},
+ icewight:{name:'Ice-wight',ice:true,voice:'collapse',r:36,
+  hint:'Fire holds them. Iron breaks them.',
+  moves:['hewer','hewer','keel','hewer'],
+  quarry:{hp:128,body:[.42,.39,1.98],head:[.06,1.79,.26],warn:24,run:4.9}},
+ underice:{name:'Gral hunter',ice:true,voice:'slap',r:62,
+  hint:'Breathing holes. Keep moving.',
+  moves:['hookice','hookice','hookice','hookice'],
+  quarry:{hp:115,body:[.47,.44,2],head:[.07,1.78,.28],warn:16,run:5}},
+ icewolf:{name:'Lake wolf',kind:'wolf',ice:true,voice:'wolf',r:31,
+  hint:'Hold up a lantern or make for the ship.',moves:['leap','tear','rake','savage']},
  warbear:{...bear,x:-28314,z:3300},
  pound:{...bear,x:-33454,z:-3064},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
@@ -40,6 +55,9 @@ export function timber(v,x,z,r){
  return stakes.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
 }
 export const greatBlows={
+ keel:{pose:'crush',wind:1.57,lock:.84,reach:3.15,damage:32,rest:2.1,label:'Maul',sound:'collapse',heavy:true},
+ hewer:{pose:'cut',wind:1.19,lock:.64,reach:2.47,damage:21,rest:1.55,label:'Hew',sound:'huff',arc:-.18},
+ hookice:{pose:'thrust',wind:1.72,lock:1.03,reach:2.5,damage:24,rest:2,label:'From below',sound:'slap'},
  surge:{pose:'rush',wind:1.34,lock:.63,reach:2.18,damage:22,rest:1.87,label:'Surge',sound:'slap',speed:5.6},
  lash:{pose:'sweep',wind:1.24,lock:.63,reach:2.65,damage:18,rest:1.54,label:'Sweep',sound:'slap',arc:-.52},
  buck:{pose:'stamp',wind:1.37,lock:.71,reach:2.45,damage:22,rest:1.64,label:'Heave',sound:'slap',arc:-1},
