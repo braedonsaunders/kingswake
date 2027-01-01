@@ -127,10 +127,10 @@ export function catchRoots(game,e,p,players,refs,finish,m){
 // Three paths fan out of the bank. Only the real animal has collision,
 // prints and a wound record. Sound the bell on the opposite side.
 export function apparitions(game,e,p){
- const a=bearing(p,e),now=game.w.time
+ const a=bearing(p,e),now=game.w.time,r=distance(p,e)
  e.mirrors=[]
- for(const turn of [2.04,-2.04]){
-  const x=p.x+sin(a+turn)*12,z=p.z-cos(a+turn)*12
+ for(const turn of [.58,-.58]){
+  const x=p.x+sin(a+turn)*r,z=p.z-cos(a+turn)*r
   e.mirrors.push({x,z,yaw:a+turn+Math.PI})
  }
  bell(game,{x:p.x-11*sin(a),z:p.z+11*cos(a)})

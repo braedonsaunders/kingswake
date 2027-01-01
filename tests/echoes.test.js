@@ -58,3 +58,15 @@ test('the first quay sends a newcomer to the stone down the shore',()=>{
  assert.equal(nextEcho(p,p.travel)[1].id===echoById.get('big-cut').id,false)
  for(const e of awake)assert.ok(hearsay(e).length>20)
 })
+
+test('Veil-Sight opens the same scene out to sixty metres until the gift fades',()=>{
+ const {world,e,a,put,of}=pair('big-cut')
+ const touch=d=>{put(a,d);world.action(a,{type:'echo',id:e.id})}
+ Object.assign(a,{gifts:{veilsight:{}},blood:'veilsight',untilBlood:world.w.time+6})
+ touch(61);assert.equal(of(a).length,0)
+ touch(59);assert.equal(of(a).length,1)
+ world.w.time+=7
+ touch(59);assert.equal(of(a).length,1)
+ touch(2);assert.equal(of(a).length,2)
+ assert.equal(of(a)[1].first,false)
+})

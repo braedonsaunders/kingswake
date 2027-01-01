@@ -187,7 +187,7 @@ function focus(e,players,home){
 }
 
 export function hideDamage(e,p,n,now,game,melee,kind){
- if(e.kind==='pineweaver'&&melee&&!e.target&&!e.burn&&p.posture&&distance(p,e)<4&&kind!=='pierce'){
+ if(e.kind==='pineweaver'&&melee&&e.heart==null&&quiet(e,p,game)&&distance(p,e)<4&&kind!=='pierce'){
   e.heart=now
   return max(269,n*4)
  }
@@ -299,7 +299,11 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   pilgrim=pilgrims(game,e,players)
   if(!pilgrim){
    const guest=focus(e,players,home)
-   if(guest)e.yaw=heading(e,guest)
+   if(guest){
+    e.yaw=heading(e,guest)
+    if(distance(e,home)>4)stride(game,e,heading(e,home),.084)
+    else if(distance(e,guest)>6.5&&distance(e,home)<3.5)stride(game,e,e.yaw,.072)
+   }
    return
   }
  }

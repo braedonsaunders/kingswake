@@ -157,7 +157,7 @@ export function hitAnimal(game,e,p,n,knife=false){
    e.y=game.t.height(e.x,e.z)
    for(const q of game.active.values())if(distance(q,e)<70)q.bound=q.hung=0
   }
-  if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry}
+  if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry,heart:e.heart}
   if(e.hp&&!e.target&&e.kind!=='entling'){
    if(!dens[e.den].wood)e.target=p.id
    e.next=now+.5

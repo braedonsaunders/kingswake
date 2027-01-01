@@ -418,7 +418,7 @@ export async function province(renderer,chart,g,api,ready){
    const at=other.group.position
    if(air?air.speed<=6:way&&!p.travel.swim)approachFriend(at,way||q,way?.lift)
    else{at.copy(way||q);if(way)at.y+=way.lift}
-   if(p.travel.hung&&p.travel.bound>g.w.time)other.group.position.y+=Math.min(1.58,(g.w.time-p.travel.hung)*3.4)
+   if(p.travel.hung&&p.travel.bound>g.w.time)other.group.position.y=q.y+Math.min(1.58,(g.w.time-p.travel.hung)*3.4)
    if(!air&&p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(!(p.travel.depth>.2)){
