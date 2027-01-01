@@ -147,13 +147,12 @@ test('one miner rides down, steps aside for either visitor and stops on a flood'
 test('two assigned miners split the windlass and face and a restart clears the ride',()=>{
  const {world,d,mine,track,lift,order}=pit()
  order('assign',{id:d.folk[1].id,to:mine.id})
- // The second hand may still be on the way to the rim at the first stroke.
- const hands=()=>d.folk.filter(q=>q.j===mine.id),atRim=()=>hands().find(q=>q.id!==track.crew?.q)
- assert.ok(run(world,400,()=>track.crew?.stage==='pick'&&atRim()?.a==='lift'))
+ // They set out from different work, and the seam holds two loads, so the
+ // second hand may only reach the rim as the first cart comes back.
+ const hands=()=>d.folk.filter(q=>q.j===mine.id)
+ const rim=()=>hands().find(q=>q.id!==track.crew?.q&&q.a==='lift'&&Math.hypot(q.x-lift.top.x,q.z-lift.top.z)<2)
+ assert.ok(run(world,400,()=>track.crew&&rim()))
  assert.equal(hands().length,2)
- const rim=atRim()
- assert.equal(rim.a,'lift')
- assert.ok(Math.hypot(rim.x-lift.top.x,rim.z-lift.top.z)<2)
  const restored=new World(JSON.parse(JSON.stringify(world.save())))
  run(restored,1)
  assert.equal(restored.w.province.mineRails[0].crew,undefined)
