@@ -9,7 +9,6 @@ import {lineKey} from './soundbank.js'
 import {awake,echoById,eras,reach,throughVeil} from '../shared/echoes.js'
 import {ensureEchoText,prefetchEchoText} from './dialogueStream.js'
 import {portFinds} from '../shared/dives.js'
-import {puntAt} from '../shared/crossings.js'
 import {isNight} from '../shared/talk.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -149,14 +148,13 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   if(q&&throughVeil(g.p,t)&&!playing&&!g.clean){
    for(const {e} of marks.values())mark('Veil-Sight',e.sx,e.sy+2,e.sz)
    for(const s of portFinds)if(s.kind==='chapel')mark('Drowned shrine',s.x,s.bed+1.3,s.z)
-   for(const m of g.w.meetings||[]){
+   for(const {m,vis} of g.meetings?.live.values()||[]){
     if(m.state==='left')continue
-    if(m.kind==='reeds')for(let i=0;i<2;i++){
-     const a=puntAt(m,t,i);mark('Vesk',a.x,1,a.z)
-    }
-    if(m.kind==='diving'||m.kind==='hulk'&&m.seed%4===0){
-     const a=puntAt(m,t,0),r=m.kind==='diving'?1.48:2.41
-     mark('Gral',a.x+r*cos(a.yaw),.7-max(0,sin((t*.91+m.seed)*.59))*2.2,a.z+r*sin(a.yaw))
+    const diver=m.kind==='diving'||m.kind==='hulk'&&m.seed%4===0
+    if(!diver&&m.kind!=='reeds')continue
+    for(const {actor} of vis.boats){
+     const {x,y,z}=actor.group.position
+     mark(diver?'Gral':'Vesk',x,y+1.84,z)
     }
    }
    for(const e of g.w.province.enemies)if(!e.contact&&e.hp>0&&!e.surrendered&&!e.ally)mark('Ambush',e.x,e.y+2,e.z)

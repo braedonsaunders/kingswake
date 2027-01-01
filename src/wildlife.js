@@ -93,6 +93,9 @@ function followers(root,g,chart,country){
  }
 }
 
+// These beasts finish their fall in place without a separate carcass.
+const fallsInPlace=kind=>dens[kind]?.deep||dens[kind]?.hollow
+
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
  if(g.p?.travel)approachDens(g.p.travel)
@@ -277,7 +280,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    a.foot=clock+(e.kind==='wolf'?.16:.22)
    g.sound?.near(wet?'splash':e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
   }
-  if(d<22&&e.fell&&!a.thud){
+  if(d<22&&e.fell&&!a.thud&&e.kind!=='hollowking'){
    a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))
   }
   if(e.flee>clock&&e.kind==='deer'&&clock>(a.blow||0)&&!k){
@@ -396,7 +399,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&dens[e.den]?.deep))continue
+     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den)))continue
      if(dens[e.den]?.deep&&isCurtain())continue
      if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
@@ -434,7 +437,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    fieldSigns.update(q,clock)
    for(const [id,a] of live){
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
-    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!dens[a.h.kind]?.deep){drop(id,a);continue}
+    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind)){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]
