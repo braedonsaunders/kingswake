@@ -6,22 +6,23 @@ import {bridgeTime} from './bridgePlan.js'
 import {track,roadAt,roadBlocked,rideBridge} from './roads.js'
 import {bearingIce,iceHeight} from './ice.js'
 
-// How a cart and a horse go over the ground. Whoever drives one works
+// How a wagon, a cart and a horse go over the ground. Whoever drives one works
 // this out on their own machine, some two hundred and forty times a second, and
 // tells the lake where it has got to. A body with weight stands on four springs;
-// the wheels hold until they slip; and nothing that is run into takes away more
+// the tyres hold until they slip; and nothing that is run into takes away more
 // than the part of the speed that was aimed at it.
 const {sin,cos,abs,min,max,hypot,atan2,tanh,exp,sqrt,sign,ceil,PI}=Math
 const clamp=(v,a,b)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),G=9.81
 // a, b: from the middle to the front and the back axle. h: how high the weight is.
-// stone: the highest
-// obstacle the wheels climb. pole: from the front axle to the middle of the horse.
+// power and pull: what is there at speed, and at a standstill. step: the highest
+// stone the wheels climb. pole: from the front axle to the middle of the horse.
 export const makes={
+ wagon:{a:1.25,b:1.25,half:.8,h:.52,power:78,pull:7.8,brake:9.4,drag:.0046,Iz:1.75,Ip:1.25,Ir:.45,freq:1.75,damp:.3,lock:.64,quick:2.9,front:1.62,back:1.7,width:.9,stone:.5,reverse:5.5},
  buggy:{a:.76,b:.76,half:.72,h:.75,brake:5.2,drag:.006,Iz:.95,Ip:.7,Ir:.42,freq:1.55,damp:.26,lock:.82,quick:2,front:1.25,back:1.3,width:.82,stone:.46,pole:1.54,pace:10.5,reverse:1.6},
  carriage:{a:1.25,b:1.25,half:.7,h:.95,brake:4.4,drag:.007,Iz:1.7,Ip:1.5,Ir:.8,freq:1.45,damp:.3,lock:.74,quick:1.6,front:1.85,back:1.95,width:.86,stone:.46,pole:1.95,pace:9.4,reverse:1.3},
  horse:{pace:13,front:1,back:.85,width:.34}
 }
-// What the ground is like under a wheel. bite: how well a wheel or a hoof holds.
+// What the ground is like under a wheel. bite: how well a tyre or a hoof holds.
 export function country(chart,land,sky={}){
  const source=chart.source||chart
  const world={chart,land,sky,road:(x,z)=>track(x,z),roadAt:(x,z,r)=>roadAt(x,z,r),
@@ -45,12 +46,12 @@ export function country(chart,land,sky={}){
 // What the lake is told of it.
 export function report(id,s){
  const n=(x,k=1e3)=>Math.round(x*k)/k
- return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll)}
+ return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='wagon'?{throttle:n(abs(s.pull),100),skid:n(s.skid,100),locked:!!s.locked}:{})}
 }
 export const wheelsOf=m=>[[m.a,-1],[m.a,1],[-m.b,-1],[-m.b,1]]
 // Set down on its wheels and at rest.
 export function park(world,v){
- const m=makes[v.kind],s={id:v.id,kind:v.kind,x:v.x,y:v.y,z:v.z,yaw:v.yaw,u:v.v||0,w:0,r:0,vy:0,pitch:0,roll:0,vp:0,vr:0,steer:0,pull:0,air:false,skid:0,bump:0,knock:0,wade:0}
+ const m=makes[v.kind],s={id:v.id,kind:v.kind,x:v.x,y:v.y,z:v.z,yaw:v.yaw,u:v.v||0,w:0,r:0,vy:0,pitch:0,roll:0,vp:0,vr:0,steer:0,pull:0,air:false,skid:0,spin:0,bump:0,knock:0,wade:0}
  s.wheels=v.kind==='horse'?[]:wheelsOf(m).map(()=>({g:v.y,load:1,drop:0,down:true}))
  if(s.wheels.length){const g=wheelsOf(m).map(([l,f])=>{const p=corner(s,l,f*m.half);return world.height(p.x,p.z,s.y+.3)});s.y=g.reduce((a,b)=>a+b,0)/4;s.pitch=atan2((g[0]+g[1]-g[2]-g[3])/2,m.a+m.b);s.roll=atan2((g[1]+g[3]-g[0]-g[2])/2,2*m.half);g.forEach((h,i)=>s.wheels[i].g=h)}
  else s.y=world.height(s.x,s.z,s.y+.3)
@@ -107,7 +108,7 @@ function collide(world,s,m,trees){
   const R=o.R??(o.type==='rock'?bulk(o)-.08:max(.12,bulk(o)-.24))
   if(o.y>s.y+1.6||o.y+o.height<s.y)continue
   round(o,R,s.x,s.z,m.front,m.back,m.width)
-  {const a=s.yaw+.8*s.steer,x=s.x+n*m.a+sin(a)*m.pole,z=s.z-c*m.a-cos(a)*m.pole;if((o.x-x)**2+(o.z-z)**2<(R+.42)**2){const d=hypot(x-o.x,z-o.z)||1;record(strike(s,m,x,z,(x-o.x)/d,(z-o.z)/d,.1),o);const out=min(R+.42-d,.05);s.x+=(x-o.x)/d*out;s.z+=(z-o.z)/d*out}}
+  if(m.pole){const h=m.a+m.pole,a=s.yaw+.8*s.steer,x=s.x+n*m.a+sin(a)*m.pole,z=s.z-c*m.a-cos(a)*m.pole;if((o.x-x)**2+(o.z-z)**2<(R+.42)**2){const d=hypot(x-o.x,z-o.z)||1;record(strike(s,m,x,z,(x-o.x)/d,(z-o.z)/d,.1),o);const out=min(R+.42-d,.05);s.x+=(x-o.x)/d*out;s.z+=(z-o.z)/d*out}}
  }
  return hard
 }
@@ -115,11 +116,22 @@ function collide(world,s,m,trees){
 // way is out by trying round about.
 function walls(world,s,m,last){
  let hard=0
- const reach=m.a+m.pole+.9
- const probes=[[reach,0],[m.front,-m.width],[m.front,m.width],[-m.back,-m.width],[-m.back,m.width]]
+ const reach=m.pole?m.a+m.pole+.9:m.front
+ const probes=m.pole?[[reach,0],[m.front,-m.width],[m.front,m.width],[-m.back,-m.width],[-m.back,m.width]]:[[reach,-m.width],[reach,0],[reach,m.width],[0,-m.width],[0,m.width],[-m.back,-m.width],[-m.back,0],[-m.back,m.width]]
  for(const [l,f] of probes){
   const p=corner(s,l,f)
   if(world.free(p.x,p.z,s))continue
+  // A broken plate is a limit on travel, not a wall that can kick one
+  // wheel sideways. Keep the last supported pose and let her back away.
+  if(s.kind==='wagon'&&world.iced(last.x,last.z,s.y)&&world.chart.water(p.x,p.z)&&!bearingIce(world.chart,p.x,p.z)){
+   const was=corner(last,l,f)
+   if(world.free(was.x,was.z,s)){
+    const hit=hypot(s.u,s.w)
+    s.x=last.x;s.z=last.z;s.yaw=last.yaw
+    s.u=s.w=s.r=s.pull=0;s.material='ice'
+    return max(hard,hit)
+   }
+  }
   let nx=0,nz=0
   for(let i=0;i<12;i++){const a=i*PI/6,x=p.x+sin(a)*.4,z=p.z-cos(a)*.4;if(world.free(x,z,s)){nx+=sin(a);nz-=cos(a)}}
   let d=hypot(nx,nz)
@@ -151,7 +163,7 @@ export function driveStep(world,s,c,dt){
   if(s.kind==='horse')trot(world,s,m,c,h,big,stones)
   else roll(world,s,m,c,h,stones)
   s.knock=max(s.knock,collide(world,s,m,s.kind==='horse'&&s.lift>.25?big.filter(o=>o.type!=='rock'||o.height>s.lift+.3):big))
-  if(i%2===n%2||n<3){
+  if(i%2===n%2||n<3||s.kind==='wagon'&&i===n-1){
    s.knock=max(s.knock,walls(world,s,m,last))
    last.x=s.x;last.z=s.z;last.yaw=s.yaw
   }
@@ -161,7 +173,7 @@ export function driveStep(world,s,c,dt){
 }
 function roll(world,s,m,c,h,stones){
  const turn=clamp(c.turn||0,-1,1),speed=abs(s.u),road=world.road(s.x,s.z),bite=world.bite(s.x,s.z,s.y)
- // --- the wheel in the hands: as much as the wheels will hold and a little more,
+ // --- the wheel in the hands: as much as the tyres will hold and a little more,
  // so that it bites at any speed. The hand brake lets go of that, for whoever wants to slide
  const lock=min(m.lock,.012+(c.hand?1.7:1.06)*bite*G*(m.a+m.b)/max(speed*speed,1))
  const drift=speed>3&&s.u>0?atan2(s.w,speed):0
@@ -181,32 +193,48 @@ function roll(world,s,m,c,h,stones){
   s.bump=max(s.bump,F/G-.62)
  })
  s.air=up<G*.05
- // --- wheels. An axle holds as much as it carries, along and across together
+ // --- tyres. An axle holds as much as it carries, along and across together
  const hill=clamp(((s.wheels[0].g+s.wheels[1].g-s.wheels[2].g-s.wheels[3].g)/2)/(m.a+m.b),-1,1),side=clamp(((s.wheels[1].g+s.wheels[3].g-s.wheels[0].g-s.wheels[2].g)/2)/(2*m.half),-1,1)
  const cd=cos(s.steer),sd=sin(s.steer),vf=s.w+m.a*s.r,vb=s.w-m.b*s.r
  const lf=s.u*cd+vf*sd,af=-s.u*sd+vf*cd
  const hold=(slip,long)=>-tanh(slip/(.115*abs(long)+.3))
- let go=clamp(c.go||0,-1,1),brake=clamp(+c.brake||0,0,1)
+ let go=clamp(c.go||0,-1,1),brake=clamp(+c.brake||0,0,1),drive=0
  if(go*s.u<0&&speed>.4){brake=max(brake,abs(go));go=0}
+ if(m.pole){
   // The horse leans into it, and is in no hurry to stop.
- const aim=go<0?go*m.reverse:go*m.pace*(c.fast?1:.68)*(road?1:.86)*(world.iced(s.x,s.z,s.y)?1.1:1)
- const pull=brake?0:clamp((aim-s.u)*1.7,aim?-1.2:-.9,go<0?1.6:3.1)
- s.pull+=clamp(pull-s.pull,-5*h,3.4*h)
-const stop=brake*m.brake*(speed>.05?sign(s.u):0)
+  const aim=go<0?go*m.reverse:go*m.pace*(c.fast?1:.68)*(road?1:.86)*(world.iced(s.x,s.z,s.y)?1.1:1)
+  const pull=brake?0:clamp((aim-s.u)*1.7,aim?-1.2:-.9,go<0?1.6:3.1)
+  s.pull+=clamp(pull-s.pull,-5*h,3.4*h);drive=s.pull
+ }else{
+  s.pull+=clamp((brake?0:go*(go<0?.6:1)*(c.fast===false?.78:1))-s.pull,-6*h,2.6*h)
+  drive=s.pull*min(m.pull,m.power/max(speed,.1));if(s.u<-m.reverse&&s.pull<0)drive=0
+ }
+ const stop=brake*m.brake*(speed>.05?sign(s.u):0)
  // Front.
- const mf=bite*nf,Fl=clamp(s.pull-stop*.58,-mf,mf),Fs=hold(af,lf)*mf*sqrt(max(.06,1-(Fl/(mf||1))**2))
+ const mf=bite*nf,Fl=clamp((m.pole?drive:0)-stop*.58,-mf,mf),Fs=hold(af,lf)*mf*sqrt(max(.06,1-(Fl/(mf||1))**2))
  // Back. A locked or a spinning wheel holds a good deal less across.
- const mb=bite*nb;let Bl=-stop*.42,loose=1
+ const mb=bite*nb*(m.pole?1:1.06);let Bl=(m.pole?0:drive)-stop*.42,loose=1
+ // Full steam in a bend would only throw the tail out. Whoever fires her knows
+ // that: the back wheels are asked for no more than they can give there, and the
+ // rest of the push comes without troubling them, so that she still gathers speed.
+ const most=mb*(.88-.5*abs(turn)),keen=!m.pole&&!brake&&abs(Bl)>mb&&speed<5
+ let push=0
+ if(!m.pole&&!brake&&!c.hand){const asked=clamp(Bl,-.88*mb,.88*mb);Bl=clamp(Bl,-most,most);push=(asked-Bl)*.9}
+ // Wheels hard over scrub, and hold her back. With a foot on it most of that is made good.
+ const scrub=-Fs*sd,ease=!m.pole&&!brake&&!c.hand&&go*s.u>=0&&scrub*go<0?-scrub*.72*min(1,abs(go)*1.4):0
+ if(c.hand&&!m.pole){Bl=-sign(s.u)*mb*.72*min(1,speed);loose=.42}
+ s.locked=!m.pole&&!s.air&&speed>1.6&&(!!c.hand||!!brake&&abs(Bl)>mb)
+ s.spin=mb>0&&(keen||!m.pole&&abs(Bl)>mb)?min(1,s.spin+h*5):max(0,s.spin-h*4)
  if(abs(Bl)>mb){Bl=sign(Bl)*mb*.86;loose=min(loose,.55)}
  const Bs=hold(vb,s.u)*mb*loose*sqrt(max(.08,1-(Bl/(mb||1))**2))
- const water=s.wade>0?s.wade*1.6*s.u:0,still=(road?.3:1.45+.03*speed)*(world.iced(s.x,s.z,s.y)?.24:1)*.55
- const Fu=Fl*cd-Fs*sd+Bl-G*hill/hypot(1,hill)*(up>0?1:0)-m.drag*s.u*abs(s.u)-water-still*tanh(s.u*3)*(up>0?1:0)
+ const water=s.wade>0?s.wade*1.6*s.u:0,still=(road?.3:1.45+.03*speed)*(world.iced(s.x,s.z,s.y)?.24:1)*(m.pole?.55:1)
+ const Fu=Fl*cd-Fs*sd+Bl+push+ease-G*hill/hypot(1,hill)*(up>0?1:0)-m.drag*s.u*abs(s.u)-water-still*tanh(s.u*3)*(up>0?1:0)
  const Fw=Fs*cd+Fl*sd+Bs-G*side/hypot(1,side)*(up>0?1:0)*.35
  const du=Fu+s.w*s.r,dw=Fw-s.u*s.r,dr=(m.a*(Fs*cd+Fl*sd)-m.b*Bs)/m.Iz
  s.u+=du*h;s.w+=dw*h;s.r+=dr*h;s.r*=exp(-h*(s.air?.2:.9))
  // At rest it stays where it is put.
  if(!go&&!s.air&&abs(s.u)<.16&&abs(s.w)<.16&&abs(hill)<.35){s.u*=exp(-h*22);s.w*=exp(-h*22);s.r*=exp(-h*22);if(abs(s.u)<.004)s.u=0}
- s.skid=s.air?0:clamp((abs(vb)-.9-.05*speed)/3.2,0,1)
+ s.skid=s.air?0:s.locked?min(1,speed*.12):clamp((hypot(vb,s.spin*4)-.9-.05*speed)/3.2,0,1)
  // --- the body on its springs: squats, dives and leans out of a bend
  s.vy+=(up-G)*h;s.vp+=((tp+1.25*m.h*(Fl*cd+Bl))/m.Ip)*h;s.vr+=((tr+1.1*m.h*(Fs*cd+Bs))/m.Ir)*h
  if(s.air){s.vp*=exp(-h*.8);s.vr*=exp(-h*.8)}

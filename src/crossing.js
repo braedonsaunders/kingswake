@@ -140,7 +140,7 @@ export async function crossing(g,view,api){
  dressFigures(view.renderer);askHeads()
  // The mail crosses the starting pier too. Start the small model now
  // so its paint and glass are ready for the hidden draws on foot.
- bringRides(view.renderer,true)
+ bringRides(view.renderer)
  loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)

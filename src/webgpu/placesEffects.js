@@ -57,15 +57,6 @@ export function lanternLight(clock){
  }))
 }
 
-export function propeller(){
- return effect('Propeller',{k:0,day:1,spin:0},({k,day,spin})=>{
-  const q=quad(),r=q.length(),blade=atan(q.y,q.x).sub(spin.mul(.12)).mul(2).cos().mul(.5).add(.5)
-  const tip=smoothstep(.93,.95,r).mul(smoothstep(.985,1,r).oneMinus())
-  const alpha=k.mul(smoothstep(.96,1,r).oneMinus(),smoothstep(.06,.2,r),square(blade).mul(.1).add(.1,tip.mul(.16)))
-  return vec4(mix(vec3(.21,.12,.06),vec3(.75,.55,.26),tip).mul(day),alpha)
- },{side:DoubleSide,blending:NormalBlending})
-}
-
 export function burner(){
  const power=uniform(0)
  return effect('Burner',{power,time:0},({time})=>{

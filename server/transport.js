@@ -9,7 +9,7 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 // Whoever drives works out on their own machine how she goes (shared/driving.js).
 // Nobody is put back for a rail or a hedge the two of them saw differently.
-const top={horse:16,buggy:13,carriage:12},meters=new WeakMap()
+const top={wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
 const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
 function ration(world,p,v){
  const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]*1.5
@@ -27,6 +27,9 @@ function move(world,p,v,a){
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
  const from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
+ if(v.kind==='wagon'){
+  v.throttle=num('throttle',0,1);v.skid=num('skid',0,1);v.locked=a.locked===true
+ }
  rolled(world,p,v,from)
  if(v.y<=.6&&bearingIce(chart,v.x,v.z))v.onIce=true;else delete v.onIce
  Object.assign(p.travel,travelSeat(v));p.district=townAt(chart,v.x,v.z)?.port.id||''

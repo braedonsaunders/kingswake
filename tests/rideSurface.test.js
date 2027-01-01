@@ -34,7 +34,7 @@ test('hooves and wheels use the recorded hits and loops for each surface',async(
 })
 test('braking locks the rear wheels and leaves a pair of short fading marks',()=>{
  const world={height:()=>0,iced:()=>false,bite:()=>.8,road:()=>true,free:()=>true,near:()=>[]}
- const s=park(world,{kind:'car',x:0,z:0,y:0,yaw:0,v:13})
+ const s=park(world,{kind:'wagon',x:0,z:0,y:0,yaw:0,v:13})
  driveStep(world,s,{hand:true},.02)
  assert.ok(report(1,s).locked&&s.skid>.5)
  const scene=new T.Scene(),marks=snowTracks(scene,true),m={}
@@ -47,7 +47,7 @@ test('braking locks the rear wheels and leaves a pair of short fading marks',()=
 test('left stick steers, RT accelerates, LT or the stick pulled back is S',async()=>{
  const {rideInput}=await import('../src/rideInput.js')
  const none=()=>0,S=k=>Number(k==='KeyS'),pad={on:true,L:{x:0,y:0},down:()=>false,value:()=>0},off={...pad,on:false}
- for(const kind of ['car','carriage','buggy','horse','plane']){
+ for(const kind of ['wagon','carriage','buggy','horse']){
   const read=()=>rideInput(kind,{},none,pad),key=rideInput(kind,{},S,off)
   pad.L={x:.7,y:-1};pad.value=k=>k===7?.75:0
   assert.equal(read().go,.75);assert.ok(read().turn>0)
@@ -56,7 +56,6 @@ test('left stick steers, RT accelerates, LT or the stick pulled back is S',async
   pad.L={x:0,y:-1};assert.equal(read().go,0,'a stick pushed forward is no throttle')
   for(const press of [()=>{pad.L={x:0,y:1};pad.value=none},()=>{pad.L={x:0,y:0};pad.value=k=>Number(k===6)}]){
    press();const c=read();assert.equal(c.go,-1);assert.deepEqual([c.go,!!c.brake],[key.go,!!key.brake])
-   if(kind==='plane')continue
    // From speed to a stop and on backwards, as far as S goes in the same time.
    const world={height:()=>0,iced:()=>false,bite:()=>.8,road:()=>true,free:()=>true,near:()=>[]},run=c=>{const s=park(world,{kind,x:0,z:0,y:0,yaw:0,v:6});for(let i=0;i<360;i++)driveStep(world,s,c,1/60);return s}
    const a=run(c),b=run(key);assert.ok(a.u<-.8,kind+' '+a.u);assert.ok(Math.abs(a.u-b.u)<.05)

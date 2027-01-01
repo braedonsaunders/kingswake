@@ -4,8 +4,8 @@ import {ours} from './clans.js'
 import {dealers} from './dealers.js'
 import {plans} from './wayPlans.js'
 import {toRoad} from './roads.js'
-const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind!=='plane')
-const bring=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p)&&v.kind!=='plane')
+const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id)
+const bring=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p))
 const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody bring mine here?',act:'fetch',when:bring},{say:'What would you give me for mine?',act:'sell',when:own}]
 // What each of them says. first is how they greet a stranger.
 const said={

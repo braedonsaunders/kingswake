@@ -843,7 +843,7 @@ export async function province(renderer,chart,g,api,ready){
   const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
   const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&(g.mode!=='survey'||g.survey.first)&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
-  const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():null)})
   if(starting)return starting
   if(late?.people){
    if(late.nextGroup){late.nextGroup();return}

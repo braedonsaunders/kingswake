@@ -10,6 +10,7 @@ export const machines={
  horse:{name:'Saddle horse',speed:13,width:.34,front:1,back:.85,seat:1.54},
  buggy:{name:'Horse and buggy',speed:10.5,width:.84,front:3.65,back:1.33,seat:1.38,team:true},
  carriage:{name:'Mail carriage',speed:9.4,width:.9,front:4.55,back:2,seat:2.01,team:true},
+ wagon:{name:'Dwarven forge wagon',speed:24,width:.92,front:1.66,back:1.75,seat:1.19}
 }
 export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -21,6 +22,7 @@ export function vehicle(id,kind,owner,q){
 export const seats={
  buggy:[[-.21,1.375,.29]],
  carriage:[[-.3,2.01,-.72],[-.28,1.36,.75],[.28,1.36,.75]],
+ wagon:[[.24,1.19,.28],[-.24,1.19,1.14],[.24,1.19,1.14]]
 }
 // Whoever holds the reins, which need not be whoever owns her.
 export const driverOf=(v,players)=>{for(const p of players)if(p.travel?.ride===v.id&&!p.travel.passenger)return p;return null}
@@ -35,7 +37,7 @@ export function travelSeat(v,passenger){
   const [x,,z]=seats[v.kind][passenger-1]
   return {...ahead(v,-z,x),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id,passenger}
  }
- return {...ahead(v,v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
+ return {...ahead(v,v.kind==='wagon'?-.28:v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
 }
 export const closeTo=(q,v)=>distance(q,v)<3.75&&Math.abs(q.y-v.y)<2.45
 // A trunk is a circle against the whole chassis, not just the wheel
@@ -82,7 +84,7 @@ export function iceWarning(chart,v){
  if(!v.onIce)return ''
  const spec=machines[v.kind],back=v.v<-.05
  const edge=back?spec.back:spec.front
- const look=3+Math.abs(v.v)*.7+v.v*v.v/20
+ const look=3+Math.abs(v.v)*.7+v.v*v.v/(v.kind==='wagon'?16:20)
  for(let d=edge;d<edge+look;d+=1){
   const at=ahead(v,back?-d:d)
   if(!chart.water(at.x,at.z))break
@@ -91,7 +93,7 @@ export function iceWarning(chart,v){
  return ''
 }
 
-export const worth={horse:7,buggy:14,carriage:23}
+export const worth={horse:7,buggy:14,carriage:23,wagon:320}
 export const priceOf=v=>v.cost||0
 export const stockAt=(w,q,howFar)=>{
  const items=stock.filter(v=>distance(q,v)<howFar&&!vacant(w.province,v)).map(v=>offer(w.province,v))

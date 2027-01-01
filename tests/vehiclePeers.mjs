@@ -39,7 +39,7 @@ try{
  })
  let id=8100
  if(process.env.PASSENGERS){
-  for(const name of ['buggy','carriage','car','roadster']){
+  for(const name of ['buggy','carriage','wagon']){
    id++
    const owner=await a.evaluate(()=>kw.p.id)
    v.fixture({pair:{name,driver:owner,id,stand:true}})
@@ -71,7 +71,7 @@ try{
    console.log(name,'rode, stayed after driver left, dismounted')
   }
  }else
- for(const name of (process.env.KINDS||'horse buggy carriage car roadster plane').split(' ')){
+ for(const name of (process.env.KINDS||'horse buggy carriage wagon').split(' ')){
   for(const who of [0,1]){
    const driver=pages[who],viewer=pages[1-who]
    id++
@@ -98,10 +98,9 @@ try{
    const end=frames.at(-1)
    console.log(name,who,frames.length,'peak',speed.toFixed(1),'reported',max(a=>a[10]).toFixed(1),'error',Math.hypot(end[1]-end[4],end[3]-end[6]).toFixed(2),'seated',frames.filter(a=>a[9]!=null).length,'wheel leg prop',changes(7),changes(8),changes(11),v.errors)
    assert.ok(frames.length>20&&frames.slice(5).every(a=>a[9]!=null))
-   assert.ok(speed<1.7*Math.max(name==='plane'?16:5,max(a=>Math.abs(a[10])))+2)
-   if(name!=='horse'&&name!=='plane')assert.ok(changes(7)>5)
-   if(!['plane','car','roadster'].includes(name))assert.ok(changes(8)>5)
-   if(name==='plane')assert.ok(changes(11)>5)
+   assert.ok(speed<1.7*Math.max(5,max(a=>Math.abs(a[10])))+2)
+   if(name!=='horse')assert.ok(changes(7)>5)
+   if(name!=='wagon')assert.ok(changes(8)>5)
   }
  }
  assert.deepEqual(v.errors,[])

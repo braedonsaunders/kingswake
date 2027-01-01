@@ -4,7 +4,7 @@ import {placeWorld} from './jobs.js'
 import {wagonDistance} from './roads.js'
 import {trunks} from './trunks.js'
 import {ours} from './clans.js'
-// Loads for whoever has a horse or a cart. Every village on a road has
+// Loads for whoever has a horse, a cart or a wagon. Every village on a road has
 // one waiting at its door each day, there is always something to take back to
 // where the last one came from, and whoever comes often is paid better for it.
 // p.haul is what is on the way, p.hauls how many each place has had from them,
@@ -36,8 +36,8 @@ export const ends=settleSites.filter(s=>stops.has(s.id)&&(s.settle?.people||[]).
 export const endById=new Map(ends.map(e=>[e.id,e]))
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return (h^h>>>13)>>>0}
 const crow=(a,b)=>hypot(a.x-b.x,a.z-b.z)/1000
-// Normal road pace in metres per second.
-const pace={horse:5.46,buggy:7.14,carriage:6.392}
+// Normal road pace in metres per second, allowing for bends in a wagon.
+const pace={horse:5.46,buggy:7.14,carriage:6.392,wagon:18}
 function trip(a,b){
  const d=wagonDistance(a,b)
  return Number.isFinite(d)?d/1000:crow(a,b)*1.3

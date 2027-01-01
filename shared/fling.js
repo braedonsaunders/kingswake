@@ -5,7 +5,7 @@ const G=13.5
 export const flight=v=>{const s=min(17,v);return {along:.85*s,up:2.2+.12*s}}
 export const reach=v=>{const {along,up}=flight(v);return along*(2*up/G+.1)*.92+.5}
 // Heavier things are felt more. A horse goes round people if it can.
-export const heft={carriage:1.1,buggy:.8,horse:.64}
+export const heft={wagon:1,carriage:1.1,buggy:.8,horse:.64}
 export const blow=(kind,v)=>min(180,round((heft[kind]||0)*1.9*max(0,v-1.5)**2))
 // Which way: along with what hit them, and out to the side they were on.
 export function away(at,back,x,z){

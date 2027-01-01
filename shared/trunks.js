@@ -6,6 +6,7 @@ export const trunks={
  horse:{name:'Saddlebags',weight:250,at:.5},
  buggy:{name:'Buggy trunk',weight:700,at:1.2},
  carriage:{name:'Carriage trunk',weight:1800,at:1.9},
+ wagon:{name:'Forge wagon chest',weight:600,at:1.6},
 }
 export const lidOf=v=>{const d=trunks[v.kind].at;return {x:v.x-Math.sin(v.yaw)*d,z:v.z+Math.cos(v.yaw)*d,y:v.y}}
 export const trunkOf=(land,v)=>land.trunks?.[v.id]

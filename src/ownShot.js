@@ -25,8 +25,8 @@ export function ownShot(game,grove=nearbyGrove){
   if(typeof id==='number'){
    const fighter=game.w.enemies.find(e=>e.id===id&&e.hp>0)||game.w.justice?.guards?.find(e=>e.id===id&&e.hp>0)
    if(fighter)return fighter
-   const car=game.w.traffic?.find(v=>v.id===id)
-   if(car)return {id,x,y,z,hp:car.hp??57,angle:-car.yaw}
+   const wagon=game.w.traffic?.find(v=>v.id===id)
+   if(wagon)return {id,x,y,z,hp:wagon.hp??57,angle:-wagon.yaw}
    return
   }
   if(typeof id!=='string'||beast&&!row.as)return

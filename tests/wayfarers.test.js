@@ -31,10 +31,10 @@ test('a day on every road, including the path to the archery, never leaving the 
 test('a stopped cart in the lane is never driven through',()=>{
  for(const j of journeys){
   const t=700,a=start(j,t,t+(j.phase-100)/j.speed)
-  const car={...station(j,122),kind:'buggy',v:0}
+  const wagon={...station(j,122),kind:'buggy',v:0}
   for(let i=0;i<120;i++){
-   advance(a,[a.v,car],[],{time:t+i/10,province:{sites:{}}},.1)
-   assert.ok(!overlap(a.v,car,.04),j.id)
+   advance(a,[a.v,wagon],[],{time:t+i/10,province:{sites:{}}},.1)
+   assert.ok(!overlap(a.v,wagon,.04),j.id)
   }
  }
 })

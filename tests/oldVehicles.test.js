@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {startSpot} from '../shared/start.js'
 
-test('owners get their purchase price once, riders land safely and working carts stay put',()=>{
+test('aircraft owners are paid once and wagons keep their drivers, loads and equipment',()=>{
  const world=new World(),a=world.add('a','A'),b=world.add('b','B')
  const save=JSON.parse(JSON.stringify(world.save())),land=save.w.province
  const owner=save.people.a,guest=save.people.b
@@ -15,18 +15,20 @@ test('owners get their purchase price once, riders land safely and working carts
  let next=save
  for(let i=0;i<2;i++){
   const lake=new World(next),{people,w}=lake
-  assert.equal(people.a.gold,a.gold+147+187+15)
+  assert.equal(people.a.gold,a.gold+187)
   assert.equal(people.b.gold,b.gold)
-  assert.equal(people.a.held.wood,before+24)
+  assert.equal(people.a.held.wood,before+10)
   assert.equal(people.a.goods.airframe,undefined)
-  assert.equal(people.b.haul,undefined)
-  for(const p of Object.values(people)){
+  assert.equal(people.b.haul.ride,91)
+  assert.equal(people.b.travel.passenger,1)
+  for(const p of [people.a]){
    assert.equal(p.travel.ride,undefined)
    assert.equal(p.travel.y,startSpot(lake.atlas,p.id).y)
   }
-  assert.deepEqual(Object.keys(w.province.vehicles),['94'])
+  assert.deepEqual(Object.keys(w.province.vehicles),['91','93','94','95'])
   assert.equal(w.province.trunks[94].goods.ore,1)
-  assert.equal(w.province.trunks[91],undefined)
+  assert.equal(w.province.trunks[91].goods.wood,14)
+  for(const id of [91,93,95])assert.equal(w.province.vehicles[id].kind,'wagon')
   next=JSON.parse(JSON.stringify(lake.save()))
  }
 })

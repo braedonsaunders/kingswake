@@ -24,7 +24,10 @@ function salvage(goods,p){
 export function restoreVehicles({w,people},chart){
  const land=w.province,players=Object.values(people),owners=new Map(players.map(p=>[p.id,p]))
  for(const v of Object.values(land.vehicles)){
-  if(!['car','plane','tractor'].includes(v.kind))continue
+  if(['car','tractor','truck','roadster'].includes(v.kind)){
+   v.kind='wagon';v.name='Dwarven forge wagon';delete v.look
+  }
+  if(v.kind!=='plane')continue
   const owner=owners.get(v.owner),bag=land.trunks?.[v.id]
   if(owner){
    returnGoods(owner,{gold:v.cost??v.price??v.paid})
