@@ -63,8 +63,8 @@ function getWaxTex(){
  g.fillStyle='rgba(44,30,16,0.72)'
  g.textAlign='center'
  g.font='bold 32px Georgia, serif'
- g.fillText('VERNER · 6,140 LBS',W*.25,H*.56)
- g.fillText('VERNER · 6,140 LBS',W*.75,H*.56)
+ g.fillText('THREE CARTS · 6,140 LBS',W*.25,H*.56)
+ g.fillText('THREE CARTS · 6,140 LBS',W*.75,H*.56)
  _waxTex=new T.CanvasTexture(c)
  _waxTex.wrapS=_waxTex.wrapT=T.RepeatWrapping
  _waxTex.colorSpace=T.SRGBColorSpace
@@ -150,7 +150,7 @@ function getTallyBoardTex(){
  g.textAlign='center'
  g.fillStyle='#f3ead2'
  g.font='bold 24px Georgia, serif'
- g.fillText('VERNER CREAMERY · VAT TALLY',W/2,50)
+ g.fillText('THREE CARTS CREAMERY · VAT TALLY',W/2,50)
  g.textAlign='left'
  g.fillStyle='#e8dfca'
  g.font='21px Georgia, serif'
@@ -218,7 +218,7 @@ function getBannerTex(){
  g.textAlign='center'
  g.fillStyle='#243440'
  g.font='bold 34px Georgia, serif'
- g.fillText('VERNER THREE-TON CHEDDAR',W/2,62)
+ g.fillText('THREE CARTS THREE-TON CHEDDAR',W/2,62)
  g.fillStyle='#8c4322'
  g.font='bold 21px Georgia, serif'
  g.fillText('6,140 LBS · PRIDE OF NIPISSING DAIRIES',W/2,98)
@@ -243,7 +243,7 @@ function getPlaqueTex(){
  g.fillText('EXHIBITION MONUMENT',W/2,72)
  g.fillStyle='#f2ead8'
  g.font='bold 24px Georgia, serif'
- g.fillText('VERNER THREE-TON CHEDDAR',W/2,116)
+ g.fillText('THREE CARTS THREE-TON CHEDDAR',W/2,116)
  g.fillStyle='#d8ae50'
  g.font='bold 22px Georgia, serif'
  g.fillText('UNMOVED IN SIX WINTERS',W/2,160)

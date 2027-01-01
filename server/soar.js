@@ -2,6 +2,7 @@ import {endFitting} from './armourRack.js'
 import {safeThaw} from './ice.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {townAt,nearbyGround,walkable} from '../shared/lakeside.js'
+import {syncMovingSiteRide} from '../shared/movingSites.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {landings,crossedDeck} from '../shared/deckLanding.js'
 import {landOnDeck} from './decks.js'
@@ -91,6 +92,8 @@ export function soarAction(world,p,a){
   if(!s.active||!spot.swim&&chart.height(spot.x,spot.z)>0||distance(port,spot)<600)pullUp(world,s,port)
  }
  p.atYard=false;p.travel={...spot,yaw:a.yaw,pitch:0,steps:0}
+ // Stamp the local foot position before the first tick moves the boards.
+ syncMovingSiteRide(p.travel,world.w.time,world.w.province.sites.state)
  p.district=townAt(chart,spot.x,spot.z)?.port.id||'';p.walkAt=world.w.time;p.walkCredit=1
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,soared:true})
 }

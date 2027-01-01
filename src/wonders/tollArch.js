@@ -2,7 +2,7 @@
 // Pure WebGPU-safe PBR + graniteMasonry (src/webgpu/stonework.js) + high-res CanvasTextures (anisotropy=8), zero GLSL.
 // 1. tollArchMonument (custom building, w:8.6, d:3.4, h:7.4):
 //    - Towering coursed Shield granite triumphal highway toll-arch straddling the gravel weigh-lane,
-//      carved keystone plaque ("COUNTY BRIDGE TOLL · 1¢ · BRIDGE REROUTED LAST SPRING"), twin wrought-iron
+//      carved keystone plaque ("BRIDGE TOLL · ONE PENNY · BRIDGE REROUTED LAST SPRING"), twin wrought-iron
 //      carriage lanterns, animated red-and-white striped toll boom, creaking oak gravity-wagon weighbridge,
 //      tipping iron balance beam, chained 1-TON OFFICIAL TEST BOULDER, and clanging brass toll bell.
 // 2. tollArchAlcove (custom walkable building, open:true, w:4.6, d:4.2, h:2.65):
@@ -55,7 +55,7 @@ function getKeystoneTex(){
  g.strokeStyle='#8c261c';g.lineWidth=5;g.strokeRect(32,32,W-64,H-64)
  g.textAlign='center'
  g.fillStyle='#f6ecd4';g.font='bold 74px Georgia, serif'
- g.fillText('COUNTY BRIDGE TOLL · 1¢',W/2,126,W-90)
+ g.fillText('BRIDGE TOLL · ONE PENNY',W/2,126,W-90)
  g.fillStyle='#f0c456';g.font='bold 52px Georgia, serif'
  g.fillText('BRIDGE REROUTED 10 MI. SOUTH (LAST SPRING)',W/2,222,W-90)
  g.fillStyle='#d4dde2';g.font='bold 42px Georgia, serif'
@@ -90,7 +90,7 @@ function getTariffTex(){
   g.textAlign='right';g.fillStyle=i===2?'#226434':'#7c2018';g.fillText(b,W-82,y,290)
  })
  g.textAlign='center';g.fillStyle='#4a3d2e';g.font='italic 36px Georgia, serif'
- g.fillText('BY ORDER OF NIPISSING ROAD BOARD · NO CHANGE GIVEN',W/2,698,W-100)
+ g.fillText('BY ORDER OF THE BRIDGE WARDEN · NO CHANGE GIVEN',W/2,698,W-100)
  _tariffTex=sharpSignTex(c)
  return _tariffTex
 }
@@ -128,7 +128,7 @@ function getRoadShieldTex(){
  g.strokeStyle='#7a2018';g.lineWidth=14;g.strokeRect(20,76,W-40,H-144)
  g.textAlign='center'
  g.fillStyle='#f6edd6';g.font='bold 36px Georgia, serif'
- g.fillText('NIPISSING COUNTY ROAD & BRIDGE BOARD',W/2,44,W-70)
+ g.fillText('CROWN OFFICE OF ROADS AND BRIDGES',W/2,44,W-70)
  g.fillText('WEIGHBRIDGE · TOLL BOOM · DRY-STONE ALCOVE',W/2,H-18,W-70)
  g.fillStyle='#6e1c14';g.font='bold 84px Georgia, serif'
  g.fillText('STONE TOLL-ARCH',W/2,196,W-90)

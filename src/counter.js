@@ -111,7 +111,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   for(const k of ['keeper','line','hours'])get(k).textContent=s[k]||''
   get('note').textContent=s.note||''
   get('purse').innerHTML=s.purse==null?'':money(s.purse)
-  get('controls').innerHTML=(s.controls||[]).map((c,j)=>button('control'+j,(pad.on&&c.key?cap(c.key)+' ':'')+esc(c.label),c.disabled?'disabled':'')).join('')
+  get('controls').innerHTML=(s.controls||[]).map((c,j)=>button('control'+j,(pad.on&&c.key?cap(c.key)+' ':!pad.on&&c.code?esc(c.code.replace('Key',''))+' · ':'')+esc(c.label),c.disabled?'disabled':'')).join('')
   list(false)
  }
  function count(){
@@ -280,6 +280,8 @@ export function makeCounter(g,{modal,page,resume,turn}){
    }
    return true
   }
+  const control=s.controls?.find(c=>c.code===k)
+  if(control){if(!control.disabled&&!e.repeat)control.run(item(),step);e.preventDefault();return true}
   if(/^Arrow/.test(k))move(Number(k==='ArrowRight')-Number(k==='ArrowLeft'),Number(k==='ArrowDown')-Number(k==='ArrowUp'))
   else if(k==='Minus'||k==='Equal')step(k==='Minus'?-1:1)
   else if(e.repeat){e.preventDefault();return true}
@@ -293,9 +295,9 @@ export function makeCounter(g,{modal,page,resume,turn}){
   e.preventDefault();return true
  }
  function drive(x,y,again){
-  if(pad.hit(8))return close()
   if(pad.hit(1))return inTabs?focusTabs(false):close()
   for(const c of s.controls||[])if(c.key&&pad.hit(buttonNames.indexOf(c.key))){if(!c.disabled)c.run(item(),step);return}
+  if(pad.hit(8))return close()
   if(pad.hit(s.search?3:11)){letters(find);return}
   if(pad.hit(3)){act('try');return}
   if(pad.hit(10))return sort()

@@ -312,14 +312,14 @@ const roadPts=[]
 if(highway){for(let i=0;i<highway[3].length;i+=2)roadPts.push([highway[3][i],highway[3][i+1]])}
 
 const trips={
- 'west-market':{
-  label:ports.find(p=>p.id===PORT_ID).name+' market',
+ ...Object.fromEntries(ports.map(({id})=>[id+'-market',id==='west'?PORT_ID:id]).map(([key,port])=>[key,{
+  label:ports.find(p=>p.id===port).name+' market',
   setup({world,p,w,ashore}){
    w.time=660;p.shipless=false;p.ship.active=false
-   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id===PORT_ID))
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id===port))
    const s=d.world(d.square?.bend?d.square.through[2][0]:0,-12)
    ashore(s.x,s.z,d.ground(s.x,s.z),d.yaw)
-   p.district=PORT_ID
+   p.district=port
   },
   async run(v,secs){
    const {page}=v
@@ -334,7 +334,7 @@ const trips={
     }
    }finally{await page.keyboard.up('KeyW')}
   }
- },
+ }])),
  'sail-75':{
   label:'Wind-Runner on the approach to Sylhaven at 75 mph',
   preload:'./tests/fightFixture.mjs',
@@ -721,10 +721,12 @@ async function capitalCost(page){
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
+ const started=performance.now()
  const v=await voyage('frames-'+id,t.setup,{preload:t.preload,width:W,height:H,dpr:1,quality:QUALITY,
   // An unlabelled Low preset asks the game to retest the adapter on
   // a fresh profile. Keep the requested preset for every trip.
   options:{chosenFor:'benchmark'},init:instrInit,nativeFrames:NATIVE,headed:HEADED})
+ const startMs=Math.round(performance.now()-started)
  const {page}=v
  const extraErrors=[]
  const safeErrRe=/\[[^\]]+\]\s*(?:[A-Z]\w*Error|Error)\b/
@@ -798,7 +800,7 @@ async function runTrip(id){
   for(const [name,count] of data.safeSeen||[])addErr(`[safe:${name}] failed ${count}x`)
   const realErrors=[...errSet]
   return {
-   id,label:t.label,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
+   id,label:t.label,startMs,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
    frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSamples:data.gpuMs,gpuSupported:data.gpuSupported,
    over25:frames.filter(f=>f.frameMs>25).length,over33,over50,
    calls:statsOf(calls),tris:statsOf(tris),

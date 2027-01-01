@@ -7,10 +7,11 @@ import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
 import {castMember} from './cast.js'
 import {shores} from './harbors.js'
-import {district} from './streets.js'
+import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
-import {townKey} from './citizens.js'
+import {talkReach,townKey} from './citizens.js'
+import {streetTime} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
@@ -29,6 +30,11 @@ export const jobKinds={
  bandits:{label:'Bandits',icon:'people'},
  escort:{label:'Escort',icon:'people'},
  collection:{label:'Collection',icon:'food'},
+ battle:{label:'Battle',icon:'people'},
+ dive:{label:'Dive',icon:'compass'},
+ feud:{label:'Feud',icon:'people'},
+ trial:{label:'Trial',icon:'lantern'},
+ smuggling:{label:'Smuggling',icon:'compass'},
  wager:{label:'Wager',icon:'food'}
 }
 
@@ -44,6 +50,7 @@ export function setPlaces(places=[],opts={level:false}){
 }
 export function addPlaces(places=[],opts={level:false}){
  const added=[]
+ byGiver.clear();prior.clear()
  for(const p of places){
   if(!p?.id)continue
   if(byPlace.has(p.id))list=list.filter(o=>o.id!==p.id)
@@ -71,9 +78,19 @@ export const getPlaces=()=>list
 export const placeById=id=>byPlace.get(id)||null
 export const jobById=id=>byJob.get(id)||null
 export const allJobs=()=>[...byJob.values()]
-const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
+// Every visible marker asks about offers. Keep the candidate lists until a
+// place streams in, but check the player's progress on every visit.
+const byGiver=new Map(),prior=new Map()
+function jobsForPerson(placeId,personId){
+ const key=placeId+'.'+personId
+ if(!byGiver.has(key))byGiver.set(key,allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId))
+ return byGiver.get(key)
+}
 // A chapter of the story opens when the one before it is finished.
-const before=id=>allJobs().filter(j=>j.next===id)
+function before(id){
+ if(!prior.has(id))prior.set(id,allJobs().filter(j=>j.next===id))
+ return prior.get(id)
+}
 export const storyStart=()=>allJobs().find(j=>j.main&&!before(j.id).length)
 export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&(!j.requires||j.requires.every(k=>book?.done?.[k]))&&before(j.id).every(o=>book?.done?.[o.id])
 export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book)).sort((a,b)=>(b.main||0)-(a.main||0))
@@ -124,13 +141,15 @@ function townPerson(pid,role){
  return {x:at?.x??port.landX,z:at?.z??port.landZ,y:at?.y,act:'',hidden:false,placeId:pid,placeName:port.name,personId:role,name:who.name,
   key:at?townKey(pid,i):pid+'.'+role,person:{id:role,name:who.name,craft:who.title},town:true}
 }
-export function resolvePerson(ref,homePlace='',time=0,estimate=false){
+export function resolvePerson(ref,homePlace='',time=0,estimate=false,w=null){
  if(!ref||typeof ref!=='string')return null
  const [pid,id]=ref.includes('.')?ref.split('.'):[homePlace,ref]
  const p=byPlace.get(pid)
  if(!p)return townPerson(pid,id)
  const person=p?.people?.find(o=>o.id===id)
- return person?personSpot(p,person,time,estimate):null
+ // A greeting holds a walker in place. The same delay applies while
+ // they catch up with their rounds after the conversation.
+ return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -141,7 +160,15 @@ export function stepWorldPos(job,step){
   const at=local?placeWorld(p,step.x,step.z):{x:step.x,z:step.z}
   return {...at,area:p.name}
  }
- if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,area:p?.name||'The wilds'}
+ // An absolute destination may be kilometres from the settlement whose
+ // file contains the story. Name the ground the player is heading for.
+ if(step.x!=null&&step.z!=null){
+  const {x,z}=step,port=shores[job?._giver?.place]
+  let area='The wilds'
+  if(p&&hypot(x-p.x,z-p.z)<=max(120,p.r||0))area=p.name
+  else if(port&&hypot(x-port.landX,z-port.landZ)<=300)area=port.name
+  return {x,z,area}
+ }
  if(p)return {x:p.x,z:p.z,area:p.name}
  return null
 }
@@ -168,7 +195,7 @@ export function stepCost(step){
 function goodName(k,n=1){
  if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
- if(n===1)return base
+ if(n===1)return base.replace(/berries$/,'berry').replace(/(tools|rations|furs|arrows|oatcakes|ribs|caltrops)$/,word=>word.slice(0,-1))
  if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='ammo'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
  return base+'s'
 }
@@ -361,13 +388,13 @@ export function placeChanges(w,placeId){
 export function stepTarget(entry,time=0,w=null,playerId=0){
  const {job,step}=entry
  if(!step){
-  const g=resolvePerson(job.giver,job._place,time)
+  const g=resolvePerson(job.giver,job._place,time,false,w)
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
  if(step.do==='settle')return null
- if(step.site&&(step.do==='find'||step.do==='choose')){
+ if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]
-  const at=chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
+  const at=chart?townSite(step,district(chart,port),w):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
   return at&&{...at,kind:step.do}
  }
  if(step.do==='find'||step.do==='mend'){
@@ -375,11 +402,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return at?{...at,r:step.r||4.5,name:step.label||(step.do==='mend'?'Mend':'Inspect'),kind:step.do}:null
  }
  if(step.do==='ask'){
-  const g=resolvePerson(step.who,job._place,time)
+  const g=resolvePerson(step.who,job._place,time,false,w)
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'ask'}:null
  }
  if(step.do==='bring'){
-  const g=resolvePerson(step.to,job._place,time)
+  const g=resolvePerson(step.to,job._place,time,false,w)
   if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'bring'}
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(12,(dp.r||40)*.4),name:dp.name,area:dp.name,kind:'bringPlace'}:null
@@ -387,14 +414,14 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  if(step.do==='carry'){
   const bag=playerId&&parcelOf(w,playerId,job.id)
   if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
-  const g=resolvePerson(step.to,job._place,time)
+  const g=resolvePerson(step.to,job._place,time,false,w)
   if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'carry'}
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
   if(step.who){
-   const g=resolvePerson(step.who,job._place,time)
+   const g=resolvePerson(step.who,job._place,time,false,w)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
   }
   if(step.at||step.x!=null){
@@ -424,12 +451,12 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  if(step.do==='escort'){
   const esc=playerId&&escortOf(w,playerId,job.id)
   if(!esc){
-   const g=resolvePerson(step.who,job._place,time)
+   const g=resolvePerson(step.who,job._place,time,false,w)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'escortStart'}:null
   }
   const destPlace=byPlace.get(step.to)
   if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
-  const g=resolvePerson(step.to,job._place,time)
+  const g=resolvePerson(step.to,job._place,time,false,w)
   if(g)return {x:g.x,z:g.z,r:step.r||8,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escort'}
   if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,r:step.r||12,name:step.label||'Destination',area:'The wilds',kind:'escort'}
  }
@@ -499,20 +526,32 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
-export function guideLine(entry,p,w){
+export function guideLine(entry,p,w,live,town){
  const spot=locateJob(entry,p,w?.time,w)
- const task=stepTask(entry,p,w)
- const dist=spot.here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
+ const task=spot.target?.dive?spot.name:spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
+ // The speaker may be between stops. Show the same person the player
+ // can talk to, and keep the server's allowance for a delayed reply.
+ const seen=!spot.target?.hidden&&spot.personKey&&live?.get(spot.personKey)
+ if(seen&&p.travel){
+  spot.target={...spot.target,x:seen.x,z:seen.z}
+  spot.range=distance(p.travel,seen)
+  spot.here=!p.travel.swim&&spot.range<=spot.target.r
+ }
+ const here=spot.here&&(!spot.who||spot.range<=talkReach)&&!(p.travel?.row&&spot.target?.kind==='clear')
+ const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
+ const dist=door&&spot.range<12?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
- const parts=[task,dist,pay?'For '+pay:''].filter(Boolean)
- return {title:entry.job.title,text:parts.join(' · '),target:spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null,person:!!spot.who,spot}
+ const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:''
+ const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
+ return {title:entry.job.title,text:parts.join(' · '),target:door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
 }
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').
-export function personMark(placeId,personId,book,w,playerId=0){
+export function personMark(placeId,personId,book,w,playerId=0,targets=null){
  const key=byPlace.has(placeId)?placeId+'.'+personId:townPerson(placeId,personId)?.key
- for(const id of Object.keys(book?.open||{})){
+ if(targets?.has(key))return 'step'
+ if(!targets)for(const id of Object.keys(book?.open||{})){
   const e=readJob(id,book);if(!e?.step)continue
   const t=stepTarget(e,w?.time,w,playerId)
   if(t?.personKey===key)return 'step'

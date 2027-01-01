@@ -1,5 +1,5 @@
 // The West Arm, where the story starts.
-import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z} from '../westArmFerry.js'
+import {FERRY_DECK_Y,FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z} from '../westArmFerry.js'
 
 const westArmFerry={
  id:FERRY_ID,size:'cluster',kind:'Rope ferry',on:'shore',
@@ -36,9 +36,9 @@ const westArmFerry={
  ],
  beasts:[{kind:'dog',x:-2.4,z:3.6,n:1},{kind:'hen',x:-13.5,z:13.2,n:4}],
  finds:[
-  {id:'toll-jar',x:-6.2,z:-6.2,y:.9,label:'Look in the tally jar',text:'Four crowns under a handful of hazel sticks. Each stick has been split in two down the middle.',give:{gold:4,oil:1}},
-  {id:'winch-grease',x:10.8,z:-2.9,y:.8,label:'Lift the rag by the post',text:'A pot of grease and two oak pegs. Someone has carved a little face on each.',give:{grease:1,peg:2}},
-  {id:'tea-basket',x:-7.8,z:8.8,y:.8,label:'Lift the cloth on the basket',text:'Two hot cakes and a flask of spruce beer. The cakes have left a pair of damp moons on the cloth.',give:{bannock:2,sprucebeer:1}}
+  {id:'toll-jar',x:-4.22,z:-8.36,y:.79,model:'jar',label:'Look in the tally jar',text:'Four crowns under a handful of hazel sticks. Each stick has been split in two down the middle.',give:{gold:4,oil:1}},
+  {id:'winch-grease',x:10.8,z:-2.71,level:FERRY_DECK_Y,model:'stockpot',cover:0xc57642,label:'Lift the rag by the post',text:'A pot of grease and two oak pegs. Someone has carved a little face on each.',give:{grease:1,peg:2}},
+  {id:'tea-basket',x:-5.47,z:8.35,y:.8,on:'tea-table',model:'basket',cover:0xe4d8b2,label:'Lift the cloth on the basket',text:'Two hot cakes and a flask of spruce beer. The cakes have left a pair of damp moons on the cloth.',give:{bannock:2,sprucebeer:1}}
  ],
  people:[
   {id:'tarn',name:'Tarn',sex:'m',age:61,craft:'keeper of the ferry',home:'freight-store',
@@ -190,7 +190,7 @@ const shantyBay={
    steps:[
     {do:'clear',at:'big-cut',x:-4,z:6,who:'Scavengers',n:3,grade:1,r:44,
      text:'',log:'Three scavengers were picking over the camp at the Big Cut. They are not any more.'},
-    {do:'find',at:'big-cut',x:26,z:18,r:5,label:'Look at the drilled boulder',
+    {do:'find',at:'big-cut',x:26,z:16.4,r:3.5,label:'Look at the drilled boulder',
      text:'Somebody drilled it first. The holes go in by the dozen, neat as a comb and slanting to the left. But no powder did the rest. Under every hole the granite has run, like candle wax, and set again as black glass. It is still warm.',
      log:'The Big Cut was drilled by somebody who knew how. Then something melted the rock. That was not powder. For thousands of years the Cut bound our Will. Now it is open.'},
     {do:'ask',who:'big-cut.dorn',

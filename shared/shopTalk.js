@@ -1,5 +1,11 @@
+import {defaultVoice} from './voiceBase.js'
+import {trades,tradeIntro} from './trades.js'
 // In order along the row: arms, provisions, medicines and clothes.
 const roll={
+ lake:[['Rekka Wren',37,'w','quiet'],['Mok Halyard',44,'m','dry'],['Vera Sound',42,'w','brisk'],
+  ['Dot Crust',51,'w','kind'],['Yew Thimble',47,'w','particular'],['Issa Sedge',34,'w','wary'],
+  ['Hurk Strap',42,'m','cheerful'],['Bran Foil',51,'m','dry'],['Finch Rook',37,'m','brisk'],
+  ['Uruk Deep',44,'m','quiet'],['Leth Moss',52,'w','cheerful'],['Sses Pike',35,'w','dry'],['Tob Crackle',59,'m','kind']],
  deux:[['Alice Leduc',39,'w','dry'],['Gilles Bisson',51,'m','kind'],['Rose Carrier',37,'w','quiet'],['Guy Martel',36,'m','brisk'],['Luc Brisson',52,'m','dry']],
  vieux:[['Émile Proulx',54,'m','kind'],['Luce Roy',41,'w','quiet'],['Irène Pilon',58,'w','brisk'],['Jules Picard',43,'m','particular'],['Jeanne Bois',38,'w','kind']],
  glasshouse:[['Kit Hawthorn',42,'m','particular'],['Ivy Sedge',34,'w','kind'],['Fred West',44,'m','dry'],['Violet Bell',37,'w','brisk'],['Alma Pike',51,'w','wary']],
@@ -53,8 +59,25 @@ const rive=[
  'C’est tout ce que j’ai ! / That’s all I have!',
  'Lâchez ça ou je tire ! / Drop it or I shoot!'
 ]
+// Suggest a cast member for the release owner. The recording key still
+// belongs to this keeper, even when two people use the same words.
+function performance(temper,sex){
+ for(const [town,people] of Object.entries(roll)){
+  if(['deux','vieux','glasshouse','bellows','lake'].includes(town))continue
+  const actor=people.find(p=>p[2]===sex&&p[3]===temper)
+  if(actor)return actor[0]
+ }
+}
 export function clerk(id,i,n){
- const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
- const lines=id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
+ if(i>=5&&trades[id]){
+  const [,kind,town,role]=trades[id][i-5],borrow=clerk(town,role,n)
+  const {name,temper,sex}=borrow
+  if(town==='deux'||town==='vieux')return {...borrow,voice:name,actor:defaultVoice({name,sex,place:id})}
+  return {...borrow,voice:name,actor:performance(temper,sex),lines:['I’m '+name+'. '+tradeIntro(kind),...voices[temper]]}
+ }
+ const [name,age,sex,temper]=roll[id][i]
+ if(id==='lake')i=1
+ const as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
+ const lines=id==='deux'||id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
  return {name,age,sex,temper,as,lines,dye:[0x2d5865,0x6e3031,0x4c5941,0x73523c,0x374063,0x83512c,0x483650][(n+i)%7]}
 }

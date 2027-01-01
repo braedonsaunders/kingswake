@@ -287,7 +287,8 @@ export function shallows(chart,land,q){
   const a=q.yaw+t,b={x:q.x+r*sin(a),z:q.z-r*cos(a),yaw:q.yaw,y:0},l=levelAt(chart,b.x,b.z)
   if(l===null||abs(l-q.y)>1.7)continue
   b.y=l
-  for(const turn of [PI/2,-PI/2,0]){const s={...b,yaw:atan2(sin(q.yaw+turn),cos(q.yaw+turn))};if(floats(chart,land,s))return s}
+  // Face the water the paddler chose. Launch broadside only when the stern would ground.
+  for(const turn of [0,PI/2,-PI/2]){const s={...b,yaw:atan2(sin(q.yaw+turn),cos(q.yaw+turn))};if(floats(chart,land,s))return s}
  }
  return null
 }

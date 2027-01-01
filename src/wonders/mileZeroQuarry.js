@@ -1,9 +1,9 @@
-// Mile-Zero Quarry Yard (Landmark #3, North Shore Highway at 8350, -13650):
+// Firstmark Quarry Yard (Landmark #3, North Shore Highway at 8350, -13650):
 // Pure WebGPU-safe PBR + CanvasTexture + shared pale Shield granite (rockMaterial), zero GLSL.
 // 1. mileZeroQuarryDerrick (custom building, w:6.4, d:6.4, h:14.0):
 //    - Towering 14 m stiff-leg Canadian Shield pink-granite derrick crane with twin diagonal
 //      stiff-legs anchored to granite-filled timber counterweight cribs, steel cables & iron sheaves
-//    - Animated 12 m swinging boom hoisting a 4-ton dressed granite obelisk carved "MILE ZREO"
+//    - Animated 12 m swinging boom hoisting a 4-ton dressed granite obelisk carved "MARK ZREO"
 //      (with a crooked wooden "0" correction patch and "DAYS SINCE LAST SPELLING MISTAKE: 0" sign!)
 //    - Narrow-gauge stone-hauler flatcar on iron rails + geared brass/iron windlass crank
 //    - Stepped pale Shield granite quarry bench behind the crane with plug-and-feather drill rows,
@@ -13,8 +13,8 @@
 //      "M-I-L-E  Z-E-R-O" practice slab, framed SPELLING & CHISEL CHART, wall rack of 18 chisels,
 //      bush-hammers & iron wedges, hanging brass steelyard scale, glowing tempering brazier & kegs.
 // 3. mileZeroQuarryYard (custom prop):
-//    - Hall of Botched Milestones ("MLIE ZERO" split in two, "MILE 00", tiny "BUDGET RAN OUT" stub),
-//      gleaming brass Dominion Survey Benchmark ("ACTUAL MILE ZERO -> 40 FT EAST"), brass blasting
+//    - Hall of Botched Milestones ("MRAK ZERO" split in two, "MARK 00", tiny "BUDGET RAN OUT" stub),
+//      gleaming brass Dominion Survey Benchmark ("ACTUAL MARK ZERO -> 40 FT EAST"), brass blasting
 //      horn post, roadside timber signboard, stacked ashlar blocks & Shield granite boulders.
 import * as T from 'three'
 import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial} from './stopArt.js'
@@ -30,7 +30,7 @@ let _obeliskTex=null,_tallyTex=null,_botch1Tex=null,_botch2Tex=null,_botch3Tex=n
 let _roadSignTex=null,_benchSignTex=null,_spellChartTex=null,_kegTex=null,_dustTex=null,_barrowSignTex=null
 const _rockGeos=new Map()
 
-// Engraved pink-granite obelisk face: "MILE ZREO" with frantic chisel correction & chalked arrow!
+// Engraved pink-granite obelisk face: "MARK ZREO" with frantic chisel correction & chalked arrow!
 function getObeliskTex(){
  if(_obeliskTex)return _obeliskTex
  const W=768,H=1536
@@ -47,11 +47,11 @@ function getObeliskTex(){
  g.strokeStyle='#e8ded4';g.lineWidth=6;g.strokeRect(64,68,W-128,H-136)
  g.textAlign='center'
  g.fillStyle='#3d3530';g.font='bold 72px Georgia, serif'
- g.fillText('DOMINION LINE',W/2,230,W-140)
+ g.fillText('CROWN LINE',W/2,230,W-140)
  g.fillStyle='#554b44';g.font='bold 50px Georgia, serif'
  g.fillText('NORTH SHORE',W/2,310,W-140)
  g.fillStyle='#241e1a';g.font='bold 186px Georgia, serif'
- g.fillText('MILE',W/2,590,W-130)
+ g.fillText('MARK',W/2,590,W-130)
  g.fillStyle='#241e1a';g.font='bold 190px Georgia, serif'
  g.fillText('ZREO',W/2,830,W-130)
  // Bold red stonecutter chalk X over "RE" and "E R !" scribbled above
@@ -63,7 +63,7 @@ function getObeliskTex(){
  g.fillText('ATTEMPT NO. 4',W/2,1025,W-140)
  g.fillStyle='#8c2218';g.font='bold 48px Georgia, serif'
  g.fillText('DO NOT SHOW',W/2,1135,W-140)
- g.fillText('THE MINISTER',W/2,1195,W-140)
+ g.fillText('THE STEWARD',W/2,1195,W-140)
  g.fillStyle='#352e29';g.font='bold 44px Georgia, serif'
  g.fillText('4.2 TONS',W/2,1350,W-140)
  _obeliskTex=sharpSignTex(c)
@@ -130,7 +130,7 @@ function getRoadSignTex(){
  g.strokeStyle='#e6dcd2';g.lineWidth=5;g.strokeRect(46,46,W-92,H-92)
  g.textAlign='center'
  g.fillStyle='#241e1a';g.font='bold 84px Georgia, serif'
- g.fillText('MILE-ZERO QUARRY',W/2,168,W-120)
+ g.fillText('FIRSTMARK QUARRY',W/2,168,W-120)
  g.fillStyle='#9c2418';g.font='bold 56px Georgia, serif'
  g.fillText('GRANITE & BLASTING',W/2,276,W-120)
  g.fillStyle='#2c241e';g.font='bold 50px Georgia, serif'
@@ -169,7 +169,7 @@ function getBenchmarkSignTex(){
  g.strokeStyle='#382718';g.lineWidth=18;g.strokeRect(18,18,W-36,H-36)
  g.textAlign='center'
  g.fillStyle='#1f242a';g.font='bold 74px Georgia, serif'
- g.fillText('ACTUAL MILE ZERO ->',W/2,132,W-88)
+ g.fillText('ACTUAL MARK ZERO ->',W/2,132,W-88)
  g.fillStyle='#b0281c';g.font='bold 64px Georgia, serif'
  g.fillText('40 FEET EAST (IN DITCH)',W/2,248,W-88)
  g.fillStyle='#35291e';g.font='bold 46px Georgia, serif'
@@ -192,7 +192,7 @@ function getSpellChartTex(){
  g.fillStyle='#1f5a2f';g.font='bold 112px Georgia, serif'
  g.fillText('M-I-L-E  Z-E-R-O',W/2,258,W-104)
  g.fillStyle='#aa241a';g.font='bold 58px Georgia, serif'
- g.fillText('NOT "ZREO" · NOT "MLIE"',W/2,366,W-104)
+ g.fillText('NOT "ZREO" · NOT "MRAK"',W/2,366,W-104)
  g.fillStyle='#34291e';g.font='bold 46px Georgia, serif'
  g.fillText('1. CHALK LETTERS FIRST',W/2,472,W-108)
  g.fillText('2. ASK WHO CAN READ',W/2,538,W-108)
@@ -296,10 +296,10 @@ export function distantMileZeroQuarry(b,s){
  b.box('rock',0xd0c4b8,-1.2,y0+4.8,-13.0,11.0,3.2,3.4)
 }
 
-// 1. Custom 14 m Stiff-Leg Pink-Granite Derrick Crane, "MILE ZREO" Obelisk, Flatcar & Quarry Bench!
+// 1. Custom 14 m Stiff-Leg Pink-Granite Derrick Crane, "MARK ZREO" Obelisk, Flatcar & Quarry Bench!
 export function mileZeroQuarryDerrick(kit,bldg,y){
  const host=new T.Group()
- host.name='Mile-Zero Quarry Derrick & Granite Bench'
+ host.name='Firstmark Quarry Derrick & Granite Bench'
  host.position.set(bldg.x,y,bldg.z)
  host.rotation.y=bldg.a||0
  kit.root.add(host)
@@ -362,7 +362,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
   addBox(stone,1.1,.52,1.1,ax+.42,1.82,az-.20,0xf4eee6,.22)
  }
 
- // --- B. ANIMATED SWINGING 12 m BOOM + SUSPENDED 4-TON "MILE ZREO" GRANITE OBELISK! ---
+ // --- B. ANIMATED SWINGING 12 m BOOM + SUSPENDED 4-TON "MARK ZREO" GRANITE OBELISK! ---
  const boomPivot=new T.Group()
  boomPivot.position.set(0,1.25,0)
  host.add(boomPivot)
@@ -386,7 +386,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  addBatch(boomPivot,bMetal,metalMat,disposables,true,true)
  addBatch(boomPivot,bBrass,brassMat,disposables,true,false)
 
- // Pendulum-swaying iron hoist chains + 4-TON DRESSED GRANITE "MILE ZREO" OBELISK!
+ // Pendulum-swaying iron hoist chains + 4-TON DRESSED GRANITE "MARK ZREO" OBELISK!
  const obeliskGrp=new T.Group()
  obeliskGrp.position.set(0,tipY-.42,tipZ-.05)
  boomPivot.add(obeliskGrp)
@@ -410,7 +410,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  const obCap=new T.ConeGeometry(.42,.52,4)
  obCap.rotateY(PI/4);obCap.translate(0,-4.04,0)
  addPart(obStone,obCap,0xf4ece4)
- // Engraved front & back "MILE ZREO" granite face plates!
+ // Engraved front & back "MARK ZREO" granite face plates!
  const faceGeo=new T.PlaneGeometry(.76,2.60)
  const fFront=new T.Mesh(faceGeo,obeliskMat);fFront.position.set(0,-5.82,.38);fFront.rotation.x=-.045
  const fBack=new T.Mesh(faceGeo,obeliskMat);fBack.position.set(0,-5.82,-.38);fBack.rotation.set(.045,PI,0)
@@ -558,7 +558,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
 // 2. Bespoke Walkable Stonecutter's Shed & Scale-House (custom:'quarry-tool-shed', open:true):
 //    - Dressed Shield granite plinth, squared-timber walls, corrugated dark-iron roof, swinging door
 //    - Stonecutter's dressing bench with half-carved chalked "M-I-L-E  Z-E-R-O" practice slab & brass square
-//    - Framed OFFICIAL QUARRY SPELLING GUIDE ("NOT ZREO! NOT MLIE! NOT 00!")
+//    - Framed OFFICIAL QUARRY SPELLING GUIDE ("NOT ZREO! NOT MRAK! NOT 00!")
 //    - Left-wall pegboard rack of 18 stone chisels, bush-hammers, iron wedges & wooden mallets
 //    - Hanging oiled brass steelyard scale, glowing tempering brazier & blasting-powder kegs!
 export function mileZeroQuarryShed(kit,bldg,y){
@@ -798,12 +798,12 @@ export function mileZeroQuarryShed(kit,bldg,y){
  })
 }
 
-// 3. Custom Mile-Zero Quarry Yard Props: Hall of Botched Milestones, Actual Mile-Zero Brass Benchmark,
+// 3. Custom Firstmark Quarry Yard Props: Hall of Botched Milestones, Actual Firstmark Brass Benchmark,
 //    Blasting Horn Post, Roadside Signboard & Pale Shield Granite Boulders!
 export function mileZeroQuarryYard(kit,pr){
  const gnd=(x,z)=>kit.ground?kit.ground(x,z):0
  const host=new T.Group()
- host.name='Mile-Zero Quarry Yard & Botched Milestones'
+ host.name='Firstmark Quarry Yard & Botched Milestones'
  host.position.set(0,0,0)
  kit.root.add(host)
 
@@ -814,9 +814,9 @@ export function mileZeroQuarryYard(kit,pr){
  const brassMat=sharedBrassMaterial()
  const stoneMat=sharedWildRock()
 
- if(!_botch1Tex)_botch1Tex=makeBotchTex('MLIE','ZERO','CRACKED IN HALF!')
- if(!_botch2Tex)_botch2Tex=makeBotchTex('MILE','00','ONE TOO MANY!')
- if(!_botch3Tex)_botch3Tex=makeBotchTex('MILE','Z...','BUDGET RAN OUT')
+ if(!_botch1Tex)_botch1Tex=makeBotchTex('MRAK','ZERO','CRACKED IN HALF!')
+ if(!_botch2Tex)_botch2Tex=makeBotchTex('MARK','00','ONE TOO MANY!')
+ if(!_botch3Tex)_botch3Tex=makeBotchTex('MARK','Z...','BUDGET RAN OUT')
  const b1Mat=new T.MeshStandardMaterial({map:_botch1Tex,roughness:.84,metalness:.02,name:'quarry-botch-1'})
  const b2Mat=new T.MeshStandardMaterial({map:_botch2Tex,roughness:.84,metalness:.02,name:'quarry-botch-2'})
  const b3Mat=new T.MeshStandardMaterial({map:_botch3Tex,roughness:.84,metalness:.02,name:'quarry-botch-3'})
@@ -839,7 +839,7 @@ export function mileZeroQuarryYard(kit,pr){
  }
 
  // --- A. THE HALL OF BOTCHED MILESTONES (x = -6.6..-2.2, z = +10.2) ---
- // 1. "MLIE ZERO" broken in two & propped awkwardly on cedar skids!
+ // 1. "MRAK ZERO" broken in two & propped awkwardly on cedar skids!
  {
   const bx=-6.4,bz=10.2,by=gnd(bx,bz)
   addBox(wood,1.65,.14,.88,bx,by-.02,bz,0x5a432d,.22)
@@ -849,7 +849,7 @@ export function mileZeroQuarryYard(kit,pr){
   const pm=new T.Mesh(pGeo,b1Mat);pm.position.set(bx+.08,by+.88,bz+.36);pm.rotation.set(0,.22,.09)
   host.add(pm);disposables.push(pGeo)
  }
- // 2. "MILE 00" leaning slightly backward in shame!
+ // 2. "MARK 00" leaning slightly backward in shame!
  {
   const bx=-4.2,bz=10.8,by=gnd(bx,bz)
   addBox(stone,.92,1.95,.76,bx,by-.08,bz,0xf1eae1,.08,-.10,0)
@@ -873,7 +873,7 @@ export function mileZeroQuarryYard(kit,pr){
   addBox(stone,1.45,.82,1.35,bx,by-.24,bz,0xf2ece3,.32)
   addCyl(brass,.22,.24,.06,bx,by+.60,bz,0xd4aa46,18) // gleaming brass Dominion Survey disk!
   addCyl(brass,.04,.04,.08,bx,by+.63,bz,0xe4be58,10) // raised center survey pip
-  // Painted wooden arrow sign right beside the rock: "ACTUAL MILE ZERO -> 40 FEET EAST"
+  // Painted wooden arrow sign right beside the rock: "ACTUAL MARK ZERO -> 40 FEET EAST"
   addBox(wood,.10,1.52,.10,bx+1.15,by-.08,bz-.35,0x5a432e)
   addBox(wood,1.62,.76,.07,bx+1.15,by+1.10,bz-.35,0x4c3826,-.28)
   const bsGeo=new T.PlaneGeometry(1.52,.66)
@@ -916,7 +916,7 @@ export function mileZeroQuarryYard(kit,pr){
  {
   const barSignMat=new T.MeshStandardMaterial({map:getBarrowSignTex(),roughness:.76,name:'quarry-barrow-sign'})
   disposables.push(barSignMat)
-  // Oak stone-barrow parked right beneath MILE ZREO at (-2.5, 7.4) overflowing with broken granite letter blocks!
+  // Oak stone-barrow parked right beneath MARK ZREO at (-2.5, 7.4) overflowing with broken granite letter blocks!
   const bx=-2.5,bz=7.4,by=gnd(bx,bz)
   addBox(wood,1.28,.48,.92,bx,by+.36,bz,0x745436,.28) // oak barrow box
   addBox(wood,.08,.08,2.35,bx-.34,by+.32,bz+.18,0x5a412a,.28) // left barrow shaft

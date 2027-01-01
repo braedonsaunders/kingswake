@@ -1,3 +1,4 @@
+import {stairTurn} from '../shared/wards.js'
 import {openLedger} from './wonders/ledger.js'
 import {divePos} from '../shared/pair.js'
 import {will} from '../shared/will.js'
@@ -376,6 +377,7 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
+  if(g.handiwork?.busy&&!danger)return g.handiwork.offer()
   if(p.doing?.track){
    const {track,k}=p.doing
    if(k==='dive'){
@@ -424,7 +426,12 @@ export async function crossing(g,view,api){
    return null
   }
   if(boarding>g.clock)return {still:true,text:boarding-g.clock>2.65?'':'Waiting for the server to confirm your position…',go:()=>{}}
-  if(q.gang)return boardingOffer('Go aboard '+g.p.ship.name)
+  if(q.gang){
+   // At the foot of a plank the auctioneer can be within arm's reach.
+   const contact=!danger&&g.people.offer(q)
+   if(contact?.who&&contact.aim>.95)return contact
+   return boardingOffer('Go aboard '+g.p.ship.name)
+  }
   const take=g.fleet.offer(q);if(take)return take
   if(q.row){
    const aboard=hulls.beside(q)
@@ -876,7 +883,21 @@ export async function crossing(g,view,api){
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&g.jobs?.guide?.(),home=seek||!pin&&!danger&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
+  const clue=!pin&&!danger&&g.jobs?.guide?.(town)
+  // The route to a distant speaker begins at the plank, then the wheel.
+  if(clue?.spot?.range>500&&!p.ship.total&&!p.ship.active&&!boatless(p)&&!p.mate){
+   const dock=g.dock(),onShip=q.aboard||q.gang
+   if(dock?.foot&&(onShip||distance(dock.foot,q)<30)){
+    clue.person=false
+    clue.target=onShip?dock.helm:dock.foot
+    clue.text=onShip?'Climb the stern steps to the wheel and cast off':'Go aboard '+p.ship.name+' at the plank'
+   }
+  }
+  if(clue&&clue.target?.name!=='Door'&&town&&!q.aboard&&!q.row&&!q.swim){
+   const turn=stairTurn(town,q,clue.target)
+   if(turn){clue.target={...turn,name:'Steps'};clue.person=false}
+  }
+  const home=seek||!pin&&!danger&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
   const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null
   const nextAct=story?.action||pinNeeds?.action||(pin&&pin.x!=null?{op:'map',x:pin.x,z:pin.z,name:pin.name||(pin.kind?plans[pin.kind]?.name:'Marked spot'),buildId:pin.kind?pin.id:undefined,label:'Show on map'}:null)
   g.nextAction=nextAct
@@ -973,7 +994,7 @@ export async function crossing(g,view,api){
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
-  if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
+  if(!prompt&&!danger&&!boating&&!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   // At this distance the ordinary prompt covers the dancer's mouth.

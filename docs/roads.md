@@ -136,3 +136,26 @@ For an early view of frame pacing, each launch also sampled 120 frames starting 
 | New surfaces and parallel chart load | 15.6 | 24.7 | 166.7 | 712.9 |
 
 The early 95th percentile remains 4.2 ms above the old network. These short samples cover the first few seconds of play. The earlier 450-frame comparison starts later and covers a longer interval. Neither test measures frame pacing at the 4K gallery resolution.
+
+### What took the first long frames
+
+At the Still Water view above, the nine road profiles had all arrived before play. No sign or bridge was within drawing distance. The combined verge, bridge and sign update took at most 0.1 ms in the two traces on `7e0e49eca`. The road texture stayed centred. Main-thread samples inside the long draws showed compressed texture copies during shadow and colour passes. The two slowest frames in the sampling windows took 42.8 and 39.0 ms, including 28.9 and 25.1 ms respectively in composition. Sharing a deadline between terrain and distant trees left the same upload spikes, so that experiment was discarded.
+
+The old foliage upload jobs changed which pixels the materials referenced. The actual transfers waited until the draw needed all five large sheets together. [Foliage loading](../src/foliage.js) now submits the full texture inside the existing heavy upload job. Each gets a separate frame in play. The herbs, garden, tree portraits and two crown maps take a median 83.6 ms from the first upload callback to the last, up from 5.2 ms. The smaller pictures stay in use until the replacements arrive.
+
+Five pairs ran in the exclusive queue, alternating `7e0e49eca` and `0a50d4e97` with fresh browsers. Each used the same High setting and 1280 × 720 view. The comparison recorded texture update times without the CPU profiler. Each row shows the 95th percentile of the first 120 frames starting 2.5 seconds after the harness returned, then the next 120. The previous 20.5 ms measurement predates other changes to the game.
+
+| Pair | Early ms, before → after | Following ms | Early frames over 25 ms |
+| --- | ---: | ---: | ---: |
+| 1 | 31.0 → 29.0 | 17.8 → 17.4 | 12 → 11 |
+| 2 | 31.3 → 26.9 | 18.6 → 18.2 | 15 → 12 |
+| 3 | 32.6 → 28.9 | 18.3 → 18.4 | 12 → 10 |
+| 4 | 24.3 → 21.9 | 18.6 → 21.2 | 4 → 4 |
+| 5 | 24.6 → 24.7 | 18.4 → 19.2 | 6 → 5 |
+| Median | 31.0 → 26.9 | 18.4 → 18.4 | 12 → 10 |
+
+Mean startup was 6.90 → 6.92 s. Median live JS heap was 181.7 → 181.5 MB and backing storage was 741.9 MB in both versions. The first 600 frames across the five runs had 49 → 42 intervals above 25 ms. The following 600 had one in each version.
+
+A separate trace in the exclusive queue timed the game callback and individual jobs without CPU sampling. On the patch, all five foliage uploads used distinct frames. In 12 of the 13 early intervals over 25 ms, the callback itself took 9.3–10.8 ms. The longest interval was 41.9 ms, with 32.1 ms before callback entry and 9.7 ms inside it. The other long interval included 17.1 ms in composition. The coast and way mark updates each peaked at 0.1 ms. The cause of the gaps before callback entry remains open.
+
+Across the first and second 120-frame windows, that single trace saw 10 then 0 intervals over 25 ms on `7e0e49eca`, 13 then 1 with the patch, and 4 then 11 on `07cbae5b4`. The gaps also occur with the old road network. Their timing varies across launches. The [browser harness](../tests/harness.mjs) drives animation callbacks from a 16 ms timer in these runs, so these are callback intervals rather than measurements of display refresh.

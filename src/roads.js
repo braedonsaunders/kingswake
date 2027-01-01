@@ -4,7 +4,7 @@ import {texture,uniform,vec2,vec4,smoothstep} from 'three/tsl'
 // the ground about one's feet, two texels to the metre: how much of it is road,
 // and distance from the middle, with the sign marking the road surface. The upper half is everything out to a kilometre.
 import * as T from 'three'
-import {spans} from '../shared/roads.js'
+import {spans,roadLines} from '../shared/roads.js'
 import {trodden} from '../shared/sites.js'
 const {abs,min,max,floor,sqrt}=Math
 const NEAR=256,FAR=2560
@@ -45,7 +45,17 @@ export function roadMap(){
   x=Math.round(x);z=Math.round(z);centre.x=x;centre.y=z
   let dirty=false,drewNear=false
   const clearNear=()=>{if(!nearEmpty){words.fill(blank,0,n*n);dirty=true}}
-  for(const s of spans(x,z,NEAR/2))if(!s.bridge){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,min(2.18,s.r*1.15),s.r>3?2:s.r>2.4?1:s.r>1.6?-1:s.r>1.3?-2:0)}
+  for(const s of spans(x,z,NEAR/2))if(!s.bridge){
+   if(!drewNear){clearNear();drewNear=true}
+   stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,min(2.18,s.r*1.15),s.r>3?2:s.r>2.4?1:s.r>1.6?-1:s.r>1.3?-2:0)
+   // The first landing outside the city stair is still stone. Let the
+   // split flags thin into dirt before the footpath reaches its fork.
+   const line=roadLines[s.road]
+   if(s.i===0&&line[0]==='crown'&&line[1]==='gate'){
+    const t=min(1,6/s.long)
+    stroke(0,NEAR,x,z,s.u,s.v,s.dx*t,s.dz*t,1.77,1.44,2)
+   }
+  }
   // Only long village streets carry a wheel track. The same soft
   // shoulder follows all the short walks to the steps and gates.
   for(const [u,v,dx,dz,r] of trodden(x,z,NEAR/2)){if(!drewNear){clearNear();drewNear=true}stroke(0,NEAR,x,z,u,v,dx,dz,r,min(2.65,r*1.48),r>=2.8&&dx*dx+dz*dz>=324?-1:0)}

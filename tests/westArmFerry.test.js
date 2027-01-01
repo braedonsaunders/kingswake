@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 import {placeById} from '../shared/settle/index.js'
+import {planPlace,seatSite} from '../shared/settle/kit.js'
 import {siteFloor,rideFloatingSite} from '../shared/sites.js'
 import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,FERRY_Z,FERRY_DECK_Y,FERRY_WEST_SHORE_X,FERRY_WEST_LIP_X,FERRY_EAST_LIP_X,FERRY_EAST_SHORE_X,FERRY_X_WEST,FERRY_X_EAST,FERRY_LEG_SECS,FERRY_PAUSE_SECS,westArmFerryPose,westArmScowFloor,westArmSlipwayFloor,syncWestArmFerryRide,reconnectOnWestArmFerry,westArmFerryStatus} from '../shared/westArmFerry.js'
 
@@ -26,6 +27,22 @@ test('West Arm Ferry hamlet is ON by default, voiced, dry on both banks, and em-
   const src=fs.readFileSync(file,'utf8')
   assert.equal(src.includes('\u2014'),false,`${file} must not contain em dashes`)
  }
+})
+
+test('The ferry finds sit on the crib, the indoor shelf and the tea table even on a slope',()=>{
+ const site=planPlace(placeById.get(FERRY_ID))
+ seatSite(site,(x,z)=>1.2+.07*(z-site.z)-.15*(x-site.x))
+ const mark=id=>site.marks.find(m=>m.id==='find.'+id)
+ const rag=mark('winch-grease'),jar=mark('toll-jar'),basket=mark('tea-basket')
+ const table=site.settle.props.find(p=>p.id==='tea-table')
+ const house=site.settle.buildings.find(b=>b.id==='toll-office')
+ assert.equal(rag.y+site.y,westArmSlipwayFloor(site.x+rag.x,site.z+rag.z))
+ assert.equal(basket.y,site._ground(table.x,table.z)+.8)
+ assert.equal(jar.y,house._y+.08+.79)
+ // The bowl occupies the centre of the board in the house.
+ const dx=jar.x-house.x,dz=jar.z-house.z
+ assert.ok(Math.abs(dx*Math.cos(house.a)-dz*Math.sin(house.a)-2.69)<.1)
+ assert.ok(Math.abs(dx*Math.sin(house.a)+dz*Math.cos(house.a)-.96)<.1)
 })
 
 test('Working cable ferry carries a player dry across the 76.4 m West Arm narrows and back',()=>{

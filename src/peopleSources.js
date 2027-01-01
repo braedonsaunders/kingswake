@@ -32,6 +32,8 @@ export function peopleSources(g,register,registry){
    const w=b.who
    if(!w||w.who?.populationKey!=null&&!w.q||b.still||w.down||w.fear>.3||w.q?.kind==='champ')continue
    const p=person(w),a=w.q
+   p.people=a?.look?.people||w.profile?.people
+   p.sex=w.profile?.sex;p.age=w.profile?.age
    p.at=g.population?.live.get(w.key)||b;p.place=t?.port?.id;p.kind=a?.as||w.as;p.seed=w.voice??p.seed
    p.doing=a?.clip||w.act;p.scene=a?.scene
    p.role=a?.kind==='walk'?a.job:a?.kind==='angler'?'angler':w.kind==='guard'?'guard':''
@@ -99,6 +101,8 @@ export function peopleSources(g,register,registry){
  }
  function describe(p,o,clip){
   const w=p.who,t=w.talk||o.talk,raw=o.person,c=p.population?.cast
+  p.people=o.people||raw?.people||raw?.race||o.look?.people
+  p.sex=raw?.sex||o.sex;p.age=raw?.age??o.age;p.generated=raw?.generated
   p.kind=t?.kind||o.as||w.kind;p.name=o.name||raw?.name||t?.name
   if(child(o)&&!['lad','lass','cub'].includes(p.kind))p.kind='lad'
   p.seed=t?.seed??o.seed??w.voice??p.seed??0;p.voice=typeof o.voice==='string'?o.voice:t?.voice;p.place=t?.place||c?.site?.id||c?.id

@@ -231,7 +231,12 @@ export function mapTools(chart){
  // Put the fixed camp pins down before choosing which side of each
  // harbour to write on. Camp names take the remaining gaps.
  function campPins(game,view,width,height,sx,sz,rects){
-  const pins=[],story=new Set(Object.keys(game.p?.jobs?.open||{}).map(id=>readJob(id,game.p.jobs)?.step?.site))
+  const pins=[],story=new Set()
+  for(const id of Object.keys(game.p?.jobs?.open||{})){
+   const step=readJob(id,game.p.jobs)?.step
+   const key=step?.site||step?.who||step?.to
+   if(typeof key==='string'&&key.includes('.'))story.add(key)
+  }
   for(const t of allCamps){
    const s=game.w.province?.encounters?.[t.id]
    if(s?.retired)continue
@@ -764,7 +769,7 @@ export function mapTools(chart){
     c.fillStyle=col
     c.textAlign='center'
     c.font='bold '+Math.round(r*1.45)+'px Georgia'
-    c.fillText(({gun:'G',general:'+',cloth:'C',hardware:'H'})[v.kind],x,y+.46*r)
+    c.fillText(({gun:'G',general:'+',cloth:'C',hardware:'H',baker:'B',chandler:'⚓',healer:'✚',charts:'M',jeweller:'◆',stable:'S',market:'F',fletcher:'➶',tanner:'T'})[v.kind],x,y+.46*r)
    }else if(v.kind==='inn'){
     c.rect(x-r*.46,y-r*.4,r*.68,r*.92);c.moveTo(x+r*.22,y-r*.18);c.bezierCurveTo(x+r*.68,y-r*.2,x+r*.68,y+r*.32,x+r*.22,y+r*.3);c.moveTo(x-r*.2,y-r*.12);c.lineTo(x-r*.2,y+r*.28)
    }else if(v.owner||v.kind==='wagon'){
