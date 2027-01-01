@@ -37,18 +37,19 @@ export function boathouses(b,p,l,s,U,bed,crib,hull,post,lantern){
     const len=k%2?7.4:5,a=m.at(0,0,0,k*PI/2).at(0,0,k%2?2.5:3.7)
     logs(a,len,h,124*i+k,k?0:3.12,i%2,k)
    }
+   const stain=[0x926d4e,0x72523a,0x9a805e,0x824333,0x675343][i]
    front.panel('plain',0x140e0a,0,.01,.019,3.2,2.71)
    front.box('oak',heart,0,2.61,.14,3.83,.27,.33)
    for(const f of sides){
     front.box('oak',heart,f*1.68,.02,.12,.24,2.64,.29)
     const a=front.at(1.55*f,.02,.17,i===2?f*1.96:0)
-    for(let j=0;j<7;j++)a.box('oak',j%2?weathered:0x926d4e,-f*(j+.5)*.22,0,0,.213,2.56,.09)
+    for(let j=0;j<7;j++)a.box('oak',j%2?weathered:stain,-f*(j+.5)*.22,0,0,.213,2.56,.09)
     for(const y of [.29,2.17]){
      a.box('oak',heart,-f*.77,y,0,1.54,.155,.141)
      a.box('plain',iron,-f*.39,y+.04,0,.78,.08,.155)
     }
     a.beam('oak',heart,[-f*.08,.41,0],[-f*1.43,2.19,0],.13,.144)
-    if(i%2===0)oar(front,[-f*1.24,h+.19,.22],[f*1.24,h+1.21,.27],{flat:[0,0,1],r:.036,wide:.11})
+    if(i===0||i===2)oar(front,[-f*1.24,h+.19,.22],[f*1.24,h+1.21,.27],{flat:[0,0,1],r:.036,wide:.11})
     if(i===2)m.box('oak',heart,f*.42,.01,4.9,.12,.16,3.4)
    }
    if(i===2)hull(m,0,.4,4.2,PI,skiff(0x794432))
@@ -59,6 +60,15 @@ export function boathouses(b,p,l,s,U,bed,crib,hull,post,lantern){
    front.put(i%2?'trap':'fishbasket',2,0,.53,i,.92)
    front.put(i%2?'coil':'bucket',-1.99,0,.47,1+i,.88)
    if(i===1)net(front.at(-.32,0,.56,.07))
+   if(i===4){
+    for(const f of sides)front.box('oak',heart,f*1.71,2.47,.39,.13,.12,.85)
+    front.cord(hang([-1.71,2.56,.74],[1.71,2.56,.74],.17,10),.022)
+    for(let j=-4;j<=4;j++){
+     const x=j*.342,y=2.56-.17*(1-j*j/25)
+     front.cord([[x,y,.74],[x,y-.12,.74]],.009)
+     front.put(j%3?'herring':'trout',x,y-(j%3?.26:.36),.74,sin(j)*.64,1,null,0,-PI/2)
+    }
+   }
   }
  }
  const y=low,e=p.end

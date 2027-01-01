@@ -1,7 +1,7 @@
 import {sides,oak,soot,iron} from '../portsMason.js'
 import {streetRandom} from '../../shared/streets.js'
 
-const {PI,min,floor,ceil,round}=Math
+const {PI,sin,cos,min,floor,ceil,round}=Math
 export const heart=0x503628,weathered=0x715342
 const timber=[0x916a4d,0x856048,0x936e50,0x785642,0x815a3b]
 
@@ -24,9 +24,16 @@ export function logs(b,w,h,seed,gap,roundwood,side,lintel=2.63){
   }else run(-L,L)
   if((j+side)%2)for(const f of sides){
    const m=b.at(f*L,y,0,f*PI/2)
-   m.panel('oak',j%3?0xa77b54:0xbf9365,0,.02,0,r*1.96,dy-.035,.54)
+   const end=j%3?0xa77b54:0xbf9365
+   if(roundwood){
+    for(let i=0;i<8;i++){
+     const a=i*PI/4,c=(i+1)*PI/4
+     m.face('oak',end,[0,dy*.5,0],[r*cos(a),dy*(.5+.49*sin(a)),0],[r*cos(c),dy*(.5+.49*sin(c)),0],null,.71)
+    }
+   }else m.panel('oak',end,0,.02,0,r*1.96,dy-.035,.54)
    const a=f*L,c=f*w/2
-   b.face('oak',heart,[c,y,-r],[a,y,-r],[a,y+dy,-r],[c,y+dy,-r])
+   const A=f>0?a:c,B=f>0?c:a
+   b.face('oak',heart,[A,y,-r],[B,y,-r],[B,y+dy,-r],[A,y+dy,-r])
    b.face('oak',weathered,[a,y+dy,f*r],[a,y+dy,-f*r],[c,y+dy,-f*r],[c,y+dy,f*r])
   }
  }
@@ -39,7 +46,7 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
  const sag=open?0:min(.32,d*.031),off=(rng()-.5)*.21
  const top=(u,t)=>rise*t-sag*(1-u*u)*(.35+.65*t)+off*u
  const point=(f,u,t,v=0)=>[f*x*(1-t)+lean*t,top(u,t)+v,u*z]
- const cx=lean+(seed%2?1:-1)*x*.29,cz=d*(rng()-.5)*.63
+ const vent=stack&&thatch&&seed%3!==0,cx=lean+(seed%2?1:-1)*x*.29,cz=d*(rng()-.5)*.63
  if(!stage&&stack)b.flue=[cx,cz]
  for(const f of sides){
   const m=b.at(0,0,f*d/2,f<0?PI:0),r=rise+off*f
@@ -91,6 +98,22 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
     const u=(2*i/n-1)*.92
     b.beam('oak',weathered,point(f,u,0,-drop-.08),point(f,u,.17,-drop-.22-rise*.17),.124,.16)
    }
+   // The bottom few courses weather unevenly. The dark edge belongs
+   // to the row above, whose split ends stand off the one below.
+   if(!thatch){
+    const rows=ceil(rise/.38)
+    for(let j=0;j<rows;j++)for(let i=0;i<4;i++){
+     const t=j/rows,u=f*(1-i*.5),v=u-.5*f
+     const p=(a,y)=>point(f,a,t+y,.031+.014*sin(a*13+j*8))
+     b.face('oak',j%4?weathered:0x81715a,p(u,0),p(v,0),p(v,.16/rows),p(u,.16/rows),.4)
+    }
+   }else{
+    for(let j=0;j<32;j++){
+     const u=f*(1-2*j/32),v=u-f*.061,t=.09+rng()*.14
+     const c=j%4?0x746a47:0x887855
+     b.face('oak',c,point(f,u,0,.014),point(f,v,0,.014),point(f,v,t*.63,.018),point(f,u,t,.017),.56)
+    }
+   }
    // Poles pinned through the ridge hold the bundles against a crosswind.
    if(thatch)for(let i=0;i<5;i++){
     const u=(i-2)*.42
@@ -100,6 +123,18 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
  }
  delete b.flue
  if(!stack)return
+ if(vent){
+  // A gap in the ridge, with an upturned trough to keep out the rain.
+  const vent=b.at(lean,top(cz/z,1),cz)
+  if(!stage){
+   vent.box('plain',0x211814,0,-.42,0,.67,.76,1.12)
+   for(const f of sides)vent.beam('oak',weathered,[0,.61,0],[f*.53,.28,0],.14,1.46)
+   if(smoke)vent.effect('smoke',0,.57,0,.63)
+  }else if(stage===1){
+   for(const f of sides)for(const s of sides)vent.box('oak',heart,f*.33,-.51,s*.55,.093,1,.1)
+  }
+  return
+ }
  const y=top(cz/z,.72)+1.14
  if(!stage){
   b.box('granite',0x978c78,cx,y-2.32,cz,.83,2.37,.87)
@@ -119,9 +154,12 @@ export function opening(b,w,h,lit,rich,shut,shade,stage,close){
   b.panel('plain',0x211813,0,-.07,0,w+.19,h+.17)
   if(!shut){
    if(rich)b.panel(lit?'lit':'pane',lit?0xbb995b:0x514639,0,0,.009,w,h,.45)
-   else if(lit)b.panel('fire',0x512d17,0,.08,.009,w*.89,h-.16,.17)
+   else if(lit)b.panel('fire',0x402618,0,.08,.009,w*.89,h-.16,.17)
    b.panel('oak',heart,0,0,.027,.084,h)
-   if(!rich)for(const f of sides)b.panel('oak',weathered,f*w*.29,0,.027,.042,h)
+   if(!rich){
+    for(const f of sides)for(const v of [0,.5])b.face('oak',weathered,[f*w*.23-.021,v*h,.029],[f*w*.23+.021,v*h,.029],[f*w*.43+.021,(v+.5)*h,.029],[f*w*.43-.021,(v+.5)*h,.029])
+    b.panel('oak',weathered,0,h*.5-.026,.029,w,.052)
+   }
   }
   for(const f of sides)b.panel('oak',weathered,f*(w+.103)/2,-.04,.056,.113,h+.1)
   b.box('oak',weathered,0,-.14,.026,w+.46,.14,.33)
@@ -131,7 +169,7 @@ export function opening(b,w,h,lit,rich,shut,shade,stage,close){
   b.box('oak',heart,0,h,.057,w+.37,.15,.25)
   for(const f of sides){
    b.box('oak',weathered,f*(w+.109)/2,-.04,.049,.112,h+.1,.21)
-   const m=b.at(f*(w*.5+(shut?0:.149)),0,.116,shut?0:-f*(PI-.53))
+   const m=b.at(f*(w*.5+(shut?0:.149)),0,.116,shut?0:f*(PI-.65))
    const W=w*.5
    for(let i=0;i<3;i++)m.box('oak',shade,-f*(i+.5)*W/3,0,0,W/3-.009,h,.058)
    for(const y of [.17,h-.19])m.box('plain',iron,-f*W*.39,y,0,W*.87,.062,.086)

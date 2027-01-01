@@ -60,7 +60,7 @@ function hoard(b,w,h,stage,lit){
    }
    if(lit){
     b.panel('plain',0x211610,u,1.32,-.21,step,h-1.44)
-    if(i%3===1)b.panel('fire',0x995023,u,1.36,-.2,step-.31,h-1.57,.36)
+    if(i%3===1)b.panel('fire',0x653319,u,1.36,-.2,step-.31,h-1.57,.36)
    }
    for(const f of sides)b.beam('oak',oak,[u+f*step*.49,h-.84,0],[u+f*step*.18,h-.19,0],.136)
   }
@@ -91,8 +91,16 @@ export function gate(b,p,l,stage){
     b.box('stone',granite,f*(w/2-.19),j*.44,0,.45,.421,3.54)
    }
    b.box('stone',cut,f*(r+.32),2.57,0,.79,.22,3.83)
-   if(!castle)stakes(b.at(f*(w/2-.28),0,.12,PI/2*f),3.26,t-1.16,seed+f)
+   if(!castle){
+    stakes(b.at(f*(w/2-.15),0,.12,PI/2*f),3.26,t-1.16,seed+f)
+    stakes(b.at(f*(w/2-.28),0,1.77),.67,t-1.16,seed+f)
+   }
   }
+  for(const f of sides){
+   b.box('oak',heart,f*2.43,t+1.26,2.71,.13,.14,.94)
+   candle(b,f*2.43,t+1.26,3.08,2.51)
+  }
+  banner(b,0,t+1.44,2.87,1.54,1.56,l.dye,l.port.id)
   if(castle)flag(b,0,t+h+2.43,0,5.8,3.39,l.dye)
  }else{
   // The lowered ends of the teeth show below the raised portcullis.
@@ -138,6 +146,7 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
   b.facets('granite',l.rock,0,foot,0,r*1.14,1.19-foot,r*1.06,12)
   b.box(timber?'oak':'granite',timber?weathered:l.rock,0,.74,0,a*2,y-.76,2*a,.52)
   b.box('oak',heart,0,y-.21,0,2*R,.33,2*R)
+  if(keep)b.box('granite',l.rock,0,y,0,a*2,2.88,a*2)
   cap(b.at(0,h,0),keep?a:R+.56,H,l.roof)
   if(keep||high)flag(b,0,h+H-.21,0,4.97,2.96,l.dye)
  }
@@ -197,6 +206,7 @@ function greatWindow(b,r,h,rich){
   }
   b.face('lit',0xc58449,[x,y,.032],[x-step*.4,y-.45,.032],[x+step*.4,y-.45,.032])
   if(i)b.box(material,rim,x-step/2,0,.14,.129,y-.11,.19)
+  if(rich)for(const f of sides)b.beam('stone',rim,[x,y+.06,.112],[x+f*.28,y+.38,.112],.081)
  }
  for(const f of sides)b.box(material,rim,f*(r+.13),0,.03,.31,h,.39)
  b.box(material,rim,0,-.17,.06,r*2+.94,.24,.61)
