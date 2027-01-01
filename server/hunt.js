@@ -124,6 +124,10 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(e.hp<=0||w.taken[e.id]>now)return
  e.flash=now+.26;e.hp=max(0,e.hp-n);wounded(e,p.id)
  if(e.hp&&!s.warn)e.hurt=now+lame
+ if(dens[e.den]?.mark){
+  e.angry=now+45;e.enemy=p.id
+  if(!e.hp)for(const id of hitBy(e))game.msg('The little ones are trying to stand the tree back up.','fall',id)
+ }
  if(!e.hp){
   calm(e);e.fell=now
   if(e.testing)return
@@ -141,7 +145,10 @@ export function hitAnimal(game,e,p,n,knife=false){
  }
  if(e.den){
   if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry}
-  if(e.hp&&!e.target){e.target=p.id;e.next=now+.5}
+  if(e.hp&&!e.target&&e.kind!=='entling'){
+   if(dens[e.den].wood)e.next=now+.5
+   else{e.target=p.id;e.next=now+.5}
+  }
   return
  }
  for(const o of Object.values(game.hunt.animals)){
@@ -486,13 +493,13 @@ export function tickHunt(game,players,refs){
  }
  // The route, rest and bearing of an undisturbed animal are already
  // known on every client. Send only exceptions until it rejoins the route.
- const unwatched=players.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
+ const unwatched=players.filter(p=>!(p.guards?.beasts>0)&&!awake(game.world.active.get(p.id),'beastward',w.time))
  const unwarded=unwatched.length===players.length?walkers:unwatched.filter(p=>living(p)&&!(p.safe>w.time))
  const pack=Object.values(hunt.animals)
  for(const e of pack){
   const home=dens[e.den]
   const eyes=home?.water?unwatched.filter(p=>p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
-   home?.gift||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
+   home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
   if(hunt.animals[e.id]&&(e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e

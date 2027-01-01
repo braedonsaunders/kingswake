@@ -16,9 +16,14 @@ export function approachDens(q){
  }
 }
 export function callWood(g,a,e,q){
- if(a.body.bones?.arm1&&Math.hypot(e.x-q.x,e.z-q.z)<42){
+ if(a.body.bones?.arm1&&e.kind!=='entling'&&Math.hypot(e.x-q.x,e.z-q.z)<42){
   if(e.speed&&g.clock>(a.tread||0)){
-   a.tread=g.clock+1.19*e.scale/e.speed
+   const tree=dens[e.den]?.mark
+   a.tread=g.clock+(tree?2.57:1.19)*e.scale/e.speed
+   if(tree){
+    g.sound.emit('fall',{at:e,rate:.48,v:.63,delay:.12})
+    g.shake?.(.17*max(0,1-Math.hypot(e.x-q.x,e.z-q.z)/30))
+   }
    g.sound.emit('stomp',{at:e,rate:.65,v:1.4})
    if(e.kind==='quarrywarden')g.sound.emit('block',{at:e,rate:.6,v:.46,delay:.18})
   }
@@ -274,3 +279,17 @@ export function quarryFace(root,chart,palette){
  }
 }
 const smoothFall=t=>max(0,min(1,t))**2
+
+export function lichen(n,palette){
+ const m=new Mason()
+ for(const y of [1.36,1.62]){
+  const path=Array.from({length:25},(_,j)=>{
+   const a=j*PI/12,r=n.radius+.048+.015*sin(3*a)
+   return [r*cos(a),y+.039*sin(3*a)+.018*cos(7*a),r*sin(a)]
+  })
+  m.tube('moss',0xffca56,path,t=>.057+.021*sin(87*t),6)
+ }
+ const group=m.finish(palette)
+ group.position.set(n.x,n.y,n.z)
+ return group
+}

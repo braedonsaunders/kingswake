@@ -1,3 +1,4 @@
+import {groves} from '../shared/greatBeasts.js'
 import {sawFight} from './blade.js'
 import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
@@ -531,6 +532,9 @@ function workShore(world,p,a,notify){
  v.felled[n.id]=time+(tree&&clearedAt(v,p,n)?forever:600)
  delete v.damage[n.id]
  if(tree){
+  for(const e of Object.values(v.tracks||{}))if(groves[e.den]?.mark===n.id){
+   e.angry=time+60;e.enemy=p.id
+  }
   const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
   const x=n.x+2.35*dx,z=n.z+2.35*dz
   v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,...extraWood(n)}

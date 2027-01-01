@@ -2,7 +2,7 @@ import {fogAt} from '../shared/fog.js'
 import {bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
 import {putFighter} from './jobs.js'
-import {reward} from './goods.js'
+import {reward,pay} from './goods.js'
 import {timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
@@ -20,7 +20,7 @@ function wake(game,den,i){
  const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:a.scale||1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
- if(a.wood){e.yaw=Math.PI/2;e.sit=true}
+ if(a.wood){e.yaw=Math.PI/2;e.sit=!a.mark&&kind!=='entling'}
  if(a===cut&&!game.w.denWounds?.[id])game.w.quarry={blocks:[]}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
@@ -193,6 +193,21 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
   if(e.tow){delete e.tow;e.next=now+5}
  }
+ if(e.kind==='entling')return curious(game,e,players,home,stride)
+ if(home.mark){
+  const flame=game.w.fields?.find(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(f,home)<home.r)
+  if(flame&&players.some(o=>o.id===flame.by)){e.angry=now+36;e.enemy=flame.by}
+  if(!(e.angry>now)){
+   calm(e)
+   const visitor=focus(e,players,home)
+   if(visitor&&distance(visitor,e)<8){e.yaw=heading(e,visitor);return}
+   const a=now*.041+home.x
+   const spot={x:home.x+8*sin(a),z:home.z+8*cos(a)}
+   if(distance(spot,e)>1.2)stride(game,e,heading(e,spot),.069)
+   return
+  }
+  players=players.filter(o=>o.id===e.enemy||hitBy(e).includes(o.id))
+ }
  const sleeping=e.kind==='barkback'&&!isNight(now)
  const p=sleeping?null:e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
  if(e.index&&(!chief?.hp||e.flee>now)){
@@ -264,6 +279,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  // four metres makes every exchange another leap against a standing guard.
  const far=bull?3:home.pack&&e.move==='bound'?6:2.58
  let move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3]
+ if(home.mark)move=e.beat%2?'uproot':'bough'
  if(home===cut){
   const q=game.w.quarry
   const collapse=!q.fell&&(e.stage||q.blocks.length>=2)
@@ -315,4 +331,32 @@ function moveStone(game,e,p,players,refs,finish){
  game.world.emit({type:'shoreHit',sound:'stomp',at:{...at,y:t.height(at.x,at.z)}})
  delete e.aim
  finish(game,e,hit)
+}
+
+// First look, then a dash to the pocket. Settle both sides at the same
+// instant, even if the player goes home while the thief runs for cover.
+function curious(game,e,players,home,stride){
+ const now=game.w.time,p=focus(e,players,home)
+ e.target=0
+ if(!p||distance(e,home)>home.r){
+  if(distance(e,home)>2)stride(game,e,heading(e,home),.26)
+  return
+ }
+ const a=heading(e,p),d=distance(e,p)
+ if(e.flee>now||e.flash>now)return stride(game,e,a+Math.PI,.4)
+ if(e.next>now){e.yaw=a;return}
+ if(d>1.55){
+  if(d>14)return
+  return stride(game,e,a+sin(now*2+home.twig*2)*.55,min(.39,d*.097))
+ }
+ e.yaw=a
+ const o=game.world.active.get(p.id)
+ if(!o||game.world.still.has(o.id)||o.pocketsAt>now)return
+ const take=['berries','peg','grain'].find(k=>o.goods[k]>1)
+ const give=['resin','bark','heartwood'][home.twig]
+ if(take)pay(o,{[take]:1})
+ reward(game.world,o,{[give]:1})
+ o.pocketsAt=now+85
+ game.msg((take?'One '+({berries:'berry',peg:'pin',grain:'grain'})[take]+' gone. ':'')+'An entling left '+({resin:'amber resin',bark:'tough bark',heartwood:'living heartwood'})[give]+'.','chitter',p.id)
+ e.flee=now+2.3;e.next=now+6
 }

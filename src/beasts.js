@@ -286,7 +286,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
   return {group,mesh,bones,kind,way,rest:base,
    dispose(){mesh.skeleton.dispose()},
    update(t,dt,speed=0,want={},d=0){
-    mesh.geometry=p.levels[d<23*scale?0:d<65*scale?1:2]
+    mesh.geometry=p.levels[d<min(40,high[1]*5)*scale?0:d<min(112,high[1]*15)*scale?1:2]
     mesh.visible=p.ready
     pose(t,dt,speed,want)
    }}

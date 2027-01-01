@@ -3,13 +3,14 @@
 const {sin,cos,min,max,PI}=Math
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function upright(b,base,scale,seed){
+ const tree=!b.chain,unit=tree?base.y/1.51:1
  let phase=seed,sit,pace=0
  return (t,dt,speed,w)=>{
   const {wind=0,swing=0,move,fall=0}=w
   sit??=+!!w.sit
   sit+=(+!!w.sit-sit)*(1-Math.exp(-dt*3.1))
   pace+=(min(1,speed/scale)-pace)*(1-Math.exp(-dt*6))
-  phase+=dt*speed*PI/(1.19*scale)
+  phase+=dt*speed*PI/(1.19*scale*unit)
   const stride=sin(phase)*pace,breath=sin(t*1.34+seed)
   const prepare=smooth(wind*1.34)*(1-smooth((wind-.81)/.19))
   const hit=smooth((wind-.82)/.18)+smooth(swing)
@@ -19,7 +20,7 @@ export function upright(b,base,scale,seed){
   const lean=move==='rockfall'?smooth(wind*1.45)+smooth(swing):0
   const back=sweep?prepare:0,lash=sweep?hit:0
   b.hips.position.copy(base)
-  b.hips.position.y-=sit*.94+pace*.116*stride**2+.115*hit+.88*fall
+  b.hips.position.y-=unit*(sit*.94+pace*.116*stride**2+.115*hit+.88*fall)
   b.hips.rotation.set(0,.125*stride,.052*stride)
   b.chest.rotation.set(-.56*sit+.016*breath-.21*hit+.17*prepare-.41*lean-.71*fall,
    -.23*stride+back*.95-lash*1.24+pull*1.48,.09*stride-.19*lean)
@@ -35,6 +36,12 @@ export function upright(b,base,scale,seed){
     active?-.62*back+.53*lash:0,s*(.22*prepare+.23*sit+(active?.98*back+.47*lash:0)))
    fore.rotation.x=.19*sit+.28*prepare+.16*hit+(active?.45*release:0)
    b['hand'+s].rotation.x=-.18*prepare
+  }
+  if(tree){
+   b.head.rotation.x-=.145+.11*sin(t*.61+seed)
+   b.chest.rotation.z+=.028*breath
+   if(unit<1)b.hips.position.y+=unit*pace*.42*Math.abs(sin(phase))
+   return
   }
   b.chain.rotation.x=-b.arm1.rotation.x-b.fore1.rotation.x+.25*pace*cos(phase-.5)+.32*hit
   b.chain.rotation.z=-b.arm1.rotation.z+.09*breath
