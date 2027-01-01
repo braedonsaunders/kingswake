@@ -12,19 +12,24 @@ function part(events){
  }
 }
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
-const challenge=part(['hail','call','beaten','away'])
+const challenge=part(['hail','call','beaten','away','fire','last','stand'])
 export const skipper={
  wick:challenge('Ada Wick','Wick’s Lantern',
   '[a warning across the water] Those little coats are paid for. You can tell the customs man I said so.',
   '[urgent, to her stern hand] Get that bell rope in! They can hear us turning!',
   '[quietly, conceding] Take the boat. Put the coats ashore. Winter won’t wait.',
-  '[a fading laugh] Mind the light. It goes wherever the wind takes it.'),
- bell:part(['hail','call','beaten','away','key'])('Lockjaw Bell','The Tongs',
+  '[a fading laugh] Mind the light. It goes wherever the wind takes it.',
+  '[to the boy on the yard] Cut them loose, Ned! Let them follow a light that bites.',
+  '[calling into the dark] Both bows to the stern. Mind the boxes. There’s a child waiting for every one.',
+  '[very near, sword drawn] Come across, then. Wipe your boots.'),
+ bell:part(['hail','call','beaten','away','key','last','stand'])('Lockjaw Bell','The Tongs',
   '[calling to two crews] Two mouths. One key. Keep it high, Pincer!',
   '[angry shout] Who let that yard down? Anvil, haul the net!',
   '[shaken, to the turnkey] Bolt the hatches! What do you mean, from the other side?',
   '[calling after a fleeing crew] Plenty of time. I get paid by the night.',
-  '[voice cracking] A spare lock! Get me a spare lock before they reach the hatch!'),
+  '[voice cracking] A spare lock! Get me a spare lock before they reach the hatch!',
+  '[furious, to the two helmsmen] They’ve got the doors open! Crush them between you!',
+  '[suddenly calm] Hear that banging? That’s my old crew. They’d like a word with me.'),
 
  needle:captain('Silke Redhand','The Needle',
   '[calling sweetly] Hold your purse out by the string. Saves a finger!',

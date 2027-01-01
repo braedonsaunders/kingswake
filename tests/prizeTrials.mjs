@@ -1,27 +1,78 @@
-// A helm order cannot arrive in the same tick as the signal that prompted it.
+// Same delayed orders as the Cutwardens. Observe a 10 Hz update, wait
+// 250 ms, then send what the helmsman decided two ticks and a half ago.
+import {setTimeout as wait} from 'node:timers/promises'
 import {encounter} from './prizeFixture.mjs'
-import {bearing,wrap,clamp} from '../shared/navy.js'
-import {targetOf} from '../shared/seaPrizes.js'
-for(const id of ['night','tongs'])for(const tactic of ['ignore','skiff','swift','brig']){
- const results=[]
- for(let i=0;i<6;i++){
-  const time=(id==='night'?1480:146)+i*17
-  const {s,p,e,offer,act,run,f,w}=encounter(id,{time,hull:tactic==='ignore'?'skiff':tactic,side:(i-2.5)*35,distance:145+i*21})
-  // Sail beyond the starting grace period, with the usual risk of collision.
-  s.grace=s.ambush=0;s.total=12000
-  const hp=s.hp
-  act('pursue')
-  let trapped=false
-  for(let j=0;j<1100&&s.hp>0&&!e.dead&&e.ruse;j++){
-   const {at}=targetOf(f,e,w.w.time)
-   const a=wrap(bearing(s,at)-s.yaw),op=offer()?.op
-   run(1)
-   if(tactic==='ignore')continue
-   if(op==='snatch'||op==='unlock')act(op)
-   else act('helm',{helm:clamp(a*3,-1,1),oars:1})
-   if(s.snaredUntil>w.w.time)trapped=true
-  }
-  results.push([p.seaPrizes?.[id]?'won':s.hp?'away':'lost',Math.round((w.w.time-time)*10)/10,Math.round(s.hp/hp*100),trapped])
+import {offset,bearing,wrap,clamp,specs,vessel,range} from '../shared/navy.js'
+import {prizeOffer,targetOf} from '../shared/seaPrizes.js'
+const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
+const round=Math.round
+function decide(c,e,f,t){
+ const s=c.p.ship,q=e.ruse,orders=[]
+ if(!q)return orders
+ const {at,open}=targetOf(f,e,t)
+ const send=(op,extra)=>orders.push({type:'navy',op,id:e.id,...extra})
+ if(q.broken&&c.board&&range(s,e)<68){
+  if(s.board)return [{type:'boarders',op:'storm'}]
+  send('board')
+  return orders
  }
- console.log(id,tactic,JSON.stringify(results))
+ const d=range(s,at),close=!q.left&&!q.broken||q.broken&&c.board||specs(s).oared
+ const angle=bearing(s,at),rel=wrap(angle-s.yaw)
+ const course=close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
+ send('helm',{helm:clamp(wrap(course-s.yaw-s.turn*.68)*2,-1,1),oars:1})
+ const sail=close?d>53?3:1:d>130?3:d>90?2:1
+ if(s.sail!==sail)send('canvas',{sail})
+ const defence=e.hunt==='tongs'&&q.strike-t<2.5
+ const crew=s.fire?'pump':defence?'steel':close?'sheet':'gun'
+ if(s.order!==crew)send('order',{order:crew})
+ if(e.aimAt>t&&e.aimAt-t<.61&&c.seen!==e.aimAt&&!s.brace){
+  c.seen=e.aimAt
+  if(++c.warnings%3===2&&!c.perfect)c.misses++
+  else send('brace')
+ }
+ const offer=prizeOffer(f,s,t)
+ if(offer)send(offer.op)
+ if(close||!open&&!q.broken||!q.broken&&q.scored[s.id]===q.pass)return orders
+ const target=at.yaw==null?at:offset(at,0,-at.speed*(.25+d/specs(s).shot.v))
+ const bank=rel>0?'right':'left'
+ if(s.ready[bank]<=t&&Math.abs(Math.abs(rel)-Math.PI/2)<.53)send('fire',{bank,target})
+ if(s.ready.deck<=t)send('fire',{bank:'deck',target})
+ return orders
 }
+export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,observe}={}){
+ const count=mode==='pair'?2:1,hull=boat||(id==='night'?'swift':'brig')
+ const {w:g,p,s,e,f,act}=encounter(id,{time:(id==='night'?1497:86)+i*27,hull,side:(i-1)*34,distance:176+i*21})
+ const {w}=g,hands=[]
+ for(let j=0;j<count;j++){
+  const player=j?g.add('two','Hannah'):p,o=player.ship
+  Object.assign(player,{shipless:false,atYard:false,travel:null})
+  if(j)Object.assign(o,vessel(player.id,{id:'west',...s},hull),offset(s,67,0))
+  Object.assign(o,{active:true,anchor:mode==='idle',sail:mode==='idle'?0:2,canvas:mode==='idle'?0:.67,crew:specs(o).hands,total:12000,grace:0,ambush:0})
+  hands.push({p:player,board:mode==='board'||specs(o).oared,perfect,sign:j?-1:1,low:o.hp,warnings:0,misses:0,queue:[]})
+ }
+ act('pursue')
+ for(const o of hands.slice(1))g.action(o.p,{type:'navy',op:'pursue',id:e.id,rev:o.p.ship.rev})
+ const start=performance.now(),time=w.time,due=[]
+ let state='',result='timeout'
+ for(let j=0;j<4000;j++){
+  const q=e.ruse
+  if(!q){result=e.dead?'sunk':'escaped';break}
+  observe?.({g,p,s,e,f,j})
+  const next=[q.stage,q.left,q.pass,...hands.map(c=>round(c.p.ship.hp))].join(' ')
+  if(TRACE&&state!==next)console.error(id,mode,j/10,next,'d',round(range(s,e)),round(s.speed),s.fire.toFixed(1),s.order,s.aground?'aground':'')
+  state=next
+  if(LIVE)due.push(performance.now()+250)
+  for(const c of hands)c.queue.push(mode==='idle'||mode==='straight'?[]:decide(c,e,f,w.time))
+  if(LIVE&&j>=2)await wait(Math.max(0,Math.ceil(due.shift()-performance.now())))
+  if(j>=2)for(const c of hands)for(const a of c.queue.shift())g.action(c.p,{...a,rev:c.p.ship.rev})
+  if(LIVE)await wait(Math.max(0,start+100*(j+1)-performance.now()))
+  g.tick()
+  if(TRACE&&f.events.some(o=>o.kind==='hit'&&o.id===s.id&&o.t===w.time))console.error('source',s.last,f.enemies.find(o=>o.id===s.last)?.name,f.events.find(o=>o.kind==='hit'&&o.id===s.id&&o.t===w.time)?.kindOf)
+  for(const c of hands)c.low=Math.min(c.low,c.p.ship.hp)
+  if(hands.some(c=>c.low<=0||c.p.ship.lost||!c.p.ship.active)){result='lost';break}
+  if(p.travel?.deck){result='captain';break}
+  if(hands.every(c=>c.p.seaPrizes?.[id])){result='won';break}
+ }
+ return {g,p,s,e,f,stats:{id,hull,mode,i,result,seconds:round((w.time-time)*10)/10,wall:round(performance.now()-start),loss:hands.map(c=>round(100*(1-Math.max(0,c.low)/c.p.ship.rating))),warnings:hands.map(c=>[c.warnings,c.misses])}}
+}
+if(import.meta.main)for(const id of process.argv.slice(2))for(const mode of MODE?MODE.split(','):['solo','pair','idle','straight'])for(let i=0;i<+(TRIALS||1);i++)console.log(JSON.stringify((await trial(id,mode,i)).stats))

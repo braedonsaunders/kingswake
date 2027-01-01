@@ -228,7 +228,7 @@ export const grapple=70
 export const flagship=s=>s.hunt==='warden'&&!s.post
 // A dismasted flagship can still work her broadside. Hull damage or
 // grape can silence the battery even with her sails intact.
-export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
+export const boardable=s=>s.hp>0&&(s.ruse?!!s.ruse.broken:flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
  s.id<0&&s.raidFit?s.hp<=s.rating*.16||s.crew<=specs(s).hands*.24||s.raidFit!=='dread'&&s.rig<=22:
  s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export function boardCheck(s,e,now=0){

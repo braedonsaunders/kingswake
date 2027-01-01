@@ -5,15 +5,17 @@ import {tickPatrols} from '../server/patrols.js'
 import {huntById,patrolAt} from '../shared/patrols.js'
 import {day} from '../shared/traffic.js'
 import {defeat} from '../server/navy.js'
-import {targetOf,rigged} from '../shared/seaPrizes.js'
-import {form} from '../shared/hullDeck.js'
+import {trial} from './prizeTrials.mjs'
+import {targetOf,rigged,seaPrizes} from '../shared/seaPrizes.js'
+import {form,hullPlan} from '../shared/hullDeck.js'
 import {mount} from '../src/prizeRig.js'
 import {fightingRail,galleryRise} from '../src/shipCarving.js'
-import {hulls,offset,range,bearing,wrap} from '../shared/navy.js'
+import {hulls,offset,boardable} from '../shared/navy.js'
 import {encounter} from './prizeFixture.mjs'
 for(const id of ['night','tongs']){
  test(id+' returns at three quarters strength after three days, with the award still safe',()=>{
   const {s,w,p,e,run,f,act}=encounter(id),r=huntById.get(id),hp=e.hp
+  act('pursue');e.ruse.broken=true
   defeat(w,e,s)
   assert.equal(f.hunts[id].due,w.w.time+3*day)
   run(2)
@@ -33,33 +35,52 @@ for(const id of ['night','tongs']){
   act('fitting',{key:id})
   assert.ok(rigged(s,id))
  })
- test(id+' can be won by a lone skiff under oars with no weapons',()=>{
-  const {s,w,p,e,run,act,offer,f}=encounter(id)
-  assert.equal(offer()?.op,'pursue')
-  act('pursue');assert.ok(e.ruse)
-  act('snatch');assert.ok(!e.dead)
-  for(let i=0;i<1000&&!e.dead;i++){
-   const {at}=targetOf(f,e,w.w.time)
-   const op=offer()?.op
-   if(op==='snatch'||op==='unlock'){
-    run(1)
-    act(op)
-    continue
-   }
-   const angle=wrap(bearing(s,at)-s.yaw)
-   act('helm',{helm:Math.min(1,Math.max(-1,angle*3)),oars:1})
-   run(1)
-  }
-  assert.ok(e.dead,JSON.stringify([range(s,e),s.hp,s.speed,s.sail,s.x,s.z,e.x,e.z,e.ruse]))
-  assert.ok(s.hp>0&&rigged(s,id))
-  assert.equal(p.seaPrizes[id],true)
-  assert.ok(!p.ships.length)
-  const gold=p.gold
-  act('snatch');assert.equal(p.gold,gold)
-  assert.ok(f.events.some(o=>o.line==='beaten'))
-  const reload=new World(JSON.parse(JSON.stringify(w.save())))
+ test(id+' needs all three signals, two minutes and a working battery',async()=>{
+  const seen=new Set()
+  const {g,p,e,s,stats}=await trial(id,'solo',0,{observe:({e})=>seen.add(e.ruse.stage)})
+  assert.deepEqual([...seen],[0,1,2])
+  assert.equal(stats.result,'won')
+  assert.ok(stats.seconds>=120&&stats.seconds<=240)
+  assert.ok(stats.loss[0]>=35&&stats.loss[0]<=50,JSON.stringify(stats))
+  assert.ok(e.dead&&rigged(s,id))
+  const reload=new World(JSON.parse(JSON.stringify(g.save())))
   assert.ok(reload.people.one.seaPrizes[id])
   assert.ok(rigged(reload.people.one.ship,id))
+  assert.ok(p.seaPrizes[id])
+ })
+ test(id+' gives a quicker victory to two boats and threatens both',async()=>{
+  const {stats}=await trial(id,'pair',0)
+  assert.equal(stats.result,'won')
+  assert.ok(stats.seconds<120)
+  assert.ok(stats.loss.every(n=>n>0&&n<100))
+ })
+ for(const mode of ['idle','straight'])test(id+' beats the '+mode+' helm and leaves a rematch',async()=>{
+  const {stats,g,s,e}=await trial(id,mode,0)
+  assert.equal(stats.result,'lost')
+  g.tick()
+  assert.ok(s.rematch[id]>g.w.time)
+  assert.ok(!e.ruse&&!e.dead)
+ })
+ test(id+' a rower can reach the captain by ducking every volley',async()=>{
+  const {g,s,p,e,stats}=await trial(id,'board',0,{boat:'skiff',perfect:true})
+  assert.equal(stats.result,'captain')
+  assert.ok(stats.seconds>240)
+  const foes=g.w.province.enemies.filter(o=>o.deck?.id===p.travel.deck.id)
+  const captain=foes.find(o=>o.kind==='captain')
+  assert.equal(captain.name,seaPrizes[id].captain)
+  assert.ok(!p.seaPrizes)
+  // Isolate the victory trigger. The timed trial ends at the rail.
+  for(const o of foes)if(o!==captain)o.hp=0
+  g.tick();assert.ok(!s.board.clear)
+  captain.hp=0;g.tick();g.tick()
+  assert.ok(s.board.clear)
+  Object.assign(p.travel.deck,hullPlan(e.hull).colours)
+  g.action(p,{type:'boarders',op:'colours'})
+  assert.ok(e.dead&&rigged(s,id)&&p.seaPrizes[id])
+ })
+ test(id+' a regular prize does not give the legendary part',()=>{
+  const {w,e,s,p}=encounter(id)
+  defeat(w,e,s);assert.ok(!p.seaPrizes)
  })
 }
 test('No raid in a refuge, no challenge at noon, no borrowed or forged fitting',()=>{
@@ -73,6 +94,8 @@ test('No raid in a refuge, no challenge at noon, no borrowed or forged fitting',
 test('A fleet victory credits those aboard. The cage shares sight with a nearby friend.',()=>{
  const {w,s,p,e,act}=encounter('night'),q=w.add('two','Hannah')
  Object.assign(q,{ship:s,own:q.ship,mate:p.id,travel:null,atYard:false})
+ act('pursue')
+ e.ruse.broken=true
  defeat(w,e,{escort:p.id})
  assert.equal(w.w.fleet.events.filter(e=>e.line==='beaten').length,1)
  assert.ok(p.seaPrizes.night&&q.seaPrizes.night)
@@ -84,22 +107,29 @@ test('A fleet victory credits those aboard. The cage shares sight with a nearby 
  const end=s.wakesUntil;w.w.time++
  act('fitting',{key:'night'});assert.equal(s.wakesUntil,end)
 })
-test('The key is shared. A second ship opens the prison and both crews earn the shears.',()=>{
+test('The key opens the second phase and a friend can open the prison. Neither defeats Bell.',()=>{
  const {s,p,w,e,f,act,run}=encounter('tongs'),q=w.add('two','Hannah')
  Object.assign(q,{travel:null,atYard:false,shipless:false})
- Object.assign(q.ship,offset(s,90,0),{active:true,anchor:true,grace:1e9,ambush:1e9})
- act('pursue');run(75)
+ Object.assign(q.ship,offset(s,60,0),{active:true,anchor:true,grace:1e9,ambush:1e9})
+ act('pursue')
+ const join=op=>w.action(q,{type:'navy',op,id:e.id})
+ join('pursue');run(60)
  const {at,open}=targetOf(f,e,w.w.time)
  assert.ok(open&&at.post===1)
  Object.assign(s,offset(at,27,0))
- act('snatch')
- assert.ok(!e.dead&&e.ruse.keyUntil>w.w.time)
- act('snatch');assert.ok(!e.dead)
- Object.assign(q.ship,offset(e,24,0))
- w.action(q,{type:'navy',op:'unlock',id:e.id})
- assert.ok(e.dead&&p.seaPrizes.tongs&&q.seaPrizes.tongs)
- for(const ship of [s,q.ship])assert.ok(rigged(ship,'tongs'))
+ act('snatch');act('snatch')
+ assert.equal(e.ruse.left,7)
+ e.ruse.left=0;act('snatch')
+ assert.equal(e.ruse.stage,1)
+ Object.assign(q.ship,offset(e,24,0));join('unlock')
+ assert.equal(e.ruse.stage,1)
+ run(55);e.ruse.left=0;Object.assign(q.ship,offset(e,24,0));join('unlock')
+ assert.equal(e.ruse.stage,2)
+ assert.ok(!boardable(e)&&!e.dead&&!p.seaPrizes&&!q.seaPrizes)
+ e.ruse.broken=true
+ defeat(w,e,s)
  assert.ok(!f.enemies.some(o=>o.ruse))
+ for(const ship of [s,q.ship])assert.ok(rigged(ship,'tongs'))
  q.ship.snaredUntil=w.w.time+3
  Object.assign(q.ship,offset(s,125,0));act('fitting',{key:'tongs'})
  assert.ok(q.ship.snaredUntil)
@@ -110,20 +140,14 @@ test('The key is shared. A second ship opens the prison and both crews earn the 
  w.w.time+=41;act('fitting',{key:'tongs'})
  assert.ok(!s.hawser)
 })
-test('A missed crossing snares the quarry alone. A missed key expires.',()=>{
- const {s,e,w,f,run,act}=encounter('tongs')
- act('pursue');run(119)
+test('A missed crossing snares only the quarry and tears the rig.',()=>{
+ const {s,w,f,run,act}=encounter('tongs')
+ act('pursue');run(49)
  const [a,b]=f.enemies.filter(o=>o.hunt==='tongs'&&o.post)
  Object.assign(s,{x:(a.x+b.x)/2,z:(a.z+b.z)/2,speed:0,sail:0,anchor:true})
  run(2)
  assert.ok(s.snaredUntil>w.w.time)
- run(112)
- const key=targetOf(f,e,w.w.time).at
- Object.assign(s,offset(key,30,0));act('snatch')
- assert.ok(e.ruse.keyUntil)
- run(325);assert.ok(!e.ruse?.keyUntil)
- Object.assign(s,offset(e,24,0));act('unlock')
- assert.ok(!e.dead)
+ assert.ok(s.rig<=86)
 })
 
 test('Both prize mounts clear the gunwale and fighting castles on every hull',()=>{

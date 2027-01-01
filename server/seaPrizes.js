@@ -1,27 +1,42 @@
-import {seaPrizes,prizeOffer,targetOf,netEnds,rigged} from '../shared/seaPrizes.js'
+import {seaPrizes,prizeOffer,targetOf,bellLine,netEnds,rigged} from '../shared/seaPrizes.js'
 import {hail} from './rovers.js'
 import {refuge} from '../shared/encounters.js'
-import {offset,bearing,wrap,range,specs,clamp,boardable} from '../shared/navy.js'
+import {offset,bearing,wrap,range,specs,clamp,boardable,loft} from '../shared/navy.js'
 
 // A challenge belongs to the existing hunt. No other party can be
 // caught in this net, even if they cross it with the quarry.
-function say(w,e,s,line){
- hail(w,{id:e.hunt==='night'?'wick':'bell'},s,line)
+function say(w,e,id,line){
+ const s=w.active.get(id)?.ship
+ if(s)hail(w,{id:e.hunt==='night'?'wick':'bell'},s,line)
 }
 const safe=(w,q)=>refuge(w,q,true)||q.winterCamp||q.boundUntil>w.w.time
+export function lostChase(w,s){
+ for(const e of w.w.fleet.enemies){
+  const q=e.ruse
+  if(!q?.hands?.includes(s.id))continue
+  ;(s.rematch??={})[e.hunt]=w.w.time+600
+  const why=e.hunt==='night'?s.fire?'Burning oil. Turn away from the falling cage.':'Raked by Wick. Brace as the shutters open.':
+   s.snaredUntil>w.w.time?'Caught in the net. Steer outside the hooks.':'Crushed by Bell. Set marines and clear the jaws.'
+  w.msg(why+' Hail again within ten minutes.','toll',s.id)
+  q.hands=q.hands.filter(id=>id!==s.id)
+  if(!q.hands.length){
+   e.hp=q.hp;finish(w,e)
+  }
+ }
+}
 function finish(w,e){
  for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt){
   delete o.ruse
+  delete o.aimAt
   if(o.hunt==='night')o.unlit=true
-  if(!o.post)continue
   o.hookAt=o.aimAt=0
  }
 }
 export function earnFitting(w,e,crew){
  const part=seaPrizes[e.hunt]
- if(!part)return
+ if(!part||!e.ruse?.broken)return
  // Bram still answers an ordinary attack. Bell commands the morning chase.
- if(e.ruse||e.hunt==='night')for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship,'beaten')
+ for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship.id,'beaten')
  finish(w,e)
  for(const p of crew){
   if(p.seaPrizes?.[e.hunt])continue
@@ -53,7 +68,8 @@ export function useFitting(w,p,key){
     if(e.hookAt>time&&(e.hooksFor===a.id||e.quarry===a.id)){
      e.hookAt=0;e.run=true;cut=true
     }
-    if(e.ruse?.id===a.id&&e.hunt==='tongs'&&!e.post){
+    if(e.ruse?.hook===a.id&&e.ruse.hold>time){e.ruse.hold=0;cut=true}
+    if(e.ruse?.hands?.includes(a.id)&&e.hunt==='tongs'&&!e.post){
      e.ruse.cut=time+16;cut=true
     }
    }
@@ -66,58 +82,191 @@ export function useFitting(w,p,key){
  }
  ;(p.nextRelic??={})[key]=time+40
 }
-export function chaseAction(w,s,a,defeat,credit){
+const pace=11
+function tell(w,q,text,kind='toll'){
+ for(const id of q.hands)w.msg(text,kind,id)
+}
+function stage(w,e,n){
+ const q=e.ruse
+ q.stage=n;q.left=8;q.openUntil=0;q.strike=w.w.time+5
+ delete q.float
+ for(const a of w.w.fleet.enemies)if(a.hunt===e.hunt&&a.ruse)a.ruse.stage=n
+ tell(w,q,seaPrizes[e.hunt].stages[n]+' · Wait for the volley.','bell')
+}
+export function chaseAction(w,s,a,credit){
  const {fleet:f,time}=w.w,offer=prizeOffer(f,s,time)
  if(!offer||a.id!==offer.id||offer.op!==a.op||safe(w,s))return
  const e=f.enemies.find(o=>o.id===offer.id)
  if(safe(w,e)||boardable(e))return
- if(a.op==='snatch'||a.op==='unlock'){
-  const at=targetOf(f,e,time).at
-  if(safe(w,at))return
-  credit(w,e,s)
-  if(a.op==='snatch'&&e.hunt==='tongs'){
-   for(const o of f.enemies)if(o.hunt==='tongs'&&o.ruse)o.ruse.keyUntil=time+32
-   say(w,e,s,'key')
-   w.msg('Key aboard · Reach The Tongs and open the hatches within 32 s.','bell',s.id)
-   return
-  }
-  return defeat(w,e,s,true,false,0,true)
+ if(a.op==='pursue'){
+  if(!e.ruse){
+   e.ruse={id:s.id,start:time,hp:e.hp,hands:[],pass:0,scored:{},fires:[]}
+   for(const o of f.enemies)if(o.hunt===e.hunt&&!o.lock&&!o.iced){
+    o.free=true;o.anchor=false;o.hookAt=o.aimAt=0
+    if(o.post)o.ruse={lead:e.id}
+   }
+   e.ruse.hands.push(s.id)
+   stage(w,e,0)
+  }else e.ruse.hands.push(s.id)
+  say(w,e,s.id,'hail');credit(w,e,s)
+  return
  }
- const ruse={id:s.id,start:time}
- for(const o of f.enemies)if(o.hunt===e.hunt&&!o.lock&&!o.iced){
-  o.free=true;o.ruse={...ruse};o.anchor=false;o.hookAt=o.aimAt=0
+ const q=e.ruse
+ if(safe(w,targetOf(f,e,time).at))return
+ credit(w,e,s)
+ if(q.left)return score(w,e,s,1)
+ for(const id of q.hands)say(w,e,id,q.stage?'last':e.hunt==='night'?'fire':'key')
+ stage(w,e,q.stage+1)
+}
+// Each crew can knock one fastening off each time the shutter comes up.
+// A rower can reach it by hand but needs two passes to saw through.
+function score(w,e,s,n){
+ const q=e.ruse
+ if(!q.left||q.scored[s.id]===q.pass)return
+ n=Math.min(q.left,n)
+ q.scored[s.id]=q.pass
+ q.left=Math.max(0,q.left-n)
+ e.hp=Math.max(1,Math.ceil(q.hp*(1-(8*q.stage+8-q.left)/26)))
+ if(!q.left&&q.stage===2){
+  q.broken=true;q.lowered=w.w.time+3;e.sail=0;e.anchor=true;e.speed=0;e.unlit=false
+  e.skipper=seaPrizes[e.hunt].captain
+  for(const id of q.hands)say(w,e,id,'stand')
+  delete q.float;q.fires=[]
+  tell(w,q,e.skipper+' holds the deck. Board or sink her.','bell')
+ }else if(!q.left)tell(w,q,seaPrizes[e.hunt].calls[q.stage]+' · Close to 36 m.','bell')
+ else tell(w,q,'Line cut · '+Math.ceil(q.left/2)+' left.','haul')
+}
+export function chaseHit(w,v,s,kind,credit){
+ const f=w.w.fleet,e=v.post?f.enemies.find(o=>o.id===v.ruse.lead):v
+ const q=e?.ruse
+ if(!q||q.broken)return !!v.post||q?.lowered>w.w.time||!!q&&!q.hands.includes(s?.id)
+ if(!s||!q.hands.includes(s.id)||kind==='ram'||q.openUntil<=w.w.time)return true
+ if(targetOf(f,e,w.w.time).at!==v||q.stage===2&&range(s,e)>115)return true
+ credit(w,e,s);score(w,e,s,2)
+ return true
+}
+export function floatHit(w,b,s){
+ if(b.alt>3||!s)return false
+ for(const e of w.w.fleet.enemies){
+  const q=e.ruse
+  if(!q?.float||!q.hands.includes(s.id)||range(q.float,b)>5||q.openUntil<=w.w.time)continue
+  score(w,e,s,2)
+  return true
  }
- say(w,e,s,'hail');credit(w,e,s)
+ return false
 }
 function overLine(s,a,b){
  const x=b.x-a.x,z=b.z-a.z,d=x*x+z*z
  if(!d)return false
  const u=((s.x-a.x)*x+(s.z-a.z)*z)/d
- return u>0&&u<1&&Math.hypot(s.x-a.x-u*x,s.z-a.z-u*z)<7
+ return u>0&&u<1&&Math.hypot(s.x-a.x-u*x,s.z-a.z-u*z)<10
 }
-// The ordinary sailing step still owns the rudder, depth and collision.
-export function chaseStep(w,e,step){
- const {fleet:f,time:t}=w.w,q=e.ruse,s=w.active.get(q.id)?.ship
- const night=e.hunt==='night',age=t-q.start
- if(!s?.active||s.id!==q.id||s.hp<=0||s.lift||e.iced||safe(w,e)||safe(w,s)||range(s,e)>650||age>105||boardable(e)){
-  if(s&&e.post===0)say(w,e,s,'away')
-  finish(w,e);return false
+// A volley carries its intended quarry even if another boat sails through.
+function rake(w,e,s,power){
+ const {fleet:f}=w.w,v=106,d=range(e,s),flight=d/v
+ const lead=offset(s,0,-s.speed*flight)
+ const across=Math.abs(s.turn)*d
+ // The second shaft clears a low gunwale if the rowers duck in time.
+ const low=specs(s).oared&&s.brace>7&&!s.anchor
+ const count=low?1:Math.abs(s.speed)<1.5||across<.35?3:2
+ for(let i=0;i<count;i++){
+  const from=offset(e,0,(i-1)*2),to=offset({...lead,yaw:s.yaw},0,i===0?0:i===1?-2:2)
+  f.shots.push({id:e.id,n:++f.seq,quarry:s.id,bank:i===0?'deck':'left',kind:'bolt',i:0,...from,y:specs(e).H+1,
+   yaw:bearing(from,to),age:-i*.11,v,life:Math.max(.15,range(from,to)/v)+.06,arc:loft('bolt',d),dmg:power})
  }
- const {phase,open,lock}=targetOf(f,e,t)
- if(!e.post){
-  if(!night)q.spare=netEnds(f,e)[0]===e
-  if(open&&!q.open&&!lock)say(w,e,s,'call')
-  if(q.keyUntil&&q.keyUntil<=t){delete q.keyUntil;w.msg('The turnkey has changed the lock. Take the new key.','toll',s.id)}
-  q.open=open
-  if(!night&&phase>=12&&age>5&&!(q.cut>t)&&overLine(s,...netEnds(f,e))&&!(q.caught>t)){
-   q.caught=t+12;s.snaredUntil=t+3.5;s.rig=Math.max(1,s.rig-8)
-   w.msg('Caught in the net · steer clear of the next pass.','anchor',s.id)
+}
+function attack(w,e,ships,hit){
+ const q=e.ruse,{time:t,fleet:f}=w.w,night=e.hunt==='night'
+ q.pass++;q.openUntil=t+7;q.strike=t+pace
+ if(night&&q.stage===1)q.float=bellLine(e)
+ const [a,b]=night?[]:netEnds(f,e)
+ if(a?.ruse)a.ruse.openUntil=q.openUntil
+ for(const s of ships){
+  if(s.shroud||s.board)continue
+  const d=range(s,e)
+  if(d>420)continue
+  if(night){
+   rake(w,e,s,q.stage===2?3:2)
+   if(q.stage===1||q.stage===2&&q.pass%2===0){
+    const at=offset(s,0,-Math.max(6,s.speed*2.6))
+    q.fires.push({...at,from:bellLine(e),arm:t+1.2,until:t+10})
+   }
+  }else{
+   const trapped=overLine(s,a,b)&&!(q.cut>t)
+   if(trapped&&!(specs(s).oared&&s.brace>7&&s.order==='steel')){
+    s.snaredUntil=t+5;s.rig=Math.max(1,s.rig-14)
+    hit(w,s,e,s.order==='steel'?12:24,'ram')
+    w.msg('Net tight · 14 rig lost. Turn outside the hooks.','anchor',s.id)
+   }
+   const jaw=range(a,s)<range(b,s)?a:b
+   if(range(jaw,s)<52&&!(q.cut>t)){
+    jaw.ruse.hook=s.id;jaw.ruse.hold=t+(s.order==='steel'?1.2:4.8)
+    if(s.order!=='steel')s.fouled=5
+    hit(w,s,jaw,s.order==='steel'?(specs(s).oared?3:9):17,'boarders')
+    w.msg('Hooks aboard · Order marines to cut them.','anchor',s.id)
+   }else rake(w,jaw,s,9)
+   if(q.stage===2&&d<42&&!(specs(s).oared&&s.brace>7))hit(w,s,e,16,'ram')
   }
  }
- const aim=night?bearing(s,e)+.58*Math.sin(age*.41):bearing(e,offset(s,e.post===1?-34:e.post===2?34:0,e.post?phase<8?38:-43:lock?-14:-95))
- e.quiet=false;e.unlit=night&&!open;e.sail=1
- e.tactic=night?'Running dark':e.post===1?'Crossing astern':e.post?'Paying out the net':'Closing the jaws'
- e.speed=Math.min(e.speed,night?open?2.3:5.4:e.post?7:3)
+}
+function guide(w,e,lead,s,step){
+ const q=lead.ruse,t=w.w.time,d=range(s,e),night=e.hunt==='night'
+ const open=q.openUntil>t,side=e.post===1?-1:1
+ const sweep=night?Math.sin((t-q.start)*.16)*.78:0
+ const reach=clamp((q.strike-t)*5,12,61)
+ const aim=night?d<58?bearing(s,e)+sweep:bearing(e,s)+sweep:
+  bearing(e,offset(s,e.post?side*reach:0,e.post?q.stage===1?0:24:q.stage===2?-24:-76))
+ e.quiet=false;e.unlit=night&&!open;e.sail=d>140?3:1
+ e.tactic=night?open?'Shutters open':'Running dark':e.post===1?'Crossing astern':e.post?'Paying out the net':'Closing the jaws'
+ e.speed=Math.min(e.speed,d>140?11:e.post?7:open?2.4:5.6)
  step(w,e,specs(e),clamp(wrap(aim-e.yaw)*1.7,-1,1))
+}
+export function chaseStep(w,e,step,hit){
+ const {fleet:f,time:t}=w.w,lead=e.post?f.enemies.find(o=>o.id===e.ruse.lead):e,q=lead?.ruse
+ if(!q){delete e.ruse;return false}
+ if(q.broken){e.speed=e.sail=e.turn=0;return true}
+ const ships=[]
+ for(const id of q.hands){
+  const p=w.active.get(id),s=p?.ship
+  if(!s?.active||s.id!==id||p.travel||s.hp<=0||s.lift||s.pilotage||safe(w,s)||range(s,lead)>620)continue
+  ships.push(s)
+ }
+ if(!ships.length||safe(w,e)||e.iced){
+  for(const id of q.hands){
+   const s=w.active.get(id)?.ship
+   if(!s)continue
+   say(w,lead,s.id,'away')
+   ;(s.rematch??={})[e.hunt]=t+360
+   w.msg(e.hunt==='night'?'Wick escaped · Brace for the rake. Hail again.':'Bell escaped · Keep outside the jaws. Hail again.','toll',id)
+  }
+  lead.hp=q.hp
+  finish(w,lead)
+  return false
+ }
+ const s=ships[(q.pass+(e.post||0))%ships.length]
+ if(!e.post){
+  q.hands=ships.map(o=>o.id)
+  if(e.hunt==='tongs')q.spare=netEnds(f,e)[0]===e
+  if(t>=q.strike-3.5&&!e.aimAt){
+   e.aimAt=q.strike
+   if(!q.pass)for(const ship of ships)say(w,e,ship.id,'call')
+  }
+  if(t>=q.strike){
+   attack(w,e,ships,hit)
+   e.aimAt=0
+  }
+  if(q.fires.length)q.fires=q.fires.filter(a=>{
+   if(a.until<t)return false
+   if(t>=a.arm)for(const ship of ships)if(range(ship,a)<3.4&&!ship.board&&!safe(w,a)){
+    const burning=ship.fire||0
+    hit(w,ship,e,1,'hot',a.x,a.z)
+    ship.fire=Math.max(burning,Math.min(4,ship.fire))
+    w.msg('Burning oil · Set the carpenters to work.','toll',ship.id)
+    return false
+   }
+   return true
+  })
+ }
+ guide(w,e,lead,s,step)
  return true
 }

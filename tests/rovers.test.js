@@ -661,7 +661,7 @@ test('All nine skippers, two challengers and the twenty-one regulars have their 
  for(const [group,people,count] of [['captain',skipper,7],['drop',drop,5]]){
   for(const [id,{who,lines}] of Object.entries(people)){
    voices.add(cast[who][0]+(cast[who][3]||''))
-   assert.equal(Object.keys(lines).length,id==='wick'?4:id==='bell'?5:count)
+   assert.equal(Object.keys(lines).length,count)
    for(const [key,{text,how}] of Object.entries(lines)){
     const row=sheet.get(group+'.'+id+'.'+key)
     assert.equal(row.key,lineKey(text,who))

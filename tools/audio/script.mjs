@@ -67,8 +67,8 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
- 'captain.wick':'hail call beaten away',
- 'captain.bell':'hail call beaten away key',
+ 'captain.wick':'hail call beaten away fire last stand',
+ 'captain.bell':'hail call beaten away key last stand',
  'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
  'quest.patrol.elm':'1 2 3',

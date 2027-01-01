@@ -1,4 +1,4 @@
-import {earnFitting,chaseStep,chaseAction,useFitting} from './seaPrizes.js'
+import {earnFitting,chaseStep,chaseAction,useFitting,chaseHit,floatHit,lostChase} from './seaPrizes.js'
 import {runCargo,inspectCargo} from './running.js'
 import {watchBay} from './bayWatch.js'
 import {hoist,passes,betray} from './colours.js'
@@ -633,6 +633,10 @@ function clash(world,s,choice){
  b.last={choice,right,took,lost}
  fx(world,s,right?'grapple':'hit',{damage:0})
  if(!e.crew){
+  if(e.ruse?.broken&&!e.headless){
+   e.crew=1;e.men=0;b.how='';b.duel=e.skipper
+   return msg(world,s,e.skipper+' holds the deck. Board to face the captain.','toll')
+  }
   if(flagship(e)&&!e.headless){
    e.crew=5;e.men=4;b.how='';b.duel=true
    return msg(world,s,'Flint and four guards hold the deck. Board to face him.','toll')
@@ -793,7 +797,7 @@ export function navyAction(world,p,a){
   // While somebody is over there with a sword, nothing else happens.
   if(s.board.foot)return
   if(a.op==='marines'&&!s.board.clear&&!s.board.how){
-   if(s.board.duel)return msg(world,s,'Board to face Captain Flint.')
+   if(s.board.duel)return msg(world,s,'Board to face '+(s.board.duel===true?'Captain Flint':s.board.duel)+'.')
    if(s.crew<2)return msg(world,s,'There is nobody to send  ·  You will have to go yourself')
    return sendOver(world,s)
   }
@@ -804,7 +808,7 @@ export function navyAction(world,p,a){
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  if(a.op==='fitting')return useFitting(world,p,a.key)
- if(a.op==='pursue'||a.op==='snatch'||a.op==='unlock')return chaseAction(world,s,a,defeat,creditCrew)
+ if(a.op==='pursue'||a.op==='snatch'||a.op==='unlock')return chaseAction(world,s,a,creditCrew)
  if(a.op==='runCargo')return runCargo(world,p,a.action)
  if(a.op==='ensign')return hoist(world,p,a.flag)
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
@@ -1056,7 +1060,7 @@ function claimants(w,e,killer){
  }
  return list.sort((a,b)=>Number(b.id===killer.id)-Number(a.id===killer.id)||a.id-b.id)
 }
-export function defeat(w,e,killer,prize=false,sailed=false,lost=0,released=false){
+export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(killer?.escort)killer=w.active.get(killer.escort)?.ship
  if(e.dead)return
  e.dead=true;e.hp=0
@@ -1108,7 +1112,6 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0,released=false
    if(p.ship!==killer)w.msg(e.name+(prize?' taken':' sunk')+' together · +'+crowns(part),'success',p.id)
   }
   for(const s of others){s.victories++;msg(w,s,e.name+(prize?' taken':' sunk')+' with '+(w.active.get(killer.id)?.name||killer.name)+'  ·  +'+crowns(part),'success')}
-  if(released)return msg(w,killer,e.hunt==='night'?'Wick strikes. The coats float free.':'The jaws close on each other. The prison hatches swing open.','haul')
   let trophy=''
   if(prize){
    const before=killer.crew
@@ -1187,6 +1190,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
   if(!attacker)return
  }
  if(v.id<0&&boarded(w,v))return
+ if(v.ruse&&chaseHit(w,v,attacker,kind,creditCrew))return
  if(v.hunt==='assize'&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
  if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
  const brace=v.brace>7?.38:1
@@ -1302,6 +1306,7 @@ function ballistics(w,ships){
     continue
    }
    if(b.y>30&&b.alt>Math.max(12,w.atlas.height(b.x,b.z)+12))continue
+   if(b.id>0&&!b.battery&&floatHit(w,b,firer)){fx(w,b,'burst');return false}
    if(!b.escort&&b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.escort&&!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
@@ -1311,7 +1316,7 @@ function ballistics(w,ships){
    if(w.atlas.height(b.x,b.z)>(b.battery||b.kind==='pot'?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(!b.warning&&!b.prey&&b.kind!=='pot'){
     for(const v of ships){
-     if(v.hp<=0||(b.rival?v.id!==b.rival:v.id*b.id>=0)||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v)||v.id>0&&firer&&spared(w,firer,v))continue
+     if(v.hp<=0||(b.rival?v.id!==b.rival:v.id*b.id>=0)||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v)||(b.quarry?b.quarry!==v.id||!firer?.ruse||refuge(w,v,true):v.id>0&&firer&&spared(w,firer,v)))continue
      if(b.rival&&firer?.faction&&v.faction&&!rivals(w,firer,v))continue
      const h=specs(v),a=bearing(v,b)-v.yaw,d=range(v,b)
      if(b.alt<h.H+2.4&&(d*Math.sin(a)/(h.B*.53+1.2))**2+(d*Math.cos(a)/(h.L*.52+1))**2<1){
@@ -1481,7 +1486,7 @@ function skipper(w,e,targets){
  const fields=w.w.province?.fields
  if(fields?.length)targets=targets.filter(s=>!fields.some(f=>f.mist&&f.until>w.w.time&&Math.hypot(s.x-f.x,s.z-f.z)<f.mist))
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
- if(e.ruse&&chaseStep(w,e,step))return
+ if(e.ruse&&chaseStep(w,e,step,hit))return
  if(e.merchant){e.hp=0;return}
  if(!e.lock&&!boardable(e)&&targets.some(s=>s.ensign))targets=targets.filter(s=>
   !s.ensign||!s.active||invited(w,e,s)||!passes(w,e,w.active.get(helmsman(w,s)??s.id)))
@@ -2133,6 +2138,7 @@ function founder(world,now){
      if(q!==s&&!p.travel)world.msg(e.name+' stops for the wreck. Keep sailing.','bell',p.id)
     }
    }
+   lostChase(world,s)
    foundering(world,s);abandon(world,s)
    s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
    fx(world,s,'sink');msg(world,s,'She is going down','toll')
@@ -2243,7 +2249,7 @@ export function tickNavy(world){
   if(s.hawser)towPrize(world,s,h)
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
-  if(!s.lift&&!s.ballast)piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
+  if(!s.lift&&!s.ballast&&!f.enemies.some(e=>e.ruse?.hands?.includes(s.id)))piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
  const afloat=players.filter(s=>!s.lift)
