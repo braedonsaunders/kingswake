@@ -1,3 +1,4 @@
+import {lamp,handle,brake,convoy} from '../warmBay.js'
 // The second chapter: across the open lake, from the chain at Narrow Port to the
 // mouth of the warm bay. Of the twenty-two who are still gone, sixteen are found.
 const acre={
@@ -52,6 +53,7 @@ const acre={
   {id:'spade',x:15,z:-7,y:.8,label:'Look behind Berta’s spades',text:'A bottle of plum spirit with a label on it. The label says HOLY WATER, and under that, smaller, KEEP OFF, RUFUS.',give:{gold:6,dressing:1}}
  ],
  jobs:[
+  lamp,handle,convoy,
   {id:'lamp.glass',main:1,giver:'lamp.court',title:'Nothing on the Glass',kind:'mystery',
    offer:'“We count every light on this lake,” says Els Catlow. “It’s what we’re for. Ask me how many I counted that night.”',
    ask:'How many?',
@@ -62,12 +64,16 @@ const acre={
     {do:'ask',who:'lamp.local',
      text:'“They didn’t blow out. I was standing next to ours.” Sola Vir holds up a flat hand and tips it slowly over. “It leaned. Like grass does when something big goes by. Then I ran down to the pier with a spark in my apron, and that one was leaning as well. The same way. East. There wasn’t a breath on my face.” The hand stays where it is. “I didn’t write it down. What would I have written?”',
      log:'The flames leaned over towards the east while the iron ship went by.'},
-    {do:'find',x:-20470.5,z:-8088.8,r:6,label:'Look at the lamp at the end of the pier',
-     text:'On the east side the glass has run, and set again in folds. Like the rock at the Cut. Only here the folds point up. Low down on the iron foot, as high as a child can reach from a boat, somebody has tied a red thread. You would take it for rust. She used to have enough for a bow. Your thumb brushes the wick. It lights. On the other side of the pier a lamp goes out.',
+    {do:'find',x:-20470.5,z:-8088.8,r:6,work:'lens',label:'Sight along the melted lamp glass',winter:'Wipe the rime off the glass. Sight along the folds.',
+     text:'On the east side the glass has run, and set again in folds. Like the rock at the Cut. Only here the folds point up. Low down on the iron foot, as high as a child can reach from a boat, somebody has tied a red thread. You would take it for rust. She used to have enough for a bow. Beyond the folds a lamp goes out. One nearer you comes on.',
      log:'A tender put in at Stone Keel. Wren is running out of wool.'},
-    {do:'ask',who:'lamp.market',
+    {do:'choose',who:'lamp.market',label:'Take the book to Tom Little',
      text:'“Cupping glasses,” says Tom Little. “That’s what they wanted. A tender came for every cupping glass I had. Fever in the iron ship, seven down with it. I said, you don’t want a glass blower, you want the abbey at Sturgeon’s Gate. And the one in the hood looked at me as if I’d said something clever.” He wipes his hands for rather a long time. “I hope I did. I’ve been hoping it ever since.”',
-     log:'Seven of ours had a fever. A launch took them to the abbey at Sturgeon’s Gate.'}
+     log:'Seven of ours had a fever. A launch took them to the abbey at Sturgeon’s Gate.',
+     options:[
+      {say:'I’ll sign under Sola. They leaned.',end:'signed',after:'Els dips the pen a second time. “Sola’s been stood outside practising her name in the dust.” Under yours, very carefully, Sola draws a little boat. Seven sick aboard, bound for the abbey at Sturgeon’s Gate.'},
+      {say:'Tom, draw me the tender.',end:'drawn',after:'Tom draws the tender with seven little heads on the rail. One is turned the wrong way. “That one watched us all the way out.” Underneath he writes Sturgeon’s Gate, in a hand fit for a wedding cake.'}
+     ]}
    ],
    reward:{gold:25,oil:3},after:'Els Catlow dips the pen and hands it to you. “Under ‘none’,” she says. “Write: they leaned. And sign it. I want that in two hands, for when I start to think I made it up.”',next:'saint.graves'},
   {id:'saint.graves',main:1,giver:'saint.court',title:'Seven Graves',kind:'rescue',
@@ -77,7 +83,7 @@ const acre={
     {do:'ask',who:'saint.local',
      text:'“I did,” says Rufus Clay. “Seven. Good and deep. Very sad.” He thinks about what else people say. “They didn’t suffer. Or they did, but it’s over. It’s out at the Quiet Acre, round the shore. Go and pay your respects.” You are at the door when he calls after you. “You won’t be taking a shovel, will you? Only people do. I’d leave it here. I would.”',
      log:'Rufus Clay says he buried seven of ours at the Quiet Acre, along the shore. He did not want me to take a shovel.'},
-    {do:'find',at:'quiet-acre',x:6,z:6,r:6,label:'Look at the seven new graves',
+    {do:'find',at:'quiet-acre',x:6,z:6,r:6,work:'turf',label:'Feel the turf under Hob’s board',winter:'Brush the snow off Hob’s turf. Feel underneath.',
      text:'There are seven mounds and seven boards, all in the same hand. HOB MARLOE, SMITH. You grew up two doors from Hob Marlow and you know how he spells it. You put your palm on the turf. Somebody has laid it with great care, and has laid it on top of last year’s grass.',
      log:'The names on the graves are spelled wrong, and nobody has dug there.'},
     {do:'ask',who:'quiet-acre.berta',
@@ -103,11 +109,16 @@ const acre={
     {do:'ask',who:'salt.local',
      text:'“Salt doesn’t kill a thing,” says Adel March. “People think that. It only stops it. You lay it all the way round, and whatever’s inside stays just as it was. Leave a gap the width of a hair and you might as well have salted your dinner. It can’t spoil and it can’t get out.” She has both arms in a barrel to the elbow and looks up at you over the rim. “Four hundred casks. I’ve been lying awake over the size of that cucumber.”',
      log:'Salt laid all the way round a thing keeps it as it is, and keeps it in.'},
-    {do:'clear',x:-1908,z:-9618,who:'Salt runners',n:5,grade:2,r:60,label:'Stop the last load on the shore behind the city',
+    {do:'clear',peace:brake,x:-1908,z:-9618,who:'Salt runners',n:5,grade:2,r:60,label:'Stop the last load on the shore behind the city',
      text:'',log:'The last load of salt will not be going anywhere. The runners were paid in advance as well.'},
-    {do:'find',x:-1908,z:-9618,r:9,label:'Read the carter’s slip',
+    {do:'choose',x:-1908,z:-9618,r:9,work:'salt',label:'Find the carter’s slip under the salt',winter:'Scrape the frost from Adel’s salt pan',
+     before:'A slip caught under a pan. Adel has laid salt all the way round a sprouting bean. “I put it in the day they took the first load. It hasn’t grown a hair.”',
      text:'Three hundred and twelve delivered, eighty-eight to follow. For the warm bay. Next landing, the brick quay at Ash Isle. The seal is a ring with a dot in it. On the back somebody has been practising sums, and then stopped, and written in very small letters: he never sleeps. we have started to count.',
-     log:'They are still eighty-eight casks short at the warm bay. Somebody down there is frightened of the one in the hood.'}
+     log:'They are still eighty-eight casks short at the warm bay. Somebody down there is frightened of the one in the hood.',
+     options:[
+      {say:'Brush a gap for the shoot.',end:'gap',after:'The shoot uncurls between two grains of salt. Adel carries it back to her kitchen on the flat of a knife. Vanna locks up the last eighty-eight casks. “Try Ash Isle. He’s buying bricks from the orcs.”'},
+      {say:'Leave the circle whole.',end:'whole',after:'Adel sets the pan on her kitchen sill. “A little pot of yesterday.” Vanna has the key to the last eighty-eight casks down her collar. “Ash Isle next. Bricks. What’s he building?”'}
+     ]}
    ],
    reward:{gold:45,cloth:2},after:'Vanna Tin locks the salt house with her own key and drops the key down her collar. “Eighty-eight short,” she says. “So he has a circle with a gap in it. I don’t know what that means, and I hope it’s very inconvenient.” She holds out the last page of the account. “He asked us for bricks, too. I had to send him to the orcs.”',next:'kiln.bricks'},
   {id:'kiln.bricks',main:1,giver:'kiln.court',title:'Ten Thousand Bricks',kind:'mystery',
@@ -120,7 +131,8 @@ const acre={
     {do:'ask',who:'kiln.court',
      text:'“She sat so low taking brick we could walk straight in and never wet our feet.” The kiln captain bites a coin and throws it to you. It is silver, and very heavy. On one side is a ring with a dot in it, and on the other side is nothing at all. “There’s no king on it. Show me money with nobody on it. There’s always somebody, that’s what money’s for.” You smell your fingers. They smell of mud, and cold, and the underside of a boat. “Yes,” says the captain. “That’s what I thought.”',
      log:'He pays with silver that is older than any king. It comes from the bottom of the lake.'},
-    {do:'choose',who:'kiln.court',label:'Decide about the last load',
+    {do:'choose',x:588.37,z:1801.96,r:5,work:'sill',label:'Fit the curved bricks on the long quay',winter:'Thaw the clay on the quay. Fit the curved bricks.',
+     before:'Mogra lays the plan flat under three bricks. “Put the short ends in. See how far round she goes.”',
      text:'“There’s nine hundred still on my quay. They’re paid for.” The plan shows those nine hundred in one patch, right down to the sill. The captain looks at the bricks, and then at you, with something like hope. “An orc keeps a bargain. But I’ve never in my life promised to be careful.”',
      options:[
       {say:'Then drop them.',end:'dropped',

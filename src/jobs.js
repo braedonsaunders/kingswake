@@ -177,7 +177,8 @@ export function createJobs(g,api){
   let offer=job.offer
   if(job.personal&&job.lead){
    const p=player()
-   if(job.id==='still.coats'?p.seaFlags?.night!=null:remembered(p,job.id==='carry.cradle'?'longcarry':'galebreaker'))offer=job.lead
+   if(job.id==='still.coats'?p.seaFlags?.night!=null:job.id==='salt.dawn'?p.seaFlags?.raid!=null:
+     remembered(p,job.id==='lamp.wick'?'quarrywarden':job.id==='carry.cradle'?'longcarry':'galebreaker'))offer=job.lead
   }
   const pay=job.main?'':bundleText(job.reward)
   const choices=[
