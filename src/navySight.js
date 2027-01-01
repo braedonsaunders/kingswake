@@ -1,4 +1,4 @@
-import {falseLight,targetOf} from '../shared/seaPrizes.js'
+import {falseLight,targetOf,prizeShot} from '../shared/seaPrizes.js'
 import {settlementBearings,settlementBadge} from './chartSettlements.js'
 import {gunAt,silent} from '../shared/harbourBattery.js'
 import {fort,emplacements,across,inland} from '../shared/islandFort.js'
@@ -61,6 +61,11 @@ export function targetAt(camera,s,mouse,enemies,game){
   const d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
   const r=clamp(h.L*innerHeight/(range(q,s)+20)*.5,36,118)
   if(p.visible&&d<r&&d<best){pick=q;best=d}
+ }
+ const float=game?.w?.fleet&&prizeShot(game.w.fleet,s,game.w.time)
+ if(float&&!float.hull){
+  const p=xy(float,1,camera),d=Math.hypot(mouse.x-p.x,mouse.y-p.y)
+  if(p.visible&&d<42&&d<best){pick=null;best=d;point.x=float.x;point.z=float.z}
  }
  if(game)for(const port of game.shore.ports){
   if(range(port,s)>480||silent(game.w.fleet.batteries?.[port.id],game.w.time))continue
@@ -247,7 +252,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
      continue
     }
    }
-   const hint=night?q.stage===1?'Fire float':!q.left?'Bell rope':'Wick’s Lantern':
+   const hint=night?q.stage===1?q.left?'Fire float':'Last cage':!q.left?'Bell rope':'Wick’s Lantern':
     q.stage===1&&!q.left?'Hatches':!q.stage&&!q.left?'Pincer’s key':at.name
    if(open&&(!q.left||q.scored[s.id]!==q.pass)){
     marker(at,at.hull?12:2,gold,hint+'  ·  '+remaining+' s')
@@ -256,7 +261,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   }
   if(e.ruse?.lead){
    const lead=f.enemies.find(o=>o.id===e.ruse.lead)
-   if(lead?.ruse?.hands.includes(s.id)&&lead.ruse.openUntil>t&&targetOf(f,lead,t).at===e&&(!lead.ruse.left||lead.ruse.scored[s.id]!==lead.ruse.pass))continue
+   if(lead?.ruse?.hands?.includes(s.id)&&lead.ruse.openUntil>t&&targetOf(f,lead,t).at===e&&(!lead.ruse.left||lead.ruse.scored[s.id]!==lead.ruse.pass))continue
   }
   const spotted=s.spotted?.ship===e.id
   marker(e,(eh.masts[0]?.[1]??2)+2,spotted?cyan:red,e.name,(x,y)=>{

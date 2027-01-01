@@ -4,7 +4,7 @@ import {day} from './traffic.js'
 import {range,offset,hulls,boardable} from './navy.js'
 export const seaPrizes={
  night:{name:'Wick’s cage',end:'bow',captain:'Ada Wick',use:'Mark wakes for every ship nearby.',
-  stages:['Break the shutters','Sink the fire floats','Shoot the stern inside 115 m'],calls:['Pull the bell rope','Douse the last cage']},
+  stages:['Break the shutters','Sink the fire floats','Shoot Wick inside 115 m'],calls:['Pull the bell rope','Douse the last cage']},
  tongs:{name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
   stages:['Break Pincer’s hooks','Hit Anvil’s net drum','Shoot the flagship inside 115 m'],calls:['Hook the key from the yard','Open the prison hatches']}
 }
@@ -25,6 +25,14 @@ export function targetOf(f,e,t){
   stage===2||stage===1&&!left?e:netEnds(f,e)[stage]
  const open=q.openUntil>t,remaining=Math.ceil(Math.max(0,(open?q.openUntil:q.strike)-t))
  return {at,open,remaining,text:q.broken?'Board or sink her':left?part.stages[stage]:part.calls[stage]}
+}
+// Both quick fire and the sight can pick the exposed target. A locked
+// hull still takes precedence over the suggested shot.
+export function prizeShot(f,s,t){
+ const e=f.enemies.find(o=>o.ruse?.hands?.includes(s.id))
+ const q=e?.ruse
+ if(!q?.left||q.openUntil<=t||q.scored[s.id]===q.pass)return
+ return targetOf(f,e,t).at
 }
 export function prizeOffer(f,s,t){
  if(!s||s.racing||s.shroud||s.lift||s.ballast||s.board||s.lost||s.pilotage||s.mast||s.winterCamp||s.boundUntil>t)return

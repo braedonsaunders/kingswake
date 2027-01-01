@@ -5,12 +5,13 @@ import {tickPatrols} from '../server/patrols.js'
 import {huntById,patrolAt} from '../shared/patrols.js'
 import {day} from '../shared/traffic.js'
 import {defeat} from '../server/navy.js'
+import {boardTrial} from './prizeBoard.mjs'
 import {trial} from './prizeTrials.mjs'
-import {targetOf,rigged,seaPrizes} from '../shared/seaPrizes.js'
+import {targetOf,prizeShot,rigged,seaPrizes} from '../shared/seaPrizes.js'
 import {form,hullPlan} from '../shared/hullDeck.js'
 import {mount} from '../src/prizeRig.js'
 import {fightingRail,galleryRise} from '../src/shipCarving.js'
-import {hulls,offset,boardable} from '../shared/navy.js'
+import {hulls,offset,boardCheck,boardable} from '../shared/navy.js'
 import {encounter} from './prizeFixture.mjs'
 for(const id of ['night','tongs']){
  test(id+' returns at three quarters strength after three days, with the award still safe',()=>{
@@ -78,11 +79,34 @@ for(const id of ['night','tongs']){
   g.action(p,{type:'boarders',op:'colours'})
   assert.ok(e.dead&&rigged(s,id)&&p.seaPrizes[id])
  })
+ test(id+' can be taken by boarding, fighting with the sword and walking to her colours',async()=>{
+  const stats=await boardTrial(id)
+  assert.equal(stats.captain,seaPrizes[id].captain)
+  assert.equal(stats.result,'won')
+  assert.ok(stats.low>0&&stats.low<100)
+ })
  test(id+' a regular prize does not give the legendary part',()=>{
   const {w,e,s,p}=encounter(id)
   defeat(w,e,s);assert.ok(!p.seaPrizes)
  })
 }
+test('A shuttered lantern gives no target. Only the participating helm can shoot the float or board.',()=>{
+ const {s,w,e,f,act,run}=encounter('night',{hull:'swift'})
+ act('pursue')
+ const other={...s,id:234}
+ assert.ok(!prizeShot(f,s,w.w.time))
+ e.ruse.stage=1
+ run(51)
+ assert.ok(e.ruse.float)
+ assert.equal(prizeShot(f,s,w.w.time),e.ruse.float)
+ assert.ok(!prizeShot(f,other,w.w.time))
+ e.ruse.broken=true
+ Object.assign(s,offset(e,20,0));Object.assign(other,offset(e,30,0))
+ assert.ok(boardCheck(s,e).ok)
+ assert.ok(!boardCheck(other,e).ok)
+ Object.assign(s,offset(e,800,0));run(2)
+ assert.ok(!e.ruse&&!e.dead)
+})
 test('No raid in a refuge, no challenge at noon, no borrowed or forged fitting',()=>{
  const {s,w,p,e,act,offer}=encounter('night')
  w.w.time=650;assert.equal(offer(),undefined)

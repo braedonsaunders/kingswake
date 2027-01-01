@@ -5,6 +5,7 @@ import {encounter} from './prizeFixture.mjs'
 import {offset,bearing,wrap,clamp,specs,vessel,range} from '../shared/navy.js'
 import {prizeOffer,targetOf} from '../shared/seaPrizes.js'
 const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
+const delay=250+Number(process.env.LAG||0),ticks=Math.floor(delay/100)
 const round=Math.round
 function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
@@ -61,10 +62,10 @@ export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,observe}={}){
   const next=[q.stage,q.left,q.pass,...hands.map(c=>round(c.p.ship.hp))].join(' ')
   if(TRACE&&state!==next)console.error(id,mode,j/10,next,'d',round(range(s,e)),round(s.speed),s.fire.toFixed(1),s.order,s.aground?'aground':'')
   state=next
-  if(LIVE)due.push(performance.now()+250)
+  if(LIVE)due.push(performance.now()+delay)
   for(const c of hands)c.queue.push(mode==='idle'||mode==='straight'?[]:decide(c,e,f,w.time))
-  if(LIVE&&j>=2)await wait(Math.max(0,Math.ceil(due.shift()-performance.now())))
-  if(j>=2)for(const c of hands)for(const a of c.queue.shift())g.action(c.p,{...a,rev:c.p.ship.rev})
+  if(LIVE&&j>=ticks)await wait(Math.max(0,Math.ceil(due.shift()-performance.now())))
+  if(j>=ticks)for(const c of hands)for(const a of c.queue.shift())g.action(c.p,{...a,rev:c.p.ship.rev})
   if(LIVE)await wait(Math.max(0,start+100*(j+1)-performance.now()))
   g.tick()
   if(TRACE&&f.events.some(o=>o.kind==='hit'&&o.id===s.id&&o.t===w.time))console.error('source',s.last,f.enemies.find(o=>o.id===s.last)?.name,f.events.find(o=>o.kind==='hit'&&o.id===s.id&&o.t===w.time)?.kindOf)

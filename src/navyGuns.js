@@ -78,7 +78,7 @@ export function gunsight(scene,chart,wave){
    }
    // Somebody else's guns, laid on us.
    for(const e of foes){
-    const left=e.aimAt-now;if(!(left>-.05)||e.hp<=0)continue
+    const left=e.aimAt-now;if(!(left>-.05)||e.hp<=0||e.ruse&&!e.ruse.hands?.includes(s.id))continue
     const q=specs(e),k=clamp(1-left/1.25,0,1),from=offset(e,(e.aimBank==='left'?-1:e.aimBank==='right'?1:0)*q.B*.5,e.aimBank==='deck'?-q.L*.4:0),to=offset(s,0,-s.speed*range(e,s)/120*.8),d=range(from,to),high=loft('round',d)
     ribbon((t,v)=>v.set(from.x+(to.x-from.x)*t,(q.H+.7+4*high*t)*(1-t)+.8*t,from.z+(to.z-from.z)*t),foe,{lit:.12+.9*k,rest:foe,alpha:.35+.65*k,width:.09,thin:.0024,beat:k>.6})
     mark(to.x,to.z,4+6*(1-k),foe,1,.5+.6*k)

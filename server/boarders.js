@@ -86,10 +86,11 @@ function muster(world,s,e,keel=false){
  if(lead){
   const q=pick(stern.length?stern:plan.spots)
   put('captain',q,n,flagship(e)?'Captain Abel Flint':e.skipper||'Master of '+the)
-  if(flagship(e)){
+  if(flagship(e)||e.ruse?.broken){
    const master=w.province.enemies.at(-1)
    armCaptain(master,'blade')
-   Object.assign(master,{flint:true,plate:22,waits:w.time+48})
+   if(flagship(e))Object.assign(master,{flint:true,plate:22,waits:w.time+48})
+   else master.plate=e.hunt==='night'?4:8
   }
  }
  e.men=max(1,n)

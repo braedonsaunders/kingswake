@@ -237,7 +237,7 @@ export function boardCheck(s,e,now=0){
  if(d>grapple)return {ok:false,why:'far',d,text:'Come within '+grapple+' m of a ship that is dead in the water'}
  const wait=s?.hooks>now?Math.ceil(s.hooks-now):0
  if(wait)return {ok:false,why:'hooks',d,wait,text:'Still clearing the hooks  ·  '+wait+' s'}
- if(e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
+ if(e.ruse&&!e.ruse.hands?.includes(s?.id)||e.lock&&e.lock!==s?.id)return {ok:false,why:'lock',d,text:'Another crew has the lines'}
  return {ok:true,d}
 }
 // Seconds from the fatal hit until the keel disappears. The recovery

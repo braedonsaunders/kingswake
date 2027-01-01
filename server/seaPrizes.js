@@ -145,9 +145,9 @@ export function chaseHit(w,v,s,kind,credit){
  credit(w,e,s);score(w,e,s,2)
  return true
 }
-export function floatHit(w,b,s){
+export function floatHit(w,b,s,floats){
  if(b.alt>3||!s)return false
- for(const e of w.w.fleet.enemies){
+ for(const e of floats){
   const q=e.ruse
   if(!q?.float||!q.hands.includes(s.id)||range(q.float,b)>5||q.openUntil<=w.w.time)continue
   score(w,e,s,2)
@@ -224,7 +224,7 @@ function guide(w,e,lead,s,step){
 export function chaseStep(w,e,step,hit){
  const {fleet:f,time:t}=w.w,lead=e.post?f.enemies.find(o=>o.id===e.ruse.lead):e,q=lead?.ruse
  if(!q){delete e.ruse;return false}
- if(q.broken){e.speed=e.sail=e.turn=0;return true}
+ if(q.broken&&lead.lock){e.speed=e.sail=e.turn=0;return true}
  const ships=[]
  for(const id of q.hands){
   const p=w.active.get(id),s=p?.ship
@@ -243,6 +243,7 @@ export function chaseStep(w,e,step,hit){
   finish(w,lead)
   return false
  }
+ if(q.broken){e.speed=e.sail=e.turn=0;return true}
  const s=ships[(q.pass+(e.post||0))%ships.length]
  if(!e.post){
   q.hands=ships.map(o=>o.id)

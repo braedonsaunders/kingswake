@@ -1268,6 +1268,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
 const firedBy=new WeakMap()
 function ballistics(w,ships){
  const f=w.w.fleet
+ const floats=f.shots.length&&f.enemies.filter(o=>o.ruse?.float)
  f.shots=f.shots.filter(b=>{
   const firer=ships.find(q=>q.id===b.id)||firedBy.get(b)||w.active.get(b.id)?.ship
   // An answering salvo can outlive its ship. Never let it turn into
@@ -1306,7 +1307,7 @@ function ballistics(w,ships){
     continue
    }
    if(b.y>30&&b.alt>Math.max(12,w.atlas.height(b.x,b.z)+12))continue
-   if(b.id>0&&!b.battery&&floatHit(w,b,firer)){fx(w,b,'burst');return false}
+   if(floats.length&&b.id>0&&!b.battery&&floatHit(w,b,firer,floats)){fx(w,b,'burst');return false}
    if(!b.escort&&b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.escort&&!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}

@@ -1,4 +1,4 @@
-import {prizeOffer,seaPrizes,chaseHint} from '../shared/seaPrizes.js'
+import {prizeOffer,seaPrizes,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {powderLearned} from '../shared/shipTrades.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {holdFor} from './pad.js'
@@ -446,7 +446,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const bird=bank==='deck'&&specs(s).deck==='bolt'&&g.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&inArc(e))
    if(bird)return act('fire',{bank,target:{x:bird.x,z:bird.z}})
    const list=enemies().filter(inArc)
-   const best=list.find(e=>e.id===locked)||nearest(s,list)
+   const exposed=prizeShot(g.w.fleet,s,g.w.time)
+   const best=list.find(e=>e.id===locked)||(exposed&&inArc(exposed)?exposed:nearest(s,list))
+   if(best&&!best.hull)return act('fire',{bank,target:{x:best.x,z:best.z}})
    if(best){
     if(bank!=='deck'&&!aim&&!drag&&clock>manual&&!locked&&!steady())volley={id:best.id,until:clock+3.5}
     if(best.hunt==='assize'&&locked===best.id)challenge=best.id
