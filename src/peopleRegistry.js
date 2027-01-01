@@ -107,6 +107,9 @@ export function makePeople(g,{send,note}={}){
    choice=entry
   }
   choice.point=q;choice.at=a;choice.aim=aim;choice.d=dist
+  // Nell stands beyond the inn fire. Looking at the marked speaker
+  // should beat cooking, while looking down still lets us use the fire.
+  if(p.contact&&aim>.965&&(q.pitch??0)>-.5&&g.jobs?.markOf?.(p.place,p.contact)==='step')choice.priority=4.1
   return choice
  }
  function deeds(t){
