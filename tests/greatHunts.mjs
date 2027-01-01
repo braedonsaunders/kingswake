@@ -18,54 +18,11 @@ import {pileDistance} from '../shared/goods.js'
 import {distance} from '../shared/rules.js'
 
 const {atan2,cos,sin,min,max}=Math
-export function play(kind,n=2,top=false,careful=true,starter=false){
- const tier=starter||kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
- const still=import.meta.main&&process.env.PLAY==='still'
- const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
- w.time=({borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
- if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
- const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
- const row=h.water&&!h.bell
- const crew=Array.from({length:n},(_,i)=>{
-  const key='hand'+i,p=world.add(key,key)
-  p.district=''
-  let at=h
-  if(job){
-   p.jobs.open[job.id]={s:job.steps.findIndex(s=>s.beast===kind),b:[],n:0}
-   at=stepTarget(readJob(job.id,p.jobs),w.time,w,p.id)
-   assert.equal(at.kind,'slay')
-  }
-  if(h.ice){
-   // The ferry moves each winter. Wait for this year's survey.
-   if(!i)world.tick()
-   at=v.barrow
-  }
-  if(h.bell)at=bell
-  const x=at.x+i*1.7+(kind==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:14)
-  p.travel={x,z,y:h.ice?iceHeight:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}
-  if(row){
-   v.skiffs[key]={...launch(x,z,0),at:w.time}
-   Object.assign(p.travel,{row:key,seat:0,y:-.5})
-  }
-  if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
-  if(h.fog)p.tool='hands'
-  if(kind==='borrower'){
-   p.awakened=true;p.will=100;p.spell='light';p.focus='hand';p.gear.bow=tier
-   return p
-  }
-  if(starter)return p
-  p.skills.fighting=4
-  Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
-  for(const [name,a] of Object.entries(armour))if(a.make===(h.ice?'warden':top?'parade':'mail')){
-   p.gear[name]=tier;p.worn[a.at]=name
-  }
-  return p
- })
- let i=0,e,last,checked=0
- const cracks=new Set(),gone=new Set()
- const stone=crew.map(()=>0)
- const moves=new Set(),stages=new Set(),low=crew.map(()=>100)
- function plan(p,k){
+// The long journeys use the same combat decisions, with the traveller's
+// actual condition and whatever weather they found at the den.
+export function huntPlan(kind,w,{careful=true,stone=[0],cracks=new Set(),gone=new Set()}={}){
+ const h=dens[kind],v=w.province,row=h.water&&!h.bell
+ return function plan(p,k,i,e){
   const q=p.travel
   if(!q||p.down||gone.has(p.id))return []
   let tool=kind==='quarrywarden'?'maul':'sword',cast=false,attack=false
@@ -154,6 +111,56 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
   if(attack&&!(careful&&left>0&&left<.6)&&i%(tool==='maul'?10:kind==='borrower'?12:tool==='bow'?7:6)===offset)actions.push({type:'combat',move:'attack'})
   return actions
  }
+}
+
+export function play(kind,n=2,top=false,careful=true,starter=false){
+ const tier=starter||kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+ const still=import.meta.main&&process.env.PLAY==='still'
+ const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
+ w.time=({borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
+ if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
+ const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
+ const row=h.water&&!h.bell
+ const crew=Array.from({length:n},(_,i)=>{
+  const key='hand'+i,p=world.add(key,key)
+  p.district=''
+  let at=h
+  if(job){
+   p.jobs.open[job.id]={s:job.steps.findIndex(s=>s.beast===kind),b:[],n:0}
+   at=stepTarget(readJob(job.id,p.jobs),w.time,w,p.id)
+   assert.equal(at.kind,'slay')
+  }
+  if(h.ice){
+   // The ferry moves each winter. Wait for this year's survey.
+   if(!i)world.tick()
+   at=v.barrow
+  }
+  if(h.bell)at=bell
+  const x=at.x+i*1.7+(kind==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:14)
+  p.travel={x,z,y:h.ice?iceHeight:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}
+  if(row){
+   v.skiffs[key]={...launch(x,z,0),at:w.time}
+   Object.assign(p.travel,{row:key,seat:0,y:-.5})
+  }
+  if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
+  if(h.fog)p.tool='hands'
+  if(kind==='borrower'){
+   p.awakened=true;p.will=100;p.spell='light';p.focus='hand';p.gear.bow=tier
+   return p
+  }
+  if(starter)return p
+  p.skills.fighting=4
+  Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
+  for(const [name,a] of Object.entries(armour))if(a.make===(h.ice?'warden':top?'parade':'mail')){
+   p.gear[name]=tier;p.worn[a.at]=name
+  }
+  return p
+ })
+ let i=0,e,last,checked=0
+ const cracks=new Set(),gone=new Set()
+ const stone=crew.map(()=>0)
+ const moves=new Set(),stages=new Set(),low=crew.map(()=>100)
+ const plan=huntPlan(kind,w,{careful,stone,cracks,gone})
  world.tick()
  for(;i<+(process.env.TICKS||3600);i++){
   e=v.tracks[id]
@@ -173,7 +180,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
   if(e?.hp===0||crew.every(p=>gone.has(p.id))||i>12&&!e)break
   if(still&&low.some(hp=>hp<100))break
   const packets=crew.map((p,k)=>{
-   if(!still||!moves.size)return plan(p,k)
+   if(!still||!moves.size)return plan(p,k,i,e)
    const q=row?v.skiffs[p.travel.row]:p.travel
    return [{type:row?'skiff':'expedition',op:'move',tool:'hands',guard:false,x:q.x,z:q.z,v:0,look:q.yaw,yaw:q.yaw,pitch:0,depth:q.depth||0}]
   })
