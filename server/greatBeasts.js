@@ -229,7 +229,7 @@ export function hideDamage(e,p,n,now,game,melee,kind){
  }
  if(e.den==='sedgemaw'){
   const a=heading(e,p)-e.yaw
-  const iron=melee&&p.tool==='hammer'&&Math.abs(sin(a))>.47
+  const iron=melee&&(p.tool==='hammer'||p.tool==='maul')&&Math.abs(sin(a))>.47
   if(iron)e.open=now+1.7
   return round(n*(iron?3.1:e.bellow>now&&cos(a)>.5?2.65:sin(a)<-.32?1.65:e.open>now?1:.47))
  }

@@ -1,4 +1,4 @@
-import {granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
+import {mawGap,granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
 import {cliffGap} from './cliffs.js'
 import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
@@ -641,6 +641,7 @@ function tread(chart,p,x,z,w,checkGrove){
   // already inside its reach. A dodge across its path stays free.
   for(const id in w.tracks){
    const e=w.tracks[id]
+   if(e.kind==='sedgemaw'&&e.hp&&distance(q,e)<7&&mawGap(e,q)<1.94&&mawGap(e,q)<mawGap(e,p))return false
    if(!e.target||!e.hp||Math.abs(x-e.x)>2||Math.abs(z-e.z)>2||Math.abs(y-e.y)>1.6)continue
    const gap=e.kind==='quarrywarden'?1.85:e.kind==='irontusk'?1.95:e.kind==='redthroat'?1.38:e.kind==='moose'?1.58:e.kind==='bear'?1.29:.91
    if(distance(q,e)<gap&&distance(q,e)<distance(p,e))return false

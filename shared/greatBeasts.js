@@ -11,6 +11,12 @@ export const gifts={
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
 }
+// Distance to the spine, from the base of the tail to the snout.
+export function mawGap(e,p){
+ const dx=p.x-e.x,dz=p.z-e.z,u=Math.sin(e.yaw),v=-Math.cos(e.yaw)
+ const t=Math.max(-2.8,Math.min(4.45,dx*u+dz*v))
+ return Math.hypot(dx-u*t,dz-v*t)+Math.max(0,t-1)*.25
+}
 const bear={kind:'warbear',name:'War-bear',voice:'bear',r:33,handler:true,
  hint:'The handler watches the road. Keep clear of the saddle.',
  moves:['rush','swipe','maul','stamp'],

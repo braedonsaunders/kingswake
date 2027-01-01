@@ -1,5 +1,5 @@
 import {cutSilk} from './hollows.js'
-import {groves} from '../shared/greatBeasts.js'
+import {mawGap,groves} from '../shared/greatBeasts.js'
 import {sawFight} from './blade.js'
 import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
@@ -445,6 +445,12 @@ function workShore(world,p,a,notify){
  if(edgeOf(k,p))world.emit({type:'combat',kind:'surface',shore:true,id:p.id,at:{x:q.x,y:q.y+1.48,z:q.z},yaw:q.yaw,pitch:Math.min(-.17,q.pitch),reach:edgeOf(k,p)})
  const impact=(at,sound)=>world.emit({type:'shoreHit',at:{x:at.x,y:at.y,z:at.z},sound,id:p.id})
  if(k==='hammer'){
+  const e=v.tracks?.['den:sedgemaw/0']
+  if(e?.hp&&distance(e,q)<3.8&&mawGap(e,q)<3.26&&Math.cos(q.yaw-Math.atan2(e.x-q.x,q.z-e.z))>.6){
+   world.cool.set(p.id,time+.87)
+   world.marches.hit(e,{...q,id:p.id,tool:k},21,'heavy',{x:e.x,y:e.y+1,z:e.z})
+   return
+  }
   const job=underMallet(v.builds,q)
   if(job)world.work(job,p)
   else{
