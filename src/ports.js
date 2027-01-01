@@ -542,12 +542,19 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      }
     }
    }else if(site.fleet&&distance>720)disposeWharf(site)
-   const street=port.kind==='capital'?435:165
-   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&wards[0].done&&people.length<d.npc.length&&performance.now()-start<budget){
-    people.push(actor(site,people.length,palette))
+   const street=port.kind==='capital'?435:165,count=d.npc.length+d.paths.length+site.vendors.length
+   // On a fast approach the stallholders and walkers need the same
+   // head start as the three people on the quay. Still build one at a time.
+   const expected=helm?.bowAhead?count:d.npc.length
+   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&wards[0].done&&people.length<expected&&performance.now()-start<budget){
+    const next=actor(site,people.length,palette)
+    if(helm?.bowAhead)next.clothed=next.outfitted()
+    people.push(next)
+   }else if(helm?.bowAhead&&target<street+75&&distance>=street&&performance.now()-start<budget){
+    const waiting=people.find(o=>!o.clothed)
+    if(waiting)waiting.clothed=waiting.outfitted()
    }
    if(distance<street){
-    const count=d.npc.length+d.paths.length+site.vendors.length
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}

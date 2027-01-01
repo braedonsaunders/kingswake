@@ -354,9 +354,12 @@ const trips={
     window.sounding=setInterval(()=>{
      const s=g.p.ship,{town,coast}=g.streaming()
      const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
-     let people=0
-     while(g.towns.person(p.id,people))people++
-     samples.push({d,people,town,tiles:coast.pending,workers:coast.workers})
+     let people=0,outfitted=0,who
+     while((who=g.towns.person(p.id,people))){
+      if(who.actor.clothed)outfitted++
+      people++
+     }
+     samples.push({d,people,outfitted,town,tiles:coast.pending,workers:coast.workers})
     },500)
    })
    const a=await read()
