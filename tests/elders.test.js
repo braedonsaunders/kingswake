@@ -74,3 +74,42 @@ test('Sedge-Maw lifts a guarded skiff only after the full warning and exposes he
  assert.ok(boat.heaveAt&&p.hp>0)
  assert.equal(v.skiffs.hand0,boat)
 })
+test('a siege charge breaks old stakes but a planted spear stops it and can be retrieved',()=>{
+ const {p,e,w,v,home,tick}=pair('cinderback')
+ assert.ok(e)
+ Object.assign(e,{target:p.id,wind:w.time+2,launch:w.time,move:'breach',yaw:Math.PI})
+ const spear={k:'spear',x:home.x,z:home.z+2.4,y:e.y,land:w.time-1,landed:true,by:p.id,id:99,grade:1}
+ ;(v.fields??=[]).push(spear)
+ tick()
+ assert.ok(spear.bent&&e.open>w.time+3)
+ assert.ok(v.fields.includes(spear))
+})
+test('the iron cools in the mist and comes off a piece at a time',()=>{
+ const {p,e,q,w,v,world,tick,game}=pair('cinderback')
+ p.standing={orc:25}
+ p.gifts={mistmire:true};p.blood='mistmire'
+ bloodAction(world,p,{tap:true})
+ tick(12)
+ assert.ok(e.cooled>w.time)
+ assert.equal(e.hunters?.length,2)
+ const strike=()=>hideDamage(e,q.travel,25,w.time,game,true)
+ strike();strike()
+ assert.equal(e.plates,1)
+ tick(9);strike()
+ assert.equal(e.plates,2)
+ hitAnimal(game,e,q.travel,12)
+ hitAnimal(game,e,p.travel,9999)
+ for(const o of [p,q])assert.ok(o.gifts.emberroar&&o.gear.maul>=3&&o.gear.furCoat>=3)
+})
+test('ember roar lights a wet log without burning the crew and staggers only ahead',()=>{
+ const {p,e,w,v,world,game}=pair('cinderback')
+ p.gifts={emberroar:true};p.blood='emberroar'
+ const back={...e,id:'behind',z:p.travel.z+3}
+ game.hunt.animals.behind=back
+ v.logs.brand={x:e.x,y:e.y,z:e.z,hits:0}
+ bloodAction(world,p,{tap:true})
+ assert.equal(e.stun,w.time+2)
+ assert.ok(!back.stun)
+ assert.equal(p.travel.kindled,w.time+20)
+ assert.ok(v.fields.some(f=>f.hearth))
+})

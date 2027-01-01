@@ -1,6 +1,7 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ emberroar:{name:'Ember-Roar',cost:38,tap:true,line:'Tap comma to stagger foes, break ice and kindle wood and arrows.'},
  rootsnare:{name:'Root-Snare',cost:24,tap:true,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
  veilsight:{name:'Veil-Sight',cost:16,tap:true,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
  mistmire:{name:'Mist & Mire',cost:32,tap:true,line:'Tap comma for twenty seconds of fog. Gold water is shallow. Blue is deep.'},
@@ -75,6 +76,10 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={
+ cinderback:{name:'The Cinder-Back',gift:'emberroar',x:22745,z:13990,r:58,elder:true,voice:'bear',
+  hint:'Plant a spear in his path. Water cools the plates. Strike when they steam.',
+  moves:['breach','coalroar','caststake','clout'],
+  quarry:{hp:870,body:[1.05,1.8,3.32],head:[1.76,2.64,.63],warn:32,run:4.8}},
  pineweaver:{name:'Pine-Hollow Weaver',gift:'rootsnare',hollow:true,x:1466,z:5616,r:34,voice:'rope',
   hint:'The needles stir underfoot. Step clear. Cut the cords or burn them.',
   moves:['pin','pendulum','shroud'],quarry:{hp:760,body:[1.12,1.75,3.48],head:[1.74,2.65,.68],warn:22,run:6.4}},
@@ -142,7 +147,12 @@ export const awake=(p,key,now)=>p?.blood===key&&p.untilBlood>now
 export const stakes=[[-4,-7],[0,-7],[4,-7],[-4,7],[4,7]].map(([x,z],i)=>({
  x:dens.irontusk.x+x,z:dens.irontusk.z+z,id:'tusk'+i
 }))
+export const stockade=[[-6,-9],[-2,-9],[6,-9],[-6,9],[2,9],[6,9]].map(([x,z],i)=>({
+ x:dens.cinderback.x+x,z:dens.cinderback.z+z,id:'siege'+i
+}))
 export function timber(v,x,z,r){
+ if(Math.abs(x-dens.cinderback.x)<12&&Math.abs(z-dens.cinderback.z)<13&&wildGround(v,dens.cinderback))
+  return stockade.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
  if(Math.abs(x-dens.irontusk.x)>9||Math.abs(z-dens.irontusk.z)>10)return
  return stakes.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
 }
@@ -169,6 +179,10 @@ export const cords=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4],[0,6],[6,7],[7,8],
 export const threaded=(v,e,i)=>!(e?.cut&1<<i)&&cords[i].every(n=>!v.felled[n.id])
 export const procession=[[31115,5323],[31132,5333],[31150,5343], [31167,5353]].map(([x,z])=>({x,z}))
 export const greatBlows={
+ breach:{pose:'charge',speed:13,wind:1.96,lock:1.31,reach:2.94,damage:42,rest:2.5,label:'Charge · step aside',sound:'bear',heavy:true},
+ coalroar:{pose:'maul',wind:2.2,lock:1.28,reach:11,arc:.61,damage:28,rest:2.75,label:'Hot iron · get behind him',sound:'huff',heavy:true},
+ caststake:{pose:'swipe',wind:2.74,lock:1.38,reach:31,damage:37,rest:2.74,label:'Stake · move aside',sound:'fall',heavy:true},
+ clout:{pose:'swipe',wind:1.54,lock:.88,reach:3.84,damage:32,rest:1.96,label:'Forepaw',sound:'bear'},
  pin:{wind:1.2,lock:1.2,reach:32,damage:19,rest:1.67,label:'Stirring needles',sound:'rope'},
  pendulum:{pose:'leap',wind:1.55,lock:.96,reach:3.13,damage:38,rest:2.13,label:'Swing',sound:'draw-heavy',speed:12,heavy:true},
  shroud:{wind:1.67,lock:1.22,reach:26,damage:11,rest:2.64,label:'Cocoon',sound:'furl'},
