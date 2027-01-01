@@ -43,7 +43,7 @@ export const solid=[
  ],
  [ // The roof: stern castle, mast and treadwheel.
   wall(-house.x,house.z0,house.z1),wall(house.x,house.z0,house.z1),across(house.z0,-house.x,house.x),across(house.z1,-house.x,-house.door),across(house.z1,house.door,house.x),[-.6,.6,house.z0+.1,house.z0+.95],
-  [-.46,.46,mast-.46,mast+.46],[tread.x-tread.w-.12,tread.x+tread.w+.12,-3.1,3.1]
+  [-.46,.46,mast-.46,mast+.46],[tread.x-tread.w-.12,tread.x+tread.w+.12,-3.1,3.1],[-.16,.51,-.58,.58]
  ]
 ]
 const R=.27

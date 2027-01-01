@@ -37,8 +37,35 @@ export function drum(near){
  }
  return b
 }
+// Four teeth on the follower, twenty-four on the rim. The lower gears
+// are under the coaming, inside the casing through the saloon.
+export function pinion(){
+ const b=new Mason()
+ b.tube('oak',iron,[[-.32,0,0],[.55,0,0]],.106,10)
+ for(let i=0;i<4;i++){
+  const a=(i+.5)*PI/2
+  b.beam('oak',0xd2954a,[0,0,0],[0,.246*cos(a),.246*sin(a)],.16,.098)
+ }
+ b.tube('oak',oak,[[.23,0,0],[.46,0,0]],.37,12)
+ for(let i=0;i<12;i++){
+  const a=i*PI/6
+  b.beam('oak',iron,[.33,.36*cos(a),.36*sin(a)],[.33,.45*cos(a),.45*sin(a)],.19,.083)
+ }
+ return b
+}
 export function trestle(b,near){
  const a=b.at(tread.x,Y2,0)
+ if(near){
+  const v=a.at(w+.45,0,0)
+  v.box('oak',0x6d4326,0,0,0,.48,1.49,1.1)
+  for(const y of [.18,1.32])v.box('plain',iron,0,y,0,.54,.096,1.15)
+  for(const z of [-.46,.46])v.box('oak',oak,.236,0,z,.092,1.54,.104)
+ }else for(const f of sides){
+  const v=a.at(f*.56,.31,.22)
+  v.beam('oak',f<0?0x813b22:0x54372b,[0,1,.76],[0,1,-.76],.72,.93)
+  v.beam('oak',0x69412b,[0,1.23,-.65],[0,1.08,-1.61],.48,.47)
+  for(const z of [-.61,.61])for(const x of [-.23,.23])v.beam('oak',hoof,[x,.05,z],[x,.93,z],.15,.18)
+ }
  for(const f of sides){
   const x=f*(w+.22)
   for(const e of sides)a.beam('oak',0x6d4528,[x,0,e*1.85],[x,3.1,0],.19)
@@ -74,7 +101,7 @@ function beast(b,c,goat=false,mark=()=>{}){
  }
  mark('back')
  ring(goat?dark:c,[[-1.72,1.03,.09,.075],[-1.6,1.09,.15,.15],[-1.43,1.26,.19,.23],[-1.29,1.34,.235,.25],[-1.08,1.33,.13,.16]])
- ring(goat?0x795748:0x8c6657,[[-1.79,1.05,.035,.025],[-1.76,1.04,.155,.1],[-1.62,1.055,.17,.115]])
+ ring(goat?0x795748:0x8c6657,[[-1.789,1.05,.001,.001],[-1.76,1.04,.155,.1],[-1.62,1.055,.17,.115]])
  for(const f of sides){
   const x=f*.2
   tube(dark,[[x*.64,1.38,-1.22],[x*1.64,1.35,-1.24],[x*2,1.42,-1.18]],t=>.014+.064*sin(t*PI))
@@ -83,7 +110,7 @@ function beast(b,c,goat=false,mark=()=>{}){
   b.round(m,0xffebc4,f*.194,1.354,-1.47,.008,.012,.009,5)
   if(!goat){
    tube(dark,[[x*.92,1.36,-1.53],[x,1.392,-1.46],[x,1.408,-1.37]],t=>.017+.016*sin(t*PI))
-   tube(0x3a2416,[[0,1.234,-1.58],[x*.57,1.19,-1.58],[x*.83,1.11,-1.58],[x*.71,.989,-1.58],[0,.954,-1.58]],.026)
+   tube(0x3a2416,[[0,1.27,-1.58],[x*.57,1.21,-1.58],[x*.86,1.11,-1.58],[x*.77,.975,-1.58],[0,.943,-1.58]],.026)
    tube(0x592816,[[x*.83,1.11,-1.58],[x*1.09,1.26,-1.36],[x*1.19,1.31,-1.22],[x*.81,1.562,-1.16]],.025)
    b.round(m,0xd6a05a,x*.86,1.09,-1.58,.026,.066,.023,7)
    if(c===0x994926){
@@ -94,7 +121,7 @@ function beast(b,c,goat=false,mark=()=>{}){
     }
    }
   }
-  ring(hoof,[[-1.78,1.05,.02,.018],[-1.745,1.05,.034,.03]],f*.092)
+  b.round(m,hoof,f*.09,1.043,-1.771,.035,.052,.024,8)
  }
  mark('head')
  ring(dark,[[-1.75,.946,.04,.01],[-1.68,.935,.138,.048],[-1.48,1,.13,.08],[-1.28,1.19,.14,.072]])

@@ -85,7 +85,10 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
   e.matrixAutoUpdate=false
   e.wheel=make(near?kit.wheel:kit.wheelFar,wheel.y)
   e.drum=make(near?kit.drum:kit.drumFar,tread.y);e.drum.position.x=tread.x
-  if(near)e.add(e.pair=team(kit.team,yard().plain,!low))
+  if(near){
+   e.pinion=make(kit.pinion,tread.y-1.27);e.pinion.position.x=tread.x+tread.w+.12
+   e.add(e.pair=team(kit.team,yard().plain,!low))
+  }
   return e
  }
  function build(l,k){
@@ -176,6 +179,7 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
    if(e&&e.visible){
     e.wheel.rotation.x=-l.turn
     e.drum.rotation.x=-l.turn/6
+    if(e.pinion)e.pinion.rotation.x=l.turn
     e.pair?.walk(l.turn,time,at.speed)
     const hurt=state(l.s)
     e.wheel.rotation.z=hurt?.wheel>time?.045*(hurt.side||1):0

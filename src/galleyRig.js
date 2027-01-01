@@ -57,6 +57,13 @@ function sail(b,id,near,{canvas,stripe,edge}){
    const u=x+d*k,t=rows[j+e],q=P(u,t),l=P(u-.002,t),r=P(u+.002,t)
    return [q,norm([f*(l[2]-r[2])/(r[0]-l[0]),f*-.58*cos(t*PI)*(1-.72*u*u),f]),u*5,t*5,c,(.79+.2*sin(PI*t))*(i%3===1?.93:1)]
   })
+  if(near&&j===0&&i%6===0){
+   const x=i*2/n-1
+   for(const f of sides)v.cord(rows.map(t=>{
+    const [a,h,z]=P(x,t)
+    return [a,h,z+f*.018]
+   }),.015,hemp,3)
+  }
   if(near&&j===0&&i%2===0){
    const q=P(x,0)
    v.cord([q,[q[0],22.96,-.12],[q[0],22.96,.15],[q[0],22.56,.09]],.034,hemp,5)
@@ -96,7 +103,7 @@ function carving(b,id,near,{edge,wood,stripe}){
    eye.face('oak',c,[0,0,d],pt(i),pt(i+1))
   }
   sweep(edge,[[x*.9,h+.02,-1.99],[x*1.54,h+.09,-1.58],[x*1.18,h+.14,-.69]],.124)
-  sweep(tar,[[x,h-.43,-1.38],[x*1.09,h-.37,-1.95],[x*.62,h-.48,-2.42]],.045)
+  sweep(wood,[[x*.73,h-.36,-1.38],[x*.64,h-.43,-1.89],[x*.5,h-.49,-2.38]],.12)
   const rail=points(near?20:6,t=>{
    const z=-23+13*t
    return [f*(half(z)+.08),sheer(z)+.72+2.2*(1-t)**4,z-1.14*(1-t)**3]

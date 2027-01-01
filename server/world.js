@@ -121,7 +121,7 @@ function restoreLine(saved){
   const d=p.travel?.deck
   if(!old||!d||d.hull||d.y!==Y2)continue
   if(v.galley[d.id]?.drive?.pilot===p.id||Math.abs(d.x)<1.5&&d.z>-9.7&&d.z<-6.9)Object.assign(d,bridge)
-  else if(Math.abs(d.x-tread.x)<tread.w+.42&&Math.abs(d.z)<3.4)d.x=.5
+  else if(d.x>tread.x-tread.w-.42&&d.x<.8&&Math.abs(d.z)<3.4)d.x=.87
  }
 }
 
