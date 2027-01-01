@@ -2,8 +2,8 @@
 // The ground's shader (src/coast.js) draws the same lots, so keep them alike.
 const {floor,sin}=Math
 export const wide=182,deep=410
-// Every second line across is a road, and every farm lies along one of them.
-const roads=2*deep
+// Farmhouses face a common boundary every two lots.
+const frontages=2*deep
 const fract=v=>v-floor(v)
 export function lotAt(x,z){
  const u=x/wide+.13*sin(z*.004),v=z/deep,i=floor(u),j=floor(v),h=fract(i*.61803+j*.75488)
@@ -11,8 +11,8 @@ export function lotAt(x,z){
 }
 // Where the k-th line between two lots runs, so far down the map.
 export const lotLine=(k,z)=>wide*(k-.13*sin(z*.004))
-// Metres to the middle of the nearest road.
-export const roadGap=z=>Math.abs(z-roads*floor(z/roads+.5))
+// Metres to the nearest farm frontage.
+export const frontageGap=z=>Math.abs(z-frontages*floor(z/frontages+.5))
 // Hay is cut one half at a time. Nobody knows what the weather will do.
 export const mown=l=>l.crop===3&&fract(l.hash*13)<.62
 // Metres to the nearest line between two lots, where the hedges and rails stand.

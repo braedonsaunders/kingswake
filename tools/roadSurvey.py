@@ -84,6 +84,7 @@ def survey(reserve):
                 if a['ROAD_CLASS'] in ('Local / Strata','Resource / Recreation','Local / Unknown','Service','Alleyway / Laneway'):
                     line = line.difference(reserve)
                 for p in sh.get_parts(line):
+                    if p.is_empty: continue
                     lengths[a['ROAD_CLASS']] += p.length/1000
                     roads.append((surface(a),p))
     print('ORN km',lengths)
@@ -137,9 +138,10 @@ def survey(reserve):
 
 
 if __name__ == '__main__':
-    old = json.load(open('output/old.json'))
+    rings = json.loads(subprocess.check_output(['node','--input-type=module','-e',
+        "import {reserves} from './shared/reserves.js';console.log(JSON.stringify(reserves))"]))
     reserve = sh.union_all([sh.Polygon(np.array(p).reshape(-1,2)).buffer(61)
-                            for r in old['reserves'] for p in r['rings']])
+                            for r in rings for p in r['rings']])
     roads,extra = survey(reserve)
     for data in (roads,extra,roads+extra):
         print(len(data),sum(len(p.coords) for c,p in data),{k:round(sum(p.length for c,p in data if c==k)/1000,3) for k in ('king','main','lane','forest')})
