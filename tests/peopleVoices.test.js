@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import {peoples} from '../shared/peoples.js'
 import {casts} from '../shared/population.js'
 import {ambientVoice,defaultVoice,sameAccent} from '../shared/voiceBase.js'
-import {voiceOf,readings,greet} from '../shared/strangers.js'
+import {voiceOf,readings,greet,streetStories} from '../shared/strangers.js'
+import {partOf,voiceParts} from '../shared/voiceParts.js'
+import {crewCalls,muster} from '../shared/crewCalls.js'
+import {places} from '../shared/settle/index.js'
+import {readFileSync} from 'node:fs'
 import {introduction} from '../shared/peopleTalk.js'
 import {officerVoice} from '../shared/officerTalk.js'
 import {tales} from '../shared/officers.js'
@@ -14,6 +18,60 @@ import {cast,script,unspoken} from '../tools/audio/script.mjs'
 import {inventory} from '../tools/audio/recast.mjs'
 
 const kinds=Object.keys(peoples).filter(k=>k!=='human')
+test('a street, a watch and a page have distinct parts and keep their speakers',()=>{
+ const names=Object.values(voiceParts).flat()
+ assert.equal(new Set(names).size,names.length)
+ for(const k of kinds){
+  for(const {parts} of streetStories[k])assert.equal(new Set(parts).size,parts.length,k)
+  for(const pairs of Object.values(crewCalls))for(const [seats] of pairs){
+   const voices=[...seats].map(i=>muster(k)[i])
+   assert.ok(voices.every(v=>cast[v]),k+' '+seats)
+   assert.equal(new Set(voices).size,voices.length)
+  }
+ }
+ const approved=JSON.parse(readFileSync(new URL('../tools/audio/quebec.json',import.meta.url)))
+ const lines=script(),keys=new Set(lines.map(l=>l.key)),voices=new Map()
+ const elders=new Set(places.flatMap(p=>(p.people||[]).filter(o=>o.age>=58).map(o=>o.name)))
+ for(const {id,clips} of lines){
+  if(!unspoken.test(id))continue
+  const scene=new Map()
+  for(const c of clips){
+   if(c.replaced){
+    assert.ok(keys.has(c.replacedBy),id)
+    assert.ok(clips.every(o=>o.replaced),'Only part of a page replaced at '+id)
+    continue
+   }
+   if(c.direct.includes('Québécois'))assert.ok(approved[cast[c.who][0]],id)
+   // A captain or officer borrows a reader, not their identity in town.
+   const cue=id.replace(/^recast\.[^.]+\./,'')
+   if(/^(battle|fleet|answer|kid|ask\.(?:fen|\w+-\d+)\.)\b/.test(cue))continue
+   const name=c.speaker||c.who
+   if(elders.has(name)&&!c.who.endsWith('-old'))assert.match(c.direct,/elder/,name)
+   if(!partOf(name)&&!cast[name]?.[2].startsWith('as '))continue
+   const slot=partOf(name)
+   const part=name==='Bess Fry'?officerVoice({name,people:'human'}):name==='Mother Linnet'?'qc-julie':
+    c.direct.includes('Québécois')&&!slot?.startsWith('qc-')?name:slot||name
+   assert.equal(c.who,part,id)
+   if(voices.has(name))assert.equal(voices.get(name),part,name)
+   if(scene.has(part))assert.equal(scene.get(part),name,id)
+   scene.set(part,name);voices.set(name,part)
+  }
+ }
+ for(const p of places)for(const o of p.people||[]){
+  if(!voices.has(o.name))continue
+  const part=voices.get(o.name)
+  if(o.kid||o.age<16)assert.match(part+' '+cast[part][2],/young/,o.name)
+  if(o.age>=58&&['still-pool','second-bell','long-slip','drifting-house'].includes(p.id)&&partOf(o.name))
+   assert.match(part,/-old$/,o.name)
+ }
+ assert.equal(voices.get('Nell Hake'),partOf('Nell Hake'))
+ assert.equal(voices.get('Céline Roy'),'Céline Roy')
+ assert.equal(voices.get('Télesphore Giroux'),'Télesphore Giroux')
+ assert.equal(voices.get('Bess Fry'),officerVoice({name:'Bess Fry',people:'human'}))
+ assert.equal(voices.get('Mother Linnet'),'qc-julie')
+ assert.deepEqual(lines.find(l=>l.id==='errand.deux-votes.5').clips.map(c=>c.who),['narrator','qc-felix','qc-kasandra','qc-felix'])
+ assert.deepEqual(lines.find(l=>l.id.endsWith('ulla.tide-wash-3')).clips.map(c=>c.who),['dwarf-old','narrator','dwarf-old'])
+})
 test('each people has eight stable adult parts, an elder and a child',()=>{
  const directions=new Set()
  for(const people of kinds){
@@ -77,7 +135,8 @@ test('a directed pending greeting reaches the registry and caption without borro
  const line=script().find(q=>q.key===lineKey(first.text,slot))
  assert.equal(line.clips[0].direct,first.direct)
  assert.equal(line.clips[0].who,slot)
- assert.equal(unspoken.test(line.id),cast[slot][0]===null)
+ // Assigning a performer doesn't put this test sentence in the audio index.
+ assert.ok(unspoken.test(line.id))
  api.offer(here).go()
  g.clock+=5
  api.offer(here).go()
