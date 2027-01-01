@@ -30,6 +30,7 @@ export function rebuild(s,d,stock){
 
 // One tender per registered keel. The captain's current ship id moves
 // between hulls, the uid stays with the boat and her chocks.
+export const loweringSeconds=3.4
 export const carriesBoat=hull=>hulls[hull]?.tier>=4
 export const jollyId=s=>s?.uid&&carriesBoat(s.hull)?'jolly.'+s.uid:null
 export const readyToLower=s=>jollyId(s)&&s.active&&s.hp>0&&s.anchor&&Math.abs(s.speed)<.65&&

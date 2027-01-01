@@ -209,6 +209,7 @@ export function joinNavy(world,p){
  p.ship.goods??=emptyGoods()
  register(world,p)
  const s=p.ship
+ delete s.davits
  if(powderLearned(world.w.workshop))s.powder=true
  s.rating??=specs(s).hp
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0

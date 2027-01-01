@@ -437,6 +437,13 @@ function duty(world,p,i){
 }
 card('Fleet','customs','The loose board','Narrow Port is searching your hold. In Orders hide ten, then sail east to the yellow pennant to sell.',5,
  {time:580,chapter:'lamp.glass',place:duty})
+function shallows(world,p,i){
+ const s=helm(world,p,'brig')
+ Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
+}
+card('Fleet','jolly','Two lines to shore','Lower the jolly boat at anchor. Join a friend’s crew to take the other line, then row to the shallows.',5,
+ {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})
+
 function company(world,p,i,{hull,id}){
  const s=helm(world,p,hull)
  equip(p,12,'storm')

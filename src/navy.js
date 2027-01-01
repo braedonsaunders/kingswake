@@ -1233,7 +1233,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const prompt=helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
-  if(!prompt||prompt.op==='land'&&!iceLanding(chart,s)&&!putting){
+  if(s.davits||!prompt||prompt.op==='land'&&!iceLanding(chart,s)&&!putting){
    const launch=boatOffer(g)
    if(launch)return launch
   }
