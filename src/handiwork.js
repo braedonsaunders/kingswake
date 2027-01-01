@@ -366,6 +366,8 @@ export function makeHandiwork(scene,g){
   stop()
   const [key]=activity(entry),q=g.walker
   const root=new T.Group(),start={x:q.x,z:q.z},queue=[]
+  const town=entry.id==='salt.dawn'?g.townAt?.():null
+  if(town?.port?.id==='salt')q.yaw=town.yaw+PI
   const a=-q.yaw,r=key==='crossing'?.98:key==='kiln/sample'?1.13:1.28
   root.position.set(q.x-r*sin(a),q.y,q.z-r*cos(a))
   root.rotation.y=a
@@ -374,6 +376,13 @@ export function makeHandiwork(scene,g){
   const end=choice=>{if(work===w){stop();finish(choice)}}
   const say={
    note:t=>g.note?.(t),shake:n=>g.shake?.(n),swing(){if(!g.swing)g.swing=.001},
+   answer(){
+    w.reply=g.clock
+    w.look=q.pitch
+   },
+   grip(p){
+    w.touch={at:g.clock,point:root.localToWorld(new T.Vector3(...p))}
+   },
    later:(s,f)=>queue.push({at:g.clock+s,f}),
    sound:(k,o)=>g.sound?.emit?.(k,{...o,at:{x,y,z}}),
    card(text,marks,k){
@@ -401,6 +410,7 @@ export function makeHandiwork(scene,g){
   if(!q||q.swim||g.mode!=='play'||hypot(q.x-start.x,q.z-start.z)>.62||g.p.jobs?.open[id]?.s!==record)return stop()
   while(queue.length&&queue[0].at<=t)queue.shift().f()
   act.update(dt,t,true,g.holding?.())
+  if(work?.reply!=null&&t-work.reply<.72)q.pitch=work.look+(.044-work.look)*ease((t-work.reply)/.72)
  }
  function offer(){
   if(!work)return null
@@ -417,7 +427,20 @@ export function makeHandiwork(scene,g){
    if(!act.hold&&(!act.list||hit))act.use?.(true,g.clock,hit)
   }}
  }
- return {begin,update,offer,stop,get busy(){return !!work},
+ // Use the same two-camera contact as stroking a dog. The fingers close
+ // at the sighted spot just before the prop starts to move.
+ function grip(){
+  const h=work?.touch
+  if(!h)return null
+  const t=g.clock-h.at
+  if(t>.75){delete work.touch;return null}
+  return {point:h.point,k:ease(t/.19)*ease((.75-t)/.32),back:ease((t-.19)/.47),lift:0}
+ }
+ return {begin,update,offer,stop,grip,get signal(){
+   if(work?.reply==null)return 0
+   const s=g.clock-work.reply
+   return s>.85&&s<1.24||s>1.65&&s<2.03?work.record+1:0
+  },get busy(){return !!work},
   state:()=>work&&{key:work.key,...work.act.state()},
   spots:()=>work?.act.list?.().map(o=>({...work.root.localToWorld(new T.Vector3(...o.p)),name:o.b?.w??o.b?.i??'hand'}))}
 }

@@ -292,7 +292,7 @@ export function readJob(id,book,atHand=false){
  const index=min(max(0,record.s||0),flat.list.length)
  const first=flat.list[index]
  let step=(record.iced===index&&first?.ice)||first||null
- if(atHand&&step?.or)step=step.or
+ if(atHand&&step)step=step.or||step.peace||step
  if(step?.memory){
   const line=step.memory[book.done[step.memory.id]?.e]
   if(line)step={...step,text:line+'\n\n'+step.text}
@@ -307,6 +307,8 @@ function buildLogs(list,upto,branches){
   if(st.do==='choose'){
    const opt=(st.options||[])[branches[bi++]]
    if(opt)out.push(opt.log||opt.say)
+   // The old tender and carter pages closed before either offered a reply.
+   else if(st.log)out.push(st.log)
   }else if(st.log)out.push(st.log)
  }
  return out

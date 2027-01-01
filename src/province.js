@@ -938,7 +938,7 @@ export async function province(renderer,chart,g,api,ready){
   g.dogs?.lean(camera,dt);g.cats?.lean(camera,dt)
   leanIn(g,camera,q,dt)
   if(g.wounds?.on)g.wounds.pose(camera,floor)
-  camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.sitting?.seat?.k||0)
+  camera.fov=g.scope.lens(dt,g.options.fov+(q.row&&!q.seat?7:0))-7*(g.sitting?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
   isle.pose(camera,dt);if(q.deck?.hull&&!g.options.steadyDeck)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
