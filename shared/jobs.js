@@ -515,7 +515,7 @@ export function guideLine(entry,p,w,live,town){
  }
  const here=spot.here&&(!spot.who||spot.range<=3.2)&&!(p.travel?.row&&spot.target?.kind==='clear')
  const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
- const dist=door?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
+ const dist=door&&spot.range<12?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:''

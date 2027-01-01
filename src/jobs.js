@@ -1,6 +1,8 @@
 import './jobs.css'
 import * as T from 'three'
 import {absent} from '../shared/citizens.js'
+import {roomDoor} from '../shared/streets.js'
+import {herbs} from '../shared/medicine.js'
 import {wares} from '../shared/market.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
@@ -34,6 +36,18 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e)return null
   const line=guideLine(e,player(),g.w,g.population?.live,town)
+  const k=e.step?.do==='bring'&&e.step.good
+  if(k&&g.walker&&herbs[k]&&!g.walker.aboard&&!g.walker.row){
+   const need=missingText(g.p,stepCost(e.step))
+   if(need){
+    const patch=g.herbs?.nearest(g.walker,k)
+    line.text=need+' · '+herbs[k].from
+    if(patch){
+     line.target=roomDoor(town,g.walker,patch)||patch
+     line.person=false
+    }
+   }
+  }
   // Until we clear the doorway, the next speaker may be straight through
   // a wall. Keep their real location on the chart.
   const hall=g.great?.on,inside=hall&&line.target&&g.great.inside()

@@ -119,12 +119,22 @@ export function makeHerbs(scene,chart,g,quality){
   }
   for(const k in stock)for(const o of stock[k]){o.count=min(most,(n[k]??-1)+1);o.visible=o.count>0;if(o.count)o.instanceMatrix.needsUpdate=true}
  }
+ // Look only among the plants already found on this walk. A story
+ // bearing can lead to a patch beyond arm's length.
+ function nearest(w,k){
+  let best=null,d=k?far:arm
+  for(const h of near){
+   if(k&&h.k!==k)continue
+   const l=hypot(h.x-w.x,h.z-w.z)
+   if(l<d&&(k||Math.abs(h.y-w.y)<1.8)&&standing(g.w,h)){best=h;d=l}
+  }
+  return best
+ }
  return {
-  update,
+  update,nearest,
   // What could be picked from here, for the line of words in the middle.
   offer(w,add,send){
-   let best=null,d=arm
-   for(const h of near){const l=hypot(h.x-w.x,h.z-w.z);if(l<d&&Math.abs(h.y-w.y)<1.8&&standing(g.w,h)){best=h;d=l}}
+   const best=nearest(w)
    if(best)add(1.15,best,{ahead:true,text:pickWords[best.k],go:()=>{g.sound?.play('page',.5);send('pick',{id:best.id})}})
   },
   dispose(){for(const k in stock)for(const o of stock[k]){o.removeFromParent();o.geometry.dispose();o.dispose()}}
