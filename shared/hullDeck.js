@@ -33,6 +33,12 @@ export function form(hull){
  const stairs=h.lower?[{x:stair,w:.56},{x:-stair,w:.56}]:[{x:stair,w:.54}]
  return {tall,door,gang,plain:!!c.plain,keel:c.keel??1,flat:c.flat??.57,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
 }
+// Nine pairs sit outside the hold lining, facing aft. The last
+// shoulder stays forward of the break of deck.
+export const sweepSeats=Array.from({length:18},(_,i)=>{
+ const side=i%2?1:-1,z=((i>>1)-4)*1.43
+ return {seat:9+i,side,x:side*2.43,y:.04,z:z-.38,pin:[side*3.62,.86,z]}
+})
 // Distance down to the sole and length of the companion. A shallow boat
 // borrows some of her headroom from the hood above the quarterdeck.
 const flights={
