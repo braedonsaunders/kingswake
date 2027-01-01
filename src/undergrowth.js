@@ -4,7 +4,7 @@ import {bareBank,shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
-import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
+import {lotAt,lotEdge,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
 import {track} from '../shared/roads.js'
 import {standAt} from '../shared/forestStand.js'
@@ -354,9 +354,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return pick<.17?say(joepye,1+.6*scale,1+.5*scale,.9):pick<.32?say(sedge,.5+.3*scale,.8+.4*scale,.85+.3*patch):say(ferns,.5+.35*scale,.8+.4*scale,.8+.35*patch)
  }
  if(kind===5){
-  const lot=lotAt(x,z),edge=lotEdge(x,z),k=lot.crop,road=roadGap(z)
+  const lot=lotAt(x,z),edge=lotEdge(x,z),k=lot.crop
   // Two ruts with a strip of grass between them, and a verge nobody mows.
-  if(road<3)return !bush&&(road<.42||road>1.35)&&pick<(road<.42?.6:.5+.14*road)&&say(pick<.2?fescue:grass,(.09+.1*scale)*(road>1.9?1.7:1),.5+.3*scale,.9+.2*patch)
   if(c.yard?.(x,z))return !bush&&pick<.5&&say(pick<.3?grass:fescue,.08+.11*scale,.5+.3*scale,.9+.25*patch)
   // Hedges of weeds and wild plums along the lot lines.
   if(edge<2.6)return bush?pick<.42&&(pick<.2?say(choke,1.2+scale,1.4+scale,.8):say(goldenrod,1+.3*scale,1.1+.3*scale,.95)):pick<.72&&(pick<.12?say(goldenrod,.8+.4*scale,.7,1):pick<.22?say(aster,.6+.3*scale,.6,.95):say(pick<.45?bluejoint:grass,.5+.5*scale,1,.95))

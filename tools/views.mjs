@@ -92,7 +92,7 @@ function views({atlas,w},p,of,arrival){
  add('harbour',street(oak,0,oak.tip-4))
  const start=startFrame(),landing=start.at(6,3)
  add('village',ground(landing.x,landing.z,start.yaw+.45,-.08),780)
- const cart=station(journeys.find(j=>roadLines[j.road][0]==='west'),420,0)
+ const cart=station(journeys.find(j=>roadLines[j.road].class==='king'),420,0)
  const id=++w.serial
  w.province.vehicles={[id]:vehicle(id,'buggy',p.id,cart)}
  add('road',ground(cart.x-5,cart.z+3,1,-.15))

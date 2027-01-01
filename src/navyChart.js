@@ -25,7 +25,7 @@ import {pauseUploads} from './surfaces.js'
 import {traceGround} from './chartGround.js'
 import {machines} from '../shared/transport.js'
 import {pad} from './pad.js'
-import {chartAim} from './waypoint.js'
+import {chartAim,landCourse} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
 import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,sailWind,apparentWind,specs,ammo} from '../shared/navy.js'
@@ -670,7 +670,14 @@ export function mapTools(chart){
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
-  const course=preview===false?[]:preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
+  const overland=game.walker&&game.p?.waypoint&&landCourse(game.walker,game.p.waypoint)
+  if(overland){
+   c.save();c.beginPath();c.moveTo(sx(game.walker.x),sz(game.walker.z))
+   for(const q of overland.points)c.lineTo(sx(q.x),sz(q.z))
+   c.lineTo(sx(game.p.waypoint.x),sz(game.p.waypoint.z))
+   c.lineWidth=3;c.strokeStyle=gold;c.stroke();c.restore()
+  }
+  const course=overland||preview===false?[]:preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
   if(course.length){
    c.setLineDash(course===route?[5,4]:[2,4]);let prev=s
    if(!mini)c.lineDashOffset=-game.clock*6

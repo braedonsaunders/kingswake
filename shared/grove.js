@@ -17,7 +17,6 @@ import {clearings,dens} from './clearings.js'
 import {siteCleared,sitesNear,roadStops} from './sites.js'
 import {hoards} from './treasure.js'
 import {yardAt,planted} from './farms.js'
-import {roadGap} from './farmland.js'
 import {cover as grounds,coverAt,stems,wood} from './realWoods.js'
 import {standAt,timberAt} from './forestStand.js'
 
@@ -227,7 +226,7 @@ function standing(chart,i,j,tile,within){
  for(const t of stems(tile,i,j)){
   let {x,z,height,kind}=t
   const n=k++
-  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3)||c.kind(x,z)===5&&roadGap(z)<4.4)continue
+  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
   // The laser finds the leader. On a wall the roots are at the brow or the
   // foot of it, whichever is nearer.
   if(lean(chart,x,z)>1.1){
@@ -273,7 +272,7 @@ function standing(chart,i,j,tile,within){
  if(y<.1)return null
  const pool=c.still(x,z)
  if(pool!==null&&pool-y>.02)return null
- const grows=c.kind(x,z)===5&&roadGap(z)>=4.4&&planted(chart,x,z)
+ const grows=c.kind(x,z)===5&&!track(x,z,1.5)&&planted(chart,x,z)
  if(grows){
   if(at(i,j-94)>(grows===3?.8:.2))return null
   const s=grows===3?.62+.3*v:.98+.34*v
@@ -281,7 +280,7 @@ function standing(chart,i,j,tile,within){
  }
  // Loose stone lies in the woods and at the foot of a ledge. The bare
  // backs were swept clean by the ice, and what juts from them is surveyed.
- if(yardAt(chart,x,z,3)||c.kind(x,z)===5&&roadGap(z)<4.4)return null
+ if(yardAt(chart,x,z,3))return null
  const ore=workings(x,z)||!!mineralAt(x,z,0),ground=coverAt(tile,x,z),shelf=field(x*.041,z*.046+83)
  const much=(ore?1.5:ground===grounds.woods?.66:ground===grounds.rock||ground===grounds.juniper?.34:ground===grounds.heath?.45:0)*(y<1.2&&!ore?.4:1)
  if(at(i-19,j)<(.18+shelf*.44)*much&&lean(chart,x,z)<1){
@@ -353,7 +352,6 @@ export function groveCell(chart,i,j,within){
    }
   }
   const m=c.mix(x,z),kind=c.kind(x,z),w=c.forest(x,z),shut=w.shut
-  if(kind===5&&roadGap(z)<4.4)return null
   const grows=planted(chart,x,z)
   if(grows){
    if(chance>(grows===3?.8:.2)||kind!==5)return null
