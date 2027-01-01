@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {markings} from './webgpu/livingBatches.js'
 import {uniform,vec3,mix,smoothstep} from 'three/tsl'
 // Talking to whoever sells horses: what stands in the yard, what one's own would fetch, and having it brought here.
@@ -45,7 +46,7 @@ export function makeDealers(g,{send,note}){
   shelf(site,mark,'buy',line,list.map(o=>({...service(o,o.cost,'Buy',o.say),stock:1,grade:o.title||machines[o.kind].name})))
  }
  function fetch(site,mark){
-  const d=dealerById.get(site.id),list=mine(true).filter(v=>v.kind!=='runner'&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
+  const d=dealerById.get(site.id),list=mine(true).filter(v=>!rigOf(v)&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
   if(!list.length)return page(site,mark,'“It is <i>here</i>. You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
   shelf(site,mark,'fetch',say.gate,list.map(v=>service(v,3,'Bring here',far(v))))
  }

@@ -1,3 +1,4 @@
+import {rigOf} from './iceFleet.js'
 import {settleSites} from './settle/index.js'
 import {roadStops} from './sites.js'
 import {placeWorld} from './jobs.js'
@@ -84,7 +85,7 @@ export function offerAt(chart,time,p,id,kind='buggy'){
 const cartAt=(land,p,e)=>{
  let best=null,near=34
  for(const v of Object.values(land.vehicles||{})){
-  if(v.kind==='runner'||!trunks[v.kind]||!ours(v.owner,p)||Math.abs(v.v||0)>.6)continue
+  if(rigOf(v)||!trunks[v.kind]||!ours(v.owner,p)||Math.abs(v.v||0)>.6)continue
   const d=hypot(v.x-e.x,v.z-e.z);if(d<near){best=v;near=d}
  }
  return best

@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {runnerWarning,towing} from '../shared/iceRig.js'
 import {windAt} from '../shared/navy.js'
 import './ridePanel.css'
@@ -37,22 +38,26 @@ export function ridePanel(g){
   panel.hidden=!v||g.clean||g.mode!=='play'
   if(panel.hidden)return
   const wagon=v.kind==='wagon',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
-  const runner=v.kind==='runner',wind=runner&&windAt(g.w.time)
-  const state=runner?(v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+'Wind to '+heading(wind.yaw)):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
+  const runner=rigOf(v),wind=runner&&windAt(g.w.time)
+  const state=runner?(v.rightAt>g.w.time?'Righting · '+Math.ceil(v.rightAt-g.w.time)+' s':v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+(runner.core?'Core lit':runner.engine?(v.fuel>0?'Fire · '+Math.ceil(v.fuel)+' s':'Stoke the boiler'):'Wind to '+heading(wind.yaw))):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
   put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+(runner?round(speed/.44704):km)+' <small>'+(runner?'mph':'km/h')+'</small></strong></div>')
   const still=speed<.45
   const drive=['W',wagon?'Open steam':'Ride','RT']
   const rows=v.passenger?[...v.free?[['R',wagon||runner?'Take the tiller':'Take the reins',name('wheel')]]:[],['E','Get off',name('interact')]]:
-   runner?[['W','Sheet in','RT'],['S','Drag brake','LT'],['E','Get off',name('interact')]]:
+   runner?[['W',runner.engine?'Open steam':'Sheet in','RT'],['S','Drag brake','LT'],['E','Get off',name('interact')]]:
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
    horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
+  if(v.kind==='steam'&&!v.passenger&&speed<.15)rows.unshift(['B','Stoke',name('prev')],['R','Change gun',name('wheel')])
+  if(runner?.mounts&&(v.kind!=='steam'||speed>=.15||v.passenger))rows.splice(v.passenger?0:1,0,['G',v.powder?'Powder':'Crossbow',name('next')])
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(v.passenger?'along'+(v.free?'/free':''):still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
   if(runner&&(lastRig!==v.id||g.clock-scanned>=.08)){
    iceLine=runnerWarning(chart,v);scanned=g.clock;lastRig=v.id
   }
-  const line=(runner?iceLine:warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
-  put(advice,line)
+  const line=runner&&Math.abs(v.roll)>.16?'Runner lifting · Ease the sheet!':(runner?iceLine:warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
+  const reload=runner?.mounts&&Math.min(...runner.mounts.map((_,i)=>(v.reload?.[i]||0)-g.w.time))
+  put(advice,line||(reload>0?'Swivel · '+Math.ceil(reload)+' s':''))
+
  }
  return {draw,hide(){panel.hidden=true}}
 }

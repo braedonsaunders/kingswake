@@ -1276,6 +1276,7 @@ function ballistics(w,ships){
   // An answering salvo can outlive its ship. Never let it turn into
   // an unclaimed kill or a shot at a town after a change of command.
   if(b.battle&&(!f.battle||b.rival>0&&!ships.some(s=>s.id===b.rival&&s.active&&s.hp>0&&!s.board&&!refuge(w,s,true))))return false
+  if(b.iceRig&&!firer)return false
   if(b.escort&&firer?.escort!==b.escort)return false
   const old=b.age
   b.age+=dt
@@ -1302,6 +1303,11 @@ function ballistics(w,ships){
    const age=b.age-(1-(i+1)/count)*move/b.v
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)+(b.rise||0)*t
+   if(b.iceRig){
+    const p=w.active.get(b.gunner)
+    const e=w.w.province.enemies.find(e=>e.hp>0&&Math.abs(e.y+1-b.alt)<1.5&&range(e,b)<1.35)
+    if(e&&p){pierce(w.marches,e,p,b.dmg,'pierce',{x:b.x,y:b.alt,z:b.z});return false}
+   }
    if(b.kind==='bolt'&&b.id>0&&b.rise){
     const e=w.w.province.enemies.find(e=>e.hp>0&&e.shadow?.key==='S:'+b.id&&Math.abs(e.y+1-b.alt)<3&&range(e,b)<3)
     const p=w.active.get(b.gunner)||w.active.get(b.id)
@@ -1331,7 +1337,7 @@ function ballistics(w,ships){
     if(b.kind==='pot'){
      for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<(b.radius||14)&&(!b.raid||exposed(w,b.raid,v))&&(v.id<0||!firer||!spared(w,firer,v)))hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
-    }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.escort&&!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
+    }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.iceRig&&!b.escort&&!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
     return false
    }
   }
@@ -2213,9 +2219,9 @@ export function tickNavy(world){
   if(world.w.province?.yielding||world.active.size)steerTraffic(world,[],dt)
   if(going)return
   if(f.enemies.length||f.events.length||f.shots.length){
-   f.enemies=f.enemies.filter(e=>(e.haven||e.hunt)&&e.hp>0);f.shots=f.shots.filter(b=>b.battery&&b.id>0||b.battle&&f.battle?.visible)
-   f.events=f.events.filter(q=>q.t>now-.85&&(q.id>1e9||f.battle?.visible))
-   if(f.shots.length)ballistics(world,f.enemies.filter(e=>e.battle))
+   f.enemies=f.enemies.filter(e=>(e.haven||e.hunt)&&e.hp>0);f.shots=f.shots.filter(b=>b.iceRig||b.battery&&b.id>0||b.battle&&f.battle?.visible)
+   f.events=f.events.filter(q=>q.t>now-.85&&(q.id>1e9||f.battle?.visible||q.kind==='gun'&&q.bank==='deck'))
+   if(f.shots.length)ballistics(world,f.shots.some(b=>b.iceRig)?f.enemies:f.enemies.filter(e=>e.battle))
   }
   f.wrecks=f.wrecks.filter(q=>q.until>now)
   f.mines=[]

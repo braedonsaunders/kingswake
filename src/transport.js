@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {windAt} from '../shared/navy.js'
 import {hutAt,towPlace} from '../shared/iceRig.js'
 import {towHut} from './iceHut.js'
@@ -33,7 +34,7 @@ const {cos,sin,abs,min,max,hypot,atan2}=Math
 export function transport(g,{note,send}){
  const huts=new Map(),drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
  let told=-10,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9,stuckFor=0
- const list=()=>Object.values(g.w.province.vehicles||{})
+ const list=()=>Object.values(g.w.province.vehicles||{}).filter(v=>!v.carrier&&!v.lifting)
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
  const take=id=>send('transport',{op:'take',id})
  function hold(){
@@ -74,7 +75,7 @@ export function transport(g,{note,send}){
  }
  function board(v){
   world=country(g.shore,g.w.province,{});mine={id:v.id,s:park(world,v)};leaving=0;leaveWait=false;told=-10
-  chase.start(v);g.sound.play(v.kind==='runner'?'rope':v.kind==='wagon'?'valve':'horse',.65)
+  chase.start(v);g.sound.play(rigOf(v)?'rope':v.kind==='wagon'?'valve':'horse',.65)
  }
  // Said by the lake when it does not believe a word of it, or has moved her itself.
  function crash(s,force,material){
@@ -98,7 +99,7 @@ export function transport(g,{note,send}){
   const v=current();if(!v)return
   Object.assign(v,m.at,{v:0,turn:0});const {s}=mine,near=hypot(s.x-m.at.x,s.z-m.at.z)<6
   if(near&&['way','vehicle','fence'].includes(m.why))crash(s,abs(s.u),m.why==='way'?'wall':m.why)
-  if(s.kind==='runner'){mine.s=park(world,v);return}
+  if(rigOf(s)){mine.s=park(world,v);return}
   if(near){Object.assign(s,m.at);s.u*=.3;s.w=s.r=0}else mine.s=park(world,v)
  }
  // Somebody has gone under the wheels, or over the bonnet. She feels it, and goes on.
@@ -127,8 +128,13 @@ export function transport(g,{note,send}){
   world.land=g.w.province;world.sky.time=g.w.time
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
   world.parked=list().concat(g.w.traffic||[]).filter(o=>o.id!==v.id&&o.kind!=='walk'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
-  if(v.kind==='runner')for(const o of list())if(o.hut?.bolted)world.parked.push({...o.hut,type:'vehicle',radius:2.65,R:2.65})
+  if(rigOf(v))for(const o of list())if(o.hut?.bolted)world.parked.push({...o.hut,type:'vehicle',radius:2.65,R:2.65})
   driveStep(world,s,c,dt)
+  if(s.lift>.16&&!mine.lifting){
+   g.sound.emit('rope',{v:.85,at:s});g.sound.emit('ride-skid',{v:.56,at:s})
+   pad.rumble?.(.28,.7,250)
+  }
+  mine.lifting=s.lift>(mine.lifting?.12:.16)
   // What there is to feel.
   if(s.knock>.12){
    crash(s,s.knock,s.material)
@@ -144,7 +150,7 @@ export function transport(g,{note,send}){
   Object.assign(q,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:0})
  }
  function tell(v,s,now){
-  if(v.hauled||v.haulingUntil>g.w.time||!now&&g.clock-told<.08)return
+  if(v.hauled||v.rightAt>g.w.time||v.haulingUntil>g.w.time||!now&&g.clock-told<.08)return
   told=g.clock
   // Standing still needs no telling, but it does need saying once.
   const line=report(v.id,s)
@@ -176,19 +182,22 @@ export function transport(g,{note,send}){
    if(!h)continue
    const m=drawn.get(v.id),raised=h.bolted
    if(!raised&&!m)continue
-   const at=raised?h:towPlace({...m.at,articulation:m.see?.articulation})
+   const at=raised?h:towPlace({kind:v.kind,...m.at,articulation:m.see?.articulation})
    if(distance(at,eye)>220)continue
    const id=h.id
    used.add(id)
    let o=huts.get(id)
    if(!o||o.raised!==raised){
-    o?.removeFromParent();o=towHut(raised);o.name=raised?'Tow hut':'Tow hut folded';o.raised=raised;scene.add(o);huts.set(id,o)
-    if(raised){o.day=o.getObjectByName('day');o.night=o.getObjectByName('night')}
+    o?.removeFromParent();o=towHut(raised,rigOf(v));o.name=raised?'Tow hut':'Tow hut folded';o.raised=raised;scene.add(o);huts.set(id,o)
+    if(raised){
+     o.skins=[]
+     o.traverse(mesh=>{if(mesh.name==='day'||mesh.name==='night')o.skins.push(mesh)})
+    }
    }
    o.position.set(at.x,at.y,at.z);o.rotation.y=raised?0:-at.yaw
    if(!raised)continue
-   o.night.visible=g.day<.42;o.day.visible=!o.night.visible
-   if(o.night.visible&&distance(at,eye)<42)g.lamps.move(at.x-.95,at.y+1.28,at.z-1.32,10)
+   for(const mesh of o.skins)mesh.visible=(mesh.name==='night')===(g.day<.42)
+   if(g.day<.42&&distance(at,eye)<42)g.lamps.move(at.x-.99*(rigOf(v).core?1.5:rigOf(v).hx)/1.4,at.y+1.28,at.z-1.32*rigOf(v).hz/1.8,10)
   }
   for(const [id,o] of huts)if(!used.has(id)){o.removeFromParent();huts.delete(id)}
  }
@@ -217,9 +226,12 @@ export function transport(g,{note,send}){
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
    showLoad(m,v)
-   m.root.position.set(a.x,a.y,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
+   let bank=a.roll
+   if(v.rightAt>g.w.time)bank=v.fall*1.28*min(1,(v.rightAt-g.w.time)*.86)
+   const lift=rigOf(v)?Math.abs(sin(bank))*rigOf(v).blade:0
+   m.root.position.set(a.x,a.y+lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,bank,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
-   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='wagon'||see.throttle)){
+   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='wagon'||v.fuel>0||rigOf(v)?.core||see.throttle)){
     const r=hypot(a.x-eye.x,a.y-eye.y,a.z-eye.z)
     if(r<range){heard=m;range=r}
    }
@@ -227,7 +239,7 @@ export function transport(g,{note,send}){
    if(moving&&d<45)self.moving=true
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
-   m.update(player?.soar?undefined:player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players,v.kind==='runner'?windAt(g.w.time):null)
+   m.update(player?.soar?undefined:player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players,rigOf(v)?windAt(g.w.time):null)
    if(v.id<0)acknowledge(m,see,g,d,dt)
    m.company?.update(g.clock,dt,see,d,g.day)
    m.passengers?.(m.guests||g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
@@ -236,7 +248,7 @@ export function transport(g,{note,send}){
     if(m.lamp.visible&&d<28)g.lamps.move(a.x,a.y+1.23,a.z,5)
    }
    if(v.kind==='walk')continue
-   if(g.day<.42&&d<38&&v.kind!=='horse'&&v.kind!=='runner')beam(a,v.kind,!!player,chart)
+   if(g.day<.42&&d<38&&v.kind!=='horse'&&!rigOf(v))beam(a,v.kind,!!player,chart)
    if(moving&&d<90)kick(m,a,see,dt,chart)
    else m.leftMark=m.rightMark=null
    if(!own&&!v.air&&(moving||m.near))m.near=shove(chart,{id:v.id,kind:v.kind,v:see.v,x:a.x,y:a.y,z:a.z,yaw:m.yaw},d)
@@ -276,9 +288,9 @@ export function transport(g,{note,send}){
   if(!see.locked||see.air)m.leftMark=m.rightMark=null
   if(see.air||speed<1.6)return
   const horse=see.kind==='horse',wagon=see.kind==='wagon',n=sin(a.yaw),c=cos(a.yaw)
-  const back=see.kind==='runner'?.72:horse?.55:wagon?1.25:see.kind==='buggy'?.76:1.25
+  const back=rigOf(see)?rigOf(see).axle:horse?.55:wagon?1.25:see.kind==='buggy'?.76:1.25
   for(const side of [-1,1]){
-   const f=(see.kind==='runner'?.833:horse?.14:wagon?.82:.72)*side,x=a.x-n*back+c*f,z=a.z+c*back+n*f
+   const f=(rigOf(see)?rigOf(see).blade:horse?.14:wagon?.82:.72)*side,x=a.x-n*back+c*f,z=a.z+c*back+n*f
    const {kind,y}=rideSurface(chart,x,a.y,z,see.onIce,snow)
    const spray=kind==='water',powder=kind==='snow',road=kind==='road'
    if(see.locked&&!spray&&!powder)(marks??=snowTracks(scenery,true)).skid(m,g.clock,side,x,y,z)
@@ -298,7 +310,7 @@ export function transport(g,{note,send}){
  function same(m,s,v){
   const a=m.at
   Object.assign(a,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,roll:s.roll})
-  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,yaw:s.yaw,articulation:s.articulation,v:s.u,turn:s.r,steer:s.steer,onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:abs(s.pull),pitch:s.pitch,vy:s.vy})
+  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,aim:v.aim,powder:v.powder,fuel:v.fuel,yaw:s.yaw,articulation:s.articulation,hike:s.hike,roll:s.roll,v:s.u,turn:s.r,steer:s.steer,onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:abs(s.pull),pitch:s.pitch,vy:s.vy})
  }
  // What you ride along in, and whether the seat in front is empty and yours to take.
  const riding=()=>list().find(v=>v.id===g.walker?.ride)||(g.w.traffic||[]).find(v=>v.id===g.walker?.ride)
@@ -315,6 +327,10 @@ export function transport(g,{note,send}){
  // In the seat the trunk is the first thing the pack opens beside itself.
  const trunk=()=>current()&&!current().air?nearby(g.w,{...g.p,travel:g.walker}).find(c=>c.vehicle&&c.id===g.walker.ride):undefined
  const canReach=q=>{const v=current();return !!q?.ride&&!!v&&!v.air&&abs(mine?.s?.u??v.v??0)<2.2}
- const self={moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ function swivel(){
+  const v=riding()
+  if(rigOf(v)?.mounts)send('transport',{op:'swivel',yaw:chase.aim})
+ }
+ const self={stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }
