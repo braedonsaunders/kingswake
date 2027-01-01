@@ -30,7 +30,7 @@ import {square,lookout} from './portsCourts.js'
 import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
 import {makeBustle} from './bustle.js'
-import {yard} from './portsYards.js'
+import {banks,yard} from './portsYards.js'
 import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
 import {lightStreet} from './lamplit.js'
@@ -94,6 +94,7 @@ function* bake(group,d,parts,stage,materials,fx){
  for(const p of parts){
   if(p.front!=null){
    const m=b.at(p.x,p.y,p.z,p.a||0)
+   if(stage===2&&p.type==='dais')yield* banks(b,d)
    if(p.type==='walk')walkway(m,p,stage,d,who(p)[1])
    else{deck(m,p,stage,d);square(m,p,who(p)[1],stage)}
   }

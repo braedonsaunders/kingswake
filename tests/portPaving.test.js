@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {Mason,pigments} from '../src/portsMason.js'
-import {yard} from '../src/portsYards.js'
+import {banks,yard} from '../src/portsYards.js'
+import {offPath} from '../shared/streetYards.js'
 import {deck} from '../src/portsQuay.js'
 import {wearTown,isBare,overgrow} from '../src/trodden.js'
 import {roadMap} from '../src/roads.js'
@@ -242,4 +243,22 @@ test('timber squares have cedar wings, lashed mats or charred sleepers bedded in
   }
  }
  assert.deepEqual(seen,new Set(['elf','vesk','orc']))
+})
+
+test('the planted banks leave the footway open through every crossing',()=>{
+ for(const port of atlas.ports){
+  const town=district(atlas,port)
+  const b=new Mason()
+  for(const _ of banks(b,town)){}
+  const v=b.batches.green.geometry().attributes.position
+  let plants=0
+  for(let i=0;i<v.count;i+=4){
+   const x=(v.getX(i)+v.getX(i+1))/2,z=(v.getZ(i)+v.getZ(i+1))/2
+   assert.ok(offPath(town,x,z)>=1.119,port.id)
+   assert.ok(!town.paved(x,z))
+   assert.ok(Math.abs(v.getY(i)+.077-town.height(x,z))<.001)
+   plants++
+  }
+  assert.ok(plants>town.lanes.length*30,port.id)
+ }
 })
