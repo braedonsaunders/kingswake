@@ -380,7 +380,9 @@ const trips={
    const s=siteById.get('settle.'+VILLAGE)||siteById.get(VILLAGE)||[...siteById.values()].find(o=>o.settle?.id===VILLAGE)
    if(!s)throw Error('Unknown village: '+VILLAGE)
    const g=s.settle.paths?.[0]||[0,20,0,30]
-   at(s.id,(g[0]+g[2])/2,(g[1]+g[3])/2,undefined,Math.atan2(g[0]-g[2],g[3]-g[1])-s.yaw)
+   // Walk towards the houses, whichever end of the path is the landing.
+   const dir=Math.hypot(g[0],g[1])>Math.hypot(g[2],g[3])?1:-1
+   at(s.id,(g[0]+g[2])/2,(g[1]+g[3])/2,undefined,Math.atan2(dir*(g[2]-g[0]),dir*(g[1]-g[3]))-s.yaw)
    p.travel.pitch=-.04
   },
   async run(v,secs){
