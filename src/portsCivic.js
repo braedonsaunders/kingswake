@@ -115,7 +115,10 @@ export function charter(site,won,palette){
  if(won){
   flag(b,2.08,3.16,0,2.63,2.04,l.dye)
   lathe(b,'brass',gilt,0,3.23,0,[[.2,0],[.2,.03],[.12,.06],[.08,.13],[.15,.24],[.16,.34],[.1,.44],[.03,.5],[.0001,.56]],14)
-  for(const f of sides)b.lamp(f*2.06,3,.2,1.1,{glow:2})
+  for(const f of sides){
+   if(l.candle)l.candle(b,f*2.06,3,.2,2)
+   else b.lamp(f*2.06,3,.2,1.1,{glow:2})
+  }
  }
  const group=b.finish(b.batches.hull?{...yard(),...palette}:palette)
  for(const air of atmosphere(b.fx))group.add(air)
