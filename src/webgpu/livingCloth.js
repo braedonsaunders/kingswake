@@ -61,6 +61,9 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    rgb.assign(brass.select(vec3(.52,.29,.095),vat.a.greaterThan(.5).select(vat.rgb,vec3(.093,.046,.021))))
    gloss.assign(brass.select(1.5,.84));steel.assign(brass.select(.72,0));nap.assign(0)
   })
+  If(part.x.equal(number('robe')).and(slot.greaterThan(4.5)),()=>{
+   rgb.assign(vec3(.28,.182,.084).mul(l.mul(.87).add(.44)))
+  })
   // Wide strips of fulled wool overlap on the calf.
   If(part.x.equal(number('trousers')).and(p.y.lessThan(-.345)),()=>{
    const q=p.y.add(p.x.abs().mul(.18),p.z.mul(.23)).mul(23),edge=q.fract()

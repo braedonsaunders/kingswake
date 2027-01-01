@@ -168,18 +168,32 @@ export class Tailor{
   return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
- make({sex='m',shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false}){
+ make({sex='m',people,shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false}){
   const {b,n}=this,{a}=b,V=this.shape(sex,shape,head),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
   for(let i=0;i<full.length;i+=3){const p=full[i]*3,q=full[i+1]*3,r=full[i+2]*3,x=V[q]-V[p],y=V[q+1]-V[p+1],z=V[q+2]-V[p+2],u=V[r]-V[p],v=V[r+1]-V[p+1],w=V[r+2]-V[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [p,q,r]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}}
   for(let i=0;i<n*3;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
   // The tights and skirts that some garments hang from have no skin of their own.
   const lost=(h,v)=>h[v>>3]>>(v&7)&1,cover=new Uint8Array(n),dim=new Float32Array(13380).fill(1)
+  // Keep the ease of a thick hide on the orcs. Elsewhere take up
+  // surplus over the deltoid, leaving the cuff and neckline alone.
+  const fitSleeve=(P,m)=>{
+   if(people==='orc')return
+   const [x,y,z]=this.mark(V,'arm1'),[u,v,w]=this.mark(V,'elbow1'),dx=u-x,dy=v-y,dz=w-z,length=dx*dx+dy*dy+dz*dz
+   for(let i=0;i<m;i++){
+    const j=3*i,X=abs(P[j])-x,Y=P[j+1]-y,Z=P[j+2]-z,t=(X*dx+Y*dy+Z*dz)/length
+    const h=ss(-.043,.032,X)*ss(1.07,.63,t)*.18
+    if(!h)continue
+    const f=max(.04,t)
+    P[j]-=Math.sign(P[j])*h*(X-dx*f);P[j+1]-=h*(Y-dy*f);P[j+2]-=h*(Z-dz*f)
+   }
+  }
   const cut=wear.map((g,rank)=>{
    const q=g.a,m=q.on.length/3,P=new Float32Array(m*3),{w,off}=g.span,kw=w/32767,ko=off/32767,sc=[0,1,2].map(k=>{const s=g.scale[k];return s?abs(V[s[0]*3+k]-V[s[1]*3+k])/s[2]:1}),lift=g.lift+rank*.0012
    for(let i=0;i<m;i++)for(let k=0;k<3;k++){let v=q.off[i*3+k]*ko*sc[k];for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k,f=q.w[i*3+j]*kw;v+=(V[o]+(lift?N[o]*lift:0))*f}P[i*3+k]=v}
+   if(['top','gown'].includes(g.meta?.kind))fitSleeve(P,m)
    return {g,P,m,rank}
   })
-  if(sex==='w')cut.forEach((c,i)=>{if(['top','gown','over'].includes(c.g.meta?.kind))this.span(c,V)})
+  if(sex==='w')cut.forEach(c=>{if(['top','gown','over'].includes(c.g.meta?.kind))this.span(c,V)})
   // Nobody's shirt comes through their coat: whatever is worn below keeps to the
   // room that there is under what is worn above it, and so does the skin.
   const under=Array.from({length:cut.length+1},()=>null);let least=null,skinLeast=null
@@ -260,6 +274,12 @@ export class Tailor{
   // whatever else there is.
   // A cuff that hangs down beside the hip is no part of the skirt.
   let broad=0;if(cut.some(c=>c.g.meta?.wide)){for(let v=0;v<13380;v++)if(V[v*3+1]<.1&&V[v*3+1]>-.16&&!arms(v))broad=max(broad,abs(V[v*3]));broad+=.075}
+  // A bib hangs down the front of a gown. Gather it towards
+  // the centre before measuring the folds it must lie on.
+  if(cut.some(c=>c.g.meta?.kind==='gown'))for(const {P,m,g} of cut)if(g.meta?.kind==='over'){
+   const waist=this.mark(V,'thigh1')[1]+.15
+   for(let i=0;i<m;i++)P[i*3]*=1-.24*ss(waist,waist-.11,P[i*3+1])
+  }
   for(let c=0;c<cut.length-1;c++){
    const apron=o=>o.g.meta?.wide&&o.g.meta.kind==='over',skirt=cut[c].g.meta?.wide;if(!skirt&&!cut.slice(c+1).some(apron))continue
    const A=72,H=56,{P,g:{a:{t0,by}}}=cut[c],sleeve=i=>P[i*3+1]>-.16&&abs(P[i*3])>broad||arms(by[i]),R=new Float32Array(A*H),top=.34,step=.021,zc=V[this.b.marks.thigh1[0]*3+2],put=(x,y,z)=>{const h=(top-y)/step|0;if(h<0||h>=H||y>top)return;const q=((Math.atan2(x,-(z-zc))/(2*Math.PI)+1)*A|0)%A,r=hypot(x,z-zc);if(r>R[h*A+q])R[h*A+q]=r}
@@ -272,7 +292,7 @@ export class Tailor{
     // A belt cinches an apron at the waist. It does not stand off
     // from the widest part of the folds below it.
     if(cut[o].g.meta?.kind==='wrap'||!skirt&&!apron(cut[o]))continue
-    const {P:Q,m,g:{a:{by:near}}}=cut[o],gap=cut[o].g.meta.kind==='over'?.012:.01
+    const {P:Q,m,g:{a:{by:near}}}=cut[o],gap=cut[o].g.meta.kind==='over'?.006:.01
     // How far each part has to go; then everything that lies there goes that far, both halves of a flap alike.
     const need=new Float32Array(A*H),push=(i,then)=>{
      if(arms(near[i]))return
@@ -286,6 +306,7 @@ export class Tailor{
    }
   }
   const skin=V.slice();if(skinUnder)for(let v=0;v<skinUnder.length;v++){const h=skinUnder[v];if(h<0)for(let k=0;k<3;k++)skin[v*3+k]+=N[v*3+k]*max(-.02,h)}
+  if(cut.some(c=>['top','gown'].includes(c.g.meta?.kind)))fitSleeve(skin,13380)
   // What an outer garment covers of the inner ones and of the skin. A hand is never quite inside a cuff.
   const palm=v=>{let t=0;for(let k=v*4;k<v*4+4;k++){const j=a.joint[k];if(j>7&&j<11||j>15)t+=a.weight[k]}return t>50}
   for(const {g} of cut){const h=g.a.hide,d=g.a.dim;for(let v=0;v<n;v++)if(lost(h,v)&&!palm(v))cover[v]++;for(let v=0;v<13380;v++)dim[v]*=.35+.65*d[v]/255}

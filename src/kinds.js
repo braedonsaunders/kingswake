@@ -80,7 +80,7 @@ function buildOf(body,people){
 export function measure(kind,look){
  const k=kinds[kind],sex=look?.sex||k.sex,body=look?.body||{...k.shape,...drawn(look?.shape),...(look?.girth?{weight:Math.max(-1,Math.min(1,(k.shape.weight||0)+look.girth))}:{})},head=faceOf(kind,look)
  const hairStyle=look?.hairStyle&&look.hairStyle!==head?look.hairStyle:null,beard=look?.people!=='elf'&&sex==='m'&&look?.beard?look.beard:null
- return {sex,shape:buildOf(body,look?.people),wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
+ return {sex,people:look?.people,shape:buildOf(body,look?.people),wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
 }
 // One of a crowd: a body without a head, cut the same for everybody of a kind.
-export const together=(kind,style,people)=>({sex:kinds[kind].sex,shape:buildOf(kinds[kind].shape,people),wear:dress(styleOf(kind,{style})),head:null,crowd:true})
+export const together=(kind,style,people)=>({people,sex:kinds[kind].sex,shape:buildOf(kinds[kind].shape,people),wear:dress(styleOf(kind,{style})),head:null,crowd:true})
