@@ -419,7 +419,7 @@ function battleEffects(scene,g,marks){
    for(let i=0;i<6;i++)puff(SMOKE,e.ex+rnd()*5,1.8,e.ez+rnd()*4,rnd()*3,1,rnd()*3,grey,.7,1.1,{alpha:.4})
    debris(e.ex,1.7,e.ez,4,.5)
   }else if(kind==='gun'){
-   const bolt=e.weapon==='bolt',dx=sin(yaw),dz=-cos(yaw)
+   const bolt=e.weapon==='bolt'||e.weapon==='pot',dx=sin(yaw),dz=-cos(yaw)
    const {x,y,z}=marks.get(id)?.model.kick(e.bank,e.i,yaw)||e
    play(bolt?'cast':'cannon',e.bank==='deck'?1:.77)
    if(bolt)return

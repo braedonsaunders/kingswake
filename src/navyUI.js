@@ -63,7 +63,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
     if(hull&&v.kind!==group||spoils(id)&&!s.owned.includes(id))continue
     const owned=onboard(s,id,v),on=id===(hull?d.hull:d.fit[place])
     const stat=(k,name,unit='',lower=false,read=x=>x)=>({name,value:read(v[k]),compare:before&&read(before[k]),unit,lower})
-    const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:
+    const stats=hull?[stat('L','Length',' m'),stat('mph','Speed',' mph'),stat('guns','Guns a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
     items.push({id:place+'/'+id,name:v.name,art:hull?drawing(id,v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
      grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
@@ -139,7 +139,7 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
- '<nav>'+Object.entries(tabs).filter(([k])=>k!=='rig'||!h.steam).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
+ '<nav>'+Object.entries(tabs).filter(([k])=>(k!=='rig'||!h.steam&&!h.oared)&&(k!=='gun'||!h.oared)).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
  '<section>'+list+'</section><footer id="nv-invoice">'+invoice(s,d,stock,ws,at)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
  (pins?'<div id="nv-pins">'+Object.keys(pinTabs).map(k=>button('pin/'+k,'<i></i>'+labels[k],'nv-pin')).join('')+'</div>':'')+
@@ -236,14 +236,14 @@ export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,boun
   const cool=Math.max(0,s.ready[aim]-t),duration=loadTime(s,aim,h)*.75
   set('weapons','<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' · '+(s.mag[s.ammo]??'∞'))+button('fire/'+aim,(cool?'Reloading · '+cool.toFixed(1)+' s':'Ready')+gauge(Math.max(0,duration-cool),duration),'on')+'</div>')
  }else if(walking&&!aim)set('weapons','')
- else set('weapons',!combat?'<div class="nv-rudder"><span>Port</span><i style="--helm:'+Math.round(s.rudder*48)+'%"></i><span>Stbd</span></div><small>'+(s.anchor?Math.abs(s.speed)>.5?'Anchor biting':'At anchor':s.pilot?'Pilot steering':Math.abs(turn)>0?(turn<0?'Port ':'Starboard ')+Math.abs(turn)+'°/s':'Steady')+'</small>':'<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' &nbsp; '+(s.mag[s.ammo]??'∞'))+' · '+button('stern',(pad.on?'':key('Z')+' ')+(s.shroud?'Smoke '+Math.ceil(s.shroud)+'s':s.ready.stern>t?Math.ceil(s.ready.stern-t)+'s':h.stern.name))+' · '+button('brace',key('B')+' '+(s.brace>7?'Braced':s.brace>0?Math.ceil(s.brace)+'s':'Brace'))+'</div><div>'+
+ else set('weapons',!combat||h.oared?'<div class="nv-rudder"><span>Port</span><i style="--helm:'+Math.round(s.rudder*48)+'%"></i><span>Stbd</span></div><small>'+(s.anchor?Math.abs(s.speed)>.5?'Anchor biting':'At anchor':s.pilot?'Pilot steering':Math.abs(turn)>0?(turn<0?'Port ':'Starboard ')+Math.abs(turn)+'°/s':'Steady')+'</small>':'<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' &nbsp; '+(s.mag[s.ammo]??'∞'))+' · '+button('stern',(pad.on?'':key('Z')+' ')+(s.shroud?'Smoke '+Math.ceil(s.shroud)+'s':s.ready.stern>t?Math.ceil(s.ready.stern-t)+'s':h.stern.name))+' · '+button('brace',key('B')+' '+(s.brace>7?'Braced':s.brace>0?Math.ceil(s.brace)+'s':'Brace'))+'</div><div>'+
  ['left','deck','right'].map((bank,i)=>{
   const label=pad.on?[cap('LB')+' Port',cap('RT')+' '+h.gun.name,cap('RB')+' Starboard'][i]:[key('Q')+' Port',key('X')+' '+h.gun.name,key('Shift E')+' Starboard'][i],cool=Math.max(0,s.ready[bank]-t)
   return button('fire/'+bank,label+gauge(loadTime(s,bank,h)-cool,loadTime(s,bank,h)),(cool?'nv-loading ':'')+(aim===bank?'on':''))
  }).join('')+'</div>')
  set('sail','<div>'+button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':'')+'<b>'+(Math.hypot(s.speed,s.sway)/.44704).toFixed(1)+' <small>mph</small></b></div>'+
- '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+' &nbsp; · &nbsp; Depth '+depth.toFixed(1)+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
- '<small>'+(flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; Wind '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')
+ '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+' &nbsp; · &nbsp; Depth '+depth.toFixed(1)+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(h.oared?['Rest','Easy','Steady','Pull hard']:flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
+ '<small>'+(h.oared?'Oars':flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; Wind '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')
  set('use',interact?button('use',(pad.on?cap('X'):key('F'))+' '+interact):'')
  set('tips',words(tip))
 }

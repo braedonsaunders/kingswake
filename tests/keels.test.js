@@ -34,7 +34,7 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
  const lake=new World(),p=lake.add('oak','Oak')
  p.gold=933
  const saved=JSON.parse(JSON.stringify(lake.save())),o=saved.people.oak,s=o.ship
- delete s.keel
+ delete s.hullVersion
  Object.assign(s,{hull:key,name:'Salt Wind',rating,hp:rating-4,owned:[key,'iron']})
  s.fit.paint='orc';s.goods.wood=9
  const spare=structuredClone(s)

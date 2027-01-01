@@ -208,7 +208,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'fit':
     if(k==='hull'){
      const stored=v===s.hull?s:s.plans?.[v]||{fit:{paint:builder(v,port(s.port)||{})}}
-     draft={hull:v,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
+     draft={hull:v,powder:g.w.workshop?.known?.locks||stored?.powder,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
     paint()
     sound('wood');return
@@ -433,6 +433,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function fire(bank,aimPoint=false){
   const s=ship()
+  if(hulls[s.hull].oared)return note('No siege mounts on this boat.')
   if(battery(deck.job)&&bank!==deck.job)return
   if(s.ready[bank]>g.w.time||s.brace>7)return
   let target,challenge
@@ -445,6 +446,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const a=solution(s,bank,e)
     return Math.abs(a.angle)<traverse(bank)&&range(s,e)<=a.max
    }
+   const bird=bank==='deck'&&specs(s).deck==='bolt'&&g.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&inArc(e))
+   if(bird)return act('fire',{bank,target:{x:bird.x,z:bird.z}})
    const list=enemies().filter(inArc)
    const best=list.find(e=>e.id===locked)||nearest(s,list)
    if(best){

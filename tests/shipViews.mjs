@@ -16,9 +16,9 @@ const v=await voyage('ships',({w,p})=>{
     const root=marks.get(s.id).model.root
     const broad=window.profile==='beam',deck=window.profile==='helm',far=window.profile==='lake'
     const high=h.airship?34:top
-    const distance=far?500:Math.max(h.L*.91,high*1.52)
+    const distance=far?500:Math.max(h.L*1.08,high*1.74)
     const a=broad?Math.PI/2:far?1.25:2.32
-    const eye=deck?lookout(h,s.hull):[distance*Math.sin(a),far?3:broad?high*.34:high*.74+2,distance*Math.cos(a)]
+    const eye=deck?lookout(h,s.hull):[distance*Math.sin(a),far?3:broad?high*.47:high*.74+2,distance*Math.cos(a)]
     camera.position.set(...eye).applyAxisAngle(new T.Vector3(0,1,0),-s.yaw).add(root.position)
     camera.lookAt(root.position.x,root.position.y+(deck?h.H+.55:high*.46),root.position.z)
     camera.fov=deck?74:far?38:44

@@ -154,7 +154,7 @@ export function stung(e,now){
 export const riposte=(e,now,soon)=>{e.next=max(now+.3,min(e.next??now,now+soon))}
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
-function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
+export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.submerged)return
   if(e.hp<=0)return
   if(dens[e.den]?.deep&&(!(e.open>game.w.time)||e.den==='drowned'&&(!inPlace(e,p)||p.row)))return

@@ -124,9 +124,9 @@ export const fittings={
   drake:{name:'Short drake',cost:13,reach:150,load:3.8,dmg:32,v:178,desc:'A heavy close-range punch. Get alongside.'},
   basilisk:{name:'Long basilisk',cost:24,reach:360,load:6.4,dmg:28,v:268,desc:'Long, accurate iron guns. Slow to reload.'}},
  deck:{
-  bolt:{name:'Windlass bow',cost:0,reach:190,load:1.6,dmg:13,v:165,desc:'Fast swivel bow. Barbed bolts wound crew.'},
-  falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:275,desc:'Long-range solid shot. Aim ahead of a turning target.'},
-  pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:84,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
+  bolt:{name:'Siege crossbow',cost:0,reach:190,load:1.6,dmg:13,v:165,desc:'Cuts sailcloth and brings down diving Krell.'},
+  falcon:{name:'Bow cannon',cost:12,reach:300,load:3,dmg:23,v:275,desc:'Long-range solid shot. Aim ahead of a turning target.'},
+  pot:{name:'Catapult',cost:20,reach:220,load:5.6,dmg:25,v:84,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
  stern:{
   fog:{name:'Smoke screen',cost:0,load:28,desc:'Hide for ten seconds or until you fire.'},
   keg:{name:'Fire casks',cost:14,load:14,desc:'Drop a floating powder charge. Detonates within 18 m of an enemy.'},
@@ -167,8 +167,8 @@ export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Mari
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
-export const fitKey=s=>[s.hull,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...s.figurehead?[s.figurehead]:[]].join('/')
-export const design=s=>({hull:s.hull,fit:{...s.fit},name:s.name})
+export const fitKey=s=>[s.hull,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...s.figurehead?[s.figurehead]:[]].join('/')
+export const design=s=>({hull:s.hull,powder:s.powder,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
 export function estimate(s,d){
@@ -188,13 +188,19 @@ export function estimate(s,d){
  }
  return {items,cost,fit,hull:d.hull,name:d.name.trim()}
 }
+// Hardware stays in the paid design. When there is no powder, ship
+// the same bank on windlasses, including its paid reach and heavier heads.
+const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=>[key,{...gun,name:'Siege crossbow',bow:true}]))
+const heavyBow={...fittings.deck.falcon,name:'Heavy bow cannon',dmg:44}
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
+ const powder=h.tier>=5&&(s.id<0?!s.western&&h.people!=='orc'&&h.people!=='elf':!!s.powder)
+ const deck=h.twins?'pot':h.plant==='tug'&&powder?'falcon':f.deck==='falcon'&&!powder?'bolt':f.deck
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
  return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
-  stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
+  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],gun:h.plant==='tug'&&powder?heavyBow:fittings.deck[deck]}
 }
 // A bigger hold is worth more, but not as many times more as it is bigger.
 export const travelCredit=(h,d)=>Math.round((8+d/1000*2.35)*(1+h.cargo**.8*.13)*(h.plant==='tug'?1.4:1))
@@ -241,7 +247,7 @@ export function builder(hull,port){
 }
 export function vessel(id,port,hull='swift'){
  const paint=builder(hull,port)
- const s={id,keel:1,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
+ const s={id,hullVersion:1,western:id<0&&port.x< -20000,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
   active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
   order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
  supply(s)
@@ -318,7 +324,7 @@ export function portX(h,z){
  const t=z*2/h.L,c=h.cut
  return h.B*.5*(t<0?(1-(-t)**c.bow)**c.bluff:1-c.tail*t**2.3)
 }
-export const muzzle=(h,bank,i=0)=>bank==='deck'?[0,h.H+1.45,-h.L*.395-.85]:
+export const muzzle=(h,bank,i=0)=>bank==='deck'?[h.twins?(i?.69:-.69):0,h.H+1.45,-h.L*.395-.85]:
  [(bank==='left'?-1:1)*(h.lower?portX(h,gunAt(h,i)):h.B*.48)+.65*(bank==='left'?-1:1),h.H+(h.lower>h.guns&&i>=2*h.guns?-3.28:i>=h.guns?-1.64:.68),gunAt(h,i)]
 export const direction=(s,bank)=>s.yaw+(bank==='left'?-pi/2:bank==='right'?pi/2:0)
 export const traverse=bank=>bank==='deck'?pi:.62
@@ -333,7 +339,7 @@ export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
 // Where every gun of a bank stands and where each of its shots will come down.
 // The guide on the water and the guns themselves both ask here.
 export function volley(s,bank,point,h=specs(s)){
- const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?1:h.guns
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?h.twins?2:1:h.guns
  const guns=Array.from({length:n},(_,i)=>{
   const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}

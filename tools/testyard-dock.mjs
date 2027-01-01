@@ -10,9 +10,9 @@ import {hulls} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {works} from '../shared/works.js'
 
-const south=['mackinaw','swift','canoe','heron','gunscow','scow','trader']
+const south=['raft','dugout','sovereign','mackinaw','swift','canoe','heron','gunscow','scow','trader']
 const steamSlips=[['skiff',39],['tug',54],['liner',72]]
-const east=['raft','dugout','sovereign','schooner','barge','brig','packet','crown','longbarge','frigate']
+const east=['schooner','barge','brig','packet','crown','longbarge','frigate']
 export function testDock(world,p,{extendOnly=false}={}){
  const {atlas,w}=world,v=w.province
  const home=v.holds.find(h=>h.owner===p.id&&h.name==='Bear Landing')
@@ -39,7 +39,7 @@ export function testDock(world,p,{extendOnly=false}={}){
  if(!existing.length){
   for(let z=3;z<51;z+=3)deck(0,z)
   for(let x=-99;x<=75;x+=3)deck(x,51)
-  for(let z=-78;z<51;z+=3)deck(75,z)
+  for(let z=-66;z<51;z+=3)deck(75,z)
  }
  const park=(key,x,z,r,steamSlip)=>{
   const b=add('harbour',x,z,{r,finger:true,land:home.id,jetty:1.5,span:40,way:r?-1:1,steamSlip})
@@ -54,8 +54,8 @@ export function testDock(world,p,{extendOnly=false}={}){
   if(!own.known.includes(port.id))own.known.push(port.id)
  }
  if(!existing.length){
-  south.forEach((key,i)=>park(key,-99+18*i,65.5,1))
-  east.forEach((key,i)=>park(key,89.5,-78+[0,8,18,32,44,57,73,90,104,119][i],0))
+  south.forEach((key,i)=>park(key,-99+[0,9,21,34,45,55,67,81,95,109][i],65.5,1))
+  east.forEach((key,i)=>park(key,89.5,-66+18*i,0))
  }
  // Leave the spare at +27 untouched. These three are additions to the south walk.
  for(const [key,x] of steamSlips){

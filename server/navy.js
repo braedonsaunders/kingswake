@@ -1,3 +1,4 @@
+import {impact as pierce} from './combat.js'
 import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
 import {refuge,harbourPeace} from '../shared/encounters.js'
@@ -113,8 +114,9 @@ export function initNavy(world,chart){
    if(!s)continue
    const was=s.hull
    restore(s)
-   if(s.keel||!was)continue
-   s.keel=1
+   if(s.hullVersion||!was)continue
+   s.hullVersion=1
+   if(hulls[s.hull].tier>=5)s.powder=true
    if(s.owned)s.owned=s.owned.map(key)
    if(s.plans)s.plans=Object.fromEntries(Object.entries(s.plans).map(([k,v])=>[key(k),v]))
    const oldSpeed={swift:17,schooner:25,launch:20.6}[was]
@@ -126,7 +128,7 @@ export function initNavy(world,chart){
   }
  }
  for(const e of f.foundering||[])restore(e)
- for(const e of f.enemies){restore(e);e.fouled??=0;reinforce(e)}
+ for(const e of f.enemies){restore(e);e.western??=e.x< -20000;e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
  const back=world.returning.get(p.id)
@@ -141,6 +143,7 @@ export function joinNavy(world,p){
  p.ship.goods??=emptyGoods()
  register(world,p)
  const s=p.ship
+ if(world.w.workshop?.known?.locks)s.powder=true
  s.rating??=specs(s).hp
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
  if(!portOf(world,s.port)){
@@ -390,6 +393,7 @@ function yard(world,p,a){
   if(other)commission(world,p,d)
   const name=d.name
   Object.assign(s,{name,hull,fit})
+  if(world.w.workshop?.known?.locks)s.powder=true
   if(!other)supply(s)
   // A broader ship lies a little further off her own pier.
   const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}
@@ -886,7 +890,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
  if(h.oared)return
  if(!lower&&s.ready[bank]>now||s.brace>7||s.hp<=0)return
- let kind=lower?s.phase==='hot'?'hot':'round':deck?s.fit.deck:s.ammo
+ let kind=lower?s.phase==='hot'?'hot':'round':deck?h.deck:s.ammo
  // Nobody stands at an empty locker in a fight. There is always round shot.
  if(!lower&&!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
  const aim=volley(s,bank,target,h)
@@ -900,6 +904,12 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  }
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
+ const bolt=!lower&&(deck?kind==='bolt':h.shot.bow&&kind==='round')
+ if(bolt)kind='bolt'
+ if(!deck&&h.plant==='tug')kind='pot'
+ // Quick shots lead a diving attacker. The ordinary swept projectile
+ // still has to intersect it, and it can bank away before impact.
+ const bird=bolt&&deck&&!npc&&world.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&range(e,aim.mid)<6)
  const force=!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
@@ -908,7 +918,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
   const port=i+Number(lower)*h.guns
   f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
-   arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*force})
+   ...bird?{rise:bird.y+1}:null,arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -1095,6 +1105,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  if(v.raidFit&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
+ if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-9*rig*brace)
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  const crewLost=Math.max(0,hands-v.crew)
@@ -1152,14 +1163,19 @@ function ballistics(w,ships){
    b.x+=Math.sin(b.yaw)*move/count;b.z-=Math.cos(b.yaw)*move/count
    const age=b.age-(1-(i+1)/count)*move/b.v
    const t=age/(b.life-.06)
-   b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
+   b.alt=b.y*(1-t)+4*b.arc*t*(1-t)+(b.rise||0)*t
+   if(b.kind==='bolt'&&b.id>0&&b.rise){
+    const e=w.w.province.enemies.find(e=>e.hp>0&&e.shadow?.key==='S:'+b.id&&Math.abs(e.y+1-b.alt)<3&&range(e,b)<3)
+    const p=w.active.get(b.gunner)||w.active.get(b.id)
+    if(e&&p){pierce(w.marches,e,p,b.dmg*2,'pierce',{x:b.x,y:b.alt,z:b.z});return false}
+   }
    if(b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&struckGalley(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
+   if(w.atlas.height(b.x,b.z)>(b.battery||b.kind==='pot'?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(!b.warning&&!b.prey&&b.kind!=='pot'){
     for(const v of ships){
      if(v.hp<=0||(b.rival?v.id!==b.rival:v.id*b.id>=0)||range(v,b)>(v.raidFit==='dread'?33:flagship(v)?29:21)||b.raid&&!exposed(w,b.raid,v)||v.id>0&&firer&&spared(w,firer,v))continue

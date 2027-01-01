@@ -27,7 +27,7 @@ export const tech={
  letters:{name:'Scholarship',icon:'compass',col:3,row:1,parents:['fibre','herb'],cost:{cloth:1,spirit:1}},
  tonic:{name:'Physic',icon:'hp',col:3,row:2,parents:['herb'],cost:{spirit:2,food:2}},
  feasts:{name:'Cookery',icon:'food',col:3,row:3,parents:['salt','traps'],cost:{sugar:2,grain:2}},
- locks:{name:'Gunsmithing',icon:'musket',col:4,row:0,parents:['arms'],cost:{bar:2,peg:2}},
+ locks:{name:'Gunsmithing and dwarven powder',icon:'musket',col:4,row:0,parents:['arms'],cost:{bar:2,peg:2}},
  master:{name:'Mastery',icon:'gold',col:4,row:1,parents:['arms','letters','tonic'],cost:{ink:2,bar:2,spirit:1}}
 }
 export const learned=(ws,id)=>id==='roots'||ws?.known[id]===true

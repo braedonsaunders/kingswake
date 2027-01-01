@@ -52,7 +52,7 @@ export function gunsight(scene,chart,wave){
    row=dots=0;eye=camera.position;time.value=clock
    let done=null
    if(aim){
-    const {bank,target,pick,load}=aim,h=specs(s),deck=bank==='deck',plan=volley(s,bank,target,h),kind=deck?s.fit.deck:s.ammo
+    const {bank,target,pick,load}=aim,h=specs(s),deck=bank==='deck',plan=volley(s,bank,target,h),kind=deck?h.deck:h.plant==='tug'?'pot':s.ammo
     const far=range(s,target)>plan.max+4,wide=Math.abs(plan.angle)>traverse(bank)+.02,mortar=kind==='pot'
     let good=0
     for(const {from,to,y} of plan.guns){

@@ -1,3 +1,4 @@
+import {tiers} from '../shared/ladder.js'
 import {weatherAt} from '../shared/skies.js'
 import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
@@ -97,7 +98,7 @@ function* planking(b,s,k){
  const stations=battery?frames.filter(t=>abs(t)>ports.at(-1)+1/half)
   .concat(ports.flatMap(t=>[t-.76/half,t+.76/half])).sort((a,b)=>a-b):frames
  const gaps=battery&&stations.map((t,i)=>ports.some(p=>abs((t+stations[i+1])/2-p)<.01))
- const rows=clamp(round((2*H+B*.42)/.2),15,30)
+ const rows=clamp(round((2*H+B*.42)/(.21-.009*((k.wood||0)%4))),15,30)
  // Fair four strake edges into the sills and heads. The lashings, laps
  // and wales must leave the same opening as the planks themselves.
  const levels=battery&&new Map([[20,H-3.89],[23,H-2.67],[24,H-2.25],[27,H-1.03]])
@@ -445,7 +446,7 @@ function bow(b,s,k){
   b.cord([nose(.4),mix(heel,tip,.93)],.026,tarred,6)
   for(const e of sides)b.cord([[e*width(-.84),sheer(-.84)+.35,-half*.84],mix(heel,tip,.9)],.02,tarred,5)
  }
- if(s.fit.frame==='beak'||s.hull==='frigate'){
+ if(k.ram||s.fit.frame==='beak'||s.hull==='frigate'){
   // A cast ram: three blades on a ribbed snout, bolted over the stem.
   const metal=0x8a6038,snout=t=>(s.hull==='frigate'?.58:.3)*(1-.62*t),line=t=>mix([0,.24,-half*.9],ahead(.48,s.hull==='frigate'?2.8:1.5),t)
   b.tube('brass',metal,[0,.2,.4,.6,.8,1].map(line),snout,14)
@@ -1791,6 +1792,16 @@ function* construction(root,own,sheets,s,detail,lamps){
  const k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))}
  root.name='Ship · '+(s.name||s.hull)
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
+ const timber=tiers[k.wood]?.wood,metal=tiers[k.metal]?.metal
+ if(timber)for(const m of [palette.hull,palette.deck,palette.oak]){
+  m.color.lerp(new T.Color(timber.colour),.29)
+  m.roughness=timber.roughness
+ }
+ if(metal){
+  const m=palette.gilt=palette.gilt.clone()
+  m.color.lerp(new T.Color(metal.colour),.62)
+  m.roughness=metal.roughness;own.push(m)
+ }
  const spray={wet:0}
  wetBoards(palette.deck,spray,k.half)
  snowOn(palette.deck,false,'deck')

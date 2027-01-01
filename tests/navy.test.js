@@ -216,7 +216,7 @@ test('broadsides consume a volley, reload independently and sweep the moving hul
 
 test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()=>{
  const t=fixture({...blue,height:(x,z)=>x>19&&x<25?5:-9}),{s,f,w,act}=t
- launch(t)
+ s.hull='brig';s.powder=true;launch(t)
  const friend=join(w,2)
  friend.ship.active=true;friend.ship.x=12
  const e=enemy(f)
@@ -559,7 +559,7 @@ test('the guide and the guns agree on where every shot of a broadside comes down
   const at=offset(s,120,-14),plan=volley(s,'right',at)
   assert.equal(plan.guns.length,specs(s).guns)
   act('fire',{bank:'right',target:at})
-  const down=[];for(let i=0;i<60;i++){advance(w,1);for(const e of f.events)if(e.kind==='splash'&&!down.some(q=>q.n===e.n))down.push(e)}
+  const down=[];for(let i=0;i<60;i++){advance(w,1);for(const e of f.events)if((e.kind==='splash'||e.kind==='burst')&&!down.some(q=>q.n===e.n))down.push(e)}
   assert.equal(down.length,plan.guns.length)
   for(const e of down)assert.ok(Math.min(...plan.guns.map(q=>range(q.to,e)))<5,hull)
  }
