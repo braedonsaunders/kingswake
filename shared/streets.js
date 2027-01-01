@@ -333,6 +333,13 @@ export function survey(chart,port,bare=false){
   const edge=min(q,r)-2
   const climb=deck('stairs',0,edge*2,-5,street,quay,court)
   if(open)climb.road=true
+  // The ice house path meets the side of Lungehold's long stair.
+  // Cross the drop between the shipwright and the corner of the inn.
+  if(id==='drift'){
+   const run=7,z=-16.6
+   const foot=bed(edge+run,z,.2,3.2).hi+.05
+   deck('trail',edge+run/2,run,z+1.6,z-1.6,level(edge,z),foot).cross=1
+  }
   for(const f of [-1,1]){
    const w=edge-6
    if(f===side&&!fort){
@@ -639,8 +646,9 @@ export function survey(chart,port,bare=false){
  })()
  // A finger post on the quay, between everybody and the inn. The door is round
  // the front, facing the water, and from the square nobody would ever know.
+ const inn=lots.find(p=>p.room)
  const finger=(()=>{
-  const inn=lots.find(p=>p.room);if(!inn)return null
+  if(!inn)return null
   const f=Math.sign(inn.x)||1,front=inn.z+inn.d/2,tx=f*2.75,tz=front+.85;let best=null
   for(let z=inn.z-inn.d/2-2;z<front+6;z+=.35)for(let x=f*2.6;abs(x)<abs(inn.x)-inn.w/2+2.4;x+=f*.35){
    const deck=cells.get(key(x,z))?.filter(p=>inside(p,x,z,.5))||[]
@@ -876,10 +884,22 @@ export function survey(chart,port,bare=false){
   shops.push(l)
  }
  if(id==='crown')anchorYards(lots,plot,level,homes)
+ function lensBlocked(X,Z){
+  // The open shutters project almost 60 cm over the quay at eye height.
+  // Leave the doorway and the path under them open to walkers.
+  if(inn){
+   const z=(Z-landZ)*c-(X-landX)*s-inn.z-inn.d/2
+   if(z>0&&z<.67){
+    const x=abs((X-landX)*c+(Z-landZ)*s-inn.x)
+    if(x>inn.room.door/2&&x<inn.w/2)return true
+   }
+  }
+  return test(X,Z,true,.08)
+ }
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   // A lens can fit between the table and the mantel where shoulders cannot.
-  lensBlocked:(x,z)=>test(x,z,true,.08),
+  lensBlocked,
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }
 
