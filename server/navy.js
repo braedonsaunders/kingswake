@@ -1993,9 +1993,12 @@ function upkeep(w,s,ships){
   s.repair=Math.max(0,s.repair-work)
   s.hp=Math.min(h.hp,s.hp+h.hp*.05*work)
   s.rig=Math.min(100,s.rig+6*work)
- }else if(s.order==='pump'&&w.w.time-(s.hitAt||0)>6){
-  s.hp=Math.min(h.hp,s.hp+.75*dt)
-  s.rig=Math.min(100,s.rig+dt)
+ }else if(s.order==='pump'){
+  const hand=s.id>0&&s.rune&&rankOf(w.active.get(s.id),'wakewrights')>=5
+  if(hand||w.w.time-(s.hitAt||0)>6){
+   s.hp=Math.min(h.hp,s.hp+(hand?1.5:.75)*dt)
+   s.rig=Math.min(100,s.rig+dt)
+  }
  }
  rigDamage(s,w.w.time)
  if(s.hp<=0&&s.id<0)defeat(w,s,ships.find(q=>q.id===s.last))

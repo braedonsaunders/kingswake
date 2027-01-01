@@ -1,3 +1,4 @@
+import {slip,outer} from './longSlip.js'
 import {seasonAt,dayOfYear} from './season.js'
 import {ways} from './galleyWays.js'
 import {berthOf,isPier} from './works.js'
@@ -141,8 +142,17 @@ function joinPier(lines,chart,p,plot){
 function network(chart,w,plot){
  const piers=w.province.builds.filter(b=>b.done&&isPier(b.kind))
  const id=piers.map(b=>[b.id,b.x,b.z,b.r,b.jetty].join(',')).join('|')
- const old=nets.get(chart);if(old?.id===id)return old
+ const leadOpen=!!w.province.jobs?.changes?.['sunday.weight']
+ const old=nets.get(chart);if(old?.id===id&&old.leadOpen===leadOpen)return old
  const lines=mainCuts().slice(),served=[]
+ // The forge keeps a return open along both sides of the west wall.
+ if(leadOpen){
+  const end=slip.z+148
+  for(const x of [slip.x+slip.axis,slip.x+outer]){
+   lines.push(segment({x,z:slip.z+(x===slip.x+outer?42:100)},{x,z:end},18))
+  }
+  lines.push(segment({x:slip.x+outer,z:end},{x:slip.x+slip.axis,z:end},37))
+ }
  // Room off every town to swing the largest hull, and a way out from there.
  for(const o of chart.ports)lines.push(segment(o,o,46),segment(o,closest(o)[0],27))
  for(const b of piers){
@@ -150,7 +160,7 @@ function network(chart,w,plot){
   lines.push(segment(b,p,40))
   if(!served.some(o=>hypot(o.x-p.x,o.z-p.z)<42)){joinPier(lines,chart,p,plot);served.push(p)}
  }
- const net={id,lines,bins:index(lines),own:index(lines.slice(trunk.length)),tiles:new Map(),version:(old?.version||0)+1}
+ const net={id,leadOpen,lines,bins:index(lines),own:index(lines.slice(trunk.length)),tiles:new Map(),version:(old?.version||0)+1}
  // A new pier changes the few tiles about it, and nobody else has to wait.
  if(old)for(const [k,t] of old.tiles)if(t.cuts===cutsOf(net,t.a,t.b))net.tiles.set(k,t)
  nets.set(chart,net);return net

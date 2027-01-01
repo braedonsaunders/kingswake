@@ -99,6 +99,7 @@ export function credit(world,p,id){
  if(rank>old){
   if(id==='cutwardens'&&rank===4)reliefBoat(world,p)
   if(id==='cutwardens'&&rank===5)volunteer(world,p)
+  if(id==='wakewrights'&&rank===5)enlist(world,p,'The yard shipwright','bosun','Long Slip')
   if(id==='redwake'&&rank===5){
    const lead=p.own||p.ship,ship=[lead,...p.ships||[]].find(s=>s&&!s.officers?.boarding)
    if(ship)muster(ship).boarding=officer('The deaf gunner','human','Redwake')

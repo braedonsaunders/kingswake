@@ -141,6 +141,8 @@ function printPlan([id,[,title]]){
  const detail={
   night:['M33 18L60 7L87 18ZM32 20H88V58H32ZM37 20V58M45 20V58M53 20V58M69 20V58M77 20V58M85 20V58','Leave one bar out. The dark beat shows a twist in the sling.'],
   match:['M18 38L56 34L99 9L103 14L61 40L44 59H29ZM22 41H57L43 54H32ZM37 38L42 57','Turn the lip back. The wash clears the fire.'],
+  tongs:['M15 8L102 58H79L18 20ZM105 8L18 58H41L102 20ZM53 33a7 7 0 1 0 14 0a7 7 0 1 0 -14 0','Either tail releases the same pivot. Lead one to the little boat.'],
+  warden:['M16 9L60 52L104 9V24L60 63L16 24ZM20 13H100M60 52V10M52 44H68','A short side under load. Drop the long tow and the yoke turns clear.'],
   queen:['M36 14H84V55H36ZM40 20H80V49H40ZM24 32H36M84 32H96M50 20V49M57 20V49M64 20V49M71 20V49M80 17V53','The small gear pays out twice the rope in one turn.']
  }[id]
  return '<figure style="margin:10px 0"><svg aria-hidden="true" width="100%" height="75" viewBox="0 0 120 70" fill="none" stroke="#e8cd94"><path opacity=".4" d="M5 33H115M60 2V67M16 9V62H104V9M20 60V64M100 60V64"/><path stroke-width="1.6" d="'+detail[0]+'"/></svg><figcaption>'+title+'<small>'+detail[1]+'</small></figcaption></figure>'
@@ -153,6 +155,7 @@ function workbench(p,s){
   (bench&&rank>=3?'<p>The visiting bench supplies a spare repair kit on arrival.</p>':'')+
   (rank>=3?'<p>East blocks · Use the capstan at Long Slip with your ship anchored.</p>':'')+
   (rank>=4?Object.entries(hullRunes).map(([id,[name,desc]])=>button('rune/'+id,'<b>'+(s.rune===id?'On this hull · ':'Cut ')+name+'</b><span class="nv-summary">'+(id==='even'&&s.rune===id?balance(s):desc)+'</span>','nv-part',s.rune===id)).join(''):'')+
+  (rank>=5?'<p>Shipwright aboard · Order Carpenters to pump. With a rune cut, your second hand starts repairs even under fire.</p>':'')+
   (plans.length?'<h4>Measured drawings</h4>'+plans.map(printPlan).join(''):'')
 }
 export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
