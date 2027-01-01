@@ -142,7 +142,7 @@ export function magicView(scene,g,chart){
   for(const e of enemies||[])tell(e)
   for(const id in tracks)tell(tracks[id])
   if(p.cast){prior=p.cast;g.priming=null}
-  else if(prior&&prior.hp!=null&&prior.release>t+.15)prior=null
+  else if(prior&&prior.release>t+.15&&(prior.hp!=null||t>prior.start+.35))prior=null
   if(g.priming){prior=g.priming;g.priming=null}
   if(prior&&t<prior.release+.44&&t>=prior.start-.15&&!p.down){
    const c=g.conjuring=castingPose(prior,t,p),key=prior.key

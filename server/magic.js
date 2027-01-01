@@ -1,3 +1,5 @@
+import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
+import {walled} from '../shared/sightline.js'
 import {refuge} from '../shared/encounters.js'
 import {will,spend} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
@@ -26,6 +28,7 @@ export function joinMagic(world,p,fresh){
   p.will??=p.breath;delete p.breath
   world.msg('Your gifts now draw on Will. You kept what you had.','page',p.id)
  }
+ delete p.cast
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
 export function leaveMagic(world,p){
@@ -116,12 +119,35 @@ function launchSpell(game,source,key,pos,v,life,damage){
  fields.push(f)
  combat.shots.push({id:++combat.serial,source,pos,v,life,damage,t:0,spell:f})
 }
+// The usual ground, trees and builds, plus the same doors and plank
+// walls that stop talk. Stop at the near side of the first partition.
+export function spellStop(game,a,b){
+ const hit=obstacle(game,a,b),end=hit||b
+ const town=game.t.nearest&&townAt(game.t,a.x,a.z)
+ if(walled(town,a,end))return {...point(a),what:'w'}
+ if(!sitesNear(a.x,a.z).length&&!sitesNear(end.x,end.z).length)return hit
+ const n=Math.ceil(distance(a,end)/.2)
+ for(let i=1;i<=n;i++){
+  const u=i/n,x=a.x+(end.x-a.x)*u,y=a.y+(end.y-a.y)*u,z=a.z+(end.z-a.z)*u
+  if(siteBlocked(x,y-.68,z,game.w.sites,true))return {x,y,z,what:'w'}
+ }
+ return hit
+}
+function pitchPot(game,at){
+ for(const site of sitesNear(at.x,at.z)){
+  if(site.gone||hypot(site.x-at.x,site.z-at.z)>site.r)continue
+  for(const o of site.settle?.props||[])if(o.type==='pitchpot'){
+   const q={...toWorld(site,o.x,o.z),y:site.y+.63}
+   if(distance(q,at)<1.25)return q
+  }
+ }
+}
 function restore(world,p,pos,v,c){
  const {marches:game,w}=world,q=p.travel,land=w.province,t=w.time
  let best=spells.mend.range,target=p,at=pos,pet
  const offer=(who,o,type)=>{
   const r=distance(pos,o),dot=(o.x-pos.x)*v.x+(o.y-pos.y)*v.y+(o.z-pos.z)*v.z
-  if(r>best||dot<0||r*r-dot*dot>(.6+.055*r)**2||obstacle(game,pos,o))return
+  if(r>best||dot<0||r*r-dot*dot>(.6+.055*r)**2||spellStop(game,pos,o))return
   best=r;target=who;at=o;pet=type
  }
  for(const o of world.active.values())if(o!==p&&o.travel&&o.hp>0&&!o.down)offer(o,point(o.travel,1.22))
@@ -154,7 +180,9 @@ export function spellHit(game,shot,at,e,targets,defend){
  }
  const water=at.y<=.13&&game.t.water(at.x,at.z)
  if(key==='fire'){
-  if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true
+  const tar=!e&&pitchPot(game,at)
+  if(tar)w.fields.push({...tar,id:++w.serial,k:'firepot',by:p.id,hearth:true,land:t,until:t+32})
+  else if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true
   else{
    if(e?.kind==='quarrywarden')e.dry=t+16
    if(e?.kind==='barkback')e.bleed={by:p.id,until:t+5,at:t+1,n:7}
@@ -164,7 +192,11 @@ export function spellHit(game,shot,at,e,targets,defend){
  if(key==='frost'){
   if(e?.den==='icewight'){e.hardened=t+9;e.hp=min(e.maxHp,e.hp+20);return}
   if(e)e.slow=t+5
-  for(const b of w.fields)if(b.k==='firepot'&&distance(b,at)<3.5&&!obstacle(game,shot.pos,point(b,.28)))b.until=t
+  if(e?.den==='cinderback')e.cooled=t+5
+  for(const b of w.fields)if(b.k==='firepot'&&distance(b,at)<3.5){
+   const stop=spellStop(game,shot.pos,point(b,.28))
+   if(!stop||b.hearth&&distance(stop,b)<1.25)b.until=t
+  }
   if(water&&seaAt(at.x,at.z,t).height<.55&&!throughCut(at)){
    f.plate=true;f.until=t+9;f.y=.075
   }
@@ -179,25 +211,25 @@ export function spellHit(game,shot,at,e,targets,defend){
     for(const b of targets){
      if(used.has(b)||b.contact||!b.wild&&!b.beast||!wet(b)||b.hp<=0||b.spar)continue
      const q=point(b,.78),gap=distance(q,prev)
-     if(gap<d&&!obstacle(game,prev,q)){to=b;d=gap}
+     if(gap<d&&!spellStop(game,prev,q)){to=b;d=gap}
     }
     if(!to)break
     used.add(to);prev=point(to,.78);(f.arcs??=[]).push(prev)
     game.hit(to,p,Math.round(shot.damage*.6),'pierce',prev)
    }
   }
-  if(e&&['captain','vanguard','mauler'].includes(e.kind)){e.wind=0;e.stun=t+2;e.next=t+2.3}
+  if(e&&['captain','vanguard','mauler'].includes(e.kind))game.stun(e,t,2)
  }
  const cave=caveById.get(p.cave)
  if(cave&&key!=='bolt')for(const l of cave.lamps||[]){
   if(l.kind==='crystal'||l.kind==='foxfire')continue
   const q={x:cave.x+l.at[0],y:cave.y+l.at[1]+.56,z:cave.z+l.at[2]}
-  if(distance(at,q)<2.2&&!obstacle(game,shot.pos,q))caveState(game.world,cave.id).lamps[l.id]=key==='fire'?t+DAY:0
+  if(distance(at,q)<2.2&&!spellStop(game,shot.pos,q))caveState(game.world,cave.id).lamps[l.id]=key==='fire'?t+DAY:0
  }
  if(key!=='bolt')for(const b of game.buildsAt?.(at.x,at.z)||w.builds){
   if(!b.done||!['camp','torch'].includes(b.kind)||distance(b.kind==='torch'?flameOf(b):b,at)>2.45)continue
   const q=b.kind==='torch'?flameOf(b):point(b,.5)
-  if(!obstacle(game,shot.pos,q))b.doused=key==='frost'?t+18:0
+  if(!spellStop(game,shot.pos,q))b.doused=key==='frost'?t+18:0
  }
  if(e)game.hit(e,p,shot.damage,'pierce',at,.09)
 }
@@ -224,7 +256,7 @@ export function enemyCast(game,e,p,d,clear){
  if(!clear||d<5||d>21||e.next>now||e.nextSpell>now||e.open>now||
   refuge(game.world,p,true)||refuge(game.world,e,true))return false
  const pos=point(e,1.48),at=point(p,1.02)
- if(obstacle(game,pos,at))return false
+ if(spellStop(game,pos,at))return false
  e.casting={key:spec.key,pos,at,who:p.id,start:now,release:now+1.5,hp:e.hp}
  if(!e.nextSpell)game.msg(spells[spec.key].name+' · Step aside or guard.','',p.id)
  e.nextSpell=now+11

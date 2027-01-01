@@ -1,4 +1,4 @@
-import {spellHit,enemyCast} from './magic.js'
+import {spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -546,7 +546,7 @@ function advance(game,shot){
       const k=a.y/(a.y-end.y),x=a.x+(end.x-a.x)*k,z=a.z+(end.z-a.z)*k
       if(game.t.water(x,z)){hit={x,y:0,z};victim=null}
     }
-    const stop=obstacle(game,a,hit||b)
+    const stop=spellStop(game,a,hit||b)
     if(!hit&&!stop&&shot.t<life)return true
     if(!stop&&victim?.contact)emit(game,'stick',{shot:id,at:hit,ground:false})
     spellHit(game,shot,stop||hit||b,stop?null:victim,targets,defend)
