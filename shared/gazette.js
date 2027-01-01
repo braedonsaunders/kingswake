@@ -29,8 +29,34 @@ const stories=[
  ['bridge',()=>2,'fog',()=>'Fog stolen',()=>'“It was here when I went to bed.”',()=>`The fog that has been lying off Reed-Hold since the ninth was gone on Friday morning. In its place there was a perfectly good island that nobody could remember having. It has been given to the harbour master, to look after.`]
 ]
 const weather=['Fog, then the reason for it.','Clear. Do not get used to it.','Wind from the west, bringing back everything you threw in.','Rain, for those who were hoping.','A flat calm. Everybody will say that it is <i>too</i> quiet. Ignore them.','Thunder about supper time. The dog already knows.']
-const adverts=['<b>Lost:</b> one oar. <b>Found:</b> how to go in a circle. Ask for Ned.','<b>For sale:</b> boat. Dry on most days. Buyer must bring own bucket.','<b>Wanted:</b> somebody to hold a ladder. Must not be easily bored. Previous holder still up it.','<b>Piano</b>, one careful owner, one not. Must be collected. Is in a tree.','<b>Lessons</b> in whistling. Louder than you would like.','<b>Free</b> to a good home: rooster. Free to a bad home: rooster. Please.','<b>To the person</b> who took my hat in the fog: it suits you. I saw.','<b>Reward</b> for the return of a small brown hen. She knows what she did.','<b>The Grand Inn:</b> five carpeted landings and brass desk service, just north-west of High-Anchor by Duchesnay Falls. Walls expected by autumn.','<b>Record pickerel, still on view:</b> north ridge off the Crown Shore to Lungehold road, just past Verret’s Mill. Bring your own ruler.','<b>Found inside local pike:</b> one watch, one spur, one left boot, held at the netshed in Stone Keel. Claimants must describe the fish.','<b>Trew &amp; Trew, All Occasions:</b> south down the causeway from Drowned Reach, past Wasi Falls, on the west verge. Ring once for Agnes, twice for Walter.','<b>Deckhands wanted, dry berths:</b> follow the woodsmoke into the red pines south of Ashen Spit, north of the Chaudière Rapids. No swimming required.','<b>Notice to Mariners, Bush Division:</b> the white lighthouse south-east of the kilns continues to sweep the pines nightly. No ship has struck the ridge since.']
-const letters=['Sir: Your paper said that the bridge was “perfectly safe”. I am writing to you from under it.','Sir: It was <i>not</i> a pike. I should know. I was holding it.','Sir: My neighbour’s bell rings at five every morning. I have now bought a bell.','Sir: I read that the lake is four hundred million years old. Then why is it still so cold?','Sir: You print a puzzle every week, and never the answer. My husband has not been out of the shed since March.','Sir: The county court north of Drowned Reach adjourned early on Tuesday after a bailiff ate the exhibit. I shall appeal with better bread.','Sir: The weather observer north of High-Anchor posted yesterday’s rain to the exact minute, and would not say a word about Thursday. I have never trusted a man more.','Sir: If you row past the white dairy island on the north-west side of Hunters Bay at six sharp, keep your oars in. Daisy has right of way.','Sir: I waited an hour in the ferry shed, and the agent still punched my ticket. Best service on the lake.']
+const adverts=['<b>Lost:</b> one oar. <b>Found:</b> how to go in a circle. Ask for Ned.','<b>For sale:</b> boat. Dry on most days. Buyer must bring own bucket.','<b>Wanted:</b> somebody to hold a ladder. Must not be easily bored. Previous holder still up it.','<b>Piano</b>, one careful owner, one not. Must be collected. Is in a tree.','<b>Lessons</b> in whistling. Louder than you would like.','<b>Free</b> to a good home: rooster. Free to a bad home: rooster. Please.','<b>To the person</b> who took my hat in the fog: it suits you. I saw.','<b>Reward</b> for the return of a small brown hen. She knows what she did.',
+ '<b>Au Bon Repos</b> · Dors tranquille. You can sleep through the bells here. We made very sure of it.',
+ '<b>La Rive</b> · On imprime les deux versions. We print both sides of the story. One on each bank.',
+ '<b>Les Trois Sœurs</b> · On est quatre maintenant. There are four sisters now. Paint costs money.',
+ '<b>Caisse du Quai</b> · On prête aux deux rives. We lend to both banks. The river still owes us a bridge.',
+ '<b>La Mie Dorée</b> · Il reste un pain. One loaf left. That fellow in the window is yesterday’s.',
+ '<b>Le Signet</b> · Laisse le livre ouvert. Leave the book open. The cat is still reading.',
+ '<b>Le Fil en Aiguille</b> · Pas de poches ? No pockets? You must be from Tusk Water.',
+ '<b>Chez la Perche</b> · Ça mord ? Any luck? I buy my fish from the worst liars on the lake.',
+ '<b>À la Bonne Heure</b> · Tu veux quelle heure ? What time would you like? The ferry runs on the red clock.',
+ '<b>Le Vieux Fort</b> · À la santé de Tusk Water ! To Tusk Water! They built a fort. We built somewhere to eat.',
+ '<b>Au Petit Mât</b> · Serre le nœud. Pull that knot tight. I charge by the length.',
+ '<b>La Clef Bleue</b> · On fait des doubles. We cut spare keys. You can lose two at once.',
+ '<b>La Petite École</b> · On a deux classes. We have two classes. One for children and one for the council.',
+ '<b>Les Bains</b> · L’eau est chaude. The water’s hot. Whoever left a boot in the tub can have it back.',
+ '<b>Au Cercle de Fer</b> · On répare les fuites. We fix leaks. The newspaper sends us its reporters.',
+ '<b>Le Fond du Fût</b> · Pas de mousse ? No head on that one? You’re holding the wrong end of the glass.',
+ '<b>La Veilleuse</b> · Garde ta lampe. Keep your lamp. We sell the oil by the night.',
+ '<b>La Grande Voile</b> · On coupe dans le vent. We cut sails to the wind. We can’t take it in at the waist.',
+ '<b>Bureau de poste</b> · Pas d’adresse. No address, just “To the brightest person on the south bank.”',
+ '<b>Les Lilas</b> · Ça sent le printemps. Smells like spring. The duck sent lilacs to every voter.',
+ '<b>Brass fittings</b> · A lock for every purse. The key costs extra.',
+ '<b>Round pies</b> · Three corners to the market. I bake round pies to keep the peace.',
+ '<b>Thread & tape</b> · Take my advice. Measure the child before you cut the cloth.',
+ '<b>Lantern oil</b> · You get a better light if you take the price tag off.',
+ '<b>Dinner bell</b> · A cup for the road? You can bring the road back tomorrow.'
+]
+const letters=['Sir: Your paper said that the bridge was “perfectly safe”. I am writing to you from under it.','Sir: It was <i>not</i> a pike. I should know. I was holding it.','Sir: My neighbour’s bell rings at five every morning. I have now bought a bell.','Sir: I read that the lake is four hundred million years old. Then why is it still so cold?','Sir: You print a puzzle every week, and never the answer. My husband has not been out of the shed since March.','Sir: The court at Drowned Reach adjourned early on Tuesday after a bailiff ate the exhibit. I shall appeal with better bread.','Sir: The weather observer north of High-Anchor posted yesterday’s rain to the exact minute, and would not say a word about Thursday. I have never trusted a man more.','Sir: If you row past the dairy island at six sharp, keep your oars in. Daisy has right of way.','Sir: I waited an hour in the ferry shed, and the agent still punched my ticket. Best service on the lake.']
 const wrong=['Yesterday we said that Mr. Amery had been “hanged”. He had been <i>changed.</i> We are sorry, and so is he.','The recipe on Monday should have said “a pinch”. It did not say “a pint”. We hope that everybody is feeling better.','Last week’s obituary was early. He came in about it.','The picture we called “The Mayor” was the prize marrow. The mayor has been very decent.']
 export function gazette(id,p,w,{friend='',tales={}}={}){
  const paper=papers[id]||papers.cairn,day=floor((w.time||0)/DAY)+1,me=esc(p.name||'a stranger'),mine=p.halls||{}
@@ -40,6 +66,6 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
  const list=stories.map(([key,big,pic,head,sub,body])=>({key,n:big(p,w,o),pic,head,sub,body})).filter(s=>s.n>0).sort((a,b)=>b.n-a.n)
  const lead=list.filter(s=>s.n>40),turn=(day+(mine[id]?.n||0)+id.length)%max(1,min(4,lead.length)),first=lead[turn]||list.find(s=>s.key==='quiet'),rest=list.filter(s=>s!==first&&s.key!=='quiet'||s!==first&&list.length<4)
  const show=s=>({key:s.key,pic:s.pic,head:s.head(p,w,o),sub:s.sub(p,w,o),body:s.body(p,o)})
- const k=day*3+(mine[id]?.n||0)
+ const k=day+(mine[id]?.n||0)
  return {...paper,day,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:[adverts[k%adverts.length],adverts[(k+3)%adverts.length]],letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
 }
