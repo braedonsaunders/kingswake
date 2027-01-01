@@ -26,7 +26,8 @@ export function quarter(port,x,z){
  if(list.length===7){
   // Keep the inn, stores and square facing the same streets. The low
   // streets on either shore trade by water, the high ones by air.
-  if(Math.abs(x)<29)return x<0?(z>-6?list[0]:list[1]):z>-6?list[3]:list[2]
+  // The two outer shop doors at High-Anchor stand 29.1 m off centre.
+  if(Math.abs(x)<30)return x<0?(z>-6?list[0]:list[1]):z>-6?list[3]:list[2]
   if(z>-26)return x<0?'vesk':'gral'
   if(port.id==='crown'){
    if(z<-119)return x< -95?'krell':x<0?'elf':x>95?'orc':'human'

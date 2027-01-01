@@ -22,11 +22,11 @@ function vane(b,s){
  }
 }
 
-function ribs(m,r,h){
+function ribs(m,r,h,far=false){
  for(const f of sides){
   const x=r*f
-  m.tube('lime',bone,[[x,0,0],[1.09*x,h*.42,.13],[x,h*.76,.22],[.72*x,h*.95,.31],[.23*x,h*1.04,.36],[-.47*x,h*1.16,.29]],t=>min(.32,.12*r)*(1-.92*t*t),7)
-  for(let i=0;i<3;i++)m.facets('hemp',dye,x*1.04,.24+i*.096,.06,min(.36,.14*r),.082,min(.36,.14*r),7,false)
+  m.tube(far?'oak':'lime',bone,[[x,0,0],[1.09*x,h*.42,.13],[x,h*.76,.22],[.72*x,h*.95,.31],[.23*x,h*1.04,.36],[-.47*x,h*1.16,.29]],t=>min(.32,.12*r)*(1-.92*t*t),7)
+  if(!far)for(let i=0;i<3;i++)m.facets('hemp',dye,x*1.04,.24+i*.096,.06,min(.36,.14*r),.082,min(.36,.14*r),7,false)
  }
 }
 
@@ -183,4 +183,82 @@ export function monument(b,p,l,stage){
   vane(b.at(0,2,0),2.3)
  }else if(stage===1)ribs(b.at(0,1,0),1.09,3.8)
  else chimes(b.at(0,3.91,.27))
+}
+
+// The lookouts take the weight of two long flight spars. Their mortises
+// sit above the ladder opening. The signal feathers show the windward side.
+export function flight(m,place,b,p){
+ const {w,h,d,far}=p
+ if(b.type==='lookout'){
+  const lean=b.id==='spire'?-1:1
+  for(const f of sides){
+   const x=f*(w*.5-.21)
+   for(const g of sides){
+    const z=g*(d*.5-.21)
+    for(let j=0;j<3;j++){
+     const y=h*j/3
+     m.beam('oak',quill,[x,y,z],[-x,y+h/3,z],.21)
+    }
+    m.beam('oak',ash,[x,h-3,z],[x+lean*5,h+.23,z],.31)
+    m.beam('oak',quill,[x,h,z],[x+lean*6,h+.31,z],.25)
+   }
+  }
+  m.beam('oak',ash,[lean*7,h+.29,-d*.49],[lean*7,h+.29,d*.49],.32)
+  m.facets('oak',quill,lean*7,h+.28,0,.19,9.16,.082,6)
+  for(let i=0;i<3;i++){
+   const a=m.at(lean*7,h+8.87-i*1.43,0)
+   const point=(t,r)=>[lean*t*(6-i*1.05),r*(1-t*.84)-.93*t+.32*sin(t*6),.48*sin(8*t+i)]
+   for(let j=0;j<7;j++){
+    const u=j/7,v=(j+1)/7
+    const q=[point(u,-.61),point(v,-.61),point(v,.61),point(u,.61)]
+    a.face('oak',i===1?ochre:bone,...q)
+    a.face('oak',i===1?ochre:bone,...q.reverse())
+   }
+  }
+  return
+ }
+ // A stripped pine bound to the uphill corner carries the signal
+ // vane above the canopy. It uses the watch's existing foundation.
+ if(b.id==='watch'&&place.id!=='high-pinion'){
+  const a=m.at(-w*.44,0,-d*.44),H=26+(p.seed%4)
+  a.facets('oak',ash,0,-.6,0,.39,H+1,.16,8)
+  vane(a.at(0,H,0),1.83)
+  for(const f of sides){
+   a.beam('oak',quill,[0,H-8,0],[f*2.83,H-3,0],.18)
+   a.beam('oak',ash,[0,H-3,0],[f*3.26,H-3,0],.23)
+   for(let i=0;i<3;i++){
+    const u=f*(1.15+i*.79),t=H-3,v=t-2.4-i*.75
+    const q=[[u-.37,t,0],[u+.37,t,0],[u+.32,v+.44,.39],[u-.28,v,.37]]
+    a.face('oak',i===1?ochre:bone,...q)
+    a.face('oak',i===1?ochre:bone,...q.reverse())
+   }
+  }
+  if(!far)for(const y of [1,2.6,5,9,H-7,H-3])a.facets('hemp',dye,0,y,0,.46,.33,.45,9)
+  return
+ }
+ if(b.id!=='hall')return
+ const front=m.at(0,h,d*.5)
+ if(place.id==='high-pinion'){
+  // The pike's backbone projects over the stairs. Its ribs hang clear
+  // of the tallest visitor even at the root of the spine.
+  front.tube('oak',ash,[[0,.26,-.9],[0,1.9,1.5],[0,2.48,3.82],[0,2.91,6.6]],t=>.34-.21*t,8)
+  for(const f of sides){
+   front.beam('oak',quill,[f*w*.38,-.69,0],[0,2.49,4.2],.25)
+   for(let i=0;i<7;i++){
+    const z=.9+.82*i,H=1.55+.25*i,R=f*(1.4+1.03*sin(i*.57))
+    front.tube('oak',i%3?bone:0xcaad79,[[0,H,z],[R*.61,H-.19,z+.07],[R,H-.89,z+.3],[R*.91,H-1.87,z+.73],[R*.68,H-2.39,z+.93]],t=>.173-.134*t,7)
+   }
+  }
+  return
+ }
+ for(const f of sides){
+  const a=front.at(f*(w/2-.31),0,.09)
+  const spur=place.id==='gale-roost'?5.8:3.16
+  a.beam('oak',ash,[0,-.09,-.81],[f*.74,1.32,spur],.22)
+  a.beam('oak',quill,[0,-1.23,0],[f*.55,1.03,spur*.81],.18)
+  if(place.id==='scarp-hold')ribs(a.at(0,.15,0),.73,3.43,far)
+  if(place.id==='talon-crag')nest(a.at(f*.68,1.31,spur),2,2.3,2.17,p.seed+f,true)
+  if(place.id==='gale-roost')vane(a.at(f*.74,1.31,spur),1.12)
+  if(place.id==='wind-spire'&&!far)for(let i=0;i<3;i++)chimes(a.at(f*(.32+.2*i),.51+.36*i,1+i))
+ }
 }
