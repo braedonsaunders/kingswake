@@ -171,8 +171,9 @@ export function spellLight(mist,g,scene){
    }
   }
  }
- function draw(f,t){
-  const key=f.spell,u=t-f.land,q=u<0?flight(f,t):f
+ function draw(f,t,crew){
+  const key=f.spell,u=t-f.land
+  let q=u<0?flight(f,t):f
   if(f.plate&&u>=0)flowers(f,t)
   if(u>1.1)return
   if(!heard.has(f.id)&&u>=0){
@@ -196,9 +197,12 @@ export function spellLight(mist,g,scene){
   else if(key==='bolt'){power=strike(f,u,t)*230;reach=34}
   else if(key==='mend'){
    const k=fade(1-u)
-   puff(point(q,0,.1+u*.54,0),.12+u*.3,8,u,.14*k,steam)
-   const d=hypot(q.x-f.pos.x,q.z-f.pos.z)
-   if(d>.3)for(let j=0;j<11;j++){
+   const friend=crew.get(f.to)
+   if(friend?.group.visible){
+    q=friend.bones.chest.getWorldPosition(new Vector3())
+    restore(friend,f.to===f.by?1:fade(u*2.1),k)
+   }else puff(point(q,0,.1+u*.54,0),.12+u*.3,8,u,.14*k,steam)
+   if(f.to!==f.by)for(let j=0;j<11;j++){
     const v=(u*1.86+j/11)%1
     pos.copy(f.pos).lerp(q,v);pos.y+=sin(PI*v)*.23
     dot(pos,.026,gold,k*sin(v*PI))
@@ -208,18 +212,29 @@ export function spellLight(mist,g,scene){
   if(key==='fire')power*=flicker(t)
   if(power&&(!g.handLight||f.by===g.p.id||key==='bolt'))g.handLight={at:q,colour:{fire:0xff650d,bolt:0xa1d6ff,frost:0x83ceff,mend:0xffa444,light:0xffd588}[key],power,reach}
  }
- function restore(q,a,t,c){
-  const k=fade((t-c.start)/(c.release-c.start)),dx=sin(a.yaw),dz=-cos(a.yaw)
-  for(let i=0;i<4;i++){
-   let prev=q
-   for(let j=1;j<=12;j++){
-    const u=j/12*k,b=i*1.7+u*6
-    const next=point(q,-dx*u*.41+.067*cos(b),-.16*u+.07*sin(b),-dz*u*.41-.072*cos(b))
-    mist.line(prev,next,.014,gold,.63*k)
-    prev=next
+ // Follow both forearms through a stroke of the oar or a step on deck.
+ const wrist=new Vector3(),arm=new Vector3(),side=new Vector3(),front=new Vector3()
+ function restore(man,progress,opacity){
+  if(!man?.group.visible||opacity<=0)return
+  const k=opacity*fade(progress*3)
+  for(const s of [-1,1]){
+   man.bones['hand'+s].getWorldPosition(wrist)
+   man.bones['elbow'+s].getWorldPosition(arm).sub(wrist)
+   side.subVectors(camera.position,wrist).cross(arm).normalize()
+   front.crossVectors(arm,side).normalize()
+   dot(wrist,.122,gold,.29*k)
+   for(let i=-1;i<=1;i++){
+    let prev
+    for(let j=0;j<=12;j++){
+     const u=j/12*progress,a=i*(.4+u*.94)+.23*sin(u*13+i),r=.052+u*.034
+     const next=wrist.clone().addScaledVector(arm,u).addScaledVector(side,r*sin(a)).addScaledVector(front,r*cos(a))
+     if(prev)mist.line(prev,next,i?.007:.011,gold,(1-u*.48)*k)
+     prev=next
+    }
    }
   }
-  puff(point(q,-dx*.31,.19,-dz*.31),.19,81,k,.21*k,steam)
+  man.bones.head.getWorldPosition(pos)
+  puff(point(pos,0,.08+progress*.14,0),.19,81,progress,.2*k,steam)
  }
  return {begin,thread,draw,end,arc,restore}
 }

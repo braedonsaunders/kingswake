@@ -92,13 +92,13 @@ export function magicView(scene,g){
     mist.add(SMOKE,tendril.x,tendril.y,tendril.z,.124,.24,t%1,.135*k,steam)
    }
   }
-  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105)effects.draw(f,t)
+  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105)effects.draw(f,t,crew)
   for(const o of g.players){
    if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t){
     const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
     const q=crew.get(o.id)?.spellTip||{x:a.x+d*sin(a.yaw)+.24*cos(a.yaw),y:a.y+1.44+.28*d,z:a.z-d*cos(a.yaw)+.24*sin(a.yaw)}
     charge(o.cast,q)
-    if(o.cast.key==='mend')effects.restore(q,a,t,o.cast)
+    if(o.cast.key==='mend')effects.restore(crew.get(o.id),fade((t-o.cast.start)/(o.cast.release-o.cast.start)),1)
    }
    if(o.waking!=null||!(o.wisp?.until>t))continue
    const a=o.travel||o.ship

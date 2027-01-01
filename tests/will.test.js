@@ -200,6 +200,7 @@ test('from the deck restoration reaches a friend and the lightest attack cannot 
  o.hp=40;o.travel={x:q.x,y:q.y,z:q.z-5,deck:q.deck}
  cast('mend');lake.w.time+=1.61;tickMagic(lake)
  assert.ok(o.heal?.left>0&&!p.heal)
+ assert.equal(lake.w.province.fields.at(-1).to,o.id)
  assert.equal(lake.w.province.fields.at(-1).z,o.travel.z)
  lake.w.time+=1
  cast('fire');lake.w.time+=.71;tickMagic(lake)
