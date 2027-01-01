@@ -1564,6 +1564,7 @@ export function buildTalk(place,person){
  const pick=a=>Array.isArray(a)?a[0]:a
  const hello=pick(L.hello)||'Good day.'
  const choices=[]
+ if(L.guardian)for(const [i,to] of ['bell','answered'].entries())choices.push({say:'Who keeps the stone rings?',to,flag:met,when:p=>!!p.gifts?.deepcurrent===!!i})
  if(L.about?.length)choices.push({say:'Tell me about '+place.name+'.',to:'about0',flag:met})
  if(L.trouble?.length)choices.push({say:'Any trouble hereabouts?',to:'trouble0',flag:met})
  const trade=person.trade&&typeof person.trade==='object'?person.trade:null
@@ -1597,6 +1598,7 @@ export function buildTalk(place,person){
  }
  choices.push({say:'Good day to you.',flag:met,leave:true})
  const nodes={}
+ if(L.guardian)for(const [i,line] of L.guardian.entries())nodes[i?'answered':'bell']={text:'“'+line+'”',line,choices:choices.slice(-1)}
  const addOpen=(id,text,when)=>{
   if(!text)return
   nodes[id]={opens:true,when,text:'“'+text+'”',line:text,choices}

@@ -153,7 +153,7 @@ export const riposte=(e,now,soon)=>{e.next=max(now+.3,min(e.next??now,now+soon))
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.hp<=0)return
-  if(e.den==='ironjaw'&&!(e.open>game.w.time))return
+  if(e.den==='ironjaw'&&!(e.open>game.w.time)||e.den==='drowned'&&(!(e.open>game.w.time)||!!p.swim!==!!e.flooded||p.row))return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
   if(e.escort&&!e.yield&&!e.leaving&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){

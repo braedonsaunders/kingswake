@@ -1,5 +1,6 @@
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ deepcurrent:{name:'Deep-Current',cost:2.4,line:'Hold comma for quiet water, long dives and sight of thin ice.'},
  bloodcurrent:{name:'Blood-Current',cost:4,line:'Hold comma to swim, paddle and ram harder.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
@@ -13,6 +14,10 @@ const hound={kind:'barrowhound',name:'Barrow-hound',voice:'dog-bark',dark:true,r
  moves:['leap','tear','rake','savage'],
  quarry:{hp:104,body:[.32,.63,1.09],head:[.7,1.08,.25],warn:18,run:8.2,pelt:1}}
 export const dens={
+ drowned:{name:'The Drowned Warden',gift:'deepcurrent',x:24200,z:-3300,r:39,water:true,deep:true,bell:true,voice:'bell-ship',
+  hint:'Stand on stone at ebb. Dive when the ring floods. Throw when he bows.',
+  moves:['sound','undertow'],
+  quarry:{hp:1040,body:[2.62,4.1,4.3],head:[4.8,3.86,1.64],warn:32,run:5}},
  ironjaw:{name:'Old Iron-Jaw',gift:'bloodcurrent',x:15460,z:-1435,r:172,water:true,deep:true,voice:'slap',
   hint:'A wake against the wind. Lead her south onto the shoal. Throw when she rolls.',
   moves:['upstrike','rakeOars'],
@@ -45,6 +50,8 @@ export function timber(v,x,z,r){
  return stakes.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
 }
 export const greatBlows={
+ sound:{wind:2.9,reach:3.65,damage:22,rest:6.6,label:'A hand above the stone. Step aside.',sound:'bell-ship'},
+ undertow:{wind:3.5,reach:3.2,damage:19,rest:7,label:'The water draws in. Swim across or dive.',sound:'plunge'},
  upstrike:{wind:2.65,reach:3.4,damage:21,rest:4.6,label:'Below the keel! Pull clear or brace.',sound:'slap'},
  rakeOars:{wind:2.9,reach:4.6,damage:13,rest:4,label:'Along the oars! Turn away.',sound:'slap'},
  surge:{pose:'rush',wind:1.34,lock:.63,reach:2.18,damage:22,rest:1.87,label:'Surge',sound:'slap',speed:5.6},
@@ -59,4 +66,37 @@ export const greatBlows={
  tear:{pose:'rush',wind:.85,lock:.44,reach:2.25,damage:17,rest:1.18,label:'Bite',sound:'dog-bark'},
  rake:{pose:'swipe',wind:1,lock:.48,reach:2.55,damage:22,rest:1.32,label:'Rake',sound:'huff',arc:-.14},
  savage:{pose:'maul',wind:1.42,lock:.64,reach:2.39,damage:34,rest:1.94,label:'Throat',sound:'wolf',heavy:true}
+}
+
+// Two broken causeways. The gaps are wide enough for a canoe. The last arch
+// faces the small island. The bronze hangs below its lintel, under the lake.
+export const bell={x:dens.drowned.x,z:dens.drowned.z+11,y:-1.45}
+export const ringStones=[]
+for(const [r,n,width] of [[11,21,3.4],[21,35,2.9]])for(let i=0;i<n;i++){
+ if((r===11?[0,5,6,15]:[0,1,9,16,17,21,24,25,26,32,34]).includes(i))continue
+ const a=i*2*Math.PI/n
+ ringStones.push({x:r*Math.sin(a),z:r*Math.cos(a),a,r,w:2*r*Math.tan(Math.PI/n),width,y:.28+.116*Math.sin(i*31+r),high:i%5===2})
+}
+const protectedStone=h=>Math.hypot(h.x-dens.drowned.x,h.z-dens.drowned.z)<=425
+export const ringClear=v=>!v?.holds?.some(protectedStone)&&!v?.builds?.some(b=>b.kind==='cottage'&&protectedStone(b))
+export function ringPost(x,z){
+ x-=dens.drowned.x;z-=dens.drowned.z
+ if(Math.abs(x)>25||Math.abs(z)>25)return false
+ return Math.hypot(Math.abs(x)-2.52,z-11)<1.02||ringStones.some(o=>o.high&&Math.hypot(x-o.x-(o.width*.5-.56)*Math.sin(o.a),z-o.z-(o.width*.5-.56)*Math.cos(o.a))<.9)
+}
+export function ringFloor(x,z,v){
+ x-=dens.drowned.x;z-=dens.drowned.z
+ if(Math.abs(x)>25||Math.abs(z)>25||!ringClear(v))return -Infinity
+ for(const o of ringStones){
+  const u=x-o.x,v=z-o.z
+  if(Math.abs(u)>3||Math.abs(v)>3)continue
+  const s=Math.sin(o.a),c=Math.cos(o.a),d=u*s+v*c
+  if(Math.abs(d)<o.width*.5&&Math.abs(u*c-v*s)<o.w*.5*(1+d/o.r))return o.y
+ }
+ return -Infinity
+}
+export function ringLevel(x,z,tide){
+ if(!tide)return 0
+ const d=Math.hypot(x-dens.drowned.x,z-dens.drowned.z)
+ return tide*Math.max(0,Math.min(1,(35-d)/11))
 }

@@ -1,4 +1,4 @@
-import {timber} from './greatBeasts.js'
+import {timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
 import {cliffGap} from './cliffs.js'
 import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
@@ -449,7 +449,7 @@ export function nearbyGround(chart,p,x,z,w){
  if(s){const l=caveLiftAt(s.c,x,p.y,z,w);return l!==null?Math.max(s.lo,l):s.lo}
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
- y=Math.max(y,ropeWalk(chart,w,x,z,p.y))
+ y=Math.max(y,ringFloor(x,z,w),ropeWalk(chart,w,x,z,p.y))
  // The jetty at Red Sluice is low enough for a swimmer to climb out.
  if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
   const dx=x-sluice.x,dz=z-sluice.z,a=Math.cos(sluice.facing),b=Math.sin(sluice.facing),u=a*dx-b*dz
@@ -611,11 +611,12 @@ function tread(chart,p,x,z,w,checkGrove){
  const sump=w?.mine&&poolAt(chart,w.mine,x,y+.25,z)
  // A roof above zero still leaves a flooded passage. Only a solid
  // layer between the floor and the waterline keeps the lower cut dry.
- const lake=!sump&&y<-.01&&chart.water(x,z)&&(!covered||chart.floor(x,0,z)<=y+.01)
+ const tide=ringLevel(x,z,w?.tracks?.['den:drowned/0']?.tide??w?.tide)
+ const lake=!sump&&y<tide-.01&&chart.water(x,z)&&(!covered||chart.floor(x,0,z)<=y+.01)
  const pool=sump?sump.level:lake||covered?null:chart.still?.(x,z)??null
  // Never put a swimmer on the far side of the roof of a drowned gallery.
  if(sump&&pool>y+1&&chart.ray({x,y:y+.35,z},{x:0,y:1,z:0},Math.min(3,pool-y+.15)))return false
- const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
+ const level=pool??tide,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))
  // When leaving water, check the height we will have on the next step.
@@ -630,6 +631,7 @@ function tread(chart,p,x,z,w,checkGrove){
   const q={x,y:lift?Math.max(y,p.y+over):y,z,posture:posture(p)}
   if(lift&&chart.solid(x,Math.max(y,p.y+lift)+head-.08,z))return false
   if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false
+  if(ringPost(x,z)&&!ringPost(p.x,p.z)&&ringClear(w))return false
   if(timber(w,x,z,.28)&&!timber(w,p.x,p.z,.28))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
@@ -658,8 +660,9 @@ function tread(chart,p,x,z,w,checkGrove){
  if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+over):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
  if(p.cave)p.cave=''
  p.swim=swims
+ if(tide)p.tide=tide;else if(p.tide)delete p.tide
  p.pool=p.swim&&pool!==null?pool:0
- p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0
+ p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,level-.59-y)):0
  if(climbs(p)&&!swims&&topsAt(chart,w,x,z,y+.01)>=y-.01)p.perch=true;else delete p.perch
  p.x=x;p.z=z;p.y=p.swim?Math.max(level-.59-p.depth,y):y
  if(wet&&!p.swim)p.wade=Math.round((level-y)*100)/100;else delete p.wade

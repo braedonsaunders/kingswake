@@ -269,12 +269,20 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
     bones.hips.rotation.z=sin(phase-.8)*.058+(want.caught?.97:0)+snap*.43*side
     bones.head.rotation.x=.046*sin(phase+.9)+snap*.25
     bones.head.rotation.y=-bones.hips.rotation.y*.66
+    if(kind==='drowned'){
+     bones.head.rotation.x=.13*pull-.39*(want.tired||0)-.32*snap
+     bones.hips.rotation.z*=.45
+    }
     if(bones.jaw)bones.jaw.rotation.x=-.038-.43*snap-.19*pull
     for(let i=0;i<5;i++)bones['tail'+i].rotation.y=(.064+load*.093+.16*snap)*sin(phase-.74*i)
     for(const s of [-1,1]){
      const fin=bones['fin'+s]
      fin.rotation.z=s*(.15*sin(phase-.45)+snap*.47)
      fin.rotation.y=s*(.14*cos(phase)+.33*load)
+     if(kind==='drowned'){
+      fin.rotation.z+=s*(s===side?.86:.31)*(pull-snap)
+      fin.rotation.x=.64*pull-.49*snap
+     }
     }
    }}
  }

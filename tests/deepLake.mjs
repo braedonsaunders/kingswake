@@ -25,16 +25,27 @@ try{
   const view=await province(renderer,chart,g,{send(){}})
   const {dens}=await import('/shared/greatBeasts.js')
   window.shot=async (kind)=>{
+   const ring=kind==='rings',below=kind==='bell'
+   if(ring||below)kind='drowned'
    const den=dens[kind],{x,z}=den,id='den:'+kind+'/0'
    const e=land.tracks[id]={id,den:kind,kind,group:'den:'+kind,name:den.name,x,y:.4,z,yaw:-.39,speed:4,scale:1,target:1,hp:400,maxHp:900,beast:true,move:'upstrike',open:365,swung:359.86}
+   if(kind==='drowned'){
+    if(ring||below)delete land.tracks[id]
+    else Object.assign(e,{yaw:3.22,y:-.64,tide:.12,swung:0,wind:2212,launch:2212,move:'sound',mark:{x,z:z+9}})
+   }
+   g.w.time=kind==='drowned'&&!ring&&!below?2211:360
+   g.clock+=2
    const {camera}=view
    const render=()=>{
     g.clock+=.025
-    camera.position.set(x+7,1.38,z-6);camera.lookAt(x,.36,z-2);camera.updateProjectionMatrix()
+    camera.position.set(x+7,1.38,z-6);camera.lookAt(x,.36,z-2);if(ring){camera.position.set(x+16,6.5,z+30);camera.lookAt(x,1.5,z+6)}
+    else if(below){camera.position.set(x+.94,-1.36,z+14);camera.lookAt(x,-1.3,z+11)}
+    else if(kind==='drowned'){camera.position.set(x+10,3.1,z+9);camera.lookAt(x,2.7,z+3)}
+    camera.updateProjectionMatrix()
     view.render(.025,{x,z,ashore:true,speed:0,yaw:0,wind:1.35})
    }
    await settleView(g,render)
-   console.log(g.wild.live.has(id))
+
    return [g.wild.live.has(id),renderer.info.render]
   }
  })

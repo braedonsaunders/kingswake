@@ -1,3 +1,4 @@
+import {saltRing,eyesOfTheDeep} from './drowned.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {actorAction,actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
@@ -94,7 +95,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
- const watch=burntWatch(root,chart,palette)
+ const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
  warmBirds(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
@@ -150,6 +151,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
   body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
+  if(kind==='drowned')eyesOfTheDeep(body,palette)
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
@@ -170,12 +172,18 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y:e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   const y=level+wave+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(deep&&d<90){
    const dx=sin(e.yaw),dz=-cos(e.yaw)
+   if(e.open>clock&&e.speed>1&&clock>(a.foam||0)){
+    g.trails?.pass(e.id,x,z,e.yaw,9,11,3.6)
+    for(const side of [-1,1])g.ripple?.(x+dx*3-dz*side,z+dz*3+dx*side,1.16,{wet:1.35})
+    a.foam=clock+.085
+   }
    if(e.wind&&clock>(a.crest||0)){
+    if(e.den==='drowned')g.ripple?.(e.mark.x,e.mark.z,3.3,{wet:1.4})
     const u=min(5,hypot(e.x-e.mark.x,e.z-e.mark.z))
     g.ripple?.(x+u*dx,z+u*dz,3.6,{wet:1.6})
     g.trails?.pass(e.id,x,z,e.yaw,8,9,2.4)
@@ -231,7 +239,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   body.update(clock+k*3,dt,at.speed??e.speed,{
    caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
-   tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
+   tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d)
   if(e.den)callWood(g,a,e,q)
   const cue=warning?e.warn:e.wind
@@ -276,6 +284,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    supper(w,dt)
    const q=camera.position,me=g.walker,far=me?230:430
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
+   rings(q,g.w.province)
    watch(q,g.w.province,w)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
@@ -364,7 +373,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    fieldSigns.update(q,clock)
    for(const [id,a] of live){
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
-    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null){drop(id,a);continue}
+    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!dens[a.h.kind]?.deep){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]

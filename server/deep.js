@@ -1,8 +1,10 @@
 import {distance} from '../shared/rules.js'
 import {reserveAt} from '../shared/reserves.js'
 import {bearingIce} from '../shared/ice.js'
+import {fogAt} from '../shared/fog.js'
+import {isNight} from '../shared/talk.js'
 import {gravity} from '../shared/combat.js'
-import {greatBlows,remembered} from '../shared/greatBeasts.js'
+import {bell,dens,ringFloor,greatBlows,remembered} from '../shared/greatBeasts.js'
 import {awake} from './watch.js'
 import {wounded} from './together.js'
 import {keelHit} from './navy.js'
@@ -17,7 +19,7 @@ export function openLake(world,q,pad=0){
   !v.builds.some(o=>['cottage','cabin','house','hearth'].includes(o.kind)&&distance(q,o)<=400+pad)
 }
 function vessel(world,p){
- if(!awake(world,p)||p.race)return
+ if(!p||!awake(world,p)||p.race)return
  const q=p.travel,s=p.ship
  if(q?.row&&!q.cave)return world.w.province.skiffs[q.row]
  if(!q&&s?.active&&!s.board&&!s.yard&&!s.pilotage&&!s.passage&&s.hp>0)return s
@@ -25,7 +27,7 @@ function vessel(world,p){
 function company(world,a){
  const party=[]
  for(const p of world.active.values()){
-  const q=vessel(world,p)
+  const q=a.bell?visitor(world,p):vessel(world,p)
   if(q&&distance(q,a)<a.r&&openLake(world,q,9))party.push({p,q})
  }
  return party
@@ -33,6 +35,7 @@ function company(world,a){
 
 export function deepWatch(game,a,kind,e){
  const {world}=game
+ if(a.bell&&!e)return false
  const visitors=company(world,a)
  return visitors.some(({p})=>!remembered(p,kind))&&openLake(world,e||a,9)
 }
@@ -65,6 +68,7 @@ export function keepDeep(game,e,home,refs,calm){
  const {p,q}=foe
  const full=Math.round(home.quarry.hp*(1+.42*min(4,party.length-1)))
  if(full>e.maxHp){e.hp=Math.round(full*e.hp/e.maxHp);e.maxHp=full}
+ if(home.bell)return trial(game,e,party,refs)
  if(e.target!==p.id){
   calm(e);e.target=p.id;e.next=now+3.2
   for(const o of party)world.msg(home.hint,'slap',o.p.id)
@@ -122,9 +126,10 @@ export function keepDeep(game,e,home,refs,calm){
 // A short throwing line. Use the ordinary spear's flight and contact clock.
 // The line comes back to the hand, even on a miss.
 export function harpoon(world,p){
- const {marches:game,w}=world,now=w.time,q=vessel(world,p)
+ const {marches:game,w}=world,now=w.time,q=vessel(world,p)||visitor(world,p)
  if(!q||world.cool.get(p.id)>now)return
- const e=game.hunt.animals['den:ironjaw/0']
+ const e=game.hunt.animals[q===p.travel?'den:drowned/0':'den:ironjaw/0']
+ if(e?.den==='drowned'&&!inPlace(e,q))return
  if(!e?.hp||!(e.open>now)||!openLake(world,q)||distance(q,e)>29)return
  const fields=game.w.fields??=[]
  if(fields.length>=260)return
@@ -135,7 +140,7 @@ export function harpoon(world,p){
  game.emit({type:'field',kind:'throw',id:p.id,k:'spear',at:from})
 }
 export function lineHit(game,e,f){
- const p=game.world.active.get(f.by),q=vessel(game.world,p)
+ const p=game.world.active.get(f.by),q=e?.den==='drowned'?visitor(game.world,p):vessel(game.world,p)
  if(!e?.hp||!q||distance(e,f)>4.7||distance(q,e)>40)return
  game.hit(e,{...q,id:p.id,tool:'spear'},p.gifts?.bloodcurrent?89:61,'pierce',f)
 }
@@ -148,4 +153,62 @@ export function shoalShot(world,b){
  if(!p||!vessel(world,p))return false
  game.hit(e,{...p.ship,id:p.id},max(46,b.dmg*2),'pierce',{x:b.x,y:b.alt,z:b.z})
  return true
+}
+
+function visitor(world,p){
+ const q=p?.travel
+ if(q&&!q.row&&!q.deck&&!q.aboard&&!q.ride&&!q.cave&&awake(world,p))return q
+}
+const inPlace=(e,q)=>e.flooded?q.swim&&q.depth>.32:!q.swim&&Number.isFinite(ringFloor(q.x,q.z))
+export function answerBell(world,p,wake){
+ const {marches:game,w}=world,home=dens.drowned,id='den:drowned/0'
+ const q=visitor(world,p)
+ if(!q||!q.swim||q.depth<.72||distance(q,bell)>3||abs(q.y+1-bell.y)>1.8||!openLake(world,home,36))return
+ if(game.hunt.animals[id]||game.w.taken[id]>w.time||p.bellAt>w.time)return
+ p.bellAt=w.time+4
+ world.emit({type:'shoreHit',sound:'bell-ship',at:bell})
+ if(!isNight(w.time)||fogAt(w.time,home.x,home.z).inside<.42)return world.msg('Only an echo. Try a foggy night.','',p.id)
+ if(!company(world,home).some(o=>!remembered(o.p,'drowned')))return world.msg('A quiet answer. He knows you.','',p.id)
+ const e=wake(game,'drowned',0)
+ e.next=w.time+7
+ for(const o of company(world,home))world.msg(home.hint,'plunge',o.p.id)
+}
+
+// The keeper offers a test, then yields. He stays in the central well. The
+// bell marks the ebb, and the following flood lifts swimmers over the steps.
+function trial(game,e,party,refs){
+ const {world,w:{time:now}}=game
+ const chosen=party.find(o=>o.p.id===e.target)||party[0]
+ const {q,p}=chosen
+ e.yaw=bearing(e,q)
+ if(e.open>now){
+  rise(e,e.flooded?-4.2:-1.55)
+  return
+ }
+ if(!e.wind){
+  const wet=e.beat%2===1
+  e.tide=(e.tide||0)+max(-.096,min(.096,(wet?1.91:0)-(e.tide||0)))
+  rise(e,e.tide-2.1)
+  if(!e.target)e.target=p.id
+  if(now<e.next)return
+  e.flooded=wet;e.beat++
+  e.move=wet?'undertow':'sound'
+  const m=greatBlows[e.move]
+  e.launch=e.wind=now+m.wind;e.duration=m.wind
+  e.mark={x:q.x,z:q.z}
+  for(const o of party){
+   wounded(e,o.p.id)
+   world.msg(m.label,m.sound,o.p.id)
+  }
+ }
+ if(now<e.wind){rise(e,e.tide-.45);return}
+ const m=greatBlows[e.move]
+ breakSurface(game,e,now,false)
+ e.next=e.open+3.6
+ for(const o of party){
+  if(distance(o.q,e.mark)<m.reach&&!(o.q.depth>1.85)&&!(o.q.safe>now)){
+   refs.defend(game,o.q,e,m.damage,'crush')
+  }
+  world.msg(e.flooded?"Dive.  ·  '  Throw harpoon":"Stand on stone.  ·  '  Throw harpoon",'',o.p.id)
+ }
 }

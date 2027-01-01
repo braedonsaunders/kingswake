@@ -36,7 +36,7 @@ test('a crew can beat Iron-Jaw with one tick of delay on every cast, and a later
  }
  for(const p of people){
   assert.ok(p.gifts.bloodcurrent)
-  assert.equal(p.gear.scalebuckler,1)
+  assert.equal(p.gear.scalebuckler,3)
   world.action(p,{type:'blood',hold:true})
   assert.ok(awake(p,'bloodcurrent',w.time))
  }
@@ -83,4 +83,49 @@ test('a sleeping boat and a new claim cancel a strike before it lands',()=>{
  w.province.holds=[{x:b.x+399,z:b.z}]
  assert.equal(openLake(world,b),false)
  world.marches.hunt.next=0;tick();assert.ok(!e())
+})
+
+import {bell,ringStones,ringFloor} from '../shared/greatBeasts.js'
+import {walkable} from '../shared/lakeside.js'
+import {fogAt} from '../shared/fog.js'
+
+test('the submerged bell answers only in night fog, and the tide carries two hunters off the stone',()=>{
+ const world=new World(),{w}=world,home=dens.drowned
+ const people=['one','two'].map(k=>{
+  const p=world.add(k,k)
+  p.travel={x:bell.x,z:bell.z,y:-2.46,depth:1.87,swim:true,steps:0,pitch:0,yaw:0}
+  return p
+ })
+ const [p]=people,ring=()=>world.action(p,{type:'blood',bell:true}),guardian=()=>w.province.tracks['den:drowned/0']
+ w.time=450;world.tick();ring();assert.ok(!guardian())
+ w.time=1700;ring();assert.ok(!guardian())
+ w.time=2211
+ assert.ok(fogAt(w.time,home.x,home.z).inside>.42)
+ assert.ok(world.atlas.height(home.x,home.z)<-13)
+ ring()
+ const e=guardian()
+ assert.ok(e)
+ const seen=new Set()
+ for(let i=0;i<960&&e.hp;i++){
+  const cast=e.open>w.time
+  world.tick()
+  for(const [k,o] of people.entries()){
+   const q=o.travel,stone=ringStones[k+(e.wind&&e.wind-w.time<1?3:0)]
+   const x=home.x+stone.x,z=home.z+stone.z
+   if(i===0){q.depth=0;q.y=-.59}
+   if(!e.flooded||e.tide<1||!q.swim)walkable(world.atlas,q,x,z,w.province)
+   if(e.tide>1.85&&q.swim)q.depth=1
+   if(cast){
+    seen.add(q.swim?'swim':'stone')
+    world.action(o,{type:'blood',harpoon:true})
+   }
+  }
+ }
+ assert.ok(Number.isFinite(ringFloor(p.travel.x,p.travel.z)))
+ assert.equal(e.hp,0)
+ assert.equal(seen.size,2)
+ for(const o of people){
+  assert.ok(o.gifts.deepcurrent)
+  assert.ok(o.goods.nsteel+o.held.nsteel>=4)
+ }
 })

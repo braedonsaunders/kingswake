@@ -16,6 +16,11 @@ def fins(name,p):
  for i in range(5):
   m=-.24-i*.315
   split('tail'+str(i),'tail'+str(i-1) if i else 'hips',[0,0,m],fade(z,m+.26,m-.26))
+ if name=='drowned':
+  split('head','hips',[0,.46,.64],fade(y,.36,.73)*fade(z,-.2,.33))
+  for s in [-1,1]:
+   split('fin'+str(s),'hips',[.48*s,.29,.37],fade(x*s,.41,.68))
+  return joints,parents,np.array(weights).T
  split('head','hips',[0,0,.9],fade(z,.57,1.21))
  if name=='ironjaw':split('jaw','head',[0,-.04,1.335],fade(y,-.034,-.085)*fade(z,1.24,1.5))
  for s in [-1,1]:
@@ -112,3 +117,72 @@ def sculpt(name):
   colour=mix(colour,[25,27,16],fade(np.hypot(y-.029,z-1.84),.037,.014)*fade(x,.08,.104))
   return colour*(1+grain*.068+noise*.052)[:,None]
  return *h.surface(),dict(tall=2.956 if pike else .992,tris=16500 if pike else 11500,px=1024,keep=.00002),paint
+
+def guardian():
+ # The throat rises between two great shoulders. Old bronze binds the gill
+ # rakers. The long fluked tail remains in the well when he rears.
+ h=Hide(.009,[(-1.41,1.41),(-.87,1.56),(-2.31,1.62)])
+ oval,stem=h.oval,h.stem
+ h.sections([(-2.12,-.44,.037,.038),(-1.81,-.35,.095,.13),(-1.38,-.314,.158,.23),(-.99,-.26,.239,.265),(-.54,-.101,.331,.365),(-.09,.055,.465,.49),(.33,.14,.524,.582),(.65,.24,.455,.492),(.94,.33,.29,.314),(1.08,.36,.1,.12)],.042)
+ oval(0,.626,.604,.403,.581,.384,.096,.21)
+ oval(0,.827,.93,.458,.33,.454,.084)
+ oval(0,.784,1.216,.368,.186,.231,.032)
+ oval(0,.612,1.161,.367,.138,.264,.026)
+ oval(0,.684,1.381,.402,.024,.134,-.004)
+ for s in [-1,1]:
+  # Palms, thumb and four tapered fingers pressing down on the water.
+  stem([(s*.358,.36,.425,.253),(s*.682,.176,.252,.184),(s*.91,-.103,.593,.13),(s*.941,-.213,.788,.139)],.053)
+  oval(s*.88,.04,.535,.166,.146,.314,.03,-.69)
+  for j in range(4):
+   x=s*(.824+.081*j);z=1.116+.101*np.cos(j*1.63-2)
+   stem([(s*(.87+.048*j),-.234,.79,.065),(x,-.25,.961,.044),(x+s*(j-1)*.037,-.30,z,.036),(x+s*(j-1)*.052,-.389,z+.028,.011)],.016)
+  stem([(s*.85,-.18,.76,.086),(s*.727,-.251,.85,.05),(s*.7,-.314,.941,.024)],.022)
+  for i in range(3):
+   oval(s*.824,.01+i*.046,.558-.042*i,.172,.144,.057,.006,-.56)
+  # Crown: hooked rays with a fluted web between them.
+  for i in range(5):
+   a=(s*.334,1.021-i*.092,.796,.1)
+   b=(s*(.491+.066*i),1.219-.113*i,.549-i*.038,.069)
+   c=(s*(.592+.082*i),1.474-.133*i,.199-i*.07,.011)
+   stem([a,b,c],.014)
+   if i:
+    for t in np.linspace(.04,.98,12):
+     u=np.array(b)*t+np.array(prev)* (1-t)
+     v=u[:3]*.41+(.59-.26*np.sin(t*3.14))*(np.array(c[:3])*t+np.array(tip[:3])*(1-t))+np.array(b[:3])*.26*np.sin(t*3.14)
+     stem([a,(*u[:3],.021),(*v,.013)],.007)
+   prev,tip=b,c
+  oval(.324*s,.897,1.228,.084,.08,.08,.009)
+  stem([(s*.12,1,1.292,.043),(s*.308,.989,1.24,.065),(s*.417,.989,1.11,.064),(s*.467,1.049,.862,.016)],.014)
+  oval(.14*s,.884,1.392,.034,.051,.032,-.004,.47)
+  for j in range(4):
+   d=.085*j
+   stem([(s*(.121+d),.6,1.304-d*.22,.043),(s*(.152+d),.298-d*.53,1.26-d*.43,.032),(s*(.071+d),.027+d*.48,1.102-d*.61,.01)],.011)
+  for j in range(6):
+   u=.135*j
+   oval(s*(.45-.13*u),.33-.62*u,.36-1.15*u,.177,.206,.261,.028,.41)
+  for j in range(14):
+   t=j/13
+   stem([(0,-.34,-1.44,.07),(s*t*.108,-.41+s*(1-t)*.34,-1.83,.036),(s*t*.212,-.48+s*(1-t)*.364,-2.254+.43*t,.019)],.009)
+ for j in range(10):
+  z=.32-j*.156;y=.801-j*.088
+  stem([(0,y-.32,z,.096),(0,y,z-.1,.071),(0,y+.154,z-.25,.01)],.017)
+ def paint(p,n,col):
+  x,y,z=p.T;x=abs(x)
+  pat=np.sin(51*x+21*y+2*np.sin(23*z))+np.cos(39*z+13*y)
+  pebbles=np.sin(x*167+58*y)*np.sin(y*145+97*z)+np.sin(161*z+129*x)
+  grain=pat*.065+pebbles*.14
+  colour=mix(np.array([27,54,62]),[72,127,126],fade(y+grain*.3,1.12,.17))
+  colour=mix(colour,[164,171,143],fade(z-y*.41,.64,.92)*fade(x,.52,.21))
+  blade=fade(x,.38,.48)*fade(y,.42,.61)*fade(z,.81,.68)
+  edge=fade(x,.62,.76)*fade(abs(z-.519),.19,.105)
+  colour=mix(colour,[166,111,52],np.maximum(blade,edge))
+  colour=mix(colour,[230,196,120],blade*fade(n[:,1],.46,.87))
+  colour=mix(colour,[186,205,182],fade(x,.61,.74)*fade(y,-.29,-.359))
+  colour=mix(colour,[27,45,44],fade(abs(y-.687),.052,.021)*fade(z,1.202,1.38))
+  eye=np.hypot(y-.899,z-1.228)
+  for d,rgb in [(.106,[16,27,26]),(.063,[74,240,221]),(.041,[243,253,189]),(.022,[19,42,45])]:
+   colour=mix(colour,rgb,fade(eye,d,d-.011)*fade(x,.302,.344))
+  seal=np.hypot(x,z-1.037)
+  colour=mix(colour,[232,191,93],fade(np.minimum(abs(seal-.144),seal*.46),.025,.013)*fade(y,.954,1.055))
+  return colour*(1+grain[:,None])
+ return *h.surface(),dict(tall=4.72,tris=21700,px=1024,keep=.00002),paint

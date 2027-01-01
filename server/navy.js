@@ -1418,9 +1418,10 @@ function skipper(w,e,targets){
  if(e.aimAt&&now>e.aimAt+1)e.aimAt=0
 }
 // How hard she sits on the bottom. Nothing or less, and she floats.
+import {ringFloor} from '../shared/greatBeasts.js'
 function shoal(chart,q,h,yaw){
- let k=chart.height(q.x,q.z)+.34
- for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+.17)}
+ let k=Math.max(chart.height(q.x,q.z),ringFloor(q.x,q.z))+.34
+ for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+.17,ringFloor(a.x,a.z))}
  return k
 }
 const grounded=(chart,q,h,yaw)=>shoal(chart,q,h,yaw)>0

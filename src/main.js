@@ -21,6 +21,7 @@ import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
+import {bell} from '../shared/greatBeasts.js'
 import {oldBlood} from './greatBeasts.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
@@ -1404,7 +1405,12 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Comma')keys.add(e.code)
   if(e.code==='Semicolon'&&g.p.blood)note(g.oldBlood.cycle())
  }
- if(['play','nav'].includes(g.mode)&&e.code==='Quote'&&!e.repeat&&g.w?.province.tracks?.['den:ironjaw/0'])send('blood',{harpoon:true})
+ if((g.mode==='play'||g.mode==='nav'&&ocean?.state()?.page==='helm')&&!e.repeat){
+  if(e.code==='KeyE'&&g.walker?.swim&&Math.hypot(g.walker.x-bell.x,g.walker.z-bell.z)<3){
+   e.preventDefault();return send('blood',{bell:true})
+  }
+  if(e.code==='Quote')send('blood',{harpoon:true})
+ }
  if(g.mode==='nav'||g.mode==='workshop')return
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return

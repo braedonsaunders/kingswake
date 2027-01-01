@@ -1,3 +1,4 @@
+import {iceMargin} from '../shared/ice.js'
 import {byRoad} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
 import {Mason} from './portsMason.js'
@@ -48,7 +49,8 @@ function wake(sound){
 
 export function oldBlood(g,send,chart){
  let start,again,held=false,last=0,sample=0,chosen
- const point=new Vector3(),trails=new Map()
+ const point=new Vector3(),trails=new Map(),thin=[]
+ let iceAt=0
  function up(){
   if(start==null)return
   if(held)send('blood',{hold:false})
@@ -128,6 +130,23 @@ export function oldBlood(g,send,chart){
   }
   if(p.untilBlood>t||p.breath<99||held){
    text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+  }
+  if(awake(p,'deepcurrent',t)&&g.walker){
+   const q=g.walker
+   ctx.save();ctx.fillStyle='#8be3f5';ctx.globalAlpha=.8
+   if(t>=iceAt||iceAt-t>.25){
+    iceAt=t+.24;thin.length=0
+    for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++){
+     const u=3*(Math.round(q.x/3)+i),v=3*(Math.round(q.z/3)+j)
+     const margin=iceMargin(chart(),u,v)
+     if(margin>=-.07&&margin<=.085)thin.push([u,v])
+    }
+   }
+   for(const [u,v] of thin){
+    point.set(u,.13,v).project(camera)
+    if(point.z>=0&&point.z<=1)ctx.fillRect((point.x+1)*x-4,(1-point.y)*y*.5,8,2)
+   }
+   ctx.restore()
   }
   if(!g.walker||!awake(p,'packscent',t)&&!awake(p,'beastward',t))return
   ctx.save()

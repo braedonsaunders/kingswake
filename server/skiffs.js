@@ -1,3 +1,4 @@
+import {awake} from '../shared/greatBeasts.js'
 import {overhead} from '../shared/waterMeetings.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSiteCraftAt,syncMovingSiteRide} from '../shared/movingSites.js'
@@ -146,6 +147,7 @@ export function tickSkiffs(world){
   // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
   if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
   else{
+   if(awake(p,'deepcurrent',now))s.quietUntil=now+.4
    occupied.set(s,occupied.get(s)||!!p.firstWatch)
    if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}
   }
@@ -196,7 +198,7 @@ export function weatherSkiff(world,s,first,due=true){
  }
  if(m.height==null)return
  const shell=world.w.province?.tracks?.['den:vesksnapper/0']
- const cap=shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
+ const cap=s.quietUntil>time?.08:shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
  const target=Math.min(m.height,cap),k=1-Math.exp(-dt*(target<(m.h||0)?1.9:.68))
  m.h=Math.min(cap,(m.h??target)+(target-(m.h??target))*k)
  const turn=m.angle-(m.yaw??m.angle)

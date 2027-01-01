@@ -1,4 +1,5 @@
-import {deepWatch,keepDeep,harpoon} from './deep.js'
+import {reward} from './goods.js'
+import {answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
 import {fogAt} from '../shared/fog.js'
 import {bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
@@ -20,6 +21,7 @@ function wake(game,den,i){
  const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.deep?-1.75:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+ if(a.bell)Object.assign(e,{y:-7,rung:game.w.time})
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
@@ -63,8 +65,13 @@ export function bloodKill(game,e,p){
   const o=world.active.get(id)
   if(!o||remembered(o,e.den))continue
   ;(o.gifts??={})[key]={at:w.time}
+  if(key==='deepcurrent'){
+   o.gear.plates=3
+   reward(world,o,{nsteel:4,bar:8})
+   world.msg('He bows. Ancient ironwork lies on the step.','bell-ship',id)
+  }
   if(key==='bloodcurrent'){
-   o.gear.scalebuckler=1
+   o.gear.scalebuckler=3
    world.msg('Scale buckler and barbed heads. Your harpoon bites deeper.','success',id)
   }
   o.blood=key;o.untilBlood=0;o.breath=100
@@ -80,6 +87,7 @@ export function bloodKill(game,e,p){
 
 export function bloodAction(world,p,a){
  const now=world.w.time,q=p.travel
+ if(a.bell)return answerBell(world,p,wake)
  if(a.harpoon)return harpoon(world,p)
  if(!q&&!p.ship?.active||p.down||p.hp<=0||world.still.has(p.id))return
  if(a.choose){
@@ -136,6 +144,11 @@ function focus(e,players,home){
 
 export function hideDamage(e,p,n,now){
  if(!dens[e.den].gift)return n
+ if(e.den==='drowned'){
+  if(e.flooded)e.dived=true
+  else e.stood=true
+  if(!e.dived||!e.stood)return min(n,max(0,e.hp-1))
+ }
  if(dens[e.den].deep)return round(n*(e.caught>now?1.55:1))
  if(e.kind==='irontusk'){
   const front=cos(heading(e,p)-e.yaw)>.52

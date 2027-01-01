@@ -39,7 +39,7 @@ export function swimDepth(g,q,input,dt,floor){
  const s=g.swimmer
  if(!s?.active)return
  // Pond water is brown and shallow. Nobody dives in it.
- const level=q.pool||0,max=level&&!q.cave?0:Math.max(0,Math.min(10,level-.59-floor))
+ const level=q.pool||q.tide||0,max=q.pool&&!q.cave?0:Math.max(0,Math.min(10,level-.59-floor))
  const roof=q.cave?hollow(q.x,q.y,q.z,1.24)?.hi:Infinity
  const minDepth=roof<level+.46?clamp(level-.59-(roof-1.02),0,max):0
  s.floor=max
@@ -51,7 +51,7 @@ export function swimDepth(g,q,input,dt,floor){
  const speed=s.rising?-3.55:s.diving?2.48:s.depth<.61?-.91:-.09
  s.vertical=approach(s.vertical,speed,6.5,dt)
  s.depth=q.depth=clamp(s.depth+s.vertical*dt,minDepth,max)
- q.y=level-.59-s.depth;s.pond=!!level&&!q.cave
+ q.y=level-.59-s.depth;s.pond=!!q.pool&&!q.cave
  if(s.depth===minDepth||s.depth===max)s.vertical=0
  sink(g,s,q,dt,level,max)
  const was=s.submerged
@@ -59,12 +59,12 @@ export function swimDepth(g,q,input,dt,floor){
  const bob=(.042+.032*s.pace)*wave*Math.max(0,1-s.depth*4)
  // Navigation and the ladder use depth below the mean waterline.
  // Carry the eye and its air boundary together up the passing crest.
- const surface=level||q.cave?level:g.seaWave?.(q.x,q.z,g.clock)||0
+ const surface=q.pool||q.cave?level:g.seaWave?.(q.x,q.z,g.clock)||0
  s.eye=level+.42+bob-s.depth+s.fall+(surface-level)*clamp(1-s.depth*.39,0,1)
  s.roll=Math.sin(s.phase*Math.PI*2)*s.pace*(s.sprint?.035:.014)
  s.submerged=s.eye<surface
  if(was!==s.submerged)g.sound?.play(was?'splash':'plop',.67)
- s.air=clamp(s.air+dt*(s.submerged?(s.sprint?-1.47:-1)*diveAir(g.p):5),0,20)
+ s.air=clamp(s.air+dt*(s.submerged?(s.sprint?-1.47:-1)*diveAir(g.p)*(awake(g.p,'deepcurrent',g.w?.time)?.23:1):5),0,20)
  if(s.air<5&&s.submerged&&g.clock>(s.warn||0)){
   s.warn=g.clock+1.4;g.sound?.play('plop',.58)
  }

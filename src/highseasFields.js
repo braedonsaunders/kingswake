@@ -358,6 +358,12 @@ export function waveTrain(chart,quality,u,fft){
   if(river<1)y=lerp(lake.sample(x,z,t,shore),y,river)
   if(lee)y*=lee.sample(x,z)
   const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
+  const zone=u.current?.value
+  if(zone?.w){
+   const d=Math.hypot(x-zone.x,z-zone.y)
+   if(zone.w===2)y+=zone.z*Math.exp(-.46*(d-3.4)**2)
+   else y=lerp(y,.1*y+zone.z,1-smoothstep(d,24,35))
+  }
   return y*swell-.13*(1-swell)
  }
  // The ear and the hull use the same fetch and the same lee.

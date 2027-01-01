@@ -51,6 +51,7 @@ const shoreCover=Fn(([profile,rise,range,fleck,visibility])=>{
 ]})
 
 export function lakeMaterial(u,quality,cast){
+ const zone=inputs(u,'current').current
  const detailed=quality!=='low'
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,rings,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed rings swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
@@ -196,6 +197,23 @@ export function lakeMaterial(u,quality,cast){
    w.h.assign(mix(w.h,h.mul(w.open),inRiver))
    w.slope.assign(mix(w.slope,slope.mul(w.open),inRiver))
    w.tip.assign(mix(w.tip,tip.mul(w.open),inRiver))
+  })
+  // One local disturbance in the existing water pass. The short crest
+  // travels with the pike, across the prevailing wave train.
+  If(zone.w.notEqual(0),()=>{
+   const delta=p.add(cameraPosition.xz.sub(zone.xy)).toVar()
+   const d=length(delta).toVar()
+   If(zone.w.equal(2),()=>{
+    const a=d.sub(3.4).toVar(),peak=exp(a.mul(a).negate().mul(.46))
+    h.addAssign(peak.mul(zone.z))
+    slope.subAssign(delta.mul(a,peak,.47).div(d.max(.1)))
+    tip.addAssign(peak.mul(.76))
+   }).Else(()=>{
+    const influence=smoothstep(24,35,d).oneMinus()
+    h.assign(mix(h,h.mul(.1).add(zone.z),influence))
+    slope.mulAssign(sub(1,influence.mul(.9)))
+    tip.mulAssign(influence.oneMinus())
+   })
   })
   const obstruction=foot(p).toVar()
   if(current)race.assign(obstruction)

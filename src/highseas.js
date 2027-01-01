@@ -1,3 +1,4 @@
+import {awake,dens} from '../shared/greatBeasts.js'
 import {iceSheet,iceUniforms} from './ice.js'
 import {iceRafts} from './iceRafts.js'
 import {makeIceHulls} from './iceHulls.js'
@@ -57,6 +58,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  u.swimming={value:0}
  // Among reeds and up the rivers nothing breaks on the shore.
  u.calm={value:0}
+ u.current={value:new T.Vector4()}
  Object.assign(u,chuteUniforms)
  const land=(chart.source||chart).country
  const still_=land?quiet(land,chart):()=>0
@@ -112,6 +114,13 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
+  const warden=g.w.province?.tracks?.['den:drowned/0'],jaw=g.w.province?.tracks?.['den:ironjaw/0']
+  const q=g.walker||g.p?.ship
+  const zone=u.current.value
+  if(warden?.tide)zone.set(dens.drowned.x,dens.drowned.z,warden.tide,1)
+  else if(q&&awake(g.p,'deepcurrent',g.w.time))zone.set(q.x,q.z,0,-1)
+  else if(jaw?.wind)zone.set(jaw.x,jaw.z,.51,2)
+  else zone.w=0
   field.update(dt,camera,g.clock,helm,energy,t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
