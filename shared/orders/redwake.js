@@ -52,7 +52,7 @@ chapter('wake','A short wake','smuggling',sounding,
  'How much time between strokes?',[
   stroke(0,65,'A second stroke. A little late.'),
   stroke(3,83,'A pine sprig in brass catches the light.'),
-  {do:'choose',at:ferry,x:3,z:83,r:7,label:'Choose a wake',text:'The man in the other boat wears a Split Pine badge. He’s waiting for you to move.',
+  {do:'choose',afloat:true,at:ferry,x:3,z:83,r:7,label:'Choose a wake',text:'The man in the other boat wears a Split Pine badge. He’s waiting for you to move.',
    options:[
     {say:'Slip back under the ferry bell.',end:'lost',then:[stroke(-9,63,'His oars go on without me.')]},
     {say:'Take the empty box out to a false grave.',end:'grave',then:[stroke(11,105,'He marks the grave very carefully. Then he takes his hat off.')]}]},

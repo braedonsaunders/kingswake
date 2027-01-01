@@ -70,7 +70,7 @@ for(const count of [1,2])for(const winter of [false,true])for(const path of [0,1
     if(step.ice)assert.equal(!!now.frozen,winter,k)
     if(!k){
      if(id==='red.funeral'&&!index)assert.match(now.text,path?/shirt/:/honesty/)
-     for(const p of party)at(p,id)
+     if(!now.afloat)for(const p of party)at(p,id)
      for(const p of party)if(current(p).index===index&&!p.jobs.done[id])act(p,id,'step',path)
     }else{
      act(first,id,'step')
