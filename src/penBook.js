@@ -68,7 +68,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   if(!room)spec.controls=[{label:'Can you deliver a pair?',key:'Y',run(){spec.line=person.lines.room;reply(spec.line)}}]
   if(at.kind==='sheepfold'){
    const f=g.p.flock,n=f?.heads.length,here=f&&countIn(f,at)
-   const label=f?'Sell flock · '+here+' of '+n+' here · '+n*bid(at)+' crowns':'Take two on foot · '+price+' crowns'
+   const label=f?'Sell flock · '+here+' of '+n+' here · '+crowns(n*bid(at)):'Take two on foot · '+crowns(price)
    spec.note=f?'Bring every sheep within nine metres of the gate to sell.':'Walk a pair home yourself, even without a pen. Push from behind or lead with grain.'
    spec.controls??=[]
    spec.controls.unshift({key:'L3',code:'KeyH',label,disabled:f?here!==n:g.p.gold<price,
