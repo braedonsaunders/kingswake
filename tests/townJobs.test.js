@@ -2,32 +2,69 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
+import {createJobs} from '../src/jobs.js'
+import library from '../src/library.js'
+import {portFinds} from '../shared/dives.js'
 import {World} from './sailors.js'
 import {dens} from '../shared/greatBeasts.js'
 import {tickJobs} from '../server/jobs.js'
 import {townJobs} from '../shared/townJobs.js'
 import {readJob,emptyJobs,allBranches,stepTarget,optionBlock} from '../shared/jobs.js'
 
-for(const pair of [false,true])test('every town path at its speakers and landmarks '+(pair?'with a friend':'alone'),()=>{
+for(const pair of [false,true])test('every town path at its speakers and landmarks '+(pair?'with a friend':'alone'),async t=>{
+ t.mock.timers.enable({apis:['setInterval']})
  const world=new World(),p=world.add('a','Rowan'),w=world.w
  const friend=pair&&world.add('b','Kit')
  if(pair){p.kin=[friend.id];friend.kin=[p.id]}
  w.time=600
  for(const port of world.atlas.ports)attend(district(world.atlas,port),w.time)
- w.salvage={a:1,b:1,c:1,crown:1,saint:1,drift:1,oak:1}
+ let mark
+ const g={p,w,get walker(){return p.travel}}
+ const ui=createJobs(g,{chart:()=>world.atlas,converse:(_,o)=>{mark=o},resume(){},
+  send:(type,data)=>world.action(p,{type,...data})})
  for(const {id,requires} of townJobs)for(const path of allBranches(readJob(id).job)){
+  w.salvage={a:1,b:1,c:1}
   const book=p.jobs=emptyJobs()
   for(const pre of requires||[])book.done[pre]=1
   if(pair)friend.jobs=structuredClone(book)
-  const act=(op,choice)=>world.action(p,{type:'job',op,id,choice,rev:book.rev})
+  const play=async (e,choice)=>{
+   mark=null
+   const who=e.offer?e.job.giver:e.step.who||e.step.to
+   if(who){
+    const [town,role]=who.split('.')
+    const talk=ui.conversations(town,role).find(o=>o.job.id===id)
+    assert.ok(talk,id+' '+who)
+    await talk.run()
+   }else{
+    const item=ui.offer()
+    assert.ok(item,id+' '+e.step.site)
+    await item.go()
+   }
+   const c=mark.talk.nodes.first.choices[choice??0]
+   assert.ok(!c.why,id+' '+c.why)
+   const rev=book.rev
+   mark.pick(c)
+   assert.ok(book.rev>rev,id+' '+c.say)
+   t.mock.timers.tick(51)
+  }
   const visit=e=>{
-   const t=stepTarget(e,w.time,w,p.id)
+   let t=stepTarget(e,w.time,w,p.id)
+   if(t?.dive){
+    const {x,z}=t,site=portFinds.find(o=>o.x===x&&o.z===z)
+    assert.equal(ui.pin().x,x)
+    const y=world.atlas.height(x,z)+.1
+    p.travel={x,z,y,depth:-.59-y,swim:true}
+    world.action(p,{type:'dive',id:site.id})
+    assert.equal(w.salvage[site.id],p.name)
+    t=stepTarget(e,w.time,w,p.id)
+    assert.ok(!t.dive)
+   }
    assert.ok(Number.isFinite(t?.x+t?.z),id)
    p.travel={x:t.x,z:t.z,y:world.atlas.height(t.x,t.z),steps:80,yaw:0,pitch:0}
    if(pair)friend.travel={...p.travel}
   }
   visit(readJob(id,book))
-  act('accept')
+  await play(readJob(id,book))
   assert.ok(book.open[id],id)
   if(pair){
    world.action(friend,{type:'job',op:'join',id,rev:friend.jobs.rev})
@@ -39,7 +76,7 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
    if(['find','ask','carry','bring','mend'].includes(entry.step.do)){
     visit(entry)
     Object.assign(p.goods,{wood:6,peg:4,bar:2,oil:2,cloth:2,stone:4,leather:2})
-    act('step')
+    await play(entry)
     continue
    }
    if(entry.step.do==='slay'){
@@ -60,15 +97,24 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
    p.skills.sailing=3;p.ship.victories++;p.skills.logging++;p.skills.mining++;p.angling.landed++;p.angling.released++
    p.gold=100;Object.assign(p.goods,{food:4,wood:4,bar:1,stone:5,ore:2,ink:1,stave:1,leather:2,cloth:2,oil:2,peg:4,fish:2})
    assert.equal(optionBlock(w,p,e,opt),'',id+' '+opt.say)
-   const rev=book.rev
-   act('step',choice)
-   assert.ok(book.rev>rev,id+' '+opt.say)
+   const bonus=e.job.together
+   const old={...p.goods},theirs={...friend?.goods}
+   await play(e,choice)
+   if(bonus&&book.done[id]){
+    const reward=readJob(id,book).reward
+    for(const [k,n] of Object.entries(bonus)){
+     const gain=(reward[k]||0)+(pair?n:0)
+     assert.equal(p.goods[k]-(old[k]||0),gain,id)
+     if(pair)assert.equal(friend.goods[k]-(theirs[k]||0),gain,id)
+    }
+   }
   }
   assert.ok(book.done[id],id)
   const result=readJob(id,book)
   assert.ok(result.after,id)
   if(pair)assert.deepEqual(friend.jobs.done[id],book.done[id],id)
-  if(result.changes?.keep)assert.equal(w.province.jobs.changes[id].keep,result.changes.keep,id)
+  assert.ok(library.props[result.changes?.keep],id+' '+result.changes?.keep)
+  assert.equal(w.province.jobs.changes[id].keep,result.changes.keep,id)
  }
 })
 

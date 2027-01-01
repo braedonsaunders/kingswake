@@ -10,10 +10,10 @@ const v=await voyage('counters',({world,w,ashore,p})=>{
   if(ids.length&&!ids.some(id=>id.split('.')[0]===port.id))continue
   const d=district(world.atlas,port)
   for(const l of d.shops)if(l.shop.people&&(!ids.length||ids.includes(port.id)||ids.includes(l.shop.id))){
-   const c=l.shop.counters[0],q=shopPoint(l,.48,Math.min(l.d/2-.7,c.z+3.8)),a=d.world(q.x,q.z),b=d.world(c.at.x,c.at.z)
+   const c=l.shop.counters[0],q=shopPoint(l,ids.length?1.62:.48,Math.min(l.d/2-.7,c.z+(ids.length?2.55:3.8))),a=d.world(q.x,q.z),b=d.world(c.at.x,c.at.z)
    // A quiet time in the normal shopping day, clear of passing customers.
    const r=rounds(d)
-   let hour=600
+   let hour=ids.length?325:600
    while(hour<1100&&r.who.some(({k})=>[0,3,7,12].some(dt=>{
     const o=r.at(k,hour+dt,w.shops)
     return o&&Math.hypot(o.x-q.x,o.z-q.z)<4.8

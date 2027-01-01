@@ -1,8 +1,15 @@
 import {shopPoint} from './shops.js'
 import {byRoad} from './marches.js'
 
-export function townSite(step,d){
+import {portFinds} from './dives.js'
+const diveFor={dues:'crown',seal:'saint',chest:'drift',pearl:'oak'}
+export function townSite(step,d,w){
  const [port,kind]=step.site.split('.')
+ const id=diveFor[step.options?.[0]?.need]
+ if(id&&!w?.salvage?.[id]){
+  const {x,z,label}=portFinds.find(q=>q.id===id)
+  return {x,z,r:2,name:label,area:d.port.name,dive:true}
+ }
  const shop=d.shops.find(l=>l.shop.kind===kind)
  if(shop){
   const q=shopPoint(shop,0,shop.d/2+.64)

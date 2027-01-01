@@ -29,6 +29,11 @@ export const jobKinds={
  bandits:{label:'Bandits',icon:'people'},
  escort:{label:'Escort',icon:'people'},
  collection:{label:'Collection',icon:'food'},
+ battle:{label:'Battle',icon:'people'},
+ dive:{label:'Dive',icon:'compass'},
+ feud:{label:'Feud',icon:'people'},
+ trial:{label:'Trial',icon:'lantern'},
+ smuggling:{label:'Smuggling',icon:'compass'},
  wager:{label:'Wager',icon:'food'}
 }
 
@@ -367,7 +372,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  if(step.do==='settle')return null
  if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]
-  const at=chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
+  const at=chart?townSite(step,district(chart,port),w):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
   return at&&{...at,kind:step.do}
  }
  if(step.do==='find'||step.do==='mend'){
@@ -501,7 +506,7 @@ export function stepTask(entry,p,w){
 }
 export function guideLine(entry,p,w){
  const spot=locateJob(entry,p,w?.time,w)
- const task=stepTask(entry,p,w)
+ const task=spot.target?.dive?spot.name:stepTask(entry,p,w)
  const dist=spot.here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
