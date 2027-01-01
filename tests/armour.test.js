@@ -9,7 +9,7 @@ import {tickBody,mend} from '../server/body.js'
 import {afflict,cure,tickConditions} from '../server/conditions.js'
 import {matter} from '../shared/conditions.js'
 const bare=()=>({gear:{},worn:{},goods:{},parts:{},hp:100,food:100})
-const kit=(make,grade=1)=>{const p=bare();for(const k of armourKeys)if(armour[k].make===make){p.gear[k]=grade;p.worn[armour[k].at]=k}return p}
+const kit=(make,tier=1)=>{const p=bare();for(const k of armourKeys)if(armour[k].make===make){p.gear[k]=tier;p.worn[armour[k].at]=k}return p}
 
 test('every material has a piece for every place, and somewhere to make it',()=>{
  for(const m in makes)for(const at of bodyPlaces)assert.equal(armourKeys.filter(k=>armour[k].make===m&&armour[k].at===at).length,1,m+' '+at)

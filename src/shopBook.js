@@ -48,11 +48,11 @@ function stock(g,s,o){
  const mine=gear&&have,repair=mine&&!wear&&p.condition?.[k]<100
  const look=fit&&{...fit,gear:{...p.gear,[k]:o.tier||p.gear[k]||1},tool:'hands',name:p.name,id:p.id}
  const art=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
- return {id:k,grade:o.tier?tierLabels[o.tier]:undefined,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
+ return {id:k,tier:o.tier,grade:o.tier?tierLabels[o.tier]:undefined,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
   price:repair?3:mine||o.onlySell?undefined:cost(s,o),sell:gear?undefined:buyingPrice(s,o),limit:gear?1:undefined,
   stock:mine||o.onlySell?undefined:remaining(g.w,s,o),disabled:mine&&!wear&&!repair?'Owned':isGun(k)&&!mine&&!g.w.workshop.blackPowder?'Learn at Hammer Point or Stone Keel':'',
   actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:brief[k]||o.desc,
-  model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k))?k:null,fit:fit?{kind:'me',player:look}:null}
+  model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k)||['bow','steel','sword'].includes(k))?k:null,fit:fit?{kind:'me',player:look}:null}
 }
 export function makeShops(g,{send,note}){
  let shop,keeper,line

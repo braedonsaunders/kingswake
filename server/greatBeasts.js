@@ -94,7 +94,7 @@ export function bloodKill(game,e,p){
    world.msg('Two heartwood bow staves and two sets of living ribs.','success',id)
   }
   if(key==='veilsight'){
-   issueGear(o,'spear',max(3,o.gear.spear||0));o.kingSpear=true
+   issueGear(o,'spear',15);o.kingSpear=true
    world.msg('His old spear. With the antler charm, gifts cost a quarter less Will.','success',id)
   }
   if(den===cut){

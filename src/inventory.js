@@ -1,4 +1,5 @@
-import {powerAt} from '../shared/ladder.js'
+import {bowRange} from '../shared/combat.js'
+import {powerAt,focusPower} from '../shared/ladder.js'
 import {wardrobe} from './armourRack.js'
 import {guided,materialGuide} from './materialGuide.js'
 import './inventory.css'
@@ -12,7 +13,7 @@ import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
 import {settle,arrange,place,lift,sorted,weightOf,weigh,across,rowsFor,half} from '../shared/slots.js'
-import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,armourTier,piecePower,wearing,armourKeys} from '../shared/armour.js'
+import {armour,isArmour,places as bodyParts,makes,wornOf,hasArmour,armourTier,piecePower,heavyPiece,wearing,armourKeys} from '../shared/armour.js'
 import {contents,racked,stowable} from '../shared/gear.js'
 import {nameOf} from './itemName.js'
 import {guns,isGun,gunGoodsDesc} from '../shared/arms.js'
@@ -105,8 +106,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  function weaponStats(k,tier=1,used=100){
   const mult=(.65+.0035*(used??100))*powerAt(tier)
   if(isGun(k)){const u=guns[k];return {kind:'gun',k,name:nameOf(k),dmg:round(u.damage*u.pellets*mult),range:u.range,holds:u.holds,reload:u.reload,each:!!u.each}}
-  if(k==='crossbow')return {kind:'bow',k,name:nameOf(k),dmg:round(56*mult),range:112}
-  if(k==='bow')return {kind:'bow',k,name:nameOf(k),dmg:round(35*mult),range:90}
+  if(k==='bow'||k==='crossbow')return {kind:'bow',k,name:nameOf(k),dmg:round((arms[k]?.damage||35)*mult),range:arms[k]?.reach||bowRange}
   if(k==='sword'||k==='steel'||arms[k]){
    const u=arms[k],base=u?u.damage:(k==='steel'||g.p.gear?.steel?46:29)
    return {kind:'melee',k,name:nameOf(k),dmg:round(base*mult),reach:u?u.reach:2.45,delay:u?u.delay:.57}
@@ -392,7 +392,8 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const a=isArmour(k)&&armour[k],{tier,used}=piece(mine,k,c),q=a&&piecePower(k,tier),hand=k==='steel'?'sword':k
   const verb=useName(ref.at,ref.i),fx=consumeEffects(k)
   const wStat=weaponStats(k,tier,used),wCmp=wStat&&compareRef(wStat,ref,c)
-  const facts=a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):(used!=null?'Condition '+used+'%. ':'')+(fx?fx+' ':'')
+  const focus=['wand','staff'].includes(k)&&focusPower({tool:k,gear:{[k]:tier}})
+  const facts=focus?'Spells ×'+focus.power.toFixed(2)+' · Will cost '+round(100*focus.thrift)+'%. ':k==='cloak'?'+'+q.will+' Will · +'+round(q.power*100)+'% spells. ':a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`${heavyPiece(k)?'Heavy · Slower and louder':'Light'} · Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):(used!=null?'Condition '+used+'%. ':'')+(fx?fx+' ':'')
   const desc=k==='gold'?'Goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
   const cmpHtml=wStat?formatStats(wStat,wCmp):'',over=mine?'Put in':'Take'
   const what=`<div class="iv-what"><b>${tier>1?'Tier '+tier+' · ':''}${nameOf(k)}</b>${cmpHtml}<p>${facts} ${desc}</p></div>`
@@ -569,13 +570,13 @@ ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):yo
    }
   }
   if(down)root.querySelector('.iv-right').scrollTop=down
-  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
+  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s,ref&&ref.at!=='pack'&&s!=='me'?{[s]:piece(false,s,other()).tier}:g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
   drawn=stamp()
  }
  function syncDetail(){
   if(!open()||guide.length)return
   const box=root.querySelector('.iv-detail');if(box)box.innerHTML=detail()
-  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s,g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
+  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s,ref&&ref.at!=='pack'&&s!=='me'?{[s]:piece(false,s,other()).tier}:g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
  }
  // ---- Hands on it ------------------------------------------------------------
  const parse=e=>{const el=e?.closest?.('[data-cell]');if(!el||!root.contains(el))return null;const [at,i]=el.dataset.cell.split('/');return {at,i:+i,el}}

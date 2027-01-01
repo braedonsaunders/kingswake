@@ -12,5 +12,5 @@ export function wardrobe(p,tier){
  return `<header><h3>Wardrobe</h3><div class="iv-tabs" style="flex-wrap:wrap"><button data-iv="wardrobe">Back to pack</button></div></header>
  <div class="iv-tabs" style="flex-wrap:wrap">${tierLabels.slice(1).map((n,i)=>`<button data-iv="tier/${i+1}" class="${tier===i+1?'on':''}" aria-pressed="${tier===i+1}">${n.slice(5)}</button>`).join('')}</div>
  <div class="iv-grid iv-rack" data-grid="rack">${Object.entries(suits).reverse().map(([key,list])=>`<button data-iv="fit/${key}" class="iv-suit" title="${makes[key].bonus}">${makes[key].name}<small>Wear set</small></button>${list.map(button).join('')}`).join('')}
- ${row('Shields',armourKeys.filter(k=>armour[k].at==='shield'))}${row('Weapons',weapons)}${row('Throwing weapons, traps and ammunition · 12 each',loose)}</div>`
+ ${row('Cloaks',['cloak'])}${row('Shields',armourKeys.filter(k=>armour[k].at==='shield'))}${row('Weapons',weapons)}${row('Throwing weapons, traps and ammunition · 12 each',loose)}</div>`
 }

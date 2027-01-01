@@ -36,7 +36,7 @@ test('wardrobe checks God mode, key and tier in the world action',()=>{
 })
 test('every set and weapon in every tier, with separate ammunition',()=>{
  const p=player()
- for(const tier of [1,2,3]){
+ for(const tier of Array.from({length:15},(_,i)=>i+1)){
   for(const kind in suits){
    wardrobe(p,{kind,tier});assert.equal(wearing(p).set,kind)
    for(const at of bodyPlaces)assert.equal(p.gear[p.worn[at]],tier)
@@ -44,7 +44,7 @@ test('every set and weapon in every tier, with separate ammunition',()=>{
   for(const kind of [...armourKeys,...weapons]){wardrobe(p,{kind,tier});assert.equal(p.gear[kind],tier)}
   for(const kind of loose){wardrobe(p,{kind,tier});assert.ok(p.goods[kind]>=12)}
  }
- wardrobe(p,{kind:'sword',tier:1});assert.ok(!p.gear.steel);endFitting(p);assert.equal(p.gear.steel,3)
+ wardrobe(p,{kind:'sword',tier:1});assert.ok(!p.gear.steel);endFitting(p);assert.equal(p.gear.steel,15)
 })
 test('Tusk Water issues the Guard uniform and the Ash Isle carry the stove',()=>{
  const stock=(id,row)=>shopPlan({id},{w:11,d:10},row).list.map(o=>o.k)
@@ -65,7 +65,7 @@ test('only the complete suit gives its trick',()=>{
 })
 test('all four old suits retain weight and protection at every tier',()=>{
  const p=player()
- for(const make of ['mail','hide','quilt','fur'])for(const tier of [1,2,3]){
+ for(const make of ['mail','hide','quilt','fur'])for(const tier of Array.from({length:15},(_,i)=>i+1)){
   const keys=suits[make].filter(k=>armour[k].at!=='legs')
   p.gear=Object.fromEntries(keys.map(k=>[k,tier]))
   p.worn=Object.fromEntries(keys.map(k=>[armour[k].at,k]))

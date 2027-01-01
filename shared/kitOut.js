@@ -25,8 +25,7 @@ export function attack(o,stock){
   const g=guns[k],ammo=(o.loaded||0)+(stock?.ammo||0)
   return {weapon:k,kind:'firearm',range:g.range,reload:g.reload,damage:Math.round(g.damage*g.pellets*edge),ammo}
  }
- if(k==='crossbow')return {weapon:k,kind:'bow',range:112,reload:1.18,damage:Math.round(56*edge),ammo:1}
- if(k==='bow')return {weapon:k,kind:'bow',range:bowRange,reload:.64,damage:Math.round(35*edge),ammo:arrows.reduce((n,a)=>n+(a==='plain'?0:stock?.[a]||0),0)}
+ if(k==='bow'||k==='crossbow')return {weapon:k,kind:'bow',range:arms[k]?.reach||bowRange,reload:arms[k]?.delay||.64,damage:Math.round((arms[k]?.damage||35)*edge),ammo:arrows.reduce((n,a)=>n+(a==='plain'?0:stock?.[a]||0),0)}
  return {weapon:k,kind:'melee',range:arms[k]?.reach||2.5,reload:weaponDelay(k,false),damage:Math.round((arms[k]?.damage||(k==='steel'?46:k==='axe'?24:29))*edge),ammo:Infinity}
 }
 export function protection(o){

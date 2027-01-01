@@ -6,11 +6,11 @@ import {isGun} from '../shared/arms.js'
 import {isThrown} from '../shared/weapons.js'
 
 // Only grant a missing piece that fits. Leave upgrades in place.
-export function prizePiece(world,p,make,where='Recovered'){
+export function prizePiece(world,p,make,where='Recovered',tier=1){
  const key=suits[make].find(k=>!p.gear[k]&&fits(p,k)>0)
  if(!key)return
- p.gear[key]=1
- world.msg(where+'  ·  '+armour[key].name,'coin',p.id)
+ p.gear[key]=tier
+ world.msg(where+'  ·  Tier '+tier+' '+armour[key].name,'coin',p.id)
  return key
 }
 

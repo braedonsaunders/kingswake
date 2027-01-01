@@ -45,8 +45,8 @@ function mantle(b,p,f){
  }
 }
 export const sets={
- hide:{palette:()=>({cloth:finish(0x684623,.03,.8),edge:finish(0xe4b877,.52)}),body:mantle},
- mail:{...plated('mail'),body:mantle},
+ hide:armourSet({palette:()=>({cloth:finish(0x684623,.03,.8),edge:finish(0xe4b877,.52)}),body:mantle}),
+ mail:armourSet({...plated('mail'),body:mantle}),
  lakeguard:plated('lakeguard'),
  stove:plated('stove'),
  storm:armourSet({drape:true,palette:g=>palette('storm',g),head:galeHelm,body:stormCoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),

@@ -1,3 +1,7 @@
+import {byRoad} from '../shared/marches.js'
+import {fighters} from '../shared/combat.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {uniformOf} from '../shared/armourRack.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -44,4 +48,32 @@ test('a lower shaft is allowed but the edge sets the tier and cannot be downgrad
  assert.deepEqual(costOf(p,'waraxe',8,7),p.goods)
  assert.equal(useError(w,p,{},'waraxe',8,7),'')
  for(const [a,b] of [[3,3],[8,6],[16,15],[1,0],[7.5,8],['8',7]])assert.ok(useError(w,p,{},'waraxe',a,b))
+})
+
+for(const [id,tier] of [['road-west',3],['road-rook',8]])test('two tier '+tier+' sailors at '+id+' can land a cut each after a tick of delay',()=>{
+ const c=byRoad.get(id),lake=new World(),v=lake.w.province
+ const crew=['Ash','Elm'].map((name,i)=>{
+  const p=lake.add(name,name)
+  Object.assign(p,uniformOf('hide',tier),{district:'',tool:'sword'})
+  p.gear.steel=tier
+  const x=c.x+9+i*.5,z=c.z+9
+  p.travel={x,z,y:lake.atlas.height(x,z),yaw:0,pitch:0,steps:0}
+  return p
+ })
+ for(const n of nearbyGrove(lake.atlas.source,c.x,c.z,40))v.felled[n.id]=-1
+ lake.tick()
+ const foes=v.enemies.filter(e=>e.group===id)
+ assert.equal(foes.length,c.members.length)
+ for(const e of foes){
+  assert.equal(e.tier,tier)
+  assert.equal(e.full,Math.round(fighters[e.kind].hp*powerAt(tier)))
+ }
+ const e=foes.find(e=>e.kind==='bandit'||e.kind==='duelist')
+ const {x,y,z}=crew[0].travel
+ Object.assign(e,{x:x+.25,y,z:z-1.5,angle:Math.PI,next:lake.w.time+3,guard:false})
+ lake.tick()
+ for(const p of crew)lake.action(p,{type:'expedition',op:'attack'})
+ for(let i=0;i<4;i++)lake.tick()
+ assert.ok(Math.round(46*powerAt(tier))<e.full)
+ assert.equal(e.hp,e.full-2*Math.round(46*powerAt(tier)))
 })
