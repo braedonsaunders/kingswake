@@ -4,8 +4,8 @@ import {iceHeight} from '../shared/ice.js'
 
 // The wake map has 27 cm pixels on balanced, wider than a hoof. Use one
 // small batch for every passing driver instead. Only upload new marks.
-const capacity=1024,life=24
-export function snowTracks(scene,scuff=false){
+const life=24
+export function snowTracks(scene,scuff=false,capacity=1024){
  const plane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
  const ink=new T.MeshBasicMaterial({color:scuff?0x190f0a:0x405064,transparent:true,depthWrite:false})
  const clock=uniform(0),marks=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
@@ -86,5 +86,5 @@ export function snowTracks(scene,scuff=false){
   }
   foot={x,y,z,side}
  }
- return {pass,skid,walk,finish,put}
+ return {mesh,pass,skid,walk,finish,put}
 }

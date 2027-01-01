@@ -96,7 +96,7 @@ try{
   await game.face(Math.atan2(v.x-(await game.state()).travel.x,(await game.state()).travel.z-v.z))
   await key('KeyE');await until(s=>s.travel?.ride,6000)
   await key('KeyV');await wait(600);await snap('seat')
-  await a.evaluate(()=>kw.transport.turn(0,-.45));await wait(400);await snap('tiller')
+  await a.evaluate(()=>kw.transport.turn(0,-.42));await wait(400);await snap('tiller')
   await key('KeyV')
   await lock(b)
   const guest=await b.evaluate(()=>kw.walker)
@@ -117,7 +117,7 @@ try{
    kw.transport.camera=(cam,chart)=>{
     normal(cam,chart)
     const {x,z,yaw}=kw.transport.own,s=Math.sin(yaw),c=Math.cos(yaw)
-    cam.position.set(x+4.6*c+3.4*s,2.55,z+4.6*s-3.4*c)
+    cam.position.set(x+5.85*c+2.45*s,1.92,z+5.85*s-2.45*c)
     cam.lookAt(x-1.83*s,1.32,z+1.83*c)
    }
   })
