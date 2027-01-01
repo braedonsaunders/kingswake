@@ -114,7 +114,10 @@ for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
  if(key==='frost'){
   assert.ok(f.plate)
   assert.ok(bearingIce(lake.atlas,f.x,f.z))
-  ticks(lake,100)
+  assert.ok(!bearingIce(lake.atlas,f.x+f.plate*.83,f.z))
+  ticks(lake,20)
+  assert.ok(bearingIce(lake.atlas,f.x+f.plate*.83,f.z))
+  ticks(lake,80)
   assert.ok(!bearingIce(lake.atlas,f.x,f.z))
  }
 })
