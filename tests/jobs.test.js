@@ -903,3 +903,9 @@ test('everybody who is ever walked somewhere is known by the key of the person a
  }
  assert(n>=4,n+' escorts')
 })
+
+test('absolute instructions name the destination even when the chapter opens elsewhere',()=>{
+ const job={_place:'listening-stone',_giver:{place:'cairn'}}
+ assert.equal(stepWorldPos(job,{x:-30440,z:3625}).area,'Hammer Point')
+ assert.equal(stepWorldPos(job,{x:-27900,z:3200}).area,'The wilds')
+})
