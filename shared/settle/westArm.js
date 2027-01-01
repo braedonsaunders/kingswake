@@ -190,7 +190,7 @@ const shantyBay={
    steps:[
     {do:'clear',at:'big-cut',x:-4,z:6,who:'Scavengers',n:3,grade:1,r:44,
      text:'',log:'Three scavengers were picking over the camp at the Big Cut. They are not any more.'},
-    {do:'find',at:'big-cut',x:26,z:18,r:5,label:'Look at the drilled boulder',
+    {do:'find',at:'big-cut',x:26,z:16.4,r:3.5,label:'Look at the drilled boulder',
      text:'Somebody drilled it first. The holes go in by the dozen, neat as a comb and slanting to the left. But no powder did the rest. Under every hole the granite has run, like candle wax, and set again as black glass. It is still warm.',
      log:'The Big Cut was drilled by somebody who knew how. Then something melted the rock. That was not powder. For thousands of years the Cut bound our Will. Now it is open.'},
     {do:'ask',who:'big-cut.dorn',
