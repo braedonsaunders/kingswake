@@ -11,6 +11,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {hatchPose} from './hatch.js'
 import {cragPose} from './crag.js'
 import {siegeIron} from './cinder.js'
 import {roost} from './sedge.js'
@@ -106,13 +107,13 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','longcarry','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','longcarry','reddrummer','lasthatch','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
- if(kind==='pineweaver'||kind==='hollowking'){
-  // Low reflected light inside the ribs, and the amber beads of sap.
+ if(kind==='pineweaver'||kind==='hollowking'||kind==='lasthatch'){
+  // Low reflected light inside the ribs, amber sap and the light in the mayfly’s tail.
   material.kw={key:'hollow',glow:()=>{
    const c=materialReference('map','texture').rgb
    return vec3(.18,.86,1.08).mul(smoothstep(.1,.6,c.g.sub(c.r)))
@@ -200,6 +201,8 @@ export const manners={
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
  sedgemaw:{walk:1.4,run:6,swing:.32,roll:.04,heavy:1,crawl:1,warn:.38},
  marshdrake:{walk:.74,run:4.9,swing:.38,roll:.05,heavy:1,crawl:1,warn:.24},
+ lasthatch:{walk:1.1,run:5.6},
+ reddrummer:{walk:1.08,run:5.2},
  longcarry:{walk:.87,run:3.1,swing:.37,roll:.034,heavy:1,crawl:1,warn:.3},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
@@ -297,6 +300,44 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
  if(island||kind==='longcarry')mesh.boundingSphere.radius=7
+ const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
+ function settleFoot(q,floor){
+  point.copy(q.sole)
+  for(let b=q.e;b!==mesh;b=b.parent)point.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position)
+  point.multiply(group.scale).applyQuaternion(group.quaternion).add(group.position)
+  const rise=floor(point.x,point.z)-point.y
+  delta.set(0,max(-.41,min(.41,rise))*q.contact,0)
+  for(const b of [group,bones.hips,q.f==='f'?bones.chest:null,q.u]){
+   if(b)delta.applyQuaternion(inv.copy(b.quaternion).invert()).divide(b.scale)
+  }
+  q.l.position.addScaledVector(delta,.53)
+  q.e.position.addScaledVector(delta.applyQuaternion(inv.copy(q.l.quaternion).invert()),.47)
+ }
+ if(kind==='lasthatch'||kind==='reddrummer'){
+  const fly=kind==='lasthatch',pose=fly&&hatchPose(bones)
+  const feet=Object.keys(bones).filter(k=>k.startsWith('foot')).map(name=>{
+   const e=bones[name],l=e.parent
+   return {e,l,u:l.parent,contact:1,shin:l.position.clone(),toe:e.position.clone(),sole:new T.Vector3(0,-joints[name][2],0)}
+  })
+  mesh.boundingSphere.radius=fly?9:6
+  return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},
+   update(t,dt,speed=0,want={},d=0){
+    mesh.geometry=p.levels[d<42?0:d<144?1:2];mesh.visible=p.ready
+    if(fly)pose(t,d)
+    else{
+     const breath=sin(t*2.71)
+     bones.neck.rotation.x=.027*breath
+     bones.head.rotation.y=.13*sin(1.28*t)+.087*Math.tanh(12*sin(2.72*t))
+     bones.crest.rotation.x=.041*sin(t*3.16)
+     bones.tail.rotation.x=.08*sin(t*1.13)
+     for(const side of [-1,1])bones['wing'+side].rotation.z=side*(.043*breath+.012*sin(t*7.8))
+    }
+    for(const q of feet){
+     q.l.position.copy(q.shin);q.e.position.copy(q.toe)
+     if(want.floor&&!want.air&&d<43)settleFoot(q,want.floor)
+    }
+   }}
+ }
  if(kind==='galebreaker')return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},update:cragPose(mesh,bones,p)}
  if(bones.fin1){
   const huge=kind!=='sturgeon'
@@ -357,7 +398,6 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  // In the stance half of a walk the sole travels back at exactly
  // ground speed. Correct the last few cm for haunch height, roll and
  // the individual lengths of the four scanned legs.
- const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
  if(bones.arm1||bones.root0){
   const pose=(bones.root0?rootWalk:upright)(bones,base,scale,seed),crown=shepherd(kind,group,mesh,bones,crowns)
   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,high[1]*.5,0),high[1])
@@ -691,16 +731,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
    // of rock. A beast in a tree follows its branch instead.
    if(want.floor&&!want.air&&!want.fall&&d<43)for(const q of legs){
     if(q.f==='f'&&want.move==='swipe'&&q.s===want.side)continue
-    point.copy(q.sole)
-    for(let b=q.e;b!==mesh;b=b.parent)point.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position)
-    point.applyQuaternion(group.quaternion).add(group.position)
-    const rise=want.floor(point.x,point.z)-point.y
-    delta.set(0,max(-.41,min(.41,rise))*q.contact,0)
-    for(const b of [group,bones.hips,q.f==='f'?bones.chest:null,q.u]){
-     if(b)delta.applyQuaternion(inv.copy(b.quaternion).invert()).divide(b.scale)
-    }
-    q.l.position.addScaledVector(delta,.53)
-    q.e.position.addScaledVector(delta.applyQuaternion(inv.copy(q.l.quaternion).invert()),.47)
+    settleFoot(q,want.floor)
    }
    if(bones.bell1){
     for(const s of [-1,1]){
