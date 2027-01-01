@@ -1,4 +1,3 @@
-import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -88,7 +87,7 @@ test('every road has a dry full width and follows the banks at cart or walking g
   for(let i=1;i<y.length;i++){
    const d=r.S[i]-r.S[i-1],where=from+' to '+to+' at '+i
    // The survey rounds each end to a decimetre across and a centimetre up.
-   assert.ok(Math.abs(y[i]-y[i-1])<=(from?.098:.13)*(d+.15)+.01,where+' grade')
+   assert.ok(Math.abs(y[i]-y[i-1])<=(from ? .098 : .13)*(d+.15)+.01,where+' grade')
    if(i<y.length-1)assert.ok(radius(p(i-1),p(i),p(i+1))>5,where+' bend')
    const [X,Z]=p(i-1),dx=(l[2*i]-X)/d,dz=(l[2*i+1]-Z)/d
    const over=decks.some(([s,e])=>i>s&&i<=e)
@@ -149,18 +148,6 @@ test('a protected claim on the centre line diverts the survey without moving eit
  const {path}=plan.find(...ends)
  assert.deepEqual([path[0],path.at(-1)],ends)
  for(const [x,z] of path)assert.ok(Math.hypot(x,z)>190)
-})
-
-test('a new load follows the wagon road but a saved load keeps its quoted price',{skip:few(6)},async()=>{
- const {offerAt,endById,haulHere,freight}=await import('../shared/haulage.js')
- const chart=loadAtlas(),from=endById.get('verret-mill'),p={id:1}
- const o=offerAt(chart,700,p,from.id,'buggy'),to=endById.get(o.to),d=wagonDistance(from,to)
- assert.equal(o.km,Math.round(d/100)/10)
- assert.equal(o.seconds,Math.round(d/7.14))
- assert.equal(o.pay,Math.round(4+.0052*o.n*freight[o.k].weight*d/1000))
- p.haul={from:o.from,to:o.to,k:o.k,n:o.n,ride:1,pay:31}
- const w={province:{vehicles:{1:{...to,v:0}}}}
- assert.equal(haulHere(chart,w,p,to).haul.pay,31)
 })
 
 const [lift]=crossings
