@@ -198,7 +198,7 @@ export function breakTimber(game,e){
 // hunt. The den decides who has the next opening and how long to wait for it.
 export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish}){
  if(!e.hp)return
- const now=game.w.time,home=game.hunt.herds.get(e.id)||dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
+ const now=game.w.time,home=dens[e.den].ice?game.hunt.herds.get(e.id):dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
  if(home.wood&&!wildGround(game.w,home)){calm(e);return}
  if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
