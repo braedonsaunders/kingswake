@@ -48,7 +48,7 @@ function cells(root,detail,s,trees){
    const w=trees?Math.abs(v[k+1])*.64+h+1.4:Math.hypot(v[k],v[k+1])+h*1.22+.54
    west=Math.min(west,x-w);east=Math.max(east,x+w)
    north=Math.min(north,z-w);south=Math.max(south,z+w)
-   bottom=Math.min(bottom,y-(trees?h*.12+1.4:.52));top=Math.max(top,y+1.22*h)
+   bottom=Math.min(bottom,y-(trees?h*.31+1.4:.52));top=Math.max(top,y+1.22*h)
   }
   const r=Math.hypot(east-west,top-bottom,south-north)*.5
   matrix.makeScale(r,r,r).setPosition((west+east)*.5,(top+bottom)*.5,(north+south)*.5)
@@ -88,7 +88,9 @@ export function cards(stage,capacity){
    const branches=templates.get(g.attributes.position)
    levels=[{object:[{geometry:shape,material},{geometry:branches,material:m}]}]
   }
-  const clumps=a.stem||mesh.boughs?cells(root,detail,s,!!mesh.boughs):null
+  // Cull skyline strips in groups of 32 too. Otherwise every stand on a
+  // kilometre sheet draws whenever even one corner peeks over the ridge.
+  const clumps=a.stem||mesh.treeCards?cells(root,detail,s,!!mesh.treeCards):null
   const matrices=clumps?.matrices??new Float32Array(n*16),stem=new Float32Array(n*4)
   const pose=new T.Matrix4().makeScale(s.radius,s.radius,s.radius).setPosition(s.center)
   for(let j=0;j<n;j++){

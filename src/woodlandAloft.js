@@ -442,7 +442,10 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  q.update=(dt,camera,felled,built,excluded,early,flying)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
-  if(up>17||early){idle=0;scan(x,z)}
+  // From the mast we still see the sides of the distant stands. A few
+  // percent of the overhead crowns here put isolated dots above the ridge
+  // and cost a whole second forest. Start preparing them on the climb.
+  if(up>27||early){idle=0;scan(x,z)}
   else if(tiles.size){
    idle+=dt
    if(idle>20){for(const [key,t] of tiles)drop(key,t);pending.length=0;sx=Infinity}
@@ -452,7 +455,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
    // ground rings their share of the frame as the aircraft moves.
    // A flight can cover hundreds of metres every frame. Rebuilding
    // the entire canopy for each step makes the next step longer.
-   const until=performance.now()+(now&&!flying?400:up>17&&ready<=mid?2.6:1.2)
+   const until=performance.now()+(now&&!flying?400:up>27&&ready<=mid?2.6:1.2)
    while(pending.length&&performance.now()<until){
     const t=pending[pending.length-1]
     if(t.work.next().done){t.work=null;pending.pop()}
@@ -461,7 +464,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   }
   const whole=!tiles.size?0:pending.length?Math.max(0,Math.min(full,pending[pending.length-1].d-span*.72)):full
   ready=now?whole:whole<ready?whole:Math.min(whole,ready+dt*420)
-  const want=ready>mid?T.MathUtils.smoothstep(up,23,33):0
+  const want=ready>mid?T.MathUtils.smoothstep(up,31,42):0
   q.air=now?want:T.MathUtils.damp(q.air,want,4,dt)
   if(Math.abs(q.air-want)<.004)q.air=want
   q.reach=ready

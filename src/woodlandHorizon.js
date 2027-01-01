@@ -143,6 +143,7 @@ function batch(tile,mat,values,props,low,high,margin){
  geo.boundingSphere=new T.Sphere(new T.Vector3(tile.x,(low+high)/2,tile.z),Math.hypot(tile.span*.71+margin,(high-low)*.5))
  const mesh=new T.Mesh(geo,mat)
  mesh.name=mat.name
+ mesh.treeCards=true
  return mesh
 }
 

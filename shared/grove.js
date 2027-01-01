@@ -217,10 +217,8 @@ function measured(chart,i,j,tile,within){
  }
  return first
 }
-// What stands in a cell where the woods have been flown over. The place,
-// the height and the spread are measured, and so is whether it keeps its
-// needles. The foresters' maps name the species of each stand. Where they
-// don't, it is chosen here within its family.
+// Measured stems and the stands transplanted into modern clearings use
+// the same cells. Where a stem has only a family, choose its species here.
 const leafy=kind=>kind<2||[1,2,5,6,9,10,14].includes(kind-wood.named)
 function standing(chart,i,j,tile,within){
  let first=null,k=0
