@@ -441,6 +441,8 @@ export function makeJobMarks(scene,chart,g){
    const staticMesh=info.kind==='parcel'||info.kind==='pack'
    const bob=staticMesh?0:sin(t*2.8)*.08
    m.position.set(info.x,info.y+bob,info.z)
+   // Keep a nearby mark clear of the face and compass at talking distance.
+   if(!staticMesh)m.scale.setScalar(Math.min(1,camera.position.distanceTo(m.position)/8))
    m.rotation.y=staticMesh?(info.yaw||0):t*1.6
   }
  }

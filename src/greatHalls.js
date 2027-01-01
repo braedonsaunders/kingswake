@@ -95,7 +95,7 @@ export function makeGreatHalls(scene,chart,g){
    been.add(on.id);if(g.p.great?.[on.id])card(on);else send('enter')
   }
  }
- const card=(r,note='')=>g.places.say(r.q.name,r.q.line,{kind:'The great hall of '+r.port.name,note,now:true})
+ const card=(r,note='')=>g.places.say(r.q.name,r.q.line,{kind:'The great hall of '+r.port.name,note,now:true,reading:true,time:7})
  // --- with E -----------------------------------------------------------------------------------
  const eye=new T.Vector3(),dir=new T.Vector3(),v=new T.Vector3()
  const aim=(list,reach,least)=>{
