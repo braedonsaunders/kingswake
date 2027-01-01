@@ -29,7 +29,7 @@ import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
-import {single,has,whenReady} from './props.js'
+import {single,has,whenReady,propGeometryView} from './props.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {coatOf} from './beasts.js'
 import {catCoat} from './cat.js'
@@ -262,20 +262,15 @@ function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T
 // A nearby worker carries the basket in one hand. A barrow rolls
 // along the ground in its own instance batch. Neither uses the
 // posed goods layout for loads that move with a distant worker.
-function toolGeometry(src){
- const geo=new T.BufferGeometry()
- for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v)
- return geo.setIndex(src.geometry.index)
-}
 export function warmMarket(scene){
  const basket=piece('handbasket').children[0]
- const m=new T.Mesh(toolGeometry(basket),basket.material)
+ const m=new T.Mesh(propGeometryView(basket.geometry),basket.material)
  m.castShadow=m.receiveShadow=true
  warmLayout(scene,m)
  whenReady(()=>{
   const barrow=piece('wheelbarrow')?.children[0]
   if(!barrow)return
-  const mesh=new T.InstancedMesh(toolGeometry(barrow),barrow.material,1)
+  const mesh=new T.InstancedMesh(propGeometryView(barrow.geometry),barrow.material,1)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.receiveShadow=true
   warmLayout(scene,mesh)
@@ -421,7 +416,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    grab.copy(grasped(name))
    const grip=grab.clone()
    q.mesh=batch(n=>{
-    const geo=toolGeometry(src)
+    const geo=propGeometryView(src.geometry)
     // Ground loads need no grip uniforms. Keep the library material
     // so the first barrow uses the graph prepared for the market.
     let mat=src.material
