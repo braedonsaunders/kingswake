@@ -8,9 +8,16 @@ import {clad} from './armourFit.js'
 export {clad,dressArmour} from './armourFit.js'
 const seen=(p,first)=>clad(lookOf(p,first),p)
 // A player as others see them: a body and what it has on.
-export function dressed(p,first){
- const l=seen(p,first),o=makePerson('player',bodyOf(l))
+export function dressed(p,first,shade){
+ const l=shade?lookOf(p,first):seen(p,first),o=makePerson('player',bodyOf(l))
  const body=o.group.children[0]
+ // A borrowed shadow has the player's outline, without separate solid gear.
+ if(shade){
+  body.material=shade(dyed(bodyOf(l),l))
+  body.material.userData.borrowed=true
+  body.renderOrder=3;body.castShadow=false
+  return o
+ }
  if(body.living)body.living.friend=true
  paint(o,l);return o
 }
