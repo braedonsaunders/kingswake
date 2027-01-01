@@ -44,7 +44,7 @@ const n='narrator'
 // The four children keep a child's voice.
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
-const pending={'hunt.gale':'offer page end after'}
+const pending={}
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
  return !!pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
