@@ -25,7 +25,15 @@ import {drawnAt} from './solid.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
-export const sites=[...balloons,fleche,...waySites,...settleSites,nightglass,mine,brigade,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,...manitou].map((s,index)=>{
+// These landmarks shape their own ledges, pools and pads. Their lookup
+// bounds also include long watercourses and outlying notice boards. Treating
+// the whole disc as a town erases surveyed creeks far beyond the falls.
+const landmarks=[nightglass,mine,brigade,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,...manitou]
+for(const s of landmarks)s.keepSurvey=true
+// Existing site indices choose the storyteller at the inn and seed parts
+// of the landscape. New shores go after the last of the old lake.
+const added=s=>s.settle.id==='corkwater'
+export const sites=[...balloons,fleche,...waySites,...settleSites.filter(s=>!added(s)),...landmarks,...settleSites.filter(added)].map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
  for(const o of [...s.solids||[],...s.floors||[],...s.shape||[]]){o.x??=0;o.z??=0}

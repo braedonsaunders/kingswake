@@ -5,6 +5,7 @@
 // work out for themselves where she is, and nobody has to be told twice.
 import {specs,beamOf,offset,draught,wrap,drive,sailing} from './navy.js'
 import {pierside,mooring} from './harbours.js'
+import {district} from './streets.js'
 import {barriers,touching} from './fending.js'
 const {PI,sin,cos,abs,min,max,hypot,atan2,sqrt,round:whole}=Math,TAU=2*PI
 const clamp=(v,a,b)=>max(a,min(b,v)),round=v=>Math.round(v*1e4)/1e4
@@ -71,15 +72,15 @@ export function free(p,q){
 }
 
 // ---- Laying it down --------------------------------------------------------
-const lie=(chart,port,s)=>{const {x,z,yaw}=mooring(port,s,chart);return {x,z,yaw}}
 // Which way is off, how far there is room to be poled, and what she must go
 // back past before she can turn.
 function berthing(chart,port,s,{land,ships}={}){
- const h=specs(s),half=beamOf(h)/2,B=lie(chart,port,s)
+ const h=specs(s),half=beamOf(h)/2,{x,z,yaw,buoy}=mooring(port,s,chart),B={x,z,yaw}
  // Piers, boards and moored ships, looked up once in patches.
  const patch=new Map(),near=q=>{const i=whole(q.x/40),j=whole(q.z/40),k=i*4096+j;let l=patch.get(k);if(!l)patch.set(k,l=barriers(chart,{x:i*40,z:j*40},h.L/2+30,land?.builds||(port.own?[port.own]:null),ships,s));return l}
  const o={B,h,side:1,slide:0,back:0,solid:(q,pad)=>touching(near(q),q,h,q.yaw,pad)}
  if(port.own){
+  if(buoy)return Object.assign(o,{roads:true})
   o.side=port.sx*cos(B.yaw)+port.sz*sin(B.yaw)>0?1:-1
   return Object.assign(o,{own:true,slide:port.own.finger?.65:3,back:h.L*.6+8})
  }
@@ -365,9 +366,10 @@ export function comeIn(chart,port,s,time,{wait=0,foul=()=>false,land,ships}={}){
   }
   // An old berth can leave the longer flagship across the pier. Pole
   // clear first, keeping her heading until the whole keel can swing.
-  if(!list.length&&!o.roads&&o.solid(from,.25)){
+  if(!list.length&&o.solid(from,.25)){
+   const pier=o.roads&&!port.own&&chart.source?district(chart.source,port).yaw:B.yaw
    release:for(const turn of [0,.25,.5,.75,1,1.25,1.5,-.5,-1])for(const d of [20,30,42]){
-    const angle=B.yaw+side*(PI/2+turn)
+    const angle=pier+side*(PI/2+turn)
     const q={x:from.x+sin(angle)*d,z:from.z-cos(angle)*d,yaw:from.yaw}
     if(!afloat(chart,o,q))continue
     let depth=o.solid(from,.25)

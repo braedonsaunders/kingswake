@@ -103,7 +103,12 @@ export class CrewVoices{
  // Old voice banks still have the single calls at the wheel.
  redirect(kind,event,opts){
   if(!this.aboard(kind)||opts.single)return false
-  if(event===crewKey('enemy',0)&&!!muster(crewPeople(this.ship)))event='enemy'
+  const people=crewPeople(this.ship)
+  if(event===crewKey('enemy',0)&&muster(people))event='enemy'
+  if(kind==='topman'&&muster(people)&&people!=='orc'&&(event==='fog'||event==='lights')){
+   this.play(event,opts)
+   return true
+  }
   if(!Object.hasOwn(crewCalls,event))return false
   this.play(event,opts,()=>this.sound.bark(kind,event,{...opts,single:true}))
   return true
@@ -135,14 +140,16 @@ export class CrewVoices{
   const s=this.sound,q=this.ship,chat=talk.has(event),rank=opts.rank??(chat?1:2)
   const people=crewPeople(q),roster=muster(people)
   if(!q||!s.master&&!roster||s.talking||chat&&this.busy||s.game?.opening?.quiet)return
+  const lookout=event==='fog'||event==='lights'
   const pairs=crewCalls[event],asked=performance.now(),turn=opts.turn??floor(this.time),quiet=event==='murmur'
   // One exchange per signal on the newer watches. Use the same
   // cooldown key for every day of the spoon rotation.
   const single=roster&&people!=='orc'
-  const start=single?0:event==='spoon'?opts.take:lineOf(q.id,event,turn,pairs.length)
+  const start=lookout?opts.take??0:single?0:event==='spoon'?opts.take:lineOf(q.id,event,turn,pairs.length)
   let roles,key
   for(let j=0;j<(single||event==='spoon'?1:pairs.length);j++){
-   const i=(start+j)%pairs.length,slots=[...pairs[i][0]].map(Number)
+   const i=lookout?start:(start+j)%pairs.length
+   const slots=lookout?[q.crew>=4?3:0]:[...pairs[i][0]].map(Number)
    if(slots.some(k=>k>=min(q.crew,hulls[q.hull]?.hands||0)))continue
    if(chat&&slots.some(k=>this.spots[k].away))continue
    if(chat&&slots.some(k=>{
@@ -176,7 +183,7 @@ export class CrewVoices{
    const secs=1.2+words[0].length/14
    if(!s.written(words[0],{rank,secs}))return
    const when=performance.now()+secs*1000
-   this.response={chat,rank,when,until:when+800,text:words[1],spot:this.spots[roles[1]]}
+   if(words.length>1)this.response={chat,rank,when,until:when+800,text:words[1],spot:this.spots[roles[1]]}
    this.heard.set(key,asked)
    return true
   }

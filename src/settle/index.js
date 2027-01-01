@@ -1,3 +1,4 @@
+import {landings} from './corkwater.js'
 import {secondBell,watchKit} from './secondBell.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 import {furnishSeats} from './rooms.js'
@@ -49,6 +50,7 @@ export function* stillThings(kit,boats=[],art){
  }
  if(place.id==='second-bell'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
  if(place.id==='shanty-bay')dragMarks(kit)
+ if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){

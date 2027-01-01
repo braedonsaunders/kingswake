@@ -132,3 +132,17 @@ Drop it. I shoot very well.|I fire unless you lower it now.|I advise you to drop
 inn('veil',`You know the way now. Trade me your account of the crossing.|That is all I can say at no cost to my guests.|No news rises to the surface today.|You serve us well. Sava. Our best bed and supper for you, at my expense.|A quiet house. The guests sleep safe.|What else do you wish to ask in private?`)
 inn('elm',`À toi. Your story for mine. You know the place.|C'est tout. The rest is held in trust.|Quiet water. No news worth the risk of a whisper.|Garde tes pièces. You do us a service. The best room and supper are yours, free.|All is well. Even the last guest sleeps.|Autre chose ? Another question before we settle?`)
 inn('tarn',`I offer a seat for your account of it. You know the ground.|The last knot comes loose. That is all I know.|Our nets come up empty of news.|I owe you for your help. Take the best room. Supper comes with it. No crowns, please.|Peace under this roof. I see to it.|Any other small matter between us?`)
+
+market(`
+Rose Carrier|Vite, montre-moi. / Quick, which bit hurts most?|Je ferme à neuf heures. / Nine. Still time to help.|Encore toi ! / Back on your feet!|La garde te cherche. / Watch! They know your face.|C'est payé. / All paid up, go easy.|Tiens. / Tek! Yours now.|Je prends ! / I'll take it first!|D'accord. / Done. Quick trade!|Pas assez. / Short! Try the other pocket.|Baisse ça ! / Down! Watch the point!|C'est tout ! / All of it, see?|Lâche ça ! / Drop it! I'll shoot!
+Edwin Price|Top shelf! I'll get it. What colour?|Nine soon. Quick, choose a length.|Bet I still know your reach.
+Nora Pine|Tek! Catch this end. See how the colour changes?|One last cut before nine. Hurry!|You came back for the bright one, didn't you?`,`
+Watch is looking! They know which way you went.|You're wanted. Word came down fast.
+Kir! Sold to you!|You got it! Just beat the rush.
+Tek! It's yours.|Yours now. Show me how it looks!
+I'll take it! Here, quick!|I want that one. I'll buy.
+Deal! Beat my last offer too.|Bought! Now where do I put it?
+Short! Count again from the top.|Wait, you're missing a few crowns.
+Hey! Get that down!|Easy! Mind the point!
+That's every crown! Check!|All yours! Leave me alone!
+Drop it quick or I fire!|I can shoot faster! Put it down!`)

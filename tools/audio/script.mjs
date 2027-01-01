@@ -3,6 +3,7 @@ import {resolvePerson} from '../../shared/jobs.js'
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
+import '../../shared/krellTalk.js'
 import '../../shared/veskTalk.js'
 import '../../shared/gralTalk.js'
 import '../../shared/elfTalk.js'
@@ -744,6 +745,17 @@ const pending={
  'near.settle.lost-milestone.verrall':'hello',
  'near.settle.portage-constable.vernon':'hello pass',
  'near.settle.ice-out-post.simeon':'hello',
+ 'near.settle.corkwater.sella':'hello again pass',
+ 'near.settle.corkwater.nev':'hello again pass',
+ 'near.settle.corkwater.min':'hello again pass',
+ 'near.settle.corkwater.ida':'hello again pass',
+ 'near.settle.corkwater.jory':'hello again pass',
+ 'near.settle.corkwater.sol':'hello again pass',
+ 'near.settle.corkwater.bee':'hello again pass',
+ 'near.settle.corkwater.dal':'hello again pass',
+ 'near.settle.corkwater.nan':'hello again pass',
+ 'near.settle.corkwater.gil':'hello again pass',
+
  'place.grand.doctor':'fine now cursed',
  'rumour':'grand brigade lavase',
  'place.brigade.guide':'sung route bag',
