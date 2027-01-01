@@ -50,6 +50,7 @@ export function setPlaces(places=[],opts={level:false}){
 }
 export function addPlaces(places=[],opts={level:false}){
  const added=[]
+ byGiver.clear();prior.clear()
  for(const p of places){
   if(!p?.id)continue
   if(byPlace.has(p.id))list=list.filter(o=>o.id!==p.id)
@@ -77,9 +78,19 @@ export const getPlaces=()=>list
 export const placeById=id=>byPlace.get(id)||null
 export const jobById=id=>byJob.get(id)||null
 export const allJobs=()=>[...byJob.values()]
-const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
+// Every visible marker asks about offers. Keep the candidate lists until a
+// place streams in, but check the player's progress on every visit.
+const byGiver=new Map(),prior=new Map()
+function jobsForPerson(placeId,personId){
+ const key=placeId+'.'+personId
+ if(!byGiver.has(key))byGiver.set(key,allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId))
+ return byGiver.get(key)
+}
 // A chapter of the story opens when the one before it is finished.
-const before=id=>allJobs().filter(j=>j.next===id)
+function before(id){
+ if(!prior.has(id))prior.set(id,allJobs().filter(j=>j.next===id))
+ return prior.get(id)
+}
 export const storyStart=()=>allJobs().find(j=>j.main&&!before(j.id).length)
 export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&(!j.requires||j.requires.every(k=>book?.done?.[k]))&&before(j.id).every(o=>book?.done?.[o.id])
 export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book)).sort((a,b)=>(b.main||0)-(a.main||0))
@@ -537,9 +548,10 @@ export function guideLine(entry,p,w,live,town){
 }
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').
-export function personMark(placeId,personId,book,w,playerId=0){
+export function personMark(placeId,personId,book,w,playerId=0,targets=null){
  const key=byPlace.has(placeId)?placeId+'.'+personId:townPerson(placeId,personId)?.key
- for(const id of Object.keys(book?.open||{})){
+ if(targets?.has(key))return 'step'
+ if(!targets)for(const id of Object.keys(book?.open||{})){
   const e=readJob(id,book);if(!e?.step)continue
   const t=stepTarget(e,w?.time,w,playerId)
   if(t?.personKey===key)return 'step'

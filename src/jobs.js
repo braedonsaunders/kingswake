@@ -408,12 +408,13 @@ export function makeJobMarks(scene,chart,g){
    for(const m of items.values())m.visible=false
    return
   }
-  const want=new Map(),t=g.clock||0,vehicles=w.province?.vehicles||{}
+  const want=new Map(),targets=new Set(),t=g.clock||0,vehicles=w.province?.vehicles||{}
 
   // Active step spots (find, mend, reach, settlement drop-offs)
   for(const id of Object.keys(b?.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
+   if(tgt?.personKey)targets.add(tgt.personKey)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
@@ -448,18 +449,18 @@ export function makeJobMarks(scene,chart,g){
   const town=g.townAt?.()
   if(town&&g.mode!=='dialog')for(const n of town.npc){
    if(hypot(n.x-q.x,n.z-q.z)>95)continue
-   const kind=personMark(town.port.id,n.role,b,w,g.p?.id||0)
+   const kind=personMark(town.port.id,n.role,b,w,g.p?.id||0,targets)
    if(kind)want.set('p:'+town.port.id+'.'+n.role,{kind,x:n.x,y:n.y+2.18,z:n.z})
   }
   // Overhead marks over nearby settlement people
-  for(const place of getPlaces()){
-   if(hypot(place.x-q.x,place.z-q.z)>(place.r||60)+120)continue
+  if(g.mode!=='dialog')for(const place of getPlaces()){
+   const dx=place.x-q.x,dz=place.z-q.z,r=(place.r||60)+120
+   if(dx*dx+dz*dz>r*r)continue
    for(const person of place.people||[]){
-    const kind=personMark(place.id,person.id,b,w,g.p?.id||0)
+    const kind=personMark(place.id,person.id,b,w,g.p?.id||0,targets)
     if(!kind)continue
     const spot=personSpot(place,person,w.time)
     if(!spot||spot.hidden||hypot(spot.x-q.x,spot.z-q.z)>95||absent(w,spot.key))continue
-    if(g.mode==='dialog')continue
     const at=g.population?.live.get(spot.key)||spot
     const y=(at.y??chart.height(at.x,at.z))+2.18
     want.set('p:'+spot.key,{kind,x:at.x,y,z:at.z})
