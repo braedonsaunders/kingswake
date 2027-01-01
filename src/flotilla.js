@@ -1,3 +1,4 @@
+import {breakerFare} from '../shared/iceLock.js'
 import {ours,berthSize,controlsPier,recallBlock} from '../shared/flotilla.js'
 import {boatless,noShip} from '../shared/start.js'
 import {specs,range} from '../shared/navy.js'
@@ -45,7 +46,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   }).join('')
   const s=chosen,h=specs(s),sunk=s.hp<=0||v.damageAtSea?.['m'+s.id]?.sunk!=null
   const why=g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
-  const change=s.limp&&s.eta?'':s.limp?act('Mend · 5 crowns','mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
+  const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+breakerFare(s)+' crowns','breaker')):s.limp&&s.eta?'':s.limp?act('Mend · 5 crowns','mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
   const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
   const actions=change+join+act('Mark on map','mark')
   const posts=roles.map(k=>{
@@ -74,6 +75,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   if(op==='log'||op==='post')return open(+id,role,+i||0)
   resume()
   if(!s)return
+  if(op==='breaker')return send('winter',{op:'hire'})
   if(op==='mark')return send('waypoint',{op:'set',x:s.x,z:s.z,name:s.name})
   if(op==='signal')return send('fleet',{op,uid:s.uid,signal:signals[+role]})
   if(op==='hire'||op==='skill')return send('fleet',{op,uid:s.uid,role,i:+i,level:+level})

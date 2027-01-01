@@ -2,6 +2,7 @@ import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as sh
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
+import {warren} from '../../shared/sluice.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
 import {allJobs as chapters} from '../../shared/settle/index.js'
 import {markedLink} from '../../shared/corkLine.js'
@@ -68,6 +69,7 @@ const accent='thick Québécois accent'
 const pending={
  'captain.wick':'hail call beaten away',
  'captain.bell':'hail call beaten away key',
+ 'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
  'quest.patrol.elm':'1 2 3',
  'quest.patrol.saint':'1 2',
@@ -80,6 +82,17 @@ const pending={
  'near.rank.second-bell.thimble':'1 2 3 4 5',
  'near.rank.second-bell.rivet':'1 2 3 4 5',
  'near.rank.second-bell.brass':'1 2 3 4 5',
+ 'hello.folk-1':'great-1 great-4',
+ 'hello.folk-2':'great-2 great-5',
+ 'hello.folk-3':'year-9 great-3 great-6',
+ 'hello.folk-4':'great-1 great-6',
+ 'hello.folk-5':'year-9 great-2 great-4',
+ 'hello.folk-6':'great-3 great-5',
+ 'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
  'quest.bell.coats':'1 2 3 4 5',
  'quest.bell.cuff':'1 2 3 4 5 6',
  'quest.bell.sight':'1 2 3 4',
@@ -810,7 +823,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
+ if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
@@ -942,17 +955,21 @@ export function script(){
  people(cast,add,tell,spoken)
  // The journal and the recorder use the very same pages. Keep old
  // recordings by text and give each new reading its own stable address.
+ cast['Elven pilot']??=[null,null,'elven woman, pilot, speaking across water']
+ for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
  for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
   'shanty.cut':{1:n,2:'Dorn Flint',3:n},
-  'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
-  'still.witness':{0:'Kit Gannet',1:'Nell Hake',link:'Kit Gannet'},
+  'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
+  'haddo.light':{offer:'Bee Bell',0:'Bee Bell',1:n,after:n},
+  'still.colours':{offer:'Nell Hake',0:'Nell Hake',1:n,2:'Nell Hake',after:n},
+  'still.witness':{0:'Kit Gannet',1:'Nell Hake',2:n,after:n,link:'Kit Gannet'},
   'still.boat':{offer:'Osric Grey',0:'Osric Grey'},
-  'oak.stone':{0:'Moss Pellar',after:'Moss Pellar'},
-  'drift.things':{0:'Lew Hart',3:'Tam Orchard'},
-  'bell.blood':{after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
+  'oak.stone':{0:'Moss Pellar',after:'Moss Pellar',beforeRescue:'Moss Pellar'},
+  'drift.things':{0:'Lew Hart',3:'Tam Orchard',after:'Tam Orchard',afterSail:'Tam Orchard',afterGrove:'Tam Orchard'},
+  'bell.blood':{offer:'Fara Nine',after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
   'thorn.oars':{0:'Lord Thorn',1:'Jon Brack'},'elm.chain':{0:'Giles Fir',1:'Lord Alder',3:n},
   'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'salt.casks':{0:'Sim Senn',3:n},
   'kiln.bricks':{1:residents.kiln.court.name},
@@ -970,7 +987,7 @@ export function script(){
   if(!text)return
   if(!ref)return tell('tide.'+key,text,n)
   const [site,id]=ref.split('.'),name=sites.find(s=>s.id===site).settle.people.find(p=>p.id===id).name
-  const parts=text.split('\n\n'),aside=['kettle-2','wash-3','wick-4','catch-2'].includes(key)
+  const parts=text.split('\n\n'),aside=['kettle-2','wash-3','wick-4','catch-2','here-2'].includes(key)
   const aloud=aside?'“'+parts[0]+'” '+parts[1]+' “'+parts.slice(2).join(' ')+'”':text
   add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
  }

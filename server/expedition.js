@@ -154,7 +154,7 @@ export function expedition(world,p,a){
  if(a.op==='land'){
   if(p.travel)return send()
   let point
-  if(s.active&&s.boundUntil>world.w.time){
+  if(s.active&&s.boundUntil>world.w.time&&!s.winterCamp){
    const side=specs(s).B/2
    point={...offset(s,side+2,0),y:.075,yaw:s.yaw}
    const floe=world.w.province.floes?.find(f=>f.id===s.id)

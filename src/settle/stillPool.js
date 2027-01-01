@@ -2,7 +2,7 @@ import {piers,northLip,southLip,crossing,crossed} from '../../shared/stillPool.j
 import {castHands} from './palm.js'
 import {column,stained,cast} from '../portsGreatWork.js'
 import {lathe} from '../timbers.js'
-import {drying} from './lessonThings.js'
+import {drying,library} from './lessonThings.js'
 
 const {PI,cos,sin}=Math,tau=PI*2
 const ash=0x77766c,salt=0xaba58e,peat=0x493427,brass=0xa5723d,patina=0x46604d
@@ -95,6 +95,7 @@ function walls(m){
  }
 }
 function rafters(m){
+ m.beam('oak',peat,[-3,7.87,.38],[-1.16,7.56,.38],.105,.085)
  for(const side of [-1,1]){
   m.box('oak',peat,0,6.1,9*side,26,.34,.42)
   for(let i=-4;i<=4;i++){
@@ -176,7 +177,7 @@ export function* washhouse(kit){
   const close=kit.close
   kit.close=()=>{close?.();panes.dispose()}
  }
- const shirts=drying(kit)
+ const shirts=drying(kit),books=library(kit)
  for(const x of [-6,0,6])for(const z of [-5,5])kit.lights.push({x,y:2.81,z,power:36,on:g=>crossed(g.p)})
  roof.visible=false
  kit.turn=({g,d})=>{
@@ -186,5 +187,6 @@ export function* washhouse(kit){
    panes.color.setRGB(.68+sky*.79,.54+sky*.91,.38+sky*1.03)
   }
   shirts(roof.visible,g.p)
+  books(roof.visible,g.p)
  }
 }

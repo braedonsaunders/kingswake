@@ -165,7 +165,7 @@ function transfer(q,at,source,o){
  if(!source||!Object.hasOwn(slots,at)||o&&!fitsSlot(o.key,at))return stale
  const old=q.kit?.[at],{owner,key}=source
  if(!old&&!o)return stale
- const bag={goods:owner.goods}
+ const bag={goods:owner.goods,pocket:owner.pocket}
  for(const k of fields)if(owner[k]!=null)bag[k]=structuredClone(owner[k])
  if(o){
   if(key==='pack'){

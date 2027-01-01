@@ -1,3 +1,5 @@
+import {greatFish,mountKey} from '../shared/greatFish.js'
+import {worked} from './westWaters.js'
 import {seenBy} from './season.js'
 import {nearbyGalley,crossed} from '../shared/fishingTraffic.js'
 import {railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
@@ -5,7 +7,7 @@ import {helmOf} from '../shared/crewmates.js'
 import {benefit} from '../shared/meals.js'
 import {give as credit,reward as award} from './goods.js'
 import {granted} from './holds.js'
-import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength} from '../shared/angling.js'
+import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength,haunt} from '../shared/angling.js'
 
 // Fish, strike time and future runs live only in this lake's transient map.
 // A save can contain a fish already netted, never a resumable fight or RNG.
@@ -18,6 +20,8 @@ export function joinAngling(world,p){
  leaveAngling(world,p)
 }
 export function leaveAngling(world,p){
+ // A dropped connection cannot take the only animal off the lake.
+ if(p.angling?.catch?.great)harvest(world,p,'release')
  world.lines.delete(p.id)
  p.fishing=null
 }
@@ -83,13 +87,13 @@ function land(world,p,line){
  if(champion)records[fish.id]=record
  weigh(hall,record,'g')
  weigh(cup.board,record,'points')
- book.landed++;granted(world,p,fish.id)
+ book.landed++;worked(world,p,'fish');granted(world,p,fish.id)
  const xp=3+(personal?2:0)+(fish.trophy?4:0)+(f.precise?1:0)+(f.worked?1:0)
  book.xp+=xp
- book.catch={...fish,place:f.place,lure:f.lure,personal,champion:champion&&!first,first,xp,at:w.time,worked:f.worked,precise:f.precise}
  leaveAngling(world,p)
+ book.catch={...fish,...f.ice?{ice:true}:{},place:f.place,lure:f.lure,personal,champion:champion&&!first,first,xp,at:w.time,worked:f.worked,precise:f.precise}
  if(champion&&!first||fish.trophy){
-  world.msg(p.name+' landed '+(fish.trophy?'a trophy ':'a ')+species[fish.id].name+' · '+kg(fish.g)+(champion&&!first?' · Lake record':''),'',0)
+  world.msg(p.name+' landed '+(fish.great?greatFish[fish.id].name:(fish.trophy?'a trophy ':'a ')+species[fish.id].name)+' · '+kg(fish.g)+(champion&&!first?' · Lake record':''),'',0)
  }
  if(old!==rank(book.xp))world.msg(ranks[rank(book.xp)].name+' unlocked','success',p.id)
 }
@@ -97,12 +101,12 @@ function harvest(world,p,choice){
  const book=p.angling,fish=book.catch,{time}=world.w
  if(!fish)return
  const {food,gold,xp}=yieldFor(fish)
- if(choice!=='release'&&!kept(fish.id))return
+ if(choice!=='release'&&(fish.great||!kept(fish.id)))return
  if(choice==='cook'){
   award(world,p,{food})
-  p.food=Math.min(100,p.food+35)
+  p.food=Math.min(100,p.food+(fish.ice?40:35))
   p.fed=Math.max(p.fed||0,time+60)
-  world.msg('Shore lunch · +'+food+(food===1?' ration':' rations')+' · Stamina for 1 minute','food',p.id)
+  world.msg((fish.ice?'Fish chowder · +40 food':'Shore lunch')+' · +'+food+(food===1?' ration':' rations')+' · Stamina for 1 minute','food',p.id)
  }else if(choice==='sell'){
   credit(p,{gold})
   world.msg('Fishmonger · +'+gold+(gold===1?' crown':' crowns'),'coin',p.id)
@@ -110,7 +114,15 @@ function harvest(world,p,choice){
   const old=rank(book.xp)
   book.released++
   book.xp+=xp
-  world.msg((kept(fish.id)?'Released':'She goes down slowly, without looking back')+' · +'+xp+' skill'+(old!==rank(book.xp)?' · '+ranks[rank(book.xp)].name+' unlocked':''),'plop',p.id)
+  if(fish.great){
+   const releases=book.great??={},first=!Object.hasOwn(releases,fish.id)
+   releases[fish.id]=time
+   if(first){
+    const stores=p.stores??={},key=mountKey(fish.id)
+    stores[key]=(stores[key]||0)+1
+   }
+   world.msg(greatFish[fish.id].name+' swims free. '+(first?'Life-size replica in stores · Rooms / Decor. ':'')+'+'+xp+' skill','treasure',p.id)
+  }else world.msg((kept(fish.id)?'Released':'She goes down slowly, without looking back')+' · +'+xp+' skill'+(old!==rank(book.xp)?' · '+ranks[rank(book.xp)].name+' unlocked':''),'plop',p.id)
  }else return
  book.catch=null
 }
@@ -163,8 +175,20 @@ function workBait(world,p,line){
  if(f.worked)line.first=Math.min(line.first,time+.68)
  else line.first+=.72
 }
-function approach(f,line,p){
- const fish=line.fish=specimen(f,f.lure,f.accurate,line.rng,f.worked,p.keeps?.includes('scute')?.12:0)
+// A precise cast followed by a deliberate lift finds the animal in its
+// own water. A second angler in the same hole sees ordinary fish.
+function named(world,p,f){
+ if(!f.worked||!f.accurate||p.preview)return
+ const id=haunt(f,f.lure)
+ if(!id||world.w.time-(p.angling.great?.[id]??-Infinity)<2400)return
+ for(const l of world.lines.values())if(l.fish?.great&&l.fish.id===id)return
+ for(const o of world.active.values())if(o.angling?.catch?.great&&o.angling.catch.id===id)return
+ const {cm}=greatFish[id],s=species[id]
+ return {id,cm,g:Math.round(s.body*cm**3/100),points:Math.round(1000*(cm/s.max)**3),trophy:true,great:true}
+}
+function approach(world,f,line,p){
+ const fish=line.fish=named(world,p,f)||specimen(f,f.lure,f.accurate,line.rng,f.worked,p.keeps?.includes('scute')?.12:0)
+ if(fish.great&&fish.id==='whitefish')line.strike-=.27
  const affinity=species[fish.id].bait[f.lure]
  line.bite=line.first+1.18+line.rng()*1.28+.76*(1-affinity)
  if(fish.trophy)line.strike-=.18
@@ -180,7 +204,7 @@ function hook(world,p,line){
  line.change=now+.73
  line.slack=0
  Object.assign(f,{phase:'fight',at:now,id:line.fish.id,cm:line.fish.cm,precise,run:0,side:line.seed<3?-1:1,
-  tension:.42,energy:precise?.91:1,reeling:true,lean:0,range:f.distance})
+  ...line.fish.great?{great:true}:{},tension:.42,energy:precise?.91:1,reeling:true,lean:0,range:f.distance})
 }
 export function anglingAction(world,p,a){
  if(!p.angling)return
@@ -223,11 +247,17 @@ function play(world,p,line,now){
   f.run=run?1:0
   f.side=run?(line.rng()<.7?-f.side:f.side):f.side
   line.change=now+(run?(.93+line.rng()*.7)*(style==='run'?1.32:style==='dart'?.77:1):1.1+line.rng()*1.35)
+  if(f.great){
+   const pattern=greatFish[f.id].run
+   line.changes??=0
+   line.change=now+pattern[line.changes++%pattern.length]
+  }
   f.turn=now
  }
  const counter=f.lean===-f.side,against=f.lean===f.side
  const pull=(.44+.56*f.energy)*line.force/drag
- const surge=f.run?pull*(counter?.49:against?1.27:1):0
+ const hard=f.great&&(f.id==='burbot'&&f.energy>.65||f.id==='walleye'&&f.energy<.4)
+ const surge=f.run?pull*(hard?1.21:1)*(counter?.49:against?1.27:1):0
  const lift=f.reeling?.317+.09*pull:-.294
  const pulse=Math.sin(age*(style==='dart'?6.6:3.3)+line.seed)*.056
  const drift=lift+surge*.335+pulse-(counter?.044:0)
@@ -291,7 +321,7 @@ export function tickAngling(world){
   }else if(line.fish&&now>line.bite+line.strike)lose(world,p,'miss')
   else if(line.fish&&now>=line.bite)Object.assign(f,{phase:'bite',at:line.bite,until:line.bite+line.strike})
   else if(now>=line.first){
-   if(!line.fish)approach(f,line,p)
+   if(!line.fish)approach(world,f,line,p)
    Object.assign(f,{phase:'nibble',at:line.first})
   }
   else if(now>=line.splash)Object.assign(f,{phase:'wait',at:line.splash})

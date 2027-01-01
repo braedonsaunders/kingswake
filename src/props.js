@@ -1,5 +1,5 @@
 import {snowOn} from './seasonView.js'
-import {seated} from './seats.js'
+import {seated} from './seatBook.js'
 import * as T from 'three/webgpu'
 import library from './library.js'
 import {transcoder,sheaf,queueUpload} from './surfaces.js'

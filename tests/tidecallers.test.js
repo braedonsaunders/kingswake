@@ -7,6 +7,7 @@ import {casting,learned} from '../shared/spells.js'
 import {rankOf} from '../shared/orders.js'
 import {willingPace} from '../shared/stitches.js'
 import {tickJobs} from '../server/jobs.js'
+import {stow,draw} from '../shared/gear.js'
 
 function lesson(){
  const lake=new World(),p=lake.add('a','Anna'),{w}=lake
@@ -26,7 +27,7 @@ function lesson(){
   stand(q);job(op,id,choice)
  }
  function cast(key,site,x,z,h){
-  const q=p.travel,at=toWorld(siteById.get(site),x,z)
+  const q=p.travel,at=site?toWorld(siteById.get(site),x,z):{x,z}
   q.yaw=Math.atan2(at.x-q.x,q.z-at.z)
   q.pitch=Math.atan2(h-q.y-1.52,Math.hypot(at.x-q.x,at.z-q.z))
   lake.action(p,{type:'magic',choose:key,focus:'hand'})
@@ -36,7 +37,7 @@ function lesson(){
   tick(55)
  }
  function sew(stitch,item=''){lake.action(p,{type:'magic',stitch,item})}
- return {lake,w,p,tick,here,next,state,cast,sew}
+ return {lake,w,p,tick,here,next,state,cast,sew,stand}
 }
 const pool='still-pool',reef='reef-salvagers',keel='stop-barge-keel',lens='stop-lighthouse-lens'
 test('The kettle needs a real light and gives one invitation',()=>{
@@ -92,7 +93,7 @@ test('From the scow to the wash steps, three answers, two stitches and an open h
  next(wick,'accept')
  here(lens,0,2);tick(2)
  assert.equal(state(wick).index,0)
- p.tales.push('shoal-trimmed');tick(2)
+ lake.action(p,{type:'site',site:lens,mark:'do.trim-beacon'});tick(2)
  assert.equal(state(wick).index,1)
  cast('borrow',lens,0,0,.93)
  assert.equal(state(wick).index,2)
@@ -155,8 +156,7 @@ test('Anyone can grow stronger. Relief needs an offer and either hand can end it
  assert.ok(!p.relief&&!b.relief)
 })
 
-test('Leaving the bench preserves a cloak’s tier, condition and stitch through the rack',async()=>{
- const {stow,draw}=await import('../shared/gear.js')
+test('Leaving the bench preserves a cloak’s tier, condition and stitch through the rack',()=>{
  const {p,here,sew}=lesson(),rack={}
  p.gear.cloak=11
  ;(p.condition??={}).cloak=63
@@ -216,4 +216,168 @@ test('Cold Side spends its charge on the first cut and leaves a companion’s fu
  st.litBy.seam=p.id
  cut()
  assert.equal(st.fuses.seam,undefined)
+})
+
+function secondAct(){
+ const h=lesson(),{p}=h
+ p.jobs.orders.tidecallers.standing=7
+ Object.assign(p.jobs.done,{'tide.crossing':1,'tide.stop':{e:'class'},'tide.wick':{e:'mark'}})
+ return h
+}
+
+test('The wet page, the shoe under the slip and the voices at the stone',()=>{
+ const {lake,w,p,cast,here,state,next,tick}=secondAct()
+ const press='tide.press',shoe='tide.shoe',stone='tide.here'
+ const camp='herbarium-camp',rock='the-warm-rock',grove='listening-stone'
+ next(press,'accept')
+ assert.equal(learned(p,'ember'),false)
+ next(press)
+ assert.equal(state(press).index,0)
+ here(camp,4,3.6)
+ const y=siteById.get(camp).y
+ cast('ember',camp,1,2,y-.2)
+ assert.equal(state(press).index,0)
+ cast('ember',camp,4,0,y+1)
+ assert.equal(state(press).index,1)
+ next(press);next(press,'step',1)
+ assert.equal(rankOf(p,'tidecallers'),3)
+ assert.equal(p.jobs.done[press].e,'shelf')
+ next(shoe,'accept')
+ here(rock,3,5)
+ cast('ember',rock,3.2,7.8,siteById.get(rock).y+.29)
+ assert.equal(state(shoe).index,1)
+ here(rock,0,-26)
+ cast('frost',rock,3,-29,0)
+ assert.equal(state(shoe).index,2)
+ p.will=100;cast('hold',rock,3,-29,0)
+ assert.ok(w.province.fields.some(f=>f.laced&&f.until>w.time+17))
+ assert.equal(state(shoe).index,3)
+ here(rock,3,-38)
+ tickJobs(lake);assert.equal(state(shoe).index,3)
+ Object.assign(p.travel,{swim:true,depth:1.1});tickJobs(lake)
+ assert.equal(state(shoe).index,4)
+ next(shoe)
+ next(stone,'accept')
+ here(grove,2,5)
+ cast('hush',grove,2,3,siteById.get(grove).y+.56)
+ assert.ok(p.hushed?.inside)
+ p.hushed.until=w.time
+ here(grove,2,7);tick(2)
+ assert.equal(state(stone).index,1)
+ here(grove,2,5)
+ cast('hush',grove,2,3,siteById.get(grove).y+.56)
+ here(grove,2,7);tick(2)
+ assert.ok(!p.hushed)
+ assert.equal(state(stone).index,2)
+ next(stone);assert.ok(learned(p,'hush'))
+})
+
+test('The old nail, the note, the women and the cut reed',()=>{
+ const {lake,p,cast,here,state,next,tick,stand,sew}=secondAct()
+ const nail='tide.nail',yards='tide.yards',walkers='tide.walkers',reed='tide.reed'
+ const pipes='stop-stump-organ'
+ p.jobs.orders.tidecallers.standing=10
+ Object.assign(p.jobs.done,{'tide.here':1,'tide.press':1,'tide.shoe':1})
+ next(nail,'accept')
+ const at=(x,z)=>{stand({x,z});p.will=100}
+ Object.assign(lake.w.province.taken??={},{'den:quarrywarden/0':9999,'den:pineweaver/0':9999})
+ at(-20508,-7411)
+ const y=lake.atlas.height(-20511,-7411)+.76
+ cast('ember',null,-20511,-7411,y)
+ assert.equal(state(nail).index,1)
+ ;(p.gifts??={}).stoneskin=1;tickJobs(lake)
+ assert.equal(state(nail).index,2)
+ cast('pin',null,-20511,-7411,y)
+ assert.ok(p.earthPin);assert.equal(state(nail).index,3)
+ cast('bolt',null,-20511,-7411,y)
+ assert.equal(state(nail).index,4)
+ next(nail,'step',0);assert.equal(p.jobs.done[nail].e,'hand')
+ next(yards,'accept')
+ here(pipes,2,13);tick(2)
+ assert.equal(state(yards).index,0)
+ for(const mark of siteById.get(pipes).marks.filter(m=>m.doing?.order)){
+  here(pipes,mark.doing.x,mark.doing.z)
+  lake.action(p,{type:'site',site:pipes,mark:mark.id})
+  tick(5)
+ }
+ assert.ok(p.tales.includes('stump-chord'))
+ here(pipes,2,13)
+ cast('hush',pipes,4.45,12.6,siteById.get(pipes).y+1)
+ assert.equal(state(yards).index,2)
+ here(pipes,2,59);tick(2)
+ assert.match(state(yards).step.text,/front/)
+ next(yards);next(yards,'step',1)
+ assert.equal(p.jobs.done[yards].e,'pupil')
+ here(pool,0,3);p.gear.quiltJack=1;p.worn.body='quiltJack';p.will=100
+ sew('watch','quiltJack');sew('brace','quiltJack')
+ assert.ok(p.braced);assert.equal(p.will,46)
+ const rack={}
+ assert.equal(stow(p,rack,'quiltJack'),'')
+ assert.equal(p.braced,undefined)
+ assert.equal(draw(p,rack,'quiltJack'),'')
+ assert.equal(p.stitches.quiltJack,'watch')
+ next(walkers,'accept');assert.match(state(walkers).step.text,/Eleven/)
+ next(walkers)
+ at(1484,5616)
+ const bank=lake.atlas.height(1480,5616)
+ cast('fire',null,1480,5616,bank)
+ assert.equal(state(walkers).index,2)
+ cast('breakwater',null,1480,5616,bank)
+ assert.equal(state(walkers).index,3)
+ p.gifts.rootsnare=1;tickJobs(lake)
+ next(walkers,'step',0);assert.equal(p.jobs.done[walkers].e,'stay')
+ next(reed,'accept');here(pool,9,-5);p.will=100
+ const height=siteById.get(pool).y+1.34
+ cast('pin',pool,8,-7.7,height)
+ assert.equal(state(reed).index,1)
+ cast('run',pool,10,-7.7,height)
+ assert.equal(state(reed).index,2)
+ next(reed);next(reed);next(reed)
+ assert.equal(p.jobs.orders.tidecallers.standing,14)
+ for(const k of ['hold','pin','run','hush','breakwater','ember'])assert.ok(learned(p,k),k)
+})
+
+test('Breakwater takes one crossing shaft and a live thread only catches a hostile walker once',async()=>{
+ const {sheltered,crossWire}=await import('../server/tideWork.js')
+ const {lake}=secondAct(),game=lake.marches,t=game.w.time
+ const lip={x:0,y:0,z:0,yaw:0,spell:'breakwater',until:t+6}
+ const line={x:2,y:1,z:0,spell:'run',pin:{x:-2,y:1,z:0},until:t+8}
+ game.w.fields=[lip,line]
+ const a={x:0,y:1.2,z:-1},b={...a,z:1}
+ assert.equal(sheltered(game,{...a,x:3},{...b,x:3}),false)
+ assert.equal(sheltered(game,{...a,y:3},{...b,y:3}),false)
+ assert.ok(sheltered(game,a,b));assert.equal(sheltered(game,a,b),false)
+ const e={x:0,y:0,z:.37,hp:100}
+ crossWire(game,e);assert.equal(e.slow,undefined)
+ e.wild=true;crossWire(game,e);assert.equal(e.slow,t+4)
+ delete e.slow;crossWire(game,e);assert.equal(e.slow,undefined)
+})
+
+test('Short Watch leaves the wound and spends just one brace on a glancing blow',async()=>{
+ const {interrupt}=await import('../server/reactions.js')
+ const {lake,p,w}=secondAct(),game=lake.marches
+ const q={id:p.id},blow={hard:true}
+ p.worn.body='quiltJack';p.braced={key:'quiltJack',until:w.time+8}
+ assert.equal(interrupt(game,q,blow),true)
+ assert.equal(p.braced,undefined)
+ assert.equal(q.wound,blow);assert.equal(q.stagger,undefined)
+ interrupt(game,q,blow);assert.ok(q.stagger>w.time)
+ p.braced={key:'quiltJack',until:w.time+8};q.stagger=0
+ interrupt(game,q,{hard:true,grave:true});assert.ok(q.stagger>w.time)
+})
+
+test('A banked ember warms another traveller and leaves their property unburned',async()=>{
+ const {warmAt}=await import('../shared/conditions.js')
+ const {lake,p,w,cast,here}=secondAct(),o=lake.add('b','Briar')
+ p.jobs.done['tide.press']=1
+ here('the-warm-rock',3,5)
+ o.travel={...p.travel};o.district=null
+ const before=w.province.builds.length
+ cast('ember','the-warm-rock',3.2,7.8,siteById.get('the-warm-rock').y+.29)
+ const f=w.province.fields.find(f=>f.spell==='ember')
+ assert.ok(f)
+ o.travel={x:f.x,y:f.y,z:f.z}
+ assert.ok(warmAt(w,o,lake.atlas))
+ assert.equal(w.province.builds.length,before)
+ assert.ok(!w.province.fields.some(o=>o.k==='firepot'))
 })

@@ -195,7 +195,6 @@ function placeOf(kind){
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
 const crowdClock=uniform(0),previousClock=uniform(0)
 const book={get bones(){return ledger()},laneWidth:LANE,now:crowdClock,last:previousClock}
-for(const name of rack)grips['hat_'+name]={on:HEAD,fit:setOf(name)}
 // The few tools the library has no model of.
 const basketCloth=new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})
 const iron=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78})
@@ -306,6 +305,8 @@ export function sayAt(at,v,r=1.5){
  return !!best
 }
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:10,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
+ // The figure and prop libraries can also be loaded from a single guard.
+ for(const name of rack)grips['hat_'+name]??={on:HEAD,fit:setOf(name)}
  const coats=()=>[coatOf('hollowking'),coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,piece,basketCloth,iron,timberSkin,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)

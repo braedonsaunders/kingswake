@@ -4,10 +4,28 @@ import {texture,uniform,vec2,vec4,smoothstep} from 'three/tsl'
 // the ground about one's feet, two texels to the metre: how much of it is road,
 // and distance from the middle, with the sign marking the road surface. The upper half is everything out to a kilometre.
 import * as T from 'three'
-import {spans,roadLines} from '../shared/roads.js'
+import {shores} from '../shared/harbors.js'
+import {roadAt as nearest,spans,roadLines} from '../shared/roads.js'
 import {trodden} from '../shared/sites.js'
 const {abs,min,max,floor,sqrt}=Math
 const NEAR=256,FAR=2560
+// The carts turn just beyond the east cottages at Stone Keel. Follow
+// the existing road for thirty metres each way from that bend. The
+// wheel tracks and the grass between them must use the same survey.
+const bendX=shores.lamp.landX-48,bendZ=shores.lamp.landZ+55
+export function* cartBend(x,z,reach){
+ if(abs(x-bendX)>reach+34||abs(z-bendZ)>reach+34)return
+ const lane=nearest(bendX,bendZ,2)
+ if(!lane)return
+ for(const s of spans(bendX,bendZ,34)){
+  if(s.road!==lane.road||s.bridge)continue
+  const start=max(0,lane.at-30-s.at),end=min(s.long,lane.at+30-s.at)
+  if(end<=start)continue
+  const c=s.dx/s.long,t=s.dz/s.long
+  yield {x:s.u+c*start,z:s.v+t*start,c,t,length:end-start,r:s.r}
+ }
+}
+
 export function roadMap(){
  const n=512,buf=new Uint8Array(n*n*8),words=new Uint32Array(buf.buffer)
  const blank=new Uint32Array(new Uint8Array([0,127,0,0]).buffer)[0],map=new T.DataTexture(buf,n,n*2,T.RGBAFormat)
@@ -51,10 +69,14 @@ export function roadMap(){
    // The first landing outside the city stair is still stone. Let the
    // split flags thin into dirt before the footpath reaches its fork.
    const line=roadLines[s.road]
-   if(s.i===0&&line[0]==='crown'&&line[1]==='gate'){
+   if(s.i===0&&line[1]==='gate'){
     const t=min(1,6/s.long)
     stroke(0,NEAR,x,z,s.u,s.v,s.dx*t,s.dz*t,1.77,1.44,2)
    }
+  }
+  // Narrow the worn bed to the two wheelways through the turn.
+  for(const q of cartBend(x,z,NEAR/2)){
+   stroke(0,NEAR,x,z,q.x,q.z,q.c*q.length,q.t*q.length,q.r,1.52,-2)
   }
   // Only long village streets carry a wheel track. The same soft
   // shoulder follows all the short walks to the steps and gates.

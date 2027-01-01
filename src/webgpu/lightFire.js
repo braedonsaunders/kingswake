@@ -1,3 +1,4 @@
+import {stillAir} from './stillAir.js'
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,float,vec2,vec3,vec4,mix,smoothstep,max,min,step,uniform,texture,attribute,varyingProperty,
  positionWorld,modelViewMatrix,modelWorldMatrix,modelWorldMatrixInverse,cameraPosition,cameraViewMatrix,cameraWorldMatrix,
@@ -37,7 +38,7 @@ function seenFrom(p){
 const breeze=uniform(new T.Vector4(1,0,1,0)).onRenderUpdate((frame,node)=>{
  const wind=sight?.airflow?.value
  if(!wind)return node.value
- return node.value.set(wind.x,wind.y,wind.z,sight.visibility.value+.012*(sight.inside?.value||0))
+ return node.value.set(stillAir.value?0:wind.x,stillAir.value?0:wind.y,wind.z,sight.visibility.value+.012*(sight.inside?.value||0))
 })
 const times=uniform(new T.Vector2()).onFrameUpdate((frame,node)=>{
  const t=lightData[15],v=node.value

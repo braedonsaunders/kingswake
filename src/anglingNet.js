@@ -68,13 +68,14 @@ export function makeNet(){
   const aspect=innerWidth/innerHeight
   if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
   const fish=m.bookData.catch
-  if(!school.has(fish.id)){
-   const model=swimmingFish(fish.id)
-   school.set(fish.id,model);basketRig.add(model)
+  const key=fish.great?'great-'+fish.id:fish.id
+  if(!school.has(key)){
+   const model=swimmingFish(fish.id,fish.great)
+   school.set(key,model);basketRig.add(model)
   }
-  for(const [k,o] of school)o.visible=k===fish.id
+  for(const [k,o] of school)o.visible=k===key
   const t=m.lift,u=1-(1-clamp(t/.73))**3
-  const model=school.get(fish.id)
+  const model=school.get(key)
   // A landing net comes in under the belly. The fish slips into the bag,
   // bucks twice, then slows as water drains through the mesh.
   const beat=sin(t*15.3)*Math.exp(-t*.93)

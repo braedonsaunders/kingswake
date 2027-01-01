@@ -1,3 +1,4 @@
+import {balance} from './lowWater.js'
 import {pool,crossed} from '../../shared/stillPool.js'
 import {kettle,lastRib,landingCuts} from './lessonThings.js'
 import {washhouse} from './stillPool.js'
@@ -85,12 +86,23 @@ export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
  if(s.id==='second-bell')watchKit(kit)
+ if(s.id==='low-water')balance(kit)
  if(s.id===pool)yield* washhouse(kit)
  if(s.id==='reef-salvagers'){
   const fingers=kettle(kit)
   kit.turn=({g})=>fingers(g.p)
  }
  if(s.id==='stop-barge-keel')lastRib(kit)
+ if(s.id==='listening-stone'){
+  const y=ground(2,3)
+  kit.b.round('granite',0x77736d,2,y+.05,3,.51,.42,.51,11)
+  kit.b.put('bowl',2,y+.42,3,0,1.6)
+ }
+ if(s.id==='the-warm-rock'){
+  const y=ground(3,-38)
+  kit.b.tube('brass',0xb37949,Array.from({length:16},(_,i)=>[3+.31*Math.cos(i),ground(3,-23-i)+.065,-23-i]),.042)
+  kit.b.round('brass',0xb78953,3,y+.12,-38,.28,.14,.51,12)
+ }
  if(s.id==='stop-lighthouse-lens')landingCuts(kit)
  if(s.id===FERRY_ID)launch(kit)
  for(const mark of s.marks)if(mark.find?.model)drawFind(kit,mark)

@@ -158,6 +158,7 @@ def bind(p):
  bone('neck','chest',(0,1.43,1.935),neck-head)
  bone('head','neck',(0,1.689,3.052),head-jaw)
  bone('jaw','head',(0,1.649,3.39),jaw)
+ for b in [-1,1]:bone('bow'+str(b),'hips',(1.18*b,2.24,0),0*x)
  for i in range(5):
   end=fade(z,-2.77-i*.554,-3.323-i*.554)*tail if i<4 else 0*x
   bone('tail'+str(i),'tail'+str(i-1) if i else 'hips',(0,[.82,.559,.332,.224,.168][i],-2.513-.552*i),tail-end)
@@ -184,7 +185,7 @@ def wreck(t,b):
   if b==1:return np.array([.83+.93*x+.34*y-.16*z,2.583-.34*x+.93*y+.233*z,z-.34])
   return np.array([-1.43+.633*x-.775*y+.127*z,2.07+.775*x+.633*y+.088*z,-z+.06])
  def beam(c,path,r,k=5):
-  t.pipe('hips',c,path,[r]*len(path),max(3,k-level))
+  t.pipe('bow'+str(b),c,path,[r]*len(path),max(3,k-level))
  for side in [-1,1]:
   for j in range(3,15,1+level):
    u=j/15
@@ -212,7 +213,7 @@ def wreck(t,b):
     if u<.72:
      a[2]+=.124*sin(j*57.4)*b;d[2]+=.124*sin((j+1)*57.4)*b
     p=[a,at(side,u+.05,v),at(side,u+.05,v+1/6),d]
-    for k in [1,-1]:t.mesh('hips',11 if i>=4 else 10,p,[[0,1,2][::k],[2,3,0][::k]])
+    for k in [1,-1]:t.mesh('bow'+str(b),11 if i>=4 else 10,p,[[0,1,2][::k],[2,3,0][::k]])
   beam(0,[at(side,.75,v) for v in np.linspace(0,1,9)],.028)
   if level==0:
    for v in np.linspace(.34,.94,11):
@@ -255,8 +256,6 @@ def dress(sheets,level):
    path=[centre+out*(.115*sin(a))+.161*right*cos(a)+up*((.064 if j<0 else .052)*j*sin(a)+b*.032*cos(a)) for a in np.linspace(.04,3.1,12-level*4)]
    t.pipe('head',8,path,[.028]*(12-level*4))
    t.pipe('head',0,[centre+k*j*right+out*(.14-.22*k) for k in [.01,.045,.073]],[.01,.007,.002],4)
-  # Twin barbels below the cutting edge.
-  t.pipe('jaw',7,[(b*.203,1.311,3.976),(b*.213,1.179,4.037),(b*.179,1.033,4.073),(b*.166,.981,4.128)],[.068,.057,.027,.003],8-2*level)
   for f,z in [('f',2.352),('b',-1.566)]:
    for j in range(-2,3):
     x=b*(2.129+.185*j);v=z-.055*j*j
@@ -302,9 +301,9 @@ def dress(sheets,level):
   # Threads of painter caught over the gunwale. Short lengths of reed
   # and torn fibres are tangled in the bindings.
   path=[(1.13,2.241,-.63),(1.587,2.782,-.238),(1.606,3.032,.054),(1.491,3.089,.146),(1.52,2.971,.247),(1.795,2.204,.427),(2.093,1.668,.626),(2.173,1.131,.739),(2.13,.89,.733)]
-  t.pipe('hips',10,path,[.041]*len(path),6)
+  t.pipe('bow1',10,path,[.041]*len(path),6)
   for i in range(4):
-   t.pipe('hips',9,[path[-1],(2.138+.014*i,.844,.757),(2.124+.04*i,.731+.027*i,.797)],[.014,.009,.001],4)
+   t.pipe('bow1',9,[path[-1],(2.138+.014*i,.844,.757),(2.124+.04*i,.731+.027*i,.797)],[.014,.009,.001],4)
   for i in range([64,21][level]):
    a=i*2.4;r=t.rng.uniform(.52,.978)
    x=2.04*sin(a)*r;z=2.66*cos(a)*r-.19;y=1.345+1.241*(1-r*r)**.5

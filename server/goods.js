@@ -88,7 +88,7 @@ export function fillBalances(people,v){
 }
 export const good=k=>typeof k==='string'&&Object.hasOwn(cargoNames,k)
 const valid=b=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.entries(b).every(([k,n])=>(good(k)||k==='gold')&&Number.isSafeInteger(n)&&n>=0)
-export const hold=s=>({goods:s.goods,limit:holdLimit(s)-racked(s).length})
+export const hold=s=>({goods:s.goods,limit:holdLimit(s)-racked(s).length-(s.pocket?.n||0)})
 const waiting=p=>({goods:p.held,limit:Infinity})
 export function store(w,h){
  const d=w.province.hearths[h.id]
