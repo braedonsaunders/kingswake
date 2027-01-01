@@ -1,3 +1,4 @@
+import {magicView} from './magic.js'
 import {prepareTeams} from './workingBeasts.js'
 import {finishHits} from './humanImpact.js'
 import {roomForEyes} from './bodySpace.js'
@@ -301,7 +302,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const adapt=frameScale(quality,g.view)
  const compose=ready?.compose||optics(renderer,camera,sea.uniforms,quality)
- const lamps=g.lamps=makeLampfield(g)
+ const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g,chart)
  let anglingLoad
  const models=new Map(),crew=new Map()
  // Going over the rail changes the camera, not the ship. Take ownership
@@ -733,7 +734,8 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('loot',()=>g.drawLoot?.())
-  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  g.safe('magic',()=>magic(camera))
+  g.safe('self',()=>self.update(g.conjuring?null:helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
@@ -775,7 +777,7 @@ export async function province(renderer,chart,g,api,ready){
   finishHits(scene,g.w.time)
   compose.lens=g.parley?.lens
   const warm=renderer.late?.all&&g.mode==='nav'&&!helm.ashore
-  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
+  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||g.conjuring||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
   if(landing){
    yield
    yield* landingDraws(renderer,draw,camera)

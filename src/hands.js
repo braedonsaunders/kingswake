@@ -491,7 +491,7 @@ export function makeHands() {
     const breath = sin(time*1.87);
     const {p={},feedback={}}=game;
     if(!isGun(equipped)){guns.hide();pool.color.setHex(0xff9c3f);}
-    pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04:0;
+    pool.distance=1;pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04:0;
     const yaw=p.yaw||0,view=p.pitch||0;
     const damp=THREE.MathUtils.damp;
     const clamp=THREE.MathUtils.clamp;
@@ -642,6 +642,17 @@ export function makeHands() {
         glove.position.set(sign*(side-.23*run+.06*sway)-yawLag,
           -2.49+bob+.29*pump+.16*run-drop,-5.82-.39*pump);
         glove.rotation.set(.3+.08*pump-.2*lower,sign*(.42+.07*pump),sign*(.7-.15*pump),'YXZ');
+      }
+      if(game.conjuring){
+        const {k,push,colour}=game.conjuring;
+        pool.color.setHex(colour);pool.intensity=k*1.7;pool.distance=5;
+        pool.position.set(1,-.3,-6.4);
+        for(const sign of [-1,1]){
+          const glove=sign===1?grip:other;
+          const lift=k*(sign===1?1:.83);
+          glove.position.lerp(pivot.set(sign*(2.14-push*.84),-1.48+.46*push+.08*breath,-6.2-push*1.27),lift);
+          glove.rotation.set(.31+.76*lift-.94*push,sign*(.54-.33*lift),sign*(.6+.79*lift),'YXZ');
+        }
       }
       heel('open').applyQuaternion(other.quaternion).add(other.position);
       reach(support,pivot,-side-1.31,-3.6-drop,-2.89);
