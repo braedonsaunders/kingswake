@@ -23,7 +23,8 @@ import {hall} from './portsHalls.js'
 import {footing} from './portsPaving.js'
 import {deck,prop,hoist} from './portsQuay.js'
 import {centrepiece,engrave} from './portsSquare.js'
-import {attend,stallsOpen} from '../shared/attend.js'
+import {prepareRounds} from '../shared/rounds.js'
+import {attend,prepareAttendance,stallsOpen} from '../shared/attend.js'
 import {atmosphere,gulls} from './portsAir.js'
 import {moor,boatMaterials} from './portsFleet.js'
 import {charter,millSails,innSign} from './portsCivic.js'
@@ -315,6 +316,7 @@ function disposeWharf(site){
  site.well?.dispose();site.well=null
  for(const p of site.people){p.dispose();p.group.removeFromParent()}
  site.people.length=0
+ site.streetJob=null
  site.bustle?.dispose();site.bustle=null
  for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
  site.fleet?.dispose()
@@ -468,6 +470,16 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   s.fleet.update(0,eye)
   yield
  }
+ // At full sail the inn, walkers and named residents used to plan
+ // their first journeys in the same frame at the edge of the street.
+ // Fill their existing route caches without moving anyone or running
+ // any of the interactions that belong to an actual visit.
+ function* prepareStreet(site,g){
+  yield* prepareAttendance(site.d,g.w.time,g.w.province?.justice)
+  for(const person of site.people)if(person.route){person.route(g.w);yield}
+  site.bustle=makeBustle(site,throng)
+  yield* site.bustle.prepare(g)
+ }
  // During the first draw, a nearby actor can still be an empty triangle.
  // Wait for a colour submission in view and a sewn body behind the player.
  const centre=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
@@ -617,6 +629,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const street=port.kind==='capital'?435:165,count=d.npc.length+d.paths.length+site.vendors.length
    // On a fast approach the stallholders and walkers need the same
    // head start as the three people on the quay. Still build one at a time.
+   if(helm?.bowAhead&&target<street+200&&distance>=street)prepareRounds(d)
    const expected=helm?.bowAhead?count:d.npc.length
    if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&people.length<expected&&(helm?.bowAhead||wards[0].done&&performance.now()-start<budget)){
     const next=actor(site,people.length,palette)
@@ -625,8 +638,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    }else if(helm?.bowAhead&&target<street+75&&distance>=street){
     const waiting=people.find(o=>!o.clothed)
     if(waiting)waiting.clothed=waiting.fitAhead()
+    if(g.w&&distance<street+200&&(!site.bustle||site.streetJob)&&performance.now()-start<budget){
+     site.streetJob??=prepareStreet(site,g)
+     if(site.streetJob.next().done)site.streetJob=null
+    }
    }
    if(distance<street){
+    site.streetJob=null
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}
@@ -762,5 +780,5 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    for(const w of site.wards)w.stones?.pick(visit)
   }
  }
- return Object.assign(update,{prepare,landing,arrived,near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+ return Object.assign(update,{palette,prepare,landing,arrived,near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }
