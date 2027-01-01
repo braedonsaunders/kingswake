@@ -172,6 +172,8 @@ def build(name,e,rigid):
  for sheet,im in zip(sheets,(c,b,o)):sheet[:px]=np.asarray(im)
  sheets[1][px:]=(128,128,255);whole=[dict(colour=c,normal=b,orm=o)];near=KD(P);verts=[];idx=[];lods=[];count=0;lo,hi=(P*F).min(0),(P*F).max(0)
  # All levels decode against the same bounds, including the tallest sprig.
+ if name=='cinderback':
+  e['dress']=lambda sheets,level:great.hackles(P,N,w,names,sheets,level)
  trims={}
  if 'dress' in e:
   for level in range(3):
@@ -212,7 +214,7 @@ def build(name,e,rigid):
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
-BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=283,fit=True,hump=True,tall=3.2,paint=great.cinder,tris=23100,px=2048,rough=176)
+BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=219,fit=True,hump=True,tall=3.2,paint=great.cinder,tris=23100,px=2048,rough=176)
 lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
 livestock=['cow','goat','pig','marshdrake','sedgemaw',*lake]

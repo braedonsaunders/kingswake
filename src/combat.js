@@ -320,10 +320,16 @@ function effects(scene,game) {
       const {x,y,z,speed}=cinder.at,heat=cinder.heat||0
       cinder.ash=game.clock+.106
       const dx=rnd()*1.65,dz=rnd()*1.7
-      if(heat>.12){
+      if(cinder.cooled){
+        puff(SMOKE,x+dx,y+3.18,z+dz,[.5,1.8,.3],[.87,.88,.84],.73,1.62,{alpha:.54,grow:1.69,drag:.65})
+      }else if(heat>.12){
         puff(SMOKE,x+dx,y+3.28,z+dz,[.43,1.18,.11],[.22,.19,.17],.58,2.37,{alpha:.24,grow:1.8,drag:.47})
-        puff(GLOW,x+dx,y+3.38,z+dz,[0,.2,0],[1.5,.31,.04],.55,.34,{alpha:.18*heat})
+        for(const s of [-1,1]){
+          const a=cinder.yaw
+          puff(GLOW,x+s*Math.cos(a)*1.04,y+2.38+dx*.61,z+s*Math.sin(a)*1.04,[0,.18,0],[1.55,.32,.053],.93,.28,{alpha:.31*heat})
+        }
       }
+      puff(SMOKE,x+dx*5,y+3.04,z+dz*5,[.36,-1,.11],[.56,.54,.49],.052,2.9,{alpha:.79,grow:-.41,drag:.23})
       if(speed>.2)for(let j=0;j<3;j++)puff(SMOKE,x+dx+rnd(),y+1.4+rnd(),z+dz,[rnd(),-.93,rnd()],[.55,.53,.48],.054,1.68,{alpha:.87,grow:-.38,drag:.34})
     }
     for(const [id,a] of arrows){

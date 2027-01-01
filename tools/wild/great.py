@@ -12,6 +12,7 @@ def fit(p,n,e):
  # Turn a head caught looking our way back onto the line of the spine.
  x,y,z=p.T
  if e.get('hump'):
+  y-=.061*fade(x,-.11,-.18)*fade(y,.91,.975)*fade(abs(z-.477),.046,.003)
   neck=np.exp(-((z-.16)/.26)**2)
   y+=.122*neck*fade(y,.66,.956)
   x*=1+.17*neck+.07*fade(y,.72,.54)
@@ -276,15 +277,41 @@ def cinder(p,n,c):
  ash=fade(y,.52,1.04)*(.33+.13*grain)*fade(z,.43,.23)
  c=mix(c,c.mean(1)[:,None]*[1.13,.91,.79]+[42,37,31],ash)
  c=mix(c,c.mean(1)[:,None]*[1.22,.91,.7],.55+0*x)
- for h,k,slope,length in ((.61,.237,1.66,.22),(.59,.18,1.81,.14),(.69,-.38,-1.24,.24),(.63,-.39,1.53,.20),(.855,.51,-1.43,.112),(.83,.54,-1.55,.086),(.47,.31,-.84,.13)):
+ for h,k,slope,length in ((.61,.237,1.66,.22),(.59,.18,1.81,.14),(.69,-.38,-1.24,.24),(.63,-.39,1.53,.20),(.855,.51,-1.43,.112),(.83,.54,-1.55,.086),(.47,.31,-.84,.13),(.75,.665,-.7,.075),(.65,.273,-1.3,.16)):
   d=np.abs(y-h-(z-k)*slope+.002*grain+.013*np.sin(21*z))/np.hypot(1,slope)
-  ends=fade(np.hypot(y-h,z-k),length,length*.51)*fade(abs(x),.043,.105)
+  ends=fade(np.hypot(y-h,z-k),length,length*.51)*fade(abs(x),.016 if k>.62 else .043,.056 if k>.62 else .105)
   c=mix(c,np.array([36,19,15]),fade(d,.021,.01)*ends)
   c=mix(c,np.array([190,144,120]),fade(d,.012,.004)*ends)
   c=mix(c,np.array([89,49,39]),fade(d,.004,.001)*ends)
  # Long brindled hackles run downhill towards the rump.
  hairs=np.sin(z*1275-420*y+314*x+6*np.sin(53*x+32*y+56*z))+np.cos(z*1453-419*y+283*x+4*np.cos(93*x+21*y+47*z))
  c=mix(c,np.array([26,19,18]),fade(z,.675,.718)*fade(y,.683,.756))
- socket=np.hypot((abs(x)-.098)*.79-(z-.604)*.61,y-.835)
+ socket=np.hypot((abs(x-.022)-.093)*.79-(z-.611)*.61,y-.835)
  c=mix(c,np.array([17,10,7]),fade(socket,.055,.016)*fade(z,.55,.59))
- return c*(1+grain[:,None]*.12+hairs[:,None]*.16)
+ wind=np.sin(83*z+15*np.sin(6*y)+11*np.sin(8*x))+np.sin(43*x+20*z)
+ tufts=np.sin(z*533-210*y+100*x+9*wind)
+ return c*(1+grain[:,None]*.042+hairs[:,None]*.044+tufts[:,None]*.114+wind[:,None]*.066)
+
+def hackles(p,n,w,names,sheets,level):
+ # Tufts follow the skin, including the brisket and the undersides of
+ # the joints. Give each tuft the same principal bone as its root.
+ rng=np.random.default_rng(178)
+ sheet=sheets[0];h,W=sheet.shape[:2]
+ sheet[W:,W//2:]=np.linspace([45,35,33],[146,91,57],h-W)[:,None]
+ P=[];N=[];T=[];K=[];binding=[]
+ x,y,z=p.T
+ keep=(y>.24)&(z<.53)&((y<.57)|(z>.19)|(z<-.4))
+ for j in rng.choice(np.flatnonzero(keep),[1980,650,165][level],replace=False):
+  if n[j,1]>.66 or abs(n[j,0])<.1:continue
+  normal=n[j]
+  length=rng.uniform(.031,.073)*(1.33 if .2<z[j]<.51 else 1.)
+  fall=np.array([rng.uniform(-.23,.23),-1,rng.uniform(-.79,-.16)])
+  axis=np.cross(fall,normal)
+  axis*=rng.uniform(.004,.012)/(np.linalg.norm(axis)+1e-5)
+  root=p[j]-normal*.014
+  a=len(P)
+  for t,side,tone in [(0,-1,0),(0,1,.04),(.51,0,.23),(1,.13,rng.uniform(.45,.84))]:
+   P.append(root+side*axis+length*(t*fall+(t*.52+(.092 if t==.51 else 0))*normal))
+   N.append(normal);T.append([.73+.094*side,.81+.18*tone]);binding.append(names[np.argmax(w[j])])
+  K.extend([[a,a+1,a+2],[a,a+2,a+3],[a+2,a+1,a+3]])
+ return np.array(P),np.array(N),np.array(T),np.array(K),binding
