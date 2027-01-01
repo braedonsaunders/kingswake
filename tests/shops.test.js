@@ -177,7 +177,7 @@ test('every garment fits somebody, and the mirror keeps their original belonging
  }
  for(const [k,w] of Object.entries(wardrobe))if(!w.arms)assert.ok(stock.has('wear.'+k),k)
  for(const hat of hats)assert.ok(stock.has('hat.'+hat),hat)
- for(const [k,a] of Object.entries(armour))if(!a.free)assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
+ for(const [k,a] of Object.entries(armour))if(!a.free)assert.equal(stock.has(k),!['repeater','rifle','scalebuckler'].includes(k),k)
  const lot=d.shops.find(l=>l.shop.kind==='cloth'),store=lot.shop,b=books(world.w,store)
  const buy=k=>world.action(p,{type:'shop',op:'buy',id:store.id,k})
  p.travel=point(d,lot,0,store.counters[0].z+1.4)
