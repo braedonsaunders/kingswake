@@ -771,7 +771,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
+ if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
@@ -931,7 +931,7 @@ export function script(){
   if(!text)return
   if(!ref)return tell('tide.'+key,text,n)
   const [site,id]=ref.split('.'),name=sites.find(s=>s.id===site).settle.people.find(p=>p.id===id).name
-  const parts=text.split('\n\n'),aside=['kettle-2','wash-3','wick-4','catch-2'].includes(key)
+  const parts=text.split('\n\n'),aside=['kettle-2','wash-3','wick-4','catch-2','here-2'].includes(key)
   const aloud=aside?'“'+parts[0]+'” '+parts[1]+' “'+parts.slice(2).join(' ')+'”':text
   add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
  }
@@ -985,7 +985,9 @@ export function script(){
  // conversation which follows it. Orders may also call at an older town.
  for(const order of Object.values(orders))for(const [key,lines] of Object.entries(order.greetings||{})){
   const name=resolvePerson(key)?.name
-  lines.forEach((line,i)=>add('near.rank.'+key+'.'+(i+1),line,name,name))
+  lines.forEach((line,i)=>{
+   if(!seen.has(lineKey(line,name)))add('near.rank.'+key+'.'+(i+1),line,name,name)
+  })
  }
  for(const site of sites)if(site.id==='second-bell')for(const o of site.settle.people){
   for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
@@ -993,6 +995,7 @@ export function script(){
   }
  }
  for(const job of orderJobs){
+  if(lessons.includes(job))continue
   let serial=0
   const say=(text,ref)=>{
    if(!text||seen.has(lineKey(text)))return

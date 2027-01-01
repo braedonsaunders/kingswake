@@ -42,7 +42,10 @@ export function makeQuickArms(g,{send,select,pose,note}){
   if(p.awakened){
    if(g.walker.ride||g.skiffs?.mine())pages=[]
    for(const focus of ['hand','wand','staff'])if(focus==='hand'||p.gear[focus]){
-    pages.push([focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff',Object.keys(spells).filter(k=>learned(p,k)),focus])
+    const name=focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff'
+    const keys=Object.keys(spells).filter(k=>learned(p,k))
+    pages.push([name,keys.slice(0,8),focus])
+    if(keys.length>8)pages.push([name+' · Forms',keys.slice(8),focus])
    }
   }
   pages.push(...group('Hands and stitches',stitches(p,g.w.time)))

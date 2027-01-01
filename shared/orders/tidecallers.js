@@ -49,7 +49,7 @@ export const order={
  ]
 }
 
-const benji='reef-salvagers.benji',nim='still-pool.nim',ulla='still-pool.ulla',tern='still-pool.tern',vara='still-pool.vara'
+const hess='still-pool.hess',benji='reef-salvagers.benji',nim='still-pool.nim',ulla='still-pool.ulla',tern='still-pool.tern',vara='still-pool.vara'
 const find=(at,[x,z],r,label,text,log=text)=>({do:'find',at,x,z,r,label,text,log})
 const lesson=(at,feet,r,label,rite,aim,log)=>({...find(at,feet,r,label,'',log),rite,aim})
 const ask=(who,text,log)=>({do:'ask',who,text,log})
@@ -115,5 +115,74 @@ export const quests=[
     options:[
      {say:'I’ll stay. Tell them.',end:'class',after:'The smallest pupil puts up a hand. “Which word do we use now?” Vara sits down.'},
      {say:'We can keep this between us.',end:'private',after:'Nim lets the children in and shows them how to thread a needle. It takes the whole hour.'}]}
-  ],'Relief learned.',{requires:['tide.catch'],rank:2})
+  ],'Relief learned.',{requires:['tide.catch'],rank:2}),
+ job('press',hess,'The example in the margin',
+  'I have a dozen clients. Each has paid me to find the same missing person. I should be grateful if you’d warm the press at Herbarium Camp. From behind, please. A flame would relieve me of a great deal of work.',[
+   lesson('herbarium-camp',[4,2],6,'Banked Ember on the specimen press','ember',[4,0,1.6],'The blotter dries from the middle out. Small writing comes through.'),
+   find('herbarium-camp',[4,0],2.8,'Lift the warm blotter','Twelve children have copied the name in the margin. One dots the i with a tiny bird. At the bottom, in the master’s hand, “Any one of the above will answer to Nim.”','Twelve hands. One name.'),
+   {do:'choose',who:hess,label:'Give Hess the page',
+    text:'Three of my clients are here. They recognised the bird. I promised them the original if it came out whole. You will see the difficulty.',
+    options:[
+     {say:'Let each family keep it a month.',end:'families',after:'Hess draws up a calendar on the back. He has allowed a day each month for the walk.'},
+     {say:'Keep it here. Give them each a copy.',end:'shelf',after:'He makes eleven exact copies. On the twelfth the little bird has turned its head.'}]}
+  ],'Diver · Banked Ember. Your shelf is under water by the east wall. Ulla needs you.',{requires:['tide.stop'],rank:2}),
+ job('shoe',ulla,'How long is an instant?',
+  'Put your tongue on that. Go on. Cold, aye? Now feel the other end. Shrunk two pins trying to make the join. See if the old cooling shoe’s still off the Warm Rock. You’ll want a piece of ice well fastened to come up by.',[
+   lesson('the-warm-rock',[3,6],6,'Bank an Ember in the warm stone','ember',[3,7,3],'The stone sweats. A copper seam leads to the slip.'),
+   lesson('the-warm-rock',[1,-27],7,'Frost Ball beside the end of the jetty','frost',[3,-29,2.7],'A tongue of ice beside the slip.'),
+   lesson('the-warm-rock',[1,-27],8,'Holdfast on the ice beside the jetty','hold',[3,-29,3.3],'The seam goes out under the ice. Go round the far edge.'),
+   lesson('the-warm-rock',[3,-38],3,'Dive beyond the ice · in winter read through it','dive',null,'There is a little tick in the metal. It stops when I come up.'),
+   ask(ulla,'See the row of nicks? That’s how many times your heart went while you were under. They used to pay the keeper by the nick. If you were frightened you cost nearly twice as much.','Ulla found the price of a turn on watch.')
+  ],'Holdfast learned. Linden Vay hears somebody under the Listening Stone.',{requires:['tide.press'],rank:3}),
+ job('here','listening-stone.linden','He is sitting very still',
+  'There’s a man under the stone. He began to groan the spring I came here and yesterday, in that little lull before the rain, I thought he might be coming to the end of it. Could you quiet the wood for me? Just the width of the bowl.',[
+   lesson('listening-stone',[2,5],5,'Hush on the offering bowl','hush',[2,3,1.7],'A breath. Another breath, shorter.'),
+   lesson('listening-stone',[2,7],1.5,'Walk out towards the path while it’s quiet','listen',null,'“Here.” A woman. “Here.” A man with a cold. “Here.” Hundreds, taking a turn each. The last gives my family’s old name.'),
+   ask('listening-stone.linden','Oh. I could have gone to bed.\n\nShe puts a beautiful empty book in your hands.\n\nI’ve had this bound four times. I thought I’d write down what he said when he got to the words. Shall we begin again at the beginning?','There was always someone to take the next turn.')
+  ],'Hush learned. Ulla has found a footprint at the quarry.',{requires:['tide.shoe'],rank:3}),
+ job('nail',ulla,'Strike while I am looking',
+  'Somebody’s built a wall over a boot. There’s a nail through the sole, head out. Dry the facing, get clear of the fall and see to the Warden. Then put an Earth Pin by that nail and strike it. I’ll be looking down the other end.',[
+   lesson(null,[-20510,-7411],9,'Banked Ember on the quarry facing','ember',[-20511,-7411,2.4],'A boot shows in the drying stone.'),
+   {do:'slay',beast:'quarrywarden',x:-20525,z:-7411,r:36,label:'Break the Warden’s hold · clear the fall',log:'I can reach the nail.'},
+   lesson(null,[-20510,-7411],8,'Earth Pin at the iron nail','pin',[-20511,-7411,2.4],'The iron sings.'),
+   lesson(null,[-20510,-7411],9,'Lightning Ball on the Earth Pin','ground',[-20511,-7411,2.4],'The facing lifts. A second pair of feet stood on the first pair. A little hammer is stamped between the heels.'),
+   {do:'choose',who:ulla,label:'Show Ulla the stamp',
+    text:'Aye, that’s my hammer. See where the handle’s too short? I made it when I was fourteen and I’ve been meaning to put it right.',
+    options:[
+     {say:'Have it back.',end:'hand',after:'She closes her fist round it. The trembling stops.'},
+     {say:'It belongs with the other names.',end:'show',after:'Ulla brings the hammer to the shelf herself. It takes her three tries to hang it up.'}]}
+  ],'Earth Pin learned. Vara has a lesson for you at the stumps.',{requires:['tide.here'],rank:3}),
+ job('yards',vara,'Fifty yards of daylight',
+  'If you play the stumps in order you can hear a change of watch. I used to send the children out in pairs. One to keep the note, one to come home. I went on sending them long after there was only one child.',[
+   lesson('stop-stump-organ',[2,13],5,'Strike four pipes from bass to treble','pipes',null,'The last note hangs in the thin pipe.'),
+   lesson('stop-stump-organ',[2,14],6,'Hush on the treble stump','hush',[4.2,12.6,2],'I can carry the note to the end of the watch.'),
+   lesson('stop-stump-organ',[2,13],46,'Walk fifty yards away from the pipes','yards',null,'The bass sounds under my heel. The treble is still sounding behind me. A keeper could get this far before the sun went down.'),
+   {...ask(vara,'Fifty yards. Just enough to get home and see the colour of the door. I taught them the words meant as long as you live.','Vara has crossed out one line of the lesson.'),
+    memory:{id:'tide.stop',class:'The little girl at the front would like to know how far it was to my house.',private:'I’ve sent the others out. I’m afraid of a particular little girl in the front row.'}},
+   {do:'choose',who:vara,label:'Put the lesson right',text:'May I have the chalk?',
+    options:[
+     {say:'Yes. Tell them how you got it wrong.',end:'teacher',after:'She writes her name first. The piece of chalk is quite small by the time she comes to the mistake.'},
+     {say:'Give it to the little girl.',end:'pupil',after:'The girl measures out fifty yards of floor in short turns. Vara follows her, taking very small steps.'}]}
+  ],'Short Watch · stitch a coat at the basin. Tern has had a letter.',{requires:['tide.nail'],rank:3}),
+ job('walkers',tern,'The women who came down',
+  'She’s coming down! On foot. She says she wants the long way. Burn a way through the cords at Pine Hollow. There’s a wet place under the bank. Set a Breakwater there. I’ll have the last one out before it goes.',[
+   {...ask(tern,'She says if I come to meet her she’ll turn round. I’ve gone as far as the door.','Tern stays by the door.'),
+    memory:{id:'tide.wick',mark:'There are eleven of them. Eleven! All under that little roof you drew.',hide:'Just her name on the letter. She wrote very small. The others have put their names on the inside.'}},
+   lesson(null,[1480,5616],9,'Fire Ball on the cords by the bank','fire',[1480,5616,4],'The way opens. A line of women comes down behind her.'),
+   lesson(null,[1480,5616],9,'Breakwater on the wet bank','breakwater',[1480,5616,3],'The last walker gets behind the ice.'),
+   {do:'slay',beast:'pineweaver',x:1466,z:5616,r:34,label:'Bring down the Weaver · dodge the sweep',log:'The women carry rolls of clean linen.'},
+   {do:'choose',who:tern,label:'Hear what the last walker saw',
+    text:'They all used to work here. They ran when the men came for the clamps. She says she knew the men. By the burns. Inside the arm, just like ours. She wants to know where they can sleep.',
+    options:[
+     {say:'Here. I’ll take first watch.',end:'stay',after:'He counts the beds twice. Then he goes out to tell her she can have his.'},
+     {say:'Show them how to go quietly.',end:'path',after:'By the third lesson there is nobody left on the path. Tern goes a little way along it holding out his hand. Something takes it.'}]}
+  ],'Breakwater learned. Meet Nim by the drowned shelves.',{requires:['tide.yards'],rank:3}),
+ job('reed',nim,'The first one that shut',
+  'They’ve all had a go at it. I’d like you to give the thing a fair trial. There’s a reed in my book for a marker. Use that. Whatever Ulla says, don’t use your finger.',[
+   lesson(pool,[8,-6],4,'Earth Pin in the left ring on the desk','pin',[8,-7.7,.85],'One end of the clasp holds.'),
+   lesson(pool,[8,-6],4,'Running Stitch to the right ring','run',[10,-7.7,.85],'A taut line crosses the open hinge.'),
+   find(pool,[9,-7],2.4,'Put in the reed and close the hinge','The top half of the reed falls into the water. The bottom half stands upright in the ring. A fine tooth has gone right through it.','The catch can close itself.'),
+   ask(ulla,'I put that tooth in. Little lass kept falling asleep on watch. You try holding on for eight hours with a hand the size of my ear. I filed it down till the weight of her hand would do it.','Ulla made the first catch for Nim.'),
+   ask(nim,'It was a lovely piece of work. When I woke in the morning I could feel the warmth going out of me, right down to my toes. I could hear a whole roomful of people sleeping.\n\nI sent it back. I wanted a stronger one.','Nim sent it back.')
+  ],'Running Stitch learned.',{requires:['tide.walkers'],rank:4})
 ]

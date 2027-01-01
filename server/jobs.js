@@ -960,7 +960,16 @@ export function tickJobs(world){
     book.rev++
     continue
    }
-   if(['wick','dive','plate'].includes(step.rite)){
+   if(['pipes','listen','yards'].includes(step.rite)){
+    const q=p.travel
+    if(!q||q.ride||q.row||q.deck||q.swim||p.down||p.hp<=0)continue
+    const d=distance(q,stepTarget(entry,w.time,w,p.id))
+    if(step.rite==='yards'?d>=45.72&&d<60:step.rite==='pipes'?d<=step.r&&p.tales?.includes('stump-chord'):d<=step.r){
+     advance(world,p,id,book,rec,step)
+     world.msg(step.log,step.rite==='yards'?'note':'page',p.id)
+    }
+   }
+   else if(['wick','dive','plate'].includes(step.rite)){
     const q=p.travel
     if(!q||q.ride||q.row||q.deck||p.down||p.hp<=0||distance(q,stepTarget(entry,w.time,w,p.id))>step.r)continue
     const onIce=!q.swim&&Math.abs(q.y-.075)<.32&&bearingIce(world.atlas,q.x,q.z)
