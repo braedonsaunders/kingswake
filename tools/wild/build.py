@@ -212,7 +212,7 @@ def build(name,e,rigid):
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
 lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
-livestock=['cow','goat','pig','marshdrake',*lake]
+livestock=['cow','goat','pig','marshdrake','sedgemaw',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 upright=['quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})

@@ -39,6 +39,12 @@ export function wake(game,den,i,meeting,a=dens[den],group=meeting?.id||'den:'+de
  return e
 }
 
+function clearDen(game,a){
+ const near=p=>distance(p,a)<a.r+405
+ return wildGround(game.w,a)&&!game.world.atlas.ports.some(near)&&
+  !game.w.builds?.some(b=>['cottage','claim','harbour'].includes(b.kind)&&near(b))
+}
+
 export function surveyDens(game,players){
  const {hunt,w}=game,now=w.time
  if(w.barrow||w.floes?.length||hunt.onIce)surveyIce(game,players)
@@ -51,11 +57,11 @@ export function surveyDens(game,players){
   if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
   const season=denSeason(game.t,a,now)&&!refuge(game.world,a,a.water)
-  const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.wood||wildGround(w,a))&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
+  const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!a.wood||wildGround(w,a))&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
-  }else if(e.hp<=0?now>e.fell+2:!wanted&&(a.deep||a.wood||!e.target||!dark)){
+  }else if(e.hp<=0?now>e.fell+2:!wanted&&(a.deep||a.elder||a.wood||!e.target||!dark)){
    for(const o of Object.values(hunt.animals))if(o.group===e.group){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -81,6 +87,10 @@ export function bloodKill(game,e,p){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={at:w.time}
+  if(key==='mistmire'){
+   if(!o.ship.owned.includes('reedbark'))o.ship.owned.push('reedbark')
+   world.msg('Reed-bark plating is ready at the shipyard.','build',id)
+  }
   if(key==='deepcurrent'){
    o.gear.plates=3
    reward(world,o,{nsteel:4,bar:8})
@@ -105,6 +115,12 @@ export function bloodKill(game,e,p){
  }
 }
 
+function mist(w,q,radius,seconds,by){
+ const fields=w.fields??=[]
+ if(fields.length>=260)return
+ fields.push({id:++w.serial,by,k:'smokepot',mist:radius,x:q.x,z:q.z,y:Math.max(0,q.y||0),land:w.time,until:w.time+seconds})
+ return true
+}
 export function bloodAction(world,p,a){
  const now=world.w.time,q=p.travel
  if(a.bell)return answerBell(world,p,wake)
@@ -116,6 +132,13 @@ export function bloodAction(world,p,a){
   return
  }
  if(!p.gifts?.[p.blood])return
+ const gift=gifts[p.blood]
+ if(gift.tap){
+  if(!a.tap||p.howl>now||p.breath<gift.cost)return
+  if(p.blood==='mistmire'&&!mist(world.w.province,q||p.ship,25,20,p.id))return
+  p.howl=now+55;p.breath-=gift.cost
+  return
+ }
  if(a.howl){
   if(!q)return
   if(p.blood!=='packscent'||p.howl>now||!spend(p,30))return
@@ -173,6 +196,12 @@ export function hideDamage(e,p,n,now,game,melee,kind){
    return round(n*1.8)
   }
   if(e.den==='icewight')return round(n*(iron(p.tool)||p.tool==='axe'||p.tool==='pick'?1.62:.56))
+ }
+ if(e.den==='sedgemaw'){
+  const a=heading(e,p)-e.yaw
+  const iron=melee&&p.tool==='hammer'&&Math.abs(sin(a))>.47
+  if(iron)e.open=now+1.7
+  return round(n*(iron?3.1:e.bellow>now&&cos(a)>.5?2.65:sin(a)<-.32?1.65:e.open>now?1:.47))
  }
  if(e.kind==='quarrywarden'){
   if(kind==='pierce'){delete e.bleed;return 1}
@@ -241,6 +270,15 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
    }
   }
  }
+ if(e.den==='sedgemaw'){
+  // Each wake has its own short memory. A second boat can draw
+  // her off a drifting friend, but cannot redirect a committed bite.
+  players=players.filter(q=>{
+   const boat=game.w.skiffs?.[q.row]
+   if(boat&&Math.abs(boat.v)>1.35&&distance(e,boat)<s.warn)boat.wakeUntil=now+4
+   return !q.row||boat?.wakeUntil>now||e.wind&&e.target===q.id||e.flash>now-.9&&e.target===q.id
+  })
+ }
  if(home.water){
   const boat=game.w.skiffs?.[e.tow]
   if(boat&&!refuge(game.world,boat,true)&&e.pull>now&&distance(e,boat)<6){
@@ -299,7 +337,10 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   if(d>s.warn&&!(home.wood&&e.flash>now)||e.index&&!chief.target||!e.meeting&&!challengeAt(game.world,p,e.group,!!home.gift||!!home.mark))return
   e.warn=now+(e.index?1.75:1.45)
   e.wait=now
-  if(!e.index)game.msg(home.hint,'',p.id)
+  if(!e.index&&(!home.elder||!e.told)){
+   game.msg(home.hint,'',p.id)
+   if(home.elder)e.told=true
+  }
  }
  e.target=p.id
  if(home.wood)e.sit=false
@@ -307,6 +348,11 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  e.warn=0;e.calmness=0
  if(!e.index){
   const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
+  if(e.den==='sedgemaw'&&stage>e.stage){
+   e.stage=stage;e.bellow=e.open=e.next=now+3.6
+   game.emit({type:'shoreHit',at:{x:e.x,y:1,z:e.z},sound:'huff'})
+   return
+  }
   if(home.gift&&stage>e.stage&&!(e.call+5>now)){
    e.stage=stage
    if(e.den==='frostking'){
@@ -352,8 +398,26 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   move=collapse&&distance(e,home)<1.5?'rockfall':throwing?'heave':e.beat%2?'quake':'scythe'
   if(move==='rockfall')e.yaw=-Math.PI/2
  }
+ if(e.den==='sedgemaw'){
+  // Short rushes through the lanes leave a trail to follow. On the
+  // mud she holds her ground and sweeps the bank.
+  if(!e.mistAt||now>e.mistAt+22){
+   mist(game.w,e,19,15,e.id);e.mistAt=now
+  }
+  const pattern=[['mawsnap','broadtail','mawsnap'],['upwell','mawsnap','broadtail'],['broadtail','mawsnap','broadtail']][e.stage]
+  move=pattern[e.beat%3]
+  if(d>attacks[move].reach+(p.row?1.5:0)){
+   const bend=e.stage===1&&d>12?.47*sin(e.beat*3+now):0
+   return stride(game,e,a+bend,[.31,.58,.22][e.stage])
+  }
+  if(e.beat%4===3&&!(e.bellow+6>now)){
+   e.bellow=e.open=e.next=now+2.35
+   game.emit({type:'shoreHit',at:{x:e.x,y:1,z:e.z},sound:'huff'})
+   return
+  }
+ }
  const m=attacks[move]
- if(move!=='rockfall'&&(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
+ if(move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)

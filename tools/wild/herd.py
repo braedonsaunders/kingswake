@@ -44,7 +44,7 @@ class Hide:
 def sculpt(name):
  if name=="hooded":return hooded()
  if name=="ravenfly":return raven()
- if name=="marshdrake":return drake()
+ if name in ("marshdrake","sedgemaw"):return drake(name=="sedgemaw")
  pig=name=='pig';goat=name=='goat';horse=name=='horse';cow=name=='cow'
  h=Hide(.006 if pig or goat else .0068 if horse else .009)
  oval,stem=h.oval,h.stem
@@ -196,15 +196,42 @@ def sculpt(name):
   return color*shade[:,None]
  return v,n,f,e,paint
 
-def drake():
+def drake(elder=False):
  # The long propulsive tail narrows vertically. Two rows of scutes meet
  # along its keel. Eyes and nostrils clear water while the jaw stays under.
  h=Hide(.006,[(-.83,.83),(-.05,.94),(-2.49,1.92)])
  profile=[(-2.39,.19,.008,.016),(-2.17,.21,.034,.084),(-1.62,.26,.094,.145),(-1.14,.32,.164,.2),(-.72,.37,.263,.226),(-.28,.39,.365,.27),(.16,.4,.371,.286),(.59,.416,.294,.248),(.8,.431,.225,.194),(1.02,.464,.244,.196),(1.24,.46,.211,.157),(1.43,.429,.146,.105),(1.65,.425,.14,.093),(1.77,.442,.148,.099),(1.845,.436,.089,.064),(1.86,.44,.01,.02)]
+ if elder:
+  profile=[(z,y,r*(1.28 if z<.85 else 1.18),d*(1.17 if z<.75 else 1.04)) for z,y,r,d in profile]
  h.sections(profile,.035)
  z,y,w,d=np.array(profile).T
  curve=PchipInterpolator(z,[y,w,d],axis=1)
  for s in (-1,1):
+  if elder:
+   # Heavy brows and a broken line of tusks. Old scutes grow out
+   # sideways in thick courses low down the flanks.
+   h.oval(.199*s,.571,1.15,.115,.101,.235,.019,-.17)
+   h.oval(.251*s,.63,1.254,.046,.037,.045,-.006)
+   h.oval(.262*s,.66,1.24,.047,.032,.095,.006,-.08)
+   h.oval(.226*s,.688,1.185,.085,.042,.183,.006,-.19)
+   for i,a in enumerate(np.arange(1.33,1.824,.042)):
+    u=s*curve(a)[1]*.987
+    h.stem([(u,.427,a,.016),(u*1.02,.378-.028*np.sin(i*5+s),a-.012,.003)],.002)
+   for i,a in enumerate(np.arange(-1.45,1.075,.167)):
+    m,r,b=curve(a)
+    for j in range(4):
+     th=j*.317+.49
+     X=s*r*np.sin(th)
+     Y=m+b*np.cos(th)
+     h.oval(X,Y,a+.027*(j%2),.057,.039,.116,.008,-.14)
+     h.stem([(X,Y,a+.103,.016),(X+s*.033,Y+.034,a-.046,.032),(X+s*.059,Y+.049,a-.121,.004)],.006)
+   # Swollen lips of old wounds around the lower ends of the oak ribs.
+   for z0 in [-.266,-.108,.057,.249]:
+    h.oval(.441*s,.48,z0,.061,.125,.053,.017,.13)
+   h.oval(.082*s,.579,1.771,.041,.038,.061,.007)
+   h.oval(.082*s,.613,1.781,.022,.023,.037,-.005)
+   for j in range(6):
+    h.stem([(s*.126,.48,1.43+j*.053,.029),(s*.16,.442,1.43+j*.053,.012)],.003)
   h.oval(.177*s,.46,1.075,.09,.151,.219,.029,-.24)
   h.oval(.15*s,.609,1.19,.079,.077,.16,.02,-.27)
   h.oval(.202*s,.618,1.23,.039,.039,.05,.003)
@@ -231,6 +258,14 @@ def drake():
    h.oval(s*.582,.049,a+.043,.082,.045,.11,.012,.02)
    for i in range(-2,3):
     h.stem([(s*(.58+.025*i),.049,a+.075,.022),(s*(.62+.049*i),.028,a+.22-.021*abs(i),.011)],.006)
+ if elder:
+  for i in range(15):
+   z0=1.36+.026*i
+   h.oval(0,.417,z0,.185,.012,.05,-.002)
+  # A saddle of peat and a broken, layered brow ridge.
+  h.oval(0,.706,-.12,.39,.157,.867,.044)
+  for i in range(19):
+   h.oval(.295*np.sin(13*i),.76+.046*np.sin(i*7),-.77+i*.077,.088,.098,.163,.026)
  v,n,f=h.surface()
  e=dict(tall=1,hips=(.388,-.611),chest=(.42,.412),neck=(.45,.777),head=(.49,1.053),nose=(.447,1.82),
   tail=[(.38,-.748),(.31,-1.19),(.265,-1.61),(.21,-2.04),(.19,-2.37)],
@@ -258,7 +293,37 @@ def drake():
   C[(X>.178)&(D<1.5)]=[16,14,8]
   C[(X>.214)&(D<.64)]=[250,160,32]
   C[(X>.218)&(D<.6)&(abs(z-1.23)<.009)]=[9,6,3]
+  if elder:
+   # Dark channels between scutes, old pale seams and layers of marl.
+   C[:]=[61,65,53]
+   C[salt>.59]=[43,48,39]
+   C[(back<-.38)&(X<r+.012)]=[154,134,96]
+   C[(n[:,1]>.28)&(back>.34)]=[93,93,65]
+   C[(y>.749)&(z<.88)]=[76,69,38]
+   # Fine pebbled skin, longer shields over the spine. Dry ochre in
+   # their seams and a black tidemark under last summer's green.
+   grit=map_coordinates(rng.normal(size=(64,64,64)),p.T*72,order=1,mode='grid-wrap')
+   ridge=np.sin(z*38+fleck*.48+np.sin(y*12))*np.cos(X*41+y*54+fleck*.43)
+   scales=abs(np.sin(z*148+.65*grit)*np.cos(X*132+y*142+fleck))
+   scale=(.7+.41*scales+.14*grit)*np.clip(1+.12*ridge,.72,1.14)
+   seam=(ridge<-.79)&(back>.12)&(z<1.03)
+   C[seam]=[135,105,67]
+   C[(y>.68)&(z<.84)]=[68,59,39]
+   band=y+.036*fleck+.023*np.sin(z*21)
+   C[band<.47]=[45,60,34]
+   C[(band<.51)&(band>.42)]=[30,34,24]
+   C[(band<.42)&(fleck>.22)]=[76,87,34]
+   C[(band<.24)&(X<r)]=[126,106,67]
+   C[(y>.598)&(z>1.73)]=[24,20,13]
+   C[(z>1.28)&(abs(y-.417)<.018)]=[23,12,7]
+   C[(X>r*.96)&(z>1.311)&(y<.406)&(y>.32)]=[215,189,128]
+   scar=(abs((z-1.16)-.61*(y-.47)+.013*fleck)<.018)&(x>.155)&(y>.48)
+   C[scar]=[156,125,99]
+   D=((y-.627)/.067)**2+((z-1.254)/.078)**2
+   C[(X>.217)&(D<.54)]=[19,18,11]
+   C[(x>.208)&(D<1.63)&(abs(z-1.24+(y-.63)*.34)<.012)]=[151,114,83]
   return C*(scale*(1+.155*n[:,1]+.13*fleck+.074*grain))[:,None]
+ if elder:e.update(tall=2.59,tris=24600,px=1536)
  return v,n,f,e,paint
 
 def hooded():

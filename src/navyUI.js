@@ -60,7 +60,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
   for(const [group,name] of groups){
    const items=[]
    for(const [id,v] of Object.entries(table)){
-    if(hull&&v.kind!==group)continue
+    if(hull&&v.kind!==group||spoils(id)&&!s.owned.includes(id))continue
     const owned=onboard(s,id,v),on=id===(hull?d.hull:d.fit[place])
     const stat=(k,name,unit='',lower=false,read=x=>x)=>({name,value:read(v[k]),compare:before&&read(before[k]),unit,lower})
     const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:

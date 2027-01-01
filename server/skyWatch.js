@@ -115,7 +115,7 @@ function follow(world,e){
   return true
  }
  const ship=v&&v===p.ship,d=ship&&deckhand(world,p)
- const covered=d&&(inRoom(v,d)||inEngine(v,d))
+ const covered=d&&(inRoom(v,d)||inEngine(v,d))||v&&w.province.fields?.some(f=>f.mist&&f.until>now&&distance(f,v)<f.mist)
  const hurt=e.hp<e.full&&m.phase!=='ground'
  if(!v||covered||hurt||!inside(site,v)||!water(world,v)||distance(e,v)>145||safe(w,p)&&m.phase!=='take'||age>35){
   e.calm=true;e.wind=e.target=0

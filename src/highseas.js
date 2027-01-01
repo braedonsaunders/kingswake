@@ -60,6 +60,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  u.swimming={value:0}
  // Among reeds and up the rivers nothing breaks on the shore.
  u.calm={value:0}
+ u.sounding={value:0}
  u.current={value:new T.Vector4()}
  u.back={value:new T.Vector4()}
  Object.assign(u,chuteUniforms)
@@ -119,6 +120,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   u.calm.value=still_(camera.position)
   const warden=g.w.province?.tracks?.['den:drowned/0'],jaw=g.w.province?.tracks?.['den:ironjaw/0']
   const q=g.walker||g.p?.ship
+  u.sounding.value=g.p?.gifts?.mistmire?1:0
   const zone=u.current.value
   // Use the interpolated skin, including heave. A network sample can
   // already be a metre ahead of it by the time the wave is drawn.

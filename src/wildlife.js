@@ -1,3 +1,4 @@
+import {prepareIsland} from './sedge.js'
 import {isCurtain} from './streamQueue.js'
 import {saltRing,dressDeep,trimOf} from './drowned.js'
 import {warmLayout} from './webgpu/warmLayout.js'
@@ -100,7 +101,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
- warmBirds(root);warmEyes(root)
+ warmBirds(root);warmEyes(root);prepareIsland(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
  // A basking log is often the first oak and moss outside town. Draw
@@ -183,7 +184,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
   const keel=jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
-  const y=keel+wave-(e.tide||0)+(deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(body.teeth)body.teeth.visible=d<24
   if(deep&&d<90){
@@ -231,7 +232,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
-  if(h.kind==='marshdrake'&&d<38&&e.hp>0&&(e.wind||warning||e.running)&&clock>=(a.boil||0)){
+  if((h.kind==='marshdrake'||e.den==='sedgemaw')&&d<38&&e.hp>0&&(e.wind||warning||e.running)&&clock>=(a.boil||0)){
    a.boil=clock+.137
    const f=sin(a.yaw),back=cos(a.yaw)
    for(const k of [-.48,.65,1.38])g.ripple?.(x+k*f,z-k*back,k>1?1.02:1.45,{shade:true})
@@ -255,7 +256,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.y=a.y==null||abs(a.y-y)>4?y:a.y+(y-a.y)*lag
   G.position.set(x,a.y,z)
   const rise=h.kind==='marshdrake'&&e.wind?.175*wind:0
-  G.rotation.set(a.pitch+rise,-a.yaw,jolt*(hit?.side||0),'YXZ')
+  G.rotation.set(a.pitch+rise+(e.bellow>clock?.14:0),-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear'||e.kind==='warbear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
    sit:e.sit,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,

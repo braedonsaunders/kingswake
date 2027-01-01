@@ -23,8 +23,9 @@ export function obscured(game,a,b){
  const x=b.x-a.x,z=b.z-a.z
  for(const f of fields){
   if(f.k!=='smokepot'||time<f.land||time>=f.until)continue
+  if(f.mist&&(a.den==='sedgemaw'||b.den==='sedgemaw'||hypot(x,z)<3.8))continue
   const t=max(0,min(1,((f.x-a.x)*x+(f.z-a.z)*z)/(x*x+z*z||1)))
-  if(abs(f.y-a.y-(b.y-a.y)*t)<3.5&&hypot(f.x-a.x-x*t,f.z-a.z-z*t)<3.8)return true
+  if(abs(f.y-a.y-(b.y-a.y)*t)<3.5&&hypot(f.x-a.x-x*t,f.z-a.z-z*t)<(f.mist||3.8))return true
  }
  return false
 }

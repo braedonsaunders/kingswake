@@ -51,7 +51,7 @@ const shoreCover=Fn(([profile,rise,range,fleck,visibility])=>{
 ]})
 
 export function lakeMaterial(u,quality,cast){
- const {current:zone,back:spine}=inputs(u,'current back'),billow=varyingProperty('float')
+ const {current:zone,back:spine,sounding}=inputs(u,'current back sounding'),billow=varyingProperty('float')
  const detailed=quality!=='low'
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,rings,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed rings swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,ringWash,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade ringWash canvas spar cloth rigCount')
@@ -992,6 +992,10 @@ export function lakeMaterial(u,quality,cast){
     foam.mulAssign(close.oneMinus())
    })
    colour.assign(mix(colour,spray,cap))
+   If(sounding.greaterThan(.5),()=>{
+    const dye=mix(vec3(.44,.25,.052),vec3(.028,.19,.136),smoothstep(.35,2.2,seen))
+    colour.assign(mix(colour,mix(dye,vec3(.012,.049,.13),smoothstep(2,8,seen)),smoothstep(120,22,range).mul(.44)))
+   })
    If(foam.greaterThan(0),()=>{
     const bubbles=vec3(.47,.55,.56).mul(add(.135,mul(.865,day))).mul(sub(1,mul(.42,storm))).add(radiance.mul(sunlit,.196)).toVar()
     // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
