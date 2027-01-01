@@ -1,3 +1,4 @@
+import {warren,posts} from '../shared/sluice.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {movingToWorld,movingToLocal} from '../shared/movingSites.js'
 import {mistHookCycle} from '../shared/mistHook.js'
@@ -59,6 +60,8 @@ export function makeSites(scene,chart,g,quality,renderer){
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})
  let first=true
+ const bay={x:warren.x,y:0,z:0,c:1,n:0}
+ const watch=posts.flatMap(z=>[-2.22,2.22].map(x=>({x,y:5.48,z,power:135})))
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
  // Keep the survey order and a margin for both the eye and a predicted
@@ -232,6 +235,13 @@ export function makeSites(scene,chart,g,quality,renderer){
     // One on the lamp map shines from there after dark, the same from any distance.
     const p=markAt(s,l),k=amp*(1-T.MathUtils.smoothstep(gap,12,24))*(g.lamps?.lit(p.x,p.y,p.z)?1-g.lamps.dark:1)
     if(k>.01)lit.push({l,s,k,v:k*(l.power||9)/(gap*gap+9)})
+   }
+  }
+  if(Math.abs(x-warren.x)<28)for(const l of watch){
+   const d=Math.hypot(l.x+warren.x-x,l.z-z,l.y-camera.position.y)
+   if(d<24){
+    const k=(1-T.MathUtils.smoothstep(d,12,24))*(1-.94*g.day)
+    lit.push({s:bay,l,k,v:k*l.power/(d*d+9)})
    }
   }
   beacons(dt,camera.position)
