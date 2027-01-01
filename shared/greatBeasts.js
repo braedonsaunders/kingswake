@@ -85,12 +85,15 @@ export const roosts=[
  ['979sdh',-33525.5,2684.5,3.7],['97b6xz',-33520.5,2693.5,4.4],
  ['978dt2',-33522.5,2674.5,3.8],['97ahns',-33514.5,2689.5,3.9],
  ['97b6xx',-33527.5,2694.5,3.35]
-].map(([id,x,z,h])=>({id,x,z,h}))
+].map(([id,x,z,h],i)=>{
+ const yaw=[2.88,2.4,3.77,2.57,4.17][i]
+ return {id,x,z,h,yaw,tipX:x+2.63*Math.cos(yaw),tipZ:z-2.63*Math.sin(yaw)}
+})
 export const dens={
  borrower:{phases:['The long shadow','The branches','The theft'],name:'The Borrower',gift:'borrowedstep',x:-33524,z:2684,r:26,elder:true,voice:'huff',
   hint:'Step off the long shadow. Cast Light on it to hold him.',
   moves:['longshadow','castbranch','theft'],
-  quarry:{hp:1180,body:[.46,1.26,1.42],head:[1.49,1.12,.32],warn:22,run:7,furs:2}},
+  quarry:{hp:1310,body:[.46,1.26,1.42],head:[1.49,1.12,.32],warn:22,run:7,furs:2}},
  galebreaker:{phases:['First gust','Low sweeps','Headwind'],name:'The Gale-Breaker',gift:'windcall',x:-16242,z:-4405,r:48,elder:true,voice:'eagle',
   hint:'Watch the needles. Take cover behind rock. Shoot the sailcloth.',
   moves:['crosswind','stoop','wingbeat','hookbill'],

@@ -147,7 +147,7 @@ export function hitAnimal(game,e,p,n,knife=false){
   if(e.den&&!e.index)bloodKill(game,e,p)
   const bundle={...butcher(e.kind,knife),...huntParts(e),...denParts(e)}
   if(Object.keys(bundle).length){
-   const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
+   const air=e.phase==='fly'||e.phase==='land'||e.kind==='borrower'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
    const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)
    if(air&&bag)game.w.bodies.at(-1).fall=max(0,e.y-bag.y)
    if(e.kind==='quarrywarden'){

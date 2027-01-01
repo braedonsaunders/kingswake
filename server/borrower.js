@@ -2,7 +2,7 @@ import {dens,roosts,greatBlows} from '../shared/greatBeasts.js'
 import {distance} from '../shared/rules.js'
 import {wounded} from './together.js'
 
-const {sin,atan2,min,max,round,PI}=Math
+const {sin,cos,atan2,min,max,round,PI}=Math
 const home=dens.borrower,lastBlows=new WeakMap()
 const place=e=>({x:e.x,y:e.y,z:e.z})
 const face=(a,b)=>atan2(b.x-a.x,a.z-b.z)
@@ -10,7 +10,7 @@ const face=(a,b)=>atan2(b.x-a.x,a.z-b.z)
 // Land on the inside of a fork. If the tree has gone, hunt from its stump.
 function fork(game,i){
  const o=roosts[i%roosts.length],y=game.t.height(o.x,o.z)
- return {x:o.x+.68,z:o.z,y:y+(game.w.felled[o.id]?0:o.h)}
+ return game.w.felled[o.id]?{x:o.x,z:o.z,y}:{x:o.tipX,z:o.tipZ,y:y+o.h}
 }
 export function roost(game,e){
  Object.assign(e,fork(game,0))
@@ -44,7 +44,7 @@ export function borrowerHit(e,p,n,now,melee,kind){
  return max(1,round(min(n,36)*bite))
 }
 
-function leap(game,e,to,start,end){
+function leap(e,to,start,end){
  e.arc={from:place(e),to,start,end}
  e.yaw=face(e,to)
 }
@@ -78,7 +78,7 @@ export function borrow(game,e,p,refs,finish){
  if((e.phase!=='perch'&&e.stage!==2)||(e.stage===1&&e.swung&&!e.changed)){
   e.changed=true
   const dest=fork(game,e.beat+1)
-  leap(game,e,dest,now,now+1.62)
+  leap(e,dest,now,now+1.62)
   e.next=max(e.next,now+1.83)
   return
  }
@@ -88,9 +88,18 @@ export function borrow(game,e,p,refs,finish){
  e.move=e.stage===1?'castbranch':e.stage===2&&hit&&e.move!=='theft'?'theft':'longshadow'
  const m=greatBlows[e.move]
  e.aim={x:p.x,y:game.t.height(p.x,p.z),z:p.z}
- if(e.move==='theft')e.echo={...hit,yaw:face(hit,p)}
+ if(e.move==='theft'){
+  // A stationary hunter still sees the shooter separate from their feet.
+  const o={...hit}
+  if(distance(o,p)<1.7){
+   const a=face(p,distance(p,home)>home.r-3?home:e)
+   o.x=p.x+2.25*sin(a);o.z=p.z-2.25*cos(a)
+   o.y=game.t.height(o.x,o.z)
+  }
+  e.echo={...o,yaw:face(o,p)}
+ }
  e.wind=e.launch=now+m.wind;e.duration=m.wind;e.beat++
- if(e.move==='longshadow'){e.spring=place(e);leap(game,e,e.aim,e.launch-1.07,e.launch)}
+ if(e.move==='longshadow'){e.spring=place(e);leap(e,e.aim,e.launch-1.07,e.launch)}
  e.changed=false
  wounded(e,p.id)
 }

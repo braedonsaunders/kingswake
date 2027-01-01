@@ -223,6 +223,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       game.emit({type:'shoreHit',sound:'snap',at})
     }
     if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':at.spell||kind)
+    if(!n&&e.den==='borrower')return
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return

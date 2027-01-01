@@ -122,3 +122,19 @@ test('a sentry follows the double, then a charge locks and can no longer turn',a
  tick()
  assert.equal(bear.yaw,locked)
 })
+
+test('the stolen shot stands clear of a still hunter and keeps the last spell after a sidestep',async()=>{
+ const {borrow,borrowerHit}=await import('../server/borrower.js')
+ const {lake,p,w,e}=ridge(),game=lake.marches,q=p.travel
+ const refs={visible:()=>true,stance:()=>({}),defend:()=>assert.fail('the locked bolt turned')}
+ Object.assign(e,{stage:2,phase:'rest',wind:0,next:0,move:'longshadow'})
+ borrowerHit(e,q,19,w.time,false,'fire')
+ borrow(game,e,q,refs)
+ assert.equal(e.echo.kind,'fire')
+ assert.ok(distance(q,e.echo)>2&&distance(e.echo,den)<den.r)
+ q.x+=2
+ w.time=e.launch+.01
+ let hit
+ borrow(game,e,q,refs,(_,__,caught)=>{hit=caught})
+ assert.equal(hit,false)
+})
