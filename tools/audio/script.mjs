@@ -66,6 +66,7 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
  'quest.patrol.elm':'1 2 3',
  'quest.patrol.saint':'1 2',
