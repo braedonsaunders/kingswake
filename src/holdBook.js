@@ -309,7 +309,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','airSlip','coveredBridge','balcony','kitchen','smithy','market','torch','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','coveredBridge','balcony','kitchen','smithy','market','torch','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
  for(const k of Object.keys(works))if(!order.includes(k))order.push(k)
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(townHere(g.w,g.p,s?.ghost??q)||near())}
