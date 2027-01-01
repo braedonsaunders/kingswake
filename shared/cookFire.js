@@ -38,7 +38,7 @@ export function cookFire(chart,v,q){
  const offer=(o,d=Math.hypot(q.x-o.x,q.z-o.z))=>{if(d<bestD){bestD=d;best=o}}
  for(const b of v.builds){
   if(!b.done||Math.abs(q.x-b.x)>12||Math.abs(q.z-b.z)>12)continue
-  if(b.kind==='camp'&&near(b))offer({...b,kind:'camp',label:'Campfire',build:b})
+  if(b.kind==='camp'&&!(b.doused>v.time)&&near(b))offer({...b,kind:'camp',label:'Campfire',build:b})
   if(b.kind==='kitchen'){
    const o=at(b,-1.45,-.5)
    if(near(o,b.y))offer({...o,y:b.y+.85,kind:'kitchen',label:'Cookhouse stove',build:b})

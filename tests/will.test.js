@@ -108,3 +108,44 @@ for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
   assert.ok(!bearingIce(lake.atlas,f.x,f.z))
  }
 })
+
+import {enemyCast,spellHit} from '../server/magic.js'
+import {tickCombat} from '../server/combat.js'
+for(const response of ['stand','guard','step','interrupt','home'])test('a hedge mage gives a fixed warning · '+response,()=>{
+ const {lake,p}=mage(),game=lake.marches,q=p.travel
+ const e={group:'den-ashpit',index:2,id:999,hp:70,x:q.x,y:0,z:q.z-9,wild:true}
+ p.tool='sword';p.gear.sword=1;p.safe=0;q.yaw=0
+ if(response==='home')game.w.builds.push({kind:'claim',x:q.x+370,z:q.z})
+ const warn=()=>enemyCast(game,e,q,9,true)
+ if(response==='home')return assert.equal(warn(),false)
+ assert.ok(warn())
+ lake.w.time+=1.39
+ assert.ok(warn())
+ assert.equal(game.combat.shots.length,0)
+ if(response==='interrupt')e.hp--
+ if(response==='step')q.x+=2
+ if(response==='guard')p.guard=true
+ lake.w.time+=.11
+ warn()
+ assert.equal(game.combat.shots.length,response==='interrupt'?0:1)
+ assert.ok(!e.casting)
+ const hp=p.hp
+ for(let i=0;i<9;i++){lake.w.time+=.1;tickCombat(game)}
+ assert.equal(p.hp<hp,response==='stand')
+})
+test('frost heals the wight, lightning skips friends and a wall stops the jump',()=>{
+ const {lake,p}=mage(),game=lake.marches,q=p.travel
+ game.w.fields=[]
+ const at={x:q.x,y:0,z:q.z},wight={...at,hp:40,maxHp:70,den:'icewight',beast:true}
+ const shot=spell=>({spell:{spell},source:q,pos:{...at,y:1},damage:12})
+ spellHit(game,shot('frost'),at,wight,[])
+ assert.equal(wight.hp,60)
+ assert.ok(wight.hardened>game.w.time)
+ const enemy={...at,x:q.x+2,hp:50,wild:true},hits=[]
+ game.hit=o=>hits.push(o)
+ spellHit(game,shot('bolt'),at,null,[q,enemy,{...enemy,contact:true}])
+ assert.deepEqual(hits,[enemy])
+ game.t={...game.t,water:()=>true,ray:()=>at}
+ spellHit(game,shot('bolt'),at,null,[enemy])
+ assert.deepEqual(hits,[enemy])
+})

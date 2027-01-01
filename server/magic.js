@@ -1,10 +1,18 @@
+import {refuge} from '../shared/encounters.js'
 import {will,spend} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
-import {throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
+import {spells,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
 import {roadThreat} from '../shared/marches.js'
 import {cookFire} from '../shared/cookFire.js'
+import {obstacle} from '../shared/cover.js'
+import {seaAt} from '../shared/seaState.js'
+import {bell} from '../shared/greatBeasts.js'
+import {flameOf} from '../shared/torches.js'
+import {townAt} from '../shared/lakeside.js'
+import {dogAt,walkDog} from '../shared/dogWalk.js'
+import {dogs} from '../shared/dogs.js'
 
 // Old hands may have crossed before the Cut had a voice. Make the
 // decision just once, before a new character can leave Shanty Bay.
@@ -21,6 +29,7 @@ export function joinMagic(world,p,fresh){
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
 export function leaveMagic(world,p){
+ delete p.cast
  if(p.waking!=null){p.wakeLeft=awakening-wakeAge(p,world.w.time);delete p.waking}
 }
 function canWake(world,p){
@@ -38,10 +47,11 @@ function canWake(world,p){
 export function tickMagic(world){
  const t=world.w.time
  for(const p of world.active.values()){
+  if(p.wisp?.until<=t)delete p.wisp
   if(p.awakened){
    const c=p.cast
    if(!c)continue
-   if(!ready(world,p)||p.hp<c.hp||p.stagger>t){delete p.cast;continue}
+   if(c.focus==='staff'&&!practised(p)&&p.guard||!ready(world,p)||p.hp<c.hp||p.stagger>t){delete p.cast;continue}
    if(c.release<=t+.001){
     delete p.cast
     p.skills.magic=(p.skills.magic||0)+1
@@ -62,18 +72,10 @@ export function tickMagic(world){
   if(age>=firstLight&&!p.wisp)p.wisp={until:t+50}
   if(age<awakening)continue
   p.awakened=true;p.will=will(p).max;p.spell='light';delete p.waking
-  world.msg('The Cut is open. Your Will is yours again.','page',p.id)
+  world.msg('Your Will is yours again. Hold R or LB for spells.','page',p.id)
  }
 }
 
-import {spells,casting,practised} from '../shared/spells.js'
-import {obstacle} from '../shared/cover.js'
-import {seaAt} from '../shared/seaState.js'
-import {bell} from '../shared/greatBeasts.js'
-import {flameOf} from '../shared/torches.js'
-import {townAt} from '../shared/lakeside.js'
-import {dogAt,walkDog} from '../shared/dogWalk.js'
-import {dogs} from '../shared/dogs.js'
 
 const {sin,cos,min,max,hypot}=Math
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -103,7 +105,7 @@ function release(world,p,c){
  const {yaw,pitch}=q.ride&&c.yaw!=null?c:q
  const pos=point(q,h),v={x:sin(yaw)*cos(pitch),y:sin(pitch),z:-cos(yaw)*cos(pitch)}
  if(c.key==='mend')return restore(world,p,pos,v,c)
- if(c.key==='light'&&q.pitch<-.82){p.wisp={until:t+65};return}
+ if(c.key==='light'&&pitch<-.82){p.wisp={until:t+65};return}
  for(const k of ['x','y','z'])v[k]*=a.speed
  launchSpell(game,q,c.key,pos,v,a.range/a.speed,c.force)
 }
@@ -142,7 +144,7 @@ export function spellHit(game,shot,at,e,targets,defend){
  const {w}=game,t=w.time,f=shot.spell,key=f.spell,p=shot.source
  Object.assign(f,point(at),{land:t,until:t+.92})
  if(p.wild){
-  if(e)defend(game,e,p,shot.damage,'arrow',shot.pos)
+  if(e&&!refuge(game.world,e,true))defend(game,e,p,shot.damage,'arrow',shot.pos)
   return
  }
  const caster=game.world.active.get(p.id)
@@ -156,13 +158,13 @@ export function spellHit(game,shot,at,e,targets,defend){
   else{
    if(e?.kind==='quarrywarden')e.dry=t+16
    if(e?.kind==='barkback')e.bleed={by:p.id,until:t+5,at:t+1,n:7}
-   if(!e&&at.y-game.t.height(at.x,at.z)<2.8)game.ignite(game,at,p.id)
+   if(!e&&at.y-game.t.height(at.x,at.z)<2.8)game.ignite(game,at,p.id,true)
   }
  }
  if(key==='frost'){
-  if(e?.den==='icewight'){e.hardened=t+9;e.hp=min(128,e.hp+20);return}
+  if(e?.den==='icewight'){e.hardened=t+9;e.hp=min(e.maxHp,e.hp+20);return}
   if(e)e.slow=t+5
-  for(const b of w.fields)if(b.k==='firepot'&&distance(b,at)<3.5)b.until=t
+  for(const b of w.fields)if(b.k==='firepot'&&distance(b,at)<3.5&&!obstacle(game,shot.pos,point(b,.28)))b.until=t
   if(water&&seaAt(at.x,at.z,t).height<.55&&!throughCut(at)){
    f.plate=true;f.until=t+9;f.y=.075
   }
@@ -198,4 +200,34 @@ export function spellHit(game,shot,at,e,targets,defend){
   if(!obstacle(game,shot.pos,q))b.doused=key==='frost'?t+18:0
  }
  if(e)game.hit(e,p,shot.damage,'pierce',at,.09)
+}
+
+// Aim once. A sidestep after the tell is enough even on a slow crossing.
+export function enemyCast(game,e,p,d,clear){
+ const spec=casterOf(e)
+ if(!spec)return false
+ const now=game.w.time,c=e.casting
+ if(c){
+  if(!clear||c.who!==p.id||e.hp<c.hp||e.stun>now||now>c.release+.16||
+   refuge(game.world,p,true)||refuge(game.world,e,true)){
+   delete e.casting
+   return false
+  }
+  if(now+.001<c.release)return true
+  delete e.casting
+  const v={},speed=spells[c.key].speed/distance(c.pos,c.at)
+  for(const k of ['x','y','z'])v[k]=(c.at[k]-c.pos[k])*speed
+  launchSpell(game,{...point(e),wild:true,id:e.id,group:e.group},c.key,c.pos,v,28/spells[c.key].speed,16)
+  e.open=now+.6;e.next=now+1.6
+  return true
+ }
+ if(!clear||d<5||d>21||e.next>now||e.nextSpell>now||e.open>now||
+  refuge(game.world,p,true)||refuge(game.world,e,true))return false
+ const pos=point(e,1.48),at=point(p,1.02)
+ if(obstacle(game,pos,at))return false
+ e.casting={key:spec.key,pos,at,who:p.id,start:now,release:now+1.5,hp:e.hp}
+ if(!e.nextSpell)game.msg(spells[spec.key].name+' · Step aside or guard.','',p.id)
+ e.nextSpell=now+11
+ game.emit({type:'shoreHit',at:pos,sound:'hiss'})
+ return true
 }

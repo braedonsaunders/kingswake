@@ -1,4 +1,4 @@
-import {spellHit} from './magic.js'
+import {spellHit,enemyCast} from './magic.js'
 import {flight} from '../shared/spells.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -171,6 +171,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       return impact(game,guard,p,n,kind,point(guard,1.15),force,gun,origin)
     }
   }
+  if(e.casting&&n>0)delete e.casting
   if(e.roadParty){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
@@ -544,6 +545,7 @@ function advance(game,shot){
     }
     const stop=obstacle(game,a,hit||b)
     if(!hit&&!stop&&shot.t<life)return true
+    if(!stop&&victim?.contact)emit(game,'stick',{shot:id,at:hit,ground:false})
     spellHit(game,shot,stop||hit||b,stop?null:victim,targets,defend)
     return false
   }
@@ -1057,6 +1059,7 @@ export function fight(game,e,c,players){
   const d=distance(e,p),clear=visible(game,e,p)
   if(clear)e.alert=now+3
   e.angle=bearing(e,p)
+  if(enemyCast(game,e,p,d,clear))return
   if(e.shift>now&&d>2&&!e.lastStand){
     const side=e.beat%2?1:-1
     move(game,e,cos(e.angle)*side*.35+sin(e.angle)*.31,-sin(e.angle)*side*.35+cos(e.angle)*.31)

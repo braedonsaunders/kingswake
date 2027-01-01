@@ -29,10 +29,10 @@ export function obscured(game,a,b){
  }
  return false
 }
-export function onFire(game,at,id){
+export function onFire(game,at,id,conjured=false){
  const w=game.w
  if(!w.fields)w.fields=[]
- if(w.fields.length<300)w.fields.push({...point(at),id:++w.serial,by:id,k:'firepot',land:w.time,until:w.time+6})
+ if(w.fields.length<300)w.fields.push({...point(at),id:++w.serial,by:id,conjured,k:'firepot',land:w.time,until:w.time+6})
 }
 function grounded(game,p,q){
  const y=game.t.height(q.x,q.z)
@@ -178,7 +178,7 @@ export function tickField(game){
   if(!blast&&now>=f.until){f.spent=true;continue}
   if(!blast&&!first&&!every)continue
   if(blast){emit('burst',f);f.spent=true}
-  if(game.world&&(blast||first)){
+  if(game.world&&!f.conjured&&(blast||first)){
    const p=game.world.active.get(f.by)
    damageBoat(game.world,p,boatTrace(game.world,p,f,f,blast?3:1.5),blast?54:12,!blast)
   }

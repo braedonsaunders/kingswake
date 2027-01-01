@@ -1,3 +1,4 @@
+import {enemyCast} from './magic.js'
 import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
 import {issueGear} from './workshop.js'
@@ -189,7 +190,7 @@ export function tickBlood(world){
    if(!spend(p,gifts[p.blood].cost*.1*giftRate(p))||!p.will)p.untilBlood=0
   }else{
    const pool=will(p)
-   if(pool.now>=pool.max)continue
+   if(pool.now>=pool.max){if(p.will>pool.max)p.will=pool.max;continue}
    const still=p.travel&&!(p.travel.moving>now-2)&&p.stamina>=98
    const rate=p.resting?.6:still?.12:.05
    p.will=min(pool.max,pool.now+rate+(p.fed>now?.15:0)+(nearWarmFire(world.w.province,p.travel)?.3:0))
@@ -214,14 +215,11 @@ function focus(e,players,home){
 }
 
 export function hideDamage(e,p,n,now,game,melee,kind){
-<<<<<<< HEAD
  if(e.hardened>now)return round(n*.46)
-=======
  if(e.kind==='pineweaver'&&melee&&e.heart==null&&quiet(e,p,game)&&distance(p,e)<4&&kind!=='pierce'){
   e.heart=now
   return max(269,n*4)
  }
->>>>>>> origin/next
  if(melee&&(e.den==='frostking'||e.den==='icewight')){
   if(awake(game.world.active.get(p.id),'winterblood',now)){
    delete game.w.fracture
@@ -399,6 +397,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(home.wood)e.sit=false
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}
  e.warn=0;e.calmness=0
+ if(e.den==='icewight'&&enemyCast(game,e,p,d,!fire(game,p)&&!fire(game,e))){e.yaw=a;return}
  if(!e.index&&!spider){
   const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
   if(e.den==='sedgemaw'&&stage>e.stage){

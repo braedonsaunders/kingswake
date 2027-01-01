@@ -32,3 +32,17 @@ export function flight(f,time){
  const age=Math.min(f.life,Math.max(0,time-f.start)),{pos,v}=f
  return {x:pos.x+age*v.x,y:pos.y+age*v.y,z:pos.z+age*v.z}
 }
+
+// These are existing watch positions, not extra spawns.
+const teachers={
+ 'den-cedar':{index:2,key:'bolt',people:'gral'},
+ 'den-birch':{index:3,key:'frost',people:'elf'},
+ 'den-crag':{index:1,key:'bolt',people:'elf'},
+ 'den-ashpit':{index:2,key:'fire',people:'human'}
+}
+const walker={key:'frost'}
+export function casterOf(e){
+ if(e.den==='icewight')return walker
+ const c=teachers[e.group]
+ if(c&&c.index===e.index)return c
+}
