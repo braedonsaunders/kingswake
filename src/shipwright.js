@@ -645,7 +645,7 @@ function device(g,role,ink,trim){
 const dye=(colour,fallback)=>Number.isInteger(colour)?'#'+(colour&0xffffff).toString(16).padStart(6,'0'):fallback
 // Paint a single, reusable stern cloth. A change at the halyard never
 // rebuilds the boat, resets a sail or changes the victory pennants.
-function paintFlag(m,id){
+export function paintFlag(m,id){
  const g=m.map.image.getContext('2d'),p=peoples[id],paint=dye(p.dye),trim=dye(p.trim)
  const mark=flagsOfLake[id].mark
  g.save()

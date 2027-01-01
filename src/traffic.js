@@ -13,7 +13,8 @@ import {warmLayout} from './webgpu/warmLayout.js'
 import {model,palette,silhouette,variants} from './craft.js'
 import {oar,dispose} from './boatwright.js'
 import {Mason} from './portsMason.js'
-import {yard} from './shipwright.js'
+import {yard,canvasFor,paintFlag,sailcloth} from './shipwright.js'
+import {flying} from '../shared/colours.js'
 import {pipeSmoke} from './shipCompany.js'
 import {burning} from './flames.js'
 import {stock} from './props.js'
@@ -81,6 +82,36 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  let wait=0,cx=1e9,cz=1e9
  // Hers is whoever really went, and her deck is what was really carried aboard.
  const laden=o=>deckLoad(o.line)
+ // A shore sighting, only while at the signal posts. Use the traffic
+ // ketches, their crews, deck cargo, sea motion and actual flown cloth.
+ const escorts=[0,1].map(i=>({id:-4810-i,k:'trader',seed:17+i,post:i+1}))
+ let answering
+ function convoy(near,t,ex,ez){
+  const job=g.p?.jobs?.open?.['salt.dawn']
+  if(!job||!g.walker||g.walker.row||hypot(ex+2179,ez+9012)>31)return
+  const d=g.townAt?.()
+  if(d?.port.id!=='salt')return
+  for(const o of escorts){
+   const l=of(o),stern=o.post===2
+   const at=d.world(stern?-27:24,stern?109:126)
+   l.x=at.x;l.z=at.z;l.d=hypot(ex-at.x,ez-at.z);l.yaw=d.yaw-1.13;l.v=0;l.seen=t
+   Object.assign(l.s,at,{speed:0,way:0,stop:true,yaw:l.yaw})
+   near.push(l)
+  }
+ }
+ function colours(l,t){
+  const raised=l.o.post===2&&g.p.jobs.open['salt.dawn'].s>0
+  if(!raised)return
+  if(!answering){
+   const mat=canvasFor(g.p.ship,false,256),id=flying(g.p.ship)
+   if(id)paintFlag(mat,id)
+   const flag=new T.Group()
+   flag.position.set(0,11.96,6.4);flag.rotation.y=-1.52
+   answering={flag,cloth:sailcloth(flag,mat,'flag',3.6,1.9,true)}
+  }
+  if(answering.flag.parent!==l.rig.root)l.rig.root.add(answering.flag)
+  answering.cloth.draw(t,.95,.7,1)
+ }
  const of=o=>{let l=live.get(o.id);if(l&&l.o!==o&&o.line)l.o=o;if(!l)live.set(o.id,l={o,s:{},ox:0,oz:0,roll:0,shy:0,manned:false,rig:null,seen:0,wave:-99,dye:dyes[plainly.has(o.k)?0:o.line?2:(o.seed*7)%dyes.length],tint:(o.seed*7)%dyes.length,variant:o.line?laden(o):o.seed%variants[o.k],lift:o.seed%60*.1});return l}
  function strip(l){l.manned=false;if(l.rig){dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
  function rig(l){
@@ -231,6 +262,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   }
   lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)upload(lamps.site,nl*2);lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
   survivors(camera.position,time,t,near)
+  convoy(near,t,ex,ez)
   close_(near,dt,camera,t,time,day);ferries.update(dt,camera,time,live,root)
   for(const [id,l] of live)if(l.seen<t-3||l.seen>t+1){strip(l);live.delete(id)}
   api.near=near
@@ -258,7 +290,8 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const pitch=motion.pitch*heavy,roll=motion.roll*heavy*.6+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=motion.y
    const sink=founder(l.damage,time,max(c.B*1.5,c.L*.49))
    const r=l.rig.root;r.position.set(l.x,y-sink.drop,l.z);r.rotation.set(pitch,-l.yaw,roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
-   if(l.rig.wick)l.rig.wick.visible=day<.75&&!frozen(s)
+   if(o.post)colours(l,t)
+   if(l.rig.wick)l.rig.wick.visible=o.post&&g.handiwork?.signal===o.post||day<.75&&!frozen(s)
    // Her sails are up in somebody's loft until the spring.
    if(!!l.rig.bare!==frozen(s)){const bare=l.rig.bare=frozen(s);r.traverse(o=>{if(o.isMesh&&o.userData.canvas)o.visible=!bare});if(l.rig.fire)l.rig.fire.visible=!bare}
    // She lowers her sails coming in, and hoists them again on the way out.
@@ -279,7 +312,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const count=l.rig.proto.crew.length
    people+=count
    const me=g.walker||g.helm?.vessel,dist=me?hypot(l.x-me.x,l.z-me.z):1e9
-   if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
+   if(!o.post&&dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
    const going=s.way>.12
    if(going&&l.d<fine*.8){
     for(const q of byBoat.get(o.id)||[]){

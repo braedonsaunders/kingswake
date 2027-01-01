@@ -583,6 +583,17 @@ export function makeJobMarks(scene,chart,g,palette){
    const at=town.world(u,v)
    if(hypot(q.x-at.x,q.z-at.z)<64)want.set(kind,{kind,fixed:true,...at,y:town.level(u,v),yaw:-town.yaw})
   }
+  const supper=b?.done['saint.graves']?.e
+  if(supper==='hidden'||supper==='home'){
+   const home=supper==='home'
+   const x=home?-36039.21:-6393.81,z=home?4733.88:-13452.31
+   if(hypot(q.x-x,q.z-z)<64)want.set('supper',{kind:supper,fixed:true,x,z,y:chart.height(x,z),yaw:home?.392:.52})
+  }
+  const pot=b?.done['salt.casks']?.e
+  if(town?.port.id==='salt'&&(pot==='gap'||pot==='whole')){
+   const at=town.world(-9,-29)
+   if(hypot(q.x-at.x,q.z-at.z)<55)want.set('pot',{kind:pot,fixed:true,...at,y:town.level(-9,-29),yaw:-town.yaw})
+  }
   const carried=b?.open['carry.cradle']
   if(carried&&hypot(q.x+16784,q.z-11398)<85){
    for(const [i,{x,z}] of pillows.entries()){

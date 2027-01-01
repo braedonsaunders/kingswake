@@ -346,3 +346,39 @@ function sill({part,spot,cold}){
 
 export const warmPatterns={lens,wick,cap,pin,turf,haft,brake,salt,hail,reply:ctx=>hail(ctx,true),sill}
 export const warmVerbs={salt:'Lift the slip.',sill:'Fit the bricks.'}
+
+// The supper marks stay in the reader's world. A friend who sent the seven
+// home may see a different supper when the two of them come back together.
+export function supper(b,kind,plump){
+ const pots=kind==='gap'||kind==='whole'
+ const w=pots?.62:1.67,d=pots?.56:.84
+ for(const s of [-1,1])for(const e of [-1,1])b.box('oak',0x664231,s*(w/2-.065),-.23,e*(d/2-.066),.071,.91,.071)
+ for(let i=-1;i<=1;i++)b.box('oak',ash,0,.68,d*i/3,w,.059,d/3-.007)
+ if(pots){
+  bean(b.at(0,.739,0,0),plump,kind==='gap')
+  return
+ }
+ if(kind==='home'){
+  for(let j=0;j<7;j++){
+   const x=(j%4-1.5+(j>3?.5:0))*.414,z=j>3?-.19:.19
+   const tint=[0x406974,0x987247,0x895343][j%3]
+   lathe(b,'plain',tint,x,.74,z,[[.101,0],[.15,.054],[.159,.069],[.144,.069],[.11,.023],[0,.023]],26)
+   b.tube('plain',flax,round(x,.811,z,.152),.003)
+   const e=j>3?-1:1
+   b.tube('oak',flax,[[x+.166,.748,z-.13*e],[x+.185,.748,z+.112*e]],.008,7)
+   plump(b,flax,x+.168,.751,z-.117*e,.023,.009,.041,'oak')
+  }
+  return
+ }
+ for(let j=-3;j<=3;j++){
+  const x=j*.228
+  b.tube('oak',j%2?ash:flax,[[x,.08,.385],[x,1.47,.222]],.025)
+  b.tube('oak',ash,[[x-.079,1.49,.222],[x+.079,1.49,.222]],.024)
+  b.tube('plain',iron,[[x,.12,.382],[x,.43,.345]],.032)
+  for(let i=-5;i<=5;i++){
+   const dx=.018*i,y=.043+.06*(i/5)**2
+   b.beam('plain',0x555555,[x+dx,y,.482],[x+dx,.31,.37],.019)
+   b.beam('plain',0xc3c3b6,[x+dx,y,.482],[x+dx,y+.032,.469],.02)
+  }
+ }
+}
