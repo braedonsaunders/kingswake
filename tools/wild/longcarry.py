@@ -26,7 +26,7 @@ def seam(p):
  return b-a,a/(b+a+.001),i[:,0]
 
 def sculpt(name):
- h=Hide(.019,[(-2.85,2.85),(-.05,3.23),(-5.57,4.61)])
+ h=Hide(.0165,[(-2.85,2.85),(-.05,3.23),(-5.57,4.61)])
  o,s=h.oval,h.stem
  # High forward shoulder and the small plastron of a snapper.
  o(0,1.08,-.19,1.68,.745,2.24,.09)
@@ -59,7 +59,7 @@ def sculpt(name):
     for j in range(3):
      o((2.331-.163*j)*b,.43+.186*j+.058*sin(i*4),z+i*.139,.146,.151,.155,.018)
   # Folds under the jaw run down to the throat pouch.
-  o(.271*b,1.299,2.52,.405,.627,.892,.134,-.36)
+  o(.251*b,1.334,2.52,.395,.607,.892,.134,-.36)
   for i in range(4):
    z=2.141+.228*i
    o(.46*b,1.416+.064*i,z,.243,.506,.172,.031,.42)
@@ -77,16 +77,24 @@ def sculpt(name):
    (3.27,1.835,.807,.673),(3.595,1.816,.744,.578),(3.945,1.83,.538,.454),
    (4.119,1.845,.332,.329),(4.295,1.864,.095,.159)],.112)
  o(0,1.475,3.711,.601,.287,.57,.072,-.111)
- o(0,1.62,3.996,.912,.094,.611,-.029,-.004)
+ o(0,1.62,3.996,.912,.067,.585,-.029,-.053)
+ o(0,1.496,3.812,.392,.094,.287,.038,-.041)
  s([(0,1.947,4.133,.216),(0,1.799,4.29,.123),(0,1.543,4.346,.016)],.023)
  for b in [-1,1]:
   o(.552*b,1.781,3.228,.336,.486,.39,.09,.379)
-  s([(.463*b,2.185,3.874,.137),(.66*b,2.268,3.578,.192),(.684*b,2.26,3.155,.159),(.748*b,2.274,2.944,.036)],.077)
-  o(.622*b,2.055,3.768,.232,.167,.211,-.043)
+  s([(.435*b,2.132,3.882,.121),(.608*b,2.226,3.578,.167),(.679*b,2.218,3.155,.137),(.748*b,2.274,2.944,.036)],.077)
+  o(.621*b,1.971,3.771,.149,.097,.208,.042,-.14)
+  o(.642*b,2.112,3.766,.169,.082,.218,.054,-.23)
+  o(.651*b,2.053,3.808,.185,.085,.166,-.024,.14)
   o(.121*b,2.052,4.239,.059,.047,.097,-.019,.3)
   for i in range(3):
    y=1.958+i*.112
    s([(.736*b,y,3.344,.107),(.825*b,y+.037,3.142,.081),(.913*b,y+.064,2.954-.12*i,.017)],.036)
+ # Collar of warts under the crushed ear, narrowing into the lower lip.
+  for j in range(17):
+   a=j*2.4;r=(j/17)**.5;y=1.851+.259*r*sin(a);z=3.33+.29*r*cos(a)
+   x=.837-.091*r*r
+   o(b*x,y,z,.065,.049,.079,.018,.49)
  def carve(p):
   x,y,z=p.T;ridge,ring,tag=seam(p);q=grain(p,5,3);a=grain(p,14,8)
   cut=.041*fade(ridge,.025,.14)-.037*fade(ridge,.105,.012)+.009*np.sin(47*ring)
@@ -100,16 +108,27 @@ def paint(p,n,c):
  # Pebbled leather. Pale barnacles on the rim, silt in the neck creases.
  d=grain(p,22,42)
  scales=fade(d+.33*q,-.53,-.067)
- c[:]=[61,58,48]
- c=mix(c,[128,119,89],.54*scales+.29*fade(g,-.5,.91))
- c=mix(c,[179,150,106],fade(y-.12*q,1.53,.94)*fade(z,2.04,2.549))
+ c[:]=[40,38,30]
+ c=mix(c,[114,99,71],.46*scales+.34*fade(g,-.5,.91))
+ c=mix(c,[150,121,83],fade(y-.12*q,1.53,.94)*fade(z,2.04,2.549))
  c=mix(c,[53,47,36],fade(y-.07*g,1.82,2.341)*fade(z,2.62,2.99))
  rim=np.hypot((z-3.761)*.8,y-2.055)
  c=mix(c,[25,18,12],fade(rim+.027*q,.298,.169)*fade(X,.246,.511))
  bill=fade(z+.28*(y-1.73)-.15*X+.017*q,3.65,4.23)
- c=mix(c,[205,177,124],bill)
+ # The cutting edge is worn to light horn. Fine dark tiles come up
+ # from under the brow and are largest above the nostrils.
+ brow=fade(z,2.54,3.431)*fade(y,1.584,1.864)
+ cells=np.zeros(len(x))
+ j=np.flatnonzero(brow>.005)
+ cloud=np.random.default_rng(823).uniform([-1.22,1.44,2.27],[1.22,2.81,4.57],(4400,3))
+ d1,d2=cKDTree(cloud).query(p[j]+.009*g[j,None],2)[0].T
+ cells[j]=fade(d2-d1,.019,.002)
+ c=mix(c,[113,99,66],bill)
+ c=mix(c,[181,152,101],bill*fade(y+.025*q,1.93,1.674))
+ c=mix(c,[33,30,17],brow*cells*.59)
+ c=mix(c,[27,24,14],brow*fade(abs(y-.081*g+.12*(z-3.28)-2.109),.174,.051)*fade(X,.27,.65))
  c=mix(c,[60,47,34],fade(z+.4*(1.767-y)-.23*X,4.211,4.37)*fade(y,1.32,1.56))
- c=mix(c,[11,8,6],fade(abs(y-1.612),.136,.083)*fade(z,3.327,3.617)*fade(z,4.26,4.207))
+ c=mix(c,[11,8,6],fade(abs(y-1.612-.049*(z-3.99)),.102,.055)*fade(z,3.327,3.617)*fade(z,4.26,4.207))
  c=mix(c,[19,15,13],fade(np.hypot(X-.12,y-2.057),.068,.039)*fade(z,4.04,4.19))
  cut,ring,tag=seam(p);cover=shell(p)
  moss=fade(g+.34*q+.28*d+.19*a,.26,.93)
@@ -119,13 +138,17 @@ def paint(p,n,c):
  plate=mix(plate,[79,92,39],moss*.86)
  plate=mix(plate,[179,179,125],fade(q+.21*d+.25*a,1.19,1.57)*fade(g,-.32,.3))
  c=mix(c,plate,cover)
- return c*(1+.106*g+.115*q+.11*d+.164*a)[:,None],124+43*cover+18*q+13*d,.58*scales+.37*a+.18*q+cover*(bands*.41+fade(cut,.032,.087))
+ c=mix(c,[85,45,37],fade(abs(y-1.579),.047,.008)*fade(z,3.47,3.724)*fade(z,4.171,3.942)*fade(X,.46,.281))
+ c=mix(c,[65,85,43],fade(cut+q*.041,.099,.009)*cover*moss)
+ return c*(1+.092*g+.086*q+.092*d+.138*a)[:,None],124+43*cover+18*q+13*d,.44*scales-.76*brow*cells+.31*a+.16*q+cover*(bands*.41+fade(cut,.032,.087))
 
 def bind(p):
  x,y,z=p.T;X=abs(x);J={};up={};weights=[]
  def bone(k,parent,pos,v):
   J[k]=np.array(pos);up[k]=parent;weights.append(v)
- leg=fade(y,1.157,.786)*fade(X,.96,1.627)
+ # The underside of the skirt between fore and hind limbs is rigid.
+ # Never let opposite strides pull the two halves of that rim apart.
+ leg=fade(y,1.135,.71)*fade(X,1.008,1.645)*fade(abs(z),.565,1.28)
  tail=fade(z,-2.05,-2.83)*fade(X,1.104,.519)*fade(y,1.359,1.11)
  neck=fade(z,1.667,2.698)*fade(X,1.351,.683)
  head=neck*fade(z,2.727,3.228)
@@ -221,13 +244,17 @@ def dress(sheets,level):
      pts.append(centre+right*(x+r[0]*cos(v)*sin(a))+up*(y+r[1]*sin(v)*sin(a))+out*(d+r[2]*cos(a)))
      if j:faces.extend([[k-m,k,l-m],[l-m,k,l]])
    t.mesh('head',c,pts,faces)
-  eye(0,(.148,.131,.146),0,0,0)
-  eye(1,(.11,.094,.051),0,0,.104)
-  eye(2,(.086,.077,.028),0,0,.133)
-  eye(0,(.057,.041,.018),0,0,.149)
-  eye(3,(.014,.014,.009),-.021,.03,.166)
+  eye(0,(.129,.092,.122),0,0,0)
+  eye(1,(.085,.066,.028),0,0,.101)
+  eye(2,(.062,.052,.018),0,0,.118)
+  eye(0,(.036,.034,.011),0,0,.128)
+  eye(3,(.008,.008,.005),-.018,.021,.139)
+  # Dark bar across the iris, broken at the pupil. Set both lids
+  # right into the cheek. Only a sliver of amber shows below the brow.
   for j in [-1,1]:
-   t.pipe('head',8 if j>0 else 9,[centre+out*(.104*sin(a))+.18*right*cos(a)+up*(.108*j*sin(a)) for a in np.linspace(.04,3.1,12-level*4)],[.026]*(12-level*4))
+   path=[centre+out*(.115*sin(a))+.161*right*cos(a)+up*((.064 if j<0 else .052)*j*sin(a)+b*.032*cos(a)) for a in np.linspace(.04,3.1,12-level*4)]
+   t.pipe('head',8,path,[.028]*(12-level*4))
+   t.pipe('head',0,[centre+k*j*right+out*(.14-.22*k) for k in [.01,.045,.073]],[.01,.007,.002],4)
   # Twin barbels below the cutting edge.
   t.pipe('jaw',7,[(b*.203,1.311,3.976),(b*.213,1.179,4.037),(b*.179,1.033,4.073),(b*.166,.981,4.128)],[.068,.057,.027,.003],8-2*level)
   for f,z in [('f',2.352),('b',-1.566)]:
@@ -237,10 +264,13 @@ def dress(sheets,level):
     t.pipe(f+'f'+str(b),7,[(x+.048*j*b*i,.138+.042*sin(pi*i)-.123*i**3,v+(.408-.035*abs(j))*i) for i in a],.096*(1-a)**.76+.003,8-2*level)
  # Old iron through the corner of the lower bill, with a little red wool
  # knotted through its eye.
- ring=[(.626+.18*cos(a),1.397+.212*sin(a),3.694+.076*cos(a)) for a in np.linspace(-.87*pi,.74*pi,26-level*8)]
- t.pipe('jaw',12,ring+[(.428,1.446,3.608)],[.042]*len(ring)+[.005],8-level*2)
+ ring=[(.591+.178*cos(a),1.346+.19*sin(a),3.748+.044*cos(a)) for a in np.linspace(-.81*pi,.561*pi,22-level*7)]
+ shank=[(.674,1.091,3.462),(.514,1.114,3.617)]
+ t.pipe('jaw',12,shank+ring+[(.503,1.526,3.726)],[.038]*(len(ring)+1)+[.026,.004],8-level*2)
+ t.pipe('jaw',13,[(.674+.082*cos(a),1.091+.083*sin(a),3.462) for a in np.linspace(0,pi*2,16-level*5)],[.018]*(16-level*5),6-level)
+ t.pipe('jaw',12,[(.57,1.519,3.737),(.616,1.488,3.752)],[.015,.001],4)
  for j in range(3):
-  t.pipe('jaw',14+j%2,[(.476,1.314,3.629),(.578+.064*j,1.128,3.695),(.537+.079*j,.934+.068*j,3.595)],[.048,.045,.006],5-level)
+  t.pipe('jaw',14+j%2,[(.663,1.026,3.462),(.578+.064*j,.962,3.482),(.537+.079*j,.743+.068*j,3.357)],[.048,.045,.006],5-level)
  # Worn blades in the crown follow the outline of the skiff paddles.
  for j,(x,y,z,u,v) in enumerate([(-.68,2.115,.285,-.62,-.015),(.24,2.46,-.617,.167,-.417),(1.114,2.,-.71,.733,-.15),(-.62,2.27,-1.37,-.141,-.62)]):
   p=np.array([x,y,z]);axis=np.array([u,1,v]);side=np.array([1,-u,.1]);width=[.026,.075,.11,.114,.093,.006]
@@ -257,12 +287,28 @@ def dress(sheets,level):
   for b in [-1,1]:t.pipe('hips',8,[edge(i,b) for i in range(6)],[.012]*6,4)
  if level<2:
   # Stringy algae hanging from the broken gunwales and the shell's skirt.
-  for i in range([167,53][level]):
-   a=t.rng.uniform(0,pi*2);x=2.024*sin(a);z=2.654*cos(a)-.19
-   length=t.rng.uniform(.17,.697);k=t.rng.uniform(-.16,.16)
-   t.pipe('hips',int(t.rng.integers(4,7)),[(x*.957,1.441,z*.95),(1.036*x,1.316,z*1.035),(1.064*x+k,1.22-.56*length,z*1.034),(x*1.061+k*.91,1.26-length,z*1.042-.063)],[.051,.043,.027,.003],3)
-  for i in range([76,20][level]):
-   a=i*2.4;r=t.rng.uniform(.47,.95)
+  for j in range([44,19][level]):
+   centre=t.rng.uniform(.48,pi*2-.48)
+   length=t.rng.uniform(.184,.72)
+   for i in range(4-level*2):
+    a=centre+t.rng.uniform(-.043,.043)
+    k=t.rng.uniform(-.122,.122)
+    path=[];r=[]
+    for v in np.linspace(0,1,7-3*level):
+     d=.91+.172*sin(v*2.459)+k*v*.34
+     path.append((2.024*sin(a)*d+k*v,1.412-.13*v-length*(1-.108*i)*v**1.52,2.654*cos(a)*d-.19-.187*v*v))
+     r.append(.002+(.033-.005*i)*(1-v**1.55))
+    t.pipe('hips',int(t.rng.choice([4,4,5,5,6])),path,r,3)
+  # Threads of painter caught over the gunwale. Short lengths of reed
+  # and torn fibres are tangled in the bindings.
+  path=[(1.13,2.241,-.63),(1.587,2.782,-.238),(1.606,3.032,.054),(1.491,3.089,.146),(1.52,2.971,.247),(1.795,2.204,.427),(2.093,1.668,.626),(2.173,1.131,.739),(2.13,.89,.733)]
+  t.pipe('hips',10,path,[.041]*len(path),6)
+  for i in range(4):
+   t.pipe('hips',9,[path[-1],(2.138+.014*i,.844,.757),(2.124+.04*i,.731+.027*i,.797)],[.014,.009,.001],4)
+  for i in range([64,21][level]):
+   a=i*2.4;r=t.rng.uniform(.52,.978)
    x=2.04*sin(a)*r;z=2.66*cos(a)*r-.19;y=1.345+1.241*(1-r*r)**.5
-   t.lump('hips',int(t.rng.integers(4,7)),[x,y+.042,z],[.134,.086,.144],5)
+   for j in range(4-level*2):
+    s=t.rng.uniform(-.119,.118);u=t.rng.uniform(.046,.174)
+    t.pipe('hips',int(t.rng.choice([4,4,5,5,6])),[(x,y-.091,z),(x+s*.56,y+u*.72,z-.044),(x+s,y+u,z-.136)],[.029,.027,.001],3)
  return t.result()
