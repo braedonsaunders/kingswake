@@ -375,7 +375,8 @@ import {berthOf} from '../shared/galleys.js'
 test('a galley across the head of the pier stops a cast, and a turn finds a clear lane',()=>{
  const {p,world,input,tick}=lake(),{head}=berthOf(atlas,'west')
  const q=p.travel={...head.D.world(0,head.front-.7),y:head.top,yaw:head.D.yaw+Math.PI}
- world.w.province={};world.w.time=509
+ world.w.province={}
+ for(world.w.time=0;world.w.time<24000;world.w.time+=5)if(nearbyGalley(atlas,world.w,q).some(b=>b.port==='west'))break
  const boats=nearbyGalley(atlas,world.w,q)
  assert.ok(boats.some(b=>b.port==='west'))
  assert.equal(castLane(atlas,q,0,q.yaw,boats),null)

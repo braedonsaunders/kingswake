@@ -72,7 +72,10 @@ test('the skiff and moored ship cannot be boarded while sunk, cargo and people a
  w.time+=121;tickWrecks(g);assert.ok(whereIs(g.atlas,v,'west'));assert.ok(gangway(g.atlas,v,p.ship))
 })
 test('a galley can surrender first, then founder and put her passenger in the water',()=>{
- const {g,p,v,w}=lake(),b=g.add('b','Ben'),id='augusta',s=galleyAt(g.atlas,shipOf.get(id),w.time)
+ const {g,p,v,w}=lake(),b=g.add('b','Ben'),id='augusta',ship=shipOf.get(id)
+ let s
+ for(let i=0;i<200;i++,w.time+=5){s=galleyAt(g.atlas,ship,w.time);if(!s.port&&s.speed>5)break}
+ assert.ok(!s.port&&s.speed>5)
  Object.assign(p.ship,{x:s.x+42,z:s.z,active:true});p.travel=null
  b.travel.deck={id}
  const shot=n=>struckGalley(g,p.ship,{x:s.x,z:s.z,dmg:n,kind:'round',gunner:p.id,alt:2})
