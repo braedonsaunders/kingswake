@@ -162,44 +162,7 @@ export function campfire(b,x,y,z,s=1,{lit=true,smoke=.35}={}){
  b.round('plain',0x16110e,x,y-.02,z,.5*s,.05,.4*s,12)
  if(lit)b.fire(x,y+.1,z,.62*s,.85*s,{smoke,halo:4.5*s})
 }
-export function tent(b,{w=2.2,d=2.8,h=1.9,dye=0xcfc3a4,open=.7}={}){
- // Crossed poles behind. In front only their tips show over the canvas: whole
- // legs would cross the way in.
- for(const f of [-1,1]){
-  log(b,[f*(w/2+.12),-.1,-d/2],[-f*.12,h+.18,-d/2],.035,{tint:peeled[1],sides:7})
-  log(b,[f*w*.07,h*.86,d/2],[-f*.12,h+.18,d/2],.035,{tint:peeled[1],sides:7})
- }
- log(b,[0,h+.02,-d/2-.25],[0,h+.02,d/2+.25],.035,{tint:peeled[2],sides:7})
- const n=8,at=(f,i,j)=>{const t=j/6,u=i/n,sag=.09*sin(PI*t)*(.4+.6*sin(PI*u)**2);return [f*(w/2*(1-t)-sag*.8),h*t-sag*.3+(j?0:.01),(u-.5)*d]}
- for(const f of [-1,1])for(let i=0;i<n;i++)for(let j=0;j<6;j++){const q=[at(f,i,j),at(f,i+1,j),at(f,i+1,j+1),at(f,i,j+1)];b.face('canvas',dye,...q,.92);b.face('canvas',dye,...q.reverse(),.66)}
- const back=[[-w/2,0,-d/2],[w/2,0,-d/2],[0,h,-d/2]];b.face('canvas',dye,back[1],back[0],back[2],null,.85);b.face('canvas',dye,...back,null,.6)
- // Flaps tied back high, with the peak closed over them.
- for(const f of [-1,1]){const k=w/2,x=k*(1-open*.75);const q=[[f*k,0,d/2],[f*x*.98,.02,d/2+.28],[f*k*.2,h*.86,d/2]];b.face('canvas',dye,...(f>0?[q[1],q[0],q[2]]:q),null,.9);b.face('canvas',dye,...(f>0?q:[q[1],q[0],q[2]]),null,.7)}
- const peak=[[-w*.1,h*.86,d/2],[w*.1,h*.86,d/2],[0,h,d/2]];b.face('canvas',dye,...peak,null,.9);b.face('canvas',dye,peak[1],peak[0],peak[2],null,.7)
-}
 export function bench(b,x,y,z,a,L=1.8,{r=.17}={}){
  const m=b.at(x,y,z,a);for(const f of [-1,1])log(m,[f*L*.33,.12,-.22],[f*L*.33,.12,.22],.12,{tint:peeled[3]})
  log(m,[-L/2,.33,0],[L/2,.33,0],r,{tint:peeled[1]});m.box('oak',0xc6a274,0,.44,0,L-.02,.045,r*1.7);m.seat(0,.485,0,0,L)
-}
-
-// --- moving water
-
-// A birchbark canoe, bow towards +z, keel at y 0. Everything on it is bark,
-// split cedar or spruce root.
-export function canoe(b,{L=9.4,B=1.5,D=.62,bark=0xd9bd8c,end=0x8f3a2b,mark=0xf0e6cc}={}){
- const n=30,m=7,half=s=>B/2*Math.max(0,1-abs(s)**2.5)**.72,sheer=s=>D+.62*abs(s)**6,keel=s=>.02+.22*abs(s)**7,at=(s,v,f,k=1)=>{const w=half(s)*k;return [f*w*v**.5*(1-.1*v**4),keel(s)+(sheer(s)-keel(s))*v**1.7+(k<1?.012:0),s*L/2+(abs(s)>.96?(s>0?1:-1)*.16*sin(v*PI):0)]}
- for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(const f of [-1,1]){
-  const s0=-1+2*i/n,s1=-1+2*(i+1)/n,v0=j/m,v1=(j+1)/m,e=abs(s0+s1)/2>.86,c=e?end:[0xffffff,0xf3ead8,0xe9dcc2][(floor(i/3)+j)%3],q=[at(s0,v0,f),at(s1,v0,f),at(s1,v1,f),at(s0,v1,f)],r=[at(s0,v0,f,.965),at(s1,v0,f,.965),at(s1,v1,f,.965),at(s0,v1,f,.965)],hull=e?end:new T.Color(bark).multiply(new T.Color(c)).getHex(),sh=.66+.34*v1
-  if(f>0){b.face('lime',hull,q[1],q[0],q[3],q[2],sh);b.face('oak',0xb98e58,...r,.55+.3*v1)}else{b.face('lime',hull,...q,sh);b.face('oak',0xb98e58,r[1],r[0],r[3],r[2],.55+.3*v1)}
- }
- const line=(v,f,k=1,s0=-1,s1=1,c=24)=>Array.from({length:c+1},(_,i)=>at(s0+(s1-s0)*i/c,v,f,k))
- for(const f of [-1,1]){b.tube('oak',0x8a6238,line(1,f),.026,5);b.tube('oak',0xa87c48,line(.99,f,.95,-.95,.95),.02,5);for(let i=1;i<10;i++){if(i%3)continue;b.tube('plain',0x1c1713,Array.from({length:7},(_,j)=>{const p=at(-1+i/5,j/6,f);return [p[0]*1.006+f*.004,p[1],p[2]]}),.011,4)}}
- for(let i=1;i<22;i++){const s=-.88+i*.08;for(const f of [-1,1])b.tube('oak',0xc79a62,Array.from({length:6},(_,j)=>at(s,j/5,f,.95)),.016,4)}
- for(const s of [-.62,-.34,-.06,.22,.5]){const w=half(s)*.97,y=sheer(s)-.05;b.box('oak',0xa87c48,0,y,s*L/2,2*w,.032,.11)}
- for(const f of [-1,1])for(const e of [-1,1]){const p=at(e*.925,.7,f),c=b.at(p[0]+f*.05,p[1],p[2],f*PI/2-e*f*.32);for(let i=0;i<8;i++){const a=i*tau/8,R=i%2?.055:.13;c.face('plain',mark,[0,0,.05],[R*cos(a),R*sin(a),.05],[(i%2?.13:.055)*cos(a+tau/8),(i%2?.13:.055)*sin(a+tau/8),.05])}}
- return {sheer,half}
-}
-export function paddle(b,{L=1.45}={}){
- b.tube('oak',0xb98a52,[[0,.5,0],[0,-.55,0]],.017,6);b.tube('oak',0xb98a52,[[-.06,.5,0],[.06,.5,0]],.017,6)
- for(const f of [1,-1]){const z=f*.009,q=[[-.03,-.5,z],[.03,-.5,z],[.075,-.7,z],[.075,-1.02,z],[0,-1.09,z],[-.075,-1.02,z],[-.075,-.7,z]];for(let i=1;i<6;i++)f>0?b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i+1],q[i]):b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i],q[i+1])}
 }

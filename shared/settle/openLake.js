@@ -6,12 +6,12 @@ const acre={
  open:[{x:0,z:2,r:24}],
  text:'Where Sturgeon’s Gate buries its dead. It is well kept and there is always soup on.',
  buildings:[
-  {id:'bonehouse',type:'chapel',x:-9,z:-11,a:.25,name:'The bone house',seed:61,open:true},
+  {id:'bonehouse',type:'chapel',soup:true,h:2.85,ridge:2.5,door:1.35,x:-9,z:-11,a:.25,name:'The bone house',seed:61,open:true},
   {id:'hut',type:'hut',x:13,z:-9,a:-.4,name:'Berta’s hut',seed:62,open:true}
  ],
  props:[
-  {id:'graves',type:'stones',x:6,z:6,a:0},
-  {id:'old',type:'stones',x:-14,z:5,a:.3},
+  {id:'graves',type:'graves',n:7,boards:['NELL','TOM','BRAM','HOB MARLOE','MAUD','KIT','ROSE'],x:6,z:6,a:0},
+  {id:'old',type:'graves',old:true,n:5,x:-14,z:5,a:.3},
   {id:'kettle',type:'kettle',x:3,z:-7,a:0},
   {id:'bench',type:'bench',x:-1,z:-5,a:.4},
   {id:'cart',type:'cart',x:17,z:0,a:1.2},
@@ -139,11 +139,12 @@ const saltStair={
  open:[{x:0,z:3,r:22}],
  text:'A flat rock with the best view on the lake. The Gral think of it as the cellar.',
  buildings:[
-  {id:'ribs',type:'boathouse',x:-10,z:-9,a:.3,name:'The upturned hull',seed:71,open:true},
+  {id:'ribs',type:'hull',x:-10,z:-9,a:.3,name:'The upturned hull',seed:71,open:true},
   {id:'hut',type:'hut',x:11,z:-10,a:-.5,name:'The dry hole',seed:72,open:true}
  ],
  props:[
   {id:'fire',type:'fire',x:2,z:-1,a:0},
+  {id:'catch',type:'whitefish',x:-.6,z:-1.1,a:.2},
   {id:'rack',type:'fishrack',x:12,z:3,a:.5},
   {id:'heap',type:'barrels',x:8,z:-3,a:.2},
   {id:'nets',type:'nets',x:-14,z:3,a:-.2},
@@ -155,7 +156,7 @@ const saltStair={
  people:[
   {id:'moruk',name:'Moruk',sex:'m',age:50,craft:'keeper of guests',
    looks:'a great scarred head like a boulder in a stream, and a ladle held the wrong way up',temper:'grave',
-   day:[[5,'rack','hangs up fish'],[11,'fire','watches the guests eat'],[21,'landing','sits with his feet in the lake']],home:'hut',
+   day:[[5,'rack','hangs up fish'],[11,'fire','watches over his guests'],[21,'landing','sits with his feet in the lake']],home:'hut',
    lines:{
     hello:['You are dry. I am sorry.','Sit. I have fish. I have also fish.'],
     again:['They say thank you. They do not eat. I bring more.','I said a joke to them. It is a long joke. They left before the water.'],
@@ -168,7 +169,7 @@ const saltStair={
    }},
   {id:'sal',name:'Sal Hake',sex:'f',age:44,craft:'net maker of Shanty Bay',as:'deckhand',
    looks:'wrapped in a sail, with raw wrists and very good manners',temper:'polite',
-   day:[[7,'fire','keeps the fire in'],[21,'ribs','sleeps with five others']],home:'ribs',
+   day:[[7,'fire','warms her hands'],[21,'ribs','sleeps with five others']],home:'ribs',
    lines:{
     hello:['Oh, thank goodness. Have you any bread? Don’t let him see. He tries so hard.','Six of us. We’re very well looked after. Please take us home.'],
     again:['He sang for us last night. I think it was singing.'],

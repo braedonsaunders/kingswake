@@ -121,14 +121,15 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  const law=w.province?.justice,hold=stopped(law,p.key,w.time)
  if(c.pose(p,streetTime(law,p.key,w.time),o)===false)return false
  const {x,z}=o
- if(c.deck||c.site?.settle?.floating){
+ if(p.deckPose||c.deck||c.site?.settle?.floating){
   // Match the deck's YXZ rotation, including the heave at the outer rail.
-  const f=c.deck?floatingPose(c.deck,w.time):floatPose(c.site,w.time,w.province?.sites?.state),h=o.y||0
+  const f=p.deckPose?p.deckPose(w.time):c.deck?floatingPose(c.deck,w.time):floatPose(c.site,w.time,w.province?.sites?.state),h=o.y||0
   o.lx=x;o.ly=h;o.lz=z
   const u=cos(f.roll)*x-sin(f.roll)*h,v=sin(f.roll)*x+cos(f.roll)*h
   const a=cos(f.pitch)*z+sin(f.pitch)*v
   o.x=f.x+cos(f.yaw)*u-sin(f.yaw)*a;o.z=f.z+sin(f.yaw)*u+cos(f.yaw)*a
   o.y=f.y+cos(f.pitch)*v-sin(f.pitch)*z;o.a+=PI-f.yaw
+  if(p.deckPose)o.y-=c.site.y
  }else{
   o.x=c.x+c.c*x+c.s*z;o.z=c.z-c.s*x+c.c*z;o.a+=c.yaw+PI
  }

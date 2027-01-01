@@ -128,6 +128,11 @@ function doorway(b,p,l,stage){
 }
 
 export function house(b,p,l,stage){
+ if(p.croft){
+  for(const m of p.windows)for(const k of [1,2])lancet(m,0,-.4,0,.68,1.47,false,k)
+  roof(b,p.span,p.run,0,p.rise,l.roof,p.wood,stage,p.span*.096,.68,false,p)
+  return
+ }
  const {w,d,use,floors,seed,inside}=p,rng=streetRandom(seed),fh=2.83+.44*rng()
  const Y=inside?.ceiling??fh+.39,h=Y+.61+fh*(floors-1),base=min(-.12,(p.base??p.y)-p.y-.08)
  const outer=use==='outskirts',inn=use==='inn',barn=use==='warehouse'

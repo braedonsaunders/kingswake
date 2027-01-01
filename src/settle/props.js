@@ -1,9 +1,12 @@
-// Handcrafted builders for all 39 settlement prop types.
+import {graves} from './quietAcre.js'
+import {whitefish} from './saltStair.js'
 // Reuses backwoods.js, farmYard.js, animated washing/flag/green materials,
 // and single-draw library meshes via Mason.put so draw counts stay low.
+import {birch} from '../birch.js'
+import {net} from '../peoples/gralWreck.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {
- log,boulder,dock,rowboat as makeRowboat,canoe as barkCanoe,paddle,
+ log,boulder,dock,rowboat as makeRowboat,
  campfire,bench as logBench,sign,peeled,grey
 } from '../backwoods.js'
 import {well as stoneWell,wheel,singles} from '../farmYard.js'
@@ -18,16 +21,13 @@ export function drawProp(kit,pr,boats){
 
  switch(pr.type){
   case 'canoe':{
-   // Birchbark canoe with cedar ribs, thwarts & red paddle leaning across it
-   const c=b.at(pr.x,y+.02,pr.z,a)
-   barkCanoe(c,{L:4.9,B:.94,D:.42,bark:seed%2?0xd9bd8c:0xc9ad7e,end:seed%3?0x8f3a2b:0x365b4c})
-   paddle(c.at(.25,.38,-.4,a+.4),{L:1.45})
+   birch(m.at(0,.28,0))
    break
   }
   case 'rowboat':{
    const wy=ground(pr.x,pr.z),afloat=wy+site.y<.15
    const boat=makeRowboat(kit,pr.x,pr.z,a,{
-    L:4.4,B:1.5,paint:[0x2f6d5e,0x7d3a2c,0x3a546d,0x6e5b42][abs(seed)%4],
+    L:4.4,B:1.5,paint:0x684732,trim:0x966a40,
     y:afloat?(-site.y):y+.05,rest:!afloat,oars:true
    })
    boats.push(boat)
@@ -37,20 +37,13 @@ export function drawProp(kit,pr,boats){
    if(!Array.isArray(pr.to))break
    const [x1,z1]=pr.to,jy=pr._y??max(.45-site.y,ground(pr.x,pr.z)-.05),w=pr.w||2.2
    dock(b,[pr.x,pr.z],[x1,z1],w,jy,ground,{cribs:3.6,seed:abs(seed)+1,worn:grey})
-   // Mooring cleats, coiled line, lantern post at outer end, and moored rowboat if water is deep enough
+   // Mooring cleats, coiled line, lantern post at outer end,
    const ang=atan2(x1-pr.x,z1-pr.z),end=b.at(x1,jy,z1,ang)
    end.put('coil',-w*.32,.02,-.5,.4,1)
    end.box('oak',0x5a4633,w*.42,0,-.4,.12,2.15,.12,.85)
    end.lamp(w*.42,2.05,-.2,.58,{glow:3.8})
    const lp=end.point(w*.42,1.8,-.2)
    kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:8.5,on:g=>(g.day??1)<.75})
-   // Moor a bobbing skiff alongside the outer jetty if over water
-   const sidePt=end.point(w/2+1.05,0,-1.4)
-   if(site.id!=='bathtub-regatta'&&ground(sidePt[0],sidePt[2])+site.y<-.25){
-    const skiff=makeRowboat(kit,sidePt[0],sidePt[2],ang+.08,{L:4.1,B:1.42,paint:0x365c52,y:-site.y,rest:false,oars:true})
-    boats.push(skiff)
-    b.cord([end.point(w/2-.05,.18,-1.8),[sidePt[0],-site.y+.36,sidePt[2]]],.016,0x7a684e,5)
-   }
    break
   }
   case 'footbridge':{
@@ -92,15 +85,25 @@ export function drawProp(kit,pr,boats){
    m.put('axe',L/2+.75,.52,.35,.5,.95,null,.35)
    break
   }
-  case 'sawhorse':{
-   // Crossed timber sawhorse holding a half-sawn cedar log + crosscut saw
-   for(const fx of [-.65,.65]){
-    m.beam('oak',peeled[1],[fx,-.05,-.45],[fx,.82,.25],.07)
-    m.beam('oak',peeled[1],[fx,-.05,.45],[fx,.82,-.25],.07)
+  case 'ropewalk':{
+   const L=(pr.w||7)/2
+   for(const f of sides){
+    for(const g of sides)m.beam('oak',grey[2],[f*L,-.21,g*.35],[f*L,1.54,0],.14)
+    m.box('oak',peeled[1],f*L,1.26,0,.23,.15,.93)
+    m.box('oak',grey[0],f*L,.41,0,.16,.1,.62)
    }
-   m.beam('oak',peeled[2],[-.85,.62,0],[.85,.62,0],.09)
-   log(m,[-1.15,.82,0],[1.1,.82,0],.14,{tint:peeled[0],end:0xe3c798,sides:8})
-   m.put('saw',.35,.92,.1,.15,1,null,0,.3)
+   for(let j=-1;j<=1;j++){
+    const pts=[]
+    for(let i=0;i<=60;i++){
+     const t=i/60,a=t*34+j*tau/3
+     pts.push([L*(2*t-1),1.35-.72*t*(1-t)+.032*sin(a),.03*cos(a)+j*.28*max(0,1-2*t)])
+    }
+    m.cord(pts,.024,j?0xc49c60:0xe1c285,5)
+   }
+   m.box('oak',peeled[2],0,1.06,0,.29,.21,.22)
+   m.beam('oak',peeled[1],[L+.17,1.36,0],[L+.17,.89,0],.086)
+   m.box('oak',peeled[2],L+.37,.85,0,.45,.074,.074)
+   m.put('coil',L-.72,0,.31,.3,1.19)
    break
   }
   case 'nets':case 'fishrack':{
@@ -112,14 +115,17 @@ export function drawProp(kit,pr,boats){
    }
    log(m,[-W/2-.25,H,0],[W/2+.25,H,0],.05,{tint:grey[0],sides:6})
    if(pr.type==='nets'){
-    m.face('lime',0x9a8b72,[-W*.45,.32,.18],[W*.45,.38,.16],[W*.45,H,0],[-W*.45,H,0],.9)
-    m.face('lime',0x8d7f67,[W*.45,.38,-.16],[-W*.45,.32,-.18],[-W*.45,H,0],[W*.45,H,0],.82)
+    for(const f of [0,PI])net(m.at(0,H,0,f),W,1.36,.19)
     m.put('netheap',-W*.45,0,.5,.4,.9)
    }else{
     for(let i=-3;i<=3;i++){
      const fx=i*.32
      m.cord([[fx,H,0],[fx,H-.22,0]],.008,0x7a684e,4)
-     m.put(i%2?'trout':'herring',fx,H-.42,0,0,.95,null,PI/2)
+     const h=H-.2,k=1+.15*cos(i*3)
+     m.facets('plain',i%2?0xa89874:0x91877c,fx,h-.55*k,0,.039,.21*k,.088,6)
+     m.facets('plain',0xb5a587,fx,h-.34*k,0,.088,.23*k,.026,6)
+     m.facets('plain',0x7d6e56,fx,h-.11*k,0,.024,.11*k,.066,5)
+     m.box('plain',iron,fx,h-.46*k,.059,.025,.023,.013)
     }
     m.put('fishbasket',W*.45,0,.45,.3,1)
    }
@@ -290,14 +296,16 @@ export function drawProp(kit,pr,boats){
    m.seat(0,.56,0,0,.7,'bench')
    break
   }
-  case 'pump':{
-   // Cast-iron hand pitcher pump on timber platform with wooden bucket
-   m.box('boardwood',grey[1],0,0,0,1.1,.12,1.1,.85)
-   m.round('plain',0x2f3533,0,.12,0,.1,.92,.08,10)
-   m.round('plain',0x2a302e,0,1.02,0,.13,.12,.06,10)
-   m.beam('plain',iron,[0,.82,0],[0,.72,.42],.055)
-   m.beam('plain',iron,[0,.92,-.08],[0,.45,-.55],.032)
-   m.put('bucket',0,.12,.45,.2,.95)
+  case 'hemp':{
+   for(let i=0;i<4;i++){
+    const t=m.at(.31*(i-1.5),0,.16*sin(i*3),i)
+    for(let j=0;j<17;j++){
+     const x=.17*cos(j*2.4),z=.17*sin(j*2.4)
+     t.beam('oak',j%2?0xc8a869:0xb19057,[x,-.1,z],[x*.42,.67,z*.42],.055)
+     t.beam('oak',0xd9b574,[x*.42,.67,z*.42],[x*.84,1.19+.18*cos(j),z*.84],.045)
+    }
+    t.facets('oak',0x574631,0,.62,0,.12,.085,.11,9)
+   }
    break
   }
   case 'flag':{
@@ -309,7 +317,10 @@ export function drawProp(kit,pr,boats){
    m.face('flag',col,[0,H-1.0,0],[1.55,H-1.0,0],[1.55,H-.1,0],[0,H-.1,0],1,[0,0,1,0,1,1,0,1])
    break
   }
+  case 'graves':return graves(kit,pr)
+  case 'whitefish':return whitefish(m)
   case 'stones':{
+   if(pr.id==='stone'&&site.id==='listening-stone')return listeningStone(m)
    boulder(m,0,.35,0,1.5,1.1,1.3,{seed:abs(seed)+1,fine:2})
    boulder(m,.95,.18,.45,.95,.65,.85,{seed:abs(seed)+5,fine:2})
    boulder(m,-.82,.15,-.38,.85,.58,.75,{seed:abs(seed)+9,fine:2})
@@ -324,7 +335,8 @@ export function drawProp(kit,pr,boats){
    }
    for(const fz of [-L*.32,L*.32])log(m,[-W/2-.05,.32,fz],[W/2+.05,.32,fz],.065,{tint:grey[1],sides:6})
    m.put('coil',.4,.28,.5,.3,.9);m.put('crate',-.45,.28,-.4,.2,.9)
-   paddle(m.at(0,.34,0,.2),{L:2.2})
+   m.beam('oak',peeled[1],[.38,.44,-1.41],[.57,.44,.74],.052)
+   m.beam('oak',peeled[0],[.57,.44,.73],[.64,.44,1.32],.19,.041)
    break
   }
   case 'trap':{
@@ -348,20 +360,19 @@ export function drawProp(kit,pr,boats){
    m.put('cauldron',0,.36,0,0,.72)
    break
   }
-  case 'still':{
-   // Stone firebox, copper pot still, swan-neck condenser coil & mash barrel
-   m.box('rock',0x8d8578,-.35,0,0,.9,.55,.9,.82)
-   m.effect('ember',-.35,.22,.46,.2,.12)
-   m.round('plain',0xb86d3b,-.35,.55,0,.38,.62,.32,12)
-   m.round('plain',0xc47743,-.35,1.16,0,.22,.32,.09,10)
-   m.tube('plain',0xb86d3b,[[-.35,1.44,0],[.15,1.6,0],[.55,1.25,0],[.55,.85,0]],.04,6)
-   m.put('barrel',.62,0,0,.2,1)
-   m.put('jug',.62,.05,.65,.4,1)
+  case 'pitchpot':{
+   campfire(m,0,0,0,.58,{smoke:.18})
+   m.put('cauldron',0,.24,0,0,.86)
+   m.beam('oak',grey[1],[0,.5,0],[.42,1.31,0],.048)
    break
   }
-  case 'telescope':{
-   for(const f of [-1,0,1]){const ang=f*2.1;m.beam('oak',0x6c4c30,[.45*sin(ang),0,.45*cos(ang)],[0,1.35,0],.035)}
-   m.beam('plain',brass,[0,1.32,-.42],[0,1.55,.68],.065)
+  case 'spindle':{
+   for(let i=0;i<3;i++){
+    const t=m.at(.39*(i-1),0,0)
+    t.facets('oak',peeled[1],0,0,0,.045,.87,.035,7)
+    t.facets('oak',0xc5ab84,0,.17,0,.17,.52,.075,11)
+    t.facets('oak',grey[1],0,.12,0,.19,.06,.19,9)
+   }
    break
   }
   case 'easel':{
@@ -374,40 +385,49 @@ export function drawProp(kit,pr,boats){
    m.put('stool',0,0,.92,.3,.9)
    break
   }
-  case 'piano':{
-   // Upright parlour piano with music desk, ivory keys, brass pedals, optional open lid & tilt, and stool
-   const draw=p=>{
-    p.box('oak',0x3d2618,0,0,0,1.48,1.26,.58,.86)
-    p.box('oak',0x4d311f,0,.72,.28,1.44,.14,.28,.9)
-    p.box('plain',0xf2ead8,0,.84,.32,1.26,.04,.16,1)
-    for(let i=-5;i<=5;i++)if(i%3)p.box('plain',0x181412,i*.1,.87,.28,.04,.03,.1,.7)
-    p.box('oak',0x4d311f,0,.94,.26,1.32,.04,.06,.92)
-    p.box('plain',0xf5eedb,0,.98,.29,.46,.28,.02,1)
-    for(const px of [-.12,.12])p.box('brass',0xd8a84e,px,.06,.31,.05,.04,.12,.95)
-    if(pr.tilt||pr.open){
-     p.box('brass',0xc79942,0,1.22,0,1.32,.05,.46,.95)
-     for(let i=-6;i<=6;i++)p.box('plain',0x2a1f18,i*.095,1.25,.02,.015,.03,.42,.8)
-     p.box('oak',0x6a442a,.64,1.25,.22,.035,.30,.035,.9)
-    }
+  case 'loom':{
+   for(const f of sides)m.beam('oak',grey[1],[f*.75,-.2,.29],[f*.75,2,-.23],.12)
+   for(const h of [1,1.84])m.box('oak',peeled[1],0,h,.29-h*.26,1.72,.12,.14)
+   for(let i=-12;i<=12;i++){
+    const x=i*.05
+    m.cord([[x,1.85,-.1],[x,1,.12],[x,.36,.12]],.012,i%3?0xd2bc91:0x913f29,4)
+    if(!(i%2))m.facets('rock',grey[1],x,.28,.12,.047,.12,.036,6)
    }
-   if((pr.tilt||pr.open)&&kit.part){
-    const body=kit.part(draw,pr.x,y-(pr.tilt?.08:0),pr.z,a)
-    body.rotation.order='YXZ'
-    body.rotation.y=a
-    if(pr.tilt)body.rotation.z=pr.tilt
-    const lid=kit.part(p=>{
-     p.box('oak',0x4f3220,0,0,.3,1.52,.055,.6,.92)
-    },0,1.26,-.28,0)
-    lid.rotation.x=-.55
-    body.add(lid)
-   }else{
-    draw(m)
-   }
-   m.put('stool',0,0,.78,0,.9)
+   for(let i=0;i<14;i++)m.box('oak',i%5?0xa9845f:0x813a29,0,1+i*.06,.06-.016*i,1.24,.06,.07)
    break
   }
-  default:{
-   m.put('crate',0,0,0,0,.95)
+ }
+}
+
+// A weathered slab with a sheltered, flat face. Keep the fingers life size.
+function listeningStone(m){
+ const rim=[[-.57,-.25],[.61,-.25],[.49,.97],[.4,1.86],[.12,2.16],[-.35,2.09],[-.51,1.63],[-.45,.84]]
+ for(let i=0;i<rim.length;i++){
+  const at=(j,f)=>{const [x,y]=rim[j%rim.length];return [x*f,y,f===1?.28:f<1?-.26:.14+.08*sin(j)]}
+  const a=at(i,1),b=at(i+1,1),c=at(i,1.23),d=at(i+1,1.23),e=at(i,.86),g=at(i+1,.86)
+  m.face('rock',0x979695,a,b,[0,1,.28])
+  m.face('rock',0x878481,b,a,c,d)
+  m.face('rock',0x777773,d,c,e,g)
+  m.face('rock',0x868584,g,e,[0,1,-.26])
+ }
+ // Small islands with scalloped edges, flush with the stone.
+ for(let i=0;i<230;i++){
+  const a=2.4*i,r=.008+.046*(1+cos(i*7)),x=.25*sin(a)*(1+sin(i*17)*.58),y=1+cos(a)*(.48+.4*sin(i*3))
+  const z=.281+i*.000011
+  const edge=j=>[x+r*cos(tau*j/9)*(.76+.23*sin(j*13+i)),y+r*sin(tau*j/9)*(.73+.36*cos(j*4+i)),z]
+  for(let j=0;j<9;j++)m.face('rock',i%3?0xa1a15c:0xccc480,[x,y,z],edge(j),edge(j+1))
+ }
+ // Pigment only. The four fingers splay slightly. The thumb turns out.
+ for(const [z,r,c] of [[.285,1.15,0x844a25],[.286,1,0x211b17]]){
+  const dot=(x,y,w,h)=>{
+   const at=i=>[x+w*r*cos(i*tau/13),y+h*r*sin(i*tau/13),z]
+   for(let i=0;i<13;i++)m.face('plain',c,[x,y,z],at(i),at(i+1))
+  }
+  dot(0,.994,.034,.027)
+  dot(-.002,.974,.027,.024)
+  for(const [x,u,y] of [[-.026,-.046,1.047],[-.01,-.021,1.068],[.006,.005,1.076],[.024,.036,1.066],[.02,.056,1.011]]){
+   const v=x===.02?.972:1.007
+   for(let i=0;i<=14;i++)dot(x+(u-x)*i/14,v+(y-v)*i/14,.0085-i*.00019,.0088)
   }
  }
 }

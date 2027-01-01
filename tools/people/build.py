@@ -538,9 +538,12 @@ def trappings(out,book):
      J.append(root if root is not None else bind(p,(0,1)))
    for l in range(last+1):
     stride=2**l if n>=4 and n%4==0 else 1
-    for j in range(0,len(rows)-1,1 if l==0 else 2**l):
+    # A long feather is narrow at both ends. Keep its widest
+    # section even when the far cut is down to a single rib.
+    step=min(2**l,2) if both else 2**l
+    for j in range(0,len(rows)-1,step):
      for i in range(0,n,stride):
-      a=start+j*(n+1)+i;b0=start+min(j+2**l,len(rows)-1)*(n+1)+i
+      a=start+j*(n+1)+i;b0=start+min(j+step,len(rows)-1)*(n+1)+i
       for t in [[a,a+stride,b0],[a+stride,b0+stride,b0]]:
        levels[l].append(t[::-1] if reverse else t)
        if l and both:levels[l].append(t if reverse else t[::-1])
@@ -557,7 +560,7 @@ def trappings(out,book):
    side=side*np.cos(turn)+np.array([0,0,1])*np.sin(turn)
    def feather(u,v):
     # Ridge along the shaft, bowed edges and a swept, narrow tip.
-    x=2*u-1;t=(.09+.91*np.sin(min(v*1.6,1)*1.7))*(1-v**6*.97)
+    x=2*u-1;t=(.37+.63*np.sin(min(v*2.2,1)*1.7))*(1-v**6*.97)
     p=a+d*v+side*width*x*t
     p[2]+=width*(.47*np.sin(v*np.pi)-.28*abs(x)*t)
     return p,(.34+.49*v+.16*(1-abs(x)))*light
@@ -614,13 +617,17 @@ def trappings(out,book):
      a=2*np.pi*v
      x=45+1041*u if open_ else 17+286*u
      y=546+443*u+102*np.sin(np.pi*u) if open_ else 615+217*np.sin(u*2.26)-31*u
-     r=12+42*np.sin(np.pi*(.08+.87*u))**.41
+     r=9+36*np.sin(np.pi*(.04+.95*u))**.49
      return [side*(x+19*np.cos(a)),y-16+r*np.cos(a),77+27*u+1.42*r*np.sin(a)],.56+.26*np.sin(a)
     panel(24,np.linspace(0,1,13),shoulder,0,root,reverse=side>0)
-    for i in range(11):
-     t=i/10;x=45+1041*t if open_ else 17+286*t
+    # Short coverts follow the bend of the leading edge and lie
+    # over the shafts on the inside as well as on the outside.
+    for i in range(15):
+     t=i/14;x=45+1041*t if open_ else 17+286*t
      y=546+443*t+102*np.sin(np.pi*t) if open_ else 615+217*np.sin(t*2.26)-31*t
-     vane([side*x,y,124],[side*(x+27*t),y-132+13*np.cos(17*i),203-21*t],75 if open_ else 43,root,side*.41,1,0,.87)
+     for f in (-1,1):
+      z=77+27*t
+      vane([side*x,y+17,z+22*f],[side*(x+24*t),y-122+18*np.cos(17*i),z+104*f+17],64 if open_ else 32,root,side*.39,1,0,.76+.12*np.cos(23*i))
     for i in range(6):
      t=i/5
      vane([side*(362+t*113),401-t*126,-23-179*t],[side*(459+t*58),236-76*t,62-176*t],36,bind([side*413,355,-79],(15,) if side>0 else (7,)),side*1.13,1)
@@ -788,24 +795,32 @@ def portrait(job):
  return dict(src,id=name,people=people,marks=marks,skin=(src['skin']*linear(tone/255)/np.maximum(.005,linear(skin/255))).round(4).tolist(),hair='black' if people=='orc' else src['hair'])
 def wild(job):
  people,i,out,packer,work=job
- s=['m','m','w','w','c'][i];name=s+str(i)+people
+ s='mmwwcmw'[i];name=s+str(i)+people
  donor=dict(m='m04',w='w13',c='c01')[s]
  m,a=read(out/(donor+'.bin'))
  marks=m['marks'];mid=np.array(marks['mid']);scale=.72 if s=='c' else .95 if s=='w' else 1
  pic,normal,tone=RB.hide(people,i)
- P,T,U,K,O,B,eye=RB.warden(people,i)
- size=scale*np.array([1.025 if i%2 else 1,1,.95 if i%2 else 1])
- P=mid+P*size*.001;O*=size*.001;B*=size*.001
+ P,T,U,K,O,B,eye,small=RB.warden(people,i)
+ size=scale*np.array([1.025 if i%2 else 1,1.,.95 if i%2 else 1])
+ if i>=5:size*=[1.035,1.04,1.07]
+ if people=='gral':size*=[1.09,1.14,1.06]
+ offset=np.array(dict(vesk=[0,38,-56],gral=[0,-15,-56],krell=[0,0,-16])[people])*scale*.001
+ P=mid+offset+P*size*.001;O*=size*.001;B*=size*.001
  ex,ey,ez=eye*size*.001
- marks['eyes']=[[ex*sign,mid[1]+ey,mid[2]+ez,.016*scale] for sign in [-1,1]]
- marks['mouth']=[0,mid[1]-.046*scale,float(P[:,2].min())+.021]
+ marks['eyes']=[[ex*sign,mid[1]+ey+offset[1],mid[2]+ez+offset[2],.016*scale] for sign in [-1,1]]
+ marks['mouth']=[0,mid[1]+offset[1]-.046*scale,float(P[:,2].min())+.021]
  marks.update(crown=P[:,1].max(),wide=np.ptp(P[:,0]),front=P[:,2].min(),back=P[:,2].max(),wild=True)
  # Keep the donor's weld, including the narrow underlap and all of
  # its shape weights. The throat vanishes inside the back of the jaw.
  p=a['p'].reshape(-1,3)*m['span']['p']/32767.
  t=a['t0'].reshape(-1,3);use,t=np.unique(t[((a['kind']==0)&(p[:,1]<mid[1]-.028*scale))[t].all(1)],return_inverse=True)
  t=t.reshape(-1,3);p=p[use];blend=ramp(p[:,1]-mid[1],-.101*scale,-.045*scale)*(1-a['lean'][use]/255.)
- p[:,0]*=1-.15*blend;p[:,2]+=(mid[2]+.085*scale-p[:,2])*blend*.6
+ p[:,0]*=1+(.53 if people=='gral' else -.13)*blend
+ p[:,2]+=(mid[2]+.085*scale-p[:,2])*blend*(.28 if people=='gral' else .6)
+ # Draw the donor chin into the neck below the raised Vesk skull.
+ if people=='vesk':
+  p[:,2]+=(mid[2]+.052*scale-p[:,2])*ramp(p[:,1]-mid[1],-.13*scale,-.067*scale)*.29*(1-a['lean'][use]/255.)
+ p+=offset*blend[:,None]
  M=len(P);anchor=a['on'].reshape(-1,3)[np.flatnonzero(a['kind']==2)[0],0]
  a['on']=np.vstack([np.full((M,3),anchor),a['on'].reshape(-1,3)[use]]).astype(np.uint16)
  a['w']=np.vstack([np.tile([32767,0,0],(M,1)),a['w'].reshape(-1,3)[use]]).astype(np.int16)
@@ -816,18 +831,24 @@ def wild(job):
  T=np.vstack([T,M+t]);N=normals(P,T)
  a['n']=(127*N).round().astype(np.int8);a['p'],m['span']['p']=i16(P);a['uv']=u16(U)
  a['t0']=T.astype(np.uint16)
+ # Retain the broad forms where a scar or a lip would be under
+ # a pixel wide. Give the painted scales more weight than the normals.
+ T=T[~np.isin(T,small).any(1)]
  eyes=(a['kind'][T]==2).all(1)
- for l,count in [(1,2650),(2,985)]:
-  a['t%d'%l]=np.vstack([thin(P,N,U,T[eyes],84,.05,work,name+'eye'),thin(P,N,U,T[~eyes],count,.05,work,name,open_=lambda v:v[:,1]<mid[1]-.11*scale)]).astype(np.uint16)
+ a['t1']=np.vstack([thin(P,N,U,T[eyes],84,.05,work,name+'eye'),thin(P,N,U*[2,1],T[~eyes],2950,.05,work,name,picture=.29,open_=lambda v:v[:,1]<mid[1]-.11*scale)]).astype(np.uint16)
+ # At the handover the crowd reuses this same cut. Simplify in
+ # the packed coordinates used by the common sheet.
+ pos=a['p']*m['span']['p']/32767.;norm=a['n']/127.;uv=a['uv']/65535.*[2,1]
+ a['t2']=np.vstack([thin(pos,norm,uv,T[eyes],70,.05,work,name+'eye'),thin(pos,norm,uv,T[~eyes],1230,.05,work,name,picture=.29)]).astype(np.uint16)
  bundle(out/(name+'.bin'),dict(id=name,sex=s,marks=marks,span=m['span']),a)
  for k,im in [('c',pic),('n',normal)]:
   png=work/(name+'.'+k+'.png');Image.fromarray(im).save(png);ktx.encode(png,out/(name+'.'+k+'.ktx2'),'color' if k=='c' else 'attrib',work,packer)
  print(name,[a['t%d'%l].size//3 for l in range(3)],flush=True)
- return dict(id=name,sex=s,people=people,hair='bald',tone=2,age=0 if s=='c' else 1+i%2,hat=0,marks=marks,skin=(linear(tone/255)/[.52,.29,.19]).round(4).tolist())
+ return dict(id=name,sex=s,people=people,hair='bald',tone=2,age=0 if s=='c' else 3 if i>=5 else 1+i%2,hat=0,marks=marks,skin=(linear(tone/255)/[.52,.29,.19]).round(4).tolist())
 
 def crowd(ws,out,book,packer,work):
  # Everybody's two coarser faces in one parcel, and all of their pictures on one sheet.
- _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=11;W=192;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
+ _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=12;W=168;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
  for i,h in enumerate(book['heads']):
   m,a=read(out/'heads'/(h['id']+'.bin'));t=[]
   # Everybody in a crowd gets the same number of corners, and fewer than somebody who is by themselves.
@@ -838,6 +859,7 @@ def crowd(ws,out,book,packer,work):
   if orc:
    gum=(k_==0)&(a['uv'][::2]>.91*65535)
    T0=T0[~gum[T0].any(1)]
+  if h.get('people') in RB.wardens:T0=a['t2'].reshape(-1,3).astype(int)
   kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
   for l,(most,eye,lock) in enumerate(((1300,70,300),(420,24,110))):
    # Hair in loose strands will not go below a certain number, and then the skin makes room for it.
@@ -894,7 +916,7 @@ if __name__=='__main__':
    for got in pool.imap(portrait,todo):old[got['id']]=got
   book['heads']=list(old.values())
  if 'heads' in ask or 'wild' in ask or 'portraits' in ask and not ask.get('portraits'):
-  jobs=[(k,i,out/'heads',packer,work) for k in RB.wardens for i in range(5)]
+  jobs=[(k,i,out/'heads',packer,work) for k in RB.wardens for i in range(7)]
   old={h['id']:h for h in book['heads'] if h.get('people') not in RB.wardens}
   with Pool(4) as pool:
    for got in pool.imap(wild,jobs):old[got['id']]=got

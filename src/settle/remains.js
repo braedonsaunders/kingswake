@@ -1,0 +1,115 @@
+import {boulder,log} from '../backwoods.js'
+import {hash} from '../timbers.js'
+import {sides,iron} from '../portsMason.js'
+
+const {sin,cos,PI}=Math
+const coal=0x201c1d
+
+export function anvil(m){
+ m.facets('oak',0x493329,0,0,0,.32,.57,.29,9)
+ for(const y of [.1,.48])m.facets('plain',iron,0,y,0,.326-y*.05,.05,.326-y*.05,9)
+ m.box('plain',iron,0,.57,0,.53,.09,.39)
+ m.box('plain',0x28272a,0,.65,0,.34,.24,.28)
+ m.box('plain',0x504a49,.04,.83,0,.65,.1,.33)
+ m.box('plain',0x807b73,.04,.93,0,.65,.015,.33)
+ m.tube('plain',iron,[[-.26,.85,0],[-.59,.91,0]],t=>.12-.108*t,7)
+}
+
+// The door is set down beside the empty pins, leaning back on the wall.
+export function leaf(m,w,h,r,tilt=0){
+ const n=Math.ceil(w/.23),pt=(x,y,z=0)=>[x,y,z+tilt*(h-y)]
+ for(let i=0;i<n;i++){
+  const x=w*((i+.5)/n-.5)
+  m.beam('oak',r&&i<2?coal:i%2?0x725342:0x96755a,pt(x,0),pt(x,h-.045*hash(i)),w/n-.009,.077)
+ }
+ for(const y of [.29,h-.38]){
+  m.beam('oak',iron,pt(-w*.49,y,.05),pt(.33*w,y,.05),.08,.026)
+  for(const f of sides)m.box('oak',0x96816a,f*w*.29,y,.07+tilt*(h-y),.033,.033,.024)
+ }
+ m.beam('oak',0x392e27,pt(-w*.41,.37,-.06),pt(.4*w,h-.48,-.06),.11,.06)
+}
+
+export function chalk(m){
+ const at=t=>[.102*sin(t*PI*2),1.48+.111*cos(t*PI*2),.186]
+ m.tube('plain',0xfff3d0,Array.from({length:19},(_,i)=>at(i/18)),.014,4)
+ m.box('plain',0xfff3d0,0,1.465,.187,.031,.032,.009)
+}
+
+export function ashes(m,b,p,kit){
+ const {w,d,seed,ruin:r}=p
+ for(let i=0;i<r*53;i++){
+  const x=(hash(seed,i)-.5)*w*.87,z=(hash(seed+1,i)-.5)*d*.87
+  const a=m.at(x,.01,z,hash(seed+2,i)*PI),L=.1+hash(seed+3,i)**3
+  a.box('oak',i%4?coal:0x827970,0,0,0,L,.025+.073*L,L*.26)
+  if(i%7===1)a.box('fire',0xa12709,0,.03+L*.073,0,.08,.012,.024)
+ }
+ if(r>.28){
+  for(let i=0;i<28;i++){
+   const x=(hash(seed+22,i)-.5)*w*.94,z=(hash(seed+29,i)-.5)*d*.94
+   const size=.5+hash(seed+8,i)*1.78
+   boulder(m,x,.026,z,size,.15*size,size*.62,{fine:1,moss:0,tint:i%3?0x302928:0x625955,seed:i,a:x})
+  }
+  for(const f of sides){
+   const x=f*w*.32,z=f*d*.32
+   m.beam('oak',coal,[x,.13,-z],[-.16*x,.34,z],.22,.24)
+   log(m,[x,.14,z],[x*.77,.25,-z],.096,{tint:coal,end:0x645047,sides:5})
+   if(r<.8){
+    log(m,[x,.09,z],[x*.56,1.1,z*.57],.14,{tint:coal,end:coal,top:.088,sides:6})
+    log(m,[x*.56,1.1,z*.57],[x*.34,.2,-z],.126,{tint:coal,end:coal,sides:6})
+   }
+  }
+  const [x,y,z]=m.point(-w*.23,.1,d*.21)
+  kit.chimneys.push({x,y,z,r:.21+r*.22,stoked:true})
+ }
+ if(b.id==='longhouse'&&r<.8){
+  for(const f of sides){
+   const z=f*d*.41
+   for(const s of sides){
+    const x=s*w*.44
+    m.beam('oak',coal,[x-.15,p.h-.5,z],[x-.1,p.h+.44,z],.13)
+    m.beam('oak',coal,[x,p.h,z],[x+.08,p.h+.27,z],.09)
+    m.beam('oak',coal,[x,p.h-1.46,z],[x-s*1.43,p.h,z],.28)
+    m.beam('oak',coal,[x,p.h,z],[x*(s===f?.26:.82),p.h+(s===f?2.93:.84),z],.31)
+   }
+   m.beam('oak',coal,[-w*.49,p.h,z],[w*.49,p.h,z],.39)
+  }
+ }
+ if(b.id==='marlow'){
+  const a=m.at(.18,.1,2,-.7)
+  a.box('oak',0x81624a,0,-.087,0,1.36,.09,.37)
+  a.facets('oak',0xbe8640,0,0,0,.08,.09,.13,9)
+  a.facets('oak',0xe1ad59,0,.09,0,.13,.06,.084,9)
+  a.facets('oak',0xcf9440,0,.14,.088,.064,.105,.08,8)
+  a.facets('oak',0xe0ad58,0,.245,.088,.08,.053,.044,8)
+  a.box('oak',0x9f4927,0,.21,.19,.08,.033,.112)
+  for(const f of sides)a.box('plain',coal,f*.072,.246,.11,.017,.018,.02)
+  a.beam('oak',0xc78641,[0,.074,-.07],[0,.16,-.21],.071)
+ }
+}
+
+export function dragMarks({b,ground}){
+ for(const f of sides){
+  const at=(i,off)=>{
+   const z=2+i*.35,x=-4.7+1.1*sin(i*.083)+f*(.28+.13*cos(i*.28))+off+.024*sin(i*1.2)
+   return [x,ground(x,z)+.022,z]
+  }
+  for(let i=0;i<78;i++){
+   const w=.019+hash(i,f)*.068
+   if(hash(f,i)<.15)continue
+   b.face('rock',0x463831,at(i,-w),at(i+1,-w),at(i+1,w),at(i,w),.52)
+   if(i%3)b.face('rock',0x816950,at(i,w),at(i+1,w),at(i+1,2*w),at(i,1.45*w))
+  }
+ }
+
+ for(let i=0;i<68;i++){
+  const x=-6+hash(i,4)*14-7,z=15+hash(i,9)*10
+  if(x>-6.6&&x< -2.3)continue
+  const L=hash(8,i)*1.5+.17
+  boulder(b,x,ground(x,z),z,L,.46*L,L*.71,{fine:1,moss:0,tint:i%3?0x877968:0x595552,seed:i,a:i})
+ }
+ for(let i=0;i<27;i++){
+  const x=-7+hash(i,6)*7,z=15+hash(i,10)*10
+  const dx=.25+hash(i,1)*1.23,dz=sin(i)*.82
+  b.beam('oak',i%3?0x392e24:0x786045,[x,ground(x,z)+.05,z],[x+dx,ground(x+dx,z+dz)+.04,z+dz],.056,.109)
+ }
+}

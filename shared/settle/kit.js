@@ -1,6 +1,7 @@
 // Turns a region settlement entry into a shared site plan: ground pads,
 // rooms, floors, walls, marks, finds, beasts and people through the day.
 // Both server and renderer read this same plan.
+import {frame} from './frame.js'
 import {room,block,from} from '../plan.js'
 import {lockedDoor} from '../swing.js'
 import {cargoNames} from '../goods.js'
@@ -25,6 +26,7 @@ const BUILDINGS={
  smithy:{w:7.6,d:6.2,h:3.0,ridge:2.0,door:2.3,porch:0},
  barn:{w:11.0,d:8.4,h:3.6,ridge:3.4,door:2.8,porch:0},
  stable:{w:9.6,d:7.2,h:3.2,ridge:2.6,door:2.4,porch:0},
+ hull:{w:6.2,d:11,h:2.15,ridge:2.22,door:5.7,porch:0,shore:true,openFront:true,openDefault:true},
  boathouse:{w:7.4,d:9.2,h:3.1,ridge:2.2,door:2.4,porch:0,shore:true},
  netshed:{w:5.6,d:4.6,h:2.4,ridge:1.5,door:1.5,porch:0,shore:true},
  smokehouse:{w:3.6,d:3.6,h:2.4,ridge:1.4,door:1.2,porch:0},
@@ -49,10 +51,10 @@ const BUILDINGS={
 export const BUILDING_TYPES=new Set(Object.keys(BUILDINGS))
 
 export const PROP_TYPES=new Set([
- 'canoe','rowboat','nets','fishrack','fire','woodpile','sawhorse','well','garden','fence','cart',
+ 'canoe','rowboat','nets','fishrack','fire','woodpile','ropewalk','well','garden','fence','cart',
  'sledge','barrels','crates','trough','hitch','bench','table','washing','sign','lantern','grindstone',
- 'stump','beehives','scarecrow','swing','pump','flag','jetty','footbridge','stones','raft','trap',
- 'hides','kettle','still','telescope','easel','piano'
+ 'stump','beehives','scarecrow','swing','hemp','flag','jetty','footbridge','stones','graves','whitefish','raft','trap',
+ 'hides','kettle','pitchpot','spindle','easel','loom'
 ])
 
 export const BEAST_KINDS=new Set(['horse','ox','cow','sheep','goat','pig','hen','duck','goose','gander','dog','cat'])
@@ -60,6 +62,10 @@ export const PLACE_SIZES=new Set(['village','cluster','camp','stop'])
 export const PLACE_ONS=new Set(['shore','road','bush','island','river','water'])
 export const JOB_KINDS=new Set(['delivery','hunt','mystery','rescue','race','build','bandits','escort','collection','wager'])
 export const STEP_DOS=new Set(['find','ask','bring','carry','hunt','clear','escort','reach','mend','choose','settle','slay'])
+
+export function graveRow(pr){
+ return Array.from({length:pr.n},(_,i)=>({x:(i-(pr.n-1)/2)*1.25,z:pr.old?.66*sin(i*4):-.89}))
+}
 
 export function buildingSpec(b){
  const base=BUILDINGS[b.type]||BUILDINGS.cabin
@@ -71,7 +77,7 @@ export function buildingSpec(b){
   ridge:b.ridge??base.ridge,
   door:b.door||base.door,
   porch:b.porch??base.porch,
-  open:b.open??!!base.openDefault
+  open:b.ruin>0||(b.open??!!base.openDefault)
  }
 }
 
@@ -135,7 +141,7 @@ export function roleOf(p){
  }
  if(/smith|farrier|mill|log|saw|carp|coop|wright|mason/.test(t))return 'smith'
  if(/cook|baker|inn/.test(t))return 'cook'
- if(/store|shop|trad|post|agent|clerk|station|telegraph|teach|preach/.test(t))return old?'elder':/store|trad/.test(t)?'merchant':'clerk'
+ if(/store|shop|trad|post|agent|clerk|station|teach|preach/.test(t))return old?'elder':/store|trad/.test(t)?'merchant':'clerk'
  if(/fish|boat|ferry|sail|pilot|guide/.test(t))return 'sailor'
  if(/hunt|trap|scout|lookout|ranger/.test(t))return 'archer'
  if(/rail|dock|team|drover|carter|farm/.test(t))return 'docker'
@@ -156,14 +162,14 @@ export function poseOf(act=''){
  if(/reap|hay|scythe|mow|harvest/.test(s))return 'reap'
  if(/sweep|clean|broom/.test(s))return 'sweep'
  if(/stir|cook|boil|brew|kettle|soup|syrup|sap|sugar|bake/.test(s))return 'stir'
- if(/well|water|bucket|pump|wash|draw/.test(s))return 'draw'
+ if(/well|water|bucket|wash|draw/.test(s))return 'draw'
  if(/fish|angle|cast|rod/.test(s))return 'angle'
  if(/peg|laundry|washing|hang/.test(s))return 'peg'
  if(/accordion|concertina|squeezebox/.test(s))return 'accordion'
  if(/fiddle|violin/.test(s))return 'fiddle'
  if(/lute|guitar|banjo/.test(s))return 'lute'
  if(/sing|hymn|choir/.test(s))return 'sing'
- if(/read|write|tally|keep|book|teach|letter|ledger|telegraph|post|count|clerk/.test(s))return 'read'
+ if(/read|write|tally|keep|book|teach|letter|ledger|post|count|clerk/.test(s))return 'read'
  if(/drink|ale|tea|coffee|mug|tankard/.test(s))return 'sup'
  if(/sit|rest|whittle|knit|eat|supper|meal|wait/.test(s))return 'sit'
  if(/warm|fire|hearth|smoke|stove/.test(s))return 'warm'
@@ -391,7 +397,7 @@ function onDeck(site,x,z,pad=.55,y=null){
  })
 }
 function tightenPlan(place){
- if(place.floating)return place
+ if(place.floating||place.fixed)return place
  const buildings=place.buildings||[]
  const landB=buildings.filter(b=>!buildingSpec(b).shore)
  if(landB.length<3)return place
@@ -561,7 +567,7 @@ function planYards(place,clear,dirt,solids){
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
-  if(b.yard===false||(b.custom&&b.yard!==true)||NO_FENCE.has(b.type)||sp.shore){
+  if(b.ruin||b.yard===false||(b.custom&&b.yard!==true)||NO_FENCE.has(b.type)||sp.shore){
    clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }
@@ -738,10 +744,10 @@ function stationSlot(place,person,key,hour){
 // rest take a seat or stand about, as they are made.
 const actAt=(p,hour)=>{const d=p.day;if(!d?.length)return '';const l=[...d].sort((a,b)=>a[0]-b[0]);let i=l.length-1;l.forEach((e,k)=>{if(e[0]<=hour)i=k});return l[i][2]||''}
 const SHOP_BUILDINGS=new Set(['store','inn','smithy','cookhouse'])
-export const opensAsShop=b=>{const sp=buildingSpec(b);return !!(sp.open&&!sp.tower&&SHOP_BUILDINGS.has(b.type))}
+export const opensAsShop=b=>{const sp=buildingSpec(b);return !!(!b.ruin&&sp.open&&!sp.tower&&SHOP_BUILDINGS.has(b.type))}
 export const trades=p=>!!(p.trade&&typeof p.trade==='object'&&Object.keys(p.trade.sells||{}).length)
 const keeps=(p,b)=>trades(p)&&p.home===b.id||b.type==='inn'&&p.home===b.id&&/\binn/i.test(p.craft||p.role||(typeof p.trade==='string'?p.trade:''))
-const roofed=b=>{const sp=buildingSpec(b);return sp.open&&!sp.tower&&!cramped(b,sp)}
+const roofed=b=>{const sp=buildingSpec(b);return !(b.ruin>=.4)&&sp.open&&!sp.tower&&!cramped(b,sp)}
 function allotted(site,b,hour,wet){
  const place=site.settle,people=folkOf(place)
  const turns=site._turns??=[...new Set(people.flatMap(p=>(p.day||[]).map(d=>d[0])))].sort((a,c)=>a-c)
@@ -770,8 +776,8 @@ function allotted(site,b,hour,wet){
 export function roofsOf(site){
  const out=[]
  for(const b of site.settle?.buildings||[]){
-  const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.pavilion)continue
-  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=!!sp.canvas||!sp.openFront&&gableFront(b,sp)
+  const sp=buildingSpec(b);if(b.ruin>=.4||!sp.open||sp.tower||sp.pavilion)continue
+  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=b.type==='hull'||!!sp.canvas||!sp.openFront&&gableFront(b,sp)
   out.push({x:b.x,z:b.z,a:(b.a||0)+(long?0:PI/2),w:long?w:d,d:long?d:w,y0:y-.3,y1:y+sp.h,gable:cloth?sp.ridge*.9:roofPitch(b,sp)*.97,pane:sp.openFront?.6:cloth?.5:.16,village:true})
  }
  return out
@@ -982,12 +988,12 @@ function* planDay(site,person,n,weather,start,given,book,key){
 // once and from nothing but the clock, so that everybody sees the same turn.
 const NONE=[],pacing=1.05
 const chores={
- woodpile:[1.15,'chop','splits kindling'],sawhorse:[1.1,'saw','cuts a length'],well:[1.35,'draw','draws water'],pump:[1.1,'draw','draws water'],
+ woodpile:[1.15,'chop','splits kindling'],ropewalk:[1.1,'mend','twists hemp'],well:[1.35,'draw','draws water'],hemp:[1.1,'tend','combs hemp'],
  fire:[1.6,'warm','warms their hands'],garden:[1.7,'hoe','weeds a row'],washing:[1,'peg','hangs the wash'],nets:[1.4,'mend','mends a mesh'],fishrack:[1.2,'tend','turns the fish'],
  grindstone:[1,'mend','sharpens a blade'],trough:[1.1,'tend','fills the trough'],hitch:[1.1,'tend','checks a knot'],beehives:[1.2,'tend','listens to the hives'],crates:[1.25,'tend','counts crates'],barrels:[1.25,'tend','taps the barrels'],
  cart:[1.9,'tend','looks at a wheel'],sledge:[1.9,'tend','checks the runners'],canoe:[1.3,'mend','pitches a seam'],rowboat:[1.5,'mend','caulks a seam'],raft:[1.6,'tend','tightens a lashing'],
- sign:[1.2,undefined,'straightens the sign'],flag:[1.2,'gaze','watches the flag'],stones:[1.9,'gaze','looks at the stones'],hides:[1.2,'tend','scrapes a hide'],kettle:[1.1,'stir','stirs the kettle'],still:[1.4,'tend','feeds the still'],
- telescope:[1,'gaze','looks through the glass'],easel:[1.1,'gaze','looks at the picture'],trap:[1,'tend','sets a spring'],scarecrow:[1.2,'tend','props up the scarecrow'],lantern:[1,'tend','trims the wick'],stump:[1.2,'chop','splits kindling'],table:[1.6,'browse','looks over the table']
+ sign:[1.2,undefined,'straightens the sign'],flag:[1.2,'gaze','watches the flag'],stones:[1.9,'gaze','looks at the stones'],hides:[1.2,'tend','scrapes a hide'],kettle:[1.1,'stir','stirs the kettle'],pitchpot:[1.4,'stir','stirs the pitch'],
+ spindle:[1,'mend','spins thread'],loom:[1,'mend','weaves a belt'],easel:[1.1,'gaze','looks at the picture'],trap:[1,'tend','sets a spring'],scarecrow:[1.2,'tend','props up the scarecrow'],lantern:[1,'tend','trims the wick'],stump:[1.2,'chop','splits kindling'],table:[1.6,'browse','looks over the table']
 }
 // The floor of a room or of its porch, for whoever is on their way across it.
 function roomFloor(site,x,z){
@@ -1652,7 +1658,7 @@ const seatedSites=[]
 // Turn one settlement definition into a shared/sites.js site plan.
 // Nothing stands on a doorstep. Whatever is left loose in the way to an open
 // door is slid along the wall, by as much as it is wide.
-const LOOSE={lantern:.3,sign:.4,barrels:.6,crates:.7,stump:.6,fire:.8,kettle:.6,flag:.3,grindstone:.6,trough:1.1,sawhorse:.8,stones:1,table:1,bench:1,well:1,woodpile:1.4,cart:1.6,sledge:1.6,hitch:1.6,washing:2}
+const LOOSE={lantern:.3,sign:.4,barrels:.6,crates:.7,stump:.6,fire:.8,kettle:.6,flag:.3,grindstone:.6,trough:1.1,ropewalk:.8,stones:1,table:1,bench:1,well:1,woodpile:1.4,cart:1.6,sledge:1.6,hitch:1.6,washing:2}
 function clearDoorsteps(buildings,props){
  for(const b of buildings){
   const sp=buildingSpec(b)
@@ -1672,6 +1678,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  const place=tightenPlan(rawPlace)
  // Whatever somebody can go to needs a name.
  for(const [i,o] of (place.props||[]).entries())o.id??=o.type+'.'+i
+ place.race??='human'
  place.folk=[...place.people||[],...residents(place)]
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
  clearDoorsteps(buildings,props)
@@ -1725,9 +1732,13 @@ export function planPlace(rawPlace,{register=false}={}) {
    const R=room({x:b.x,z:b.z,a,w:sp.w,d:sp.d,y:by+.08,top:sp.h,t:.26,doors})
    floors.push({...R.floor,_y0:.08,_b:b})
    if(!place.floating)shape.push({...R.cut,_dy:.08-.45,_b:b})
-   for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
-   rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
-   if(b.type==='store'){
+   for(const q of frame(b,sp,buildSeed(b))){
+    if(q.h<.32||!b.ruin&&b.type!=='hull'&&!q.stack&&!q.anvil)continue
+    solids.push({...block(o,q.x,q.z,q.w,q.d,q.h),a:a+q.a,_y0:.08,_h:q.h,_b:b})
+   }
+   if(!b.ruin&&b.type!=='hull')for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
+   if(!(b.ruin>=.4))rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
+   if(b.type==='store'&&!b.ruin){
     solids.push({...block(o,0,sp.d/2-.1,sp.door+.1,.24,sp.h),_y0:0,_h:sp.h,_b:b,lock:b.id})
     const step=from(o,0,sp.d/2+.8)
     marks.push({id:'door.'+b.id,x:step.x,z:step.z,y:by+.08,_y0:.08,_b:b,reach:1.7,label:'Closed until 7 am  ·  Break the door open',force:b.id,when:book=>lockedDoor(book,place.id,b.id)})
@@ -1765,8 +1776,18 @@ export function planPlace(rawPlace,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:1.8,d:2.8,y:0,top:1.3,_prop:pr})
   }else if(pr.type==='woodpile'){
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:2.6,d:.95,y:0,top:1.3,_prop:pr})
-  }else if(pr.type==='still'||pr.type==='piano'){
+  }else if(pr.type==='ropewalk'){
+   solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:pr.w||7,d:.55,y:0,top:1.4,_prop:pr})
+  }else if(pr.type==='pitchpot'||pr.type==='loom'){
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:1.5,d:.8,y:0,top:1.4,_prop:pr})
+  }else if(pr.type==='graves'){
+   for(const q of graveRow(pr)){
+    const pt=from(pr,q.x,q.z)
+    clear.push({...pt,r:1.44,...cover})
+    solids.push({...pt,a:pr.a||0,w:.72,d:.17,y:0,top:pr.old?.76:1.15,_prop:pr})
+   }
+  }else if(pr.type==='whitefish'){
+   solids.push({x:pr.x,z:pr.z,r:.94,y:0,top:1.43,_prop:pr})
   }else if(pr.type==='stones'){
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
@@ -1783,7 +1804,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
  if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
- if(place.size==='village'||place.folk.length>=5){
+ if(!place.ruin&&(place.size==='village'||place.folk.length>=5)){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
  }
  // Finds: once per traveller.

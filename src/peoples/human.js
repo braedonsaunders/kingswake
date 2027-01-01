@@ -159,6 +159,12 @@ function frame(m,w,h,n,form,stage,front){
 }
 
 export function house(b,p,l,stage){
+ if(p.croft){
+  for(const m of p.windows)for(const k of [1,2])opening(m,.65,.72,false,false,p.seed%3===1,weathered,k,true)
+  const {span,run,rise,seed,col}=p
+  roof(b,span,run,rise,col,seed,stage,{thatch:true,wall:p.soup?0xead6ac:p.wood,plaster:p.soup,cells:p})
+  return
+ }
  const {w,d,use,inside,floors,seed}=p,rng=streetRandom(seed)
  const fh=2.83+.44*rng(),Y=inside?.ceiling??fh+.27,h=Y+(floors-1)*fh
  const outer=use==='outskirts',barn=use==='warehouse',form=(seed>>>7)%8
