@@ -6,6 +6,7 @@ import {voicePlugin} from './tools/voicePlugin.mjs'
 import {solidPlugin} from './tools/solidPlugin.mjs'
 const packed={files:{},hashes:{}}
 export default {
+ worker:{format:"es"},
  // Resolve the old models and three's addons through the same entry as the stage.
  resolve:{alias:[{find:/^three$/,replacement:'three/webgpu'}]},
  plugins:[packPlugin(packed),assetPlugin(packed.hashes),streamPlugin(),voicePlugin(),graphicsPlugin(),solidPlugin()],

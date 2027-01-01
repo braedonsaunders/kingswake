@@ -3,7 +3,7 @@
 // origin where the right hand holds it. Pieces that move hang on their own pins.
 import * as T from 'three/webgpu'
 import {materialReference,mix,vec3} from 'three/tsl'
-import {flintlock,furniture} from './webgpu/flintlock.js'
+import {flintlock,furniture,foreEnd} from './webgpu/flintlock.js'
 import {tiers} from '../shared/ladder.js'
 import cast from './gunCast.js'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
@@ -66,6 +66,7 @@ function rack(k,eager=true,priority=PRI.URGENT,afterCurtain=false){
    // guard and screws. Leave the entire old action off both LODs.
    if(converted(k)&&name!=='body'&&name!=='trigger')continue
    r.near[name]=empty(name==='body');if(name==='body'||moving.has(name))r.far[name]=empty(name==='body')}
+  if(converted(k))r.octagonal={near:empty(true),far:empty(true)}
   racks.set(k,r)
  }
  if(gpu&&eager){
@@ -94,20 +95,40 @@ function bring(k,{priority=PRI.URGENT,afterCurtain=false}={}){
     queueUpload(()=>{adopt(t,sheets[i]);if(ownedGuns.has(k))gpu.initTexture(t)},'gun:'+k+':'+name,{heavy:true})
    }
    const total=new Uint32Array(raw,4,1)[0],whole=new Uint16Array(raw,8,count*8),signed=new Int16Array(raw,8,count*8),index=new Uint16Array(raw,8+count*16,total)
-   const position=new Float32Array(count*3),normal=new Int16Array(count*3),uv=new Uint16Array(count*2)
+   // Append both cuts to the stock buffer once. Their indices go in
+   // the body draw, so even the faceted version uses the butt's finish.
+   const ends=new Map()
+   let size=count
+   if(converted(k))for(const n of [20,10,8]){
+    const g=foreEnd(k,n)
+    ends.set(n,{g,start:size})
+    size+=g.attributes.position.count
+   }
+   const position=new Float32Array(size*3),normal=new Int16Array(size*3),uv=new Uint16Array(size*2)
    for(let i=0;i<count;i++){
     for(let c=0;c<3;c++){position[i*3+c]=low[c]+(high[c]-low[c])*whole[i*8+c]/65535;normal[i*3+c]=signed[i*8+3+c]}
     uv[i*2]=whole[i*8+6];uv[i*2+1]=whole[i*8+7]
    }
    const shared={position:new T.BufferAttribute(position,3),normal:new T.BufferAttribute(normal,3,true),uv:new T.BufferAttribute(uv,2,true)}
-   const fill=(g,cuts)=>{
+   for(const {g,start} of ends.values()){
+    const a=g.attributes
+    position.set(a.position.array,start*3)
+    for(let i=0;i<a.normal.array.length;i++)normal[start*3+i]=Math.round(32767*a.normal.array[i])
+    for(let i=0;i<a.uv.array.length;i++)uv[start*2+i]=Math.round(65535*a.uv.array[i])
+   }
+   const fill=(g,cuts,end)=>{
     for(const a in shared)g.setAttribute(a,shared[a])
-    const list=new Uint16Array(cuts.reduce((n,c)=>n+c[1],0));let at=0
+    const list=new Uint16Array(cuts.reduce((n,c)=>n+c[1],end?.g.index.count||0));let at=0
     for(const [from,n] of cuts){list.set(index.subarray(from,from+n),at);at+=n}
+    if(end)for(const i of end.g.index.array)list[at++]=end.start+i
     g.setIndex(new T.BufferAttribute(list,1))
    }
-   for(const name in r.near)fill(r.near[name],[parts[name].near])
-   for(const name in r.far)fill(r.far[name],name==='body'?Object.keys(r.near).filter(q=>!r.far[q]||q==='body').map(q=>parts[q].far):[parts[name].far])
+   for(const lod of ['near','far'])for(const name in r[lod]){
+    const body=name==='body'
+    const cuts=body&&lod==='far'?Object.keys(r.near).filter(q=>!r.far[q]||q==='body').map(q=>parts[q].far):[parts[name][lod]]
+    fill(r[lod][name],cuts,body?ends.get(lod==='near'?20:10):undefined)
+    if(body&&r.octagonal)fill(r.octagonal[lod],cuts,ends.get(8))
+   }
    r.ready=true
    for(const f of r.waiting.splice(0))f()
   }
@@ -149,8 +170,13 @@ export function firearm(k,{far=false,tier=8}={}){
  for(const name in far?r.far:r.near)hang(r,parts,name)
  const trim=flintlock(k)?furniture(group,k,far,tier):null
  const body=pieces.body.children[0]
- body.material=stock(r,tier)
- group.fitTier=t=>{trim?.(t);body.material=stock(r,t)}
+ const lod=far?'far':'near'
+ group.fitTier=t=>{
+  trim?.(t)
+  body.material=stock(r,t)
+  body.geometry=t===13&&r.octagonal?r.octagonal[lod]:r[lod].body
+ }
+ group.fitTier(tier)
  if(converted(k)){
   const lock=rack('musket',true,defer?PRI.TOWN:PRI.URGENT,defer),small=k==='pistol'
   const scale=small?.67:1

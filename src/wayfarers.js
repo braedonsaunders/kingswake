@@ -4,7 +4,6 @@ import {reactFigure} from './reactFigure.js'
 import {armed} from '../shared/justice.js'
 import * as T from 'three'
 import {byId,travellers,wares,roadClock} from '../shared/wayfarers.js'
-import {roadLines} from '../shared/roads.js'
 import {tidyLook} from '../shared/looks.js'
 import {piece,stock} from './props.js'
 import {makeBeast} from './beasts.js'
@@ -19,7 +18,7 @@ function outfit(j,extra=0){
  const face=(woman?['w04','w11','w08']:['m23','m16','m15'])[seed%3]
  const uniform=j.role==='patrol',smart=['wedding','funeral'].includes(j.role)
  if(uniform){
-  const road=roadLines[j.road],[top,second]=colours[road[j.base?1:0]]||colours.west
+  const [top,second]=colours[j.port]||colours.west
   return {id:j.id-extra*10000,watch:{face,top,second},roadKey:roadKey(j.id,extra)}
  }
  const top=j.role==='wedding'?0xffedce:j.role==='funeral'?0x232127:cloth[n]
@@ -154,8 +153,7 @@ export function offerRoad(g,q,send){
    if(!current.empty)choices.push({say:'Take the money and goods',op:'rob'})
    if(current.kind!=='walk')choices.push({say:'Take the vehicle',op:'take'})
   }else if(mail){
-   const road=roadLines[j.road],name=k=>g.shore.ports.find(p=>p.id===k)?.name||k
-   tail=name(road[0])+' to '+name(road[1])+' · '+(stop?'Leaves at '+roadClock(g.w.time+stop):'Board at a scheduled stop')
+   tail=title+' · '+(stop?'Leaves at '+roadClock(g.w.time+stop):'Board at a scheduled stop')
    if(stop)choices.push({say:'Climb aboard',op:'board'})
   }
   const offer=wares[j.role]

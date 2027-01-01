@@ -1,3 +1,4 @@
+import {nearestRoad} from '../shared/roadside.js'
 // The yards beside the roads: buying, selling, having one's own fetched, and
 // everybody keeping out from under the wheels.
 import {absent} from '../shared/citizens.js'
@@ -9,7 +10,7 @@ import {aside,overlap,pressed} from '../shared/bodies.js'
 import {reachMark,siteById,siteBlocked,sites,retire} from '../shared/sites.js'
 import {roadThreat} from '../shared/marches.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
-import {roadLines,isRoad,track} from '../shared/roads.js'
+import {roadLines,track} from '../shared/roads.js'
 import {loadedTrunk} from '../shared/trunks.js'
 import {give,pay} from './goods.js'
 const {hypot,sin,cos,ceil,PI,abs}=Math
@@ -34,15 +35,15 @@ export function vehicleSite(world,spots,kind,except){
 // Stand a new wagon facing out along the first clear stretch beyond the gate.
 export function wagonSite(world,port){
  function* along(){
-  for(const r of roadLines){
-   if(!isRoad(r)||r[0]!==port&&r[1]!==port)continue
-   const line=r[3],step=r[0]===port?2:-2
-   for(let i=step>0?0:line.length-2,j=i+step;j>=0&&j<line.length;i=j,j+=step){
-    const x=line[i],z=line[i+1],dx=line[j]-x,dz=line[j+1]-z
-    if(Math.abs(r.S[i/2]-(step>0?0:r.length_))>55)break
-    const yaw=Math.atan2(dx,-dz)
-    yield {x,z,y:world.atlas.height(x,z),yaw}
-   }
+  const gate=roadLines.find(r=>r[0]===port&&r[1]==='gate')
+  if(!gate)return
+  const [u,v,X,Z]=gate[3],q=nearestRoad(X,Z,180)
+  // A town served only by water can still put a forge wagon on its
+  // gate apron. The gate walk is never entered into the freight graph.
+  const yaw=q?Math.atan2(q.tx,-q.tz):Math.atan2(X-u,v-Z)
+  for(const d of [0,5,-5,9,-9]){
+   const x=(q?.x??X)+sin(yaw)*d,z=(q?.z??Z)-cos(yaw)*d
+   yield {x,z,y:world.atlas.height(x,z),yaw}
   }
  }
  return vehicleSite(world,along(),'wagon')
@@ -117,7 +118,7 @@ export function clearWalkers(world,v,to){
 // An older save knows nothing of the new roads and the houses along them. What
 // people own is stood beside whatever has been put where it was. A place where
 // somebody has built already gives way for good.
-const layout=5
+const layout=6
 export function initDealers(world,saved){
  const land=world.w.province
  if(saved&&land.roadside!==layout){

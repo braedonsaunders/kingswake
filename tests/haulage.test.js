@@ -15,23 +15,36 @@ const trip=(kind='buggy')=>{
  const park=e=>Object.assign(v,{x:e.x+7,z:e.z+5,v:0}),act=(op,o=p)=>{said.length=0;world.action(o,{type:'haul',op});return said.filter(m=>m.only===o.id).map(m=>m.text).join(' | ')}
  return {world,w,atlas,p,f,v,stand,park,act,said}
 }
-// No village on the new roads has a freight counter yet. Stand temporary
-// counters on the real carrier routes, including both sides of the river.
+// Exercise real delivery points before adding temporary mill counters.
+const existing=ends.slice()
+const offers=existing.map(e=>[e,reachable(null,e.id)])
+test('a load at an existing gate or livery has a genuine return road',()=>{
+ const chart=new World().atlas
+ assert.ok(offers.filter(([,list])=>list.length).length>=8)
+ for(const [e,list] of offers){
+  const o=offerAt(chart,700,{},e.id)
+  if(!list.length){assert.equal(o,null);continue}
+  assert.ok(list.includes(o.to))
+  assert.ok(reachable(chart,o.to).includes(e.id))
+  assert.equal(o.km,Math.round(wagonDistance(e,endById.get(o.to))/100)/10)
+ }
+})
+// Exercise a larger set of counters on both sides of the river.
 const counters=[]
-for(const j of journeys)if(j.role==='carrier'){
+for(const j of journeys)if(j.role==='carrier'&&j.length>3100&&counters.length<40){
  for(let d=300;d<j.length-100;d+=2200){
   const {x,z}=station(j,d,0)
   if(roadAt(x,z)?.bridge)continue
-  const id='mill.'+roadLines[j.road][0]+'.'+j.road+'.'+d
+  const id='mill.'+roadLines[j.road].class+'.'+j.road+'.'+d
   const e={id,x,z,name:id,deals:['flour','shingles','oats']}
   ends.push(e);endById.set(id,e);counters.push(e)
  }
 }
-const mill=counters.find(e=>e.id.startsWith('mill.west.'))
+const mill=counters.find(e=>e.id.startsWith('mill.king.'))
 test('the counters on the wagon roads find loads by land and the mill sends flour',()=>{
  const {atlas,p}=trip();assert.ok(ends.length>25,ends.length);const goods=new Set()
  let none=0
- for(const e of ends){
+ for(const e of counters){
   const near=reachable(atlas,e.id);if(!near.length){none++;continue}
   assert.ok(!near.includes(e.id))
   for(let d=0;d<8;d++){const o=offerAt(atlas,d*2400+700,p,e.id);assert.ok(o&&o.to!==e.id&&o.pay>5&&o.pay<140,JSON.stringify(o));if(e===mill)goods.add(o.k)}

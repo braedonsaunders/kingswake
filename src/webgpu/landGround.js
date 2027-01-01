@@ -360,14 +360,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(3,dug.mul(.6),vec3(.7,.6,.52))
   soil(7,dug.mul(.5),vec3(.85))
   left.subAssign(dug)
-  // Broken stone at the foot of both Sturgeon approaches.
-  const bankOffset=bank.xz.sub(vec2(-1997.4,-13280)).abs()
-  If(bankOffset.x.lessThan(58).and(bankOffset.y.lessThan(23)).and(bank.y.lessThan(6)),()=>{
-   const d=length(vec2(max(0,sub(28.5,bankOffset.x)).mul(1.35),bankOffset.y))
-   const stone=smoothstep(9,13,d).mul(smoothstep(18,21,d).oneMinus()).mul(smoothstep(3,6,bank.y).oneMinus())
-   face(6,stone,vec3(.91,.96,1.04),.22)
-   soil(7,stone.mul(.6),vec3(.7,.76,.81))
-  })
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
   const cart=cartTrack.toVar()
@@ -376,6 +368,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const wear=mid.r.sub(.5).mul(.94).add(needles.r.sub(.5).mul(.56),mid.g.sub(.5).mul(.46))
   const fringe=cart.x.mul(cart.x.oneMinus(),3.6)
   const way=smoothstep(.045,.94,cart.x.add(wear.mul(fringe))).mul(uncut).toVar()
+  const stone=smoothstep(.15,.78,cart.z).mul(way).toVar()
+  const trackway=smoothstep(.1,.75,cart.w).mul(way).toVar()
   const type=cart.y.mul(255).sub(127).toVar()
   const gravel=type.greaterThan(0).toVar()
   const off=sub(5,abs(type).div(25.4)).toVar()
@@ -388,6 +382,10 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const wheel=off.add(mid.g.sub(.5).mul(.32),needles.g.sub(.5).mul(.21)).toVar()
    rut.assign(sub(1,smoothstep(.085,.42,abs(wheel.sub(.79)))).mul(way,mix(.22,.91,worked)))
    crown.assign(sub(1,smoothstep(.09,.65,wheel)).mul(smoothstep(.35,.68,broad.r.mul(.35).add(mid.g.mul(.48),needles.r.mul(.17)))).mul(way))
+   // On wood roads the middle and the outer edges grow back.
+   const wheelway=smoothstep(.14,.42,abs(wheel.sub(.79))).oneMinus()
+   way.mulAssign(mix(1,wheelway,trackway))
+   rut.mulAssign(stone.oneMinus())
    If(gravel,()=>{
     crown.assign(0)
     rut.mulAssign(.33)
@@ -477,11 +475,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const wheaten=step(crops,.56).sub(stubble).toVar()
   const blooming=step(crops,.66).mul(step(.56,crops)).toVar()
   const line=sub(1,smoothstep(.006,.016,abs(fract(p.x.div(182).add(mul(.13,sin(p.z.mul(.004)))).add(.5)).sub(.5)))).toVar()
-  // Every second line across is a road: two ruts, and grass where the horse walks.
-  const road=abs(p.z.sub(mul(820,floor(p.z.div(820).add(.5))))).add(mul(.35,broad.r.sub(.5))).add(mul(.3,needles.r.sub(.5)).mul(sub(1,smoothstep(38,68,range)))).toVar()
-  const furrow=crop.mul(sub(1,smoothstep(.24,.44,abs(road.sub(.84))))).mul(left).mul(sub(1,smoothstep(60,240,range).mul(.35))).toVar()
-  const lane_=crop.mul(sub(1,smoothstep(1.9,3.1,road))).mul(left).toVar()
-  ploughed.mulAssign(sub(1,smoothstep(3.6,2.6,road)))
   const turned=ploughed.mul(crop).toVar()
   If(crop.greaterThan(0),()=>{
    soil(3,left.mul(crop).mul(mix(.3,.95,ploughed)),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows).mul(mix(1,add(.72,mul(.4,rows)),ploughed)))
@@ -524,8 +517,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const loam=mix(vec3(.062,.04,.026),vec3(.15,.105,.068),smoothstep(.2,.95,mix(.5,crest,visible).add(mul(.25,mid.b.sub(.5))))).mul(add(.55,mul(.5,needles.g)).add(mul(.45,mix(.5,smoothstep(.3,.7,lumps.g),visible)))).toVar()
    soilC.assign(mix(soilC,loam.mul(mix(1,relief,visible)),turned.mul(.93).mul(sub(1,steep))))
   })
-  soilC.assign(mix(soilC,mix(vec3(.1,.115,.038),vec3(.17,.15,.065),mid.g).mul(add(.6,mul(.8,needles.g))),lane_.mul(.8)))
-  soilC.assign(mix(soilC,mix(vec3(.21,.16,.108),vec3(.14,.1,.066),smoothstep(.45,.6,mid.b)).mul(add(.62,mul(.76,needles.b))),furrow.mul(.94)))
   // Between the leaves it is dark. A floor all of one brown is a carpet.
   const woods=sub(1,steep).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,min(1,crop.add(mire)))).mul(sub(1,bald)).mul(sub(1,way)).toVar()
   soilC.mulAssign(mix(1,clamp(add(.28,mul(7.4,dot(soilC,vec3(.3,.6,.1)))),.34,1.5),woods.mul(sub(1,mul(.75,soilFar))).mul(.85)).mul(mix(1,.82,woods)))
@@ -577,8 +568,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
    field_.assign(mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming))
    field_.assign(mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line.mul(.8)))
    distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
-   const wide_=max(1.7,fwidth(near.z).mul(.8)).toVar()
-   distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
    // From above the open meadow breaks into swathes between the groves.
    // Keep the brighter grass underfoot and the crop lots distinct.
    const meadowLight=grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b))
@@ -613,6 +602,23 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const ribbon=roadFar.mul(uncut).toVar()
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
   soilC.assign(mix(soilC,vec3(.27,.205,.13).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
+  // Staggered split granite, sunk seams and chipped, bevelled edges.
+  // Use the same mineral samples and normal as the adjacent bank.
+  If(stone.greaterThan(.001).and(range.lessThan(95)),()=>{
+   const rows=bank.xz.mul(vec2(1.87,2.93)).add(needles.rg.sub(.5).mul(.052),mid.bg.sub(.5).mul(.1)).toVar()
+   const course=floor(rows.y).toVar()
+   rows.x.mulAssign(add(.87,fract(sin(course.mul(51.7)).mul(2771.1)).mul(.26)))
+   rows.x.addAssign(course.mod(2).mul(.5))
+   const cell=floor(rows),variation=fract(sin(dot(cell,vec2(32.71,91.27))).mul(1753.1))
+   const face=fract(rows).sub(.5),rim=vec2(.5).sub(abs(face)).mul(vec2(1.45,1))
+   const joint=min(rim.x,rim.y),soft=fwidth(joint).min(.18)
+   const bevel=smoothstep(sub(.01,soft),add(.082,soft),joint).toVar()
+   const strength=stone.mul(smoothstep(42,95,range).oneMinus())
+   const tint=mix(vec3(.15,.14,.122),vec3(.36,.34,.297),variation).mul(needles.b.mul(.48).add(.74))
+   soilC.assign(mix(soilC,mix(vec3(.049,.044,.032),tint,bevel),strength))
+   const n=sign(face).mul(smoothstep(vec2(.0),vec2(.12),rim).oneMinus()).mul(.42)
+   soilN.assign(mix(soilN,vec3(n.x,0,n.y).add(soilN.mul(.33)),strength))
+  })
   const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(needles.g.mul(.32).add(.61)))).toVar()
   const wash=max(ledge,steep.mul(uncut,smoothstep(.01,.15,sunk).oneMinus())).toVar()
   If(wash.greaterThan(.01),()=>{
