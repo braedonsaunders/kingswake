@@ -11,11 +11,11 @@ export const order={
 }
 const fort='second-bell',coats=fort+'.coats',ladle=fort+'.ladle',thimble=fort+'.thimble',brass=fort+'.brass'
 order.greetings={
- [coats]:['Spare Hand. Here, catch.','Oar. Take the dry side.'],
- [ladle]:['Spare Hand. One bowl.','Oar. Two helpings. You’ve earned them.'],
- [thimble]:['Spare Hand! Up here. Here.','Oar! How many fingers? Right. Good eyes.'],
- 'second-bell.rivet':['Spare Hand. Good. I need one.','Oar. Let me see that ring.'],
- [brass]:['Spare Hand. I remember that hand.','Oar. I’d pull beside you.']
+ [coats]:['Spare Hand. Here, catch.','Oar. Take the dry side.','Shield. Good. Walk on my left.','Lead. Pick your crew.','Cutwarden. You count us in.'],
+ [ladle]:['Spare Hand. One bowl.','Oar. Two helpings. You’ve earned them.','Shield. Bowl’s under the cloth.','Lead. Count the bowls, would you?','Cutwarden. I saved you the end.'],
+ [thimble]:['Spare Hand! Up here. Here.','Oar! How many fingers? Right. Good eyes.','Shield! I can see mine from here. Can you?','Lead! One boat out. No, two.','Cutwarden! Your turn up here.'],
+ 'second-bell.rivet':['Spare Hand. Good. I need one.','Oar. Let me see that ring.','Shield. Mind the new edge.','Lead. I’ve oiled the pins.','Cutwarden. It held.'],
+ [brass]:['Spare Hand. I remember that hand.','Oar. I’d pull beside you.','Shield. There’s room by me.','Lead. Where do you want me?','Cutwarden. Got both my sleeves this time.']
 }
 const ask=(who,text,log)=>({do:'ask',who,text,log})
 const choose=(who,text,...options)=>({do:'choose',who,text,options})
@@ -98,4 +98,85 @@ const act=[
    ask(thimble,'He remembers my boots? I lost one. I thought I’d dropped it in the lake. All this time I’ve kept the other.','The lookout was aloft when the bell rang. Who was left below?')],
   reward:{gold:26,cordial:1},after:'The late watch has moved along the bench to make room for Thimble.'}
 ]
-export const quests=act.map((j,i)=>({...j,order:order.id,rank:i<4?1:2,...i?{requires:[act[i-1].id]}:{}}))
+const oss='west-arm-ferry.oss',dorn='big-cut.dorn',jeanne='chanter-reach.jeanne',tessik='veil.local',bram='cairn.market',rejean='pickerel-shoal-camp.rejean'
+const camp=(x,z,who,roster,grade=3)=>({do:'clear',x,z,r:16,who,n:roster.length,roster,grade})
+const sight=(x,z,label,log,extra={})=>({do:'reach',x,z,r:4,label,log,...extra})
+const water=(x,z,depth,label,log,bank)=>sight(x,z,label,log,{depth,ice:bank})
+const raid=(x,z,ship,who,label,ice,extra={})=>({do:'clear',x,z,r:205,ship,who,label,ice,...extra})
+const remember=(step,id,end,other)=>({...step,ifDone:{id,end,other}})
+act.push(
+ {id:'bell.slack',title:'Across on the Slack',kind:'rescue',giver:oss,
+  offer:'Til’s found a knot she knows in the rope they cut off that ship. She won’t get on the ferry. I said I’d walk her across. Stupid thing to say with a lake in the way.',
+  ask:'I’ll go with her.',
+  steps:[
+   ask('west-arm-ferry.til','I can do the knot behind my back. That’s how they made us practise. Will you stand between me and the drum?','Til knows a hitch used to haul people up alive.'),
+   {do:'escort',who:'west-arm-ferry.til',x:-33786,z:1390,r:8,ferry:true,label:'East slip at Ropers’ Landing. Take Til on the scow or row her over.',log:'When the rope went slack, she tied a watch hitch without looking down.'},
+   choose(oss,'She came back on her own. Walked both ways up the deck. Now she wants to tell your people who taught her that knot.',
+    {say:'There’s a bed for her at Second Bell.',end:'bed',log:'Til will tell the watch in person.'},
+    {say:'Keep her here. Send a length of rope.',end:'rope',log:'Oss sent the hitch instead of its maker.'})],
+  reward:{gold:32,cloth:3},after:'A shield hangs under the bell. Til has put her weaver’s knot on the strap.'},
+ {id:'bell.bore',title:'A Hole through a Hole',kind:'bandits',giver:dorn,
+  offer:'Three rows of holes I drilled. I’ll answer for every one. A fourth row and a keg of pitch turn up at Deadman Ferry Post, and now it’s my fire too? Get those men away from the ropes. Then fetch a light here at dusk.',
+  ask:'I’ll take the post first.',
+  steps:[
+   camp(-34548,4048,'the men carrying pitch above Deadman Ferry Post',['bandit','archer','outrider']),
+   camp(-34314,4284,'the fire party on the opposite bank',['corsair','archer','corsair']),
+   sight(-35417,4963,'At dusk, hold a lantern behind the drill holes west of Dorn','The brass ring fits the notch. A flag seen through it would give the gunner his final aim.',{light:'dusk'}),
+   ask(dorn,'A sight. Through two of my holes. Well. I know what I bored them for. I know that much.','Dorn’s bit cut cold stone. The burn came from overhead.')],
+  reward:{gold:39,bar:2},after:'Dorn has set a plug in the sight. Nobody can use it again.'},
+ {id:'bell.net',title:'The Third Mouth',kind:'dive',giver:jeanne,
+  offer:'There’s a mouth at either end of a seine. So what’s been breathing through that little brass pipe in the middle? Follow the corks west. Mind your feet.',
+  ask:'I’ll take a knife.',
+  steps:[
+   water(-33924,4824,1.15,'Dive by the brass pipe west of Chanter Reach','A basket under the lead line. The scratches are on the inside.',
+    find(null,-33853,4844,'Draw in the lead line at the ice edge','A brass pipe leads into a basket lined with torn nails.','A basket hidden on the lead line.')),
+   choose(jeanne,'That’s a hand span. Five little scratches. Now you can keep the basket as it is, or I can make you a sling you can lift a man in.',
+    {say:'Leave the knots. I want them seen at the hearing.',end:'basket',log:'Jeanne kept the basket whole.'},
+    {say:'Give me the sling. The next one comes up easy.',end:'sling',log:'Jeanne cut the lead out and put a loop at each end.'})],
+  reward:{gold:29,oil:3},after:'Jeanne has set a float at the torn end of the net.'},
+ {id:'bell.shell',title:'Stay by the Shell',kind:'hunt',giver:tessik,
+  offer:'Small feet in the punt. The shell rises. The punt drifts out empty. We count the children here. All safe. Someone stays out there to cut the line.',
+  ask:'I’ll get the punt clear.',
+  steps:[
+   {do:'hunt',animal:'vesksnapper',den:'vesksnapper',x:-29760,z:360,r:78,label:'Fight the snapper west of Reed-Hold. Stay beside the shell.',log:'The punt drifted free.',
+    ice:camp(-28706,706,'the men dragging the punt onto the bank',['archer','outrider','corsair']),
+    taken:camp(-28706,706,'the men stripping the abandoned punt',['bandit','bandit','archer'])},
+   remember(ask(tessik,'We lift him by the elbows. Slowly. His hand stays on the punt. Under it, he says. Read under it.','A relief roster scratched into the wood.'),'bell.net','sling',
+    ask(tessik,'The sling holds. His head rests in the soft part. He says there are names under the punt.','Jeanne’s sling brought the last hand in unhurt.')),
+   ask(tessik,'Seventeen names. One hand signs them all safe. He signs with his left.','Ladle signed for an entire crew.')],
+  reward:{gold:45,salve:2},after:'The children are back on the bank. A grown hand holds the line.'},
+ {id:'bell.weight',title:'A Hand Short',kind:'trial',giver:bram,
+  offer:'Six pounds in the pan. Five on the ticket. The boy who weighed it is hiding his right hand under his apron. We still take a hand for short weight. Come here.',
+  ask:'Put your six on the left.',
+  steps:[
+   work('Hook, shackle, pin. Put two in the other pan. When it balances, press the pan down.','cairn.market','Hear that? Paper. In my six-pound weight. Give us a nail. I’ll have it open in a tick.',
+    {say:'Keep the order sealed for the hearing.',end:'sealed',log:'The strip ordered a bearing and an all-clear.'},
+    {say:'Take it straight to Lark. Print every word.',end:'print',log:'The order went up on the wall under the boy’s name.',then:[ask('cairn.local','Two hundred copies. No charge. Tell the boy I need both his hands to hang them.','The raiders will know we have the order.')]})],
+  reward:{gold:33,peg:5},after:'The apprentice has his hand out for his wages.'},
+ {id:'bell.oarlocks',title:'Forty Empty Oarlocks',kind:'bandits',giver:rejean,
+  offer:'I feel our own boat come. I call. The boat passes close. There is no one at the oars. There are many feet below. They take the hands from our nets.',
+  ask:'I’ll go north and board her.',
+  steps:[
+   raid(-26315,1590,'heron','the Empty Bench','Board the Empty Bench north of Pickerel Shoal Camp. A sinking loses the net.',
+    camp(-26305,1906,'the false oarsmen in their winter camp',['archer','corsair','outrider','bandit']),{prize:true}),
+   choose(rejean,'The pins slide out. All the loops lift at once. I put my hand in one. It fits my wrist.',
+    {say:'Take the pilot in. He can show us how it works.',end:'pilot',log:'The pilot will face the watch.'},
+    {say:'Trade him his boat for a way into the island.',end:'pass',log:'The pilot gave us the shoal approach.'})],
+  reward:{gold:54,bar:3},after:'Second Bell has put a rescue boat in your fleet. Her captain takes your signals.'},
+ {id:'bell.line',title:'Still on the Line',kind:'trial',giver:thimble,
+  offer:'I had the whole belly of that ship above me. Nothing underneath. Nothing! Unless you can hang a net off the far side and keep it there. Come to the slip.',
+  ask:'We’ll try it with wet rope.',
+  steps:[
+   sightAtSlip(),
+   remember(ask(brass,'I’d know that knot blind. That’s where my arm went. Up the far side. We hung there till the doors opened.','Brass was in the net before the launches came down.'),'bell.slack','bed',
+    ask(brass,'Til, keep that end still. There. My hand was just where yours is. On the far side, till the doors opened.','Til and Brass put the relief crew on the far side of the ship.')),
+   work('Wind until the knots come level. Stop there. If you go past, we lose the lot.',thimble,'Seventeen! Every one behind the keel. From my perch? Not a boot. Do I go back up there now?',
+    {say:'Take the lookout. Call down what you hear.',end:'lookout',log:'Thimble is watching both approaches.'},
+    {say:'Sit with the witnesses. Listen to every word.',end:'bench',log:'Thimble will hear the evidence herself.'})],
+  reward:{gold:40,cloth:4},after:'The net hangs in the yard. The bottom is worn through at seventeen pairs of heels.'}
+)
+function sightAtSlip(){
+ return {do:'reach',at:fort,x:0,z:78,r:5,label:'Run the lifting line out along the long slip',log:'The knots line up with the loops from the oarlocks.'}
+}
+
+export const quests=act.map((j,i)=>({...j,order:order.id,rank:i<4?1:i<8?2:i<13?3:i<20?4:5,requires:i?[act[i-1].id]:[]}))

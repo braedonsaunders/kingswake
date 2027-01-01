@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {district} from '../shared/streets.js'
 import {emptyJobs} from '../shared/jobs.js'
-const ids=['town-thorn','cairn','town-kiln','town-bowls','town-lamp','town-ash','bell.beat','bell.glass']
+const ids=['town-thorn','cairn','town-kiln','town-bowls','town-lamp','town-ash','bell.beat','bell.glass','bell.weight','bell.line']
 process.env.VITE_DIAG='1'
 const v=await voyage('handiwork',({world,w,ashore,p})=>{
  w.time=490
@@ -13,7 +13,7 @@ const v=await voyage('handiwork',({world,w,ashore,p})=>{
  ashore(q.x,q.z,d.level(0,d.tip-6),Math.PI+d.yaw)
  p.district=port.id
  p.jobs=emptyJobs()
- for(const id of ids)p.jobs.open[id]=id==='town-bowls'?{s:1,n:0,b:[0]}:{s:0,n:0,b:[]}
+ for(const id of ids)p.jobs.open[id]=id==='bell.line'?{s:2,n:0,b:[]}:id==='town-bowls'?{s:1,n:0,b:[0]}:{s:0,n:0,b:[]}
 },{quality:'high',width:1280,height:720})
 const page=v.page,evalPage=f=>page.evaluate(f)
 const state=()=>evalPage(()=>kw.handiwork.state())
@@ -37,16 +37,16 @@ try{
   await v.snap(id)
   if(id==='bell.beat')for(let i=0;i<5;i++)await tap()
   if(id==='town-thorn')for(let i=0;i<6;i++)await tap()
-  if(id==='cairn'){await aim('man');await aim('king');await aim('hand')}
+  if(id==='cairn'||id==='bell.weight'){await aim('man');await aim('king');await aim('hand')}
   if(id==='town-kiln'){
    const n=(await state()).secret
    await aim((n+1)%15);await aim(n);await aim(n)
   }
   if(id==='town-bowls')await v.key('KeyE',2700)
   if(id==='town-ash')for(let i=0;i<3;i++){await tap();await wait(220)}
-  if(id==='town-lamp'||id==='bell.glass'){
+  if(id==='town-lamp'||id==='bell.glass'||id==='bell.line'){
    await page.keyboard.down('KeyE')
-   try{await page.waitForFunction(()=>kw.handiwork.state()?.off<.14,null,{timeout:22000})}
+   try{await page.waitForFunction(()=>kw.handiwork.state()?.off<.14||kw.handiwork.state()?.lift>.72,null,{timeout:22000})}
    finally{await page.keyboard.up('KeyE')}
   }
   await page.waitForFunction(()=>window.outcome!=='waiting',null,{timeout:12000})

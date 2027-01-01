@@ -1084,7 +1084,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
-  if(e.contract)onJobShipKill(w,e,captain(w,killer))
+  if(e.contract)onJobShipKill(w,e,captain(w,killer),prize)
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
   const part=divide(reward+(prize?3:0))

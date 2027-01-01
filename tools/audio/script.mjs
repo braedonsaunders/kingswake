@@ -60,16 +60,11 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
- 'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.rank.second-bell.coats':'1 2',
- 'near.rank.second-bell.ladle':'1 2',
- 'near.rank.second-bell.thimble':'1 2',
- 'near.rank.second-bell.rivet':'1 2',
- 'near.rank.second-bell.brass':'1 2',
+ 'near.rank.second-bell.coats':'1 2 3 4 5',
+ 'near.rank.second-bell.ladle':'1 2 3 4 5',
+ 'near.rank.second-bell.thimble':'1 2 3 4 5',
+ 'near.rank.second-bell.rivet':'1 2 3 4 5',
+ 'near.rank.second-bell.brass':'1 2 3 4 5',
  'quest.bell.coats':'1 2 3 4 5',
  'quest.bell.cuff':'1 2 3 4 5 6',
  'quest.bell.sight':'1 2 3 4',
@@ -77,6 +72,18 @@ const pending={
  'quest.bell.sledge':'1 2 3 4 5',
  'quest.bell.glass':'1 2 3 4 5',
  'quest.bell.beat':'1 2 3 4 5',
+ 'quest.bell.slack':'1 2 3 4',
+ 'quest.bell.bore':'1 2 3',
+ 'quest.bell.net':'1 2 3 4',
+ 'quest.bell.shell':'1 2 3 4 5',
+ 'quest.bell.weight':'1 2 3 4 5',
+ 'quest.bell.oarlocks':'1 2 3',
+ 'quest.bell.line':'1 2 3 4 5 6',
+ 'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
  'errand.town-coals':'2 1 3',
  'errand.town-toll':'1',
  'errand.town-map':'1',
@@ -950,6 +957,8 @@ export function script(){
   }
   function steps(list){
    for(const step of list||[]){
+    if(step.ifDone)steps([step.ifDone.other])
+    if(step.ice)steps([step.ice])
     say(step.before,step.who)
     say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to)
     for(const opt of step.options||[]){steps(opt.then);say(opt.after)}

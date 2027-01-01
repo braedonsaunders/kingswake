@@ -260,6 +260,14 @@ export function readJob(id,book){
  const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
  const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
  const flat=flattenSteps(job.steps,branches)
+ // A later scene can remember the player's decision without adding
+ // a branch to the saved route or changing another player's dialogue.
+ if(job.order)for(const [i,st] of flat.list.entries()){
+  const flag=st.ifDone
+  if(flag&&book?.done?.[flag.id]?.e===flag.end)flat.list[i]=flag.other
+  const route=(record||done)?.routes?.[i]
+  if(route&&st[route])flat.list[i]=st[route]
+ }
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing

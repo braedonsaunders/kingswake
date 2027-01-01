@@ -1,3 +1,6 @@
+import {build,park} from './flotilla.js'
+import {design} from '../shared/navy.js'
+import {muster,officer,companyLimit} from '../shared/officers.js'
 import {jobById} from '../shared/jobs.js'
 import {shelveJobs,resumeJobs} from './jobs.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
@@ -31,12 +34,41 @@ export function leave(world,p,id,expelled=false){
  return true
 }
 
+// Fit the watch into the ordinary fleet. Never sign away the owner's
+// cargo, replace a serving captain or put a second copy of a hull in it.
+function reliefBoat(world,p){
+ const lead=p.own||p.ship
+ if(!lead||!p.ships)return
+ const choices=['mackinaw','scow','swift','trader']
+ const hull=choices.find(k=>lead.hull!==k&&!p.ships.some(o=>o.hull===k))
+ let s
+ if(hull){
+  const port=world.atlas.ports.find(o=>o.id==='veil')
+  s=build(p,{hull,name:'Second Bell'},port)
+  park(world,p,s,port)
+  p.ships.push(s)
+  if(!lead.owned.includes(hull))lead.owned.push(hull)
+  ;(lead.plans??={})[hull]=design(s)
+ }else s=p.ships.find(o=>choices.includes(o.hull)&&!o.officers?.captain)
+ if(!s){
+  world.msg('Your captains are all posted. Give one the Defend signal in Fleet.','anchor',p.id)
+  return
+ }
+ muster(s).captain=officer('Brass','human','Second Bell')
+ if(hull&&p.ships.filter(o=>o.escort).length<companyLimit){
+  s.escort=p.id
+  s.signal='Defend'
+ }
+ world.msg('Brass has command of '+s.name+'. Call her from Fleet.','anchor',p.id)
+}
+
 export function credit(world,p,id){
  const old=rankOf(p,id)
  if(!old)return
  p.jobs.orders[id].standing++
  const rank=rankOf(p,id)
  if(rank>old){
+  if(id==='cutwardens'&&rank===4)reliefBoat(world,p)
   const r=orders[id].ranks[rank-1]
   world.msg(orders[id].name+' · '+r.name+' · '+r.gives,'success',p.id)
  }

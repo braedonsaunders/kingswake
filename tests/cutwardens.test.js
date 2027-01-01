@@ -1,3 +1,5 @@
+import {FERRY_ID,westArmFerryPose} from '../shared/westArmFerry.js'
+import {build} from '../server/flotilla.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
 import assert from 'node:assert/strict'
@@ -14,22 +16,28 @@ import {surveyDens} from '../server/greatBeasts.js'
 import {hitAnimal} from '../server/hunt.js'
 import {settlePeople} from '../shared/settle/kit.js'
 const fort=siteById.get('second-bell')
-const act=orders.cutwardens.quests.slice(0,7)
+const act=orders.cutwardens.quests
 const here=(world,p,o,extra={})=>{
  p.ship.active=false
  p.travel={x:o.x,z:o.z,y:world.atlas.height(o.x,o.z),yaw:0,pitch:0,steps:0,...extra}
 }
 for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(pair?'two hands':'one hand')+' · choice '+(path+1),()=>{
  const world=new World(),{w}=world,a=world.add('cedar','Cedar'),b=pair&&world.add('birch','Birch'),party=pair?[a,b]:[a]
+ if(path){
+  const hull=build(a,{hull:'mackinaw',name:'Keep Me'},world.atlas.ports[0])
+  hull.goods.wood=7
+  a.ships.push(hull)
+ }
  if(pair)w.clans=[{id:++w.serial,name:'The pair',lead:a.id,with:[a.id,b.id],asked:[]}]
  const names=()=>settlePeople(fort,fort._ground,630,null,null,w).map(o=>o.name)
  assert.ok(!names().includes('Thimble'))
  const actOn=(p,id,op,extra)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...extra})
  for(const p of party)actOn(p,'cutwardens','joinOrder')
- assert.equal(act.length,7)
+ assert.equal(act.length,14)
  for(const [num,id] of act.entries()){
   w.time=620
-  if(num>4)attend(district(world.atlas,world.atlas.ports.find(o=>o.id===(num===5?'bell':'thorn'))),w.time)
+  const port=world.atlas.ports.find(o=>o.id===jobById(id)._giver.place)
+  if(port)attend(district(world.atlas,port),w.time)
   const current=()=>readJob(id,a.jobs),target=()=>stepTarget(current(),w.time,w,a.id)
   assert.ok(ready(jobById(id),a.jobs),id)
   const move=(q,extra)=>{for(const p of party)here(world,p,q,extra)}
@@ -55,7 +63,13 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
     const ships=w.fleet.enemies.filter(o=>o.contract?.id===id)
     assert.equal(ships.length,1,'one enemy company')
     assert.equal(ships[0].testing,undefined)
-    defeat(world,ships[0],a.ship,!!path)
+    if(st.prize&&!path){
+     defeat(world,ships[0],a.ship,false)
+     assert.equal(current().index,e.index)
+     w.time+=21
+     tickJobs(world)
+     defeat(world,w.fleet.enemies.find(o=>o.contract?.id===id&&o.hp>0),a.ship,true)
+    }else defeat(world,ships[0],a.ship,!!path||!!st.prize)
    }else if(st.do==='clear'){
     tickJobs(world)
     const foes=w.province.enemies.filter(o=>o.jobSpawn?.jobId===id)
@@ -64,11 +78,43 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
    }else if(st.do==='hunt'){
     w.time=4100
     surveyDens(world.marches,party.map(p=>({...p.travel,id:p.id,hp:p.hp})))
-    const hound=world.marches.hunt.animals['den:barrowhound/0']
+    const hound=world.marches.hunt.animals['den:'+st.den+'/0']
     assert.ok(hound,'real den at night')
     hitAnimal(world.marches,hound,b||a,999)
     w.time=620
+   }else if(st.do==='escort'){
+    if(q.kind==='escortStart')actOn(a,id,'step')
+    const escort=Object.values(w.province.jobs.escorts).find(o=>o.jobId===id)
+    assert.ok(escort)
+    if(path){
+     // Walk Til to the west ramp, board and follow the deck across.
+     w.time=600
+     for(const x of [-33905,-33896,-33888]){
+      move({x,z:1390},{y:.8})
+      for(let j=0;j<25;j++)tickJobs(world)
+     }
+     for(let j=0;j<450&&current().step?.do==='escort';j++){
+      w.time=600+j*.1
+      move(westArmFerryPose(w.time),{rideSite:{id:FERRY_ID},y:.8})
+      tickJobs(world)
+     }
+     if(current().step.do==='escort'){
+      move({x:-33796,z:1390},{y:.8})
+      tickJobs(world)
+     }
+    }else{
+     move(escort,{row:true})
+     tickJobs(world)
+     move(target(),{row:true})
+     tickJobs(world)
+    }
    }else if(st.do==='reach'){
+    if(st.light){
+     tickJobs(world)
+     assert.equal(current().index,e.index)
+     for(const p of party)p.tool='lantern'
+     w.time=st.light==='dusk'?1130:1600
+    }
     if(st.depth||st.above){
      tickJobs(world)
      assert.equal(current().index,e.index,'walking across the map point is not enough')
@@ -104,11 +150,13 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
   for(const p of party){
    assert.ok(p.jobs.done[id],id)
    assert.equal(p.jobs.orders.cutwardens.standing,num+1)
-   assert.equal(rankOf(p,'cutwardens'),num<3?1:2)
+   assert.equal(rankOf(p,'cutwardens'),num<3?1:num<7?2:num<12?3:num<19?4:5)
   }
   if(!num)assert.ok(names().includes('Thimble'))
  }
  for(const p of party){
+  if(path&&p===a)assert.equal(p.ships.find(o=>o.name==='Keep Me').goods.wood,7)
+  assert.ok(p.ships.some(o=>o.escort===p.id&&o.officers.captain.name==='Brass'))
   assert.equal(p.jobs.done['bell.beat'].e,path?'drum':'witness')
   assert.equal(p.jobs.done['bell.cuff'].e,path?'keep':'lodge')
  }
@@ -198,4 +246,19 @@ for(const board of [false,true])test('Hook Knife · '+(board?'win a boarding act
   assert.equal(step().index,1)
   assert.equal(p.jobs.orders.cutwardens.standing,3)
  }
+})
+
+test('A fallen snapper leaves the salvagers on shore, even after a reload',()=>{
+ const world=new World(),p=world.add('punt','Punt'),id='bell.shell'
+ p.jobs.orders={cutwardens:{standing:10,state:'joined'}}
+ p.jobs.open[id]={s:0,b:[]}
+ world.w.province.taken['den:vesksnapper/0']=world.w.time+200
+ tickJobs(world)
+ p.jobs=JSON.parse(JSON.stringify(p.jobs))
+ world.w.time+=300
+ const target=readJob(id,p.jobs)
+ assert.equal(target.step.do,'clear')
+ here(world,p,stepTarget(target))
+ tickJobs(world)
+ assert.equal(world.w.province.enemies.filter(o=>o.jobSpawn?.jobId===id).length,3)
 })

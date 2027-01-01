@@ -1,3 +1,4 @@
+import {FERRY_ID} from '../shared/westArmFerry.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {seenBy} from './season.js'
 import {refuge} from '../shared/encounters.js'
@@ -256,7 +257,7 @@ function intercept(world,p,id,entry){
  entry.record.tryAt=w.time+4
  spawn(world,s,true,undefined,undefined,{id,owner:p.id,hull:step.ship,name:step.who})
 }
-export function onJobShipKill(world,enemy,killer){
+export function onJobShipKill(world,enemy,killer,prize){
  const {id,owner}=enemy.contract,lead=world.active.get(owner)
  if(!lead||!sameCompany(world.w,lead,killer))return
  const step=readJob(id,lead.jobs)?.step
@@ -264,6 +265,11 @@ export function onJobShipKill(world,enemy,killer){
  for(const p of world.active.values()){
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||distance(q,enemy)>720||!sameCompany(world.w,lead,p)||readJob(id,p.jobs)?.step!==step)continue
+  if(step.prize&&!prize){
+   p.jobs.open[id].tryAt=world.w.time+20
+   world.msg('The evidence went down. Return to the mark to intercept the next boat. Board her this time.','',p.id)
+   continue
+  }
   advance(world,p,id,p.jobs,p.jobs.open[id],step)
  }
 }
@@ -361,6 +367,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   const compact={}
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
+  if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
@@ -391,6 +398,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(changes)recordChange(world,id,changes,job._place,p.name,flat.end||'')
  const compact={}
  if(rec.b?.length)compact.b=[...rec.b]
+ if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
@@ -858,9 +866,9 @@ function tickEscorts(world,store){
    }
   }
 
-  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row
+  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row||step.ferry&&p.travel?.rideSite?.id===FERRY_ID
   if(!esc.ride&&onBoat){
-   const b=p.travel?.row?p.travel:p.ship
+   const b=p.travel||p.ship
    if(esc.boat===p.id||distance(esc,b)<16){
     const aft=ahead({x:b.x,z:b.z,yaw:b.yaw||0},-1.5,.45)
     esc.boat=p.id;esc.x=r1(aft.x);esc.y=r1((b.y||0)+.5);esc.z=r1(aft.z);esc.yaw=b.yaw||0;esc.walk=0
@@ -915,7 +923,12 @@ export function tickJobs(world){
     const q=stepWorldPos(entry.job,step)
     return bearingIce(world.atlas,q.x,q.z)
    })){
-    rec.iced=entry.index
+    ;(rec.routes??={})[entry.index]='ice'
+    book.rev++
+    continue
+   }
+   if(step.taken&&step.den&&w.province.taken?.['den:'+step.den+'/0']>w.time){
+    ;(rec.routes??={})[entry.index]='taken'
     book.rev++
     continue
    }
@@ -947,6 +960,10 @@ export function tickJobs(world){
      continue
     }
     const tgt=stepTarget(entry,w.time,w,p.id)
+    if(step.light){
+     const t=w.time%2400
+     if(p.tool!=='lantern'||(step.light==='dusk'?t<1050||t>1430:t<1200||t>2280))continue
+    }
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
     if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue
     if(tgt&&distance(q,tgt)<=(tgt.r||12))advance(world,p,id,book,rec,step)
