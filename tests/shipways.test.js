@@ -86,6 +86,16 @@ test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
  assert.deepEqual(faults,[])
 })
 
+test('All original lower decks and the Sovereign still take a watch',()=>{
+ for(const hull of ['swift','trader','scow','schooner','tug','barge','brig','heron','frigate','liner','gunscow','longbarge','sovereign','crown','packet']){
+  const a=lowerDeck(hull)
+  assert.ok(a?.places.length>=2,hull)
+  assert.ok(a.places.some(p=>p.place==='landing'),hull)
+ }
+ assert.deepEqual(lowerDeck('sovereign').places.map(p=>p.place),['landing','hammock','mess','galley'])
+ assert.equal(lowerDeck('liner').rooms.length,2)
+})
+
 test('A lower companion can be walked down, turned on and climbed back up',()=>{
  for(const hull of Object.keys(hulls)){
   const a=lowerDeck(hull)
