@@ -88,7 +88,10 @@ function rise(t,range,look,dye){
  const mv=modelViewMatrix.mul(vec4(p,1)).xyz,away=mv.z.negate(),q=quad.toVar(),offset=vec3(0).toVar()
  If(kind.lessThan(1.5),()=>{
   const up=cameraViewMatrix.mul(vec4(0,1,0,0)).xyz,see=mv.negate().normalize(),side=up.cross(see).normalize()
-  const lean=mix(up,see.cross(side),.35).normalize()
+  const lean=mix(up,see.cross(side),.35).normalize().toVar()
+  // A burning drop carries its plume in the slipstream. On a fixed
+  // hearth the third component of a flame's habit is always zero.
+  If(u.abs().greaterThan(.001),()=>{lean.addAssign(side.mul(u))})
   const beat=kind.lessThan(.5).select(t.mul(7.1).sin().mul(.09).add(1,t.mul(11.7).sin().mul(.06)),t.mul(5.3).sin().mul(.05).add(1))
   offset.assign(side.mul(q.x,w).add(lean.mul(q.y.add(.5),h,beat)))
   if(now)fade.mulAssign(smoothstep(range.x,range.y,away).oneMinus())
@@ -142,7 +145,9 @@ function fireColour(sheet,look,dye,power){
   const f=tongue(0).mul(k.x).add(tongue(1).mul(k.y),tongue(2).mul(k.z))
    .mul(smoothstep(.82,1,x.abs()).oneMinus(),smoothstep(.86,1,y).oneMinus())
   const heat=max(f.r,f.g)
-  c.assign(vec4(f.mul(heat.pow2().mul(2.9).add(.8)),heat.mul(.6)))
+  const drop=habit.z.abs().greaterThan(.001)
+  const ember=drop.select(vec3(.81,.38,.095),vec3(1))
+  c.assign(vec4(f.mul(heat.pow2().mul(2.9).add(.8),ember),heat.mul(.6)))
  }).ElseIf(kind.lessThan(1.5),()=>{
   const bend=t.mul(2.7).add(t.mul(4.1).sin()).sin().mul(.32,y,y)
   const body=y.max(0).sqrt().mul(.62,y.oneMinus().max(0).pow(.72),1.5)
