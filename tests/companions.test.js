@@ -86,7 +86,7 @@ test('both paddlers and both runners have room for a dog, and a return to the ic
  assert.notEqual(dogPlace(p,v).z,dogPlace(r,v).z)
  assert.ok(p.companion.riding&&r.companion.riding)
  v.vehicles={77:{id:77,kind:'runner'}}
- for(const [i,who] of [p,r].entries())who.travel={x:-21760,z:400,y:iceHeight,ride:77,passenger:i,yaw:0}
+ for(const [i,who] of [p,r].entries())who.travel={x:-21920,z:480,y:iceHeight,ride:77,passenger:i,yaw:0}
  tick(1)
  assert.equal(dogPlace(p,v).ride,77)
  assert.notEqual(dogPlace(p,v).x,dogPlace(r,v).x)

@@ -10,7 +10,7 @@ import {ways} from '../shared/galleyWays.js'
 import {vehicle,travelSeat} from '../shared/transport.js'
 import {driver} from './driver.mjs'
 import {launch,glide,landing} from '../shared/skiffs.js'
-const floe={x:-21760,z:400,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
+const floe={x:-21920,z:480,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
 function winter(){
  const world=new World(),w=world.w
  w.yearStart=yearStartFor(w.time,1,7)
@@ -102,7 +102,7 @@ test('a cutter caught away from port stays intact on reconnect, her captain can 
  for(let i=0;i<120;i++){p.ship.oars=-1;world.tick()}
  assert(p.ship.z>edge+8,[p.ship.z,edge].join())
  Object.assign(p.ship,{anchor:true,speed:0,oars:0})
- Object.assign(p.ship,{x:-21760,z:400})
+ Object.assign(p.ship,{x:-21920,z:480})
  world.remove(p)
  const notices=[]
  const thaw=new World(JSON.parse(JSON.stringify(world.save())),m=>{if(m.text)notices.push(m.text)})

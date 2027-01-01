@@ -3,6 +3,8 @@
 export const powderName='Powder Quay'
 export const powderPort={
  id:'powder',name:powderName,kind:'market',people:['human','orc','elf','dwarf','vesk','krell'],
+ // Only the packet and galley use the outer section, clear of the mill apron.
+ pierTip:76,shipBerth:54,
  landX:-21798,landZ:-312.512,x:-21863.6915,z:-400.7425,yaw:-1.46
 }
 
