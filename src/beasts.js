@@ -280,7 +280,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
      fin.rotation.z=s*(.15*sin(phase-.45)+snap*.47)
      fin.rotation.y=s*(.14*cos(phase)+.33*load)
      if(kind==='drowned'){
-      fin.rotation.z+=s*(s===side?.86:.31)*(pull-snap)
+      fin.rotation.z-=s*(s===side?.93:.31)*(pull-snap)
       fin.rotation.x=.64*pull-.49*snap
      }
     }
