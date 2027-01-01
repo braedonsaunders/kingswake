@@ -83,7 +83,7 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
     const u=f*(1-i*.5),v=u-.5*f
     const a=point(f,u,0),c=point(f,v,0),e=point(f,v,1),g=point(f,u,1)
     const U=i*z/7,V=Math.hypot(x-f*lean,rise)/3.2,S=U+z/7
-    b.face(thatch?'lime':'slate',col,a,c,e,g,.72,thatch?[0,U*3.1,0,S*3.1,V*.47,S*3.1,V*.47,U*3.1]:[U,0,S,0,S,V,U,V])
+    b.face(thatch?'lime':'slate',col,a,c,e,g,.72,thatch?[0,U*1.81,0,S*1.81,V*.93,S*1.81,V*.93,U*1.81]:[U,0,S,0,S,V,U,V])
     const low=point(f,u,0,-drop),end=point(f,v,0,-drop)
     b.face('oak',thatch?col:heart,low,end,c,a,.49)
     b.face('oak',soot,point(f,u,1,-drop),point(f,v,1,-drop),end,low)
@@ -140,14 +140,33 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
      b.face('oak',j%4?weathered:0x81715a,p(u,0),p(v,0),p(v,.16/rows),p(u,.16/rows),.4)
     }
    }else{
-    const n=ceil(z*29)
-    for(let i=0;i<n;i++){
-     const u=f*(1-2*rng()),v=u-f*(.019+.067*rng())/z,t=.07+.5*rng()
-     const c=i%7?col:0x736a48
-     for(const a of [0,.22+.53*rng()]){
-      const k=min(1,a+t)
-      b.face('canvas',c,point(f,u,a,.024),point(f,v,a+.016,.031),point(f,v,k,.019),null,.68+.28*rng(),[0,u,0,u+.039,.14,u])
+    // Lap the straw up the pitch. A broken line of cut ends casts a
+    // short shadow over the straw below it, even in low winter sun.
+    // The backing spans the dip in four straight bays. Leave room
+    // above it for the coat to follow the curve of the ridge.
+    const rows=ceil(Math.hypot(x,rise)/1.07),bundles=ceil(z*2.9),pad=.22*sag
+    const course=(i,j)=>(j+.062*sin(i*3.71+j*2)+.041*sin(i+j))/rows
+    const depth=(i,j)=>(j?pad:0)+.052+.022*cos(i*3+j)
+    for(let j=0;j<rows;j++){
+     const edge=i=>{
+      const u=f*(1-2*i/bundles),t=course(i,j)
+      return [point(f,u,t,j?pad-.014:-.016),point(f,u,t,depth(i,j)),point(f,u,min(1,t+1.18/rows),pad+.002)]
      }
+     let a=edge(0)
+     for(let i=1;i<=bundles;i++){
+      const c=edge(i),tone=(i+j*3)%7?col:0x8d7952
+      b.face('canvas',tone,a[0],c[0],c[1],a[1],.62)
+      b.face('lime',tone,a[1],c[1],c[2],a[2],.61+.21*cos(i*4.8+j),[0,i*.48,0,(i+1)*.48,.047,(i+1)*.48,.047,i*.48])
+      a=c
+     }
+    }
+    const n=ceil(z*22)
+    for(let i=0;i<n;i++){
+     const r=rng()*bundles,k=floor(r),j=floor(rng()*rows)
+     const u=f*(1-2*r/bundles),v=u-f*(.017+.068*rng())/z,c=i%7?col:0x736a48
+     const at=fn=>fn(k,j)*(1-r+k)+fn(k+1,j)*(r-k)
+     const t=at(course),h=at(depth)
+     b.face('canvas',c,point(f,u,t,h-.009),point(f,v,t-.022,h-.029),point(f,v,t,h-.014),null,.67+.22*rng(),[0,u,.14,u+.039,0,u+.039])
      const y=top(u,0)-drop+.09
      b.face('canvas',c,[f*(x+.156),y+.24,u*z],[f*(x+.166),y+.21,v*z],[f*(x+.082),y-.24*rng(),v*z+.025],null,.52,[0,0,.027,0,.027,.15])
     }
@@ -155,7 +174,7 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
    // Poles pinned through the ridge hold the bundles against a crosswind.
    if(thatch)for(let i=0;i<5;i++){
     const u=(i-2)*.42
-    b.beam('oak',heart,point(f,u,.71,.065),point(f,u,1.043,.05),.076)
+    b.beam('oak',heart,point(f,u,.71,.089+sag*.22),point(f,u,1.043,.081+sag*.22),.076)
    }
   }
  }
