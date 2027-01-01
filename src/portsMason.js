@@ -255,7 +255,8 @@ export class Mason{
   }
   this.face(m,color,a,b,c,e,shade,frontUV);this.face(m,color,j,i,o,n,shade,frontUV)
   this.face(m,color,b,j,n,c,shade);this.face(m,color,i,a,e,o,shade)
-  this.face(top,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)
+  if(top)this.face(top,color,e,c,n,o,1,topUV)
+  this.face(m,color,i,j,b,a)
  }
  beam(m,c,a,b,w,d=w){
   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],h=hypot(x,y,z)
