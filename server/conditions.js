@@ -1,3 +1,5 @@
+import {awake} from '../shared/greatBeasts.js'
+import {seasonAt} from '../shared/season.js'
 import {chilled,coldFor,COLD} from '../shared/armour.js'
 import {ILLS,warmAt} from '../shared/conditions.js'
 import {guarded} from '../shared/medicine.js'
@@ -36,9 +38,23 @@ export function tickConditions(game,p,sec,clock){
  }
  if(p.heal){const n=min(p.heal.left,p.heal.rate*sec);p.hp=two(min(100,p.hp+n));p.heal.left=two(p.heal.left-n);if(!(p.heal.left>0)||p.hp>=100)delete p.heal}
  // Cold comes on over a minute or two and goes in a quarter of that.
- const was=chilled(p),aim=!q||p.flight||p.soar||p.resting||warmAt(w,p)?0:coldFor(w.time,q,p,w,p.fishing?.ice)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&guarded(p,'wet')?0:1),now=p.chill||0
- const next=two(aim>now?min(aim,now+(q.swim?1.4:.7)*sec):max(aim,now-(warmAt(w,p)?6:2.2)*sec))
- if(next!==now)p.chill=next
+ if(game.still?.has(p.id)||p.preview)return
+ const at=q||p.ship,now=p.chill||0,was=chilled(p)
+ const warm=!at||p.flight||p.soar||p.resting||awake(p,'winterblood',w.time)||warmAt(w,p)
+ const greased=guarded(p,'wet')
+ if(warm&&now)p.chill=0
+ if(!warm&&!greased&&w.yearStart!=null&&seasonAt(w).snow>.25&&(q?.swim||q?.wade>.45)){
+  if(!p.wet&&q.swim){
+   game.msg('Soaked. Swim back to the lip. A fire will dry you.','splutter',p.id)
+   p.chill=Math.max(now,42)
+  }
+  p.wet=q.swim?66:Math.max(p.wet||0,32)
+ }else if(p.wet)p.wet=max(0,p.wet-sec*(warm?7:1))
+ if(warm){clock.coldWarned=false;return}
+ const aim=coldFor(w.time,at,p,w)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&greased?0:1)
+ const level=p.chill||0
+ const next=two(aim>level?min(aim,level+(q?.swim?1.4:p.wet?1.15:.7)*sec):max(aim,level-2.2*sec))
+ if(next!==level)p.chill=next
  // Crossing the edge of the woods can put you just above and below
  // the threshold many times. Wait for a real warm spell before repeating.
  if(next<COLD-12)clock.coldWarned=false

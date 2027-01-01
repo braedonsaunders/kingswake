@@ -1,6 +1,8 @@
-import {bearingIce,iceClock,iceState,iceHeight} from '../shared/ice.js'
+import {exchange} from './goods.js'
+import {stallAt,fairOpen,onSheet,winterWild} from '../shared/winter.js'
+import {bearingIce,iceMargin,iceClock,iceState,iceHeight} from '../shared/ice.js'
 import {restFloats} from '../shared/floatplane.js'
-import {dayOfYear} from '../shared/season.js'
+import {dayOfYear,seasonAt} from '../shared/season.js'
 import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
 import {townAt,walkable} from '../shared/lakeside.js'
@@ -63,6 +65,8 @@ export function checkIce(world){
  const changed=old!==ice?.level
  if(!changed&&world.lastIce===Math.floor(w.time))return
  world.lastIce=Math.floor(w.time)
+ const v=w.province
+ if(v.banks?.length)v.banks=v.banks.filter(b=>b.until>w.time&&seasonAt(w).snow>.5&&winterWild(chart,v,b.x,b.z,4)&&firm(chart,b))
  // One more look after the last preview has ended.
  world.checkThaw=shown
  for(const v of Object.values(w.province.vehicles)){
@@ -81,4 +85,30 @@ export function checkIce(world){
   if(warning)p.iceWarning=warning
   else delete p.iceWarning
  }
+}
+
+export function digBank(world,p){
+ const {atlas:t,w}=world,q=p.travel,v=w.province
+ if(!q||p.tool!=='shovel'||p.preview||p.down||p.hp<=0||q.swim||q.row||q.deck||q.aboard||q.rung||q.ride||q.cave||world.still.has(p.id))return
+ if(seasonAt(w).snow<.64||!winterWild(t,v,q.x,q.z,4)||!firm(t,q)){
+  return world.msg('Find deep snow on level ground or sound ice, clear of houses.','',p.id)
+ }
+ if(v.banks?.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<5))return
+ const {x,y,z,yaw}=q
+ v.banks=(v.banks||[]).filter(b=>b.id!==p.id)
+ v.banks.push({id:p.id,x,y,z,yaw,until:w.time+1200})
+ world.msg('Out of the wind. Room for two.','dig',p.id)
+}
+function firm(t,q){
+ for(let a=0;a<6.28;a+=.78){
+  const x=q.x+2*Math.sin(a),z=q.z+2*Math.cos(a)
+  if(t.water(x,z)?iceMargin(t,x,z)<.085||Math.abs(q.y-iceHeight)>.02:Math.abs(t.height(x,z)-q.y)>.4)return false
+ }
+ return true
+}
+
+export function winterTrade(world,p){
+ const {w,atlas:t}=world,q=p.travel,o=q&&stallAt(q)
+ if(!o||!onSheet(t,q)||p.preview||p.down||!fairOpen(t,w)||world.still.has(p.id))return
+ world.msg(exchange(p,o.price,o.give)?'Done.':'Check your pack.','page',p.id)
 }

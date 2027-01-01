@@ -4,6 +4,7 @@ import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
+import {winterView} from './winter.js'
 import {approachDens,callWood,burntWatch} from './greatBeasts.js'
 import {awake,dens} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
@@ -94,6 +95,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette)
  warmBirds(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
@@ -263,6 +265,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const q=camera.position,me=g.walker,far=me?230:430
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    watch(q,g.w.province,w)
+   winter(q,snow,dt)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)

@@ -1,3 +1,6 @@
+import {inBank} from './winter.js'
+import {sitesNear,toLocal} from './sites.js'
+import {buildingSpec} from './settle/kit.js'
 import {chilled} from './armour.js'
 import {shelter} from './combat.js'
 import {nearWarmFire} from './cookFire.js'
@@ -17,8 +20,21 @@ export function matter(p){
 }
 // By a fire that burns, under a roof, or in a town.
 export const warmAt=(w,p)=>{
- const q=p.travel;if(!q)return true
+ const q=p.travel;if(!q)return !p.ship?.active||p.atYard||p.ship.boundUntil>w.time
  if(q.swim)return false
- if(q.room||p.district||shelter(w.province,q))return true
+ const v=w.province
+ if(q.room||p.district||q.cave||p.fishing?.ice||inBank(v,q)||shelter(v,q))return true
+ if(v.builds.some(b=>b.done&&Math.abs(q.x-b.x)<(b.w||5)/2+.25&&Math.abs(q.z-b.z)<(b.d||5)/2+.25&&
+  (b.kind==='room'||b.kind==='cabin'||b.kind==='deck'&&b.joinery)))return true
+ for(const s of sitesNear(q.x,q.z))if(s.settle&&!s.gone&&Math.hypot(q.x-s.x,q.z-s.z)<s.r){
+  const at=toLocal(s,q.x,q.z)
+  for(const b of s.settle.buildings||[]){
+   const u=at.x-b.x,r=at.z-b.z,c=Math.cos(b.a||0),n=Math.sin(b.a||0)
+   if(Math.abs(u)>16||Math.abs(r)>16||b.ruin>.5)continue
+   const spec=buildingSpec(b)
+   if(Math.abs(c*u-n*r)<spec.w/2&&Math.abs(n*u+c*r)<spec.d/2)return true
+  }
+  if(s.settle.props?.some(o=>o.type==='fire'&&Math.hypot(o.x-at.x,o.z-at.z)<4))return true
+ }
  return nearWarmFire(w.province,q)
 }
