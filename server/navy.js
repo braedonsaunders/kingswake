@@ -116,6 +116,10 @@ export function initNavy(world,chart){
  }
  function keep(s,was){
   if(hulls[s.hull].tier>=5)s.powder=true
+  // The new watch may be larger. Keep the number of missing hands, so a
+  // fully crewed launch does not wake up with four of eighteen at work.
+  const before={heron:10,scow:8,barge:8,gunscow:18,crown:28,launch:4,tug:8,alligator:6}[was]
+  if(before&&s.crew>0)s.crew=Math.min(specs(s).hands,s.crew+hulls[s.hull].hands-before)
   s.oldSpeed={swift:17,mackinaw:19.5,trader:15.6,schooner:25,launch:20.6,brig:19}[was]||hulls[s.hull].speed
   if(was==='launch'||was==='alligator'){
    s.oldTurn=was==='launch'?53:40
@@ -415,7 +419,7 @@ function yard(world,p,a){
    s.owned=s.owned.filter(k=>k!==old)
    delete s.plans[old]
    for(const k of ['paint','prow','sail','crest'])fit[k]=s.fit[k]
-   delete s.oldTurn;delete s.oldDraft
+   delete s.oldTurn;delete s.oldDraft;delete s.oldSpeed
    s.hull=hull;s.fit=fit
    const upgraded=specs(s)
    s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp

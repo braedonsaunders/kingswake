@@ -191,6 +191,8 @@ export function estimate(s,d){
 // Hardware stays in the paid design. When there is no powder, ship
 // the same bank on windlasses, including its paid reach and heavier heads.
 const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=>[key,{...gun,name:'Siege crossbow',bow:true}]))
+// A paid falconet below the powder line keeps its reach and force in a ballista.
+const windlass={...fittings.deck.falcon,name:'Heavy siege crossbow',bow:true}
 const heavyBow={...fittings.deck.falcon,name:'Heavy bow cannon',dmg:44}
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
@@ -200,7 +202,7 @@ export function specs(s){
  return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   draft:s.oldDraft||h.draft,turn:Math.max(s.oldTurn||0,h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42),hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
-  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],gun:h.plant==='tug'&&powder?heavyBow:fittings.deck[deck]}
+  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],gun:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}
 }
 // A bigger hold is worth more, but not as many times more as it is bigger.
 export const travelCredit=(h,d)=>Math.round((8+d/1000*2.35)*(1+h.cargo**.8*.13)*(h.plant==='tug'?1.4:1))

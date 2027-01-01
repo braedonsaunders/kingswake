@@ -36,6 +36,7 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
  const saved=JSON.parse(JSON.stringify(lake.save())),o=saved.people.oak,s=o.ship
  delete s.hullVersion
  Object.assign(s,{hull:key,name:'Salt Wind',rating,hp:rating-4,owned:[key,'iron']})
+ s.crew=key==='launch'?3:14
  s.fit.paint='orc';s.goods.wood=9
  const spare=structuredClone(s)
  Object.assign(spare,{id:999,uid:999,hull:'alligator',name:'Low Water',hp:240,rating:240})
@@ -45,6 +46,7 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
   const w=new World(save,m=>{if(m.text?.includes('new hulls'))notices.push(m)})
   const q=w.add('oak','Oak')
   assert.equal(q.gold,933)
+  assert.equal(q.ship.crew,specs(q.ship).hands-(key==='launch'?1:0))
   for(const [i,ship] of [q.ship,q.ships[0]].entries()){
    assert.equal(ship.name,i?'Low Water':'Salt Wind')
    assert.equal(ship.fit.paint,'orc')
@@ -179,4 +181,15 @@ test('The ladder at High-Pinion takes the captain down and back to the same deck
  assert.ok(Number.isFinite(p.travel.y))
  g.action(p,{type:'expedition',op:'yard'})
  assert.ok(!p.travel&&p.ship===s&&s.active&&s.mast==='high-pinion')
+})
+
+test('An old Sloop keeps the reach and force of her paid bow gun without firing powder',()=>{
+ const g=new World()
+ g.add('oak','Oak')
+ const save=JSON.parse(JSON.stringify(g.save())),s=save.people.oak.ship
+ delete s.hullVersion
+ s.fit.deck='falcon';s.owned.push('falcon')
+ const next=new World(save),h=specs(next.add('oak','Oak').ship)
+ assert.equal(h.deck,'bolt')
+ assert.ok(h.gun.dmg>=23&&h.gun.reach>=300)
 })
