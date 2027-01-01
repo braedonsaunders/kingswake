@@ -50,3 +50,18 @@ test('the keeper of weights only deals with welcome visitors',()=>{
   assert.ok(allowed(c,p,w.w,s))
  }
 })
+test('each keeper speaks in their own words on first meeting, on return and through the seasons',()=>{
+ const heard=new Set()
+ for(const s of roosts){
+  for(const p of s.settle.people){
+   const {nodes}=s.marks.find(m=>m.personId===p.id).talk
+   for(const key of ['first','again','known','evening','rain','winter','about0','trouble0']){
+    const line=nodes[key]?.line
+    assert.ok(line&&line!=='Good day.'&&!heard.has(line),s.id+' '+key)
+    heard.add(line)
+   }
+   for(const choice of nodes.first.choices)if(choice.to)assert.ok(nodes[choice.to])
+  }
+ }
+ assert.ok(heard.size>=40)
+})

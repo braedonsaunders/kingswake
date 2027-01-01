@@ -1,3 +1,56 @@
+const lines={
+ Skarra:{
+  hello:['Set your pack down. You’re leaning on the scales.'],
+  again:['I’ve put out the low stool for you.'],
+  known:['I know that step. Third board from the door.'],
+  evening:['Mind the lamp. I weighed a moth twice last night.'],
+  rain:['Wet wool goes on the hook. I pay for wool.'],
+  winter:['Thaw the fish first. We have ice of our own.'],
+  about:['That great pike over the door weighed as much as six of us.','We had to stand very still.'],
+  trouble:['Give the watch a fish when they circle your boat. They’ll tell me. Then we can trade.']
+ },
+ Karrak:{
+  hello:['Give me your thumb a moment. I’m carving a whistle.'],
+  again:['You may have your thumb back. I’ve cut a stick to match it.'],
+  known:['I knew you by the thumb.'],
+  evening:['I put the little bones away at dusk. The owls make off with them.'],
+  rain:['Come in. I’ve swept the floor once already.'],
+  winter:['Warm the bone in your fist or it splits under the knife.'],
+  about:['I cut those white steps in the scarp for my mother.','She flies up. She likes to see them as she goes by.'],
+  trouble:['The new whistle calls every dog on the hill. I meant it for my sister.']
+ },
+ Whirra:{
+  hello:['Stand a little to the left. I’m reading the wind.'],
+  again:['There. I can hear the west again.'],
+  known:['You can stay there. I know what your coat sounds like.'],
+  evening:['The wind will turn before supper. We can wait to eat.'],
+  rain:['The drops are coming up the cliff. Hold your hat under your chin.'],
+  winter:['Snow tells you where the wind has been. A feather tells you sooner.'],
+  about:['Three of us can sleep on that spar in a gale.','The one in the middle sleeps best.'],
+  trouble:['The vane points east. I say west. We shall see which of us they take down.']
+ },
+ Tirrik:{
+  hello:['Hold this knot. You’ve just the feet for it.'],
+  again:['Both feet this time, if you please.'],
+  known:['I’ve kept your end of the net clear.'],
+  evening:['One more knot. I said that when the sun was high.'],
+  rain:['The net shrinks in the wet. So does my share of the catch.'],
+  winter:['The fish are under the ice. I’ve sent word down a hole.'],
+  about:['From up here I can count the fish in your boat.','If the watch circles, hang one out. You’ll have three days to catch another.'],
+  trouble:['A pike took my needle. I’m leaving that hole for him to mend.']
+ },
+ Keeya:{
+  hello:['Hush. The little green one is about to ring.'],
+  again:['You missed it.'],
+  known:['I saved you a blue bead. There’s a bit of sky caught in it.'],
+  evening:['I take the strings in at dusk. The little ones need their sleep.'],
+  rain:['That’s the tune I cut them for.'],
+  winter:['The glass rings clear in the frost. So do my teeth.'],
+  about:['Glass for the high notes. Pike bone for the low ones.','I leave a gap in the middle for the wind.'],
+  trouble:['A crow knows the whole tune. He comes in a beat early, out of spite.']
+ }
+}
+
 // Each watch has a house for callers below the perches. The pale stones
 // mark the outside of each turn where the trail doubles back.
 const climb=[[0,0],[0,18],[12,30],[-10,46],[13,63],[-6,82],[0,105]]
@@ -21,7 +74,7 @@ function watch(id,name,x,z,yaw,text,keeper,seed,hold=false){
   props:[{id:'flame',type:'fire',x:5,z:2},{id:'line',type:'fishrack',x:7,z:-4,a:-.63},
    {id:'basket',type:'crates',x:-5,z:-4,a:.34},{id:'light',type:'lantern',x:-3,z:12},
    ...climb.slice(2,-1).map(([x,z])=>({type:'stones',x:x+Math.sign(x)*2.4,z}))],
-  people:[{id:first.toLowerCase(),name:first+' '+last,sex,craft,age:35+seed%24,home:'hall',
+  people:[{id:first.toLowerCase(),name:first+' '+last,sex,craft,lines:lines[first],age:35+seed%24,home:'hall',
    day:[[6,'line','mends a line'],[9,'hall',hold?'trades':'keeps the tally'],[16,'basket','sorts the catch'],[19,'flame','warms hands'],[22,'home','sleeps']],
    ...(hold?{trade:{standing:1,sells:{dressing:3,oil:4,cloth:6},buys:{fish:3}}}:{})}],
   beasts:[],finds:[],jobs:[]}
