@@ -258,7 +258,7 @@ export function coach(kind,look,tier){
   let stepped=false
   if(animal){
    if(!horse&&swing!==lastSwing){team.rotation.y=swing;team.updateMatrix();lastSwing=swing;dirty=true}
-   stepped=animal.update(t,dt,v.v,{look:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)!==false
+   stepped=animal.update(t,dt,v.v,{graze:v.grazing?.8:v.nuzzle?.19:0,look:v.nuzzle?sin(t*1.4)*.21:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)!==false
    if(stepped)dirty=true
    if(tack(d))dirty=true
    const showLines=!!p
@@ -328,7 +328,7 @@ export function coach(kind,look,tier){
   }
   tack?.perch?.(person,t)
  }
- return {root,update,passengers,get rider(){return person},
+ return {root,animal,update,passengers,get rider(){return person},
   gather(){if(animal&&person)for(const s of [-1,1])rein(root,lines,s,animal,person.bones['hand'+(mount==='buck'?-1:s)],spec?.over)},
   dispose(){tack?.dispose?.();person?.hat?.release?.();for(const seat of places||[])seat.model?.hat?.release?.();base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
 }
