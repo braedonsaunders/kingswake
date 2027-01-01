@@ -542,38 +542,39 @@ export function groveOrigin(id){
 // Bounded cache for the local simulation and reticle. Rendering streams
 // much larger strips directly through groveCell and never evicts this set.
 const caches=new WeakMap()
-export function groveAt(chart,i,j){
+// Remember insertion order in a ring. Starting a fresh map iterator
+// for every eviction walked all the earlier deleted keys on every miss.
+const capacity=4096
+function groveCache(chart){
  let cache=caches.get(chart)
  if(!cache||cache.stamp!==chart.country?.stamp){
-  caches.set(chart,cache=new Map())
-  cache.stamp=chart.country?.stamp
+  cache={stamp:chart.country?.stamp,ring:new Int32Array(capacity),next:0,trees:new Map()}
+  caches.set(chart,cache)
  }
- const key=i+j*32768
- let n=cache.get(key)
+ return cache
+}
+function cached(chart,cache,i,j){
+ const key=i+j*32768,{trees,ring,next}=cache
+ let n=trees.get(key)
  if(n===undefined){
   n=groveCell(chart,i,j)
-  if(cache.size>=4096)cache.delete(cache.keys().next().value)
-  cache.set(key,n)
+  if(trees.size>=capacity)trees.delete(ring[next])
+  ring[next]=key
+  cache.next=(next+1)%capacity
+  trees.set(key,n)
  }
  return n
 }
+export function groveAt(chart,i,j){
+ return cached(chart,groveCache(chart),i,j)
+}
 export function nearbyGrove(chart,x,z,radius=6){
- let cache=caches.get(chart)
- if(!cache||cache.stamp!==chart.country?.stamp){
-  caches.set(chart,cache=new Map())
-  cache.stamp=chart.country?.stamp
- }
+ const cache=groveCache(chart)
  const nodes=[]
  if(!Number.isFinite(x+z+radius))return nodes
  for(let i=floor((x-radius)/spacing);i<=floor((x+radius)/spacing);i++){
   for(let j=floor((z-radius)/spacing);j<=floor((z+radius)/spacing);j++){
-   const key=i+j*32768
-   let n=cache.get(key)
-   if(n===undefined){
-    n=groveCell(chart,i,j)
-    if(cache.size>=4096)cache.delete(cache.keys().next().value)
-    cache.set(key,n)
-   }
+   let n=cached(chart,cache,i,j)
    for(;n;n=n.next)if((n.x-x)**2+(n.z-z)**2<=radius*radius)nodes.push(n)
   }
  }

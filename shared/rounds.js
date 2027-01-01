@@ -173,8 +173,23 @@ export function rounds(d){
  const map=ground(d),{list,mid}=reasons(d,map),who=[],plans=new Map()
  // Which of them can be walked to at all, from the middle of the street.
  const hub=map.near(...(d.square?.hub||[0,(d.street+d.back)/2]),6)
- const home=hub&&{x:hub.i*cell,z:hub.j*cell},ok=home?list.filter(p=>way(map,home,p)):[]
- const talk=home?mid.filter(p=>way(map,home,p)):[]
+ // A diagonal in way() needs both adjoining squares, so walking the
+ // four edges finds exactly the same component. Only build a weighted
+ // path later, when somebody actually makes that trip.
+ const {stamp,back:queue}=field,mark=++field.count
+ let end=0
+ function visit(i,j){
+  const k=flat(i,j)
+  if(stamp[k]===mark||!map.at(i,j))return
+  stamp[k]=mark;queue[end++]=k
+ }
+ if(hub)visit(hub.i,hub.j)
+ for(let n=0;n<end;n++){
+  const k=queue[n],i=(k>>10)-128,j=(k&1023)-640
+  visit(i-1,j);visit(i+1,j);visit(i,j-1);visit(i,j+1)
+ }
+ const reached=p=>{const t=map.near(p.x,p.z);return t&&stamp[flat(t.i,t.j)]===mark}
+ const ok=list.filter(reached),talk=mid.filter(reached)
  for(const [k,path] of d.paths.entries()){
   const index=d.npc.length+k,[x,z]=path.points[0],speed=1.02+.075*(index*7%6)
   const near=ok.filter(p=>!p.shop).map(p=>({p,n:hypot(p.x-x,p.z-z)+(path.kind==='guard'&&p.act!=='gaze'?6:0)})).sort((a,b)=>a.n-b.n)
