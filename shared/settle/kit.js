@@ -108,7 +108,7 @@ export function gableFront(b,sp=buildingSpec(b)){
 
 const seedOf=str=>Array.from(String(str||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,7)
 const dyes=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c,0x5a4c3b]
-const goodLabel=k=>k==='gold'?'crowns':(cargoNames[k]||k)
+const goodLabel=k=>k==='gold'?'coin':(cargoNames[k]||k)
 const SHAKEN_LINES=[
  'Keep that iron put away. Folks here are still jumpy after that shot.',
  'Easy with that gun. Nobody here wants trouble.',

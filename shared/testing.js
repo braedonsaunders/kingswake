@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 import {talents} from './rules.js'
 import {hulls} from './navy.js'
 import {fighters} from './combat.js'
@@ -36,7 +37,7 @@ for(const [k,m] of Object.entries(makes)){
  add('Armour','set',k,m.name+' set',pieces.find(key=>armour[key].at==='body'),{pieces,tiered:true})
 }
 for(const [k,a] of Object.entries(armour))add('Armour','piece',k,a.name,k,{pieces:[k],tiered:!a.free})
-add('Goods','goods','gold','Crowns','gold',{stack:true})
+add('Goods','goods','gold',crowns(1),'gold',{stack:true})
 for(const k of cargoKeys){
  if(k==='ammo')continue
  const name=cargoNames[k]

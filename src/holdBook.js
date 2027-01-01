@@ -239,7 +239,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  }
  // What somebody has just put down, said quietly over the pile.
  const floats=[]
- function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([,n])=>n>=1).map(([k,n])=>'+'+(k==='gold'?crowns(n,true):floor(n))+' '+(goods[k]?icon(k):wares[k]?.name||k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
+ function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([k,n])=>k==='gold'?n>0:n>=1).map(([k,n])=>'+'+(k==='gold'?crowns(n,true):floor(n))+' '+(goods[k]?icon(k):wares[k]?.name||k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
  function drift(camera,V){
   watch()
   for(let i=floats.length;i--;){const f=floats[i],t=g.clock-f.at;if(t>2.6||g.mode!=='play'){f.e.remove();floats.splice(i,1);continue}

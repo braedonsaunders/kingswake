@@ -101,7 +101,7 @@ export const works={
   solids:[[0,0,2.6,.8,.78],[0,.85,2.4,.34,.46],[0,-.85,2.4,.34,.46]],
   spots:[[-.7,.86,3.142,'sit'],[.1,.86,3.142,'sit'],[.8,.86,3.142,'sit'],[-.5,-.86,0,'sit'],[.5,-.86,0,'sit']]},
  market:{name:'Market stall',group:'work',w:4,d:3,cost:{wood:6,gold:4},jobs:1,job:'trader',grade:2,comfort:3,
-  desc:'What the town can spare is sold to passing boats. Crowns come in while you are out.',
+  desc:'What the town can spare is sold to passing boats. The money goes into the town store.',
   solids:[[0,.35,3.2,.9,1],[-1.6,-1,.2,.2,2.6],[1.6,-1,.2,.2,2.6]],
   spots:[[0,-.55,0,'tally'],[-.8,1.25,3.142,'browse'],[.7,1.3,3.142,'browse']]},
  tavern:{name:'Tavern',group:'comfort',w:8,d:6,floor:true,cost:{wood:18,stone:10,gold:8},beds:0,jobs:1,job:'keeper',grade:3,comfort:12,
