@@ -346,6 +346,9 @@ export function channel(chart,a,b,need,step=1.5){
  }
  return true
 }
+// Long West Arm passages can have over a hundred soundings on the
+// bends alone. The chart and the helm must accept the same courses.
+export const maxWaypoints=160
 export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  const need=draught(h)
  if(!chart.water(end.x,end.z)||!channel(chart,start,start,need)||!channel(chart,end,end,need))return []
