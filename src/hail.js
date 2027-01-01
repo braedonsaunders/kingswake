@@ -19,7 +19,7 @@ export function makeHail(g,{send,note,resume}){
   const town=g.walker&&g.townAt?.();if(town&&town.local(q.x,q.z).z<.5)return null
   let best=null,score=Infinity
   for(const l of t().near){
-   if(l.x==null||l.damage?.sunk!=null)continue
+   if(l.o.tow||l.x==null||l.damage?.sunk!=null)continue
    if(g.walker){
     const dx=l.x-q.x,dz=l.z-q.z,d=hypot(dx,dz),r=d-craft[l.o.k].L*.3
     if(r>26||r>=score||(dx*sin(q.yaw)-dz*cos(q.yaw))<d*.86||walled(town,q,l)||behind(town,q,l))continue

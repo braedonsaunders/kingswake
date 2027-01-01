@@ -190,7 +190,10 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  if(!s||s.id<0||e.post)return
  const p=world.active.get(s.id)
  if(!p)return
- for(const hand of crew?.length?crew:[p])takePrint(hand,e.hunt)
+ for(const hand of crew?.length?crew:[p]){
+  takePrint(hand,e.hunt)
+  if(e.hunt==='queen'&&hand.jobs&&!hand.jobs.drum){hand.jobs.drum=true;hand.jobs.rev++}
+ }
  if(r.stops){
   state.grudge=p.id
   w.fleet.lastCaptain=r.id

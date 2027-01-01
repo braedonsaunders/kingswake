@@ -48,7 +48,7 @@ export function swimDepth(g,q,input,dt,floor){
  if(!s.submerged&&s.air>6)s.recover=false
  s.diving=!!(input.dive&&!input.jump&&!s.recover)
  s.rising=!!(input.jump||s.recover)
- const speed=s.rising?-3.55:s.diving?2.48:s.depth<.61?-.91:-.09
+ const speed=s.rising?-3.55:s.diving?2.48:g.handiwork?.busy&&s.depth>=1.05?0:s.depth<.61?-.91:-.09
  s.vertical=approach(s.vertical,speed,6.5,dt)
  s.depth=q.depth=clamp(s.depth+s.vertical*dt,minDepth,max)
  q.y=level-.59-s.depth;s.pond=!!q.pool&&!q.cave

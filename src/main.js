@@ -1406,6 +1406,9 @@ function press(k){
  if(k==='KeyE'){
   pose()
   if(g.swimmer?.active){
+   // Hatch catches and school slates use the same grip as work ashore.
+   const work=g.handiwork?.offer()||g.jobs?.offer()
+   if(g.handiwork?.busy||work?.underwater)return work?.go()
    const ride=g.transport.offer(g.walker)
    if(ride?.vehicle)return ride.go()
    const site=g.diveFind()

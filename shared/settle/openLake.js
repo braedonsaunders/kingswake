@@ -1,3 +1,4 @@
+import {duck,launch,pan,school,crossing} from '../tow.js'
 import {nail,flight,tally,sail} from '../letGo.js'
 import {lamp,handle,brake,convoy} from '../warmBay.js'
 // The second chapter: across the open lake, from the chain at Narrow Port to the
@@ -198,7 +199,7 @@ const saltStair={
   {id:'hoard',x:-13,z:-5,y:.4,label:'Look at what the Gral have saved for you',text:'It has all been laid out in order of size: one shoe, a fiddle with no strings, a harbour bell, a wedding hat. And money, in a soup plate. Nobody down there can think what it is for.',give:{gold:28}}
  ],
  jobs:[
-  nail,flight,tally,sail,
+  nail,flight,tally,{...sail,onward:'tarn.duck'},duck,school,crossing,
   {id:'white.stair',main:1,giver:'white.court',title:'The Twelfth Step',kind:'rescue',
    offer:'“You are dripping on the wrong side of the door,” says the Warden of the steps. “Up here we try to be dry. For the visitors.”',
    ask:'I am looking for fifteen people.',
@@ -206,17 +207,17 @@ const saltStair={
     {do:'ask',who:'white.court',
      text:'“The iron one sat on the water above us. Chains down. Boats went between her and the stair. One tasted of blood. We stopped that one.” The Warden opens a hand and shuts it again. It is about the size of a door. “There were people on a chain at the oars. We do not eat what comes on a chain. It is bad manners. Also the teeth.” The great head tilts. “I have put them on the Salt Stair. It is a terrible place. It is all sun. But they seemed to like it.”',
      log:'The Gral bit a launch off the iron ship in half. Whoever was chained in it is on the Salt Stair, across the water from Drowned Reach.'},
-    {do:'find',at:'salt-stair',x:-10,z:-4,r:6,label:'Look at the long black hull',
+    {do:'find',at:'salt-stair',x:-10,z:-4,r:6,label:'Look at the long black hull',peace:launch,
      text:'They have turned it over to make a roof. A short black boat, the bow gone in one bite. On the stern two iron eyes, worn bright inside where the lifting hooks went. A boatman has scratched three little pictures of the iron ship under the seat. Each night, with the boats up, she sits a hand deeper. Along the bench the iron rings are all open. Not broken: open, and wiped clean. On the stern post is a ring with a dot in it, and something has licked at that, and left it.',
      log:'The iron ship used to lift this boat by the stern. All its chains have been undone.'},
-    {do:'bring',good:'food',n:6,to:'salt-stair.moruk',
+    {do:'bring',good:'food',n:6,to:'salt-stair.moruk',peace:pan,
      text:'“I gave them fish,” says Moruk. “They said thank you. So I gave them more fish.” Behind him is a hill of whitefish as high as your shoulder, and behind that sit six people from home, wrapped in sails, smiling as hard as they can. You cut up bread and put a pan on the fire. Moruk bends down to look. “You are burning it,” he says. And then, much later, very softly: “They are eating it burned.”',
      log:'Six more are safe, and have had something to eat. Nine to go.'},
     {do:'ask',who:'white.local',
      text:'The stone carver takes you down the first stair, past the eleventh step, to where the water begins, and holds the lamp under. There is a twelfth. Somebody has cut seven figures into it, all different, holding hands in a ring. Under each, a child’s name. Seven little marks for present, all in the same grown hand. In the middle of the ring there is a hole. “It is not a sign,” says the carver. “It is a picture. Here is the shore. And here is what is in the middle.” You ask what is in the middle. The carver moves the lamp a little. “There the chisel slipped,” says the carver. “You see? He was looking up.”',
      log:'The ring with the dot is a picture. Seven peoples stand round something and hold hands.'}
    ],
-   reward:{gold:60,fish:10,dressing:3},after:'“The iron one lifted,” says the Warden. “We had the chain in our hands. Then each of us remembered something at home.” The Warden is silent for the length of a wave. “The elves were in the ring. Ask them. They will say they have forgotten. That is not what the word means.”',next:'pine.lock'},
+   reward:{gold:60,fish:10,dressing:3},after:'“The iron one lifted,” says the Warden. “We had the chain in our hands. Then each of us remembered something at home.” The Warden is silent for the length of a wave. “The elves were in the ring. Ask them. They will say they have forgotten. That is not what the word means.”',next:'stair.roll'},
   {id:'pine.lock',main:1,giver:'pine.court',title:'What the Elves Forgot',kind:'mystery',
    offer:'“We have forgotten it,” says Hart Oxley, pleasantly. “We went to a great deal of trouble.”',
    ask:'Where did you put it?',

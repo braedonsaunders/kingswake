@@ -1043,6 +1043,7 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
   'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
   'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
   'lamp.wick':'Tom Little','acre.haft':'Hob Marlow','boompoint.pin':'Callum McNab','salt.dawn':'Vanna Tin',
@@ -1056,14 +1057,16 @@ export function script(){
    if(!text||seen.has(lineKey(text,voice)))return
    add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
   }
-  if(job.personal){
+  const pageStory=job.personal||job.id.startsWith('stair.')
+  if(pageStory){
+   if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
    line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
    line('lead',job.lead,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
   }
   for(const [i,page] of job.steps.entries()){
    const step=page.or||page
-   if(page.peace)line(i+'-peace',page.peace.text,n)
-   if(!job.personal&&!page.or&&step.do!=='choose')continue
+   if(page.peace)line(i+'-peace',page.peace.text,page.peace.work==='supper'?who:n)
+   if(!pageStory&&!page.or&&step.do!=='choose')continue
    const speaker=job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
    if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
