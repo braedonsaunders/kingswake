@@ -1251,7 +1251,7 @@ export function giveRoom(s,spots){
 // the whole of the step is worked out at once: it begins before they meet, ends
 // after, keeps to one side and never goes sideways faster than a person can.
 // Position is still only a matter of the time and the world.
-const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.22,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.08,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
+const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.2,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.08,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
 // Everybody on their own line at one beat of lake time.
 function glance(v,k){
  let got=v.book.glances.get(k)
