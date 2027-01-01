@@ -29,7 +29,8 @@ import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
-import {single,has} from './props.js'
+import {single,has,whenReady} from './props.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 import {coatOf} from './beasts.js'
 import {catCoat} from './cat.js'
 import {dogCoat} from './dog.js'
@@ -258,6 +259,29 @@ function shape(name){
  made.set(name,{g,m:iron});return made.get(name)
 }
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
+// A nearby worker carries the basket in one hand. A barrow rolls
+// along the ground in its own instance batch. Neither uses the
+// posed goods layout for loads that move with a distant worker.
+function toolGeometry(src){
+ const geo=new T.BufferGeometry()
+ for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v)
+ return geo.setIndex(src.geometry.index)
+}
+export function warmMarket(scene){
+ const basket=piece('handbasket').children[0]
+ const m=new T.Mesh(toolGeometry(basket),basket.material)
+ m.castShadow=m.receiveShadow=true
+ warmLayout(scene,m)
+ whenReady(()=>{
+  const barrow=piece('wheelbarrow')?.children[0]
+  if(!barrow)return
+  const mesh=new T.InstancedMesh(toolGeometry(barrow),barrow.material,1)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.receiveShadow=true
+  warmLayout(scene,mesh)
+ })
+}
+
 // A sack over the shoulder of somebody who is not one of the crowd.
 export function shouldered(name='sack'){const o=piece(name);if(!o)return null;const root=new T.Group();root.add(o);root.matrixAutoUpdate=false;root.matrix.copy(grasped(name));return root}
 // The same tools, put into the hand of somebody who lives by the road.
@@ -395,10 +419,16 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    grab.copy(grasped(name))
    const grip=grab.clone()
    q.mesh=batch(n=>{
-    const geo=new T.BufferGeometry();for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v);geo.setIndex(src.geometry.index)
-    const mat=src.material.clone();mat.defines={...src.material.defines};mat.kw=src.material.kw
+    const geo=toolGeometry(src)
+    // Ground loads need no grip uniforms. Keep the library material
+    // so the first barrow uses the graph prepared for the market.
+    let mat=src.material
+    if(!g.ground){
+     mat=mat.clone();mat.defines={...src.material.defines};mat.kw=src.material.kw
+     mat=join(mat,book,grip,g.hung)
+    }
     const bulky=!!(g.ground||broad.has(name)||long.has(name)||snug.has(name))
-    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,book,grip,g.hung),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
+    const mesh=new T.InstancedMesh(geo,mat,n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
     if(!g.ground)followActor(mesh,g.hung?3:2,{grip,members:[]})
     return mesh
    },g.fit?110:64,thingRoot)
@@ -815,7 +845,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   disposed=true
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
-  for(const m of [...bodies.values(),...metal.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
+  for(const m of [...bodies.values(),...metal.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){
+   if(m.userData.held!==false)m.material.dispose()
+   for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k)
+   m.dispose()
+  }
   skin?.dispose()
   crowds.delete(self);carried.dispose();root.removeFromParent()
  }
