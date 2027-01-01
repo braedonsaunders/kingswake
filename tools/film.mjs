@@ -16,12 +16,17 @@ const shots={
  elves:{town:'bell',time:1455,secs:13,hull:'schooner',trim:'elf',ship:[-40,120,-.5],sail:1,from:[[-70,4,150],[10,16,-30],46],to:[[-62,4.6,142],[12,17,-30],45]},
  orcs:{town:'thorn',time:1500,secs:13,hull:'frigate',trim:'orc',ship:[30,118,.4],sail:1,from:[[58,5,140],[-8,16,-30],45],to:[[50,5.6,132],[-10,17,-30],44]},
  reeds:{town:'veil',time:330,secs:13,from:[[-24,3,96],[6,14,-40],46],to:[[-16,3.4,88],[6,15,-40],45]},
- anchor:{town:'crown',time:1480,secs:14,hull:'brig',trim:'human',ship:[-60,210,-.35],sail:2,from:[[-110,24,250],[20,20,-60],44],to:[[-96,20,236],[22,22,-60],43]}
+ anchor:{town:'crown',time:1480,secs:14,hull:'brig',trim:'human',ship:[-60,210,-.35],sail:2,from:[[-110,24,250],[20,20,-60],44],to:[[-96,20,236],[22,22,-60],43]},
+ // A portrait for the front page of the repository, taken as a still.
+ warden:{town:'white',time:700,secs:3,role:'court'}
 }
 const name=process.argv[2]||'bay',out=process.argv[3]||process.env.HOME+'/.scratch/tmp/kingswake/film',plan=shots[name],W=+process.env.W||2560,H=+process.env.H||1440
 mkdirSync(out,{recursive:true})
 const A=loadAtlas(),d=district(A,A.ports.find(p=>p.id===plan.town)),spot=([x,y,z])=>{const q=d.world(x,z);return [q.x,y,q.z]},view=([e,l,f])=>[spot(e),spot(l),f]
-const s={...plan,from:view(plan.from),to:view(plan.to)}
+const close=(x,y,z,yaw,r,h,f)=>{const c=[x+Math.sin(yaw)*r,y+h,z+Math.cos(yaw)*r];return [c,[x,y+h-.06,z],f]}
+const n=plan.role&&d.npc.find(n=>n.role===plan.role)
+const pose=n?close(n.x,n.y,n.z,n.yaw+.35,2.3,1.62,34):null
+const s={...plan,from:pose||view(plan.from),to:pose||view(plan.to)}
 if(plan.ship){const [x,z,turn]=plan.ship,q=d.world(x,z),o=d.world(x+Math.sin(turn)*10,z-Math.cos(turn)*10);s.ship=[q.x,q.z,Math.atan2(o.x-q.x,q.z-o.z)]}
 const v=await voyage('film',({p,w,world,ashore})=>{
  const [x,,z]=s.from[0];w.time=s.time;p.shipless=false;p.god=true;ashore(x,z,Math.max(world.atlas.height(x,z),.2))
