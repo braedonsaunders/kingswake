@@ -96,7 +96,10 @@ function porch(b,p,l,stage){
   b.beam('oak',char,[x,3.14,.05],[x,3.14,.88],.12)
   b.lamp(x,3.05,.8,1.2,{glow:1.82})
  }
- if(stall||hall)sign(b.at(w*(shop?.39:.37),shop?4.08:3.95,.023),
+ if(room&&l.port.id==='saint'){
+  // The tusks over the market door are a pair from the same boar.
+  for(const f of sides)b.tube('lime',hide,[[0,3.52,1.09],[f*.74,3.58,1.16],[f*1.36,4.13,1.1],[f*1.49,4.82,1.18]],t=>.24*(1-t)+.012,7)
+ }else if(stall||hall)sign(b.at(w*(shop?.39:.37),shop?4.08:3.95,.023),
   shop?.kind||({scales:'trade',press:'book'}[hall?.kind]||hall?.kind)||(inn?'inn':'trade'),l.dye)
 }
 

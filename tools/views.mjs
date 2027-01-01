@@ -14,7 +14,7 @@ import {vehicle} from '../shared/transport.js'
 import {supply,windAt} from '../shared/navy.js'
 import {compare} from './lib/viewsCompare.mjs'
 
-function views({atlas,w},p,of){
+function views({atlas,w},p,of,arrival){
  const town=id=>district(atlas.source,atlas.ports.find(p=>p.id===id))
  const west=town('west'),oak=town('oak')
  const ground=(x,z,yaw=0,pitch=-.08)=>[x,atlas.height(x,z)+1.65,z,yaw,pitch]
@@ -30,6 +30,43 @@ function views({atlas,w},p,of){
  function room(l,u,v,angle,pitch){
   const {x,z}=west.world(l.x+u,l.z+v)
   return [x,l.y+1.65,z,west.yaw+angle,pitch]
+ }
+ // The same four sight lines in both lights. At a bend take the street
+ // round the watchtower. At sea try progressively wider bearings until
+ // the glass looks up an open channel, or take the least obstructed one.
+ if(arrival){
+  for(const id of arrival.split(',')){
+   const d=town(id),a=d.world(0,0)
+   function pair(view,eye,fov=70){
+    add(id+'-'+view+'-day',eye,720,7,fov)
+    add(id+'-'+view+'-night',eye,1790,7,fov)
+   }
+   function water(view,r,pitch,fov){
+    let score=Infinity,eye
+    for(let i=0;i<=314;i++){
+     const q=(i%2?-1:1)*Math.ceil(i/2)*.02,b=d.world(r*Math.sin(q),r*Math.cos(q))
+     if(atlas.height(b.x,b.z)>-1.8)continue
+     let bad=0
+     for(let j=85;j<r;j+=4){
+      const y=atlas.height(a.x+(b.x-a.x)*j/r,a.z+(b.z-a.z)*j/r)
+      if(y>-.9)bad+=1+Math.max(0,y)
+     }
+     if(bad+Math.abs(q)<score){
+      score=bad+Math.abs(q)
+      eye=[b.x,3.5,b.z,d.yaw-q,pitch]
+     }
+     if(!bad)break
+    }
+    if(!eye)throw Error('No approach to '+id+' from '+r+' m')
+    pair(view,eye,fov)
+   }
+   water('km',1000,.013,18)
+   water('in',200,.044,51)
+   const bend=d.square?.bend
+   pair('quay',[...street(d,-1.4,7.6).slice(0,3),d.yaw+.64,.16])
+   pair('street',[...street(d,bend?d.square.through[2][0]:1.2,-13).slice(0,3),d.yaw+(bend?-.09*d.square.f:.26),.12])
+  }
+  return shots
  }
  // One town from all sides: across the water, off the pier, along the quay, up
  // the street, in the square, from behind, over the roofs, and after dark.
@@ -153,7 +190,7 @@ async function expose(shot){
  throw Error('View did not settle: '+shot.name)
 }
 
-async function record(folder,{quality='high',size='1440x860',only,town,as}){
+async function record(folder,{quality='high',size='1440x860',only,town,as,arrival}){
  if(as)process.env.VITE_PEOPLES=town+':'+as
  process.env.VITE_DIAG='1'
  const {voyage}=await import('../tests/harness.mjs')
@@ -164,7 +201,7 @@ async function record(folder,{quality='high',size='1440x860',only,town,as}){
  let list
  const started=Date.now()
  const v=await voyage('views',({world,p,w,ashore})=>{
-  const shots=views(world,p,town)
+  const shots=views(world,p,town,arrival)
   const names=only?.split(',')||Object.keys(shots)
   list=names.map(k=>{
    if(!Object.hasOwn(shots,k))throw Error('Unknown view '+k)
@@ -211,7 +248,7 @@ async function record(folder,{quality='high',size='1440x860',only,town,as}){
  console.log(list.length,'views in',(Date.now()-started)/1000,'seconds')
 }
 
-const {positionals:[op,a,b],values}=parseArgs({allowPositionals:true,options:{only:{type:'string'},town:{type:'string'},as:{type:'string'},quality:{type:'string'},size:{type:'string'}}})
+const {positionals:[op,a,b],values}=parseArgs({allowPositionals:true,options:{only:{type:'string'},town:{type:'string'},arrival:{type:'string'},as:{type:'string'},quality:{type:'string'},size:{type:'string'}}})
 if(op==='compare'&&a&&b)compare(a,b)
 else if(op==='record'&&a&&!b)await record(a,values)
-else throw Error('Use record <folder> [--only street,forest] [--town west [--as elf]] [--quality high] [--size 1440x860] or compare <A> <B>')
+else throw Error('Use record <folder> [--only street,forest] [--town west [--as elf]] [--arrival saint,elm] [--quality high] [--size 1440x860] or compare <A> <B>')
