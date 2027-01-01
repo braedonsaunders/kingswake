@@ -1,7 +1,7 @@
 import {touchWork} from './tideWork.js'
 import {lightShadow} from './borrower.js'
 import {stitchAction,openHand} from './stitches.js'
-import {form,grip,tend,lightRange,pinRange} from './lessons.js'
+import {form,grip,tend,takeWatch,lightRange,pinRange} from './lessons.js'
 import {bearingIce} from '../shared/ice.js'
 import {lessonCast} from './jobs.js'
 import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
@@ -25,7 +25,9 @@ import {dogs} from '../shared/dogs.js'
 // Old hands may have crossed before the Cut had a voice. Make the
 // decision just once, before a new character can leave Shanty Bay.
 export function joinMagic(world,p,fresh){
- delete p.relief;delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed
+ const turn=p.jobs?.open?.['tide.plait']
+ if(turn&&turn.s>0&&turn.s<4){turn.s=0;p.jobs.rev++}
+ delete p.relief;delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed;delete p.gutter;delete p.surplus;delete p.watchUntil
  if(p.awakened==null){
   const q=p.travel||p.ship
   p.awakened=false
@@ -39,7 +41,7 @@ export function joinMagic(world,p,fresh){
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
 export function leaveMagic(world,p){
- openHand(world,p);delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed
+ openHand(world,p);delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed;delete p.gutter;delete p.surplus;delete p.watchUntil
  delete p.cast
  if(p.waking!=null){p.wakeLeft=awakening-wakeAge(p,world.w.time);delete p.waking}
 }
@@ -59,6 +61,7 @@ export function tickMagic(world){
  const t=world.w.time
  for(const p of world.active.values()){
   if(p.wisp?.until<=t)delete p.wisp
+  takeWatch(world,p,t)
   if(p.awakened){
    tend(world,p)
    const c=p.cast
@@ -179,16 +182,29 @@ function restore(world,p,pos,v,c){
  if(pet==='dog')walkDog(d,land.justice,t,[],p)
  else if(pet==='horse'){target.restored=t+30}
  else{
-  target.heal={rate:max(target.heal?.rate||0,c.force/4),left:(target.heal?.left||0)+c.force}
+  const spare=target===p?max(0,c.force-max(0,100-p.hp-(p.heal?.left||0))):0
+  if(spare)p.surplus={left:spare,until:t+8}
+  target.heal={rate:max(target.heal?.rate||0,c.force/4),left:(target.heal?.left||0)+c.force-spare}
   target.stamina=min(100,target.stamina+c.force)
  }
  ;(land.fields??=[]).push({...at,id:++land.serial,k:'spell',spell:'mend',pos,by:p.id,to:pet?undefined:target.id,start:t,land:t,until:t+2.4})
 }
 function wet(e){return e.swim||e.wade>.1||e.wet>0||e.y<=.04}
+export function groundArc(game,q,from){
+ const p=game.world.active.get(q.id),now=game.w.time
+ if(!(p?.gutter?.until>now)||p.worn?.shield!==p.gutter.key||!q.guard)return false
+ const stance=game.combat.stances.get(q.id)
+ const x=from.x-q.x,z=from.z-q.z
+ if(!(stance?.guardAt>=now-.55)||x*sin(q.yaw)-z*cos(q.yaw)<hypot(x,z)*.45)return false
+ delete p.gutter
+ game.emit({type:'shoreHit',sound:'block',at:point(q,.12)})
+ return true
+}
 export function spellHit(game,shot,at,e,targets,defend){
  const {w}=game,t=w.time,f=shot.spell,key=f.spell,p=shot.source
  Object.assign(f,point(at),{land:t,until:t+.92})
  if(p.wild){
+  if(e&&key==='bolt'&&wet(e)&&groundArc(game,e,shot.pos))return
   if(e&&!refuge(game.world,e,true))defend(game,e,p,shot.damage,'arrow',shot.pos)
   return
  }

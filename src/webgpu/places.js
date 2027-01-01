@@ -35,6 +35,12 @@ export function flag(p,t){
  const free=w.mul(gust),billow=hanging.select(wave.mul(.58).add(.145),wave)
  return p.add(vec3(hanging.select(.048,0).mul(f.cos()),f.mul(1.31).sin().mul(.076),billow).mul(free))
 }
+// Fade individual threads before they get smaller than a pixel.
+export function homespun({colour}){
+ const thread=uv().mul(vec2(485,617)).sin()
+ const near=smoothstep(1.3,4.7,cameraPosition.sub(positionWorld).length()).oneMinus()
+ return colour.mul(thread.x.add(thread.y).mul(.044,near).add(1))
+}
 export function washing(p,t){
  const hang=uv().y.mul(.9).clamp(0,1.1).pow2()
  const gust=p.xz.dot(vec2(.23,-.31)).sub(t.mul(.7)).sin().mul(.45).add(.55)

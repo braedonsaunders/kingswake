@@ -1,5 +1,4 @@
 import {Vector3} from 'three'
-import {makePerson} from './people.js'
 import {rowboat} from './backwoods.js'
 import {boots,coffin} from './settle/driftingHouse.js'
 import {pause,turning,sweep} from '../shared/shoal.js'
@@ -29,16 +28,17 @@ function linen(m){
  }
 }
 
-// The same temporary, non-combat figures as on the fishing boats. Their
-// skinned meshes share geometry. Only the skeleton belongs to this scene.
+// Only the props belong to this scene. The population driver owns the
+// people, their clothes, gestures, distance changes and retirement.
 export function procession({root,g,e,chart,draw,pin,buoy}){
  const {step,job}=e,k=step.trick,cold=step.frozen
  const actors=[],updates=[]
- const person=(as,where,y,a=0)=>{
-  const man=makePerson('settler',as)
-  actors.push(man);root.add(man.group)
-  pin(man.group,where,y,a)
-  return man
+ g.jobCast=actors
+ const person=(id,as,{x,z},y,a=0,clip='idle')=>{
+  const key='journal.'+job.id+'.'+id
+  const actor={id,key,as,role:'visitor',visit:true,mobile:true,seed:424+id,at:{x,y,z,a:a-PI,clip}}
+  actors.push(actor)
+  return actor
  }
  const place=(fn,at,y=0,a=0)=>pin(draw(fn),at,y,a)
  const ping=(sound,rate=1)=>{
@@ -55,8 +55,8 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
   const route=job.steps
   const stitch=route[2]
   let start
-  const ferryman=person('sailor',mark,0)
-  const hand=new Vector3(),axis=new Vector3(1,0,0)
+  const ferryman=person(0,'sailor',mark,0)
+  const hand=new Vector3()
   const load=draw(b=>boots(b))
   const ice=bearingIce(chart,stitch.x,stitch.z)
   if(ice)place(runners,stitch,.075,pier)
@@ -68,15 +68,16 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
    const u=k==='stitch'?1:min(1,max(0,(t-(start??t))/4))
    const dx=to.x-from.x,dz=to.z-from.z,x=from.x+u*dx,z=from.z+u*dz
    const a=Math.atan2(-dx,-dz)+(turning(t)?PI:0),y=max(ice?.075:-.75,shore.ground(x,z))
-   ferryman.group.visible=load.visible=isNight(t)
-   pin(ferryman.group,{x,z},y,a)
-   ferryman.update(t,u<1?.7:0)
+   load.visible=isNight(t)
+   actors.length=load.visible?1:0
+   if(!load.visible)return
+   actors[0]=ferryman
+   Object.assign(ferryman.at,{x,y,z,a:a-PI,clip:k==='stitch'?'idle':'shoulder',run:u*Math.hypot(dx,dz)})
    if(k==='stitch')pin(load,stitch,ice?.48:.05,pier)
    else{
-    const h=1.94+.032*sin(t*8)
-    ferryman.hold(1,hand.set(.19,h,-.19),axis)
-    ferryman.grasp(1,1)
-    pin(load,{x:x+.19*cos(a)-.19*sin(a),z:z-.19*sin(a)-.19*cos(a)},y+h-.55,a)
+    const live=g.population?.live.get(ferryman.key)
+    if(!live||!g.population.palm(live.hand,1,hand))hand.set(.22,1.61,-.19)
+    pin(load,{x:x+hand.x*cos(a)+hand.z*sin(a),z:z-hand.x*sin(a)+hand.z*cos(a)},y+hand.y-.55,a)
    }
   })
  }
@@ -89,8 +90,7 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
     for(const side of sides){
      const at={x:station.x+side*.63*cos(pier)+.7*sin(pier),z:station.z-side*.63*sin(pier)+.7*cos(pier)}
      const as=i===0?'goodwife':i===1?'docker':side===1?'sailor':'maid'
-     const passenger=person(as,at,boards(at),pier+side*.45)
-     updates.push(t=>passenger.update(t+i+side,0))
+     person(2*i+(side+1)/2,as,at,boards(at),pier+side*.45,'huddle')
     }
    }
   }
@@ -151,7 +151,7 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
   for(const [i,agent] of job.steps.slice(1,3).entries()){
    const a=pier+PI,side=i?1:-1
    const at={x:agent.x+side*.85*cos(pier),z:agent.z-side*.85*sin(pier)}
-   const man=person(i?'sailor':'citizen',at,1.29,a)
+   const man=person(i,i?'sailor':'citizen',at,1.29,a)
    place(b=>{
     const dye=i?red:0x286344
     for(const f of sides){
@@ -164,7 +164,7 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
     b.beam('plain',iron,[.26,1.17,.05],[.26,1.19,-.24],.06)
     b.box('brass',gold,.26,1.19,.01,.09,.044,.042)
    },at,1.29,a)
-   updates.push(t=>{man.update(t+i,0);man.speak?.(pause(t)?0:.55+.34*sin(13*t))})
+   updates.push(t=>{man.at.clip=pause(t)?'idle':'sing'})
   }
  }
  if(k==='labels'){
@@ -174,11 +174,6 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
   },{x:mark.x+1.2,z:mark.z-.64},1.7,pier)
  }
  const frame=(...args)=>{for(const fn of updates)fn(...args)}
- frame.close=()=>{
-  for(const {group} of actors){
-   group.removeFromParent()
-   group.children[0].skeleton?.dispose()
-  }
- }
+ frame.close=()=>{if(g.jobCast===actors)delete g.jobCast}
  return frame
 }

@@ -1,4 +1,3 @@
-import {shirtEdge} from '../shared/stillPool.js'
 import {castWork} from './tideWork.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {bearingIce} from '../shared/ice.js'
@@ -26,7 +25,7 @@ export function pinRange(p,pos,v,range,t){
 }
 export function lightRange(p,pos,v,chart,range){
  const book=p.jobs?.open
- const goal=book?.['tide.kettle']?.s===0?['reef-salvagers',3,1,.58]:book?.['tide.thumb']?.s===0?['stop-barge-keel',0,24,.81]:null
+ const goal=book?.['tide.linen']?.s===5?['still-pool',4.4,6.6,2.2]:book?.['tide.kettle']?.s===0?['reef-salvagers',3,1,.58]:book?.['tide.thumb']?.s===0?['stop-barge-keel',0,24,.81]:null
  if(!goal)return range
  const [id,x,z,h]=goal,q=toWorld(siteById.get(id),x,z)
  if(hypot(q.x-pos.x,q.z-pos.z)>10)return range
@@ -34,6 +33,11 @@ export function lightRange(p,pos,v,chart,range){
  return facing(pos,v,q,.65)?gap(pos,q):range
 }
 export function grip(world,p,pos,v){
+ const last=p.jobs?.open?.['tide.plait']
+ if(last&&last.s<4){
+  const hand={x:-12055,y:1.99,z:-957.62}
+  if(facing(pos,v,hand,.88)&&gap(pos,hand)<5&&!spellStop(world.marches,pos,hand))return hand
+ }
  const site=siteById.get('still-pool')
  const at={...toWorld(site,0,-2.46),y:site.y+1.03}
  if(!p.jobs?.done?.['tide.crossing']||!facing(pos,v,at,1.08)||gap(pos,at)>5)return
@@ -43,9 +47,32 @@ export function grip(world,p,pos,v){
 function friend(world,p){
  return p?.travel&&p.hp>0&&!p.down&&!p.travel.row&&!p.travel.ride&&!p.travel.swim&&!p.flight&&!world.still.has(p.id)&&!(p.stagger>world.w.time)
 }
+export function takeWatch(world,p,t){
+ if(p.travel&&(p.hp<100||p.watchUntil>t))for(const f of world.w.province.fields||[]){
+  if(f.spell!=='watch'||f.until<=t||f.land+.6>t)continue
+  if(gap(f,p.travel)>1.65){if(f.by===p.id)f.away=true;continue}
+  if(p.hp>=100||!friend(world,p))continue
+  if(f.by===p.id&&!f.away)continue
+  p.heal={rate:Math.max(6,p.heal?.rate||0),left:(p.heal?.left||0)+f.left}
+  f.until=t
+  break
+ }
+}
 export function tend(world,p){
  const t=world.w.time,r=p.relief
  if(p.wisp?.tucked&&(p.wisp.tucked<=t||p.worn?.cloak!=='cloak'))delete p.wisp.tucked
+ if(p.gutter&&(p.gutter.until<=t||p.worn?.shield!==p.gutter.key))delete p.gutter
+ if(p.watchUntil<=t)delete p.watchUntil
+ if(p.surplus?.until<=t)delete p.surplus
+ const turn=p.jobs?.open?.['tide.plait']
+ // A shelved job can outlive a grasp. Come back to a live palm.
+ if(turn&&turn.s>0&&turn.s<4&&!r?.last){turn.s=0;p.jobs.rev++}
+ if(turn?.s===1&&r?.last&&r.until-t<5&&friend(world,p)){
+  p.hp=Math.max(1,p.hp-9)
+  world.msg('The stone burns. Step back and take Relief again.','fall',p.id)
+  openHand(world,p)
+  return
+ }
  if(p.cold?.until<=t)delete p.cold
  if(p.outline?.until<=t)delete p.outline
  if(p.sounding?.until<=t)delete p.sounding
@@ -72,7 +99,7 @@ function relief(world,p,pos,v){
  if(!friend(world,p)||p.relief)return
  delete p.offerHand
  if(stone){
-  p.relief={stone,until,hp:p.hp}
+  p.relief={stone,until,hp:p.hp,last:stone.x===-12055}
   lessonCast(world,p,'relief',stone)
   return
  }
@@ -109,11 +136,7 @@ export function form(world,p,key,pos,v){
   if(!pinned&&!land)return world.msg('Aim at something that can hold a shadow.','',p.id)
   const yaw=p.travel.yaw
   const trace=[]
-  if(pinned){
-   // The pegs let go of the cloth. Its hem and the scorch stay on the wall.
-   for(const [x,y] of shirtEdge)
-    trace.push({x:at.x+x-.5,y:at.y+y,z:at.z+2.15})
-  }else{
+  if(!pinned){
    // Trace the receiving surface at release. On a moving object its
    // impression stays behind. On a bank the line follows the old slope.
    const flat=at.y<=Math.max(0,chart.height(at.x,at.z))+.2

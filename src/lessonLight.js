@@ -31,6 +31,31 @@ export function heldLight(mist,g,eye,t){
  }
  for(const f of g.w.province.fields||[]){
   if(!f.spell||f.until<=t||!near(f))continue
+  if(f.spell==='watch'){
+   const k=fade(f.until-t)
+   loop(mist,{...f,y:f.y+.09},1.53,green,k*.68)
+   for(let i=0;i<16;i++)point({x:f.x+1.51*cos(i*2.4),y:f.y+.16+.44*((i*.341+t*.49)%1),z:f.z+1.51*sin(i*2.4)},green,.111,k*.5)
+  }
+  if(f.spell==='shore'){
+   if(f.by===p.id&&p.jobs?.open?.['tide.other']?.s===4&&hypot(f.x+7900,f.z-10086)<30){
+    for(let i=0;i<3;i++){
+     const u=(.47*(t-f.land)+i/3)%1
+     loop(mist,{...f,y:.094},.16+u*1.71,amber,.55*(1-u))
+    }
+    continue
+   }
+   for(let i=1;i<f.trace.length;i++)mist.line(f.trace[i-1],f.trace[i],.029,amber,fade(f.until-t)*.85)
+  }
+  if(f.spell==='homeward'){
+   const u=fade((t-f.land)*.67)
+   const q={x:f.x+u*(f.to.x-f.x),y:f.y+u*(f.to.y-f.y),z:f.z+u*(f.to.z-f.z)}
+   mist.line(f,q,.02,amber,1-u)
+   point(q,amber,.54,1-u)
+  }
+  if(f.spell==='unclasp'){
+   const age=t-f.land
+   for(const sign of [-1,1])loop(mist,{...f,x:f.x+sign*.41*fade(age)},.18,blue,fade(2-age),true)
+  }
   if(f.spell==='ember'){
    point(f,amber,.52,.65+.11*sin(8*t))
    for(let i=0;i<19;i++){
@@ -59,10 +84,36 @@ export function heldLight(mist,g,eye,t){
    }
   }
  }
- if(o?.until>t&&near(o)){
+ const answering=p.jobs?.open?.['tide.other']?.s>=3&&o&&hypot(o.x+7900,o.z-10086)<30
+ if(answering&&o.until>t&&near(o)){
+  for(let j=0;j<3;j++){
+   const u=((t+45-o.until)*.34+j/3)%1
+   loop(mist,{...o,y:.12},.29+u*1.35,amber,.44*(1-u))
+  }
+ }else if(o?.until>t&&near(o)){
   const k=fade(o.until-t)
   point(o,amber,.39,.43*k)
   for(let i=1;i<o.trace?.length;i++)mist.line(o.trace[i-1],o.trace[i],.021,amber,.82*k)
+ }
+ const sick=p.jobs?.open?.['tide.tender']?.s
+ if(sick===3){
+  const site=siteById.get('stop-barge-keel')
+  if(near(site))mist.line({...toWorld(site,7.3,29),y:1.4},{...toWorld(site,8.7,29),y:1.4},.033,blue,.94)
+ }
+ const linen=p.jobs?.open?.['tide.linen']?.s
+ if(linen>=5&&near(siteById.get('still-pool'))){
+  for(const x of [-4.4,-2.65,-.9,.9,2.65,4.4]){
+   if(x>4&&linen===5)continue
+   point({x:-12004+x,y:3.89,z:-909.64},amber,.59,.61+.049*sin(t*10+x))
+  }
+ }
+ if(l?.last&&near(l.stone)){
+  for(let i=0;i<19;i++){
+   const u=(t*1.48+i*.433)%1,a=t+i*17
+   const base={x:l.stone.x+.56*cos(a),z:l.stone.z+.56*sin(a),y:l.stone.y-.77+1.43*u}
+   point(base,p.earthPin?blue:amber,.064,.78*(1-u))
+  }
+  if(l.open)for(let i=0;i<3;i++)loop(mist,{x:-12061,y:.11,z:-956},1.8*((t+i/3)%1),blue,.65)
  }
  const wick=p.jobs?.open?.['tide.wick']?.s
  if(wick>=1&&wick<=3){

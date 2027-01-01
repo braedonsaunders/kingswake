@@ -38,7 +38,7 @@ export function drawFind({b,ground,site},{x,y,z,find:{model,cover,on,y:lift}}){
  }
 }
 
-import {press} from './lessonThings.js'
+import {press,tender} from './lessonThings.js'
 export function drawProp(kit,pr,boats){
  const {b,ground,site}=kit
  const y=pr._y??ground(pr.x,pr.z),a=pr.a||0,m=b.at(pr.x,y,pr.z,a),seed=propSeed(pr)
@@ -111,6 +111,7 @@ export function drawProp(kit,pr,boats){
   case 'jetty':{
    if(!Array.isArray(pr.to))break
    const [x1,z1]=pr.to,jy=pr._y??max(.45-site.y,ground(pr.x,pr.z)-.05),w=pr.w||2.2
+   if(pr.id==='sick-ship'){tender(kit,jy);break}
    dock(b,[pr.x,pr.z],[x1,z1],w,jy,ground,{cribs:3.6,seed:abs(seed)+1,worn:grey})
    // Mooring cleats, coiled line, lantern post at outer end,
    const ang=atan2(x1-pr.x,z1-pr.z),end=b.at(x1,jy,z1,ang)
