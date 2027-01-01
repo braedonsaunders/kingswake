@@ -1,7 +1,7 @@
 import {registerPaving} from './paving.js'
 import * as T from 'three/webgpu'
 import {attribute,positionWorld,varying} from 'three/tsl'
-import {single,whenReady} from '../props.js'
+import {single,whenReady,propDistance} from '../props.js'
 import {lampBurns} from '../lamplit.js'
 
 // The library index changes when its high detail pages arrive. Cut each
@@ -70,7 +70,7 @@ function stageGoods(stage,mesh,quality){
    for(const g of parts)bounds.union(g.boundingBox)
    const radius=bounds.getBoundingSphere(new T.Sphere()).radius
    const levels=parts.map((geometry,j)=>({
-    object:{geometry,material:m},until:radius/(fine*Math.sqrt([.0036,.00022,.0000022][j])),
+    object:{geometry,material:m},until:propDistance(radius,fine,j),
     shadowUntil:j<2?.00001*(j+1):Infinity
    }))
    const h=stage.crowd(parts[0],m,matrices,{levels,colours,shadow:mesh.castShadow})
