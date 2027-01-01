@@ -30,7 +30,7 @@ export function ridePanel(g){
  panel.innerHTML='<div class="ride-readout"></div><div class="ride-help"></div><div class="ride-advice"></div>'
  const [readout,help,advice]=panel.children
  document.body.append(panel)
- function draw(v,cam,chart){
+ function draw(v,chart){
   panel.hidden=!v||g.clean||g.mode!=='play'
   if(panel.hidden)return
   const wagon=v.kind==='wagon',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
