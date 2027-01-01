@@ -42,8 +42,12 @@ export function quarter(port,x,z){
 // Whoever lives in a house is mostly of the people who built it.
 const visitors=Object.keys(peoples)
 export function dweller(port,p,roll){
+ // Innkeepers keep their original build and reach across the bar.
+ if(port.people?.length===7){
+  if(!p.host)return port.people[floor(roll*7)%7]
+  port={...port,people:port.people.slice(0,4)}
+ }
  const own=quarter(port,p.x,p.z),town=mixed(port)
- if(port.people?.length===7)return port.people[floor(roll*7)%7]
  if(roll<(town?.86:.94))return own
  if(!town)return settled[floor(roll*997)%settled.length]
  // The street uses evenly spaced rolls. Mix their low bits so

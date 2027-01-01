@@ -202,13 +202,21 @@ export function waterfront(c){
   const X=u=>f*(q+u)
   const k={f,q,quay,
    canal(x,u){
-    for(const a of [x,u]){
-     const z=a===x?20:25
-     c.walk(a,10,2.35,4,low,{end:quay,kind:'ramp'})
-     c.walk(a,(z+12)/2,2.35,z-12,low,{kind:'plank'})
-     if(a===x)c.walk(a,z+3,2.35,6,-1.25,{end:low,kind:'slip'})
+    // The ducks at both the narrows and the winter moles feed in a
+    // 3.6 m circle at z=22. Leave the full margin round that water.
+    const tip=id==='saint'?25:14.9
+    c.walk(u,10,2.35,4,low,{end:quay,kind:'ramp'})
+    c.walk(u,(tip+12)/2,2.35,tip-12,low,{kind:'plank'})
+    if(id==='saint'){
+     c.walk(x,10,2.35,4,low,{end:quay,kind:'ramp'})
+     c.walk(x,16,2.35,8,low,{kind:'plank'})
+     c.walk(x,23,2.35,6,-1.25,{end:low,kind:'slip'})
+    }else{
+     const head=tip-6
+     c.walk(x,(head+8)/2,2.35,head-8,quay,{kind:'plank'})
+     c.walk(x,head+3,2.35,6,-1.25,{end:quay,kind:'slip'})
     }
-    list.push({type:'front',kind:'canal',x:(x+u)/2,z:17,w:12,d:18,y:0,a:0,seed,u,near:x})
+    list.push({type:'front',kind:'canal',x:(x+u)/2,z:(8+tip)/2,w:12,d:tip-8,y:0,a:0,seed,u,near:x,tip})
    },
    flat:(u0,u1,z0,z1,y=low,kind='plank',o={})=>c.walk(X((u0+u1)/2),(z0+z1)/2,u1-u0,z1-z0,y,{kind,...o,a:(o.a||0)*f}),
    disc:(u,z,r,y=low,kind='plank')=>c.walk(X(u),z,r*2,r*2,y,{kind,round:true}),
