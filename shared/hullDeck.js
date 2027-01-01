@@ -152,7 +152,8 @@ export function machinery(h){
  const {at,w,d}=h.house,x=w*h.B,z=at*h.L,r=d*h.L
  const open=h.airship===true,liner=h.plant==='liner',bore=open?.315:liner?.57:.41
  const solids=[[-bore,bore,z-r*.58-bore,z+r*.14+bore]]
- if(!open){
+ if(open)solids.push([-.45,.45,z+r*.14+.67,z+r*.14+1.31])
+ else{
   for(const side of [-1,1]){
    const tip=z+side*r
    solids.push([-x,x,tip-.05,tip+.05])

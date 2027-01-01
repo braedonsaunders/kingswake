@@ -46,7 +46,10 @@ export function wheelhouse(b,x,z,w,d,y,h,paint){
   wall(b.at(x+e*w,y,z,e*PI/2),d*2,Math.round(2*d/.993))
   b.box('oak',walnut,x,y+h-.11,z+e*d*.34,2*w,.116,.109)
  }
- const stand=b.at(x,y,z-d+.691,PI)
+ helmStand(b,x,y,z-d+.691)
+}
+function helmStand(b,x,y,z){
+ const stand=b.at(x,y,z,PI)
  stand.box('oak',walnut,0,0,0,.592,.947,.361)
  stand.box('brass',brass,0,.912,0,.642,.048,.413)
  stand.put('compass',.141,.963,0,.1,1.031)
@@ -100,6 +103,7 @@ export function* engineRoom(root,b,h,y,top,paint,trim,palette,tie){
    b.box('oak',red,0,y+.47,z+e*r,2*x-.12,.058,.32)
   }
  }
+ if(open)helmStand(b,0,y,d+.91)
  const height=top-y
  const rods=[]
  if(!open){

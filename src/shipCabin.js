@@ -495,7 +495,7 @@ function saloon(m,c,list){
   board.box('oak',walnut,0,.72,0,1.73,.098,.72)
   board.box('oak',maple,0,.15,0,1.55,.098,.087)
   board.put('lute',-.18,.819,.06,-.32,.91)
-  board.put('candlestick',.61,.819,-.18,0,1.13)
+  for(const e of [-1,1])board.put('candlestick',e*.733,.819,-.214,0,1.13)
   board.put('stool',0,0,.783,0,1)
   for(const e of [-1,1]){
    const sofa=m.at(e*2.609,floor,c.z+2.88,-e*Math.PI/2)
