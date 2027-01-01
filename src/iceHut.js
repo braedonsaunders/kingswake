@@ -89,7 +89,7 @@ const raised=new Map(),packed=new Map()
 const lightCloth=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
 const sailcloth=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.91})
 const snow=0xc9d9e2,pine=0x995b32,tar=0x412921,iron=0x24252a,rope=0xceac7c,brass=0xe5b45d
-function tent(r){
+function tent(r,bay=0){
  const root=new T.Group(),b=shop(root),{box,pipe,ring,rod}=b
  const panels=[],lit=[]
  const timber=r.first>1,lined=r.first>=7
@@ -117,6 +117,8 @@ function tent(r){
  const ridge=x=>2.53-.42*abs(x)
  const wave=(u,v)=>sin(v*PI)*(.024*sin(u*8*PI)+.008*sin(u*62+v*2))
  for(const s of [-1,1]){
+  const joined=r.core&&Math.abs(bay+s)<2
+  if(!joined){
   if(r.engine){
    for(const z of [-1.7,-.72,.72,1.7]){
     box(iron,s*1.46,1,z,.053,1.9,.101)
@@ -138,10 +140,14 @@ function tent(r){
    for(const y of [.21,1.1])rod(iron,[s*1.45,y,z],[s*1.457,y,z],.013)
   }
   panel((u,v)=>[s*(timber?1.385:1.395+wave(u,v)),.09+1.91*v,(u-.5)*3.6])
+  }else{
+   // Wide openings between the three bays under a shared roof seam.
+   for(const k of [-1,1])box(tar,s*1.394,1,k*1.33,.054,1.94,.94)
+  }
   panel((u,v)=>[1.54*s*u,ridge(1.54*u)+.08-.055*sin(PI*u)+.014*cos(v*PI*8),(v-.5)*3.94],true)
   for(const z of [-1.8,-.9,0,.9,1.8]){
    const x=s*1.405
-   rod(pine,[x,.09,z],[x,1.998,z],.037)
+   if(!joined||abs(z)>.8)rod(pine,[x,.09,z],[x,1.998,z],.037)
    rod(tar,[x,2,z],[0,2.57,z],.042)
    for(let i=0;i<3;i++)ring(rope,x,1.88+i*.025,z,.049,.011,2)
    if(abs(z)<1.7)continue
@@ -151,9 +157,11 @@ function tent(r){
    pipe(rope,[[x,1.86,z],[x*1.012,1.06,z*1.02],[x*1.06,.17,z*1.065]],.013)
   }
   // Split entrance with both leaves tied back.
+  if(!bay){
   panel((u,v)=>[s*(.55+.85*u-.15*sin(PI*v)*(1-u)),.09+v*1.88,1.8+wave(u,v)])
   pipe(0x923423,[[s*.55,.1,1.8],[s*.4,1,1.8],[s*.55,1.97,1.8]],.043)
   pipe(rope,[[s*.38,.99,1.85],[s*.59,1.03,1.91],[s*.72,.88,1.86]],.015)
+  }else panel((u,v)=>[s*1.4*u,.09+v*1.88,1.8])
   for(const z of [-1.825,1.825]){
    panel((u,v)=>[s*1.4*u,1.97+v*(.61-.58*u),z])
    rod(pine,[0,2.58,z],[1.49*s,1.973,z],.042)
@@ -164,17 +172,19 @@ function tent(r){
  panel((u,v)=>[(u-.5)*2.8,.09+v*1.88,-1.8+wave(u,v)])
  rod(pine,[0,2.56,-2],[0,2.56,2],.054)
  rod(tar,[-1.4,1.986,1.812],[1.4,1.986,1.812],.047)
+ if(!bay){
  // Insulated flue guard round the range pipe.
  for(const [lo,hi,r,c] of [[.56,2.85,.087,iron],[2.17,2.38,.155,tar],[2.8,2.87,.13,iron],[2.87,2.94,.072,brass]])rod(c,[.93,lo,-1.52],[.93,hi,-1.52],r)
  rod(iron,[.93,2.94,-1.52],[.93,3.05,-1.52],.183,.03,12)
+ }
  for(let i=-7;i<=7;i++){
   const x=i*.18
-  for(const [lo,hi] of abs(x-.12)<.63?[[-1.75,-1.13],[.07,1.75]]:[[-1.75,1.75]])
+  for(const [lo,hi] of !bay&&abs(x-.12)<.63?[[-1.75,-1.13],[.07,1.75]]:[[-1.75,1.75]])
    box(i%2?pine:0x85441e,x,.016,(lo+hi)/2,.176,.034,hi-lo)
  }
  const collar=new T.Group(),lip=shop(collar)
  collar.name='Hatch';hole(collar,lip.ring);lip.finish()
- collar.position.set(.12,.004,.92);collar.scale.set(.78,1,1);root.add(collar)
+ collar.position.set(.12,.004,.92);collar.scale.set(.78,1,1);if(!bay)root.add(collar)
  // A short dipper and the spare cross pin hang from the last hoop.
  rod(pine,[1.31,1.61,1.13],[1.29,.99,1.29],.022)
  ring(iron,1.29,.91,1.31,.1,.012,1)
@@ -219,11 +229,24 @@ export function towHut(open,r=rigs.runner){
  const cache=open?raised:packed
  if(!cache.has(r)){
   const root=open?tent(r):folded(r)
-  root.scale.set(r.hx/1.4,1,r.hz/1.8)
+  const span=r.core?1.5:r.hx
+  root.scale.set(span/1.4,1,r.hz/1.8)
+  if(r.core){
+   for(const side of [-1,1]){
+    if(open){
+     const bay=tent(r,side);bay.position.x=side*2.8;root.add(bay)
+    }else{
+     const stack=folded(r)
+     stack.position.y=side===1?.84:1.31
+     stack.scale.set(.96,.56,.95)
+     root.add(stack)
+    }
+   }
+  }
   if(open){
    const collar=root.getObjectByName('Hatch')
    collar.position.z=.92*1.8/r.hz
-   collar.position.x=.12*1.4/r.hx;collar.scale.x*=1.4/r.hx
+   collar.position.x=.12*1.4/span;collar.scale.x*=1.4/span
    collar.scale.z=1.8/r.hz
   }
   cache.set(r,root)

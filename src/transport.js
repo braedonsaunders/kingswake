@@ -189,12 +189,15 @@ export function transport(g,{note,send}){
    let o=huts.get(id)
    if(!o||o.raised!==raised){
     o?.removeFromParent();o=towHut(raised,rigOf(v));o.name=raised?'Tow hut':'Tow hut folded';o.raised=raised;scene.add(o);huts.set(id,o)
-    if(raised){o.day=o.getObjectByName('day');o.night=o.getObjectByName('night')}
+    if(raised){
+     o.skins=[]
+     o.traverse(mesh=>{if(mesh.name==='day'||mesh.name==='night')o.skins.push(mesh)})
+    }
    }
    o.position.set(at.x,at.y,at.z);o.rotation.y=raised?0:-at.yaw
    if(!raised)continue
-   o.night.visible=g.day<.42;o.day.visible=!o.night.visible
-   if(o.night.visible&&distance(at,eye)<42)g.lamps.move(at.x-.99*rigOf(v).hx/1.4,at.y+1.28,at.z-1.32*rigOf(v).hz/1.8,10)
+   for(const mesh of o.skins)mesh.visible=(mesh.name==='night')===(g.day<.42)
+   if(g.day<.42&&distance(at,eye)<42)g.lamps.move(at.x-.99*(rigOf(v).core?1.5:rigOf(v).hx)/1.4,at.y+1.28,at.z-1.32*rigOf(v).hz/1.8,10)
   }
   for(const [id,o] of huts)if(!used.has(id)){o.removeFromParent();huts.delete(id)}
  }

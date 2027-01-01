@@ -29,7 +29,7 @@ try{
   for(const key of keys){
    const hut=Object.values(rigs).find(r=>key===r.hut)
    const o=key==='forgeCoal'?coalScuttle(shop):hut?towHut(true,hut):skiff(shop,Number(key.match(/\d+$/)[0])).root
-   if(hut)o.getObjectByName('night').visible=false
+   if(hut)o.traverse(m=>{if(m.name==='night')m.visible=false})
    const stand=new T.Group()
    stand.add(o);stand.rotation.set(.3,hut?-.68:-2.07,0,'XYZ')
    const bounds=new T.Box3().setFromObject(stand,true)

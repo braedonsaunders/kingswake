@@ -225,7 +225,7 @@ export function skiff(shop,n){
 export function warmSkiff(scene,shop){
  const sk=skiff(shop,1)
  const warmed=new Set()
- for(const model of [sk,skiff(shop,10)])model.root.traverse(o=>{
+ for(const model of [sk,skiff(shop,10),skiff(shop,13)])model.root.traverse(o=>{
   if(!o.isMesh||warmed.has(o.material))return
   warmed.add(o.material)
   const sample=new T.Mesh(o.geometry.clone(),o.material)

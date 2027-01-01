@@ -245,7 +245,7 @@ export function coach(kind,look,tier){
  let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
  function update(p,t,dt,v,d,day,first,players,wind){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
-  const steaming=steam?.update(t,(runner?v.fuel>0:p)?Math.max(.4,speed):0,wind)
+  const steaming=steam?.update(t,(runner?runner.core||v.fuel>0:p)?Math.max(.4,speed):0,wind)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
   if(abs(steering)<1e-5&&!(v.steer||0))steering=0
   const swing=wagon?0:-.8*steering

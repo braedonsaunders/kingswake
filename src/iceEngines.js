@@ -113,8 +113,16 @@ function forge(shop,n,swivel){
  return root
 }
 export function engine(shop,n,swivel){
- if(!models.has(n))models.set(n,forge(shop,n,swivel))
+ const core=rigs[byTier(n)].core
+ if(!models.has(n))models.set(n,(core?ship:forge)(shop,n,swivel))
  const root=models.get(n).clone(),gun=root.getObjectByName('swivel'),cannon=root.getObjectByName('powder')
+ if(core){
+  const other=root.getObjectByName('starboard'),heart=root.getObjectByName('heart')
+  return {root,vent:[1.46,2.95,-1.1],trim(v,t){
+   gun.rotation.y=other.rotation.y=-(v.aim||0)
+   heart.scale.y=1+.15*sin(t*2)
+  }}
+ }
  const helm=root.getObjectByName('lever'),wheel=root.getObjectByName('drive'),stove=root.getObjectByName('fire')
  return {root,vent:[0,2.35,-1.87],trim(v,t,wind,steer,dt){
   helm.rotation.y=-steer
@@ -124,4 +132,85 @@ export function engine(shop,n,swivel){
   stove.visible=v.fuel>0
   stove.scale.y=.93+.07*sin(t*17)
  }}
+}
+
+// A keel with a rising sheer. Sweep each strake along the same stations
+// as the gunwale and lay individual planks up to its inside edge.
+const rune=new T.MeshBasicMaterial({color:0x45efff})
+function ship(shop,n,swivel){
+ const root=new T.Group(),r=rigs.dread,{box,pipe,rod,ring,shaped,finish}=shop(root)
+ const edge=tiers[n].metal.colour,wood=tiers[n].wood.colour
+ const beam=t=>2.02*(t<0?1-.98*t*t:1-.27*t*t)
+ const rise=t=>.32*t*t+.84*Math.max(0,-t)**6
+ const glow=(x,y,z,a,h,d)=>{
+  const o=new T.Mesh(new T.BoxGeometry(a,h,d),rune);o.position.set(x,y,z);root.add(o);return o
+ }
+ for(let j=-20;j<=20;j++){
+  const t=j/20,z=t*5.49
+  box(j%2?wood:0x754226,0,1.43+rise(t),z,beam(t)*1.91,.126,.27)
+  box(iron,0,.95+rise(t),z,beam(t)*1.52,.86,.28)
+ }
+ for(const s of [-1,1]){
+  const path=(f,h)=>Array.from({length:21},(_,i)=>{
+   const t=i*.1-1
+   return [s*f*beam(t),h+rise(t),5.58*t]
+  })
+  for(let i=0;i<=7;i++)pipe(i===0||i===7?edge:i%2?steel:wood,path(.71+.041*i,.58+i*.143),.113)
+  for(const y of [1.8,2.03])pipe(y>2?brass:iron,path(1,y),.043)
+  for(let i=-8;i<=8;i++){
+   const t=i/8,x=s*beam(t),z=t*5.58,h=rise(t)
+   rod(iron,[x,h+1.5,z],[x,h+2.06,z],.043)
+   if(i%2===0){
+    rod(edge,[x*.72,h+.61,z],[x,h+1.54,z],.082)
+    rod(brass,[x*.88,h+1.1,z],[x*.94,h+1.1,z],.053)
+   }
+  }
+  const x=r.blade*s
+  for(const [y,c,w] of [[.044,edge,.042],[.163,iron,.093],[.28,copper,.074]])
+   pipe(c,[[x,y+.84,-5.22],[x,y+.18,-4.59],[x,y,-3.52],[x,y,3.85],[x,y+.34,4.99]],w)
+  for(const z of [-3.48,-1.29,1.29,3.48]){
+   for(const side of [-1,1])rod(steel,[x,.24,z],[x*.49,1.12,z+side*.57],.113)
+   rod(brass,[x-s*.21,.31,z],[x+s*.13,.31,z],.081)
+   ring(copper,x,.31,z,.166,.028,1)
+  }
+  // Paired steam risers, well clear of the helmsman's sightline.
+  rod(iron,[s*1.46,1.43,-1.1],[s*1.46,2.91,-1.1],.234,.182,8)
+  for(const h of [1.67,2.42,2.84])ring(edge,s*1.46,h,-1.1,.222,.031,2)
+  pipe(copper,[[s*1.46,2.12,-1.1],[s*1.16,2.1,-.97],[s*1.03,1.32,-.77]],.066)
+  for(const z of [-2,0,2,4])box(brass,s*1.76,1.26+rise(z/5.58),z,.13,.13,.13)
+  rod(edge,[0,2.05,-5.44],[s*.18,3.32,-5.88],.102,.045)
+  rod(brass,[s*1.5,2.09,-2.8],[0,2.99,-5.8],.015)
+ }
+ // High transom and an ensign. The core stays below the floor.
+ shaped(wood,0,1.42,5.55,3.04,1.58,.18,.07)
+ for(const h of [.94,1.7,2.22])box(edge,0,h,5.66,3.12,.056,.071)
+ for(let i=-3;i<=3;i++)box(brass,i*.37,1.95,5.658,.246,.319,.036)
+ rod(wood,[0,1.65,4.74],[0,4.49,4.74],.081,.046)
+ for(let i=0;i<12;i++)box(n===14?0x663694:0x812126,.054*sin(i*.51),4.03,4.83+i*.085,.05,.67-.024*i,.095)
+ for(const [x,y,z] of [[0,r.seat,r.helmZ],...r.berths]){
+  box(tar,x,y-.24,z,.56,.33,.48)
+  shaped(hide,x,y-.063,z,.6,.14,.51,.05)
+  shaped(wood,x,y+.159,z+.27,.58,.41,.115,.047)
+ }
+ // The rim is within reach of both hands.
+ rod(wood,[0,1.4,.65],[0,2.06,.65],.066)
+ ring(copper,0,2.067,.73,.25,.033)
+ for(let i=0;i<8;i++)rod(brass,[0,2.067,.73],[.316*cos(i*PI/4),2.067+.316*sin(i*PI/4),.73],.016)
+ const heart=glow(0,.45,0,2.63,.42,3.06)
+ heart.name='heart'
+ for(const z of [-1.42,-.92,0,.92,1.42])box(edge,0,.49,z,2.84,.57,.108)
+ // A broken halo in the ice directly under the heart.
+ for(const radius of [1.58,1.85,2.68,2.75]){
+  const o=new T.Mesh(new T.RingGeometry(radius-.032,radius,68),rune)
+  o.rotation.x=-PI/2;o.position.y=.034;root.add(o)
+ }
+ for(let i=0;i<24;i++){
+  const a=i*PI/12
+  glow(2.26*sin(a),.032,2.26*cos(a),.078,.012,i%3?.19:.58).rotation.y=a
+ }
+ finish()
+ for(const at of r.mounts)swivel(root,shop,at)
+ const guns=root.children.filter(o=>o.name==='swivel')
+ guns[1].name='starboard'
+ return root
 }

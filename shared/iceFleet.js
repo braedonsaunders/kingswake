@@ -9,6 +9,9 @@ export const rigs={
   fast:82,tow:40,brake:8.4,hut:'linedHut',house:'Insulated fishing hut',hx:1.7,hz:2.3,stock:[8,4,7],mounts:[[0,1.04,-2.68]]},
  steam:{name:'Dwarven Steam-Sledge',engine:true,first:10,half:4,width:1.7,blade:1.48,axle:1.65,seat:1.17,berths:[[-.55,1.17,1.31],[.55,1.17,1.31],[-.55,1.17,2.38],[.55,1.17,2.38]],bag:320,far:12,
   fast:52,tow:38,brake:7,hut:'expeditionHut',house:'Expedition hut',hx:1.9,hz:2.8,stock:[9,10,4],mounts:[[0,1.49,-2.91]]},
+ dread:{name:'Runed Ice-Dreadnought',engine:true,core:true,first:13,half:6,width:2.5,blade:2.21,axle:2.3,seat:1.85,helmZ:1.15,
+  berths:[[-1.06,1.85,1.15],[1.06,1.85,1.15],[-1.06,1.85,2.36],[1.06,1.85,2.36],[-1.06,1.85,3.62],[1.06,1.85,3.62],[0,1.85,3.62]],bag:500,far:15,
+  fast:68,tow:44,brake:6.9,hut:'baseHut',house:'Linked ice base',hx:4.5,hz:2,stock:[14,12,7],mounts:[[-1.02,2.05,-3.18],[1.02,2.05,-3.18]]},
 }
 export const rigOf=v=>Object.hasOwn(rigs,v?.kind)?rigs[v.kind]:null
 export const byTier=n=>Number.isSafeInteger(n)&&Object.keys(rigs).find(k=>rigs[k].first<=n&&n<rigs[k].first+3)
@@ -23,7 +26,7 @@ export function patterns(){
  for(const r of Object.values(rigs)){
   for(let n=r.first;n<r.first+3;n++){
    const [wood,metal,cloth]=r.stock,k=kitKey(n)
-   list[k]=['table',r.name+' · Tier '+n,'roots',{['wood'+n]:wood,['metal'+n]:metal,['cloth'+n]:cloth},k,1,
+   list[k]=['table',r.name+' · Tier '+n,'roots',{['wood'+n]:wood,['metal'+n]:metal,['cloth'+n]:cloth,...r.core?{garnet:1,metal15:n===15?metal+1:1}:{}},k,1,
     (1+r.berths.length)+' seats. Up to '+Math.round(rigSpeed(n,false)/.44704)+' mph. Open Workshop on thick ice to set her down.']
   }
   const n=r.first

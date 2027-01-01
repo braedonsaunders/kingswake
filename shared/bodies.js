@@ -42,14 +42,15 @@ export function pressed(w,x,z,y,{ride=null,pad=girth,over=false}={}){
   const v=w.vehicles[id],h=v.hut
   if(!h||ride===v.id)continue
   if(!h.bolted){
-   if(v.hauled||abs(x-v.x)>10||abs(z-v.z)>10)continue
+   if(v.hauled||abs(x-v.x)>16||abs(z-v.z)>16)continue
    const a=towPlace(v)
-   if(y<a.y+1.1&&y>a.y-1.7)most=max(most,depth(a,{w:h.hx||1.4,from:-(h.hz||1.8),to:h.hz||1.8},x,z,pad))
+   if(y<a.y+1.1&&y>a.y-1.7)most=max(most,depth(a,{w:h.rig==='dread'?1.5:h.hx||1.4,from:-(h.hz||1.8),to:h.hz||1.8},x,z,pad))
    continue
   }
   const u=abs(x-h.x),d=z-h.z,hx=h.hx||1.4,hz=h.hz||1.8
   if(u>hx+.05+pad||abs(d)>hz+.05+pad||y>h.y+2.4||y<h.y-1.7)continue
   most=max(most,pad+.045-abs(u-hx),pad+.045-abs(d+hz))
+  if(h.rig==='dread'&&abs(d)>.91-pad)most=max(most,pad+.04-abs(u-1.5))
   if(u>.63-pad)most=max(most,pad+.045-abs(d-hz))
   if(furnitureCollision(h,x,y,z,pad*.64))most=max(most,.05)
  }

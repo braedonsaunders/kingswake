@@ -229,6 +229,7 @@ export function placementError(b,f,people=[]){
  if(f.rise&&(!solid||![.05,.1,.15,.2].includes(f.rise)))return 'Keep the feet on the floor.'
  if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.kind==='iceHut'?(b.hz||1.8)-.09:b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
  if(b.kind==='iceHut'){
+  if(b.rig==='dread'&&Math.abs(Math.abs(f.x-b.x)-1.5)<u+.32)return 'Leave the doors between modules clear.'
   if(furniture[f.kind].h>1.85||['kiln','still','pot'].includes(f.kind))return 'Keep the canvas clear of heat.'
   const x=f.x-b.x,z=f.z-b.z
   if(Math.abs(x-.12)<u+.53&&Math.abs(z+.53)<v+.53)return 'Leave the fishing hatch open.'

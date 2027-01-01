@@ -38,7 +38,7 @@ export function rideSound(g){
    const v=abs(s.u),wagon=s.kind==='wagon',at=m.at
    const onIce=m.see.onIce,snow=seasonAt(g.w).snow>.25
    const surface=(along=0)=>rideSurface(g.shore,at.x+Math.sin(at.yaw)*along,at.y,at.z-Math.cos(at.yaw)*along,onIce,snow).kind
-   if(wagon||m.see.fuel>0){
+   if(wagon||s.kind==='dread'||m.see.fuel>0){
     const load=min(1,abs(s.pull??s.throttle??0))
     use('ride-steam',.18+.54*load+.1*min(1,v/20),.72+v*.042+.18*load,2200+4800*load)
    }

@@ -1,3 +1,5 @@
+import {recipes} from '../shared/workshop.js'
+import {warmAt} from '../shared/conditions.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -92,4 +94,38 @@ test('A cold boiler cannot drive. Timber and charcoal give heat and thrust into 
  for(let i=0;i<8;i++)step()
  action('move',report(v.id,s));assert.ok(v.v>1&&v.fuel<240)
  assert.equal(game.w.province.vehicles[v.id],v)
+})
+
+test('The relic drives two independent swivels and three furnished bays on a single tow',()=>{
+ const {v,w,action,stand,ground}=lake('dread')
+ stand(ahead(v,0,3.1))
+ action('hitch',{id:v.id});assert.equal(v.hut.furniture.filter(f=>f.kind==='cot').length,3)
+ action('take',{id:v.id})
+ for(let i=0;i<3;i++)action('swivel',{yaw:0})
+ assert.deepEqual(w.fleet.shots.map(o=>o.i),[0,1])
+ const s=park(ground,v)
+ for(let i=0;i<280;i++)sailStep(ground,s,{go:1},.05,{yaw:Math.PI,speed:17})
+ assert.equal(s.u,rigSpeed(15,true))
+})
+
+test('Every rig, house and kiln load keeps its own workshop output, separate from medicines',()=>{
+ for(const [key,pattern] of Object.entries(patterns())){
+  assert.deepEqual(recipes[key],pattern)
+  assert.equal(Object.values(recipes).filter(r=>r[4]===key).length,1,key)
+ }
+ assert.equal(recipes.mixcharcoal[4],'charcoal')
+ assert.equal(recipes.forgeCoal[0],'kiln')
+})
+test('The banked fire warms the whole crew and a cold boiler cannot propel the rig',()=>{
+ const {game,p,v,w,action,stand}=lake('steam')
+ stand(ahead(v,0,2.4));action('take',{id:v.id})
+ const q=game.add('fern','Fern')
+ q.travel={...ahead(v,0,-2.4),yaw:v.yaw,y:v.y};q.district=''
+ game.action(q,{type:'transport',op:'passenger',id:v.id})
+ assert.equal(q.travel.passenger,1)
+ assert.equal(warmAt(w,q,game.atlas),false)
+ p.goods.wood=1;action('stoke')
+ assert.ok(warmAt(w,q,game.atlas))
+ action('move',{...v,x:v.x+1,v:2})
+ assert.ok(v.fuel<60)
 })

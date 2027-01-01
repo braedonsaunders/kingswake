@@ -11,12 +11,13 @@ const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const crew=world=>world.active.values()
 function makeHouse(w,v){
  const fixed=(kind,x,z)=>({kind,x,z,id:++w.serial,rev:0,r:0,fixed:true})
- const {hx,hz}=rigOf(v)
+ const {hx,hz,core}=rigOf(v),span=core?1.5:hx
  return {hx,hz,heated:rigOf(v).first>=7,rig:v.kind,kind:'iceHut',id:++w.serial,owner:v.owner,done:true,span:hx-.09,x:0,z:0,y:iceHeight,bolted:false,
-  furniture:[fixed('cot',-.81,.35),fixed('pot',.93*hx/1.4-.17,-1.52*hz/1.8+.22),fixed('lamp',-.99*hx/1.4,-1.32*hz/1.8)]}
+  furniture:[fixed('cot',-.81,.35),fixed('pot',.93*span/1.4-.17,-1.52*hz/1.8+.22),fixed('lamp',-.99*span/1.4,-1.32*hz/1.8),
+   ...core?[fixed('cot',-3.77,.35),fixed('cot',3.77,.35),fixed('lamp',-2.35,-1.46),fixed('lamp',2.35,-1.46)]:[]]}
 }
 function safeStart(world,v){
- const t=world.atlas,{half,width,hx,hz}=rigOf(v),beam=towing(v)?max(width,hx):width
+ const t=world.atlas,{half,width,hx,hz}=rigOf(v),beam=towing(v)?max(width,v.kind==='dread'?1.5:hx):width
  const length=2*half+(towing(v)?2*hz+1.35:0),n=Math.ceil(length/.75)
  for(let i=0;i<=n;i++)for(const r of [-beam,0,beam]){
   const a=ahead(v,half-length*i/n,r)
@@ -96,7 +97,7 @@ export function checkRunner(world,v,a,d,put,p){
    // Check the centre as well as each shoe. A steering runner or one
    // side of the load can reach a lead ahead of the driver's seat.
    const yaw=b.yaw+Math.atan2(Math.sin(o.yaw-b.yaw),Math.cos(o.yaw-b.yaw))*f
-   const s=Math.sin(yaw),c=Math.cos(yaw),off=j?r.hx-.34:r.blade,back=j?0:r.axle
+   const s=Math.sin(yaw),c=Math.cos(yaw),off=j?(r.core?1.5:r.hx)-.34:r.blade,back=j?0:r.axle
    const margin=Math.min(iceMargin(t,x,z),
     iceMargin(t,x-s*back+c*off,z+c*back+s*off),
     iceMargin(t,x-s*back-c*off,z+c*back-s*off),

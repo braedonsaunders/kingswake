@@ -73,9 +73,10 @@ try{
  await order('bolt')
  const h=(await waitRig(o=>o.hut?.bolted)).hut
  await key('F2')
- await angle('hut',4.5,1.6,5.1,1.32);await snap(dark?'night':'canvas')
+ await angle('hut',rig.core?6:4.5,rig.core?3.1:1.6,rig.core?9:5.1,1.32);await snap(dark?'night':'canvas')
  await angle('hut',.15,1.54,1.46,.72);await snap(dark?'lamp':'inside')
  await angle('hull',4.18*scale,1.29*scale,-3.1*scale,rig.engine?1.2:1.8*scale);await snap(dark?'dusk':'near')
+ await angle('hull',-3.42*scale,1.46*scale,-2.46*scale,rig.engine?1.15:1.47*scale);await snap('bow')
  await angle('hull',-5.85*scale,2.28*scale,3.6*scale,rig.engine?1.2:1.45*scale);await snap(dark?'camp-night':'camp')
  await angle('hull',48,1.8,36);await snap(dark?'night-60m':'60m')
  await a.evaluate(()=>{kw.night.pose=window.savedPose})
@@ -128,6 +129,16 @@ try{
    }
   },scale)
   await wait(500);await snap('tow')
+  if(rig.engine){
+   await a.evaluate(()=>{
+    kw.transport.camera=cam=>{
+     const {x,z,yaw}=kw.transport.own,c=Math.cos(yaw),s=Math.sin(yaw)
+     cam.position.set(x-6.2*c-4*s,1.06,z-6.2*s+4*c)
+     cam.lookAt(x,.99,z)
+    }
+   })
+   await wait(500);await snap('drive')
+  }
   await b.screenshot({path:game.out+'/passenger.jpg',quality:92})
   await pad.down('RT',0);await pad.down('LT')
   await waitRig(o=>Math.abs(o.v)<.9)
