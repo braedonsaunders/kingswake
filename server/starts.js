@@ -5,6 +5,8 @@ import {toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
+import {nestX,nestZ} from '../shared/pens.js'
+import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
 import {gangway} from '../shared/gangway.js'
 import {kinfolk} from './clans.js'
@@ -53,7 +55,7 @@ import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor,lakeDay} from '../shared/season.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
-import {ahead} from '../shared/transport.js'
+import {ahead,vehicle} from '../shared/transport.js'
 import {ownId,launch} from '../shared/skiffs.js'
 import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
 import {dens,bell} from '../shared/greatBeasts.js'
@@ -158,6 +160,36 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
  const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
  stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
  p.travel.pitch=-.16
+}})
+
+card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. Minus calls it back.',5,{month:7,time:470,place(world,p,i){
+ const {atlas,w}=world,track=roadAt(-31295,2438)
+ const point=ahead(track,5+i*8),lane=roadAt(point.x,point.z)
+ const h=vehicle(++w.serial,'horse',p.id,{x:lane.x,z:lane.z,y:atlas.height(lane.x,lane.z),yaw:lane.yaw})
+ h.name=i%2?'Hazel':'Chestnut';h.look={coat:i%2?'cream':'chestnut'}
+ w.province.vehicles[h.id]=h;p.goods.grain=4
+ const at=ahead(h,2.6,.47)
+ stand(world,p,at.x,at.z,undefined,h.yaw+Math.PI)
+ p.travel.pitch=-.16
+}})
+
+card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,place(world,p,i){
+ const x=-31218,z=2471,{w}=world,v=w.province
+ p.goods.grain=4
+ if(!i){
+  stand(world,p,x,z+6)
+  p.goods.wood=12
+  world.action(p,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})
+  const camp=v.builds.find(b=>b.kind==='camp')
+  stand(world,p,x+nestX,z+nestZ+2.46)
+  world.action(p,{type:'livestock',id:camp.id,op:'hens'})
+  camp.roost.eggs=4
+ }else{
+  const h=v.holds[0]
+  if(!h.with.includes(p.name))h.with.push(p.name)
+ }
+ stand(world,p,x+nestX+i%2*1.35,z+nestZ+2.46+Math.floor(i/2),undefined,i%2?-.5:0)
+ p.travel.pitch=-.42
 }})
 
 function pier(world,p){
@@ -297,10 +329,23 @@ function lesson(world,p,i,{order,index,tier}){
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
   nearby(world,p,i,{...at,y:d.level(0,-65)})
+ }else if(id==='tide.kettle'||id==='tide.press'){
+  // The journal circle marks where to stand. The spell belongs on a
+  // smaller prop several steps beyond it, on the other side of the fire.
+  const site=siteById.get(step.at),[x,z]=step.aim,light=id==='tide.kettle'
+  const goal=toWorld(site,x,z),q=toWorld(site,x+(i%2?1:-1)*.6,z+3.6+Math.floor(i/2))
+  const y=light?world.atlas.height(goal.x,goal.z):site.y+1
+  stand(world,p,q.x,q.z,undefined,bearing(q,goal))
+  p.travel.pitch=Math.atan2(y-p.travel.y-1.52,range(q,goal))
+ }else if(id==='red.sole'){
+  // Outside the six metre watch radius, on the dry side of the quay.
+  const q={x:at.x-4-i%2*1.3,z:at.z+5.5+Math.floor(i/2)}
+  stand(world,p,q.x,q.z,undefined,bearing(q,{x:at.x-2,z:at.z-1}))
  }else if(id==='tide.stair'||id==='red.well'){
-  const q=id==='tide.stair'?bell:at
-  stand(world,p,q.x+i*1.1,q.z+.4,-.59)
-  Object.assign(p.travel,{swim:true,depth:0})
+  const goal=id==='tide.stair'?bell:at
+  const q={x:goal.x+(i%2?1:-1)*.53,z:goal.z+(id==='tide.stair'?1.95:1.29)+Math.floor(i/2)}
+  stand(world,p,q.x,q.z,-.59,bearing(q,goal))
+  Object.assign(p.travel,{swim:true,depth:0,pitch:-.28})
  }else if(step.use){
   const site=siteById.get(step.at),mark=site.marks.find(m=>step.use===site.id+'.'+m.id)
   nearby(world,p,i,markAt(site,mark,w.time,w))
@@ -309,13 +354,26 @@ function lesson(world,p,i,{order,index,tier}){
  if(id==='tide.press')p.spell='ember'
  if(id==='tide.stair')p.spell='sound'
 }
+const firstMoves={
+ 'bell.coats':'Drive off the two men above the deep landing.',
+ 'bell.slack':'Speak to Til at the rope ferry.',
+ 'bell.lamps':'Light your lantern and climb the steps at Stone Keel.',
+ 'shoal.alderman':'Crouch behind the drying nets.',
+ 'shoal.pike':'Lift your lantern in the reeds, then hide it.',
+ 'shoal.six':'Release the prism brake above the lake.',
+ 'tide.kettle':'Press / to cast Weak Light under the kettle.',
+ 'tide.press':'Press / to cast Banked Ember on the press.',
+ 'tide.stair':'Dive with X and ring the bell under the stair.',
+ 'red.sole':'Crouch before you approach the customer on the quay.',
+ 'red.well':'Dive with X under the red float and lift the catch.'
+}
 for(const [order,o] of Object.entries(orders)){
  for(const [act,index] of [0,7,order==='redwake'?13:14].entries()){
   // An Order grows an act at a time. Only offer chapters on this server.
   if(!o.quests[index])continue
   const job=jobById(o.quests[index])
   const time=({'red.sole':1600,'bell.lamps':1600,'tide.stair':2211})[job.id]||680
-  card('Orders',order+(act+1),o.name+' · '+['I','II','III'][act],job.title,15,{
+  card('Orders',order+(act+1),o.name+' · '+['I','II','III'][act],firstMoves[job.id]?job.title+' · '+firstMoves[job.id]:job.title,15,{
    order,index,time,chapter:['bell.blood','lamp.glass','white.stair'][act],tier:[3,6,11][act],place:lesson
   })
  }

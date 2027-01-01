@@ -585,7 +585,7 @@ function watchStatus(){
 }
 // Everybody else in this world, and the way to them.
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
-g.transport=transport(g,{note,send})
+g.transport=transport(g,{note,send,escaped,modal,resume,began(){menuPage='saddle'}})
 g.clan=makeClan(g,{modal,btn,send,note,escaped,began(){menuPage='clan'},open:()=>g.mode==='dialog'&&menuPage==='clan'})
 g.barter=makeBarter(g,{resume,note,send})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
@@ -1416,6 +1416,7 @@ function press(k){
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k)){if(k==='KeyN')note('Cannot send for a ship while in custody.');return}
+ if(g.mode==='play'&&k==='Minus'&&g.p.mount)return send('transport',{op:'callHorse'})
  if(g.mode==='play'&&k==='Backslash'&&g.p.companion)return send('companion',{op:'whistle'})
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
  if(g.mode==='play'&&g.walker?.aboard&&k==='KeyO'&&shipWorkshop(g))return
@@ -1881,7 +1882,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{flock:p.flock,shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{mount:p.mount,flock:p.flock,shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='eveningNote')return answered(m)

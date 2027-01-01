@@ -71,6 +71,7 @@ export function removeTarget(g,camera,entries){
  }else{
   const count=Object.keys(b.joinery||{}).length
   item.name=(b.block?'Foundation':plans[b.kind].name)+(!b.done?' blueprint':count?' and '+count+' fitted piece'+(count===1?'':'s'):'')
+  if(b.roost)item.name+=' and hen shelter · rehome both hens'
   item.refund=buildingReturn(b)
  }
  s.remove=item
