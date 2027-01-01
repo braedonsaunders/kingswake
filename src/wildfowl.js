@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {positionPrevious,materialReference,smoothstep,step,vec2,vec3} from 'three/tsl'
+import {positionPrevious,reference,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
 import {beastScale} from '../shared/hunt.js'
 import {markers} from './animalPose.js'
@@ -21,8 +21,9 @@ const forms={
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
 // Each posture has one graph. Proportions, motion and the previous
-// pose come from the individual bird, including in the shadow pass.
-const birdField=(field,type)=>materialReference('userData.'+field,type)
+// pose come from the bird's own material. In the shadow pass the
+// renderer substitutes a caster, but the mesh still owns its pose.
+const birdField=(field,type)=>reference('material.userData.'+field,type)
 function standing(w,sample){
  const neck=birdField('neck','vec2'),back=birdField('back','vec3')
  const pivot=birdField('pivot','vec3'),hip=birdField('hip','float')

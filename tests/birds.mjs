@@ -34,6 +34,19 @@ try{
   for(const pose of ['bird neck','bird wing']){
    if(builds.get(pose)!==1)throw Error(pose+' built '+(builds.get(pose)||0)+' times')
   }
+  // The sun uses a different material from the painted bird. Exercise
+  // the one-vertex sailing samples under that material too.
+  const {warmBirds}=await import('/src/wildfowl.js')
+  const {sunShadow}=await import('/src/light.js')
+  const samples=new T.Scene()
+  warmBirds(samples,true)
+  k.castShadow=true
+  const sun=sunShadow(r,k,{span:10,reach:25,depth:60})
+  sun.follow(new T.Vector3(),k.position.clone().normalize())
+  builds.clear()
+  r.updateFrame(1/60)
+  sun.draw(samples,c)
+  if(!builds.has('bird neck'))throw Error('The standing bird did not cast')
  })
  await page.waitForTimeout(300);await page.screenshot({path:process.env.OUT||'birds.png'})
 }finally{await browser.close()}
