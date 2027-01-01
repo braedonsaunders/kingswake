@@ -1,7 +1,7 @@
 import {moving} from '../shared/swing.js'
 import {seesDoor} from './fixtureSight.js'
 import {suppliesAt,townHere} from '../shared/goods.js'
-import {mayBuild} from '../shared/stores.js'
+import {mayBuild,buildersOf} from '../shared/stores.js'
 import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
@@ -71,7 +71,7 @@ export const icons={
   gable:'M2 17L10 6 23 3 31 13 18 18ZM10 6L18 18M5 17L10 10 15 18M10 10V17M14 11L27 8',
   hip:'M2 15L16 2 30 15 16 21ZM16 2V21M6 11L16 16 26 11',
   shed:'M3 7L17 3 30 14 16 20 3 17ZM3 7L16 20M5 12L10 18M9 13L23 8',
-  glazed:'M5 2H28V20H5ZM3 21.5H30M16.5 2V20M5 11H28M10.7 2V20M22.3 2V20',
+  glazed:'M5 2H28V20H5ZM3 21.5H30M16.5 2V20M5 9L11 3L16 9L22 3L28 9M5 14L11 20L22 9L28 15M5 15L11 9L22 20L28 14',
   lights:'M3 2H30V21H3ZM3 18H30M10 2V18M16.5 2V18M23 2V18M3 6H30M3 10H30M3 14H30',
   bay:'M3 8L11 5H22L30 8V18L22 21H11L3 18ZM11 5V21M22 5V21M3 13L11 13H22L30 13M16.5 5V21M7 3L16.5 1 26 3',
   hearth:'M12 1H21V7L26 10V22H7V10L12 7ZM7 11H26M12 22V16Q16.5 12 21 16V22M10 1H23M16.5 21Q14 19 16.5 16 19 19 16.5 21',
@@ -262,11 +262,12 @@ function preview(g,h,target){
   }
   const action={id:b.id,rev:b.joinRev||0,was:b.joinery?.[slot]?.kind||'',slot,kind:h.kind,r:(turn-b.r+4)%4,
     mat:edge?h.wall:h.roof,paint:h.paint,...at!==undefined&&{at}}
-  const key=[s.first,b.id,b.joinRev,JSON.stringify(b.fit),slot,action.kind,action.r,action.mat,h.paint,at].join('/'),now=performance.now()
+  const builders=buildersOf(g.w.province,b)
+  const key=[builders,s.first,b.id,b.joinRev,JSON.stringify(b.fit),slot,action.kind,action.r,action.mat,h.paint,at].join('/'),now=performance.now()
   if(key!==summed||now-since>350){
     const list=near(builds,b),index=bays(list);since=now;summed=key
     sum={change:quote(index,b,action,groundUnder(g.shore,{...g.w.province,builds:list},b))}
-    if(sum.change.joinery){sum.next={...b,joinery:sum.change.joinery};sum.next.fit=fitOf((x,z)=>x===b.x&&z===b.z?sum.next:index(x,z),sum.next)}
+    if(sum.change.joinery){sum.next={...b,builders,joinery:sum.change.joinery};sum.next.fit=fitOf((x,z)=>x===b.x&&z===b.z?sum.next:index(x,z),sum.next)}
   }
   const {change,next}=sum
   const {joinery,old,part,cost,credit}=change,n=edge||group==='loft'?levelOf(slot):0
@@ -292,7 +293,7 @@ function preview(g,h,target){
     if(joinery){
       if(slot==='trim')fitPanels(plane,next)
       else if(part||s.first){
-        plane.add(panelModel(part?next:b,slot,true))
+        plane.add(panelModel(part?next:{...b,builders},slot,true))
         if(s.first)ghost.apply(plane)
       }
     }

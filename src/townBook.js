@@ -1,3 +1,4 @@
+import {settled,peoples} from '../shared/peoples.js'
 import {listed} from '../shared/getaway.js'
 import {assaults,scoutNote,within} from '../shared/raids.js'
 import {allegiance,companies,lastFlags,factions,might,disposition,terms,between,commission} from '../shared/factions.js'
@@ -91,6 +92,12 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   }
   return '<p>Read what happened here while you were away.</p>'+b_('tab/tale','Open the chronicle')
  }
+ function builders(h){
+  const now=h.builders||'human'
+  if(h.owner!==g.p.id)return '<p>Built by the '+peoples[now].many+'</p>'
+  return '<h3>Town builders</h3><p>Choose who builds and refits the whole town. The floor plans stay the same.</p>'+
+   settled.map(id=>b_('builders/'+id,peoples[id].name,now===id?'in':'',now===id?'disabled aria-pressed="true"':'aria-pressed="false"')).join(' ')
+ }
  function town(h,d,t){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
@@ -102,7 +109,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.id==='work1'?'Assign a settler to a job':o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
   }).join('')||freeTown(h,d,t,onHand)}</section>
-  <section><h3>${n?'Town supplies and morale':'Settlers'}</h3>${how(h,d,t)}<p>${arrivals(h,d,t)}</p>${!n&&!h.grade?'<p>Build a work yard, then choose a settler under People to give them a job.</p>':''}${pier(h,d,t)}${n>2?`<h3>For everybody</h3><div class="hb-row">${feast?'<p class="hb-note\">There is a feast tonight.</p>':b_('feast','Call a feast '+cost({food:party.food,gold:party.gold}),'',can(h,party)&&d.feastDay!==d.day?'':'disabled')}${d.invite?`<p class="hb-note">Word is out for somebody: ${traits[d.invite].name.toLowerCase()}.</p>`:b_('wanted','Send word for somebody '+cost({gold:invite}),wanted?'on':'')}</div>${wanted&&!d.invite?`<div class="hb-chips">${Object.entries(traits).map(([k,o])=>b_('invite/'+k,o.name,'chip',can(h,{gold:invite})?'':'disabled')).join('')}</div><p class="hb-note">Whoever is on the next boat will be like that.</p>`:''}`:''}${d.favours?`<p class="hb-note">${d.favours} ${d.favours===1?'thing':'things'} done for people here.${gift?' They are up to something.':''}</p>`:''}</section></div>`
+  <section><h3>${n?'Town supplies and morale':'Settlers'}</h3>${how(h,d,t)}<p>${arrivals(h,d,t)}</p>${!n&&!h.grade?'<p>Build a work yard, then choose a settler under People to give them a job.</p>':''}${pier(h,d,t)}${builders(h)}${n>2?`<h3>For everybody</h3><div class="hb-row">${feast?'<p class="hb-note\">There is a feast tonight.</p>':b_('feast','Call a feast '+cost({food:party.food,gold:party.gold}),'',can(h,party)&&d.feastDay!==d.day?'':'disabled')}${d.invite?`<p class="hb-note">Word is out for somebody: ${traits[d.invite].name.toLowerCase()}.</p>`:b_('wanted','Send word for somebody '+cost({gold:invite}),wanted?'on':'')}</div>${wanted&&!d.invite?`<div class="hb-chips">${Object.entries(traits).map(([k,o])=>b_('invite/'+k,o.name,'chip',can(h,{gold:invite})?'':'disabled')).join('')}</div><p class="hb-note">Whoever is on the next boat will be like that.</p>`:''}`:''}${d.favours?`<p class="hb-note">${d.favours} ${d.favours===1?'thing':'things'} done for people here.${gift?' They are up to something.':''}</p>`:''}</section></div>`
  }
 
  // ---- People ----------------------------------------------------------------
@@ -240,6 +247,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const [op,a,b,target]=k.split('/'),say=(o,x={})=>send('hold',{hold:h.id,op:o,...x})
   if(op!=='down'&&op!=='yes')sure=''
   const traded=trade.click(k,h);if(traded!==undefined)return traded
+  if(op==='builders'){say('builders',{people:a});return false}
   if(op==='parley'){say('parley',{company:a,say:b});return false}
   if(op==='siege'&&h.warning?.camp){g.lakePin={...h.warning.camp,name:'Siege camp'};return 'leave'}
   if(op==='word'){sendWord=sendWord===a?'':a;return true}

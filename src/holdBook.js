@@ -226,6 +226,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
   if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
   if(m.op==='room'){const at={x:m.x,z:m.z};if(g.walker&&distance(g.walker,at)<60){say('A '+m.name.toLowerCase().replace(/^joiner/,'joiner'),[m.beds?m.beds+(m.beds===1?' bed':' beds')+'. Somebody will sleep here tonight.':'',m.jobs?'There is work for '+m.jobs+' in it.':''].filter(Boolean).join(' '),{kind:'Drawn by your own hand',time:6.5,note:'It belongs to the town now'});g.sound?.play('success',.8)}}
+  if(m.op==='builders'&&h){h.builders=m.people;return}
   if(m.op==='named'){
    const target=hold(m.id);if(target)target.name=m.name
    const p=pendingFound.get(m.id)
