@@ -43,7 +43,8 @@ export function head(k,t){
    const beard=heavy?.66:wing?1.01:.42
    const curve=heavy?1-abs(u)**4:1-u*u
    let y=h*(.85+.19*curve-.18*u)
-   if(raw)y*=.96+.06*sin(51*u)
+   if(raw)y*=.97+.045*sin(37*u+2*sin(19*u))+.021*cos(15*u)
+   if(t===2)y*=1-.16*u*u
    if(t===10&&abs(u-.32)<.09)y*=.8
    if(t===9)y*=.92+.08*cos(5*PI*u)
    return [z+l*(u+beard*Math.max(0,u)**3),s*y]

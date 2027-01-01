@@ -446,11 +446,35 @@ export function piece(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
 // draws is made once and kept, since its buffers belong to every street.
 // close: the finest cut, for what the player holds up to their own eyes.
 const cuts=new Map(),cutEntries=new Map()
+// Keep the leather pattern in the unbent glove. Only these small cuts
+// need the extra coordinates. Gun poses copy them before curling a finger.
+function gloveCut(g,name){
+ const list=[...new Set(g.index.array)],map=new Map(list.map((v,i)=>[v,i]))
+ g.setIndex(Array.from(g.index.array,v=>map.get(v)))
+ for(const [k,a] of Object.entries(g.attributes)){
+  if(k==='leatherCut')continue
+  const n=a.itemSize,values=new a.array.constructor(n*list.length)
+  list.forEach((v,i)=>values.set(a.array.subarray(n*v,n*v+n),n*i))
+  g.setAttribute(k,new T.BufferAttribute(values,n,a.normalized))
+ }
+ const p=g.attributes.position,pattern=new Float32Array(list.length*4)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000
+  // Millimetres along the finger and across its gusset, followed by
+  // the distance to the seam of the reinforced patch at the wrist.
+  const grip=name==='glove'
+  const run=grip?x*.76+z*.68:z,across=grip?y-.16*x:y+.04*z
+  const turn=grip?y+51-.34*x-.18*z:z-44-.26*y
+  pattern.set([run,across,turn,grip?1:0],4*i)
+ }
+ g.setAttribute('leatherCut',new T.BufferAttribute(pattern,4))
+}
 function fillCut(g,name,close,above){
  const {lods}=props[name]
  for(const k in geometry.attributes)g.setAttribute(k,geometry.attributes[k])
  const [from,count]=close||lods[1][1]<=240?lods[0]:lods[1]
  g.setIndex(new T.BufferAttribute(geometry.index.array.slice(from,from+count),1))
+ if(close&&name.startsWith('glove'))gloveCut(g,name)
  // Only the far end of it, when the near end is somebody's cuff.
  if(above!=null){const y=geometry.attributes.position,i=g.index.array,keep=[];for(let k=0;k<i.length;k+=3)if(Math.min(y.getY(i[k]),y.getY(i[k+1]),y.getY(i[k+2]))>above)keep.push(i[k],i[k+1],i[k+2]);g.setIndex(keep)}
 }

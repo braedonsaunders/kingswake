@@ -25,7 +25,7 @@ function cut(k,t,far){
  // Cross sections along the wrist and fore-end. Continue the grain over
  // the comb and round the heel of the pistol.
  const back=bell?36:27
- const butt=small?[[5,-4,.4,.6],[4.6,-3.6,1.6,1.6],[3.3,-2.4,1.84,2.34],[2.3,-.38,1.78,2.43],[1,1.6,1.56,2.55],[0,2.85,1.51,2.37],[-1.7,4.06,1.56,1.94]]:
+ const butt=small?[[3.6,-5.88,.08,.08],[3.76,-5.4,1.74,1.85],[3.21,-4,2.01,2.24],[1.86,-2.4,1.91,2.23],[.69,-.35,1.77,2.12],[-.35,1.81,1.64,2.11],[-1.63,3.26,1.68,2.26]]:
   [[back,-6,.1,.1],[back-.35,-6,2.18,5.4],[back-2,-6,2.48,5.93],[back*.67,-4.8,2.52,5.28],[back*.47,-3,2.26,4.13],[back*.35,-2.81,1.95,2.51],[4,-1.3,1.83,2.19],[0,.04,1.85,2.19]]
  const nose=end+(small?3.4:bell?18:9)
  const pattern=[...butt,[breech,y-1.89,w,2.13],[pan,y-1.91,w,2.16],[pan-3,y-2,w*.89,1.93],[nose+2,y-1.73,r*1.16,r*1.17],[nose,y-1.73,r,r*1.09],[nose-.2,y-1.73,.1,.1]]
@@ -40,7 +40,9 @@ function cut(k,t,far){
  const n=dwarf?8:far?10:24
  function section(i,a,extra=0){
   const [z,h,d,l]=rows[i],shape=v=>Math.sign(v)*Math.abs(v)**(dwarf?.5:.81)
-  return [(d+extra)*shape(sin(a)),h+(l+extra)*shape(cos(a)),z]
+  const pitch=small&&i<7?[1.24,1.24,1.22,1.13,1.03,.82,.5][i]:0
+  const up=(l+extra)*shape(cos(a))
+  return [(d+extra)*shape(sin(a)),h+up*cos(pitch),z+up*sin(pitch)]
  }
  b.grid(wood,n,rows.length,(u,i)=>[...section(i,2*PI*u),.74+.17*cos(u*132+i*.43)+.1*sin(u*31-i*.8)])
  for(const i of [0,rows.length-3])b.grid(brass,n,3,(u,j)=>section(i+j,2*PI*u,.11))
@@ -62,7 +64,20 @@ function cut(k,t,far){
  b.grid(rim,20,2,(u,j)=>barrel(u,j+7))
  b.grid(soot,20,4,(u,j)=>barrel(u,j+8))
  for(const z of [breech-.2,pan-1,nose+2])b.line(brass,[0,y,z],[0,y,z-.54],r*(z===nose+2?1.08:1.19),dwarf?8:16)
- for(const [x,h,z] of [front,rear])b.ball(brass,x*100,h*100-.17,z*100,.17,.21,.44)
+ for(const [x,h,z] of [front,rear]){
+  b.line(face,[x*100,y+r*.84,z*100,.34],[x*100,h*100-.11,z*100,.16],1,6)
+  b.ball(brass,x*100,h*100-.12,z*100,.17,.14,.37)
+ }
+ if(!far)for(const s of sides){
+  // Small side nails and scrollwork let the stamped side plate catch light.
+  const at=(u,d)=>[s*(w+.13),y-1.82+d,pin-1.44+u]
+  if(s<0)b.ball(brass,-w,y-1.8,pin-1.44,.19,.96,3.35,14)
+  b.ball(rim,...at(0,0),.27,.38,.38)
+  for(const j of sides)b.wire(dwarf?hollow:brass,arc(13,u=>{
+   const a=8*u,r=.68*(1-.82*u)
+   return [s*(w+(s>0?.405:.22)),y-1.65+j*r*sin(a),pin-1.44+j*(1.4-r*cos(a))]
+  }),.079,4)
+ }
  // Lock plate with screws, fence and pan. Right side only.
  const x=w+.37
  b.ball(face,w,y-1.39,(pin+pan)/2,.38,1.34,(pin-pan)*.5+3.22,far?8:16)
@@ -78,9 +93,10 @@ function cut(k,t,far){
  b.wire(face,[[0,y-3.45,-4.1,.33],[0,y-4.41,-4.41,.26],[0,y-5.3,-4.11,.18],[0,y-5.53,-3.5,.07]])
  if(!far)start('cock',x,y-1.23,pin)
  const h=y+(small?2.81:4.16),jaw=pin-.83
- b.wire(face,[[x,y-1.27,pin,.93],[x,y+.14,pin-.34,.59],[x,h-1.9,pin+1.21,.43],[x,h-.47,pin+.91,.55],[x,h,jaw,.42],[x,h,jaw-1,.18]],1,9)
+ b.ball(face,x,y-1.23,pin,.47,.8,.8)
+ b.wire(face,[[x,y-1.27,pin,.72],[x,y-.39,pin-.38,.49],[x,y+.1,pin-.19,.42],[x,h-1.8,pin+.84,.37],[x,h-1.24,pin+1.04,.36],[x,h-.67,pin+.93,.39],[x,h-.21,pin+.34,.41],[x,h,jaw,.39],[x,h,jaw-1,.18]],1,9)
  b.line(rim,[x,h+.94,jaw+1.43],[x,h+.94,jaw-.82],.3,6)
- b.line(soot,[x,h+.48,jaw+.36,.62],[x,h+.48,jaw-1.85,.23],1,5)
+ b.line(soot,[x,h+.48,jaw+.36,.52],[x,h+.48,jaw-1.99,.14],1,5)
  b.line(brass,[x,h-.34,jaw+.57],[x,h+1.81,jaw+.57],.28)
  b.ball(rim,x,h+1.84,jaw+.57,.42,.21,.46)
  if(!far)start('frizzen',x,y-.34,pan-.82)
