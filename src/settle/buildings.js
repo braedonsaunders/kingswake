@@ -156,7 +156,7 @@ export function croft(root,b,y,place,kit){
  const p={...sp,type:b.type,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:({krell:0xb7ab97,dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
- if(place.roadside&&!ruin&&!sp.canvas&&!sp.tower&&!sp.pavilion)p.paint=buildingLook(place,b)
+ if((place.roadside||place.frontage)&&!ruin&&!sp.canvas&&!sp.tower&&!sp.pavilion)p.paint=buildingLook(place,b)
  if(place.race==='krell'&&place.watch)set.flight(m,place,b,p)
  if(sp.tower||sp.pavilion){
   const deck=sp.tower?h:.45,top=sp.tower?h+2.5:h,e=sp.tower?.2:.25
@@ -229,9 +229,9 @@ export function croft(root,b,y,place,kit){
    m.beam('oak',p.wood,[x,h-.47,d/2],[x,h+p.rise-.27,d/2-.74],.13)
   }
  }else if(ruin<.5)set.house(m.at(0,h,0,front?0:PI/2),p,l,0)
- if(place.roadside&&!ruin)tradeRoof(m,b,p,front)
+ if((place.roadside||place.frontage)&&!ruin)tradeRoof(m,b,p,front)
  if(!kit)return
- if(place.roadside&&!ruin&&!sp.canvas&&!sp.openFront){
+ if((place.roadside||place.frontage)&&!ruin&&!sp.canvas&&!sp.openFront){
   p.veranda=porch
   frontage(kit,m.at(0,-.08,0),b,p)
  }

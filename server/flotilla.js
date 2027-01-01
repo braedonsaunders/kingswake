@@ -97,11 +97,11 @@ export function park(world,p,s,base){
  if(!outside(world,s,port))dock(world,s,port)
 }
 function inFairway(world,port,s,q){
- if(!world.atlas.source||range(port,q)>260)return false
+ if(port.own||!world.atlas.source||range(port,q)>260)return false
  const D=district(world.atlas,port),{x,z}=D.local(q.x,q.z),end=specs(s).L*.5
  return Math.abs(x)<28+end&&z<D.tip+72+end&&z>0
 }
-function outside(world,s,port){
+export function outside(world,s,port){
  const clear=soundings(world.atlas,s,{land:world.w.province})
  const others=Array.from(shipsOf(world),e=>e[1]).filter(o=>o!==s&&range(o,port)<2400)
  const q=rendezvous(world.atlas,s,port,o=>range(o,port)>44&&!inFairway(world,port,s,o)&&clear(o)&&others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+5))
