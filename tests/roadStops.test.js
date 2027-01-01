@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sites,roadStops,siteCleared,toLocal} from '../shared/sites.js'
-import {posts,track} from '../shared/roads.js'
+import {posts,track,roadLines,isRoad} from '../shared/roads.js'
+import {ends} from '../shared/haulage.js'
 import {reserved} from '../shared/grove.js'
 import {loadAtlas} from '../server/atlas.js'
 
@@ -36,12 +37,19 @@ test('No entrance sign stands in the lane it points to',()=>{
  }
 })
 
-test('the surveyed forks point to game destinations and stand clear of trees',()=>{
+test('surveyed roads carry no names and the posts point only to game destinations',()=>{
+ for(const r of roadLines)if(isRoad(r)){
+  assert.equal(r[0],null)
+  assert.equal(r[1],null)
+  assert.equal(r.name,undefined)
+  assert.equal(r.label,undefined)
+ }
+ const destinations=new Set(ends.map(e=>e.name))
  assert.ok(posts.length>=3)
  for(const p of posts){
   assert.ok(p[2].length>=2)
   for(const [, ...names] of p[2])for(const [label,km] of names){
-   assert.ok(typeof label==='string'&&label.length>0)
+   assert.ok(destinations.has(label))
    assert.ok(typeof km==='number')
   }
   assert.equal(reserved(atlas,p[0],p[1]),true,'fork post not reserved from trees')

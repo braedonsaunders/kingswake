@@ -1,5 +1,5 @@
 import {bridgeBarriers} from './roads.js'
-import {bridgeTime} from './bridgePlan.js'
+import {bridgeTime,plannedLifts} from './bridgePlan.js'
 // What a hull can touch along a shore: town piers, piers and boards people have
 // built out over the water, and ships that are tied up. A hull is measured as
 // she is drawn, narrow at the bow, and not as the box she would be sold in. She
@@ -54,7 +54,12 @@ function builtOver(chart,works){
 // omit and sees the raised channel. A moving hull sees the actual steel.
 export function barriers(chart,q,reach,works,ships,skip){
  const out=[],near=b=>{const r=reach+hypot(b.w,b.d);if(abs(b.x-q.x)<r&&abs(b.z-q.z)<r)out.push(b)}
- if(chart.source)bridgeBarriers(q.x,q.z,reach,bridgeTime(works),near,!!skip)
+ if(chart.source){
+  const clock=bridgeTime(works)
+  // Only a planned delivery can use its bookings on the static chart.
+  // A live clock always takes precedence over the forecast.
+  bridgeBarriers(q.x,q.z,reach,clock,near,!!skip||(!clock&&plannedLifts.get(q)))
+ }
  const port=chart.source&&chart.nearest?.(q.x,q.z)
  if(port&&abs(port.landX-q.x)<200+reach&&abs(port.landZ-q.z)<200+reach)waterfront(chart,port).forEach(near)
  if(works){
