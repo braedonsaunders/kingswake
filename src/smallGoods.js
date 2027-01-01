@@ -1,9 +1,16 @@
+import {valuables} from '../shared/goods.js'
+import {valuableModel} from './valuables.js'
 import {stock} from '../shared/materials.js'
 import * as T from 'three'
 import {firearm} from './firearms.js'
 
 // The pack turntable and the workshop share the same objects and lighting.
 export function smallGoods(k){
+ if(Object.hasOwn(valuables,k)){
+  const m=valuableModel(k)
+  m.rotation.set(k.endsWith('Bar')?-.54:.21,-.26,k.endsWith('Bar')?.13:.51)
+  return m
+ }
  // The bayonet is the very one that goes on the musket.
  if(k==='bayonet'){const m=firearm('musket'),o=new T.Group(),b=m.parts.blade;b.visible=true;b.position.set(0,0,0);b.rotation.y=-Math.PI/2;o.add(b);return o}
  if(stock[k]){
