@@ -1,4 +1,5 @@
 import '../../shared/orcTalk.js'
+import '../../shared/dwarfTalk.js'
 import {isFrenchName} from '../../shared/quebec.js'
 import {workScript} from './work.mjs'
 import {recastLines} from './revoice.mjs'
@@ -460,7 +461,7 @@ const pending={
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(/^(recast\.|(?:people|hello)\.orc-)/.test(id))return true
+ if(/^(recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
  if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
@@ -642,7 +643,7 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  const cuts=recastLines(list,texts,shouts())
  const current=list.concat(cuts)
- for(const l of current)if((l.id.startsWith('recast.')||l.id.startsWith('hello.orc-')||l.id.startsWith('people.orc-'))&&recordings[l.key])issued.add(l.id)
+ for(const l of current)if((l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
  return current
 }
 export function shouts(){

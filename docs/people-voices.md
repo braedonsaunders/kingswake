@@ -1,5 +1,29 @@
 # Voices of the six peoples
 
+| Group | Characters | Order of importance |
+| --- | --- | --- |
+| orc · named roles | 80927 | 1 |
+| orc · Greetings, work and customs | 95778 | 2 |
+| orc · Street conversations | 10332 | 3 |
+| orc · Ship orders and replies | 4428 | 4 |
+| orc · Watch and battle | 8817 | 5 |
+| orc · Children | 3347 | 6 |
+| dwarf · named roles | 72599 | 7 |
+| dwarf · Greetings, work and customs | 102973 | 8 |
+| dwarf · Street conversations | 8211 | 9 |
+| dwarf · Ship orders and replies | 1861 | 10 |
+| dwarf · Watch and battle | 6420 | 11 |
+| dwarf · Children | 2451 | 12 |
+
+Record orcs first after voice selection. Characters count each performance once, excluding directions. Named roles include existing cues awaiting a new reader. The distinct column counts identical ambient subtitles once across performers.
+
+| People | Scenes | New takes | Ambient characters | Distinct | Named recasts |
+| --- | --- | --- | --- | --- | --- |
+| orc | 66 | 2800 | 122702 | 112851 | 80927 |
+| dwarf | 60 | 2165 | 121916 | 30681 | 72599 |
+
+Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. Leave a beat for the other hand to dispute the figure.
+
 Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-voices.md`. This reads the local cast, recording index and actual harbour plans. No recording service is involved.
 
 ## Recording order

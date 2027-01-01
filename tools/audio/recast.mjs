@@ -1,3 +1,4 @@
+import {streetStories} from '../../shared/strangers.js'
 import {orcWords,orcWork,orcLife,orcGifts,orcDeck} from '../../shared/orcSpeech.js'
 import {orcStreets} from '../../shared/orcStreets.js'
 import {voiceParts,partOf,officerPart} from '../../shared/voiceParts.js'
@@ -166,6 +167,27 @@ function report({rows,shared,watch,captain,pool,visits,lines,barks,handlers}){
  const files=[...unique.values()],total=items=>items.reduce((n,c)=>n+chars(c.text),0)
  const active=rows.filter(r=>r.recorded)
  p('# Voices of the six peoples')
+ const schedule=[],detail=[]
+ for(const people of ['orc','dwarf','elf','gral','vesk','krell']){
+  const fresh=lines.filter(l=>l.id.startsWith('hello.'+people+'-'))
+  if(!fresh.length)continue
+  const clips=fresh.flatMap(l=>l.clips)
+  const roles=lines.filter(l=>l.id.startsWith('recast.'+people+'-')).flatMap(l=>l.clips)
+  const groups=['Greetings, work and customs','Street conversations','Ship orders and replies','Watch and battle','Children']
+  const buckets=groups.map(()=>[])
+  for(const {id,clips} of fresh){
+   const key=id.split('.')[2]
+   const i=id.includes('-young')?4:key.startsWith('street')?1:key.startsWith('aboard-')&&/^aboard-\D/.test(key)?2:/^(law|alarm|uneasy|memory|idle|spot|attack|fear|surrender|victory|hurt|die|board|patrol|relief|bear|charge)-/.test(key)?3:0
+   buckets[i].push(...clips)
+  }
+  schedule.push([people+' · named roles',total(roles),schedule.length+1])
+  groups.forEach((g,i)=>schedule.push([people+' · '+g,total(buckets[i]),schedule.length+1]))
+  detail.push([people,streetStories[people].length,clips.length,total(clips),total([...new Map(clips.map(c=>[c.text,c])).values()]),total(roles)])
+ }
+ table(['Group','Characters','Order of importance'],schedule)
+ p('Record orcs first after voice selection. Characters count each performance once, excluding directions. Named roles include existing cues awaiting a new reader. The distinct column counts identical ambient subtitles once across performers.')
+ table(['People','Scenes','New takes','Ambient characters','Distinct','Named recasts'],detail)
+ p('Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. Leave a beat for the other hand to dispute the figure.')
  p('Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-voices.md`. This reads the local cast, recording index and actual harbour plans. No recording service is involved.')
  p('## Recording order')
  p('1. Recast the named town speakers and quest contacts. Keep one distinctive performer per principal. In the orc pass start with Nell Hake, Rue Moss, Mogra and the other town speakers below. Keep language and accent where the scene calls for them.\n2. Recast the officers, the two hunters and the road parties. Keep each officer across hiring, rescue and orders. Cut the shared prize and signal replies once per people.\n3. Recast innkeepers, card players and shopkeepers. Split shared counter files by the new reader before replacing audio.\n4. Record the village quest givers, then the remaining villagers and racers with the corresponding ambient cast. Give children only the young part. Use the household decisions below for seasonal visitors.')

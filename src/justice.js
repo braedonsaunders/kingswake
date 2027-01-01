@@ -1,3 +1,4 @@
+import '../shared/watchBooks.js'
 import {lawPart} from '../shared/orcLaw.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
