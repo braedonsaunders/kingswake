@@ -158,7 +158,7 @@ function carapace(b,r,stage){
   return [w*sin(a),r*Y+lift+.53*cos(a*4)*R**3,.81*w*cos(a)]
  }
  if(!stage){
-  b.round('oak',peat,0,-4.61,0,r*.52,4.36,r*.68,24)
+  b.round('oak',peat,0,-3.16,0,r*.52,2.91,r*.68,24)
   b.round('fire',0x97844b,0,-2.76,0,r*.65,1.71,r*.68,24,false)
   b.round('oak',root,0,-1.18,0,r*.72,1.29,r*.84,24)
   b.round('oak',willow,0,-.4,0,r*.82,.88,r*.82,24)
@@ -176,7 +176,7 @@ function carapace(b,r,stage){
     if(j<4)b.face('oak',col,C,D,mid)
     b.face('oak',col,D,A,mid,null,.86)
    }
-   const post=[r*.51*sin(a),-4.4,r*.51*cos(a)]
+   const post=[r*.51*sin(a),-3.12,r*.51*cos(a)]
    b.tube('oak',root,[post,[r*.67*sin(a),-1.65,r*.67*cos(a)],point(i,0),point(i,1)],.39,6)
    b.tube('oak',bone,[point(i,0),point(i+1,0)],.26,6)
    b.tube('oak',root,rows.map((_,j)=>point(i,j,.07)),t=>.19-.13*t,5)
@@ -193,19 +193,19 @@ function carapace(b,r,stage){
 function smokehouse(b,r,stage){
  creel(b,r,25,stage,true)
  for(const f of sides){
-  const h=f<0?18:13,x=f*9,z=f*2
-  const side=b.at(x,-3,z)
+  const h=f<0?15:10,x=f*9,z=f*2
+  const side=b.at(x,.18,z)
   creel(side,r*.39,h,stage,true)
   if(!stage){
    for(const s of sides){
-    b.beam('oak',root,[f*6,-4,s*3],[x,3,z+s*1.63],.59)
-    b.beam('oak',root,[f*5,-5,s*3],[x,-3,z+s*1.63],.48)
+    b.beam('oak',root,[f*5.6,.14,s*3],[x,5,z+s*1.63],.59)
+    b.beam('oak',root,[f*4,.17,s*3],[x,.18,z+s*1.63],.48)
    }
-   b.round('oak',peat,x,-3.28,z,r*.43,.69,r*.43,14)
+   b.round('oak',peat,x,-.11,z,r*.43,.69,r*.43,14)
    continue
   }
   if(stage===1){
-   const line=run(12,t=>[x*t,18+(h-23)*t-2.1*sin(t*PI),2.3+(z-2.3)*t])
+   const line=run(12,t=>[x*t,18+(h-20)*t-2.1*sin(t*PI),2.3+(z-2.3)*t])
    b.cord(line,.061,straw,5)
    for(const i of [4,5,6,7,8]){
     const [u,y,v]=line[i]
@@ -231,7 +231,7 @@ export function monument(b,p,l,stage){
  }else portal(m,l,d,stage)
  hump(m.at(0,h+.46,0),w+.54,d+.54,4.79,l.roof,p.seed,stage,{drop:2.11,vault:true})
  if(l.port.id==='veil')carapace(m.at(0,h+6.21,0),w*.85,stage)
- else if(l.port.id==='tarn')smokehouse(m.at(0,h+2.61,0),w*.43,stage)
+ else if(l.port.id==='tarn')smokehouse(m.at(0,h+3.36,0),w*.43,stage)
  else creel(m.at(0,h+1.21,0),w*.48,24,stage)
  if(stage)for(let i=0;i<4;i++){
   const side=m.at(0,0,0,i*PI/2).at(0,0,(i%2?w:d)/2)
