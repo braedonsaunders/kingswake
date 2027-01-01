@@ -3,7 +3,7 @@ import {garments,cells} from '../kinds.js'
 import {exposure} from '../seasonView.js'
 import {sunDir,day,wetness,radiance} from './lightField.js'
 import {mottle,detail} from './livingWeave.js'
-import {face,facePlace} from './livingFace.js'
+import {face,facePlace,lateral} from './livingFace.js'
 
 export function dye(v,other){
  const c=vec3(v.div(65536),v.div(256),v).mod(256).floor().div(255)
@@ -30,6 +30,22 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  If(pic,()=>{tex.assign(hi.select(sample(u.clothHi),sample(u.cloth)))})
  If(slot.lessThan(.5),()=>{
   rgb.assign(vat.rgb.mul(pic.select(tex.rgb,vec3(.4))));skin.assign(1)
+  If(part.x.greaterThan(1.5).and(part.x.lessThan(number('folded'))),()=>{
+   rgb.mulAssign(vec3(1.13,.71,.47))
+   const scale=mottle(p.mul(141)).sub(.5)
+   rgb.mulAssign(scale.mul(.72).add(.95))
+   s.rise.addAssign(scale.mul(.0015))
+  })
+  If(part.x.equal(number('folded')).or(part.x.equal(number('spread'))),()=>{
+   // Shaft, pale outer edge and angled barbs share the coordinates
+   // of a single feather, both on the arm and in the folded fan.
+   const d=uv.x.sub(.5).abs(),v=uv.y.sub(d.mul(.23))
+   const line=step(.036,.012,d),tip=step(.71,.92,v.add(mottle(p.mul(85)).mul(.12)))
+   const fibres=v.mul(270).sin().mul(.087).add(v.mul(423).cos().mul(.04))
+   rgb.mulAssign(vec3(.99,.74,.51).mul(fibres.add(.94,line.mul(.63),tip.mul(-.44),step(.45,.5,d).mul(.38))))
+   s.rise.addAssign(line.mul(.0007).add(fibres.mul(.00054)))
+   skin.assign(0);nap.assign(.61)
+  })
   if(fine)If(u.glove.w.greaterThan(.5).and(part.w.greaterThan(.5)),()=>{
    const g=mottle(p.mul(70)).mul(.6).add(mottle(p.mul(310)).mul(.4))
    rgb.assign(u.glove.rgb.mul(g.mul(.7).add(.62)));skin.assign(0)
@@ -60,6 +76,17 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const brass=slot.greaterThan(5.5)
    rgb.assign(brass.select(vec3(.52,.29,.095),vat.a.greaterThan(.5).select(vat.rgb,vec3(.093,.046,.021))))
    gloss.assign(brass.select(1.5,.84));steel.assign(brass.select(.72,0));nap.assign(0)
+  })
+  If(part.x.equal(number('robe')).and(slot.greaterThan(4.5)),()=>{
+   rgb.assign(vec3(.28,.182,.084).mul(l.mul(.87).add(.44)))
+  })
+  If(part.x.greaterThanEqual(number('reed')).and(slot.lessThan(4)),()=>{
+   const edge=step(.49,.41,uv.x.sub(.5).abs()),v=uv.y
+   const grain=mottle(p.mul(vec3(217,53,217))).sub(.5)
+   const band=step(.04,.015,v.sub(.81).abs())
+   const worn=mix(rgb,vec3(.25,.162,.064),band.mul(.45))
+   rgb.assign(worn.mul(edge.mul(.25).add(.69,grain.mul(.69),v.mul(.15))))
+   s.rise.addAssign(grain.mul(.001).add(band.mul(.0014)))
   })
   // Wide strips of fulled wool overlap on the calf.
   If(part.x.equal(number('trousers')).and(p.y.lessThan(-.345)),()=>{
@@ -93,7 +120,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.
-   if(u.eye)If(p.y.greaterThan(u.beardAt.y.sub(.19)).and(faceDirection.lessThan(0)),()=>{
+   if(u.eye)If(p.y.greaterThan(u.beardAt.y.sub(.19)).and(faceDirection.lessThan(0)).and(part.x.lessThan(number('reed'))),()=>{
     const lining=mix(vat.rgb,vec3(.17,.119,.08),.38)
     rgb.assign(mix(rgb,lining,.64))
     s.bounce.assign(lining.mul(.11))
@@ -282,25 +309,25 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
       s.bare.assign(max(s.bare,neck))
      }
      pores(s,u,data.p,head)
-     if(u.eye)If(u.beardAt.w.greaterThan(1.5),()=>{
+     if(u.eye)If(lateral(u.eye),()=>{
+      // Carry the speckled hide down the throat and onto the hands.
+      // The pattern crosses the neck weld in the same body coordinates.
+      const p=data.p,hide=step(.025,.078,u.beardAt.y.sub(p.y)).mul(s.close)
+      const fleck=mottle(p.mul(175)).sub(.5),patch=mottle(p.mul(51)).sub(.5)
+      const shade=fleck.mul(.97).add(patch.mul(.68),-.12)
+      s.rgb.mulAssign(hide.mul(shade).add(1))
+      s.rise.addAssign(fleck.mul(hide,.00135))
+      s.skin.assign(0);s.nap.assign(.16);s.gloss.assign(.31)
+     })
+     if(u.eye)If(u.beardAt.w.greaterThan(1.5).and(lateral(u.eye).not()),()=>{
       const p=data.p,x=p.x.abs(),below=u.beardAt.y.sub(p.y)
-      // A high linen front and a doubled stand collar. Follow the dip
-      // of the throat and keep the placket centred over the sternum.
-      const h=below.sub(.082).add(p.z.add(.08).mul(.075),x.mul(.26))
+      const h=below.sub(.105).add(p.z.add(.08).mul(.075),x.mul(.24))
       If(h.greaterThan(0).and(below.lessThan(.35)).and(x.lessThan(.2)),()=>{
-       const stand=step(.023,.021,h)
-       const band=step(.012,.01,x)
-       const edge=h.sub(.021).abs().min(x.sub(.011).abs())
-       const welt=step(.002,.0006,edge)
-       const button=step(.004,.0028,vec2(x,h.add(.014).mod(.038).sub(.019)).length())
-       const weave=mottle(p.mul(440))
-       const fold=p.x.mul(114).add(p.y.mul(7)).sin().mul(.06)
-       const linen=vec3(.43,.36,.26).mul(fold.add(.80,weave.mul(.15),stand.mul(.16),band.mul(.09)).sub(welt.mul(.19)))
-       const shaded=linen.mul(mix(.62,1,step(.021,.062,h))).mul(mix(.84,1,step(.18,.06,x)))
-       const close=step(6.5,3.5,positionView.length())
-       s.rgb.assign(mix(s.rgb,mix(shaded,vec3(.17,.094,.041),button),close))
-       s.skin.assign(close.oneMinus());s.nap.assign(close.mul(.5));s.gloss.assign(button.mul(.44,close))
-       s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)).mul(close))
+       const weave=mottle(p.mul(440)),close=step(6.5,3.5,positionView.length())
+       const linen=vec3(.35,.28,.18).mul(weave.mul(.2).add(.74),step(0,.04,h).mul(.4).add(.53))
+       s.rgb.assign(mix(s.rgb,linen,close))
+       s.skin.assign(close.oneMinus());s.nap.assign(close.mul(.5))
+       s.rise.assign(weave.mul(.00019).mul(close))
       })
      })
     })

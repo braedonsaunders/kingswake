@@ -54,7 +54,7 @@ export function addPlaces(places=[],opts={level:false}){
  }
  if(opts?.level){
   // Second pass after all places are indexed so cross-place distances resolve cleanly.
-  for(const j of added){
+  for(const j of added)if(!j.main){
    const eff=jobEffort(j)
    j._effort=eff
    const base=normalizeBundle(j.reward)
@@ -486,7 +486,8 @@ export function guideLine(entry,p,w){
  const spot=locateJob(entry,p,w?.time,w)
  const task=stepTask(entry,p,w)
  const dist=spot.here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
- const pay=bundleText(entry.reward)
+ // Nobody looks for the people they have lost for six rations.
+ const pay=entry.job.main?'':bundleText(entry.reward)
  const parts=[task,dist,pay?'For '+pay:''].filter(Boolean)
  return {title:entry.job.title,text:parts.join(' · '),target:spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null,person:!!spot.who,spot}
 }
