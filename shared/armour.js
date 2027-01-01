@@ -21,7 +21,7 @@ export const makes={
  sturgeon:{name:'River Sovereign',guard:54,shot:43,warm:37,weight:40,bonus:'The scales keep you warm while swimming.',source:'Find the other scales at the Sturgeon’s Gate outfitter.',port:'saint',price:43,issued:true},
  ranger:{name:'Night Ranger',guard:38,shot:26,warm:31,weight:22,bonus:'Crouch still in darkness to hide from distant camp lookouts.',source:'Win pieces from defeated outlaw camp chests or visit the Valnairia outfitter.',port:'pine',price:31,issued:true,coat:true},
  diver:{name:'Copper Bell',guard:60,shot:48,warm:45,weight:54,bonus:'Hold your breath twice as long underwater.',source:'Find the rest at the Lothalen outfitter.',port:'bell',price:44,issued:true},
- beacon:{name:'Lighthouse Keeper',guard:42,shot:33,warm:66,weight:33,bonus:'Rain and storm wind never chill you through the oilskin.',source:'Find the rest at the Stone Keel outfitter.',port:'lamp',price:35,issued:true,coat:true},
+ beacon:{name:'Lighthouse Keeper',guard:42,shot:33,warm:66,weight:33,bonus:'Rain and storm wind never chill you through the wool.',source:'Find the rest at the Stone Keel outfitter.',port:'lamp',price:35,issued:true,coat:true},
  parade:{name:'Crown Parade',guard:65,shot:52,warm:22,weight:52,bonus:'Nobody can shove you off balance.',source:'Commission the full suit at the Drowned Reach outfitter.',port:'white',price:52,issued:true},
  moose:{name:'Antlered Guard',guard:46,shot:32,warm:74,weight:41,bonus:'Animals let you come twice as close.',source:'Find the rest at the Sylhaven outfitter.',fur:true,port:'oak',price:33,issued:true},
  crease:{name:'Pond Keeper',guard:40,shot:54,warm:72,weight:32,bonus:'Blocks take a quarter less breath and cover more of your side.',source:'Find the full kit at the Hammer Point outfitter.',port:'cairn',price:34,issued:true,coat:true},
@@ -31,25 +31,25 @@ export const makes={
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
 const piece=(at,make,name,desc,cost,bench,need,show)=>({at,make,name,desc,cost,bench,need,show})
 export const armour={
- quiltCap:piece('head','quilt','Lined tuque','Red wool outside, and three layers of linen where it matters.',{cloth:1},'loom','fibre',{hat:'tuque',tint:0xa3382a}),
+ quiltCap:piece('head','quilt','Lined felt cap','Red wool outside, and three layers of linen where it matters.',{cloth:1},'loom','fibre',{hat:'felt',tint:0xa3382a}),
  quiltJack:piece('body','quilt','Quilted jack','Thirty layers of linen, stitched until they stand up by themselves.',{cloth:4},'loom','fibre',{wear:'jack',dye:0x9c8a66}),
  quiltMitts:piece('hands','quilt','Stitched gloves','A padded back, and the palm left thin enough to hold a rope.',{cloth:1},'loom','fibre',{glove:0x85754f}),
- quiltBoots:piece('feet','quilt','Felt boots','Two pairs of socks that grew up.',{cloth:2},'loom','fibre',{wear:'anklets',dye:0x7d6d4e}),
+ quiltBoots:piece('feet','quilt','Felt boots','Two pairs of socks that grew up.',{cloth:2},'loom','fibre',{wear:'boots',dye:0x7d6d4e}),
  hideCap:piece('head','hide','Leather hat','Boiled in wax, and shaped over the head of somebody very patient.',{leather:1},'tanner','hides',{hat:'felt',tint:0x5b3d26}),
- jerkin:piece('body','hide','Leather jerkin','Hard at the front, laced at the side. It creaks when you bow.',{leather:4,peg:1},'tanner','hides',{wear:'tunic',dye:0x6a4629}),
+ jerkin:piece('body','hide','Leather jerkin','Hard at the front, laced at the side. It creaks when you bow.',{leather:4,peg:1},'tanner','hides',{wear:'hide',dye:0x6a4629}),
  hideGloves:piece('hands','hide','Leather gauntlets','Cuffs to the elbow. Good for rope, brambles and bad dogs.',{leather:1},'tanner','hides',{glove:0x54371f}),
  hideBoots:piece('feet','hide','Riding boots','They keep the lake on the outside.',{leather:2},'tanner','hides',{wear:'riding',dye:null}),
  furHat:piece('head','fur','Fur hat','The ears come down. So does the noise of the wind.',{furs:1,leather:1},'tanner','hides',{hat:'fur'}),
  furCoat:piece('body','fur','Fur coat','Fur on the inside, where it does some good.',{furs:4,leather:2},'tanner','hides',{wear:'furcoat',dye:0x6b5138}),
  furMitts:piece('hands','fur','Fur mittens','You can still hold a sword in them. A teacup, no.',{furs:1,leather:1},'tanner','hides',{glove:0x6d5439}),
- furBoots:piece('feet','fur','Fur boots','Laced to the knee over a good deal of beaver.',{furs:2,leather:1},'tanner','hides',{wear:'furboots',dye:null}),
+ furBoots:piece('feet','fur','Fur boots','Bound at the ankle over a good deal of beaver.',{furs:2,leather:1},'tanner','hides',{wear:'furboots',dye:null}),
  helm:piece('head','mail','Kettle helm','A steel hat with a brim. It keeps off rain, arrows and conversation.',{bar:2,leather:1},'bench','arms',{hat:'kettle'}),
- coat:piece('body','mail','Riveted coat','Four thousand rings, each one closed by hand.',{bar:4,cloth:1},'bench','arms',{wear:'mail',dye:0x8b9197}),
+ coat:piece('body','mail','Mail hauberk','Four thousand rings, each one closed by hand.',{bar:4,cloth:1},'bench','arms',{wear:'mail',dye:0x8b9197}),
  plates:piece('hands','mail','Steel gauntlets','Eleven plates to a hand.',{bar:2,leather:1},'bench','arms',{glove:0x7f868c,steel:true}),
  greaves:piece('feet','mail','Steel-shod boots','Good leather with a plate over the shin and another over the toes.',{bar:2,leather:1},'bench','arms',{wear:'riding',dye:0x33363a,steel:true}),
  quiltLegs:piece('legs','quilt','Lined breeches','Wool between linen. Sew the set at a loom.',{cloth:2},'loom','fibre',{wear:'breeches',dye:0x97835f}),
  hideLegs:piece('legs','hide','Buckskin trousers','Double seams for a long ride. Cut the set at a tanner’s frame.',{leather:2},'tanner','hides',{wear:'trousers',dye:0x70462a}),
- furLegs:piece('legs','fur','Trapper’s trousers','The fur faces in. Make the set at a tanner’s frame.',{furs:2,leather:1},'tanner','hides',{wear:'workpants',dye:0x68523b}),
+ furLegs:piece('legs','fur','Trapper’s trousers','The fur faces in. Make the set at a tanner’s frame.',{furs:2,leather:1},'tanner','hides',{wear:'trousers',dye:0x68523b}),
  mailLegs:piece('legs','mail','Steel cuisses','Jointed thigh plates. Forge the set at a weapons bench.',{bar:2,leather:1},'bench','arms',{wear:'breeches',dye:0x44464a}),
  // A shield counts only when it is up. breath: how much of the usual breath a block takes.
  buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. You can use it from fighting rank 2.',breath:1,wide:.12,weight:0,free:true},
@@ -60,7 +60,7 @@ export const armour={
 function suit(make,names,cloth,legs,glove,boots){
  const m=makes[make]
  for(const [i,at] of Object.keys(part).entries()){
-  const [name,detail]=names[i],show=[{hat:'kettle'},{wear:'gansey',dye:cloth},{glove},{wear:'breeches',dye:legs},{wear:'riding',dye:boots}][i]
+  const [name,detail]=names[i],show=[{hat:'kettle'},{wear:'shirt',dye:cloth},{glove},{wear:'breeches',dye:legs},{wear:'riding',dye:boots}][i]
   const cost=at==='body'?{bar:5,leather:2,cloth:1}:{bar:2,leather:1}
   if(m.fur)cost.furs=at==='body'?3:1
   armour[make+at[0].toUpperCase()+at.slice(1)]=piece(at,make,name,detail+' '+m.source,cost,'bench','arms',{...show,shell:true})
@@ -81,8 +81,8 @@ suit('stove',[
  ['Ash boots','The ash pan slides out at the heel.']
 ],0x9d5726,0x474043,0x864123,0x4f3023)
 suit('storm',[
- ['Gale bicorne','Pinned with the last feather of a very fast bird.'],
- ['Blackwater greatcoat','Oilskin over blackened plate, with a sounding bell of silver.'],
+ ['Gale helm','A silver bird guards the brow.'],
+ ['Blackwater mantle','Fulled wool over blackened plate, with a sounding bell of silver.'],
  ['Helm gauntlets','Long cuffs turn spray away from the wrist.'],
  ['Squall breeches','Reinforced at the thigh for a wet rope.'],
  ['Boarding boots','A turned cuff and a broad heel to catch a rung.']
@@ -116,8 +116,8 @@ suit('diver',[
  ['Lead boots','Half an anchor apiece. Fine on the bottom; slow on stairs.']
 ],0x41463b,0x3b4036,0x423326,0x363a3e)
 suit('beacon',[
- ['Lantern sou’wester','Oiled brim with a brass brow lamp. Moth-proof it is not.'],
- ['Keeper’s oilskin','Brass-trimmed storm coat with steel bib and foghorn slung aft.'],
+ ['Lantern helm','A steel brim with a brass brow lamp. Moth-proof it is not.'],
+ ['Keeper’s cloak','Brass-trimmed storm coat with steel bib and foghorn slung aft.'],
  ['Watchman’s cuffs','Turned storm cuffs plated in riveted slate steel.'],
  ['Reef breeches','Reinforced storm cloth buckled at the knee.'],
  ['Headland boots','High waxed sea-boots with folded ochre tops.']
@@ -137,8 +137,8 @@ suit('moose',[
  ['Hoof boots','Bone-laced moose-hide greaves shod with cloven iron toes.']
 ],0x2b4330,0x263c2b,0x4a3423,0x3d2a1c)
 suit('crease',[
- ['Cage mask','Striped wool tuque over an iron-wire mask. Keeps out pucks and elbows.'],
- ['Crease sweater','Maroon and cream wool strapped under a quilted leather belly pad.'],
+ ['Cage mask','Steel cap over an iron-wire mask. Keeps out pucks and elbows.'],
+ ['Pond tunic','Maroon and cream wool strapped under a quilted leather belly pad.'],
  ['Blocker and trapper','A board on the left, a basket on the right. Still holds an oar.'],
  ['Padded breezers','Heavy quilted hip pads cut wide for dropping to one knee.'],
  ['Pond pads','Buckled stitched-leather shin rolls over steel-rimmed pond boots.']
@@ -174,7 +174,7 @@ export function wearing(p){
   const a=armour[k],m=makes[a.make],f=part[at];seen.add(a.make)
   o.guard+=m.guard*f*share(p,k);o.shot+=m.shot*f*share(p,k);o.warm+=m.warm*f;o.weight+=m.weight*f
  }
- if(p.lining&&p.look?.wear?.includes('jacket')&&!wornOf(p,'body'))o.warm+=24
+ if(p.lining&&p.look?.wear?.includes('cloak')&&!wornOf(p,'body'))o.warm+=24
  if(seen.size===1&&!seen.has(''))o.set=[...seen][0]
  o.weight+=armour[wornOf(p,'shield')].weight
  for(const k of ['guard','shot','warm','weight'])o[k]=Math.round(o[k]*10)/10

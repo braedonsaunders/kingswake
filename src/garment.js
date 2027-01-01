@@ -22,7 +22,7 @@ export function garment(k,sex='m',outfit,grade=1){
  if(a.at==='shield'){const o=fitting(k);group.add(o);group.ready=Promise.resolve(group);return group}
  // A hat is a thing by itself already. [half its width, the middle of it]
  if(a.at==='head'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,a.show.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
- const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:grade},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['blouse','skirt']:['shirt','trousers']},belt:[],goods:{}}
+ const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:grade},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}
  if(outfit){
   p.look.wear=[outfit.wear,'trousers']
   p.look.top=outfit.tint
@@ -57,7 +57,7 @@ export function armourSet(worn,shield,sex='m',grade=1){
  const group=new T.Group(),keys=Object.values(worn).filter(Boolean)
  group.name='Armour mannequin · '+(worn.body||keys[0]||'set')
  const gear=Object.fromEntries(keys.map(k=>[k,grade]))
- const p={id:1,name:'nobody',hp:100,tool:'hands',gear,worn:{...worn},look:{sex,face:sex==='w'?'w01':'m01',hairStyle:'bald',wear:sex==='w'?['blouse','skirt']:['shirt','trousers']},belt:[],goods:{}}
+ const p={id:1,name:'nobody',hp:100,tool:'hands',gear,worn:{...worn},look:{sex,face:sex==='w'?'w01':'m01',hairStyle:'bald',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}
  const keepParts=new Set(clad(p.look,p).wear.map(garmentNo))
  const who=dressed(p,true),body=who.group.children[0],cut=body.material.userData.cut
  who.studio=true
