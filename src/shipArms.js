@@ -10,7 +10,7 @@ const bronze=0x936036,edge=0xe4b061,tar=0x35251a
 let cast
 // The mouth stays at the old firing point. A fat powder chamber sits
 // well forward in a bed of squared oak, bound with iron and breeching.
-function bombard(){
+export function bombard(){
  if(cast)return cast
  const b=new Mason(),m='plain'
  lathe(b,m,bronze,0,0,0,[[0,-.41],[.08,-.41],[.1,-.36],[.09,-.27],[.18,-.24],[.241,-.14],[.233,.1],[.207,.32],[.186,.94],[.203,1.11],[.234,1.14],[.234,1.197],[.22,1.226],[.143,1.226]],16)
@@ -35,13 +35,13 @@ function bombard(){
  b.tube(m,bronze,[[-.34,.61,-.28],[.34,.61,-.28]],.072,10)
  for(const e of sides){
   const x=e*.224
-  b.box(m,tar,x,.012,0,.19,.09,1.26)
-  for(let i=0;i<2;i++)b.box(m,i?0x804728:0x65371e,x,.1+i*.119,0,.166,.115,1.225)
+  b.box(m,tar,x,.012,.09,.19,.09,1.08)
+  for(let i=0;i<2;i++)b.box(m,i?0x804728:0x65371e,x,.1+i*.119,.084,.166,.115,1.057)
   b.box(m,iron,x,.1,.614,.17,.234,.021)
   for(const y of [.15,.28])b.box(m,edge,x,y,.626,.03,.027,.014)
-  b.box(m,0x99562f,x,.34,-.159,.163,.21,.898)
+  b.box(m,0x99562f,x,.34,-.08,.163,.21,.74)
   b.beam(m,0x744022,[x,.45,.226],[x,.25,.55],.15,.132)
-  for(const z of [-.49,.045,.507]){
+  for(const z of [-.397,.045,.507]){
    const h=z>.4?.34:.56
    b.box(m,iron,x,.065,z,.182,h-.065,.077)
    for(const y of [.177,h-.07])b.box(m,edge,x+e*.093,y,z,.019,.027,.027)
@@ -49,7 +49,7 @@ function bombard(){
   b.tube(m,iron,Array.from({length:9},(_,i)=>[x,.54+.16*sin(i*pi/8),-.28+.108*cos(i*pi/8)]),.024,6)
   for(let i=0;i<4;i++)b.tube(m,i%2?0xba8952:0xd3a978,[[x-.092,.082,.246+i*.041],[x-.092,.343,.246+i*.041],[x+.092,.343,.246+i*.041],[x+.092,.082,.246+i*.041]],.021,6)
  }
- for(const z of [-.44,.45])b.box(m,0x744125,0,.115,z,.659,.13,.156)
+ for(const z of [-.362,.45])b.box(m,0x744125,0,.115,z,.659,.13,.156)
  b.box(m,0x563420,0,.256,.08,.28,.146,.8)
  b.beam(m,0x9a6237,[0,.338,.49],[0,.411,.057],.18,.14)
  cast=batch.geometry();cast.computeBoundingBox();cast.computeBoundingSphere();cast.userData.shared=true

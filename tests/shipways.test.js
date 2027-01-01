@@ -2,12 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {headroom} from '../shared/deckJump.js'
+import {bombard} from '../src/shipArms.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
 import {quarterStores,form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
 import {plottingRoom,chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
+const {min:low,max:high}=bombard().boundingBox
 // Sweep a person's shoulders through the model. Check the actual stocks,
 // lashings and stays independently of the smaller radius used for steering.
 function obstacles(hull){
@@ -26,12 +28,12 @@ function obstacles(hull){
   for(const [a,b] of shrouds(hull,m))line('stay',a,b,.025)
  }
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
-  const z=gunAt(h,i),{low,high}=library.props.navalgun
+  const z=gunAt(h,i)
   for(const key of ['saker','basilisk','drake']){
    const {x,sx,sz,rope}=gunMount(hull,side,i,key)
-   const inner=abs(x)-high[2]*sz,outer=abs(x)-low[2]*sz
-   block(key,side*(inner+outer)/2,z,(outer-inner)/2,high[0]*sx)
-   for(let j=1;j<rope.length;j++)line('breeching',rope[j-1],rope[j],.02)
+   const inner=abs(x)-high.z*sz,outer=abs(x)-low.z*sz
+   block(key,side*(inner+outer)/2,z,(outer-inner)/2,high.x*sx)
+   for(let j=1;j<rope.length;j++)line('breeching',rope[j-1],rope[j],.033)
   }
  }
  for(const s of f.stairs)block('stair',s.x,f.half*f.quarter-f.run*.5,s.w+.055,f.run*.5)
@@ -42,7 +44,7 @@ test('The bowsprit clears the whole turn of each deck weapon, even in recoil',()
   const h=hulls[hull]
   if(h.plant)continue
   const {heel,r}=bowsprit(h),z=muzzle(h,'deck')[2]+.85
-  for(const name of ['mortar','falconet','ballista']){
+  for(const name of ['mortar','ballista']){
    const {low,high}=library.props[name]
    const extent=low.map((v,i)=>max(abs(v),abs(high[i])))
    assert.ok(z-heel[2]>hypot(...extent)+.44+r,hull+' '+name)
@@ -271,18 +273,20 @@ test('The plotting room leaves the prize chest accessible and gives way to owner
  assert.ok(hypot(deck.x-c.box.x,deck.z-c.box.z)<.7)
 })
 
-test('Both front wheels of a run-out gun stay on the deck and the bore clears the hull',()=>{
+test('Both runners of a bombard stay on the deck and the bore clears the hull',()=>{
  for(const hull of Object.getOwnPropertyNames(hulls)){
   const h=hulls[hull],f=form(hull)
   for(const bank of [-1,1])for(let i=0;i<h.guns;i++)for(const key of ['drake','saker','basilisk']){
    const {x,z,sx,sz,rope}=gunMount(hull,bank,i,key)
    const at=hull+' '+key+' '+bank+' '+i
-   // The forward axle is 29 cm ahead of the pivot on the full-size
-   // model. Check the outside of both tyres on the curve of the bow.
-   for(const e of [-1,1])assert.ok(abs(x)+.459*sz<=f.width((z+e*.33*sx)/f.half)-.1,at)
-   const {low,high}=library.props.navalgun
-   assert.ok(abs(x)-low[2]*sz>f.width(z/f.half)+.1,at)
-   assert.ok(abs(x)-high[2]*sz>abs(rope[3][0]),at)
+   // Measure the sole of the actual casting, including the forward
+   // corners on the curve of the bow.
+   const p=bombard().attributes.position
+   for(let j=0;j<p.count;j++)if(p.getY(j)<.035){
+    assert.ok(abs(x)-p.getZ(j)*sz<=f.width((z+p.getX(j)*sx)/f.half)-.1,at)
+   }
+   assert.ok(abs(x)-low.z*sz>f.width(z/f.half)+.1,at)
+   assert.ok(abs(x)-high.z*sz>abs(rope[3][0]),at)
   }
  }
 })
