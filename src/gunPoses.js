@@ -66,14 +66,15 @@ const spur=R('fist',[.014,.07,-.026],[-.7,-.6,-.2],[-.65,.35,-.7]),wing=R('fist'
 // magazine clocks, including a partly loaded gun, in the firing rules.
 function prime(k,duration){
  const g=poses[k],[,y,z]=P(k).muzzle
- const charge=L('pinch',[-.016,y+.023,z-.041],[.78,-.24,.27],[.1,.62,-.76])
+ const charge=L('pinch',[-.028,y+.036,z-.075],[.78,-.24,.27],[.1,.62,-.76])
  const seat=L('fist',[-.016,y,z-.012],[1,0,.1],[0,.63,-.76])
+ const prime=pose([-.32,-1.02,-5.3],[.27,.42,.79])
  const lock=L('pinch',[.019,y+.047,k==='pistol'?-.041:-.076],[.46,-.81,.2],[.18,-.42,-.83])
  return {
-  stage:[[0,0],[.41,g.work],[1.09,g.work],[1.42,0]],
+  stage:[[0,0],[.41,g.work],[1.09,g.work],[1.41,prime],[1.64,prime],[duration,0]],
   right:[[0,g.rest],[duration,g.rest]],
   left:[[0,g.left],[.27,satchel],[.41,satchel],[.7,charge],[.88,charge],[1,seat],[1.14,seat],[1.48,lock],[1.64,lock],[duration,g.left]],
-  held:{charge:['left',.35,.91,charge,null,[0,y,z-.034]]},
+  held:{charge:['left',.35,.91,charge,null,[0,y,z-.056]]},
   say:[[.33,'gun-paper'],[.72,'gun-pour'],[1.05,'gun-ram'],[1.57,'gun-cock']],
   move(t,o){o.cock.turn=-.62*(1-soft(t,1.45,1.61));o.frizzen.turn=-.95*(1-soft(t,1.25,1.42))}
  }

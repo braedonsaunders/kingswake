@@ -105,18 +105,23 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
    assert.ok(near.parts.cock&&near.parts.frizzen&&near.parts.charge)
    assert.ok(!near.parts.cylinder&&!near.parts.barrels)
    assert.equal(near.parts.cock.children[0].geometry,firearm('musket').parts.cock.children[0].geometry)
-   const original=near.parts.body.children[0].material
-   for(const model of [near,far])for(const t of [1,6,8,10,13,15]){
-    model.group.fitTier(t)
-    const wood=model.parts.body.children[0].material
-    assert.equal(wood.map,original.map)
-    assert.equal(wood.kw,original.kw)
-    assert.equal(wood===original,t===8)
-    const added=model.group.children.find(m=>m.isMesh)
-    for(const attr of Object.values(added.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
-    assert.equal(added.material.kw.key,'armour')
-    assert.ok(added.geometry.index.count/3<(model===near?4500:2400))
-   }
+  }
+  const original=near.parts.body.children[0].material
+  for(const model of [near,far])for(const t of [1,6,8,10,13,15]){
+   model.group.fitTier(t)
+   const wood=model.parts.body.children[0].material
+   assert.deepEqual(wood.defines,original.defines)
+   assert.equal(wood.map,original.map)
+   assert.equal(wood.normalMap,original.normalMap)
+   assert.equal(wood.metalnessMap,original.metalnessMap)
+   assert.equal(wood.kw,original.kw)
+   assert.equal(wood===original,t===8)
+   assert.ok(wood.userData.timber.isColor)
+   if(!converted&&k!=='musket')continue
+   const added=model.group.children.find(m=>m.isMesh)
+   for(const attr of Object.values(added.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
+   assert.equal(added.material.kw.key,'armour')
+   assert.ok(added.geometry.index.count/3<(model===near?4500:2400))
   }
   assert.ok(a>3000&&a<=25000,k+' '+a);assert.ok(b<4600,k+' '+b)
   assert.ok(existsSync('public/art/gear/'+k+'.webp'),k)

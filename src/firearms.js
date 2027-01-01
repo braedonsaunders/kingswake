@@ -47,6 +47,8 @@ function stock(r,tier){
   const m=r.material.clone(),base=new T.Color(tiers[8].wood.colour)
   const dye=new T.Color(tiers[tier].wood.colour)
   for(const c of ['r','g','b'])dye[c]=(dye[c]/base[c])**.72
+  // MeshStandardMaterial.copy resets custom texture packing flags.
+  m.defines={...r.material.defines}
   m.kw=r.material.kw
   m.userData.timber=dye
   stains.set(tier,m)
@@ -145,12 +147,10 @@ export function firearm(k,{far=false,tier=8}={}){
   pin.scale.multiplyScalar(scale)
  }
  for(const name in far?r.far:r.near)hang(r,parts,name)
- if(flintlock(k)){
-  const trim=furniture(group,k,far,tier)
-  const body=pieces.body.children[0]
-  body.material=stock(r,tier)
-  group.fitTier=t=>{trim(t);body.material=stock(r,t)}
- }
+ const trim=flintlock(k)?furniture(group,k,far,tier):null
+ const body=pieces.body.children[0]
+ body.material=stock(r,tier)
+ group.fitTier=t=>{trim?.(t);body.material=stock(r,t)}
  if(converted(k)){
   const lock=rack('musket',true,defer?PRI.TOWN:PRI.URGENT,defer),small=k==='pistol'
   const scale=small?.67:1

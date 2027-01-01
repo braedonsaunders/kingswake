@@ -11,6 +11,8 @@ export const flintlock=k=>k==='musket'||k==='scatter'||k==='pistol'
 function cut(k,t,far){
  const small=k==='pistol',bell=k==='scatter',dwarf=t===13,orc=t===10
  const {face,rim,hollow}=finishOf(t),stock=tiers[t].wood,wood=finish(stock.colour,.03,stock.roughness)
+ wood.c.multiplyScalar(.68)
+ wood.grain='z'
  const dark=finish(orc?0x6d3023:0x39241b,.02,.72),brass=orc?rim:bronze
  const {muzzle,front,rear}=cast[k].points,y=100*muzzle[1],end=100*muzzle[2],r=small?.94:1.44
  const breech=small?-3:-4,pan=small?-8.9:-13.6,pin=small?-3.9:-6.9,w=small?1.68:2.23
@@ -48,10 +50,16 @@ function cut(k,t,far){
   const [z,h,d,l]=rows[i]
   return [(d+extra)*sin(a),h+(l+extra)*cos(a),z]
  }
+ // The breech plug and tang cover the old hammer slot. Close the end
+ // grain against the wrist so the first-person view sees no hollow stock.
+ b.grid(wood,n,2,(u,i)=>i?section(0,2*PI*u):[0,y-1.86,rows[0][0]])
+ b.ball(face,0,y-.46,breech+.34,r*1.08,r*1.22,1.24,far?6:10)
+ b.wire(face,[[0,y-.25,breech,.91],[0,y-.83,breech+1.7,.72],[0,y-2.11,breech+3.06,.42]],1,7)
+ if(!far)b.ball(brass,0,y-.18,breech+1.7,.26,.12,.26,6)
  b.grid(wood,n,rows.length,(u,i)=>[...section(i,2*PI*u),.74+.17*cos(u*132+i*.43)+.1*sin(u*31-i*.8)])
  b.grid(brass,n,3,(u,j)=>section(rows.length-3+j,2*PI*u,.11))
- if(!far)for(const s of sides)for(let j=0;j<7;j++){
-  b.wire(j===3?brass:dark,rows.slice(1,-1).map((_,i)=>section(i+1,s*(.92+j*.21+.068*sin(i+j)),.014)),j===3?.084:.039,4)
+ if(!far)for(const s of sides)for(let j=0;j<5;j++){
+  b.wire(j===3?brass:dark,rows.slice(1,-1).map((_,i)=>section(i+1,s*(1.1+j*.21+.068*sin(i+j)),.014)),j===3?.072:.027,4)
  }
  // One open bore. Drop the bell below the bore axis to keep the bead clear.
  const lip=bell?4.86:r*1.06,drop=lip-r
