@@ -264,7 +264,7 @@ function decodePropVerts(view,byteBase,vStart,vCount,outBase,name,position,norma
    normals[v*4+k]=view.getInt8(o+8+k)
   }
   if(saw)position[v*3+1]=cutDown(saw,position[v*3+1])
-  if(hat)trimHat(position,v*3,hat)
+  if(hat)trimHat(position,v*3,hat,normals)
   trait[v*4]=view.getUint16(o+6,true)
   trait[v*4+1]=view.getInt8(o+11)*2
   trait[v*4+2]=view.getUint16(o+16,true)>>8
@@ -417,7 +417,7 @@ export function loadProps(renderer){
       normals[v*4+k]=view.getInt8(o+8+k)
      }
      if(saw)position[v*3+1]=cutDown(saw,position[v*3+1])
-     if(hat)trimHat(position,v*3,hat)
+     if(hat)trimHat(position,v*3,hat,normals)
      trait[v*4]=view.getUint16(o+6,true)
      trait[v*4+1]=view.getInt8(o+11)*2
      trait[v*4+2]=view.getUint16(o+16,true)>>8
