@@ -91,11 +91,17 @@ export function fairways(start,path,beam,clear){
   for(const {o,a,b} of cuts.sort((p,q)=>p.t-q.t)){
    const {x,z,a:yaw}=o.channel
    const mark=d=>({x:x+cos(yaw)*d,z:z-sin(yaw)*d})
-   const approach=mark(max(-45,min(45,a.across*.66)))
-   // The nearest grid mark can lie alongside a pier. Do not turn
-   // towards that mark before the stern has left the opening. Carry
-   // the course straight across to the next clear leg instead.
+   let approach=mark(max(-45,min(45,a.across*.66)))
+   // A grid mark can lie alongside a pier on either bank. Finish
+   // turning before the bow enters and wait for the stern to clear.
    let exit=mark(max(-45,min(45,b.across*.66)))
+   if(cuts.length===1&&abs(a.across)<35&&route.length){
+    const prev=route.at(-2)||start,into=relative(o,prev).across
+    const before=mark(max(-45,min(45,into*.66)))
+    if(into*a.across>0&&abs(into)>35&&clear(prev,before)&&clear(before,exit)){
+     approach=before;route.pop()
+    }
+   }
    if(cuts.length===1&&abs(b.across)<35&&i+1<path.length){
     const next=path[i+1],out=relative(o,next).across
     const beyond=mark(max(-45,min(45,out*.66)))
@@ -103,7 +109,7 @@ export function fairways(start,path,beam,clear){
      exit=beyond;to=next;i++
     }
    }
-   if(!clear(route.at(-1)||from,approach)||!clear(approach,exit)||!clear(exit,to))return []
+   if(!clear(route.at(-1)||start,approach)||!clear(approach,exit)||!clear(exit,to))return []
    route.push(approach,exit)
   }
   route.push(to)
