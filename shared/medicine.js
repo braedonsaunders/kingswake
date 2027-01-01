@@ -27,7 +27,7 @@ export const isMedicine=k=>Object.hasOwn(medicines,k)
 // What each guard is called on the screen while it lasts, and whose picture it wears.
 export const guardNames=Object.fromEntries(Object.entries(medicines).filter(([,m])=>m.guard).map(([k,m])=>[m.guard[0],[{energy:'Energised',drowsy:'Drowsy',pain:'Less pain',wet:'Greased',poison:'No poison',cold:'Warmed',night:'Night sight',bleeding:'Sealed'}[m.guard[0]],k]]))
 export const guarded=(p,k)=>p?.guards?.[k]>0
-export const walkingFactor=p=>guarded(p,'drowsy')?.58:1
+export const walkingFactor=p=>(guarded(p,'drowsy')?.58:1)*(1-.16*Math.max(0,((p.chill||0)-38)/62))
 export const supplies={},recipes={}
 for(const [k,{name,desc,cost,batch,station,tech}] of Object.entries(medicines)){
  supplies[k]={name,desc,cost,batch,skill:'Medicine',icon:'hp',...(station&&{station:{pot:'Make it at a copper range.',still:'Make it at an apothecary still.',table:'Make it at a crafting table.'}[station]})}
