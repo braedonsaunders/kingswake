@@ -1,6 +1,7 @@
 import {Fn,If,vec3,vec4,ivec2,float,int,mix,smoothstep,max,attribute,positionWorld,positionGeometry,
- varying,reference,uv,textureLoad} from 'three/tsl'
+ varying,uniform,reference,uv,textureLoad} from 'three/tsl'
 import {lampBurns,lamplit} from '../lamplit.js'
+import {frost} from './lightPlain.js'
 
 const hideAt=Fn(([point])=>{
  const p=point.mul(vec3(.1031,.103,.0973)).fract()
@@ -19,7 +20,12 @@ export function goods({colour,normal,colourHi,normalHi,hiMask},{flame,vat,stain,
  const trait=attribute('goodsTrait','vec4'),sheet=int(trait.x.add(.5))
  const light=varying(Fn(({object})=>{
   const lit=trait.z.div(255).toVar()
-  if(object.isBatchedMesh)If(trait.w.greaterThan(0).and(lit.greaterThan(0)),()=>{lit.mulAssign(lampBurns(positionWorld))})
+  // A lantern in the hand is nobody's round. It asks all the same, so
+  // that one thing and a hundred have the same surface.
+  If(trait.w.greaterThan(0).and(lit.greaterThan(0)),()=>{
+   const wick=lampBurns(positionWorld)
+   lit.mulAssign(object.isBatchedMesh?wick:wick.mul(0).add(1))
+  })
   return lit
  })())
  const status=textureLoad(hiMask,ivec2(sheet,0)).r,full=status.greaterThan(.75),ready=status.greaterThan(.25)
@@ -30,14 +36,16 @@ export function goods({colour,normal,colourHi,normalHi,hiMask},{flame,vat,stain,
  const grain=hide(skin.mul(9)).add(hide(skin.mul(23))).mul(.5)
  const s=p.x.add(p.z),h=p.y
  const smear=stain&&smoothstep(.27,.63,h.add(s.mul(430).add(h.mul(21)).sin().mul(.11),s.mul(780).sub(h.mul(51)).sin().mul(.05))).mul(reference('value','float',stain))
+ // Snow settles on a hat.
+ const settles=uniform(0).onObjectUpdate(({material},self)=>{self.value=material.userData.hat?1:0})
  const fire=flame?light.mul(reference('value','float',flame)):light
  return {
   key:gloves?'buckskin':vat?'sleeve':stain?'blade':flame?'carried':'goods',
   glow:()=>fire.mul(vec3(2.6,1.25,.42),sample.rgb.add(.25),reference('value','float',lamplit)),
   metal:()=>gloves?float(0):trait.y.div(255).min(.55),
   rough:()=>gloves?grain.mul(-.14).add(.82):(stain?mix(sample.a,.23,smear):sample.a).clamp(.09,1),
-  colour:({colour})=>{
-   const c=colour.mul(sample.rgb)
+  colour:({colour,normal:up})=>{
+   const c=mix(colour.mul(sample.rgb),vec3(.74,.8,.88),smoothstep(.5,.93,up.y).mul(frost.z,.84,settles))
    if(stain)return mix(c,vec3(.135,.006,.003),smear)
    if(vat){
     const dye=reference('value','vec4',vat),l=sample.rgb.dot(vec3(.24,.68,.08))

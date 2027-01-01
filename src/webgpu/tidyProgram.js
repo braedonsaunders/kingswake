@@ -23,26 +23,6 @@ function readOrder(text){
  for(const [w] of text.matchAll(word))if(!first.has(w))first.set(w,n++)
  return first
 }
-// Textures are bound in the order they were met, too.
-function sortBound(builder,at){
- const all=builder.uniforms.fragment,bound=builder.bindings.fragment
- for(const group of builder.bindGroups||[]){
-  const had=bound[group.name]
-  if(!had||group.bindings[0].groupNode.shared)continue
-  const places=[],mine=[]
-  all.forEach((u,i)=>{if(u.groupNode.name===group.name){places.push(i);mine.push(u)}})
-  mine.sort((a,b)=>at(a)-at(b)).forEach((u,i)=>{all[places[i]]=u})
-  const now=new Set()
-  for(const u of mine){
-   const own=had.filter(b=>b.name===u.name||b.name===u.name+'_sampler'||b.nodeUniform===u.node)
-   for(const b of own.length?own:had.filter(b=>b.isNodeUniformsGroup))now.add(b)
-  }
-  for(const b of had)now.add(b)
-  bound[group.name]=[...now]
-  for(const b of group.bindings)now.add(b)
-  group.bindings=[...now]
- }
-}
 function dropUnread(text,first,groups){
  for(const name of groups)text=text.replace(new RegExp('(struct '+name+'Struct \\{\\n)([^}]*?)(\\n\\};)'),(_,a,list,b)=>{
   const lines=list.split(',\n')
@@ -50,6 +30,88 @@ function dropUnread(text,first,groups){
   return a+lines.join(',\n')+b
  })
  return text
+}
+// A driver finishes a picture half together with the vertex half before it. A
+// value written there as a plain number, or handed over twice, is built into it,
+// so a hull without any snow would have the whole surface prepared once more.
+// Nought that only the card can know keeps the two apart; it costs a shift.
+const figure=/^(?:[-+(),.\s\d]|vec[234](?:<f32>)?|f32|\d\.?\d*e[-+]?\d+|\.[xyzwrgba]{1,4}\b)+$/
+export function steady(text){
+ const given=new Set();let used=false
+ text=text.replace(/^(\s*varyings\.(\w+) = )(.+);$/gm,(whole,set,name,value)=>{
+  if(name==='builtinClipSpace')return whole
+  const plain=figure.test(value)||given.has(value)
+  given.add(value)
+  if(!plain)return whole
+  used=true
+  return set+'( '+value+' ) + nought;'
+ })
+ if(!used)return text
+ let index=text.match(/@builtin\( vertex_index \) (\w+)/)?.[1]
+ if(!index){index='vertexIndex';text=text.replace(/fn main\(\s*/,'fn main( @builtin( vertex_index ) vertexIndex : u32,\n\t')}
+ const at=text.indexOf('{',text.indexOf('-> VaryingsStruct',text.indexOf('fn main(')))+1
+ return text.slice(0,at)+'\n\tlet nought = f32( '+index+' >> 31u );\n'+text.slice(at)
+}
+// The same goes for what the two halves read: one list for everything drawn with
+// one program. A surface standing alone leaves room for what a batch of them
+// would read. S a buffer, s a sampler, T a texture, I one of whole numbers.
+export const spareRoom=(tail,goods)=>tail===''?goods?'ITTT':'SSSS':tail==='sT'?'SSSSS':''
+const large=20000
+const kindOf=b=>b.isStorageBuffer?'S':b.isSampledTexture?'T':b.isSampler?'s':'U'
+function texturesFirst(builder){
+ const all=builder.uniforms.vertex,isTexture=u=>/texture/i.test(u.type)
+ for(const group of builder.getBindings()){
+  if(group.bindings[0].groupNode.shared)continue
+  const seen=group.bindings.filter(b=>b.visibility&2),rest=group.bindings.filter(b=>!(b.visibility&2))
+  const look=rest.filter(b=>b.isSampler||b.isSampledTexture)
+  // Three numbers them as listed. Its block of single values keeps its place.
+  if(!look.length||look.length===rest.length||!seen.every((b,i)=>group.bindings[i]===b)||rest.some(b=>kindOf(b)==='U'))continue
+  const places=[],mine=[]
+  all.forEach((u,i)=>{if(u.groupNode.name===group.name){places.push(i);mine.push(u)}})
+  ;[...mine.filter(isTexture),...mine.filter(u=>!isTexture(u))].forEach((u,i)=>{all[places[i]]=u})
+  group.bindings=[...seen,...look,...rest.filter(b=>!look.includes(b))]
+ }
+}
+function makeRoom(builder,goods){
+ for(const group of builder.getBindings()){
+  if(group.bindings[0].groupNode.shared)continue
+  const tail=group.bindings.filter(b=>!(b.visibility&2)).map(kindOf).join('')
+  group.bindings[0].room=spareRoom(tail,goods)
+ }
+}
+// Something has to lie in the empty places.
+function furnish(backend){
+ const utils=backend.bindingUtils,{device}=backend
+ if(!utils?._createLayoutEntries||!device)return
+ const rooms=new WeakMap(),layoutEntries=utils._createLayoutEntries,bindingsLayout=utils.createBindingsLayout
+ let blank
+ const blanks=()=>{
+  if(blank)return blank
+  const view=format=>device.createTexture({label:'spare room',size:[1,1],format,usage:4}).createView()
+  return blank={S:{buffer:device.createBuffer({label:'spare room',size:256,usage:128})},I:view('r32uint'),T:view('rgba32float')}
+ }
+ const sampleType=device.features?.has('float32-filterable')?'float':'unfilterable-float'
+ const shape={S:{buffer:{type:'read-only-storage'}},I:{texture:{sampleType:'uint'}},T:{texture:{sampleType}}}
+ utils._createLayoutEntries=function(group){
+  const entries=layoutEntries.call(this,group)
+  for(const k of group.bindings[0]?.room||'')entries.push({binding:entries.length,visibility:1,...shape[k]})
+  return entries
+ }
+ utils.createBindingsLayout=function(group){
+  const layout=bindingsLayout.call(this,group),room=group.bindings[0]?.room
+  if(room){
+   const things=rooms.get(layout)||new Map();rooms.set(layout,things)
+   ;[...room].forEach((k,i)=>things.set(group.bindings.length+i,blanks()[k]))
+  }
+  return layout
+ }
+ const bind=device.createBindGroup.bind(device)
+ device.createBindGroup=what=>{
+  const room=rooms.get(what.layout)
+  // A batch has the same list, with its own things in all the places.
+  const more=room?[...room].filter(([i])=>i>=what.entries.length):[]
+  return bind(more.length?{...what,entries:[...what.entries,...more.map(([binding,resource])=>({binding,resource}))]}:what)
+ }
 }
 function buildCode(){
  if(!this.material)return this.untidied()
@@ -62,16 +124,21 @@ function buildCode(){
  // The frame's own block is one buffer for many programs, in an order three
  // has settled already. Only the block of a single object may be rearranged.
  for(const g of Object.values(this.uniformGroups))if(!g.groupNode.shared)sort(g.uniforms)
- sortBound(this,at)
+ texturesFirst(this)
  this.untidied()
  // What only the vertex half still needs stays there as a plain variable.
  if(idle.length)this.vertexShader=this.vertexShader.replace(/\bvaryings\.(\w+)\b/g,(whole,name)=>idle.includes(name)?name:whole)
+ if(this.fragmentShader.length>large){
+  this.vertexShader=steady(this.vertexShader)
+  makeRoom(this,/\bgoodsTrait\b/.test(this.vertexShader))
+ }
  this.fragmentShader=renumber(dropUnread(this.fragmentShader,first,Object.keys(this.uniformGroups)))
 }
 export function tidyPrograms(backend){
  const make=backend.createNodeBuilder
  if(!make||backend.tidied)return
  backend.tidied=true
+ furnish(backend)
  backend.createNodeBuilder=function(...args){
   const b=make.apply(this,args)
   b.untidied=b.buildCode;b.buildCode=buildCode

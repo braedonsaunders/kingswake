@@ -2,6 +2,7 @@ import {weatherAt} from '../shared/skies.js'
 import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {rubbed,scars,sail} from './webgpu/placesShips.js'
+import {plainly,vouched} from './webgpu/lightPlain.js'
 import * as T from 'three'
 import {snowOn} from './seasonView.js'
 import {carry} from './optics.js'
@@ -57,6 +58,7 @@ function scarred(material,hurt,holed,shots){
  m.kw={...material.kw,...damage}
  // A ball tears through the paint to bare wood.
  m.kw.colour=q=>damage.colour({...q,colour:material.kw.colour(q)})
+ if(vouched(material.kw))plainly(m.kw,{hurt,shots:holed?shots:null},m.kw.colour)
  return m
 }
 

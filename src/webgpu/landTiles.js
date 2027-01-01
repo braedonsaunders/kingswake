@@ -2,11 +2,12 @@ import {paving} from './paving.js'
 import {depth} from './landSnow.js'
 import {exposure} from '../seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,uniform,attribute,positionPrevious,storage,uint,uintBitsToFloat,unpackSnorm2x16,unpackUnorm4x8,varyingProperty,vec3} from 'three/tsl'
+import {Fn,uniform,attribute,positionPrevious,storage,uint,uintBitsToFloat,unpackSnorm2x16,unpackUnorm4x8,vec2,vec3} from 'three/tsl'
 import {period} from '../earth.js'
 import {sceneStage} from './stage.js'
 import {pool} from './stageStore.js'
-import {shoreMaterial} from './landGround.js'
+import {shoreMaterial,groundThreads} from './landGround.js'
+import {mineRock} from './mineRock.js'
 
 // Every uncut tile has the same lattice, including the skirt. Only the
 // height, uphill direction and two sets of soil weights differ at a point.
@@ -38,13 +39,11 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  const r=1/Math.sqrt(3)
  g.boundingBox=new T.Box3(new T.Vector3(-r,-r,-r),new T.Vector3(r,r,r))
  const frost=uniform(exposure().value)
- const grid=varyingProperty('vec3'),bankNormal=varyingProperty('vec3')
- const landA=varyingProperty('vec4'),landB=varyingProperty('vec4')
- const mat=shoreMaterial(pit,roads,sky,{grid,bankNormal,landA,landB})
+ const threads=groundThreads(),{grid,bankNormal,landA,landB,strata}=threads
+ const mat=mineRock(shoreMaterial(pit,roads,sky,threads),null,undefined,false)
  mat.name='Canadian Shield'
  // Let the plants cover the expensive blends of soil and rock first.
  mat.kw.order=13
- mat.kw.groundB=landB
  mat.kw.place=({position,normal,stem,matrix})=>Fn(builder=>{
   const row=field.element(uint(stem.x.add(attribute('sampleIndex','float')))).toVar()
   const h=uintBitsToFloat(row.x),xz=position.xz.mul(stem.y),centre=matrix.element(3)
@@ -54,6 +53,7 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
   if(builder.material.colorWrite){
    normal.assign(vec3(way.x,up,way.y))
    bankNormal.assign(normal)
+   strata.assign(vec2(0,1))
    landA.assign(unpackUnorm4x8(row.z))
    landB.assign(unpackUnorm4x8(row.w))
    const q=xz.add(stem.y.mul(.5),stem.zw)

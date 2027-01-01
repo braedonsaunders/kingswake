@@ -15,8 +15,8 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
  If(dusk.greaterThan(.003),()=>{
   const at=positionWorld,q=lampAt(at.xz).toVar()
   const glow=float(0).toVar(),shine=float(0).toVar()
-  const fill=sky.oneMinus().mul(.38).add(figure?.26:.1)
-  const keen=mix(160,5,roughness.sqrt()).mul(figure?.45:1),bright=mix(5,.28,roughness.sqrt())
+  const fill=sky.oneMinus().mul(.38).add(figure?.26:.1).toVar(),soft=roughness.sqrt().toVar()
+  const keen=mix(160,5,soft).mul(figure?.45:1).toVar(),bright=mix(5,.28,soft).toVar()
   function add(E,L,f,spec){
    glow.addAssign(E.mul(mix(f,1,N.dot(L).mul(.86).add(.14).clamp())))
    if(R)shine.addAssign(E.mul(bright,spec,R.dot(L).clamp().pow(keen)))
@@ -56,7 +56,7 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
 
 function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
  const {irradiance,radiance,reflectedLight}=ctx,sky=room.x,pane=room.y
- const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix):null
+ const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix).toVar():null
  const down=N.y.oneMinus().mul(.5)
  // The bright half of the sky remains visible under passing cloud.
  // Keep the direction out of the lamps and the interior bounce.

@@ -4,13 +4,13 @@
 // prepared apart while somebody waits for the picture.
 import {BackSide,DoubleSide,DataTexture,LinearFilter,NearestFilter,SRGBColorSpace,Vector4,RepeatWrapping} from 'three/webgpu'
 import {If,attribute,vec2,vec3,vec4,float,mix,smoothstep,varying,uniform,uniformTexture,materialReference,
- materialColor,materialOpacity,materialAlphaTest,diffuseColor,positionView,positionWorld,normalWorldGeometry,normalViewGeometry,negateOnBackSide,instanceColor,batchColor,vertexColor} from 'three/tsl'
-import {noise,worldBias,shelter} from './lightField.js'
-import {anchored} from './land.js'
+ cameraViewMatrix,materialColor,materialOpacity,materialAlphaTest,diffuseColor,positionView,normalWorldGeometry,normalViewGeometry,negateOnBackSide,instanceColor,batchColor,vertexColor} from 'three/tsl'
+import {noise,worldBias} from './lightField.js'
+import {slope,ragged,flakes,whiten} from './roofSnow.js'
 
 // Leaves, bare twigs, snow and spring. The season writes here.
 export const winter=new Vector4()
-const frost=uniform(winter)
+export const frost=uniform(winter)
 
 const blank=(r,g,b,a,srgb)=>{
  const t=new DataTexture(new Uint8Array([r,g,b,a]),1,1)
@@ -19,7 +19,7 @@ const blank=(r,g,b,a,srgb)=>{
  t.needsUpdate=true
  return t
 }
-const white=blank(255,255,255,255,true),level=blank(128,128,255,128)
+export const white=blank(255,255,255,255,true),level=blank(128,128,255,128)
 
 // A hook says here what it does in numbers. Anything added to the material
 // afterwards is a hook nobody vouched for, and keeps its own program.
@@ -28,19 +28,33 @@ export function plainly(kw,facts,...hooks){
  kw.plain={facts:{...before?.facts,...facts},hooks:new Set([...before?.hooks||[],...hooks.filter(Boolean)])}
  return kw
 }
+// A recipe laid over the same timber or stone. Its name picks it out of the
+// second shared program, in lightWorked.js, where all of them are listed.
+export const worked=(kw,recipe,more)=>plainly(kw,{recipe,...more},...spoken.map(h=>kw[h]))
 const spoken=['glow','colour','cut','bump','tint','rough','metal','specular','finish','output']
 export const vouched=kw=>!kw||spoken.every(h=>!kw[h]||kw.plain?.hooks.has(kw[h]))
 
-const extras=['roughnessMap','metalnessMap','emissiveMap','aoMap','bumpMap','envMap','lightMap','alphaMap','displacementMap']
+const extras=['roughnessMap','metalnessMap','aoMap','bumpMap','envMap','lightMap','alphaMap','displacementMap']
 const ordinary=t=>!t||!t.channel&&!t.isVideoTexture&&!t.isRenderTargetTexture&&!(t.minFilter===NearestFilter&&t.magFilter===NearestFilter)
-export function isPlain(m){
- return m.type==='MeshStandardNodeMaterial'&&m.side!==BackSide&&!m.transparent&&!(m.alphaTest>0)&&!m.alphaHash&&!m.flatShading&&
-  !extras.some(k=>m[k])&&ordinary(m.map)&&ordinary(m.normalMap)&&!m.normalMapType&&
-  Object.keys(m.defines||{}).every(k=>k==='KW_PACKED'||k==='STANDARD')&&vouched(m.kw)
+const known=['KW_PACKED','KW_DRAINED','STANDARD']
+export const isShared=(m,type='MeshStandardNodeMaterial')=>m.type===type&&m.side!==BackSide&&!m.transparent&&!(m.alphaTest>0)&&!m.alphaHash&&!m.flatShading&&
+ !extras.some(k=>m[k])&&ordinary(m.map)&&ordinary(m.normalMap)&&ordinary(m.emissiveMap)&&!m.normalMapType&&
+ Object.keys(m.defines||{}).every(k=>known.includes(k))&&vouched(m.kw)
+export function isWorked(m){
+ const f=facts(m)
+ return !!(f.recipe||f.snow>2||f.wet||f.hurt||f.hull||f.sign||m.emissiveMap||m.defines?.KW_DRAINED)
 }
+// The same surface, described once for everything made of it. Whatever moves
+// its own vertices in a way nobody else does is described by itself.
+export function surfaceKey(m){
+ const kw=m.kw
+ if(!isShared(m,'MeshStandardMaterial')||kw?.tone||kw?.place&&!kw.stance)return null
+ return 'surface '+(isWorked(m)?'worked ':'plain ')+(kw?.stance||'')
+}
+export const isPlain=m=>isShared(m)&&!isWorked(m)
 
 const none={}
-const facts=m=>m.kw?.plain?.facts||none
+export const facts=m=>m.kw?.plain?.facts||none
 const coat=uniform(new Vector4()).onObjectUpdate(({material:m},self)=>{
  const f=facts(m),rub=f.rub
  return rub?self.value.set(...rub):self.value.set(0,0,0,1)
@@ -51,8 +65,7 @@ const ways=uniform(new Vector4()).onObjectUpdate(({material:m},self)=>{
  return self.value.set(m.defines?.KW_PACKED&&m.map?1:0,f.polish||0,f.planks||0,f.snow||0)
 })
 const relief=uniform(new Vector4()).onObjectUpdate(({material:m,object},self)=>
- self.value.set(m.normalMap?m.defines?.KW_PACKED?1:2:0,f32(facts(m).snowy),object.receiveShadow?1:0,0))
-const f32=x=>x??1
+ self.value.set(m.normalMap?m.defines?.KW_PACKED?1:2:0,facts(m).snowy??1,object.receiveShadow?1:0,facts(m).lift||0))
 export const receives=relief.z
 
 const map=uniformTexture(white).onObjectUpdate(({material})=>material.map||white)
@@ -67,6 +80,7 @@ export function paint(builder,m){
  if(m.vertexColors===true&&geometry.hasAttribute('color'))add(vertexColor())
  if(object.instanceColor)add(instanceColor)
  if(object.isBatchedMesh&&object._colorsTexture)add(batchColor)
+ if(m.kw?.tone)add(vec4(m.kw.tone(),1))
  if(m.kw?.dye)add(vec4(m.kw.dye,1))
  return c
 }
@@ -84,7 +98,7 @@ export function coloured(builder,m){
    diffuseColor.a.lessThanEqual(0).discard()
   }else diffuseColor.a.lessThanEqual(materialAlphaTest).discard()
  }
- if(builder.isOpaque())diffuseColor.a.assign(1)
+ if(builder.isOpaque()&&!m.kw?.thin)diffuseColor.a.assign(1)
  return true
 }
 
@@ -93,7 +107,8 @@ function stain(at){
  return noise.sample(p).level(0).r.mul(.34).add(.74,noise.sample(p.mul(7).fract()).level(1).g.mul(.18))
 }
 
-export function plainSurface(m,builder,detail){
+// What the plain and the worked program have in common.
+export function timbers(m,builder,detail){
  const packed=ways.x,polish=ways.y,planks=ways.z,snow=ways.w
  const cloth=varying(builder.geometry.hasAttribute('uv')?attribute('uv','vec2'):vec2(0))
  const colours=varying(paint(builder,m)||vec4(1))
@@ -101,28 +116,12 @@ export function plainSurface(m,builder,detail){
  const k=cloth.y.mul(13),variation=k.floor().mul(.618).fract().sub(.5).mul(planks).toVar()
  const seam=smoothstep(.414,.449,k.fract().sub(.5).abs()).mul(smoothstep(.04,.33,k.fwidth()).oneMinus(),planks).toVar()
  const dull=mix(1,stain(detail),packed)
- const timber=materialReference('color','color').mul(sample.rgb,dull).mul(coat.w).add(coat.xyz)
-  .mul(vec3(.21,.28,.33).mul(variation).add(1),seam.mul(-.29).add(1)).mul(colours.rgb)
- // Flakes lie on what faces the sky. On rails and stones the edge is ragged,
- // and whatever stands under a roof is dry.
- const face=normalWorldGeometry,dust=float(0).toVar(),colour=timber.toVar()
- If(snow.greaterThan(0).and(frost.z.greaterThan(.005)),()=>{
-  If(snow.greaterThan(1.5),()=>{dust.assign(smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,frost.z)))})
-  .ElseIf(face.y.greaterThan(-.15),()=>{
-   const {uv}=anchored(positionWorld)
-   const speck=noise.sample(uv(.34,positionWorld.y.mul(.51))).level(1).g.sub(.5)
-   const open=shelter(positionWorld.add(vec3(0,.12,0))).x
-   dust.assign(smoothstep(.04,.45,face.y.add(speck.mul(.53))).mul(open,smoothstep(.01,.68,frost.z)))
-  })
-  dust.mulAssign(relief.y)
-  colour.assign(mix(colour,vec3(.96,.965,.97).mul(colour.g.mul(.7).min(.09).add(.94)),dust.mul(.965)))
- })
+ const bare=materialReference('color','color').mul(sample.rgb,dull).mul(coat.w).add(coat.xyz)
+  .mul(vec3(.21,.28,.33).mul(variation).add(1),seam.mul(-.29).add(1))
  const gloss=materialReference('roughness','float')
  const scanned=mix(gloss,gloss.mul(sample.a,1.18).clamp(.06,1),packed).toVar()
- return {
+ return {cloth,colours,snow,bare,scanned,
   flags:none,physical:true,lambert:false,shadowNormal:normalWorldGeometry,receives,
-  colour:vec4(colour,1),
-  rough:scanned,
   // Hands polish the top of the moulding and leave its underside dry.
   worn:({rough,normal})=>rough.mul(smoothstep(.48,.94,normal.y).mul(polish).oneMinus())
    .add(variation.mul(.18),seam.mul(.12)).clamp(planks.mul(.12),1),
@@ -139,14 +138,38 @@ export function plainSurface(m,builder,detail){
    const scale=size.greaterThan(0).select(size.inverseSqrt(),float(0))
    const ridge=along.mul(lean.x).add(across.mul(lean.y)).mul(scale).add(bare.mul(n.z)).normalize().toVar()
    return relief.x.greaterThan(0).select(ridge,bare)
-  },
-  drift:({normal})=>mix(normal,face,dust.mul(.67)).normalize()
+  }
+ }
+}
+// A boat on the horizon is a few planks. Turn them up to the light.
+export const lift=normal=>mix(normal,vec4(0,.35,.6,0).mul(cameraViewMatrix).xyz,relief.w)
+export const snowy=relief.y
+
+export function plainSurface(m,builder,detail){
+ const b=timbers(m,builder,detail),{snow}=b
+ // Flakes lie on what faces the sky. On rails and stones the edge is ragged,
+ // and whatever stands under a roof is dry.
+ const face=normalWorldGeometry,dust=float(0).toVar(),colour=b.bare.mul(b.colours.rgb).toVar()
+ If(snow.greaterThan(0).and(frost.z.greaterThan(.005)),()=>{
+  If(snow.greaterThan(1.5),()=>{dust.assign(slope(face,frost.z))})
+  .Else(()=>{dust.assign(ragged(face,frost.z))})
+  dust.mulAssign(relief.y)
+  colour.assign(whiten(colour,flakes(colour),dust))
+ })
+ return {...b,
+  colour:vec4(colour,1),
+  rough:b.scanned,
+  drift:({normal})=>mix(lift(normal),face,dust.mul(.67)).normalize()
  }
 }
 export function makePlain(m,builder){
- const {place,dye,plain}=m.kw||none
- m.kw={place,dye,plain:plain||{facts:none,hooks:new Set()},isPlain:true}
- m.side=DoubleSide;m.map=null;m.normalMap=null;m.defines=null
- // Front faces only or both, a face the card draws from the front says so.
+ const {place,dye,tone,plain}=m.kw||none,worked=isWorked(m)
+ m.kw={place,dye,tone,plain:plain||{facts:none,hooks:new Set()},isPlain:true,worked}
+ m.map=null;m.normalMap=null;m.emissiveMap=null;m.defines=null
+ bothSides(m,builder)
+}
+// Front faces only or both, a face the card draws from the front says so.
+export function bothSides(m,builder){
+ m.side=DoubleSide
  builder.material=builder.context.material=Object.create(builder.material,{side:{value:DoubleSide}})
 }

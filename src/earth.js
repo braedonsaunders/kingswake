@@ -24,64 +24,62 @@ function slopes(p){
  return [x.mul(k).toVar(),y.mul(k).toVar()]
 }
 
-export function soilStart(g,range){
- const [colour,normal]=earthMaps()
+export function soilStart(q,range,way){
+ const g=q.xz,[colour,normal]=earthMaps()
  const soilC=vec3(0).toVar(),soilN=vec3(0).toVar(),soilR=float(0).toVar(),weight=float(0).toVar()
- const [dx,dy]=slopes(g),soilFar=smoothstep(9,46,range).toVar()
- // 48 m-periodic non-grid blend so long gravel/earth streets never march in visible tile rows.
- const diag=p=>vec2(p.x.add(p.y),p.y.sub(p.x))
- const mixWave=sin(g.x.mul(3*P_TAU).add(g.y.mul(2*P_TAU))).mul(cos(g.x.mul(2*P_TAU).sub(g.y.mul(5*P_TAU)))).mul(.5).add(.5)
- const macroShade=sin(g.x.mul(P_TAU).sub(g.y.mul(3*P_TAU))).mul(.065).add(cos(g.x.mul(4*P_TAU).add(g.y.mul(P_TAU))).mul(.045)).add(1)
+ const soilFar=smoothstep(9,46,range).toVar()
  const sample=(map,i,p,x,y,s)=>texture(map,p.mul(s)).depth(int(i)).grad(x.mul(s),y.mul(s))
+ const [qx,qy]=slopes(q),dx=qx.xz,dy=qy.xz
+ const diag=p=>vec2(p.x.add(p.y),p.y.sub(p.x)),turn=p=>vec2(p.y,p.x.negate())
+ const crossed=diag(g).add(vec2(7.3,13.7)),turned=turn(g)
+ // 48 m-periodic non-grid blend so long gravel/earth streets never march in visible tile rows.
+ const mixWave=sin(g.x.mul(3*P_TAU).add(g.y.mul(2*P_TAU))).mul(cos(g.x.mul(2*P_TAU).sub(g.y.mul(5*P_TAU)))).mul(.5).add(.5).mul(.62)
+ const macroShade=sin(g.x.mul(P_TAU).sub(g.y.mul(3*P_TAU))).mul(.065).add(cos(g.x.mul(4*P_TAU).add(g.y.mul(P_TAU))).mul(.045))
+ const far=soilFar.mul(.55),shade=macroShade.add(1)
  // Bright high grains come through the layer above first.
- function add(i,c,n,w,tint){
-  const high=c.rgb.dot(vec3(.2126,.7152,.0722)).div(lights[i])
-  const k=w.mul(mix(high.pow2().add(.12),1,w.pow2())).toVar()
+ function add(c,n,light,w,tint){
+  const high=c.rgb.dot(vec3(.2126,.7152,.0722)).div(light)
+  const k=w.mul(mix(high.mul(high).add(.12),1,w.mul(w))).toVar()
   soilC.addAssign(c.rgb.mul(tint,k))
   soilN.addAssign(n.mul(k))
   soilR.addAssign(c.a.mul(k))
   weight.addAssign(k)
  }
+ // The ground is most of the picture. Adding the weights of a soil up first and
+ // reading its scan once makes the program a fifth shorter and every picture 5 %
+ // slower, so each layer reads its own.
  function soil(i,w,tint){
-  const s=1/soils[i][1]
   If(w.greaterThanEqual(.015),()=>{
+   const s=1/soils[i][1],shaded=i===3||i===4||i===7
    const c=sample(colour,i,g,dx,dy,s).toVar()
    const n=sample(normal,i,g,dx,dy,s).ra.mul(2).sub(1).toVar()
    // Break up repeating pale flecks on earth, trail, pebbles and gravel with a 45-degree
    // 48 m-periodic macro sample (exact integer wraps on 48 m chunk boundaries).
-   if(i===3||i===4||i===6||i===7){
-    const s2=s*.5
-    const g2=diag(g).add(vec2(7.3,13.7))
-    const c2=sample(colour,i,g2,diag(dx),diag(dy),s2)
-    const n2=sample(normal,i,g2,diag(dx),diag(dy),s2).ra.mul(2).sub(1)
-    const m=mixWave.mul(.62)
-    c.assign(mix(c,c2,m))
-    n.assign(mix(n,n2,m))
+   if(shaded||i===6){
+    c.assign(mix(c,sample(colour,i,crossed,diag(dx),diag(dy),s/2),mixWave))
+    n.assign(mix(n,sample(normal,i,crossed,diag(dx),diag(dy),s/2).ra.mul(2).sub(1),mixWave))
    }
    If(soilFar.greaterThan(.01),()=>{
-    const turn=p=>vec2(p.y,p.x.negate())
-    const far=sample(colour,i,turn(g),turn(dx),turn(dy),s*.25)
-    c.assign(mix(c,far,soilFar.mul(.55)))
-    n.mulAssign(soilFar.mul(.55).oneMinus())
+    c.assign(mix(c,sample(colour,i,turned,turn(dx),turn(dy),s/4),far))
+    n.mulAssign(far.oneMinus())
    })
-   const tCol=(i===3||i===4||i===7)?tint.mul(macroShade):(i===9?tint.mul(vec3(.96,.91,1.24)):tint)
-   add(i,c,vec3(n.x,0,n.y),w,tCol)
+   add(c,vec3(n.x,0,n.y),lights[i],w,shaded?tint.mul(shade):i===9?tint.mul(vec3(.96,.91,1.24)):tint)
   })
  }
  // Steep faces take the same scan from the two sides.
- function face(i,q,way,w,tint){
-  const s=1/soils[i][1],[x,y]=slopes(q)
+ const lean=way.xz.abs().pow3(),f=lean.div(lean.x.add(lean.y,.0001))
+ function face(i,w,tint,zoom=1){
+  const s=zoom/soils[i][1]
   If(w.greaterThanEqual(.015),()=>{
-   const a=way.xz.abs().pow3(),f=a.div(a.x.add(a.y,.0001))
    const c=vec4(0).toVar(),n=vec3(0).toVar()
    for(const [uv,k] of [['zy',f.x],['xy',f.y]]){
     If(k.greaterThan(.02),()=>{
-     c.addAssign(sample(colour,i,q[uv],x[uv],y[uv],s).mul(k))
-     const d=sample(normal,i,q[uv],x[uv],y[uv],s).ra.mul(2).sub(1)
+     c.addAssign(sample(colour,i,q[uv],qx[uv],qy[uv],s).mul(k))
+     const d=sample(normal,i,q[uv],qx[uv],qy[uv],s).ra.mul(2).sub(1)
      n.addAssign((uv==='zy'?vec3(0,d.y,d.x):vec3(d,0)).mul(k))
     })
    }
-   add(i,c,n.mul(1.3),w,tint)
+   add(c,n.mul(1.3),lights[i],w,tint)
   })
  }
  function soilEnd(){

@@ -1,9 +1,9 @@
 import {autumn} from './woodlandColour.js'
-import {shelter,noise} from './webgpu/lightField.js'
+import {slope,tooth,slates,trail,wheels,ragged,flakes,whiten} from './webgpu/roofSnow.js'
 import {winter,plainly,vouched} from './webgpu/lightPlain.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
-import {Fn,If,float,vec2,positionWorld,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
+import {Fn,vec2,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
 import {MathUtils} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
@@ -53,51 +53,14 @@ export function snowOn(m,grass=false,kind=''){
  const face=normalWorldGeometry,coord=attribute('snowCoord','vec2')
  const roof=kind==='slate'||/^House · (roof|slate)$/.test(m.name)
  const cap=kind==='stone'||kind==='log',street=kind==='oak'||kind==='goods'
- // The two ends of an ice tooth meet at the eave until the first freeze.
- const ice=coord.x.lessThan(-100)
- let dust=smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,frost.z))
+ const ice=tooth(coord)
+ let dust=slope(face,frost.z)
  if(roof)dust=smoothstep(.055,.43,face.y).mul(smoothstep(.015,.52,frost.z))
- if(kind==='slate'){
-  const cool=smoothstep(.54,1.2,coord.length().add(coord.y.mul(6).sin().mul(.12)))
-  // A thin dusting stays in the joints after a sheet slides off.
-  // Turn the larger patches across the courses of slate so the
-  // texture's grid doesn't draw vertical stripes down every hip.
-  const slope=dust
-  dust=Fn(()=>{
-   const cover=slope.toVar()
-   If(frost.z.greaterThan(.02).and(face.y.greaterThan(.01)).and(face.y.lessThan(.43)),()=>{
-    const p=uv().mul(vec2(.58,.43))
-    const q=vec2(p.x.mul(.8).add(p.y.mul(.6)),p.y.mul(.8).sub(p.x.mul(.6)))
-    const bank=noise.sample(q.add(coord.yx.mul(.037),positionWorld.y.mul(.021))).level(1)
-    const sheet=bank.r.mul(.6).add(bank.b.mul(.28),bank.g.mul(.12),face.y.mul(.24))
-    const hold=smoothstep(.26,.76,sheet).mul(.73).add(.095).mul(smoothstep(.06,.88,frost.z))
-    cover.assign(cover.max(hold))
-   })
-   return ice.select(1,cover.mul(cool))
-  })().toVar()
- }
- if(kind==='boardwood'){
-  const path=coord.x.add(coord.y.mul(.89).sin().mul(.13),coord.y.mul(4.6).sin().mul(.045))
-  dust=dust.mul(smoothstep(.02,.51,path.abs().sub(.28).abs()).mul(.59).add(.41))
- }
- if(kind==='bridge')dust=dust.mul(smoothstep(.1,.36,coord.x.abs().sub(.79).abs()).mul(.58).add(.42))
+ if(kind==='slate')dust=Fn(()=>slates({face,coord,cloth:uv(),snow:frost.z}))().toVar()
+ if(kind==='boardwood')dust=dust.mul(trail(coord))
+ if(kind==='bridge')dust=dust.mul(wheels(coord))
  if(kind==='deck')dust=dust.mul(.78)
- if(street||cap){
-  // A ragged edge below the crown of a stone or the round of a rail.
-  // A crate inside the shop is dry, even if it shares a batch with the quay.
-  dust=Fn(()=>{
-   const amount=float(0).toVar()
-   If(frost.z.greaterThan(.005).and(face.y.greaterThan(-.15)),()=>{
-    const {uv}=anchored(positionWorld)
-    const speck=noise.sample(uv(.34,positionWorld.y.mul(.51))).level(1).g.sub(.5)
-    const open=shelter(positionWorld.add(vec3(0,.12,0))).x
-    const lip=smoothstep(.04,.45,face.y.add(speck.mul(.53)))
-    const dry=kind==='stone'?smoothstep(.02,.18,positionWorld.y):1
-    amount.assign(lip.mul(open,dry,smoothstep(.01,.68,frost.z)))
-   })
-   return amount
-  })().toVar()
- }
+ if(street||cap)dust=ragged(face,frost.z,kind==='stone').toVar()
  m.kw={...base,key:(base.key||'')+(grass?' grass':' roof ')+kind,tint:args=>{
   const c=base.tint?base.tint(args):args.colour
   if(grass){
@@ -105,13 +68,14 @@ export function snowOn(m,grass=false,kind=''){
    const winter=mix(straw,vec3(.61,.66,.7),face.y.abs().mul(.26).add(.09))
    return mix(mix(c,straw,frost.x.mul(.7).add(frost.y.mul(.65)).min(1)),winter,frost.z)
   }
-  let flakes=c.g.mul(.7).min(.09).add(.94)
+  let flake=flakes(c)
   if(kind==='pave'||kind==='boardwood'||kind==='bridge'){
    const {near,origin}=anchored(args.at)
-   flakes=flakes.mul(packedSnow(near.xz,origin.xz).mul(.46).oneMinus())
+   flake=flake.mul(packedSnow(near.xz,origin.xz).mul(.46).oneMinus())
   }
-  return mix(c,vec3(.96,.965,.97).mul(flakes),dust.mul(.965))
+  return whiten(c,flake,dust)
  }}
+ if(!base.place&&(roof||cap))m.kw.stance='under snow '+(roof?kind||'roof':kind)
  // Lift both slopes to the ridge. The outer edge meets the snow lip.
  if(!base.place&&roof){
   m.kw.place=({position,normal})=>Fn(builder=>{
@@ -134,10 +98,11 @@ export function snowOn(m,grass=false,kind=''){
   if(builder.needsPreviousData())positionPrevious.assign(p)
   return p
  })()
- const known=vouched(base)&&!base.tint&&!base.bump
+ // A ship brings the snowy deck of the yard and gets her own on top.
+ const again=kind==='deck'&&!!base.tint,known=vouched(base)&&(!base.tint||again||kind==='bridge')
  if(!grass)m.kw.bump=args=>mix(base.bump?base.bump(args):args.normal,face,dust.mul(.67)).normalize()
- if(known&&(kind==='oak'||kind==='log'||kind==='deck'||!kind&&!grass&&!roof))
-  plainly(m.kw,{snow:street||cap?1:2,snowy:kind==='deck'?.78:1},m.kw.tint,m.kw.bump)
+ const lies={oak:1,log:1,deck:2,granite:2,slate:3,pave:4,boardwood:5,bridge:6}[kind]||(!kind&&!grass&&!roof?2:0)
+ if(known&&lies)plainly(m.kw,{snow:again?7:lies,snowy:kind==='deck'?.78:1},m.kw.tint,m.kw.bump)
 }
 // The snag carries bare twigs on its sheet all year.
 export const hardwood=n=>n.form!==13&&(n.form%4===1||n.form%4===2)

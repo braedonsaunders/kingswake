@@ -6,7 +6,8 @@ import {lampScene} from './lightLamps.js'
 import {LakeLighting} from './lightPoints.js'
 import {lakeModel} from './lightModel.js'
 import {surface,weather,place,bump,detailPosition} from './lightSurface.js'
-import {isPlain,makePlain,plainSurface,coloured} from './lightPlain.js'
+import {isShared,surfaceKey,makePlain,bothSides,plainSurface,coloured} from './lightPlain.js'
+import {workedSurface} from './lightWorked.js'
 import {tidyPrograms} from './tidyProgram.js'
 import {sunShadow as cascades} from './lightShadows.js'
 
@@ -28,7 +29,11 @@ export const plainOff={off:false}
 function dress(Base){
  return class LakeMaterial extends Base{
   setup(builder){
-   if(!plainOff.off&&isPlain(this))makePlain(this,builder)
+   if(!plainOff.off){
+    if(isShared(this))makePlain(this,builder)
+    // Seen from in front only, or from both sides: one program for both.
+    else if(this.side===T.FrontSide&&!this.isMeshBasicMaterial)bothSides(this,builder)
+   }
    super.setup(builder)
   }
   setupPosition(builder){
@@ -41,7 +46,7 @@ function dress(Base){
   }
   setupDiffuseColor(builder){
    if(this.kw?.isPlain){
-    this.surface=plainSurface(this,builder,detailPosition())
+    this.surface=(this.kw.worked?workedSurface:plainSurface)(this,builder,detailPosition())
     diffuseColor.assign(this.surface.colour)
     return
    }
@@ -84,6 +89,8 @@ const prepared=new WeakMap()
 function prepare(m){
  if(!m||m.isNodeMaterial||prepared.get(m)===m.version)return
  prepared.set(m,m.version)
+ const shared=plainOff.off?null:surfaceKey(m)
+ if(shared){m.kwProgram=shared;return}
  if(!m.defines&&!m.kw){delete m.kwProgram;return}
  const bits=flags.filter(f=>m.defines?.[f]).join(',')
  // A hook using only material references can share its graph. The
@@ -92,6 +99,27 @@ function prepare(m){
  m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+id:bits
 }
 
+// Three describes a surface again for every material whose maps or numbers
+// differ. Of the shared surfaces only the name of the program counts.
+function describeOnce(objects){
+ const make=objects?.createRenderObject
+ if(!make)return
+ let told
+ objects.createRenderObject=function(...args){
+  const o=make.apply(this,args),kind=Object.getPrototypeOf(o)
+  if(told===kind)return o
+  told=kind
+  const long=kind.getMaterialCacheKey
+  kind.getMaterialCacheKey=function(){
+   const {material}=this,{kwProgram,vertexColors,alphaToCoverage}=material
+   if(!kwProgram?.startsWith('surface '))return long.call(this)
+   this.material={kwProgram,vertexColors:vertexColors===true,alphaToCoverage,customProgramCacheKey:()=>''}
+   try{return long.call(this)}finally{this.material=material}
+  }
+  o.initialCacheKey=o.getCacheKey()
+  return o
+ }
+}
 const dressed=new WeakSet()
 export function dressMaterials(renderer){
  if(dressed.has(renderer))return
@@ -99,6 +127,7 @@ export function dressMaterials(renderer){
  const {library}=renderer
  renderer.lighting=new LakeLighting()
  if(renderer.backend)tidyPrograms(renderer.backend)
+ describeOnce(renderer._objects)
  for(const type in types){
   const name='Mesh'+type+'Material'
   library.materialNodes.delete(name)

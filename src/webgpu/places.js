@@ -1,5 +1,7 @@
 import {Vector2} from 'three/webgpu'
 import {uniform,modelWorldMatrix,positionPrevious,positionGeometry,uv,vec2,vec3,attribute,normalGeometry,normalWorldGeometry,cameraPosition,positionWorld,atan,mix,smoothstep,varying,faceDirection} from 'three/tsl'
+import {noise} from './lightField.js'
+import {anchored} from './land.js'
 
 // The game writes some clocks more than once per frame. Remember the last
 // value actually drawn and bend the same point at both times, before instancing.
@@ -32,6 +34,11 @@ export function washing(p,t){
  const beat=p.dot(vec3(1.9,1.1,2.3)).sub(t.mul(2.6)).sin().add(p.dot(vec3(4.7,3,-5.1)).sub(t.mul(5.3)).sin().mul(.4))
  return p.add(vec3(.075,.018,-.045).mul(hang,gust,beat.mul(.7).add(.45)))
 }
+// A petal is lit alike from both sides, a fir bough by the side one sees.
+export function facing(alike){
+ const both=uniform(alike)
+ return ({normal})=>normal.mul(mix(1,faceDirection,both))
+}
 export function garden(clock){
  const hooks=wind('port green',clock,(p,t)=>{
   const tip=uv().y.mul(4).fract()
@@ -39,16 +46,36 @@ export function garden(clock){
   const stir=p.dot(vec3(2.1,1.7,2.6)).sub(t.mul(2.9)).sin()
   return p.add(vec3(.05,stir.mul(.012),-.024).mul(tip,tip,puff,stir.mul(.6).add(.6)))
  })
- hooks.bump=({normal})=>normal.mul(faceDirection)
+ hooks.bump=facing(1)
  return hooks
 }
 
-export function moss({colour}){
- const p=positionGeometry,c=colour.mul(attribute('color','vec3'))
+export function moss({colour,position:p=positionGeometry,tone=attribute('color','vec3'),up=normalGeometry.y}){
+ const c=colour.mul(tone)
  const l=c.dot(vec3(.3,.6,.1)),w=p.x.mul(1.3).add(p.z.mul(1.9).sin().mul(1.4)).sin().mul(.25)
   .add(.5,p.z.mul(2.3).add(p.y.mul(1.7),p.x.mul(3.1).sin()).sin().mul(.25))
- const green=smoothstep(.5,.95,normalGeometry.y.add(w.sub(.62).mul(.55)).sub(l.sub(.12).mul(1.1)))
+ const green=smoothstep(.5,.95,up.add(w.sub(.62).mul(.55)).sub(l.sub(.12).mul(1.1)))
  return mix(c,vec3(.082,.098,.026).mul(l.mul(2.6).add(.55)),green.mul(.9))
+}
+
+// Moss follows the damp side of the wood. The bark shows through
+// between colonies, especially high on a stem and on the sunny face.
+export function barkMoss({colour,at,normal,ground=anchored(at)},height){
+ const {uv}=ground
+ const q=uv(.29,at.y.mul(vec2(.61,-.44)))
+ const stain=noise.sample(q)
+ const wet=normal.z.negate().mul(.27).add(normal.y.mul(.21),stain.r,stain.g.mul(.48))
+ const cover=smoothstep(.86,1.13,wet).mul(height?smoothstep(.18,2.26,height).oneMinus():1)
+ const green=vec3(.94,1.14,.36).mul(colour.dot(vec3(.36,.51,.13)),stain.g.mul(.86).add(.59))
+ return mix(colour,green,cover.mul(.8))
+}
+
+// The fur of a cat rolled up by the stove.
+export function asleep({colour,position:p=varying(positionGeometry)}){
+ const x=p.x.abs(),y=p.y,z=p.z
+ const h=y.mul(614).add(x.mul(430),z.mul(300),p.x.mul(302).add(y.mul(527)).sin().mul(2)).sin()
+ const f=y.mul(773).add(x.mul(623),z.mul(211),z.mul(808).sin()).sin()
+ return colour.mul(h.mul(.088).add(.9,f.mul(.094)))
 }
 
 // A pool and the falling threads of the fountain share one material.

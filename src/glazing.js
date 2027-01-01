@@ -13,6 +13,7 @@ function paneHash(p){
 }
 function leaded(quarries,clear){
  const g=uv().mul(uniform(new T.Vector2(...quarries))),k=vec2(g.x.add(g.y),g.x.sub(g.y))
+ const thin=uniform(clear?1:0)
  const f=k.fract(),edge=min(f,f.oneMinus()),w=k.fwidth().max(.0001)
  const at=positionWorld,seed=k.floor().add(at.xz.mul(.21).floor().mul(17),at.y.mul(.3).floor().mul(5))
  // Lead keeps its share of the light once it is thinner than a pixel.
@@ -37,12 +38,14 @@ function leaded(quarries,clear){
   },
   rough:()=>mix(c.mul(.07,near).add(.045,near.oneMinus().mul(.1)),.5,lead),
   specular:()=>vec3(mix(.105,.2,lead)),
-  cut:clear?()=>mix(tone.sub(.7).clamp().mul(.12).add(.12),1,lead):null,
+  // Clear panes let the room through, the others are as solid as a wall.
+  thin:true,
+  cut:()=>mix(1,mix(tone.sub(.7).clamp().mul(.12).add(.12),1,lead),thin),
   // Opaque panes stand in for the view beyond the hull. From inside
   // they carry sky through the quarries, leaving the lead itself dark.
-  finish:clear?null:({reflectedLight,room})=>{
+  finish:({reflectedLight,room})=>{
    const sky=smoothstep(.08,.65,room.x).oneMinus().mul(day,lead.oneMinus(),tone)
-   reflectedLight.indirectSpecular.addAssign(horizon.mul(sky,.83))
+   reflectedLight.indirectSpecular.addAssign(horizon.mul(sky,thin.oneMinus(),.83))
   },
   glow:()=>{
    const flame=clock.mul(5.3).add(at.x.mul(.7),at.z).sin().mul(.07).add(1,clock.mul(11.7).add(at.z.mul(.9)).sin().mul(.05))

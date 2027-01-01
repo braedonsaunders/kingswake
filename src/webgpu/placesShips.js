@@ -1,6 +1,5 @@
-import {Fn,If,Loop,uv,modelWorldMatrix,materialReference,varying,cameraViewMatrix,uniform,uniformArray,positionGeometry,positionPrevious,attribute,screenCoordinate,screenSize,
- vec2,vec3,vec4,float,mix,smoothstep,positionViewDirection,normalView,diffuseColor,materialEmissive} from 'three/tsl'
-import {plainly} from './lightPlain.js'
+import {Fn,If,Loop,uv,modelWorldMatrix,materialReference,uniform,uniformArray,positionGeometry,positionPrevious,attribute,screenCoordinate,screenSize,vec2,vec3,vec4,float,mix,smoothstep,positionViewDirection,normalView,diffuseColor,materialEmissive} from 'three/tsl'
+import {plainly,worked} from './lightPlain.js'
 import {noise,row,radiance,sunDir,day} from './lightField.js'
 
 const screenDoor=offset=>vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)).add(offset).dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
@@ -34,13 +33,13 @@ export function rubbed(name,tone,grain){
   colour:({colour})=>timber(colour).mul(vec3(.21,.28,.33).mul(variation).add(1),seam.mul(-.29).add(1)),
   rough:({rough})=>rough.add(variation.mul(.18),seam.mul(.12)).clamp(.12,1),
   finish:name==='hull'?waterLight:undefined}
- return plainly(kw,{rub,planks:1},kw.colour,kw.rough)
+ return plainly(kw,{rub,planks:1,hull:name==='hull'?1:0},kw.colour,kw.rough,kw.finish)
 }
 
 // Two ripples crossing in the sun throw narrow moving arcs up the
 // outside of the hull. Leave the inner bulwarks and the cabin alone.
-function waterLight({reflectedLight,normal,at}){
- const p=positionGeometry,t=row(3).w
+export function waterLight({reflectedLight,normal,at,position:p=positionGeometry}){
+ const t=row(3).w
  const outside=normal.dot(modelWorldMatrix.element(0).xyz).mul(p.x.sign()).clamp()
  const fall=smoothstep(.28,2.3,at.y).oneMinus().mul(smoothstep(-.06,.26,at.y),outside)
  const q=p.zy.mul(vec2(.17,.34)),drift=vec2(5,-12).mul(t.div(1024))
@@ -50,28 +49,33 @@ function waterLight({reflectedLight,normal,at}){
  reflectedLight.indirectDiffuse.addAssign(diffuseColor.rgb.mul(radiance,vec3(.49,.79,.96),light))
 }
 
+export function soot(colour,p,hurt){
+ const smoke=char3(p.mul(.7)).mul(.6).add(char3(p.mul(2.3).add(4)).mul(.28),char3(p.mul(9)).mul(.12))
+ return colour.mul(mix(1,.1,smoothstep(.86,1.02,smoke.add(hurt.mul(.5)))).mul(hurt.mul(.25).oneMinus()))
+}
+// Recent hits stay exactly where the ball entered, even on a listing hull.
+export const holes=(colour,p,hit)=>Fn(()=>{
+ const c=colour.toVar()
+ Loop(10,({i})=>{
+  const q=hit(i),delta=q.xyz.sub(p)
+  If(q.w.notEqual(0).and(delta.y.abs().lessThanEqual(1.5)).and(delta.z.abs().lessThanEqual(1.5)).and(q.x.mul(p.x).greaterThanEqual(0)),()=>{
+   const o=delta.mul(vec3(0,1,.8)),w=q.w.abs()
+   const jag=char3(p.mul(vec3(8,15,6)).add(q.w.mul(9))).sub(.5)
+   const raw=vec3(.66,.46,.27).mul(char3(p.mul(vec3(7,46,3))).mul(.8).add(.5))
+   c.mulAssign(smoothstep(w.mul(1.6),w.mul(5),o.length()).mul(.6).add(.4))
+   const torn=o.mul(vec3(1,1.35,.62)).length().add(jag.mul(1.5,w))
+   c.assign(mix(raw,c,smoothstep(w.mul(1.5),w.mul(2.5),torn)))
+   c.assign(mix(vec3(.005,.004,.004),c,smoothstep(w.mul(.88),w.mul(1.12),o.length().add(jag.mul(w)))))
+  })
+ })
+ return c
+})()
 export function scars(hurt,holed,shots){
  const h=uniform(0).onFrameUpdate(()=>hurt.value),hits=holed?uniformArray(shots.value):null
  return {key:holed?'shot holes':'scorched',colour:({colour})=>Fn(()=>{
   const p=positionGeometry,c=colour.toVar()
-  If(h.greaterThan(.01),()=>{
-   const soot=char3(p.mul(.7)).mul(.6).add(char3(p.mul(2.3).add(4)).mul(.28),char3(p.mul(9)).mul(.12))
-   c.mulAssign(mix(1,.1,smoothstep(.86,1.02,soot.add(h.mul(.5)))).mul(h.mul(.25).oneMinus()))
-  })
-  // Recent hits stay exactly where the ball entered, even on a listing hull.
-  if(holed)Loop(10,({i})=>{
-   const q=hits.element(i),delta=q.xyz.sub(p)
-   If(q.w.notEqual(0).and(delta.y.abs().lessThanEqual(1.5)).and(delta.z.abs().lessThanEqual(1.5)).and(q.x.mul(p.x).greaterThanEqual(0)),()=>{
-    const o=delta.mul(vec3(0,1,.8)),w=q.w.abs()
-    const jag=char3(p.mul(vec3(8,15,6)).add(q.w.mul(9))).sub(.5)
-    const raw=vec3(.66,.46,.27).mul(char3(p.mul(vec3(7,46,3))).mul(.8).add(.5))
-    c.mulAssign(smoothstep(w.mul(1.6),w.mul(5),o.length()).mul(.6).add(.4))
-    const torn=o.mul(vec3(1,1.35,.62)).length().add(jag.mul(1.5,w))
-    c.assign(mix(raw,c,smoothstep(w.mul(1.5),w.mul(2.5),torn)))
-    c.assign(mix(vec3(.005,.004,.004),c,smoothstep(w.mul(.88),w.mul(1.12),o.length().add(jag.mul(w)))))
-   })
-  })
-  return c
+  If(h.greaterThan(.01),()=>{c.assign(soot(c,p,h))})
+  return holed?holes(c,p,i=>hits.element(i)):c
  })()}
 }
 
@@ -98,19 +102,21 @@ export function grain3(p,hash){
  return mix(layer(0),layer(1),f.z)
 }
 const oil=field('shipOil',p=>grain3(p,oilH))
+export const gloss=p=>oil(p.mul(vec3(2.3,2.9,2.3))).sub(.5).mul(.16)
+export function brushed({colour,uv,position:p=positionGeometry,boarded}){
+ const big=oil(p.mul(vec3(.9,1.7,.9))),fine=oil(p.mul(vec3(7,9,7)))
+ const c=colour.mul(big.mul(.1).add(.93).sub(fine.mul(.04)),mix(vec3(1),vec3(.97,.95,.88),smoothstep(.55,.9,big).mul(.6)))
+ const k=uv.y.mul(11),f=k.fract(),w=k.fwidth(),show=smoothstep(.22,.7,w).oneMinus().mul(boarded)
+ const under=smoothstep(0,w.add(.16),f).oneMinus().mul(.42).sub(smoothstep(.9,1,f).mul(.05))
+ const row=k.floor(),u=uv.x.mul(.42).add(oilH(vec3(row,3.1,7.7)).mul(5))
+ const joint=smoothstep(0,u.fwidth().add(.0016),float(.5).sub(u.fract().sub(.5).abs())).oneMinus().mul(.3)
+ return c.mul(show.mul(.05,oilH(vec3(row,u.floor(),1.7)).sub(.5)).oneMinus(),show.mul(under.add(joint)).oneMinus())
+}
 export function varnish(){
- const p=positionGeometry,boarded=materialReference('userData.boarded','float')
- return {key:'steamer finish',shared:true,tide:materialReference('userData.tide','float'),
-  rough:({rough})=>rough.add(oil(p.mul(vec3(2.3,2.9,2.3))).sub(.5).mul(.16)),
-  colour:({colour,uv})=>{
-   const big=oil(p.mul(vec3(.9,1.7,.9))),fine=oil(p.mul(vec3(7,9,7)))
-   const c=colour.mul(big.mul(.1).add(.93).sub(fine.mul(.04)),mix(vec3(1),vec3(.97,.95,.88),smoothstep(.55,.9,big).mul(.6)))
-   const k=uv.y.mul(11),f=k.fract(),w=k.fwidth(),show=smoothstep(.22,.7,w).oneMinus().mul(boarded)
-   const under=smoothstep(0,w.add(.16),f).oneMinus().mul(.42).sub(smoothstep(.9,1,f).mul(.05))
-   const row=k.floor(),u=uv.x.mul(.42).add(oilH(vec3(row,3.1,7.7)).mul(5))
-   const joint=smoothstep(0,u.fwidth().add(.0016),float(.5).sub(u.fract().sub(.5).abs())).oneMinus().mul(.3)
-   return c.mul(show.mul(.05,oilH(vec3(row,u.floor(),1.7)).sub(.5)).oneMinus(),show.mul(under.add(joint)).oneMinus())
-  }}
+ return worked({key:'steamer finish',shared:true,tide:materialReference('userData.tide','float'),
+  rough:({rough})=>rough.add(gloss(positionGeometry)),
+  colour:q=>brushed({...q,boarded:materialReference('userData.boarded','float')})
+ },'paint')
 }
 
 export function ghost(power,window){
@@ -143,13 +149,13 @@ export function ghost(power,window){
 
 export function distantBoats(){
  const dye=attribute('dye','vec3'),cloth=attribute('cloth','float')
- return {key:'far boats',
+ const kw={key:'far boats',
   place:({position})=>{
    const sail=dye.x.lessThan(0).and(cloth.greaterThan(.5)).select(vec3(0),position)
    positionPrevious.assign(sail)
    return sail
   },
-  colour:({colour})=>colour.mul(varying(mix(vec3(1),dye.abs(),cloth)),1.25),
-  bump:({normal})=>mix(normal,vec4(0,.35,.6,0).mul(cameraViewMatrix).xyz,.18).normalize()
+  tone:()=>mix(vec3(1),dye.abs(),cloth).mul(1.25)
  }
+ return plainly(kw,{lift:.18})
 }

@@ -1,9 +1,7 @@
 import {graniteMasonry} from './webgpu/stonework.js'
-import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
-import {positionGeometry,varying,vec2,vec3,mix,smoothstep} from 'three/tsl'
-import {noise} from './webgpu/lightField.js'
-import {anchored} from './webgpu/land.js'
-import {runoff} from './webgpu/lakeRock.js'
+import {wind,flag,washing,garden,facing,moss,fountain} from './webgpu/places.js'
+import {cobbles,lakeFoot,landing,trodden} from './webgpu/portStone.js'
+import {worked} from './webgpu/lightPlain.js'
 import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three'
@@ -38,33 +36,6 @@ const scans={
  bark:['pine',{unit:[1,1],tone:[.36,.31,.26],own:.4,bump:1.3}],
  rock:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
  moss:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
-}
-// Feet polish the way up from the quay. The rougher stones along
-// the sides keep a little moss and catch straw from passing carts.
-function cobbles({colour,at,normal}){
- const {uv}=anchored(at),street=varying(positionGeometry.x)
- const wear=noise.sample(uv(.073)),grit=noise.sample(uv(.51))
- const pass=smoothstep(.41,2.48,street.add(wear.r.sub(.5).mul(2.6),grit.g.mul(.21)).abs()).oneMinus()
- const up=smoothstep(.37,.89,normal.y)
- const path=pass.mul(up)
- const gap=smoothstep(.105,.36,colour.g).oneMinus()
- const moss=smoothstep(.48,.71,wear.b.add(grit.g.sub(.5).mul(.41))).mul(gap,path.mul(.86).oneMinus())
- const face=colour.mul(wear.r.mul(.41).add(.78,grit.r.sub(.5).mul(.29),path.mul(.12)))
- const green=mix(face,face.mul(vec3(.59,.8,.32)).add(vec3(.008,.014,.004)),moss.mul(.8))
- // A straw is thinner than a pixel beyond the first few metres.
- const straw=noise.sample(uv(vec2(.132,2.05)).add(uv(vec2(-.61,.034)).yx))
- const chaff=smoothstep(.72,.88,straw.g).mul(smoothstep(.55,.68,wear.g),up,path.mul(.77).oneMinus())
- return mix(green,vec3(.56,.357,.122),chaff.mul(.67))
-}
-// The same wash reaches the pale bathing steps.
-// Water soaks the porous courses above it in broken green-grey patches.
-function lakeFoot({colour,normal,at}){
- const {near,uv}=anchored(at)
- const broad=noise.sample(uv(.087)),fine=noise.sample(uv(.83,near.yy.mul(.45)))
- const height=near.y.add(broad.g.sub(.5).mul(.62),fine.r.sub(.5).mul(.17))
- const weed=smoothstep(.51,.78,fine.g.mul(.61).add(broad.r.mul(.39))).mul(smoothstep(.32,1.14,height).oneMinus())
- const wet=runoff(at,normal,broad,fine,smoothstep(.16,.65,height).oneMinus().mul(-.58))
- return mix(colour,colour.mul(vec3(.46,.63,.28)),weed).mul(wet.add(1))
 }
 let shared
 export function pigments(){
@@ -109,15 +80,16 @@ export function pigments(){
  palette.pane=glazing({name:'Port · pane'})
  palette.lit=glazing({name:'Port · lit',color:0x6a675c})
  palette.brick=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · brick'}),...scans.brick)
- palette.marble.kw={key:'washed marble',colour:lakeFoot}
+ palette.marble.kw=worked({key:'washed marble',colour:lakeFoot},'washed')
  palette.bark=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · bark'}),...scans.bark)
  for(const k of ['rock','moss'])palette[k]=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · '+k}),...scans[k])
  // Moss lies on the flat of a rock and in its hollows, and thins out down the sides.
  palette.moss.vertexColors=false
- palette.moss.kw={key:'port moss',colour:moss}
+ palette.moss.kw=worked({key:'port moss',colour:moss},'mossy')
  palette.hemp=hemp({name:'Port · hemp'})
  // Fir boughs, for a tree in a pot.
  palette.bough=leafy(new T.MeshLambertMaterial({name:'Port · bough',map:plate('sprays'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
+ palette.bough.kw={key:'port bough',bump:facing(0)}
  // Leaves and flowers cut from pictures. They stir more towards their tips.
  const green=palette.green=leafy(new T.MeshLambertMaterial({name:'Port · green',map:plate('garden'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
  green.kw=garden(clock)
@@ -128,19 +100,9 @@ export function pigments(){
  palette.boardwood=skin(new T.MeshStandardMaterial({vertexColors:true}),'planks',
   {unit:[2.75,1.52],tone:[.58,.53,.43],own:.08,bump:.24})
  palette.boardwood.name='Port · dock boards'
- // Foot traffic polishes the sawn planks. Keep their grain without
- // turning every fibre away from the sun at a low angle.
- palette.boardwood.kw={key:'landing boards',colour:({at,colour,normal})=>{
-  const wear=noise.sample(anchored(at).uv(.114))
-  const pass=smoothstep(.32,2.58,varying(positionGeometry.x).add(wear.r.sub(.5)).abs()).oneMinus()
-  const bleach=wear.g.mul(.25).add(.105,pass.mul(.14)).mul(normal.y.max(0))
-  return mix(colour,vec3(.6,.61,.59),bleach)
- }}
+ palette.boardwood.kw=worked({key:'landing boards',colour:landing},'landing')
  palette.pave.userData.paving=true
- palette.pave.kw={key:'quay',colour:cobbles,rough:({rough,normal})=>{
-  const path=smoothstep(.4,2.3,varying(positionGeometry.x).abs()).oneMinus()
-  return rough.mul(path.mul(normal.y.max(0),.26).oneMinus())
- }}
+ palette.pave.kw=worked({key:'quay',colour:cobbles,rough:trodden},'quay')
  for(const key of ['slate','pave','boardwood','oak'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}

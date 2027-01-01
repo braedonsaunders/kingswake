@@ -1,6 +1,7 @@
 import * as water from './webgpu/landFalls.js'
 import {materialEmissive} from 'three/tsl'
 import {live} from './webgpu/land.js'
+import {worked} from './webgpu/lightPlain.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron,gilt} from './portsMason.js'
 import {norm,add,cross,hash,mix,lathe} from './timbers.js'
@@ -203,7 +204,7 @@ export function sign(kit,text,{x,y,z,a=0,w=1.6,h=.5,ink='#f0dfb8',wood=['#6b4b30
  draw?.(g,W,H)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const mat=new T.MeshStandardMaterial({name:'Sign',map,roughness:.76,...(lit?{emissive:new T.Color(0xffe0aa),emissiveMap:map,emissiveIntensity:.82}:{})})
- if(lit)mat.kw={key:'lit sign',glow:()=>materialEmissive.mul(live(lamplit).mul(.92).add(.08))}
+ if(lit)mat.kw=worked({key:'lit sign',glow:()=>materialEmissive.mul(live(lamplit).mul(.92).add(.08))},'',{sign:1})
  const m=new T.Mesh(new T.PlaneGeometry(w,h),mat),o=new T.Group();m.castShadow=false
  m.position.z=.031;o.add(m)
  if(double){const q=m.clone();q.rotation.y=PI;q.position.z=-.031;o.add(q)}

@@ -1,10 +1,11 @@
 import * as T from 'three/webgpu'
-import {instanceIndex,positionGeometry,smoothstep,mix,uniform,attribute,Fn,mat3,modelViewMatrix,varying,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
+import {instanceIndex,positionGeometry,smoothstep,mix,float,uniform,attribute,Fn,mat3,modelViewMatrix,varying,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
 import {seeded} from '../../shared/rules.js'
 import {moving} from './land.js'
 import {painted} from './water.js'
 import {noise} from './lightField.js'
 import {cloud} from './waterSpray.js'
+import {plainly,vouched} from './lightPlain.js'
 
 const {sin,cos,abs,min,max}=Math
 
@@ -21,16 +22,19 @@ export function bowStrike(wave,x,z,yaw,speed,length,t){
 
 // The tide mark stays on the timber as she rolls. A breaking wave
 // darkens the foredeck for longer than the spray hangs in the air.
-export function wetBoards(m,spray,half){
- const base=m.kw||{},p=positionGeometry
- const wet=spray?uniform(0).onFrameUpdate(()=>spray.wet):null
+export function tideMark(p,half){
  const grain=p.z.mul(4.6).add(p.x.mul(3.3)).sin().mul(.032)
- const crest=wet?wet.mul(smoothstep(-.24,.69,p.z.div(-half).add(grain))):
-  smoothstep(.06,.36,p.y.add(grain,p.z.mul(1.3).sin().mul(.037))).oneMinus()
+ return {spray:smoothstep(-.24,.69,p.z.div(half.negate()).add(grain)),
+  tide:smoothstep(.06,.36,p.y.add(grain,p.z.mul(1.3).sin().mul(.037))).oneMinus()}
+}
+export function wetBoards(m,spray,half=1){
+ const base=m.kw||{},mark=tideMark(positionGeometry,float(half)),known=vouched(base)
+ const crest=spray?uniform(0).onFrameUpdate(()=>spray.wet).mul(mark.spray):mark.tide
  const band=base.tide?crest.mul(base.tide):crest
- m.kw={...base,key:(base.key||'wood')+(wet?' spray':' waterline'),
+ m.kw={...base,key:(base.key||'wood')+(spray?' spray':' waterline'),
   colour:q=>(base.colour?.(q)??q.colour).mul(band.mul(-.38).add(1)),
   rough:q=>mix(base.rough?.(q)??q.rough,.23,band)}
+ if(known)plainly(m.kw,{wet:{spray,half}},m.kw.colour,m.kw.rough)
  return m
 }
 

@@ -25,7 +25,7 @@ export function castIron(base){
 // The bank has its own local coordinates. A downward normal needs the
 // horizontal scan just as much as an upward one does. A second, finer
 // pass keeps the grain when the eye is a hand's breadth from a wall.
-export function mineRock(mat,lights,sight=uniform(0)){
+export function mineRock(mat,lights,sight=uniform(0),dug=true){
  // Deep bands have no turf, snow or puddles. Skip the entire shore
  // shader there, including the work that precedes the colour blend.
  const metalness=property('float'),roughness=property('float'),facets=property('vec3'),spark=property('float')
@@ -55,18 +55,21 @@ export function mineRock(mat,lights,sight=uniform(0)){
    }
    return glow
   },output:({colour})=>colour}
- }else mat.kw.key='dug bank'
+ }else{
+  mat.kw.key='dug bank'
+  mat.kw.dug=uniform(dug?1:0).greaterThan(0)
+ }
  const {output,rough,finish}=mat.kw,[scan,relief]=earthMaps(),moisture=property('float'),edgeLight=property('float')
  if(finish)mat.kw.finish=state=>{
   finish(state)
   // The same bank can carry both the shore and the inside of a
   // breach. Lose the sky in the throat, leaving the lamp untouched.
-  const sky=smoothstep(.06,1.16,attribute('surface','vec2').x.mul(8/9)).oneMinus()
+  const sky=smoothstep(.06,1.16,mat.kw.strata.x.mul(8/9)).oneMinus()
   state.reflectedLight.indirectDiffuse.mulAssign(sky)
   state.reflectedLight.indirectSpecular.mulAssign(sky)
  }
  if(rough)mat.kw.rough=state=>mix(rough(state),.21,moisture)
- mat.side=DoubleSide
+ if(dug)mat.side=DoubleSide
  mat.kw.mined=(top,slope,grid,up,strata,landB)=>{
   const depth=strata.x.mul(8/9)
   const cut=smoothstep(.13,.5,depth)

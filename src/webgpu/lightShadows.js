@@ -41,11 +41,11 @@ const VAST=1200
 
 function filter({near,far,matrix,settings,vast},at,normal){
  const size=near.width,taps=size===2048?8:4
- const p=matrix.mul(vec4(at.add(normal.mul(settings.y)),1)).xyz
- const edge=rim(p.xy.sub(.5)),lit=float(1).toVar()
- const turn=dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2831853)
+ const p=matrix.mul(vec4(at.add(normal.mul(settings.y)),1)).xyz.toVar()
+ const edge=rim(p.xy.sub(.5)).toVar(),lit=float(1).toVar()
+ const turn=dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2831853).toVar()
  If(edge.lessThan(.497).and(p.z.lessThan(1)),()=>{
-  const z=p.z.add(settings.x)
+  const z=p.z.add(settings.x).toVar()
   // A bilinear depth comparison already covers four texels. At the
   // smallest resolution that gives a soft edge without a blocker search.
   if(size===1024){
@@ -64,12 +64,13 @@ function filter({near,far,matrix,settings,vast},at,normal){
   })
   If(n.greaterThan(0),()=>{
    const gap=z.sub(sum.div(n)).max(0).mul(row(12).x)
-   lit.assign(spiral(near.depthTexture,p.xy,z,gap.mul(row(12).y).clamp(.75/size,row(12).z),turn,taps))
+   const soft=gap.mul(row(12).y).clamp(.75/size,row(12).z).toVar()
+   lit.assign(spiral(near.depthTexture,p.xy,z,soft,turn,taps))
   })
  })
  If(edge.greaterThan(.44),()=>{
-  const q=mat4(row(8),row(9),row(10),row(11)).mul(vec4(p,1))
-  const e=rim(q.xy.sub(.5)),wide=float(1).toVar()
+  const q=mat4(row(8),row(9),row(10),row(11)).mul(vec4(p,1)).toVar()
+  const e=rim(q.xy.sub(.5)).toVar(),wide=float(1).toVar()
   If(e.lessThan(.495).and(q.z.lessThan(1)),()=>{
    const z=q.z.sub(.0011)
    wide.assign(size===1024?texture(far.depthTexture,flip(q.xy)).compare(z):spiral(far.depthTexture,q.xy,z,1.6/size,turn,taps))
@@ -77,7 +78,7 @@ function filter({near,far,matrix,settings,vast},at,normal){
   const beyond=float(1).toVar()
   if(vast)If(e.greaterThan(.42),()=>{
    // Its texels are over a metre. Stand well off the surface before asking.
-   const v=vast.matrix.mul(vec4(at.add(normal.mul(2)),1)).xyz
+   const v=vast.matrix.mul(vec4(at.add(normal.mul(2)),1)).xyz.toVar()
    If(rim(v.xy.sub(.5)).lessThan(.495).and(v.z.lessThan(1)),()=>{
     beyond.assign(texture(vast.map,flip(v.xy)).compare(v.z.sub(.0008)))
    })

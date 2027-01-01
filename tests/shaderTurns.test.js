@@ -99,3 +99,14 @@ test('behind the loading screen the longest shaders go first, in play the first 
   assert.deepEqual(went,loading?['p0','p1','p4','p2','p5','p3']:['p0','p1','p2','p3','p4','p5'])
  }
 })
+test('Twins of one program wait for each other, and something else goes meanwhile',async()=>{
+ const made=[],open=[],device={createShaderModule:w=>({...w}),createRenderPipelineAsync:what=>new Promise(go=>{made.push(what.label);open.push(go)})}
+ takeTurns(device,()=>true,6)
+ const big=device.createShaderModule({code:'x'.repeat(90)}),small=device.createShaderModule({code:'x'.repeat(20)}),v=device.createShaderModule({code:'v'})
+ const ask=(label,module)=>device.createRenderPipelineAsync({label,vertex:{module:v},fragment:{module}})
+ const all=[ask('a',big),ask('b',big),ask('c',big),ask('d',small)]
+ assert.deepEqual(made,['a','d'])
+ open[0]();await new Promise(r=>setTimeout(r));assert.deepEqual(made,['a','d','b'])
+ open[2]();await new Promise(r=>setTimeout(r));assert.deepEqual(made,['a','d','b','c'])
+ open[1]();open[3]();await Promise.all(all)
+})

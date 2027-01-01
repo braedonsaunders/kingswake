@@ -62,6 +62,8 @@ function dressed(source,buffers,leaves,fadeLevel,solid){
  // With no custom hook, the only captured resources are the shared
  // stage buffers. Three still keys the geometry, maps and material flags.
  if(!kw.place&&!m.alphaTest)m.kw.silhouette=solid
+ // Only the buffers and a known way of standing tell two of them apart.
+ m.kw.stance=!kw.place||kw.stance?'stage '+buffers.pose.id+(leaves?' leaves ':' ')+(kw.stance||''):undefined
  if(!source.kw)m.kw.stageLayout='stage/'+buffers.pose.id+'/'+Number(!!leaves)+'/'+Number(!!fadeLevel)
  return m
 }

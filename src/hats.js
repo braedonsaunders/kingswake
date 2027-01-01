@@ -2,8 +2,7 @@ import {hatCut} from './hatCut.js'
 import * as T from 'three'
 import {heads,headNo,faceOf,kinds} from './kinds.js'
 import {piece,stock,whenReady} from './props.js'
-import {uniform,mix,vec3,smoothstep} from 'three/tsl'
-import {exposure,weathering} from './seasonView.js'
+import {weathering} from './seasonView.js'
 import {rigOf} from './tailorShop.js'
 import {BUILD} from './rig.js'
 
@@ -66,13 +65,10 @@ function settled(hat){
  const m=hat.children[0]
  if(!m?.material.kw)return
  if(!hatMaterial){
-  const base=m.material.kw,snow=uniform(exposure().value).z
   hatMaterial=m.material.clone()
   hatMaterial.defines={...m.material.defines}
-  hatMaterial.kw={...base,key:'hat',colour:args=>{
-   const on=smoothstep(.5,.93,args.normal.y).mul(snow,.84)
-   return mix(base.colour(args),vec3(.74,.8,.88),on)
-  }}
+  hatMaterial.userData={...m.material.userData,hat:true}
+  hatMaterial.kw={...m.material.kw,key:'hat'}
  }
  m.material=hatMaterial
 }

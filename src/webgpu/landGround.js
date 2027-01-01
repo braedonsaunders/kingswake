@@ -1,6 +1,6 @@
 import {depth,packedSnow,windDrift} from './landSnow.js'
 import {int,Fn,positionPrevious,If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
-import {vec4,Loop,attribute,uniform,uniformArray,varying,positionGeometry,normalGeometry,modelWorldMatrix,positionWorld,texture,property} from 'three/tsl'
+import {vec4,Loop,attribute,uniform,uniformArray,varyingProperty,positionGeometry,normalGeometry,modelWorldMatrix,positionWorld,texture,property} from 'three/tsl'
 import {MeshStandardMaterial} from 'three/webgpu'
 import {cuts,cutDirs} from '../caves/cut.js'
 import {skyLight} from './waterSky.js'
@@ -274,7 +274,12 @@ export function bankStone(owner){
  return mat
 }
 
+// Whoever lays the ground fills these in, for the tiles of the lattice and
+// for a dug bank alike, so that both are drawn by one program.
+export const groundThreads=()=>({grid:varyingProperty('vec3'),bankNormal:varyingProperty('vec3'),
+ landA:varyingProperty('vec4'),landB:varyingProperty('vec4'),strata:varyingProperty('vec2')})
 export function shoreMaterial(pit,roads,sky,tiles){
+ const {grid,bankNormal,landA,landB,strata}=tiles||groundThreads()
  const mat=new MeshStandardMaterial({roughness:1})
  mat.defines.KW_BANK=1
  const firepit=uniform(pit),frost=uniform(exposure().value),dryGrass=live(meadow),rutWet=live(roads.uniforms.rutWet)
@@ -284,11 +289,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  earthMaps()
  const slope=property('vec3'),roughness=property('float'),pool=property('float'),glint=property('float')
  const colour=()=>{
-  const bank=positionWorld,bankNormal=tiles?.bankNormal??varying(normalGeometry)
-  const base=modelWorldMatrix.element(3).xyz
-  const grid=tiles?.grid??varying(positionGeometry.add(vec3(base.x.mod(period),base.y,base.z.mod(period))))
-  const strata=tiles?vec2(0,1):attribute('surface','vec2')
-  const landA=tiles?.landA??attribute('groundA','vec4'),landB=tiles?.landB??attribute('groundB','vec4')
+  const bank=positionWorld
   const {near,origin,uv}=anchored(bank)
   const {cartTrack,roadNear,roadFar}=roadAt(roads.uniforms,near.xz,origin.xz)
   If(holes.element(0).z.greaterThan(0),()=>{
@@ -343,14 +344,14 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // is usually the same shield above and below the water.
   const shelf=wetBank.negate().clamp().mul(max(dome,smoothstep(2.45,5.64,p.y.add(mid.r.sub(.5).mul(1.85),broad.g.sub(.5).mul(1.8))).oneMinus())).toVar()
   const ash=sub(1,smoothstep(.41,1.46,length(lane.sub(vec2(.45,.84))).add(scuff.mul(.42)))).toVar()
-  const {soil,face,soilC,soilN,soilR,soilFar,soilEnd}=soilStart(grid.xz,range)
+  const {soil,face,soilC,soilN,soilR,soilFar,soilEnd}=soilStart(grid,range,landN)
   const left=float(1).toVar()
   If(steep.greaterThan(0),()=>{
    // Continue the two side projections to the foot of a cliff. Moss
    // collects on steps and gives way to pale stone in the wave wash.
-   face(8,grid,landN,steep.mul(.75),mix(vec3(.8,1.08,1.7),vec3(1.15,1.61,2.72),shelf))
+   face(8,steep.mul(.75),mix(vec3(.8,1.08,1.7),vec3(1.15,1.61,2.72),shelf))
    const moss=smoothstep(.16,.58,landN.y).mul(smoothstep(.45,.6,mid.a),sub(1,shelf))
-   face(9,grid,landN,steep.mul(moss,.8),vec3(.8,.82,.86))
+   face(9,steep.mul(moss,.8),vec3(.8,.82,.86))
   })
   left.subAssign(steep)
   const dug=sub(1,uncut).mul(left).toVar()
@@ -362,7 +363,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   If(bankOffset.x.lessThan(58).and(bankOffset.y.lessThan(23)).and(bank.y.lessThan(6)),()=>{
    const d=length(vec2(max(0,sub(28.5,bankOffset.x)).mul(1.35),bankOffset.y))
    const stone=smoothstep(9,13,d).mul(smoothstep(18,21,d).oneMinus()).mul(smoothstep(3,6,bank.y).oneMinus())
-   face(6,grid.mul(.22),landN,stone,vec3(.91,.96,1.04))
+   face(6,stone,vec3(.91,.96,1.04),.22)
    soil(7,stone.mul(.6),vec3(.7,.76,.81))
   })
   // The road: packed earth with grass down the middle where only the horse
@@ -679,9 +680,13 @@ export function shoreMaterial(pit,roads,sky,tiles){
   roughness.assign(mix(mix(soilR.mul(1.15).clamp(.3,1),.3,damp.mul(.8)),.39,rimMud))
   pool.assign(puddle)
   const bankColour=soilC.mul(damp.mul(.5).oneMinus(),strata.y,mid.g.mul(.42).add(.8))
-  return mat.kw.mined?mat.kw.mined(bankColour,slope,grid,landN,strata,landB):bankColour
+  // Where somebody has dug, the rock below shows through.
+  if(!mat.kw.mined)return bankColour
+  const ground=bankColour.toVar()
+  If(mat.kw.dug,()=>{ground.assign(mat.kw.mined(ground,slope,grid,landN,strata,landB))})
+  return ground
  }
- mat.kw={key:'shore',colour,bump:()=>slope,rough:()=>roughness,
+ mat.kw={key:'shore',groundB:landB,strata,colour,bump:()=>slope,rough:()=>roughness,
   finish:({reflectedLight,at})=>{
    const sun=mix(1,cloudShade(at.xz),cloudBand.y)
    reflectedLight.directDiffuse.mulAssign(sun.mul(mix(vec3(1),vec3(1.095,1.035,.945),frost.z).add(glint)))
@@ -700,6 +705,13 @@ export function shoreMaterial(pit,roads,sky,tiles){
  if(!tiles)mat.kw.place=({position,normal})=>Fn(builder=>{
   const at=modelWorldMatrix.mul(vec4(position,1))
   const p=position.add(vec3(0,depth(at,normal.y,frost.z),0))
+  if(builder.material.colorWrite){
+   const base=modelWorldMatrix.element(3).xyz
+   bankNormal.assign(normalGeometry)
+   grid.assign(positionGeometry.add(vec3(base.x.mod(period),base.y,base.z.mod(period))))
+   strata.assign(attribute('surface','vec2'))
+   landA.assign(attribute('groundA','vec4'));landB.assign(attribute('groundB','vec4'))
+  }
   if(builder.needsPreviousData())positionPrevious.assign(p)
   return p
  })()

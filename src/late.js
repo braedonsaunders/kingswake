@@ -10,17 +10,26 @@ const own=o=>Array.isArray(o)?o.map(own):o&&typeof o==='object'&&!/^GPU[A-Z][A-Z
 // they are really wanted. Chrome has little room to remember programs until the
 // next visit, and the first to come fill it. Behind the loading screen the order
 // is all the same to the player, so the longest go first: those cost the most to
-// prepare again.
+// prepare again. Two things made of one program never go side by side: while the
+// first is being prepared the second would do all of it over, and straight after
+// it there is hardly anything left to do.
 const brisk=250
 export function takeTurns(device,many=()=>false,cores=globalThis.navigator?.hardwareConcurrency||8){
  const create=device.createRenderPipelineAsync.bind(device),line=[],spare=new Set()
  const length=new WeakMap(),shader=device.createShaderModule?.bind(device)
  if(shader)device.createShaderModule=what=>{const m=shader(what);length.set(m,what.code.length);return m}
  const weigh=what=>(length.get(what.vertex?.module)||0)+(length.get(what.fragment?.module)||0)
+ const going=new Map()
  function first(){
-  let best=0
-  if(many())for(let i=1;i<line.length;i++)if(line[i].weight>line[best].weight)best=i
-  return line.splice(best,1)[0]
+  let best=-1,rank=-1
+  const all=many()
+  for(let i=0;i<line.length;i++){
+   const m=line[i].half
+   if(m&&going.has(m))continue
+   if(!all){best=i;break}
+   if(line[i].weight>rank){best=i;rank=line[i].weight}
+  }
+  return best<0?null:line.splice(best,1)[0]
  }
  let busy=0,idle=0,took=0
  const turns=device.turns={get waiting(){return line.length+busy},get spare(){return spare.size+idle},done:0,pace:null,
@@ -31,19 +40,24 @@ export function takeTurns(device,many=()=>false,cores=globalThis.navigator?.hard
    return false
   },next}
  function start(e,done){
-  const from=performance.now()
-  create(e.what).then(e.resolve,e.reject).finally(()=>{const ms=performance.now()-from;took++;turns.pace=turns.pace===null?ms:turns.pace+(ms-turns.pace)/Math.min(took,12);done();turns.done++;next()})
+  const from=performance.now(),m=e.half
+  if(m)going.set(m,(going.get(m)||0)+1)
+  create(e.what).then(e.resolve,e.reject).finally(()=>{const ms=performance.now()-from;took++;turns.pace=turns.pace===null?ms:turns.pace+(ms-turns.pace)/Math.min(took,12);if(m)going.get(m)>1?going.set(m,going.get(m)-1):going.delete(m);done();turns.done++;next()})
  }
  function next(){
   const few=turns.pace!==null&&turns.pace>=brisk?2:Math.max(2,Math.floor(cores/3))
-  while(line.length&&busy<(many()?Math.max(2,cores-2):few)){busy++;start(first(),()=>busy--)}
+  while(line.length&&busy<(many()?Math.max(2,cores-2):few)){
+   const e=first()
+   if(!e)break
+   busy++;start(e,()=>busy--)
+  }
   if(!line.length&&!busy&&!idle&&!many()&&spare.size&&turns.pace!==null&&turns.pace<brisk){
    const [e]=spare;spare.delete(e);idle++;start(e,()=>idle--)
   }
  }
  // Three uses one description over and over, so keep a copy for later.
  device.createRenderPipelineAsync=what=>new Promise((resolve,reject)=>{
-  const e={what:own(what),weight:weigh(what),resolve,reject,owner:turns.owner,wanted:turns.wanted}
+  const e={what:own(what),half:what.fragment?.module,weight:weigh(what),resolve,reject,owner:turns.owner,wanted:turns.wanted}
   if(turns.later&&e.owner)spare.add(e);else line.push(e)
   next()
  })

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {strips,tube} from './woodlandTrees.js'
-import {moss} from './woodlandWind.js'
+import {barkMoss as moss} from './webgpu/places.js'
+import {worked} from './webgpu/lightPlain.js'
 import {field,nearbyGrove} from '../shared/grove.js'
 import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
 import {narrows} from '../shared/rockPlanes.js'
@@ -217,7 +218,7 @@ export function forestFeatures(stage,chart,quality,stone,banks,gpu){
  const {group,begin,end}=stage.pool()
  const barkMat=(name,surf,tone,bump=1.2)=>{
   const m=skin(new T.MeshStandardMaterial({name,vertexColors:true}),surf,{unit:[scale(surf)[0]*2,4],tone,own:.65,bump})
-  if(surf==='pine')m.kw={key:'nurse log',colour:args=>moss(args)}
+  if(surf==='pine')m.kw=worked({key:'nurse log',colour:args=>moss(args)},'log')
   snowOn(m,false,'log')
   return m
  }

@@ -3,31 +3,20 @@ import {streetRandom} from '../shared/streets.js'
 import {needles} from './needles.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,If,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraPosition,cameraWorldMatrix,faceDirection} from 'three/tsl'
+import {Fn,If,float,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraPosition,cameraWorldMatrix,faceDirection} from 'three/tsl'
 import {prune} from './canopy.js'
+import {barkMoss as moss} from './webgpu/places.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
 import {fill,sunlight} from './woodlandColour.js'
 import {noise,sunDir,haze,bounce,horizon,cloudLight,day} from './webgpu/lightField.js'
-import {anchored,gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
+import {gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
 // Sun gets through a wood in flecks. Cut gaps along the sun's ray so
 // the holes line up through every layer of leaves.
 function gapNoise(p){
  const i=p.floor(),f=p.fract(),w=f.mul(f,f.mul(-2).add(3))
  return mix(mix(whim(i),whim(i.add(vec2(1,0))),w.x),mix(whim(i.add(vec2(0,1))),whim(i.add(1)),w.x),w.y)
-}
-
-// Moss follows the damp side of the wood. The bark shows through
-// between colonies, especially high on a stem and on the sunny face.
-export function moss({colour,at,normal},height){
- const {uv}=anchored(at)
- const q=uv(.29,at.y.mul(vec2(.61,-.44)))
- const stain=noise.sample(q)
- const wet=normal.z.negate().mul(.27).add(normal.y.mul(.21),stain.r,stain.g.mul(.48))
- const cover=smoothstep(.86,1.13,wet).mul(height?smoothstep(.18,2.26,height).oneMinus():1)
- const green=vec3(.94,1.14,.36).mul(colour.dot(vec3(.36,.51,.13)),stain.g.mul(.86).add(.59))
- return mix(colour,green,cover.mul(.8))
 }
 
 // Scanned bark for boles and limbs, whose uv runs once around and .25 a metre
@@ -103,11 +92,17 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  })().toVar()
  const flight=clock.flight??uniform(0)
  const detail=near.select(smoothstep(23,81,d2).oneMinus().mul(flight.oneMinus()),0)
- // Resin runs down a narrow fissure and catches a point of sun.
+ // Resin runs down a narrow fissure and catches a point of sun. Other
+ // trees have none, but share the program of the pine.
+ const pitchy=uniform(map==='pine'?1:0)
  const resin=Fn(()=>{
-  const p=uv().mul(vec2(2.8,.31))
-  const sap=noise.sample(p).toVar()
-  return smoothstep(.69,.81,sap.r).mul(smoothstep(.44,.71,sap.g),smoothstep(9,36,d2).oneMinus())
+  const amount=float(0).toVar()
+  If(pitchy.greaterThan(0),()=>{
+   const p=uv().mul(vec2(2.8,.31))
+   const sap=noise.sample(p).toVar()
+   amount.assign(smoothstep(.69,.81,sap.r).mul(smoothstep(.44,.71,sap.g),smoothstep(9,36,d2).oneMinus()))
+  })
+  return amount
  })().toVar()
  const cut=({alpha,uv})=>Fn(builder=>{
   If(thinning.greaterThan(0),()=>{stipple(seed).lessThan(thinning).discard()})
@@ -143,7 +138,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  const colour=({colour,at,normal})=>{
   if(!leaves){
    const bark=moss({colour,at,normal},tint)
-   return map==='pine'?mix(bark,vec3(.39,.182,.048),resin.mul(.63)):bark
+   return mix(bark,vec3(.39,.182,.048),resin.mul(.63))
   }
   const turning=colour.r.sub(colour.g.mul(.69)).max(0)
   const dye=colour.add(vec3(-.88,.63,0).mul(turning))
@@ -172,7 +167,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  // Behind the solid trunks and hills, draw the nearest cutouts first.
  const order=leaves?(distant<1?5:dim<1?4:2):0
  base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,finish:leaves?finish:undefined,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
- if(map==='pine')base.kw.rough=({rough})=>mix(rough,.21,resin)
+ if(!leaves)base.kw.rough=({rough})=>mix(rough,.21,resin)
  if(leaves)base.kw.bias=flight.mul(1.72).sub(1.1)
  // Outside the shadow cascades a leaf fits in a couple of pixels.
  // Keep the same wrap and skylight, without the local lamps and probes.

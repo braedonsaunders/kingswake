@@ -1,4 +1,6 @@
 import {markings} from './webgpu/livingBatches.js'
+import {worked} from './webgpu/lightPlain.js'
+import {asleep} from './webgpu/places.js'
 import {uniform,vec3,mix,smoothstep as ramp,varying,positionGeometry} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -71,12 +73,7 @@ export function catCoat(id){
 // Section through the chin, whisker pads, cheekbones and crown. The ears
 // have a folded outer rim and a recessed, downy inside.
 const nap=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide})
-nap.kw={key:'cat nap',colour:({colour})=>{
- const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z
- const h=y.mul(614).add(x.mul(430),z.mul(300),p.x.mul(302).add(y.mul(527)).sin().mul(2)).sin()
- const f=y.mul(773).add(x.mul(623),z.mul(211),z.mul(808).sin()).sin()
- return colour.mul(h.mul(.088).add(.9,f.mul(.094)))
-}}
+nap.kw=worked({key:'cat nap',colour:asleep},'nap')
 const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.24})
 function features(id){
  const [base,mark,iris]=coats[id],light=id===1?0x494345:id===2?0xad8769:0xf3e5ce

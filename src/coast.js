@@ -147,7 +147,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  const stride=new T.Vector2()
  roads.uniforms.stride={value:stride}
  let pastX,pastZ
- const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
+ const mat=mineRock(shoreMaterial(firepit,roads,sky),null,undefined,false),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  // A reverse face is the inside of solid rock. Keep it opaque even
  // while the next stroke or a change of stance moves the eye.
  const lights=Array.from({length:8},()=>new T.Vector4()),skyEnd=shaftSky()

@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {vec2,vec3,mat3,attribute,varyingProperty,step,smoothstep,cameraWorldMatrix,atan,mix} from 'three/tsl'
+import {Fn,If,vec2,vec3,mat3,attribute,varyingProperty,step,smoothstep,cameraWorldMatrix,atan,mix} from 'three/tsl'
 import {moving} from './webgpu/land.js'
 import * as T from 'three/webgpu'
 
@@ -15,23 +15,9 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   g.setAttribute('splashOrigin',a);g.setAttribute('splashMotion',b);g.instanceCount=n;return {g,a,b,n,i:0,until:0}
  }
  const R=pool(rings,[-1,0,-1,1,0,-1,-1,0,1,1,0,1]),D=pool(drops,[-1,-1,0,1,-1,0,-1,1,0,1,1,0])
- const material=(name,place,opacity)=>{
-  const m=new T.MeshStandardMaterial({name,color:0xffffff,roughness:.35,transparent:true,depthWrite:false,alphaTest:.004})
-  const from=attribute('splashOrigin','vec4'),go=attribute('splashMotion','vec4'),splash=varyingProperty('vec3')
-  m.kw={key:name,place:({position:p})=>moving(clock,t=>place(t,p,from,go,splash)),cut:()=>opacity(splash)}
-  return m
- }
- const turns=new T.InstancedBufferAttribute(new Float32Array(rings*2),2).setUsage(T.DynamicDrawUsage)
- R.g.setAttribute('spin',turns)
- const spin=varyingProperty('vec2')
- const ring=new T.Mesh(R.g,material('Rings',(t,p,from,go,splash)=>{
-  const age=t.sub(go.x).div(go.y)
-  spin.assign(attribute('spin','vec2'))
-  splash.assign(vec3(p.xz,age))
-  const radius=age.clamp().sqrt().mul(.9).add(.22).mul(from.w,step(0,age),step(age,1))
-  const delta=p.xz.mul(radius)
-  return vec3(delta.x,delta.dot(go.zw),delta.y).add(from.xyz)
- },s=>{
+ const spin=varyingProperty('vec3')
+ const bead=s=>s.xy.dot(s.xy).pow2().oneMinus().max(0).mul(.8,s.z)
+ const ripple=s=>{
   // Light strokes barely break the surface. Disturb the rim and
   // let the secondary rings disappear before the outer one.
   const t=s.z,w=t.mul(.05).add(.05),strength=spin.y
@@ -45,13 +31,36 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   const curl=angle.mul(2).add(r.mul(15),s.x.mul(8).sin()).cos()
   const eddy=smoothstep(.23,.97,curl).mul(smoothstep(.94,.39,r),angle.sin().mul(.21).add(.5))
   return mix(a,eddy,spin.x.abs()).add(splash).mul(.62,strength,t.oneMinus().max(0).pow(1.4)).clamp()
+ }
+ const opacity=s=>Fn(()=>{
+  const a=bead(s).toVar()
+  If(spin.z.greaterThan(.5),()=>{a.assign(ripple(s))})
+  return a
+ })()
+ const material=(name,place)=>{
+  const m=new T.MeshStandardMaterial({name,color:0xffffff,roughness:.35,transparent:true,depthWrite:false,alphaTest:.004})
+  const from=attribute('splashOrigin','vec4'),go=attribute('splashMotion','vec4'),splash=varyingProperty('vec3')
+  m.kw={key:name,place:({position:p})=>moving(clock,t=>place(t,p,from,go,splash)),cut:()=>opacity(splash)}
+  return m
+ }
+ // Rings and drops are two shapes cut from one surface.
+ const turns=new T.InstancedBufferAttribute(new Float32Array(rings*2),2).setUsage(T.DynamicDrawUsage)
+ R.g.setAttribute('spin',turns)
+ const ring=new T.Mesh(R.g,material('Rings',(t,p,from,go,splash)=>{
+  const age=t.sub(go.x).div(go.y)
+  spin.assign(vec3(attribute('spin','vec2'),1))
+  splash.assign(vec3(p.xz,age))
+  const radius=age.clamp().sqrt().mul(.9).add(.22).mul(from.w,step(0,age),step(age,1))
+  const delta=p.xz.mul(radius)
+  return vec3(delta.x,delta.dot(go.zw),delta.y).add(from.xyz)
  }))
  const drop=new T.Mesh(D.g,material('Drops',(t,p,from,go,splash)=>{
   const age=t.sub(go.w),centre=from.xyz.add(vec3(go.x,go.y.sub(age.mul(4.9)),go.z).mul(age))
   const live=step(0,age).mul(step(age,1.6),step(from.y.sub(.05),centre.y))
+  spin.assign(vec3(0))
   splash.assign(vec3(p.xy,live))
   return centre.add(mat3(cameraWorldMatrix).mul(vec3(p.xy.mul(vec2(.8,1.25),from.w,live),0)))
- },s=>s.xy.dot(s.xy).pow2().oneMinus().max(0).mul(.8,s.z)))
+ }))
  for(const m of [ring,drop]){
   m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.name=m.material.name;scene.add(m)
   // Compile both layouts on landing, before the first stroke of an oar.
