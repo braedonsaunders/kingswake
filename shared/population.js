@@ -10,6 +10,7 @@ import {seeded} from './rules.js'
 // route([[0,0],[3,4]],1.2,-1) returns a pose. Phase and stride are metres.
 // Use stand, queue, orbit, dancePair, seat or workCycle for the other jobs.
 // Leave reactions, clearance, contact, conversation and drawing to the drivers.
+import {iceFair} from './iceFair.js'
 import {postCasts} from './postPeople.js'
 import {floatingPose} from './floatingDeck.js'
 import {campCasts,castaways} from './campCasts.js'
@@ -159,6 +160,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  return o
 }
 
+iceFair(cast)
 postCasts(cast)
 campCasts(cast)
 packetCasts(cast)
