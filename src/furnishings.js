@@ -191,7 +191,7 @@ const make={
   frame(b,1.24,.62,.8);top(b,.84,1.3,.7,.055,0xa97f52);top(b.at(0,-.6,0),.8,1.06,.46,.03,ash,3)
   // A copper pot over a brazier, its swan neck, and the worm in its tub.
   const x=-.3
-  lathe(b,'brick',0xb0705a,x,.84,0,[[.2,0],[.2,.13],[.17,.15]],20);b.fire(x,.9,.17,.09,.08,{n:3,sparks:false})
+  lathe(b,b.style?.hearth||'brick',0xb0705a,x,.84,0,[[.2,0],[.2,.13],[.17,.15]],20);b.fire(x,.9,.17,.09,.08,{n:3,sparks:false})
   b.box('plain',0x0c0705,x,.86,.196,.12,.09,.012)
   lathe(b,'brass',copper,x,.98,0,[[.0001,0],[.16,.01],[.215,.07],[.22,.14],[.18,.22],[.11,.27],[.085,.3],[.13,.34],[.15,.4],[.12,.47],[.06,.52],[.042,.55]],28)
   for(const [y,r]of[[1.13,.221],[1.275,.09]])lathe(b,'brass',brass,x,y,0,[[r,0],[r+.01,.008],[r+.01,.02],[r,.028]],24)

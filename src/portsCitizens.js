@@ -245,6 +245,8 @@ export function actor(site,i,palette,successor=0){
  const near=plank?.6*(1-stature):0
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {hat,mug,seatTurn,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
+ const trade=stall?.shop&&d.shops.find(l=>l.shop.id===stall.shop)?.shop
+ const work=trade?.people&&trade.counters[0]
  const sewing=profile.name==='Lady Vey'
  if(sewing)shirt(group,palette)
  const body=group.children[0]
@@ -383,7 +385,7 @@ export function actor(site,i,palette,successor=0){
    group.rotation.y=stall.a
   }else if(!escape&&stall){
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
-   group.rotation.y=stall.a+PI+(rag?0:.32*sin(now*.7+i))
+   group.rotation.y=stall.a+PI+(rag||work?0:.32*sin(now*.7+i))
   }else if(!escape){
    const {x,z}=d.local(npc.x,npc.z)
    const elapsed=t-last
@@ -584,6 +586,21 @@ export function actor(site,i,palette,successor=0){
  }
  function serving(talking){return !!stall?.host&&/keeper$/.test(talking||'')}
  function activity(t,dist,talking){
+  if(work&&dist<12&&!talking&&!held&&!fear&&!blow){
+   // The rear edge of the worktop stays a palm's length from the keeper,
+   // even on the raised footboard that lets a short keeper reach the till.
+   const scale=group.scale.x,y=work.h+.065-plank,z=near-.49
+   const k=trade.kind,a=t*(k==='jeweller'?5.4:2.7)+i
+   const roll=k==='baker'||k==='chandler',cut=k==='market'||k==='jeweller'
+   const sweep=k==='healer'?.067*sin(a):roll?0:.119*sin(a)
+   const press=roll?.089*cos(a):0,lift=cut?.154*max(0,cos(a)):0
+   chest.rotation.x-=.23-press*.67
+   head.rotation.x-=.21
+   head.rotation.y-=sweep
+   put(wiping,-1,[(-.125+sweep)/scale,(y+lift)/scale,(z+press-(k==='healer'?.078*cos(a):0))/scale],{on:null,way:[.41,-.1,-1],palm:[0,-1,0]})
+   put(resting,1,[.148/scale,y/scale,(z+press)/scale],{on:null,way:[-.36,-.1,-1],palm:[0,-1,0]})
+   return
+  }
   if(sewing){
    for(const f of [-1,1])put(f===1?resting:wiping,f,[f*.18,1.06,-.386],{on:null,way:[-f,.06,-.43],palm:[0,1,0]})
    if(!talking)head.rotation.x-=.18+.14*cos(t*.67)

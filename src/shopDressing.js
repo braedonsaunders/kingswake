@@ -1,4 +1,4 @@
-import {emblem} from './portsIronwork.js'
+import {fitWorkshop,floors} from './tradeRooms.js'
 import * as T from 'three'
 import {sides,oak,soot,honey,brass} from './portsMason.js'
 import {lathe} from './timbers.js'
@@ -508,53 +508,8 @@ const gallery={
  cloth:[['hat_circlet','hat_coif','pelt','hat_kettle','chest'],['bucket','hat_straw','hat_nasal','tub','bolts']],
  hardware:[['plane','saw','hammer','pick','hatchet'],['vice','coil','tub','bucket','lantern']]
 }
-// The same bays and shutters as the general store. Each counter has one
-// large piece of working equipment and a sample on the customer's side.
-const workshops={
- fletcher:['quiver','glove','quiver','eagle','torch','hat_felt',0x33412c],
- market:['scale','trout','ham','perch','fishbasket','pike',0x2c655e],
- stable:['horse','glove','hay','bucket','sack','handbasket',0x974b25],
- tanner:['hatchet','pelt','glove','hat_fur','bolts','pelt',0x753825],
- baker:['pie','pan','loaf','cheese','grain','jug',0x993d22],
- chandler:['helm','coil','anchor','shiplamp','deadeye','block',0x274663],
- charts:['compass','books','scrolls','tomes','bottle','binnacle',0x234755],
- jeweller:['scale','chalice','goblet','hat_circlet','beaker','gold',0x742840],
- healer:['herbs','pitcher','flowers','jar','bottle','bowl',0x355336]
-}
-for(const [kind,[tool,sample,a,c,d,e,cloth]] of Object.entries(workshops)){
- gallery[kind]=[[a,c,d,e],[e,d,c,a]]
- SHOP_KINDS[kind]={
-  minX:4.4,deepZ:5.5,bayInset:1.89,floorCover:kind==='jeweller'?'carpet':'rug',
-  stove:kind==='baker'?{yawOff:.32,cat:{coat:3}}:null,
-  wings:{minX:5.1,back:'shelf',shelfGoods:gallery[kind],rearZ:1.48,fPiece:'chest',oPiece:'cabinet'},
-  bays:[{kind:'table',side:'f',w:1.58,d:.8,cloth,top:[[a,0,.82,-.49,.2,.6],[c,0,.82,.04,.2,.62],[d,0,.82,.5,.1,.7]]}],
-  corners:[['barrel','o',.87,0,.94,.25,.92],['crate','f',.92,0,.87,0,.9]],
-  compact:[{put:['crate','f',.79,0,'front',.79,.12,.8]},{put:[e,'f',.79,.39,'front',.79,.1,.55]}],
-  counterTop:{}
- }
-}
-function samples(b,s){
- const [tool,sample,a,c,d,e,cloth]=workshops[s.kind],{x,z,w}=s.counters[0]
- const apron=b.at(x,0,z),width=min(.85,w*.18)
- for(const f of sides){
-  const u=f*w*.245,m=apron.at(u,0,0)
-  m.box('canvas',cloth,0,.15,.47,width,.88,.03)
-  m.box('canvas',cloth,0,1.04,0,width,.012,.86)
-  for(const j of sides){
-   m.box('brass',brass,j*(width/2-.043),.17,.489,.018,.85,.008)
-   m.box('brass',brass,0,.19+.05*j,.489,width-.07,.014,.008)
-  }
-  emblem(m.at(0,.64,.49),s.kind)
-  const goods=f===1?[a,c,d]:[e,sample,tool]
-  for(const [i,k] of goods.entries()){
-   const [dx,dy,dz]=size(k),sc=min(.4/dx,.55/dy,.36/dz,1.35)
-   m.put(k,(i-1)*w*.088,1.052,i%2?-.16:.13,.12*(i-1),sc)
-  }
- }
- for(const f of sides){
-  const u=f*(w/2-.28)
-  apron.put('candlestick',u,1.044,.05,.2,.95)
- }
+for(const [kind,[floor,a,d,chalk]] of Object.entries(floors)){
+ SHOP_KINDS[kind]={workshop:true,floor,boards:[a,d],chalk,stove:kind==='baker'}
 }
 function shutterStock(b,l,look){
  const {shop,w,d}=l,start=shop.door/2+.27,span=w/2-.53-start
@@ -815,14 +770,17 @@ function dressFromSpec(root,b,l,look,spec,cats){
  }
 }
 
-export function dressShop(root,b,l,look){
+export function dressShop(root,b,l,look,witness){
+ const spec=SHOP_KINDS[l.shop.kind]
+ if(spec?.workshop){
+  b.style??={stone:look.stoneColour||0x80705b}
+  return fitWorkshop(b,l,witness)
+ }
  b.style??=look.style||fittings('human')
  look={cap:b.style.rim,stoneColour:0x80705b,...look,style:b.style}
  addShopLamps(b,l)
  rushes(b,0,.018,l.d/2-.65,l.shop.door,.54,l.seed)
  const cats=[]
- const spec=SHOP_KINDS[l.shop.kind]
- if(workshops[l.shop.kind])samples(b,l.shop)
  if(spec)dressFromSpec(root,b,l,look,spec,cats)
  root.userData.cats=cats
 }
