@@ -3254,9 +3254,17 @@ export function furnishRoom(kit,m,b,sp,ctx){
   default:return
  }
 
- // Everybody the lake sits down in here has something to sit on.
+ furnishSeats(m,b,sp)
+}
+
+// Workshops with their own walls and fittings still use the village seats.
+export function furnishSeats(m,b,sp,race){
+ if(!m.style){
+  const style=fittings(race)
+  m.style={...style,stone:style.stone??0x847568}
+ }
  if(!cramped(b,sp))for(const q of placesIn(b,sp).seats)if(!q.own){
-  const y=b.type==='bandstand'?.47:fy
+  const y=b.type==='bandstand'?.47:.08
   if(m.style.id==='human')m.put('stool',q.x,y,q.z,q.a,1.1)
   else{
    seatFrame(m.at(q.x,y,q.z,q.a),.42)
