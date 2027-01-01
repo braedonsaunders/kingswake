@@ -19,7 +19,21 @@ export function painterRoot(e){
  return {x:e.x-1.6*side*cos(e.yaw),y:e.y+2.52,z:e.z-1.6*side*sin(e.yaw)}
 }
 export function lineGap(e,p){
- const b=painterRoot(e),a=e.aim,x=a.x-b.x,z=a.z-b.z
+ return gap(painterRoot(e),e.aim,p)
+}
+function gap(b,a,p){
+ const x=a.x-b.x,z=a.z-b.z
  const k=min(1,max(0,((p.x-b.x)*x+(p.z-b.z)*z)/(x*x+z*z||1)))
  return hypot(b.x+k*x-p.x,b.z+k*z-p.z)
+}
+// Low, browsed growth along the drag marks and on their lake side.
+export const nearCarry=(x,z,pad=0)=>abs(x-home.x+33)<42+pad&&abs(z-home.z+12)<22+pad
+export function wornBank(x,z){
+ const p={x,z}
+ for(let i=0;i<passage.length;i++){
+  const a=passage[i],b=passage[i-1]||home
+  if(gap(b,a,p)<3.8)return true
+  if(i>=4&&i<=8&&x<=b.x&&x>=a.x&&z>=min(a.z,b.z)&&z<=max(a.z,b.z)+10)return true
+ }
+ return false
 }

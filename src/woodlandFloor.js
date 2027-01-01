@@ -4,6 +4,7 @@ import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js
 import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
+import {nearCarry,wornBank} from '../shared/longCarry.js'
 import {streetRandom,district} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
@@ -449,6 +450,17 @@ export function understory(chart,quality,clock,copse,patches){
    lo=min(lo,y);hi=max(hi,y+h)
   }
   if(!stems.length)return
+  // Keep the timber and the roots. There is room for young growth
+  // under the wrecked canoes but scarcely a knee's height.
+  if(nearCarry(tile.x,tile.z,tile.span)){
+   for(let j=0;j<stems.length;j+=4){
+    const k=sprays[j+2]
+    if((k===14||k===15)&&wornBank(stems[j],stems[j+2])){
+     const scale=min(1,.53/stems[j+3])
+     stems[j+3]*=scale;sprays[j]*=scale;sprays[j+1]*=scale
+    }
+   }
+  }
   // Two young conifers at Still Water's eastern stair. Replant on
   // their own side of the walk, retaining their age, turn and seed.
   // Only the decorative saplings move. The timber survey stays put.
