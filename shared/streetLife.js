@@ -11,6 +11,7 @@ import {racers} from '../shared/youngsters.js'
 import {neighbours} from './streetYards.js'
 import {ends as pierOf,wayDown} from '../shared/ferries.js'
 import {roundOf,raise,elapsed,pace as lampPace} from './lamplighter.js'
+import {evening} from './streetEvening.js'
 import {deliveries,shifts} from './anchorStreets.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
@@ -70,6 +71,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  // Each scene looks for a spot with room for it, off the middle of the road
  // and away from the last one of its sort.
  // Every open spot remembers how much room it has, and how crowded it is.
+ const thoroughfare=(x,z,r)=>d.port.id==='crown'&&abs(x)<4+r&&z>=-63-r&&z<=-24+r
  const put=[],gap=new Float32Array(open.length).fill(99),full=new Float32Array(open.length)
  const stand=(x,z,r)=>{taken.push([x,z,r]);for(let k=0;k<open.length;k++){const g=hypot(open[k][0]-x,open[k][1]-z)-r;if(g<gap[k])gap[k]=g}}
  for(const q of taken.splice(0))stand(...q)
@@ -82,7 +84,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    const pier=z>8.5;if(pier&&name!=='nets'&&name!=='porters')continue
    let n=rnd()*5-full[k];for(const p of same)n-=max(0,34-hypot(p.x-x,p.z-z))*.6
    n-=abs(z-(name==='nets'||name==='porters'||name==='fish'?3:(d.street+d.back)/2))*(name==='nets'||name==='porters'?.35:.05)
-   if((!best||n>best.n)&&clear(x,z,s.r)&&flat(x,z,s.r))best={x,z,n}
+   if(!thoroughfare(x,z,s.r+.6)&&(!best||n>best.n)&&clear(x,z,s.r)&&flat(x,z,s.r))best={x,z,n}
   }
   yield
   if(!best)continue
@@ -121,7 +123,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    if(k%600===599)yield
    const [x,z]=open[k];if(gap[k]<1.25||quay!==(z>1&&z<8.5)||abs(x)<2.6||z>8.5)continue
    const n=rnd()*3-benches.reduce((s,b)=>s+max(0,15-hypot(b[0]-x,b[1]-z)),0)-(quay?abs(z-6)*.5:abs(z-(d.street+d.back)/2)*.04)
-   if((!best||n>best.n)&&room(x,z,1.05)&&clear(x,z,.95)&&flat(x,z,.95))best={x,z,n}
+   if(!thoroughfare(x,z,1.25)&&(!best||n>best.n)&&room(x,z,1.05)&&clear(x,z,.95)&&flat(x,z,.95))best={x,z,n}
   }
   if(!best)continue
   const {x,z}=best,a=quay?0:abs(x)>3?(x>0?-PI/2:PI/2):z>(d.street+d.back)/2?PI:0
@@ -183,7 +185,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   // What is fetched is fetched from somewhere, and put down on something.
   if(job==='porter'&&load==='crate')for(const {p} of stops){
    const X=p.x-sin(p.a)*.86,Z=p.z-cos(p.a)*.86
-   if(map.at(round(X/cell),round(Z/cell))&&taken.every(([x,z,r])=>hypot(x-X,z-Z)>r+.35)&&abs(d.level(X,Z)-d.level(p.x,p.z))<.09){taken.push([X,Z,.5]);goods.push(['crate',X,d.level(X,Z),Z,p.a+rnd()*.2,.86,0],['crate',X+.03,d.level(X,Z)+high('crate')*.86,Z,p.a+.3+rnd()*.3,.62,0]);bodies.push({x:X,z:Z,r:.42});block(X,Z,.74)}
+   if(!thoroughfare(X,Z,.5)&&map.at(round(X/cell),round(Z/cell))&&taken.every(([x,z,r])=>hypot(x-X,z-Z)>r+.35)&&abs(d.level(X,Z)-d.level(p.x,p.z))<.09){taken.push([X,Z,.5]);goods.push(['crate',X,d.level(X,Z),Z,p.a+rnd()*.2,.86,0],['crate',X+.03,d.level(X,Z)+high('crate')*.86,Z,p.a+.3+rnd()*.3,.62,0]);bodies.push({x:X,z:Z,r:.42});block(X,Z,.74)}
   }
   const base={kind:'walk',legs,span,shift,speed,on:late?-DAY:-110+rnd()*160,off:late?2*DAY:1330+rnd()*230}
   const one=(as,side)=>list.push({...base,side,as,look:dress(as),size:.97+rnd()*.07,job,load,thing:job==='porter'?null:rnd()<.35?'handbasket':null})
@@ -321,6 +323,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   for(const q of list)if(!q.lane&&(q.scene==='gossip'||q.scene==='dice')&&q.clip!=='sit'&&!q.thing)
    q.exchange=turn++*6.8
  }
+ yield* evening(d,{list,dress,path,doors,free,home})
  return {list,goods,bodies,pots}
 }
 function onRounds(q,hour){
@@ -356,11 +359,12 @@ function fetchWater(q,hour){
 export function whereabouts(q,time){
  // First light comes a little before the turn of the day, and so do they.
  let hour=((time%DAY)+DAY)%DAY;if(hour>2245)hour-=DAY
+ if(q.off>=2245&&q.on>1000&&hour<1000)hour+=DAY
  if(q.kind==='water')return fetchWater(q,hour)
  if(q.kind==='lamps')return onRounds(q,hour)
  if(q.kind==='wright')return hour>35&&hour<1450?{x:q.x,z:q.z,a:q.a,clip:'caulk',run:hour,thing:'mallet'}:null
  if(q.sky&&weatherAt(time,q.sky.x,q.sky.z).rain>.15)return null
- if(q.kind==='walk'&&hour<=q.off&&(!q.delivery||hour>=q.on)){
+ if(q.kind==='walk'&&hour<=q.off&&(!q.delivery&&q.job!=='round'||hour>=q.on)){
   if(hour<q.on)return null
   const t=(((q.off>DAY?time:hour)+q.shift)%q.span+q.span)%q.span;let i=q.legs.length-1;while(i&&q.legs[i].from>t)i--
   const l=q.legs[i],s=t-l.from,out=i%2===0,cart=q.load==='barrow',[gait,thing]=q.job==='porter'&&(out||cart)?loads[q.load]:['walk',q.thing]

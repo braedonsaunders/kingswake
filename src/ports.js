@@ -28,6 +28,7 @@ import {charter,millSails,innSign} from './portsCivic.js'
 import {square,lookout} from './portsCourts.js'
 import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
+import {hingeDetail,returning} from './streetDoors.js'
 import {makeBustle} from './bustle.js'
 import {yard} from './portsYards.js'
 import {front,walkway} from './portsFronts.js'
@@ -130,6 +131,8 @@ function* bake(group,d,parts,stage,materials,fx){
     turn(0);rows.set(home.seed,turn)
    })
    for(const mesh of parts)if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+   const iron=parts.find(m=>m.material===materials.brass)
+   if(iron&&list.length>8)(fx.hinges??=[]).push(hingeDetail(group,list,iron))
   }
   fx.homes=rows
  }
@@ -532,6 +535,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(w.ajar&&w.ajar!==turn)w.ajar(0)
      if(turn)turn(.71*T.MathUtils.smoothstep(Math.min(answer.elapsed,5-answer.elapsed),0,.62))
      w.ajar=turn
+     returning(w.fx,site.bustle?.visits,turn,dt)
+     for(const detail of w.fx.hinges||[])detail(eye)
     }
     if(active&&w.fx.wares?.isGroup){
      const open=stallsOpen(g.w?.time??t)
