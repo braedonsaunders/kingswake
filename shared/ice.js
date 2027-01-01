@@ -282,10 +282,16 @@ export function swellAt(chart,x,z){
 }
 const spot={}
 export const freezeAt=(chart,ice,x,z)=>plateFreeze(chart,ice,plateAt(x,z,spot))
+// Needles bind from the centre out. When the edge breaks away the
+// footing retreats with it. Both shores use this same clock.
+export function frostRadius(f,t){
+ if(!f.plate||t<f.land||t>=f.until)return 0
+ return f.plate*min(1,.08+.46*(t-f.land),(f.until-t)*1.6)
+}
 export function iceMargin(chart,x,z){
  const ice=iceState(chart)
  if(!ice||!chart.water(x,z))return -2
- if(ice.waterfront?.fields?.some(f=>f.plate&&f.until>ice.time&&(x-f.x)**2+(z-f.z)**2<f.plate**2))return .3
+ if(ice.waterfront?.fields?.some(f=>f.plate&&f.until>ice.time&&(x-f.x)**2+(z-f.z)**2<frostRadius(f,ice.time)**2))return .3
  if(!ice.level)return -2
  if(ice.waterfront?.breathing?.some(h=>(h.x-x)**2+(h.z-z)**2<.84**2))return -1
  const c=ice.waterfront?.fracture

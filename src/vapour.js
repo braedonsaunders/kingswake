@@ -50,6 +50,13 @@ export function vapour(count,{close=false}={}){
  return {mesh,begin(){n=0},add(kind,x,y,z,size,seed,u,alpha,color,heat=0,tall=1){
   if(n>=count)return
   lists.site.setXYZW(n,x,y,z,size);lists.look.setXYZW(n,kind,seed,u,alpha);lists.dye.setXYZW(n,color[0],color[1],color[2],heat);lists.tall.setX(n++,tall)
+ },line(a,b,width,color,alpha){
+  if(n>=count)return
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
+  lists.site.setXYZW(n,a.x+dx*.5,a.y+dy*.5,a.z+dz*.5,width)
+  lists.look.setXYZW(n,4,dx,dy,alpha)
+  lists.dye.setXYZW(n,color[0],color[1],color[2],dz)
+  lists.tall.setX(n++,1)
  },end(){geo.instanceCount=n;mesh.visible=n>0;if(!n)return;for(const a of Object.values(lists)){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}},
  dispose(){geo.dispose();material.dispose()}}
 }
