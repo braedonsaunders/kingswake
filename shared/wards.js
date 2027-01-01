@@ -10,7 +10,7 @@ const plans={
  drift:['bend',5],ash:['strand',-2],salt:['strand',4],
  thorn:['close',-1],elm:['close',1],saint:['close',-1]
 }
-export const revision=id=>['saint','elm'].includes(id)?3:roomPlan(id)!=='tap'?2:plans[id]&&plans[id][0]!=='avenue'?1:0
+export const revision=id=>['saint','elm','crown'].includes(id)?3:roomPlan(id)!=='tap'?2:plans[id]&&plans[id][0]!=='avenue'?1:0
 export function ward(id,street,back,r,side){
  const [kind,shift=0]=plans[id]||plans.west
  if(kind==='avenue')return null

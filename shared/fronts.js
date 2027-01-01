@@ -145,6 +145,7 @@ const plans={
   k.solid(u-1.6,2.8,.7,.7)
   k.spot('gaze',u-1,z-6.6,u-30,z-6,{weight:2.6});k.spot('gaze',u-1,14,u-30,14,{weight:1.4});k.spot('gaze',u+.6,22.4,u+30,22);k.spot('chat',u-.5,11,u,12)
   k.put('towers',{Y,u,uz:z})
+  if(k.f<0)k.canal(-11,-19)
  },
  // Seven bells, and a rope to each. In fog they ring them for the boats.
  bell(k){

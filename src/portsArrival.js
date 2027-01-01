@@ -170,3 +170,60 @@ export function customs(b,l,k,d){
   }
  }
 }
+
+// The blue throat under the winter wall. A dark lintel drops a little
+// lower with every bay. The last pair of arches frame the sunlit palace.
+export function throat(b,d,k){
+ if(k===2)return
+ const ice=0xa1c5c6,deep=0x3f626d,snow=0xd5e6de
+ const up=z=>d.level(0,z)-b.y
+ for(let i=0;i<6;i++){
+  const z=-1.8-3.4*i,y=up(z),m=b.at(0,y,z)
+  if(!k){
+   const h=i===0?15:9.55-i*.46
+   for(const f of sides){
+    const a=m.at(5.92*f,0,0)
+    a.box('granite',deep,0,-1,0,3.86,h+1,3.61)
+    a.box('dressed',0x293942,-f*1.89,-.86,1.35,.82,5.38,.73)
+    a.beam('dressed',0x293942,[-f*1.9,3.3,1.35],[-f*3.99,5.52,1.35],.81)
+   }
+   m.box('granite',0x26383b,0,5.34,0,8.51,h-5.34,3.61)
+   if(i===0){
+    for(let j=0;j<8;j++){
+     const x=j-3.5,v=1.6+.48*cos(j*3)
+     m.box('marble',j%2?ice:snow,x,5.42,1.83,.98,v,.63)
+     m.facets('marble',ice,x,4.48+.4*sin(j*2),1.94,.022,1.5,.3,6)
+    }
+    for(let j=0;j<6;j++)for(let a=0;a<8;a++){
+     const x=(a-3.5)*1.92+(j%2)*.51
+     if(j===5&&a%2)continue
+     m.box('marble',j%3?ice:snow,x,7+j*1.64,1.86,1.9,1.625,.97+.24*cos(j*7+a),.61)
+    }
+   }
+  }else{
+   for(let j=-3;j<=3;j++)m.box('oak',soot,j*1.16,5.22,0,.27,.31,3.61)
+   for(const f of sides){
+    const a=m.at(f*3.61,0,.41)
+    a.box('brass',iron,0,2.46,.44,.46,1,.44)
+    a.facets('lit',0x83cbd5,0,2.73,.71,.15,.51,.18,6)
+    if(i%2)a.effect('halo',0,3,.81,2.1)
+   }
+  }
+ }
+ for(const f of sides){
+  const m=b.at(f*6,0,-1.97)
+  if(!k){
+   m.facets('granite',deep,0,-.46,0,2.86,19,2.43,8)
+   for(let j=0;j<10;j++)m.facets('marble',j%3?ice:snow,0,j*1.87,0,2.93-.04*j,1.845,2.91-.04*j,8)
+   m.facets('dressed',deep,0,18.49,0,2.75,1.42,3.12,8)
+   m.facets('lit',0xffcd7e,0,19.89,0,2.33,3.15,2.11,8)
+   for(let j=0;j<8;j++)m.at(0,0,0,j*PI/4).box('brass',iron,0,19.64,2.27,.32,3.6,.41)
+   m.facets('granite',deep,0,23,0,3.06,2.39,1.45,8)
+   m.effect('glow',0,21,0,12)
+   flag(m,0,25,0,6,4,0x2b465c)
+  }else{
+   banner(m,0,16.6,2.92,2.04,8.2,0x22425e)
+   for(const y of [2,6.1,13.8,18.4])m.facets('brass',iron,0,y,0,3.04-.021*y,.24,3.04-.021*y,8)
+  }
+ }
+}

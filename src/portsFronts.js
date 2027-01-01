@@ -537,7 +537,11 @@ const make={
  },
  towers(b,p,l,s,d,U){
   const {Y,u,uz}=p,m=b.at(U(u),Y,uz)
-  crew(d)(p)[0].tower(m,4.15,20,'spire',l,s)
+  crew(d)(p)[0].tower(m,4.15,28,'lantern',l,s)
+  if(!s){
+   for(let j=0;j<12;j++)m.facets('marble',j%3?0x9ab6bc:0xcddbd2,0,j*2,0,4.91-j*.11,1.96,4.82-j*.11,8)
+   for(let j=0;j<9;j++)b.box('marble',j%3?0x8da8af:0xc1d6d7,U(u+2.48),Y-.41,8.9+j*2.92,1.01,3.6+(j%2),2.86)
+  }
   if(!s){for(let z=9;z<34;z+=1.7)b.box('stone',l.rock,U(u+2.45),Y-.02,z,.5,z%3.4<1.7?1.15:.6,1.15)}
   if(s===1){
    const g=m.at(0,0,0,PI);g.box('stone',lime,0,0,4.25,2,2.8,.5);g.box('oak',soot,0,.02,4.48,1.4,2.3,.1);for(const e of sides)g.lamp(e*1.5,2.5,4.75,1.1,{glow:4.4})

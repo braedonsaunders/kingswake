@@ -13,7 +13,7 @@ export const ports=[
  {"id":"kiln","name":"Ash Isle","kind":"forge","people":["orc"],"x":555.58,"z":1744.69,"yaw":-1.4575,"landX":610.23,"landZ":1840.15},
  {"id":"rook","name":"Pine-Reach","kind":"fort","people":["human"],"x":7461.48,"z":4380.95,"yaw":-0.365,"landX":7433.2,"landZ":4487.25},
  {"id":"white","name":"Drowned Reach","kind":"abbey","people":["gral"],"x":25005.28,"z":-3242.41,"yaw":-1.67874,"landX":25112.88,"landZ":-3254.07},
- {"id":"crown","name":"High-Anchor","kind":"capital","people":["dwarf","human","elf","orc"],"x":33102.95,"z":-8389.78,"yaw":-2.90438,"landX":33128.8,"landZ":-8496.7},
+ {"id":"crown","name":"High-Anchor","kind":"capital","people":["dwarf","human","elf","orc","vesk","gral","krell"],"x":33102.95,"z":-8389.78,"yaw":-2.90438,"landX":33128.8,"landZ":-8496.7},
  {"id":"bell","name":"Lothalen","kind":"glass","people":["elf"],"x":-30694.24,"z":2678.51,"yaw":1.81,"landX":-30800.52,"landZ":2706.87},
  {"id":"pine","name":"Valnairia","kind":"wood","people":["elf"],"x":28745.42,"z":12663.3,"yaw":1.415,"landX":28667.29,"landZ":12740.72},
  {"id":"tarn","name":"Silt-Fang","kind":"marsh","people":["vesk"],"x":16831.96,"z":4076.14,"yaw":0.74592,"landX":16757.31,"landZ":4156.93},
