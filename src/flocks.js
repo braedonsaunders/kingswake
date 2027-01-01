@@ -1,3 +1,4 @@
+import {shop} from './carriages.js'
 import * as T from 'three'
 import {makeBeast} from './beasts.js'
 import {iceHeight} from '../shared/ice.js'
@@ -12,6 +13,7 @@ function ewe(h){
  const body=makeBeast(h.kind,{scale:.935+h.coat*.13,seed:h.coat})
  const leather=new T.Mesh(collar,straps[h.id%straps.length]),tongue=new T.Mesh(clapper,bronze)
  const chime=new T.Mesh(bell,bronze)
+ leather.isGoods=tongue.isGoods=chime.isGoods=true
  leather.rotation.x=-.55
  leather.position.set(0,.046,-.086)
  chime.position.set(0,-.112,.08)
@@ -68,5 +70,56 @@ export function makeFlocks(g){
   for(const [id,o] of drawn)if(!live.has(id)){
    o.body.group.removeFromParent();o.body.dispose();drawn.delete(id)
   }
+ }
+}
+
+// The ship supplies the frame, including pitch and roll. The body and gait
+// are exactly those seen on the quay. Only the bedding and rails are built.
+export function deckStalls(root){
+ let frame,animals,key
+ function clear(){
+  if(!frame)return
+  for(const {body} of animals){body.group.removeFromParent();body.dispose()}
+  frame.traverse(o=>o.geometry?.dispose())
+  frame.removeFromParent();frame=key=null
+ }
+ return (ship,far,t,dt)=>{
+  const f=ship.stalls
+  if(!f)return clear()
+  if(far>100){if(frame)frame.visible=false;return}
+  if(key!==f.heads[0].id){
+   clear()
+   frame=new T.Group();frame.name='Deck stalls';root.add(frame)
+   key=f.heads[0].id
+   const {box,rod,finish}=shop(frame)
+   animals=f.heads.map(h=>{const o=ewe(h);frame.add(o.body.group);return o})
+   for(const {x,y,z} of f.places){
+    const wood=0x805335
+    for(let j=0;j<6;j++)box(j%2?0xb58846:0xbfa065,x,y+.038,z-.6+j*.24,.81,.064,.231)
+    for(const side of [-1,1]){
+     const u=x+side*.423
+     for(const k of [-1,1]){
+      box(wood,u,y+.37,z+k*.7,.078,.74,.078)
+      box(0x302d2c,u,y+.661,z+k*.7,.086,.065,.086)
+     }
+     for(const k of [.32,.58])box(0xa67749,u,y+k,z,.053,.085,1.42)
+     rod(0xc5a369,[u,y+.26,z-.65],[u,y+.57,z+.65],.013)
+    }
+    box(wood,x,y+.43,z-.69,.82,.125,.054)
+    box(0x59391e,x,y+.27,z-.674,.72,.16,.155)
+    box(0xc5a05d,x,y+.36,z-.674,.66,.048,.113)
+   }
+   finish()
+  }
+  frame.visible=true
+  f.heads.forEach((h,i)=>{
+   const {body,chime,leather}=animals[i],moving=h.v>.05
+   movingAnimals(body.group,{...h,y:h.y+(moving ? .024 : .074)},dt)
+   const braced=min(1,Math.abs(root.rotation.z)*4)
+   body.group.rotation.z=-.32*root.rotation.z
+   body.update(t+h.coat*5,dt,h.v,{alert:braced,graze:!moving&&!f.moving ? .44+.4*sin(t*.71+i):0,look:.24*sin(t+i)},far)
+   chime.rotation.x=.51+sin(t*(moving?7:2)+i)*(moving ? .48 : .12)
+   leather.visible=body.mesh.visible&&far<29
+  })
  }
 }

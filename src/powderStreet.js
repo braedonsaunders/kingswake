@@ -1,6 +1,6 @@
 // Two thresholds between the fire trades on the quay and the water mills.
 // All marks follow the same pitch as the walk, including the oak ramp.
-import {Mason,iron,lime,oak,soot,sides,tau} from './portsMason.js'
+import {Mason,iron,oak,soot,sides,tau} from './portsMason.js'
 import {bell} from './portsTrades.js'
 import {lathe} from './timbers.js'
 import {streetRandom} from '../shared/streets.js'

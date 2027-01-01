@@ -1,4 +1,5 @@
 import {crowns} from '../shared/purse.js'
+import {stockAction} from './stockShips.js'
 import {drove,lead} from './flocks.js'
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
@@ -43,12 +44,14 @@ export function feed(w,h,b){
 export function livestockAction(world,p,a){
  const {w}=world,v=w.province,b=v.builds.find(b=>b.id===a.id),say=(text,fx='')=>world.msg(text,fx,p.id)
  if(!p.travel||!(p.hp>0))return
+ if(a.op==='load'||a.op==='unload')return stockAction(world,p,a)
  if(a.op==='grain')return lead(world,p,a)
  if(a.op==='trail'||a.op==='deliver'){
   const pen=offer(world.atlas,p.travel,a.from)
   if(!pen||pen.kind!=='sheepfold'||p.travel.ride||p.travel.row||p.travel.swim||p.down||p.flight||p.soar||
     absent(w,pen.id+'.keeper')||!trading(w.time)||a.keeper!==keeperOf(pen).name)return
   if(a.op==='trail'){
+   if(p.ship?.stalls?.moving)return say('Wait until the plank is clear.')
    if(p.flock)return say('Bring your other sheep home first.')
    const flock=drove(world,p,pen,2)
    if(!flock)return say('The gate is blocked.')
@@ -62,7 +65,7 @@ export function livestockAction(world,p,a){
   const price=bid(pen)*f.heads.length
   if(!give(p,{gold:price}))return
   delete p.flock
-  return say('The whole flock delivered.  ·  +'+price+' crowns','coin')
+  return say('The whole flock delivered.  ·  +'+crowns(price),'coin')
  }
  if(!isPen(b))return
  if(!managed(v,p,b))return say('Only a manager of this town can change this pen.')
@@ -104,7 +107,7 @@ export function livestockAction(world,p,a){
   if(p.travel.row||p.travel.swim||p.flight||p.down||p.soar||p.travel.ride)return
   if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
   if(a.op==='drive'){
-   if(!s||p.flock)return say('Take one flock at a time.')
+   if(!s||p.flock||p.ship?.stalls?.moving)return say('Take one flock at a time.')
    const f=drove(world,p,b,s.n)
    if(!f)return say('Clear space outside the gate.')
    p.flock=f;delete b.herd

@@ -211,10 +211,10 @@ function occupied(c,ship,x,z){
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
 }
-const onFitting=(ship,x,z,y,l)=>l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.19)
+const onFitting=(ship,x,z,y,l)=>!l&&ship.stalls?.places.some(o=>abs(x-o.x)<.56&&abs(z-o.z)<.92)||l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.19)
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)
- const occupiedDeck=ship&&(ship.deckFurniture?.length||ship.quarterFurniture?.length)?
+ const occupiedDeck=ship&&(ship.stalls||ship.deckFurniture?.length||ship.quarterFurniture?.length)?
   (x,z,[y,l])=>onFitting(ship,x,z,y,l):undefined
  if(c.oared)return d.pacing(q,dx,dz,occupiedDeck)
  const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*(c.sliding?1-k:cos(angle*k))

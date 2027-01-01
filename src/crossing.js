@@ -441,6 +441,7 @@ export async function crossing(g,view,api){
    return speaker?.site?{focus:true,text:siteLabel(speaker),go:()=>handle(speaker)}:speaker||bag
   }
   if(q.deck)return g.galley.offer(q)
+  const stock=g.pens?.carry(q);if(stock)return stock
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
