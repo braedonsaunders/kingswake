@@ -1,10 +1,10 @@
 import {armedTool} from './arms.js'
 import {armour} from './armour.js'
-import {greet,called,voiceOf} from './strangers.js'
+import {greet,called,voiceOf,readings} from './strangers.js'
 import {officerVoice} from './officerTalk.js'
 import {story} from './officers.js'
 import {crewCast} from './crewCalls.js'
-import {QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
+import {ambientVoice,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
 const replies={
@@ -104,9 +104,16 @@ const watch={
  sound:'sound',lead:'sound',fish:'fish',angle:'fish',wheel:'helm',piano:'song',tune:'song',chart:'chart',study:'chart'
 }
 export function introduction(p){
- const as=p.kind,child=as==='lad'||as==='lass'||as==='cub'
+ const as=p.kind,child=!!(p.child||p.kid||as==='lad'||as==='lass'||as==='cub'||p.age!=null&&p.age<16)
  const o={as,child,job:p.role,scene:p.scene,clip:p.doing,loaded:p.busy,old:as==='elder'||as==='crone',town:p.place||''}
  if(p.officer)return {...o,name:p.officer.name,voice:officerVoice(p.officer)}
+ // Named performances keep their cues. Generated villagers carry the old
+ // folk/watch reader in p.voice just like the numeric readers on the quay.
+ const slot=(!p.voice||p.generated)&&ambientVoice(p)
+ if(slot){
+  o.slot=slot
+  if(readings[slot])return {...o,name:p.name||called(o),voice:slot,old:slot.endsWith('-old')}
+ }
  // A French speaker answers in French wherever they live.
  if(p.role!=='crew'&&p.deck==null&&isFrenchPerson({place:p.place,name:p.name,voice:p.voice}))return local(p,o)
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))

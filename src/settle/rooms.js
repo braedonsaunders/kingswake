@@ -2815,6 +2815,24 @@ function furnishBoathouse(kit,m,b,sp,ctx,il){
   }
  }
 
+ // A net drying between the oars. Each float is tied onto the head rope.
+ if(b.type==='netshed'&&w>=4.4){
+  const t=m.at(0,fy+.64,-d/2+.29),nh=min(1.23,h-1)
+  meshNet(t,2,nh)
+  for(const f of sides)t.box('oak',walnut,f,nh-.02,-.05,.06,.06,.2)
+  for(let i=-4;i<=4;i++){
+   const x=i*.225
+   t.round('oak',i%2?honey:0xb45132,x,nh-.064,0,.049,.125,.047,7)
+   t.round('plain',iron,x,-.052,0,.024,.055,.024,6)
+  }
+  // Spare line wound around a spool, with a bone shuttle on the lid.
+  const x=.75,z=-Z+.16
+  contactShadow(m,x,z,.46,.46,fy,.04)
+  for(const y of [0,.32])m.round('oak',walnut,x,fy+y,z,.24,.04,.24,12)
+  for(let i=0;i<8;i++)m.round('oak',i%2?0xc59754:0xaf8044,x,fy+.04+.035*i,z,.19,.035,.19,12)
+  m.box('oak',cream,x,fy+.36,z,.32,.02,.043)
+ }
+
  // 3. Slipway timber skids & mooring cleats flanking back water door on large boathouses
  if(big){
   for(const f of sides){
@@ -2901,6 +2919,28 @@ function furnishBarn(kit,m,b,sp,ctx,il){
 
  // 3. Dairy churn / tack bench, wheelbarrow, barrels, grain sacks, floor coil & wall tools
  if(vatHall){
+  // Whey pails at either end of the draining tables, outside the centre aisle.
+  for(const f of sides){
+   const x=f*2.54,z=3.48,t=m.at(x,fy,z,f*.4)
+   contactShadow(m,x,z,.65,.65,fy,.05)
+   t.round('oak',honey,0,0,0,.21,.46,.26,14)
+   for(const y of [.06,.38])t.round('brass',brass,0,y,0,.22+y*.11,.038,.224+y*.11,14)
+   t.round('plain',f<0?cream:0xe6b94e,0,.46,0,.233,.005,.233,14)
+   t.tube('plain',iron,Array.from({length:13},(_,i)=>[.265*cos(i*PI/12),.38+.33*sin(i*PI/12),0]),.014,5)
+   t.box('oak',walnut,0,.692,0,.16,.038,.046)
+   t.beam('oak',0xb98851,[-.11,.468,.08],[.37,.76,.12],.034,.048)
+   t.round('oak',walnut,-.11,.469,.08,.081,.028,.081,8)
+  }
+  const salt=m.at(-5.5,fy,3.87,.21)
+  contactShadow(m,-5.5,3.87,1.14,.74,fy,.06)
+  for(const f of sides){
+   salt.box('oak',walnut,f*.49,0,0,.05,.46,.64)
+   for(let i=0;i<3;i++)salt.box('oak',honey,0,i*.15,.3*f,.94,.14,.04)
+  }
+  salt.box('plain',cream,0,.31,0,.93,.093,.56)
+  salt.box('oak',walnut,.28,.46,0,.39,.05,.7)
+  if(has('bucket'))salt.put('bucket',.28,.51,0,.4,.8)
+  if(has('sack'))salt.put('sack',.92,0,0,.2,.85)
   for(const lx of [-3.6,0,3.6])for(const lz of [-Z*.28,Z*.28]){
    const ty=roofHeightAt(lx,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.45
    m.tube('plain',0x242220,[[lx,ty-.06,lz],[lx,dropY,lz]],.011,6)

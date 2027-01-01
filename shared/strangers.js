@@ -2,7 +2,7 @@
 // It depends on the sky, the hour, what they are doing, where they live and
 // what they have heard about you.
 import {dayOfYear,yearDays} from './season.js'
-import {isFemale} from './voiceBase.js'
+import {ambientVoice,isFemale} from './voiceBase.js'
 const {floor}=Math
 // Eight yearly happenings around the lake: spoken only from three days before
 // each event until it ends, and only by townspeople in the two nearest towns.
@@ -99,8 +99,10 @@ const lines={
 // Who has recorded which. Everybody keeps one voice, so everybody has their own
 // share of what there is to say, and in a busy street the shares are never the same.
 export function voiceOf(o,n=0){
+ const slot=ambientVoice(o,o.seed??n)
+ if(slot)return slot
  const i=Math.floor(Math.abs(Number(n)||0))
- if(o.child)return ({cub:'young-2',lass:'young-3'})[o.as]||'young-1'
+ if(o.child||o.kid||['lad','lass','cub'].includes(o.as))return ({cub:'young-2',lass:'young-3'})[o.as]||'young-1'
  if(o.as==='elder')return 'Old teller'
  if(o.as==='crone')return 'Old teller’s wife'
  if(o.job==='guard')return watch[(o.town?.length*7+(o.town?.charCodeAt(1)||0)+i)%6]
@@ -114,29 +116,56 @@ function readers(heap,i,text=lines[heap][i]){
  if(heap==='guard')return [watch[i%6],watch[(i+3)%6]]
  const m='folk-'+(i%3+1),w='folk-'+(4+(i+floor(i/3))%3);return his.test(text)?[m]:hers.test(text)?[w]:[m,w]
 }
-export const greetings=()=>Object.entries(lines).flatMap(([heap,l])=>l.flatMap((text,i)=>readers(heap,i,text).map(voice=>({id:heap+'-'+(i+1),text,voice}))))
+// Each new cast part supplies its own heaps, in recording order. Entries
+// are a subtitle or {text,direct}. Keep the existing human take numbers.
+export const readings=Object.create(null)
+const subtitle=q=>typeof q==='string'?q:q.text
+export function greetings(){
+ const takes=Object.entries(lines).flatMap(([heap,l])=>l.flatMap((text,i)=>readers(heap,i,text).map(voice=>({id:heap+'-'+(i+1),text,voice}))))
+ for(const [voice,book] of Object.entries(readings)){
+  if(!book.common?.length)throw Error('Missing common greetings for '+voice)
+  for(const [heap,entries] of Object.entries(book)){
+   entries.forEach((q,i)=>takes.push({voice,id:heap+'-'+(i+1),text:subtitle(q),direct:q.direct}))
+  }
+ }
+ return takes
+}
 // The heaps to try, best first. `luck` is a number from 0 to 1.
-function heaps(o,luck){
- const mine=[o.scene,o.job==='porter'?(o.loaded?'loaded':'porter'):o.job].filter(k=>k&&lines[k])
+function heaps(o,luck,book=lines){
+ const mine=[o.scene,o.job==='porter'?(o.loaded?'loaded':'porter'):o.job].filter(k=>k&&book[k])
  if(o.child)return ['child']
- if(o.as==='elder'||o.as==='crone')return ['old']
+ if(o.as==='elder'||o.as==='crone'||o.old&&book!==lines)return ['old']
  if(o.job==='guard'&&!o.wanted)return ['guard']
  if(o.town==='home')return ['home','common']
  if(o.steel)return ['steel']
  if(o.wanted)return ['wanted']
  if(o.news)return [o.news]
- const sky=o.wet?['wet']:o.sky&&lines[o.sky]?[o.sky]:o.part!=='day'&&lines[o.part]?[o.part]:[],deeds=o.deeds||[]
+ const sky=o.wet?['wet']:o.sky&&book[o.sky]?[o.sky]:o.part!=='day'&&book[o.part]?[o.part]:[],deeds=o.deeds||[]
  const deed=deeds.length?[deeds[floor(luck*7919)%deeds.length]]:[],old=o.old?['old']:[]
- const season=o.year!=null&&o.year>=0&&lines.year[o.year]?['year']:[]
+ const season=o.year!=null&&o.year>=0&&book.year?.[o.year]?['year']:[]
  const order=luck<.3?[season,deed,sky,mine,[o.town]]:luck<.55?[season,sky,mine,deed,[o.town]]:luck<.78?[season,mine,old,[o.town],deed,sky]:[season,[o.town],deed,mine,old,sky]
  return [...order.flat(),'common']
 }
 // The next thing to say, out of what this voice has to say, and never the same
 // thing twice running.
 export function greet(o,luck,told){
- const list=heaps(o,luck),mine=k=>k==='year'
-  ?(o.year!=null&&o.year>=0&&lines.year[o.year]&&(!o.voice||readers('year',o.year,lines.year[o.year]).includes(o.voice))?[lines.year[o.year]]:[])
-  :(lines[k]||[]).filter((t,i)=>!o.voice||readers(k,i,t).includes(o.voice))
+ const book=readings[o.voice],list=heaps(o,luck,book)
+ if(book){
+  if(o.times)list.unshift(o.times===1?'again':'tired')
+  if(!list.includes('common'))list.push('common')
+ }
+ function mine(k){
+  if(book){
+   const entries=book[k]||[]
+   if(k==='year')return entries[o.year]?[subtitle(entries[o.year])]:[]
+   return entries.map(subtitle)
+  }
+  if(k==='year'){
+   const text=lines.year[o.year]
+   return text&&(!o.voice||readers(k,o.year,text).includes(o.voice))?[text]:[]
+  }
+  return (lines[k]||[]).filter((t,i)=>!o.voice||readers(k,i,t).includes(o.voice))
+ }
  for(const k of list){const fresh=mine(k).filter(t=>!told.has(t));if(fresh.length)return {heap:k,text:fresh[floor(luck*997)%fresh.length]}}
  // When every eligible pool is exhausted, pick the least-recently-heard line.
  const past=[...told]

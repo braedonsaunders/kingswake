@@ -10,7 +10,7 @@ import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
 import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
 import {qcCheckSound} from './quebecLife.js'
-import {defaultVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
+import {defaultVoice,isAmbientVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
@@ -223,6 +223,9 @@ export class Sound{
   return this.voiceSpares[who]||[]
  }
  async spareClip(voice,{fallback='',by='',place='',sex='',kind='',french,exclude=this.failedVoice,text=''}={}){
+  // Pending readings keep their own subtitles, even if another part has
+  // recorded the same words. say() returns false to the caption handler.
+  if(isAmbientVoice(voice))return null
   const fr=french??isFrenchPerson({voice,name:by||voice,place,text})
   const auto=voice||by||fallback?defaultVoice({voice,name:by||voice,place,sex,kind,text}):''
   const order=[...new Set([voice,fallback,auto].filter(Boolean))]

@@ -4,6 +4,7 @@
 // a speaker explicitly overrides `voice`.
 import {isFrenchName} from './quebec.js'
 import {women} from './citizens.js'
+import {isPeople} from './peoples.js'
 
 const EN_CAST=[['folk-1','folk-2'],['folk-4','folk-6']]
 export const QC_CAST=[['qc-pierre','qc-don'],['qc-maude','qc-kasandra']]
@@ -30,7 +31,9 @@ export function isFrenchPerson({place='',name='',text='',voice=''}={}){
  return place==='vieux'||isFrenchName(name)||looksFrench(text)
 }
 
-export const sameAccent=(voice,who,french)=>!voice||!who||(isQcVoice(voice)||french===true)===isQcVoice(who)
+export const isAmbientVoice=v=>typeof v==='string'&&/-(?:[mf][1-4]|old|young)$/.test(v)&&isPeople(v.split('-')[0])
+export const sameAccent=(voice,who,french)=>isAmbientVoice(voice)||isAmbientVoice(who)
+ ?voice===who:!voice||!who||(isQcVoice(voice)||french===true)===isQcVoice(who)
 
 export function isFemale({sex='',kind='',as='',name=''}={}){
  if(sex)return /^w|^f/i.test(sex)
@@ -43,9 +46,23 @@ export function isFemale({sex='',kind='',as='',name=''}={}){
 
 const hashOf=s=>[...String(s||'')].reduce((a,c)=>(a*31+c.codePointAt(0))%1000003,7)
 
+// Use the actor key, never a current job, town, array position or the six-way
+// human voice number. The elder and child each have one part across both sexes.
+export function ambientVoice(o,seed=o.seed){
+ const {people,id,age}=o,kind=o.as||o.kind
+ if(people==='human'||!isPeople(people))return
+ if(o.child||o.kid||kind==='lad'||kind==='lass'||kind==='cub'||age!=null&&age<16)return people+'-young'
+ if(o.old||kind==='elder'||kind==='crone'||age>=58)return people+'-old'
+ const key=typeof id==='string'||typeof id==='number'?id:o.key??o.name??seed
+ const n=hashOf(people+'/'+key),female=isFemale({kind,sex:o.sex,name:o.name})??!!(n&4)
+ return people+'-'+(female?'f':'m')+(1+n%4)
+}
+
 // Deterministic right-accent, matching-sex recorded voice for any speaker that
 // lacks its own recordings yet.
 export function defaultVoice(o={}){
+ const slot=ambientVoice(o)
+ if(slot)return slot
  const fr=isFrenchPerson(o)
  const h=o.seed!=null&&Number.isFinite(Number(o.seed))?Math.floor(Math.abs(Number(o.seed))):hashOf((o.name||o.voice||'')+'|'+(o.place||''))
  const fem=isFemale(o),side=fem==null?h%2:+fem

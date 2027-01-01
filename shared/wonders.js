@@ -415,7 +415,7 @@ function landmark(s,pr,built){
   floor(0,-.25,5.25,12.5,2.8)
   climb('board','Go aboard',[3.25,0,0],[2,0,2.8,PI])
   climb('disembark','Go ashore',[2,0,2.8],[3.25,0,0,PI/2])
-  act('watch','sign-on','Sign on for a watch',[2,2.6,2.8],{lines:['“Stand by the lead. Sing out when you get a depth.”','“Take the wheel. Keep her between those two birches.”','“Keep a light in the stern. There might be others.”'],sound:'bell-ship'})
+  act('watch','sign-on','Sign on for a watch',[1.94,2.25,2.8],{lines:['“Stand by the lead. Sing out when you get a depth.”','“Take the wheel. Keep her between those two birches.”','“Keep a light in the stern. There might be others.”'],sound:'bell-ship'})
   break
  case 'carousel':
   post(0,0,1,10)

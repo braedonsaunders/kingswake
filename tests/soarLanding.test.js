@@ -3,7 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {settleSites} from '../shared/settle/index.js'
-import {markAt} from '../shared/sites.js'
+import {castsNear,worldPose} from '../shared/population.js'
+import {carryOnMovingSite,movingToWorld} from '../shared/movingSites.js'
+import {toWorld as toLake} from '../shared/sites.js'
 
 // Whoever stops flying comes down where they are: on boards, on a deck, on the
 // ground, or in the lake. Nobody is sent off to look for a shore.
@@ -29,7 +31,11 @@ test('every floating place can be landed on, on its own boards',{skip:fewAfloat(
   const k=s.settle.decks[0]
   let dry=0
   for(const [a,b] of [[0,0],[.25,.3],[-.25,.3],[.2,-.3]]){
-   const to=markAt(s,{x:(k.x||0)+a*(k.w||k.r),z:(k.z||0)+b*(k.d||k.r)},world.w.time,world.w),q=drop(to.x,to.z)
+   // The centre of a towing circuit is open water. Aim at the
+   // moving boards the player sees and check we attach on touchdown.
+   const x=(k.x||0)+a*(k.w||k.r),z=(k.z||0)+b*(k.d||k.r)
+   const to=s.crawler?movingToWorld(x,z,s.crawler(world.w.time,world.w)):toLake(s,x,z),q=drop(to.x,to.z)
+   if(s.crawler)assert.equal(q.rideSite?.id,s.id)
    if(!q.swim&&q.y>.1&&Math.hypot(q.x-to.x,q.z-to.z)<6)dry++
   }
   if(dry<3)wet.push(s.id+' '+dry+'/4')
@@ -47,4 +53,27 @@ test('a pier, the ground under a flyer and their own ship all hold them',()=>{
  // Beside her it is the water, and she waits where she is.
  world.action(p,{type:'soar',op:'up'});world.action(p,{type:'soar',op:'land',x:19060,y:40,z:-3300,yaw:0})
  assert.ok(p.travel.swim);assert.ok(s.active);assert.equal(s.x,19000)
+})
+
+test('a visitor and the crew stay on the same moving boards away from the centre of the route',()=>{
+ const {world,drop}=flyer(),{w,atlas}=world
+ for(const s of settleSites.filter(s=>s.crawler)){
+  const deck=s.settle.decks[0]
+  for(const time of [0,600,1200]){
+   w.time=time
+   const here=s.crawler(time,w),to=movingToWorld(deck.x,deck.z,here)
+   const q=drop(to.x,to.z)
+   assert.equal(q.rideSite?.id,s.id)
+   const cast=castsNear(atlas,q,40,w).find(c=>c.id===s.id)
+   assert.equal(cast?.people.length,5)
+   for(const person of cast.people){
+    const at={}
+    assert.ok(worldPose(cast,person,w,atlas,at))
+    assert.ok(Math.hypot(at.x-here.x,at.z-here.z)<s.r,person.key)
+   }
+   for(let i=1;i<=60;i++)assert.ok(carryOnMovingSite(q,time+i,w.province.sites.state))
+   const then=s.crawler(time+60,w)
+   assert.ok(!q.swim&&Math.hypot(q.x-then.x,q.z-then.z)<s.r,s.id)
+  }
+ }
 })

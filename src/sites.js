@@ -15,7 +15,7 @@ import {markReach} from '../shared/stopReach.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
-import {roofsOf} from '../shared/settle/kit.js'
+import {roofsOf,passingLine} from '../shared/settle/kit.js'
 import {prefetchSiteText} from './dialogueStream.js'
 import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 
@@ -148,7 +148,7 @@ export function makeSites(scene,chart,g,quality,renderer){
      if(line)lines.push({text:line,voice:v,priority:3})
      if(s.settle&&m.personId){
       const p=(s.settle.people||[]).find(o=>o.id===m.personId)
-      const call=Array.isArray(p?.lines?.hello)?p.lines.hello[1]:''
+      const call=passingLine(p)
       if(call)lines.push({text:call,voice:v,priority:3})
       if(n?.again?.line)lines.push({text:n.again.line,voice:v,priority:2})
      }
