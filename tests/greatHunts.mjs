@@ -1,7 +1,12 @@
 // node tests/greatHunts.mjs [redthroat ...]
 // Start on the last approach with the hunt in the journal where there is one.
 // From here only movement and action packets, delivered one lake tick late.
+// By default play all 88 combinations. N=1 GEAR=local PLAY=read runs
+// the arrival kit solo. PLAY=still stops at the first warning and
+// waits for damage without guarding. Use BEFORE=1 for the same inputs on an old build.
 import assert from 'node:assert/strict'
+import {armour} from '../shared/armour.js'
+import {BEST,regionTier} from '../shared/ladder.js'
 import {World} from './sailors.js'
 import {dens,bell,procession,ringStones} from '../shared/greatBeasts.js'
 import {yearStartFor} from '../shared/season.js'
@@ -12,7 +17,9 @@ import {pileDistance} from '../shared/goods.js'
 import {distance} from '../shared/rules.js'
 
 const {atan2,cos,sin,min,max}=Math
-function play(kind,n){
+export function play(kind,n=2,top=false,careful=true){
+ const tier=top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+ const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
  w.time=({cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
  if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
@@ -42,31 +49,39 @@ function play(kind,n){
   if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
   if(h.fog)p.tool='hands'
   p.skills.fighting=4
-  Object.assign(p.gear,{bow:7,maul:6,steel:4})
+  Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
+  for(const [name,a] of Object.entries(armour))if(a.make===(h.ice?'warden':top?'parade':'mail')){
+   p.gear[name]=tier;p.worn[a.at]=name
+  }
   return p
  })
- let i=0,e
+ let i=0,e,last,checked=0
+ const cracks=new Set(),gone=new Set()
  const stone=crew.map(()=>0)
- const moves=new Set()
+ const moves=new Set(),stages=new Set(),low=crew.map(()=>100)
  function plan(p,k){
   const q=p.travel
-  if(!q||p.down)return []
+  if(!q||p.down||gone.has(p.id))return []
   let tool=kind==='quarrywarden'?'maul':'sword',cast=false,attack=false
-  const now=w.time,left=(e?.move==='stoop'?e.wind:e?.launch)-now,guard=left>0&&left<.36
+  // Brace early on every fifth tell. The shield absorbs an ordinary
+  // blow but a heavy one can crack it. Otherwise time a deflection.
+  const brace=(e?.beat+k)%5===1
+  const now=w.time,left=(e?.move==='stoop'?e.wind:e?.launch)-now,guard=careful&&left>0&&left<(brace?.75:.36)
   const actions=[]
   const fracture=v.fracture
   let to=e||h,pace=.41,near=1.92,depth=0,pitch=0
   if(h.fog&&stone[k]<3){
    to=procession[stone[k]];tool='hands';near=.12
    if(distance(q,to)<.85)stone[k]++
-  }else if(h.ice&&fracture&&distance(q,fracture)<3.55){
+  }else if(careful&&h.ice&&fracture&&distance(q,fracture)<3.55){
+   cracks.add(fracture.at)
    to={x:q.x,z:q.z+4}
   }else if(h.bell){
    if(!e){
     to=bell;near=.4;depth=min(1.86,q.depth+.18);pace=.22
     if(!k&&depth>1.4&&distance(q,bell)<1)actions.push({type:'blood',bell:true})
    }else{
-    const b=ringStones[k]
+    const b=ringStones[k+(careful&&e.beat%2&&!brace?2:0)]
     to={x:h.x+b.x,z:h.z+b.z}
     near=.24;pace=.23
     depth=(e.tide>1.6)?min(.9,(q.depth||0)+.13):max(0,(q.depth||0)-.18)
@@ -75,22 +90,32 @@ function play(kind,n){
   }else if(row){
    const boat=v.skiffs[q.row],d=distance(boat,h),dz=h.z-boat.z,dx=h.x-boat.x
    // One slow circle keeps a wake for Sedge-Maw. Stop for the pike.
-   const speed=d>10?3.5:kind==='sedgemaw'?2.2:0
-   const yaw=atan2(dx,-dz)+(d<=10?Math.PI*.48:0)
+   let speed=d>10?3.5:kind==='sedgemaw'?2.2:0
+   let yaw=atan2(dx,-dz)+(d<=10?Math.PI*.48:0)
+   if(careful&&!brace&&e?.wind&&left>0){
+    if(kind==='ironjaw'){
+     yaw=(e.mark.x>h.x?-.5:.5)*Math.PI
+     speed=3.6
+    }else if(left<1.15){
+     yaw=atan2(boat.x-e.x,e.z-boat.z)
+     speed=4.6
+    }
+   }
    actions.push({type:'skiff',op:'move',x:boat.x+.1*speed*sin(yaw),z:boat.z-.1*speed*cos(yaw),yaw,v:speed,look:atan2(to.x-q.x,q.z-to.z),pitch,guard,tool})
    if(e?.open>now)actions.push({type:'blood',harpoon:true})
    return actions
   }else if(e){
-   attack=distance(q,e)<2.75&&!guard
-   if(kind==='irontusk'&&e.wind&&left<.68&&left>-.3){
+   attack=distance(q,e)<2.75&&!guard&&(!careful||e.open>now||!e.swung||e.burn||kind==='pineweaver'&&p.stamina>76)
+   if(careful&&e.swung&&!(e.open>now)&&!e.wind&&!['pineweaver','redthroat','irontusk'].includes(kind))near=5
+   if(careful&&!brace&&kind==='irontusk'&&e.wind&&left<.68&&left>-.3){
     // Cut across the charge after the antlers lock. Back out of a stamp.
     const side=e.move==='gore'?Math.PI/2:Math.PI
     to={x:q.x+4*sin(e.yaw+side),z:q.z-4*cos(e.yaw+side)}
     pace=.49;attack=false
    }
-   if(['breach','coalroar','tines'].includes(e.move)&&left>.2&&left<=.301)actions.push({type:'combat',move:'dodge',right:1,fwd:0})
+   if(careful&&!brace&&e.target===p.id&&['breach','coalroar','tines'].includes(e.move)&&left>.2&&left<=.301)actions.push({type:'combat',move:'dodge',right:1,fwd:0})
    if(q.bound>now)actions.push({type:'combat',move:'escape'})
-   if(kind==='galebreaker'&&!e.pinned){
+   if(careful&&kind==='galebreaker'&&!e.pinned){
     // Pick out the sail during the stoop. Close with a sword on landing.
     tool='bow';near=10
     const air=e.phase==='fly',side=air?3.67:1.72,a=air?0:.45
@@ -103,40 +128,92 @@ function play(kind,n){
   const step=min(pace,max(0,d-near))
   actions.unshift({type:'expedition',op:'move',tool,guard,aim:tool==='bow',x:q.x+step*sin(dir),z:q.z-step*cos(dir),yaw,pitch,depth})
   if(cast)actions.push({type:'blood',harpoon:true})
-  if(attack&&!(left>0&&left<.6)&&i%(tool==='maul'?10:tool==='bow'?7:6)===k)actions.push({type:'combat',move:'attack'})
+  const offset=h.phases&&e?.open>now?0:k
+  if(attack&&!(careful&&left>0&&left<.6)&&i%(tool==='maul'?10:tool==='bow'?7:6)===offset)actions.push({type:'combat',move:'attack'})
   return actions
  }
  world.tick()
- for(;i<1300;i++){
+ for(;i<+(process.env.TICKS||3600);i++){
   e=v.tracks[id]
   if(e?.wind)moves.add(e.move)
-  if(e?.hp===0||crew.some(o=>o.down||!o.travel))break
-  const packets=crew.map(plan)
+  if(e)stages.add(e.stage)
+  crew.forEach((p,k)=>low[k]=min(low[k],p.hp))
+  if(e)last=e
+  for(;checked<log.length;checked++){
+   const m=log[checked]
+   if(m.fatal&&(m.kind==='hurt'||m.kind==='crack'))gone.add(m.id)
+  }
+  crew.forEach((p,k)=>{
+   if(!p.travel||p.down||p.hp<=0)gone.add(p.id)
+   if(gone.has(p.id))low[k]=0
+  })
+  if(process.env.TRACE&&i%40===0)console.error(i/10,e?.hp,e?.move,e?.stage,e?.beat,low)
+  if(e?.hp===0||crew.every(p=>gone.has(p.id))||i>12&&!e)break
+  if(still&&low.some(hp=>hp<100))break
+  const packets=crew.map((p,k)=>{
+   if(!still||!moves.size)return plan(p,k)
+   const q=row?v.skiffs[p.travel.row]:p.travel
+   return [{type:row?'skiff':'expedition',op:'move',tool:'hands',guard:false,x:q.x,z:q.z,v:0,look:q.yaw,yaw:q.yaw,pitch:0,depth:q.depth||0}]
+  })
   world.tick()
   packets.forEach((list,k)=>list.forEach(a=>world.action(crew[k],a)))
  }
  world.tick()
  const body=v.bodies?.find(b=>b.actor===id),bag=v.loot?.find(b=>b.id===body?.id)
- assert.equal(e?.hp,0,h.name)
+ const won=e?.hp===0
+ const hits=crew.map(p=>log.filter(m=>m.beast&&m.enemy===id&&m.id===p.id&&m.n>0).length)
+ if(import.meta.main)console.log(kind,n,top?'top':'local',tier,still?'still':careful?'read':'rush',still&&low.some(hp=>hp<100)?'hurt':won?'win':i>=+(process.env.TICKS||3600)?'stop':'lost',i/10,Math.round(last?.hp??-1),low.map(Math.round).join('/'),hits.join('/'),[...moves].join(','),[...stages].join(','))
+ const result={world,w,crew,log,e:last,seconds:i/10,moves,stages,cracks,low,hits,won,body,bag}
+ if(import.meta.main&&process.env.BEFORE)return result
+ if(still){
+  assert.ok(moves.size&&low.some(hp=>hp<100),kind+' never reached the stationary hunter')
+  return result
+ }
+ if(!careful){
+  assert.ok(!won&&low.every(hp=>hp===0),kind+' should punish a rush')
+  for(const p of crew)for(const key of ['steel','spear','maul','bow'])assert.equal(p.gear[key],tier)
+  return result
+ }
+ assert.ok(low.every(hp=>hp>0),kind+' lost a hunter')
+ assert.ok(won,kind+' ran out of time or was lost')
+ assert.equal(e.hp,0)
  assert.ok(moves.size,h.name)
+ if(h.phases)assert.equal(stages.size,3)
+ const small=['redthroat','irontusk','pineweaver'].includes(kind)
+ if(n===1&&!top){
+  const [minTime,maxTime]=small?[60,90]:h.phases?[180,300]:[120,180]
+  assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
+ }
+ if(small&&top)assert.ok(i>=400)
+ assert.deepEqual(moves,new Set(h.moves))
  const saved=JSON.parse(JSON.stringify(world.save().people))
  for(const [k,p] of crew.entries()){
-  assert.ok(log.some(m=>m.enemy===id&&m.id===p.id&&m.n>0),kind+' hit '+k)
+  assert.ok(log.some(m=>m.beast&&m.enemy===id&&m.id===p.id&&m.n>0),kind+' hit '+k)
   assert.equal(p.blood,h.gift)
   const o=saved['hand'+k]
   assert.ok(o.gifts[h.gift])
   if(job){
-   assert.ok(o.jobs.done[job.id])
-   assert.ok(o.gold>=job.reward.gold)
+   // These two hunts now return to a named witness for a choice. The
+   // kill earns the gift but must not pick an ending for either hunter.
+   const witness={'salt-fin':'salt.market','white-sound':'white.local'}[job.id]
+   if(witness){
+    const entry=readJob(job.id,o.jobs)
+    assert.equal(entry.step?.do,'choose')
+    assert.equal(entry.step.who,witness)
+    assert.equal(o.jobs.open[job.id].b.length,0)
+   }else{
+    assert.ok(o.jobs.done[job.id])
+    assert.ok(o.gold>=job.reward.gold)
+   }
   }
   const count=k=>o.goods[k]+o.held[k]
   switch(kind){
-   case 'cinderback':assert.ok(e.plates===4&&o.gear.furCoat===10&&o.gear.maul===10);break
+   case 'cinderback':assert.ok(e.plates===4&&o.gear.furCoat>=10&&o.gear.maul>=10);break
    case 'galebreaker':assert.ok(e.pinned&&count('hawkfeather')>=18);break
    case 'pineweaver':assert.ok(count('stave')>=2&&count('ribs')>=2);break
    case 'hollowking':assert.ok(o.gifts.veilsight.antler&&o.kingSpear&&o.gear.spear===15);break
    case 'sedgemaw':assert.ok(o.ship.owned.includes('reedbark'));break
-   case 'drowned':assert.ok(e.dived&&e.stood&&count('nsteel')>=4&&o.gear.plates===14);break
+   case 'drowned':assert.ok(e.dived&&e.stood&&count('nsteel')>=4&&o.gear.plates>=14);break
    case 'ironjaw':assert.equal(o.gear.scalebuckler,9);break
    case 'frostking':assert.ok(o.gifts.winterblood.stone);break
    case 'quarrywarden':assert.ok(e.plates===4&&count('ore')>=8&&count('stone')>=12);break
@@ -145,7 +222,7 @@ function play(kind,n){
   }
  }
  // Every hunter gets the gift. One body, where present, supplies the crew.
- if(!['cinderback','pineweaver'].includes(kind)){
+ if(import.meta.main&&!['cinderback','pineweaver'].includes(kind)){
   assert.ok(bag,kind)
   const p=crew[0],q=p.travel
   for(let j=0;pileDistance(q,bag)>2.5&&j<120;j++){
@@ -160,10 +237,15 @@ function play(kind,n){
   world.action(p,{type:'goods',op:'all',from:'loot',to:'pack',id:bag.id})
   assert.ok(p.goods[key]>before,kind+' pickup at '+pileDistance(q,bag))
  }
- console.log(kind,n,i/10+'s',crew.map(p=>p.hp),[...moves].join(', '),h.gift)
+ return result
 }
-const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
-for(const kind of names)for(const n of [1,2]){
- try{play(kind,n)}
- catch(err){console.error(kind,n,err);process.exitCode=1}
+if(import.meta.main){
+ const {N,GEAR,PLAY}=process.env
+ const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
+ for(const kind of names)for(const n of N?[+N]:[1,2]){
+  for(const top of GEAR?[GEAR==='top']:[false,true])for(const careful of PLAY?[PLAY==='read']:[true,false]){
+   try{play(kind,n,top,careful)}
+   catch(err){console.error(kind,n,err);process.exitCode=1}
+  }
+ }
 }

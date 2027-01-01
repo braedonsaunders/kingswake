@@ -1,3 +1,4 @@
+import {partOf} from './voiceParts.js'
 // One shared voice base for every person on the lake: accent, matching-sex
 // default voice, spare-clip ranking and accent safety. Every city, town, shop,
 // counter, settlement, camp, landmark and ship inherits these defaults unless
@@ -31,7 +32,7 @@ export function isFrenchPerson({place='',name='',text='',voice=''}={}){
  return place==='vieux'||isFrenchName(name)||looksFrench(text)
 }
 
-export const isAmbientVoice=v=>typeof v==='string'&&/-(?:[mf][1-4]|old|young)$/.test(v)&&isPeople(v.split('-')[0])
+export const isAmbientVoice=v=>typeof v==='string'&&/-(?:[mfx][1-6]|old|young[23]?|lead\d+)$/.test(v)&&isPeople(v.split('-')[0])
 export const sameAccent=(voice,who,french)=>isAmbientVoice(voice)||isAmbientVoice(who)
  ?voice===who:!voice||!who||(isQcVoice(voice)||french===true)===isQcVoice(who)
 
@@ -51,6 +52,9 @@ const hashOf=s=>[...String(s||'')].reduce((a,c)=>(a*31+c.codePointAt(0))%1000003
 export function ambientVoice(o,seed=o.seed){
  const {people,id,age}=o,kind=o.as||o.kind
  if(people==='human'||!isPeople(people))return
+ if(o.kid&&String(id).endsWith('.child0'))return people+'-young3'
+ const assigned=partOf(null,id)
+ if(assigned&&assigned.startsWith(people+'-'))return assigned
  if(o.child||o.kid||kind==='lad'||kind==='lass'||kind==='cub'||age!=null&&age<16)return people+'-young'
  if(o.old||kind==='elder'||kind==='crone'||age>=58)return people+'-old'
  const key=typeof id==='string'||typeof id==='number'?id:o.key??o.name??seed

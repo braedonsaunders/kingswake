@@ -1,3 +1,4 @@
+import {hulls} from '../shared/navy.js'
 import {dweller} from './crowd.js'
 import {absent,child,townKey,workerKey} from '../shared/citizens.js'
 import {holdVoice} from '../shared/holdTalk.js'
@@ -102,7 +103,7 @@ export function peopleSources(g,register,registry){
  function describe(p,o,clip){
   const w=p.who,t=w.talk||o.talk,raw=o.person,c=p.population?.cast
   p.people=o.people||raw?.people||raw?.race||o.look?.people
-  p.sex=raw?.sex||o.sex;p.age=raw?.age??o.age;p.generated=raw?.generated
+  p.sex=raw?.sex||o.sex;p.age=raw?.age??o.age;p.generated=raw?.generated;p.craft=raw?.craft;p.kid=o.kid
   p.kind=t?.kind||o.as||w.kind;p.name=o.name||raw?.name||t?.name
   if(child(o)&&!['lad','lass','cub'].includes(p.kind))p.kind='lad'
   p.seed=t?.seed??o.seed??w.voice??p.seed??0;p.voice=typeof o.voice==='string'?o.voice:t?.voice;p.place=t?.place||c?.site?.id||c?.id
@@ -149,6 +150,7 @@ export function peopleSources(g,register,registry){
    if(!w.group.visible||!reachable(a))continue
    const p=person(w)
    shipHand(p,s.id,w.index);p.at=a;p.kind=w.kind;p.doing=w.last?.job;p.role='crew';p.busy=!w.last?.walk
+   p.people=w.people||hulls[s.hull]?.people
    p.voice=crewCast[w.index%crewCast.length]
    visit(p)
   }
@@ -157,6 +159,7 @@ export function peopleSources(g,register,registry){
    const p=person(w)
    shipHand(p,s.id,w.talk.index??6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
    p.officer=w.talk.officer;p.name=p.officer?.name
+   p.people=p.officer?.people||w.talk.people||hulls[s.hull]?.people
    p.voice=crewCast[p.seed%crewCast.length];p.busy=true
    visit(p)
   }

@@ -150,6 +150,10 @@ def build(script):
 def main():
     script = json.loads(subprocess.run(['node', str(GAME / 'tools/audio/script.mjs'), '--json'], capture_output=True, text=True, check=True).stdout)
     jobs = [(c, False) for l in script['lines'] for c in l['clips']] + [(c, True) for c in script['barks']]
+    # A recorded shop file can be shared with a keeper who retains it.
+    # Remove superseded requests before choosing one job for each path.
+    if '--check' not in sys.argv and '--build' not in sys.argv:
+        jobs = [(c, s) for c, s in jobs if not c.get('replaced') and script['cast'][c['who']][0]]
     jobs = list({c['file']: (c, s) for c, s in jobs}.values())  # some takes are used by several people
     # --only <file>: one speaker a line, recorded in that order. Everybody else keeps the take they have.
     if '--only' in sys.argv:
@@ -163,7 +167,6 @@ def main():
                 print(clip['file'], take['score'], take['seconds'], '\n  ', clip['text'], '\n  ', take['heard'])
         return
     if '--build' not in sys.argv:
-        jobs = [(c, s) for c, s in jobs if script['cast'][c['who']][0]]
         done = bad = 0
         with pool.ThreadPoolExecutor(3) as crew:
             tasks = {crew.submit(record, c, script['cast'][c['who']][0], s, c['file'] in again): (c, s) for c, s in jobs if not again or c['file'] in again}

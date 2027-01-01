@@ -1,3 +1,4 @@
+import {innReply} from '../shared/orcCounter.js'
 import {hideouts} from '../shared/marches.js'
 import {strongholdRumours} from '../shared/outlaws.js'
 import {campStrength} from '../shared/campLife.js'
@@ -25,15 +26,16 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   const c=open.find(o=>o.size<2)||open[0],fort=open.find(o=>o.size===2)
   if(fort)menu.splice(2,0,{say:'Any word of a stronghold?',op:'stronghold',camp:fort})
   if(c)menu.splice(2,0,{say:'Who is robbing travellers?',op:'bounty',camp:c})
+  const i=floor(g.w.time/97)%dry.length
   const back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o})
   return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),voice:'inn-'+k.id,nodes:{
    first:page(k.hello,{choices:menu}),again:page(k.again,{choices:menu}),menu:page(last||k.again,{choices:menu}),
    house:page(k.house),eat:page(k.eat,{tail:'Health and hunger restored  ·  Well fed for four minutes'}),
-   bed:page(guest?barTalk.guest:k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
-   news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(dry[floor(g.w.time/97)%dry.length]),
+   bed:page(guest?innReply(k.id,'bar-guest')||barTalk.guest:k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
+   news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(innReply(k.id,'dry-'+(i+1))||dry[i]),
    round:page(k.round+(told?'<br><br>And then, since you are buying, somebody leans over. '+told:'')),
    cards:page(rival?cardTalk(rival):''),
-   lead:page(lead?'“Go and see '+lead.name+'. '+lead.text+'”':barTalk.calm)
+   lead:page(lead?'“Go and see '+lead.name+'. '+lead.text+'”':innReply(k.id,'bar-calm')||barTalk.calm)
   }}}
  }
  // The one chair in the room that is taken, by somebody who is not in it.
@@ -77,7 +79,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(m.op==='meal')g.seats?.serve()
   if(m.op==='meal'){g.sound?.play('munch',.7);note('Well fed  ·  You get your breath back faster')}
   if(!on||g.mode!=='dialog'||!/keeper$/.test(g.talking||''))return
-  last=barTalk.more;show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
+  last=innReply(on.id,'bar-more')||barTalk.more;show({meal:'eat',news:'news',dry:'dry',round:'round'}[m.op])
  }
  return {bar,open,event,sat}
 }

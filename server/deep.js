@@ -3,8 +3,9 @@ import {reserveAt} from '../shared/reserves.js'
 import {bearingIce} from '../shared/ice.js'
 import {fogAt} from '../shared/fog.js'
 import {isNight} from '../shared/talk.js'
+import {powerAt,tierOf} from '../shared/ladder.js'
 import {gravity} from '../shared/combat.js'
-import {bell,dens,ringFloor,greatBlows,remembered} from '../shared/greatBeasts.js'
+import {bell,dens,hurtStage,companyHealth,ringFloor,greatBlows,remembered} from '../shared/greatBeasts.js'
 import {awake} from './watch.js'
 import {wounded} from './together.js'
 import {keelHit} from './navy.js'
@@ -65,9 +66,9 @@ function rise(e,y){
 }
 function breakSurface(game,e,now,caught){
  e.wind=e.launch=0;e.swung=now
- e.open=now+(caught?7.5:greatBlows[e.move].rest)
+ e.open=now+(caught?4:1.18)
  if(caught)e.caught=e.open
- e.next=e.open+1.7
+ e.next=now+(caught?7.5:greatBlows[e.move].rest)+(e.den==='drowned'?3.6:1.7)
  game.world.emit({type:'shoreHit',sound:'splash',at:{x:e.x,y:0,z:e.z}})
 }
 // Commit to the patch of water, even when the boat turns away.
@@ -78,8 +79,15 @@ export function keepDeep(game,e,home,refs,calm){
  const foe=party.find(o=>o.p.id===e.target)||party[0]
  if(!foe||!openLake(world,e,9)){calm(e);return}
  const {p,q}=foe
- const full=Math.round(home.quarry.hp*(1+.42*min(4,party.length-1)))
+ const full=companyHealth(home.quarry.hp,party.length)
  if(full>e.maxHp){e.hp=Math.round(full*e.hp/e.maxHp);e.maxHp=full}
+ if(!e.wind&&!(e.open>now)){
+  const stage=hurtStage(e)
+  if(stage>e.stage){
+   e.stage=stage
+   world.emit({type:'shoreHit',sound:home.bell?'bell-ship':'plunge',at:{x:e.x,y:0,z:e.z}})
+  }
+ }
  if(home.bell)return trial(game,e,party,refs)
  if(e.target!==p.id){
   calm(e);e.target=p.id;e.next=now+3.2
@@ -93,10 +101,16 @@ export function keepDeep(game,e,home,refs,calm){
  if(!e.wind){
   rise(e,-1.72)
   if(now<e.next||distance(e,q)>17){
-   glide(game,e,q,min(1.12,distance(e,q)*.16))
+   // Peel off the keel and cross the wake. On the last passes
+   // she doubles back and takes the opposite beam.
+   if(e.next-now>1.6&&e.runTo){
+    const side=e.beat%2?1:-1,r=e.stage===2&&e.next-now<3?-9:e.stage?13:6
+    const to={x:e.runTo.x+side*r*cos(q.yaw),z:e.runTo.z+side*r*sin(q.yaw)}
+    glide(game,e,to,.84)
+   }else glide(game,e,q,min(1.12,distance(e,q)*.16))
    return
   }
-  e.move=home.moves[e.beat++%home.moves.length]
+  e.move=e.stage===2?['upstrike','rakeOars','upstrike'][e.beat++%3]:home.moves[e.beat++%2]
   const m=greatBlows[e.move],side=e.beat%4?1:-1
   e.launch=e.wind=now+m.wind;e.duration=m.wind
   const x=cos(q.yaw),z=sin(q.yaw)
@@ -156,7 +170,9 @@ export function harpoon(world,p){
 export function lineHit(game,e,f){
  const p=game.world.active.get(f.by),q=e?.den==='sedgemaw'&&p?.travel?p.travel:e?.den==='drowned'?visitor(game.world,p):vessel(game.world,p)
  if(!e?.hp||!q||distance(e,f)>4.7||distance(q,e)>40)return
- game.hit(e,{...q,id:p.id,tool:'spear'},e.den==='sedgemaw'?112:p.gifts?.bloodcurrent?89:61,'pierce',f)
+ const base=e.den==='sedgemaw'?22:e.den==='drowned'?34:25
+ const n=Math.round(base*powerAt(tierOf(p,'spear'))*(p.gifts?.bloodcurrent?1.46:1))
+ game.hit(e,{...q,id:p.id,tool:'spear'},n,'pierce',f)
 }
 export function shoalShot(world,b){
  const game=world.marches,e=game?.hunt?.animals['den:ironjaw/0']
@@ -204,7 +220,16 @@ function trial(game,e,party,refs){
   e.tide=(e.tide||0)+max(-.096,min(.096,(wet?1.91:0)-(e.tide||0)))
   rise(e,e.tide-2.1)
   e.target=p.id
-  if(now<e.next)return
+  if(now<e.next){
+   // Circle inside the well as the next stones rise. In the final
+   // flood the keeper comes up on the swimmer's side of the ring.
+   if(e.stage){
+    const a=bearing(dens.drowned,q)+(e.beat%2?1:-1)*min(2.7,(e.next-now)*.66)
+    const r=e.stage===1?2.6:4.4
+    glide(game,e,{x:dens.drowned.x+sin(a)*r,z:dens.drowned.z-cos(a)*r},.38)
+   }
+   return
+  }
   e.flooded=wet;e.beat++
   e.move=wet?'undertow':'sound'
   const m=greatBlows[e.move]
@@ -218,7 +243,6 @@ function trial(game,e,party,refs){
  if(now<e.wind){rise(e,e.tide-.45);return}
  const m=greatBlows[e.move]
  breakSurface(game,e,now,false)
- e.next=e.open+3.6
  for(const o of party){
   if(distance(o.q,e.mark)<m.reach&&!(o.q.depth>1.85)&&!(o.q.safe>now)){
    refs.defend(game,o.q,e,m.damage,'crush')
