@@ -1,3 +1,4 @@
+import {ventureAction,tickVentures} from './ventures.js'
 import {bankAction} from './banking.js'
 import {earn} from '../shared/regard.js'
 import {household,peoples} from '../shared/peoples.js'
@@ -69,6 +70,10 @@ export function shopAction(world,p,a){
  const keeper=seller.key??townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper))
  if(absent(w,keeper))return world.msg('The keeper is away.','',p.id)
  const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:counterReply(seller.keeper.name,line)||seller.keeper.lines[line],text})
+ if(['consider','invest','collect'].includes(a.op)){
+  if(s.bank&&c&&seller===c)ventureAction(world,p,s,a)
+  return
+ }
  if(['deposit','withdraw','donate'].includes(a.op)){
   if(s.bank&&c&&seller===c)bankAction(world,p,s,a)
   return
@@ -234,6 +239,7 @@ export function tickShops(world){
  const pending=alarms.get(world)
  if(pending?.length)alarms.set(world,pending.filter(f=>f()))
  if(world.beats%10)return
+ tickVentures(world)
  for(const id of bankIds){
   const book=w.shops?.[id],scale=book?.scale
   if(!scale)continue

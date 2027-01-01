@@ -96,7 +96,7 @@ export function makeShops(g,{send,note}){
    }
    if(pledge)line=''
    pledge=null
-   tell(i.operation||(i.gift?'gift':i.repair?'repair':'buy'),i,{lots,quote:i.quoteId})
+   tell(i.operation||(i.gift?'gift':i.repair?'repair':'buy'),i,{lots,quote:i.quoteId,venture:i.venture})
   }}
   if(!s.bank)on.sell=(i,lots,all)=>tell('sell',i,{lots,all})
   const paint=root=>{
@@ -143,7 +143,7 @@ export function makeShops(g,{send,note}){
     }))
     if(gifts.length)groups.set('Gifts',gifts)
    }
-   const note=s.bank?bankEntries(groups,s,g.p):''
+   const note=s.bank?bankEntries(groups,s,g.p,g.w):''
    const sections=[...groups].map(([name,items])=>({name,items}))
    const controls=[{label:'Talk to '+c.keeper.name,key:'View',code:'KeyT',run:()=>chat(s,c)}]
    return {title:s.name,keeper,controls,line,hours,note,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
