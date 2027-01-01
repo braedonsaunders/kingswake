@@ -63,3 +63,23 @@ for(const n of [1,2])test('a pre-road lake keeps its people, belongings and disc
  assert.ok(again.w.province.sites.found['west-arm-ferry.fare'])
  if(n===2)assert.equal(again.w.province.sites.state['casimir-saw-camp.saw'].c,.25)
 })
+
+test('packet lanes and galley courses leave room for a hull beside every restored plot',async()=>{
+ const {lanes}=await import('../shared/lanes.js')
+ const {ways}=await import('../shared/galleyWays.js')
+ // Packets use metres. Galleys store x, z and heading in decimetres and milliradians.
+ function check(name,path,stride,scale){
+  for(let i=stride;i<path.length;i+=stride){
+   const x=path[i-stride]/scale,z=path[i-stride+1]/scale
+   const dx=path[i]/scale-x,dz=path[i+1]/scale-z
+   for(const s of roads){
+    const u=s.x-x,v=s.z-z,r=s.settle.r+10
+    if(Math.abs(u)>Math.abs(dx)+r||Math.abs(v)>Math.abs(dz)+r)continue
+    const t=Math.max(0,Math.min(1,(u*dx+v*dz)/(dx*dx+dz*dz||1)))
+    assert.ok(Math.hypot(u-t*dx,v-t*dz)>=r,name+' at '+s.id)
+   }
+  }
+ }
+ for(const [a,b,path] of lanes)check(a+' to '+b,path,2,1)
+ for(const [route,legs] of Object.entries(ways))for(const [,path] of legs)check(route,path,3,10)
+})
