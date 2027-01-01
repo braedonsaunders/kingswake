@@ -5,9 +5,20 @@ import {district} from '../shared/streets.js'
 import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
 import {World} from './sailors.js'
 import {revision} from '../shared/wards.js'
+import {quarter} from '../shared/peoples.js'
 
 const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
 const {sin,cos,hypot}=Math
+
+test('the new waterfront quarters keep the old fittings in every shop, inn and trade hall',()=>{
+ for(const {port,lots} of towns){
+  if(port.people.length!==7)continue
+  const original={...port,people:port.people.slice(0,4)}
+  for(const p of lots)if(p.type==='house'&&p.inside){
+   assert.equal(quarter(port,p.x,p.z),quarter(original,p.x,p.z),port.id+' '+(p.shop?.kind||p.use))
+  }
+ }
+})
 
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
 function streets(d){
