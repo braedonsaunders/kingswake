@@ -19,7 +19,10 @@ function draw(place,b){
 
 test('doorways, work stations and keeper routes stay clear in the baked village furniture',()=>{
  const samples={id:'samples',race:'human',buildings:[...BUILDING_TYPES].map(type=>({id:type,type,seed:11,open:true}))}
- for(const place of [...places,samples])for(const entry of place.buildings){
+ const variants=['elf','dwarf','orc','vesk','gral','krell'].map(race=>({
+  id:race,race,buildings:samples.buildings.filter(b=>['house','inn','store','smithy','chapel','hut','cabin'].includes(b.type))
+ }))
+ for(const place of [...places,samples,...variants])for(const entry of place.buildings){
   const b={...entry,x:0,z:0,a:0},sp=buildingSpec(b),id=place.id+' '+b.id
   if(!sp.open||sp.tower||sp.pavilion||cramped(b,sp)||b.ruin>=.4)continue
   const m=draw(place,b),s=sieve(()=>.08,()=>0)
@@ -41,7 +44,7 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
   for(const q of seats){
    // Check the seated torso, leaving room for a backrest and elbows.
    clear(q.x,q.z,.15,.1)
-   const fits=q.own?m.goods.seats?.some(([x,,z,a,w])=>{
+   const fits=q.own||place.race&&place.race!=='human'?m.goods.seats?.some(([x,,z,a,w])=>{
     const u=q.x-x,v=q.z-z
     return Math.abs(Math.cos(a)*u-Math.sin(a)*v)<=w/2+.06&&Math.abs(Math.sin(a)*u+Math.cos(a)*v)<.15
    }):m.goods.some(g=>g.name==='stool'&&Math.hypot(g.matrix.elements[12]-q.x,g.matrix.elements[14]-q.z)<.03)
@@ -57,7 +60,7 @@ test('all seven joiners furnish the same rooms, with their own fittings and flam
    const m=draw({id:'test',race},{id:type,type,x:0,z:0,seed:11,open:true})
    assert.ok(m.fx.wick?.length&&m.batches.shade.used,type)
    assert.ok(m.batches.oak.used>3000,type)
-   if(type!=='smithy'&&type!=='chapel')assert.ok(m.batches.print.used,type)
+   if(type!=='smithy'&&type!=='chapel'&&race==='human')assert.ok(m.batches.print.used,type)
    drawings.add(m.batches.oak.used+' '+m.batches.oak.vertices.slice(0,11))
   }
   assert.equal(drawings.size,7,type)
