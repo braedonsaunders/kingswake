@@ -44,8 +44,20 @@ export function jerkin(b,p,f){
   b.wire(shade,arc(7,u=>[20.9*sin(a),107+36*u,-2-17*cos(a)+1.6*cos(PI*u)]),.145,4)
  }
  b.shell(p.pattern===11?p.cloth:leather,[[142,24,18,-3],[146,24,18,-3],[151,20,15,-3],[155,11,10,-3]],{warp:a=>[-4*cos(a)**4,0]})
+ // A rolled neck closes the gap between the shirt and the yoke.
+ b.shell(leather,[[149,15,14,-3],[152,13.5,12.4,-3],[154,11,10.5,-3]],{warp:a=>[-1.2*cos(a)**4,0]})
+ b.oval(welt,154,11,10.5,-3,.47,-PI,PI,a=>-1.2*cos(a)**4)
  b.oval(edge,142,24,18,-3,.44,-PI,PI,a=>-4*cos(a)**4)
  b.disc(bronze,9,146,-20,2.45);b.disc(black,9,146,-20.42,1.43)
+ if(!b.far&&!fur(t)){
+  // Saddle stitch just above the turned edge. End each length at
+  // the side seam so neither shoulder stretches the thread behind it.
+  for(const s of sides)for(let i=0;i<19;i++){
+   const at=a=>[s*24.1*sin(a),143.23-4*cos(a)**4,-3-18.12*cos(a)]
+   b.line(t>=11?edge:welt,at(i*.081),at(i*.081+.053),.17,4)
+  }
+  b.ball(edge,9,146,-20.75,.67,.67,.4,8)
+ }
  if(fur(t))pile(b,p,148,22,17,-3)
  trunk(b,f,'hips')
  b.shell(cloth,[[81,25,22,-1],[89,23.6,20,-1],[96,21,17,-1],[108,18.7,16.8,-2]],{warp})
@@ -87,6 +99,14 @@ export function bracer(b,p){
  }else if(t===13){
   for(let j=0;j<3;j++)b.band(j===1?edge:p.steel,7+j*5,6.8+j*.63,7+j*.63,0,4.6,{n:8})
  }else for(const s of sides)b.wire(edge,[[0,4,-6],[4*s,12,-5.9],[0,20,-7.3]],.41)
+ if(!wrap(t)&&!fur(t)&&t!==13){
+  // Bring the riveted bands of the leather gauntlets round the sleeve.
+  for(const [y,r] of [[6.5,6.37],[16.8,7.54]]){
+   b.band(black,y,r,r,0,1.57)
+   b.studs(bronze,y,r,r,0,.46,12)
+  }
+  for(const s of sides)for(const y of [9.6,13.2])b.ball(soot,s*(y<11?6.7:7.18),y,0,.35,.69,.69)
+ }
  for(const y of [4,19])b.band(t<5?welt:edge,y,y===4?6:7.7,y===4?6:7.7,0,1.3)
 }
 export function folds(b,p,f){

@@ -213,7 +213,7 @@ test('maker cuts survive a change of owner and the string still meets both nocks
    for(const own of [false,true]){
     const bow=own?fitted(k,t,true):fit
     const {attributes:{position:p},morphAttributes:{position:[b]}}=bow.geometry
-    assert.equal(p.count,2304,'a single morph texture width for every bow')
+    assert.equal(p.count,2560,'a single morph texture width for every bow')
     for(const sign of [-1,1]){
      const y=sign*(own?4.707:.62),z=own?1.022:.13
      let count=0

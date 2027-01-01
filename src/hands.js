@@ -216,7 +216,7 @@ function shovel() { return { head: held('spade', [0, .988, .004], [0, 0, PI], 6.
 function sword(p,mats,tier){
   const cut=k=>{
     const m=weaponHand(k,tier)
-    m.rotation.set(Math.PI/2,.44,0,'YXZ');m.scale.setScalar(10)
+    m.rotation.set(Math.PI/2,1.67,0,'YXZ');m.scale.setScalar(10)
     return m
   }
   return {blade:cut('sword'),inlay:cut('steel')}

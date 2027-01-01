@@ -13,6 +13,7 @@ function timber(t){
 }
 function stave(b,t,prod,own=false){
  const {face,rim,hollow,sweep,width}=finishOf(t),wood=timber(t)
+ wood.grain='y'
  const heavy=t===10||t===13,curved=[6,7,9,12,15].includes(t)
  const depth=heavy?2.25:1.58
  for(const s of sides){
@@ -24,6 +25,10 @@ function stave(b,t,prod,own=false){
   }
   const size=u=>Math.min(u<.16?1.61:3,depth*(1-.58*u)*width**.46)
   b.wire(prod?face:wood,arc(18,u=>pt(u,0,size(u))),1,heavy?6:10)
+  if(!prod)for(const k of sides)b.wire(k===1?thread:leather,arc(14,v=>{
+   const u=.13+.85*v,[x,y]=pt(u),d=size(u)
+   return [x+k*d*.45,y,d*.84]
+  }),k===1?.1:.17,4)
   for(const k of sides)b.wire(k===1?rim:leather,arc(14,v=>{
    const u=.14+.86*v
    return pt(u,k*size(u)*.95,.2)
@@ -136,7 +141,7 @@ function make(k,t,own){
  // Three embeds morph texture width in the vertex shader. Keep one
  // layout for every stave. The unindexed tail draws no triangles.
  for(const [k,a] of Object.entries(g.attributes)){
-  const data=new Float32Array(2304*a.itemSize)
+  const data=new Float32Array(2560*a.itemSize)
   data.set(a.array)
   g.setAttribute(k,new T.BufferAttribute(data,a.itemSize))
  }

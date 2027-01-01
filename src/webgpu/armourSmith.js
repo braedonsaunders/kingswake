@@ -97,7 +97,10 @@ export function smith(cut,far=false){
  }
  function point(m,x,y,z,shade=1,hem=0){
   const {c,metal,rough,heat}=m
-  tex.push((x+.43*z+y*.17)*.083,(y-.51*z+x*.12)*.083)
+  // Lay the long scratches along the grain in the stave and fore-end.
+  if(m.grain==='y')tex.push(y*.019,(z+.13*x+.04*sin(y*.7))*.15)
+  else if(m.grain==='z')tex.push(z*.019,(y+.13*x+.04*sin(z*.7))*.15)
+  else tex.push((x+.43*z+y*.17)*.083,(y-.51*z+x*.12)*.083)
   v.set((dx+x*sx)*.01,(dy+y*sy)*.01,(dz+z*sz)*.01)
   if(cut){v.applyMatrix4(mat);joint.push(bone,0,0,0);weight.push(1,0,0,0)}
   else v.multiplyScalar(scale*100)
