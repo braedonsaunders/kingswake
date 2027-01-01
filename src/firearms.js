@@ -1,9 +1,10 @@
-import {flintlock,lockModel} from './webgpu/flintlock.js'
 // The guns themselves. Written by tools/guns/build.py from openly licensed models,
 // see public/guns/CREDITS.md. Each is in metres, points down -z, and has its
 // origin where the right hand holds it. Pieces that move hang on their own pins.
 import * as T from 'three/webgpu'
-import {materialReference} from 'three/tsl'
+import {materialReference,mix,vec3} from 'three/tsl'
+import {flintlock,furniture} from './webgpu/flintlock.js'
+import {tiers} from '../shared/ladder.js'
 import cast from './gunCast.js'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
@@ -12,7 +13,8 @@ import {enqueue,bump,PRI,isCurtain} from './streamQueue.js'
 
 const racks=new Map(),ownedGuns=new Set(),V=a=>new T.Vector3(...a)
 // Seen from further off only these still move by themselves.
-const loose=new Set(['round']),moving=new Set(['lever',...loose])
+const loose=new Set(['round','charge']),moving=new Set(['blade','rod','lever','cock','frizzen',...loose])
+const converted=k=>k==='pistol'||k==='scatter'
 let gpu
 function blank(srgb){
  const t=new T.CompressedTexture([{data:new Uint8Array(srgb?[90,72,60,120]:[128,128,128,128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
@@ -25,7 +27,11 @@ function finish(k){
  const map=blank(true),normalMap=blank(false),metalnessMap=blank(false),m=new T.MeshStandardMaterial({name:'Gun · '+k,map,normalMap,metalnessMap,metalness:1,roughness:1})
  m.normalScale.set(1,-1);m.defines={...m.defines,KW_PACKED:1}
  const gun=materialReference('metalnessMap','texture')
- m.kw={key:'gun',metal:()=>materialReference('metalness','float').mul(gun.r),
+ // The metal mask leaves the engraved lock, sights and steel untouched.
+ m.userData.timber=new T.Color(0xffffff)
+ m.kw={key:'gun',shared:true,
+  tint:({colour})=>colour.mul(mix(materialReference('userData.timber','color'),vec3(1),gun.r)),
+  metal:()=>materialReference('metalness','float').mul(gun.r),
   // Corners do not mirror the open sky.
   finish({reflectedLight}){
    reflectedLight.indirectSpecular.mulAssign(gun.a.mul(gun.a))
@@ -33,13 +39,31 @@ function finish(k){
   }}
  return m
 }
+// Keep the baked grain, scratches and shadows of the red maple stock.
+function stock(r,tier){
+ if(tier===8)return r.material
+ const stains=r.stains??=new Map()
+ if(!stains.has(tier)){
+  const m=r.material.clone(),base=new T.Color(tiers[8].wood.colour)
+  const dye=new T.Color(tiers[tier].wood.colour)
+  for(const c of ['r','g','b'])dye[c]=(dye[c]/base[c])**.72
+  m.kw=r.material.kw
+  m.userData.timber=dye
+  stains.set(tier,m)
+ }
+ return stains.get(tier)
+}
 function rack(k,eager=true,priority=PRI.URGENT,afterCurtain=false){
  let r=racks.get(k)
  if(!r){
   const {parts,box,low,high}=cast[k],ball=new T.Sphere(V(low).add(V(high)).multiplyScalar(.5),V(high).distanceTo(V(low))/2),bounds=new T.Box3(V(box[0]),V(box[1])),nothing=new T.Box3(new T.Vector3(),new T.Vector3())
   const empty=firm=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=ball;g.boundingBox=firm?bounds:nothing;g.userData.shared=true;return g}
   r={material:finish(k),near:{},far:{},ready:false,waiting:[]}
-  for(const name in parts){r.near[name]=empty(name==='body');if(name==='body'||moving.has(name))r.far[name]=empty(name==='body')}
+  for(const name in parts){
+   // On converted stocks keep only the original grip, plate, trigger
+   // guard and screws. Leave the entire old action off both LODs.
+   if(converted(k)&&name!=='body'&&name!=='trigger')continue
+   r.near[name]=empty(name==='body');if(name==='body'||moving.has(name))r.far[name]=empty(name==='body')}
   racks.set(k,r)
  }
  if(gpu&&eager){
@@ -80,8 +104,8 @@ function bring(k,{priority=PRI.URGENT,afterCurtain=false}={}){
     for(const [from,n] of cuts){list.set(index.subarray(from,from+n),at);at+=n}
     g.setIndex(new T.BufferAttribute(list,1))
    }
-   for(const name in parts)fill(r.near[name],[parts[name].near])
-   for(const name in r.far)fill(r.far[name],name==='body'?Object.keys(parts).filter(q=>!r.far[q]||q==='body').map(q=>parts[q].far):[parts[name].far])
+   for(const name in r.near)fill(r.near[name],[parts[name].near])
+   for(const name in r.far)fill(r.far[name],name==='body'?Object.keys(r.near).filter(q=>!r.far[q]||q==='body').map(q=>parts[q].far):[parts[name].far])
    r.ready=true
    for(const f of r.waiting.splice(0))f()
   }
@@ -90,26 +114,49 @@ function bring(k,{priority=PRI.URGENT,afterCurtain=false}={}){
 // Whatever is carried comes at once, the rest behind the curtain in quiet background slots.
 export function dressGuns(renderer,own=[]){
  gpu=renderer
- const first=own.filter(k=>isGun(k)&&!flintlock(k)),rest=Object.keys(cast).filter(k=>!flintlock(k)&&!first.includes(k))
+ const first=own.filter(isGun)
+ if(first.some(converted)&&!first.includes('musket'))first.push('musket')
+ const rest=Object.keys(cast).filter(k=>!first.includes(k))
  for(const k of first)ownedGuns.add(k)
  for(const k of rest)bring(k,{priority:PRI.BG,afterCurtain:true})
  return Promise.all(first.map(k=>bring(k,{priority:PRI.NEAR,afterCurtain:false})))
 }
-export const whenGun=(k,f)=>{if(flintlock(k))return f();const r=rack(k,true,PRI.URGENT,false);if(r.ready)f();else r.waiting.push(f)}
-export const gunReady=k=>flintlock(k)||rack(k,false).ready
+export function whenGun(k,f){
+ const r=rack(k,true,PRI.URGENT,false)
+ const done=converted(k)?()=>whenGun('musket',f):f
+ if(r.ready)done();else r.waiting.push(done)
+}
+export const gunReady=k=>rack(k,false).ready&&(!converted(k)||rack('musket',false).ready)
 export const gunMaterial=k=>rack(k,false).material
 export const gunPiece=(k,name)=>rack(k,true,PRI.URGENT,false).near[name]
 // far: what somebody else carries, a fifth of the triangles and few draws.
 export function firearm(k,{far=false,tier=8}={}){
- if(flintlock(k))return lockModel(k,far,tier)
  const defer=far||(isCurtain()&&!ownedGuns.has(k))
  const r=rack(k,true,defer?PRI.TOWN:PRI.URGENT,defer),{parts,points,box}=cast[k],group=new T.Group(),pieces={},meshes=[]
  group.name=k
- for(const name in far?r.far:r.near){
+ function hang(r,parts,name,offset,scale=1){
   const pin=new T.Group(),mesh=new T.Mesh((far?r.far:r.near)[name],r.material),at=parts[name].at
   pin.name=name;pin.position.set(...at);mesh.position.set(-at[0],-at[1],-at[2]);mesh.castShadow=mesh.receiveShadow=far;mesh.frustumCulled=far
+  if(offset)pin.position.multiplyScalar(scale).add(offset)
   pin.userData.home=pin.position.clone();pin.add(mesh);group.add(pin);pieces[name]=pin;meshes.push(mesh)
-  if(loose.has(name))pin.visible=false
+  if(loose.has(name)||name==='blade')pin.visible=false
+  // The jaws of the flintlock were modelled for thicker fingers than ours.
+  if(name==='cock'||name==='frizzen')pin.scale.set(.74,.9,.9)
+  pin.scale.multiplyScalar(scale)
+ }
+ for(const name in far?r.far:r.near)hang(r,parts,name)
+ if(flintlock(k)){
+  const trim=furniture(group,k,far,tier)
+  const body=pieces.body.children[0]
+  body.material=stock(r,tier)
+  group.fitTier=t=>{trim(t);body.material=stock(r,t)}
+ }
+ if(converted(k)){
+  const lock=rack('musket',true,defer?PRI.TOWN:PRI.URGENT,defer),small=k==='pistol'
+  const scale=small?.67:1
+  const offset=V([small?.004:.005,points.muzzle[1]-.037*scale,small?.003:0])
+  for(const name of ['cock','frizzen'])hang(lock,cast.musket.parts,name,offset,scale)
+  if(!far)hang(lock,cast.musket.parts,'charge')
  }
  return {k,group,parts:pieces,meshes,points:Object.fromEntries(Object.entries(points).map(([q,p])=>[q,V(p)])),length:box[1][2]-box[0][2],blade:pieces.blade||new T.Group()}
 }

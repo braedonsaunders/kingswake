@@ -96,21 +96,27 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
   for(const o of [near,far])for(const p of ['muzzle','rear','front','fore'])assert.ok(o.points[p],k+' '+p)
   assert.ok(near.parts.trigger&&Object.keys(near.parts).length>=5,k);assert.ok(near.length>.25&&near.length<1.7)
   let a=0,b=0
-  if(k==='rifle'||k==='repeater'){
-   for(const n in cast[k].parts){a+=cast[k].parts[n].near[1]/3;b+=cast[k].parts[n].far[1]/3}
-   for(const file of ['.bin','.c.ktx2','.n.ktx2','.m.ktx2'])assert.ok(existsSync('public/guns/'+k+file),k+file)
-  }else{
+  const converted=k==='pistol'||k==='scatter'
+  const stock=cast[k].parts,lock=cast.musket.parts
+  const assets=converted?[stock.body,stock.trigger,lock.cock,lock.frizzen,lock.charge]:Object.values(stock)
+  for(const part of assets){a+=part.near[1]/3;b+=part.far[1]/3}
+  for(const file of ['.bin','.c.ktx2','.n.ktx2','.m.ktx2'])assert.ok(existsSync('public/guns/'+k+file),k+file)
+  if(converted||k==='musket'){
    assert.ok(near.parts.cock&&near.parts.frizzen&&near.parts.charge)
    assert.ok(!near.parts.cylinder&&!near.parts.barrels)
+   assert.equal(near.parts.cock.children[0].geometry,firearm('musket').parts.cock.children[0].geometry)
+   const original=near.parts.body.children[0].material
    for(const model of [near,far])for(const t of [1,6,8,10,13,15]){
     model.group.fitTier(t)
-    for(const m of model.meshes){
-     for(const attr of Object.values(m.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
-     assert.equal(m.material.kw.key,'armour')
-    }
+    const wood=model.parts.body.children[0].material
+    assert.equal(wood.map,original.map)
+    assert.equal(wood.kw,original.kw)
+    assert.equal(wood===original,t===8)
+    const added=model.group.children.find(m=>m.isMesh)
+    for(const attr of Object.values(added.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
+    assert.equal(added.material.kw.key,'armour')
+    assert.ok(added.geometry.index.count/3<(model===near?4500:2400))
    }
-   const tris=o=>o.meshes.reduce((n,m)=>n+m.geometry.index.count/3,0)
-   a=tris(near);b=tris(far)
   }
   assert.ok(a>3000&&a<=25000,k+' '+a);assert.ok(b<4600,k+' '+b)
   assert.ok(existsSync('public/art/gear/'+k+'.webp'),k)
