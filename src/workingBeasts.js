@@ -57,7 +57,7 @@ function fittings(kind){
  return g
 }
 export function prepareTeams(){
- for(const k of ['buck','moose','warbear','barrowhound','marshdrake','vesksnapper','hooded','ravenfly'])beast(k)
+ for(const k of ['buck','moose','warbear','barrowhound','marshdrake','sedgemaw','vesksnapper','hooded','ravenfly'])beast(k)
  fittings('buck');fittings('moose');prepareSeat()
 }
 export function fitTeam(animal,root){

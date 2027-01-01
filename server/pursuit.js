@@ -41,6 +41,7 @@ export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 const far=72
 function sees(w,d,g,q,alert,pace=1){
  const dx=q.x-g.x,dz=q.z-g.z,r=hypot(dx,dz)
+ if(w.w.province.fields?.some(f=>f.mist&&f.until>w.w.time&&hypot(q.x-f.x,q.z-f.z)<f.mist))return false
  if(q.deck||q.depth>.4||r>far*1.2||abs(q.y-g.y)>12)return false
  const time=w.w.time,v=w.w.province,low=posture(q)
  let range=far*(isNight(time)?.42:1)*(1-.4*weatherAt(time,q.x,q.z).rain)*(1-.65*fogAt(time,q.x,q.z).inside)

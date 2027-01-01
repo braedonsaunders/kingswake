@@ -1297,6 +1297,8 @@ function standOff(w,e,s,d,rel,h,shoal){
  if(!shoal)return wrap(rel-leg.side*2.35)
 }
 function skipper(w,e,targets){
+ const fields=w.w.province?.fields
+ if(fields?.length)targets=targets.filter(s=>!fields.some(f=>f.mist&&f.until>w.w.time&&Math.hypot(s.x-f.x,s.z-f.z)<f.mist))
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
  for(const s of targets){

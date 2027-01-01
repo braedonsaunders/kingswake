@@ -11,6 +11,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {roost} from './sedge.js'
 import {fitWarSeat} from './workingBeasts.js'
 import {makeBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
@@ -100,7 +101,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -179,6 +180,7 @@ export const manners={
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
+ sedgemaw:{walk:1.4,run:6,swing:.32,roll:.04,heavy:1,crawl:1,warn:.38},
  marshdrake:{walk:.74,run:4.9,swing:.38,roll:.05,heavy:1,crawl:1,warn:.24},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
@@ -271,6 +273,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ const island=kind==='sedgemaw'&&roost(bones)
+ if(island)mesh.boundingSphere.radius=7
  if(bones.fin1){
   const huge=kind!=='sturgeon'
   mesh.boundingSphere.radius=huge?9:3
@@ -373,11 +377,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  const walker=way.gaits&&gaits({bones,joints,mesh,legs,way})
  let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,sleep:0,swim:0,look:0,alert:0,tired:0},posed=false,carryDt=0,stagger=(seed%5)*.017
  return {group,mesh,bones,kind,way,rest:base,
-  dispose(){mesh.skeleton.dispose()},
+  dispose(){if(island)island.dispose();mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, sit, sleep, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
    if(saddle)saddle.visible=d<68
    if(eyes)eyes.visible=d<11
    // Distant or deeply sleeping animals do not need 60 Hz bone updates.
@@ -563,12 +568,16 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
    if(mood.swim>.01){
     const r=mood.swim,kick=t*5+seed
     for(const q of legs){q.u.rotation.x=mix(q.u.rotation.x,(q.f==='b'?-.9:.35)+.35*sin(kick+q.at*tau),r);q.l.rotation.x=mix(q.l.rotation.x,-.5,r)}
-    if(kind==='marshdrake'){
+    if(kind==='marshdrake'||island){
      const beat=t*(2.7+go*1.9)+seed
      bones.hips.rotation.set(.012*breath,.085*sin(beat),.022*sin(beat))
      bones.chest.rotation.set(.012*breath,-.13*sin(beat),0)
+     if(island&&want.move==='sweep'){
+      const turn=(want.wind||0)*.48-(want.swing||0)*1.01
+      bones.hips.rotation.y+=turn
+     }
      bones.neck.rotation.x+=.018-.095*soft(want.wind||0)
-     for(let i=0;i<tails.length;i++)tails[i].rotation.set(0,(.13+i*.052)*sin(beat-.95*i)*(.45+.55*go),0)
+     for(let i=0;i<tails.length;i++)tails[i].rotation.set(0,(.13+i*.052)*sin(beat-.95*i)*(.45+.55*go)+(island&&want.move==='sweep'?bones.hips.rotation.y*.58:0),0)
     }else{
     const otter=kind==='otter'
     bones.neck.rotation.x=mix(bones.neck.rotation.x,otter?-.32:.3,r)

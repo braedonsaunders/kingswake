@@ -587,6 +587,12 @@ export async function province(renderer,chart,g,api,ready){
   const fog=g.fog=fogAt(g.w?.time||0,camera.position.x,camera.position.z)
   sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1))
   if(landing)yield
+  for(const f of g.w.province.fields||[]){
+   if(!f.mist||g.w.time>=f.until)continue
+   const p=camera.position,d=Math.hypot(p.x-f.x,p.z-f.z)
+   const veil=(1-T.MathUtils.smoothstep(d,f.mist-4,f.mist))*(1-T.MathUtils.smoothstep(p.y-f.y,2,4))
+   sea.uniforms.inside.value=Math.max(sea.uniforms.inside.value,veil*Math.min(1,(f.until-g.w.time)*2))
+  }
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   // The camera can be below the lake and still have a dry roof.
   if(helm.mine&&!g.swimmer?.submerged){
