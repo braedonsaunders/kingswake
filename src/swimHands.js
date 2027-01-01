@@ -112,9 +112,11 @@ export function makeSwimHands(swimArm){
   return {...arm,side,drops:0}
  })
  const heel=new T.Vector3(),pose=new Float32Array(6)
+ // A climb from the shallows can start before the first swimming stroke.
+ const wading={phase:0,pace:0,depth:0}
  let fast=0,bank=0,back=0,dive=0,under=0,last=-1
  function update(dt,game,aspect){
-  const {phase,pace,sprint,submerged,depth,diving,rising,strafe=0,forward=0}=game.swimmer
+  const {phase,pace,sprint,submerged,depth,diving,rising,strafe=0,forward=0}=game.swimmer??wading
   const day=game.day??1,t=game.clock
   const narrow=1-smoothstep(aspect,.55,1.48)
   if(camera.aspect!==aspect){
