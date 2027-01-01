@@ -189,8 +189,11 @@ def parched(tone):
  # Only the moss goes to straw. Its little shadows harden in the sun.
  r,g,b=tone.transpose(2,0,1)
  cover=np.clip((g-r-1)/6,0,1)*np.clip((g-b-2)/7,0,1)
- straw=np.clip((g-59)*1.8+167,51,239)
- return tone*(1-cover[...,None])+np.stack([straw,.87*straw,.51*straw],-1)*cover[...,None]
+ # The little pines occupy the last three swatches of the trim.
+ w=tone.shape[1]
+ cover[w+3*w//16:,5*w//8:]=0
+ straw=np.clip((g-59)*1.72+156,51,225)
+ return tone*(1-cover[...,None])+np.stack([straw,.86*straw,.58*straw],-1)*cover[...,None]
 
 def sculpt(name):
  if name!='quarrywarden':return shepherd(name)
@@ -211,7 +214,7 @@ def sculpt(name):
   c[:]=[118,103,91]
   moss=field+.91*n[:,1]+.4*y
   c[moss>1.12]=[43,66,32];c[moss>2.06]=[62,82,41]
-  c[(moss>1.32)&(fleck>.82)]=[181,178,126]
+  c[(moss>1.32)&(fleck>.97)]=[101,105,74]
   # Shadow between the eyes, the nostrils and the cut across the lower jaw.
   c[(z>1.16)&(abs(y-3.288)<.089)&(X<.4)&(X>.152)]=[39,32,22]
   c[(z>1.56)&(y<3.074)]=[43,32,22]
