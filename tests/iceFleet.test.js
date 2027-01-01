@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {yearStartFor} from '../shared/season.js'
+import {iceHeight} from '../shared/ice.js'
+import {checkIce} from '../server/ice.js'
+import {rigs,kitKey,patterns,rigSpeed} from '../shared/iceFleet.js'
+import {towPlace,sailStep,towing} from '../shared/iceRig.js'
+import {park,country,report} from '../shared/driving.js'
+import {ahead,seats} from '../shared/transport.js'
+
+function lake(kind){
+ const game=new World(),{w,atlas}=game,p=game.add('rowan','Rowan'),r=rigs[kind],tier=r.first+2
+ w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(game)
+ const stand=q=>{p.shipless=false;p.district='';p.travel={y:iceHeight,yaw:0,pitch:0,steps:0,...q}}
+ stand({x:-21760,z:400})
+ const action=(op,a={})=>game.action(p,{type:'transport',op,...a})
+ p.workshop={[kitKey(tier)]:1,[r.hut]:1}
+ action('launch',{tier})
+ const v=Object.values(w.province.vehicles).find(v=>v.kind===kind)
+ assert.ok(v)
+ const ground=country(atlas,w.province,{time:w.time})
+ return {game,w,p,v,ground,action,stand}
+}
+for(const [kind,r] of Object.entries(rigs))test(r.name+' uses all three material grades and packs its own house',()=>{
+ const {v,p,stand,action}=lake(kind),id=v.id
+ for(let n=r.first;n<=r.first+2;n++){
+  const cost=patterns()[kitKey(n)][3]
+  for(const m of ['wood','metal','cloth'])assert.ok(cost[m+n]>0)
+ }
+ assert.equal(rigSpeed(v.tier,true),r.tow*.44704)
+ assert.equal(rigSpeed(v.tier,false),r.fast*.44704)
+ assert.equal(seats[kind].length,r.berths.length)
+ stand(ahead(v,0,r.width+.85))
+ action('hitch',{id});assert.ok(towing(v))
+ const at=towPlace(v)
+ action('bolt',{id});assert.ok(v.hut.bolted)
+ assert.ok(Math.hypot(v.hut.x-at.x,v.hut.z-at.z)<.04)
+ action('hitch',{id});assert.ok(towing(v))
+ assert.equal(p.workshop[r.hut],0)
+})
+test('A reaching yacht warns, hikes, settles on release and costs four seconds if pushed over',()=>{
+ const {v,w,ground,action,stand}=lake('yacht'),s=park(ground,v)
+ stand(ahead(v,0,2))
+ action('take',{id:v.id})
+ const step=(draw,puff=11)=>{
+  s.x=v.x;s.z=v.z
+  sailStep(ground,s,{go:draw},.05,{yaw:Math.PI/2,speed:puff})
+ }
+ for(let i=0;i<200;i++)step(1)
+ assert.ok(s.u>23&&s.hike>.85&&s.lift>.15&&!s.capsized)
+ for(let i=0;i<15;i++)step(0)
+ assert.ok(s.lift<.06&&s.u>20)
+ for(let i=0;i<40&&!s.capsized;i++)step(1,14)
+ assert.ok(s.capsized)
+ action('move',report(v.id,s))
+ assert.equal(v.rightAt,w.time+4)
+ assert.equal(v.v,0)
+})

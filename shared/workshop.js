@@ -1,3 +1,4 @@
+import {patterns} from './iceFleet.js'
 import {greatFish,mountKey} from './greatFish.js'
 import {guns,isGun,loadText} from './arms.js'
 import {refined} from './refining.js'
@@ -90,8 +91,8 @@ export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h
 // Recipes produce one typed effect, resolved on the server. Stations are
 // physical instances, so revisiting the same bench always exposes new work.
 export const recipes={
- ...Object.fromEntries([1,2,3].map(n=>['runner'+n,['table','Runner Skiff · Tier '+n,'roots',{['wood'+n]:3,['metal'+n]:1,['cloth'+n]:2},'runner'+n,1,'Two seats. Up to '+(33+3*n)+' mph downwind. Open Workshop on thick ice to set her down.']])),
- plainHut:['table','Plain fishing hut','roots',{wood1:3,metal1:1,cloth1:3},'plainHut',1,'Canvas, bunk, cooking stove and lamp. Fit it behind your Runner Skiff from Workshop on the ice.'],
+ ...patterns(),
+
  pins:['table','Carve wooden pins','roots',{wood:1},'peg',3,'Joints and fasteners for furniture and research.'],
  bandage:['table','Field dressing','roots',{wood:1,food:1},'dressing',2,'Pack two dressings. Each heals 35 health.'],
  haft:['table','Hardwood axe','join',{wood:2,peg:1},'axe',1,'Permanent double cutting power.'],
@@ -226,7 +227,7 @@ export function placementError(b,f,people=[]){
  const fault=b.check?.(f,u,v)
  if(fault)return fault
  if(f.rise&&(!solid||![.05,.1,.15,.2].includes(f.rise)))return 'Keep the feet on the floor.'
- if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.kind==='iceHut'?1.71:b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
+ if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.kind==='iceHut'?(b.hz||1.8)-.09:b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
  if(b.kind==='iceHut'){
   if(furniture[f.kind].h>1.85||['kiln','still','pot'].includes(f.kind))return 'Keep the canvas clear of heat.'
   const x=f.x-b.x,z=f.z-b.z

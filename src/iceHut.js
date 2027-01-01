@@ -1,3 +1,4 @@
+import {rigs} from '../shared/iceFleet.js'
 import {boltOfCloth} from './runnerSkiff.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {warmLayout} from './webgpu/warmLayout.js'
@@ -84,13 +85,14 @@ function hole(root,ring){
 // The same hole stays open between two people, just clear of the end of
 // the bunk. The canvas comes off the hoops and wraps the load for towing.
 const {sin,cos,PI,abs,exp}=Math
-let raised,packed
+const raised=new Map(),packed=new Map()
 const lightCloth=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
 const sailcloth=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.91})
 const snow=0xc9d9e2,pine=0x995b32,tar=0x412921,iron=0x24252a,rope=0xceac7c,brass=0xe5b45d
-function tent(){
+function tent(r){
  const root=new T.Group(),b=shop(root),{box,pipe,ring,rod}=b
  const panels=[],lit=[]
+ const timber=r.first>1
  // Light falls off towards the hem. Doubled cloth along hems and panel
  // joints and shadows behind the ribs break the silhouette at night.
  function panel(at,roof=false){
@@ -115,7 +117,14 @@ function tent(){
  const ridge=x=>2.53-.42*abs(x)
  const wave=(u,v)=>sin(v*PI)*(.024*sin(u*8*PI)+.008*sin(u*62+v*2))
  for(const s of [-1,1]){
-  panel((u,v)=>[s*(1.395+wave(u,v)),.09+1.91*v,(u-.5)*3.6])
+  if(timber)for(let j=0;j<23;j++){
+   const z=(j-11)*.156
+   const height=Math.abs(z)<.65?1.15:1.88
+   box(j%2?pine:0x754022,s*1.422,.09+height/2,z,.046,height,.15)
+   if(height<1.2)box(pine,s*1.422,1.87,z,.046,.24,.15)
+   for(const y of [.21,1.1])rod(iron,[s*1.45,y,z],[s*1.457,y,z],.013)
+  }
+  panel((u,v)=>[s*(timber?1.385:1.395+wave(u,v)),.09+1.91*v,(u-.5)*3.6])
   panel((u,v)=>[1.54*s*u,ridge(1.54*u)+.08-.055*sin(PI*u)+.014*cos(v*PI*8),(v-.5)*3.94],true)
   for(const z of [-1.8,-.9,0,.9,1.8]){
    const x=s*1.405
@@ -151,7 +160,7 @@ function tent(){
    box(i%2?pine:0x85441e,x,.016,(lo+hi)/2,.176,.034,hi-lo)
  }
  const collar=new T.Group(),lip=shop(collar)
- hole(collar,lip.ring);lip.finish()
+ collar.name='Hatch';hole(collar,lip.ring);lip.finish()
  collar.position.set(.12,.004,.92);collar.scale.set(.78,1,1);root.add(collar)
  // A short dipper and the spare cross pin hang from the last hoop.
  rod(pine,[1.31,1.61,1.13],[1.29,.99,1.29],.022)
@@ -162,7 +171,7 @@ function tent(){
  }
  return root
 }
-function folded(){
+function folded(r){
  const root=new T.Group(),{pipe,rod,box,shaped,ring,finish}=shop(root)
  for(const s of [-1,1]){
   const x=s*1.06
@@ -173,15 +182,39 @@ function folded(){
  }
  ring(iron,0,.27,-3.15,.055,.016,2)
  for(let i=-6;i<=6;i++)box(i%2?pine:tar,i*.211,.247,0,.202,.069,3.5)
- shaped(0x87432b,0,.49,0,2.58,.45,3.35,.21)
- shaped(0xb77447,-.25,.746,-.15,1.98,.3,2.94,.14)
+ // Stack the numbered floor leaves on edge. Hinge straps and the rolled
+ // flap identify the door even under the ropes. Nest the flue beside it.
+ for(let i=0;i<4;i++)box(i%2?pine:0xb47a43,0,.322+i*.061,0,2.68,.055,3.51)
+ shaped(0x87432b,0,.595,0,2.58,.16,3.35,.07)
+ shaped(0xb77447,-.25,.746,-.15,1.98,.206,2.94,.09)
+ for(const side of [-1,1]){
+  box(tar,-.41+side*.57,.865,0,.063,.065,2.27)
+  box(tar,-.41,.865,side*1.12,1.2,.065,.062)
+  rod(0x923423,[-.41+side*.47,.876,-1.07],[-.41+side*.47,.876,1.07],.044)
+  for(const z of [-.84,.84])box(brass,-.41+side*.49,.904,z,.24,.016,.059)
+ }
+ box(r.first>1?pine:0xd8aa74,-.41,.861,0,.87,.034,2.13)
+ ring(brass,-.11,.9,.22,.075,.012,2)
+ rod(iron,[.48,.807,-1.54],[.48,.807,1.54],.116)
+ for(const z of [-1.48,-.74,.74,1.48])ring(brass,.48,.807,z,.115,.012)
  for(let i=0;i<5;i++)rod(i%2?pine:tar,[.84+i*.09,.758,-1.8],[.84+i*.09,.758,1.8],.046)
  for(const z of [-1.23,-.52,.52,1.23])pipe(rope,[[-1.29,.24,z],[-1.3,.64,z],[-1.12,.91,z],[.62,.92,z],[1.24,.82,z],[1.32,.26,z]],.018)
  finish();return root
 }
-export function towHut(open){
- if(open)return (raised??=tent()).clone()
- return (packed??=folded()).clone()
+export function towHut(open,r=rigs.runner){
+ const cache=open?raised:packed
+ if(!cache.has(r)){
+  const root=open?tent(r):folded(r)
+  root.scale.set(r.hx/1.4,1,r.hz/1.8)
+  if(open){
+   const collar=root.getObjectByName('Hatch')
+   collar.position.z=.92*1.8/r.hz
+   collar.position.x=.12*1.4/r.hx;collar.scale.x*=1.4/r.hx
+   collar.scale.z=1.8/r.hz
+  }
+  cache.set(r,root)
+ }
+ return cache.get(r).clone()
 }
 export function warmHut(scene){
  const materials=new Set()

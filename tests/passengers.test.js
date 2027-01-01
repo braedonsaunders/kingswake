@@ -1,3 +1,4 @@
+import {rigs} from '../shared/iceFleet.js'
 import {checkIce} from '../server/ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {windAt} from '../shared/navy.js'
@@ -12,9 +13,9 @@ const act=(w,p,op,v)=>w.action(p,{type:'transport',op,id:v.id})
 function setup(kind){
  const w=new World(),p=w.add('rowan','Rowan'),q=w.add('fern','Fern')
  const v=vehicle(++w.w.serial,kind,p.id,{x:-22445,z:-536,yaw:-1.79,y:w.atlas.height(-22445,-536)})
- if(kind==='runner'){
+ if(rigs[kind]){
   w.w.time=680;w.w.yearStart=yearStartFor(w.w.time,1,7);checkIce(w)
-  Object.assign(v,{tier:3,onIce:true,x:-21760,z:400,y:iceHeight,yaw:windAt(w.w.time).yaw})
+  Object.assign(v,{tier:rigs[kind].first+2,onIce:true,x:-21760,z:400,y:iceHeight,yaw:windAt(w.w.time).yaw})
  }
  w.w.province.vehicles[v.id]=v
  for(const x of [p,q])x.travel={x:v.x,y:v.y,z:v.z+2,yaw:0,pitch:0}

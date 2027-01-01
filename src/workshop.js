@@ -1,3 +1,4 @@
+import {rigs,rigOf,kitKey} from '../shared/iceFleet.js'
 import {hutAt,towing} from '../shared/iceRig.js'
 import {ours} from '../shared/clans.js'
 import {turntable} from './pack.js'
@@ -158,13 +159,15 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(!a||a.ride||a.swim||a.aboard||a.deck||a.row||aboard())return ''
   let out=''
   const kit=g.p.workshop
-  for(const tier of [1,2,3])if(kit?.['runner'+tier])out+=button('launch:'+tier,'Set down Runner Skiff · Tier '+tier,'wk-secondary')
+  for(const r of Object.values(rigs))for(let tier=r.first;tier<r.first+3;tier++)
+   if(kit?.[kitKey(tier)])out+=button('launch:'+tier,'Set down '+r.name+' · Tier '+tier,'wk-secondary')
   for(const v of Object.values(g.w.province.vehicles||{})){
-   if(v.kind!=='runner'||!ours(v.owner,g.p))continue
-   if(v.hauled&&v.owner===g.p.id)out+=button('return:'+v.id,'Launch saved skiff #'+v.id,'wk-secondary')
-   else if(!v.hauled&&(distance(a,v)<4.5||v.hut?.bolted&&distance(a,v.hut)<3||towing(v)&&distance(a,v)<7)){
+   const r=rigOf(v)
+   if(!r||!ours(v.owner,g.p))continue
+   if(v.hauled&&v.owner===g.p.id)out+=button('return:'+v.id,'Launch saved '+r.name+' #'+v.id,'wk-secondary')
+   else if(!v.hauled&&(distance(a,v)<r.half+2.7||v.hut?.bolted&&distance(a,v.hut)<3||towing(v)&&distance(a,v)<r.half+r.hz+3.6)){
     if(towing(v))out+=button('bolt:'+v.id,'Unpin and bolt down hut','wk-secondary')
-    else if(v.hut||kit?.plainHut)out+=button('hitch:'+v.id,'Hitch plain hut to skiff #'+v.id,'wk-secondary')
+    else if(v.hut||kit?.[r.hut])out+=button('hitch:'+v.id,'Hitch '+r.house.toLowerCase()+' to '+r.name+' #'+v.id,'wk-secondary')
    }
   }
   return out?'<div class="wk-benches">'+out+'</div>':''

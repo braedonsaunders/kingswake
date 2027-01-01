@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {runnerWarning,towing} from '../shared/iceRig.js'
 import {windAt} from '../shared/navy.js'
 import './ridePanel.css'
@@ -37,8 +38,8 @@ export function ridePanel(g){
   panel.hidden=!v||g.clean||g.mode!=='play'
   if(panel.hidden)return
   const wagon=v.kind==='wagon',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
-  const runner=v.kind==='runner',wind=runner&&windAt(g.w.time)
-  const state=runner?(v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+'Wind to '+heading(wind.yaw)):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
+  const runner=rigOf(v),wind=runner&&windAt(g.w.time)
+  const state=runner?(v.rightAt>g.w.time?'Righting · '+Math.ceil(v.rightAt-g.w.time)+' s':v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+'Wind to '+heading(wind.yaw)):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
   put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+(runner?round(speed/.44704):km)+' <small>'+(runner?'mph':'km/h')+'</small></strong></div>')
   const still=speed<.45
   const drive=['W',wagon?'Open steam':'Ride','RT']
@@ -51,7 +52,7 @@ export function ridePanel(g){
   if(runner&&(lastRig!==v.id||g.clock-scanned>=.08)){
    iceLine=runnerWarning(chart,v);scanned=g.clock;lastRig=v.id
   }
-  const line=(runner?iceLine:warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
+  const line=runner&&Math.abs(v.roll)>.16?'Runner lifting · Ease the sheet!':(runner?iceLine:warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
   put(advice,line)
  }
  return {draw,hide(){panel.hidden=true}}

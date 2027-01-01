@@ -1,3 +1,4 @@
+import {rigs} from '../shared/iceFleet.js'
 import {skiff} from './runnerSkiff.js'
 import {makePerson} from './people.js'
 import {dressed as uniform} from './figures.js'
@@ -185,7 +186,7 @@ function runners(wheels){
 // Everything that goes on land. The machine is a model (rides.js), and this is
 // what moves about it: wheels, shafts, the horse and whoever has the reins.
 export function coach(kind,look,tier){
- const runner=kind==='runner',rig=runner&&skiff(shop,tier)
+ const runner=rigs[kind],rig=runner&&skiff(shop,tier)
  const horse=kind==='horse',wagon=kind==='wagon',spec=runner?{hip:[0,.6,.18],thigh:1.4,calf:-.97,helm:[0,.817,-.237]}:fits[kind]
  const mount=horse&&look?.mount==='buck'?'buck':kind==='buggy'&&look?.mount==='moose'?'moose':null
  const root=new T.Group(),animal=wagon||runner?null:makeBeast(mount||'horse',{scale:mount==='buck'?1.34:mount==='moose'?.88:1})
@@ -211,12 +212,12 @@ export function coach(kind,look,tier){
   for(const [i,seat] of places.entries()){
    const p=list.find(p=>!p.soar&&p.travel?.ride===id&&p.travel.passenger===i+1)
    const original=p&&eldest(list,p)
-   if(p?.id!==seat.id||p&&!same(seat.model,p,original)){
+   if(p?.id!==seat.id||p&&!same(seat.model,p,original,runner)){
     seat.model?.hat?.release?.()
     seat.model?.group.removeFromParent()
     seat.id=p?.id;seat.model=null
     if(p){
-     const model=seat.model=dressed(p,original)
+     const model=seat.model=dressed(p,original,null,runner)
      model.group.name='passenger-'+p.id
      root.add(model.group)
      carry(model.group,.32,1.87,.44,.28)
@@ -286,7 +287,7 @@ export function coach(kind,look,tier){
    if(spec.helm)base.turn('helm',o=>{const ry=-steering*.91;if(o.rotation.y!==ry){o.rotation.y=ry;dirty=true}})
   }
   const original=players&&p&&eldest(players,p)
-  if(person&&(!p||players&&!same(person,p,original))){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
+  if(person&&(!p||players&&!same(person,p,original,runner))){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
   if(!p){
    // Parked vehicles whose pose and horse bones did not change skip matrix walks.
    still=dirty?0:still+1
@@ -298,7 +299,7 @@ export function coach(kind,look,tier){
    if(p.watch){
     person=makePerson('settler','guard')
     person.hat=uniform(person.group,'guard',p.watch)
-   }else person=dressed(p,!!original)
+   }else person=dressed(p,!!original,null,runner)
    root.add(person.group)
   }
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})
@@ -309,9 +310,10 @@ export function coach(kind,look,tier){
    if(mount)seat.multiplyScalar(1.34)
    rise.copy(seat)
   }
+  if(runner)leaning=(v.hike||0)*.42
   sit(person,horse?[seat.x,seat.y,seat.z]:spec.hip,horse?{first,thigh:.62,calf:-.84,apart:.66,lean:animal.bones.hips.rotation.x,roll:animal.bones.hips.rotation.z}:{first,thigh:spec.thigh,calf:spec.calf,roll:leaning})
   b.chest.rotation.x=(horse?-.13-.014*speed:-.03)-.04*stride*(horse?1:.4);b.head.rotation.x=.09
-  if(horse)b.chest.rotation.z+=leaning
+  if(horse||runner)b.chest.rotation.z+=leaning
   if(wagon||runner){
    // The hands follow the crossbar about its vertical pin.
    const [x,y,z]=spec.helm,a=-steering*(runner?1:.91)

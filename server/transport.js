@@ -1,3 +1,4 @@
+import {rigOf,eachRig} from '../shared/iceFleet.js'
 import {fitRig,checkRunner} from './iceRig.js'
 import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
@@ -10,7 +11,7 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 // Whoever drives works out on their own machine how she goes (shared/driving.js).
 // Nobody is put back for a rail or a hedge the two of them saw differently.
-const top={runner:19,wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
+const top={...eachRig(r=>Math.ceil(r.fast*.44704)),wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
 const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
 function ration(world,p,v){
  const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]*1.5
@@ -25,7 +26,7 @@ function move(world,p,v,a){
  if(crossesGate(v,a,world.w))return put(world,p,v,'way')
  // Whoever is in the way steps aside. In a corner, where they cannot, she stops.
  if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw}))return put(world,p,v,'way')
- if(v.kind==='runner'&&checkRunner(world,v,a,d,put,p)!==true)return
+ if(rigOf(v)&&checkRunner(world,v,a,d,put,p)!==true)return
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
  const from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})

@@ -1,3 +1,4 @@
+import {seasonAt} from '../shared/season.js'
 import {hasBasket,holdBasket} from './oarWork.js'
 import {snowTracks} from './snowTracks.js'
 import {burning} from './flames.js'
@@ -302,6 +303,7 @@ export async function province(renderer,chart,g,api,ready){
  }
  if(renderer.late)renderer.late.atSea=!!g.p?.ship?.active
  for(const mesh of [...furniture.finish(palette).children]){
+  if(mesh.material===palette.plain)mesh.userData.approach=true
   if(g.p?.ship?.active&&(mesh.material===palette.hull||mesh.material===palette.flag||mesh.material===palette.slate))mesh.userData.approach=true
   warmLayout(scene,mesh)
  }
@@ -467,9 +469,9 @@ export async function province(renderer,chart,g,api,ready){
     q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.galley.poseOf(deck.id).yaw+step.yaw})
    }
    q??=placed(p,p.travel)
-   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first))leaveCrew(p.id)
+   const first=eldest(g.players,p),winter=seasonAt(g.w).snow>.35;if(crew.has(p.id)&&!same(crew.get(p.id),p,first,winter))leaveCrew(p.id)
    if(!crew.has(p.id)){
-    const other=dressed(p,first)
+    const other=dressed(p,first,null,winter)
     other.group.position.set(q.x,q.y,q.z);other.group.userData.caveKeep=true
     scene.add(other.group);crew.set(p.id,other)
    }

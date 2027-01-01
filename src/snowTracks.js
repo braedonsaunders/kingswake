@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {attribute,uniform,smoothstep} from 'three/tsl'
 import * as T from 'three'
 import {iceHeight} from '../shared/ice.js'
@@ -36,11 +37,11 @@ export function snowTracks(scene,scuff=false,capacity=1024){
   const p=m.track
   if(!p||Math.hypot(x-p.x,z-p.z)>4){m.track={x,z,a,pace:0,step:0};return}
   const d=Math.hypot(x-p.x,z-p.z)
-  const runner=v.kind==='runner'
+  const runner=rigOf(v)
   if(d<(runner?.86:.25))return
   const wagon=v.kind==='wagon',horse=v.kind==='horse'
   if(!horse)for(const k of runner?[-1,0,1]:[-1,1]){
-   const s=k*({runner:.833,wagon:.82,buggy:.72,carriage:.7}[v.kind]||.82)
+   const s=k*(runner?.blade||{wagon:.82,buggy:.72,carriage:.7}[v.kind]||.82)
    const X=p.x+s*Math.cos(p.a),Z=p.z+s*Math.sin(p.a)
    const u=x+s*Math.cos(a)-X,r=z+s*Math.sin(a)-Z
    put(X+u*.5,Z+r*.5,Math.atan2(u,-r),runner?.082:wagon?.17:.14,Math.hypot(u,r)+.012,runner?-1:0,runner?.51:.27,t)

@@ -1,3 +1,4 @@
+import {rigs,byTier} from '../shared/iceFleet.js'
 import * as T from 'three'
 import {tiers} from '../shared/ladder.js'
 import {warmLayout} from './webgpu/warmLayout.js'
@@ -48,14 +49,15 @@ function blade(b,x,z,len,w,metal){
 function loft(shop,n){
  const root=new T.Group(),b=shop(root),{rod,pipe,box,ring,shaped}=b
  const t=tiers[n],ash=t.wood.colour,oak=new T.Color(ash).multiplyScalar(.44),edge=t.metal.colour
- const mast=[.14,.36,-.78],peak=[.14,3.77,-.6]
- root.name='Runner Skiff'
+ const r=rigs[byTier(n)],wide=n>3,height=wide?5.7:3.77,axle=r.axle,nose=.48-r.half
+ const mast=[.14,.36,-.78],peak=[.14,height,-.6]
+ root.name=r.name
  for(const s of [-1,1]){
-  const x=s*.833
-  blade(b,x,.72,2.1,oak,edge)
-  rod(oak,[x,.3,.72],[s*.32,.41,-.64],.044)
-  rod(ash,[x,.31,.72],[s*.29,.38,1.44],.04)
-  for(const i of [-1,0,1])ring(cord,x+s*.025*i,.325,.72,.082,.012,1)
+  const x=s*r.blade
+  blade(b,x,axle,wide?2.87:2.1,oak,edge)
+  rod(oak,[x,.3,axle],[s*.32,.41,-.64],.044)
+  rod(ash,[x,.31,axle],[s*.29,.38,1.44],.04)
+  for(const i of [-1,0,1])ring(cord,x+s*.025*i,.325,axle,.082,.012,1)
   // Bent gunwales, pinned through each rising rib.
   for(const [y,r,c] of [[.28,.045,oak],[.365,.054,ash],[.443,.024,red]]){
    pipe(c,[[0,y+.26,-1.73],[s*.22,y+.08,-1.18],[s*.38,y,-.34],[s*.4,y,1.17],[s*.3,y+.08,1.62]],r)
@@ -67,13 +69,32 @@ function loft(shop,n){
   }
   pipe(iron,[[s*.38,.35,.39],[s*.39,.59,.45],[s*.38,.35,.62]],.017)
   pipe(tar,[[s*.18,.47,-1.36],[s*.26,.39,-.86],[s*.32,.51,-.34]],.009)
-  rod(cord,[x,.375,.72],peak,.008)
-  rod(tar,[s*.27,.47,1.49],[0,.27,1.76],.027)
+  rod(cord,[x,.375,axle],peak,.008)
+  rod(tar,[s*.27,.47,1.49],[0,.27,r.half-.04],.027)
  }
- rod(ash,[-.9,.32,.72],[.9,.32,.72],.074)
- ring(iron,0,.27,1.76,.059,.017,2)
+ rod(ash,[-r.width,.32,axle],[r.width,.32,axle],.074)
+ ring(iron,0,.27,r.half-.04,.059,.017,2)
  for(let i=-3;i<=3;i++)box(i%2?oak:ash,i*.09,.269,.27,.086,.05,2.52)
- for(const z of [.19,1.13]){
+ if(wide){
+  // A bowed prow and a slatted stern rack, outboard handholds for hiking.
+  for(const side of [-1,1]){
+   const x=side*r.blade
+   pipe(ash,[[0,.57,-r.half+.04],[side*.17,.58,-1.78],[side*.38,.42,-.42],[side*.69,.41,.92],[side*.6,.48,1.6],[side*.47,.5,2.46]],.066)
+   pipe(oak,[[x,.35,axle],[x*.84,.64,.6],[x*.62,.59,.44],[x*.45,.39,.44]],.037)
+   rod(oak,[0,.35,nose],[x,.33,axle],.046)
+   rod(ash,[x,.33,axle],[side*.41,.34,r.half-.25],.05)
+   rod(cord,[side*.47,.51,2.43],peak,.009)
+   for(let j=0;j<3;j++)rod(j===1?brass:hide,[side*.48,.41,1.7+j*.35],[side*.48,.71,1.7+j*.35],.032)
+   rod(oak,[side*.48,.69,1.69],[side*.48,.69,2.45],.036)
+  }
+  for(let j=0;j<10;j++)box(j%2?oak:ash,0,.38,1.53+j*.101,.98,.083,.096)
+  for(const side of [-1,1])box(tar,.235*side,.536,2,.083,.19,.85)
+  rod(ash,[0,.32,-.85],[0,.37,nose],.093)
+  rod(tar,[0,.59,-r.half+.04],peak,.011)
+ }
+ for(const [dx,,z] of [[0,.6,.19],...r.berths]){
+  const o=new T.Group(),{shaped,pipe,rod,finish}=shop(o)
+  o.position.x=dx;root.add(o)
   shaped(oak,0,.419,z,.753,.108,.43,.038)
   shaped(hide,0,.504,z,.692,.118,.422,.055)
   shaped(0x853d28,0,.615,z+.19,.658,.274,.085,.04)
@@ -82,11 +103,13 @@ function loft(shop,n){
    rod(brass,[s*.248,.67,z+.142],[s*.248,.67,z+.13],.013)
   }
   rod(iron,[-.32,.32,z-.57],[.32,.32,z-.57],.034)
+  finish()
  }
- shaped(hide,0,.51,1.493,.56,.26,.24,.062)
+ const bag=wide?2.02:1.493
+ shaped(hide,0,.53,bag,wide?.82:.56,.26,wide?.65:.24,.062)
  for(const s of [-1,1]){
-  box(tar,s*.168,.53,1.496,.042,.244,.26)
-  box(brass,s*.168,.541,1.632,.052,.04,.024)
+  box(tar,s*.168,.53,bag,.042,.28,wide?.67:.26)
+  box(brass,s*.168,.541,bag+(wide?.34:.136),.052,.04,.024)
  }
  rod(oak,mast,peak,.055,.029)
  for(const y of [.47,.5,.53,.56,1.73,3.49,3.54])ring(y>1?brass:cord,.14,y,-.78+(y-.36)*.053,.055,.01,2)
@@ -95,11 +118,11 @@ function loft(shop,n){
  const pivot=(name,x,y,z)=>{
   const o=new T.Group();o.name=name;o.position.set(x,y,z);root.add(o);return shop(o)
  }
- const steer=pivot('steering',0,0,-1.324)
+ const steer=pivot('steering',0,0,nose)
  blade(steer,0,0,.94,ash,edge)
  steer.rod(iron,[0,.18,0],[0,.61,0],.039)
  for(const side of [-1,1]){
-  pipe(tar,[[side*.161,.58,-1.324],[side*.203,.439,-1.02],[side*.203,.399,-.53],[side*.16,.38,-.237]],.009)
+  pipe(tar,[[side*.161,.58,nose],[side*.203,.439,-1.02],[side*.203,.399,-.53],[side*.16,.38,-.237]],.009)
   ring(brass,side*.203,.439,-1.02,.022,.007)
   ring(brass,side*.203,.399,-.53,.022,.007)
  }
@@ -118,9 +141,9 @@ function loft(shop,n){
  sail.name='lug';sail.position.set(.14,0,-.71);root.add(sail)
  const sailAt=(u,v)=>[
   -.32*sin(PI*u)*(.33+.67*sin(PI*v))+.014*sin(31*u+v*3)*sin(PI*v),
-  1.65+.11*u+v*(2.01-.56*u)-.055*sin(PI*u),
-  -.465+.18*v+u*(2.31-.56*v)]
- cut(sail,boltOfCloth(48,40,sailAt,(u,v)=>v<.1||v>.92||u<.035||u>.97?red:v<.15||v>.88?ivory:u>.64&&u<.82&&v>.23&&v<.46?t.cloth.colour:new T.Color(ivory).lerp(new T.Color(t.cloth.colour),.26+.1*sin(PI*u*6))))
+  1.65+.11*u+v*(height-1.76-(wide?.88:.56)*u)-.055*sin(PI*u),
+  -.465+.18*v+u*(wide?3.06-1.64*v:2.31-.56*v)]
+ cut(sail,boltOfCloth(48,40,sailAt,(u,v)=>v<.1||v>.92||u<.035||u>.97?(wide?0x204653:red):v<.15||v>.88?ivory:u>.64&&u<.82&&v>.23&&v<.46?t.cloth.colour:new T.Color(ivory).lerp(new T.Color(t.cloth.colour),.26+.1*sin(PI*u*6))))
  for(let i=0;i<=6;i++)stitch(a,sailAt,i/6,0,i/6,1,i===0||i===6?.012:.004,i===0||i===6?cord:0xb99358)
  for(const v of [0,1]){
   const p=sailAt(0,v),q=sailAt(1,v)
@@ -162,7 +185,7 @@ export function skiff(shop,n){
  return {root,trim(v,t,wind,steer,dt){
   const a=wind.yaw-v.yaw
   if(abs(sin(a))>.12)side=Math.sign(sin(a))
-  const load=v.throttle||0,angle=side*(.28+load*.97*Math.max(0,cos(a)))+sin(t*8)*.044*(1-load)
+  const load=v.throttle||0,angle=side*(.28+load*(n>3?.42+.5*Math.max(0,cos(a)):.97*Math.max(0,cos(a))))+sin(t*8)*.044*(1-load)
   sail.rotation.y+=(angle-sail.rotation.y)*(1-Math.exp(-dt*3.6))
   const clew=sail.userData.block
   line.fromArray(clew).applyQuaternion(sail.quaternion).add(sail.position).sub(sheet.position)

@@ -97,7 +97,7 @@ export function roomBuilder(g,{send,pose}){
     return o
    }
   }else{
-   const mx=max(0,limit(b)-u),mz=max(0,(b.kind==='iceHut'?1.71:limit(b))-v)
+   const mx=max(0,limit(b)-u),mz=max(0,(b.kind==='iceHut'?(b.hz||1.8)-.09:limit(b))-v)
    o.x=snapInside(x,b.x-mx,b.x+mx);o.z=snapInside(z,b.z-mz,b.z+mz)
   }
   if(b.weather){o.x=snap(x);o.z=snap(z);b.y=b.surface(o.z)}
