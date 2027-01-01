@@ -183,7 +183,7 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'||id==='kiln'
+ const fishMarket=id==='saint',toll=id==='elm',open=id!=='salt'
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
@@ -278,11 +278,9 @@ export function survey(chart,port,bare=false){
   // the other side of it, so that the broadest hull has room between the two.
   if(height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
   // Keep the survey draws for the old bales and pots. House seeds are deeds.
-  if(open||id==='salt')random()
-  else cargo(f*5.9,5.8,quay)
+  random()
   fire(f*3.1,tip-1.5,pierY)
-  if(open||id==='salt')random()
-  else fire(f*3.7,6.3,quay)
+  random()
  }
  // Stacked along the edge, so that two people with a barrow can pass, and mostly
  // on the skiff's side: a ship's plank comes down on the other.
@@ -291,7 +289,7 @@ export function survey(chart,port,bare=false){
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
- if(fishMarket||id==='pine'||id==='lamp'||id==='kiln')random()
+ if(!['salt','elm','crown','ash','drift'].includes(id))random()
  else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)
  lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
@@ -647,6 +645,39 @@ export function survey(chart,port,bare=false){
    plot(6*f,-1.97,5.72,5.72,true,null,0,true)
   }
   lots.push({type:'throat',x:0,y:quay,z:0,a:0,w:19,d:40})
+ }
+ // Each stand is also a footprint in the walking survey. The first
+ // two coordinates are on the landing, followed by size and turn.
+ const stands={
+  west:[[-3.6,-1,1.8,3.4,0],[3.6,-1,1.8,3.4,PI]],
+  oak:[[-4.31,-1.8,2.68,5.49,.13],[-4.37,-8.21,2.68,5.49,0],[5.24,-15,2.68,5.49,.07]],
+  rook:[[-5,-1.61,2.8,2.8,0]],
+  thorn:[[-5,-1,2.3,2.3,0],[5,-1,2.3,2.3,0],[-4.33,-13,2.3,2.3,0],[4.33,-13,2.3,2.3,0]],
+  bell:[[-4.19,-2,1.29,3.17,.31],[7.92,-6.67,1.29,3.17,-.54],[10.44,-13.35,1.29,3.17,-.2]],
+  cairn:[[4.68,-3.17,4.2,4.2,-.39]],
+  ash:[[5.32,-2.23,2.4,2.22,0],[4.9,-6.2,2.4,2.22,0],[4.48,-10.2,2.4,2.22,0],[4.06,-14.2,2.4,2.22,0]],
+  drift:[[-6.22,-1.2,2.38,1.12,0],[-4.83,-8.41,2.38,1.12,.61],[-5.7,-15,2.38,1.12,.92]]
+ }[id]
+ if(stands){
+  for(const [x,z,w,d,a] of stands)plot(x,z,w,d,true,null,a)
+  lots.push({type:'trade',x:0,y:quay,z:0,a:0,w:30,d:46,id,stands,levels:stands.map(([x,z])=>level(x,z))})
+ }
+ if(id==='white'){
+  // The last three anchors recovered from the bell ships.
+  for(const [x,z,a,scale] of [[-4.83,-2,.38,4.2],[4.87,-4.32,-.45,3.55],[-10.72,-12.5,.98,3.21]]){
+   plot(x,z,1.44*scale,1.68,true,null,a)
+   lots.push({type:'anchor',x,y:level(x,z),z,a,w:1.44*scale,d:1.68,scale})
+  }
+ }
+ if(id==='veil'||id==='tarn'){
+  const altar=id==='veil',poles=[]
+  for(const f of [-1,1])for(let j=0;j<(altar?3:5);j++){
+   const z=altar?-3-8.1*j:-3-j*4.5,x=f*(altar?5.1-j*.98:4.4+.9*sin(1.3*j))+(altar?0:-2.1*j/4)
+   const r=altar?1.25:.62,h=altar?5.1+(f>0?j:2-j)*1.76:3.75+.76*sin(j*1.72)
+   plot(x,z,2*r,2*r,true,null,0,true)
+   poles.push({x,z,y:level(x,z),h,r,altar})
+  }
+  lots.push({type:'marsh',x:0,y:quay,z:0,a:0,w:16,d:45,poles,seed})
  }
  if(id==='kiln'){
   // Paired stakes guard the first turn. The inner line ends where

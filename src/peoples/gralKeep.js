@@ -266,6 +266,32 @@ function bow(b,f,x,w,h,stage){
  }
 }
 
+export function recovered(b,s,k){
+ if(!k){
+  b.box('rock',deep,0,-.53,0,1.43*s,1.52,1.64)
+  anchor(b.at(0,.74,-.85),s)
+ }
+ if(k===1){
+  for(const f of sides){
+   const x=(.19*1.29+.58*f)*s,y=.74+s*(1.41-.11*f)
+   float(b,x,y,-.19,.49)
+   weed(b,x,y,-.12,.72,1.62,f+4)
+  }
+ }
+}
+
+export function wreck(b,p,stage){
+ const tall=p.facing*p.a>0,h=tall?9.3:6.5
+ const m=b.at(0,-4.3,0)
+ for(const f of sides)bow(m,f,1.84,2.16,h,stage)
+ if(!stage){
+  m.beam('oak',tar,[0,1.28,0],[1.74,h+4.67,0],.38)
+  m.beam('oak',drift,[-2.65,h+2,0],[4.7,h+1.2,0],.23)
+  m.cord([[0,2,-1],[1.74,h+4.67,0],[1,h,1]],.076,rope)
+ }
+ if(stage===1)bells(m.at(1,h+1.62,0),6,.83,4,stage)
+}
+
 export function gate(b,p,l,stage){
  const {opening,w,h,d}=p,k=opening/2,W=w/2-k
  if(stage===1){

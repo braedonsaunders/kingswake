@@ -1,4 +1,6 @@
-import {sides,tau,granite,soot,oak,honey,brass,gilt,lime} from './portsMason.js'
+import {flag} from './portsStreet.js'
+import {drum} from './peoples/orcTimber.js'
+import {sides,tau,iron,granite,soot,oak,honey,brass,gilt,lime} from './portsMason.js'
 import {band,moulding,lathe,slab,scale,norm} from './timbers.js'
 import {wrought,worn} from './portsIronwork.js'
 import {openBoat,oar} from './boatwright.js'
@@ -245,4 +247,167 @@ export function services(b,id,l){
  if(id==='rook'||id==='thorn'||id==='elm')return arms(b,l),office(b)
  if(id==='veil'||id==='tarn'||id==='drift')return punt(b,l)
  tapers(b,l,id);office(b)
+}
+
+// Boats waiting on the ways. The lantern is hung on an old oar.
+function tender(b,l,k,i){
+ if(!k){
+  for(const z of [-.86,.86]){
+   b.box('oak',soot,0,-.3,z,1.76,.77,.29)
+   for(const f of sides)b.beam('oak',oak,[f*.74,.28,z],[f*.44,.92,z],.16)
+  }
+  oar(b,[0,1.23,1.44],[.4,4.84,1.6])
+  return
+ }
+ // At the quay the boats are close enough to see the laps inside the hull.
+ const m=b.at(0,.85,0)
+ const hull=openBoat(m,{L:3.33,B:1.52,paint:i?l.dye:l.trim,trim:lime,
+  bench:[[-.53,.36],[.02,.36],[.52,.36]],rowing:[-.18,.34]})
+ // One has her awning up. The other shows the thwarts and their knees.
+ if(i){
+  const arch=(t,u)=>{
+   const a=u*PI
+   return [hull.within(t,.5,-.02)*cos(a),hull.sheer(t)+.62*sin(a),t*hull.half]
+  }
+  for(const t of [-.62,-.34,-.06,.22])m.tube('oak',oak,Array.from({length:15},(_,j)=>arch(t,j/14)),.018,7)
+  for(let j=0;j<12;j++)band(m,'canvas',14,(n,e)=>{
+   const t=-.62+.07*(j+e),u=n/14,q=arch(t,u)
+   q[1]+=.019-.044*abs(sin((j+e)*PI/4))*sin(PI*u)
+   return [q,[cos(PI*u),sin(PI*u),0],t,u,n<2||n>12?lime:l.dye]
+  })
+  for(const f of sides)for(let j=0;j<7;j++){
+   const t=-.62+j*.14,a=arch(t,f>0?0:1),q=hull.at(f,t,1,.037)
+   m.cord([a,[q[0],q[1]-.09,q[2]]],.008,lime,4)
+  }
+ }
+ b.lamp(.37,4.26,1.6,1.32)
+}
+
+function timber(b,l,k,i){
+ if(k)return
+ for(const f of sides){
+  b.box('oak',soot,0,-.34,1.61*f,2.64,.61,.38)
+  for(const s of sides)b.facets('oak',oak,s*1.09,-.14,1.61*f,.128,2.76,.09,7)
+ }
+ for(let j=0;j<3;j++)for(let n=j;n<3;n++){
+  const x=(n-1-j*.5)*.67,y=.59+j*.614,z=2.51+.21*sin(i+n*7+j)
+  b.tube('bark',0x6b4734,[[x,y,-2.37],[x,y,z]],.338,9)
+  b.beam('oak',0xd8a769,[x,y,z-.04],[x,y,z+.02],.48,.48)
+ }
+}
+
+// A beam balance big enough to weigh a load of stone.
+function scales(b,l,k){
+ if(!k){
+  b.facets('granite',0xb1a08b,0,-.4,0,1.4,2.26,1.13,8)
+  b.facets('oak',soot,0,1.68,0,.55,10.14,.33,8)
+  b.facets('brass',brass,0,11.82,0,.72,2.28,.036,8)
+  b.beam('brass',iron,[-5.5,10,.54],[5.5,11,.54],.46,.57)
+  flag(b,0,13.07,0,4.9,3.15,l.dye)
+ }
+ for(const f of sides){
+  const m=b.at(4.94*f,10.5+.45*f,.54),drop=f<0?5.2:4.8
+  if(!k){
+   for(let i=0;i<3;i++){
+    const a=tau*i/3
+    m.beam('brass',iron,[0,0,0],[1.66*sin(a),-drop,1.66*cos(a)],.071)
+   }
+   m.facets('brass',brass,0,-drop-.68,0,.83,.69,1.73,12)
+  }else{
+   m.lamp(0,-drop-.68,0,2)
+   m.round('brass',iron,0,-drop-.05,0,1.76,.16,1.8,16)
+  }
+ }
+}
+
+function tusk(b,l,k,i){
+ const f=i%2?1:-1
+ if(!k){
+  b.facets('rock',0x594138,0,-.43,0,1.14,2.68,.91,7)
+  b.tube('oak',0xedce91,[[0,1.94,0],[-f*.41,4,.64],[-f*.46,6.24,1.3],[f*.39,8.37,1.07],[f*1.87,9.6,.44],[f*3.55,10.3,-.32]],t=>.84*(1-t)**.85+.017,9)
+  b.facets('brass',iron,0,1.89,0,.98,.68,.94,9)
+  return
+ }
+ for(let j=0;j<4;j++)b.round('hemp',0xa96833,-f*.11,2.57+j*.145,.23,.92,.13,.91,9)
+ drum(b.at(0,.79,1.1))
+ b.fire(0,2.48,.88,.54,1.62,{halo:4,smoke:.39})
+}
+
+// The church bell is still at the far end of the mole. Smaller bells
+// mark the path up the hill, each a little higher in pitch.
+function chime(b,l,k,i){
+ const h=9-i*1.19,r=1.17-i*.15
+ if(!k){
+  for(const f of sides){
+   b.facets('rock',0x636b59,0,-.6,.96*f,.57,1.64,.34,8)
+   b.tube('bark',oak,[[0,.9,.96*f],[.21,h*.54,1.48*f],[-.23,h,.63*f],[.62,h+.97,0]],t=>.29-.11*t,8)
+  }
+  b.beam('oak',soot,[-.23,h,-1],[-.23,h,1],.34)
+  b.facets('slate',l.roof,0,h+.37,0,r+1,2.84,.04,7)
+ }else{
+  const m=b.at(-.23,h,0,PI/2)
+  bell(m,0,-1.69*r,0,r)
+  m.lamp(0,.21,0,1.6)
+ }
+}
+
+function hammer(b,l,k){
+ if(!k){
+  b.facets('granite',0x605859,0,-.8,0,2.08,4.38,1.58,8)
+  b.facets('brass',iron,0,3.1,0,1.84,.46,1.74,8)
+  b.beam('oak',oak,[-.62,2.89,0],[.52,8.74,0],.97)
+  b.beam('brass',iron,[-2.92,8.74,0],[3.77,7.88,0],2.84,2.42)
+  for(const f of sides){
+   const x=.44+f*3.2,y=8.26-f*.41
+   b.beam('brass',0xb78a53,[x-.41*f,y,0],[x+.42*f,y-.1*f,0],3.11,2.64)
+  }
+ }else{
+  for(const f of sides)b.fire(f*.97,3.56,.89,1.14,1.87,{halo:5,smoke:.69})
+  for(let j=0;j<5;j++)b.box('brass',iron,-.39+j*.145,4.17+j*.75,0,1.21,.24,1.21)
+ }
+}
+
+function coal(b,l,k,i){
+ const h=3.86+i*.67
+ if(!k){
+  for(const f of sides)for(const g of sides)b.box('oak',soot,f*.97,-.65,g*.87,.31,h+1,.31)
+  for(const f of sides){
+   b.box('oak',oak,0,1,f*.81,2.22,h-1,.2)
+   b.box('oak',soot,f*.92,1,0,.2,h-1,1.83)
+  }
+  b.facets('rock',0x302d2e,0,h-.5,0,.96,1.18,.17,6)
+ }else{
+  for(const y of [1.12,h-.33])b.box('brass',iron,0,y,0,2.31,.25,2.11)
+  b.lamp(1.19,h+.22,.94,1.58)
+ }
+}
+
+// A high rack of spars and the bounty clerk's cross-swords.
+function yard(b,l,k,i){
+ const h=16-i*2.21
+ if(!k){
+  for(const f of sides){
+   b.facets('oak',oak,f*.88,-.5,0,.28,h+.5,.147,8)
+   b.beam('oak',soot,[f*.88,3,0],[-f*.88,h-1,0],.23)
+   b.beam('oak',honey,[f*2.17,h-1,.19],[0,h-4,.19],.22)
+  }
+  b.box('oak',oak,0,h-1,0,4.84,.27,.31)
+  flag(b,-.88,h-.24,0,5.69,3.7,[l.dye,0xaa422c,0x28726a][i])
+  b.box('oak',soot,0,2.77,.27,2.42,2.55,.22)
+ }else{
+  for(const f of sides){
+   b.beam('brass',lime,[f*.6,3.52,.42],[-f*.84,5.05,.48],.19)
+   b.beam('brass',brass,[f*.97,3.76,.49],[f*.38,3.21,.49],.16)
+   b.beam('oak',oak,[f*.61,3.49,.44],[f*.92,3.12,.53],.14)
+  }
+  b.lamp(0,2.74,.41,1.48)
+ }
+}
+const shape={west:tender,oak:timber,rook:scales,thorn:tusk,bell:chime,cairn:hammer,ash:coal,drift:yard}
+export function trade(b,p,l,k){
+ if(k===2)return
+ p.stands.forEach(([x,z,,,a],i)=>{
+  const m=b.at(x,p.levels[i]-b.y,z,a)
+  shape[p.id](m,l,k,i)
+ })
 }

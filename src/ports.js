@@ -1,3 +1,6 @@
+import {trade} from './portsTrades.js'
+import {recovered} from './peoples/gralKeep.js'
+import {marsh} from './peoples/veskHold.js'
 import {palisade} from './peoples/orcStockade.js'
 import {population} from './population.js'
 import {quayRoom} from '../shared/quayRoom.js'
@@ -20,7 +23,7 @@ import {deck,prop,hoist} from './portsQuay.js'
 import {centrepiece,engrave} from './portsSquare.js'
 import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,gulls} from './portsAir.js'
-import {moor} from './portsFleet.js'
+import {moor,boatMaterials} from './portsFleet.js'
 import {charter,millSails,innSign} from './portsCivic.js'
 import {square,lookout} from './portsCourts.js'
 import {actor} from './portsCitizens.js'
@@ -59,6 +62,9 @@ function draw(b,p,who,k,d){
   case 'throat':throat(m,d,k);break
   case 'customs':customs(m,l,k,d);break
   case 'procession':procession(m,p,l,k);break
+  case 'trade':trade(m,p,l,k);break
+  case 'anchor':recovered(m,p.scale,k);break
+  case 'marsh':marsh(m,p,l,k);break
   case 'stakes':palisade(m,p,k);break
   case 'sheers':sheers(m,k);break
   case 'heartTree':heartTree(m,d,l,k);break
@@ -92,7 +98,9 @@ function* bake(group,d,parts,stage,materials,fx){
   else draw(b,p,who,stage,d)
   yield
  }
- const made=b.finish(b.batches.painting?{...materials,painting:innSign(d.port.id)}:materials);group.add(made)
+ const palette=b.batches.hull?boatMaterials(materials):materials
+ const made=b.finish(b.batches.painting?{...palette,painting:innSign(d.port.id)}:palette)
+ group.add(made)
  if(b.goods.plaque)made.add(engrave(d.port.id,b.goods.plaque))
  for(const k of ['wares','covers'])if(fx[k]){
   const layer=fx[k].finish(materials)

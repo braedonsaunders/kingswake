@@ -54,6 +54,11 @@ const plans={
   for(const [u,z,b] of huts){k.flat(u-3.4,u+3.4,b?z-3.4:14.6,z+3.4);k.solid(u+.5,z-.7,3.8,3.8,0,true);k.spot(b?'mend':'gaze',u-2,z+2.3,b?u:u-2,b?z:z+20,{work:b})}
   k.boat(L+5.7,9.6,-1);k.boat(L+17,14.4+3.9,-1);k.spot('gaze',L+8,13.4,L-6,13)
   k.put('stilts',{L,huts})
+  for(const u of [-3.5,-10.5]){
+   k.disc(u,11.29,3.15,.27,'none')
+   k.solid(u,11.29,6.3,6.3,0,true)
+   k.put('pen',{x:k.f*(k.q+u),z:11.29,w:6.3,d:6.3})
+  }
  },
  // Guns on a round platform, where they can see both ways along the shore.
  thorn(k){
@@ -137,6 +142,18 @@ const plans={
   k.solid(u,3.9,1.7,1.7,0,true);k.solid(12.4,2,2.2,.6);k.solid(20.6,2,2.2,.6)
   k.spot('gaze',10.5,4.6,10.5,30,{weight:1.6});k.spot('gaze',u,8.4,u,30,{weight:2.4});k.spot('read',18.7,3.7,20.6,2.1);k.spot('chat',26,3.9,27,3.9)
   k.put('colonnade',{Y,u,R,at})
+  // Two rings of bows beyond the colonnade, well outside the
+  // turning water of the liner. The slips run between the columns.
+  for(const x of [8.35,35]){
+   const foot=x<10?6.2:9.13
+   k.stairs(x-1.28,x+1.28,foot,foot+9.7,-1.38,Y,'slip')
+   for(const a of [-1.72,-.54,.54,1.72]){
+    const u=x+5.52*sin(a),z=foot+7.26+5.52*cos(a)
+    k.disc(u,z,2.38,2.17,'none')
+    k.solid(u,z,4.76,4.76,0,true)
+    k.put('prow',{x:u+k.q,z,w:6,d:6,a,facing:x<10?-1:1})
+   }
+  }
  },
  // High-Anchor can close its harbour in an hour, and has, over a dinner invitation.
  crown(k){
