@@ -2,7 +2,7 @@
 // mouth of the warm bay. Of the twenty-two who are still gone, sixteen are found.
 const acre={
  id:'quiet-acre',size:'camp',household:{size:'curio',why:'the dead, and one who sees to them'},kind:'Burying ground',on:'shore',race:'human',
- name:'The Quiet Acre',x:-6437,z:-13442,yaw:.52,r:30,view:520,
+ name:'The Quiet Acre',x:-6400,z:-13443,yaw:.52,r:30,view:520,
  open:[{x:0,z:2,r:24}],
  text:'Where Sturgeon’s Gate buries its dead. It is well kept and there is always soup on.',
  buildings:[

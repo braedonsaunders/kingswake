@@ -48,7 +48,7 @@ function* floor(b,o,start,end,leaf=false){
  const n=round((end-start)/.25),step=(end-start)/n
  for(let i=0;i<n;i++){
   const c=deck[(i*7+o.road)%6],d=start+(i+.5)*step
-  if(o.channel&&o.p.length>2){
+  if(o.p.length>2){
    // Fan the boards through a bend. Square ends would leave daylight
    // at the outer rail where the survey changes bearing.
    const rim=(s,f)=>{
@@ -75,7 +75,7 @@ function* floor(b,o,start,end,leaf=false){
   for(const u of [-.42,0,.42])b.beam(cover,wood?0x624329:joint,point(o,a,u*o.w,-.32),point(o,z,u*o.w,-.32),.24,.4)
   const m=frame(b,o,a)
   m.box(cover,tint,0,-o.depth,0,o.w+.42,o.depth-.12,.24)
-  for(const f of sides){
+  if(!o.fork)for(const f of sides){
    const x=f*(o.w/2-.05)
    m.box(cover,tint,x,0,0,.135,1.12,.135)
    for(const [h,w] of [[.13,.2],[.57,.06],[1.08,.1]])b.beam(cover,!wood&&h===1.08?edge:tint,point(o,a,x,h),point(o,z,x,h),w,w)
