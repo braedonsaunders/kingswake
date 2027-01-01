@@ -166,10 +166,13 @@ function bestClearing(chart,i,j,N,k,baseSalt,trials){
   const road=roadAt(x,z,24),trail=!!(road&&road.edge>3.2&&road.edge<18)
   const ridge=y-.25*(chart.height(x+22,z)+chart.height(x-22,z)+chart.height(x,z+22)+chart.height(x,z-22))
   const lk=c?c.kind(x,z):0,openLand=lk===6||lk===8||lk===10||lk===7
+  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058)
+  const possible=(1-cover)*1.9+(1-patch)*1.35+(1-damp)*.45+(1-shut)*1.15+(nearW<26?1.35:0)+(trail?1.2:0)+max(0,min(1.4,ridge*.55))+(openLand?1.1:0)
+  // Trees only lower the score. Avoid growing a grove for a losing site.
+  if(best&&possible<=best.score)continue
   let crowd=0
   for(const n of nearbyGrove(chart,x,z,6.5))if(n.type==='tree')crowd++
-  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058)
-  const score=(1-cover)*1.9+(1-patch)*1.35+(1-damp)*.45+(1-shut)*1.15+(nearW<26?1.35:0)+(trail?1.2:0)+max(0,min(1.4,ridge*.55))+(openLand?1.1:0)-crowd*.36
+  const score=possible-crowd*.36
   if(!best||score>best.score)best={x,z,y,score,cover,nearW,trail,ridge,openLand}
  }
  return best
@@ -185,7 +188,7 @@ function nearCover(chart,x,z,seed){
  }
  return best
 }
-function openings(chart,i,j,out){
+function* openings(chart,i,j,out){
  // 1. Big game in clear habitats (rarer): glades, pond edges, trails, ridges.
  const B=4
  for(let k=0;k<B*B;k++){
@@ -218,6 +221,7 @@ function openings(chart,i,j,out){
  // in branches, grouse on edges, hares breaking across clearings, chipmunks on logs.
  const S=10
  for(let k=0;k<S*S;k++){
+  if(k%5===0)yield
   const salt=18013+23*k,pick=n=>roll(i,j,salt+n)
   if(pick(20)>.84)continue
   const best=bestClearing(chart,i,j,S,k,salt,5)
@@ -255,7 +259,8 @@ function openings(chart,i,j,out){
   out.push(h)
  }
 }
-function settle(chart,i,j){
+const shore={wet:true,dry:true}
+function* settle(chart,i,j){
  const out=[]
  for(let slot=0;slot<4;slot++){
   let u=roll(i,j,slot*31+1),kind
@@ -263,21 +268,26 @@ function settle(chart,i,j){
   if(!kind||!creatures[kind])continue
   for(let t=0;t<(anywhere.has(kind)?8:slot<2?34:90);t++){
    const x=(i+roll(i,j,slot*31+t*7+3))*cell,z=(j+roll(i,j,slot*31+t*7+4))*cell,h=chart.height(x,z)
+   // Reject the wrong elevation before taking eight more soundings.
+   // Every shore species needs wet, dry, or both, never their absence.
+   if(!starts[kind](h,shore))continue
    const near={wet:false,dry:false}
    const R=reach[kind]||40
-   if(!anywhere.has(kind))for(let a=0;a<8;a++){const q=chart.height(x+R*sin(a*tau/8),z+R*cos(a*tau/8));if(q<-.2)near.wet=true;if(q>.2)near.dry=true}
+   if(!anywhere.has(kind))for(let a=0;a<8;a++){const q=chart.height(x+R*sin(a*tau/8),z+R*cos(a*tau/8));if(q<-.2)near.wet=true;if(q>.2)near.dry=true;if(starts[kind](h,near))break}
    if((kind==='bear'||kind==='wolf')&&hypot(x+19638,z+774)<1400||!starts[kind](h,near)||siteCleared(x,z,24)||chart.ports.some(p=>hypot(p.x-x,p.z-z)<(kind==='turtle'||kind==='heron'?230:330))||marches.some(c=>hypot(c.x-x,c.z-z)<70))continue
    const [lo,hi]=creatures[kind].n,n=lo+floor(roll(i,j,slot*31+5)*(hi-lo+1))
    out.push({id:i+'.'+j+'.'+slot,kind,n,x,z,seed:roll(i,j,slot*31+6)});break
   }
  }
  woods(chart,i,j,out)
- openings(chart,i,j,out)
+ yield* openings(chart,i,j,out)
  fishingSites(chart,i,j,cell,out)
  neighbours(chart,i,j,out)
  return out
 }
-export function herds(chart,x,z,radius){
+// A travelling camera may ask for just the finished cells and queue
+// the rest. Never publish a half-filled cell, even to a second reader.
+export function herds(chart,x,z,radius,defer){
  chart=chart.source||chart
  let cache=caches.get(chart)
  if(!cache)caches.set(chart,cache=new Map())
@@ -285,7 +295,23 @@ export function herds(chart,x,z,radius){
  for(let i=floor((x-radius)/cell);i<=floor((x+radius)/cell);i++)for(let j=floor((z-radius)/cell);j<=floor((z+radius)/cell);j++){
   const key=i+','+j
   let a=cache.get(key)
-  if(!a){if(cache.size>900)cache.clear();cache.set(key,a=settle(chart,i,j))}
+  if(!a){
+   const job=settle(chart,i,j)
+   const finish=until=>{
+    if(cache.has(key))return true
+    do{
+     const step=job.next()
+     if(step.done){
+      if(cache.size>=900)cache.delete(cache.keys().next().value)
+      cache.set(key,step.value)
+      return true
+     }
+    }while(until===Infinity||performance.now()<until)
+    return false
+   }
+   if(defer){defer(key,finish,(i+.5)*cell,(j+.5)*cell);continue}
+   finish(Infinity);a=cache.get(key)
+  }
   for(const h of a)if(hypot(h.x-x,h.z-z)<radius)list.push(h)
  }
  return list

@@ -25,10 +25,12 @@ const okGround=(chart,x,z)=>{
  return y
 }
 
-function buildCell(chart,i,j){
+function buildCell(chart,i,j,defer){
  const out=[]
  const cx=(i+.5)*cell,cz=(j+.5)*cell
- const list=herds(chart,cx,cz,cell*.72)
+ let missing=false
+ const list=herds(chart,cx,cz,cell*.72,defer&&((...args)=>{missing=true;defer(...args)}))
+ if(missing)return null
  for(const h of list){
   if(floor(h.x/cell)!==i||floor(h.z/cell)!==j)continue
   if(h.local||h.fishing||h.kind==='sheep')continue
@@ -90,7 +92,7 @@ function buildCell(chart,i,j){
  return out
 }
 
-export function signsAround(chart,x,z,radius=140){
+export function signsAround(chart,x,z,radius=140,defer){
  chart=chart.source||chart
  let cache=caches.get(chart)
  if(!cache)caches.set(chart,cache=new Map())
@@ -98,7 +100,12 @@ export function signsAround(chart,x,z,radius=140){
  for(let i=floor((x-radius)/cell);i<=floor((x+radius)/cell);i++)for(let j=floor((z-radius)/cell);j<=floor((z+radius)/cell);j++){
   const key=i+','+j
   let a=cache.get(key)
-  if(!a){if(cache.size>600)cache.clear();cache.set(key,a=buildCell(chart,i,j))}
+  if(!a){
+   a=buildCell(chart,i,j,defer)
+   if(!a)continue
+   if(cache.size>=600)cache.delete(cache.keys().next().value)
+   cache.set(key,a)
+  }
   for(const s of a)if(hypot(s.x-x,s.z-z)<radius)out.push(s)
  }
  return out
