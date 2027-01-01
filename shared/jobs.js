@@ -456,7 +456,7 @@ export function stepTask(entry,p,w){
   }
   case 'hunt':{
    const n=step.n||1,got=record?.n||0
-   return 'Hunt '+n+' '+(step.animal||'quarry')+' ('+got+'/'+n+')'
+   return (step.label||'Hunt '+n+' '+(step.animal||'quarry'))+(n>1?' ('+got+'/'+n+')':'')
   }
   case 'clear':{
    const n=step.n||1,got=record?.n||0
