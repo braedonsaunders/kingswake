@@ -1,5 +1,5 @@
-import {surveyDens,keepGround,bloodKill} from './greatBeasts.js'
-import {awake} from '../shared/greatBeasts.js'
+import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
+import {timber,awake} from '../shared/greatBeasts.js'
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
 import {leaveLoot} from './loot.js'
 import {beside,hitBy,wounded} from './together.js'
@@ -203,6 +203,7 @@ function stride(game,e,yaw,amount,straight=false){
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=perchHeight(t,h,x,z)
   if(abs(y-e.y)>.66||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
+  if(e.den&&(timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
@@ -296,6 +297,11 @@ function strike(game,e,p,{defend,visible,stance}){
   const across=abs((p.x-e.x)*cos(e.yaw)+(p.z-e.z)*sin(e.yaw))
   const inPath=across<(e.kind==='wolf'?.74:1.04)
   const advance=inPath?min(m.speed*.1,max(0,d-m.reach+.025)):m.speed*.1
+  if(e.move==='gore'&&advance&&breakTimber(game,e)){
+   finish(game,e,false)
+   e.next=e.open=e.caught
+   return
+  }
   if(advance&&!stride(game,e,e.yaw,advance,true))return finish(game,e,false)
  }
  const dx=p.x-e.x,dz=p.z-e.z,gap=hypot(dx,dz)
@@ -306,7 +312,7 @@ function strike(game,e,p,{defend,visible,stance}){
   defend(game,p,e,m.damage,m.heavy?'crush':e.move)
   const s=stance(game,p)
   s.previous=e.id;s.pause=now+.64
- }else if(!m.speed||now>=e.wind+.22)finish(game,e,false)
+ }else if(!m.speed||now>=e.wind+(e.move==='gore'?.87:.22))finish(game,e,false)
 }
 function press(game,e,p,refs,pack){
  const {w}=game,now=w.time,s=animalSpec(e.kind),wolf=e.kind==='wolf',d=distance(e,p)
@@ -480,9 +486,10 @@ export function tickHunt(game,players,refs){
  // The route, rest and bearing of an undisturbed animal are already
  // known on every client. Send only exceptions until it rejoins the route.
  const unwarded=walkers.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
+ const unwatched=unwarded.length===walkers.length?players:players.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
  const pack=Object.values(hunt.animals)
  for(const e of pack){
-  respond(game,e,e.den||e.placeAnimal?walkers:waterside(e.kind)?players:unwarded,refs,pack)
+  respond(game,e,e.den||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded,refs,pack)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
   if(hunt.animals[e.id]&&(e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
  }

@@ -90,7 +90,7 @@ const listeningStone={
     {do:'ask',who:'thorn.local',
      text:'“I was the drum,” says Jon Brack. His fingers go on tapping the table. He looks at them, and they stop. “I can’t get it out of my hands. We had no lamps, because the hood didn’t need any. And at Narrow Port the chain was down. Middle of the night.” The fingers have started again. “I’ve been through there a hundred times. That chain doesn’t go down by itself.”',
      log:'Jon Brack beat the drum in the last boat. At Narrow Port somebody had lowered the harbour chain for them at night.'},
-    {do:'hunt',animal:'moose',n:1,x:-28330,z:3110,r:140,label:'Bring down the bull behind the palisade',
+    {do:'slay',beast:'irontusk',x:-28348,z:3154,r:60,label:'Slay Iron-Tusk behind the palisade',
      text:'',log:'The bull that kept Tusk Water off its own road is dead. There were runes cut into the antlers, and they were not old.'}
    ],
    reward:{hide:4,food:10,gold:20},after:'“So,” says Lord Thorn. “You ask hard questions and then you stay and help with the meat.” He has one of the broken oars taken down and gives it to you. “Show them that at Narrow Port. Tell them it’s from me, and that I have thirty-nine more.”',next:'elm.chain'},

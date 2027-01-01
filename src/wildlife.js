@@ -4,8 +4,8 @@ import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
-import {approachDens,callWood} from './greatBeasts.js'
-import {dens} from '../shared/greatBeasts.js'
+import {approachDens,callWood,burntWatch} from './greatBeasts.js'
+import {awake,dens} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {flock} from './gulls.js'
@@ -94,6 +94,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const watch=burntWatch(root,chart,palette)
  warmBirds(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
@@ -214,7 +215,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d)
@@ -261,6 +262,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    supper(w,dt)
    const q=camera.position,me=g.walker,far=me?230:430
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
+   watch(q,g.w.province,w)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)
@@ -367,6 +369,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     const look=o=>{if(!o)return;const d=hypot(o.x-x,o.z-z);if(d<gap){gap=d;foe=o}}
     let closest
     for(const player of g.players){
+     if(awake(player,'beastward',w))continue
      const prev=foe
      look(player.travel||(player.ship?.active&&player.ship))
      if(foe!==prev)closest=player

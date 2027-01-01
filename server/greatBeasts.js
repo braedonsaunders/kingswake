@@ -1,4 +1,4 @@
-import {dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {timber,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -108,6 +108,35 @@ function focus(e,players,home){
  return foe
 }
 
+export function hideDamage(e,p,n,now){
+ if(e.kind==='irontusk'){
+  const front=cos(heading(e,p)-e.yaw)>.52
+  return round(n*(e.caught>now?front?1.15:1.9:front?.46:e.open>now?1.2:.84))
+ }
+ return round(n*(e.call+1.85>now?1.35:e.open>now?1:.78))
+}
+
+// Test the antlers ahead of the feet. A thin tree snaps, a stout one
+// catches the palm of the rack and gives somebody time to get round it.
+export function breakTimber(game,e){
+ const {w,t,nodes}=game,now=w.time,dx=sin(e.yaw),dz=-cos(e.yaw)
+ const x=e.x+dx*2.35,z=e.z+dz*2.35
+ const fence=timber(w,x,z,.81)
+ const n=fence||nodes.find(o=>o.type==='pine'&&!w.felled[o.id]&&Math.abs(o.y-e.y)<1.8&&Math.abs(o.x-x)<1.3&&Math.abs(o.z-z)<1.3&&distance(o,{x,z})<1.03+o.radius)
+ if(!n)return false
+ const at={x:n.x,y:n.y??t.height(n.x,n.z),z:n.z}
+ game.world.emit({type:'shoreHit',at,sound:'fall'})
+ w.felled[n.id]=now+600
+ delete w.damage[n.id]
+ if(!fence){
+  const x=n.x+dx*2.35,z=n.z+dz*2.35
+  w.logs[n.id]={id:n.id,at:now,dx,dz,x,z,y:max(0,t.height(x,z)),hits:0,wood:6}
+  if(n.radius<.21)return false
+ }
+ e.caught=now+3.65
+ return true
+}
+
 // Movement, lock, hit tests, parries and recovery belong to the ordinary
 // hunt. The den decides who has the next opening and how long to wait for it.
 export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
@@ -149,19 +178,27 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  if(!e.index){
   const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
   if(stage>e.stage&&!(e.call+5>now)){
-   e.stage=stage;e.call=now;e.open=e.next=now+1.85;e.yaw=a
+   e.stage=stage
+   if(!home.pack){e.warn=now+.78;e.next=e.warn;e.yaw=a;return}
+   e.call=now;e.open=e.next=now+1.85;e.yaw=a
    for(const o of pack)if(o.group===e.group&&o.index&&o.hp>0)o.next=now+o.index*.36
    return
   }
  }
  const busy=refs.stance(game,p).pause>now||pack.some(o=>o!==e&&o.wind&&o.target===p.id)||game.w.enemies.some(o=>o.target===p.id&&o.wind)
  const face=cos(heading(p,e)-p.yaw)>-.25
- const waiting=!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
+ const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
  if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
   return circle(game,e,a,d,e.index?6:4.7,stride)
  }
- const move=e.index?'leap':d>2.58?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
- if(d>(e.index?4.4:m.speed?9:m.reach)||!refs.visible(game,e,p)){
+ const bull=e.kind==='irontusk'
+ if(bull&&e.stage&&e.beat%4===0&&d<5&&!(e.retreat<now)){
+  e.retreat??=now+1
+  if(stride(game,e,a+Math.PI,.37))return
+ }
+ delete e.retreat
+ const move=e.index?'leap':d>(bull?3:2.58)?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
+ if(d>(e.index?4.4:m.speed?bull?16:9:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)

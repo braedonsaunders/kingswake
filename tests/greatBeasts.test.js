@@ -126,3 +126,61 @@ test('each tell leaves time to turn and parry after a delayed packet',()=>{
   tick(10)
  }
 })
+
+test('a sidestep after the bull commits leaves his antlers caught in a tree or the stockade',()=>{
+ for(const wall of [true,false]){
+  const {team:[p],e,den,tick,game,w}=hunters('irontusk',1)
+  if(wall)Object.assign(p.travel,{z:den.z-5,yaw:Math.PI,y:game.t.height(den.x,den.z-5)})
+  for(let i=0;i<40&&(!e.wind||e.launch-w.time>.47);i++)tick()
+  assert.equal(e.move,'gore')
+  const yaw=e.yaw
+  p.travel.x+=3.6
+  for(let i=0;i<24&&e.wind;i++)tick()
+  assert.equal(e.yaw,yaw)
+  assert.equal(p.hp,100)
+  assert.ok(e.caught>w.time+3)
+  if(wall)assert.ok(game.w.felled.tusk1)
+  else assert.ok(Object.values(game.w.logs).some(l=>l.at>w.time-1))
+ }
+})
+test('Iron-Tusk wakes Beast-Ward in both hunters and the quick wheel can only select one',()=>{
+ const {world,game,team:[p,q],e,w,tick}=hunters('irontusk')
+ for(const o of [p,q]){
+  o.jobs.open['thorn.oars']={s:2,b:[],n:0}
+  o.gifts={packscent:{at:w.time-200}}
+  hitAnimal(game,e,o.travel,e.hp*.5)
+ }
+ hitAnimal(game,e,p.travel,e.hp)
+ tick()
+ for(const o of [p,q]){
+  assert.ok(o.jobs.done['thorn.oars'])
+  assert.equal(o.gifts.beastward.at,e.fell)
+  world.action(o,{type:'blood',hold:true})
+  assert.ok(awake(o,'beastward',w.time))
+  world.action(o,{type:'blood',choose:'packscent'})
+  assert.equal(o.blood,'packscent')
+  assert.ok(!awake(o,'beastward',w.time))
+ }
+})
+
+test('two swords can finish Iron-Tusk through blocks and parries',()=>{
+ const {team,e,world,tick,log}=hunters('irontusk')
+ const {w}=world
+ const moves=new Set()
+ for(let i=0;i<550&&e.hp;i++){
+  const guard=e.wind-w.time<.32&&e.wind>w.time?e.target:null
+  if(e.wind)moves.add(e.move)
+  tick()
+  for(const p of team){
+   if(p.down||!p.travel)continue
+   const q=p.travel
+   q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
+   p.guard=guard===p.id
+   if(!p.guard&&i%6===0&&Math.hypot(e.x-q.x,e.z-q.z)<2.6)world.action(p,{type:'combat',move:'attack'})
+  }
+ }
+ assert.ok(log.some(m=>m.kind==='parry'))
+ assert.ok(moves.size>=2)
+ assert.equal(e.hp,0)
+ assert.ok(team.every(p=>p.gifts.beastward))
+})
