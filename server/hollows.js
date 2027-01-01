@@ -1,3 +1,4 @@
+import {sheltered} from './tideWork.js'
 import {cords,dens,stems,threaded,procession} from '../shared/greatBeasts.js'
 import {will} from '../shared/will.js'
 import {posture} from '../shared/posture.js'
@@ -76,7 +77,7 @@ export function cutSilk(game,p){
 }
 export function web(game,e,players){
  const {w}=game,now=w.time
- if(!e.burn&&w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(f,dens.pineweaver)<28)){
+ if(!e.burn&&w.fields?.some(f=>(f.k==='firepot'||f.silk)&&f.land<=now&&f.until>now&&distance(f,dens.pineweaver)<28)){
   e.burn=now;e.cut=(1<<cords.length)-1
   for(const q of players)if(distance(q,e)<45){q.bound=q.hung=0;game.msg('The silk goes up. Now she runs.','fall',q.id)}
  }
@@ -113,7 +114,7 @@ export function catchRoots(game,e,p,players,refs,finish,m){
  const now=game.w.time
  if(now+.0001<e.wind)return
  const silk=e.move==='shroud',near=distance(p,e.aim)<(silk?1.61:1.34)&&!p.lift
- const held=near&&!game.away?.(p)&&!refs.defend(game,p,e,m.damage,e.move)&&p.hp>0&&!p.down
+ const held=near&&!(silk&&sheltered(game,{...e,y:e.y+1},{...p,y:p.y+1}))&&!game.away?.(p)&&!refs.defend(game,p,e,m.damage,e.move)&&p.hp>0&&!p.down
  if(held){
   const friend=silk&&players.some(o=>o!==p&&distance(o,p)<28&&!(o.bound>now))
   p.bound=now+(silk?6:1.55);p.struggle=now+(silk?friend?2.5:.63:.46)

@@ -484,7 +484,7 @@ export class Sound{
   this.waterFilter.frequency.setTargetAtTime(submerged?620:22000-21100*hush,now,submerged?.055:.12)
   const loud=this.street.on.some(q=>q.rank>1)
   this.duck.gain.setTargetAtTime(this.talking?.3:loud?.62:1,now,this.talking||loud?.1:.5)
-  this.hush.gain.setTargetAtTime(this.talking?.62:loud?.6:fierce(mood)?.8:1,now,loud?.08:.3)
+  this.hush.gain.setTargetAtTime(game?.p?.hushed?.inside?.095:this.talking?.62:loud?.6:fierce(mood)?.8:1,now,loud?.08:.3)
   this.score.tick(mood,music*level,now);this.score.play(band,music,now)
   for(const k of new Set([...Object.keys(plan),...Object.keys(this.loops)])){
    const v=!silent&&plan[k]>.008?plan[k]:0

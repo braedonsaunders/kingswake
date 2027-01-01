@@ -240,7 +240,42 @@ export function oldBlood(g,send,chart){
 // The former watch on the burnt shore. Each panel falls about its own
 // foot, leaving the ragged stumps in the ash until the timber grows back.
 export function burntWatch(root,chart,palette){
- const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade),litter]
+ const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade),litter,
+  relic(dens.quarrywarden,face),relic(dens.pineweaver,spring)]
+ function relic(den,build){
+  let object
+  const x=den.x+14,z=den.z
+  return (q,v)=>{
+   const near=hypot(q.x-x,q.z-z)<80&&wildGround(v,den)
+   if(!object&&near){
+    const b=new Mason(),y=chart.height(x,z)
+    build(b,(a,c)=>chart.height(x+a,z+c)-y)
+    object=b.finish(palette);object.position.set(x,y,z);root.add(object)
+   }
+   if(object)object.visible=near
+  }
+ }
+ function face(b){
+  const q=b.at(0,0,0,PI/2)
+  q.round('rock',0x636161,0,.16,-.38,1.16,1.21,.47,13)
+  q.box('granite',0x958b76,0,.08,-.21,1.35,1.1,.23)
+  for(let i=-1;i<2;i++){
+   const x=i*.21
+   q.round('plain',0x564537,x,.62,.018,.111,.28,.031,13)
+   q.round('plain',0x514539,x,.315,.018,.101,.079,.028,10)
+  }
+  q.tube('brass',0x514238,[[0,.76,.01],[0,.76,.22]],.033,8)
+  q.round('brass',0xc39c5d,0,.76,.22,.071,.071,.03,10)
+ }
+ function spring(b,h){
+  b.round('glass',0x234353,0,.049,0,1.63,.063,1.19,19)
+  for(let i=0;i<27;i++){
+   const x=1.49*sin(i*2.43),z=1.11*cos(i*2.43)
+   b.round('rock',i%3?0x494039:0x53604b,x,h(x,z)-.032,z,.24,.19,.24,8)
+  }
+  for(const z of [-1,1])b.beam('oak',0x4d3926,[0,-.27,z],[.07,1.06,z],.09)
+  for(let j=0;j<3;j++)b.cord([[-.04,.44+j*.24,-1],[.13,.32+j*.21,0],[-.04,.44+j*.24,1]],.018,0xdfd9b6)
+ }
  let sling
  function litter(q,v){
   const {x,z}=dens.galebreaker

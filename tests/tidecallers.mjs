@@ -48,7 +48,23 @@ try{
  await shot('water',-2.12,.04)
  await walk(-2.5,-1.7)
  await shot('basin',2.16,-.52)
- // From the basin, select the last learned form with the normal controls.
+ for(let j=0;j<6;j++){await wait(810);await v.snap('drop'+j)}
+ await walk(-4,1);await walk(-2,4.4)
+ await v.ask("({p})=>{p.jobs.done['tide.thumb']=1;p.jobs.open['tide.wash']={s:0,b:[],n:0};p.jobs.track='tide.wash';p.jobs.rev++;p.spell='borrow'}")
+ const q=(await v.state()).travel
+ const yaw=Math.atan2(s.x-.89-q.x,q.z-s.z-6.6)
+ await v.face(yaw,.24)
+ await v.look(yaw,.24,6);await wait(650)
+ await v.key('Slash');await wait(1400)
+ assert.equal(await v.ask("({p})=>p.jobs.open['tide.wash'].s"),1)
+ await v.face(yaw,.25);await v.snap('borrow')
+ await walk(-1,5.6)
+ await v.ask("({world,p})=>{world.action(p,{type:'job',id:'tide.wash',op:'step',rev:p.jobs.rev})}")
+ await v.face(-Math.PI,.04);await wait(600)
+ await v.snap('print')
+ assert.equal(await v.ask("({p})=>p.jobs.open['tide.wash'].s"),2)
+ await v.ask("({p})=>{delete p.jobs.open['tide.wash'];delete p.jobs.track}")
+ // From the wash line, select the last learned form with the normal controls.
  await v.ask("({p})=>{Object.assign(p.jobs.done,{'tide.thumb':1,'tide.wash':1,'tide.wick':1,'tide.catch':1,'tide.stop':1});p.jobs.rev++}")
  await wait(900)
  await v.page.keyboard.down('KeyR')
@@ -71,6 +87,20 @@ try{
  }finally{await v.page.keyboard.up('KeyR')}
  await wait(450)
  assert.equal(await v.ask('({p})=>p.spell'),'relief')
+ await v.ask("({p})=>{Object.assign(p.jobs.done,{'tide.press':{e:'shelf'},'tide.nail':{e:'show'},'tide.walkers':1});p.jobs.orders.tidecallers.standing=13;p.jobs.open['tide.reed']={s:0,b:[],n:0};p.jobs.track='tide.reed';p.jobs.rev++;p.spell='pin'}")
+ await walk(5,4);await walk(9,-4.8);await v.face(0,-.06);await wait(500)
+ const ring=async x=>{
+  const q=(await v.state()).travel
+  await v.face(Math.atan2(s.x+x-q.x,q.z-s.z+7.7),-.07)
+  await wait(360)
+  await v.key('Slash');await wait(1600)
+  console.log('ring',x,await v.ask("({p,w})=>[p.spell,p.nextCast,w.time,p.jobs.open['tide.reed'].s,p.travel.x,p.travel.z,p.travel.yaw,p.travel.pitch]"))
+ }
+ await ring(8)
+ await v.ask("({p})=>{p.spell='run'}")
+ await wait(410);await ring(10);await v.face(0,-.06);await wait(450)
+ await v.snap('library')
+ assert.equal(await v.ask("({p})=>p.jobs.open['tide.reed'].s"),2)
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}
 

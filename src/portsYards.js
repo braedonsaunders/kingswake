@@ -3,7 +3,9 @@
 // the fence cabbages, washing and the wood for the winter.
 import {boundary,fittings} from './peoples/fittings.js'
 import {laidBy} from './portsPaving.js'
-import {plot} from '../shared/streets.js'
+import {track} from '../shared/roads.js'
+import {plant} from './portsGreens.js'
+import {plot,streetRandom} from '../shared/streets.js'
 import {sides,oak,honey,granite,soot} from './portsMason.js'
 import {has} from './props.js'
 import {log} from './backwoods.js'
@@ -24,11 +26,11 @@ const cut={
  breeches:()=>[[[0,-.22,.22],[.14,-.23,.23],[.27,-.24,.24]],[[.27,-.24,.0],[.5,-.24,-.03],[.86,-.22,-.05]],[[.27,.0,.24],[.5,.03,.24],[.86,.05,.22]]],
  skirt:()=>[[[0,-.2,.2],[.25,-.29,.29],[.6,-.38,.38],[.92,-.44,.44]]]
 },dyes={sheet:[0xf1e9d6,0xe9dfca,0xe2d8c6],towel:[0xefe6d0,0xb9a27c,0x9fb0ab],shirt:[0xefe6d3,0xe6dbc2,0x8ea3a8,0xb06a4c],breeches:[0x5a4a3a,0x44525c,0x7a6748],skirt:[0x8a3b2c,0x3c6070,0xa4823f,0x6d7a52]}
-export function washing(b,line,L,rng,striped=false){
+export function washing(b,line,L,rng){
  const blow=(rng()<.5?-1:1)*(.1+.16*rng())
  let s=.35+.2*rng()
  for(let n=0;n<9;n++){
-  const kind=striped?'shirt':pick(['sheet','sheet','shirt','shirt','breeches','skirt','towel'],rng),half=kind==='sheet'?.5+.32*rng():kind==='towel'?.24:.31
+  const kind=pick(['sheet','sheet','shirt','shirt','breeches','skirt','towel'],rng),half=kind==='sheet'?.5+.32*rng():kind==='towel'?.24:.31
   if(s+half*2>L-.3)break
   const m=s+half,at=line(m/L),to=line((m+.1)/L),dx=to[0]-at[0],dz=to[2]-at[2],q=hypot(dx,dz),tx=dx/q,tz=dz/q,dye=pick(dyes[kind],rng),phase=rng()*6.3,pleats=(kind==='sheet'?9:13)+4*rng(),deep=kind==='sheet'?.085:.05,long=.92+.16*rng()
   // Where a point of the cloth is: x along the line, y down from it.
@@ -45,7 +47,7 @@ export function washing(b,line,L,rng,striped=false){
      for(let i=0;i<=cols;i++){
       const x=x0+(x1-x0)*i/cols,p=point(x,y),u=point(x+.02,y),v=point(x,y+.02),A=[u[0]-p[0],u[1]-p[1],u[2]-p[2]],B=[v[0]-p[0],v[1]-p[1],v[2]-p[2]]
       const N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],len=hypot(...N)*-side
-      row.push(b.vertex('washing',striped?(r%2?0x446080:0xf9f2db):dye,[p[0]+N[0]/len*.004,p[1],p[2]+N[2]/len*.004],N.map(q=>q/len),x*1.1+n,y*1.1,(side>0?.93:.86)-.13*side*sin(pleats*x+phase+y*.8)*min(1,.3+y)))
+      row.push(b.vertex('washing',dye,[p[0]+N[0]/len*.004,p[1],p[2]+N[2]/len*.004],N.map(q=>q/len),x*1.1+n,y*1.1,(side>0?.93:.86)-.13*side*sin(pleats*x+phase+y*.8)*min(1,.3+y)))
      }
      rows.push(row)
     }
@@ -91,11 +93,11 @@ export function yard(b,p,l,stage,d){
  if(stage===1){
   // Up to the door, whatever the ground does.
   const drop=max(.12,-g(0,D+.9)),n=min(14,ceil(drop/.19))
-  const tread=d.port.id==='crown'?laidBy(l.style.id):null
+  const tread=laidBy(l.style.id)
   for(let i=0;i<n;i++){
    const z=D+.34+i*.3,low=min(g(-.8,z),g(.8,z))-.35,top=-.02-i*drop/n
    if(top<low)break
-   b.box('stone',i%2?granite:l.rock,0,low,z,2.15,top-low,.34,.86,tread,null,0,tread?'street':'stone')
+   b.box('stone',i%2?granite:l.rock,0,low,z,2.15,top-low,.34,.86,tread,null,0,'street')
   }
   if(n>4)for(const f of sides){const z=D+.3+n*.3;b.beam('oak',oak,[f*1.02,-.1,D+.25],[f*1.02,.95,D+.25],.1);b.beam('oak',oak,[f*1.02,-drop-.1,z],[f*1.02,-drop+.95,z],.1);b.beam('oak',honey,[f*1.02,.92,D+.25],[f*1.02,-drop+.92,z],.075)}
   if(hood){
@@ -150,6 +152,7 @@ export function yard(b,p,l,stage,d){
   }
   return
  }
+ sideGarden(b,p,W,D,shed,free,g)
  const put=(n,u,v,a=rng()*6.28,k=1,y=0,way=n==='barrel'||n==='bucket'?0:.8)=>{if(has(n)&&free(u,v,way))b.put(n,u,g(u,v)+y,v,a,k)}
  put('barrel',f*(W-.1),D+.62,0,.95);if(rng()<.5)put('bucket',f*(W-.75),D+.7);if(bench)put('bench',-f*(W*.62),D+.62,0,.95);if(rng()<.35)put('basket',-f*(W*.62)-.6,D+.75)
  if(wood){
@@ -162,4 +165,91 @@ export function yard(b,p,l,stage,d){
  if(rng()<.3)put('wheelbarrow',W+1.2,D-1.2);if(rng()<.25)put('trough',W+1.1,-.4,PI/2,.9);if(rng()<.3)put('hay',X0+1,z1+1.1)
  if(crops){const kinds=[pick(['cabbage','pumpkin'],rng),'cabbage',pick(['herbs','pumpkin','carrots'],rng)];for(let r=0;r<3;r++){const v=-D-1.7-r*1.05;if(v<z1+.5)continue;for(let u=-W+.8;u<W-.8;u+=.62+rng()*.2)if(rng()<.86)put(kinds[r],u,v,rng()*6,.8+.35*rng(),.12,1.6)}put('spade',W-.4,-D-1.4,.4,1,.02)}
  if(hens)for(let i=0;i<3;i++)put('hen',X0+.8+rng()*2,z1+1+rng()*2)
+}
+
+// Leave the two-person walk open, even at a fork. The low edge follows
+// the wander of the walkers. Longer grasses grow in banks behind it.
+export function* banks(b,d){
+ for(const [x,z,u,v] of d.lanes){
+  const L=hypot(u-x,v-z)
+  if(L<1)continue
+  const c=(u-x)/L,s=(v-z)/L,a=Math.atan2(-s,c)
+  // Only streets that can reach this verge matter at a crossing.
+  const near={lanes:d.lanes.filter(([a,b,h,k])=>
+   max(a,h)>min(x,u)-5&&min(a,h)<max(x,u)+5&&max(b,k)>min(z,v)-5&&min(b,k)<max(z,v)+5)}
+  let budget=0
+  const rng=streetRandom(d.seed^round(97*x+331*z+91*u+213*v))
+  for(const f of sides){
+   const phase=rng()*6.28
+   for(let i=.14;i<L-.18;i+=.28+rng()*.26){
+    if(++budget===32){budget=0;yield}
+    const t=i/L,w=.55*sin(i*.31+x)*min(1,t*4,4-t*4)
+    const lush=.5+.26*sin(i*.67+phase)+.22*cos(i*1.42+phase)
+    const offset=w+f*(1.27+.54*rng()+.15*sin(i*.79))
+    const along=x+c*i,depth=z+s*i
+    for(let k=0;k<3;k++){
+     if(k===2&&lush<.36)continue
+     const r=offset+f*k*(.51+rng()*.23)
+     const X=along+s*r,Z=depth-c*r
+     if(d.paved(X,Z)||offPath(near,X,Z)<1.12)continue
+     const o=d.world(X,Z)
+     if(d.blocked(o.x,o.z)||track(o.x,o.z,.94))continue
+     const y=d.height(X,Z)
+     if(y<.53)continue
+     const h=.18+.12*k+.22*lush
+     if(abs(d.height(X+c*.29,Z+s*.29)-y)>.18)continue
+     // Turn each spray out of the bank at its own angle. Narrow
+     // upright sprays keep the ground visible between the leaves.
+     const kind=k===2&&lush>.61?14:rng()<.15?4:k===1&&rng()<.18?11:10
+     const tint=k===2?0xb7be75:rng()<.4?0xc1c776:0xa0ac62
+     const angle=a+1.67*(rng()-.5)
+     if(k>0){
+      const w=.43+.24*rng()
+      b.spray(kind,[X,y-.068,Z],[X+s*.17*f,y+h,Z-c*.17*f],
+       [cos(angle)*w,0,-sin(angle)*w],[s*f*.6,.8,-c*f*.6],{bow:.063,steps:2,color:tint})
+     }
+     if(k===2)continue
+     for(let j=0;j<(k?3:6);j++){
+      const r=rng()*.36,q=j*2.4+angle,l=cos(q),m=sin(q)
+      const dx=X+l*r,dz=Z+m*r,len=h*(.41+.59*rng())
+      const foot=[dx,y-.072,dz],edge=[dx+m*.031,y-.064,dz-l*.031]
+      b.face('oak',j%3?tint:0xb4a55e,edge,foot,[dx+l*len*.34,y+len,dz+m*len*.34],null,.32)
+     }
+    }
+   }
+  }
+  yield
+ }
+}
+
+// The narrow plot beside a cottage can be seen from the road. Stack
+// wood against the wall, then leave the way round to the back open.
+// The bed runs parallel to it on the far side of that passage.
+function sideGarden(b,p,W,D,shed,free,g){
+ if(shed===1||D<2.43)return
+ const rng=streetRandom(p.seed^0x3168)
+ const end=D-1.82,start=-D+1.53
+ const room=(x,z)=>free(x,z,1.76)&&free(x,z+.38,1.55)&&free(x,z-.38,1.55)
+ if(end-start>1.24&&[start,(end+start)/2,end].every(z=>room(W+.46,z))){
+  const near=-min(end,start+2.08)
+  woodpile(b.at(0,0,0,PI),-W-.15,near,-start,(x,z)=>g(-x,-z),rng)
+ }
+ const a=W+2.51,m=b.at(a,0,0,PI/2)
+ const count=Math.floor((end-start)/.76)
+ for(let j=0;j<count;j++){
+  const z=start+(j+.5)*.76
+  if(![a-.38,a,a+.46].every(x=>room(x,z)))continue
+  const lo=g(a,z-.38),hi=g(a,z+.38)
+  if(abs(hi-lo)>.25||abs(g(a-.39,z)-g(a+.39,z))>.22)continue
+  bed(m,-z-.38,hi,-z+.38,lo,0,p.seed%31+j,!j,j===count-1)
+  const y=g(a,z)
+  const crop=j%3?'cabbage':'herbs'
+  if(has(crop))b.put(crop,a,y+.116,z,rng()*6.28,.83+.23*rng())
+  for(let i=0;i<4;i++){
+   const x=a+.51+.14*rng(),v=z-.3+i*.18
+   if(!free(x,v,1.5))continue
+   const h=.49+.19*rng()+.099*sin(z*2.27)
+   plant(b,14,x,g(x,v)-.074,v,h,.78,PI/2+rng()*.86,{color:0xb0c38d})
+  }
+ }
 }

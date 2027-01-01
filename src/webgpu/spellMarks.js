@@ -4,6 +4,7 @@ import {uniform,If,smoothstep,vec3,mix} from 'three/tsl'
 // Residual soot belongs to the surface it struck. No floating black
 // sprite, lighting pass, or alteration to a player's property.
 export const ashMark=uniform(new Vector4())
+export const otherHour=uniform(0)
 export const threshold=uniform(new Vector4())
 export const heat=uniform(new Vector4())
 export function singe(p,c){

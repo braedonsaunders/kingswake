@@ -255,8 +255,6 @@ def dress(sheets,level):
    path=[centre+out*(.115*sin(a))+.161*right*cos(a)+up*((.064 if j<0 else .052)*j*sin(a)+b*.032*cos(a)) for a in np.linspace(.04,3.1,12-level*4)]
    t.pipe('head',8,path,[.028]*(12-level*4))
    t.pipe('head',0,[centre+k*j*right+out*(.14-.22*k) for k in [.01,.045,.073]],[.01,.007,.002],4)
-  # Twin barbels below the cutting edge.
-  t.pipe('jaw',7,[(b*.203,1.311,3.976),(b*.213,1.179,4.037),(b*.179,1.033,4.073),(b*.166,.981,4.128)],[.068,.057,.027,.003],8-2*level)
   for f,z in [('f',2.352),('b',-1.566)]:
    for j in range(-2,3):
     x=b*(2.129+.185*j);v=z-.055*j*j

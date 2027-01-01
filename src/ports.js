@@ -32,7 +32,7 @@ import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
 import {hingeDetail,returning} from './streetDoors.js'
 import {makeBustle} from './bustle.js'
-import {yard} from './portsYards.js'
+import {banks,yard} from './portsYards.js'
 import {front,walkway} from './portsFronts.js'
 import {wearTown} from './trodden.js'
 import {lightStreet} from './lamplit.js'
@@ -56,7 +56,7 @@ function draw(b,p,who,k,d){
   case 'house':
    if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k,d.port.id==='saint')
    own.house(m,p,l,k)
-   if(k===2&&d.port.id==='crown')footing(m,p,d)
+   if(k===2)footing(m,p,d)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
    if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
    if(p.dwelling)homeFront(m,p,l,k)
@@ -103,6 +103,7 @@ function* bake(group,d,parts,stage,materials,fx){
  for(const p of parts){
   if(p.front!=null){
    const m=b.at(p.x,p.y,p.z,p.a||0)
+   if(stage===2&&p.type==='dais')yield* banks(b,d)
    if(p.type==='walk')walkway(m,p,stage,d,who(p)[1])
    else{deck(m,p,stage,d);square(m,p,who(p)[1],stage)}
   }
