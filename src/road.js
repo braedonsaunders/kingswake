@@ -1,5 +1,5 @@
 import {sendRaven} from './workingBeasts.js'
-import {wingPose,silhouette} from './wingPose.js'
+import {wingPose,silhouette,wyvern} from './wingPose.js'
 import {single} from './props.js'
 import {seeded} from '../shared/rules.js'
 import {riverChain} from './camps.js'
@@ -212,14 +212,14 @@ export function road(scene,chart,g){
    if(e.hp<=0||range>(e.flight?1550:g.p.tool==='rifle'?205:75))continue
    seen.add(e.id)
    let a=actors.get(e.id)
-   const far=!!e.flight&&range>(a?.far?82:96)
+   const far=!e.wyvern&&!!e.flight&&range>(a?.far?82:96)
    if(a&&far!==!!a.far){
     scene.remove(a.group);a.dispose?.();actors.delete(e.id);a=null
    }
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=far?silhouette():roadFighter(e)
+    a=e.wyvern?wyvern():far?silhouette():roadFighter(e)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
@@ -237,6 +237,7 @@ export function road(scene,chart,g){
     a.group.position.copy(at)
     a.group.rotation.y=at.angle??e.angle
    }
+   if(e.wyvern){a.soar(e,dt,g.w.time);continue}
    if(a.far){wingPose(a,e,dt,g.w.time);continue}
    if(e.shadow?.fish){
     if(!a.fish){a.fish=single('trout');a.group.add(a.fish)}
