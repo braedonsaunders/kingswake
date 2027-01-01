@@ -53,6 +53,10 @@ export function magicView(scene,g,chart){
  }
  return camera=>{
   const p=g.p,t=g.w.time,age=wakeAge(p,t),eye=camera.position
+  if(g.walker?.ride){
+   camera.getWorldDirection(hand)
+   g.castAim={yaw:Math.atan2(hand.x,-hand.z),pitch:Math.asin(hand.y)}
+  }else g.castAim=null
   const near=hypot(eye.x+35466,eye.z-4895)<112
   const awake=age>=0,light=p.wisp?.until>t
   if(near&&runes.length<7){

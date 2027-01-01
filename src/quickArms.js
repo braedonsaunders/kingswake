@@ -1,3 +1,5 @@
+import {spells,casting} from '../shared/spells.js'
+import {will} from '../shared/will.js'
 import {gifts} from '../shared/greatBeasts.js'
 import {earthArt} from './earthArt.js'
 import {pad,cap,buttonNames} from './pad.js'
@@ -11,7 +13,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
  const el=document.createElement('div')
  el.id='quick-arms';el.hidden=true;document.body.append(el)
  let pending=0,device='',pages=[],page=0,items=[],index=-1,x=0,y=0
- const allowed=()=>g.mode==='play'&&g.walker&&!g.walker.ride&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&!g.skiffs?.mine()&&!g.balloons?.riding
+ const allowed=()=>g.mode==='play'&&g.walker&&(!g.walker.ride||g.p.awakened)&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&(!g.skiffs?.mine()||g.p.awakened)&&!g.balloons?.riding
  const available=()=>arrows.filter(k=>k==='plain'||g.p.goods[k]>0)
  function arrow(k){
   if(!owns(g.p,'bow'))return
@@ -36,22 +38,29 @@ export function makeQuickArms(g,{send,select,pose,note}){
    ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
    ...group('Old blood',Object.keys(gifts).filter(k=>p.gifts?.[k])),...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
    ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
+  if(p.awakened){
+   if(g.walker.ride||g.skiffs?.mine())pages=[]
+   for(const focus of ['hand','wand','staff'])if(focus==='hand'||p.gear[focus]){
+    pages.push([focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff',Object.keys(spells),focus])
+   }
+  }
   el.hidden=false
   draw()
  }
  function draw(){
-  const [name,keys]=pages[page]
+  const [name,keys,focus]=pages[page]
   x=y=0;index=-1
   items=keys.map(k=>{
+   if(focus)return {k,name:spells[k].name,focus,count:casting(g.p,k,focus).cost+' Will'}
    if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}
    const a=name==='Arrows',grade=weaponGrade(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
    return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
     count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:grade>1?['','','Fine','Masterwork'][grade]:''}
   })
-  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count},i)=>{
+  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count,focus},i)=>{
    const t=i*2*Math.PI/items.length
-   return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
+   return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(focus?'<svg width="62%" viewBox="0 0 24 24" fill="none" stroke="#'+spells[k].colour.toString(16)+'" stroke-width="1.3"><path d="'+spells[k].sign+'"/></svg>':k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
   }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(device==='pad'?'Move the stick':'Move the mouse')+'</span></div></div><div class="qa-keys">'+(device==='pad'?cap(buttonNames[pad.map.next])+' Next &nbsp; · &nbsp; '+cap(buttonNames[pad.map.dodge])+' Cancel &nbsp; · &nbsp; Release '+cap(buttonNames[pad.map.prev])+' to select':'Scroll to change page  ·  Esc cancel  ·  Release R to select')+'</div>'
  }
  function turn(dx,dy){
@@ -62,7 +71,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=items[i]
   el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
   el.querySelector('b').textContent=item?.name||'Choose an item'
-  el.querySelector('span').textContent=!item?'':item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  el.querySelector('span').textContent=!item?'':item.focus?device==='pad'?'Hold RB to cast':'Press / to cast':item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
   if(device==='pad')pad.rumble(0,.17,28)
  }
  function change(n){page=(page+pages.length+n)%pages.length;draw()}
@@ -70,7 +79,10 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=device?items[index]:null
   device='';pending=0;el.hidden=true
   if(!accept||!item||!allowed())return
-  if(item.gift){send('blood',{choose:item.k});note(gifts[item.k].line)}
+  if(item.focus){
+   send('magic',{choose:item.k,focus:item.focus})
+   note(item.name+'  ·  '+(pad.on?'Hold RB':'Press /')+(item.k==='light'?'  ·  Look down to keep it near':''))
+  }else if(item.gift){send('blood',{choose:item.k});note(gifts[item.k].line)}
   else if(item.a)arrow(item.k)
   else{select(item.k);pose()}
  }
@@ -87,10 +99,19 @@ export function makeQuickArms(g,{send,select,pose,note}){
  addEventListener('mousedown',e=>{if(device){e.stopImmediatePropagation();if(e.button===2)end()}},true)
  addEventListener('blur',()=>end())
  return {
+  cast(){
+   const p=g.p,t=g.w.time
+   if(!allowed()||device||!p.awakened||!p.spell||p.cast||p.nextCast>t||g.priming?.release>t)return
+   const power=casting(p,p.spell)
+   if(will(p).now<power.cost)return note('You need '+power.cost+' Will.')
+   g.priming={key:p.spell,...power,start:t,release:t+spells[p.spell].wind}
+   pose();send('magic',g.castAim)
+  },
   cycle,open,cancel:()=>end(),
   get active(){return !!device},
   down(e){
    if(device){if(e.code==='Escape')end();return true}
+   if(e.code==='Slash'&&g.p?.awakened&&allowed()){if(!e.repeat)this.cast();return true}
    if(e.code!=='KeyR'||!allowed())return false
    if(!e.repeat)pending=performance.now()
    return true
@@ -98,7 +119,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   up(e){
    if(e.code!=='KeyR')return false
    if(device==='mouse'){end(true);return false}
-   const tap=!!pending&&allowed()
+   const tap=!!pending&&allowed()&&!g.walker.ride&&!g.skiffs?.mine()
    pending=0;return tap
   },
   tick(){

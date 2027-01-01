@@ -92,12 +92,14 @@ export function magicAction(world,p,a){
  if(power.focus==='staff'&&!practised(p)&&p.guard)return world.msg('Lower your shield to take the staff.','',p.id)
  if(!spend(p,power.cost))return world.msg('You need '+power.cost+' Will.','',p.id)
  p.cast={key,...power,start:t,release:t+s.wind,hp:p.hp}
+ if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(p.cast,{yaw:a.yaw,pitch:max(-1.45,min(1.45,a.pitch))})
  world.cool.set(p.id,t+s.wind+.25)
  p.nextCast=t+s.wind+.6
 }
 function release(world,p,c){
  const game=world.marches,q=p.travel,t=world.w.time,a=spells[c.key],h=q.ride?2.35:1.52
- const pos=point(q,h),v={x:sin(q.yaw)*cos(q.pitch),y:sin(q.pitch),z:-cos(q.yaw)*cos(q.pitch)}
+ const {yaw,pitch}=q.ride&&c.yaw!=null?c:q
+ const pos=point(q,h),v={x:sin(yaw)*cos(pitch),y:sin(pitch),z:-cos(yaw)*cos(pitch)}
  if(c.key==='mend')return restore(world,p,pos,v,c)
  if(c.key==='light'&&q.pitch<-.82){p.wisp={until:t+65};return}
  for(const k of ['x','y','z'])v[k]*=a.speed
