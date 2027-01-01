@@ -117,6 +117,23 @@ function harrowStumpBandstand(b,x,y,z,a=0){
 // 14-metre lake schooner hull (the Mary Bell) flipped keel-up atop Pinebar Point's icehouse walls.
 function pinebarSchoonerHull(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),hull=0x4c585d,trim=0x8d4436,keel=0x3a2f26
+ // A loose staging across the upturned keel. The long climb runs
+ // outside the eaves so the icehouse door and the old log stay clear.
+ for(let i=0;i<22;i++){
+  const v=(i+.5)/22
+  m.box('oak',grey[i%3],3.85,5.46-4.2*v,.8+11.2*v,1.42,.14,.51)
+ }
+ for(const x of [3.24,4.46]){
+  m.beam('oak',keel,[x,5.36,.8],[x,1.16,12],.16,.24)
+  for(let i=0;i<4;i++){
+   const z=.8+i*2.8,h=5.6-i*1.05
+   m.box('oak',keel,x,-.32,z,.14,h+1.2,.14)
+   if(i)m.beam('hemp',0xc7a378,[x,h+1.85,z-2.8],[x,h+.8,z],.047)
+  }
+ }
+ for(let i=0;i<6;i++)m.box('oak',grey[i%3],2.2,5.44,(i-2.5)*.266,4.7,.16,.26)
+ m.box('oak',keel,3.85,0,0,1.36,5.44,.24)
+ m.box('canvas',0x38588a,.06,5.61,0,.24,.03,1.46)
  // Inverted schooner hull arching above the icehouse roof eaves (y = 2.85..5.15).
  const N=12,L=13.6
  for(let i=0;i<N;i++){
@@ -157,7 +174,7 @@ const models={
 // Register one-off landmarks with Kit's custom prop table.
 for(const [name,fn] of Object.entries(models)){
  registerProp(name,(kit,pr)=>{
-  const y=pr.y??kit.ground(pr.x,pr.z)
+  const y=name==='pinebar-schooner-hull'?kit.site._ground(pr.x,pr.z):pr.y??kit.ground(pr.x,pr.z)
   fn(kit.b,pr.x,y,pr.z,pr.a||0)
  })
 }
