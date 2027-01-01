@@ -1,3 +1,4 @@
+import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
 import {battleView} from './clanWars.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -385,8 +386,10 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
-  const net=lineOffer(g,q,send)
-  if(net&&!danger)return net
+  if(!danger){
+   const work=lineOffer(g,q,send)||millOffer(g,q,send)
+   if(work)return work
+  }
   if(g.handiwork?.busy&&!danger)return g.handiwork.offer()
   if(p.doing?.track){
    const {track,k}=p.doing

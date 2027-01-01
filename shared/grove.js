@@ -1,3 +1,4 @@
+import {mill} from './millwright.js'
 import {dens as greatDens,galeTrack} from './greatBeasts.js'
 import {measured as surfaceHeight} from './lidar.js'
 import {cliffGap,perch} from './cliffs.js'
@@ -63,6 +64,9 @@ function workings(x,z){
 const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 export function reserved(chart,x,z,pad=0,low=false){
+ // The Millwright takes the young birches and brush along her run to the
+ // water. Leave the surveyed bank alone and keep both ends of the boom clear.
+ if(Math.abs(x-mill.x-7)<14&&Math.abs(z-mill.z+10)<13)return true
  // The hands at Red Sluice scythe three metres beyond the jetty on
  // either side and keep the walk from the gate to the water clear.
  if(low&&Math.abs(x-sx)<41&&Math.abs(z-sz)<41){

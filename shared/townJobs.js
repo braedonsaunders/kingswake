@@ -101,6 +101,16 @@ export const townJobs=[
     ]}]},
    {say:'Strike twice more.',end:'The bucket line',after:'Water comes from all sides. Nobody notices a dripping woman join the line. Jon passes her a pail and a change of clothes.',reward:{dressing:2,gold:4}}
   ]}]},
+ {id:'town-mill',title:'Three in the Wood',kind:'hunt',giver:'elm.market',
+  rumour:'The timber boom east of Narrow Port has started to squeak.',
+  offer:'“Venn counted three voices in the timber. They answer if you scratch. He left a cutting plan on the pier.”',
+  ask:'How do I open it?',
+  steps:[{do:'find',site:'elm.pier',r:7,label:'Read the cutting plan',
+   text:'Two outside braces first. Save the middle one. Below the drawing are three small wet prints.\n\nAt first light in June, go east to the notch. Speak to Venn.',
+   log:'Find Venn at the broken boom east of town at first light in June.'},
+   {do:'slay',beast:'millwright',x:-7820,z:1753,r:34,label:'Let the kits out of the lodge',
+    text:'Three small heads above the water. All three dry.',log:'The kits have a way out.'}],
+  reward:{gold:21},after:'Venn took the rest of the day off. The beaver didn’t.'},
  {id:'town-haul',title:'Four Pairs of Mitts',kind:'hunt',giver:'cairn.market',
   rumour:'Hammer Point still sets four places for the winter netters.',
   offer:'“Sivven orders four pairs of mitts every winter. Three come back dry. Read the bill on the pier.”',
@@ -378,7 +388,7 @@ export const townJobs=[
 // job level so their steps, replies and old branch indices never move.
 const evidence={
  bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
- haul:'glove',knock:'scrolls',carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ mill:'woodpile',haul:'glove',knock:'scrolls',carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
  kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
  sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
  ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'

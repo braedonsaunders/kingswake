@@ -1,3 +1,4 @@
+import {watchMill,handleMill,callRaft} from './millwright.js'
 import {watchHaul,handleNet,throwLine,takeLine} from './lastHaul.js'
 import {releaseNote} from './combat.js'
 import {spreadWings} from './decks.js'
@@ -78,7 +79,11 @@ export function surveyDens(game,players){
   // can keep an existing hatch in sight but cannot wake it offshore.
   const afloat=a===dens.lasthatch&&e||a===dens.longcarry&&e?.target
   const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&(!q.swim||afloat)||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
-  if(a.work){watchHaul(game,local,clearDen);continue}
+  if(a.work){
+   const visit=a===dens.lasthaul?watchHaul:watchMill
+   visit(game,local,clearDen)
+   continue
+  }
   // A boat caught in the line turns the shell towards the rescuer.
   // Ordinary hunts and passing boats outside this rescue keep their rules.
   if(kind==='vesksnapper'&&e)e.punt=local.some(q=>{
@@ -215,7 +220,10 @@ export function bloodAction(world,p,a){
  if(a.harpoon)return harpoon(world,p)
  if(!q&&!p.ship?.active||p.down||p.hp<=0||world.still.has(p.id))return
  if(a.line)return takeLine(world,p,a.line)
- if(a.net)return handleNet(world,p,a.net,clearDen,(kind,ids)=>grantBlood(world,kind,ids))
+ if(a.net||a.mill){
+  const work=a.net?handleNet:handleMill
+  return work(world,p,a.net||a.mill,clearDen,(kind,ids)=>grantBlood(world,kind,ids))
+ }
  if(a.choose){
   if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!p.gifts?.[a.choose])return
   p.blood=a.choose;p.untilBlood=0
@@ -229,6 +237,7 @@ export function bloodAction(world,p,a){
   if(gift.burst){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
+   if(p.blood==='raftwood'&&!callRaft(world,p,until,clearDen))return world.msg('Face shallow, open water from a low bank away from homes and harbours.','',p.id)
    if(p.blood==='lifeline'&&!throwLine(world,p,until))return world.msg('Stand on firm ground and face a swimmer or a fallen friend within eighteen metres.','',p.id)
    if(p.blood==='holdnote'&&(!q||q.swim||q.deck||q.aboard))return
    if(p.blood==='hatchwing'&&!spreadWings(world,p,until))return world.msg('Jump first. Open your wings in the air.','',p.id)
@@ -277,8 +286,10 @@ export function bloodAction(world,p,a){
  p.untilBlood=now+.8
 }
 export function tickBlood(world){
- const lines=world.w.province?.encounters?.lifelines
- if(lines)for(const id in lines)if(lines[id].until<=world.w.time)delete lines[id]
+ const camps=world.w.province?.encounters
+ if(camps)for(const lines of [camps.lifelines,camps.rafts]){
+  if(lines)for(const id in lines)if(lines[id].until<=world.w.time)delete lines[id]
+ }
  const now=world.w.time
  for(const p of world.active.values()){
   if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note

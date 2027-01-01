@@ -239,7 +239,7 @@ export const voiceParts={
  'vesk-m1':["Robert Brown"],
  'vesk-m2':["Gord Pettigrew"],
  'vesk-m3':["Hess Rush","Bernard Penny","Édouard Lemieux"],
- 'vesk-m4':["Tom Hume"],
+ 'vesk-m4':["Venn","Tom Hume"],
  'vesk-m5':["Yves Gagnon","Moïse Cloutier","Caleb Henderson"],
  'vesk-m6':["Isaac Drew","Noel Long","Reginald Graves"],
  'vesk-old':["Marta Lind","Ezra Pettigrew"],

@@ -1,7 +1,9 @@
+import {mill} from './millwright.js'
 import {haul} from './lastHaul.js'
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ raftwood:{name:'Raftwood',cost:24,tap:true,burst:32,line:'At the water’s edge, face the shallows. Tap comma for a driftwood crossing lasting 32 seconds.'},
  lifeline:{name:'Lifeline',cost:16,tap:true,burst:8,line:'On firm ground, face a swimmer or a fallen friend. Tap comma to throw a line.'},
  borrowedstep:{name:'Borrowed Step',cost:18,tap:true,burst:4,line:'Tap comma. Your shadow walks your last four seconds again, even in a canoe.'},
  holdnote:{name:'Hold the Note',cost:21,tap:true,burst:9,line:'Tap comma to catch an arrow or spell. Aim and tap again to send it on.'},
@@ -112,7 +114,7 @@ export const dens={
   hint:'Step off the long shadow. Cast Light on it to hold him.',
   moves:['longshadow','castbranch','theft'],
   quarry:{hp:1310,body:[.46,1.26,1.42],head:[1.49,1.12,.32],warn:22,run:7,furs:2}},
- lasthaul:haul,
+ millwright:mill,lasthaul:haul,
  reddrummer:{phases:['The knock','Answering wood','The last roll'],name:'The Red Drummer',gift:'holdnote',x:-2649,z:-12855,r:31,elder:true,voice:'knock',
   hint:'Jump the wave of leaves. Hit the red breast in the quiet.',
   moves:['thump','reply','roll','lastbeat'],

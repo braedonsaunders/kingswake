@@ -58,7 +58,7 @@ try{
      const body=kw.wild.live.get(e.id)?.body
      rec.seen=!!body?.group.visible&&(body.mesh?.visible??true)
      rec.live=!!body
-    }else if(s.work)rec.seen=kw.population.live.has('lasthaul.netter')
+    }else if(s.work)rec.seen=kw.population.live.has(s.id==='lasthaul'?'lasthaul.netter':'millwright.boatman')
     else rec.seen=s.id==='fleet'?kw.w.province.berths.filter(o=>o.escort===kw.p.id).length===4:!!kw.towns.person(s.id,0)
    }else if(s)rec.seen=kw.p.tool==='wand'
    requestAnimationFrame(step)

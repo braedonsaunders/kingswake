@@ -235,6 +235,15 @@ for(const [id,time,line,chapter] of [
  ['frostking',510,'Face the king at the frozen ferry.','crown.keys']
 ])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
+card('Great beasts','millwright',dens.millwright.name,'Listen for the kits. Speak to Venn at the broken boom.',5,{
+ month:6,day:3,time:2290,place(world,p,i){
+  track(p,'town-mill',1)
+  equip(p,5,'mail')
+  p.tool='hands'
+  const h=dens.millwright
+  stand(world,p,h.x-3.8+i%3*1.32,h.z-14-Math.floor(i/3)*1.6,undefined,Math.PI)
+ }
+})
 card('Great beasts','lasthaul',dens.lasthaul.name,'Ask Sivven how many hands she needs.',5,{
  month:2,day:1,time:158,place(world,p,i){
   track(p,'town-haul',1)

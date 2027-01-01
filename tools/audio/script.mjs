@@ -24,6 +24,7 @@ import {clerk} from '../../shared/shopTalk.js'
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
+import {millWords,boatman} from '../../shared/millwright.js'
 import {netWords,netter} from '../../shared/lastHaul.js'
 import {bowmen} from '../../shared/campCasts.js'
 import {cast as residents} from '../../shared/cast.js'
@@ -866,7 +867,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(id.startsWith('hunt.haul.'))return true
+ if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
  if(id.startsWith('near.settle.long-slip.')||id.startsWith('near.rank.long-slip.')||id.startsWith('quest.sunday.'))return true
  if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
@@ -931,6 +932,7 @@ export function script(){
   })
   list.push({id,key,clips})
  }
+ for(const [key,text] of Object.entries(millWords))add('hunt.mill.'+key,text,boatman.voice,boatman.voice)
  for(const [key,text] of Object.entries(netWords))add('hunt.haul.'+key,text,netter.voice,netter.voice)
  for(const p of bowmen)for(const k of ['before','after'])add('hunt.bows.'+p.id+'-'+k,p[k],p.voice,p.voice)
  function hand(id,o){
