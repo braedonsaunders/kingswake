@@ -4,6 +4,7 @@ import {prisonerPoint} from '../shared/campLife.js'
 import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
+import {will} from '../shared/will.js'
 import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
 import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
@@ -142,8 +143,9 @@ export function oldBlood(g,send,chart){
    ctx.fillText(gifts[p.blood].name,x,y*.34)
    ctx.restore()
   }
-  if(p.untilBlood>t||p.breath<99||held){
-   text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+  const pool=will(p)
+  if(p.untilBlood>t||pool.now<pool.max||held){
+   text(gifts[p.blood].name+'  ·  Will '+Math.ceil(pool.now)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker
