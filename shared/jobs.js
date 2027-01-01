@@ -1,3 +1,4 @@
+import {calendar} from './season.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
 import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
@@ -235,8 +236,11 @@ export function flattenSteps(steps,branches=[]){
  const list=[],history=[]
  let bi=0,end='',reward=null,after='',changes=null,blocked=false
  function walk(arr){
-  for(const st of arr||[]){
+  for(const page of arr||[]){
    if(blocked)return
+   // A hunt can close as before, with no answer recorded. A sailor who
+   // stayed on the pier has a real choice and its own ending in the book.
+   const st=page.or&&bi<branches.length?page.or:page
    list.push(st)
    if(st.do==='choose'){
     if(bi<branches.length){
@@ -258,7 +262,7 @@ export function flattenSteps(steps,branches=[]){
  return {list,used:bi,end,reward,after,changes,history}
 }
 
-export function readJob(id,book){
+export function readJob(id,book,atHand=false){
  const job=byJob.get(id)
  if(!job)return null
  const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
@@ -286,6 +290,7 @@ export function readJob(id,book){
  const index=min(max(0,record.s||0),flat.list.length)
  const first=flat.list[index]
  let step=(record.iced===index&&first?.ice)||first||null
+ if(atHand&&step?.or)step=step.or
  if(step?.memory){
   const line=step.memory[book.done[step.memory.id]?.e]
   if(line)step={...step,text:line+'\n\n'+step.text}
@@ -312,6 +317,7 @@ export function allBranches(job){
   if(depth>12)throw Error('Cyclic job '+job.id)
   for(let i=0;i<(steps||[]).length;i++){
    const st=steps[i]
+   if(st.or){paths.push(b);return walk([st.or],b,depth+1)}
    if(st.do==='choose'){
     const rest=steps.slice(i+1)
     for(let k=0;k<(st.options||[]).length;k++){
@@ -544,6 +550,7 @@ export function stepTask(entry,p,w){
  if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ if(step.winter&&w&&calendar(w).season==='Winter')return step.winter
  if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){
   case 'find':return step.label||'Look around'

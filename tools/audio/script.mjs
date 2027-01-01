@@ -969,9 +969,9 @@ export function script(){
   'drift.things':{0:'Lew Hart',3:'Tam Orchard',after:'Tam Orchard',afterSail:'Tam Orchard',afterGrove:'Tam Orchard'},
   'bell.blood':{offer:'Fara Nine',after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
   'thorn.oars':{0:'Lord Thorn',1:'Jon Brack'},'elm.chain':{0:'Giles Fir',1:'Lord Alder',3:n},
-  'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'salt.casks':{0:'Sim Senn',3:n},
-  'kiln.bricks':{1:residents.kiln.court.name},
-  'white.stair':{0:residents.white.court.name,1:n,after:residents.white.court.name},
+  'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'saint.graves':{2:'Sister Berta'},'salt.casks':{0:'Sim Senn',1:'Adel March',3:n},
+  'kiln.bricks':{1:residents.kiln.court.name,2:residents.kiln.court.name},
+  'white.stair':{0:residents.white.court.name,1:n,3:residents.white.local.name,after:residents.white.court.name},
   'crown.keys':{1:'Iris Quill'}
  }
  for(const j of chapters)for(const [k,speaker] of Object.entries(readings[j.id]||{})){
@@ -979,6 +979,34 @@ export function script(){
   if(!seen.has(lineKey(text)))add('passage.'+j.id+'.'+k,text,speaker===n||Array.isArray(speaker)?speaker:{quote:speaker})
  }
 
+ // At the pier a saved reply belongs to the person who gave it.
+ // The oarsman in the litter has no part elsewhere.
+ cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
+ const voices={
+  'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
+  'carry.cradle':'Lottie Spicer','elm.lining':'Giles Fir','elm.lift':'Nan Plumb'
+ }
+ for(const job of chapters){
+  const who=voices[job.id]
+  if(!who)continue
+  const line=(key,text,part=who,voice='')=>{
+   if(!text||seen.has(lineKey(text,voice)))return
+   add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
+  }
+  if(job.personal){
+   line('offer',job.offer,who,job.id==='carry.cradle'?who:'')
+   line('lead',job.lead,who,job.id==='carry.cradle'?who:'')
+  }
+  for(const [i,page] of job.steps.entries()){
+   const step=page.or||page
+   if(!job.personal&&!page.or)continue
+   const speaker=job.id==='elm.lift'?'Injured oarsman':who
+   line(i+'-work',step.before,speaker)
+   line(i+'-read',step.text,job.id==='carry.cradle'&&i===2?n:speaker)
+   for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)
+   for(const opt of step.options||[])line(opt.end,opt.after,['pip','stay'].includes(opt.end)?n:speaker)
+  }
+ }
  // Rank lines and lessons belong to the resident speaking. Read stage
  // directions in the teller's voice, including the saved alternatives.
  function lessonLine(ref,key,text){
