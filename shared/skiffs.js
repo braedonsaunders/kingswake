@@ -1,3 +1,4 @@
+import {mawGap} from './greatBeasts.js'
 import {bridgeTime} from './bridgePlan.js'
 import {stoppedByChain} from './sluice.js'
 import {bridgeBlocked} from './roads.js'
@@ -116,6 +117,15 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null}){
  const power=(hard?6.9:3.55)*strong*pace,braking=mean*along<0?1.5:1
  const drag=.12+.1*hypot(b.vx,b.vz)/pace
  let ax=ux*mean*power*shove*braking,az=uz*mean*power*shove*braking
+ const maw=land?.tracks?.['den:sedgemaw/0']
+ if(maw?.hp&&distance(maw,b)<8){
+  const overlap=2.95-mawGap(maw,b)
+  if(overlap>0){
+   const r=max(.01,distance(maw,b)),x=(b.x-maw.x)/r,z=(b.z-maw.z)/r
+   const push=min(34,21*overlap-6*min(0,b.vx*x+b.vz*z))
+   ax+=x*push;az+=z*push
+  }
+ }
  const shell=snapper(land,b)
  if(shell?.hp&&shell.meeting&&distance(shell,b)<2.7){
   const k=6*(2.7-distance(shell,b))
