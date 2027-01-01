@@ -25,7 +25,7 @@ const lists=[[],[]]
 // sale, and what belongs to the town. One's own mount is not in one's way.
 function about(w,x,z,ride,out){
  out.length=0
- for(const id in w?.vehicles||none){const v=w.vehicles[id];if(v.id!==ride&&abs(v.x-x)<9&&abs(v.z-z)<9&&boxes[v.kind])out.push(v)}
+ for(const id in w?.vehicles||none){const v=w.vehicles[id];if(!v.carrier&&v.id!==ride&&abs(v.x-x)<9&&abs(v.z-z)<9&&boxes[v.kind])out.push(v)}
  for(const v of yardStock(x,z))if(v.id!==ride&&abs(v.x-x)<9&&abs(v.z-z)<9&&boxes[v.kind]&&!vacant(w,v))out.push(v)
  return out
 }
@@ -40,7 +40,7 @@ export function pressed(w,x,z,y,{ride=null,pad=girth,over=false}={}){
  let most=0
  for(const id in w?.vehicles){
   const v=w.vehicles[id],h=v.hut
-  if(!h||ride===v.id)continue
+  if(!h||v.carrier||ride===v.id)continue
   if(!h.bolted){
    if(v.hauled||abs(x-v.x)>16||abs(z-v.z)>16)continue
    const a=towPlace(v)

@@ -67,7 +67,7 @@ export function safeThaw(world,p,joining=false,why='The ice melted. You are safe
 function settle(world,v){
  const chart=world.atlas
  if(rigOf(v)){
-  if(v.hauled)return
+  if(v.hauled||v.lifting||v.carrier)return
   const h=towing(v)?towPlace(v):v.hut
   if(!bearingIce(chart,v.x,v.z)||h&&!bearingIce(chart,h.x,h.z))landRig(world,v,ashore(world,v,true))
   return

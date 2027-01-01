@@ -34,7 +34,7 @@ const {cos,sin,abs,min,max,hypot,atan2}=Math
 export function transport(g,{note,send}){
  const huts=new Map(),drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
  let told=-10,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9,stuckFor=0
- const list=()=>Object.values(g.w.province.vehicles||{})
+ const list=()=>Object.values(g.w.province.vehicles||{}).filter(v=>!v.carrier&&!v.lifting)
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
  const take=id=>send('transport',{op:'take',id})
  function hold(){

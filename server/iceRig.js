@@ -16,7 +16,7 @@ function makeHouse(w,v){
   furniture:[fixed('cot',-.81,.35),fixed('pot',.93*span/1.4-.17,-1.52*hz/1.8+.22),fixed('lamp',-.99*span/1.4,-1.32*hz/1.8),
    ...core?[fixed('cot',-3.77,.35),fixed('cot',3.77,.35),fixed('lamp',-2.35,-1.46),fixed('lamp',2.35,-1.46)]:[]]}
 }
-function safeStart(world,v){
+export function safeStart(world,v){
  const t=world.atlas,{half,width,hx,hz}=rigOf(v),beam=towing(v)?max(width,v.kind==='dread'?1.5:hx):width
  const length=2*half+(towing(v)?2*hz+1.35:0),n=Math.ceil(length/.75)
  for(let i=0;i<=n;i++)for(const r of [-beam,0,beam]){
@@ -25,7 +25,7 @@ function safeStart(world,v){
  }
  if(crowded(world.w.province,v,v))return false
  for(const o of Object.values(world.w.province.vehicles)){
-  if(o.id===v.id)continue
+  if(o.id===v.id||o.carrier)continue
   if(gap(v,o)<4||towing(v)&&gap(towPlace(v),o)<4)return false
   if(o.hut){
    const b=towing(o)?towPlace(o):o.hut
@@ -39,6 +39,7 @@ export function fitRig(world,p,a){
  const say=(msg,sound='')=>world.msg(msg,sound,p.id)
  if(!q||q.ride||p.preview||p.fishing||p.resting||p.down||!onSheet(atlas,q)||reserveAt(q.x,q.z))return say('Stand on open, firm ice.')
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
+ if(v?.carrier||v?.lifting)return
  if(a.op==='launch'){
   const kind=v?.kind||byTier(a.tier),spec=rigOf({kind})
   if(!spec)return

@@ -17,13 +17,13 @@ export function coalScuttle(shop){
  finish()
  return root
 }
-function forge(shop,n,swivel){
+function forge(shop,n,swivel,fold){
  const root=new T.Group(),r=rigs[byTier(n)],wood=tiers[n].wood.colour,edge=tiers[n].metal.colour
  root.name='Forge'
  const b=shop(root),{shaped,rod,pipe,box,ring}=b
  // Long iron shoes, a fork under each spring and a proud brass toe.
  for(const s of [-1,1]){
-  const x=r.blade*s
+  const x=(fold?.84:r.blade)*s
   for(const [h,c,d] of [[.042,edge,.039],[.135,iron,.074],[.215,wood,.07]]){
    pipe(c,[[x,h+.23,-3.7],[x,h+.04,-3.45],[x,h,-2.82],[x,h,2.94],[x,h+.09,3.66]],d)
   }
@@ -33,6 +33,7 @@ function forge(shop,n,swivel){
    rod(brass,[x-.1,.2,z],[x+.1,.2,z],.047)
   }
   // Plough cheeks meet at the stem.
+  if(!fold){
   for(let i=0;i<10;i++){
    const u=i/10,x=s*(u*1.62+.081),z=-3.94+.74*u
    box(i%2?steel:iron,x,.57,z,.18,.83,.17,-.24)
@@ -41,12 +42,17 @@ function forge(shop,n,swivel){
   }
   rod(copper,[0,1,-3.88],[s*1.65,1,-3.12],.065)
   rod(iron,[s*.74,.72,-2.33],[s*1.54,.54,-3.21],.084)
+  }else{
+   shaped(steel,s*1.056,1.06,-2.04,.16,.84,1.84,.045)
+   box(edge,s*1.056,.69,-2.04,.19,.09,1.84)
+  }
   for(let i=0;i<10;i++){
    const z=-2.85+.66*i
    box(i%2?steel:iron,s*1.062,.68,z,.083,.33,.63)
    for(const h of [.59,.77])for(const k of [-1,1])rod(edge,[s*1.1,h,z+k*.22],[s*1.137,h,z+k*.22],.029)
   }
   for(const y of [.51,.85])box(copper,s*1.07,y,.1,.095,.05,6.53)
+  if(!fold){
   for(const z of [-.47,1.82,3]){
    rod(iron,[s, .85,z],[s*.92,2.51,z],.047)
    for(const y of [1.08,2.26])ring(brass,s*.97,y,z,.064,.016,2)
@@ -57,12 +63,16 @@ function forge(shop,n,swivel){
   for(let i=0;i<6;i++)box(i%2?hide:tar,s*.51,2.62,.5*i-.18,1.04,.086,.49,-.045)
   rod(copper,[s,2.57,-.59],[s,2.57,3.14],.067)
   for(const z of [.72,1.92])box(wood,s*1.22,.52,z,.42,.073,.56)
+  }else{
+   for(let i=0;i<6;i++)box(i%2?hide:tar,s*.51,1.63,.5*i+.21,1.04,.086,.49)
+   rod(brass,[s*.9,1.73,.03],[s*.9,1.73,2.96],.061)
+  }
   pipe(copper,[[s*.56,1.42,-2.47],[s*.84,1.57,-2.43],[s*.87,1.57,-.84],[s*.91,.87,-.53]],.064)
   for(const z of [-2.23,-1.55,-.99])ring(brass,s*.87,1.57,z,.079,.019)
  }
  box(iron,0,.61,.1,2.08,.31,6.74)
  for(let i=-6;i<=6;i++)box(i%2?wood:tar,i*.16,.798,.25,.155,.077,6.45)
- for(const z of [-.5,1.82,3])box(brass,0,2.57,z,2.16,.075,.079)
+ if(!fold)for(const z of [-.5,1.82,3])box(brass,0,2.57,z,2.16,.075,.079)
  for(const [x,y,z] of [[0,r.seat,.18],...r.berths]){
   box(tar,x,.96,z,.54,.31,.44)
   shaped(hide,x,y-.07,z,.6,.12,.49,.055)
@@ -88,8 +98,8 @@ function forge(shop,n,swivel){
  control.rod(brass,[-.24,0,0],[.24,0,0],.027)
  for(const s of [-1,1])control.rod(hide,[s*.1,0,0],[s*.215,0,0],.034)
  control.finish()
- rod(iron,[0,1.66,-1.87],[0,2.31,-1.87],.251,.184,8)
- for(const h of [1.84,2.23,2.32])ring(brass,0,h,-1.87,.216,.034,2)
+ rod(iron,[.47,1.66,-1.87],[.47,2.31,-1.87],.251,.184,8)
+ for(const h of [1.84,2.23,2.32])ring(brass,.47,h,-1.87,.216,.034,2)
  const coal=coalScuttle(shop);coal.position.set(.72,.85,.22);root.add(coal)
  rod(iron,[0,.78,-2.91],[0,1.1,-2.91],.18,.12)
  // A double row of teeth bites into the ice. The crank pin follows the rim.
@@ -112,6 +122,15 @@ function forge(shop,n,swivel){
  for(const powder of [false,true]){const gun=swivel(root,shop,r.mounts[0],powder);gun.name=powder?'powder':'swivel';gun.visible=!powder}
  return root
 }
+export function foldEngine(shop,n,swivel,powder){
+ const root=(rigs[byTier(n)].core?ship:forge)(shop,n,swivel,true)
+ const gun=root.getObjectByName('powder')
+ if(gun){
+  gun.visible=!!powder;root.getObjectByName('swivel').visible=!powder
+  root.getObjectByName('fire').visible=false
+ }
+ return root
+}
 export function engine(shop,n,swivel){
  const core=rigs[byTier(n)].core
  if(!models.has(n))models.set(n,(core?ship:forge)(shop,n,swivel))
@@ -124,7 +143,7 @@ export function engine(shop,n,swivel){
   }}
  }
  const helm=root.getObjectByName('lever'),wheel=root.getObjectByName('drive'),stove=root.getObjectByName('fire')
- return {root,vent:[0,2.35,-1.87],trim(v,t,wind,steer,dt){
+ return {root,vent:[.47,2.35,-1.87],trim(v,t,wind,steer,dt){
   helm.rotation.y=-steer
   wheel.rotation.x-=v.v*dt/.443
   gun.rotation.y=cannon.rotation.y=-(v.aim||0)
@@ -137,7 +156,7 @@ export function engine(shop,n,swivel){
 // A keel with a rising sheer. Sweep each strake along the same stations
 // as the gunwale and lay individual planks up to its inside edge.
 const rune=new T.MeshBasicMaterial({color:0x45efff})
-function ship(shop,n,swivel){
+function ship(shop,n,swivel,fold){
  const root=new T.Group(),r=rigs.dread,{box,pipe,rod,ring,shaped,finish}=shop(root)
  const edge=tiers[n].metal.colour,wood=tiers[n].wood.colour
  const beam=t=>2.02*(t<0?1-.98*t*t:1-.27*t*t)
@@ -165,7 +184,7 @@ function ship(shop,n,swivel){
     rod(brass,[x*.88,h+1.1,z],[x*.94,h+1.1,z],.053)
    }
   }
-  const x=r.blade*s
+  const x=(fold?1.42:r.blade)*s
   for(const [y,c,w] of [[.044,edge,.042],[.163,iron,.093],[.28,copper,.074]])
    pipe(c,[[x,y+.84,-5.22],[x,y+.18,-4.59],[x,y,-3.52],[x,y,3.85],[x,y+.34,4.99]],w)
   for(const z of [-3.48,-1.29,1.29,3.48]){
@@ -185,8 +204,10 @@ function ship(shop,n,swivel){
  shaped(wood,0,1.42,5.55,3.04,1.58,.18,.07)
  for(const h of [.94,1.7,2.22])box(edge,0,h,5.66,3.12,.056,.071)
  for(let i=-3;i<=3;i++)box(brass,i*.37,1.95,5.658,.246,.319,.036)
+ if(!fold){
  rod(wood,[0,1.65,4.74],[0,4.49,4.74],.081,.046)
  for(let i=0;i<12;i++)box(n===14?0x663694:0x812126,.054*sin(i*.51),4.03,4.83+i*.085,.05,.67-.024*i,.095)
+ }else rod(wood,[.72,1.93,1.97],[.72,1.93,4.81],.069)
  for(const [x,y,z] of [[0,r.seat,r.helmZ],...r.berths]){
   box(tar,x,y-.24,z,.56,.33,.48)
   shaped(hide,x,y-.063,z,.6,.14,.51,.05)
@@ -200,6 +221,7 @@ function ship(shop,n,swivel){
  heart.name='heart'
  for(const z of [-1.42,-.92,0,.92,1.42])box(edge,0,.49,z,2.84,.57,.108)
  // A broken halo in the ice directly under the heart.
+ if(!fold){
  for(const radius of [1.58,1.85,2.68,2.75]){
   const o=new T.Mesh(new T.RingGeometry(radius-.032,radius,68),rune)
   o.rotation.x=-PI/2;o.position.y=.034;root.add(o)
@@ -207,6 +229,7 @@ function ship(shop,n,swivel){
  for(let i=0;i<24;i++){
   const a=i*PI/12
   glow(2.26*sin(a),.032,2.26*cos(a),.078,.012,i%3?.19:.58).rotation.y=a
+ }
  }
  finish()
  for(const at of r.mounts)swivel(root,shop,at)

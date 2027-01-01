@@ -1,4 +1,4 @@
-import {engine} from './iceEngines.js'
+import {engine,foldEngine} from './iceEngines.js'
 import {rigs,byTier} from '../shared/iceFleet.js'
 import * as T from 'three'
 import {tiers} from '../shared/ladder.js'
@@ -47,14 +47,14 @@ function blade(b,x,z,len,w,metal){
   rod(brass,[x-.066,.15,p],[x+.066,.15,p],.016)
  }
 }
-function loft(shop,n){
+function loft(shop,n,fold=false){
  const root=new T.Group(),b=shop(root),{rod,pipe,box,ring,shaped}=b
  const t=tiers[n],ash=t.wood.colour,oak=new T.Color(ash).multiplyScalar(.44),edge=t.metal.colour
  const r=rigs[byTier(n)],wide=n>3,twin=n>=7,height=twin?6.6:wide?5.7:3.77,axle=r.axle,nose=.48-r.half
  const mast=[.14,.36,-.78],peak=[.14,height,-.6]
  root.name=r.name
  for(const s of [-1,1]){
-  const x=s*r.blade
+  const x=s*(fold?.49:r.blade)
   blade(b,x,axle,wide?2.87:2.1,oak,edge)
   rod(oak,[x,.3,axle],[s*.32,.41,-.64],.044)
   rod(ash,[x,.31,axle],[s*.29,.38,1.44],.04)
@@ -70,28 +70,28 @@ function loft(shop,n){
   }
   pipe(iron,[[s*.38,.35,.39],[s*.39,.59,.45],[s*.38,.35,.62]],.017)
   pipe(tar,[[s*.18,.47,-1.36],[s*.26,.39,-.86],[s*.32,.51,-.34]],.009)
-  rod(cord,[x,.375,axle],peak,.008)
+  rod(cord,[x,.375,axle],fold?mast:peak,.008)
   rod(tar,[s*.27,.47,1.49],[0,.27,r.half-.04],.027)
  }
- rod(ash,[-r.width,.32,axle],[r.width,.32,axle],.074)
+ if(!fold)rod(ash,[-r.width,.32,axle],[r.width,.32,axle],.074)
  ring(iron,0,.27,r.half-.04,.059,.017,2)
  for(let i=-3;i<=3;i++)box(i%2?oak:ash,i*.09,.269,.27,.086,.05,2.52)
  if(wide){
   // A bowed prow and a slatted stern rack, outboard handholds for hiking.
   for(const side of [-1,1]){
-   const x=side*r.blade
+   const x=side*(fold?.52:r.blade)
    pipe(ash,[[0,.57,-r.half+.04],[side*.17,.58,-1.78],[side*.38,.42,-.42],[side*.69,.41,.92],[side*.6,.48,1.6],[side*.47,.5,2.46]],.066)
    pipe(oak,[[x,.35,axle],[x*.84,.64,.6],[x*.62,.59,.44],[x*.45,.39,.44]],.037)
    rod(oak,[0,.35,nose],[x,.33,axle],.046)
    rod(ash,[x,.33,axle],[side*.41,.34,r.half-.25],.05)
-   rod(cord,[side*.47,.51,2.43],peak,.009)
+   rod(cord,[side*.47,.51,2.43],fold?mast:peak,.009)
    for(let j=0;j<3;j++)rod(j===1?brass:hide,[side*.48,.41,1.7+j*.35],[side*.48,.71,1.7+j*.35],.032)
    rod(oak,[side*.48,.69,1.69],[side*.48,.69,2.45],.036)
   }
   for(let j=0;j<10;j++)box(j%2?oak:ash,0,.38,1.53+j*.101,.98,.083,.096)
   for(const side of [-1,1])box(tar,.235*side,.536,2,.083,.19,.85)
   rod(ash,[0,.32,-.85],[0,.37,nose],.093)
-  rod(tar,[0,.59,-r.half+.04],peak,.011)
+  rod(tar,[0,.59,-r.half+.04],fold?mast:peak,.011)
  }
  for(const [dx,,z] of [[0,.6,.19],...r.berths]){
   const o=new T.Group(),{shaped,pipe,rod,finish}=shop(o)
@@ -106,7 +106,7 @@ function loft(shop,n){
   rod(iron,[-.32,.32,z-.57],[.32,.32,z-.57],.034)
   finish()
  }
- if(twin){
+ if(twin&&!fold){
   for(const side of [-1,1]){
    const x=side*r.blade
    for(const z of [-.53,2.12])pipe(oak,[[x,.39,axle],[x*.72,.58,(axle+z)*.5],[side*.6,.44,z]],.075)
@@ -134,10 +134,11 @@ function loft(shop,n){
   box(tar,s*.168,.53,bag,.042,.28,wide?.67:.26)
   box(brass,s*.168,.541,bag+(wide?.34:.136),.052,.04,.024)
  }
+ if(fold){b.finish();return root}
  rod(oak,mast,peak,.055,.029)
  for(const y of [.47,.5,.53,.56,1.73,3.49,3.54])ring(y>1?brass:cord,.14,y,-.78+(y-.36)*.053,.055,.01,2)
  for(let i=0;i<5;i++)ring(cord,-.197,.335+i*.013,-.729,.098+i*.008,.009,2)
- rod(tar,[0,.59,-1.7],peak,.009)
+ rod(tar,[0,.59,-1.7],fold?mast:peak,.009)
  const pivot=(name,x,y,z)=>{
   const o=new T.Group();o.name=name;o.position.set(x,y,z);root.add(o);return shop(o)
  }
@@ -256,4 +257,9 @@ export function swivel(root,shop,at,powder=false){
   ring(brass,0,.16,.04,.048,.008)
  }
  finish();return o
+}
+
+export function stowedSkiff(shop,tier,powder){
+ if(!rigs[byTier(tier)].engine)return loft(shop,tier,true)
+ return foldEngine(shop,tier,swivel,powder)
 }

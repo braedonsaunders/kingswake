@@ -16,7 +16,7 @@ export const trunkOf=(land,v)=>land.trunks?.[v.id]
 // not from beside one that is driving off.
 export function trunkAccess(land,p,v){
  const q=p.travel
- if(!v||!trunks[v.kind]||!q||!ours(v.owner,p)&&trunkOf(land,v)?.locked!==false)return false
+ if(!v||v.carrier||v.lifting||!trunks[v.kind]||!q||!ours(v.owner,p)&&trunkOf(land,v)?.locked!==false)return false
  if(q.ride===v.id)return true
  if(q.deck||q.row||Math.abs(v.v)>.6)return false
  const lid=lidOf(v),reach=2.4

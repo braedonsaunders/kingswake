@@ -1,3 +1,4 @@
+import {reek} from './reek.js'
 import {seasonAt} from '../shared/season.js'
 import {hasBasket,holdBasket} from './oarWork.js'
 import {snowTracks} from './snowTracks.js'
@@ -278,6 +279,10 @@ export async function province(renderer,chart,g,api,ready){
  dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
  warmHarness(scene);warmStandard(scene)
  warmSkiff(scene,shop);warmHut(scene)
+ const stack=reek(1).mesh
+ stack.geometry.instanceCount=1
+ stack.userData.approach=true
+ warmLayout(scene,stack)
  // A winter start in the open can be a long way from the first lamp.
  const tracksSample=snowTracks(scene,false,1).mesh
  tracksSample.name='Runner marks sample'

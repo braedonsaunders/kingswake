@@ -748,7 +748,7 @@ export function mapTools(chart){
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
-  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
+  const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>!v.carrier&&ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   const nudges=[[0,0],[24,-15],[-24,-15],[24,17],[-24,17],[0,-26],[0,26],[32,0],[-32,0]]
   for(const v of [...parked,...(scale>.22?stables:[])]){
    const x0=sx(v.x),y0=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold

@@ -1,3 +1,4 @@
+import {iceBerth,acrossSkids} from './iceBerth.js'
 // A ship supplies floors to the house planner. Coordinates never leave
 // the hull, including the check made again when a placement arrives.
 import {hulls} from './navy.js'
@@ -23,6 +24,7 @@ export function allowance(s){
 }
 function clearDeck(s,l,f,u,v){
  const d=hullPlan(s.hull),h=hulls[s.hull],c=cabinOf(s.hull),a=lowerDeck(s.hull)
+ if(!l&&s.iceLoad&&acrossSkids(iceBerth(s.hull,s.iceLoad.kind,s.iceLoad.side),f,u,v))return 'Leave the ice skids clear.'
  const near=(x,z,w,r=w)=>abs(f.x-x)<u+w&&abs(f.z-z)<v+r
  for(const x of [f.x-u,f.x+u])for(const z of [f.z-v,f.z+v]){
   if(!d.floors(x,z,0).some(q=>q[1]===l))return 'Keep all four corners on this deck.'

@@ -8,7 +8,7 @@ import {seats,machines,wrap} from '../shared/transport.js'
 // and not only where she points, and opens up with speed. V or the right stick
 // changes to the driver's own seat and back.
 const {sin,cos,abs,min,max,exp,atan2,hypot}=Math
-const far={...eachRig(r=>r.far),horse:4.9,wagon:6.2,buggy:7,carriage:7.6},eyeAt={...eachRig(r=>[r.seat+.72,-(r.helmZ??.135),-.08]),horse:[2.42,.1,0],wagon:[1.93,-.12,-.24],buggy:[2.1,-.16,.21],carriage:[2.74,.84,.3]}
+const far={...eachRig(r=>r.far),horse:4.9,wagon:6.2,buggy:7,carriage:7.6},eyeAt={...eachRig(r=>[r.seat+(r.engine?.85:.72),-(r.helmZ??.135),-.08]),horse:[2.42,.1,0],wagon:[1.93,-.12,-.24],buggy:[2.1,-.16,.21],carriage:[2.74,.84,.3]}
 // How far along the way from the rider to the eye the first signboard stands.
 const from=new Vector3(),to=new Vector3()
 export function pastBoards(boards,ax,ay,az,x,y,z,pad=.45){

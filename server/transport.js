@@ -1,3 +1,4 @@
+import {hoist,workYard} from './iceHoist.js'
 import {rigOf,eachRig} from '../shared/iceFleet.js'
 import {fitRig,checkRunner,looseSwivel,tendForge} from './iceRig.js'
 import {crossesGate} from '../shared/roads.js'
@@ -58,6 +59,7 @@ function leave(world,p,v){
  alert(world,p,'No room to get off. Move into the open.')
 }
 export function transportAction(world,p,a){
+ if(a.op==='hoist'||a.op==='lower')return hoist(world,p,a)
  const q=p.travel,w=world.w,land=w.province
  if(!q||q.row||q.aboard||q.deck||q.rung||q.gang||p.flight||p.soar||p.down||p.hp<=0)return
  const list=land.vehicles??={}
@@ -86,6 +88,7 @@ export function transportAction(world,p,a){
  if(['launch','hitch','bolt'].includes(a.op))return fitRig(world,p,a)
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
+ if(v?.lifting||v?.carrier)return
  if(v?.hauled)return alert(world,p,'Set her down again from Workshop on the ice.')
  if(a.op==='passenger'){
   if(byId.get(a.id)?.role==='carrier'){
@@ -129,6 +132,7 @@ export function tickTransport(world){
  const land=world.w.province
  for(const id in land.vehicles){
   const v=land.vehicles[id]
+  if(v.lifting)workYard(world,v)
   if(v.landing&&world.active.has(v.owner)){world.msg(v.landing,'page',v.owner);delete v.landing}
  }
  for(const p of world.active.values()){

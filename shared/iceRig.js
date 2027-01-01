@@ -53,6 +53,7 @@ export function campError(chart,land,v,at){
  }
  if(chart.floor(at.x+.12,0,at.z-.53)>=-.45)return 'The bottom is too close for fishing.'
  for(const o of Object.values(land.vehicles)){
+  if(o.carrier)continue
   const h=o!==v&&o.hut&&(o.hut.bolted?o.hut:towPlace(o))
   if(hypot(at.x-o.x,at.z-o.z)<4.2||h&&hypot(at.x-h.x,at.z-h.z)<5)return 'Leave room for the other runners.'
  }
