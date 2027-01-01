@@ -22,7 +22,15 @@ try{
  await page.getByRole('button',{name:/Go on/}).click({timeout:5000})
  await page.getByRole('button',{name:/Continue/}).click({timeout:5000})
  await v.until(s=>s.mode==='play')
- await page.getByText(/Talk to Moss Pellar/).first().waitFor({timeout:5000})
+ await page.waitForFunction(()=>document.querySelector('#quest').textContent.includes('Go aboard Daybreak'),null,{timeout:5000})
+ assert.equal((await v.state()).jobs.track,'oak.stone')
+ await page.keyboard.down('ArrowLeft')
+ try{await v.until(s=>s.prompt?.includes('Go aboard Daybreak'),4500)}finally{await page.keyboard.up('ArrowLeft')}
+ await v.key('e')
+ await v.until(s=>s.travel?.aboard,5000)
+ await page.waitForFunction(()=>document.querySelector('#quest').textContent.includes('stern steps'),null,{timeout:5000})
+ await page.keyboard.down('w')
+ try{await v.until(s=>s.prompt?.includes('Cast off'),5000)}finally{await page.keyboard.up('w')}
  assert.equal(await page.evaluate(()=>!!window.kw.p.shipless),false,"the gangplank still thinks the boat is for sale")
  assert.deepEqual(v.errors,[])
  console.log('Osric sold Daybreak and the story continued to Sylhaven.')
