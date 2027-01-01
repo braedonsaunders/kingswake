@@ -113,6 +113,10 @@ export function joinJobs(world,p,fresh=false){
    break
   }
  }
+ // Anyone already past the White Stair made the crossing in the old book.
+ if(book.done['white.stair']&&(book.open['pine.lock']||book.done['pine.lock']||book.open['crown.keys']||book.done['crown.keys'])){
+  for(const id of ['stair.roll','stair.tow'])if(!book.done[id]&&!book.open[id]){book.done[id]=1;book.rev++}
+ }
  if(book.done['still.boat'])delete p.shipless
  if(!Object.keys(book.open).some(id=>jobById(id)?.main)){
   let j=storyStart()
@@ -402,6 +406,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   const compact={}
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
+  if(id==='stair.tow')compact.castOff=leader.jobs.done[id].castOff
   if(ally.jobs.open[id]?.service)compact.service=true
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   westernEnding(ab,id,compact)
@@ -435,6 +440,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  const changes=flat.changes||job.changes
  if(changes)recordChange(world,id,changes,job._place,p.name,flat.end||'')
  const compact={}
+ if(id==='stair.tow')compact.castOff=world.w.time
  if(rec.b?.length)compact.b=[...rec.b]
  if(rec.service)compact.service=true
  if(rec.routes)compact.routes=rec.routes
@@ -534,7 +540,17 @@ function abreast(world,p,id,rec,step){
    // One may handle both signals or a companion can take the second.
    // Only witnesses at the same task share progress. Answers stay personal.
    const q=o.travel
-   return q&&!q.row&&!q.swim&&!q.ride&&!q.deck&&locateJob(readJob(id,o.jobs,true),o,world.w.time,world.w).here
+   if(!q||q.row||q.ride||q.deck||q.swim&&!step.wet)return false
+   const own=readJob(id,o.jobs,true)
+   if(step.tow){
+    // The hand on the other end can stay there. A bystander on the
+    // beach, or a crew on another sheet of ice, cannot take a turn.
+    const other=own.job.steps[own.index+(own.index%2?-1:1)]
+    const target=stepTarget(own,world.w.time,world.w,o.id)
+    const turn=stepTarget({...own,step:other},world.w.time,world.w,o.id)
+    return !q.swim&&(distance(q,target)<=target.r||distance(q,turn)<=turn.r)
+   }
+   return (!step.wet||!p.travel.swim||q.swim&&q.depth>=1.05)&&locateJob(own,o,world.w.time,world.w).here
   }
   if(id==='carry.cradle'){
    if(!o.travel||o.travel.swim||o.travel.row!==p.travel?.row)return false
@@ -816,7 +832,7 @@ export function jobAction(world,p,a){
 
  const rec=book.open[id]
  if(!rec)return
- const entry=readJob(id,book,true)
+ const entry=readJob(id,book,!(id==='white.stair'&&rec.s===2&&!a.cook))
  const step=entry?.step
  if(!step)return
 
@@ -825,7 +841,8 @@ export function jobAction(world,p,a){
   ;(rec.routes??={})[rec.s+1]='yielded'
   return advance(world,p,id,book,rec,step)
  }
- if(step.work&&(!p.travel||p.travel.row||p.travel.swim||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
+ if(step.wet&&!stepTarget(entry,w.time,w,p.id)?.ice&&!(p.travel?.swim&&p.travel.depth>=1.05))return fail('Dive down to the mark.')
+ if(step.work&&(!p.travel||p.travel.row||p.travel.swim&&!step.wet||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
 
  if(step.post&&p.travel?.floatPost!==step.post&&!stepTarget(entry,w.time,w,p.id)?.ice)
   return fail('Anchor alongside and cross the plank.')
@@ -876,7 +893,7 @@ export function jobAction(world,p,a){
   }
   if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
    return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
-  if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
+  if(p.travel?p.travel.swim&&!step.wet:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
   if(job.order==='wakewrights'){

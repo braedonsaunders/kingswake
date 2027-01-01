@@ -550,7 +550,7 @@ export async function crossing(g,view,api){
   const iceWar=g.w.fleet?.battle?.ice&&battleOffer(g.w.fleet,g.p,g.w.province.enemies)
   if(iceWar)add(.96,null,{focus:true,text:iceWar.text,go:()=>send('war',{id:iceWar.id})})
   const sideJob=g.jobs?.offer?.()
-  if(sideJob?.urgent)return sideJob
+  if(sideJob?.urgent||sideJob?.underwater)return sideJob
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
@@ -1034,7 +1034,7 @@ export async function crossing(g,view,api){
   // At this distance the ordinary prompt covers the dancer's mouth.
   document.getElementById('prompt').style.top=q.ride?'84%':warning||minePrompt?'72%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
-  write('prompt',g.sitting.seat?.free?g.seats.line():g.haul||g.sitting.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
+  write('prompt',g.sitting.seat?.free?g.seats.line():g.haul||g.sitting.busy||g.youngsters.racing()?'':q.swim&&now&&(g.handiwork?.busy||now.underwater)?'<kbd>E</kbd> '+now.text:q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
   write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)
   const mark=document.getElementById('marker')

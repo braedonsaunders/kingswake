@@ -1,3 +1,4 @@
+import {towWork} from './towWork.js'
 import {easternWork} from './letGoWork.js'
 import {stepTarget} from '../shared/jobs.js'
 import {postDecks} from '../shared/seaDecks.js'
@@ -218,7 +219,7 @@ function litter({part,spot,cold}){
    bed.rotation.z=rope.rotation.z=.084*k(1)
   }}
 }
-const patterns={...easternWork,...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
+const patterns={...towWork,...easternWork,...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
 const verbs={...warmVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
 export const oarVerb=key=>verbs[key]||'Take a closer look.'
 export function workPose(entry,w){
@@ -246,7 +247,7 @@ export const benchWork={thing:true,make(root,say,g,entry){
   return o
  }
  const spot=(x,y,z,action)=>pieces.push({p:[x,height+y,z],b:{i:pieces.length},action})
- const a=patterns[entry.step.work]({part,spot,cold,plump,branch:entry.record?.b?.[0]})
+ const a=patterns[entry.step.work]({part,spot,cold,plump,work:entry.step.work,ladder:!!g.p?.jobs?.done?.['fair.sail'],branch:entry.record?.b?.[0]})
  let other=false
  const side=a.either&&{b:{i:'other'},p:a.either.point,action:a.either.label}
  let until=0
@@ -269,8 +270,8 @@ export const benchWork={thing:true,make(root,say,g,entry){
    say.card(until?a.result:a.hint[i+1])
   },
   update(dt,t){
-   const k=(i,d=.48)=>taps[i]==null?0:clamp((t-taps[i]-.18)/d)
-   a.move(taps.length,k,other)
+   const k=(i,d=.48)=>entry.settled?1:taps[i]==null?0:clamp((t-taps[i]-.18)/d)
+   a.move(entry.settled?pieces.length:taps.length,k,other)
    if(other&&a.smoke&&k(0)>.3&&k(0,2.6)<1&&t-(a.last||0)>.075){
     const p=root.localToWorld(new Vector3(...side.p))
     g.coldMist?.(p.x,p.y+.12,p.z,.55,1.4,-.43)

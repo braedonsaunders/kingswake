@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,MeshBasicMaterial} from 'three'
 import {buildStart,starts} from '../server/starts.js'
+import {brokenDrum} from '../shared/tow.js'
 import {World} from '../server/world.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
@@ -19,7 +20,7 @@ const crew=[{key:'one',name:'Pip'},{key:'two',name:'Sal'}]
 const leads=['ash.nail','rook.flight','kiln.tally','fair.sail']
 const mat=new MeshBasicMaterial()
 const palette=Object.fromEntries(['plain','oak','glass','brass','canvas','hemp'].map(k=>[k,mat]))
-const send=(world,p,id,choice)=>world.action(p,{type:'job',id,op:'step',choice,rev:p.jobs.rev})
+const send=(world,p,id,choice)=>world.action(p,{type:'job',id,op:'step',cook:true,choice,rev:p.jobs.rev})
 function start(month=7){
  const world=buildStart(starts.get('chapter5'),crew)
  const {w}=world
@@ -35,7 +36,9 @@ function stand(world,p,id){
  assert.ok(t&&!reserveAt(t.x,t.z),id)
  const {x,z}=t
  const q=p.travel={x,z,y:t.y??world.atlas.height(x,z),yaw:s.yaw??0,pitch:0,steps:0}
- if(s.post&&!t.ice){
+ if(s.wet&&!t.ice){
+  Object.assign(q,{swim:true,y:-2.19,depth:1.6})
+ }else if(s.post&&!t.ice){
   const deck=postDecks.get(s.post)
   assert.ok(deck.inside(x-deck.x,z-deck.z))
   Object.assign(q,floatingPoint(deck,x-deck.x,z-deck.z,world.w.time),{floatPost:s.post,bank:1})
@@ -65,7 +68,7 @@ function play(w,p,e,alternate){
  })
  for(let n=0;n<6&&a.spots().length;n++){
   const t=alternate&&a.spots().find(o=>o.name==='other')||a.spots()[0],q=p.travel
-  q.yaw=Math.atan2(t.x-q.x,q.z-t.z);q.pitch=Math.atan2(t.y-q.y-1.67,Math.hypot(t.x-q.x,t.z-q.z))
+  q.yaw=Math.atan2(t.x-q.x,q.z-t.z);q.pitch=Math.atan2(t.y-q.y-(q.swim?1.01:1.67),Math.hypot(t.x-q.x,t.z-q.z))
   assert.ok(Math.abs(q.pitch)<1.45)
   a.offer().go()
   g.clock+=.25;a.update(.25);assert.ok(a.grip())
@@ -89,9 +92,9 @@ for(const [id,first,port] of [['chapter3','thorn.oars','thorn'],['glass','lamp.g
   }
   assert.ok(Math.hypot(a.travel.x-b.travel.x,a.travel.z-b.travel.z)>.5)
  })
-for(const month of [1,7])for(const answer of [0,1])test('Kitto through the Rag Fair, month '+month+', answer '+answer,()=>{
+for(const month of [1,7])for(const answer of [0,1])test('Kitto through the Strongbox, month '+month+', answer '+answer,()=>{
  const {world,w,a}=start(month)
- for(const id of leads){
+ for(const id of [...leads,'tarn.duck','box.lead']){
   assert.ok(a.jobs.open[id],id)
   let worked=0
   for(let j=0;a.jobs.open[id]&&j<9;j++){
@@ -134,4 +137,96 @@ for(const [id,s] of [['white.stair',1],['pine.lock',0]])test('A book already at 
  for(let i=0;i<1200;i++)next.tick()
  assert.deepEqual(p.jobs.open,a.jobs.open)
  assert.equal(p.jobs.track,id);assert.equal(p.gold,a.gold);assert.equal(p.ship.uid,a.ship.uid)
+})
+for(const month of [1,7])test('Both ends of the same tow, month '+month,()=>{
+ const {world,w,a,b}=start(month)
+ const id='stair.tow'
+ for(const p of [a,b]){
+  p.jobs.open={'white.stair':{s:0,n:0,b:[]}}
+  for(const page of ['white.stair','stair.roll']){
+   assert.ok(p.jobs.open[page],page)
+   for(let i=0;p.jobs.open[page]&&i<6;i++){
+    const e=stand(world,p,page)
+    if(e.step.work)play(w,p,e)
+    send(world,p,page)
+   }
+   assert.ok(p.jobs.done[page],page)
+  }
+  while(p.jobs.open[id].s<2){
+   const e=stand(world,p,id)
+   send(world,p,id)
+   assert.equal(p.jobs.open[id].s,e.index+1)
+  }
+ }
+ stand(world,a,id)
+ const rec=b.jobs.open[id]
+ rec.s=3;stand(world,b,id);rec.s=2
+ for(const [i,p] of [a,b,a,b].entries()){
+  const e=readJob(id,p.jobs,true)
+  assert.equal(e.index,i+2)
+  send(world,p===a?b:a,id)
+  assert.equal(rec.s,i+2)
+  play(w,p,e)
+  send(world,p,id)
+ }
+ for(const p of [a,b]){
+  assert.equal(p.jobs.done[id]?.castOff,w.time)
+  assert.ok(p.jobs.open['pine.lock'])
+ }
+})
+test('A turn holds while the other sailor is away. A survivor can finish alone.',()=>{
+ const {world,w,a,b}=start(1),id='stair.tow'
+ for(const p of [a,b]){
+  p.jobs.open={[id]:{s:2,b:[],n:0}}
+  p.jobs.done['fair.sail']={e:'ours'}
+  p.jobs.track=id
+ }
+ stand(world,a,id)
+ Object.assign(b.travel,a.travel,{x:a.travel.x+4})
+ send(world,a,id)
+ assert.equal(b.jobs.open[id].s,2)
+ assert.equal(a.jobs.open[id].s,3)
+ assert.match(readJob(id,a.jobs).step.text,/red hand/)
+ world.remove(b)
+ for(let i=0;i<100;i++)world.tick()
+ for(let i=3;i<6;i++){
+  assert.equal(stand(world,a,id).index,i)
+  send(world,a,id)
+ }
+ assert.equal(a.jobs.done[id].castOff,w.time)
+ assert.ok(a.jobs.open['pine.lock'])
+ assert.equal(b.jobs.open[id].s,2)
+})
+test('Crow remembered after the patrol returns, even without joining the Order',()=>{
+ assert.ok(brokenDrum({jobs:{drum:true}},{fleet:{hunts:{}}}))
+ assert.ok(brokenDrum({jobs:{}},{fleet:{hunts:{queen:{lost:{0:true}}}}}))
+ assert.ok(!brokenDrum({jobs:{}},{fleet:{hunts:{queen:{lost:{1:true}}}}}))
+})
+test('Neither a dry player nor a swimmer on the surface can read the drowned roll',()=>{
+ const {world,a}=start(7),id='stair.roll'
+ a.jobs.open={[id]:{s:1,b:[],n:0}}
+ stand(world,a,id)
+ for(const swim of [true,false]){
+  Object.assign(a.travel,{swim,depth:0})
+  send(world,a,id)
+  assert.equal(a.jobs.open[id].s,1)
+ }
+})
+test('The last skiff clears the hot end too. The cogs start beyond the posts.',async()=>{
+ const {towCourse}=await import('../src/towScene.js')
+ const {world}=start()
+ for(const ice of [false,true])for(const open of [false,true]){
+  const v=ice?80:66
+  for(let t=0;t<=38;t+=.125){
+   const hulls=[]
+   for(let i=0;i<3;i++){
+    const h=towCourse(i,t,v,open,ice)
+    const {x,z,u,d}=h
+    assert.ok(world.atlas.height(x,z)<(open&&!ice?-1:-.33),[i,t,ice,open,x,z])
+    if(!open)assert.ok(Math.hypot(Math.max(0,-10-u),d-v-23)>2.5,[t,i,u,d])
+    for(const o of hulls)assert.ok(Math.hypot(x-o.x,z-o.z)>5)
+    hulls.push(h)
+   }
+  }
+ }
 })

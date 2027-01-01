@@ -561,7 +561,7 @@ export function locateJob(entry,p,time=0,w=null){
  const range=hold?.by===p?.id&&Number.isFinite(hold?.x)&&Number.isFinite(hold.z)
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
- const here=(!!p?.travel&&(!p.travel.swim||entry.step?.trick==='bid')||onBoat)&&range<=target.r
+ const here=(!!p?.travel&&(!p.travel.swim||entry.step?.wet||entry.step?.trick==='bid')||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
 }
 

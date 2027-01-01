@@ -1,3 +1,4 @@
+import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workPose,benchWork,placeWork} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
@@ -227,7 +228,13 @@ export function createJobs(g,api){
    api.resume()
    g.handiwork.begin(entry,()=>{
     const next=readJob(id,state(),true)
-    if(next?.step&&next.index===entry.index)showStep(next,face,more,true)
+    if(!next?.step||next.index!==entry.index)return
+    if(step.release){
+     if(g.walker){g.walker.pitch=-.08;g.walker.yaw=step.yaw+.48}
+     sendOp(id,'step')
+     return
+    }
+    showStep(next,face,more,true)
    })
    return
   }
@@ -295,7 +302,7 @@ export function createJobs(g,api){
    :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
   let text=missing.length?sources.join('  ·  '):step.text
   const won=step.won
-  if(won&&(won.beast?remembered(p,won.beast):p.seaFlags?.[won.flag]!=null))text=won.text
+  if(won&&(won.beast?remembered(p,won.beast):won.flag==='queen'?brokenDrum(p,w):p.seaFlags?.[won.flag]!=null||w.fleet?.hunts?.[won.flag]?.lost?.[0]||p.jobs?.orders?.wakewrights?.prints?.[won.flag]))text=won.text
   if(entry.record?.service&&step.floor<0)text=spareNote+'\n\n'+text
   if(id==='haddo.light'&&step.do==='find'&&!denSeason(api.chart(),dens.borrower,w.time,w)){
    text='The wick is dry. Wait for dusk to put a light to it.'
@@ -316,7 +323,7 @@ export function createJobs(g,api){
   mark.pick=c=>{
    if(c.more){more();return true}
    if(!c.doStep)return false
-   const rev=sendOp(id,'step')
+   const rev=sendOp(id,'step',step.work==='supper'?{cook:true}:{})
    waitChange(rev,b=>{
     const next=readJob(id,b,true)
     if(next?.done&&next.after===step.text){
@@ -355,7 +362,8 @@ export function createJobs(g,api){
  // Speakers offer their work in conversation. These prompts are for objects and places.
  function offer(){
   const q=g.walker,w=g.w,p=player()
-  if(!q||q.swim||q.ride||q.deck||p.hp<=0)return null
+  if(!q||q.ride||q.deck||p.hp<=0)return null
+  if(q.swim&&!Object.keys(p.jobs?.open||{}).some(id=>readJob(id,p.jobs)?.step?.wet))return null
   if(roadThreat(w,q)){
    // Keep the player's hands free to dodge. The Borrower can be on
    // the wick before the first sailor gets to it.
@@ -394,7 +402,7 @@ export function createJobs(g,api){
    }
   }
   for(const id of Object.keys(b.open||{})){
-   const e=readJob(id,b,true);if(!e?.step||q.row&&e.step.work)continue
+   const e=readJob(id,b,true);if(!e?.step||q.row&&e.step.work||q.swim&&!e.step.wet)continue
    if(e.step.row&&!q.row){
     const at=slipOf(api.chart(),e.step.row),boat=w.province.skiffs?.[e.step.row]
     if(at&&hypot(at.x-q.x,at.z-q.z)<4.5&&(!boat||hypot(boat.x-q.x,boat.z-q.z)>4))
@@ -412,10 +420,12 @@ export function createJobs(g,api){
    if(!t||t.anywhere||t.hidden||t.dive)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>(e.step.yaw!=null||e.step.post?t.r:max(t.r||4.5,3.5)))continue
+   if(e.step.wet&&!t.ice&&!(q.swim&&q.depth>=1.05))
+    return {at:t,text:'Dive down to the mark',go:()=>{}}
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
    if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
-    consider(.8,t,{focus:true,text:'<em class="tale">'+((e.step.winter?stepTask(e,p,w):e.step.label)||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
+    consider(.8,t,{underwater:e.step.wet&&!t.ice,focus:true,text:'<em class="tale">'+((e.step.winter?stepTask(e,p,w):e.step.label)||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
    }else if(t.kind==='carryPlace'||t.kind==='bringPlace'){
@@ -563,10 +573,20 @@ export function makeJobMarks(scene,chart,g,palette){
    if(e.job.order==='wakewrights'&&tgt&&(e.step.mould!=null||e.step.trace||e.step.split||e.step.rig||e.step.do==='clear'&&e.job.steps[e.index+1]?.ice?.rig||e.id==='sunday.knocks'&&e.index<4))tricks.draw(e,tgt)
    if(e.step.trick&&tgt){tricks.draw(e,tgt);continue}
    if(tgt?.personKey)targets.add(tgt.personKey)
+   if(e.step?.work==='supper'){
+    const who=stepTarget(readJob(id,b),w.time,w,g.p.id)
+    if(who?.personKey)targets.add(who.personKey)
+   }
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
    if(e.step.work&&e.step.yaw!=null){
+    if(e.step.tow){
+     const peer={...e,step:e.job.steps[e.index+(e.index%2?-1:1)]}
+     want.set('peer:'+id,{kind:peer.step.work+'-'+!!tgt.ice,entry:peer,fixed:true,...workPose(peer,w)})
+    }
     if(hands.job!==id&&hypot(tgt.x-q.x,tgt.z-q.z)<55){
-     const kind=e.step.work+'-'+(e.record.b?.[0]||0)+'-'+!!tgt.ice
+     // Keep the revealed face of the piece in view while the player reads it.
+     e.settled=hands.solved(e)
+     const kind=e.step.work+'-'+(e.record.b?.[0]||0)+'-'+!!tgt.ice+'-'+e.settled
      want.set('work:'+id,{kind,entry:e,fixed:true,...workPose(e,w)})
     }
     continue
@@ -578,6 +598,16 @@ export function makeJobMarks(scene,chart,g,palette){
    }
   }
 
+  // The rope pays out after the last grip. Keep both ends fast to
+  // their actual posts for the whole departure, including on rejoin.
+  const ago=w.time-b?.done?.['stair.tow']?.castOff
+  if(ago>=0&&ago<39&&Math.abs(q.x-25325)<195&&Math.abs(q.z+4170)<195){
+   for(const step of crossing.steps.slice(-2)){
+    const e={id:crossing.id,job:crossing,step,settled:true}
+    const kind=step.work+'-away-'+!!stepTarget(e,w.time,w)?.ice
+    want.set('land:'+step.work,{kind,entry:e,fixed:true,...workPose(e,w)})
+   }
+  }
   tricks.end()
   // Visible carried parcels (dropped on ground, stowed in a vehicle, or carried on a player's back)
   for(const [pid,bag] of Object.entries(w.province?.jobs?.parcels||{})){
@@ -673,6 +703,10 @@ export function makeJobMarks(scene,chart,g,palette){
   for(const m of items.values())m.removeFromParent()
   tricks.dispose()
   items.clear();root.removeFromParent()
+  for(const item of woodwork.values())item.traverse(m=>{
+   if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()
+  })
+  woodwork.clear()
   for(const g of [geoDiamond,geoBar,geoDot,geoSpot,geoParcel,geoStrap])g.dispose()
   for(const m of [matOffer,matStep,matSpot,matParcel,matStrap])m.dispose()
  }
