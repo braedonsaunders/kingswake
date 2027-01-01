@@ -7,6 +7,26 @@ import {realmLand,walkable} from '../shared/lakeside.js'
 
 const atlas=await loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
 
+test('Approaching before the survey loads leaves the same steps as arriving afterwards.',()=>{
+ for(const id of ['oak','drift']){
+  const ready=towns.find(t=>t.port.id===id)
+  let loaded=false
+  const early={...atlas,raw:(x,z)=>(loaded?atlas.raw:atlas.rawBeforeLaser)(x,z)}
+  const d=district(early,ready.port),chart=realmLand(early)
+  loaded=true
+  const lanes=id==='oak'?[17.41,18.315,18.75,20]:[-17.055,-16.6]
+  for(const lane of lanes){
+   const point=i=>id==='oak'?[lane,-54+i*.05]:[41-i*.05,lane]
+   const start=point(0),p={...d.world(...start),y:d.level(...start)}
+   for(let i=1;i<=140;i++){
+    const at=point(i),q=d.world(...at)
+    assert.ok(walkable(chart,p,q.x,q.z,{builds:[]}),id+' blocked at '+at)
+    assert.equal(d.level(...at),ready.level(...at),id+' changed height at '+at)
+   }
+  }
+ }
+})
+
 test('The ice house path joins the stairs at Lungehold in both directions.',()=>{
  const chart=realmLand(atlas),d=towns.find(t=>t.port.id==='drift'),w={builds:[],felled:{}}
  for(const z of [-18,-17.055,-16.6,-15.2]){
