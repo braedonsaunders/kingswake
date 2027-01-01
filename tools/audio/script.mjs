@@ -2,6 +2,9 @@
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
 import {bowmen} from '../../shared/campCasts.js'
+import {cast as residents} from '../../shared/cast.js'
+import {tales,story as memory,signals} from '../../shared/officers.js'
+import {officerVoice,shipReplies} from '../../shared/officerTalk.js'
 import {townJobs} from '../../shared/townJobs.js'
 import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
@@ -41,119 +44,10 @@ const n='narrator'
 // The four children keep a child's voice.
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
-const pending={
- 'hunt.bows':'orr-before orr-after ved-before ved-after',
- 'hunt.cinder':'offer page end after',
- 'hunt.sedge':'offer page end after',
- "story":"arrival",
- "white":"warning",
- "crown":"warning",
- "place.westair.pilot":"first kinfolk",
- "inn.crown":"house bed",
- "square":"west-1 oak-1 veil-1 thorn-2 cairn-2 elm-1 saint-1 kiln-1 white-1 white-2 crown-1 bell-1 pine-1 pine-2 tarn-1 drift-2",
- "pie.rope":"back",
- "pie":"step door",
- "pie.cat":"back",
- "pie.fiddle":"back",
- "kid":"west",
- "ferry":"in-west last-west in-oak last-oak in-veil last-veil in-thorn last-thorn in-cairn last-cairn in-elm last-elm in-lamp last-lamp in-saint last-saint in-salt last-salt in-kiln last-kiln in-rook last-rook in-white last-white in-crown last-crown in-bell last-bell in-pine last-pine in-tarn last-tarn in-drift last-drift",
- "fan":"page-home",
- "thief.corby":"page-again",
- "place.livery.west.keeper":"road",
- "place.livery.elm.keeper":"road",
- "place.livery.salt.keeper":"first road",
- "place.livery.saint.keeper":"road",
- "place.livery.bell.keeper":"road",
- "place.livery.pine.keeper":"road",
- "near.road.carrier":"hello blocked",
- "near.road.hay":"hello blocked",
- "near.road.healer":"hello blocked",
- "near.road.timber":"hello",
- "near.road.pack":"hello",
- "near.road.children":"hello",
- "near.road.wedding":"hello blocked",
- "near.road.minstrels":"hello blocked",
- "near.road.patrol":"hello blocked",
- "near.road.tramp":"hello",
- "near.road.bolted":"hello",
- "near.road.fish":"hello blocked",
- "near.road.masons":"hello blocked",
- "near.road.milk":"hello blocked",
- "near.road.messenger":"hello blocked",
- "near.road.gang":"hello",
- "near.road.recruit":"hello",
- "near.road.locks":"hello blocked",
- "near.road.pilgrim":"hello blocked",
- "near.road.quilt":"hello",
- "near.road.crier":"hello blocked",
- "near.road.laundry":"hello",
- "near.road.orcs":"hello blocked",
- "near.road.ore":"hello blocked",
- "near.road.mews":"hello blocked",
- "near.road.guide":"hello blocked",
- "near.settle.shanty-bay.annis":"hello pass again",
- "near.settle.shanty-bay.pip":"hello pass again",
- "near.settle.big-cut.dorn":"hello pass again",
- "near.settle.west-arm-ferry.tarn":"hello pass again",
- "near.settle.west-arm-ferry.fen":"hello pass again",
- "near.settle.west-arm-ferry.oss":"hello pass again",
- "near.settle.west-arm-ferry.til":"hello pass again",
- "near.settle.listening-stone.linden":"hello pass again",
- "near.settle.the-pound.tam":"hello pass again",
- "near.settle.quiet-acre.berta":"hello pass again",
- "near.settle.quiet-acre.hob":"hello pass again",
- "near.settle.salt-stair.moruk":"hello pass again",
- "near.settle.salt-stair.sal":"hello pass again",
- "great.west":"clerk-1",
- "great.rook":"north-2",
- "great.crown":"g1-1 g1-2 mind-1 sit",
- "stocks.crown":"why",
- "galley.folk-2":"small-9 small-13 small-15",
- "galley.folk-5":"small-9 small-13 small-15",
- "galley.Edra Flint":"yarn-1 yarn-3 yarn-4 first where taken no",
- "galley.Mogra":"yarn-1 yarn-3 yarn-4 first where taken no",
- "galley.drover":"first walk rest",
- "galley.aunt":"euphemia araminta ottilie seraphina",
- "rumour":"westair fleche",
- "hello.folk-3":"west-3 cairn-3 year-3 year-6",
- "hello.folk-6":"west-3 cairn-3 year-3 year-5",
- "hello.folk-1":"rook-1 year-1 year-4",
- "hello.folk-5":"salt-2 tarn-2 year-2 year-4",
- "hello.folk-2":"salt-2 tarn-2 year-2 year-5 year-8",
- "hello.folk-4":"rook-1 year-1 year-6 year-8",
- "hold.folk-1":"cook-2",
- "hold.folk-3":"cook-2",
- "hold.folk-5":"cook-2",
- "hold.folk-6":"cook-2",
- "place.roundair.pilot":"reply",
- "air.hobb":"callander",
- "air.ozias":"callander",
- "pie.step":"back",
- "stocks.pine":"why",
- "farm.man-Rufus Clay":"19 ask-2",
- "farm.man-watch-pine":"19 ask-2",
- "room.west":"hello",
- "room.white":"house",
- "room":"riddle-scute riddle-runner riddle-core riddle-chain riddle-float",
- "people.qc-pierre":"city-fr-news-1",
- "people.qc-maude":"city-fr-news-1",
- "people.qc-don":"city-fr-news-2 city-fr-news-4 city-fr-news-8",
- "people.qc-kasandra":"city-fr-news-2 city-fr-news-4 city-fr-news-8",
- "town.watch-quay":"start-1 fallen-8",
- "town.watch-north":"start-1 fallen-8",
- "town.watch-abbey":"start-1 fallen-8",
- "town.watch-fort":"start-1 fallen-8",
- "town.watch-pine":"start-1 fallen-8",
- "town.watch-gate":"start-1 fallen-8",
- "near.settle.high-pinion.skarra":"hello again",
- "near.settle.scarp-hold.karrak":"hello again",
- "near.settle.gale-roost.whirra":"hello again",
- "near.settle.talon-crag.tirrik":"hello again",
- "near.settle.wind-spire.keeya":"hello again"
-}
+const pending={}
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
- return /^room\.(cairn|saint|rook)\./.test(id)||pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
+ return !!pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
 }}
 export const french={
  'Philomène':'qc-maude','Zotique':'qc-felix','Télesphore Cobb':'qc-don','Gaspard Roy':'qc-pierre','Odile':'qc-julie','Marguerite':'qc-kasandra','Baptiste':'qc-darren',
@@ -203,9 +97,23 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const p of bowmen)for(const k of ['before','after'])add('hunt.bows.'+p.id+'-'+k,p[k],p.voice,p.voice)
- for(const job of townJobs.filter(j=>j.id==='town-sedge'||j.id==='town-cinder')){
-  const id='hunt.'+job.id.slice(5)+'.'
-  for(const [k,t] of Object.entries({offer:job.offer,page:job.steps[0].text,end:job.steps[1].text,after:job.after}))add(id+k,t,n)
+ function hand(id,o){
+  const who=officerVoice(o)
+  memory(o).forEach((text,i)=>add('fleet.'+id+'.'+o.origin.toLowerCase()+'-'+(i+1),text,who,who))
+  if(o.origin==='Prize'||o.origin==='Chain')for(const flag of signals)
+   shipReplies(o.people,flag).forEach((text,i)=>add('answer.'+id+'.'+flag.toLowerCase()+'-'+(i+1),text,who,who,text,'[calling back across the water] '))
+ }
+ for(const [people,names] of Object.entries(tales)){
+  names.forEach(([name],i)=>{
+   for(const origin of ['Hired','Freed'])hand(people+(i+1),{name,people,origin})
+  })
+  hand(people,{people,origin:'Prize'})
+ }
+ hand('fen',{people:'human',origin:'Chain'})
+ for(const job of townJobs.filter(j=>j.kind==='hunt')){
+  const id='hunt.'+job.id.slice(5)+'.',[town,role]=job.giver.split('.')
+  for(const [k,t] of Object.entries({offer:job.offer,page:job.steps[0].text,end:job.steps[1].text,after:job.after}))
+   add(id+k,t,t.includes('“')?{quote:residents[town][role].name}:n)
  }
  for(const [k,[who,text]] of Object.entries(story))add('story.'+k,text,who)
  for(const {id} of ports){

@@ -135,12 +135,12 @@ export function makePeople(g,{send,note}={}){
    g.converse({id:cast.id,name:cast.site?.name||cast.name||''},mark,'first')
    return true
   }
-  if(p.deck!=null&&g.converse&&(g.mode==='nav'||options(p).length))return atSea(p,c,line.text)
-  say(p,line.text,c,news?2:3,secs)
+  if(p.deck!=null&&g.converse&&(g.mode==='nav'||options(p).length))return atSea(p,c,line)
+  say(p,line.text,c,news?2:3,secs,line.line)
   return true
  }
  let serial=0
- function say(p,text,c=introduction(p),rank=3,secs=3){
+ function say(p,text,c=introduction(p),rank=3,secs=3,line){
   const a=p.at,at={x:a.x,y:a.y+1.45,z:a.z}
   if(p.deck!=null){
    const s=g.p.ship
@@ -153,16 +153,16 @@ export function makePeople(g,{send,note}={}){
    if(g.sound?.written)g.sound.written(text,{by:c.name,rank,secs})
    else note?.(text)
   }
-  if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
+  if(g.sound?.say)return g.sound.say(line||text,{caption:line?text:undefined,voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
- function atSea(p,c,text){
+ function atSea(p,c,{text,line}){
   const s=g.p.ship
   const choices=Object.entries(orders).filter(([k])=>s.order!==k).map(([order,say])=>({order,say}))
   const answers=options(p).map(action=>({say:action.label,action}))
   if(g.mode==='nav')answers.push({say:'Crew orders',to:'orders'})
   const mark={id:'hand'+p.seed,talk:{name:c.name,voice:c.voice,nodes:{
-   first:{text,choices:answers},
+   first:{text,line,choices:answers},
    orders:{text:'Crew stations',choices}
   }},pick(choice){
    if(choice.action){choice.action.open(p);return true}

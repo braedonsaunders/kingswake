@@ -44,6 +44,26 @@ function hearth(b,r){
  b.fire(0,r*.53,0,1.48*r,2.06*r,{halo:r*5,smoke:.39*r})
 }
 
+// Wind off the mouth has scoured the seaward sides of the stakes.
+export function palisade(b,p,stage){
+ if(stage===2)return
+ let last
+ for(const {x,y,z,j,h,f} of p.stakes){
+  const m=b.at(x,y-b.y,z),u=.45*f,v=.42*sin(j*4)
+  if(!stage){
+   m.tube('oak',j%3?char:0x593924,[[0,-.3,0],[u*.46,h*.54,v*.46],[u,h,v]],t=>.38-.12*t,7)
+   if(j%4){
+    m.tube('oak',j%2?0xb78755:honey,[[u,h,v],[u*1.44,h+.85,v+.1]],t=>.26-.25*t,7)
+   }else hearth(m.at(u,h,v),.74)
+   if(j)for(const a of [.64,1.51])b.beam('oak',char,[x,y-b.y+a,z],[last.x,last.y+a,last.z],.23)
+   last={x,y:y-b.y,z}
+  }else{
+   for(const a of [.16,.31])m.facets('brass',iron,u,h-.4+a,v,.295,.12,.294,7)
+   if(j%3===1)for(const a of [.74,.87,1])m.facets('hemp',0xab8754,.09*f,a,.04,.395,.124,.396,8)
+  }
+ }
+}
+
 // One pair of braces carries each lift. Keep the ladder on the inside,
 // behind the knees supporting the overhanging fighting deck.
 export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){

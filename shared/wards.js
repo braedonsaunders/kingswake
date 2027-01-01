@@ -10,7 +10,7 @@ const plans={
  drift:['bend',5],ash:['strand',-2],salt:['strand',4],
  thorn:['close',-1],elm:['close',1],saint:['close',-1]
 }
-export const revision=id=>['saint','elm','crown'].includes(id)?3:roomPlan(id)!=='tap'?2:plans[id]&&plans[id][0]!=='avenue'?1:0
+export const revision=id=>['saint','elm','crown','salt','pine','lamp','kiln'].includes(id)?3:roomPlan(id)!=='tap'?2:plans[id]&&plans[id][0]!=='avenue'?1:0
 export function ward(id,street,back,r,side){
  const [kind,shift=0]=plans[id]||plans.west
  if(kind==='avenue')return null
@@ -24,7 +24,7 @@ export function ward(id,street,back,r,side){
  // One entrance per ward, including the sight line from the street. The
  // waterfront leaves the quay open and gates the way to the upper terrace.
  const gate=strand?[0,back+2.1]:close?[0,street-1.8]:null
- const approach=bend?[[0,-4.4],[f*5.6,-8.2],[f*6.6,-17],[centre,street-4]]:
+ const approach=id==='pine'?[[0,-4],[1.93,-9],[2.76,-14],[1.93,-19],[0,street-4]]:bend?[[0,-4.4],[f*5.6,-8.2],[f*6.6,-17],[centre,street-4]]:
   [[0,-4],[0,street-4]]
  const fork=green?centre+3.55:bend?centre:strand?-f*1.25:0
  const through=[...approach,[fork,z+3],[fork,z-3],...(bend?[[centre,back+3.4]]:[]),[0,back+(bend?2.4:3.8)],[0,back-1]]
