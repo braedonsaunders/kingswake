@@ -5,7 +5,7 @@ import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
 import {issueGear} from './workshop.js'
 import {will,spend} from '../shared/will.js'
-import {answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
+import {inPlace,answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
 import {melee as iron} from '../shared/weapons.js'
 import {winterRefuge,fair,onSheet,winterWild,inBank,kingsTrack} from '../shared/winter.js'
 import {weatherAt} from '../shared/skies.js'
@@ -16,7 +16,7 @@ import {challengeAt} from './encounters.js'
 import {putFighter} from './jobs.js'
 import {reward,pay} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -267,63 +267,85 @@ function focus(e,players,home){
  return foe
 }
 
+// After a miss or a parry the hunter has one clean cut. Give a companion
+// time to follow through, then the animal turns the wound away. A glancing
+// cut still draws blood. No phase gates or regeneration between exchanges.
+function turn(e,now){
+ e.open=min(e.open,now+.5)
+}
 export function hideDamage(e,p,n,now,game,melee,kind){
- if(e.den==='galebreaker'&&e.pinned)return round(n*(e.open>now?1.8:1.18))
+ const h=dens[e.den]
+ if(melee&&(e.den==='frostking'||e.den==='icewight')&&awake(game.world.active.get(p.id),'winterblood',now)){
+  delete game.w.fracture
+  e.wind=e.launch=0;e.open=e.stun=now+1.8
+  game.world.emit({type:'shoreHit',sound:'collapse',at:{x:e.x,y:e.y,z:e.z}})
+  return round(n*1.8)
+ }
+ if(h.gift){
+  const a=heading(e,p)-e.yaw,flank=Math.abs(sin(a))>.47
+  const open=e.open>now
+  if(h.deep){
+   const ready=e.den!=='drowned'||inPlace(e,p)
+   if(e.den==='drowned'&&open&&ready){
+    if(e.flooded)e.dived=true
+    else e.stood=true
+   }
+   return max(1,round(n*(e.caught>now?1.6:!open||!ready?.14:e.rolled>now?.38:1)))
+  }
+  if(!melee&&!h.water&&kind!=='cover'&&kind!=='mend'&&!(e.hookAgain>now)&&(distance(p,e)>6||p.y-e.y>1.65)){
+   // Remember the firing line, not a live reference to the archer.
+   e.flank={x:p.x,z:p.z,until:now+3,high:p.y-e.y>1.65}
+   e.hookAgain=now+6
+  }
+  let bite
+  if(e.den==='sedgemaw'){
+   const pry=melee&&(p.tool==='hammer'||p.tool==='maul')&&flank
+   if(pry)e.open=now+1.7
+   if(open&&kind==='pierce')turn(e,now)
+   bite=pry?3.1:e.rolled>now?.33:e.bellow>now&&cos(a)>.5?1.65:sin(a)<-.32?1.27:open?1:.084
+  }else if(e.den==='quarrywarden'){
+   const heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'&&['sword','axe','pick','hammer','spear'].includes(p.tool)
+   if(heavy&&(e.plates||0)<4){
+    e.plates=(e.plates||0)+1;e.split=now
+    game.world.emit({type:'shoreHit',sound:'block',at:{x:e.x,y:e.y+2,z:e.z}})
+   }
+   const seam=(e.plates||0)/4
+   if(kind==='pierce'){delete e.bleed;return 1}
+   bite=(open?.18+.33*seam:.024+.035*seam)*(e.dry>now?1.5:1)*(heavy?1:.47)
+  }else if(e.den==='cinderback'){
+   const cool=e.cooled>now
+   if(kind!=='cover'&&cool&&(e.plates||0)<4&&!(e.split+.78>now)&&(melee||kind==='pierce'||kind==='head')){
+    e.plates=(e.plates||0)+1;e.split=now
+    game.world.emit({type:'shoreHit',sound:'block',at:{x:e.x,y:e.y+2,z:e.z}})
+   }
+   bite=e.caught>now?.48:open?.30+.023*(e.plates||0):flank?.075:.039
+  }else if(e.den==='pineweaver'){
+   if(melee&&e.heart==null&&quiet(e,p,game)&&distance(p,e)<4&&kind!=='pierce'){
+    e.heart=now
+    return max(269,round(n*2.15))
+   }
+   bite=open?.49:e.swung+1.4>now&&!(e.rolled>now)?.24:.069
+  }else if(e.den==='galebreaker'){
+   bite=e.pinned?(open?.32:.052):open?.18:.032
+  }else if(e.den==='irontusk'){
+   bite=e.caught>now?.94:open?.68:cos(a)<.52?.104:.041
+  }else if(e.den==='redthroat'){
+   bite=open?e.call+1.85>now?.6:.48:.071
+  }else if(e.den==='frostking'){
+   bite=open?.30:.045
+  }else if(e.den==='hollowking')bite=open?.31:flank?.08:.043
+  if(open&&kind!=='cover'&&kind!=='mend'&&!h.water){
+   turn(e,now)
+  }
+  return max(1,round(n*bite))
+ }
  if(e.hardened>now)return round(n*.46)
- if(e.kind==='pineweaver'&&melee&&e.heart==null&&quiet(e,p,game)&&distance(p,e)<4&&kind!=='pierce'){
-  e.heart=now
-  return max(269,n*4)
+ if(melee&&e.den==='icewight'){
+  return round(n*(iron(p.tool)||p.tool==='axe'||p.tool==='pick'?1.62:.56))
  }
- if(melee&&(e.den==='frostking'||e.den==='icewight')){
-  if(awake(game.world.active.get(p.id),'winterblood',now)){
-   delete game.w.fracture
-   e.wind=e.launch=0;e.open=e.stun=now+1.8
-   game.world.emit({type:'shoreHit',sound:'collapse',at:{x:e.x,y:e.y,z:e.z}})
-   return round(n*1.8)
-  }
-  if(e.den==='icewight')return round(n*(iron(p.tool)||p.tool==='axe'||p.tool==='pick'?1.62:.56))
- }
- if(e.den==='cinderback'){
-  const cool=e.cooled>now
-  e.plates??=0
-  if(kind!=='cover'&&cool&&e.plates<4&&!(e.split+.78>now)&&(melee||kind==='pierce'||kind==='head')){
-   e.plates++;e.split=now
-   game.world.emit({type:'shoreHit',sound:'block',at:{x:e.x,y:e.y+2,z:e.z}})
-  }
-  return round(n*(.29+.19*e.plates)*(cool?1.3:1))
- }
- if(e.den==='sedgemaw'){
-  const a=heading(e,p)-e.yaw
-  const iron=melee&&(p.tool==='hammer'||p.tool==='maul')&&Math.abs(sin(a))>.47
-  if(iron)e.open=now+1.7
-  return round(n*(iron?3.1:e.bellow>now&&cos(a)>.5?2.65:sin(a)<-.32?1.65:e.open>now?1:.47))
- }
- if(e.kind==='quarrywarden'){
-  if(kind==='pierce'){delete e.bleed;return 1}
-  const dry=e.dry>now,heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'&&['sword','axe','pick','hammer','spear'].includes(p.tool)
-  e.plates??=0
-  if(heavy&&e.plates<4){
-   e.plates++;e.split=now
-   return round(n*(dry?1.32:.64))
-  }
-  return round(n*(.17+e.plates*.19)*(dry?1.62:1))
- }
- if(!dens[e.den].gift)return n
- if(e.den==='drowned'){
-  if(e.flooded)e.dived=true
-  else e.stood=true
-  if(!e.dived||!e.stood)return min(n,max(0,e.hp-1))
- }
- if(dens[e.den].deep)return round(n*(e.caught>now?1.55:1))
- if(e.kind==='irontusk'){
-  const front=cos(heading(e,p)-e.yaw)>.52
-  return round(n*(e.caught>now?front?1.15:1.9:front?.46:e.open>now?1.2:.84))
- }
- return round(n*(e.call+1.85>now?1.35:e.open>now?1:.78))
+ return n
 }
 
-// Test the antlers ahead of the feet. A thin tree snaps, a stout one
-// catches the palm of the rack and gives somebody time to get round it.
 function siege(game,e,players){
  const {world,w,t}=game,now=w.time
  if(!(e.check>now)){
@@ -379,8 +401,19 @@ export function breakTimber(game,e){
  return true
 }
 
-// Far sailors and the first person ashore see one circle. Once somebody
-// climbs the rock the bird drops to its perch before it challenges them.
+function breakTime(e){
+ switch(e.den){
+  case 'redthroat':return e.beat%3===1?4.15:2.3
+  case 'irontusk':return e.beat%4===0?3.65:2.23
+  case 'quarrywarden':return e.move==='rockfall'?0:e.beat%3===1?4.86:3.12
+  case 'galebreaker':return e.beat===1?0:e.beat%3===0?6.2:4.4
+  case 'cinderback':return e.beat%4===1?6.1:4.9
+  case 'hollowking':return e.move==='tines'?7:4.9
+  case 'frostking':return e.stage?6.5:4.7
+ }
+ return 0
+}
+// Far sailors and the first person ashore see one circle.
 function perch(game,e,players,home,now){
  if(e.told||e.pinned||e.flash||e.wind)return false
  const y=game.t.height(home.x,home.z)
@@ -509,6 +542,18 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   if(distance(e,home)<home.r)stride(game,e,heading(chief||home,e),.61)
   return
  }
+ // Break the archer's sight line even if the arrow came from beyond
+ // the den. Circle a high rock before closing. Never cancel a tell.
+ if(e.flank&&!e.wind&&!(e.open>now)){
+  const shot=e.flank
+  if(shot.until>now&&(shot.high||distance(e,shot)>4)){
+   const side=e.beat%2?1:-1
+   const bend=shot.high||shot.until-now>1.5?1.39:.54
+   const yaw=distance(e,home)>home.r-3?heading(e,home):heading(e,shot)+side*bend
+   if(stride(game,e,yaw,s.run*.1))return
+  }
+  delete e.flank
+ }
  if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
   if(home.hollow){delete e.mirrors;delete e.aim;e.stage=0}
@@ -521,7 +566,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  const d=distance(e,p),a=heading(e,p)
  if(!e.index){
   const n=players.filter(q=>distance(q,e)<30).length
-  const full=round(s.hp*(1+.48*min(5,max(0,n-1))))
+  const full=home.gift?companyHealth(s.hp,n):round(s.hp*(1+.48*min(5,max(0,n-1))))
   if(full>e.maxHp){e.hp=round(full*e.hp/e.maxHp);e.maxHp=full}
  }
  if(e.index&&(fire(game,p)||fire(game,e))){
@@ -543,6 +588,13 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   return strike(game,e,p,refs)
  }
  if(e.open>now||e.swung+.45>now)return
+ if(e.den==='sedgemaw'&&e.swung+4.52>now&&e.stage!==2){
+  // Slip across the bow in the reeds. Once on the mud she has
+  // nowhere to hide and wheels on the spot instead.
+  const turn=distance(e,home)>home.r*.62?heading(e,home):a+(e.beat%2?1:-1)*1.94
+  stride(game,e,turn,e.stage?.56:.36)
+  return
+ }
  if(!e.target){
   if(!pilgrim&&d>s.warn&&!(spider&&e.burn)&&!(home.wood&&e.flash>now)||e.index&&!chief.target||!e.meeting&&!challengeAt(game.world,p,e.group,!!home.gift||!!home.mark))return
   e.warn=now+(e.index?1.75:1.45)
@@ -559,13 +611,14 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  e.warn=0;e.calmness=0
  if(e.den==='icewight'&&enemyCast(game,e,p,d,!fire(game,p)&&!fire(game,e))){e.yaw=a;return}
  if(!e.index&&!spider){
-  const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
+  const stage=hurtStage(e)
   if(e.den==='sedgemaw'&&stage>e.stage){
    e.stage=stage;e.bellow=e.open=e.next=now+3.6
    game.emit({type:'shoreHit',at:{x:e.x,y:1,z:e.z},sound:'huff'})
    return
   }
-  if(home.gift&&stage>e.stage&&!(e.call+5>now)){
+  const split=e.den==='frostking'&&stage===2&&now>e.call+28
+  if(home.gift&&(stage>e.stage||split)&&!(e.call+5>now)){
    e.stage=stage
    if(e.den==='frostking'){
     e.call=now;e.gale=now+6;e.open=e.next=now+3.4;e.yaw=a
@@ -573,17 +626,44 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
     for(const q of players)if(distance(q,e)<46)game.msg('Ice splitting. Run clear of the cracks!','collapse',q.id)
     return
    }
-   if(!home.pack){e.warn=now+.78;e.next=e.warn;e.yaw=a;return}
-   e.call=now;e.open=e.next=now+1.85;e.yaw=a
+   if(!home.pack){
+    e.warn=now+1.28;e.next=e.warn;e.yaw=a
+    game.emit({type:'shoreHit',sound:home.voice,at:{x:e.x,y:e.y+1,z:e.z}})
+    return
+   }
+   e.call=now;e.open=now+1.85;e.next=now+3.1;e.yaw=a
    for(const o of pack)if(o.group===e.group&&o.index&&o.hp>0)o.next=now+o.index*.36
    return
   }
+ }
+ // Break contact after committing. A wound on the near side sends
+ // the next pass the other way. Later passes come from farther round.
+ if(home.gift&&!e.index&&!spider&&!home.water&&e.swung&&e.beat&&e.swung+breakTime(e)>now&&!(e.caught>now)){
+  if(home===dens.galebreaker&&e.untilWind>now)return
+  const turn=(e.wound?.side||1)*(e.beat%2?1:-1)
+  const wide=king||e.kind==='irontusk'
+  let yaw=a+turn*(d<(king&&e.stage===1?14:wide?9:6)?2.58:1.49)
+  if(distance(e,home)>home.r*.62)yaw=heading(e,home)
+  if(e.den==='cinderback'&&e.beat%4===1){
+   const post=stockade.find(o=>!game.w.felled[o.id])
+   if(post){
+    if(distance(e,post)<3.8)return
+    yaw=heading(e,post)
+   }
+  }
+  if(home===cut)yaw=distance(e,home)>1?heading(e,home):a+turn*1.68
+  stride(game,e,yaw,s.run*.1)
+  return
  }
  const busy=refs.stance(game,p).pause>now||pack.some(o=>o!==e&&o.wind&&o.target===p.id)||game.w.enemies.some(o=>o.target===p.id&&o.wind)
  const face=cos(heading(p,e)-p.yaw)>-.25
  const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
  if(spider&&p.bound>now)return
- if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
+ // A wolf only darts in during the retreat. Give the leader time
+ // to get back in, even when three wolves surround one hunter.
+ const yieldTurn=e.index&&home.pack&&chief.target===p.id&&
+  (!chief.swung||chief.wind||now>chief.swung+breakTime(chief)-1||pack.some(o=>o.index&&o.group===e.group&&o.swung>chief.swung))
+ if(busy||waiting||now<e.next||yieldTurn){
   if(home===dens.galebreaker&&e.untilWind>now)return
   if(home.water||home.wood||spider)return
   if(king){
@@ -598,26 +678,30 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   if(stride(game,e,a+Math.PI,.37))return
  }
  delete e.retreat
- // After a spring she comes in on foot. Otherwise circling back to
- // four metres makes every exchange another leap against a standing guard.
- const far=home.water&&p.row?3.94:bull?3:home.pack&&e.move==='bound'?6:2.58
- let move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3]
+ // Close on foot between springs instead of repeating the leap.
+ const far=home.water&&p.row?3.94:2.58
+ let move=e.index?'leap':bull||home.pack?home.moves[e.beat%4]:d>far?home.moves[0]:home.moves[1+e.beat%3]
  if(e.den==='cinderback'){
   const panel=stockade.find(o=>!game.w.felled[o.id]&&distance(o,e)<5.6)
-  move=panel&&d>5&&e.beat%2?'caststake':d>11?'breach':e.beat%3===1?'coalroar':d<3.8?'clout':'breach'
+  const step=e.beat%4
+  if(panel&&step===1)move='caststake'
+  else if(!step||e.stage===2&&step===3)move='breach'
+  else if(step===2||e.stage===1&&step===1)move='coalroar'
+  else move='clout'
   if(move==='caststake')e.stake=panel.id
  }
  if(home===dens.galebreaker){
-  if(e.beat%4===0)move='crosswind'
+  if(e.beat%(e.stage===2?3:4)===0)move='crosswind'
   else if(!e.pinned&&e.beat%4===1)move='stoop'
-  else move=e.beat%2?'hookbill':'wingbeat'
+  else move=e.stage===1&&e.beat%4===1?'wingbeat':e.beat%2?'hookbill':'wingbeat'
   if(move==='stoop'&&d>29)return stride(game,e,a,.42)
  }
  if(spider){
   move=home.moves[e.beat%3]
   if(e.stage===2&&d>5&&move==='pendulum'&&d>13)return stride(game,e,a,e.burn?.82:.54)
  }
- if(king)move=d>4.22?'whitehart':'tines'
+ if(king)move=e.beat%(e.stage===2?3:2)===1?'tines':'whitehart'
+ if(e.den==='frostking')move=e.beat%(e.stage===2?3:2)===1?'hewer':'keel'
  if(home.mark)move=e.beat%2?'uproot':'bough'
  if(home===cut){
   const q=game.w.quarry
@@ -638,19 +722,24 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   if(!e.mistAt||now>e.mistAt+22){
    mist(game.w,e,19,15,e.id);e.mistAt=now
   }
-  const pattern=[['mawsnap','broadtail','mawsnap'],['upwell','mawsnap','broadtail'],['broadtail','mawsnap','broadtail']][e.stage]
+  const pattern=[['mawsnap','broadtail','mawsnap'],['upwell','upwell','broadtail'],['broadtail','mawsnap','broadtail']][e.stage]
   move=pattern[e.beat%3]
   if(d>attacks[move].reach+(p.row?1.5:0)){
    const bend=e.stage===1&&d>12?.47*sin(e.beat*3+now):0
    return stride(game,e,a+bend,[.31,.58,.22][e.stage])
   }
-  if(e.beat%4===3&&!(e.bellow+6>now)){
+  if(e.beat%4===3&&!(e.rolled>e.swung)&&!(e.bellow+6>now)){
    e.bellow=e.open=e.next=now+2.35
    game.emit({type:'shoreHit',at:{x:e.x,y:1,z:e.z},sound:'huff'})
    return
   }
  }
  const m=attacks[move]
+ // Don't keep walking straight into the obstacle hiding a nearby
+ // hunter. Follow its edge until the next tell has a clear line.
+ if(home.gift&&!home.water&&!spider&&d<7&&!refs.visible(game,e,p)){
+  return stride(game,e,a+(e.beat%2?1:-1)*1.82,s.run*.1)
+ }
  if(!spider&&move!=='crosswind'&&move!=='stoop'&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }

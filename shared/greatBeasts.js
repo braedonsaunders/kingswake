@@ -76,34 +76,37 @@ const shoots={}
 for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3299},{x:-8609,z:-13402},{x:-5078,z:-10754}].entries()){
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
+// The animal changes its footing between attacks, never during a tell.
+export const hurtStage=e=>e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
+export const companyHealth=(hp,n)=>Math.round(hp*(1+.42*Math.min(5,Math.max(0,n-1))))
 export const dens={
- galebreaker:{name:'The Gale-Breaker',gift:'windcall',x:-16242,z:-4405,r:48,elder:true,voice:'eagle',
+ galebreaker:{phases:['First gust','Low sweeps','Headwind'],name:'The Gale-Breaker',gift:'windcall',x:-16242,z:-4405,r:48,elder:true,voice:'eagle',
   hint:'Watch the needles. Take cover behind rock. Shoot the sailcloth.',
   moves:['crosswind','stoop','wingbeat','hookbill'],
   quarry:{hp:560,body:[.79,1.29,2.12],head:[1.88,2.45,.48],warn:37,run:4.2}},
- cinderback:{name:'The Cinder-Back',gift:'emberroar',x:22745,z:13990,r:58,elder:true,voice:'bear',
+ cinderback:{phases:['Stockade','Hot iron','Last charge'],name:'The Cinder-Back',gift:'emberroar',x:22745,z:13990,r:58,elder:true,voice:'bear',
   hint:'Plant a spear in his path. Water cools the plates. Strike when they steam.',
   moves:['breach','coalroar','caststake','clout'],
   quarry:{hp:870,body:[1.05,1.8,3.32],head:[1.76,2.64,.63],warn:32,run:4.8}},
  pineweaver:{name:'Pine-Hollow Weaver',gift:'rootsnare',hollow:true,x:1466,z:5616,r:34,voice:'rope',
   hint:'The needles stir underfoot. Step clear. Cut the cords or burn them.',
   moves:['pin','pendulum','shroud'],quarry:{hp:760,body:[1.12,1.75,3.48],head:[1.74,2.65,.68],warn:22,run:6.4}},
- hollowking:{name:'Hollow-King',gift:'veilsight',hollow:true,fog:true,x:31167,z:5353,r:70,voice:'bell-ship',
+ hollowking:{phases:['Three stags','Circling mist','Twin charges'],name:'Hollow-King',gift:'veilsight',hollow:true,fog:true,x:31167,z:5353,r:70,voice:'bell-ship',
   hint:'Trust the tracks. Step inside his antlers.',
   moves:['whitehart','tines'],quarry:{hp:890,body:[.69,1.77,3.05],head:[2.04,3.65,.46],warn:24,run:9}},
  sedgemaw:{name:'Old Sedge-Maw',gift:'mistmire',x:26600,z:13140,r:86,water:true,elder:true,voice:'huff',
   hint:'She follows the oars. Drift on her blind side. Strike the old irons.',
   moves:['mawsnap','mawsnap','broadtail','upwell'],
   quarry:{hp:945,body:[1.27,2.89,1.34],head:[3.66,1.67,.85],warn:65,run:5.8}},
- drowned:{name:'The Drowned Warden',gift:'deepcurrent',x:24200,z:-3300,r:39,water:true,deep:true,bell:true,voice:'bell-ship',
+ drowned:{phases:['The well','The inner ring','The rising hand'],name:'The Drowned Warden',gift:'deepcurrent',x:24200,z:-3300,r:39,water:true,deep:true,bell:true,voice:'bell-ship',
   hint:'Stand on stone at ebb. Dive when the ring floods. Throw when he bows.',
   moves:['sound','undertow'],
   quarry:{hp:1040,body:[2.62,4.1,4.3],head:[4.8,3.86,1.64],warn:32,run:5}},
- ironjaw:{name:'Old Iron-Jaw',gift:'bloodcurrent',x:15460,z:-1435,r:172,water:true,deep:true,voice:'slap',
+ ironjaw:{phases:['Under the keel','Across the wake','Double back'],name:'Old Iron-Jaw',gift:'bloodcurrent',x:15460,z:-1435,r:172,water:true,deep:true,voice:'slap',
   hint:'A wake against the wind. Lead her south onto the shoal. Throw when she rolls.',
   moves:['upstrike','rakeOars'],
   quarry:{hp:940,body:[.78,4.92,1.06],head:[4.4,.14,.75],warn:80,run:11}},
- frostking:{name:'The Frost-Barrow King',ice:true,gift:'winterblood',voice:'collapse',r:54,
+ frostking:{phases:['On the ferry','Broken ice','Whiteout'],name:'The Frost-Barrow King',ice:true,gift:'winterblood',voice:'collapse',r:54,
   hint:'Carved on the keel · Oswin, ferryman. He took the children across first.',
   moves:['keel','keel','hewer','keel'],
   quarry:{hp:840,body:[.64,.52,2.95],head:[.04,2.65,.4],warn:34,run:4.6}},
@@ -186,7 +189,7 @@ export const procession=[[31115,5323],[31132,5333],[31150,5343], [31167,5353]].m
 export const greatBlows={
  crosswind:{wind:1.65,lock:1.35,reach:48,damage:0,rest:2.75,label:'Gust · find cover',sound:'wings'},
  stoop:{wind:2.66,lock:1.58,reach:4.36,damage:39,rest:2.55,label:'Stoop · sidestep',sound:'eagle',arc:.9,heavy:true},
- wingbeat:{pose:'sweep',wind:1.64,lock:1.04,reach:5.34,damage:26,rest:2.25,label:'Wing · step back',sound:'wings',arc:-.15},
+ wingbeat:{pose:'sweep',wind:1.64,lock:1.04,reach:5.34,damage:26,rest:2.25,heavy:true,label:'Wing · step back',sound:'wings',arc:-.15},
  hookbill:{wind:1.26,lock:.87,reach:2.91,damage:31,rest:1.75,label:'Beak · guard',sound:'eagle',arc:.64},
  breach:{pose:'charge',speed:13,wind:1.96,lock:1.31,reach:2.94,damage:42,rest:2.5,label:'Charge · step aside',sound:'bear',heavy:true},
  coalroar:{pose:'maul',wind:2.2,lock:1.28,reach:11,arc:.61,damage:28,rest:2.75,label:'Hot iron · get behind him',sound:'huff',heavy:true},
