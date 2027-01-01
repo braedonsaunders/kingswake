@@ -439,7 +439,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const aimed=list=>{
    let best=.14,found
    for(const o of list){
-    if(!o.active||o.hp<=0||range(o,s)>550)continue
+    if(o.id>0&&!o.active||o.hp<=0||range(o,s)>550)continue
     const q=new T.Vector3(o.x,specs(o).L*.25,o.z).project(camera)
     const d=Math.hypot(q.x*camera.aspect,q.y)
     if(q.z<1&&q.z>0&&d<best){best=d;found=o}

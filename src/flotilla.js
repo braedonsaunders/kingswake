@@ -52,7 +52,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
    const o=s.officers?.[k]
    return act(berths[k]+'<small>'+(o?escaped(o.name)+' · '+o.level:'Open')+'</small>','post','-'+k,k===role)
   }).join('')
-  const held=s.officers?.[role],o=held||recruit(s,role,i)
+  const held=s.officers?.[role],o=held||recruit(s,role,i,ships)
   const title=escaped(o.name)+' · '+peoples[o.people].name
   const training=held?[5,10].map((n,j)=>{
    const pick=o['at'+n],ways=skills[role][j]

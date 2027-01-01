@@ -412,8 +412,7 @@ function orders(world,p,a){
  const role=a.role
  if(a.op==='hire'&&roles.includes(role)&&!s.officers?.[role]&&Number.isInteger(a.i)&&a.i>=0&&a.i<7){
   if(!port)return say('Hire at a harbour.')
-  const o=recruit(s,role,a.i)
-  if(ships.some(q=>roles.some(k=>q.officers?.[k]?.name===o.name)))o.name+=' of '+s.name
+  const o=recruit(s,role,a.i,ships)
   if(!pay(p,{gold:wage(role)}))return say('Not enough crowns.')
   muster(s)[role]=o
   return say(o.name+' joins '+s.name+'.')

@@ -189,3 +189,22 @@ test('A healer channels Will through the same tier of focus the sailor keeps aft
  assert.ok(channel('staff')>channel('wand'))
  assert.equal(tierOf(p,'staff'),BEST)
 })
+test('The harbour hires a whole watch once, with a different story for every candidate',()=>{
+ const world=new World(),p=world.add('one','One'),s=p.ship
+ p.gold=200
+ const lines=new Set(),names=new Set()
+ for(const role of roles){
+  const people=new Set()
+  for(let i=0;i<7;i++){
+   const o=recruit(s,role,i)
+   names.add(o.name);people.add(o.people)
+   assert.equal(story(o).length,3)
+   lines.add(story(o).join(' '))
+  }
+  assert.equal(people.size,7)
+  for(let i=0;i<2;i++)world.action(p,{type:'fleet',op:'hire',uid:s.uid,role,i})
+  assert.equal(s.officers[role]?.name,recruit(s,role,0).name)
+ }
+ assert.equal(names.size,42);assert.equal(lines.size,42)
+ assert.equal(p.gold,122)
+})
