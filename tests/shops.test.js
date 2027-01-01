@@ -41,7 +41,7 @@ test('from the landing to every shop counter, with room for a customer',()=>{
   }
  }
  assert.equal(keepers.size,74)
- for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler'].includes(k),k)
+ for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
 })
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
 function visit(p){
@@ -177,7 +177,7 @@ test('every garment fits somebody, and the mirror keeps their original belonging
  }
  for(const [k,w] of Object.entries(wardrobe))if(!w.arms)assert.ok(stock.has('wear.'+k),k)
  for(const hat of hats)assert.ok(stock.has('hat.'+hat),hat)
- for(const [k,a] of Object.entries(armour))if(!a.free)assert.equal(stock.has(k),!['repeater','rifle','scalebuckler'].includes(k),k)
+ for(const [k,a] of Object.entries(armour))if(!a.free)assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
  const lot=d.shops.find(l=>l.shop.kind==='cloth'),store=lot.shop,b=books(world.w,store)
  const buy=k=>world.action(p,{type:'shop',op:'buy',id:store.id,k})
  p.travel=point(d,lot,0,store.counters[0].z+1.4)

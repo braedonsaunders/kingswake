@@ -1,3 +1,4 @@
+import {useError,costOf} from '../shared/workshop.js'
 import {windDrift,summitWind,nearbyGrove} from '../shared/grove.js'
 import {looseArrow,arc} from '../shared/combat.js'
 import test from 'node:test'
@@ -220,6 +221,18 @@ test('Wind-Call spends Will once, turns a hostile shaft at six metres, and reach
  assert.equal(s.fairWind,w.time+12)
  assert.deepEqual(sailing(s,w.time+12).wind,windAt(w.time+12))
 })
+test('only a hunter who won the feathers can make more with seventh-tier materials',()=>{
+ const {p,q,e,w,game}=pair('galebreaker')
+ w.workshop.known.arms=true
+ assert.deepEqual(costOf(p,'hawkfeather'),{wood7:1,cloth7:1})
+ for(const o of [p,q])Object.assign(o.goods,{wood7:1,cloth7:1})
+ const reason=o=>useError(w,o,{},'hawkfeather')
+ assert.match(reason(p),/Gale-Breaker/)
+ hitAnimal(game,e,p.travel,2000)
+ assert.equal(reason(p),'')
+ assert.match(reason(q),/Gale-Breaker/)
+})
+
 test('long fletching flies farther and drops less on the same bow',()=>{
  const {world,p,game,tick}=pair('galebreaker')
  p.tool='bow';p.gear.bow=1;p.goods.hawkfeather=1
