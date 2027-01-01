@@ -75,12 +75,12 @@ export function checkIce(world){
  const v=w.province
  // Pick the wreck once for this freeze, clear of any ship already
  // wintering there. A hired tow must not move it under somebody's feet.
- const site=barrowAt(w,chart,(x,z)=>{
-  if(v.barrow)return v.barrow.x!==x||v.barrow.z!==z
+ const winter=winterOf(w),site=barrowAt(w,chart,(x,z)=>{
+  if(v.barrow&&(v.barrow.winter??winter)===winter)return v.barrow.x!==x||v.barrow.z!==z
   if(world.wintering)for(const [,s] of shipsOf(world))if(s.winterCamp&&Math.hypot(s.x-x,s.z-z)<80)return true
   return false
  })
- if(site)v.barrow=site
+ if(site)v.barrow={...site,winter}
  else delete v.barrow
  if(v.breathing?.length)v.breathing=v.breathing.filter(h=>(site||h.ember)&&h.until>w.time&&winterWild(chart,v,h.x,h.z,2))
  const c=v.fracture

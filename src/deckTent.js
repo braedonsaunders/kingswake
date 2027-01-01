@@ -124,19 +124,23 @@ export function deckTent(root,k,palette,sheet,lamps){
  let crust,trim
  return (s,time,day)=>{
   skim.visible=!!s.freezeWatch
-  group.visible=!!s.winterCamp
-  if(!group.visible)return
+  // Clear the fighting deck when the hooks catch. The rigid ice
+  // stays with the hull while the canvas and bedding are struck.
   const c=s.winterCamp
+  group.visible=!!c&&!c.fighting
+  if(crust)crust.visible=!!c
+  if(!c)return
   if(!crust||trim.sink!==c.sink||trim.wind!==c.wind){
    if(crust){
-    group.remove(crust)
+    root.remove(crust)
     crust.traverse(m=>m.geometry?.dispose())
    }
    crust=collar(k,palette,c)
    crust.name='Refrozen slush'
-   group.add(crust)
+   root.add(crust)
    trim=c
   }
+  if(!group.visible)return
   const flicker=1+.025*Math.sin(time*11)+.03*Math.cos(time*7)
   if(sheet){
    sheet.emissive.setHex(0xff822c)
