@@ -1,6 +1,6 @@
 import {loadAtlas} from '../../server/atlas.js'
 import {district} from '../../shared/streets.js'
-import {counterPeople} from '../../src/counterPeople.js'
+import {counterPeople,counterTrade} from '../../src/counterPeople.js'
 import {resident} from '../../shared/regard.js'
 import {cast as residents} from '../../shared/cast.js'
 import {workLines} from '../../shared/workTalk.js'
@@ -18,7 +18,7 @@ function* company(){
    yield {id:town+'-'+role,name:o.name,town,kind:role,people:resident(town,role),hello:o.lines.again[0]}
   }
   for(const {shop:s} of d.shops)for(const c of s.counters){
-   yield {id:s.id+'-'+c.role,name:c.keeper.name,town,kind:s.kind,people:counterPeople(d,c)}
+   yield {id:s.id+'-'+c.role,name:c.keeper.name,town,kind:counterTrade(s,c),people:counterPeople(d,c)}
   }
  }
  for(const [people,list] of Object.entries(tales))for(const [i,[name]] of list.entries()){

@@ -11,7 +11,7 @@ import {workTalk,workLines} from '../shared/workTalk.js'
 import {officerVoice} from '../shared/officerTalk.js'
 import {tales} from '../shared/officers.js'
 import {createJobs} from '../src/jobs.js'
-import {counterPeople} from '../src/counterPeople.js'
+import {counterPeople,counterTrade} from '../src/counterPeople.js'
 import {lineKey} from '../src/soundbank.js'
 import {script,unspoken} from '../tools/audio/script.mjs'
 
@@ -26,6 +26,7 @@ function check(name,text){
 }
 test('the dialogue pages belong to the resident, keeper or officer who speaks them',()=>{
  let residents=0,keepers=0,crew=0
+ const questions=new Set()
  function all(name,people,town,kind){
   const q=workLines(people,town,kind)
   for(const [,pair] of q)for(let i=1;i<pair.length;i+=2)check(name,pair[i])
@@ -39,6 +40,7 @@ test('the dialogue pages belong to the resident, keeper or officer who speaks th
    const ui=createJobs(g,{converse:(_,mark)=>offered=mark})
    ui.ask(port.id,role,{},()=>back=true)
    const {nodes,voice}=offered.talk
+   questions.add(nodes.first.choices.find(c=>c.to==='ask-work').say)
    assert.equal(voice,o.name)
    check(voice,nodes.first.text)
    assert.ok(nodes.first.choices.every(c=>c.more||nodes[c.to]))
@@ -49,7 +51,12 @@ test('the dialogue pages belong to the resident, keeper or officer who speaks th
   for(const {shop} of d.shops)for(const c of shop.counters){
    keepers++
    const {name,lines}=c.keeper
-   all(name,counterPeople(d,c),port.id,shop.kind)
+   const kind=counterTrade(shop,c),people=counterPeople(d,c)
+   if(shop.kind==='general')assert.equal(kind,c.role===2?'herbs':'general')
+   if(shop.kind==='market')assert.equal(kind,'fish')
+   const [question]=workLines(people,port.id,kind).get('work')
+   assert.ok(question)
+   all(name,people,port.id,kind)
    for(const text of lines)check(name,text)
   }
  }
@@ -58,6 +65,7 @@ test('the dialogue pages belong to the resident, keeper or officer who speaks th
   all(officerVoice({name,people}),people,null,'crew')
  }
  all(officerVoice({origin:'Chain'}),'human',null,'crew')
+ assert.equal(questions.size,54)
  assert.deepEqual([residents,keepers,crew],[54,107,42])
 })
 test('all 28 meetings have an answer and a follow-up, including after a past deed',()=>{

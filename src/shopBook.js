@@ -1,4 +1,4 @@
-import {counterPeople} from './counterPeople.js'
+import {counterPeople,counterTrade} from './counterPeople.js'
 import {workTalk} from '../shared/workTalk.js'
 import {keepsakes} from '../shared/trades.js'
 import {bundleText} from '../shared/jobs.js'
@@ -73,7 +73,7 @@ export function makeShops(g,{send,note}){
   const d=g.townAt()
   if(!d||!d.shops.some(l=>l.shop===s))return
   const name=c.keeper.name
-  const {nodes,choices}=workTalk(g,counterPeople(d,c),name,d.port.id,s.kind)
+  const {nodes,choices}=workTalk(g,counterPeople(d,c),name,d.port.id,counterTrade(s,c))
   const back={say:'Let me see your stock.',trade:true}
   for(const page of Object.values(nodes))page.choices.push(back)
   nodes.first={text:c.keeper.lines[0],choices:[...choices,back]}

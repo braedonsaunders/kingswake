@@ -95,7 +95,7 @@ export const townJobs=[
   offer:'“Seven strokes for a hanging. Six to open the gate. Eight for a fire. My sister is the one in the cart. They caught her snaring a goose on the baron’s grass.”',ask:'Give me the sticks.',
   steps:[{do:'choose',who:'thorn.court',text:'A white goose stakes out the middle of the execution yard. The baron watches from his chair. Six beats in, the guard takes his hand off the cart.',options:[
    {say:'Stop at six.',end:'An open gate',after:'The cart rolls downhill. Jon’s sister climbs out at the bottom and briskly walks the horse through the gate too.',reward:{stew:1,gold:6}},
-   {say:'Strike a seventh.',log:'At seven, Lord Thorn stood to read the charge.',then:[{do:'choose',who:'thorn.court',text:'“Theft of a white goose, sole bird of its kind within these walls.” A honk breaks the silence. The clerk looks down at his fine new quill.',options:[
+   {say:'Strike a seventh.',log:'At seven, Lord Thorn stood. The clerk read the charge.',then:[{do:'choose',who:'thorn.court',text:'“Theft of a white goose, sole bird of its kind within these walls.” A honk breaks the silence. The clerk looks down at his fine new quill.',options:[
      {say:'Call the victim to the stand.',end:'His lordship’s witness',after:'The clerk reads the evidence into the record as one long hiss. Jon’s sister is fined a feather and sent home.',reward:{gold:9}},
      {say:'Buy the bird its freedom too.',cost:{gold:1},end:'Loose feathers',after:'You leave town in a small procession. The goose leads it.',reward:{oil:2,gold:8}}
     ]}]},

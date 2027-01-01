@@ -7,3 +7,10 @@ export function counterPeople(d,c){
  const list=vendorsOf(d),i=list.findIndex(o=>o.keeper===c.keeper)
  return household(d,list[i],d.npc.length+d.paths.length+i+109)
 }
+
+// The town's market speaker and the fish counter have different stories.
+export function counterTrade(shop,c){
+ if(shop.kind==='market')return 'fish'
+ if(shop.kind==='general'&&c.role===2)return 'herbs'
+ return shop.kind
+}

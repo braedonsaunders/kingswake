@@ -86,9 +86,9 @@ const neighbours={
   local:['How do you know which chime is wrong?','I put a finger on it. If my headache goes away, that’s the one.']
  },
  tarn:{
-  court:['How close was the vote?','Four votes. Five if you count the little one who put a snail in my basket. I keep the shell.'],
+  court:['How close was the vote?','Four votes. Five if you count the small one’s snail. I keep the shell.'],
   market:['Which part of a trap wears out first?','The bit I mended last week. A pike will find a new knot in the dark.'],
-  local:['Do the ducks ever fool you?','One sat on my bench for half the morning. I got as far as dipping my brush before she moved.']
+  local:['Do the ducks ever fool you?','One sits on my bench. Still as stone. I dip my brush. She sneezes.']
  },
  ash:{
   court:['Who gets the first iron?','Whoever can show me a broken tool. A new sword can wait for a man to mend his plough.'],
@@ -135,7 +135,7 @@ const crossing={
   human:['I can tell a human boat in the dark. There’s always a kettle rattling.','How do you quiet yours?','We keep it full. You may come aboard thirsty.'],
   dwarf:['We traded reed mats for little iron shoes. I had to ask what went in them.','The ends of your poles.','Now we hear the bottom change from mud to stone before the boat turns.'],
   elf:['Is it true an elf can name a wood from the sound it makes?','Sometimes.','Then tell me what my neighbour is building at night.'],
-  orc:['The first orc I met carried a whole boat across the marsh.','Better than dragging it.','Much better. Three nests underneath it. I helped carry the oars.']
+  orc:['An orc carries a boat across the marsh. Why carry it?','Better than dragging it.','Yes. Three nests underneath it. I take the oars.']
  },
  gral:{
   human:['Your people nail a coin under the mast. I’ve found a few of those.','Did you keep them?','I put them back. If the ship ever rises, it will need its luck.'],
@@ -145,7 +145,7 @@ const crossing={
  },
  krell:{
   human:['Why do your people put a little cock on a roof to tell the wind?','What would you put there?','A perch. I could tell you myself.'],
-  dwarf:['I watched a dwarf cross a rope bridge without looking down once.','Sensible.','I tried it. Missed the best view of the falls.'],
+  dwarf:['I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.','Sensible.','I tried it. Missed the best view of the falls.'],
   elf:['An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.','What was in it?','A cloud. By the time I woke up it was water.'],
   orc:['Do all your people sing that loud when they row?','Only when we’re lost.','I followed a boat like that for two days. I wish I’d known.']
  }
@@ -191,7 +191,7 @@ const signs={
  },
  vesk:{
   wet:'Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.',
-  morning:'A frog climbed into my boot at dawn. We’re waiting for each other to leave.',
+  morning:'A frog sits in my boot. We wait for each other to leave.',
   late:'Two calls left in the marsh. One is a bittern. The other is my son practising.',
   Winter:'Leave one reed standing through the ice. Come back in the dark and it will whistle you home.',
   Spring:'The nests are low. Keep your wake down. An egg floats just long enough to break your heart.',
@@ -208,7 +208,7 @@ const signs={
   Autumn:'The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.'
  },
  krell:{
-  wet:'One wet feather weighs nothing. A thousand of them and I take the stairs.',
+  wet:'One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.',
   morning:'The east wall catches sun first. Stand in the lift. Even your coat wants to go up.',
   late:'Last light lasts longer high up. I used to climb for another five minutes with my book.',
   Winter:'Frost on the edge of a feather cuts like glass. Shake once before you fold.',
@@ -219,7 +219,7 @@ const signs={
 }
 const craft={
  baker:['How do you tell it’s done?','Knock on the bottom. A good loaf sounds like an empty house.','And a bad one?','Sounds like my husband trying to get in after midnight.'],
- market:['Which fish was caught first?','That little one. The rest followed it in. I ought to pay it a wage.','What would it buy?','A smaller hook, I expect.'],
+ fish:['Which fish was caught first?','That little one. The rest followed it in. I ought to pay it a wage.','What would it buy?','A smaller hook, I expect.'],
  jeweller:['Where do the filings go?','Into that leather fold. At year’s end I melt the sweepings down.','How much do you get?','One narrow ring. My daughter wears the year she was born.'],
  stable:['Which end bites?','Front. Back end throws you within reach of the front.','How do you get on?','Call her by name. Stand still. She likes to do the choosing.'],
  charts:['Why is that stretch blank?','Three good pilots gave me three different depths. I left room for the fourth.','What if I sound it myself?','Write down the day as well. The water moves. So does the sand.'],
@@ -228,9 +228,68 @@ const craft={
  healer:['What’s in the copper pot?','Water. The mint goes in the next vessel. Smell that cloth.','It smells of apples.','Then somebody’s borrowed the still again.'],
  tanner:['What happened to that hide?','See those two holes? A wolf got him as a calf. He lived another twelve years.','How do you know?','I stood up half the night sewing him back together.'],
  gun:['How do you test a barrel?','With a long cord. I’ve got a short one for people who ask for credit.'],
+ herbs:['Do people pay you in kind?','A boatman brings me honey for his throat syrup. He stays to lick the spoon.'],
  general:['Do people still bring things to trade?','Somebody brought me a dozen eggs in a hat. I bought the hat too.'],
  cloth:['Can you let out a coat?','I leave a thumb of cloth inside every seam. People come home a different size.'],
  hardware:['Why keep bent nails?','The iron’s good. Give me five minutes and I’ll sell the same nail twice.']
+}
+// The same question at different benches. An answer and, where there is
+// a second question, the exchange that follows it.
+const bench={
+ orc:{
+  general:['My fool of a brother pays in eggs. Brings them in his cap. I pack his lunch in it.'],
+  herbs:['I trade salve for clean jars. Old man up the hill brings one a day.','Does he need that much salve?','No. He likes the walk back. I go with him.'],
+  cloth:['Give it here. Arms up. There. Put the thick shirt under it. You’ll need both.'],
+  gun:['Tie a cord. Get behind stone. Pull.','Who gets to pull?','I do. I made it.'],
+  hardware:['Knock it straight. Give it back. The lad who brought it wants to build a boat. He’s up to four nails.'],
+  stable:['Both. Vak. Hold still. See how she comes to you?','What’s she after?','My sleeve. She sucks it when she’s scared. Let her.'],
+  fish:['The big one. Took two of us to get it in. Hire it to haul nets, I said.','What would it buy?','Us. It earned more than we did.'],
+  chandler:['I can. Sit down, mok. Give me that thumb too. You’ve split both.','Which do you mend first?','Thumb. Then you can hold the sail.']
+ },
+ elf:{
+  general:['A woman brought in a jar of plum stones. I had sold her the sapling seventeen years earlier. I gave her back her penny.'],
+  herbs:['One family pays in lavender. I know the bend of their path from the burrs that come in with it.'],
+  cloth:['Easily. See that pale line inside? That was the size you said you were.'],
+  gun:['A cord, a stone wall and a moment of silence. It’s the silence I have most difficulty arranging.'],
+  hardware:['Each tells me which way the grain ran. The last man to mend this door hung it upside down.'],
+  tanner:['Two little holes. A wolf caught him in his first winter. He had twelve more.','How do you know?','I sewed those holes by moonlight. That crooked stitch is where the moon went behind the roof.'],
+  healer:['Spring water. The leaves go in later. Tell me, what does that first drop smell of?','It smells of apples.','How interesting. My sister assured me she had rinsed it.'],
+  fletcher:['See the point describe a circle? A small error here grows handsomely with distance.','And across the lake?','You may choose which shore to miss.'],
+  fish:['That perch. She led the others in, just as she did last spring. I owe her a wage.','What would it buy?','A certain gap in the net. I have left it open for her.'],
+  charts:['In my first copy that was an island. I used to sit under a birch there.','What if I sound it myself?','Allow for the birch. It was still standing the last time I passed over it.'],
+  jeweller:['Into this fold of leather. On the last day of winter I cast a ring from them.','How much do you get?','Just enough to carry the year inside the band. That thin one was a very good year. I wasted almost nothing.']
+ },
+ dwarf:{
+  general:['Three dozen eggs for two hammers. Fair enough. Next day the lad brought back one hammer and asked for eighteen hens.'],
+  herbs:['Four clean bottles for a pot of salve. Five if I have to fetch the corks out.'],
+  cloth:['Two fingers each side. Four in all. Any more and I’ll need a piece of your trousers.'],
+  gun:['Two wedges. One long cord. A good stout wall. If the breech moves a hair, I start again.'],
+  tanner:['Twelve years of good leather. Two holes from a wolf. Bill me for the holes if you like.','How do you know?','I put nine stitches in that calf. Should’ve been ten. He stood up.'],
+  charts:['Three pilots. Three depths. Same day, same rock, same blasted pole.','What if I sound it myself?','Measure the pole first. I’ve had time to think.'],
+  chandler:['Two patches. Thirty stitches a side. I’ll do one. You do the other.','Does the patch go inside?','Yours does. If you sew like you tie knots I’d rather the quay saw mine.']
+ },
+ vesk:{
+  general:['A soft step outside. A sack of mussels on the sill. Someone settles a debt.'],
+  herbs:['Yes. A basket of moss pays for a salve. Leave the roots. We trade again next spring.'],
+  cloth:['Sit. Let the cloth settle. The seam pulls here. I leave you space for a winter shirt.'],
+  gun:['A cord from the far side of the bank. I wait till the last nest is empty.'],
+  healer:['Water. Listen. The hiss stops when the seal sits right. Smell the cloth.','It smells of apples.','Yes. My sister owes me a clean cloth.'],
+  chandler:['Yes. Pass the needle. Sit on this edge. Feel where the pull stops?','Does the patch go inside?','One each side. Leave a space between the seams. Water finds a straight path.'],
+  fletcher:['See the tip sway? The reed still leans towards the sun.','And across the lake?','Across the lake I take a boat.'],
+  fish:['The little one. It swims in first. The others follow. A good guide deserves a wage.','What would it buy?','Safe passage. I slip it back.']
+ },
+ gral:{
+  general:['Someone sets a jar down. I feel a small storm inside it. A hundred little fish. All turning together.'],
+  cloth:['Breathe in. I can feel the thread tighten under my hand. There. Now there is room for the breath after that one.'],
+  gun:['From behind the stone. I rest one hand on it. When the barrel cracks I feel two blows. Very close together.'],
+  baker:['I rest my palm on the crust. A good loaf ticks very softly as it cools.','And a bad one?','It makes one loud sound. When I put it down.'],
+  healer:['Water. Each bubble strikes the lid. Put a finger here. There is a smell as well.','It smells of apples.','Yes. I am learning to make a drink for a friend who cannot swallow the leaves.'],
+  chandler:['Yes. Stretch the cloth between us. I can feel the tear go on past your hand.','Does the patch go inside?','A patch on each face. Now pull again. There. The strain passes around the tear.']
+ },
+ krell:{
+  cloth:['How much? No, wait. Lift your arms. Higher. I can give you another handspan.','Both sides?','Of course both. What do you want to do, fly in circles?'],
+  healer:['Hear that? Three knocks, then a whistle. My own design. Catch the first drop. Quick.','It smells of apples.','Apples? Oh. Wrong pot.']
+ }
 }
 // An answer knows only what happens on *every* branch of its story.
 const news={
@@ -267,8 +326,8 @@ const watch={
  elf:['How do you know we’re drifting?','I line up two trees on the shore. Near one stays put. Far one walks away.','And in the dark?','Two lamps. Or I wake you.'],
  dwarf:['What do you listen for on watch?','A change in the knock of the mast step. A loose wedge can cost you the whole rig.','Have we got a spare?','Three. One under your bunk. That’s why it lies level.'],
  orc:['How do you keep warm on watch?','I wrestle the next one awake.','And on a quiet night?','I let them win.'],
- vesk:['Can you tell where the shoal starts?','See the little wrinkles crossing the big ones? Count three and put the pole down.','What if it goes deep?','Then I was wrong and we’re both dry. A happy mistake.'],
- gral:['How far down can you see?','In daylight, to the end of the anchor rope. In darkness I go down and feel.','Alone?','There’s an old pike down there. We take turns being startled.'],
+ vesk:['Can you tell where the shoal starts?','Small ripples cross the swell. Count three. Set the pole down.','What if it goes deep?','Then I was wrong and we’re both dry. A happy mistake.'],
+ gral:['How do you know the anchor holds?','I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.','Alone?','There’s an old pike down there. We take turns being startled.'],
  krell:['What’s the view from the mast?','You can see the rain coming well before it gets here.','Why didn’t you warn me?','I did. You waved.']
 }
 
@@ -279,7 +338,10 @@ export function workLines(people,town,kind){
  if(own)at.set('work',own)
  if(!kind||kind==='local')at.set('home',home[people])
  if(kind==='crew')at.set('watch',watch[people])
- else if(craft[kind])at.set('work',craft[kind])
+ else if(craft[kind]){
+  const reply=bench[people]?.[kind]
+  at.set('work',reply?[craft[kind][0],...reply]:craft[kind])
+ }
  for(const [id,exchange] of Object.entries(crossing[people]))at.set(id,[id===people?'Do I remind you of home?':'Have you met many of my people?',...exchange])
  for(const [key,text] of Object.entries(day))at.set(key,['How’s the day treating you?',text])
  if(town&&news[town])at.set('news',news[town].slice(1))

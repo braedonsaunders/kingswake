@@ -1,6 +1,6 @@
 # Town voices
 
-The pending list in [the release script](../tools/audio/script.mjs) includes 4,153 pages, 4,178 clips and 289,578 characters for these jobs, counters and conversations. Counts include punctuation and spaces. The release owner records. The [full script](town-lines.tsv) lists every planned take in order, starting with first words at the job offers.
+The pending list in [the release script](../tools/audio/script.mjs) includes 4,143 pages, 4,168 clips and 290,140 characters for these jobs, counters and conversations. Counts include punctuation and spaces. The release owner records. The [full script](town-lines.tsv) lists every planned take in order, starting with first words at the job offers.
 
 Group | Clips | Characters
 --- | ---: | ---:
@@ -8,7 +8,7 @@ Quest openings | 65 | 8,618
 Keeper introductions | 33 | 1,346
 Quest pages | 302 | 22,035
 Keeper replies | 396 | 13,234
-Conversations | 3,382 | 244,345
+Conversations | 3,372 | 244,907
 
 The 294 returning clips stay in use. Longer pages, written translations and complete quest outcomes remain in the script. Each new keeper now has an individual recording key, including for a reply that another merchant has already said. Cast entries for these keepers are provisional. The conversation directions identify the speaker’s people. Repeated words from different speakers count separately.
 

@@ -814,8 +814,7 @@ ask/west-court/Summer1	Kit Gannet	[conversational, human]	94	Hot enough to melt 
 ask/west-court/Autumn1	Kit Gannet	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/west-court/news1	Kit Gannet	[conversational, human]	93	You’re the one who counted! Each time the ferry ties up now, somebody counts the bowls twice.
 ask/west-market/welcome	Osric Grey	[conversational, human]	77	You again. Good. You’ve an honest way of standing. Hold this end of the tape.
-ask/west-market/work1	Osric Grey	[conversational, human]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/west-market/work3	Osric Grey	[conversational, human]	25	A smaller hook, I expect.
+ask/west-market/work1	Osric Grey	[conversational, human]	99	Whisper the first price. Everybody leans in. After that I can sell them the sand under their boots.
 ask/west-market/human1	Osric Grey	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/west-market/human3	Osric Grey	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/west-market/dwarf1	Osric Grey	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -869,7 +868,7 @@ ask/west/general-1/Spring1	Nell Crow	[conversational, human]	86	Half the landing
 ask/west/general-1/Summer1	Nell Crow	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/west/general-1/Autumn1	Nell Crow	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/west/general-1/news1	Nell Crow	[conversational, human]	93	You’re the one who counted! Each time the ferry ties up now, somebody counts the bowls twice.
-ask/west/general-2/work1	Edith Bell	[conversational, human]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/west/general-2/work1	Edith Bell	[conversational, human]	75	A boatman brings me honey for his throat syrup. He stays to lick the spoon.
 ask/west/general-2/human1	Edith Bell	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/west/general-2/human3	Edith Bell	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/west/general-2/dwarf1	Edith Bell	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -957,8 +956,7 @@ ask/oak-court/Summer1	Moss Pellar	[conversational, elf]	91	A swallow took the ha
 ask/oak-court/Autumn1	Moss Pellar	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak-court/news1	Moss Pellar	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
 ask/oak-market/welcome	Tansy Wenlow	[conversational, elf]	69	Stand against that log a moment. Hm. You’d make eleven good shingles.
-ask/oak-market/work1	Tansy Wenlow	[conversational, elf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/oak-market/work3	Tansy Wenlow	[conversational, elf]	25	A smaller hook, I expect.
+ask/oak-market/work1	Tansy Wenlow	[conversational, elf]	101	I measure the rope before it goes out. Then I wait till the fellow holding the other end stops lying.
 ask/oak-market/human1	Tansy Wenlow	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak-market/human3	Tansy Wenlow	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak-market/dwarf1	Tansy Wenlow	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -995,7 +993,7 @@ ask/oak-local/Spring1	Sorrel Dellane	[conversational, elf]	77	The sap is up. If 
 ask/oak-local/Summer1	Sorrel Dellane	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/oak-local/Autumn1	Sorrel Dellane	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak-local/news1	Sorrel Dellane	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
-ask/oak/general-1/work1	Leah Pike	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/oak/general-1/work1	Leah Pike	[conversational, elf]	119	A woman brought in a jar of plum stones. I had sold her the sapling seventeen years earlier. I gave her back her penny.
 ask/oak/general-1/human1	Leah Pike	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak/general-1/human3	Leah Pike	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak/general-1/dwarf1	Leah Pike	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1012,7 +1010,7 @@ ask/oak/general-1/Spring1	Leah Pike	[conversational, elf]	77	The sap is up. If y
 ask/oak/general-1/Summer1	Leah Pike	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/oak/general-1/Autumn1	Leah Pike	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak/general-1/news1	Leah Pike	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
-ask/oak/general-2/work1	Alan Reed	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/oak/general-2/work1	Alan Reed	[conversational, elf]	95	One family pays in lavender. I know the bend of their path from the burrs that come in with it.
 ask/oak/general-2/human1	Alan Reed	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak/general-2/human3	Alan Reed	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak/general-2/dwarf1	Alan Reed	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1029,7 +1027,7 @@ ask/oak/general-2/Spring1	Alan Reed	[conversational, elf]	77	The sap is up. If y
 ask/oak/general-2/Summer1	Alan Reed	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/oak/general-2/Autumn1	Alan Reed	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak/general-2/news1	Alan Reed	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
-ask/oak/gun-0/work1	Finn Nash	[conversational, elf]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/oak/gun-0/work1	Finn Nash	[conversational, elf]	96	A cord, a stone wall and a moment of silence. It’s the silence I have most difficulty arranging.
 ask/oak/gun-0/human1	Finn Nash	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak/gun-0/human3	Finn Nash	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak/gun-0/dwarf1	Finn Nash	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1046,7 +1044,7 @@ ask/oak/gun-0/Spring1	Finn Nash	[conversational, elf]	77	The sap is up. If you w
 ask/oak/gun-0/Summer1	Finn Nash	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/oak/gun-0/Autumn1	Finn Nash	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak/gun-0/news1	Finn Nash	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
-ask/oak/hardware-4/work1	Gus Doyle	[conversational, elf]	72	The iron’s good. Give me five minutes and I’ll sell the same nail twice.
+ask/oak/hardware-4/work1	Gus Doyle	[conversational, elf]	90	Each tells me which way the grain ran. The last man to mend this door hung it upside down.
 ask/oak/hardware-4/human1	Gus Doyle	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak/hardware-4/human3	Gus Doyle	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak/hardware-4/dwarf1	Gus Doyle	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1063,8 +1061,8 @@ ask/oak/hardware-4/Spring1	Gus Doyle	[conversational, elf]	77	The sap is up. If 
 ask/oak/hardware-4/Summer1	Gus Doyle	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/oak/hardware-4/Autumn1	Gus Doyle	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak/hardware-4/news1	Gus Doyle	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
-ask/oak/tanner-5/work1	Yew Thimble	[conversational, elf]	77	See those two holes? A wolf got him as a calf. He lived another twelve years.
-ask/oak/tanner-5/work3	Yew Thimble	[conversational, elf]	51	I stood up half the night sewing him back together.
+ask/oak/tanner-5/work1	Yew Thimble	[conversational, elf]	76	Two little holes. A wolf caught him in his first winter. He had twelve more.
+ask/oak/tanner-5/work3	Yew Thimble	[conversational, elf]	93	I sewed those holes by moonlight. That crooked stitch is where the moon went behind the roof.
 ask/oak/tanner-5/human1	Yew Thimble	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak/tanner-5/human3	Yew Thimble	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak/tanner-5/dwarf1	Yew Thimble	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1081,7 +1079,7 @@ ask/oak/tanner-5/Spring1	Yew Thimble	[conversational, elf]	77	The sap is up. If 
 ask/oak/tanner-5/Summer1	Yew Thimble	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/oak/tanner-5/Autumn1	Yew Thimble	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/oak/tanner-5/news1	Yew Thimble	[conversational, elf]	86	Since you heard the case, people have been asking who owns the shade of a moving cart.
-ask/oak/cloth-3/work1	Mabel Sharp	[conversational, elf]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/oak/cloth-3/work1	Mabel Sharp	[conversational, elf]	71	Easily. See that pale line inside? That was the size you said you were.
 ask/oak/cloth-3/human1	Mabel Sharp	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/oak/cloth-3/human3	Mabel Sharp	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/oak/cloth-3/dwarf1	Mabel Sharp	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1106,10 +1104,10 @@ ask/veil-court/dwarf1	Mother Sesska	[conversational, vesk]	74	We traded reed mat
 ask/veil-court/dwarf3	Mother Sesska	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil-court/elf1	Mother Sesska	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil-court/elf3	Mother Sesska	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil-court/orc1	Mother Sesska	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil-court/orc3	Mother Sesska	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil-court/orc1	Mother Sesska	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil-court/orc3	Mother Sesska	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil-court/wet1	Mother Sesska	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil-court/morning1	Mother Sesska	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil-court/morning1	Mother Sesska	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil-court/late1	Mother Sesska	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil-court/Winter1	Mother Sesska	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil-court/Spring1	Mother Sesska	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -1117,18 +1115,17 @@ ask/veil-court/Summer1	Mother Sesska	[conversational, vesk]	91	Mosquitoes hear y
 ask/veil-court/Autumn1	Mother Sesska	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/veil-court/news1	Mother Sesska	[conversational, vesk]	87	Quieter. Half the bank is watching the bird to see where to cast. You taught them that.
 ask/veil-market/welcome	Rissek	[conversational, vesk]	115	They like you. Look, every one of them has come over to your side of the jar. I should not read anything into that.
-ask/veil-market/work1	Rissek	[conversational, vesk]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/veil-market/work3	Rissek	[conversational, vesk]	25	A smaller hook, I expect.
+ask/veil-market/work1	Rissek	[conversational, vesk]	81	I take a count before bed. If I’m short, I put a foot in the water. They know me.
 ask/veil-market/human1	Rissek	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/veil-market/human3	Rissek	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/veil-market/dwarf1	Rissek	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/veil-market/dwarf3	Rissek	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil-market/elf1	Rissek	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil-market/elf3	Rissek	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil-market/orc1	Rissek	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil-market/orc3	Rissek	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil-market/orc1	Rissek	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil-market/orc3	Rissek	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil-market/wet1	Rissek	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil-market/morning1	Rissek	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil-market/morning1	Rissek	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil-market/late1	Rissek	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil-market/Winter1	Rissek	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil-market/Spring1	Rissek	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -1145,96 +1142,96 @@ ask/veil-local/dwarf1	Tessik	[conversational, vesk]	74	We traded reed mats for l
 ask/veil-local/dwarf3	Tessik	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil-local/elf1	Tessik	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil-local/elf3	Tessik	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil-local/orc1	Tessik	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil-local/orc3	Tessik	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil-local/orc1	Tessik	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil-local/orc3	Tessik	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil-local/wet1	Tessik	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil-local/morning1	Tessik	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil-local/morning1	Tessik	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil-local/late1	Tessik	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil-local/Winter1	Tessik	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil-local/Spring1	Tessik	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/veil-local/Summer1	Tessik	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/veil-local/Autumn1	Tessik	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/veil-local/news1	Tessik	[conversational, vesk]	87	Quieter. Half the bank is watching the bird to see where to cast. You taught them that.
-ask/veil/gun-0/work1	Rose Webb	[conversational, vesk]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/veil/gun-0/work1	Rose Webb	[conversational, vesk]	73	A cord from the far side of the bank. I wait till the last nest is empty.
 ask/veil/gun-0/human1	Rose Webb	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/veil/gun-0/human3	Rose Webb	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/veil/gun-0/dwarf1	Rose Webb	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/veil/gun-0/dwarf3	Rose Webb	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil/gun-0/elf1	Rose Webb	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil/gun-0/elf3	Rose Webb	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil/gun-0/orc1	Rose Webb	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil/gun-0/orc3	Rose Webb	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil/gun-0/orc1	Rose Webb	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil/gun-0/orc3	Rose Webb	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil/gun-0/wet1	Rose Webb	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil/gun-0/morning1	Rose Webb	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil/gun-0/morning1	Rose Webb	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil/gun-0/late1	Rose Webb	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil/gun-0/Winter1	Rose Webb	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil/gun-0/Spring1	Rose Webb	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/veil/gun-0/Summer1	Rose Webb	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/veil/gun-0/Autumn1	Rose Webb	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/veil/gun-0/news1	Rose Webb	[conversational, vesk]	87	Quieter. Half the bank is watching the bird to see where to cast. You taught them that.
-ask/veil/cloth-3/work1	Tom Hume	[conversational, vesk]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/veil/cloth-3/work1	Tom Hume	[conversational, vesk]	85	Sit. Let the cloth settle. The seam pulls here. I leave you space for a winter shirt.
 ask/veil/cloth-3/human1	Tom Hume	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/veil/cloth-3/human3	Tom Hume	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/veil/cloth-3/dwarf1	Tom Hume	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/veil/cloth-3/dwarf3	Tom Hume	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil/cloth-3/elf1	Tom Hume	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil/cloth-3/elf3	Tom Hume	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil/cloth-3/orc1	Tom Hume	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil/cloth-3/orc3	Tom Hume	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil/cloth-3/orc1	Tom Hume	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil/cloth-3/orc3	Tom Hume	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil/cloth-3/wet1	Tom Hume	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil/cloth-3/morning1	Tom Hume	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil/cloth-3/morning1	Tom Hume	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil/cloth-3/late1	Tom Hume	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil/cloth-3/Winter1	Tom Hume	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil/cloth-3/Spring1	Tom Hume	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/veil/cloth-3/Summer1	Tom Hume	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/veil/cloth-3/Autumn1	Tom Hume	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/veil/cloth-3/news1	Tom Hume	[conversational, vesk]	87	Quieter. Half the bank is watching the bird to see where to cast. You taught them that.
-ask/veil/general-1/work1	Isaac Drew	[conversational, vesk]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/veil/general-1/work1	Isaac Drew	[conversational, vesk]	75	A soft step outside. A sack of mussels on the sill. Someone settles a debt.
 ask/veil/general-1/human1	Isaac Drew	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/veil/general-1/human3	Isaac Drew	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/veil/general-1/dwarf1	Isaac Drew	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/veil/general-1/dwarf3	Isaac Drew	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil/general-1/elf1	Isaac Drew	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil/general-1/elf3	Isaac Drew	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil/general-1/orc1	Isaac Drew	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil/general-1/orc3	Isaac Drew	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil/general-1/orc1	Isaac Drew	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil/general-1/orc3	Isaac Drew	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil/general-1/wet1	Isaac Drew	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil/general-1/morning1	Isaac Drew	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil/general-1/morning1	Isaac Drew	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil/general-1/late1	Isaac Drew	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil/general-1/Winter1	Isaac Drew	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil/general-1/Spring1	Isaac Drew	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/veil/general-1/Summer1	Isaac Drew	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/veil/general-1/Autumn1	Isaac Drew	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/veil/general-1/news1	Isaac Drew	[conversational, vesk]	87	Quieter. Half the bank is watching the bird to see where to cast. You taught them that.
-ask/veil/general-2/work1	Maud Kerr	[conversational, vesk]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/veil/general-2/work1	Maud Kerr	[conversational, vesk]	84	Yes. A basket of moss pays for a salve. Leave the roots. We trade again next spring.
 ask/veil/general-2/human1	Maud Kerr	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/veil/general-2/human3	Maud Kerr	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/veil/general-2/dwarf1	Maud Kerr	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/veil/general-2/dwarf3	Maud Kerr	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil/general-2/elf1	Maud Kerr	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil/general-2/elf3	Maud Kerr	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil/general-2/orc1	Maud Kerr	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil/general-2/orc3	Maud Kerr	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil/general-2/orc1	Maud Kerr	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil/general-2/orc3	Maud Kerr	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil/general-2/wet1	Maud Kerr	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil/general-2/morning1	Maud Kerr	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil/general-2/morning1	Maud Kerr	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil/general-2/late1	Maud Kerr	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil/general-2/Winter1	Maud Kerr	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil/general-2/Spring1	Maud Kerr	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/veil/general-2/Summer1	Maud Kerr	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/veil/general-2/Autumn1	Maud Kerr	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/veil/general-2/news1	Maud Kerr	[conversational, vesk]	87	Quieter. Half the bank is watching the bird to see where to cast. You taught them that.
-ask/veil/healer-5/work1	Issa Sedge	[conversational, vesk]	58	Water. The mint goes in the next vessel. Smell that cloth.
-ask/veil/healer-5/work3	Issa Sedge	[conversational, vesk]	41	Then somebody’s borrowed the still again.
+ask/veil/healer-5/work1	Issa Sedge	[conversational, vesk]	72	Water. Listen. The hiss stops when the seal sits right. Smell the cloth.
+ask/veil/healer-5/work3	Issa Sedge	[conversational, vesk]	37	Yes. My sister owes me a clean cloth.
 ask/veil/healer-5/human1	Issa Sedge	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/veil/healer-5/human3	Issa Sedge	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/veil/healer-5/dwarf1	Issa Sedge	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/veil/healer-5/dwarf3	Issa Sedge	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/veil/healer-5/elf1	Issa Sedge	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/veil/healer-5/elf3	Issa Sedge	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/veil/healer-5/orc1	Issa Sedge	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/veil/healer-5/orc3	Issa Sedge	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/veil/healer-5/orc1	Issa Sedge	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/veil/healer-5/orc3	Issa Sedge	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/veil/healer-5/wet1	Issa Sedge	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/veil/healer-5/morning1	Issa Sedge	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/veil/healer-5/morning1	Issa Sedge	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/veil/healer-5/late1	Issa Sedge	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/veil/healer-5/Winter1	Issa Sedge	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/veil/healer-5/Spring1	Issa Sedge	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -1260,8 +1257,7 @@ ask/thorn-court/Summer1	Lord Thorn	[conversational, orc]	61	Hot boards. Bare fee
 ask/thorn-court/Autumn1	Lord Thorn	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/thorn-court/news1	Lord Thorn	[conversational, orc]	89	After what you heard I tried counting the strokes myself. I get to six and my hand stops.
 ask/thorn-market/welcome	Silke Redhand	[conversational, human]	77	Same price as before. I’d like to say it’s gone down but I’ve just put it up.
-ask/thorn-market/work1	Silke Redhand	[conversational, human]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/thorn-market/work3	Silke Redhand	[conversational, human]	25	A smaller hook, I expect.
+ask/thorn-market/work1	Silke Redhand	[conversational, human]	90	A patch of shade at noon. A little slope for the rain. Somebody selling hot onions upwind.
 ask/thorn-market/human1	Silke Redhand	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/thorn-market/human3	Silke Redhand	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/thorn-market/dwarf1	Silke Redhand	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -1298,7 +1294,8 @@ ask/thorn-local/Spring1	Jon Brack	[conversational, orc]	89	Ice went out loud. My
 ask/thorn-local/Summer1	Jon Brack	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/thorn-local/Autumn1	Jon Brack	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/thorn-local/news1	Jon Brack	[conversational, orc]	89	After what you heard I tried counting the strokes myself. I get to six and my hand stops.
-ask/thorn/gun-0/work1	Arthur Moss	[conversational, orc]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/thorn/gun-0/work1	Arthur Moss	[conversational, orc]	35	Tie a cord. Get behind stone. Pull.
+ask/thorn/gun-0/work3	Arthur Moss	[conversational, orc]	16	I do. I made it.
 ask/thorn/gun-0/human1	Arthur Moss	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/thorn/gun-0/human3	Arthur Moss	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/thorn/gun-0/dwarf1	Arthur Moss	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1315,8 +1312,8 @@ ask/thorn/gun-0/Spring1	Arthur Moss	[conversational, orc]	89	Ice went out loud. 
 ask/thorn/gun-0/Summer1	Arthur Moss	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/thorn/gun-0/Autumn1	Arthur Moss	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/thorn/gun-0/news1	Arthur Moss	[conversational, orc]	89	After what you heard I tried counting the strokes myself. I get to six and my hand stops.
-ask/thorn/stable-5/work1	Hurk Strap	[conversational, orc]	53	Front. Back end throws you within reach of the front.
-ask/thorn/stable-5/work3	Hurk Strap	[conversational, orc]	60	Call her by name. Stand still. She likes to do the choosing.
+ask/thorn/stable-5/work1	Hurk Strap	[conversational, orc]	48	Both. Vak. Hold still. See how she comes to you?
+ask/thorn/stable-5/work3	Hurk Strap	[conversational, orc]	51	My sleeve. She sucks it when she’s scared. Let her.
 ask/thorn/stable-5/human1	Hurk Strap	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/thorn/stable-5/human3	Hurk Strap	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/thorn/stable-5/dwarf1	Hurk Strap	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1333,7 +1330,7 @@ ask/thorn/stable-5/Spring1	Hurk Strap	[conversational, orc]	89	Ice went out loud
 ask/thorn/stable-5/Summer1	Hurk Strap	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/thorn/stable-5/Autumn1	Hurk Strap	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/thorn/stable-5/news1	Hurk Strap	[conversational, orc]	89	After what you heard I tried counting the strokes myself. I get to six and my hand stops.
-ask/thorn/general-1/work1	Ruth Hare	[conversational, orc]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/thorn/general-1/work1	Ruth Hare	[conversational, orc]	82	My fool of a brother pays in eggs. Brings them in his cap. I pack his lunch in it.
 ask/thorn/general-1/human1	Ruth Hare	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/thorn/general-1/human3	Ruth Hare	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/thorn/general-1/dwarf1	Ruth Hare	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1350,7 +1347,8 @@ ask/thorn/general-1/Spring1	Ruth Hare	[conversational, orc]	89	Ice went out loud
 ask/thorn/general-1/Summer1	Ruth Hare	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/thorn/general-1/Autumn1	Ruth Hare	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/thorn/general-1/news1	Ruth Hare	[conversational, orc]	89	After what you heard I tried counting the strokes myself. I get to six and my hand stops.
-ask/thorn/general-2/work1	Peter Cole	[conversational, orc]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/thorn/general-2/work1	Peter Cole	[conversational, orc]	67	I trade salve for clean jars. Old man up the hill brings one a day.
+ask/thorn/general-2/work3	Peter Cole	[conversational, orc]	42	No. He likes the walk back. I go with him.
 ask/thorn/general-2/human1	Peter Cole	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/thorn/general-2/human3	Peter Cole	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/thorn/general-2/dwarf1	Peter Cole	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1367,7 +1365,7 @@ ask/thorn/general-2/Spring1	Peter Cole	[conversational, orc]	89	Ice went out lou
 ask/thorn/general-2/Summer1	Peter Cole	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/thorn/general-2/Autumn1	Peter Cole	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/thorn/general-2/news1	Peter Cole	[conversational, orc]	89	After what you heard I tried counting the strokes myself. I get to six and my hand stops.
-ask/thorn/cloth-3/work1	Ida Lake	[conversational, orc]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/thorn/cloth-3/work1	Ida Lake	[conversational, orc]	77	Give it here. Arms up. There. Put the thick shirt under it. You’ll need both.
 ask/thorn/cloth-3/human1	Ida Lake	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/thorn/cloth-3/human3	Ida Lake	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/thorn/cloth-3/dwarf1	Ida Lake	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1403,8 +1401,7 @@ ask/cairn-court/Summer1	Jan Sedge	[conversational, dwarf]	85	The stone holds the
 ask/cairn-court/Autumn1	Jan Sedge	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/cairn-court/news1	Jan Sedge	[conversational, dwarf]	107	Since you got mixed up in it, the printers leave a line blank for us to fill in. I wrote a very short poem.
 ask/cairn-market/welcome	Bram Tilt	[conversational, dwarf]	90	Hold out your hand. Eleven ounces. No? Well it’s a very light hand, you should be pleased.
-ask/cairn-market/work1	Bram Tilt	[conversational, dwarf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/cairn-market/work3	Bram Tilt	[conversational, dwarf]	25	A smaller hook, I expect.
+ask/cairn-market/work1	Bram Tilt	[conversational, dwarf]	89	I’ve one behind my ear for weighing gold leaf. Don’t laugh. The last one went up my nose.
 ask/cairn-market/human1	Bram Tilt	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/cairn-market/human3	Bram Tilt	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/cairn-market/dwarf1	Bram Tilt	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1441,7 +1438,7 @@ ask/cairn-local/Spring1	Lark Hobnail	[conversational, dwarf]	87	Water in the bot
 ask/cairn-local/Summer1	Lark Hobnail	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/cairn-local/Autumn1	Lark Hobnail	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/cairn-local/news1	Lark Hobnail	[conversational, dwarf]	107	Since you got mixed up in it, the printers leave a line blank for us to fill in. I wrote a very short poem.
-ask/cairn/general-1/work1	Fred Leigh	[conversational, dwarf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/cairn/general-1/work1	Fred Leigh	[conversational, dwarf]	116	Three dozen eggs for two hammers. Fair enough. Next day the lad brought back one hammer and asked for eighteen hens.
 ask/cairn/general-1/human1	Fred Leigh	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/cairn/general-1/human3	Fred Leigh	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/cairn/general-1/dwarf1	Fred Leigh	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1458,7 +1455,7 @@ ask/cairn/general-1/Spring1	Fred Leigh	[conversational, dwarf]	87	Water in the b
 ask/cairn/general-1/Summer1	Fred Leigh	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/cairn/general-1/Autumn1	Fred Leigh	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/cairn/general-1/news1	Fred Leigh	[conversational, dwarf]	107	Since you got mixed up in it, the printers leave a line blank for us to fill in. I wrote a very short poem.
-ask/cairn/general-2/work1	Elsie Booth	[conversational, dwarf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/cairn/general-2/work1	Elsie Booth	[conversational, dwarf]	77	Four clean bottles for a pot of salve. Five if I have to fetch the corks out.
 ask/cairn/general-2/human1	Elsie Booth	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/cairn/general-2/human3	Elsie Booth	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/cairn/general-2/dwarf1	Elsie Booth	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1475,7 +1472,7 @@ ask/cairn/general-2/Spring1	Elsie Booth	[conversational, dwarf]	87	Water in the 
 ask/cairn/general-2/Summer1	Elsie Booth	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/cairn/general-2/Autumn1	Elsie Booth	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/cairn/general-2/news1	Elsie Booth	[conversational, dwarf]	107	Since you got mixed up in it, the printers leave a line blank for us to fill in. I wrote a very short poem.
-ask/cairn/gun-0/work1	Cora Ash	[conversational, dwarf]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/cairn/gun-0/work1	Cora Ash	[conversational, dwarf]	88	Two wedges. One long cord. A good stout wall. If the breech moves a hair, I start again.
 ask/cairn/gun-0/human1	Cora Ash	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/cairn/gun-0/human3	Cora Ash	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/cairn/gun-0/dwarf1	Cora Ash	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1510,7 +1507,7 @@ ask/cairn/jeweller-5/Spring1	Bran Foil	[conversational, dwarf]	87	Water in the b
 ask/cairn/jeweller-5/Summer1	Bran Foil	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/cairn/jeweller-5/Autumn1	Bran Foil	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/cairn/jeweller-5/news1	Bran Foil	[conversational, dwarf]	107	Since you got mixed up in it, the printers leave a line blank for us to fill in. I wrote a very short poem.
-ask/cairn/cloth-3/work1	Hugh Dale	[conversational, dwarf]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/cairn/cloth-3/work1	Hugh Dale	[conversational, dwarf]	84	Two fingers each side. Four in all. Any more and I’ll need a piece of your trousers.
 ask/cairn/cloth-3/human1	Hugh Dale	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/cairn/cloth-3/human3	Hugh Dale	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/cairn/cloth-3/dwarf1	Hugh Dale	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1546,8 +1543,7 @@ ask/elm-court/Summer1	Lord Alder	[conversational, elf]	91	A swallow took the hai
 ask/elm-court/Autumn1	Lord Alder	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/elm-court/news1	Lord Alder	[conversational, elf]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
 ask/elm-market/welcome	Nan Plumb	[conversational, orc]	62	Socks. You’ve come for socks. They always come back for socks.
-ask/elm-market/work1	Nan Plumb	[conversational, orc]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/elm-market/work3	Nan Plumb	[conversational, orc]	25	A smaller hook, I expect.
+ask/elm-market/work1	Nan Plumb	[conversational, orc]	117	Needles. Buttons. A little thread. Big lads come to me with a loose cuff and ask if I’ll do it like their mother did.
 ask/elm-market/human1	Nan Plumb	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/elm-market/human3	Nan Plumb	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/elm-market/dwarf1	Nan Plumb	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1584,7 +1580,7 @@ ask/elm-local/Spring1	Giles Fir	[conversational, elf]	77	The sap is up. If you w
 ask/elm-local/Summer1	Giles Fir	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/elm-local/Autumn1	Giles Fir	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/elm-local/news1	Giles Fir	[conversational, elf]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/gun-0/work1	Will Marsh	[conversational, gral]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/elm/gun-0/work1	Will Marsh	[conversational, gral]	107	From behind the stone. I rest one hand on it. When the barrel cracks I feel two blows. Very close together.
 ask/elm/gun-0/human1	Will Marsh	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/elm/gun-0/human3	Will Marsh	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/elm/gun-0/dwarf1	Will Marsh	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -1601,7 +1597,7 @@ ask/elm/gun-0/Spring1	Will Marsh	[conversational, gral]	85	Hear the plates grind
 ask/elm/gun-0/Summer1	Will Marsh	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/elm/gun-0/Autumn1	Will Marsh	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/elm/gun-0/news1	Will Marsh	[conversational, gral]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/general-1/work1	Alice Birch	[conversational, dwarf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/elm/general-1/work1	Alice Birch	[conversational, dwarf]	116	Three dozen eggs for two hammers. Fair enough. Next day the lad brought back one hammer and asked for eighteen hens.
 ask/elm/general-1/human1	Alice Birch	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/elm/general-1/human3	Alice Birch	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/elm/general-1/dwarf1	Alice Birch	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1618,7 +1614,8 @@ ask/elm/general-1/Spring1	Alice Birch	[conversational, dwarf]	87	Water in the bo
 ask/elm/general-1/Summer1	Alice Birch	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/elm/general-1/Autumn1	Alice Birch	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/elm/general-1/news1	Alice Birch	[conversational, dwarf]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/general-2/work1	Eli Ford	[conversational, orc]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/elm/general-2/work1	Eli Ford	[conversational, orc]	67	I trade salve for clean jars. Old man up the hill brings one a day.
+ask/elm/general-2/work3	Eli Ford	[conversational, orc]	42	No. He likes the walk back. I go with him.
 ask/elm/general-2/human1	Eli Ford	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/elm/general-2/human3	Eli Ford	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/elm/general-2/dwarf1	Eli Ford	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1635,8 +1632,8 @@ ask/elm/general-2/Spring1	Eli Ford	[conversational, orc]	89	Ice went out loud. M
 ask/elm/general-2/Summer1	Eli Ford	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/elm/general-2/Autumn1	Eli Ford	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/elm/general-2/news1	Eli Ford	[conversational, orc]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/charts-5/work1	Jules Picard	[conversational, dwarf]	77	Three good pilots gave me three different depths. I left room for the fourth.
-ask/elm/charts-5/work3	Jules Picard	[conversational, dwarf]	62	Write down the day as well. The water moves. So does the sand.
+ask/elm/charts-5/work1	Jules Picard	[conversational, dwarf]	67	Three pilots. Three depths. Same day, same rock, same blasted pole.
+ask/elm/charts-5/work3	Jules Picard	[conversational, dwarf]	47	Measure the pole first. I’ve had time to think.
 ask/elm/charts-5/human1	Jules Picard	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/elm/charts-5/human3	Jules Picard	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/elm/charts-5/dwarf1	Jules Picard	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1653,16 +1650,17 @@ ask/elm/charts-5/Spring1	Jules Picard	[conversational, dwarf]	87	Water in the bo
 ask/elm/charts-5/Summer1	Jules Picard	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/elm/charts-5/Autumn1	Jules Picard	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/elm/charts-5/news1	Jules Picard	[conversational, dwarf]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/cloth-3/work1	Nora Pine	[conversational, krell]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/elm/cloth-3/work1	Nora Pine	[conversational, krell]	76	How much? No, wait. Lift your arms. Higher. I can give you another handspan.
+ask/elm/cloth-3/work3	Nora Pine	[conversational, krell]	55	Of course both. What do you want to do, fly in circles?
 ask/elm/cloth-3/human1	Nora Pine	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/elm/cloth-3/human3	Nora Pine	[conversational, krell]	33	A perch. I could tell you myself.
-ask/elm/cloth-3/dwarf1	Nora Pine	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/elm/cloth-3/dwarf1	Nora Pine	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/elm/cloth-3/dwarf3	Nora Pine	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/elm/cloth-3/elf1	Nora Pine	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/elm/cloth-3/elf3	Nora Pine	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/elm/cloth-3/orc1	Nora Pine	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/elm/cloth-3/orc3	Nora Pine	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/elm/cloth-3/wet1	Nora Pine	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/elm/cloth-3/wet1	Nora Pine	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/elm/cloth-3/morning1	Nora Pine	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/elm/cloth-3/late1	Nora Pine	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/elm/cloth-3/Winter1	Nora Pine	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -1670,18 +1668,18 @@ ask/elm/cloth-3/Spring1	Nora Pine	[conversational, krell]	85	The first warm updr
 ask/elm/cloth-3/Summer1	Nora Pine	[conversational, krell]	93	Watch the gulls over the rock. No wingbeats. That’s a free ride all the way to the far point.
 ask/elm/cloth-3/Autumn1	Nora Pine	[conversational, krell]	88	The young ones fly in a line behind me. I turn twice to count them. They turn twice too.
 ask/elm/cloth-3/news1	Nora Pine	[conversational, krell]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/chandler-8/work1	Violet Bell	[conversational, vesk]	82	If there’s sound cloth either side. Give me a palm and a needle and I’ll show you.
-ask/elm/chandler-8/work3	Violet Bell	[conversational, vesk]	84	Both sides. Put the seams a finger apart or you’ve made a lovely line to tear along.
+ask/elm/chandler-8/work1	Violet Bell	[conversational, vesk]	66	Yes. Pass the needle. Sit on this edge. Feel where the pull stops?
+ask/elm/chandler-8/work3	Violet Bell	[conversational, vesk]	76	One each side. Leave a space between the seams. Water finds a straight path.
 ask/elm/chandler-8/human1	Violet Bell	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/elm/chandler-8/human3	Violet Bell	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/elm/chandler-8/dwarf1	Violet Bell	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/elm/chandler-8/dwarf3	Violet Bell	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/elm/chandler-8/elf1	Violet Bell	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/elm/chandler-8/elf3	Violet Bell	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/elm/chandler-8/orc1	Violet Bell	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/elm/chandler-8/orc3	Violet Bell	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/elm/chandler-8/orc1	Violet Bell	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/elm/chandler-8/orc3	Violet Bell	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/elm/chandler-8/wet1	Violet Bell	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/elm/chandler-8/morning1	Violet Bell	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/elm/chandler-8/morning1	Violet Bell	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/elm/chandler-8/late1	Violet Bell	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/elm/chandler-8/Winter1	Violet Bell	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/elm/chandler-8/Spring1	Violet Bell	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -1706,8 +1704,8 @@ ask/elm/stable-6/Spring1	Guy Martel	[conversational, human]	86	Half the landing 
 ask/elm/stable-6/Summer1	Guy Martel	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/elm/stable-6/Autumn1	Guy Martel	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/elm/stable-6/news1	Guy Martel	[conversational, human]	98	I heard how you came to wear it. I check my lining now. Turned up three pins and a very flat plum.
-ask/elm/tanner-7/work1	Jeanne Bois	[conversational, elf]	77	See those two holes? A wolf got him as a calf. He lived another twelve years.
-ask/elm/tanner-7/work3	Jeanne Bois	[conversational, elf]	51	I stood up half the night sewing him back together.
+ask/elm/tanner-7/work1	Jeanne Bois	[conversational, elf]	76	Two little holes. A wolf caught him in his first winter. He had twelve more.
+ask/elm/tanner-7/work3	Jeanne Bois	[conversational, elf]	93	I sewed those holes by moonlight. That crooked stitch is where the moon went behind the roof.
 ask/elm/tanner-7/human1	Jeanne Bois	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/elm/tanner-7/human3	Jeanne Bois	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/elm/tanner-7/dwarf1	Jeanne Bois	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1743,8 +1741,7 @@ ask/lamp-court/Summer1	Els Catlow	[conversational, dwarf]	85	The stone holds the
 ask/lamp-court/Autumn1	Els Catlow	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/lamp-court/news1	Els Catlow	[conversational, dwarf]	96	I kept one of the wings after you went. Hold it up to a light and you can see each little scale.
 ask/lamp-market/welcome	Tom Little	[conversational, dwarf]	94	Careful. That one’s cooling. It’s been cooling since Thursday and I’m starting to feel for it.
-ask/lamp-market/work1	Tom Little	[conversational, dwarf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/lamp-market/work3	Tom Little	[conversational, dwarf]	25	A smaller hook, I expect.
+ask/lamp-market/work1	Tom Little	[conversational, dwarf]	109	The glass waits for no one. Stop to breathe and I’ve made you a splendid knob where your chimney ought to be.
 ask/lamp-market/human1	Tom Little	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/lamp-market/human3	Tom Little	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/lamp-market/dwarf1	Tom Little	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1781,7 +1778,7 @@ ask/lamp-local/Spring1	Sola Vir	[conversational, dwarf]	87	Water in the bottom c
 ask/lamp-local/Summer1	Sola Vir	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/lamp-local/Autumn1	Sola Vir	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/lamp-local/news1	Sola Vir	[conversational, dwarf]	96	I kept one of the wings after you went. Hold it up to a light and you can see each little scale.
-ask/lamp/general-1/work1	Louis Bray	[conversational, dwarf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/lamp/general-1/work1	Louis Bray	[conversational, dwarf]	116	Three dozen eggs for two hammers. Fair enough. Next day the lad brought back one hammer and asked for eighteen hens.
 ask/lamp/general-1/human1	Louis Bray	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/lamp/general-1/human3	Louis Bray	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/lamp/general-1/dwarf1	Louis Bray	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1798,7 +1795,7 @@ ask/lamp/general-1/Spring1	Louis Bray	[conversational, dwarf]	87	Water in the bo
 ask/lamp/general-1/Summer1	Louis Bray	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/lamp/general-1/Autumn1	Louis Bray	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/lamp/general-1/news1	Louis Bray	[conversational, dwarf]	96	I kept one of the wings after you went. Hold it up to a light and you can see each little scale.
-ask/lamp/general-2/work1	May Rowan	[conversational, dwarf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/lamp/general-2/work1	May Rowan	[conversational, dwarf]	77	Four clean bottles for a pot of salve. Five if I have to fetch the corks out.
 ask/lamp/general-2/human1	May Rowan	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/lamp/general-2/human3	May Rowan	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/lamp/general-2/dwarf1	May Rowan	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1815,7 +1812,7 @@ ask/lamp/general-2/Spring1	May Rowan	[conversational, dwarf]	87	Water in the bot
 ask/lamp/general-2/Summer1	May Rowan	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/lamp/general-2/Autumn1	May Rowan	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/lamp/general-2/news1	May Rowan	[conversational, dwarf]	96	I kept one of the wings after you went. Hold it up to a light and you can see each little scale.
-ask/lamp/gun-0/work1	Ada Clay	[conversational, dwarf]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/lamp/gun-0/work1	Ada Clay	[conversational, dwarf]	88	Two wedges. One long cord. A good stout wall. If the breech moves a hair, I start again.
 ask/lamp/gun-0/human1	Ada Clay	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/lamp/gun-0/human3	Ada Clay	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/lamp/gun-0/dwarf1	Ada Clay	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1832,7 +1829,7 @@ ask/lamp/gun-0/Spring1	Ada Clay	[conversational, dwarf]	87	Water in the bottom c
 ask/lamp/gun-0/Summer1	Ada Clay	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/lamp/gun-0/Autumn1	Ada Clay	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/lamp/gun-0/news1	Ada Clay	[conversational, dwarf]	96	I kept one of the wings after you went. Hold it up to a light and you can see each little scale.
-ask/lamp/cloth-3/work1	Amos Hill	[conversational, dwarf]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/lamp/cloth-3/work1	Amos Hill	[conversational, dwarf]	84	Two fingers each side. Four in all. Any more and I’ll need a piece of your trousers.
 ask/lamp/cloth-3/human1	Amos Hill	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/lamp/cloth-3/human3	Amos Hill	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/lamp/cloth-3/dwarf1	Amos Hill	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1867,8 +1864,8 @@ ask/lamp/jeweller-5/Spring1	George Reed	[conversational, dwarf]	87	Water in the 
 ask/lamp/jeweller-5/Summer1	George Reed	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/lamp/jeweller-5/Autumn1	George Reed	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/lamp/jeweller-5/news1	George Reed	[conversational, dwarf]	96	I kept one of the wings after you went. Hold it up to a light and you can see each little scale.
-ask/lamp/chandler-6/work1	Alma Pike	[conversational, dwarf]	82	If there’s sound cloth either side. Give me a palm and a needle and I’ll show you.
-ask/lamp/chandler-6/work3	Alma Pike	[conversational, dwarf]	84	Both sides. Put the seams a finger apart or you’ve made a lovely line to tear along.
+ask/lamp/chandler-6/work1	Alma Pike	[conversational, dwarf]	67	Two patches. Thirty stitches a side. I’ll do one. You do the other.
+ask/lamp/chandler-6/work3	Alma Pike	[conversational, dwarf]	71	Yours does. If you sew like you tie knots I’d rather the quay saw mine.
 ask/lamp/chandler-6/human1	Alma Pike	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/lamp/chandler-6/human3	Alma Pike	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/lamp/chandler-6/dwarf1	Alma Pike	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1904,8 +1901,7 @@ ask/saint-court/Summer1	Mother Linnet	[conversational, dwarf]	85	The stone holds
 ask/saint-court/Autumn1	Mother Linnet	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/saint-court/news1	Mother Linnet	[conversational, dwarf]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
 ask/saint-market/welcome	Albi Lamb	[conversational, orc]	70	You’ve been here before. We don’t count the visits, we count the soup.
-ask/saint-market/work1	Albi Lamb	[conversational, orc]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/saint-market/work3	Albi Lamb	[conversational, orc]	25	A smaller hook, I expect.
+ask/saint-market/work1	Albi Lamb	[conversational, orc]	115	Whoever needs carrying in. Last week it was a goat. You should’ve heard the complaints when she got the pillow too.
 ask/saint-market/human1	Albi Lamb	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/saint-market/human3	Albi Lamb	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/saint-market/dwarf1	Albi Lamb	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -1942,7 +1938,7 @@ ask/saint-local/Spring1	Rufus Clay	[conversational, human]	86	Half the landing c
 ask/saint-local/Summer1	Rufus Clay	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/saint-local/Autumn1	Rufus Clay	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/saint-local/news1	Rufus Clay	[conversational, human]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/general-1/work1	Mary Page	[conversational, gral]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/saint/general-1/work1	Mary Page	[conversational, gral]	101	Someone sets a jar down. I feel a small storm inside it. A hundred little fish. All turning together.
 ask/saint/general-1/human1	Mary Page	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/saint/general-1/human3	Mary Page	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/saint/general-1/dwarf1	Mary Page	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -1959,7 +1955,7 @@ ask/saint/general-1/Spring1	Mary Page	[conversational, gral]	85	Hear the plates 
 ask/saint/general-1/Summer1	Mary Page	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/saint/general-1/Autumn1	Mary Page	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/saint/general-1/news1	Mary Page	[conversational, gral]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/general-2/work1	Guy Ross	[conversational, dwarf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/saint/general-2/work1	Guy Ross	[conversational, dwarf]	77	Four clean bottles for a pot of salve. Five if I have to fetch the corks out.
 ask/saint/general-2/human1	Guy Ross	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/saint/general-2/human3	Guy Ross	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/saint/general-2/dwarf1	Guy Ross	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -1976,8 +1972,8 @@ ask/saint/general-2/Spring1	Guy Ross	[conversational, dwarf]	87	Water in the bot
 ask/saint/general-2/Summer1	Guy Ross	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/saint/general-2/Autumn1	Guy Ross	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/saint/general-2/news1	Guy Ross	[conversational, dwarf]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/market-5/work1	Luce Roy	[conversational, elf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/saint/market-5/work3	Luce Roy	[conversational, elf]	25	A smaller hook, I expect.
+ask/saint/market-5/work1	Luce Roy	[conversational, elf]	81	That perch. She led the others in, just as she did last spring. I owe her a wage.
+ask/saint/market-5/work3	Luce Roy	[conversational, elf]	54	A certain gap in the net. I have left it open for her.
 ask/saint/market-5/human1	Luce Roy	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/saint/market-5/human3	Luce Roy	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/saint/market-5/dwarf1	Luce Roy	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -1994,7 +1990,8 @@ ask/saint/market-5/Spring1	Luce Roy	[conversational, elf]	77	The sap is up. If y
 ask/saint/market-5/Summer1	Luce Roy	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/saint/market-5/Autumn1	Luce Roy	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/saint/market-5/news1	Luce Roy	[conversational, elf]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/gun-0/work1	Ben Law	[conversational, orc]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/saint/gun-0/work1	Ben Law	[conversational, orc]	35	Tie a cord. Get behind stone. Pull.
+ask/saint/gun-0/work3	Ben Law	[conversational, orc]	16	I do. I made it.
 ask/saint/gun-0/human1	Ben Law	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/saint/gun-0/human3	Ben Law	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/saint/gun-0/dwarf1	Ben Law	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2028,8 +2025,8 @@ ask/saint/cloth-3/Spring1	Lucy Doyle	[conversational, human]	86	Half the landing
 ask/saint/cloth-3/Summer1	Lucy Doyle	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/saint/cloth-3/Autumn1	Lucy Doyle	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/saint/cloth-3/news1	Lucy Doyle	[conversational, human]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/baker-7/work1	Fred West	[conversational, gral]	60	Knock on the bottom. A good loaf sounds like an empty house.
-ask/saint/baker-7/work3	Fred West	[conversational, gral]	55	Sounds like my husband trying to get in after midnight.
+ask/saint/baker-7/work1	Fred West	[conversational, gral]	71	I rest my palm on the crust. A good loaf ticks very softly as it cools.
+ask/saint/baker-7/work3	Fred West	[conversational, gral]	44	It makes one loud sound. When I put it down.
 ask/saint/baker-7/human1	Fred West	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/saint/baker-7/human3	Fred West	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/saint/baker-7/dwarf1	Fred West	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2046,17 +2043,17 @@ ask/saint/baker-7/Spring1	Fred West	[conversational, gral]	85	Hear the plates gr
 ask/saint/baker-7/Summer1	Fred West	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/saint/baker-7/Autumn1	Fred West	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/saint/baker-7/news1	Fred West	[conversational, gral]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/healer-6/work1	Rose Carrier	[conversational, krell]	58	Water. The mint goes in the next vessel. Smell that cloth.
-ask/saint/healer-6/work3	Rose Carrier	[conversational, krell]	41	Then somebody’s borrowed the still again.
+ask/saint/healer-6/work1	Rose Carrier	[conversational, krell]	84	Hear that? Three knocks, then a whistle. My own design. Catch the first drop. Quick.
+ask/saint/healer-6/work3	Rose Carrier	[conversational, krell]	22	Apples? Oh. Wrong pot.
 ask/saint/healer-6/human1	Rose Carrier	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/saint/healer-6/human3	Rose Carrier	[conversational, krell]	33	A perch. I could tell you myself.
-ask/saint/healer-6/dwarf1	Rose Carrier	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/saint/healer-6/dwarf1	Rose Carrier	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/saint/healer-6/dwarf3	Rose Carrier	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/saint/healer-6/elf1	Rose Carrier	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/saint/healer-6/elf3	Rose Carrier	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/saint/healer-6/orc1	Rose Carrier	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/saint/healer-6/orc3	Rose Carrier	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/saint/healer-6/wet1	Rose Carrier	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/saint/healer-6/wet1	Rose Carrier	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/saint/healer-6/morning1	Rose Carrier	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/saint/healer-6/late1	Rose Carrier	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/saint/healer-6/Winter1	Rose Carrier	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -2064,18 +2061,18 @@ ask/saint/healer-6/Spring1	Rose Carrier	[conversational, krell]	85	The first war
 ask/saint/healer-6/Summer1	Rose Carrier	[conversational, krell]	93	Watch the gulls over the rock. No wingbeats. That’s a free ride all the way to the far point.
 ask/saint/healer-6/Autumn1	Rose Carrier	[conversational, krell]	88	The young ones fly in a line behind me. I turn twice to count them. They turn twice too.
 ask/saint/healer-6/news1	Rose Carrier	[conversational, krell]	102	People used to hurry past. Since you went down there, they stop. A few have taken to bringing flowers.
-ask/saint/fletcher-8/work1	Rekka Wren	[conversational, vesk]	88	Watch the point. If it draws a little circle, that’s how far you’ll miss by at the door.
-ask/saint/fletcher-8/work3	Rekka Wren	[conversational, vesk]	38	Across the lake you’ll miss by a lake.
+ask/saint/fletcher-8/work1	Rekka Wren	[conversational, vesk]	55	See the tip sway? The reed still leans towards the sun.
+ask/saint/fletcher-8/work3	Rekka Wren	[conversational, vesk]	30	Across the lake I take a boat.
 ask/saint/fletcher-8/human1	Rekka Wren	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/saint/fletcher-8/human3	Rekka Wren	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/saint/fletcher-8/dwarf1	Rekka Wren	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/saint/fletcher-8/dwarf3	Rekka Wren	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/saint/fletcher-8/elf1	Rekka Wren	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/saint/fletcher-8/elf3	Rekka Wren	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/saint/fletcher-8/orc1	Rekka Wren	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/saint/fletcher-8/orc3	Rekka Wren	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/saint/fletcher-8/orc1	Rekka Wren	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/saint/fletcher-8/orc3	Rekka Wren	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/saint/fletcher-8/wet1	Rekka Wren	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/saint/fletcher-8/morning1	Rekka Wren	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/saint/fletcher-8/morning1	Rekka Wren	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/saint/fletcher-8/late1	Rekka Wren	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/saint/fletcher-8/Winter1	Rekka Wren	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/saint/fletcher-8/Spring1	Rekka Wren	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -2101,8 +2098,7 @@ ask/salt-court/Summer1	Vanna Tin	[conversational, human]	94	Hot enough to melt t
 ask/salt-court/Autumn1	Vanna Tin	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/salt-court/news1	Vanna Tin	[conversational, human]	80	You’re in it. Only now there are thirty eggs and you caught the lot in your hat.
 ask/salt-market/welcome	Sim Senn	[conversational, human]	112	Barrels! Everybody comes to see me about barrels. I once had a dream with no barrels in it and woke up in tears.
-ask/salt-market/work1	Sim Senn	[conversational, human]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/salt-market/work3	Sim Senn	[conversational, human]	25	A smaller hook, I expect.
+ask/salt-market/work1	Sim Senn	[conversational, human]	80	A bad night. Fill it before bed and sleep underneath. In the morning we’ll know.
 ask/salt-market/human1	Sim Senn	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/salt-market/human3	Sim Senn	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/salt-market/dwarf1	Sim Senn	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -2173,7 +2169,7 @@ ask/salt/general-1/Spring1	Simon West	[conversational, human]	86	Half the landin
 ask/salt/general-1/Summer1	Simon West	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/salt/general-1/Autumn1	Simon West	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/salt/general-1/news1	Simon West	[conversational, human]	80	You’re in it. Only now there are thirty eggs and you caught the lot in your hat.
-ask/salt/general-2/work1	Annie North	[conversational, human]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/salt/general-2/work1	Annie North	[conversational, human]	75	A boatman brings me honey for his throat syrup. He stays to lick the spoon.
 ask/salt/general-2/human1	Annie North	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/salt/general-2/human3	Annie North	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/salt/general-2/dwarf1	Annie North	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -2262,8 +2258,7 @@ ask/kiln-court/Summer1	Mogra	[conversational, orc]	61	Hot boards. Bare feet. Fas
 ask/kiln-court/Autumn1	Mogra	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/kiln-court/news1	Mogra	[conversational, orc]	74	You started something. Half the town is tapping on the other half’s walls.
 ask/kiln-market/welcome	Dura Mudlark	[conversational, orc]	123	Mind, it’s slippery. Forty years I’ve been treading this and I still go in twice a week. Nobody laughs any more. I miss it.
-ask/kiln-market/work1	Dura Mudlark	[conversational, orc]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/kiln-market/work3	Dura Mudlark	[conversational, orc]	25	A smaller hook, I expect.
+ask/kiln-market/work1	Dura Mudlark	[conversational, orc]	96	One pebble will split a dozen tiles. My left foot’s worth more than the whole gang with shovels.
 ask/kiln-market/human1	Dura Mudlark	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/kiln-market/human3	Dura Mudlark	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/kiln-market/dwarf1	Dura Mudlark	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2300,7 +2295,8 @@ ask/kiln-local/Spring1	Ulgan Nineteeth	[conversational, orc]	89	Ice went out lou
 ask/kiln-local/Summer1	Ulgan Nineteeth	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/kiln-local/Autumn1	Ulgan Nineteeth	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/kiln-local/news1	Ulgan Nineteeth	[conversational, orc]	74	You started something. Half the town is tapping on the other half’s walls.
-ask/kiln/gun-0/work1	Albert Finch	[conversational, orc]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/kiln/gun-0/work1	Albert Finch	[conversational, orc]	35	Tie a cord. Get behind stone. Pull.
+ask/kiln/gun-0/work3	Albert Finch	[conversational, orc]	16	I do. I made it.
 ask/kiln/gun-0/human1	Albert Finch	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/kiln/gun-0/human3	Albert Finch	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/kiln/gun-0/dwarf1	Albert Finch	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2317,8 +2313,8 @@ ask/kiln/gun-0/Spring1	Albert Finch	[conversational, orc]	89	Ice went out loud. 
 ask/kiln/gun-0/Summer1	Albert Finch	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/kiln/gun-0/Autumn1	Albert Finch	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/kiln/gun-0/news1	Albert Finch	[conversational, orc]	74	You started something. Half the town is tapping on the other half’s walls.
-ask/kiln/tanner-5/work1	Penny Hill	[conversational, dwarf]	77	See those two holes? A wolf got him as a calf. He lived another twelve years.
-ask/kiln/tanner-5/work3	Penny Hill	[conversational, dwarf]	51	I stood up half the night sewing him back together.
+ask/kiln/tanner-5/work1	Penny Hill	[conversational, dwarf]	87	Twelve years of good leather. Two holes from a wolf. Bill me for the holes if you like.
+ask/kiln/tanner-5/work3	Penny Hill	[conversational, dwarf]	66	I put nine stitches in that calf. Should’ve been ten. He stood up.
 ask/kiln/tanner-5/human1	Penny Hill	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/kiln/tanner-5/human3	Penny Hill	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/kiln/tanner-5/dwarf1	Penny Hill	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -2335,7 +2331,7 @@ ask/kiln/tanner-5/Spring1	Penny Hill	[conversational, dwarf]	87	Water in the bot
 ask/kiln/tanner-5/Summer1	Penny Hill	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/kiln/tanner-5/Autumn1	Penny Hill	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/kiln/tanner-5/news1	Penny Hill	[conversational, dwarf]	74	You started something. Half the town is tapping on the other half’s walls.
-ask/kiln/general-1/work1	Dora Wood	[conversational, orc]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/kiln/general-1/work1	Dora Wood	[conversational, orc]	82	My fool of a brother pays in eggs. Brings them in his cap. I pack his lunch in it.
 ask/kiln/general-1/human1	Dora Wood	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/kiln/general-1/human3	Dora Wood	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/kiln/general-1/dwarf1	Dora Wood	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2352,7 +2348,8 @@ ask/kiln/general-1/Spring1	Dora Wood	[conversational, orc]	89	Ice went out loud.
 ask/kiln/general-1/Summer1	Dora Wood	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/kiln/general-1/Autumn1	Dora Wood	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/kiln/general-1/news1	Dora Wood	[conversational, orc]	74	You started something. Half the town is tapping on the other half’s walls.
-ask/kiln/general-2/work1	Leon Hart	[conversational, orc]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/kiln/general-2/work1	Leon Hart	[conversational, orc]	67	I trade salve for clean jars. Old man up the hill brings one a day.
+ask/kiln/general-2/work3	Leon Hart	[conversational, orc]	42	No. He likes the walk back. I go with him.
 ask/kiln/general-2/human1	Leon Hart	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/kiln/general-2/human3	Leon Hart	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/kiln/general-2/dwarf1	Leon Hart	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2369,7 +2366,7 @@ ask/kiln/general-2/Spring1	Leon Hart	[conversational, orc]	89	Ice went out loud.
 ask/kiln/general-2/Summer1	Leon Hart	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/kiln/general-2/Autumn1	Leon Hart	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/kiln/general-2/news1	Leon Hart	[conversational, orc]	74	You started something. Half the town is tapping on the other half’s walls.
-ask/kiln/cloth-3/work1	Faye Frost	[conversational, orc]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/kiln/cloth-3/work1	Faye Frost	[conversational, orc]	77	Give it here. Arms up. There. Put the thick shirt under it. You’ll need both.
 ask/kiln/cloth-3/human1	Faye Frost	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/kiln/cloth-3/human3	Faye Frost	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/kiln/cloth-3/dwarf1	Faye Frost	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2386,8 +2383,8 @@ ask/kiln/cloth-3/Spring1	Faye Frost	[conversational, orc]	89	Ice went out loud. 
 ask/kiln/cloth-3/Summer1	Faye Frost	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/kiln/cloth-3/Autumn1	Faye Frost	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/kiln/cloth-3/news1	Faye Frost	[conversational, orc]	74	You started something. Half the town is tapping on the other half’s walls.
-ask/kiln/market-6/work1	Alice Leduc	[conversational, orc]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/kiln/market-6/work3	Alice Leduc	[conversational, orc]	25	A smaller hook, I expect.
+ask/kiln/market-6/work1	Alice Leduc	[conversational, orc]	71	The big one. Took two of us to get it in. Hire it to haul nets, I said.
+ask/kiln/market-6/work3	Alice Leduc	[conversational, orc]	31	Us. It earned more than we did.
 ask/kiln/market-6/human1	Alice Leduc	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/kiln/market-6/human3	Alice Leduc	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/kiln/market-6/dwarf1	Alice Leduc	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2423,8 +2420,7 @@ ask/rook-court/Summer1	Lady Vey	[conversational, human]	94	Hot enough to melt th
 ask/rook-court/Autumn1	Lady Vey	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/rook-court/news1	Lady Vey	[conversational, human]	78	Every time a hawk lands now, somebody looks under its feet. That’s your doing.
 ask/rook-market/welcome	Ames Drake	[conversational, human]	55	Ransoms are down. It’s all this politeness going about.
-ask/rook-market/work1	Ames Drake	[conversational, human]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/rook-market/work3	Ames Drake	[conversational, human]	25	A smaller hook, I expect.
+ask/rook-market/work1	Ames Drake	[conversational, human]	96	Depends who writes back. Sometimes a letter comes with a lock of hair and I put my own money in.
 ask/rook-market/human1	Ames Drake	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/rook-market/human3	Ames Drake	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/rook-market/dwarf1	Ames Drake	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -2478,7 +2474,7 @@ ask/rook/general-1/Spring1	Victor Grey	[conversational, human]	86	Half the landi
 ask/rook/general-1/Summer1	Victor Grey	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/rook/general-1/Autumn1	Victor Grey	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/rook/general-1/news1	Victor Grey	[conversational, human]	78	Every time a hawk lands now, somebody looks under its feet. That’s your doing.
-ask/rook/general-2/work1	Lena Cook	[conversational, human]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/rook/general-2/work1	Lena Cook	[conversational, human]	75	A boatman brings me honey for his throat syrup. He stays to lick the spoon.
 ask/rook/general-2/human1	Lena Cook	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/rook/general-2/human3	Lena Cook	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/rook/general-2/dwarf1	Lena Cook	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -2566,8 +2562,7 @@ ask/white-court/Summer1	Uruul	[conversational, gral]	71	Too warm on the surface.
 ask/white-court/Autumn1	Uruul	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/white-court/news1	Uruul	[conversational, gral]	75	Every step. I felt the weight go from one foot to the other. Even up there.
 ask/white-market/welcome	Hroom	[conversational, gral]	103	People come and say, it was my father’s ring. I say, describe your father. I like to know whose it was.
-ask/white-market/work1	Hroom	[conversational, gral]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/white-market/work3	Hroom	[conversational, gral]	25	A smaller hook, I expect.
+ask/white-market/work1	Hroom	[conversational, gral]	104	I let the silt fall. Then I spread my fingers and wait for the current to tell me what it’s going round.
 ask/white-market/human1	Hroom	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/white-market/human3	Hroom	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/white-market/dwarf1	Hroom	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2604,7 +2599,7 @@ ask/white-local/Spring1	Glaum	[conversational, dwarf]	87	Water in the bottom cut
 ask/white-local/Summer1	Glaum	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/white-local/Autumn1	Glaum	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/white-local/news1	Glaum	[conversational, dwarf]	75	Every step. I felt the weight go from one foot to the other. Even up there.
-ask/white/gun-0/work1	Owen Dean	[conversational, gral]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/white/gun-0/work1	Owen Dean	[conversational, gral]	107	From behind the stone. I rest one hand on it. When the barrel cracks I feel two blows. Very close together.
 ask/white/gun-0/human1	Owen Dean	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/white/gun-0/human3	Owen Dean	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/white/gun-0/dwarf1	Owen Dean	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2621,7 +2616,7 @@ ask/white/gun-0/Spring1	Owen Dean	[conversational, gral]	85	Hear the plates grin
 ask/white/gun-0/Summer1	Owen Dean	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/white/gun-0/Autumn1	Owen Dean	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/white/gun-0/news1	Owen Dean	[conversational, gral]	75	Every step. I felt the weight go from one foot to the other. Even up there.
-ask/white/general-1/work1	Stella Jay	[conversational, gral]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/white/general-1/work1	Stella Jay	[conversational, gral]	101	Someone sets a jar down. I feel a small storm inside it. A hundred little fish. All turning together.
 ask/white/general-1/human1	Stella Jay	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/white/general-1/human3	Stella Jay	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/white/general-1/dwarf1	Stella Jay	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2638,7 +2633,7 @@ ask/white/general-1/Spring1	Stella Jay	[conversational, gral]	85	Hear the plates
 ask/white/general-1/Summer1	Stella Jay	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/white/general-1/Autumn1	Stella Jay	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/white/general-1/news1	Stella Jay	[conversational, gral]	75	Every step. I felt the weight go from one foot to the other. Even up there.
-ask/white/general-2/work1	John Boyd	[conversational, gral]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/white/general-2/work1	John Boyd	[conversational, gral]	75	A boatman brings me honey for his throat syrup. He stays to lick the spoon.
 ask/white/general-2/human1	John Boyd	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/white/general-2/human3	John Boyd	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/white/general-2/dwarf1	John Boyd	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2655,8 +2650,8 @@ ask/white/general-2/Spring1	John Boyd	[conversational, gral]	85	Hear the plates 
 ask/white/general-2/Summer1	John Boyd	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/white/general-2/Autumn1	John Boyd	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/white/general-2/news1	John Boyd	[conversational, gral]	75	Every step. I felt the weight go from one foot to the other. Even up there.
-ask/white/chandler-5/work1	Uruk Deep	[conversational, gral]	82	If there’s sound cloth either side. Give me a palm and a needle and I’ll show you.
-ask/white/chandler-5/work3	Uruk Deep	[conversational, gral]	84	Both sides. Put the seams a finger apart or you’ve made a lovely line to tear along.
+ask/white/chandler-5/work1	Uruk Deep	[conversational, gral]	76	Yes. Stretch the cloth between us. I can feel the tear go on past your hand.
+ask/white/chandler-5/work3	Uruk Deep	[conversational, gral]	79	A patch on each face. Now pull again. There. The strain passes around the tear.
 ask/white/chandler-5/human1	Uruk Deep	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/white/chandler-5/human3	Uruk Deep	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/white/chandler-5/dwarf1	Uruk Deep	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2673,7 +2668,7 @@ ask/white/chandler-5/Spring1	Uruk Deep	[conversational, gral]	85	Hear the plates
 ask/white/chandler-5/Summer1	Uruk Deep	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/white/chandler-5/Autumn1	Uruk Deep	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/white/chandler-5/news1	Uruk Deep	[conversational, gral]	75	Every step. I felt the weight go from one foot to the other. Even up there.
-ask/white/cloth-3/work1	Beth Rush	[conversational, gral]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/white/cloth-3/work1	Beth Rush	[conversational, gral]	112	Breathe in. I can feel the thread tighten under my hand. There. Now there is room for the breath after that one.
 ask/white/cloth-3/human1	Beth Rush	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/white/cloth-3/human3	Beth Rush	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/white/cloth-3/dwarf1	Beth Rush	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2709,8 +2704,7 @@ ask/crown-court/Summer1	Clemency Vale	[conversational, elf]	91	A swallow took th
 ask/crown-court/Autumn1	Clemency Vale	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/crown-court/news1	Clemency Vale	[conversational, elf]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
 ask/crown-market/welcome	Odo Penn	[conversational, orc]	93	Four hundred for dinner tonight. It’s only me and the cat. But you have to keep your hand in.
-ask/crown-market/work1	Odo Penn	[conversational, orc]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/crown-market/work3	Odo Penn	[conversational, orc]	25	A smaller hook, I expect.
+ask/crown-market/work1	Odo Penn	[conversational, orc]	78	I start with the scullery boy. He knows which dishes came back full yesterday.
 ask/crown-market/human1	Odo Penn	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/crown-market/human3	Odo Penn	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/crown-market/dwarf1	Odo Penn	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2764,24 +2758,24 @@ ask/crown/general-1/Spring1	Paul Shaw	[conversational, human]	86	Half the landin
 ask/crown/general-1/Summer1	Paul Shaw	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/crown/general-1/Autumn1	Paul Shaw	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/crown/general-1/news1	Paul Shaw	[conversational, human]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/general-2/work1	Grace Beck	[conversational, vesk]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/crown/general-2/work1	Grace Beck	[conversational, vesk]	84	Yes. A basket of moss pays for a salve. Leave the roots. We trade again next spring.
 ask/crown/general-2/human1	Grace Beck	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/crown/general-2/human3	Grace Beck	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/crown/general-2/dwarf1	Grace Beck	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/crown/general-2/dwarf3	Grace Beck	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/crown/general-2/elf1	Grace Beck	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/crown/general-2/elf3	Grace Beck	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/crown/general-2/orc1	Grace Beck	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/crown/general-2/orc3	Grace Beck	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/crown/general-2/orc1	Grace Beck	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/crown/general-2/orc3	Grace Beck	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/crown/general-2/wet1	Grace Beck	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/crown/general-2/morning1	Grace Beck	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/crown/general-2/morning1	Grace Beck	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/crown/general-2/late1	Grace Beck	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/crown/general-2/Winter1	Grace Beck	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/crown/general-2/Spring1	Grace Beck	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/crown/general-2/Summer1	Grace Beck	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/crown/general-2/Autumn1	Grace Beck	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/crown/general-2/news1	Grace Beck	[conversational, vesk]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/gun-0/work1	Mina Stone	[conversational, elf]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/crown/gun-0/work1	Mina Stone	[conversational, elf]	96	A cord, a stone wall and a moment of silence. It’s the silence I have most difficulty arranging.
 ask/crown/gun-0/human1	Mina Stone	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/crown/gun-0/human3	Mina Stone	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/crown/gun-0/dwarf1	Mina Stone	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -2816,8 +2810,8 @@ ask/crown/baker-5/Spring1	Ivy Sedge	[conversational, human]	86	Half the landing 
 ask/crown/baker-5/Summer1	Ivy Sedge	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/crown/baker-5/Autumn1	Ivy Sedge	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/crown/baker-5/news1	Ivy Sedge	[conversational, human]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/chandler-6/work1	Tom Nail	[conversational, gral]	82	If there’s sound cloth either side. Give me a palm and a needle and I’ll show you.
-ask/crown/chandler-6/work3	Tom Nail	[conversational, gral]	84	Both sides. Put the seams a finger apart or you’ve made a lovely line to tear along.
+ask/crown/chandler-6/work1	Tom Nail	[conversational, gral]	76	Yes. Stretch the cloth between us. I can feel the tear go on past your hand.
+ask/crown/chandler-6/work3	Tom Nail	[conversational, gral]	79	A patch on each face. Now pull again. There. The strain passes around the tear.
 ask/crown/chandler-6/human1	Tom Nail	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/crown/chandler-6/human3	Tom Nail	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/crown/chandler-6/dwarf1	Tom Nail	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2834,8 +2828,8 @@ ask/crown/chandler-6/Spring1	Tom Nail	[conversational, gral]	85	Hear the plates 
 ask/crown/chandler-6/Summer1	Tom Nail	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/crown/chandler-6/Autumn1	Tom Nail	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/crown/chandler-6/news1	Tom Nail	[conversational, gral]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/charts-7/work1	Kit Hawthorn	[conversational, elf]	77	Three good pilots gave me three different depths. I left room for the fourth.
-ask/crown/charts-7/work3	Kit Hawthorn	[conversational, elf]	62	Write down the day as well. The water moves. So does the sand.
+ask/crown/charts-7/work1	Kit Hawthorn	[conversational, elf]	71	In my first copy that was an island. I used to sit under a birch there.
+ask/crown/charts-7/work3	Kit Hawthorn	[conversational, elf]	74	Allow for the birch. It was still standing the last time I passed over it.
 ask/crown/charts-7/human1	Kit Hawthorn	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/crown/charts-7/human3	Kit Hawthorn	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/crown/charts-7/dwarf1	Kit Hawthorn	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -2870,8 +2864,8 @@ ask/crown/jeweller-8/Spring1	Edwin Locke	[conversational, dwarf]	87	Water in the
 ask/crown/jeweller-8/Summer1	Edwin Locke	[conversational, dwarf]	85	The stone holds the heat till midnight. Put your bread on it at supper. Turn it once.
 ask/crown/jeweller-8/Autumn1	Edwin Locke	[conversational, dwarf]	88	We chalk the high mark before the first frost. That way we know how far the stone moved.
 ask/crown/jeweller-8/news1	Edwin Locke	[conversational, dwarf]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/healer-9/work1	Martha Weeks	[conversational, gral]	58	Water. The mint goes in the next vessel. Smell that cloth.
-ask/crown/healer-9/work3	Martha Weeks	[conversational, gral]	41	Then somebody’s borrowed the still again.
+ask/crown/healer-9/work1	Martha Weeks	[conversational, gral]	80	Water. Each bubble strikes the lid. Put a finger here. There is a smell as well.
+ask/crown/healer-9/work3	Martha Weeks	[conversational, gral]	78	Yes. I am learning to make a drink for a friend who cannot swallow the leaves.
 ask/crown/healer-9/human1	Martha Weeks	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/crown/healer-9/human3	Martha Weeks	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
 ask/crown/healer-9/dwarf1	Martha Weeks	[conversational, gral]	73	That iron on you hums. I could pick you out in a crowd with my eyes shut.
@@ -2888,16 +2882,17 @@ ask/crown/healer-9/Spring1	Martha Weeks	[conversational, gral]	85	Hear the plate
 ask/crown/healer-9/Summer1	Martha Weeks	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/crown/healer-9/Autumn1	Martha Weeks	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/crown/healer-9/news1	Martha Weeks	[conversational, gral]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/cloth-3/work1	Edwin Price	[conversational, krell]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/crown/cloth-3/work1	Edwin Price	[conversational, krell]	76	How much? No, wait. Lift your arms. Higher. I can give you another handspan.
+ask/crown/cloth-3/work3	Edwin Price	[conversational, krell]	55	Of course both. What do you want to do, fly in circles?
 ask/crown/cloth-3/human1	Edwin Price	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/crown/cloth-3/human3	Edwin Price	[conversational, krell]	33	A perch. I could tell you myself.
-ask/crown/cloth-3/dwarf1	Edwin Price	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/crown/cloth-3/dwarf1	Edwin Price	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/crown/cloth-3/dwarf3	Edwin Price	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/crown/cloth-3/elf1	Edwin Price	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/crown/cloth-3/elf3	Edwin Price	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/crown/cloth-3/orc1	Edwin Price	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/crown/cloth-3/orc3	Edwin Price	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/crown/cloth-3/wet1	Edwin Price	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/crown/cloth-3/wet1	Edwin Price	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/crown/cloth-3/morning1	Edwin Price	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/crown/cloth-3/late1	Edwin Price	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/crown/cloth-3/Winter1	Edwin Price	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -2905,7 +2900,7 @@ ask/crown/cloth-3/Spring1	Edwin Price	[conversational, krell]	85	The first warm 
 ask/crown/cloth-3/Summer1	Edwin Price	[conversational, krell]	93	Watch the gulls over the rock. No wingbeats. That’s a free ride all the way to the far point.
 ask/crown/cloth-3/Autumn1	Edwin Price	[conversational, krell]	88	The young ones fly in a line behind me. I turn twice to count them. They turn twice too.
 ask/crown/cloth-3/news1	Edwin Price	[conversational, krell]	119	Since you went through those pockets, the washing comes back with a list of what fell out. I miss the little surprises.
-ask/crown/hardware-4/work1	Helen Fry	[conversational, orc]	72	The iron’s good. Give me five minutes and I’ll sell the same nail twice.
+ask/crown/hardware-4/work1	Helen Fry	[conversational, orc]	101	Knock it straight. Give it back. The lad who brought it wants to build a boat. He’s up to four nails.
 ask/crown/hardware-4/human1	Helen Fry	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/crown/hardware-4/human3	Helen Fry	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/crown/hardware-4/dwarf1	Helen Fry	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -2941,8 +2936,7 @@ ask/bell-court/Summer1	Fara Nine	[conversational, elf]	91	A swallow took the hai
 ask/bell-court/Autumn1	Fara Nine	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/bell-court/news1	Fara Nine	[conversational, elf]	96	After you left, a child tried it with the soup bowls. Quite a lovely note. Soup all up the wall.
 ask/bell-market/welcome	Lorn Rust	[conversational, elf]	93	If it rings I’ll give you a crown. If it clanks, half. If it says something rude, we’ll talk.
-ask/bell-market/work1	Lorn Rust	[conversational, elf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/bell-market/work3	Lorn Rust	[conversational, elf]	25	A smaller hook, I expect.
+ask/bell-market/work1	Lorn Rust	[conversational, elf]	87	By colour. A single blue chip in a pot of clear and I’ve bought a whole sky by mistake.
 ask/bell-market/human1	Lorn Rust	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/bell-market/human3	Lorn Rust	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/bell-market/dwarf1	Lorn Rust	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -2979,7 +2973,7 @@ ask/bell-local/Spring1	Joy Bell	[conversational, elf]	77	The sap is up. If you w
 ask/bell-local/Summer1	Joy Bell	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/bell-local/Autumn1	Joy Bell	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/bell-local/news1	Joy Bell	[conversational, elf]	96	After you left, a child tried it with the soup bowls. Quite a lovely note. Soup all up the wall.
-ask/bell/general-1/work1	Flora Lee	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/bell/general-1/work1	Flora Lee	[conversational, elf]	119	A woman brought in a jar of plum stones. I had sold her the sapling seventeen years earlier. I gave her back her penny.
 ask/bell/general-1/human1	Flora Lee	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/bell/general-1/human3	Flora Lee	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/bell/general-1/dwarf1	Flora Lee	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -2996,7 +2990,7 @@ ask/bell/general-1/Spring1	Flora Lee	[conversational, elf]	77	The sap is up. If 
 ask/bell/general-1/Summer1	Flora Lee	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/bell/general-1/Autumn1	Flora Lee	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/bell/general-1/news1	Flora Lee	[conversational, elf]	96	After you left, a child tried it with the soup bowls. Quite a lovely note. Soup all up the wall.
-ask/bell/general-2/work1	Hugo Watt	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/bell/general-2/work1	Hugo Watt	[conversational, elf]	95	One family pays in lavender. I know the bend of their path from the burrs that come in with it.
 ask/bell/general-2/human1	Hugo Watt	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/bell/general-2/human3	Hugo Watt	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/bell/general-2/dwarf1	Hugo Watt	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3013,7 +3007,7 @@ ask/bell/general-2/Spring1	Hugo Watt	[conversational, elf]	77	The sap is up. If 
 ask/bell/general-2/Summer1	Hugo Watt	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/bell/general-2/Autumn1	Hugo Watt	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/bell/general-2/news1	Hugo Watt	[conversational, elf]	96	After you left, a child tried it with the soup bowls. Quite a lovely note. Soup all up the wall.
-ask/bell/cloth-3/work1	Ellen Parks	[conversational, elf]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/bell/cloth-3/work1	Ellen Parks	[conversational, elf]	71	Easily. See that pale line inside? That was the size you said you were.
 ask/bell/cloth-3/human1	Ellen Parks	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/bell/cloth-3/human3	Ellen Parks	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/bell/cloth-3/dwarf1	Ellen Parks	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3030,7 +3024,7 @@ ask/bell/cloth-3/Spring1	Ellen Parks	[conversational, elf]	77	The sap is up. If 
 ask/bell/cloth-3/Summer1	Ellen Parks	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/bell/cloth-3/Autumn1	Ellen Parks	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/bell/cloth-3/news1	Ellen Parks	[conversational, elf]	96	After you left, a child tried it with the soup bowls. Quite a lovely note. Soup all up the wall.
-ask/bell/gun-0/work1	Walter Fox	[conversational, elf]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/bell/gun-0/work1	Walter Fox	[conversational, elf]	96	A cord, a stone wall and a moment of silence. It’s the silence I have most difficulty arranging.
 ask/bell/gun-0/human1	Walter Fox	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/bell/gun-0/human3	Walter Fox	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/bell/gun-0/dwarf1	Walter Fox	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3047,8 +3041,8 @@ ask/bell/gun-0/Spring1	Walter Fox	[conversational, elf]	77	The sap is up. If you
 ask/bell/gun-0/Summer1	Walter Fox	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/bell/gun-0/Autumn1	Walter Fox	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/bell/gun-0/news1	Walter Fox	[conversational, elf]	96	After you left, a child tried it with the soup bowls. Quite a lovely note. Soup all up the wall.
-ask/bell/jeweller-5/work1	Leth Moss	[conversational, elf]	64	Into that leather fold. At year’s end I melt the sweepings down.
-ask/bell/jeweller-5/work3	Leth Moss	[conversational, elf]	57	One narrow ring. My daughter wears the year she was born.
+ask/bell/jeweller-5/work1	Leth Moss	[conversational, elf]	77	Into this fold of leather. On the last day of winter I cast a ring from them.
+ask/bell/jeweller-5/work3	Leth Moss	[conversational, elf]	107	Just enough to carry the year inside the band. That thin one was a very good year. I wasted almost nothing.
 ask/bell/jeweller-5/human1	Leth Moss	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/bell/jeweller-5/human3	Leth Moss	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/bell/jeweller-5/dwarf1	Leth Moss	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3084,8 +3078,7 @@ ask/pine-court/Summer1	Hart Oxley	[conversational, elf]	91	A swallow took the ha
 ask/pine-court/Autumn1	Hart Oxley	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine-court/news1	Hart Oxley	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
 ask/pine-market/welcome	Myrtle Sael	[conversational, elf]	90	Smell that. Now this one. If you can’t tell the difference you may be a very happy person.
-ask/pine-market/work1	Myrtle Sael	[conversational, elf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/pine-market/work3	Myrtle Sael	[conversational, elf]	25	A smaller hook, I expect.
+ask/pine-market/work1	Myrtle Sael	[conversational, elf]	88	Ask a fiddler halfway through a dance. You’ll get a very different price in the morning.
 ask/pine-market/human1	Myrtle Sael	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine-market/human3	Myrtle Sael	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine-market/dwarf1	Myrtle Sael	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3122,8 +3115,8 @@ ask/pine-local/Spring1	Will Tern	[conversational, elf]	77	The sap is up. If you 
 ask/pine-local/Summer1	Will Tern	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/pine-local/Autumn1	Will Tern	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine-local/news1	Will Tern	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
-ask/pine/fletcher-5/work1	Émile Proulx	[conversational, elf]	88	Watch the point. If it draws a little circle, that’s how far you’ll miss by at the door.
-ask/pine/fletcher-5/work3	Émile Proulx	[conversational, elf]	38	Across the lake you’ll miss by a lake.
+ask/pine/fletcher-5/work1	Émile Proulx	[conversational, elf]	83	See the point describe a circle? A small error here grows handsomely with distance.
+ask/pine/fletcher-5/work3	Émile Proulx	[conversational, elf]	35	You may choose which shore to miss.
 ask/pine/fletcher-5/human1	Émile Proulx	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine/fletcher-5/human3	Émile Proulx	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine/fletcher-5/dwarf1	Émile Proulx	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3140,7 +3133,7 @@ ask/pine/fletcher-5/Spring1	Émile Proulx	[conversational, elf]	77	The sap is up
 ask/pine/fletcher-5/Summer1	Émile Proulx	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/pine/fletcher-5/Autumn1	Émile Proulx	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine/fletcher-5/news1	Émile Proulx	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
-ask/pine/general-1/work1	Ezra Green	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/pine/general-1/work1	Ezra Green	[conversational, elf]	119	A woman brought in a jar of plum stones. I had sold her the sapling seventeen years earlier. I gave her back her penny.
 ask/pine/general-1/human1	Ezra Green	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine/general-1/human3	Ezra Green	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine/general-1/dwarf1	Ezra Green	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3157,7 +3150,7 @@ ask/pine/general-1/Spring1	Ezra Green	[conversational, elf]	77	The sap is up. If
 ask/pine/general-1/Summer1	Ezra Green	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/pine/general-1/Autumn1	Ezra Green	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine/general-1/news1	Ezra Green	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
-ask/pine/general-2/work1	Olive Mills	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/pine/general-2/work1	Olive Mills	[conversational, elf]	95	One family pays in lavender. I know the bend of their path from the burrs that come in with it.
 ask/pine/general-2/human1	Olive Mills	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine/general-2/human3	Olive Mills	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine/general-2/dwarf1	Olive Mills	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3174,7 +3167,7 @@ ask/pine/general-2/Spring1	Olive Mills	[conversational, elf]	77	The sap is up. I
 ask/pine/general-2/Summer1	Olive Mills	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/pine/general-2/Autumn1	Olive Mills	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine/general-2/news1	Olive Mills	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
-ask/pine/gun-0/work1	Agnes Snow	[conversational, elf]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/pine/gun-0/work1	Agnes Snow	[conversational, elf]	96	A cord, a stone wall and a moment of silence. It’s the silence I have most difficulty arranging.
 ask/pine/gun-0/human1	Agnes Snow	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine/gun-0/human3	Agnes Snow	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine/gun-0/dwarf1	Agnes Snow	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3191,7 +3184,7 @@ ask/pine/gun-0/Spring1	Agnes Snow	[conversational, elf]	77	The sap is up. If you
 ask/pine/gun-0/Summer1	Agnes Snow	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/pine/gun-0/Autumn1	Agnes Snow	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine/gun-0/news1	Agnes Snow	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
-ask/pine/cloth-3/work1	Bert Ray	[conversational, elf]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/pine/cloth-3/work1	Bert Ray	[conversational, elf]	71	Easily. See that pale line inside? That was the size you said you were.
 ask/pine/cloth-3/human1	Bert Ray	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine/cloth-3/human3	Bert Ray	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine/cloth-3/dwarf1	Bert Ray	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3208,8 +3201,8 @@ ask/pine/cloth-3/Spring1	Bert Ray	[conversational, elf]	77	The sap is up. If you
 ask/pine/cloth-3/Summer1	Bert Ray	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/pine/cloth-3/Autumn1	Bert Ray	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine/cloth-3/news1	Bert Ray	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
-ask/pine/healer-6/work1	Irène Pilon	[conversational, elf]	58	Water. The mint goes in the next vessel. Smell that cloth.
-ask/pine/healer-6/work3	Irène Pilon	[conversational, elf]	41	Then somebody’s borrowed the still again.
+ask/pine/healer-6/work1	Irène Pilon	[conversational, elf]	82	Spring water. The leaves go in later. Tell me, what does that first drop smell of?
+ask/pine/healer-6/work3	Irène Pilon	[conversational, elf]	56	How interesting. My sister assured me she had rinsed it.
 ask/pine/healer-6/human1	Irène Pilon	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/pine/healer-6/human3	Irène Pilon	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/pine/healer-6/dwarf1	Irène Pilon	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3227,17 +3220,17 @@ ask/pine/healer-6/Summer1	Irène Pilon	[conversational, elf]	91	A swallow took t
 ask/pine/healer-6/Autumn1	Irène Pilon	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/pine/healer-6/news1	Irène Pilon	[conversational, elf]	78	You heard it too? That makes three of us. Four, counting whoever knocked back.
 ask/tarn-court/welcome	Ussha	[conversational, vesk]	73	I was elected by four votes and a misunderstanding. I have grown into it.
-ask/tarn-court/work1	Ussha	[conversational, vesk]	92	Four votes. Five if you count the little one who put a snail in my basket. I keep the shell.
+ask/tarn-court/work1	Ussha	[conversational, vesk]	70	Four votes. Five if you count the small one’s snail. I keep the shell.
 ask/tarn-court/human1	Ussha	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn-court/human3	Ussha	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn-court/dwarf1	Ussha	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn-court/dwarf3	Ussha	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn-court/elf1	Ussha	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn-court/elf3	Ussha	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn-court/orc1	Ussha	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn-court/orc3	Ussha	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn-court/orc1	Ussha	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn-court/orc3	Ussha	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn-court/wet1	Ussha	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn-court/morning1	Ussha	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn-court/morning1	Ussha	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn-court/late1	Ussha	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn-court/Winter1	Ussha	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn-court/Spring1	Ussha	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -3245,18 +3238,17 @@ ask/tarn-court/Summer1	Ussha	[conversational, vesk]	91	Mosquitoes hear you breat
 ask/tarn-court/Autumn1	Ussha	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn-court/news1	Ussha	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
 ask/tarn-market/welcome	Skeesh	[conversational, vesk]	118	There is a hole in this one. There is a hole in that one. It is holes all the way down. The art is in the bit between.
-ask/tarn-market/work1	Skeesh	[conversational, vesk]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/tarn-market/work3	Skeesh	[conversational, vesk]	25	A smaller hook, I expect.
+ask/tarn-market/work1	Skeesh	[conversational, vesk]	68	The bit I mended last week. A pike will find a new knot in the dark.
 ask/tarn-market/human1	Skeesh	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn-market/human3	Skeesh	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn-market/dwarf1	Skeesh	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn-market/dwarf3	Skeesh	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn-market/elf1	Skeesh	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn-market/elf3	Skeesh	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn-market/orc1	Skeesh	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn-market/orc3	Skeesh	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn-market/orc1	Skeesh	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn-market/orc3	Skeesh	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn-market/wet1	Skeesh	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn-market/morning1	Skeesh	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn-market/morning1	Skeesh	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn-market/late1	Skeesh	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn-market/Winter1	Skeesh	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn-market/Spring1	Skeesh	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -3264,7 +3256,7 @@ ask/tarn-market/Summer1	Skeesh	[conversational, vesk]	91	Mosquitoes hear you bre
 ask/tarn-market/Autumn1	Skeesh	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn-market/news1	Skeesh	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
 ask/tarn-local/welcome	Lissk	[conversational, vesk]	89	That one is real. That one is mine. No. The other way about. There, now it has flown off.
-ask/tarn-local/work1	Lissk	[conversational, vesk]	92	One sat on my bench for half the morning. I got as far as dipping my brush before she moved.
+ask/tarn-local/work1	Lissk	[conversational, vesk]	66	One sits on my bench. Still as stone. I dip my brush. She sneezes.
 ask/tarn-local/home1	Lissk	[conversational, vesk]	101	Listen for a spoon on the side of a pot. Ours has a crack below the lip. Hear the little second note?
 ask/tarn-local/home3	Lissk	[conversational, vesk]	27	I’ll have to drop it again.
 ask/tarn-local/human1	Lissk	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
@@ -3273,96 +3265,96 @@ ask/tarn-local/dwarf1	Lissk	[conversational, vesk]	74	We traded reed mats for li
 ask/tarn-local/dwarf3	Lissk	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn-local/elf1	Lissk	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn-local/elf3	Lissk	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn-local/orc1	Lissk	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn-local/orc3	Lissk	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn-local/orc1	Lissk	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn-local/orc3	Lissk	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn-local/wet1	Lissk	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn-local/morning1	Lissk	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn-local/morning1	Lissk	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn-local/late1	Lissk	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn-local/Winter1	Lissk	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn-local/Spring1	Lissk	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/tarn-local/Summer1	Lissk	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/tarn-local/Autumn1	Lissk	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn-local/news1	Lissk	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
-ask/tarn/general-1/work1	Pearl Howe	[conversational, vesk]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/tarn/general-1/work1	Pearl Howe	[conversational, vesk]	75	A soft step outside. A sack of mussels on the sill. Someone settles a debt.
 ask/tarn/general-1/human1	Pearl Howe	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn/general-1/human3	Pearl Howe	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn/general-1/dwarf1	Pearl Howe	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn/general-1/dwarf3	Pearl Howe	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn/general-1/elf1	Pearl Howe	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn/general-1/elf3	Pearl Howe	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn/general-1/orc1	Pearl Howe	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn/general-1/orc3	Pearl Howe	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn/general-1/orc1	Pearl Howe	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn/general-1/orc3	Pearl Howe	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn/general-1/wet1	Pearl Howe	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn/general-1/morning1	Pearl Howe	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn/general-1/morning1	Pearl Howe	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn/general-1/late1	Pearl Howe	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn/general-1/Winter1	Pearl Howe	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn/general-1/Spring1	Pearl Howe	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/tarn/general-1/Summer1	Pearl Howe	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/tarn/general-1/Autumn1	Pearl Howe	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn/general-1/news1	Pearl Howe	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
-ask/tarn/general-2/work1	Noel Long	[conversational, vesk]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/tarn/general-2/work1	Noel Long	[conversational, vesk]	84	Yes. A basket of moss pays for a salve. Leave the roots. We trade again next spring.
 ask/tarn/general-2/human1	Noel Long	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn/general-2/human3	Noel Long	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn/general-2/dwarf1	Noel Long	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn/general-2/dwarf3	Noel Long	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn/general-2/elf1	Noel Long	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn/general-2/elf3	Noel Long	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn/general-2/orc1	Noel Long	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn/general-2/orc3	Noel Long	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn/general-2/orc1	Noel Long	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn/general-2/orc3	Noel Long	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn/general-2/wet1	Noel Long	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn/general-2/morning1	Noel Long	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn/general-2/morning1	Noel Long	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn/general-2/late1	Noel Long	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn/general-2/Winter1	Noel Long	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn/general-2/Spring1	Noel Long	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/tarn/general-2/Summer1	Noel Long	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/tarn/general-2/Autumn1	Noel Long	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn/general-2/news1	Noel Long	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
-ask/tarn/market-5/work1	Sses Pike	[conversational, vesk]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/tarn/market-5/work3	Sses Pike	[conversational, vesk]	25	A smaller hook, I expect.
+ask/tarn/market-5/work1	Sses Pike	[conversational, vesk]	83	The little one. It swims in first. The others follow. A good guide deserves a wage.
+ask/tarn/market-5/work3	Sses Pike	[conversational, vesk]	29	Safe passage. I slip it back.
 ask/tarn/market-5/human1	Sses Pike	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn/market-5/human3	Sses Pike	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn/market-5/dwarf1	Sses Pike	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn/market-5/dwarf3	Sses Pike	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn/market-5/elf1	Sses Pike	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn/market-5/elf3	Sses Pike	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn/market-5/orc1	Sses Pike	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn/market-5/orc3	Sses Pike	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn/market-5/orc1	Sses Pike	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn/market-5/orc3	Sses Pike	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn/market-5/wet1	Sses Pike	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn/market-5/morning1	Sses Pike	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn/market-5/morning1	Sses Pike	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn/market-5/late1	Sses Pike	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn/market-5/Winter1	Sses Pike	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn/market-5/Spring1	Sses Pike	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/tarn/market-5/Summer1	Sses Pike	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/tarn/market-5/Autumn1	Sses Pike	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn/market-5/news1	Sses Pike	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
-ask/tarn/gun-0/work1	Robert Brown	[conversational, vesk]	69	With a long cord. I’ve got a short one for people who ask for credit.
+ask/tarn/gun-0/work1	Robert Brown	[conversational, vesk]	73	A cord from the far side of the bank. I wait till the last nest is empty.
 ask/tarn/gun-0/human1	Robert Brown	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn/gun-0/human3	Robert Brown	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn/gun-0/dwarf1	Robert Brown	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn/gun-0/dwarf3	Robert Brown	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn/gun-0/elf1	Robert Brown	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn/gun-0/elf3	Robert Brown	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn/gun-0/orc1	Robert Brown	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn/gun-0/orc3	Robert Brown	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn/gun-0/orc1	Robert Brown	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn/gun-0/orc3	Robert Brown	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn/gun-0/wet1	Robert Brown	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn/gun-0/morning1	Robert Brown	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn/gun-0/morning1	Robert Brown	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn/gun-0/late1	Robert Brown	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn/gun-0/Winter1	Robert Brown	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn/gun-0/Spring1	Robert Brown	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/tarn/gun-0/Summer1	Robert Brown	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/tarn/gun-0/Autumn1	Robert Brown	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/tarn/gun-0/news1	Robert Brown	[conversational, vesk]	67	One on the water yesterday. I called your name and it turned round.
-ask/tarn/cloth-3/work1	Emma Lamb	[conversational, vesk]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/tarn/cloth-3/work1	Emma Lamb	[conversational, vesk]	85	Sit. Let the cloth settle. The seam pulls here. I leave you space for a winter shirt.
 ask/tarn/cloth-3/human1	Emma Lamb	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/tarn/cloth-3/human3	Emma Lamb	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
 ask/tarn/cloth-3/dwarf1	Emma Lamb	[conversational, vesk]	74	We traded reed mats for little iron shoes. I had to ask what went in them.
 ask/tarn/cloth-3/dwarf3	Emma Lamb	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/tarn/cloth-3/elf1	Emma Lamb	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/tarn/cloth-3/elf3	Emma Lamb	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/tarn/cloth-3/orc1	Emma Lamb	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/tarn/cloth-3/orc3	Emma Lamb	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/tarn/cloth-3/orc1	Emma Lamb	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/tarn/cloth-3/orc3	Emma Lamb	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/tarn/cloth-3/wet1	Emma Lamb	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/tarn/cloth-3/morning1	Emma Lamb	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/tarn/cloth-3/morning1	Emma Lamb	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/tarn/cloth-3/late1	Emma Lamb	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/tarn/cloth-3/Winter1	Emma Lamb	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/tarn/cloth-3/Spring1	Emma Lamb	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
@@ -3388,8 +3380,7 @@ ask/drift-court/Summer1	Pike Summer	[conversational, human]	94	Hot enough to mel
 ask/drift-court/Autumn1	Pike Summer	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/drift-court/news1	Pike Summer	[conversational, human]	87	A little boy with a fiddle. I told him you’d been looking into it. He asked me to play.
 ask/drift-market/welcome	Lew Hart	[conversational, dwarf]	82	Everything here has been wet. If anybody tells you different, it’s been wet twice.
-ask/drift-market/work1	Lew Hart	[conversational, dwarf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/drift-market/work3	Lew Hart	[conversational, dwarf]	25	A smaller hook, I expect.
+ask/drift-market/work1	Lew Hart	[conversational, dwarf]	95	A barrel of boots. Every one a left. I spent a season looking for the other half of that wreck.
 ask/drift-market/human1	Lew Hart	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/drift-market/human3	Lew Hart	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/drift-market/dwarf1	Lew Hart	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -3426,8 +3417,8 @@ ask/drift-local/Spring1	Rue Moss	[conversational, orc]	89	Ice went out loud. My 
 ask/drift-local/Summer1	Rue Moss	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/drift-local/Autumn1	Rue Moss	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/drift-local/news1	Rue Moss	[conversational, orc]	87	A little boy with a fiddle. I told him you’d been looking into it. He asked me to play.
-ask/drift/chandler-5/work1	Mok Halyard	[conversational, orc]	82	If there’s sound cloth either side. Give me a palm and a needle and I’ll show you.
-ask/drift/chandler-5/work3	Mok Halyard	[conversational, orc]	84	Both sides. Put the seams a finger apart or you’ve made a lovely line to tear along.
+ask/drift/chandler-5/work1	Mok Halyard	[conversational, orc]	64	I can. Sit down, mok. Give me that thumb too. You’ve split both.
+ask/drift/chandler-5/work3	Mok Halyard	[conversational, orc]	34	Thumb. Then you can hold the sail.
 ask/drift/chandler-5/human1	Mok Halyard	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/drift/chandler-5/human3	Mok Halyard	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/drift/chandler-5/dwarf1	Mok Halyard	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -3444,8 +3435,8 @@ ask/drift/chandler-5/Spring1	Mok Halyard	[conversational, orc]	89	Ice went out l
 ask/drift/chandler-5/Summer1	Mok Halyard	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/drift/chandler-5/Autumn1	Mok Halyard	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/drift/chandler-5/news1	Mok Halyard	[conversational, orc]	87	A little boy with a fiddle. I told him you’d been looking into it. He asked me to play.
-ask/drift/charts-6/work1	Vera Sound	[conversational, dwarf]	77	Three good pilots gave me three different depths. I left room for the fourth.
-ask/drift/charts-6/work3	Vera Sound	[conversational, dwarf]	62	Write down the day as well. The water moves. So does the sand.
+ask/drift/charts-6/work1	Vera Sound	[conversational, dwarf]	67	Three pilots. Three depths. Same day, same rock, same blasted pole.
+ask/drift/charts-6/work3	Vera Sound	[conversational, dwarf]	47	Measure the pole first. I’ve had time to think.
 ask/drift/charts-6/human1	Vera Sound	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/drift/charts-6/human3	Vera Sound	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/drift/charts-6/dwarf1	Vera Sound	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -3479,7 +3470,7 @@ ask/drift/gun-0/Spring1	Kate Field	[conversational, human]	86	Half the landing c
 ask/drift/gun-0/Summer1	Kate Field	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/drift/gun-0/Autumn1	Kate Field	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/drift/gun-0/news1	Kate Field	[conversational, human]	87	A little boy with a fiddle. I told him you’d been looking into it. He asked me to play.
-ask/drift/general-1/work1	Alfred Day	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/drift/general-1/work1	Alfred Day	[conversational, elf]	119	A woman brought in a jar of plum stones. I had sold her the sapling seventeen years earlier. I gave her back her penny.
 ask/drift/general-1/human1	Alfred Day	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/drift/general-1/human3	Alfred Day	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/drift/general-1/dwarf1	Alfred Day	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3496,7 +3487,7 @@ ask/drift/general-1/Spring1	Alfred Day	[conversational, elf]	77	The sap is up. I
 ask/drift/general-1/Summer1	Alfred Day	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/drift/general-1/Autumn1	Alfred Day	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/drift/general-1/news1	Alfred Day	[conversational, elf]	87	A little boy with a fiddle. I told him you’d been looking into it. He asked me to play.
-ask/drift/general-2/work1	Jane Hartley	[conversational, elf]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/drift/general-2/work1	Jane Hartley	[conversational, elf]	95	One family pays in lavender. I know the bend of their path from the burrs that come in with it.
 ask/drift/general-2/human1	Jane Hartley	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/drift/general-2/human3	Jane Hartley	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/drift/general-2/dwarf1	Jane Hartley	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3513,7 +3504,7 @@ ask/drift/general-2/Spring1	Jane Hartley	[conversational, elf]	77	The sap is up.
 ask/drift/general-2/Summer1	Jane Hartley	[conversational, elf]	91	A swallow took the hair from my brush for her nest. There’s a white stripe in it this year.
 ask/drift/general-2/Autumn1	Jane Hartley	[conversational, elf]	82	I save the last leaf for my brother. He presses them flat. A whole wood in a book.
 ask/drift/general-2/news1	Jane Hartley	[conversational, elf]	87	A little boy with a fiddle. I told him you’d been looking into it. He asked me to play.
-ask/drift/cloth-3/work1	Leo Bird	[conversational, elf]	78	I leave a thumb of cloth inside every seam. People come home a different size.
+ask/drift/cloth-3/work1	Leo Bird	[conversational, elf]	71	Easily. See that pale line inside? That was the size you said you were.
 ask/drift/cloth-3/human1	Leo Bird	[conversational, elf]	52	Why do you cut your names into the bark so low down?
 ask/drift/cloth-3/human3	Leo Bird	[conversational, elf]	76	Mine did. We spent the better part of a summer looking for a boy called Tom.
 ask/drift/cloth-3/dwarf1	Leo Bird	[conversational, elf]	72	A mason of your people once offered to put a stone under a leaning tree.
@@ -3549,8 +3540,7 @@ ask/ash-court/Summer1	Edra Flint	[conversational, human]	94	Hot enough to melt t
 ask/ash-court/Autumn1	Edra Flint	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/ash-court/news1	Edra Flint	[conversational, human]	68	I kept one from that batch you tested. It holds my coat well enough.
 ask/ash-market/welcome	Old Kitto	[conversational, dwarf]	97	Count them if you like. A hundred to the bag. If there’s ninety-nine, one of them’s stood on end.
-ask/ash-market/work1	Old Kitto	[conversational, dwarf]	67	That little one. The rest followed it in. I ought to pay it a wage.
-ask/ash-market/work3	Old Kitto	[conversational, dwarf]	25	A smaller hook, I expect.
+ask/ash-market/work1	Old Kitto	[conversational, dwarf]	47	My hand or yours? That’s why I brought a scale.
 ask/ash-market/human1	Old Kitto	[conversational, dwarf]	85	You put a mark on wood to say how tall a child is. We cut one in a doorpost of stone.
 ask/ash-market/human3	Old Kitto	[conversational, dwarf]	62	Too long. My little sister shows people the day she passed me.
 ask/ash-market/dwarf1	Old Kitto	[conversational, dwarf]	56	Hold still. I know that ring in your heel. Who shod you?
@@ -3587,7 +3577,7 @@ ask/ash-local/Spring1	Ren Ash	[conversational, human]	86	Half the landing came l
 ask/ash-local/Summer1	Ren Ash	[conversational, human]	94	Hot enough to melt the wax on a letter. My youngest knows what she’s getting for her birthday.
 ask/ash-local/Autumn1	Ren Ash	[conversational, human]	61	Geese all night. By morning even the baby was answering them.
 ask/ash-local/news1	Ren Ash	[conversational, human]	68	I kept one from that batch you tested. It holds my coat well enough.
-ask/ash/general-1/work1	Vera King	[conversational, orc]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/ash/general-1/work1	Vera King	[conversational, orc]	82	My fool of a brother pays in eggs. Brings them in his cap. I pack his lunch in it.
 ask/ash/general-1/human1	Vera King	[conversational, orc]	48	Is it true you keep a fork just for eating cake?
 ask/ash/general-1/human3	Vera King	[conversational, orc]	57	Good. I’ve been using the same one to hold the door shut.
 ask/ash/general-1/dwarf1	Vera King	[conversational, orc]	52	A dwarf made me an axe so true I could split a hair.
@@ -3604,7 +3594,7 @@ ask/ash/general-1/Spring1	Vera King	[conversational, orc]	89	Ice went out loud. 
 ask/ash/general-1/Summer1	Vera King	[conversational, orc]	61	Hot boards. Bare feet. Fastest I’ve ever seen the watch move.
 ask/ash/general-1/Autumn1	Vera King	[conversational, orc]	93	Last smoke of the year. Tie your meat up high. The dogs have learned to stand on one another.
 ask/ash/general-1/news1	Vera King	[conversational, orc]	68	I kept one from that batch you tested. It holds my coat well enough.
-ask/ash/general-2/work1	George Banks	[conversational, human]	64	Somebody brought me a dozen eggs in a hat. I bought the hat too.
+ask/ash/general-2/work1	George Banks	[conversational, human]	75	A boatman brings me honey for his throat syrup. He stays to lick the spoon.
 ask/ash/general-2/human1	George Banks	[conversational, human]	60	Do you remember the year we used a wedding sheet for a sail?
 ask/ash/general-2/human3	George Banks	[conversational, human]	85	Just. They were still picking the knots out of it when the bride came down the steps.
 ask/ash/general-2/dwarf1	George Banks	[conversational, human]	67	A dwarf once told me he could hear a lie in a hammer blow. Can you?
@@ -3910,13 +3900,13 @@ ask/orc-4/news1	Lew Hart	[conversational, orc]	91	You finished that business ash
 ask/orc-5/watch1	Dura Mudlark	[conversational, orc]	29	I wrestle the next one awake.
 ask/orc-5/watch3	Dura Mudlark	[conversational, orc]	15	I let them win.
 ask/orc-5/news1	Dura Mudlark	[conversational, orc]	91	You finished that business ashore and came back in one piece. I won a little money on that.
-ask/vesk-0/watch1	Rissek	[conversational, vesk]	81	See the little wrinkles crossing the big ones? Count three and put the pole down.
+ask/vesk-0/watch1	Rissek	[conversational, vesk]	62	Small ripples cross the swell. Count three. Set the pole down.
 ask/vesk-0/watch3	Rissek	[conversational, vesk]	53	Then I was wrong and we’re both dry. A happy mistake.
 ask/vesk-0/news1	Rissek	[conversational, vesk]	92	Your name reached the reeds before your boat did. Voices travel a long way over still water.
-ask/vesk-1/watch1	Skeesh	[conversational, vesk]	81	See the little wrinkles crossing the big ones? Count three and put the pole down.
+ask/vesk-1/watch1	Skeesh	[conversational, vesk]	62	Small ripples cross the swell. Count three. Set the pole down.
 ask/vesk-1/watch3	Skeesh	[conversational, vesk]	53	Then I was wrong and we’re both dry. A happy mistake.
 ask/vesk-1/news1	Skeesh	[conversational, vesk]	92	Your name reached the reeds before your boat did. Voices travel a long way over still water.
-ask/vesk-2/watch1	Sim Senn	[conversational, vesk]	81	See the little wrinkles crossing the big ones? Count three and put the pole down.
+ask/vesk-2/watch1	Sim Senn	[conversational, vesk]	62	Small ripples cross the swell. Count three. Set the pole down.
 ask/vesk-2/watch3	Sim Senn	[conversational, vesk]	53	Then I was wrong and we’re both dry. A happy mistake.
 ask/vesk-2/human1	Sim Senn	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/vesk-2/human3	Sim Senn	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
@@ -3924,17 +3914,17 @@ ask/vesk-2/dwarf1	Sim Senn	[conversational, vesk]	74	We traded reed mats for lit
 ask/vesk-2/dwarf3	Sim Senn	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/vesk-2/elf1	Sim Senn	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/vesk-2/elf3	Sim Senn	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/vesk-2/orc1	Sim Senn	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/vesk-2/orc3	Sim Senn	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/vesk-2/orc1	Sim Senn	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/vesk-2/orc3	Sim Senn	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/vesk-2/wet1	Sim Senn	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/vesk-2/morning1	Sim Senn	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/vesk-2/morning1	Sim Senn	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/vesk-2/late1	Sim Senn	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/vesk-2/Winter1	Sim Senn	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/vesk-2/Spring1	Sim Senn	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/vesk-2/Summer1	Sim Senn	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/vesk-2/Autumn1	Sim Senn	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/vesk-2/news1	Sim Senn	[conversational, vesk]	92	Your name reached the reeds before your boat did. Voices travel a long way over still water.
-ask/vesk-3/watch1	Per	[conversational, vesk]	81	See the little wrinkles crossing the big ones? Count three and put the pole down.
+ask/vesk-3/watch1	Per	[conversational, vesk]	62	Small ripples cross the swell. Count three. Set the pole down.
 ask/vesk-3/watch3	Per	[conversational, vesk]	53	Then I was wrong and we’re both dry. A happy mistake.
 ask/vesk-3/human1	Per	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/vesk-3/human3	Per	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
@@ -3942,17 +3932,17 @@ ask/vesk-3/dwarf1	Per	[conversational, vesk]	74	We traded reed mats for little i
 ask/vesk-3/dwarf3	Per	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/vesk-3/elf1	Per	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/vesk-3/elf3	Per	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/vesk-3/orc1	Per	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/vesk-3/orc3	Per	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/vesk-3/orc1	Per	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/vesk-3/orc3	Per	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/vesk-3/wet1	Per	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/vesk-3/morning1	Per	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/vesk-3/morning1	Per	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/vesk-3/late1	Per	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/vesk-3/Winter1	Per	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/vesk-3/Spring1	Per	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/vesk-3/Summer1	Per	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/vesk-3/Autumn1	Per	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/vesk-3/news1	Per	[conversational, vesk]	92	Your name reached the reeds before your boat did. Voices travel a long way over still water.
-ask/vesk-4/watch1	clerk	[conversational, vesk]	81	See the little wrinkles crossing the big ones? Count three and put the pole down.
+ask/vesk-4/watch1	clerk	[conversational, vesk]	62	Small ripples cross the swell. Count three. Set the pole down.
 ask/vesk-4/watch3	clerk	[conversational, vesk]	53	Then I was wrong and we’re both dry. A happy mistake.
 ask/vesk-4/human1	clerk	[conversational, vesk]	70	I can tell a human boat in the dark. There’s always a kettle rattling.
 ask/vesk-4/human3	clerk	[conversational, vesk]	45	We keep it full. You may come aboard thirsty.
@@ -3960,23 +3950,23 @@ ask/vesk-4/dwarf1	clerk	[conversational, vesk]	74	We traded reed mats for little
 ask/vesk-4/dwarf3	clerk	[conversational, vesk]	70	Now we hear the bottom change from mud to stone before the boat turns.
 ask/vesk-4/elf1	clerk	[conversational, vesk]	58	Is it true an elf can name a wood from the sound it makes?
 ask/vesk-4/elf3	clerk	[conversational, vesk]	52	Then tell me what my neighbour is building at night.
-ask/vesk-4/orc1	clerk	[conversational, vesk]	58	The first orc I met carried a whole boat across the marsh.
-ask/vesk-4/orc3	clerk	[conversational, vesk]	64	Much better. Three nests underneath it. I helped carry the oars.
+ask/vesk-4/orc1	clerk	[conversational, vesk]	53	An orc carries a boat across the marsh. Why carry it?
+ask/vesk-4/orc3	clerk	[conversational, vesk]	48	Yes. Three nests underneath it. I take the oars.
 ask/vesk-4/wet1	clerk	[conversational, vesk]	99	Rain flattens a path in the reeds. Wait till it stops. The first stalks to rise mark shallow water.
-ask/vesk-4/morning1	clerk	[conversational, vesk]	75	A frog climbed into my boot at dawn. We’re waiting for each other to leave.
+ask/vesk-4/morning1	clerk	[conversational, vesk]	56	A frog sits in my boot. We wait for each other to leave.
 ask/vesk-4/late1	clerk	[conversational, vesk]	78	Two calls left in the marsh. One is a bittern. The other is my son practising.
 ask/vesk-4/Winter1	clerk	[conversational, vesk]	92	Leave one reed standing through the ice. Come back in the dark and it will whistle you home.
 ask/vesk-4/Spring1	clerk	[conversational, vesk]	91	The nests are low. Keep your wake down. An egg floats just long enough to break your heart.
 ask/vesk-4/Summer1	clerk	[conversational, vesk]	91	Mosquitoes hear you breathe. Hum a little lower than they do. There. Both of us look fools.
 ask/vesk-4/Autumn1	clerk	[conversational, vesk]	102	We cut the long reeds now. My mother can weave a sleeping mat in the time it takes me to tie a bundle.
 ask/vesk-4/news1	clerk	[conversational, vesk]	92	Your name reached the reeds before your boat did. Voices travel a long way over still water.
-ask/vesk-5/watch1	Lissk	[conversational, vesk]	81	See the little wrinkles crossing the big ones? Count three and put the pole down.
+ask/vesk-5/watch1	Lissk	[conversational, vesk]	62	Small ripples cross the swell. Count three. Set the pole down.
 ask/vesk-5/watch3	Lissk	[conversational, vesk]	53	Then I was wrong and we’re both dry. A happy mistake.
 ask/vesk-5/news1	Lissk	[conversational, vesk]	92	Your name reached the reeds before your boat did. Voices travel a long way over still water.
-ask/gral-0/watch1	Uruul	[conversational, gral]	75	In daylight, to the end of the anchor rope. In darkness I go down and feel.
+ask/gral-0/watch1	Uruul	[conversational, gral]	91	I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.
 ask/gral-0/watch3	Uruul	[conversational, gral]	61	There’s an old pike down there. We take turns being startled.
 ask/gral-0/news1	Uruul	[conversational, gral]	117	I heard them telling your story through the bottom of a boat. I stayed till they got to the part where you came back.
-ask/gral-1/watch1	captain-3	[conversational, gral]	75	In daylight, to the end of the anchor rope. In darkness I go down and feel.
+ask/gral-1/watch1	captain-3	[conversational, gral]	91	I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.
 ask/gral-1/watch3	captain-3	[conversational, gral]	61	There’s an old pike down there. We take turns being startled.
 ask/gral-1/human1	captain-3	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/gral-1/human3	captain-3	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
@@ -3994,7 +3984,7 @@ ask/gral-1/Spring1	captain-3	[conversational, gral]	85	Hear the plates grind? On
 ask/gral-1/Summer1	captain-3	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/gral-1/Autumn1	captain-3	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/gral-1/news1	captain-3	[conversational, gral]	117	I heard them telling your story through the bottom of a boat. I stayed till they got to the part where you came back.
-ask/gral-2/watch1	Old teller	[conversational, gral]	75	In daylight, to the end of the anchor rope. In darkness I go down and feel.
+ask/gral-2/watch1	Old teller	[conversational, gral]	91	I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.
 ask/gral-2/watch3	Old teller	[conversational, gral]	61	There’s an old pike down there. We take turns being startled.
 ask/gral-2/human1	Old teller	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/gral-2/human3	Old teller	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
@@ -4012,7 +4002,7 @@ ask/gral-2/Spring1	Old teller	[conversational, gral]	85	Hear the plates grind? O
 ask/gral-2/Summer1	Old teller	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/gral-2/Autumn1	Old teller	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/gral-2/news1	Old teller	[conversational, gral]	117	I heard them telling your story through the bottom of a boat. I stayed till they got to the part where you came back.
-ask/gral-3/watch1	watch-north	[conversational, gral]	75	In daylight, to the end of the anchor rope. In darkness I go down and feel.
+ask/gral-3/watch1	watch-north	[conversational, gral]	91	I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.
 ask/gral-3/watch3	watch-north	[conversational, gral]	61	There’s an old pike down there. We take turns being startled.
 ask/gral-3/human1	watch-north	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/gral-3/human3	watch-north	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
@@ -4030,7 +4020,7 @@ ask/gral-3/Spring1	watch-north	[conversational, gral]	85	Hear the plates grind? 
 ask/gral-3/Summer1	watch-north	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/gral-3/Autumn1	watch-north	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/gral-3/news1	watch-north	[conversational, gral]	117	I heard them telling your story through the bottom of a boat. I stayed till they got to the part where you came back.
-ask/gral-4/watch1	bandit-1	[conversational, gral]	75	In daylight, to the end of the anchor rope. In darkness I go down and feel.
+ask/gral-4/watch1	bandit-1	[conversational, gral]	91	I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.
 ask/gral-4/watch3	bandit-1	[conversational, gral]	61	There’s an old pike down there. We take turns being startled.
 ask/gral-4/human1	bandit-1	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/gral-4/human3	bandit-1	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
@@ -4048,7 +4038,7 @@ ask/gral-4/Spring1	bandit-1	[conversational, gral]	85	Hear the plates grind? Onc
 ask/gral-4/Summer1	bandit-1	[conversational, gral]	71	Too warm on the surface. Dive till your teeth ache. Stay there a while.
 ask/gral-4/Autumn1	bandit-1	[conversational, gral]	93	The cold water rolls under. All the old smells come up. I can smell a boat I lost as a child.
 ask/gral-4/news1	bandit-1	[conversational, gral]	117	I heard them telling your story through the bottom of a boat. I stayed till they got to the part where you came back.
-ask/gral-5/watch1	Rufus Clay	[conversational, gral]	75	In daylight, to the end of the anchor rope. In darkness I go down and feel.
+ask/gral-5/watch1	Rufus Clay	[conversational, gral]	91	I lay my jaw on the rope. A dragging anchor makes a low, hungry sound. I go down to listen.
 ask/gral-5/watch3	Rufus Clay	[conversational, gral]	61	There’s an old pike down there. We take turns being startled.
 ask/gral-5/human1	Rufus Clay	[conversational, gral]	66	Your people nail a coin under the mast. I’ve found a few of those.
 ask/gral-5/human3	Rufus Clay	[conversational, gral]	63	I put them back. If the ship ever rises, it will need its luck.
@@ -4070,13 +4060,13 @@ ask/krell-0/watch1	topman	[conversational, krell]	53	You can see the rain coming
 ask/krell-0/watch3	topman	[conversational, krell]	17	I did. You waved.
 ask/krell-0/human1	topman	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/krell-0/human3	topman	[conversational, krell]	33	A perch. I could tell you myself.
-ask/krell-0/dwarf1	topman	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/krell-0/dwarf1	topman	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/krell-0/dwarf3	topman	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/krell-0/elf1	topman	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/krell-0/elf3	topman	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/krell-0/orc1	topman	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/krell-0/orc3	topman	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/krell-0/wet1	topman	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/krell-0/wet1	topman	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/krell-0/morning1	topman	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/krell-0/late1	topman	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/krell-0/Winter1	topman	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -4088,13 +4078,13 @@ ask/krell-1/watch1	Rue Moss	[conversational, krell]	53	You can see the rain comi
 ask/krell-1/watch3	Rue Moss	[conversational, krell]	17	I did. You waved.
 ask/krell-1/human1	Rue Moss	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/krell-1/human3	Rue Moss	[conversational, krell]	33	A perch. I could tell you myself.
-ask/krell-1/dwarf1	Rue Moss	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/krell-1/dwarf1	Rue Moss	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/krell-1/dwarf3	Rue Moss	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/krell-1/elf1	Rue Moss	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/krell-1/elf3	Rue Moss	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/krell-1/orc1	Rue Moss	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/krell-1/orc3	Rue Moss	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/krell-1/wet1	Rue Moss	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/krell-1/wet1	Rue Moss	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/krell-1/morning1	Rue Moss	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/krell-1/late1	Rue Moss	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/krell-1/Winter1	Rue Moss	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -4106,13 +4096,13 @@ ask/krell-2/watch1	Ames Drake	[conversational, krell]	53	You can see the rain co
 ask/krell-2/watch3	Ames Drake	[conversational, krell]	17	I did. You waved.
 ask/krell-2/human1	Ames Drake	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/krell-2/human3	Ames Drake	[conversational, krell]	33	A perch. I could tell you myself.
-ask/krell-2/dwarf1	Ames Drake	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/krell-2/dwarf1	Ames Drake	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/krell-2/dwarf3	Ames Drake	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/krell-2/elf1	Ames Drake	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/krell-2/elf3	Ames Drake	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/krell-2/orc1	Ames Drake	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/krell-2/orc3	Ames Drake	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/krell-2/wet1	Ames Drake	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/krell-2/wet1	Ames Drake	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/krell-2/morning1	Ames Drake	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/krell-2/late1	Ames Drake	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/krell-2/Winter1	Ames Drake	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -4124,13 +4114,13 @@ ask/krell-3/watch1	folk-1	[conversational, krell]	53	You can see the rain coming
 ask/krell-3/watch3	folk-1	[conversational, krell]	17	I did. You waved.
 ask/krell-3/human1	folk-1	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/krell-3/human3	folk-1	[conversational, krell]	33	A perch. I could tell you myself.
-ask/krell-3/dwarf1	folk-1	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/krell-3/dwarf1	folk-1	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/krell-3/dwarf3	folk-1	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/krell-3/elf1	folk-1	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/krell-3/elf3	folk-1	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/krell-3/orc1	folk-1	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/krell-3/orc3	folk-1	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/krell-3/wet1	folk-1	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/krell-3/wet1	folk-1	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/krell-3/morning1	folk-1	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/krell-3/late1	folk-1	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/krell-3/Winter1	folk-1	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -4142,13 +4132,13 @@ ask/krell-4/watch1	watch-pine	[conversational, krell]	53	You can see the rain co
 ask/krell-4/watch3	watch-pine	[conversational, krell]	17	I did. You waved.
 ask/krell-4/human1	watch-pine	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/krell-4/human3	watch-pine	[conversational, krell]	33	A perch. I could tell you myself.
-ask/krell-4/dwarf1	watch-pine	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/krell-4/dwarf1	watch-pine	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/krell-4/dwarf3	watch-pine	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/krell-4/elf1	watch-pine	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/krell-4/elf3	watch-pine	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/krell-4/orc1	watch-pine	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/krell-4/orc3	watch-pine	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/krell-4/wet1	watch-pine	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/krell-4/wet1	watch-pine	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/krell-4/morning1	watch-pine	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/krell-4/late1	watch-pine	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/krell-4/Winter1	watch-pine	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
@@ -4160,13 +4150,13 @@ ask/krell-5/watch1	Lord Alder	[conversational, krell]	53	You can see the rain co
 ask/krell-5/watch3	Lord Alder	[conversational, krell]	17	I did. You waved.
 ask/krell-5/human1	Lord Alder	[conversational, krell]	64	Why do your people put a little cock on a roof to tell the wind?
 ask/krell-5/human3	Lord Alder	[conversational, krell]	33	A perch. I could tell you myself.
-ask/krell-5/dwarf1	Lord Alder	[conversational, krell]	64	I watched a dwarf cross a rope bridge without looking down once.
+ask/krell-5/dwarf1	Lord Alder	[conversational, krell]	80	I counted a dwarf’s steps from above. Eighty, eighty-one. Didn’t look down once.
 ask/krell-5/dwarf3	Lord Alder	[conversational, krell]	46	I tried it. Missed the best view of the falls.
 ask/krell-5/elf1	Lord Alder	[conversational, krell]	83	An elf let me sleep in the crown of a pine. In the morning I found a cup beside me.
 ask/krell-5/elf3	Lord Alder	[conversational, krell]	44	A cloud. By the time I woke up it was water.
 ask/krell-5/orc1	Lord Alder	[conversational, krell]	48	Do all your people sing that loud when they row?
 ask/krell-5/orc3	Lord Alder	[conversational, krell]	59	I followed a boat like that for two days. I wish I’d known.
-ask/krell-5/wet1	Lord Alder	[conversational, krell]	73	One wet feather weighs nothing. A thousand of them and I take the stairs.
+ask/krell-5/wet1	Lord Alder	[conversational, krell]	70	One wet feather? Nothing. Ten? Nothing. A thousand? I take the stairs.
 ask/krell-5/morning1	Lord Alder	[conversational, krell]	82	The east wall catches sun first. Stand in the lift. Even your coat wants to go up.
 ask/krell-5/late1	Lord Alder	[conversational, krell]	87	Last light lasts longer high up. I used to climb for another five minutes with my book.
 ask/krell-5/Winter1	Lord Alder	[conversational, krell]	75	Frost on the edge of a feather cuts like glass. Shake once before you fold.
