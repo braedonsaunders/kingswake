@@ -143,32 +143,47 @@ const westArmFerry={
 // going. Everybody else was taken east through the cut.
 const shantyBay={
  id:'shanty-bay',size:'village',kind:'Burned village',on:'shore',
- name:'Shanty Bay',x:-36051,z:4742,yaw:.392,r:62,view:640,ruin:true,
+ name:'Shanty Bay',x:-36051,z:4742,yaw:.392,r:62,view:640,ruin:true,fixed:true,
+ household:{size:'curio',why:'Only Annis and Pip are left.'},
+ sight:[[-6,34,19],[-15,32,17],[3,31,12],[-30,8,11],[20,19,12]],
+ bare:[[-8,28,10]],
  text:'Eleven houses, one well and a landing stage. Two nights ago somebody lived in all of them.',
  buildings:[
   {id:'home',type:'house',x:-4,z:-10,a:0,name:'Your house',seed:11,open:true,ruin:.25},
   {id:'annis',type:'cabin',x:22,z:-9,a:-.3,name:'Annis Holt’s cabin',seed:12,open:true,ruin:.15},
-  {id:'longhouse',type:'inn',x:-25,z:-13,a:.35,name:'The moot hall',seed:13,ruin:.85},
-  {id:'marlow',type:'house',x:12,z:-26,a:.1,name:'The Marlows’ house',seed:14,ruin:.7},
-  {id:'smithy',type:'smithy',x:40,z:-17,a:-.5,name:'The forge',seed:15,ruin:.6},
+  {id:'longhouse',type:'inn',x:-14,z:7,y:-1.87,a:.23,w:13,d:9,h:4.5,ridge:4,name:'The moot hall',seed:13,ruin:.57},
+  {id:'marlow',type:'house',x:12,z:-24,a:.1,name:'The Marlows’ house',seed:14,ruin:.7},
+  {id:'smithy',type:'smithy',x:27,z:10,a:-.5,name:'The forge',seed:15,ruin:.95},
   {id:'netshed',type:'netshed',x:18,z:24,a:.1,name:'The net shed',seed:16,open:true,ruin:.2},
-  {id:'boathouse',type:'boathouse',x:-22,z:30,a:0,name:'The boathouse',seed:17,ruin:.9},
+  {id:'boathouse',type:'boathouse',x:-29,z:29,a:0,name:'The boathouse',seed:17,ruin:.9},
   {id:'smokehouse',type:'netshed',x:36,z:6,a:-.8,name:'The smokehouse',seed:18,open:true,ruin:.1},
-  {id:'barn',type:'barn',x:-46,z:-6,a:.9,name:'The winter barn',seed:19,ruin:1}
+  {id:'barn',type:'barn',x:-40,z:-7,a:.9,name:'The winter barn',seed:19,ruin:1},
+  {id:'rush',type:'cabin',x:4,z:12,door:1.68,a:-.44,seed:20,ruin:.13},
+  {id:'gull',type:'house',x:-26,z:16,a:.53,seed:21,ruin:.22},
+  {id:'alder',type:'cabin',x:15,z:9,a:-.8,seed:22,ruin:.48},
+  {id:'potter',type:'cabin',x:-28,z:3,a:.75,seed:23,ruin:.16},
+  {id:'twins',type:'house',x:-17,z:-11,a:.22,seed:24,ruin:.36},
+  {id:'north',type:'cabin',x:-9,z:-24,a:.45,seed:25,ruin:.74},
+  {id:'birch',type:'cabin',x:7,z:-11,a:-.18,seed:26,ruin:.11},
+  {id:'pine',type:'house',x:-34,z:10,a:.52,seed:27,ruin:.65}
  ],
  props:[
   {id:'landing',type:'jetty',x:3,z:31,to:[5,52]},
   {id:'fire',type:'fire',x:12,z:-3,a:0},
-  {id:'well',type:'well',x:-12,z:3,a:0},
+  {id:'well',type:'well',x:-6,z:1,a:0},
+  {id:'torn-net',type:'nets',x:-13,z:22,a:.78},
+  {id:'float',type:'fishrack',x:2,z:20,a:-.84},
+  {id:'shore-net',type:'nets',x:-10.1,z:24.6,a:.64},
+  {id:'shore-rack',type:'fishrack',x:-.6,z:22.5,a:-.75},
   {id:'nets',type:'nets',x:27,z:28,a:.2},
   {id:'rack',type:'fishrack',x:33,z:20,a:.4},
-  {id:'cart',type:'cart',x:-14,z:-4,a:2.1},
+  {id:'cart',type:'cart',x:-15,z:-3,a:2.1},
   {id:'woodpile',type:'woodpile',x:28,z:-12,a:-.3},
   {id:'garden',type:'garden',x:-2,z:-22,a:0},
   {id:'bench',type:'bench',x:15,z:-5,a:-2.2},
-  {id:'stones',type:'stones',x:-36,z:14,a:0}
+  {id:'stones',type:'stones',x:-42,z:14,a:0}
  ],
- paths:[[0,30,0,-5,1.5],[0,-4,22,-5,1.2],[0,-4,-25,-7,1.3],[18,20,2,26,1],[22,-5,36,3,1],[-25,-7,-42,-4,1.1]],
+ paths:[[-4,30,-3,-5,1.5],[0,-4,22,-5,1.2],[0,-4,-25,-7,1.3],[18,20,2,26,1],[22,-5,36,3,1],[-25,-7,-42,-4,1.1],[-5,19,-21,22,1],[-3,1,12,-3,1.1]],
  beasts:[{kind:'dog',x:14,z:-2,n:1},{kind:'hen',x:30,z:-4,n:3}],
  people:[
   {id:'annis',name:'Annis Holt',sex:'f',age:73,craft:'midwife and net-mender',
@@ -249,10 +264,10 @@ const shantyBay={
    reward:{food:4},after:'Kit tears the page out of the logbook and gives it to you. “So that there is one,” says Kit.',next:'still.boat'},
   {id:'still.boat',main:1,boat:1,giver:'west.market',title:'A Boat for a Button',kind:'wager',
    offer:'“Lot forty-one. One boat, and ten lengths of timber. Left on my beach by somebody who went out to look at a light. No bids. I have been standing here since breakfast.”',
-   ask:'I will give you a button for it.',
+   ask:'What will you take for her?',
    steps:[
     {do:'choose',who:'west.market',label:'Bid on Osric Grey’s boat',
-     text:'“Lot forty-one. One boat, and ten lengths of timber. Left on my beach by somebody who went out to look at a light. No bids. I have been standing here since breakfast.”',
+     text:'“Going once,” says Osric. He waits. “I can give you a minute to look in your other pocket.”',
      options:[
       {say:'I will give you a button for it.'},
       {say:'What is wrong with the boat?',then:[
@@ -271,6 +286,7 @@ const shantyBay={
 const bigCut={
  id:'big-cut',size:'camp',kind:'Raiders’ camp',on:'shore',
  name:'The Big Cut',x:-35262,z:4866,yaw:3.14159,r:40,view:620,
+ household:{size:'post',why:'The raiders left Dorn behind.'},
  text:'Until three nights ago this was the end of the lake.',
  buildings:[
   {id:'tent',type:'bigtent',x:-8,z:-4,a:.2,name:'The raiders’ tent',seed:31,open:true},

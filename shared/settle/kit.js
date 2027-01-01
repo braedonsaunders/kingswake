@@ -1,6 +1,7 @@
 // Turns a region settlement entry into a shared site plan: ground pads,
 // rooms, floors, walls, marks, finds, beasts and people through the day.
 // Both server and renderer read this same plan.
+import {frame} from './frame.js'
 import {room,block,from} from '../plan.js'
 import {lockedDoor} from '../swing.js'
 import {cargoNames} from '../goods.js'
@@ -71,7 +72,7 @@ export function buildingSpec(b){
   ridge:b.ridge??base.ridge,
   door:b.door||base.door,
   porch:b.porch??base.porch,
-  open:b.open??!!base.openDefault
+  open:b.ruin>0||(b.open??!!base.openDefault)
  }
 }
 
@@ -391,7 +392,7 @@ function onDeck(site,x,z,pad=.55,y=null){
  })
 }
 function tightenPlan(place){
- if(place.floating)return place
+ if(place.floating||place.fixed)return place
  const buildings=place.buildings||[]
  const landB=buildings.filter(b=>!buildingSpec(b).shore)
  if(landB.length<3)return place
@@ -561,7 +562,7 @@ function planYards(place,clear,dirt,solids){
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
-  if(b.yard===false||(b.custom&&b.yard!==true)||NO_FENCE.has(b.type)||sp.shore){
+  if(b.ruin||b.yard===false||(b.custom&&b.yard!==true)||NO_FENCE.has(b.type)||sp.shore){
    clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }
@@ -717,7 +718,7 @@ function scheduledTarget(p,hour){
 }
 
 // Everybody who lives there: those written into the place, and those the place calls for.
-export const folkOf=place=>place?.folk||place?.people||[]
+export const folkOf=place=>place?.villagers||place?.people||[]
 
 // Deterministic slot among everyone sharing the same station at this hour.
 function stationSlot(place,person,key,hour){
@@ -741,7 +742,7 @@ const SHOP_BUILDINGS=new Set(['store','inn','smithy','cookhouse'])
 export const opensAsShop=b=>{const sp=buildingSpec(b);return !!(sp.open&&!sp.tower&&SHOP_BUILDINGS.has(b.type))}
 export const trades=p=>!!(p.trade&&typeof p.trade==='object'&&Object.keys(p.trade.sells||{}).length)
 const keeps=(p,b)=>trades(p)&&p.home===b.id||b.type==='inn'&&p.home===b.id&&/\binn/i.test(p.craft||p.role||(typeof p.trade==='string'?p.trade:''))
-const roofed=b=>{const sp=buildingSpec(b);return sp.open&&!sp.tower&&!cramped(b,sp)}
+const roofed=b=>{const sp=buildingSpec(b);return !(b.ruin>=.4)&&sp.open&&!sp.tower&&!cramped(b,sp)}
 function allotted(site,b,hour,wet){
  const place=site.settle,people=folkOf(place)
  const turns=site._turns??=[...new Set(people.flatMap(p=>(p.day||[]).map(d=>d[0])))].sort((a,c)=>a-c)
@@ -770,7 +771,7 @@ function allotted(site,b,hour,wet){
 export function roofsOf(site){
  const out=[]
  for(const b of site.settle?.buildings||[]){
-  const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.pavilion)continue
+  const sp=buildingSpec(b);if(b.ruin>=.4||!sp.open||sp.tower||sp.pavilion)continue
   const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=!!sp.canvas||!sp.openFront&&gableFront(b,sp)
   out.push({x:b.x,z:b.z,a:(b.a||0)+(long?0:PI/2),w:long?w:d,d:long?d:w,y0:y-.3,y1:y+sp.h,gable:cloth?sp.ridge*.9:roofPitch(b,sp)*.97,pane:sp.openFront?.6:cloth?.5:.16,village:true})
  }
@@ -1672,7 +1673,8 @@ export function planPlace(rawPlace,{register=false}={}) {
  const place=tightenPlan(rawPlace)
  // Whatever somebody can go to needs a name.
  for(const [i,o] of (place.props||[]).entries())o.id??=o.type+'.'+i
- place.folk=[...place.people||[],...residents(place)]
+ place.folk??='human'
+ place.villagers=[...place.people||[],...residents(place)]
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
  clearDoorsteps(buildings,props)
  const isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
@@ -1723,9 +1725,14 @@ export function planPlace(rawPlace,{register=false}={}) {
    const R=room({x:b.x,z:b.z,a,w:sp.w,d:sp.d,y:by+.08,top:sp.h,t:.26,doors})
    floors.push({...R.floor,_y0:.08,_b:b})
    if(!place.floating)shape.push({...R.cut,_dy:.08-.45,_b:b})
-   for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
-   rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
-   if(b.type==='store'){
+   if(b.ruin){
+    for(const q of frame(b,sp,buildSeed(b))){
+     if(q.h<.32)continue
+     solids.push({...block(o,q.x,q.z,q.w,q.d,q.h),a:a+q.a,_y0:.08,_h:q.h,_b:b})
+    }
+   }else for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
+   if(!(b.ruin>=.4))rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
+   if(b.type==='store'&&!b.ruin){
     solids.push({...block(o,0,sp.d/2-.1,sp.door+.1,.24,sp.h),_y0:0,_h:sp.h,_b:b,lock:b.id})
     const step=from(o,0,sp.d/2+.8)
     marks.push({id:'door.'+b.id,x:step.x,z:step.z,y:by+.08,_y0:.08,_b:b,reach:1.7,label:'Closed until 7 am  ·  Break the door open',force:b.id,when:book=>lockedDoor(book,place.id,b.id)})
@@ -1781,7 +1788,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
  if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
- if(place.size==='village'||place.folk.length>=5){
+ if(!place.ruin&&(place.size==='village'||place.villagers.length>=5)){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
  }
  // Finds: once per traveller.

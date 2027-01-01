@@ -1,6 +1,7 @@
 // Handcrafted builders for all 39 settlement prop types.
 // Reuses backwoods.js, farmYard.js, animated washing/flag/green materials,
 // and single-draw library meshes via Mason.put so draw counts stay low.
+import {net} from '../peoples/gralWreck.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {
  log,boulder,dock,rowboat as makeRowboat,canoe as barkCanoe,paddle,
@@ -112,14 +113,17 @@ export function drawProp(kit,pr,boats){
    }
    log(m,[-W/2-.25,H,0],[W/2+.25,H,0],.05,{tint:grey[0],sides:6})
    if(pr.type==='nets'){
-    m.face('lime',0x9a8b72,[-W*.45,.32,.18],[W*.45,.38,.16],[W*.45,H,0],[-W*.45,H,0],.9)
-    m.face('lime',0x8d7f67,[W*.45,.38,-.16],[-W*.45,.32,-.18],[-W*.45,H,0],[W*.45,H,0],.82)
+    for(const f of [0,PI])net(m.at(0,H,0,f),W,1.36,.19)
     m.put('netheap',-W*.45,0,.5,.4,.9)
    }else{
     for(let i=-3;i<=3;i++){
      const fx=i*.32
      m.cord([[fx,H,0],[fx,H-.22,0]],.008,0x7a684e,4)
-     m.put(i%2?'trout':'herring',fx,H-.42,0,0,.95,null,PI/2)
+     const h=H-.2,k=1+.15*cos(i*3)
+     m.facets('plain',i%2?0xa89874:0x91877c,fx,h-.55*k,0,.039,.21*k,.088,6)
+     m.facets('plain',0xb5a587,fx,h-.34*k,0,.088,.23*k,.026,6)
+     m.facets('plain',0x7d6e56,fx,h-.11*k,0,.024,.11*k,.066,5)
+     m.box('plain',iron,fx,h-.46*k,.059,.025,.023,.013)
     }
     m.put('fishbasket',W*.45,0,.45,.3,1)
    }

@@ -1,4 +1,5 @@
 import {sides,oak,soot,iron} from '../portsMason.js'
+import {cover} from './roofCells.js'
 import {streetRandom} from '../../shared/streets.js'
 
 const {PI,sin,cos,min,floor,ceil,round}=Math
@@ -41,11 +42,15 @@ export function logs(b,w,h,seed,gap,roundwood,side,lintel=2.63){
 
 // A roof is carried just above the wall plate. The ridge dips in the
 // middle, but the two ends stand proud to shed rain clear of the gable.
-export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,plaster=false,smoke=false,stack=false,open=false}={}){
+export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,plaster=false,smoke=false,stack=false,open=false,cells=null}={}){
  const rng=streetRandom(seed),x=w/2+.59,z=d/2+.67,drop=thatch?.39:.19
  const sag=open?0:min(.32,d*.031),off=(rng()-.5)*.21
  const top=(u,t)=>rise*t-sag*(1-u*u)*(.35+.65*t)+off*u
  const point=(f,u,t,v=0)=>[f*x*(1-t)+lean*t,top(u,t)+v,u*z]
+ if(cells){
+  cover(b,cells,point)
+  if(cells.ruin>=.36)return
+ }
  const vent=stack&&thatch&&seed%3!==0,cx=lean+(seed%2?1:-1)*x*.29,cz=d*(rng()-.5)*.63
  if(!stage&&stack)b.flue=[cx,cz]
  for(const f of sides){
@@ -54,6 +59,12 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
    const u=f*d/(2*z),mat=plaster?'lime':'oak'
    m.face(mat,wall,[-x,top(u,0),0],[x,top(u,0),0],[lean*f,top(u,1),0],null,.7)
    m.panel(mat,wall,0,-.21,.003,w,.21+top(u,0))
+   if(cells){
+    const g=[lean*f,r-.14,.08]
+    m.beam('oak',heart,[0,-.25,.08],g,.19)
+    for(const s of sides)m.beam('oak',heart,[s*w*.5,-.07,.08],g,.18)
+    continue
+   }
    for(let i=0;i<4;i++){
     const u=f*(1-i*.5),v=u-.5*f
     const a=point(f,u,0),c=point(f,v,0),e=point(f,v,1),g=point(f,u,1)

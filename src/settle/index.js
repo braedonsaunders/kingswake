@@ -3,6 +3,8 @@ import {customBuildings,customProps,registerBuilding,registerProp} from './regis
 import {distantWestArmFerry} from './westArmFerryArt.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
+import {croft} from './croft.js'
+import {dragMarks} from './remains.js'
 import {drawYard} from './yards.js'
 import {startYardFoliage,finishYardFoliage} from './yardFoliage.js'
 import {drawProp} from './props.js'
@@ -18,7 +20,8 @@ export function distantSettle(b,s){
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
-  distantBuilding(b,bldg,bldg._y??bldg.y??0,place)
+  if(bldg.ruin)croft(b,bldg,bldg._y??0,place)
+  else distantBuilding(b,bldg,bldg._y??bldg.y??0,place)
  }
 }
 
@@ -38,11 +41,13 @@ export function* stillThings(kit,boats=[]){
    if(r&&typeof r.next==='function')yield* r
    const sp=buildingSpec(bldg),m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
    if(sp.open&&!sp.tower)for(const q of placesIn(bldg,sp).seats)m.put('stool',q.x,sp.pavilion?.45:.08,q.z,q.a,1.1)
-  }else{
+  }else if(bldg.ruin)croft(kit.b,bldg,y,place,kit)
+  else{
    yield* drawBuilding(kit,bldg,y)
   }
   yield bldg.id
  }
+ if(place.id==='shanty-bay')dragMarks(kit)
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
