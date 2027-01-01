@@ -85,6 +85,7 @@ const onFrontClick=e=>{
  if(!b)return
  const k=b.dataset.do
  if(k==='continue'){wakeAudio();pending='start';showLoading();bootMain()}
+ else if(k==='games'){pending='games';bootMain()}
  else if(k==='settings'){pending='settings';bootMain()}
  else if(k==='turn')account.turn()
  else if(k==='out')account.out()
@@ -127,7 +128,7 @@ account.look().then(recallView)
 renderMenu()
 film.show(true)
 
-if(sessionStorage.kwBack)bootMain()
+if(sessionStorage.kwBack||new URLSearchParams(location.search).has('game'))bootMain()
 else{
  beginTitle(settings.quality==='low')
  document.addEventListener('visibilitychange',pollPad)
