@@ -1,5 +1,5 @@
 import {amounts,testingItems} from '../shared/testing.js'
-import {BEST,grades} from '../shared/armour.js'
+import {BEST,tierLabels} from '../shared/armour.js'
 import {icon} from './icons.js'
 const vehicles={
  wagon:'M3 19V10H18V15H21V9H33V4H31V2H37V4H36V10H39V19H3M8 10V15M13 10V15M13 22a5 5 0 1 1-10 0a5 5 0 1 1 10 0M38 22a5 5 0 1 1-10 0a5 5 0 1 1 10 0M8 17V27M3 22H13M33 17V27M28 22H38',
@@ -10,7 +10,7 @@ const vehicles={
 const art=k=>vehicles[k]?'<svg viewBox="0 0 42 30" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none"><path d="'+vehicles[k]+'"/></svg>':['hp','whole','ship','compass'].includes(k)?icon(k):k
 export function openTesting(g,send){
  if(!g.p?.god)return
- let recent=[],grade=1,wear=true
+ let recent=[],tier=1,wear=true
  try{recent=JSON.parse(localStorage.kwTesting||'[]').filter(id=>testingItems.has(id)).slice(0,8)}catch{}
  const groups=new Map()
  for(const o of testingItems.values()){
@@ -21,14 +21,14 @@ export function openTesting(g,send){
  function give({id},n){
   const o=testingItems.get(id)
   if(o.op==='vehicle')import('./rides.js').then(m=>m.requestRide(o.key))
-  send('testing',{id,n:o.stack?n:1,grade:o.graded?grade:1,wear:!!o.pieces&&wear})
+  send('testing',{id,n:o.stack?n:1,tier:o.tiered?tier:1,wear:!!o.pieces&&wear})
   recent=[id,...recent.filter(k=>k!==id)].slice(0,8)
   try{localStorage.kwTesting=JSON.stringify(recent)}catch{}
   if(o.op==='go')g.counter.close()
  }
  function change(item,step){
   if(testingItems.get(item?.id)?.stack)step(1,true)
-  else grade=grade%BEST+1
+  else tier=tier%BEST+1
  }
  const controls=[
   {key:'X',run:change},
@@ -41,10 +41,10 @@ export function openTesting(g,send){
  const spec={page:'testing',title:'Testing',keeper:'God mode',line:'Search by item or place name',sections,controls,
   search:true,recent,amounts,limit:80,on:{buy:give}}
  g.counter.open(()=>{
-  const quality=grades[grade].trim()||'Standard'
+  const quality=tierLabels[tier]
   controls[0].label='Amount / '+quality
   controls[1].label=wear?'Wear armour':'Pack armour'
-  spec.revision=grade+' '+wear
+  spec.revision=tier+' '+wear
   return spec
  })
 }

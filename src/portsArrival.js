@@ -1,6 +1,11 @@
 // The fish market runs from the ferry up the slope. Its ridge is the old
 // spine, with paired scutes still lashed to it. The stalls lean out under it.
-import {sides,oak,honey,iron,soot} from './portsMason.js'
+import {Mason} from './portsMason.js'
+import {pressureIce} from './barrow.js'
+import {flag,banner} from './portsStreet.js'
+import {chain} from './portsFronts.js'
+import {hang} from './cordage.js'
+import {sides,oak,honey,iron,brass,soot} from './portsMason.js'
 import {market} from './portsMarket.js'
 import {tower as tree} from './peoples/elfGrove.js'
 import {nest} from './peoples/krell.js'
@@ -106,4 +111,159 @@ export function roost(m,p,k){
   n.beam('oak',oak,[f*r,-1,g*r],[f*r*.85,h,g*r*.85],.43)
   n.beam('oak',honey,[f*r,h-8,g*r],[0,h,g*r*.86],.25)
  }
+}
+
+// The tally clerks cross above the carts. The hauling chain passes over
+// both drums and sags low enough to see each link from the approach.
+export function customs(b,l,k,d){
+ const span=6.35
+ if(!k){
+  b.box('oak',soot,0,5.9,0,19,.69,4.6)
+  b.box('lime',0xf2d7a7,0,6.59,0,18,3.41,4.32)
+  for(const f of sides){
+   const x=f*span
+   b.box('granite',0x887965,x,-.3,0,2.46,6.27,3.94)
+   b.beam('oak',oak,[x,3.8,1.3],[f*3.28,6.37,1.3],.54)
+   b.beam('oak',oak,[x,3.8,-1.3],[f*3.28,6.37,-1.3],.54)
+   b.at(x,8,0).facets('oak',soot,0,0,0,2.56,4.41,2.44,8)
+   b.facets('slate',0x42474b,x,12.4,0,3.06,8.1,.12,8)
+   flag(b,x,20.1,0,6,3.7,l.dye)
+   const a=b.at(0,0,0,f<0?PI:0)
+   a.face('slate',0x433d36,[-10,9.86,2.91],[10,9.86,2.91],[10,13,0],[-10,13,0])
+   a.box('oak',soot,0,9.78,2.59,20,.35,.54)
+  }
+  b.tube('plain',iron,hang([-span,5.67,2.87],[span,5.67,2.87],2,18),.057,6)
+ }else if(k===1){
+  chain(b,[-span,5.67,2.87],[span,5.67,2.87],2,32)
+  for(const f of sides){
+   const a=b.at(0,0,0,f<0?PI:0)
+   for(let j=-4;j<=4;j++){
+    const x=j*2
+    a.box('oak',soot,x,6.41,2.21,.19,3.55,.18)
+    if(j===4)continue
+    a.beam('oak',oak,[x,6.62,2.23],[x+2,8.06,2.23],.14)
+    a.box('oak',soot,x+1,7.7,2.25,1.54,1.84,.16)
+    for(const s of sides)a.panel('lit',0xffbd64,x+1+s*.326,7.91,2.34,.56,1.41)
+   }
+   for(const y of [.28,2.95,5.67])a.box('dressed',0x51463a,span,y,0,2.71,.35,4.24)
+   a.box('oak',soot,span,5.45,2.4,.36,.51,1.72)
+   a.lamp(span,5.44,3.1,2.5)
+   a.lamp(3.4,5.91,1.31,1.6)
+   banner(a,3,9.66,2.49,1.5,3.32,l.dye)
+  }
+  for(let i=0;i<9;i++)b.box('oak',oak,0,5.84,(i-4)*.49,11,.2,.45)
+  // The balance hanging from the lintel.
+  b.beam('brass',brass,[-1.6,8.64,2.67],[1.6,8.87,2.67],.12)
+  b.box('brass',brass,0,7.1,2.65,.14,2.7,.13)
+  for(const f of sides){
+   const y=7.47+f*.095
+   for(const g of sides)b.beam('brass',brass,[f*1.21,y+1.29,2.67],[f*1.21+g*.49,y,2.67],.039)
+   b.facets('brass',brass,1.21*f,y-.23,2.67,.15,.23,.51,8)
+  }
+  // The two queues narrow as they go up. Each load is opened here.
+  for(const f of sides)for(let j=0;j<4;j++){
+   const z=-7-j*4,x=f*(7-j),a=b.at(x,d.level(x,z)-b.y,z)
+   a.facets('oak',soot,0,-.41,0,.17,4.3,.085,7)
+   banner(a,0,3.84,.13,1.27,1.51,f>0?l.dye:0x8d3527)
+   a.put('barrel',f*.63,-.16,.12,j,1.08)
+   a.put('barrel',f*1.11,-.27,-.58,j,.81)
+   if(j%2===0)a.put('coil',-f*.53,.19,.67,0,.93)
+   if(j<3)a.cord(hang([0,1.25,0],[-f,1.25+d.level(x-f,z-4)-d.level(x,z),-4],.44,9),.044)
+  }
+ }
+}
+
+// The blue throat under the winter wall. A dark lintel drops a little
+// lower with every bay. The last pair of arches frame the sunlit palace.
+export function throat(b,d,k){
+ if(k===2)return
+ const deep=0x4b5051
+ const up=z=>d.level(0,z)-b.y
+ for(let i=0;i<6;i++){
+  const z=-1.8-3.4*i,y=up(z),m=b.at(0,y,z)
+  if(!k){
+   const h=i===0?15:9.55-i*.46
+   for(const f of sides){
+    const a=m.at(5.92*f,0,0)
+    a.box('granite',deep,0,-1,0,3.86,h+1,3.61)
+    a.box('dressed',0x293942,-f*1.89,-.86,1.35,.82,5.38,.73)
+    a.beam('dressed',0x293942,[-f*1.9,3.3,1.35],[-f*3.99,5.52,1.35],.81)
+   }
+   m.box('granite',0x26383b,0,5.34,0,8.51,h-5.34,3.61)
+   if(!i){
+    m.box('granite',0x595b5c,0,5.3,2.04,10,9.71,1.33)
+    m.box('dressed',deep,0,14.71,2.35,11,.81,1.41)
+    for(let j=-3;j<=3;j++){
+     m.beam('brass',iron,[j*1.5,5.26,2.92],[j*1.5,8.83,2.71],.23,.54)
+     m.box('granite',deep,j*1.5,15.45,2.41,1.01,1.4,1.23)
+    }
+   }
+  }else{
+   for(let j=-3;j<=3;j++)m.box('oak',soot,j*1.16,5.22,0,.27,.31,3.61)
+   for(const f of sides){
+    const a=m.at(f*3.61,0,.41)
+    a.box('brass',iron,0,2.46,.44,.46,1,.44)
+    a.facets('lit',0x83cbd5,0,2.73,.71,.15,.51,.18,6)
+    if(i%2)a.effect('halo',0,3,.81,2.1)
+   }
+  }
+ }
+ for(const f of sides){
+  const m=b.at(f*6,0,-1.97)
+  if(!k){
+   m.facets('granite',deep,0,-.46,0,2.86,19,2.43,8)
+   // The stem throws the ice down and away from the sally port.
+   m.facets('granite',0x414749,0,-.24,0,3.08,9.44,2.81,8)
+   m.face('granite',deep,[-2.26,0,1.66],[0,0,3.97],[0,9,2.77],[-2.1,9,1.78],.39)
+   m.face('granite',deep,[0,0,3.97],[2.26,0,1.66],[2.1,9,1.78],[0,9,2.77],.39)
+   for(const j of [-1,0,1]){
+    const x=j*1.61
+    m.beam('brass',0x392e29,[x,-.1,4.04-Math.abs(x)],[x,9.12,2.83-.28*Math.abs(x)],.34,.46)
+   }
+   m.facets('dressed',deep,0,18.49,0,2.75,1.42,3.12,8)
+   m.facets('lit',0xffcd7e,0,19.89,0,2.33,3.15,2.11,8)
+   for(let j=0;j<8;j++)m.at(0,0,0,j*PI/4).box('brass',iron,0,19.64,2.27,.32,3.6,.41)
+   m.facets('granite',deep,0,23,0,3.06,2.39,1.45,8)
+   m.effect('glow',0,21,0,12)
+   flag(m,0,25,0,6,4,0x2b465c)
+  }else{
+   for(let j=0;j<32;j++){
+    const x=1.95*sin(j*2.11),y=.41+2.29*(.5+.5*sin(j*7.43))
+    const edge=(x,y)=>[x,y,4.01-.133*y-Math.abs(x)*(1.01-.06*y)]
+    m.beam('plain',j%2?0xa5a094:0x908b80,edge(x,y),edge(x*.66,y+.16*cos(j)),.02+(j%4)*.012)
+   }
+   banner(m,0,16.6,2.92,2.04,8.2,0x22425e)
+   for(const y of [2,6.1,13.8,18.4])m.facets('brass',iron,0,y,0,3.04-.021*y,.24,3.04-.021*y,8)
+  }
+ }
+ if(k===1){
+  for(const f of sides)b.box('brass',iron,5.97*f,9.87,.79,.81,.81,1.26)
+  chain(b,[-5.97,10.28,1.1],[5.97,10.28,1.1],3.82,39,0x753e25)
+  // The ice cut in February is kept in straw under the third arch.
+  for(const f of sides){
+   const a=b.at(f*3.75,up(-10),-10)
+   a.box('oak',oak,0,-.37,0,.91,1.08,2.37)
+   a.box('oak',0xd8a756,0,.67,0,.98,.25,2.52)
+   for(let j=0;j<44;j++)a.beam('oak',j%2?0xe0bf74:0xbc9247,[-f*.28,.88,j*.054-1.17],[-f*(.51+.17*sin(j)),.54+.55*cos(j*4),j*.054-1.29],.044)
+  }
+ }
+}
+
+// Both batches warm on approach. The summer cache and the seasonal
+// overhang share the same material and opaque passes as the barrow.
+export function wallIce(d){
+ const b=new Mason(),c=new Mason(),y=d.level(0,0)
+ for(const f of sides){
+  const m=b.at(f*3.75,d.level(0,-10),-10)
+  for(let i=-1;i<=1;i++)m.at(0,0,i*.73,i*.14).box('ice',0x6995b4,0,.82,0,.83,.56+.19*cos(i*3),.71)
+  for(let i=0;i<6;i++)c.facets('ice',0xa2c9de,6*f,y+i*.37,-1.97,3.31-i*.05,.4,3.27-i*.05,10)
+ }
+ for(let i=0;i<41;i++){
+  if(cos(i*4.53)>.66)continue
+  const h=.13+.39*(1+sin(i*2.413))**2,x=(i-20)*.23+.061*sin(i*7)
+  c.facets('ice',0x9fc1d9,x,y+5.41-h,.99+.094*cos(i*4),.016,h,.074+h*.051,5)
+ }
+ c.box('ice',0xcbdfed,0,y+5.23,.95,10,.27,.69)
+ const palette={ice:pressureIce()}
+ return {store:b.finish(palette),rim:c.finish(palette)}
 }

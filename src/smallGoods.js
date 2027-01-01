@@ -1,3 +1,4 @@
+import {stock} from '../shared/materials.js'
 import * as T from 'three'
 import {firearm} from './firearms.js'
 
@@ -5,6 +6,22 @@ import {firearm} from './firearms.js'
 export function smallGoods(k){
  // The bayonet is the very one that goes on the musket.
  if(k==='bayonet'){const m=firearm('musket'),o=new T.Group(),b=m.parts.blade;b.visible=true;b.position.set(0,0,0);b.rotation.y=-Math.PI/2;o.add(b);return o}
+ if(stock[k]){
+  const a=stock[k],g=new T.Group(),wood=k.startsWith('wood'),metal=k.startsWith('metal')
+  const r=wood?.21:.36
+  const material=new T.MeshStandardMaterial({color:a.colour,roughness:a.roughness,metalness:metal?.54:0})
+  for(let i=0;i<(wood?3:metal?2:1);i++){
+   const geo=new T.CylinderGeometry(r*.91,r,metal?.94:1.65,metal?6:wood?9:40)
+   const m=new T.Mesh(geo,material)
+   m.rotation.z=Math.PI/2;m.position.set(i*.13,i*.31,i===2?.19:0);g.add(m)
+   for(const x of [-1,1]){
+    const band=new T.Mesh(new T.TorusGeometry(r*.98,.023,6,30),new T.MeshStandardMaterial({color:metal?0xb49055:0x675134}))
+    band.rotation.y=Math.PI/2;band.position.copy(m.position);band.position.x+=x*(metal?.25:.47);g.add(band)
+   }
+  }
+  g.rotation.set(.55,-.48,.1)
+  return g
+ }
  if(!['glass','gold','fed','rest','both','edge'].includes(k))return
  const group=new T.Group(),brass=0xe39d3a,steel=0x9fb2bc,oak=0x603424
  const put=(geo,color,x,y,z,metalness=.1)=>{

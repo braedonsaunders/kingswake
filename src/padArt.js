@@ -21,7 +21,7 @@ export const signs=Object.fromEntries(Object.entries({
  guide:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9.500 9.700c0-3.700 5-3.700 5-.400 0 2-2.500 2.200-2.500 4.300M12 16.700v.200'
 }).map(([k,d])=>[k,line(d)]))
 // The pad itself, with what every part of it does written beside it.
-const sea={0:'Drop anchor',1:'Brace for a hit',2:'Dock, board, salvage, land',3:'Wheel  ·  tap to centre the view',4:'Port broadside',5:'Starboard broadside',6:'Aim',7:'Fire',8:'Inventory',9:'Pause',10:'All hands (burst)',11:'Spyglass, track a ship',12:'More sail',13:'Less sail',14:'Chart',15:'Repair'}
+const sea={0:'Drop anchor',1:'Brace for a hit',2:'Dock, board, salvage, land',3:'Wheel  ·  tap to centre the view',4:'Port broadside',5:'Starboard broadside',6:'Aim',7:'Fire',8:'Inventory',9:'Pause',10:'All hands (burst)',11:'Tap for glass or tracking · Hold for fleet',12:'More sail',13:'Less sail',14:'Chart',15:'Repair'}
 export function diagram(map,afloat){
  const does=i=>afloat?sea[i]:Object.keys(map).filter(k=>map[k]===i).map(k=>actions[k]).join(', ')||'—'
  const parts=[],say=(x,y,end,n,text)=>parts.push(`<text x="${x}" y="${y}" text-anchor="${end}"><tspan class="n">${n}</tspan>  ${text}</text>`)

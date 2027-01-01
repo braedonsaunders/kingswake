@@ -8,12 +8,12 @@ import {clad,dressArmour} from '../src/dress.js'
 import {makePerson} from '../src/people.js'
 import {forged,ownCuff} from '../src/webgpu/armour.js'
 
-test('one indexed skinned shell, complete finite attributes in every grade, near and far',()=>{
+test('one indexed skinned shell, complete finite attributes in every tier, near and far',()=>{
  for(const sex of ['m','w']){
   const rig=rigOf(sex),rest=Object.fromEntries(Object.keys(rig).map(k=>[k,new Matrix4().toArray()]))
   const cut={sex,rest,key:'dummy-'+sex},kind=sex==='m'?'rover':'captain'
-  for(const make of Object.keys(uniforms).filter(k=>armour[uniforms[k][0]].show.shell))for(const grade of [1,2,3]){
-   const l=clad({sex,wear:['gown','skirt','boots']},uniform(make,grade))
+  for(const make of Object.keys(uniforms).filter(k=>armour[uniforms[k][0]].show.shell))for(const tier of [1,5,10,15]){
+   const l=clad({sex,wear:['gown','skirt','boots']},uniform(make,tier))
    assert.deepEqual(l.wear,['shirt','breeches','riding'])
    for(const far of [false,true]){
     const g=forged(cut,kind,l,far).levels[0]
@@ -25,8 +25,8 @@ test('one indexed skinned shell, complete finite attributes in every grade, near
     assert.ok(g.attributes.skinIndex.array.every(i=>i<Object.keys(rig).length))
     assert.equal(forged(cut,kind,l,far).levels[0],g)
    }
-   const cuff=ownCuff(make,grade)
-   assert.equal(cuff.geometry,ownCuff(make,grade).geometry)
+   const cuff=ownCuff(make,tier)
+   assert.equal(cuff.geometry,ownCuff(make,tier).geometry)
   }
  }
 })
@@ -37,7 +37,7 @@ test('dressing an existing actor is idempotent and reversible',()=>{
  dressArmour(who,p);assert.equal(who.armourFit,fit)
  dressArmour(who,null);assert.equal(body.material,before);assert.ok(!body.fitPlate)
 })
-test('a change of grade replaces the shell even when the cloth is identical',()=>{
+test('a change of tier replaces the shell even when the cloth is identical',()=>{
  const who=makePerson('settler','rover'),body=who.group.children[0]
  const p=uniform('lakeguard',1)
  dressArmour(who,p)
@@ -49,7 +49,7 @@ test('a change of grade replaces the shell even when the cloth is identical',()=
  dressArmour(who,null)
  assert.equal(body.plateRoom,0)
 })
-test('mixed pieces keep their own dyes, grade, helmet block and visible layer',()=>{
+test('mixed pieces keep their own dyes, tier, helmet block and visible layer',()=>{
  const p=uniform('lakeguard',3)
  p.worn.legs='mailLegs';p.gear.mailLegs=2
  p.worn.hands='stoveHands';p.gear.stoveHands=1

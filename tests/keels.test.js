@@ -110,6 +110,9 @@ test('The bow, both catapults and the powder lock use the same mounts',()=>{
  assert.ok(specs(s).shot.bow)
  g.w.workshop.known.locks=true
  navyAction(g,p,{op:'fire',bank:'deck',target:offset(s,0,-150)})
+ assert.equal(g.w.fleet.shots.pop().kind,'bolt')
+ g.w.workshop.blackPowder=true;s.ready.deck=0
+ navyAction(g,p,{op:'fire',bank:'deck',target:offset(s,0,-150)})
  assert.equal(g.w.fleet.shots[0]?.kind,'falcon')
  assert.equal(specs(vessel(-2,{x:-29000,z:200},'brig')).shot.bow,true)
  s.hull='gunscow'
@@ -213,4 +216,17 @@ test('A bolt leads a crossing wyvern at height while brace and repairs run on de
  }
  assert.ok(e.hp<hp)
  assert.ok(s.rig>76&&s.brace<8)
+})
+
+test('A refit takes the quoted wood, metal and crowns once from the same pack',()=>{
+ const g=new World(),p=g.add('ash','Ash'),s=p.ship
+ p.travel=null;p.atYard=true;p.gold=500
+ const design={hull:'trader',fit:s.fit,name:s.name},rev=s.rev
+ const d=estimate(s,design),yard=rebuild(s,d,p.goods)
+ for(const row of timbers(hulls.trader))p.goods[row.key]=row.n+1
+ const own=rebuild(s,d,p.goods)
+ assert.ok(own.gold<yard.gold)
+ for(let i=0;i<2;i++)navyAction(g,p,{op:'refit',design,rev,rebuild:true})
+ assert.equal(s.hull,'trader');assert.equal(p.gold,500-own.gold)
+ for(const row of timbers(hulls.trader))assert.equal(p.goods[row.key],1)
 })

@@ -6,7 +6,7 @@ import {volley,shape,tally} from '../shared/shot.js'
 import {guns} from '../shared/arms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {damageAgainst} from '../shared/heavy.js'
-import {conditionFactor} from '../shared/weapons.js'
+import {edgeFactor} from '../shared/weapons.js'
 import {ballImpact} from '../shared/ballImpact.js'
 const {hypot,sin,cos,floor,max}=Math
 export const patience=3
@@ -40,7 +40,7 @@ export function ownShot(game,grove=nearbyGrove){
   for(const {e,hit} of balls){
    if(!e)continue
    const prev=hits.get(e),head=hit.part==='head'
-   hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||!!prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(game.p,k)*(1-g.fall*hit.u)*(head?1.6:1)})
+   hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||!!prev?.head,n:(prev?.n||0)+g.damage*edgeFactor(game.p,k)*(1-g.fall*hit.u)*(head?1.6:1)})
   }
   const report={kind:'report',gun:k,id:game.p.id,at,yaw,pitch,seed,steady,skill,sighted:true,...tally(balls)}
   const events=[...hits].map(([e,{hit,head,n}])=>{

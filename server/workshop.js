@@ -1,14 +1,15 @@
+import {stock} from '../shared/materials.js'
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
 import {cabinBase,inRoom,shipLocal} from '../shared/cabins.js'
 import {deckhand} from './stations.js'
 import {newItem,supplies} from '../shared/kit.js'
-import {armour,isArmour,gradeOf,titleOf} from '../shared/armour.js'
-import {isWeapon,isAmmo,weaponGrade} from '../shared/weapons.js'
+import {armour,isArmour,armourTier,titleOf} from '../shared/armour.js'
+import {isWeapon,isAmmo,weaponTier} from '../shared/weapons.js'
 import {landOf,DAY} from '../shared/holds.js'
 import {roadThreat} from '../shared/marches.js'
 import {resyncHold} from './holds.js'
-import {atStation,comfort,costOf,duration,furniture,learned,materials,placementError,prerequisites,
+import {atStation,comfort,costOf,tiered,nextTier,duration,furniture,learned,materials,placementError,prerequisites,
  reach,within,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
 
 export function initWorkshop(world){
@@ -19,25 +20,25 @@ const has=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key)
 const pay=(w,p,cost)=>debit(resources(w,p),cost)
 
 // A newly made piece goes straight on if its place is empty.
-export function issueGear(p,key,grade,pack=false){
+export function issueGear(p,key,tier,pack=false){
  if(isArmour(key)){
   const {at}=armour[key]
-  if(!armour[key].free)p.gear[key]=grade??gradeOf(p,key)+1
+  if(!armour[key].free)p.gear[key]=tier??armourTier(p,key)+1
   p.worn??={}
   if(!pack&&!p.worn[at])p.worn[at]=key
  }else{
-  p.gear[key]=grade??(isWeapon(key)?weaponGrade(p,key)+1:true)
+  p.gear[key]=tier??(isWeapon(key)?weaponTier(p,key)+1:true)
   if(p.condition)delete p.condition[key]
   newItem(p,key)
  }
 }
 
-function produce(world,p,b,id){
- const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id),ws=w.workshop
+function produce(world,p,b,id,t=nextTier(p,id),binding=t){
+ const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id,t,binding),ws=w.workshop
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
+ if(has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)
@@ -54,7 +55,7 @@ function produce(world,p,b,id){
   if(key!=='tools')kit.edge=Math.max(kit.edge||0,end)
   if(key!=='edge')kit.tools=Math.max(kit.tools||0,end)
  }else{
-  issueGear(p,key,id==='elfbow'?3:undefined)
+  issueGear(p,key,tiered(key)?t:undefined)
   if(id==='elfbow')p.elfbow=true
  }
  if(!ws.made[id])p.skills.building++
@@ -126,9 +127,9 @@ export function workshopAction(world,p,a){
  if(a.op==='craft'){
   if(!item||!has(recipes,k)||!atStation(item.kind).includes(k))return fail('Select a matching station')
   if(!usable(b,item,q))return fail('Step closer to '+furniture[item.kind].name)
-  const error=useError(w,p,b,k)
+  const error=useError(w,p,b,k,a.tier,a.binding)
   if(error)return fail(error)
-  if(!produce(world,p,b,k))return fail('More materials needed')
+  if(!produce(world,p,b,k,a.tier,a.binding))return fail('More materials needed')
   return world.msg((isArmour(recipes[k][4])?titleOf(p,recipes[k][4]):recipes[k][1])+'  ·  Complete','build',p.id)
  }
 

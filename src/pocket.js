@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {icon} from './icons.js'
 import {burden,suppliesAt} from '../shared/goods.js'
 import {dishes} from '../shared/meals.js'
@@ -14,7 +15,7 @@ const words={wood:'Timber',stone:'Stone',ore:'Iron',ammo:'Ammo'}
 export function inUse(p){
  const k=p.tool
  if(isGun(k))return ['ammo']
- if(k==='bow')return ammo[p.arrowKind]&&p.goods?.[p.arrowKind]>0?[p.arrowKind]:[]
+ if(bowLike(k))return ammo[p.arrowKind]&&p.goods?.[p.arrowKind]>0?[p.arrowKind]:[]
  if(isThrown(k))return [k]
  return uses[k]||[]
 }

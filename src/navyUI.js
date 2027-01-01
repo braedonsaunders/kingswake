@@ -75,7 +75,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
  if(tab==='gun'){
   const items=special.map(k=>{
    const n=Math.min(ammo[k].lot,missing(s,k))
-   return {id:'shot/'+k,name:ammo[k].name,art:stamp(k),price:n?priceOf(k,n):undefined,disabled:n?'':'Full',
+   return {id:'shot/'+k,name:ammo[k].name,art:stamp(k),price:n?priceOf(k,n,s):undefined,disabled:n?'':'Full',
     have:s.mag[k]||0,grade:lockerRoom(s,k)+' spaces',text:ammo[k].sold,actions:{buy:'Buy '+n}}
   })
   const cost=refillCost(s)
@@ -136,7 +136,7 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,
   '<div><small>'+esc(ports.find(p=>p.id===port)?.name||'')+'</small><h2>'+esc(s.name)+'</h2><p>Take the plank from the pier or go aboard here. The wheel is up the steps.</p></div><div></div>'+
   '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard','nv-gold')+button('ashore','Walk to the plank')+button('tab/hull','Shipyard')+'</div></div></div></div>'
  const list=tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
-  shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Cannon from tier 5':!d.powder?' · Learn dwarven powder':'')+'</p>'+lockers(autoRefill,refillBuy):'')
+  shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Cannon from tier 5':!d.powder?' · Learn powder at Hammer Point or Stone Keel':'')+'</p>'+lockers(autoRefill,refillBuy):'')
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
@@ -181,11 +181,13 @@ export function guide(s,confirm){
  const lines=[
  ['Deck','E','Leave or take the wheel, open a door or use a station'],['Cabin','B','Furnish the cabin'],['Cargo','Shift E','Open outside combat'],['Helm','A D','Turn the rudder'],['Sail','W S','Raise or reef one stage'],['Reverse','S','Hold once the sails are in or the engine is stopped'],['Trim','[ ] U','U restores automatic trim'],['Anchor','Space','Stop and furl sails'],['Fish','K','At anchor, face the rail'],['Look','Mouse','Wheel zooms, Y resets'],['Burst','Shift','Hold for extra speed'],['View','V','Chase, helm or overhead'],['Chart','M','Mark a point and plot a route'],['Others','Enter','Write to everybody on the lake'],['Point','.','Share a place with others'],['Fly','F4','Over the whole lake, and back again'],['Pilot','P','Follow course, steer to cancel'],['Passage','N','Up to 32× in open water'],['Use','F','Dock, land, board or salvage'],['Hunt','I','Call a hostile challenger'],['Glass','T','Track enemy or hold for spyglass'],['Lake book','J','Names, wonders, maps and keepsakes'],['Quests','L','What you have promised, and to whom'],['Stern','Z','Use '+specs(s).stern.name.toLowerCase()],['Aim','RMB / G','Hold to aim the guns'],['Fire','Click','While aiming'],['Foredeck','X','Quick shot at nearest target'],['Broadside','Q / Shift E','Port or starboard volley'],['Shot','1 – 4','Round, chain, grape or fire'],['Orders','Tab','Station crew and load shot'],['Brace','B','Reduce damage for 2 seconds'],['Repair','R','Put out fires and repair']]
  const held=[['Cargo','Wheel','Open cargo'],['Helm','LS','Steer. Hold back to slow, stop and then reverse'],['Look','RS','All the way round'],['Sail','Up Down','Raise or reef one stage'],['Anchor','A','Stop and furl sails'],['Deck','X','Leave or take the wheel, open a door or use a station'],['Cabin','B','Furnish the cabin'],['Use','X','Dock, land, board or salvage'],['Brace','B','Reduce damage for 2 seconds'],['Aim','LT','Hold and look with the right stick'],['Fire','RT','Quick shot at the nearest when not aiming'],['Broadside','LB RB','Port or starboard volley'],['Shot','Left Right','While aiming. Round, chain, grape or fire'],['Chart','Left','Mark a point and plot a route'],['Repair','Right','Quench fire, mend hull and rig'],['Burst','L3','Hold for extra speed'],['Glass','R3','Spyglass. X pins, bumpers zoom. With a hostile near it keeps her in view'],['Inventory','View','Gear and supplies'],['Wheel','Wheel','Pilot, passage, view, crew and fishing at anchor'],['Centre','Y','Tap to look ahead again']]
+ lines.push(['Fleet','\\','Hold and move the mouse or press 1–6. Release to signal.'])
+ held.push(['Fleet','R3','Hold and lean the stick. Release to signal.'])
  const groups={Sailing:[],Fighting:[],'Cargo and boats':[],Other:[]}
  for(const row of pad.on?held:lines){
   const [name]=row
   if(['Helm','Sail','Reverse','Trim','Anchor','Burst','Pilot','Passage','Chart'].includes(name))groups.Sailing.push(row)
-  else if(['Aim','Fire','Broadside','Foredeck','Shot','Stern','Orders','Brace','Repair','Hunt'].includes(name))groups.Fighting.push(row)
+  else if(['Aim','Fire','Broadside','Foredeck','Shot','Stern','Orders','Fleet','Brace','Repair','Hunt'].includes(name))groups.Fighting.push(row)
   else if(['Use','Cargo','Fish','Wheel'].includes(name))groups['Cargo and boats'].push(row)
   else groups.Other.push(row)
  }

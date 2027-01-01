@@ -1,3 +1,4 @@
+import {markets,localTier,tiers} from './ladder.js'
 import {lookOf,tidyLook,wardrobe,hats,hatNames,slotOf} from './looks.js'
 import {armour,isArmour,piecePower,makes} from './armour.js'
 import {medicines,herbs} from './medicine.js'
@@ -56,21 +57,22 @@ export function locked(town,p,x,z,land){
  }
  return false
 }
-const prices={musket:18,pistol:26,scatter:32,repeater:46,rifle:62,bayonet:8,ammo:4,gunparts:6,bow:9,sword:6,steel:13,axe:10,boardingaxe:14,spear:10,knife:6,maul:16,throwknife:4,firepot:4,smokepot:3,grenade:12,snare:3,deadfall:7,spikes:4,tripbell:5,broadhead:5,bodkin:7,hemlockarrow:9,firearrow:7}
-const notes={...gunGoodsDesc,bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Replace the cutlass blade with steel.',axe:'Cut timber with a hardwood axe.'}
-const extras=['scatter','repeater','rifle','maul','hemlockarrow','grenade','deadfall','firepot','tripbell','bodkin','smokepot','firearrow','spikes']
-export const upgrade=(p,o)=>o.grade&&(p.gear[o.k]||0)<o.grade
+const prices={musket:18,pistol:26,scatter:32,shortsword:9,longsword:15,greatsword:21,waraxe:18,crossbow:17,wand:10,staff:15,bayonet:8,ammo:4,gunparts:6,bow:9,sword:6,steel:13,axe:10,boardingaxe:14,spear:10,knife:6,maul:16,throwknife:4,firepot:4,smokepot:3,grenade:12,snare:3,deadfall:7,spikes:4,tripbell:5,broadhead:5,bodkin:7,hemlockarrow:9,firearrow:7}
+const notes={...gunGoodsDesc,bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Refit the cutlass with a stronger blade.',axe:'Cut timber with a hardwood axe.'}
+const extras=['scatter','maul','hemlockarrow','grenade','deadfall','firepot','tripbell','bodkin','smokepot','firearrow','spikes']
+export const upgrade=(p,o)=>o.tier&&(p.gear[o.k]||0)<o.tier
 function armoury(s){
  const list=[]
  for(const [k,base] of Object.entries(prices)){
   if(k==='bow'&&s.elven){
-   list.push({k,name:'Elven bow',grade:3,base:46,desc:'Masterwork bow of living heartwood.'})
+   list.push({k,name:'Elven bow',tier:Math.max(7,s.tier),base:46+s.tier,desc:'A bow of living heartwood.'})
    continue
   }
   const i=extras.indexOf(k)
   if(!s.large&&i>=0&&(i+s.n*3)%extras.length>4)continue
   const o=guns[k]||arms[k]||expendables[k]
-  list.push({k,base,desc:notes[k]||o.desc||o.use[1],qty:k==='ammo'?6:expendables[k]?.n||1})
+  const tier=guns[k]?max(8,s.tier):arms[k]||['bow','steel'].includes(k)?s.tier:0
+  list.push({k,tier,base:base+tier*2,desc:notes[k]||o.desc||o.use[1],qty:k==='ammo'?6:expendables[k]?.n||1})
  }
  return list
 }
@@ -88,6 +90,10 @@ const bought={fish:1,meat:1,furs:1,hide:1,pelt:2,berries:1,...Object.fromEntries
 const extraMeals=Object.keys(dishes).filter(k=>k!=='bannock')
 function groceries(s){
  const list=[]
+ for(const t of markets[s.id.split('.')[0]]||[])for(const kind of ['wood','metal','cloth']){
+  const m=tiers[t][kind]
+  list.push({k:m.key,base:2+t,role:1,name:m.name,desc:'Tier '+t+' · '+m.region})
+ }
  for(const [k,[base,note]] of Object.entries({...provisions,...Object.fromEntries(extraMeals.filter((k,j)=>s.large||j===s.n%extraMeals.length).map(k=>[k,[5]]))})){
   const d=dishes[k],desc=note||benefits[d.effect][1]+' for '+d.seconds/60+' minutes and restore '+d.fill+' food.'
   list.push({k,base,desc,role:1,tackle:k==='rope'||k==='spoon',name:({rope:'Braided hemp rope',spoon:'Copper spoon',bannock:'Bannock bread'})[k]})
@@ -108,7 +114,7 @@ function hardware(s){
   ['drill',14,1,'Bore a passage through rock.'],
   ['wedge',3],['hammer',6],['pick',6],['shovel',5],['tools',3],['oil',3],['lantern',8]
  ]
- if(s.large)list.push(['nsteel',9,1,'Improve a steel weapon or a piece of armour.'])
+ if(s.large)list.push(['nsteel',9,1,'Temper two tier 8 edges at a furnace.'])
  return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
 }
 const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
@@ -125,10 +131,10 @@ function clothes(s,port){
  for(const [k,a] of Object.entries(armour)){
   const set=makes[a.make]
   if(set?.source&&set.port!==port.id)continue
-  if(a.free||!s.large&&(a.make==='mail'||k==='heater'))continue
-  const {guard,shot,warm,breath}=piecePower(k)
-  const desc=a.at==='shield'?'Spend '+Math.round(100-100*breath)+'% less stamina to block.':'Stop '+guard+'% of cuts and '+shot+'% of shots and add '+warm+' warmth.'
-  list.push({k,base:(set?.price||({quilt:7,hide:10,fur:13,mail:19})[a.make])*(a.at==='body'?2:1)||(k==='targe'?14:25),desc:set?.source?a.desc+' '+desc:desc})
+  if(a.free||k==='scalebuckler'||!s.large&&(a.make==='mail'||k==='heater'))continue
+  const {guard,shot,warm,breath}=piecePower(k,s.tier)
+  const desc=k==='cloak'?a.desc:a.at==='shield'?'Spend '+Math.round(100-100*breath)+'% less stamina to block.':'Stop '+guard+'% of cuts and '+shot+'% of shots and add '+warm+' warmth.'
+  list.push({k,tier:s.tier,base:s.tier*2+((set?.price||({quilt:7,hide:10,fur:13,mail:19})[a.make])*(a.at==='body'?2:1)||(k==='targe'?14:25)),desc:set?.source?a.desc+' '+desc:desc})
  }
  return list
 }
@@ -173,7 +179,7 @@ export function shopPlan(port,l,row,address){
   counters.push({x,z,w,d:.86,reach:.79,armed:(n+role*2)%5===0,keeper,role})
  }
  const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]
- const s={id:port.id+'.'+kind,elven:port.people?.[0]==='elf',kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
+ const s={tier:localTier(port.id),id:port.id+'.'+kind,elven:port.people?.[0]==='elf',kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
  s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
@@ -210,7 +216,7 @@ export function shopPlan(port,l,row,address){
   s.displays.push({x:counters[0].x+f*1.15,y:1.14,z,k:'hat.fur'})
  }
  if(!i){
-  const long=s.list.filter(o=>['musket','scatter','rifle','repeater'].includes(o.k))
+  const long=s.list.filter(o=>['musket','scatter'].includes(o.k))
   for(const [j,o] of long.entries())s.displays.push({k:o.k,x:-f*min(1.45,X*.46),y:1.26+j*.37,z:-Z+.61})
   for(const [i,y] of [.56,1.04,1.54,2.04].entries())for(const j of [-1,0,1]){
    s.displays.push({k:i%2?'broadhead':'ammo',x:side.x,y:y+.18,z:side.z+f*j*side.d*.23,side:true})

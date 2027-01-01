@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {shipmate} from '../shared/anchorages.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -320,7 +321,7 @@ function watch(game,c,state,crew,players,ops){
   e.lamp=false;e.load=false
   // Seek cover behind camp objects during ranged reloads or under fire.
   const ranged=!!e.gun||e.kind==='archer'
-  const seekingCover=!e.command&&ranged&&!e.wind&&distance(p,e)>5&&(e.swung>now-2.4&&(e.move==='shot'||e.move==='arrow')||e.gunReady>now||p.aim&&(isGun(p.tool)||p.tool==='bow'))
+  const seekingCover=!e.command&&ranged&&!e.wind&&distance(p,e)>5&&(e.swung>now-2.4&&(e.move==='shot'||e.move==='arrow')||e.gunReady>now||p.aim&&(isGun(p.tool)||bowLike(p.tool)))
   if(seekingCover){
    if(e.movingFrom!==e.swung&&!(e.coverUntil>now)){
     const posts=c.posts.filter(o=>o[4]==='cover').map(o=>campPoint(c,...o))

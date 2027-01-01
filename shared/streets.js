@@ -183,12 +183,13 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint'
+ const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
   const opening=style==='timber'?5.4:6.4
-  if(fishMarket){
+  if(open){
+   if(capital){x=0;z=-22;y=level(0,z)}
    lot('notice',x,z,y,w,3.4,0,{opening},false)
    plot(x+(opening+w)/4,z+2.17,1.79,.19,true)
    return
@@ -275,10 +276,10 @@ export function survey(chart,port,bare=false){
   // the other side of it, so that the broadest hull has room between the two.
   if(height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
   // Keep the survey draws for the old bales and pots. House seeds are deeds.
-  if(fishMarket)random()
+  if(open)random()
   else cargo(f*5.9,5.8,quay)
   fire(f*3.1,tip-1.5,pierY)
-  if(fishMarket)random()
+  if(open)random()
   else fire(f*3.7,6.3,quay)
  }
  // Stacked along the edge, so that two people with a barrow can pass, and mostly
@@ -324,7 +325,7 @@ export function survey(chart,port,bare=false){
  }else{
   const edge=min(q,r)-2
   const climb=deck('stairs',0,edge*2,-5,street,quay,court)
-  if(fishMarket)climb.road=true
+  if(open)climb.road=true
   for(const f of [-1,1]){
    const w=edge-6
    if(f===side&&!fort){
@@ -638,6 +639,20 @@ export function survey(chart,port,bare=false){
  })()
  // What this harbour has beside its quay, put in last so that nothing else has
  // to move for it. The rocks under the quay make way.
+ if(capital){
+  for(const f of [-1,1]){
+   plot(5.92*f,-10,4.18,21,true)
+   plot(6*f,-1.97,5.72,5.72,true,null,0,true)
+  }
+  lots.push({type:'throat',x:0,y:quay,z:0,a:0,w:19,d:40})
+ }
+ if(toll){
+  for(const f of [-1,1]){
+   plot(f*6.35,0,2.5,4,true)
+   for(let j=0;j<4;j++)plot(f*(7-j),-7-j*4,2.96,2.15,true)
+  }
+  lots.push({type:'customs',x:0,y:quay,z:0,w:19,d:6,a:0})
+ }
  if(fishMarket){
   for(const f of [-1,1])for(const z of [-1,-7,-13,-19]){
    const x=4.72*f

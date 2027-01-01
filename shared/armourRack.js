@@ -7,7 +7,7 @@ export const weapons=['axe','sword','steel','bow',...Object.keys(arms),...Object
 export const loose=[...Object.keys(expendables),'ammo']
 
 // Town uniforms don't need a pack or a second copy of the piece names.
-export function uniformOf(make,grade=1){
+export function uniformOf(make,tier=1){
  const keys=suits[make]
- return {worn:Object.fromEntries(keys.map(k=>[armour[k].at,k])),gear:Object.fromEntries(keys.map(k=>[k,grade]))}
+ return {worn:Object.fromEntries(keys.map(k=>[armour[k].at,k])),gear:Object.fromEntries(keys.map(k=>[k,tier]))}
 }

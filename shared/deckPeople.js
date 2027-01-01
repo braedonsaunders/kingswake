@@ -1,7 +1,8 @@
+import {officerKind} from './cast.js'
 import {hulls,crossing,clashTime} from './navy.js'
 import {form,hullPlan} from './hullDeck.js'
 import {blocksSight} from './crewDeck.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from './shipLife.js'
+import {shipLife,watchRole,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from './shipLife.js'
 import {shipDeckId,deckBounds} from './deckFall.js'
 import {toShip,toWorld,sheer as galleySheer,Y0 as galleyY0} from './galleyDeck.js'
 import {muster as galleyMuster,station as galleyStation,relief as galleyRelief,passengerAt} from './galleyCrew.js'
@@ -186,7 +187,8 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
    deckPlayers.push({x:l.x,y:a.y,z:l.z})
   }
  }
- const count=min(opts.detail===false?(foe?6:5):9,watchSize(s))
+ const distant=s.escort&&opts.detail===false&&opts.far>85
+ const count=min(distant?3:opts.detail===false?(foe||s.officers?.mage?6:5):9,watchSize(s))
  const ownFray=!foe&&s.board?.how==='marines'&&!s.board.foot
  const avail=ownFray?max(1,s.crew-(s.board.men||0)):s.crew
  const o=orders(s,t,{all:players,fleet})
@@ -224,15 +226,16 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   if(opts.sight&&blocksSight(opts.sight,at.x,at.z))continue
   const key=crewKey(s,i)
   if(absent(w,key))continue
-  const as=(foe?theirKinds:watchKinds)[i%9]
+  const officer=s.officers?.[watchRole(s,i,t)]
+  const as=officer?officerKind(officer):(foe?theirKinds:watchKinds)[i%9]
   const woman=as==='deckhand'
   const nearBlast=hitAge<1.6&&(s.hitZ==null||abs(at.z-s.hitZ)<6.5)
   const act=hulls[s.hull].oared?{clip:at.job==='row'?'row':'sit',run:t}:nearBlast?{clip:'crouch',prop:null}:shipJobClip(at,t)
   const world=toWorld(s,at.x,at.z)
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
-  const talk=!foe?{ship:s.id,index:i,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined
+  const talk=!foe?{ship:s.id,index:i,officer,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined
   out.push(vesselPerson({
-   id:i,key,as,role:at.job||'crew',seed:abs(s.id)*13+i+1,
+   id:i,key,as,name:officer?.name,people:officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
    size:(woman?.93:.96)+.08*hash(i,s.id),
    foe,friend:!foe,ship:s,seat:i,talk,
    deck:{id:deckId,hull:s.hull,x:at.x,y:at.y,z:at.z},

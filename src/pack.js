@@ -58,7 +58,7 @@ export function turntable(){
     }
     pivot.add(m);return canvas
    }
-   const key=kind+(kind==='musket'&&gear.bayonet?'bayonet':kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
+   const key=kind+'/'+(gear[kind==='sword'&&gear.steel?'steel':kind]||1)+(kind==='musket'&&gear.bayonet?'bayonet':kind==='sword'&&gear.steel?'steel':kind==='axe'&&gear.axe?'oak':'')
    const meal=kitchenItem(kind),isFood=meal||drawn(kind)||['gold','glass','rest','fed'].includes(kind)
    turn.rotation.z=isFood?(kind==='wedge'?-.3:kind==='dressing'?.68:0):-.58
    turn.rotation.x=meal?.63:isFood?(laid[kind]??.18):0

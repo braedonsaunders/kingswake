@@ -1,10 +1,10 @@
 // Captains keep their names and their crews. A second watch inherits
 // the post and the weapon, with a new name on the warrant.
 export const heavy={
- hammer:{kind:'mauler',as:'brute',weapon:'maul',scale:1.28,width:1.19,hp:196,title:'War maul',answer:'Dodge the overhead blow. Strike while the maul is down.'},
- axe:{kind:'vanguard',as:'brute',weapon:'boardingaxe',scale:1.15,width:1.14,hp:184,title:'Boarding axe',answer:'Get behind the shield or break the guard with a heavy blow.'},
+ hammer:{kind:'mauler',as:'brute',weapon:'maul',scale:1.28,width:1.19,hp:196,title:'Warhammer',answer:'Dodge the overhead blow. Strike while the maul is down.'},
+ axe:{kind:'vanguard',as:'brute',weapon:'boardingaxe',scale:1.15,width:1.14,hp:184,title:'Battle axe',answer:'Get behind the shield or break the guard with a heavy blow.'},
  marksman:{kind:'musketeer',as:'raider',scale:1.1,width:1.03,hp:168,title:'Flintlock musket',answer:'Move across the line of fire. Close in during the reload.'},
- blade:{kind:'captain',as:'raider',weapon:'steel',scale:1.18,width:1.07,hp:180,title:'Steel blade',answer:'Step away from the second cut. Counter after the lunge.'}
+ blade:{kind:'captain',as:'raider',weapon:'steel',scale:1.18,width:1.07,hp:180,title:'Refitted cutlass',answer:'Step away from the second cut. Counter after the lunge.'}
 }
 const positions={
  gate:'hammer',keep:'blade',mine:'hammer',mill:'blade',post:'axe',crag:'marksman',quarry:'marksman',

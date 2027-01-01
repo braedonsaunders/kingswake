@@ -1,3 +1,4 @@
+import {tierOf,tiers} from '../shared/ladder.js'
 // The sleeves one looks down all day, cut like the clothes one has on: loose
 // linen gathered into a wristband, a jersey with a ribbed welt, or a coat with
 // its cuff turned back. Decimetres, +Y from the wrist to the
@@ -104,7 +105,7 @@ function build(kind,short){
 export function sleeveOf(p){
  const body=armour[wornOf(p,'body')]
  if(body?.show.shell)return {kind:makes[body.make]?.coat?'coat':'knit',dye:body.show.dye}
- if(body)return body.show.wear==='furcoat'?{kind:'coat',dye:body.show.dye}:body.make==='hide'?{kind:'coat',dye:body.show.dye}:null
+ if(body)return ['fur','hide'].includes(body.make)?{kind:'coat',dye:tiers[tierOf(p,wornOf(p,'body'))].cloth.colour}:null
  const l=p?.look?.wear?p.look:lookOf(p||{},true)
  return {kind:l.wear.includes('hide')?'coat':'shirt',dye:l.wear.includes('gown')?l.bottom:l.top}
 }

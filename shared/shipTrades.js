@@ -2,6 +2,8 @@ import {tiers} from './ladder.js'
 import {hulls} from './navy.js'
 import {learned,tech} from './workshop.js'
 
+export const powderLearned=ws=>!!(ws?.known?.locks&&ws.blackPowder)
+
 export function buildLock(ws,s,d){
  const k=hulls[d.hull]?.need
  if(!k||d.hull===s.hull||s.owned.includes(d.hull)||learned(ws,k))return ''
