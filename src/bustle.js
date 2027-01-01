@@ -12,9 +12,11 @@ import * as T from 'three'
 import {hourOf} from '../shared/attend.js'
 import {outfit,household,localDress} from './wardrobe.js'
 import {piece,stock,size,high} from './props.js'
-import {women,glow} from './throng.js'
+import {women,glow,strideOf} from './throng.js'
 import {burning} from './flames.js'
 import {stewpot,kindled} from './stewpot.js'
+import {penBirds} from './penBirds.js'
+import {placeAnimalPose} from '../shared/animals.js'
 const {PI,sin,cos,hypot,floor,min,max,abs}=Math
 const known=new WeakMap()
 // One child turns the rope while the others catch their breath. In winter
@@ -110,10 +112,22 @@ export function makeRoom(d,watch,h,p,i){
 export function makeBustle(site,throng,share=1){
  const doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
  const citizen=(q,look)=>q.kind==='lamps'?stationHand(throng,{as:q.as,ground:d.ground,look:{...look,style:3,top:0xd5bc8f,second:0x285066,bottom:0x483627},hat:{name:'felt',tint:0x983625,lean:0}}):stationHand(throng,{as:q.as,ground:d.ground,look,size:q.size})
+ let hens
+ const flock=[]
  const lots=()=>{
-  goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
+  const pieces=[]
+  for(const [n,x,y,z,a,s,p] of plan.goods){
+   if(d.port.id==='crown'&&n==='hen')flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
+   else pieces.push(piece(n,x,y,z,a,s,null,p))
+  }
+  // The same hen models from the stalls and gardens, in one moving batch.
+  if(flock.length){
+   hens=penBirds(site.root,'hen',flock.length)
+   for(const b of flock)b.bird=hens.add(b.seed,b.size)
+  }
+  goods=stock(pieces);site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
+  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.who.work=q.work;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
    if(h.pose)h.answer={start:at,end:at+secs,x:h.x,z:h.z,walk:h.pose.walking,pose:h.pose,from:h.time}
    return h.who.greet({secs,...o})
   };h.nudge=()=>{}});ready=true
@@ -139,6 +153,21 @@ export function makeBustle(site,throng,share=1){
   site.well?.rest()
   bodies.length=0
   const hour=hourOf(time),dark=hour>1390||hour<-60
+  if(hens){
+   let count=0
+   for(const b of flock){
+    if(abs(b.x-eye.x)>100||abs(b.z-eye.z)>100)continue
+    // Settle where they stop at last light. Ease into the roost.
+    const awake=max(-60,min(1390,hour)),rest=min(1,abs(hour-awake)*.12)
+    const pose=placeAnimalPose(d.port,b,b.index,(time-hour)/DAY*1450+awake)
+    if(rest){pose.sit=rest;pose.v*=1-rest;pose.graze*=1-rest;pose.look*=1-rest}
+    const {x,z,a,v}=pose,{group}=b.bird
+    group.position.set(x,d.level(x,z),z)
+    group.rotation.y=a
+    b.bird.update(time,dt,v,pose,hypot(x-eye.x,z-eye.z),count++)
+   }
+   hens.show(count)
+  }
   for(const p of pots){p.fire.visible=hour>940&&hour<1790;if(p.fire.visible&&hour>1130){const w=d.world(p.x,p.z);throng.shine?.({x:w.x,y:p.y,z:w.z,a:0,size:.01,offset:p.x,since:9,k:1.5})}}
   for(const [n,h] of here.entries()){
    if(h.toy)h.toy.visible=false
@@ -180,7 +209,7 @@ export function makeBustle(site,throng,share=1){
     h.called=floor(time/DAY);g.sound?.words?.('Children! Come in for supper!',{by:'A mother',at:{...d.world(q.x,q.z),y:d.level(q.x,q.z)+1.5},rank:1})
    }
    // Out this late you bring your own light.
-   if(p&&dark&&q.kind==='walk'&&p.clip==='walk'&&(q.job!=='pair'||q.side<0))p.thing='lantern'
+   if(p&&dark&&q.kind==='walk'&&(p.clip==='walk'||d.port.id==='crown'&&q.off>DAY)&&(q.job!=='pair'||q.side<0))p.thing='lantern'
    if(!p){h.who.hide();h.seen=false;continue}
    const run=g?.w&&reactionAt(g.w,key)
    if(!run&&g?.walker&&p.walking&&p.clip==='walk'&&abs(p.x-eye.x)<4&&abs(p.z-eye.z)<4&&abs(d.level(p.x,p.z)-g.walker.y)<1.4){
@@ -206,7 +235,7 @@ export function makeBustle(site,throng,share=1){
    const y=d.level(x,z)+(p.rise||0)
    if(h.toy?.visible&&h.game==='rope')h.toy.position.y+=p.rise
    h.a=a;h.x=x;h.z=z;h.y=y;h.seen=true
-   const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?p.run/h.q.size:p.run,p.thing??null)
+   const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?strideOf(h.who,p.clip,p.run):p.run,p.thing??null)
    if(p.clip==='caulk'){
     const tap=floor((p.run-.35)/.8)
     if(far<32&&tap!==h.tap&&tap%5!==4)g.sound?.emit?.('hammer',{at:{...w,y:y+1.16},rate:.91+.04*(tap%4),v:.54})
@@ -218,7 +247,7 @@ export function makeBustle(site,throng,share=1){
   }
  }
  return {prepare,update,here,pots,share,near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
-  dispose(){doors.dispose();for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
+  dispose(){doors.dispose();hens?.dispose();flock.length=0;for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
 export function* survey(d){

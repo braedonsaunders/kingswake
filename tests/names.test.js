@@ -1,6 +1,7 @@
 // Every name a file uses has to come from somewhere. A build does not notice a
 // missing import, and the page only finds out when a player gets there.
 import {test} from 'node:test'
+import {roadsideKeys} from './roadsideKeys.js'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {parseAst} from 'rollup/parseAst'
@@ -13,10 +14,17 @@ function veilSight(f,ast){
  return ['src/echoTown.js','src/echoScenes.js','shared/echoSpots.js'].includes(f)?Infinity:0
 }
 const gone=/\b(?:keith[’']s bay|lavigne|sturgeon falls|warren(?! bay)|la vase(?! river)|no[eë]lville|deux[- ]rives|bellows fork|highways?|railways?|railroads?|locomotives?|boxcars?|trains?|airports?|platform tickets?|motor\w*|roadsters?|automobiles?|cars?|tractors?|trucks?|planes?|float[ -]?planes?|aeroplanes?|airplanes?|seaplanes?|aircraft|airfields?|hangars?|aerodromes?|fly over the lake|telegraph\w*|telephon\w*|electric\w*|photos?|photograph\w*|postcards?|tins?|rubber|concrete|galvanized|gasoline|diesel|asphalt|boaters?|bowlers?|flat caps?|top hats?|circus|19\d\ds?)\b/i
+// Only literal identifiers from old saves. Continue checking titles, labels and dialogue.
+const roadKeys=new Set(['tin-grind','ballot-tin','noelville-fair-ground'])
+for(const [place,people,jobs,actions,finds,flags] of roadsideKeys){
+ for(const id of [place,...people.map(id=>place+'.'+id),...jobs,...finds,...flags])roadKeys.add(id)
+}
 function checkWords(f,n){
  const s=n.type==='Literal'?n.value:n.type==='TemplateElement'?n.value.cooked:null
  if(typeof s!=='string'||s.includes('struct Camera {')||!gone.test(s))return
  // Keep real bays and falls, family names, old save keys and the joiner’s plane.
+ if(roadKeys.has(s)&&/^(shared\/(settle\/|keeps\.)|src\/(settle\/|wonders\/))/.test(f))return
+ if(f==='shared/wonders.js'&&!gone.test(s.replace(/^(tin-dipper|highway-69-toll-arch)\|/gm,'|')))return
  if(f==='src/woodlandFloor.js'&&s==='train coast detailWindow calm')return
  if(f==='shared/ladder.js'&&s==='Krell tin')return // a metal, not a can
  if(f==='shared/quayRooms.js'&&!gone.test(s.replace('banks of the La Vase','')))return

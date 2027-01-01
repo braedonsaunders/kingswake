@@ -1,8 +1,9 @@
+import {receive} from './workerInbox.js'
 import {surveyCountry} from '../shared/country.js'
 import {shoreGrid} from './shoreGrid.js'
 
 let land,n,edge
-self.onmessage=({data})=>{
+receive(({data})=>{
  if(data.survey){
   land=surveyCountry(data.survey)
   n=data.n;edge=data.edge
@@ -22,4 +23,4 @@ self.onmessage=({data})=>{
   const mesh=shoreGrid(land,n,edge,data)()
   self.postMessage({id:data.id,mesh},[mesh.packed.buffer])
  }
-}
+})

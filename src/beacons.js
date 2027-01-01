@@ -120,3 +120,8 @@ export function makeBeacons(scene,g){
   if(any&&dirty)powAttr.needsUpdate=true
  }
 }
+
+export function trackLens(site,glass){
+ lenses.set(site,glass)
+ return ()=>lenses.delete(site)
+}
