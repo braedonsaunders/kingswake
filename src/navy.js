@@ -21,7 +21,7 @@ import * as T from 'three'
 import './navy.css'
 import {realmTarget} from '../shared/realm.js'
 import {
- sinkingTime,ammo,hulls,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ sinkingTime,ammo,hulls,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -206,7 +206,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     })))
    case 'fit':
     if(k==='hull'){
-     const stored=s.plans?.[v]
+     const stored=v===s.hull?s:s.plans?.[v]||{fit:{paint:builder(v,port(s.port)||{})}}
      draft={hull:v,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
     paint()

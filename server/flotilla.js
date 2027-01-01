@@ -1,6 +1,6 @@
 import {district} from '../shared/streets.js'
 import {buildLock} from '../shared/shipTrades.js'
-import {vessel,design,defaults,hulls,supply,range,specs,nearest,offset,tiedToPort} from '../shared/navy.js'
+import {vessel,design,hulls,supply,range,specs,nearest,offset,tiedToPort} from '../shared/navy.js'
 import {mooring,harbours,harbour} from '../shared/harbours.js'
 import {canBoard,gangway} from '../shared/gangway.js'
 import {boatless,noShip} from '../shared/start.js'
@@ -108,7 +108,7 @@ function outside(world,s,port){
 }
 export function build(p,d,port){
  const id=serial(p),s=vessel(id,port,d.hull)
- Object.assign(s,{uid:id,fit:{...defaults,...d.fit},name:d.name,goods:emptyGoods()})
+ Object.assign(s,{uid:id,fit:{...s.fit,...d.fit},name:d.name,goods:emptyGoods()})
  delete s.mag;supply(s);return s
 }
 // Called on loading the lake, before anyone has to sign in. The selected

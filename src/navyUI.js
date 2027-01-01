@@ -6,7 +6,7 @@ import {duties,dutyOf} from '../shared/stations.js'
 import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/realm.js'
 import {pad,cap,words} from './pad.js'
-import {spoils,hulls,kinds,fitKey,liveries,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
+import {spoils,hulls,kinds,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
 import {end as pilotEnd} from '../shared/pilotage.js'
 const icons={
@@ -31,7 +31,7 @@ const icon=k=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+icons[k]+'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const button=(key,label,cls='',disabled=false)=>'<button class="'+cls+'" data-nav="'+esc(key)+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
 const coin=n=>'<span class="nv-coin">'+icon('coin')+n+'</span>'
-const tabs={hull:'Hull',rig:'Sails',gun:'Arms',deck:'Build',paint:'Livery',contract:'Freight'}
+const tabs={hull:'Hull',rig:'Sails',gun:'Arms',deck:'Build',paint:'Builder',contract:'Freight'}
 const labels={rig:'Rigging',cloth:'Sailcloth',battery:'Broadside',deck:'Foredeck',frame:'Hull works',hold:'Below deck',stern:'Stern defence'}
 const onboard=(s,key,part)=>s.owned.includes(key)||!part.cost
 const key=k=>'<kbd>'+k+'</kbd>'
@@ -64,7 +64,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
     const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
     items.push({id:place+'/'+id,name:v.name,art:hull?drawing(v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
-     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
+     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?'Step '+v.step+' · '+v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
    }
    if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
    if(items.length)sections.push({name,items,place})
@@ -97,10 +97,11 @@ function lockers(autoRefill,refillBuy){
 }
 function colors(d,s){
  const mine=([k])=>!spoils(k)||s?.owned.includes(k)
+ const choices=(slot,title,list)=>'<h4>'+title+'</h4><div class="nv-dyes">'+Object.entries(list).filter(mine).map(([k,v])=>button('fit/'+slot+'/'+k,v,d.fit[slot]===k?'on':'')).join('')+'</div>'
  return '<h4>Ship name</h4><input id="nv-name" value="'+esc(d.name)+'" autocomplete="off" aria-label="Ship name" maxlength="22">'+
- '<h4>Hull, trim & canvas</h4><div class="nv-dyes">'+Object.entries(liveries).filter(mine).map(([k,[name,a,b,c]])=>button('fit/paint/'+k,
+ '<h4>Shipwrights</h4><div class="nv-dyes">'+Object.entries(liveries).filter(mine).map(([k,[name,a,b,c]])=>button('fit/paint/'+k,
  '<i style="background:linear-gradient(117deg,'+a+' 45%,'+b+' 45% 54%,'+c+' 54%)"></i>'+name,d.fit.paint===k?'on':'')).join('')+
- '</div><h4>Sail device</h4><div class="nv-dyes">'+Object.entries(emblems).filter(mine).map(([k,v])=>button('fit/crest/'+k,v,d.fit.crest===k?'on':'')).join('')+'</div>'
+ '</div>'+choices('prow','Prow',prows)+choices('sail','Sailcloth',sails)+choices('crest','Sail device',emblems)
 }
 function freight(s,chart,ports){
  const port=ports.find(q=>q.id===s.port)||chart.ports[0],km=q=>port.own?range(port,q)/1000:distanceKm(port.id,q.id)

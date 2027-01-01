@@ -51,7 +51,7 @@ const forged=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,metalne
 let wool
 function sailcloth(){
  if(!wool){
-  const bolt=canvasFor({fit:{paint:'fog'}},false,256)
+  const bolt=canvasFor({fit:{paint:'elf'}},false,256)
   wool=new T.MeshStandardMaterial({vertexColors:true,map:bolt.map,normalMap:bolt.normalMap,roughness:.96})
   bolt.dispose()
  }
