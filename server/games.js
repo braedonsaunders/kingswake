@@ -62,10 +62,13 @@ export function gameBook(dir,rooms,stopping=()=>false){
   const game=Object.hasOwn(book.last,key)&&find(book.last[key].id)
   return allowed(game,key)?game:main
  }
+ function canCopyMain(room,key){
+  return !!room&&Object.hasOwn(room.world.people,key)&&!room.joining.has(key)
+ }
  function view(game,key){
   const {id,name,point,testing,played}=game,room=rooms.get(id)
   const people=room?[...room.clients].map(c=>c.p.name):[]
-  return {id,name,testing,played,people,owner:game.owner===key,public:game.public,
+  return {id,name,testing,played,people,owner:game.owner===key,public:game.public,copyMain:game===main&&canCopyMain(room,key),
    picture:starts.get(point)?.picture||'july',date:room?calendar(room.world.w):game.date}
  }
  function resolve(id,key){
@@ -109,6 +112,12 @@ export function gameBook(dir,rooms,stopping=()=>false){
  }
  async function manage(a,key){
   const g=find(a.id)
+  if(g===main&&a.op==='copy'){
+   const room=rooms.get(main.id)
+   if(!canCopyMain(room,key))throw Error('Play on the main lake before saving a copy.')
+   if(room.joining.size)throw Error('Someone is joining. Try again in a moment.')
+   return create(a,key,room)
+  }
   if(!g||g===main||g.owner!==key||expired(g))throw Error('This game is private.')
   if(changing.has(g))throw Error('This game is changing. Try again in a moment.')
   if(a.op==='restore'&&g.deleted){
