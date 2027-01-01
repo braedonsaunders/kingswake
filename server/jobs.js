@@ -283,6 +283,7 @@ function enterStep(world,p,id,rec,step){
  if(step.do==='reach'){
   const q=p.travel||p.ship||{x:0,z:0}
   rec.t=world.w.time
+  if(step.use)rec.visits=p.wonders?.[step.use]||0
   rec.sx=r1(q.x);rec.sz=r1(q.z)
  }
  if(step.do==='escort'){

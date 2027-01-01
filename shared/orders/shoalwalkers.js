@@ -12,7 +12,9 @@ export const order={
 
 // Lot Fourteen. A reach with a trick is worked in the world, even under water.
 // Keep the decision and the final conversation separate for a shared return.
-const work=(trick,label,at,x,z,r,log)=>({do:'reach',trick,label,at,x,z,r,log})
+const marks={scale:'declare-hat',pole:'lift-bar',lamp:'copper-drop-lantern',wheel:'mill-grapple-winch'}
+const work=(trick,label,at,x,z,r,log)=>({do:'reach',trick,label,at,x,z,r,log,
+ ...(marks[trick]&&{use:at+'.do.'+marks[trick]})})
 const answer=(say,end,after,cost)=>({say,end,after,cost,log:say})
 const decide=(text,...options)=>({do:'choose',text,options})
 export const quests=[]
@@ -73,8 +75,8 @@ chapter('wake','Ada’s wake',island+'.eero',
 chapter('nil','Nil return',gate+'.vernon',
  'One hat over. Every day. If I report a head missing they’ll send a party out with dogs. Step on the brass pan, lift the pole, then come back under it bareheaded. I’d like to see where I’ve gone wrong.',
  'Keep your eye on the hat.',38,[
-  work('scale','Stand by the brass scale',gate,1.6,-2,1.5,'One head in the book.'),
-  work('pole','Stand under the tip of the pole',gate,3.7,2,1.5,'The hat crossed alone. Two wages entered.'),
+  work('scale','Declare the hat at the scale · 1 crown',gate,0,-.6,4,'One head in the book.'),
+  work('pole','Lift the portage bar',gate,0,3,4,'The hat crossed alone. Two wages entered.'),
   work('hat','Remove your headgear and duck back to the pan',gate,1.6,-2,1.5,'Two wages. Somebody collects both.'),
   decide('My word. I’ve been paying the hat. If I strike the entry, there’ll be a vacancy. If I leave it, I shall have to charge it duty.',
    answer('Strike it. Stamp my papers.','stamp','There. A proper impression. You’ll have to blow on it. I’ve used up this month’s sand.'),
@@ -83,8 +85,8 @@ chapter('nil','Nil return',gate+'.vernon',
 chapter('saw','A very slow saw',scow+'.bea',
  'Something strikes the bottom of my bed. I moved my bed. The knock moved with it. Lower the copper lamp through the well. Feel for the long pause. That is when you can set the hook.',
  'I’ll wait for the pause.',52,[
-  work('lamp','Kneel beside the glass well to lower the lamp',scow,1.9,0,2.3,'The drowned wheel still turns.'),
-  work('wheel','Stand to pay out. Crouch in the pause to hook the oak.',scow,-2,0,2.2,'One board, two brands. Half Price sold each half as a whole.'),
+  work('lamp','Lower the copper drop-lantern',scow,-3.55,-.2,3.7,'The drowned wheel still turns.'),
+  work('wheel','Work the grapple and hold through the pause',scow,3.55,-.2,4,'One board, two brands. Half Price sold each half as a whole.'),
   decide('Two marks. They make the same little hollow under my thumb. Would you like two shorter boards? It will take the wheel another nine days.',
    answer('Finish the cut. Keep the marks alike.','pair','I can wait. I shall put my bed back where it was.'),
    answer('Bring it up whole. We may need a lever.','lever','Rest it on my shoulder. A long piece of oak is very companionable. It tells you when the other person is tired.'))

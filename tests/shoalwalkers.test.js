@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {doWonder} from '../server/wonders.js'
+import {siteById} from '../shared/sites.js'
 import {tickJobs} from '../server/jobs.js'
 import {quests} from '../shared/orders/shoalwalkers.js'
 import {rankOf} from '../shared/orders.js'
@@ -59,8 +61,14 @@ for(const choice of [0,1])test('Lot Fourteen, seven signings and seven personal 
     case 'wake':w.time=1510;steer(id,9);tick(30);break
     case 'shutter':steer(id);tick(70);assert.ok(!p.ship.unlit);break
     case 'quay':steer(id);if(choice)p.ship.x+=80;tick(26);break
-    case 'scale':case 'pole':stand(id);tick(13);break
-    case 'wheel':w.time=616;stand(id);tick(43);p.travel.posture=1;tick(12);break
+    case 'lamp':case 'wheel':case 'scale':case 'pole':{
+     stand(id,{y:siteById.get(s.at).y});tick(16)
+     assert.equal(r.s,index,'Proximity cannot operate '+s.use)
+     const place=siteById.get(s.at),mark=place.marks.find(m=>s.use===s.at+'.'+m.id)
+     doWonder(world,p,place,mark,{fail:assert.fail,say(){},tell(){}})
+     tick(s.trick==='wheel'?75:2)
+     break
+    }
     default:stand(id,low);tick(17)
    }
   }

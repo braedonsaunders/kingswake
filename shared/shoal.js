@@ -64,7 +64,6 @@ export function inspection(w,s){
  const dark=isNight(time),conceal=Math.max(fog,rain*.5,dark?.35:0)
  const room=holdLimit(s)-shipLoad(s)
  return {quiet,room,covered:quiet&&(fog>.4||rain>.65||dark&&s.unlit),conceal}
-
 }
 export function instruction(k,q,w,r){
  const low=posture(q),t=w.time
@@ -76,10 +75,10 @@ export function instruction(k,q,w,r){
    if(!beam(w,r).lit&&k==='stern')return 'Empty berth · Dive under the mooring'
    if(sight(w,r,q))return q.rung?'Slide down into shadow!':'Dive! Get below the beam'
    if(k==='stern')return 'Swim under the stern · Dive to hide'
-   if(!q.rung)return 'Surface at the rope · Climb when the light passes'
+   if(!q.rung)return 'Dip under · Surface at the rope to take hold'
    if(q.y<.16)return sight(w,r,{...q,y:1})?'Hidden · Wait for shadow':'Climb halfway while the light is away'
    return q.y<.6?'A little higher':'Hold still · Unlace the sail'
-  case 'wheel':return pause(t)?'Now · Crouch to set the hook':'Stand · Let the line run'
+  case 'wheel':return pause(t)?'Hold the grapple · The wheel is still':'Work the winch · Keep the line taut'
   case 'wake':return isNight(t)?'Follow astern · Stay beyond 115 m':'Follow the wake after dusk'
   case 'shutter':return 'Ease below 5 mph to shutter the light'
   case 'quay':

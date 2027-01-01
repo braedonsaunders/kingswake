@@ -92,7 +92,14 @@ export function workTrick(world,p,entry,target){
   return c.heat>=limit
  }
  switch(k){
-  case 'nets':case 'ice':case 'lamp':return hold(near&&low&&!moving,16)
+  case 'scale':case 'pole':case 'lamp':case 'wheel':{
+   // The work belongs to this player, not whoever last used the site.
+   if(!foot||!near||!(p.wonders?.[step.use]>r.visits))return false
+   if(k!=='wheel')return true
+   const grip=p.doing?.track
+   return hold(grip?.site===step.at&&grip.mark==='do.mill-grapple-winch'&&pause(t),8)
+  }
+  case 'nets':case 'ice':return hold(near&&low&&!moving,16)
   case 'corks':case 'tags':{
    if(heat(!low||moving&&turning(t)||q.tool==='lantern',17,'A cork rattles. Down, and keep still!')){
     r.s=0;r.t=t;delete r.warn;p.jobs.rev++
@@ -122,11 +129,16 @@ export function workTrick(world,p,entry,target){
     return false
    }
    if(k==='stern')return hold(near&&q.swim&&submerged,5)
+   if(q.rung)c.climbed=true
+   if(c.climbed&&!q.rung){
+    if(!near||submerged)c.climbed=false
+    return false
+   }
    if(!q.rung&&near&&q.swim&&!submerged){
     const {s,rope,h}=lee(w)
     r.grip=rope
     mount(q,{...rope,b:{id:bay},e:'lee',y0:-.59,y1:h.floorY+.6})
-    q.yaw=s.yaw-Math.PI/2;q.pitch=.25
+    q.yaw=s.yaw-Math.PI/2;q.pitch=.1
     world.emit({type:'expedition',only:p.id,travel:q,atYard:false,district:''})
     p.jobs.rev++
     return k==='rope'
@@ -157,7 +169,7 @@ export function workTrick(world,p,entry,target){
    if(p.travel||!isNight(t))return false
    const boat=nightBoat(w,t)
    if(hold(near&&range(q,boat)>115&&q.speed>1&&Math.cos(q.yaw-boat.yaw)>.3,28)){
-    r.hail={x:q.x,z:q.z}
+    r.hail={x:q.x,z:q.z,yaw:q.yaw}
     tell('A cradle in the skiff! Slow down to close the shutter.','wood')
     return true
    }
@@ -175,12 +187,8 @@ export function workTrick(world,p,entry,target){
    return false
   }
   case 'bolts':case 'legs':return hold(near&&q.swim&&q.depth>1.25,13)
-  case 'scale':case 'pole':return hold(near&&foot&&!moving&&!low,12)
   case 'hat':return hold(near&&low&&!p.worn?.head&&!q.worn?.head,9)
-  case 'wheel':
-   if(!low&&foot&&near&&!pause(t))c.paid=true
-   if(!pause(t)&&low)c.paid=false
-   return hold(c.paid&&low&&near&&pause(t),11)
+
  }
  return false
 }

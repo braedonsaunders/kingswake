@@ -79,3 +79,14 @@ If the contracts go, the soundings hang over the public bench. The lookout teach
 **Mireille** sets the purse on the pan. “Silver sinks. So does oak, in time. You’re buying an hour. Whose?”
 
 **Half Price** lifts the cloth. “Four sound legs. Two drawers. One dog. I’ll give you six for the lot and I want the dog fed first.”
+
+## Playing Act I
+
+Join the Shoalwalkers in the Orders page of Quests. Start with Tommy Walsh at Gander Island Fishery. The work uses the normal journal, interactions and movement controls.
+
+* Hold V or B on a controller to crouch. Follow the cormorant past the corks and freeze when it turns. If it flies back to the drying nets, try again there.
+* At the helm, open Belly down in Active quests. Slow down to fit the loose tray or shutter the light. Leave six spaces in the hold. A tag gets you past the scales. With the quiet berth, stay between 75 and 110 m out. During a hail you can also offer four crowns. A failed search takes up to six crowns and the story tray. Pick up the duplicate by stopping beside the red float.
+* Swim under the first stern at Lampblack. Hold X or controller B to dive. Surface at the rope and climb with W or the left stick. Stop halfway while the beam swings away. Slide down to the water to hide. If the lookout sounds the alarm, the crew cuts the sail loose. You lose up to eight crowns and must dive for it at the red float. A cleared berth still has a mooring.
+* Dive at both ends of Ole’s table. Take Ada’s run after dusk, follow astern and slow down when the cradle comes past. Declare a hat at Vernon’s scale, lift his bar and duck back without headgear. On the Glass-Well Scow lower the copper lantern and work the real grapple with a partner or Hector. Hold through the pause.
+
+The [server tests](../tests/shoalwalkers.test.js) play both paths of all seven jobs and exercise detection, recovery and the three different hulls at the first berth. The [picture run](../tests/shoalwalkers.mjs) uses a disposable save to start each scene, then sends keyboard input in the browser.
