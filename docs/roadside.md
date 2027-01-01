@@ -2,7 +2,7 @@
 
 At 3defa22c the ten region lists had 464 entries and 525 buildings, 297 open by buildingSpec. At efc2b88cb the four chapter lists had 12 entries and 48 buildings, 38 open. West Arm Ferry alone matches by id. The difference of 452 includes eleven new locations. All 463 absent ids are below, plus the crossing as a check. An open shelter counts here, a furnished enclosed room is a separate measure.
 
-These are decisions, not a deployment list. Preserve each layout, job, daily round and fitting where compatible. Keep water work on water. A batch number records priority before fitting plots to the road survey.
+Batch numbers follow the twelve commits, starting with the custom trades. See [the counts, measurements and pictures](roadside-proof.md) and [the exclusions](#what-stays-out-and-why). The place, resident, job, action, find, flag and keepsake identifiers are the original save keys. Display names can change independently.
 
 | Batch | Old region | Original id | Buildings | Open | Decision and new name |
 |---:|---|---|---:|---:|---|
@@ -515,7 +515,7 @@ Compared by path with 3defa22c. For shared modules the place table supplies the 
 | src/settle/yardFoliage.js | Keep native planting |
 | src/settle/yards.js | Keep working yards and native planting |
 | src/wonders/ballroom.js | Elf timber and music |
-| src/wonders/book.js | Use the current journal for discoveries |
+| src/wonders/book.js | Restore the dated discoveries inside Landmarks |
 | src/wonders/bright.js | Keep original geometry or motion for the peoples listed above |
 | src/wonders/carousel.js | Krell wind and signal work |
 | src/wonders/divideCairn.js | Keep original geometry or motion for the peoples listed above |
@@ -529,11 +529,11 @@ Compared by path with 3defa22c. For shared modules the place table supplies the 
 | src/wonders/instruments.js | Elf timber and music |
 | src/wonders/ironwork.js | Dwarf ironwork, omit the handcar |
 | src/wonders/lamps.js | Keep original geometry or motion for the peoples listed above |
-| src/wonders/ledger.js | Use the current journal for discoveries |
+| src/wonders/ledger.js | Restore the eight seasonal books at their original marks |
 | src/wonders/light.js | Krell wind and signal work |
 | src/wonders/mileZeroQuarry.js | Dwarf stone and metal trades |
 | src/wonders/motion.js | Keep original geometry or motion for the peoples listed above |
-| src/wonders/mule.js | Keep original geometry or motion for the peoples listed above |
+| src/wonders/mule.js | Leave out Daisy’s separate mesh cut with the retired travelling company |
 | src/wonders/northFinds.js | Keep the carved signs and pie safe, omit telephone |
 | src/wonders/northKit.js | Keep original geometry or motion for the peoples listed above |
 | src/wonders/pickerel.js | Keep original geometry or motion for the peoples listed above |
@@ -567,3 +567,43 @@ Compared by path with 3defa22c. For shared modules the place table supplies the 
 | src/wonders/year.js | Keep original geometry or motion for the peoples listed above |
 | src/wonders/yearArt.js | Keep original geometry or motion for the peoples listed above |
 | src/wonders/yellekRail.js | Omit the locomotive turntable and track |
+
+### The other fifteen landmark plans
+
+The four old `shared/sites*.js` collections below are separate from the 464 settlement plans. The decisions describe how the old art would fit this lake. These fifteen lake landmarks remain outside the implemented batches. Their bespoke terrain, effects, moving people and puzzle state still need integration. Nothing at these coordinates was replaced by an empty shell.
+
+| Old file | Old id | Treatment |
+|---|---|---|
+| sitesDeep | mine | Convert the iron workings and three stone rings into a dwarf claim. Check the new Iron Island ground before reinstating the underground chamber. |
+| sitesDeep | brigade | Convert the canoe brigade into a human freight camp. Tie the paddlers to the freight trade. |
+| sitesEast | gullrock | Convert to a Krell beacon tower with a working lens. |
+| sitesEast | duchesnay | Keep the falls, with an elf painter at the pool. |
+| sitesEast | wasi | Keep the cascade and convert the spring works to a dwarf bathing house. |
+| sitesEast | sisters | Keep the singing stones. Give the tuning work to the elves. |
+| sitesIsles | lavase | Convert the fort into an orc timber palisade at the carry. Check the neighbouring settlement before digging. |
+| sitesIsles | sturgeon | Keep the bone arch as a Gral memorial. |
+| sitesIsles | gold | Keep the digging puzzle. Its original island lies within 110 m of another site. |
+| sitesIsles | fraser | Convert to a Gral beacon on the shoal, with an oil lamp. |
+| sitesIsles | wisps | Keep the lights and the Vesk marsh path. |
+| sitesManitou | grand | Convert the hotel ruins into a burned coaching inn with the original stairs and chimneys. |
+| sitesManitou | voices | Keep the speaking vents with Krell listeners. |
+| sitesManitou | crater | Convert the flooded shaft into a dwarf pumping pit. |
+| sitesManitou | lots | Convert the speculative estate lots to a contested human timber grant. |
+
+## What stays out and why
+
+The following accounts for every settlement outside the 458 returns. The five omitted places together had 20 buildings, 19 authored residents, 12 actions and six finds. Their local crews, speech and finds stay with the old scenes unless reused by the town work.
+
+| Old place or material | Disposition |
+|---|---|
+| `yellek-siding` | The locomotive turntable, mail semaphore, water spout and track crew depend on rail service. The town team accepted all four stories with their old IDs, `missing-mailbag`, `dry-water-tank`, `turntable-wager` and `platform-planks` under `yellek-siding.`. Town delivery is separate. |
+| `junction-siding` | The interchange, its waybill and five crew exist to transfer rail freight. There was no village quest. |
+| `snow-plough-depot` | The locomotive plough, engine shed, operator and drift gauge tell one railway story. There was no village quest. |
+| `handcar-ditch` | The riddle and two actions depend on a derailed handcar and its mechanism. There was no village quest. |
+| `hwy17-tin-telephone-booth` | The coin return and call to Ottawa require a telephone exchange. There was no village quest. |
+| `west-arm-ferry` | The working crossing at Ropers’ Landing already occupies this ID. Its present crew and timetable stay. The same three find IDs and `west-arm-ferry.tallow-sheaves` are already there. A second crew and duplicate crossing would overlap. |
+| Old travelling companies and Daisy | Today's wayfarers own movement and encounters on these roads. The separate travelling company renderer and its mule deformation would add an obsolete cast with no current company to drive it. |
+| The fifteen other plans above | These are independent island, river, underground and terrain puzzles outside the settlement lists. This pass inventories their art. Reinstating them requires checking the actual terrain and neighbouring sites for each puzzle. |
+| Superseded speech and fittings | Modern references and equipment change with the trade. Lines with changed words or speakers await recording. The existing villagers, day planner and rooms replace their retired counterparts. |
+
+Of 103 historical village jobs, 98 return here, one already runs at the ferry and four are assigned to the town team. The 28 original town quests are also theirs. [The historical key table](../tests/roadsideKeys.js) records the expected IDs for all 458 plans.
