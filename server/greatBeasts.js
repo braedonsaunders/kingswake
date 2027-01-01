@@ -188,6 +188,7 @@ function focus(e,players,home){
 }
 
 export function hideDamage(e,p,n,now,game,melee,kind){
+ if(e.hardened>now)return round(n*.46)
  if(melee&&(e.den==='frostking'||e.den==='icewight')){
   if(awake(game.world.active.get(p.id),'winterblood',now)){
    delete game.w.fracture

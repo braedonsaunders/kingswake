@@ -35,7 +35,18 @@ function canWake(world,p){
 export function tickMagic(world){
  const t=world.w.time
  for(const p of world.active.values()){
-  if(p.awakened)continue
+  if(p.awakened){
+   const c=p.cast
+   if(!c)continue
+   if(!ready(world,p)||p.hp<c.hp||p.stagger>t){delete p.cast;continue}
+   if(c.release<=t+.001){
+    delete p.cast
+    p.skills.magic=(p.skills.magic||0)+1
+    if(p.skills.magic===75)world.msg('You can steady a staff with one hand.','page',p.id)
+    release(world,p,c)
+   }
+   continue
+  }
   if(p.down||p.hp<=0||world.still.has(p.id)){
    if(p.waking!=null)p.waking+=.1
    continue
@@ -50,4 +61,130 @@ export function tickMagic(world){
   p.awakened=true;p.will=will(p).max;p.spell='light';delete p.waking
   world.msg('The Cut is open. Your Will is yours again.','page',p.id)
  }
+}
+
+import {spend} from '../shared/will.js'
+import {spells,casting,practised} from '../shared/spells.js'
+import {obstacle} from '../shared/cover.js'
+import {seaAt} from '../shared/seaState.js'
+import {bell} from '../shared/greatBeasts.js'
+import {flameOf} from '../shared/torches.js'
+import {townAt} from '../shared/lakeside.js'
+import {dogAt,walkDog} from '../shared/dogWalk.js'
+import {dogs} from '../shared/dogs.js'
+
+const {sin,cos,min,max,hypot}=Math
+const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const point=(q,h=0)=>({x:q.x,y:q.y+h,z:q.z})
+const ready=(world,p)=>p.awakened&&p.hp>0&&!p.down&&!p.flight&&!p.soar&&!world.still.has(p.id)&&p.travel&&!p.travel.rung&&!p.travel.swim&&!p.doing&&!p.resting
+export function magicAction(world,p,a){
+ const t=world.w.time
+ if(!ready(world,p)||p.cast)return
+ if(a.choose){
+  if(typeof a.choose!=='string'||!Object.hasOwn(spells,a.choose))return
+  const f=a.focus
+  if(f!=='hand'&&(!(f==='wand'||f==='staff')||!p.gear[f]))return
+  p.spell=a.choose;p.focus=f
+  return
+ }
+ if(!Object.hasOwn(spells,p.spell)||p.nextCast>t||p.stagger>t||p.reload||world.cool.get(p.id)>t)return
+ const key=p.spell,s=spells[key],power=casting(p,key)
+ if(power.focus==='staff'&&!practised(p)&&p.guard)return world.msg('Lower your shield to take the staff.','',p.id)
+ if(!spend(p,power.cost))return world.msg('You need '+power.cost+' Will.','',p.id)
+ p.cast={key,...power,start:t,release:t+s.wind,hp:p.hp}
+ world.cool.set(p.id,t+s.wind+.25)
+ p.nextCast=t+s.wind+.6
+}
+function release(world,p,c){
+ const game=world.marches,q=p.travel,t=world.w.time,a=spells[c.key],h=q.ride?2.35:1.52
+ const pos=point(q,h),v={x:sin(q.yaw)*cos(q.pitch),y:sin(q.pitch),z:-cos(q.yaw)*cos(q.pitch)}
+ if(c.key==='mend')return restore(world,p,pos,v,c)
+ if(c.key==='light'&&q.pitch<-.82){p.wisp={until:t+65};return}
+ for(const k of ['x','y','z'])v[k]*=a.speed
+ launchSpell(game,q,c.key,pos,v,a.range/a.speed,c.force)
+}
+function launchSpell(game,source,key,pos,v,life,damage){
+ const {w,combat}=game,fields=w.fields??=[]
+ if(fields.length>=300)return
+ const f={spell:key,k:'spell',by:source.id,id:++w.serial,pos,v,life,start:w.time,land:w.time+life,until:w.time+life+.86,...pos}
+ fields.push(f)
+ combat.shots.push({id:++combat.serial,source,pos,v,life,damage,t:0,spell:f})
+}
+function restore(world,p,pos,v,c){
+ const {marches:game,w}=world,q=p.travel,land=w.province,t=w.time
+ let best=spells.mend.range,target=p,at=pos,pet
+ const offer=(who,o,type)=>{
+  const r=distance(pos,o),dot=(o.x-pos.x)*v.x+(o.y-pos.y)*v.y+(o.z-pos.z)*v.z
+  if(r>best||dot<0||r*r-dot*dot>(.6+.055*r)**2||obstacle(game,pos,o))return
+  best=r;target=who;at=o;pet=type
+ }
+ for(const o of world.active.values())if(o!==p&&o.travel&&o.hp>0&&!o.down)offer(o,point(o.travel,1.22))
+ for(const horse of Object.values(land.vehicles||{}))if(horse.kind==='horse')offer(horse,point(horse,1.27),'horse')
+ const d=townAt(world.atlas,q.x,q.z)
+ if(d&&dogs[d.port.id]){
+  const leg=land.justice.dogs?.[d.port.id],a=dogAt(d,leg,t),o=d.world(a.x,a.z)
+  offer(leg,{...o,y:world.atlas.height(o.x,o.z)+.51},'dog')
+ }
+ if(pet==='dog')walkDog(d,land.justice,t,[],p)
+ else if(pet==='horse'){target.restored=t+30}
+ else{
+  target.heal={rate:max(target.heal?.rate||0,c.force/4),left:(target.heal?.left||0)+c.force}
+  target.stamina=min(100,target.stamina+c.force)
+ }
+ ;(land.fields??=[]).push({...at,id:++land.serial,k:'spell',spell:'mend',pos,by:p.id,start:t,land:t,until:t+2.4})
+}
+function wet(e){return e.swim||e.wade>.1||e.wet>0||e.y<=.04}
+export function spellHit(game,shot,at,e,targets,defend){
+ const {w}=game,t=w.time,f=shot.spell,key=f.spell,p=shot.source
+ Object.assign(f,point(at),{land:t,until:t+.92})
+ if(p.wild){
+  if(e)defend(game,e,p,shot.damage,'arrow',shot.pos)
+  return
+ }
+ const caster=game.world.active.get(p.id)
+ if(key==='light'){
+  if(caster)caster.wisp={until:t+65,at:point(at,.27)}
+  return
+ }
+ const water=at.y<=.13&&game.t.water(at.x,at.z)
+ if(key==='fire'){
+  if(water||at.what==='t'&&game.world.w.rain>.3)f.steam=true
+  else{
+   if(e?.kind==='quarrywarden')e.dry=t+16
+   if(e?.kind==='barkback')e.bleed={by:p.id,until:t+5,at:t+1,n:7}
+   if(!e&&at.y-game.t.height(at.x,at.z)<2.8)game.ignite(game,at,p.id)
+  }
+ }
+ if(key==='frost'){
+  if(e?.den==='icewight'){e.hardened=t+9;e.hp=min(128,e.hp+20);return}
+  if(e)e.slow=t+5
+  for(const b of w.fields)if(b.k==='firepot'&&distance(b,at)<3.5)b.until=t
+  if(water&&seaAt(at.x,at.z,t).height<.55&&!throughCut(at)){
+   f.plate=true;f.until=t+9;f.y=.075
+  }
+ }
+ if(key==='bolt'){
+  if(distance(at,bell)<3||w.fields.some(b=>b.k==='tripbell'&&distance(at,b)<3))game.world.emit({type:'shoreHit',sound:'bell-ship',at})
+  if(water||e&&wet(e)){
+   const used=new Set([e])
+   let prev=at
+   for(let i=0;i<3;i++){
+    let to,d=6
+    for(const b of targets){
+     if(used.has(b)||b.contact||!b.wild&&!b.beast||!wet(b)||b.hp<=0||b.spar)continue
+     const q=point(b,.78),gap=distance(q,prev)
+     if(gap<d&&!obstacle(game,prev,q)){to=b;d=gap}
+    }
+    if(!to)break
+    used.add(to);prev=point(to,.78);(f.arcs??=[]).push(prev)
+    game.hit(to,p,Math.round(shot.damage*.6),'pierce',prev)
+   }
+  }
+  if(e&&['captain','vanguard','mauler'].includes(e.kind)){e.wind=0;e.stun=t+2;e.next=t+2.3}
+ }
+ if(key!=='bolt')for(const b of game.buildsAt?.(at.x,at.z)||w.builds){
+  if(!b.done||!['camp','torch'].includes(b.kind)||distance(b.kind==='torch'?flameOf(b):b,at)>2.45)continue
+  b.doused=key==='frost'?t+18:0
+ }
+ if(e)game.hit(e,p,shot.damage,'pierce',at,.09)
 }

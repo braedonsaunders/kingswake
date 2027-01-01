@@ -56,3 +56,55 @@ for(const place of ['boat','fire'])test('old save past the Cut at a quiet '+plac
  assert.equal(a.goods.gold,37)
  assert.equal(a.ship.hull,o.ship.hull)
 })
+
+import {casting,spells} from '../shared/spells.js'
+import {bearingIce} from '../shared/ice.js'
+import {yearStartFor} from '../shared/season.js'
+function mage(){
+ const lake=new World(),p=lake.add('a','A')
+ lake.w.time=533;lake.w.yearStart=yearStartFor(533,7,8)
+ p.awakened=true
+ canoe(lake,p)
+ Object.assign(lake.w.province.skiffs['own.1'],{x:8500,z:120})
+ Object.assign(p.travel,{x:8500,z:120,pitch:-.45})
+ const cast=(choose,focus='hand')=>{
+  lake.action(p,{type:'magic',choose,focus})
+  lake.action(p,{type:'magic'})
+ }
+ ticks(lake,2)
+ return {lake,p,cast}
+}
+test('at the paddle, only owned foci change cost, and a cloak increases Will',()=>{
+ const {p,cast,lake}=mage()
+ p.worn={cloak:'cloak'};p.gear.cloak=7
+ assert.equal(will(p).max,122)
+ cast('bolt','staff');assert.ok(!p.cast)
+ p.gear.staff=6;p.gear.wand=6
+ const prices=['hand','wand','staff'].map(k=>casting(p,'bolt',k))
+ assert.ok(prices[0].cost>prices[1].cost&&prices[1].cost>prices[2].cost)
+ assert.ok(prices[0].force<prices[1].force&&prices[1].force<prices[2].force)
+ cast('bolt','staff')
+ assert.equal(p.will,122-prices[2].cost)
+ p.hp-=2;ticks(lake,12)
+ assert.ok(!p.cast&&!lake.marches.combat.shots.length)
+})
+for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
+ const {lake,p,cast}=mage()
+ p.hp=45;cast(key)
+ assert.ok(p.cast)
+ ticks(lake,Math.round(spells[key].wind*10)-1)
+ assert.ok(p.cast)
+ ticks(lake,6)
+ const f=lake.w.province.fields?.find(f=>f.spell===key)
+ assert.ok(f)
+ assert.equal(p.cast,undefined)
+ if(key==='mend'){ticks(lake,18);assert.ok(p.hp>50)}
+ if(key==='light'){ticks(lake,6);assert.ok(p.wisp?.at)}
+ if(key==='fire')assert.ok(f.steam)
+ if(key==='frost'){
+  assert.ok(f.plate)
+  assert.ok(bearingIce(lake.atlas,f.x,f.z))
+  ticks(lake,100)
+  assert.ok(!bearingIce(lake.atlas,f.x,f.z))
+ }
+})

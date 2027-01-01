@@ -1,3 +1,5 @@
+import {spellHit} from './magic.js'
+import {flight} from '../shared/spells.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -78,6 +80,7 @@ export function initCombat(game){
       e.next=max(game.w.time+.85,e.next||0)
     }
   }
+  game.ignite=onFire
   game.hit=(...a)=>impact(game,...a)
   game.clearTo=(a,b)=>!obstacle(game,point(a,.48),point(b,.65))
   game.combat={stances:new Map(),shots:[],cuts:[],serial:0}
@@ -519,14 +522,27 @@ function cylinder(a,b,target,width,length,low,high,yaw){
 function advance(game,shot){
   const {w}=game,{life,source,pos,v,id}=shot
   if(!source.wild&&!source.ally&&(!game.active.has(source.id)||game.away?.(source)))return false
-  const a=arc(pos,v,shot.t)
+  const a=shot.spell?flight(shot.spell,shot.spell.start+shot.t):arc(pos,v,shot.t)
   shot.t=min(life,shot.t+.1)
-  const b=arc(pos,v,shot.t)
+  const b=shot.spell?flight(shot.spell,shot.spell.start+shot.t):arc(pos,v,shot.t)
   let hit=null,victim
-  for(const t of source.wild?standing(game):opponents(game,source)){
+  const targets=source.wild?standing(game):opponents(game,source)
+  for(const t of targets){
+    if(shot.spell&&(shot.spell.spell==='light'||t.spar||!source.wild&&game.active.has(t.id)))continue
     if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
+  }
+  if(shot.spell){
+    const end=hit||b
+    if(a.y>0&&end.y<=0){
+      const k=a.y/(a.y-end.y),x=a.x+(end.x-a.x)*k,z=a.z+(end.z-a.z)*k
+      if(game.t.water(x,z)){hit={x,y:0,z};victim=null}
+    }
+    const stop=obstacle(game,a,hit||b)
+    if(!hit&&!stop&&shot.t<life)return true
+    spellHit(game,shot,stop||hit||b,stop?null:victim,targets,defend)
+    return false
   }
   const boat=!source.wild&&!source.ally&&boatTrace(game.world,source,a,hit||b)
   if(boat&&boat.s.key!==victim?.boat&&!obstacle(game,a,boat)){
@@ -764,6 +780,7 @@ function encountersTick(game,players){
   }
 }
 function move(game,e,dx,dz,avoid=true){
+  if(e.slow>game.w.time){dx*=.41;dz*=.41}
   const d=hypot(dx,dz)
   if(d<.01)return false
   // Probe a fan of steps on either side. Keep the successful side for the

@@ -1,4 +1,4 @@
-import {tickMagic,joinMagic,leaveMagic} from './magic.js'
+import {magicAction,tickMagic,joinMagic,leaveMagic} from './magic.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {restoreStanding} from './oldLake.js'
 import {standings} from '../shared/regard.js'
@@ -297,6 +297,7 @@ export class World{
   if(a.type==='barter')return barterAction(this,p,a)
   if(a.type==='hold')return holdAction(this,p,a)
   if(a.type==='snow')return a.trade?winterTrade(this,p):digBank(this,p)
+  if(a.type==='magic')return magicAction(this,p,a)
   if(a.type==='blood')return bloodAction(this,p,a)
   if(a.type==='tune')return tuneAction(this,p)
   if(a.type==='market')return marketAction(this,p,a)
