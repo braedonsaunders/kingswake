@@ -1,5 +1,5 @@
 import {reserveAt} from './reserves.js'
-import {iceMargin,iceHeight} from './ice.js'
+import {freezeAt,iceState,iceMargin,iceHeight} from './ice.js'
 import {dayOfYear,lakeDay,yearDays} from './season.js'
 
 export const deepWinter=w=>dayOfYear(w)>=6&&dayOfYear(w)<28
@@ -32,10 +32,13 @@ export const winterOf=w=>Math.floor(((w.time-w.yearStart)/lakeDay+30)/yearDays)
 
 const keels=[[8500,0],[10000,-3100],[13500,-4200],[6500,-2000]]
 export function barrowAt(w,t){
- if(!deepWinter(w))return
+ // Strike the site from the natural plates only. During a fight the
+ // King's own blow can take out the plate at the foot of the mast.
+ const ice=iceState(t)
+ if(!ice||!deepWinter(w))return
  for(let i=0;i<keels.length;i++){
   const [x,z]=keels[(winterOf(w)+i)&3]
-  if(winterWild(t,w.province,x,z,130)&&t.height(x,z)<-9&&iceMargin(t,x,z)>.16)return {x,z}
+  if(winterWild(t,w.province,x,z,130)&&t.height(x,z)<-9&&ice.level-freezeAt(t,ice,x,z)>.16)return {x,z}
  }
 }
 export const kingsTrack='den:frostking/0'
