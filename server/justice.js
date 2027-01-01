@@ -23,7 +23,7 @@ import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {DAY} from '../shared/holds.js'
-import {armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {pastChain,territory,armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
@@ -223,9 +223,8 @@ function charge(w,p,d,crime){
  // of them down and it is something else: see escalate.
  const stars=!violent?max(j.level||0,1):max(j.level||0,crime==='resist'?2:min(3,max(2,(j.level||0)+1)))
  const debt=recordOffence(w,p,id,crime,violent?crime==='resist'?10:8:3,violent?min(3,stars):1)
- j.port=id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
- j.level=stars
- j.fine=debt?.fine||j.fine
+ if(!debt)return
+ j.record=(j.record||0)+1
  j.warning=false;j.pursuit=true;j.heat=0
  j.seen=now
  j.grace=first?now+(violent?2.6:6):min(j.grace,now+.55)
@@ -236,16 +235,16 @@ function charge(w,p,d,crime){
  }
  if(p.fishing)leaveAngling(w,p)
 }
-// Something done out on the water. There is no watch there to see it, but the
-// nearest town has a runner and he is quick.
+// Only the person who saw it (a purser, a customs hand or a witness at
+// the door) calls this. A second hail is still the same search.
 export function wanted(w,p,n,crime){
+ if(!p||w.active.get(p.id)!==p)return
  const now=w.w.time,j=p.justice??={level:0,fine:0}
- if(j.level>=n&&j.offenseAt>now-90)return
- const at=p.travel||p.ship,port=(p.travel&&lawAt(w.atlas,at.x,at.z)?.port||w.atlas.nearest(at.x,at.z)).id
- const debt=recordOffence(w,p,port,crime,n>1?15:5,n)
- j.port=port;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
- j.level=max(j.level||0,n);j.fine=debt?.fine||j.fine;j.warning=false;j.heat=0
- w.msg(charges[crime]+'  ·  Every town will have heard','toll',p.id)
+ const at=p.travel||p.ship,port=(p.travel&&lawAt(w.atlas,at.x,at.z)?.port||territory(at)).id
+ if(j.port===port&&j.level>=n&&j.offenseAt>now-90)return
+ if(!recordOffence(w,p,port,crime,n>1?15:5,n))return
+ j.record=(j.record||0)+1;j.warning=false;j.heat=0
+ w.msg(charges[crime]+'  ·  '+watches[j.port].name,'toll',p.id)
 }
 // The keeper can report a robbery even on a quiet morning.
 export function raiseAlarm(w,p,d,key){
@@ -827,16 +826,16 @@ export function prepareJustice(w){
  for(const p of w.active.values()){
   if(!p.travel||p.soar)continue
   const d=jurisdiction(w,p.travel,watchMargin)
-  if(p.justice?.level){p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null}
+  if(p.justice?.fine||p.justice?.level){p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null}
   if(d){station(w,d).people.push(p);if(!d.precinct)survey(d)}
   else if(p.justice?.level){
    // Somebody with blood on their hands is still wanted tomorrow, wherever they are.
    const j=p.justice
-   if(j.level>3&&!j.patrol&&!p.travel.deck&&!p.travel.swim){
+   if(pastChain(p)&&j.level>3&&!j.patrol&&!p.travel.deck&&!p.travel.swim){
     j.patrol={due:now+90,x:p.travel.x,z:p.travel.z}
     w.msg('A hunting party is out after you.','toll',p.id)
    }
-   if(j.patrol)ride(w,p,now)
+   if(pastChain(p)&&j.patrol)ride(w,p,now)
   }
   if(p.justice?.duration&&p.justice.until<=now){
    p.justice.duration=0;if(p.justice.boards)release(w,p);else{p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding}

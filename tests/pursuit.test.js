@@ -166,6 +166,7 @@ test('four stars and more send a hunting party after somebody in the open countr
  const q={...d.world(0,d.high-260),yaw:0,pitch:0,steps:0}
  q.y=w.atlas.height(q.x,q.z)
  assert.ok(!jurisdiction(w,q))
+ p.jobs.done['elm.chain']=1
  p.travel=q;p.justice={level:4,port:port.id,fine:80,charge:'killing'}
  for(let i=0;i<1100&&!w.watch.posts.get('patrol.'+p.id);i++)step(w)
  const post=w.watch.posts.get('patrol.'+p.id)

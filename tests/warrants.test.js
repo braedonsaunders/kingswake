@@ -58,3 +58,42 @@ test('two pistol balls above a guard raise the alarm but both miss',()=>{
  assert.equal(p.loaded.pistol,4)
  clear(p)
 })
+
+import {reportCrime,tickReputation} from '../server/reputation.js'
+import {shores} from '../shared/harbors.js'
+
+test('the sixth copy alone crosses a line and neither a mate nor an absent hand inherits it',()=>{
+ const {game,p,w}=town(),mate=game.add('mate','Gull')
+ for(let level=3;level<=6;level++){
+  w.time+=31
+  reportCrime(game,p,shores.west,'sinking',22,3)
+  assert.equal(p.justice.level,level)
+  p.travel={...shores.elm};tickReputation(game)
+  assert.equal(p.justice.level,level===6?6:0)
+  p.travel={...shores.west};tickReputation(game)
+  assert.equal(p.justice.level,level)
+  clear(mate)
+ }
+ w.time+=5000;tickReputation(game)
+ assert.equal(p.justice.level,6)
+ game.remove(p);const before=JSON.stringify(p.justice)
+ reportCrime(game,p,shores.west,'sinking',22,3)
+ assert.equal(JSON.stringify(p.justice),before)
+})
+for(const ledger of [true,false])test('old '+(ledger?'town ledger':'single fine')+' keeps every crown through two loads and 1200 ticks',()=>{
+ const {game,p}=town()
+ const saved=JSON.parse(JSON.stringify(game.save()))
+ saved.w.pardoned=1
+ saved.people.one.justice={port:'west',level:4,fine:63,charge:'sinking',pursuit:true,
+  ...ledger&&{towns:{west:{fine:63,level:4},oak:{fine:12,level:1}}}}
+ const next=new World(saved),q=next.add('one','Tern')
+ assert.match(q.fleetNotice,/Old fines/)
+ for(let i=0;i<1200;i++)next.tick()
+ const again=new World(JSON.parse(JSON.stringify(next.save()))),r=again.add('one','Tern')
+ again.tick()
+ assert.doesNotMatch(r.fleetNotice,/Old fines/)
+ assert.equal(r.justice.level,0);assert.equal(r.justice.fine,63)
+ if(ledger)assert.equal(r.justice.towns.oak.fine,12)
+ assert.ok(!r.justice.pursuit)
+ assert.equal(r.gold,p.gold)
+})

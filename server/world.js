@@ -202,6 +202,10 @@ export class World{
   joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
+  if(p.justice?.oldFine){
+   p.fleetNotice=(p.fleetNotice+' Old fines kept. No stars added.').trim()
+   delete p.justice.oldFine
+  }
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)

@@ -1,7 +1,17 @@
+import {ports} from './harbors.js'
 import {bowLike} from './weapons.js'
 import {isGun} from './arms.js'
-// A town's watch has its own badge, call and patience. The court can
-// honour another port's warrant, but never charges a whole crew for it.
+// Use the public landings, never a harbour built by a player.
+export function territory(q){
+ let best=Infinity,port
+ for(const o of ports){
+  const d=(q.x-o.x)**2+(q.z-o.z)**2
+  if(d<best){best=d;port=o}
+ }
+ return port
+}
+export const pastChain=p=>!!(p.chainSail||p.jobs?.done?.['elm.chain'])
+// A town's watch has its own badge, call and patience.
 function watch(name,colour,patience,warning,alarm){
  return {name,colour,patience,warning,alarm}
 }
