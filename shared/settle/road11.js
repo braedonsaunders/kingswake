@@ -64,7 +64,7 @@ export default [
  z:15157.58,
  yaw:-1.66656,
  r:16,
- text:"A grand painted boarding-house signboard beside the Corvenne road promises \"HOT BATHS, NO MOSQUITOES, FINE HARP.\" Woodpeckers have drilled straight through the word NO.",
+ text:"A grand painted boarding-house signboard beside the High-Anchor road promises \"HOT BATHS, NO MOSQUITOES, FINE HARP.\" Woodpeckers have drilled straight through the word NO.",
  props:[
   {"type":"sign","x":0,"z":0,"a":0},
   {"type":"bench","x":3,"z":-1,"a":-0.2},
@@ -144,7 +144,7 @@ export default [
  z:15616.31,
  yaw:-1.49732,
  r:16,
- text:"A low stone-lined pit and three hooped cedar barrels mark where masons slaked quicklime for Callander’s first brick chimneys. White lime dust still frosts the cedar grass.",
+ text:"A low stone-lined pit and three hooped cedar barrels mark where masons slaked quicklime for Crown Shore’s first brick chimneys. White lime dust still frosts the cedar grass.",
  props:[
   {"type":"stones","x":-2,"z":-1,"a":0.2},
   {"type":"barrels","x":3,"z":0,"a":0},
@@ -170,7 +170,7 @@ export default [
  z:11998.39,
  yaw:-1.73015,
  r:16,
- text:"Heavy peeled tamarack rollers lie half-buried in granite gravel beside the steep Bellsound grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.",
+ text:"Heavy peeled tamarack rollers lie half-buried in granite gravel beside the steep Lothalen grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.",
  props:[
   {"type":"woodpile","x":-2,"z":-1,"a":0.3},
   {"type":"sledge","x":3,"z":0,"a":-0.4},
@@ -195,7 +195,7 @@ export default [
  z:5536.79,
  yaw:-3.01028,
  r:16,
- text:"A covered wagon-high cream platform stands along the Bellsound road, six farm brands burned into the bumper rail.",
+ text:"A covered wagon-high cream platform stands along the Lothalen road, six farm brands burned into the bumper rail.",
  sight:[
   [0,20,12]
  ],
@@ -484,7 +484,7 @@ export default [
   [0,0,0,12,1.1]
  ],
  finds:[
-  {"id":"cruiser","x":2,"z":2,"y":0.9,"label":"Unscrew the cruiser’s copper tally-tube","text":"Inside is a rolled old Booth timber estimate (\"640,000 board feet clean pine, haul downhill to Callander\"), a sharpening stone, and two broadhead arrows wrapped in oilcloth.","give":{"broadhead":2,"gold":3}}
+  {"id":"cruiser","x":2,"z":2,"y":0.9,"label":"Unscrew the cruiser’s copper tally-tube","text":"Inside is a rolled old Booth timber estimate (\"640,000 board feet clean pine, haul downhill to the bay\"), a sharpening stone, and two broadhead arrows wrapped in oilcloth.","give":{"broadhead":2,"gold":3}}
  ],
  race:"orc",
  roadside:true
@@ -690,7 +690,7 @@ export default [
  z:-5925,
  yaw:-1.57,
  r:16,
- text:"Four neat whitewashed cedar steps lead down onto the warm North Bay sand beside a painted coat-post holding a forgotten straw hood with a faded blue ribbon.",
+ text:"Four neat whitewashed cedar steps lead down onto the warm sand of the north shore beside a painted coat-post holding a forgotten straw hood with a faded blue ribbon.",
  props:[
   {"type":"bench","x":-2,"z":0,"a":0.2},
   {"type":"sign","x":2,"z":1,"a":-0.1},
@@ -812,7 +812,7 @@ export default [
   {"id":"pianobench","x":0,"z":2,"y":0.6,"label":"Lift the hinged harp bench lid","text":"Inside, miraculously dry under wax sheet music for \"The Maple Leaf Forever,\" sit six gold crowns, a brass tuning key, and a bottle of juniper cordial.","give":{"gold":6,"cordial":1}}
  ],
  people:[
-  {"id":"macwhirter","name":"Owen MacWhirter","sex":"m","age":59,"craft":"harp tuner","looks":"brass tuning hammer in his vest pocket, wind-tousled hair, radiant smile","temper":"cheerful","day":[[6,"piano","tunes keys"],[11,"bench","watches bay"],[16,"piano","plays scales"],[19,"bench","sits at dusk"]],"lines":{"hello":["Nothing like lake air to keep a spruce soundboard lively."],"again":["Oh, wonderful to see you back on the shingle! The upper E held its pitch straight through last night’s dew.","Sit right down on the bench whenever you want to play a hymn for the water."],"evening":["I light the lantern at six and play slow Scottish airs while the water goes glassy. Best concert hall in the province."],"rain":["I throw an oiled canvas sheet over the lid in a shower and wait it out by the crates. Raindrops on the case keep lovely time."],"winter":["Snowbanks hold the legs steady as marble, and frost pulls the treble strings right up to concert pitch!"],"known":["What a lovely clean E you struck! She really wakes up when somebody plays with a firm hand."],"trouble":["Oh dear, put that away please. Felt hammers are sensitive souls."],"about":["The barge captain offered me five crowns to chop it up for firewood, and I gave him two crowns instead to leave it right where it landed."]},"people":"elf","passFrom":"hello"}
+  {"id":"macwhirter","name":"Owen MacWhirter","sex":"m","age":59,"craft":"harp tuner","looks":"brass tuning hammer in his vest pocket, wind-tousled hair, radiant smile","temper":"cheerful","day":[[6,"piano","tunes keys"],[11,"bench","watches bay"],[16,"piano","plays scales"],[19,"bench","sits at dusk"]],"lines":{"hello":["There’s a fine harp in a parlour on Crown Shore. The lady paid twice its weight in silver and still has to send here every spring to have the soundboard mended.","Nothing like lake air to keep a spruce soundboard lively."],"again":["Oh, wonderful to see you back on the shingle! The upper E held its pitch straight through last night’s dew.","Sit right down on the bench whenever you want to play a hymn for the water."],"evening":["I light the lantern at six and play slow Scottish airs while the water goes glassy. Best concert hall in the province."],"rain":["I throw an oiled canvas sheet over the lid in a shower and wait it out by the crates. Raindrops on the case keep lovely time."],"winter":["Snowbanks hold the legs steady as marble, and frost pulls the treble strings right up to concert pitch!"],"known":["What a lovely clean E you struck! She really wakes up when somebody plays with a firm hand."],"trouble":["Oh dear, put that away please. Felt hammers are sensitive souls."],"about":["The barge captain offered me five crowns to chop it up for firewood, and I gave him two crowns instead to leave it right where it landed."]},"people":"elf"}
  ],
  race:"elf",
  roadside:true
@@ -995,7 +995,7 @@ export default [
   {"id":"hem-ribbon","do":"donate","x":-2.8,"z":4.2,"y":1.1,"label":"Pin fresh linen to the white banner","needs":"lit-noon-lamp","cost":{"cloth":1},"shut":"Light the noon lamp first so Eulalie knows you take daylight hours seriously.","short":"Bring a length of cloth if you mean to mend a proper hem.","lines":["You knot a clean strip of white cloth to the pole. It lifts immediately in the road breeze.","Eulalie inspects your stitching from two paces off and grudgingly approves the knot."],"flag":"hemmed-ghost"}
  ],
  finds:[
-  {"id":"thimble","x":3.8,"z":3.2,"y":0.55,"label":"Pick up the silver thimble on the bench","text":"Wrapped in a folded card from a North Bay draper: \"White cambric, four yards. Best for midday wear. Night damp ruins the collar and brings on rheumatism.\" A fresh roll of cloth lies tucked beneath.","give":{"cloth":1}}
+  {"id":"thimble","x":3.8,"z":3.2,"y":0.55,"label":"Pick up the silver thimble on the bench","text":"Wrapped in a folded card from a Crown Shore draper: \"White cambric, four yards. Best for midday wear. Night damp ruins the collar and brings on rheumatism.\" A fresh roll of cloth lies tucked beneath.","give":{"cloth":1}}
  ],
  people:[
   {"id":"eulalie","name":"Eulalie Burbidge","sex":"f","age":71,"craft":"retired seamstress","looks":"stiff white Sunday shawl, neat lace cap, spectacles perched halfway down her nose","temper":"tart","day":[[6,"shelter","presses linen"],[11,"cairn","walks the verge"],[14,"bench","sits in sun"],[18,"fire","brews tea"],[21,"home"]],"home":"shelter","lines":{"hello":["Do stop crossing yourself in the middle of the road. Have you never seen clean white cambric at twelve o’clock before? If folks expect a ghost to catch her death in the midnight dew, they can haunt the ditch themselves.","Are you riding east or west? Did the dust catch on my skirt when you came round the bend?"],"again":["Back again, and still squinting at me like a startled calf. I only come out between twelve and two because the light is good for darning.","Did you bring a bit of cloth? The south corner of the banner frayed in yesterday’s gust, which always happens when a merchant sells loose weave, same as that bolting silk Mr. McLeod stocked in eighty-nine."],"evening":["Past four already. I am going indoors before the mosquitoes start, and anyone wanting a fright can come back at lunch."],"rain":["Rain spots white linen worse than mud. Step under the eaves if you mean to talk."],"winter":["Best time for white wool, though nobody sees you until they nearly trip over the lantern post."],"known":["Thank you for that cloth on the pole. You stitch tidier than half the girls in Sturgeon’s Gate."],"trouble":["Put that away at once. Have you no manners in front of an old woman?"],"about":["Agnes Trew down the east road told a cart driver I missed my own clock. I did not miss it; I reset it to a civil hour.","Midnight is for owls and bad backs. Noon has proper sun and you can see where you put your spectacles."]},"people":"human"}
@@ -1014,7 +1014,7 @@ export default [
  z:5868.38,
  yaw:0.32175,
  r:28,
- text:"A crisp granite milestone stands at the mossy edge of the east road pointing straight into a spruce swamp: NORTH BAY 12 MILES.",
+ text:"A crisp granite milestone stands at the mossy edge of the east road pointing straight into a spruce swamp: CROWN SHORE 12 MILES.",
  sight:[
   [24,62,18],
   [0,62,18],
@@ -1023,7 +1023,7 @@ export default [
  buildings:[],
  props:[
   {"id":"stone","type":"stones","x":0,"z":2.5,"a":0},
-  {"id":"sign","type":"sign","x":0.6,"z":4.6,"a":0.35,"text":"NORTH BAY · 12 MILES ->"},
+  {"id":"sign","type":"sign","x":0.6,"z":4.6,"a":0.35,"text":"CROWN SHORE · 12 MILES ->"},
   {"id":"wheel","type":"grindstone","x":-5.2,"z":1.2,"a":0.3},
   {"id":"lantern","type":"lantern","x":2.8,"z":4.5,"a":0},
   {"id":"fire","type":"fire","x":-6.8,"z":-2.2,"a":0},
@@ -1036,14 +1036,14 @@ export default [
   [0,2.5,-5.2,1.2,1.1]
  ],
  doings:[
-  {"id":"check-stone","do":"measure","x":0,"z":2.5,"label":"Check the milestone arrow with a compass","flag":"checked-milestone","lines":["The carved arrow points dead southeast into three hundred acres of wet cedar. North Bay lies twelve miles the other way.","The chiselled letters are deep and spotless. Not a flake of lichen sits on the twelve."]},
+  {"id":"check-stone","do":"measure","x":0,"z":2.5,"label":"Check the milestone arrow with a compass","flag":"checked-milestone","lines":["The carved arrow points dead southeast into three hundred acres of wet cedar. Crown Shore lies twelve miles the other way.","The chiselled letters are deep and spotless. Not a flake of lichen sits on the twelve."]},
   {"id":"nudge-stone","do":"turn","x":0.6,"z":4.6,"y":0.8,"label":"Try to turn the milestone toward the road","needs":"checked-milestone","shut":"Check your compass first before you accuse dressed granite.","lines":["You put your shoulder against the post. It does not budge a hair; Verrall set the footing four feet deep in river gravel.","Verrall hurries out with a mallet and checks the plumb line nervously."],"flag":"nudged-milestone"}
  ],
  finds:[
   {"id":"chisel","x":-8.2,"z":-4.5,"y":0.75,"label":"Inspect the stonecutter’s leather roll","text":"Three tempered cold chisels and a faded road contract dated old, before the county moved the high road three chains west to miss a sinkhole. A spare steel wedge lies wrapped in oiled cloth.","give":{"wedge":1}}
  ],
  people:[
-  {"id":"verrall","name":"Cornelius Verrall","sex":"m","age":63,"craft":"stonecutter","looks":"granite dust in his eyebrows, canvas apron, worried squint","temper":"worried","day":[[6,"wheel","sharpens chisels"],[10,"stone","brushes letters"],[15,"bench","watches road"],[19,"fire","boils tea"]],"lines":{"hello":["Twelve miles by the old chain. I checked every link twice before I cut the serif on the N."],"again":["Did another wagon turn into the spruce ditch? Oh dear, I keep meaning to write to the roads inspector, only if I admit the arrow points wrong they will make me dig out four feet of rubble.","I brushed the moss out of the twelve this morning. Good lettering ought to be kept legible."],"evening":["I keep the lantern lit so riders do not follow the arrow straight into the alders after dark."],"rain":["Wet granite shows the chisel strokes best. Look how clean the bevel holds."],"winter":["Frost never heaved it a quarter inch. That is what proper footing does."],"known":["You tried shifting it, did you not? I told you it was seated to bedrock."],"trouble":["Please keep that back from the carved face. One chip ruins an uppercase B."],"about":["The inspector rode past in ninety-three and laughed, which I did not care for. Granite outlasts gravel.","Sooner or later the sinkhole will dry up and they will bring the road back where it belongs.","Do not touch the footing, please. I set that stone to first survey stakes with my own plumb line, and if the county went and moved the road four years later without telling me, that is the county’s blunder, not mine."]},"people":"human","passFrom":"hello"}
+  {"id":"verrall","name":"Cornelius Verrall","sex":"m","age":63,"craft":"stonecutter","looks":"granite dust in his eyebrows, canvas apron, worried squint","temper":"worried","day":[[6,"wheel","sharpens chisels"],[10,"stone","brushes letters"],[15,"bench","watches road"],[19,"fire","boils tea"]],"lines":{"hello":["Do not touch the footing, please. I set that stone to first survey stakes with my own plumb line, and if the county went and moved the road four years later without telling me, that is the county’s blunder, not mine.","Twelve miles by the old chain. I checked every link twice before I cut the serif on the N."],"again":["Did another wagon turn into the spruce ditch? Oh dear, I keep meaning to write to the roads inspector, only if I admit the arrow points wrong they will make me dig out four feet of rubble.","I brushed the moss out of the twelve this morning. Good lettering ought to be kept legible."],"evening":["I keep the lantern lit so riders do not follow the arrow straight into the alders after dark."],"rain":["Wet granite shows the chisel strokes best. Look how clean the bevel holds."],"winter":["Frost never heaved it a quarter inch. That is what proper footing does."],"known":["You tried shifting it, did you not? I told you it was seated to bedrock."],"trouble":["Please keep that back from the carved face. One chip ruins an uppercase B."],"about":["The inspector rode past in ninety-three and laughed, which I did not care for. Granite outlasts gravel.","Sooner or later the sinkhole will dry up and they will bring the road back where it belongs."]},"people":"human"}
  ],
  race:"human",
  roadside:true

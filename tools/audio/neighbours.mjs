@@ -1,3 +1,4 @@
+import {roadsideReplies} from '../../shared/settle/roadTalk.js'
 import {passingLine} from '../../shared/settle/kit.js'
 // Whoever keeps a shop, sells an animal, is met on the road or lives in one of
 // the small places. The cast lends each a voice by age and sex, and nobody
@@ -96,9 +97,9 @@ export function neighbours(add,lend){
   for(const o of p.people||[]){
    if(o.voiceAfter)continue // held back from recording until after the marked date
    const who=lend(o.name,assign(o,taken,p.id)),L=o.lines||{},how=qcDirect(o)
-   // A passer-by can hear the same words at the door. Record them once for this speaker.
-   const heard=new Set()
-   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]])if(text&&!heard.has(text)){
+   // A reply about the weather may also open the conversation.
+   const heard=new Set(),local=roadsideReplies(p,o)
+   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)],...local?detailLines(p,o,local):[]])if(text&&!heard.has(text)){
     heard.add(text)
     add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
    }
@@ -121,4 +122,30 @@ export function neighbours(add,lend){
    o.lines.forEach((text,n)=>add('shop.'+id+'-'+i+'.'+n,text,who,who,n?'shop/'+o.temper+'-'+voice.replace(/[^\w-]+/g,'_')+'/'+n:'',how))
   }
  })
+}
+
+// The recorder and the player read the same branches. Only these newly
+// voiced pages go on the producer's list. Leave every old take accounted for.
+function detailLines(p,o,local){
+ const lines=Object.entries(local).map(([key,page])=>[key,page.line])
+ const L=o.lines
+ if(L.known?.[0])lines.push(['known',L.known[0]])
+ for(const [i,text] of (L.about||[]).entries())lines.push(['about'+i,text])
+ for(const j of p.jobs||[])if(j.giver===o.id)lines.push(['offer-'+j.id.split('.').at(-1),j.offer])
+ return lines
+}
+export function pendingReplies(){
+ const pending={}
+ for(const p of places)for(const o of p.people||[]){
+  const local=roadsideReplies(p,o)
+  if(!local||o.voiceAfter)continue
+  const seen=new Set([o.lines.hello[0],passingLine(o),o.lines.again[0]])
+  const keys=[]
+  for(const [key,text] of detailLines(p,o,local))if(text&&!seen.has(text)){
+   seen.add(text)
+   keys.push(key)
+  }
+  if(keys.length)pending['near.settle.'+p.id+'.'+o.id]=keys.join(' ')
+ }
+ return pending
 }

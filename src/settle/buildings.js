@@ -27,7 +27,7 @@ function casement(p,q){
 }
 function wall(m,p,q){
  const {far,wood,ruin:r,seed}=p,{w,h,post}=q
- const paint=p.race==='human'||p.race==='elf'||p.race==='vesk'?p.paint:null
+ const paint=p.race==='human'||p.race==='elf'||p.race==='vesk'||p.race==='dwarf'?p.paint:null
  const c=h<p.h||r>.3?coal:post?paint?.trim??wood:paint?.wallCol??wood
  if(p.soup&&!post&&!r){
   m.box('lime',0xead6ac,0,0,0,w,h,.22)
@@ -61,6 +61,13 @@ function wall(m,p,q){
   if(p.race==='gral')block(m,tone,0,i*dy,0,w,dy,.3,seed+i)
   else if(p.race==='dwarf')course(m,'dressed',tone,i*dy,w,.3,dy,w-.022,.257,shade)
   else m.box('oak',tone,0,i*dy,0,w,dy-.006,.24+.034*hash(seed,i),shade)
+ }
+ // The stone courses remain exposed at the plinth. Painted oak above them
+ // carries the inn and shop colours right across the front, clear of the glass.
+ if(!r&&paint&&p.race==='dwarf'&&q.side===0&&h>2){
+  const n=ceil(w/.28),dx=w/n
+  for(let i=0;i<n;i++)m.box('oak',paint.tints[(seed+i)%4],(i+.5)*dx-w*.5,.34,.157,dx-.008,h-.56,.034)
+  for(const y of [.30,h-.24])m.box('oak',paint.trim,0,y,.17,w,.075,.06)
  }
  if(casement(p,q)){
   p.windows.push(m.at(0,1.09,.16))

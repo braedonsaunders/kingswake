@@ -90,7 +90,7 @@ export function createJobs(g,api){
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
-  api.converse(site,{...mark,talk:{name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
+  api.converse(site,{...mark,talk:{exact:mark.talk?.exact,voice:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
    nodes:{first:{text,tail:gain?'Received  ·  '+gain:'',leave:'Continue',choices:[]}}}})
  }
 
@@ -109,7 +109,7 @@ export function createJobs(g,api){
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   api.converse(site,{id:person.id,face,
-   talk:{name:title,title:job.title,tale:job.title,nodes:{first:{text:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
+   talk:{exact:!!place.roadside,voice:place.roadside?person.name:undefined,name:title,title:job.title,tale:job.title,nodes:{first:{text:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
    pick:c=>{
     if(c.more){more();return true}
@@ -142,7 +142,7 @@ export function createJobs(g,api){
   const site={id:typeof at==='string'&&at.includes('.')?at.split('.')[0]:place.id,name:spot.area||place.name}
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
-  const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}
+  const mark={id:who?.id||'step',face,talk:{exact:!!place.roadside,voice:place.roadside?who?.name:undefined,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){
    const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:why(entry,o),cost:o.cost}))

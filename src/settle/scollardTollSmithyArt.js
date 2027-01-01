@@ -462,7 +462,8 @@ function drawScollardMailSmithy(kit,bldg,y){
  const W=9.2,D=6.6,hw=W/2,hd=D/2,wallH=3.35,roofH=2.35,plinthH=.08
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
- g.rotation.y=bldg.a||0
+ // The original model opens on local −Z. The shared doorway and approach face +Z.
+ g.rotation.y=bldg.a-PI
  const brickParts=[],stoneParts=[],woodParts=[],roofParts=[],ironParts=[],glowParts=[],brassParts=[]
  const stoneMat=graniteMasonry({vertexColors:true})
 

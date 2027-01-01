@@ -391,7 +391,7 @@ export default [
   [0,0,0,6,0.9]
  ],
  finds:[
-  {"id":"tally","x":1,"z":1,"y":0.7,"label":"Reach inside the pay kettle","text":"Wrapped in greased oilcloth under a false bottom is a pencil note: \"Moved the brass wage copper six miles east along the north road past Brinecourt to the ditched tread cart where the grade swings south.\" A pinch of tea and a coin rattle in the cloth.","give":{"gold":3,"willowtea":1}}
+  {"id":"tally","x":1,"z":1,"y":0.7,"label":"Reach inside the pay kettle","text":"Wrapped in greased oilcloth under a false bottom is a pencil note: \"Moved the brass wage copper six miles east along the north road past Crown Shore to the ditched tread cart where the grade swings south.\" A pinch of tea and a coin rattle in the cloth.","give":{"gold":3,"willowtea":1}}
  ],
  race:"elf",
  roadside:true
@@ -559,10 +559,10 @@ export default [
  ],
  doings:[
   {"id":"post-slip","do":"sign-on","x":0,"z":0.9,"y":1,"label":"Slip a pencil note into the EAST box","flag":"posted-tamarack","shared":true,"lines":["Your note joins {all} others behind the copper flap. The tethered mare flicks an ear.","The cedar lid claps shut with a dry snap."]},
-  {"id":"sort-third","do":"return","x":0.9,"z":0.7,"y":1,"label":"Move a misdirected letter out of DON’T BOTHER","needs":"posted-tamarack","shut":"Try the EAST box first before meddling with the bottom slot.","lines":["You transfer a rain-spotted bill of lading into WEST. The post leans a fraction straighter.","Inside the bottom slot, a fresh sketch for North Bay waits for somebody braver."]}
+  {"id":"sort-third","do":"return","x":0.9,"z":0.7,"y":1,"label":"Move a misdirected letter out of DON’T BOTHER","needs":"posted-tamarack","shut":"Try the EAST box first before meddling with the bottom slot.","lines":["You transfer a rain-spotted bill of lading into WEST. The post leans a fraction straighter.","Inside the bottom slot, a fresh sketch for Crown Shore waits for somebody braver."]}
  ],
  finds:[
-  {"id":"thirdslot","x":0,"z":0,"y":1,"label":"Look inside the \"DON’T BOTHER\" box","text":"Full of unpaid timber bills, one polite apology from a horse trader in Mattawa, a fresh bottle of ink, and four silver coins taped to a sketch.","give":{"gold":4,"ink":1}}
+  {"id":"thirdslot","x":0,"z":0,"y":1,"label":"Look inside the \"DON’T BOTHER\" box","text":"Full of unpaid timber bills, one polite apology from a horse trader at the eastern pass, a fresh bottle of ink, and four silver coins taped to a sketch.","give":{"gold":4,"ink":1}}
  ],
  race:"human",
  roadside:true
@@ -968,7 +968,7 @@ export default [
   {"id":"painter-clue-1","x":0,"z":1,"label":"Lift the weighted sketchbook page","text":"A torn page reads: \"Curse that one-eyed crow! Watched him fly seven and a half miles northeast across the open water toward the driftwood stack and red canoe on the western shore of Great Manitou Island with my silver palette knife!\" Ink and linseed oil remain.","give":{"ink":1,"oil":1}}
  ],
  people:[
-  {"id":"blenkhorn","name":"Percy Blenkhorn","sex":"m","age":52,"craft":"landscape painter","looks":"smock spotted with ochre, charcoal tucked behind one ear, squinting at clouds","temper":"rambling","day":[[6,"stones","mixes pigment"],[11,"easel","sketches bay"],[16,"easel","cleans brushes"],[19,"bench","watches sunset"]],"lines":{"hello":["The rock’s still warm."],"again":["Warm granite reflects right up under the spruce boughs after two o’clock.","Do sit on the bench if you like; you improve the foreground."],"evening":["Ten minutes before dark the whole eastern shore turns copper, and my brushes are never clean in time."],"rain":["Rain washes the dust off the granite and brings the pink veins straight up. Best weather for watercolours if your paper stays under your hat."],"winter":["Winter shadows on snow are pure ultramarine, never grey. Took me three winters and frostbitten thumbs to learn that."],"known":["Nice wave to that boatman. Gave the bay a bit of scale."],"trouble":["Steady on! One jolt and my linseed bottle goes straight into the cracks."],"about":["Everybody paints the big cliffs, and they miss how clean a single flat red rock looks when the lake lies still.","Oh, back on the ledges! I was just telling myself the water goes pewter right before a breeze, same as the lake when my aunt dropped her parasol off the pier at Cobourg, though hers had green fringe."]},"people":"dwarf","passFrom":"again"}
+  {"id":"blenkhorn","name":"Percy Blenkhorn","sex":"m","age":52,"craft":"landscape painter","looks":"smock spotted with ochre, charcoal tucked behind one ear, squinting at clouds","temper":"rambling","day":[[6,"stones","mixes pigment"],[11,"easel","sketches bay"],[16,"easel","cleans brushes"],[19,"bench","watches sunset"]],"lines":{"hello":["Hold still a second! That grey cloud above the far point has the exact violet edge I tried to mix in the royal foundry in eighty-six, except the druggist sold me Prussian blue instead of cobalt and the whole canal came out looking like boiled cabbage, which reminds me, have you seen a silver knife?","Warm granite reflects right up under the spruce boughs after two o’clock."],"again":["Oh, back on the ledges! I was just telling myself the water goes pewter right before a breeze, same as the lake when my aunt dropped her parasol off the pier at Cobourg, though hers had green fringe.","Do sit on the bench if you like; you improve the foreground."],"evening":["Ten minutes before dark the whole eastern shore turns copper, and my brushes are never clean in time."],"rain":["Rain washes the dust off the granite and brings the pink veins straight up. Best weather for watercolours if your paper stays under your hat."],"winter":["Winter shadows on snow are pure ultramarine, never grey. Took me three winters and frostbitten thumbs to learn that."],"known":["Nice wave to that boatman. Gave the bay a bit of scale."],"trouble":["Steady on! One jolt and my linseed bottle goes straight into the cracks."],"about":["Everybody paints the big cliffs, and they miss how clean a single flat red rock looks when the lake lies still."]},"people":"dwarf"}
  ],
  race:"dwarf",
  roadside:true

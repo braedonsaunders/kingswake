@@ -157,7 +157,7 @@ export default [
   {"id":"weigh-catch","x":2.8,"z":1.2,"label":"Check the cold ice-barrel","text":"Packed in damp cedar shavings inside the side barrel lie three firm lake fish and a strip of alder-smoked sturgeon.","give":{"fish":3,"spitfish":1}}
  ],
  people:[
-  {"id":"gendron","name":"Rupert Gendron","sex":"m","age":69,"craft":"retired river-driver","looks":"calico shirt, brass watch chain, bright darting eyes","temper":"rambling","day":[[6,"rack","checks hooks"],[11,"stones","watches water"],[16,"barrels","packs ice"],[19,"stones","packs pipe"]],"lines":{"hello":["Good dry cedar holds twice what green pine will."],"again":["Back down at the weigh-rack! I was just telling a mink about the spring of ninety-one when the ice went out overnight and we lived on smoked whitefish for four days, or maybe it was five.","Give the cross-pole a pull if you want to see it balanced."],"evening":["Lake goes glassy right at six. You can hear an oarlock half a mile off the point."],"rain":["Rain never bothered a lake buyer. You were wet to the elbows by seven in the morning anyway."],"winter":["Ice locks the shoal tight in January. Good spearing out past the drop-off if you carry a spud."],"known":["Saw you chalking the ice-barrel. Honest weight too, for once."],"trouble":["Steady now. Put that away before you slip on wet fish scales."],"about":["Everybody talks about tow barges, only a pointer-boat still brings the cleanest sturgeon right up to the gravel.","Mind the stone weights there! In eighty-seven we hauled a hundred-and-twelve-pound sturgeon onto this very cedar pole, though the boat belonged to my brother-in-law who later bought a cheese factory near Three carts and lost his hat in the vat, which reminds me, are the boats out past the point?"]},"people":"dwarf","passFrom":"hello"}
+  {"id":"gendron","name":"Rupert Gendron","sex":"m","age":69,"craft":"retired river-driver","looks":"calico shirt, brass watch chain, bright darting eyes","temper":"rambling","day":[[6,"rack","checks hooks"],[11,"stones","watches water"],[16,"barrels","packs ice"],[19,"stones","packs pipe"]],"lines":{"hello":["Mind the stone weights there! In eighty-seven we hauled a hundred-and-twelve-pound sturgeon onto this very cedar pole, though the boat belonged to my brother-in-law who later bought a cheese workshop near Three Carts and lost his hat in the vat, which reminds me, are the boats out past the point?","Good dry cedar holds twice what green pine will."],"again":["Back down at the weigh-rack! I was just telling a mink about the spring of ninety-one when the ice went out overnight and we lived on smoked whitefish for four days, or maybe it was five.","Give the cross-pole a pull if you want to see it balanced."],"evening":["Lake goes glassy right at six. You can hear an oarlock half a mile off the point."],"rain":["Rain never bothered a lake buyer. You were wet to the elbows by seven in the morning anyway."],"winter":["Ice locks the shoal tight in January. Good spearing out past the drop-off if you carry a spud."],"known":["Saw you chalking the ice-barrel. Honest weight too, for once."],"trouble":["Steady now. Put that away before you slip on wet fish scales."],"about":["Everybody talks about tow barges, only a pointer-boat still brings the cleanest sturgeon right up to the gravel."]},"people":"dwarf"}
  ],
  race:"dwarf",
  roadside:true
@@ -317,7 +317,7 @@ export default [
   {"id":"charcoal-sacks","x":3,"z":0,"label":"Take cooled charcoal sacks","text":"Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.","give":{"charcoal":4,"wood":2}}
  ],
  people:[
-  {"id":"keddy","name":"Ephraim Keddy","sex":"m","age":58,"craft":"charcoal burner","looks":"soot-streaked cheekbones, scorched wool vest, anxious eyes on the smoke","temper":"worried","day":[[6,"mound","checks vents"],[11,"wood","stacks maple"],[16,"mound","pats turf"],[19,"barrels","tests sacks"]],"lines":{"hello":["Watch your step near the skirt! One hole in the sod lets in a gust of west air, and six cords of good hard maple turn to white ash before supper.","Blue smoke means sweet coal. Yellow smoke means trouble. Right now it looks a hair too pale to me."],"again":["Oh, thank heavens, only a traveller. I thought the wind had shifted round south and opened the lower draft.","Four days into a seven-day burn and I have not slept two straight hours since Monday."],"evening":["Night air cools the crust and makes cracks show up by firelight. Hardest watch of all."],"rain":["A gentle drizzle helps seal the turf, though a cloudburst washes my clay patches right off."],"winter":["Winter burns run cleaner in still frost, only my feet freeze waiting on the vents."],"known":["You have a gentle hand with that draft plug. Smoke went straight back to clean blue."],"trouble":["Keep that back from the mound! Last thing I need is a kicked clod."],"about":["Blacksmiths in Callander complain if one billet comes out half-charred, yet none of them will sit up four nights watching sod."]},"people":"orc"}
+  {"id":"keddy","name":"Ephraim Keddy","sex":"m","age":58,"craft":"charcoal burner","looks":"soot-streaked cheekbones, scorched wool vest, anxious eyes on the smoke","temper":"worried","day":[[6,"mound","checks vents"],[11,"wood","stacks maple"],[16,"mound","pats turf"],[19,"barrels","tests sacks"]],"lines":{"hello":["Watch your step near the skirt! One hole in the sod lets in a gust of west air, and six cords of good hard maple turn to white ash before supper.","Blue smoke means sweet coal. Yellow smoke means trouble. Right now it looks a hair too pale to me."],"again":["Oh, thank heavens, only a traveller. I thought the wind had shifted round south and opened the lower draft.","Four days into a seven-day burn and I have not slept two straight hours since Monday."],"evening":["Night air cools the crust and makes cracks show up by firelight. Hardest watch of all."],"rain":["A gentle drizzle helps seal the turf, though a cloudburst washes my clay patches right off."],"winter":["Winter burns run cleaner in still frost, only my feet freeze waiting on the vents."],"known":["You have a gentle hand with that draft plug. Smoke went straight back to clean blue."],"trouble":["Keep that back from the mound! Last thing I need is a kicked clod."],"about":["Blacksmiths in Crown Shore complain if one billet comes out half-charred, yet none of them will sit up four nights watching sod."]},"people":"orc"}
  ],
  race:"orc",
  roadside:true
@@ -555,7 +555,7 @@ export default [
  size:"stop",
  kind:"Chiseled granite milepost",
  on:"road",
- name:"Callander Road Milepost",
+ name:"Bay Road Milepost",
  x:28398.99,
  z:9604.11,
  yaw:1.48989,
@@ -827,7 +827,7 @@ export default [
  z:-6300,
  yaw:-1.05,
  r:16,
- text:"A driftwood bench faces the wide North Bay sweep with a painted copper plaque bolted to the backrest. Old Ladies’ Sketching Club left it here after a windy afternoon with watercolours.",
+ text:"A driftwood bench faces the wide northern sweep with a painted copper plaque bolted to the backrest. Old Ladies’ Sketching Club left it here after a windy afternoon with watercolours.",
  props:[
   {"type":"bench","x":0,"z":0,"a":0},
   {"type":"easel","x":3,"z":1,"a":-0.3},
@@ -1029,7 +1029,7 @@ export default [
  z:-12538.24,
  yaw:1.51912,
  r:16,
- text:"A square wagon road-cedar milepost overlooks the high road west of Corvenne with three conflicting charcoal distances scratched over each other: 14 MILES, 11 MILES, and TOO FAR IN RAIN.",
+ text:"A square wagon road-cedar milepost overlooks the high road west of High-Anchor with three conflicting charcoal distances scratched over each other: 14 MILES, 11 MILES, and TOO FAR IN RAIN.",
  props:[
   {"type":"sign","x":0,"z":0,"a":0},
   {"type":"stones","x":-2,"z":-1,"a":0.2},
@@ -1039,7 +1039,7 @@ export default [
   [0,-2,0,10,1.2]
  ],
  finds:[
-  {"id":"milepost","x":0,"z":1,"y":0.8,"label":"Check the copper matchbox wired to the post","text":"Inside the dry copper box sit two dry spruce matches, a carpenter’s pencil, and a folded tally betting three crowns on the real distance to Corvenne.","give":{"gold":3,"charcoal":1}}
+  {"id":"milepost","x":0,"z":1,"y":0.8,"label":"Check the copper matchbox wired to the post","text":"Inside the dry copper box sit two dry spruce matches, a carpenter’s pencil, and a folded tally betting three crowns on the real distance to High-Anchor.","give":{"gold":3,"charcoal":1}}
  ],
  race:"human",
  roadside:true

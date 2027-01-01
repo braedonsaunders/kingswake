@@ -117,7 +117,10 @@ export function people(cast,add,tell,spoken){
  for(const [k,t] of Object.entries(said))told('raid.said-'+k,t,grubb)
  for(const [k,t] of Object.entries(aloud))add('raid.aloud-'+k,t,grubb)
  // --- what is told in the inns about every place on the lake, by whoever leans over
+ // Reinstated tales keep the storyteller heard on the original quay,
+ // independent of insertion order in the area registry.
+ const teller={mine:'Per',brigade:'Silke Haw',duchesnay:'Per',wasi:'Silke Haw',sisters:'folk-2',sturgeon:'Per',gold:'Silke Haw',fraser:'folk-2',voices:'Silke Haw',crater:'folk-2'}
  const leaning=['folk-2','folk-6','Per','folk-6']
- sites.forEach((s,i)=>{if(s.rumour)tell('rumour.'+s.id,s.rumour,leaning[i%4])})
+ sites.forEach((s,i)=>{if(s.rumour)tell('rumour.'+s.id,s.rumour,teller[s.id]||leaning[i%4])})
  strays.forEach(([t],i)=>told('stray-'+(i+1),t,['folk-5','folk-3','folk-4','folk-2','gunner','folk-1'][i%6]))
 }

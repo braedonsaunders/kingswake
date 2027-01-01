@@ -11,9 +11,12 @@ const made=new Map()
 export function placesIn(b,sp){
  const type=b.soup?'soup':b.type,key=(b.custom||'')+'|'+type+'|'+sp.w+'|'+sp.d+'|'+sp.h
  let got=made.get(key);if(!got){
-  got=lay(type,sp)
+  // The Long Tooth mess has its own benches and stove on the west wall.
+  if(b.custom==='casimir-cook-shanty')got=lay('sawcamp',sp)
+  else if(b.custom==='scollard-mail-smithy')got=lay('mailforge',sp)
+  else got=lay(type,sp)
   // Free-standing stools are placed by stillThings in hand-built workshops.
-  if(b.custom)for(const seat of got.seats)seat.own=false
+  if(b.custom&&b.custom!=='casimir-cook-shanty')for(const seat of got.seats)seat.own=false
   made.set(key,got)
  }
  return got
@@ -65,6 +68,10 @@ function lay(type,sp){
    }
    stand(1.5,-Z+1.5,PI+.4,{via:[...aisle,[-.8,-Z+.48],[.8,-Z+.28]]});stand(0,Z*.75,PI);break
   }
+  case 'mailforge':
+   // The hammer falls on the anvil. The centre at the back is the bellows.
+   stand(-1.05,-.50,0,{keeper:true,via:[[-.12,1.45],[-.12,-.50]]})
+   stand(1.54,.28,PI);stand(-2.95,1.32,R);stand(2.62,1.22,L);break
   case 'smithy':
    stand(.3,-Z+2.0,PI,{keeper:true});stand(-X+2.66,-Z+.59,L,{for:'warm',via:[[-.9,0]]});stand(X-1.49,-.74,R);stand(X*.3,Z*.6,PI)
    seat(X-1.1,Z*.62,L-.3);seat(-X+1.2,Z*.66,R+.3);break
@@ -82,6 +89,10 @@ function lay(type,sp){
    for(let i=0;i<n;i++)for(const g of [.35,-.45])for(const f of [1,-1])seat(f*(X-.98),-Z+1.1+i*2+g,-f*R,{own:true})
    stand(0,-Z+1.95,PI,{for:'warm'});stand(-1.3,-Z+1.4,R);stand(1.3,Z*.1,L);stand(-.9,Z*.55,.4);stand(1.2,Z*.6,-.4);break
   }
+  case 'sawcamp':
+   stand(-1.12,-.55,L,{keeper:true})
+   for(const x of [.12,1.05,1.98])for(const f of [1,-1])seat(x,-.2+f*.82,f===1?PI:0,{own:true,table:true,via:[[-1.38,1.52],[-1.38,-.2+f*.82]]})
+   stand(-1.45,-1.7,0);stand(-2.42,1.1,R);stand(2.65,1.55,L);break
   case 'cookhouse':
    stand(0,-Z+1.55,PI,{keeper:true,via:[[1.95,1.25],[1.95,-Z+1.55]]})
    for(const g of [-.34,.34])for(const f of [1,-1])seat(f*.8,.3+g,-f*R,{own:true,table:true})
