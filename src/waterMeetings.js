@@ -1,5 +1,7 @@
 import {isCurtain} from './streamQueue.js'
 import {prepareTow,swimAlong,tow} from './sturgeon.js'
+import {crossings} from '../shared/crossings.js'
+import {boatyard,updateCrossing} from './crossings.js'
 import {meetingPerson} from '../shared/eventPeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
@@ -763,6 +765,7 @@ function delayedWave(hist,targetT,fallback){
 // ---------------------------------------------------------------------------
 export function makeWaterMeetings(scene,chart,g,palette,send){
  let underway=false
+ const buildCrossing=boatyard()
  const live=new Map()
  const cued=new Set()
  const gullClock={value:0}
@@ -855,7 +858,8 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function createEntry(m){
-  const vis=m.kind==='keel'||m.kind==='sturgeon'?tow(m,palette):hazards[m.kind]?buildHazard(m,palette,g)
+  const vis=m.kind==='keel'||m.kind==='sturgeon'?tow(m,palette):crossings[m.kind]?buildCrossing(m)
+   :hazards[m.kind]?buildHazard(m,palette,g)
    :oddities[m.kind]?buildOddity(m,palette)
    :m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
    :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)
@@ -1163,7 +1167,8 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    if(e.vis.fish){swimAlong(e,at,t,dt,d,wave,g);continue}
    if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
-   if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)
+   if(crossings[m.kind])updateCrossing(e,at,t,wave,sampleWave,eye)
+   else if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)
    else if(oddities[m.kind]){
     updateOddity(e,at,t,wave,g)
     if(m.kind==='breakfast'&&m.state==='idle'&&d<145&&!e.called){
@@ -1241,7 +1246,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    if(d<bestD){bestD=d;best=m}
   }
   if(!best)return null
-  const text=meetingPrompt(best,false,g.p?.id,t)
+  const text=meetingPrompt(best,false,g.p?.id,t,pos.v)
   return text?{text,go:()=>(send||g.send)?.('meeting',{id:best.id})}:null
  }
 
@@ -1261,7 +1266,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   }
   if(!best)return null
   const def=MEETING_KINDS[best.kind]
-  const text=meetingPrompt(best,true,g.p?.id,t)
+  const text=meetingPrompt(best,true,g.p?.id,t,s.speed)
   const y=best.kind==='moose'?1.2
    :best.kind==='mailbox'?1.5
    :best.kind==='sofa'?1.1

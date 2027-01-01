@@ -20,26 +20,26 @@ const book=[
    stall('west-horse',L,.1,left,horse('Juno','mare',7,'bay',12,'Stops at every inn. You will learn to like it.'),horse('Barnaby','gelding',9,'chestnut',12,'Afraid of geese. Nothing else, only geese.')),
    stall('west-second',L,-6.1,left,horse('Duchess','mare',5,'grey',18,'Quick, and she knows it. Mind your hat.'),horse('Pocket','gelding',11,'dun',10,'Older than some. Sounder than most.')),
    stall('west-third',R,-3,right,horse('Coal','gelding',6,'black',16,'Does not care for the dark. He thinks somebody is hiding in it.'),horse('Biscuit','mare',8,'cream',15,'She was called Lightning until we had seen her run.')),
-   lean('west-buggy','buggy',4.2,-3.6,rig('Rudd’s second buggy',28,'New shafts, old cushions. The horse comes with it. He will not be parted from it.')),
+   lean('west-buggy','buggy',4.2,-3.6,rig('Rudd’s second wain',28,'New shafts, old boards. The horse comes with it. He will not be parted from it.')),
    lean('west-carriage','carriage',7.5,-3.9,rig('The old mail',46,'Carried the post to the coast for nine years. Seats six, or four who have eaten.'))]},
  {id:'livery.elm',port:'elm',kind:'livery',name:'Jessop’s Remounts',who:'Corporal Jessop',role:'looks after the remounts',as:'guard',dye:0x7a2a24,
   bays:[
    stall('elm-stall',L,.1,left,horse('Sergeant','gelding',12,'liver',13,'Nineteen parades and never once out of step.'),horse('Private','gelding',4,'bay',14,'Willing. Has not been told what for.')),
    stall('elm-second',R,-3,right,horse('Trumpet','mare',7,'chestnut',17,'You will find out why.'),horse('Captain','gelding',9,'black',20,'He outranks me and he knows it.')),
-   lean('elm-buggy','buggy',4.2,-3.6,rig('The surgeon’s buggy',30,'He took the ferry. The buggy did not fit.'))]},
+   lean('elm-buggy','buggy',4.2,-3.6,rig('The surgeon’s wain',30,'He took the ferry. The wain did not fit.'))]},
  {id:'livery.salt',port:'salt',kind:'livery',name:'Petrie & Daughter',who:'Nell Petrie',role:'the daughter',as:'maid',dye:0x2f5d6b,
   bays:[
    stall('salt-horse',L,.1,left,horse('Salt','mare',6,'grey',15,'Pulled a salt cart until she could walk the road without the cart, or anybody.'),horse('Pepper','mare',6,'roan',15,'Sister to Salt. They do not speak.')),
    stall('salt-second',L,-6.1,left,horse('Alderman','gelding',14,'liver',10,'Slow, fat, and never in his life been wrong about the weather.'),horse('Minnow','mare',4,'dun',18,'Small. So is a match.')),
    stall('salt-third',R,-3,right,horse('Vinegar','gelding',8,'chestnut',11,'I am going to be honest with you. He bites.'),horse('Clover','mare',9,'bay',14,'If you have children, this is the one.')),
-   lean('salt-buggy','buggy',4.2,-3.6,rig('Market buggy',27,'Smells of fish on warm days. That is why it is twenty-seven.')),
+   lean('salt-buggy','buggy',4.2,-3.6,rig('Market wain',27,'Smells of fish on warm days. That is why it is twenty-seven.')),
    lean('salt-carriage','carriage',7.5,-3.9,rig('The wedding carriage',52,'Eleven weddings. Ten of them took.'))]},
  {id:'livery.saint',port:'saint',kind:'livery',name:'The Crewe Mews',who:'Adelaide Crewe',role:'who owns the Mews',as:'captain',dye:0x4a2340,
   bays:[
    stall('crown-horse',L,.1,left,horse('Sovereign','gelding',6,'black',24,'Sixteen hands, and has carried a duke. The duke fell off. We do not speak of it.'),horse('Marchioness','mare',7,'cream',24,'She will expect an apple. It is not a suggestion.')),
    stall('crown-second',L,-6.1,left,horse('Ledger','gelding',8,'bay',18,'A clerk’s horse. Exact.'),horse('Quicksilver','mare',5,'grey',23,'She has been timed. The man who timed her would not sell me the watch.')),
    stall('crown-third',R,-3,right,horse('Tuppence','mare',10,'dun',14,'Everybody’s first horse, and nobody ever sells her back willingly.'),horse('Bishop','gelding',7,'roan',19,'Moves diagonally. It is only in crowds.')),
-   lean('crown-buggy','buggy',4.2,-3.6,rig('A doctor’s buggy',34,'Springs by Lavoie. You could carry eggs.')),
+   lean('crown-buggy','buggy',4.2,-3.6,rig('A doctor’s wain',34,'A bed of rushes. You could carry eggs.')),
    lean('crown-carriage','carriage',7.5,-3.9,rig('The Crown Shore coach',58,'Varnished every spring, whether it needs it or not. It never needs it.'))]},
  {id:'livery.bell',port:'bell',kind:'livery',name:'Dunnock’s Horses',who:'Silas Dunnock',role:'who sells horses',as:'elder',dye:0x4d6b3a,
   bays:[
@@ -50,7 +50,7 @@ const book=[
   bays:[
    stall('pine-horse',L,.1,left,horse('Timber','gelding',7,'bay',14,'Raised in the camps. If a tree comes down he stands still and waits to be told where.'),horse('Moss','gelding',10,'dun',12,'Will stand where you leave him until the moss is on him. He has done it.')),
    stall('pine-second',R,-3,right,horse('Partridge','mare',6,'liver',15,'Goes up all at once. You get used to it.'),horse('Snow','mare',8,'grey',16,'You will lose her in January. Tie something red on her.')),
-   lean('pine-buggy','buggy',5.4,-3.6,rig('The cook’s buggy',26,'He drove it to every camp on the south shore. There is a smell of onions. It is a good smell.'))]}
+   lean('pine-buggy','buggy',5.4,-3.6,rig('The cook’s wain',26,'He drove it to every camp on the south shore. There is a smell of onions. It is a good smell.'))]}
 ]
 const place=(s,x,z)=>({x:s.x+cos(s.yaw)*x+sin(s.yaw)*z,z:s.z-sin(s.yaw)*x+cos(s.yaw)*z})
 // Which way a thing on wheels points, when it points along a of the plan.

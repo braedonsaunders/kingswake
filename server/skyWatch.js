@@ -5,6 +5,7 @@ import {openLake} from './deep.js'
 import {keelHit} from './navy.js'
 import {overTheSide,prepareDeck} from './boarders.js'
 import {dens} from '../shared/greatBeasts.js'
+import {refuge} from '../shared/encounters.js'
 import {awake,sentry,watches} from './watch.js'
 import {fly} from './wingbeat.js'
 import {deckhand} from './stations.js'
@@ -18,12 +19,11 @@ import {earn} from '../shared/regard.js'
 import {inRoom,inEngine} from '../shared/cabins.js'
 import {offset,specs} from '../shared/navy.js'
 import {spotOn} from '../shared/skiffs.js'
-import {reserveAt} from '../shared/reserves.js'
 import {bearingIce} from '../shared/ice.js'
 
 const {abs,sin,cos,max}=Math
 const safe=(w,p)=>p.skyPass>w.time||p.standing?.krell>=20
-const water=(world,v)=>world.atlas.water(v.x,v.z)&&!shelter(world.w.province,v)&&!reserveAt(v.x,v.z)&&!bearingIce(world.atlas,v.x,v.z)
+const water=(world,v)=>world.atlas.water(v.x,v.z)&&!shelter(world.w.province,v)&&!refuge(world,v,true)&&!bearingIce(world.atlas,v.x,v.z)
 const inside=(s,v)=>distance(s,v)<s.settle.watch.patrol
 const moving=(e,now)=>e.flight??={drop:true,since:now-2,stroke:0,spread:1,bank:0,speed:14,vy:0}
 const change=(e,phase,now)=>{e.shadow.phase=phase;e.shadow.at=now}
@@ -33,19 +33,18 @@ const change=(e,phase,now)=>{e.shadow.phase=phase;e.shadow.at=now}
 export function shadow(world,v){
  const {w}=world,land=w.province
  const site=watches.find(s=>inside(s,v))
- if(!site||!water(world,v)||v.members.some(p=>!awake(world,p)||safe(w,p)||p.skyRest>w.time))return false
+ if(!site||!water(world,v)||v.members.some(p=>!awake(world,p)||safe(w,p)))return false
  if(land.enemies.some(e=>e.shadow&&(e.shadow.key===v.key||distance(e,v)<300)))return true
  const p=v.members.find(p=>!p.travel?.seat&&!deckhand(world,p))||v.p
  const count=v.isShip&&v.members.length>1?2:1
  for(let i=0;i<count;i++){
   const at=offset(v,i?35:-35,-55)
-  if(reserveAt(at.x,at.z)){if(!i)return false;break}
+  if(refuge(world,at,true)){if(!i)return false;break}
   const e=sentry(land,site,{...at,y:max(39,world.atlas.height(at.x,at.z)+22)},'sky:'+v.key)
   e.index=i;e.angle=Math.atan2(e.x-v.x,e.z-v.z)
   e.shadow={key:v.key,site:site.id,who:p.id,at:w.time,phase:'circle'}
   moving(e,w.time)
  }
- for(const q of v.members)q.skyRest=w.time+360
  return true
 }
 
@@ -178,14 +177,16 @@ const dim=(t,q)=>isNight(t)||fogAt(t,q.x,q.z).inside>.42
 const clear=(world,v)=>openLake(world,v,28)&&world.atlas.height(v.x,v.z)<-7&&distance(v,dens.ironjaw)>260&&distance(v,dens.drowned)>155
 const crew=(world,m)=>m.hands.map(id=>world.active.get(id)).filter(p=>boat(world,p,m))
 const tellAll=(world,people,line,sound='')=>{for(const p of people)world.msg(line,sound,p.id)}
-export function below(world,v,st){
+export function below(world,v,st,willing){
  const t=world.w.time
  if(v.members.some(p=>!boat(world,p,v)||p.skyRest>t||p.fishing||p.ship?.passage)||!clear(world,v))return false
  const standing=Math.max(...v.members.map(p=>p.standing?.gral||0))
  const raid=standing<20&&dim(t,v)
+ const kind=raid?'keel':'sturgeon'
+ if(willing&&!willing(kind,raid?65:6))return false
  if(!raid&&(v.speed>2.65||st.rng()>.36))return false
  const p=v.members.find(p=>!p.travel?.seat&&!deckhand(world,p))||v.p
- const m={id:'wm'+(++st.seq),kind:raid?'keel':'sturgeon',key:v.key,who:p.id,hands:v.members.map(o=>o.id),
+ const m={id:'wm'+(++st.seq),kind,key:v.key,who:p.id,hands:v.members.map(o=>o.id),
   t0:t,ttl:raid?28:24,pt:t,x:v.x,z:v.z,x0:v.x,z0:v.z,yaw:v.yaw,state:raid?'knock':'swim',
   side:v.isShip?specs(p.ship).B/2+2:2.7,ship:v.isShip}
  if(raid){
@@ -198,7 +199,7 @@ export function below(world,v,st){
  }
  st.live.set(m.id,m);st.dirty=true
  for(const q of v.members)q.skyRest=t+420
- return true
+ return m
 }
 function leave(st,m,t,state='leave'){
  st.live.set(m.id,{...m,state,actAt:t,ttl:t-m.t0+9});st.dirty=true

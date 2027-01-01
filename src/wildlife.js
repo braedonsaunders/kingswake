@@ -13,7 +13,7 @@ import * as T from 'three'
 import {flock} from './gulls.js'
 import {instanced} from './props.js'
 import {lotAt,lotEdge} from '../shared/farmland.js'
-import {makeBeast,dressBeasts} from './beasts.js'
+import {makeBeast,dressBeasts,warmEyes} from './beasts.js'
 import {flies,floats,passage,passing} from '../shared/flush.js'
 import {makeHeron,makeEagle,warmBirds} from './wildfowl.js'
 import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
@@ -98,7 +98,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
- warmBirds(root)
+ warmBirds(root);warmEyes(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
  // A basking log is often the first oak and moss outside town. Draw
@@ -173,7 +173,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
-  const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
+  const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
   const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
@@ -181,7 +181,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
   const keel=jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
-  const y=keel+wave-(e.tide||0)+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=keel+wave-(e.tide||0)+(deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(deep&&d<90){
    const dx=sin(e.yaw),dz=-cos(e.yaw)
@@ -228,6 +228,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
+  if(h.kind==='marshdrake'&&d<38&&e.hp>0&&(e.wind||warning||e.running)&&clock>=(a.boil||0)){
+   a.boil=clock+.137
+   const f=sin(a.yaw),back=cos(a.yaw)
+   for(const k of [-.48,.65,1.38])g.ripple?.(x+k*f,z-k*back,k>1?1.02:1.45,{shade:true})
+   for(const side of [-1,1]){
+    const k=1.22+.52*sin(clock*9+side),drift=side*(.39+.15*cos(clock*17))
+    g.ripple?.(x+k*f+drift*back,z-k*back+drift*f,.43+.097*sin(clock*26),{bubbles:true})
+   }
+  }
   const {swung}=actorAction(a,e,clock)
   const swing=swung?fraction(1-(clock-swung)/.48):0
   const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
@@ -242,7 +251,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const hit=e.wound,jolt=flinch*(hit?.hard?.26:.13)
   a.y=a.y==null||abs(a.y-y)>4?y:a.y+(y-a.y)*lag
   G.position.set(x,a.y,z)
-  G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
+  const rise=h.kind==='marshdrake'&&e.wind?.175*wind:0
+  G.rotation.set(a.pitch+rise,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear'||e.kind==='warbear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
    sit:e.sit,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
@@ -258,7 +268,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   if(d<22&&e.running&&clock>(a.foot||0)){
    a.foot=clock+(e.kind==='wolf'?.16:.22)
-   g.sound?.near(e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
+   g.sound?.near(wet?'splash':e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
   }
   if(d<22&&e.fell&&!a.thud){
    a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))

@@ -1,3 +1,5 @@
+import {forming,refuge} from '../shared/encounters.js'
+import {challengeAt} from './encounters.js'
 import {rovers,roverById,rigs} from '../shared/rovers.js'
 import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft,windAt} from '../shared/navy.js'
 import {bearingIce} from '../shared/ice.js'
@@ -67,7 +69,7 @@ export function musterRovers(world,people,ice,last){
   if(ice||bearingIce(atlas,q.x,q.z))continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
   if(!live.length&&r.rank===4&&!people.some(p=>!p.travel&&veteran(p.ship)&&range(q,p.ship)<2100)&&people.filter(p=>!p.travel&&p.ship?.active&&range(q,p.ship)<2100).length<2)continue
-  if(!near(q,people,2100)||near(q,people,1700)&&last!=null)continue
+  if(!forming(q,people,2100,last==null?0:1700)||refuge(world,q,true))continue
   const wings=r.wing.length||Number(!!a.grudge)
   for(let i=0;i<=wings;i++){
    if(a.saved[i]?.refit<=time)delete a.saved[i]
@@ -463,7 +465,7 @@ export function roverOrders(world,e,targets,step,sheltered){
  const r=roverById.get(e.hunt),a=world.w.fleet.hunts[e.hunt],now=world.w.time
  const mortar=e.raidFit==='mortar'
  e.burst=e.rush>now
- const s=!e.run&&e.hp>e.rating*.2&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)))
+ const s=!e.run&&e.hp>e.rating*.2&&nearest(e,targets.filter(o=>range(o,e)<(mortar?820:600)&&challenge(world,r,o,sheltered)&&challengeAt(world,o,'fleet:'+r.id,!!e.hitAt)))
  const hunt=s&&(e.free||s.id===a.grudge||watches.get(s).get(r.id).hostile)
  if(s&&range(e,s)<(mortar?570:hunt?510:360)){
   e.free=true;e.quiet=e.anchor=false

@@ -32,6 +32,22 @@ export const coves=[
  c.berths=(i<4?[[-20,61],[19,78]]:[[-29,62],[8,86],[36,56]]).map(([u,v])=>({...offset(c,u,-v-shoal),yaw}))
  return c
 })
-coves.push(fort)
+// On the surveyed bank west of the new cut, beyond the raiders' landing.
+const till={...coves[0],id:'haven-till',name:'The Empty Till',x:-35984,z:5027,yaw:.31416,facing:-.31416,
+ seed:1561,names:['Sedge Hook','Long Tally'],hulls:['swift','scow','mackinaw'],objects:shoreGear[1],
+ story:'They count boats through the Cut. Their bookkeeper takes the night watch.'}
+till.berths=[[-20,61],[19,78]].map(([u,v])=>({...offset(till,u,-v),yaw:till.yaw}))
+coves.push(till,fort)
 export const havenById=new Map(coves.map(c=>[c.id,c]))
 export const captainAt=(c,round)=>c.names[round%c.names.length]
+
+// Captains recruit at different landings on each change of watch.
+const hands=['orc','human','vesk','dwarf','elf','human','gral']
+export const shipmate=(seed,i)=>hands[Math.abs(seed+i)%hands.length]
+export const articles=[
+ ['Russet Pike','“I buy widows their wood. Strike sail. I count to ten.”'],
+ ['Half Hitch','“I collect Customs’ debts. Both ways. Strike sail for ten counts.”'],
+ ['Kettle','“My lads are hungry. I take the slow ones. Run.”'],
+ ['Flax','“They hanged my brother. I always take the mast first.”'],
+ ['Nettle','“I owe the forge a ship. I like the rigging whole.”']
+]

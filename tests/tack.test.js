@@ -43,6 +43,8 @@ test('the packed tack follows the gait and both sets of shafts meet the moving t
  for(const c of rides)for(const d of [4,30,80])step(c,d)
  await new Promise(r=>setImmediate(r))
  await Promise.all(pending)
+ // Let the loader publish the last decoded level to the shared shelf.
+ await new Promise(resolve=>setImmediate(resolve))
  assert.equal(pending.length,15)
  for(const [k,c] of rides.entries()){
   const horse=c.root.getObjectByName('horse'),mesh=horse.children[0],spec=fits[kinds[k]]?.shafts

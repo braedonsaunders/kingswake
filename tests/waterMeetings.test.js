@@ -171,7 +171,6 @@ test('cooldown (4-6 min) and never same meeting kind twice in a row',()=>{
    world.w.province.skiffs[newSk]={x:OPEN_X,z:OPEN_Z,yaw:0,y:0,v:4.0,l:0,r:0,at:world.w.time}
    p.travel.row=newSk
    world.waterMeetings.groups.clear()
-   world.waterMeetings.boatGroup.clear()
   }
  }
  // Prolonged storm (>1.2 m where only kite is stormSafe): spawns kite once and never repeats it twice in a row.
@@ -279,7 +278,8 @@ test('natural spawns place meetings 70-120 m ahead',()=>{
  world.waterMeetings.newUntil.clear()
  for(let trial=0;trial<6;trial++){
   world.waterMeetings.live.clear();world.waterMeetings.dirty=true
-  for(const g of world.waterMeetings.groups.values()){g.quiet=QUIET_SECONDS-1;g.coolUntil=0}
+  if(trial)world.w.time+=400
+  for(const g of world.waterMeetings.groups.values())g.quiet=QUIET_SECONDS-1
   advance(world,trial===0?QUIET_SECONDS+2:3)
   const list=waterMeetings(world)
   assert.equal(list.length,1)

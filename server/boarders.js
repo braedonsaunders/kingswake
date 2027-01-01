@@ -1,6 +1,7 @@
 import {earn} from '../shared/regard.js'
 import {awake} from './watch.js'
 import {openLake} from './deep.js'
+import {shipmate} from '../shared/anchorages.js'
 import {armedTool} from '../shared/arms.js'
 import {prize as splitPrize} from './goods.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
@@ -55,7 +56,7 @@ function muster(world,s,e,keel=false){
  // They stand together, further along the deck, and never on both sides of you.
  const room=[1,-1].map(f=>plan.spots.filter(o=>o.l===0&&(o.z-at.z)*f>3.1&&apart(o,at)<(e.hull==='twodeck'?12:max(7,L*.4)))),waist=flagship(e)||marines&&room[0].length||room[0].length>=room[1].length*.6?room[0]:room[1],stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
  const the=/^The /.test(e.name)?'the '+e.name.slice(4):e.name
- const put=(kind,q,i,name)=>{const W=toWorld(e,q.x,q.z);w.province.enemies.push({id:++w.serial,wild:true,kind,name,group:group(e),index:i,seat:i,gun:fighters[kind].gun,sailor:true,...e.merchant&&{merchant:true},captain:e.company,hp:round(fighters[kind].hp*(kind==='captain'?.75:.7)),x:W.x,z:W.z,y:q.y,angle:0,walk:0,wind:0,stun:w.time+(kind==='captain'?2:1.5+i*.75),next:w.time+3+i*.7,...(kind==='captain'?{waits:w.time+16,as:w.serial%2?'lord':'captain'}:{}),beat:i,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y,a:0}})}
+ const put=(kind,q,i,name)=>{const W=toWorld(e,q.x,q.z);w.province.enemies.push({id:++w.serial,wild:true,kind,name,people:e.skipper||e.haven&&!flagship(e)?shipmate(e.company,i):undefined,group:group(e),index:i,seat:i,gun:fighters[kind].gun,sailor:true,...e.merchant&&{merchant:true},captain:e.company,hp:round(fighters[kind].hp*(kind==='captain'?.75:.7)),x:W.x,z:W.z,y:q.y,angle:0,walk:0,wind:0,stun:w.time+(kind==='captain'?2:1.5+i*.75),next:w.time+3+i*.7,...(kind==='captain'?{waits:w.time+16,as:w.serial%2?'lord':'captain'}:{}),beat:i,deck:{id:deckId(e),hull:e.hull,x:q.x,z:q.z,y:q.y,a:0}})}
  for(let i=0;i<(flagship(e)?n:max(1,n));i++){
   const reserve=(flagship(e)||marines)&&i>=3&&room[1].length
   const q=pick(reserve?room[1]:waist.length?waist:plan.spots)
@@ -80,7 +81,7 @@ function muster(world,s,e,keel=false){
  }
  if(lead){
   const q=pick(stern.length?stern:plan.spots)
-  put('captain',q,n,flagship(e)?'Captain Abel Flint':'Master of '+the)
+  put('captain',q,n,flagship(e)?'Captain Abel Flint':e.skipper||'Master of '+the)
   if(flagship(e)){
    const master=w.province.enemies.at(-1)
    armCaptain(master,'blade')
