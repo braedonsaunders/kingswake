@@ -151,3 +151,25 @@ test('a rower with the oars in can drive a swooper off with an arrow',()=>{
  assert.ok(e.hp<e.full)
  assert.equal(e.shadow.phase,'leave')
 })
+
+test('A wyvern warns the whole deck, turns aside over a claim and cannot dislodge the crew',()=>{
+ const said=[],w=new World(undefined,m=>said.push(m.text||'')),p=w.add('one','Rower'),s=p.ship
+ p.travel=null;p.atYard=false
+ w.w.time=500
+ Object.assign(s,lake,{active:true,hull:'packet',anchor:false,lift:190})
+ const group={...lake,p,isShip:true,key:'S:'+s.id,members:[p]}
+ const tick=n=>{for(let i=0;i<n;i++){w.w.time+=.1;tickShadows(w)}}
+ assert.ok(shadow(w,group))
+ const e=w.w.province.enemies.find(o=>o.wyvern)
+ assert.ok(e&&e.y>200)
+ tick(96)
+ assert.equal(e.shadow.phase,'warn')
+ assert.ok(said.some(line=>line.includes('brace')))
+ const before=s.rig
+ s.brace=8;tick(130)
+ assert.equal(e.shadow.phase,'leave')
+ assert.equal(s.rig,before);assert.ok(s.active&&!p.travel)
+ tick(150)
+ w.w.province.holds=[{...lake}]
+ assert.equal(shadow(w,group),false)
+})

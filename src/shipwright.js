@@ -1,3 +1,5 @@
+import {envelope} from './balloon.js'
+import {tiers} from '../shared/ladder.js'
 import {weatherAt} from '../shared/skies.js'
 import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
@@ -97,7 +99,7 @@ function* planking(b,s,k){
  const stations=battery?frames.filter(t=>abs(t)>ports.at(-1)+1/half)
   .concat(ports.flatMap(t=>[t-.76/half,t+.76/half])).sort((a,b)=>a-b):frames
  const gaps=battery&&stations.map((t,i)=>ports.some(p=>abs((t+stations[i+1])/2-p)<.01))
- const rows=clamp(round((2*H+B*.42)/.2),15,30)
+ const rows=clamp(round((2*H+B*.42)/(.21-.009*((k.wood||0)%4))),15,30)
  // Fair four strake edges into the sills and heads. The lashings, laps
  // and wales must leave the same opening as the planks themselves.
  const levels=battery&&new Map([[20,H-3.89],[23,H-2.67],[24,H-2.25],[27,H-1.03]])
@@ -445,7 +447,7 @@ function bow(b,s,k){
   b.cord([nose(.4),mix(heel,tip,.93)],.026,tarred,6)
   for(const e of sides)b.cord([[e*width(-.84),sheer(-.84)+.35,-half*.84],mix(heel,tip,.9)],.02,tarred,5)
  }
- if(s.fit.frame==='beak'||s.hull==='frigate'){
+ if(k.ram||s.fit.frame==='beak'||s.hull==='frigate'){
   // A cast ram: three blades on a ribbed snout, bolted over the stem.
   const metal=0x8a6038,snout=t=>(s.hull==='frigate'?.58:.3)*(1-.62*t),line=t=>mix([0,.24,-half*.9],ahead(.48,s.hull==='frigate'?2.8:1.5),t)
   b.tube('brass',metal,[0,.2,.4,.6,.8,1].map(line),snout,14)
@@ -1440,8 +1442,8 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
   hook.rotation.x=damp(hook.rotation.x,-root.rotation.x*.72,3.5,dt)
   hook.position.y=damp(hook.position.y,s.anchor&&!s.yard?-2.6-1.7*f:stowed,2.2,dt)
   cable(p.set(hook.position.x,ay+.02,az),q.set(hook.position.x,hook.position.y+1.64*.82*f,az))
-  const row=!!s.oars&&!k.h.steam
-  oars.forEach((o,i)=>{o.visible=o.matrixWorldAutoUpdate=row;if(!row)return;const e=i?1:-1;o.rotation.y=sin(t*3.9)*e*.43*s.oars;o.rotation.z=cos(t*3.9)*e*.169})
+  const row=!!(s.oars||k.h.sweeps&&s.burst)&&!k.h.steam
+  oars.forEach((o,i)=>{o.visible=o.matrixWorldAutoUpdate=row;if(!row)return;const e=i?1:-1;o.rotation.y=sin(t*3.9)*e*.43*(s.oars||1);o.rotation.z=cos(t*3.9)*e*.169})
  }}
 }
 
@@ -1478,6 +1480,7 @@ function nameboard(root,b,s,k,back){
 
 // --- People -------------------------------------------------------------------
 export function helmPoint(k,hull){
+ if(k.oared)return [0,k.floorY+.12,k.L*.265,true]
  const staff=hull==='swift'||hull==='mackinaw'
  // The socket and the compass beside it must clear the companion hood.
  if(staff){
@@ -1488,7 +1491,7 @@ export function helmPoint(k,hull){
 }
 // Where the captain's eye is, standing behind the wheel.
 export function lookout(h,hull){
- const {floorY}=form(hull),wheel=helmPoint({L:h.L,floorY},hull)
+ const {floorY}=form(hull),wheel=helmPoint({L:h.L,floorY,oared:h.oared},hull)
  return [0,floorY+1.66,wheel[2]+.47]
 }
 // The player's own gloves on the rim, for the view from behind the wheel, and
@@ -1703,10 +1706,109 @@ function keel(s,detail,lamps,ready){
   return true
  }}
 }
+// Cut the dugout from a single flared shell. The skiff has overlapping
+// strakes and a transom, the raft has individual trunks and a bound wale.
+function pullingBoat(root,b,s,k,palette){
+ const {B,H,half,width}=k,[,paint,trim]=liveries[s.fit.paint],raft=s.hull==='raft'
+ const square=s.hull==='skiff',heavy=s.hull==='canoe'
+ const rim=t=>H+.23+(square?.16:heavy?.67:.53)*t**4
+ const edge=(side,t,u)=>[side*width(t)*(.65+.35*u),H-.58+u*(rim(t)-H+.58),half*t]
+ const sample=fn=>Array.from({length:41},(_,i)=>fn(i/20-1))
+ if(raft){
+  for(let j=-5;j<=5;j++){
+   const x=j*.305,d=half-.07*cos(j*7)
+   b.tube('hull',grain[j+5>>2],[[x,H-.17,-d],[x,H-.17,d]],.163,12)
+   for(const e of sides)for(let i=0;i<12;i++){
+    const p=a=>[x+.16*cos(a*tau/12),H-.17+.16*sin(a*tau/12),d*e]
+    b.face('oak',honey,[x,H-.17,d*e],p(i),p(i+e))
+   }
+  }
+  for(const z of [-2.6,0,2.6]){
+   b.beam('oak',dark,[-1.7,H+.06,z],[1.7,H+.06,z],.14)
+   for(let j=-5;j<=5;j++)for(let n=0;n<3;n++){
+    const x=j*.305+.052*(n-1)
+    b.cord([[x,H-.24,z-.17],[x,H+.15,z-.07],[x,H+.15,z+.07],[x,H-.24,z+.17]],.022,honey)
+   }
+  }
+ }else{
+  for(const e of sides){
+   const lip=sample(t=>edge(e,t,1))
+   b.tube('oak',dark,lip,.072,9)
+   b.tube('oak',trim,sample(t=>edge(e,t,.84)),.031,7)
+   for(let j=0;j<6;j++){
+    const a=sample(t=>edge(e,t,j/6)),v=sample(t=>edge(e,t,(j+1)/6))
+    for(let i=0;i<40;i++){
+     const pts=[a[i],v[i],v[i+1],a[i+1]]
+     if(e<0)pts.reverse()
+     b.face('hull',j>=4?paint:grain[j],...pts)
+     b.face('oak',j>=5?trim:grain[j],...pts.reverse())
+    }
+    if(square)b.tube('oak',dark,a,.016)
+   }
+   for(let i=-8;i<=8;i+=2){
+    const t=i/10
+    b.beam('oak',dark,[e*width(t)*.78,H,t*half],edge(e,t,1),.065)
+   }
+  }
+  for(const e of sides){
+   const cap=[edge(-1,e,0),edge(1,e,0),edge(1,e,1),edge(-1,e,1)]
+   b.face('oak',paint,...cap);b.face('oak',dark,...cap.reverse())
+  }
+  for(let i=-10;i<10;i++){
+   const p=(j,e)=>[e*width(j/10)*.92,H+.01,half*j/10]
+   b.face('deck',grain[(i+10)%5],p(i,-1),p(i+1,-1),p(i+1,1),p(i,1))
+  }
+  for(const t of [-.68,.68]){
+   const w=width(t)*.98
+   b.beam('oak',honey,[-w,H+.21,t*half],[w,H+.21,t*half],.1,.21)
+  }
+ }
+ const wheel=[0,H+.12,half*.53,true],oars=[]
+ const handle=new Mason()
+ handle.tube('oak',honey,[[0,0,0],[0,1.15,0]],.052)
+ handle.tube('oak',honey,[[-.29,1.12,0],[.29,1.12,0]],.04)
+ for(const e of sides)handle.tube('plain',trim,[[.24*e,1.12,0],[.27*e,1.12,0]],.046)
+ const staff=handle.finish(palette)
+ staff.position.set(...wheel.slice(0,3));root.add(staff)
+ for(const e of sides){
+  const a=new Mason(),x=e*(B*.48),y=H+.38
+  for(const z of heavy||square?[-.93,.93]:[0]){
+   a.tube('oak',honey,[[-e*(B*.48-.23),0,z],[e*1.88,0,z]],.043)
+   a.beam('oak',paint,[e*1.32,0,z],[e*2.09,0,z],.21,.06)
+   a.beam('oak',trim,[e*1.94,0,z],[e*2,0,z],.22,.065)
+   b.tube('plain',iron,[[x-.07,y-.08,z],[x-.07,y+.07,z],[x+.07,y+.07,z],[x+.07,y-.08,z]],.022)
+  }
+  const m=a.finish(palette);m.position.set(x,y,0);root.add(m);oars.push([m,e])
+ }
+ carry(root,B+2,H+2,half+1,-1)
+ const crew=company(root,s,k,{},true,wheel)
+ return {spot:crew.spot,stand:crew.stand,veil(){},struck(){},
+  update(q,t,dt,wave,aim,helm,day,worldTime=t,list){
+   const motion=ride(wave,q.x,q.z,q.yaw,k.L,k.B,t)
+   root.visible=true
+   root.position.set(q.x,motion.y-(q.hp<=0?clamp((worldTime-q.lost)/sinkingTime,0,1)*3:0),q.z)
+   root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
+   staff.rotation.z=staffAngle(q.rudder||0)
+   const stroke=clamp(abs(q.speed)/3,0,1)
+   for(const [m,e] of oars)m.rotation.set(0,e*sin(worldTime*tau/2.7)*stroke*.31,-e*(.24+stroke*.19*cos(worldTime*tau/2.7)),'YXZ')
+   crew.update(q,worldTime,dt,root.rotation.z,helm,away(q.x,0,q.z),list,true,day,[])
+  }}
+}
+
 function* construction(root,own,sheets,s,detail,lamps){
  const k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))}
  root.name='Ship · '+(s.name||s.hull)
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
+ const timber=tiers[k.wood]?.wood,metal=tiers[k.metal]?.metal
+ if(timber)for(const m of [palette.hull,palette.deck,palette.oak]){
+  m.color.lerp(new T.Color(timber.colour),.29)
+  m.roughness=timber.roughness
+ }
+ if(metal){
+  const m=palette.gilt=palette.gilt.clone()
+  m.color.lerp(new T.Color(metal.colour),.62)
+  m.roughness=metal.roughness;own.push(m)
+ }
  const spray={wet:0}
  wetBoards(palette.deck,spray,k.half)
  snowOn(palette.deck,false,'deck')
@@ -1717,6 +1819,11 @@ function* construction(root,own,sheets,s,detail,lamps){
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
  yield
+ if(k.oared){
+  const boat=pullingBoat(root,b,s,k,palette)
+  root.add(freezeLocal(b.finish(palette)))
+  return boat
+ }
  const {ports,back}=yield* planking(b,s,k)
  yield
  const deck=yield* decks(b,s,k,ports)
@@ -1733,6 +1840,34 @@ function* construction(root,own,sheets,s,detail,lamps){
  })
  const linesPool=tetherPool(root)
  yield
+ if(k.h.airship){
+  const bag=envelope('runed')
+  bag.scale.set(1.13,2.25,1.13);bag.position.set(0,21,29.6)
+  bag.rotation.x=-pi/2;bag.castShadow=true
+  root.add(bag);own.push(bag.material)
+  // The basket balloon is open underneath. On a sealed ship the
+  // stern collar takes the pressure valve and its copper cover.
+  const valve=b.at(0,21,21.65,0)
+  valve.tube('plain',iron,[[0,0,-.25],[0,0,.38]],1.26,28)
+  valve.tube('brass',brass,[[0,0,.25],[0,0,.49]],1.31,28)
+  valve.tube('plain',iron,[[0,0,.46],[0,0,.62]],t=>1.24*(1-t),28)
+  for(let i=0;i<8;i++){
+   const a=tau*i/8
+   valve.tube('brass',brass,[[0,0,.69],[cos(a),sin(a),.57]],.08,7)
+  }
+  // The bridle runs outboard of the walks. Copper ballast tanks hang
+  // under its feet, clear of the paddle boxes.
+  for(const e of sides)for(const [z,r] of [[-11,5.7],[-6,7.65],[0,7.6],[6,6.1],[11,4.4]]){
+   const x=e*k.width(z/k.half),y=k.sheer(z/k.half)+.45
+   for(const a of sides)b.cord([[x,y,z+a*.74],[e*r*.79,17,z],[e*r*.83,21,z]],.061,tarred,7)
+   b.tube('brass',brass,[[x,y-.25,z],[x,y+1.4,z]],.09,9)
+   if(abs(z)>9){
+    const tank=b.at(x+e*.24,y-.54,z)
+    tank.round('plain',0x426969,0,0,0,.38,.91,.38,12)
+    for(const t of [.06,.41,.8])tank.round('brass',brass,0,t,0,.405,.076,.405,12)
+   }
+  }
+ }
  const works=k.h.steam?yield* steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  yield
  if(s.raidFit)raider(b,s,k,deck,lights)
@@ -1853,7 +1988,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    heave=damp(heave,motion.y,trim+1.4,dt)
    const settle=smoothstep(sinking,0,.45),dive=smoothstep(sinking,.26,.79),plunge=smoothstep(sinking,.62,1)
    const depth=k.H*(low*.22+settle*.64+dive*.5)+k.L*(.14*dive+.85*plunge)
-   root.position.set(x,heave-depth,z)
+   root.position.set(x,(s.lift||0)+(s.lift?0:heave)-depth,z)
    if(s.steady&&!s.active&&s.port&&!s.yard){
     // A fender takes the inshore shove before the lines check her.
     // Even inside a breakwater a gust catches the bare spars.

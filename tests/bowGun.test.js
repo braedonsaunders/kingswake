@@ -6,6 +6,7 @@ import {crewDeck,gunEye,blocksSight} from '../shared/crewDeck.js'
 
 test('bow gun eye clears stem, bow rail, bow gun and bowsprit on every hull',()=>{
  for(const [key,h] of Object.entries(hulls)){
+  if(h.oared){assert.ok(!crewDeck(key).posts.some(p=>['deck','left','right'].includes(p.job)));continue}
   const f=form(key),d=crewDeck(key)
   const bow=d.posts.find(p=>p.job==='deck')
   assert.ok(bow,`missing deck post on ${key}`)
@@ -23,6 +24,7 @@ test('bow gun eye clears stem, bow rail, bow gun and bowsprit on every hull',()=
 
 test('broadside gun eye sits above the gunwale on every hull',()=>{
  for(const [key,h] of Object.entries(hulls)){
+  if(h.oared){assert.ok(!crewDeck(key).posts.some(p=>['deck','left','right'].includes(p.job)));continue}
   const f=form(key),d=crewDeck(key)
   for(const side of ['left','right']){
    const post=d.posts.find(p=>p.job===side)

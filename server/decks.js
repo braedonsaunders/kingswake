@@ -68,6 +68,7 @@ function transfer(world,p,more){
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,...more})
 }
 export function castOffDeck(world,p,s,d,{vx,vz,vy}){
+ if(s.lift||s.ballast)return
  const at=toWorld(s,d.x,d.z),v=toWorld({x:0,z:0,yaw:s.yaw},vx+(s.sway||0)-d.z*(s.turn||0),vz-(s.speed||0)+d.x*(s.turn||0))
  const carry=toWorld({x:0,z:0,yaw:s.yaw},(s.sway||0)-d.z*(s.turn||0),d.x*(s.turn||0)-(s.speed||0))
  p.travel={...at,y:d.y+d.lift,yaw:s.yaw+d.yaw,pitch:p.travel?.pitch||0,steps:0,depth:0,fall:{vx:v.x,vz:v.z,vy,from:d.id??'p:'+s.id,...carry.x||carry.z?{carry:[carry.x,carry.z]}:{}}}

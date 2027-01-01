@@ -1,6 +1,7 @@
 import {armedTool} from './arms.js'
 import {armour} from './armour.js'
 import {greet,called,voiceOf} from './strangers.js'
+import {officerVoice} from './officerTalk.js'
 import {story} from './officers.js'
 import {crewCast} from './crewCalls.js'
 import {QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
@@ -105,13 +106,18 @@ const watch={
 export function introduction(p){
  const as=p.kind,child=as==='lad'||as==='lass'||as==='cub'
  const o={as,child,job:p.role,scene:p.scene,clip:p.doing,loaded:p.busy,old:as==='elder'||as==='crone',town:p.place||''}
+ if(p.officer)return {...o,name:p.officer.name,voice:officerVoice(p.officer)}
  // A French speaker answers in French wherever they live.
  if(p.role!=='crew'&&p.deck==null&&isFrenchPerson({place:p.place,name:p.name,voice:p.voice}))return local(p,o)
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
 export function reply(p,c,heard){
- if(p.officer)return {heap:'crew',text:story(p.officer)[c.times%3]}
+ if(p.officer){
+  const i=c.times%3,text=story(p.officer)[i]
+  const line=p.officer.from&&story({...p.officer,from:null})[i]
+  return {heap:'crew',text,line:line!==text?line:undefined}
+ }
  if(p.population?.at?.answer)return {text:p.population.at.answer}
  if(c.french)return frenchReply(p,c,heard)
  const order=[]
