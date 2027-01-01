@@ -290,17 +290,28 @@ function watch(b,p,k){
    m.box('oak',fir,0,.72,.29,1.4,.17,.21)
    for(let j=0;j<2-i;j++){
     const x=.32*cos(i*6+j*3),y=1.55+.37*sin(i*4+j*5)
-    const shaft=m.at(x,y,.51,.1*cos(j*7+i))
+    const shaft=m.at(x,y,.42,.17*cos(j*7+i))
     shaft.beam('oak',fir,[0,0,0],[0,.095,.8],.019)
     for(const f of sides)shaft.beam('canvas',f<0?rust:cream,[0,.075,.63],[0,.09+f*.042,.77],.022)
    }
-   for(const [r,c,z] of [[.8,oak,.28],[.76,cream,.45],[.54,rust,.48],[.36,cream,.51],[.14,soot,.54]]){
-    const ring=curve(20,t=>[r*cos(2*PI*t),1.55+r*sin(2*PI*t),z])
+   // Bind the loose ends of each pair of ropes across the edge of the butt.
+   const start=i*.59-1.54,straw=[0xdab376,cream,0xe5c388][i+1]
+   const rim=(a,r,z)=>[r*cos(a),1.55+r*sin(a),z]
+   for(const [r,c,z] of [[.8,oak,.28],[.76,straw,.45],[.54,rust,.48],[.36,straw,.51],[.14,soot,.54]]){
+    const ring=curve(20,t=>rim(start+2*PI*t,r,z))
     for(let j=0;j<20;j++)m.face('oak',c,[0,1.55,z],ring[j],ring[j+1])
     if(r===.8){
      m.tube('hemp',honey,ring,.085,6)
-     m.tube('hemp',oak,ring.map(([x,y])=>[x,y,.44]),.085,6)
-     for(let j=0;j<20;j++)m.face('oak',oak,[0,1.55,.27],ring[j+1],ring[j])
+     const front=ring.map(([x,y])=>[x,y,.44])
+     m.tube('hemp',oak,front,.085,6)
+     for(let j=0;j<20;j++){
+      m.face('oak',oak,[0,1.55,.27],ring[j+1],ring[j])
+      m.face('oak',fir,ring[j],ring[j+1],front[j+1],front[j])
+     }
+     for(let k=0;k<4;k++){
+      const a=start+k*PI/2
+      for(const t of [a-.024,a+.024])m.cord([rim(t,.68,.44),rim(t,.79,.54),rim(t,.89,.49),rim(t,.89,.23),rim(t,.77,.18),rim(t,.69,.29)],.024,straw)
+     }
     }
    }
   }
