@@ -113,7 +113,8 @@ def source_mesh(name,e,rigid):
 def build(name,e,rigid):
  painter=None
  if e.get('sculpt'):
-  from herd import sculpt
+  if name in lake:from lake import sculpt
+  else:from herd import sculpt
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
@@ -131,7 +132,10 @@ def build(name,e,rigid):
   skin=cloud([(p,n,uv,k)],[dict(colour=None,normal=None,orm=None)],1200000)[0];v,f=wrap(skin,e['solid'])
   if np.sum(faces(v,f)*v[f[:,0]])<0:f=f[:,::-1]
  (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter,points=points)
- if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
+ if name in lake:
+  from lake import fins
+  J,up,w=fins(name,P);names=list(J)
+ elif rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
  else:
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
   pv,pk=weld(P,K,1e-4);_,back=KD(pv).query(P);A=coo_matrix((np.ones(len(pk)*6),(pk[:,[0,1,2,1,2,0]].ravel(),pk[:,[1,2,0,0,1,2]].ravel())),shape=(len(pv),)*2).tocsr();A=A.multiply(1/np.maximum(A.sum(1),1)).tocsr()
@@ -188,7 +192,8 @@ def build(name,e,rigid):
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
-livestock=['cow','goat','pig']
+lake=['ironjaw','sturgeon','drowned']
+livestock=['cow','goat','pig',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
