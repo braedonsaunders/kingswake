@@ -1,194 +1,190 @@
-import {piers,northLip,southLip,gap,crossing,crossed} from '../../shared/stillPool.js'
+import {piers,northLip,southLip,crossing,crossed} from '../../shared/stillPool.js'
+import {castHands} from './palm.js'
+import {column,stained,cast} from '../portsGreatWork.js'
+import {lathe} from '../timbers.js'
+import {drying} from './lessonThings.js'
 
-const {sin,cos,PI}=Math,tau=2*PI
-const salt=0xb5b4a5,blue=0x253669,verdigris=0x408a89,reed=0xbd8743,gold=0xffbd53,moon=0xa2faff
-function hoop(b,x,y,z,r,w,c,m='brass',start=0,end=tau){
- const points=[]
- for(let i=0;i<=32;i++){const a=start+(end-start)*i/32;points.push([x+r*sin(a),y+r*cos(a),z])}
- b.tube(m,c,points,w,6)
-}
-// The short finger is crooked on every copy of Benji's rubbing.
-function hand(b,x,y,z,s,c,m){
- const v=(u,h)=>[x+u*s,y+h*s,z]
- for(const [u,h] of [[-.21,.5],[-.07,.68],[.07,.75],[.21,.61]]){
-  const p=v(u,.32)
-  b.beam(m,c,v(u,-.16),p,.126*s,.04)
-  b.beam(m,c,p,v(u+(u<-.2?.075:0),h),.095*s,.04)
+const {PI,cos,sin}=Math,tau=PI*2
+const ash=0x77766c,salt=0xaba58e,peat=0x493427,brass=0xa5723d,patina=0x46604d
+function ring(b){
+ lathe(b,'granite',ash,0,-.94,0,[[.8,0],[.8,.93],[.71,1.02],[.7,1.07],[.53,1.1],[.43,1.23],[.4,1.28]],12)
+ lathe(b,'brass',patina,0,.324,0,[[.21,0],[.214,.04],[.2,.06],[.207,.083],[.17,.134]],24)
+ b.tube('moss',0x484d32,Array.from({length:81},(_,i)=>[.75*sin(i*tau/80),1.048+.75*cos(i*tau/80),0]),.098,10)
+ for(let i=0;i<25;i++){
+  const a=(i+.014)*tau/25,c=(i+.987)*tau/25
+  const arc=(r,z)=>[a,(a+c)/2,c].map(t=>[r*sin(t),1.048+r*cos(t),z])
+  const R=.87+.015*sin(31*i)
+  const profile=[[.638,-.12],[.638,.12],[.675,.161],[.718,.161],[.728,.14],[.74,.14],[.76,.156],[R-.044,.15],[R,.094],[R,-.105],[R-.04,-.15],[.68,-.15],[.638,-.12]]
+  for(let k=1;k<profile.length;k++){
+   const p=arc(...profile[k-1]),q=arc(...profile[k])
+   for(const j of [0,2]){
+    const centre=arc(.74,0)[j]
+    b.face('moss',0x3d4933,centre,j?p[j]:q[j],j?q[j]:p[j])
+   }
+   for(let j=0;j<2;j++)b.face('granite',[ash,0x888573,0x696a5c,salt][i%4],p[j+1],q[j+1],q[j],p[j])
+  }
+  // Mortar sits behind the lips of the two adjacent stones.
+  const seam=(r,t)=>[r*sin(t),1.048+r*cos(t),.125]
+  b.face('moss',0x374734,seam(.65,a-.009),seam(.65,a+.001),seam(R-.05,a+.001),seam(R-.05,a-.009))
+  if(i%4===1||i>20)for(let j=0;j<15;j++){
+   const t=a+j*.013,r=.792+.028*sin(i+j*3.7)
+   b.round('moss',j%3?0x697044:0xa49754,r*sin(t),1.034+r*cos(t),.15,.018+.007*cos(j),.019,.014,7)
+  }
  }
- b.beam(m,c,v(.1,-.15),v(.47,.26),.15*s,.05)
 }
-function shrine(b,lit=false){
- if(!lit){
- b.round('stone',salt,0,-.28,0,.78,.46,.6,10)
- b.round('brass',verdigris,0,.18,0,.44,.17,.64)
+function lamp(m,x,y,z){
+ m.lamp(x,y,z,1.1,{glow:0})
+ m.round('brass',peat,x,y-.59,z,.23,.032,.2)
+}
+function basin(b){
+ lathe(b,'granite',0x4f5149,0,-.54,0,[[2.72,0],[2.72,.68],[2.64,.79],[2.46,.85],[2.55,1.14],[2.6,1.18],[2.6,1.29],[2.32,1.29],[2.3,1.18]],48)
+ b.round('plain',0x060c11,0,.54,0,2.32,.052,2.32,46)
+ b.round('spring',0x051019,0,.6,0,2.32,.013,2.32,46)
+ for(let i=0;i<32;i++){
+  const a=i*tau/32,m=b.at(2.46*sin(a),.748,2.46*cos(a),a)
+  m.box('marble',i%3?0xa4977e:0x827c6c,0,0,0,.475,.07,.38)
+  if(i===16){
+   m.tube('brass',brass,Array.from({length:29},(_,j)=>[.26*cos(j*.188-1.1),.28+.26*sin(j*.188-1.1),0]),.034,10)
+   m.box('brass',patina,0,.07,0,.27,.065,.18)
+  }
+ }
+}
+// The sixth light from the north is the way in. The masonry below
+// the sill survives even when the rest of the house is out of sight.
+function footings(b){
  for(const side of [-1,1]){
-  b.beam('brass',reed,[0,.31,0],[.72*side,.84,0],.09)
-  b.round('brass',reed,.72*side,.79,0,.06,.19,.11)
- }
- hoop(b,0,1.17,0,.73,.064,verdigris)
- }
- hoop(b,0,1.17,lit?.025:0,.62,.018,lit?gold:reed,lit?'fire':'brass',.25,tau-.25)
- hand(b,0,.97,lit?.06:0,.94,lit?moon:reed,lit?'stained':'brass')
-}
-// Upside down tracery. The lower halves lie in the water, broken into
-// narrow ribbons that slide in opposite directions as the lake moves.
-function windowPane(b,x,y,z,w){
- for(const d of [-1,1]){
-  b.box('fire',gold,x+d*w,y+.04,z,.047,1.94,.047)
-  b.box('brass',verdigris,x+d*w,y+.02,z+.04,.11,1.95,.06)
-  b.beam('brass',reed,[x+d*w*.2,y+.22,z+.08],[x+d*w*.84,y+1.64,z+.08],.045)
-  b.beam('brass',reed,[x+d*w*.84,y+.22,z+.08],[x+d*w*.2,y+1.64,z+.08],.045)
-  b.box('stained',0x387b93,x+d*w*.52,y+.22,z,w*.82,1.54,.04)
-  b.box('fire',0xee9143,x+d*w*.52,y+.30,z+.04,w*.58,1.32,.035)
- }
- for(let j=0;j<3;j++)b.box('brass',verdigris,x,y+.4+j*.53,z+.09,2*w,.046,.045)
- hoop(b,x,y+1.96,z,w,.052,gold,'fire',-PI/2,PI/2)
- hoop(b,x,y+2.07,z,w*.58,.047,moon,'stained')
- for(let i=0;i<8;i++){
-  const a=i*PI/4
-  b.beam('brass',reed,[x,y+2.07,z],[x+.53*w*sin(a),y+2.07+.53*w*cos(a),z],.043)
+  const end=b.at(12*side,0,0,-side*PI/2)
+  for(let i=-3;i<=3;i++){
+   if(side<0&&i===2)continue
+   end.box('granite',ash,i*2.56,-.33,-.18,2.56,1.37,.6)
+  }
+  b.box('granite',ash,0,-.51,side*9.08,24,1.49,.62)
  }
 }
-function gleam(b,j){
- for(let i=0;i<38;i++){
-  const u=(i*2+j)/76,x=.29*sin(i*1.7+j)*u,h=(1.9-u)*(i%3?.82:.47)
-  b.box('shaft',i%4?0xf69847:0x60edff,x,.05+.018*sin(i),.12+u*5.5,h,.024,.044)
+function walls(m){
+ const glass=[0xefcb91,0x98755d,0xefdca8]
+ for(const side of [-1,1]){
+  const end=m.at(12*side,0,0,-side*PI/2)
+  for(let i=-3;i<=3;i++){
+   const q=end.at(i*2.56,0,0),door=side<0&&i===2
+   const y=door?3.4:1.04
+   q.box('lime',0xcfbc98,0,y,-.18,2.57,6.28-y,.36)
+   if(door)q.arch(0,2.48,0,1.09,.23,.52,ash)
+   else{
+    if(side<0||i%2===0){
+     const w={cols:glass,edge:0x84563b,field:0xe3b46d,heart:0xf6db97,frame:'oak',tone:peat,seed:i+3,cell:.43,heads:1}
+     stained(q,0,1.21,1.77,1.76,w)
+     stained(q.at(0,0,-.36,PI),0,1.21,1.77,1.76,w)
+     q.box('oak',0x39291d,0,1.08,0,2.33,.16,.58)
+     if(side>0)cast(q,0,1.21,1.77,1.76,1.3,glass,{k:.16})
+    }
+   }
+   for(const k of [-1,1])q.box('oak',peat,k*1.22,0,-.13,.15,6.38,.68)
+  }
+  for(let i=-9;i<=9;i++){
+   const h=2.55-.26*Math.abs(i)
+   end.box('oak',peat,i*.96,6.23,-.13,.97,h,.22)
+  }
+  const wall=m.at(0,0,side*9,side===1?PI:0)
+  wall.box('lime',0xd8cbb1,0,.93,-.1,24,5.3,.29)
+  for(const y of [1,4.69,5.94])wall.box('oak',peat,0,y,0,24,.18,.44)
+  for(let i=-3;i<=3;i++){
+   wall.box('oak',peat,i*3,.99,.12,.23,5.29,.25)
+   for(const sign of [-1,1])wall.beam('oak',peat,[i*3,3.58,.16],[i*3+1.36*sign,4.79,.16],.17)
+  }
  }
 }
-function arcade(b,x,y,z,side){
- for(let i=-1;i<=1;i+=2){
-  const m=b.at(x,y,z+i*1.45,side*PI/2)
-  windowPane(m,0,0,0,.76)
+function rafters(m){
+ for(const side of [-1,1]){
+  m.box('oak',peat,0,6.1,9*side,26,.34,.42)
+  for(let i=-4;i<=4;i++){
+   const x=i*3,z=i?0:3*side
+   m.beam('oak',peat,[x,6.04,10*side],[x,8.64-.26*Math.abs(z),z],.24,.26)
+   m.beam('oak',peat,[x,4.93,8.86*side],[x,6.55,6*side],.18)
+   if(i)m.beam('oak',peat,[x,6.16,0],[x,6.16,9*side],.23)
+  }
+  for(let i=0;i<20;i++){
+   const z=i*.5+.25,y=8.73-.26*z
+   for(const half of [-1,1]){
+    const hole=z<3?3:0
+    m.box('oak',i%3?0x583e30:0x6e513b,half*(13+hole)/2,y,z*side,13-hole,.16,.505,.75,null,null,side*.131,'slate')
+   }
+  }
+  m.box('oak',peat,0,7.77,3*side,25,.39,.3)
+  m.box('oak',peat,3*side,6.1,0,.34,.35,18)
+  for(const k of [-1,1])m.beam('oak',peat,[side*3,6.22,k*3],[side*3,7.92,k*3],.18)
  }
 }
-function cloth(m,x,y,z,i){
- const c=i%3?0xf2e1b9:blue
- m.box('canvas',c,x,y-1.22,z,.74,1.22,.085)
- for(const d of [-1,1]){
-  m.beam('canvas',c,[x+.31*d,y-.03,z],[x+.58*d,y-.68,z+.08],.26,.12)
-  m.box('oak',reed,x+d*.28,y-.12,z,.045,.18,.13)
+function paving(b){
+ b.box('granite',0x3d3b33,0,-.4,0,24,.32,18)
+ for(let j=0;j<18;j++){
+  const seam=i=>i*1.5-12+(i===0||i===16?0:.27*sin(j*1.3+i*.57))
+  for(let i=0;i<16;i++){
+   const edge=j===8||j===9
+   b.box('dressed',[0x8f8b7d,0xa39f8f,0x777871,0x928773][(i*3+j*j+Math.floor(i*j*.77))%4],
+    (seam(i)+seam(i+1))*.5,-.1,j-8.5+(edge?(j-8.5)*.21:0),seam(i+1)-seam(i)-.022,.1,edge?.778:.984)
+  }
  }
- m.box('canvas',i%3?blue:0xecd39e,x,y-1.09,z,.75,.044,.1)
+ for(let i=-24;i<=24;i++)b.box('brass',patina,i*.48,-.076,0,.058,.063,.44)
 }
 export function* washhouse(kit){
- const {site,ground,b,part}=kit
+ const {ground,b,part}=kit
+ paving(b)
+ footings(b)
  for(const {x,z} of piers){
-  b.round('dressed',salt,x,-1,z,.5,1.77,.49,8)
-  b.round('stone',salt,x,.77,z,.41,2.98,.35,12)
-  for(const y of [.8,1,3.56,3.75])b.round('brass',verdigris,x,y,z,.465,.095,.46)
-  b.box('stone',salt,x,3.94,z,1.04,.3,1.04)
-  if(x<12&&(x!==0||z>0))b.arch(x+3,4,z,2.56,.45,.73,salt)
+  column(b,'granite',ash,x,z,.42,4.54,{y:-.46,head:salt,foot:ash,band:patina})
+  if(x<12)b.arch(x+3,3.77,z,2.56,.45,.73,ash)
  }
- for(let i=0;i<22;i++){
-  const a=i*tau/22,m=b.at(3.12*sin(a),.08,3.12*cos(a),a)
-  m.box('pave',0x80776a,0,-.16,0,.86,.31,1.1)
+ basin(b)
+ const sockets=[northLip,southLip].map(([x,z])=>b.at(x-2,ground(x-2,z-1.62)-.065,z-1.62,PI/2-.39))
+ if(kit.root)castHands(kit,sockets)
+ for(const [i,q] of sockets.entries()){
+  ring(q)
+  const [x,y,z]=q.point(0,.94,.41)
+  kit.lights.push({x,y,z,power:3.2,on:g=>crossing(g.p)===i})
  }
- b.round('stone',salt,0,-.7,0,2.65,1.23,2.55,32)
- b.round('spring',0x236679,0,.53,0,2.32,.07,2.32,44)
- for(let i=0;i<32;i++){
-  const a=i*tau/32,m=b.at(2.49*sin(a),.66,2.49*cos(a),a)
-  m.box('marble',salt,0,0,0,.48,.27,.4)
-  m.box('brass',reed,0,0,.21,.48,.05,.04)
- }
- for(const [n,[x,z]] of [northLip,southLip].entries())shrine(b.at(x-2,ground(x-2,z-1.62),z-1.62,PI/2+n*.6))
  for(let i=1;i<7;i++){
-  const x=-51+6*i,z=-13+1.27*i
-  b.round('stone',salt,x,ground(x,z)-.2,z,.35,.9,.26,7)
+  const x=-51+6*i,z=-13+1.27*i+1.6
+  b.round('granite',ash,x,ground(x,z)-.2,z,.31,.75,.21,8)
  }
  yield
  const roof=part(m=>{
-  for(const side of [-1,1]){
-   m.box('oak',0x523830,0,7,9*side,26,.34,.42)
-   for(const x of [-12,-6,0,6,12]){
-    m.beam('oak',0x62412b,[x,6.93,10*side],[x,10,0],.3,.3)
-    m.beam('brass',reed,[x,5.1,9*side],[x,6.95,6*side],.13)
-   }
-   const a=[-13,7.08,10*side],c=[13,7.08,10*side],d=[13,10.18,0],e=[-13,10.18,0]
-   m.face('slate',blue,...(side>0?[a,c,d,e]:[c,a,e,d]))
-   m.face('canvas',blue,...(side<0?[a,c,d,e]:[c,a,e,d]))
-   for(let i=-1;i<=1;i++)if(side>0||i!==-1)arcade(m,12*side,.66,i*5.8,-side)
-   for(let i=-2;i<=2;i++){
-    const z=3.2*i
-    m.round('oak',0x654430,side*12,0,z,.12,9.86-.3*Math.abs(z))
-    m.round('brass',reed,side*12,3.33,z,.19,.18)
-   }
-   m.box('oak',0x56321b,12*side,3.51,0,.24,.28,18)
-   m.box('oak',0x56321b,12*side,6.96,0,.24,.28,18)
-   for(let i=-1;i<=1;i++){
-    const x=8*i
-    hoop(m,x,5.3,8.9*side,1.1,.06,reed)
-    m.beam('brass',reed,[x,6.4,8.9*side],[x,7,8.9*side],.04)
-    hand(m,x,5,8.9*side,1.32,gold,'fire')
-   }
+  walls(m)
+  rafters(m)
+  for(const x of [-6,0,6])for(const z of [-5,5]){
+   lamp(m,x,3.05,z);m.cord([[x,3.05,z],[x,6.2,z]],.014,peat)
   }
-  for(const z of [-6,6])for(const x of [-6,6]){
-   m.round('brass',reed,x,3.6,z,.34,.2,.21)
-   m.round('fire',gold,x,2.9,z,.23,.7,.23)
-   m.round('brass',reed,x,2.76,z,.18,.14,.34)
-   m.round('brass',reed,x,3.8,z,.02,4.9)
-  }
-  for(const x of [10.95,11.5])hoop(m,x,1.45,8,.23,.038,x>11?0x392321:reed)
-  m.box('oak',0x512e22,11,1.74,8,1.9,.16,.19)
+  for(const x of [10.95,11.5])m.tube('brass',x>11?0x392321:brass,Array.from({length:29},(_,i)=>[x+.21*sin(i*.211),1.45+.21*cos(i*.211),8]),.025)
+  m.box('oak',peat,11,1.7,8,1.9,.16,.19)
   for(let i=1;i<7;i++){
-   const x=-51+6*i,z=-13+1.27*i
-   m.round('fire',gold,x,ground(x,z)+.7,z,.16,.32,.13)
+   const x=-51+6*i,z=-13+1.27*i+1.6
+   lamp(m,x,ground(x,z)+1.13,z)
   }
- })
- const shirts=part(m=>{
-  m.box('oak',reed,0,2.97,6.6,24,.034,.04)
-  for(let i=0;i<12;i++)cloth(m,(i-5.5)*1.78,2.97,6.6,i)
- })
- for(const x of [-6,6])for(const z of [-6,6])kit.lights.push({x,y:3.2,z,power:19,on:g=>crossed(g.p)})
- yield
- const y=-site.y
- const lips=[northLip,southLip].map(([x,z],n)=>part(m=>shrine(m,true),x-2,ground(x-2,z-1.62),z-1.62,PI/2+n*.6))
- const trace=part(m=>{
-  for(let i=0;i<7;i++){
-   const x=-66+i*1.46,z=-40+i*3.6
-   const pane=m.at(x,y+.02,z,1.96)
-   windowPane(pane,0,0,0,.98)
-   hoop(pane,0,2.03,0,1.55,.042,moon,'stained',-PI/2,PI/2)
-   for(const side of [-1,1]){
-    pane.box('brass',verdigris,side*1.56,0,0,.13,2.1,.13)
-    pane.box('stained',moon,side*1.56,0,.08,.026,2,.026)
-   }
-   for(const side of [-1,1])pane.beam('brass',reed,[0,4.08,0],[2*side,2,0],.11)
-   pane.round('fire',gold,0,4,0,.08,.43,0)
-  }
- })
- const streaks=[0,1].map(j=>part(m=>{
-  for(let i=0;i<7;i++)gleam(m.at(-66+i*1.46,y+.09,-40+i*3.6,1.96),j)
- }))
- const door=part(m=>{
   for(const side of [-1,1]){
-   windowPane(m,side*2.17,0,0,.79)
-   m.box('fire',gold,side*1.15,0,0,.06,2.54,.06)
+   lamp(m,side*1.83,1.34,-1.66)
+   for(let i=0;i<4;i++)m.box('canvas',i%2?0xddd1b6:0xa69b85,side*2.48,.82+.07*i,0,.37,.069,.62)
+   for(let i=0;i<3;i++)m.round('lime',0xe6cf92,.7*side,.82,-2.36+i*.07,.09,.05,.1,8)
   }
-  hoop(m,0,2.54,0,1.15,.04,gold,'fire',-PI/2,PI/2)
-  hoop(m,0,3,0,.46,.032,moon,'stained')
-  hand(m,0,2.87,0,.59,gold,'fire')
-  m.round('glass',0x518d99,0,0,0,1.1,.15,1.1,28)
- },gap[0],ground(...gap)+.08,gap[1],PI)
- const target=part(m=>{
-  for(let i=0;i<3;i++)m.round('shaft',0x7bdffb,0,.1*i,0,.96-.17*i,.032,.97-.17*i,24,false)
-  hand(m,0,.51,0,.87,moon,'stained')
- },-63,y+.16,-40,PI/2)
- const pieces=[roof,shirts,...lips,trace,...streaks,door,target]
- for(const o of pieces)o.visible=false
- kit.turn=({g,t,d})=>{
-  const n=crossing(g.p),seen=crossed(g.p)&&d<170
-  roof.visible=shirts.visible=seen
-  shirts.position.y=.05*sin(t*1.4)
-  shirts.rotation.x=.013*sin(t*1.4)
-  lips[0].visible=target.visible=n===0
-  lips[1].visible=n===1
-  target.position.y=y+.19+.1*sin(t*2)
-  trace.visible=n>=1||seen
-  door.visible=n===2
-  for(const [i,o] of streaks.entries()){
-   o.visible=trace.visible
-   o.position.x=.12*sin(t*2+i*PI)
-   o.position.y=.055*sin(t*1.5+i)
+ })
+ yield
+ // Unlike the unlit cathedrals, the lamps behind these windows are
+ // tended all night. Leave the shared town glass on its own daylight clock.
+ let panes
+ if(kit.palette){
+  panes=kit.palette.stained.clone()
+  roof.traverse(o=>{if(o.material===kit.palette.stained)o.material=panes})
+  const close=kit.close
+  kit.close=()=>{close?.();panes.dispose()}
+ }
+ const shirts=drying(kit)
+ for(const x of [-6,0,6])for(const z of [-5,5])kit.lights.push({x,y:2.81,z,power:36,on:g=>crossed(g.p)})
+ roof.visible=false
+ kit.turn=({g,d})=>{
+  roof.visible=crossed(g.p)&&d<165
+  if(panes){
+   const sky=g.day??1
+   panes.color.setRGB(.68+sky*.79,.54+sky*.91,.38+sky*1.03)
   }
+  shirts(roof.visible,g.p)
  }
 }

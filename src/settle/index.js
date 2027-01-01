@@ -1,4 +1,5 @@
 import {pool,crossed} from '../../shared/stillPool.js'
+import {kettle,lastRib,landingCuts} from './lessonThings.js'
 import {washhouse} from './stillPool.js'
 import {landings} from './corkwater.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
@@ -81,6 +82,12 @@ export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
  if(s.id===pool)yield* washhouse(kit)
+ if(s.id==='reef-salvagers'){
+  const fingers=kettle(kit)
+  kit.turn=({g})=>fingers(g.p)
+ }
+ if(s.id==='stop-barge-keel')lastRib(kit)
+ if(s.id==='stop-lighthouse-lens')landingCuts(kit)
  if(s.id===FERRY_ID)launch(kit)
  for(const mark of s.marks)if(mark.find?.model)drawFind(kit,mark)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.
