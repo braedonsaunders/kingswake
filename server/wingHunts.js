@@ -80,7 +80,8 @@ function molt(game,e,now){
  e.phase='fly'
  e.x=a.x+(b.x-1.1-a.x)*f;e.z=a.z+(b.z-a.z)*f
  e.y=game.t.height(e.x,e.z)+max(0,u-.48)*8
- e.yaw=heading(a,b)
+ const face=heading(a,b),turn=Math.PI/2-face
+ e.yaw=face+atan2(sin(turn),cos(turn))*min(1,max(0,(u-.38)*5))
  if(u>=1){
   e.shell={x:e.x,y:e.y,z:e.z,yaw:e.yaw}
   delete e.shed;delete e.origin

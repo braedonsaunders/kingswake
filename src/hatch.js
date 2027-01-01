@@ -44,6 +44,8 @@ export function hatchPose(bones){
   const spread=want.stage===0?0:want.shed?Math.min(1,Math.max(0,(want.shed-.54)*2.18)):1
   const flap=want.air&&!want.shed?.58*sin(t*19):.067*sin(t*1.38)
   const fold=1-spread
+  const climb=want.shed?Math.max(0,Math.min(1,(want.shed-.46)*6,(1-want.shed)*6)):0
+  bones.hips.rotation.x=1.28*climb
   for(const o of wings)o.visible=spread>.1&&d<120
   for(const side of [-1,1]){
    const b=bones['wing'+side]

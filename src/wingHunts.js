@@ -4,6 +4,7 @@ import {dens,remembered,wildGround} from '../shared/greatBeasts.js'
 import {hollowLogs,waveSpeed,swarming,hatchDay,shellTree,trailGap} from '../shared/wingHunts.js'
 import {Mason} from './portsMason.js'
 import {makeBeast,beast} from './beasts.js'
+import {single} from './props.js'
 import {glowball} from './beacons.js'
 import {drops} from './webgpu/imageDrops.js'
 import {swarmMaterial} from './webgpu/imageEcho.js'
@@ -139,12 +140,15 @@ function shore(chart,palette){
   const z=x>0?15:18,y=chart.height(fly.x+x,fly.z+z)
   m.tube('oak',0x523628,[[x,y-.37,z],[x,y+1.4,z],[x+.12,y+2.44,z]],u=>.082-.04*u,7)
   m.tube('oak',0x9f7243,[[x-.11,y+2.27,z],[x+.75,y+2.38,z]],.044,6)
-  m.lamp(x+.62,y+2.34,z,1.35)
   lights.push({x:fly.x+x+.62,z:fly.z+z,y:y+1.98})
  }
  const o=m.finish(palette)
  o.position.set(fly.x,0,fly.z)
  for(const p of lights){
+  const lamp=single('shiplamp',{close:true})
+  lamp.position.set(p.x-fly.x,p.y-.315,p.z-fly.z)
+  lamp.scale.setScalar(1.35)
+  o.add(lamp)
   const halo=glowball(0xffad43,2.8)
   halo.position.set(p.x-fly.x,p.y,p.z-fly.z)
   halo.material.uniforms.power.value=.81
@@ -195,21 +199,21 @@ function cast(palette){
  const body=makeBeast('lasthatch')
  body.update(0,0,0,{stage:0},150)
  body.group.updateMatrixWorld(true)
- const g=body.mesh.geometry,o=new T.BufferGeometry(),n=g.attributes.position.count
- const at=new T.Vector3(),xyz=[],rgb=[]
- for(let i=0;i<n;i++){
+ // Use the already prepared wing film layout, including its UVs and
+ // interleaved colours. The cast needs no skeleton after this one pose.
+ const g=body.mesh.geometry,m=new Mason(),at=new T.Vector3()
+ for(let i=0;i<g.attributes.position.count;i++){
   body.mesh.getVertexPosition(i,at)
   if(at.y>1.83&&abs(at.z)<1.3)at.x+=Math.sign(at.x)*.22
-  xyz.push(at.x,at.y,at.z)
-  const f=.66+.18*sin(at.z*18)+.1*at.y
-  rgb.push(.69*f,.33*f,.085*f)
+  const f=.74+.18*sin(at.z*18)+.1*at.y
+  m.vertex('glass',0xe9aa53,at.toArray(),[0,1,0],0,0,f)
  }
- o.setIndex(g.index.clone())
- o.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
- o.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
- o.computeVertexNormals()
+ const index=g.index.array
+ for(let i=0;i<index.length;i+=3)m.link('glass',index[i],index[i+1],index[i+2])
  body.dispose()
- const mesh=new T.Mesh(o,palette.glass)
+ const mesh=m.finish(palette).children[0]
+ mesh.geometry.computeVertexNormals()
+ mesh.matrixAutoUpdate=true
  mesh.scale.setScalar(.8)
  return mesh
 }
@@ -260,13 +264,13 @@ export function wingSigns(root,chart,g,palette){
   const f=near&&v.tracks?.['den:lasthatch/0']
   rows(f,t)
   const husk=near&&!v.felled?.[shellTree.id]&&(f?.shell||remembered(g.p,'lasthatch'))
-  if(husk&&!skin&&beast('lasthatch').ready){
+  if(near&&!skin&&beast('lasthatch').ready){
    skin=add(cast(palette))
-   skin.position.set(shellTree.x-.8,chart.height(shellTree.x,shellTree.z)+3.65,shellTree.z)
+   skin.position.set(shellTree.x-.32,chart.height(shellTree.x,shellTree.z)+4.36,shellTree.z)
   }
   if(skin){
    skin.visible=!!husk
-   if(husk)skin.rotation.set(1.28,.96,.09*sin(t*1.47))
+   if(husk)skin.rotation.set(1.38,-PI/2,.09*sin(t*1.47),'YXZ')
   }
  }
 }
