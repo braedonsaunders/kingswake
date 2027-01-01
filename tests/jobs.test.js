@@ -780,7 +780,8 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
   playedJobs++
   for(const branch of branches){
    playedBranches++
-   p.jobs=emptyJobs()
+   // A chapter of the story opens once the one before it is behind you.
+   p.jobs=emptyJobs();for(const o of jobs)if(o.next===job.id)p.jobs.done[o.id]=1
    p.goods={};p.held={};p.gold=500
    if(p.ship)p.ship.goods={}
    game.w.province.jobs={changes:{},parcels:{},escorts:{}}

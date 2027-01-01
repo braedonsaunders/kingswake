@@ -107,7 +107,7 @@ export function createQuests(g,api){
   return `<div class="q-hero q-plain">${icon(glyph[o.kind])}<div>${tag(o.tag)}<h3>${o.title}</h3></div></div><div class="q-body"><div class="q-goal"><div>${tag(near)}<h4>${o.text}</h4></div>${track}</div>${go}${o.more?'<p>'+o.more+'</p>':''}</div>`
  }
  function jobPage(row){
-  const e=row.entry,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.kind),pay=J.bundleText(e.reward)
+  const e=row.entry,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.main?'main':e.job.kind),pay=J.bundleText(e.reward)
   const head='<div class="q-hero q-plain">'+icon(k.icon)+'<div>'+tag(k.label+(e.spot?.area?' &nbsp; / &nbsp; '+e.spot.area:''))+'<h3>'+e.job.title+'</h3></div></div>'
   const logHtml=e.logs?.length?'<details open><summary>Notes · '+e.logs.length+'</summary><ul class="q-job-log">'+e.logs.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>':''
   if(e.done){
@@ -308,7 +308,7 @@ export function createQuests(g,api){
   const links=tabs.map(t=>btn('tab '+t,t+' <span>'+(list[t].length+(t==='Active'?others.length:0))+'</span>','',false,'aria-pressed="'+(tab===t)+'"')).join('')
   const rows=entries.map(({id,story,spot,record,isJob,entry,...o})=>{
    if(isJob){
-    const k=g.jobs.kindInfo(entry.job.kind),label=spot?.here?'Here':spot?.area||k.label
+    const k=g.jobs.kindInfo(entry.job.main?'main':entry.job.kind),label=spot?.here?'Here':spot?.area||k.label
     return btn('read '+id,icon(k.icon)+'<span>'+tag(label+(record?' · Job':''))+'<b>'+entry.job.title+'</b></span>'+(jTrack===entry.id?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')
    }
    if(!story)return btn('read '+id,icon(glyph[o.kind])+'<span>'+tag(o.tag)+'<b>'+o.title+'</b></span>'+(o.on?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')

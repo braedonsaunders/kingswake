@@ -3,6 +3,9 @@ import {distance} from './rules.js'
 import {ours,clanOf} from './clans.js'
 import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
+import {realmNPC,shores} from './realm.js'
+import {district} from './streets.js'
+import {townKey} from './citizens.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
@@ -11,6 +14,7 @@ const {sin,cos,hypot,ceil,max,min}=Math
 export const emptyJobs=()=>({rev:0,track:'',open:{},done:{}})
 
 export const jobKinds={
+ main:{label:'Main story',icon:'lantern'},
  delivery:{label:'Delivery',icon:'compass'},
  hunt:{label:'Hunt',icon:'wood'},
  mystery:{label:'Mystery',icon:'lantern'},
@@ -62,7 +66,11 @@ export const getPlaces=()=>list
 export const placeById=id=>byPlace.get(id)||null
 export const jobById=id=>byJob.get(id)||null
 export const allJobs=()=>[...byJob.values()]
-export const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
+const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
+// A chapter of the story opens when the one before it is finished.
+const before=id=>allJobs().filter(j=>j.next===id)
+export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&before(j.id).every(o=>book?.done?.[o.id])
+export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book))
 
 // Lake clock reads 06:12 at world time 0, 2400 s per day.
 const clockHour=time=>(((time||0)/100+6.2)%24+24)%24
@@ -100,10 +108,21 @@ export function personSpot(p,person,time=0){
  const at=dest?spotInPlace(p,dest):placeWorld(p,0,0)
  return {...at,act:pick?.[2]||'',hidden:false,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
 }
+// Somebody with a post in a harbour town: 'west.market', 'oak.court', 'elm.local'.
+let chart=null
+export const setTowns=c=>{chart=c.source||c}
+function townPerson(pid,role){
+ const port=shores[pid],who=realmNPC(pid,role)
+ if(!who)return null
+ const d=chart&&district(chart,port),i=d?d.npc.findIndex(n=>n.role===role):-1,at=d?.npc[i]
+ return {x:at?.x??port.landX,z:at?.z??port.landZ,y:at?.y,act:'',hidden:false,placeId:pid,placeName:port.name,personId:role,name:who.name,
+  key:at?townKey(pid,i):pid+'.'+role,person:{id:role,name:who.name,craft:who.title},town:true}
+}
 export function resolvePerson(ref,homePlace='',time=0){
  if(!ref||typeof ref!=='string')return null
  const [pid,id]=ref.includes('.')?ref.split('.'):[homePlace,ref]
  const p=byPlace.get(pid)
+ if(!p)return townPerson(pid,id)
  const person=p?.people?.find(o=>o.id===id)
  return person?personSpot(p,person,time):null
 }
@@ -477,10 +496,7 @@ export function personMark(placeId,personId,book,w,playerId=0){
   const t=stepTarget(e,w?.time,w,playerId)
   if(t?.personKey===key)return 'step'
  }
- for(const j of jobsForPerson(placeId,personId)){
-  if(!book?.open?.[j.id]&&!book?.done?.[j.id])return 'offer'
- }
- return ''
+ return offersOf(placeId,personId,book).length?'offer':''
 }
 
 // Register all region settlements and level pay on load.

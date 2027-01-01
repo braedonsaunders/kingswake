@@ -6,6 +6,7 @@ import {sites,siteById,reachMark,markAt} from '../shared/sites.js'
 import {floats} from '../shared/skiffs.js'
 import {canOfferInMode} from '../shared/stopReach.js'
 import {ports} from '../shared/harbors.js'
+import {realmNPC} from '../shared/realm.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
 import {rows} from '../shared/roadLines.js'
@@ -352,6 +353,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   if(wantPerson){
    if(dot<1){add(ctx,`expected "place.person" reference, got "${ref}"`);return}
    const pid=ref.slice(0,dot),who=ref.slice(dot+1)
+   if(realmNPC(pid,who))return
    const target=byId.get(pid)
    if(!target){add(ctx,`unknown place "${pid}" in "${ref}"`);return}
    if(!(target.people||[]).some(p=>p.id===who))add(ctx,`unknown person "${who}" in place "${pid}"`)
@@ -644,7 +646,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    if(!j.id||typeof j.id!=='string')add(jc,'missing job id')
    else if(seenJobIds.has(j.id))add(jc,'duplicate job id')
    else seenJobIds.add(j.id)
-   if(!j.giver||!folkIds.has(j.giver))add(jc,`giver "${j.giver}" not in place people`)
+   if(!j.giver||!folkIds.has(j.giver)&&!realmNPC(...j.giver.split('.')))add(jc,`giver "${j.giver}" not in place people`)
    if(!JOB_KINDS.has(j.kind))add(jc,`unknown job kind "${j.kind}"`)
    if(!j.title)add(jc,'missing job title')
    if(!j.offer)add(jc,'missing job offer')

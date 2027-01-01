@@ -139,7 +139,7 @@ function shapeOn(s,o,u,v,h){
  const y=o.slope?base+(o.w?b:0)*o.slope:base
  if(o.mode==='add')return h+y*t*(o.rough?.72+.28*sin(u*.11+2*sin(v*.07))*cos(v*.13+sin(u*.05)):1)
  if(o.mode==='raise')return max(h,h+(y-h)*t)
- if(o.mode==='cut')return min(h,h+(y-h)*t)
+ if(o.mode==='cut')return min(h,h+(y-h)*(o.ledge?crag(d/reach,b+o.run+(a>0?97:0)):t))
  return h+(y-h)*t
 }
 export function mould(x,z,h){

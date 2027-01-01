@@ -12,7 +12,7 @@ import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
 import {
  emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
- bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany
+ bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns
 } from '../shared/jobs.js'
 
 // Authoritative side-quest engine. Saves only compact progress per player
@@ -65,6 +65,7 @@ function recordChange(world,key,change,place,by,end=''){
 }
 
 export function initJobs(world){
+ setTowns(world.atlas)
  storeOf(world.w)
  world.jobs={active:new Map()}
 }
@@ -326,6 +327,18 @@ function completeJob(world,p,id,book,rec,flat,job){
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
  shareResult(world,p,id,bundle,flat,job)
+ if(job.next)begin(world,p,job.next)
+}
+// Take it on, here and now.
+function begin(world,p,id){
+ const job=jobById(id),book=p.jobs
+ if(!job||!ready(job,book))return
+ const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
+ book.track=id
+ clearOtherTrack(p)
+ enterStep(world,p,id,rec,flat.list[0])
+ book.rev++
+ world.emit({type:'job',op:'accept',only:p.id,id,title:job.title})
 }
 
 // Somebody beside you who is just as far with it goes on with you. A choice is
@@ -354,6 +367,7 @@ function advance(world,p,id,book,rec,step,led=null){
  }
  const next=flat.list[rec.s]
  enterStep(world,p,id,rec,next)
+ if(step?.give)payBundle(world,p,step.give)
  book.rev++
  world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||'',...(led&&{by:led.name})})
  for(const o of with_){
@@ -454,21 +468,14 @@ export function jobAction(world,p,a){
  }
 
  if(op==='accept'){
-  if(book.open[id]||book.done[id])return
+  if(!ready(job,book))return
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   if(roadThreat(w,p.travel))return fail('Get clear of the fighting.')
   const offer=readJob(id,book),spot=locateJob(offer,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'the giver')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   p.jobs=book
-  const rec=book.open[id]={s:0,b:[],n:0}
-  book.track=id
-  clearOtherTrack(p)
-  const flat=flattenSteps(job.steps,[])
-  if(!flat.list.length){completeJob(world,p,id,book,rec,flat,job);return}
-  enterStep(world,p,id,rec,flat.list[0])
-  book.rev++
-  world.emit({type:'job',op:'accept',only:p.id,id,title:job.title})
+  begin(world,p,id)
   offerJob(world,p,id)
   return
  }
