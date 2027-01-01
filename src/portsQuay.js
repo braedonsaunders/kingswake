@@ -156,7 +156,7 @@ export function deck(b,p,stage,town){
  }
  if(p.type==='pier')return pier(b,p,stage,town)
  const {w,d,y,end,type}=p,x=w/2,z=d/2,h=end-y,base=p.bottom-y
- const timber=type==='boards',bridge=type==='bridge',stairs=type==='stairs'||type==='trail'
+ const timber=type==='boards',bridge=type==='bridge',stairs=!p.road&&(type==='stairs'||type==='trail')
  if(stage===0){
   const depth=bridge?-.61:base,rear=bridge?h-.61:base
   for(const f of sides){
@@ -278,6 +278,7 @@ function crane(b,f,l){
 
 export function hoist(site,palette){
  const p=site.d.lots.find(p=>p.type==='crane')
+ if(!p)return null
  const b=new Mason(),line=new Mason()
  crate(b,0,0,0,1.53)
  for(const k of sides){

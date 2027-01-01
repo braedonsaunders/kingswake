@@ -12,7 +12,7 @@ export function makeDoors(g,{send,note,show}){
   let l=known.get(t);if(l)return l
   l=t.lots.filter(knockable).map(o=>{const s=step(o);return {o,y:o.y,reach:1.95,...t.world(s.x,s.z)}})
   const c=t.lots.find(o=>o.type==='well'),sign=squareOf(t.port.id);if(c&&sign)l.push({sign,y:c.y,reach:c.w/2+1.9,...t.world(c.x,c.z)})
-  for(const p of t.lots)if(p.type==='gate'){
+  for(const p of t.lots)if(p.type==='gate'||p.type==='notice'){
    const {x,z}=boardAt(p)
    l.push({board:t.port,y:p.y,reach:2.85,...t.world(x,z)})
   }
