@@ -522,6 +522,12 @@ function abreast(world,p,id,rec,step){
   if(id==='corkwater.line'&&rec.s===5&&r.supper!==3)return false
   // A berth in the same skiff, or both hands at the same pillow. The
   // other pillow is only 36 metres away, inside the usual sharing radius.
+  if(step.work){
+   // One may handle both signals or a companion can take the second.
+   // Only witnesses at the same task share progress. Answers stay personal.
+   const q=o.travel
+   return q&&!q.row&&!q.swim&&!q.ride&&!q.deck&&locateJob(readJob(id,o.jobs,true),o,world.w.time,world.w).here
+  }
   if(id==='carry.cradle'){
    if(!o.travel||o.travel.swim||o.travel.row!==p.travel?.row)return false
    return locateJob(readJob(id,o.jobs),o,world.w.time,world.w).here
