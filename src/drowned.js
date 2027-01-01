@@ -6,8 +6,8 @@ const slate=0x51646a,pale=0xb5b19b,old=0x498478,gold=0xe9b662
 export function eyesOfTheDeep(body,palette){
  const m=new Mason()
  for(const s of [-1,1]){
-  m.round('fire',0x7ce6c5,s*1.892,2.075,-2.78,.078,.217,.22,10)
-  m.round('brass',0x0c241e,s*1.965,2.075,-2.78,.053,.168,.097,8)
+  m.tube('fire',0x7ce6c5,[[s*1.838,2.07,-2.78],[s*1.936,2.07,-2.78]],.203,16)
+  m.round('brass',0x0c241e,s*1.921,1.915,-2.808,.087,.3,.087,10)
  }
  body.bones.head.add(m.finish(palette))
 }

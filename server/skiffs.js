@@ -111,7 +111,7 @@ function move(world,p,a){
  const {x,z,yaw}=a
  if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
- const credit=allowance(world,p,(s.lostOars>now?5:top)*rowingPace(s,Math.atan2(dx,-dz)),true)
+ const credit=allowance(world,p,(awake(p,'bloodcurrent',now)?top*1.65:top)*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
  if(stoppedByChain(world.w.province,s,a,hull))return correct(world,p,'chain',s)
  credit.spend(d)

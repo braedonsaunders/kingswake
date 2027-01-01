@@ -19,7 +19,7 @@ export function openLake(world,q,pad=0){
   !v.builds.some(o=>['cottage','cabin','house','hearth'].includes(o.kind)&&distance(q,o)<=400+pad)
 }
 function vessel(world,p){
- if(!p||!awake(world,p)||p.race)return
+ if(!p||!awake(world,p)||p.race||world.helms?.get(p.id)?.paused)return
  const q=p.travel,s=p.ship
  if(q?.row&&!q.cave)return world.w.province.skiffs[q.row]
  if(!q&&s?.active&&!s.board&&!s.yard&&!s.pilotage&&!s.passage&&s.hp>0)return s
@@ -145,12 +145,12 @@ export function lineHit(game,e,f){
  game.hit(e,{...q,id:p.id,tool:'spear'},p.gifts?.bloodcurrent?89:61,'pierce',f)
 }
 export function shoalShot(world,b){
- const game=world.marches,e=game.hunt.animals['den:ironjaw/0']
+ const game=world.marches,e=game?.hunt?.animals['den:ironjaw/0']
  if(!e?.hp||e.open<=game.w.time||!e.open||b.alt>e.y+1.2||distance(e,b)>6)return false
  const u=e.x-b.x,v=e.z-b.z,c=cos(e.yaw),s=sin(e.yaw)
  if(hypot((u*c+v*s)/1.45,(u*s-v*c)/6)>1)return false
  const p=world.active.get(b.gunner)||world.active.get(b.id)
- if(!p||!vessel(world,p))return false
+ if(!p||vessel(world,p)!==p.ship||p.ship?.id!==b.id)return false
  game.hit(e,{...p.ship,id:p.id},max(46,b.dmg*2),'pierce',{x:b.x,y:b.alt,z:b.z})
  return true
 }
