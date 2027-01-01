@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
 import {construction,disposeBuild,structure} from '../src/foundation.js'
 import {graniteMasonry} from '../src/webgpu/stonework.js'
-import {pigments} from '../src/portsMason.js'
+import {trade} from '../src/portsTrades.js'
+import {boatMaterials} from '../src/portsFleet.js'
+import {Mason,pigments} from '../src/portsMason.js'
 
 test('the quay and a raised deck use the same granite without double joints on the individual stones',()=>{
  const wall=graniteMasonry({vertexColors:true}),blocks=graniteMasonry({coursed:false,vertexColors:true})
@@ -38,4 +40,13 @@ test('a building and its ghost meet at the current course, including on a raised
  for(const resource of [wall.geometry,ghost.material])resource.addEventListener('dispose',()=>released++)
  disposeBuild(root)
  assert.equal(released,2)
+})
+
+test('the tenders on the ways have planks and floorboards from the same yard as the moored boats',()=>{
+ const b=new Mason(),{palette}=pigments(),wood=boatMaterials(palette)
+ const p={id:'west',stands:[[-3.6,-1,1.8,3.4,0],[3.6,-1,1.8,3.4,Math.PI]],levels:[0,0]}
+ for(const stage of [0,1])trade(b,p,{dye:0x315342,trim:0xffbf8c},stage)
+ const group=b.finish(wood)
+ for(const material of ['deck','hull','canvas'])assert.ok(group.getObjectByProperty('material',wood[material]),material)
+ for(const part of group.children)part.geometry?.dispose()
 })
