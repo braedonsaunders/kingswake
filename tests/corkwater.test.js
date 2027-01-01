@@ -96,6 +96,9 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  assert.ok(distance(cast[0],stepTarget(readJob(line,p.jobs),a.w.time,a.w))<2)
  step(a,p,line,choice)
  step(a,p,line)
+ step(a,p,line)
+ p.jobs.open[line].supper=3
+ step(a,p,line)
  assert.equal(p.ship.hull,'skiff')
  assert.ok(!p.shipless&&p.ship.waiting&&distance(p.ship,site)<67)
  assert.ok(floatable(a.atlas,p.ship,specs(p.ship)))
@@ -110,8 +113,18 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  assert.equal(q.sawIron,true)
  assert.deepEqual(q.jobs.done[line].b,[choice])
  assert.equal(q.ship.uid,skiff)
+ step(b,q,'haddo.light')
+ b.w.time=1710
+ step(b,q,'haddo.light')
+ b.w.time=720
  step(b,q,'still.witness')
  step(b,q,'still.witness')
+ step(b,q,'still.witness')
+ assert.ok(q.jobs.open['drift.things'])
+ // Resume the auction after the rescue, which has its own co-op tests.
+ q.jobs.done['drift.things']=1
+ delete q.jobs.open['drift.things']
+ q.jobs.open['still.boat']={s:0,n:0,b:[]}
  step(b,q,'still.boat',choice)
  if(choice)step(b,q,'still.boat')
  assert.equal(q.ship.uid,uid)

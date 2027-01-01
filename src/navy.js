@@ -1184,6 +1184,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(aim||deck.pos||s.board)return
   if(s.lift||s.ballast)return s.mast&&s.mast!=='storm'?{op:'land',text:'Take the ladder down'}:undefined
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
+  const work=g.jobs?.rail?.()
+  if(work)return work
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}

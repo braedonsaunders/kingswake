@@ -206,13 +206,16 @@ const shantyBay={
    ask:'Tell me what you saw.',
    steps:[
     {do:'ask',who:'west.court',
-     text:'“Third hour of the night. Something took the stars away. One end of the sky to the other. A boat came in under it for water. I hailed her. A voice said, go back to sleep. So I did. I want you to understand that. I lay down in this chair, and I slept till noon, and I have not slept for eleven years.” Kit turns the logbook round for you. The line for that night is in a stranger’s hand. One word. Nothing.',
+     text:'“Third hour of the night. Something took the stars away. One end of the sky to the other. A boat came in under it for water. I hailed her. A voice said, go back to sleep. So I did. I want you to understand that. I lay down in this chair, and I slept till noon, and I have not slept for eleven years.” Kit tears a page out of the logbook for you. The line for that night is in a stranger’s hand. One word. Nothing.',
      log:'Kit Gannet saw a boat come in for water under the iron ship. A voice told Kit to sleep, and Kit slept.'},
     {do:'ask',who:'west.local',
-     text:'“They dragged a water hose through my brother’s nets. Look what somebody tied to the mesh.” Nell has kept the piece. There’s a little bow of red wool in it. “He says they turned north of the islands, for Sylhaven. They’ll have to put down for water again. You’ll want a sail. Talk to Osric. He’ll sell a boat to anybody. He’ll sell a boat to a horse.”',
-     log:'They went north of the islands, towards Sylhaven. Wren tied a bow in the net where the ship took on water. I’ll need a sail.'}
+     text:'“They dragged a water hose through my brother’s nets. Look what somebody tied to the mesh.” Nell has kept the piece. There’s a little bow of red wool in it. “He says they turned north of the islands, for Sylhaven. The other end’s on the mooring. Take the skiff out. If he’s left his knife in it again, it’s mine.”',
+     log:'Wren tied a red bow. The iron ship turned towards Sylhaven. Search the water boat’s mooring.'},
+    {do:'find',afloat:true,x:-34592,z:4478,r:6,label:'Lift the cut net from the mooring',
+     text:'There is a knife in it. On the blade, scratched through the rust, a number. A little lead ticket on the net has the same number. LEW HART. LUNGEHOLD. LOT 23.',
+     log:'Lew Hart was selling their loot in Lungehold. Take the west waters north to him.'}
    ],
-   reward:{food:4},after:'Kit tears the page out of the logbook and gives it to you. “So that there is one,” says Kit.',next:'still.boat'},
+   reward:{food:4},after:'You tuck the lead ticket inside Kit’s logbook page. At last there’s something on it.',next:'drift.things'},
   {id:'still.boat',main:1,boat:1,giver:'west.market',title:'A Boat for a Button',kind:'wager',
    offer:'“Lot forty-one. One sloop, one sound sail and ten lengths of timber. The patch is sound too. I put it on. Left on my beach by somebody who went out to look at a light. No bids. I have been standing here since breakfast.”',
    ask:'I will give you a button for it.',
@@ -226,6 +229,21 @@ const shantyBay={
      ]}
    ],
    reward:{wood:10,food:4},after:'“Going once.” Osric looks up and down the pier. “Going twice. Sold, to the one with the wet boots. She’s called Daybreak. If she pulls to the left, so do I. You will like her.”',next:'oak.stone'},
+  {id:'still.colours',giver:'west.local',title:'The Borrowed Fir',kind:'mystery',requires:['still.boat'],
+   offer:'“The relief boat borrowed my big soup pot. People keep giving me money for it. I’d sooner have the pot.”',
+   ask:'What became of the boat?',
+   steps:[
+    {do:'ask',who:'west.local',
+     text:'“I saw her roll. The mast went first, then the fir on the flag. Go out past the mooring and listen. That lid has never fitted. My brother made it.”',
+     log:'Follow dark open water past the mooring to the relief wreck. Listen for Nell’s loose lid.'},
+    {do:'find',afloat:true,x:-34447,z:4300,r:6,label:'Free the pot from the gunwale',
+     text:'The next wave lifts the lid. Inside, wrapped in the elven flag, is a little spoon. The handle has been bent round to fit a hand much smaller than yours.',
+     log:'Take the pot and the folded fir back to Nell Hake.'},
+    {do:'ask',who:'west.local',
+     text:'“That’s mine. That’s my pot.” Nell has both hands round the spoon. “You take the fir. Hoist it on the sloop before they see you. Keep it up until you’re well past the lamps.”',
+     log:'At the Sloop’s helm open Orders with Tab or the wheel. Choose Elven fir. Follow dark water through the lamps at Warren Bay.'}
+   ],
+   reward:{food:2},after:'Nell puts the spoon in her apron. You hear it knock against the knife.'},
   {id:'still.smoke',giver:'west.market',title:'Smoke on an Empty Shore',kind:'build',
    offer:'“The last owner had a notion. Find a shore with good black earth and nobody on it. Light a fire, and see who comes. Half this lake is sitting in other people’s kitchens since the raids, waiting to see some smoke. The notion was sound. The owner bought a second hat instead.”',
    ask:'I will light it.',

@@ -149,10 +149,29 @@ export default [{
      {say:'Cut the lashing. Let the iron go.',log:'We kept the net whole. The marked link lies under the reef.',end:'The whole net',reward:{fish:4}},
      {say:'Cut through the mesh. Keep the link.',log:'The link in Nev’s net bears the mark from my door. I can show Kit.',end:'The marked link'}
     ]},
+   {do:'ask',who:'corkwater.ida',
+    text:'“Nine for supper. I’ve got the water.” Ida Bell puts her rod in your hands. “Cast off the long pier. When it pulls, strike. Give him line when he runs. Then wind him in.”',
+    log:'Ida needs a fish. Cast off the long pier. Follow the dark open water in winter.'},
+   {do:'ask',who:'corkwater.jory',
+    text:'“Feel that. Old cord cuts a float in two.” Jory bends a strip of bark round a cork. “Look for willow by the water. Take a strip from a young branch. Leave the rest of the way round, so it lives.”',
+    log:'Gather willow bark for Jory’s float ties. Land a fish for Ida. Either first.'},
    {do:'ask',who:'corkwater.sella',text:'“Take the skiff. I’ve got a pair of oars here to fit her. He let go to take his sister’s hand. I’d like him to hear me say he chose right.”',
-    log:'Sella gave me the skiff. Follow the shore east to Still Water and ask for Kit Gannet.'}
+    log:'Sella gave me the skiff. Take the Row-Skiff to Haddo. Keep to dark open water when the lake freezes.'}
   ],
   after:'Nev puts the oars in. “East to Still Water. Kit’s the one in the chair by the water.” Sella catches your sleeve. “When you get as far as Haddo, keep off the cliffs. Something up in those trees has learned to sit very still.”',
-  next:'still.witness'
+  next:'haddo.light'
+ },{
+  id:'haddo.light',main:1,giver:'bee',title:'The Answering Lamp',kind:'mystery',
+  offer:'“If a boat is late I put a lamp in my window. Somebody on Haddo used to light one back. Three nights now I’ve had no answer.”',
+  ask:'I’ll take a light up.',
+  steps:[
+   {do:'ask',who:'corkwater.bee',
+    text:'“Last night I let my lamp go out.” Bee Bell has a wick laid across her palm. “I thought, well, if he won’t. Then I sat up thinking of the boat between us.” She closes your fingers round it. “South ridge of Haddo. At dusk. If the long shadow moves first, step aside. Put Light on it.”',
+    log:'Light the lamp on Haddo’s south ridge at dusk. Cast Light on the long shadow to hold the Borrower.'},
+   {do:'find',x:-33530,z:2686,r:3.8,label:'Light the ridge lamp at dusk',
+    text:'There is oil in the lamp. The wick is gone. You put in Bee’s and strike a spark. Across the black water a window goes dark. Then bright. Then dark. Then bright.',
+    log:'Bee saw the light. I can return at dusk for the Borrower and his Borrowed Step.'}
+  ],
+  reward:{food:4},after:'The light in the window stays on. West of the island lies Still Water. Kit Gannet keeps the log of every boat that comes in.',next:'still.witness'
  }]
 }]

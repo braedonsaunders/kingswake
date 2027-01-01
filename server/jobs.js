@@ -1,6 +1,9 @@
 import {iceState,bearingIce} from '../shared/ice.js'
 import {seenBy} from './season.js'
-import {refuge} from '../shared/encounters.js'
+import {westBook,openWarren} from './westWaters.js'
+import {giveFlag} from './colours.js'
+import {dens} from '../shared/greatBeasts.js'
+import {denSeason,refuge} from '../shared/encounters.js'
 import {spawn} from './navy.js'
 import {join,leave,credit} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
@@ -80,26 +83,25 @@ export function initJobs(world){
  storeOf(world.w)
  world.jobs={active:new Map()}
 }
-export function joinJobs(world,p){
+export function joinJobs(world,p,fresh=false){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs()
- let story=storyStart()
- // A saved chapter further down the trail already crossed this gap.
- if(book.done['shanty.cut']&&!book.open['corkwater.line']&&!book.done['corkwater.line']){
+ westBook(world,p,fresh)
+ // Players who already passed the Cut under the old order never have
+ // to turn back to a new lamp or net. Preserve the open page verbatim.
+ if(book.done['shanty.cut']&&!book.open['corkwater.line']&&!book.open['haddo.light']){
   for(let j=jobById('still.witness');j;j=j.next&&jobById(j.next)){
    if(!book.done[j.id]&&!book.open[j.id])continue
-   book.done['corkwater.line']=1
-   book.rev++
+   for(const id of ['corkwater.line','haddo.light'])if(!book.done[id]){book.done[id]=1;book.rev++}
    break
   }
  }
- // Older shared finishes paid the prize but missed the handoff.
- while(story&&book.done[story.id]){
-  if(story.boat)delete p.shipless
-  story=story.next&&jobById(story.next)
+ if(book.done['still.boat'])delete p.shipless
+ if(!Object.keys(book.open).some(id=>jobById(id)?.main)){
+  let j=storyStart()
+  while(j&&book.done[j.id])j=j.next&&jobById(j.next)
+  if(j)begin(world,p,j.id,!!book.track)
  }
- // The story finds everybody, but never pushes aside what they are busy with.
- if(story&&ready(story,book)){const busy=book.track;begin(world,p,story.id,!!busy);if(busy)book.track=busy}
  for(const [id,rec] of Object.entries(p.jobs.open)){
   const e=readJob(id,p.jobs)
   if(!e?.step)continue
@@ -357,7 +359,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
  for(const ally of partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
-  if((job.main||job.order)&&!companions.includes(ally))continue
+  if((job.main||job.order||id==='still.colours')&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
   if(ab.done[id]){
    world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
@@ -421,17 +423,30 @@ function followOn(world,p,job){
   freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
  }
  if(job.boat)buySloop(world,p)
- if(job.next)begin(world,p,job.next,!!p.jobs.track)
+ if(job.id==='still.colours'){
+  giveFlag(world,p,'elf')
+  return
+ }
+ if(job.id==='oak.stone')openWarren(world,p)
+ if(!job.next)return
+ const b=p.jobs
+ let id=job.next
+ // A saved auction or grove can precede the still unfinished ice house.
+ if(['still.boat','oak.stone'].includes(job.id)&&!b.done['drift.things'])id='drift.things'
+ while(id&&b.done[id])id=jobById(id)?.next
+ if(id)begin(world,p,id,!!b.track)
 }
 // Take it on, here and now.
 function begin(world,p,id,quiet=false){
  const job=jobById(id),book=p.jobs
  if(!job||!ready(job,book))return
  // Nobody is sold a first boat twice.
+ if(id==='oak.stone'&&!book.warren&&!book.done['still.colours'])
+  begin(world,p,'still.colours',quiet)
  if(job.boat&&!shipless(p)&&!p.auction){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
  if(job.rumour)rec.base=progressOf(p)
- if(!quiet)book.track=id
+ if(!quiet&&!(id==='oak.stone'&&book.open['still.colours']))book.track=id
  enterStep(world,p,id,rec,flat.list[0])
  book.rev++
  world.emit({type:'job',op:'accept',only:p.id,id,title:job.title})
@@ -443,7 +458,7 @@ function begin(world,p,id,quiet=false){
 const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
- return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
+ return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)&&(id!=='corkwater.line'||rec.s!==5||r.supper===3)})
 }
 function offerJob(world,p,id,list=beside(world,p,85)){
  const job=jobById(id);let n=0
@@ -698,7 +713,9 @@ export function jobAction(world,p,a){
  if(p.travel&&roadThreat(w,p.travel)&&step.do!=='choose')return fail('Get clear of the fighting.')
 
  if(step.do==='find'){
-  if(!p.travel||p.travel.swim)return fail('Stand on land first.')
+  if(id==='haddo.light'&&!denSeason(world.atlas,dens.borrower,w.time,w))
+   return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
+  if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
   return advance(world,p,id,book,rec,step)
@@ -728,6 +745,8 @@ export function jobAction(world,p,a){
  }
 
  if(step.do==='ask'){
+  if(id==='corkwater.line'&&rec.s===5&&rec.supper!==3)
+   return fail(rec.supper&1?'Gather willow bark by the water.':'Land a fish off the long pier.')
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')

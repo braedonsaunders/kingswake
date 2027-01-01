@@ -1,3 +1,4 @@
+import {worked} from './westWaters.js'
 import {seenBy} from './season.js'
 import {nearbyGalley,crossed} from '../shared/fishingTraffic.js'
 import {railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
@@ -83,7 +84,7 @@ function land(world,p,line){
  if(champion)records[fish.id]=record
  weigh(hall,record,'g')
  weigh(cup.board,record,'points')
- book.landed++;granted(world,p,fish.id)
+ book.landed++;worked(world,p,'fish');granted(world,p,fish.id)
  const xp=3+(personal?2:0)+(fish.trophy?4:0)+(f.precise?1:0)+(f.worked?1:0)
  book.xp+=xp
  book.catch={...fish,place:f.place,lure:f.lure,personal,champion:champion&&!first,first,xp,at:w.time,worked:f.worked,precise:f.precise}

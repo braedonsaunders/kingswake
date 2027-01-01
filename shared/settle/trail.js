@@ -50,9 +50,9 @@ const listeningStone={
     {do:'slay',beast:'redthroat',x:-27381,z:2287,r:53,label:'Slay Red-Throat at dusk or at night',
      text:'',log:'The wolves have left the path to the grove. They did not run like animals. They left like people who have been called away.'}
    ],
-   reward:{pelt:3,food:4,gold:10},after:'“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “They offered me a pair of scissors for the water. Our boy saw the rest laid out at Lungehold.”',next:'drift.things'},
+   reward:{pelt:3,food:4,gold:10},after:'“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “Six trips for water. We heard them in there. Tell the watch I’ve told you. They can let the boats through now. Ask Fara at Lothalen why the stone knew your hand.”',next:'bell.blood'},
   {id:'bell.blood',main:1,giver:'bell.court',title:'A Drop of Blood',kind:'mystery',
-   offer:'“Lungehold sends me all its difficult questions,” says Fara Nine. “Sit down. Give me your thumb.”',
+   offer:'“Sylhaven sends me all its difficult questions,” says Fara Nine. “Sit down. Give me your thumb.”',
    ask:'What is that needle for?',
    steps:[
     {do:'ask',who:'bell.court',
@@ -178,7 +178,7 @@ const pound={
      text:'“They counted us every evening. Like eggs.” Tam Orchard cannot stop talking, and you do not stop him. “The four the stone liked went up the little stair in the iron ship. Wren, and Marrow the cooper, and both the Tally twins. They got soup! The rest of us went down the big stair every time she landed. Somebody had to row. I can’t row with this shoulder, so they sold me for a barrel of nails.” He thinks about it. “It was a big barrel.”',
      log:'Tam Orchard is free. The stone lit up for four of them: Wren, Marrow the cooper and the Tally twins. They are kept apart from the others. Twenty-two to go.'}
    ],
-   reward:{gold:20,dressing:2,food:4},after:'“Tell Annis I’m one,” says Tam. “She’ll be counting. And ask at Lothalen about that stone. One of them was from there, and he wouldn’t sit near it.”',next:'bell.blood'}
+   reward:{gold:20,dressing:2,food:4},after:'“Tell Annis I’m one,” says Tam. “She’ll be counting. One of them was from Lothalen. Wouldn’t sit near that stone. You’ll need a sail to catch her now. Osric’s selling one at Still Water.”',next:'still.boat'}
  ]
 }
 export default [listeningStone,pound]
