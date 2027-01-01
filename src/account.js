@@ -11,7 +11,10 @@ export function makeAccount({btn,changed,go,wake}){
  const given=/^#invite=(.+)$/.exec(location.hash)
  if(given){try{sessionStorage.kwWord=decodeURIComponent(given[1])}catch{}history.replaceState(null,'',location.pathname);if(!me.name)side='new'}
  const asks=()=>word&&side==='new'&&!sessionStorage.kwWord
- const look=()=>asked=fetch('/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(a=>{
+ const look=()=>asked=fetch('/me',{cache:'no-store'}).then(r=>{
+  if(r.headers.get('X-Kingswake-Practice')==='1')import('./practice.js').then(m=>m.mark())
+  return r.ok?r.json():null
+ }).catch(()=>null).then(a=>{
   if(!a)return me
   const was=JSON.stringify(me);word=a.word===true;me={name:a.name||'',here:a.here||[],position:a.position}
   if(me.name)localStorage.kwName=me.name
