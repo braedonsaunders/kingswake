@@ -273,6 +273,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     act('route',{route:[]});show('helm');return
    case 'use':{
     const s=local||ship(),now=interaction(s,nearest(s,havens()))
+    g.pressed(now?.text)
     if(now?.op==='dock')return act('dock',{port:now.id})
     if(!now&&rowingHint)return
     if(!now){
@@ -1512,7 +1513,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function state(){
   const s=ship()
-  return {page,suspended,deck:deck.pos&&{...deck.pos,near:deck.post?.job,job:deck.job},crew:shipmates(g).map(o=>o.deckhand),drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},eye:camera&&[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)],tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
+  return {cameraView:deck.pos?'On deck':aim?'Aiming':['Chase','Helm','Overhead'][travel],page,suspended,deck:deck.pos&&{...deck.pos,near:deck.post?.job,job:deck.job},crew:shipmates(g).map(o=>o.deckhand),drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},eye:camera&&[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)],tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
    wind:windAt(g.w.time),enemies:g.w.fleet.enemies,wrecks:g.w.fleet.wrecks,shots:g.w.fleet.shots}
  }
  // The lines are short enough to step across.

@@ -34,6 +34,7 @@ RUN ln -s dist public && mkdir -p /data && chown 1000:1000 /data
 COPY package.json ./
 COPY shared ./shared
 COPY server ./server
+COPY tools/evening.mjs ./tools/
 COPY --from=game /src/dist ./dist
 ARG RELEASE=local
 ENV KINGSWAKE_RELEASE=$RELEASE
