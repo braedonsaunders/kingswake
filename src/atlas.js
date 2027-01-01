@@ -1,3 +1,4 @@
+import {startFrame} from '../shared/start.js'
 import {loadSolids} from '../shared/solid.js'
 import {surveySheets} from './surveySheets.js'
 import {chartPaper} from './chartPaper.js'
@@ -58,7 +59,11 @@ async function readBin(path){
 // the original survey files (dev server / tests). When tiled, the starting square(s)
 // around (startX, startZ) are fetched in parallel with lake/base.bin so physics
 // and heights are 100% identical to the server before the curtain lifts.
-export function loadAtlas(startX=-22152,startZ=-445){
+export function loadAtlas(startX,startZ){
+ if(startX==null||startZ==null){
+  const origin=startFrame().at(0,0)
+  startX=origin.x;startZ=origin.z
+ }
  return atlas??=(async()=>{
   const hasTiled=asset('/lake/base.bin').startsWith('/v/')
   if(!hasTiled){
