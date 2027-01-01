@@ -106,7 +106,7 @@ const things={
  stumps(b){b.put('stump',0,0,0,.5,1.1);if(has('owl'))b.put('owl',0,.5,0,.4,1.5);for(const [x,z,s] of [[-1.5,.5,.7],[1.4,-.2,.8],[-.9,-.8,.5]])b.put('stump',x,0,z,x,s);b.put('hatchet',1.4,.42,-.2,.4,1,null,.3)},
  barrow(b,W,D,rnd){const m=b.at(0,0,0,.6);m.put('wheelbarrow',0,0,0,0,1.15);each(15,()=>plant(m,[geranium,marigold,petunia][floor(rnd()*3)],(rnd()-.5)*.56,.5,(rnd()-.5)*.6,.36,.42,rnd()*tau,{lean:.1,shade:.85+.25*rnd()}))},
  pond(b,W,D,rnd,g){
-  const w=min(W*.34,2.2),d=D*.4,n=26,P=(i,k=1)=>{const a=i/n*tau,r=1+.09*sin(a*3)+.05*sin(a*5+1);return [w*r*k*sin(a),.03,d*r*k*cos(a)]};each(n,i=>{b.face('spring',0x35564a,[0,.03,0],P(i),P(i+1),.8);const s=P(i+.5,1.05),k=.17+.08*rnd();b.round('rock',0xb8b2a6,s[0],-.03,s[2],k*1.1,k*.72,k*.7,7,true)})
+  const w=min(W*.34,2.2),d=D*.4,n=26,P=(i,k=1)=>{const a=i/n*tau,r=1+.09*sin(a*3)+.05*sin(a*5+1);return [w*r*k*sin(a),.03,d*r*k*cos(a)]};each(n,i=>{b.face('spring',0x35564a,[0,.03,0],P(i),P(i+1),null,.8);const s=P(i+.5,1.05),k=.17+.08*rnd();b.round('rock',0xb8b2a6,s[0],-.03,s[2],k*1.1,k*.72,k*.7,7,true)})
   each(9,i=>{const a=i*2.4,r=.25+.5*rnd();pad(b,w*r*sin(a),.045,d*r*cos(a),.13+.08*rnd(),a)});each(5,i=>{const a=i*1.9;plant(b,hosta,w*1.16*sin(a),0,d*1.16*cos(a),.5,.8,a)})
   each(16,i=>{const x=w*(.74+.2*rnd()),z=(rnd()-.5)*d,h=.7+.5*rnd();b.tube('oak',0x6f8a42,[[x,.0,z],[x+.05*rnd(),h*.6,z],[x+.16*(rnd()-.3),h,z+.05]],.009,4);if(i%3===0)b.tube('oak',0x6a4426,[[x+.02,h*.96,z+.02],[x+.03,h*1.14,z+.02]],.022,5)})
   g.pond==='turtle'?(b.round('rock',0x9a948a,-w*.35,-.02,d*.1,.3,.12,.22,8,true),b.put('turtle',-w*.35,.1,d*.1,1.1,1.3)):b.put('loon',-w*.2,.0,0,2.2,.95)
