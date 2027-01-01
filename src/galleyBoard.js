@@ -35,13 +35,13 @@ export function timeBoard(root,chart,g){
  }
  function paint(time){
   const {c,map}=made,k=c.getContext('2d'),list=callsAt(at.port,time,g.w?.province?.galley||{},5)
-  k.setTransform(2,0,0,2,0,0);k.fillStyle='#e1c486';k.fillRect(0,0,768,704)
+  k.setTransform(2,0,0,2,0,0);k.fillStyle='#efd59c';k.fillRect(0,0,768,704)
   for(let i=0;i<900;i++){k.fillStyle=i%2?'#fff6db0c':'#75421909';k.fillRect((i*97)%768,(i*211)%704,120,2)}
-  const ink='#342013',red='#772d18'
+  const ink='#28150c',red='#772d18'
   k.strokeStyle=red;k.lineWidth=3;k.strokeRect(13,13,742,678);k.lineWidth=1;k.strokeRect(19,19,730,666)
   for(const x of [16,752])for(const y of [16,688]){k.fillStyle=red;k.beginPath();k.moveTo(x-10,y);k.lineTo(x,y-11);k.lineTo(x+10,y);k.lineTo(x,y+11);k.fill()}
   k.textAlign='center';k.fillStyle=red;k.font='600 52px Cinzel, Georgia';k.fillText(shores[at.port].name,384,77,670)
-  k.font='italic 33px Lora, Georgia';k.fillText('The next sailings',384,126)
+  k.font='italic 33px Lora, Georgia';k.fillText('Galley sailings',384,126)
   for(const x of [59,536])k.fillRect(x,115,173,2)
   list.forEach((q,i)=>{
    const y=189+i*94,d=q.at-time

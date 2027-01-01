@@ -17,7 +17,8 @@ function plaque(v){
  const tint=paint?'#'+paint.toString(16).padStart(6,'0'):({grey:'#b4b2a3',black:'#34343c',chestnut:'#a35632'})[coat]||'#985539'
  const wheels=[28,91].map(x=>'<circle fill="#18262a" cx="'+x+'" cy="58" r="14"/><circle fill="#bd975f" cx="'+x+'" cy="58" r="5"/>').join('')
  const shape=type==='horse'?'<path d="M28 70l6-27-4-9Q11 30 13 55Q2 21 35 21l38 4L88 7l1-6 6 8 19 14-5 6-15-4-9 7-3 14 5 22-7 2-13-24-14-1-17 25z"/><path fill="#402b20" d="M40 21l25 2-3 15-19-2z"/><circle fill="#131b21" cx="97" cy="15" r="2"/>':
-  '<path d="M7 52V33h30V15h12v23h35l7-13h15l6 28z"/>'+(type==='wagon'?'<path d="M70 37V12h2v25M92 25h12V11h-9z"/>':'')+(type==='carriage'?'<path d="M13 33V7h70v30H43V16H25v17z"/>':'')+wheels
+  type==='wagon'?'<path d="M6 54V28H44V40H57V24H89V12L86 7H104L101 12V24H112V54ZM17 28V40M33 28V40M6 40H112M67 24V40M83 24V40"/>'+wheels:
+  '<path d="M7 52V33h30V15h12v23h35l7-13h15l6 28z"/>'+(type==='carriage'?'<path d="M13 33V7h70v30H43V16H25v17z"/>':'')+wheels
  return '<svg viewBox="0 0 120 80" fill="'+tint+'" stroke="#ecd099" stroke-width="1.6" stroke-linejoin="round">'+shape+'</svg>'
 }
 export function makeDealers(g,{send,note}){
