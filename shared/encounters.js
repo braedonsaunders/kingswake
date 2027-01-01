@@ -27,6 +27,7 @@ export function inReeds(chart,q){
  return false
 }
 export function denSeason(chart,a,t,w){
+ if(a.dawn)return sinceDawn(t,daylightSpan(seasonAt(w||{time:t}).cold))<330
  if(a.dusk){
   const span=daylightSpan(seasonAt(w||{time:t}).cold)
   return sinceDawn(t,span)>span-40

@@ -3,7 +3,7 @@ import {smallTown} from '../shared/smallHours.js'
 import test from 'node:test'
 import {eveningTown} from '../shared/streetEvening.js'
 import assert from 'node:assert/strict'
-import {stallsOpen} from '../shared/attend.js'
+import {attend,prepareAttendance,stallsOpen} from '../shared/attend.js'
 
 test('the stalls trade from six until half past nine, including across the lake day boundary',()=>{
  for(const day of [0,2400,240000]){
@@ -15,6 +15,21 @@ import {streetPlan,whereabouts} from '../shared/streetLife.js'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 const atlas=loadAtlas(),towns=atlas.ports.map(p=>district(atlas,p))
+test('Planning from the lake leaves the quay untouched and gives the same journeys on arrival',()=>{
+ const positions=d=>d.npc.map(({x,y,z,yaw,walk,act})=>[x,y,z,yaw,walk,act])
+ for(const id of ['oak','white','crown']){
+  const port=atlas.ports.find(p=>p.id===id)
+  const ahead=district(atlas,{...port}),direct=district(atlas,{...port})
+  const start=positions(ahead)
+  let steps=0
+  for(const _ of prepareAttendance(ahead,672)){
+   steps++
+   assert.deepEqual(positions(ahead),start)
+  }
+  assert.equal(steps,ahead.npc.length)
+  for(const time of [679,1450,1720,2410])assert.deepEqual(positions(attend(ahead,time)),positions(attend(direct,time)))
+ }
+})
 function plan(d){
  const job=streetPlan(d)
  let result

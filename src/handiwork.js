@@ -22,6 +22,120 @@ const card=()=>document.getElementById('handiwork')||document.body.appendChild(O
 // Each of these sets something down and says what a hand can do with it. on: the
 // thing has been begun. Every one of them ends in say.read() or say.choose(n).
 const acts={
+ 'bell/seam':{thing:true,make(root,say){
+  const wool=mat('Prison blue',{color:0x143e66,roughness:1}),lining=mat('Lining',{color:0xbaa783,roughness:1})
+  const yarn=mat('Net thread',{color:0x277ec4,roughness:.94})
+  const side=mesh(new T.BoxGeometry(.76,.029,.21),wool,0,.78,-.11)
+  root.add(side,mesh(new T.BoxGeometry(.76,.03,.42),lining,0,.746,0))
+  root.add(mesh(new T.BoxGeometry(.76,.038,.195),wool,0,.78,.117))
+  for(let i=-16;i<=16;i++){
+   const x=i*.021
+   root.add(rod([x,.775,-.07],[x+.02,.775,.08],.011,yarn))
+  }
+  const stitches=[-.31,-.105,.105,.31].map((x,i)=>{
+   const knot=new T.Group()
+   knot.position.set(x,.81,0)
+   root.add(knot)
+   for(let j=-1;j<=1;j++)knot.add(rod([j*.022,0,-.057],[j*.022+.01,0,.068],.008,lining))
+   const pin=mesh(new T.SphereGeometry(.023,12,8),brass(),0,.032,.048)
+   knot.add(pin)
+   return {p:[x,.81,0],b:{i},knot,pin}
+  })
+  let n=0,done=0
+  return {
+   begin(){say.card('Pull the loose stitch by the brass pin')},
+   list:()=>stitches.slice(n),verb:()=> 'Pick out a stitch',
+   use(on,t,hit){
+    if(hit!==stitches[n]){say.sound('thump',{v:.25});say.card('Still tight. Work from the loose end.');return}
+    hit.knot.visible=false
+    say.sound('knock',{rate:1.65,v:.3})
+    if(++n===4){done=t;say.card('Blue cord inside. The same three strands as the net.')}
+    else say.card('Follow the loose end')
+   },
+   update(dt,t){
+    for(const {pin,b} of stitches)pin.visible=b.i===n
+    side.position.z+=(-.11-n*.034-side.position.z)*min(1,dt*6)
+    if(done&&t-done>1.7)say.read()
+   },state:()=>({n})
+  }
+ }},
+ 'bell/sights':{thing:true,make(root,say){
+  const rails=[-.065,.11].map((z,i)=>{
+   const post=new T.Group()
+   root.add(post)
+   post.position.set(0,1.23,z)
+   post.add(rod([0,-.46,0],[0,-.075,0],.018,dark()),mesh(new T.TorusGeometry(.09,.012,8,28),i?brass():dark()))
+   root.add(rod([-.36,.765,z],[.36,.765,z],.022,wood()))
+   return post
+  })
+  const lever=new T.Group()
+  root.add(lever)
+  lever.position.set(-.37,.78,.19)
+  lever.add(rod([0,0,0],[0,.3,0],.019,dark()),rod([-.06,.3,0],[.06,.3,0],.035,wood()))
+  root.add(rod([0,.73,-.195],[0,1.37,-.195],.008,brass()),rod([-.07,1.23,-.195],[.07,1.23,-.195],.008,brass()))
+  let phase=0,n=0,done=0
+  const start=()=>say.card('Hold to slide the '+(n?'brass':'iron')+' sight. Release over the pin.')
+  return {
+   begin:start,hold:'Slide the sight',
+   update(dt,t,on,holding){
+    if(done){
+     lever.rotation.x=ease((t-done)*3)*1.38
+     if(t-done>1.85)say.read()
+     return
+    }
+    if(holding)phase+=dt*1.17
+    for(let i=n;i<2;i++)rails[i].position.x=(i?1:-1)*.29*cos(i===n?phase:0)
+    if(abs(rails[n].position.x)<.06){
+     if(holding){say.card('Let go now');return}
+     rails[n++].position.x=phase=0
+     say.sound('metal',{v:.38})
+     if(n===2){
+      done=t
+      for(const [delay,rate] of [[.3,.82],[.77,1.06]])say.later(delay,()=>say.sound('bell',{rate,v:.65}))
+      say.card('One pull. Two strokes.')
+      return
+     }
+    }
+    start()
+   },state:()=>({n,off:abs(rails[n]?.position.x||0)})
+  }
+ }},
+ 'bell/winch':{make(root,say,g){
+  const drum=new T.Group(),net=new T.Group(),rope=mat('Wet warp',{color:0x836339,roughness:.92})
+  root.add(drum,net)
+  drum.position.set(0,1.18,0)
+  for(const side of [-1,1]){
+   root.add(rod([side*.34,0,0],[side*.34,1.33,0],.055,wood()))
+   drum.add(rod([side*.245,0,0],[side*.28,0,0],.178,wood()))
+   root.add(rod([side*.4,.84,.13],[side*.21,.84,.13],.015,brass()))
+  }
+  drum.add(rod([-.44,0,0],[.48,0,0],.048,dark()),rod([.46,0,0],[.46,.23,0],.027,brass()),rod([.46,.23,0],[.59,.23,0],.036,wood()))
+  for(let i=-8;i<=8;i++)drum.add(rod([.028*i-.014,0,0],[.028*i+.012,0,0],.115,rope))
+  for(let i=-4;i<=4;i++){
+   const x=.068*i
+   net.add(rod([x,-.52,.13],[x,.48,.13],.007,rope))
+   net.add(mesh(new T.SphereGeometry(.027,9,6),brass(),x,0,.13))
+  }
+  for(let i=-4;i<=4;i++)net.add(rod([-.28,.107*i,.13],[.28,.107*i,.13],.007,rope))
+  let lift=0,stop=0,click=0
+  return {
+   hold:'Wind the drum',begin(){say.card('Level the knots with the brass pins')},
+   update(dt,t,on,holding){
+    if(stop){if(t-stop>.85)say.read();return}
+    if(holding){
+     lift+=dt*.31
+     if(lift>1){lift=0;say.sound('thump',{v:.7});say.card('The rope slipped. Take up the slack.')}
+     if((click+=dt)>.27){click=0;say.sound('knock',{rate:.84,v:.38})}
+    }
+    drum.rotation.x=-lift*8
+    net.position.y=.18+lift*.86
+    const level=abs(net.position.y-.84)<.083
+    if(level&&!holding){stop=t;say.sound('metal',{v:.62});say.card('Seventeen loops. All taking the same weight.')}
+    else say.card(level?'Let go now':lift>.86?'Past the pins. Wind through.':'Level the knots with the brass pins',[],lift)
+   },state:()=>({lift,stop})
+  }
+ }},
+
  // --- Drumskin ------------------------------------------------------------------
  'thorn/stroke':{make(root,say,g,entry){
   const bell=entry.id==='bell.beat'
@@ -54,7 +168,9 @@ const acts={
   }
  }},
  // --- A Pound of Silence -----------------------------------------------------------
- 'cairn/guess':{make(root,say,g){
+ 'cairn/guess':{make(root,say,g,entry){
+  const tackle=entry.id==='bell.weight',names=tackle?{boat:'pin',man:'hook',king:'shackle'}:null
+  const label=w=>names?.[w]||w
   const top=.84,lift=.56,arm=.27,drop=.36,beam=new T.Group(),pans=[],type=mat('Type metal',{color:0x8d9297,roughness:.42,metalness:.75})
   build(g,root,b=>{for(let i=0;i<4;i++)b.box('oak',[0xa9774a,0xb07f50,0x9f6f44,0xab7a4c][i],0,top-.045,(i-1.5)*.142,1.02,.045,.138);for(const x of [-.4,.4]){b.box('oak',0x7a5232,x,top-.1,0,.05,.055,.5);for(const z of [-.2,.2])b.beam('oak',0x84593a,[x,top-.09,z],[x*1.1,0,z*1.25],.05);b.beam('oak',0x7a5232,[x*1.06,.28,-.225],[x*1.06,.28,.225],.035)}b.beam('oak',0x7a5232,[-.42,.28,0],[.42,.28,0],.035)})
   root.add(mesh(new T.CylinderGeometry(.075,.095,.025,24),brass(),0,top+.012,-.1),rod([0,top,-.1],[0,top+lift,-.1],.012,brass()),mesh(new T.SphereGeometry(.024,14,10),brass(),0,top+lift+.02,-.1))
@@ -62,18 +178,22 @@ const acts={
   for(const e of [-1,1]){const p=new T.Group(),dish=mesh(new T.LatheGeometry([[0,0],[.07,.003],[.11,.016],[.128,.036]].map(v=>new T.Vector2(...v)),28),brass());dish.material.side=T.DoubleSide;dish.position.y=-drop;p.add(dish);for(let i=0;i<3;i++){const a=i/3*2*PI+.5;p.add(rod([0,0,0],[.125*cos(a),.034-drop,.125*sin(a)],.0022,brass()))}root.add(p);pans.push({e,p})}
   const plate=(text,w,h,size)=>picture(w,h,(x)=>{x.fillStyle='#a9aeb2';x.fillRect(0,0,w,h);x.strokeStyle='#63686c';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#22262a';x.font='700 '+size+'px Cinzel, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+4)},{lit:true,m:{roughness:.5,metalness:.35}})
   const six=plate('VI',128,128,84),weight=mesh(new T.CylinderGeometry(.045,.052,.075,24),dark());const tag=mesh(new T.CircleGeometry(.036,24),six,0,.0385,0);tag.rotation.x=-PI/2;weight.add(tag);root.add(weight)
-  const blocks=words.map((w,i)=>{const long=.1+.018*w.length*.5,g=new T.BoxGeometry(long,.05,.07),p=plate(w.toUpperCase(),256,112,76),q=plate(w.toUpperCase(),256,96,66),o=mesh(g,[type,type,p,type,q,type]);root.add(o);return {w,o,i,on:false,k:1,from:[0,0,0],home:[(i-1)*.25,top+.026,.17]}})
+  const blocks=words.map((w,i)=>{const long=.1+.018*w.length*.5,g=new T.BoxGeometry(long,.05,.07),p=plate(label(w).toUpperCase(),256,112,76),q=plate(label(w).toUpperCase(),256,96,66),o=mesh(g,[type,type,p,type,q,type]);root.add(o);return {w,o,i,on:false,k:1,from:[0,0,0],home:[(i-1)*.25,top+.026,.17]}})
   let tip=0,spin=0,sure=-1
   const on=()=>blocks.filter(b=>b.on),place=b=>{if(!b.on)return b.home;const p=pans[1].p.position,i=on().indexOf(b);return [p.x+(i?.006:-.004),p.y-drop+.031+.051*i,p.z+(i?.004:0)]}
-  const tell=()=>{const l=on().map(b=>b.w),d=weigh(l)-seized;say.card(l.length?'<em>'+l.join(' and ')+'</em>  ·  '+(d?abs(d)+(d<0?' too light':' too heavy'):'six on the nose'):'<em>Two words. The censor took six</em>')}
+  const tell=()=>{const l=on().map(b=>b.w),d=weigh(l)-seized;say.card(l.length?'<em>'+l.map(label).join(' and ')+'</em>  ·  '+(d?abs(d)+(d<0?' too light':' too heavy'):'six on the nose'):tackle?'Find six pounds in two pieces':'<em>Two words. The censor took six</em>')}
   return {
    list:()=>[...blocks.map(b=>({b,p:b.o.position.toArray()})),...(on().length===2?[{hand:true,p:[pans[1].p.position.x,top+lift-.1,-.1]}]:[])],
    at:[[0,top+.2,0]],far:2.4,
-   verb:(on_,s)=>!s?'Weigh the missing words':s.hand?'Order “'+on().map(b=>b.w).join('” and “')+'”':'“'+s.b.w[0].toUpperCase()+s.b.w.slice(1)+'”  ·  '+(s.b.on?'back on the table':'onto the pan'),
+   verb:(on_,s)=>tackle?(!s?'Weigh the tackle':s.hand?'Press the pan':label(s.b.w)):!s?'Weigh the missing words':s.hand?'Order “'+on().map(b=>b.w).join('” and “')+'”':'“'+s.b.w[0].toUpperCase()+s.b.w.slice(1)+'”  ·  '+(s.b.on?'back on the table':'onto the pan'),
    use(begun,t,s){
     if(!s)return tell(),true
+    if(tackle&&s.hand){
+     if(weigh(on().map(b=>b.w))!==seized){say.card('Not level yet. Take a piece off.');return true}
+     say.sound('coin',{v:.6});say.read();return true
+    }
     if(s.hand){sure=order(on().map(b=>b.w));say.sound('coin',{v:.5});say.choose(sure);return true}
-    const b=s.b;if(!b.on&&on().length===2){say.note('Two words, and no more');return true}
+    const b=s.b;if(!b.on&&on().length===2){say.note(tackle?'Only two pieces':'Two words, and no more');return true}
     b.from=b.o.position.toArray();b.on=!b.on;b.k=0;say.sound('metal',{v:.4,rate:1.5-.12*lead[b.w]});tell();return true
    },
    update(dt,t){
@@ -193,6 +313,10 @@ const acts={
 // The optional practical reply sits alongside the written replies. A finished
 // activity goes through the very same choice, distance and tool checks.
 const activities={
+ 'bell.blue':['bell/seam','Unpick the cuff.'],
+ 'bell.chair':['bell/sights','Set both sights.',3],
+ 'bell.weight':['cairn/guess','Weigh the tackle.'],
+ 'bell.line':['bell/winch','Haul the net.',2],
  'bell.glass':['lamp/lens','Turn the glass against the light.'],
  'bell.beat':['thorn/stroke','Play Jon’s five strokes.'],
  'town-thorn':['thorn/stroke','Take up the sticks.'],
@@ -264,8 +388,8 @@ export function makeHandiwork(scene,g){
   if(acts[key].thing)bench(g,root,key)
   const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
-  if(!acts[key].thing)act.use(false,g.clock,null)
-  q.pitch=key==='lamp/lens'?-.4:key==='cairn/guess'?-.46:-.65
+  if(!acts[key].thing)act.use?.(false,g.clock,null)
+  q.pitch=key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
   scene.add(root)
  }
  function update(dt){

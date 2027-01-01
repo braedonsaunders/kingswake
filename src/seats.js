@@ -1,14 +1,13 @@
 // Everywhere there is to sit down. Whoever builds a bench says so here, and it
 // can be sat on: the player's weight off their feet, the whole screen given
 // over to the view, and nothing at all to do.
+import {book} from './seatBook.js'
 import {Vector3,Quaternion,Euler} from 'three'
 import {prices} from '../shared/keepers.js'
 import {stock,piece} from './props.js'
 import {provision} from './supplies.js'
 const {hypot,sin,cos,abs,atan2,min,max,floor,PI}=Math
-const book=new Set(),sources=new Set()
-// list: x, y of the seat itself, z, the way it faces, how long it is, and what sort.
-export function seated(root,list){if(list?.length)book.add({root:new WeakRef(root),list})}
+const sources=new Set()
 export const seatsFrom=f=>{sources.add(f);return ()=>sources.delete(f)}
 const v=new Vector3(),q0=new Quaternion(),e0=new Euler()
 export function makeSeats(g,{send,note}){

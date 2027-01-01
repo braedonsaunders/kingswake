@@ -135,15 +135,48 @@ export function berths(world){
  const list=[]
  for(const [p,s] of shipsOf(world)){
   if(s===p.ship&&(world.active.has(p.id)||boatless(p)||world.returning?.has(p.id)&&busy(world,p)))continue
-  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan}=s
-  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
+  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture}=s
+  list.push({winterCamp:s.winterCamp,id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
  }
  return list
 }
 const busy=(world,p)=>[...world.active.values()].some(o=>o!==p&&o.ship===p.ship)
 const damage=(world,s)=>world.w.province?.damageAtSea?.['m'+s.id]
-function changeShip(world,p,other){
- const s=p.ship,stored={...s,id:s.uid},all=world.w.province?.damageAtSea
+// Before the auction, the unbought sloop is a complete ship in the save.
+// Keep her out of the fleet until the button changes hands.
+export function freeSkiff(world,p,shore){
+ const west=portOf(world,'west'),s=build(p,{hull:'skiff',name:'Thumb Knot'},west)
+ const clear=soundings(world.atlas,s,{land:world.w.province,ships:moored(world,null,true)})
+ for(let i=0;i<48;i++){
+  const q={...shore(i),yaw:Math.PI/16}
+  if(!floatable(world.atlas,q,specs(s))||!clear(q))continue
+  settled(s,q,west.id);s.waiting=true;break
+ }
+ if(!s.waiting)park(world,p,s,west)
+ const owner=p.own||p.ship
+ if(p.shipless&&owner.hull==='swift'){
+  p.auction=changeShip(world,p,s,owner)
+  p.ships.pop()
+ }else p.ships.push(s)
+ if(!owner.owned.includes('skiff'))owner.owned.push('skiff')
+ delete p.shipless
+ lying.delete(world)
+}
+export function buySloop(world,p){
+ delete p.shipless
+ const s=p.auction
+ if(!s)return
+ delete p.auction
+ const west=portOf(world,'west')
+ westSlip(world,s,west)
+ dock(world,s,west)
+ // Leave a travelling party, its helm and its cargo on their own boat.
+ if(p.mate||p.ship.active||p.ship.eta||busy(world,p)||p.ship.hull!=='skiff')p.ships.push(s)
+ else changeShip(world,p,s)
+ lying.delete(world)
+}
+function changeShip(world,p,other,s=p.ship){
+ const stored={...s,id:s.uid},all=world.w.province?.damageAtSea
  // Captain/crew references and the selected ship id remain stable, while
  // damage, bill, cargo, fittings and ammunition follow the individual hull.
  const hits=damage(world,s),next=damage(world,other)
@@ -216,6 +249,7 @@ function destination(world,p,s,q){
 export function takeShip(world,p,s){
  const old=p.ship,{w}=world
  if(old===s)return true
+ if(old.winterCamp||s.winterCamp)return false
  if(s.limp||s.eta||!p.ships.includes(s)||p.mate||boatless(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
  if(old.active){
   if(!old.anchor||old.hitAt>w.time-12&&old.hitAt>0||w.fleet.enemies.some(e=>e.hp>0&&range(e,old)<240))return false
@@ -235,6 +269,7 @@ export function fleetAction(world,p,a,board){
  if(boatless(p))return fail(noShip)
  const s=[p.ship,...p.ships].find(o=>o.uid===a.uid)
  if(!s)return
+ if(s.winterCamp)return fail('Held in ice. Hire an ice-breaker in Fleet at any harbour.')
  if(s.limp)return fail('Mend her in Fleet first.')
  if(s.eta)return fail(s.name+' is already on the way ('+Math.ceil(Math.max(0,s.eta-now))+' s).')
  if(s.hp<=0||damage(world,s)?.sunk!=null)return fail(s.hp<=0?'Your crew will raise her at '+portOf(world,s.port).name+' for up to 8 crowns.':'Your crew will raise her here for free within two minutes.')

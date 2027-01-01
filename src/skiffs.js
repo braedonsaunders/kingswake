@@ -4,7 +4,7 @@ import {armedAtOars} from '../shared/waterMeetings.js'
 import {caveNear} from '../shared/caves/index.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
-import {makeSkiff} from './boats.js'
+import {makeSkiff,skiffHull} from './boats.js'
 import {floorWater,bilgeMaterial} from './webgpu/lakeBilge.js'
 import {bilge} from './webgpu/lakeBucket.js'
 import {hull,seats,scoop,pull,launch,near,ownId,reachable,shallows,slipOf,landing} from '../shared/skiffs.js'
@@ -18,6 +18,9 @@ import {pad,cap} from './pad.js'
 const {sin,cos,abs,min,max,exp,hypot,atan2}=Math
 const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
 export function makeSkiffs(scene,chart,g,{wave,send,sky}){
+ // The first public skiff comes into view at 420 m. Cut its shared
+ // planks during a sailing start, leaving its gear and oars for then.
+ if(g.p?.ship?.active&&!g.p.travel)skiffHull()
  const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),level=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15
  const waterShapes=new WeakMap()
  let waterMaterial
@@ -29,7 +32,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  // --- Afloat ------------------------------------------------------------------
  function settle(m,at,dt){
   // The ends and sides give her trim. The weight sits amidships.
-  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>at.cave?.012*sin((at.x+s*u)*.8+(at.z-c*u)*.7+(g.clock||0)*1.3):wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*(10-(m.load||0)*.84))
+  const s=sin(at.yaw),c=cos(at.yaw),h=(u,v)=>at.dry?0:at.cave?.012*sin((at.x+s*u)*.8+(at.z-c*u)*.7+(g.clock||0)*1.3):wave(at.x+s*u+c*v,at.z-c*u+s*v),bow=h(1.5,0),aft=h(-1.5,0),r=h(0,.7),l=h(0,-.7),k=1-exp(-dt*(10-(m.load||0)*.84))
   const lift=(bow+aft+r+l+2*h(0,0))/6,load=m.load||0
   m.lift=m.lift===undefined?lift:m.lift+(lift-m.lift)*k
   m.pitch+=(atan2(bow-aft,3)*.8+(at.surge||0)*.011-m.pitch)*k
@@ -48,15 +51,16 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
    const k=1-exp(-dt*6);a.x+=sin(a.yaw)*v*dt;a.z-=cos(a.yaw)*v*dt;a.x+=(x-a.x)*k;a.z+=(z-a.z)*k;a.yaw+=wrap(s.yaw-a.yaw)*k;a.y=s.y||0
    const work=crewed?max(abs(s.l||0),abs(s.r||0)):0;m.l+=((crewed?s.l||0:0)-m.l)*k;m.r+=((crewed?s.r||0:0)-m.r)*k
    m.rate+=((work>.05?(v>5.9?5.3:3.7):0)-m.rate)*k;m.beat+=m.rate*dt
-   if(work>.15&&!g.far)dabble(m,dt,.5)
+   if(work>.15&&!g.far&&!(s.portage&&s.y))dabble(m,dt,.5)
   }
-  if(m.lx!==undefined&&dt>0){const v=min(8,hypot(m.at.x-m.lx,m.at.z-m.lz)/dt);m.way=(m.way||0)+(v-(m.way||0))*(1-exp(-dt*4));if(m.way>.3&&!mine)g.trails?.pass('b'+id,m.at.x,m.at.z,m.at.yaw,m.way,4.2,1.35)}
+  if(m.lx!==undefined&&dt>0){const v=min(8,hypot(m.at.x-m.lx,m.at.z-m.lz)/dt);m.way=(m.way||0)+(v-(m.way||0))*(1-exp(-dt*4));if(m.way>.3&&!mine&&!(s.portage&&s.y))g.trails?.pass('b'+id,m.at.x,m.at.z,m.at.yaw,m.way,4.2,1.35)}
   m.lx=m.at.x;m.lz=m.at.z
   m.load=(g.walker?.row===id?1:0)+crewOf(id).length
   // She settles as water comes aboard. A full boat still floats
   // so both people can bail her out.
   const draft=.21*min(1,(s.bilge||0)/100)
   m.draft=draft+((m.draft??draft)-draft)*exp(-dt*1.6)
+  m.at.dry=!!(s.portage&&m.at.y)
   settle(m,m.at,dt)
   const leap=g.w.time-s.heaveAt
   if(leap>=0&&leap<1.35){
@@ -122,11 +126,16 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
    }
   }
   if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}
-  if(!isTiedToMovingSite(b))pull(b,drive,dt,{chart,land:land(),sea:s,strong:(s?.lostOars>g.w.time?.12:1)*(g.p.perks?.sailor?1.24:1)*(awake(g.p,'bloodcurrent',g.w.time)?1.65:1),fend:g.shoves})
+  if(!isTiedToMovingSite(b))pull(b,drive,dt,{chart,land:land(),sea:s,dry:!!s?.portage,rower:g.p,strong:(s?.lostOars>g.w.time?.12:1)*(g.p.perks?.sailor?1.24:1)*(awake(g.p,'bloodcurrent',g.w.time)?1.65:1),fend:g.shoves})
   const v=b.vx*sin(b.yaw)-b.vz*cos(b.yaw)
   b.surge=(b.surge||0)+(((v-v0)/max(dt,.004))-(b.surge||0))*(1-exp(-dt*5));b.lean=max(-.09,min(.09,-b.w*v*.016))
   q.yaw+=wrap(b.yaw-yaw);place(q,b,0)
-  if(m)dabble(Object.assign(m,{beat:b.beat,l:b.l,r:b.r}),dt,1)
+  if(b.y&&s?.portage){
+   if(m&&g.clock>(m.scrape||0)&&abs(v)>.5){
+    m.scrape=g.clock+.61
+    g.sound?.near('creak',b,q,.59)
+   }
+  }else if(m)dabble(Object.assign(m,{beat:b.beat,l:b.l,r:b.r}),dt,1)
   if(b.hit>.12&&!(shy>g.clock)){shy=g.clock+.55;g.sound?.emit?.('knock',{v:min(1,.35+b.hit),rate:.8});g.shake?.(.05+.14*b.hit);pad.rumble?.(b.hit*.5,b.hit*.3,90)}
   tell(q)
  }

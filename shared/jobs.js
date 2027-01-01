@@ -1,3 +1,5 @@
+import {movingToWorld,movingWaveAt} from './movingSites.js'
+import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
 import {resident} from './regard.js'
 import {peoples} from './peoples.js'
@@ -12,6 +14,7 @@ import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
 import {talkReach,townKey} from './citizens.js'
+import {herbsNear,standing} from './herbs.js'
 import {streetTime,stopped} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
@@ -122,13 +125,14 @@ function spotInPlace(p,target){
  }
  return placeWorld(p,0,0)
 }
-export function personSpot(p,person,time=0,estimate=false){
+export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time)
-  const at=placeWorld(p,loc.x||0,loc.z||0)
-  const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
+  const loc=personAt(site,person,time,undefined,p.gathering?w:undefined)
+  const pose=site.crawler?.(time,w)
+  const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
+  const y=site._ground&&loc.y!=null?(site.y||0)+loc.y+(pose?movingWaveAt(loc.x,loc.z,pose):0):undefined
   return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
  }
  const h=clockHour(time),day=person.day||[]
@@ -156,7 +160,7 @@ export function resolvePerson(ref,homePlace='',time=0,estimate=false,w=null){
  const person=p?.people?.find(o=>o.id===id)
  // A greeting holds a walker in place. The same delay applies while
  // they catch up with their rounds after the conversation.
- return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate):null
+ return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate,w):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -260,10 +264,18 @@ export function readJob(id,book){
  const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
  const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
  const flat=flattenSteps(job.steps,branches)
+ // A later scene can remember the player's decision without adding
+ // a branch to the saved route or changing another player's dialogue.
+ if(job.order)for(const [i,st] of flat.list.entries()){
+  const flag=st.ifDone
+  if(flag&&book?.done?.[flag.id]?.e===flag.end)flat.list[i]=flag.other
+  const route=(record||done)?.routes?.[i]
+  if(route&&flat.list[i][route])flat.list[i]=flat.list[i][route]
+ }
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing
- const after=flat.after||job.after||''
+ const after=flat.after||(done?.west&&job[done.west])||job.after||''
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
  if(done){
@@ -273,7 +285,11 @@ export function readJob(id,book){
  if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
  const index=min(max(0,record.s||0),flat.list.length)
  const first=flat.list[index]
- const step=(record.iced===index&&first?.ice)||first||null
+ let step=(record.iced===index&&first?.ice)||first||null
+ if(step?.memory){
+  const line=step.memory[book.done[step.memory.id]?.e]
+  if(line)step={...step,text:line+'\n\n'+step.text}
+ }
  const logs=buildLogs(flat.list,index,branches)
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
@@ -393,11 +409,37 @@ export function placeChanges(w,placeId){
  return Object.entries(jobChanges(w)).filter(([,v])=>v&&v.place===placeId).map(([id,v])=>({id,...v}))
 }
 
+// Only the two hands that have done the work can ask Sella for the boat.
+// The journal follows the next unpicked willow if somebody reached it first.
+const banks=new WeakMap()
+function supper(entry,chart,w){
+ if(entry.id!=='corkwater.line'||entry.index!==5||entry.record?.supper===3)return
+ const target=(x,z,name)=>({x,z,name,r:2.5,kind:'work',area:'Corkwater'})
+ if(!(entry.record?.supper&1))return target(-35153,4964,'Land a fish · K or Fish on the wheel')
+ const x=-35144,z=5006
+ if(chart?.country&&w?.province?.builds){
+  let bank=banks.get(chart)
+  const plants=r=>herbsNear(chart,x,z,r).filter(h=>h.k==='willow')
+   .sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))
+  if(!bank)banks.set(chart,bank={near:plants(220)})
+  const h=bank.near.find(h=>standing(w,h))||(bank.far??=plants(510)).find(h=>standing(w,h))
+  if(h)return target(h.x,h.z,'Gather willow bark')
+ }
+ return target(-35234,4995,'Gather willow bark')
+}
+
+// Preserve the speaker's floor. At a floating settlement the lake bed
+// may be many metres below the deck on which the conversation happens.
+function speakerTarget(g,kind,r=5.5){
+ return g?{x:g.x,y:g.y,z:g.z,r,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind}:null
+}
 export function stepTarget(entry,time=0,w=null,playerId=0){
+ const work=supper(entry,chart,w)
+ if(work)return work
  const {job,step}=entry
  if(!step){
   const g=resolvePerson(job.giver,job._place,time,false,w)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
+  return speakerTarget(g,'giver')
  }
  if(step.do==='settle')return null
  if(step.site&&['find','mend','choose'].includes(step.do)){
@@ -411,11 +453,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  }
  if(step.do==='ask'){
   const g=resolvePerson(step.who,job._place,time,false,w)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'ask'}:null
+  return speakerTarget(g,'ask')
  }
  if(step.do==='bring'){
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'bring'}
+  if(g)return speakerTarget(g,'bring')
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(12,(dp.r||40)*.4),name:dp.name,area:dp.name,kind:'bringPlace'}:null
  }
@@ -423,14 +465,14 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const bag=playerId&&parcelOf(w,playerId,job.id)
   if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'carry'}
+  if(g)return speakerTarget(g,'carry')
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
   if(step.who){
    const g=resolvePerson(step.who,job._place,time,false,w)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
+   return speakerTarget(g,'choose')
   }
   if(step.at||step.x!=null){
    const at=stepWorldPos(job,step)
@@ -456,18 +498,23 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
    return {x:entry.record.sx,z:entry.record.sz,r:12,name:'Start',area:home?.name||'Start',kind:'reachRetry'}
   }
   const at=stepWorldPos(job,step)
+  if(step.trick&&at){
+   const pose=bySite.get(step.at)?.crawler?.(time,w)
+   if(pose)Object.assign(at,movingToWorld(step.x,step.z,pose))
+   return trickTarget(entry,at,time,w)
+  }
   return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
  }
  if(step.do==='escort'){
   const esc=playerId&&escortOf(w,playerId,job.id)
   if(!esc){
    const g=resolvePerson(step.who,job._place,time,false,w)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'escortStart'}:null
+   return speakerTarget(g,'escortStart')
   }
   const destPlace=byPlace.get(step.to)
   if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:step.r||8,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escort'}
+  if(g)return speakerTarget(g,'escort',step.r||8)
   if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,r:step.r||12,name:step.label||'Destination',area:'The wilds',kind:'escort'}
  }
  return null
@@ -484,8 +531,8 @@ export function locateJob(entry,p,time=0,w=null){
  const hold=target.personKey&&stopped(w?.province?.justice,target.personKey,time)
  const range=hold?.by===p?.id&&Number.isFinite(hold?.x)&&Number.isFinite(hold.z)
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
- const onBoat=(target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
- const here=(!!p?.travel&&!p.travel.swim||onBoat)&&range<=target.r
+ const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
+ const here=(!!p?.travel&&(!p.travel.swim||entry.step?.trick==='bid')||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
 }
 
@@ -493,8 +540,11 @@ export const metres=n=>!Number.isFinite(n)?'':n>999?(n/1000).toFixed(1)+' km':ce
 
 // Plain words: what to do, how far, what for.
 export function stepTask(entry,p,w){
+ const work=supper(entry,chart,w)
+ if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){
   case 'find':return step.label||'Look around'
   case 'ask':{
@@ -531,6 +581,7 @@ export function stepTask(entry,p,w){
    return 'Escort '+who+' to '+to+note
   }
   case 'reach':{
+   if(step.trick)return stepTarget(entry,w?.time,w)?.name||step.label
    if(record?.expired)return 'Time ran out · Return to start to retry'
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
@@ -543,6 +594,10 @@ export function stepTask(entry,p,w){
 }
 export function guideLine(entry,p,w,live,town){
  const spot=locateJob(entry,p,w?.time,w)
+ if(entry.step?.rite==='yards'&&spot.range<=60){
+  const left=Math.max(0,Math.ceil(50-spot.range/.9144))
+  return {title:entry.job.title,text:'Walk away from the pipes · '+left+' yards left',target:null,person:false,spot}
+ }
  const task=spot.target?.dive?spot.name:spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
  // The speaker may be between stops. Show the same person the player
  // can talk to, and keep the server's allowance for a delayed reply.
@@ -579,8 +634,25 @@ setPlaces(settlePlaces,{level:true})
 for(const j of [...townJobs,...orderJobs]){
  if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
+ if(j.contact&&!castMember(place,id))throw Error('Unknown port contact '+j.giver)
  const reward=j.order?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
  byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
+}
+// A posting uses the same eligibility, live target and journal id as
+// talking to the officer. Tracking it never signs on or pays from afar.
+export function boardJobs(place,p,w){
+ const book=p?.jobs
+ if(!book)return []
+ const out=[]
+ for(const j of orderJobs){
+  if(!j.board||!j.contact)continue
+  const job=jobById(j.id)
+  if(job._giver.place!==place||!book.open[j.id]&&!ready(job,book))continue
+  const e=readJob(j.id,book),t=stepTarget(e,w.time,w,p.id)
+  if(!t||t.anywhere)continue
+  out.push({id:j.id,name:j.title,kind:j.board,reward:j.reward?.gold||0,x:t.x,z:t.z,who:stepTask(e,p,w),journal:true})
+ }
+ return out
 }
 export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
 export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)

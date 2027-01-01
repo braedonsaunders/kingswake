@@ -1,3 +1,6 @@
+import {shipRoom} from './shipRooms.js'
+import {shipLocal} from './cabins.js'
+import {usable,furniture,lockers} from './workshop.js'
 import {refinedNames,refinedWeights} from './refining.js'
 import {unwalled} from './galleyDeck.js'
 import {mealNames,mealWeights,benefit} from './meals.js'
@@ -32,7 +35,7 @@ export function fits(p,k,limit=400){
  return Math.max(0,Math.floor((limit-weight+1e-9)/unit))
 }
 export const pileDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)
-export const shipLoad=s=>loadOf(s.goods)+racked(s).length
+export const shipLoad=s=>(s.pocket?.n||0)+loadOf(s.goods)+racked(s).length
 export const holdLimit=s=>Math.max(0,specs(s).cargo-(s.bill?.cargo||0))*crateSize
 function harbourHere(w,p){
  if(!p.travel)return !p.mate&&!p.ship.active?p.ship.port:null
@@ -75,7 +78,7 @@ export function lootNear(w,q){
  }
  return here.sort((a,b)=>a.d-b.d)
 }
-export function nearby(w,p){
+export function nearby(w,p,hand=p.deckhand){
  const q=p.travel,v=w.province
  if(!(p.hp>0)||p.flight||p.soar)return []
  const here=lootNear(w,q)
@@ -87,6 +90,15 @@ export function nearby(w,p){
  }
  if(q?.swim||q?.row||q?.deck)return here.sort((a,b)=>a.d-b.d)
  const {ship:s,goodsQuay:quay}=p
+ if(s&&ours(s.id,p)&&!s.board&&!s.lost){
+  const at=q?shipLocal(s,q):hand,b=at&&shipRoom(s,at)
+  for(const f of b?.furniture||[]){
+   const weight=lockers[f.kind]
+   if(!weight||!f.goods||!usable(b,f,at))continue
+   add('chest',s.name+' · '+furniture[f.kind].name,f.goods,Math.hypot(f.x-at.x,f.z-at.z),
+    {id:f.id,fitting:f,lay:f.lay,rack:f.rack,weight,room:k=>fits(f,k,weight)})
+  }
+ }
  if(s&&(!s.waiting||q?.aboard)&&!s.eta&&!p.mate){
   const own=q&&!quay&&s.port?.startsWith('own.')&&v.builds.find(b=>'own.'+b.id===s.port)
   const pier=own?{...jettyEnd(own,1.2,1.7),y:own.y}:quay?.pier

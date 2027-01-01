@@ -186,9 +186,10 @@ test('Still Water pilot plots every launch channel and sails the island approach
   assert.ok(route.every(q=>chart.water(q.x,q.z)),port.id)
   if(!['veil','cairn','bell'].includes(port.id))continue
   const t=fixture(chart),{w,s,act}=t
+  t.p.jobs={flags:['elf']} // Sail east under the fir.
   w.w.time=117
   if(port.id==='cairn')s.hull='crown'
-  launch(t)
+  launch(t);act('ensign',{flag:'elf'});assert.equal(s.ensign,'elf')
   act('route',{route:plot(chart,s,port)});act('pilot');act('passage')
   for(let i=0;i<8000&&s.pilot;i++)advance(w,1)
   assert.ok(range(s,port)<maxDock,[port.id,s.x,s.z,range(s,port),s.pilot,s.route.length,s.aground].join())

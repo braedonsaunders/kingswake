@@ -1,4 +1,5 @@
 import {fishingHole} from './iceRig.js'
+import {greatFish} from './greatFish.js'
 import {castRoom} from './fishingTraffic.js'
 // Metres, seconds, centimetres and whole grams. The player sees the same
 // soundings and casting lane the server will use to settle a cast.
@@ -79,15 +80,15 @@ export function castLane(t,q,level,yaw=q.yaw,boats=[]){
  const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=castRoom(q,dx,dz,ranks[level].reach,boats)
  // A hole keeps the line vertical. Keep the same timing game for how
  // gently the bait enters the water, without casting across the sheet.
- if(!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
-  const hole=fishingHole(t,q)
+ if(q.keel||!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
+  const hole=!q.keel&&fishingHole(t,q)
   if(hole){
    const u=hole.x-q.x,v=hole.z-q.z,d=Math.hypot(u,v)
    if(d<.15||!openWater(t,hole.x,hole.z,true))return null
    return {ice:true,min:d,end:d,yaw:Math.atan2(u,-v),dx:u/d,dz:v/d}
   }
-  const d=1.45,x=q.x+dx*d,z=q.z+dz*d
-  return iceMargin(t,x,z)>.055&&openWater(t,x,z,true)?{ice:true,min:d,end:d,yaw,dx,dz}:null
+  const d=q.keel?2.8:1.45,x=q.x+dx*d,z=q.z+dz*d
+  return iceMargin(t,x,z)>.055&&openWater(t,x,z,true)?{ice:true,...q.keel?{keel:true}:{},min:d,end:d,yaw,dx,dz}:null
  }
  let min=0,end=0
  for(let i=1;i<=max*2;i++){
@@ -132,25 +133,39 @@ export function spot(t,q,lane,power,time){
  const depth=sounding>.25?sounding:level-t.floor(x,level,z)
  const place=pond?pond.name||(pond.half?'A nameless creek':'A nameless '+(pond.kind||'water').toLowerCase()):t.nearest(x,z).name
  const zone=depth<1.6?'Shallows':depth<3.1?'Shelf':depth<4.7?'Drop-off':'Deep water'
- return {x,z,depth,distance,place,zone,...lane.ice?{ice:true}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
+ return {x,z,depth,distance,place,zone,...lane.ice?{ice:true,...lane.keel?{keel:true}:{}}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
 }
 // Habitats use a continuous bed gradient and local cover that varies from
 // point to point. Neighbouring casts share the same feeding ground.
 function habitat(a){
  return .5+.25*(Math.sin(a.x*.142+a.z*.099)+Math.cos(a.z*.23-a.x*.08))
 }
+const surveyed=(list,s)=>list.includes(s.name.toLowerCase())||!!s.also&&list.includes(s.also.toLowerCase())
 export function feeding(a,lure){
- const cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
+ const list=a.fish?.toLowerCase(),cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
  return Object.entries(species).map(([id,s])=>{
   const light=s.light==='night'?(night?2.5:day?.012:.25):s.light==='day'?(night?.11:day?1:.78):night?.68:day?.45:1.4
   const depth=Math.exp(-Math.abs(Math.log((a.depth+.15)/(s.depth+.15)))*2.3)
   const structure=['large','pike','sunfish','bullhead','gar','bowfin'].includes(id)?.34+1.48*cover:['bass','walleye','muskie'].includes(id)?1.82-1.48*cover:1
   // Every inland water holds the fish the biologists found in it.
-  const list=a.fish?.toLowerCase(),here=list?[s.name,s.also].some(k=>k&&list.includes(k.toLowerCase()))?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
+  const here=list?surveyed(list,s)?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
   // What sturgeon there are keep to the water off Sandy Island, as they always did.
   const home=id==='sturgeon'&&Math.hypot(a.x-1300,a.z-1100)<5200?2.8:1
   return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here*home}
  }).sort((a,b)=>b.weight-a.weight)
+}
+const tales=Object.entries(greatFish)
+export function haunt(a,lure){
+ if(!a)return
+ for(const [id,g] of tales){
+  if(g.lure!==lure||g.light&&a.light!==g.light||g.ice&&!a.ice)continue
+  if(!(Math.hypot(a.x-g.x,a.z-g.z)<65)||a.depth<g.depth[0]||a.depth>g.depth[1])continue
+  if(g.water){
+   if(a.level==null||a.place!==g.water||!surveyed(a.fish?.toLowerCase()||'',species[id]))continue
+  }else if(a.level!=null)continue
+  if(g.cover&&habitat(a)<g.cover)continue
+  return id
+ }
 }
 export function specimen(a,lure,accurate,rng,worked=false,luck=0){
  const options=feeding(a,lure)
@@ -167,6 +182,6 @@ export function specimen(a,lure,accurate,rng,worked=false,luck=0){
 export const kept=id=>species[id]?.keep!==false
 export function yieldFor(f){
  const value=Math.sqrt(f.g*.001)
- if(!kept(f.id))return {food:0,gold:0,xp:f.trophy?16:10}
+ if(f.great||!kept(f.id))return {food:0,gold:0,xp:f.trophy?16:10}
  return {food:Math.min(8,1+Math.floor(value*2)),gold:Math.min(6,Math.ceil(value)+(f.trophy?1:0)),xp:f.trophy?4:2}
 }

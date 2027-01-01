@@ -5,7 +5,7 @@ import {fittings as craft,knee} from './peoples/fittings.js'
 import { blaze, burning } from './flames.js';
 import * as T from 'three/webgpu'
 import {Fn,vec3,attribute,reference,uniform,varying,diffuseColor,positionPrevious,positionGeometry} from 'three/tsl'
-import { skin } from './surfaces.js';
+import { canvasUnit, skin } from './surfaces.js';
 import { has, high, piece } from './props.js';
 const real = typeof document !== 'undefined';
 import { oakFinish } from './carpentry.js';
@@ -124,7 +124,7 @@ function finishMaterial(type) {
     if (real) skin(m,'iron',{unit:1.1,tone:[.62,.61,.6],rough:.62,bump:.7});
     else m.roughnessMap = m.map = plasterMap ??= stoneTexture(false);
   }
-  if (type === 'cloth' && real) skin(m,'hessian',{unit:.9,tone:[.66,.62,.52],own:0,bump:.6});
+  if (type === 'cloth' && real) skin(m,'hessian',{unit:canvasUnit,tone:[.66,.62,.52],own:0,bump:.6});
   else if (type === 'cloth') {
     const data = new Uint8ClampedArray(128*128*4), rand = random(1948);
     for (let i=0; i<128*128; i++) {

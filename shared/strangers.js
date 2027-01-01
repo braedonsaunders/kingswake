@@ -1,11 +1,11 @@
 // What people without a name say when somebody stops and says good day to them.
 // It depends on the sky, the hour, what they are doing, where they live and
 // what they have heard about you.
+import {greatFish} from './greatFish.js'
 import {dayOfYear,yearDays} from './season.js'
 import {ambientVoice,isFemale} from './voiceBase.js'
 const {floor}=Math
-// Eight yearly happenings around the lake: spoken only from three days before
-// each event until it ends, and only by townspeople in the two nearest towns.
+// Harbour talk starts three days before each event.
 const yearTalk=[
  {id:'ice',days:[10,19],towns:['crown','bell'],text:'They are hauling the first loads of ice up from the shore next week; bring dry mittens if you mean to pull a saw.'},
  {id:'boil',days:[26,33],towns:['lamp','cairn'],text:'The Charrons are firing the maple pan above Stone Keel, and every man in the bush has already doubled his gallon count.'},
@@ -14,13 +14,14 @@ const yearTalk=[
  {id:'berry',days:[85,92],towns:['crown','white'],text:'The lowbush berries are blue all on the heights, and somebody carried a teapot up the ladder.'},
  {id:'cider',days:[98,105],towns:['drift','kiln'],text:'They are turning the big press in the clearing this week. Bring a mug, and get there before the wasps do.'},
  {id:'goose',days:[112,119],towns:['tarn','white'],text:'Tobias Lindholm is out on Goose Island counting them again. Petrus says he has missed twelve already.'},
- {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'The village sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
+ {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'The village sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'},
+ {id:'freeze',days:[136,143],text:'Hear that tinkling at the bow? Last chance for a berth. Give the order if you mean to sleep under canvas.'}
 ]
 export function yearLine(town,w){
  if(!town||!w)return -1
  const d=dayOfYear(w)
  return yearTalk.findIndex(e=>{
-  if(!e.towns.includes(town))return false
+  if(e.towns&&!e.towns.includes(town))return false
   const a=((e.days[0]-3)%yearDays+yearDays)%yearDays,b=e.days[1]
   return a<=b?d>=a&&d<b+1:d>=a||d<b+1
  })
@@ -94,6 +95,7 @@ const lines={
  ash:['It isn’t ash. It’s sand with a past.','Never turn your back on a campfire, or on the spit.','Everything I own has sand in it. So has everything you own, now.'],
  // At a fire you have lit yourself, and in the town that grows round it.
  home:['There you are! We were just saying. All good.','Morning, boss. Is it boss? What do we call you?','I’ve only been here a week and I’ve already got a favourite log.','Mind the paint. There isn’t any. I’m being hopeful.','I slept like a stone. I think it was a stone.','Best town on the lake. I’ve told the other two people.','It’s coming on, isn’t it? I say that to everything.','Whoever chose this spot had an eye for mud.','You’ve been busy. I’ve been watching you be busy.'],
+ great:Object.values(greatFish).map(g=>g.rumour),
  year:yearTalk.map(e=>e.text)
 }
 // Who has recorded which. Everybody keeps one voice, so everybody has their own
@@ -165,6 +167,7 @@ function heaps(o,luck,book=lines){
  const deed=deeds.length?[deeds[floor(luck*7919)%deeds.length]]:[],old=o.old?['old']:[]
  const season=o.year!=null&&o.year>=0&&book.year?.[o.year]?['year']:[]
  const order=luck<.3?[season,deed,sky,mine,[o.town]]:luck<.55?[season,sky,mine,deed,[o.town]]:luck<.78?[season,mine,old,[o.town],deed,sky]:[season,[o.town],deed,mine,old,sky]
+ if(luck<.33&&Object.values(greatFish).some(g=>g.town===o.town))order.unshift(['great'])
  return [...order.flat(),'common']
 }
 // Urgent things first. Let a different true detail get the first word
@@ -205,7 +208,7 @@ export function greet(o,luck,told){
    const text=lines.year[o.year]
    return text&&(!o.voice||readers(k,o.year,text).includes(o.voice))?[text]:[]
   }
-  return (lines[k]||[]).filter((t,i)=>!o.voice||readers(k,i,t).includes(o.voice))
+  return (lines[k]||[]).filter((t,i)=>(k!=='great'||Object.values(greatFish)[i].town===o.town)&&(!o.voice||readers(k,i,t).includes(o.voice)))
  }
  for(const k of list){const fresh=mine(k).filter(t=>!told.has(t));if(fresh.length)return {heap:k,text:fresh[floor(luck*997)%fresh.length]}}
  // When every eligible pool is exhausted, pick the least-recently-heard line.

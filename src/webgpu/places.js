@@ -1,7 +1,7 @@
 import {Vector2} from 'three/webgpu'
 import {uniform,modelWorldMatrix,positionPrevious,positionGeometry,uv,vec2,vec3,attribute,normalGeometry,normalWorldGeometry,cameraPosition,positionWorld,atan,mix,smoothstep,varying,faceDirection} from 'three/tsl'
 import {frost} from './lightPlain.js'
-import {noise} from './lightField.js'
+import {noise,zenith,horizon,day} from './lightField.js'
 import {anchored} from './land.js'
 
 // The game writes some clocks more than once per frame. Remember the last
@@ -101,13 +101,30 @@ export function fountain(clock){
  const q=p.xz.mul(7),u=t.mul(2.1)
  const x=q.x.mul(1.7).add(u.mul(1.3),q.y.mul(1.1).sub(u).sin()).cos().add(q.x.mul(3.1).sub(q.y.mul(2.3)).add(u.mul(2)).cos().mul(.6))
  const z=q.y.mul(1.9).sub(u.mul(1.1)).add(q.x.mul(1.3).add(u.mul(.8)).sin()).cos().add(q.y.mul(3.3).add(q.x.mul(1.7)).sub(u.mul(1.7)).cos().mul(.6))
- const bump=({normal})=>normal.add(vec3(x,0,z).mul(mix(.05,.075,pond))).normalize()
+ // The wash water brings the roof down to the depth of the bowl.
+ // Its square of sky follows the eye even from the low washing step.
+ const still=c.r.lessThan(.008).and(c.g.lessThan(.02))
+ const bump=({normal})=>normal.add(vec3(x,0,z).mul(still.select(.001,mix(.05,.075,pond)))).normalize()
  return {key:'spring',bump,
+  output:({colour})=>{
+   // The opening admits the current sky even after the lamps come on.
+   const reflected=mix(zenith,horizon,.24).mul(.68).add(vec3(.035,.061,.105).mul(day.oneMinus()))
+   return still.select(colour.add(reflected),colour)
+  },
   colour:()=>mix(mix(vec3(.42,.52,.53),vec3(.93,.97,.96),foam),c.mul(foam.mul(.9).add(.42)),pond),
   cut:()=>{
    const eye=cameraPosition.sub(positionWorld).normalize()
    const rim=bump({normal:normalWorldGeometry}).dot(eye).abs().oneMinus().pow3()
-   return mix(foam.mul(.62).add(.2),.9,pond).max(rim.mul(.85))
+   // A single drip from the west rafter. The front moves outwards,
+   // thinning as it crosses the reflected eaves.
+   const age=t.div(6).fract().mul(6)
+   const from=p.xz.sub(vec2(-1.16,.38)),r=from.length()
+   const front=r.sub(age.mul(1.54))
+   const ripple=front.mul(24).sin().mul(smoothstep(.06,-.12,front),smoothstep(-.92,-.26,front),smoothstep(3,.12,age))
+   const skew=vec2(x,z).mul(.019).add(from.mul(ripple.mul(.34).div(r.max(.12))))
+   const view=p.xz.add(skew).sub(eye.xz.mul(.37).div(eye.y.max(.19))).abs()
+   const sky=smoothstep(1.13,.98,view.x.max(view.y))
+   return still.select(sky.mul(.61).add(.027,ripple.abs().mul(.28)),mix(foam.mul(.62).add(.2),.9,pond).max(rim.mul(.85)))
   }
  }
 }

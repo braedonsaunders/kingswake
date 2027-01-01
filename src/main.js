@@ -47,6 +47,7 @@ import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {createQuests} from './jobBook.js'
 import './jobs.css'
+import './shoal.css'
 import './handiwork.css'
 import {greeting} from '../shared/orders.js'
 import {createJobs} from './jobs.js'
@@ -1118,7 +1119,8 @@ function trigger(k){
  else if(k==='snap'){g.survey.snap=!g.survey.snap;renderPlans()}
  else if(k==='raise'||k==='lower'){
   // Up off the ground onto posts, and at the bottom back down onto it.
-  const s=g.survey,n=k==='raise'?1:-1;if(s.room||s.ghost?.on)return
+  const s=g.survey,n=k==='raise'?1:-1;if(s.room){s.room.rise=clamp(Math.round((s.room.rise||0)*20)+n,0,4)/20;return}
+  if(s.ghost?.on)return
   if(!supportsStilts(s.kind))return note(plans[s.kind].name+' stands on the ground, or on a floor')
   if(!s.trestle){if(n>0){s.trestle=true;s.rise=0}}
   else if(s.rise+n<(s.snapped?-16:0)){s.trestle=false;s.rise=0}
@@ -1790,7 +1792,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

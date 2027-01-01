@@ -1,4 +1,5 @@
-import {spells,casting} from '../shared/spells.js'
+import {spellBook as spells,learned,purpose,casting} from '../shared/spells.js'
+import {stitches} from '../shared/stitches.js'
 import {will} from '../shared/will.js'
 import {gifts} from '../shared/greatBeasts.js'
 import {earthArt} from './earthArt.js'
@@ -41,9 +42,13 @@ export function makeQuickArms(g,{send,select,pose,note}){
   if(p.awakened){
    if(g.walker.ride||g.skiffs?.mine())pages=[]
    for(const focus of ['hand','wand','staff'])if(focus==='hand'||p.gear[focus]){
-    pages.push([focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff',Object.keys(spells),focus])
+    const name=focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff'
+    const keys=Object.keys(spells).filter(k=>learned(p,k))
+    pages.push([name,keys.slice(0,8),focus])
+    if(keys.length>8)pages.push([name+' · Forms',keys.slice(8),focus])
    }
   }
+  pages.push(...group('Hands and stitches',stitches(p,g.w.time)))
   el.hidden=false
   draw()
  }
@@ -51,6 +56,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const [name,keys,focus]=pages[page]
   x=y=0;index=-1
   items=keys.map(k=>{
+   if(name==='Hands and stitches')return {k:k.id,action:k,name:k.name,count:k.cost?k.cost+' Will':'Free',picture:k.key||'cloak'}
    if(focus)return {k,name:spells[k].name,focus,count:casting(g.p,k,focus).cost+' Will'}
    if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}
@@ -71,7 +77,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=items[i]
   el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
   el.querySelector('b').textContent=item?.name||'Choose an item'
-  el.querySelector('span').textContent=!item?'':item.focus?device==='pad'?'Hold RB to cast':'Press / to cast':item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  el.querySelector('span').textContent=!item?'':item.action?item.action.hint:item.focus?purpose[item.k]:item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
   if(device==='pad')pad.rumble(0,.17,28)
  }
  function change(n){page=(page+pages.length+n)%pages.length;draw()}
@@ -79,7 +85,9 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=device?items[index]:null
   device='';pending=0;el.hidden=true
   if(!accept||!item||!allowed())return
-  if(item.focus){
+  if(item.action){
+   send('magic',{stitch:item.action.id,item:item.action.key})
+  }else if(item.focus){
    send('magic',{choose:item.k,focus:item.focus})
    note(item.name+'  ·  '+(pad.on?'Hold RB':'Press /')+(item.k==='light'?'  ·  Look down to keep it near':''))
   }else if(item.gift){send('blood',{choose:item.k});note(gifts[item.k].line)}

@@ -65,7 +65,7 @@ for(const place of ['boat','fire'])test('old save past the Cut at a quiet '+plac
  assert.equal(a.ship.hull,o.ship.hull)
 })
 
-import {casting,spells} from '../shared/spells.js'
+import {casting,spells,spellBook} from '../shared/spells.js'
 import {bearingIce} from '../shared/ice.js'
 import {yearStartFor} from '../shared/season.js'
 function mage(){
@@ -285,8 +285,11 @@ test('the web between two fingers stays together through each gesture',async()=>
   assert.ok(ix.length>3000)
   const gap=(v,i,j)=>Math.hypot(v[i]-v[j],v[i+1]-v[j+1],v[i+2]-v[j+2])
   const tips=new Set()
-  for(const key of [...Object.keys(spells),'wand','staff']){
+  bend({k:1,push:0},1,7.4,{},false)
+  const wake=b.slice()
+  for(const key of [...Object.keys(spellBook),'wand','staff']){
    bend({key,k:1,push:0,staff:key==='staff'},1,7.4,{},key==='staff'||key==='wand')
+   assert.ok(b.some((x,i)=>Math.abs(x-wake[i])>.001),key+' needs a gesture')
    let stretch=0
    for(let k=0;k<ix.length;k++){
     const i=3*ix[k],j=3*ix[k%3===2?k-2:k+1]

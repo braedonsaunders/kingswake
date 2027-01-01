@@ -19,6 +19,8 @@ const fresh=saved=>{
  // Walks a job to its end, always with the first answer.
  function play(p,id){
   for(let i=0;p.jobs.open[id]&&i<20;i++){
+   if(id==='haddo.light')world.w.time=1720
+   if(id==='corkwater.line'&&p.jobs.open[id].s===5)p.jobs.open[id].supper=3
    const e=readJob(id,p.jobs),to=stepTarget(e,world.w.time,world.w,p.id);p.jobs.rev||=0
    stand(p,to);p.goods.wood=20;p.goods.juniper=3;p.gold=Math.max(p.gold||0,12)
    if(e.step.do==='slay'){p.gifts={...p.gifts,[dens[e.step.beast].gift]:{at:world.w.time}};tickJobs(world);continue}
@@ -55,12 +57,12 @@ test('the story can be played from the burned house to its last page, and a ship
  const s=fresh(),p=s.world.add('a','Rowan'),seen=[]
  let early=0
  for(let id=storyStart().id;id;){if(p.shipless)early++;seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
- assert.equal(early,4,'the first ship comes with the fourth step');assert.ok(!p.shipless)
+ assert.equal(early,3,'the row-skiff comes before the auction');assert.ok(!p.shipless)
  assert.deepEqual(seen.sort(),allJobs().filter(j=>j.main).map(j=>j.id).sort())
 })
 test('whoever has a ship already is not sold another',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');delete p.shipless;p.jobs.open={'still.witness':{s:0,b:[],n:0}};p.jobs.done={'shanty.morning':1,'shanty.cut':1}
- s.play(p,'still.witness');assert.ok(p.jobs.done['still.boat']);assert.ok(!p.jobs.open['still.boat'])
+ s.play(p,'still.witness');s.play(p,'drift.things');assert.ok(p.jobs.done['still.boat']);assert.ok(!p.jobs.open['still.boat'])
 })
 test('a fire of one’s own finishes Osric’s errand, whoever of the clan lit it',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');p.jobs.open={'still.smoke':{s:0,b:[],n:0}}
@@ -110,7 +112,7 @@ test('a shared fire opens the Cut for both, one camp survives a departure, and e
  s.play(a,'still.boat')
  assert.ok(b.shipless&&b.jobs.open['still.boat'])
  s.play(b,'still.boat')
- for(const p of [a,b])assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
+ for(const p of [a,b])assert.ok(!p.shipless&&p.jobs.open['drift.things'])
 })
 test('an old shared completion reconnects to the next chapter without another payout',()=>{
  const s=fresh(),p=s.world.add('a','Rowan')
@@ -118,7 +120,7 @@ test('an old shared completion reconnects to the next chapter without another pa
  p.jobs.open={};p.jobs.track='';p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1,'still.boat':1}
  const wood=p.goods.wood
  s.world.add('a','Rowan')
- assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
+ assert.ok(!p.shipless&&p.jobs.open['drift.things'])
  assert.equal(p.goods.wood,wood)
 })
 test('a parked cart sets both wheels on the bank and turns its solid with it',()=>{
@@ -209,6 +211,7 @@ test('a roper who stops to speak can still take the grease when his rounds move 
 
 test('the bear and handler stay clear of the freed captive at the ice house',()=>{
  const s=fresh(),p=s.world.add('a','Rowan'),id='drift.things'
+ p.jobs.done={'still.boat':1,'oak.stone':1}
  p.jobs.open={[id]:{s:4,n:0,b:[0]}}
  const rescue=stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id)
  s.stand(p,rescue)

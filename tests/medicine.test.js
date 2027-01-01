@@ -75,3 +75,26 @@ test('splitting a spruce gives gum, and splitting a birch does not',async()=>{
   assert.equal(p.goods.wood,6);assert.equal(p.goods.gum,gum?2:0)
  }
 })
+
+test('walking from outside the herb survey brings Lothalen juniper within picking reach',async()=>{
+ const {makeHerbs}=await import('../src/herbs.js')
+ const {world,w,p}=lake(),c=chart(world),g={clock:0,w}
+ const h=herbsNear(c,-30849,2769,2).find(o=>o.k==='juniper')
+ const herbs=makeHerbs({add(){}},c,g,'high')
+ try{
+  const walk=(offset,y=h.y+1.6)=>{
+   g.clock+=.8
+   herbs.update({position:{x:h.x+offset,y,z:h.z}})
+  }
+  for(let d=100;d>=0;d-=2)walk(d)
+  assert.equal(herbs.nearest(h)?.id,h.id)
+  walk(0,h.y+100)
+  assert.equal(herbs.nearest(h),null)
+  walk(0)
+  assert.equal(herbs.nearest(h)?.id,h.id)
+  Object.assign(p.travel,{x:h.x,y:h.y,z:h.z})
+  world.action(p,{type:'pick',id:h.id})
+  assert.equal(p.goods.juniper,3)
+  assert.equal(herbs.nearest(h),null)
+ }finally{herbs.dispose()}
+})

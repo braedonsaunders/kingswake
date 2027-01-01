@@ -195,7 +195,8 @@ export function survey(chart,port,bare=false){
  function gate(x,z,y,w,h,style){
   const opening=style==='timber'?5.4:6.4
   if(open){
-   if(capital){x=0;z=-22;y=level(0,z)}
+   // Clear the gate towers. The stair deck is laid after this call.
+   if(capital){x=1;z=street-5;y=court}
    if(id==='kiln'){x=1.8;z=-2.1}
    if(id==='lamp'){x=1.11;z=-.39}
    lot('notice',x,z,y,w,3.4,0,{opening},false)
@@ -346,6 +347,16 @@ export function survey(chart,port,bare=false){
  const paving=deck(timber?'boards':'court',0,2*r,street,back,court)
  if(wardPlan)paving.square=wardPlan
  deck('stairs',0,width*2,back,high,court,top)
+ // The path from the grove reaches the back of Sylhaven's market.
+ // The rock falls away beside the garden, so carry the inner treads
+ // a little farther down the slope. Leave the old tree clear.
+ if(id==='oak'){
+  const edge=back-3,foot=edge-1.5,w=r-width
+  const sill=bed(width+w/2,edge,w,.2).hi+.1
+  const lowerWidth=2.7,low=bed(width+lowerWidth/2,foot,lowerWidth,.2).hi+.1
+  deck('stairs',width+w/2,w,back,edge,court,sill)
+  deck('stairs',width+lowerWidth/2,lowerWidth,edge,foot,sill,low)
+ }
  deck('dais',0,2*width,high,high-depth,top)
  if(bridge)gate(0,street-2.1,court,15,capital?16:10,'castle')
  const center=(street+back)*.5
@@ -867,6 +878,8 @@ export function survey(chart,port,bare=false){
  if(id==='crown')anchorYards(lots,plot,level,homes)
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
+  // A lens can fit between the table and the mantel where shoulders cannot.
+  lensBlocked:(x,z)=>test(x,z,true,.08),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }
 

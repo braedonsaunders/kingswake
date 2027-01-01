@@ -1,3 +1,4 @@
+import {carrySigns} from './longCarry.js'
 import {haddo} from './haddo.js'
 import {prepareCrag} from './crag.js'
 import {prepareIron} from './cinder.js'
@@ -107,6 +108,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const crossing=carrySigns(root,chart,g,palette)
  const hollow=hollowSigns(root,chart,g,palette),ridge=haddo(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
@@ -287,7 +289,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   ground,floor:h.kind==='borrower'&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   loose:e.loose&&clock-e.loose,secondBow:e.secondBow&&clock-e.secondBow,lineSide:e.crossing===7?-1:1,
+   ground,floor:(h.kind==='borrower'||h.kind==='longcarry')&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
@@ -375,6 +378,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const high=range<3210&&!tracks[galeTrack]&&!(taken[galeTrack]>w)&&!g.p?.gifts?.windcall&&
     (!me||me.swim||me.row||me.deck||range>110)&&wildGround(g.w.province,peak)
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
+   crossing(q,g.w.province,w)
    rings(q,g.w.province)
    watch(q,g.w.province,w)
    hollow(q,g.w.province,w,dt);ridge(q,g.w.province,w,dt)

@@ -9,7 +9,7 @@ import {flag} from './portsStreet.js'
 import {turns,hang} from './cordage.js'
 import {size,called} from './props.js'
 import {band,moulding,lathe,slab,ringed,rail,scale,add,cross,dot,norm} from './timbers.js'
-import {planter} from './portsGreens.js'
+import {planter,verge} from './portsGreens.js'
 const {abs,ceil,floor,sin,cos,PI,max,min}=Math
 const post=0x5f4532,X=[1,0,0]
 
@@ -159,8 +159,17 @@ export function deck(b,p,stage,town){
  if(p.type==='pier')return pier(b,p,stage,town)
  const {w,d,y,end,type}=p,x=w/2,z=d/2,h=end-y,base=p.bottom-y
  const timber=type==='boards',bridge=type==='bridge',stairs=!p.road&&(type==='stairs'||type==='trail')
- const paved=town.port.id==='crown'&&(p.road||type==='quay'||type==='court'||type==='dais')
- if(paved&&stage<2)roadbed(b,p,town,stage)
+ const paved=p.road||type==='quay'||type==='court'||type==='dais'
+ if((paved||timber)&&stage<2)roadbed(b,p,town,stage)
+ if(type==='trail'&&stage===2){
+  const rng=streetRandom(town.seed^Math.round(p.x*97))
+  for(const f of sides){
+   for(let v=-z+.07;v<z;v+=.56+rng()*1.45){
+    verge(b,town,rng,f*(x+.32+rng()*.22),v,.28,true)
+    if(rng()<.6)verge(b,town,rng,f*(x+.78+rng()*1.57),v,.35,false)
+   }
+  }
+ }
  if(stage===0){
   const depth=bridge?-.61:base,rear=bridge?h-.61:base
   for(const f of sides){
@@ -170,11 +179,17 @@ export function deck(b,p,stage,town){
    else b.at(0,0,0,PI).panel('granite',0xb9aca1,0,rear,z,w,h-rear,.62)
   }
   const top=stairs?-.12:timber?-.034:0
-  const sand=town.port.id==='kiln'&&(type==='quay'||p.road)
   // The road meets the last horizontal tread. Registering the buried
   // inclined backing here as well cuts a trench beyond the last riser.
-  const bed=sand?'rock':timber?'oak':type==='trail'&&town.port.id==='crown'?'stone':'pave'
-  if(!paved)b.face(bed,sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
+  const bed=timber?'oak':type==='trail'?'stone':'pave'
+  if(bridge&&town.port.id==='cairn'){
+   // The granite spine of Hammer Point ends on two narrow bridges.
+   // Leave the last few metres in the rougher country bond.
+   const course=(u,v,pattern)=>b.face('street',0xc1b8ab,[-x,h*u/d,z-u],[x,h*u/d,z-u],
+    [x,h*v/d,z-v],[-x,h*v/d,z-v],1,pattern)
+   course(0,d-3,laidBy('dwarf'))
+   course(d-3,d,bond([0,p.x]))
+  }else if(!paved)b.face(bed,timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
   if(bridge){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){
@@ -187,22 +202,7 @@ export function deck(b,p,stage,town){
    }
   }
  }else if(stage===1){
-  if(timber){
-   const n=ceil(d/.439),stride=d/n,rand=streetRandom(p.front*503+town.seed)
-   for(let j=0;j<n;j++){
-    const v=z-j*stride
-    let a=-x
-    while(a<x){
-     const rest=x-a,end=rest<7.8?x:a+rand()*2.1+3.5
-     const hue=[0x937757,0x987d60,0x947259,0x896e53,0x9c7c5a][floor(rand()*5)]
-     const u=rand(),t=rand(),k=(end-a)*.31
-     b.face('boardwood',hue,[a,0,v],[end-.012,0,v],[end-.012,0,v-stride+.011],[a,0,v-stride+.011],.84,
-      [u,t,u+k,t,u+k,t+.242,u,t+.242])
-     a=end
-    }
-   }
-  }
-  if(type==='trail'&&town.port.id==='crown'){
+  if(type==='trail'&&!p.cross){
    // Bed a splayed sill in the road, just proud of the ground at
    // the survey line. Carry it under the ends of both side kerbs.
    const level=town.height(p.x,p.back)-y+.026
@@ -210,6 +210,7 @@ export function deck(b,p,stage,town){
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
+   const worn=type==='trail'&&town.port.id==='west'
    for(let j=0;j<n;j++){
     const v=h*(j+.5)/n,u=z-(j+.5)*step
     // Start each course on a different stone, including the narrow
@@ -218,10 +219,21 @@ export function deck(b,p,stage,town){
     const cut=(h,r)=>{const l=t+min(0,h),u=t+max(0,h);return [a,l,a+r,l,a+r,u,a,u]}
     // On the landward stair, loose stone from the road continues
     // over the first treads. Higher up, the local masons take over.
-    const faced=town.port.id==='crown',country=faced&&type==='trail'&&j>=n-6
-    const course=faced?(country?bond([0,p.x]):laidBy(quarter(town.port,p.x,p.z+u))):cut(s,r)
-    b.box('pave',country?0xffffff:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
-     course,cut(-.28/4.3,r),0,faced?'street':'pave')
+    const country=type==='trail'&&!worn&&j>=n-6
+    const id=quarter(town.port,p.x,p.z+u)
+    const wood=!country&&(id==='elf'||id==='vesk'||id==='krell')
+    const course=country?bond([0,p.x]):wood?cut(s,r):laidBy(id)
+    b.box(wood?'oak':'pave',country?0xffffff:wood?0x9b734f:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
+     course,cut(-.28/4.3,r),0,worn?null:wood?'boardwood':'street')
+    if(worn){
+     // At Still Water the road stops at the sill. The two halves of
+     // each tread fade from the sheltered kerbs to the same worn crown.
+     const mid=.09*sin(u*.77),front=u+step/2-.001,back=u-step/2+.001
+     for(const f of sides){
+      const [a,c]=f<0?[back,front]:[front,back]
+      b.face('street',0xc5ad8b,[f*x,v,a],[f*x,v,c],[mid,v,c],[mid,v,a],.62,course)
+     }
+    }
     const length=w/4.7*(.89+.22*rand())
     b.box('stone',rand()<.23?0xbcae9f:0xcec1ad,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
    }

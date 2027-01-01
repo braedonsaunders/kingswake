@@ -1,0 +1,16 @@
+// One boat and one Nev, even when two companies are at different steps.
+// Until somebody is out on the water he can still be seen on the bank.
+export const markedLink='Kit turns the link over. “I know that stamp. The hook on the water boat had it.” '
+export const float={x:-10,z:79},snag={x:-23,z:117}
+export function hauling(site,players){
+ return players?.some(p=>{
+  const i=p.jobs?.open?.['corkwater.line']?.s
+  if(i!==1&&i!==2&&i!==3)return false
+  const q=p.travel||p.ship
+  if(!q)return false
+  const u=q.x-site.x,v=q.z-site.z
+  return Math.hypot(u,v)<210&&site.n*u+site.c*v>49
+ })
+}
+export const sawRaid=p=>p?.jobs?.open?.['corkwater.line']?.s>0||!!p?.jobs?.done?.['corkwater.line']?.b
+export const ridgeLamp={x:-33530,z:2686},mooring={x:-34592,z:4478},relief={x:-34447,z:4300}

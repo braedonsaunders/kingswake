@@ -8,7 +8,7 @@ from great import fade,mix
 from oldwood import Trim
 
 def sculpt(name):
- h=Hide(.007,[(-.67,.67),(-.05,1.36),(-3.69,2.22)])
+ h=Hide(.0058,[(-.67,.67),(-.05,1.36),(-3.69,2.22)])
  # Taper from a high haunch to a low long neck. The tail is almost half
  # the length of the animal and has a heavy brush but a narrow root.
  h.sections([(-3.56,.29,.016,.019),(-3.38,.287,.119,.13),(-2.86,.35,.201,.19),
@@ -18,17 +18,25 @@ def sculpt(name):
   (1.23,.728,.225,.241),(1.468,.785,.219,.196),(1.604,.77,.189,.156),
   (1.74,.742,.145,.109),(1.921,.716,.099,.079),(2.016,.71,.048,.036)],.028)
  # Slit the mouth behind the nose, leaving the lip above the teeth.
- h.oval(0,.59,1.673,.139,.088,.175,.026,.23)
- h.oval(0,.591,1.788,.108,.048,.182,.021,.023)
- h.oval(0,.634,1.915,.192,.018,.184,-.012,.02)
- h.oval(0,.732,1.987,.094,.054,.061,.008)
+ # The masseter covers the ramus up to the ear. The split narrows
+ # towards it, leaving a fleshy hinge even with the jaws parted.
+ h.oval(0,.613,1.648,.158,.105,.197,.044,.18)
+ h.oval(0,.59,1.788,.108,.055,.191,.023,.029)
+ h.oval(0,.638,1.918,.19,.019,.185,-.012,.02)
+ h.oval(0,.723,1.989,.076,.049,.057,.015)
+ h.oval(0,.694,2.044,.006,.031,.012,-.004)
  for b in (-1,1):
-  h.oval(.054*b,.73,2.037,.026,.013,.019,-.004)
+  h.oval(.044*b,.736,1.993,.052,.042,.049,.015,-.08)
+  h.oval(.05*b,.732,2.039,.025,.016,.033,-.004,.12)
+  h.stem([(.051*b,.732,2.037,.011),(.096*b,.746,2.014,.006)],-.004)
+  h.oval(.115*b,.672,1.618,.084,.124,.153,.043,-.28)
   h.oval(.16*b,.728,1.509,.083,.127,.113,.037)
   h.oval(.15*b,.809,1.665,.049,.027,.05,-.016)
-  h.oval(.14*b,.845,1.604,.065,.032,.128,.028,.27)
-  h.oval(.19*b,.915,1.379,.068,.066,.13,.014,.43)
-  h.oval(.203*b,.952,1.415,.048,.057,.094,-.008,.46)
+  h.oval(.12*b,.842,1.588,.052,.029,.101,.037,.23)
+  h.oval(.181*b,.912,1.361,.082,.075,.098,.025,.4)
+  h.oval(.199*b,.948,1.438,.052,.041,.063,-.006,.49)
+  h.stem([(b*(.184+.066*cos(a)),.932+.046*sin(a),1.405-.033*sin(a),.017)
+          for a in np.linspace(-.61,3.68,16)],.009)
   for front in (False,True):
    z=.786 if front else -.94
    h.oval(.24*b,.592,z,.171,.317,.227,.088,.35 if front else -.39)
@@ -57,8 +65,11 @@ def sculpt(name):
   c=mix(c,[227,219,193],bib)
   c=mix(c,[28,26,27],fade(z,1.785,1.94))
   c=mix(c,[12,10,13],fade(abs(y-.625),.055,.026)*fade(z,1.584,1.72))
-  c=mix(c,[9,9,13],fade(z+.34*(y-.73),1.945,1.972))
-  return c*(1+.064*v+.15*tufts+.315*hair)[:,None]
+  nose=fade(z+.31*(y-.73),1.94,1.974)
+  hole=fade(np.hypot(X-.049,(y-.732)*1.42),.028,.019)
+  pore=grain(p,245,1)
+  c=mix(c,mix(c*0+[28,23,26],[3,2,4],hole),nose)
+  return c*(1+.064*v+.15*tufts+.27*hair)[:,None],198-104*nose+16*nose*pore,nose*(.68*pore-.6*hole)+.21*hair
  def bind(p):
   x,y,z=p.T;J={};up={};w=[]
   def bone(k,parent,pos,v=0):
@@ -66,7 +77,7 @@ def sculpt(name):
   limb=fade(y,.765,.31)*fade(abs(x),.087,.238)*fade(abs(z),.315,.601)*fade(abs(z),1.435,1.16)
   # All five digits follow the wrist, including the inside toe and the
   # long leading digit. Otherwise a splayed paw leaves a spike behind.
-  limb=np.maximum(limb,fade(y,.357,.188)*fade(abs(z),.49,.599)*fade(abs(z),1.45,1.28))
+  limb=np.maximum(limb,fade(y,.315,.189)*fade(abs(x),.09,.178)*fade(abs(z),.49,.599)*fade(abs(z),1.45,1.28))
   tail=fade(z,-1.19,-1.577);chest=fade(z,-.65,.54);neck=fade(z,.834,1.214)*fade(y,.29,.691);head=neck*fade(z,1.13,1.393)
   bone('hips',None,(0,.733,-.94),(1-limb)*(1-tail)*(1-chest))
   bone('chest','hips',(0,.64,.48),(1-limb)*chest*(1-neck))
@@ -85,13 +96,14 @@ def sculpt(name):
     bone(key('l'),key('u'),(b*.32,.33,.669 if front else -.812),a*u*(1-l))
     bone(key('f'),key('l'),(b*.348,.148,.85 if front else -1.106),a*l)
   return J,up,np.array(w).T,list(J)
- return *finish(h,lambda p:(.007*grain(p*[1,1,.34],22,6)+.003*grain(p,54,33))*fade(p[:,2],2,1.344)),dict(tall=1,tris=18600,px=1536,bind=bind,dress=trim,rough=166),paint
+ return *finish(h,lambda p:(.007*grain(p*[1,1,.34],22,6)+.003*grain(p,54,33))*fade(p[:,2],2,1.344)),dict(tall=1,tris=21700,px=1536,swell=lambda v:1+.51*fade(v[:,2],1.18,1.98),bind=bind,dress=trim,rough=48),paint
 
 def trim(sheets,level,P,N,weights,names):
  t=Trim(sheets,level)
  w=sheets[0].shape[1];m=w//8
  for i,c in enumerate([[8,8,12],[27,46,33],[87,143,77],[222,255,201],[16,13,17],[35,29,31],[73,54,42],[184,175,148],[25,21,23],[55,50,48],[84,80,76],[185,187,178]]):
   u=w//2+i%4*m;v=w+i//4*m//2
+  sheets[2][v:v+m//2,u:u+m,1]=96 if i in [0,1,2,3,7] else 187
   sheets[0][v:v+m//2,u:u+m]=np.clip(t.rng.normal(1,.09,(m//2,m,1))*c,0,255)
  # Reserve the last row for an uninterrupted pair of skin panels.
  sheet=Image.new('RGB',(4*m,m//2),(39,31,36));draw=ImageDraw.Draw(sheet)
@@ -108,8 +120,11 @@ def trim(sheets,level,P,N,weights,names):
  for b in (-1,1):
   # Lips close around the gum line. A dark palate behind the canines.
   if level<2:
-   t.pipe('head',0,[(b*x,.654-.004*i,1.722+.046*i) for i,x in enumerate([.126,.113,.1,.093,.087,.074])],[.016,.014,.01,.01,.009,.006],6)
-   if b==1:t.lump('head',4,[0,.628,1.795],[.079,.031,.105],10,.025)
+   # Dip at the canine, then turn up into the pad under the nose.
+   lip=[(.111,.691,1.706),(.112,.673,1.753),(.101,.663,1.801),(.092,.659,1.849),
+        (.086,.652,1.883),(.079,.656,1.917),(.064,.666,1.954),(.036,.681,1.966)]
+   t.pipe('head',4,[(x*b,y,z) for x,y,z in lip],[.015,.017,.014,.014,.013,.011,.013,.013],8)
+   if b==1:t.pipe('head',4,[(0,.624,z) for z in [1.71,1.77,1.81,1.832,1.848]],[.087,.068,.045,.029,.001],10)
   # Ellipsoids sit in the cut sockets, with a narrow crescent of tapetum.
   for c,x,y,z,r in [(0,.146,.807,1.657,.036),(1,.157,.807,1.671,.022),(2,.161,.807,1.674,.018),(0,.164,.807,1.679,.013),(3,.169,.813,1.689,.0035)]:
    n=12-3*level
@@ -126,8 +141,8 @@ def trim(sheets,level,P,N,weights,names):
     a=t.rng.uniform(-.082,.119);u=np.linspace(0,1,8-level*4)
     t.pipe('head',10 if i%3 else 11,[(b*(.079+(.212+.069*cos(i))*v),.68+a*v+.032*sin(pi*v),1.897-i*.009+(.021+.117*sin(i))*v*v) for v in u],.0017*(1-u)+.00015,3)
    for i in range(7):
-    x=b*(.105-i*.006);z=1.762+.033*i+.005*sin(i*3.51+b)
-    l=.071 if i==5 else [.022,.028,.034,.02,.027,0,.019][i]
+    x=b*(.098-i*.006);z=1.762+.033*i+.005*sin(i*3.51+b)
+    l=.058 if i==5 else [.022,.028,.025,.02,.027,0,.019][i]
     t.pipe('head',7,[(x,.679,z),(x+b*.002,.65,z+.003),(x,.64-l*.53,z-.002),(x,.651-l,z-.012)],[.011,.009 if i==5 else .007,.005,.0007],6-level)
     if i<5:t.pipe('head',7,[(x*.864,.593,z+.015),(x*.89,.64,z+.018)],[.009,.0005],5)
    for f,z in [('f',.966),('b',-.995)]:
@@ -172,4 +187,12 @@ def trim(sheets,level,P,N,weights,names):
    t.t.append([.563+.125*(tone%4)+.032*s,.825+.05*(tone//4)+.012*u])
    t.n.append(normal);t.b.append(weights[j])
   t.f.extend([[a,a+1,a+2],[a,a+2,a+3],[a+2,a+1,a+3]])
+ # Short silver ear fringe follows the rolled rim, clear of the opening.
+ if level<2:
+  for b in [-1,1]:
+   for a in np.linspace(-.53,3.59,85 if not level else 25):
+    x=b*(.184+.066*cos(a));y=.932+.046*sin(a);z=1.405-.033*sin(a)
+    k=t.rng.uniform(.012,.028)
+    t.pipe('head',int(t.rng.choice([8,9,10,11])),[(x,y,z+.009),
+     (x+b*k*cos(a),y+k*sin(a),z-.009),(x+b*1.18*k*cos(a+.44),y+k*sin(a+.44),z-.028)],[.003,.0016,.0001],3)
  return t.result()

@@ -161,7 +161,7 @@ export function provoke(w,e,s){
   book.push(tag)
  }
 }
-function invited(w,e,s){
+export function invited(w,e,s){
  const key=company(w,e)
  if(quarrels.get(key)?.has(s.id))return true
  if((e.haven||key.quarrel)&&w.active.get(s.id)?.tales?.includes(grievance(e,key))){

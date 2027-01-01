@@ -67,6 +67,7 @@ import {makeGreatHalls} from './greatHalls.js'
 import {makeNovember} from './november.js'
 import {makeGalleys} from './galleys.js'
 import {buildGalley,fleetSamples} from './galley.js'
+import {makeWarren} from './bayWatch.js'
 import {makeSkies} from './skies.js'
 import {dens} from '../shared/greatBeasts.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
@@ -279,31 +280,23 @@ export async function province(renderer,chart,g,api,ready){
  warmLayout(scene,glowball(0xffffff))
  // The camps, punts and wrecks use the shipyard palette. Unlike oars
  // and staged port buildings they arrive as ordinary meshes.
+ const afloat=g.p?.ship?.active&&!g.p.travel
  const furniture=new Mason()
  for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
+ if(afloat)furniture.box('slate',0xffffff,0,0,0,1,1,1)
  const palette=yard()
+ // The small ducks use the plain vertex colours without receiving
+ // the sun map. This is a separate layout from the ship's timbers.
+ if(afloat){
+  const feathers=new T.Mesh(furniture.batches.oak.geometry(),palette.plain)
+  feathers.userData.approach=true
+  warmLayout(scene,feathers)
+ }
  if(renderer.late)renderer.late.atSea=!!g.p?.ship?.active
  for(const mesh of [...furniture.finish(palette).children]){
-  if(g.p?.ship?.active&&(mesh.material===palette.hull||mesh.material===palette.flag))mesh.userData.approach=true
+  if(g.p?.ship?.active&&(mesh.material===palette.hull||mesh.material===palette.flag||mesh.material===palette.slate))mesh.userData.approach=true
   warmLayout(scene,mesh)
  }
- // Doors and inn windows arrive together on the last stretch into
- // town, even from inland. Keep their layouts between towns. Moored
- // hulls and flags need the moving instance layout only at sea.
- const wood=boatMaterials(sites.palette),afloat=g.p?.ship?.active&&!g.p.travel
- for(const key of afloat?['hull','flag','oak']:['oak']){
-  const mesh=new T.InstancedMesh(furniture.batches[key].geometry(),wood[key],1)
-  if(key==='oak')mesh.setColorAt(0,new T.Color())
-  else mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  mesh.castShadow=mesh.receiveShadow=true
-  if(afloat)mesh.userData.approach=true
-  warmLayout(scene,mesh)
- }
- const pane=new Mason()
- pane.box('clearPane',0xffffff,0,0,0,1,1,1)
- const glass=pane.finish(wood).children[0]
- if(afloat)glass.userData.approach=true
- warmLayout(scene,glass)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
   await nextTask()
@@ -317,7 +310,8 @@ export async function province(renderer,chart,g,api,ready){
  const meetings=g.meetings=makeWaterMeetings(scene,chart,g,sites.palette,api.send)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
- const buoys=g.races=makeRaces(scene,chart,g,sites.palette),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
+ const buoys=g.races=makeRaces(scene,chart,g,sites.palette),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g,sites.palette),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
+ const bayWatch=g.warren=makeWarren(scene,chart,g,sites.palette)
  const november=g.november=makeNovember(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
@@ -325,6 +319,25 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
+ // Doors and inn windows arrive together on the last stretch into
+ // town, even from inland. Keep their layouts between towns. Moored
+ // hulls and flags need the moving instance layout only at sea.
+ const wood=boatMaterials(towns.palette)
+ for(const key of afloat?['hull','flag','oak']:['oak']){
+  const mesh=new T.InstancedMesh(furniture.batches[key].geometry(),wood[key],1)
+  if(key==='oak')mesh.setColorAt(0,new T.Color())
+  else mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.castShadow=mesh.receiveShadow=true
+  if(afloat)mesh.userData.approach=true
+  warmLayout(scene,mesh)
+ }
+ const pane=new Mason()
+ pane.box('clearPane',0xffffff,0,0,0,1,1,1)
+ if(afloat)pane.box('glass',0xffffff,0,0,0,1,1,1)
+ for(const glass of [...pane.finish(wood).children]){
+  if(afloat)glass.userData.approach=true
+  warmLayout(scene,glass)
+ }
  if(import.meta.env?.VITE_DIAG)g.streaming=p=>({
   ...p&&{landing:towns.landingState(p.id),woodlot:forests.woodlot(p.landX,p.landZ),grid:coast.resolution(p.landX,p.landZ)},
   ground:Math.max(0,chart.height(camera.position.x,camera.position.z)),coast:coast.stats(),forest:forests.stats(),town:towns.pending()})
@@ -392,9 +405,10 @@ export async function province(renderer,chart,g,api,ready){
   const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
   const now=g.w.time,fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
   flotsam(fleet,helm,now,g.clock)
+  if(!mine)for(const ship of bayWatch.ships)crewAtPier.push({ship,berthed:true})
   if(fleet&&helm.ashore){
    fromShore(scene,g,helm,dt,camera)
-   for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+   for(const ship of [...fleet.enemies,...g.w.province.breakers||[]])if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
    if(fleet.foundering?.length)sinkingHulls(fleet,helm,now,crewAtPier.map(p=>p.ship).filter(s=>s?.active),ship=>crewAtPier.push({ship,berthed:true}))
   }
   if(!mine)for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
@@ -594,7 +608,7 @@ export async function province(renderer,chart,g,api,ready){
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const wisp=g.p?.wisp
-  const mage=mining&&wisp?.until>g.w.time
+  const mage=mining&&wisp?.until>g.w.time&&!(wisp.tucked>g.w.time)
   const other=g.handLight|| (mage?{at:wisp.at||camera.position,colour:0xffedb1,power:42,reach:17}:key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine())
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
   else if(mining&&held&&!diving){
@@ -678,6 +692,7 @@ export async function province(renderer,chart,g,api,ready){
   let inside=indoors(camera.position)
   // A house across the green does not make it dark out here.
   const within=(q,m)=>{const c=Math.cos(q.a),n=Math.sin(q.a),x=camera.position.x-q.x,z=camera.position.z-q.z,y=camera.position.y;return Math.abs(c*x-n*z)<q.w+m&&Math.abs(n*x+c*z)<q.d+m&&y>q.y0-m&&y<q.y1+(q.gable||0)+m},covered=()=>inside.some(q=>!q.near||within(q,2.4))
+  g.safe('Warren Bay',()=>bayWatch.update(dt,camera.position))
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&covered()))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms

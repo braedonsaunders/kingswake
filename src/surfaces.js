@@ -118,6 +118,11 @@ export const known=name=>!!book[name]
 export const scale=name=>book[name].size
 export const mean=name=>book[name].mean
 
+// The hessian scan has 82 by 86 threads. At ten metres of scan per UV
+// unit a 2.5 m canvas panel has a thread every 0.8 mm. Keep the underlying
+// UVs for hems, pegs and wind, and leave coarse sacks at the scan scale.
+export const canvasUnit=10
+
 // A colour and normal pair tiled so that one uv unit covers `unit` metres.
 export function pair(name,unit=1){
  const {size,mean,rough}=book[name],s=set(name)

@@ -1,3 +1,4 @@
+import {northWindows} from './stillReflection.js'
 import {packedSnow} from './landSnow.js'
 import * as T from 'three/webgpu'
 import {iceHeight,plateSize,ragged} from '../../shared/ice.js'
@@ -376,6 +377,7 @@ export function sheetMaterial(u,own){
   const back=vec2(tilt.x.mul(.84).sub(tilt.y.mul(.5426)),tilt.x.mul(.5426).add(tilt.y.mul(.84))).toVar()
   iceN.assign(normalize(vec3(back.x.negate(),1,back.y.negate())))
   iceRough.assign(rough)
+  northWindows(skin,vec3(rel.x,0,rel.y),iceN,float(0),float(0),rough)
   return skin
  })
 

@@ -32,7 +32,7 @@ const landmarks=[nightglass,mine,brigade,gullrock,duchesnay,wasi,sisters,lavase,
 for(const s of landmarks)s.keepSurvey=true
 // Existing site indices choose the storyteller at the inn and seed parts
 // of the landscape. New shores go after the last of the old lake.
-const added=s=>s.settle.id==='corkwater'
+const added=s=>s.settle.id==='corkwater'||s.settle.id==='watch-store'
 export const sites=[...balloons,fleche,...waySites,...settleSites.filter(s=>!added(s)),...landmarks,...settleSites.filter(added)].map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
@@ -98,7 +98,13 @@ for(const s of [...sites,...echoed,...dug]){
  // neither is settled ground, which would fill the shore in before a boathouse.
  const span=o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0)),built=max(s.r,...s.shape.map(span)),r=max(built,...(s.dirt||[]).map(o=>max(hypot(o[0],o[1]),hypot(o[2],o[3]))+o[4]+4))
  const clearSpan=o=>o.x1!==undefined?max(hypot(o.x0,o.z0),hypot(o.x1,o.z1))+o.r:hypot(o.x||0,o.z||0)+(o.r??hypot(o.w||0,o.d||0)/2)
+ // A landing can extend beyond the village. Include its last board in
+ // floor tests without extending settlement, clearing or terrain shaping.
+ s.floorReach=max(s.r,...s.floors.filter(f=>f._prop?.to).map(span))
  const edge=max(r,...s.clear.map(clearSpan))
+ // A single 256 m square can hold the whole village. Most wildlife
+ // samples in it miss every yard, building pad and room by a long way.
+ if(s.settle)s.clearEdge=max(0,...s.clear.map(clearSpan))
  s.reach=edge;s.settled=s.way?max(s.r,...s.shape.filter(o=>o.mode!=='cut').map(span)):built
  for(let i=floor((s.x-edge)/cell);i<=floor((s.x+edge)/cell);i++)for(let j=floor((s.z-edge)/cell);j<=floor((s.z+edge)/cell);j++){
   if(!grid.has(key(i,j)))grid.set(key(i,j),[])
@@ -167,7 +173,7 @@ export function mould(x,z,h){
  if(!list)return h
  let rooms=false
  for(const s of list){
-  if(s.gone||!s.shape.length)continue
+  if(s.gone||!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape){
    if(o.room){rooms=true;continue}
@@ -177,7 +183,7 @@ export function mould(x,z,h){
  // Room cuts run after every neighbour's terrace blend so an uphill plot
  // beside a building can never push ground back up through its floor.
  if(rooms)for(const s of list){
-  if(s.gone||!s.shape.length)continue
+  if(s.gone||!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape)if(o.room)h=shapeOn(s,o,u,v,h)
  }
@@ -247,7 +253,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
  let best=movingSiteFloor(x,z,y,step,time,state)
  for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler||fogAbsent(s,time,state))continue
-  if(hypot(s.x-x,s.z-z)>s.r)continue
+  if(hypot(s.x-x,s.z-z)>s.floorReach)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
    const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x,p.z,time):0
@@ -262,7 +268,7 @@ export function siteOver(x,z,lo,hi,time,state){
  if(movingSiteOver(x,z,lo,hi,time,state))return true
  for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler)continue
-  if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
+  if(!s.floors.length||hypot(s.x-x,s.z-z)>s.floorReach)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
  }
@@ -338,7 +344,7 @@ function inClear(o,p,k){
 }
 export function siteCleared(x,z,pad=0,low=false){
  for(const s of sitesNear(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.settle&&max(abs(x-s.x),abs(z-s.z))>s.clearEdge+max(0,pad)*1.42)continue
   const p=toLocal(s,x,z)
   for(const o of s.clear){
    if(low&&(o.lawn||o.sight))continue

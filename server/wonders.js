@@ -1,3 +1,5 @@
+import {flagFinds,hasFlag} from '../shared/colours.js'
+import {giveFlag} from './colours.js'
 import {settleSites as wonders} from '../shared/settle/index.js'
 import {signAction} from './company.js'
 import {pairAction} from './pair.js'
@@ -701,6 +703,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
  if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(s.id==='half-bridge'&&d.id==='fund-half'){const b=state['half-bridge.planks']??={by:[]};if(!b.by.includes(p.id))b.by.push(p.id)}
+ if(d.do==='shout')delete p.hushed
  if(d.do==='shout'&&typeof d.words==='string'){
   const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
   if(last)line=words(s,last)
@@ -734,6 +737,8 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   p.walkAt=w.time;p.walkCredit=1
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
  }
+ const locker=flagFinds[key]
+ if(locker&&inOrder&&hasFlag(p,'elf')&&giveFlag(world,p,locker[0]))line=locker[2]
  const feet=(d.feet??12)+(d.shared?all:n)-1
  const local=d.do==='play'&&d.note!=null||d.id==='clang-firebox'||d.id==='pull-mudhen'
  say({sound:local?'':d.sound||sounds[d.do]||'wood',answer:d.answer,chord:!!(d.order&&d.finish&&inOrder),n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})

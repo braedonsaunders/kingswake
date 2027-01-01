@@ -111,7 +111,7 @@ function herbShape(k){const b=new Mason();makes[k](b);return Object.entries(b.ba
 
 export function makeHerbs(scene,chart,g,quality){
  const most=48,stock={},paint=paints(),low=quality==='low',far=low?46:reach
- let near=[],at=null,then=-9,season=null,month=0
+ let near=[],at=null,survey=null,then=-9,season=null,month=0
  const m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),p=new T.Vector3(),s=new T.Vector3()
  const set=k=>stock[k]??=herbShape(k).map(([name,geometry])=>{
   const o=new T.InstancedMesh(geometry,paint[name],most);o.instanceMatrix=new T.StorageInstancedBufferAttribute(o.instanceMatrix.array,16);o.name='Herbs · '+k;o.count=0;o.frustumCulled=false;o.castShadow=!low;o.receiveShadow=true;scene.add(o);return o
@@ -121,7 +121,11 @@ export function makeHerbs(scene,chart,g,quality){
   const {x,y,z}=camera.position,aloft=y-chart.height(x,z)>60
   const moved=!at||hypot(at.x-x,at.z-z)>2.5
   if(!moved&&g.clock-then<.6)return
-  if(!at||hypot(at.x-x,at.z-z)>9||season!==g.w.province.picked||month!==calendar(g.w).month){near=aloft?[]:herbsNear(chart,x,z,far+9).filter(h=>standing(g.w,h));season=g.w.province.picked;month=calendar(g.w).month}
+  // Small steps accumulate from the last search, even as the plants fade each frame.
+  if(!survey||survey.aloft!==aloft||hypot(survey.x-x,survey.z-z)>9||season!==g.w.province.picked||month!==calendar(g.w).month){
+   near=aloft?[]:herbsNear(chart,x,z,far+9).filter(h=>standing(g.w,h))
+   survey={x,z,aloft};season=g.w.province.picked;month=calendar(g.w).month
+  }
   at={x,z};then=g.clock
   const n={}
   for(const h of near){

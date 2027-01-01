@@ -1,3 +1,4 @@
+import {worked} from './westWaters.js'
 import {medicines,isMedicine,herbs} from '../shared/medicine.js'
 import {herbById,standing,arm,again,yieldOf} from '../shared/herbs.js'
 import {ammo} from '../shared/weapons.js'
@@ -27,6 +28,7 @@ export function pickHerb(world,p,a){
  const w=world.w,v=w.province,q=p.travel,h=herbById(world.atlas.source||world.atlas,a.id)
  if(!h||!q||q.swim||q.deck||p.hp<=0||p.down||Math.hypot(h.x-q.x,h.z-q.z)>arm+.6||Math.abs(q.y-h.y)>2.2||!standing(w,h))return
  const n=yieldOf(h);if(!gather(world,p,{[h.k]:n}))return
+ if(h.k==='willow')worked(world,p,'willow')
  const book=v.picked??={};book[h.id]=Math.round(w.time+again)
  for(const id in book)if(book[id]<=w.time)delete book[id]
  world.emit({type:'pick',id:p.id,k:h.k,at:{x:h.x,y:h.y,z:h.z}})

@@ -48,7 +48,11 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
  const material=(name,place)=>{
   const m=new T.MeshStandardMaterial({name,color:0xffffff,roughness:.35,transparent:true,depthWrite:false,alphaTest:.004})
   const from=attribute('splashOrigin','vec4'),go=attribute('splashMotion','vec4'),splash=varyingProperty('vec3')
-  m.kw={key:name,place:({position:p})=>moving(clock,t=>place(t,p,from,go,splash)),cut:()=>opacity(splash),colour:({colour})=>spin.y.lessThan(0).select(vec3(.006,.015,.009),colour)}
+  m.kw={key:name,place:({position:p})=>moving(clock,t=>place(t,p,from,go,splash)),cut:()=>opacity(splash),
+   colour:({colour})=>spin.y.lessThan(0).select(vec3(.006,.015,.009),colour),
+   // Keep the glint above a submerged beast. Only the borrowed shadow
+   // resting on the surface swallows the reflection of the sun.
+   output:({colour})=>spin.y.lessThan(-1.5).select(colour.min(vec3(.004,.008,.012)),colour)}
   return m
  }
  // Rings and drops are two shapes cut from one surface.
@@ -81,7 +85,7 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   // size is about how far the rings run, in metres. wet: how many drops.
   at(x,z,size=1,{wet=1,y,spin=0,shade=false,bubbles=false}={}){
    drift[R.i]=y==null?1:0
-   turns.setXY(R.i,spin,shade?-1:bubbles?2:Math.min(1,max(.057,wet*wet)));turns.needsUpdate=true
+   turns.setXY(R.i,spin,shade==='borrowed'?-2:shade?-1:bubbles?2:Math.min(1,max(.057,wet*wet)));turns.needsUpdate=true
    y??=wave(x,z)
    const t=clock.value,life=shade||bubbles?.64:1.3+.5*size
    put(R,[x,y+.045,z,size*1.25],[t,life,0,0]);R.until=max(R.until,t+life)

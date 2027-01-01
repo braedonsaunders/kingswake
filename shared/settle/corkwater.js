@@ -1,3 +1,4 @@
+import {float,snag,ridgeLamp} from '../corkLine.js'
 // The terrace above the Cut. The two landings start where the bank drops
 // through a metre. Leave the west side of the long one clear to look up-lake.
 export default [{
@@ -66,7 +67,7 @@ export default [{
     evening:['We used to hang our lamps as high as we could reach.'],rain:['Every drop makes a little crown. See?'],
     about:['The three houses own that net between us. If we fall out, we still have to sit down and mend it together.']
    }},
-  {id:'nev',name:'Nev Firth',sex:'m',age:17,craft:'bow oar',home:'firth',
+  {id:'nev',name:'Nev Firth',sex:'m',age:17,as:'lad',size:.98,hat:{name:'felt',tint:0x713226},craft:'bow oar',home:'firth',
    day:[[5,'short','hauls a line'],[9,'birch','mends the seam'],[14,'line','watches the shallows'],[19,'seat','eats supper'],[21,'home','rests']],
    lines:{
     hello:['If you find a bit of rope with a loop made big enough for a thumb, that’s mine.','I had it twice round my wrist. I had to take it off.'],
@@ -132,5 +133,45 @@ export default [{
     about:['We tied the boats up in pairs. One came back upside down with the other one still tied to it.']
    }}
  ],
- jobs:[]
+ jobs:[{
+  id:'corkwater.line',main:1,giver:'sella',title:'The Cork Line',kind:'mystery',
+  offer:'“Put your lips to the cut in that cork. You can breathe through it. We had the children up under the planks all day.”',
+  ask:'Who cut them?',
+  steps:[
+   {do:'ask',who:'corkwater.sella',text:'“My Nev cut the corks. A chain off that ship caught the net and took our skiff out with it. He had hold of her painter. He let go.” Sella leans past you. “That’s his cap out there. He said he’d leave it till morning. Will you go out to him? Start at the white float.”',
+    log:'Nev went back for the skiff alone. Row beyond the long pier to the white float.'},
+   {do:'find',at:'corkwater',afloat:true,...float,r:6,label:'Lift the white float',
+    text:'A row of corks stands on end. You lift one and the next one goes under. A boy calls across the water. “Don’t wind it round your hand! Come up on my side.”',
+    log:'Follow the sinking corks to Nev at the far end of the net.'},
+   {do:'choose',at:'corkwater',afloat:true,...snag,r:6,label:'Take the strain with Nev',
+    text:'“I can hold her if you cut.” The iron has bitten through the gunwale. One link bears a little ring with a dot in it. The same mark as the chalk on your door. “Quick. I’m losing her.”',
+    options:[
+     {say:'Cut the lashing. Let the iron go.',log:'We kept the net whole. The marked link lies under the reef.',end:'The whole net',reward:{fish:4}},
+     {say:'Cut through the mesh. Keep the link.',log:'The link in Nev’s net bears the mark from my door. I can show Kit.',end:'The marked link'}
+    ]},
+   {do:'ask',who:'corkwater.ida',
+    text:'“Nine for supper. I’ve got the water.” Ida Bell puts her rod in your hands. “Cast off the long pier. When it pulls, strike. Give him line when he runs. Then wind him in.”',
+    log:'Ida needs a fish. Cast off the long pier. Follow the dark open water in winter.'},
+   {do:'ask',who:'corkwater.jory',
+    text:'“Feel that. Old cord cuts a float in two.” Jory bends a strip of bark round a cork. “Look for willow by the water. Take a strip from a young branch. Leave the rest of the way round, so it lives.”',
+    log:'Gather willow bark for Jory’s float ties. Land a fish for Ida. Either first.'},
+   {do:'ask',who:'corkwater.sella',text:'“Take the skiff. I’ve got a pair of oars here to fit her. He let go to take his sister’s hand. I’d like him to hear me say he chose right.”',
+    log:'Sella gave me the skiff. Take the Row-Skiff to Haddo. Keep to dark open water when the lake freezes.'}
+  ],
+  after:'Nev puts the oars in. “East to Still Water. Kit’s the one in the chair by the water.” Sella catches your sleeve. “When you get as far as Haddo, keep off the cliffs. Something up in those trees has learned to sit very still.”',
+  next:'haddo.light'
+ },{
+  id:'haddo.light',main:1,giver:'bee',title:'The Answering Lamp',kind:'mystery',
+  offer:'“If a boat is late I put a lamp in my window. Somebody on Haddo used to light one back. Three nights now I’ve had no answer.”',
+  ask:'I’ll take a light up.',
+  steps:[
+   {do:'ask',who:'corkwater.bee',
+    text:'“Last night I let my lamp go out.” Bee Bell has a wick laid across her palm. “I thought, well, if he won’t. Then I sat up thinking of the boat between us.” She closes your fingers round it. “South ridge of Haddo. At dusk. If the long shadow moves first, step aside. Put Light on it.”',
+    log:'Follow dark water past Still Water to Haddo. Land west of the south ridge. Light the lamp at dusk. Cast Light on the long shadow to hold the Borrower.'},
+   {do:'find',...ridgeLamp,r:3.8,label:'Light the ridge lamp at dusk',
+    text:'There is oil in the lamp. The wick is gone. You put in Bee’s and strike a spark. Across the black water a window goes dark. Then bright. Then dark. Then bright.',
+    log:'Bee saw the light. I can return at dusk for the Borrower and his Borrowed Step.'}
+  ],
+  reward:{food:4},after:'The light in the window stays on. West of the island lies Still Water. Kit Gannet keeps the log of every boat that comes in.',next:'still.witness'
+ }]
 }]

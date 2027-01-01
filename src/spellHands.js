@@ -9,8 +9,11 @@ const {sin,cos,min,max,abs,exp}=Math
 const patterns=new Map()
 const bases=[112,113,107,98],lengths=[76,87,79,50],hinges=[0,.43,.73],angles=[.81,1.19,.72]
 const poses={
+ borrow:[.05,.08,.33,.72],sound:[.1,.76,.9,1],relief:[.05,.14,.11,.08],
+ ember:[.41,.5,.59,.63],hold:[.87,.88,.79,.71],hush:[.07,.84,.93,.94],
+ pin:[.02,.93,.97,.99],breakwater:[.18,.16,.09,.05],run:[.03,.04,.88,.94],
  fire:[.53,.6,.74,.82],bolt:[.03,.18,.94,1],frost:[.04,.05,.1,.14],
- mend:[.18,.22,.31,.42],light:[.1,.46,.65,.72],wake:[.17,.3,.39,.52],hold:[.97,1,1,.98]
+ mend:[.18,.22,.31,.42],light:[.1,.46,.65,.72],wake:[.17,.3,.39,.52],grip:[.97,1,1,.98]
 }
 const skin=new MeshStandardMaterial({name:'Bare hands',vertexColors:true,roughness:.63})
 skin.kw=livingHand()
@@ -40,7 +43,7 @@ export function palm(shape){
   if(b>a&&l.u>90&&(l.finger!==r.finger||l.thumb!==r.thumb||l.u>142&&l.y>24))seam.push([a*3,b*3,.009*Math.hypot(l.x-r.x,l.y-r.y,l.z-r.z)+.022])
  }
  function bend(c,s,t,who,hold){
-  const gesture=poses[hold?'hold':c.key||'wake'],out=c.push,k=c.k
+  const gesture=poses[hold?'grip':c.key]||poses.wake,out=c.push,k=c.k
   const heat=c.key==='mend'?k:0
   const look=lookOf(who),face=faces.find(f=>f.id===look.face)
   colour.setHex(0xca8969)

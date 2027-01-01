@@ -1572,6 +1572,17 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ const meet=site.settle?.gathering,changes=w?.province?.jobs?.changes
+ if(meet&&changes?.[meet.start]){
+  const result=changes[meet.end],hour=hourOf(time)
+  // The first verdict must not pull witnesses out of a companion's dialogue.
+  const inSession=!result||time<result.until
+  const seat=inSession?meet.spots[person.id]:hour>=18&&hour<20&&(meet[result.end]?.[person.id]||meet.supper?.[person.id])
+  if(seat){
+   const [x,z,a]=seat
+   return {x,z,a,y:site._ground?.(x,z)??0,indoors:false,moving:false,hidden:false,pose:'gaze',act:result?'at supper':'at the hearing'}
+  }
+ }
  if(person.returns&&w&&!w.province?.jobs?.changes?.[person.returns])return {hidden:true,x:0,z:0,y:0}
 
  site.seat?.()
@@ -1786,6 +1797,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
  // Shores and greens that people have kept open.
  for(const o of place.open||[])clear.push({...o,...cover})
+ if(place.pad)shape.push({...place.pad})
  // Buildings: pads, rooms/solids, porches, lookout decks.
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}
@@ -2047,6 +2059,11 @@ export function seatSite(s,baseHeight){
   if(s.settle.y==null)s.y=baseHeight(s.x,s.z)
   else s.y=s.settle.y
   s._ground=(x,z)=>{const [wx,wz]=world(x,z);return baseHeight(wx,wz)-s.y}
+  const pad=s.settle.pad
+  if(pad){
+   const ground=s._ground
+   s._ground=(x,z)=>abs(x-pad.x)<pad.w/2&&abs(z-pad.z)<pad.d/2?0:ground(x,z)
+  }
   for(const b of s.settle.buildings||[]){
    if(b.y!=null){b._y=b.y;continue}
    const sp=buildingSpec(b),[wx,wz]=world(b.x,b.z)
@@ -2069,6 +2086,8 @@ export function seatSite(s,baseHeight){
   if(!sp.shore&&!pads.some(o=>o._b!==b&&abs((o._b._y||0)-y)>.05&&hypot(max(0,abs(b.x-o.x)-o.w/2),max(0,abs(b.z-o.z)-o.d/2))<r+o.fall))continue
   s.shape.push({x:b.x,z:b.z,w:sp.w+.5,d:sp.d+.5,turn:[cos(b.a||0),sin(b.a||0)],y:s.y+y-.05,fall:1.3,_own:true,...(sp.shore?{mode:'cut'}:{})})
  }
+ // Include the full blend beyond a rotated corner. Recompute on resurvey.
+ s.shapeEdge=max(0,...s.shape.map(o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:o.w?hypot(o.w,o.d)/2+(o.fall||4):o.r+(o.fall||0))))
  for(const f of s.floors){
   if(f._b){
    const by=f._b._y||0

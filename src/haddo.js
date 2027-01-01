@@ -2,13 +2,10 @@ import {little} from './quayDucks.js'
 import {Mason} from './portsMason.js'
 import {dens,roosts,wildGround} from '../shared/greatBeasts.js'
 import {shade} from './folk.js'
-import {makePerson} from './people.js'
 import {makeSkiff} from './boats.js'
 import {posture} from './posture.js'
 import {seats} from '../shared/skiffs.js'
-import {dyed} from './figures.js'
-import {lookOf} from '../shared/looks.js'
-import {bodyOf} from './dress.js'
+import {dressed} from './dress.js'
 
 const {sin,cos,min,max,hypot,PI}=Math
 const home=dens.borrower,clamp=k=>min(1,max(0,k))
@@ -95,18 +92,17 @@ function longShadow(chart,palette){
 }
 
 function afterImage(root,p,palette){
- const look=lookOf(p),kind=bodyOf(look),actor=makePerson('player',kind)
+ const actor=dressed(p,true,shade)
  const {group}=actor,body=group.children[0]
- body.material=shade(dyed(kind,look))
- body.renderOrder=3;body.castShadow=false;group.visible=false;root.add(group)
+ group.visible=false;root.add(group)
  const boats=new Map()
- let last=0,step=0
+ let last=0,step=0,wash=0
  function prepare(canoe){
   if(boats.has(canoe))return boats.get(canoe)
   const boat=makeSkiff(canoe),mat=palette.shade.clone()
-  mat.color.setHex(0x93c1df);mat.opacity=.39
-  const rim=mat.clone();rim.color.setHex(0xc1e7fa);rim.opacity=.72
-  boat.traverse(m=>{if(m.isMesh){m.castShadow=false;m.material=m.parent===boat?mat:rim}})
+  mat.color.setHex(0x0c0a14);mat.opacity=.64
+  const blade=mat.clone();blade.color.setHex(0x21212d);blade.opacity=.85
+  boat.traverse(m=>{if(m.isMesh){m.castShadow=false;m.material=m.parent===boat?mat:blade}})
   boat.visible=false;root.add(boat);boats.set(canoe,boat)
   return boat
  }
@@ -131,6 +127,12 @@ function afterImage(root,p,palette){
    if(boat){
     boat.visible=true;boat.rotation.y=-yaw;boat.position.set(pos.x-u*sin(yaw),y,pos.z+u*cos(yaw))
     boat.oars(walk,walk,beat,1,dt)
+    // Dull the reflected sky under the keel. Leave a dark wake behind
+    // each gunwale even when the water itself is nearly black.
+    if(t>=wash){
+     wash=t+.21
+     for(const k of [-1.24,0,1.24])g.ripple?.(boat.position.x+k*sin(yaw),boat.position.z-k*cos(yaw),k?1.02:1.39,{shade:'borrowed'})
+    }
    }
    actor.aboard=boat?{oars:{root:boat,l:walk,r:walk,beat}}:null
    const person={tool:attack?f.melee?f.tool||'hands':f.kind==='pierce'?'bow':'hands':'hands',aim:!!attack,travel:f}
@@ -139,7 +141,7 @@ function afterImage(root,p,palette){
    if(walk&&t>=step){
     step=t+(water?.63:.36)
     g.sound?.near(water?'plop':'step-forest',f,q,.88)
-    if(water)g.ripple?.(f.x,f.z,.95,{wet:.68})
+    if(water)g.ripple?.(f.x,f.z,.79,{shade:'borrowed'})
    }
   }}
 }

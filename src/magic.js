@@ -1,9 +1,11 @@
+import {heldLight} from './lessonLight.js'
+import {stillMist} from './stillMist.js'
 import {castingPose} from './spellPose.js'
 import {spellLight} from './spellLight.js'
 import {seals} from './webgpu/inscription.js'
 import {Vector3} from 'three'
 import {vapour,GLOW,SMOKE} from './vapour.js'
-import {wakeAge,firstLight,spells} from '../shared/spells.js'
+import {wakeAge,firstLight,spellBook as spells} from '../shared/spells.js'
 
 const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
@@ -28,7 +30,7 @@ export function magicView(scene,g){
    g.castAim={yaw:Math.atan2(hand.x,-hand.z),pitch:Math.asin(hand.y)}
   }else g.castAim=null
   const near=hypot(eye.x+35466,eye.z-4895)<112
-  const awake=age>=0,light=p.wisp?.until>t
+  const awake=age>=0,light=p.wisp?.until>t&&!(p.wisp.tucked>t)
   if(awake!==veiled){document.body.classList.toggle('awakening',awake);veiled=awake}
   seals.value.set(age,smooth((24-age)/4),light?.58:p.awakened?.084*(1-g.day):0,near?1:0)
   g.conjuring=g.handLight=null
@@ -103,12 +105,14 @@ export function magicView(scene,g){
     charge(o.cast,q)
     if(o.cast.key==='mend')effects.restore(crew.get(o.id),fade((t-o.cast.start)/(o.cast.release-o.cast.start)),1)
    }
-   if(o.waking!=null||!(o.wisp?.until>t))continue
+   if(o.waking!=null||o.wisp?.tucked>t||!(o.wisp?.until>t))continue
    const a=o.travel||o.ship
    if(!a||hypot(eye.x-a.x,eye.z-a.z)>95)continue
    const q=o.wisp.at||{x:a.x+.6*cos(a.yaw)+1.25*sin(a.yaw),z:a.z+.6*sin(a.yaw)-1.25*cos(a.yaw),y:(a.y||0)+2.08+.12*sin(t*2)}
    wisp(q,t,fade(o.wisp.until-t))
   }
+  heldLight(mist,g,eye,t)
+  stillMist(g,eye,mist,t)
   mist.end();effects.end()
  }
 }

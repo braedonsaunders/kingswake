@@ -1,3 +1,4 @@
+import {sign} from '../backwoods.js'
 import {rankOf} from '../../shared/orders.js'
 import {birch} from '../birch.js'
 const {PI,sin,cos,ceil}=Math
@@ -63,6 +64,13 @@ function colour(m,y,long){
 }
 // The mess serves both watches out here. The last place stays set.
 function yard(b,ground){
+ drying(b,ground)
+ boards(b,ground,0,-53,12)
+ boards(b,ground,-1.62,-2.8,16)
+ boards(b,ground,-8.72,-9.25,9,true)
+ boards(b,ground,5.84,10,9,true)
+ boards(b,ground,0,63,13)
+
  const soup=b.at(-5.8,ground(-5.8,-4.5),-4.5,0)
  for(const f of sides){
   soup.box('oak',tar,f*1.52,-.38,0,.16,3.57,.16)
@@ -89,17 +97,81 @@ function yard(b,ground){
    m.box('oak',tar,0,t>0?1.93:.45,0,3.08,.16,.18)
   }
   for(let i=-3;i<=3;i++){
-   const x=.36*i,c=i%2?blue:red,h=i%2?3:3.48
-   m.facets('oak',ash,x,.03,.14,.06,h,.047,7)
-   m.box('oak',c,x,h-.77,.14,.27,.92,.09)
-   m.box('brass',gold,x,h-.18,.14,.28,.12,.1)
+   sweep(m,.36*i,i)
   }
   m.put('coil',0,.045,.57,.2,1.36)
   m.put('keg',1,.03,.56,0,.93)
  }
 }
+// A sweep has a loom you can close your hand round, a shoulder, a long
+// hollow-faced blade and a bare ash edge where it scrapes on the gravel.
+function sweep(m,x,i){
+ const h=i%2?3.09:3.55,c=i%2?blue:red
+ m.facets('oak',ash,x,.04,.14,.031,h-1.09,.042,8)
+ const sections=[[0,.038],[.16,.071],[.29,.083],[.67,.091],[.72,.092],[.79,.092],[.96,.092],[.981,.085],[.996,.057],[1,.024]]
+ for(const side of sides){
+  const p=(j,f)=>{const [t,w]=sections[j];return [x+w*f,h-1.16+t*1.16,.14+side*(f?.013:.037-.016*t)+.014*sin(t*4+i)]}
+  for(let j=1;j<sections.length;j++)for(const edge of sides){
+   const f=edge*side,k=j-1,paint=j===5?0xd9b065:j<3||j>7||j===7&&i===edge?ash:c
+   m.face('oak',paint,p(k,0),p(k,f),p(j,f),p(j,0),.82)
+   if(side===1){
+    const back=v=>[v[0],v[1],v[2]-.026]
+    m.face('oak',ash,p(k,f),back(p(k,f)),back(p(j,f)),p(j,f))
+   }
+  }
+ }
+}
+function drying(b,ground){
+ const m=b.at(2.34,ground(2.34,.6),.6,-PI/2)
+ for(const f of sides){
+  m.box('oak',tar,f*2,-.26,0,.16,2.63,.16)
+  m.box('oak',beam,f*2,.04,0,.24,.15,1.32)
+  m.beam('oak',beam,[2*f,1.4,0],[1.36*f,2.16,0],.12,.12)
+  m.lamp(2*f,2.28,.31,1.15)
+ }
+ m.box('oak',beam,0,2.11,0,4.35,.16,.22)
+ for(let i=-2;i<=2;i++){
+  const a=m.at(i*.74,0,0,0)
+  a.box('oak',ash,0,1.98,0,.08,.08,.88)
+  for(const sign of sides){
+   const q=a.at(0,0,.29*sign,sign===1?0:PI)
+   const c=[0x3f5860,0x893b2a,0xa07b42,0x46544d,0x75503a][(i+3+sign)%5]
+   q.beam('hemp',tar,[0,2,.03],[0,1.8,0],.04,.03)
+   q.facets('oak',c,0,1.72,0,.23,.18,.085,8)
+   for(const f of sides){
+    q.beam('oak',c,[f*.21,1.72,0],[f*.302,1.03,.06],.132,.139)
+    q.box('oak',ash,f*.30,1.01,.06,.14,.065,.15)
+    q.beam('oak',c,[f*.084,1.71,0],[f*.114,.45+.065*sin(i+f),0],.194,.262)
+    q.beam('oak',c,[f*.094,1.71,.116],[f*.148,.45+.065*sin(i+f),.115],.15,.073)
+   }
+   q.box('oak',tar,0,1.23,.157,.42,.055,.04)
+   for(let j=0;j<3;j++)q.box('brass',gold,.041,1.31+j*.14,.153,.036,.037,.024)
+  }
+ }
+}
+// Narrow runs of split logs over the hollows, each bearing on the bank.
+function boards(b,ground,x,z,n,across=false){
+ for(let i=0;i<n;i++){
+  const u=i*.31,w=.76+.056*sin(9*i+z),cx=x+(across?u:0),cz=z+(across?0:u)
+  const m=b.at(cx,ground(cx,cz),cz,across?PI/2:0)
+  m.box('oak',[0x97704b,0xa4845e,0x8f714f,0x856245][i%4],.034*cos(i),-.096,0,2*w,.15,.29)
+  for(const f of sides)m.box('plain',tar,f*.55,.053,0,.035,.005,.033)
+ }
+}
+function brassRing(m){
+ m.beam('plain',0x4e4234,[0,1.965,.11],[0,1.99,.32],.024,.024)
+ m.box('plain',0x36281d,0,1.971,.31,.042,.041,.019)
+ for(const f of sides)m.beam('oak',0x743820,[0,1.995,.278],[f*.034,1.758,.296],.029,.017)
+ const arc=Array.from({length:38},(_,i)=>{
+  const a=.47+i*.156,r=.102+.0018*sin(i*4.8)
+  return [r*sin(a),1.668-r*cos(a),.306+.006*sin(a*3)]
+ })
+ m.tube('brass',0xc19049,arc,t=>.013+.0012*cos(31*t),10,(_,d)=>.9+.085*sin(138*d))
+ for(const [x,y,z] of [arc[0],arc.at(-1)])m.facets('brass',0xe7be73,x,y-.012,z,.014,.024,.014,8)
+}
 export function secondBell(b,site,far=false,ground){
- if(!far)yard(b,ground)
+ const home=site.id==='second-bell'
+ if(home&&!far)yard(b,ground)
  for(const {x,z,a,w} of site.settle.walls){
   const m=b.at(x,0,z,a)
   m.box('rock',0x837567,0,-2,0,w,3.37,.79)
@@ -122,7 +194,7 @@ export function secondBell(b,site,far=false,ground){
    }
   }
  }
- for(const f of sides)gate(b.at(0,0,24*f),f<0,far)
+ for(const f of home?sides:[1])gate(b.at(0,0,24*f),f<0,far)
  for(const t of site.settle.buildings)if(t.type==='lookout'){
   const m=b.at(t.x,t._y||0,t.z,t.a)
   colour(m,t.h+4.6,t.h>7)
@@ -147,11 +219,28 @@ export function watchKit(kit){
   for(const side of sides)m.box('oak',beam,side*.7,0,0,.12,1.94,.11)
   m.box('oak',tar,0,1.9,0,1.83,.11,.15)
   m.put('shield',0,.35,.14,PI,1.24,blue)
-  for(let i=0;i<18;i++){
-   const t=j=>[.49*sin(j*.305),1+.49*cos(j*.305),.37]
-   m.beam('brass',gold,t(i),t(i+1),.056,.056)
-  }
+  brassRing(m)
  },5,ground(5,-13.65),-13.65,-PI/2)
+ const wall=moving(m=>{
+  m.box('oak',beam,0,1.77,0,2.33,.14,.18)
+  for(const f of sides){
+   m.beam('oak',tar,[f*.38,1.79,.13],[0,1.4,.23],.064,.045)
+   m.tube('hemp',ash,[[f*.18,1.54,.25],[f*.15,1.39,.3],[f*.09,1.47,.31],[0,1.38,.29]],.036,6)
+  }
+  m.put('shield',0,.14,.23,0,1.2,blue)
+ },-6,ground(-6,-23.26),-23.26,0)
+ const net=moving(m=>{
+  for(const f of sides)m.box('oak',beam,2*f,-.3,0,.14,3.34,.15)
+  for(let i=-8;i<=8;i++){
+   const x=.237*i
+   m.tube('hemp',ash,[[x,2.8+.05*x*x,0],[x,1.45,.24],[x,.4+.13*x*x,0]],.016,5)
+   m.put('coil',x,.22+.13*x*x,0,0,.27)
+  }
+  for(let j=0;j<10;j++){
+   const r=j/9,y=.4+2.4*r
+   m.tube('hemp',ash,[-2,-1,0,1,2].map(x=>[x,y+(.13-.08*r)*x*x,.24*sin(PI*r)]),.014,5)
+  }
+ },8,ground(8,23),23,PI)
  const flags=moving(m=>{
   m.box('oak',tar,0,2.59,0,1.9,.12,.18)
   for(const f of sides){
@@ -160,10 +249,62 @@ export function watchKit(kit){
    m.beam('oak',red,[f*.27,2.49,0],[f*.72,1.54,.08],.28,.18)
   }
  },8.9,ground(8.9,7.65),7.65,-PI/2)
- kit.turn=({g,t})=>{
+ // The names sit below the watch shields, on the inside of the wall.
+ const names=sign(kit,'BRASS   ·   THIMBLE',{x:-9,y:1.92,z:-23.54,w:2.5,h:.42,px:96,double:false,border:true})
+ const bowl=moving(m=>{
+  m.put('bowl',0,0,0,0,1.48)
+  m.beam('oak',ash,[.05,.08,0],[.2,.18,0],.02,.02)
+ },-5.8,ground(-5.8,-4.5)+.792,-4.5)
+ const oar=moving(m=>sweep(m,0,1),-7.2,ground(-7.2,-4),-4,-.48)
+ const answer=moving(m=>{
+  m.box('oak',tar,0,3.88,0,1.54,.19,.36)
+  m.facets('brass',gold,0,3.42,0,.31,.43,.11,16)
+  m.facets('brass',gold,0,3.18,0,.47,.24,.31,16)
+  m.facets('brass',gold,0,3.1,0,.51,.085,.48,16)
+  m.facets('plain',tar,0,2.95,0,.063,.33,.072,8)
+  m.tube('hemp',ash,[[.04,3.06,0],[.78,3.61,.04],[1.83,3.46,.06],[1.96,1.1,.04],[1.91,.98,0],[1.83,1.1,0],[1.96,1.4,0]],.026,6)
+ },0,0,24)
+ const dog=moving(m=>{
+  for(const f of sides)m.box('oak',ash,.18*f,-.04,0,.35,.13,1.14)
+  m.put('dog',0,.09,0,-1.4,1)
+  m.put('coil',0,.1,.43,.1,.58)
+ },4,-site.y,88)
+ let near=false,lastStroke=0,reply=0
+ const ring=(g,z,rate)=>{
+  const at={...kit.toWorld(0,z),y:site.y+3.2}
+  g.sound?.emit('bell',{at,v:.68,rate})
+ }
+ kit.turn=({g,t,d})=>{
   const p=g.p,rank=rankOf(p,'cutwardens')
   flags.visible=rank>0
   rack.visible=rank>=2
+  wall.visible=rank>=3
+  net.visible=!!p?.jobs?.done?.['bell.line']
+  const done=p?.jobs?.done,drill=p?.jobs?.open?.['bell.answer'],stage=drill?.s||0
+  names.visible=bowl.visible=!!done?.['bell.bowl']
+  oar.visible=done?.['bell.bowl']?.e==='oars'
+  answer.visible=!!done?.['bell.answer']||stage>=2
+  dog.visible=stage===3
+  if(dog.visible)dog.position.y=-site.y+.046*sin(t*2.2)
+  if(stage!==lastStroke){
+   if(stage===5)ring(g,24,1.16)
+   if(stage===6)ring(g,-24,.85)
+   lastStroke=stage
+  }
+  // Two different answers on later returns. The families call from
+  // shore first, the last crew from the deep landing.
+  if(d>150)near=false
+  if(!near&&d<90&&done?.['bell.answer']){
+   near=true
+   const shore=done['bell.answer'].e==='shore'
+   ring(g,shore?24:-24,shore?1.16:.85)
+   reply=t+1.45
+  }
+  if(reply&&t>=reply){
+   reply=0
+   const shore=done?.['bell.answer']?.e==='shore'
+   ring(g,shore?-24:24,shore?.85:1.16)
+  }
   const end=p?.jobs?.done?.['bell.coats']?.e
   hull.visible=!end||end==='tow'
   hull.position.y=-site.y+(end?0:.23)+.056*sin(t*1.7)
