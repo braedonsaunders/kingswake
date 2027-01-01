@@ -19,7 +19,7 @@ const fresh=saved=>{
   for(let i=0;p.jobs.open[id]&&i<20;i++){
    const e=readJob(id,p.jobs),to=stepTarget(e,world.w.time,world.w,p.id);p.jobs.rev||=0
    stand(p,to);p.goods.wood=20;p.goods.juniper=3;p.gold=Math.max(p.gold||0,12)
-   if(e.step.do==='slay'){p.gifts={[dens[e.step.beast].gift]:{at:world.w.time}};tickJobs(world);continue}
+   if(e.step.do==='slay'){p.gifts={...p.gifts,[dens[e.step.beast].gift]:{at:world.w.time}};tickJobs(world);continue}
    if(e.step.do==='clear'||e.step.do==='hunt'){(e.step.do==='hunt'?onJobHuntKill:onJobClearKill)(world,p,{kind:e.step.animal,...to,jobSpawn:{owner:p.id,jobId:id}});continue}
    world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev,...(e.step.do==='choose'&&{choice:0})})
   }

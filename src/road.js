@@ -12,6 +12,7 @@ import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
 import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
+import {outfit} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {dressArmour} from './armourFit.js'
 import {uniformOf} from '../shared/armourRack.js'
@@ -107,6 +108,7 @@ export function roadFighter(e){
  }
  const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
  const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
+ if(e.handler)return wear(a,e.id,outfit(a.group.children[0].material.userData.kind,()=>.43,'orc'))
  if(!e.danger&&!e.special&&!e.worn&&e.index===3&&Object.hasOwn(spoils,e.group)){
   const kind=a.group.children[0].material.userData.kind
   wear(a,e.id,livery(e,kind))

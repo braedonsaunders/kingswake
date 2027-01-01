@@ -619,7 +619,7 @@ export class Director{
   if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
-   const beast={redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
+   const beast={vesksnapper:'slap',barrowhound:'dog-whine',warbear:'huff',irontusk:'moose',redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
    const key=beast||(m.fatal?'dying':m.wound.part==='chest'&&m.wound.hard?'winded':'pain')+'-'+voice
    put(key,1.16,{rate:beast&&['fox','hare','raccoon'].includes(voice)?1.48:1,r:60})
    if((m.gun||m.move==='shot')&&!m.told)thud()
