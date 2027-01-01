@@ -28,6 +28,16 @@ export function perches(d){
   // Where the sills are all taken by shop fronts, a second one waits at the market.
   if(n&&add({...p,x:n.i*.75,z:n.j*.75,y:d.level(n.i*.75,n.j*.75)},0,0,0,'market')&&spots.length>2)break
  }
+ // A short market with no gate may have only two stalls. A cat
+ // waiting for the next landing sleeps beside the drying rack.
+ if(spots.length<3){
+  const rack=d.lots.find(p=>p.type==='rack')
+  const n=rack&&map.near(rack.x-Math.sign(rack.x)*(rack.w/2+1),rack.z,3)
+  if(n){
+   const x=n.i*.75,z=n.j*.75
+   add({x,z,y:d.level(x,z)},0,0,0,'market')
+  }
+ }
  return spots
 }
 export function makeCats(g){

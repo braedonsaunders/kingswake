@@ -39,3 +39,14 @@ test('a distant nest keeps the vane in one timber batch and the near one has wor
  kit.turn(env)
  assert.deepEqual(heard,['bone-chimes'])
 })
+
+test('the pike ribs and all four signal posts are visible in the single distant timber batch',async()=>{
+ const {default:heights}=await import('../shared/settle/heights.js')
+ for(const place of heights){
+  const m=new Mason()
+  for(const b of place.buildings)croft(m,b,0,place)
+  assert.deepEqual(Object.keys(m.batches),['oak'],place.id)
+  assert.ok(triangles(m)>0)
+  assert.ok(m.batches.oak.maxY>(place.id==='high-pinion'?25:8),place.id)
+ }
+})

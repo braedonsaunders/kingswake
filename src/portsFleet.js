@@ -11,6 +11,9 @@ import {rings} from '../shared/fronts.js'
 const {PI,sin,cos}=Math
 const fleetFrustum=new T.Frustum(),fleetProj=new T.Matrix4(),fleetEye=new T.Vector3()
 
+// The same boards on a moored hull and a boat drying ashore.
+export const boatMaterials=palette=>({...yard(),...palette})
+
 // The fishing yawls and ferries of a town, riding on their warps. Hulls are
 // instances of two boats, and each has its own gear aboard.
 export function moor(site,palette,l){
@@ -44,7 +47,7 @@ export function moor(site,palette,l){
   }
   ends.set(boat,pair)
  }
- const wood={...yard(),...palette},strand=new T.CylinderGeometry(.021,.021,1,7,1,true),bends=8
+ const wood=boatMaterials(palette),strand=new T.CylinderGeometry(.021,.021,1,7,1,true),bends=8
  const uv=strand.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*Math.round(.5/(lay*.021)))
  strand.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(uv.count*3).fill(.86),3))
