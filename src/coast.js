@@ -342,7 +342,7 @@ export function coasts(scene,chart,quality,sky,renderer){
    if(m&&!draw.includes(m))draw.push(m)
   }
  }
- function refresh(x,z,initial=false,up=0,digging=false,approach=null,mine=false){
+ function refresh(x,z,initial=false,up=0,digging=false,approach=null,mine=false,bow=null){
   // Travel between frames, even when no tile needs refreshing. The tiles below
   // measure from the last time they were laid out, which is another place.
   if(pastX!==undefined)stride.set(Math.abs(x-pastX),Math.abs(z-pastZ))
@@ -447,6 +447,9 @@ export function coasts(scene,chart,quality,sky,renderer){
     visit(u,v+s,s);visit(u+s,v+s,s)
    }
   }
+  // Keep the near tiles under the camera and request their successors
+  // before crossing a tile boundary at speed.
+  if(bow&&!approach)for(let s=span/2;s>=32;s/=2)visit(Math.floor(bow.x/s)*s,Math.floor(bow.z/s)*s,s)
   for(const {u,v,ready} of visible){
    if(ready){
     relief.delete(u+':'+v)

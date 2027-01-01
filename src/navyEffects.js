@@ -419,7 +419,7 @@ function battleEffects(scene,g,marks){
    for(let i=0;i<6;i++)puff(SMOKE,e.ex+rnd()*5,1.8,e.ez+rnd()*4,rnd()*3,1,rnd()*3,grey,.7,1.1,{alpha:.4})
    debris(e.ex,1.7,e.ez,4,.5)
   }else if(kind==='gun'){
-   const bolt=e.weapon==='bolt',dx=sin(yaw),dz=-cos(yaw)
+   const bolt=e.weapon==='bolt'||e.weapon==='pot',dx=sin(yaw),dz=-cos(yaw)
    const {x,y,z}=marks.get(id)?.model.kick(e.bank,e.i,yaw)||e
    play(bolt?'cast':'cannon',e.bank==='deck'?1:.77)
    if(bolt)return
@@ -600,7 +600,7 @@ function battleEffects(scene,g,marks){
   for(const b of f.shots){
    if(b.age<0)continue
    const flight=b.life-.06,t=min(1,(b.age+lag)/flight),advance=max(0,flight*t-b.age)*b.v
-   const x=b.x+sin(b.yaw)*advance,z=b.z-cos(b.yaw)*advance,y=(b.y+4*b.arc*t)*(1-t),hot=b.kind==='hot'||b.kind==='pot',rise=(4*b.arc*(1-2*t)-b.y)/flight
+   const x=b.x+sin(b.yaw)*advance,z=b.z-cos(b.yaw)*advance,y=(b.y+4*b.arc*t)*(1-t)+(b.rise||0)*t,hot=b.kind==='hot'||b.kind==='pot',rise=(4*b.arc*(1-2*t)+(b.rise||0)-b.y)/flight
    const dist=hypot(eye.x-x,eye.y-y,eye.z-z)
    flying.draw(b,x,y,z,sin(b.yaw)*b.v,rise,-cos(b.yaw)*b.v,t,eye,g.day??1)
    const past=flown.get(b.n);if(past)Object.assign(past,{x,y,z,at:time});else flown.set(b.n,{id:b.id,kind:b.kind,yaw:b.yaw,x,y,z,at:time})

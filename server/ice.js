@@ -4,7 +4,7 @@ import {barrowAt,winterOf,stallAt,fairOpen,onSheet,winterWild} from '../shared/w
 import {channelGap,bearingIce,iceMargin,iceClock,iceState,iceHeight} from '../shared/ice.js'
 import {dayOfYear,seasonAt} from '../shared/season.js'
 import {district} from '../shared/streets.js'
-import {plot} from '../shared/navy.js'
+import {plot,hulls} from '../shared/navy.js'
 import {townAt,walkable} from '../shared/lakeside.js'
 import {fitsOnLand,travelSeat} from '../shared/transport.js'
 import {seenBy} from './season.js'
@@ -139,6 +139,7 @@ export function winterTrade(world,p){
 // shore, pausing or taking refuge at anchor all cancel the warning.
 const watches=new WeakMap()
 export function freezeIn(world,s,crew){
+ if(hulls[s.hull]?.breaker||s.lift){if(s.boundUntil)release(world,s);return false}
  const {w,atlas:t}=world,now=w.time,v=w.province,day=dayOfYear(w),clock=now%2400
  if(s.boundUntil){
   if(s.boundUntil>now&&winterWild(t,v,s.x,s.z,45)){

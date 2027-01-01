@@ -11,6 +11,7 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 const {voyage,wait}=await import('../tests/harness.mjs')
 import {ports} from '../shared/harbors.js'
+import {vessel} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {siteById} from '../shared/sites.js'
 import {journeys,station} from '../shared/wayfarers.js'
@@ -332,6 +333,44 @@ const trips={
    }finally{await page.keyboard.up('KeyW')}
   }
  },
+ 'sail-75':{
+  label:'Wind-Runner on the approach to Sylhaven at 75 mph',
+  preload:'./tests/fightFixture.mjs',
+  setup({world,p,w}){
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='oak'))
+   const q=d.world(0,d.tip+100),yaw=1.58-Math.PI,distance=33.528*SECS+85
+   w.time=660;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
+   Object.assign(p.ship,vessel(p.id,{id:'oak',...q},'heron'),{active:true,anchor:true,x:q.x-distance*Math.sin(yaw),z:q.z+distance*Math.cos(yaw),yaw,port:'oak',grace:1e8,ambush:1e8,total:9000})
+   p.ship.fit.cloth='silk'
+  },
+  async prepare(v){
+   await v.ask('({p,w})=>Object.assign(p.ship,{anchor:false,speed:33.528,canvas:1,sail:3,gust:w.time+180,order:"sheet"})')
+  },
+  async run(v,secs){
+   const read=()=>v.ask('({p:{ship:s},w})=>[s.x,s.z,w.time,s.speed]')
+   // Sample the actual town queue and the same locals that the camera sees.
+   await v.page.evaluate(()=>{
+    const g=window.kw,p=g.shore.ports.find(o=>o.id==='oak')
+    const samples=window.underWay=[]
+    window.sounding=setInterval(()=>{
+     const s=g.p.ship,{town,coast}=g.streaming()
+     const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
+     let people=0,outfitted=0,who
+     while((who=g.towns.person(p.id,people))){
+      if(who.actor.clothed)outfitted++
+      people++
+     }
+     samples.push({d,people,outfitted,town,tiles:coast.pending,workers:coast.workers})
+    },500)
+   })
+   const a=await read()
+   await wait(secs*1000)
+   const b=await read()
+   const samples=await v.page.evaluate(()=>{clearInterval(window.sounding);return window.underWay})
+   console.log('Approach',JSON.stringify(samples))
+   console.log('Track mph',Math.hypot(b[0]-a[0],b[1]-a[1])/(b[2]-a[2])/.44704,a,b)
+  }
+ },
  'sail-harbour':{
   label:'Sailing out of '+ports.find(p=>p.id===PORT_ID).name+' harbour',
   setup({world,p,w}){
@@ -611,7 +650,7 @@ trips['horse-road']={...trips['buggy-road'],label:'Road on horseback',setup:ctx=
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
- const v=await voyage('frames-'+id,t.setup,{width:W,height:H,dpr:1,quality:QUALITY,
+ const v=await voyage('frames-'+id,t.setup,{preload:t.preload,width:W,height:H,dpr:1,quality:QUALITY,
   // An unlabelled Low preset asks the game to retest the adapter on
   // a fresh profile. Keep the requested preset for every trip.
   options:{chosenFor:'benchmark'},init:instrInit,nativeFrames:NATIVE,headed:HEADED})

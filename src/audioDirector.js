@@ -328,7 +328,8 @@ export class Director{
   const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
   put('lap',.12*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
-  put('rigging',yard?.07:.08+.12*speed+.1*storm)
+  const h=hulls[q.hull],pitch=({elf:1.27,orc:.74,dwarf:.85,human:1})[h?.people]||1
+  put('rigging',h?.oared?0:yard?.07:.08+.12*speed+.1*storm+.16*rush)
   // The rush along the side rises and falls with the actual heave.
   const surge=1+clamp(g.seaWave?.(ship.x,ship.z,g.clock)||0,-1,1)*.36
   put('bow',.1*Math.sqrt(speed)*(1-.35*speed)*surge);put('wash',(.13*speed*speed+.012*speed+.1*rush)*(.6+.4*surge))
@@ -336,16 +337,16 @@ export class Director{
   const steam=!!hulls[q.hull]?.steam
   const plant=hulls[q.hull]?.plant
   if(steam&&!q.lost){
-   const work=yard||q.anchor?0:clamp(v/10),small=plant==='launch'
-   put('steamer',yard?.05:(small?.07:.12)+(small?.13:plant==='tug'?.38:.2)*work)
-   if(work>.04&&!small&&plant!=='tug')put('paddles',(plant==='liner'?.58:.42)*work)
-   if(plant&&work>.15&&this.due('relief',now,8,16))s.emit('valve',{v:.1+.16*work,rate:small?1.4:plant==='tug'?.82:.94,at:part(0,-L*.13,3)})
+   const work=yard||q.anchor?0:clamp(v/10)
+   put('steamer',yard?.05:.12+(plant==='tug'?.38:.2)*work)
+   if(work>.04&&!q.lift&&plant!=='tug')put('paddles',(plant==='liner'?.58:.42)*work)
+   if(plant&&work>.15&&this.due('relief',now,8,16))s.emit('valve',{v:.1+.16*work,rate:plant==='tug'?.82:.94,at:part(0,-L*.13,3)})
   }
   // The town you are leaving is not news to the lookout.
   if(yard){this.was=null;if(town)this.landfall=town.port.id;return}
-  if(this.due('groan',now,5-3*max(speed*.6,storm),16-9*max(speed,storm)))s.emit('groan',{v:.6+.5*storm,at:part(between(-2,2),between(-L,L)*.7,.4)})
-  if(q.sail>0&&!steam&&!q.anchor&&speed<.14&&this.due('luff',now,5,13))s.emit('luff',{at:part(0,-L*.2,7)})
-  if(speed>.1&&this.due('rope',now,9,26))s.emit('rope',{at:part(between(-2,2),between(-L,L)*.5,3)})
+  if(this.due('groan',now,5-3*max(speed*.6,storm),16-9*max(speed,storm)))s.emit('groan',{v:.6+.5*storm,rate:pitch,at:part(between(-2,2),between(-L,L)*.7,.4)})
+  if(q.sail>0&&!h?.oared&&!steam&&!q.anchor&&speed<.14&&this.due('luff',now,5,13))s.emit('luff',{at:part(0,-L*.2,7)})
+  if(speed>.1&&this.due('rope',now,9,26))s.emit('rope',{rate:pitch+.1*rush,at:part(between(-2,2),between(-L,L)*.5,3)})
   const was=this.was
   this.was={sail:q.sail,anchor:q.anchor,oars:!!q.oars,brace:q.brace>7,repair:q.repair>0,board:!!q.board,fire:q.fire>0,low:q.hp<this.full(q)*.35,
    order:q.order,ammo:q.ammo,left:q.ready?.left>g.w.time,right:q.ready?.right>g.w.time,pilot:q.pilot,aground:q.aground,stern:q.ready?.stern||0,
@@ -356,7 +357,7 @@ export class Director{
   // A steamer's orders go down to the engine by bell, and nobody hauls on anything.
   if(steam&&n.sail!==was.sail){
    for(let i=0;i<min(3,abs(n.sail-was.sail)+1);i++)s.emit('engine-bell',{delay:i*.24,at:part(0,L*.3,2)})
-   if(n.sail&&!was.sail&&!n.anchor)s.emit(plant==='liner'?'steam-whistle':'tug-whistle',{rate:plant==='launch'?1.43:plant==='tug'?.78:1,delay:.9,at:part(0,-L*.1,6)})
+   if(n.sail&&!was.sail&&!n.anchor)s.emit(plant==='liner'?'steam-whistle':'tug-whistle',{rate:plant==='tug'?.78:1,delay:.9,at:part(0,-L*.1,6)})
   }else if(n.sail!==was.sail){
    s.emit(n.sail>was.sail?'sail':'furl',{at:part(0,-L*.2,6)})
    if(n.sail&&!was.sail)s.emit('pipe',{v:.8,delay:.1,at:part(1,L*.4,2)})
