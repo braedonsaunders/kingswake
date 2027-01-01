@@ -203,7 +203,7 @@ function settle(w,p,d,how,message){
  leaveAngling(w,p)
  holdTool(p,'hands')
  const copies=duration&&j.level===6
- p.justice={...copies?{towns:j.towns}:paidOff(j),level:0,fine:0,port:d.port.id,until:now+duration,duration,
+ p.justice={...(copies?{towns:j.towns}:paidOff(j)),level:0,fine:0,port:d.port.id,until:now+duration,duration,
   record:j.record,last:j.charge,settled:now,how,town:d.port.name,assessed:j.fine}
  if(duration)callWatch(w,p,'arrest')
  if(duration&&d.boards){
@@ -987,13 +987,13 @@ export function justiceEvent(w,msg){
   return
  }
  const answer=msg.kind!=='ram'&&!(t.target===p.id&&!p.justice?.level)
- if(answer)charge(w,p,d,'resist')
  const breaks=msg.gun||['counter','heavy','smash','head','ram'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
   // Somebody who has just got a guard up takes more than one cut to open.
   t.balance=(t.lastBlock>now-2?t.balance:t.covering>now?3:2)-1;t.lastBlock=now
   if(t.balance>0){
+   if(answer)charge(w,p,d,'resist')
    // A blade caught on a shield cannot carry into the next cut.
    const s=w.marches.combat.stances.get(p.id)
    if(s&&p.tool==='sword'){
@@ -1026,10 +1026,12 @@ export function justiceEvent(w,msg){
   }
  }
  if(breaks||msg.kind==='break'){t.stun=max(t.stun||0,now+.82);t.wind=0}
- if(answer&&t.hp)callWatch(w,p,'hit')
+ const reported=answer&&(t.hp>0||witnesses(w,p,t,d,contact.list,clear))
+ if(reported)charge(w,p,d,'resist')
+ if(reported&&t.hp)callWatch(w,p,'hit')
  if(!t.hp){
   leaveLoot(w,t);t.down=now;standDown(t)
-  if(!answer)return msg
+  if(!reported)return msg
   callWatch(w,p,'fallen','Watchman down! Bring a litter!')
   p.justice.fallen=(p.justice.fallen||0)+1;escalate(w,p)
  }

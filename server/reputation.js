@@ -3,6 +3,7 @@ import {earn} from '../shared/regard.js'
 import {isPeople,founders,peoples} from '../shared/peoples.js'
 import {shores} from '../shared/harbors.js'
 import {DAY} from '../shared/holds.js'
+import {siteById} from '../shared/sites.js'
 import {lawAt} from '../shared/lawPlaces.js'
 import {charges,territory,pastChain} from '../shared/justice.js'
 
@@ -32,7 +33,7 @@ export function recordOffence(world,p,port,crime,n,level=2,victim){
   if(old>=2)level=Math.max(level,old+1)
   t.incident=now
  }
- t.region=shores[port]?port:territory(p.travel||p.ship).id
+ t.region=shores[port]?port:territory(siteById.get(port)||p.travel||p.ship).id
  t.fine=Math.max(t.fine,Math.min(180,t.fine+n))
  t.level=Math.min(6,Math.max(old,level));t.last=now;t.charge=crime
  t.until=now+DAY*(t.level>=3?3:1);t.cool=480;clock.set(p,now)
@@ -58,7 +59,7 @@ export function pardon(world){
   for(const [port,t] of Object.entries(towns)){
    t.level=t.kills=t.fallen=0
    if(t.fine){
-    t.region=shores[port]?port:territory(p.travel||p.ship).id
+    t.region=shores[port]?port:territory(siteById.get(port)||p.travel||p.ship).id
     j.oldFine=true
    }
   }

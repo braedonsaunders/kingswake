@@ -168,7 +168,7 @@ test('a patrol walks on bearing ice with no marksman',()=>{
 })
 
 import {watchDesk,territory} from '../shared/justice.js'
-import {jurisdiction} from '../server/justice.js'
+import {jurisdiction,justiceEvent} from '../server/justice.js'
 
 function atBook(game,p,id){
  const d=district(game.atlas,shores[id]),at=watchDesk(d)
@@ -254,5 +254,19 @@ test('the same lookout accepts a matching flag, but can see the cloth change',()
   if(change)s.ensign=s.ensign==='human'?'orc':'human'
   run(120)
   assert.equal(!!e.withdraw,!change)
+ }
+})
+
+test('only a surviving watchman or a bystander can report the blow',()=>{
+ for(const seen of [false,true]){
+  const {game,p,d}=town(),post=game.watch.posts.get(d.port.id)||[...game.watch.posts.values()][0]
+  const [guard,other]=post.guards
+  Object.assign(p.travel,{x:guard.x,y:guard.y,z:guard.z+1})
+  Object.assign(other,{x:guard.x,y:guard.y,z:guard.z+.5})
+  game.watch.contacts.set(guard.id,{d,t:guard,list:seen?[guard,other]:[guard]})
+  justiceEvent(game,{type:'combat',id:p.id,enemy:guard.id,kind:'heavy',n:5000,at:{x:guard.x,y:guard.y+1,z:guard.z}})
+  assert.equal(guard.hp,0)
+  if(seen)assert.equal(p.justice.level,3)
+  else clear(p)
  }
 })

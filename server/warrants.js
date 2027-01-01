@@ -20,7 +20,7 @@ const wings=[
  ['crown','sovereign','frigate','heron','brig']
 ]
 const names=['The Long Account','Ink Well','Second Bell','Blotter','Fine Print']
-const signal=['','One bell','Blue pennant','Yellow pennant','Red pennant','Purple pennant','White pennant']
+const signal=['','One bell','Blue pennant','Yellow pennant','Red pennant','Orange pennant','White pennant']
 const cloth=['','','Defend','Hold','Attack','Board','Retreat']
 export const frozen=(w,s)=>!!(s.winterCamp||s.boundUntil>w.w.time||bearingIce(w.atlas,s.x,s.z)||beset(w.atlas,hulls[s.hull],s).fast)
 function atSea(world,p,s){

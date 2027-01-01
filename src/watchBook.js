@@ -14,7 +14,7 @@ export function watchPage(g,btn){
  const j=g.p.justice,t=j?.towns?.[j.port],six=j?.level===6
  const actions=[],add=(name,key)=>actions.push(btn(name,'writ-'+key))
  const entries=Object.entries(j.towns).filter(([,o])=>o.fine).map(([id,o])=>{
-  const name=shores[o.region]?.name||watches[id].name
+  const name=shores[id]?.name||watches[id]?.name||shores[o.region]?.name
   return '<li style="--dye:'+watchColour(id)+'"><b>'+name+'</b>'+stars(o.level)+'<span>'+o.fine+' crowns</span></li>'
  }).join('')
  let advice='Go ashore in the waters marked on the chart.'

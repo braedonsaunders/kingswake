@@ -238,7 +238,7 @@ export function witnesses(world,p,t,d,list,clear){
  const sees=o=>near(o,t,26)&&(d?clear(d,o,t):!world.marches||visible(world.marches,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
  let seen=false
  for(const other of world.active.values())if(other!==p&&!ours(other.id,p)&&other.travel&&sees(other.travel))seen=true
- for(const o of list)if(o!==t&&o.key!==t.key&&o.hp!==0&&!absent(world.w,o.key)&&sees(o)){
+ for(const o of list)if(o!==t&&(!t.key||o.key!==t.key)&&o.hp!==0&&(!o.key||!absent(world.w,o.key))&&sees(o)){
   if(o.key&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
   seen=true
  }
