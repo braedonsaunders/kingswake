@@ -51,9 +51,11 @@ export function cover(b,p,point){
   }
   if(!p.round&&r<.39){
    const top=r<.24?1:1-(r-.24)*5
-   const y=at(0,rows),x=at(0,0)
+   const x=at(0,0)
    b.beam('oak',r>.26?coal:0x59402e,x,at(0,rows*top),canvas?.09:.24)
-   if(f===1)b.beam('oak',r>.21?coal:0x634b37,y,at(n*(r>.26?.4:1),rows),canvas?.12:.22)
+   if(f===1)for(let i=0;i<(r>.26?2:6);i++){
+    b.beam('oak',r>.21?coal:0x634b37,at(n*i/6,rows),at(n*(i+1)/6,rows),canvas?.12:.22)
+   }
   }
  }
 }

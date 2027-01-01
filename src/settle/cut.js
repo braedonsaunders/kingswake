@@ -158,7 +158,13 @@ export function spoil({b,site,ground},pr){
  for(let i=0;i<4;i++)collar(pay,.87+i*.24,0,.58+.3*sin(i*2),i)
  const {x,z}=pr,y=ground(x,z)
  const m=b.at(x,y,z,pr.a)
- m.box('rock',0xb8a395,0,-1.6,0,2.8,3.05,1.34)
+ const edge=[[-1.6,-.5], [1.72,-.5],[1.38,1.19],[1.12,1.43],[-.85,1.75],[-1.32,1.42]]
+ for(let i=0;i<edge.length;i++){
+  const j=(i+1)%edge.length,front=k=>[...edge[k],.68]
+  const back=k=>[edge[k][0]*1.33,edge[k][1]*.5-.14,-.99-.45*hash(k)]
+  m.face('rock',chalk,front(i),front(j),[0,.77,.68])
+  m.face('rock',0xa89b90,front(j),front(i),back(i),back(j))
+ }
  for(const f of sides)boulder(m,1.21*f,.45,0,1.1,1.92,1.2,{seed:f+7,fine:1,moss:0,tint:chalk})
  for(let i=-5;i<=5;i++){
   const u=i*.235

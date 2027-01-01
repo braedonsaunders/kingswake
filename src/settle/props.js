@@ -406,15 +406,24 @@ function listeningStone(m){
   m.face('rock',0x777773,d,c,e,g)
   m.face('rock',0x868584,g,e,[0,1,-.26])
  }
- for(let i=0;i<190;i++){
-  const a=2.4*i,r=.012+.048*(1+cos(i*7)),x=.24*sin(a)*(1+sin(i*17)*.61),y=1+cos(a)*(.48+.38*sin(i*3))
-  m.face('oak',i%3?0x92935e:0xb5ad73,[x-r,y,.281],[x,y-r,.282],[x+r,y,.281],[x,y+r,.283])
+ // Small islands with scalloped edges, flush with the stone.
+ for(let i=0;i<230;i++){
+  const a=2.4*i,r=.008+.046*(1+cos(i*7)),x=.25*sin(a)*(1+sin(i*17)*.58),y=1+cos(a)*(.48+.4*sin(i*3))
+  const z=.281+i*.000011
+  const edge=j=>[x+r*cos(tau*j/9)*(.76+.23*sin(j*13+i)),y+r*sin(tau*j/9)*(.73+.36*cos(j*4+i)),z]
+  for(let j=0;j<9;j++)m.face('rock',i%3?0xa1a15c:0xccc480,[x,y,z],edge(j),edge(j+1))
  }
- for(const [z,r,c] of [[.286,1.35,0x644026],[.292,1,0x231e1c]]){
-  m.facets('oak',c,0,.946,z,.029*r,.071,.036*r,9)
-  for(let i=-2;i<=2;i++){
-   const x=(i+.5)*.016
-   m.tube('oak',c,[[x,i===2?.97:1,z],[x*1.35,i===2?.987:1.038,z],[x*1.68,i===2?1.006:1.079-.009*abs(i),z]],t=>r*(.01-.004*t),6)
+ // Pigment only. The four fingers splay slightly. The thumb turns out.
+ for(const [z,r,c] of [[.285,1.15,0x844a25],[.286,1,0x211b17]]){
+  const dot=(x,y,w,h)=>{
+   const at=i=>[x+w*r*cos(i*tau/13),y+h*r*sin(i*tau/13),z]
+   for(let i=0;i<13;i++)m.face('plain',c,[x,y,z],at(i),at(i+1))
+  }
+  dot(0,.994,.034,.027)
+  dot(-.002,.974,.027,.024)
+  for(const [x,u,y] of [[-.026,-.046,1.047],[-.01,-.021,1.068],[.006,.005,1.076],[.024,.036,1.066],[.02,.056,1.011]]){
+   const v=x===.02?.972:1.007
+   for(let i=0;i<=14;i++)dot(x+(u-x)*i/14,v+(y-v)*i/14,.0085-i*.00019,.0088)
   }
  }
 }
