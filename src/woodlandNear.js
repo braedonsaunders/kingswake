@@ -5,6 +5,7 @@ import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
 import {block,weathered,rockMaterial,studs,studStuff,seamTint,bankBlocks} from './wildRocks.js'
+import {quarryFace} from './quarryFace.js'
 import {bankStone} from './webgpu/landGround.js'
 import {seams,seamAt,richPocket} from '../shared/materials.js'
 import {rockStrikes,settleTime} from '../shared/woods.js'
@@ -200,6 +201,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  const granite=bankStone(stone),country=(chart.source||chart).country
  snowOn(granite,false,'stone')
  const shore=bankBlocks(group,granite)
+ const gate=quarryFace(stage.pool(),chart,granite)
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
  function* stones(detail){
@@ -291,6 +293,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  function update(camera,g,stands,excluded,revision,brush,ground){
   const {x,z}=camera.position
   const {damage={},logs={},felled={}}=g.w?.province??{}
+  gate(camera.position,g)
   walking.begin()
   for(const n of g.crowns||[]){
    if(!n.mesh.visible||!n.group.visible)continue

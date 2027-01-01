@@ -4,7 +4,7 @@ import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
-import {lichen,approachDens,callWood,burntWatch,quarryFace} from './greatBeasts.js'
+import {lichen,approachDens,callWood,burntWatch} from './greatBeasts.js'
 import {awake,dens,groves,wildGround} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
@@ -255,7 +255,6 @@ export function makeWildlife(scene,chart,g,quality,palette){
    if(g)g.visible=near
   }
  }
- const stone=quarryFace(root,chart,palette)
  const supper=packetThieves(g,enter)
  let clock=null
  return {live,
@@ -293,7 +292,6 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const q=camera.position,me=g.walker,far=me?230:430
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    watch(q,g.w.province,w)
-   stone(q,g.w.province,w)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)
