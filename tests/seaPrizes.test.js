@@ -111,6 +111,17 @@ test('A shuttered lantern gives no target. Only the participating helm can shoot
  Object.assign(s,offset(e,800,0));run(2)
  assert.ok(!e.ruse&&!e.dead)
 })
+test('The captain cannot call a warship or a warrant crew away from its duty',()=>{
+ const {e,w,offer,act}=encounter('tongs')
+ for(const status of ['battle','warrant','retreat']){
+  e[status]=w.w.time+60
+  assert.equal(offer(),undefined)
+  act('pursue')
+  assert.ok(!e.ruse)
+  delete e[status]
+ }
+ assert.equal(offer()?.op,'pursue')
+})
 test('No raid in a refuge, no challenge at noon, no borrowed or forged fitting',()=>{
  const {s,w,p,e,act,offer}=encounter('night')
  w.w.time=650;assert.equal(offer(),undefined)
