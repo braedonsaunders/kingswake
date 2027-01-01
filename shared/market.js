@@ -159,9 +159,9 @@ export function marketBoard(w,p,id,ship){
 // Later prices must line up even for a port nobody has revisited yet.
 const columns=wareKeys.slice()
 columns.splice(columns.indexOf('ammo')+1,0,null)
-// Capital letters and punctuation never occur in an older price. Let
+// Capital letters never occur in an older price. Let
 // the smallest amounts take just one character, including the empty column.
-const pennies='ABCDEFGHIJKLMNOPQRSTUVWXYZ:;_+-=@#$%&*?'
+const pennies='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 export function remember(p,w,id){
  if(!trades[id])return
  // Most hundred-unit quotes fit two digits. Escape unusually high prices.
