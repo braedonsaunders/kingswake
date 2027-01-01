@@ -136,7 +136,7 @@ function afterImage(root,p,palette){
     // each gunwale even when the water itself is nearly black.
     if(t>=wash){
      wash=t+.21
-     for(const k of [-1.24,0,1.24])g.ripple?.(boat.position.x+k*sin(yaw),boat.position.z-k*cos(yaw),k?1.02:1.39,{shade:true})
+     for(const k of [-1.24,0,1.24])g.ripple?.(boat.position.x+k*sin(yaw),boat.position.z-k*cos(yaw),k?1.02:1.39,{shade:'borrowed'})
     }
    }
    actor.aboard=boat?{oars:{root:boat,l:walk,r:walk,beat}}:null
@@ -146,7 +146,7 @@ function afterImage(root,p,palette){
    if(walk&&t>=step){
     step=t+(water?.63:.36)
     g.sound?.near(water?'plop':'step-forest',f,q,.88)
-    if(water)g.ripple?.(f.x,f.z,.79,{shade:true})
+    if(water)g.ripple?.(f.x,f.z,.79,{shade:'borrowed'})
    }
   }}
 }
