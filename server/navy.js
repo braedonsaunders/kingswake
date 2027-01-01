@@ -98,17 +98,38 @@ export function initNavy(world,chart){
  // Old plans named a paint pot. Keep the nearest yard's colours on every
  // stored hull, including a prize or a wreck still visible on the lake.
  const old={dawn:'human',ox:'human',night:'dwarf',fog:'elf',flame:'orc',crow:'orc'}
+ // Older working boats shared one book of designs. Preserve the actual
+ // ships separately even when two now use the same lines.
+ const key=k=>k==='launch'||k==='alligator'?'tug':k
  function restore(s){
   if(!s?.hull&&!s?.fit)return
+  if(s.hull)s.hull=key(s.hull)
   s.fit={...defaults,...s.fit}
   if(Object.hasOwn(old,s.fit.paint))s.fit.paint=hulls[s.hull]?.steam?'dwarf':old[s.fit.paint]
   for(const plan of Object.values(s.plans||{}))restore(plan)
  }
- for(const p of Object.values(world.people||{}))for(const s of [p.ship,p.own,...p.ships||[]])restore(s)
+ for(const p of Object.values(world.people||{})){
+  for(const s of [p.ship,p.own,...p.ships||[]]){
+   if(!s)continue
+   const was=s.hull
+   restore(s)
+   if(s.keel||!was)continue
+   s.keel=1
+   if(s.owned)s.owned=s.owned.map(key)
+   if(s.plans)s.plans=Object.fromEntries(Object.entries(s.plans).map(([k,v])=>[key(k),v]))
+   const oldSpeed={swift:17,schooner:25,launch:20.6}[was]
+   if(oldSpeed)s.oldSpeed=oldSpeed
+   const h=specs(s)
+   if(s.hp>0)s.hp+=Math.max(0,h.hp-(s.rating||s.hp))
+   s.rating=h.hp
+   if(!p.shipless)p.newKeels=true
+  }
+ }
  for(const e of f.foundering||[])restore(e)
  for(const e of f.enemies){restore(e);e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
+ if(p.newKeels){world.msg('Your ships have new hulls. Names, colours and cargo are safe.','',p.id);delete p.newKeels}
  const back=world.returning.get(p.id)
  if(back){
   world.returning.delete(p.id)

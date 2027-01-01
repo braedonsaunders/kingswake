@@ -24,7 +24,7 @@ export const sign={gun:'Gunsmith',general:'General store',cloth:'Outfitter',hard
 // A forge takes orders from a captain who has already fitted out a great ship.
 export const forgePrice=760
 export const takesOrders=s=>s.id==='lamp.general'||s.id==='cairn.general'
-export const greatCaptain=p=>!p.shipless&&[p.ship,p.own,...p.ships||[]].some(s=>hulls[s?.hull]?.step>=5)
+export const greatCaptain=p=>!p.shipless&&[p.ship,p.own,...p.ships||[]].some(s=>hulls[s?.hull]?.tier>=6)
 export const hours='7 AM to 9 PM'
 export const shopHours=time=>time%2400>=80&&time%2400<1480
 export const openShop=(w,s)=>shopHours(w.time)&&!(w.shops?.[s.id]?.until>w.time)

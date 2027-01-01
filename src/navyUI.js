@@ -66,7 +66,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
     const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
     items.push({id:place+'/'+id,name:v.name,art:hull?drawing(id,v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
-     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?'Step '+v.step+' · '+v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
+     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
    }
    if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
    if(items.length)sections.push({name,items,place})

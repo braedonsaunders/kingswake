@@ -17,68 +17,92 @@ export function pursuer(s,enemies){
  if(s?.active)for(const e of enemies)if(e.chasing===s.id&&e.hp>0&&(!near||range(s,e)<range(s,near)))near=e
  return near
 }
-// kind: where she stands in the yard. draft: how much water she wants before she
-// drags. cut: how her lines differ from a plain ship's. open: a hold with the lid
-// off, as shares of her length and beam. steam: goes the same in any wind.
+// Keep the save keys of the lofts. The speed engraved on a hull is the
+// maximum through the water in mph. The helm and chart work in metres.
 export const hulls={
- swift:{name:'Tern',step:2,type:'Clinker sailboat',kind:'small',cost:0,L:14,B:4.2,H:1.3,turn:39,mass:19,hp:155,speed:17,guns:2,hands:8,cargo:2,masts:[[-.08,13.6]],
-  desc:'A nimble pilot boat. Quick on the oars and sure through island channels.'},
- mackinaw:{name:'Plover',step:2,type:'Clinker fishing boat',kind:'small',cost:35,L:12,B:3.7,H:1.05,turn:50,mass:11,hp:105,speed:19.5,guns:1,hands:4,cargo:2,draft:.8,masts:[[-.2,10.4],[.12,9.6]],cut:{castle:.5,sheer:1.3,plain:true},
-  desc:'The boat every fishing family on the upper lakes learned in. Turns on a plate and floats in a puddle.'},
- heron:{name:'Heron',step:3,type:'Courier karve',kind:'fast',cost:90,L:19,B:4.35,H:1.45,turn:34,mass:24,hp:165,speed:22,guns:2,hands:10,cargo:3,masts:[[-.23,12.9],[.07,16.8]],
-  desc:'A long cedar waterline for high-speed dispatches. Light scantlings need careful handling.'},
- schooner:{name:'Loon',step:3,type:'Longship',kind:'fast',cost:280,L:25,B:5.2,H:1.5,turn:35,mass:31,hp:205,speed:25,guns:3,hands:14,cargo:4,masts:[[-.17,19.5],[.11,21]],cut:{castle:.6,bow:1.8,tail:.46},
-  desc:'All waterline and canvas. Nothing under sail on this lake will catch her, and she knows it.'},
- scow:{name:'Grebe',step:3,type:'Shoal knarr',kind:'cargo',cost:95,L:20,B:6.2,H:1.35,turn:27,mass:40,hp:195,speed:15,guns:1,hands:8,cargo:13,draft:.9,fore:-.29,masts:[[-.316,15],[.17,15.6]],
+ raft:{name:'Raft',tier:1,role:'cargo',people:'human',mph:10,wood:1,metal:0,kind:'small',cost:0,
+  L:6.6,B:3.4,H:.34,turn:44,mass:6,hp:65,guns:0,hands:2,cargo:3,draft:.16,oared:true,masts:[],cut:{castle:0,bow:9,bluff:.12,tail:.01,sheer:0,plain:true},
+  desc:'Lashed logs. Plenty of room for stone.'},
+ dugout:{name:'Dugout Canoe',tier:1,role:'speed',people:'elf',mph:15,wood:2,metal:0,kind:'small',cost:8,
+  L:6.8,B:2.24,H:.36,turn:68,mass:2,hp:60,guns:0,hands:2,cargo:1,draft:.18,oared:true,masts:[],cut:{castle:0,tail:.82,sheer:1.6,plain:true},
+  desc:'One trunk. Slips between reefs.'},
+ canoe:{name:'Heavy Canoe',tier:2,role:'war',people:'orc',mph:22,wood:3,metal:2,kind:'small',cost:16,
+  L:9.6,B:2.72,H:.49,turn:56,mass:5,hp:110,guns:0,hands:6,cargo:2,draft:.26,oared:true,masts:[],cut:{castle:0,tail:.74,sheer:1.8,plain:true},
+  desc:'High ends keep the bow dry. Carries six.'},
+ skiff:{name:'Row-Skiff',tier:2,role:'speed',people:'human',mph:25,wood:4,metal:3,kind:'small',cost:24,
+  L:8.5,B:3.08,H:.56,turn:59,mass:5,hp:95,guns:0,hands:4,cargo:4,draft:.32,oared:true,masts:[],cut:{castle:0,tail:.25,sheer:.68,plain:true},
+  desc:'Two pairs of sweeps. Short enough to turn in a creek.'},
+ swift:{name:'Sloop',tier:3,role:'speed',people:'human',mph:35,wood:5,metal:4,kind:'small',cost:0,
+  L:14,B:4.2,H:1.3,turn:39,mass:19,hp:155,guns:2,hands:8,cargo:2,masts:[[-.08,13.6]],
+  desc:'First sail and first siege bow. Aim for their rigging.'},
+ trader:{name:'Trade Cog',tier:4,role:'cargo',people:'human',mph:40,wood:7,metal:6,kind:'cargo',cost:130,
+  L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,guns:3,hands:14,cargo:8,tall:true,masts:[[-.11,18],[.27,12]],
+  desc:'High quarters and a dry hold.'},
+ mackinaw:{name:'Swift Cutter',tier:4,role:'speed',people:'elf',mph:50,wood:8,metal:7,kind:'fast',cost:90,
+  L:12,B:3.7,H:1.05,turn:50,mass:11,hp:105,guns:1,hands:4,cargo:2,draft:.8,masts:[[-.2,10.4],[.12,9.6]],cut:{castle:.5,sheer:1.3,plain:true},
+  desc:'A light helm and a fine entry.'},
+ scow:{name:'Raider Longship',tier:4,role:'war',people:'orc',mph:45,wood:7,metal:6,kind:'war',cost:145,
+  L:20,B:6.2,H:1.35,turn:27,mass:40,hp:245,guns:1,hands:22,cargo:13,draft:.9,fore:-.29,masts:[[-.316,15],[.17,15.6]],
   cut:{castle:.5,bow:4.6,bluff:.55,tail:.16,sheer:.5,keel:.66,flat:.42,waist:.6,plain:true},open:{at:-.02,w:.23,d:.115},
-  desc:'Flat underneath and square at both ends, built by farmers in a week. Carries hay, brick and pigs into places with no pier.'},
- trader:{name:'Osprey',step:3,type:'Merchant cog',kind:'cargo',cost:130,L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,speed:15.6,guns:3,hands:14,cargo:8,tall:true,masts:[[-.11,18],[.27,12]],
-  desc:'Deep hold, high quarters and a steady gun platform. A merchant that can look after herself.'},
- barge:{name:'Muskrat',step:3,type:'River knarr',kind:'cargo',cost:170,L:24,B:7.4,H:1.5,turn:21,mass:68,hp:250,speed:12.8,guns:1,hands:8,cargo:24,draft:1,fore:-.17,masts:[[-.25,17.5]],
-  cut:{castle:.5,bow:5.5,bluff:.5,tail:.14,sheer:.42,keel:.62,flat:.38,waist:.62,plain:true},open:{at:.035,w:.25,d:.15},
-  desc:'One mast, one great sail and a hold you could dance in. Slow to start, slower to stop, and she pays for herself.'},
- longbarge:{name:'Moose',step:3,type:'Timber cog',kind:'cargo',cost:380,L:34,B:9.8,H:1.9,turn:16,mass:128,hp:380,speed:11.8,guns:2,hands:14,cargo:44,draft:1.25,fore:-.22,masts:[[-.31,20],[.24,15]],
-  cut:{castle:.6,bow:6.5,bluff:.46,tail:.12,sheer:.36,keel:.6,flat:.34,waist:.66,plain:true},open:{at:-.015,w:.27,d:.16},
-  desc:'The biggest hold on the lake. Half a town goes in the front and the other half behind it. Give her room.'},
- gunscow:{name:'Snapper',step:4,type:'Shoal war cog',kind:'war',cost:210,L:19,B:6.7,H:1.4,turn:30,mass:54,hp:345,speed:13.6,guns:4,hands:18,cargo:3,draft:.95,masts:[[-.07,14.5]],
-  cut:{castle:.5,bow:4.2,bluff:.55,tail:.2,sheer:.45,keel:.68,flat:.42,plain:true},
-  desc:'A floating wall with four guns a side. Sits in the shallows where nobody can follow and dares them to come.'},
- brig:{name:'Merlin',step:4,type:'Patrol cog',kind:'war',cost:260,L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,speed:19,guns:5,hands:20,cargo:4,masts:[[-.22,18],[.1,21]],
-  desc:'A pursuit hull with two banks of five guns. Enough marines to take a ship intact.'},
- crown:{name:'Gyrfalcon',step:5,type:'Great carrack',kind:'war',cost:480,L:32,B:8.7,H:2.8,turn:22,mass:114,hp:460,speed:16.4,guns:7,hands:28,cargo:6,tall:true,masts:[[-.25,21],[0,26],[.28,17]],
-  desc:'Three masts and a towering stern gallery. Her weight carries a devastating broadside.'},
- frigate:{name:'Goshawk',step:5,type:'Iron war galley',kind:'war',cost:880,L:37,B:8.9,H:2.7,turn:22,mass:122,hp:600,speed:18.8,guns:9,hands:36,cargo:8,tall:true,masts:[[-.27,23],[.01,28],[.27,20]],cut:{castle:1.5,bow:1.95,tail:.32},
-  desc:'Nine guns a side above the oar ports. Iron ribs carry the shock of a bronze beak.'},
- // Fictional hulls. Local working roles based on Callander's Seagull I and Northern Belle.
- // https://mycallander.ca/en/visiting-us/historical-walking-tour/boats-that-sailed-on-lake-nipissing
- // A small two-cylinder launch after the Davis boats, https://rasc.ca/sites/default/files/publications/JRASC-2007-04-lr.pdf#page=24
- launch:{name:'Pipit',step:4,type:'Dwarven fire launch',kind:'steam',cost:195,L:11.6,B:4.1,H:1.05,turn:53,mass:13,hp:124,speed:20.6,guns:1,hands:4,cargo:3,draft:.65,fore:-.23,steam:true,plant:'launch',need:'fire',masts:[[-.34,5.1]],
-  cut:{castle:.48,bow:2.05,tail:.28,sheer:.72,waist:.52,keel:.67,plain:true},house:{at:-.02,w:.24,d:.122},
-  desc:'A little oak hull built round a dwarven furnace. Light on the helm and at home in the shallows.'},
- tug:{name:'Black Spruce',step:4,type:'Dwarven iron tug',kind:'steam',cost:430,L:18,B:5.85,H:1.56,turn:37,mass:52,hp:355,speed:15,guns:1,hands:8,cargo:11,draft:1.35,fore:-.26,steam:true,plant:'tug',need:'forge',masts:[[-.34,8.2]],
+  desc:'Shoal keel and extra boarders.'},
+ schooner:{name:'Skirmish Caravel',tier:5,role:'speed',people:'elf',mph:60,wood:10,metal:9,kind:'fast',cost:280,
+  L:25,B:5.2,H:1.5,turn:35,mass:31,hp:205,guns:3,hands:14,cargo:4,masts:[[-.17,19.5],[.11,21]],cut:{castle:.6,bow:1.8,tail:.46},
+  desc:'A long waterline and a cloud of canvas.'},
+ tug:{name:'Iron-Barge',tier:5,role:'war',people:'dwarf',mph:51,wood:9,metal:8,kind:'steam',cost:430,
+  L:18,B:5.85,H:1.56,turn:37,mass:52,hp:390,guns:1,hands:18,cargo:11,draft:1.35,fore:-.26,steam:true,plant:'tug',need:'forge',masts:[[-.34,8.2]],
   cut:{castle:.63,bow:3.55,bluff:.6,tail:.19,sheer:.61,waist:.81,flat:.48},house:{at:-.014,w:.298,d:.15},
-  desc:'An iron-shod logging tug. Strong reverse thrust. Freight charters include a timber tow and pay 40% more.'},
- liner:{name:'Northern Star',step:5,type:'Great forge ship',kind:'steam',cost:1060,L:38,B:8.65,H:2.22,turn:18,mass:141,hp:495,speed:18.6,guns:2,hands:29,cargo:32,draft:1.65,fore:-.242,steam:true,plant:'liner',need:'master',guard:1.85,tall:true,masts:[[-.34,12.1],[.27,9.8]],
-  cut:{castle:1.62,bow:2.85,bluff:.61,tail:.23,sheer:.75,waist:.93,flat:.5},house:{at:-.01,w:.268,d:.16},
-  desc:'A travelling forge on two great wheels, with a long freight deck and room for passengers. Needs room to turn.'},
- alligator:{name:'Alligator',step:4,type:'Dwarven warping tug',kind:'steam',cost:320,L:16,B:5.1,H:1.3,turn:40,mass:36,hp:240,speed:14.6,guns:1,hands:6,cargo:9,draft:.7,fore:-.24,steam:true,guard:1.1,masts:[[-.33,7.4]],
-  cut:{castle:.45,bow:5.5,bluff:.5,tail:.12,sheer:.4,keel:.6,flat:.36,waist:.58,plain:true},house:{at:.02,w:.24,d:.15},
-  desc:'Paddles, a boiler and no manners. The lumber camps haul her across dry land on her own winch. The wind is somebody else’s business.'},
- packet:{name:'Kingfisher',step:5,type:'Dwarven paddle ship',kind:'steam',cost:680,L:31,B:6.9,H:1.8,turn:25,mass:84,hp:340,speed:19.6,guns:2,hands:16,cargo:18,draft:1.2,fore:-.2,steam:true,guard:1.75,masts:[[-.33,13]],
-  cut:{castle:.7,bow:2.6,tail:.24,sheer:.7,keel:.75},house:{at:.02,w:.23,d:.17},
-  desc:'Two great wheels and a whistle they can hear in the next bay. Arrives when the timetable says, whatever the weather thinks.'}
+  desc:'Catapult, heavy bow cannon and a tow worth 40% extra.'},
+ barge:{name:'Reaver Galley',tier:5,role:'war',people:'orc',mph:55,wood:9,metal:8,kind:'war',cost:320,
+  L:24,B:7.4,H:1.5,turn:21,mass:68,hp:390,guns:1,hands:28,cargo:24,draft:1,fore:-.17,masts:[[-.25,17.5]],
+  cut:{castle:.5,bow:5.5,bluff:.5,tail:.14,sheer:.42,keel:.62,flat:.38,waist:.62,plain:true},open:{at:.035,w:.25,d:.15},ram:true,
+  desc:'Pull hard on the sweeps. Strike with the bronze beak.'},
+ brig:{name:'Lake Brig',tier:5,role:'war',people:'human',mph:54,wood:10,metal:9,kind:'war',cost:260,
+  L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,guns:5,hands:20,cargo:4,masts:[[-.22,18],[.1,21]],
+  desc:'Five mounts a side. Keeps up with a prize.'},
+ heron:{name:'Wind-Runner',tier:6,role:'speed',people:'elf',mph:75,wood:13,metal:12,kind:'fast',cost:620,
+  L:19,B:4.35,H:1.45,turn:34,mass:24,hp:350,guns:2,hands:16,cargo:3,masts:[[-.23,12.9],[.07,16.8]],
+  desc:'Raked yards and a cedar keel for the long reach.'},
+ frigate:{name:'Frigate',tier:6,role:'war',people:'human',mph:64,wood:12,metal:11,kind:'war',cost:880,
+  L:37,B:8.9,H:2.7,turn:22,mass:122,hp:600,guns:9,hands:36,cargo:8,tall:true,masts:[[-.27,23],[.01,28],[.27,20]],cut:{castle:1.5,bow:1.95,tail:.32},
+  desc:'Nine ports a side. Holds her course in a gale.'},
+ liner:{name:'Ironclad Ice-Breaker',tier:6,role:'war',people:'dwarf',mph:59,wood:13,metal:12,kind:'steam',cost:1060,
+  L:38,B:8.65,H:2.22,turn:18,mass:141,hp:495,guns:2,hands:29,cargo:32,draft:1.65,fore:-.242,steam:true,plant:'liner',need:'master',guard:1.85,tall:true,masts:[[-.34,12.1],[.27,9.8]],
+  cut:{castle:1.62,bow:2.85,bluff:.61,tail:.23,sheer:.75,waist:.93,flat:.5},house:{at:-.01,w:.268,d:.16},breaker:true,
+  desc:'An iron shoe rides up on the ice and crushes it.'},
+ gunscow:{name:'War-Hulk',tier:6,role:'war',people:'orc',mph:58,wood:11,metal:10,kind:'war',cost:720,
+  L:19,B:6.7,H:1.4,turn:30,mass:54,hp:620,guns:4,hands:36,cargo:3,draft:.95,masts:[[-.07,14.5]],
+  cut:{castle:.5,bow:4.2,bluff:.55,tail:.2,sheer:.45,keel:.68,flat:.42,plain:true},ram:true,twins:true,
+  desc:'Twin catapults and an iron ram.'},
+ longbarge:{name:'Merchant Galleon',tier:6,role:'cargo',people:'human',mph:56,wood:11,metal:10,kind:'cargo',cost:680,
+  L:34,B:9.8,H:1.9,turn:16,mass:128,hp:540,guns:2,hands:14,cargo:44,draft:1.25,fore:-.22,masts:[[-.31,20],[.24,15]],
+  cut:{castle:.6,bow:6.5,bluff:.46,tail:.12,sheer:.36,keel:.6,flat:.34,waist:.66,plain:true},open:{at:-.015,w:.27,d:.16},
+  desc:'Half a town goes in the front and the other half behind it.'},
+ sovereign:{name:'Deep-Water Sovereign',tier:7,role:'speed',people:'elf',mph:75,wood:14,metal:13,kind:'fast',cost:1280,
+  L:32,B:8.7,H:2.8,turn:29,mass:96,hp:700,guns:7,hands:32,cargo:16,tall:true,sealed:true,masts:[[-.25,21],[0,26],[.28,17]],cut:{castle:1.75,bow:2.12,tail:.27},
+  desc:'Sealed below the waterline against the Gral.'},
+ crown:{name:'Man-o’-War',tier:7,role:'war',people:'human',mph:69,wood:15,metal:14,kind:'war',cost:1450,
+  L:32,B:8.7,H:2.8,turn:22,mass:114,hp:930,guns:7,hands:52,cargo:6,tall:true,masts:[[-.25,21],[0,26],[.28,17]],
+  desc:'A flagship with a high gallery and oak ribs two feet thick.'},
+ packet:{name:'Runed Airship',tier:7,role:'cargo',people:'dwarf',mph:62,wood:15,metal:14,kind:'steam',cost:1580,
+  L:31,B:6.9,H:1.8,turn:25,mass:84,hp:610,guns:2,hands:24,cargo:30,draft:1.2,fore:-.2,steam:true,guard:1.75,masts:[[-.33,13]],
+  cut:{castle:.7,bow:2.6,tail:.24,sheer:.7,keel:.75},house:{at:.02,w:.23,d:.17},airship:true,need:'master',
+  desc:'Steam for her wheels and runes for lift. Keep clear of storms.'},
+}
+for(const h of Object.values(hulls)){
+ h.speed=h.mph*.44704
+ h.type='Tier '+h.tier+' · '+h.people+' · '+h.role
 }
 // How much room she takes up beside something, paddle boxes and all.
 export const beamOf=h=>h.B+2*(h.guard||0)
 // Only the lake fleet commissions a two-decker. Keep her out of the
 // catalogue walked by yards, berths and starter fleets.
 Object.defineProperty(hulls,'twodeck',{value:{
- name:'Two-decker',type:'Ship of the line',enemy:true,L:51.8,B:13,H:4.65,turn:15,mass:278,hp:1100,speed:14,guns:11,lower:11,hands:72,cargo:12,tall:true,
+ name:'Two-decker',tier:7,people:'human',role:'war',type:'Ship of the line',enemy:true,L:51.8,B:13,H:4.65,turn:15,mass:278,hp:1100,speed:14,guns:11,lower:11,hands:72,cargo:12,tall:true,
  masts:[[-.275,32],[0,39],[.255,30]],cut:{castle:2.42,bow:2.45,bluff:.55,tail:.22,sheer:.4,flat:.38,waist:1.34}
 }})
 export const kinds={small:'Small boats',cargo:'Cargo and barges',fast:'Fast',war:'Fighting ships',steam:'Dwarven engines'}
 Object.defineProperty(hulls,'dreadnought',{value:{
- name:'Dreadnought',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
+ name:'Dreadnought',tier:7,people:'human',role:'war',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
  masts:[[-.279,38],[0,46],[.261,35]],cut:{castle:2.65,bow:2.48,bluff:.55,tail:.216,sheer:.31,flat:.42,waist:1.37}
 }})
 export const fittings={
@@ -166,7 +190,7 @@ export function estimate(s,d){
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
- return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+ return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
@@ -215,7 +239,7 @@ export function builder(hull,port){
 }
 export function vessel(id,port,hull='swift'){
  const paint=builder(hull,port)
- const s={id,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
+ const s={id,keel:1,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
   active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
   order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
  supply(s)
