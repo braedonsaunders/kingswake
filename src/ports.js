@@ -343,6 +343,10 @@ function settlement(scene,chart,port,quality){
   vendors:vendorsOf(d)}
  const inn=d.lots.find(p=>p.room)
  if(inn)site.lamps.push({type:'hearth',x:inn.x+inn.room.hearth.x,z:inn.z+inn.room.hearth.z,y:inn.y+.032})
+ if(port.id==='cairn'){
+  const stand=d.lots.find(p=>p.type==='trade'),[[x,z,,,a]]=stand.stands
+  site.lamps.push({type:'hearth',x:x+sin(a)*1.4,z:z+cos(a)*1.4,y:stand.levels[0]+3.68})
+ }
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.watches,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  // Beyond the roofs, a traveller can still steer by the same towers

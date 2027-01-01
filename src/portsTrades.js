@@ -351,19 +351,62 @@ function chime(b,l,k,i){
  }
 }
 
+// A forged cross-peen. Each station gives the height and depth either
+// side of the eye. Cant the head and the bindings together on the haft.
 function hammer(b,l,k){
+ const point=(u,v,z)=>[.42+.992*u+.126*v,8.29-.126*u+.992*v,z]
+ const ring=(u,h,d,cut)=>[[-h,-d+cut],[-h,d-cut],[-h+cut,d],[h-cut,d],[h,d-cut],[h,-d+cut],[h-cut,-d],[-h+cut,-d]].map(([v,z])=>point(u,v,z))
  if(!k){
   b.facets('granite',0x605859,0,-.8,0,2.08,4.38,1.58,8)
   b.facets('brass',iron,0,3.1,0,1.84,.46,1.74,8)
-  b.beam('oak',oak,[-.62,2.89,0],[.52,8.74,0],.97)
-  b.beam('brass',iron,[-2.92,8.74,0],[3.77,7.88,0],2.84,2.42)
-  for(const f of sides){
-   const x=.44+f*3.2,y=8.26-f*.41
-   b.beam('brass',0xb78a53,[x-.41*f,y,0],[x+.42*f,y-.1*f,0],3.11,2.64)
+  b.tube('oak',oak,[point(0,-5.4,0),point(0,-3.1,0),point(0,1.52,0)],t=>.47+.11*t,10)
+  // Draw the lower bevels in the light of the coals, even in deep shade.
+  const sections=[
+   [-3.6,1.31,1.09,.22],[-3.46,1.51,1.28,.29],[-2.91,1.51,1.28,.29],
+   [-2.75,1.37,1.15,.25],[-2.67,1.18,.94,.23],[-1.36,1.07,.89,.2],
+   [-.9,1.23,1.04,.22],[.9,1.23,1.04,.22],[1.45,1.04,.88,.21],
+   [2.56,.69,.81,.16],[3.39,.36,1.18,.1],[3.65,.19,1.23,.07]]
+  const colours=[0xb0a598,worn,0xb79156,wrought,0x57616a,worn,0x535965,worn,0x4b5660,worn,0xbdb097]
+  let last
+  for(const [j,row] of sections.entries()){
+   const rim=ring(...row)
+   if(last)for(let i=0;i<8;i++){
+    const n=(i+1)%8,hot=i===1||i===7
+    const col=hot?(j===1||j===11?0xb66b32:j===7?0x8e4522:0x6f3c26):i===0?0xa75a32:i%2?0xada99c:colours[j-1]
+    b.face(hot?'fire':'brass',col,last[i],rim[i],rim[n],last[n],.69)
+   }
+   if(!j||j===sections.length-1){
+    for(let i=0;i<8;i++)b.face('brass',j?worn:0x909295,point(row[0],0,0),rim[j?(i+1)%8:i],rim[j?i:(i+1)%8])
+   }
+   last=rim
   }
- }else{
-  for(const f of sides)b.fire(f*.97,3.56,.89,1.14,1.87,{halo:5,smoke:.69})
-  for(let j=0;j<5;j++)b.box('brass',iron,-.39+j*.145,4.17+j*.75,0,1.21,.24,1.21)
+  return
+ }
+ for(const f of sides){
+  const x=f*1.09
+  lathe(b,'brass',wrought,x,3.55,.84,[[.31,0],[.29,.12],[.56,.37],[.58,.44],[.48,.48]],12)
+  b.fire(x,3.99,.84,1.14,1.87,{halo:5,smoke:.69})
+  // The square drift through the eye, a recessed diamond in a copper rim.
+  const cheek=(u,v,z)=>point(f*u,v,f*z)
+  const diamond=(r,z)=>[[0,-r],[r,0],[0,r],[-r,0]].map(([u,v])=>cheek(u,v,z))
+  const rim=diamond(.86,1.045),lip=diamond(.71,1.19),inner=diamond(.53,1.19),sink=diamond(.41,1.07)
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4,low=i===0||i===3
+   b.face(low?'fire':'brass',low?0x9b5828:brass,rim[i],rim[j],lip[j],lip[i])
+   b.face('brass',gilt,lip[i],lip[j],inner[j],inner[i])
+   b.face('brass',low?wrought:worn,inner[i],inner[j],sink[j],sink[i])
+  }
+  b.face('brass',iron,...sink)
+  for(const u of [-.63,.63])for(const v of [-.76,.76])b.tube('brass',brass,[cheek(u,v,1.03),cheek(u,v,1.14),cheek(u,v,1.17)],t=>.104-.099*t**4,7)
+  // Unequal bright nicks where the corners have been struck away.
+  for(let i=0;i<9;i++){
+   const u=-3.43+.051*i,v=.9-.21*i+.06*sin(i*7),n=.054+.083*cos(i*4)**2
+   b.face('brass',0xc0b39c,cheek(u*f,v,1.284),cheek((u+.031)*f,v-.06,1.284),cheek((u+n)*f,v+.17,1.284))
+  }
+ }
+ for(let j=0;j<5;j++){
+  const v=-4.29+j*.68
+  b.tube('brass',j===4?brass:worn,[point(0,v,0),point(0,v+.044,0),point(0,v+.18,0),point(0,v+.22,0)],t=>.57+.049*sin(t*PI),10)
  }
 }
 
