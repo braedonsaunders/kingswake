@@ -1,4 +1,7 @@
 import {survey} from '../shared/seaSurvey.js'
+import {readFileSync} from 'node:fs'
+import {hashOf} from '../server/library.js'
+import {roadVersion} from '../shared/roadIndex.js'
 import {chartTables} from '../tools/chartTables.mjs'
 import {readTables} from '../src/chartTables.js'
 import {ways} from '../shared/galleyWays.js'
@@ -53,6 +56,10 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.equal(eShard.text,origEcho.text)
  assert.equal(eShard.more,origEcho.more)
  assert.deepEqual(eShard.from,origEcho.from)
+})
+
+test('the road chart uses the server’s immutable cache key',()=>{
+ assert.equal(roadVersion,hashOf(readFileSync('public/lake/roads/network.bin')))
 })
 
 test('the built chart keeps road sheets separate and preserves galley tracks, soundings and relief',async()=>{

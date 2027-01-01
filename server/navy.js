@@ -1,3 +1,4 @@
+import {tickBridges} from './wayfarers.js'
 import {impact as pierce} from './combat.js'
 import {flotilla,beaten,escortOrders,escortHelm,watchWork} from './convoy.js'
 import {quarterPrice,learn,rank,talent} from '../shared/officers.js'
@@ -2095,6 +2096,7 @@ function command(w,s,ships){
  step(w,s,h,pilot.helm,pilot)
 }
 export function tickNavy(world){
+ tickBridges(world)
  if(world.returning?.size){
   const now=Date.now()
   for(const [id,o] of world.returning)if(now>o.until){
