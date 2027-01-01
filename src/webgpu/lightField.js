@@ -103,7 +103,7 @@ export function nightSky(u){
  u.horizon.value.multiplyScalar(1+night*(.6*lit-.51))
 }
 // Called once a frame by the world that is about to be drawn.
-export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={}){
+export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint,arc=0}={}){
  frame=(frame+1)%64
  const {x,y,z}=u.lightDir.value,day=u.day.value,r=u.radiance.value,under=u.submerged.value
  const rain=u.rain?.value||0
@@ -115,7 +115,7 @@ export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={})
  const tr=tint?tint[0]:1,tg=tint?tint[1]:1,tb=tint?tint[2]:1
  set(1,r.r*sun*tr,r.g*sun*tg,r.b*sun*tb,u.gold.value)
  const {zenith,horizon,air}=u
- set(2,zenith.value.r*sky*tr,zenith.value.g*sky*tg,zenith.value.b*sky*tb,wet)
+ set(2,zenith.value.r*sky*tr+arc*.48,zenith.value.g*sky*tg+arc*.76,zenith.value.b*sky*tb+arc,wet)
  set(3,horizon.value.r*sky*tr,horizon.value.g*sky*tg,horizon.value.b*sky*tb,time%1024)
  ground.setHex(albedo)
  const lift=(under?0:1.75)*Math.max(.15,y)*outside

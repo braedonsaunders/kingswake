@@ -781,7 +781,7 @@ export async function province(renderer,chart,g,api,ready){
    sea.uniforms.keyLight.intensity*=1-underground
    sea.uniforms.fillLight.intensity*=1-underground
   }
-  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
+  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint,arc:g.arc}))
   // The final image adds shafts of sunlight to the air, even in a
   // room with no sky. The next sky update restores the outdoor values.
   if(mine){

@@ -20,9 +20,9 @@ function palm(shape){
  const rows=[],colour=new Color()
  for(let j=0;j<raw.length;j+=3){
   const x=raw[j],y=raw[j+1],z=raw[j+2],u=-z
-  const thumb=x< -33&&y>22||y>47
-  const finger=y>12?0:y> -15?1:y> -40-(u-115)*.14?2:3
-  const base=[112,113,107,98][finger],length=[82,92,85,67][finger]
+  const thumb=u<119&&(x< -33&&y>22||y>47)
+  const finger=y>13?0:y> -17?1:y> -42-(u-115)*.3?2:3
+  const base=[112,113,107,98][finger],length=[76,87,79,50][finger]
   const tendon=exp(-((y-(29-24*finger)*(.4+u*.005))**2)/13)*clamp((x+7)/9)*clamp((114-u)/24)
   const mark=clamp(1-abs(y+.36*u-25)*.31)*clamp((u-41)*.14)*clamp((87-u)*.1)*clamp(x*.3)
   rows.push({x,y,z,u,thumb,finger,base,tendon,mark,length})
@@ -38,18 +38,19 @@ function palm(shape){
    const nail=clamp((u-base-length*.73)/8)*clamp((x+8+(u-base)*.38)/8)
    x+=tendon*(1.3+1.8*tension)
    if(!thumb){
+    if(hold)y+=(finger*5-6)*clamp((u-85)/50)
     const spread=((1.38-finger)*.114*(1-tension)+.047*sin(t*4+finger))*clamp((u-base+13)/26)
     y+=spread*max(0,u-base)
     for(let j=2;j>=0;j--){
      const p=base+length*[0,.43,.73][j],d=z+p
      if(d>=0)continue
-     const a=tension*[.87,1.17,.74][j]*min(1,-d/9)
+     const a=tension*[.81,1.19,.72][j]*min(1,-d/9)
      const e=x+5+(p-base)*.35
      x+=e*(cos(a)-1)+sin(a)*d;z+=d*(cos(a)-1)-sin(a)*e
     }
    }else{
     const a=clamp((-x-34)/28)*clamp((y-23)/19)
-    y-=a*(hold?48:23*tension-8*out);x+=a*(hold?7:4*sin(t*4));z-=a*10*tension
+    y-=a*(hold?31:23*tension-8*out);x+=a*(hold?7:4*sin(t*4));z-=a*10*tension
    }
    const close=mark*clamp((.92-k)*2.4)
    const warm=heat*(.35+tendon*.69+mark+max(0,sin(t*9+u*.052))*.46)
@@ -86,8 +87,13 @@ export function spellHands(scene){
    m.visible=true;m.scale.x=s
    m.position.set(s*(closed?.21:.13),closed?-.8:-.03,closed?.27:.62).applyQuaternion(bone.quaternion).add(bone.position)
    m.quaternion.copy(bone.quaternion)
-   if(closed)m.rotateX(1.33)
+   if(closed){
+    m.quaternion.setFromEuler(c.turn)
+    m.rotateZ(-s*2.68);m.rotateX(-Math.PI*.5)
+    m.position.set(s*(c.staff?.34:.26),0,.97).applyQuaternion(m.quaternion).add(bone.position)
+   }
    bend(c,s,t,p,closed)
+   if(closed&&i)left.visible=false
    if(i)bone.visible=false
    else hand.visible=open.visible=false
   }

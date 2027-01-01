@@ -50,7 +50,15 @@ export function powder(map,close){
    up.assign(vertical)
    side.assign(up.cross(mv.xyz.negate().normalize()).normalize())
   })
-  const offset=side.mul(q.x).add(up.mul(q.y,tall)),rise=offset.mul(site.w)
+  const offset=side.mul(q.x).add(up.mul(q.y,tall)).toVar()
+  // A streak is a ribbon between two world points. The existing seed,
+  // age and heat slots hold its length and direction instead.
+  If(kind.greaterThan(3.5),()=>{
+   const ray=mat3(cameraViewMatrix).mul(vec3(look.y,look.z,dye.w))
+   const n=vec3(ray.y,ray.x.negate(),0).div(ray.xy.length().max(.00001))
+   offset.assign(ray.mul(q.y,.5).div(site.w.max(.00001)).add(n.mul(q.x)))
+  })
+  const rise=offset.mul(site.w)
   history(site,offset)
   mv.xyz.addAssign(rise)
   above.assign(site.y.add(rise.dot(vertical)))
@@ -105,6 +113,11 @@ export function powder(map,close){
    const ray=add(.42,mul(.5,grainMap.sample(vec2(a.mul(.35).add(seed.mul(5)),seed)).g).mul(add(.6,mul(.4,sin(a.mul(7).add(seed.mul(40))))))).toVar()
    const f=smoothstep(ray,ray.mul(.15),r).mul(u.oneMinus()).mul(u.oneMinus()).toVar()
    c.assign(vec4(mix(vec3(3,.75,.09),vec3(9,6.2,3.1),smoothstep(.45,0,r)).mul(f,1.9),0).mul(alpha))
+  }).ElseIf(kind.greaterThan(3.5),()=>{
+   const thin=st.x.abs()
+   const core=smoothstep(.04,.32,thin).oneMinus()
+   const corona=thin.mul(-3.9).exp().mul(.42)
+   c.assign(vec4(vDye.rgb.mul(core.add(corona),alpha),0))
   }).Else(()=>{
    c.assign(vec4(vDye.rgb.mul(max(0,div(.06,r2.add(.06)).sub(.057))).mul(alpha),0))
   })

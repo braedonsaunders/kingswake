@@ -180,7 +180,9 @@ export function spellHit(game,shot,at,e,targets,defend){
   return
  }
  const water=at.y<=.13&&game.t.water(at.x,at.z)
+ if(water)f.water=true
  if(key==='fire'){
+  if(!e&&!water)f.scorch=true
   const tar=!e&&pitchPot(game,at)
   if(tar)w.fields.push({...tar,id:++w.serial,k:'firepot',by:p.id,hearth:true,land:t,until:t+32})
   else if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true

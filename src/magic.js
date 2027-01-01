@@ -3,11 +3,11 @@ import {spellLight} from './spellLight.js'
 import {seals} from './webgpu/inscription.js'
 import {Vector3} from 'three'
 import {vapour,GLOW,SMOKE} from './vapour.js'
-import {wakeAge,firstLight,flight,spells} from '../shared/spells.js'
+import {wakeAge,firstLight,spells} from '../shared/spells.js'
 
 const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
-const gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
+const steam=[1.5,1.65,1.85],gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
 export function magicView(scene,g){
  let mist,last=-1
  const hand=new Vector3()
@@ -35,8 +35,8 @@ export function magicView(scene,g){
   const {fields,enemies,tracks}=g.w.province
   const warning=e=>e.casting?.release>t&&e.hp>0
   if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
-  if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g);scene.add(mist.mesh)}
-  mist.begin()
+  if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g,scene);scene.add(mist.mesh)}
+  mist.begin();effects.begin(camera,t)
   function curl(side,k,c){
    for(let j=0;j<84;j++){
     const u=j/84,a=2*PI*u*2.05+t*2.44,r=.022+.013*cos(u*5+t)
@@ -65,7 +65,7 @@ export function magicView(scene,g){
   function charge(c,q){
    const k=fade((t-c.start)/(c.release-c.start))
    effects.thread(q,t,c.key,.09+.23*k,.4+k)
-   glow(q,6+8*k)
+   if(!g.handLight)g.handLight={at:q,colour:spells[c.key].colour,power:4+9*k,reach:7}
   }
   function tell(e){
    if(!warning(e)||hypot(e.x-eye.x,e.z-eye.z)>68)return
@@ -82,16 +82,17 @@ export function magicView(scene,g){
    hand.copy(c.tip).multiplyScalar(.1);hand.x*=lens;hand.y*=lens
    hand.applyQuaternion(camera.quaternion).add(eye)
    g.handLight={at:hand,colour:c.colour,power:(c.staff?9:2.1)*k,reach:6}
-   effects.thread(hand,t,key,(.049+.024*k)*(c.staff?2.48:key==='bolt'?1.35:1),k)
-   if(c.focus==='hand')curl(1,c.k,key==='fire'?gold:silver)
-  }
-  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105){
-   effects.draw(f,t)
-   if(f.by===p.id&&f.spell!=='mend'&&t<f.land+.4){
-    const at=t<f.land?flight(f,t):f
-    g.handLight={at,colour:spells[f.spell].colour,power:9*fade((f.land+.4-t)*2.5),reach:7}
+   effects.thread(hand,t,key,(.047+.019*k)*(c.staff?2.48:key==='bolt'?1.35:1),k)
+   if(key==='bolt'&&k>.06){
+    const a=new Vector3(.25,-.187,-.67).applyQuaternion(camera.quaternion).add(eye)
+    effects.arc(a,hand,.0031,k,t*10,3)
+   }
+   if(key==='mend'&&k>.06){
+    tendril.set(.03,-.09,-.51).applyQuaternion(camera.quaternion).add(eye)
+    mist.add(SMOKE,tendril.x,tendril.y,tendril.z,.124,.24,t%1,.135*k,steam)
    }
   }
+  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105)effects.draw(f,t)
   for(const o of g.players){
    if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t){
     const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
@@ -103,6 +104,6 @@ export function magicView(scene,g){
    const q=o.wisp.at||{x:a.x+.6*cos(a.yaw)+1.25*sin(a.yaw),z:a.z+.6*sin(a.yaw)-1.25*cos(a.yaw),y:(a.y||0)+2.08+.12*sin(t*2)}
    wisp(q,t,fade(o.wisp.until-t))
   }
-  mist.end()
+  mist.end();effects.end()
  }
 }

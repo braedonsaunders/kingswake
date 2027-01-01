@@ -1,3 +1,4 @@
+import {singe} from './spellMarks.js'
 // Quay stones, dressed granite, slates, a scorched deck, a galley's paint:
 // each is a short recipe over the same timber or stone as in lightPlain.
 // Written out in one program, a new harbour has nothing left to prepare.
@@ -114,6 +115,7 @@ export function workedSurface(m,builder,detail){
    c.assign(whiten(c,flakes(c).mul(packed()),over))
   })
  })
+  singe(positionWorld,c)
  return {...b,drained:work.y,
   colour:vec4(c,1),rough,
   worn:({rough:r,normal})=>{
