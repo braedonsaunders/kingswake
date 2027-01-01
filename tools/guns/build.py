@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the guns of the game out of openly licensed models. See public/guns/CREDITS.md.
+"""Make the heirloom rifles out of openly licensed models. See public/guns/CREDITS.md.
 
  build.py <work dir> <gltfpack> <models dir> [name,name]
 
@@ -93,4 +93,4 @@ def build(name):
 if __name__=='__main__':
  cast=root/'src/gunCast.js'
  for name in (sys.argv[4].split(',') if len(sys.argv)>4 else arsenal.GUNS):
-  made=build(name);book=json.loads(cast.read_text().split('export default ',1)[1]) if cast.exists() else {};book[name]=made;cast.write_text('// Written by tools/guns/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')
+  made=build(name);book=json.loads(cast.read_text().split('export default ',1)[1]) if cast.exists() else {};book[name]=made;cast.write_text('// Rifle meshes from tools/guns/build.py and shared pose anchors.\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

@@ -69,11 +69,6 @@ def cartridge(r,case,over,rim=1.13,neck=.96,seg=20):
  c=[(0,0),(0,r*.34),(-.0002,r*.36),(-.0002,r*rim*.93),(-.0005,r*rim),(-.0013,r*rim),(-.0016,r*.9),(-.0026,r*.93),(-.0032,r),(-case*.72,r),(-case*.86,r*neck),(-case,r*neck),(-case,r*neck*.9),(-case+.001,r*neck*.88)]
  b=[(-case+.0008,r*neck*.9),(-case-over*.35,r*neck*.9),(-case-over*.7,r*neck*.7),(-case-over*.93,r*neck*.42),(-case-over,r*neck*.3),(-case-over,0)]
  return turned(c,seg),turned(b,seg)
-def shell(r=.0101,long=.064,seg=22):
- """-> brass head, paper case"""
- h=[(0,0),(0,r*.3),(-.0003,r*.32),(-.0003,r*1.09),(-.0007,r*1.13),(-.0016,r*1.13),(-.002,r*1.01),(-.0125,r*1.01),(-.013,r*.97)]
- c=[(-.0125,r*.97),(-long+.0015,r*.97),(-long,r*.9),(-long+.0002,r*.72),(-long+.0022,r*.66),(-long+.0022,0)]
- return turned(h,seg),turned(c,seg)
 def tube(rows,inner,seg=40):
  """A pipe: the outside as rows of (z, r) from the back to the front, then back through the bore"""
  z0,z1=rows[0][0],rows[-1][0];return turned([(z0,inner),*rows,(z1,inner),(z1+(z0-z1)*.02,inner*.985)],seg)

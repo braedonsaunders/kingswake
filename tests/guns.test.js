@@ -62,7 +62,7 @@ test('both hands, every piece and the sights keep their place through hip, aim, 
   const sound=()=>hands.scene.traverseVisible(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),k+' '+o.name))
   step(.6,sound)
   const view=hands.guns
-  assert.ok(view.mount.position.x>.5,'at the hip it is out of the middle');assert.ok(view.hands[0].root.visible&&view.hands[1].root.visible===(k!=='pistol'),'two hands on a long gun, one on a revolver')
+  assert.ok(view.mount.position.x>.5,'at the hip it is out of the middle');assert.ok(view.hands[0].root.visible&&view.hands[1].root.visible===(k!=='pistol'),'two hands on a long gun, one on a pistol')
   g.aim=true;step(.9,sound)
   // The rear sight and the front one both lie on the middle of the screen.
   for(const p of ['rear','front']){
@@ -95,9 +95,24 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
   const near=firearm(k),far=firearm(k,{far:true})
   for(const o of [near,far])for(const p of ['muzzle','rear','front','fore'])assert.ok(o.points[p],k+' '+p)
   assert.ok(near.parts.trigger&&Object.keys(near.parts).length>=5,k);assert.ok(near.length>.25&&near.length<1.7)
-  let a=0,b=0;for(const n in cast[k].parts){a+=cast[k].parts[n].near[1]/3;b+=cast[k].parts[n].far[1]/3}
+  let a=0,b=0
+  if(k==='rifle'||k==='repeater'){
+   for(const n in cast[k].parts){a+=cast[k].parts[n].near[1]/3;b+=cast[k].parts[n].far[1]/3}
+   for(const file of ['.bin','.c.ktx2','.n.ktx2','.m.ktx2'])assert.ok(existsSync('public/guns/'+k+file),k+file)
+  }else{
+   assert.ok(near.parts.cock&&near.parts.frizzen&&near.parts.charge)
+   assert.ok(!near.parts.cylinder&&!near.parts.barrels)
+   for(const model of [near,far])for(const t of [1,6,8,10,13,15]){
+    model.group.fitTier(t)
+    for(const m of model.meshes){
+     for(const attr of Object.values(m.geometry.attributes))assert.ok(attr.array.every(Number.isFinite))
+     assert.equal(m.material.kw.key,'armour')
+    }
+   }
+   const tris=o=>o.meshes.reduce((n,m)=>n+m.geometry.index.count/3,0)
+   a=tris(near);b=tris(far)
+  }
   assert.ok(a>3000&&a<=25000,k+' '+a);assert.ok(b<4600,k+' '+b)
-  for(const file of ['.bin','.c.ktx2','.n.ktx2','.m.ktx2'])assert.ok(existsSync('public/guns/'+k+file),k+file)
   assert.ok(existsSync('public/art/gear/'+k+'.webp'),k)
   assert.equal(!!recipes[k],!['rifle','repeater'].includes(k),k)
  }
