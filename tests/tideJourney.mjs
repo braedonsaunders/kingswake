@@ -60,13 +60,14 @@ function tick(n=1){
   ticks++
   assert.ok(p.travel&&!p.down&&p.hp>0,'lost traveller')
   const d=distance(a,p.travel);previous=xy(p.travel.x,p.travel.z)
+  assert.ok(d<12,'lost the route at '+mark())
   if(mode==='row')water+=d
   else if(mode==='swim')swim+=d
   else foot+=d
   low=min(low,p.hp)
   if(ticks%20===0){
    if(p.food<38)act({type:'use',kind:'trailbread'})
-   else if(p.hp<58&&!p.heal)act({type:'use',kind:'dressing'})
+   else if(p.hp<65)act({type:'use',kind:'dressing'})
   }
  }
 }
@@ -138,6 +139,8 @@ function march(goal,r,afloat=false){
  let last=Infinity,stuck=0,queue=[],tried=0
  for(let i=0;i<260000;i++){
   const q=p.travel,d=distance(q,goal),yaw=bearing(q,goal)
+  // Follow the speaker's rounds once in sight, even after a long crossing.
+  if(goal.personKey&&d<30&&i%12===0&&distance(goal,target())>1.5)return
   if(d<=r){
    if(!boat()||afloat)return
    leave(yaw);continue
@@ -170,7 +173,7 @@ function march(goal,r,afloat=false){
 }
 const here=(s,x,z,r=.24)=>go(at(s,x,z),r)
 function talk(op='step',choice){
- for(let i=0;i<4;i++){
+ for(let i=0;i<12;i++){
   go(target(),1.65)
   if(distance(target(),p.travel)<2.3)break
  }
@@ -212,6 +215,16 @@ function hunt(kind){
   startHp??=e?.hp
   lowest=min(lowest,p.hp)
   const packet=plan(p,0,i,e)
+  // Circle clear of the marked needles and silk until the strike lands.
+  if(kind==='pineweaver'&&e){
+   const q=p.travel,a=packet[0]
+   if(e.aim&&e.wind>w.time){
+    const side=bearing(e.aim,e)+(e.move==='pin'?1:-1)*Math.PI/2
+    const edge=by(e.aim,side,2.3)
+    const next=by(q,bearing(q,edge),min(.41,distance(q,edge)))
+    Object.assign(a,probe(q,next)?next:xy(q.x,q.z))
+   }
+  }
   tick();packet.forEach(act)
  }
  assert.ok(state().index>step,kind)
