@@ -45,7 +45,7 @@ function draw(b,p,who,k,d){
  m.style=l.style
  switch(p.type){
   case 'house':
-   if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k)
+   if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k,d.port.id==='saint')
    own.house(m,p,l,k)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
    if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)

@@ -13,6 +13,36 @@ import {furnace} from './peoples/dwarfHold.js'
 import {builders} from './peoples/index.js'
 const {sin,cos,PI}=Math
 const bone=0xead5a3,shadow=0xb49666
+// Hewn ends turn ochre. On a snapped rib, two iron collars bind the
+// halves to a splint. Use the same curve for the cracks and the grain.
+function oldRib(b,points,i,f,stage){
+ const phase=i*3.73+f*1.76,last=points.length-1
+ const breakAt=(i*2+f+8)%5===2?5+(i%4):0
+ const width=t=>.076+(.36+.085*sin(phase))*(1-t)**1.9+.17*Math.exp(-((t-.58-.045*cos(phase))**2)*91)+.021*cos(t*27+phase)
+ if(breakAt){
+  for(let j=breakAt;j<=last;j++)points[j]=points[j].map((v,u)=>v+(u===2?.137:u===1?-.071:0)*(last-j)/(last-breakAt))
+ }
+ if(!stage){
+  const tone=[0xd6b57c,0xe3c990,0xdac391,0xcda572][(i+(f>0?1:0))%4]
+  b.tube('oak',tone,points,width,10,([,y,z],d)=>.85+.12*sin(5*d+z+phase)+.09*cos(y*2.3))
+  return
+ }
+ const seam=breakAt||4+(i%6)
+ for(const j of [seam-1,seam,seam+1]){
+  const a=points[j],c=points[j+1],r=width(j/last),s=width((j+1)/last)
+  const point=(t,u)=>a.map((v,k)=>v+(c[k]-v)*t+(k===2?(r+(s-r)*t)*.93:k===0?u:0))
+  b.tube('oak',0x5f4229,[point(0,0),point(.31,-.052*f),point(.49,.03*f),point(.64,.023*f),point(1,0)],t=>.012+.013*sin(t*PI),4)
+ }
+ if(!breakAt)return
+ const a=points[seam-2],c=points[seam+1]
+ b.beam('oak',soot,a,c,.29)
+ for(const j of [seam-2,seam]){
+  const a=points[j],c=points[j+1],r=width(j/last)
+  const at=t=>a.map((v,k)=>v+(c[k]-v)*t)
+  b.tube('brass',iron,[at(.13),at(.19),at(.47),at(.57)],t=>r+.073*sin(t*PI),10)
+ }
+}
+
 export function bones(b,d,k){
  if(k===2)return
  const ridge=[]
@@ -27,13 +57,13 @@ export function bones(b,d,k){
   for(const f of sides){
    const at=(x,h,u)=>[f*x,y+H*h,z+u+.29*sin(h*3.14)*cos(f*4+i*2.3)]
    const rib=[p,at(1.45,.966,-.17),at(R*.72,.859,.23),at(R,.654,.41),at(R+.37,.42,.27),at(5.53,.22,-.19),at(5.48,-.07,-.53)]
+   const curve=[p]
+   for(let j=1;j<rib.length;j++){
+    const a=rib[j-1],c=rib[j]
+    for(const t of [.2,.8])curve.push(a.map((v,k)=>v+(c[k]-v)*t))
+   }
+   oldRib(b,[...curve,rib[6]],i,f,k)
    if(!k){
-    const curve=[]
-    for(let j=1;j<rib.length;j++){
-     const a=rib[j-1],c=rib[j]
-     for(const t of [.2,.8])curve.push(a.map((v,k)=>v+(c[k]-v)*t))
-    }
-    b.tube('lime',bone,[p,...curve,rib[6]],t=>.089+.34*(1-t)**1.9+.17*Math.exp(-((t-.58)**2)*91)+.022*cos(t*17+i),9)
     b.tube('lime',bone,[at(.15,1,-.36),at(1,.99,-.23),at(1.51,.965,-.17)],t=>.28+.17*sin(t*PI),8)
     b.tube('lime',shadow,[rib[3],at(R*.72,.56,.21),at(3.2,.52,-.44)],t=>.22-.2*t,7)
     b.tube('oak',soot,[at(5.48,-.065,-.53),at(5.5,.26,-.42)],.25,7)
@@ -99,13 +129,18 @@ export function foundry(m,p,k){
 // An old pine by the market and the high watch beyond the houses.
 export function treetop(m,p,d,k){
  const l=builders('elf').livery(d)
- tree(m,p.rad,p.h+4,p.cap,l,k)
+ tree(m,p.rad,p.h+(d.port.id==='saint'?12:4),p.cap,l,k)
+ if(!k&&d.port.id==='saint')for(let i=0;i<10;i++){
+  const a=m.at(0,p.h+11-p.rad*.56,0,i*PI/5)
+  a.facets('lit',0xffd77e,0,0,1.21*p.rad,.29,1.18,.37,6)
+ }
 }
-export function roost(m,p,k){
- const r=Math.min(p.w,p.d)*.39,h=p.floors*3+16
+export function roost(m,p,k,high){
+ const r=Math.min(p.w,p.d)*.39,h=p.floors*3+(high?22:16)
  const n=m.at(0,0,0)
  if(k)return
  n.box('oak',soot,0,h-.46,0,2.7*r,.48,2.7*r)
+ if(high)for(const f of sides)n.facets('lit',0xffcf86,f*r,h-.92,r,.27,1.1,.51,6)
  nest(n.at(0,h,0),r*2.5,r*2.5,r*1.89,p.seed,true)
  for(const f of sides)for(const g of sides){
   n.beam('oak',oak,[f*r,-1,g*r],[f*r*.85,h,g*r*.85],.43)
