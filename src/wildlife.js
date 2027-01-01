@@ -204,7 +204,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    for(const k of [-.48,.65,1.38])g.ripple?.(x+k*f,z-k*back,k>1?1.02:1.45,{shade:true})
    for(const side of [-1,1]){
     const k=1.22+.52*sin(clock*9+side),drift=side*(.39+.15*cos(clock*17))
-    g.ripple?.(x+k*f+drift*back,z-k*back+drift*f,.32+.073*sin(clock*26),{wet:1.31})
+    g.ripple?.(x+k*f+drift*back,z-k*back+drift*f,.43+.097*sin(clock*26),{bubbles:true})
    }
   }
   const {swung}=actorAction(a,e,clock)
@@ -221,7 +221,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const hit=e.wound,jolt=flinch*(hit?.hard?.26:.13)
   a.y=a.y==null||abs(a.y-y)>4?y:a.y+(y-a.y)*lag
   G.position.set(x,a.y,z)
-  G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
+  const rise=h.kind==='marshdrake'&&e.wind?.175*wind:0
+  G.rotation.set(a.pitch+rise,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear'||e.kind==='warbear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
    sit:e.sit,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,

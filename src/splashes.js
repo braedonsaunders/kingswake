@@ -35,7 +35,14 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
  }
  const opacity=s=>Fn(()=>{
   const a=bead(s).toVar()
-  If(spin.z.greaterThan(.5),()=>{a.assign(ripple(s))})
+  // A breath breaking through the surface. Several small films
+  // share one expanding ring in the pool, with no extra droplets.
+  If(spin.y.greaterThan(1.5),()=>{
+   const rim=(x,y,r)=>s.xy.sub(vec2(x,y)).length().sub(r).abs()
+   const films=rim(-.14,.08,.19).min(rim(.21,.32,.094)).min(rim(.48,-.19,.14))
+    .min(rim(-.54,-.28,.08)).min(rim(.02,-.4,.105))
+   a.assign(smoothstep(.046,.009,films).mul(s.z.oneMinus().max(0),.92))
+  }).ElseIf(spin.z.greaterThan(.5),()=>{a.assign(ripple(s))})
   return a
  })()
  const material=(name,place)=>{
@@ -72,13 +79,13 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
  const put=(P,a,b)=>{P.a.setXYZW(P.i,...a);P.b.setXYZW(P.i,...b);P.i=(P.i+1)%P.n;P.a.needsUpdate=P.b.needsUpdate=true}
  return {
   // size is about how far the rings run, in metres. wet: how many drops.
-  at(x,z,size=1,{wet=1,y,spin=0,shade=false}={}){
+  at(x,z,size=1,{wet=1,y,spin=0,shade=false,bubbles=false}={}){
    drift[R.i]=y==null?1:0
-   turns.setXY(R.i,spin,shade?-1:Math.min(1,max(.057,wet*wet)));turns.needsUpdate=true
+   turns.setXY(R.i,spin,shade?-1:bubbles?2:Math.min(1,max(.057,wet*wet)));turns.needsUpdate=true
    y??=wave(x,z)
-   const t=clock.value,life=shade?.64:1.3+.5*size
+   const t=clock.value,life=shade||bubbles?.64:1.3+.5*size
    put(R,[x,y+.045,z,size*1.25],[t,life,0,0]);R.until=max(R.until,t+life)
-   if(shade)return
+   if(shade||bubbles)return
    const n=Math.round((quality==='low'?6:13)*wet*sqrt(size))
    for(let i=0;i<n;i++){const a=random()*2*PI,v=(.4+random())*sqrt(size);put(D,[x+.1*size*sin(a),y+.03,z+.1*size*cos(a),(.012+.02*random())*(.6+.5*size)],[v*sin(a),1.4+2.4*random()*sqrt(size),v*cos(a),t])}
    if(n)D.until=t+1.6
