@@ -885,8 +885,8 @@ export function script(){
   if(!text)return
   if(!ref)return tell('tide.'+key,text,n)
   const [site,id]=ref.split('.'),name=sites.find(s=>s.id===site).settle.people.find(p=>p.id===id).name
-  const parts=text.split('\n\n'),aside=parts.length===3
-  const aloud=aside?'“'+parts[0]+'” '+parts[1]+' “'+parts[2]+'”':text
+  const parts=text.split('\n\n'),aside=['kettle-2','wash-3','wick-4','catch-2'].includes(key)
+  const aloud=aside?'“'+parts[0]+'” '+parts[1]+' “'+parts.slice(2).join(' ')+'”':text
   add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
  }
  for(const [ref,lines] of Object.entries(tide.greetings))lines.forEach((text,i)=>lessonLine(ref,'rank'+i,text))

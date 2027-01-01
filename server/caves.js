@@ -125,6 +125,7 @@ export function caveAction(world,p,a){
    p.goods.ammo-=1
   }
   st.fuses[d.id]=now+3.2
+  ;(st.litBy??={})[d.id]=p.id
   world.emit({type:'cave',op:'fuse',cave:c.id,id:d.id,at:{x:c.x+d.at[0],y:c.y+d.at[1]+1,z:c.z+d.at[2]}})
   return world.msg('Charge lit on the collapsed seam · Stand back!','spark')
  }
@@ -352,7 +353,7 @@ export function tickCaves(world){
     if(s.respawnAt>0&&now>=s.respawnAt&&!nearPlayers.length){
      w.enemies=(w.enemies||[]).filter(e=>e.group!==group)
      s.spawned=false;s.clearedAt=0;s.respawnAt=0
-     s.doors={};s.fuses={};s.pumps={};s.taken={};s.carts={}
+     s.doors={};s.fuses={};s.litBy={};s.pumps={};s.taken={};s.carts={}
     }else if(!s.spawned&&!(s.respawnAt>now)&&nearPlayers.some(p=>hypot(p.travel.x-c.x,p.travel.z-c.z)<115)){
      spawnCaveGang(world,c,s)
     }
@@ -370,6 +371,7 @@ export function tickCaves(world){
    const fuse=st.fuses?.[d.id]
    if(fuse&&now>=fuse){
     delete st.fuses[d.id]
+    if(st.litBy)delete st.litBy[d.id]
     st.doors[d.id]=now
     const at={x:c.x+d.at[0],y:c.y+d.at[1]+1.2,z:c.z+d.at[2]}
     world.emit({type:'cave',op:'blast',cave:c.id,id:d.id,at})

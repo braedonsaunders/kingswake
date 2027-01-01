@@ -13,6 +13,18 @@ function facing(pos,v,o,r){
  const d=(o.x-pos.x)*v.x+(o.y-pos.y)*v.y+(o.z-pos.z)*v.z
  return d>0&&d<10&&gap(ahead(pos,v,d),o)<r
 }
+// The kettle and the last rib are smaller than a walking solid. Shorten
+// the shot only when its actual trajectory reaches one. A nearer wall,
+// creature or the surface of the water still wins in the projectile tick.
+export function lightRange(p,pos,v,chart,range){
+ const book=p.jobs?.open
+ const goal=book?.['tide.kettle']?.s===0?['reef-salvagers',3,1,.58]:book?.['tide.thumb']?.s===0?['stop-barge-keel',0,24,.81]:null
+ if(!goal)return range
+ const [id,x,z,h]=goal,q=toWorld(siteById.get(id),x,z)
+ if(hypot(q.x-pos.x,q.z-pos.z)>10)return range
+ q.y=chart.height(q.x,q.z)+h
+ return facing(pos,v,q,.65)?gap(pos,q):range
+}
 export function grip(world,p,pos,v){
  const site=siteById.get('still-pool')
  const at={...toWorld(site,0,-2.46),y:site.y+1.03}
@@ -65,18 +77,43 @@ export function form(world,p,key,pos,v){
  if(!learned(p,key))return
  if(key==='relief')return relief(world,p,pos,v)
  const chart=world.atlas,t=world.w.time
- let at=pos
- for(let i=1;i<=spellBook[key].range*4;i++){
-  const q=ahead(pos,v,i*.25),hit=spellStop(world.marches,at,q)
-  at=hit||q
-  if(hit||at.y<=Math.max(0,chart.height(at.x,at.z)))break
- }
+ const water=v.y<0&&pos.y>0?-pos.y/v.y:Infinity
+ const range=spellBook[key].range,end=ahead(pos,v,Math.min(water,range))
+ const hit=spellStop(world.marches,pos,end)
+ const land=hit||water<=range&&chart.water(end.x,end.z)
+ let at=hit||end
  if(key==='borrow'){
   const house=siteById.get('still-pool'),shirt={...toWorld(house,-.89,6.6),y:house.y+2.19}
-  if(p.jobs.open['tide.wash']?.s===0&&facing(pos,v,shirt,.83)&&gap(pos,shirt)<gap(pos,at)+.85)at=shirt
-  p.outline={...at,y:at.y+.12,until:t+45,yaw:p.travel.yaw}
+  const pinned=p.jobs.open['tide.wash']?.s===0&&facing(pos,v,shirt,.83)&&gap(pos,shirt)<gap(pos,at)+.85
+  if(pinned)at=shirt
+  if(!pinned&&!land)return world.msg('Aim at something that can hold a shadow.','',p.id)
+  const yaw=p.travel.yaw
+  const trace=[]
+  if(pinned){
+   // The pegs let go of the cloth. Its hem and the scorch stay on the wall.
+   for(const [x,y] of [[-.3,.68],[.3,.68],[.29,.26],[.38,-.48],[.26,-.48],[.18,.01],[0,-.09],[-.18,.01],[-.26,-.48],[-.38,-.48],[-.29,.26],[-.3,.68]])
+    trace.push({x:at.x+x,y:at.y+y,z:at.z+2.15})
+  }else{
+   // Trace the receiving surface at release. On a moving object its
+   // impression stays behind. On a bank the line follows the old slope.
+   const flat=at.y<=Math.max(0,chart.height(at.x,at.z))+.2
+   for(let i=0;i<=12;i++){
+    const a=i*Math.PI/6,r=.61*Math.cos(a),h=.83*Math.sin(a)
+    const q={x:at.x+r*Math.cos(yaw),y:at.y+h,z:at.z+r*Math.sin(yaw)}
+    if(flat){
+     q.x+=h*Math.sin(yaw);q.z-=h*Math.cos(yaw)
+     q.y=Math.max(0,chart.height(q.x,q.z))+.055
+    }else{
+     const end=ahead(q,v,.6)
+     Object.assign(q,spellStop(world.marches,ahead(q,v,-.63),end)||q)
+     q.x-=v.x*.06;q.z-=v.z*.06
+    }
+    trace.push(q)
+   }
+  }
+  p.outline={...at,y:at.y+.12,until:t+45,trace}
  }else{
-  if(at.y>.18||!chart.water(at.x,at.z))return world.msg('Aim down at open water or ice.','',p.id)
+  if(!land||at.y>.18||!chart.water(at.x,at.z))return world.msg('Aim down at open water or ice.','',p.id)
   const depth=-chart.height(at.x,at.z)
   let shelf
   for(let i=1;i<25&&!shelf;i++)for(let j=0;j<16;j++){

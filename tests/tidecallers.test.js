@@ -193,3 +193,27 @@ test('Joining a companion at the gap does not give their crossing away',()=>{
  lake.action(other,{type:'job',id,op:'join',rev:other.jobs.rev})
  assert.equal(other.jobs.open[id]?.s,0)
 })
+
+test('Cold Side spends its charge on the first cut and leaves a companion’s fuse alone',async()=>{
+ const {caveById}=await import('../shared/caves/index.js')
+ const {coolCut}=await import('../server/stitches.js')
+ const {lake,p,w}=lesson(),c=caveById.get('westbay'),door=c.doors.find(d=>d.id==='seam')
+ const [x,y,z]=door.at
+ p.travel={id:p.id,x:c.x+x,y:c.y+y,z:c.z+z+1.3,cave:c.id,yaw:0}
+ p.gear.knife=1;p.tool='knife';p.stitches={knife:'cold'}
+ const st={fuses:{seam:w.time+3},litBy:{seam:-1}}
+ ;(w.province.caves??={})[c.id]=st
+ const fire={...p.travel,z:c.z+z,k:'firepot',land:w.time,until:w.time+5}
+ w.province.fields=[fire]
+ const cut=()=>{
+  p.cold={key:'knife',until:w.time+10}
+  coolCut(lake.marches,p.travel,null,2,()=>true)
+  assert.ok(!p.cold)
+ }
+ cut()
+ assert.equal(fire.until,w.time)
+ assert.ok(st.fuses.seam)
+ st.litBy.seam=p.id
+ cut()
+ assert.equal(st.fuses.seam,undefined)
+})

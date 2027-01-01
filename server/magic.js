@@ -1,5 +1,5 @@
 import {stitchAction,openHand} from './stitches.js'
-import {form,grip,tend} from './lessons.js'
+import {form,grip,tend,lightRange} from './lessons.js'
 import {bearingIce} from '../shared/ice.js'
 import {lessonCast} from './jobs.js'
 import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
@@ -125,8 +125,9 @@ function release(world,p,c){
  }
  if(c.key==='borrow'||c.key==='sound'||c.key==='relief')return form(world,p,c.key,pos,v)
  if(c.key==='light'&&pitch<-.82){p.wisp={until:t+65};lessonCast(world,p,'carry');return}
+ const range=c.key==='light'?lightRange(p,pos,v,world.atlas,a.range):a.range
  for(const k of ['x','y','z'])v[k]*=a.speed
- launchSpell(game,q,c.key,pos,v,a.range/a.speed,c.force)
+ launchSpell(game,q,c.key,pos,v,range/a.speed,c.force)
 }
 function launchSpell(game,source,key,pos,v,life,damage){
  const {w,combat}=game,fields=w.fields??=[]
@@ -203,7 +204,7 @@ export function spellHit(game,shot,at,e,targets,defend){
   else if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true
   else{
    if(e?.kind==='quarrywarden')e.dry=t+16
-   if(e?.kind==='barkback')e.bleed={by:p.id,until:t+5,at:t+1,n:7}
+   if(e?.kind==='barkback')e.bleed={burn:true,by:p.id,until:t+5,at:t+1,n:7}
    if(!e&&at.y-game.t.height(at.x,at.z)<2.8)game.ignite(game,at,p.id,true)
   }
  }

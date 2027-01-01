@@ -1,3 +1,4 @@
+import {caveById} from '../shared/caves/index.js'
 import {stitches,blade} from '../shared/stitches.js'
 import {spend} from '../shared/will.js'
 import {lessonCast} from './jobs.js'
@@ -36,6 +37,14 @@ export function coolCut(game,q,target,reach,visible){
  delete p.cold
  const x=q.x+Math.sin(q.yaw)*reach*.65,z=q.z-Math.cos(q.yaw)*reach*.65
  for(const f of game.w.fields||[])if(f.k==='firepot'&&f.land<=t&&f.until>t&&Math.hypot(f.x-x,f.z-z)<1.55&&Math.abs(f.y-q.y)<2&&visible(game,q,f))f.until=t
- if(target&&target.bleed?.at&&target.kind==='barkback')delete target.bleed
+ const cave=caveById.get(p.travel?.cave),st=cave&&game.w.caves?.[cave.id]
+ for(const d of cave?.doors||[]){
+  if(st?.litBy?.[d.id]!==p.id||!(st.fuses?.[d.id]>t))continue
+  const at={x:cave.x+d.at[0],y:cave.y+d.at[1],z:cave.z+d.at[2]}
+  if(Math.hypot(at.x-x,at.z-z)>1.38||Math.abs(at.y-q.y)>1.8||!visible(game,q,at))continue
+  delete st.fuses[d.id];delete st.litBy[d.id]
+  return game.msg('The fuse falls cold.','',q.id)
+ }
+ if(target?.bleed?.burn&&target.kind==='barkback')delete target.bleed
  game.msg('The edge runs cold.','',q.id)
 }
