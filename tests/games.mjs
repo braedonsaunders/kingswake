@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {testLake,pulse,steady} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
-import {skipOpening,looked} from './skipOpening.mjs'
+import {looked} from './skipOpening.mjs'
 const browser=await chromium.launch({channel:'chrome',args:steady})
 const {url,close}=await testLake(browser)
 const errors=[],pages=[]
-const snap=(p,name)=>p.screenshot({path:'output/games-'+name+'.jpg'})
+const snap=async(p,name)=>{await p.waitForTimeout(450);await p.screenshot({path:'output/games-'+name+'.jpg'})}
 async function enter(){
  const p=await browser.newPage({viewport:{width:1280,height:800}})
  pages.push(p)
@@ -26,8 +26,13 @@ async function ready(p){
  await p.waitForSelector('#game-mark')
  await p.waitForSelector('#loading',{state:'hidden'})
  await p.waitForFunction(()=>document.querySelector('#opening,#dialog.mirror .mr')||JSON.parse(render_game_to_text()).mode==='play')
+ if(await p.locator('#opening').count()){
+  await p.keyboard.press('Space')
+  await p.waitForSelector('#opening',{state:'detached'})
+ }
+ // Keeping a look skips the mirror.
+ await p.waitForFunction(()=>document.querySelector('#dialog.mirror .mr')||JSON.parse(render_game_to_text()).mode==='play')
  if(await p.locator('#dialog.mirror .mr').count())await looked(p)
- else await skipOpening(p)
  await p.waitForFunction(()=>JSON.parse(render_game_to_text()).mode==='play')
 }
 async function walk(p){
@@ -78,9 +83,25 @@ try{
   assert.deepEqual(s.player.look,walks[i].player.look)
   assert.deepEqual(s.players.sort(),['Iris','Rowan'])
  }
- await a.keyboard.press('Escape');await click(a,'games')
- await a.waitForSelector('.game-grid')
+ await a.keyboard.press('Escape');await click(a,'game-copy')
+ await a.fill('#game-name','A moment')
+ const submit=()=>a.click('#edit-game .action')
+ await submit()
+ const moment=a.locator('.game-entry').filter({hasText:'A moment'})
+ await moment.getByText('Rename').click()
+ await a.fill('#game-name','Saved')
+ await submit()
+ await a.locator('.game-entry').filter({hasText:'Saved'}).getByText('Delete').click()
+ await submit()
+ await a.locator('[data-do^=game-restore]').click()
+ await a.locator('.game-entry').filter({hasText:'Saved'}).waitFor()
  await snap(a,'list')
+ await a.keyboard.press('Escape')
+ await click(a,'game-restart')
+ await Promise.all([a.waitForEvent('load'),b.waitForEvent('load'),submit()])
+ await Promise.all(pages.map(ready))
+ console.log('Copy, rename, delete, restore and two-player restart passed.')
+ await a.keyboard.press('Escape');await click(a,'games')
  await click(a,'game-join-main')
  await a.waitForSelector('#opening,#dialog.mirror .mr')
  assert.equal(await a.locator('#game-mark').count(),0)

@@ -3,14 +3,16 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,writeFileSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {spawn} from 'node:child_process'
-import {once} from 'node:events'
-import {WebSocket} from 'ws'
+import {lake} from './gamesServer.js'
 import {buildStart,starts} from '../server/starts.js'
 import {readSave} from '../server/readSave.js'
 import {World} from '../server/world.js'
 import {calendar} from '../shared/season.js'
 import {readJob,stepTarget} from '../shared/jobs.js'
+import {range} from '../shared/navy.js'
+import {manages} from '../shared/stores.js'
+import {dens} from '../shared/greatBeasts.js'
+import {spellBook,learned} from '../shared/spells.js'
 import {castLane} from '../shared/angling.js'
 
 const people=['Rowan','Iris'].map(name=>({key:name.toLowerCase(),name}))
@@ -20,6 +22,7 @@ function folder(t){
  return dir
 }
 for(const point of starts.values())test('two players · '+point.id,t=>{
+ assert.ok(existsSync('public/games/'+point.picture+'.webp'))
  const file=join(folder(t),'lake.json'),from=buildStart(point,people)
  writeFileSync(file,JSON.stringify(from.save()))
  const world=new World(readSave(file)),{w}=world
@@ -35,6 +38,31 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
   const at=stepTarget(entry,w.time,w,p.id)
   assert.ok(at&&Number.isFinite(at.x+at.z),p.jobs.track)
   if(point.opening)assert.ok(p.shipless)
+  if(point.order){
+   assert.equal(p.jobs.orders[point.order].standing,point.index)
+   assert.ok(range(q,at)<45)
+  }
+  if(point.place&&point.tier)assert.ok(range(q,at)<16||point.id==='blockade'&&p.ship.ensign==='elf')
+  if(point.id==='auction')assert.ok(p.auction&&p.ship.hull==='skiff')
+  if(dens[point.id])assert.ok(range(q,point.id==='frostking'?w.province.barrow:at)<45)
+  if(point.captain){
+   const enemy=w.fleet.enemies.find(e=>e.hunt===point.captain.id&&!e.post)
+   assert.ok(p.ship.active&&enemy&&range(q,enemy)<310)
+   assert.equal(p.ship.hull,point.hull)
+  }
+  if(point.id==='fleet')assert.equal(p.ships.filter(s=>s.escort===p.id&&s.officers.captain).length,4)
+  if(point.id==='airship')assert.ok(p.ship.lowerFurniture.some(f=>f.kind==='cot')&&p.ship.furniture.some(f=>f.kind==='chart'))
+  if(point.id==='master'){
+   assert.ok(Object.keys(spellBook).every(k=>learned(p,k)))
+   assert.ok(Object.values(dens).every(h=>!h.gift||p.gifts[h.gift]))
+  }
+  if(point.id==='raid'||point.id==='builder'){
+   const v=w.province,h=v.holds[0]
+   assert.ok(manages(h,p))
+   if(point.id==='builder')assert.ok(v.shafts[0].hoist&&v.mineRails[0].length>10&&h.grade===5)
+   else assert.ok(v.hearths[h.id].folk.length>=5)
+  }
+  if(['together','apart'].includes(point.id))assert.equal(w.fleet.battle.hands[p.id].side,point.id==='apart'?crew.indexOf(p):0)
   if(point.id==='ice'){
    assert.equal(p.worn.body,'furCoat')
    assert.ok(castLane(world.atlas,q,1).ice)
@@ -45,41 +73,6 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
  for(let i=0;i<600;i++)world.tick()
 })
 
-async function lake(t){
- const dir=mkdtempSync(join(tmpdir(),'kw-server-'))
- const server=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',KINGSWAKE_DATA:dir,KINGSWAKE_PUBLIC:'0',KINGSWAKE_ORIGIN:'',KINGSWAKE_PASSWORD:''},stdio:['ignore','pipe','inherit']})
- const closed=once(server,'close'),clients=[]
- t.after(async()=>{for(const ws of clients)ws.terminate();server.kill();await closed;rmSync(dir,{recursive:true,force:true})})
- const next=(o,event)=>once(o,event,{signal:AbortSignal.timeout(30000)})
- let line=''
- while(!line.match(/listening on (\d+)/))line+=(await next(server.stdout,'data'))[0]
- const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]
- async function enter({name}){
-  const r=await fetch(url+'/me/new',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,password:'red canoe'})})
-  const Cookie=r.headers.get('set-cookie').split(';')[0]
-  const games=async a=>(await fetch(url+'/games',{method:a?'POST':'GET',headers:{Cookie,'Content-Type':'application/json'},body:JSON.stringify(a)})).json()
-  const last=async()=>(await (await fetch(url+'/me',{headers:{Cookie}})).json()).game.id
-  async function back(game){
-   const ws=new WebSocket(url.replace('http','ws')+'/lake',{headers:{Cookie}})
-   clients.push(ws)
-   await next(ws,'open')
-   const send=a=>ws.send(JSON.stringify(a))
-   async function wait(type){
-    for(;;){
-     const m=JSON.parse((await next(ws,'message'))[0])
-     if(m.type===type)return m
-    }
-   }
-   send({type:'join',v:5,game})
-   const welcome=JSON.parse((await next(ws,'message'))[0])
-   return {ws,send,wait,welcome,leave:async()=>{ws.close();await next(ws,'close')}}
-  }
-  return {back,games,last}
- }
- const metrics=async()=>(await (await fetch(url+'/metrics')).json()).games
- const playing=async()=>+(await fetch(url+'/health')).headers.get('X-Kingswake-Playing')
- return {dir,enter,metrics,playing}
-}
 test('old pages reach main, only a link admits a guest, chat and time stay in their game',async t=>{
  const {dir,enter,metrics,playing}=await lake(t)
  const [a,b]=await Promise.all(people.map(enter))
@@ -121,4 +114,40 @@ test('public games, four open and twenty stored',async t=>{
   if(i===4)assert.match((await b.back(id)).welcome.text,/Four/)
  }
  assert.match((await a.games({op:'create',point:'july',name:'More'})).error,/20/)
+})
+test('only the owner may rename, copy, restart, delete or restore',async t=>{
+ const {enter}=await lake(t)
+ const [a,b]=await Promise.all(people.map(enter))
+ const {id}=await a.games({op:'create',name:'Old',point:'july',public:true})
+ const host=await a.back(id),friend=await b.back(id)
+ for(const op of ['rename','copy','restart','delete','restore']){
+  assert.ok((await b.games({op,id,name:'Other'})).error)
+  assert.ok((await a.games({op,id:'main',name:'Other'})).error)
+ }
+ const renamed=friend.wait('renamed')
+ await a.games({op:'rename',id,name:'New'})
+ assert.equal((await renamed).name,'New')
+ const said=host.wait('say')
+ friend.send({type:'say',text:'Before'})
+ await said
+ const {id:copy}=await a.games({op:'copy',id,name:'Keep'})
+ assert.ok(copy)
+ assert.equal((await b.back(copy)).welcome.text,'This game is private.')
+ const copied=await a.back(copy)
+ assert.equal(copied.welcome.said[0].text,'Before')
+ const restart=[host.wait('restart'),friend.wait('restart')]
+ assert.deepEqual(await a.games({op:'restart',id}),{})
+ await Promise.all(restart)
+ const again=await a.back(id)
+ assert.equal(again.welcome.game.name,'New')
+ assert.ok(again.welcome.game.turn&&again.welcome.fresh)
+ assert.deepEqual(again.welcome.said,[])
+ const deleted=copied.wait('deleted')
+ assert.deepEqual(await a.games({op:'delete',id:copy}),{})
+ await deleted
+ assert.equal((await a.back(copied.welcome.game.invite)).welcome.text,'This game is private.')
+ assert.equal((await b.games()).deleted.length,0)
+ assert.equal((await a.games()).deleted[0].id,copy)
+ assert.deepEqual(await a.games({op:'restore',id:copy}),{})
+ assert.equal((await a.back(copy)).welcome.said[0].text,'Before')
 })
