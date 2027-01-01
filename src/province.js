@@ -390,7 +390,7 @@ export async function province(renderer,chart,g,api,ready){
   flotsam(fleet,helm,now,g.clock)
   if(fleet&&helm.ashore){
    fromShore(scene,g,helm,dt,camera)
-   for(const ship of fleet.enemies)if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
+   for(const ship of [...fleet.enemies,...g.w.province.breakers||[]])if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
    if(fleet.foundering?.length)sinkingHulls(fleet,helm,now,crewAtPier.map(p=>p.ship).filter(s=>s?.active),ship=>crewAtPier.push({ship,berthed:true}))
   }
   if(!mine)for(const ship of g.w.province.berths||[])if(Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})

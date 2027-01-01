@@ -190,6 +190,7 @@ export class Mason{
    root.add(m)
   }
   if(this.goods.length)root.add(stock(this.goods))
+  for(const mesh of this.goods.exhibits||[])root.add(mesh)
   seated(root,this.goods.seats)
   return root
  }

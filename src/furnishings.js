@@ -1,4 +1,6 @@
 import {furniture} from '../shared/workshop.js'
+import {greatFish,mountKey} from '../shared/greatFish.js'
+import {mountedFish} from './anglingArt.js'
 import {sides,oak,honey,brass,gilt,granite,lime,tau} from './portsMason.js'
 import {band,lathe,moulding,norm,slab} from './timbers.js'
 import {wrought,worn} from './portsIronwork.js'
@@ -442,6 +444,28 @@ const make={
   b.round('brass',gilt,0,1.21,.17,.168,.04,.177,14)
   b.round('plain',dark,0,1.25,.17,.14,.004,.14,14)
  }
+}
+for(const [id,f] of Object.entries(greatFish))make[mountKey(id)]=b=>{
+ const length=f.cm/100,w=length+.15,h=.26+length*.34,y=1.06
+ for(const side of sides){
+  const x=side*w*.32
+  turned(b,x,0,-.075,y,.044,walnut)
+  b.box('oak',walnut,x,0,0,.119,.061,.32)
+  b.box('brass',brass,x,.014,.15,.124,.034,.022)
+ }
+ rail(b,[-w*.32,.29,-.075],[w*.32,.29,-.075],.021,.035)
+ b.box('oak',walnut,0,y-h/2,-.083,w,h,.06)
+ b.box('brass',gilt,0,y-h/2+.018,-.051,w-.035,h-.036,.012)
+ b.box('plain',0x123431,0,y-h/2+.026,-.04,w-.052,h-.052,.016)
+ for(const side of sides)for(const a of sides){
+  const x=side*(w/2-.045)
+  b.box('brass',gilt,x,y+a*(h/2-.051),-.028,.014,.014,.016)
+ }
+ b.box('brass',brass,0,y-h/2+.041,-.023,.194,.041,.022)
+ const fish=mountedFish(id)
+ fish.scale.setScalar(length)
+ fish.position.set(...b.point(0,y,.024+length*.018));fish.rotation.y=b.a
+ ;(b.goods.exhibits??=[]).push(fish)
 }
 export function furnish(b,kind,f){
  if(f?.rise){

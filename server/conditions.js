@@ -1,6 +1,9 @@
+import {carry} from './marches.js'
 import {awake} from '../shared/greatBeasts.js'
 import {seasonAt} from '../shared/season.js'
-import {chilled,coldFor,COLD} from '../shared/armour.js'
+import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
+import {coldSnap} from '../shared/winter.js'
+import {chilled,coldFor,COLD,winterProof,wearing} from '../shared/armour.js'
 import {ILLS,warmAt} from '../shared/conditions.js'
 import {guarded} from '../shared/medicine.js'
 // What the lake does to a body besides knocking it down. Nothing here kills
@@ -10,7 +13,7 @@ const {min,max,round}=Math,two=v=>round(v*100)/100
 // n: how bad, from 1 to 3 for a cut, and from 1 to 100 for the other two.
 export function afflict(game,p,kind,n=1){
  if(!(p?.hp>0)||p.down||p.flight||!(n>0))return false
- if(kind==='cold'){p.chill=two(min(100,(p.chill||0)+n));return true}
+ if(kind==='cold'){if(winterProof(p))return false;p.chill=two(min(100,(p.chill||0)+n));return true}
  const ill=Object.hasOwn(ILLS,kind)&&ILLS[kind];if(!ill||guarded(p,kind))return false
  const ills=p.ills??={},was=ills[kind]||0;ills[kind]=two(min(ill.most,max(was,0)+n))
  if(!was)game.msg(ill.says,'hurt',p.id)
@@ -38,9 +41,10 @@ export function tickConditions(game,p,sec,clock){
  }
  if(p.heal){const n=min(p.heal.left,p.heal.rate*sec);p.hp=two(min(100,p.hp+n));p.heal.left=two(p.heal.left-n);if(!(p.heal.left>0)||p.hp>=100)delete p.heal}
  // Cold comes on over a minute or two and goes in a quarter of that.
- if(game.still?.has(p.id)||p.preview)return
+ if(game.still?.has(p.id)||p.preview||game.helms?.get(p.id)?.paused)return
  const at=q||p.ship,now=p.chill||0,was=chilled(p)
- const warm=!at||p.flight||p.soar||p.resting||awake(p,'stoneskin',w.time)||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)
+ const snap=coldSnap(w),deck=q?.aboard&&p.ship?shipLocal(p.ship,q):!q?game.helms?.get(p.id)?.deck:null
+ const warm=!at||!!snap&&p.wrapped===snap.id||winterProof(p)||p.flight||p.soar||p.resting||awake(p,'stoneskin',w.time)||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)||!!deck&&(inRoom(p.ship,deck)||inEngine(p.ship,deck))
  const greased=guarded(p,'wet')
  if(warm&&now)p.chill=0
  if(!warm&&!greased&&w.yearStart!=null&&seasonAt(w).snow>.25&&(q?.swim||q?.wade>.45)){
@@ -50,10 +54,24 @@ export function tickConditions(game,p,sec,clock){
   }
   p.wet=q.swim?66:Math.max(p.wet||0,32)
  }else if(p.wet)p.wet=max(0,p.wet-sec*(warm?7:1))
+ if(!snap)delete p.wrapped
+ if(!snap||snap.warning||warm){delete p.exposure;delete clock.lastWarning}
+ if(snap&&clock.snap!==snap.id){
+  clock.snap=snap.id
+  game.msg((snap.warning?'Sun dogs. A hard freeze in '+Math.ceil(-snap.elapsed/60)+' min':'Cold snap')+' · '+snap.celsius+' °C · Find shelter.','knock',p.id)
+ }
+ if(snap?.warning&&q&&!warm&&!q.swim&&!q.row&&w.time>=(clock.crack||0)){
+  clock.crack=w.time+110+p.id%23
+  game.emit?.({type:'shoreHit',only:p.id,sound:'split',at:{x:q.x+10,y:q.y+2,z:q.z+4}})
+ }
  if(warm){clock.coldWarned=false;return}
+ if(snap&&!snap.warning){
+  if(exposed(game,p,clock,snap,sec))return
+ }
  const aim=coldFor(w.time,at,p,w)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&greased?0:1)
  const level=p.chill||0
- const next=two(aim>level?min(aim,level+(q?.swim?1.4:p.wet?1.15:.7)*sec):max(aim,level-2.2*sec))
+ const target=snap&&!snap.warning?100:aim
+ const next=two(target>level?min(target,level+(q?.swim?1.4:p.wet?1.15:.7)*sec):max(target,level-2.2*sec))
  if(next!==level)p.chill=next
  // Crossing the edge of the woods can put you just above and below
  // the threshold many times. Wait for a real warm spell before repeating.
@@ -63,4 +81,38 @@ export function tickConditions(game,p,sec,clock){
   clock.cold=w.time;clock.coldWarned=true
   game.msg(first?'You are cold. Wounds close at half speed and your breath comes back more slowly  ·  Find a fire or a roof, eat something hot, or dress warmer':'Cold again  ·  Find a fire or a roof','cold',p.id)
  }
+}
+
+// Exposure is time actually spent outside. A raised book, a disconnect
+// or a sleeping companion can never spend somebody else's minutes.
+function exposed(game,p,clock,snap,sec){
+ const dry=180+Math.min(90,wearing(p).warm)+2*(45+snap.celsius)
+ const limit=p.wet||p.travel?.swim?120:dry
+ p.exposure=(p.exposure||0)+sec/limit
+ const left=Math.ceil((1-p.exposure)*limit)
+ const stage=left<=30?2:left<=90?1:0
+ if(stage!==clock.lastWarning){
+  clock.lastWarning=stage
+  game.msg(snap.celsius+' °C · '+left+' s to shelter. A hut, a roof or a fire.','cold',p.id)
+ }
+ if(p.exposure<1)return false
+ p.chill=p.wet=0
+ delete p.exposure
+ const q=p.travel
+ if(q&&!q.ride&&!q.row&&!q.deck&&!q.rung&&!q.aboard&&!q.gang&&!p.fishing){
+  const {hp,food,ills,heal}=p
+  p.fellBy='the cold'
+  carry(game,p)
+  Object.assign(p,{hp,food,ills,heal})
+  game.msg('Too cold to walk. The watch has carried you in.','fire',p.id)
+ }else{
+  // Keep a passenger with the party. Take the way off a single-handed
+  // ship before the watch brings a brazier and wraps the helmsman.
+  if(!q&&p.ship?.active&&p.ship.id===p.id&&!p.ship.pilotage&&!p.ship.board){
+   Object.assign(p.ship,{anchor:true,pilot:false,passage:false,speed:0,turn:0,sail:0,oars:0})
+  }
+  game.msg('The watch wraps you in a hot blanket. You are safe for this freeze.','fire',p.id)
+ }
+ p.wrapped=snap.id
+ return true
 }

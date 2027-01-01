@@ -69,6 +69,7 @@ function enlist(world,p,lead){
  if(boatless(lead))return no(noShip)
  if(p.flight||p.soar)return no('Come down first')
  if(own.board||p.ship.board||own.hitAt&&now-own.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
+ if(own.winterCamp)return no('Free your ship from the ice before signing on.')
  if(own.bill)return no('Deliver or release your cargo first')
  if(p.race)stopRace(world,p,'left')
  if(p.mate)signOff(world,p)

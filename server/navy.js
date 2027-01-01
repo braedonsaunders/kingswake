@@ -32,6 +32,7 @@ import {weatherAt} from '../shared/skies.js'
 import {watches as heights} from './watch.js'
 import {ballast,aloft,spotOf,guest} from '../shared/flight.js'
 import {freezeIn,leaveFloe} from './ice.js'
+import {holdFast} from './iceLock.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
@@ -2201,6 +2202,7 @@ export function tickNavy(world){
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
   if(s.turnIn)awaitTurn(world,s)
   if(s.pilotage){if(s.hawser)letGo(world,s);piloted(world,s);continue}
+  if(s.winterCamp){holdFast(s);stations(world,s,specs(s),dt);continue}
   if((s.boundUntil||now%2400>=1000&&now%2400<1771)&&freezeIn(world,s,hands(world,s)))continue
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
@@ -2251,6 +2253,7 @@ export function tickNavy(world){
    }
   }
  }
+ for(const s of fleet)if(s.winterCamp)holdFast(s)
  ballistics(world,ships)
  for(const s of escorts)beaten(world,s)
 }

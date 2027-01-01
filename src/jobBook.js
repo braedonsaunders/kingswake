@@ -1,3 +1,4 @@
+import {winterLine} from '../shared/iceLock.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {parcels} from '../shared/parcels.js'
 import {shores} from '../shared/harbors.js'
@@ -200,7 +201,7 @@ export function createQuests(g,api){
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
    <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}</aside>
    <article aria-live="polite">${row?row.order?orderPage(row,list):row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+(list.Rumours.length?btn('tab Rumours','Browse rumours','q-alt'):'')+'</div>'}</article></div>
-   <footer>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
+   <footer>${winterLine(g.p.ship,g.w.time).replaceAll('&','&amp;').replaceAll('<','&lt;')} ${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
   if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')){
    root.querySelector('[data-q="'+focus+'"]').focus({preventScroll:true})

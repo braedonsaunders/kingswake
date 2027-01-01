@@ -1,3 +1,4 @@
+import {coldSnap} from './winter.js'
 import {officerKind} from './cast.js'
 import {hulls,crossing,clashTime} from './navy.js'
 import {form,hullPlan,sweepSeats} from './hullDeck.js'
@@ -67,6 +68,7 @@ function shipDeckLook(i,hull,foe,wet,cabin){
 function shipJobClip(q,t){
  if(q.walk>.05)return {clip:'walk',prop:null,run:t*1.25}
  const j=q.job
+ if(j==='warm')return {clip:'crouch',prop:null,run:t}
  if(j==='reel'||j==='duck')return {clip:'crouch',prop:null}
  if(j==='sponge'||j==='load'||j==='run'||j==='aim'||j==='brace')return {clip:j==='aim'?'gaze':j==='run'?'heave':j==='load'?'lift':j==='brace'?'crouch':'tend',prop:null}
  if(j==='swab'||j==='stone')return {clip:'sweep',prop:'broom'}
@@ -156,6 +158,14 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   }
   return out
  }
+ const visit=s.winterCamp?.visitor
+ if(visit&&t>=visit.at&&t<visit.end){
+  const d=max(0,12-(t-visit.at)*1.4,12-(visit.end-t)*1.4),x=visit.x+d
+  const point=toWorld(s,x,0),a=(visit.end-t<9?-1:1)*Math.PI/2-s.yaw
+  out.push(vesselPerson({id:'visitor',key:'winter-visitor.'+s.id,as:'sailor',seed:s.id+31,role:'fisher',friend:true,
+   ...shipDeckLook(1,s.hull,false,true,false),deckHull:{kind:'point',...point,y:.075,yaw:a},
+   at:{...point,y:.075,a,clip:d?'walk':'idle',run:t,prop:'lantern'}}))
+ }
  if(!s.crew)return []
  // Cleared prize: surviving crew sit/crouch by the far rail with hands raised.
  if(cleared){
@@ -218,8 +228,16 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   }
  }
 
+ const snap=coldSnap(w)
  for(let i=0;i<watch.length;i++){
   const at=watch[i]
+  if(at&&!at.below&&!at.cabin&&!o.fight&&!s.relief){
+   if(s.winterCamp&&!hulls[s.hull].oared){
+    const f=form(s.hull),z=f.half*(hulls[s.hull].house?-.4:.14)+(i===2?-.95:0)
+    if(i>=3||deckPlayers.some(q=>abs(q.z-z)<.8))continue
+    Object.assign(at,{x:(i%2?1:-1)*f.beam*.34,z,y:f.sheer(z/f.half),walk:0,job:'warm',yaw:i%2?PI/2:-PI/2})
+   }else if(snap&&!snap.warning&&!s.winterCamp)continue
+  }
   if(!at||at.hidden||takenSeats.has(i))continue
   if(at.below&&opts.belowVisible===false)continue
   if(at.cabin&&opts.far!=null&&opts.far>form(s.hull).half+12)continue
@@ -235,7 +253,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
   const talk=!foe?{ship:s.id,index:i,officer,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined
   out.push(vesselPerson({
-   id:i,key,as,name:officer?.name,people:officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
+   id:i,key,as,name:officer?.name,people:s.relief?'dwarf':officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
    size:(woman?.93:.96)+.08*hash(i,s.id),
    foe,friend:!foe,ship:s,seat:i,talk,
    deck:{id:deckId,hull:s.hull,x:at.x,y:at.y,z:at.z},
@@ -609,6 +627,7 @@ export const deckCast={
    if(p.ship)addShip(p.ship)
    for(const s of p.ships||[])addShip(s)
   }
+  for(const e of w.province?.breakers||[])addShip(e)
   for(const e of fleet)addShip(e)
   for(const f of w.fleet?.foundering||[])addShip(f)
   for(const b of w.province?.berths||[])addShip(b.ship||b)
