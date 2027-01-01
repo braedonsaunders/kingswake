@@ -1,3 +1,4 @@
+import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
 import {pullUp} from './navy.js'
 import {gangway} from '../shared/gangway.js'
@@ -36,7 +37,7 @@ import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor} from '../shared/season.js'
 import {iceHeight} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
-import {ahead} from '../shared/transport.js'
+import {ahead,vehicle} from '../shared/transport.js'
 import {ownId,launch} from '../shared/skiffs.js'
 import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
 import {dens,bell} from '../shared/greatBeasts.js'
@@ -108,6 +109,17 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
  const ship=Object.values(world.people).find(o=>o.ship?.hull==='longbarge').ship
  const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
  stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
+ p.travel.pitch=-.16
+}})
+
+card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. Minus calls it back.',5,{month:7,time:470,place(world,p,i){
+ const {atlas,w}=world,track=roadAt(-31295,2438)
+ const point=ahead(track,5+i*8),lane=roadAt(point.x,point.z)
+ const h=vehicle(++w.serial,'horse',p.id,{x:lane.x,z:lane.z,y:atlas.height(lane.x,lane.z),yaw:lane.yaw})
+ h.name=i%2?'Hazel':'Chestnut';h.look={coat:i%2?'cream':'chestnut'}
+ w.province.vehicles[h.id]=h;p.goods.grain=4
+ const at=ahead(h,2.6,.47)
+ stand(world,p,at.x,at.z,undefined,h.yaw+Math.PI)
  p.travel.pitch=-.16
 }})
 
