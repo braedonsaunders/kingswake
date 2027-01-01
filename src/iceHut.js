@@ -143,7 +143,7 @@ function tent(){
  rod(pine,[0,2.56,-2],[0,2.56,2],.054)
  rod(tar,[-1.4,1.986,1.812],[1.4,1.986,1.812],.047)
  // Insulated flue guard round the range pipe.
- for(const [lo,hi,r,c] of [[1.07,2.85,.087,iron],[2.17,2.38,.155,tar],[2.8,2.87,.13,iron],[2.87,2.94,.072,brass]])rod(c,[.93,lo,-1.52],[.93,hi,-1.52],r)
+ for(const [lo,hi,r,c] of [[.56,2.85,.087,iron],[2.17,2.38,.155,tar],[2.8,2.87,.13,iron],[2.87,2.94,.072,brass]])rod(c,[.93,lo,-1.52],[.93,hi,-1.52],r)
  rod(iron,[.93,2.94,-1.52],[.93,3.05,-1.52],.183,.03,12)
  for(let i=-7;i<=7;i++){
   const x=i*.18

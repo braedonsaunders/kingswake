@@ -330,7 +330,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(!modal||!dialog)return open(b,f)
   const h=landOf(g.w.province,b),folk=(h&&g.hearths?.[h.id]?.folk)||[]
   const place=stationName(g,b),sub=h?place+' · '+h.name:place,homeId=b.kind==='deck'?(roomMap(g.w.province.builds).get(b.id)?.id??-b.id):b.id
-  const canOwn=mayBuild(g.w.province,g.p,b)
+  const canOwn=!f.fixed&&mayBuild(g.w.province,g.p,b)
   const restErr=useError(g.w,g.p,b,'rest'),heal=30+comfort(b)*5
   const tod=((g.w.time%DAY)+DAY)%DAY,morningClose=((34-tod)%DAY+DAY)%DAY<120
   const owner=f.for&&folk.find(o=>o.id===f.for)

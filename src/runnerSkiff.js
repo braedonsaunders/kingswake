@@ -36,7 +36,7 @@ function blade(b,x,z,len,w,metal){
  // A raised horn, scarfed onto the straight sole. The dark arris at the
  // bottom of the shoe is the only thing that actually touches the sheet.
  for(const [y,r,c] of [[.035,.026,iron],[.076,.04,metal],[.14,.048,w]]){
-  pipe(c,[[x,y+.05,z+d],[x,y,z+d*.78],[x,y,z-d*.57],[x,y+.04,z-d*.82],[x,y+.17,z-d]])
+  pipe(c,[[x,y+.05,z+d],[x,y,z+d*.78],[x,y,z-d*.57],[x,y+.04,z-d*.82],[x,y+.17,z-d]],r)
  }
  for(const k of [-.48,.54]){
   const p=z+k*d
@@ -58,7 +58,7 @@ function loft(shop,n){
   for(const i of [-1,0,1])ring(cord,x+s*.025*i,.325,.72,.082,.012,1)
   // Bent gunwales, pinned through each rising rib.
   for(const [y,r,c] of [[.28,.045,oak],[.365,.054,ash],[.443,.024,red]]){
-   pipe(c,[[0,y+.26,-1.73],[s*.22,y+.08,-1.18],[s*.38,y,-.34],[s*.4,y,1.17],[s*.3,y+.08,1.62]])
+   pipe(c,[[0,y+.26,-1.73],[s*.22,y+.08,-1.18],[s*.38,y,-.34],[s*.4,y,1.17],[s*.3,y+.08,1.62]],r)
   }
   for(let j=0;j<10;j++){
    const z=-1.11+.29*j,x=s*(.392-.16*pow(Math.max(0,-z),2)-.08*Math.max(0,z-1.13))
@@ -98,9 +98,15 @@ function loft(shop,n){
  const steer=pivot('steering',0,0,-1.324)
  blade(steer,0,0,.94,ash,edge)
  steer.rod(iron,[0,.18,0],[0,.61,0],.039)
+ for(const side of [-1,1]){
+  pipe(tar,[[side*.161,.58,-1.324],[side*.203,.439,-1.02],[side*.203,.399,-.53],[side*.16,.38,-.237]],.009)
+  ring(brass,side*.203,.439,-1.02,.022,.007)
+  ring(brass,side*.203,.399,-.53,.022,.007)
+ }
  steer.rod(brass,[-.18,.588,0],[.18,.588,0],.026);steer.finish()
  const bar=pivot('tiller',0,.817,-.237)
  bar.rod(iron,[0,-.49,0],[0,0,0],.029)
+ bar.rod(iron,[-.183,-.437,0],[.183,-.437,0],.016)
  bar.rod(oak,[-.29,0,0],[.29,0,0],.033)
  for(const s of [-1,1]){
   bar.rod(hide,[s*.092,0,0],[s*.27,0,0],.04)
@@ -127,9 +133,23 @@ function loft(shop,n){
    a.rod(tar,sailAt(u+(U-u)*q,v+(V-v)*q),sailAt(u+(U-u)*r,v+(V-v)*r),.006)
   }
  }
+ // Tie points along the reef band and two sheaves on the boom vang.
+ for(let i=1;i<=n+3;i++){
+  const u=i/(n+4),[x,y,z]=sailAt(u,.16)
+  a.rod(cord,[x-.024,y,z],[x+.024,y,z],.017)
+  for(const side of [-1,1])a.rod(cord,[x+side*.024,y,z],[x+side*.036,y-.117,z+.038],.006)
+ }
+ const [x,y,z]=sailAt(.48,0)
+ sail.userData.block=[x,y-.073,z]
+ a.rod(oak,[x,y,z],[x,y-.073,z],.038)
+ a.ring(brass,x,y-.073,z,.036,.009,1)
+ ring(brass,.14,.61,-.756,.042,.012,1)
+ const sheet=pivot('sheet',.14,.61,-.756)
+ for(const dx of [-.014,.014])sheet.rod(cord,[dx,0,0],[dx,1,0],.007)
+ sheet.finish()
  a.finish()
  const flag=new T.Group();flag.name='burgee';flag.position.set(...peak);root.add(flag)
- cut(flag,boltOfCloth(12,4,(u,v)=>[.061*sin(u*9),-.16*(1-v)*(1-u)-.056*u,-.81*u],u<.16?ivory:red))
+ cut(flag,boltOfCloth(12,4,(u,v)=>[.061*sin(u*9),-.16*(1-v)*(1-u)-.056*u,-.81*u],u=>u<.16?ivory:red))
  b.finish()
  return root
 }
@@ -137,12 +157,17 @@ export function skiff(shop,n){
  if(!cache.has(n))cache.set(n,loft(shop,n))
  const root=cache.get(n).clone(),sail=root.getObjectByName('lug'),flag=root.getObjectByName('burgee')
  const helm=root.getObjectByName('tiller'),runner=root.getObjectByName('steering')
+ const sheet=root.getObjectByName('sheet'),up=new T.Vector3(0,1,0),line=new T.Vector3()
  let side=1
  return {root,trim(v,t,wind,steer,dt){
   const a=wind.yaw-v.yaw
   if(abs(sin(a))>.12)side=Math.sign(sin(a))
   const load=v.throttle||0,angle=side*(.28+load*.97*Math.max(0,cos(a)))+sin(t*8)*.044*(1-load)
   sail.rotation.y+=(angle-sail.rotation.y)*(1-Math.exp(-dt*3.6))
+  const clew=sail.userData.block
+  line.fromArray(clew).applyQuaternion(sail.quaternion).add(sail.position).sub(sheet.position)
+  sheet.scale.y=line.length()
+  sheet.quaternion.setFromUnitVectors(up,line.normalize())
   flag.rotation.y=-a+.13*sin(t*8)+.054*sin(t*21)
   runner.rotation.y=helm.rotation.y=-steer
  }}
