@@ -4,7 +4,7 @@ import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
 import {walkable,nearbyGround,pierLanding} from '../shared/lakeside.js'
-import {ways} from '../shared/steamWays.js'
+import {ways} from '../shared/galleyWays.js'
 import {rings} from '../shared/fronts.js'
 
 const world=new World(undefined,()=>{}),chart=world.atlas,towns=chart.ports.map(p=>[p,district(chart.source,p)])
@@ -28,7 +28,7 @@ test('it stands in the water, clear of the houses and of each other',()=>{
  }
 })
 
-test('no steamer goes through it',()=>{
+test('no galley goes through it',()=>{
  for(const [p,d] of towns)for(const key in ways){
   if(!key.split('>').includes(p.id))continue
   for(const [,f] of ways[key])for(let i=0;i<f.length;i+=3){

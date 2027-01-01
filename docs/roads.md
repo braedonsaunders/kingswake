@@ -27,7 +27,7 @@ The order matters, because the roads shape the ground and the sea lanes keep cle
 node tools/marches.mjs                 # camps that still fit
 node tools/roads.mjs [save.json]       # roads, gates, camp paths, finger posts
 node tools/lanes.mjs                   # the sea lanes between the towns
-node tools/steamways.mjs               # the packets' way in and out of each harbour
+node tools/galleyways.mjs               # the packets' way in and out of each harbour
 node tools/lane-ends.mjs               # where small boats turn round
 node tools/wayside.mjs                 # the yards beside the road
 node --test tests/roads.test.js tests/everyRoad.test.js

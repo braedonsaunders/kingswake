@@ -20,7 +20,7 @@ export const laidUp=(chart,time)=>{const w=closed(chart,time);return !!w&&time<w
 // them goes over the ice by sleigh, as fast as ever.
 export const bySleigh=(chart,line,time)=>{const at=line.at||time,w=chart&&closed(chart,at);return !!w&&at<w.until}
 // Berths off a town, side by side in rows with their heads one way: deep enough,
-// clear of the pier and out of the way of the steamers.
+// clear of the pier and out of the way of the galleys.
 const berths=new WeakMap()
 export function winterBerths(chart,port){
  let m=berths.get(chart);if(!m)berths.set(chart,m=new Map())

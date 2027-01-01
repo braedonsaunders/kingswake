@@ -1,7 +1,7 @@
 import {give as credit} from './goods.js'
 import {skies,glassAt,auroraPower,meteorPower,weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
-import {steamerAt} from '../shared/steamer.js'
+import {novemberAt} from '../shared/november.js'
 import {tell} from './places.js'
 import {beside} from './together.js'
 
@@ -11,8 +11,8 @@ const could={
  wall:(w,q)=>{const f=fogAt(w.time,q.x,q.z);return f.k>.5&&Math.min(Math.abs(q.x-f.front),Math.abs(q.x-f.back))<2600},
  inside:(w,q)=>fogAt(w.time,q.x,q.z).inside>.5,
  lantern:(w,q,p)=>p.omen>w.time-100,
- burning:(w,q)=>{const s=steamerAt(w.time,false);return !w.province.sites.open['fraser.lit']&&!!s&&Math.hypot(s.x-q.x,s.z-q.z)<1700},
- november:(w,q)=>{const s=steamerAt(w.time,true);return !!w.province.sites.open['fraser.lit']&&!!s&&Math.hypot(s.x-q.x,s.z-q.z)<800},
+ burning:(w,q)=>{const s=novemberAt(w.time,false);return !w.province.sites.open['fraser.lit']&&!!s&&Math.hypot(s.x-q.x,s.z-q.z)<1700},
+ november:(w,q)=>{const s=novemberAt(w.time,true);return !!w.province.sites.open['fraser.lit']&&!!s&&Math.hypot(s.x-q.x,s.z-q.z)<800},
  aurora:w=>auroraPower(w.time)>.3,
  meteors:w=>meteorPower(w.time)>.3,
  thunder:(w,q)=>weatherAt(w.time,q.x,q.z).storm>.4

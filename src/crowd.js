@@ -120,7 +120,7 @@ export function makeCrowd(g){
   // How far it is to the nearest of them, in front.
   face(){
    const q=g.walker;if(!q)return 9
-   let r=9;for(const b of q.deck?g.steam.near(q.x,q.z,3):gather()){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<r&&(d<.5||(x*sin(q.yaw)-z*cos(q.yaw))/d>.2))r=d}
+   let r=9;for(const b of q.deck?g.galley.near(q.x,q.z,3):gather()){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<r&&(d<.5||(x*sin(q.yaw)-z*cos(q.yaw))/d>.2))r=d}
    return r
   },
   // The voices of whoever is about, for the street to talk with.
@@ -128,7 +128,7 @@ export function makeCrowd(g){
    if(!g.walker)return
    if(g.folk?.length)overhear()
    if(g.clock-looked<.35)return
-   looked=g.clock;g.folk=g.walker.deck?g.steam.near(g.walker.x,g.walker.z,12):(g.towns?.near(g.walker.x,g.walker.z,17)||[]).map(b=>({x:b.x,y:b.y,z:b.z,voice:b.who.voice,who:b.who}))
+   looked=g.clock;g.folk=g.walker.deck?g.galley.near(g.walker.x,g.walker.z,12):(g.towns?.near(g.walker.x,g.walker.z,17)||[]).map(b=>({x:b.x,y:b.y,z:b.z,voice:b.who.voice,who:b.who}))
   }
  }
 }

@@ -100,7 +100,7 @@ test('a skipped report, crossing the spyglass horizon, shared decks and returnin
  assert.equal(q.w.province.vehicles[4],undefined)
  assert.equal(q.w.province.justice.stops.a,4);assert.equal(q.w.province.casualties.a,20)
  b.ship=a.ship;next();assert.deepEqual(q.players[1],b)
- b.ship={id:2,...at(4000)};a.travel.deck=b.travel.deck={id:'steamer'};next()
+ b.ship={id:2,...at(4000)};a.travel.deck=b.travel.deck={id:'galley'};next()
  assert.deepEqual(q.players[1],b)
  a.soar=true;next();agree(q,snap)
  delete a.travel.deck

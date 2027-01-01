@@ -1,7 +1,7 @@
-import {shipOf,steamAt,every} from '../shared/steamers.js'
+import {shipOf,galleyAt,every} from '../shared/galleys.js'
 import {headOf} from '../shared/ferries.js'
-import {turns,wet,clear} from '../shared/steamCourse.js'
-import {engine,afloat,unwind} from '../shared/paddle.js'
+import {turns,wet,clear} from '../shared/galleyCourse.js'
+import {paddleDrive,afloat,unwind} from '../shared/paddle.js'
 // The way back. When a passenger lets go of the wheel the crew do not run her
 // astern over everything she has just done: they pick a place further along
 // her own round, bring her bow about, and come into the timetable there at the
@@ -17,7 +17,7 @@ function ahead(world,id,d){
  const s=shipOf.get(id),list=[],o={}
  let under=false
  for(let t=d.routeTime;t<d.routeTime+every*2;t+=8){
-  steamAt(world.atlas,s,t,undefined,o)
+  galleyAt(world.atlas,s,t,undefined,o)
   if(o.port){if(under)break;continue}
   under=true
   if(o.way>0&&o.speed>3)list.push({x:o.x,z:o.z,yaw:o.yaw,v:o.speed,t})
@@ -93,7 +93,7 @@ function seek(k){
 // course from wherever that leaves her.
 function hold(world,id,d,track,stop){
  let q={x:d.x,z:d.z,yaw:d.yaw,v:d.v,turn:d.turn,rudder:d.rudder};const steps=[]
- for(let i=0;i<(stop?70:12)&&!(stop&&!q.v&&!q.turn);i++){const n=engine(q,{fwd:.5,right:0,stop},.1);q=afloat(world.atlas,n)?n:{...q,v:0,turn:0,rudder:0};steps.push(q)}
+ for(let i=0;i<(stop?70:12)&&!(stop&&!q.v&&!q.turn);i++){const n=paddleDrive(q,{fwd:.5,right:0,stop},.1);q=afloat(world.atlas,n)?n:{...q,v:0,turn:0,rudder:0};steps.push(q)}
  return {steps,i:0,stop,find:lay(world,id,{...q,routeTime:d.routeTime},track)}
 }
 // One tenth of a second of it. Something, when she has reached the end of her
@@ -102,7 +102,7 @@ export function homeward(world,id,d,track,dt){
  let k=courses.get(d)
  if(!k){
   // Just off a pier with people still to come aboard: put her back alongside.
-  const [x,z]=track[0],moored=!!steamAt(world.atlas,shipOf.get(id),d.routeTime,undefined).port&&hypot(d.x-x,d.z-z)<60
+  const [x,z]=track[0],moored=!!galleyAt(world.atlas,shipOf.get(id),d.routeTime,undefined).port&&hypot(d.x-x,d.z-z)<60
   k=hold(world,id,d,track,moored||d.v<0);k.moored=moored;courses.set(d,k)
  }
  if(k.steps){

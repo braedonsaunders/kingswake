@@ -1,6 +1,6 @@
 import {dockTarget} from '../shared/harbours.js'
 import {iceLanding} from '../shared/navy.js'
-import {alongside} from '../shared/steamDeck.js'
+import {alongside} from '../shared/galleyDeck.js'
 import {Vector3} from 'three'
 import {range,grapple,beach,boardCheck,specs,flagship} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -9,7 +9,7 @@ import {placeAt} from '../shared/places.js'
 import {holdAt} from '../shared/holds.js'
 const {sin,cos,abs,hypot,PI}=Math
 const eye=new Vector3()
-export const helmRange={hail:36,steam:70,whistle:95,echo:38,beach:43,board:grapple,salvage:42,approach:110}
+export const helmRange={hail:36,galley:70,horn:95,echo:38,beach:43,board:grapple,salvage:42,approach:110}
 
 // Project from the camera, but measure bearing and distance from the hull.
 // Otherwise the chase camera offers boats behind the player and boats
@@ -96,8 +96,8 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  if(wreck)offer('loot','Recover salvage',wreck,look(wreck,helmRange.salvage,.45,34)-.16,wreck.id??wreck.x)
  if(!leaving){
   if(danger>=200){
-   const liner=!s.board&&g.steam?.sea(s,look)
-   if(liner)offer('steam',liner.text,liner.l.at,liner.score+(liner.by?-.22:.24),liner.l.s.id,liner.go)
+   const liner=!s.board&&g.galley?.sea(s,look)
+   if(liner)offer('galley',liner.text,liner.l.at,liner.score+(liner.by?-.22:.24),liner.l.s.id,liner.go)
    const boat=g.hail?.near(look)
    if(boat)offer('hail',g.hail.verb(boat),boat,look(boat,helmRange.hail,1.35,21),boat.o.id,()=>g.hail.hail(boat))
   }
@@ -118,12 +118,12 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  return options.sort((a,b)=>a.score-b.score)[0]
 }
 
-export function steamerInView(s,list,look,own,asked,clock){
+export function galleyInView(s,list,look,own,asked,clock){
   let l=null,score=Infinity
   for(const o of list){
    const by=alongside(o.at,s)<34
    if(o.damage?.sunk!=null||!by&&o.at.port)continue
-   const rating=look(o.at,own?helmRange.whistle:helmRange.steam,4.2,by?45:23)
+   const rating=look(o.at,own?helmRange.horn:helmRange.galley,4.2,by?45:23)
    const cost=rating-(by&&asked?.id===o.s.id&&clock-asked.at<150?.19:0)
    if(cost<score){score=cost;l=o}
   }

@@ -1,11 +1,11 @@
-// The bridge is reached through the after door of the wheelhouse.
+// The bridge is reached through the after door of the stern castle.
 // Locomotion stays in the deck frame as the hull turns beneath everyone.
-import {Y2,unwalled} from './steamDeck.js'
+import {Y2,unwalled,bridge} from './galleyDeck.js'
 const {sin,cos,abs,max,min,hypot,atan2}=Math
-export const bridge={x:0,z:-8.24,y:Y2}
+export {bridge}
 export const atHelm=d=>!!d&&!d.hull&&abs(d.y-Y2)<.42&&hypot(d.x,d.z-bridge.z)<2.35&&unwalled(d,bridge)
 const approach=(a,b,k)=>a+min(k,max(-k,b-a))
-export function engine(p,order,dt){
+export function paddleDrive(p,order,dt){
  const rudder=approach(p.rudder,order.right,dt*1.65)
  const target=order.stop?0:order.fwd*(order.fwd<0?4:13)
  const v=approach(p.v,target,dt*(order.stop?3.8:p.v*target<0?2.1:target===0?.48:1.15))
