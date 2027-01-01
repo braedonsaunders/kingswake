@@ -1,3 +1,4 @@
+import {prepareIron} from './cinder.js'
 import {hollowSigns} from './hollows.js'
 import {prepareIsland} from './sedge.js'
 import {isCurtain} from './streamQueue.js'
@@ -106,7 +107,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const hollow=hollowSigns(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
- warmBirds(root);warmEyes(root);prepareIsland(root)
+ warmBirds(root);warmEyes(root);prepareIsland(root);prepareIron(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
  // A basking log is often the first oak and moss outside town. Draw
@@ -263,9 +264,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.position.set(x,a.y,z)
   const rise=h.kind==='marshdrake'&&e.wind?.175*wind:0
   G.rotation.set(a.pitch+rise+(e.bellow>clock?.14:0),-a.yaw,jolt*(hit?.side||0),'YXZ')
-  const bear=e.kind==='bear'||e.kind==='warbear',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'?wind:0):0
+  if(e.kind==='cinderback'){
+   a.heat=fall?0:e.heat??.38
+   a.cooled=!fall&&e.cooled>clock
+  }
+  const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)

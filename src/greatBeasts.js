@@ -5,7 +5,8 @@ import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {will} from '../shared/will.js'
-import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
+import {seeded} from '../shared/rules.js'
+import {gifts,dens,stakes,stockade,wildGround,awake} from '../shared/greatBeasts.js'
 import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
@@ -195,8 +196,11 @@ export function oldBlood(g,send,chart){
 // The former watch on the burnt shore. Each panel falls about its own
 // foot, leaving the ragged stumps in the ash until the timber grows back.
 export function burntWatch(root,chart,palette){
- let panels
- const {x,z}=dens.irontusk
+ const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade)]
+ return (...args)=>{for(const watch of watches)watch(...args)}
+ function camp({x,z},timber){
+ let panels,ash,spear
+ const burn=timber===stockade
  function raise(){
   const ground=new Mason()
   const base=chart.height(x,z),height=(i,j)=>chart.height(x+i,z+j)-base
@@ -218,7 +222,27 @@ export function burntWatch(root,chart,palette){
    }
    ground.face('rock',d>6?0x53483c:0x322c29,at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),.83+.14*sin(i*j))
   }
-  panels=stakes.map(({x:u,z:v,id},j)=>{
+  if(burn){
+   const random=seeded(110)
+   for(let i=0;i<38;i++){
+    const a=i*2.4,d=10+random()*13,u=d*sin(a),v=d*cos(a),y=height(u,v)
+    const h=i%3?.45+random()*1.25:4+random()*6,r=.19+.21*random()
+    ground.tube('oak',0x251f1d,[[u,y-.47,v],[u+.03,y+.32,v],[u-.09,y+h*.7,v],[u+.14,y+h,v]],t=>r*(1.18-.72*t),8)
+    for(let j=0;j<6;j++){
+     const dx=sin(j*1.047),dz=cos(j*1.047)
+     ground.tube('oak',0x403029,[[u,y+.57,v],[u+dx*r*1.7,y+.1,v+dz*r*1.7],[u+dx,y-.2,v+dz]],t=>.14-.1*t,5)
+     ground.tube('oak',j===1?0x8d6a48:0x302524,[[u+.09+dx*r*.24,y+h-.24,v+dz*r*.26],[u+.14+dx*r*.5,y+h+random()*.45,v+dz*r*.45]],t=>.086-.08*t,5)
+    }
+    if(h>4)for(let j=0;j<4;j++){
+     const a=j*8+i,b=y+h*(.36+.16*j)
+     ground.tube('oak',0x33231a,[[u,b,v],[u+sin(a),b+.58,v+cos(a)],[u+1.2*sin(a),b+.93,v+1.2*cos(a)]],t=>.099-.073*t,5)
+    }
+   }
+   const stick=new Mason()
+   stick.tube('oak',0x61402a,[[0,0,-1],[0,0,.85],[0,0,1.37]],t=>t===1?.016:.134,7)
+   spear=stick.finish(palette);root.add(spear)
+  }
+  panels=timber.map(({x:u,z:v,id},j)=>{
    const m=new Mason(),y=chart.height(u,v)
    for(let i=0;i<14;i++){
     const a=(i-6.5)*.28,b=.054*sin(i*115+j),h=1.54+.21*cos(i*455+j)+.42*sin(i*.31+j*9)
@@ -238,18 +262,31 @@ export function burntWatch(root,chart,palette){
    root.add(group)
    return {group,id}
   })
-  const ash=ground.finish(palette)
+  ash=ground.finish(palette)
   ash.position.set(x,base,z);root.add(ash)
  }
  return (q,v,now)=>{
-  const near=hypot(q.x-x,q.z-z)<180
+  const near=hypot(q.x-x,q.z-z)<180&&(!burn||wildGround(v,dens.cinderback))
   if(!panels&&near)raise()
+  if(!panels)return
+  ash.visible=near
+  if(burn){
+   const e=v.tracks?.['den:cinderback/0']
+   spear.visible=!!(near&&e?.move==='caststake'&&e.wind)
+   if(spear.visible){
+    const end=e.aim||e,k=end===e?0:min(1,max(0,1-(e.wind-now)/1.38))
+    const dx=end.x-e.x,dz=end.z-e.z
+    spear.position.set(e.x+dx*k,e.y+2.64+(end.y-e.y-2.64)*k+sin(k*PI)*3.4,e.z+dz*k)
+    spear.rotation.set((k-.48)*2,atan2(dx,dz),0,'YXZ')
+   }
+  }
   for(const {group,id} of panels||[]){
    const at=v.felled[id]
    const fall=at?min(1,max(0,(now-at+600)*1.7)):0
    group.visible=near
    group.rotation.x=fall*fall*1.49
   }
+ }
  }
 }
 
