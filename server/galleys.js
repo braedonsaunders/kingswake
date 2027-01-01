@@ -15,7 +15,7 @@ import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
 import {castOffDeck,deckTick,deckStep,standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
-import {pullUp,chase} from './navy.js'
+import {pullUp} from './navy.js'
 import {hands,aboard} from './mates.js'
 import {roadThreat} from '../shared/marches.js'
 import {wanted} from './justice.js'
@@ -210,8 +210,6 @@ function wound(world,firer,s,ball){
  b.side=toShip(s,ball.x,ball.z).x>0?1:-1;b.hurt=min(400,(b.hurt||0)+ball.dmg);b.mend=w.time+mended;if(s.port)return
  if(!b.wheel&&b.hurt>=wheelGone){b.wheel=b.mend;b.until=max(b.until||0,b.wheel);say(world,id,'wheel',{by:p.id});tell(world,p,'Her paddle wheel is matchwood  ·  The '+s.ship.name+' is not going anywhere','success')}
  if(!b.white&&b.hurt>=givesIn){b.white=b.mend;say(world,id,'white',{by:p.id});tell(world,p,'A tablecloth goes up the pole  ·  The '+s.ship.name+' gives in','success');lower(world,id)}
- // The Line keeps a cutter for this. It has a long way to come.
- b.sent??={by:p.id,at:w.time+80}
 }
 // Clubs on the deck, hands where everybody can see them.
 const lower=(world,id)=>{world.w.province.enemies=world.w.province.enemies.filter(e=>e.group!=='galley:'+id)}
@@ -400,15 +398,10 @@ export function tickGalleys(world,dt=.1){
    if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='galley:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;if(b.at!=null)b.until=max(b.relief||0,b.wheel>now?b.wheel:min(b.until||0,now+1));else delete b.until;say(world,id,'calm',{to:poseOf(world,id).to})}
   }
   if(b.fear&&(!b.alarm&&now-(b.fear.end??b.fear.at)>75))delete b.fear
-  if(b.sent&&now>=b.sent.at){
-   const p=world.active.get(b.sent.by),o=p?.ship
-   // Not while they are still aboard: it waits for them to cast off.
-   if(!p||p.hp<=0||now>b.sent.at+400)delete b.sent
-   else if(o?.active&&!p.travel&&!o.board&&!p.mate&&chase(world,o))delete b.sent
-  }
+  if(b.sent)delete b.sent // Earlier saves kept the same warrant aboard the galley.
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
   if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
-  if(!b.passage&&!b.drive&&!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!b.sent&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
+  if(!b.passage&&!b.drive&&!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]
  }
  // Nobody stands on a deck that has gone.
  const lost=e=>e.deck&&!e.deck.hull&&!all[e.deck.id]?.alarm;if(land.enemies.some(lost))land.enemies=land.enemies.filter(e=>!lost(e))

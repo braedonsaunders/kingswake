@@ -1,3 +1,5 @@
+import {frozen,quarter} from './warrants.js'
+import {pastChain} from '../shared/justice.js'
 import {runCargo,inspectCargo} from './running.js'
 import {watchBay} from './bayWatch.js'
 import {hoist,passes,betray} from './colours.js'
@@ -39,7 +41,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
+import {warrantOrders,invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {powderLearned,rebuild} from '../shared/shipTrades.js'
@@ -1021,8 +1023,11 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  }
  const skill=rank(s,'gunner')
  if(!npc)learn(s,'gunner',deck?1:3)
- const force=s.escort?.22:!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
- for(const {i,y,from,to} of aim.guns){
+ const force=s.escort?.22:!npc?1:s.warrant?.18:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
+ // The watch fires by pairs. A whole battery of chain could take every
+ // spar off a small boat in one volley, before the helm could answer.
+ const mouths=s.warrant?aim.guns.slice(0,s.stars>=4?2:1):aim.guns
+ for(const {i,y,from,to} of mouths){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(1-skill*.06)*(s.escort?.035:npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
@@ -1061,6 +1066,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(!prize&&!sailed){foundering(w,e);abandon(w,e)}
  if(!sailed)fx(w,e,prize?'prize':'sink',e.raidFit?{captain:e.post?'wing':e.hunt}:{})
  if(e.testing)return
+ if(e.warrant)quarter(w,e,killer,prize||sailed)
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
   if(d){d.plundered=true;d.returns=w.w.time+seaDay}
@@ -1172,6 +1178,11 @@ export function keelHit(world,s,e,n){
  if(s.hp>2)hit(world,s,null,Math.min(n,Math.floor(s.hp-1)),'ram',e.x,e.z,{alt:.18})
 }
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
+ if(attacker?.warrant&&v.id>0){
+  if(v.id!==attacker.quarry||boardable(v)||!hulls[v.hull].guns||frozen(w,v)||refuge(w,v,true))return
+  damage=Math.min(damage,Math.max(0,Math.floor(v.hp-v.rating*.32)))
+  if(!damage)return
+ }
  if(attacker?.escort){
   // Keep a prize afloat for her owner. Even four volleys cannot sink her.
   if(v.id>0||v.hp<=1||boardable(v)||v.lock||refuge(w,v,true))return
@@ -1228,7 +1239,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.raidFit&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-9*rig*brace)
- if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
+ if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:attacker?.warrant?7:chainRaider(attacker)?18:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  const crewLost=Math.max(0,hands-v.crew)
  if(crewLost>0&&hulls[v.hull]){
@@ -1345,16 +1356,18 @@ export function roomy(chart,q,s){
  return true
 }
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
-export function spawn(w,s,force=false,who,testHull,contract){
+export function spawn(w,s,force=false,who,testHull,contract,watch){
  if(!force&&(s.outsailed?.next>w.w.time||who===undefined&&s.pursuit?.next>w.w.time))return false
  const f=w.w.fleet
  // Nobody goes hunting on a frozen lake.
  if(f.enemies.filter(e=>!e.haven&&!e.hunt).length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
  const serial=++f.seq
  for(let i=0;i<24;i++){
-  const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
+  const side=watch?.i%2?-1:1
+  const arc=!watch?0:watch.level<3?Math.PI+watch.i*.78:watch.level===3?[0,-1.4,1.4][watch.i]:[0,-.48,.48,-1.9,1.9][watch.i]
+  const yaw=s.yaw+(watch?arc+side*i*.31:(i%2?-1:1)*(.65+i*.23))
   const q=offset({...s,yaw},0,contract?.ambush?-130:force?-210:-340)
-  if(refuge(w,q,true)||w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
+  if(watch&&(f.enemies.some(e=>range(q,e)<82)||bearingIce(w.atlas,q.x,q.z))||refuge(w,q,true)||w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
   const smuggler=!force&&who===undefined&&s.hull==='swift'
   const classIndex=smuggler?0:Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,contract?.hull||testHull||[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
@@ -1374,12 +1387,13 @@ export function spawn(w,s,force=false,who,testHull,contract){
     learn(e,'gunner',100)
    }
   }
-  else if(testHull){e.testing=s.id;e.name=hulls[testHull].name}
-  else f.last=e.name=captain.name
+  else if(testHull&&!watch){e.testing=s.id;e.name=hulls[testHull].name}
+  else if(!watch)f.last=e.name=captain.name
   e.yaw=wrap(yaw+pi+.52);e.sail=2;e.anchor=false;e.speed=3;e.canvas=.7;e.order='steel'
   e.ready.left=e.ready.right=e.ready.deck=w.w.time+(contract?.ambush?1:6)
   if(!contract?.ambush)e.hp=Math.round(e.hp*.85)
   f.enemies.push(e)
+  if(watch)return e
   if(force||who!==undefined)provoke(w,e,s)
   else if(smallFry(s)){
    e.quiet=true
@@ -1424,11 +1438,8 @@ function harbourGuns(w,players){
  for(const s of players){
   if(!s.active||s.hp<=0||s.racing||s.board?.foot)continue
   const port=sheltered(w,s),p=w.active.get(s.id),j=p?.justice
-  if(!w.alone&&j?.level>=2&&j.towns?.[j.port]?.fine&&now>j.grace&&['piracy','sinking','killing'].includes(j.charge)){
-   if(!port&&now>j.offenseAt+80&&!(j.patrol>now)){
-    j.patrol=now+50
-    if(chase(w,s))j.patrol=now+180
-   }else if(port&&!port.own&&j.towns[port.id]?.fine&&!(j.battery>now)&&!s.pilotage){
+  if(!w.alone&&j?.level>=2&&pastChain(p)&&!frozen(w,s)&&j.towns?.[j.port]?.fine&&now>j.grace&&['piracy','sinking','killing'].includes(j.charge)){
+   if(port&&!port.own&&(j.level===6||j.towns[port.id]?.fine)&&!(j.battery>now)&&!s.pilotage){
     const gun=train(w,port,s)
     if(!gun)continue
     j.battery=now+6
@@ -1439,7 +1450,7 @@ function harbourGuns(w,players){
    }
   }
   if(!port||silent(f.batteries?.[port.id],now))continue
-  const e=nearest(port,f.enemies.filter(e=>e.hp>0&&!e.struck&&!e.lock&&!boardable(e)&&(e.pie===undefined||e.roused)&&range(e,port)<620));if(!e)continue
+  const e=nearest(port,f.enemies.filter(e=>!e.warrant&&e.hp>0&&!e.struck&&!e.lock&&!boardable(e)&&(e.pie===undefined||e.roused)&&range(e,port)<620));if(!e)continue
   if(!e.shy)msg(w,s,(port.own?'Your tower':'The harbour guns of '+port.name)+' '+(port.own?'opens':'open')+' up  ·  '+e.name+' turns away','success')
   e.shy=now+16;e.from={x:port.x,z:port.z};e.aimAt=0
   if(now<(e.warned||0))continue
@@ -1477,6 +1488,11 @@ function skipper(w,e,targets){
  if(fields?.length)targets=targets.filter(s=>!fields.some(f=>f.mist&&f.until>w.w.time&&Math.hypot(s.x-f.x,s.z-f.z)<f.mist))
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
+ if(e.warrant&&!e.lock&&!boardable(e)){
+  const wanted=warrantOrders(w,e,targets,step)
+  if(wanted)return engage(w,e,wanted,false)
+  return
+ }
  if(!e.lock&&!boardable(e)&&targets.some(s=>s.ensign))targets=targets.filter(s=>
   !s.ensign||!s.active||invited(w,e,s)||!passes(w,e,w.active.get(helmsman(w,s)??s.id)))
  for(const s of targets){
@@ -1583,7 +1599,7 @@ function engage(w,e,s,pie,ships){
  const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4),shoalAhead=w.atlas.height(ahead.x,ahead.z)>-1.5
  if(shoalAhead)turn=sign*2
  if(!escort)e.sail=!broad||charge||d>captain.distance+34?3:d<captain.distance-6?1:2
- e.oars=0
+ e.oars=e.warrant&&hulls[e.hull].oared?1:0
  if(!escort)e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>110?'Keeping range':'Turning guns':'Closing'
  if(flagship(e)){
   e.tactic=e.phase==='rig'?'Cut her rigging':e.phase==='guns'?'Break the upper guns':'Use grape'
@@ -1616,6 +1632,7 @@ function engage(w,e,s,pie,ships){
   fire(world,ship,bank,mark,null,1)
   fire(world,ship,bank,mark,null,2)
  })
+ if(e.warrant&&(!h.guns||!hulls[s.hull].guns||boardable(s)||d>165)){e.aimAt=0;return}
  if(d>330||!broad&&d>h.gun.reach){e.aimAt=0;return}
  const bank=sign<0?'left':'right'
  for(const side of [bank,'deck']){
@@ -1626,6 +1643,11 @@ function engage(w,e,s,pie,ships){
   if(side!=='deck'&&Math.abs(wrap(a-direction(e,side)))>.48)continue
   if(!e.aimAt){
    // They take it in turns, so that there is always a moment to brace and a moment to answer.
+   if(e.warrant){
+    const j=w.active.get(e.warrant)?.justice
+    if(!j||j.volley>now)break
+    j.volley=now+8-e.stars*.55
+   }
    const clock=friend?'answers':'volley'
    if((w[clock]||0)>now&&w[clock]<now+5)break
    w[clock]=now+(s.victories<4?2.3:s.victories<10?1.6:s.victories<20?1.1:.7)
@@ -2186,7 +2208,7 @@ export function tickNavy(world){
  for(const e of f.enemies)e.chasing=0
  for(const s of [...players,...escorts,...f.enemies])before.set(s,poseBefore(s))
  tickCoves(world)
- tickPatrols(world,players)
+ tickPatrols(world,players,spawn)
  for(const s of players)if(s.pocket){
   const p=world.active.get(s.id)
   if(p?.ship===s)inspectCargo(world,p)

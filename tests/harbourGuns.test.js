@@ -9,7 +9,7 @@ import {range,bearing} from '../shared/navy.js'
 
 test('All eighteen harbour guns fire from their own pier and can be silenced there',()=>{
  const g=new World(),p=g.add('test','Pilot'),s=p.ship,w=g.w
- p.travel=null;p.atYard=false;p.shipless=false;w.time=600
+ p.jobs.done['elm.chain']=1;p.travel=null;p.atYard=false;p.shipless=false;w.time=600
  g.helms.get(p.id).calm=0
  assert.equal(g.atlas.ports.length,18)
  for(const port of g.atlas.ports){

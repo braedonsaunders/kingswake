@@ -1,3 +1,4 @@
+import {dispatch} from './warrants.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
@@ -40,7 +41,7 @@ function sail(f,r,i,q,memory){
 }
 // Only ships in sight or about to enter it need a full crew and a gunnery simulation.
 // A loaded save must never put a new ship in the middle of somebody's view.
-export function tickPatrols(world,players){
+export function tickPatrols(world,players,spawn){
  const {w,atlas}=world,{fleet:f,time}=w
  if(!atlas.source||!world.active.size)return
  const people=[...world.active.values()].filter(p=>p.travel||p.ship)
@@ -53,6 +54,7 @@ export function tickPatrols(world,players){
   }
   const ice=laidUp(atlas,time),all=f.hunts??={}
   musterRovers(world,people,ice,last)
+  if(spawn&&!ice)dispatch(world,players,spawn)
   for(const r of hunts){
    let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
    if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{}}

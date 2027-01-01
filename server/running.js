@@ -18,7 +18,7 @@ function inspector(world,s){
   if(r<d){hand=a;d=r}
  }
  for(const a of world.w.fleet.enemies){
-  if(!a.hunt||a.hp<=0||a.lock)continue
+  if(a.battle||!a.hunt&&(!a.warrant||a.quarry!==s.id||a.withdraw)||a.hp<=0||a.lock)continue
   const r=range(a,s)
   if(r<d&&r<165){hand=a;d=r}
  }

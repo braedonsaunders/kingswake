@@ -1,3 +1,4 @@
+import {warrantSight} from './warrants.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {rovers,roverById,rigs} from '../shared/rovers.js'
@@ -131,6 +132,7 @@ function grievance(e,key){
  return 'fight.'+(e.hunt||'boat')+'.'+key.quarrel
 }
 export function provoke(w,e,s){
+ if(e.warrant)return
  if(e.hunt==='assize'&&!smallFry(s)&&!challenged(s))return
  if(s.outsailed)delete s.outsailed[e.hunt||e.name]
  // Returning fire does not invite the rest of the squadron. Firing
@@ -181,6 +183,7 @@ export function resting(w,e,s){
  return !invited(w,e,s)
 }
 export function spared(w,e,s){
+ if(e.warrant)return e.quarry!==s.id||!e.chasing||e.withdraw||!w.active.has(e.warrant)
  if(s.outsailed?.[e.hunt||e.name]>w.w.time)return true
  return e.smuggler||smallFry(s)?!invited(w,e,s):resting(w,e,s)
 }
@@ -296,7 +299,7 @@ export function giveUp(world,e,s,d,step){
  }
  leg.last=now;leg.target=s.id
  if(d<leg.best-20){leg.best=d;leg.closed=now}
- const willing=invited(world,e,s)
+ const willing=e.warrant||invited(world,e,s)
  if(!willing){
   // At most three two-minute pursuits in a rolling hour. Leave at
   // least twelve minutes after even a long exchange of fire.
@@ -314,6 +317,7 @@ export function giveUp(world,e,s,d,step){
 }
 // The second minute can end while the fleeing ship is hidden in smoke.
 export function breakOff(world,e,s,step){
+ if(e.warrant){e.withdraw=true;turnAway(world,e,s,step);return true}
  const now=world.w.time
  // Record the captain on the boats, so leaving sight and mustering
  // fresh escorts cannot undo a successful escape.
@@ -532,4 +536,30 @@ export function roverOrders(world,e,targets,step,sheltered){
 export function returnPurse(world,e){
  const p=e.haul&&world.active.get(e.haul.id)
  if(p){reward(world,p,{gold:e.haul.gold});world.msg('Your purse came back.','coin',p.id)}
+}
+
+// The same helmsman that breaks off a rover chase takes the watch home.
+// Only the approach differs. The navy still handles the broadside, brace,
+// boarding, pursuit timeout and every movement of these ships.
+export function warrantOrders(world,e,targets,step){
+ const s=targets.find(q=>q.id===e.quarry),now=world.w.time
+ const order=warrantSight(world,e,s)
+ if(order==='leave'){
+  e.withdraw=true;e.aimAt=0;e.quiet=true
+  if(s)return turnAway(world,e,s,step)
+  return steer(world,e,step,e.yaw,2,'Going home')
+ }
+ if(now-e.signalAt>(e.stars===6?105:75)){breakOff(world,e,s,step);return}
+ if(order==='search'||order==='hail'){
+  e.aimAt=0;e.quiet=true
+  return steer(world,e,step,order==='search'?e.yaw:bearing(e,s),order==='search'?1:2,order==='search'?'Searching':'Hailing')
+ }
+ const d=range(e,s)
+ if(e.wing&&d>155&&e.stars>=3){
+  const side=e.wing%2?-1:1
+  const foot=offset(s,side*(e.wing>2?118:68),e.wing>2?80:-Math.min(130,48+Math.abs(s.speed)*4))
+  e.chasing=s.id;e.quiet=false;e.aimAt=0
+  return steer(world,e,step,bearing(e,foot),3,e.wing>2?'Closing astern':'Crossing the bow')
+ }
+ return s
 }
