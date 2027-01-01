@@ -101,7 +101,9 @@ export function snowOn(m,grass=false,kind=''){
  // A ship brings the snowy deck of the yard and gets her own on top.
  const again=kind==='deck'&&!!base.tint,known=vouched(base)&&(!base.tint||again||kind==='bridge')
  if(!grass)m.kw.bump=args=>mix(base.bump?base.bump(args):args.normal,face,dust.mul(.67)).normalize()
- const lies={oak:1,log:1,deck:2,granite:2,slate:3,pave:4,boardwood:5,bridge:6}[kind]||(!kind&&!grass&&!roof?2:0)
+ // Bark, bare rock, lime and canvas all use the ordinary slope above.
+ // The material already carries its grain and normal in the shared surface.
+ const lies={oak:1,log:1,deck:2,granite:2,bark:2,rock:2,lime:2,canvas:2,slate:3,pave:4,boardwood:5,bridge:6}[kind]||(!kind&&!grass&&!roof?2:0)
  if(known&&lies)plainly(m.kw,{snow:again?7:lies,snowy:kind==='deck'?.78:1},m.kw.tint,m.kw.bump)
 }
 // The snag carries bare twigs on its sheet all year.

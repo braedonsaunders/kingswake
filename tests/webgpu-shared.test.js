@@ -28,3 +28,15 @@ test('Stones, boards and paint share one program, and a hook nobody vouched for 
  quay.transparent=false;quay.kw.place=()=>0
  assert.equal(surfaceKey(quay),null)
 })
+
+test('a snowy harbour keeps the grain of each surface on the same slope program',async()=>{
+ const {snowOn}=await import('../src/seasonView.js')
+ const key=surfaceKey(made())
+ for(const kind of ['bark','rock','lime','canvas']){
+  const m=made(undefined,{vertexColors:true})
+  m.defines.KW_PACKED=1
+  snowOn(m,false,kind)
+  assert.equal(surfaceKey(m),key,kind)
+  assert.equal(m.kw.plain.facts.snow,2)
+ }
+})
