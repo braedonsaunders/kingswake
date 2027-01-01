@@ -1764,7 +1764,12 @@ function pullingBoat(root,b,s,k,palette){
   }
  }
  const wheel=[0,H+.12,half*.53,true],oars=[]
- b.tube('oak',honey,[wheel.slice(0,3),[0,H+1.29,wheel[2]]],.052)
+ const handle=new Mason()
+ handle.tube('oak',honey,[[0,0,0],[0,1.15,0]],.052)
+ handle.tube('oak',honey,[[-.29,1.12,0],[.29,1.12,0]],.04)
+ for(const e of sides)handle.tube('plain',trim,[[.24*e,1.12,0],[.27*e,1.12,0]],.046)
+ const staff=handle.finish(palette)
+ staff.position.set(...wheel.slice(0,3));root.add(staff)
  for(const e of sides){
   const a=new Mason(),x=e*(B*.48),y=H+.38
   for(const z of heavy||square?[-.93,.93]:[0]){
@@ -1783,6 +1788,7 @@ function pullingBoat(root,b,s,k,palette){
    root.visible=true
    root.position.set(q.x,motion.y-(q.hp<=0?clamp((worldTime-q.lost)/sinkingTime,0,1)*3:0),q.z)
    root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
+   staff.rotation.z=staffAngle(q.rudder||0)
    const stroke=clamp(abs(q.speed)/3,0,1)
    for(const [m,e] of oars)m.rotation.set(0,e*sin(worldTime*tau/2.7)*stroke*.31,-e*(.24+stroke*.19*cos(worldTime*tau/2.7)),'YXZ')
    crew.update(q,worldTime,dt,root.rotation.z,helm,away(q.x,0,q.z),list,true,day,[])
@@ -1839,6 +1845,16 @@ function* construction(root,own,sheets,s,detail,lamps){
   bag.scale.set(1.13,2.25,1.13);bag.position.set(0,21,29.6)
   bag.rotation.x=-pi/2;bag.castShadow=true
   root.add(bag);own.push(bag.material)
+  // The basket balloon is open underneath. On a sealed ship the
+  // stern collar takes the pressure valve and its copper cover.
+  const valve=b.at(0,21,21.65,0)
+  valve.tube('plain',iron,[[0,0,-.25],[0,0,.38]],1.26,28)
+  valve.tube('brass',brass,[[0,0,.25],[0,0,.49]],1.31,28)
+  valve.tube('plain',iron,[[0,0,.46],[0,0,.62]],t=>1.24*(1-t),28)
+  for(let i=0;i<8;i++){
+   const a=tau*i/8
+   valve.tube('brass',brass,[[0,0,.69],[cos(a),sin(a),.57]],.08,7)
+  }
   // The bridle runs outboard of the walks. Copper ballast tanks hang
   // under its feet, clear of the paddle boxes.
   for(const e of sides)for(const [z,r] of [[-11,5.7],[-6,7.65],[0,7.6],[6,6.1],[11,4.4]]){
