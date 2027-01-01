@@ -389,9 +389,13 @@ export class World{
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return syncStorage(this)
   }
   w.time=Math.round((w.time+stepTime)*10)/10
-  for(const p of this.active.values())if(p.tierNotice){
-   delete p.tierNotice
-   this.msg('Your gear now has tiers. You kept every piece, at least as strong as before.','page',p.id)
+  for(const p of this.active.values())if(p.tierNotice||p.willNotice){
+   const note=p.tierNotice
+    ?p.willNotice?'Your gear now has tiers. Gifts use Will. You kept every piece at full strength.'
+     :'Your gear now has tiers. You kept every piece, at least as strong as before.'
+    :'Your gifts now draw on Will. You kept what you had.'
+   delete p.tierNotice;delete p.willNotice
+   this.msg(note,'page',p.id)
   }
   checkIce(this)
   this.safe('shops',()=>tickShops(this))

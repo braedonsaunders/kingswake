@@ -47,11 +47,19 @@ for(const place of ['boat','fire'])test('old save past the Cut at a quiet '+plac
   Object.assign(o.travel,{x:8500,z:120})
  }else orig.w.province.builds.push({kind:'camp',owner:o.id,done:true,id:902,x:o.travel.x,z:o.travel.z,y:o.travel.y})
  const save=w=>JSON.parse(JSON.stringify(w.save()))
- const lake=new World(save(orig)),p=lake.add('a','A')
+ const old=save(orig),notes=[]
+ delete old.materialTiers
+ const listen=e=>{if(e.type==='notice'&&/gear now|use Will|draw on Will/.test(e.text))notes.push(e)}
+ const lake=new World(old,listen),p=lake.add('a','A')
  assert.equal(will(p).now,57);assert.ok(!('breath'in p))
  ticks(lake,1200)
  assert.ok(p.awakened)
- const again=new World(save(lake)),a=again.add('a','A')
+ assert.equal(notes.length,1)
+ assert.match(notes[0].text,/tiers.*Will/)
+ assert.equal(notes[0].only,p.id)
+ const again=new World(save(lake),listen),a=again.add('a','A')
+ again.tick()
+ assert.equal(notes.length,1)
  assert.ok(a.awakened&&a.gear.coat&&a.gear.bow&&a.gifts.packscent)
  assert.equal(a.goods.gold,37)
  assert.equal(a.ship.hull,o.ship.hull)

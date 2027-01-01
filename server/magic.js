@@ -26,7 +26,7 @@ export function joinMagic(world,p,fresh){
  }
  if(p.breath!=null){
   p.will??=p.breath;delete p.breath
-  world.msg('Your gifts now draw on Will. You kept what you had.','page',p.id)
+  p.willNotice=true
  }
  delete p.cast
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
