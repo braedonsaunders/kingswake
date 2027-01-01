@@ -142,3 +142,31 @@ test('A fight already half done still counts, and old completed pages keep their
  assert.equal(p.jobs.done[id].e,'gap')
  assert.ok(p.jobs.open['kiln.bricks'])
 })
+
+test('Open and close the work scene itself, with or without a harbour',async t=>{
+ const {makeHandiwork}=await import('../src/handiwork.js')
+ const {w,p}=start(1),scene=new Group(),g={p,w:w.w,clock:0,sites:{palette},mode:'play'}
+ // The server supplies a canvas stub. Run the renderer without its HUD.
+ const doc=globalThis.document
+ t.after(()=>{if(doc)globalThis.document=doc})
+ delete globalThis.document
+ const hands=makeHandiwork(scene,g)
+ for(const [id,s] of [['lamp.glass',2],['acre.haft',0],['salt.dawn',0],['salt.dawn',1]]){
+  p.jobs.open[id]={s,b:[],n:0}
+  const entry=go(w,p,id)
+  g.walker=p.travel
+  g.townAt=()=>id==='salt.dawn'?{port:{id:'salt'},yaw:-.83}:null
+  hands.begin(entry,()=>{})
+  assert.equal(hands.spots().length,2)
+  const q=g.walker,spot=hands.spots()[0]
+  q.yaw=Math.atan2(spot.x-q.x,q.z-spot.z)
+  q.pitch=Math.atan2(spot.y-q.y-1.67,Math.hypot(spot.x-q.x,spot.z-q.z))
+  hands.offer().go()
+  g.clock+=.25
+  hands.update(.04)
+  assert.equal(hands.grip().k,1)
+  hands.stop()
+  assert.equal(hands.grip(),null)
+  assert.equal(scene.children.length,0)
+ }
+})

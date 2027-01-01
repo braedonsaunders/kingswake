@@ -366,8 +366,8 @@ export function makeHandiwork(scene,g){
   stop()
   const [key]=activity(entry),q=g.walker
   const root=new T.Group(),start={x:q.x,z:q.z},queue=[]
-  const town=entry.id==='salt.dawn'&&g.townAt?.()
-  if(town?.port.id==='salt')q.yaw=town.yaw+PI
+  const town=entry.id==='salt.dawn'?g.townAt?.():null
+  if(town?.port?.id==='salt')q.yaw=town.yaw+PI
   const a=-q.yaw,r=key==='crossing'?.98:key==='kiln/sample'?1.13:1.28
   root.position.set(q.x-r*sin(a),q.y,q.z-r*cos(a))
   root.rotation.y=a
