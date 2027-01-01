@@ -574,12 +574,12 @@ wardens={
  'gral':[(-211,1,-54,-53),(-195,43,-51,-39),(-161,76,-49,-20),(-116,91,-48,-1),(-82,95,-49,12),(-47,103,-51,30),(5,119,-64,51),(58,130,-93,66),(111,117,-113,60),(163,84,-104,37),(198,36,-76,-9),(208,1,-50,-49)],
  'krell':[(-89,3,-24,-22),(-74,41,-49,13),(-53,60,-58,33),(-33,72,-67,55),(-8,84,-80,74),(34,97,-97,87),(81,99,-111,88),(122,82,-98,72),(157,53,-80,46),(181,1,-33,-32)]}
 plumage={
- 'vesk':[(92,104,61),(105,87,55),(70,96,77),(118,110,66),(96,109,60)],
- 'gral':[(79,88,90),(71,89,67),(81,108,116),(100,98,74),(78,96,99)],
- 'krell':[(133,92,55),(38,43,55),(181,154,113),(51,52,63),(99,73,60)]}
+ 'vesk':[(92,104,61),(105,87,55),(70,96,77),(118,110,66),(96,109,60),(91,101,78),(132,94,60)],
+ 'gral':[(79,88,90),(71,89,67),(81,108,116),(100,98,74),(78,96,99),(72,78,83),(99,107,104)],
+ 'krell':[(133,92,55),(38,43,55),(181,154,113),(51,52,63),(99,73,60),(69,66,63),(170,155,118)]}
 
 def hide(people,index):
- # The left half of the existing portrait is a side elevation. The
+ # The left half wraps from the crown to the throat. The
  # other half holds the wet eye, horn, keratin and the dark mouth.
  rng=np.random.default_rng(318+index)
  bird=people=='krell';fish=people=='gral'
@@ -597,23 +597,53 @@ def hide(people,index):
   height=.9*t-.24*abs(d)+.074*ridge+.23*np.exp(-d*d*1500)
   shade=.86+.26*t+.075*ridge-.33*edge
  else:
-  # A raised centre on each overlapping scale and a dark crescent
-  # where the next scale starts. Larger shields above the eye.
-  dy=17 if fish else 22
-  r=Y/dy;d=(r+.5)%1-.5
-  t=(X/(dy*1.17)+np.floor(r+.5)*.5-.77*d*d)%1
-  edge=np.minimum(1-2*abs(d),np.minimum(t,1-t)*2)
-  height=ramp(edge,0,.36)*(.32+.8*t)
-  shade=.65+.37*height+.16*np.exp(-((edge-.22)/.105)**2)+noise(55)*.088
-  shade+=(.83 if fish else .42)*ramp(noise(42),.63,1.39)
+  # Place small scales around the eye and the gape. Broad, uneven
+  # plates over the crown break into smaller ones towards the nose.
+  from scipy.spatial import cKDTree
+  seeds=rng.uniform(-46,1070,(16000,2))
+  a,b=seeds.T
+  fine=np.maximum(np.exp(-((a-356)/134)**2-((b-371)/95)**2),ramp(b,415,494)*ramp(b,610,547))
+  large=np.maximum(ramp(b,290,104),ramp(b,632,792))
+  size=(19+24*large-10*fine)*(.63+.37*ramp(a,15,330))
+  points=seeds[rng.random(len(a))<(7/size)**2]
+  # The distance to the next cell makes a narrow crevice and a
+  # polished raised rim, even where the rows change direction.
+  dist,near=cKDTree(points).query(np.stack([X*.86,Y*.98],2),2)
+  edge=dist[:,:,1]-dist[:,:,0]
+  centre=near[:,:,0]
+  slope=(Y-points[centre,1])/(dist[:,:,0]+edge+3)
+  height=ramp(edge,0,5)*(.8+.21*slope)+.21*np.exp(-((edge-5)/2.3)**2)
+  pattern=rng.uniform(.86,1.14,len(points))[centre]
+  shade=(.58+.43*height+.14*slope)*pattern+noise(55)*.058
+  shade+=(.49 if fish else .25)*ramp(noise(42),.67,1.39)
+  if index>=5:
+   wrinkle=np.sin(Y*.33+noise(33)+np.sin(X*.045))*ramp(Y,190,332)*ramp(Y,701,480)
+   height+=.24*wrinkle;shade+=.12*wrinkle
  base=tone[None,None,:]*(1-.26*ramp(510-y,0,150)[:,:,None])
  pale=np.array([188,166,120] if not fish else [183,176,149])
- throat=ramp(y+stain*46,536,765)[:,:,None]*(.3 if bird else .84)
+ throat=ramp(y+stain*46,536 if bird else 481,765 if bird else 666)[:,:,None]*(.3 if bird else .84)
  colour=(base*(1-throat)+pale*throat)*(shade+stain)[:,:,None]
+ if index in (1,5,6):
+  # Old wounds take the colour out of the ridges and interrupt
+  # the scale pattern. Both ends taper under intact skin.
+  span=ramp(y,60,154)*ramp(y,381,252)
+  cut=abs(x-(188 if index==6 else 412)+.31*y+6*noise(23))
+  healed=ramp(cut,11*span+.01,0)*span
+  colour=colour*(1-healed[:,:,None])+healed[:,:,None]*[150,119,89]
+  height+=healed*(1-1.7*ramp(cut,4,0))
  swatch=colour.copy()
  for j,c in enumerate(([27,19,15],[193,159,95] if not bird else [206,142,60],[77,55,33],tone*.55,tone*1.54,[210,197,151],[40,36,34],tone)):
   sl=slice(j*128,(j+1)*128)
   swatch[sl]=(1+stain[sl,:,None]+.075*np.sin(Y[sl,:,None]*.8))*np.asarray(c)
+ if bird:
+  # On each neck feather the barbs run away from a sunlit shaft.
+  u=(x[:,856:]-940)/18;v=(y[:,856:]/1024-.24)*4
+  f=v-.18*abs(u)+.003*noise(192)[:,856:]
+  barbs=np.sin(498*f)+.57*np.cos(743*f)
+  shade=.57+.59*v+.11*barbs+.34*np.exp(-u*u*440)+stain[:,856:]*.65
+  swatch[:,856:]=shade[:,:,None]*tone
+ else:
+  swatch[16:112,:145]=np.array([48,30,23])*(1+stain[16:112,:145,None])
  # Striations in the iris, seen through a single curved cornea.
  X=(x-512)/320;Y=(y-512)/320
  r=np.hypot(X,Y);a=np.arctan2(Y,X)
@@ -629,15 +659,32 @@ def hide(people,index):
 
 def warden(people,index):
  bird=people=='krell';fish=people=='gral';raven=bird and index%2
- P=[];U=[];K=[];T=[];B=[];O=[]
- def surface(n,rows,place,reverse=False):
+ P=[];U=[];K=[];T=[];B=[];O=[];small=[]
+ # Unroll each side of the skull. Measure along each rib, including
+ # its flat top, and along the outline where the snout rounds off.
+ profile=np.array(wardens[people],float)
+ z0,r0,lo0,hi0=profile.T
+ length=np.r_[0,np.cumsum(np.hypot(np.diff(z0),np.diff(r0)))]
+ def wrap(x,y,z,theta=None):
+  q=np.interp(z,z0,length)/length[-1]
+  r,lo,hi=(np.interp(z,z0,t) for t in (r0,lo0,hi0))
+  if theta is None:
+   v=(2*y-hi-lo)/(hi-lo)
+   theta=np.arctan2(abs(x)/r,np.sign(v)*abs(v)**(1/.63))
+  # Width along a half ellipse, with the lips below the equator.
+  t=abs(theta);h=(hi-lo)/2
+  arc=.5*(r+h)*t+.25*(r-h)*np.sin(2*t)
+  row=38+arc*(2.69 if fish else 3.44)+t*39
+  return (.016+.468*q,min(.966,row/1024))
+ def surface(n,rows,place,reverse=False,fine=False):
   base=len(P)
   for j,row in enumerate(rows):
    for i in range(n+1):
     p,paint,motion=place(i/n,row)
     x,y,z=p
     uv=[(z+237)/932,.5-y/380] if paint is None else [.545,(paint+.5)/8] if np.isscalar(paint) else paint
-    P.append(p);U.append(uv);K.append(2 if type(paint)==list else 0)
+    if paint is None and not bird:uv=wrap(x,y,z)
+    P.append(p);U.append(uv);K.append(2 if type(paint)==list else 0);small.append(fine)
     O.append([0,-motion,motion*.24] if np.isscalar(motion) else [0]*3)
     B.append(motion if not np.isscalar(motion) else [0]*3)
     if i*j:
@@ -651,8 +698,12 @@ def warden(people,index):
    if not bird and paint is None and not jaw:y+=3*np.sin(5*a)**2*ramp(v,0,1)
    if not bird:
     y+=6*np.sin((z+112)*.027)*ramp(-y,13,41)*ramp(z,23,-25)
-    if paint==0:x*=.977
-   return [x,y,z],paint,(min(1,max(0,(42-z)/190))*39 if jaw else 0)
+    if paint==0:x*=.945
+   colour=paint
+   if not bird and paint is None:
+    if jaw:colour=(wrap(x,y,z)[0],.533+.148*abs(a)/np.pi)
+    else:colour=wrap(x,y,z,a)
+   return [x,y,z],colour,(min(1,max(0,(42-z)/190))*39 if jaw else 0)
   surface(n,profile,point,True)
  def cord(path,paint,n=8,jaw=False):
   # A tapered tube with its rings perpendicular to the centre line.
@@ -662,7 +713,7 @@ def warden(people,index):
   def point(u,i):
    a=np.pi*2*u;p=A[i,:3]+A[i,3]*(L[i]*np.cos(a)+H[i]*np.sin(a))
    return p,paint,min(1,max(0,(42-p[2])/190))*39 if jaw else 0
-  surface(n,range(len(path)),point)
+  surface(n,range(len(path)),point,fine=A[:,3].max()<=3.1)
  shell(wardens[people],power=.63 if not bird else .93)
  if bird:
   bill=6 if raven else 1
@@ -673,7 +724,7 @@ def warden(people,index):
  else:
   tip=-187 if fish else -147;wide=1.24 if fish else 1
   shell([(tip,4,-52,-50),(tip+12,39,-66,-47),(-111,57*wide,-80,-43),(-76,66*wide,-85,-43),(-32,78*wide,-94,-48),(4,84*wide,-98,-46),(53,71,-97,-50),(86,32,-75,-51)],None,True,.63)
-  shell([(tip-1,8,-54,-49),(tip+12,44,-57,-46),(-110,62*wide,-59,-41),(-72,72*wide,-61,-42),(-26,84*wide,-64,-40),(20,78,-72,-43)],0)
+  shell([(tip-1,8,-54,-49),(tip+12,44,-57,-46),(-110,62*wide,-59,-41),(-72,72*wide,-61,-42),(-26,84*wide,-64,-40),(20,78,-72,-43)],6)
   ex,ey,ez=(102,-3,-53) if fish else (79,0,-61)
  for s in [-1,1]:
   # The iris is painted in its own plane, angled out towards the
@@ -681,23 +732,32 @@ def warden(people,index):
   at=np.array([ex*s,ey,ez]);out=np.array([.8*s,0,-.6]);along=np.array([.6*s,0,.8]);up=np.array([0,1,0])
   def eye(u,r):
    a=2*np.pi*u;X=r*np.cos(a);Y=r*np.sin(a)
-   return at+along*X*16+up*Y*15+out*(7-8*r*r),[.75+X*.155,.5+Y*.312],0
+   return at+along*X*16+up*Y*15+out*(7-9*r*r),[.75+X*.155,.5+Y*.312],0
   surface(24,[0,.4,.68,.87,1],eye,s>0)
   for high in [-1,1]:
    def lid(u,r):
     x=np.cos(np.pi*u);h=np.sin(np.pi*u)
-    y=h*high*(11 if high>0 else 9)+x*2
-    p=at+along*x*(16+r*17)+up*(y+high*h*r*17)+out*(6-17*r*r+4*h*r)
+    y=h*high*((6 if index>=5 else 9) if high>0 else 8)+x*2
+    p=at+along*x*(16+r*17)+up*(y+high*h*r*17)+out*(6-19*r*r+4*h*r+2*np.exp(-((r-.13)/.085)**2))
     return p,None,(-up*(y-x*2)+out*3)*max(0,1-r*1.5)
    surface(18,[0,.09,.22,.52,.8,1],lid,s*high<0)
   if bird:
    cord([(s*25,10,-86,3),(s*48,25,-74,9),(s*70,33,-44,12),(s*88,29,-7,12),(s*97,13,39,1)],None)
    cord([(s*27,3,-115,1),(s*29,4,-105,4),(s*34,6,-92,.5)],0)
-   for j in range(6):
-    cord([(s*73,19-j*16,-21,6),(s*(84-j),6-j*16,27,14),(s*(93-2*j),-16-j*18,71,12),(s*(102-2*j),-41-j*21,119+j*6,.2)],None)
-   for j in range(5):
-    a=(j+.15)*.31
-    cord([(s*69*np.sin(a),-57,-41+51*(1-np.cos(a)),12),(s*86*np.sin(a),-89,-33+77*(1-np.cos(a)),19),(s*92*np.sin(a),-120,-19+80*(1-np.cos(a)),15),(s*98*np.sin(a),-151+14*np.sin(j*23),-4+79*(1-np.cos(a)),.5)],None)
+   # Overlapping curved vanes tuck under the cheek and turn down
+   # over the crop. Each thinner outer course covers the quills.
+   for row in range(3):
+    for j in range(9):
+     a=(j+.41+.43*(row%2))*.213
+     side=np.array([s*np.sin(a),0,-np.cos(a)])
+     tangent=np.array([s*np.cos(a),0,np.sin(a)])
+     def feather(u,t):
+      w=u*2-1
+      width=(13+np.cos(j*17)*2)*(1-.98*t**3)
+      radius=64+row*5+30*t-8*t*t+4*np.sin(t*np.pi)-3*w*w
+      p=side*radius+tangent*(width*w+9*t)+[0,-58+row*24-t*(85-12*row+13*np.sin(17*j+7*row)+24*(index>=5)),13+11*t]
+      return p,(.959+.009*w,.24-.0014*p[1]),0
+     surface(4,[0,.34,.68,.91,1],feather,s<0)
   elif fish:
    # The lateral row of bony shields leads from the eye to the
    # operculum. The lip of each gill casts a thin, recessed slit.
@@ -716,8 +776,29 @@ def warden(people,index):
    cord([(s*28,-13,-147,2),(s*32,-11,-144,5),(s*40,-10,-138,1)],0)
    for j in range(3):
     cord([(s*92,-15,10+j*28,2),(s*102,-36,30+j*23,6),(s*93,-67,45+j*25,5),(s*71,-101,53+j*23,.5)],None)
+ if not bird:
+  # Continue the neck inside the back of the skull. The lower end
+  # overlaps the donor weld even at the full reach of a nod.
+  def throat(u,t):
+   a=2*np.pi*u
+   r=(53+16*t) if fish else 36+18*t
+   y=-116+112*t if fish else -166+170*t
+   z=(145-77*t**2 if fish else 146-94*t**3)-r*1.24*np.cos(a)
+   return [r*np.sin(a),y,z],(.277+.115*(z-120)/100,.68-.12*t),0
+  surface(20,[0,.25,.52,.76,1],throat,True)
+  # The thin vermilion follows the cut of the lower jaw.
+  for s in [-1,1]:
+   cord([(s*2,-54,tip,2),(s*38,-53,tip+12,3),(s*57*wide,-53,-111,3),(s*66*wide,-54,-76,3),(s*79*wide,-60,-32,2),(s*82*wide,-65,1,.4)],0,8,True)
+ if index in (1,5,6):
+  sign=-1 if index==5 else 1
+  for side in (-1,1):
+   path=[]
+   for j in range(7):
+    v=side*(10+j*3.3);d=10-j*1.35
+    path.append((sign*(ex+.8*d+.27*v),ey+v,ez-.6*d+.36*v,.35 if j==6 else 1.34))
+   cord(path,4,6)
  if fish:
   for j in range(8):
    z=-37+j*26;y=28+36*np.sin(j*.37);h=20+(48 if index%2 else 12)*np.sin(j*.43)
    cord([(0,y-13,z,13),(0,y+6,z+8,11),(0,y+h,z+42,1)],4 if index%2 else None)
- return np.array(P),np.array(T),np.array(U),np.array(K,np.uint8),np.array(O),np.array(B),[ex,ey,ez]
+ return np.array(P),np.array(T),np.array(U),np.array(K,np.uint8),np.array(O),np.array(B),[ex,ey,ez],np.flatnonzero(small)

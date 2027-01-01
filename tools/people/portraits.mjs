@@ -54,7 +54,9 @@ try{
    for(let k=0;k<9;k++)a.update(k*.1,0,0,false,{id:0},k*.1)
    // Turned a little towards the words beside them, and as tall in the picture whoever it is.
    cloth.map=paint(port);cloth.needsUpdate=true;a.group.rotation.y=-.34;stage.stand.add(a.group);a.group.updateMatrixWorld(true);const head=a.group.getObjectByName('head').getWorldPosition(new T.Vector3())
-   stage.aim({y:head.y+.025,h:.80},0,{side:0});for(let k=0;k<3;k++){await new Promise(requestAnimationFrame);stage.draw(r)}
+   // Leave room on the near side for a Gral’s long snout and barbels.
+   const broad=residents[id]==='gral'
+   stage.aim({y:head.y+.025,h:broad?.95:.80},0,{side:broad?-.19:0});for(let k=0;k<3;k++){await new Promise(requestAnimationFrame);stage.draw(r)}
    await window.keep(id,r.domElement.toDataURL('image/webp',.84));stage.stand.remove(a.group);cloth.map.dispose();done.push(id+' '+name)
   }
   return done.join('\n')
