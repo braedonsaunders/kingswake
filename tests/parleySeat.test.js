@@ -10,6 +10,22 @@ const head=new Vector3(0,1.7,0),eye=new Vector3(0,1.6,1.4)
 const clear=()=>true
 const atlas=loadAtlas(),town=district(atlas,atlas.ports.find(p=>p.id==='bell'))
 
+test('Both shoulders keep Nell in view as she passes the open shutters at Still Water.',()=>{
+ const west=district(atlas,atlas.ports.find(p=>p.id==='west'))
+ const nell=west.world(-7.195,3.591),eye=west.world(-10.314,3.372)
+ const shutter=west.world(-8.9,2.85)
+ assert.ok(!west.blocked(shutter.x,shutter.z))
+ assert.ok(west.lensBlocked(shutter.x,shutter.z))
+ for(const side of [-1,1]){
+  const {a,far}=seatAt(nell,eye,null,side,west.lensBlocked,clear)
+  assert.equal(far,1.86)
+  for(const drift of [-.012,0,.012]){
+   const p=west.local(nell.x+Math.sin(a+drift)*far,nell.z+Math.cos(a+drift)*far)
+   assert.ok(p.z>3.04)
+  }
+ }
+})
+
 test('The lens can pass the mantel beside Joy without walking through the hearth.',()=>{
  const inn=town.lots.find(l=>l.room),[x,z]=inn.room.fireSeats[1]
  const joy={...town.world(inn.x+x,inn.z+z),y:inn.y+1.55},eye={...town.world(-18.892,-2.857),y:inn.y+1.67}
