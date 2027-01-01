@@ -78,7 +78,8 @@ export function workedSurface(m,builder,detail){
  const c=b.bare.toVar(),tilt=vec3(0).toVar(),rough=b.scanned.toVar()
  const args={colour:c,at,normal,ground,street,position:p}
  const crest=tideMark(p,worn.z),band=worn.x.mul(crest.tide).toVar(),spray=worn.y.mul(crest.spray).toVar()
- If(is('quay'),()=>{c.assign(cobbles(args))})
+ const tracks=float(0).toVar()
+ If(is('quay'),()=>{c.assign(cobbles({...args,tracks}))})
  .ElseIf(is('landing'),()=>{c.assign(landing(args))})
  .ElseIf(is('washed'),()=>{c.assign(lakeFoot(args))})
  .ElseIf(is('mossy'),()=>{c.assign(moss({...args,tone,up:place.w}))})
@@ -102,6 +103,7 @@ export function workedSurface(m,builder,detail){
   .ElseIf(snow.equal(3),()=>{dust.assign(slates({face,coord,cloth,snow:frost.z}))})
   .Else(()=>{
    dust.assign(slope(face,frost.z))
+   If(snow.equal(4),()=>{dust.mulAssign(tracks.oneMinus())})
    If(snow.equal(5),()=>{dust.mulAssign(trail(coord))})
   })
   dust.mulAssign(snowy)
@@ -116,7 +118,7 @@ export function workedSurface(m,builder,detail){
   })
  })
   singe(positionWorld,c)
- return {...b,drained:work.y,
+ return {...b,drained:work.y,masonry:is('granite'),
   colour:vec4(c,1),rough,
   worn:({rough:r,normal})=>{
    const shine=b.worn({rough:r,normal}).toVar()

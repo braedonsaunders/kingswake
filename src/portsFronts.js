@@ -81,6 +81,10 @@ export function walkway(b,p,stage,d,l){
  if(kind==='none')return
  if(p.cross)return walkway(b.at(0,0,0,-p.cross*PI/2),{...p,w:len,d:w,cross:0},stage,d,l)
  const rise=end-y,rng=streetRandom(floor(abs(p.x)*97+p.z*13)+77)
+ // The reed quarter fires clay by the canal. On the other side of
+ // the landing, the slip crews cut rough flags for wet feet.
+ const mole=kind==='mole'&&d.port.id==='crown'
+ const floorStone=mole?{top:p.x<0?['pavers',0xb89973]:['flags',0x91a2a2]}:{}
  const stock=l.port.id==='veil'||l.port.id==='tarn'?[0x836b54,0x7b6e5d,0x8f7862,0x96856e,0x9d8466]:board
  if(kind==='marble'&&rise){
   // Broad steps going down into the lake, and on for a while underneath it.
@@ -109,7 +113,7 @@ export function walkway(b,p,stage,d,l){
    }
   }else if(kind==='marble')drum(b,r,base,'marble',marble,stage,{top:['marble',0xcac2b3]})
   else{
-   drum(b,r,base,'granite',0xb9aca1,stage)
+   drum(b,r,base,'granite',0xb9aca1,stage,floorStone)
    if(stage===1&&p.bottom<0&&y>.5){
     const n=ceil(tau*r/2.2),toe=r+.5*y/-base
     for(let i=0;i<n;i+=2){
@@ -155,13 +159,23 @@ export function walkway(b,p,stage,d,l){
   return
  }
  if(kind==='mole'||kind==='wall'||kind==='brick'||kind==='marble'){
-  const [m,c,o]=kind==='brick'?['brick',0xb06a4c,{trim:0xc58a62,top:['brick',0x9c5f46]}]:kind==='marble'?['marble',marble,{top:['marble',0xcac2b3]}]:['granite',0xb9aca1,{}]
+  const [m,c,o]=kind==='brick'?['brick',0xb06a4c,{trim:0xc58a62,top:['brick',0x9c5f46]}]:kind==='marble'?['marble',marble,{top:['marble',0xcac2b3]}]:['granite',0xb9aca1,floorStone]
   // The wall flares towards its foot. Seat the stones at the wash
   // rather than projecting them from the dry coping above it.
   if(stage===1&&p.bottom<0&&y>.5&&kind!=='marble'){
    const toe=.42*y/-base
    scour(b.at(0,-y,len/2+toe),w,d.seed+floor(p.x*17))
    if(kind==='brick')for(const f of sides)scour(b.at(f*(w/2+toe),-y,0,f*PI/2),len,d.seed+f)
+  }
+  if(mole&&stage===1){
+   // Coping keyed to the inner course by a line of through stones.
+   const long=w>len,g=long?b.at(0,0,0,PI/2):b,W=min(w,len)/2,D=max(w,len)/2
+   for(const f of sides){
+    for(let z=-D+.57;z<D-.51;z+=1.12+.65*rng()){
+     g.box('dressed',rng()>.3?0x958978:0x6a6556,f*(W-.44),-.058,z,.52,.071,.27)
+     if(rng()<.4)plant(g,10,f*(W-.35),-.034,z+.22,.18,.21,PI*rng(),{color:0xb9bb7b})
+    }
+   }
   }
   return wall(b,w,len,base,m,c,stage,o)
  }

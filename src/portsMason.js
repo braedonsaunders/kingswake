@@ -100,9 +100,16 @@ export function pigments(){
   {unit:[2.75,1.52],tone:[.58,.53,.43],own:.08,bump:.24})
  palette.boardwood.name='Port · dock boards'
  palette.boardwood.kw=worked({key:'landing boards',colour:landing},'landing')
- palette.pave.userData.paving=true
- palette.pave.kw=worked({key:'quay',colour:cobbles,rough:trodden},'quay')
- for(const key of ['slate','pave','boardwood','oak','bark','canvas','dressed','rock','lime'])snowOn(palette[key],false,key)
+ // The terrain registry must see the entire walk, including the parts
+ // laid with flagstone or clay. All three share the same surface program.
+ for(const [key,scan,span] of [['flags','flags',3],['pavers','brick',2.6],['pave','cobble',4.3]]){
+  const m=palette[key]??=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · '+key}),scan,
+   {unit:span,tone:[.52,.49,.43],own:.22,bump:1.21})
+  m.userData.paving=true
+  m.kw=worked({key:'quay',colour:cobbles,rough:trodden},'quay')
+  snowOn(m,false,'pave')
+ }
+ for(const key of ['slate','boardwood','oak','bark','canvas','dressed','rock','lime'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
 }
@@ -139,7 +146,7 @@ class Batch{
   return g
  }
 }
-const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,boardwood:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,washing:2.5,lime:4,pane:1,lit:1}
+const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,boardwood:2.8,bark:1,flags:3,pavers:2.6,slate:3.7,pave:4.3,canvas:2.5,washing:2.5,lime:4,pane:1,lit:1}
 export class Mason{
  constructor(batches={},fx={},x=0,y=0,z=0,a=0,goods=[],style){
   Object.assign(this,{batches,fx,x,y,z,a,goods,style,c:cos(a),s:sin(a)})

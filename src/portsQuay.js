@@ -1,3 +1,4 @@
+import {roadbed} from './portsPaving.js'
 import {lanes,berth} from './portsLanes.js'
 import {market} from './portsMarket.js'
 import {Mason,sides,soot,oak,honey,iron,lime,granite,tau} from './portsMason.js'
@@ -157,6 +158,8 @@ export function deck(b,p,stage,town){
  if(p.type==='pier')return pier(b,p,stage,town)
  const {w,d,y,end,type}=p,x=w/2,z=d/2,h=end-y,base=p.bottom-y
  const timber=type==='boards',bridge=type==='bridge',stairs=!p.road&&(type==='stairs'||type==='trail')
+ const paved=town.port.id==='crown'&&(p.road||type==='quay'||type==='court'||type==='dais')
+ if(paved&&stage<2)roadbed(b,p,town,stage)
  if(stage===0){
   const depth=bridge?-.61:base,rear=bridge?h-.61:base
   for(const f of sides){
@@ -167,7 +170,7 @@ export function deck(b,p,stage,town){
   }
   const top=stairs?-.12:timber?-.034:0
   const sand=town.port.id==='kiln'&&(type==='quay'||p.road)
-  b.face(sand?'rock':timber?'oak':'pave',sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
+  if(!paved)b.face(sand?'rock':timber?'oak':'pave',sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
   if(bridge){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){
