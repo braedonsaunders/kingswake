@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {positionPrevious,materialReference,smoothstep,step,vec2,vec3} from 'three/tsl'
+import {positionPrevious,reference,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
 import {beastScale} from '../shared/hunt.js'
 import {markers} from './animalPose.js'
@@ -22,7 +22,9 @@ const forms={
 }
 // Each posture has one graph. Proportions, motion and the previous
 // pose come from the individual bird, including in the shadow pass.
-const birdField=(field,type)=>materialReference('userData.'+field,type)
+// The hidden sun pass substitutes a shadow material. Pose data stays
+// on the bird's own coat even while that pass is being prepared.
+const birdField=(field,type)=>reference('material.userData.'+field,type)
 function standing(w,sample){
  const neck=birdField('neck','vec2'),back=birdField('back','vec3')
  const pivot=birdField('pivot','vec3'),hip=birdField('hip','float')
