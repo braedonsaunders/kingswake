@@ -57,7 +57,7 @@ try{
     Object.assign(s,{anchor:false,sail:3,canvas:1})
     const q=rules.offset(s,-60,0)
     const e=rules.vessel(-301,{...chart.ports[0],...q,yaw:s.yaw},'brig')
-    e.name='The Reeve';e.fit.paint='crow';e.fit.crest='star';e.fit.rig='square'
+    e.name='The Reeve';e.fit.paint='orc';e.fit.crest='star';e.fit.rig='square'
     e.ready.left=e.ready.right=e.ready.deck=400
     f.enemies.push(e)
    }
@@ -114,12 +114,12 @@ try{
  await click('fit/hull/crown')
  await click('tab/rig');await click('fit/rig/square')
  await click('tab/gun');await click('fit/deck/falcon');await click('fit/stern/claw')
- await click('tab/paint');await page.fill('#nv-name','The Whistler');await click('fit/paint/night');await click('fit/crest/fir')
+ await click('tab/paint');await page.fill('#nv-name','The Whistler');await click('fit/paint/dwarf');await click('fit/crest/fir')
  await shot('royal',750)
  await click('apply');await step(200)
  assert.equal((await state()).gold,741)
  assert.equal((await state()).ship.name,'The Whistler')
- assert.equal((await state()).ship.fit.paint,'night')
+ assert.equal((await state()).ship.fit.paint,'dwarf')
  await click('camera/1')
  await shot('deck',1100)
  await click('camera/2')

@@ -10,13 +10,13 @@ export const seaPosts=[
 ].map(([id,name,kind,x,z,story])=>({id,name,kind,x,z,story,L:id==='keep'?34:43,B:id==='keep'?28:12,yaw:0,type:'wreck',key:id,speed:0}))
 
 export const rigs={
- cutter:{hull:'heron',paint:'night',rig:'lateen',cloth:'silk',deck:'bolt',order:'sheet'},
- ram:{hull:'tug',paint:'night',frame:'beak',order:'sheet'},
- fire:{hull:'scow',paint:'flame',deck:'pot',rig:'lateen',order:'sheet'},
- mortar:{hull:'barge',paint:'ox',deck:'pot',frame:'iron',order:'gun'},
- boarders:{hull:'crown',paint:'crow',hold:'hammocks',rig:'square',order:'steel'},
- dread:{hull:'dreadnought',paint:'night',rig:'square',battery:'basilisk',frame:'iron',order:'gun'},
- pack:{hull:'gunscow',paint:'ox',rig:'lug',battery:'drake',deck:'falcon',order:'gun'}
+ cutter:{hull:'heron',paint:'dwarf',rig:'lateen',cloth:'silk',deck:'bolt',order:'sheet'},
+ ram:{hull:'tug',paint:'dwarf',frame:'beak',order:'sheet'},
+ fire:{hull:'scow',paint:'orc',deck:'pot',rig:'lateen',order:'sheet'},
+ mortar:{hull:'barge',paint:'human',deck:'pot',frame:'iron',order:'gun'},
+ boarders:{hull:'crown',paint:'orc',hold:'hammocks',rig:'square',order:'steel'},
+ dread:{hull:'dreadnought',paint:'dwarf',rig:'square',battery:'basilisk',frame:'iron',order:'gun'},
+ pack:{hull:'gunscow',paint:'human',rig:'lug',battery:'drake',deck:'falcon',order:'gun'}
 }
 export const rovers=[
  ['needle','The Needle','cutter','gull','float',42,1,'Keep clear of her hooks. A smoke screen fools her.',[[8550,-1900],[6100,1100],[6500,-2550],[10800,-3950]]],
