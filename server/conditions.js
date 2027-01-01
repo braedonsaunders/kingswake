@@ -1,3 +1,4 @@
+import {hutAt} from '../shared/iceRig.js'
 import {awake} from '../shared/greatBeasts.js'
 import {seasonAt} from '../shared/season.js'
 import {chilled,coldFor,COLD} from '../shared/armour.js'
@@ -49,7 +50,7 @@ export function tickConditions(game,p,sec,clock){
    p.chill=Math.max(now,42)
   }
   p.wet=q.swim?66:Math.max(p.wet||0,32)
- }else if(p.wet)p.wet=max(0,p.wet-sec*(warm?7:1))
+ }else if(p.wet)p.wet=max(0,p.wet-sec*(warm&&!hutAt(w.province,q)?7:1))
  if(warm){clock.coldWarned=false;return}
  const aim=coldFor(w.time,at,p,w)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&greased?0:1)
  const level=p.chill||0

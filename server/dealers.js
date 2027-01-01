@@ -75,7 +75,7 @@ export function dealerAction(world,p,a){
   return done({op:'bought',id:v.id,name:o.name,kind:o.kind,cost:o.cost})
  }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
+ if(!v||v.kind==='runner'||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
  const what=v.name||machines[v.kind].name
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+fee+' crowns.','money')

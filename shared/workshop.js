@@ -77,6 +77,8 @@ export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h
 // Recipes produce one typed effect, resolved on the server. Stations are
 // physical instances, so revisiting the same bench always exposes new work.
 export const recipes={
+ ...Object.fromEntries([1,2,3].map(n=>['runner'+n,['table','Runner Skiff · Tier '+n,'roots',{['wood'+n]:3,['metal'+n]:1,['cloth'+n]:2},'runner'+n,1,'Two seats. Up to '+(33+3*n)+' mph downwind. Open Workshop on thick ice to set her down.']])),
+ plainHut:['table','Plain fishing hut','roots',{wood1:3,metal1:1,cloth1:3},'plainHut',1,'Canvas, bunk, cooking stove and lamp. Fit it behind your Runner Skiff from Workshop on the ice.'],
  pins:['table','Carve wooden pins','roots',{wood:1},'peg',3,'Joints and fasteners for furniture and research.'],
  bandage:['table','Field dressing','roots',{wood:1,food:1},'dressing',2,'Pack two dressings. Each heals 35 health.'],
  haft:['table','Hardwood axe','join',{wood:2,peg:1},'axe',1,'Permanent double cutting power.'],
@@ -169,7 +171,7 @@ export function storeyOf(b,l){
  return {...b,id:storeyId(b.id,l),y:b.y+lift*l,level:l,joinery,fit:undefined,block:undefined,posts:undefined,furniture:b.upper?.[l]||[]}
 }
 export const storeysOf=b=>[b,...b.joinery?[1,2,3].map(l=>storeyOf(b,l)).filter(Boolean):[]]
-const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
+const isBase=b=>b?.done&&(b.kind==='iceHut'||b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
 export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:5)
 // Putting a piece down is done by looking, from anywhere in the same room or so.
 export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:8.5)
@@ -208,7 +210,13 @@ export const snap=v=>Math.round(v*20)/20
 export const snapInside=(n,lo,hi)=>Math.max(Math.ceil(lo*20-.001),Math.min(Math.floor(hi*20+.001),Math.round(n*20)))/20
 export function placementError(b,f,people=[]){
  const [u,v]=extents(f),solid=furniture[f.kind].h>0
- if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
+ if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.kind==='iceHut'?1.71:b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
+ if(b.kind==='iceHut'){
+  if(furniture[f.kind].h>1.85||['kiln','still','pot'].includes(f.kind))return 'Keep the canvas clear of heat.'
+  const x=f.x-b.x,z=f.z-b.z
+  if(Math.abs(x-.12)<u+.53&&Math.abs(z+.53)<v+.53)return 'Leave the fishing hatch open.'
+  if(solid&&Math.abs(x)<u+.38&&z+v>-.1)return 'Leave a path to the flap.'
+ }
  if(b.kind==='cabin'){
   if(!b.span)return 'There is no spare floor here.'
   if(furniture[f.kind].h>b.height)return 'That is too tall for this cabin.'
