@@ -1,26 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sites,siteById,siteBlocked,siteFloor,toWorld} from '../shared/sites.js'
+import {sites,siteBlocked,toWorld} from '../shared/sites.js'
 import {personAt} from '../shared/settle/kit.js'
 import {loadAtlas} from '../server/atlas.js'
 
 loadAtlas()
 const {hypot}=Math
 const built=sites.filter(s=>s.settle?.props?.some(p=>p.custom))
-
-test('the bandstand at Harrow Cove stops a walker, and its steps lead up to the floor',()=>{
- const s=siteById.get('harrow-cove'),pr=s.settle.props.find(p=>p.id==='bandstand'),ground=s.y+s._ground(pr.x,pr.z)
- const at=(x,z)=>toWorld(s,pr.x+x,pr.z+z)
- for(const [x,z] of [[2.5,0],[-2.5,0],[0,-2.5],[1.8,1.8]]){const q=at(x,z);assert.ok(siteBlocked(q.x,ground,q.z,{}),'solid at '+x+' '+z)}
- let y=ground
- for(let z=4;z>=-1.5;z-=.1){
-  const q=at(0,z),f=siteFloor(q.x,q.z,y),h=Math.max(ground,f)
-  assert.ok(h-y<.4,'a step of '+(h-y)+' at '+z);y=h
-  assert.ok(!siteBlocked(q.x,y,q.z,{}),'open at '+z)
- }
- assert.ok(y-ground>1.25,'on the floor')
- for(const z of [-1.7,-2.1]){const q=at(0,z);assert.ok(siteBlocked(q.x,y,q.z,{}),'the rail holds')}
-})
 
 // Leaning on a rail or brushing past a cart is fine. The middle of the body is what must stay out.
 const inside=(o,q)=>{

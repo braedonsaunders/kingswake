@@ -35,7 +35,6 @@ export function placeSize(s){
   if(n)return 'homestead'
   return p.people?.length?'post':'curio'
  }
- if(s.land)return s.house?'homestead':'curio'
  // A car or a plane found in the bush has nobody by it unless somebody does.
  return built[s.id]||(s.way&&(!s.id.startsWith('find.')||s.folk?.length)?'post':'curio')
 }
@@ -146,7 +145,7 @@ export function household(site){
 export function residents(place){
  const size=placeSize({settle:place})
  // Open water has no streets to walk, and its few are all written down.
- if(!fill[size]||place.floating||place.on==='water'||place.fogOnly||place.crawler)return []
+ if(!fill[size]||place.floating||place.on==='water')return []
  const seed=seedOf(place.id),named=place.people||[],buildings=place.buildings||[],props=place.props||[]
  const [base,spread]=fill[size],child0=size==='village'&&(place.paths||[]).length?1:0
  // Named people already fill some places. Somebody must still sit up.

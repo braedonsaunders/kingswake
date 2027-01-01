@@ -54,9 +54,6 @@ export function movingParts(stage,groups){
 }
 
 export function gatherWonders(g,list,ex,ez,reach){
- // A fixed light on the landing, even when the skiff is a bay away.
- const lamp=g.shows?.landingLamp
- if(lamp&&Math.abs(ex-lamp.x)<=reach&&Math.abs(ez-lamp.z)<=reach)list.push(lamp)
  if(!g.sites)return
  for(const [s,entry] of g.sites.live){
   if(!entry.root.visible||!entry.near?.visible)continue

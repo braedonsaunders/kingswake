@@ -27,12 +27,6 @@ test('the same fold holds six different rooms and gives a warning before the bre
   assert.equal(probe(realmLand(base),{mineProps:[{...e,h:4}]},hit),undefined)
  }
 })
-test('a protected site touching only the far wall keeps the whole working closed',()=>{
- const room=chamberAt(-1309,-16,24)
- assert.equal(room.kind,'book')
- assert.equal(checkStroke({atlas:chart,v:{},hit:room.cuts[2]}).reason,'site')
- assert.equal(probe(chart,{},approach(room)),undefined)
-})
 test('natural chambers spend no stroke allowance',()=>{
  const r=rooms.crystal,chart=realmLand(base),hit=approach(r)
  for(let i=0;i<PATCH_LIMIT;i++)chart.apply(r.cuts[i%r.cuts.length])

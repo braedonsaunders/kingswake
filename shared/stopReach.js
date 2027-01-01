@@ -1,5 +1,5 @@
 // Reach from a prop or custom model's real horizontal size, and E-prompt selection
-// between doors, people, doings and finds when more than one is in reach.
+// between doors, people and finds when more than one is in reach.
 const {hypot,abs,min,max,sin,cos,atan2}=Math
 
 // Measured horizontal half-extents (metres from origin to outer geometry) of
@@ -14,54 +14,18 @@ export const PROP_EXTENT={
  washing:2.15,well:1.51,woodpile:1.39
 }
 
-// Measured horizontal half-extents of custom prop models across src/wonders/
-// and src/settle/. Multi-feature spread sets (doors, tuned-hives, cord-map,
-// echo-rock) use their local feature extent so neighbour marks stay distinct.
-export const CUSTOM_EXTENT={
- 'apple-tree':5,ballroom:6,'barber-stump':2.07,'boomhead-gantry':6,
- 'butter-churn-stump':2.59,carousel:6,'cedar-pipe':.94,'cedar-slip-hull':6,
- 'choir-shell':4.06,'cinder-boiler':2.79,'cinder-semaphore':2.04,'claybank-bell':5.62,
- 'cord-map':2.5,'crawling-pike':6,'creamery-belfry':1.82,doors:.9,
- 'drowned-roof':6,'echo-rock':2.5,goose:3.86,'grand-stair':5.88,
- handcar:2.09,'harrow-stump-bandstand':5.26,'ice-chute':6,'ice-hill':6,
- 'inland-light':5.24,'keystone-bell':6,'lending-raft':4.08,'lifting-bar':4.19,
- 'maple-evaporator':1.67,'marie-jeanne':6,'mary-bright':6,'milk-trough':2.8,
- 'mudhen-bell':1.71,'mudhen-drydock':5.91,'net-drying-reels':3.88,'net-wheel':3.27,
- 'ox-collar-post':2.11,'parasol-arch':1.95,'parasol-stand':2.84,pickerel:6,
- 'pike-notch-post':2.13,'pike-vane':1.75,'pinebar-schooner-hull':6,
- 'blueberry-barren-ledge':1.85,'bush-cider-press':1.45,'copper-wash-boiler':1.05,'eel-weir-creel':1.65,'goose-watch-glass':.95,'echo-megaphone-seat':1.45,'heron-shelf-bench':1.55,'maple-arch-kettle':1.15,'root-cellar':1.65,'tin-can-milepost':1.25,'tincan-point-bench':1.55,'wager-biscuit-tin':1.35,'scarecrow-ballot-tin':.95,'survey-chain-stakes':1.55,'pike-curio-table':1.45,'warm-granite-shelf':1.85,'cedar-point-bench':1.75,'ferry-fare-post':1.35,'after-you-post':1.35,'hermits-slate-well':1.55,'porch-tea-bench':1.45,'watchman-spyglass-tripod':1.15,'ox-cider-barrel':1.35,'iron-rung-outcrop':1.75,'leaning-table-rock':1.85,'portage-stilt-rack':1.65,'quitting-watch-rock':1.55,'rail-anvil-forge':2.72,'reef-bell':1.79,'sawdust-mountain':6,
- 'shoal-beacon-lens':2.04,sleeper:4.12,'sleigh-runners':3.11,'snow-gauge-mast':1.3,
- 'south-alder-piano':2.35,'south-apple-trees':4.93,'south-bake-oven':1.97,
- 'south-beacon-spar':3.54,'south-beaver-work':3.58,'south-berry-dome':3.95,
- 'south-birch-plough':3.09,'south-boathook':2.04,'south-boulder-jail':4.28,
- 'south-buoy':4.54,'south-cairn':1.48,'south-canoe-crib':2.75,
- 'south-cellar-mound':3.19,'south-collier-mound':3.46,'south-corduroy':3.46,
- 'south-deadfalls':3.87,'south-decoy-board':2.65,'south-echo-bench':2.54,
- 'south-echo-cliff':3.85,'south-float-chime':2.95,'south-fog-gong':2.55,
- 'south-hay-rack':2.16,'south-heron-snag':2.56,'south-ice-saw':1.89,
- 'south-ironstone':2.52,'south-milestone':.73,'south-potash-kettle':2.4,
- 'south-quartz-cut':3.95,'south-root-arch':3.24,'south-salt-cask':2.46,
- 'south-sandbell':2.23,'south-saw-pit':2.84,'south-shingle-horse':2.92,
- 'south-skiff-ribs':3.1,'south-sugar-kettle':5.36,'south-survey-tripod':2.78,
- 'south-tripod':3.41,'south-upright-skiff':2.75,'south-weather-stone':2.55,
- 'south-yoke-gate':2.26,'sturgeon-gallows':1.88,
- 'tallow-dipping-rack':2.05,'tug-boiler':2.38,'tuned-hives':.65,'whirlpool-keg':2.19
-}
-
 // Comfortable arm's length on foot, plus clearance from a horse's front/verge
 // (horse front 1.0 m + verge 0.8 m) and from a skiff's oarsman seat behind the
 // bow (bow-to-seat 2.8 m + shallow draft margin 1.7 m).
 export const FOOT_ARM=2
 export const SADDLE_REACH=1.8
 export const SKIFF_REACH=4.5
-export const TIE_ANGLE=.42
 
-const SHORE_ONLY=new Set(['sit','ride','slide','dance','climb'])
-const SADDLE_BLOCKED=new Set(['sit','ride','slide','dance','climb','board'])
 
 export function propExtent(pr){
  if(!pr)return 1
- if(pr.custom&&CUSTOM_EXTENT[pr.custom]!=null)return CUSTOM_EXTENT[pr.custom]
+ // A piece made for one place says how far it reaches.
+ if(pr.extent)return pr.extent
  if((pr.type==='jetty'||pr.type==='footbridge')&&Array.isArray(pr.to)){
   return min(5.5,hypot(pr.to[0]-pr.x,pr.to[1]-pr.z)/2+(pr.w||2)/2)
  }
@@ -123,24 +87,15 @@ export function markReach(q,site,mark,radius){
  return {r,dy:2.6}
 }
 
-// Filter out body-moving doings, doors and ladders that cannot be used from horseback or a skiff.
-export function canOfferInMode(q,mark){
- if((q?.ride||q?.row)&&(mark?.force||mark?.go))return false
- const d=mark?.doing
- if(!d)return true
- const course=d.to&&['tow','row','race'].includes(d.do)
- if(q?.ride)return !SADDLE_BLOCKED.has(d.do)&&!d.to
- if(q?.row)return !SHORE_ONLY.has(d.do)&&(!d.to||course)
- return true
-}
+// Doors and ladders are not for somebody in a saddle or a skiff.
+export const canOfferInMode=(q,mark)=>!((q?.ride||q?.row)&&(mark?.force||mark?.go))
 
 const wrapAngle=a=>atan2(sin(a),cos(a))
 export const lookTurn=(from,to,yaw)=>abs(wrapAngle(atan2(to.x-from.x,from.z-to.z)-yaw))
 
 // Pick which in-reach site mark gets E:
 // - Doors and people at hand keep priority.
-// - Between a find and a doing, the one you look at wins; on a tie, the undone
-//   doing wins; once done, the unfound find wins.
+// - Of two things, the one you look at wins, and what is still unfound.
 export function pickSiteMark(q,candidates){
  if(!candidates?.length)return null
  const maxTurn=q?.ride?1.55:q?.row?1.35:.8
@@ -157,18 +112,8 @@ export function pickSiteMark(q,candidates){
  }
  const bestDoor=pickBest(visible.filter(c=>c.mark.force))
  const bestPerson=pickBest(visible.filter(c=>c.mark.talk))
- const bestDoing=pickBest(visible.filter(c=>c.mark.doing))
- const bestFind=pickBest(visible.filter(c=>!c.mark.force&&!c.mark.talk&&!c.mark.doing),true)
- let bestThing=null
- if(bestDoing&&bestFind){
-  const diff=bestDoing.turn-bestFind.turn
-  if(!bestDoing.done)bestThing=diff>TIE_ANGLE?bestFind:bestDoing
-  else if(!bestFind.found)bestThing=bestFind
-  else bestThing=diff>TIE_ANGLE?bestFind:bestDoing
- }else{
-  bestThing=bestDoing||bestFind
- }
- let win=bestThing
+ const bestFind=pickBest(visible.filter(c=>!c.mark.force&&!c.mark.talk),true)
+ let win=bestFind
  if(bestPerson&&(!win||bestPerson.turn-win.turn<=.3))win=bestPerson
  if(bestDoor&&(!win||bestDoor.turn-win.turn<=.45))win=bestDoor
  return win

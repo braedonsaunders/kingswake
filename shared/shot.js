@@ -81,7 +81,7 @@ export function volley(game,{gun,origin,yaw,pitch,steady,seed,skill,sighted},tar
   const wall=obstacle(game,origin,e?best:end,nodes)
   if(wall)return {wall,far:mark(wall),what:wall.what||'g'}
   if(!e)return {far:0,what:'-'}
-  return {e,hit:best,far:mark(best),what:e.wings&&!['head','chest'].includes(best.part)?'w':'b'}
+  return {e,hit:best,far:mark(best),what:'b'}
  })
 }
 // How far each ball got and what stopped it: b a body, g the ground, w wood, s stone, - nothing.

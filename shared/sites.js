@@ -2,20 +2,22 @@ import {gatePosition,lockedDoor} from './swing.js'
 // Hand-built places outside the towns. One plan supplies the ground a player
 // stands on, the walls that stop them and whatever can be used there. The
 // server walks the same plan the renderer builds from.
-import {wonders} from './wonders.js'
+import {settleSites} from './settle/index.js'
+import {waySites} from './waySites.js'
+import {balloons} from './siteBalloons.js'
+import {fleche} from './siteArchery.js'
 import {awake} from './echoes.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
-import {mistHookCycle} from './mistHook.js'
 import {dogPatch} from './residents.js'
-import {movingSiteById,movingToWorld,movingWaveAt,movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
+import {movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
 import {drawnAt} from './solid.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
-export const sites=wonders.map((s,index)=>{
+export const sites=[...balloons,fleche,...waySites,...settleSites].map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
  for(const o of [...s.solids||[],...s.floors||[],...s.shape||[]]){o.x??=0;o.z??=0}
@@ -38,48 +40,39 @@ const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),
 export const roadStops=[]
 for(const s of sites){
  if(s.settle?.wild)continue
- const major=!!(s.land?.big||s.settle||s.way&&!s.land),reach=s.settle?.on==='road'?88:major?65:35
- const road=s.way||s.settle?toRoad(s.x,s.z,reach):null
+ const road=s.way?toRoad(s.x,s.z,s.settle?.on==='road'?88:65):null
  if(!road)continue
  const tx=road.tx,tz=road.tz
  let nx=s.x-road.x,nz=s.z-road.z
  const dot=nx*tx+nz*tz;nx-=dot*tx;nz-=dot*tz
  const nl=hypot(nx,nz)||1;nx/=nl;nz/=nl
  const L=(wx,wz)=>toLocal(s,wx,wz)
- if(major){
-  // Post on the site verge clear of the ditch; arm reaches out toward the shoulder.
-  // It stands beside the lane that comes in here, never in the middle of it.
-  const off=road.r+2.2,q0=L(road.x,road.z),lanes=[...(s.dirt||[]),[s.house?.x||0,s.house?.z||0,q0.x,q0.z,2.4]]
-  const clear=(x,z)=>{const p=L(x,z);return lanes.every(([ax,az,bx,bz,w=2.4])=>{const u=bx-ax,v=bz-az,t=max(0,min(1,((p.x-ax)*u+(p.z-az)*v)/(u*u+v*v||1)));return hypot(p.x-ax-u*t,p.z-az-v*t)>w+.7})&&!track(x,z,.4)}
-  let along=0;for(let k=0;k<=28;k++){const d=ceil(k/2)*.75*(k%2?1:-1);if(clear(road.x+nx*off+tx*d,road.z+nz*off+tz*d)){along=d;break}}
-  const px=road.x+nx*off+tx*along,pz=road.z+nz*off+tz*along
-  let a=atan2(tx,tz)
-  // Keep local +X pointing from the post toward the road centerline.
-  if(cos(a)*(-nx)-sin(a)*(-nz)<0)a+=PI
-  s.roadStop={id:s.id,name:s.name,kind:s.kind||s.label||'',x:px,z:pz,a,rx:road.x,rz:road.z,tx,tz,nx,nz,d:road.d}
-  roadStops.push(s.roadStop)
-  // Approach sightline fans from 30 m down the road in both directions into the stop,
-  // plus a verge apron along the shoulder so trunks never screen the sign or house.
-  const aim=s.house?s.house:{x:0,z:0}
-  const a0=L(road.x-tx*30+nx*1.5,road.z-tz*30+nz*1.5),a1=L(road.x+tx*30+nx*1.5,road.z+tz*30+nz*1.5)
-  const v0=L(road.x-tx*28+nx*4.5,road.z-tz*28+nz*4.5),v1=L(road.x+tx*28+nx*4.5,road.z+tz*28+nz*4.5)
-  const p0=L(px,pz),r0=L(road.x,road.z)
-  const stop=s.settle?.size==='stop',cover=stop?{sight:true}:{lawn:true}
-  s.clear.push(
-   {x0:a0.x,z0:a0.z,x1:aim.x,z1:aim.z,r:stop?3.4:6.2,...cover,path:true},
-   {x0:a1.x,z0:a1.z,x1:aim.x,z1:aim.z,r:stop?3.4:6.2,...cover,path:true},
-   {x0:v0.x,z0:v0.z,x1:v1.x,z1:v1.z,r:stop?3.0:5.6,...cover,path:true},
-   {x0:r0.x,z0:r0.z,x1:aim.x,z1:aim.z,r:stop?3.2:6.5,...cover,path:true},
-   {x:p0.x,z:p0.z,r:stop?2.2:4.2,...cover}
-  )
-  if(s.settle&&!(s.dirt&&s.dirt.length))s.dirt=[[aim.x,aim.z,r0.x,r0.z,stop?.8:2.4]]
- }else if(s.land){
-  const a0=L(road.x-tx*16+nx*1.2,road.z-tz*16+nz*1.2),a1=L(road.x+tx*16+nx*1.2,road.z+tz*16+nz*1.2)
-  s.clear.push(
-   {x0:a0.x,z0:a0.z,x1:0,z1:0,r:4.2,lawn:true,path:true},
-   {x0:a1.x,z0:a1.z,x1:0,z1:0,r:4.2,lawn:true,path:true}
-  )
- }
+ // Post on the site verge clear of the ditch; arm reaches out toward the shoulder.
+ // It stands beside the lane that comes in here, never in the middle of it.
+ const off=road.r+2.2,q0=L(road.x,road.z),lanes=[...(s.dirt||[]),[s.house?.x||0,s.house?.z||0,q0.x,q0.z,2.4]]
+ const clear=(x,z)=>{const p=L(x,z);return lanes.every(([ax,az,bx,bz,w=2.4])=>{const u=bx-ax,v=bz-az,t=max(0,min(1,((p.x-ax)*u+(p.z-az)*v)/(u*u+v*v||1)));return hypot(p.x-ax-u*t,p.z-az-v*t)>w+.7})&&!track(x,z,.4)}
+ let along=0;for(let k=0;k<=28;k++){const d=ceil(k/2)*.75*(k%2?1:-1);if(clear(road.x+nx*off+tx*d,road.z+nz*off+tz*d)){along=d;break}}
+ const px=road.x+nx*off+tx*along,pz=road.z+nz*off+tz*along
+ let a=atan2(tx,tz)
+ // Keep local +X pointing from the post toward the road centerline.
+ if(cos(a)*(-nx)-sin(a)*(-nz)<0)a+=PI
+ s.roadStop={id:s.id,name:s.name,kind:s.kind||s.label||'',x:px,z:pz,a,rx:road.x,rz:road.z,tx,tz,nx,nz,d:road.d}
+ roadStops.push(s.roadStop)
+ // Approach sightline fans from 30 m down the road in both directions into the stop,
+ // plus a verge apron along the shoulder so trunks never screen the sign or house.
+ const aim=s.house?s.house:{x:0,z:0}
+ const a0=L(road.x-tx*30+nx*1.5,road.z-tz*30+nz*1.5),a1=L(road.x+tx*30+nx*1.5,road.z+tz*30+nz*1.5)
+ const v0=L(road.x-tx*28+nx*4.5,road.z-tz*28+nz*4.5),v1=L(road.x+tx*28+nx*4.5,road.z+tz*28+nz*4.5)
+ const p0=L(px,pz),r0=L(road.x,road.z)
+ const stop=s.settle?.size==='stop',cover=stop?{sight:true}:{lawn:true}
+ s.clear.push(
+  {x0:a0.x,z0:a0.z,x1:aim.x,z1:aim.z,r:stop?3.4:6.2,...cover,path:true},
+  {x0:a1.x,z0:a1.z,x1:aim.x,z1:aim.z,r:stop?3.4:6.2,...cover,path:true},
+  {x0:v0.x,z0:v0.z,x1:v1.x,z1:v1.z,r:stop?3.0:5.6,...cover,path:true},
+  {x0:r0.x,z0:r0.z,x1:aim.x,z1:aim.z,r:stop?3.2:6.5,...cover,path:true},
+  {x:p0.x,z:p0.z,r:stop?2.2:4.2,...cover}
+ )
+ if(s.settle&&!(s.dirt&&s.dirt.length))s.dirt=[[aim.x,aim.z,r0.x,r0.z,stop?.8:2.4]]
 }
 const cell=256,grid=new Map(),key=(i,j)=>i+j*4096
 for(const s of [...sites,...echoed]){
@@ -95,9 +88,9 @@ for(const s of [...sites,...echoed]){
   grid.get(key(i,j)).push(s)
  }
 }
-// Whether somebody has been there. Houses on the road, odd things and wonders
-// are three lists in the same book.
-export const visited=(p,s)=>!!(s.way?p?.ways:s.small?p?.odd:p?.sights)?.includes(s.id)
+// Whether somebody has been there. Places with people and sights are two lists
+// in the same book.
+export const visited=(p,s)=>!!(s.way?p?.ways:p?.sights)?.includes(s.id)
 // Where somebody had built before there was a place there, there is no place.
 export function retire(ids){
  for(const id of ids){
@@ -109,7 +102,7 @@ const none=[]
 export const sitesNear=(x,z)=>grid.get(key(floor(x/cell),floor(z/cell)))||none
 export function siteAt(x,z,pad=0,big){
  let best
- for(const s of sitesNear(x,z)){if(s.drift||s.crawler||s.echo||big&&s.small)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
+ for(const s of sitesNear(x,z)){if(s.echo||big&&s.way)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
  return best
 }
 
@@ -204,21 +197,18 @@ function floatDeck(s){
  return d
 }
 export function floatPose(s,time,state){
- const m=s&&movingSiteById(s.id)
- if(m?.crawler)return m.pose(time,state)
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
  return floatingPose(floatDeck(s),time)
 }
-export function floatHeightAt(s,lx,lz,time){
+function floatHeightAt(s,lx,lz,time){
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return 0
  return floatingHeightAt(floatDeck(s),lx,lz,time)
 }
-const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle(time,state).active
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
  if(carryOnMovingSite(q,time,state))return true
  for(const s of sitesNear(q.x,q.z)){
-  if(!s.settle?.floating||s.crawler||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
+  if(!s.settle?.floating||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
   let best=-Infinity
   for(const f of s.floors){
@@ -232,7 +222,7 @@ export function rideFloatingSite(q,time,state){
 export function siteFloor(x,z,y,step=.62,time,state){
  let best=movingSiteFloor(x,z,y,step,time,state)
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler||fogAbsent(s,time,state))continue
+  if(s.gone)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
@@ -247,7 +237,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
 export function siteOver(x,z,lo,hi,time,state){
  if(movingSiteOver(x,z,lo,hi,time,state))return true
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler)continue
+  if(s.gone)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
@@ -274,7 +264,7 @@ function hits(o,x,z){
 }
 export function siteBlocked(x,y,z,state,sight=false){
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler)continue
+  if(s.gone)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
@@ -284,7 +274,7 @@ export function siteBlocked(x,y,z,state,sight=false){
     const k=gatePosition(state,s.id+'.'+o.gate)
     if(k===1)continue
     const span=o.w*(1-Math.cos(k*1.5))
-    if(s.id==='mine'?p.x<o.x-o.w/2+span-.3:Math.abs(p.x-o.x)<span/2-.5)continue
+    if(Math.abs(p.x-o.x)<span/2-.5)continue
    }
    if(hits(o,p.x,p.z))return true
   }
@@ -297,7 +287,7 @@ const within=(o,x,z)=>{const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z
 export function siteDrawn(x,y,z,fromX,fromZ,state,time){
  let met=0
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler||hypot(s.x-x,s.z-z)>s.r+30||fogAbsent(s,time,state))continue
+  if(s.gone||hypot(s.x-x,s.z-z)>s.r+30)continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
   // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
@@ -349,11 +339,6 @@ export function* trodden(x,z,r){
 }
 export const markAt=(s,m,time,w)=>{
  const p=m.at&&time!==undefined?m.at(time,w):m
- if(s.crawler&&time!=null){
-  const here=s.crawler(time,w),lx=p.x||0,lz=p.z||0
-  const at=movingToWorld(lx,lz,here),fy=movingWaveAt(lx,lz,here)
-  return {x:at.x,z:at.z,y:s.y+fy+(p.y||0)}
- }
  const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0
  return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}
 }

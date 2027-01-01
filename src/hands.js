@@ -14,7 +14,7 @@ import {makeGunView} from './gunView.js'
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { chainWindow } from '../shared/combat.js';
-import { single, flame, stain } from './props.js';
+import {single,stain} from './props.js';
 import { skin } from './surfaces.js';
 
 // View space in decimetres. Every implement shares the same palm centre and
@@ -490,9 +490,8 @@ export function makeHands() {
     const sway = sin(phase) * walk, step = cos(phase*2) * walk;
     const breath = sin(time*1.87);
     const {p={},feedback={}}=game;
-    flame.value=game.isle?.flame??1;
     if(!isGun(equipped)){guns.hide();pool.color.setHex(0xff9c3f);}
-    pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04*flame.value:0;
+    pool.intensity=equipped==='lantern'?((p.lamp>game.w?.time?22:13.2)+1.2*sin(12*time))*.04:0;
     const yaw=p.yaw||0,view=p.pitch||0;
     const damp=THREE.MathUtils.damp;
     const clamp=THREE.MathUtils.clamp;

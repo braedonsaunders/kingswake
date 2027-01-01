@@ -43,6 +43,8 @@ const n='narrator'
 // Everybody French who is not cast by the rules in neighbours.mjs, and whose voice they have.
 // The four children keep a child's voice.
 const accent='thick Québécois accent'
+// Written, and not yet recorded: what is on this list is shown and not heard.
+export const unspoken=/^room\.(cairn|saint|rook)\./
 export const french={
  'Philomène':'qc-maude','Zotique':'qc-felix','Télesphore Cobb':'qc-don','Gaspard Roy':'qc-pierre','Odile':'qc-julie','Marguerite':'qc-kasandra','Baptiste':'qc-darren',
  'Luc March':'qc-louis','Adèle Park':'qc-kasandra','Emile Long':'qc-old',

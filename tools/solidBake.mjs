@@ -5,7 +5,7 @@ import {packSolids,offer,softly,turned,unturned,STEP,HEAD} from '../shared/solid
 import {sites,toWorld,siteFloor} from '../shared/sites.js'
 import '../shared/settle/index.js'
 import {seatSettle} from '../shared/settle/kit.js'
-import {buildersFor} from '../src/wonders.js'
+import {loadBuilder} from '../src/siteBuilders.js'
 import library from '../src/library.js'
 
 // A drawing that letters a board asks for a canvas. Nobody is going to read it.
@@ -241,31 +241,26 @@ function bakeSite(site,atlas,builders){
  return {rects:s.rects(),errors}
 }
 
-// Places that move, or that drive about, keep what they were given by hand.
-export const still=s=>!s.drift&&!s.crawler&&!s.echo&&!s.land
-
 // A village is drawn by its still things alone. Everything else by its builder.
 export async function drawers(){
  const out=new Map(),{stillThings}=await import('../src/settle/index.js')
- for(const s of sites.filter(still)){
+ for(const s of sites){
   const name=s.build||s.id
   if(out.has(name))continue
-  let builders
-  while(!(builders=buildersFor(name)))await new Promise(done=>setTimeout(done,5))
-  out.set(name,name==='settle'?{settle:stillThings}:builders)
+  out.set(name,name==='settle'?{settle:stillThings}:await loadBuilder(name))
  }
  return out
 }
 
 export async function bakeLazily(atlas){
  const books=await drawers()
- for(const s of sites.filter(still))offer(s.id,()=>bakeSite(s,atlas,books.get(s.build||s.id)).rects)
+ for(const s of sites)offer(s.id,()=>bakeSite(s,atlas,books.get(s.build||s.id)).rects)
 }
 
 export async function bakeAll(atlas){
  seatSettle(atlas.height)
  const books=await drawers(),places=[],failed=[]
- for(const s of sites.filter(still)){
+ for(const s of sites){
   const {rects,errors}=bakeSite(s,atlas,books.get(s.build||s.id))
   if(errors.length)failed.push(s.id+': '+errors[0].message)
   places.push([s.id,rects])

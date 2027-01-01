@@ -727,27 +727,6 @@ test('buckshot does not create extra casualties out of walkers culled from the s
  assert.deepEqual(w.bodies?.map(b=>b.actor),['street.west.1'])
 })
 
-test('a rifle finds the plane where it was seen, and the pilot in it',async()=>{
- const {tickCombat}=await import('../server/combat.js'),{flightOf,flightAt}=await import('../shared/flights.js')
- const {game,p,w,move,tick}=party(),f=flightOf.get('air-west')
- p.tool='rifle';p.gear.rifle=true;p.loaded={rifle:true};p.aim=true
- tick(4)
- const shoot=(dy,dz,back)=>{
-  const time=game.w.time-back,o=flightAt(game.atlas,f,time,w.flights,{}),s=Math.sin(o.yaw),c=Math.cos(o.yaw)
-  const to={x:o.x-s*dz,y:o.y+dy,z:o.z+c*dz},eye={x:o.x+c*24,y:2+1.67,z:o.z+s*24}
-  Object.assign(p.travel,{x:eye.x,y:eye.y-1.67,z:eye.z})
-  const dx=to.x-eye.x,dy2=to.y-eye.y,dz2=to.z-eye.z,d=Math.hypot(dx,dz2)
-  p.travel.yaw=Math.atan2(dx,-dz2);p.travel.pitch=Math.atan2(dy2,d);p.loaded={rifle:true};delete p.next
-  move('attack',{seed:5,sight:{eye,yaw:p.travel.yaw,pitch:p.travel.pitch,time,poses:[]}})
-  tickCombat(game.marches)
- }
- shoot(1.9,2.6,.1)
- const b=w.flights?.['air-west'];assert.ok(b&&b.hp<150&&b.hp>0,'hull '+JSON.stringify(w.flights))
- tick(40)
- shoot(2.55,1.58,.1)
- assert.equal(b.hp,0);assert.ok(b.down)
-})
-
 test('an exhausted fighter at the vault can step back for breath until a friend joins',()=>{
  for(const pair of [false,true]){
   const {game,p,e,tick,place}=opponent()

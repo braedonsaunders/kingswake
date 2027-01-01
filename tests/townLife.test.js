@@ -222,47 +222,6 @@ test('each town remembers its own wedding captions through New Year and a reload
  assert.equal(occasion(w,d,'wed',a,b),first)
 })
 
-test('the ferry book belongs to the town, but somebody has to go and read it',async()=>{
- const {destination}=await import('../shared/reeds.js')
- const {eveningReeds}=await import('../server/reeds.js')
- const copy=()=>town(JSON.parse(JSON.stringify(s.world.save())))
- for(const n of [2,0,1]){
-  const t=copy(),d=t.v.hearths[h.id],[A,B]=d.folk
-  d.matter={id:'wreck',a:A.id,b:B.id,at:t.w.time};d.later=null;d.stock.wood=4
-  t.act({op:'settle',n})
-  if(n===2){assert.ok(!d.reeds);continue}
-  const r=d.reeds,read=(step,end)=>t.act({op:'reeds',step,end})
-  assert.equal(d.later,null)
-  assert.equal(r.step,0)
-  assert.ok(t.world.atlas.height(r.boat.x,r.boat.z)<0)
-  const guest=t.world.add('other','Visitor')
-  guest.travel={...r.boat}
-  t.world.action(guest,{type:'hold',hold:h.id,op:'reeds',step:0})
-  assert.equal(r.step,0)
-  for(let i=0;i<5;i++){
-   const {x,z}=destination(r)
-   Object.assign(t.p.travel,{x,z})
-   if(i===1){t.p.travel.swim=true;read(i);assert.equal(r.step,i);t.p.travel.swim=false}
-   read(i);read(i);read(i+1)
-   assert.equal(r.step,i+1)
-  }
-  assert.match(r.text,/Claire Roy/)
-  const fresh=town(JSON.parse(JSON.stringify(t.world.save()))),back=fresh.v.hearths[h.id]
-  assert.equal(back.reeds.step,5)
-  for(const end of [-1,'1',undefined])fresh.act({op:'reeds',step:5,end})
-  assert.equal(back.reeds.end,undefined)
-  fresh.act({op:'reeds',step:5,end:n})
-  fresh.act({op:'reeds',step:5,end:1-n})
-  assert.equal(back.reeds.end,n)
-  assert.equal(fresh.of('reeds').length,1)
-  assert.equal(destination(back.reeds),undefined)
-  assert.ok(back.folk.every(q=>q.ups.some(k=>k.why==='The fare')))
-  const visits=Array.from({length:3},()=>eveningReeds(back))
-  assert.equal(new Set(visits).size,3)
-  assert.equal(eveningReeds(back),undefined)
- }
-})
-
 test('a search after dark cannot lock people inside their own cabin',async()=>{
  const {footpaths}=await import('../server/footpaths.js')
  const t=town(JSON.parse(JSON.stringify(s.world.save())))
@@ -272,67 +231,6 @@ test('a search after dark cannot lock people inside their own cabin',async()=>{
  assert.ok(f.way(inside,door))
  assert.ok(f.way(door,inside))
  assert.equal(b.entry.open,false)
-})
-
-test('the school horse costs two crowns after an empty saddle comes back',async()=>{
- const {connection,crossings,travelNote,freight}=await import('../shared/reeds.js')
- const t=town(JSON.parse(JSON.stringify(s.world.save()))),d=t.v.hearths[h.id],[A,B]=d.folk
- d.matter={id:'wreck',a:A.id,b:B.id,at:t.w.time}
- t.act({op:'settle',n:1})
- const r=d.reeds
- r.step=2
- const gate=connection(r,t.world.atlas)
- assert.match(travelNote(r,t.world.atlas,t.w),/Thornweir/)
- const west={...r,quay:{name:t.world.atlas.ports.find(o=>o.id==='west').name+' pier'}}
- const route=p=>travelNote(west,t.world.atlas,t.w,p)
- assert.match(route({district:'west'}),/Board.*min.*km/)
- const home=travelNote({...west,step:4,bill:true},t.world.atlas,t.w,{district:'thorn'})
- assert.match(home,/West Reach.*Board/)
- assert.doesNotMatch(home,/Hire|Thornweir gate/)
- assert.match(route({travel:{deck:{id:'augusta'}}}),/aboard|ashore/)
- assert.doesNotMatch(route({district:'thorn'}),/aboard|Take /)
- assert.deepEqual(crossings('west','thorn').map(o=>o.via),['oak'])
- assert.equal(crossings('bell','thorn').at(-1).to,'thorn')
- t.p.gold=9;t.act({op:'hire-pony'});assert.ok(!r.pony)
- Object.assign(t.p.travel,gate)
- t.p.gold=8;t.act({op:'hire-pony'});assert.ok(!r.pony)
- t.p.gold=9;t.act({op:'hire-pony'});assert.ok(r.pony)
- assert.equal(t.p.travel.ride,r.pony);assert.equal(t.p.gold,0)
- const first=r.pony
- t.p.travel={...gate}
- t.act({op:'return-pony'});t.act({op:'return-pony'})
- assert.equal(t.p.gold,7);assert.ok(!t.v.vehicles[first]&&!r.pony)
- t.p.gold+=2;t.act({op:'hire-pony'})
- const v=t.v.vehicles[r.pony]
- const {driver}=await import('./driver.mjs'),rider=driver(t.world,t.p)
- rider.go({go:1,fast:true},22)
- assert.ok(rider.s.u>0&&rider.s.u<2.6)
- r.step=4
- t.act({op:'reeds',step:4,freight:true});assert.ok(!r.bill)
- t.p.travel={...freight(r,t.world.atlas),y:1}
- t.act({op:'reeds',step:4,freight:true})
- assert.match(r.text,/small dog/);assert.equal(r.step,4);assert.ok(!freight(r,t.world.atlas))
- t.p.travel={...r.hives,y:10}
- t.act({op:'return-pony'});assert.equal(t.p.gold,0)
- Object.assign(v,r.hives)
- t.v.trunks={[v.id]:{goods:{wood:2}}}
- t.act({op:'return-pony'});assert.equal(t.p.gold,0)
- delete t.v.trunks[v.id]
- t.act({op:'return-pony'});t.act({op:'return-pony'})
- assert.equal(t.p.gold,7);assert.ok(!t.v.vehicles[v.id])
-})
-
-test('a skiff is offered at one fire and a lapsed question gets a night off',async()=>{
- const {claimed}=await import('../server/reeds.js')
- const t=town(JSON.parse(JSON.stringify(s.world.save()))),e=t.v.hearths[h.id],home=t.v.holds[0]
- delete e.reeds
- e.matter={id:'wreck',at:t.w.time-2*DAY}
- assert.ok(claimed(t.world,{owner:home.owner},true))
- assert.ok(!claimed(t.world,home))
- e.bear={n:2};e.later=null;e.court=null
- t.at(300);t.at(hours.rest+1)
- assert.equal(e.matter,null)
- assert.ok(!claimed(t.world,home,true))
 })
 
 test('three wishes for a bell earn three shares of the reward with one thank you',()=>{

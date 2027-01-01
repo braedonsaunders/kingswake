@@ -9,7 +9,7 @@ const hallAt=(world,q)=>{
  const town=townAt(world.atlas,q.x,q.z),l=town?.lots.find(l=>l.hall);if(!l)return null
  const at=town.local(q.x,q.z);return abs(at.x-l.x)<l.w/2+.8&&abs(at.z-l.z)<l.d/2+1.4&&abs(q.y-l.y)<2.5?{town,l,h:hallOf(town.port.id)}:null
 }
-const known=p=>(p.places?.length||0)+(p.sights?.length||0)+(p.odd?.length||0)+(p.echoes?.length||0)
+const known=p=>(p.places?.length||0)+(p.sights?.length||0)+(p.echoes?.length||0)
 export function hallAction(world,p,a){
  const {w}=world,q=p.travel;if(!q||q.swim||q.deck||p.flight||p.hp<=0||p.justice?.until>w.time)return
  const here=hallAt(world,q);if(!here)return
@@ -18,7 +18,6 @@ export function hallAction(world,p,a){
  // So many a day, and then somebody else has to have a go.
  const spare=n=>{if(me.d!==today){me.d=today;me.t=0}if(me.t>=n)return false;me.t++;return true}
  if(a.op==='hello'){me.n=min(999,me.n+1);return true}
- if(a.op==='print'&&h.kind==='press'){me.n=min(999,me.n+1);return say('print')}
  if(a.op==='report'&&h.kind==='lake'){
   const n=known(p),fresh=max(0,n-(book.told||0));if(!fresh)return say('report',{n:0})
   book.told=n;return say('report',{n:fresh,gold:pay(min(surveyor.most,fresh)*surveyor.each)})

@@ -1,6 +1,5 @@
 import {Vector3} from 'three'
 import {placeNames} from './crewLayout.js'
-import {moving} from './wonders/motion.js'
 import {whereabouts,mates,apart,aboard,crewDistance} from '../shared/crewmates.js'
 import {absent,workerKey} from '../shared/citizens.js'
 import {manages} from '../shared/stores.js'
@@ -93,7 +92,7 @@ export function crewTags(g){
    const list=mates(g),placed=[]
    const foes=muster(g,camera.position,list)&&attackers(g,camera,v)
    for(const o of list){
-    const air=paths?.get(o.id),at=o.feet||air||(o.doing?.track&&moving(o,g.w.time,g.w))||whereabouts(o);if(!at)continue
+    const air=paths?.get(o.id),at=o.feet||air||whereabouts(o);if(!at)continue
     // On the same deck the name hangs over their head, close to.
     let deck=null;if(g.mode==='nav'&&at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p)){deck=g.deckSpot?.(o.id);if(!deck)continue}
     keep.add(o.id)

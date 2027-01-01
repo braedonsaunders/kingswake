@@ -1,5 +1,4 @@
 import {boardAt,notices} from '../shared/notices.js'
-import {wildLetterById,renderLetter} from '../shared/wildLetters.js'
 import {mark} from './waypoint.js'
 import {about,homes,knockable,step} from '../shared/doors.js'
 import {squareOf} from '../shared/squares.js'
@@ -7,7 +6,7 @@ import {plain} from './soundbank.js'
 // Knocking. Three knocks, a wait, and whoever lives there. And in the middle of
 // the square, the thing the town put up, and what it says on it.
 const {hypot,sin,cos,abs}=Math
-export function makeDoors(g,{send,note,show,letter}){
+export function makeDoors(g,{send,note,show}){
  const known=new WeakMap(),tried=new Map();let last=-9,due=0
  const doors=t=>{
   let l=known.get(t);if(l)return l
@@ -48,17 +47,9 @@ export function makeDoors(g,{send,note,show,letter}){
   const q=jobs[i];if(!q)return
   mark(g,q);g.shorePin=null;g.hunt='';g.lakePin=null
  }
- function openLetter(id){
-  const l=wildLetterById.get(id);if(!l||!letter)return
-  send('inn',{op:'letter',id})
-  g.sound?.play('page',.45)
-  const r=renderLetter(l,g.p,g.w)
-  letter(r.title,r.html,r.over)
- }
  function knock(d=near()){
   if(d?.board){
    const list=notices(g.w,d.board.id,g.walker,g.p);jobs=list.jobs
-   if(list.bills?.length)send('inn',{op:'board'})
    show(d.board.name,list);return true
   }
   if(!d||g.clock-last<2.6)return !!d
@@ -78,5 +69,5 @@ export function makeDoors(g,{send,note,show,letter}){
   return true
  }
  const voiceAtDoor=(who,o)=>who.voice&&who!==homes.nobody&&o.use!=='warehouse'
- return {near,knock,choose,openLetter,answer:()=>answer&&g.clock-answer.start<5?{...answer,elapsed:g.clock-answer.start}:null,verb:d=>d.board?'Read the notice board':d.sign?d.sign.verb:'Knock'}
+ return {near,knock,choose,answer:()=>answer&&g.clock-answer.start<5?{...answer,elapsed:g.clock-answer.start}:null,verb:d=>d.board?'Read the notice board':d.sign?d.sign.verb:'Knock'}
 }

@@ -3,10 +3,8 @@
 // rosette). Both server (server/hunt.js) and client (src/placeAnimals.js) read this.
 import {grazeAt} from './paddock.js'
 const DAY=2400
-import {veuveGanderGagState,VEUVE_CREAMERY_ID} from './settle/veuveGanderCreamery.js'
 
-const {sin,abs,min,max,hypot,PI}=Math
-const ease=t=>{const u=min(1,max(0,t));return u*u*(3-2*u)}
+const {sin}=Math
 
 export const ANIMAL_KINDS={
  gander:{name:'Gander',hp:16,body:[.20,.30,.68],head:[.22,.62,.09],walk:.92,run:4.4,shy:0,r:4.5,size:1.12,sound:'goose',bird:true,meat:1,returnAfter:DAY},
@@ -52,47 +50,6 @@ export function placeAnimalTraits(b){
 export function placeAnimalPose(site,b,index,time=0,siteState,players){
  const traits=placeAnimalTraits(b)
  const seed=b.seed??(((index*17+(site?.seed||site?.index||1)*13)%97)/97)
-
- if(traits.routine==='veuve-gander'){
-  const chaosAt=siteState?.[VEUVE_CREAMERY_ID+'.gagChaosAt']??-999
-  const chaos=chaosAt+30>time?(siteState?.[VEUVE_CREAMERY_ID+'.gagLevel']||1):0
-  const g0=veuveGanderGagState(time,chaos),g1=veuveGanderGagState(time+.08,chaos)
-  const v=hypot(g1.gx-g0.gx,g1.gz-g0.gz)/.08
-  return {
-   x:g0.gx,y:g0.gy,z:g0.gz,a:g0.gyaw+PI,v,
-   graze:0,sit:0,sleep:0,look:0,
-   flap:g0.wingFlap,lunge:g0.neckStretch,bill:g0.billOpen,waddle:g0.waddle,featherBurst:g0.featherBurst
-  }
- }
-
- if(traits.routine==='magistrate-goose'){
-  const paid=time-(siteState?.[site.id+'.bar']??-100)
-  const u=ease((paid-.6)/2),v2=ease((paid-13)/2)
-  const u1=ease((paid-.52)/2),v1=ease((paid-12.92)/2)
-  const waiting=(players||[]).some(pl=>pl?.pair?.s===site.id&&pl.pair.u>time)
-  const clock=((time%21)+21)%21
-  const sit=waiting?0:ease(clock-7)*ease(15-clock)*ease(paid-15)
-  const hiss=!waiting&&clock>2&&clock<3&&paid>=15
-  const x=(b.x??0)-2*(u-v2),z=b.z??1
-  const vel=abs((u1-v1)-(u-v2))*2/.08
-  const scan=waiting?.52*sin(time*2.2):0
-  const turn=PI/2*(ease(paid-12)*ease(16-paid)-ease(paid*2)*ease(3.4-paid))
-  const nod=paid>=0&&paid<2.2?.5*sin(PI*min(1,paid/.8)):0
-  const lunge=hiss?.9:max(nod,paid>=15?.65*ease((clock-1.6)*2)*ease((3.6-clock)*2):0)
-  return {
-   x,y:0,z,a:(b.a||0)+PI+turn+scan,v:vel,
-   graze:0,sit,sleep:0,look:waiting?.45*sin(time*3):0,
-   flap:hiss?.45:0,lunge,bill:hiss?.9:0,waddle:0,featherBurst:0
-  }
- }
-
- if(traits.routine==='recline-prize'){
-  return {
-   x:b.x,y:b.y??0,z:b.z,a:b.a??1.33,v:0,
-   graze:0,sit:1,sleep:.72,look:.16*sin(time*.35+seed*7),
-   flap:0,lunge:0,bill:0,waddle:0,featherBurst:0
-  }
- }
 
  if(traits.routine==='coop'){
   return {

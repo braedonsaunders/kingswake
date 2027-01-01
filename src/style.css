@@ -339,3 +339,4 @@ body.veiled #plate,.clean-view #plate{visibility:hidden}
 html.framed,html.framed body{margin:0;height:100%;overflow:hidden;background:#0b1719}
 html.framed iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#0b1719}
 img.icon{object-fit:contain}
+body.resting #hud,body.resting #reticle,body.resting #tool,body.resting #bar,body.resting #keys,body.resting #goods,body.resting #vitals,body.resting #quest,body.resting #heading{opacity:0;transition:opacity 1.6s}

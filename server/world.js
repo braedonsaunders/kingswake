@@ -3,9 +3,7 @@ import {testingAction} from './testing.js'
 import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
-import {helpCompany} from './wonders.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
-import {tickAir} from './airmail.js'
 import {shopClock} from '../shared/shops.js'
 import {checkIce,safeThaw} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
@@ -43,7 +41,6 @@ import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
 import {mateAction} from './mates.js'
 import {doingAction,tickDoing} from './doing.js'
-import {leavePair} from './pair.js'
 import {sayAction,pointAction,signAction,tickCompany} from './company.js'
 import {initBarter,barterAction,leaveBarter,tickBarter} from './barter.js'
 import {splitBoots,wardrobe} from './armourRack.js'
@@ -57,9 +54,7 @@ import {diveAction} from './dives.js'
 import {questAction} from './quests.js'
 import {initJobs,joinJobs,leaveJobs,jobAction,tickJobs} from './jobs.js'
 import {haulAction} from './haulage.js'
-import {fallOff} from './curios.js'
 import {marbleAction} from './youngsters.js'
-import {joinManitou,tickManitou} from './manitou.js'
 import {initPlaces,joinPlaces,tickPlaces,siteAction,spotBeast,tell} from './places.js'
 import {tickDrift,takeBottle} from './drift.js'
 import {initWaterMeetings,markNewPlayer,leaveWaterMeetings,waterMeetings,tickWaterMeetings,meetingAction} from './waterMeetings.js'
@@ -167,8 +162,8 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p);joinJobs(this,p);joinManitou(p)
-  p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.course;delete p.pair;delete p._pairHp;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
+  joinPlaces(p);joinJobs(this,p)
+  p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
@@ -185,7 +180,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p,lost=false){leavePair(this,p,'disconnect');leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p,lost);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p,lost=false){leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p,lost);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -231,7 +226,6 @@ export class World{
   if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
-  if(a.type==='company')return helpCompany(this,p,a.id)
   if(a.type==='meeting')return meetingAction(this,p,a)
   if(a.type==='wayfarer')return wayAction(this,p,a)
   if(a.type==='dealer')return dealerAction(this,p,a)
@@ -245,7 +239,6 @@ export class World{
   if(a.type==='haul')return haulAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)
   if(a.type==='marble')return marbleAction(this,p,a)
-  if(a.type==='off')return fallOff(this,p)
   if(a.type==='fan')return admirerAction(this,p,a)
   if(a.type==='thief')return thiefAction(this,p,a)
   if(a.type==='rejoin')return rejoin(this,p,a)
@@ -365,7 +358,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,tickAir,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

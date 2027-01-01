@@ -1,9 +1,10 @@
+import {few} from './few.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {sites} from '../shared/sites.js'
-import {personAt} from '../shared/settle/kit.js'
+import {personAt,giveRoom} from '../shared/settle/kit.js'
 
-test('neighbours leave room through four whole days, including the change of station',()=>{
+test('neighbours leave room through four whole days, including the change of station',{skip:few(3)},()=>{
  const near=[],dry={rain:0,storm:0}
  let pairs=0,brushed=0
  // Somebody who has not stirred for a moment either way has settled. Anybody
@@ -35,17 +36,16 @@ test('neighbours leave room through four whole days, including the change of sta
  assert.ok(brushed<pairs/1000,brushed+' brushed past out of '+pairs)
 })
 
-test('a shared task, a stool and passing feet give the same result in either order',()=>{
- const people=['one','two','three','four','five'].map(id=>({id,nightOnly:true}))
+test('a shared task, a stool and passing feet all find room',()=>{
  const positions=[
   {x:0,z:0,act:'wash'},{x:0,z:0,act:'wash'},
   {x:2,z:0,pose:'sit',seated:true},{x:2,z:0,pose:'sit',seated:true},
   {x:0,z:0,a:0,moving:true}
  ]
- const site={settle:{people,floating:true,props:[{type:'fire',x:0,z:1.4}]},floors:[{x:1,z:0,w:6,d:4}],
-  solids:[{x:0,z:-.6,w:6,d:.2,_b:{}}],nightGuest:(_,p)=>({...positions[people.indexOf(p)],y:0})}
- const at=(p,t)=>personAt(site,p,t)
- const all=people.map(p=>at(p,600))
+ const site={settle:{floating:true,props:[{type:'fire',x:0,z:1.4}]},floors:[{x:1,z:0,w:6,d:4}],
+  solids:[{x:0,z:-.6,w:6,d:.2,_b:{}}]}
+ const stand=list=>{const out=list.map(q=>({...q,y:0}));giveRoom(site,out);return out}
+ const all=stand(positions)
  const [a,b,c,d,e]=all
  assert.equal(c.x,2);assert.equal(c.z,0);assert.ok(c.seated&&!d.seated)
  assert.ok(e.moving&&Math.abs(e.x)>.6)
@@ -56,33 +56,6 @@ test('a shared task, a stool and passing feet give the same result in either ord
   assert.ok(Math.hypot(q.x,q.z-1.4)>1.1)
   for(const r of all)if(q!==r)assert.ok(Math.hypot(q.x-r.x,q.z-r.z)>=.8)
  }
- at(people[0],1234)
- assert.deepEqual(people.slice().reverse().map(p=>at(p,600)).reverse(),all)
+ assert.deepEqual(stand(positions),all)
 })
 
-test('the two fallers at Windfall have room for both axes',()=>{
- const s=sites.find(s=>s.id==='booth-cutters-camp')
- const two=['kalevi','emery'].map(id=>s.settle.people.find(p=>p.id===id))
- let both=0
- for(let t=600;t<1300;t+=1.7){
-  const [a,b]=two.map(p=>personAt(s,p,t))
-  if(a.pose!=='chop'||b.pose!=='chop')continue
-  both++;assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.85)
- }
- assert.ok(both>0,'they never work side by side')
-})
-
-test('the axes wait while Angus passes the block at Boom Narrows',()=>{
- const s=sites.find(s=>s.id==='boom-narrows'),people=s.settle.people
- let last,paused=false
- for(let t=799;t<=805;t+=.25){
-  const all=people.map(p=>personAt(s,p,t)),at=all[people.findIndex(p=>p.id==='angus')]
-  if(last)assert.ok(Math.hypot(at.x-last.x,at.z-last.z)<1.5)
-  last=at
-  for(const q of all){
-   if(q.pose==='gaze'&&q.act==='chops blocks'&&!q.tool)paused=true
-   if(q.pose==='chop')for(const r of all)if(q!==r&&!r.hidden)assert.ok(Math.hypot(q.x-r.x,q.z-r.z)>=1.85)
-  }
- }
- assert.ok(paused)
-})

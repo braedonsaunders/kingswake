@@ -3,7 +3,6 @@
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand,nearbyGround,walkable} from '../shared/lakeside.js'
 import {hoards} from '../shared/treasure.js'
-import {finds} from '../shared/dealers.js'
 import {portFinds,diveBed} from '../shared/dives.js'
 import {camps} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
@@ -12,7 +11,6 @@ import {seaPosts} from '../shared/rovers.js'
 import {offset} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {boardAt} from '../shared/notices.js'
-import {wildNotices} from '../shared/wildNotices.js'
 import {castLane} from '../shared/angling.js'
 import {quests,locate,place} from '../shared/quests.js'
 import {sites,siteById,toWorld,markAt,reachMark} from '../shared/sites.js'
@@ -54,7 +52,6 @@ export function checkGround(atlas=loadAtlas()){
    check('wayside',s.id+'.'+m.id,approach(at,m.reach||2,q=>reachMark(q,s,m)))
   }
  }
- for(const t of finds)check('find',t.id,t.kind==='plane'?wet(t):dry(t)&&approach(t))
  for(const t of portFinds)check('dive',t.id,diveBed(chart,t)!==null&&wet(t)&&t.bed>=-10)
  for(const t of seaPosts)check('wreck',t.id,[-1,0,1].every(side=>wet(offset(t,side*(t.B/2+2),0))))
  for(const c of [...camps,...coves]){
@@ -83,10 +80,6 @@ export function checkGround(atlas=loadAtlas()){
    const {x,z}=boardAt(l)
    check('board',p.id,approach({...t.world(x,z),y:l.y},2.85))
   }
- }
- for(const n of wildNotices){
-  const s=siteById.get(n.id)
-  check('notice',n.id,n.towns.every(id=>ports.has(id))&&s&&(s.settle?.on==='water'?wet(s):approach(s,s.r)))
  }
  for(const story of Object.values(quests))for(const {at} of Object.values(story.pages)){
   const {port}=place(at)

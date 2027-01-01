@@ -1,17 +1,9 @@
-// All settlements across the five regions of Lake Nipissing.
-import farWest from './farWest.js'
-import west from './west.js'
-import middle from './middle.js'
-import east from './east.js'
-import farEast from './farEast.js'
-import wildNorth from './wild-north.js'
-import wildSouth from './wild-south.js'
-import wildWest from './wild-west.js'
-import swCountry from './sw-country.js'
-import reedPath from './reedPath.js'
+// Every village, camp and farm on the lake, all of them made by kit.js.
+import westArm from './westArm.js'
 import {planPlace} from './kit.js'
 
-export const regions={farWest,west,middle,east,farEast,wildNorth,wildSouth,wildWest,swCountry,reedPath}
+// One file to a chapter of the story.
+export const regions={westArm}
 export const settleSites=Object.values(regions).flat().map(p=>planPlace(p,{register:true}))
 // As built, not as drawn up: the plan may have moved the houses closer
 // together, and whoever asks for a house or a person means where they are.

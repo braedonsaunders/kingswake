@@ -16,7 +16,6 @@ function pathLen(way){
 // Village coordinates. At the report of a gun even a late observer can
 // reconstruct the person's starting point and their route to the door.
 export function villager(s,p,w){
- if(p.days&&s.inDays&&!s.inDays(p.days,w))return {x:0,y:0,z:0,hidden:true}
  const key=s.id+'.'+p.id,law=w.province?.justice,t=w.time
  const at=personAt(s,p,streetTime(law,key,t),undefined,w)
  const shot=w.province?.sites?.state?.[s.id+'.shot'],age=t-shot

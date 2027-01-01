@@ -119,10 +119,6 @@ export const matters=[
   {text:'It is {A}’s rock',say:'{B} has found another rock. It is not flat.',a:10,b:-9},
   {text:'Turn and turn about',say:'Odd days and even days. Nobody can agree what today is.',a:3,b:3,later:[{text:'They were both on the flat rock this morning. Neither will say who came second.',a:9,b:9}]},
   {text:'Nobody owns a rock',say:'They were both there before dawn, not looking at each other.',a:-5,b:-3,stock:{food:4}}]},
- {id:'wreck',title:'In the reeds',text:'{A} has found a boat sunk in the reeds, sound as a bell. {B} says somebody is looking for it.',answers:[
-  {text:'Raise her. She is ours',say:'She came up full of perch.',a:12,b:-5,stock:{wood:-3,food:7},later:[{text:'Nobody has come for the boat. {B} watches the water every evening, just in case.'},{text:'Two brothers came for the boat. {A} gave it back, with new oars. They left a barrel of something.',a:-2,b:8,all:6}]},
-  {text:'Tie a note to it',say:'The note says: is this yours? It is now also in the reeds.',b:9,later:[{text:'The owner rowed over, laughed, and paid twelve crowns for the finding of it.',all:3,stock:{gold:12}}]},
-  {text:'Leave it for the perch',say:'The perch have been told.',a:-6}]},
  {id:'offer',title:'Twice the money',text:'{A} has been offered work in {x}: twice the money, and a room with a stove. {B} has not said a word since.',answers:[
   {text:'Match it',say:'{A} has sent a very polite letter.',a:16,b:8,stock:{gold:-15}},
   {text:'Go if you want to go',say:'{A} went and sat at the end of the shore for a long time.',leaves:{under:70},later:[{text:'{A} is still here. “They have a stove,” says {A}. “That is all they have.”',a:18,all:8}]},

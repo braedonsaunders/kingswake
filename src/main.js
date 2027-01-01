@@ -110,7 +110,7 @@ import {makeFerryRide} from './ferryRide.js'
 import {makeSteamRide} from './steamRide.js'
 import {makeBoarders,anyDeck} from './boarders.js'
 import {titleFilm} from './titleFilm.js'
-import {makeOddments} from './oddments.js'
+import {makeSitting} from './sitting.js'
 import {affords,choices,followUp,isNight,opening} from '../shared/talk.js'
 import {makeSpyglass} from './spyglass.js'
 import {pad,words,prompted,cap,watchPrompts} from './pad.js'
@@ -209,7 +209,7 @@ g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,moda
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note});g.planeYard=makePlaneYard(g,{modal,resume,send,btn,page:k=>menuPage=k})
 g.wield=select
-g.odd=makeOddments(g,{send,note,modal,resume,page:letter})
+g.sitting=makeSitting(g,{send})
 g.note=note
 // Whether the hand is still on it.
 g.holding=()=>keys.has('KeyE')||pad.down('interact')
@@ -218,7 +218,7 @@ let gone=new Set(),hub='',talkReq=0,talkStack=[],talkNow=null
 async function converse(site,mark,node,opts={}){
  const req=++talkReq,stop=g.w.province.justice?.stops?.[site.id+'.'+mark.id]
  if(!node&&stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
- if(mark.talk?._slim||site?.settle?._h&&!site.settle._loaded||site?.land?._h&&!site.land._loaded){
+ if(mark.talk?._slim||site?.settle?._h&&!site.settle._loaded){
   if(g.walker)g.parley.face(mark.face||dweller(site.id+'.'+mark.id))
   try{await ensureSiteText(site)}catch{return}
   if(req!==talkReq)return
@@ -288,22 +288,19 @@ g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.counter=makeCounter(g,{modal,resume,page(k){if(g.mode==='nav')g.navPaused=true;menuPage=k},turn:d=>ledger.turn(d)})
 g.shops=makeShops(g,{send,note})
-g.doorstep=makeDoors(g,{send,note,show:showNotices,letter})
+g.doorstep=makeDoors(g,{send,note,show:showNotices})
 function warrantArm(k){
  if(!k)return ''
  const label=k==='steel'?'Steel blade':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
-function showNotices(name,{trade,steamer,jobs,bills=[],mail=[]}){
+function showNotices(name,{trade,steamer,jobs}){
  menuPage='letter'
- const post=mail.length?'<div class="shore-town">Mail waiting for you<small>Post from the lake</small></div>'+mail.map(m=>'<div class="card road-entry"><div class="label">'+escaped(m.from)+' · '+escaped(m.place)+'</div><strong>'+escaped(m.head)+'</strong><span class="desc">'+escaped(m.summary)+'</span>'+btn(m.read?'Read again':'Read letter','post/'+m.id,'small')+'</div>').join(''):''
- const pinned=bills.length?'<div class="shore-town">Pinned by the gate<small>Noted in your Lake Book</small></div>'+bills.map(b=>'<div class="card road-entry"><div class="label">'+escaped(b.kind)+'</div><strong>'+escaped(b.head)+'</strong><span class="desc">'+escaped(b.body)+'</span><span class="hint">'+escaped(b.by)+'</span></div>').join(''):''
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
   return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
- const head=(post||pinned)&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
- modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+post+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
+ modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
 g.people=makePeople(g,{send,note})
 g.equipment.register()
@@ -1108,7 +1105,6 @@ function trigger(k){
  else if(k.startsWith('confirm-')){ocean.move('salvage',{id:+k.slice(8)});journal('Settlement')}
  else if(k==='queue')journal('Settlement')
  else if(k.startsWith('notice/')){g.doorstep.choose(+k.slice(7));resume()}
- else if(k.startsWith('post/')){g.doorstep.openLetter(k.slice(5))}
  else if(k.startsWith('road/')){
   const c=byRoad.get(k.slice(5))
   if(!c)return
@@ -1505,7 +1501,7 @@ let nextBite=0
 function takeBite(first=true){
  const eat=quickFood(g.p);if(!eat)return false
  nextBite=g.clock+(first?.4:.18)
- if(g.odd.seat?.table)g.seats.serve()
+ if(g.sitting.seat?.table)g.seats.serve()
  send('use',{kind:eat});return true
 }
 function keepEating(){
@@ -1685,7 +1681,7 @@ function frame(ms){
  const refresh=!moving||ms-lastAside>=80
  asideTime+=dt
  if(refresh)lastAside=ms
- if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(asideTime));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
+ if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('sitting',()=>g.sitting.update());safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
  if(refresh&&view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(asideTime);g.cats.update(asideTime)})
  if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
@@ -1716,7 +1712,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.sitting.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 // One line in the server's log on what went wrong here. Nobody else can see it.
 const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}
@@ -1832,7 +1828,6 @@ async function start(){
   if(m.type==='marble')g.youngsters.event(m)
   if(m.type==='job')g.jobs?.event(m)
   if(m.type==='fallen')g.party.event(m)
-  if(m.type==='isle')g.isle?.event(m)
   if(m.type==='foundered'){
    Object.assign(g.p,{travel:null,district:'',atYard:true})
    if(g.walker)await ocean?.open(false)
@@ -1847,7 +1842,6 @@ async function start(){
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
   if(m.type==='cave')caveEvent(g,m,note)
-  if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)
   if(['rumour','glimpse','spoils','outlaw','gunFind'].includes(m.type))g.places.event(m)
   if(m.type==='card'||m.type==='cards'||m.type==='cardsAsk')g.cards.event(m)
   if(m.type==='fan')g.fans?.event(m)

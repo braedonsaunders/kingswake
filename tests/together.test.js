@@ -1,3 +1,4 @@
+import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newcomer} from '../shared/holds.js'
@@ -29,7 +30,7 @@ test('two people meet the same traveller in the same place, and one finishes wha
  hitRoad(world,e(),b,left);assert.equal(e().hp,0)
  assert.equal((world.w.province.bodies||[]).filter(o=>o.actor===j.id).length,1,'one body')
 })
-test('two people wound the same villager',()=>{
+test('two people wound the same villager',{skip:few(3)},()=>{
  const {world,a,b}=pair();let hit=0
  for(const s of siteById.values())if(s.settle?.size==='village'&&hit<3){
   for(const h of [9,13,17]){
@@ -88,7 +89,7 @@ test('contact ids can change while the person in the sights stays the same, up t
   assert.ok(Math.abs(r.at.x-(1-Math.min(250,ms)*.002))<1e-6)
  }
 })
-test('a dog leg, a grazing animal and a village alarm can be joined midway',()=>{
+test('a dog leg, a grazing animal and a village alarm can be joined midway',{skip:few(1)},()=>{
  const {world}=pair(),w=world.w,law=w.province.justice
  const d=district(world.atlas,world.atlas.ports.find(p=>p.id==='west'))
  walkDog(d,law,700,[])
@@ -103,7 +104,7 @@ test('a dog leg, a grazing animal and a village alarm can be joined midway',()=>
   for(const p of site.settle.people)assert.deepEqual(villager(site,p,w),villager(site,p,remote))
  }
 })
-test('two lethal hits on the same tick produce one body, one inventory and one killer',()=>{
+test('two lethal hits on the same tick produce one body, one inventory and one killer',{skip:few(1)},()=>{
  const {world,a,b}=pair(),w=world.w,s=siteById.get('riviere-aux-joncs')
  w.time=700;a.travel=b.travel={x:s.x,z:s.z,y:s.y}
  const list=neighbours(world,a.travel),t={...list[0],saved:false,name:undefined}

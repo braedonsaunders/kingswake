@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {dealers,offer,stock} from '../shared/dealers.js'
-import {vehicle,worth,stockAt,machines} from '../shared/transport.js'
+import {vehicle,worth,stockAt} from '../shared/transport.js'
 import {track} from '../shared/roads.js'
 import {overlap} from '../shared/bodies.js'
 import fs from 'node:fs'
@@ -40,22 +40,8 @@ test('only the local dealer can sell each vehicle, once, at the listed price',()
   assert.equal(land.vehicles[v.id],undefined);assert.equal(land.trunks[v.id],undefined)
   assert.equal(p.gold,500-o.cost+worth[o.kind])
  }
- assert.deepEqual(kinds,new Set(Object.keys(machines)))
+ assert.deepEqual(kinds,new Set(['horse','buggy','carriage']))
 })
-test('an older lake keeps each parked vehicle and its loaded trunk',()=>{
- const world=new World(),p=world.add('rowan','Rowan'),land=world.w.province
- land.trunks={}
- for(const [i,kind] of Object.keys(machines).entries()){
-  const id=++world.w.serial,x=-22445-i*8,z=-536
-  land.vehicles[id]=vehicle(id,kind,p.id,kind==='plane'?stock.find(v=>v.kind==='plane'):{x,z,y:world.atlas.height(x,z),yaw:1.2})
-  land.trunks[id]={goods:{wood:i+1},locked:true,lay:[]}
- }
- delete land.roadside
- const old=world.save(),restored=new World(structuredClone(old)).save().w.province
- assert.deepEqual(restored.vehicles,land.vehicles)
- assert.deepEqual(restored.trunks,land.trunks)
-})
-
 test('at every keeper, kin can bring an idle vehicle but only its owner can sell it',()=>{
  for(const d of dealers){
   const world=new World(),p=world.add('rowan','Rowan'),owner=world.add('oak','Oak')
@@ -101,8 +87,8 @@ test('every display names its dealer, and using it only gives directions',async(
 
 const yards=waySites.filter(s=>s.trade)
 
-test('every livery, motor works and flying-boat dealer returns to stock after advice',()=>{
- assert(yards.length>=9,'expected all yards')
+test('every livery returns to stock after advice',()=>{
+ assert(yards.length===dealers.length,'expected all yards')
  const p={id:'p1',tales:[],keeps:[]},w={province:{vehicles:{}}}
  for(const site of yards){
   const mark=site.marks[0],first=choices(site,mark,'first',p,w,false)

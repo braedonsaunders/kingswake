@@ -228,7 +228,7 @@ function standing(chart,i,j,tile,within){
  for(const t of stems(tile,i,j)){
   let {x,z,height,kind}=t
   const n=k++
-  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3)||c.kind(x,z)===5&&roadGap(z)<4.4)continue
   // The laser finds the leader. On a wall the roots are at the brow or the
   // foot of it, whichever is nearer.
   if(lean(chart,x,z)>1.1){
@@ -282,7 +282,7 @@ function standing(chart,i,j,tile,within){
  }
  // Loose stone lies in the woods and at the foot of a ledge. The bare
  // backs were swept clean by the ice, and what juts from them is surveyed.
- if(yardAt(chart,x,z,3))return null
+ if(yardAt(chart,x,z,3)||c.kind(x,z)===5&&roadGap(z)<4.4)return null
  const ore=workings(x,z)||!!mineralAt(x,z,0),ground=coverAt(tile,x,z),shelf=field(x*.041,z*.046+83)
  const much=(ore?1.5:ground===grounds.woods?.66:ground===grounds.rock||ground===grounds.juniper?.34:ground===grounds.heath?.45:0)*(y<1.2&&!ore?.4:1)
  if(at(i-19,j)<(.18+shelf*.44)*much&&lean(chart,x,z)<1){

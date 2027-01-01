@@ -28,10 +28,6 @@ function billboard(place){
 // Lights that carry. A lit tower is seen from the far shore long before any of
 // its stone is, so these are drawn on their own at any distance.
 const lenses=new WeakMap()
-export function trackLens(site,glass){
- lenses.set(site,glass)
- return ()=>lenses.delete(site)
-}
 
 // A light that stays the size of a star however far off it is.
 function halo(power,tint,size,centre){

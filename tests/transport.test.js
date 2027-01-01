@@ -2,8 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {roadLines,track,roadAt,roadFloor} from '../shared/roads.js'
-import {finds} from '../shared/dealers.js'
-import {vehicle,machines,priceOf,stockAt} from '../shared/transport.js'
+import {vehicle,machines} from '../shared/transport.js'
 import {country,driveStep,park} from '../shared/driving.js'
 import {rideInput} from '../src/rideInput.js'
 import {nearby} from '../shared/goods.js'
@@ -24,20 +23,6 @@ function own(w,p){
  stand(w,p,road);take(w,p,v.id)
  return road
 }
-test('each abandoned vehicle can be claimed once and only its owner can ride it',()=>{
- const {w,p}=start(),q=w.add('two','Two')
- for(const at of finds){
-  p.gold=0
-  stand(w,p,at);p.travel.y=at.y
-  take(w,p,at.id)
-  assert(p.travel.ride,at.id)
-  assert.equal(p.gold,0);assert.equal(priceOf(at),0)
-  assert(!stockAt(w.w,at,1).length)
-  q.travel={...at};take(w,q,at.id);take(w,q,p.travel.ride)
-  assert(!q.travel.ride)
- }
- assert.equal(Object.keys(w.w.province.vehicles).length,5)
-})
 test('a rider uses the road, cannot steer with forged walk packets, parks on leave and returns after a save',()=>{
  const {w,p}=start(),at=own(w,p)
  p.gold=8

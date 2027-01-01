@@ -1,18 +1,17 @@
-// Finds where everything along the roads can stand: the yards that sell horses
-// and motors, the houses, mills and camps, and the small things between them.
+// Finds where everything along the roads can stand: the yards
+// that sell horses.
 // A place keeps the spot it has unless it no longer fits there.
 // Usage: node tools/wayside.mjs [save.json]   A save only lends the places to avoid.
 import {writeFileSync,readFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 import {spotter} from './lib/spotPlan.mjs'
 import {spots as before} from '../shared/waySpots.js'
-import {plan,landClaims} from './lib/wayList.mjs'
+import {plan} from './lib/wayList.mjs'
 const save=process.argv[2]&&JSON.parse(readFileSync(process.argv[2])),land=save&&(save.w?.province||save.province)
 const holds=land?[...(land.holds||[]).map(h=>({x:h.x,z:h.z,r:190})),...land.builds.map(b=>({x:b.x,z:b.z,r:120}))]:[]
 const S=spotter(loadAtlas(),{holds}),r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000
 const line=on=>{const [a,b]=on.split('-'),l=S.lines.find(l=>(l.from||'')===a&&l.to===b);if(!l)throw Error('no road '+on);return l}
 const out={},fresh=process.env.FRESH?.split(',')
-for(const t of landClaims)S.take(t.id,t,t.r,12)
 // Whatever stays where it is speaks first.
 for(const o of plan){const q=before[o.id];if(q&&!fresh?.includes(o.id)&&!fresh?.includes('all')&&!S.claimed(q[0],q[1],o.r-(o.own?0:2),true)){out[o.id]=q;S.take(o.id,{x:q[0],z:q[1]},o.r,o.gap)}}
 for(const o of plan){

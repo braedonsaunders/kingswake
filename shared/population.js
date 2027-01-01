@@ -18,12 +18,9 @@ import {deckCast} from './deckPeople.js'
 import {packetCasts} from './packetPeople.js'
 import {streetTime,stopped} from './rounds.js'
 import {yardCasts} from './yardCasts.js'
-import {deckCasts} from './deckCasts.js'
-import {southLakeCasts} from './southLakeCasts.js'
 import {villageCasts} from './villageCasts.js'
 import {siteCasts} from './siteCasts.js'
 import {sites,siteById,floatPose} from './sites.js'
-import {fairWatch,fairLife} from './fairLife.js'
 import {women,child,absent,reactionAt} from './citizens.js'
 import {stand,stepAside} from './populationMoves.js'
 export * from './populationMoves.js'
@@ -100,10 +97,6 @@ export function castsNear(atlas,{x,z},reach=150,w){
   const list=grid.get(index(i,j))
   if(list)for(const c of list)if(!out.includes(c)&&hypot(x-c.x,z-c.z)<=c.r+reach){
    if(c.active&&w&&!c.active(w))continue
-   if(c.site?.crawler&&w){
-    const f=floatPose(c.site,w.time,w.province?.sites?.state)
-    if(hypot(x-f.x,z-f.z)>reach+80)continue
-   }
    out.push(c)
   }
  }
@@ -165,25 +158,11 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  return o
 }
 
-const fair=siteById.get('noelville-fairground')
-cast({...fair,site:fair,people:fairWatch().map(p=>{
- const kid=child(p),woman=['goodwife','maid','crone','lass'].includes(p.as)
- const fortune=p.job==='silly-fortune'
- const hat=fortune?{name:'tuque',tint:0x47286a}:
-  (p.role==='caller'||p.booth==='ring'||p.seed%4===0)&&!woman&&!kid?
-   {name:'tuque',tint:[0x9b3126,0x294666,0x3b261b][p.seed%3]}:null
- return {...p,id:'fair'+p.id,kid,role:typeof p.role==='string'?p.role:p.job,
-  as:woman?'goodwife':'citizen',look:{style:0},size:kid?.72:.94+p.seed%12*.01,hat,
-  name:fortune?'Madame Celeste':undefined,saved:fortune,walk:p.booth==='cider'?false:p.walk,yield:!['barker','music'].includes(p.job),detail:2}
-}),pose:fairLife})
-
 postCasts(cast)
 campCasts(cast)
 packetCasts(cast)
-southLakeCasts(siteById,cast)
 
 yardCasts(siteById,cast)
-deckCasts(siteById,cast)
 villageCasts(sites,cast)
 siteCasts(sites,cast)
 

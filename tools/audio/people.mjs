@@ -1,7 +1,6 @@
 // Everybody who came after the first recording: the great halls, the stocks, the
 // farms, the quay rooms, the steamers, the raiders and the Manitou Islands.
 // Each has a voice of their own, borrowed from the cast by what they look like.
-import {dealerById,dealerSays,saysOf} from '../../shared/dealers.js'
 import {company,touches} from '../../shared/greatFolk.js'
 import {halls as great} from '../../shared/greatHalls.js'
 import {culprits,wet,thanks} from '../../shared/pillory.js'
@@ -11,7 +10,6 @@ import {small,purses,panic,dry,thinks,aunts,yarns,cries,aboard,clueLines} from '
 import {spokenPages,said,aloud} from '../../shared/raids.js'
 import {sites} from '../../shared/sites.js'
 import {strays} from '../../shared/treasure.js'
-import {room12} from '../../shared/manitou.js'
 import {neighbours} from './neighbours.mjs'
 
 const n='narrator'
@@ -70,7 +68,6 @@ export function people(cast,add,tell,spoken){
   for(const [node,page] of Object.entries(m.talk.nodes))if(page.text.includes('“'))told('place.'+s.id+'.'+m.id+'.'+node,page.text,who)
  }
  neighbours((id,text,who,voice,file,how='')=>add('near.'+id,text,who,voice,undefined,how,file),lend)
- for(const d of dealerById.values())if(yards[d.who])for(const k of saysOf(d.kind))add('dealer.'+d.id.replace('.','-')+'.'+k,dealerSays[k],d.who,d.who)
 
  for(const [town,l] of Object.entries(company)){
   const used=new Set()
@@ -120,8 +117,7 @@ export function people(cast,add,tell,spoken){
  for(const [k,t] of Object.entries(said))told('raid.said-'+k,t,grubb)
  for(const [k,t] of Object.entries(aloud))add('raid.aloud-'+k,t,grubb)
  // --- what is told in the inns about every place on the lake, by whoever leans over
- const leaning=['folk-2','folk-6','Per','Silke Haw']
+ const leaning=['folk-2','folk-6','Per','folk-6']
  sites.forEach((s,i)=>{if(s.rumour)tell('rumour.'+s.id,s.rumour,leaning[i%4])})
  strays.forEach(([t],i)=>told('stray-'+(i+1),t,['folk-5','folk-3','folk-4','folk-2','gunner','folk-1'][i%6]))
- room12.forEach((t,i)=>told('room12-'+(i+1),t,'stuck'))
 }

@@ -73,10 +73,9 @@ test('census over all 13 deck vessel classes: unified vesselPerson base with zer
   }
  }
  const floatingSite=sites.find(s=>s.settle?.floating&&s.settle.people?.length)
- assert.ok(floatingSite,'floating settlement site exists')
- const floatCast=castsNear(atlas,{x:floatingSite.x,z:floatingSite.z},200).find(c=>c.id===floatingSite.id)
- assert.ok(floatCast,'floating site cast is in unified population')
- const floatPeople=castPeople({atlas,w:{...w,time:700},active:new Map()},{x:floatingSite.x,z:floatingSite.z},200)
+ const floatCast=floatingSite&&castsNear(atlas,{x:floatingSite.x,z:floatingSite.z},200).find(c=>c.id===floatingSite.id)
+ assert.ok(!floatingSite||floatCast,'floating site cast is in unified population')
+ const floatPeople=!floatingSite?[]:castPeople({atlas,w:{...w,time:700},active:new Map()},{x:floatingSite.x,z:floatingSite.z},200)
 
  const byClass={
   'own-ship':shipDeckPeople(w,own,g.players,w.fleet.enemies),
@@ -96,7 +95,7 @@ test('census over all 13 deck vessel classes: unified vesselPerson base with zer
  assert.deepEqual(Object.keys(byClass).sort(),[...deckVesselClasses].sort())
  const faults=[]
  for(const [cls,people] of Object.entries(byClass)){
-  if(!people.length)faults.push(cls+': empty roster')
+  if(!people.length&&(cls!=='floating-site'||floatingSite))faults.push(cls+': empty roster')
   for(const p of people){
    const pos=p.at||p
    if(!p.key)faults.push(cls+': missing key')

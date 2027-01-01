@@ -3,7 +3,6 @@ import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
-import {airTargets,hitPlane} from './airmail.js'
 import {obstacle} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
@@ -27,7 +26,6 @@ import {melee,isThrown,arms,arrows,edgeFactor,conditionFactor} from '../shared/w
 import {obscured,placeField,onFire} from './field.js'
 import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
-import {leavePair} from './pair.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
@@ -159,13 +157,6 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       return impact(game,guard,p,n,kind,point(guard,1.15),force,gun,origin)
     }
   }
-  if(e.wings){
-   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
-   hitPlane(game.world,e,p,n,at,wound)
-   // A hole in the linen is heard where the ball goes in, and nobody cries out.
-   if(!at.part||at.part==='head'||at.part==='chest')emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
-   return
-  }
   if(e.roadParty){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
@@ -261,7 +252,7 @@ function trample(game,{p,ram:{ride,kind,way,speed,back}}){
   const now=game.w.time,book=game.combat.ridden??=new Map(),here=way.at(-1)
   for(const [k,t] of book)if(t<=now)book.delete(k)
   for(const e of opponents(game,p)){
-    if(e.hp<=0||e.deck||e.boat||e.roadParty&&!e.foot||e.wings||game.active.has(e.id)||abs(e.x-here.x)>12||abs(e.z-here.z)>12)continue
+    if(e.hp<=0||e.deck||e.boat||e.roadParty&&!e.foot||game.active.has(e.id)||abs(e.x-here.x)>12||abs(e.z-here.z)>12)continue
     const at=way.find(o=>abs(o.y-e.y)<1.5&&under(kind,o,e.x,e.z,.24));if(!at)continue
     const who=game.world?.watch?.contacts.get(e.id)?.t,key=who?.key??who?.id??e.id
     if(book.has(key))continue
@@ -588,7 +579,6 @@ function defend(game,p,e,damage,move,from=e){
   interrupt(game,p,wound)
   p.hp-=n
   interruptEating(game.world,p,'hit')
-  leavePair(game.world,p,'attack')
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.
@@ -1179,7 +1169,7 @@ const partner=(game,p)=>{
 function opponents(game,p){
  const q=partner(game,p)
  const targets=p.ally||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
- const road=p.ally?[]:game.world?.traffic?.size?roadTargets(game.world,p).concat(airTargets(game.world,p)):airTargets(game.world,p)
+ const road=p.ally?[]:game.world?.traffic?.size?roadTargets(game.world,p):[]
  if(!p.ally&&game.world)road.push(...boatTargets(game.world,p))
  return road.length?targets.concat(road,q?[q]:[]):q?[...targets,q]:targets
 }

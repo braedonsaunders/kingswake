@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
-import {script,shouts,cast} from '../tools/audio/script.mjs'
+import {script,shouts,cast,unspoken} from '../tools/audio/script.mjs'
 import {bank,captions,fade,lineKey,Lru,moods,patience,plain,sets,speakerOf,Stage,story,takesOver,tavern,troupe,Turns,watchVoice} from '../src/soundbank.js'
 import {Director} from '../src/audioDirector.js'
 import {caveById} from '../shared/caves/index.js'
@@ -16,6 +16,7 @@ const tree=(dir='')=>readdirSync(new URL(dir,home),{withFileTypes:true}).flatMap
 test('every written line and every cry is recorded, by the right person',()=>{
  const {lines,barks}=list('voice'),used=new Set()
  for(const {id,key,clips} of script()){
+  if(unspoken.test(id)){assert.ok(!lines[key],id+' has its voice: take it off the list');continue}
   assert.ok(lines[key],'No recording of '+id)
   assert.deepEqual(lines[key].map(c=>c[2]),clips.map(c=>c.who),id)
   for(const [name,seconds] of lines[key]){
@@ -23,7 +24,7 @@ test('every written line and every cry is recorded, by the right person',()=>{
    assert.ok(seconds>.2&&existsSync(file('voice/'+name)),name)
   }
  }
- assert.equal(Object.keys(lines).length,script().length,'The index holds lines that are no longer in the game')
+ assert.equal(Object.keys(lines).length,script().filter(l=>!unspoken.test(l.id)).length,'The index holds lines that are no longer in the game')
  for(const {who,event,file:name} of shouts()){
   used.add('voice/'+name+'.mp3')
   assert.ok(barks[who]?.[event]?.some(c=>c[0]===name)&&existsSync(file('voice/'+name)),name)

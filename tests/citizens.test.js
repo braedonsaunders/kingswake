@@ -7,7 +7,7 @@ import {tickReputation} from '../server/reputation.js'
 import {absent,child,townKey} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {district} from '../shared/streets.js'
-import {siteById,toWorld} from '../shared/sites.js'
+import {siteById} from '../shared/sites.js'
 import {whereabouts} from '../shared/streetLife.js'
 import {survey as draw} from '../src/bustle.js'
 import {model,variants} from '../src/craft.js'
@@ -61,8 +61,8 @@ test('a friend gets a warning first. A child cannot be hit. A named resident ret
 })
 test('an isolated fatal hit has no witness until another player finds the body',()=>{
  const {game,w,v,p}=setup()
- const site=siteById.get('camp'),at=toWorld(site,-3.2,-30.4)
- assert.ok(neighbours(game,at).some(o=>o.key==='camp.host'))
+ const site=siteById.get('livery.west'),at=site
+ assert.ok(neighbours(game,at).some(o=>o.key==='livery.west.keeper'))
  const t={key:'isolate',as:'docker',x:0,y:0,z:0}
  harm(game,p,t,75,null,[],clear)
  assert.ok(!p.justice?.level);assert.ok(v.casualties.isolate.missing)

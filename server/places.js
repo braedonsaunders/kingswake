@@ -1,4 +1,3 @@
-import {meetOddities,listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
@@ -17,11 +16,9 @@ import {grantMap} from './drift.js'
 import {takeOff} from './flight.js'
 import {enterShoot} from './archery.js'
 import {giveCard} from './cards.js'
-import {foundOdd,curioAction,tickCurios} from './curios.js'
 import {tickAdmirer,walkAdmirers} from './admirer.js'
 import {townAt,belowRock} from '../shared/lakeside.js'
 import {nextEcho} from '../shared/echoes.js'
-import {hush,giveBack,findLost,knocked} from './manitou.js'
 import {loreKeys,lore,allowed,affords,spent,isNight} from '../shared/talk.js'
 
 export function initPlaces(world){
@@ -86,7 +83,6 @@ export function tickPlaces(world){
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  lockUp(world)
  for(const p of world.active.values()){
-  if(p.course)crossLine(world,p,tell)
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||p.hp<=0)continue
   if(p.travel&&belowRock(world.atlas,q))continue
@@ -103,13 +99,9 @@ export function tickPlaces(world){
    world.emit({type:'place',only:p.id,id:at.id,n:p.places.length,rank:rank?.title,gold:rank?.gold,marks:rank?.marks})
   }
   if(p.travel&&!p.flight)overhear(world,p,q)
-  const site=waterStop(q,world.w)||siteAt(q.x,q.z,p.travel?0:70,!p.travel)
-  if(meetOddities(p,w,q,site))tell(world,p)
-  tickCurios(world,p);tickAdmirer(world,p)
-  if(site?.calls&&p.travel&&!p.flight)listenForEcho(world,p,site)
-  if(site?.knocker&&p.travel&&!p.flight)knockFirst(world,p,site)
-  if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4)){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
-  if(site?.small){if(p.travel&&!p.flight&&Math.hypot(site.x-q.x,site.z-q.z)<13&&!p.odd.includes(site.id))for(const o of [p,...beside(world,p,45)])if(o.travel&&!o.flight)foundOdd(world,o,site,tell);continue}
+  const site=siteAt(q.x,q.z,p.travel?0:70,!p.travel)
+  tickAdmirer(world,p)
+  if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
   if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
    for(const o of [p,...beside(world,p,45)])if(!o.sights.includes(site.id)&&!o.flight){
     o.sights.push(site.id)
@@ -149,8 +141,7 @@ function overhear(world,p,q){
   world.cool.set('talk'+p.id,w.time+240);p.heard.push('~'+old[1].id);tell(world,p)
   return world.emit({type:'rumour',only:p.id,id:'~'+old[1].id,inn:!!inside})
  }
- // The way to the camp is common knowledge. After that it is whatever is close.
- const s=first?siteById.get('camp'):near[0]?.[1]
+ const s=near[0]?.[1]
  if(!s)return
  world.cool.set('talk'+p.id,w.time+(first?90:420))
  p.heard.push(s.id);tell(world,p)
@@ -165,7 +156,7 @@ export function siteAction(world,p,a){
  const {w}=world
  const mark=site.marks.find(m=>m.id===a.mark)
  // A person on the move is seen a few steps behind the hour.
- if(!mark||!reachMark(q,site,mark,Math.max(mark.reach||2.4,mark.doing?.pair?.reach||0)+(mark.personId||mark.talk?3.5:.5),w.time,w))return
+ if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+(mark.personId||mark.talk?3.5:.5),w.time,w))return
  const book=w.province.sites,key=site.id+'.'+mark.id
  if(absent(w,key))return
  const fail=text=>world.msg(text,'',p.id)
@@ -178,8 +169,6 @@ export function siteAction(world,p,a){
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
- if(mark.doing)return doWonder(world,p,site,mark,{say,fail,tell,a})
- if(site.small&&!site.way&&curioAction(world,p,site,mark,{say,fail,tell}))return
  if(mark.talk){
   const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?node.choices[a.choice]:null
   if(!c)return
@@ -200,7 +189,6 @@ export function siteAction(world,p,a){
   if(c.once)p.tales.push(key)
   for(const k of [c.open].flat())if(k){
    const id=site.id+'.'+k
-   if(id==='haven.gate'&&!book.open[id])(book.motion??={})[id]={from:0,at:Date.now(),ms:2400}
    book.open[id]=p.name
   }
   reward(world,p,c);tell(world,p)
@@ -214,12 +202,10 @@ export function siteAction(world,p,a){
  }
  // Something heard. The page is read where one stands, and remembered here.
  if(mark.hear){if(!p.tales.includes(mark.flag)){p.tales.push(mark.flag);tell(world,p)}return say({sound:mark.sound})}
- if(mark.returns){if(!giveBack(world,p,fail))say({sound:'page'});else tell(world,p);return}
- if(mark.lost)return findLost(world,p)
  if(mark.opens&&!mark.once){
   if(book.open[known(mark.opens)])return
   book.open[known(mark.opens)]=p.name;if(mark.tell)world.msg(mark.tell,'',p.id)
-  say({sound:mark.sound,opened:mark.opens});return hush(world,p)
+  return say({sound:mark.sound,opened:mark.opens})
  }
  if(mark.go){
   if(mark.flag&&!p.tales.includes(mark.flag)){p.tales.push(mark.flag);tell(world,p)}
@@ -232,12 +218,11 @@ export function siteAction(world,p,a){
  }
  if(mark.steps){
   const n=book.state[key]=((book.state[key]??mark.start??0)+1)%mark.steps
-  say({sound:mark.sound||'stone',n});if(mark.id==='room12')knocked(world,p,n)
+  say({sound:mark.sound||'stone',n})
   const done=site.solved
   if(done&&!book.open[site.id+'.'+done.gate]){
    const read=id=>book.state[site.id+'.'+id]??site.marks.find(m=>m.id===id).start??0
    if(done.test(read)){
-    if(site.id==='mine')(book.motion??={})['mine.heart']={from:0,at:Date.now(),ms:2600}
     book.open[site.id+'.'+done.gate]=p.name
     world.msg(done.text,'success')
     reward(world,p,done);tell(world,p);share(world,p,done)

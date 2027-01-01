@@ -22,7 +22,7 @@ export function makeCompany(g,{send,note,page,chart}){
  function open(){strip.hidden=true;form.hidden=false;box.classList.add('open');input.value='';input.focus();lines.scrollTop=lines.scrollHeight}
  function close(){form.hidden=true;box.classList.remove('open');input.blur();shut=performance.now()}
  function submit(){const text=tidy(input.value);close();if(text)send('say',{text})}
- const sign=k=>{strip.hidden=true;if(g.walker&&!g.swim&&!g.odd?.busy)send('sign',{k})}
+ const sign=k=>{strip.hidden=true;if(g.walker&&!g.swim&&!g.sitting?.busy)send('sign',{k})}
  // What is being looked at, or for a ship the water along the view.
  function point(){
   const land=chart();if(!camera||!land)return

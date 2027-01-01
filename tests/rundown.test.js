@@ -1,3 +1,4 @@
+import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -64,7 +65,7 @@ test('a traveller on the road is thrown clear of the car that is still on top of
  assert(hypot(hit.x-hit.from[0],hit.z-hit.from[2])>4)
  assert.equal(w.w.roadBook[j.id].hp,0)
 })
-test('a villager run down lies where they were thrown, and the village knows who did it',()=>{
+test('a villager run down lies where they were thrown, and the village knows who did it',{skip:few(1)},()=>{
  const s=sites.find(s=>s.id==='granite-bench');assert(s)
  const w=new World(),p=w.add('rowan','Rowan');p.first={s:3}
  w.w.time=12*100-620+2400

@@ -34,7 +34,7 @@ import {single,has} from './props.js'
 import {coatOf} from './beasts.js'
 import {catCoat} from './cat.js'
 import {dogCoat} from './dog.js'
-import {coated,warmPlane} from './dealers.js'
+import {coated} from './dealers.js'
 import {makeCarried} from './carried.js'
 import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
@@ -281,7 +281,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const coats=()=>[coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,basketCloth,iron,timberSkin,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
- let aircraft=skin&&warmPlane(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
@@ -804,7 +803,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   for(const m of metal.values())flush(m)
   for(const m of bodies.values())flush(m);for(const m of crowns)if(m)flush(m);for(const q of things.values())if(q.mesh)flush(q.mesh)
-  if(aircraft&&aircraft())aircraft=null
   skin?.step()
   update.shown=shown
  }

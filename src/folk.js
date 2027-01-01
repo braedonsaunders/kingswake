@@ -13,7 +13,6 @@ import {put,errand,acts,bellowsWidth} from './errands.js'
 import {given} from './throng.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {likeness} from './visages.js'
-import {WALTZ_SPAN,WALTZ_BEAT,waltzRise} from './wonders/motion.js'
 const {sin,cos,PI,atan2,hypot,min,max,exp,sqrt}=Math,spot=new T.Vector3(),turned=new T.Quaternion()
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const walkParam=v=>v>.04?min(1.35,(-4.65+sqrt(21.6225+104.72*v))/10.2):0
@@ -86,7 +85,7 @@ function shade(from,u){
 // People who live at the landmarks and along the roads. Those with rounds walk
 // their daily path by lake time; fixed actors keep to their spot and habit.
 // a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,
-// sing, dance, waltz, clap, lean, tend, sleep.
+// sing, dance, clap, lean, tend, sleep.
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
@@ -124,7 +123,7 @@ export function makeFolk(kit,list){
   const q={o,inside,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
-   free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance','waltz'].includes(o.pose)&&!o.holds?.length?1:0,
+   free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
    hail(secs,at,{gesture,smile=.6,manner,off}={}){if(o.ghost)return;if(!gestures[gesture]||gestures[gesture][1]>q.free)gesture=chooseGesture(manner,q.free,undefined,undefined,off);q.regard={secs,smile,k:q.regard?.k||0,side:i%2?1:-1,gesture}}}
   group.shotId=o.ghost||child(o)?false:q.key
   q.leave=enrol(q)
@@ -195,7 +194,6 @@ export function makeFolk(kit,list){
      }
      mind(q,t,eye,g.parley);flinch(q,t);continue
     }
-    if(pose==='waltz')o.time=time
     if(poses[pose]&&pose!=='tend')poses[pose](b,k,q,o)
     else if(acts[pose])(q.work??=errand(group)).do(pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
     if(o.bench&&q.extra===o.bench)q.grasp(-1,.88)
@@ -261,49 +259,6 @@ export const poses={
   acts.dance(b,t)
   q.grasp(-1,.35);q.grasp(1,.37)
  },
- // Closed waltz hold at 0.75 m: leader's left and follower's right hand joined
- // at shoulder height to the side, closed-side hand on the partner's upper arm
- // or shoulder blade, elbows bent, feet stepping in three with rise and fall.
- waltz(b,t,q,o){
-  const role=o?.role?1:0,wt=o?.time??q?.time??t,scale=o?.scale||q?.scale||1,inv=1/scale
-  const w3=((wt*WALTZ_BEAT)%3+3)%3,m6=((wt*WALTZ_BEAT)%6+6)%6
-  const rise=waltzRise(wt),sway=sin(PI*m6/3),dir=(m6<3?1:-1)*(role?-1:1)
-  const step1=sin(PI*min(1,w3))*.28*dir,step2=sin(PI*max(0,min(1,w3-1)))*.11*dir,knee=.13*(1-rise)
-  b.hips.position.y-=.028*(1-rise)
-  b.hips.rotation.set(0,.06*sway*(role?-1:1),0)
-  b.chest.rotation.set(-.06,0,.045*sway*(role?-1:1))
-  b.head.rotation.set(.02,role?.09:-.09,-.025*sway*(role?-1:1))
-  // 1-2-3 box step: stride on beat 1, gather through beat 2, close high on beat 3.
-  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
-  tr.rotation.set(step1+knee,0,-step2);cr.rotation.x=-max(0,step1*.65)-knee*1.4;fr.rotation.x=-.09*rise
-  tl.rotation.set(-step1+knee,0,step2);cl.rotation.x=-max(0,-step1*.65)-knee*1.4;fl.rotation.x=-.09*rise
-  const at=(x,y,z)=>[x*inv,y*inv,z*inv],jy=1.38+.02*rise,D=WALTZ_SPAN
-  if(!role){
-   // Leader (role 0): left hand (armR, s=-1) joins partner's right hand; right hand (armL, s=1) on partner's left upper arm / shoulder blade.
-   put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.35,jy,-D/2),{on:null,way:[-.18,.68,-.71],palm:[.15,.35,-.92],elbow:[-.75,-.85,.15]})
-   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.21,1.28+.015*rise,-D+.16),{on:null,way:[-.35,.08,-.93],palm:[-.88,.05,-.48],elbow:[.88,-.65,.12]})
-   q?.grasp?.(-1,.52);q?.grasp?.(1,.28)
-  }else{
-   // Follower (role 1): right hand (armL, s=1) joins partner's left hand; left hand (armR, s=-1) rests on partner's right upper arm / shoulder.
-   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.35,jy,-D/2),{on:null,way:[.18,.62,-.76],palm:[-.15,-.35,-.92],elbow:[.75,-.85,.15]})
-   put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.22,1.35+.015*rise,-D+.18),{on:null,way:[.22,-.12,-.97],palm:[.2,-.88,-.42],elbow:[-.85,-.65,.15]})
-   q?.grasp?.(1,.52);q?.grasp?.(-1,.28)
-  }
- },
- witness(b,t,q,o){
-  const role=o?.role?1:0,s=sin(t*2.2)
-  if(!role){
-   b.chest.rotation.set(-.12,0,0);b.head.rotation.set(-.08+.05*s,0,0)
-   b.armR.rotation.set(.96+.06*s,.12,-.12);b.elbR.rotation.set(.48,-.22,0);b.handR.rotation.set(.14,0,0)
-   b.armL.rotation.set(.16,0,.08);b.elbL.rotation.set(.25,0,0)
-   q?.grasp?.(-1,.35);q?.grasp?.(1,.12)
-  }else{
-   b.chest.rotation.set(.02,0,0);b.head.rotation.set(.04+.04*s,.08*sin(t*1.1),0)
-   b.armR.rotation.set(1.48+.05*s,0,-.26);b.elbR.rotation.set(1.22,-.12,0);b.handR.rotation.set(-.14,0,0)
-   b.armL.rotation.set(.24,0,.18);b.elbL.rotation.set(.52,0,0)
-   q?.grasp?.(-1,.05);q?.grasp?.(1,.2)
-  }
- },
  bail(b,t,q,o){
   seat(b,o?.sits||.44)
   const bail=o?.bailing||0,stroke=sin(t*4.2)
@@ -322,100 +277,6 @@ export const poses={
    b.armR.rotation.set(.85+.38*stroke,-.12,-.38);b.elbR.rotation.set(.82-.28*stroke,0,0)
    q?.grasp?.(-1,.85);q?.grasp?.(1,.85)
   }
- },
- duet(b,t,q,o){
-  const role=o?.role?1:0,beat=sin(t*3.2+(role?PI/2:0)),tap=max(0,beat)
-  b.chest.rotation.set(-.1+.05*tap,role?-.12:.12,.04*sin(t*1.6))
-  b.head.rotation.set(-.05+.07*tap,(role?-.18:.18)+.08*sin(t*1.4),0)
-  b.armR.rotation.set(.92+.34*tap,.08,-.14);b.elbR.rotation.set(.86-.32*tap,-.1,0)
-  b.armL.rotation.set(.82+.24*max(0,-beat),-.08,.14);b.elbL.rotation.set(.8-.22*max(0,-beat),.1,0)
-  q?.grasp?.(-1,.2);q?.grasp?.(1,.2)
- },
- signal(b,t,q,o){
-  const role=o?.role?1:0,s=sin(t*2.6)
-  if(!role){
-   const pull=max(0,sin(t*2.4))
-   b.chest.rotation.set(.06-.08*pull,0,0);b.head.rotation.set(.22,.12*sin(t*1.1),0)
-   b.armR.rotation.set(1.75+.35*pull,0,-.22);b.elbR.rotation.set(1.05-.42*pull,-.1,0)
-   b.armL.rotation.set(.45,.08,.15);b.elbL.rotation.set(.75,0,0)
-   q?.grasp?.(-1,.75);q?.grasp?.(1,.25)
-  }else{
-   const ring=max(0,sin(t*1.8-1.4))
-   b.chest.rotation.set(.04-.12*ring,0,0);b.head.rotation.set(.18+.06*s,.14*sin(t*.9),0)
-   b.armL.rotation.set(1.55,.22,.28);b.elbL.rotation.set(1.55,.28,0)
-   b.armR.rotation.set(.75+1.05*ring,0,-.24);b.elbR.rotation.set(.95-.35*ring,-.1,0)
-   q?.grasp?.(-1,.65);q?.grasp?.(1,.2)
-  }
- },
- // Pumping the High Trestle handcar opposite a partner: both hands locked onto
- // the rocking wooden crossbar via IK, flexing knees and leaning into each stroke.
- handcar(b,t,q,o){
-  const role=o?.role?1:0,beam=o?.beam??0,brake=o?.brake?1:0,scale=o?.scale||q?.scale||1,inv=1/scale
-  const side=role?-1:1
-  const barY=1.12+side*.66*sin(beam)
-  const barFwd=1.02-.66*cos(beam)
-  const crouch=max(0,(1.12-barY)/.36)
-  b.hips.position.y-=.09*crouch
-  b.hips.rotation.set(.12*crouch,0,0)
-  b.chest.rotation.set(-.18-.28*crouch,0,0)
-  b.head.rotation.set(.14+.18*crouch,0,0)
-  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
-  tr.rotation.set(.28*crouch-.06,0,-.05);cr.rotation.x=-.46*crouch;fr.rotation.x=.14*crouch
-  tl.rotation.set(.28*crouch+.06,0,.05);cl.rotation.x=-.46*crouch;fl.rotation.x=.14*crouch
-  const at=(x,y,z)=>[x*inv,y*inv,z*inv]
-  const gy=barY,gz=-barFwd
-  put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.26,gy,gz),{on:null,way:[0,-.25,-.96],palm:[0,-1,0],elbow:[-.65,-.65,.38]})
-  if(brake&&!role){
-   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.42,1.02,-.32),{on:null,way:[.25,-.2,-.94],palm:[-.85,-.4,0],elbow:[.75,-.55,.35]})
-  }else{
-   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.26,gy,gz),{on:null,way:[0,-.25,-.96],palm:[0,-1,0],elbow:[.65,-.65,.38]})
-  }
-  q?.grasp?.(-1,.92);q?.grasp?.(1,.92)
- },
- // Pulling a two-handled crosscut saw across the Fallen Pine: both hands
- // locked onto the upright beechwood handle via IK, flexing smoothly as the kerf deepens.
- saw(b,t,q,o){
-  if(o.tool==='saw'||q.rounds){
-   const work=q.work??=errand(q.group)
-   work.do('saw',1,t)
-   q.grasp(-1,.08)
-   return
-  }
-  const role=o?.role?1:0,sawX=o?.sawX??0,cut=o?.cut??0,scale=o?.scale||q?.scale||1,inv=1/scale
-  const handleY=1.18-cut*.82
-  const sawyerX=(role?1.32:-1.32)+sawX*.5,handleX=(role?1.02:-1.02)+sawX
-  const reach=max(.18,min(.48,Math.abs(handleX-sawyerX)))
-  const lean=max(0,(reach-.38)*.72)+max(0,(1.05-handleY)*.55)
-  const crouch=max(0,(1.08-handleY)/.55)
-  b.hips.position.y-=.12*crouch
-  b.hips.rotation.set(.16*crouch,role?.14:-.14,0)
-  b.chest.rotation.set(-.18-.38*lean,role?-.12:.12,0)
-  b.head.rotation.set(.12+.22*lean,0,0)
-  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
-  tr.rotation.set(.34*crouch+.14,0,-.06);cr.rotation.x=-.52*crouch-.12;fr.rotation.x=.14*crouch
-  tl.rotation.set(.34*crouch-.16,0,.06);cl.rotation.x=-.44*crouch-.08;fl.rotation.x=.12*crouch
-  const at=(x,y,z)=>[x*inv,y*inv,z*inv]
-  const hy=max(.42,handleY)
-  put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.04,hy+.05,-reach),{on:null,way:[.22,0,-.96],palm:[1,0,0],elbow:[-.65,-.45,.38]})
-  put({a:b.armL,e:b.elbL,h:b.handL},1,at(.04,hy-.05,-reach),{on:null,way:[-.22,0,-.96],palm:[-1,0,0],elbow:[.65,-.45,.38]})
-  q?.grasp?.(-1,.95);q?.grasp?.(1,.95)
- },
- // Sitting on one of the facing iron tractor-saddles of the Veuve tandem pedal butter-churn:
- // legs cycling in alternating crank rhythm, torso leaning slightly forward, hands gripping the handlebars.
- churn(b,t,q,o){
-  const crank=o?.crank??0,scale=o?.scale||q?.scale||1,inv=1/scale
-  const s=sin(crank),c=cos(crank)
-  b.hips.position.y=.48+.015*Math.abs(s)
-  b.hips.rotation.set(.10,0,.04*s)
-  b.chest.rotation.set(-.22-.04*Math.abs(s),-.05*s,-.04*s)
-  b.head.rotation.set(.14,0,0)
-  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
-  tr.rotation.set(1.18+.36*s,0,-.06);cr.rotation.x=-1.35+.38*c;fr.rotation.x=.16-.14*s
-  tl.rotation.set(1.18-.36*s,0,.06);cl.rotation.x=-1.35-.38*c;fl.rotation.x=.16+.14*s
-  const at=(x,y,z)=>[x*inv,y*inv,z*inv]
-  put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.24,1.02,-.38),{on:null,way:[0,-.2,-.96],palm:[0,-1,0],elbow:[-.55,-.55,.35]})
-  put({a:b.armL,e:b.elbL,h:b.handL},1,at(.24,1.02,-.38),{on:null,way:[0,-.2,-.96],palm:[0,-1,0],elbow:[.55,-.55,.35]})
-  q?.grasp?.(-1,.92);q?.grasp?.(1,.92)
  },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},

@@ -3,10 +3,9 @@ import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
 import {moor,restFloats,tied,water,boiler,perLog,lowSteam,steamLeft} from '../shared/floatplane.js'
 import {trunkOf} from '../shared/trunks.js'
-import {advanceLesson,lessonReward} from '../shared/planeLesson.js'
 import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,driverOf,ahead,fitsOnLand} from '../shared/transport.js'
 import {restockYards,clearWalkers} from './dealers.js'
-import {give,pay} from './goods.js'
+import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
 import {rolled} from './ram.js'
 import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
@@ -22,19 +21,6 @@ function ration(world,p,v){
  return {left,dt:m?.id===v.id?Math.min(1,Math.max(0,now-m.at)):.08,spend(d){meters.set(p,{id:v.id,at:now,left:left-d,tick:world.w.time})}}
 }
 const put=(world,p,v,why)=>world.emit({type:'transport',op:'back',only:p.id,id:v.id,why,at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
-function finishLesson(world,p,{done=false,skipped=false}={}){
- const l=p.planeLesson;if(!l)return false
- delete world.w.province.vehicles?.[l.ride]
- delete p.planeLesson;meters.delete(p)
- p.travel={x:l.back.x,y:l.back.y,z:l.back.z,yaw:l.back.yaw,pitch:0,steps:0}
- p.district=townAt(world.atlas,p.travel.x,p.travel.z)?.port.id||''
- const reward=done&&!p.planeLessonDone?lessonReward:0
- if(reward){p.planeLessonDone=true;give(p,{gold:reward})}
- else if(done)p.planeLessonDone=true
- pose(world,p)
- world.emit({type:'dealer',only:p.id,at:l.at,op:'lesson-end',done,skipped,reward})
- return true
-}
 function move(world,p,v,a){
  if(![a.x,a.y,a.z,a.yaw,a.v].every(Number.isFinite))return
  const m=ration(world,p,v),d=Math.hypot(a.x-v.x,a.z-v.z),chart=world.atlas
@@ -44,7 +30,7 @@ function move(world,p,v,a){
  if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}))return put(world,p,v,'way')
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
- const was=v.air,prevYaw=v.yaw,from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
+ const was=v.air,from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
  if(v.kind==='car'){
   v.throttle=num('throttle',0,1);v.skid=num('skid',0,1);v.locked=a.locked===true
  }
@@ -54,17 +40,10 @@ function move(world,p,v,a){
   v.bank=v.roll;delete v.roll;v.vy=num('vy',-60,30);v.throttle=v.hp>0&&v.fuel>0?num('throttle',0,1):0;v.air=a.air===true&&v.y>-.2
   if(v.air&&!was)v.lastWater=water({...v,onIce:v.onIce});if(!v.air)delete v.lastWater
   const had=v.fuel;v.fuel=n2(Math.max(0,v.fuel-v.throttle*m.dt))
-  if(p.planeLesson?.ride!==v.id){
-   if(had>=lowSteam&&v.fuel<lowSteam)world.msg('Boiler low. About '+steamLeft(v)+' of steam left.','valve',p.id)
-   else if(had>0&&!v.fuel)world.msg('The boiler is empty.'+(v.air?' Gliding down.':''),'valve',p.id)
-  }
+  if(had>=lowSteam&&v.fuel<lowSteam)world.msg('Boiler low. About '+steamLeft(v)+' of steam left.','valve',p.id)
+  else if(had>0&&!v.fuel)world.msg('The boiler is empty.'+(v.air?' Gliding down.':''),'valve',p.id)
   const harm=Number.isFinite(a.harm)?Math.round(clamp(a.harm,0,85)):0
   if(harm){v.hp=Math.max(0,v.hp-harm);world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)}
-  if(p.planeLesson?.ride===v.id){
-   if(v.fuel<boiler/2)v.fuel=boiler
-   if(v.hp<30)v.hp=40
-   if(advanceLesson(p.planeLesson,v,prevYaw))world.emit({type:'dealer',only:p.id,at:p.planeLesson.at,op:'lesson',step:p.planeLesson.step})
-  }
  }
  Object.assign(p.travel,travelSeat(v));p.district=townAt(chart,v.x,v.z)?.port.id||''
  for(const rider of world.active.values()){
@@ -78,10 +57,6 @@ const alert=(world,p,text)=>world.msg(text,'',p.id)
 function leave(world,p,v){
  const q=p.travel,land=world.w.province
  if(v.kind==='plane'){
-  if(p.planeLesson?.ride===v.id){
-   if(p.planeLesson.step===3&&tied(v))p.planeLesson.step=4
-   return finishLesson(world,p,{done:p.planeLesson.step>=4,skipped:p.planeLesson.step<4})
-  }
   moor(v);restFloats(world.atlas,v)
   const town=townAt(world.atlas,v.x,v.z)
   const at={x:v.x,y:-.59,z:v.z,swim:true,steps:0,pitch:0,yaw:v.yaw}
@@ -123,7 +98,6 @@ function leave(world,p,v){
 export function transportAction(world,p,a){
  const q=p.travel,w=world.w,land=w.province
  if(!q||q.row||q.aboard||q.deck||q.rung||q.gang||p.flight||p.soar||p.down||p.hp<=0)return
- if(a.op==='lesson-skip'&&p.planeLesson)return finishLesson(world,p,{skipped:true})
  const list=land.vehicles??={}
  if(q.ride){
   const v=list[q.ride]||world.traffic?.get(q.ride)?.v
@@ -138,7 +112,6 @@ export function transportAction(world,p,a){
   // Whoever has left the clan on the way can still climb down.
   if(!v||a.op!=='stop'&&!ours(v.owner,p))return
   if(v.kind==='plane'&&a.op==='service'){
-   if(v.lesson)return alert(world,p,'Trainer boiler and floats are kept full.')
    if(v.hp<100&&tied(v)){
     if(!pay(p,{wood:2,ore:1}))return alert(world,p,'Repair needs 2 timber and 1 iron.')
     v.hp=100;return world.msg('Floatplane repaired.','hammer',p.id)
@@ -195,7 +168,6 @@ export function transportAction(world,p,a){
  p.travel=travelSeat(v);meters.delete(p);pose(world,p)
 }
 export function parkRide(world,p){
- if(p.planeLesson){finishLesson(world,p,{skipped:true});return}
  const v=world.w.province.vehicles?.[p.travel?.ride]||world.traffic?.get(p.travel?.ride)?.v
  if(v){if(!p.travel.passenger)v.v=v.turn=0;meters.delete(p);leave(world,p,v)}
 }

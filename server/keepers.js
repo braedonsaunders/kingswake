@@ -4,9 +4,7 @@ import {give as credit,pay as debit,reward as award} from './goods.js'
 import {dogs,allDogs,gifts} from '../shared/dogs.js'
 import {townAt} from '../shared/lakeside.js'
 import {keeperOf,prices,wellFed,street} from '../shared/keepers.js'
-import {sites,siteById,visited} from '../shared/sites.js'
-import {billsFor} from '../shared/wildNotices.js'
-import {wildLetterById} from '../shared/wildLetters.js'
+import {sites} from '../shared/sites.js'
 import {nextEcho} from '../shared/echoes.js'
 import {roadThreat} from '../shared/marches.js'
 import {hospitality} from '../shared/quests.js'
@@ -25,8 +23,6 @@ export function innAction(world,p,a){
  if(a.op==='tip')return tip(world,p,q)
  if(a.op==='pet')return pet(world,p,q)
  if(a.op==='bite')return bite(world,p,q,a.k)
- if(a.op==='board')return readBoard(world,p,q)
- if(a.op==='letter')return readLetter(world,p,q,a.id)
  const town=townAt(world.atlas,q.x,q.z),bar=town&&barOf(town),k=town&&keeperOf(town.port.id);if(!bar||!k)return
  if(absent(w,townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(s=>s.host))))return fail('The innkeeper is recovering. Come back tomorrow.')
  // Supper is carried to a table. Everything else is said across the counter.
@@ -70,30 +66,6 @@ export function innAction(world,p,a){
   for(const o of world.active.values())if(o.travel&&hypot(o.travel.x-bar.x,o.travel.z-bar.z)<16){o.fed=max(o.fed||0,w.time+wellFed);o.stamina=100}
   world.emit({type:'inn',op:'cheer',id:k.id,by:p.id});return say('round',{news:hear(world,p,q)})
  }
-}
-// Reading a town's notice board puts a faint pencilled note in the book, never a pin on the chart.
-function readBoard(world,p,q){
- const town=townAt(world.atlas,q.x,q.z);if(!town)return
- const heard=p.heard??=[];let added=false
- for(const b of billsFor(town.port.id)){
-  const s=siteById.get(b.id)
-  if(!s||visited(p,s)||p.oddDays?.some(([id])=>id===s.id)||heard.includes(s.id))continue
-  heard.push(s.id);added=true
- }
- if(added)tell(world,p)
- return true
-}
-// Reading a waiting letter records its per-lake consequence in province.sites.state (persisted and shared).
-function readLetter(world,p,q,id){
- const town=townAt(world.atlas,q.x,q.z),l=town&&wildLetterById.get(id)
- if(!l||!l.towns.includes(town.port.id)||!l.unlocked(p,world.w))return
- const sitesStore=world.w.province.sites??={found:{},open:{},state:{}}
- const state=sitesStore.state??={}
- state['letter.'+l.id]=true
- if(l.id==='half-bridge'){const b=state['half-bridge.planks']??={by:[]};if(!b.by.includes(p.id))b.by.push(p.id)}
- const tales=p.tales??=[],tag='letter.'+l.id
- if(!tales.includes(tag)){tales.push(tag);tell(world,p)}
- return true
 }
 // A loaf on the window sill, for whoever knocks three times. One a day in each town.
 function sill(world,p,q,a){

@@ -168,7 +168,7 @@ test('Local choices, private rewards, abandon, save and one inn stay per travell
 test('No remote choices, forged payout, input coercion, bypassing the watch, borrowing a kill or racing the stores',()=>{
  const {game,p,b,w}=fixture()
  stand(game,p,'west.market')
- for(const id of ['constructor','__proto__','toString',['bowls'],{},null,'star','hook','toll','coals'])
+ for(const id of ['constructor','__proto__','toString',['bowls'],{},null,'star','hook','toll'])
   reject(game,p,packet(p,id))
  for(const choice of [1,'0',[],null,NaN,-1,.5,Infinity])reject(game,p,packet(p,'bowls','choose',choice))
  questAction(game,{...p},packet(p,'bowls'))
@@ -218,7 +218,7 @@ test('Survival checks measure personal progress after accepting, even across a r
  a.angling.released++
  visit(restore,a,'veil')
  visit(game,b,'coals')
- stand(game,b,'site.swing1')
+ stand(game,b,'west.inn')
  reject(game,b,packet(b,'coals'))
  b.skills.logging++
  visit(game,b,'coals')

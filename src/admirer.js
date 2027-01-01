@@ -132,7 +132,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
  // What the one behind you is thinking. There is no way of not being told.
  let before={}
  function mind(e,t,at,dark){
-  const p=g.p,n=(p.sights?.length||0)+(p.odd?.length||0),now={n,cards:p.beat?.length||0,dead:p.hp<=0,swim:!!at?.swim,fight:!!(at&&roadThreat(g.w,at)),rest:!!g.odd?.seat,dark}
+  const p=g.p,n=(p.sights?.length||0),now={n,cards:p.beat?.length||0,dead:p.hp<=0,swim:!!at?.swim,fight:!!(at&&roadThreat(g.w,at)),rest:!!g.sitting?.seat,dark}
   const b=before;before=now;e.fear=now.fight
   if(b.n===undefined||e.state==='dunk')return
   const once=(k,gap=60,o)=>{if((e['at'+k]||-1e9)>t-gap)return false;
@@ -144,7 +144,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   if(now.cards>b.cards)return setTimeout(()=>once('cards',5),2600)
   if(now.n>b.n)return setTimeout(()=>g.walker&&once('found',150),5200)
   if(now.swim&&!b.swim)return once('swim',240)
-  if(now.rest&&!b.rest)return setTimeout(()=>g.odd?.seat&&once('rest',90,{rank:2}),11000)
+  if(now.rest&&!b.rest)return setTimeout(()=>g.sitting?.seat&&once('rest',90,{rank:2}),11000)
   if(now.dark&&!b.dark)return once('night',600)
   if(e.near)for(const o of all.values())if(o!==e&&o.group.visible&&hypot(o.x-e.x,o.z-e.z)<9)return once('other',900)
   if(t>e.chat&&e.near&&!now.fight&&g.mode==='play'&&!now.rest){
@@ -175,7 +175,7 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   return best
  }
  function near(){
-  const q=g.walker;if(!q||g.odd?.busy)return null
+  const q=g.walker;if(!q||g.sitting?.busy)return null
   for(const e of all.values()){
    if(!e.group.visible||e.state==='dunk'||e.fear)continue
    const d=hypot(e.x-q.x,e.z-q.z)

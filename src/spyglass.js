@@ -73,9 +73,9 @@ export function makeSpyglass(g){
   for(const p of places)add(p,p.name,kinds[p.kind],p.weight,known.includes(p.id))
   for(const p of g.ports||[])add(p,p.name,'Port',3.5,true,12)
   for(const s of sites){
-   const met=s.way?visited(g.p,s):(s.small?g.p.odd||[]:seen).includes(s.id)
-   if(s.gone||s.secret&&!met||s.small&&Math.hypot(s.x-eye.x,s.z-eye.z)>1100)continue
-   add(s,met?s.name:s.far||'Something strange',met?s.kind:'Unknown',s.small?2:5,met,s.y+(s.tall||(s.small?3:12)))
+   const met=visited(g.p,s)
+   if(s.gone||s.secret&&!met||s.way&&Math.hypot(s.x-eye.x,s.z-eye.z)>1100)continue
+   add(s,met?s.name:s.far||'Something strange',met?s.kind:'Unknown',s.way?2:5,met,s.y+(s.tall||(s.way?3:12)))
   }
   for(const p of g.players||[]){
    const s=p.id!==g.p.id&&(p.travel||p.ship?.active&&p.ship)

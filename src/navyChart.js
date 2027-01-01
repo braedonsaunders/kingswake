@@ -30,8 +30,6 @@ import {clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWin
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
-import {oddThings} from '../shared/wonders.js'
-import {found} from './wonders/book.js'
 import {sites as wonders,siteById,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
@@ -42,7 +40,7 @@ import {harbours} from '../shared/harbours.js'
 import {zoom as enlarged} from './zoom.js'
 
 // A place with a wonder of the same name standing on it is written once.
-const bare=s=>s.replace(/^The /,''),twins=new Map(places.flatMap(p=>{const s=wonders.find(s=>!s.small&&bare(s.name)===bare(p.name));return s?[[p.id,s.id]]:[]}))
+const bare=s=>s.replace(/^The /,''),twins=new Map(places.flatMap(p=>{const s=wonders.find(s=>!s.way&&bare(s.name)===bare(p.name));return s?[[p.id,s.id]]:[]}))
 export const distanceLabel=d=>d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
 export const degrees=b=>String((Math.round(b*180/pi)+720)%360).padStart(3,'0')+'°'
 const wind8=['N','NE','E','SE','S','SW','W','NW']
@@ -347,10 +345,10 @@ export function mapTools(chart){
   let count=0
   for(const s of wonders){
    if(!(++count%48))yield
-   if(s.uncharted||s.drift||!all&&oddThings.has(s.id)&&!found(p,s))continue
+   if(s.uncharted)continue
    const active=story.has('site.'+s.id)
    if(!detail&&!active&&!s.big)continue
-   if(s.small){
+   if(s.way){
     if(s.gone||s.trade||bySettlement.get('s.'+s.id)?.rank>1)continue
     const x=sx(s.x),y=sz(s.z);if(x<10||x>width-10||y<24||y>height-10)continue
     const kind=iconOf(s),been=!!all||visited(p,s)
@@ -365,8 +363,7 @@ export function mapTools(chart){
     yield
     const r=badge(c,kind,x,y,been,Math.round((view.zoom<4?.9:view.zoom<7?1.1:1.3)*grow*20)/20)
     rects.push({x,y:y+5,w:r,h:r-9,wonder:s})
-    const nearHold=s.land?.big&&(game.w.province?.holds||[]).some(h=>(h.x-s.x)**2+(h.z-s.z)**2<400**2)
-    if(nearHold?view.zoom>2.5:view.zoom>6&&(been||p?.heard?.includes(s.id))){
+    if(view.zoom>6&&(been||p?.heard?.includes(s.id))){
      const font='500 17px "Barlow Condensed"';c.font=font;const w=c.measureText(s.name).width/2
      const dy=[r+17,-r-8,r+38].find(d=>room(x,y+d,w))
      if(dy!=null){text(s.name,x,y+dy,'#f0d9b0',font);rects.push({x,y:y+dy,w,wonder:s})}
@@ -769,17 +766,16 @@ export function mapTools(chart){
   if(!mini)for(const post of seaPosts)rects.push({x:sx(post.x),y:sz(post.z)+5,w:view.zoom>2?14:11,post})
   const camps=!mini&&campPins(game,view,width,height,sx,sz,rects)
   // A tankard over the inn of whichever town one is in, a horseshoe at each
-  // livery, a wheel at each motor works and the player's own parked vehicles.
+  // livery and the player's own parked vehicles.
   const active=dealers.filter(d=>!siteById.get(d.id).gone)
-  const bases=active.filter(d=>d.kind==='hangar').map(d=>({x:d.x,z:d.z,name:d.name,kind:'plane',base:true}))
-  const stables=active.filter(d=>d.kind!=='hangar').map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car'}[d.kind]}))
+  const stables=active.map(d=>({x:d.x,z:d.z,name:d.name,kind:'horse'}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   const nudges=[[0,0],[24,-15],[-24,-15],[24,17],[-24,17],[0,-26],[0,26],[32,0],[-32,0]]
-  for(const v of [...parked,...(mini||view.zoom>1.65?bases:[]),...(scale>.22?stables:[])]){
-   const x0=sx(v.x),y0=sz(v.z),r=mini?4:(v.base?Math.max(9.5,11*grow):11*grow),col=v.owner?teal:gold
+  for(const v of [...parked,...(scale>.22?stables:[])]){
+   const x0=sx(v.x),y0=sz(v.z),r=mini?4:11*grow,col=v.owner?teal:gold
    if(x0<edge+r||y0<brow+r||x0>width-r||y0>height-r)continue
    let x=x0,y=y0
    if(!mini){

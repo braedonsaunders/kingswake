@@ -41,7 +41,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
  function sat(s){
   const b=s.kind==='his'&&bar();if(!b)return
   setTimeout(()=>g.places.say('His','Paid until spring.',{kind:'On the card',time:4.5}),500)
-  setTimeout(async()=>{if(!g.odd.seat)return;const text=hisChair[min(warned++,2)],by=keeperOf('west').name;if(!await g.sound?.say(text,{voice:'inn-west',at:{x:b.x,y:b.y+1.5,z:b.z},rank:3,wait:2,by}))g.sound?.words?.(text,{by,secs:3})},2600)
+  setTimeout(async()=>{if(!g.sitting.seat)return;const text=hisChair[min(warned++,2)],by=keeperOf('west').name;if(!await g.sound?.say(text,{voice:'inn-west',at:{x:b.x,y:b.y+1.5,z:b.z},rank:3,wait:2,by}))g.sound?.words?.(text,{by,secs:3})},2600)
  }
  const show=node=>{const k=on;if(k)converse(site(k.id),mark(k),node)}
  function pick(c){

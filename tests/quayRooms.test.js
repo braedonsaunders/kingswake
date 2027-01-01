@@ -1,11 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
 import {World} from '../server/world.js'
 import {district} from '../shared/streets.js'
 import {realmLand,stride} from '../shared/lakeside.js'
 import {halls,loads,tilt,weights,shop,weighing,blowing,blown,riddles,onTable,offTable,surveyor,flagged,DAY} from '../shared/quayRooms.js'
-import {gazette,papers} from '../shared/gazette.js'
 
 const make=(id='west')=>{
  const world=new World(),p=world.add('a'.repeat(64),'Rowan'),events=[];world.emit=e=>events.push(e)
@@ -66,13 +64,4 @@ test('two lies and a truth, ten times',()=>{
 })
 test('nothing happens to somebody who is not there',()=>{
  const {p,w,act}=make('oak');p.travel.x+=300;for(const op of ['hello','plank','weigh','float','riddle','report','print'])assert.equal(act({op}),undefined);assert.equal(p.halls,undefined);assert.equal(w.province.halls,undefined)
-})
-test('there is always something in the paper',()=>{
- const {p,w}=make('cairn'),busy={...p,gold:900,justice:{level:2,fine:12},places:['a'],hauled:['a','b'],returned:['x'],echoes:Array(20).fill('e'),beat:['a','b'],odd:['a','b','c'],marbles:['m'],quests:{done:{beacon:1,larch:1}},halls:{cairn:{n:3},floats:[1,2,3]}}
- const rich={...w,province:{...w.province,holds:[{name:'<b>Fort</b>'}],halls:{oak:{n:2,boats:2,last:'Tuesday'}}}}
- for(const id of Object.keys(papers))for(const [who,world] of [[p,w],[busy,rich],[{name:'x'},{time:0}]])for(let day=0;day<12;day++){
-  const g=gazette(id,who,{...world,time:day*DAY},{friend:day%2?'Ann & Co':'',tales:{larch:'The Doctor'}}),all=JSON.stringify(g)
-  assert.doesNotMatch(all,/undefined|NaN|\[object|null/,id+day);assert.notEqual(g.first.key,g.second.key);assert.doesNotMatch(all,/<b><b>/)
-  for(const s of [g.first,g.second]){assert.ok(s.head&&s.sub&&s.body);assert.ok(existsSync('public/art/cards/'+s.pic+'.webp'),s.pic)}
- }
 })

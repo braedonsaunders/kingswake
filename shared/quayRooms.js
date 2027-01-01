@@ -9,7 +9,6 @@ export const howTo={
  lake:'“Look at it. That is all. Whatever you look at, it will tell you what it is. If you want to go there, put a pin in your chart. The brass pins, you have found. The <i>bone</i> ones, you have not. And if you have been somewhere since I saw you last, there is a crown in it for each. Somebody has to do the walking.”',
  boats:'“You push the plane. You stop at the chalk line. Not before the chalk line. Not after the chalk line. Three good ones make a plank, and twelve planks make a boat. There are two crowns in every plank, and a drink in the last one.”',
  scales:'“That goes on the left. These go on the right, until it hangs level. One, three, nine and twenty-seven. If you have put on too much, you can put one in on the <i>other</i> side, with the thing itself. People never think of that. They go home.”',
- press:'“Whatever happened. You ink it, you run it in, you pull the bar. Then there it is in black and white, and it <i>has</i> happened. That is all history is. It’s a very heavy bar.”',
  glass:'“You gather some on the pipe. You blow. You fill that ring, and then you <i>stop.</i> That is the difficult part. Everybody can blow. What we are short of, on this lake, is people who can stop.”',
  finds:'“Things. In a row. Pick one up. I’ll tell you what the three people told me, and you tell me who was lying. There are ten.”'
 }
@@ -50,18 +49,18 @@ const list=[
   hello:'“Four weights, and I can tell you anything up to forty pounds,” says Quincy Ashpole. He waits. “People are usually more pleased than that.”',
   again:'“Oh, good, somebody who <i>understands,”</i> says Quincy Ashpole, and polishes the nine for you.',
   house:'“After the fire there was nothing left in the street but this beam. It was still level,” says Quincy Ashpole. “I’d like that on my own sign, one day. ‘Still level.’”'},
- {id:'cairn',kind:'press',name:'The Morning Chronicle',keeper:'Percival Inkpen',title:'Editor, and everything else',as:'merchant',dye:0x3a3f55,
-  hello:'“Are you news?” says Percival Inkpen. He walks around you, looking for a headline. “You are <i>nearly</i> news. Pull that bar and we shall see.”',
-  again:'“You sold eleven copies!” says Percival Inkpen. “Nine of them to the same goat. But eleven!”',
-  house:'“It comes out every morning,” says Percival Inkpen. “It does not always say <i>which</i> morning.”'},
- {id:'saint',kind:'press',name:'The Abbey Press',keeper:'Sister Colombe',title:'Printer',as:'abbess',dye:0x3d4a63,
-  hello:'“We print hymns on this side,” says Sister Colombe, “and the truth on that side. The truth sells better. It is a great worry to the abbess.”',
-  again:'“I have been setting your name in type,” says Sister Colombe. “I had to borrow a letter.”',
-  house:'“There is one mistake in every page,” says Sister Colombe. “We leave it in, for humility.” She thinks. “We did not leave in the first four hundred on purpose.”'},
- {id:'rook',kind:'press',name:'The King’s Printer',keeper:'Emil Serif',title:'Printer to nobody, at present',as:'lord',dye:0x5b2a2e,
-  hello:'“There is no king,” says Emil Serif, “so for the time being I print what I like. It is <i>marvellous.</i> Please don’t hurry.”',
-  again:'“They want me to print less about you,” says Emil Serif. “I said I would look into it. Pull the bar.”',
-  house:'“The last king’s last proclamation is still in the press,” says Emil Serif. “It says, ‘Nobody panic.’ We thought it best not to run it.”'},
+ {id:'cairn',kind:'scales',name:'The Ore Scales',keeper:'Brunna Halfstone',title:'Weigher',as:'merchant',dye:0x3a3f55,
+  hello:'“A stone tells you what it is when you lift it,” says Brunna Halfstone. “A seller tells you something else. That is what the beam is for.”',
+  again:'“You put the nine on first,” says Brunna Halfstone. “I like a person who starts with the nine.”',
+  house:'“My grandmother hung this beam,” says Brunna Halfstone. “It has never been wrong. It has been <i>unpopular.”</i>'},
+ {id:'saint',kind:'glass',name:'The Window Loft',keeper:'Sister Colombe',title:'Glassblower',as:'abbess',dye:0x3d4a63,
+  hello:'“Every pane up there was a breath before it was a saint,” says Sister Colombe. “Breathe out slowly. We are short of saints.”',
+  again:'“I have kept the piece you made,” says Sister Colombe. “It is in a window. I won’t say which. It is the crooked one.”',
+  house:'“There is one bubble in every pane,” says Sister Colombe. “We leave it in, for humility.” She thinks. “We did not leave in the first four hundred on purpose.”'},
+ {id:'rook',kind:'boats',name:'The Old King’s Slip',keeper:'Emil Ternsey',title:'Boatbuilder',as:'lord',dye:0x5b2a2e,
+  hello:'“There is no king,” says Emil Ternsey, “so for the time being I build what floats. It has been a great relief to everybody.”',
+  again:'“She asked after you,” says Emil Ternsey, and pats the hull. “In her own way. She creaked.”',
+  house:'“The last king ordered a ship with a throne in it,” says Emil Ternsey. “We told him about the weight. He told us about his grandfather. She is out there still, straight down.”'},
  {id:'lamp',kind:'glass',name:'The Lamp Works',keeper:'Solveig',title:'Glassblower',as:'maid',dye:0x2f6b6a,
   hello:'“You breathe out,” says Solveig. “That is the whole trade. The rest is not breathing <i>in.</i>”',
   again:'“Still have your eyebrows,” says Solveig. “Good. We go again.”',
@@ -104,9 +103,6 @@ export function plan(id,w,d){
  }else if(h.kind==='scales'){
   o.beam=add(0,-1.05,2.95,.62);o.bench=add(0,.2,1.9,.44);o.counter=add(f*(X-1.3),-Z+.34,2.4,.62);o.keeper={x:f*1.95,z:-.2,a:-f*.5}
   o.heap=add(-f*(X-.8),-Z+.75,1.5,1.4);if(wide)o.heap2=add(-f*(X-.62),1.35,1.1,1.3)
- }else if(h.kind==='press'){
-  o.press=add(-f*.35,-.95,1.2,2.25);o.frame=add(f*(X-.5),-.7,.86,2.7);o.stone=add(-f*(X-.72),-Z+.5,1.36,.86);o.keeper={x:f*(X-1.35),z:-.9,a:f*PI/2}
-  if(wide)o.stone2=add(-f*(X-.62),1.2,1.1,1.2)
  }else if(h.kind==='glass'){
   o.furnace=add(0,-Z+.66,2.5,1.32);o.rest=add(0,-.62,.5,.2);o.marver=add(f*2.05,-.9,.95,.62);o.rack=add(-f*(X-.23),-.4,.46,2.6);o.keeper={x:-f*1.45,z:-1.1,a:-f*.5}
   if(wide)o.bins=add(f*(X-.6),-Z+.62,1.2,1.1)

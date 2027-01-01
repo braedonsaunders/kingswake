@@ -57,7 +57,7 @@ test('all road parties and their companions have one seat apiece, children can o
  }
  game.traffic.clear()
 })
-test('farm, pen, hold, child, volunteer and landmark contacts follow their shifts',()=>{
+test('farm, pen, hold, child, volunteer and range contacts follow their shifts',()=>{
  const h=homeAt(atlas.source,-271,-55),f=family(h),seen=new Set()
  const x=-18350,z=2231,v=w.province,hold={id:987,x,z}
  v.holds=[hold];v.hearths={}
@@ -77,12 +77,12 @@ test('farm, pen, hold, child, volunteer and landmark contacts follow their shift
   const folk=peopleNear(game,hold,20).filter(t=>t.hold===hold)
   assert.equal(folk.length,3)
   for(const t of folk)check(t)
-  for(const s of sites)if(!s.settle&&!s.echo){
+  for(const s of sites)if(!s.settle){
    const group=castPeople(game,s,155)
    for(const t of group){check(t);seen.add(t.key)}
   }
  }
- for(const key of ['camp.host','music.leader','fleche.dibble','westair.pilot',h.id+'.sheepfold.keeper',h.id+'.kid'])assert.ok(seen.has(key),key)
+ for(const key of ['fleche.dibble','westair.pilot',h.id+'.sheepfold.keeper',h.id+'.kid'])assert.ok(seen.has(key),key)
 })
 test('hulls, active steamer watches and town residents can all react',()=>{
  for(const time of times){

@@ -6,13 +6,10 @@ import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
 import {glazing} from './glazing.js'
 import {atmosphere} from './portsAir.js'
-import {distant} from './land.js'
-import {buildersFor} from './wonders.js'
+import {buildersFor} from './siteBuilders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,floatPose} from '../shared/sites.js'
 import {markReach} from '../shared/stopReach.js'
-import {movingToLocal,movingToWorld} from '../shared/movingSites.js'
-import {mistHookCycle} from '../shared/mistHook.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
@@ -69,7 +66,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   if(nearby&&Math.max(Math.abs(x-nearX),Math.abs(z-nearZ),Math.abs(tx-landX),Math.abs(tz-landZ))<=128)return nearby
   nearX=x;nearZ=z;landX=tx;landZ=tz
   nearby=sites.filter(s=>{
-   if(s.drift||s.crawler||live.has(s))return true
+   if(live.has(s))return true
    const reach=Math.max(420,range(s)+200)+128
    return Math.abs(s.x-x)<=reach&&Math.abs(s.z-z)<=reach||
     Math.abs(s.x-tx)<=reach&&Math.abs(s.z-tz)<=reach
@@ -80,7 +77,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=s.settle?.floating?()=>0:(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
-  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>s.crawler?movingToWorld(x,z,s.crawler(g.w?.time??0,g.w)):toWorld(s,x,z),
+  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   const hinges=[]
@@ -89,7 +86,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   yield
   const walls=b.finish(palette)
   root.add(walls)
-  const mobile=!!(s.drift||s.crawler||s.settle?.floating)
+  const mobile=!!s.settle?.floating
   const pavers=[]
   if(!mobile){
    freeze(walls)
@@ -110,7 +107,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
  function drop(s,entry){
-  if(s.crawler||s.drift||s.settle?.floating)unregisterDeckHull(g,'site:'+s.id)
+  if(s.settle?.floating)unregisterDeckHull(g,'site:'+s.id)
   entry.parts?.remove();entry.inside?.remove();entry.outside?.remove()
   entry.moves?.dispose?.()
   entry.root.traverse(m=>{
@@ -133,14 +130,14 @@ export function makeSites(scene,chart,g,quality,renderer){
   for(const s of candidates(x,z,approach)){
    if(s.gone)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
-   if(!s.drift&&!s.crawler&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?Math.max(800,s.view||800):600)&&!live.has(s))continue
-   const here=s.drift?.(g.w?.time??0,g.w)||s.crawler?.(g.w?.time??0,g.w)||s,far=range(s)
+   if(s.settle&&Math.min(Math.abs(s.x-x),dx)>Math.max(800,s.view||800)&&!live.has(s))continue
+   const far=range(s)
    // Flying over a roof must not request the voices in its rooms.
-   const d=Math.hypot(here.x-x,here.z-z,flying?y-s.y:0)
-   const target=dx<far+200&&!s.drift&&!s.crawler?Math.hypot(dx,s.z-approach.z):Infinity
+   const d=Math.hypot(s.x-x,s.z-z,flying?y-s.y:0)
+   const target=dx<far+200?Math.hypot(dx,s.z-approach.z):Infinity
    const rangeHere=Math.min(d,target)
-   if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
-   if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)&&!(s.land?._h&&!s.land._loaded)){
+   if(d<420&&s.settle?._h&&!s.settle._loaded)prefetchSiteText(s)
+   if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)){
     voicePrefetched.add(s.id)
     const lines=[]
     for(const m of s.marks||[]){
@@ -169,33 +166,20 @@ export function makeSites(scene,chart,g,quality,renderer){
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root);root.updateMatrixWorld(true)
     entry={root,lights:[]};live.set(s,entry)
-    if(s.land?.big||s.settle||!s.small&&!s.land&&!s.drift){
+    if(!s.trade){
      const m=new Mason()
      if(s.settle)builders.distantSettle(m,s)
-     else if(s.land)distant(m,s)
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
-     const mobile=!!(s.drift||s.crawler||s.settle?.floating)
+     const mobile=!!s.settle?.floating
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!mobile)freeze(entry.far)
      if(stage)entry.outside=mobile?movingParts(stage,[entry.far]):batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
     if(slice)yield
    }
-   if(s.crawler){
-    entry.root.position.set(here.x,s.y+(here.y||0),here.z)
-    entry.root.rotation.set(here.pitch||0,-(here.yaw||0),here.roll||0,'YXZ')
-    entry.root.updateMatrix()
-    entry.root.updateMatrixWorld(true)
-    registerDeckHull(g,'site:'+s.id,{root:entry.root,site:s})
-   }else if(s.drift){
-    entry.root.position.set(here.x,s.y,here.z)
-    entry.root.rotation.y=here.yaw
-    entry.root.updateMatrix()
-    entry.root.updateMatrixWorld(true)
-    registerDeckHull(g,'site:'+s.id,{root:entry.root,site:s})
-   }else if(s.settle?.floating){
+   if(s.settle?.floating){
     const fp=floatPose(s,g.w?.time??g.clock)
     entry.root.position.set(fp.x,s.y+fp.y,fp.z)
     entry.root.rotation.set(fp.pitch,-fp.yaw,fp.roll,'YXZ')
@@ -205,9 +189,8 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.crawler?340:s.settle?.fogOnly?640:s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:s.land?72:far
-   const fogGone=!!s.settle?.fogOnly&&!mistHookCycle(g.w?.time??0,state().state).active
-   if(entry.job)entry.outside?.show(!fogGone)
+   const nearR=s.settle?.floating?Math.max(s.r+170,220):s.settle?s.r+75:far
+   if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&rangeHere>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
     if(entry.job.next().done)entry.job=null
@@ -216,11 +199,11 @@ export function makeSites(scene,chart,g,quality,renderer){
    if(entry.job)continue
    if(entry.far){
     entry.near.visible=d<=nearR&&entry.inside?.ready!==false
-    entry.far.visible=!entry.near.visible&&!fogGone
+    entry.far.visible=!entry.near.visible
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(!entry.near.visible){entry.parts?.show(false);continue}
    }
-   const eye=s.crawler?(()=>{const loc=movingToLocal(x,z,here);return {x:loc.lx,z:loc.lz}})():toLocal(s,x,z)
+   const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    entry.parts?.show(true)
    for(const l of entry.lights){
@@ -257,7 +240,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time),st=state()
   const yaw=q.ride?(g.transport?.aim?.()??q.yaw):q.yaw,list=[]
   for(const s of sites){
-   if(s.gone||!s.drift&&!s.crawler&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
+   if(s.gone||Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14)continue
    for(const m of s.marks){
     const key=s.id+'.'+m.id
     if(absent(g.w,key)||!canOfferInMode(q,m))continue
@@ -268,7 +251,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(m.once&&!m.empty&&found)continue
     if(m.when&&!m.when(st,night,g.w)||s.build==='balloon'&&g.balloons.away(s.id))continue
     const p=spot,d=Math.hypot(p.x-q.x,p.z-q.z),turn=lookTurn(q,p,yaw)
-    const done=doneMarks.has(key)||!!(m.doing?.flag&&g.p?.tales?.includes(m.doing.flag))||(g.p?.wonders?.[key]>0)
+    const done=doneMarks.has(key)
     list.push({site:s,mark:m,at:p,d,turn,done,found})
    }
   }

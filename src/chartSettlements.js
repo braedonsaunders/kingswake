@@ -27,9 +27,9 @@ function add(q,port,people,buildings,tall=0){
 }
 for(const p of ports)add(p,true,...harbourRoll[p.id])
 for(const q of sites){
- if(q.uncharted||q.gone||q.drift)continue
+ if(q.uncharted||q.gone)continue
  if(q.settle)add(q,false,q.settle.people?.length||0,q.settle.buildings?.length||0)
- else if(q.land||q.way)add(q,false,q.land?.people?.length||0,q.shape.length?1:0)
+ else if(q.way)add(q,false,0,q.shape.length?1:0)
 }
 export const settlements=entries.sort((a,b)=>b.rank-a.rank||b.buildings-a.buildings||b.people-a.people)
 export const bySettlement=new Map(settlements.map(o=>[o.key,o]))

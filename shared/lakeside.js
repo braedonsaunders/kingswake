@@ -477,7 +477,7 @@ export const soaked=q=>!!q&&(q.swim||(q.wade||0)>.45)
 // Whoever walks along the edge of a quay is kept on it. Whoever walks at the
 // edge goes over it, into the water or down the bank: it is their walk.
 // strict: stepping round a post, which is no reason to be put in the lake.
-export function dryshod(chart,q,dx,dz,dt,w,strict){
+function dryshod(chart,q,dx,dz,dt,w,strict){
  const speed=Math.hypot(dx,dz);if(speed<1e-6)return [0,0]
  // Whoever is wading has wet feet as it is.
  if(q.wade>.2)return [dx,dz]

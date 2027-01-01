@@ -4,19 +4,16 @@ import {makeFolk} from './folk.js'
 import {district} from '../shared/streets.js'
 import {hallOf,shop,words,howTo} from '../shared/quayRooms.js'
 import {makeLake} from './quayLake.js'
-import {makeShop,makeScales,makePress,makeGlass,makeFinds} from './quayTrades.js'
-import {gazette} from '../shared/gazette.js'
-import {quests} from '../shared/questsStories.js'
+import {makeShop,makeScales,makeGlass,makeFinds} from './quayTrades.js'
 // The open room across from the inn, once somebody is near enough to look in:
 // who keeps it, and the one thing in it that is there to be touched.
 const {hypot,sin,cos,abs,atan2,PI}=Math
-const makers={lake:makeLake,boats:makeShop,scales:makeScales,press:makePress,glass:makeGlass,finds:makeFinds}
+const makers={lake:makeLake,boats:makeShop,scales:makeScales,glass:makeGlass,finds:makeFinds}
 // Somebody else is always in there as well.
 const guests={
  lake:q=>[{id:'old',name:'An old pilot',as:'sailor',dye:0x4a5a50,x:q.f*1.35,z:-1.98,a:0,pose:'lean'}],
  boats:q=>[{id:'boy',name:'The apprentice',as:'lass',size:.8,dye:0x8a5a3a,x:q.boat.x+q.f*1.9,z:-2.05,a:0,pose:'tend'}],
  scales:q=>[{id:'hand',name:'A docker',as:'docker',dye:0x6a4a3a,x:q.heap.x+q.f*1.15,z:q.heap.z+.95,a:-q.f*1.1,turns:true}],
- press:q=>[{id:'devil',name:'The printer’s devil',as:'lad',size:.8,dye:0x4b4b52,x:q.stone.x,z:q.stone.z+.85,a:PI,pose:'tend'}],
  glass:q=>[],
  finds:q=>[{id:'guest',name:'A visitor',as:'merchant',dye:0x6b5a3a,x:q.f*1.2,z:1.05,a:PI,turns:true}]
 }
@@ -33,7 +30,7 @@ export function makeQuayRooms(scene,chart,g){
   const room={id:port.id,port,h,town,lot,root,plan:lot.hall,w:lot.w,d:lot.d,o,at:(x,y,z)=>({...town.world(lot.x+x,lot.z+z),y:lot.y+y}),local:q=>{const p=town.local(q.x,q.z);return {x:p.x-lot.x,z:p.z-lot.z}}},q=room.plan
   room.folk=makeFolk({root,site:{id:'hall-'+h.id,yaw:turn},toWorld:(x,z)=>town.world(lot.x+x,lot.z+z)},[{id:'keeper',name:h.keeper,as:h.as,dye:h.dye,x:q.keeper.x,z:q.keeper.z,a:q.keeper.a+PI,turns:true,far:34},...guests[h.kind](q).map(o=>({...o,a:o.a+PI,far:30}))])
   room.keeper=room.folk.all[0]
-  room.act=makers[h.kind](room,g,{say,send,note,card:show,converse:(node,nodes,pick)=>{talking=room;g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:room.keeper,pick,talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,nodes:{first:nodes[node],...nodes}}},node)},paper:()=>paper(room)})
+  room.act=makers[h.kind](room,g,{say,send,note,card:show,converse:(node,nodes,pick)=>{talking=room;g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:room.keeper,pick,talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,nodes:{first:nodes[node],...nodes}}},node)}})
   return room
  }
  function close(){if(!on)return;on.act.dispose();on.folk.dispose();on.root.removeFromParent();on=null;show(null)}
@@ -77,7 +74,7 @@ export function makeQuayRooms(scene,chart,g){
  // --- a word with whoever keeps it ------------------------------------------------------
  const mine=id=>g.p.halls?.[id],book=()=>g.p.halls||{}
  function menu(r){
-  const {h}=r,kind=h.kind,n=(g.p.places?.length||0)+(g.p.sights?.length||0)+(g.p.odd?.length||0)+(g.p.echoes?.length||0)-(book().told||0)
+  const {h}=r,kind=h.kind,n=(g.p.places?.length||0)+(g.p.sights?.length||0)+(g.p.echoes?.length||0)-(book().told||0)
   return [kind==='lake'&&{say:n>0?`I have been to some places <span class="lr-note">${n} new since you last said</span>`:'I have been to some places',op:'report'},{say:{lake:'How does it work?',boats:'What do I do?',scales:'How does one weigh a thing?',press:'What goes in it?',glass:'How is it done?',finds:'What am I looking at?'}[kind],to:'how'},{say:{lake:'Who made it?',press:'Is any of it true?'}[kind]||'Tell me about this place',to:'house'}].filter(Boolean)
  }
  function pages(r){
@@ -91,14 +88,6 @@ export function makeQuayRooms(scene,chart,g){
   g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:r.keeper,pick:c=>{if(c.op!=='report')return false;send('hall',{op:'report'});return true},talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,voice:'room-'+h.id,nodes:pages(r)}},node)
  }
  function talk(){talking=on;const been=mine(on.h.id)?.n;send('hall',{op:'hello'});chat(been?'again':'first')}
- // --- tomorrow’s paper ---------------------------------------------------------------------
- function paper(r){
-  const friend=(g.players||[]).find(p=>p.id!==g.p.id)?.name,tales=Object.fromEntries(Object.entries(quests).map(([k,s])=>[k,s.title])),p=gazette(r.id,g.p,g.w,{friend,tales}),col=(s,n)=>`<h${n}>${s.head}</h${n}><h5>${s.sub}</h5>`
-  g.print(`<article class="gz"><header><span>Day ${p.day}</span><h1>${p.title}</h1><span>${p.price}</span><em>“${p.motto}”</em></header>
-   <section class="gz-lead">${col(p.first,2)}<div><figure><img src="/art/cards/${p.first.pic}.webp" alt=""></figure><p>${p.first.body}</p></div></section>
-   <aside><section>${col(p.second,3)}<p>${p.second.body}</p></section><section><h4>Weather</h4><p>${p.weather}</p></section></aside>
-   <footer><section><h4>Letters</h4><p>${p.letter}</p></section><section><h4>Notices</h4><p>${p.adverts.join('<br>')}</p></section><section><h4>Correction</h4><p>${p.wrong}</p></section></footer></article>`)
- }
  function event(m){
   if(!on||m.id!==on.id)return
   if(m.op==='report'){

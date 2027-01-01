@@ -300,51 +300,6 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
  }
- // The post stays at the apiary even when home is out of sight.
- let packet
- function post(holds,eye){
-  let p
-  for(const h of holds){
-   const r=g.hearths[h.id]?.reeds
-   if(r?.step===3&&distance(r.hives,eye)<55){p=r.hives;break}
-  }
-  if(!p){clear(packet);packet=null;return}
-  if(packet)return
-  const m=new Mason(),tie=0x962419
-  for(let i=0;i<4;i++)m.at(0,.022+i*.039,0,i%2?.035:-.04).box('plain',i%2?0xe5c991:0xffefce,0,0,0,.46,.038,.3)
-  m.box('plain',tie,0,.082,0,.035,.165,.31)
-  m.box('plain',tie,0,.082,0,.47,.166,.021)
-  const tag=m.at(-.1,.17,.091,.23)
-  tag.box('plain',0xfff2d4,0,0,0,.15,.007,.094)
-  for(let i=0;i<3;i++)tag.box('plain',0x553221,0,.004,i*.016-.016,.088-i*.013,.002,.005)
-  packet=m.finish(holdPalette());packet.traverse(o=>{if(o.isMesh)o.userData.own=true})
-  packet.rotation.y=-.55
-  packet.position.set(p.x,chart.height(p.x,p.z),p.z);packet.translateZ(.32).translateX(-.22)
-  scene.add(packet)
- }
- function schoolBoat(l,d,time,eye){
-  const r=d.reeds,p=r?.boat
-  if(!p||distance(p,eye)>140){
-   if(l.schoolBoat){clear(l.schoolBoat);l.schoolBoat=null}
-   return
-  }
-  if(!l.schoolBoat){l.schoolBoat=makeSkiff();scene.add(l.schoolBoat)}
-  const b=l.schoolBoat,up=r.choice===0?1:min(1,max(0,(time-(r.raised??time))*.5))
-  // The check under the stern seat becomes the nameboard on her return.
-  const label=r.end==null?r.step<5?'No. 7':'Proprietor':r.end?'Free passage':'Evening school'
-  if(b.userData.label!==label){
-   clear(b.userData.plate)
-   const map=board(label,r.step<5?r.quay.name:'Claire Roy',r.step<5?0x9b672b:0x195451)
-   const mat=new T.MeshStandardMaterial({map,roughness:.72}),plate=new T.Mesh(new T.BoxGeometry(1,.29,.025),mat)
-   plate.position.set(0,r.step<5?.30:.555,1.48)
-   plate.scale.setScalar(r.step<5?.56:1)
-   plate.userData={own:true,mat:{dispose(){map.dispose();mat.dispose()}}}
-   b.userData.label=label;b.userData.plate=plate;b.add(plate)
-  }
-  b.oars(0,0,0,0,.016,r.end==null?0:1-g.day)
-  b.position.set(p.x,(g.seaWave?.(p.x,p.z,g.clock)||0)-.37*(1-up),p.z)
-  b.rotation.set(.02*sin(time*2),-p.yaw,.24*(1-up)+.025*sin(time*1.63),'YXZ')
- }
  // The boat: a yawl under her own sail, with whoever is in her.
  function boats(l,h,d,time,t,dt){
   const b=d.boat
@@ -393,7 +348,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
-  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due){slow=.4;post(holds,eye)}
+  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due){slow=.4}
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){
    const d=g.hearths[h.id],dist=hypot(h.x-eye.x,h.z-eye.z);let l=live.get(h.id)
@@ -423,7 +378,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
     l.fresh=false
    }
    if(dist<nigh){nigh=dist;home=l;l.h=h;l.d=d}
-   schoolBoat(l,d,time,eye);walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
+   walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
    for(const p of l.lamps){const r=hypot(p[0]-eye.x,p[1]-eye.z);if(r<best){best=r;light=p}}
   }
   notice=home?.h.warning&&home.board
@@ -436,7 +391,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);archer(l,null);clear(l.smoulder);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){unregisterDeckHull(g,'holdboat:'+id);l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);archer(l,null);clear(l.smoulder);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){unregisterDeckHull(g,'holdboat:'+id);l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]

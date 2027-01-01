@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {followRide} from '../src/rideMotion.js'
 import {followHull} from '../src/followHull.js'
 import {Group,Vector3} from 'three'
-import {posture} from '../src/posture.js'
 import {makePerson} from '../src/people.js'
 import {pivot,approachFriend} from '../src/peerPose.js'
 import {angleRod,onRod} from '../src/rodGrip.js'
@@ -138,15 +137,4 @@ test('a late half turn moves the feet without snapping the body about',()=>{
  }
  assert.ok(raised)
  assert.ok(Math.abs(last+Math.PI)<.001)
-})
-
-test('a solo dancer transfers weight without skating on the planted foot',()=>{
- const o=makePerson('player'),p={tool:'hands',doing:{k:'dance'}}
- for(let i=0;i<120;i++){
-  const t=i*4.654/120
-  o.update(t,0,0,false,p);posture(o,p,t,{})
-  const side=Math.sin(i*Math.PI/20)>0?1:-1
-  const at=o.bones['foot'+side].getWorldPosition(new Vector3())
-  assert.ok(at.distanceTo(new Vector3(side*.096,.08,0))<.006,at.toArray().join(','))
- }
 })

@@ -6,7 +6,7 @@ import {isFemale} from './voiceBase.js'
 const {floor}=Math
 // Eight yearly happenings around the lake: spoken only from three days before
 // each event until it ends, and only by townspeople in the two nearest towns.
-export const yearTalk=[
+const yearTalk=[
  {id:'ice',days:[10,19],towns:['crown','bell'],text:'They are hauling the first ice-train off Portage Landing next week; bring dry mittens if you mean to pull a saw.'},
  {id:'boil',days:[26,33],towns:['lamp','cairn'],text:'The Charrons are firing the maple pan north of Lavigne, and every man in the bush has already doubled his gallon count.'},
  {id:'smelt',days:[46,53],towns:['salt','saint'],text:'The smelt are running thick under the lanterns at Pike Rapids; two minutes with a dip-net fills a frypan.'},
@@ -17,7 +17,7 @@ export const yearTalk=[
  {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'Harrow Cove sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
 ]
 // Nobody talks of a happening that is not on the lake yet. Add its id here with the place itself.
-export const yearBuilt=new Set(['boil','goose','smelt','cider','ice','berry','social','lantern'])
+const yearBuilt=new Set(['boil','goose','smelt','cider','ice','berry','social','lantern'])
 export function yearLine(town,w){
  if(!town||!w)return -1
  const d=dayOfYear(w)
@@ -27,7 +27,7 @@ export function yearLine(town,w){
   return a<=b?d>=a&&d<b+1:d>=a||d<b+1
  })
 }
-export const lines={
+const lines={
  steel:['Put that away. Somebody lives here.','Is that for me? I’d rather it wasn’t.','Very shiny. Point it at the lake.','I’ve got soup on. I can’t be stabbed today.','You’ll have an eye out. Probably mine.','Good day to you both. You and the big knife.'],
  wanted:['I never saw you. I’m not seeing you now.','There’s a guard asking after you. I said you were taller.','You’ve got one of those faces. It’s up on a board by the hall.','Keep walking. I’m too honest for this conversation.','What did you do? No. Don’t tell me. Was it good?','They drew your nose wrong, on the poster. If that helps.'],
  wet:['You’re dripping.','There’s a pier for that, you know.','Was it cold? It looked cold. I watched the whole thing.','Did you fall, or was it your idea?','You’ve got a bit of lake on you.','You’ll want to stand by a fire. Not mine, I’ve just swept.'],
@@ -110,7 +110,7 @@ export function voiceOf(o,n=0){
  return 'folk-'+((fem==null?i%6:(fem?3:0)+i%3)+1)
 }
 const watch=['watch-fort','watch-north','watch-quay','watch-pine','watch-gate','watch-abbey'],his=/\bwife\b/,hers=/\bhusband\b/
-export function readers(heap,i,text=lines[heap][i]){
+function readers(heap,i,text=lines[heap][i]){
  if(heap==='child')return ['young-'+(i%3+1),'young-'+((i+1)%3+1)]
  if(heap==='old')return ['Old teller','Old teller’s wife']
  if(heap==='guard')return [watch[i%6],watch[(i+3)%6]]
@@ -118,7 +118,7 @@ export function readers(heap,i,text=lines[heap][i]){
 }
 export const greetings=()=>Object.entries(lines).flatMap(([heap,l])=>l.flatMap((text,i)=>readers(heap,i,text).map(voice=>({id:heap+'-'+(i+1),text,voice}))))
 // The heaps to try, best first. `luck` is a number from 0 to 1.
-export function heaps(o,luck){
+function heaps(o,luck){
  const mine=[o.scene,o.job==='porter'?(o.loaded?'loaded':'porter'):o.job].filter(k=>k&&lines[k])
  if(o.child)return ['child']
  if(o.as==='elder'||o.as==='crone')return ['old']

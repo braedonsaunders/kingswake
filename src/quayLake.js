@@ -53,7 +53,7 @@ export function makeLake(room,g,{card}){
  const inside=o=>o.x>relief.x0+300&&o.x<relief.x1-300&&o.z>relief.z0+300&&o.z<relief.z1-300
  const list=[]
  for(const p of g.ports||[])list.push({kind:'town',id:p.id,name:p.name,x:p.x,z:p.z,o:p})
- for(const s of sites)if(!s.small&&inside(s))list.push({kind:'site',id:s.id,name:s.name,x:s.x,z:s.z,o:s})
+ for(const s of sites)if(!s.way&&inside(s))list.push({kind:'site',id:s.id,name:s.name,x:s.x,z:s.z,o:s})
  for(const e of echoes)if(e.stand&&inside({x:e.sx,z:e.sz}))list.push({kind:'echo',id:e.id,name:e.title||e.name,x:e.sx,z:e.sz,o:e})
  let staves,beads,cloths,seen=''
  const found=q=>q.kind==='town'||(q.kind==='site'?g.p.sights:g.p.echoes)?.includes(q.id)

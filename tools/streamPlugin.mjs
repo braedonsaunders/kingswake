@@ -1,4 +1,4 @@
-// Splits settlement dialogue, jobs, finds, land-stop stories, echoes, and realm
+// Splits settlement dialogue, jobs, finds, echoes, and realm
 // port prose out of the client startup bundle into content-hashed per-place JSON
 // shards. Writers keep editing the source files; the server still reads them whole.
 import {chartTables} from './chartTables.mjs'
@@ -8,7 +8,8 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
 const hashOf=text=>createHash('sha256').update(text).digest('base64url').slice(0,10)
-const REGIONS=['farWest','west','middle','east','farEast']
+// The files of places in shared/settle, one for each chapter.
+const REGIONS=['westArm']
 
 export async function buildStreamData(rootDir=process.cwd()){
  const shards=new Map() // fileName -> json string
@@ -18,7 +19,7 @@ export async function buildStreamData(rootDir=process.cwd()){
   return h
  }
 
- // 1. Settlements: five region files
+ // 1. Settlements, one file for each chapter
  const settleSlim={}
  for(const region of REGIONS){
   const url=pathToFileURL(resolve(rootDir,'shared/settle',region+'.js')).href
@@ -42,32 +43,7 @@ export async function buildStreamData(rootDir=process.cwd()){
   })
  }
 
- // 2. Land places (keep compact tuple format; strip text/say/want into per-place shards)
- const landUrl=pathToFileURL(resolve(rootDir,'shared/landPlaces.js')).href
- const {landPlaces}=await import(landUrl)
- const landHashes={}
- const landRows=landPlaces.map(t=>{
-  const p=t.people[0],a=t.action
-  const h=addShard('l',t.id,{text:t.text||'',say:p?.say||'',want:p?.want||''})
-  landHashes[t.id]=h
-  const code=a.type==='bed'||a.type==='view'?a.type:a.type==='rumour'?'>'+a.target:a.type==='work'?Object.keys(a.need)[0]+'>'+Object.entries(a.give).map(([k,n])=>n>1?k+':'+n:k)[0]:Object.entries(a.give).map(([k,n])=>n>1?k+':'+n:k)[0]
-  const row=[t.id,t.name,t.kind,t.model,t.year,t.lat,t.lon,t.x,t.z,t.y,t.yaw,t.road,t.along,t.distance,h,code,a.label]
-  if(p)row.push(p.name,p.trade)
-  return row
- })
- const landCode=`const rows=${JSON.stringify(landRows)}
-function action(code,label){
- if(code==='bed'||code==='view')return {type:code,label}
- if(code.startsWith('>'))return {type:'rumour',label,target:code.slice(1)}
- const [a,b]=code.split('>'),[item,n]=(b||a).split(':')
- return {type:b?'work':'find',label,need:b?{[a]:1}:{},give:{[item]:Number(n||1)},once:!b}
-}
-export const landPlaces=rows.map(([id,name,kind,model,year,lat,lon,x,z,y,yaw,road,along,distance,_h,code,label,who,trade])=>({
- id,name,kind,model,invented:!!model,year,lat,lon,x,z,y,yaw,road,along,distance,text:'',_h,big:!!who,community:id==='carry',
- people:who?[{name:who,trade,say:'',want:''}]:[],action:action(code,label)
-}))`
-
- // 3. Echoes
+ // 2. Echoes
  const echoUrl=pathToFileURL(resolve(rootDir,'shared/echoes.js')).href
  const {echoes}=await import(echoUrl)
  const echoSlim=echoes.map(e=>{
@@ -76,7 +52,7 @@ export const landPlaces=rows.map(([id,name,kind,model,year,lat,lon,x,z,y,yaw,roa
   return {...rest,text:'',more:'',from:[],_h:h}
  })
 
- // 4. Realm prose per port
+ // 3. Realm prose per port
  const realmUrl=pathToFileURL(resolve(rootDir,'shared/realm.js')).href
  const realmMod=await import(realmUrl)
  const realmSrc=readFileSync(resolve(rootDir,'shared/realm.js'),'utf8')
@@ -107,7 +83,7 @@ export const landPlaces=rows.map(([id,name,kind,model,year,lat,lon,x,z,y,yaw,roa
  }
 
  return {
-  shards,settleSlim,landRows,landCode,landHashes,echoSlim,
+  shards,settleSlim,echoSlim,
   realmSlim:{realmHashes,slimTowns,slimStories,slimWitnesses,slimFlotilla,slimBridges,slimTables,slimResponses,realmSrc}
  }
 }
@@ -176,14 +152,13 @@ export default await readTables(import.meta.ROLLUP_FILE_URL_${ref})`
   transform(code,id){
    if(!data)return null
    const clean=id.split('?')[0].replaceAll('\\','/')
-   const m=/\/shared\/settle\/(farWest|west|middle|east|farEast)\.js$/.exec(clean)
-   if(m)return fromTable('export default t.settleSlim.'+m[1])
+   const m=/\/shared\/settle\/(\w+)\.js$/.exec(clean)
+   if(REGIONS.includes(m?.[1]))return fromTable('export default t.settleSlim.'+m[1])
    if(clean.endsWith('/shared/roadLines.js'))return fromTable('export const rows=t.roads,posts=t.posts')
    if(clean.endsWith('/shared/steamWays.js'))return fromTable('export const ways=t.steam')
    if(clean.endsWith('/shared/seaSurvey.js'))return fromTable('export const survey=t.survey')
    if(clean.endsWith('/shared/mattawaData.js'))return fromTable('export const relief=t.relief,reaches=t.reaches')
    if(clean.endsWith('/shared/folkBook.js'))return fromTable('export default t.folk')
-   if(clean.endsWith('/shared/landPlaces.js'))return fromTable(data.landCode.replace(/^const rows=.*$/m,'const rows=t.landRows'))
    if(clean.endsWith('/shared/echoes.js')){
     return {code:replaceArrayBlock(code,'export const echoes=[',JSON.stringify(data.echoSlim)),map:null}
    }

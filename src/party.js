@@ -57,7 +57,7 @@ export function makeParty(g,{send,note,held,place}){
  }
  // --- somebody down
  function near(){
-  const q=g.walker;if(!q||g.p.down||g.p.hp<=0||q.swim||g.p.flight||g.p.soar||g.odd?.busy)return null
+  const q=g.walker;if(!q||g.p.down||g.p.hp<=0||q.swim||g.p.flight||g.p.soar||g.sitting?.busy)return null
   let best=null,d=reach
   for(const o of mates(g)){const a=o.travel;if(!o.down||!a||(a.deck?.id||0)!==(q.deck?.id||0))continue;const k=away(o);if(k<d&&Math.abs((a.y||0)-(q.y||0))<1.8){d=k;best=o}}
   return best

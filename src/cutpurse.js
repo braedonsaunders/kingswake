@@ -238,7 +238,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   camera.rotation.set(q.pitch+.05*j*sin(t*31),-q.yaw+.04*j*sin(t*27),.035*sin(t*.6)+.06*j*sin(t*23),'YXZ')
  }
  function near(){
-  const q=g.walker;if(!q||g.odd?.busy)return null
+  const q=g.walker;if(!q||g.sitting?.busy)return null
   for(const e of all.values()){
    if(e===prisoner||!e.r)continue
    const p=e.group.position,d=hypot(p.x-q.x,p.z-q.z)

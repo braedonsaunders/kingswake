@@ -38,7 +38,7 @@ export function bendHint(s,course){
  const q=course[0],i=Math.round(Math.atan2(q.x-s.x,s.z-q.z)*4/PI)
  return 'Bend in '+Math.max(10,Math.round(range(s,q)/10)*10)+' m, '+directions[(i+8)%8]
 }
-export const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
+const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
 const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(where?' at '+where:'')
 function landingName(g,chart,q,port){
  const hold=holdAt(g?.w?.province||{},q.x,q.z)

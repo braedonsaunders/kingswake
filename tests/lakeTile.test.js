@@ -130,7 +130,7 @@ test('landings share one seating budget and can overtake a distant survey',async
  }
 })
 
-test('the laser shore lands with its crowns and keeps its old foundations and navigable channel',async()=>{
+test('the laser shore lands with its crowns and keeps its navigable channel',async()=>{
  const files=buildLakeSplit(pub,cache)
  const buffer=name=>{
   const b=files['/lake/'+name+'.bin']
@@ -160,7 +160,7 @@ test('the laser shore lands with its crowns and keeps its old foundations and na
  const a=new Uint8Array(4),b=new Uint8Array(4)
  dressPoint(a,b,0,x,z,client.height(x,z),land)
  assert.ok(a[3]>220&&b[3]<30)
- for(const [u,v] of [[-31700,2260],[-31606,2710],[-31029,2604]]){
+ for(const [u,v] of [[-31029,2604]]){
   assert.equal(client.height(u,v),server.heightBeforeSurvey(u,v))
  }
  assert.ok(client.height(-31029,2604)<=-3.7)

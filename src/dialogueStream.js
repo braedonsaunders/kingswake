@@ -1,8 +1,7 @@
-// Streams per-place dialogue, job prose, finds, land-stop stories, echoes, and
+// Streams per-place dialogue, job prose, finds, echoes, and
 // port realm prose on approach (~400 m) or immediately on demand, caching each
 // immutable shard in memory for the rest of the session.
 import {buildTalk} from '../shared/settle/kit.js'
-import {hydrateLandSite} from '../shared/landSites.js'
 import {addPlaces,jobById} from '../shared/jobs.js'
 import {sites} from '../shared/sites.js'
 import {realmHashes,hydrateRealmPort} from '../shared/realm.js'
@@ -73,25 +72,14 @@ export async function ensureSiteText(site,prefetch=false){
   hydrateSettleSite(site,d);done.add(url)
   return true
  }
- if(site.land){
-  const t=site.land
-  if(!t._h||t._loaded)return true
-  const url=`/assets/stream/l.${t.id}.${t._h}.json`
-  if(done.has(url))return true
-  if(prefetch)streamStats.prefetch++;else streamStats.demand++
-  const d=await fetchShard(url)
-  hydrateLandSite(site,d);done.add(url)
-  return true
- }
- return true
+return true
 }
 
 export function prefetchSiteText(site){
- const h=site?.settle?._h||site?.land?._h
- const loaded=site?.settle?._loaded||site?.land?._loaded
+ const h=site?.settle?._h
+ const loaded=site?.settle?._loaded
  if(!h||loaded)return
- const prefix=site.settle?'s':'l',id=site.settle?site.settle.id:site.land.id
- const url=`/assets/stream/${prefix}.${id}.${h}.json`
+ const url=`/assets/stream/s.${site.settle.id}.${h}.json`
  if(done.has(url)||inflight.has(url))return
  enqueue(()=>ensureSiteText(site,true))
 }

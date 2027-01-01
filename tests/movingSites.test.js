@@ -2,13 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import {sites,siteById,siteFloor,floatPose,rideFloatingSite} from '../shared/sites.js'
-import {waterStop} from '../server/wonders.js'
-import {
- movingSites,movingSiteById,movingToLocal,movingToWorld,movingWaveAt,shuttleLegProfile,
- movingSiteFloor,movingSiteCraftAt,carryOnMovingSite,syncMovingSiteRide,reconnectOnMovingSite,
- movingSiteTieSpot,tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite
-} from '../shared/movingSites.js'
+import {siteById,siteFloor,rideFloatingSite} from '../shared/sites.js'
+import {movingSites,movingToLocal,movingToWorld,movingWaveAt,shuttleLegProfile,movingSiteFloor,movingSiteCraftAt,carryOnMovingSite,syncMovingSiteRide,reconnectOnMovingSite,movingSiteTieSpot,tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite} from '../shared/movingSites.js'
 
 function walkJs(dir,out=[]){
  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
@@ -30,22 +25,12 @@ function findCraftStand(m,t){
  return null
 }
 
-test('Census over all places: every crawler & moving site runs through shared/movingSites.js with zero faults',()=>{
+test('Census over all places: every moving site runs through shared/movingSites.js with zero faults',()=>{
  const list=movingSites()
- assert.ok(list.length>=3,`expected all moving sites registered, found ${list.length}`)
+ assert.ok(list.length,`expected all moving sites registered, found ${list.length}`)
  const faults=[]
 
- // 1. Every site on the lake with a crawler must be registered in shared/movingSites.js
- for(const s of sites){
-  if(!s.crawler)continue
-  const m=movingSiteById(s.id)
-  if(!m){faults.push(`${s.id}: site.crawler not registered in shared/movingSites.js`);continue}
-  if(!m.crawler)faults.push(`${s.id}: registered moving site must set crawler:true`)
-  const fp=floatPose(s,600),mp=m.pose(600)
-  if(Math.hypot(fp.x-mp.x,fp.z-mp.z)>1e-9)faults.push(`${s.id}: floatPose disagrees with movingSites pose`)
- }
-
- // 2. Every registered moving site must pass full unified lifecycle checks
+ // Every registered moving site must pass full unified lifecycle checks
  for(const m of list){
   const s=siteById.get(m.id)
   if(!s)faults.push(`${m.id}: missing from siteById`)
@@ -93,12 +78,6 @@ test('Census over all places: every crawler & moving site runs through shared/mo
   q.swim=true
   if(carryOnMovingSite(q,t0+31)||q.rideSite)faults.push(`${m.id}: swimming did not clear rideSite`)
 
-  // Crawler discovery follows live pose
-  if(m.crawler){
-   const found=waterStop({x:p250.x,z:p250.z},{time:t0+250,province:{sites:{state:{}}}})
-   if(found?.id!==m.id)faults.push(`${m.id}: waterStop did not discover crawler at live pose`)
-  }
-
   // Skiff tying & carrying if enabled on this craft
   if(m.tie){
    const p0=m.pose(t0)
@@ -119,23 +98,17 @@ test('Census over all places: every crawler & moving site runs through shared/mo
 
 test('Source census: zero private moving-site copies or per-ID branches outside moving-site definitions',()=>{
  const craftDefs=new Set([
-  'shared/chainStrider.js',
-  'shared/houseBarge.js',
   'shared/westArmFerry.js'
  ])
  const allowedPlaceFiles=new Set([
   ...craftDefs,
-  'shared/settle/east.js',
-  'shared/settle/middle.js',
-  'shared/settle/sw-country.js',
   'shared/yardCasts.js',
-  'src/settle/chainStriderArt.js',
-  'src/settle/houseBargeArt.js',
+  'shared/settle/westArm.js',
   'src/settle/westArmFerryArt.js',
   'src/settle/index.js'
  ])
- const craftImportRe=/from\s+['"][^'"]*(?:chainStrider|houseBarge|westArmFerry)\.js['"]/
- const perIdLeakRe=/\b(?:STRIDER_ID|HOUSE_BARGE_ID|FERRY_ID|carryOnStrider|carryOnHouseBarge|carryOnWestArmFerry|syncStriderRide|syncHouseBargeRide|syncWestArmFerryRide|reconnectOnStrider|reconnectOnHouseBarge|reconnectOnWestArmFerry|striderTieSpot|houseBargeTieSpot|tieSkiffToStrider|tieSkiffToHouseBarge|carrySkiffOnStrider|carrySkiffOnHouseBarge)\b/
+ const craftImportRe=/from\s+['"][^'"]*westArmFerry\.js['"]/
+ const perIdLeakRe=/\b(?:FERRY_ID|carryOnWestArmFerry|syncWestArmFerryRide|reconnectOnWestArmFerry)\b/
 
  const violations=[]
  for(const dir of ['shared','server','src']){

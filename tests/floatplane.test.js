@@ -1,40 +1,29 @@
-import {siteById,markAt} from '../shared/sites.js'
 import {tidings,heed} from '../shared/tidings.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {district} from '../shared/streets.js'
-import {stock,offer,dealerById} from '../shared/dealers.js'
 import {tied,boiler,perLog,lowSteam} from '../shared/floatplane.js'
 import {bankLimit} from '../shared/flying.js'
 import {driver} from './driver.mjs'
-import {ahead,priceOf,stockAt} from '../shared/transport.js'
+import {ahead,vehicle} from '../shared/transport.js'
 
 const command=(world,p,op,data)=>world.action(p,{type:'transport',op,...data})
-function hangar(port='bell'){
- const world=new World(),p=world.add('rowan','Rowan')
- const land=world.w.province,plane=offer(land,stock.find(o=>o.kind==='plane'&&(o.port||'bell')===port))
- p.gold=300;p.first={s:3}
- let id=plane.id
- if(plane.dealer){
-  const d=dealerById.get(plane.dealer)
-  const site=siteById.get(d.id)
-  p.travel={...markAt(site,site.marks[0]),yaw:0,steps:0}
-  world.action(p,{type:'dealer',op:'buy',id,at:d.id});id=world.w.serial
- }
+const waters={drift:{x:-5187.92,z:2567.74,yaw:-2.88},bell:{x:42034,z:2109,yaw:-2.88}}
+function afloat(port='bell'){
+ const world=new World(),p=world.add('rowan','Rowan'),id=++world.w.serial
+ p.first={s:3}
+ const plane=world.w.province.vehicles[id]=vehicle(id,'plane',p.id,waters[port])
  p.travel={...ahead(plane,0,-2),y:-.59,yaw:0,pitch:0,swim:true,steps:0}
  const action=(op,data)=>command(world,p,op,data)
  action('take',{id})
  const v=world.w.province.vehicles[p.travel.ride]
  assert.equal(v.kind,'plane')
- assert.equal(p.gold,300-priceOf(plane))
- assert(!stockAt(world.w,plane,5,world.atlas).length)
- return {world,p,v,me:driver(world,p),action,plane}
+ return {world,p,v,me:driver(world,p),action}
 }
 test('both water starts have a real takeoff run, and a soft approach keeps the floats intact',()=>{
  for(const port of ['drift','bell']){
-  const {world,p,v,me,action,plane}=hangar(port)
-  assert.equal(!!priceOf(plane),port!=='bell')
+  const {world,p,v,me,action}=afloat(port)
   me.go({go:1,climb:1},38)
   assert(v.v>11&&!v.air)
   me.go({go:1,climb:1},36)
@@ -60,7 +49,7 @@ test('both water starts have a real takeoff run, and a soft approach keeps the f
  }
 })
 test('stall and impact cost condition, repairs and fuel cost supplies',()=>{
- const {v,p,me,action}=hangar()
+ const {v,p,me,action}=afloat()
  p.goods.wood=3;p.goods.ore=1
  me.go({go:1,climb:1},90)
  assert(v.air)
@@ -85,7 +74,7 @@ test('stall and impact cost condition, repairs and fuel cost supplies',()=>{
  assert.equal(p.goods.wood,0)
 })
 test('with the boiler out she glides down, and can be fed and flown on without landing',()=>{
- const {world,v,p,me,action}=hangar(),said=[];world.msg=m=>said.push(m)
+ const {world,v,p,me,action}=afloat(),said=[];world.msg=m=>said.push(m)
  p.goods.wood=9;me.go({go:1,climb:1},260)
  assert(v.air&&v.y>40,'high enough '+v.y)
  v.fuel=lowSteam+.05;me.s.fuel=v.fuel;me.go({go:0},4);assert.match(said.join(),/Boiler low/)
@@ -100,7 +89,7 @@ test('with the boiler out she glides down, and can be fed and flown on without l
  assert.equal(world.w.province.trunks[v.id].goods.wood,0);assert.equal(p.goods.wood,2)
 })
 test('the floats lose way after backing up and the pilot can leave',()=>{
- const {p,v,me,action}=hangar()
+ const {p,v,me,action}=afloat()
  me.go({go:-1},20)
  assert(v.v<-1.5)
  me.go({},50)
@@ -109,7 +98,7 @@ test('the floats lose way after backing up and the pilot can leave',()=>{
  assert(p.travel.swim&&!p.travel.ride)
 })
 test('the plane can tie up at a real pier, leave on foot and be boarded again',()=>{
- const {world,p,v,action,me}=hangar()
+ const {world,p,v,action,me}=afloat()
  const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='west'))
  Object.assign(v,d.world(0,d.tip+2.4),{yaw:d.yaw+Math.PI/2})
  me.again().go()
@@ -119,7 +108,7 @@ test('the plane can tie up at a real pier, leave on foot and be boarded again',(
  action('take',{id:v.id});assert.equal(p.travel.ride,v.id)
 })
 test('bank, recover from low speed and park safely after the pilot leaves',()=>{
- const {world,p,v,me}=hangar()
+ const {world,p,v,me}=afloat()
  me.go({go:1,climb:1},80).go({go:1,turn:1},24)
  assert(v.air&&v.bank>.55&&v.turn>0&&v.bank<=bankLimit+.005&&v.bank<=50*Math.PI/180)
  const safe=v.lastWater
@@ -133,7 +122,7 @@ test('bank, recover from low speed and park safely after the pilot leaves',()=>{
 })
 
 test('a second player receives only the moving aircraft, with the right pilot',()=>{
- const {world,p,v,me}=hangar()
+ const {world,p,v,me}=afloat()
  const other=world.add('bee','Bee'),t=tidings(),land=world.w.province
  land.vehicles[++world.w.serial]={...v,id:world.w.serial,x:0,owner:other.id}
  const snap=world.snap()
@@ -150,7 +139,7 @@ test('a second player receives only the moving aircraft, with the right pilot',(
 })
 
 test('a quick shallow approach flares, levels and runs out on the floats without a reset',()=>{
- const {me,v}=hangar()
+ const {me,v}=afloat()
  Object.assign(v,{v:34,air:true,y:3,bank:.22,pitch:-.11,vy:-4})
  me.again()
  for(let i=0;i<40&&v.air;i++){

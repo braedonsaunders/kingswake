@@ -136,7 +136,7 @@ test('Testing uses the chart landing, personal sky and season without changing t
  p.justice={level:2,fine:12,towns:{west:{fine:12}}}
  run('pardon.wanted')
  assert.equal(p.justice.level,0);assert.equal(p.justice.towns.west.fine,0)
- for(const id of ['go.port.thorn','go.site.deux','go.water.westarm']){
+ for(const id of ['go.port.thorn','go.site.fleche','go.water.westarm']){
   const dest=testingItems.get(id)
   run(id,{x:1,z:1})
   assert.ok(!p.soar&&Math.hypot(p.travel.x-dest.x,p.travel.z-dest.z)<18,id)

@@ -12,7 +12,6 @@ import {muster,reinforce,ride} from './relief.js'
 import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
-import {leavePair} from './pair.js'
 import {edgeOf,gap} from '../shared/reach.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant,escalate} from './reputation.js'
 import {leaveLoot} from './loot.js'
@@ -251,7 +250,6 @@ export function fireBack(w,p,d,t){
  const wound=reaction(q,t,at,n,'shot',now,true)
  interrupt(w.marches,p,wound)
  p.hp-=n
- leavePair(w,p,'attack')
  w.emit({type:'combat',shore:true,kind:'hurt',n,id:p.id,at,from:point(t),move:'shot',wound})
  if(d&&p.hp<=9)settle(w,p,d,'caught')
 }
@@ -551,7 +549,6 @@ function duel(w,post,g,p,now){
  interrupt(w.marches,q,wound)
  p.hp-=n
  interruptEating(w,p,'hit')
- leavePair(w,p,'attack')
  event(block?'crack':'hurt',n,wound)
  if(p.hp<=9&&!p.justice?.grab&&!(p.justice?.grabCool>now))beginGrab(w,post,g,p,now)
 }

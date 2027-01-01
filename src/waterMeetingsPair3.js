@@ -6,7 +6,7 @@ import {likeness} from './visages.js'
 import {block} from './hats.js'
 import {BUILD} from './rig.js'
 import {flock} from './gulls.js'
-import {fiddle,bowstick} from './siteMusic.js'
+import {fiddle,bowstick} from './instruments.js'
 
 const {sin,cos,atan2,abs,max,min,sqrt,floor,PI}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(b,v))

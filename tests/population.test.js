@@ -1,11 +1,11 @@
+import {few} from './few.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {peopleNear,harm,noticeWeapon,tickCitizens} from '../server/citizens.js'
-import {clear,jurisdiction,bystanders,justiceEvent} from '../server/justice.js'
-import {tickLoot} from '../server/loot.js'
+import {peopleNear,harm,noticeWeapon} from '../server/citizens.js'
+import {clear} from '../server/justice.js'
 import {casts,castsNear,worldPose} from '../shared/population.js'
-import {absent,child,reactionAt} from '../shared/citizens.js'
+import {child,reactionAt} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {personAt,folkOf} from '../shared/settle/kit.js'
 
@@ -61,38 +61,9 @@ test('every cast has one contact per adult, forward strides, a reaction and a st
   for(const person of c.people)assert.ok(seen.has(person.key),person.key)
  }
 })
-test('two players share a witnessed hit, withdrawal and the return of a named fairgoer',()=>{
- const c=casts.find(c=>c.id==='noelville-fairground')
- w.time=600;w.province.casualties={}
- const list=peopleNear(game,c,50),t=list.find(t=>t.cast&&t.saved)
- const q=game.add('two','Sable')
- p.travel={x:t.x,y:t.y,z:t.z+4,yaw:0};q.travel={...p.travel,x:t.x+2}
- p.tool='hands';p.aim=false
- noticeWeapon(game,p,list,null,()=>true);assert.deepEqual(w.province.casualties,{})
- p.tool='bow';p.aim=true
- noticeWeapon(game,p,list,null,()=>false);assert.deepEqual(w.province.casualties,{})
- noticeWeapon(game,p,list,null,()=>true)
- assert.ok(w.province.casualties[t.key].raised)
- justiceEvent(game,{type:'combat',kind:'report',at:p.travel})
- assert.ok(list.filter(t=>t.cast).every(t=>reactionAt(w,t.key)))
- bystanders(game,p,()=>{
-  const entries=[...game.watch.contacts.values()]
-  assert.ok(entries.some(e=>e.t.key===t.key))
-  assert.ok(!entries.some(e=>child(e.t)))
- })
- harm(game,p,t,999,null,list,clear)
- assert.equal(p.justice.charge,'killing')
- assert.ok(absent(w,t.key))
- assert.equal(w.province.bodies.filter(o=>o.actor===t.key).length,1)
- assert.ok(!peopleNear(game,q.travel,45).some(o=>o.key===t.key))
- w.time+=10;tickLoot(game)
- assert.ok(w.province.bodies.some(o=>o.actor===t.key))
- w.time+=DAY-10;tickCitizens(game,clear,jurisdiction)
- assert.ok(peopleNear(game,q.travel,45).some(o=>o.key===t.key))
-})
 // What a village keeps from one look to the next may only save work. A page
 // that has watched it for a while and a server asking once must agree.
-test('a village stands the same whatever was asked before',()=>{
+test('a village stands the same whatever was asked before',{skip:few(3)},()=>{
  for(const id of ['ice-fishers-island','boompoint','slow-echo']){
   const s=casts.find(c=>c.village&&c.id===id).site,people=folkOf(s.settle)
   const read=(site,t)=>people.map(p=>{const q=personAt(site,p,t);return [q.x,q.z,q.a,q.hidden]})
@@ -106,7 +77,7 @@ test('a village stands the same whatever was asked before',()=>{
 })
 // Every village through a little of six hours, five looks a second, the way a
 // page sees them. The server and each page work this out apart, from the time.
-test('villagers step round each other without hopping, backing up or standing in one another',()=>{
+test('villagers step round each other without hopping, backing up or standing in one another',{skip:few(3)},()=>{
  const lake=new World(),{w}=lake
  lake.add('one','Marin');w.province.casualties={}
  let steps=0,samples=0,crowded=0

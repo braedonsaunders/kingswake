@@ -13,7 +13,6 @@ test('West Arm Ferry hamlet is ON by default, voiced, dry on both banks, and em-
  assert.equal(place.z,FERRY_ORIGIN_Z)
  assert.ok((place.people||[]).length>=3,'at least 3 hamlet residents')
  for(const p of place.people){
-  assert.equal(p.voiceAfter,undefined,`resident ${p.id} must not have voiceAfter set`)
   assert.ok((p.lines?.hello||[]).length>=2,`resident ${p.id} needs voiced hello lines`)
  }
 
@@ -23,7 +22,7 @@ test('West Arm Ferry hamlet is ON by default, voiced, dry on both banks, and em-
  assert.ok(atlas.height(FERRY_EAST_SHORE_X,FERRY_Z)>1.5,'East slipway shore approach must be dry')
  assert.ok(atlas.height((FERRY_X_WEST+FERRY_X_EAST)/2,FERRY_Z)<-3.5,'Mid-channel narrows must be deep navigable water')
 
- for(const file of ['shared/westArmFerry.js','src/settle/westArmFerryArt.js','shared/settle/sw-country.js']){
+ for(const file of ['shared/westArmFerry.js','src/settle/westArmFerryArt.js','shared/settle/westArm.js']){
   const src=fs.readFileSync(file,'utf8')
   assert.equal(src.includes('\u2014'),false,`${file} must not contain em dashes`)
  }

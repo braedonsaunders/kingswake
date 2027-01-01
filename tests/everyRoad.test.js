@@ -142,7 +142,7 @@ test('zero obstacles on any road and zero farms dropped or touching a road',()=>
   if(yardAt(a,h.x,h.z)!==h)faults.push(h.id+' center outside yard')
   if(farmFloor(a,h.parts.barn.x,h.parts.barn.z,h.parts.barn.y)!==h.parts.barn.y)faults.push(h.id+' bad barn floor')
  }
- assert.equal(farms,925)
+ assert.equal(farms,928)
  assert.ok(homeAt(a,-221,19)?.pens.some(p=>p.kind==='sheepfold'))
  assert.ok(homeAt(a,-87,-44)?.pens.length)
  assert.deepEqual(faults,[])

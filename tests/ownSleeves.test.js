@@ -108,17 +108,12 @@ test('the hand away from the bucket stays on its oar while bailing',()=>{
  }
 })
 
-test('joining a dance or playing a lute frees the hands without unequipping the sword',()=>{
- const p={id:1,tool:'sword',doing:{k:'dance',track:{pair:2}}}
+test('playing a lute frees the hands without unequipping the sword',()=>{
+ const p={id:1,tool:'sword',tuneEnd:50}
  const scene=new Group(),game={mode:'play',p,walker:{},players:[p],w:{time:45},clock:1},own=makeOwnBody(scene,game)
  const at={x:0,y:0,z:0,q:scene.quaternion}
- assert.ok(own.dancing())
- const body=own.update({...at,dance:true})
- assert.equal(body.group.getObjectByName('sword'),undefined)
- delete p.doing
- p.tuneEnd=50
- assert.ok(!own.dancing()&&own.strumming())
- own.update({...at,strum:true})
+ assert.ok(own.strumming())
+ const body=own.update({...at,strum:true})
  assert.equal(body.group.getObjectByName('sword'),undefined)
  assert.equal(p.tool,'sword')
 })

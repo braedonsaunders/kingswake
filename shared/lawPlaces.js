@@ -34,7 +34,7 @@ function enlist(id,title,{name,colour}={}){
 const places=[]
 for(const site of sites){
  const size=placeSize(site)
- if(size!=='village'||site.crawler||site.drift||site.settle?.floating)continue
+ if(size!=='village'||site.settle?.floating)continue
  const o=named[site.id]||{}
  const name=site.settle?.name||site.name||titled(site.id)
  const posts=o.posts??(dwellings(site.settle||{})>=8?4:3)

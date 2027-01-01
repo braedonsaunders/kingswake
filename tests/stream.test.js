@@ -7,27 +7,19 @@ import {relief,reaches} from '../shared/mattawaData.js'
 import folk from '../shared/folkBook.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {buildStreamData} from '../tools/streamPlugin.mjs'
 import {places as fullPlaces} from '../shared/settle/index.js'
 import {planPlace,buildTalk} from '../shared/settle/kit.js'
-import {landPlaces as fullLand} from '../shared/landPlaces.js'
-import {buildLandTalk,hydrateLandSite} from '../shared/landSites.js'
 import {echoes as fullEchoes} from '../shared/echoes.js'
 import {towns,stories,witnesses,flotilla,bridges,tables,audienceLine,hydrateRealmPort} from '../shared/realm.js'
 import {hydrateSettleSite} from '../src/dialogueStream.js'
 
-test('streamPlugin strips >900 KB of prose into per-place hashed shards and round-trips cleanly',async()=>{
+test('streamPlugin strips the prose into per-place hashed shards and round-trips cleanly',async()=>{
  const data=await buildStreamData(process.cwd())
  // Verify substantial raw size reduction for settlements
  const rawSettle=JSON.stringify(fullPlaces).length
  const slimSettle=JSON.stringify(Object.values(data.settleSlim).flat()).length
- assert.ok(rawSettle-slimSettle>800_000,`expected >800KB saved in settle, got ${rawSettle-slimSettle}`)
-
- // Verify landPlaces size reduction
- const rawLand=readFileSync('shared/landPlaces.js','utf8').length
- const slimLand=data.landCode.length
- assert.ok(rawLand-slimLand>25_000,`expected >40KB saved in landPlaces, got ${rawLand-slimLand}`)
+ assert.ok(slimSettle<rawSettle*.75,`${slimSettle} of ${rawSettle} left in settle`)
 
  // Verify echoes size reduction
  const rawEchoes=JSON.stringify(fullEchoes).length
@@ -57,28 +49,6 @@ test('streamPlugin strips >900 KB of prose into per-place hashed shards and roun
  assert.equal(slimPlace.jobs.length,origPlace.jobs.length)
  assert.equal(slimPlace.jobs[0].offer,origPlace.jobs[0].offer)
 
- // Verify landPlace round-trip including elevens special case and big keeper stop
- for(const id of ['bearpan','elevens','carry']){
-  const orig=fullLand.find(t=>t.id===id)
-  const slim={...structuredClone(orig),text:'',_h:data.landHashes[id],people:orig.people.map(p=>({...p,say:'',want:''}))}
-  assert.ok(slim._h&&!slim.text)
-  const stubSite={id:'land.'+id,name:orig.name+(orig.community?' ◆':''),land:slim,line:'',marks:[]}
-  if(orig.community)stubSite.marks.push({id:'trail',read:[stubSite.name,''],_slim:true})
-  else if(!orig.big)stubSite.marks.push({id:'look',talk:buildLandTalk(slim)})
-  else stubSite.marks.push({id:'keeper',talk:buildLandTalk(slim)},{id:'ledger',read:[orig.name,''],_slim:true})
-
-  if(!orig.community)assert.equal(stubSite.marks[0].talk._slim,true)
-  const lShard=JSON.parse(data.shards.get(`l.${id}.${slim._h}.json`))
-  hydrateLandSite(stubSite,lShard)
-  assert.equal(stubSite.line,orig.text)
-  if(id==='elevens')assert.ok(stubSite.marks[0].talk.nodes.short?.text.includes('tally'))
-  if(id==='bearpan'){
-   assert.equal(stubSite.marks[0].talk.nodes.first.line,orig.people[0].say)
-   assert.ok(stubSite.marks[1].read[1].includes(orig.people[0].want))
-  }
-  if(id==='carry')assert.equal(stubSite.marks[0].read[1],orig.text)
- }
-
  // Verify echo shard round-trip
  const origEcho=fullEchoes[0]
  const slimEcho=data.echoSlim[0]
@@ -104,8 +74,8 @@ test('streamPlugin strips >900 KB of prose into per-place hashed shards and roun
 })
 
 test('the built chart preserves fractional paths, road heights, steamer tracks, soundings and relief',async()=>{
- const {settleSlim,landRows}=await buildStreamData()
- const url=URL.createObjectURL(new Blob([chartTables({settleSlim,landRows})]))
+ const {settleSlim}=await buildStreamData()
+ const url=URL.createObjectURL(new Blob([chartTables({settleSlim})]))
  try{
   const data=await readTables(url)
   const plain=x=>JSON.parse(JSON.stringify(x,(_,v)=>v instanceof Int32Array?Array.from(v):v))
@@ -117,6 +87,5 @@ test('the built chart preserves fractional paths, road heights, steamer tracks, 
   assert.equal(Buffer.from(data.relief).toString('base64'),relief)
   assert.deepEqual(data.folk,plain(folk))
   assert.deepEqual(data.settleSlim,plain(settleSlim))
-  assert.deepEqual(data.landRows,plain(landRows))
  }finally{URL.revokeObjectURL(url)}
 })

@@ -3,7 +3,6 @@
 // Usage: node tools/settle.mjs [farWest|west|middle|east|farEast|A|B|C|D|E]
 import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById,reachMark,markAt} from '../shared/sites.js'
-import {planWonders} from '../shared/wonders.js'
 import {floats} from '../shared/skiffs.js'
 import {canOfferInMode} from '../shared/stopReach.js'
 import {ports} from '../shared/harbors.js'
@@ -13,13 +12,11 @@ import {rows} from '../shared/roadLines.js'
 import {reserveAt} from '../shared/reserves.js'
 import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
-import {landPlaces} from '../shared/landPlaces.js'
 import {from} from '../shared/plan.js'
 import {regions} from '../shared/settle/index.js'
-import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,JOB_KINDS,STEP_DOS,REGION_BOUNDS,buildingSpec,planPlace,seatSite,groundBase} from '../shared/settle/kit.js'
+import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,JOB_KINDS,STEP_DOS,buildingSpec,planPlace,seatSite,groundBase} from '../shared/settle/kit.js'
 
 const {sin,cos,hypot,min,max,abs,floor,ceil}=Math
-const REGION_ALIAS={a:'farWest',b:'west',c:'middle',d:'east',e:'farEast'}
 const GOODS=new Set(cargoKeys)
 const GIVE_GOODS=new Set([...cargoKeys,'gold'])
 const ANIMALS=new Set([...Object.keys(creatures),...BEAST_KINDS])
@@ -52,28 +49,6 @@ function buildGatePoints(){
   if(portIds.has(r[1]))pts.push({id:r[1],x:line[line.length-2],z:line[line.length-1]})
  }
  return pts
-}
-
-// Collect existing lines from shared/landPlaces.js so settlements never repeat them.
-function landLines(){
- const set=new Set()
- const add=t=>{
-  if(!t||typeof t!=='string')return
-  const n=normLine(t)
-  if(n.length>=20)set.add(n)
-  for(const part of t.split(/(?<=[.!?])\s+/)){
-   const pn=normLine(part)
-   if(pn.length>=24)set.add(pn)
-  }
- }
- for(const lp of landPlaces){
-  add(lp.text)
-  for(const p of lp.people||[]){
-   if(typeof p==='string')add(p)
-   else if(p&&typeof p==='object'){add(p.text);add(p.line);add(p.say)}
-  }
- }
- return set
 }
 
 function toWorld(place,lx,lz){
@@ -325,7 +300,6 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
  const existingSites=sites.filter(s=>!s.settle)
  const existingIds=new Set([...existingSites.map(s=>s.id),...ports.map(p=>p.id)])
  const denList=Object.entries(dens)
- const priorLines=landLines()
  const seenLines=new Map()
  const seenPlaceIds=new Map()
  const seenPersonNames=new Map()
@@ -358,8 +332,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   if(/welcome,\s*travell?er/i.test(str))add(ctx,'filler greeting')
   const n=normLine(str)
   if(n.length>=24){
-   if(priorLines.has(n))add(ctx,`repeats line from landPlaces: "${str.slice(0,50)}"`)
-   else if(seenLines.has(n))add(ctx,`repeats line from ${seenLines.get(n)}: "${str.slice(0,50)}"`)
+   if(seenLines.has(n))add(ctx,`repeats line from ${seenLines.get(n)}: "${str.slice(0,50)}"`)
    else seenLines.set(n,ctx)
   }
  }
@@ -463,11 +436,6 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   if(!Number.isFinite(place.r)||place.r<15||place.r>200)add(pid,`r must be 15..200 (got ${place.r})`)
   checkText(pid,place.name);checkText(pid,place.kind);checkText(pid,place.text)
 
-  // Region x bounds
-  if(region&&REGION_BOUNDS[region]&&Number.isFinite(place.x)){
-   const [lo,hi]=REGION_BOUNDS[region]
-   if(place.x<lo||place.x>hi)add(pid,`x=${place.x} outside ${region} bounds [${lo}, ${hi}]`)
-  }
   if(!Number.isFinite(place.x)||!Number.isFinite(place.z))continue
 
   // 2. Reserves (centre and compass points at r)
@@ -706,7 +674,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   // 12. Stop approach prompt reach (foot path end, saddle on road stops, skiff on water/waterfront stops)
   if(place.size==='stop'){
    const live=siteById.get(place.id)
-   const site=live&&live.settle===place?live:(()=>{const s=planPlace(place);planWonders(s);seatSite(s,baseH);return s})()
+   const site=live&&live.settle===place?live:(()=>{const s=planPlace(place);seatSite(s,baseH);return s})()
    if(site.marks.length){
     const probeW={time:600,province:{sites:{found:{},open:{},state:{}}}}
     const planned=site.settle||place
@@ -745,9 +713,9 @@ if(import.meta.url===`file://${process.argv[1]}`){
  const arg=process.argv[2]
  let only=null
  if(arg){
-  const key=REGION_ALIAS[arg.toLowerCase()]||arg
+  const key=arg
   if(!regions[key]){
-   console.error(`unknown region "${arg}" (use farWest, west, middle, east, farEast, or A..E)`)
+   console.error(`unknown region "${arg}" (use ${Object.keys(regions).join(', ')})`)
    process.exit(2)
   }
   only=key

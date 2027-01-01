@@ -1,3 +1,4 @@
+import {few} from './few.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -14,7 +15,7 @@ const trip=(kind='buggy')=>{
  return {world,w,atlas,p,f,v,stand,park,act,said}
 }
 const mill=endById.get('verret-mill')
-test('every village on a road has somewhere to send to, by land, and the mill sends flour',()=>{
+test('every village on a road has somewhere to send to, by land, and the mill sends flour',{skip:few(6)},()=>{
  const {atlas,p}=trip();assert.ok(ends.length>25,ends.length);const goods=new Set()
  let none=0
  for(const e of ends){
@@ -26,7 +27,7 @@ test('every village on a road has somewhere to send to, by land, and the mill se
  for(const kind of ['horse','buggy','carriage','car'])for(const k in freight){const n=room(kind,k);assert.ok(n>0&&n*freight[k].weight<=trunks[kind].weight,kind+' '+k)}
  assert.equal(offerAt(atlas,700,p,mill.id,'plane'),null)
 })
-test('a load is taken to its door, paid once, and there is another to take back',()=>{
+test('a load is taken to its door, paid once, and there is another to take back',{skip:few(6)},()=>{
  const {atlas,w,p,v,stand,park,act}=trip();stand(p,mill)
  assert.equal(act('load'),'');assert.ok(!p.haul,'not without a cart')
  park(mill);const o=offerAt(atlas,w.time,p,mill.id,'buggy');assert.match(act('load'),/^Loaded /)
@@ -40,14 +41,14 @@ test('a load is taken to its door, paid once, and there is another to take back'
  act('load');stand(p,mill);park(mill);act('unload');assert.equal(p.hauls[mill.id],1);assert.equal(regular(p,mill.id),.05)
  p.hauls[mill.id]=40;assert.equal(regular(p,mill.id),.3)
 })
-test('a clan friend who came along is paid too, and somebody who only stands there is not',()=>{
+test('a clan friend who came along is paid too, and somebody who only stands there is not',{skip:few(6)},()=>{
  for(const kin of [true,false]){
   const {world,p,f,stand,park,act}=trip();if(kin){world.w.clans=[{id:++world.w.serial,name:'Two',lead:p.id,with:[p.id,f.id],asked:[]}]}p.kin=kin?[f.id]:[];f.kin=kin?[p.id]:[]
   stand(p,mill);park(mill);act('load');const {pay,to}=p.haul,e=endById.get(to),gold=f.gold;stand(p,e);stand(f,{x:e.x+4,z:e.z});park(e);act('unload')
   assert.equal(f.gold,gold+(kin?pay:0))
  }
 })
-test('a cart that is gone, another load, and a save read back leave nobody stuck',()=>{
+test('a cart that is gone, another load, and a save read back leave nobody stuck',{skip:few(6)},()=>{
  const {world,w,atlas,p,v,stand,park,act}=trip();stand(p,mill);park(mill);act('load')
  const again=new World(JSON.parse(JSON.stringify(world.save()))),q=again.add('a'.repeat(64),'Rowan');assert.deepEqual(q.haul,p.haul);assert.deepEqual(again.w.province.vehicles[v.id].load,v.load)
  const other=ends.find(e=>e.id!==p.haul.to&&e.id!==mill.id&&reachable(atlas,e.id).length);stand(p,other);park(other)

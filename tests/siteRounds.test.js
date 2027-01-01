@@ -10,10 +10,8 @@ const {hypot,abs,PI}=Math
 const atlas=loadAtlas()
 const groundOf=site=>(x,z)=>{const w=toWorld(site,x,z);return atlas.height(w.x,w.z)-site.y}
 
-test('the population and client siteFolkAt agree across roadside and landmark sites',()=>{
- const landWithAwning=sites.find(s=>s.land?.big&&s.awning)
- const sample=[landWithAwning.id,'livery.west','motor.kiln','hangar.drift','find.buggy','find.car','find.carriage',
-  'camp','haven','fleche','music','wasi','brigade','mine','gullrock','duchesnay','sturgeon','westair']
+test('the population and client siteFolkAt agree at every yard and landing',()=>{
+ const sample=['livery.west','livery.pine','fleche','westair']
  const times=[0,320,860,1435,1850,2320]
  for(const id of sample){
   const site=siteById.get(id)
@@ -63,9 +61,9 @@ test('stopped person freezes in schedule time, faces speaker, and resumes via st
 })
 
 test('reactionAt displaces a moving keeper and sets panic clip',()=>{
- const site=siteById.get('camp'),G=groundOf(site)
- const p=sitePeople('camp',G).find(o=>o.id==='cook')
- const key='camp.cook',t=420
+ const site=siteById.get('livery.west'),G=groundOf(site)
+ const p=sitePeople('livery.west',G).find(o=>o.id==='keeper')
+ const key='livery.west.keeper',t=420
  const calm=siteFolkAt(site,p,{time:t},G)
  const casualties={[key]:{hit:t-1.2,alarm:t+8,dx:3.5,dz:-1.5}}
  const spooked=siteFolkAt(site,p,{time:t,province:{casualties}},G)
@@ -94,14 +92,6 @@ test('talk marks track moving residents and leave static marks fixed',()=>{
  assert.ok(reachMark({x:exp.x+.6,z:exp.z,y:site.y+cur.y},site,mark,mark.reach,awayT,w),'reachable at live position')
  const stale=toWorld(site,at0.x,at0.z)
  assert.equal(reachMark({x:stale.x,z:stale.z,y:site.y+at0.y},site,mark,mark.reach,awayT,w),false,'not reachable at stale t=0 position')
- // Haven warden mark is the voice behind the closed cliff crack and must stay static.
- const haven=siteById.get('haven'),wallMark=haven.marks.find(m=>m.id==='warden')
- const m0=markAt(haven,wallMark,0),m1=markAt(haven,wallMark,700)
- assert.ok(hypot(m0.x-m1.x,m0.z-m1.z)<1e-9,'haven.warden mark stays at the cliff crack')
- // Music leader plays fixed on stage at night, walks in daytime.
- const music=siteById.get('music'),leadMark=music.marks.find(m=>m.id==='leader')
- const mn1=markAt(music,leadMark,1600),mn2=markAt(music,leadMark,2000)
- assert.ok(hypot(mn1.x-mn2.x,mn1.z-mn2.z)<1e-9,'music.leader mark stays fixed at night')
 })
 
 test('all eligible roadside and landmark residents have rounds with zero rollover jump and clear headroom',()=>{
@@ -121,18 +111,7 @@ test('all eligible roadside and landmark residents have rounds with zero rollove
    }
   }
  }
- assert.ok(count>=95,`expected >=95 round-enabled folk, got ${count}`)
+ assert.ok(count>=11,`expected >=11 round-enabled folk, got ${count}`)
  // Fixed-pose actors stay excluded.
- assert.equal(hasRound(siteById.get('music'),'fid'),false)
- assert.equal(hasRound(siteById.get('music'),'sing'),false)
  assert.equal(hasRound(siteById.get('fleche'),'osgood'),false)
- assert.equal(hasRound(siteById.get('wasi'),'soak0'),false)
- assert.equal(hasRound(siteById.get('camp'),'fiddler'),false)
- assert.equal(hasRound(siteById.get('brigade'),'f1'),false)
- // Indoor night behavior for cabin keepers, fire/porch for outdoor residents.
- const land=sites.find(s=>s.land?.big)
- const landAtNight=siteFolkAt(land,{id:'keeper'},{time:1850})
- assert.equal(siteRound(land,'keeper').spots[landAtNight.spot]?.in,1,'land keeper stays indoors at night')
- const bug=siteById.get('find.buggy'),bugNight=siteFolkAt(bug,{id:'arless'},{time:1850})
- assert.equal(siteRound(bug,'arless').spots[bugNight.spot]?.id,'porch','arless sits on lit porch at night')
 })

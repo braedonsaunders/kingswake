@@ -31,7 +31,6 @@ export function iconOf(s){
  if(s.icon)return s.icon
  const q=s.settle
  if(q&&(q.size==='village'||q.size==='camp'))return sizes[q.size]
- if(s.land)return by[s.land.kind]||'sight'
  const said=words.find(([w])=>w.test(s.kind||''))?.[1]
  if(q)return said||sizes[q.size]||'find'
  return s.way?said||'home':'odd'

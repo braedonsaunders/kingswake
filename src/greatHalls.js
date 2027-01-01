@@ -139,7 +139,7 @@ export function makeGreatHalls(scene,chart,g){
  // --- the big chair, and the benches of the House ----------------------------------------------------
  function sat(s){
   if(!on||!inside())return
-  if(s.kind==='throne'){const r=on;setTimeout(()=>{if(on===r&&g.odd.seat)tell(r.q.sit,{by:towns[r.id].court.name,secs:2+r.q.sit.length/14})},1500)}
+  if(s.kind==='throne'){const r=on;setTimeout(()=>{if(on===r&&g.sitting.seat)tell(r.q.sit,{by:towns[r.id].court.name,secs:2+r.q.sit.length/14})},1500)}
   if(s.kind==='aye'||s.kind==='no')send('vote',{v:s.kind})
  }
  const verb=s=>({throne:'Sit in the big chair',aye:'Sit with the ayes',no:'Sit with the noes'})[s.kind]

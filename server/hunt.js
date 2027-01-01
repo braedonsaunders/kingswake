@@ -79,7 +79,7 @@ function sitesWithin(p,radius){
  const seen=new Map()
  for(let dx=-256;dx<=256;dx+=256)for(let dz=-256;dz<=256;dz+=256){
   for(const s of sitesNear(p.x+dx,p.z+dz)){
-   if(seen.has(s.id)||s.gone||!s.beasts?.length||s.settle?.floating||s.crawler||s.drift)continue
+   if(seen.has(s.id)||s.gone||!s.beasts?.length||s.settle?.floating)continue
    if(distance(s,p)<=radius+(s.r||35))seen.set(s.id,s)
   }
  }

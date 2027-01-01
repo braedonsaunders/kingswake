@@ -74,6 +74,6 @@ function reseat(world,v,was,now){
   // A rider or a passenger goes with the cart.
   if(q?.ride){const rise=rides.get(q.ride);if(rise&&Number.isFinite(q.y))q.y+=rise}
   else if(!p.flight)move(q)
-  move(p.yardFrom);move(p.planeLesson?.back)
+  move(p.yardFrom)
  }
 }

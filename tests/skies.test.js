@@ -5,7 +5,6 @@ import {loadAtlas} from '../server/atlas.js'
 import {bank,fogAt,fogPower,swayed} from '../shared/fog.js'
 import {skies,skyIds,glassAt,auroraPower,meteorPower,forecast,weatherAt,bowPower} from '../shared/skies.js'
 import {steamerAt,track,crossing,stop,pace} from '../shared/steamer.js'
-import {siteById} from '../shared/sites.js'
 
 const atlas=loadAtlas(),copy=v=>JSON.parse(JSON.stringify(v))
 function out(x,z,time,saved){
@@ -31,15 +30,14 @@ test('fog comes down the lake from the west, goes over you, and leaves',()=>{
 
 test('she keeps to deep water, burns while the lamp is dark, and goes by when it is lit',()=>{
  for(const [x,z] of track)assert.ok(atlas.height(x,z)<-3.4,`${x|0},${z|0} is only ${atlas.height(x,z).toFixed(1)}`)
- const lamp=siteById.get('fraser');let last=null,burnt=false
+ let last=null,burnt=false
  for(let t=1200;t<2400;t+=1){
   const s=steamerAt(t,false);if(s){assert.ok(s.k>=0&&s.k<=1);if(last&&last.pass===s.pass)assert.ok(Math.hypot(s.x-last.x,s.z-last.z)<9);burnt||=s.fire>.9}
   last=s
   const lit=steamerAt(t,true);if(lit)assert.equal(lit.fire,0)
  }
  assert.ok(burnt)
- // She stops off the point where the lamp is, near enough to see it.
- const end=steamerAt(1440+stop/pace+5,false);assert.equal(end.speed,0);assert.ok(Math.hypot(end.x-lamp.x,end.z-lamp.z)<260)
+ const end=steamerAt(1440+stop/pace+5,false);assert.equal(end.speed,0)
  assert.equal(steamerAt(700,false),null);assert.equal(steamerAt(700,true),null)
 })
 
