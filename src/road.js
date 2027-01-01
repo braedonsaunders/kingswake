@@ -122,7 +122,8 @@ export function roadFighter(e){
   dressArmour(a,uniformOf(spoils[e.group],e.tier||2))
   return a
  }
- if(e.people)wear(a,e.id,{...outfit(a.group.children[0].material.userData.kind,seeded(e.keel!=null?740+e.index:e.id),e.people),pinions:e.people==='krell'})
+ if(e.sailor&&e.danger&&e.people==='human')outfitCaptain(a,e,as)
+ else if(e.people)wear(a,e.id,{...outfit(a.group.children[0].material.userData.kind,seeded(e.keel!=null?740+e.index:e.id),e.people),pinions:e.people==='krell'})
  else if(e.danger)outfitCaptain(a,e,as)
  else if(e.faction){
   const kind=a.group.children[0].material.userData.kind

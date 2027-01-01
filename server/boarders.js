@@ -90,7 +90,7 @@ function muster(world,s,e,keel=false){
    const master=w.province.enemies.at(-1)
    armCaptain(master,'blade')
    if(flagship(e))Object.assign(master,{flint:true,plate:22,waits:w.time+48})
-   else master.plate=e.hunt==='night'?4:8
+   else Object.assign(master,{people:'human',as:e.hunt==='night'?'captain':'lord',plate:e.hunt==='night'?4:8})
   }
  }
  e.men=max(1,n)
