@@ -1,0 +1,29 @@
+// Numeric sRGB for the shared surface. The key is also the cargo id.
+// Keep this leaf table usable by the yard, the forge and the spell book.
+export const BEST=15
+export const tiers=[null]
+function row(region,wood,metal,cloth,w,m,c,roughness){
+ const n=tiers.length
+ const part=(kind,name,colour,r)=>({key:kind+n,name,colour,roughness:r,pattern:n,region})
+ tiers.push({region,wood:part('wood',wood,w,.5+roughness*.4),metal:part('metal',metal,m,roughness),cloth:part('cloth',cloth,c,.71+roughness*.3)})
+}
+row('West Arm','White pine','Flint','Cattail and hemp weave',0xe6c994,0x676366,0xc29c66,.78)
+row('West Arm','Spruce','Bone and antler','Rabbit and squirrel pelt',0xb99257,0xf1dcad,0xa3a199,.65)
+row('West Arm','Red pine','Iron','Muskrat and beaver pelt',0xb96440,0x87929b,0x65402a,.53)
+row('West Bay','Cedar','Nickel','Fox and raccoon pelt',0x974433,0xd4c9ac,0xd36131,.43)
+row('West Bay','Aspen','Bronze','Woven linen',0xebdcaf,0xdc873b,0xe7ebd0,.39)
+row('Vesk marshes','White birch','Vesk resin','Vesk marsh-weave',0xddd6c6,0x8da441,0x607835,.46)
+row('Krell cliffs','Sugar maple','Krell tin','Krell pinion-down',0xd59b4b,0xacd4df,0x6289ae,.36)
+row('Main lake','Red maple','Steel','Deer and elk hide',0xa24627,0xb3becd,0x97552b,.29)
+row('Gral shoals','White oak','Gral scale','Gral silt-skin',0xb9a581,0x45a9a0,0x1d606c,.32)
+row('Ash Isle','Red oak','Orcish iron','Wolf and bear pelt',0x793823,0x803d39,0x433841,.57)
+row('Crown Shore','Black ash','Highborne steel','Highborne velvet',0x574231,0x819ec5,0x343988,.25)
+row('Valnairia','Black walnut','Elvish silver-steel','Elvish forest-silk',0x46271f,0xe0f7ed,0x267752,.19)
+row('Stone Keel','Ironwood','Dwarven alloy','Dwarven hearth-weave',0x493934,0xf9b74a,0xb13323,.28)
+row('Drowned Reach','Drowned heartwood','Obsidian','Barrow-shroud silk',0x21434c,0x342a52,0x74558f,.16)
+row('Far south-east','Runed heartwood','Relic alloy','Relic bloodline-weave',0x3b181d,0xffdf7a,0x930f36,.21)
+
+export const tierOf=(p,key)=>Math.max(1,Math.min(BEST,p?.gear?.[key==='sword'&&p.gear.steel?'steel':key]|0))
+export const powerAt=n=>1+.075*(n-1)
+export const cloakWill=p=>p?.worn?.cloak==='cloak'&&p.gear?.cloak?8+2*tierOf(p,'cloak'):0
+export const spellPower=p=>powerAt(['wand','staff'].includes(p?.tool)?tierOf(p,p.tool):1)*(1+cloakWill(p)/200)
