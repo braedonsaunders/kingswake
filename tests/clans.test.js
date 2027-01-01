@@ -1,7 +1,7 @@
 // Friends who share everything, and strangers who share nothing.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {clanOf,asksFor,ours} from '../shared/clans.js'
 import {manages,mayBuild} from '../shared/stores.js'
 import {canBuild} from '../server/goods.js'

@@ -5,7 +5,7 @@ import {helm} from './helm.js'
 // in every way that matters to somebody with a ship.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {settle} from '../server/navy.js'
 import {tickHolds} from '../server/holds.js'
 import {outpostError,nearbyGround,pierLanding} from '../shared/lakeside.js'

@@ -8,7 +8,7 @@ let lake
 const v=await voyage('overlaps',({world,p,w})=>{
  lake=world
  const q=world.add('iris','Iris'),y=world.atlas.height(at.x,at.z);w.time=700
- for(const [who,x] of [[p,1.9],[q,-1.9]]){if(who.first)who.first.s=9;who.travel={x:at.x+x,z:at.z,y,yaw:x>0?-Math.PI/2:Math.PI/2,pitch:-.1,steps:0};who.district='';who.tool='hands'}
+ for(const [who,x] of [[p,1.9],[q,-1.9]]){who.shipless=false;who.travel={x:at.x+x,z:at.z,y,yaw:x>0?-Math.PI/2:Math.PI/2,pitch:-.1,steps:0};who.district='';who.tool='hands'}
  w.clans=[]
 },{quality:'high'})
 const {page:a}=v,ctx=await a.context().browser().newContext({viewport:{width:1280,height:760}}),b=await ctx.newPage();b.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))

@@ -3,7 +3,7 @@ import {gangway} from '../shared/gangway.js'
 import {helm} from './helm.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {helmsman,aboard} from '../server/mates.js'
 import {settle,pullUp} from '../server/navy.js'
 import {deckhand,stations} from '../server/stations.js'
@@ -11,9 +11,12 @@ import {offset,specs,vessel} from '../shared/navy.js'
 import {mooring} from '../shared/harbours.js'
 import {shipLocal,cabinOf} from '../shared/cabins.js'
 import {lowerDeck} from '../shared/hullDeck.js'
+import {placeById} from '../shared/jobs.js'
+import {startPlace} from '../shared/start.js'
+const atHome=p=>Math.hypot(p.travel.x-placeById(startPlace).x,p.travel.z-placeById(startPlace).z)<60
 const crew=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
- a.first={s:3};b.first={s:3}
+ a.shipless=false;b.shipless=false
  const land=(p,id)=>{Object.assign(p.ship,{port:id,active:false,x:port(id).x,z:port(id).z});p.travel=null;world.action(p,{type:'expedition',op:'land',port:id})}
  const nav=(p,op,more={})=>{world.action(p,{type:'navy',op,rev:p.ship.rev,...more});settle(world,p.ship)}
  const out=(p,id)=>{helm(p);nav(p,'depart',{port:id});p.ship.grace=1e9;p.ship.ambush=1e9}
@@ -209,32 +212,31 @@ test('every kind of hull has walkable positions and a physical prompt for each s
  }
 })
 
-test('a penniless guest can go back for the button after joining an established crew',()=>{
+test('a guest without a ship can go home after joining an established crew',()=>{
  const {world,a,b,land,join}=crew()
- b.first={s:0};b.gold=0
+ b.shipless=true;b.gold=0
  land(a,'thorn')
- const back=()=>world.action(b,{type:'mate',op:'osric'})
+ const back=()=>world.action(b,{type:'mate',op:'home'})
  join(b,a)
- assert.ok(b.first.visit&&b.mate)
+ assert.ok(b.mate)
  const ship=a.ship
  ship.board={};back();assert.equal(b.mate,a.id);delete ship.board
  back()
- assert.equal(b.district,'west');assert.ok(!b.first.visit&&!b.mate)
- assert.equal(b.first.s,0);assert.equal(b.gold,0);assert.equal(a.ship,ship)
+ assert.ok(atHome(b)&&!b.mate)
+ assert.equal(b.gold,0);assert.equal(a.ship,ship)
  assert.equal(a.district,'thorn')
- land(b,'elm');back();assert.equal(b.district,'elm')
 })
 test('a first visit to a captain brings neither bounty circulars nor a fictitious boat',()=>{
  const {world,a,b,land,join,ticks,said}=crew()
- b.first={s:0};land(a,'thorn');land(b,'west')
+ b.shipless=true;land(a,'thorn');land(b,'west')
  ticks(40);join(b,a);ticks(50)
  assert.ok(!b.lastNotice&&!b.huntNotice)
  assert.ok(a.lastNotice||a.huntNotice)
  world.action(b,{type:'mate',op:'leave'})
  assert.equal(b.district,'thorn')
- assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/Still Water/)
- world.action(b,{type:'mate',op:'osric'})
- assert.equal(b.district,'west')
+ assert.match(said.filter(m=>m.only===b.id&&m.type==='notice').at(-1).text,/Shanty Bay/)
+ world.action(b,{type:'mate',op:'home'})
+ assert.ok(atHome(b))
 })
 test('the lookout finds water round a shoal and shares the mark until the ship passes it',()=>{
  const {world,a,b,land,join,out,nav,ticks}=crew()

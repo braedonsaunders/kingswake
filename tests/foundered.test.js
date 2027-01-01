@@ -1,7 +1,7 @@
 // Losing a ship, and a handful of other things that used to go wrong quietly.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickNavy} from '../server/navy.js'
 import {ashore} from '../server/expedition.js'
 import {signOn} from '../server/mates.js'
@@ -71,7 +71,7 @@ test('one crown is not crowns',()=>{assert.equal(crowns(1),'1 crown');assert.equ
 test('a passenger aboard goes through the same rescue as the captain and is not split onto the pier',()=>{
  const news=[],w=new World(null,()=>{}),a=w.add('one','Rowan'),b=w.add('two','Iris'),s=a.ship
  w.emit=e=>news.push(e)
- a.first={s:9};b.first={s:9};a.gold=60;b.gold=60
+ a.shipless=false;b.shipless=false;a.gold=60;b.gold=60
  Object.assign(s,{active:true,anchor:false,sail:0,canvas:0,x:-14000,z:-2200,speed:0,grace:1e9,ambush:1e9,hp:10,port:'west'})
  a.travel=null;a.atYard=true
  signOn(w,b,{id:a.id})

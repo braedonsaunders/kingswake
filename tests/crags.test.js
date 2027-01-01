@@ -2,7 +2,7 @@
 // trees. A made-up save from before them, never a real one.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {sheets} from '../shared/cragIndex.js'
 import {sheets as woods} from '../shared/woodIndex.js'

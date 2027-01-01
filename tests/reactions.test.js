@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {reaction,interrupt,recoil} from '../server/reactions.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 test('the point of a blow, the side and the wound survive the hit',()=>{
  const e={x:0,y:0,z:0,hp:96,id:-1,angle:0,port:'elm',wind:2,follow:5,block:true}

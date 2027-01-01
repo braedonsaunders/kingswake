@@ -1,7 +1,7 @@
 // The people behind the bars, and the people behind the doors.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {barOf} from '../server/keepers.js'
 import {keepers,keeperOf,prices,wellFed} from '../shared/keepers.js'
 import {homes,kinds,places,about,knockable,step} from '../shared/doors.js'

@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {peopleNear,frighten} from '../server/citizens.js'
 import {reactionAt} from '../shared/citizens.js'
 import {lawAt} from '../shared/lawPlaces.js'

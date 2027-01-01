@@ -1,7 +1,7 @@
 // A ship and a pier, and getting home through a crowded yard.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {testDock} from '../tools/testyard-dock.mjs'
 import {barriers,fend,touching,bruise} from '../shared/fending.js'
 import {hulls,specs,offset,range,wrap} from '../shared/navy.js'

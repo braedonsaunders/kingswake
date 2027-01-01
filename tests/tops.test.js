@@ -1,7 +1,7 @@
 // A jump that looks like it should make it does, and there is something to stand on.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {walkTo} from '../server/footsteps.js'
 import {footsteps} from '../src/footsteps.js'
 import {stride} from '../shared/lakeside.js'

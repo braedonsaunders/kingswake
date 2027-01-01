@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickMarches} from '../server/marches.js'
 import {buildsOf} from '../shared/holds.js'
 import {holdOf} from '../server/holds.js'

@@ -7,7 +7,7 @@ const spot=townSpot('west',-2.3,-23.7)
 const v=await voyage('clan',({world,p,w})=>{
  const q=world.add('iris','Iris'),town=townAt(world.atlas,spot.x,spot.z),y=(x,z)=>town?.ground(x,z)??world.atlas.height(x,z);w.time=700
  world.add('oren','Oren')
- for(const [o,x,yaw] of [[p,0,Math.PI/2],[q,3.2,-Math.PI/2]]){if(o.first)o.first.s=9;o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0};o.district='west';o.tool='hands'}
+ for(const [o,x,yaw] of [[p,0,Math.PI/2],[q,3.2,-Math.PI/2]]){o.shipless=false;o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0};o.district='west';o.tool='hands'}
  // A house of Rowan's, a long way from any town.
  w.province.builds.push({id:++w.serial,kind:'deck',x:spot.x+4000,z:spot.z+4000,y:1,r:0,owner:p.id,done:true,count:3,total:3,paid:{wood:3}})
 },{width:1280,height:760})

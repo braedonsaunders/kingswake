@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 
 // Keep input tests ticking even with the Mac display asleep. Headless

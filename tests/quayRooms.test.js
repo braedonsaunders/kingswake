@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {realmLand,stride} from '../shared/lakeside.js'
 import {halls,loads,tilt,weights,shop,weighing,blowing,blown,riddles,onTable,offTable,surveyor,flagged,DAY} from '../shared/quayRooms.js'

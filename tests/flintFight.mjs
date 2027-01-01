@@ -1,6 +1,6 @@
 // Best armour, a steel sword and a loaded repeater. The player advances
 // along the deck and counters, saving headshots for the captain.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickMarches} from '../server/marches.js'
 import {tickCombat} from '../server/combat.js'
 import {tickBoarders,storm} from '../server/boarders.js'
@@ -11,7 +11,7 @@ import {chartDeck,wayTo} from '../shared/deckChart.js'
 const plan=hullPlan('twodeck'),nav=chartDeck(plan)
 function fight(i){
  const world=new World(),p=world.add('test','Test'),w=world.w,s=p.ship,f=w.fleet
- w.time=700;p.travel=null;p.atYard=p.god=false;p.first=null;p.district=''
+ w.time=700;p.travel=null;p.atYard=p.god=false;p.shipless=false;p.district=''
  s.hull='frigate';supply(s)
  const e=vessel(-++f.seq,{x:17200,z:-4500,yaw:.35*i},'twodeck')
  Object.assign(e,{name:'The Warden',active:true,lock:s.id,company:1,hunt:'warden',post:0,crew:11,rig:0})

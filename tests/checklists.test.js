@@ -1,23 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildingNeeds,firstLightAction,townGoalAction} from '../shared/checklists.js'
+import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
 import {townSteps} from '../src/townSteps.js'
 import {goalsOf} from '../shared/holds.js'
-
-test('First light checklist resolves map or founding fire action in one press',()=>{
- const a0=firstLightAction({step:0,west:true,osric:{x:10,z:20}})
- assert.equal(a0.op,'map')
- assert.equal(a0.key,'h.west')
-
- const a1Sea=firstLightAction({step:1,destination:{x:300,z:-400,name:'Empty shore'}})
- assert.equal(a1Sea.op,'map')
- assert.equal(a1Sea.x,300)
- assert.equal(a1Sea.z,-400)
-
- const a1Ready=firstLightAction({step:1,onDryGround:true})
- assert.equal(a1Ready.op,'build')
- assert.equal(a1Ready.kind,'camp')
-})
 
 test('Building materials checklist tracks paid, remaining, short, and resource action',()=>{
  const site={id:42,kind:'store',x:120,z:-80,cost:{wood:8,stone:4},paid:{wood:5,stone:1},done:false}

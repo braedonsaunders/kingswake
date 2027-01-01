@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {dealers} from '../shared/dealers.js'
 import {planeParts,planeRecipes,planeGoldCost,builtPlaneCost} from '../shared/planeCraft.js'
 import {tech,learned,prerequisites} from '../shared/workshop.js'

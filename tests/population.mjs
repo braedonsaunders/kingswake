@@ -9,7 +9,7 @@ const v=await voyage('population',({world,p,w})=>{
  for(const [a,x] of [[p,-2.5],[world.add('iris','Iris'),-.4]]){
   const q=toWorld(site,x,25.6)
   a.travel={...q,y:world.atlas.height(q.x,q.z),yaw:-site.yaw,pitch:-.12,steps:0}
-  a.first={s:9};a.district='';a.tool='hands'
+  a.shipless=false;a.district='';a.tool='hands'
  }
  p.gear.musket=true;p.belt=['musket','axe','sword'];p.loaded={musket:1}
 },{...viewport,quality:'low',preload:new URL('./populationFixture.mjs',import.meta.url).href})

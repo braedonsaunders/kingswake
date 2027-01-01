@@ -10,7 +10,7 @@ import {shipDeckId,overRailCheck,deckSurfaceY,isOverboard} from '../shared/deckF
 import {form} from '../shared/hullDeck.js'
 import {castsNear,castPeople} from '../shared/population.js'
 import {sites} from '../shared/sites.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 const atlas=new World().atlas
 import {harm} from '../server/citizens.js'
 import {leaveLoot,tickLoot} from '../server/loot.js'

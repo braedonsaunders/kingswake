@@ -1,6 +1,7 @@
 // Where everybody begins: on the shingle at Shanty Bay, with a canoe drawn up
 // beside them and no sailing boat. The first one is bought at Still Water.
-import {placeById,placeWorld} from './jobs.js'
+import {places} from './settle/index.js'
+import {placeWorld} from './jobs.js'
 import {floats} from './skiffs.js'
 export const startPlace='shanty-bay'
 export const shipless=p=>!!p?.shipless
@@ -8,7 +9,7 @@ export const shipless=p=>!!p?.shipless
 export const boatless=p=>!p?.mate&&shipless(p)
 export const noShip='You have no ship yet. Osric Grey sells them on the pier at Still Water.'
 // Metres to the right of the landing and out onto the water. Yaw 0 looks at the village.
-export const startFrame=()=>{const p=placeById(startPlace);return {yaw:-p.yaw,at:(x,z)=>placeWorld(p,x,z)}}
+export const startFrame=()=>{const p=places.find(o=>o.id===startPlace);return {yaw:-p.yaw,at:(x,z)=>placeWorld(p,x,z)}}
 // Facing the village, a few steps up from the water. A company stands in a row.
 export function startSpot(chart,n=0){
  const {yaw,at}=startFrame(),q=at(-6+(n%5)*1.3,29.5)

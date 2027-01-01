@@ -3,7 +3,7 @@
 // port:errand,metres away[,which][,hit with]@day|night>seconds after arriving
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {rounds} from '../shared/rounds.js'
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/street',quality=process.env.QUALITY||'balanced';mkdirSync(out,{recursive:true})

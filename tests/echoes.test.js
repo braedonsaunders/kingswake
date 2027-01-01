@@ -2,7 +2,7 @@
 // standing near hears it, and people in the inns know the way to the next one.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {echoes,awake,echoById,eras,reach,listeners,hearsay,nextEcho} from '../shared/echoes.js'
 import {stages} from '../src/echoStage.js'
 import {reserveAt} from '../shared/reserves.js'

@@ -2,7 +2,7 @@
 // what it argues about, how it is made finer, and a night slept through.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickHolds} from '../server/holds.js'
 import {hurry} from '../server/townLife.js'
 import {outpostError} from '../shared/lakeside.js'

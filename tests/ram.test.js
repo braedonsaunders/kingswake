@@ -6,7 +6,7 @@ import {survivors} from '../shared/marine.js'
 import {tickWrecks,damageBoat} from '../server/marine.js'
 import {collision,swept} from '../shared/ram.js'
 import {contact,tickNavy} from '../server/navy.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const boat=(id,hull,z,yaw=0,speed=0)=>Object.assign(vessel(id,{x:0,z,yaw},hull),{speed,active:true,anchor:false})
 const ram=(a,b)=>collision(a,specs(a),b,specs(b))

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {laneBoats,whereAt,day} from '../shared/traffic.js'
 import {offset} from '../shared/navy.js'
 import {mendName} from '../server/reputation.js'

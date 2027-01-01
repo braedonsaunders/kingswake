@@ -1,7 +1,7 @@
 import {vec3} from 'three/tsl'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {yearStartFor,calendar,dateLine,seasonAt,lakeDay} from '../shared/season.js'
 const date=(m,d=1,time=680)=>({time,yearStart:yearStartFor(time,m,d)})
 test('the shared lake starts in July once, even for an existing save',()=>{

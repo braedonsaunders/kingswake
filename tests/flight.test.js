@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {route,aloft,step,guest,spotOf} from '../shared/flight.js'
 
