@@ -892,9 +892,9 @@ export default [
  kind:"River-drivers’ pole rack",
  on:"road",
  name:"Red-Notch Pole Rack",
- x:29206.81,
- z:13689.73,
- yaw:1.55598,
+ x:29072.75,
+ z:14079.3,
+ yaw:0.23554,
  r:15,
  text:"A weathered cedar rack of snapped peavey handles and iron-shod jam-poles beside the river tote road, bearing a carved birch wager paddle.",
  props:[

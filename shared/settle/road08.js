@@ -1032,9 +1032,9 @@ export default [
  kind:"Cream-can stand",
  on:"road",
  name:"Number-Nine Milk Stand",
- x:-12698.7,
- z:1350.97,
- yaw:1.83996,
+ x:-12649.03,
+ z:1769.72,
+ yaw:1.49594,
  r:20,
  text:"A waist-high cedar milk stand painted cream-yellow waits right at the lane mouth beside a bold hand-lettered board. One speckled dairy cow chews calmly beside the platform.",
  sight:[

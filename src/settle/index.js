@@ -1,5 +1,5 @@
 import {buildingSpec} from '../../shared/settle/kit.js'
-import {placesIn} from '../../shared/settle/interiors.js'
+import {furnishSeats} from './rooms.js'
 import {FERRY_ID} from '../../shared/westArmFerry.js'
 // Settlement renderer entry point: near builder (generator) and far stand-in.
 import {distantWestArmFerry,slipways,launch} from './westArmFerryArt.js'
@@ -39,7 +39,7 @@ export function* stillThings(kit,boats=[],art){
    const r=custom(kit,bldg,y)
    if(r&&typeof r.next==='function')yield* r
    const sp=buildingSpec(bldg),m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
-   if(sp.open&&!sp.tower)for(const q of placesIn(bldg,sp).seats)m.put('stool',q.x,sp.pavilion?.45:.08,q.z,q.a,1.1)
+   if(sp.open&&!sp.tower)furnishSeats(m,bldg,sp,place.race)
   }else{
    croft(kit.b,bldg,y,place,kit)
   }
