@@ -54,7 +54,7 @@ export function tickConditions(game,p,sec,clock){
    p.chill=Math.max(now,42)
   }
   p.wet=q.swim?66:Math.max(p.wet||0,32)
- }else if(p.wet)p.wet=max(0,p.wet-sec*(warm&&!hutAt(w.province,q)?7:1))
+ }else if(p.wet)p.wet=max(0,p.wet-sec*(warm&&(!hutAt(w.province,q)||hutAt(w.province,q).heated)?7:1))
  if(!snap)delete p.wrapped
  if(!snap||snap.warning||warm){delete p.exposure;delete clock.lastWarning}
  if(snap&&clock.snap!==snap.id){

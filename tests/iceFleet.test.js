@@ -57,3 +57,21 @@ test('A reaching yacht warns, hikes, settles on release and costs four seconds i
  assert.equal(v.rightAt,w.time+4)
  assert.equal(v.v,0)
 })
+
+test('Cutter slides under helm, bites on release and has only one bow swivel',()=>{
+ const {ground,w,v,action,stand}=lake('cutter'),s=park(ground,v)
+ s.u=rigSpeed(9,false)
+ const wind={yaw:Math.PI/2,speed:10}
+ for(let i=0;i<6;i++)sailStep(ground,s,{go:1,turn:1},.05,wind)
+ assert.ok(Math.abs(s.w)>2)
+ for(let i=0;i<15;i++)sailStep(ground,s,{go:1,turn:0},.05,wind)
+ assert.ok(Math.abs(s.w)<.1)
+ stand(ahead(v,0,2));action('take',{id:v.id})
+ for(const yaw of [Math.PI,0,0,0])action('swivel',{yaw})
+ assert.equal(w.fleet.shots.length,1)
+ assert.equal(w.fleet.shots[0].kind,'bolt')
+ const z=s.z
+ for(let i=0;i<110;i++)sailStep(ground,s,{brake:true},.05,wind)
+ assert.equal(s.u,0)
+ assert.ok(z-s.z>64&&z-s.z<83)
+})

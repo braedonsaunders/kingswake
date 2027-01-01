@@ -92,6 +92,7 @@ export function makePad(g,h){
   }
   if(g.walker?.ride){
    out.attack=out.guard=false
+   if(pad.hit('next'))g.transport.swivel()
    if(pad.hit('wheel'))g.transport.service()
    if(pad.hit('scope'))g.transport.view()
    if(pad.hit('interact'))h.press('KeyE')

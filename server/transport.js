@@ -1,5 +1,5 @@
 import {rigOf,eachRig} from '../shared/iceFleet.js'
-import {fitRig,checkRunner} from './iceRig.js'
+import {fitRig,checkRunner,looseSwivel} from './iceRig.js'
 import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
@@ -63,6 +63,7 @@ export function transportAction(world,p,a){
  const list=land.vehicles??={}
  if(q.ride){
   const v=list[q.ride]||world.traffic?.get(q.ride)?.v
+  if(a.op==='swivel'&&v&&ours(v.owner,p))return looseSwivel(world,p,v,a)
   if(q.passenger){
    if(a.op==='stop'&&v)return leave(world,p,v)
    // Over into the empty seat in front, if it is theirs to drive.

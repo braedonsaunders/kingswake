@@ -5,6 +5,8 @@ export const rigs={
   fast:42,tow:24,brake:5.2,hut:'plainHut',house:'Plain fishing hut',hx:1.4,hz:1.8,stock:[3,1,2]},
  yacht:{name:'Timber Ice-Yacht',first:4,half:2.7,width:1.3,blade:1.22,axle:.79,seat:.6,berths:[[-.34,.61,1.12],[.34,.61,1.12]],bag:180,far:9.6,
   fast:56,tow:32,brake:6.4,hut:'woodHut',house:'Wooden fishing hut',hx:1.5,hz:2,stock:[6,2,4]},
+ cutter:{name:'Wind-Cutter Outrigger',first:7,half:3.5,width:2.6,blade:2.48,axle:.88,seat:.6,berths:[[-.53,.64,1.09],[.53,.64,1.09],[0,.61,1.88]],bag:215,far:11.2,
+  fast:82,tow:40,brake:8.4,hut:'linedHut',house:'Insulated fishing hut',hx:1.7,hz:2.3,stock:[8,4,7],mounts:[[0,1.04,-2.68]]},
 }
 export const rigOf=v=>Object.hasOwn(rigs,v?.kind)?rigs[v.kind]:null
 export const byTier=n=>Number.isSafeInteger(n)&&Object.keys(rigs).find(k=>rigs[k].first<=n&&n<rigs[k].first+3)

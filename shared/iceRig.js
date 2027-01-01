@@ -90,7 +90,7 @@ export function runnerWarning(chart,v){
  return notice
 }
 export function sailStep(world,s,c,dt,wind){
- const v=world.land.vehicles[s.id],r=rigOf(v),reach=v.kind==='yacht',tow=towing(v),t=world.sky.time,h=min(.1,dt)
+ const v=world.land.vehicles[s.id],r=rigOf(v),cutter=v.kind==='cutter',reach=cutter||v.kind==='yacht',tow=towing(v),t=world.sky.time,h=min(.1,dt)
  s.knock=s.bump=0
  if(v.hauled||v.haulingUntil>t||v.rightAt>t){s.u=s.w=s.r=s.pull=s.roll=s.lift=s.hike=s.capsized=0;return s}
  if(s.capsized>t){s.u=s.w=s.r=s.pull=0;return s}
@@ -105,22 +105,25 @@ export function sailStep(world,s,c,dt,wind){
  s.surface=surface
  s.pitch+=((ridged?.045:drift?.017:0)*min(1,speed*.2)-s.pitch)*min(1,h*10)
  const cross=sin(angle)
- const pull=min(1,wind.speed/10)*(reach?min(1,abs(cross)+.56*max(0,run))*min(1,max(0,(run+.65)*2)):max(0,(run+.35)/1.35)**.65)
- const target=brake?0:back?-1.25:max(0,go)*max(1.6,rigSpeed(v.tier,tow)*pull*(slush?(reach?.88:.52):drift?.64:1))
- const rate=brake?(tow?3.6:r.brake):back?2:target>s.u?(tow?1.65:reach?3.4:2.8)*(.4+.6*pull):.65+max(0,-run)*2+(slush?2:drift?3:0)
+ const pull=min(1,wind.speed/10)*(reach?min(1,abs(cross)+(cutter?.28:.56)*max(0,run))*min(1,max(0,(run+.65)*2)):max(0,(run+.35)/1.35)**.65)
+ const target=brake?0:back?-1.25:max(0,go)*max(1.6,rigSpeed(v.tier,tow)*pull*(slush?(reach?.88:.52):drift?(cutter?.92:.64):1))
+ const rate=brake?(tow?3.6:r.brake):back?2:target>s.u?(tow?1.65:cutter?4.65:reach?3.4:2.8)*(.4+.6*pull):.65+max(0,-run)*(cutter?5.5:2)+(slush?2:drift?3:0)
  s.u+=max(-rate*h,min(rate*h,target-s.u))
  s.pull=brake?0:max(0,go)
- s.steer+=(turn*.55-s.steer)*min(1,h*7)
- s.r=s.steer*min(reach?1.85:2.2,(reach?14:12)/(speed+1))*(s.u<0?-1:1)
- s.w+=(s.r*speed*-.18-(s.w||0))*min(1,h*4)
+ s.steer+=(turn*.55-s.steer)*min(1,h*(cutter?13:7))
+ s.r=s.steer*min(cutter?2.65:reach?1.85:2.2,(cutter?19:reach?14:12)/(speed+1))*(s.u<0?-1:1)
+ // Load the outside blade to release the tail, unwind to bite again.
+ const slip=cutter&&speed>7&&abs(s.steer)>.19
+ const skid=slip?(drift?.79:.58):cutter?.094:.18
+ s.w+=(s.r*speed*-skid-s.w)*min(1,h*(slip?2.7:cutter?8:4))
  s.skid=min(1,abs(s.w)*.45+(brake?speed*.04:0))
  // A gust lifts the weather shoe. Hiking out buys room for a puff,
  // but in a hard turn the skipper must ease the sheet.
  if(reach){
-  const force=cross*s.pull*wind.speed*.1*(.27+.73*speed/(r.fast*.44704))-.06*s.r*speed
+  const force=cross*s.pull*wind.speed*.1*(.27+.73*speed/(r.fast*.44704))-(cutter?.042:.06)*s.r*speed
   const hike=Math.sign(force)*min(1,max(0,(abs(force)-.44)*2.2))
-  s.hike=((s.hike||0)-hike)*Math.exp(-h*3)+hike
-  const pressure=force-.19*s.hike
+  s.hike=((s.hike||0)-hike)*Math.exp(-h*(cutter?5:3))+hike
+  const pressure=force-(cutter?.24:.19)*s.hike
   const lift=-Math.sign(pressure)*min(.56,max(0,abs(pressure)-.54)*.81)
   s.roll+=(lift-s.roll)*(1-Math.exp(-h*4))
   s.lift=abs(s.roll)

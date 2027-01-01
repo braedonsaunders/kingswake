@@ -12,13 +12,14 @@ const crew=world=>world.active.values()
 function makeHouse(w,v){
  const fixed=(kind,x,z)=>({kind,x,z,id:++w.serial,rev:0,r:0,fixed:true})
  const {hx,hz}=rigOf(v)
- return {hx,hz,rig:v.kind,kind:'iceHut',id:++w.serial,owner:v.owner,done:true,span:hx-.09,x:0,z:0,y:iceHeight,bolted:false,
-  furniture:[fixed('cot',-.81,.35),fixed('pot',.76,-1.3),fixed('lamp',-.99,-1.32)]}
+ return {hx,hz,heated:rigOf(v).first>=7,rig:v.kind,kind:'iceHut',id:++w.serial,owner:v.owner,done:true,span:hx-.09,x:0,z:0,y:iceHeight,bolted:false,
+  furniture:[fixed('cot',-.81,.35),fixed('pot',.93*hx/1.4-.17,-1.52*hz/1.8+.22),fixed('lamp',-.99*hx/1.4,-1.32*hz/1.8)]}
 }
 function safeStart(world,v){
  const t=world.atlas,{half,width,hx,hz}=rigOf(v),beam=towing(v)?max(width,hx):width
- for(let d=half;d>=-half-(towing(v)?2*hz+1.35:0)-.1;d-=.75)for(const r of [-beam,0,beam]){
-  const a=ahead(v,d,r)
+ const length=2*half+(towing(v)?2*hz+1.35:0),n=Math.ceil(length/.75)
+ for(let i=0;i<=n;i++)for(const r of [-beam,0,beam]){
+  const a=ahead(v,half-length*i/n,r)
   if(reserveAt(a.x,a.z)||iceMargin(t,a.x,a.z)<.12)return false
  }
  if(crowded(world.w.province,v,v))return false
@@ -84,7 +85,7 @@ export function checkRunner(world,v,a,d,put,p){
  if(v.hauled||v.rightAt>now||v.haulingUntil>now||abs(a.v)>speed+.1||d>speed*.48+.4||abs(a.y-iceHeight)>.01)return put(world,p,v,'ice')
  a.y=iceHeight
  const bend=max(-.72,min(.72,Number.isFinite(a.articulation)?a.articulation:0))
- const trailer=tow&&towPlace({...a,articulation:bend})
+ const trailer=tow&&towPlace({...a,kind:v.kind,articulation:bend})
  const from=tow&&towPlace(v),limit=needsIce(tow,r)
  const n=max(1,Math.ceil(max(d,tow?gap(from,trailer):0)/1.1))
  for(let i=1;i<=n;i++){
@@ -114,7 +115,7 @@ export function checkRunner(world,v,a,d,put,p){
   if(tow&&gap(trailer,other.hut)<4.35&&gap(trailer,other.hut)<gap(from,other.hut))return put(world,p,v,'way')
   if(gap(a,other.hut)<3.7&&gap(a,other.hut)<gap(v,other.hut))return put(world,p,v,'way')
  }
- if(v.kind==='yacht'){
+ if(v.kind==='yacht'||v.kind==='cutter'){
   v.hike=max(-1,min(1,Number.isFinite(a.hike)?a.hike:0))
   if(abs(a.roll)>=.4){
    v.rightAt=now+4;v.v=v.turn=v.throttle=v.hike=v.roll=0;v.fall=Math.sign(a.roll)
@@ -138,4 +139,21 @@ export function landRig(world,v,at){
   world.emit({type:'expedition',only:rider.id,travel:rider.travel,district:'',atYard:false})
   world.emit({type:'transport',op:'back',only:rider.id,id:v.id,why:'thaw',at})
  }
+}
+
+// Fire one pintle at a time. Each retains its own reload across seat changes.
+export function looseSwivel(world,p,v,a){
+ const {w}=world,r=rigOf(v),now=w.time,f=w.fleet
+ if(!r?.mounts||v.hauled||v.rightAt>now||v.haulingUntil>now||!Number.isFinite(a.yaw)||p.preview)return
+ const angle=Math.atan2(Math.sin(a.yaw-v.yaw),Math.cos(a.yaw-v.yaw))
+ if(abs(angle)>1.31)return world.msg('Aim over the bow.','',p.id)
+ const i=r.mounts.findIndex((_,i)=>!(v.reload?.[i]>now))
+ if(i<0)return
+ const [x,y,z]=r.mounts[i],at=ahead(v,-z,x)
+ if(reserveAt(at.x,at.z))return
+ const reach=125,speed=128
+ ;(v.reload??=[])[i]=now+3.2
+ v.aim=angle
+ f.shots.push({n:++f.seq,id:p.id,gunner:p.id,iceRig:v.id,bank:'deck',kind:'bolt',i,...at,y:v.y+y,
+  yaw:v.yaw+angle,v:speed,age:0,life:reach/speed+.06,arc:.22,dmg:9})
 }

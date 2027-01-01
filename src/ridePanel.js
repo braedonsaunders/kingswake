@@ -47,13 +47,16 @@ export function ridePanel(g){
    runner?[['W','Sheet in','RT'],['S','Drag brake','LT'],['E','Get off',name('interact')]]:
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
    horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
+  if(runner?.mounts)rows.push(['G','Swivel',name('next')])
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(v.passenger?'along'+(v.free?'/free':''):still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
   if(runner&&(lastRig!==v.id||g.clock-scanned>=.08)){
    iceLine=runnerWarning(chart,v);scanned=g.clock;lastRig=v.id
   }
   const line=runner&&Math.abs(v.roll)>.16?'Runner lifting · Ease the sheet!':(runner?iceLine:warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
-  put(advice,line)
+  const reload=runner?.mounts&&Math.min(...runner.mounts.map((_,i)=>(v.reload?.[i]||0)-g.w.time))
+  put(advice,line||(reload>0?'Swivel · '+Math.ceil(reload)+' s':''))
+
  }
  return {draw,hide(){panel.hidden=true}}
 }

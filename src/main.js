@@ -1190,7 +1190,7 @@ document.addEventListener('pointerlockchange',()=>{
 let touch=false,laying=false
 function pressed(e){
  if(e.target!==view?.canvas)return
- if(g.walker?.ride){lock();return}
+ if(g.walker?.ride){if(e.button===0&&document.pointerLockElement)g.transport.swivel();lock();return}
  if(g.mode==='survey'){
   if(g.survey.first){
    if(e.button===2||g.survey.palette)return trigger('build-menu')
@@ -1334,6 +1334,7 @@ function press(k){
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
   if(k==='KeyE')return ocean.interact()
+  if(k==='KeyG')return g.transport.swivel()
   if(k==='KeyR')return g.transport.service()
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return

@@ -92,13 +92,13 @@ const snow=0xc9d9e2,pine=0x995b32,tar=0x412921,iron=0x24252a,rope=0xceac7c,brass
 function tent(r){
  const root=new T.Group(),b=shop(root),{box,pipe,ring,rod}=b
  const panels=[],lit=[]
- const timber=r.first>1
+ const timber=r.first>1,lined=r.first>=7
  // Light falls off towards the hem. Doubled cloth along hems and panel
  // joints and shadows behind the ribs break the silhouette at night.
  function panel(at,roof=false){
   const g=boltOfCloth(36,26,at,(u,v,[x,y,z])=>{
    const band=!roof&&(y<.31||abs(y-1.52)<.1||y>1.89)
-   return roof?snow:band?0x872e25:0xd5aa73
+   return roof?snow:band?(lined?0x19434a:0x872e25):lined?0xbc9257:0xd5aa73
   })
   const glow=g.clone(),{color,position:p}=glow.attributes
   for(let i=0;i<p.count;i++){
@@ -117,6 +117,11 @@ function tent(r){
  const ridge=x=>2.53-.42*abs(x)
  const wave=(u,v)=>sin(v*PI)*(.024*sin(u*8*PI)+.008*sin(u*62+v*2))
  for(const s of [-1,1]){
+  if(lined)for(let j=-4;j<=4;j++){
+   const z=j*.37
+   b.shaped(0x997556,s*1.34,.69,z,.115,1.04,.356,.053)
+   for(const y of [.4,.74,1.04])rod(brass,[s*1.27,y,z],[s*1.29,y,z],.018)
+  }
   if(timber)for(let j=0;j<23;j++){
    const z=(j-11)*.156
    const height=Math.abs(z)<.65?1.15:1.88
@@ -172,15 +177,16 @@ function tent(r){
  return root
 }
 function folded(r){
+ const pin=-(r.hz+1.35)*1.8/r.hz
  const root=new T.Group(),{pipe,rod,box,shaped,ring,finish}=shop(root)
  for(const s of [-1,1]){
   const x=s*1.06
   pipe(pine,[[x,.34,-1.8],[x,.14,-1.63],[x,.083,-1.2],[x,.083,1.57],[x,.18,1.8]],.075)
   pipe(iron,[[x,.27,-1.8],[x,.07,-1.63],[x,.027,-1.2],[x,.027,1.57],[x,.11,1.8]],.026)
-  rod(pine,[x,.25,-1.57],[0,.27,-3.15],.049)
+  rod(pine,[x,.25,-1.57],[0,.27,pin],.049)
   for(const z of [-1.4,-.55,.6,1.4])box(tar,x,.188,z,.18,.17,.12)
  }
- ring(iron,0,.27,-3.15,.055,.016,2)
+ ring(iron,0,.27,pin,.055,.016,2)
  for(let i=-6;i<=6;i++)box(i%2?pine:tar,i*.211,.247,0,.202,.069,3.5)
  // Stack the numbered floor leaves on edge. Hinge straps and the rolled
  // flap identify the door even under the ropes. Nest the flue beside it.

@@ -194,7 +194,7 @@ export function transport(g,{note,send}){
    o.position.set(at.x,at.y,at.z);o.rotation.y=raised?0:-at.yaw
    if(!raised)continue
    o.night.visible=g.day<.42;o.day.visible=!o.night.visible
-   if(o.night.visible&&distance(at,eye)<42)g.lamps.move(at.x-.95,at.y+1.28,at.z-1.32,10)
+   if(o.night.visible&&distance(at,eye)<42)g.lamps.move(at.x-.99*rigOf(v).hx/1.4,at.y+1.28,at.z-1.32*rigOf(v).hz/1.8,10)
   }
   for(const [id,o] of huts)if(!used.has(id)){o.removeFromParent();huts.delete(id)}
  }
@@ -307,7 +307,7 @@ export function transport(g,{note,send}){
  function same(m,s,v){
   const a=m.at
   Object.assign(a,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,roll:s.roll})
-  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,yaw:s.yaw,articulation:s.articulation,hike:s.hike,roll:s.roll,v:s.u,turn:s.r,steer:s.steer,onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:abs(s.pull),pitch:s.pitch,vy:s.vy})
+  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,aim:v.aim,yaw:s.yaw,articulation:s.articulation,hike:s.hike,roll:s.roll,v:s.u,turn:s.r,steer:s.steer,onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:abs(s.pull),pitch:s.pitch,vy:s.vy})
  }
  // What you ride along in, and whether the seat in front is empty and yours to take.
  const riding=()=>list().find(v=>v.id===g.walker?.ride)||(g.w.traffic||[]).find(v=>v.id===g.walker?.ride)
@@ -324,6 +324,10 @@ export function transport(g,{note,send}){
  // In the seat the trunk is the first thing the pack opens beside itself.
  const trunk=()=>current()&&!current().air?nearby(g.w,{...g.p,travel:g.walker}).find(c=>c.vehicle&&c.id===g.walker.ride):undefined
  const canReach=q=>{const v=current();return !!q?.ride&&!!v&&!v.air&&abs(mine?.s?.u??v.v??0)<2.2}
- const self={moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ function swivel(){
+  const v=riding()
+  if(rigOf(v)?.mounts)send('transport',{op:'swivel',yaw:chase.aim})
+ }
+ const self={swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

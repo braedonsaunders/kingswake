@@ -49,7 +49,7 @@ function blade(b,x,z,len,w,metal){
 function loft(shop,n){
  const root=new T.Group(),b=shop(root),{rod,pipe,box,ring,shaped}=b
  const t=tiers[n],ash=t.wood.colour,oak=new T.Color(ash).multiplyScalar(.44),edge=t.metal.colour
- const r=rigs[byTier(n)],wide=n>3,height=wide?5.7:3.77,axle=r.axle,nose=.48-r.half
+ const r=rigs[byTier(n)],wide=n>3,twin=n>=7,height=twin?6.6:wide?5.7:3.77,axle=r.axle,nose=.48-r.half
  const mast=[.14,.36,-.78],peak=[.14,height,-.6]
  root.name=r.name
  for(const s of [-1,1]){
@@ -105,7 +105,29 @@ function loft(shop,n){
   rod(iron,[-.32,.32,z-.57],[.32,.32,z-.57],.034)
   finish()
  }
- const bag=wide?2.02:1.493
+ if(twin){
+  for(const side of [-1,1]){
+   const x=side*r.blade
+   for(const z of [-.53,2.12])pipe(oak,[[x,.39,axle],[x*.72,.58,(axle+z)*.5],[side*.6,.44,z]],.075)
+   for(let j=0;j<5;j++)box(j%2?ash:oak,side*(.75+.132*j),.43,.98,.121,.06,1.13)
+   pipe(edge,[[side*.56,.4,1.55],[x*.6,.57,1.55],[x,.38,.95]],.044)
+   for(let j=0;j<5;j++)ring(cord,x*.79+.027*j,.32,axle,.079,.009,1)
+   rod(ash,[side*.4,.43,1.89],[side*.41,.46,3.35],.072)
+   rod(tar,[side*.39,.4,3.32],[0,.27,3.46],.036)
+  }
+  const jib=new T.Group(),j=shop(jib)
+  jib.name='staysail';jib.position.set(-.055,0,-2.93);root.add(jib)
+  j.rod(ash,[0,.34,0],[0,4.82,.19],.048,.026)
+  const luff=(u,v)=>[.29*sin(PI*u)*(1-v),1.55+3.18*v+.23*u*(1-v),.19*v+u*1.99*(1-.92*v)]
+  cut(jib,boltOfCloth(32,37,luff,(u,v)=>v<.08||u<.07||u>.91?0xd8ad64:v<.19?ivory:t.cloth.colour))
+  for(const u of [0,.33,.66,1])stitch(j,luff,u,0,u,1,.008,cord)
+  j.rod(oak,luff(0,0),luff(1,0),.027)
+  j.finish()
+  rod(tar,[-.055,4.81,-2.74],peak,.012)
+  for(const side of [-1,1])rod(cord,[-.055,4.81,-2.74],[side*r.blade,.35,axle],.009)
+  for(const at of r.mounts)swivel(root,shop,at)
+ }
+ const bag=twin?2.89:wide?2.02:1.493
  shaped(hide,0,.53,bag,wide?.82:.56,.26,wide?.65:.24,.062)
  for(const s of [-1,1]){
   box(tar,s*.168,.53,bag,.042,.28,wide?.67:.26)
@@ -180,6 +202,7 @@ export function skiff(shop,n){
  if(!cache.has(n))cache.set(n,loft(shop,n))
  const root=cache.get(n).clone(),sail=root.getObjectByName('lug'),flag=root.getObjectByName('burgee')
  const helm=root.getObjectByName('tiller'),runner=root.getObjectByName('steering')
+ const jib=root.getObjectByName('staysail'),gun=root.getObjectByName('swivel')
  const sheet=root.getObjectByName('sheet'),up=new T.Vector3(0,1,0),line=new T.Vector3()
  let side=1
  return {root,trim(v,t,wind,steer,dt){
@@ -187,6 +210,8 @@ export function skiff(shop,n){
   if(abs(sin(a))>.12)side=Math.sign(sin(a))
   const load=v.throttle||0,angle=side*(.28+load*(n>3?.42+.5*Math.max(0,cos(a)):.97*Math.max(0,cos(a))))+sin(t*8)*.044*(1-load)
   sail.rotation.y+=(angle-sail.rotation.y)*(1-Math.exp(-dt*3.6))
+  if(jib)jib.rotation.y=sail.rotation.y*.63
+  if(gun)gun.rotation.y=-(v.aim||0)
   const clew=sail.userData.block
   line.fromArray(clew).applyQuaternion(sail.quaternion).add(sail.position).sub(sheet.position)
   sheet.scale.y=line.length()
@@ -205,4 +230,28 @@ export function warmSkiff(scene,shop){
   sample.castShadow=sample.receiveShadow=true
   warmLayout(scene,sample)
  })
+}
+
+export function swivel(root,shop,at,powder=false){
+ const o=new T.Group(),{rod,box,pipe,ring,finish}=shop(o)
+ root.add(o);o.position.set(...at);o.name='swivel'
+ rod(iron,[0,-.58,0],[0,0,0],.082,.046)
+ for(const y of [-.45,-.18,-.09])ring(brass,0,y,0,.076,.012,2)
+ if(powder){
+  rod(iron,[0,0,.32],[0,0,-.83],.122,.081)
+  for(const z of [.25,.13,-.51,-.8])ring(brass,0,0,z,z>0?.13:.088,.016)
+  rod(0x09090b,[0,0,-.827],[0,0,-.835],.065)
+ }else{
+  box(hide,0,0,-.1,.155,.126,1.28)
+  box(brass,0,.065,-.26,.056,.023,1)
+  for(const s of [-1,1]){
+   pipe(iron,[[0,0,-.56],[s*.48,.03,-.62],[s*.88,.025,-.36],[s*.92,.018,-.29]],.037)
+   rod(cord,[s*.92,.018,-.29],[0,.078,.22],.009)
+   rod(hide,[s*.06,0,.28],[s*.19,-.17,.41],.028)
+  }
+  rod(cord,[0,.09,.22],[0,.09,-.89],.019)
+  rod(iron,[0,.09,-.85],[0,.09,-1.04],.059,.004)
+  ring(brass,0,.16,.04,.048,.008)
+ }
+ finish();return o
 }

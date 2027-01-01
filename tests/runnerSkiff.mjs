@@ -65,9 +65,10 @@ try{
  })
  await order('launch')
  const v=await waitRig(o=>o.onIce)
+ const beam=-Math.min(3.33,rig.width+1.06)
+ await game.walk(v.x+beam*Math.cos(v.yaw),v.z+beam*Math.sin(v.yaw),{near:.33,t:12000})
  await order('hitch')
  await waitRig(o=>o.hut)
- await game.walk(v.x+(rig.width+1.15)*Math.cos(v.yaw),v.z+(rig.width+1.15)*Math.sin(v.yaw),{near:.44,t:8000})
  await order('bolt')
  const h=(await waitRig(o=>o.hut?.bolted)).hut
  await key('F2')
@@ -97,6 +98,7 @@ try{
   await lock(a)
   await game.face(Math.atan2(v.x-(await game.state()).travel.x,(await game.state()).travel.z-v.z))
   await key('KeyE');await until(s=>s.travel?.ride,6000)
+  if(rig.mounts){await key('KeyG');await waitRig(o=>o.reload?.length)}
   await key('KeyV');await wait(600);await snap('seat')
   await a.evaluate(()=>kw.transport.turn(0,-.42));await wait(400);await snap('tiller')
   await key('KeyV')
