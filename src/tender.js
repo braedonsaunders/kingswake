@@ -22,7 +22,7 @@ export function tender(g,env,chart){
  }
  function start(q,done){
   const s=g.p.ship
-  if(!s?.active||!s.anchor||s.board||s.waiting||q?.deck||q?.row||!q||q.swim||reduce.matches||iceLanding(chart,s))return false
+  if(!s?.active||s.lift||!s.anchor||s.board||s.waiting||q?.deck||q?.row||!q||q.swim||reduce.matches||iceLanding(chart,s))return false
   const path=rowCourse(chart,s,q,specs(s))
   if(!path||trip)return false
   if(!boat){

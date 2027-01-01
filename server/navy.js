@@ -22,6 +22,7 @@ import {barriers,fend,bruise,touching} from '../shared/fending.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {bearingIce,iceState} from '../shared/ice.js'
 import {weatherAt} from '../shared/skies.js'
+import {watches as heights} from './watch.js'
 import {ballast,aloft,spotOf,guest} from '../shared/flight.js'
 import {freezeIn,leaveFloe} from './ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
@@ -513,7 +514,7 @@ function seize(world,p,s,id){
  if(d?.seized||d?.plundered||d?.sunk!=null||d?.burn>now)return msg(world,s,'That ship is unavailable.')
  const q=Object.assign(whereAt(o,escapeTime(d,now)),w.province.yielding?.[id])
  if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
- if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 9 knots to board.')
+ if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 10 mph to board.')
  const c=craft[o.k],e=vessel(-++w.fleet.seq,{...q,people:portOf(world,o.a)?.people},o.k==='trader'?'trader':'scow')
  Object.assign(e,{name:c.name,active:true,home:o.a,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
  if(d)e.hp=Math.max(1,Math.round(e.hp*(1-d.damage/d.max)))
@@ -692,7 +693,8 @@ function loot(world,s,id){
  msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function canLand(world,p){
- return !!p.ship&&!p.ship.lift&&!p.ship.ballast&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
+ const s=p.ship
+ return !!s&&!s.ballast&&!danger(world,s,300)&&(s.lift?!!s.mast&&s.mast!=='storm'&&s.anchor:beach(world.atlas,s))
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
@@ -746,7 +748,7 @@ export function navyAction(world,p,a){
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
- if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern'].includes(a.op))return msg(world,s,'Land first.')
+ if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
  if((s.ballast||s.mast)&&['helm','anchor','canvas'].includes(a.op))return
  if(s.aground){
   if(a.op==='pole'){if(!s.poled)s.poled=dt;return}
@@ -1593,7 +1595,11 @@ function changeLift(world,s,storm){
  let to=cruising,mast
  if(storm||s.lift&&!s.mast){
   const id=['westair','roundair','eastair'].find(id=>range(s,spotOf(id,guest))<32)
-  if(id){
+  const ridge=heights.find(q=>range(s,q)<26)
+  if(ridge){
+   mast=ridge.id
+   to=Math.max(world.atlas.height(ridge.x,ridge.z),world.atlas.height(s.x,s.z))+18
+  }else if(id){
    mast=id
    to=Math.max(spotOf(id,guest).y,world.atlas.height(s.x,s.z))+5
   }else if(!grounded(world,s,specs(s),s.yaw)&&world.atlas.water(s.x,s.z)){
@@ -1601,7 +1607,7 @@ function changeLift(world,s,storm){
   }else if(storm){
    mast='storm'
    to=Math.max(0,world.atlas.height(s.x,s.z))+24
-  }else return msg(world,s,'Land on deep water or beside a balloon mast.')
+  }else return msg(world,s,'Land on deep water, by a balloon mast or over a Krell roost.')
  }else if(weatherAt(now,s.x,s.z).storm>.5)return msg(world,s,'Wait for the storm to pass.')
  hold(s);s.speed=s.turn=s.sway=0;s.warp=1
  s.ballast=ballast(s,now,to,mast);delete s.mast

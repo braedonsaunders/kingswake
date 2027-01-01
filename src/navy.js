@@ -1149,6 +1149,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(s.boundUntil>g.w.time&&!deck.pos)return {op:'land',text:'Make camp on the ice'}
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
+  if(s.lift||s.ballast)return s.mast&&s.mast!=='storm'?{op:'land',text:'Take the ladder down'}:undefined
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
@@ -1161,7 +1162,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
- function putIn(){const s=ship();if(s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
+ function putIn(){const s=ship();if(s.mast||s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
  function hud(s,h,ships,labels){
   const port=nearest(s,havens()),foe=nearby()
   const tracked=locked&&enemies().find(e=>e.id===locked)
@@ -1203,7 +1204,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
    save||fight.alert||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
-  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
+  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
    combat:[['RMB','Aim','LT']],
@@ -1437,7 +1438,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // Give the existing landing queue six seconds to prepare the next pier.
   const bowAhead=!yard&&local.speed>17?offset(local,0,-6*local.speed):null
   return {vessel:local,bowAhead,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
-   ships:ships.map(q=>{
+   ships:ships.filter(q=>!q.lift).map(q=>{
     const {L:length,B:beam}=specs(q)
     return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}
    })}

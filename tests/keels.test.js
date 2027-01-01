@@ -165,3 +165,18 @@ test('Two different steam plans in a pre-fleet book still have separate berths',
  assert.ok(specs(q.ships[0]).turn>=53)
  assert.notEqual(q.ships[0].uid,q.ships[1].uid)
 })
+
+test('The ladder at High-Pinion takes the captain down and back to the same deck',()=>{
+ const g=new World(),p=g.add('ash','Ash'),s=p.ship
+ p.travel=null;p.atYard=false;g.w.time=600
+ Object.assign(s,{hull:'packet',active:true,anchor:true,lift:190,x:24855,z:16540,yaw:0,grace:1e8,ambush:1e8})
+ navyAction(g,p,{op:'ballast'})
+ assert.equal(s.ballast?.mast,'high-pinion')
+ for(let i=0;i<1100&&s.ballast;i++){g.w.time+=.1;tickNavy(g)}
+ assert.equal(s.mast,'high-pinion')
+ g.action(p,{type:'expedition',op:'land'})
+ assert.ok(p.travel&&range(s,p.travel)<1)
+ assert.ok(Number.isFinite(p.travel.y))
+ g.action(p,{type:'expedition',op:'yard'})
+ assert.ok(!p.travel&&p.ship===s&&s.active&&s.mast==='high-pinion')
+})
