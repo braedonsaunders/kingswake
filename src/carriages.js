@@ -1,3 +1,5 @@
+import {makePerson} from './people.js'
+import {dressed as uniform} from './figures.js'
 import {fitTeam} from './workingBeasts.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
@@ -288,7 +290,13 @@ export function coach(kind,look){
    return
   }
   still=0;root.matrixWorldAutoUpdate=true
-  if(!person){person=dressed(p,!!original);root.add(person.group)}
+  if(!person){
+   if(p.watch){
+    person=makePerson('settler','guard')
+    person.hat=uniform(person.group,'guard',p.watch)
+   }else person=dressed(p,!!original)
+   root.add(person.group)
+  }
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})
   const b=person.bones;leaning+=((horse?-steering*.064:-(v.turn||0)*speed*.012)-leaning)*(1-Math.exp(-dt*6))
   if(horse){

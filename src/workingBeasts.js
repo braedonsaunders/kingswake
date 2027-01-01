@@ -8,7 +8,7 @@ const leather=0x593227,iron=0x53616b,brass=0xcf9539
 const straps=new Map()
 function fittings(kind){
  if(straps.has(kind))return straps.get(kind)
- const b=new Mason(),stag=kind==='buck'
+ const b=new Mason(),stag=kind==='buck',lames=[]
  // Overlapping scales on a padded collar. Leave the point of the
  // shoulder free as the foreleg comes up under the outside edge.
  const section=(u,i)=>{
@@ -22,15 +22,24 @@ function fittings(kind){
    }
    b.tube('gilt',i%2?iron:brass,Array.from({length:15},(_,k)=>section(k-7,i)),.018,6)
   }
-  for(const s of [-1,1]){
-   for(let j=0;j<3;j++){
-    const plate=(u,v)=>[s*(.434-.038*v-.071*u*u),.21-.162*j-.191*v-.067*u*u,.27+.36*u-.044*j]
-    for(let i=-5;i<5;i++){
-     const u=i*.2,w=u+.2,corners=[plate(u,0),plate(w,0),plate(w,1),plate(u,1)]
-     b.face('oak',j%2?iron:0x364754,...(s===1?corners:corners.reverse()))
-    }
-    b.tube('gilt',brass,Array.from({length:11},(_,i)=>plate(i*.2-1,1)),.012,5)
+  // Each overlapping strip hangs from two brass pins, free to rise
+  // on its own side as the foreleg comes forward.
+  for(const s of [-1,1])for(let j=0;j<4;j++){
+   const strip=new Mason(),c=j%2?iron:0x364754
+   const plate=(u,v)=>[s*(.455-.028*v-.046*u*u-j*.014),-.185*v-.062*u*u,.393*u]
+   for(let i=-6;i<6;i++){
+    const u=i/6,w=u+1/6,corners=[plate(u,0),plate(w,0),plate(w,1),plate(u,1)]
+    strip.face('oak',c,...(s===1?corners:corners.reverse()))
    }
+   strip.tube('oak',brass,Array.from({length:13},(_,i)=>plate(i/6-1,1)),.011,5)
+   for(const u of [-.76,.76]){
+    const [x,y,z]=plate(u,.44)
+    strip.tube('oak',brass,[[x,y,z],[x+s*.021,y,z]],.021,6)
+   }
+   const l=strip.finish(yard())
+   l.name='lame';l.userData={s,j}
+   l.position.set(0,.126-.125*j,.067-.023*j)
+   lames.push(l)
   }
   for(const s of [-1,1])b.tube('oak',leather,[[s*.38,.2,-.1],[s*.38,-.12,.38],[s*.36,-.14,.98]],.045,7)
  }else{
@@ -42,6 +51,7 @@ function fittings(kind){
   for(let i=0;i<5;i++)b.tube('oak',leather,[[-.13,.198,.19+i*.068],[0,.215,.19+i*.068],[.13,.198,.19+i*.068]],.048,6)
  }
  const g=b.finish(yard())
+ for(const l of lames)g.add(l)
  g.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true})
  straps.set(kind,g)
  return g
@@ -53,20 +63,18 @@ export function prepareTeams(){
 export function fitTeam(animal,root){
  const stag=animal.kind==='buck',gear=fittings(animal.kind).clone()
  animal.bones.chest.add(gear)
- let rack
- if(!stag){
-  const bed=new Mason()
-  for(let i=0;i<8;i++){
-   const x=-.52+i*.144
-   bed.tube('oak',0x68482a,[[x,.85,.69],[x,.85,1.78]],.092,6)
+ const lames=gear.children.filter(l=>l.name==='lame')
+ const show=d=>{
+  const before=gear.visible
+  gear.visible=d<77
+  if(gear.visible)for(const l of lames){
+   const {s,j}=l.userData,swing=animal.bones['fu'+(-s)].rotation.x
+   l.rotation.x=swing*(.19+.129*j)
+   l.rotation.z=s*Math.abs(swing)*.068*j
+   l.position.y=.126-.125*j+.044*j*Math.max(0,swing)
   }
-  for(const s of [-1,1])for(const y of [.98,1.13]){
-   bed.tube('oak',leather,[[s*.53,y,.62],[s*.54,y,1.78],[-s*.54,y,1.78]],.056,6)
-  }
-  root.add(rack=bed.finish(yard()))
+  return gear.visible!==before
  }
- const show=d=>{gear.visible=d<77;return false}
- if(rack)show.dispose=()=>rack.traverse(o=>o.geometry?.dispose())
  if(stag){
   const hawk=statue('hooded',.54,{near:13,far:36})
   root.add(hawk)
