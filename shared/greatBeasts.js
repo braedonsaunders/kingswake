@@ -101,8 +101,8 @@ export const cut=dens.quarrywarden
 export const wildGround=(v,a)=>!reserveAt(a.x,a.z)&&!v.holds?.some(h=>Math.hypot(h.x-a.x,h.z-a.z)<=400+a.r+5)&&
  !v.builds?.some(b=>Math.abs(b.x-a.x)<a.r+16&&Math.abs(b.z-a.z)<a.r+16)
 export const wall={x:cut.x-4,z:cut.z}
-export function granite(v,x,z,r,y){
- if(Math.abs(x-cut.x)>42||Math.abs(z-cut.z)>42||!wildGround(v,cut))return false
+export function granite(v,x,z,r,y,clear=false){
+ if(Math.abs(x-cut.x)>42||Math.abs(z-cut.z)>42||!clear&&!wildGround(v,cut))return false
  const q=v.quarry
  if(!q?.fell&&Math.abs(x-wall.x)<1.18+r&&Math.abs(z-wall.z)<5.45+r&&(y==null||y<12.4))return true
  return q?.blocks?.some(b=>(y==null||y<b.y+1.98&&y>b.y-.28)&&(x-b.x)**2+(z-b.z)**2<(1.07+r)**2)

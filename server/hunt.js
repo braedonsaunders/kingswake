@@ -136,6 +136,10 @@ export function hitAnimal(game,e,p,n,knife=false){
   if(e.testing)return
   w.taken[e.id]=now+(e.den&&dens[e.den].gift?12:e.returnAfter??DAY)
   if(e.den&&!e.index)bloodKill(game,e,p)
+  if(e.kind==='quarrywarden'){
+   const body=leaveLoot(game.world,e,null)
+   Object.assign(body,{plates:e.plates,carryAt:w.taken[e.id]})
+  }
   const bundle=butcher(e.kind,knife)
   if(Object.keys(bundle).length){
    const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'

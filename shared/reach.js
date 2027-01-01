@@ -1,7 +1,7 @@
 // Distances to the visible working edge at contact, in metres from the eye.
 // The step closes the gap through normal movement, never extra damage range.
 import {arms} from './weapons.js'
-import {animalSpec} from './hunt.js'
+import {animalSpec,bodyHeight} from './hunt.js'
 const edges={sword:2.14,steel:2.18,knife:1.37,spear:3.26,boardingaxe:1.71,maul:1.86,musket:2.16,
  axe:1.52,pick:1.49,shovel:1.58,hammer:1.32,drill:1.32,lantern:1.19,hands:1.06}
 export const edgeOf=(k,p)=>edges[k==='sword'&&p.gear?.steel?'steel':k]??0
@@ -12,7 +12,9 @@ function surface(p,e){
  const {body:[r,l]}=animalSpec(e.kind),a=Math.atan2(e.x-p.x,p.z-e.z)-e.yaw
  return e.scale/Math.hypot(Math.cos(a)/(e.kind==='bear'&&e.warn?.43:l),Math.sin(a)/r)
 }
+// A blade meets a tall upright creature at the trunk or hip.
+export const contactHeight=e=>bodyHeight(e)>3?1.62:bodyHeight(e)*.8
 export function gap(p,e){
- const rise=e.beast?e.y+animalSpec(e.kind).body[2]*e.scale*.8-p.y-1.46:e.y-p.y
+ const rise=e.beast?e.y+contactHeight(e)-p.y-1.46:e.y-p.y
  return Math.hypot(Math.max(0,Math.hypot(e.x-p.x,e.z-p.z)-surface(p,e)),rise)
 }

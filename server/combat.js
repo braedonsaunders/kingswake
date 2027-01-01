@@ -18,7 +18,7 @@ import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {ballImpact} from '../shared/ballImpact.js'
 import {eyes,posture,stature} from '../shared/posture.js'
-import {edgeOf,gap,impactTime} from '../shared/reach.js'
+import {contactHeight,edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
 import {blow,away} from '../shared/fling.js'
 import {under} from '../shared/bodies.js'
@@ -287,7 +287,7 @@ function strike(game,cut){
       continue
     }
     // Do not sweep up a hare with a cut aimed at a swordsman.
-    if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+min(1.72,bodyHeight(e)*.72)-p.y-1.61,d))>.48))continue
+    if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+contactHeight(e)*.9-p.y-1.61,d))>.48))continue
     if(weapon==='spear'&&front<.81)continue
     if(pointed&&front<.84)continue
     if(bash&&front<.56)continue
@@ -317,7 +317,7 @@ function strike(game,cut){
       sparHit(game,p,e,damage,bash?'shove':heavy||weapon==='maul'?'crush':weapon==='boardingaxe'?'hook':'cut')
       continue
     }
-    const at=point(e,e.beast?bodyHeight(e)*.8:1.27)
+    const at=point(e,e.beast?contactHeight(e):1.27)
     if(weapon==='sword'&&!e.beast){
       at.y=e.y+max(.57,min(1.61,1.34+sin(p.pitch||0)*1.58+(power?.16:0)))
       const offset=heavy?0:.26*(p.cutSide||1)

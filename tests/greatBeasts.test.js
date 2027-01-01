@@ -407,3 +407,60 @@ test('a thorn ward buys two minutes to pass a waking barkback',()=>{
  p.guards.beasts=0;tick()
  assert.equal(e.target,p.id)
 })
+
+for(const [kind,moves] of Object.entries({
+ quarrywarden:['heave','scythe','quake','rockfall'],
+ barkback:['swipe','maul','stamp'],
+ pineent:['bough','uproot']
+}))test(kind+' gives time for one late packet and a parry on each attack',()=>{
+ for(const move of moves){
+  const {e,team:[p],tick,w,log,world}=hunters(kind,1,1650)
+  const q=p.travel
+  Object.assign(q,{x:e.x+(move==='heave'?9:2.35),z:e.z,yaw:-Math.PI/2})
+  q.y=world.atlas.height(q.x,q.z)
+  Object.assign(e,{beat:['quake','stamp','uproot'].includes(move)?1:move==='swipe'?2:0,enemy:p.id,angry:w.time+30})
+  if(move==='rockfall'){e.hp=e.maxHp*.5;e.stage=1}
+  for(let i=0;!e.wind&&i<35;i++)tick()
+  assert.equal(e.move,move)
+  assert.ok(e.wind-w.time>.7)
+  while(e.wind-w.time>.32)tick()
+  tick()
+  p.guard=true
+  tick(4)
+  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'),move)
+  assert.equal(p.hp,100)
+  if(move==='rockfall')assert.equal(w.province.quarry.blocks.length,5)
+ }
+})
+
+test('two mauls can finish the Warden on foot with a tick of input delay',()=>{
+ const {world,team,e,tick,w,game,log}=hunters('quarrywarden',2,600)
+ for(const [i,p] of team.entries()){
+  p.gear.maul=1;p.tool='maul'
+  const x=e.x+2.3,z=e.z+(i?1:-1)
+  Object.assign(p.travel,{x,z,y:world.atlas.height(x,z),yaw:Math.atan2(e.x-x,z-e.z)})
+ }
+ for(let i=0;e.hp&&i<750;i++){
+  const guard=e.wind>w.time&&e.wind-w.time<.32
+  tick()
+  for(const p of team){
+   p.guard=guard
+   if(!guard&&i%11===0)world.action(p,{type:'combat',move:'attack'})
+  }
+ }
+ assert.equal(e.plates,4)
+ assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
+ assert.equal(e.hp,0)
+ assert.ok(team.every(p=>p.gifts.stoneskin))
+ assert.ok(game.w.bodies.some(b=>b.actor===e.id&&b.plates===4))
+})
+
+test('the axe can bite the trunk of a tree-height shepherd at eye level',()=>{
+ const {world,e,team:[p],tick}=hunters('pineent',1,600)
+ const q=p.travel
+ p.tool='boardingaxe';p.gear.boardingaxe=1
+ Object.assign(q,{x:e.x+2.3,z:e.z,y:world.atlas.height(e.x+2.3,e.z),yaw:-Math.PI/2,pitch:0})
+ world.action(p,{type:'combat',move:'attack'})
+ tick(6)
+ assert.ok(e.hp<e.maxHp&&e.target===p.id)
+})
