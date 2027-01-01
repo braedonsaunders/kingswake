@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {district} from '../shared/streets.js'
 import {starts,buildStart} from '../server/starts.js'
 import {createJobs} from '../src/jobs.js'
 import {bearing,range} from '../shared/navy.js'
@@ -41,5 +42,27 @@ for(const [id,at] of [['millwright',witness],['lasthaul',haul]]){
    assert.ok(range(q,at)<3.1&&q.y>0)
    assert.equal(q.yaw,bearing(q,at))
   }
+ })
+}
+
+test('the powder lesson begins with an offer from Rusk, before choosing oak',()=>{
+ const {jobs,p,guest,point}=open('powder')
+ for(const person of [p,guest]){
+  assert.equal(person.gold,point.gold)
+  assert.equal(person.jobs.track,'powder.keel')
+  assert.ok(!person.jobs.open['powder.keel'])
+ }
+ assert.match(jobs.guide().text,/Talk to Rusk/)
+ assert.ok(jobs.guide().spot.range<80)
+})
+for(const id of ['bank','ventures','metals']){
+ test(id+' keeps both players outside the shop fittings',()=>{
+  const {world,p,guest,jobs,point}=open(id)
+  const d=district(world.atlas,world.atlas.ports.find(o=>o.id===p.district))
+  for(const person of [p,guest]){
+   assert.equal(person.tool,'hands')
+   assert.ok(!d.blocked(person.travel.x,person.travel.z))
+  }
+  assert.equal(jobs.guide().text,point.line)
  })
 }
