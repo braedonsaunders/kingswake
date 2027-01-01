@@ -219,13 +219,14 @@ export function marsh(b,p,l,k){
     m.facets('fire',0x99371e,0,.81,0,r*.63,.048,r*.61,8)
    }
    if(k===1){
-    m.effect('smoke',0,.87,0,.47,.84)
+    if(z< -5&&z> -16)m.effect('smoke',0,.87,0,.22,.54)
     for(const g of sides){
      const a=m.at(.54*g,h-1.64+g*.16,0)
      a.cord([[0,0,0],[0,1.19,0]],.036,straw)
      a.facets('oak',willow,0,-.57,0,.22,.52,.44,8)
      for(let j=0;j<5;j++)a.round('hemp',straw,0,-.55+.113*j,0,.25+j*.05,.055,.26+j*.05,8)
     }
+    m.put('trout',.46,h-1.74,.16,.37,1.15,null,PI/2)
     m.lamp(0,h+.12,0,1.86)
    }
   }

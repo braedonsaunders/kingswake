@@ -266,6 +266,20 @@ function bow(b,f,x,w,h,stage){
  }
 }
 
+export function recovered(b,s,k){
+ if(!k){
+  b.box('rock',deep,0,-.53,0,1.43*s,1.52,1.64)
+  anchor(b.at(0,.74,-.85),s)
+ }
+ if(k===1){
+  for(const f of sides){
+   const x=(.19*1.29+.58*f)*s,y=.74+s*(1.41-.11*f)
+   float(b,x,y,-.19,.49)
+   weed(b,x,y,-.12,.72,1.62,f+4)
+  }
+ }
+}
+
 export function wreck(b,p,stage){
  const tall=p.facing*p.a>0,h=tall?9.3:6.5
  const m=b.at(0,-4.3,0)

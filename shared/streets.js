@@ -662,6 +662,13 @@ export function survey(chart,port,bare=false){
   for(const [x,z,w,d,a] of stands)plot(x,z,w,d,true,null,a)
   lots.push({type:'trade',x:0,y:quay,z:0,a:0,w:30,d:46,id,stands,levels:stands.map(([x,z])=>level(x,z))})
  }
+ if(id==='white'){
+  // The last three anchors recovered from the bell ships.
+  for(const [x,z,a,scale] of [[-4.83,-2,.38,4.2],[4.87,-4.32,-.45,3.55],[-10.72,-12.5,.98,3.21]]){
+   plot(x,z,1.44*scale,1.68,true,null,a)
+   lots.push({type:'anchor',x,y:level(x,z),z,a,w:1.44*scale,d:1.68,scale})
+  }
+ }
  if(id==='veil'||id==='tarn'){
   const altar=id==='veil',poles=[]
   for(const f of [-1,1])for(let j=0;j<(altar?3:5);j++){
