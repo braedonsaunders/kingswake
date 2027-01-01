@@ -2,6 +2,9 @@
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
 import {bowmen} from '../../shared/campCasts.js'
+import {cast as residents} from '../../shared/cast.js'
+import {tales,story as memory,signals} from '../../shared/officers.js'
+import {officerVoice,shipReplies} from '../../shared/officerTalk.js'
 import {townJobs} from '../../shared/townJobs.js'
 import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
@@ -44,6 +47,7 @@ const accent='thick Québécois accent'
 const pending={
  'hunt.bows':'orr-before orr-after ved-before ved-after',
  'hunt.gale':'offer page end after',
+ 'hunt.quarry':'offer page end after',
  'hunt.cinder':'offer page end after',
  'hunt.sedge':'offer page end after',
  "story":"arrival",
@@ -152,6 +156,14 @@ const pending={
  "near.settle.talon-crag.tirrik":"hello again",
  "near.settle.wind-spire.keeya":"hello again"
 }
+// One recording session. Remove this block when the fleet arrives.
+for(const people of Object.keys(tales)){
+ for(let i=1;i<=6;i++)pending['fleet.'+people+i]='hired-1 hired-2 hired-3 freed-1 freed-2 freed-3'
+ pending['fleet.'+people]='prize-1 prize-2 prize-3'
+}
+pending['fleet.fen']='chain-1 chain-2 chain-3'
+for(const captain of [...Object.keys(tales),'fen'])
+ pending['answer.'+captain]='follow-1 follow-2 attack-1 attack-2 defend-1 defend-2 hold-1 hold-2 board-1 board-2 retreat-1 retreat-2'
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
  return /^room\.(cairn|saint|rook)\./.test(id)||pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
@@ -204,9 +216,23 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const p of bowmen)for(const k of ['before','after'])add('hunt.bows.'+p.id+'-'+k,p[k],p.voice,p.voice)
- for(const job of townJobs.filter(j=>['town-sedge','town-cinder','town-gale'].includes(j.id))){
-  const id='hunt.'+job.id.slice(5)+'.'
-  for(const [k,t] of Object.entries({offer:job.offer,page:job.steps[0].text,end:job.steps[1].text,after:job.after}))add(id+k,t,n)
+ function hand(id,o){
+  const who=officerVoice(o)
+  memory(o).forEach((text,i)=>add('fleet.'+id+'.'+o.origin.toLowerCase()+'-'+(i+1),text,who,who))
+  if(o.origin==='Prize'||o.origin==='Chain')for(const flag of signals)
+   shipReplies(o.people,flag).forEach((text,i)=>add('answer.'+id+'.'+flag.toLowerCase()+'-'+(i+1),text,who,who,text,'[calling back across the water] '))
+ }
+ for(const [people,names] of Object.entries(tales)){
+  names.forEach(([name],i)=>{
+   for(const origin of ['Hired','Freed'])hand(people+(i+1),{name,people,origin})
+  })
+  hand(people,{people,origin:'Prize'})
+ }
+ hand('fen',{people:'human',origin:'Chain'})
+ for(const job of townJobs.filter(j=>j.kind==='hunt')){
+  const id='hunt.'+job.id.slice(5)+'.',[town,role]=job.giver.split('.')
+  for(const [k,t] of Object.entries({offer:job.offer,page:job.steps[0].text,end:job.steps[1].text,after:job.after}))
+   add(id+k,t,t.includes('“')?{quote:residents[town][role].name}:n)
  }
  for(const [k,[who,text]] of Object.entries(story))add('story.'+k,text,who)
  for(const {id} of ports){

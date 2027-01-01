@@ -16,6 +16,11 @@ const plans=new Map()
 export function watches(hull){
  if(plans.has(hull))return plans.get(hull)
  const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
+ if(h.oared){
+  const seats=(h.hands===2?[-.36]:[-1.32,.54]).map(z=>({path:[{x:0,y:h.H+.05,z}]}))
+  plans.set(hull,seats)
+  return seats
+ }
  const top=half*quarter,main=spars(hull).reduce((a,b)=>a.height>b.height?a:b),mz=main.z
  const grid=new Map(),cell=(x,z)=>round(x/.3)*256+round((z-top-.02)/.3)
  function add(x,y,z,l){
@@ -145,7 +150,7 @@ export function orders(s,t,list,victory){
  const underway=!s.anchor&&s.sail>0,steam=hulls[s.hull].steam
  // Only the first mast goes by the board. On a war galley the taller
  // mainmast still has its shrouds and its working party.
- const dismasted=s.mastAt!=null&&watches(s.hull)[1]?.main.i===0
+ const dismasted=!hulls[s.hull].oared&&s.mastAt!=null&&watches(s.hull)[1]?.main.i===0
  const trim=!steam&&!dismasted&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
  const reload=max(s.ready?.left||0,s.ready?.right||0,s.ready?.deck||0)
  const hit=s.hitAt?t-s.hitAt:Infinity
@@ -349,6 +354,12 @@ function onDeck(s,t,i,o,previous){
  return q
 }
 export function shipLife(s,t,i,o=orders(s,t),previous){
+ const h=hulls[s.hull]
+ if(h.oared){
+  const track=watches(s.hull)[i]
+  if(!track)return
+  return {track,...track.path[0],yaw:PI,walk:0,job:o.underway?'row':'sit',time:t}
+ }
  const q=onDeck(s,t,i,o,previous)
  if(q){
   below(s,i,q,o)
@@ -770,6 +781,7 @@ export function cabinWatch(s,t,watch,o,players){
 export const crewKey=(s,i)=>'crew.'+s.id+'.'+i
 export const watchKinds=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor']
 export function watchSize(s){
+ if(hulls[s.hull].oared)return min(2,hulls[s.hull].hands-1)
  const n=floor(hulls[s.hull].hands/2),ordinary=min(s.hull==='dreadnought'?6:9,n+(s.fit.hold==='hammocks'?2:0))
  if(!s.officers||ordinary>=6)return ordinary
  for(let i=min(n+2,6)-1;i>=ordinary;i--)if(s.officers[watchRoles[i]])return i+1

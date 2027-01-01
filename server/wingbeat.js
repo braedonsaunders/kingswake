@@ -16,7 +16,7 @@ export function fly(e,goal,mode,atlas,now){
  const turn=clamp(delta,run?.08:land||stoop?.4:.19)
  e.angle+=turn
  f.bank+=.28*(clamp(-turn*3.6,.83)-f.bank)
- const speed=run?5:land?min(13,r*1.55):stoop?26:launch?10:circle?14:18
+ const speed=run?5:land?min(13,r*1.55):stoop?(e.wyvern?37:26):launch?10:circle?(e.wyvern?21:14):18
  f.speed=max(0,f.speed+clamp(speed-f.speed,land?2.1:1.4))
  const step=min(f.speed*.1,circle?Infinity:r)
  const x=e.x-sin(e.angle)*step,z=e.z-cos(e.angle)*step

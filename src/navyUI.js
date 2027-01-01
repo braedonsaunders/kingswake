@@ -1,13 +1,13 @@
 import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
-import {buildLock} from '../shared/shipTrades.js'
+import {buildLock,rebuild,timbers} from '../shared/shipTrades.js'
 import {rail} from './chartCard.js'
 import {icon as sign} from './icons.js'
 import {duties,dutyOf} from '../shared/stations.js'
 import {crowns} from '../shared/purse.js'
 import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
-import {spoils,hulls,kinds,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
+import {spoils,hulls,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
 import {end as pilotEnd} from '../shared/pilotage.js'
 const icons={
@@ -56,17 +56,17 @@ export function yardStock(s,d,tab,slot,purse,choose){
  const sections=[]
  for(const place of byTab[tab]){
   const hull=place==='hull',table=hull?hulls:fittings[place],before=table[hull?s.hull:s.fit[place]]
-  const groups=hull?Object.entries(kinds):[[place,labels[place]]]
+  const groups=hull?Array.from(new Set(Object.values(table).map(h=>h.tier)),tier=>[tier,'Tier '+tier]):[[place,labels[place]]]
   for(const [group,name] of groups){
    const items=[]
    for(const [id,v] of Object.entries(table)){
-    if(hull&&v.kind!==group||spoils(id)&&!s.owned.includes(id))continue
+    if(hull&&v.tier!==group||spoils(id)&&!s.owned.includes(id))continue
     const owned=onboard(s,id,v),on=id===(hull?d.hull:d.fit[place])
     const stat=(k,name,unit='',lower=false,read=x=>x)=>({name,value:read(v[k]),compare:before&&read(before[k]),unit,lower})
-    const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:
+    const stats=hull?[stat('L','Length',' m'),stat('mph','Speed',' mph'),stat('guns','Mounts a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
     items.push({id:place+'/'+id,name:v.name,art:hull?drawing(id,v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
-     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?'Step '+v.step+' · '+v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
+     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
    }
    if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
    if(items.length)sections.push({name,items,place})
@@ -85,9 +85,10 @@ export function yardStock(s,d,tab,slot,purse,choose){
  return {title:'Shipyard',keeper:tabs[tab],purse,sections,section:slot==='hull'?0:sections.findIndex(o=>o.place===slot)+1,
   line:'Preview fittings on your ship. Pay when you commission her. Shot is bought at once.',on:{buy:choose}}
 }
-function shelves(tab,d){
+function shelves(tab,d,h){
  return byTab[tab].map(slot=>{
-  const v=slot==='hull'?hulls[d.hull]:fittings[slot][d.fit[slot]]
+  const v=slot==='hull'?h:slot==='battery'?h.shot:slot==='deck'?h.gun:fittings[slot][d.fit[slot]]
+  if(slot==='deck'&&(h.twins||h.plant==='tug'&&d.powder)||slot==='battery'&&h.plant==='tug')return '<h4>'+labels[slot]+'</h4><p>'+(h.twins?'Twin catapults':v.name)+'</p>'
   return '<h4 id="nv-part-'+slot+'">'+(labels[slot]||'Hull')+'</h4>'+button('shelf/'+slot,'<span class="nv-row"><b>'+v.name+'</b> Browse ›</span><span class="nv-summary">'+(v.desc||v.type)+'</span>','nv-part')
  }).join('')
 }
@@ -116,9 +117,9 @@ export function changed(s,d){return fitKey(s)!==fitKey(d)||s.name!==d.name}
 export const pinTabs={rig:'rig',deck:'gun',stern:'gun',battery:'gun',hold:'deck',frame:'deck'}
 export function invoice(s,d,stock,ws,at){
  const lock=buildLock(ws,s,d)
- const cost=estimate(s,d)?.cost,short=cost>stock.gold
+ const order=estimate(s,d),cost=order?.cost,short=cost>stock.gold,bill=order&&rebuild(s,order,stock)
  const hint=lock||(!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?'Earn '+crowns(cost-stock.gold)+' from freight or salvage':'')
- return (changed(s,d)?(hint?'<span class="nv-short">'+hint+'</span>':'')+
+ return (changed(s,d)?(bill?button('rebuild','Refit '+esc(s.name)+' &nbsp; '+coin(bill.gold)+'<small>'+(Object.keys(bill).length>1?'Use your materials':'Includes yard materials')+' · Keep name and cargo</small>','nv-out',!!lock||stock.gold<bill.gold):'')+(hint?'<span class="nv-short">'+hint+'</span>':'')+
  button('apply',cost?'Commission &nbsp; '+coin(cost):'Fit changes','nv-out',cost==null||short||!!lock)+button('reset','Discard changes','nv-link'):
  button('exchange','Supply 8 timber & 2 ore &nbsp; +'+coin(10),'nv-link',stock.wood<8||stock.ore<2))+
  '<div class="nv-row">'+button('ashore',(pad.on?'':key('N')+' ')+'Go ashore'+(at?.name?' at '+esc(at.name):''))+'</div>'
@@ -128,22 +129,22 @@ export function launch(s,d,port,ports,lock,gold,ws){
  return (edit?'<small>Preview</small>':(lock?'<small>'+lock+'</small>':'')+'<select id="nv-port" aria-label="Departure port" disabled>'+ports.filter(q=>q.id===s.port).map(q=>'<option value="'+q.id+'" '+(q.id===port?'selected':'')+'>'+q.name+'</option>').join('')+'</select>')+
  button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold||!!buildLock(ws,s,d)))
 }
-const metrics=h=>[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
+const metrics=h=>[['Hull',h.hp,620],['Speed',h.mph+' mph',75],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
 export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
  const h=specs(d)
  if(tab==='aboard')return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill">'+
   '<div><small>'+esc(ports.find(p=>p.id===port)?.name||'')+'</small><h2>'+esc(s.name)+'</h2><p>Take the plank from the pier or go aboard here. The wheel is up the steps.</p></div><div></div>'+
   '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard','nv-gold')+button('ashore','Walk to the plank')+button('tab/hull','Shipyard')+'</div></div></div></div>'
  const list=tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
-  shelves(tab,d)+(tab==='gun'?lockers(autoRefill,refillBuy):'')
+  shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Cannon from tier 5':!d.powder?' · Learn powder at Hammer Point or Stone Keel':'')+'</p>'+lockers(autoRefill,refillBuy):'')
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
- '<nav>'+Object.entries(tabs).filter(([k])=>k!=='rig'||!h.steam).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
+ '<nav>'+Object.entries(tabs).filter(([k])=>(k!=='rig'||!h.steam&&!h.oared)&&(k!=='gun'||!h.oared)).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
  '<section>'+list+'</section><footer id="nv-invoice">'+invoice(s,d,stock,ws,at)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
- (pins?'<div id="nv-pins">'+Object.keys(pinTabs).map(k=>button('pin/'+k,'<i></i>'+labels[k],'nv-pin')).join('')+'</div>':'')+
- '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+h.guns+(h.guns>1?' guns':' gun')+' a side</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
+ (pins?'<div id="nv-pins">'+Object.keys(pinTabs).filter(k=>!(h.oared&&pinTabs[k]==='gun'||(h.oared||h.steam)&&k==='rig')).map(k=>button('pin/'+k,'<i></i>'+labels[k],'nv-pin')).join('')+'</div>':'')+
+ '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+(h.oared?'Oars':h.guns+(h.guns>1?' mounts':' mount')+' a side')+'</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
  '<div class="nv-metrics">'+stats.map(([name,q,max],i)=>'<span>'+name+'<b>'+(old[i][1]===q?'':'<del>'+old[i][1]+'</del> → ')+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
  '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,ports,lock,stock.gold,ws)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
 }
@@ -222,7 +223,7 @@ export const helmLine=({me,kin,at,free,ask,asked,hand,away,job,anchor})=>(ask?'<
 export function guestUI(s,lead,at){
  const h=specs(s),who=esc(lead?.name||'Your friend')
  const stats=metrics(h)
- return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill"><div><small>'+esc(at?.name||'')+' &nbsp; / &nbsp; '+h.type+' &nbsp; / &nbsp; '+h.guns+(h.guns>1?' guns':' gun')+' a side</small><h2>'+esc(s.name)+'</h2><p>You sail with '+who+'. When '+who+' casts off you are aboard, wherever in town you have got to. You may take her out yourself, too.</p></div>'+
+ return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill"><div><small>'+esc(at?.name||'')+' &nbsp; / &nbsp; '+h.type+' &nbsp; / &nbsp; '+(h.oared?'Oars':h.guns+(h.guns>1?' mounts':' mount')+' a side')+'</small><h2>'+esc(s.name)+'</h2><p>You sail with '+who+'. When '+who+' casts off you are aboard, wherever in town you have got to. You may take her out yourself, too.</p></div>'+
  '<div class="nv-metrics">'+stats.map(([name,q,max])=>'<span>'+name+'<b>'+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
  '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard with '+who,'nv-gold')+button('ashore','Go ashore'+(at?.name?' at '+esc(at.name):''))+button('leave','Take your own ship')+'</div></div></div></div>'
 }
@@ -238,14 +239,14 @@ export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,boun
   const cool=Math.max(0,s.ready[aim]-t),duration=loadTime(s,aim,h)*.75
   set('weapons','<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' · '+(s.mag[s.ammo]??'∞'))+button('fire/'+aim,(cool?'Reloading · '+cool.toFixed(1)+' s':'Ready')+gauge(Math.max(0,duration-cool),duration),'on')+'</div>')
  }else if(walking&&!aim)set('weapons','')
- else set('weapons',!combat?'<div class="nv-rudder"><span>Port</span><i style="--helm:'+Math.round(s.rudder*48)+'%"></i><span>Stbd</span></div><small>'+(s.anchor?Math.abs(s.speed)>.5?'Anchor biting':'At anchor':s.pilot?'Pilot steering':Math.abs(turn)>0?(turn<0?'Port ':'Starboard ')+Math.abs(turn)+'°/s':'Steady')+'</small>':'<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' &nbsp; '+(s.mag[s.ammo]??'∞'))+' · '+button('stern',(pad.on?'':key('Z')+' ')+(s.shroud?'Smoke '+Math.ceil(s.shroud)+'s':s.ready.stern>t?Math.ceil(s.ready.stern-t)+'s':h.stern.name))+' · '+button('brace',key('B')+' '+(s.brace>7?'Braced':s.brace>0?Math.ceil(s.brace)+'s':'Brace'))+'</div><div>'+
+ else set('weapons',!combat||h.oared?'<div class="nv-rudder"><span>Port</span><i style="--helm:'+Math.round(s.rudder*48)+'%"></i><span>Stbd</span></div><small>'+(s.anchor?Math.abs(s.speed)>.5?'Anchor biting':'At anchor':s.pilot?'Pilot steering':Math.abs(turn)>0?(turn<0?'Port ':'Starboard ')+Math.abs(turn)+'°/s':'Steady')+'</small>':'<div>'+button('orders',icon(s.ammo)+' '+ammo[s.ammo].name+' &nbsp; '+(s.mag[s.ammo]??'∞'))+' · '+button('stern',(pad.on?'':key('Z')+' ')+(s.shroud?'Smoke '+Math.ceil(s.shroud)+'s':s.ready.stern>t?Math.ceil(s.ready.stern-t)+'s':h.stern.name))+' · '+button('brace',key('B')+' '+(s.brace>7?'Braced':s.brace>0?Math.ceil(s.brace)+'s':'Brace'))+'</div><div>'+
  ['left','deck','right'].map((bank,i)=>{
   const label=pad.on?[cap('LB')+' Port',cap('RT')+' '+h.gun.name,cap('RB')+' Starboard'][i]:[key('Q')+' Port',key('X')+' '+h.gun.name,key('Shift E')+' Starboard'][i],cool=Math.max(0,s.ready[bank]-t)
   return button('fire/'+bank,label+gauge(loadTime(s,bank,h)-cool,loadTime(s,bank,h)),(cool?'nv-loading ':'')+(aim===bank?'on':''))
  }).join('')+'</div>')
- set('sail','<div>'+button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':'')+'<b>'+Math.abs(s.speed*1.944).toFixed(1)+' <small>kn</small></b></div>'+
- '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+' &nbsp; · &nbsp; Depth '+depth.toFixed(1)+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
- '<small>'+(flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; Wind '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')
+ set('sail','<div>'+((s.lift||s.ballast)?'<span>Ballast</span>':button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':''))+'<b>'+(Math.hypot(s.speed,s.sway)/.44704).toFixed(1)+' <small>mph</small></b></div>'+
+ '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+(s.lift?' · Height '+Math.round(s.lift):' · Depth '+depth.toFixed(1))+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(h.oared?['Rest','Easy','Steady','Pull hard']:flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
+ '<small>'+(h.airship?(pad.on?'Wheel':'U')+' · '+(s.ballast?s.ballast.b.y>s.lift?'Rising':'Lowering':s.mast?'At mast':s.lift?'Land':'Lift'):h.oared?'Oars':flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; Wind '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')
  set('use',interact?button('use',(pad.on?cap('X'):key('F'))+' '+interact):'')
  set('tips',words(tip))
 }

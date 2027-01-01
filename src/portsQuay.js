@@ -166,7 +166,8 @@ export function deck(b,p,stage,town){
    else b.at(0,0,0,PI).panel('granite',0xb9aca1,0,rear,z,w,h-rear,.62)
   }
   const top=stairs?-.12:timber?-.034:0
-  b.face(timber?'oak':'pave',timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
+  const sand=town.port.id==='kiln'&&(type==='quay'||p.road)
+  b.face(sand?'rock':timber?'oak':'pave',sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
   if(bridge){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){

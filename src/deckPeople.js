@@ -56,8 +56,8 @@ export function deckPlace(g,p,q){
    let lx=at.lx,ly=at.ly,lz=at.lz,moveYaw=null
    if(ref.kind==='ship'){
     const now=g.clock??g.w?.time??0,dl=q._dl
-    if(!dl||dl.id!==ref.id){
-     q._dl={id:ref.id,x:lx,y:ly,z:lz,t:now}
+    if(!dl||dl.id!==ref.id||dl.root!==root.id){
+     q._dl={id:ref.id,root:root.id,x:lx,y:ly,z:lz,t:now}
     }else{
      const dt=min(.12,max(0,now-dl.t))
      dl.t=now

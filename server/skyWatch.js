@@ -33,14 +33,17 @@ const change=(e,phase,now)=>{e.shadow.phase=phase;e.shadow.at=now}
 export function shadow(world,v){
  const {w}=world,land=w.province
  const site=watches.find(s=>inside(s,v))
- if(!site||!water(world,v)||v.members.some(p=>!awake(world,p)||safe(w,p)))return false
+ const lift=v.isShip&&v.p.ship.lift
+ if(!site||v.members.some(p=>!awake(world,p)))return false
+ if(lift?lift<70||v.p.ship.ballast||refuge(world,v,true):!water(world,v)||v.members.some(p=>safe(w,p)))return false
  if(land.enemies.some(e=>e.shadow&&(e.shadow.key===v.key||distance(e,v)<300)))return true
  const p=v.members.find(p=>!p.travel?.seat&&!deckhand(world,p))||v.p
- const count=v.isShip&&v.members.length>1?2:1
+ const count=!lift&&v.isShip&&v.members.length>1?2:1
  for(let i=0;i<count;i++){
   const at=offset(v,i?35:-35,-55)
   if(refuge(world,at,true)){if(!i)return false;break}
-  const e=sentry(land,site,{...at,y:max(39,world.atlas.height(at.x,at.z)+22)},'sky:'+v.key)
+  const e=sentry(land,site,{...at,y:max((lift||0)+39,world.atlas.height(at.x,at.z)+22)},'sky:'+v.key)
+  if(lift){e.wyvern=true;e.name='Ridge wyvern'}
   e.index=i;e.angle=Math.atan2(e.x-v.x,e.z-v.z)
   e.shadow={key:v.key,site:site.id,who:p.id,at:w.time,phase:'circle'}
   moving(e,w.time)
@@ -57,7 +60,7 @@ function boat(world,p,m){
 
 export function tribute(world,p,id){
  const {w}=world,e=w.province.enemies.find(e=>e.shadow?.who===p.id&&'sky.'+e.id===id)
- if(!e||e.index||e.hp<=0||!['circle','warn'].includes(e.shadow.phase))return
+ if(!e||e.wyvern||e.index||e.hp<=0||!['circle','warn'].includes(e.shadow.phase))return
  const v=boat(world,p,e.shadow),site=watches.find(s=>s.id===e.shadow.site)
  if(!v||!site||!inside(site,v)||!water(world,v)||distance(v,e)>120)return
  if(!pay(v===p.ship?[pack(p),hold(v)]:p,{fish:1}))return world.msg('You need a fish to hang out.','',p.id)
@@ -79,6 +82,11 @@ function ground(e,v,now){
 function rake(world,e,p,v){
  const {w,marches}=world,now=w.time
  const say=text=>world.msg(text,'knock',p.id)
+ if(e.wyvern){
+  if(v.brace>7)return say('The claws glance off the stays.')
+  v.rig=max(15,v.rig-12)
+  return say('Claws cut the bridle. Repair the rig.')
+ }
  if(p.travel?.row){
   const q=p.travel,from={x:q.x+sin(e.angle)*2,y:e.y+1,z:q.z+cos(e.angle)*2}
   const result=outlawOps.defend(marches,q,e,8,'cut',from)
@@ -117,7 +125,8 @@ function follow(world,e){
  const ship=v&&v===p.ship,d=ship&&deckhand(world,p)
  const covered=d&&(inRoom(v,d)||inEngine(v,d))||v&&w.province.fields?.some(f=>f.mist&&f.until>now&&distance(f,v)<f.mist)
  const hurt=e.hp<e.full&&m.phase!=='ground'
- if(!v||covered||hurt||!inside(site,v)||!water(world,v)||distance(e,v)>145||safe(w,p)&&m.phase!=='take'||age>35){
+ const drivenOff=e.wyvern?!(v?.lift>=70)||v.ballast||refuge(world,v,true)||refuge(world,e,true):!v||v.lift||!water(world,v)||safe(w,p)&&m.phase!=='take'
+ if(!v||covered||hurt||!inside(site,v)||drivenOff||distance(e,v)>145||age>35){
   e.calm=true;e.wind=e.target=0
   change(e,'leave',now);moving(e,now)
   return true
@@ -133,11 +142,15 @@ function follow(world,e){
   }
   return true
  }
- const h=ship&&specs(v),high=ship?h.H+30:18
+ const h=ship&&specs(v),high=ship?(v.lift||0)+h.H+30:18
  const aim={x:v.x,z:v.z,y:high+8*e.index,radius:17+9*e.index}
  if(e.index&&(!w.province.enemies.some(o=>o.group===e.group&&!o.index&&o.hp>0&&o.shadow?.phase!=='leave')||age>24))change(e,'leave',now)
  if(!e.index&&m.phase==='circle'&&age>9){
   change(e,'warn',now)
+  if(e.wyvern){
+   for(const q of world.active.values())if(q.ship===v)world.msg('A wyvern banks for a dive. Turn, brace or shoot the bow.','',q.id)
+   return true
+  }
   const fall=Math.sqrt(2*e.y/9.81)
   m.stone={x:e.x,y:e.y,z:e.z,dx:(v.x+2-e.x)/fall,dz:(v.z+2-e.z)/fall,fall}
   world.msg('A cry overhead. A stone follows. Hang out a fish or face the dive and guard.','krell-cry',p.id)
@@ -147,7 +160,7 @@ function follow(world,e){
  }
  if(m.phase==='take'||m.phase==='dive'){
   const down=m.phase==='dive',to=down?(d?offset(v,d.x,d.z):v):spotOn(v,ship?h.L*.27:1.35,0)
-  const y=ship?(d?.y??h.H)+.4:.23
+  const y=ship?(v.lift||0)+(d?.y??h.H)+.4:.23
   if(!down)m.fish={x:to.x,y:y+.18,z:to.z}
   fly(e,{x:to.x,z:to.z,y},'stoop',atlas,now)
   if(distance(e,to)<2.6&&abs(e.y-y)<1.85){
@@ -181,7 +194,7 @@ export function below(world,v,st,willing){
  const t=world.w.time
  if(v.members.some(p=>!boat(world,p,v)||p.skyRest>t||p.fishing||p.ship?.passage)||!clear(world,v))return false
  const standing=Math.max(...v.members.map(p=>p.standing?.gral||0))
- const raid=standing<20&&dim(t,v)
+ const raid=standing<20&&dim(t,v)&&!(v.isShip&&specs(v.p.ship).sealed)
  const kind=raid?'keel':'sturgeon'
  if(willing&&!willing(kind,raid?65:6))return false
  if(!raid&&(v.speed>2.65||st.rng()>.36))return false
@@ -227,7 +240,7 @@ export function followBelow(world,st,m,t){
  const at=meetingAt(m,t)
  if(!openLake(world,at,18)||world.atlas.height(at.x,at.z)>-2)return drop()
  if(m.actAt!=null)return
- if(!v||m.ship&&(!awake(world,world.active.get(v.id))||world.helms?.get(v.id)?.paused)||!clear(world,v)||!dim(t,v)||distance(m,v)>46||p.standing?.gral>=20)return leave(st,m,t)
+ if(!v||m.ship&&(specs(v).sealed||!awake(world,world.active.get(v.id))||world.helms?.get(v.id)?.paused)||!clear(world,v)||!dim(t,v)||distance(m,v)>46||p.standing?.gral>=20)return leave(st,m,t)
  if(age<12)return
  const people=crew(world,m)
  if(!people.length)return drop()

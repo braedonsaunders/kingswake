@@ -17,7 +17,7 @@ test('All eighteen harbour guns fire from their own pier and can be silenced the
   // Wait for a clear shot. A galley tied up across the pier can take the ball.
   for(let i=0;i<60&&trafficNear(g,gun).some(q=>hullHit(near,gun,q,1.5)!=null||q.type==='packet'&&range(q,gun)<135);i++)w.time+=70
   Object.assign(s,near,{hp:300,active:true,yaw:bearing(near,gun),speed:0,anchor:true,grace:1e8,ambush:1e8})
-  s.fit.deck='falcon';s.crew=15
+  s.hull='brig';s.powder=true;s.fit.deck='falcon';s.crew=20;s.order='gun'
   p.justice={level:3,charge:'sinking',grace:0,towns:{[port.id]:{fine:30}},port:port.id}
   const run=n=>{for(let i=0;i<n;i++){w.time+=.1;tickNavy(g)}}
   run(1)

@@ -12,7 +12,7 @@ import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
-import {offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
+import {hulls,offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
 
 function meet(id,hull='brig',friend=false,victories=0){
@@ -473,8 +473,8 @@ test('Only the roaming captains carry reinforcement. The old damage fraction sur
  assert.equal(e.hp,Math.round(max/3))
  defeat(g,e,s,true)
  const prize=p.ships.find(o=>o.hull==='heron')
- assert.equal(specs(prize).hp,165)
- assert.ok(prize.hp<=165)
+ assert.equal(specs(prize).hp,hulls.heron.hp)
+ assert.ok(prize.hp<=hulls.heron.hp)
 })
 
 test('The second captain keeps a share and a flag after sinking and signing on',()=>{

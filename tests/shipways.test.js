@@ -54,6 +54,7 @@ test('The bowsprit clears the whole turn of each deck weapon, even in recoil',()
 test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
  const faults=[]
  for(const hull of Object.keys(hulls)){
+  if(hulls[hull].oared)continue
   const c=cabinOf(hull),{f}=c,d=hullPlan(hull),z=wayOut(hull),gear=obstacles(hull)
   const hit=(x,z)=>gear.find(a=>hypot(max(0,abs(a.x-x)-a.w),max(0,abs(a.z-z)-a.d))<.45)
   // Include the coamings and the house as well as everything above.
@@ -185,7 +186,7 @@ test('The saloon steps lead up to the piano and down to the door again',()=>{
 })
 
 test('The fleet flagship has stern windows too, although she is never sold',()=>{
- for(const hull of Object.getOwnPropertyNames(hulls))assert.ok(cabinOf(hull).glass?.panes>=2,hull)
+ for(const hull of Object.getOwnPropertyNames(hulls))if(!hulls[hull].oared)assert.ok(cabinOf(hull).glass?.panes>=2,hull)
 })
 
 test('The new fittings leave the same nine hulls available as weapons workshops',()=>{
@@ -203,7 +204,8 @@ test('Only the fleet three-decker adds a third tier of firing positions',()=>{
  assert.ok(!Object.keys(hulls).includes('dreadnought'))
  for(const hull of Object.getOwnPropertyNames(hulls)){
   const h=hulls[hull]
-  assert.deepEqual(muzzle(h,'deck'),[0,h.H+1.45,-h.L*.395-.85])
+  if(h.twins)assert.equal(muzzle(h,'deck',1)[0],.69)
+  assert.deepEqual(muzzle(h,'deck'),[h.twins?-.69:0,h.H+1.45,-h.L*.395-.85])
   for(const bank of ['left','right']){
    const e=bank==='left'?-1:1
    for(let i=0;i<h.guns+(h.lower||0);i++){
