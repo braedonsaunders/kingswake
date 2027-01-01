@@ -151,6 +151,8 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   // The head turns on its neck, so the eye goes round it. The body hangs from there.
   collar.set(spot.x-sin(m.at.yaw)*lean,spot.y-.19,spot.z+cos(m.at.yaw)*lean)
   const look=q.yaw;spot.x=collar.x+sin(look)*lean;spot.z=collar.z-cos(look)*lean
+  // Sit up to look over a passenger. Keep the neck at the oars.
+  if(!q.seat)spot.y+=.105
   camera.position.copy(spot)
   turn.setFromAxisAngle(up,m.at.yaw)
   level.copy(m.root.quaternion).multiply(turn)

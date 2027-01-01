@@ -2,7 +2,7 @@ import {warmLayout} from './webgpu/warmLayout.js'
 import {keepModel,modelIndex} from './modelCache.js'
 import {exposure} from './seasonView.js'
 import {followActor,markings} from './webgpu/livingBatches.js'
-import {Fn,If,materialReference,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
+import {Fn,If,uv,materialReference,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
@@ -112,6 +112,15 @@ export function coatOf(kind){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
+ }
+ if(kind==='reddrummer'){
+  // The breast vanes pack their frayed edge in the low half of coat
+  // alpha. Keep the full silhouette in the much coarser sun maps.
+  material.kw={key:'plumage',rough:({rough})=>Fn(()=>{
+   const p=uv(),bib=p.x.greaterThan(.5).and(p.y.greaterThan(.85)).and(p.y.lessThan(.9).or(p.x.greaterThan(.75).and(p.y.lessThan(.95))))
+   bib.and(rough.lessThan(.54)).discard()
+   return bib.select(rough.max(.82),rough)
+  })()}
  }
  if(kind==='pineweaver'||kind==='hollowking'||kind==='lasthatch'){
   // Low reflected light inside the ribs, amber sap and the light in the mayfly’s tail.
