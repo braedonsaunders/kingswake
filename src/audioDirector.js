@@ -255,7 +255,7 @@ export class Director{
   // Close to a band the ear follows the band, and the rain falls back behind it.
   if(heard?.near>.4)for(const k of ['rain','rain-water','squall','canopy'])if(plan[k])plan[k]*=1-.75*min(1,(heard.near-.4)*2.5)
   // Things that are only there some nights bring their own noise with them.
-  if(!submerged){for(const [k,v,at] of g.haunts||[])put(k,v,at);g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
+  if(!submerged){for(const [k,v,at] of g.haunts||[])put(k,v,at);g.galley?.noises(put);const tune=g.galley?.band();if(tune)band=tune}
   const fogged=g.fog?.inside||0
   if(fogged>.05){for(const k of ['birds','pines','canopy','gale','harbour','market'])if(plan[k])plan[k]*=1-.6*fogged;if(fogged>.7&&!submerged&&this.due('foghorn',now,34,80))s.emit('foghorn',{at:someone(p,500,1300,8),v:.8})}
   for(const player of g.players||[]){

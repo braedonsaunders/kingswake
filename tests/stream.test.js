@@ -1,7 +1,7 @@
 import {survey} from '../shared/seaSurvey.js'
 import {chartTables} from '../tools/chartTables.mjs'
 import {readTables} from '../src/chartTables.js'
-import {ways} from '../shared/steamWays.js'
+import {ways} from '../shared/galleyWays.js'
 import {rows,posts} from '../shared/roadLines.js'
 import {relief,reaches} from '../shared/mattawaData.js'
 import folk from '../shared/folkBook.js'
@@ -73,14 +73,14 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.equal(towns.west.petition,rShard.town.petition)
 })
 
-test('the built chart preserves fractional paths, road heights, steamer tracks, soundings and relief',async()=>{
+test('the built chart preserves fractional paths, road heights, galley tracks, soundings and relief',async()=>{
  const {settleSlim}=await buildStreamData()
  const url=URL.createObjectURL(new Blob([chartTables({settleSlim})]))
  try{
   const data=await readTables(url)
   const plain=x=>JSON.parse(JSON.stringify(x,(_,v)=>v instanceof Int32Array?Array.from(v):v))
   assert.deepEqual(plain(data.roads),rows)
-  assert.deepEqual(plain(data.steam),ways)
+  assert.deepEqual(plain(data.galley),ways)
   assert.deepEqual(data.posts,posts)
   assert.deepEqual(data.reaches,reaches)
   assert.equal(Buffer.from(data.survey).toString('base64'),survey)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import {hullPlan,form,lowerDeck} from '../shared/hullDeck.js'
 import {cabinOf,inRoom,pacePrize,prizeChest,prizeOpen} from '../shared/cabins.js'
 import {hulls,specs} from '../shared/navy.js'
-import {toShip,toWorld} from '../shared/steamDeck.js'
+import {toShip,toWorld} from '../shared/galleyDeck.js'
 import {surrenderSeats} from '../shared/deckPeople.js'
 import {logs} from '../shared/prize.js'
 import {Mason} from './portsMason.js'
@@ -215,14 +215,14 @@ export function makeBoarders(g,{send,note}){
 }
 // Two kinds of deck to stand on, and one door to both of them.
 export function anyDeck(g){
- const line=g.steam,ship=g.boarders,was={};for(const k of ['carry','pace','offer','where','near'])was[k]=line[k]
+ const line=g.galley,ship=g.boarders,was={};for(const k of ['carry','pace','offer','where','near'])was[k]=line[k]
  for(const k in was)line[k]=(...a)=>(g.walker?.deck?.hull?ship:was)[k](...a)
  const deckId=id=>/^[ep]:/.test(id)
  const pose=line.poseOf;line.poseOf=id=>deckId(id)?ship.poseOf(id):pose(id)
  // Where a spot on any deck is on the lake.
  line.stand=(deck,x,y,z,out=new T.Vector3())=>{
   if(deck.hull)return ship.stand(deck.id,x,y,z,out)
-  const hull=g.steamers.list.find(l=>l.s.id===deck.id)?.near
+  const hull=g.galleys.list.find(l=>l.s.id===deck.id)?.near
   if(hull?.visible)return out.set(x,y,z).applyMatrix4(hull.matrix)
   const p=toWorld(pose(deck.id),x,z)
   return out.set(p.x,y,p.z)

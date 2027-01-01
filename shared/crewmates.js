@@ -1,7 +1,7 @@
 import {ladderSide} from './cabins.js'
 import {gangway,canBoard} from './gangway.js'
 import {specs,range} from './navy.js'
-import {toShip} from './steamDeck.js'
+import {toShip} from './galleyDeck.js'
 import {ours} from './clans.js'
 // A clan friend's ship is climbed like one's own: out of the water, from a
 // skiff, off the beach she is anchored by or up the plank at a pier. Both sides

@@ -3,7 +3,7 @@ import {duel} from './combat.js'
 import {deckhand} from './stations.js'
 import {landFall,landings,crossedDeck} from '../shared/deckLanding.js'
 import {crossing} from '../shared/deckJump.js'
-import {toWorld} from '../shared/steamDeck.js'
+import {toWorld} from '../shared/galleyDeck.js'
 // Fighting on something that floats. A deck is a plan with its own floors; the
 // ship under it may be going anywhere. Everybody aboard is kept in her frame
 // and worked out again on the lake every tick.

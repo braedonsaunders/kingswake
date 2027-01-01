@@ -26,7 +26,7 @@ export const keeps={
  spoon:{name:'Somebody’s spoon',text:'It has a crest on it. You have looked at every spoon on the lake since, and nobody seems to be missing one.'},
  lace:{name:'Corby’s bootlace',text:'It came off in your hand. He says that this is why, and that it does not count.'},
  king:{name:'A small black king',text:'Carved out of a bit of deadwood, with a very surprised expression. Somebody made him specially.'},
- whistle:{name:'The spare whistle',text:'Brass, as long as your hand, out of the strongbox of a Thripp steamer. The label says SPARE. Nobody has asked for it back, which is a little worrying.',use:'Steamers stop for you, whatever you have done, and from twice as far off'},
+ horn:{name:'The spare horn',text:'Brass, as long as your hand, out of the strongbox of a Thripp galley. The label says SPARE. Nobody has asked for it back, which is a little worrying.',use:'Galleys stop for you, whatever you have done, and from twice as far off'},
  cashbox:{name:'The hotel’s cash box',hex:true,text:'THE GRAND MANITOU, it says on the lid, in gold. It is empty now, and it seems to have got heavier.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
  yellow:{name:'A warm stone',hex:true,text:'Yellow, and a good deal heavier than it looks. It is always a little warm. You have stopped keeping it under your pillow.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
  knob:{name:'The knob of Lot Twelve',hex:true,text:'Solid brass. Now and then, in the night, it turns.',use:'Things go wrong around you, wherever you are, until it goes in the box marked RETURNS'},
@@ -37,7 +37,7 @@ export const keeps={
  'mist-hook-cipher-slip':{name:'Unsigned Debt Receipt',text:'No surname, no wax crest, only a chalked figure fourteen and the damp smell of birchbark and pine-pitch.'},
  'mist-hook-customs-pass':{name:'Customs Amnesty Chit',text:'A folded Crown Excise slip signed in dark ink by Inspector Verner. It waives wharf inspection once, provided nobody asks about a black gig in the fog.'},
  'strider-left-boot':{name:'A very heavy left boot',text:'Size fourteen, hobnailed, and still faintly damp from the bottom of Nipissing. Every waterfront dog gives it a wide, respectful berth.'},
- 'strider-mustache-cup':{name:'A steamer captain’s mustache cup',text:'Gilt bone china with a built-in porcelain bridge to keep mutton-chops out of the tea. Unchipped despite twelve years in forty feet of lake mud.'},
+ 'strider-mustache-cup':{name:'A galley master’s mustache cup',text:'Gilt bone china with a built-in porcelain bridge to keep mutton-chops out of the tea. Unchipped despite twelve years in forty feet of lake mud.'},
  'chain-strider-key':{name:'Brass Anchor-Buoy Key No. 4',text:'Stamped ARCH NO. 4 - SOUTH TERMINAL and wired to a greased tag pointing one kilometre south to a hollow red spar buoy at The Buoy Graveyard.'},
  'chain-strider-deed':{name:'Pre-Signed Commission Delivery Receipt',text:'Stamped DELIVERED TUESDAY in bold purple ink eleven years ago by a provincial paymaster who never wanted to make the return boat trip. Captain Calk would weep if he ever saw it.'},
  'chain-strider-plumb':{name:'A provisional arrival ticket',text:'Stamped ARRIVING TUESDAY in smeared purple ink and wired to a two-pound brass sounding-plumb so it cannot blow off the deck. Captain Calk crossed out the date eleven times and wrote SOON in the margin.'},
@@ -67,7 +67,7 @@ export const keeps={
  'veuve-gander-quill':{name:'Général Patate’s Wing-Quill',text:'A stiff slate-and-white primary feather shed at full gallop beside the Highway 64 milk-can stand. Writes crisp even after a rainstorm.'},
  'veuve-hearth-stone':{name:'Noëlla’s Flannel Boot-Stone',text:'A smooth grey fieldstone warmed on the Veuve creamery woodstove and sewn into red Québec catalogne flannel to dry soaked boots overnight.'},
  'wolseley-cruiser-compass':{name:'A brass forestry sighting compass',text:'Hinged-lid pocket sighting compass stamped WOLSELEY RANGER off the veranda shelf of Abri des Forestiers on the French River ridge. Its blued steel needle settles dead-steady north.'},
- 'house-barge-flag':{name:'No. 14 Concession Road Tin Mailbox Flag',text:'A bright red painted tin signal-flag unbolted from the picket-fence mailbox of Madame Elodie Gagnon’s floating two-storey farmhouse, stamped NO. 14 CONCESSION RD - IN TRANSIT. Flip it upright and passing steamboat captains instinctively give two short toots.'},
+ 'house-barge-flag':{name:'No. 14 Concession Road Tin Mailbox Flag',text:'A bright red painted tin signal-flag unbolted from the picket-fence mailbox of Madame Elodie Gagnon’s floating two-storey farmhouse, stamped NO. 14 CONCESSION RD - IN TRANSIT. Flip it upright and passing galley masters instinctively give two short toots.'},
  'true-spirit-level':{name:'The Keeper’s "True" Spirit Level',text:'A brass-bound mahogany carpenter’s level from Murdoch MacNab’s listing South Bay range light. A neat dot of vermilion ink is painted right over the centre mark of the glass vial, so the bubble reads dead plumb even on a six-degree heel.'}
 }
 // The three things anybody can play on a lute with one honest string.

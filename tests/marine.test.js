@@ -7,8 +7,8 @@ import {craft,day} from '../shared/traffic.js'
 import {hullHit,founder,escapeTime} from '../shared/marine.js'
 import {gangway} from '../shared/gangway.js'
 import {whereIs} from '../shared/skiffs.js'
-import {steamAt,shipOf} from '../shared/steamers.js'
-import {struckSteamer} from '../server/steamers.js'
+import {galleyAt,shipOf} from '../shared/galleys.js'
+import {struckGalley} from '../server/galleys.js'
 import {district} from '../shared/streets.js'
 
 const lake=()=>{const g=new World(),p=g.add('a','Alice');g.w.time=660;return {g,p,w:g.w,v:g.w.province}}
@@ -71,12 +71,12 @@ test('the skiff and moored ship cannot be boarded while sunk, cargo and people a
  assert.equal(v.loot.length,1)
  w.time+=121;tickWrecks(g);assert.ok(whereIs(g.atlas,v,'west'));assert.ok(gangway(g.atlas,v,p.ship))
 })
-test('a steamer can surrender first, then founder and put her passenger in the water',()=>{
- const {g,p,v,w}=lake(),b=g.add('b','Ben'),id='augusta',s=steamAt(g.atlas,shipOf.get(id),w.time)
+test('a galley can surrender first, then founder and put her passenger in the water',()=>{
+ const {g,p,v,w}=lake(),b=g.add('b','Ben'),id='augusta',s=galleyAt(g.atlas,shipOf.get(id),w.time)
  Object.assign(p.ship,{x:s.x+42,z:s.z,active:true});p.travel=null
  b.travel.deck={id}
- const shot=n=>struckSteamer(g,p.ship,{x:s.x,z:s.z,dmg:n,kind:'round',gunner:p.id,alt:2})
- assert.ok(shot(340));assert.ok(v.steam[id].white);assert.ok(shot(180));assert.ok(v.damageAtSea.saugusta.sunk)
+ const shot=n=>struckGalley(g,p.ship,{x:s.x,z:s.z,dmg:n,kind:'round',gunner:p.id,alt:2})
+ assert.ok(shot(340));assert.ok(v.galley[id].white);assert.ok(shot(180));assert.ok(v.damageAtSea.saugusta.sunk)
  assert.equal(shot(2),false);assert.ok(!b.travel.deck&&b.travel.swim)
  assert.equal(v.loot.length,1)
 })

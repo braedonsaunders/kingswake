@@ -1,6 +1,6 @@
 import {remains} from './remains.js'
 import * as T from 'three'
-import {toWorld} from '../shared/steamDeck.js'
+import {toWorld} from '../shared/galleyDeck.js'
 import {lootNear} from '../shared/goods.js'
 import {walled} from '../shared/sightline.js'
 import {townAt} from '../shared/lakeside.js'
@@ -59,7 +59,7 @@ export function lootModels(g,scene){
    let m=models.get(b.id)
    if(Math.hypot(q.x-b.x,q.z-b.z)>66){if(m)m.visible=false;continue}
    if(!m){m=pouch();models.set(b.id,m);scene.add(m);m.rotation.y=b.id*2.4}
-   const d=b.deck,s=d&&!d.hull&&g.steamers?.list.find(l=>l.s.id===d.id)?.at
+   const d=b.deck,s=d&&!d.hull&&g.galleys?.list.find(l=>l.s.id===d.id)?.at
    m.visible=true
    if(s){const at=toWorld(s,d.x,d.z);m.position.set(at.x,d.y,at.z)}
    else m.position.set(b.x,b.y+(b.wet?.03+.055*Math.sin(g.clock*2+b.id):0),b.z)

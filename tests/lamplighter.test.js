@@ -46,8 +46,8 @@ test('every town has cats, a trade and a sailing. Board marks follow patrols',()
   const spots=perches(d)
   assert.ok(spots.length>=3)
   for(const c of spots){const w=d.world(c.land.x,c.land.z);assert.equal(d.blocked(w.x,w.z),false)}
-  const {jobs,trade,steamer}=notices(w,d.port.id,d.port)
-  assert.ok(trade&&steamer&&jobs.length>=3)
+  const {jobs,trade,galley}=notices(w,d.port.id,d.port)
+  assert.ok(trade&&galley&&jobs.length>=3)
   for(const q of jobs){
    waypointAction({w,atlas},p,{...q,op:'set'})
    assert.equal(p.waypoint.name,q.name)

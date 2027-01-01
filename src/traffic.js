@@ -178,7 +178,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   hulls.length=0
   // The server owns detours round ships, including during a boarding
   // when the helm no longer supplies a list of enemies.
-  for(const q of g.steamers?.list||[])if(q.d<2600)hulls.push({x:q.at.x,z:q.at.z,yaw:q.at.yaw+(q.at.way<0?Math.PI:0),speed:abs(q.at.speed||0),length:47,beam:15})
+  for(const q of g.galleys?.list||[])if(q.d<2600)hulls.push({x:q.at.x,z:q.at.z,yaw:q.at.yaw+(q.at.way<0?Math.PI:0),speed:abs(q.at.speed||0),length:47,beam:15})
   if(hulls.length>1)knot();else knots.length=0
   for(const m of far.values())m.count=0
   let nl=0;const near=[]

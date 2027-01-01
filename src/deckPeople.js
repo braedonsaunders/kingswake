@@ -17,8 +17,8 @@ function deckHullRoot(g,ref){
  if(!ref||!g)return null
  if(ref.root)return ref.root
  if(ref.kind==='ship')return g.drawnHull?.(ref.id)||null
- if(ref.kind==='steamer'){
-  const l=g.steamers?.list?.find(o=>o.s.id===ref.id)
+ if(ref.kind==='galley'){
+  const l=g.galleys?.list?.find(o=>o.s.id===ref.id)
   return l?.near?.visible?l.near:l?.far?.visible?l.far:null
  }
  if(ref.kind==='hull')return g.deckHulls?.get(ref.id)?.root||null
@@ -84,7 +84,7 @@ export function deckPlace(g,p,q){
   wearShipKit(q.hand,ref.ship,ref.seat)
  }
  if(p.talk)q.hand.talk=p.talk
- if(p.steam){
+ if(p.galley){
   q.lx=at.lx;q.ly=at.ly;q.lz=at.lz;q.do=q.clip
   if(q.hand.voice==null)q.hand.voice=p.seed%6
  }
@@ -100,7 +100,7 @@ function deckRootOf(g,deck){
  if(deck.site||id.startsWith('site:')){
   return g.deckHulls?.get('site:'+(deck.site||id.slice(5)))?.root||null
  }
- const l=g.steamers?.list?.find(o=>o.s.id===deck.id)
+ const l=g.galleys?.list?.find(o=>o.s.id===deck.id)
  return l?.near?.visible?l.near:l?.far?.visible?l.far:null
 }
 
@@ -116,7 +116,7 @@ export function deckStand(g,deck,x,y,z,out=new T.Vector3()){
  if((deck.hull||id.startsWith('e:')||id.startsWith('p:'))&&g.boarders?.stand){
   return g.boarders.stand(id,x,y,z,out)
  }
- return g.steam?.stand?g.steam.stand(deck,x,y,z,out):out.set(x,y,z)
+ return g.galley?.stand?g.galley.stand(deck,x,y,z,out):out.set(x,y,z)
 }
 
 export function deckStandYaw(g,deck,fallback=0){

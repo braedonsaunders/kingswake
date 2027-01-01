@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {
  deckVesselClasses,vesselPerson,shipDeckPeople,marineDeckPeople,
- steamerDeckPeople,trafficDeckPeople,tenderDeckPeople,hazardDeckPeople,
+ galleyDeckPeople,trafficDeckPeople,tenderDeckPeople,hazardDeckPeople,
  holdBoatPeople,deckCast,deckTargets,surrenderSeats
 } from '../shared/deckPeople.js'
 import {shipDeckId,overRailCheck,deckSurfaceY,isOverboard} from '../shared/deckFall.js'
@@ -24,7 +24,7 @@ const makeShip=(id,over={})=>({
 })
 
 test('source census: zero private deck-people creation in migrated deck modules',()=>{
- const migrated=['shipCompany.js','boarders.js','marines.js','boatwright.js','lakeHazards.js','steamFolk.js','traffic.js']
+ const migrated=['shipCompany.js','boarders.js','marines.js','boatwright.js','lakeHazards.js','galleyFolk.js','traffic.js']
  const forbidden=/\b(?:throng\s*\.\s*add|makePerson|stationHand)\s*\(/
  for(const file of migrated){
   const src=readFileSync(new URL('../src/'+file,import.meta.url),'utf8')
@@ -45,7 +45,7 @@ test('census over all 13 deck vessel classes: unified vesselPerson base with zer
   time:100,serial:1,
   fleet:{enemies:[foe,marineFoe],foundering:[]},
   province:{
-   enemies:[],casualties:{},reactions:{},bodies:[],loot:[],steam:{},
+   enemies:[],casualties:{},reactions:{},bodies:[],loot:[],galley:{},
    holds:[{id:11,x:400,z:400}],
    hearths:{11:{boat:{k:'raid',at:80,in:140,stay:40,v:3,n:3,p:[380,380,390,390,400,400,410,410]}}}
   }
@@ -63,7 +63,7 @@ test('census over all 13 deck vessel classes: unified vesselPerson base with zer
    ['hazard:net:52',{root,m:{id:52,kind:'net',state:'idle',x0:400,z0:400,yaw:0,t0:90,seed:3,side:1,actAt:0}}],
    ['holdboat:11',{root,yaw:0}]
   ]),
-  steamers:{list:[{s:{id:'theodora',n:1},at:{x:400,z:400,yaw:0,speed:3},d:20,near:root,far:null}]},
+  galleys:{list:[{s:{id:'theodora',n:1},at:{x:400,z:400,yaw:0,speed:3},d:20,near:root,far:null}]},
   traffic:{
    near:[
     {o:{id:901,k:'skiff',seed:5},s:{way:.5,speed:2,laid:false},x:400,z:400,yaw:0,d:20,lift:0,wave:-99,manned:true,rig:{root,proto:{crew:[{as:'sailor',x:0,y:.2,z:0,a:0,go:'row',stop:'sit',oars:'pair',pin:[.8,.3,0]}]}}},
@@ -83,7 +83,7 @@ test('census over all 13 deck vessel classes: unified vesselPerson base with zer
   'moored-ship':shipDeckPeople(w,moored,g.players,w.fleet.enemies),
   'dreadnought':shipDeckPeople(w,dread,g.players,w.fleet.enemies),
   'marines':marineDeckPeople(w,marineOwn,marineFoe),
-  'steamer':steamerDeckPeople(w,g,{x:400,z:400},150),
+  'galley':galleyDeckPeople(w,g,{x:400,z:400},150),
   'traffic':trafficDeckPeople(w,g).filter(p=>p.key.startsWith('t901.')),
   'ferry':trafficDeckPeople(w,g).filter(p=>p.key.startsWith('ferry.')),
   'tender':tenderDeckPeople(w,g),
@@ -184,7 +184,7 @@ test('over-rail falls clear the bulwark and detach into floating water bodies',(
  assert.ok(isOverboard(railDeck,railDeck,1.8,0),'point outside rail is overboard')
  assert.ok(deckSurfaceY(railDeck,railDeck,1.8,0)<-1.5,'overboard surface drops to water level')
 
- const w={time:500,serial:1,fleet:{enemies:[foe],foundering:[]},province:{bodies:[],loot:[],steam:{}}}
+ const w={time:500,serial:1,fleet:{enemies:[foe],foundering:[]},province:{bodies:[],loot:[],galley:{}}}
  const world={w,active:new Map(),atlas}
  const body=leaveLoot(world,{id:'crew.-11.0',kind:'raider',as:'raider',x:500+railDeck.x,y:railDeck.y,z:500,deck:railDeck,wound:{x:1,z:0,ball:1}},null)
  assert.ok(body.overRail,'leaveLoot tags rail-side death with overRail')

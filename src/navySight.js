@@ -4,7 +4,7 @@ import {fort,emplacements,across,inland} from '../shared/islandFort.js'
 import {privateIce} from './iceHulls.js'
 import {dateOn} from './seasonView.js'
 import {adrift} from '../shared/treasure.js'
-import {givesIn} from '../shared/steamers.js'
+import {givesIn} from '../shared/galleys.js'
 import * as T from 'three'
 import {specs,range,clamp,wrap,pi,bearing,solution,grapple,boardable,pursuer,muzzle,offset} from '../shared/navy.js'
 import {degrees,distanceLabel} from './navyChart.js'
@@ -233,9 +233,9 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    }
   }
  }
- // A steamer somebody has been shooting at.
- for(const l of game.steamers?.list||[]){
-  const b=game.w.province?.steam?.[l.s.id];if(!(b?.hurt>0)||!(b.mend>game.w.time)||l.d>900||l.at.port)continue
+ // A galley somebody has been shooting at.
+ for(const l of game.galleys?.list||[]){
+  const b=game.w.province?.galley?.[l.s.id];if(!(b?.hurt>0)||!(b.mend>game.w.time)||l.d>900||l.at.port)continue
   marker(l.at,15,gold,l.s.name,(x,y)=>{
    const left=Math.max(0,1-b.hurt/givesIn);line(x-48,y,x+48,y,'#081114',7);if(left>.01)line(x-48,y,x-48+96*left,y,gold,4)
    if(b.white>game.w.time&&l.d<250)focus.surrender=true

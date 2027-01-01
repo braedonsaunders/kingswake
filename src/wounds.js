@@ -60,7 +60,7 @@ export function makeWounds(g){
   // Already on the ground, with a friend who did not get there.
   t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
   const pool=waking[m.cause]||waking.fight
-  const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.steam?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.steam.back?' The Line has taken its '+m.steam.back+' crowns back.':'')]:pool[last=(last+1+(random()*3|0))%pool.length]
+  const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.galley?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.galley.back?' The Line has taken its '+m.galley.back+' crowns back.':'')]:pool[last=(last+1+(random()*3|0))%pool.length]
   dark.innerHTML='<div><h2></h2><p></p></div>'
   dark.firstChild.firstChild.textContent=a
   dark.firstChild.lastChild.textContent=b.replace('{port}',()=>m.fell||'the landing')

@@ -1,4 +1,4 @@
-// Quay stones, dressed granite, slates, a scorched deck, a steamer's paint:
+// Quay stones, dressed granite, slates, a scorched deck, a galley's paint:
 // each is a short recipe over the same timber or stone as in lightPlain.
 // Written out in one program, a new harbour has nothing left to prepare.
 import {DataTexture,RGBAFormat,FloatType,NearestFilter,Vector4} from 'three/webgpu'

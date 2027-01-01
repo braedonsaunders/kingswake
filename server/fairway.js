@@ -1,12 +1,12 @@
 // Two hulls do not fit where one was meant to go. Before anybody is poled off a
 // pier or brought in to one, somebody looks to see who else will be there.
-import {ships,steamAt,hull as steam} from '../shared/steamers.js'
+import {ships,galleyAt,hull as galley} from '../shared/galleys.js'
 import {around,laneBoats,whereAt,craft} from '../shared/traffic.js'
 import {pose,lasts,outwards} from '../shared/pilotage.js'
 import {specs,beamOf,offset} from '../shared/navy.js'
 import {shape,touching} from '../shared/fending.js'
 import {wreck,escapeTime} from '../shared/marine.js'
-import {makeWay,heave} from './steamers.js'
+import {makeWay,heave} from './galleys.js'
 const {abs,cos,sin,hypot,max}=Math,out={}
 // A crossing after the turn still counts. Follow the timetable through
 // the first 150 metres. Reuse each half second for all the proposed turns.
@@ -17,7 +17,7 @@ function departures(world,s){
   if(!q||q.x==null||hypot(q.x-s.x,q.z-s.z)>1000)return
   boats.push({L,keel:shape({L,B}),at,track:new Map(),...info})
  }
- for(const o of ships)if(land.steam?.[o.id]?.sunk==null)add(steam.L,steam.W,t=>steamAt(atlas,o,t,land.steam?.[o.id],{}),{ship:o})
+ for(const o of ships)if(land.galley?.[o.id]?.sunk==null)add(galley.L,galley.W,t=>galleyAt(atlas,o,t,land.galley?.[o.id],{}),{ship:o})
  for(const o of around(atlas,w.time,s.x,s.z,950)){
   const d=wreck(land,'t'+o.id)
   if(d?.sunk!=null||d?.seized||d?.plundered)continue
@@ -65,9 +65,9 @@ function departures(world,s){
 function foul(world,s,plan){
  if(!world.atlas.source)return null
  if(plan.kind==='off')return departures(world,s)(plan)
- const h=specs(s),half=beamOf(h)/2,book=world.w.province?.steam||{},now=plan.at,all=lasts(plan),near=[]
+ const h=specs(s),half=beamOf(h)/2,book=world.w.province?.galley||{},now=plan.at,all=lasts(plan),near=[]
  const add=(L,B,at,o)=>{for(let t=0;t<=all+6;t+=4){const q=at(now+t);if(q&&q.x!=null&&hypot(q.x-s.x,q.z-s.z)<150){near.push({L,B,at,...o});return}}}
- for(const o of ships)add(steam.L,steam.W,t=>steamAt(world.atlas,o,t,book[o.id],out),{ship:o})
+ for(const o of ships)add(galley.L,galley.W,t=>galleyAt(world.atlas,o,t,book[o.id],out),{ship:o})
  for(const o of laneBoats(world.atlas))if(o.k==='packet')add(craft.packet.L,craft.packet.B,t=>whereAt(o,t,out),{packet:o})
  if(!near.length)return null
  for(let t=0;t<=all;t+=.5){
@@ -81,7 +81,7 @@ function foul(world,s,plan){
  return null
 }
 // lay(n,foul): the plan, if it is begun (or drawn out) n seconds later, and past
-// whatever foul(plan) says is in the way of it. A steamer that
+// whatever foul(plan) says is in the way of it. A galley that
 // is tied up in the way is asked to go; one that is on her way in, to wait. No
 // plan at all if there is no getting past her for now.
 export function inTurn(world,s,port,lay){
@@ -91,7 +91,7 @@ export function inTurn(world,s,port,lay){
   const o=look(p)
   if(o&&p.kind==='off'&&!crossing){
    crossing=o
-   if(o.ship&&steamAt(world.atlas,o.ship,world.w.time,world.w.province?.steam?.[o.ship.id],{}).port===port.id){
+   if(o.ship&&galleyAt(world.atlas,o.ship,world.w.time,world.w.province?.galley?.[o.ship.id],{}).port===port.id){
     makeWay(world,o.ship.id);out=null
     return !!look(p)
    }
@@ -104,9 +104,9 @@ export function inTurn(world,s,port,lay){
  if(!o)return {plan}
  const first=o,trial=plan
  if(o.ship){
-  const at=steamAt(world.atlas,o.ship,world.w.time,world.w.province?.steam?.[o.ship.id],{})
+  const at=galleyAt(world.atlas,o.ship,world.w.time,world.w.province?.galley?.[o.ship.id],{})
   if(at.port===port.id)makeWay(world,o.ship.id)
-  // An inbound ship retries every two seconds. Asking the same steamer
+  // An inbound ship retries every two seconds. Asking the same galley
   // to stop at every retry holds her across the berth indefinitely.
   else if(!s.turnIn)heave(world,o.ship.id,max(4,lasts(plan)-8),'way')
  }

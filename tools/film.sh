@@ -4,7 +4,7 @@
 set -e
 cd ${0:A:h}/..
 F=${1:-$HOME/.scratch/tmp/kingswake/film}
-shots=(bay mast quay steam) long=(14 11 11 10.5) d=2
+shots=(bay mast quay galley) long=(14 11 11 10.5) d=2
 # A little contrast and colour on top of what the game drew, as on the still.
 grade="curves=all='0/0 0.05/0.005 0.25/0.2 0.5/0.535 0.75/0.835 0.91/1 1/1',eq=saturation=1.12"
 in=() graph="" ; n=${#shots}
