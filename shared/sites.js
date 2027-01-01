@@ -1,3 +1,4 @@
+import {gameScope} from './gameScope.js'
 import {nightglass} from './siteNightglass.js'
 import {mine,brigade} from './sitesDeep.js'
 import {gullrock,duchesnay,wasi,sisters} from './sitesEast.js'
@@ -116,15 +117,21 @@ for(const s of [...sites,...echoed,...dug]){
 // in the same book.
 export const visited=(p,s)=>!!(s.way?p?.ways:p?.sights)?.includes(s.id)
 // Where somebody had built before there was a place there, there is no place.
+const page={gone:new Set(),cells:new Map()}
 export function retire(ids){
+ const state=gameScope()||page
  for(const id of ids){
-  const s=siteById.get(id);if(!s||s.gone)continue
-  s.gone=true;for(const [k,list] of grid)if(list.includes(s))grid.set(k,list.filter(o=>o!==s))
+  const s=siteById.get(id);if(!s||state.gone.has(id))continue
+  // The survey and all its geometry stay shared. Only cells that have
+  // lost a site need a private list. Direct lookups see the same absence.
+  if(!Object.hasOwn(s,'gone'))Object.defineProperty(s,'gone',{get:()=>(gameScope()||page).gone.has(id)})
+  state.gone.add(id)
+  for(const [k,list] of grid)if(list.includes(s))state.cells.set(k,list.filter(o=>!o.gone))
  }
 }
 const none=[]
 export function sitesNear(x,z){
- const list=grid.get(key(floor(x/cell),floor(z/cell)))||none
+ const k=key(floor(x/cell),floor(z/cell)),list=(gameScope()||page).cells.get(k)||grid.get(k)||none
  for(const s of list)if(s.seat)s.seat()
  return list
 }

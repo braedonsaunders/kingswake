@@ -112,17 +112,16 @@ for(const [id,time,line,chapter] of [
 ])card('Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
 export function placePlayer(world,p,i,point){
- if(point.opening){p.practiceOpening=true;return}
+ if(point.opening)return
  story(world,p,point.chapter||'oak.stone')
  p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
 }
-export function buildStart(point,people){
- const world=new World(),{w}=world
+export function buildStart(point,people,emit){
+ const world=new World(null,emit),{w}=world
  w.time=point.time??480
  w.yearStart=yearStartFor(w.time,point.month||7,point.day||9)
  checkIce(world)
- w.practice=point.id
  for(const [i,{key,name,look}] of people.entries()){
   const p=world.add(key,name)
   if(look)p.look=look

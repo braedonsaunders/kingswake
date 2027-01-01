@@ -1,3 +1,4 @@
+import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
 import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
 import {founders,quarter} from './peoples.js'
@@ -60,7 +61,11 @@ export function district(chart,port){
   plan=survey(chart,port)
   towns.set(port,plan)
  }
- return plan
+ // Only the people move with the clock and respond to local law.
+ const local=gameScope()?.towns
+ if(!local)return plan
+ if(!local.has(plan))local.set(plan,{...plan,surveyPlan:plan,npc:plan.npc.map(n=>({...n}))})
+ return local.get(plan)
 }
 
 export function survey(chart,port,bare=false){
