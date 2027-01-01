@@ -181,7 +181,7 @@ export function below(world,v,st,willing){
  const t=world.w.time
  if(v.members.some(p=>!boat(world,p,v)||p.skyRest>t||p.fishing||p.ship?.passage)||!clear(world,v))return false
  const standing=Math.max(...v.members.map(p=>p.standing?.gral||0))
- const raid=standing<20&&dim(t,v)
+ const raid=standing<20&&dim(t,v)&&!(v.isShip&&specs(v.p.ship).sealed)
  const kind=raid?'keel':'sturgeon'
  if(willing&&!willing(kind,raid?65:6))return false
  if(!raid&&(v.speed>2.65||st.rng()>.36))return false
@@ -227,7 +227,7 @@ export function followBelow(world,st,m,t){
  const at=meetingAt(m,t)
  if(!openLake(world,at,18)||world.atlas.height(at.x,at.z)>-2)return drop()
  if(m.actAt!=null)return
- if(!v||m.ship&&(!awake(world,world.active.get(v.id))||world.helms?.get(v.id)?.paused)||!clear(world,v)||!dim(t,v)||distance(m,v)>46||p.standing?.gral>=20)return leave(st,m,t)
+ if(!v||m.ship&&(specs(v).sealed||!awake(world,world.active.get(v.id))||world.helms?.get(v.id)?.paused)||!clear(world,v)||!dim(t,v)||distance(m,v)>46||p.standing?.gral>=20)return leave(st,m,t)
  if(age<12)return
  const people=crew(world,m)
  if(!people.length)return drop()
