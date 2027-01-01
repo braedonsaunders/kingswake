@@ -273,7 +273,10 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
      bones.head.rotation.x=.13*pull-.39*(want.tired||0)-.32*snap
      bones.hips.rotation.z*=.45
     }
-    if(bones.jaw)bones.jaw.rotation.x=-.038-.43*snap-.19*pull
+    if(bones.jaw){
+     bones.jaw.rotation.x=.017-.59*snap-.21*pull
+     bones.jaw.position.y=joints.jaw[2]+.214*(1-snap)
+    }
     for(let i=0;i<5;i++)bones['tail'+i].rotation.y=(.064+load*.093+.16*snap)*sin(phase-.74*i)
     for(const s of [-1,1]){
      const fin=bones['fin'+s]

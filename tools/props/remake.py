@@ -137,6 +137,15 @@ def remake(v,n,uv,k,colour,orm,tris,px,crease=48,keep=.0015,cache=None,tag='',sw
  U=((e1*s2[:,1:]-e2*s1[:,1:])/det)[tri[on]];B=((e2*s1[:,:1]-e1*s2[:,:1])/det)[tri[on]]
  U=unit(U-nor*(U*nor).sum(1,keepdims=True));B=unit(B-nor*(B*nor).sum(1,keepdims=True))
  z=np.maximum((H*nor).sum(1),.2);nm=unit(np.c_[(H*U).sum(1),-(H*B).sum(1),z])
+ # A skin painter may also give the roughness and relief (in texels).
+ # Take differences inside the chart only. Along a cut the sculpt normal wins.
+ if isinstance(C,tuple):
+  C,R[:,1],relief=C
+  height=np.zeros(on.shape);height[on]=relief
+  for axis,sign in [(1,-1),(0,1)]:
+   both=np.roll(on,1,axis)&np.roll(on,-1,axis)
+   nm[:,1-axis]+=sign*(np.gradient(height,axis=axis)*both)[on]
+  nm=unit(nm)
  def spread(vals,base):
   im=np.zeros((px,px,3),np.float32);im[on]=vals;j=nd.distance_transform_edt(~on,return_distances=False,return_indices=True);return im[j[0],j[1]]
  pic=lambda a:Image.fromarray(a.clip(0,255).astype(np.uint8))

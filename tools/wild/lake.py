@@ -22,101 +22,166 @@ def fins(name,p):
    split('fin'+str(s),'hips',[.48*s,.29,.37],fade(x*s,.41,.68))
   return joints,parents,np.array(weights).T
  split('head','hips',[0,0,.9],fade(z,.57,1.21))
- if name=='ironjaw':split('jaw','head',[0,-.04,1.335],fade(y,-.034,-.085)*fade(z,1.24,1.5))
+ if name=='ironjaw':split('jaw','head',[0,-.04,1.335],fade(y,-.096,-.108)*fade(z,1.26,1.536))
  for s in [-1,1]:
   split('fin'+str(s),'hips',[s*.188,-.13,.58],fade(s*x,.19,.32)*fade(y,0,-.16)*fade(z,-.15,.24))
  return joints,parents,np.array(weights).T
 
+def grainAt(p):
+ # Continuous through the cuts in the atlas. One field for clouds of pigment,
+ # a second for freckles, and grit small enough to catch a broken highlight.
+ from scipy.ndimage import map_coordinates
+ field=np.random.default_rng(275).standard_normal((64,64,64)).astype('f')
+ return [map_coordinates(field,p.T*f,order=1,mode='grid-wrap') for f in (9,43,194)]
+
 def sculpt(name):
  if name=='drowned':return guardian()
  pike=name=='ironjaw'
- h=Hide(.006,[(-.72,.72),(-.7,.74),(-2.18,2.09)])
+ h=Hide(.0048,[(-.62,.62),(-.57,.59),(-2.15,2.06)])
  oval,stem=h.oval,h.stem
- body=[(-1.54,.012,.017,.046),(-1.33,.01,.061,.094),(-.89,0,.11,.162),(-.39,0,.163,.23),(.26,-.01,.207,.298),(.77,.008,.208,.278),(1.05,.025,.197,.244)]
- if pike:body.extend([(1.29,.034,.166,.198),(1.55,.03,.146,.106),(1.84,-.004,.151,.066),(1.922,-.016,.121,.053),(1.948,-.034,.021,.018)])
- else:body.extend([(1.31,.006,.192,.193),(1.55,-.037,.149,.133),(1.85,-.086,.091,.069),(1.998,-.079,.01,.01)])
- h.sections(body,.02)
- # A membrane stretched over diverging rays. The upper lobe carries the backbone in a sturgeon.
+ # Along the spine, from the narrow wrist to the hinge of the jaws.
+ body=[(-1.54,.012,.013,.036),(-1.37,.021,.05,.088),(-1.16,.015,.066,.109),(-.89,.019,.094,.168),(-.48,.002,.144,.226),(.16,-.014,.188,.287),(.68,.003,.183,.269),(.91,.004,.176,.249)]
+ if pike:
+  body.extend([(1.14,.004,.163,.217),(1.32,.007,.151,.177),(1.45,.026,.137,.124),(1.56,.024,.116,.082),(1.74,.004,.114,.048),(1.87,-.009,.129,.041),(1.925,-.018,.093,.035),(1.947,-.02,.015,.012)])
+  eye=(.118,.101,1.443)
+ else:
+  body.extend([(1.12,-.003,.179,.223),(1.39,-.03,.17,.171),(1.62,-.061,.133,.116),(1.83,-.09,.116,.064),(1.951,-.099,.078,.039),(1.982,-.099,.022,.012)])
+  eye=(.159,.014,1.412)
+ profile=PchipInterpolator(np.array(body)[:,0],np.array(body)[:,1:])
+ # Broad across the shoulders, slab sided in the muscle, fine at the keel.
+ def section(x,y,z):
+  m,w,d=np.moveaxis(profile(z.clip(body[0][0],body[-1][0])),-1,0)
+  v=(y-m)/d
+  power=2.32 if pike else 2.08
+  dist=((abs(x/w/(1+.089*v.clip(-1,1)))**power+abs(v)**power)**(1/power)-1)*np.minimum(w,d)
+  return np.maximum(dist,np.maximum(body[0][0]-z,z-body[-1][0]))
+ h.stamp([-.23,-.32,-1.54],[.23,.32,2],section,.001)
  def fan(base,edge,r):
   shape=PchipInterpolator(np.linspace(0,1,len(edge)),edge)
-  for i,t in enumerate(np.linspace(0,1,44)):
+  for i,t in enumerate(np.linspace(0,1,64)):
    a=np.array(base[0])*(1-t)+np.array(base[1])*t
-   b=shape(t);rr=r*(1 if i%4==0 else .78)
-   stem([(*a,r*1.55),(*(.46*a+.54*b),rr),(*b,rr*.7)],.003)
- fan([(0,-.05,-1.29),(0,.05,-1.29)],[(0,-.405,-1.97),(0,-.254,-1.97),(0,-.05,-1.82),(0,.08,-1.83),(0,.26,-1.99),(0,.405 if pike else .49,-2.03)],.018)
- for s in [-1,1]:
-  fan([(0,s*.1,-.54),(0,s*.088,-1.04)],[(0,s*.33,-.86),(0,s*.417,-1.14),(0,s*.34,-1.26),(0,s*.13,-1.17)],.013)
-  if not pike:break
- for s in [-1,1]:
-  for u,k in [(.78,1),(-.22,.68)]:
-   fan([(s*.147*k,-.145,u),(s*.1*k,-.14,u-.11)],[(s*.52*k,-.253,u-.36),(s*.455*k,-.29,u-.44),(s*.21*k,-.28,u-.4),(s*.103*k,-.205,u-.23)],.014)
-  # Operculum and the seam where its edge lifts away from the body.
-  oval(.151*s,.014,1.038,.084,.207,.211,.016,.23)
-  stem([(s*.12,.204,1.07,.019),(s*.202,.141,.97,.021),(s*.232,.05,.95,.022),(s*.214,-.08,1.03,.019),(s*.14,-.16,1.16,.012)],.007)
-  eye=(.16,.105,1.453) if pike else (.181,.031,1.396)
-  a,b,c=eye
-  oval(a*s,b,c,.042,.052,.054,.007)
-  stem([(s*(a-.022),b+.062,c-.113,.031),(s*a,b+.05,c,.028),(s*(a-.022),b+.013,c+.076,.015)],.009)
-  if pike:
-   stem([(s*.159,-.064,1.14,.082),(s*.136,-.192,1.65,.061),(s*.118,-.18,1.92,.048),(s*.04,-.147,1.976,.04)],.014)
-   for j in range(10):
-    z=1.51+j*.044
-    stem([(s*.129,-.181,z,.018),(s*.126,-.105+.027*np.sin(j*4),z-.021,.006)],.003)
-  else:
-   for x in [.04,.098]:
-    stem([(s*x,-.143,1.7,.015),(s*x,-.21,1.68,.012),(s*x*1.3,-.279,1.61,.006)],.003)
+   b=shape(t);rr=r*(1 if i%4==0 else .68)
+   mid=.46*a+.54*b;mid[0]+=.014*np.sin(t*3.14)
+   stem([(*a,r*1.68),(*mid,rr),(*b,rr*.61)],.002)
  if pike:
-  oval(0,-.205,1.668,.14,.04,.30,.013,-.06)
-  for s in [-1,1]:
-   oval(s*.104,.032,1.837,.031,.027,.043,-.002)
-   for j in range(7):
-    z=1.54+j*.053
-    stem([(s*.092,-.036,z,.02),(s*.086,-.103+.014*np.sin(j*4),z-.014,.004)],.003)
+  tail=[(0,-.376,-2.02),(0,-.26,-1.97),(0,-.076,-1.805),(0,.026,-1.754),(0,.208,-1.896),(0,.362,-2.04),(0,.39,-2.025)]
  else:
-  oval(0,-.206,1.37,.12,.032,.061,.009)
-  oval(0,-.232,1.38,.084,.022,.028,-.001)
-  fan([(0,.14,-.55),(0,.136,-.91)],[(0,.42,-1.19),(0,.32,-1.22),(0,.18,-1.11)],.016)
- # A row of keeled scutes, lighter along the lateral line.
- profile=PchipInterpolator(np.array(body)[:,0],np.array(body)[:,1:])
- for z in np.arange(-1.19,.91,.134 if pike else .128):
-  m,w,d=profile(z);r=.55+.45*w/.2
-  if z>-.64:
-   oval(0,m+d,z,.08*r,.042*r,.108,.006,-.35)
-  for s in (-1,1):
-   for a in ([.63,-.01] if pike else [.08,-.79]):
-    u=s*w*np.cos(a);v=m+d*np.sin(a)
-    oval(u,v,z,.033*r,.069*r,.095,.007,.34)
-    stem([(u,v,z+.073,.022*r),(u+s*.048*r,v+.014,z-.043,.016*r),(u+s*.046*r,v+.027,z-.091,.004)],.005)
+  tail=[(0,-.219,-1.826),(0,-.14,-1.868),(0,-.03,-1.808),(0,.09,-1.827),(0,.22,-1.973),(0,.452,-2.072)]
+  stem([(0,.002,-1.31,.072),(0,.142,-1.694,.05),(0,.358,-1.999,.028),(0,.452,-2.072,.008)],.021)
+ fan([(0,-.073,-1.306),(0,.085,-1.31)],tail,.016)
+ for s in [-1,1]:
+  u=.115 if s<0 else 0
+  fan([(0,s*.125,-.665-u),(0,s*.077,-1.108-u)],[(0,s*.328,-.85-u),(0,s*.393,-1.081-u),(0,s*.367,-1.207-u),(0,s*.184,-1.294-u),(0,s*.119,-1.199-u)],.013)
+  for u,k in [(.855,1),(-.323,.63)]:
+   fan([(s*.142*k,-.153,u),(s*.11*k,-.14,u-.124)],[(s*.448*k,-.292,u-.387),(s*.389*k,-.344,u-.486),(s*.267*k,-.347,u-.457),(s*.122*k,-.211,u-.243)],.013)
+  # Two overlapping plates, with a crescent cut in behind the operculum.
+  oval(.143*s,.004,1.085,.064,.196,.21,.018,-.18)
+  oval(.133*s,.007,1.296,.053,.149,.157,.022,.36)
+  for z,w in [(.906,.203),(1.141,.198)]:
+   stem([(s*(w-.034),.15,z+.04,.011),(s*w,.053,z,.013),(s*w,-.045,z+.009,.011),(s*(w-.028),-.118,z+.084,.009),(s*(w-.078),-.175,z+.197,.006)],-.002)
+  a,b,c=eye
+  stem([(s*(a-.027),b+.025,c-.126,.036),(s*(a-.014),b+.037,c,.021),(s*(a-.013),b+.001,c+.089,.009)],.023)
+  oval(a*s,b,c,.037,.046,.051,-.002)
+  oval((a-.011)*s,b,c,.032,.031,.032,.004)
+  if pike:
+   stem([(s*.137,-.097,1.231,.053),(s*.128,-.177,1.482,.051),(s*.115,-.164,1.776,.043),(s*.117,-.156,1.91,.036),(s*.064,-.149,1.958,.034),(0,-.147,1.972,.032)],.012)
+   stem([(s*.134,-.026,1.393,.027),(s*.118,-.02,1.624,.021),(s*.117,-.021,1.87,.018)],.012)
+   oval(s*.09,.027,1.764,.018,.014,.03,-.001)
+   # The teeth hang inside the lip. Leave a slit so the mandible can pivot.
+   for j in range(13):
+    z=1.544+j*.029
+    stem([(s*.085,-.02,z,.009),(s*.081,-.076+.012*np.sin(j*4),z-.014,.002)],.002)
+  else:
+   oval(s*.151,.011,1.509,.027,.018,.017,-.002)
+   for x in [.031,.087]:
+    stem([(s*x,-.135,1.709,.012),(s*x,-.214,1.69,.009),(s*x*1.39,-.302+x*.33,1.642-x*.32,.004)],.003)
+ if pike:
+  h.sections([(1.27,-.128,.097,.051),(1.42,-.177,.134,.054),(1.64,-.18,.122,.054),(1.902,-.163,.121,.043),(1.967,-.158,.073,.03),(1.987,-.15,.018,.01)],.013)
+ else:
+  oval(0,-.201,1.39,.117,.033,.072,.018)
+  oval(0,-.234,1.397,.086,.031,.045,-.001)
+  # Five rows of shield-shaped bone, almost flush at their leading edges.
+  for a,start,end,count in [(np.pi/2,-.67,.972,13),(.08,-1.356,.93,34),(-.91,-.527,.87,12)]:
+   for z in np.linspace(start,end,count):
+    m,w,d=profile(z);r=(.31+.69*w/.19)*(.62 if a==.08 else .88)*(.94+.11*np.sin(z*59+a))
+    for s in ([1] if a>1 else [-1,1]):
+     u,v=s*w*np.cos(a),m+d*np.sin(a)
+     fx,fy=s*np.cos(a),np.sin(a)
+     if a<0:r*=.74
+     crown=r*(.66+.18*np.sin(67*z))
+     for i in np.linspace(-1,1,9):
+      k=1-abs(i)
+      stem([(u,v,z+.067*r,.014*r),(u+r*(.024*k*fx-.044*i*fy),v+r*(.024*k*fy+.044*i*fx),z,.016*r),(u+crown*.044*k*fx,v+crown*.044*k*fy,z-r*(.039+.028*k),.004*r)],.005)
  def paint(p,n,col):
   x,y,z=p.T;x=abs(x)
-  noise=np.sin(61*y+8*np.sin(z*17))+np.cos(52*z+np.sin(x*56)*3)
-  grain=np.sin(243*x+519*y-373*z)+np.sin(701*z+309*x+84*y)
-  spots=np.sin(49*y+np.sin(12*z)*2)+np.sin(27*z+3*np.sin(y*17))
-  colour=mix(np.array([45,61,42] if pike else [22,51,66]),np.array([141,137,66] if pike else [80,117,128]),fade(y,.27,-.07))
-  if pike:colour=mix(colour,[205,189,95],fade(spots+noise*.23,.71,1.28)*fade(z,1.46,.96))
-  colour=mix(colour,[210,192,145],fade(y+noise*.009,-.06,-.213))
-  m,w,d=profile(z.clip(-1.42,1.11)).T
-  scute=fade(np.hypot(x/w,(y-m)/d),1.02,1.15)*fade(z,1.01,.86)*fade(z,-1.36,-1.17)
-  seam=np.cos(2*np.pi*(z+.03*np.sin(23*y))/(.134 if pike else .128))
-  iron=np.array([98,103,91] if pike else [171,165,137])*(1+.18*seam+.1*noise+.25*n[:,1])[:,None]
-  colour=mix(colour,iron,scute)
-  colour=mix(colour,[26,31,25],fade(abs(z-1+.36*y+.005*noise),.036,.006)*fade(x,.178,.213))
-  colour=mix(colour,[46,40,33],fade(abs(y+.02-.015*np.sin(z*7)),.045,.028)*fade(z,1.33,1.6)*fade(x,.11,.147))
-  fin=fade(z,-1.34,-1.61)+fade(abs(y),.19,.32)*fade(z,-.62,-.91)*fade(z,-1.41,-1.31)+fade(x,.195,.331)
-  rays=np.sin(92*np.arctan2(y,-z-1.32))+np.sin(55*x-62*z)
-  colour=mix(colour,np.array([149,76,39] if pike else [54,77,87])*(1+.16*rays[:,None]),fin.clip(0,1))
+  cloud,freckle,sand=grainAt(p)
+  m,w,d=profile(z.clip(-1.38,1.41)).T
+  v=(y-m)/d
+  noise=.11*cloud+.065*freckle+.063*sand
+  dusk=v+noise
+  colour=mix(np.array([38,47,29] if pike else [47,46,38]),[147,137,79] if pike else [119,111,89],fade(dusk,.94,-.32))
+  colour=mix(colour,[219,205,162],fade(dusk,-.41,-.92))
+  cheek=fade(z,.85,1.02)
+  relief=sand*.094+freckle*.078
+  rough=87+freckle*19+sand*24
   if pike:
-   colour=mix(colour,[78,23,18],fade(abs(y+.116),.057,.021)*fade(z,1.34,1.61))
-   colour=mix(colour,[237,216,174],((y<-.062)&(y>-.153)&(z>1.49)&(x>.061)&(x<.145)&(abs(n[:,1])<.72))*1.)
+   # The pale flank windows break up into small islands at the shoulder.
+   windows=grainAt(p*[.71,1.64,.91])[0]+.38*freckle+.14*sand
+   colour=mix(colour,[203,181,102],fade(windows,.32,.86)*fade(abs(v),.86,.41)*(1-cheek))
+   row=(y+.014*np.cos(z*4))/.018
+   u=z/.025+np.round(row)*.5+.07*freckle
+   arc=(u+.64*(row-np.round(row))**2)%1
+   scales=fade(z,1.179,.975)*fade(abs(v),1.13,.79)
+   lip=fade(arc,.43,.92)-fade(arc,.87,1)-.48*fade(arc,.32,0)
+   relief+=.48*lip*scales
+   rough-=lip*30*scales
+   colour*=1+(.24*lip*scales)[:,None]
    for i in range(3):
-    colour=mix(colour,[201,153,115],fade(abs(z-.672-.068*i-.56*y+.004*noise),.017,.005)*fade(y,-.09,.09))
+    cut=abs(z-.56-i*.067-.41*y-.73*y*y+.006*freckle+.003*sand)
+    length=fade(abs(y-.072+i*.046),.177,.09)
+    scar=fade(cut,.024,.004)*length
+    colour=mix(colour,[88,52,33],scar)
+    colour=mix(colour,[227,193,155],fade(cut,.013,.004)*length)
+    relief+=scar*.49-.68*fade(cut,.01,0)*length
+  else:
+   scute=fade(np.hypot(x/w,v),1.02,1.18)*fade(z,1.11,.88)
+   colour=mix(colour,[163,155,129],scute)
+   rough+=scute*36
+   colour=mix(colour,[205,190,151],fade(z,1.56,1.68)*fade(y,-.15,-.203))
+  # The lips of the gill plates reflect light over the dark cut.
+  for back in [.906,1.137]:
+   edge=z-back-3.83*(y-.026)**2+.004*freckle
+   mask=fade(x,.107,.158)*fade(abs(y),.199,.127)
+   colour=mix(colour,[42,39,24],fade(abs(edge),.018,.002)*mask*.64)
+   colour=mix(colour,[204,177,114],fade(abs(edge-.023),.017,.003)*mask*(.49 if pike else .21))
+   relief-=.58*fade(abs(edge),.019,0)*mask
+  fin=(fade(z,-1.36,-1.61)+fade(abs(y),.153,.242)*fade(z,-.613,-.879)*fade(z,-1.41,-1.31)+fade(x,.205,.299)).clip(0,1)
+  phase=np.where(z< -1.32,113*np.arctan2(y,-z-1.285),np.where(z<-.7,125*np.arctan2(abs(y),-z-.547),52*x+81*z))
+  rays=np.sin(phase+.24*freckle)
+  bars=fade(np.sin(53*z+16*y)+freckle+cloud,.21,1.22)
+  web=mix(np.array([146,98,51] if pike else [95,87,73]),[47,41,25],bars*(.8 if pike else .32))
+  colour=mix(colour,web*(1+.27*rays[:,None]),fin)
+  relief+=fin*rays*.27
+  if pike:
+   mouth=fade(z,1.329,1.51)*fade(abs(y+.084),.067,.042)
+   colour=mix(colour,[43,21,14],mouth)
+   colour=mix(colour,[235,214,169],((y<-.043)&(y>-.098)&(z>1.52)&(x>.065)&(x<.095)&(abs(n[:,1])<.78))*1.)
+   colour=mix(colour,[37,37,21],fade(abs(z-1.765),.035,.012)*fade(y,.007,.027)*fade(x,.06,.09))
+  a,b,c=eye
+  # Sensory pores along the jaw, and broken bronze flecks in the cheeks.
+  pores=fade(np.hypot((z*16+.12*cloud)%1-.5,(y+.18-.049*(z-1.65)+freckle*.004)*21),.116,.024)*fade(z,1.39,1.52)*fade(x,.111,.126)
+  colour=mix(colour,[71,64,44],pores*.71)
+  colour*=1+(.21*fade(sand+freckle,.29,.99)*cheek)[:,None]
+  relief+=.08*sand*cheek-pores*.65
   spot=np.hypot(y-b,z-c)
-  for size,rgb in [(.061,[16,16,12]),(.041,[192,128,30]),(.027,[7,9,8])]:
-   colour=mix(colour,rgb,fade(spot,size,size-.007))
-  colour=mix(colour,[255,251,210],fade(np.hypot(y-b-.015,z-c-.014),.014,.003))
-  colour=mix(colour,[25,27,16],fade(np.hypot(y-.029,z-1.84),.037,.014)*fade(x,.08,.104))
-  return colour*(1+grain*.068+noise*.052)[:,None]
- return *h.surface(),dict(tall=2.956 if pike else .992,tris=16500 if pike else 11500,px=1024,keep=.00002),paint
+  socket=fade(x,a-.066,a-.018)
+  colour=mix(colour,[33,31,18],fade(spot,.051,.029)*socket)
+  iris=fade(spot,.035,.027)*socket
+  colour=mix(colour,mix(np.array([42,39,25]),[160,134,78],fade(b-y+noise*.041,-.014,.026)),iris)
+  colour=mix(colour,[9,12,9],fade(np.hypot(y-b,(z-c)*.84),.023,.015)*socket)
+  colour=mix(colour,[240,246,216],fade(np.hypot(y-b-.013,z-c-.012),.008,.002)*socket)
+  return colour*(1+noise[:,None]),rough*(1-.41*iris),relief*(1-iris)
+ return *h.surface(),dict(tall=2.956 if pike else .992,tris=19600 if pike else 14800,px=1536,keep=.000015,rough=32),paint
 
 def guardian():
  # The throat rises between two great shoulders. Old bronze binds the gill
@@ -168,9 +233,8 @@ def guardian():
   stem([(0,y-.32,z,.096),(0,y,z-.1,.071),(0,y+.154,z-.25,.01)],.017)
  def paint(p,n,col):
   x,y,z=p.T;x=abs(x)
-  pat=np.sin(51*x+21*y+2*np.sin(23*z))+np.cos(39*z+13*y)
-  pebbles=np.sin(x*167+58*y)*np.sin(y*145+97*z)+np.sin(161*z+129*x)
-  grain=pat*.065+pebbles*.14
+  pat,pebbles,sand=grainAt(p)
+  grain=pat*.19+pebbles*.14+sand*.104
   colour=mix(np.array([27,54,62]),[72,127,126],fade(y+grain*.3,1.12,.17))
   colour=mix(colour,[164,171,143],fade(z-y*.41,.64,.92)*fade(x,.52,.21))
   blade=fade(x,.38,.48)*fade(y,.42,.61)*fade(z,.81,.68)
@@ -184,5 +248,7 @@ def guardian():
    colour=mix(colour,rgb,fade(eye,d,d-.011)*fade(x,.302,.344))
   seal=np.hypot(x,z-1.037)
   colour=mix(colour,[232,191,93],fade(np.minimum(abs(seal-.144),seal*.46),.025,.013)*fade(y,.954,1.055))
-  return colour*(1+grain[:,None])
- return *h.surface(),dict(tall=4.72,tris=21700,px=1024,keep=.00002),paint
+  shell=fade(pat+.51*pebbles+.22*sand,.91,1.41)*fade(z,1.22,.86)
+  colour=mix(colour,[168,173,138],shell)
+  return colour*(1+grain[:,None]),91+grain*91+shell*64,.18*pebbles+.15*sand+.54*shell
+ return *h.surface(),dict(tall=4.72,tris=21700,px=1536,keep=.00002,rough=42),paint
