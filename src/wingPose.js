@@ -85,7 +85,7 @@ export function wingPose(a,e,dt,time){
 // membrane replaces the forefeet, driven by the same shoulder and wrist
 // as the sentries. Both wings share a single coloured surface.
 export function wyvern(){
- const {group,bones,dispose}=makeBeast('marshdrake',{scale:1.4})
+ const {group,bones,dispose,update,mesh}=makeBeast('marshdrake',{scale:1.4})
  const points=[],colours=[],index=[]
  for(const side of [-1,1]){
   const base=points.length/3
@@ -101,7 +101,6 @@ export function wyvern(){
    }
   }
   bones['fu'+side].scale.setScalar(.08)
-  bones['bu'+side].rotation.x=-.81
  }
  const wing=new T.BufferGeometry(),out=new T.Float32BufferAttribute(points,3)
  wing.setAttribute('position',out);wing.setIndex(index)
@@ -109,7 +108,10 @@ export function wyvern(){
  const web=new T.Mesh(wing,feathers)
  web.position.set(0,.48,-.24);web.scale.set(1.88,1.88,1.56)
  web.frustumCulled=false;group.add(web)
- return {group,dispose(){wing.dispose();dispose()},soar(e,dt,t){
+ return {group,dispose(){wing.dispose();dispose()},soar(e,dt,t,range){
+  update(t,dt,0,{},range)
+  web.visible=mesh.visible
+  for(const side of [-1,1])bones['bu'+side].rotation.x=-.81
   const f=e.flight,phase=t*5+e.id
   beatWing(out.array,[points,points],1,phase,f?.stroke||.08)
   out.needsUpdate=true;wing.computeVertexNormals()

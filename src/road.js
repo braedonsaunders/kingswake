@@ -237,7 +237,7 @@ export function road(scene,chart,g){
     a.group.position.copy(at)
     a.group.rotation.y=at.angle??e.angle
    }
-   if(e.wyvern){a.soar(e,dt,g.w.time);continue}
+   if(e.wyvern){a.soar(e,dt,g.w.time,range);continue}
    if(a.far){wingPose(a,e,dt,g.w.time);continue}
    if(e.shadow?.fish){
     if(!a.fish){a.fish=single('trout');a.group.add(a.fish)}
