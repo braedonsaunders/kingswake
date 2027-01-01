@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {settleSites} from '../shared/settle/index.js'
-import {toWorld as toLake} from '../shared/sites.js'
+import {markAt} from '../shared/sites.js'
 
 // Whoever stops flying comes down where they are: on boards, on a deck, on the
 // ground, or in the lake. Nobody is sent off to look for a shore.
@@ -29,7 +29,7 @@ test('every floating place can be landed on, on its own boards',{skip:fewAfloat(
   const k=s.settle.decks[0]
   let dry=0
   for(const [a,b] of [[0,0],[.25,.3],[-.25,.3],[.2,-.3]]){
-   const to=toLake(s,(k.x||0)+a*(k.w||k.r),(k.z||0)+b*(k.d||k.r)),q=drop(to.x,to.z)
+   const to=markAt(s,{x:(k.x||0)+a*(k.w||k.r),z:(k.z||0)+b*(k.d||k.r)},world.w.time,world.w),q=drop(to.x,to.z)
    if(!q.swim&&q.y>.1&&Math.hypot(q.x-to.x,q.z-to.z)<6)dry++
   }
   if(dry<3)wet.push(s.id+' '+dry+'/4')
