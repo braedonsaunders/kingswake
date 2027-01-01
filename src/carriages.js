@@ -24,7 +24,12 @@ export function shop(parent){
   if(rot)a.applyQuaternion(rot)
   a.translate(x,y,z)
   const n=a.attributes.position.count,col=new T.Color(c),rgb=new Float32Array(n*3)
-  for(let i=0;i<n;i++)col.toArray(rgb,3*i)
+  // The spaces under the planks and hoops catch little sky.
+  const pos=a.attributes.position
+  for(let i=0;i<n;i++){
+   const l=parent.name==='Forge'?Math.min(1,.53+pos.getY(i)*.37)*(.93+.07*Math.sin(pos.getX(i)*47+pos.getZ(i)*37)):1
+   rgb[3*i]=col.r*l;rgb[3*i+1]=col.g*l;rgb[3*i+2]=col.b*l
+  }
   a.setAttribute('color',new T.BufferAttribute(rgb,3))
   groups[+(c===brass||c===iron||c===rim)].push(a)
  }
