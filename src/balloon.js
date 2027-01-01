@@ -13,12 +13,13 @@ export const mouth=3.5
 const rim=1.04,wide=1.28,deep=1.02
 const side=[[.98,0],[1.32,.85],[2.35,2.75],[3.85,5.1],[5.35,7.6],[6.55,10.2],[7.05,12.6],[6.75,14.8],[5.35,16.6],[3.1,17.8],[1.15,18.15],[.03,18.2]]
 const gores=20
-function bag(u,v){
+export const relicRadius=z=>6.85*max(0,1-(z/27)**2)**.61*(1-.12*z/27)
+function bag(u,v,long=false){
  const s=curve(side.map(([r,y])=>[r,y,0]),8),geo=new T.BufferGeometry(),P=[],U=[],I=[]
  const lens=[0];for(let i=1;i<s.length;i++)lens.push(lens[i-1]+hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]))
  const at=t=>{const d=t*lens.at(-1);let i=1;while(i<s.length-1&&lens[i]<d)i++;const f=(d-lens[i-1])/(lens[i]-lens[i-1]||1);return [s[i-1][0]+(s[i][0]-s[i-1][0])*f,s[i-1][1]+(s[i][1]-s[i-1][1])*f]}
  for(let j=0;j<=v;j++){
-  const t=j/v,[r,y]=at(t)
+  const t=j/v,[r,y]=long?[relicRadius(27-54*t),54*t-mouth]:at(t)
   for(let i=0;i<=u;i++){
    // Each strip of silk swells between its seams.
    const a=i/u*tau,puff=abs(sin(a*gores/2))**.7,k=1+(.034*puff-.018)*min(1,t*5)*(1-t**6)
@@ -47,20 +48,21 @@ const sun=(g,x,y,r,face,gold)=>{g.fillStyle=gold;star(g,x,y,r,16,.66);ink(g,face
  g.strokeStyle='#7a4a1c';g.lineWidth=r*.045;for(const f of [-1,1]){g.beginPath();g.arc(x+f*r*.18,y-r*.08,r*.08,PI*1.1,PI*1.9);g.stroke()}g.beginPath();g.arc(x,y+r*.05,r*.22,.25,PI-.25);g.stroke()}
 const paints={
  runed(g){
-  band(g,'#132539',0,H)
+  // Long gores of undyed down, bound at each rib with indigo braid.
   each(gores,(x,w,i)=>{
-   g.fillStyle=i%2?'#2a4354':'#215164'
-   g.fillRect(x,0,w,H)
-   g.fillStyle='#dfab55'
-   star(g,x+w/2,490,62,4,.34,.58)
-   g.strokeStyle='#e9d9a4';g.lineWidth=6
-   g.beginPath();g.moveTo(x+w*.5,386);g.lineTo(x+w*.5,240)
-   g.lineTo(x+w*.85,289);g.lineTo(x+w*.17,350);g.stroke()
-   g.fillStyle='#872d2b';g.fillRect(x,740,w,174)
-   g.fillStyle='#deb56b';star(g,x+w*.5,830,31,6)
+   g.fillStyle=i%2?'#d9c394':'#f0dfbb';g.fillRect(x,0,w+1,H)
+   g.fillStyle='#36484c';g.fillRect(x,0,w*.082,H)
+   for(const end of [1,-1]){
+    const y=end===1?0:H
+    ink(g,'#1c454f',()=>{g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,y+end*117);g.lineTo(x+w/2,y+end*(i%2?208:161));g.lineTo(x,y+end*117)})
+    star(g,x+w/2,y+end*118,26,4,.39)
+   }
   })
-  for(const y of [143,183,604,634,735,910,945])band(g,'#e7ba69',y,12)
-  swags(g,'#822d29','#f1cd7c',616,10,125,16)
+  for(let j=1;j<12;j++){
+   const y=j*H/12
+   band(g,'#71412a',y-5,10);band(g,'#edb760',y-1,3)
+  }
+  for(const y of [204,820])band(g,'#103c44',y,13)
  },
  // Hobb's. Loud, and mended.
  westair(g){
@@ -184,6 +186,11 @@ export function envelope(id,side=T.FrontSide) {
  shared.near??=bag(gores*6,44);shared.far??=bag(gores*2,14)
  const map=silk(id),coat=side=>new T.MeshStandardMaterial({name:'Silk',map,bumpMap:creases(),bumpScale:3,roughness:.72,side,emissive:0xffffff,emissiveMap:map,emissiveIntensity:0,color:0xffffff})
  shared.near.userData.shared=true
+ if(id==='runed'){
+  shared.long??=bag(gores*6,72,true)
+  shared.long.userData.shared=true
+  return new T.Mesh(shared.long,coat(side))
+ }
  return new T.Mesh(shared.near,coat(side))
 }
 export function makeBalloon(id,palette,{own=false}={}) {

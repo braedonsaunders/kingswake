@@ -73,7 +73,7 @@ export function* steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  for(const e of sides){b.box('oak',trim,e*(W+.215),top+.005,hz,.02,.075,D*2+.5);b.box('oak',trim,0,top+.005,hz+e*(D+.255),W*2+.42,.075,.02)}
  yield
  // The forge throat widens above the uptake, with a bronze cage round the flue.
- const r=open?.316:big?.91:.54,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.99:k.h.plant==='liner'?7.6:big?5.4:tug?4.55:3.6
+ const r=open?.316:big?.91:.54,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.99:k.h.plant==='liner'?3.35:big?5.4:tug?4.55:3.6
  // Black Spruce carries her uptake aft in a low casing under the
  // pilothouse. The funnel and all four of its stays clear the windows.
  if(tug){

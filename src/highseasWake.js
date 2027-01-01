@@ -22,7 +22,7 @@ function rig(u){
    hull=s.hull;rig=s.fit.rig
    plan=spec.masts.map((m,i)=>sailPlan(s,spec,i))
    // The shader has one angle for all yards. Follow the largest sail.
-   late=plan.reduce((a,b)=>a.width>b.width?a:b).cut==='lateen'
+   late=['lateen','wing'].includes(plan.reduce((a,b)=>a.width>b.width?a:b).cut)
   }
   const yard=h.yard||s.yard
   const trim=yard?-.92:visualTrim(s,sailing(s,u.drift.value,spec))
