@@ -1240,7 +1240,7 @@ function curios(m,c,s,palette,contents){
  return parts
 }
 
-export function shipCabin(root,b,s,palette,lights=[]){
+export function* shipCabin(root,b,s,palette,lights=[]){
  const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
  const W=f.width(f.quarter)-.11,H=f.floorY,top=c.top,L=x-w,R=x+w
  const panel=(l,r,y,t,d,color=oak)=>{
@@ -1303,6 +1303,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
    }
   }
  }
+ yield
  const move=entrance(root,b,c,palette)
  const steps=Math.ceil((sill-floor)/.18)
  for(let i=0;i<steps;i++){
@@ -1345,6 +1346,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
    overhead(-A,L,-D,L);overhead(R,A,R,D)
   }
  }
+ yield
  gallery(b,c)
  // Lanterns on hooks under the beams, one each side, clear of anybody's head.
  const hung=s.hull==='liner'?[]:c.span>1.1?[[-.52,-.6],[.52,.55]]:[[-.5,0]]
