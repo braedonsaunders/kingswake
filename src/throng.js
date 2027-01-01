@@ -22,7 +22,7 @@ import {kinds as cast,styleOf,dress,together,headNo,faceOf} from './kinds.js'
 import {tailored} from './tailorShop.js'
 import {crowdCloth,fetchCloth,fabric} from './cloth.js'
 import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
-import {makePerson} from './people.js'
+import {makePerson,seatKnees} from './people.js'
 import {errand} from './errands.js'
 import {grips,grasped,L,HEAD} from './propGrips.js'
 import {present,dyed} from './figures.js'
@@ -518,6 +518,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  if(act==='sit'||act==='dine')seatKnees(d.bones,q.height)
   q.fitKit?.(man)
   q.onPose?.(man)
   if(q.shot)group.takeShot(q.shot,max(.008,t-q.shot.time),q.a)
