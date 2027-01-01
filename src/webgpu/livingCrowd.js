@@ -1,5 +1,5 @@
 import {cells} from '../kinds.js'
-import {If,vec2,vec4,mat3,mat4,int,float,ivec2,uniform,uniformArray,attribute,varying,vertexIndex,textureLoad,positionPrevious} from 'three/tsl'
+import {If,vec2,vec3,vec4,mat3,mat4,int,float,ivec2,uniform,uniformArray,attribute,varying,vertexIndex,textureLoad,positionPrevious} from 'three/tsl'
 import {press} from './livingFace.js'
 import {complexion,dye} from './livingCloth.js'
 
@@ -53,23 +53,23 @@ export function join(material,book,grip,hung){
 export function crowdFace(book,t,per,width,sheet,manes,caps,lifts){
  const who=attribute('who','vec3'),d=attribute('dyeing','vec4'),id=int(who.x.add(.5))
  const corner=k=>{
-  const i=id.mul(int(per)).add(int(vertexIndex)).mul(int(3)).add(int(k))
+  const i=id.mul(int(per)).add(int(vertexIndex)).mul(int(2)).add(int(k))
   return textureLoad(t,ivec2(i.mod(int(width)),i.div(int(width))))
  }
- const a=corner(0),b=corner(1),c=corner(2)
+ const a=corner(0),b=corner(1),tag=a.w.abs(),kind=tag.sub(1).mul(.5).floor(),chest=tag.sub(1,kind.mul(2))
  const tile=vec2(who.x.mod(cells),who.x.div(cells).floor())
- const data={p:varying(a.xyz),part:varying(vec4(255,0,255,b.w.greaterThan(1.5).select(1,b.w.greaterThan(.5).select(2,3)))),
-  uv:varying(c.xy.add(tile).div(cells)),hair:varying(uniformArray(manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))}
+ const data={p:varying(a.xyz),part:varying(vec4(255,0,255,kind.greaterThan(1.5).select(1,kind.greaterThan(.5).select(2,3)))),
+  uv:varying(b.zw.add(tile).div(cells)),hair:varying(uniformArray(manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))}
  const kw=complexion({face:{value:sheet}},data)
  const lift=uniformArray(lifts),at=uniformArray(caps.at),room=uniformArray(caps.room),low=uniformArray(caps.low)
  kw.place=({normal})=>{
   const p=a.xyz.toVar(),hat=int(who.z.sub(.5))
-  If(b.w.lessThan(1.5).and(who.z.greaterThan(.5)),()=>press(p,at.element(hat),room.element(hat),low.element(hat)))
+  If(kind.lessThan(1.5).and(who.z.greaterThan(.5)),()=>press(p,at.element(hat),room.element(hat),low.element(hat)))
   p.addAssign(lift.element(int(who.y.add(.5))))
-  normal.assign(b.xyz)
+  normal.assign(vec3(b.xy,b.xy.dot(b.xy).oneMinus().max(0).sqrt().mul(a.w.sign())))
   return move(p,normal,book,read=>{
    const m=read(float(2))
-   If(a.w.greaterThan(.004),()=>{m.assign(m.mul(a.w.oneMinus()).add(read(float(1)).mul(a.w)))})
+   If(chest.greaterThan(.004),()=>{m.assign(m.mul(chest.oneMinus()).add(read(float(1)).mul(chest)))})
    return m
   })
  }

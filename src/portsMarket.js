@@ -1,4 +1,5 @@
-import {Mason,sides,oak,honey,iron,lime,gilt,tau} from './portsMason.js'
+import {Mason,sides,oak,honey,iron,tau} from './portsMason.js'
+import {marketFrame,fittings} from './peoples/fittings.js'
 import {streetRandom} from '../shared/streets.js'
 import {band,moulding,scale,norm} from './timbers.js'
 
@@ -11,7 +12,6 @@ const wares={
  rook:'arms',white:'candles',crown:'silver',bell:'bowls',pine:'baskets',
  tarn:'fish',drift:'cloth',ash:'arms'
 }
-const dyes=[0xbb4128,0xe5a636,0x70934a,0xe07429,0x682a3c,0x37828b]
 const harvest=['fruit','bread','fish','jars','cloth','candles','bowls','baskets']
 
 // Batch the whole ward together. Merchants take in their stock and
@@ -34,9 +34,10 @@ export function market(b,p,l,stage){
  if(!stage)return
  const stock=p.local?wares[l.port.id]:harvest[p.trader%harvest.length]
  const rand=streetRandom(p.seed)
- const color=p.local?l.dye:[l.trim,l.tile,dyes[p.trader%6]][p.trader%3]
+ const style=l.style||fittings(l.port.people?.[0]),color=p.local?l.dye:style.cloth
  if(stage===1){
-  const beam=[[-.043,-.05],[.043,-.05],[.053,-.04],[.053,.04],[.043,.05],[-.043,.05],[-.053,.04],[-.053,-.04]],post=0x64483a
+  const beam=[[-.043,-.05],[.043,-.05],[.053,-.04],[.053,.04],[.043,.05],[-.043,.05],[-.053,.04],[-.053,-.04]],post=style.wood
+  marketFrame(b,style)
   for(const f of sides){
    for(const k of sides){
     const h=k===1?2.36:2.98
@@ -52,20 +53,29 @@ export function market(b,p,l,stage){
   for(const y of [.1,.79])moulding(b,'oak',post,[[-1.72,y,.955],[1.72,y,.955]],[0,0,1],scale(beam,.62))
   for(const x of [-1.7,-.57,.57,1.7])moulding(b,'oak',post,[[x,0,.955],[x,.84,.955]],[0,0,1],scale(beam,.66),{up:[1,0,0]})
   moulding(b,'oak',honey,[[-1.78,.875,.5],[0,.872,.5],[1.78,.875,.5]],[0,0,1],[[-.52,-.03],[.5,-.03],[.53,-.02],[.545,0],[.53,.03],[.5,.04],[-.52,.04]])
-  // A cloth with a fringe, pinned along its edge and hanging in folds.
-  const fold=(x,v)=>[x,.862-.62*v,1.055+.012*v+.02*v*sin(x*11+1.3*sin(x*3))]
-  for(let k=0;k<5;k++)band(b,'canvas',44,(i,e)=>{const x=-1.62+3.24*i/44,v=(k+e)/5,p=fold(x,v);return [p,norm([-.22*v*cos(x*11),.05,1]),x/2.2,v*.3,k===4||k===0&&e<0?gilt:color,.78+.22*(1-v)+.12*v*sin(x*11+1.3*sin(x*3))]})
-  for(let i=0;i<54;i++){const x=-1.6+3.2*i/53,p=fold(x,1);b.tube('hemp',gilt,[p,[p[0]+.004*sin(i*3),p[1]-.05,p[2]+.004]],.0075,4)}
-  // The awning sags between its rails and stirs a scalloped edge.
-  const linen=l.linen?.[p.seed%l.linen.length],stripes=11,cloth=(x,u)=>[x,2.33+.72*u-.1*sin(u*PI)-.018*cos(x*PI*1.05)*sin(u*PI),1.4-2.53*u]
-  for(let j=0;j<stripes;j++){
-   const x0=-2.02+4.04*j/stripes,wide=4.04/stripes,c=linen??(j%2?lime:color)
-   for(const f of sides)for(const half of [0,.5])band(b,'canvas',8,(i,e)=>{const u=i/8,x=x0+wide*(half+e*.5);return [cloth(x,u),norm([0,f*(.96-.12*cos(u*PI)),f*.27]),x/2.2,u*1.1,c,f>0?1:.72]})
-   const drop=linen?.085:.2+.012*cos(j*1.23),n=8
-   for(const f of sides)band(b,'canvas',n,(i,e)=>{const t=i/n,x=x0+wide*t,y=2.33-(drop*(.72+.42*sin(t*PI)))*e;return [[x,y,1.4+.022*e+.012*sin(x*5)*e],[0,.1,f],x/2.2,e*.1,c,(e?.9:1)*(f>0?1:.75)]})
-   b.cord(Array.from({length:n+1},(_,i)=>{const t=i/n;return [x0+wide*t,2.33-drop*(.72+.42*sin(t*PI)),1.424+.012*sin((x0+wide*t)*5)]}),.0085,linen?oak:gilt,4)
+  // A narrow runner between the corner posts and a sewn canvas roof.
+  for(let j=0;j<14;j++){
+   const a=(j/14-.5)*1.46,e=a+1.46/14
+   const point=(x,v)=>[x,.88-v*(.54+.14*(1-Math.abs(x))),1.071+.032*sin(x*12+v)]
+   for(const v of [0,.86,.95]){
+    const t=v===0?.86:v===.86?.95:1
+    b.face('canvas',v===.86?style.rim:color,point(a,t),point(e,t),point(e,v),point(a,v))
+   }
   }
-  for(let i=0;i<=8;i++){const x=-1.96+3.92*i/8;b.cord([[x,2.36,1.38],[x,2.24,1.15],[x+.02,2.36,1.02],[x,2.38,1.3]],.008,0xffffff,4)}
+  const reed=style.id==='vesk',hide=style.id==='orc',n=reed?28:12
+  const cloth=(x,t)=>[x,2.36+.72*t-.16*sin(t*PI)-.115*(1-x*x*.25)+.022*cos(x*13),1.39-2.54*t]
+  for(let j=0;j<n;j++){
+   const x=-2+4*j/n,w=4/n
+   const c=reed&&j%2?style.rim:!hide&&!reed&&(j===1||j===10)?(p.seed%2?0x813827:0x34566b):style.cloth
+   for(const f of sides)band(b,'canvas',8,(i,e)=>{
+    const t=i/8,u=x+w*(f===1?e:1-e)
+    return [cloth(u,t),norm([-.06*u*f,f,f*(.28-.15*cos(t*PI))]),u/2,t,c,f>0?.81:.52]
+   })
+   const a=cloth(x,0),e=cloth(x+w,0),drop=hide?.25+.15*sin(j*4):reed?.23+.12*cos(j*8):.117
+   const hem=q=>[q[0],q[1]-drop,q[2]+.038]
+   b.face('canvas',c,hem(a),hem(e),e,a)
+   if(!reed)b.cord([hem(a),hem(e)],.012,style.wood,4)
+  }
   b=display(b,3.55,1,2.3,.76)
   for(let i=0;i<4;i++){
    const x=(i-1.5)*.812

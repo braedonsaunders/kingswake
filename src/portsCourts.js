@@ -129,7 +129,7 @@ export function lookout(b,p,l,k){
   for(const f of sides)for(const e of sides)m.box('oak',oak,f*.27,0,e*.31,.08,.89,.08)
   m.box('oak',honey,0,.88,0,.78,.08,.88)
   m.put('inkwell',-.22,.96,-.2,0,.84);m.put('scrolls',.18,.96,.07,1.2,.78)
-  m.put('books',0,.01,-.1,1.4,.72)
+  m.put('scrolls',0,.01,-.1,1.4,.72)
  }else{
   m.round('stone',granite,0,0,0,.34,.25,.29,8)
   flag(m,0,.22,0,4.2,1.93,l.dye)

@@ -31,6 +31,7 @@ async function sheet(what){
   const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d',{willReadFrequently:what==='dyes'})
   sheet.width=nx*S;sheet.height=ny*S;ctx.imageSmoothingQuality='high'
   if(what==='faces')for(const [i,h] of K.heads.entries()){
+   if(h.marks.wild)continue
    const g=await figure({sex:h.sex,shape:h.age===3?{age:.8}:{},wear:['shirt','trousers','boots'],head:h.id},{top:0x8f8672,bottom:0x333333});g.rotation.y=.3;await new Promise(y=>setTimeout(y,60))
    const y=h.sex==='c'?1.655:1.665;shoot(i,g,new T.Vector3(0,y,0),h.people?1.57:h.sex==='c'?1.38:1.34)
   }
@@ -44,7 +45,7 @@ async function sheet(what){
   }
   const bare={top:0,bottom:0,second:0,under:0}
   if(what==='wear'||what==='dyes'){r.toneMapping=T.LinearToneMapping;r.toneMappingExposure=.62}
-  if(what==='wear')for(const [i,n] of Object.keys(K.garments).entries())(await pivoted(n,bare))(i)
+  if(what==='wear')for(const [i,n] of Object.keys(K.garments).entries())if(!K.garments[n].wild)(await pivoted(n,bare))(i)
   if(what==='dyes'){
    const cells=(await import('/shared/looks.js')).dyeCells(),grab=()=>ctx.getImageData(0,0,sheet.width,sheet.height)
    const turns=[];for(const [i,[n,slot]] of cells.entries()){const fixed=slot==='fixed'?{fixed:0}:{};(await pivoted(n,{...bare,...fixed}))(i);turns.push([i,n,slot])}
