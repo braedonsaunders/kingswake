@@ -1,6 +1,6 @@
 import {warren,posts} from '../shared/sluice.js'
 import {pool,crossed} from '../shared/stillPool.js'
-import {movingToWorld,movingToLocal} from '../shared/movingSites.js'
+import {movingToWorld,movingToLocal,movingWaveAt} from '../shared/movingSites.js'
 import {mistHookCycle} from '../shared/mistHook.js'
 import {warmWonders,movingParts} from './webgpu/wonders.js'
 import {sceneStage} from './webgpu/stage.js'
@@ -174,7 +174,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry={root,lights:[]};live.set(s,entry)
     if(!s.trade){
      const m=new Mason()
-     if(s.settle)builders.distantSettle(m,s)
+     if(s.settle)builders.distantSettle(m,s,undefined,g.w)
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
@@ -297,8 +297,12 @@ export function makeSites(scene,chart,g,quality,renderer){
  const rooms=eye=>{
   const out=[],near=[]
   for(const [s,e] of live)if(e.root.visible)for(const r of s.settle?s._roofs??=roofsOf(s):s.rooms||[]){
-   const p=toWorld(s,r.x,r.z),off=Math.hypot(p.x-eye.x,p.z-eye.z);if(off>(s.settle?34:90))continue
-   const q={x:p.x,z:p.z,a:(s.yaw||0)+(r.a||0),w:r.w/2,d:r.d/2,y0:s.y+r.y0,y1:s.y+r.y1,gable:r.gable,pane:r.pane}
+   const pose=s.crawler?.(g.w?.time??0,g.w)
+   const p=pose?movingToWorld(r.x,r.z,pose):toWorld(s,r.x,r.z)
+   const off=Math.hypot(p.x-eye.x,p.z-eye.z)
+   if(off>(s.settle?34+Math.max(r.w,r.d)/2:90))continue
+   const base=s.y+(pose?movingWaveAt(r.x,r.z,pose):0)
+   const q={x:p.x,z:p.z,a:(pose?-pose.yaw:s.yaw||0)+(r.a||0),w:r.w/2,d:r.d/2,y0:base+r.y0,y1:base+r.y1,gable:r.gable,pane:r.pane}
    if(s.settle)near.push(Object.assign(q,{off,near:true}));else out.push(q)
   }
   // There is only so much room on the list. A village has more roofs than that.

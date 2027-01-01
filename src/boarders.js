@@ -192,7 +192,7 @@ export function makeBoarders(g,{send,note}){
    if(lowering){const k=(t-lowering)/1.5;held.foe.lower(ease(k));if(k>=1&&t-sent>1)ask('colours');if(k>3)lowering=0}
    else held.foe.lower(0)
   }
-  if(held.own&&s)held.own.update({...s,heel:0,turn:0,speed:0},t,dt,g.seaWave,null,false,g.day,g.w.time,shipCompany(g,s))
+  if(held.own&&s)held.own.update({...s,heel:0,turn:0,speed:0},t,dt,g.seaWave,null,false,g.day,g.w.time,shipCompany(g,s),g.w.province.skiffs)
  }
  // How far she leans, as somebody standing on her would see it.
  function lean(camera){

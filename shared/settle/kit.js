@@ -245,6 +245,10 @@ function nearestPathNode(g,x,z){
 // there is to stand on. A ramp goes from y at its back to `to` at its front.
 const post=i=>[sin(PI/6+i*PI/3)*2.15,cos(PI/6+i*PI/3)*2.15]
 const LANDMARKS={
+ 'pinebar-schooner-hull':{
+  solids:[[3.85,0,1.36,.24,5.4]],
+  floors:[{x:2.2,z:0,w:4.7,d:1.6,y:5.6},{x:3.85,z:6.4,w:1.4,d:11.2,y:5.6,to:1.4}]},
+
  'verner-yard-queue':{solids:milkCarts.map(({x,z,a})=>[x+.78*sin(a),z+.78*cos(a),1.8,4.1,1.45,0,a])},
  'verner-cheese-gallows':{solids:[[0,0,1.8,2.8,1.3]]},
  'harrow-stump-bandstand':{
@@ -336,11 +340,23 @@ function jettyAt(site,x,z){
   if(abs(c*dx-n*dz)<f.w/2&&abs(n*dx+c*dz)<=f.d/2)return f
  }
 }
+const gangwayTo=(site,q)=>site.settle?.gangways?.find(path=>{
+ const [x,z]=path.at(-1)
+ return q.x===x&&q.z===z
+})
 export function routePoints(site,a,b){
  const cache=site._ways??=new Map(),key=a.x+','+a.z+','+b.x+','+b.z
  let way=cache.get(key)
  if(!way){
   if(cache.size>2400)cache.clear()
+  const leave=gangwayTo(site,a),reach=gangwayTo(site,b)
+  if(leave||reach){
+   const foot=(path,q)=>path?{x:path[0][0],z:path[0][1]}:q
+   const via=routePoints(site,foot(leave,a),foot(reach,b))
+   way=[...(leave?[...leave].reverse():[]),...via,...(reach||[])]
+   cache.set(key,way)
+   return way
+  }
   const pierA=jettyAt(site,a.x,a.z),pierB=jettyAt(site,b.x,b.z)
   if(pierA||pierB){
    const foot=(p,q)=>p&&(q.x!==p._prop.x||q.z!==p._prop.z)?p._prop:q
@@ -409,7 +425,10 @@ export function samplePolyline(pts,travel){
   if(seg<.001)continue
   if(acc+seg>=want||i===pts.length-1){
    const u=max(0,min(1,(want-acc)/seg))
-   return {x:pts[i-1][0]+dx*u,z:pts[i-1][1]+dz*u,a:atan2(dx,dz),len}
+   const h=pts[i-1][2],to=pts[i][2]
+   const step={x:pts[i-1][0]+dx*u,z:pts[i-1][1]+dz*u,a:atan2(dx,dz),len}
+   if(Number.isFinite(h)&&Number.isFinite(to))step.y=h+(to-h)*u
+   return step
   }
   acc+=seg
  }
@@ -834,7 +853,8 @@ function allotted(site,b,hour,wet){
 // The rooms of a village as the light and the weather see them: a box with a
 // gable over it, turned so that the ridge runs down its length.
 export function roofsOf(site){
- const out=[]
+ // An open shed or awning can shelter a floor without enclosing a room.
+ const out=[...site.settle?.roofs||[]]
  for(const b of site.settle?.buildings||[]){
   const sp=buildingSpec(b);if(b.ruin>=.4||!sp.open||sp.tower||sp.pavilion)continue
   const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=b.type==='hull'||!!sp.canvas||!sp.openFront&&gableFront(b,sp)
@@ -1127,7 +1147,7 @@ function errandsNear(site,person,leg,rnd){
 }
 function roundOf(site,person,leg){
  const {spot,pose,shelter}=leg.to,until=leg.until??leg.t+2400
- if(spot.hidden||spot.pair||until-leg.arrive<24)return null
+ if(spot.hidden||spot.pair||gangwayTo(site,spot)||until-leg.arrive<24)return null
  let seed=seedOf((site.id||'')+'.'+person.id+'|'+leg.id+'|'+Math.round(hourOf(leg.t)*10))+1
  const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647
  for(let i=0;i<4;i++)rnd()
@@ -1178,8 +1198,9 @@ function legAt(site,person,leg,time){
  if(time<leg.arrive){
   const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
   const deck=jettyAt(site,step.x,step.z)
-  const raised=deck!=null||!!spot.elevated&&!spot.building&&!spot.jetty
-  const wy=deck?.y??(raised?spot.y:ground(step.x,step.z))
+  const onWalk=site.settle?.gangways&&step.y!=null
+  const raised=deck!=null||onWalk||!!spot.elevated&&!spot.building&&!spot.jetty&&!gangwayTo(site,spot)
+  const wy=onWalk?step.y:deck?.y??(raised?spot.y:ground(step.x,step.z))
   return {x:step.x,z:step.z,y:wy,elevated:raised,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:leg.t,stop:min(leg.arrive,leg.until??leg.arrive)}
  }
  const turn=(leg.round??=roundOf(site,person,leg)||NONE)
@@ -1918,7 +1939,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  if(place.floating||place.decks?.length||place.rails?.length){
   for(const dk of place.decks||[]){
    const f={x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:!!place.floating}
-   for(const k of ["to","turns","rise","from","hand","hole","arc"])if(dk[k]!==undefined)f[k]=dk[k]
+   for(const k of ["to","turns","rise","from","hand","hole","arc","stair"])if(dk[k]!==undefined)f[k]=dk[k]
    floors.push(f)
   }
   for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:!!place.floating})

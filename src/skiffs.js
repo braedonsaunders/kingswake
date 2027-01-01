@@ -1,3 +1,4 @@
+import {redBoat,punt} from '../shared/longSlip.js'
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
@@ -42,7 +43,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  }
  function show(id,s,dt){
   let m=drawn.get(id)
-  if(!m){const root=makeSkiff(id.startsWith('own.'));if(s.cave)root.userData.caveKeep=true;m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,cave:s.cave||''},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
+  if(!m){const root=makeSkiff(id.startsWith('own.'),id===redBoat,id.startsWith('jolly.'));if(s.cave)root.userData.caveKeep=true;m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,cave:s.cave||''},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
   const mine=boat&&rowing()?.row===id&&!g.walker.seat
   if(mine){Object.assign(m.at,{x:boat.x,z:boat.z,yaw:boat.yaw,y:boat.y,surge:boat.surge,lean:boat.lean});Object.assign(m,{beat:boat.beat,rate:boat.rate,l:boat.l,r:boat.r})}
   else{
@@ -143,7 +144,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  // The eye goes with the boat, and takes a little less of her roll than she does.
  function pose(camera,q,dt){
   const m=drawn.get(q.row);if(!m)return false
-  const s=seats[q.seat||0];spot.set(0,1.18+(g.scope?.k?.04:0),-s.u);m.root.localToWorld(spot)
+  const s=seats[q.seat||0];spot.set(0,1.18+(m.root.hull.seatDrop?.[q.seat||0]||0)+(g.scope?.k?.04:0),-s.u);m.root.localToWorld(spot)
   // Backs swing with the stroke.
   const work=m.load?max(abs(m.l),abs(m.r)):0,reach=q.seat?0:sin(m.beat)*work*(m.l+m.r<0?-1:1)
   spot.x+=sin(m.at.yaw)*.11*reach;spot.z-=cos(m.at.yaw)*.11*reach;spot.y-=.045*abs(reach)
@@ -158,7 +159,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   camera.quaternion.premultiply(tilt);return true
  }
  // --- What E means ---------------------------------------------------------------
- const mineName=id=>id===ownId(g.p)?'your canoe':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s canoe':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
+ const mineName=id=>String(id).startsWith('jolly.')?'the jolly boat':id===redBoat?'Kee’s red skiff':id===punt?'Nora’s punt':id===ownId(g.p)?'your canoe':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s canoe':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
  function handy(q){
   for(const o of near(chart,land(),q,6.5)){
    const m=drawn.get(o.id),s=m?{...o.s,...m.at}:o.s;if(!reachable(s,q))continue
@@ -187,6 +188,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   if(g.clock-swell>.2){swell=g.clock;step.shore=speed<3.2?landing(chart,land(),b,q.yaw):null}
   const leave=()=>send('skiff',{op:'leave',yaw:q.yaw})
   const tiedCraft=movingSiteById(all()[q.row]?.tied?.site)
+  if(q.row===punt&&all()[punt]?.bilge)return {text:'Bail the punt · '+Math.ceil(all()[punt].bilge/scoop)+' scoops',go:()=>send('skiff',{op:'bail'})}
   if(step.shore)return {text:tiedCraft?'Step onto '+tiedCraft.label:step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
   if(!q.seat&&tiedCraft)return {text:'Cast off from '+tiedCraft.label,go:()=>{delete all()[q.row]?.tied;if(boat)delete boat.tied;send('skiff',{op:'untie'})}}
   const tieSpot=!q.seat&&speed<2.8?movingSiteTieSpot(b,g.w.time,land().sites?.state):null
@@ -223,7 +225,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  }
  // For the wake, the friends and the hands.
  const under=()=>{const q=rowing(),m=q&&drawn.get(q.row);if(!m)return null;const b=m.at,v=q.seat?all()[q.row]?.v||0:boat?hypot(boat.vx,boat.vz):0;return {x:b.x,z:b.z,yaw:b.yaw,speed:v,length:hull.L,beam:hull.B,skiff:m.root}}
- const seatOf=p=>{if(p.travel===g.walker&&armed())return null;const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?(m.root.second&&m.load>1?{l:m.l,r:m.r,beat:m.beat,root:m.root.second}:null):m,bucket:m.pool?.hands[p.travel.seat||0],neck:collar}}
+ const seatOf=p=>{if(p.travel===g.walker&&armed())return null;const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09+(m.root.hull.seatDrop?.[p.travel.seat||0]||0),-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?(m.root.second&&m.load>1?{l:m.l,r:m.r,beat:m.beat,root:m.root.second}:null):m,bucket:m.pool?.hands[p.travel.seat||0],neck:collar}}
  // Both hands are free between strokes while the watch is overhead.
  const mine=k=>{const q=rowing();return q&&!q.seat&&!free(k)?drawn.get(q.row):null}
  return {update,step,pose,entry,carried,offer,keys,event,under,seatOf,mine,armed,get boat(){return boat},drawn}

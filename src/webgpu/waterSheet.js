@@ -1,3 +1,4 @@
+import {insideDock} from './dryDock.js'
 import {northWindows} from './stillReflection.js'
 import {packedSnow} from './landSnow.js'
 import * as T from 'three/webgpu'
@@ -79,7 +80,7 @@ export function sheetMaterial(u,own){
   // Farther off than the tiles reach there is only the white.
   const known=sub(1,smoothstep(7300,8200,range)).toVar()
   here.assign(mix(vec4(40,.42,0,1),here,known))
-  If(here.w.lessThan(.25),()=>{
+  If(here.w.lessThan(.25).or(insideDock(rel)),()=>{
    Discard()
   })
   const base=iceLevel.sub(here.y).sub(iceThaw.mul(.56,here.z)).toVar(),cold=clamp(base.add(.16).div(.14),0,1).toVar()

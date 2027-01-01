@@ -747,9 +747,12 @@ function loot(world,s,id){
  const shot=q.shot&&stow(s,{[q.shot]:3})
  msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
+export function clearToLower(world,s){
+ return !danger(world,s,300)
+}
 export function canLand(world,p){
  const s=p.ship
- return !!s&&!s.ballast&&!danger(world,s,300)&&(s.lift?!!s.mast&&s.mast!=='storm'&&s.anchor:beach(world.atlas,s))
+ return !!s&&!s.ballast&&clearToLower(world,s)&&(s.lift?!!s.mast&&s.mast!=='storm'&&s.anchor:beach(world.atlas,s))
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
