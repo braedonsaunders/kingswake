@@ -123,11 +123,11 @@ export function prizeRig(b,k,s,lights,root,palette){
   root.add(key)
   return (ship,t)=>{
    const chase=ship.ruse
-   key.visible=(ship.post===1||!!chase?.spare)&&!(chase?.keyUntil>t)
+   key.visible=(ship.post===1||!!chase?.spare)&&!chase?.stage
    rope.visible=false
    if(!chase){key.position.y=0;return}
-   const phase=(t-chase.start)%16
-   key.position.y=-2.25*Math.max(0,Math.min(1,phase-6,13-phase))
+   const left=(chase.openUntil||0)-t
+   key.position.y=-2.25*Math.max(0,Math.min(1,8-left,left))
    if(key.visible&&key.position.y<-.01){rope.scale.y=-key.position.y;rope.visible=true}
   }
  }

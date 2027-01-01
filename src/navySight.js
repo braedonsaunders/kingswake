@@ -237,22 +237,26 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   }
   const t=game.w.time,wake=wakes
   if(wake&&d<740&&e.speed>1)marker(offset(e,0,eh.L*.5+5),.4,cyan,'Wake  ·  '+distanceLabel(d))
-  if(e.ruse&&!e.post&&d<580){
-   const night=e.hunt==='night',{at,open,remaining,lock}=targetOf(f,e,t)
-   if(night&&!wake){
-    marker(falseLight(e,t),3,gold,'Lantern')
-    marker(e,4,gold,'Lantern')
-    if(!open||d>92)continue
+  if(e.ruse?.hands?.includes(s.id)&&!e.ruse.broken&&d<620){
+   const q=e.ruse,night=e.hunt==='night',{at,open,remaining}=targetOf(f,e,t)
+   if(night){
+    for(const a of q.fires)if(range(s,a)<85)marker(a,1.4,red,'Burning oil')
+    if(!open&&!wake){
+     for(let i=0;i<3;i++)marker(falseLight(e,t,i),3,gold,'Lantern')
+     marker(e,4,gold,'Lantern')
+     continue
+    }
    }
-   const hint=night?'Bell rope':lock?'Prison hatches':'Pincer’s key'
-   if(night)marker(at,.9,open?gold:cyan,hint+(open?'  ·  ':' in ')+remaining+' s')
-   else if(at===e){marker(e,12,open?gold:cyan,hint+'  ·  '+remaining+' s');continue}
-   if(night&&!wake)continue
+   const hint=night?q.stage===1?'Fire float':!q.left?'Bell rope':'Wick’s Lantern':
+    q.stage===1&&!q.left?'Hatches':!q.stage&&!q.left?'Pincer’s key':at.name
+   if(open&&(!q.left||q.scored[s.id]!==q.pass)){
+    marker(at,at.hull?12:2,gold,hint+'  ·  '+remaining+' s')
+    if(at===e)continue
+   }
   }
-  if(e.ruse&&e.hunt==='tongs'&&e.post===1&&!(e.ruse.keyUntil>t)){
-   const {open,remaining}=targetOf(f,e,t)
-   marker(e,10,open?gold:cyan,'Pincer’s key'+(open?'  ·  ':' in ')+remaining+' s')
-   continue
+  if(e.ruse?.lead){
+   const lead=f.enemies.find(o=>o.id===e.ruse.lead)
+   if(lead?.ruse?.hands.includes(s.id)&&lead.ruse.openUntil>t&&targetOf(f,lead,t).at===e&&(!lead.ruse.left||lead.ruse.scored[s.id]!==lead.ruse.pass))continue
   }
   const spotted=s.spotted?.ship===e.id
   marker(e,(eh.masts[0]?.[1]??2)+2,spotted?cyan:red,e.name,(x,y)=>{

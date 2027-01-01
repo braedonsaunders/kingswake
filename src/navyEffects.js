@@ -261,7 +261,8 @@ function battleEffects(scene,g,marks){
  const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),speed(),threads)
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
- let lure,bell
+ const floats=[]
+ let bell
  let rushed=0
  function rush(dt,s,camera){
   const v=max(0,s.speed||0),want=clamp((v-13)/17,0,1)
@@ -488,32 +489,75 @@ function battleEffects(scene,g,marks){
     cable.setMatrixAt(ropes++,matrix.matrix)
    }
   }
-  if(lure)lure.visible=bell.visible=false
-  for(const e of ships)if(e.ruse&&!e.post){
-   const now=g.w.time
-   if(e.hunt==='night'){
-    const a=bellLine(e),b=falseLight(e,now)
-    if(!lure){
+  let used=0
+  function lantern(q,lit=false){
+   let lamp=floats[used]
+   if(!lamp){
+    if(used)lamp=floats[0].clone()
+    else{
      const m=new Mason()
      cage(m);m.put('keg',0,-.46,0,0,1.16)
-     const buoy=new Mason()
-     bellFloat(buoy)
-     lure=m.finish(palette);bell=buoy.finish(palette);group.add(lure,bell)
+     lamp=m.finish(palette)
     }
-    lure.visible=true;lure.position.set(b.x,.48+.13*sin(time*2),b.z)
-    lure.rotation.z=.12*cos(time*3)
-    g.lamps?.move(b.x,1,b.z,4,1)
-    bell.visible=true;bell.position.set(a.x,.12+.085*sin(time*2.6),a.z)
-    bell.rotation.z=.17*cos(time*3)
-    throwLine(e,{...e,...a},0,.42,.31)
-   }else if(e.hunt==='tongs'&&!(e.ruse.cut>now)){
+    floats.push(lamp);group.add(lamp)
+   }
+   const u=q.from?clamp((q.arm-g.w.time)/1.2,0,1):0
+   const x=u?q.x+(q.from.x-q.x)*u:q.x,z=u?q.z+(q.from.z-q.z)*u:q.z
+   const y=.48+.13*sin(time*2+used)+u*(6+18*(1-u))
+   lamp.visible=true;lamp.position.set(x,y,z);lamp.rotation.z=.12*cos(time*3+used)+u*6
+   g.lamps?.move(x,y+.4,z,lit?6:3,1)
+   if(lit&&range(s,q)<360){
+    const k=u?.6:1
+    puff(GLOW,x+rnd()*k,y+.45,z+rnd()*k,rnd()*2,2.6+random(),rnd()*2,ember,.7*k,.47,{grow:.8,alpha:1.6,drag:2})
+    if(random()<.42)puff(SMOKE,x,y+.74,z,rnd()+wx,1.8,rnd()+wz,soot,.86*k,1.9,{grow:2.2,heat:.95,lift:1.9,alpha:.74})
+   }
+   used++
+  }
+  if(bell)bell.visible=false
+  for(const e of ships)if(e.ruse&&!e.post&&!e.ruse.broken){
+   const now=g.w.time,q=e.ruse
+   if(e.hunt==='night'){
+    const a=bellLine(e)
+    for(let i=0;i<3;i++)lantern(falseLight(e,now,i))
+    for(const p of q.fires)lantern(p,true)
+    if(q.float)lantern(q.float,true)
+    if(q.stage===0){
+     if(!bell){
+      const buoy=new Mason()
+      bellFloat(buoy)
+      bell=buoy.finish(palette);group.add(bell)
+     }
+     bell.visible=true;bell.position.set(a.x,.12+.085*sin(time*2.6),a.z)
+     bell.rotation.z=.17*cos(time*3)
+     throwLine(e,{...e,...a},0,.42,.31)
+    }
+   }else if(e.hunt==='tongs'&&!(q.cut>now)){
     const [a,b]=netEnds(f,e)
     if(a!==b){
      const slack=targetOf(f,e,now).open?4:.42
      for(const z of [-1.7,0,1.7])throwLine(a,b,z,slack+z*.17)
+     // Lash the two edges and centre rope together. Keep the ends on
+     // the gunwales as Anvil and Pincer turn in opposite directions.
+     const rail=specs(a).H+.95
+     const node=(d,z)=>{
+      const u=offset(a,0,z),v=offset(b,0,-z*.4)
+      return [u.x+(v.x-u.x)*d,rail-.1*d-sin(d*Math.PI)*(slack+z*.17),u.z+(v.z-u.z)*d]
+     }
+     for(let i=0;i<14&&ropes<130;i++)for(const side of [-1,1]){
+      const [x,y,z]=node(i/14,side*1.7),[X,Y,Z]=node((i+1)/14,-side*1.7)
+      matrix.position.set((x+X)/2,(y+Y)/2,(z+Z)/2)
+      matrix.quaternion.setFromUnitVectors(unit,pivot.set(X-x,Y-y,Z-z).normalize())
+      matrix.scale.set(.76,hypot(X-x,Y-y,Z-z),.76);matrix.updateMatrix()
+      cable.setMatrixAt(ropes++,matrix.matrix)
+     }
+    }
+    for(const jaw of [a,b])if(jaw.ruse?.hold>now){
+     const boat=ships.find(o=>o.id===jaw.ruse.hook)
+     if(boat)throwLine(jaw,boat,0,.26)
     }
    }
   }
+  for(let i=used;i<floats.length;i++)floats[i].visible=false
   for(const own of ships)if(own.board){
    const foe=ships.find(q=>q.id===own.board.enemy)
    if(foe)for(const p of [-1,0,1])throwLine(own,foe,p*specs(own).L*.22,.55+.21*sin(time*3+p))
@@ -659,7 +703,8 @@ function battleEffects(scene,g,marks){
  }
  return {update,group,marks,get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
   battles.delete(scene)
-  if(lure){dispose(lure);dispose(bell)}
+  if(floats.length)dispose(floats[0])
+  if(bell)dispose(bell)
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
   air.dispose();group.removeFromParent()
