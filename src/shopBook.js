@@ -49,7 +49,7 @@ function stats(p,k,tier){
  return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
 function stock(g,s,o){
- if(o.chart||o.goods)return {id:o.k,name:o.name,art:o.chart?'compass':'food',price:cost(s,o),limit:1,
+ if(o.chart||o.goods||o.horse)return {id:o.k,name:o.name,art:o.chart?'compass':o.horse?'horse':'food',price:cost(s,o),limit:1,
   stock:remaining(g.w,s,o),disabled:o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
   actions:{buy:o.chart?'Mark':'Buy'},text:o.desc||bundleText(o.goods)}
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)

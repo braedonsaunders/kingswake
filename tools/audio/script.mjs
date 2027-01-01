@@ -185,6 +185,12 @@ export function script(){
   const o=clerk(town,i+5,0),id='counter.'+town+'.'+i
   add(id,o.lines[0],o.voice,o.name)
   queue(id)
+  if(o.voice.startsWith('qc-'))o.lines.slice(1).forEach((text,n)=>{
+   if(seen.has(lineKey(text,o.voice)))return
+   const cue='counter.'+o.voice+'.'+n
+   add(cue,text,o.voice,o.voice)
+   queue(cue)
+  })
  }
  // Retain a recording only while the exact words still occur in the game.
  // Original multi-part lines include both the narrator and the resident.

@@ -83,7 +83,7 @@ export function shopAction(world,p,a){
  }
  if(!o)return
  const {k,qty=1}=o,book=books(w,s),till={coins:book,goods:{},limit:Infinity}
- if((o.chart||o.goods)&&a.op!=='buy')return
+ if((o.chart||o.goods||o.horse)&&a.op!=='buy')return
  const price=cost(s,o),equipment=stowable(k)
  if(a.op==='repair'){
   if(!equipment||!hasGear(p,k)||!(p.condition?.[k]<100))return
@@ -126,6 +126,16 @@ export function shopAction(world,p,a){
  const stock=remaining(w,s,o)
  if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
+ if(o.horse){
+  const mount=wagonSite(world,town.port.id,'horse')
+  if(!mount)return world.msg('Clear a space by the gate first.','',p.id)
+  if(!move(p,till,{gold:price}))return reply(9)
+  Object.assign(mount,{id:++w.serial,owner:p.id,cost:price,name:s.name.split(' ')[0]+' mare'})
+  w.province.vehicles[mount.id]=mount
+  waypointAction(world,p,{op:'set',...mount,name:mount.name})
+  book.sold[k]=(book.sold[k]||0)+1
+  return reply(5,'Your horse is waiting at the gate.')
+ }
  if(o.chart||o.goods){
   if(o.chart&&w.salvage?.[o.chart.id])return world.msg('Already recovered.','',p.id)
   if(p.gold<price)return reply(9)

@@ -175,11 +175,12 @@ function workbench(s,port,l){
  const list=items.map(([k,prop,price,qty=1])=>{
   const [source,demand]=localTrade[k]||[[],[]],trade=source.includes(port.id)?1:demand.includes(port.id)?-1:0
   const food=dishes[k],desc=food?benefits[food.effect][1]+' for '+food.seconds/60+' minutes. '+food.fill+' food.':
-   uses[k]||medicines[k]?.desc||herbUses[k]||provisions[k]?.[1]
+   expendables[k]?.use[1]||uses[k]||medicines[k]?.desc||herbUses[k]||provisions[k]?.[1]
   return {k,prop,desc,qty,base:price*(1-.2*trade),lots:(s.large?7:4)+trade*2,section:sign[s.kind]}
  })
  const people=s.people,[name,goods,base]=packs[people]
  list.push({k:'kit.'+people,name,goods,base,lots:2,section:'Local work'})
+ if(s.kind==='stable')list.push({k:'horse',horse:true,name:'Saddle horse',base:22,lots:2,section:'Mounts',desc:'Saddled at the gate. Marks your map.'})
  if(s.kind==='charts')for(const q of portFinds)
   list.push({k:'chart.'+q.id,name:q.label,base:3,chart:q,lots:4,section:'Soundings',desc:'Mark '+q.find+' on your map. Replaces your waypoint.'})
  const count=Math.max(3,Math.floor(c.w/.53))

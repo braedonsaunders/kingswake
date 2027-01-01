@@ -18,12 +18,14 @@ const v=await voyage('counters',({world,w,ashore,p})=>{
 },{width:1600,height:900,quality:'high',preload:'./tests/fightFixture.mjs'})
 try{
  await v.until(s=>s.mode==='play',45000)
+ let lastPort
  for(const q of rooms){
   await v.ask('({p,arg})=>{Object.assign(p.travel,arg);p.district=arg.port}',q)
   await v.page.evaluate(q=>{Object.assign(kw.walker,q);kw.clean=true},q)
   await v.until(s=>s.travel&&Math.hypot(s.travel.x-q.x,s.travel.z-q.z)<.5,12000)
   await v.face(q.yaw,q.pitch)
-  await wait(q===rooms[0]?3500:2500)
+  await wait(q.port!==lastPort?4400:2500)
+  lastPort=q.port
   await v.snap(q.name)
   console.log(q.name,JSON.stringify((await v.state()).travel).slice(0,128))
   if(v.errors.length)throw Error(v.errors[0])

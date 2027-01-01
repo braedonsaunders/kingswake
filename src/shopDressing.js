@@ -511,6 +511,10 @@ const gallery={
 // The same bays and shutters as the general store. Each counter has one
 // large piece of working equipment and a sample on the customer's side.
 const workshops={
+ fletcher:['quiver','glove','quiver','eagle','torch','hat_felt',0x33412c],
+ market:['scale','trout','ham','perch','fishbasket','pike',0x2c655e],
+ stable:['horse','glove','hay','bucket','sack','handbasket',0x974b25],
+ tanner:['hatchet','pelt','glove','hat_fur','bolts','pelt',0x753825],
  baker:['pie','pan','loaf','cheese','grain','jug',0x993d22],
  chandler:['helm','coil','anchor','shiplamp','deadeye','block',0x274663],
  charts:['compass','books','scrolls','tomes','bottle','binnacle',0x234755],

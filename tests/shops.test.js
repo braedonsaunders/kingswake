@@ -343,7 +343,12 @@ test('every new counter trades real cargo, a regional pack and its own services'
    act(o)
    assert.equal(p.gold,was-cost(s,o),s.id+' '+o.k)
    assert.equal(remaining(w,s,o),left-1)
-   if(o.chart)assert.equal(p.waypoint.x,o.chart.x)
+   if(o.horse){
+    const horse=w.province.vehicles[w.serial]
+    assert.equal(horse.kind,'horse')
+    assert.equal(horse.owner,p.id)
+    assert.equal(p.waypoint.x,horse.x)
+   }else if(o.chart)assert.equal(p.waypoint.x,o.chart.x)
    else for(const [k,n] of Object.entries(o.goods||{[o.k]:o.qty||1})){
     assert.equal(p.goods[k],(old[k]||0)+n,s.id+' '+k)
     p.goods[k]=0

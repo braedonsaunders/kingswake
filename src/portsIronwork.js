@@ -148,7 +148,20 @@ const disc=(b,m,c,x,y,r,z=0,n=16,q=1)=>poly(b,m,c,Array.from({length:n},(_,i)=>[
 export function emblem(b,trade){
  if(trade==='chandler')trade='boats'
  if(trade==='charts')trade='lake'
- if(trade==='baker'){
+ if(trade==='market'){
+  disc(b,'brass',gilt,.035,0,.214,.007,14,.55)
+  poly(b,'brass',gilt,[[-.29,-.13],[-.14,0],[-.29,.13]],.01)
+  disc(b,'plain',soot,.15,.03,.02,.01)
+ }else if(trade==='stable'){
+  b.tube('brass',gilt,Array.from({length:13},(_,i)=>{const a=(i-6)*.37;return [.21*sin(a),-.22*cos(a),.018]}),.043,6)
+ }else if(trade==='tanner'){
+  for(const f of sides)poly(b,'brass',gilt,[[0,-.17],[f*.2,-.24],[f*.13,0],[f*.2,.24],[0,.17]],.01)
+ }else if(trade==='fletcher'){
+  for(const f of sides){
+   b.beam('brass',gilt,[-f*.2,-.22,.01],[f*.17,.17,.01],.026)
+   poly(b,'brass',gilt,[[f*.23,.23],[f*.09,.18],[f*.18,.09]],.01)
+  }
+ }else if(trade==='baker'){
   disc(b,'brass',gilt,0,0,.3,.008,16,.56)
   for(const x of [-.15,0,.15])b.beam('oak',soot,[x-.04,-.05,.012],[x+.03,.1,.012],.027)
  }else if(trade==='jeweller'){

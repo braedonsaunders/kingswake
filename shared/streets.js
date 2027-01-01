@@ -1,3 +1,4 @@
+import {backRows} from './trades.js'
 import {shopPlan,shopPoint,shopRow} from './shops.js'
 import {quarter} from './peoples.js'
 import {taproom} from './taproom.js'
@@ -175,7 +176,8 @@ export function survey(chart,port,bare=false){
    // A round tower stands on a wider foot than its walls.
    const foot=type==='tower'?1.15:1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
-   if(options.row)addresses.push({item,block})
+   if(options.use==='outskirts')item.row=backRows[id]?.[item.seed]
+   if(item.row)addresses.push({item,block})
   }
   item.inside=item.room||item.hall||null
   lots.push(item)
@@ -796,7 +798,34 @@ export function survey(chart,port,bare=false){
    Object.assign(l,shopPoint(l,0,-cut/2))
    l.d-=cut
   }
+  // Leave a full walking lane behind the angled market stall.
+  if(id==='pine'&&l.row==='L1')Object.assign(l,shopPoint(l,0,-.6))
   const s=l.shop=l.inside=shopPlan(port,l,l.row),X=l.w/2,Z=l.d/2,wing=X-s.door/2
+  if(l.use==='outskirts'){
+   // The stone quay stands above these five yards. Run a plank walk
+   // from the level porch to the paved edge, clear of the neighbours.
+   const {x,z}=porch,h=l.y
+   const across=(u,v,z,y,end)=>walk((u+v)/2,z,abs(v-u),2.7,y,{end,cross:Math.sign(v-u)})
+   walk(x,z,3.4,3.4,h)
+   if(id==='saint'&&l.row!=='L3'){
+    const edge=l.row==='L4'?-25:21
+    across(x+Math.sign(edge-x)*1.7,edge,z,h,level(edge,z))
+   }else{
+    // Turn the corner round the backs of the existing houses.
+    const [turn,edge,street,landing]=id==='pine'?[22,19,-24,3.8]:
+     id==='kiln'?[x,-22,-44.5,h]:[-27,-24,-24,2.75]
+    if(turn!==x){
+     const f=Math.sign(turn-x)
+     across(x+f*1.7,turn-f*1.35,z,h,landing)
+     walk(turn,z,2.7,2.7,landing)
+    }
+    const start=turn===x?z-1.7:z-1.35,end=level(edge,street)
+    walk(turn,(start+street+1.35)/2,2.7,start-street-1.35,landing,{end})
+    across(turn-Math.sign(edge-turn)*1.35,edge,street,end,end)
+   }
+   l.use='shop'
+   plot(l.x,l.z,l.w,l.d,false,{y:l.y,end:l.y,front:l.z,d:l.d},l.a,false,true)
+  }
   block.solid=false
   const wall=(x,z,w,d)=>{
    const q=shopPoint(l,x,z)

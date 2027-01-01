@@ -7,20 +7,59 @@ export const trades={
   ['L3','charts','glasshouse',0,'krell'],
   ['L4','jeweller','bellows',0],
   ['R1','healer','bellows',2,'elf']
- ]
+ ],
+ salt:[['L1','market','deux',1],['R1','stable','deux',4]],
+ lamp:[['L2','jeweller','bellows',3],['R1','chandler','glasshouse',4]],
+ pine:[['L1','fletcher','vieux',0],['R3','healer','vieux',2]],
+ kiln:[['L2','tanner','bellows',1],['L3','market','deux',0]],
+ elm:[['L1','charts','vieux',3,'elf'],['R1','stable','deux',3,'elf'],['R2','tanner','vieux',4,'orc'],['L3','chandler','glasshouse',3,'dwarf']],
+ saint:[['L2','market','vieux',1,'elf'],['L3','healer','deux',2,'vesk'],['L4','baker','glasshouse',2,'elf'],['R3','fletcher','lake',0,'krell']],
+ drift:[['L0','chandler','lake',1],['R0','charts','lake',2,'human']],
+ west:[['R2','baker','lake',3]],
+ oak:[['R1','tanner','lake',4]],
+ veil:[['R2','healer','lake',5]],
+ thorn:[['L2','stable','lake',6]],
+ cairn:[['R1','jeweller','lake',7]],
+ rook:[['L2','fletcher','lake',8]],
+ white:[['L1','chandler','lake',9]],
+ bell:[['R2','jeweller','lake',10]],
+ tarn:[['L1','market','lake',11]],
+ ash:[['L2','chandler','lake',12]]
+}
+// Five back streets with level doorways, keyed to the surveyed house.
+export const backRows={
+ saint:{4138181579:'L3',2701705114:'L4',1906162982:'R3'},
+ kiln:{514912222:'L3'},pine:{836616951:'R3'}
 }
 export const tradeNames={
- baker:'Bakehouse',chandler:'Chandlery',charts:'Charts',jeweller:'Jeweller',healer:'Herbalist'
+ baker:'Bakehouse',chandler:'Chandlery',charts:'Charts',jeweller:'Jeweller',healer:'Herbalist',
+ market:'Fish & Game',stable:'Stables',tanner:'Tannery',fletcher:'Fletcher'
 }
 const welcomes={
  baker:'Take the end with the crust.',chandler:'What broke?',charts:'Wet hands off the paper.',
- jeweller:'Show me in daylight.',healer:'Sit down before you fall down.'
+ jeweller:'Show me in daylight.',healer:'Sit down before you fall down.',
+ market:'I buy my fish from the worst liars on the lake.',stable:'Mind the back end.',
+ tanner:'Hair side down.',fletcher:'Hold it up. Sight along it.'
 }
 export const tradeIntro=kind=>welcomes[kind]
 
 // Each workshelf also gives the art department a list of goods to lay out.
 // Quantities are per lot. Local supply and demand come from the cargo trade.
 export const benches={
+ fletcher:[
+  ['broadhead','quiver',5,8],['bodkin','quiver',7,8],['firearrow','torch',7,6],
+  ['hemlockarrow','herbs',9,6],['stave','woodpile',12],['oil','jug',3]
+ ],
+ tanner:[
+  ['leather','bolts',6],['hide','pelt',5],['pelt','pelt',7],['furs','bedroll',5],['grease','jar',4]
+ ],
+ market:[
+  ['fish','perch',3,3],['meat','ham',3,2],['mapletrout','trout',5],['whitefish','herring',5],
+  ['chowder','bowl',5],['roast','chicken',4],['venison','stockpot',4]
+ ],
+ stable:[
+  ['grain','sack',2],['leather','bolts',6],['peg','hammer',2,6],['pemmican','handbasket',5],['dressing','case',3]
+ ],
  baker:[
   ['bannock','loaf',3],['tourtiere','pie',5],['oatcakes','grain',5],['grunt','bowl',5],
   ['grain','sack',2],['sugar','jar',2],['peasoup','stockpot',4]
@@ -41,6 +80,8 @@ export const benches={
  ]
 }
 export const uses={
+ stave:'Carve a bow at the bench.',leather:'Stitch clothing and armour.',hide:'Tan for two pieces of leather.',
+ pelt:'Tan for three pieces of leather.',furs:'Line winter clothing.',fish:'Roast on a fire or cook chowder.',meat:'Roast or keep for stew.',
  ribs:'Load in the hold for repairs at sea.',peg:'Join timbers at a workbench.',wood:'Frame a house or feed the fire.',
  ink:'Supply a writing desk.',garnet:'A northern stone for fine work and trade.',nickel:'Smelt with iron for nickel steel.',
  soapstone:'A soft stone for carving and trade.',bar:'Forge tools and armour.',nsteel:'Temper an edge at a furnace.'
@@ -48,6 +89,9 @@ export const uses={
 
 // The packing list is the item sold. A crew can split the contents on board.
 export const packs={
+ orc:['Boarding party',{firepot:2,dressing:3,venison:2},23],
+ vesk:['Reed boat',{gum:3,hemlockarrow:6,willowtea:1},16],
+ gral:['Under the keel',{grease:2,nightdrops:1,tonic:2},23],
  human:['Night watch', {oil:2,peasoup:2,dressing:1},16],
  elf:['Grove dressing',{thornward:1,salve:1,yarrow:3},17],
  dwarf:['Slipway chest',{ribs:1,bar:2,peg:6},34],
