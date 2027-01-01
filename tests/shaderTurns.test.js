@@ -61,3 +61,27 @@ test('the curtain stays while a pile of shaders gets smaller, and not for ever',
  // No card to ask: twelve seconds, as ever.
  const none=curtain(undefined);assert.ok(none.holds(0));assert.ok(!none.holds(12000))
 })
+
+test('what nobody can see yet is prepared only when it turns up, or in quiet moments on a quick computer',async()=>{
+ const run=async(slow)=>{
+  const made=[];let loading=true
+  const device={createRenderPipelineAsync:what=>new Promise(done=>setTimeout(()=>{made.push(what.label);done(what)},slow))}
+  takeTurns(device,()=>loading,8)
+  const ask=(label,later)=>{device.turns.owner=label;device.turns.later=later;const p=device.createRenderPipelineAsync({label});device.turns.owner=null;device.turns.later=false;return p}
+  const near=[ask('ground',false),ask('bear',true),ask('balloon',true),ask('water',false)]
+  assert.equal(device.turns.waiting,2);assert.equal(device.turns.spare,2)
+  await Promise.all([near[0],near[3]]);await rest()
+  assert.deepEqual(made.sort(),['ground','water'])
+  loading=false;device.turns.next()
+  return {made,turns:device.turns,near}
+ }
+ const quick=await run(1);await Promise.all(quick.near)
+ assert.equal(quick.turns.spare,0)
+ const slow=await run(300);await rest()
+ assert.equal(slow.turns.spare,2);assert.equal(slow.turns.waiting,0)
+ // The bear walks out of the wood.
+ assert.ok(slow.turns.promote('bear'));assert.equal(slow.turns.waiting,1)
+ await slow.near[1]
+ assert.ok(slow.made.includes('bear')&&!slow.made.includes('balloon'))
+ assert.ok(!slow.turns.promote('bear'))
+})

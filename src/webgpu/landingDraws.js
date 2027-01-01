@@ -1,4 +1,5 @@
 import {atTitle,nextTask,separate} from '../landing.js'
+import {unused as empty} from '../late.js'
 
 // In r188, getBindings() can see a shared group before getForRender()
 // counts this draw as one of its users. A streamed object may disappear
@@ -75,11 +76,6 @@ export function* landingDraws(renderer,draw,eye,preview=false){
   }
   if(eye||spare.length)defer(renderer,direct,spare,eye)
  }finally{late.pending--}
-}
-
-function empty(o){
- const g=o.geometry
- return o.warmOnly||g.drawRange.count===0||o.isInstancedMesh&&o.count===0||g.isInstancedBufferGeometry&&g.instanceCount===0
 }
 
 // Hold only empty layouts. If a real actor uses a sample before we reach
@@ -202,7 +198,11 @@ function* prepare(renderer,item,seen){
   renderer._nodes.updateForRender(work)
   renderer._bindings.updateForRender(work)
   // patience() supplies the promise list and counts outstanding pipelines.
-  renderer._pipelines.getForRender(work,[])
+  const {late}=renderer,spare=empty(object)
+  late.spare=spare
+  try{renderer._pipelines.getForRender(work,[])}finally{late.spare=false}
+  // Somebody else may have asked for the same one with nothing to draw.
+  if(!spare)late.want?.(work)
   renderer._nodes.updateAfter(work)
  })
  yield

@@ -4,19 +4,44 @@
 // as the whole pile takes. In play a third of the cores do it, behind the
 // loading screen all but two.
 const own=o=>Array.isArray(o)?o.map(own):o&&typeof o==='object'&&!/^GPU[A-Z][A-Za-z]+$/.test(Object.prototype.toString.call(o).slice(8,-1))?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,own(v)])):o
+// Some are for things that are nowhere near yet: a bear, a crowd, a balloon. They
+// are asked for early so that no meeting drops a frame, but they are spare. Nobody
+// waits for them, and Chrome only remembers some fifty until the next visit, so on
+// a computer that takes long over each they are left until they are really wanted.
+const brisk=250
 export function takeTurns(device,many=()=>false,cores=globalThis.navigator?.hardwareConcurrency||8){
- const create=device.createRenderPipelineAsync.bind(device),line=[]
- let busy=0
- const turns=device.turns={get waiting(){return line.length+busy},done:0}
+ const create=device.createRenderPipelineAsync.bind(device),line=[],spare=new Set()
+ let busy=0,idle=0,took=0
+ const turns=device.turns={get waiting(){return line.length+busy},get spare(){return spare.size+idle},done:0,pace:null,
+  // Set while asking: who it is for, and whether anybody is waiting for it.
+  owner:null,later:false,
+  promote(owner){
+   for(const e of spare)if(e.owner===owner){spare.delete(e);line.push(e);e.wanted?.();next();return true}
+   return false
+  },next}
+ function start(e,done){
+  const from=performance.now()
+  create(e.what).then(e.resolve,e.reject).finally(()=>{const ms=performance.now()-from;took++;turns.pace=turns.pace===null?ms:turns.pace+(ms-turns.pace)/Math.min(took,12);done();turns.done++;next()})
+ }
  function next(){
-  while(line.length&&busy<(many()?Math.max(2,cores-2):Math.max(2,Math.floor(cores/3)))){
-   const {what,resolve,reject}=line.shift()
-   busy++
-   create(what).then(resolve,reject).finally(()=>{busy--;turns.done++;next()})
+  const few=turns.pace!==null&&turns.pace>=brisk?2:Math.max(2,Math.floor(cores/3))
+  while(line.length&&busy<(many()?Math.max(2,cores-2):few)){busy++;start(line.shift(),()=>busy--)}
+  if(!line.length&&!busy&&!idle&&!many()&&spare.size&&turns.pace!==null&&turns.pace<brisk){
+   const [e]=spare;spare.delete(e);idle++;start(e,()=>idle--)
   }
  }
  // Three uses one description over and over, so keep a copy for later.
- device.createRenderPipelineAsync=what=>new Promise((resolve,reject)=>{line.push({what:own(what),resolve,reject});next()})
+ device.createRenderPipelineAsync=what=>new Promise((resolve,reject)=>{
+  const e={what:own(what),resolve,reject,owner:turns.owner,wanted:turns.wanted}
+  if(turns.later&&e.owner)spare.add(e);else line.push(e)
+  next()
+ })
+}
+
+// Made ahead of time, with nothing in it yet.
+export function unused(o){
+ const g=o.geometry
+ return o.warmOnly||g.drawRange.count===0||o.isInstancedMesh&&o.count===0||g.isInstancedBufferGeometry&&g.instanceCount===0
 }
 
 // Three skips a draw until the pipeline exists. In r188 the switch between
@@ -24,23 +49,38 @@ export function takeTurns(device,many=()=>false,cores=globalThis.navigator?.hard
 // the backend. Supply one even for objects first seen during a frame.
 export function patience(renderer){
  const backend=renderer.backend
- const late=renderer.late={on:false,all:false,pending:0,made:0,settle:0,sweep:()=>late.pending}
+ const late=renderer.late={on:false,all:false,spare:false,pending:0,made:0,settle:0,sweep:()=>late.pending,want(){}}
  if(backend.device)takeTurns(backend.device,()=>late.all)
  late.curtain=curtain(backend.device?.turns)
  // Three can build a graph in the middle of drawing or between frames.
  // The delay shows up on this or the following animation timestamp.
  const created=renderer.debug.onNodeBuilderCreated
  renderer.debug.onNodeBuilderCreated=(...args)=>{late.settle=2;created?.(...args)}
+ const turns=backend.device?.turns
  for(const [name,count] of [['createRenderPipeline',1],['createComputePipeline',2]]){
   const create=backend[name]
   backend[name]=function(...args){
-   const list=args[count]??=[],start=list.length
-   create.apply(this,args)
+   const list=args[count]??=[],start=list.length,owner=count===1&&turns?args[0].pipeline:null
+   // Nobody counts a spare one until something is there to be drawn with it.
+   let counted=!(owner&&late.spare),over=false
+   if(owner){turns.owner=owner;turns.later=late.spare;turns.wanted=()=>{if(!counted&&!over){counted=true;late.pending++}}}
+   try{create.apply(this,args)}finally{if(owner){turns.owner=turns.wanted=null;turns.later=false}}
    for(let i=start;i<list.length;i++){
     late.settle=2
-    late.pending++;late.made++
-    list[i].finally(()=>late.pending--)
+    if(counted)late.pending++
+    late.made++
+    list[i].finally(()=>{over=true;if(counted)late.pending--})
    }
+  }
+ }
+ // Three asks this for everything it is about to draw.
+ const pipelines=renderer._pipelines,isReady=pipelines?.isReady
+ if(isReady&&turns){
+  late.want=work=>{const p=pipelines.get(work).pipeline??work.pipeline;return !!p&&turns.promote(p)}
+  pipelines.isReady=function(work){
+   if(isReady.call(this,work))return true
+   if(turns.spare&&!unused(work.object))late.want(work)
+   return false
   }
  }
  // The draw path checks readiness, the compute path doesn't.
