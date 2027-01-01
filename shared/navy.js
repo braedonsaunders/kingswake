@@ -204,7 +204,7 @@ export function specs(s){
  const deck=h.twins?'pot':h.plant==='tug'&&powder?'falcon':f.deck==='falcon'&&!powder?'bolt':f.deck
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
  const skill=rank(s,'captain')
- return {...h,mass,iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+ return {...h,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   draft:s.oldDraft||h.draft,turn:Math.max(s.oldTurn||0,h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42),hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],gun:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}
@@ -348,7 +348,7 @@ export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
 // Where every gun of a bank stands and where each of its shots will come down.
 // The guide on the water and the guns themselves both ask here.
 export function volley(s,bank,point,h=specs(s)){
- const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?h.twins?2:1:h.guns
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?h.twins?2:1:h.broadside
  const guns=Array.from({length:n},(_,i)=>{
   const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}

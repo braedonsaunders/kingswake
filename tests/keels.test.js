@@ -121,6 +121,12 @@ test('The bow, both catapults and the powder lock use the same mounts',()=>{
  tickNavy(g);s.ready.deck=0
  navyAction(g,p,{op:'fire',bank:'deck',target})
  assert.equal(g.w.fleet.shots.filter(q=>q.kind==='pot').length,2)
+ s.hull='crown'
+ navyAction(g,p,{op:'fire',bank:'right',target:offset(s,120,0)})
+ const bank=g.w.fleet.shots.filter(q=>q.bank==='right')
+ assert.equal(bank.length,22)
+ assert.equal(new Set(bank.map(q=>q.i)).size,22)
+ assert.equal(bank.filter(q=>q.y<hulls.crown.H).length,11)
 })
 
 import {weatherAt} from '../shared/skies.js'
