@@ -12,7 +12,7 @@ import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
 import {talkReach,townKey} from './citizens.js'
-import {streetTime} from './rounds.js'
+import {streetTime,stopped} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
 // only compact progress (job id, step index, branch choices) goes in the save.
@@ -479,7 +479,11 @@ export function locateJob(entry,p,time=0,w=null){
  if(target.anywhere)return {target,range:0,here:true,area:target.area,name:target.name}
  const q=p?.travel||p?.ship||p
  if(!q||!Number.isFinite(q.x))return {target,range:Infinity,here:false,area:target.area||'',name:target.name||''}
- const range=distance(q,target)
+ // Someone taking cover may start walking home while the player reads.
+ // Only the person the speaker stopped for may answer at their meeting point.
+ const hold=target.personKey&&stopped(w?.province?.justice,target.personKey,time)
+ const range=hold?.by===p?.id&&Number.isFinite(hold?.x)&&Number.isFinite(hold.z)
+  ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
  const here=(!!p?.travel&&!p.travel.swim||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
