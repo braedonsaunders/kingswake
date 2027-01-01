@@ -82,7 +82,7 @@ export function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
  const y=atlas?.height?.(cx,cz)??1
  return {x:r1(cx),y:r1(water?0:max(.2,y)),z:r1(cz)}
 }
-function recordChange(world,key,change,place,by,end=''){
+export function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
  if(change.sunday&&store.changes[key])return
@@ -477,7 +477,7 @@ function followOn(world,p,job,tracked){
  if(id)begin(world,p,id,!!b.track&&!(tracked&&job.order==='tidecallers'))
 }
 // Take it on, here and now.
-function begin(world,p,id,quiet=false){
+export function begin(world,p,id,quiet=false){
  const job=jobById(id),book=p.jobs
  if(!job||!ready(job,book))return
  // Nobody is sold a first boat twice.
