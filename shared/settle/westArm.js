@@ -89,7 +89,7 @@ const westArmFerry={
  ]
 }
 
-// The village the player comes from, the morning after. Annis keeps one fire
+// The village the player comes from, two nights after the raid. Annis keeps one fire
 // going. Everybody else was taken east through the cut.
 const shantyBay={
  id:'shanty-bay',size:'village',kind:'Burned village',on:'shore',

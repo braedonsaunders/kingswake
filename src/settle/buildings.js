@@ -43,7 +43,7 @@ function wall(m,p,q){
   else if(p.race==='dwarf')course(m,'dressed',tone,i*dy,w,.3,dy,w-.022,.257,shade)
   else m.box('oak',tone,0,i*dy,0,w,dy-.006,.24+.034*hash(seed,i),shade)
  }
- if(h===p.h&&w>1.52&&q.side!==2&&r<.29){
+ if(!p.openFront&&h===p.h&&w>1.52&&q.side!==2&&r<.29){
   p.windows.push(m.at(0,1.09,.16))
  }
  if(!r&&p.race==='elf'&&w>1.44){
@@ -102,7 +102,7 @@ export function croft(root,b,y,place,kit){
  const sp=buildingSpec(b),{w,d,h,porch}=sp,m=root.at(b.x,y+.08,b.z,b.a||0)
  const set=builders(place.race),l=set.livery({port:place,level:0})
  const seed=buildSeed(b),ruin=b.ruin||0,front=sp.canvas||gableFront(b,sp)
- const p={...sp,windows:[],race:place.race,dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
+ const p={...sp,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:({dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
  if(sp.tower||sp.pavilion){
@@ -120,7 +120,7 @@ export function croft(root,b,y,place,kit){
   set.house(u.at(0,top,0,front?0:PI/2),p,l,0)
   return
  }
- if(sp.canvas)p.col=place.race==='human'?(seed%2?0xb19975:0xc7b28d):fittings(place.race).cloth
+ if(sp.canvas)p.col=p.race==='human'?(seed%2?0xb19975:0xc7b28d):fittings(place.race).cloth
  m.box(kit?'rock':'oak',ruin>.32?0x38302e:l.rock,0,-1.48,porch/2,w,1.45,d+porch)
  if(kit){
   const n=ceil(w/.35)
@@ -155,6 +155,17 @@ export function croft(root,b,y,place,kit){
     a.cord([pt(f,k,0),[f*(w/2+.98),-h,k*(d/2+.69)]],.024,0xaa9372,4)
     a.box('oak',0x44332b,f*(w/2+.98),-h-.2,k*(d/2+.69),.089,.46,.09)
    }
+  }
+ }else if(sp.openFront&&ruin<.5){
+  // One sheet, high enough to stand at the mouth and low over the bedding.
+  const a=m.at(0,h,0,PI/2)
+  const point=(f,u,t,v)=>[(d+.96)*(.5-t),p.rise*t+v,u*(w/2+.49)]
+  cover(a,{...p,span:d,run:w,col:l.roof,skin:p.race==='dwarf'?'dressed':'bark'},point)
+  if(ruin<.35)for(const f of sides){
+   const x=f*(w/2-.117)
+   m.box('oak',p.wood,x,h-.15,d/2,.2,p.rise+.15,.22)
+   m.beam('oak',p.wood,[x,h+.04,-d/2],[x,h+p.rise-.1,d/2],.17)
+   m.beam('oak',p.wood,[x,h-.47,d/2],[x,h+p.rise-.27,d/2-.74],.13)
   }
  }else if(ruin<.5)set.house(m.at(0,h,0,front?0:PI/2),p,l,0)
  if(!kit)return

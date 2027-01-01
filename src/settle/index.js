@@ -12,7 +12,7 @@ import {seatsOutdoors} from '../../shared/settle/kit.js'
 import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
 
-// Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
+// A whole settlement in one distant batch per material.
 export function distantSettle(b,s){
  distantWestArmFerry(b,s)
  const place=s.settle

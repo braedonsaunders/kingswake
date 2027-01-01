@@ -1728,9 +1728,9 @@ export function planPlace(rawPlace,{register=false}={}) {
    floors.push({...R.floor,_y0:.08,_b:b})
    if(!place.floating)shape.push({...R.cut,_dy:.08-.45,_b:b})
    for(const q of frame(b,sp,buildSeed(b))){
-     if(q.h<.32||!b.ruin&&!q.stack&&!q.anvil)continue
-     solids.push({...block(o,q.x,q.z,q.w,q.d,q.h),a:a+q.a,_y0:.08,_h:q.h,_b:b})
-    }
+    if(q.h<.32||!b.ruin&&!q.stack&&!q.anvil)continue
+    solids.push({...block(o,q.x,q.z,q.w,q.d,q.h),a:a+q.a,_y0:.08,_h:q.h,_b:b})
+   }
    if(!b.ruin)for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
    if(!(b.ruin>=.4))rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
    if(b.type==='store'&&!b.ruin){

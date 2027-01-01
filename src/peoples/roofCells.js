@@ -8,8 +8,9 @@ const coal=0x231e1e
 export function cover(b,p,point){
  const {seed,ruin:r,span,run,col,skin,far,canvas}=p
  const n=far?6:2*ceil(run*.94),rows=far?4:2*ceil(span*.62),depth=canvas?.028:.21
- const burn=seed%2?1:-1
+ const burn=p.openFront||seed%2?1:-1
  for(const f of sides){
+  if(p.openFront&&f<0)continue
   const edge=(i,j)=>hypot((i-n*.5)/(n*.83),(j-rows*.5)/rows)*.51+.017+hash(seed+i,j)*.077+(f===burn?0:.15)
   const at=(i,j,v=0)=>{
    const u=i>0&&i<n&&j>0&&j<rows?hash(i,j)-.5:0,t=j>0&&j<rows?hash(j,seed+i)-.5:0
