@@ -471,28 +471,52 @@ def portrait(job):
  cheek=(abs(x)>.023)&(abs(x)<.042)&(y<-.013)&(y>-.04)&(z<.014)
  skin=np.median(pic[:,:S,:3][cheek],axis=0)
  hair=np.asarray(([37,32,28] if people=='orc' else [[70,42,27],[137,72,37],[80,57,42],[99,63,37],[57,41,33],[161,154,141]][index%6]),float)
- tone=RB.paintPeople(pic,loc,people,skin,hair if s=='m' else None,index)
+ lipY=(m['marks']['mouth'][1]-mid[1])*1000
+ tone=RB.paintPeople(pic,loc,people,skin,hair if s=='m' else None,index,lipY)
  pic[:,S:S+S//2]=Image.fromarray(pic[:,S:]).resize((S//2,S),Image.LANCZOS);uv[k==1,0]=.5+(uv[k==1,0]-.5)*.5
- RB.swatches(pic,tone,hair)
- def form(v):return RB.sculpture(v,people,mid,child)
- P=form(p)
+ RB.swatches(pic,tone,hair,people=='orc')
+ def form(v):return RB.sculpture(v,people,mid,child,scale,lipY)
+ rest=form(p);P=rest.copy()
  # Normals follow the change of slope, lids and lips the change of expression.
  grad=np.stack([(form(p+v)-P)/.0001 for v in np.eye(3)*.0001],1)
+ # A point pressed flat against the skull takes the skull normal below.
+ grad[abs(np.linalg.det(grad))<1e-6]=np.eye(3)
  N=np.linalg.solve(grad,n[...,None])[...,0];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
  # A bun pulled back into the skull can fold over on itself. On the
  # poll use the normal of the rounded skull under the hair.
  if people!='elf':
   x,y,z=((p-mid)*1000).T
   scalp=ramp(z,105,147)
-  if people=='orc':scalp=np.maximum(scalp,ramp(z,0,54)*ramp(y,-53,10))
+  if people=='orc':
+   scalp=np.maximum.reduce([scalp,RB.poll(x,y,z),ramp(abs(x),34,51)*ramp(z,-16,8),ramp(z,24,57)*ramp(-y,25,46)])
   scalp*=(1-a['lean']/255)*(k==0)
   outward=(P-mid-[0,.009,.054 if people=='orc' else .072])/[.69,1,1]
   outward/=np.maximum(np.linalg.norm(outward,axis=1,keepdims=True),1e-6)
+  if people=='orc':
+   # Below the ear the surface turns into the neck.
+   outward[:,1]*=ramp(y,-77,-26)
+   outward/=np.maximum(np.linalg.norm(outward,axis=1,keepdims=True),1e-6)
   N+=(outward-N)*scalp[:,None]
   N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
+ if people=='orc' and not child:
+  P+=(p-P)*(a['lean']/255)[:,None]
+  # Relax old partings and the folded seams left by the retracted bob.
+  # Join the twins on UV seams first so that they cannot come apart.
+  _,ix=np.unique(p,axis=0,return_inverse=True);ix=ix.reshape(-1)
+  edge=ix[face];rows=edge.ravel();cols=np.roll(edge,1,axis=1).ravel()
+  A=coo_matrix((np.ones(len(rows)),(rows,cols)),shape=(ix.max()+1,)*2).tocsr()
+  A=A+A.T
+  weight=np.maximum(A.sum(axis=1).A,1)
+  _,first=np.unique(ix,return_index=True)
+  f=(scalp*ramp(y,-72,-39))[:,None]
+  for j in range(6):
+   P+=((A@P[first]/weight)[ix]-P)*f*.42
+   N+=((A@N[first]/weight)[ix]-N)*f*.45
+  N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
+ # A blink must never undo the relaxation of the scalp.
  for key in ('open','blink'):
   delta=a[key].reshape(-1,3)*(.05/127)
-  a[key]=np.clip(np.round((form(p+delta)-P)*(127/.05)),-127,127).astype(np.int8)
+  a[key]=np.clip(np.round((form(p+delta)-rest)*(127/.05)),-127,127).astype(np.int8)
  marks=m['marks'];mouth=form(np.array([marks['mouth']]))[0];marks['mouth']=mouth.round(5).tolist()
  marks['eyes']=[[*form(np.array([q[:3]]))[0].round(5).tolist(),q[3]] for q in marks['eyes']]
  if people=='orc':
@@ -500,11 +524,12 @@ def portrait(job):
  marks['crown']=float(P[k==0,1].max().round(5))
  marks['wide']=round(marks['wide']*dict(elf=.97,orc=1.06,dwarf=1.09)[people],4)
  if people!='dwarf' or not child:
+  if people=='dwarf':marks['plaits']=len(p)
   extra,tri=RB.details(people,s,index,P,a,mid,mouth,scale)
   for l in range(3):
    key='t%d'%l;T=a[key].reshape(-1,3)
    if people=='orc':
-    locks=(k==1)&((abs(p[:,1]-mid[1])>.012)|(p[:,2]-mid[2]>.02))
+    locks=(k==1)&((abs(p[:,1]-mid[1])>.012)|(p[:,2]-mid[2]>.02)|(abs(p[:,0]-mid[0])>.052))
     T=T[~locks[T].any(1)]
    a[key]=np.vstack([T,np.array(tri[l])+len(p)]).astype(np.uint16)
   P=np.vstack([P,extra['p']]);N=np.vstack([N,extra['n']]);uv=np.vstack([uv,extra['uv']])
@@ -514,7 +539,13 @@ def portrait(job):
  a['n']=(127*N).round().astype(np.int8);a['p'],m['span']['p']=i16(P);a['uv']=u16(uv);m['id']=name
  bundle(out/(name+'.bin'),dict(id=name,sex=s,marks=marks,span=m['span']),a)
  png=work/(name+'.c.png');Image.fromarray(pic).save(png);ktx.encode(png,out/(name+'.c.ktx2'),'color',work,packer)
- (out/(name+'.n.ktx2')).write_bytes((out/(base+'.n.ktx2')).read_bytes())
+ if people=='orc':
+  # Take the relief of the old parting out of the shaved scalp too.
+  normal=np.array(Image.open(work/(base+'.n.png')))
+  mask=RB.poll(*(loc[::2,::2].transpose(2,0,1)*1000))
+  normal[:,:S//2]=128+(normal[:,:S//2].astype(float)-128)*(1-mask[...,None])
+  png=work/(name+'.n.png');Image.fromarray(normal).save(png);ktx.encode(png,out/(name+'.n.ktx2'),'attrib',work,packer)
+ else:(out/(name+'.n.ktx2')).write_bytes((out/(base+'.n.ktx2')).read_bytes())
  print(name,[a['t%d'%l].size//3 for l in range(3)],flush=True)
  return dict(src,id=name,people=people,marks=marks,skin=(src['skin']*linear(tone/255)/np.maximum(.005,linear(skin/255))).round(4).tolist(),hair='black' if people=='orc' else src['hair'])
 def crowd(ws,out,book,packer,work):
@@ -523,9 +554,17 @@ def crowd(ws,out,book,packer,work):
  for i,h in enumerate(book['heads']):
   m,a=read(out/'heads'/(h['id']+'.bin'));t=[]
   # Everybody in a crowd gets the same number of corners, and fewer than somebody who is by themselves.
-  k_=a['kind'];T0=a['t0'].reshape(-1,3).astype(int);kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
+  k_=a['kind'];T0=a['t0'].reshape(-1,3).astype(int)
+  # As on the middle head, leave the little lip sockets inside the
+  # mouth rather than blending flesh and enamel in one triangle.
+  orc=h.get('people')=='orc'
+  if orc:
+   gum=(k_==0)&(a['uv'][::2]>.91*65535)
+   T0=T0[~gum[T0].any(1)]
+  kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
   for l,(most,eye,lock) in enumerate(((1300,70,300),(420,24,110))):
    # Hair in loose strands will not go below a certain number, and then the skin makes room for it.
+   if orc and not l:lock=204
    less=0
    for _ in range(6):
     q=np.vstack([thin(P_,a['n'].reshape(-1,3)/127.,a['uv'].reshape(-1,2)/65535.*[2,1],T0[c],w,.05,work,f'crowd{l}{j}',*((.05,.004) if j!=2 else (.02,.003))) for j,(c,w) in enumerate((((kk==0)|(kk>=100),most-eye-less-(lock if hairy else 0)),(kk==2,eye),(kk==1,lock))) if c.any()])
@@ -534,7 +573,8 @@ def crowd(ws,out,book,packer,work):
    assert len(q)<=most,(h['id'],len(q))
    t.append(q)
   use,inv=np.unique(np.concatenate([t[0],t[1]]),return_inverse=True);inv=inv.reshape(-1,3);k=len(t[0]);t=[inv[:k],inv[k:]];g=lambda n,w:a[n].reshape(-1,w)[use]
-  on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));cat['chest'].append(np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)*g('lean',1)[:,0]/255.))
+  on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));drape=use>=m['marks'].get('plaits',len(P_))
+  cat['chest'].append(np.where(drape,1,np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)))*g('lean',1)[:,0]/255.)
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size
   nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;locks=A[:,A.shape[1]//2:]
