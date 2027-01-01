@@ -27,3 +27,14 @@ export function rebuild(s,d,stock){
  const credit=Math.min(h.cost*.3,hulls[s.hull].cost*.5+5)
  return {gold:d.cost-Math.floor(credit+(own?h.cost*.5:0)),...own&&Object.fromEntries(rows.map(o=>[o.key,o.n]))}
 }
+
+// One tender per registered keel. The captain's current ship id moves
+// between hulls, the uid stays with the boat and her chocks.
+export const carriesBoat=hull=>hulls[hull]?.tier>=4
+export const jollyId=s=>s?.uid&&carriesBoat(s.hull)?'jolly.'+s.uid:null
+export const readyToLower=s=>jollyId(s)&&s.active&&s.hp>0&&s.anchor&&Math.abs(s.speed)<.65&&
+ !s.board&&!s.fire&&!s.lost&&!s.pilotage&&!s.eta&&!s.winterCamp&&!s.ballast&&!s.lift&&!s.turnIn
+export function alongside(s,boat){
+ const a=Math.sin(s.yaw),b=Math.cos(s.yaw),dx=boat.x-s.x,dz=boat.z-s.z,h=hulls[s.hull]
+ return Math.abs(dx*b+dz*a)<h.B/2+3.3&&Math.abs(dz*b-dx*a)<h.L/2+1
+}

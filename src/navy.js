@@ -1,4 +1,6 @@
 import {prizeOffer,seaPrizes,chaseHint,prizeShot} from '../shared/seaPrizes.js'
+import {iceLanding} from '../shared/navy.js'
+import {boatOffer} from './jolly.js'
 import {powderLearned} from '../shared/shipTrades.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {holdFor} from './pad.js'
@@ -1216,8 +1218,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
    return {op:'post',id:post.id,text:'Make fast at '+post.name}
   }
-  return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
+  const prompt=helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
+  if(!prompt||prompt.op==='land'&&!iceLanding(chart,s)&&!putting){
+   const launch=boatOffer(g)
+   if(launch)return launch
+  }
+  return prompt
  }
  const watch=combatWatch()
  // One key for the lot: anchor down, way off her, and over the side.
@@ -1450,7 +1457,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const [ex,,ez]=gunEye(q.hull,deck.job,deck.pos,deck.station),rel=wrap(aim.yaw-q.yaw)
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
-   mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people);mark.q=q
+   mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people,g.w.province.skiffs);mark.q=q
    if(q.raidFit&&!q.post||q.hoist||mark.model.signal)signal(mark.model,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
   }

@@ -1,4 +1,6 @@
 import {prizeRig} from './prizeRig.js'
+import {carriesBoat,jollyId} from '../shared/shipTrades.js'
+import {lines} from './shipLines.js'
 import {deckTent} from './deckTent.js'
 import {envelope,relicRadius} from './balloon.js'
 import {crewKey,watches} from '../shared/shipLife.js'
@@ -29,7 +31,7 @@ import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
-import {sinkingTime,pi,clamp,damp,liveries,specs,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
+import {sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {profile,carving,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -72,21 +74,6 @@ function scarred(material,hurt,holed,shots){
 }
 
 const X=[1,0,0],Y1=[0,1,0]
-
-// --- Lines -------------------------------------------------------------------
-function lines(s){
- // Her deck and rail come from the lines everybody walks by.
- const skiff=s.hull==='swift'||s.hull==='mackinaw'
- const h=specs(s),{H}=h,f=form(s.hull),{half,width,sheer,inward}=f
- function skinAt(side,t,u,pad=0){
-  const cap=sheer(t),base=H*(-.98+.52*t**4-.32*t**5)*f.keel
-  // The shallow boats need a full bilge below the lowered cabin sole.
-  const y=base+(cap-base)*u,full=skiff?smoothstep(t,.32,.57)*smoothstep(y,-.72,-.06):0
-  return [side*(width(t)*lerp(sin(u*1.82)**f.flat,.973,full*(1-smoothstep(u,.7,1)))+pad),y,half*t*(1-.08*(1-u)*t**4*(1-full))]
- }
- const outer=(side,t,y,pad=0)=>[side*(width(t)-inward(y)+pad),sheer(t)+y,half*t]
- return {...h,h,...f,hull:s.hull,skinAt,outer}
-}
 
 function* planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
@@ -1211,7 +1198,10 @@ function raider(b,s,k,deck,lights){
 
 // Goshawk carries the jolly boat right over the keel, on two fitted chocks.
 // An oar, a patch of canvas and its needle case lie across the thwarts.
-function jollyBoat(boat){
+// The lashings come off with the stores. Both the stowed boat and
+// the rowing skiff take their lines, tholes and seats off this mould.
+export function jollyBoat(boat,chocks=boat){
+ const water=.5
  const outline=(e,t,r)=>{
   const u=Math.sin(Math.PI*t)**.67
   return [e*(.025+.65*u)*(.5+r*.5),.215+.56*r+.206*(1-u),4.62*(t-.5)]
@@ -1234,8 +1224,9 @@ function jollyBoat(boat){
   boat.tube('oak',dark,rail,.044,7)
   for(const j of [.31,.69]){
    const p=outline(e,j,0)
-   boat.box('oak',dark,0,0,p[2],1.28,.16,.146)
-   boat.beam('oak',oiled,[e*.56,.071,p[2]],[e*.41,.45,p[2]],.137,.146)
+   if(!chocks)continue
+   if(e===1)chocks.box('oak',dark,0,0,p[2],1.28,.16,.146)
+   chocks.beam('oak',oiled,[e*.56,.071,p[2]],[e*.41,.45,p[2]],.137,.146)
    boat.cord([[e*.583,.09,p[2]],outline(e,j,1),outline(-e,j,1)],.018,cream,5)
   }
  }
@@ -1243,10 +1234,53 @@ function jollyBoat(boat){
   const [x,y,z]=outline(1,j,.72)
   boat.box('oak',oiled,0,y,z,x*2,.053,.21)
  }
+ if(!chocks){
+  const at=(side,t,u,pad=0)=>{
+   const [x,y,z]=outline(side,(t+1)*.5,u)
+   return [x+side*pad,y-water,z]
+  }
+  for(const e of sides)boat.box('brass',brass,e*.661,.769,.04,.058,.1,.061)
+  for(let i=-3;i<=3;i++)boat.box('oak',honey,i*.089,.257,0,.086,.034,3.1-.22*abs(i))
+  boat.put('coil',0,.3,-1.75,.4,.47)
+  boat.put('case',.13,.31,-1.08,.23,.39)
+  boat.box('oak',dark,0,.91,-1.86,.48,.075,.27)
+  boat.put('shiplamp',0,.985,-1.86,0,.56)
+  const seatDrop=[.62,.8].map(t=>outline(1,t,.72)[1]-water-.4)
+  return {half:2.31,floor:.291-water,seatDrop,at,within(t,y,pad=0){
+   const base=at(1,t,0)
+   return at(1,t,clamp((y-base[1])/.56,0,1),pad)[0]
+  }}
+ }
  boat.tube('oak',honey,[[-.46,.8,.91],[.26,.86,-1.71]],.035,9)
  boat.beam('oak',honey,[-.46,.8,.91],[-.49,.855,1.46],.145,.036)
  for(let i=0;i<10;i++)boat.box('canvas',i%3?cream:0xc9af81,.28,.673+.022*Math.cos(i),.1+i*.092,.55,.069,.121)
  boat.put('case',.2,.768,.53,.91,.38)
+}
+function shipBoat(root,b,k,deck,palette){
+ const m=new Mason(),rack=quarterStores[k.hull]?.find(([kind])=>kind==='boat')
+ let x,y,z
+ if(k.hull==='frigate'){
+  x=0;z=-4.74;y=deck.deck(x,z/k.half)
+ }else if(rack){
+  x=rack[1];z=rack[2];y=k.floorY+.016
+ }else{
+  // Narrow weather decks have no space beside the hatch. Crooked
+  // davits carry the chocks out clear of the guns and the watch.
+  z=k.half*.45;x=-k.B/2-1.02
+  y=Math.max(k.floorY,k.sheer(.45)+k.wall(.45))+.36
+  for(const side of sides){
+   const v=z+side*.878,t=v/k.half,u=-k.width(t)+.08
+   b.beam('oak',dark,[u,k.sheer(t)-.24,v],[x-.61,y+.065,v],.134,.17)
+   b.beam('oak',oiled,[u,k.sheer(t)+.27,v],[u,y+1.71,v],.13,.14)
+   b.beam('oak',oiled,[u,y+1.53,v],[x-.06,y+2,v],.12,.13)
+   b.beam('oak',dark,[u,y-.02,v],[x-.41,y+.045,v],.12,.12)
+   b.box('brass',brass,x-.04,y+1.69,v,.13,.31,.16)
+   for(const e of sides)m.beam('hemp',cream,[x+e*.52,y+.82,v],[x-.04,y+1.71,v],.026)
+  }
+ }
+ jollyBoat(m.at(x,y,z),b.at(x,y,z))
+ const boat=m.finish(palette);boat.name='Jolly boat';root.add(boat)
+ return boat
 }
 function henCoop(box){
  for(const h of [0,.66])box.box('oak',oiled,0,h,0,.84,.06,1.36)
@@ -1308,7 +1342,7 @@ function quarterGear(b,k,hull){
  if(!stores)return
  for(const [kind,x,z,,d] of stores){
   const m=b.at(x,k.floorY+.016,z)
-  if(kind==='boat')jollyBoat(m)
+  if(kind==='boat'&&!carriesBoat(hull))jollyBoat(m)
   if(kind==='spars')sparRack(m,d)
   if(kind==='light')skylight(m)
   if(kind==='coop')henCoop(m)
@@ -1502,7 +1536,6 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
  // Windlass abaft the bow gun, clear of the foremast.
  quarterGear(b,k,s.hull)
  if(s.hull==='frigate'){
-  jollyBoat(b.at(0,y(0,-4.74),-4.74))
   b.put('barrel',1.39,y(1.39,-1.31),-1.31,.1,.94)
   b.put('mug',1.45,y(1.39,-1.31)+.82,-1.3,.8,1.1)
  }
@@ -2206,6 +2239,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  const guns=armament(root,b,s,k,palette.gilt)
  yield
  const gear=yield* fitout(root,b,fine,s,k,deck,lights,linesPool.add)
+ const jolly=carriesBoat(s.hull)&&shipBoat(root,b,k,deck,palette)
  yield
  const plate=nameboard(root,b,s,k,back)
  own.push(plate.material.map,plate.material)
@@ -2266,8 +2300,9 @@ function* construction(root,own,sheets,s,detail,lamps){
   // Her colours, from the top of the staff to somebody's arms.
   lower:k=>sail.lower(k),
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
-  update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
+  update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null,skiffs){
    root.visible=true
+   if(jolly)jolly.visible=!skiffs?.[jollyId(s)]
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
    turnkey?.(s,worldTime)
    fitDeck(s,far);room.update(s,dt,far,t);lower?.update(s,far)

@@ -268,7 +268,7 @@ export function readJob(id,book){
  // a branch to the saved route or changing another player's dialogue.
  if(job.order)for(const [i,st] of flat.list.entries()){
   const flag=st.ifDone
-  if(flag&&book?.done?.[flag.id]?.e===flag.end)flat.list[i]=flag.other
+  if(flag&&(flag.end==null?book?.done?.[flag.id]:book?.done?.[flag.id]?.e===flag.end))flat.list[i]=flag.other
   const route=(record||done)?.routes?.[i]
   if(route&&flat.list[i][route])flat.list[i]=flat.list[i][route]
  }
@@ -544,6 +544,7 @@ export function stepTask(entry,p,w){
  if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ if(step.hand)return 'West winch pinned · A friend can set the east sling, or go round and set it yourself'
  if(step.rite==='board'&&!p?.hushed?.inside)return 'Cast Hush on the gangplank again'
  if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){

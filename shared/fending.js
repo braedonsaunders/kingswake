@@ -1,3 +1,5 @@
+import {slip,yardPiers} from './longSlip.js'
+import {siteById} from './sites.js'
 import {bridgeBarriers} from './roads.js'
 import {bridgeTime,plannedLifts} from './bridgePlan.js'
 // What a hull can touch along a shore: town piers, piers and boards people have
@@ -55,6 +57,7 @@ function builtOver(chart,works){
 export function barriers(chart,q,reach,works,ships,skip){
  const out=[],near=b=>{const r=reach+hypot(b.w,b.d);if(abs(b.x-q.x)<r&&abs(b.z-q.z)<r)out.push(b)}
  if(chart.source){
+  if(abs(q.x-slip.x)<reach+30&&abs(q.z-slip.z)<reach+100&&!siteById.get('long-slip').gone)yardPiers.forEach(near)
   const clock=bridgeTime(works)
   // Only a planned delivery can use its bookings on the static chart.
   // A live clock always takes precedence over the forecast.

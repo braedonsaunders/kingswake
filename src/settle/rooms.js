@@ -576,7 +576,7 @@ function windowDaylight(w,x,y,W,H,reach,cols=[0xffe7b8,0xfff2d2],{k=.16,shaft=.0
 }
 
 // Detailed cast-iron stove on a stone hearth pad with glowing firebox, kettle & ceiling thimble.
-function castStove(m,x,z,fy,roofY,seed=1,{woodSide=null,kettle=true}={}){
+export function castStove(m,x,z,fy,roofY,seed=1,{woodSide=null,kettle=true}={}){
  // Stone hearth slab protecting the floorboards + contact shadow
  contactShadow(m,x,z,1.18,1.18,fy,.06,.16)
  m.box('rock',m.style.stone,x,fy,z,1.12,.055,1.12,.86)

@@ -93,6 +93,20 @@ test('a named town speaker outranks a passer and a departed source no longer ans
  off()
  assert.ok(!api.offer(here))
 })
+test('looking across the hearth at Nell favours her active step, looking down still cooks',()=>{
+ const {g,api}=fixture(),actor={key:'town.west.2',index:2,ready:()=>true}
+ g.townAt=()=>({port:{id:'west'},npc:[,,{role:'local'}]})
+ g.towns={near:()=>[{who:actor,x:0,y:0,z:-2.53}]}
+ let mark='step'
+ g.jobs={markOf:(port,role)=>port==='west'&&role==='local'?mark:''}
+ // Same sight line, with the cooking fire two metres closer.
+ const beatsFire=q=>api.offer(q).priority-2*.35>2.45
+ assert.ok(beatsFire({...here,pitch:-.18}))
+ assert.ok(!beatsFire({...here,pitch:-.7}))
+ assert.ok(!beatsFire({...here,yaw:.4}))
+ mark='offer'
+ assert.ok(!beatsFire(here))
+})
 test('the recorder sees every new line and its assigned voice',()=>{
  const keys=new Set(script().map(q=>q.key))
  for(const {text,voice} of peopleScript())assert.ok(keys.has(lineKey(text,voice)))

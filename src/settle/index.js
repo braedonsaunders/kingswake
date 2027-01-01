@@ -1,3 +1,4 @@
+import {longSlip,workInProgress} from './longSlip.js'
 import {drapedHull,funeralDeck} from './driftingHouse.js'
 import {balance} from './lowWater.js'
 import {pool,crossed} from '../../shared/stillPool.js'
@@ -23,7 +24,8 @@ import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
 
 // A whole settlement in one distant batch per material.
-export function distantSettle(b,s,art){
+export function distantSettle(b,s,art,w){
+ if(s.id==='long-slip')longSlip(b,true,w)
  art?.distant(b,s)
  if(s.id==='drifting-house')drapedHull(b,true)
  if(s.id==='second-bell'||s.id==='watch-store')secondBell(b,s,true)
@@ -56,6 +58,7 @@ export function* stillThings(kit,boats=[],art){
   yield bldg.id
  }
  if(place.id==='second-bell'||place.id==='watch-store'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
+ if(place.id==='long-slip'){longSlip(kit.b);yield 'dry dock'}
  if(place.id==='drifting-house'){kit.turn=funeralDeck(kit);yield 'funeral canopy'}
  if(place.id==='shanty-bay')dragMarks(kit)
  if(place.id==='corkwater'){landings(kit);yield 'cork line'}
@@ -89,6 +92,7 @@ export function* stillThings(kit,boats=[],art){
 export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
+ if(s.id==='long-slip')workInProgress(kit)
  if(s.id==='second-bell')watchKit(kit)
  if(s.id==='low-water')balance(kit)
  if(s.id===pool)yield* washhouse(kit)
