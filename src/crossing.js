@@ -17,6 +17,8 @@ import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
 import {dateOn} from './seasonView.js'
+import {windAt} from '../shared/navy.js'
+import {galeAt,stallAt,onSheet,fairOpen} from '../shared/winter.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent,vendorsOf} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
@@ -385,6 +387,8 @@ export async function crossing(g,view,api){
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
+  const booth=stallAt(q)
+  if(booth&&!danger&&onSheet(chart,q)&&!p.preview&&fairOpen(chart,g.w))return {text:booth.text,go:()=>send('snow',{trade:true})}
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
@@ -537,7 +541,7 @@ export async function crossing(g,view,api){
   if(galley)add(dry?1.5:3,dry?toWorld(galley.at,plank.x,plank.z):null,{ahead:true,text:g.galley.verb(galley),go:()=>g.galley.board(galley)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
-  if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
+  if(lying)add(2.4,null,{soft:true,text:(lying.boundUntil>g.w.time?'Climb aboard ':'Row out to ')+lying.name,go:()=>api.board()})
   // Looking up the plank, the captain on deck is often directly in the
   // way. Offer the ship before a trade with the captain.
   const theirs=dry&&friendShip(q)
@@ -728,11 +732,18 @@ export async function crossing(g,view,api){
   if(posture(q)||rising)input={...input,run:!posture(q)&&input.run,jump:false}
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(input.run?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
-  const rate=q.swim?6.4:22
+  g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
+  const gust=galeAt(g.w,q)
+  if(gust&&!q.swim&&!g.p.guard){
+   const yaw=windAt(g.w.time).yaw
+   vx+=Math.sin(yaw)*gust*24*dt
+   vz-=Math.cos(yaw)*gust*24*dt
+  }
   // Nobody walks off along the bottom of a shaft while still falling down it.
   if(g.plunge>1.4)vx=vz=0
   const sprung=spring>g.clock&&!q.airTime&&!(g.plunge>1.4);if(sprung)spring=-9

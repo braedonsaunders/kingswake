@@ -1,4 +1,6 @@
 import {awake,dens} from '../shared/greatBeasts.js'
+import {galeAt} from '../shared/winter.js'
+import {weathering} from './seasonView.js'
 import {iceSheet,iceUniforms} from './ice.js'
 import {iceRafts} from './iceRafts.js'
 import {makeIceHulls} from './iceHulls.js'
@@ -77,7 +79,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const shoals=openShoals(scene,chart,u,quality)
  const mirror=lakeMirror(renderer,sky,quality)
  const material=lakeMaterial(u,quality,sky.cast)
- const ice=iceSheet(scene,chart,renderer,{iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
+ const ice=iceSheet(scene,chart,renderer,{iceCamp:u.iceCamp,iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
  const surface=new T.Mesh(surfaceGrid(quality),material)
  surface.name='Lake Nipissing';surface.userData.noShade='water is the floor boats stand in'
  surface.frustumCulled=false
@@ -111,7 +113,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   // waves underneath them take much longer to answer a wind shift.
   const force=Math.max(u.storm.value,T.MathUtils.smoothstep(air.speed,12,20))
   u.airflow.value.set(Math.sin(air.yaw),-Math.cos(air.yaw),Math.min(1,air.speed/8)+.83*force,force)
-  drops.shower(passed,camera)
+  drops.shower(passed,camera,weathering.snow,galeAt(g.w,g.walker))
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
@@ -146,7 +148,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
    trails.swim(g.p.id,g.walker.x,g.walker.z,t)
   const passing=trails.update(t,camera.position)
   drops(dt,camera,helm,passing)
-  roofs(dt,camera,!u.submerged.value&&u.rain.value>.002)
+  roofs(dt,camera,!u.submerged.value&&u.snowfall.value>.002)
  }
  return {uniforms:u,update,trails,wave:field.wave,cast:sky.cast,ice}
 }

@@ -115,7 +115,7 @@ export function bowMist(u){
 }
 
 export function fallingRain(u){
- const {airflow,rain,canal,canalUV,quay,pierBasis,harbourFade,overhead,overheadAt,day,flash}=inputs(u,'airflow rain canal canalUV quay pierBasis harbourFade overhead overheadAt day flash')
+ const {airflow,snowfall,flurry,canal,canalUV,quay,pierBasis,harbourFade,overhead,overheadAt,day,flash}=inputs(u,'airflow snowfall flurry canal canalUV quay pierBasis harbourFade overhead overheadAt day flash')
  const opacity=varyingProperty('float')
  const drop=attribute('seed','vec4'),seed=positionGeometry,st=varyingProperty('vec2')
  const overheadOf=Fn(([p])=>{
@@ -146,15 +146,18 @@ export function fallingRain(u){
   const view=mat3(cameraViewMatrix).mul(p).toVar()
   const line=mat3(cameraViewMatrix).mul(velocity).toVar()
   const perpendicular=normalize(vec2(line.y.negate(),line.x).add(vec2(.00001))).toVar()
-  view.addAssign(line.mul(seed.y.sub(.5)).mul(add(.15,mul(.45,drop.w))))
-  view.xy.addAssign(seed.x.mul(perpendicular).mul(add(.004,mul(.001,dist))))
-  opacity.assign(smoothstep(.7,5,dist).mul(edge,rain).mul(add(.04,mul(.07,drop.w))))
+  const size=add(.022,mul(.053,drop.w)).toVar()
+  const streak=line.mul(seed.y.sub(.5)).mul(add(.15,mul(.45,drop.w)))
+  // In a squall turn the very same drops into short, broad flakes.
+  view.addAssign(mix(streak,vec3(seed.x,seed.y.sub(.5).mul(2),0).mul(size),flurry))
+  view.xy.addAssign(seed.x.mul(perpendicular).mul(add(.004,mul(.001,dist))).mul(flurry.oneMinus()))
+  opacity.assign(smoothstep(.41,3,dist).mul(edge,snowfall).mul(add(.04,mul(.07,drop.w),mul(.74,flurry))))
   st.assign(seed.xy)
   return view
  }
  const paint=Fn(()=>{
   const fade=max(0,sub(1,abs(st.x))).mul(sin(mul(3.14159,clamp(st.y,0,1)))).toVar()
-  const c=vec3(.49,.626,.764).mul(add(.2,mul(.8,day)).add(flash)).toVar()
+  const c=mix(vec3(.49,.626,.764),vec3(.91,.95,1),flurry).mul(add(.2,mul(.8,day)).add(flash)).toVar()
   return vec4(c,opacity.mul(fade))
  })
  return drift('Driving rain',fly,paint(),[u.rainOffset],null,opacity)

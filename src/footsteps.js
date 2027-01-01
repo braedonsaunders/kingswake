@@ -1,3 +1,5 @@
+import {onSheet} from '../shared/winter.js'
+import {weathering} from './seasonView.js'
 import {boatless} from '../shared/start.js'
 import {dockStep,besidePier,gangway} from '../shared/gangway.js'
 import {stride,townAt} from '../shared/lakeside.js'
@@ -83,6 +85,8 @@ export function footfall(g,q,chart,x,z,vx,vz){
  const wade=q.wade||0
  if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
  if(!q.cave&&chart.source.height(q.x,q.z)>q.y+2.4)return g.sound.step('stone',.87)
+ if(onSheet(chart,q))return g.sound.emit(g.skating?'draw-cut':'hoof-snow',{rate:g.skating?.68:.85,v:g.skating?.32:.75})
+ if(weathering.snow>.55&&q.y>0&&!wade&&!townAt(chart,x,z))return g.sound.emit('hoof-snow',{v:.66,rate:.83})
  const pool=chart.still(q.x,q.z)
  const wet=q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04
  g.sound.play(wet?'splash':townAt(chart,x,z)?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)

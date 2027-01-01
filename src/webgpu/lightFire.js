@@ -72,6 +72,13 @@ function rise(t,range,look,dye){
    const stack=smoothstep(.56,1,site.w)
    fade.assign(clear.mul(smoothstep(1.2,6.5,dist.sub(w.mul(.4))),smoothstep(.1,1,a).oneMinus(),1.08).div(a.mul(stack.negate().add(2.35)).add(1)))
   }
+  // Cold vapour sinks down the cloak. Negative heat uses the
+  // same smoke sheet and eddies as a chimney, in reverse.
+  If(habit.w.lessThan(0),()=>{
+   p.assign(site.xyz.add(vec3(sway.mul(.089,a),site.y.mul(a).negate(),a.mul(.18))))
+   w.assign(site.w.add(a.mul(.7)))
+   if(now)fade.assign(a.mul(4).mul(a.oneMinus()).mul(.32))
+  })
  })
  If(kind.lessThan(-.5),()=>{
   const low=day.pow2().mul(wetness.mul(.7).oneMinus())
@@ -99,6 +106,7 @@ function rise(t,range,look,dye){
     const stack=smoothstep(.56,1,site.w)
     const soot=smoothstep(0,.68,a).mul(.58).add(.22).mul(stack.mul(.62).oneMinus())
     dye.assign(smokeLight(q.dot(sun).add(.5),through).mul(soot).add(vec3(.52,.16,.036).mul(habit.w,a.mul(-18).exp())))
+    If(habit.w.lessThan(0),()=>dye.assign(vec3(.39,.66,.81)))
    }
   }).Else(()=>{w.mulAssign(t.mul(8.3).sin().mul(.035).add(.97,t.mul(13.1).sin().mul(.03)))})
   offset.assign(vec3(q.mul(w),0))

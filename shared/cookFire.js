@@ -84,6 +84,7 @@ export function cookFire(chart,v,q){
 // Warmth from campfires, kitchens, cottages, panel fireplaces, ranges and ember bowls.
 export function nearWarmFire(v,q){
  if(!v?.builds||!q)return false
+ if(v.floes?.some(f=>f.camp&&Math.hypot(q.x-f.camp.x,q.z-f.camp.z)<4))return true
  const close=(x,y,z)=>Math.hypot(x-q.x,z-q.z)<7&&Math.abs(y-q.y)<3.5
  for(const b of v.builds){
   if(!b.done||Math.abs(b.x-q.x)>12||Math.abs(b.z-q.z)>12)continue

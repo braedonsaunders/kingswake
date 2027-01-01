@@ -1,3 +1,4 @@
+import {fair,fairOpen,iceRoads} from '../shared/winter.js'
 import {shipless} from '../shared/start.js'
 import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
 import {routeTo,surveyCourse} from './chartCourse.js'
@@ -816,6 +817,25 @@ export function mapTools(chart){
   if(layered)yield
   if(!mini)yield* name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,room,mx+edge,my+brow)
   if(!mini)yield* marks(c,canvas,scale,width,height,sx,sz,text)
+  if(!mini&&game.w.province?.barrow&&!game.p.preview){
+   c.save()
+   c.strokeStyle='#deefffc4';c.lineWidth=1.6;c.setLineDash([2.5,5])
+   for(const line of iceRoads){
+    c.beginPath()
+    for(const [x,z] of line)c.lineTo(sx(x),sz(z))
+    c.stroke()
+   }
+   c.restore()
+   if(game.shore&&fairOpen(game.shore,game.w)){
+    const x=sx(fair.x),y=sz(fair.z)
+    dot(x,y,6,gold)
+    text('Ice market',x,y+23,gold,'600 '+step+'px "Barlow Condensed"')
+   }
+   const b=game.w.province.barrow,x=sx(b.x),y=sz(b.z)
+   dot(x,y,8,'#122730');dot(x,y,4,'#e6f5ff')
+   text('Frost Barrow',x,y-14,'#dcefff','600 '+(step+1)+'px "Barlow Condensed"')
+   rects.push({x,y:y-14,w:53})
+  }
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
   if(layered)yield
   const homes=game.w.province?.holds||[];if(!mini)piers=harbours(game.w.province)

@@ -173,7 +173,13 @@ export function iceTile(chart,net,a,b){
  const n=tileSize,data=new Uint8Array(n*n*4)
  for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k+=4){
   const x=(a*n+i)*mesh,z=(b*n+j)*mesh,rise=chart.fast(x,z),depth=max(0,-rise),gap=trackGap(net,x,z)
-  data[k]=gap>=100?255:byte(4*(lead(net,x,z,gap)+32))
+  // Where opposing banks pinch below a hundred metres, faster water
+  // leaves a dark seam. Use the survey, even off the galley routes.
+  const neck=depth>1.2&&depth<9&&(
+   chart.fast(x-52,z)>.1&&chart.fast(x+52,z)>.1||
+   chart.fast(x,z-52)>.1&&chart.fast(x,z+52)>.1)
+  const room=gap>=100?100:lead(net,x,z,gap)
+  data[k]=byte(4*((neck?min(room,3+2.4*swell(x,z,76)):room)+32))
   data[k+1]=byte(500*(.06+.39*min(1,depth/12)+.032*Math.sin(.013*x+.023*z)+.023*Math.sin(.054*x-.071*z)))
   data[k+2]=byte(255*(1-depth/1.7))
   data[k+3]=rise<3?255:0
@@ -207,10 +213,11 @@ export function iceFor(chart,w,plot){
  if(d>=48&&d<129){all.delete(w.yearStart);return}
  const second=floor(w.time)
  let ice=all.get(w.yearStart)
+ if(ice){ice.waterfront=w.province;ice.time=w.time}
  if(ice&&ice.second===second)return ice
  if(!ice){if(all.size>13)all.clear();all.set(w.yearStart,ice={})}
  const net=network(chart,w,plot)
- return Object.assign(ice,{second,key:w.yearStart,level:seasonAt(w).ice,thaw:d>28&&d<48?min(1,(d-28)/12):0,id:net.id,net,bins:net.bins,lines:net.lines})
+ return Object.assign(ice,{time:w.time,waterfront:w.province,second,key:w.yearStart,level:seasonAt(w).ice,thaw:d>28&&d<48?min(1,(d-28)/12):0,id:net.id,net,bins:net.bins,lines:net.lines})
 }
 // The lake's own date, for everybody who has not asked to be shown another.
 export function iceClock(chart,w,plot){
@@ -269,6 +276,7 @@ export function plateFreeze(chart,ice,q){
 // track is too narrow for waves of its own.
 export function swellAt(chart,x,z){
  const ice=iceState(chart);if(!ice||ice.level<.055)return 1
+ if(ice.waterfront?.floes?.some(f=>(x-f.x)**2+(z-f.z)**2<36**2))return .06
  const q=soundings(chart,ice,x,z),m=ice.level-q.base-ice.thaw*.56*q.shallow
  return 1-.94*max(0,min(1,(m+.16)/.14))
 }
@@ -276,7 +284,15 @@ const spot={}
 export const freezeAt=(chart,ice,x,z)=>plateFreeze(chart,ice,plateAt(x,z,spot))
 export function iceMargin(chart,x,z){
  const ice=iceState(chart)
- return ice&&chart.water(x,z)?ice.level-freezeAt(chart,ice,x,z):-2
+ if(!ice||!chart.water(x,z))return -2
+ if(ice.waterfront?.breathing?.some(h=>(h.x-x)**2+(h.z-z)**2<.84**2))return -1
+ const c=ice.waterfront?.fracture
+ if(c&&ice.time>=c.at&&ice.time<c.until&&(x-c.x)**2+(z-c.z)**2<c.r*c.r)return -1
+ if(ice.waterfront?.floes?.some(f=>{
+  const u=x-f.x,v=z-f.z
+  return Math.abs(u)<38&&Math.abs(v)<38&&hypot(u,v)<32+2*Math.sin(u*.57+v*.3)+1.7*Math.sin(v*.91)+.6*Math.sin(u*2)
+ }))return .31
+ return ice.level-freezeAt(chart,ice,x,z)
 }
 export const bearingIce=(chart,x,z)=>iceMargin(chart,x,z)>=0
 export const iceHeight=.075

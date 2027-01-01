@@ -151,7 +151,15 @@ export function expedition(world,p,a){
  if(a.op==='land'){
   if(p.travel)return send()
   let point
-  if(s.active){
+  if(s.active&&s.boundUntil>world.w.time){
+   const side=specs(s).B/2
+   point={...offset(s,side+2,0),y:.075,yaw:s.yaw}
+   const floe=world.w.province.floes?.find(f=>f.id===s.id)
+   if(floe&&!floe.camp){
+    floe.camp={...offset(s,side+4,-4.2),y:.075,yaw:s.yaw}
+    world.msg('Stay by the fire. The crew will call you aboard at dawn.','fire',p.id)
+   }
+  }else if(s.active){
    delete p.yardFrom
    if(!fleet.canLand?.(world,p)){
     if(!s.anchor)return notify('Drop anchor clear of danger near a shore')

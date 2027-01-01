@@ -102,7 +102,7 @@ export function pigments(){
  palette.boardwood.kw=worked({key:'landing boards',colour:landing},'landing')
  palette.pave.userData.paving=true
  palette.pave.kw=worked({key:'quay',colour:cobbles,rough:trodden},'quay')
- for(const key of ['slate','pave','boardwood','oak'])snowOn(palette[key],false,key)
+ for(const key of ['slate','pave','boardwood','oak','bark','canvas','dressed','rock','lime'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
 }

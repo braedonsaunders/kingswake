@@ -1920,11 +1920,12 @@ export function makePerson(kind, as, aboard, carries) {
           .lerp(key.set(-.04,1.37,-.51),sweep)
           .lerp(key.set(-.035,.96,-.385),fall)
           .lerp(key.set(-.21,1.08,-.36),rest);
-        direction.set(.52,.81,-.33)
+        const wide=actor.den==='frostking'
+        direction.set(wide?.89:.52,wide?.34:.81,-.33)
           .lerp(key.set(.08,.93,.36),lift)
           .lerp(key.set(.03,-.04,-1),sweep)
           .lerp(key.set(.1,-.72,-.72),fall)
-          .lerp(key.set(.52,.81,-.33),rest);
+          .lerp(key.set(wide?.89:.52,wide?.34:.81,-.33),rest);
         if(shove)palm.z-=.27*pass*(1-rest);
       }
       palm.lerp(key.set(-.54,.88,.13),stagger*.94);

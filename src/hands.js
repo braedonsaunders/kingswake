@@ -810,6 +810,12 @@ export function makeHands() {
     calm=damp(calm,isBow&&game.sight?focus:0,8,dt);
     scene.position.set(-(slip?.r||0)*.64*duck-.35*calm,-.65*duck-1.15*calm,-1.5*calm);
     scene.rotation.z=(slip?.r||0)*duck*.18;
+    const numb=max(0,((p.chill||0)-18)/82)
+    if(numb&&!game.reduceCombat&&!game.aim){
+      const shake=numb*(.5+.5*sin(time*3.1))**3
+      scene.position.y+=shake*.048*sin(67*time)+numb*.14
+      scene.rotation.z+=shake*.016*sin(55*time)
+    }
     trace(grip,glow,model);
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
