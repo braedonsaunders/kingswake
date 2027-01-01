@@ -1,9 +1,27 @@
-import {rowCourse} from '../shared/tender.js'
+import {landingThreat,rowCourse} from '../shared/tender.js'
+import {yearStartFor} from '../shared/season.js'
 import {World} from './sailors.js'
 import {findBeach} from '../shared/expedition.js'
 import {specs} from '../shared/navy.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+
+test('The Borrower gives the walker the view back before the first hit on Haddo.',()=>{
+ const world=new World(),p=world.add('crew','Crew'),w=world.w
+ w.time=1652
+ w.yearStart=yearStartFor(w.time,1,4)
+ const s=Object.assign(p.ship,{hull:'skiff',x:-33549.27,z:2706.43,yaw:.22,active:true,anchor:true,speed:0})
+ p.travel=null
+ world.action(p,{type:'expedition',op:'land'})
+ const path=rowCourse(world.atlas,s,p.travel,specs(s))
+ assert.ok(path)
+ const hp=p.hp,until=w.time+path.seconds
+ while(w.time<until&&!landingThreat(w.province,p.id))world.tick()
+ assert.ok(w.time<until)
+ assert.equal(p.hp,hp)
+ assert.equal(w.province.tracks['den:borrower/0'].target,p.id)
+ assert.equal(landingThreat(w.province,p.id+1),false)
+})
 
 test('a skiff leaves clear of the anchored hull and runs up to the beach in under six seconds',()=>{
  const world=new World(),p=world.add('abby','Abby'),a=world.atlas
