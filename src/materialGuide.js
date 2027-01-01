@@ -43,5 +43,5 @@ export function materialGuide(g,k){
  return `<section class="mg"><header>${icon(k)}<div><h3>${label(k)} · ${have[k]||0} available</h3><p>${wares[k]?.from||''}</p></div>${button('return','Back')}</header>
  <div class="mg-scroll"><div class="mg-trade"><div>${sells?`<p><b>Suppliers</b> ${sells}</p>`:''}${buys?`<p><b>In demand</b> ${buys}</p>`:''}
  ${today?`<p><b>Today</b> ${ports.find(t=>t.id===today.id).name} ${today===short?'pays 50% more':'sells for 20% less'}</p>`:''}</div>${site?button('map/'+site.key,'Show '+site.siteName+' on map'):''}</div>
- ${rows('How to make it',sourcesOf(k))}${rows('What it makes',items)}${next?rows('Then with '+label(next).toLowerCase(),usesOf(next)):''}</div></section>`
+ ${rows('How to get it',sourcesOf(k))}${rows('What it makes',items)}${next?rows('Then with '+label(next).toLowerCase(),usesOf(next)):''}</div></section>`
 }

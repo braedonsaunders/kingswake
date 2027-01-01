@@ -5,6 +5,7 @@ import {plans,crafts} from './rules.js'
 import {supplies} from './kit.js'
 import {dishes} from './meals.js'
 import {batches,townTools} from './industry.js'
+import {valuables} from './goods.js'
 import {BEST} from './ladder.js'
 
 let index
@@ -25,6 +26,11 @@ function catalogue(){
  add({id:'elfbow',key:'bow',n:1,name:recipes.elfbow[1],desc:recipes.elfbow[6],at:furniture.bench.name,need:'arms',cost:costOf({goods:{stave:1}},'elfbow')})
  add({name:'Mend half the hull',at:'Ship’s hold',cost:{ribs:1},desc:'Order repairs after the last kit is gone.'})
  add(townTools)
+ for(const key of ['coinPouch','pursePouch','captainPouch','goldBar']){
+  const bar=key==='goldBar'
+  add({key,n:1,at:'Treasure maps',name:bar?'Win a great chest':'Share a chest',cost:{},
+   desc:(bar?'Try Northwest Bay or earn the three brass pins.':'Take a chart from a pirate camp or a defeated ship. Stay near when the chest opens.')+' Worth '+valuables[key].silver+' silver.'})
+ }
  for(const [key,r] of Object.entries(supplies)){
   if(!r.station)add({...r,key,n:r.batch,at:'Inventory'})
   else if(dishes[key]?.tech==='fire')add({...r,key,n:r.batch,at:'Cooking fire'})
