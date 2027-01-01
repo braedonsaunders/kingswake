@@ -63,3 +63,8 @@ body.pad[data-pad=cards] #padhelp{left:auto;right:22px;bottom:18px;transform:non
 #pad-wheel .wheel-pieces span{display:grid;justify-items:center;align-items:center;min-width:min(76px,9vw);padding:5px;font-size:13px;text-align:center;line-height:1.1}
 #pad-wheel .wheel-pieces svg{width:26px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6}
 #pad-wheel .wheel-pieces .picked{background:#a36723;color:white;border-radius:5px}
+#pad-wheel.signals .it{width:106px;height:76px;margin:-38px -53px;border-radius:9px;background:#0d1c20f5;font:600 19px 'Barlow Condensed';align-content:center;gap:2px}
+#pad-wheel.signals .it.on{background:#805323}
+#pad-wheel.signals .mid small{font-size:16px;text-shadow:0 1px 3px black}
+#pad-wheel.signals .ring{background:radial-gradient(#0b1719fa 0 31%,#0b1719c9 32% 67%,transparent 70%)}
+#pad-wheel.signals .hand{top:-120px;height:120px}

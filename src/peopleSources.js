@@ -152,6 +152,7 @@ export function peopleSources(g,register,registry){
   for(const w of throng.closePeople||throng.people)if(w.shown&&w.talk?.ship===s.id&&reachable(w.talk)&&(w.drawn===true||w.prepared?.())){
    const p=person(w)
    shipHand(p,s.id,w.talk.index??6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
+   p.officer=w.talk.officer;p.name=p.officer?.name
    p.voice=crewCast[p.seed%crewCast.length];p.busy=true
    visit(p)
   }

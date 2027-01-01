@@ -307,6 +307,7 @@ export function makePad(g,h){
    return
   }
   if(wheel.open){
+   if(wheel.fleet)return
    const q=wheel.drive('wheel')
    if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
    return
