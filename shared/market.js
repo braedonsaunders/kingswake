@@ -38,7 +38,7 @@ export const trades={
  thorn:[['ore','tools','ammo'],['food','cloth','sugar']],
  cairn:[['stone','grain'],['furs','fish','sugar']],
  elm:[['food','cloth','gunparts'],['ore','furs','tools','ammo']],
- lamp:[['stone','sugar'],['wood','food','grain']],
+ lamp:[['stone','tools'],['wood','food','grain']],
  saint:[['food','sugar'],['cloth','ore','stone']],
  salt:[['food','fish'],['wood','furs','grain','gunparts']],
  kiln:[['stone','tools','ammo'],['wood','fish','food','gunparts']],
