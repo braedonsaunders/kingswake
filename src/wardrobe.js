@@ -22,6 +22,8 @@ const local={
  dwarf:{wear:['shirt apron workpants boots girdle','tunic workpants boots girdle','shirt mail apron workpants boots girdle'],top:[0x48596a,0x5d4035,0x85623b,0x69564a,0x67674a,0x9d8059,0x683730],second:[0x583728,0x704627,0x49362a,0x615945,0x73412d]},
  orc:{wear:['smock breeches furboots pelt','tunic breeches furboots','shirt jack workpants boots'],top:[0x73362c,0x463932,0x392e2c,0x7b674e,0x515c46,0x524257,0x866438],second:[0x4b392f,0x614d40,0x403633,0x756556,0x484638]}
 }
+const robed=new Set(['elder','abbess','priest','crone','clerk','lord','merchant','goodwife'])
+const quilted=new Set(['smith','cook','guard','raider','deckhand','docker','clerk','maid','captain','brute'])
 const homespun=[0x44372e,0x3e4040,0x584536,0x343b32,0x534241]
 // Dress a street after its doors have been assigned. No extra draws from
 // the street plan's random stream, or the server sends them to other doors.
@@ -29,13 +31,13 @@ export function localDress(kind,look,people){
  const set=local[people]
  if(!set)return look
  const draw=i=>(look.shape[i]+.85)/1.71,pick=(l,i)=>l[Math.floor(draw(i)*l.length)],pool=facesFor(kind,people)
- const smith=kind==='smith'||kind==='cook',elder=kinds[kind].ages[0]===3,guard=kind==='guard'||kind==='raider'
- // Keep to three cuts per people. Work clothes leave the arms free.
+ const shop=kind==='smith'||kind==='cook',guard=kind==='guard'||kind==='raider',elder=kinds[kind].ages[0]===3
+ // Most trades share two cuts. The dyes still vary within each crowd
+ // draw, and working hands and those on guard keep both arms free.
  let style
- if(people==='dwarf')style=smith?0:guard?2:Math.floor(draw(1)*3)
- else if(!smith&&!elder&&!guard&&draw(1)<.22)style=0
- else if(people==='elf')style=elder||!smith&&!guard&&draw(2)<.31?2:1
- else style=smith||draw(2)<(guard?.75:.46)?2:1
+ if(people==='dwarf')style=shop?0:guard?2:Math.floor(draw(1)*3)
+ else if(!shop&&!elder&&!guard&&draw(1)<.22)style=0
+ else style=(people==='elf'?robed:quilted).has(kind)?2:1
  return {...look,people,face:pool[Math.floor((look.shape[0]+1)*.5*pool.length)],wear:set.wear[style].split(' '),top:pick(set.top,3),bottom:pick(homespun,4),second:pick(set.second,5)}
 }
 export function outfit(kind,rnd,people='human'){
