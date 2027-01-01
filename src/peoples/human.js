@@ -10,7 +10,7 @@ export function livery({port}){
  const [dye,trim]=colours[port.id]||colours.west
  const rich=['market','capital','abbey','fort'].includes(port.kind)
  return {port,dye,trim,rich,rock:rich?0xb1a08b:0x988b76,wash:rich?0xe0cba7:0xb99973,
-  roof:0x625449,tile:0x756654,pitch:.57,carvedSigns:true,candle}
+  roof:0x625449,tile:0x756654,pitch:.57,carvedSigns:true,lettering:false,candle,linen:[0x958767,0xa98a61,0x897457,0xb69c70]}
 }
 
 // Over the shop the whetted edge of the sign board is also the drip

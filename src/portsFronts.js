@@ -1,3 +1,4 @@
+import {boathouses,baths} from './peoples/humanShore.js'
 import {display} from './portsMarket.js'
 // What stands in the water beside each harbour's quay: boathouses, a pond of
 // logs, houses on legs, a gun platform, a market of boats. Where one may walk
@@ -247,7 +248,6 @@ function hull(b,x,y,z,a,o,over=false){
  q.face=(k,c,A,B,C,D,s,uv)=>m.face(as(k),c,t(A),t(B),t(C),D&&t(D),s,uv)
  return openBoat(q,o)
 }
-const skiff=(paint,trim=0)=>({L:4.5,B:1.4,D:.22,F:.42,rise:.26,stern:.62,strakes:5,paint,trim,bench:[[-.35,.3],[.1,.3],[.62,.32]]})
 function smoke(b,x,y,z,r=.4){b.effect('smoke',x,y,z,r,.3)}
 const barrel=(b,x,y,z,k=1)=>b.put('barrel',x,y,z,x*7+z*3,k)
 // Sawn boards in stick, so that the air gets through.
@@ -261,47 +261,11 @@ function lumber(b,x,y,z,w,d,h,rng,stage){
 }
 const post=(b,x,z,h,r=.09,y=0,c=oak)=>lathe(b,'oak',c,x,y,z,[[r*1.2,0],[r,.12],[r*.92,h-.06],[0,h]],10)
 // A lamp on the end of a bent iron, on a post.
-const lantern=(b,x,y,z,dir=1,stage=1)=>prop(b.at(x,y,z),{type:'lamp',x:-dir,z:0,seed:1},null,stage)
+const lantern=(b,x,y,z,dir=1,l)=>prop(b.at(x,y,z),{type:'lamp',x:-dir,z:0,seed:1},l,1)
 
 // ---- The harbours -----------------------------------------------------------
 const make={
- boathouses(b,p,l,s,d,U,bed){
-  const paint=[0xa5402c,0xe0b04c,0x3f7290,0xe9e0c8,0x5d8257],doorway=[0xf0e4c8,0x7b3226,0xf0e4c8,0x2f5f74,0xf0e4c8],tile=[0x4a4442,0x59463c,0x4a4442,0x6d3527,0x59463c]
-  for(const [i,u] of p.at.entries()){
-   const x=U(u),m=b.at(x,low,-.75),trim=i===3?0x3c6478:0xf4ecd8,rng=streetRandom(i*77+5),tall=i%2?.35:0
-   crib(b.at(x,0,-.75),5,7.4,low,bed(u,-.75)-1.4,s)
-   shed(m,s,{w:5,d:7.4,h:2.95+tall,rise:1.95,wall:paint[i],trim,tile:tile[i]})
-   if(i===2){
-    // One of them is open, with somebody's boat half out of it.
-    if(s===0)m.box('plain',0x17110d,0,.02,3.62,3.1,2.6,.2)
-    if(s===1){m.box('lime',trim,0,2.6,3.74,3.5,.2,.1);for(const f of sides){m.box('lime',trim,f*1.65,0,3.74,.2,2.7,.1);const g=m.at(f*1.62,0,3.76,-f*1.95);g.box('lime',0x8fb0bd,f*-.76,.03,.02,1.5,2.5,.07);for(const y of [.2,2.2])g.box('lime',trim,f*-.76,y,.07,1.44,.14,.03)}
-     for(const f of sides)m.box('oak',dark,f*.42,.01,4.9,.12,.16,3.4);hull(m,0,.4,4.2,PI,skiff(0xa5402c,0xf0e4c8))}
-   }else doors(m,0,3.7,3.1,2.55,doorway[i],trim,s)
-   if(s===1){
-    // The gable: a round light, crossed oars or a loft door.
-    if(i%2){m.box('lime',trim,0,3.3+tall,3.73,1.05,1.15,.05);light(m,0,3.42+tall,3.76,.74,.88,i===1,1);light(m,0,3.42+tall,3.76,.74,.88,i===1,2)}
-    else{const q=m.at(0,3.72,3.78);oar(q,[-1.05,-.62,0],[1.05,.72,.02],{flat:[0,0,1],r:.03,wide:.1});oar(q,[1.05,-.62,.05],[-1.05,.72,.07],{flat:[0,0,1],r:.03,wide:.1});b.put('buoy',x,low+3.62,-.75+3.9,0,.62)}
-    for(const f of sides){light(m.at(f*2.5,0,0,f*PI/2),-.9,1.1,.02,.8,.95,f>0&&i%2===0,1);light(m.at(f*2.5,0,0,f*PI/2),-.9,1.1,.02,.8,.95,f>0&&i%2===0,2)}
-    b.lamp(x+1.95,low+2.72,3.12,1.05,{glow:3.6})
-   }
-   if(s===2){
-    const k=i%3;if(k===0){m.put('netheap',-1.95,0,4.25,i,.72);m.put('trap',2,0,4.25,1+i,.85)}else if(k===1){m.put('barrel',2.05,0,4.2,i,.95);m.put('coil',-2,0,4.3,2,.8)}else{m.put('fishbasket',2.1,0,4.35,1,1.1);m.put('bucket',-2.15,0,4.2,0,.9)}
-    plant(m,[0,2,5,8,4][i],-2.35,.0,4.05,.55,.7,rng()*3)
-   }
-  }
-  const y=low
-  if(s===1){
-   hull(b,U(p.at[0]),y+.62,5.75,PI/2+.05,skiff(0x3f7290),true);hull(b,U(p.at[3]+.4),y+.62,5.7,PI/2-.06,skiff(0xe0b04c),true)
-   for(const u of [p.at[0]-1.1,p.at[0]+1.1,p.at[3]-.8,p.at[3]+1.6])b.box('oak',dark,U(u),y,5.7,.12,.14,1.3)
-   for(const u of [p.at[1]+3,p.at[3]+3]){lantern(b,U(u+.85),y,16.9,1);b.put('buoy',U(u-.86),y+.6,16.8,1,.8)}
-   for(let i=0;i<4;i++)post(b,U(p.at[i]+3),6.42,.62,.11,y)
-  }
-  // The end of the boards: somewhere to sit, and a flag to say whose they are.
-  const e=p.end
-  if(!s)flag(b,U(e+2.6),y,4.9,6.4,2.5,l.dye)
-  if(s===1){b.put('bench',U(e),y,7.9,PI,1.25);b.seat(U(e),y+.5,7.75,0,1.3,'bench');b.put('gull',U(e+2.6),y+6.6,4.9,1,1)}
-  if(s===2){b.put('fishbasket',U(e-1.4),y,7.4,.6,1);b.put('coil',U(e+1.9),y,2.6,0,.8);b.put('stool',U(e+1.5),y,7,0,1)}
- },
+ boathouses(b,p,l,s,d,U,bed){boathouses(b,p,l,s,U,bed,crib,hull,post,lantern)},
  boom(b,p,l,s){
   const rng=streetRandom(p.seed),{L,from:a,to:B,c}=p,y=low
   lumber(b,U0(p,L+3),y,-1,4.2,2.3,1.9,rng,s);lumber(b,U0(p,L+8.6),y,-1,4.2,2.3,1.35,rng,s);lumber(b,U0(p,L+8.9),y+1.42,-1.1,3.6,1.6,.6,rng,s)
@@ -510,33 +474,7 @@ const make={
   }
   if(s===2){b.put('gull',U(u-6.4),Y+.05,8.4,2,1);b.put('broom',x+p.f*2.3,Y,6.25,0,1);b.put('candelabra',U(u+1.4),Y,7.2,0,1.6)}
  },
- baths(b,p,l,s){
-  const Y=p.Y,F=p.f,cloth=[0xc34a36,0x2f6f96,0xe0a43a,0x3f8f7a]
-  if(!s){
-   const m=b.at(U0(p,12),Y,-2.75);m.box('marble',marble,0,0,0,23,3.5,1.1,.8);m.box('marble',marble,0,3.5,.1,23.6,.42,1.5);m.face('marble',0xe8dfcf,[-4.2,3.92,.7],[4.2,3.92,.7],[0,5.7,.7],null);m.face('marble',0xe8dfcf,[4.2,3.92,-.5],[-4.2,3.92,-.5],[0,5.7,-.5],null)
-   for(const f of sides)m.beam('marble',marble,[f*4.4,3.86,.1],[0,5.72,.1],.3,1.6)
-   for(const u of [4.2,9.4,14.6,19.8]){
-    // Striped canvas, so that nobody need see what the healing is applied to.
-    const i=round((u-4.2)/5.2),q=b.at(U0(p,u),Y,.3),w=1.2,h=2.15
-    for(let k=0;k<4;k++){const g=q.at(0,0,0,k*PI/2);for(let j=0;j<6;j++){const a=-w+j*w/3,c=a+w/3,col=j%2?lime:cloth[i];g.face('canvas',col,[a,0,w],[c,0,w],[c,h,w],[a,h,w],.8);g.face('canvas',col,[a*1.12,h,w*1.12],[c*1.12,h,w*1.12],[0,h+1.35,0],null);g.face('canvas',col,[a*1.12,h-.24,w*1.13],[c*1.12,h-.24,w*1.13],[c*1.12,h+.01,w*1.12],[a*1.12,h+.01,w*1.12])}}
-    flag(q,0,h+1.2,0,1.05,.85,cloth[(i+1)%4])
-   }
-   for(const u of [2.1,21.9]){const x=U0(p,u);for(const f of sides){const X=x+f*.4;b.face('marble',marble,...(f>0?[[X,-6,16.6],[X,-6,7.4],[X,Y+.95,7.4],[X,-.55,16.6]]:[[X,-6,7.4],[X,-6,16.6],[X,-.55,16.6],[X,Y+.95,7.4]]),.7)}b.face('marble',marble,[x-.5,-.5,16.7],[x+.5,-.5,16.7],[x+.5,Y+1,7.4],[x-.5,Y+1,7.4]);b.face('marble',marble,[x-.4,-6,16.6],[x+.4,-6,16.6],[x+.4,-.55,16.6],[x-.4,-.55,16.6])}
-  }
-  if(s===1){
-   const m=b.at(U0(p,12),Y,-2.2)
-   for(let i=0;i<8;i++){const x=(i-3.5)*2.95;m.at(x,0,0).box('marble',marble,0,0,.06,.6,3.3,.24);m.box('marble',marble,x,3.2,.1,.82,.3,.42);m.box('marble',marble,x,0,.1,.82,.24,.42)}
-   for(let i=0;i<7;i++){const x=(i-3)*2.95;m.arch(x,1.9,.06,.72,.16,.2,0xe2d6c0,0,12);m.box('marble',0xcabda6,x,.5,.02,1.4,1.4,.06)
-    if(i%2===0)m.box('marble',marble,x,.5,.3,1.2,.42,.62),m.box('spring',0x8fb8b4,x,.9,.3,1,.02,.44),m.put('lion',x,1.5,.1,0,1.7),m.round('spring',0xffffff,x,.92,.34,.03,.62,.022,8,false);else m.put(i===3?'statue':'urnflowers',x,.5,.1,0,i===3?.8:.9)}
-   m.at(0,4.35,.66).round('brass',gilt,0,0,0,.42,.05,.42,20)
-   for(const u of [1.2,22.8]){const x=U0(p,u);b.box('marble',marble,x,Y,6.2,1.6,.9,2);b.box('marble',lime,x,Y+.9,6.2,1.76,.14,2.16);lathe(large(b),'marble',marble,x,Y+1.04,6.2,[[.36,0],[.38,.08],[.2,.16],[.15,.3],[.26,.4],[.55,.62],[.66,.86],[.62,1.02],[.72,1.12],[.72,1.18],[.56,1.18],[.5,1.06],[0,1.04]],22);for(let k=0;k<9;k++){const a=k*2.4,R=k?.34:0;plant(b,[8,4,1][k%3],x+R*sin(a),Y+2.02,6.2+R*cos(a),.6,.66,a,{lean:k?.2:0})}for(let k=0;k<8;k++){const a=k*tau/8;b.spray(k%2?7:6,[x+.6*sin(a),Y+2.16,6.2+.6*cos(a)],[x+.84*sin(a),Y+1.6,6.2+.84*cos(a)],[.4*cos(a),0,-.4*sin(a)],[sin(a),.4,cos(a)],{steps:1,bow:.12})}}
-   for(const [i,u] of [4.2,9.4,14.6,19.8].entries()){const q=b.at(U0(p,u),Y,1.52);q.box('plain',0x1c1512,0,0,.01,.7,1.8,.02);for(const f of sides)q.box('canvas',f>0?cloth[i]:lime,f*.4,0,.04,.24,1.86,.06)}
-   for(const u of [6.8,17.2])lantern(b,U0(p,u),Y,6.9,1)
-   b.cord(hang([U0(p,11.2),Y+2,1.2],[U0(p,12.9),Y+2,1.2],.06,6),.01);for(const [k,c] of [0xf4ecd8,0xd98a6a,0x8fb4c4].entries()){const X=U0(p,11.5+k*.5);b.box('canvas',c,X,Y+1.05,1.2,.4,.93,.02)}for(const u of [11.2,12.9])post(b,U0(p,u),1.2,2.1,.04,Y)
-  }
-  if(s===2){b.put('bucket',U0(p,6.4),Y,1.4,0,1);b.put('stool',U0(p,11.9),Y,1.8,0,1);b.put('tub',U0(p,17.2),Y,1.2,0,1.4);b.put('jug',U0(p,11.9),Y+.42,1.8,0,1.2);b.put('gull',U0(p,2.1),Y+.6,9.6,2,1)}
-  void F
- },
+ baths(b,p,l,s,d,U){baths(b,p,l,s,U,lantern)},
  kilns(b,p,l,s,d,U,bed){
   const Y=p.Y,rng=streetRandom(p.seed)
   for(const [u,z,r,h] of [[7,-1.6,3.05,10.6],[16.8,-1.4,3.35,12.4]]){
@@ -764,14 +702,14 @@ const make={
   const heap=(m,w,D,h,n)=>{for(let i=0;i<n;i++){const a=rng()*tau,q=sqrt(rng()),r=.1+rng()*.2;m.facets('rock',pick(coal,rng),q*w/2*sin(a),h*(1-q*q)-r*.5,q*D/2*cos(a),r,r*1.2,r*.4,5)}}
   if(!s){
    // The furnace, which goes out when the hill does.
-   const m=b.at(U(6),d.quay,-2.6);m.box('stone',granite,0,-6,0,5.8,6.1,5,.5);m.box('brick',0x8f5442,0,0,0,5.4,4.4,4.6,.8);roof(m.at(0,0,0,PI/2),4.4,4.6,5.4,1.7,l.roof,.6)
-   m.round('brick',0x9a5b46,p.f*1.6,0,-1.1,1.05,14.2,.62,14,false);m.round('brick',0xb87a5a,p.f*1.6,14.2,-1.1,.8,.5,.8,14)
+   const m=b.at(U(6),d.quay,-2.6);m.box('stone',granite,0,-6,0,5.8,6.1,5,.5);m.box('granite',l.rock,0,0,0,5.4,4.4,4.6,.8);roof(m.at(0,0,0,PI/2),4.4,4.6,5.4,2.5,l.roof)
+   m.box('granite',granite,p.f*1.6,0,-1.1,1.29,7.5,1.29);m.box('stone',l.rock,p.f*1.6,7.48,-1.1,1.6,.33,1.6)
    for(const u of [24.4,30]){for(const f of sides)b.beam('oak',oak,[U(u)+f*.62,Y+.7,6.9],[U(u)+f*.42,1.75,11.6],.08,.5);b.face('plain',0x4b4746,[U(u)-.42,1.55,11.6],[U(u)+.42,1.55,11.6],[U(u)+.62,Y+.45,6.9],[U(u)-.62,Y+.45,6.9]);b.face('plain',0x3b3736,[U(u)+.42,1.52,11.6],[U(u)-.42,1.52,11.6],[U(u)-.62,Y+.42,6.9],[U(u)+.62,Y+.42,6.9]);for(const f of sides)b.beam('oak',dark,[U(u)+f*.5,Y-2.3,7.4],[U(u)+f*.46,Y-1.05,9],.12)}
    for(const u of [24.4,30])for(const f of sides)pile(b,U(u)+f*.6,10.2,2.35,bed(u,10)-1.2,.14)
   }
   if(s===1){
-   const m=b.at(U(6),d.quay,-2.6),g=m.at(0,0,2.32);g.arch(0,1.1,0,.85,.3,.36,0xc58a62,0,12);g.panel('fire',0xff8a2a,0,.05,.05,1.5,1.35);g.effect('halo',0,1.1,1,6.5);smoke(m,p.f*1.6,15,-1.1,.9);smoke(m,p.f*1.6+.2,15.7,-1,.7)
-   for(const y of [3.4,8,12])lathe(m,'plain',iron,p.f*1.6,y,-1.1,[[1.05-y*.03,0],[1.09-y*.03,.02],[1.09-y*.03,.13],[1.05-y*.03,.15]],16)
+   const m=b.at(U(6),d.quay,-2.6),g=m.at(0,0,2.32);g.arch(0,1.1,0,.85,.3,.36,0xc58a62,0,12);g.panel('fire',0xff8a2a,0,.05,.05,1.5,1.35);g.effect('halo',0,1.1,1,6.5);smoke(m,p.f*1.6,7.81,-1.1,.9);smoke(m,p.f*1.6+.2,8.5,-1,.7)
+   for(const y of [6.86,7.27])m.box('plain',iron,p.f*1.6,y,-1.1,1.34,.11,1.34)
    for(const e of sides)light(g,e*1.9,1.5,.02,.7,1,true,1)
    // Rails the whole length, and tubs that tip.
    for(const z of [2.72,3.68])b.beam('plain',0x55504c,[U(L-1),Y+.07,z],[U(33.4),Y+.07,z],.07,.09);for(let u=L;u<33.6;u+=.8)b.box('oak',soot,U(u),Y,3.2,.2,.035,1.5)
@@ -780,7 +718,7 @@ const make={
     q.box('rock',0x1d1c1e,0,.9,0,1.8,.3,1.05);heap(q.at(0,1.15,0),1.9,1.2,.32,k?26:20)}
    for(const [z,a,c] of [[1.95,0,34],[6.85,L,34]])for(const h of [.55,1.02])b.beam('oak',honey,[U(a+(a?0:L)),Y+h,z],[U(c),Y+h,z],.09,.1);for(let u=L;u<=34.2;u+=2.04)for(const z of [1.95,6.85])b.box('oak',oak,U(u),Y-.1,z,.12,1.16,.12);for(const h of [.55,1.02])b.beam('oak',honey,[U(34.1),Y+h,1.95],[U(34.1),Y+h,6.85],.09,.1)
    hull(b,U(27.2),.1,12.6,PI/2,{L:12,B:3.6,D:.8,F:.75,rise:.45,stern:.7,strakes:6,paint:0x2f3a40,trim:0xaa3822,floor:.1,bench:[]});for(const u of [24.4,30]){b.at(U(u),.1,12.4).box('rock',0x1d1c1e,0,.1,0,3,.4,2);heap(b.at(U(u),.45,12.4),3.4,2.6,.95,60)}
-   for(const u of [12,23,33.4])lantern(b,U(u),Y,6.4,u<20?1:-1);lantern(b,U(.6),d.quay,5.2,1)
+   for(const u of [12,23,33.4])lantern(b,U(u),Y,6.4,u<20?1:-1,l);lantern(b,U(.6),d.quay,5.2,1,l)
   }
   if(s===2){b.put('spade',U(14.6),Y,2.4,1,1.1,null,.25);b.put('bucket',U(15.2),Y,2.6,0,1);b.put('stool',U(32.6),Y,3,0,1);b.put('lantern',U(32.6),Y+.42,3,0,1);b.put('gull',U(28),Y+1.08,6.85,1,1)}
  }

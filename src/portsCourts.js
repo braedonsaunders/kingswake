@@ -1,6 +1,7 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
+import {sides,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
+import {feasting} from './peoples/humanShore.js'
 import {flag} from './portsStreet.js'
-const {sin,cos,PI,min,abs}=Math
+const {sin,cos,PI,min}=Math
 
 // Paving inlaid with dark setts, traceries of the three voting houses
 // and the brass compass on which the royal standards used to be raised.
@@ -27,30 +28,6 @@ function carpets(b,w,d,l){
  }
  inlay(b,min(4.87,d*.144),16,l.dye,lime)
 }
-function feasting(b,l,d){
- for(let i=0;i<3;i++){
-  const z=(i-1)*d*.29
-  const n=24,width=13.4
-  for(const f of sides){
-   b.round('oak',honey,f*width,0,z+.81,.16,10.85,.13,8)
-   b.beam('oak',oak,[f*width,9.97,z],[f*width,10.5,z+1.62],.19)
-   b.beam('oak',oak,[f*width,7.9,z+.81],[f*(width-1.5),9.16,z+.81],.14)
-  }
-  for(let j=0;j<n;j++){
-   const point=(j,x)=>[width*(j*2/n-1),10-3.14*sin(PI*j/n)+.5*x,z+x*1.62]
-   const c=(j+i)%3?l.dye:lime
-   b.face('canvas',c,point(j,0),point(j+1,0),point(j+1,1),point(j,1))
-   b.face('canvas',c,point(j,1),point(j+1,1),point(j+1,0),point(j,0))
-   b.beam('oak',oak,point(j,1),point(j+1,1),.069)
-   if(j%2===1){
-    const [x,y]=point(j,0)
-    b.box('plain',soot,x,y-.27,z,.02,.29,.02)
-    b.lamp(x,y-.24,z,1.3,{glow:0})
-   }
-  }
- }
-}
-
 // Four worn paths between grass and curb, cut into the same mesh as the
 // paving. The well remains accessible from every direction.
 function common(b,r,id){

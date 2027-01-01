@@ -151,5 +151,5 @@ export function candle(b,x,y,z,glow=1.82){
  m.facets('plain',iron,0,-.19,0,.267,.18,.053,4)
  for(const f of sides)for(const s of sides)m.box('plain',iron,f*.12,-.51,s*.12,.039,.36,.039)
  m.effect('wick',0,-.43,0,.05,.1)
- m.effect('halo',0,-.31,0,glow)
+ if(glow)m.effect('halo',0,-.31,0,glow)
 }

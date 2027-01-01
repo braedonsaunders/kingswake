@@ -57,7 +57,7 @@ export function scour(b,width,seed,piers=[]){
 }
 
 // Local stone and the boards that wear down between the bollards.
-const paving={west:0xd2c7ad,thorn:0xc39e88,cairn:0xedbc91,elm:0xbcbca7,lamp:0xaabeba,
+const paving={west:0xa68c6a,thorn:0xc39e88,cairn:0xedbc91,elm:0xbcbca7,lamp:0xaabeba,
  saint:0xd7c7b2,salt:0xd1ba9f,kiln:0xc88c6a,rook:0x9493a1,white:0xccc7bc,
  crown:0xe0d6be,bell:0xb4c5ba,ash:0xa5988e}
 function pier(b,p,stage,l){
@@ -317,6 +317,14 @@ export function prop(b,p,l,stage){
    return
   }
   if(p.z>8)berth(b,p,l,stage)
+  if(l?.candle){
+   const f=p.x>0?-1:1
+   b.facets('oak',post,0,0,0,.145,3.22,.088,7)
+   b.box('oak',oak,f*.29,2.9,0,.97,.14,.16)
+   b.beam('oak',post,[0,2.42,0],[f*.43,2.96,0],.113)
+   l.candle(b,f*.54,2.89,0,2)
+   return
+  }
   // A turned foot, a tapered post and an iron arm to hang the light from.
   const f=p.x>0?-1:1
   lathe(b,'oak',post,0,0,0,[[.15,0],[.16,.02],[.16,.16],[.13,.2],[.108,.24],[.1,1.2],[.092,2.4],[.086,3.12],[.115,3.15],[.115,3.2],[.07,3.27],[0,3.33]],14)
@@ -345,7 +353,8 @@ export function prop(b,p,l,stage){
   for(const s of [1,-1]){const v=[[B,y,s*z],[C,m,s*z],[B,y+h,s*z]];b.face('oak',0x4d3323,...(s*f>0?v:[v[0],v[2],v[1]]))}
   for(const e of [[[B,y],[C,m]],[[C,m],[B,y+h]]]){const [p0,p1]=f>0?e:[e[1],e[0]];b.face('oak',0x5a3d2a,[...p0,z],[...p0,-z],[...p1,-z],[...p1,z])}
   b.tube('plain',iron,[[0,2.42,0],[-f*.2,2.52,0],[-f*.38,2.5,0],[-f*.44,2.42,0]],.013,7)
-  b.lamp(-f*.42,2.42,0,.95,{glow:1.9})
+  if(l.candle)l.candle(b,-f*.42,2.42,0,1.9)
+  else b.lamp(-f*.42,2.42,0,.95,{glow:1.9})
  }
  if(p.type==='cargo')cargo(b,p,l,stage)
  if(p.type==='well'&&stage===1)spring(b,p.fountain,l)
