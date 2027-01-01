@@ -2,6 +2,26 @@
 // between uprights first. A short stump can still be stepped over.
 const {PI,cos,sin,min,max,ceil}=Math
 const noise=i=>.5+.5*sin(i*73.781+9)
+// Where the stove or hearth flue rises in an open building so exterior chimney
+// and interior stovepipe/chimney breast always align cleanly.
+function hearthPos(b,sp,seed=1){
+ const {w,d}=sp,X=w/2-.42,Z=d/2-.42,v=(b.style??(seed%3))%3
+ if(b.soup)return {x:0,z:-d/2+.48}
+ switch(b.type){
+  case 'chapel':return {x:(seed%2?1:-1)*min(X-.68,w/2-1.12),z:Z-.65,kind:'pipe'}
+  case 'store':return {x:X-.6,z:Z*.4,kind:'pipe'}
+  case 'inn':return {x:X*.5,z:-Z+.32,kind:v===1?'stone':'brick'}
+  case 'school':return {x:X-.6,z:Z-.55,kind:'pipe'}
+  case 'smithy':return {x:-X+.9,z:-Z+.55,kind:v===2?'brick':'stone'}
+  case 'bunkhouse':return {x:0,z:-Z+1.0,kind:'pipe'}
+  case 'cookhouse':return {x:.6,z:-Z+.5,kind:v===0?'brick':'pipe'}
+  case 'depot':case 'station':return {x:-X+.7,z:Z-.48,kind:v===0&&b.type==='station'?'brick':'pipe'}
+  case 'sugarshack':return {x:0,z:-Z+.7,kind:'pipe'}
+  case 'cabin':case 'house':case 'hut':return {x:X-.65,z:-Z+.65,kind:b.type==='house'?(v===1?'brick':'stone'):(v===0&&b.type==='cabin'?'stone':'pipe')}
+  default:return null
+ }
+}
+
 export function frame(b,sp,seed){
  const {w,d,h,door,openFront}=sp,r=min(1,max(0,b.ruin||0))
  const parts=[]
@@ -30,8 +50,10 @@ export function frame(b,sp,seed){
    }
   }
  }
- if(b.soup||!(b.type==='smithy'&&r>.8)&&!sp.canvas&&!openFront&&['house','cabin','inn','cookhouse','smithy','store'].includes(b.type)){
-  parts.push({stack:true,x:b.soup?0:w*.26,z:-d/2+.48,w:.84,d:.85,a:0,h:(h+sp.ridge*.84+.85)*(1-r*(.23+.49*noise(seed)))})
+ const hearth=hearthPos(b,sp,seed)
+ if(hearth&&!(b.type==='smithy'&&r>.8)&&!sp.canvas&&!openFront){
+  const {x,z}=hearth
+  parts.push({stack:true,x,z,w:.84,d:.85,a:0,h:(h+sp.ridge*.84+.85)*(1-r*(.23+.49*noise(seed)))})
  }
  if(b.id==='longhouse'&&r<.8)for(const f of [-1,1])for(const s of [-1,1])
   parts.push({x:s*w*.44,z:f*d*.41,w:.4,d:.4,a:0,h,post:true})
