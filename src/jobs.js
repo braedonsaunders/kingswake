@@ -51,7 +51,14 @@ export function createJobs(g,api){
   return e?.step||e?.offer?e:null
  }
 
+ function outing(){
+  const b=state(),o=b.outing
+  if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
+  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:o.text}
+ }
  function guide(town){
+  const first=outing()
+  if(first)return {...first,spot:{},target:null,person:false}
   const e=trackedEntry()
   if(!e)return null
   const line=guideLine(e,player(),g.w,g.population?.live,town)
@@ -475,7 +482,7 @@ export function createJobs(g,api){
  }
 
  return {
-  state,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
+  state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
   joinOrder:id=>sendOp(id,'joinOrder'),
   leaveOrder:id=>sendOp(id,'leaveOrder'),
   atone:id=>sendOp(id,'atone'),
