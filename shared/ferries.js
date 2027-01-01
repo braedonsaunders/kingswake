@@ -3,7 +3,7 @@
 // get off and other people get on. If somebody is there already she waits off
 // the harbour like everybody else. All of it follows from the clock.
 import {district} from './streets.js'
-import {claimed} from './steamers.js'
+import {claimed} from './galleys.js'
 import {closed} from './layUp.js'
 import {shores} from './realm.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
@@ -64,7 +64,7 @@ function callers(list,id){
 }
 const mod=(a,n)=>((a%n)+n)%n
 // Whether the pier is hers. Whoever comes first in the book has it, and a
-// steamer comes before everybody.
+// galley comes before everybody.
 function free(l,k,began,id){
  if(claimed(id,began,began+visit.all))return false
  for(let i=0;i<k;i++){const {o,at}=l[i],late=mod(began+o.start-at,o.P);if(late<visit.all||late>o.P-visit.all)return false}

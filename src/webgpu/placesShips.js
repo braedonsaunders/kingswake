@@ -113,7 +113,7 @@ export function brushed({colour,uv,position:p=positionGeometry,boarded}){
  return c.mul(show.mul(.05,oilH(vec3(row,u.floor(),1.7)).sub(.5)).oneMinus(),show.mul(under.add(joint)).oneMinus())
 }
 export function varnish(){
- return worked({key:'steamer finish',shared:true,tide:materialReference('userData.tide','float'),
+ return worked({key:'galley finish',shared:true,tide:materialReference('userData.tide','float'),
   rough:({rough})=>rough.add(gloss(positionGeometry)),
   colour:q=>brushed({...q,boarded:materialReference('userData.boarded','float')})
  },'paint')
@@ -121,7 +121,7 @@ export function varnish(){
 
 export function ghost(power,window){
  const {k,fire,rim,lamps,clock:t}=power,p=positionGeometry
- return {key:window?'steamer windows':'steamer paint',
+ return {key:window?'galley windows':'galley paint',
   colour:({colour})=>Fn(()=>{
    const fleck=p.mul(5).floor().dot(vec3(12.9,78.2,37.7)).sin().mul(437.58).fract()
    mix(screenDoor(t.mul(7.3).fract().mul(61)),fleck,.35).greaterThan(k.mul(1.02)).discard()

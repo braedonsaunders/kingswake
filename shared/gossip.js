@@ -26,7 +26,7 @@ export const gossip=[
  ['What’s that smell?','New goats.','What was it before?','Old goats.'],
  ['The goose is standing in the road again.','Go round.','I went round. It came with me.'],
  ['I’m teaching the pig to sit.','How is it going?','He’s got me fetching.'],
- ['The steamer was on time today.','No.','I set my watch by it. Now everything else is wrong.'],
+ ['The galley was on time today.','No.','I set my watch by it. Now everything else is wrong.'],
  ['Did you mend the roof?','I moved the bucket.','That’s not mending it.','You haven’t seen how well I moved it.'],
  ['I had a letter from my brother.','What does he say?','That he’ll tell me when he sees me.','And when is that?','It didn’t say.'],
  ['Somebody’s building over on the point.','Building what?','A wall, so far. It might be a very thin house.'],

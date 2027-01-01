@@ -63,7 +63,8 @@ import {skyAction,tickSkies} from './skies.js'
 import {echoAction} from './echoes.js'
 import {hailAction,tradeAction} from './afloat.js'
 import {ferryAction} from './ferries.js'
-import {steamAction,tickSteamers} from './steamers.js'
+import {bridge,tread,Y2} from '../shared/galleyDeck.js'
+import {galleyAction,tickGalleys} from './galleys.js'
 import {boardersAction,tickBoarders} from './boarders.js'
 import {skiffAction,tickSkiffs} from './skiffs.js'
 import {carryOnMovingSite,reconnectOnMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite} from '../shared/movingSites.js'
@@ -97,9 +98,38 @@ const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
 const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
 
+// Before the Line changed ships a lake kept the same voyage under other names.
+// Convert those records once, including people already in the water or on deck.
+function restoreLine(saved){
+ const {w,people}=saved,v=w.province??={builds:[],logs:{},felled:{},damage:{}}
+ const old=v.steam||w.steam,refit=old||saved.steamTracks
+ if(old)v.galley??=old
+ delete v.steam;delete w.steam
+ saved.galleyTracks??=saved.steamTracks
+ delete saved.steamTracks
+ const actor=k=>k.replace(/^steam\./,'galley.').replace(/^(galley\.[^.]+\.)captain$/,'$1master')
+ for(const b of Object.values(v.galley||{}))if(b.lost)b.lost=b.lost.map(k=>k==='captain'?'master':k)
+ for(const d of Object.values(v.damageAtSea||{}))if(d.type==='steamer')d.type='galley'
+ for(const e of v.enemies||[])if(typeof e.group==='string'&&e.group.startsWith('steam:'))e.group='galley:'+e.group.slice(6)
+ for(const e of v.bodies||[])if(typeof e.actor==='string'&&e.actor.startsWith('steam.'))e.actor=actor(e.actor)
+ for(const table of [v.casualties,v.reactions])for(const k of Object.keys(table||{}))if(k.startsWith('steam.')){
+  table[actor(k)]=table[k];delete table[k]
+ }
+ for(const p of Object.values(people||{})){
+  for(const k of ['charge','last'])if(p.justice?.[k]==='steamer')p.justice[k]='galley'
+  if(p.waypoint?.track==='steamer')p.waypoint.track='galley'
+  if(p.keeps?.includes('whistle'))p.keeps=p.keeps.map(k=>k==='whistle'?'horn':k)
+  const d=p.travel?.deck
+  if(!refit||!d||d.hull||d.y!==Y2)continue
+  if(v.galley?.[d.id]?.drive?.pilot===p.id||Math.abs(d.x)<1.5&&d.z>-9.7&&d.z<-6.9)Object.assign(d,bridge)
+  else if(d.x>tread.x-tread.w-.42&&d.x<tread.x+tread.w+1.04&&Math.abs(d.z)<3.4)d.x=.35
+ }
+}
+
 const stepTime=.1
 export class World{
  constructor(saved,emit=()=>{},chart=loadAtlas()){
+  if(saved?.w)restoreLine(saved)
   this.w=saved?.w||fresh()
   this.w.yearStart??=yearStartFor(this.w.time)
   this.people=saved?.people||{}
@@ -123,7 +153,7 @@ export class World{
   initNavy(this,realmLand(chart,this.earth,this.retained,this.laser,this.crags))
   this.deliveries=saved?.deliveries||{}
   for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
-  this.steamTracks=saved?.steamTracks||{}
+  this.galleyTracks=saved?.galleyTracks||{}
   initMarches(this)
   resettle(this,saved)
   bridgeClock(this.w)
@@ -143,7 +173,7 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+  return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
  }
  // The rectangles where an older ground is still in force.
  kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}
@@ -221,7 +251,7 @@ export class World{
   if(a.type==='fallen')return fallenAction(this,p,a)
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
-  if(pilotOf(this,p)&&!(a.type==='steam'&&['steer','release','whistle'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
+  if(pilotOf(this,p)&&!(a.type==='galley'&&['steer','release','horn'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
   if(a.type==='meeting')return meetingAction(this,p,a)
@@ -250,7 +280,7 @@ export class World{
   if(a.type==='echo')return echoAction(this,p,a)
   if(a.type==='hail')return hailAction(this,p,a)
   if(a.type==='ferry')return ferryAction(this,p,a)
-  if(a.type==='steam')return steamAction(this,p,a)
+  if(a.type==='galley')return galleyAction(this,p,a)
   if(a.type==='fleet')return fleetAction(this,p,a,()=>expedition(this,p,{op:'board',rev:p.ship.rev}))
   if(a.type==='boarders')return boardersAction(this,p,a)
   if(a.type==='skiff')return skiffAction(this,p,a)
@@ -355,7 +385,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

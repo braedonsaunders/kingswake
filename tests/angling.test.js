@@ -370,17 +370,17 @@ test('a moored captain must walk to an actual rail and stay there',()=>{
  assert.equal(p.fishing,null)
 })
 
-import {castRoom,nearbySteam} from '../shared/fishingTraffic.js'
-import {berthOf} from '../shared/steamers.js'
-test('a steamer across the head of the pier stops a cast, and a turn finds a clear lane',()=>{
+import {castRoom,nearbyGalley} from '../shared/fishingTraffic.js'
+import {berthOf} from '../shared/galleys.js'
+test('a galley across the head of the pier stops a cast, and a turn finds a clear lane',()=>{
  const {p,world,input,tick}=lake(),{head}=berthOf(atlas,'west')
  const q=p.travel={...head.D.world(0,head.front-.7),y:head.top,yaw:head.D.yaw+Math.PI}
  world.w.province={};world.w.time=509
- const boats=nearbySteam(atlas,world.w,q)
+ const boats=nearbyGalley(atlas,world.w,q)
  assert.ok(boats.some(b=>b.port==='west'))
  assert.equal(castLane(atlas,q,0,q.yaw,boats),null)
  input('wind',{lure:0});tick(7);input('cast',{held:.7})
- assert.equal(p.fishing.reason,'steamer')
+ assert.equal(p.fishing.reason,'galley')
  const lane=findLane(atlas,q,0,boats)
  assert.ok(lane.end>lane.min)
  q.yaw=lane.yaw

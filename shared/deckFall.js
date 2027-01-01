@@ -1,6 +1,6 @@
 import {hulls,clamp} from './navy.js'
 import {form,hullPlan} from './hullDeck.js'
-import {standing as steamStanding} from './steamDeck.js'
+import {standing as galleyStanding} from './galleyDeck.js'
 import {siteById} from './sites.js'
 import {cabinOf,inCabin} from './cabins.js'
 
@@ -38,7 +38,7 @@ export function deckBounds(deck,site){
   halfX:z=>abs(z)<16?5.95:5.95*max(.25,1-((abs(z)-16)/7.5)**2),
   railY:()=>(deck.y||0)+.95,
   deckY:()=>deck.y||0,
-  standing:(x,z,y)=>steamStanding(x,z,y,0),
+  standing:(x,z,y)=>galleyStanding(x,z,y,0),
   indoor:()=>false
  }
 }

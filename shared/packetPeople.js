@@ -2,7 +2,7 @@ import {ports} from './harbors.js'
 import {headOf,nextIn,alongside,visit,wayDown} from './ferries.js'
 import {laneBoats,whereAt} from './traffic.js'
 import {seats} from './seats.js'
-import {toWorld} from './steamDeck.js'
+import {toWorld} from './galleyDeck.js'
 import {seeded} from './rules.js'
 import {women} from './citizens.js'
 

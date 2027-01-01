@@ -55,8 +55,8 @@ const rooms={
   }else{
    for(const [k,[f,z,y,a]] of [[1,-3.4,2.6,-PI/2],[1,1.6,3,-PI/2],[-1,-1.8,2.8,PI/2],[-1,3.4,2.5,PI/2]].entries())b.put('figurehead',f*(X-1.55),y,z,a+(k%2?.1:-.08),1.15)
    const S=[['chair',-1.9,.4,.7],['stool',-1.4,2.3,.1],['chair',1.6,.6,-.8],['keg',2.1,2.3,.2],['stool',1.3,3.4,1],['crate',-1.7,3.9,.3]];for(const [n,x,z,a] of S){b.put(n,x,0,z,a+PI);b.seat(x,n==='keg'?.9:.46,z,PI*0+a,0,'stool')}
-   b.put('chest',4,0,-2.7,-.5,1.1);b.put('barrel',5.1,0,-2.7,1);b.put('sternlamp',4.9,0,-1.6,.6,1.2);b.put('bell',4.1,.62,-2.6,0,1.1);b.put('capstan',4.4,0,3.2,.5,.8);b.put('binnacle',-5.4,0,-4.4,.6);b.put('clock',-5.35,0,3.9,PI/2);b.put('clock',-5.3,0,4.7,PI/2-.2,.9);b.put('anchor',5.2,0,.9,1.2,.9);b.put('trough',1,0,-9,0,.01)
-   tack(b,-4.3,.76,1,3,['bottle','goblet','compass']);b.put('lute',-4.9,.76,2.2,.6);b.put('bust',-3.8,.76,2.5,.9,1.1);b.put('vase',-4.8,.76,.2,1);b.put('ledger',-4,.76,1.6,.4);branch(b,-4.4,.75,{y:.76,h:.34,n:3,glow:2});b.put('whale',4.8,0,4.7,-2.3,1);b.put('gull',.5,5.98,-Z+.5,.4)
+   b.put('chest',4,0,-2.7,-.5,1.1);b.put('barrel',5.1,0,-2.7,1);b.put('candlestick',4.9,0,-1.6,.6,1.2);b.put('bell',4.1,.62,-2.6,0,1.1);b.put('capstan',4.4,0,3.2,.5,.8);b.put('binnacle',-5.4,0,-4.4,.6);b.put('clock',-5.35,0,3.9,PI/2);b.put('clock',-5.3,0,4.7,PI/2-.2,.9);b.put('anchor',5.2,0,.9,1.2,.9);b.put('trough',1,0,-9,0,.01)
+   tack(b,-4.3,.76,1,3,['jug','goblet','compass']);b.put('lute',-4.9,.76,2.2,.6);b.put('bust',-3.8,.76,2.5,.9,1.1);b.put('vase',-4.8,.76,.2,1);b.put('ledger',-4,.76,1.6,.4);branch(b,-4.4,.75,{y:.76,h:.34,n:3,glow:2});b.put('whale',4.8,0,4.7,-2.3,1);b.put('gull',.5,5.98,-Z+.5,.4)
   }
  },
  oak(b,o,stage){
@@ -124,7 +124,7 @@ const rooms={
    for(const [x,z,c] of [[-3.3,-3.4,1.5],[3.3,-3.4,1.5],[-3.3,2,1.5],[3.3,2,1.5],[0,4.6,1.3]]){b.cord([[x*.9,8,z],[x,4.1,z]],.01,0x9c7a48);b.lamp(x,4.1,z,c,{glow:4.6})}
   }else{
    // Lilies, and candles set on the water in walnut shells.
-   each(15,i=>{const x=(hash(i,1)-.5)*3.9,z=-.55+(hash(i,2)-.5)*5.3;if(abs(x)<.8&&z<-.6&&z>-4)return;const r=.13+.12*hash(i,3),a=hash(i,4)*tau;const c=b.vertex('green',0x4f8a4a,[x,.312,z],[0,1,0],0,0);let last;for(let k=0;k<=10;k++){const t=a+k/10*(tau-.5);const v=[x+r*cos(t),.312,z+r*sin(t)];if(last)b.face('plain',i%3?0x3f7a44:0x5a9450,[x,.313,z],v,last);last=v};if(i%4===0)rose(b,[x,.32,z],.09,0xf4e6ee,i)})
+   each(15,i=>{const x=(hash(i,1)-.5)*3.9,z=-.55+(hash(i,2)-.5)*5.3;if(abs(x)<.8&&z<-.6&&z>-4)return;const r=.13+.12*hash(i,3),a=hash(i,4)*tau;let last;for(let k=0;k<=10;k++){const t=a+k/10*(tau-.5);const v=[x+r*cos(t),.312,z+r*sin(t)];if(last)b.face('plain',i%3?0x3f7a44:0x5a9450,[x,.313,z],v,last);last=v};if(i%4===0)rose(b,[x,.32,z],.09,0xf4e6ee,i)})
    for(const [x,z] of [[-1.5,.8],[1.3,1.4],[-.6,1.9],[1.7,-.5],[-1.7,-1.6],[.5,.5]]){lathe(b,'oak',0x8a5a34,x,.3,z,[[.0001,0],[.07,.015],[.1,.05],[.085,.05],[.0001,.03]],10);taper(b,x,.33,z,.7,1.5)}
    b.put('trap',5.4,0,4.9,1);b.put('trap',5.0,0,5.5,2);b.put('netheap',-5.1,0,4.9,1);b.put('fishbasket',-4.2,0,5.4,1);b.put('basket',5.2,0,-5,1,1.6);b.put('urnflowers',-3.6,.17,-5.5,1);b.put('urnflowers',3.6,.17,-5.5,2);b.put('loon',1.2,.24,.9,2.4,.9)
   }
@@ -184,8 +184,8 @@ const rooms={
    for(const z of [-4.4,.4,5.4])crown(b,0,5.7,z,1.05,10,H,{glow:6,metal:brass})
    const [x,yy,z]=seat;seatOf(b,x,yy,z,{w:1.05,c:0x4a2e20,dye:l.dye});board(b.at(0,yy,z-.4),'oak',0x4a2e20,outline(1,2,'point'),0,.08,{centre:[0,.9]});b.box('canvas',l.dye,0,yy+.15,z-.385,.66,1.05,.05)
   }else{
-   const D=-Z+2.55;b.put('ledger',-.5,1.6,D,0,1.3);b.put('tomes',1.3,1.6,D,.3);b.put('tomes',1.35,1.74,D,.9,.8);b.put('hammer',.55,1.62,D+.1,1.2,.9,null,PI/2);sheetOf(b,0,1.605,D+.1,.42,.3,.1);branch(b,-1.7,D,{y:1.6,h:.36,n:3,glow:2.4});branch(b,1.9,D,{y:1.6,h:.36,n:3,glow:2.4})
-   b.put('scrolls',-2.1,1.6,D+.15,1);b.put('stool',4.6,.2,-3.7,0);b.put('bookshelf',-6.75,0,-3.2,PI/2);b.put('bookshelf',-6.75,0,-4.9,PI/2);b.put('hat_felt',4.4,.45,3.5,1);b.put('hat_straw',-3.2,.45,1.8,2);b.put('basket',-5.3,.45,5.1,1);for(const f of sides)banner(b.at(f*(X-.44),0,-6.5,-f*PI/2),0,8.6,0,1.1,2.6,l.dye,'elm')
+   const D=-Z+2.55;b.put('ledger',-.5,1.6,D,0,1.3);b.put('scrolls',1.3,1.6,D,.3);b.put('scrolls',1.35,1.74,D,.9,.8);b.put('hammer',.55,1.62,D+.1,1.2,.9,null,PI/2);sheetOf(b,0,1.605,D+.1,.42,.3,.1);branch(b,-1.7,D,{y:1.6,h:.36,n:3,glow:2.4});branch(b,1.9,D,{y:1.6,h:.36,n:3,glow:2.4})
+   b.put('scrolls',-2.1,1.6,D+.15,1);b.put('stool',4.6,.2,-3.7,0);b.put('cabinet',-6.75,0,-3.2,PI/2);b.put('cabinet',-6.75,0,-4.9,PI/2);b.put('hat_felt',4.4,.45,3.5,1);b.put('hat_straw',-3.2,.45,1.8,2);b.put('basket',-5.3,.45,5.1,1);for(const f of sides)banner(b.at(f*(X-.44),0,-6.5,-f*PI/2),0,8.6,0,1.1,2.6,l.dye,'elm')
   }
  },
  rook(b,o,stage){
@@ -258,7 +258,7 @@ const rooms={
    each(26,i=>{const a=i*2.399,r=1.75+2.4*hash(i,1),x=max(-X+.7,min(X-.7,r*cos(a))),z=max(-Z+.8,min(Z-.8,.2+r*1.35*sin(a))),y=4.2+4.6*hash(i,2);b.cord([[x,H,z],[x,y,z]],.006,0x6a5a48);b.lamp(x,y,z,1+.7*hash(i,3),{a:i,glow:i%3?0:4.4})})
    const [x,y,z]=seat;seatOf(b,x,y,z,{w:.95,c:walnut,dye:l.dye,trim:brass});board(b.at(0,y,z-.4),'oak',0x1f5a5a,outline(.95,1.8,'round'),0,.07,{centre:[0,.8]});each(11,i=>{const a=(i-5)*.26;b.tube('brass',gilt,[[sin(a)*.3,y+1.36+cos(a)*.3,z-.36],[sin(a)*(i%2?.62:.78),y+1.36+cos(a)*(i%2?.62:.78),z-.36]],t=>.028*(1-t)+.004,5)})
   }else{
-   for(const f of sides){b.put('cabinet',f*4.2,0,-5.3,-f*PI/2+f*.2,.85);b.put('ladder',f*4.5,0,2.1,-f*PI/2,1.9);b.put('candle',f*.85,.56,1,1);b.put('sidetable',f*4.3,0,5.2,0);b.put('shiplamp',f*4.3,.75,5.2,1,1.1);b.put('shiplamp',f*4.55,.75,5.05,2,.8);b.effect('halo',f*4.3,1.1,5.2,2.2)};b.put('bucket',1.5,0,1.5,1);b.put('stool',-1.7,0,-1.4,1);b.seat(-1.7,.46,-1.4,.7,0,'stool');b.put('cat',-1.05,.56,-.5,2.4,.95)
+   for(const f of sides){b.put('cabinet',f*4.2,0,-5.3,-f*PI/2+f*.2,.85);b.put('ladder',f*4.5,0,2.1,-f*PI/2,1.9);b.put('candle',f*.85,.56,1,1);b.put('sidetable',f*4.3,0,5.2,0);b.put('candlestick',f*4.3,.75,5.2,1,1.1);b.put('candlestick',f*4.55,.75,5.05,2,.8);b.effect('halo',f*4.3,1.1,5.2,2.2)};b.put('bucket',1.5,0,1.5,1);b.put('stool',-1.7,0,-1.4,1);b.seat(-1.7,.46,-1.4,.7,0,'stool');b.put('cat',-1.05,.56,-.5,2.4,.95)
   }
  },
  bell(b,o,stage){
@@ -295,7 +295,7 @@ const rooms={
    for(const f of sides)each(6,i=>{const X_=f*(2.1+i*.26),h=.5+.09*(i%3)+.1*(5-i);lathe(b,'stone',lime,X_,.51,-Z+.7,[[.09,0],[.05,.05],[.05,h-.06],[.09,h]],10);taper(b,X_,.51+h,-Z+.7,1.1,i%3?0:2.6)})
   }else{
    for(const f of sides)for(const [k,z] of [-2.8,.8,4.4].entries()){b.put('stool',f*5.2,0,z+1,1);b.seat(f*5.2,.46,z+1,-f*PI/2,0,'stool');b.put('sidetable',f*6.55,0,z+1.02,0,.72);b.put(['flowers','pitcher','vase'][k],f*6.55,.55,z+1.02,1);b.put('bowl',f*6.35,.55,z+.88,1,.9)}
-   b.put('basket',2.3,0,-5,1,1.7);b.put('bolts',-2.6,0,-4.9,.4);b.put('urnflowers',3.4,.51,-7.4,1);b.put('urnflowers',-3.4,.51,-7.4,2);b.put('cat',5.6,.66,1.5,1);b.put('tomes',6.5,.55,4.1,1,.8)
+   b.put('basket',2.3,0,-5,1,1.7);b.put('bolts',-2.6,0,-4.9,.4);b.put('urnflowers',3.4,.51,-7.4,1);b.put('urnflowers',-3.4,.51,-7.4,2);b.put('cat',5.6,.66,1.5,1);b.put('scrolls',6.5,.55,4.1,1,.8)
   }
  },
  white(b,o,stage){

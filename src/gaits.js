@@ -17,6 +17,8 @@ const ways=[
 ]
 const from=[0,2.4,5,8.2]
 export function gaits({bones,joints,mesh,legs,way}){
+ // Shorter legs tuck less and take more steps to cover the same ground.
+ const size=way.gaits
  const rest=bones.hips.position.clone(),now={...ways[0],at:[...ways[0].at],up:[...ways[0].up],stride:2},U=new T.Vector3(),I=new T.Quaternion(),G=new T.Vector3(),up=new T.Vector3()
  let which=0,phase=0,v=0,go=0,air=0,turning=0
  const limbs=['b1','f1','b-1','f-1'].map((key,i)=>{
@@ -49,7 +51,7 @@ export function gaits({bones,joints,mesh,legs,way}){
    for(const p of ['duty','bob','twice','rock','nod','sway','fold'])now[p]+=(g[p]-now[p])*k
    for(let i=0;i<4;i++)now.at[i]+=(g.at[i]-now.at[i])*k
    for(let i=0;i<2;i++)now.up[i]+=(g.up[i]-now.up[i])*k
-   now.stride+=(g.a+g.b*v-now.stride)*k
+   now.stride+=((g.a+g.b*v)*size-now.stride)*k
    go+=((v>.12?min(1,.35+v*.75):0)-go)*(1-Math.exp(-dt*6));air+=((want.air?1:0)-air)*(1-Math.exp(-dt*(want.air?11:7)))
    phase=(phase+dt*v*(speed<-.05?-1:1)/now.stride+1)%1
    const w=phase*tau,on=go*(1-air),{duty,rock,bob,nod}=now,half=min(.6,duty*now.stride/2)
@@ -70,9 +72,9 @@ export function gaits({bones,joints,mesh,legs,way}){
     }else{
      const k=(s-duty)/(1-duty),m=min(1.1*half,2*half*(1-duty)/duty),k2=k*k,k3=k2*k
      z=(2*k3-3*k2+1)*half+(k3-2*k2+k)*m-(-2*k3+3*k2)*half+(k3-k2)*m
-     const hump=sin(PI*Math.pow(k,.82));y=lift*hump*(1+.15*hump)+.05*(1-soft(k/.3))
+     const hump=sin(PI*Math.pow(k,.82));y=size*lift*hump*(1+.15*hump)+.05*(1-soft(k/.3))
      const start=fore?-half*.78:-half*.55-.06,end=fore?half*.78:half*.55-.06
-     a=mix(start,end,soft((k-.25)/.72))-(fore?now.fold:now.fold*.55)*hump*(1-.55*k)
+     a=mix(start,end,soft((k-.25)/.72))-size*(fore?now.fold:now.fold*.55)*hump*(1-.55*k)
     }
     z*=go;y*=go;a*=go
     if(air>.001){z=mix(z,fore?-.2:.42,air);y=mix(y,fore?.52:.26,air);a=mix(a,fore?-1.45:-.95,air)}

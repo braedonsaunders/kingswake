@@ -60,7 +60,7 @@ export function shop(parent){
 const models=new Map()
 // Exhaust puffs expand and drift back along the slipstream.
 export function exhaust(root,x,y,z){
- // The same turbulent, soft-edged billboards as the steamers. Leave
+ // The same turbulent, soft-edged billboards as the tugs. Leave
  // steam at the world position of the vent while the engine turns away.
  const n=40,{mesh,habit,site,m}=reek(n)
  const from=new T.Vector3(),now=new T.Vector3(),trail=[],life=.86

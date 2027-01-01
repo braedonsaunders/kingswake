@@ -3,15 +3,15 @@ import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
-import {toWorld} from '../shared/steamDeck.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
+import {toWorld} from '../shared/galleyDeck.js'
 import {leaveLoot} from '../server/loot.js'
 for(const mode of process.argv.length>2?process.argv.slice(2):['shore','deck']){
  const deck=mode==='deck'
  const v=await voyage('loot',({world,p,w,ashore})=>{
   w.time=deck?560:660;p.shipless=false;p.tool='sword'
   if(deck){
-   const s=steamAt(world.atlas,shipOf.get('augusta'),w.time),y=4.72
+   const s=galleyAt(world.atlas,shipOf.get('augusta'),w.time),y=4.72
    const stand=z=>({...toWorld(s,0,z),y,deck:{id:'augusta',x:0,z,y,yaw:Math.PI}})
    p.travel={...stand(2),yaw:s.yaw+Math.PI,pitch:-.55,steps:0};p.line={paid:'augusta'}
    leaveLoot(world,{...stand(3.95),name:'Guard of the Line',kind:'outrider',gun:'musket'})

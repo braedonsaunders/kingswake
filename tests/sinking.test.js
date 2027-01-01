@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {poseOf} from '../server/steamers.js'
+import {poseOf} from '../server/galleys.js'
 import {damageBoat,tickWrecks} from '../server/marine.js'
 import {survivors} from '../shared/marine.js'
 import {craft} from '../shared/traffic.js'
@@ -11,7 +11,7 @@ import {vessel} from '../shared/navy.js'
 test('Two witnesses see the same Augusta passengers leave their decks, swim and get picked up',async()=>{
  const g=new World(),p=g.add('a','One'),other=g.add('b','Two'),w=g.w
  w.time=640
- const at=poseOf(g,'augusta'),s={...at,id:'augusta',key:'saugusta',type:'steamer',name:'Augusta',crew:12,B:12,L:46}
+ const at=poseOf(g,'augusta'),s={...at,id:'augusta',key:'saugusta',type:'galley',name:'Augusta',crew:12,B:12,L:46}
  for(const o of [p,other])o.travel={...at,y:7.5,deck:{id:s.id,x:0,z:-8,y:7.5}}
  damageBoat(g,null,{pirate:true,s,x:s.x,z:s.z},2000)
  const d=w.province.damageAtSea.saugusta

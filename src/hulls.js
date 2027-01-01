@@ -2,7 +2,7 @@ import {privateIce} from './iceHulls.js'
 import {berthKey} from '../shared/flotilla.js'
 import {craft} from '../shared/traffic.js'
 import {specs} from '../shared/navy.js'
-import {hull as steam} from '../shared/steamers.js'
+import {hull as galley} from '../shared/galleys.js'
 // Ships are solid from the outside too. Somebody swimming comes up against the
 // planks, and if she is their own ship there is a ladder down her side.
 const {sin,cos,abs,hypot,min,max}=Math
@@ -19,7 +19,7 @@ export function makeHulls(g){
   for(const s of [g.p.ship,...(g.players||[]).map(p=>p.ship),...g.w.province?.berths||[]]){if(s?.hp>0&&(!s.active||s.id===g.p.ship?.id||!privateIce(g))&&g.w.province?.damageAtSea?.['m'+s.id]?.sunk==null&&(s.active||!piers.has(berthKey(s)))){if(!s.active)piers.add(berthKey(s));const h=specs(s);add(s.id,s,h.L,h.B,s.id===g.p.ship?.id&&!s.eta?s:null)}}
   if(!privateIce(g))for(const e of g.w.fleet?.enemies||[])if(e.hp>0){const h=specs(e);add(e.id,e,h.L,h.B)}
   for(const l of g.traffic?.near||[])if(l.damage?.sunk==null&&l.x!=null&&craft[l.o.k])add('t'+l.o.id,l,craft[l.o.k].L,craft[l.o.k].B)
-  for(const l of g.steamers?.list||[])if(l.damage?.sunk==null&&l.d<200)add('s'+l.s.id,l.at,steam.L,steam.B)
+  for(const l of g.galleys?.list||[])if(l.damage?.sunk==null&&l.d<200)add('s'+l.s.id,l.at,galley.L,galley.B)
   return list
  }
  // Under her keel is a way through, for whoever has the breath.

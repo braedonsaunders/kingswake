@@ -1,7 +1,7 @@
 import {iceState} from '../shared/ice.js'
 import {specs,beamOf} from '../shared/navy.js'
 import {craft} from '../shared/traffic.js'
-import {hull as steam} from '../shared/steamers.js'
+import {hull as galley} from '../shared/galleys.js'
 import {hull as skiff} from '../shared/skiffs.js'
 // Ships following the real timetable cannot sail on somebody else's winter.
 export const privateIce=g=>!!g.p?.preview&&iceState(g.shore)?.level>.055
@@ -25,7 +25,7 @@ export function makeIceHulls(g){
   n=0;ex=x;ez=z
   const q=g.walker
   if(g.swimmer?.active&&q&&!q.pool&&!q.cave&&q.depth<.5)add(q.x,q.z,0,4,2,0,false,true)
-  for(const l of g.steamers?.list||[])if(l.damage?.sunk==null&&l.d<2600)add(l.at.x,l.at.z,l.at.yaw+(l.at.way<0?Math.PI:0),steam.L,steam.W,40+abs(l.at.speed||0)*34)
+  for(const l of g.galleys?.list||[])if(l.damage?.sunk==null&&l.d<2600)add(l.at.x,l.at.z,l.at.yaw+(l.at.way<0?Math.PI:0),galley.L,galley.W,40+abs(l.at.speed||0)*34)
   const mine=g.p?.ship
   if(!helm.ashore&&helm.vessel)ship(helm.vessel,helm.x??helm.vessel.x,helm.z??helm.vessel.z,helm.yaw??helm.vessel.yaw,true)
   else if(mine&&mine.hp>0)ship(mine)

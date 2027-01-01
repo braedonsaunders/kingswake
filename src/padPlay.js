@@ -92,12 +92,12 @@ export function makePad(g,h){
    if(pad.hit('menu'))h.press('Escape')
    return
   }
-  // At the wheel of a steamer: the same hands as any other vehicle.
-  if(g.steam?.steering()){
+  // At the wheel of a galley: the same hands as any other vehicle.
+  if(g.galley?.steering()){
    out.attack=out.guard=false
-   if(pad.hit('attack'))g.steam.whistle()
-   if(pad.hit('scope'))g.steam.view()
-   if(pad.hit('interact')||pad.hit('dodge'))g.steam.release()
+   if(pad.hit('attack'))g.galley.horn()
+   if(pad.hit('scope'))g.galley.view()
+   if(pad.hit('interact')||pad.hit('dodge'))g.galley.release()
    if(pad.hit('map'))h.press('KeyM')
    if(pad.hit('menu'))h.press('Escape')
    return
@@ -200,8 +200,8 @@ export function makePad(g,h){
   if(root.querySelector('.sb')&&!menuHas().keys){
    leaveMenu()
    const x=across(),y=x?0:along()
-   if(again(x?'sbx'+x:y?'sby'+y:'',260,110)){g.steam.key(x?(x<0?'ArrowLeft':'ArrowRight'):(y<0?'ArrowUp':'ArrowDown'));pad.rumble(0,.14,26)}
-   if(pad.hit(0)){g.steam.key('Enter');pad.rumble(.12,.25,45);return}
+   if(again(x?'sbx'+x:y?'sby'+y:'',260,110)){g.galley.key(x?(x<0?'ArrowLeft':'ArrowRight'):(y<0?'ArrowUp':'ArrowDown'));pad.rumble(0,.14,26)}
+   if(pad.hit(0)){g.galley.key('Enter');pad.rumble(.12,.25,45);return}
    if(pad.hit(1)||pad.hit(9)){h.press('Escape');return}
    return
   }
