@@ -1,4 +1,5 @@
-import {tierOf,tierLabels,powerAt} from '../shared/ladder.js'
+import {tierOf,tierLabels,powerAt,focusPower} from '../shared/ladder.js'
+import {bowRange} from '../shared/combat.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {machines} from '../shared/transport.js'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
@@ -24,19 +25,24 @@ function shelf(s,o){
  if(s.kind==='cloth')return o.wear?'Clothes':o.hat?'Hats':'Armour'
  return stowable(o.k)?'Tools':'Materials'
 }
-const brief={
- powder:'Black powder for any gun. Each shot takes one measure of powder and one lead ball.',
- shot:'Lead balls fit every gun. Each round takes one ball and one measure of powder.',
- gunparts:'Assemble guns and bayonets at a gunsmith’s bench. A musket takes two gun parts, a barrel and a stock.'
-}
+const bows={bow:{damage:35,range:bowRange,delay:.64},crossbow:arms.crossbow}
+const blades={...arms,sword:{damage:29,reach:2.45,delay:.57},steel:{damage:46,reach:2.45,delay:.57}}
 function stats(p,k,tier){
  const row=(name,value,compare,unit='',lower=false)=>({name,value,compare,unit,lower})
  if(isArmour(k)){
   const old=wornOf(p,armour[k].at),a=piecePower(k,tier||1),b=old?piecePower(old,armourTier(p,old)):{}
+  if(k==='cloak')return [row('Will',a.will,b.will||0),row('Spell bonus',Math.round(100*a.power),Math.round(100*(b.power||0)),'%')]
+  if(a.breath)return [row('Block cost',Math.round(100*a.breath),Math.round(100*b.breath),'%',true),row('Weight',a.weight,b.weight,'',true)]
   return [a.guard!=null&&row('Blade protection',a.guard,b.guard,'%'),a.shot!=null&&row('Shot protection',a.shot,b.shot,'%'),a.warm!=null&&row('Warmth',a.warm,b.warm),row('Weight',a.weight,b.weight,'',true)].filter(Boolean)
  }
- if(!guns[k]&&!arms[k])return
- const table=guns[k]?guns:arms,a=table[k],other=table[p.tool]?p.tool:Object.keys(table).find(t=>hasGear(p,t)),b=table[other]||{}
+ if(k==='wand'||k==='staff'){
+  const a=focusPower({gear:{[k]:tier},tool:k}),b=focusPower(p)
+  return [row('Spell power',Math.round(100*a.power),Math.round(100*b.power),'%'),row('Will cost',Math.round(100*a.thrift),Math.round(100*b.thrift),'%',true)]
+ }
+ const table=guns[k]?guns:bows[k]?bows:blades,a=table[k]
+ if(!a)return
+ const held=p.tool==='sword'&&p.gear.steel?'steel':p.tool
+ const other=table[held]?held:hasGear(p,k)?k:Object.keys(table).find(t=>hasGear(p,t)),b=table[other]||{}
  const power=v=>v.damage*(v.pellets||1)
  return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
@@ -51,7 +57,7 @@ function stock(g,s,o){
  return {id:k,tier:o.tier,grade:o.tier?tierLabels[o.tier]:undefined,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
   price:repair?3:mine||o.onlySell?undefined:cost(s,o),sell:gear?undefined:buyingPrice(s,o),limit:gear?1:undefined,
   stock:mine||o.onlySell?undefined:remaining(g.w,s,o),disabled:mine&&!wear&&!repair?'Owned':isGun(k)&&!mine&&!g.w.workshop.blackPowder?'Learn at Hammer Point or Stone Keel':'',
-  actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:brief[k]||o.desc,
+  actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:o.desc,
   model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k)||['bow','steel','sword'].includes(k))?k:null,fit:fit?{kind:'me',player:look}:null}
 }
 export function makeShops(g,{send,note}){
@@ -135,7 +141,7 @@ export function makeShops(g,{send,note}){
       if(!tryOn(g.p,o))return
       if(ownsClothes(g.p,o))return {text:'Wear '+o.name,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
      }
-     const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k)&&!upgrade(g.p,o),left=remaining(g.w,s,o),name=(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
+     const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k)&&!upgrade(g.p,o),left=remaining(g.w,s,o),name=(o.tier?tierLabels[o.tier]+' ':'')+(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
      const price=cost(s,o)+' crowns'
      if(have||!left)return {text:name+'  ·  '+price+'  ·  '+(have?'Owned':'Sold out'),go:()=>c&&enter(s,c)}
      return {text:'Buy '+name+'  ·  '+price,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}

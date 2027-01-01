@@ -67,6 +67,28 @@ try{
  const sent=await page.evaluate(()=>window.sent)
  console.log(sent)
  assert.equal(sent.tier,5);assert.equal(sent.binding,4)
+ const offers=await page.evaluate(async()=>{
+  const {makeShops}=await import('/src/shopBook.js'),{shopPlan}=await import('/shared/shops.js')
+  const {shores}=await import('/shared/harbors.js')
+  const items={}
+  for(const i of [0,2]){
+   const l={x:0,y:0,z:0,w:10,d:10,a:0}
+   l.shop=shopPlan(shores.west,l,null,{i})
+   const c=l.shop.counters[0]
+   const g={p:{id:'ash',tool:'hands',gear:{},goods:{},worn:{},look:{sex:'m',face:'m01',wear:['shirt','trousers']}},
+    w:{time:100,workshop:{}},walker:{x:c.x,y:0,z:c.z+1.6,yaw:Math.PI,pitch:0},
+    townAt:()=>({local:(x,z)=>({x,z}),yaw:0,shops:[l]}),
+    counter:{open:read=>{for(const s of read().sections)for(const item of s.items)
+     if(item.stats)items[item.id]=item.stats.map(v=>v.value)}}}
+   makeShops(g,{send(){}}).offer().go()
+  }
+  return items
+ })
+ assert.deepEqual(offers.cloak,[14,7])
+ assert.deepEqual(offers.wand,[133,87])
+ assert.equal(offers.targe[0],72)
+ assert.equal(offers.steel[0],53)
+ assert.equal(offers.bow[0],40)
  const images=await page.evaluate(async()=>{
   document.getElementById('workshop').hidden=true
   const {turntable}=await import('/src/pack.js'),{uniformOf}=await import('/shared/armourRack.js'),{gearName}=await import('/shared/equipment.js')
