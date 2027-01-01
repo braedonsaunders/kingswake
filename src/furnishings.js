@@ -4,7 +4,7 @@ import {wrought,worn} from './portsIronwork.js'
 import {fielded} from './portsTrades.js'
 import {plant} from './portsGreens.js'
 import {rug,on} from './prints.js'
-import {fittings} from './peoples/fittings.js'
+import {fittings,trestle} from './peoples/fittings.js'
 import {has,size} from './props.js'
 import {bough} from './foliage.js'
 
@@ -20,12 +20,14 @@ const rail=(b,p,q,k,h=k,c=oak)=>moulding(b,'oak',c,[p,q],[0,0,1],[[-k,-h],[k,-h]
 function top(b,y,w,d,t=.05,c=pale,n=max(3,round(d/.2))){
  for(let i=0;i<n;i++){
   const z=(i+.5)/n*d-d/2,k=d/n/2-.0015
-  moulding(b,'oak',i%3===1?ash:c,[[-w/2,y,z],[0,y+.001*sin(i*3),z],[w/2,y,z]],[0,0,1],[[-k,-t],[k,-t],[k,-t*.18],[k-.006,0],[-k+.006,0],[-k,-t*.18]])
+  moulding(b,'oak',i%3===1?b.style?.rim||ash:c,[[-w/2,y,z],[0,y+.001*sin(i*3),z],[w/2,y,z]],[0,0,1],[[-k,-t],[k,-t],[k,-t*.18],[k-.006,0],[-k+.006,0],[-k,-t*.18]])
  }
 }
 const turned=(b,x,y,z,h,r,c=oak)=>lathe(b,'oak',c,x,y,z,[[r*.8,0],[r*1.1,h*.02],[r*1.1,h*.06],[r*.7,h*.09],[r*.85,h*.14],[r*1.15,h*.3],[r*.95,h*.46],[r*.62,h*.6],[r*.7,h*.66],[r*1.05,h*.7],[r*.7,h*.735],[r*1.15,h*.78],[r*1.15,h]],14)
 function frame(b,w,d,h,{leg=.045,low=.16,c=oak}={}){
  const x=w/2-leg-.03,z=d/2-leg-.03
+ c=b.style?.wood||c
+ for(const f of sides)for(const g of sides)b.box('oak',b.style?.rim||honey,f*x,h-.13,g*(z+leg),.034,.035,.024)
  for(const f of sides)for(const g of sides)post(b,f*x,0,g*z,h-.05,leg,c)
  for(const g of sides){rail(b,[-x,h-.12,g*z],[x,h-.12,g*z],leg*.62,.062,c);rail(b,[-x,low,g*z],[x,low,g*z],leg*.6,.034,c)}
  for(const f of sides){rail(b,[f*x,h-.12,-z],[f*x,h-.12,z],leg*.62,.062,c);rail(b,[f*x,low+.07,-z],[f*x,low+.07,z],leg*.6,.034,c)}
@@ -226,7 +228,7 @@ const make={
  },
  supper(b){
   // A trestle board laid for a harvest supper.
-  for(const f of sides){const x=f*.58;rail(b,[x,.04,-.34],[x,.04,.34],.045,.04,walnut);slab(b,'oak',oak,[[x-.05,.07,.17],[x+.05,.07,.17],[x+.05,.7,.12],[x-.05,.7,.12]],.06);slab(b,'oak',oak,[[x+.05,.07,-.17],[x-.05,.07,-.17],[x-.05,.7,-.12],[x+.05,.7,-.12]],.06);rail(b,[x,.71,-.36],[x,.71,.36],.045,.035,walnut)}
+  for(const f of sides)trestle(b,f*.58,.8,.75,b.style||fittings('human'))
   rail(b,[-.66,.36,0],[.66,.36,0],.028,.05,oak);top(b,.8,1.7,.8,.05,0xb0835a,4)
   for(let k=0;k<12;k++)band(b,'canvas',12,(i,e)=>{const s=(k+e)/12*2.02-1.01,over=max(0,abs(s)-.852),f=Math.sign(s),u=i/12-.5;return [[over?f*(.858+.006*sin(u*22)):s,over?.803-over:.803,-u*.34],over?[f,0,0]:[0,1,0],s*.3,u*.1,abs(u)>.4&&abs(u)<.46?0x9c3527:linen,over?.75:1]})
   goods(b,['loaf',-.12,.805,.03,.5,.95],['board',-.12,.8,.03,0,.7],['cheese',.2,.806,-.06,1,.85],['pitcher',.02,.804,-.24,2,.9],['platter',.42,.803,.12,0,.72],['ham',.42,.82,.12,.6,.62],['plates',-.56,.802,.24,0,.62],['goblet',-.4,.802,.27,0,.8],['goblet',.62,.802,-.23,0,.8],['bowl',.56,.802,-.02,0,.7],['apple',-.33,.803,-.2,0,1],['pear',-.42,.803,-.25,2,1],['apple',-.38,.803,-.13,3,.95],['candlestick',-.6,.802,-.12,0,1],['mug',.7,.802,.2,1,1])
@@ -320,7 +322,8 @@ const make={
   lathe(b,'brass',wrought,0,0,0,[[.17,0],[.17,.02],[.12,.035],[.05,.06],[.03,.1],[.022,.14]],20);for(let i=0;i<3;i++){const a=i*tau/3;b.tube('brass',wrought,[[.03*cos(a),.12,.03*sin(a)],[.11*cos(a),.08,.11*sin(a)],[.17*cos(a),.012,.17*sin(a)]],.011,7)}
   b.tube('brass',wrought,[[0,.1,0],[0,.8,0],[0,1.28,0],[.02,1.4,0],[.09,1.44,0],[.14,1.39,0]].map(([x,y,z])=>[x-.02,y,z]),.0115,9)
   for(const y of[.32,.7,1.06])lathe(b,'brass',brass,-.02,y,0,[[.012,0],[.024,.012],[.012,.024]],12)
-  fittings('human').candle(b,.12,1.395,0,3,.82)
+  const style=b.style||fittings('human')
+  style.candle(b,.12,1.395,0,3,.82)
  },
  candles(b){
   lathe(b,'brass',wrought,0,0,0,[[.2,0],[.2,.02],[.13,.035],[.05,.07],[.03,.12]],20)
