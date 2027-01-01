@@ -360,14 +360,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(3,dug.mul(.6),vec3(.7,.6,.52))
   soil(7,dug.mul(.5),vec3(.85))
   left.subAssign(dug)
-  // Broken stone at the foot of both Sturgeon approaches.
-  const bankOffset=bank.xz.sub(vec2(-1997.4,-13280)).abs()
-  If(bankOffset.x.lessThan(58).and(bankOffset.y.lessThan(23)).and(bank.y.lessThan(6)),()=>{
-   const d=length(vec2(max(0,sub(28.5,bankOffset.x)).mul(1.35),bankOffset.y))
-   const stone=smoothstep(9,13,d).mul(smoothstep(18,21,d).oneMinus()).mul(smoothstep(3,6,bank.y).oneMinus())
-   face(6,stone,vec3(.91,.96,1.04),.22)
-   soil(7,stone.mul(.6),vec3(.7,.76,.81))
-  })
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
   const cart=cartTrack.toVar()
@@ -483,7 +475,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const wheaten=step(crops,.56).sub(stubble).toVar()
   const blooming=step(crops,.66).mul(step(.56,crops)).toVar()
   const line=sub(1,smoothstep(.006,.016,abs(fract(p.x.div(182).add(mul(.13,sin(p.z.mul(.004)))).add(.5)).sub(.5)))).toVar()
-  // Every second line across is a road: two ruts, and grass where the horse walks.
   const turned=ploughed.mul(crop).toVar()
   If(crop.greaterThan(0),()=>{
    soil(3,left.mul(crop).mul(mix(.3,.95,ploughed)),mix(vec3(1.05,.86,.66),vec3(1.22,.98,.76),rows).mul(mix(1,add(.72,mul(.4,rows)),ploughed)))
@@ -577,8 +568,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
    field_.assign(mix(mix(field_,vec3(.4,.27,.075),wheaten),mix(vec3(.21,.2,.09),vec3(.36,.34,.22),mid.r),blooming))
    field_.assign(mix(mix(field_,vec3(.15,.1,.062),ploughed),vec3(.075,.11,.035),line.mul(.8)))
    distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
-   const wide_=max(1.7,fwidth(near.z).mul(.8)).toVar()
-   distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
    // From above the open meadow breaks into swathes between the groves.
    // Keep the brighter grass underfoot and the crop lots distinct.
    const meadowLight=grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b))
@@ -617,7 +606,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // Use the same mineral samples and normal as the adjacent bank.
   If(stone.greaterThan(.001).and(range.lessThan(95)),()=>{
    const rows=bank.xz.mul(vec2(1.87,2.93)).add(needles.rg.sub(.5).mul(.052),mid.bg.sub(.5).mul(.1)).toVar()
-   rows.x.addAssign(floor(rows.y).mod(2).mul(.5))
+   const course=floor(rows.y).toVar()
+   rows.x.mulAssign(add(.87,fract(sin(course.mul(51.7)).mul(2771.1)).mul(.26)))
+   rows.x.addAssign(course.mod(2).mul(.5))
    const cell=floor(rows),variation=fract(sin(dot(cell,vec2(32.71,91.27))).mul(1753.1))
    const face=fract(rows).sub(.5),rim=vec2(.5).sub(abs(face)).mul(vec2(1.45,1))
    const joint=min(rim.x,rim.y),soft=fwidth(joint).min(.18)

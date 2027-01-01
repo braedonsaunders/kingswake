@@ -1,6 +1,7 @@
 import {rank,muster,quarterPrice} from './officers.js'
 import {weatherAt} from './skies.js'
 import {founders,settled} from './peoples.js'
+import {relative} from './bridgePlan.js'
 import {fairways,crossings} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
 
@@ -390,9 +391,12 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  // A maintained channel can carry a keel under the leaves but fail
  // the extra offshore depth margin of the open-lake search. Sound the
  // actual beam on a short approach through an opening.
- if(range(start,end)<220&&crossings.some(o=>range(o.channel,start)<120&&range(o.channel,end)<120)){
-  const yaw=bearing(start,end),half=beamOf(h)/2+1
-  const clear=(a,b)=>[-half,0,half].every(d=>channel(chart,offset({...a,yaw},d,0),offset({...b,yaw},d,0),need))
+ if(range(start,end)<220&&crossings.some(o=>range(o.channel,start)<120&&range(o.channel,end)<120&&relative(o,start).across*relative(o,end).across<0)){
+  const half=beamOf(h)/2+1
+  const clear=(a,b)=>{
+   const yaw=bearing(a,b)
+   return [-half,0,half].every(d=>channel(chart,offset({...a,yaw},d,0),offset({...b,yaw},d,0),need))
+  }
   if(clear(start,end)){
    const path=fairways(start,[{x:end.x,z:end.z}],beamOf(h),clear)
    if(path.length)return path

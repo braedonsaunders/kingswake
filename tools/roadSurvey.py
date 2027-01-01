@@ -95,7 +95,7 @@ def survey(reserve):
                         'https://overpass-api.de/api/interpreter','--data-urlencode',
                         'data@'+str(Path(__file__).with_name('roads.ql')),'--compressed','-o',osm],check=True)
     seen,missing,added = Counter(),Counter(),Counter()
-    extra = []
+    extra,original = [],[]
     # Ignore parking circulation and drive-throughs. Compare along each
     # way, retaining even short branches off a much longer shared route.
     for f in json.loads(osm.read_bytes())['elements']:
@@ -123,6 +123,7 @@ def survey(reserve):
                     continue
                 from shapely.ops import substring
                 path = substring(line,a/n,(b-1)/n,normalized=True)
+                original.extend(p for p in sh.get_parts(path.difference(reserve)) if p.length>1)
                 coords = list(path.coords)
                 for i in (0,-1):
                     q = sh.Point(coords[i])
@@ -134,6 +135,7 @@ def survey(reserve):
                         added[group] += p.length/1000
                         extra.append((kind,p))
     print('OSM km',seen,'>12m',missing,'added',added)
+    json.dump([list(p.coords) for p in original],open(CACHE/'unsnapped.json','w'))
     return roads,extra
 
 
@@ -143,6 +145,7 @@ if __name__ == '__main__':
     reserve = sh.union_all([sh.Polygon(np.array(p).reshape(-1,2)).buffer(61)
                             for r in rings for p in r['rings']])
     roads,extra = survey(reserve)
+    (CACHE/'primary.count').write_text(str(len(roads)))
     for data in (roads,extra,roads+extra):
         print(len(data),sum(len(p.coords) for c,p in data),{k:round(sum(p.length for c,p in data if c==k)/1000,3) for k in ('king','main','lane','forest')})
     json.dump([[c,list(p.coords)] for c,p in roads+extra],open(CACHE/'lines.json','w'))

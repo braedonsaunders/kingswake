@@ -70,97 +70,156 @@ for(const [id] of gates){
   break
  }
 }
-const forks=new Map(),seen=new Set()
+const forks=new Map(),seen=new Set(),links=[]
 const key=(x,z)=>round(x*10)+2000000*round(z*10)
 for(const [,path] of graph)for(const [x,z] of path){
  const id=key(x,z)
  if(seen.has(id))forks.set(id,0)
  seen.add(id)
 }
+// A source vertex can sit partway along a crossing line without being
+// a legal turn. Match the running height there, preserving the topology.
+const contacts=new Map(),cell=(x,z)=>Math.floor(x/64)+Math.floor(z/64)*2048
+for(const [,path] of graph)for(const [x,z] of path){
+ const id=cell(x,z)
+ if(!contacts.has(id))contacts.set(id,[])
+ contacts.get(id).push([x,z])
+}
 let steep=0,corrected=0,draws=0,spans=0,total=0
-for(const pass of [0,1])for(const [kind,path] of graph){
- const points=[],S=[],road=rows.length
- let length=0
- function peg(x,z,keep){
-  const p=points.at(-1)
-  if(p)length+=hypot(x-p.x,z-p.z)
-  const h=a.height(x,z),level=a.still(x,z)??0
-  points.push({x,z,h,level,y:max(level+.14,h),keep,wet:h<level})
-  S.push(length)
- }
- peg(...path[0],true)
- for(let i=1;i<path.length;i++){
-  const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z,n=ceil(hypot(dx,dz)/2)
-  for(let j=1;j<n;j++)peg(x+dx*j/n,z+dz*j/n,false)
-  peg(...path[i],true)
- }
- const decks=[],N=points.length
- for(let i=0;i<N;i++){
-  if(!points[i].wet)continue
-  let last=i,level=points[i].level
-  for(let j=i+1;j<N&&S[j]-S[last]<8;j++)if(points[j].wet){last=j;level=max(level,points[j].level)}
-  const s=max(0,i-1),e=min(N-1,last+1),long=S[e]-S[s]
-  if(long>2.8){
-   const y=max(level+(long>=50?2.65:1.75),points[s].y,points[e].y)
-   const b=[s,e,cm(level)/100]
-   points[s].keep=points[e].keep=true
-   let start=null,best=0,mid=0
-   for(let j=s;j<=e;j++){
-    const p=points[j]
-    p.y=y;p.deck=true
-    if(level===0&&p.h< -2.85){
-     start??=S[j]
-     if(S[j]-start>best){best=S[j]-start;mid=(start+S[j])/2-S[s]}
-    }else start=null
+for(const pass of [0,1]){
+ if(pass){
+  // Propagate each climb through every connected fork, including
+  // short ramps between two longer roads. Level decks cost no rise.
+  let changed=true
+  while(changed){
+   changed=false
+   for(const [a,b,d] of links){
+    const x=forks.get(a),y=forks.get(b)
+    if(x>y+d+.001){forks.set(b,x-d);changed=true}
+    if(y>x+d+.001){forks.set(a,y-d);changed=true}
    }
-   if(best>=34&&mid>28&&mid<long-28&&!points.slice(s,e+1).some(p=>reserveAt(p.x,p.z))){
-    b.push([round(mid*10)/10,18]);draws+=pass
-   }
-   decks.push(b);spans+=pass
   }
-  i=last
  }
- // Project only excessive grades onto a pair of limiting slopes.
- // A deck is a lower bound, so the approaches climb to meet it.
- const slope=kind==='forest'||kind==='lane'?.125:.105
- for(let i=1;i<N;i++)if(abs(points[i].y-points[i-1].y)>slope*(S[i]-S[i-1]))steep+=pass*(S[i]-S[i-1])
- if(pass)for(const p of points)if(p.keep)p.y=max(p.y,forks.get(key(p.x,p.z))||0)
- // A drawbridge has to remain level through the whole lift. Carry
- // the higher approach over the deck, then ease both banks again.
- for(const dir of [1,-1,1,-1])for(let i=dir>0?1:N-2;i>=0&&i<N;i+=dir){
-  const p=points[i],q=points[i-dir],d=p.deck&&q.deck?0:slope*abs(S[i]-S[i-dir])
-  p.y=max(p.y,q.y-d)
- }
- if(!pass){
-  for(const p of points)if(p.keep){
-   const k=key(p.x,p.z)
-   if(forks.has(k))forks.set(k,max(forks.get(k),p.y))
+ for(const [kind,path] of graph){
+  const points=[],S=[],road=rows.length
+  let length=0
+  function peg(x,z,keep){
+   const p=points.at(-1)
+   if(p)length+=hypot(x-p.x,z-p.z)
+   const h=a.height(x,z),level=a.still(x,z)??0
+   points.push({x,z,h,level,y:max(level+.14,h),keep,wet:h<level})
+   S.push(length)
   }
-  continue
- }
- for(const p of points)if(abs(p.y-p.h)>.12&&!p.deck)corrected++
- total+=N
- const kept=[],index=new Map()
- for(let i=0;i<N;i++)if(points[i].keep){
-  index.set(i,kept.length)
-  const {x,z,y}=points[i]
-  kept.push([round(x*10),round(z*10),cm(y)])
- }
- for(const b of decks){b[0]=index.get(b[0]);b[1]=index.get(b[1])}
- const safe=length>1000&&kind!=='forest'&&!points.some((p,i)=>i%5===0&&reserveAt(p.x,p.z))
- rows.push({kind,kept,decks,safe})
- // Store profiles once per tile touched, including the shoulder halo.
- let k=0
- for(let i=1;i<N;i++)if(points[i].keep){
-  const p=points[k],q=points[i],profile=[road,index.get(k),i-k+1]
-  for(let j=k;j<=i;j++)profile.push(cm(points[j].y))
-  for(let u=Math.floor((min(p.x,q.x)-16)/2304);u<=Math.floor((max(p.x,q.x)+16)/2304);u++)
-   for(let v=Math.floor((min(p.z,q.z)-16)/2304);v<=Math.floor((max(p.z,q.z)+16)/2304);v++){
-    const name=u+'_'+v
-    if(!tiles.has(name))tiles.set(name,[])
-    tiles.get(name).push(...profile)
+  peg(...path[0],true)
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z,n=ceil(hypot(dx,dz)/2)
+   const start=points.length-1
+   for(let j=1;j<n;j++)peg(x+dx*j/n,z+dz*j/n,false)
+   peg(...path[i],true)
+   const L=hypot(dx,dz)
+   for(let j=0;j<=ceil(L/32);j++){
+    const t=j/ceil(L/32)
+    for(const [u,v] of contacts.get(cell(x+dx*t,z+dz*t))||[]){
+     const f=((u-x)*dx+(v-z)*dz)/(L*L)
+     if(f<=0||f>=1||abs((u-x)*dz-(v-z)*dx)>.01*L)continue
+     const k=key(u,v)
+     if(!forks.has(k))forks.set(k,0)
+     points[start+round(n*f)].contact=k
+    }
    }
-  k=i
+  }
+  const decks=[],N=points.length
+  for(let i=0;i<N;i++){
+   if(!points[i].wet)continue
+   let last=i,level=points[i].level
+   for(let j=i+1;j<N&&S[j]-S[last]<8;j++)if(points[j].wet){last=j;level=max(level,points[j].level)}
+   const s=max(0,i-1),e=min(N-1,last+1),long=S[e]-S[s]
+   if(long>2.8){
+    const y=max(level+(long>=50?2.65:1.75),points[s].y,points[e].y)
+    const b=[s,e,cm(level)/100]
+    points[s].keep=points[e].keep=true
+    let start=null,best=0,mid=0
+    for(let j=s;j<=e;j++){
+     const p=points[j]
+     p.y=y;p.deck=true
+     if(level===0&&p.h< -2.85){
+      start??=S[j]
+      if(S[j]-start>best){best=S[j]-start;mid=(start+S[j])/2-S[s]}
+     }else start=null
+    }
+    if(best>=26&&mid>28&&mid<long-28&&!points.slice(s,e+1).some(p=>reserveAt(p.x,p.z))){
+     // At Stone Keel the northbound paddle wheel runs just outside
+     // the centre of deep water. Give it two extra metres to port.
+     const offset=hypot(points[s].x+20219,points[s].z+8043)<10?-2:0
+     b.push([round((mid+offset)*10)/10,18]);draws+=pass
+    }
+    decks.push(b);spans+=pass
+   }
+   i=last
+  }
+  // Project only excessive grades onto a pair of limiting slopes.
+  // A deck is a lower bound, so the approaches climb to meet it.
+  const slope=kind==='forest'||kind==='lane'?.125:.105
+  for(let i=1;i<N;i++)if(abs(points[i].y-points[i-1].y)>slope*(S[i]-S[i-1]))steep+=pass*(S[i]-S[i-1])
+  // A tall bank on a steep approach must not force the road at the
+  // bottom of the hill up into mid-air. Cut the excess at the top first,
+  // retaining a little headroom to fill the hollows below. The deck
+  // itself must always clear the water.
+  for(const p of points)p.low=p.y
+  for(const dir of [1,-1])for(let i=dir>0?1:N-2;i>=0&&i<N;i+=dir){
+   const p=points[i],q=points[i-dir]
+   p.low=min(p.low,q.low+slope*abs(S[i]-S[i-dir]))
+  }
+  for(const p of points)if(!p.deck)p.y=min(p.y,p.low+2.4)
+  for(const p of points){
+   const k=p.contact??(p.keep?key(p.x,p.z):null)
+   if(forks.has(k)){
+    p.fork=k
+    if(pass)p.y=max(p.y,forks.get(k))
+   }
+  }
+  // A drawbridge has to remain level through the whole lift. Carry
+  // the higher approach over the deck, then ease both banks again.
+  for(const dir of [1,-1,1,-1])for(let i=dir>0?1:N-2;i>=0&&i<N;i+=dir){
+   const p=points[i],q=points[i-dir],d=p.deck&&q.deck?0:slope*abs(S[i]-S[i-dir])
+   p.y=max(p.y,q.y-d)
+  }
+  if(!pass){
+   let last,cost=0
+   for(let i=0;i<N;i++){
+    const p=points[i],k=p.fork
+    if(i&&!(p.deck&&points[i-1].deck))cost+=slope*(S[i]-S[i-1])
+    if(k===undefined)continue
+    forks.set(k,max(forks.get(k),p.y))
+    if(last!==undefined)links.push([last,k,cost])
+    last=k;cost=0
+   }
+   continue
+  }
+  for(const p of points)if(abs(p.y-p.h)>.12&&!p.deck)corrected++
+  total+=N
+  const kept=[],index=new Map()
+  for(let i=0;i<N;i++)if(points[i].keep){
+   index.set(i,kept.length)
+   const {x,z,y}=points[i]
+   kept.push([round(x*10),round(z*10),cm(y)])
+  }
+  for(const b of decks){b[0]=index.get(b[0]);b[1]=index.get(b[1])}
+  const safe=length>1000&&kind!=='forest'&&!points.some((p,i)=>i%5===0&&reserveAt(p.x,p.z))
+  rows.push({kind,kept,decks,safe})
+  // Store profiles once per tile touched, including the shoulder halo.
+  let k=0
+  for(let i=1;i<N;i++)if(points[i].keep){
+   const p=points[k],q=points[i],profile=[road,index.get(k),i-k+1]
+   for(let j=k;j<=i;j++)profile.push(cm(points[j].y))
+   for(let u=Math.floor((min(p.x,q.x)-16)/2304);u<=Math.floor((max(p.x,q.x)+16)/2304);u++)
+    for(let v=Math.floor((min(p.z,q.z)-16)/2304);v<=Math.floor((max(p.z,q.z)+16)/2304);v++){
+     const name=u+'_'+v
+     if(!tiles.has(name))tiles.set(name,[])
+     tiles.get(name).push(...profile)
+    }
+   k=i
+  }
  }
 }
 console.log({steep,corrected,total,spans,draws,tiles:tiles.size})

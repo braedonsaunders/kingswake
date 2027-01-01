@@ -192,7 +192,7 @@ export function grade(x,z,h){
   const dx=a-t*s.dx,dz=b-t*s.dz,d2=dx*dx+dz*dz
   if(d2>(s.r+6)**2)continue
   if(s.bridge){
-   if(u>0&&u<1)return h
+   if(u>0&&u<1&&d2<(s.r+.25)**2)return h
    continue
   }
   const e=Math.sqrt(d2)-s.r,k=1/(.16+d2)**2
@@ -308,20 +308,40 @@ function junctions(){
   if(seen.has(k)&&!forks.has(k)){forks.set(k,nodes.length);nodes.push([])}
   seen.add(k)
  }
- const stops=roadLines.map((r,road)=>{
+ const stops=roadLines.map(r=>{
   const list=[]
   if(isRoad(r))for(let i=0;i<r.S.length;i++){
    const n=forks.get(id(r[3],i))
-   if(n===undefined)continue
-   const u=list.at(-1),at=r.S[i]
-   if(u){
-    nodes[u.n].push({n,road,from:u.at,to:at})
-    nodes[n].push({n:u.n,road,from:at,to:u.at})
-   }
-   list.push({n,at})
+   if(n!==undefined)list.push({n,at:r.S[i]})
   }
   return list
  })
+ // Some surveyed branches stop at the edge of the through road.
+ // Allow a turn on the overlapping surface without moving either line.
+ for(const [road,r] of roadLines.entries())if(isRoad(r))for(const i of [0,r.S.length-1]){
+  if(forks.has(id(r[3],i)))continue
+  const x=r[3][2*i],z=r[3][2*i+1],at=r.S[i]
+  let best=2.001,tie
+  for(const s of bucket(x,z)||[])if(s.on&&s.road!==road&&!s.bridge){
+   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
+   const d=hypot(a-s.dx*t,b-s.dz*t)
+   if(d<best&&abs(height(s,t,x,z)-r[4][i])<.6){
+    best=d;tie={road:s.road,at:s.at+t*s.long}
+   }
+  }
+  if(tie){
+   const n=nodes.length
+   nodes.push([]);stops[road].push({n,at});stops[tie.road].push({n,at:tie.at})
+  }
+ }
+ for(const [road,list] of stops.entries()){
+  list.sort((a,b)=>a.at-b.at)
+  for(let i=1;i<list.length;i++){
+   const u=list[i-1],{n,at}=list[i]
+   nodes[u.n].push({n,road,from:u.at,to:at})
+   nodes[n].push({n:u.n,road,from:at,to:u.at})
+  }
+ }
  return {stops,nodes}
 }
 function routes(a){

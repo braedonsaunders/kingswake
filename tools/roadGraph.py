@@ -106,6 +106,13 @@ network = sh.STRtree([sh.LineString(p) for _,p in out])
 points = sh.points(v)
 errors = sh.distance(points,network.geometries[network.nearest(points)])
 print('vertex to graph median/worst m',np.median(errors),max(errors))
+# Also measure the original geometry before reconciling the ends
+# of OSM ways with the primary survey. Include points along straights.
+for source,raw in [('Ontario', lines[:int((root/'primary.count').read_text())]),
+                   ('OSM', [sh.LineString(p) for p in json.load(open(root/'unsnapped.json'))])]:
+    samples = sh.points(sh.get_coordinates(sh.segmentize(raw,4)))
+    errors = sh.distance(samples,network.geometries[network.nearest(samples)])
+    print(source,'4m samples',len(samples),'median/p95/worst m',np.percentile(errors,[50,95,100]))
 print('terminals',len(tips),'unexplained',len(unexplained))
 near = Counter()
 for x,z in tips:
