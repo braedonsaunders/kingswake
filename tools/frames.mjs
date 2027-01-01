@@ -19,7 +19,6 @@ import {roadLines} from '../shared/roads.js'
 import {ahead,vehicle,wrap} from '../shared/transport.js'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
-import {vessel} from '../shared/navy.js'
 import {fighters} from '../shared/combat.js'
 
 const [W,H]=(process.env.SIZE||'1600x900').split('x').map(Number)
