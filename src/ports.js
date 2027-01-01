@@ -1,3 +1,4 @@
+import {homeRoom,homeFront,workyard} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
 import {marsh} from './peoples/veskHold.js'
@@ -47,11 +48,14 @@ function draw(b,p,who,k,d){
  const m=b.at(p.x,p.y,p.z,p.a),[own,l]=who(p)
  m.style=l.style
  switch(p.type){
+  case 'workyard':workyard(m,p,k);break
+  case 'dwelling':homeRoom(m,p.home,who(p.home)[1]);break
   case 'house':
    if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k,d.port.id==='saint')
    own.house(m,p,l,k)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
    if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
+   if(p.dwelling)homeFront(m,p,l,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
@@ -111,7 +115,7 @@ function* bake(group,d,parts,stage,materials,fx){
  made.updateWorldMatrix(true,true)
  made.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  // Nothing under that roof throws a shadow anybody will see, and the sun is not asked.
- if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
+ if(parts[0]?.great||parts[0]?.type==='dwelling')made.traverse(m=>{m.castShadow=false})
  const {wares,covers,homes,...lights}=fx
  if(homes){
   const rows=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
@@ -127,7 +131,9 @@ function* bake(group,d,parts,stage,materials,fx){
      matrix.makeRotationY(a-angle).setPosition(x,y,z)
      for(const mesh of parts){mesh.setMatrixAt(i,matrix);mesh.instanceMatrix.needsUpdate=true}
     }
-    turn(0);rows.set(home.seed,turn)
+    turn(0)
+    if(home.dwelling)(fx.openDoors??=[]).push({home,turn,angle:0})
+    else rows.set(home.seed,turn)
    })
    for(const mesh of parts)if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   }
@@ -375,6 +381,9 @@ function settlement(scene,chart,port,quality){
   ward(site,inner,stage,stage===1?(low?85:120):(low?22:34)).inner=true
   if(low&&stage===1&&outskirts.length)ward(site,outskirts,stage,210)
  }
+ for(const p of parts)if(p.dwelling){
+  ward(site,[{...p,type:'dwelling',home:p}],1,19).inner=true
+ }
  return site
 }
 
@@ -536,6 +545,11 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(w.ajar&&w.ajar!==turn)w.ajar(0)
      if(turn)turn(.71*T.MathUtils.smoothstep(Math.min(answer.elapsed,5-answer.elapsed),0,.62))
      w.ajar=turn
+     if(w.fx.openDoors)for(const door of w.fx.openDoors){
+      const p=door.home,r=hypot(eye.x-p.x,eye.z-p.z-p.d/2)
+      const angle=-1.53*(1-T.MathUtils.smoothstep(r,1.6,3.1))
+      if(angle!==door.angle){door.turn(angle);door.angle=angle}
+     }
     }
     if(active&&w.fx.wares?.isGroup){
      const open=stallsOpen(g.w?.time??t)

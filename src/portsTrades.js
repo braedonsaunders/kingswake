@@ -95,7 +95,7 @@ function office(b){
  if(has('scrolls'))b.put('scrolls',-.36,.95,-.24,2.6,.8)
 }
 
-function balance(b){
+export function balance(b){
  lathe(b,'brass',brass,0,.94,-.05,[[.3,0],[.3,.03],[.26,.05],[.12,.1],[.07,.17],[.055,.3],[.085,.34],[.085,.37],[.05,.42],[.036,.9],[.034,1.35],[.06,1.38],[.06,1.42],[.03,1.46],[.05,1.52],[.03,1.6],[.0001,1.63]],18)
  b.tube('brass',gilt,Array.from({length:17},(_,i)=>{const t=i/8-1;return [t*1.34,2.36+.075*(1-t*t)-.035*t+(abs(t)>.92?.02:0),-.05]}),t=>.017+.021*sin(t*PI),8)
  for(const f of sides){

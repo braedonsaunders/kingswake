@@ -23,5 +23,5 @@ export const places={
 }
 export const about=l=>l.use==='shop'||l.use==='warehouse'||l.use==='hall'?places[l.use]:homes[kinds[Math.abs(l.seed*7+13)%kinds.length]]
 // A house with a door that somebody could knock at. An inn is open.
-export const knockable=l=>l.type==='house'&&!l.inside
+export const knockable=l=>l.type==='house'&&(!l.inside||l.dwelling===true)
 export const step=l=>{const a=l.a||0;return {x:l.x+Math.sin(a)*(l.d/2+.15),z:l.z+Math.cos(a)*(l.d/2+.15)}}

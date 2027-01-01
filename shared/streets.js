@@ -1,3 +1,4 @@
+import {anchorYards} from './anchorYards.js'
 import {shopPlan,shopPoint,shopRow} from './shops.js'
 import {quarter} from './peoples.js'
 import {taproom} from './taproom.js'
@@ -145,7 +146,7 @@ export function survey(chart,port,bare=false){
   decks.push(p);walks.push(p);plot(x,z,w,d,false,p,o.a||0,!!o.round)
   return p
  }
- const shops=[],addresses=[]
+ const shops=[],addresses=[],homes=[]
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
   if(type==='house'&&options.use==='inn'&&!a&&z>-5){
@@ -175,6 +176,7 @@ export function survey(chart,port,bare=false){
    // A round tower stands on a wider foot than its walls.
    const foot=type==='tower'?1.15:1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
+   if(options.dwelling)homes.push({item,block})
    if(options.row)addresses.push({item,block})
   }
   item.inside=item.room||item.hall||null
@@ -375,7 +377,7 @@ export function survey(chart,port,bare=false){
   if(capital){
    for(const x of [37,50]){
     for(const j of [0,1,2]){
-     house(f*x,street-6.8-13*j,court,10.8,10.1,0,3+floor(random()*3),'house')
+     house(f*x,street-6.8-13*j,court,10.8,10.1,0,3+floor(random()*3),'house',id==='crown'&&x===37&&j?{dwelling:true}:null)
     }
    }
   }
@@ -811,6 +813,7 @@ export function survey(chart,port,bare=false){
   for(const c of s.counters)Object.assign(c,{a:l.a,y:l.y,at:shopPoint(l,c.x,c.z)})
   shops.push(l)
  }
+ if(id==='crown')anchorYards(lots,plot,level,homes)
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}

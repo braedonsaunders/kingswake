@@ -1,0 +1,32 @@
+// Local metres from the landing rock. Lay out the yards after the house
+// survey, so adding a workbench never changes a deed or a shopkeeper.
+export function anchorYards(lots,plot,level,homes){
+ for(const {item:p,block} of homes){
+  const X=p.w/2,Z=p.d/2,door=1.9,wing=X-door/2,elf=p.x>0
+  block.solid=false
+  p.inside={door,ceiling:3.55}
+  const wall=(x,z,w,d)=>plot(p.x+x,p.z+z,w,d,true)
+  wall(0,-Z+.1,p.w,.2)
+  for(const f of [-1,1]){
+   wall(f*(X-.1),0,.2,p.d)
+   wall(f*(X-wing/2),Z-.1,wing,.2)
+  }
+  // Bed, washstand, hearth, dining table and cupboard in furnishHome.
+  wall(-X+.96,-Z+1.3+(elf?.54:0),1.36,2.04)
+  wall(0,-Z+.5,1.4,.7)
+  wall(X-1.07,-Z+1.07,1.65,1.65)
+  wall(X-1.3,(Z-.42)*.2,1.12,1.65)
+  wall(-X+1.1,(Z-.42)*.35,.9,1.43)
+ }
+ function yard(work,x,z,w,d,solids){
+  lots.push({type:'workyard',work,x,y:level(x,z),z,w,d,a:0,solids})
+  for(const [u,v,width,depth] of solids)plot(x+u,z+v,width,depth,true)
+ }
+ // A covered market with two through lanes and a crossing between bays.
+ const posts=[]
+ for(const x of [-1.43,1.43])for(const z of [-7,-2,2,7])posts.push([x,z,.32,.32])
+ yard('weigh',-8.84,-43.8,5.4,15.7,[...posts,[0,4.6,1.65,3.9],[0,-4.45,1.25,3.65]])
+ yard('sail',8.84,-44.7,4.8,16,[[0,6,.48,.48],[0,-6,.48,.48],[.26,3,1.46,3.65],[0,-4,1.48,2.8]])
+ yard('winch',-11.65,-16.2,4.5,5,[[0,0,2.65,2.58]])
+ yard('chain',12.1,-11.7,4.6,5,[[0,0,3.72,1.78]])
+}
