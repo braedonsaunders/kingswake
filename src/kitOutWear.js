@@ -82,7 +82,7 @@ function fit(man,kit,ready,drawn=null){
    list.push(sling(man,o,at==='hand'?1:-1,k==='spear'||k==='bow'||k==='maul'||isGun(k)&&k!=='pistol',at===drawn))
   }
   if(kit.shield){
-   const m=fitting(kit.shield.key)
+   const m=finishGear(fitting(kit.shield.key),kit.shield.key,kit.shield.tier)
    m.position.set(-.02,.2,.23);m.rotation.set(.1,Math.PI,.16)
    man.bones.chest.add(m);list.push(m)
   }

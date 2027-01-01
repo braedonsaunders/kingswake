@@ -153,7 +153,7 @@ function displayTable(b,w=1.46,d=.76,cloth=null){
 }
 
 // Green-baize wall gun rack loaded with real firearm models on brass pegs.
-function wallGunRack(root,b,x,z,yaw,gunsList){
+function wallGunRack(root,b,x,z,yaw,gunsList,tier){
  const m=b.at(x,0,z,yaw)
  m.box('oak',soot,0,.98,.055,2.08,1.62,.08)
  m.box('canvas',0x3d5444,0,1.03,.10,1.98,1.52,.02)
@@ -162,7 +162,7 @@ function wallGunRack(root,b,x,z,yaw,gunsList){
  holder.position.set(x,0,z);holder.rotation.y=yaw
  for(const [i,k] of gunsList.entries()){
   const y=1.22+i*.36
-  const {group}=firearm(k,{far:true}),[lo,hi]=cast[k].box
+  const {group}=firearm(k,{far:true,tier}),[lo,hi]=cast[k].box
   const mid=(hi[2]+lo[2])/2
   group.rotation.set(0,-PI/2,0,'YXZ')
   group.position.set(mid,y,.18)
@@ -174,7 +174,7 @@ function wallGunRack(root,b,x,z,yaw,gunsList){
 }
 
 // Vertical rack of long guns standing butt-down against a wall or flanking the aisle.
-function standingGunRack(root,b,x,z,yaw,gunsList){
+function standingGunRack(root,b,x,z,yaw,gunsList,tier){
  const m=b.at(x,0,z,yaw),w=1.08
  m.box('oak',walnut,0,.02,.20,w,.10,.36)
  m.box('oak',oak,0,.12,.06,w,1.18,.06)
@@ -185,7 +185,7 @@ function standingGunRack(root,b,x,z,yaw,gunsList){
  const n=gunsList.length
  for(let i=0;i<n;i++){
   const k=gunsList[i],gx=(i-(n-1)/2)*.24
-  const {group}=firearm(k,{far:true}),[lo]=cast[k].box
+  const {group}=firearm(k,{far:true,tier}),[lo]=cast[k].box
   group.rotation.set(PI/2,0,0,'YXZ')
   group.position.set(gx,.13-lo[2],.20)
   group.traverse(o=>o.castShadow=false)
@@ -195,8 +195,8 @@ function standingGunRack(root,b,x,z,yaw,gunsList){
 }
 
 // Lay a real firearm flat on a baize-draped display table.
-function tableGun(root,k,x,y,z,yaw){
- const {group}=firearm(k,{far:true}),[lo,hi]=cast[k].box
+function tableGun(root,k,x,y,z,yaw,tier){
+ const {group}=firearm(k,{far:true,tier}),[lo,hi]=cast[k].box
  const mid=(hi[2]+lo[2])/2
  const holder=new T.Group()
  holder.position.set(x,y,z);holder.rotation.y=yaw
@@ -526,6 +526,7 @@ function shutterStock(b,l,look){
 }
 
 function dressFromSpec(root,b,l,look,spec,cats){
+ const stockTier=max(8,l.shop.tier)
  const {f,counters,displays,side,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z,floor=Z-cz
  const spacious=X>=spec.minX&&floor>=4.2,tight=X<3.8,deep=Z>=spec.deepZ
  const sgnOf=s=>s==='f'?f:o
@@ -575,8 +576,8 @@ function dressFromSpec(root,b,l,look,spec,cats){
  // 4. Standing & side-wall gun racks.
  if(spec.gunRacks){
   const standZ=spacious?0:max(cz+1.15,min(Z-1.25,(cz+Z)*.5-.25))
-  standingGunRack(root,b,o*(X-.36),standZ,-o*PI/2,spec.gunRacks.stand)
-  if(deep)wallGunRack(root,b,o*(X-.40),3.35,-o*PI/2,spec.gunRacks.deepWall)
+  standingGunRack(root,b,o*(X-.36),standZ,-o*PI/2,spec.gunRacks.stand,stockTier)
+  if(deep)wallGunRack(root,b,o*(X-.40),3.35,-o*PI/2,spec.gunRacks.deepWall,stockTier)
  }
 
  // 5. Armour-set mannequins on oak & brass pedestals.
@@ -622,7 +623,7 @@ function dressFromSpec(root,b,l,look,spec,cats){
   if(w.back==='gunRack'){
    const outerRackX=-f*(X-1.45)
    if(abs(outerRackX-rackX)>2.15){
-    wallGunRack(root,b,outerRackX,-Z+.38,0,spec.gunRacks.outer)
+    wallGunRack(root,b,outerRackX,-Z+.38,0,spec.gunRacks.outer,stockTier)
     b.lamp(outerRackX,2.82,-Z+.96,.72,{glow:1.45})
     b.beam('brass',brass,[outerRackX,2.78,-Z+.38],[outerRackX,2.83,-Z+.96],.035)
    }
@@ -690,14 +691,14 @@ function dressFromSpec(root,b,l,look,spec,cats){
    const bz=zSlots[bay.z||'mid']+(bay.dz||0)
    if(bay.kind==='table'){
     displayTable(b.at(s*bx,0,bz,yaw),bay.w,bay.d,bay.cloth??null)
-    if(bay.gun){const [gk,dx,y,dz]=bay.gun;tableGun(root,gk,s*(bx+dx),y,bz+dz,yaw)}
+    if(bay.gun){const [gk,dx,y,dz]=bay.gun;tableGun(root,gk,s*(bx+dx),y,bz+dz,yaw,stockTier)}
     for(const [k,dx,y,dz,rot,sc,tint] of bay.top||[])b.put(k,s*(bx+dx),y,bz+dz,rot,sc,tint??null)
    }else if(bay.kind==='cluster'){
     crateCluster(b.at(s*bx,0,bz,yaw),bay.items,bay.barrel)
    }else if(bay.kind==='piece'){
     pieceOf(b.at(s*bx,0,bz,yaw+(bay.yawOff?s*bay.yawOff:0)),bay.piece)
    }else if(bay.kind==='standingRack'){
-    standingGunRack(root,b,s*(bx+(bay.dx||0)),bz,yaw+s*(bay.yawOff||0),spec.gunRacks.deepStand)
+    standingGunRack(root,b,s*(bx+(bay.dx||0)),bz,yaw+s*(bay.yawOff||0),spec.gunRacks.deepStand,stockTier)
    }else if(bay.kind==='props'){
     for(const [k,ins,y,zk,rot,sc] of bay.items){
      const pz=zk==='cz+2.5'?cz+2.5:cz+3.2

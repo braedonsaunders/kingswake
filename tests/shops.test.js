@@ -41,7 +41,7 @@ test('from the landing to every shop counter, with room for a customer',()=>{
   }
  }
  assert.equal(keepers.size,74)
- for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler'].includes(k),k)
+ for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
 })
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
 function visit(p){

@@ -1,4 +1,4 @@
-import {Vector3} from 'three'
+import {Vector3,BufferGeometry,Float32BufferAttribute,IcosahedronGeometry,InstancedMesh,MeshBasicMaterial,Matrix4,Euler} from 'three'
 import {GLOW,SMOKE} from './vapour.js'
 import {burning} from './flames.js'
 import {heat,ashMark} from './webgpu/spellMarks.js'
@@ -12,13 +12,62 @@ const tau=2*PI,rand=i=>{const v=sin(127.17*i+16.1)*4271.71;return v-floor(v)}
 const point=(q,x,y,z)=>({x:q.x+x,y:q.y+y,z:q.z+z})
 const fade=u=>min(1,max(0,u))
 const flicker=t=>.81+.12*sin(t*32)+.07*cos(t*57)
+// Each vertex of the geodesic sphere is the centre of a flake of char.
+// Adjacent flakes share a molten seam. Lift the lips away from it at
+// different heights, leaving bits of the red underside showing as it rolls.
+function cinder(){
+ const shell=new IcosahedronGeometry(1,1),a=shell.attributes.position
+ const p=[],c=[],index=[]
+ const seed=v=>v.x*13+v.y*37+v.z*71
+ function add(v,r,red,green,blue){
+  p.push(v.x*r,v.y*r,v.z*r)
+  c.push(red,green,blue)
+  return c.length/3-1
+ }
+ for(let i=0;i<a.count;i+=3){
+  const corners=[0,1,2].map(j=>new Vector3().fromBufferAttribute(a,i+j))
+  const centre=new Vector3()
+  for(const v of corners)centre.addScaledVector(v,.58+rand(seed(v)+i))
+  centre.normalize()
+  const edges=corners.map((v,j)=>{
+   const w=corners[(j+1)%3]
+   return v.clone().multiplyScalar(.57+rand(seed(v))).addScaledVector(w,.57+rand(seed(w))).normalize()
+  })
+  for(let j=0;j<3;j++){
+   const v=corners[j],b=rand(seed(v)),top=add(v,.91+.13*b,.029+b*.087,.006+.018*b,.004)
+   let prev
+   for(const q of [edges[j],centre,edges[(j+2)%3]]){
+    const s=rand(seed(q)),h=.86+s*.081,l=.68+.31*rand(seed(v)+seed(q))
+    const rim=add(v.clone().lerp(q,l*.8).normalize(),h+.089,.13+.47*s,.012+.024*s,.004)
+    const lip=add(v.clone().lerp(q,.79+l*.16).normalize(),h+.054,1.8+.92*b,.105+.19*b,.009)
+    const seam=add(q,h,6+8*s,1.47+4*s,.11+.83*s)
+    if(prev)index.push(top,prev.rim,rim,prev.rim,prev.lip,rim,rim,prev.lip,lip,prev.lip,prev.seam,lip,lip,prev.seam,seam)
+    prev={rim,lip,seam}
+   }
+  }
+ }
+ shell.dispose()
+ const geo=new BufferGeometry()
+ geo.setAttribute('position',new Float32BufferAttribute(p,3))
+ geo.setAttribute('color',new Float32BufferAttribute(c,3))
+ geo.setIndex(index)
+ return geo
+}
 export function spellLight(mist,g,scene){
  const heard=new Map(),pos=new Vector3()
  const dot=(q,r,col,k=1,h=1)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,col,0,h)
  const puff=(q,r,i,u,k,col,hot=0)=>mist.add(SMOKE,q.x,q.y,q.z,r,rand(i),u,k,col,hot)
- let camera,n=0,flames,charred=-1e5
+ const turn=new Euler(),matrix=new Matrix4(),back=new Vector3()
+ let camera,n=0,flames,coals,charred=-1e5
+ function prepare(){
+  if(coals)return
+  coals=new InstancedMesh(cinder(),new MeshBasicMaterial({name:'Burning crust',vertexColors:true}),16)
+  coals.count=0;coals.frustumCulled=false;coals.name='Burning crust';scene.add(coals)
+ }
  function begin(view,t){
   n=0;camera=view;g.arc=0;heat.value.z=0
+  if(g.p?.waking!=null||g.p?.spell==='fire')prepare()
+  if(coals)coals.count=0
   ashMark.value.w=fade((charred+18-t)/7)
  }
  function tongue(q,w,h,sway){
@@ -32,6 +81,7 @@ export function spellLight(mist,g,scene){
   habit.setXYZW(n,0,rand(n),sway,h);n++
  }
  function end(){
+  if(coals?.count)coals.instanceMatrix.needsUpdate=true
   if(!flames)return
   flames.visible=n>0;flames.geometry.instanceCount=n
   if(n)for(const a of ['site','habit'])flames.geometry.attributes[a].needsUpdate=true
@@ -42,7 +92,7 @@ export function spellLight(mist,g,scene){
   if(k<=.01)return
   if(!level){
    mist.line(a,b,r,white,k)
-   mist.line(a,b,r*5,blue,k*.18)
+   if(r>.01)mist.line(a,b,r*5,blue,k*.18)
    return
   }
   const len=hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -51,25 +101,40 @@ export function spellLight(mist,g,scene){
   arc(a,m,r,k,seed+14,level-1,branch)
   if(branch&&level>=2&&rand(seed+71)<.54){
    const tip=point(m,(b.x-a.x)*.37+d()*2.8,(b.y-a.y)*.45+d()*2.8,(b.z-a.z)*.37+d()*2.8)
-   arc(m,tip,r*.53,k*.49,seed+37,level-1,false)
+   arc(m,tip,r*.42,k*.56,seed+37,level,false)
+  }else if(!branch&&level>=2&&len>.22&&rand(seed+34)<.41){
+   // Hair-thin runnels die out before the main channel closes.
+   const tip=point(m,(b.x-a.x)*.19+d()*2.1,(b.y-a.y)*.21+d()*2.1,(b.z-a.z)*.19+d()*2.1)
+   arc(m,tip,r*.52,k*.48,seed+43,1,false)
   }
-  arc(m,b,r*.96,k,seed+82,level-1,branch)
+  arc(m,b,r*(branch?.96:.83),k,seed+82,level-1,branch)
  }
- function fire(q,t,r,k,v){
+ function fire(q,t,r,k,v,burst=false){
   const a=t*5,flight=!!v,h=r*k
+  back.subVectors(q,camera.position).normalize()
+  if(!burst){
+   prepare()
+   const size=.74*r*min(k,1)
+   matrix.makeRotationFromEuler(turn.set(t*4.1,a,t*2.7)).scale(pos.set(size,size*.93,size*1.08)).setPosition(q.x,q.y,q.z)
+   if(coals.count<coals.instanceMatrix.count)coals.setMatrixAt(coals.count++,matrix)
+  }
   pos.copy(q).project(camera)
   if(pos.z>0&&pos.z<1){
    const width=min(.22,2.35*h/pos.copy(q).distanceTo(camera.position))
    pos.project(camera)
    heat.value.set(.5+pos.x*.5,.5-pos.y*.5-width*.52,width,t*21)
   }
-  // Rolling coals under the tongues. Dark smoke occludes the embers
-  // in patches. The wind pulls successive roots off the leading edge.
+  // Most of the flame rises from the far lip. A few torn tongues
+  // cross the near face, leaving the dark parts legible against fire.
   for(let i=0;i<10;i++){
-   const u=(i/10+t*1.79)%1,b=i*2.4+a,d=r*(.26+.59*rand(i))*(1-u*.52)
-   const p=point(q,cos(b)*d,sin(b*.9)*d*.58-h*.43,sin(b)*d)
+   const u=(i/10+t*1.79)%1,b=i*2.4+a,d=r*(.48+.55*rand(i))*(1-u*.43)
+   const p=point(q,cos(b)*d,sin(b*.9)*d*.66-h*.43,sin(b)*d)
    if(v){p.x-=v.x*u*r*.14;p.y-=v.y*u*r*.14;p.z-=v.z*u*r*.14}
-   tongue(p,h*(.66+.76*rand(i)),h*(1.02+1.52*rand(i+14))*(1-u*.49),.32*sin(i+a))
+   if(!burst&&i!==3){
+    const z=pos.subVectors(p,q).dot(back)
+    if(z<0){p.x-=z*back.x;p.y-=z*back.y;p.z-=z*back.z}
+   }
+   tongue(p,h*(.61+.68*rand(i)),h*(1.02+1.52*rand(i+14))*(1-u*.49),.32*sin(i+a))
    if(i%2===0)puff(point(p,0,d*.61,0),r*.78,i,u,.55*k,ash,.02)
    dot(p,r*.42,[3.4,.49,.028],k*.56)
   }
@@ -111,8 +176,8 @@ export function spellLight(mist,g,scene){
   for(let i=0;i<76;i++){
    const a=i*2.4+t*4,b=t*6+i*8.13,d=r*(.31+rand(i)*.74)
    const p=point(q,d*cos(a),d*sin(a)*cos(b),d*sin(a)*sin(b))
-   const l=r*(.16+rand(i+1)*.66)
-   mist.line(p,point(p,l*cos(b),l*sin(b),l*sin(a)),r*.034,i%3?blue:white,k*(.47+.7*rand(i)))
+   const l=r*(.16+rand(i+1)*.81)
+   mist.line(p,point(p,l*cos(b),l*sin(b),l*sin(a)),r*(.022+.021*rand(i+3)),i%3?blue:white,k*(.47+.7*rand(i)))
    if(i%5===0){
     const u=(t*1.3+i*.13)%1
     puff(point(p,0,-u*u*r*2,0),r*(.4+u),i,u,k*.29*sin(PI*u),steam)
@@ -153,7 +218,7 @@ export function spellLight(mist,g,scene){
     puff(point(p,0,age*.93,0),.12+age*.55,i,u,fade(1-age*2.3)*.6,steam)
    }
   }
-  if(u<.37)fire(point(f,0,.2,0),t,.68,1-u/.37)
+  if(u<.37)fire(point(f,0,.2,0),t,.68,1-u/.37,null,true)
   if(!f.steam)puff(point(f,0,.8*u,0),.36+u,f.id,u,.63*(1-u),ash)
  }
  function flowers(f,t){
@@ -198,13 +263,17 @@ export function spellLight(mist,g,scene){
   if(u<0){
    const age=t-f.start,k=tip?fade(age/.18):1
    const speed=k===1?f.v:{x:f.v.x*k,y:f.v.y*k,z:f.v.z*k}
-   thread(q,t,key,(key==='light'?.153:.226)*(.38+.62*k),1,speed)
+   const radius=(key==='light'?.153:key==='frost'?.27:.226)*(.38+.62*k)
+   if(key!=='frost')thread(q,t,key,radius,1,speed)
+   // Frost trail first. Looking straight along the flight, the nearest puffs
+   // would otherwise hide every needle behind a single patch of fog.
    if(key==='fire'||key==='frost')for(let j=1;j<22;j++){
     const v=j/22
     if(v*.21>=age)break
     const b=released(f,t-v*.21,tip)
-    puff(point(b,0,v*v*(key==='fire'?.48:-.51),0),.15+v*.29,j,v,(key==='fire'?.16:.36)*(1-v),key==='fire'?ash:steam)
+    puff(point(b,0,v*v*(key==='fire'?.48:-.51),0),.15+v*.29,j,v,(key==='fire'?.16:.12)*(1-v),key==='fire'?ash:steam)
    }
+   if(key==='frost')thread(q,t,key,radius,1,speed)
   }else if(key==='fire')burst(f,u,t)
   else if(key==='bolt'){power=strike(f,u,t)*230;reach=34}
   else if(key==='mend'){
@@ -235,12 +304,17 @@ export function spellLight(mist,g,scene){
    side.subVectors(camera.position,wrist).cross(arm).normalize()
    front.crossVectors(arm,side).normalize()
    dot(wrist,.122,gold,.29*k)
-   for(let i=-1;i<=1;i++){
+   for(let i=0;i<6;i++){
+    const seed=i*17+s*4,start=i?.67*rand(seed):0,end=i?min(1,start+.14+.39*rand(seed+1)):1
+    if(progress<=start)continue
+    const steps=i?6:18
     let prev
-    for(let j=0;j<=12;j++){
-     const u=j/12*progress,a=i*(.4+u*.94)+.23*sin(u*13+i),r=.052+u*.034
+    for(let j=0;j<=steps;j++){
+     const u=start+(min(progress,end)-start)*j/steps,v=(u-start)/(end-start)
+     const trunk=.21*sin(u*7+s)+.09*cos(u*18-s)+.044*sin(u*34+s)
+     const a=trunk+(i?(i%2?1:-1)*v*(.55+.72*rand(seed+3)+.18*sin(8*v+i)):0),r=.052+u*.034
      const next=wrist.clone().addScaledVector(arm,u).addScaledVector(side,r*sin(a)).addScaledVector(front,r*cos(a))
-     if(prev)mist.line(prev,next,i?.007:.011,gold,(1-u*.48)*k)
+     if(prev)mist.line(prev,next,(i?.007:.012)*(1-v*.58),gold,(1-v*.57)*k)
      prev=next
     }
    }

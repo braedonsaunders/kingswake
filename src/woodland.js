@@ -1,3 +1,4 @@
+import {summitWind} from '../shared/grove.js'
 import {windAt} from '../shared/navy.js'
 import {plumes} from './woodlandPorts.js'
 import {swath} from './wildPlants.js'
@@ -377,11 +378,12 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
    if(count===4)break
   }
   while(count<4)clock.paws.value[count++].z=0
-  const direction=helm?.wind??1.87
+  const gust=summitWind(province,chart,camera.position,g.w.time,true)
+  const direction=gust?Math.atan2(gust.x,-gust.z):helm?.wind??1.87
   clock.heading.value.set(Math.sin(direction),-Math.cos(direction))
   // The sail wind stays fairly steady as a front passes. On shore
   // the squall puts a sustained load on the crowns between gusts.
-  const speed=windAt(g.w.time).speed
+  const speed=gust?gust.warning?17:24:windAt(g.w.time).speed
   const force=Math.max(sky.storm.value,T.MathUtils.smoothstep(speed,12,20))
   clock.bend.value.copy(clock.heading.value).multiplyScalar(Math.min(1,speed/8)+force*5.6)
   const site=g.mode==='survey'&&g.survey?.ghost

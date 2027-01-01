@@ -1,4 +1,5 @@
-import {jerkin,hood,folds,boots as ridingBoots,plate,mantle} from './traveller.js'
+import {warHelm} from './warHelm.js'
+import {bracer,jerkin,hood,folds,boots as ridingBoots,plate,mantle} from './traveller.js'
 import {finishOf} from './blades.js'
 import * as T from 'three/webgpu'
 import {armour} from '../../shared/armour.js'
@@ -27,8 +28,8 @@ const plated=make=>armourSet({
  cuff:gauntlet
 })
 export const sets={
- hide:armourSet({palette:()=>({cloth:finish(0x684623,.03,.8),edge:finish(0xe4b877,.52)}),body:jerkin,legs:folds,feet:ridingBoots,head:hood,cuff(b,p){b.shell(p.cloth,[[4,5],[11,6.9],[19,7.5]]);for(const y of [6,17])b.band(p.edge,y,7,7,0,1.3)}}),
- mail:armourSet({...plated('mail'),body:plate}),
+ hide:armourSet({palette:()=>({cloth:finish(0x684623,.03,.8),edge:finish(0xe4b877,.52)}),body:jerkin,legs:folds,feet:ridingBoots,head:hood,cuff:bracer}),
+ mail:armourSet({...plated('mail'),body:plate,head:warHelm}),
  lakeguard:plated('lakeguard'),
  stove:plated('stove'),
  storm:armourSet({drape:true,palette:g=>palette('storm',g),head:galeHelm,body:stormCoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),
@@ -68,7 +69,8 @@ export function forged(cut,kind,l,far){
   if(at==='head'){
    const q=cut.marks?.eyes&&block(cut.marks,'kettle')
    const [x,y,z]=q?new T.Vector3(q.x,q.y,q.z).applyMatrix4(new T.Matrix4().fromArray(cut.rest.head)).multiplyScalar(100).toArray():[0,171,-5]
-   b.bind('head',x,y,z,head*(q?.s||1),head,head*(q?.s||1))
+   const width=head*(q?.s||1)*(k==='helm'?.9:1)
+   b.bind('head',x,y,z,width,head,width)
   }
   set[at](b,p,fit)
  }

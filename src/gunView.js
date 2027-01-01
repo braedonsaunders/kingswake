@@ -11,7 +11,7 @@ import {followThrough} from './followThrough.js'
 import {bayonet,opening} from '../shared/arms.js'
 
 const {sin,cos,PI,min,max}=Math,V=(x,y,z)=>new T.Vector3(x,y,z),{damp}=T.MathUtils
-const pair=['shelll','shellr'],cuff=V(.1,-.05,.99).normalize()
+const cuff=V(.1,-.05,.99).normalize()
 function blaze(){
  const c=document.createElement('canvas'),n=128;c.width=c.height=n
  const g=c.getContext('2d'),im=g.createImageData(n,n)
@@ -33,7 +33,7 @@ function spent(k,name){
  for(let i=0;i<ix.count;i+=3){const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);if(p.getZ(a)+p.getZ(b)+p.getZ(c)>cut*3)keep.push(a,b,c)}
  g=new T.BufferGeometry();for(const n in whole.attributes)g.setAttribute(n,whole.attributes[n]);g.setIndex(keep);g.userData.shared=true;cases.set(k+name,g);return g
 }
-const seats=new Set(['gun-ram','gun-shut','gun-block-close','gun-shell','gun-drum-in'])
+const seats=new Set(['gun-ram','gun-block-close','gun-shell'])
 const between={repeater:[[.1,'gun-lever-open',1],[.2,'gun-case-out',1],[.4,'gun-lever-close',1]],pistol:[[.14,'gun-hammer',1]]}
 export function makeGunView(scene,pool,arms,reach){
  const mount=new T.Group(),held=new Map(),hands=[]
@@ -54,7 +54,7 @@ export function makeGunView(scene,pool,arms,reach){
  const base={p:V(),q:new T.Quaternion()},stage={p:V(),q:new T.Quaternion()},a={p:V(),q:new T.Quaternion()},b={p:V(),q:new T.Quaternion()},was={p:V(),q:new T.Quaternion()}
  const v=V(),u=V(),e=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),heel=V(),side=V(),none={visible:false}
  const move={},blank=()=>({x:0,y:0,z:0,turn:0,turnY:0,spin:0,push:0})
- let seated=-1,k=null,gun=null,act=null,work=0,open=0,focus=0,run=0,last=-1,shots=-1,ejected=true,spin=0,spun=0,cocked=1,seat=0,flashed=-9,round=-1
+ let seated=-1,k=null,gun=null,act=null,work=0,open=0,focus=0,run=0,last=-1,ejected=true,flashed=-9,round=-1
  function take(kind){
   if(k===kind)return
   if(gun)mount.remove(gun.group)
@@ -102,7 +102,6 @@ export function makeGunView(scene,pool,arms,reach){
  function update(dt,g,play,o){
   const {p}=g,clock=g.clock??g.w?.time??0,{aim,x,lower,sway,step,breath,yawLag,pitchLag,fall,running}=o
   const kind=o.kind;take(kind);finishGear(gun.group,kind,tierOf(p,kind));const pos=poses[kind],kick=kicks[kind],age=clock-play.fired,load=play.load?.k===kind?play.load:null,A=acts[kind]
-  if(play.taken!==seat){seat=play.taken;cocked=play.left(kind)>0?1:0}
   // --- what the hands are doing
   if(load){act=load;work=min(1,work+dt*(kind==='repeater'?5:30))}
   else if(work>0){const quick=age<.35;work=max(0,work-dt*(quick?14:kind==='repeater'?4.2:kind==='scatter'?9:7))}
@@ -113,10 +112,11 @@ export function makeGunView(scene,pool,arms,reach){
   // --- the pieces
   for(const n in gun.parts){const q=move[n];q.x=q.y=q.z=q.turn=q.turnY=q.spin=q.push=0}
   const loaded=play.left(kind)>0
-  if(kind==='pistol'){
-   if(play.shots!==shots&&age<.3){shots=play.shots;spin+=PI/3}
-   spun=damp(spun,spin,22,dt);cocked=age<.13?0:loaded?damp(cocked,1,26,dt):0;move.hammer.turn=-.75*(1-cocked)
-  }else if(kind==='musket'){cocked=age<.2||!loaded?0:1;move.cock.turn=-.62*(1-cocked)*soft(age,0,.03);move.frizzen.turn=-.95*(1-cocked)*soft(age,.01,.05)}
+  if(gun.parts.cock){
+   const release=loaded?1-soft(age,.13,.24):1
+   move.cock.turn=-.62*release*soft(age,0,.03)
+   move.frizzen.turn=-.95*release*soft(age,.01,.05)
+  }
   else if(kind==='rifle'){move.hammer.turn=loaded?.9:.9*(1-soft(age,0,.03))}
   const lever=kind==='repeater'?span(age,.09,.25,.28,.46):0
   if(kind==='repeater'){move.lever.turn=1.02*lever;move.bolt.z=.047*lever;move.cover.z=.047*lever;move.hammer.turn=age<.1?0:age<.6?.62*soft(age,.12,.25):loaded?.62:0
@@ -126,7 +126,7 @@ export function makeGunView(scene,pool,arms,reach){
   if(act&&w>.02&&!(each&&!load))A.move?.(t,move)
   move.trigger.turn=-.3*span(age,-.02,.01,.08,.16)
   for(const n in gun.parts){
-   const q=gun.parts[n],d=move[n];q.position.copy(q.userData.home);q.position.x+=d.x;q.position.y+=d.y;q.position.z+=d.z;q.rotation.set(d.turn,d.turnY,d.spin+(n==='cylinder'?spun:0))
+   const q=gun.parts[n],d=move[n];q.position.copy(q.userData.home);q.position.x+=d.x;q.position.y+=d.y;q.position.z+=d.z;q.rotation.set(d.turn,d.turnY,d.spin)
   }
   // --- where the gun is
   const narrow=min(1,x/2.4)
@@ -171,27 +171,24 @@ export function makeGunView(scene,pool,arms,reach){
   }
   for(const n in A.held){
    const [who,from,to,g,on,spot]=A.held[n],q=gun.parts[n],busy=act&&w>.5&&load
-   const carried=busy&&t>=from&&t<to;q.visible=n==='cylinder'?true:!!(busy&&t>=from&&(t<to||on))
+   const carried=busy&&t>=from&&t<to;q.visible=!!(busy&&t>=from&&(t<to||on))
    if(carried)carry(n,who==='right'?right:left,g,spot)
    else if(on&&q.visible){const d=gun.parts[on];q.position.copy(q.userData.home).sub(d.userData.home).applyQuaternion(d.quaternion).add(d.position);q.quaternion.copy(d.quaternion)}
    if(move[n].push&&n==='round')q.position.z-=.05*move[n].push
   }
-  if(kind==='scatter')for(const n of pair)if(act&&load&&load.want<2&&n==='shellr')gun.parts[n].visible=false
   // --- what falls out and what is heard
   if(load){
    const now=t;if(round!==load.i){round=load.i;last=seated=-1}
    // A server correction can put the hands a little earlier in the
    // same stroke. It must not seat the same round twice.
    for(const [when,what,vol] of A.say)if(when>last&&when<=now){
-    if(kind==='scatter'&&what==='gun-shell'&&load.want===1&&when>1.1)continue
     if(seats.has(what))seated=when
     const rate=what==='gun-ram'&&when>1.4?.86:what==='gun-shell'&&kind==='repeater'?1.18:1
     g.sound?.emit?.(what,{v:vol??1,rate})
    }
    if(A.drop&&last<A.drop&&now>=A.drop){
     g.sound?.emit?.('gun-case-out')
-    if(kind==='scatter'){for(const n of pair)if(n==='shelll'||load.want>1)eject(n,v.set(n==='shelll'?-.016:.016,.07,-.09),[(n==='shelll'?-4:4)+2*Math.random(),7+3*Math.random(),5])}
-    else if(kind==='rifle')eject('round',v.set(.01,.07,-.07),[9,9,3])
+    if(kind==='rifle')eject('round',v.set(.01,.07,-.07),[9,9,3])
    }
    last=max(last,now)
   }else{seated=last=round=-1}
