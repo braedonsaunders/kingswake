@@ -134,6 +134,9 @@ class Caster extends T.NodeMaterial{
   this.sunClip=clip
   this.localClip=uniform(new T.Matrix4()).onObjectUpdate(({object},self)=>self.value.multiplyMatrices(this.sunClip.value,object.matrixWorld))
   this.kw=source.kw
+  // A bird bends using materialReference on its pose and proportions.
+  // The depth pass binds this material instead of the coloured one.
+  if(source.kw?.sharedPose)this.userData=source.userData
   this.alphaTest=source.alphaTest
   this.map=source.map
   this.alphaMap=source.alphaMap
