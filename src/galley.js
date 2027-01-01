@@ -119,7 +119,7 @@ function bentwood(b,x,y,z,a){
 // --- Below the water and up to the rail ----------------------------------------
 const Z=t=>-23+46*t
 function hull(b,near){
- const n=near?64:26,rows=[[-1.35,.36,RED,'clap'],[-.7,.74,RED,'clap'],[.1,.92,RED,'clap'],[.1,.92,BLACK,'oak'],[.26,.935,BLACK,'oak'],[.26,.935,WOOD,'clap'],[1.0,.985,WOOD,'clap'],['s',1,WOOD,'clap'],['s',1.02,0xffffff,'sash'],['t',1.02,0xffffff,'sash'],['t',1.01,WOOD,'oak'],['r',1.0,WOOD,'oak']]
+ const n=near?46:26,rows=[[-1.35,.36,RED,'clap'],[-.7,.74,RED,'clap'],[.1,.92,RED,'clap'],[.1,.92,BLACK,'oak'],[.26,.935,BLACK,'oak'],[.26,.935,WOOD,'clap'],[1.0,.985,WOOD,'clap'],['s',1,WOOD,'clap'],['s',1.02,0xffffff,'sash'],['t',1.02,0xffffff,'sash'],['t',1.01,WOOD,'oak'],['r',1.0,WOOD,'oak']]
  const at=(t,[y,w])=>{const z=Z(t),s=sheer(z);return [half(z)*w,y==='s'?s-.2:y==='t'?s+.12:y==='r'?s+.62:y,z+(t<.02?-.5*max(0,(y==='r'?s+.6:y==='s'||y==='t'?s:y)/3):0)]}
  for(const f of sides)for(let j=0;j<rows.length-1;j++){
   if(rows[j][0]===rows[j+1][0]&&rows[j][1]===rows[j+1][1])continue

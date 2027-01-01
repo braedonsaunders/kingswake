@@ -87,7 +87,7 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
   e.drum=make(near?kit.drum:kit.drumFar,tread.y);e.drum.position.x=tread.x
   if(near){
    e.pinion=make(kit.pinion,tread.y-1.27);e.pinion.position.x=tread.x+tread.w+.12
-   e.add(e.pair=team(kit.team,yard().plain,!low))
+   e.add(e.pair=team(kit.team,yard().canvas,!low))
   }
   return e
  }
