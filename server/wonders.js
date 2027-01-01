@@ -1,3 +1,4 @@
+import {lessonCast} from './jobs.js'
 import {flagFinds,hasFlag} from '../shared/colours.js'
 import {giveFlag} from './colours.js'
 import {settleSites as wonders} from '../shared/settle/index.js'
@@ -719,6 +720,8 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  }
  if(inOrder&&!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
  if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
+ if(s.id==='black-pool'&&['sit-pool','skim-stone'].includes(d.id))lessonCast(world,p,d.id==='sit-pool'?'sit':'skim')
+ if(s.id==='inland-light'&&d.id==='flash-shutter')lessonCast(world,p,'shutter')
  if(d.do==='drink')p.stamina=100
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){

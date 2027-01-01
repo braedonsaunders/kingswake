@@ -8,7 +8,7 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {spawn} from './navy.js'
-import {join,leave,credit} from './orders.js'
+import {join,leave,credit,apprentice} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
 import {earn} from '../shared/regard.js'
@@ -444,8 +444,9 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job)
 }
 function followOn(world,p,job){
- if(job.id==='tide.wash'){
-  if(!p.gear.cloak)p.gear.cloak=1
+ if(job.id==='tide.plait')apprentice(world,p)
+ if(job.id==='tide.wash'||job.id==='red.late'){
+  p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)
   ;(p.worn??={}).cloak??='cloak'
  }
  if(job.order&&!job.contact)credit(world,p,job.order)
@@ -489,6 +490,18 @@ function begin(world,p,id,quiet=false){
 const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
+ // A passenger and the hand at the oars share a passage, never a choice.
+ if(!step?.frozen&&p.travel?.row&&['stroke','lid'].includes(step?.trick)){
+  return beside(world,p,6).filter(o=>{
+   const r=o.jobs?.open?.[id]
+   return r&&o.travel?.row===p.travel.row&&r.s===rec.s&&path(r)===path(rec)
+  })
+ }
+ if(step?.trick==='sheets'&&rec.shade){
+  const hand=beside(world,p,12).find(o=>o.id===rec.shade)
+  delete rec.shade
+  if(hand&&readJob(id,hand.jobs)?.step?.trick==='sheets'&&hand.jobs.open[id]?.s===rec.s)return [hand]
+ }
  if(step?.rite||alone.has(step?.do)&&!step?.relay)return []
  return beside(world,p,85).filter(o=>{
   const r=o.jobs?.open?.[id]
@@ -544,6 +557,8 @@ export function lessonCast(world,p,key,hit){
   if(!id.startsWith('tide.'))continue
   const entry=readJob(id,book),step=entry?.step
   if(step?.rite!==key||!locateJob(entry,p,w.time,w).here)continue
+  if(id==='tide.plait'&&(!p.relief?.last&&key!=='release'||key==='unclasp'&&!p.earthPin))continue
+  if(step.at==='inland-light'&&q.y<20)continue
   if(step.aim){
    const [x,z,r]=step.aim,goal=stepWorldPos(entry.job,{at:step.at,x,z})
    if(!hit||distance(goal,hit)>r||id==='tide.crossing'&&hit.y>.65)return world.msg(step.label,'',p.id)
@@ -1021,9 +1036,19 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
-   // Freeze the route per step. A thaw while fighting ashore cannot
-   // replace the landing party with a fresh ship or unpin the journal.
-   if(step.ice&&seenBy(world,p,()=>{
+   // The water steps have no spawned enemy. Follow the current footing
+   // if the lake thaws or freezes before the player reaches the mark.
+   if(step.frozen||step.ice?.frozen){
+    const mark=stepTarget(entry,w.time,w,p.id)
+    const frozen=seenBy(world,p,()=>bearingIce(world.atlas,mark.x,mark.z))
+    if(frozen!==!!step.frozen){
+     if(frozen)(rec.routes??={})[entry.index]='ice'
+     else delete rec.routes[entry.index]
+     book.rev++
+     continue
+    }
+   }else if(step.ice&&seenBy(world,p,()=>{
+    // Combat stays pinned. A thaw must not turn a landing party into a fresh ship.
     if(step.ship)return iceState(world.atlas)?.level>.3
     const q=stepWorldPos(entry.job,step)
     return bearingIce(world.atlas,q.x,q.z)
@@ -1037,7 +1062,15 @@ export function tickJobs(world){
     book.rev++
     continue
    }
-   if(['pipes','yards'].includes(step.rite)){
+   if(step.rite==='climb'||step.rite==='board'){
+    const q=p.travel
+    if(!q||q.swim||q.ride||q.row||q.deck||q.lift||q.fall||p.down||distance(q,stepTarget(entry,w.time,w,p.id))>step.r)continue
+    if(step.rite==='climb'?q.y>=20&&p.tales?.includes('inland-watch'):Math.abs(q.y-.45)<.17&&p.hushed?.inside){
+     advance(world,p,id,book,rec,step)
+     world.msg(step.log,'page',p.id)
+    }
+   }
+   else if(['pipes','yards'].includes(step.rite)){
     const q=p.travel
     if(!q||q.ride||q.row||q.deck||q.swim||p.down||p.hp<=0)continue
     const d=distance(q,stepTarget(entry,w.time,w,p.id))

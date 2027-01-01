@@ -69,6 +69,14 @@ const accent='thick Québécois accent'
 const pending={
  'hunt.knock':'offer page end after',
  'errand.wasi-shingle-mill.one-wing':'1 2 3 4',
+ 'quest.red.sole':'1 2 3',
+ 'quest.red.measure':'1 2 3 4',
+ 'quest.red.wake':'1 2 3 4',
+ 'quest.red.late':'1 2 3 4 5 6 7 8 9 10',
+ 'quest.red.fees':'1 2 3 4',
+ 'quest.red.six':'1 2 3',
+ 'quest.red.funeral':'1 2 3 4 5 6 7',
+ 'quest.red.sizes':'1 2',
  'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
  'quest.patrol.elm':'1 2 3',
@@ -804,6 +812,10 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const key of Object.keys(orders.redwake.greetings)){
+ pending['near.rank.'+key]='1 2 3 4 5'
+ pending['near.settle.'+key]='hello again evening0 rain0 winter0 trouble0 about0'
+}
 for(const job of portJobs)pending['quest.'+job.id]='1 2 3'
 const shoalLines=[]
 for(const job of shoalJobs){
@@ -992,6 +1004,7 @@ export function script(){
   add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
  }
  for(const [ref,lines] of Object.entries(tide.greetings))lines.forEach((text,i)=>lessonLine(ref,'rank'+i,text))
+ lessonLine('still-pool.nim','plait-stop','Stop.')
  for(const job of lessons){
   const key=job.id.slice(5)
   lessonLine(job.giver,key+'-offer',job.offer)
@@ -1046,7 +1059,7 @@ export function script(){
    if(!seen.has(lineKey(line,name)))add('near.rank.'+key+'.'+(i+1),line,name,name)
   })
  }
- for(const site of sites)if(site.id==='second-bell'||site.id==='watch-store')for(const o of site.settle.people){
+ for(const site of sites)if(site.id==='second-bell'||site.id==='watch-store'||site.id==='drifting-house')for(const o of site.settle.people){
   for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
    if(!seen.has(lineKey(text,o.name)))add('near.settle.'+site.id+'.'+o.id+'.'+key+i,text,o.name,o.name)
   }

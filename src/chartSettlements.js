@@ -61,9 +61,10 @@ export function settlementBadge(c,x,y,r,rank,open,colour){
 
 // A nearby stop can fill a gap, but never hide a city on the same bearing.
 const reach=[0,140,440,1100,2800,8000]
-export function settlementBearings(q,yaw,draw){
+export function settlementBearings(q,yaw,draw,w){
  const used=[]
- for(const {q:o,rank} of settlements){
+ for(const {q:site,rank} of settlements){
+  const o=site.settle?.stations&&w?site.crawler(w.time,w):site
   const x=o.x-q.x,z=q.z-o.z,d=x*x+z*z
   if(d<24**2||d>reach[rank]**2)continue
   const angle=Math.atan2(x,z)-yaw,a=Math.atan2(Math.sin(angle),Math.cos(angle))

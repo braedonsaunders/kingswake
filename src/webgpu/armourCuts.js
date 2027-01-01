@@ -43,7 +43,7 @@ export function strap(b,y,x,z,d,h,edge=bronze,col=leather){
 }
 // A gusseted cloak. The shader reads the distance from the fixed neck
 // as a weight, shared by the piping and the cloth beneath it.
-export function cape(b,f,cloth,trim,length,width,slant=0,points=0){
+export function cape(b,f,cloth,trim,length,width,slant=0,points=0,lining){
  trunk(b,f)
  const n=b.far?10:42,m=b.far?3:10
  const at=(u,t)=>{
@@ -55,6 +55,12 @@ export function cape(b,f,cloth,trim,length,width,slant=0,points=0){
    -1+cos(a)*(15+7*flared)+t*(9+2.5*v)+1.6*k*v,.85+.15*v,t]
  }
  b.grid(cloth,n,m+1,(u,i)=>at(u,i/m),false)
+ if(lining&&!b.far)b.grid(lining,n,m+1,(u,i)=>{
+  const p=at(u,i/m)
+  p[2]-=.4
+  p[1]-=.55*i/m
+  return p
+ },false,true)
  if(!b.far){
   for(const t of [1,.963])b.wire(trim,arc(n,u=>[...at(u,t).slice(0,3),t===1?.49:.21,t]))
   for(const u of [0,1])b.wire(trim,arc(m,t=>[...at(u,t).slice(0,3),.36,t]))
