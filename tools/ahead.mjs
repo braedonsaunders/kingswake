@@ -6,7 +6,7 @@ import {mkdtempSync,rmSync,writeFileSync,existsSync} from 'node:fs'
 const root=new URL('..',import.meta.url).pathname,dir=mkdtempSync('/tmp/ahead-'),url=process.env.URL
 if(!url)throw Error('URL of a throwaway server')
 const b=await chromium.launchPersistentContext(dir,{channel:'chrome',headless:true,viewport:{width:1280,height:720},args:['--mute-audio']}),p=b.pages()[0],all=new Map()
-p.on('requestfinished',async r=>{const u=decodeURIComponent(new URL(r.url()).pathname);if(!all.has(u)){all.set(u,0);all.set(u,(await r.sizes().catch(()=>({}))).responseBodySize||0)}})
+p.on('requestfinished',async r=>{const u=decodeURIComponent(new URL(r.url()).pathname).replace(/^\/v\/[^/]+/,"");if(!all.has(u)){all.set(u,0);all.set(u,(await r.sizes().catch(()=>({}))).responseBodySize||0)}})
 try{
  await p.goto(url);await p.locator('input[type=password]:visible').first().waitFor()
  await p.locator('input:visible').first().fill('Ahead'+Date.now()%10000);await p.locator('input[type=password]:visible').first().fill('red canoe');await p.keyboard.press('Enter')
