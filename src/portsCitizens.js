@@ -398,6 +398,12 @@ export function actor(site,i,palette,successor=0){
   }else if(!escape&&stall){
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
    group.rotation.y=stall.a+PI+(rag||work?0:.32*sin(now*.7+i))
+   if(stall.fare){
+    const dx=home.x-eye.x,dz=home.z-eye.z
+    const target=dx*dx+dz*dz<16?atan2(dx,dz):stall.a+PI
+    const turn=target-angle
+    group.rotation.y=last<0?target:angle+atan2(sin(turn),cos(turn))*(1-Math.exp(-10*beat))
+   }
   }else if(!escape){
    const {x,z}=d.local(npc.x,npc.z)
    const elapsed=t-last

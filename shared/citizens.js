@@ -96,7 +96,7 @@ export function vendorsOf(d){
  for(const l of [...d.shops||[]].sort((a,b)=>Number(!!a.shop.people)-Number(!!b.shop.people)))for(const c of l.shop.counters){
   vendors.push({...c,...c.at,shop:l.shop.id})
  }
- if(d.port.id==='crown')vendors.push({fare:true,reach:0,x:-2,z:29,y:1.29,a:-Math.PI/2})
+ if(d.port.id==='crown')vendors.push({fare:true,reach:0,x:-2,z:29,y:1.29,a:Math.PI/2})
  return vendors
 }
 export function quayGuard(d,w,q){
