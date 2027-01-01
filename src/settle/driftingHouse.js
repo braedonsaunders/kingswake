@@ -1,3 +1,4 @@
+import {seasonAt} from '../../shared/season.js'
 // A funeral canopy on bent ribs. Each shoe loop has its mate. One of the
 // seven pegs has been up long enough to leave a shadow in the varnish.
 const {sin,cos,PI}=Math
@@ -43,11 +44,37 @@ export function coffin(b,shut=false){
  for(const [i,[x,z]] of outline.entries()){
   const [u,v]=outline[(i+1)%6]
   const board=b.at((x+u)/2,0,(z+v)/2,Math.atan2(u-x,v-z)),length=Math.hypot(u-x,v-z)
-  board.box('oak',bark,0,0,0,.05,.45,length+.015)
-  board.box('brass',gold,0,.447,0,.061,.029,length+.02)
+  // Three lengths of cedar. The top arris is worn fair where hands lift it.
+  for(let j=0;j<3;j++){
+   const h=j===2?.116:.149
+   board.box('oak',[0x573426,0x69402e,0x603a29][j],0,j*.15,0,.049,h,length+.014)
+   for(const f of sides){
+    for(const end of sides){
+     const z=end*(length/2-.056)
+     const head=board.at(f*.0255,j*.15+h*.47,z,PI/2*f)
+     for(let n=0;n<8;n++){
+      const rim=k=>[.011*sin(k*PI/4),.011*cos(k*PI/4),0]
+      head.face('oak',n%3?honey:oak,[0,0,.001],rim(n+1),rim(n))
+     }
+    }
+    // Latewood streaks follow the grain on both faces, fading at knots.
+    for(let t=0;t<5;t++){
+     const start=-length*.43+.35*length*sin(54*i+9*j+t)**2
+     const v=j*.15+.013+t*.021
+     const g=board.at(f*.0249,v,start)
+     g.beam('plain',t%2?0x482719:0x81543b,[0,0,0],[0,.003*sin(t+i),length*(.23+.19*cos(j+t))],.0015,.0017)
+    }
+   }
+  }
+  board.box('oak',0x985c35,0,.416,0,.063,.025,length+.016)
+  board.box('oak',honey,0,.441,0,.046,.009,length+.014)
+  for(const side of sides){
+   board.beam('oak',0xb58050,[side*.024,.44,-length*.5],[side*.024,.44,length*.5],.012,.012)
+   board.box('oak',0xd5a366,0,.45,side*(length/2-.063),.017,.002,.017)
+  }
   board.box('oak',red,0,.09,0,.054,.039,length+.016)
   const y=shut?.451:.035
-  b.face('oak',shut?bark:wine,[0,y,0],[x,y,z],[u,y,v])
+  b.face(shut?'oak':'canvas',shut?bark:wine,[0,y,0],[x,y,z],[u,y,v])
  }
  for(const s of sides)for(const z of [-.6,.44]){
   b.tube('brass',gold,[[s*.34,.22,z-.12],[s*.46,.23,z-.12],[s*.46,.23,z+.12],[s*.34,.22,z+.12]],.019)
@@ -88,6 +115,25 @@ function bow(b,end,far){
  m.tube('canvas',red,[[-1.66,4.67,.84],[-1.12,4.51,.86],[0,4.97,.48],[1.42,5.22,.12],[2.18,4.85,.03]],.067)
  m.lamp(0,4.05,.4,1.48)
 }
+// A gathered length of washed linen. A deep billow at the shoulders,
+// narrow pleats through the brass tie and a weighted, scalloped hem.
+// The shared washing shader pins the first row of cloth to the beam.
+function curtain(b,x,z,side){
+ const rows=10,cols=26
+ function point(i,j){
+  const u=i/cols,t=j/rows,phase=PI*(10*u+.12*sin(t*6+u*5))
+  const spread=.21+.86*Math.pow(Math.abs(t-.65)/.65,1.46)
+  const fold=sin(phase)*(.044+.08*spread)+.022*cos(phase*2+.7)
+  return [x+fold+.12*sin(t*PI*1.5),3.91-2.85*t+.062*t*t*cos(phase),z+side*(1.55-(1-u)*spread)]
+ }
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const p=point(i,j),q=point(i+1,j),r=point(i+1,j+1),v=point(i,j+1)
+  const u=i/cols*.55,w=(i+1)/cols*.55,t=j/rows,h=(j+1)/rows
+  const c=i===0||j===rows-1?0xd1914d:0xa8202b
+  b.face('washing',c,p,q,r,v,.9,[u,t,w,t,w,h,u,h])
+  b.face('washing',c,q,p,v,r,.83,[w,t,u,t,u,h,w,h])
+ }
+}
 export function drapedHull(b,far=false){
  b.box('oak',tar,0,-1.18,0,9.84,2,21.98)
  for(const s of sides){
@@ -119,11 +165,8 @@ export function drapedHull(b,far=false){
    const z=-7.35+3.25*j
    for(const s of sides){
     const x=3.79*f
-    for(let i=0;i<(far?1:6);i++){
-     const t=far?.5:i/5,u=z+s*(1.51-.83*t),v=z+s*(1.51-.32*t),x0=x+.09*cos(3*i)
-     b.beam('canvas',i%2?wine:red,[x0,3.92,u],[x0,2.06,v],far?.11:.15,far?.97:.19)
-     b.beam('canvas',i%2?wine:red,[x0,2.07,v],[x0,1.04,u+.26*s],far?.11:.15,far?.86:.16)
-    }
+    if(far)b.box('canvas',wine,x,1,z+s*1.22,.14,2.91,.59)
+    else curtain(b,x,z,s)
     if(!far)b.box('brass',gold,x,2.02,z+s*1.36,.37,.087,.53)
    }
   }
@@ -211,6 +254,15 @@ export function funeralDeck({b,moving,lights}){
  m.round('brass',gold,0,5.61,-6.31,.21,.09,.095)
  lights?.push({x:0,y:1.49,z:-5.55,colour:0xff6523,power:7})
  if(!moving)return
+ const prints=moving(q=>{
+  for(let i=0;i<7;i++){
+   const foot=q.at(.65+.09*(i%2?1:-1)-i*.091,0,4.38-i*.36,-.22+.1*(i%2?1:-1))
+   for(let k=0;k<9-i;k++){
+    const z=k<2?.083:-.032-.027*(k%4)
+    foot.round('plain',0xcad2d7,.034*sin(4*k+i),0,z+.012*sin(k),.034-i*.002,.003,.026,7)
+   }
+  }
+ },0,.943,0)
  const safe=moving(q=>{
   for(let i=-3;i<3;i++)boots(q.at(i*.84,0,0),[oak,tar,bark][(i+3)%3])
  },0,2.38,-8.03)
@@ -224,6 +276,7 @@ export function funeralDeck({b,moving,lights}){
  },-2.88,2.93,-8.25)
  const band=moving(q=>q.box('canvas',red,0,0,0,.58,.033,.29),0,1.12,2.48)
  return ({g})=>{
+  prints.visible=seasonAt(g.w).snow>.13
   const done=g.p?.jobs?.done
   safe.visible=!!done?.['red.six']
   seals.visible=!!done?.['red.fees']

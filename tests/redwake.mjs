@@ -47,6 +47,12 @@ try{
   await page.waitForFunction(id=>kw.walker.rideSite?.id===id&&kw.walker.y>.8,house,{timeout:5000})
  }finally{await page.keyboard.up('KeyW')}
  await show('boarding')
+ await stage({time:788,month:1,x:.24,z:4.8,u:0,v:1.47,pitch:-.43})
+ await show('dry')
+ await stage({time:796,month:1,x:1.86,z:2.32,u:3.85,v:1.96,pitch:-.07})
+ await show('folds')
+ await stage({time:803,month:1,x:.86,z:2.39,u:.03,v:1.72,pitch:-.88})
+ await show('cedar')
  await stage({time:815,month:1,x:0,z:1.8,v:-2,completed:1,job:'red.measure',pitch:-.19})
  await v.key('KeyV',1010)
  await page.waitForFunction(()=>kw.p.jobs.open['red.measure']?.s===1,null,{timeout:6000})
