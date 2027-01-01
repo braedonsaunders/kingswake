@@ -23,7 +23,8 @@ import {readSave} from './readSave.js'
 import {makeLibrary} from './library.js'
 
 const root=process.env.KINGSWAKE_BUILD?resolve(process.env.KINGSWAKE_BUILD):fileURLToPath(new URL('../dist',import.meta.url))
-const dir=resolve(process.env.KINGSWAKE_DATA||'data')
+const practice=process.env.KINGSWAKE_PRACTICE==='1'?(await import('./practice.js')).practiceLake({send,prepare:makeRoom,install:next=>room=next,ending:()=>ending}):null
+const dir=resolve(process.env.KINGSWAKE_DATA||'data',practice?'practice':'.')
 mkdirSync(dir,{recursive:true,mode:0o700})
 const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 // Open to anybody with the address, behind a proxy that says who is calling.
@@ -42,6 +43,7 @@ const httpServer=http.createServer((req,res)=>{
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
  if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')}
+ if(practice&&req.url==='/me')res.setHeader('X-Kingswake-Practice','1')
  if(accounts.stops(req,res))return
  if(open){if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
  if(vite)return vite.middlewares(req,res)
@@ -115,6 +117,9 @@ function load(){
  const file=resolve(dir,'lake.json'),before=resolve(dir,'0'.repeat(24)+'.json')
  // What it was called for its first afternoon.
  if(!existsSync(file)&&existsSync(before))renameSync(before,file)
+ return room=makeRoom(file,readSave(file))
+}
+function makeRoom(file,saved){
  const clients=new Set()
  const broadcast=m=>{
   const str=JSON.stringify(m)
@@ -130,17 +135,15 @@ function load(){
    else send(c,str)
   }
  }
- const saved=readSave(file);if(saved)saved.people=byName(saved.people)
+ if(saved)saved.people=byName(saved.people)
  const world=new World(saved,broadcast);world.standing=true
- // A ship that is only there while somebody sails cannot be put into a save.
- // The browser tests send it over once they are aboard.
- if(dev&&process.send)process.on('message',m=>{if(m?.enemy)world.w.fleet.enemies.push(m.enemy)})
  prepare(world);world.paths=paths(world);world.scout=scouting(world)
  world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
- room={world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
+ const room={world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
  room.save=writer(room,()=>ending?Infinity:due-performance.now())
  return room
 }
+if(dev&&process.send)process.on('message',m=>{if(m?.enemy&&room)room.world.w.fleet.enemies.push(m.enemy)})
 ws.on('connection',c=>{
  meter.sent(c)
  let bucket=0,stamp=Date.now()
@@ -175,6 +178,7 @@ ws.on('connection',c=>{
     // A page that has been open since before the last release cannot read this lake.
     if(release!=='local'&&!(a.v>=5))throw Error('There is a new version of Kingswake. Reload the page to get it.')
     c.joining=true
+    if(practice?.switching)await practice.switching
     const {world,joining}=room||load(),{key}=c.who
     while(joining.has(key))await joining.get(key)
     if(c.readyState!==1||ending)return
@@ -187,6 +191,7 @@ ws.on('connection',c=>{
     const player=world.add(key,name)
     // Reserve the berth but keep the player out of fights and snapshots
     // until the save is durable. A second tab waits for this one.
+    const visit=practice?.arrive(world,player,fresh)
     world.active.delete(player.id)
     world.scout([player])
     const saved=room.save();joining.set(key,saved)
@@ -208,10 +213,11 @@ ws.on('connection',c=>{
     const all=room.tale.welcome(c.view)
     c.ground=room.watch()
     room.clients.add(c)
-    send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
+    send(c,{type:'welcome',practice:visit,doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
     room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
    }else if(!elsewhere(c,a)){
+    if(practice&&a.type==='practice')return practice.action(c,a)
     c.room.world.action(c.p,a)
    }
   }catch(err){
