@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {activity,makeHandiwork} from './handiwork.js'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
@@ -126,7 +127,7 @@ export function createJobs(g,api){
    }})
  }
 
- async function showStep(entry,face,more){
+ async function showStep(entry,face,more,worked=false){
   if(entry?.job?._slim){
    if(g.walker&&face)g.parley?.face(face)
    try{await ensurePlaceById(entry.job._place)}catch{return}
@@ -145,10 +146,22 @@ export function createJobs(g,api){
 
   if(step.do==='choose'){
    const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:why(entry,o),cost:o.cost}))
+   const action=!worked&&g.handiwork&&activity(entry)
+   if(action)choices.push({say:action[1],work:true,step:true,why:choices.every(o=>o.why)?choices[0].why:''})
    if(more)choices.push({say:'Something else',more:1})
    mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
     if(c.more){more();return true}
+    if(c.work){
+     api.resume()
+     g.handiwork.begin(entry,choice=>{
+      const next=readJob(id,state())
+      if(!next?.step||next.index!==entry.index)return
+      if(choice===undefined)return showStep(next,face,more,true)
+      mark.pick({choice})
+     })
+     return true
+    }
     if(c.choice===undefined)return false
     const rev=sendOp(id,'step',{choice:c.choice})
     waitChange(rev,b=>{
@@ -300,6 +313,7 @@ export function createJobs(g,api){
 // Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
 export function makeJobMarks(scene,chart,g){
  setTowns(chart)
+ const hands=g.handiwork=makeHandiwork(scene,g)
  const root=new T.Group();root.name='Job marks';scene.add(root)
  const items=new Map()
  const geoDiamond=new T.OctahedronGeometry(.18,0)
@@ -351,6 +365,7 @@ export function makeJobMarks(scene,chart,g){
  }
 
  function update(dt,camera){
+  hands.update(dt)
   const q=g.walker||camera.position,b=g.p?.jobs,w=g.w
   if(!q||!w){
    for(const m of items.values())m.visible=false

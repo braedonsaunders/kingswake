@@ -372,6 +372,7 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
+  if(g.handiwork?.busy&&!danger)return g.handiwork.offer()
   if(q.floatPost){
    const offer=atPost(q,p.ship,g.w.fleet,g.w.time)
    return offer&&{text:offer.text,go:()=>{pose();move('visit',{key:offer.key})}}
