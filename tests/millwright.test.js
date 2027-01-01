@@ -52,6 +52,8 @@ for(const duo of [false,true])test('open the boom '+(duo?'with a hand on the plu
  at(a,braces[2]);act(a,'lower')
  assert.equal(s.home,w.time)
  assert.ok(a.gifts.raftwood)
+ assert.equal(a.stores['hunt-raftwood'],1)
+ assert.equal(b.stores['hunt-raftwood']||0,duo?1:0)
  assert.equal(!!b.gifts?.raftwood,duo)
  assert.ok(w.time-start<150)
  tick(390)

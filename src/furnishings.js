@@ -1,3 +1,4 @@
+import {huntTrophy} from './huntTrophies.js'
 import {furniture} from '../shared/workshop.js'
 import {greatFish,mountKey} from '../shared/greatFish.js'
 import {mountedFish} from './anglingArt.js'
@@ -468,12 +469,13 @@ for(const [id,f] of Object.entries(greatFish))make[mountKey(id)]=b=>{
  fish.position.set(...b.point(0,y,.024+length*.018));fish.rotation.y=b.a
  ;(b.goods.exhibits??=[]).push(fish)
 }
-export function furnish(b,kind,f){
+export function furnish(b,kind,f,wall=0){
  if(f?.rise){
   const {w,d}=furniture[kind]
   b.box('oak',walnut,0,f.rise/2,0,w-.035,f.rise,d-.035)
   b.box('brass',brass,0,f.rise-.018,0,w-.024,.013,d-.024)
   b=b.at(0,f.rise,0)
  }
+ if(furniture[kind]?.gift)return huntTrophy(b,furniture[kind].gift,wall)
  return (make[kind]||make.stool)(b,f)
 }

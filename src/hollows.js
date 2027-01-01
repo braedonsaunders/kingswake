@@ -95,9 +95,18 @@ function cocoon(palette){
 function roots(palette){
  const m=new Mason()
  for(let j=0;j<28;j++){
-  const s=m.at(0,0,0,j*tau/28)
-  s.tube('oak',0x876040,[[0,-.14,5],[.41,.46,4.89],[.67,.82+.45*sin(j*9),4.72],[.79,.92,4.29]],u=>.14*(1-u)+.005,6)
-  s.tube('plain',0xada467,[[0,.19,5],[.55,.39,4.87],[1.11,.19,4.88]],.033,4)
+  const s=m.at(0,0,0,(j+.15*sin(j*4))*tau/28)
+  const h=.76+.43*sin(7*j),side=j%3?1:-1,path=[]
+  for(let i=0;i<=11;i++){
+   const f=i/11,a=3.86*f
+   path.push([side*(.28-.26*cos(a)+.091*sin(7*f+j)),h*sin(a*.65)-.16,5-.78*f*f+.12*sin(a+j)])
+  }
+  s.tube('bark',j%2?0x754932:0x5d3926,path,u=>.139*(1-u)**1.38+.006,7)
+  for(const dir of [-1,1]){
+   const [x,y,z]=path[dir<0?3:6]
+   s.tube('oak',0xaa7a47,[[x,y,z],[x+.17*dir,y+.12,z-.09],[x+.39*dir,y+.15,z-.18],[x+.53*dir,y+.07,z-.22],[x+.5*dir,y-.04,z-.23]],u=>.044*(1-u)+.003,5)
+  }
+  s.tube('bark',0x6a5032,[[0,.05,5],[.32,.17,4.81],[.86,.15,4.9],[1.11,.01,4.87]],.042,5)
  }
  return m.finish(palette)
 }

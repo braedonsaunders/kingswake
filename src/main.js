@@ -1529,7 +1529,7 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
-window.addEventListener('keyup',e=>{if(e.code==='Comma')g.oldBlood.up();if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
+window.addEventListener('keyup',e=>{if(e.code==='Comma')g.oldBlood.up(keys.has(e.code));if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.counter.cancel();g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens

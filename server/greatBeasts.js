@@ -14,7 +14,7 @@ import {enemyCast} from './magic.js'
 import {casts,worldPose} from '../shared/population.js'
 import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
-import {issueGear} from './workshop.js'
+import {issueGear,giveTrophies} from './workshop.js'
 import {will,spend} from '../shared/will.js'
 import {inPlace,answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
 import {melee as iron} from '../shared/weapons.js'
@@ -179,8 +179,9 @@ function grantBlood(world,kind,ids){
    o.gifts[key].stone='The Big Cut · An old key-stone. Seven notches. Six worn smooth, one fresh.'
    world.msg(o.gifts[key].stone,'page',id)
   }
+  giveTrophies(o)
   o.blood=key;o.untilBlood=0;o.will=will(o).max
-  world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
+  world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line+' Trophy in Decor.','',id)
  }
 }
 
@@ -264,6 +265,7 @@ export function bloodAction(world,p,a){
    if(p.blood==='emberroar'){
     if(!q)return
     roar(world,p,q)
+    p.bloodCall={key:p.blood,x:q.x,y:q.y,z:q.z,yaw:q.yaw,until:now+1.55}
    }else if(!mist(world.w.province,q||p.ship,25,20,p.id))return
    p.howl=now+55
   }
@@ -274,6 +276,7 @@ export function bloodAction(world,p,a){
   if(!q)return
   if(p.blood!=='packscent'||p.howl>now||!spend(p,30*rate))return
   p.howl=now+65
+  p.bloodCall={key:p.blood,x:q.x,y:q.y,z:q.z,yaw:q.yaw,until:now+1.55}
   world.emit({type:'shoreHit',sound:'wolf',at:{x:q.x,y:q.y+1.35,z:q.z}})
   for(const e of Object.values(world.marches.hunt.animals)){
    if(e.hp>0&&(!e.den||e.index)&&distance(e,q)<32)world.marches.frighten(e,q)
@@ -292,6 +295,7 @@ export function tickBlood(world){
  }
  const now=world.w.time
  for(const p of world.active.values()){
+  if(p.bloodCall?.until<=now)delete p.bloodCall
   if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note
   if(p.blood==='hatchwing'&&p.untilBlood>now&&!p.travel?.fall)p.untilBlood=0
   if(p.gifts?.borrowedstep)followStep(world,p)

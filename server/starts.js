@@ -1,3 +1,4 @@
+import {giveTrophies} from './workshop.js'
 import {pullUp,portOf} from './navy.js'
 import {gang} from '../shared/icebound.js'
 import {toWorld as onKetch} from '../shared/galleyDeck.js'
@@ -708,6 +709,7 @@ export function placePlayer(world,p,i,point){
  if(fifth)begin(world,p,'ash.nail')
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
+ giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
  if(point.group==='Animals'||[duel,wanted,petition,lanterns,duty,treasure,bank,investments,metals,further].includes(point.place)){
