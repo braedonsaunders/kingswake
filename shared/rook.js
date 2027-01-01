@@ -20,7 +20,7 @@ export const visits=[
   line:'Count the narrow ones with your nail. Mine used to fit. I had very pretty hands.'},
  {place:'crown',to:[-0.8,37],x:-1.4,z:45,a:.2,job:'crown.keys',
   line:'Your people always finish the thumb last. I taught the first of you that.',
-  aside:'He smooths his cuff.',last:'First of you I knew, I mean.'}
+  aside:'There’s a little girl worked in blue on his cuff, standing on a chair to reach a window. He smooths her skirt with his thumb.',last:'First of you I knew, I mean.'}
 ]
 export const reading=v=>v.last?'“'+v.line+'” '+v.aside+' “'+v.last+'”':v.line
 
