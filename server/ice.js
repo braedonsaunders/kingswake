@@ -148,7 +148,7 @@ export function freezeIn(world,s,crew){
   release(world,s)
  }
  const watch=watches.get(s),winter=winterOf(w)
- if(day<130||day>143||clock<1000||clock>1770||s.anchor||s.passage||s.board||s.hawser||s.fire||s.aground||
+ if(day<133||day>=144||clock<1000||clock>1770||s.anchor||s.passage||s.board||s.hawser||s.fire||s.aground||s.turnIn||s.pilotage||
     !crew.length||crew.some(p=>p.preview||p.down||p.travel||p.froze===winter||world.still.has(p.id))){
   if(watch)watches.delete(s)
   return false
@@ -161,7 +161,7 @@ export function freezeIn(world,s,crew){
  if(now-watch.start<90||now<(watch.check||0))return false
  watch.check=now+1
  const {x,z}=s
- if(t.height(x,z)>-5||channelGap(iceState(t),x,z)<55||iceMargin(t,x,z)>.01||
+ if(!(iceState(t)?.level>.08)||t.height(x,z)>-5||channelGap(iceState(t),x,z)<55||iceMargin(t,x,z)>.01||
    !winterWild(t,v,x,z,45)||world.w.fleet.enemies.some(e=>Math.hypot(x-e.x,z-e.z)<620)){
   watch.warn=0;return false
  }

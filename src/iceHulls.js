@@ -31,6 +31,7 @@ export function makeIceHulls(g){
   if(!g.p?.preview&&v?.barrow){
    if(c&&g.w.time<c.until&&hypot(c.x-x,c.z-z)<100)add(c.x,c.z,0,c.r*2,c.r*2,0,false,g.w.time<c.at?-3:-2)
    for(const id in v.tracks){
+    if(!id.startsWith('den:underice:'))continue
     const e=v.tracks[id]
     if(e.den!=='underice'||hypot(e.x-x,e.z-z)>85)continue
     if(e.submerged)add(e.x,e.z,e.yaw,3.8,1.5,0,false,-1)

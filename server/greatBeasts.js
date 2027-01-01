@@ -323,7 +323,11 @@ function surveyIce(game,players){
   if(!bearingIce(t,x,z)||!winterWild(t,w,x,z,50))continue
   const home={...dens[den],x,z,floe}
   const e=wake(game,den,0,home,group)
-  if(floe)Object.assign(hunt.herds.get(e.id),{x:floe.x,z:floe.z})
+  if(floe){
+   Object.assign(hunt.herds.get(e.id),{x:floe.x,z:floe.z})
+   e.stun=now+9
+   game.msg('Wolves on the far side of the fire.','wolf',q.id)
+  }
   if(den==='underice'){
    e.submerged=true;e.target=q.id
    game.msg(home.hint,'slap',q.id)

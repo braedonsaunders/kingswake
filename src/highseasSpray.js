@@ -60,6 +60,7 @@ function spindrift(scene,u,quality){
 export function spray(scene,u,quality,wave,chart){
  const offset=new T.Vector3(),eye=new T.Vector3(),limit=quality==='low'?3:7
  const slots=()=>({value:Array.from({length:limit},()=>new T.Vector4())})
+ u.flurry={value:0};u.snowfall={value:0}
  u.rainOffset={value:offset};u.sprayEye={value:eye}
  u.plumeSize=quality==='low'?144:quality==='high'?768:384
  u.plumes=slots();u.jets=slots();u.breaks=slots()
@@ -68,14 +69,16 @@ export function spray(scene,u,quality,wave,chart){
  if(mist)mist.onBeforeRender=bow.onBeforeRender
  let fall=0,east=0,south=0,delay=0,reach=0
  // Rain falls by the frame, whatever the lake's clock or its boats are doing.
- function shower(dt,camera){
+ function shower(dt,camera,snow,gust){
+  u.flurry.value=snow
+  u.snowfall.value=Math.max(u.rain.value,snow*u.storm.value,gust)
   const wind=u.airflow.value
-  rain.visible=!u.submerged.value&&u.rain.value>.002
+  rain.visible=!u.submerged.value&&u.snowfall.value>.002
   if(!rain.visible)return
   const speed=Math.min(.1,dt)*14.8
   east=(east+wind.x*speed*wind.z*.34)%34
   south=(south+wind.y*speed*wind.z*.34)%34
-  fall=(fall-speed)%24
+  fall=(fall-speed*(1-.87*snow))%24
   const {x,y,z}=camera.position
   offset.set(((east-x)/34)%1,((fall-y)/24)%1,((south-z)/34)%1)
  }

@@ -682,6 +682,7 @@ export function navyAction(world,p,a){
   else if(a.op==='cut'){const e=world.w.fleet.enemies.find(e=>e.id===s.board.enemy);if(e){e.lock=0;e.anchor=false}s.board=null;s.hooks=now+9;msg(world,s,'Cut loose  ·  The hooks want clearing before they are thrown again','anchor')}
   return
  }
+ if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if(s.aground){

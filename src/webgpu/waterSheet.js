@@ -1,7 +1,7 @@
 import {packedSnow} from './landSnow.js'
 import * as T from 'three/webgpu'
 import {iceHeight,plateSize,ragged} from '../../shared/ice.js'
-import {screenSize,screenCoordinate,cameraPosition,positionGeometry,Fn,uint,vec3,vec2,float,varying,property,array,ivec2,int,Loop,dot,If,Continue,select,smoothstep,dFdx,dFdy,sqrt,max,abs,length,sub,mix,vec4,Discard,clamp,min,add,div,bool,mul,step,fract,Break,pow,normalize} from 'three/tsl'
+import {screenSize,screenCoordinate,cameraPosition,positionGeometry,Fn,uint,vec3,vec2,sin,float,varying,property,array,ivec2,int,Loop,dot,If,Continue,select,smoothstep,dFdx,dFdy,sqrt,max,abs,length,sub,mix,vec4,Discard,clamp,min,add,div,bool,mul,step,fract,Break,pow,normalize} from 'three/tsl'
 import {dither} from '../light.js'
 import {inputs} from './water.js'
 import {iceField} from './waterIce.js'
@@ -223,9 +223,12 @@ export function sheetMaterial(u,own){
    })
    const d=rel.sub(h.xy).toVar()
    If(z.w.lessThan(-3.5),()=>{
-    If(length(d).lessThan(z.x),()=>{
+    const edge=length(d).sub(sin(d.x.mul(.57).add(d.y.mul(.3))).mul(2)).sub(sin(d.y.mul(.91)).mul(1.7)).sub(sin(d.x.mul(2)).mul(.6))
+    If(edge.lessThan(z.x),()=>{
      holds.assign(true)
-     skin.assign(mix(white.mul(add(.56,mul(.4,t2.r))),vec3(.28,.37,.43),smoothstep(24,32,length(d)).mul(.83)))
+     skin.assign(mix(white.mul(add(.56,mul(.4,t2.r))),vec3(.28,.37,.43),smoothstep(20,32,edge).mul(.87)))
+    }).Else(()=>{
+     heavy.assign(max(heavy,smoothstep(32,41,edge).oneMinus().mul(.92)))
     })
     Continue()
    })

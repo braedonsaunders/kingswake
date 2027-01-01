@@ -541,7 +541,7 @@ export async function crossing(g,view,api){
   if(galley)add(dry?1.5:3,dry?toWorld(galley.at,plank.x,plank.z):null,{ahead:true,text:g.galley.verb(galley),go:()=>g.galley.board(galley)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
-  if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
+  if(lying)add(2.4,null,{soft:true,text:(lying.boundUntil>g.w.time?'Climb aboard ':'Row out to ')+lying.name,go:()=>api.board()})
   // Looking up the plank, the captain on deck is often directly in the
   // way. Offer the ship before a trade with the captain.
   const theirs=dry&&friendShip(q)

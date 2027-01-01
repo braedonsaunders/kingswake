@@ -114,6 +114,12 @@ export function carry(world,p){
  const {atlas}=world,q=p.travel
  p.ills={};delete p.heal
  if(!q){p.hp=75;p.food=70;return}
+ if(p.ship?.boundUntil>world.w.time&&distance(p.ship,q)<50){
+  resetCombat(world.marches,p)
+  p.travel=null;p.hp=75;p.food=70;p.guard=false;p.safe=world.w.time+8
+  const cause=p.fellBy||'fight';p.fellBy=null
+  return world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,sailed:p.ship,fell:'the ship',cause})
+ }
  if(q.deck)return q.deck.hull?thrownBack(world,p):putOff(world,p)
  if(q.cave){const c=caveById.get(q.cave);if(c){const at=caveMouthSpot(c,atlas);resetCombat(world.marches,p);Object.assign(q,at,{pitch:0,swim:false,pool:0,depth:0,steps:0,cave:"",cart:null});delete q.wade;p.hp=75;p.food=70;holdTool(p,"hands");p.safe=world.w.time+8;const cause=p.fellBy||"fight";p.fellBy=null;world.emit({type:"expedition",only:p.id,travel:q,district:p.district,atYard:false,fell:c.name,cause});return}}
  const bed=ownBed(world,q);if(bed)return comeRound(world,p,bed)

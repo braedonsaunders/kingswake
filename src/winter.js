@@ -1,4 +1,5 @@
 import {makePerson} from './people.js'
+import {blaze,burning} from './flames.js'
 import {beast} from './beasts.js'
 import {outfit} from './wardrobe.js'
 import {wear,master} from './figures.js'
@@ -50,6 +51,17 @@ function vapour(){
  document.body.append(el)
  return {el,wisps}
 }
+function exhale(sound,cold){
+ const c=sound?.ctx
+ if(!sound?.world||c?.state!=='running')return
+ const t=c.currentTime,noise=c.createBuffer(1,12000,16000),data=noise.getChannelData(0)
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ const a=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain()
+ a.buffer=noise;f.type='bandpass';f.Q.value=1.6
+ f.frequency.setValueAtTime(1530,t);f.frequency.exponentialRampToValueAtTime(620,t+.7)
+ v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.048*cold,t+.13);v.gain.linearRampToValueAtTime(0,t+.74)
+ a.connect(f);f.connect(v);v.connect(sound.world);a.start()
+}
 function breath(g){
  let next=0,start=-9,last=-1,fall=0,again=0,mist
  return (q,snow,dt)=>{
@@ -63,7 +75,7 @@ function breath(g){
   const cold=(p.chill||0)*.01
   if(t>=next){
    start=t;next=t+4.36-cold*1.48-(g.pace||0)*.82
-   if(cold>.18)g.sound.emit('cloth',{rate:.69,v:.18+cold*.41})
+   if(cold>.18)exhale(g.sound,cold)
   }
   const side=sin(windAt(g.w.time).yaw-q.yaw)
   for(const [i,w] of mist.wisps.entries()){
@@ -92,10 +104,10 @@ function hollow(palette){
   const a=.67+i*(2*PI-1.34)/44,n=.087*sin(5*a)+.046*cos(7*a)
   const f=min(1,i/8,(44-i)/8),r=[1.35,1.46,1.58,1.82,2.18,2.72,3.4][j]+n
   const h=[-.2,.83,1.44,1.55,.97,.28,-.22][j]
-  return [sin(a)*r,(h+n)*(.14+f*.86)-.19*(1-f),cos(a)*r]
+  return [sin(a)*r,(h+n)*(.14+f*.86)-.19*(1-f)+.085*sin(a*3+j*.56)+.036*cos(a*18+j*.92),cos(a)*r]
  }
  for(let i=0;i<44;i++)for(let j=0;j<6;j++)
-  m.face('plain',[0x829dbb,0xbdd4e3,0xe6f1ff,0xe4ecf6,0xd4dfed,0xb9c9dd][j],at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),.98+.015*cos(i*8+j))
+  m.face('plain',0xdce7f4,at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),.98+.015*cos(i*8+j))
  // Each shovel stroke joins its neighbour without a crease.
  const b=m.batches.plain,data=b.vertices,normals=new Map()
  for(let i=0;i<b.count*11;i+=11){
@@ -111,7 +123,7 @@ function hollow(palette){
 }
 export function winterView(root,chart,palette,g){
  const markers=roads(root,g,chart,palette),breathe=breath(g),banks=[]
- const pool=new Map()
+ const camps=[],pool=new Map()
  function fighter(kind){
   if(!['frostking','icewight','underice'].includes(kind))return
   const list=pool.get(kind)||[]
@@ -121,6 +133,23 @@ export function winterView(root,chart,palette,g){
  let bank,tomb,veil,wolves
  const update=(eye,snow,dt)=>{
   const site=g.w.province.barrow,wind=galeAt(g.w,g.walker)
+  let fires=0
+  for(const {camp} of g.w.province.floes||[]){
+   if(!camp||hypot(camp.x-eye.x,camp.z-eye.z)>310)continue
+   if(!camps[fires]){
+    const b=new Mason()
+    b.put('embers',0,.1,0,0,[1.05,.84,1.05])
+    for(let j=0;j<8;j++)b.at(0,0,0,j*.39).tube('oak',0x542f1b,[[-.65,.035,.18],[.62,.095,.21]],.078,7)
+    const o=camps[fires]=b.finish(palette)
+    o.add(burning(blaze(0,.13,0,1,1.35,{smoke:.39,halo:6})))
+    const shelter=iceHut()
+    shelter.position.set(1.2,0,-3.3);shelter.rotation.y=PI-.47;o.add(shelter)
+    root.add(o)
+   }
+   const o=camps[fires++]
+   o.position.set(camp.x,camp.y,camp.z);o.rotation.y=-camp.yaw;o.visible=true
+  }
+  for(;fires<camps.length;fires++)camps[fires].visible=false
   if(!wolves&&snow>.08){beast('wolf');wolves=true}
   if(site&&!g.p.preview){
    if(!tomb){tomb=keel(palette);root.add(tomb)}
@@ -187,6 +216,8 @@ function village(palette){
    b.box('oak',0x64412a,0,.94,k*.19,3.3,.084,.37)
   }
   b.lamp(1.33,2.15,.8,1.2)
+  b.put('bucket',-1.9,.05,1,.44,.96)
+  if(!i)b.put('brazier',2.7,0,1.43,0,1.13)
   for(const k of [-1,1])b.beam('oak',0x694431,[k*1.8,2.15,1.48],[0,2.91,1.48],.095)
   b.panel('canvas',colour,0,.11,-1.19,3.22,2.04)
   b.beam('oak',0x6e4931,[0,2.95,-1.8],[0,2.95,1.88],.1)
@@ -204,6 +235,7 @@ function village(palette){
   p.group.position.set(x,.01,z-.72);people.push(p)
  }
  const root=m.finish(palette)
+ root.add(burning(blaze(2.7,1.11,1.43,.55,.74,{smoke:.41,halo:4})))
  for(const a of people)root.add(a.group)
  for(let i=0;i<6;i++){
   const hut=iceHut()
