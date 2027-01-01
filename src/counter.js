@@ -212,9 +212,10 @@ export function makeCounter(g,{modal,page,resume,turn}){
    }
    for(const op of ['buy','sell']){
     if(!s.on?.[op]||!trade(i,op)||mode==='sell'&&op==='buy')continue
+    if(i.payout&&op!==mode)continue
     const qty=min(amount,max(1,limit(i,op))),reason=why(i,op,qty),name=label(i,op)
-    const value=price(i,op,qty)
-    html+=button(op,esc(reason||name+(i.formatQty?' '+i.formatQty(qty):qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
+    const value=i.payout?i.payout*qty:price(i,op,qty)
+    html+=button(op,esc(reason||name+(i.formatQty?' '+i.formatQty(qty):qty>1?' × '+qty:''))+(reason||value==null?'':' · '+money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
     hints.push(hint(op==='buy'?'A':'X',op==='buy'?'Enter':'X',name))
    }
    const fit=i.fit||i.actions?.try||s.on?.try&&i.actions?.try!==false,compare=i.stats?.some(v=>v.compare!=null)

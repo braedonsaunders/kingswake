@@ -1,3 +1,4 @@
+import {powderName} from './settle/powder.js'
 import {tiers} from './ladder.js'
 import {hulls} from './navy.js'
 import {learned,tech} from './workshop.js'
@@ -5,7 +6,9 @@ import {learned,tech} from './workshop.js'
 export const powderLearned=ws=>!!(ws?.known?.locks&&ws.blackPowder)
 
 export function buildLock(ws,s,d){
- const k=hulls[d.hull]?.need
+ const hull=hulls[d.hull],k=hull?.need
+ if(ws?.needsKeel&&hull?.tier===5&&hulls[s.hull]?.tier<5&&!s.owned.some(id=>hulls[id]?.tier>=5))
+  return 'Lay a keel with Rusk at '+powderName+' to commission tier five ships.'
  if(!k||d.hull===s.hull||s.owned.includes(d.hull)||learned(ws,k))return ''
  return 'Research '+tech[k].name+' in the workshop to commission this ship.'
 }

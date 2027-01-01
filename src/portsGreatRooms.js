@@ -208,6 +208,32 @@ const rooms={
    branch(b,-4.9,2,{y:.88,h:.36,n:3,glow:2.4});branch(b,-3.8,-1.2,{y:.88,h:.36,n:3,glow:2.4});b.put('horse',-4.5,.89,.4,1);b.put('helmet',5.4,0,-6,1);b.put('chest',5.9,0,-7.8,-.6,1.1);b.put('goblet',-3.6,.88,.7,1);each(9,i=>{const x=-3.5+hash(i,5)*7,z=-4+hash(i,6)*9,a=hash(i,7)*tau;b.face('plain',0x1c1a22,[x,.026,z],[x+.05*cos(a+.5),.026,z+.05*sin(a+.5)],[x+.3*cos(a),.026,z+.3*sin(a)],[x+.05*cos(a-.5),.026,z+.05*sin(a-.5)])})
   }
  },
+ powder(b,o,stage){
+  const {q,l}=o,{Z,seat}=q
+  exchangeShell(b,o,stage,{wall:0xe2c6a5,glass:{cols:[0xae3e24,0x407e75],field:0xdce7cd,edge:0x254944,heart:0xf2bd56}})
+  if(stage===1){
+   steps(b,q,'stone',granite,lime)
+   carpet(b,q,1.72,l.dye,gilt,Z-.45,-2.47)
+   seatOf(b,...seat,{w:1.15,c:walnut,dye:l.dye})
+   const back=b.at(0,0,-Z)
+   wheel(back,0,8.7,1.95,[l.dye,0xddaf54,0x528886],{n:12})
+   cast(back,0,8,3,3,4,[0xe6ae68,0x92b5b4],{k:.4,slant:0})
+  }
+  for(const f of sides){
+   const m=b.at(f*4.35,0,.35)
+   if(stage===1){
+    table(m,0,0,1.6,5.4,{h:.84,c:walnut})
+    for(let j=0;j<7;j++)m.box('oak',j%2?0x9f7245:0xc09968,0,.84,-2.23+j*.3,1.35,.047,.294)
+    m.box('brass',brass,-f*.38,.89,0,.17,.05,5.24)
+    banner(m,0,8.9,-Z+.86,1.65,4.3,f<0?l.dye:0x326565)
+   }else{
+    for(let i=-50;i<=50;i++)m.box('oak',black,-f*.34,.94,i*.05,i%10?.056:.14,.006,.009)
+    m.put('scale',f*.34,.84,.72,.2)
+    m.put('hammer',f*.2,.84,1.65,.34)
+    m.put('lantern',f*.44,.84,2.27,1.4)
+   }
+  }
+ },
  cairn(b,o,stage){
   const {q,l}=o,{X,Z,H,seat}=q
   exchangeShell(b,o,stage,{wall:0xe8cfa8,glass:{cols:[0xf0a050,0xf8e0b0],field:0xf6e8c8,edge:0xb8602c,heart:0xffc860}})

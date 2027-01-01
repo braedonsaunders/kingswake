@@ -41,6 +41,11 @@ const neighbours={
   market:['Who gets the bed by the stove?','Whoever needs carrying in. Last week it was a goat. You should’ve heard the complaints when she got the pillow too.'],
   local:['Do you remember all their names?','No. I remember the weight of them. You can tell when the bearers are brothers. Nobody wants to set the load down.']
  },
+ powder:{
+  court:['Why weigh a shoe?','A nail hidden in the heel adds half an ounce. A man hiding one won’t stand still long enough to weigh it.'],
+  market:['How much for a tree?','Ask the elf. Then tell him what the ship will be called. You’ll get a better price.'],
+  local:['How far can you hear the bell?','To the far end of the slip. I sign the wind with flags for the folk who lost their hearing there.']
+ },
  drift:{
   court:['Who owns a wreck?','First I ask who’s missing. Then I ask who’s wet. The dry ones can wait outside.'],
   market:['What was your worst bid?','A barrel of boots. Every one a left. I spent a season looking for the other half of that wreck.'],

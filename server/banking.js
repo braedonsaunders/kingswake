@@ -1,5 +1,5 @@
-import {amountOf,copper,fromSilver,crowns} from '../shared/purse.js'
-import {barKeys,barRate} from '../shared/banking.js'
+import {amountOf,copper,crowns} from '../shared/purse.js'
+import {barKeys,metalPrices} from '../shared/banking.js'
 import {pack,move} from './goods.js'
 
 // Coin follows the account. A deposited bar stays behind that grille.
@@ -13,7 +13,7 @@ export function bankAction(world,p,s,a){
  const {op,k,lots}=a
  if(!Number.isSafeInteger(lots)||lots<1||k!=='gold'&&!barKeys.includes(k))return
  const tell=(line,sound='')=>world.msg(line,sound,p.id)
- const coin=k==='gold',gold=coin?amountOf(lots):amountOf(fromSilver(barRate(s,k)))
+ const coin=k==='gold',gold=coin?amountOf(lots):amountOf(metalPrices(k).Bank)
  if(coin?copper(gold)!==lots:lots!==1)return
  const amount=coin?{gold}:{[k]:1}
  const label=coin?crowns(gold):k==='goldBar'?'Gold bar':'Silver bar'

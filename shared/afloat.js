@@ -4,7 +4,8 @@ export const lots={wood:{n:50,buy:11,sell:5},stone:{n:50,buy:11,sell:5},ore:{n:2
 export const wareNames={wood:'Timber',stone:'Stone',ore:'Iron',food:'Provisions'}
 const cargo=[{wood:-1},{food:-1},{food:-1},{stone:-1}]
 // Boats that sell things, and what they ask. A raft is all timber and glad to be rid of it.
-export function boatPrices(o,variant){
+export function boatPrices(o,variant,camp){
+ if(camp)return camp.kind==='trade'?boatPrices({k:'pedlar',seed:o.seed}):null
  if(o.line)return null
  if(o.k==='pedlar')return Object.fromEntries(Object.entries(lots).map(([k,l])=>[k,{n:l.n,buy:l.buy+1,sell:l.sell+(o.seed%4===['wood','stone','ore','food'].indexOf(k)?1:0)}]))
  if(o.k==='raft')return {wood:{n:100,buy:15}}

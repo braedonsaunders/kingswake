@@ -398,7 +398,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const wStat=weaponStats(k,tier,used),wCmp=wStat&&compareRef(wStat,ref,c)
   const focus=['wand','staff'].includes(k)&&focusPower({tool:k,gear:{[k]:tier}})
   const facts=focus?'Spells ×'+focus.power.toFixed(2)+' · Will cost '+round(100*focus.thrift)+'%. ':k==='cloak'?'+'+q.will+' Will · +'+round(q.power*100)+'% spells. ':a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`${heavyPiece(k)?'Heavy · Slower and louder':'Light'} · Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):(used!=null?'Condition '+used+'%. ':'')+(fx?fx+' ':'')
-  const desc=pouch(k)?'Open for '+pouch(k).silver+' silver or give it sealed to a shopkeeper to earn trust.':k==='gold'?crowns(n)+' goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
+  const desc=k.endsWith('Piece')?'Old coin. A bank pays full value, a merchant three quarters and the Ashen Spit fence half.':pouch(k)?'Open for '+pouch(k).silver+' silver or give it sealed to a shopkeeper to earn trust.':k==='gold'?crowns(n)+' goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
   const cmpHtml=wStat?formatStats(wStat,wCmp):'',over=mine?'Put in':'Take'
   const what=`<div class="iv-what"><b>${tier>1?'Tier '+tier+' · ':''}${nameOf(k)}</b>${cmpHtml}<p>${facts} ${desc}</p></div>`
   if(pad.on){

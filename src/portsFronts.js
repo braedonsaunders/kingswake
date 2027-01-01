@@ -269,6 +269,28 @@ const lantern=(b,x,y,z,dir=1,l)=>prop(b.at(x,y,z),{type:'lamp',x:-dir,z:0,seed:1
 
 // ---- The harbours -----------------------------------------------------------
 const make={
+ oakHoist(b,p,l,s){
+  const m=b.at(p.x,p.y,p.z)
+  if(!s){
+   for(const f of sides){
+    m.beam('oak',dark,[f*3.5,-.4,0],[f*3.5,16,.5],.58)
+    m.beam('oak',oak,[f*3.5,10,.3],[f*1.12,14.9,.47],.39)
+    m.beam('oak',dark,[f*3.5,12,.4],[f*3.5,15,6],.35)
+    m.beam('hemp',soot,[f*3.5,16,.5],[f*3.5,15,6],.1)
+    m.beam('hemp',dark,[f*3.5,15,6],[f*3.5,5.75,6],.082)
+   }
+   for(const z of [.5,6])m.box('oak',honey,0,14.84,z,8.5,.52,.54)
+   m.beam('oak',honey,[-5.6,5.22,6],[5.6,5.22,6],.68,.87)
+   flag(m,3.5,15,.5,3.4,2.5,l.dye)
+  }else if(s===1)for(const f of sides){
+   const x=f*3.5
+   for(const y of [.3,.65,2.9,10,14.5])m.box('brass',iron,x,y,y/32,.67,.18,.68)
+   m.box('oak',oak,x,5.55,6,.42,.82,.47)
+   for(const g of sides)m.beam('hemp',soot,[x,5.7,6],[x,4.72,6+g*.55],.11)
+   m.box('hemp',dark,x,4.7,6,.11,.12,1.2)
+   m.box('brass',brass,x,5.87,6.24,.17,.17,.06)
+  }
+ },
  boathouses(b,p,l,s,d,U,bed){boathouses(b,p,l,s,U,bed,crib,hull,post,lantern)},
  boom(b,p,l,s){
   const rng=streetRandom(p.seed),{L,from:a,to:B,c}=p,y=low

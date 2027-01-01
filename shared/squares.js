@@ -17,6 +17,7 @@ export const squares={
  bell:{verb:'Read the plaque',lines:['The Great Bell of Lothalen. It was rung once, on a Sunday. Some of the windows have still not settled.','Knock on it if you must. Gently. No. Gentler than that.'],sound:[null,'bell-town']},
  pine:{verb:'Count the rings',lines:['White pine. Four hundred and six rings. It fell by itself. Nobody in Valnairia would have dared.','The brass pins are birthdays. Some of those elves still come by to look at theirs.']},
  tarn:{verb:'Read the plaque',lines:['Old Bartholomew. Winner of the Silt-Fang Regatta, seven years running.','He was never in a hurry. He simply did not stop for lunch.']},
+ powder:{verb:'Read the plaque',lines:['The last nail pulled from New Row after the fire. Cast here in bronze, twenty times its size.','A note tied to it says, <i>We have found another.</i>']},
  drift:{verb:'Read the plaque',lines:['Nobody built this. It came in on a west wind, one morning in April, standing up.','Four peoples live in Lungehold, and each of them has left it a present. None of them will say why.']},
  ash:{verb:'Have a go at the sword',lines:['It moves! No. That was you.','The plaque says: Whoever draws this sword from this anvil has broken it, and will be asked to pay for it.'],sound:['metal','metal']}
 }

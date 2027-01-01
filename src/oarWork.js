@@ -3,6 +3,7 @@ import {easternWork} from './letGoWork.js'
 import {stepTarget} from '../shared/jobs.js'
 import {postDecks} from '../shared/seaDecks.js'
 import {floatingPoint,floatingPose} from '../shared/floatingDeck.js'
+import {yardPatterns,yardVerbs} from './powderWork.js'
 import {warmPatterns,warmVerbs,supper} from './warmWork.js'
 import {Vector3} from 'three'
 // Small work done on the town bench. Everything below is in metres.
@@ -219,8 +220,8 @@ function litter({part,spot,cold}){
    bed.rotation.z=rope.rotation.z=.084*k(1)
   }}
 }
-const patterns={...towWork,...easternWork,...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
-const verbs={...warmVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
+const patterns={...towWork,...easternWork,...warmPatterns,...yardPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
+const verbs={...warmVerbs,...yardVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
 export const oarVerb=key=>verbs[key]||'Take a closer look.'
 export function workPose(entry,w){
  const s=entry.step,t=stepTarget(entry,w.time,w)

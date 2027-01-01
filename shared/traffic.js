@@ -1,4 +1,4 @@
-import {iceState,previewing,yearOf} from './ice.js'
+import {iceState,previewing,yearOf,waterfrontOf} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
 import {whereBarge} from './barges.js'
@@ -116,13 +116,24 @@ function on(loop,u,out,closed=true){
 }
 // Where a boat is. yaw as a ship's: 0 is north, forward is (sin, -cos).
 export function whereAt(o,time,out={}){
- out.laid=false
+ out.laid=false;out.winterCamp=null
  if(o.line){
   return whereBarge(o.line,o.line.at&&bySleigh(o.chart,o.line,time)?o.line.at-1:time,out)
  }
  if(o.lane){
   const w=closed(o.chart,time)
   if(w&&time<w.until+o.P+o.stay){
+   const locked=o.k==='trader'&&waterfrontOf(o.chart)?.icebound
+   if(locked?.from===w.from){
+    const b=locked.ships.find(b=>b.id===o.id)
+    if(b){
+     if(time<b.from||time>=b.depart)return onLane(o,time,out)
+     onLane(o,b.from,out)
+     out.laid=out.stop=true;out.way=out.speed=0;out.gone=false
+     if(time>=b.at&&time<b.until)out.winterCamp=b
+     return out
+    }
+   }
    // The seventh, shown again tomorrow, has the same boats in the same berths.
    const epoch=previewing(o.chart)&&time<w.until?w.from:0
    time-=epoch
@@ -172,7 +183,7 @@ function room(chart,loop,want,c){
  return 0
 }
 const berth=(o,id,began)=>o.force?o.force==='call'?headOf(o.chart,id):null:alongside(o.chart,laneBoats(o.chart),o,id,began)
-function onLane(o,time,out){
+export function onLane(o,time,out={}){
  const q=((time+o.start)%o.P+o.P)%o.P,back=q>=o.P/2,t=back?q-o.P/2:q,going=t<o.run,T=t-o.run,to=back?o.a:o.b,from=back?o.b:o.a
  // A packet knows before she gets there whether she will have the pier.
  const head=o.k==='packet'?berth(o,to,time-T):null,left=o.k==='packet'?berth(o,from,time-t-o.stay):null

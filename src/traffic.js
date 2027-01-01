@@ -1,4 +1,6 @@
 import {towScene} from './towScene.js'
+import {deckTent} from './deckTent.js'
+import {deck,foot,gang,living} from '../shared/icebound.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {distantBoats} from './webgpu/placesShips.js'
 import {lanternLight} from './webgpu/placesEffects.js'
@@ -125,16 +127,44 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   answering.cloth.draw(t,.95,.7,1)
  }
  const of=o=>{let l=live.get(o.id);if(l&&l.o!==o&&o.line)l.o=o;if(!l)live.set(o.id,l={o,s:{},ox:0,oz:0,roll:0,shy:0,manned:false,rig:null,seen:0,wave:-99,dye:dyes[plainly.has(o.k)?0:o.line?2:(o.seed*7)%dyes.length],tint:(o.seed*7)%dyes.length,variant:o.line?laden(o):o.seed%variants[o.k],lift:o.seed%60*.1});return l}
- function strip(l){l.manned=false;if(l.rig){if(l.rig.tackle)dispose(l.rig.tackle);dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
+ function strip(l){
+  l.manned=false
+  if(!l.rig)return
+  const {goods,fire,wick,quarters,root:r}=l.rig
+  if(l.rig.tackle)dispose(l.rig.tackle)
+  dispose(goods);fire?.geometry.dispose();wick?.geometry.dispose();quarters?.dispose()
+  r.removeFromParent();l.rig=null
+ }
+ function winterRig(r,proto,b){
+  const group=new T.Group(),lit=living(b)
+  r.add(group)
+  const sheet=canvasFor({fit:{crest:lit&&b.kind==='wood'?'sun':'star',paint:b.kind==='wood'?'human':'elf',sail:'yard'}},true,256)
+  const tent=deckTent(group,proto.k,palette(),sheet,g.lamps)
+  const lights=burning([-1,1].flatMap(i=>[['wick',i*7.13,1.04,gang+.78,.13,.2],['halo',i*7.13,1.04,gang+.78,3.6]]))
+  const spark=burning([['spark',0,0,0,.25,1],['wick',0,0,0,.19,.24],['smoke',0,0,0,.37,.14]])
+  group.add(lights,spark)
+  const point=new T.Vector3()
+  return {kind:b.kind,draw(s,t,time,day){
+   const c=s.winterCamp
+   tent(lit?s:{winterCamp:{...c,fighting:true}},t,day)
+   lights.visible=day<.76
+   if(lights.visible&&g.lamps)for(const i of [-1,1]){
+    r.localToWorld(point.set(i*(foot-.27),1.04,gang+.78))
+    g.lamps.move(point.x,point.y,point.z,7,1)
+   }
+   spark.visible=c.fuse>time
+   if(spark.visible)spark.position.set(-1.19,deck+.22,5.8-(c.fuse-time)*.35)
+  },dispose(){dispose(group);sheet.map.dispose();sheet.dispose()}}
+ }
  function rig(l){
-  const proto=model(l.o.k,l.variant),r=proto.root.clone(true);r.traverse(o=>{if(o.isMesh){if(o.userData.canvas)o.material=tinted(plainly.has(l.o.k)||l.o.line?0:l.tint);o.castShadow=!low&&o.castShadow}})
+  const camp=l.s.winterCamp,proto=model(l.o.k,l.variant,camp?.kind),r=proto.root.clone(true);r.traverse(o=>{if(o.isMesh){if(o.userData.canvas)o.material=tinted(plainly.has(l.o.k)||l.o.line?0:l.tint);o.castShadow=!low&&o.castShadow}})
   const goods=stock(proto.goods);r.add(goods);let fire=null
   const at=[];if(proto.fire){const [x,y,z]=proto.fire;at.push(['flame',x,y,z,.9,1.1],['flame',x+.2,y,z+.1,.6,.8],['halo',x,y+.5,z,3.2])}if(proto.smoke)at.push(['smoke',...proto.smoke,proto.fire?.7:.3,proto.fire?.25:.05])
   if(at.length){fire=burning(at);r.add(fire)}
   const wick=proto.lamp?burning([['wick',proto.lamp[0],proto.lamp[1],proto.lamp[2],.03,.06],['halo',proto.lamp[0],proto.lamp[1]+.05,proto.lamp[2],1.7]]):null;if(wick)r.add(wick)
   const c=craft[l.o.k],tall=heights[l.o.k];carry(r,max(c.B*.72,tall*.3)+.3,tall,c.L*.62+.4,-.7)
   if(low)r.cullRadius=max(tall,c.L)*1.5
-  root.add(r);l.rig={root:r,goods,fire,wick,proto,square:r.getObjectByName('square'),main:r.getObjectByName('main'),fore:r.getObjectByName('fore'),stowed:r.getObjectByName('stowed')}
+  root.add(r);l.rig={root:r,goods,fire,wick,proto,quarters:camp&&winterRig(r,proto,camp),square:r.getObjectByName('square'),main:r.getObjectByName('main'),fore:r.getObjectByName('fore'),stowed:r.getObjectByName('stowed')}
  }
  // Every ship that would run somebody down, with the room she takes.
  const hulls=[],knots=[]
@@ -238,6 +268,8 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const l=of(o);l.seen=t;l.damage=d0
    whereAt(o,escapeTime(d0,time),l.s)
    const s=l.s,c=craft[o.k],giveWay=yields?.[o.id]
+   if(l.rig&&l.rig.quarters?.kind!==s.winterCamp?.kind)strip(l)
+   if(s.winterCamp)l.ox=l.oz=l.veer=0
    if(giveWay){
     const a=1-exp(-dt*12)
     l.gx=(l.gx??giveWay.x)+(giveWay.x-(l.gx??giveWay.x))*a
@@ -264,13 +296,13 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     if(v>.35)turn=wrap(atan2(vx,-vz)-s.yaw)*smooth(s.speed,.4,2)
    }
    l.veer=damp(l.veer||0,abs(turn)>2.2?0:turn*.75,1.6,dt);l.yaw=s.yaw+l.veer;l.x=s.x+l.ox;l.z=s.z+l.oz;l.v=damp(l.v??v,v,2,dt);l.d=hypot(l.x-ex,l.z-ez,(ey-2)*.8)
-   if(l.d<fine+(l.rig?14:0))near.push(l);else{
+   if(l.d<(s.winterCamp?Math.max(fine,low?92:285):fine)+(l.rig?14:0))near.push(l);else{
     if(l.rig)strip(l)
     if(l.d<R){ball.center.set(l.x,3,l.z);ball.radius=c.L*.9;if(frustum.intersectsSphere(ball)){
      const m=crowdOf(o.k);if(m.count<64){E.set(0,-l.yaw,(frozen(s)?0:.03)*sin(t*.9+l.lift)+(o.v>3?.05*s.way:0),'YXZ');M.makeRotationFromEuler(E);const k=1+.55*smooth(l.d,350,1700);M.scale(Q.set(k,k,k));M.setPosition(l.x,frozen(s)?0:g.seaWave(l.x,l.z,t),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,frozen(l.s)?-1:l.dye.r,l.dye.g,l.dye.b)}}}
    }
    if(l.v>.3&&l.d<980){l.now=time;g.trails?.pass('t'+o.id,l.x,l.z,l.yaw,l.v,c.L,c.B,{past:l.past??=(age,out)=>{if(l.gx!=null){out.x=l.x-sin(l.yaw)*age*l.v;out.z=l.z+cos(l.yaw)*age*l.v}else{whereAt(o,l.now-age,out);out.x+=l.ox;out.z+=l.oz}}})}
-   if(d0?.sunk==null&&!frozen(s)&&dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
+   if(d0?.sunk==null&&(!frozen(s)||s.winterCamp)&&dark>.01&&nl<cap&&(o.seed%5||s.stop||!o.sails)){const h=l.rig?.proto.lamp||[0,o.k==='trader'?4.2:o.k==='canoe'?1.1:1.9,c.L*.4],q=cos(l.yaw),e=sin(l.yaw);for(let i=0;i<2;i++)lamps.site.setXYZW(nl*2+i,l.x+q*h[0]-e*h[2],h[1]+.05,l.z+e*h[0]+q*h[2],(o.seed%97)/97);nl++}
   }
   lamps.mesh.geometry.instanceCount=nl*2;lamps.mesh.visible=nl>0;if(nl)upload(lamps.site,nl*2);lamps.material.uniforms.power.value=dark;lamps.material.uniforms.density.value=fogged
   survivors(camera.position,time,t,near)
@@ -298,14 +330,15 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   near.forEach((l,i)=>{
    const {o,s}=l,c=craft[o.k];if(i>=close+(l.rig?1:0)){if(l.rig)strip(l);far_(l,t);return}
    if(!l.rig){if(built++){far_(l,t);return}rig(l)}
-   const motion=ride(g.seaWave,l.x,l.z,l.yaw,c.L,c.B,t),heavy=c.L>12?.55:.85
+   const motion=s.winterCamp?{y:0,pitch:0,roll:0}:ride(g.seaWave,l.x,l.z,l.yaw,c.L,c.B,t),heavy=c.L>12?.55:.85
    l.roll*=exp(-dt*.7);const sail=o.k==='yawl'||o.k==='racer'||o.k==='packet'||o.k==='trader'
    const pitch=motion.pitch*heavy,roll=motion.roll*heavy*.6+(sail?-.075*s.way*(o.k==='racer'?1.9:1):0)+l.roll*sin(t*5.2),y=motion.y
    const sink=founder(l.damage,time,max(c.B*1.5,c.L*.49))
    const r=l.rig.root;r.position.set(l.x,s.ice?.67:y-sink.drop,l.z);r.rotation.set(s.ice?0:pitch,-l.yaw,s.ice?0:roll+sink.roll,'YXZ');r.updateMatrixWorld(true)
    if(o.tow)crossing.fit(l)
+   l.rig.quarters?.draw(s,t,time,day)
    if(o.post)colours(l,t)
-   if(l.rig.wick)l.rig.wick.visible=o.post&&g.handiwork?.signal===o.post||day<.75&&!frozen(s)
+   if(l.rig.wick)l.rig.wick.visible=o.post&&g.handiwork?.signal===o.post||day<.75&&(!frozen(s)||!!s.winterCamp)
    // Her sails are up in somebody's loft until the spring.
    if(!!l.rig.bare!==frozen(s)){const bare=l.rig.bare=frozen(s);r.traverse(o=>{if(o.isMesh&&o.userData.canvas)o.visible=!bare});if(l.rig.fire)l.rig.fire.visible=!bare}
    // She lowers her sails coming in, and hoists them again on the way out.
@@ -321,12 +354,12 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     main.visible=fore.visible=k<.985;stowed.visible=k>.8;main.scale.y=1-k*.93;main.position.y=2.4*k*.93;fore.scale.y=1-k*.95;fore.position.y=1.62*k*.95
    }
    l.time=time
-   l.manned=(l.d<80||people<folk&&l.d<fine*.96)&&!frozen(s)&&l.damage?.sunk==null
+   l.manned=(l.d<80||people<folk&&l.d<fine*.96)&&(!frozen(s)||s.winterCamp&&living(s.winterCamp))&&l.damage?.sunk==null
    if(!l.manned)return
    const count=l.rig.proto.crew.length
    people+=count
    const me=g.walker||g.helm?.vessel,dist=me?hypot(l.x-me.x,l.z-me.z):1e9
-   if(!o.post&&!o.tow&&dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
+   if(!o.post&&!o.tow&&!s.winterCamp&&dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
    const going=s.way>.12
    if(going&&l.d<fine*.8){
     for(const q of byBoat.get(o.id)||[]){

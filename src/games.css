@@ -35,3 +35,8 @@
 #evening-note .pm-link{width:auto;margin:0;color:var(--gold)}
 #evening-note small:not(:empty){width:100%;text-align:right}
 #evening-note small:empty{display:none}
+.game-sections{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-block:9px;border-block:1px solid #cfac7055}
+#dialog .game-sections button{width:auto;flex:1 0 auto;padding:7px 11px;font:600 16px var(--small);color:#e4dfce;background:#09141799;border:1px solid #cfac704d}
+#dialog .game-sections button[aria-pressed=true]{background:#dfbe7d;color:#151914;border-color:#f5d598}
+#dialog .game-sections button:is(:hover,:focus-visible,.pad-at){outline:2px solid #f1ce86;outline-offset:1px}
+.game-sections small{padding-left:3px;font-size:13px;opacity:.8}

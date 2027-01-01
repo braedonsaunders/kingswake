@@ -1,3 +1,4 @@
+import {startGroups} from './startGroups.js'
 import {crowns} from '../shared/purse.js'
 import {asset} from './asset.js'
 import {inside} from './zoom.js'
@@ -20,7 +21,7 @@ const $=id=>document.getElementById(id)
 const picture=c=>`<img loading="lazy" alt="" src="${asset('/games/'+c.picture+'.webp')}">`
 const age=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'New game'
 export function gamePage({modal,btn,escaped,show,exit,play,current}){
- let data,section,choice,form
+ let data,section,choice,form,category=-1
  function page(title,html,focus,wide=false){
   show()
   modal(title,html,'Kingswake',wide)
@@ -42,10 +43,12 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
  }
  function pick(){
   section='pick'
-  const groups=[...new Set(data.cards.map(c=>c.group))]
+  const groups=startGroups(data.cards)
+  const tab=(name,n,i)=>`<button type="button" aria-pressed="${i===category}" data-do="game-section-${i}">${name} <small>${n}</small></button>`
+  const tabs=groups.map(([name,cards],i)=>tab(name,cards.length,i)).join('')+tab('Everything',data.cards.length,-1)
   const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min · ${crowns(c.gold)}</small><span>${c.line}</span></button>`
-  const rows=groups.map(group=>`<h3>${group}</h3><div class="game-grid">${data.cards.filter(c=>c.group===group).map(card).join('')}</div>`).join('')
-  page('New game',btn('Back to games','game-list')+rows,'.game-card',true)
+  const rows=groups.filter((_,i)=>category===-1||category===i).map(([group,cards])=>`<h3>${group}</h3><div class="game-grid">${cards.map(card).join('')}</div>`).join('')
+  page('New game',btn('Back to games','game-list')+'<nav class="game-sections" aria-label="Starting points">'+tabs+'</nav>'+rows,'.game-card',true)
  }
  function details(c){
   choice=c;section='details'
@@ -106,7 +109,8 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
  }
  function choose(id){
   if(id==='list')return list()
-  if(id==='new'){form={name:''};return pick()}
+  if(id==='new'){category=-1;form={name:''};return pick()}
+  if(id.startsWith('section-')){category=Number(id.slice(8));return pick()}
   if(id==='pick')return pick()
   if(id.startsWith('pick-'))return details(data.cards.find(c=>c.id===id.slice(5)))
   if(id.startsWith('join-'))return play(id.slice(5))

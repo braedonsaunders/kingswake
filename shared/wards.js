@@ -7,7 +7,7 @@ const plans={
  west:['avenue'],crown:['avenue'],rook:['avenue'],
  cairn:['bend',-5.6],kiln:['bend',-5],lamp:['bend',6.3],bell:['bend',4.6],white:['bend',-7],
  oak:['green',2],veil:['green',-1.6],pine:['green',0],tarn:['green',-2.8],
- drift:['bend',5],ash:['strand',-2],salt:['strand',4],
+ powder:['bend',5],drift:['bend',5],ash:['strand',-2],salt:['strand',4],
  thorn:['close',-1],elm:['close',1],saint:['close',-1]
 }
 export const revision=id=>id==='west'?0:id==='crown'||id==='salt'||id==='tarn'?4:plans[id]?3:roomPlan(id)!=='tap'?2:0
@@ -23,7 +23,7 @@ export function ward(id,street,back,r,side){
   strand?[-f*5.6,back+9,f*3,3]:[f*2.1,z+5,-f*4,back-2]
  // One entrance per ward, including the sight line from the street. The
  // waterfront leaves the quay open and gates the way to the upper terrace.
- const gate=strand?[0,back+2.1]:close?[0,street-1.8]:null
+ const gate=id==='powder'?[centre,street-1.9]:strand?[0,back+2.1]:close?[0,street-1.8]:null
  const approach=id==='pine'?[[0,-4],[1.93,-9],[2.76,-14],[1.93,-19],[0,street-4]]:bend?[[0,-4.4],[f*5.6,-8.2],[f*6.6,-17],[centre,street-4]]:
   [[0,-4],[0,street-4]]
  const fork=green?centre+3.55:bend?centre:strand?-f*1.25:0
@@ -51,6 +51,11 @@ export function ward(id,street,back,r,side){
    // The two sides turn in opposite directions.
    a=-s*Math.PI/2-s*tilt
   }else if(bend){
+   // Half a bay out of step, with room behind the gate to turn.
+   if(id==='powder'){
+    const edge=centre+s*(8.35+(i%2?1.25:0))+(t-.5)*3
+    return {x:edge+s*4.1,z:street-7.2-i*7.65-(s>0?3.25:0),w:6.55,d:8.2,a}
+   }
    const front=centre+s*(8.2+(i%2?1.6:0))+(t-.5)*shift*.78
    d=Math.min(9.4,r-.8-s*front)
    x=front+s*d/2

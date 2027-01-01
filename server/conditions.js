@@ -3,7 +3,7 @@ import {carry} from './marches.js'
 import {awake} from '../shared/greatBeasts.js'
 import {seasonAt} from '../shared/season.js'
 import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
-import {coldSnap} from '../shared/winter.js'
+import {coldSnap,frostLine} from '../shared/winter.js'
 import {chilled,coldFor,COLD,winterProof,wearing} from '../shared/armour.js'
 import {ILLS,warmAt} from '../shared/conditions.js'
 import {guarded} from '../shared/medicine.js'
@@ -57,9 +57,13 @@ export function tickConditions(game,p,sec,clock){
  }else if(p.wet)p.wet=max(0,p.wet-sec*(warm&&(!hutAt(w.province,q)||hutAt(w.province,q).heated)?7:1))
  if(!snap)delete p.wrapped
  if(!snap||snap.warning||warm){delete p.exposure;delete clock.lastWarning}
- if(snap&&clock.snap!==snap.id){
-  clock.snap=snap.id
-  game.msg((snap.warning?'Sun dogs. A hard freeze in '+Math.ceil(-snap.elapsed/60)+' min':'Cold snap')+' · '+snap.celsius+' °C · Find shelter.','knock',p.id)
+ if(snap){
+  const stage=!snap.warning?'now':snap.elapsed>=-60?'last':snap.elapsed>=-300?'soon':'first'
+  if(clock.snap!==snap.id||clock.stage!==stage){
+   clock.snap=snap.id;clock.stage=stage
+   const warning=stage==='first'?'Smoke stands straight. ':stage==='now'?'Cold snap. ':''
+   game.msg(warning+frostLine(w)+' · A roof, a tent or a fire will keep you warm.','knock',p.id)
+  }
  }
  if(snap?.warning&&q&&!warm&&!q.swim&&!q.row&&w.time>=(clock.crack||0)){
   clock.crack=w.time+110+p.id%23

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {coldSnap} from '../shared/winter.js'
+import {coldSnap,frostLine} from '../shared/winter.js'
 import {lakeDay,yearDays} from '../shared/season.js'
 import {armour,armourKeys,winterProof} from '../shared/armour.js'
 import {tickConditions,afflict} from '../server/conditions.js'
@@ -78,4 +78,15 @@ test('a dry walker can seek shelter and is carried in without losing stores or h
  assert.equal(p.wrapped,coldSnap(w).id)
  assert.notEqual(p.travel?.x,8500)
  assert.deepEqual([p.goods.fish,p.food,p.hp],[7,21,78])
+})
+
+test('a day of frost notice counts down to the cold and clears at the end of the snap',()=>{
+ const at=4*lakeDay,line=t=>frostLine({time:at+t,yearStart:0})
+ assert.equal(line(-lakeDay-1),'')
+ assert.equal(line(-lakeDay),'−30 °C in 40 min')
+ assert.equal(line(-60),'−30 °C in 60 s')
+ assert.equal(line(0),'−30 °C · 8 min left')
+ assert.equal(line(479.8),'−30 °C · 1 s left')
+ assert.equal(line(480),'')
+ assert.equal(frostLine({time:at,yearStart:0,lakeYear:500}),'')
 })

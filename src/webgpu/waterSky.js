@@ -359,6 +359,11 @@ export function skyMaterial(u,quality,{diffuse=false,behind,mirror=false}={}){
    const flare=exp(alt.mul(alt,-480).sub(edge.mul(edge,2200))).mul(3.2)
    result.addAssign(mix(vec3(1,.41,.12),vec3(.68,.86,1),smoothstep(-.015,.014,edge)).mul(halo.add(flare),clear))
   })
+  // Ice crystals catch moonlight too. The ring fades on the unlit moon.
+  If(stillAir.greaterThan(.5).and(moonDir.y.greaterThan(0)).and(day.lessThan(.9)),()=>{
+   const rim=lunar.sub(.382).toVar()
+   result.addAssign(vec3(.49,.73,1).mul(exp(rim.mul(rim,-1950)),.34,clear,lit,day.oneMinus()))
+  })
   If(lunar.lessThan(.22).and(moonDir.y.greaterThan(-.03)),()=>{
    const east=normalize(cross(moonDir,vec3(0,1,0))).toVar()
    const st=vec2(dot(d,east),dot(d,cross(east,moonDir))).mul(35).toVar()

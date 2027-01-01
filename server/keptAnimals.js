@@ -2,7 +2,7 @@ import {walkable} from '../shared/lakeside.js'
 import {iceMargin,iceHeight} from '../shared/ice.js'
 import {ANIMAL_KINDS} from '../shared/animals.js'
 
-const {hypot,sin,cos,min,abs}=Math
+const {sin,cos,min,abs}=Math
 // Try each footfall before committing it. No swimming, jumping off a cliff,
 // rounding across a lead, or following a person onto a skin of new ice.
 export function footing(world,d,x,z,margin=.045){

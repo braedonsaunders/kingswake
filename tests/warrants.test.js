@@ -84,8 +84,8 @@ for(const ledger of [true,false])test('old '+(ledger?'town ledger':'single fine'
  const {game,p}=town()
  const saved=JSON.parse(JSON.stringify(game.save()))
  saved.w.pardoned=1
- saved.people.one.justice={port:'west',level:4,fine:63,charge:'sinking',pursuit:true,
-  ...ledger&&{towns:{west:{fine:63,level:4},oak:{fine:12,level:1}}}}
+ saved.people.one.justice={port:'west',level:4,fine:63000,charge:'sinking',pursuit:true,
+  ...ledger&&{towns:{west:{fine:63000,level:4},oak:{fine:12000,level:1}}}}
  const next=new World(saved),q=next.add('one','Tern')
  assert.match(q.fleetNotice,/Old fines/)
  for(let i=0;i<1200;i++)next.tick()
