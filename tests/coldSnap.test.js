@@ -61,3 +61,21 @@ test('idle watches pause, a tent resets exposure, soaking takes two minutes',()=
  assert.equal(p.wrapped,coldSnap(w).id)
  assert.equal(p.chill,0)
 })
+
+test('a dry walker can seek shelter and is carried in without losing stores or health',()=>{
+ const game=new World(),p=game.add('one','One'),w=game.w,clock={}
+ w.yearStart=0;w.time=4*lakeDay+5
+ p.district='';p.worn={};p.travel={x:8500,z:-80,y:.075,yaw:0}
+ p.goods.fish=7;p.food=21;p.hp=78
+ const tick=n=>{for(let i=0;i<n;i++){w.time++;tickConditions(game,p,1,clock)}}
+ tick(179)
+ assert.ok(p.exposure>0&&!p.wrapped)
+ p.travel.room=1
+ tick(1)
+ assert.ok(!p.exposure&&!p.chill)
+ delete p.travel.room
+ tick(245)
+ assert.equal(p.wrapped,coldSnap(w).id)
+ assert.notEqual(p.travel?.x,8500)
+ assert.deepEqual([p.goods.fish,p.food,p.hp],[7,21,78])
+})

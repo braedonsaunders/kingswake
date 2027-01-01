@@ -110,7 +110,7 @@ act.push(
   ask:'I’ll go with her.',
   steps:[
    ask('west-arm-ferry.til','I can do the knot behind my back. That’s how they made us practise. Will you stand between me and the drum?','Til knows a hitch used to haul people up alive.'),
-   {do:'escort',who:'west-arm-ferry.til',x:-33786,z:1390,r:8,ferry:'west-arm-ferry',label:'East slip at Ropers’ Landing. Take Til on the scow or row her over.',log:'When the rope went slack, she tied a watch hitch without looking down.'},
+   {do:'escort',who:'west-arm-ferry.til',x:-33786,z:1390,r:8,ferry:true,label:'East slip at Ropers’ Landing. Take Til on the scow or row her over.',log:'When the rope went slack, she tied a watch hitch without looking down.'},
    choose(oss,'She came back on her own. Walked both ways up the deck. Now she wants to tell your people who taught her that knot.',
     {say:'There’s a bed for her at Second Bell.',end:'bed',log:'Til will tell the watch in person.',
      then:[ask(coats,'Til took the top bunk. Tied your shield up from there. Says she can take it down with her toes. I’d let her sleep, Shield.','Til hung my shield by the bell.')]},

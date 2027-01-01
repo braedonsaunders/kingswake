@@ -140,10 +140,10 @@ export default [{
   steps:[
    {do:'ask',who:'corkwater.sella',text:'“My Nev cut the corks. A chain off that ship caught the net and took our skiff out with it. He had hold of her painter. He let go.” Sella leans past you. “That’s his cap out there. He said he’d leave it till morning. Will you go out to him? Start at the white float.”',
     log:'Nev went back for the skiff alone. Row beyond the long pier to the white float.'},
-   {do:'find',at:'corkwater',...float,r:6,label:'Lift the white float',
+   {do:'find',at:'corkwater',afloat:true,...float,r:6,label:'Lift the white float',
     text:'A row of corks stands on end. You lift one and the next one goes under. A boy calls across the water. “Don’t wind it round your hand! Come up on my side.”',
     log:'Follow the sinking corks to Nev at the far end of the net.'},
-   {do:'choose',at:'corkwater',...snag,r:6,label:'Take the strain with Nev',
+   {do:'choose',at:'corkwater',afloat:true,...snag,r:6,label:'Take the strain with Nev',
     text:'“I can hold her if you cut.” The iron has bitten through the gunwale. One link bears a little ring with a dot in it. The same mark as the chalk on your door. “Quick. I’m losing her.”',
     options:[
      {say:'Cut the lashing. Let the iron go.',log:'We kept the net whole. The marked link lies under the reef.',end:'The whole net',reward:{fish:4}},

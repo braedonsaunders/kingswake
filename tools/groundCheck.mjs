@@ -88,8 +88,9 @@ export function checkGround(atlas=loadAtlas()){
    // Settling is the choice of a new site, with no fixed destination.
    if(step?.do==='settle')continue
    const entry={job,step},clock={time:600,builds:[],felled:{}},t=stepTarget(entry,clock.time)
-   const lakeHunt=step?.do==='slay'&&dens[step.beast]?.water
-   const reachable=t&&(lakeHunt?wet(t):t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r,undefined,clock))
+   // Done from a boat, under the water or on ice you make there yourself.
+   const onWater=step?.do==='slay'&&dens[step.beast]?.water||step?.afloat||step?.ship||['dive','plate','frost','hold'].includes(step?.rite)
+   const reachable=t&&(onWater&&wet(t,.2)||t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r,undefined,clock))
    check('job',job.id+'.'+(step?.do||'giver'),reachable)
    if(step?.do==='escort'){
     const escorts=[{owner:1,jobId:job.id}],end=stepTarget(entry,600,{province:{jobs:{escorts}}},1)
