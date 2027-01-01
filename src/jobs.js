@@ -343,6 +343,9 @@ export function createJobs(g,api){
 
  return {
   state,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
+  joinOrder:id=>sendOp(id,'joinOrder'),
+  leaveOrder:id=>sendOp(id,'leaveOrder'),
+  atone:id=>sendOp(id,'atone'),
   track:id=>sendOp(id,'track'),
   abandon:id=>sendOp(id,'abandon'),
   titleOf:id=>readJob(id,state())?.job.title,
