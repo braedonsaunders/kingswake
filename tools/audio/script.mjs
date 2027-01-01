@@ -910,6 +910,15 @@ export function parts(text,who){
 const tone={
 'street.supper':'[calling across the street, warm] '
 }
+// A cooper, a lamp seller and the puppet company speak for
+// themselves. Leave the stage business between speeches to the teller.
+const guestReadings={
+ 'errand.deux-boot.4':'qc-pierre','errand.deux-boot.5':'qc-pierre','errand.deux-boot.6':'qc-pierre',
+ 'errand.deux-letter.4':'qc-maude',
+ 'errand.deux-votes.5':[n,'qc-felix','qc-kasandra','qc-felix'],
+ 'errand.deux-votes.6':{quote:'qc-felix'},'errand.deux-votes.7':{quote:'qc-kasandra'}
+}
+const elders=new Set(villages.flatMap(v=>(v.people||[]).filter(p=>p.age>=58).map(p=>p.name)))
 export function script(){
  const list=[],seen=new Set(),texts=new Map()
  function add(id,text,who,voice='',aloud=text,how='',shared=''){
@@ -1107,7 +1116,7 @@ export function script(){
    }else{
     const id='errand.'+job.id+'.'+(++serial)
     const [town,role]=(ref||'').split('.'),who=residents[town]?.[role]?.name
-    add(id,text,who&&text!==job.offer&&text.includes('“')?{quote:who}:who||n)
+    add(id,text,guestReadings[id]||(who&&text!==job.offer&&text.includes('“')?{quote:who}:who||n))
    }
   }
   function pages(steps){
@@ -1176,7 +1185,20 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  const cuts=recastLines(list,texts,shouts())
  const current=list.concat(cuts)
- for(const l of current)if((l.id.startsWith('passage.')||l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
+ for(const l of current)for(const c of l.clips){
+  // The abbess calls the votes in French and English. Keep the same
+  // approved mature voice through every other appearance.
+  if(c.speaker==='Mother Linnet')c.who='qc-julie'
+  if((guestReadings[l.id]||l.id.startsWith('battle.')||c.speaker==='Mother Linnet')&&c.who.startsWith('qc-'))
+   c.direct=c.direct?c.direct.replace(']',', '+accent+'] '):'['+accent+'] '
+  // A house with several elders must keep their voices distinct.
+  if(!recordings[l.key]&&!c.replaced&&elders.has(c.speaker||c.who)&&!c.who.endsWith('-old'))
+   c.direct=c.direct?c.direct.replace('[','[elder, '):'[elder] '
+ }
+ // A cue number may survive a changed subtitle. Only the current text
+ // key proves a take exists, even when the actor has already been cast.
+ issued.clear()
+ for(const l of current)if(recordings[l.key])issued.add(l.id)
  return current
 }
 export function shouts(){
