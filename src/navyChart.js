@@ -1,3 +1,4 @@
+import {watchChart} from './watchChart.js'
 import {fair,fairOpen,iceRoads} from '../shared/winter.js'
 import {shipless} from '../shared/start.js'
 import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
@@ -669,6 +670,7 @@ export function mapTools(chart){
   }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
+  watchChart(c,game.p?.justice,sx,sz)
   const route=preview?.length?preview:s.route
   const overland=game.walker&&game.p?.waypoint&&landCourse(game.walker,game.p.waypoint)
   if(overland){

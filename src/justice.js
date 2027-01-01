@@ -13,12 +13,13 @@ import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {parryCue} from './edgeFeel.js'
-import {watches,charges,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
+import {wayOut,watchColour,stars} from './watchBook.js'
+import {territory,watches,charges,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import '../shared/lawPlaces.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
- if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
+ if(!g.walker||!g.p?.justice?.fine||g.mode!=='play')return false
  if(key!=='KeyP')return false
  const j=g.p.justice
  if(armed(g.p)&&j.pursuit&&g.p.gold>=j.fine)g.stowTool?.()
@@ -80,7 +81,14 @@ function panel(g,status,voice,now,sea){
  const wanted=j?.level>0
  const warning=j?.warning&&armed(p)
  const hunter=sea&&pursuer(p.ship,g.w.fleet.enemies)
- status.hidden=!(wanted||warning||inCustody||hunter)
+ const port=sea&&territory(p.ship)
+ if(port&&port.id!==status.waters){
+  if(status.waters)status.crossed=now+5
+  status.waters=port.id
+  status.style.setProperty('--dye',watchColour(port.id))
+ }
+ const crossing=sea&&status.crossed>now
+ status.hidden=!(wanted||warning||inCustody||hunter||crossing)
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
  // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
  const phase=wanted?justicePhase(j,now):null,law=wanted?watches[j.port].name:''
@@ -95,6 +103,13 @@ function panel(g,status,voice,now,sea){
    hint='Serving time instead of paying  ·  Gear safe'
    progress=(j.until-now)/j.duration
    tone='held'
+  }else if(sea&&wanted){
+   label=(j.level===6?'Whole lake':'Wanted')+' · '+port.name
+   hint=hunter?.warrant?hunter.name+' · '+Math.round(range(p.ship,hunter))+' m · Make for harbour':wayOut(j)
+   tone=hunter?'chased':'fine';progress=0
+  }else if(crossing&&!hunter){
+   label=port.name+' · '+watches[port.id].name
+   hint='Clear here';tone='held';progress=0
   }else if(hunter){
    const seen=g.hunterInView?.id===hunter.id&&g.clock-g.hunterInView.at<.2
    label=seen?'In pursuit':'In pursuit  ·  '+hunter.name.replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -102,7 +117,7 @@ function panel(g,status,voice,now,sea){
    tone='chased';progress=0
   }else if(wanted){
    const stow=armed(p)
-   const pay=p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
+   const pay=j.level===6?wayOut(j):p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
    // Whose warrant, what for, and what can be done about it.
    label=law+'  ·  '+(charges[j.charge]||'Wanted');tone=phase.tone
    if(phase.phase==='arrest'){
@@ -122,7 +137,7 @@ function panel(g,status,voice,now,sea){
     label='Wanted in '+j.edge
     hint=pay;progress=1
    }else{
-    hint=sea?'No active chase  ·  Pay '+crowns(j.fine)+' at any town watch':'They have lost you  ·  Go back to pay '+crowns(j.fine)+' or serve time'
+    hint=wayOut(j)
     progress=1
    }
   }else{
@@ -131,7 +146,7 @@ function panel(g,status,voice,now,sea){
    progress=j.heat/watches[j.port].patience
    tone='warn'
   }
-  const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 5">'+'◆'.repeat(Math.min(5,j.level))+'◇'.repeat(Math.max(0,5-j.level))+'</i>':''
+  const rank=wanted?stars(j.level):''
   const html=small?seal+'<div><strong>'+(phase?.short||'Wanted')+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){
    status.firstChild.innerHTML=html;status.last=html;status.dataset.tone=tone

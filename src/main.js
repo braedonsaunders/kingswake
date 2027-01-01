@@ -54,6 +54,7 @@ import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
 import {whileAway} from './homecoming.js'
+import {hasFines,watchPage} from './watchBook.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
@@ -625,6 +626,7 @@ function pause(){
  }
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ if(hasFines(g.p))rest.unshift(['Watch book','writ'])
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
@@ -1079,6 +1081,14 @@ function trigger(k){
  else if(k==='ship')toShip()
  else if(k==='site-map')ledger.open('map')
  else if(k==='ledger')ledger.open()
+ else if(k==='writ'){
+  menuPage='writ'
+  modal('Watch book',watchPage(g,btn),'Warrants')
+ }
+ else if(k.startsWith('writ-')){
+  const {port,fine,level}=g.p.justice
+  send('justice',{op:k.slice(5),port,fine,level});resume()
+ }
  else if(k==='standing')standing()
  else if(k==='next-step')g.goChecklist?.(g.nextAction)
  else if(k.startsWith('need-')){const b=g.w.province.builds.find(b=>b.id===+k.slice(5));if(b)g.goChecklist?.(buildingNeeds(b,suppliesAt(g.w,g.p,b)).action)}
