@@ -8,8 +8,12 @@ import {dens} from '../shared/greatBeasts.js'
 import {camps} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
 import {prisonerPoint} from '../shared/campLife.js'
-import {seaPosts} from '../shared/rovers.js'
-import {offset} from '../shared/navy.js'
+import {seaPosts,alongsidePost} from '../shared/rovers.js'
+import {floatingStep,floatingPoint,floatingLocal} from '../shared/floatingDeck.js'
+import {postDecks} from '../shared/seaDecks.js'
+import {iceClock,bearingIce,iceHeight} from '../shared/ice.js'
+import {yearStartFor} from '../shared/season.js'
+import {offset,plot} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {boardAt} from '../shared/notices.js'
 import {castLane} from '../shared/angling.js'
@@ -20,6 +24,45 @@ import {regions} from '../shared/settle/index.js'
 import {allJobs,allBranches,flattenSteps,stepTarget} from '../shared/jobs.js'
 import {drained} from '../shared/longSlip.js'
 import {validatePlaces} from './settle.mjs'
+
+// Starting on a plank is different from standing on a town pier. Follow
+// the actual deck mask from a navigable berth, including the narrow route
+// round the cells. Testing the destination alone misses sealed compartments.
+export function deckApproach(deck,t,wet,time){
+ if(!deck||!t||!Number.isFinite(t.x+t.z))return false
+ const {u,v}=floatingLocal(deck,t.x,t.z)
+ if(!deck.inside(u,v))return false
+ const queue=[],seen=new Set()
+ for(const bank of [-1,1]){
+  const start=floatingPoint(deck,bank*(deck.berth-.52),0,time)
+  if(wet(start)&&alongsidePost(start)?.id===deck.id)queue.push(start)
+ }
+ for(let i=0;i<queue.length;i++){
+  const q=queue[i]
+  if(Math.hypot(q.x-t.x,q.z-t.z)<.5&&floatingStep(deck,{...q},t.x,t.z,time))return true
+  for(const [dx,dz] of directions){
+   const x=q.x+dx*.25,z=q.z+dz*.25,key=Math.round(4*(x-deck.x))*512+Math.round(4*(z-deck.z))
+   if(seen.has(key))continue
+   const to={...q}
+   if(floatingStep(deck,to,x,z,time)){seen.add(key);queue.push(to)}
+  }
+ }
+ return false
+}
+const directions=[[1,0],[-1,0],[0,1],[0,-1]]
+// Walk or swim the last four metres to the mark. walkable updates the
+// swimmer's actual depth and detects any transition off the sheet.
+function approachFromLake(chart,t,province,depth=0){
+ return directions.some(([u,v])=>{
+  const q={x:t.x+4*u,z:t.z+4*v,y:depth?-.59-depth:iceHeight,depth,swim:!!depth}
+  for(let i=16;i>=0;i--){
+   const x=t.x+i*u/4,z=t.z+i*v/4
+   if(!walkable(chart,q,x,z,province))return false
+   if(depth?!q.swim||q.depth<depth:!bearingIce(chart,x,z)||q.swim)return false
+  }
+  return true
+ })
+}
 
 export function checkGround(atlas=loadAtlas()){
  const chart=realmLand(atlas),counts={},faults=[]
@@ -83,6 +126,9 @@ export function checkGround(atlas=loadAtlas()){
    check('board',p.id,approach({...t.world(x,z),y:l.y},2.85))
   }
  }
+ // Keep the two seasons independent, even when called on a live atlas.
+ const frozen=realmLand(atlas),january={time:600,yearStart:yearStartFor(600,1,9),province:{builds:[],felled:{}}}
+ iceClock(frozen,january,plot)
  for(const job of allJobs()){
   const steps=new Set([null])
   for(const branch of allBranches(job))for(const s of flattenSteps(job.steps,branch).list)steps.add(s)
@@ -92,7 +138,13 @@ export function checkGround(atlas=loadAtlas()){
    const entry={job,step},clock={time:600,builds:[],felled:{}},t=stepTarget(entry,clock.time)
    // Done from a boat, under the water or on ice you make there yourself.
    const onWater=step?.do==='slay'&&dens[step.beast]?.water||step?.afloat||step?.ship||['dive','plate','frost','hold'].includes(step?.rite)
-   const reachable=t&&(onWater&&wet(t,.2)||t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r,undefined,clock))
+   if(step?.bank){
+    const [x,z]=step.bank
+    check('ice',job.id+'.'+step.do,approachFromLake(frozen,{x,z},january.province))
+   }
+   const reachable=step?.post?deckApproach(postDecks.get(step.post),t,wet,clock.time)
+    :step?.wet?t&&step.floor<=-1.64&&wet(t,-step.floor)&&approachFromLake(chart,t,clock,-step.floor-.59)
+    :t&&(onWater&&wet(t,.2)||t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r,undefined,clock))
    check('job',job.id+'.'+(step?.do||'giver'),reachable)
    if(step?.do==='escort'){
     const escorts=[{owner:1,jobId:job.id}],end=stepTarget(entry,600,{province:{jobs:{escorts}}},1)
