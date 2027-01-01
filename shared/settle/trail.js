@@ -1,4 +1,6 @@
 // The trail of the iron ship, from Still Water to the chain at Narrow Port.
+const moss='“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “Six trips for water. We heard them in there. Tell the watch I’ve told you. They can let the boats through now. '
+const tam='“Tell Annis I’m one,” says Tam. “She’ll be counting. One of them was from Lothalen. Wouldn’t sit near that stone. '
 const listeningStone={
  id:'listening-stone',size:'camp',household:{size:'curio',why:'one keeper, and nobody else dares'},kind:'Old grove',on:'shore',race:'elf',
  name:'The Listening Stone',x:-27246,z:2324,yaw:3.41,r:26,view:420,
@@ -50,9 +52,10 @@ const listeningStone={
     {do:'slay',beast:'redthroat',x:-27381,z:2287,r:53,label:'Slay Red-Throat at dusk or at night',
      text:'',log:'The wolves have left the path to the grove. They did not run like animals. They left like people who have been called away.'}
    ],
-   reward:{pelt:3,food:4,gold:10},after:'“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “They offered me a pair of scissors for the water. Our boy saw the rest laid out at Lungehold.”',next:'drift.things'},
+   beforeRescue:moss+'Try Lew Hart in Lungehold. One of their boats paid him for bread with the things from your houses.”',
+   reward:{pelt:3,food:4,gold:10},after:moss+'Ask Fara at Lothalen why the stone knew your hand.”',next:'bell.blood'},
   {id:'bell.blood',main:1,giver:'bell.court',title:'A Drop of Blood',kind:'mystery',
-   offer:'“Lungehold sends me all its difficult questions,” says Fara Nine. “Sit down. Give me your thumb.”',
+   offer:'“Sylhaven sends me all its difficult questions,” says Fara Nine. “Sit down. Give me your thumb.”',
    ask:'What is that needle for?',
    steps:[
     {do:'ask',who:'bell.court',
@@ -168,9 +171,9 @@ const pound={
      text:'“I’m not a monster,” says Lew Hart. “I’m a shop.”',
      options:[
       {say:'I will buy it back. All of it.',end:'paid',
-       then:[{do:'bring',good:'gold',n:12,to:'drift.market',text:'Lew Hart counts the money, and counts it again, and pushes three crowns back across the blanket without looking at you. “They sold something else here,” says Lew Hart. “Not to me. Down the shore, where the old ice house is. I don’t go that way. Nobody goes that way. That’s how you’ll know it.”',log:'I bought our things back. They sold somebody, too, at the old ice house down the shore.'}]},
+       then:[{do:'bring',good:'gold',n:12,to:'drift.market',text:'Lew Hart counts the money, and counts it again, and pushes three crowns back across the blanket without looking at you. “They sold something else here,” says Lew Hart. “Not to me. Down the shore, where the old ice house is. I don’t go that way. Nobody goes that way. That’s how you’ll know it.”',log:'I bought our things back. Follow the eastern fork to the old ice house. They sold somebody there.'}]},
       {say:'You will give it to me, and we will go and see the judge.',end:'judged',
-       then:[{do:'ask',who:'drift.court',text:'Pike Summer looks at the scissors for a long time. “I was born in this town with a pair like that,” says the judge, and takes up a pen, and strikes out a line in a very old book. “Now it’s theft. As of today.” The pen stays where it is. “Since you’re here. There is an ice house down the shore with a lock on the outside. I have been careful not to hear about it. Tell me about it.”',log:'Pike Summer changed the law, and our things are ours again. There is an ice house down the shore that the judge wants to hear about.'}]}
+       then:[{do:'ask',who:'drift.court',text:'Pike Summer looks at the scissors for a long time. “I was born in this town with a pair like that,” says the judge, and takes up a pen, and strikes out a line in a very old book. “Now it’s theft. As of today.” The pen stays where it is. “Since you’re here. There is an ice house down the shore with a lock on the outside. I have been careful not to hear about it. Tell me about it.”',log:'Pike Summer changed the law, and our things are ours again. Follow the eastern fork to the ice house for Pike.'}]}
      ]},
     {do:'clear',at:'the-pound',x:2,z:3,who:'Slavers',n:4,grade:2,r:48,
      text:'',log:'The slavers at the ice house will not be counting anybody tonight.'},
@@ -178,7 +181,9 @@ const pound={
      text:'“They counted us every evening. Like eggs.” Tam Orchard cannot stop talking, and you do not stop him. “The four the stone liked went up the little stair in the iron ship. Wren, and Marrow the cooper, and both the Tally twins. They got soup! The rest of us went down the big stair every time she landed. Somebody had to row. I can’t row with this shoulder, so they sold me for a barrel of nails.” He thinks about it. “It was a big barrel.”',
      log:'Tam Orchard is free. The stone lit up for four of them: Wren, Marrow the cooper and the Tally twins. They are kept apart from the others. Twenty-two to go.'}
    ],
-   reward:{gold:20,dressing:2,food:4},after:'“Tell Annis I’m one,” says Tam. “She’ll be counting. And ask at Lothalen about that stone. One of them was from there, and he wouldn’t sit near it.”',next:'bell.blood'}
+   afterGrove:tam+'Ask Fara Nine at Lothalen. He kept asking for her.”',
+   afterSail:tam+'Take me back to Still Water. I want to sit next to somebody who doesn’t count me.”',
+   reward:{gold:20,dressing:2,food:4},after:tam+'You’ll need a sail to catch her now. Osric’s selling one at Still Water.”',next:'still.boat'}
  ]
 }
 export default [listeningStone,pound]

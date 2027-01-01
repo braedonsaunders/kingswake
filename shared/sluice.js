@@ -1,3 +1,4 @@
+import {hasFlag,flying} from './colours.js'
 import {byRoad} from './marches.js'
 import {campPoint} from './combat.js'
 
@@ -21,3 +22,37 @@ export function stoppedByChain(land,from,to,h){
  const a=u+du*Math.max(0,(reach-v)/dv),b=u+du*Math.min(1,(-reach-v)/dv)
  return Math.min(a,b)<edge&&Math.max(a,b)>-edge
 }
+
+// Warren Bay. The shoals split the narrows into five wet cuts. Keep the
+// whole sounding line under watch, even where a dugout can barely float.
+export const warren={
+ x:-32420,north:1500,south:3400,
+ cuts:[[2087,2217],[2310,2429],[2558,2594],[2598,2742],[3276,3322]],
+ stations:[[-32530,2167],[-32456,2337],[-32451,2625],[-32372,2390]],
+ voice:{
+  west:'Six trips with the casks. A little voice through the boards asked me for a drink. Six chances I had.',
+  reason:'We watered the iron ship at Sylhaven. My people will hear it from me. No strangers through the lamps.',
+  small:'Turn west. Come back under sail. A sloop with the fir aloft will do.',
+  bare:'West with you. Only the fir goes through. Ask Nell Hake at Still Water.',
+  hoist:'You have the fir. Run it up. I can keep them looking at the flag.',
+  pass:'The fir. Let her through. Mind your head under the lifting spars.'
+ }
+}
+export function cleared(p,s,tier){
+ return p?.jobs?.warren||tier>=3&&hasFlag(p,'elf')&&flying(s)==='elf'
+}
+export function checkedAtWarren(p,from,to,h){
+ if(to.x<=from.x||from.x>warren.x||to.x<warren.x-h.L*.5-1)return false
+ const edge=warren.x-1-h.B*.5-(h.L-h.B)*.5*Math.abs(Math.sin(from.yaw))
+ if(to.x<edge)return false
+ const k=Math.max(0,(edge-from.x)/(to.x-from.x)),z=from.z+(to.z-from.z)*k
+ return z>=warren.north&&z<=warren.south&&!cleared(p,from,h.tier)
+}
+
+// The two sides of a reach share a capstan. Use the same posts for the
+// harbour reflection, the beacon lenses and the feet of the lifting spars.
+export const spans=warren.cuts.flatMap(([a,b])=>{
+ const n=Math.round((b-a)/42)
+ return Array.from({length:n},(_,i)=>({z:a+(i+.5)*(b-a)/n,r:(b-a)/(2*n)}))
+})
+export const posts=Array.from(new Set(spans.flatMap(({z,r})=>[z-r,z+r]).map(v=>Math.round(v*100)/100)))

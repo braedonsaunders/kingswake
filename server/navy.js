@@ -1,3 +1,5 @@
+import {runCargo,inspectCargo} from './running.js'
+import {watchBay} from './bayWatch.js'
 import {hoist,passes,betray} from './colours.js'
 import {onJobShipKill} from './jobs.js'
 import {tickBridges} from './wayfarers.js'
@@ -10,7 +12,7 @@ import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
 import {refuge,harbourPeace} from '../shared/encounters.js'
 import {recoverCrew} from './kitOut.js'
-import {stoppedByChain} from '../shared/sluice.js'
+import {stoppedByChain,checkedAtWarren,warren} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
@@ -32,6 +34,7 @@ import {weatherAt} from '../shared/skies.js'
 import {watches as heights} from './watch.js'
 import {ballast,aloft,spotOf,guest} from '../shared/flight.js'
 import {freezeIn,leaveFloe} from './ice.js'
+import {holdFast} from './iceLock.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
@@ -750,7 +753,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
+const steering=new Set(['runCargo','ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -799,6 +802,7 @@ export function navyAction(world,p,a){
  }
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
+ if(a.op==='runCargo')return runCargo(world,p,a.action)
  if(a.op==='ensign')return hoist(world,p,a.flag)
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
@@ -1890,6 +1894,13 @@ function step(w,s,h,helm,pilot){
     break
    }
   }
+  if(!ai&&q.x>warren.x-h.L&&s.x<=warren.x&&checkedAtWarren(w.active.get(helmsman(w,s))||w.active.get(s.id),s,q,h)){
+   // Lay the sails down and back water on the sweeps. Keep the helm
+   // free so even a deep ship can come round in the narrow channel.
+   s.passage=s.pilot=false;s.sail=s.oars=s.canvas=0;s.warp=1;s.turn=0
+   s.speed=-2*Math.sin(s.yaw);s.sway=-2*Math.cos(s.yaw)
+   break
+  }
   if(stoppedByChain(w.w.province,s,q,h)){hold(s);s.speed=s.sway=0;break}
   // Along a pier or a moored ship she leans, turns off and slides on. The
   // sails stay up and nobody lets go of an anchor.
@@ -2052,7 +2063,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
    const end={x:to.x+c.nz*slide,z:to.z-c.nx*slide}
    if(!grounded(w,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
   }
-  if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
+  if(!(q.id>0&&w.active.get(q.id)?.ship===q&&checkedAtWarren(w.active.get(q.id),q,to,m))&&w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
   q.speed+=r.dv*scale
   q.sway+=r.drift*scale
   q.turn=clamp(q.turn+r.turn,-.64,.64)
@@ -2157,6 +2168,7 @@ export function tickNavy(world){
   world.msg('Your ships have new hulls. Names, colours and cargo are safe.','',p.id)
   delete p.newKeels
  }
+ watchBay(world,dt)
  tickWrecks(world)
  for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time
@@ -2175,6 +2187,10 @@ export function tickNavy(world){
  for(const s of [...players,...escorts,...f.enemies])before.set(s,poseBefore(s))
  tickCoves(world)
  tickPatrols(world,players)
+ for(const s of players)if(s.pocket){
+  const p=world.active.get(s.id)
+  if(p?.ship===s)inspectCargo(world,p)
+ }
  batteries(world,players)
  tickMagpies(world,players)
  if(!players.length){
@@ -2211,6 +2227,7 @@ export function tickNavy(world){
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
   if(s.turnIn)awaitTurn(world,s)
   if(s.pilotage){if(s.hawser)letGo(world,s);piloted(world,s);continue}
+  if(s.winterCamp){holdFast(s);stations(world,s,specs(s),dt);continue}
   if((s.boundUntil||now%2400>=1000&&now%2400<1771)&&freezeIn(world,s,hands(world,s)))continue
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
@@ -2261,6 +2278,7 @@ export function tickNavy(world){
    }
   }
  }
+ for(const s of fleet)if(s.winterCamp)holdFast(s)
  ballistics(world,ships)
  for(const s of escorts)beaten(world,s)
 }

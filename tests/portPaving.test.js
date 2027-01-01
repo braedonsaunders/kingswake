@@ -132,6 +132,28 @@ test('the landward stair carries the country bond onto the last six treads and o
  assert.equal(stone(p.back-11),0)
 })
 
+test('Still Water wears a pale path down one stone flight right to the sill',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='west'))
+ const flights=town.decks.filter(p=>p.type==='trail')
+ assert.equal(flights.length,2)
+ for(const p of flights){
+  const b=new Mason()
+  deck(b,p,1,town)
+  const {position:v,normal:n,uv,color}=b.batches.street.geometry().attributes
+  const [x,y]=laidBy('human')
+  let count=0
+  for(let i=0;i<v.count;i+=4){
+   if(v.getZ(i)<-p.d/2)continue
+   assert.equal(uv.getX(i),x)
+   assert.equal(uv.getY(i),y)
+   assert.equal(n.getY(i),1)
+   assert.ok(Math.abs(v.getX(i+2))<.1&&color.getX(i+2)>color.getX(i))
+   count++
+  }
+  assert.equal(count,2*Math.ceil(Math.abs(p.end-p.y)/.165))
+ }
+})
+
 test('each doorstep in the outer wards is faced by the household that built it',()=>{
  const who=crew(d),seen=new Set()
  for(const p of d.lots.filter(p=>p.type==='house'&&p.use==='outskirts')){
@@ -172,6 +194,17 @@ test('the paving wraps the surveyed cartway at every bend and covers the entire 
      if(seams.has(z))assert.equal(axis.getX(j),seams.get(z))
      seams.set(z,axis.getX(j))
     }
+   }
+   if(port.id==='thorn'){
+    const {position:c}=b.batches.pave.geometry().attributes
+    let cobbles=0
+    for(let i=0;i<c.count;i+=4){
+     const front=c.getZ(i),back=c.getZ(i+2)
+     for(let j=i;j<i+4;j++)assert.ok(Math.abs(Math.abs(c.getX(j)-seams.get(c.getZ(j)))-2.48)<.0001)
+     cobbles+=(c.getX(i+1)-c.getX(i))*(front-back)
+    }
+    assert.ok(Math.abs(cobbles-4.96*p.d)<.001)
+    area+=cobbles
    }
    assert.ok(Math.abs(area-p.w*p.d)<.001,port.id)
    for(const [x,z] of town.square?.through||[])if(z>=p.back&&z<=p.front){

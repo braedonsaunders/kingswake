@@ -19,10 +19,10 @@ import {distance} from '../shared/rules.js'
 
 const {atan2,cos,sin,min,max}=Math
 export function play(kind,n=2,top=false,careful=true,starter=false){
- const tier=starter||kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+ const tier=starter||kind==='borrower'&&!top?1:top?BEST:({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
  const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
- w.time=({borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
+ w.time=({longcarry:27,borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
  if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
  const row=h.water&&!h.bell
@@ -110,6 +110,15 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
    actions.push({type:'skiff',op:'move',x:boat.x+.1*speed*sin(yaw),z:boat.z-.1*speed*cos(yaw),yaw,v:speed,look:atan2(to.x-q.x,q.z-to.z),pitch,guard,tool})
    if(e?.open>now)actions.push({type:'blood',harpoon:true})
    return actions
+  }else if(kind==='longcarry'&&e){
+   const side=k?1:-1,avoid=careful&&e.wind&&e.move!=='painter'
+   const u=avoid?e.move==='bill'?3:0:careful?3.42:2.65
+   const v=avoid?e.move==='bill'?3.2:6.46:careful?.87:0
+   const a=e.yaw
+   to={x:e.x+u*sin(a)+side*v*cos(a),z:e.z-u*cos(a)+side*v*sin(a)}
+   near=.09
+   attack=!avoid&&(!careful||e.open>now||e.move==='painter'&&e.wind)&&distance(q,e)<4.25
+   pitch=atan2(e.y+1.67-q.y-1.61,distance(q,e))
   }else if(kind==='borrower'&&e&&!careful){
    tool='bow';near=12
    pitch=atan2(e.y+.91-q.y-1.61,distance(q,e))-.016
@@ -146,7 +155,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
     attack=air&&left<2.21||e.beat>=2
    }
   }
-  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=(kind==='irontusk'||kind==='borrower')&&e?atan2(e.x-q.x,q.z-e.z):dir
+  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=(kind==='irontusk'||kind==='borrower'||kind==='longcarry')&&e?atan2(e.x-q.x,q.z-e.z):dir
   const step=min(pace,max(0,d-near))
   actions.unshift({type:'expedition',op:'move',tool,guard,aim:tool==='bow',x:q.x+step*sin(dir),z:q.z-step*cos(dir),yaw,pitch,depth})
   if(cast)actions.push({type:'blood',harpoon:true})
@@ -206,7 +215,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
   const [minTime,maxTime]=starter&&n===1?[100,140]:[60,120]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }else if(n===1&&!top){
-  const [minTime,maxTime]=kind==='borrower'?[60,240]:small?[60,90]:h.phases?[180,300]:[120,180]
+  const [minTime,maxTime]=['borrower','longcarry'].includes(kind)?[60,240]:small?[60,90]:h.phases?[180,300]:[120,180]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }
  if(small&&top)assert.ok(i>=400)
@@ -269,7 +278,7 @@ if(import.meta.main){
  const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
  for(const kind of names)for(const n of N?[+N]:[1,2]){
   for(const top of GEAR?[GEAR==='top']:[false,true])for(const careful of PLAY?[PLAY==='read']:[true,false]){
-   try{play(kind,n,top,careful,kind==='redthroat'&&GEAR==='starter')}
+   try{play(kind,n,top,careful,['longcarry','redthroat'].includes(kind)&&GEAR==='starter')}
    catch(err){console.error(kind,n,err);process.exitCode=1}
   }
  }

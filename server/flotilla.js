@@ -136,7 +136,7 @@ export function berths(world){
  for(const [p,s] of shipsOf(world)){
   if(s===p.ship&&(world.active.has(p.id)||boatless(p)||world.returning?.has(p.id)&&busy(world,p)))continue
   const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture}=s
-  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
+  list.push({winterCamp:s.winterCamp,id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
  }
  return list
 }
@@ -249,6 +249,7 @@ function destination(world,p,s,q){
 export function takeShip(world,p,s){
  const old=p.ship,{w}=world
  if(old===s)return true
+ if(old.winterCamp||s.winterCamp)return false
  if(s.limp||s.eta||!p.ships.includes(s)||p.mate||boatless(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
  if(old.active){
   if(!old.anchor||old.hitAt>w.time-12&&old.hitAt>0||w.fleet.enemies.some(e=>e.hp>0&&range(e,old)<240))return false
@@ -268,6 +269,7 @@ export function fleetAction(world,p,a,board){
  if(boatless(p))return fail(noShip)
  const s=[p.ship,...p.ships].find(o=>o.uid===a.uid)
  if(!s)return
+ if(s.winterCamp)return fail('Held in ice. Hire an ice-breaker in Fleet at any harbour.')
  if(s.limp)return fail('Mend her in Fleet first.')
  if(s.eta)return fail(s.name+' is already on the way ('+Math.ceil(Math.max(0,s.eta-now))+' s).')
  if(s.hp<=0||damage(world,s)?.sunk!=null)return fail(s.hp<=0?'Your crew will raise her at '+portOf(world,s.port).name+' for up to 8 crowns.':'Your crew will raise her here for free within two minutes.')

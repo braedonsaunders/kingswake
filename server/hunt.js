@@ -153,6 +153,10 @@ export function hitAnimal(game,e,p,n,knife=false){
    const air=e.phase==='fly'||e.phase==='land'||e.kind==='borrower'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
    const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)
    if(air&&bag)game.w.bodies.at(-1).fall=max(0,e.y-bag.y)
+   if(e.kind==='longcarry'&&bag){
+    const body=game.w.bodies.find(b=>b.id===bag.id)
+    if(body)body.bows=(e.loose?1:0)|(e.secondBow?2:0)
+   }
    if(e.kind==='quarrywarden'){
     const body=game.w.bodies.find(b=>b.id===bag.id)
     Object.assign(body,{plates:e.plates,carryAt:w.taken[e.id]})
@@ -169,6 +173,7 @@ export function hitAnimal(game,e,p,n,knife=false){
   }
   if(e.hp&&!e.index&&dens[e.den].gift){
    const hurt=(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry,heart:e.heart,pinned:e.pinned}
+   if(e.kind==='longcarry')Object.assign(hurt,{x:e.x,y:e.y,z:e.z,yaw:e.yaw,crossing:e.crossing,slope:e.slope,castAt:e.castAt,loose:e.loose,secondBow:e.secondBow})
    // Keep credit through a retreat without putting hunter ids on the wire.
    for(const id of hitBy(e))wounded(hurt,id)
   }
@@ -231,7 +236,7 @@ export function survey(game,players){
    hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}
  }
 }
-const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
+const clear=(game,h,x,z,job)=>job?(h.kind==='longcarry'?game.t.height(x,z)>-1.9:floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
 function stride(game,e,yaw,amount,straight=false){
  if(e.slow>game.w.time)amount*=.41
  if(e.snared>game.w.time)amount*=.36
@@ -242,7 +247,7 @@ function stride(game,e,yaw,amount,straight=false){
   if(h.hollow&&distance({x,z},h)>h.r)continue
   if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>(e.den==='sedgemaw'&&e.stage===2?.17:-.65)||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
-  if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
+  if(nodes.some(o=>!(e.kind==='longcarry'&&o.type==='rock'&&o.height<.55)&&!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
   Object.assign(e,{x,y,z,yaw:a,speed:amount*10})
@@ -566,7 +571,7 @@ export function tickHunt(game,players,refs){
  const leaders=pack.filter(o=>o.den&&!o.index&&o.target&&o.hp>0&&dens[o.den]?.gift)
  for(const e of pack){
   const home=dens[e.den]
-  const eyes=home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
+  const eyes=home===dens.longcarry&&e.target?players.filter(p=>p.hp>0&&!p.down&&!p.row&&!p.deck&&!p.aboard&&!(p.safe>w.time)):home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
    home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack,leaders)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1

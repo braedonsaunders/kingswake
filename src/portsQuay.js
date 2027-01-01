@@ -210,6 +210,7 @@ export function deck(b,p,stage,town){
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
+   const worn=type==='trail'&&town.port.id==='west'
    for(let j=0;j<n;j++){
     const v=h*(j+.5)/n,u=z-(j+.5)*step
     // Start each course on a different stone, including the narrow
@@ -218,12 +219,21 @@ export function deck(b,p,stage,town){
     const cut=(h,r)=>{const l=t+min(0,h),u=t+max(0,h);return [a,l,a+r,l,a+r,u,a,u]}
     // On the landward stair, loose stone from the road continues
     // over the first treads. Higher up, the local masons take over.
-    const country=type==='trail'&&j>=n-6
+    const country=type==='trail'&&!worn&&j>=n-6
     const id=quarter(town.port,p.x,p.z+u)
     const wood=!country&&(id==='elf'||id==='vesk'||id==='krell')
     const course=country?bond([0,p.x]):wood?cut(s,r):laidBy(id)
     b.box(wood?'oak':'pave',country?0xffffff:wood?0x9b734f:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
-     course,cut(-.28/4.3,r),0,wood?'boardwood':'street')
+     course,cut(-.28/4.3,r),0,worn?null:wood?'boardwood':'street')
+    if(worn){
+     // At Still Water the road stops at the sill. The two halves of
+     // each tread fade from the sheltered kerbs to the same worn crown.
+     const mid=.09*sin(u*.77),front=u+step/2-.001,back=u-step/2+.001
+     for(const f of sides){
+      const [a,c]=f<0?[back,front]:[front,back]
+      b.face('street',0xc5ad8b,[f*x,v,a],[f*x,v,c],[mid,v,c],[mid,v,a],.62,course)
+     }
+    }
     const length=w/4.7*(.89+.22*rand())
     b.box('stone',rand()<.23?0xbcae9f:0xcec1ad,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
    }

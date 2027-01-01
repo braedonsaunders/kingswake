@@ -39,6 +39,7 @@ import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
+import {cutsPainter} from './longCarry.js'
 import {cutSilk} from './hollows.js'
 import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
@@ -224,8 +225,8 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       delete e.aim
       game.emit({type:'shoreHit',sound:'snap',at})
     }
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':at.spell||kind)
-    if(!n&&e.den==='borrower')return
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':at.snout&&e.den==='longcarry'?'snout':at.spell||kind)
+    if(!n&&(e.den==='borrower'||e.den==='longcarry'))return
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -305,9 +306,9 @@ function strike(game,cut){
   let closing=false
   for(const e of opponents(game,p)){
     const d=distance(p,e),front=dot(p,e,-p.yaw)
-    if(e.hp<=0||abs(p.y-e.y)>2.25||front<(d<.85?-.28:step===2?.58:.44))continue
+    if(e.hp<=0||abs(p.y-e.y)>(e.den==='longcarry'?3.35:2.25)||front<(d<.85?-.28:step===2?.58:.44))continue
     const short=gap(p,e)-(bash?1.61:edgeOf(weapon,p))
-    if(short>0){
+    if(short>0&&(bash||e.den!=='longcarry'||!cutsPainter(e,p))){
       if(!bash&&short<1.35&&front>.84&&distance(origin,e)>d+.05)closing=true
       continue
     }

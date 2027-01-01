@@ -34,7 +34,7 @@ export const makes={
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
 const piece=(at,make,name,desc,cost,bench,need,show)=>({at,make,name,desc,cost,bench,need,show})
 export const armour={
- cloak:piece('cloak',null,'Spell cloak','More Will and stronger spells. Wear it over armour.',{cloth:2,wood:1},'loom','fibre',{wear:'cloak'}),
+ cloak:piece('cloak',null,'Spell cloak','More Will and stronger spells. Tier 15 keeps out all cold, even soaked.',{cloth:2,wood:1},'loom','fibre',{wear:'cloak'}),
  quiltCap:piece('head','quilt','Lined felt cap','Red wool outside, and three layers of linen where it matters.',{cloth:1},'loom','fibre',{hat:'felt',tint:0xa3382a}),
  quiltJack:piece('body','quilt','Quilted jack','Thirty layers of linen, stitched until they stand up by themselves.',{cloth:4},'loom','fibre',{wear:'jack',dye:0x9c8a66}),
  quiltMitts:piece('hands','quilt','Stitched gloves','A padded back, and the palm left thin enough to hold a rope.',{cloth:1},'loom','fibre',{glove:0x85754f}),
@@ -219,8 +219,9 @@ export function bite(time,q,dry=false){
  return Math.min(100,(q.swim?70:(q.wade||0)>.45?38:0)+night*42+(dry?0:W.rain*34+W.storm*14))
 }
 // Where it settles, for somebody with these clothes on.
+export const winterProof=p=>wornOf(p,'cloak')==='cloak'&&armourTier(p,'cloak')===BEST||bodyPlaces.every(at=>armourTier(p,wornOf(p,at))>=13)
 export function coldFor(time,q,p,w,sheltered=false){
- if(sheltered)return 0
+ if(sheltered||winterProof(p))return 0
  const suit=wearing(p)
  if(q.swim?suit.set==='sturgeon':suit.set==='warden'||p.fed>time&&suit.set==='stove')return 0
  const winter=w?.yearStart!=null?seasonAt(w).cold:0

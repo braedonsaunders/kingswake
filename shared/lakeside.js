@@ -1,3 +1,4 @@
+import {shellTop,carryId} from './longCarry.js'
 import {mawGap,granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
 import {cliffGap} from './cliffs.js'
 import {trackDistance} from './mineWorks.js'
@@ -449,6 +450,8 @@ export function nearbyGround(chart,p,x,z,w){
  if(s){const l=caveLiftAt(s.c,x,p.y,z,w);return l!==null?Math.max(s.lo,l):s.lo}
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
+ const shell=w?.tracks?.[carryId]
+ if(shell&&Math.abs(x-shell.x)<6&&Math.abs(z-shell.z)<6)y=Math.max(y,shellTop(shell,x,z))
  y=Math.max(y,ringFloor(x,z,w),ropeWalk(chart,w,x,z,p.y))
  // The jetty at Red Sluice is low enough for a swimmer to climb out.
  if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
@@ -497,11 +500,22 @@ function dryshod(chart,q,dx,dz,dt,w,strict){
 }
 // One step of a walker: dry feet, then each axis by itself so that walls are
 // slid along, then round anything narrow enough to step round, such as a post.
+const rides=new WeakMap()
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const clock=bridgeTime(w)
  if(rideBridge(q,clock))return
  const _sTime=w?.time??clock?.time,_sState=w?.province?.sites?.state??w?.sites?.state
  rideFloatingSite(q,_sTime,_sState)
+ const shell=w?.tracks?.[carryId]
+ if(shell?.hp&&Math.abs(q.x-shell.x)<7&&Math.abs(q.z-shell.z)<7){
+  const last=rides.get(q)
+  if(last&&Math.hypot(shell.x-last.x,shell.z-last.z)<1.3&&Math.abs(q.y-shellTop(last,q.x,q.z))<.43&&q.y>last.y+.65&&!q.airTime){
+   const c=Math.cos(shell.yaw-last.yaw),s=Math.sin(shell.yaw-last.yaw),x=q.x-last.x,z=q.z-last.z
+   walkable(chart,q,shell.x+c*x-s*z,shell.z+c*z+s*x,w)
+  }
+  rides.set(q,{x:shell.x,y:shell.y,z:shell.z,yaw:shell.yaw,hp:1,slope:shell.slope})
+  settle=true
+ }else if(rides.delete(q))settle=true
  const x=q.x,z=q.z
  // A moving waterline also changes the footing of somebody standing still.
  if(q.tide||w?.tracks?.['den:drowned/0']?.tide&&ringLevel(x,z,1))settle=true

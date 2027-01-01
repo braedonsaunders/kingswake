@@ -177,7 +177,7 @@ export function workshopAction(world,p,a){
    if(!ship&&p.stores[kind]<=p.packedFittings?.filter(f=>f.kind===kind).length)return fail('Unpack this locker aboard and empty it first.')
    p.stores[kind]--
   }else{
-   if(design.trophy)return fail('Earned from a stronghold strongroom chest')
+   if(design.trophy)return fail(kind.startsWith('replica-')?'Release this fish first':'Earned from a stronghold strongroom chest')
    if(!['buy','make'].includes(a.source))return
    const cost=a.source==='buy'?{gold:design.price}:design.cost
    if(!pay(w,p,cost))return fail('More materials needed')

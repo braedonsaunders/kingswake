@@ -48,27 +48,17 @@ Years ago Eero Salonen used to sail an empty boat past the watch with an enormou
 
 ## Low Water
 
-From the path it looks like a net mender’s shop with a yellow awning. Hang a wet net outside and the inner floor lifts just high enough to row under. The two floors balance on a big salvaged axle. A member can tie off the tackle, climb the wet steps, sit at the public bench and see the top of a customer’s hat go by below. A pair can load the floor from opposite ends. A jammed door always has a hand release. The whole front comes off on the last run. When you next tie up, the rafters carry the empty nail holes and the goose has a nest in the painted chair if she took the job.
+The net mender’s shop has a striped awning and painted shutters. Two pans ride a salvaged axle above an open swimming channel. The west bunkhouse, net loft and east boathouse use the same rooms as other Gral settlements. Sylvie works the nets at nearby Shoal Point. The dry locker, signal pocket and garden appear as her story advances.
 
-**Candidate bank at (13,118, 4,589).** Shoal Point Nets is 102 m away. A 24 × 16 m rectangle sampled every metre on the game survey ranged from +0.62 to +2.65 m. Run the slip towards decreasing x and z, along the unit vector (−0.766, −0.643). The ground along it measured +0.31 m at 15 m, −1.77 m at 20 m, −3.08 m at 25 m and −3.97 m at 40 m. Put the dry bench on the high side and the balance on pilings across the drop. The nearest packet and galley courses both clear the centre by about 1,084 m. No reserve hits on a 5 m grid in the surrounding kilometre square. The release owner confirmed the centre clear for 400 m in both saved lakes. Check the launch path again when the loft is built. Backup bank (13,205, 4,420) falls more slowly to −3.16 m at 40 m. The existing Gander bench takes the first sign-ups.
+**Bank at (13,118, 4,589).** Shoal Point Nets is 102 m away. A 24 × 16 m rectangle sampled every metre on the game survey ranged from +0.62 to +2.65 m. Run the slip towards decreasing x and z, along the unit vector (−0.766, −0.643). The ground along it measured +0.31 m at 15 m, −1.77 m at 20 m, −3.08 m at 25 m and −3.97 m at 40 m. Put the dry bench on the high side and the balance on pilings across the drop. The nearest packet and galley courses both clear the centre by about 1,084 m. No reserve hits on a 5 m grid in the surrounding kilometre square. The release owner confirmed the centre clear for 400 m in both saved lakes. Check the launch path again when the loft is built. Backup bank (13,205, 4,420) falls more slowly to −3.16 m at 40 m. The existing Gander bench takes the first sign-ups.
 
 | Standing | Rank | What the member can use |
 |---:|---|---|
-| 0 | Wader | A dry berth and a shuttered lamp. Eero teaches the latch at Gander. |
-| 4 | Runner | Show the green lining of the silk neckcloth to ask a cove buyer for the night price. |
-| 8 | Sounder | A dry locker and the tools to fit a concealed space inside the existing hold allowance. Léa lends a removable tray for the first run. |
-| 13 | Pilot | The private soundings and the right to call a local pilot through the back channel. |
-| 20 | Shoalwalker | A lookout who can tell which patrol has spotted what. Their first watch is the last run. |
-
-If the contracts go, the soundings hang over the public bench. The lookout teaches the crossing for free and the skipper steers. If the paid watch survives, the slate names only hands who volunteered. Hire one to take a search. That hand comes off duty until morning. If Half Price got the oak, he has to buy his own stamp back one impression at a time. If Mireille bought it, she weighs that very first basket herself.
-
-## How to play it again
-
-* **A fair warning.** Extend the sentry’s existing checks for posture, noise, rain, darkness, foliage and clear sight. Let the player hear a sentry pause and turn towards a splash or a rattle before a sighting starts pursuit. Give the player a way back into cover. Shipboard, show which lookout has noticed the stroke of an oar or a flash through a shutter. A dusk run has a rest option. No quest needs a particular season.
-* **A market, even after the story.** A cove buyer quotes the district price, shortage and premium on untaxed catch, unmarked spirits and dredged brass. Fit, fill and empty a false bottom through the same hold and goods transfers as freight. A harbour or patrol search starts with a hail and time to answer. A true weight, a story backed by a stamp, a bribe, a one-use chit, fog, night, lamps out and a shallow escape all have a place. A failed bluff risks the illicit lot. The giver can replace a lost story lot. Keep the player’s boat, ordinary cargo and prior chapters safe.
-* **What the lookout knows.** Cloth first. On a long look the hull and number of guns may contradict the flag. Close up a stern name, a familiar hand or a crew answering in an unexpected tongue invites a challenge. A person’s people alone never prove guilt. Patrols, pirates, companies and clan lookouts remember their own sightings. Hoist a flag behind the point or be seen changing it. A witnessed ambush under borrowed colours costs the attacker standing when identified. It cannot charge the copied clan, grant access to its stores or hide a player’s identity in the crew list.
-* **The lake remembers.** Keep individual choices in the Orders journal. Finish each shared job with a conversation so friends on the same step get credit. Use the actual bellows and ten boats when Mist-Hook is active. The two-person horn call and the Blind Heron’s crate remain exclusive. A solo player can bid by canister in clear weather. The old lead seal, soundings, unsigned debt receipt and one-use customs chit get recognised. If the gig is at Mist-Hook, the auction works through its vacant mooring and Duncan’s runner. No duplicate boat or three-hour wait.
-* **Old victories stand.** If Ada has fallen, Eero demonstrates her run with a volunteer. A cleared cove, a fallen company or an open gate still leaves the trade, the customers and the physical trick. The party can make use of a cleared berth. Never revive a defeated captain, pay the same prize twice or depend on a stranger’s ship. The entire trick can be worked solo. A friend can take the other side of a bid or handle the decoy.
+| 0 | Wader | Seal 50 units in a loose tray and shutter the lamp. |
+| 4 | Runner | Green silk brings an 85% premium after dusk. |
+| 8 | Sounder | The dry locker takes 100 units. A search takes five seconds longer. |
+| 13 | Pilot | Use the back channel in water shallower than 4.6 m. |
+| 20 | Shoalwalker | The lookout buys 18 seconds at the first inspection of each run. Keeping the paid watch extends this to 32 seconds. |
 
 ## Heard on the way in
 
@@ -89,11 +79,39 @@ Join the Shoalwalkers in the Orders page of Quests. Start with Tommy Walsh at Ga
 * Swim under the first stern at Lampblack. Hold X or controller B to dive. Surface at the rope and climb with W or the left stick. Stop halfway while the beam swings away. Slide down to the water to hide. If the lookout sounds the alarm, the crew cuts the sail loose. You lose up to eight crowns and must dive for it at the red float. A cleared berth still has a mooring.
 * Dive at both ends of Ole’s table. Take Ada’s run after dusk, follow astern and slow down when the cradle comes past. Declare a hat at Vernon’s scale, lift his bar and duck back without headgear. On the Glass-Well Scow lower the copper lantern and work the real grapple with a partner or Hector. Hold through the pause.
 
-The [server tests](../tests/shoalwalkers.test.js) play both paths of all seven jobs and exercise detection, recovery and the three different hulls at the first berth. The [picture run](../tests/shoalwalkers.mjs) uses a disposable save to start each scene, then sends keyboard input in the browser.
+The [server tests](../tests/shoalwalkers.test.js) play both paths of all 21 jobs and exercise detection, recovery and the three different hulls at the first berth. The [picture run](../tests/shoalwalkers.mjs) uses a disposable save to start each scene, then sends keyboard input in the browser.
 
-## First playable checkpoint
+## The second and third acts
 
-The first seven chapters run through the existing journal and give a Runner the green silk neckcloth. At the nets, crouch and stop when the cormorant turns. At Lampblack a full sweep in the light costs up to eight crowns and the watch cuts the sail loose. The red float marks a second route to it. On the way to Crown Shore, a seizure sends the buyer’s duplicate to a float. Neither loss consumes a player’s own provisions.
+Luc starts the next seven jobs at Weedy Bay. Watch for the two reed screens. Lantern up at the first, hands empty at the second. The launch breaks the glass and takes up to seven crowns if it catches you. Dive at the red float for Luc’s spare.
+
+* At the ferry, listen beside the west drum and slip under the lifting end. At the Bent Hook, approach from the south-east with the same ship and flag that passed the outer buoy. The flag locker opens independently at Still Water.
+* Swim under the balance at Low Water. The west tackle needs free hands. Carry Duncan’s billet between the two stacks and answer with the reckoning you chose for Vernon.
+* On the Chain Strider use the crown brake. The starboard winch is aft down the east steps. After 34 seconds the line strips, costing up to ten crowns. Crouch beside the tally board on the opposite hull, then try the brake again. A pair of short boards takes a low brace. Lean on a long one standing up.
+* At Mist-Hook wait for the pan to sink. Bid through Quests. If the boats have dispersed the tube is at the float outside the ring.
+
+Morag starts the last seven jobs at the Listing Range Light. Follow the yellow gleam into deep water, then take the waltz at the pavilion. On the third beat drop low beside each hoop. Board the Broken Keel and work beneath the pan. Take the chair ashore at the Crossbolt. Crouch behind the counter and let the clerk walk away before moving.
+
+At the Red Gate remember who is inside the chair. At Gallows Roads pass the gig, raise the yellow pocket in Quests and land. Stand still on the west pan. Cross and crouch on the east pan before the hammer falls. Prior choices buy up to eleven extra seconds. A late bid rings the alarm and costs up to sixteen crowns. Recover the contracts below the red float. Leaving the lake pauses the two timed crossings.
+
+Raise the stamp under the awning at Low Water. Take the helm and hoist at the first float. Hold a south-west course beyond the second pair of lights. The shop front rides behind the ship. Return to the bench after the last conversation to see what Eero planted.
+
+[High quality picture route](../tests/shoalActs.mjs) · [Quests and recovery tests](../tests/shoalwalkers.test.js)
+
+## Running the coves
+
+A member at the helm can use Orders to put a seal on goods already in the hold. Ease below 5 mph at least 1,400 m from the buyer. A sealed lot still takes up space. Breaking the seal returns exactly the same goods, even after leaving the Order. The bearing in Orders leads to a gig flying a yellow pocket. Slow within 74 m to sell. The buyer pays 65% over the live town bid and the sale changes that market.
+
+| Hold cargo | Buyer | Town setting the price |
+|---|---|---|
+| Fish | Penny Island | Narrow Port |
+| Iron | The Thimble | Still Water |
+| Cloth | Gallows Roads | Silt-Fang |
+| Furs | The Bent Hook | Ash Isle |
+
+Harbour watches and patrols hail you on approach. Run clear, slow in the shallows or heavy weather, or shutter the lamp after nightfall. A bribe costs nine crowns. A claim of embassy freight depends on what that lookout can still believe about your colours. A search costs the sealed goods and enters a charge in the ordinary justice record.
+
+[Controller route](../tests/running.mjs) · [Trade, saved cargo and inspection tests](../tests/running.test.js)
 
 ### Flags at the helm
 

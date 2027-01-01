@@ -36,6 +36,7 @@ import {admirerAction} from './admirer.js'
 import {initAngling,joinAngling,leaveAngling,tickAngling,anglingAction} from './angling.js'
 import {initMarches,leaveRoad,marchAction,tickMarches,carry} from './marches.js'
 import {loadAtlas} from './atlas.js'
+import {watchLake,winterOrder,breakers} from './iceLock.js'
 import {initNavy,joinNavy,leaveNavy,tickNavy,navyAction} from './navy.js'
 import {realmLand,townAt,inDig,stampGround} from '../shared/lakeside.js'
 import {keepGround,groundVersion} from './newGround.js'
@@ -198,7 +199,7 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p);joinJobs(this,p);joinManitou(p)
+  joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
   this.active.set(p.id,p);this.still.delete(p.id)
@@ -224,7 +225,7 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,...this.kept(),hearths:undefined,berths:berths(this)}}
+  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,...this.kept(),hearths:undefined,berths:berths(this),breakers:this.wintering?breakers(this):undefined}}
   const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
@@ -260,6 +261,7 @@ export class World{
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
   if(pilotOf(this,p)&&!(a.type==='galley'&&['steer','release','horn'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
+  if(a.type==='winter')return winterOrder(this,p,a)
   if(a.type==='cabin')return cabinAction(this,p,a)
   if(a.type==='transport')return transportAction(this,p,a)
   if(a.type==='meeting')return meetingAction(this,p,a)
@@ -390,6 +392,10 @@ export class World{
    if(p.ship?.active&&!p.travel&&this.helms.get(p.id)?.paused)return syncStorage(this)
   }
   w.time=Math.round((w.time+stepTime)*10)/10
+  for(const p of this.active.values())if(p.winterMail){
+   this.msg(p.winterMail.shift(),'anchor',p.id)
+   if(!p.winterMail.length)delete p.winterMail
+  }
   for(const p of this.active.values())if(p.tierNotice||p.willNotice){
    const note=p.tierNotice
     ?p.willNotice?'Your gear now has tiers. Gifts use Will. You kept every piece at full strength.'
@@ -399,6 +405,7 @@ export class World{
    this.msg(note,'page',p.id)
   }
   checkIce(this)
+  watchLake(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}

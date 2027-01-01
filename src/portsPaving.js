@@ -213,8 +213,16 @@ export function roadbed(b,p,town,stage){
  const abbey=town.port.kind==='abbey'&&main==='human'
  const royal=town.port.id==='salt'
  if(!stage){
-  const [pattern,tint]=main==='human'?highStreet[town.port.id]||[[3.625,4.25],0xd2c2a8]:work[main]
-  course(-2.48,2.48,D,-D,pattern,tint)
+  if(town.port.id==='thorn'){
+   // Tusk Water kept the old quay cobbles between its new drains.
+   sections(D,-D,(a,t)=>{
+    const face=[point(-2.48,a),point(2.48,a),point(2.48,t),point(-2.48,t)]
+    b.face('pave',0xc39e88,...face,1,face.flatMap(([x,,z])=>[(p.x+x)/4.3,-(p.z+z)/4.3]))
+   })
+  }else{
+   const [pattern,tint]=main==='human'?highStreet[town.port.id]||[[3.625,4.25],0xd2c2a8]:work[main]
+   course(-2.48,2.48,D,-D,pattern,tint)
+  }
  }
  for(const f of sides){
   const id=side(f),style=x=>work[quarter(town.port,p.x+axis(0)+f*x,p.z)]

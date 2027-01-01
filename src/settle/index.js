@@ -1,3 +1,4 @@
+import {balance} from './lowWater.js'
 import {pool,crossed} from '../../shared/stillPool.js'
 import {kettle,lastRib,landingCuts} from './lessonThings.js'
 import {washhouse} from './stillPool.js'
@@ -85,6 +86,7 @@ export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
  if(s.id==='second-bell')watchKit(kit)
+ if(s.id==='low-water')balance(kit)
  if(s.id===pool)yield* washhouse(kit)
  if(s.id==='reef-salvagers'){
   const fingers=kettle(kit)

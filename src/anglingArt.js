@@ -243,27 +243,65 @@ const extras={
 // card holds no more than six skins. Three sends one up again if it is wanted.
 const plates=new Map(),models=new Map();let last=null
 const sheet=(w,h)=>{const o=document.createElement('canvas');o.width=round(w*S);o.height=round(h*S);const c=o.getContext('2d');c.scale(S,S);return [o,c]}
-function paint(id){
- const kept=models.get(id)?.map.image;if(kept)return kept;if(last?.id===id)return last.canvas
+// One mark carried from the first glimpse on the line to the replica.
+// All coordinates are relative to the fish's own measured spine.
+function marking(c,{id,b,SL,up,dn,X,Y}){
+ c.save()
+ c.globalCompositeOperation='source-atop'
+ c.translate(X(0),Y(0));c.scale(SL,SL)
+ c.lineWidth=.009;c.lineCap='round';c.strokeStyle='#f4dfac'
+ const dot=(x,y,r,tint)=>{
+  c.beginPath();c.arc(x,y,r,0,2*PI);c.fillStyle=tint;c.fill()
+ }
+ if(id==='perch'){
+  dot(b.op*.84,0,.037,'#764318');dot(b.op*.84,0,.031,'#efb92a')
+  dot(b.op*.84-.009,-.009,.012,'#fff39d')
+ }else if(id==='walleye'){
+  c.lineWidth=.018;c.beginPath();c.arc(.64,-.017,.052,.48*PI,1.5*PI);c.stroke()
+ }else if(id==='pike'){
+  for(const side of [-1,1]){
+   c.beginPath();c.moveTo(.36,-.012)
+   c.quadraticCurveTo(.51,-.027,.68,side*.047-.006);c.stroke()
+  }
+ }else if(id==='burbot'){
+  for(let t=.025;t<.21;t+=.003)dot(t,dn(t)*.86,.017*sin((t-.025)*PI/.185),'#231b1a')
+ }else if(id==='whitefish'){
+  const pearl=c.createLinearGradient(.3,-.05,.6,.035)
+  pearl.addColorStop(0,'#f7e6fa');pearl.addColorStop(.46,'#fff');pearl.addColorStop(1,'#8aedea')
+  c.globalAlpha=.81
+  for(let i=0;i<25;i++)dot(.31+i*.018,-.012+.01*sin(i*.3),.022*sin((i+1)*PI/26),pearl)
+ }else if(id==='sturgeon'){
+  for(let i=0;i<10;i++){
+   const t=.33+i*.047,y=-up(t)*.46+.023*sin(i*1.36)
+   c.beginPath();c.moveTo(t-.015,y+.011);c.lineTo(t,y-.01);c.lineTo(t+.01,y+.011);c.stroke()
+  }
+ }
+ c.restore()
+}
+function paint(id,great){
+ const key=great?'great-'+id:id
+ const kept=models.get(key)?.map.image;if(kept)return kept;if(last?.id===key)return last.canvas
  const a=anatomy(id),{b,SL}=a,rand=seeded(911+Object.keys(bodies).indexOf(id)*7),[canvas,c]=sheet(W,H+STRIP)
  caudal(c,a,rand)
  for(const f of b.bot_)median(c,a,f,1,rand)
  for(const f of b.top_)median(c,a,f,-1,rand)
  const s=skin(a);c.drawImage(s.canvas,s.x,s.y,s.w,s.h);face(c,a,rand)
  paired(c,b.pect,20,H+STRIP/2-6,SL,rand);if(b.pelv)paired(c,b.pelv,520,H+STRIP/2-6,SL,rand)
- last={id,canvas};return canvas
+ if(great)marking(c,a)
+ last={id:key,canvas};return canvas
 }
-export function plate(id){
- if(plates.has(id))return plates.get(id)
- const a=anatomy(id),{b,X,Y,SL,dn}=a,src=paint(id),[canvas,c]=sheet(W,H)
+export function plate(id,great=false){
+ const key=great?'great-'+id:id
+ if(plates.has(key))return plates.get(key)
+ const a=anatomy(id),{b,X,Y,SL,dn}=a,src=paint(id,great),[canvas,c]=sheet(W,H)
  const lay=(sx,x,y,turn,under)=>{c.save();c.globalCompositeOperation=under?'destination-over':'source-over';c.translate(x,y);c.rotate(turn);c.drawImage(src,(sx-20)*S,H*S,480*S,STRIP*S,-20,-(STRIP/2-6),480,STRIP);c.restore()}
  c.drawImage(src,0,0,W*S,H*S,0,0,W,H)
  if(b.pelv)lay(520,X(b.pelv.t),Y(-dn(b.pelv.t))-5,b.pelv.thread>.3?.42:.5,true)
  const u=b.pect.up??-.04;lay(20,X(b.op-.004),Y(max(u,-dn(b.op)*.94)),b.pect.low?.2:.26,false)
- plates.set(id,canvas);if(plates.size>3)plates.delete(plates.keys().next().value);return canvas
+ plates.set(key,canvas);if(plates.size>3)plates.delete(plates.keys().next().value);return canvas
 }
-function build(id){
- const a=anatomy(id),{b,x0,x1,cy,SL,up,dn}=a,map=new T.CanvasTexture(paint(id)),HH=H+STRIP
+function build(id,great){
+ const a=anatomy(id),{b,x0,x1,cy,SL,up,dn}=a,map=new T.CanvasTexture(paint(id,great)),HH=H+STRIP
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  const pos=[],uv=[],ix=[],L=b.L,put=(x,y,z,u=x,v=y)=>{pos.push((x-W/2)/L,(cy-y)/L,z/L);uv.push(u/W,1-v/HH);return pos.length/3-1}
  // Round where they are round. A catfish is as broad as it is deep across the
@@ -289,14 +327,30 @@ function build(id){
 }
 // Painting one takes a twentieth of a second. Better while the float is still
 // sitting there than at the moment something takes it.
-export const warmFish=id=>{
- if(models.has(id))return
- models.set(id,build(id));const old=[...models.values()][models.size-7];old?.map.dispose();old?.geometry.dispose()
+export function warmFish(id,great=false){
+ const key=great?'great-'+id:id
+ if(!models.has(key)){
+  models.set(key,build(id,great))
+  const old=[...models.values()][models.size-7]
+  old?.map.dispose();old?.geometry.dispose()
+ }
+ return models.get(key)
+}
+const carvings=new Map()
+export function mountedFish(id){
+ if(!carvings.has(id)){
+  const {geometry,map}=warmFish(id,true)
+  const wood=new T.MeshStandardMaterial({map,alphaTest:.3,side:T.DoubleSide,roughness:.52})
+  geometry.userData.shared=true
+  carvings.set(id,new T.Mesh(geometry,wood))
+ }
+ const model=carvings.get(id).clone()
+ model.castShadow=model.receiveShadow=true
+ return model
 }
 // One metre long from the lip to the end of the tail.
-export function swimmingFish(id){
- warmFish(id)
- const {geometry,map}=models.get(id),beat={get value(){return phase.value},set value(v){last.value=phase.value;phase.value=v}}
+export function swimmingFish(id,great=false){
+ const {geometry,map}=warmFish(id,great),beat={get value(){return phase.value},set value(v){last.value=phase.value;phase.value=v}}
  const mat=new T.MeshStandardMaterial({map,alphaTest:.3,side:T.DoubleSide,roughness:.36,emissiveMap:map,emissive:0x2c2a24})
  const phase=uniform(0),last=uniform(0)
  mat.kw={key:'swimming fish',place({position:p}){

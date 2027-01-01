@@ -74,10 +74,14 @@ export function cabinAction(world,p,{op,place}){
  }
  if(op!=='bunk'&&op!=='sleep')return
  if(s.active&&!s.anchor&&helmsman(world,s)==null)Object.assign(s,{anchor:true,sail:0,speed:0,sway:0,turn:0})
+ return sleepAboard(world,p,op==='sleep'?()=>{q.place=place}:null)
+}
+export function sleepAboard(world,p,placeBunk){
+ const {w}=world,s=p.ship,no=text=>world.msg(text,'',p.id)
  if(s.fire||w.fleet.enemies.some(e=>e.hp>0&&Math.hypot(e.x-s.x,e.z-s.z)<420))return no('Wait until the ship is safe.')
  const left=((34-w.time)%2400+2400)%2400
  if(left<120)return no('It is nearly morning.')
- if(op==='sleep')q.place=place
+ placeBunk?.()
  const id='ship:'+s.id;p.resting=id
  const awake=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
  if(awake.length)return world.msg(p.name+' is asleep aboard '+s.name+'. Time will advance when everyone sleeps.','')

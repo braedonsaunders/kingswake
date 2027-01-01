@@ -10,6 +10,7 @@ import {townAt} from '../shared/lakeside.js'
 import {makeFisheryUI} from './anglingUI.js'
 import {warmFish} from './anglingArt.js'
 
+import {greatFish} from '../shared/greatFish.js'
 const kinds=Object.keys(species).length,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const lost={
  galley:'Line reeled in to clear a galley',
@@ -26,7 +27,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  const position=()=>{if(!model.sea)pose()}
  const play=(key,vol=1)=>g.sound?.play(key,vol)
  const act=(op,params)=>send('angling',{op,...params})
- const model={active:false,lure:0,book:false,page:0,selected:0,pad:false}
+ const model={active:false,lure:0,book:false,page:0,selected:0,tale:0,pad:false}
  let windAt=0,lastPose=0,lastPlay='',lastSound=0,prior='',heading=0,origin,oldHP
  let pending=0,bookPage=0,thrum=0,padTurn=0,padLean=0,at=0,time=0,aimKey='',lane
  let lastWire=null,entered=0,liftAt=0
@@ -92,7 +93,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   model.lure=selected
  }
  function changePage(step){
-  model.page=bookPage=(bookPage+step+3)%3
+  model.page=bookPage=(bookPage+step+4)%4
   play('page',.64)
  }
  let reeled=-9
@@ -126,6 +127,11 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    const dir=['ArrowLeft','KeyA','Prev'].includes(k)?-1:['ArrowRight','KeyD','Next'].includes(k)?1:0
    if(dir)changePage(dir)
    if(k==='ArrowUp'||k==='ArrowDown'){
+    if(model.page===3){
+     const count=Object.keys(greatFish).length
+     model.tale=(model.tale+(k==='ArrowDown'?1:count-1))%count
+     return
+    }
     model.selected=(model.selected+(k==='ArrowDown'?1:kinds-1))%kinds
     model.page=bookPage=1
    }
