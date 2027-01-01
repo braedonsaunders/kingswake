@@ -1,3 +1,4 @@
+import {MeshoptSimplifier} from 'three/addons/libs/meshopt_simplifier.module.js'
 import {pinions} from './pinions.js'
 import {Tailor,unfold} from './tailor.js'
 // The tailor's own room, so that nobody has to stand still while he sews.
@@ -19,6 +20,17 @@ export async function sew({sex,palm,pinions:flies,people,shape,wear,head,hairSty
   }
  }
  const result=t.make({sex,people,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
+ // At the far end of a square keep the same rest pose, seams, weights
+ // and dye slots. Only the indices change. Do this once per shared cut,
+ // off the game thread, never on an individual actor or on the close rig.
+ if(crowd&&MeshoptSimplifier.supported){
+  await MeshoptSimplifier.ready
+  const {levels,position,normal}=result,ix=levels[2],attributes=new Float32Array(position.length)
+  for(let i=0;i<attributes.length;i++)attributes[i]=normal[Math.floor(i/3)*4+i%3]/127
+  const [far]=MeshoptSimplifier.simplifyWithAttributes(ix,position,3,attributes,3,[.006,.006,.006],null,
+   Math.floor(ix.length*.32/3)*3,.028,['ErrorAbsolute','Prune'])
+  levels.push(far)
+ }
  if(fans)result.marks.fans=fans
  return result
 }
