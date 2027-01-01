@@ -107,6 +107,7 @@ for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
  ticks(lake,6)
  const f=lake.w.province.fields?.find(f=>f.spell===key)
  assert.ok(f)
+ assert.equal(f.by,p.id)
  assert.equal(p.cast,undefined)
  if(key==='mend'){ticks(lake,18);assert.ok(p.hp>50)}
  if(key==='light'){ticks(lake,6);assert.ok(p.wisp?.at)}
@@ -114,7 +115,10 @@ for(const key in spells)test(key+' winds up then leaves the canoe hand',()=>{
  if(key==='frost'){
   assert.ok(f.plate)
   assert.ok(bearingIce(lake.atlas,f.x,f.z))
-  ticks(lake,100)
+  assert.ok(!bearingIce(lake.atlas,f.x+f.plate*.83,f.z))
+  ticks(lake,20)
+  assert.ok(bearingIce(lake.atlas,f.x+f.plate*.83,f.z))
+  ticks(lake,80)
   assert.ok(!bearingIce(lake.atlas,f.x,f.z))
  }
 })
@@ -197,6 +201,7 @@ test('from the deck restoration reaches a friend and the lightest attack cannot 
  o.hp=40;o.travel={x:q.x,y:q.y,z:q.z-5,deck:q.deck}
  cast('mend');lake.w.time+=1.61;tickMagic(lake)
  assert.ok(o.heal?.left>0&&!p.heal)
+ assert.equal(lake.w.province.fields.at(-1).to,o.id)
  assert.equal(lake.w.province.fields.at(-1).z,o.travel.z)
  lake.w.time+=1
  cast('fire');lake.w.time+=.71;tickMagic(lake)
@@ -210,4 +215,48 @@ test('a frost cast into the canoe leaves the hull clear',()=>{
  ticks(lake,11)
  const f=lake.w.province.fields.find(f=>f.spell==='frost')
  assert.ok(f&&!f.plate&&!bearingIce(lake.atlas,f.x,f.z))
+})
+
+import {readFileSync} from 'node:fs'
+import {Tailor,unfold} from '../src/tailor.js'
+import {palm} from '../src/spellHands.js'
+import {spellLight} from '../src/spellLight.js'
+
+test('the first light leaves the wand and joins the server flight before impact',()=>{
+ const game={p:{id:5}},view=spellLight({add(){},line(){}},game)
+ const pos={x:0,y:1,z:0},tip={x:.32,y:1.5,z:-1}
+ const f={by:5,spell:'light',pos,v:{x:0,y:0,z:-11},start:0,land:.6,life:1}
+ let prev=0
+ for(const t of [0,.04,.08,.12,.16,.2]){
+  view.draw(f,t,null,tip)
+  const q=game.handLight.at
+  if(!t)assert.deepEqual(q,tip)
+  assert.ok(q.z<prev)
+  prev=q.z
+ }
+ assert.deepEqual(game.handLight.at,{x:0,y:1,z:-2.2})
+ assert.deepEqual(pos,{x:0,y:1,z:0})
+})
+
+test('the web between two fingers stays together through each gesture',async()=>{
+ const tailor=new Tailor(await unfold(new Response(readFileSync('public/folk/body.bin'))))
+ for(const sex of ['w','m']){
+  const pattern=tailor.palm(sex),{m,bend}=palm(pattern)
+  const a=pattern.position,b=m.geometry.attributes.position.array,ix=pattern.levels[0]
+  assert.ok(ix.length>3000)
+  const gap=(v,i,j)=>Math.hypot(v[i]-v[j],v[i+1]-v[j+1],v[i+2]-v[j+2])
+  const tips=new Set()
+  for(const key of [...Object.keys(spells),'wand','staff']){
+   bend({key,k:1,push:0,staff:key==='staff'},1,7.4,{},key==='staff'||key==='wand')
+   let stretch=0
+   for(let k=0;k<ix.length;k++){
+    const i=3*ix[k],j=3*ix[k%3===2?k-2:k+1]
+    stretch=Math.max(stretch,gap(b,i,j)*100-gap(a,i,j))
+   }
+   assert.ok(stretch<8,key+' pulled the skin '+stretch+' mm')
+   tips.add(Math.round(Math.min(...b)*1000))
+  }
+  assert.ok(tips.size>=4)
+  m.geometry.dispose()
+ }
 })
