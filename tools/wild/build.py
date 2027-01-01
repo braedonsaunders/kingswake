@@ -112,7 +112,11 @@ def source_mesh(name,e,rigid):
  return p,n,uv,k,maps
 def build(name,e,rigid):
  painter=None
- if e.get('sculpt'):
+ if e.get('upright'):
+  from oldwood import sculpt
+  p,n,k,e,painter=sculpt(name)
+  uv=None;maps=dict(colour=None,orm=None)
+ elif e.get('sculpt'):
   from herd import sculpt
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
@@ -131,7 +135,8 @@ def build(name,e,rigid):
   skin=cloud([(p,n,uv,k)],[dict(colour=None,normal=None,orm=None)],1200000)[0];v,f=wrap(skin,e['solid'])
   if np.sum(faces(v,f)*v[f[:,0]])<0:f=f[:,::-1]
  (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter,points=points)
- if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
+ if 'bind' in e:J,up,w,names=e['bind'](P)
+ elif rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
  else:
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
   pv,pk=weld(P,K,1e-4);_,back=KD(pv).query(P);A=coo_matrix((np.ones(len(pk)*6),(pk[:,[0,1,2,1,2,0]].ravel(),pk[:,[1,2,0,0,1,2]].ravel())),shape=(len(pv),)*2).tocsr();A=A.multiply(1/np.maximum(A.sum(1),1)).tocsr()
@@ -167,8 +172,8 @@ def build(name,e,rigid):
    t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
   _,j=near.query(q);ww=w[j]
-  if not level and 'trim' in e:
-   a,h,u,f,binding=e['trim'](sheets)
+  if 'dress' in e or not level and 'trim' in e:
+   a,h,u,f,binding=e['dress'](sheets,level) if 'dress' in e else e['trim'](sheets)
    weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
    kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
    lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
@@ -190,8 +195,10 @@ def build(name,e,rigid):
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
 livestock=['cow','goat','pig']
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
+upright=['quarrywarden']
+BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if name not in livestock and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if name not in livestock+upright and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

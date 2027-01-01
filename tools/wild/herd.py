@@ -7,9 +7,9 @@ from scipy.ndimage import map_coordinates, gaussian_filter
 from skimage.measure import marching_cubes
 
 class Hide:
- def __init__(self,step):
+ def __init__(self,step,bounds=None):
   self.step=step
-  self.axes=[np.arange(a,b,step,dtype='f') for a,b in [(-.71,.71),(-.05,2.36),(-1.47,1.81)]]
+  self.axes=[np.arange(a,b,step,dtype='f') for a,b in bounds or [(-.71,.71),(-.05,2.36),(-1.47,1.81)]]
   self.field=np.full(tuple(map(len,self.axes)),1.,dtype='f')
  def stamp(self,lo,hi,field,k):
   slices=tuple(slice(*np.searchsorted(a,[l-abs(k)-.025,h+abs(k)+.025])) for a,l,h in zip(self.axes,lo,hi))
