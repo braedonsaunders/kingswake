@@ -78,7 +78,7 @@ function guns(root,b,l){
  for(const j of sides)b.box('oak',honey,x+j*.96,1,-Z+.54,.06,1.64,.07)
  for(const o of displays){
   if(o.side)continue
-  const {group}=firearm(o.k,{far:true}),[lo,hi]=cast[o.k].box
+  const {group}=firearm(o.k,{far:true,tier:max(8,l.shop.tier)}),[lo,hi]=cast[o.k].box
   const mid=(hi[2]+lo[2])/2
   group.rotation.set(0,-PI/2,o.flat?-PI/2:0,'YXZ')
   group.position.set(o.x+mid,o.flat?.905+hi[0]:o.y,o.z)
@@ -214,12 +214,19 @@ function furnish(l,site,palette){
  dressShop(root,b,l,look)
  const armed=counters.find(c=>c.armed)
  if(armed){
-  const {group}=firearm('scatter',{far:true})
-  group.traverse(m=>m.castShadow=false)
-  group.name='Under the counter'
-  group.rotation.y=PI
-  group.position.set(armed.x+.15,.69,armed.z-.52)
-  root.add(group)
+  // Some keepers warn a robber that both barrels are loaded.
+  // Keep the spare beside the long gun when the till comes up.
+  const rack=new T.Group(),pair=['brisk','cheerful'].includes(armed.keeper.temper)
+  rack.name='Under the till'
+  rack.position.set(armed.x+.15,.69,armed.z-.52)
+  for(const k of pair?['scatter','pistol']:['scatter']){
+   const {group}=firearm(k,{far:true,tier:max(8,s.tier)})
+   group.traverse(m=>m.castShadow=false)
+   group.rotation.y=PI
+   if(k==='pistol')group.position.set(-.27,0,.33)
+   rack.add(group)
+  }
+  root.add(rack)
  }
  root.name='Shop interior'
  const made=b.finish(palette)

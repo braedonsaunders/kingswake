@@ -25,7 +25,7 @@ try{
   c.width=c.height=size
   // Once over to call for every picture, then again when they have come.
   for(const pass of [0,1]){if(pass)await new Promise(r=>setTimeout(r,7000));for(const kind of keys){
-   const canvas=stage.attach(document.body,kind==='steel'?'sword':kind==='oak'?'axe':kind,{steel:kind==='steel',axe:kind==='oak'},{look:{sex:'m'}})
+   const canvas=stage.attach(document.body,kind==='steel'?'sword':kind==='oak'?'axe':kind,{steel:kind==='steel',axe:kind==='oak',...(['pistol','scatter','musket'].includes(kind)&&{[kind]:8})},{look:{sex:'m'}})
    // WebGPU finishes its readback asynchronously. The previous item
    // may still be on the canvas until the new picture is delivered.
    if(pass)await new Promise((resolve,reject)=>{
