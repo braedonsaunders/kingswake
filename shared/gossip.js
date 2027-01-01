@@ -90,9 +90,9 @@ export const local={
   ['I shook hands with Sorrel Dellane this morning.','Oh dear. The glue.','We had to have lunch together.']
  ],
  veil:[
-  ['Rissek gave me six leeches.','Did they help?','I’m fond of two of them.'],
-  ['Don’t talk so loud. The bitterns are sitting.','They’re the ones who boom.','They live here.'],
-  ['Tessik delivered half this street.','Which half?','The half that washes its hands.']
+  ['Rissek gave me six leeches.','Did they help?','I am fond of two of them.'],
+  ['There is a dry one on the boards again.','Does it bite?','It has very flat teeth. I felt sorry for it.'],
+  ['Tessik has turned half this street.','Which half?','The half that hatched.']
  ],
  thorn:[
   ['Why is he still drumming?','Nobody’s told him to stop.','Who’s meant to tell him?','He can’t hear us. He’s drumming.'],
@@ -135,9 +135,9 @@ export const local={
   ['Lady Vey smiled at the guard today.','What did he do?','He’s asked to be moved.']
  ],
  white:[
-  ['How many steps is it to the top?','Ask me at the top.'],
-  ['I’ve lived here forty years.','You must know those stairs well.','I’ve never been up. I’m waiting for them to finish.'],
-  ['May’s carved my face on a saint.','Which saint?','The one at the back, holding the fish.']
+  ['You have been up long. Your skin is cracking.','A trader was talking.','Was it interesting?','No. He would not stop.'],
+  ['Hroom has found another spoon.','How many is that?','He has asked us not to count out loud.'],
+  ['Glaum has carved my face.','Is it like you?','I put my hand on it in the dark and said excuse me.']
  ],
  crown:[
   ['Odo sold me a spoon from the palace.','Is it silver?','It has been near silver, I’m told.'],
@@ -153,9 +153,9 @@ export const local={
   ['Hart says that tree is four hundred years old.','How would anybody know?','You ask it how its knees are.']
  ],
  tarn:[
-  ['The street’s moved.','Where to?','About four feet. Mind the gap.'],
-  ['I shot a duck this morning.','One of Win’s?','It floated very well, for a dead duck.'],
-  ['There’s a teal asleep by your foot.','That’s one of Win’s. It’s wood.','Then who’s been eating my bread?']
+  ['The street has moved.','Where to?','About four feet. Mind the gap.'],
+  ['I caught a duck this morning.','One of Lissk’s?','It was very quiet about it, for a duck.'],
+  ['There is a teal asleep by your foot.','That is one of Lissk’s. It is wood.','Then who has been eating my bread?']
  ],
  drift:[
   ['Whose chimney is that?','It came in on Tuesday.','And the house?','We’re hoping for Friday.'],
