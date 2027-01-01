@@ -1,3 +1,4 @@
+import {speaks} from '../shared/strangers.js'
 import {bodyRadius,closeBodies,slide} from './bodySpace.js'
 import {child} from '../shared/citizens.js'
 // People are solid. Whoever you walk into, you walk into: you slide round them,
@@ -49,7 +50,7 @@ export function makeCrowd(g){
   for(const b of g.folk){
    const c=b.who.chat;if(!c){turns.delete(b.who);continue}
    const fresh=turns.has(b.who)&&turns.get(b.who)!==c.n;turns.set(b.who,c.n)
-   if((b.who.q?.look?.people||b.who.profile?.people)==='orc'||!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
+   if(speaks(b.who.q?.look?.people||b.who.profile?.people)||!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
    if(c.turn==null)continue
    const n=c.n%round,talk=topic(Math.abs(c.turn)+Math.floor(c.n/round)),{lines}=talk
    if(n<lines.length)g.sound.bark(parts[n%2][b.who.women?1:0],'g'+talk.list+'.'+n,{at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,r:22,wait:.5,rest:1})

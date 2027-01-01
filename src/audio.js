@@ -1,4 +1,4 @@
-import {ownLine,readings,warmSpeech} from '../shared/strangers.js'
+import {ownLine,readings,warmSpeech,speaks} from '../shared/strangers.js'
 import {namedPart} from '../shared/voiceParts.js'
 import {partKey} from './soundbank.js'
 import {stillness} from '../shared/spells.js'
@@ -593,13 +593,13 @@ export class Sound{
   const {person:p,at,id=0,rank=1,turn,chance=1,by}=o,ear=this.ear||this.game?.walker
   const r=o.r??(kind==='folk'?12:32),now=performance.now()/1000
   if(!at||!ear||Math.hypot(at.x-ear.x,at.z-ear.z)>r||this.talking||this.captioned||this.game?.parley?.on)return false
-  const voice=ambientVoice({people:'orc',id:p?.key??at.id??id,kind:p?.q?.as||p?.as||at.as,sex:p?.profile?.sex,age:p?.profile?.age})
+  const voice=ambientVoice({people:o.people,id:p?.key??at.id??id,kind:p?.q?.as||p?.as||at.as,sex:p?.profile?.sex,age:p?.profile?.age})
   const key=({win:'victory',drawn:'steel',greet:'common',talk:'rest',morning:'dawn',boat:'dock',deck:'board',deckflee:'fear',flee:'fear'})[event]||event
   const every=kind+'/'+key,own=voice+'#'+(p?.key??at.id??id)
   if(now<this.rests[every]||now<this.rests[own])return false
   if(!readings[voice]){
    if(o.loaded)return false
-   warmSpeech('orc')?.then(()=>this.bark(kind,event,{...o,loaded:true}))
+   warmSpeech(o.people)?.then(()=>this.bark(kind,event,{...o,loaded:true}))
    return false
   }
   const draw=k=>turn==null?Math.random():lot(voice,key,turn,k)
@@ -617,7 +617,8 @@ export class Sound{
   const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,turn,_replayed}=opts,shared=turn!==undefined
   if(this.game?.opening?.quiet&&rank<3)return false
   const p=opts.person
-  if((opts.people||p?.q?.look?.people||p?.profile?.people||p?.o?.people||at?.people)==='orc'||at?.handler)return this.reaction(kind,event,opts)
+  const people=opts.people||p?.q?.look?.people||p?.profile?.people||p?.o?.people||at?.people
+  if(speaks(people)||at?.handler)return this.reaction(kind,event,{...opts,people:speaks(people)?people:'orc'})
   if(this.crewVoices?.redirect(kind,event,opts))return true
   if(!this.master)return false
   const asked=opts._asked??performance.now()
