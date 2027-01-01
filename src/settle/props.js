@@ -18,7 +18,10 @@ const propSeed=pr=>Array.from(String(pr.id||pr.type)).reduce((n,c)=>(n*31+c.char
 
 // Keep the vessel on the shelf after a player takes its contents.
 // A square of linen folds over the rim and hangs down at the corners.
-export function drawFind(b,{x,y,z,find:{model,cover}}){
+export function drawFind({b,ground,site},{x,y,z,find:{model,cover,on,y:lift}}){
+ // drawProp uses the finished ground, which includes the house apron.
+ const support=on&&site.settle.props?.find(p=>p.id===on)
+ if(support)y=(support._y??ground(support.x,support.z))+(lift||0)
  const m=b.at(x,y,z,.18)
  m.put(model,0,0,0)
  if(!cover)return
