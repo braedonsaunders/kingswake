@@ -382,7 +382,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
-   if(island)island.update(t,dt,d,speed>.3||want.move)
+   if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
    if(saddle)saddle.visible=d<68
    if(eyes)eyes.visible=d<11
    // Distant or deeply sleeping animals do not need 60 Hz bone updates.
@@ -572,8 +572,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
      const beat=t*(2.7+go*1.9)+seed
      bones.hips.rotation.set(.012*breath,.085*sin(beat),.022*sin(beat))
      bones.chest.rotation.set(.012*breath,-.13*sin(beat),0)
+     if(island&&want.move==='sweep'){
+      const turn=(want.wind||0)*.48-(want.swing||0)*1.01
+      bones.hips.rotation.y+=turn
+     }
      bones.neck.rotation.x+=.018-.095*soft(want.wind||0)
-     for(let i=0;i<tails.length;i++)tails[i].rotation.set(0,(.13+i*.052)*sin(beat-.95*i)*(.45+.55*go),0)
+     for(let i=0;i<tails.length;i++)tails[i].rotation.set(0,(.13+i*.052)*sin(beat-.95*i)*(.45+.55*go)+(island&&want.move==='sweep'?bones.hips.rotation.y*.58:0),0)
     }else{
     const otter=kind==='otter'
     bones.neck.rotation.x=mix(bones.neck.rotation.x,otter?-.32:.3,r)

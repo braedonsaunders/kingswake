@@ -1,3 +1,4 @@
+import {warmLayout} from "./webgpu/warmLayout.js"
 import {bough} from './foliage.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
@@ -8,7 +9,7 @@ const {sin,cos}=Math
 // Rooted in the mat of peat above the shoulder blades. The bowed ribs
 // and the shafts go with it, even when the back rolls under a boat.
 let mat
-export function reedIsland(){
+function reedIsland(){
  if(mat)return mat
  const b=new Mason(),r=streetRandom(1849)
  const wood=(p,w,c=0x57412c)=>b.tube('oak',c,p,t=>w*(1-.77*t),7)
@@ -131,4 +132,11 @@ function stare(){
  eyes=b.finish(yard())
  eyes.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true})
  return eyes.clone()
+}
+export function prepareIsland(root){
+ for(const group of [reedIsland(),stare()])for(const o of group.children){
+  const sample=o.clone()
+  sample.geometry=o.geometry.clone()
+  warmLayout(root,sample)
+ }
 }

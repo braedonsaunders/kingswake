@@ -50,7 +50,10 @@ export function fieldView(scene,game,puff){
     const wave=f.id*3+game.clock*10
     if(Math.random()<dt*19){
      const dx=Math.sin(wave),dz=Math.cos(wave)
-     if(smoke)puff(SMOKE,f.x+dx*1.5,f.y+.76,f.z+dz*1.5,[dx,1.3,dz],[.49,.5,.47],3.7,1.86,{alpha:.86,grow:1.8,drag:.55})
+     if(f.mist){
+      const radius=f.mist*Math.sqrt(Math.random())
+      puff(SMOKE,f.x+dx*radius,f.y+.62,f.z+dz*radius,[.32,.08,dz*.18],[.63,.69,.68],3.65,6.2,{alpha:.47,grow:1.24,drag:.66})
+     }else if(smoke)puff(SMOKE,f.x+dx*1.5,f.y+.76,f.z+dz*1.5,[dx,1.3,dz],[.49,.5,.47],3.7,1.86,{alpha:.86,grow:1.8,drag:.55})
      else{
       puff(GLOW,f.x+dx*1.3,f.y+.18,f.z+dz*1.3,[0,1.9,0],[2,.48,.06],1,.52,{grow:.17})
       puff(SMOKE,f.x+dx,f.y+.63,f.z+dz,[0,2.8,0],[.19,.17,.16],.68,1.4,{alpha:.4})
