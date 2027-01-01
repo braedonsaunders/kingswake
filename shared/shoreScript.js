@@ -26,7 +26,9 @@ export function install(people,{shore,children,deck,orders,cast,streets,law=[]})
   }
  }
  for(const [key,words] of rows(shore)){
-  const count=/^(common|again|tired|rest|market|guard|bump|stare|crowd|wake)$/.test(key)?2:1
+  const local=people==='gral'&&/^(ice|lake|deepWinter|white|mourning|song|guest|family)$/.test(key)
+  const terms=people==='vesk'&&/^(guest|net|reeds|dock|fog|tarn|veil|lake|canoe)$/.test(key)
+  const count=terms||local||/^(common|again|tired|rest|market|guard|bump|stare|crowd|wake)$/.test(key)?2:1
   assign(key,words,/^(idle|spot|attack|fear|surrender|victory|die|board|patrol)$/.test(key)?parts.slice(0,9):parts,count)
  }
  for(const [key,words] of rows(children))assign(key,words,young.map(k=>people+'-'+k),2)
