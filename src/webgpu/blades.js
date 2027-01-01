@@ -2,7 +2,7 @@
 // with the same finish attributes as a cuirass. No material per maker.
 import * as T from 'three'
 import {tiers} from '../../shared/ladder.js'
-import {smith,smithMaterial,finish} from './armourSmith.js'
+import {smith,smithMaterial,finish,amber,glassEdge,inscription} from './armourSmith.js'
 const {sin,cos,PI}=Math
 const metalwork=smithMaterial()
 const cuts=[null,
@@ -25,8 +25,8 @@ const cuts=[null,
 ]
 export function finishOf(t){
  const [family,width,tip,sweep,edge,inset,metal]=cuts[t],a=tiers[t].metal
- return {family,width,tip,sweep,face:finish(a.colour,metal,a.roughness),
-  rim:finish(edge,metal,.23,t===14?.035:t===6?.05:0),hollow:finish(inset,t===10?.16:.48,t===10?.86:.42,t===15?.24:0)}
+ return {family,width,tip,sweep,face:finish(a.colour,metal,a.roughness,t===6?amber:0),
+  rim:finish(edge,metal,.23,t===14?glassEdge:t===6?amber:0),hollow:finish(inset,t===10?.16:.48,t===10?.86:.42,t===15?inscription:0)}
 }
 export function swordModel(k,t){
  const b=smith(null),{family,width,tip,sweep,face,rim,hollow}=finishOf(t)
