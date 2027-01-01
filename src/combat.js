@@ -220,6 +220,7 @@ function effects(scene,game) {
   function dirt(x,y,z,k=1){
     for(let i=0;i<4;i++)puff(SMOKE,x+rnd()*.7,y+.1,z+rnd()*.7,[rnd()*1.6*k,.35+.4*Math.random(),rnd()*1.6*k],[.52,.43,.32],.2+.16*k,.9+.5*Math.random(),{alpha:.3,grow:2.2})
   }
+  game.coldMist=(x,y,z,k,dx,dz)=>puff(SMOKE,x,y,z,[dx,.17,dz],[.72,.85,.91],k,1.64,{alpha:.26,grow:2.42,drag:1.16})
   game.rockDust=(x,y,z,k)=>{
     for(let i=0;i<3;i++)puff(SMOKE,x+rnd(),y+.34,z+rnd(),[k*(1.4+2*rnd()),k*(.6+Math.random()),2*k*rnd()],
      [.79,.62,.54],k*(.68+.56*Math.random()),1.02+.51*Math.random(),{alpha:.47,grow:1.94,drag:1.45})
