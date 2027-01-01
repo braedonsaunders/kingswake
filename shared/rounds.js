@@ -83,7 +83,7 @@ function reasons(d,map){
  }
  for(const s of d.lots){
   const a=s.a||0,c=cos(a),n=sin(a),at=(u,v)=>[s.x+c*u+n*v,s.z-n*u+c*v]
-  if(s.type==='stall')for(const u of [-1.05,.75])add('browse',...at(u,s.d/2+.85),...at(u,0),3.2,{trade:1})
+  if(s.type==='stall'||s.type==='fishbench')for(const u of [-1.05,.75])add('browse',...at(u,s.d/2+.85),...at(u,0),3.2,{trade:1})
   else if(s.type==='well')for(let k=0;k<4;k++)add(k%2?'gaze':'chat',s.x+sin(k*PI/2+.4)*(s.w/2+1.1),s.z+cos(k*PI/2+.4)*(s.w/2+1.1),s.x,s.z,1.5)
   else if(s.type==='fire')add('warm',s.x-Math.sign(s.x||1)*1.15,s.z+.5,s.x,s.z,.7)
   else if(s.type==='cargo'){add('tally',...at(0,s.d/2+.85),s.x,s.z,1.7,{work:1});add('lift',...at(-.6,-s.d/2-.85),s.x,s.z,1.2,{work:1})}

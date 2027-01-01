@@ -183,10 +183,16 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
+ const fishMarket=id==='saint'
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
   const opening=style==='timber'?5.4:6.4
+  if(fishMarket){
+   lot('notice',x,z,y,w,3.4,0,{opening},false)
+   plot(x+(opening+w)/4,z+2.17,1.79,.19,true)
+   return
+  }
   lot('gate',x,z,y,w,3.4,0,{opening,h,style},false)
   for(const f of [-1,1])plot(x+f*(opening+w)/4,z,(w-opening)/2,3.4,true)
   plot(x-(opening+w)/4,z+2.04,1.67,.68,true)
@@ -268,9 +274,12 @@ export function survey(chart,port,bare=false){
   // In a narrow harbour the second pier stands at the very end of the quay, or on
   // the other side of it, so that the broadest hull has room between the two.
   if(height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
-  cargo(f*5.9,5.8,quay)
+  // Keep the survey draws for the old bales and pots. House seeds are deeds.
+  if(fishMarket)random()
+  else cargo(f*5.9,5.8,quay)
   fire(f*3.1,tip-1.5,pierY)
-  fire(f*3.7,6.3,quay)
+  if(fishMarket)random()
+  else fire(f*3.7,6.3,quay)
  }
  // Stacked along the edge, so that two people with a barrow can pass, and mostly
  // on the skiff's side: a ship's plank comes down on the other.
@@ -278,8 +287,9 @@ export function survey(chart,port,bare=false){
  cargo(2.86,tip-13,pierY,PI/2)
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
- lot('charter',-side*10.45,6.16,quay,4.48,1.66,0,{id})
- lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
+ lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
+ if(fishMarket)random()
+ else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)
  lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
  const emissary=contact('market',1.64,tip-7,PI+.58)
@@ -313,7 +323,8 @@ export function survey(chart,port,bare=false){
   }
  }else{
   const edge=min(q,r)-2
-  deck('stairs',0,edge*2,-5,street,quay,court)
+  const climb=deck('stairs',0,edge*2,-5,street,quay,court)
+  if(fishMarket)climb.road=true
   for(const f of [-1,1]){
    const w=edge-6
    if(f===side&&!fort){
@@ -627,6 +638,14 @@ export function survey(chart,port,bare=false){
  })()
  // What this harbour has beside its quay, put in last so that nothing else has
  // to move for it. The rocks under the quay make way.
+ if(fishMarket){
+  for(const f of [-1,1])for(const z of [-1,-7,-13,-19]){
+   const x=4.72*f
+   plot(x,z,2.12,3.84,true)
+   lots.push({type:'fishbench',x,y:level(x,z),z,w:3.84,d:2.12,a:-f*PI/2,seed:seed+z+f,trader:f<0?2:4})
+  }
+  lots.push({type:'bones',x:0,y:quay,z:0,w:14,d:44,a:0})
+ }
  const front=waterfront({id,q,quay,seed:seed^0x5a17,walk,plot,boat:(x,z,s)=>boats.push({x,z,side:s,rig:false,phase:(x*7+z)%6.28,front:true})})
  if(front)for(const p of decks)if(p.breakwater)p.breakwater=p.breakwater.filter(({rock:r})=>{
   let clear=true
