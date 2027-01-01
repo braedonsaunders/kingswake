@@ -20,6 +20,8 @@ function narrows(){
 for(const duo of [false,true])test('Sivven counts every hand '+(duo?'on both ends':'alone')+' with a quarter second delay',()=>{
  const {a,b,v,s,w,stand,net,tick}=narrows()
  assert.equal(v.tracks['den:lasthaul/0'],undefined)
+ // The starting card now opens within speaking distance.
+ stand(a,{x:haul.x,z:haul.z+12})
  net(a,'join')
  assert.equal(s.pull,undefined)
  for(const p of duo?[a,b]:[a]){
@@ -44,6 +46,8 @@ for(const duo of [false,true])test('Sivven counts every hand '+(duo?'on both end
  assert.equal(misses,3)
  assert.equal(s.turn,turns)
  assert.ok(a.gifts.lifeline)
+ assert.equal(a.stores['hunt-lifeline'],1)
+ assert.equal(b.stores['hunt-lifeline']||0,duo?1:0)
  assert.equal(!!b.gifts?.lifeline,duo)
  assert.equal(s.hitched,duo?b.id:a.id)
  tick(190)

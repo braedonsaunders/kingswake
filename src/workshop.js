@@ -50,7 +50,7 @@ const blanks={known:{},stores:{},made:{}}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const recipesFor=b=>(b?.furniture||[]).filter(f=>atStation(f.kind).length)
 const partSource=key=>furniture[sources[key]]?.name
-const tradeList=id=>designs.filter(f=>f.need===id)
+const tradeList=id=>designs.filter(f=>!f.gift&&f.need===id)
 const recipesOf=id=>Object.entries(recipes).filter(([,r])=>r[2]===id)
 
 export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dialog,page}){

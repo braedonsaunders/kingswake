@@ -8,7 +8,7 @@ import {checkIce,freezeIn} from '../server/ice.js'
 import {tickConditions} from '../server/conditions.js'
 import {fair,iceRoads,winterWild,roadStops} from '../shared/winter.js'
 
-function winter(x=-21760,z=400){
+function winter(x=-21920,z=480){
  const world=new World(),{w,atlas:t}=world,p=world.add('one','One')
  w.time=680;w.yearStart=yearStartFor(w.time,1,9)
  p.travel={x,y:iceHeight,z,yaw:0,pitch:0,steps:0};p.district=''

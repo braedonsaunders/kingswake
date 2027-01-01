@@ -1,3 +1,4 @@
+import {bloodSigns,showingBlood} from './bloodSigns.js'
 import {heldLight} from './lessonLight.js'
 import {stillMist} from './stillMist.js'
 import {castingPose} from './spellPose.js'
@@ -11,6 +12,7 @@ const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
 const steam=[1.5,1.65,1.85],gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
 export function magicView(scene,g){
+ const signs=bloodSigns()
  let mist,last=-1
  const hand=new Vector3()
  const spark=(q,r,c,k=1,h=1)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,c,0,h)
@@ -36,7 +38,7 @@ export function magicView(scene,g){
   g.conjuring=g.handLight=null
   const {fields,enemies,tracks}=g.w.province
   const warning=e=>e.casting?.release>t&&e.hp>0
-  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
+  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast||showingBlood(o,t)))return
   if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g,scene);scene.add(mist.mesh)}
   mist.begin();effects.begin(camera,t)
   function curl(side,k,c){
@@ -113,6 +115,7 @@ export function magicView(scene,g){
   }
   heldLight(mist,g,eye,t)
   stillMist(g,eye,mist,t)
+  signs(mist,g,crew,eye,t)
   mist.end();effects.end()
  }
 }

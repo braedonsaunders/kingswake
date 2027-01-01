@@ -1,3 +1,4 @@
+import {giveTrophies} from './workshop.js'
 import {sheltered} from './tideWork.js'
 import {cords,dens,stems,threaded,procession} from '../shared/greatBeasts.js'
 import {will} from '../shared/will.js'
@@ -41,6 +42,7 @@ export function pilgrims(game,e,players){
    r.since??=now
    if(now-r.since<.85)continue
    ;(p.gifts??={}).veilsight={at:now,bowed:true}
+   giveTrophies(p)
    p.blood='veilsight';p.will=will(p).max;p.untilBlood=0;e.bow=now
    bell(game,e)
    game.msg('He bows in return. Veil-Sight wakes. Tap comma to see through the veil.','',p.id)

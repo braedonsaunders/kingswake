@@ -1,3 +1,4 @@
+import {cleat} from '../shared/workshop.js'
 import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 import {yard} from './shipwright.js'
@@ -19,7 +20,7 @@ export function upstairs(scene){
   for(const b of g.w.province.builds)if(b.upper&&Math.hypot(b.x-eye.x,b.z-eye.z)<near+size){
    const i=Math.floor(b.x/size),j=Math.floor(b.z/size),k=i+','+j
    if(!want.has(k))want.set(k,{x:(i+.5)*size,z:(j+.5)*size,y:b.y,list:[],key:''})
-   const c=want.get(k);for(const l in b.upper)for(const f of b.upper[l]){c.list.push([f,b.y-c.y+lift*l+.004]);c.key+=f.id+'.'+f.rev+' '}
+   const c=want.get(k);for(const l in b.upper)for(const f of b.upper[l]){const wall=cleat(b,f,l);c.list.push([f,b.y-c.y+lift*l+.004,wall]);c.key+=f.id+'.'+f.rev+':'+wall+' '}
   }
   // One stretch of rooms at a time, the nearest first.
   let next=null,best=Infinity
@@ -27,7 +28,7 @@ export function upstairs(scene){
   for(const [k,c] of cells)if(!want.get(k)?.list.length)drop(k,c)
   if(!next||!next[1].list.length)return
   const [k,c]=next,m=new Mason();if(cells.has(k))drop(k,cells.get(k))
-  for(const [f,y] of c.list)furnish(m.at(f.x-c.x,y,f.z-c.z,f.r*Math.PI/2),f.kind,f)
+  for(const [f,y,wall] of c.list)furnish(m.at(f.x-c.x,y,f.z-c.z,f.r*Math.PI/2),f.kind,f,wall)
   const root=m.finish(yard()),fires=roomFires(m.fx)
   if(fires.length)root.add(burning(fires))
   root.name='Furniture upstairs';root.position.set(c.x,c.y,c.z);root.updateMatrixWorld(true);scene.add(root);cells.set(k,{root,key:c.key})

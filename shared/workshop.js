@@ -1,3 +1,4 @@
+import {keepsakes,trophyKey} from './huntTrophies.js'
 import {patterns} from './iceFleet.js'
 import {greatFish,mountKey} from './greatFish.js'
 import {guns,isGun,loadText} from './arms.js'
@@ -87,6 +88,24 @@ for(const [id,f] of Object.entries(greatFish)){
 }
 export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h,comfort,price,cost,desc,trophy])=>
  [id,{id,name,group,need,w,d,h,comfort,price,cost,desc,trophy:!!trophy}]))
+
+for(const [gift,[name,desc]] of Object.entries(keepsakes)){
+ const id=trophyKey(gift)
+ furniture[id]={id,name,group:'Decor',need:'roots',w:1,d:.38,h:1.83,comfort:3,price:0,cost:{},trophy:true,gift,
+  desc:desc+' Aim at a solid wall to hang it, or set it on its feet.'}
+}
+
+// A fitting occupies the same footprint whether it is hung or standing.
+// Re-evaluate the cleat if the wall behind it ever comes down.
+export function cleat(b,f,level=0){
+ if(!b||!furniture[f.kind]?.gift||f.rise)return 0
+ const side=(f.r+6-b.r)%4
+ const [across,depth]=local({...b,r:f.r},f)
+ if(-depth<limit(b)-.26)return 0
+ if(b.kind==='cottage'&&(side!==0||Math.abs(across)>1.36))return 2.14+depth
+ if(b.kind==='deck'&&b.joinery?.['e'+level+side]?.kind==='wall')return 1.44+depth
+ return 0
+}
 
 // Recipes produce one typed effect, resolved on the server. Stations are
 // physical instances, so revisiting the same bench always exposes new work.

@@ -435,5 +435,8 @@
  "krell-x1": ["i4ODLxivdIJVV6sPlmBm","any","Agile middle range. A question interrupts its own answer."],
  "krell-x2": ["aOYX6gBm6ujJfx5fsMHm","any","Thin whistle and a rising challenge. Let silence swallow the last breath."],
  "krell-young2": ["B4cSNN7DxvjDKDaoCfsL","any","Child, all curiosity. Counts heads from the tallest down.",1.22],
- "krell-young3": ["H4rR1BDsyXXiKwaw46PG","any","Small child, fluttering and delighted. Holds perfectly still at a shadow.",1.3]
+ "krell-young3": ["H4rR1BDsyXXiKwaw46PG","any","Small child, fluttering and delighted. Holds perfectly still at a shadow.",1.3],
+ "Dorr Flintglass": ["rYQ88rWgGgR7qwxM0BYd", "m", "as dwarf-m3"],
+ "Urr Keelson": ["AzStVluQIGPWsKWsIVVR", "m", "as orc-m3"],
+ "Kett Redwing": ["UZ66SW2DJN0ZPXds8PpA", "f", "as krell-f1"]
 }

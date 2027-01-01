@@ -22,7 +22,7 @@ const pool={
  crone:['Joy Bell','glassblower','Tessik','Tansy Wenlow','Old teller’s wife'],captain:['Edra Flint','Mogra'],abbess:['Clemency Vale','Jan Sedge'],lad:['young-1','young-2']
 }
 // Who sits in the big chair, or stands beside it, when somebody tries it.
-const beside={west:'Tansy Wenlow',oak:'Joy Bell',veil:'Lissk',thorn:'watch-quay',cairn:'clerk',elm:'Uruul',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mogra',rook:'Lady Vey',white:'Uruul',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint'}
+const beside={west:'Tansy Wenlow',oak:'Joy Bell',veil:'Lissk',thorn:'watch-quay',cairn:'clerk',elm:'Uruul',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mogra',rook:'Lady Vey',white:'Uruul',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint',powder:'clerk'}
 const galleyVoices={master:['Edra Flint','Mogra'],m:'Ames Drake',f:'Silke Redhand'}
 
 // Keep each voice with the person even when the order of stops changes.
