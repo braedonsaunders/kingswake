@@ -1,0 +1,56 @@
+// Upright animals use the same packed skins and pose clock as the herd.
+// Let the shoulder lead. The forearm, chain and knuckles arrive in turn.
+const {sin,cos,min,max,PI}=Math
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+export function upright(b,base,scale,seed){
+ const tree=!b.chain,unit=tree?base.y/1.51:1
+ let phase=seed,sit,pace=0
+ return (t,dt,speed,w)=>{
+  const {wind=0,swing=0,move,fall=0}=w
+  sit??=+!!w.sit
+  sit+=(+!!w.sit-sit)*(1-Math.exp(-dt*3.1))
+  pace+=(min(1,speed/scale)-pace)*(1-Math.exp(-dt*6))
+  phase+=dt*speed*PI/(1.19*scale*unit)
+  const stride=sin(phase)*pace,breath=sin(t*1.34+seed)*(1-fall)
+  const prepare=smooth(wind*1.34)*(1-smooth((wind-.81)/.19))
+  const hit=smooth((wind-.82)/.18)+smooth(swing)
+  const tip=fall*fall,maul=move==='maul'?2.24*prepare+.76*hit:0
+  const toss=move==='heave',sweep=move==='scythe'||move==='swipe',stamp=move==='quake'||move==='stamp'
+  const pull=toss?smooth(wind*4)*(1-smooth((wind-.27)*4)):0
+  const release=toss?smooth((wind-.21)*4)*(1-smooth((wind-.52)*6)):0
+  const lean=move==='rockfall'?smooth(wind*1.45)+smooth(swing):0
+  const back=sweep?prepare:0,lash=sweep?hit:0
+  b.hips.position.copy(base)
+  b.hips.position.y-=unit*(sit*.94+pace*.116*stride**2+.115*hit+.88*fall)
+  b.hips.rotation.set(-1.48*tip,.125*stride,.052*stride+.062*tip)
+  b.chest.rotation.set(-.56*sit+.016*breath-.21*hit+.17*prepare-.41*lean-.24*fall*(1-tip),
+   -.23*stride+back*.95-lash*1.24+pull*1.48,.09*stride-.19*lean)
+  b.head.rotation.set(-.67*sit+.074*breath+.26*hit+.13*(w.flinch||0),-.4*b.chest.rotation.y,.055*breath)
+  for(const s of [-1,1]){
+   const lift=max(0,s*cos(phase))*pace+(s===1&&stamp?prepare:0)
+   const knee=-.6*lift-1.86*sit
+   b['hip'+s].rotation.set(.4*s*stride+.61*lift+1.28*sit,0,-s*.21*sit)
+   b['knee'+s].rotation.x=knee
+   b['foot'+s].rotation.x=-knee-b['hip'+s].rotation.x
+   const arm=b['arm'+s],fore=b['fore'+s],active=s===-1
+   arm.rotation.set(maul-.32*s*stride+.76*sit+.04*breath+.97*lean+.6*tip+(active?1.93*release+.98*pull+.68*back+.92*lash:0),
+    active?-.62*back+.53*lash:0,s*(.22*prepare+.23*sit+(active?.98*back+.47*lash:0)))
+   fore.rotation.x=.19*sit+.28*prepare+.16*hit+(active?.45*release:0)
+   b['hand'+s].rotation.x=-.18*prepare
+  }
+  if(tree){
+   b.head.rotation.x-=.145+.11*sin(t*.61+seed)
+   b.chest.rotation.z+=.028*breath
+   if(w.sit)b.head.rotation.x-=.43*sit
+   if(unit<1)b.hips.position.y+=unit*pace*.42*Math.abs(sin(phase))
+   return
+  }
+  if(scale<.8){
+   b.chain.scale.setScalar(.001)
+   b.cuff.scale.setScalar(.001)
+  }
+  b.chain.rotation.x=-b.arm1.rotation.x-b.fore1.rotation.x+.25*pace*cos(phase-.5)+.32*hit
+  b.chain.rotation.z=-b.arm1.rotation.z+.09*breath
+  for(let i=0;i<4;i++)b['plate'+i].scale.setScalar((w.plates||0)>i?.001:1)
+ }
+}

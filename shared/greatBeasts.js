@@ -1,5 +1,7 @@
+import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ stoneskin:{name:'Stone-Skin',cost:13,line:'Hold comma to turn claws, arrows and cold. Your feet weigh a ton.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
 }
@@ -15,10 +17,64 @@ const drake={kind:'marshdrake',name:'Marsh-drake',water:true,r:64,voice:'huff',
  hint:'A ridge of scales. Turn for deep water or guard against the jaws.',
  moves:['surge','snap','lash','snap'],
  quarry:{hp:142,body:[.39,1.04,.67],head:[1.46,.48,.32],warn:24,run:5.1,meat:7,hide:3}}
+const bark={kind:'barkback',name:'Barkback',wood:true,scale:.56,r:30,voice:'huff',
+ hint:'Watch the long arm. A barkback sleeps by day.',
+ moves:['swipe','maul','stamp','swipe'],
+ quarry:{hp:225,body:[1.09,.94,3.75],head:[1.19,3.24,.54],warn:14,run:2.54,goods:{wood:6,stone:2}}}
+const shepherd={wood:true,r:42,voice:'fall',hint:'Get clear of the roots. Leave the grove.',
+ moves:['bough','uproot','bough','uproot'],
+ quarry:{hp:920,body:[.97,1.15,8.2],head:[1.43,7.06,1.02],warn:42,run:2.7,goods:{heartwood:3,resin:3,bark:4}}}
+// A double girdle of gold lichen on the surveyed stem. Names here are
+// the shepherds' own, never additional map places.
+export const groves={
+ pineent:{...shepherd,name:'Long Shadow',x:-26484,z:-1162,mark:'8qo4xv',lines:[
+  'Stand here. The wind has something to say.',
+  'I knew your blood when it ran in seven hands.',
+  'One hand on the rock. Six with a hold of it.',
+  'The grey one passed below me. My shadow went with him.',
+  'It came back in the morning. Thin.',
+  'Have you all your shadow?']},
+ cedarent:{...shepherd,name:'Low Bough',x:-10249,z:-11818,mark:'7gezh6',lines:[
+  'Lift your foot. Thank you.',
+  'There is a cedar there. Two days old.',
+  'The old blood used to hear them at that age.',
+  'When the rock opened, the little ones heard a child.',
+  'She was counting strokes of an oar.',
+  'Has she stopped counting?']},
+ birchent:{...shepherd,name:'White Sleeve',x:-15227,z:4513,mark:'9f7q2t',lines:[
+  'The elves left me a letter. Inside.',
+  'I shall read it when I fall.',
+  'Your blood can read it standing.',
+  'A man in grey put his hand on the rock.',
+  'He had a letter too. In his palm.',
+  'Will you show me yours?']},
+ islepine:{...shepherd,kind:'pineent',name:'Last Ashore',x:8508,z:3433,mark:'9ajza9',lines:[
+  'Another boat. I used to count them.',
+  'Three came through the rock. The night went out.',
+  'I heard the old blood in the first boat.',
+  'Four small heartbeats. One very slow one.',
+  'I have heard that one under the lake.',
+  'Which way is it going now?']}
+}
+const small={kind:'entling',name:'Entling',wood:true,r:21,voice:'chitter',
+ quarry:{hp:24,body:[.18,.14,.59],head:[.096,.49,.098],run:4.1,goods:{heartwood:1,resin:1,bark:2}}}
+const shoots={}
+for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3299},{x:-8609,z:-13402},{x:-5078,z:-10754}].entries()){
+ for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
+}
 export const dens={
  marshdrake:{...drake,x:-14957,z:93},
  silt:{...drake,x:15890,z:4315},
  rushes:{...drake,x:-8498,z:-12640},
+ ...groves,...shoots,
+ quarrywarden:{name:'Quarry-Warden',gift:'stoneskin',wood:true,x:-20525,z:-7411,r:36,voice:'fall',
+  hint:'Fire dries the moss. A maul or a heavy cut breaks the plates. Hide behind fallen stone.',
+  moves:['heave','scythe','quake','rockfall'],
+  quarry:{hp:810,body:[1.16,1.04,3.81],head:[1.21,3.24,.55],warn:18,run:1.62}},
+ barkback:{...bark,x:-12730,z:4738},
+ longridge:{...bark,x:20440,z:-14976},
+ highfir:{...bark,x:20448,z:-14978},
+ oldbank:{...bark,x:-24666,z:-813},
  warbear:{...bear,x:-28314,z:3300},
  pound:{...bear,x:-33454,z:-3064},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
@@ -46,7 +102,25 @@ export function timber(v,x,z,r){
  if(Math.abs(x-dens.irontusk.x)>9||Math.abs(z-dens.irontusk.z)>10)return
  return stakes.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
 }
+// The cut is already there in the survey. Only the drilled slabs and
+// the loose blocks on its floor can move. Keep the whole place off claims.
+export const cut=dens.quarrywarden
+export const wildGround=(v,a)=>!reserveAt(a.x,a.z)&&!v.holds?.some(h=>Math.hypot(h.x-a.x,h.z-a.z)<=400+a.r+5)&&
+ !v.builds?.some(b=>Math.abs(b.x-a.x)<a.r+16&&Math.abs(b.z-a.z)<a.r+16)
+export const wall={x:cut.x-4,z:cut.z}
+export function granite(v,x,z,r,y,clear=false){
+ if(Math.abs(x-cut.x)>42||Math.abs(z-cut.z)>42||!clear&&!wildGround(v,cut))return false
+ const q=v.quarry
+ if(!q?.fell&&Math.abs(x-wall.x)<1.18+r&&Math.abs(z-wall.z)<5.45+r&&(y==null||y<12.4))return true
+ return q?.blocks?.some(b=>(y==null||y<b.y+1.98&&y>b.y-.28)&&(x-b.x)**2+(z-b.z)**2<(1.07+r)**2)
+}
 export const greatBlows={
+ bough:{pose:'scythe',wind:1.91,lock:1,reach:6.7,damage:49,rest:2.1,label:'Low branch',sound:'fall',arc:-.3,heavy:true},
+ uproot:{pose:'quake',wind:2.39,lock:1.54,reach:6.3,damage:56,rest:2.7,label:'Roots',sound:'stomp',arc:-1,heavy:true},
+ heave:{wind:2.65,lock:1.42,reach:31,damage:36,rest:2.54,label:'Thrown stone',sound:'fall',heavy:true},
+ scythe:{wind:1.52,lock:.82,reach:4,damage:31,rest:1.85,label:'Long arm',sound:'huff',arc:-.41},
+ quake:{wind:1.88,lock:1.1,reach:4.4,damage:39,rest:2.35,label:'Stamp',sound:'stomp',arc:-1,heavy:true},
+ rockfall:{wind:3.1,lock:2.4,reach:13,damage:48,rest:3.5,label:'Falling wall',sound:'fall',heavy:true},
  surge:{pose:'rush',wind:1.34,lock:.63,reach:2.18,damage:22,rest:1.87,label:'Surge',sound:'slap',speed:5.6},
  lash:{pose:'sweep',wind:1.24,lock:.63,reach:2.65,damage:18,rest:1.54,label:'Sweep',sound:'slap',arc:-.52},
  buck:{pose:'stamp',wind:1.37,lock:.71,reach:2.45,damage:22,rest:1.64,label:'Heave',sound:'slap',arc:-1},

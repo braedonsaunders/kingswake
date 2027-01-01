@@ -1,3 +1,4 @@
+import {awake} from '../shared/greatBeasts.js'
 import {chilled,coldFor,COLD} from '../shared/armour.js'
 import {ILLS,warmAt} from '../shared/conditions.js'
 import {guarded} from '../shared/medicine.js'
@@ -36,7 +37,7 @@ export function tickConditions(game,p,sec,clock){
  }
  if(p.heal){const n=min(p.heal.left,p.heal.rate*sec);p.hp=two(min(100,p.hp+n));p.heal.left=two(p.heal.left-n);if(!(p.heal.left>0)||p.hp>=100)delete p.heal}
  // Cold comes on over a minute or two and goes in a quarter of that.
- const was=chilled(p),aim=!q||p.flight||p.soar||p.resting||warmAt(w,p)?0:coldFor(w.time,q,p,w,p.fishing?.ice)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&guarded(p,'wet')?0:1),now=p.chill||0
+ const was=chilled(p),aim=!q||p.flight||p.soar||p.resting||warmAt(w,p)||awake(p,'stoneskin',w.time)?0:coldFor(w.time,q,p,w,p.fishing?.ice)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&guarded(p,'wet')?0:1),now=p.chill||0
  const next=two(aim>now?min(aim,now+(q.swim?1.4:.7)*sec):max(aim,now-(warmAt(w,p)?6:2.2)*sec))
  if(next!==now)p.chill=next
  // Crossing the edge of the woods can put you just above and below

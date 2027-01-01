@@ -579,7 +579,8 @@ function combatHUD(game,scene) {
       const d=distance(e,p)
       const raised=e.beast&&e.kind==='bear'&&(e.warn||e.move==='maul'&&e.wind)
       coord.set(e.x,e.y+bodyHeight(e)*(raised?1.67:e.danger?e.size:1)+.21,e.z).project(camera)
-      const active=e.target===p.id
+      const danger=e.move==='rockfall'&&d<16||e.move==='heave'&&e.aim&&distance(e.aim,p)<4
+      const active=e.target===p.id||danger
       if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
       if(active&&e.warn&&!warning)warning={side:'',label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
