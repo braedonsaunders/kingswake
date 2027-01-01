@@ -12,11 +12,16 @@ function veilSight(f,ast){
  if(f==='shared/echoes.js')return ast.body.find(n=>n.declaration?.declarations?.[0].id.name==='echoes').end
  return ['src/echoTown.js','src/echoScenes.js','shared/echoSpots.js'].includes(f)?Infinity:0
 }
-const gone=/\b(?:keith[’']s bay|lavigne|sturgeon falls|no[eë]lville|deux[- ]rives|bellows fork|highways?|railways?|railroads?|locomotives?|boxcars?|train stations?|take the train|took the train|platform tickets?|motor\w*|roadsters?|automobiles?|cars?|tractors?|trucks?|planes?|float[ -]?planes?|aeroplanes?|airplanes?|seaplanes?|aircraft|airfields?|hangars?|aerodromes?|fly over the lake|telegraph\w*|telephon\w*|electric\w*|photos?|photograph\w*|postcards?|tins?|rubber|concrete|galvanized|gasoline|diesel|asphalt|boaters?|bowlers?|flat caps?|top hats?|circus|19\d\ds?)\b/i
+const gone=/\b(?:keith[’']s bay|lavigne|sturgeon falls|warren(?! bay)|la vase(?! river)|no[eë]lville|deux[- ]rives|bellows fork|highways?|railways?|railroads?|locomotives?|boxcars?|trains?|airports?|platform tickets?|motor\w*|roadsters?|automobiles?|cars?|tractors?|trucks?|planes?|float[ -]?planes?|aeroplanes?|airplanes?|seaplanes?|aircraft|airfields?|hangars?|aerodromes?|fly over the lake|telegraph\w*|telephon\w*|electric\w*|photos?|photograph\w*|postcards?|tins?|rubber|concrete|galvanized|gasoline|diesel|asphalt|boaters?|bowlers?|flat caps?|top hats?|circus|19\d\ds?)\b/i
 function checkWords(f,n){
  const s=n.type==='Literal'?n.value:n.type==='TemplateElement'?n.value.cooked:null
  if(typeof s!=='string'||s.includes('struct Camera {')||!gone.test(s))return
  // Keep real bays and falls, family names, old save keys and the joiner’s plane.
+ if(f==='src/woodlandFloor.js'&&s==='train coast detailWindow calm')return
+ if(f==='shared/quayRooms.js'&&!gone.test(s.replace('banks of the La Vase','')))return
+ if(s==='warren'&&(f==='shared/flight.js'||f==='shared/resources.js'))return
+ if(f==='shared/galleyLife.js'&&!gone.test(s.replace('carry at La Vase','')))return
+ if(!gone.test(s.replace(/baggage train|space for the train|fish to train|Train with the spade/g,'')))return
  if((f==='shared/gazetteer.js'&&s==='Keith’s Bay')||(f==='shared/rapids.js'&&s==='Sturgeon Falls')||(f==='shared/quebec.js'&&s==='Lavigne'))return
  if((f==='shared/quayRooms.js'||f==='src/quayTrades.js')&&!gone.test(s.replaceAll('plane','')))return
  if(f==='server/oldVehicles.js'&&/^(?:car|truck|tractor|roadster|plane)$/.test(s))return
