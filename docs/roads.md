@@ -114,3 +114,25 @@ After culling distant marks, two longer browser pairs compared the merged game w
 | 6 | 9.70 → 15.75 | 16.3 → 17.3 | 27.6 → 31.9 | 163.6 → 170.0 | 726.1 → 717.8 |
 
 The two longer pairs average 17.7 → 16.8 ms for median frames, 29.0 → 28.2 ms for the 95th percentile and 11.67 → 13.52 s for startup. Five fresh Node imports of `shared/roads.js` from local storage had median times of 10 → 43 ms. Browser startup also waits for the compressed graph over the network. The two pairs disagree on startup direction. The trials do not establish startup parity or performance on a 4 GB laptop GPU.
+
+### Exclusive startup comparison
+
+The earlier 1.85 s increase did not recur in the exclusive queue. Each of three rounds ran the same Still Water view in the order below. Each launch used a new browser and local development server with High quality at 1280 × 720. Each version had its own initially empty Vite cache. Start is the navigation clock when [voyage](../tests/harness.mjs) returns in play, including its 500 ms wait after taking control. All nine launches completed without browser errors.
+
+| Version | First start s | Second s | Third s | Median s | Mean s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before roads `07cbae5b4` | 6.897 | 6.686 | 6.465 | 6.686 | 6.683 |
+| Original road change `b660e0d66` | 6.356 | 6.446 | 6.415 | 6.415 | 6.406 |
+| New surfaces and parallel chart load `87413b307` | 7.164 | 6.334 | 6.496 | 6.496 | 6.665 |
+
+The median interval from Continue to the same endpoint was 6.424, 6.214 and 6.363 s respectively. The chart request now starts a median 224 ms after navigation, down from 614 ms. It finished within 398 ms of navigation on every patched run. The browser can reuse the content-addressed chart on a return visit. These were fresh visits, so the timing does not measure that benefit.
+
+For an early view of frame pacing, each launch also sampled 120 frames starting 2.5 s after the startup measurement, then collected garbage before measuring live memory. The entries below are medians across the three launches.
+
+| Version | Median frame ms | 95th percentile ms | JS heap MB | Backing stores MB |
+| --- | ---: | ---: | ---: | ---: |
+| Before roads | 15.9 | 20.5 | 158.9 | 720.3 |
+| Original road change | 15.3 | 30.0 | 165.6 | 715.8 |
+| New surfaces and parallel chart load | 15.6 | 24.7 | 166.7 | 712.9 |
+
+The early 95th percentile remains 4.2 ms above the old network. These short samples cover the first few seconds of play. The earlier 450-frame comparison starts later and covers a longer interval. Neither test measures frame pacing at the 4K gallery resolution.
