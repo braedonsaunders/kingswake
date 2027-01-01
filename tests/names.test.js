@@ -18,6 +18,7 @@ function checkWords(f,n){
  if(typeof s!=='string'||s.includes('struct Camera {')||!gone.test(s))return
  // Keep real bays and falls, family names, old save keys and the joiner’s plane.
  if(f==='src/woodlandFloor.js'&&s==='train coast detailWindow calm')return
+ if(f==='shared/ladder.js'&&s==='Krell tin')return // a metal, not a can
  if(f==='shared/quayRooms.js'&&!gone.test(s.replace('banks of the La Vase','')))return
  if(s==='warren'&&(f==='shared/flight.js'||f==='shared/resources.js'))return
  if(f==='shared/afloat.js'&&!gone.test(s.replace('From La Vase to the French River','')))return

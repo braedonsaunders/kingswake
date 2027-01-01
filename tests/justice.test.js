@@ -30,7 +30,7 @@ function assault({w,p,d},tool='sword'){
  if(tool==='bow')p.gear.bow=true
  if(tool==='pistol'){p.gear.pistol=true;p.loaded={pistol:true}}
  Object.assign(p.travel,d.world(1.6,d.tip-5))
- pose(w,p,tool,{yaw:face(p.travel,d.emissary),pitch:tool==='pistol'?-.1:0})
+ pose(w,p,tool,{yaw:face(p.travel,d.emissary),pitch:tool==='pistol'?-.17:0})
  shore(w,p,'attack')
  tick(w,2)
  assert.equal(p.justice.charge,'assault')
