@@ -26,6 +26,9 @@ export function bridgePoint(o,d,u=0,h=0){
 // One command per change of direction, on the shared lake clock. The
 // brakes hold the span when the keeper stops the motor. A late passenger
 // sees the same position without a history of bell and gate messages.
+// A projected delivery position carries its booked crossings on a chart.
+// Never put this planning information on a live ship or in the save.
+export const plannedLifts=new WeakMap()
 const clocks=new WeakMap(),motors=new WeakMap()
 export function bridgeClock(w,land=w?.province){
  if(!w||!land)return

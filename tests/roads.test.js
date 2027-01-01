@@ -434,3 +434,28 @@ test('the packet lanes reach the open leaves and every galley round clears the p
   }
  }
 })
+
+test('a crew passage books the Lothalen lift and clears its real moving leaves',async()=>{
+ const {mooring}=await import('../shared/harbours.js')
+ const {passage,delivery}=await import('../shared/flotilla.js')
+ const world=new World(),p=world.add('home','Home'),s=p.ship,chart=world.atlas
+ const start=chart.ports.find(p=>p.id==='west'),end=chart.ports.find(p=>p.id==='oak')
+ Object.assign(s,mooring(start,s,chart),{port:start.id,active:false,anchor:true})
+ const r=passage(chart,s,{...mooring(end,s,chart),port:end.id},world.w.time)
+ const o=crossings.find(b=>b.x> -32000&&b.x< -30000)
+ const c=r.calls.find(c=>c.id===o.id)
+ assert.ok(c)
+ world.deliveries={[s.uid]:r}
+ const {w}=world
+ const steel=q=>barriers(chart,q,60,w.province.builds)
+ const h=hulls[s.hull],q={...o.channel,yaw:Math.PI/2-o.channel.a}
+ assert.ok(touching(steel(q),q,h)>0)
+ for(let t=c.at-21;t<c.until+1;t+=.05){
+  w.time=t
+  tickBridges(world)
+  const pos=delivery(r,t)
+  Object.assign(s,pos)
+  if(t>=c.at&&t<c.until)assert.ok(opening(w,o).green)
+  assert.equal(touching(steel(pos),pos,h),0)
+ }
+})
