@@ -76,7 +76,7 @@ test('wild game is scarcer through the frozen fields season',()=>{
 })
 
 
-test('six distinct haunts on surveyed ice, six fights and a replica after release only',t=>{
+test('named fish have distinct surveyed haunts, fights and a replica after release only',t=>{
  for(const [id,g] of Object.entries(greatFish)){
   const world=new World(),{w,atlas}=world,p=world.add('one','One')
   world.anglerRandom=seeded(g.cm)

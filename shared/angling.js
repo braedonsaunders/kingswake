@@ -151,7 +151,7 @@ export function haunt(a,lure){
  for(const [id,g] of Object.entries(greatFish)){
   if(g.lure!==lure||g.light&&a.light!==g.light||g.ice&&!a.ice)continue
   if(!(Math.hypot(a.x-g.x,a.z-g.z)<65)||a.depth<g.depth[0]||a.depth>g.depth[1])continue
-  if(id==='pike'&&habitat(a)<.55)continue
+  if(g.cover&&habitat(a)<g.cover)continue
   return id
  }
 }

@@ -275,6 +275,32 @@ function marking(c,{id,b,SL,up,dn,X,Y}){
    const t=.33+i*.047,y=-up(t)*.46+.023*sin(i*1.36)
    c.beginPath();c.moveTo(t-.015,y+.011);c.lineTo(t,y-.01);c.lineTo(t+.01,y+.011);c.stroke()
   }
+ }else if(id==='bass'){
+  const copper=c.createRadialGradient(.207,.018,.005,.21,.016,.071)
+  copper.addColorStop(0,'#ffd993');copper.addColorStop(.46,'#d56931');copper.addColorStop(1,'#92461e00')
+  dot(.21,.016,.074,copper)
+ }else if(id==='rockbass'){
+  const [x,y,r]=b.eye
+  for(let i=0;i<=24;i++){
+   const a=PI*(1.11+i*.031)
+   dot(x+r*1.34*cos(a),-y+r*1.34*sin(a),.011*sin(PI*i/24),'#fff8d7')
+  }
+ }else if(id==='sunfish'){
+  const x=b.op+.012,y=-.1*up(b.op)
+  dot(x,y,.018,'#291415');dot(x,y,.014,'#f43b17');dot(x-.004,y-.004,.005,'#ffb256')
+ }else if(id==='cisco'){
+  dot(.925,-.006,.028,'#1c2b40');dot(.905,-.016,.013,'#17253d')
+  dot(.88,-.024,.005,'#233146')
+ }else if(id==='sucker'){
+  c.globalAlpha=.65
+  for(let i=0;i<48;i++){
+   const t=.25+i*.015
+   dot(t,.004-.015*sin(i*.075),.016*sin(PI*(i+1)/49)**.52,'#bc402a')
+  }
+ }else if(id==='bullhead'){
+  c.restore()
+  whisker(c,X(.034),Y(-.004),118,46,6.5,'#ffedbf')
+  return
  }
  c.restore()
 }
