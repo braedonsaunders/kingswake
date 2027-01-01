@@ -119,7 +119,10 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   const zone=u.current.value
   if(warden?.tide)zone.set(dens.drowned.x,dens.drowned.z,warden.tide,1)
   else if(q&&awake(g.p,'deepcurrent',g.w.time))zone.set(q.x,q.z,0,-1)
-  else if(jaw?.wind||jaw?.open>t)zone.set(jaw.x,jaw.z,jaw.wind?.51:.23,2)
+  else if(jaw?.wind||jaw?.open>t){
+   // Centre at the bill. z is heading and w carries the crest height over 2.
+   zone.set(jaw.x+5.65*Math.sin(jaw.yaw),jaw.z-5.65*Math.cos(jaw.yaw),jaw.yaw,jaw.wind?2.29:2.115)
+  }
   else zone.w=0
   field.update(dt,camera,g.clock,helm,energy,t,!!g.p?.firstWatch)
   banks(camera)

@@ -112,7 +112,7 @@ export function swimAlong(e,at,t,dt,d,wave,g){
   const dive=s?run===1?max(0,t-m.strike)*3:0:max(0,3-at.age,3-at.left)
   // The scutes break the surface first, then the snout, then the tail.
   const surge=.13*max(0,cos(t*1.1+s))**3
-  const y=sea(x,z)-.043+.091*sin(t*2+s)+surge-dive
+  const y=sea(x,z)-.185+.071*sin(t*2+s)+surge-dive
   body.rotation.x=surge*.65+.05*sin(t*2+s+.9)
   if(!s&&o.ready){
    x=body.position.x+lag*(x-body.position.x);z=body.position.z+lag*(z-body.position.z)

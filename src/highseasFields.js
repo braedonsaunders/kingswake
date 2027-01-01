@@ -361,7 +361,10 @@ export function waveTrain(chart,quality,u,fft){
   const zone=u.current?.value
   if(zone?.w){
    const d=Math.hypot(x-zone.x,z-zone.y)
-   if(zone.w===2)y+=zone.z*Math.exp(-.46*(d-3.4)**2)
+   if(zone.w>2){
+    const u=x-zone.x,v=z-zone.y,s=sin(zone.z),c=Math.cos(zone.z),beam=u*c+v*s
+    y+=(zone.w-2)*Math.exp(-1.15*(u*s-v*c+.34*beam*beam)**2-.165*beam*beam)
+   }
    else y=lerp(y,.1*y+zone.z,1-smoothstep(d,24,35))
   }
   return y*swell-.13*(1-swell)

@@ -203,11 +203,12 @@ export function lakeMaterial(u,quality,cast){
   If(zone.w.notEqual(0),()=>{
    const delta=p.add(cameraPosition.xz.sub(zone.xy)).toVar()
    const d=length(delta).toVar()
-   If(zone.w.equal(2),()=>{
-    const a=d.sub(3.4).toVar(),peak=exp(a.mul(a).negate().mul(.46))
-    h.addAssign(peak.mul(zone.z))
-    slope.subAssign(delta.mul(a,peak,.47).div(d.max(.1)))
-    tip.addAssign(peak.mul(.76))
+   If(zone.w.greaterThan(2),()=>{
+    const right=vec2(cos(zone.z),sin(zone.z)),ahead=vec2(right.y,right.x.negate())
+    const beam=dot(delta,right).toVar(),a=dot(delta,ahead).add(beam.mul(beam,.34)).toVar()
+    const peak=exp(a.mul(a,-1.15).sub(beam.mul(beam,.165))).mul(zone.w.sub(2)).toVar()
+    h.addAssign(peak)
+    slope.subAssign(ahead.mul(a,2.3).add(right.mul(beam,a.mul(1.564).add(.33))).mul(peak))
    }).Else(()=>{
     const influence=smoothstep(24,35,d).oneMinus()
     h.assign(mix(h,h.mul(.1).add(zone.z),influence))

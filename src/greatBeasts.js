@@ -4,12 +4,12 @@ import {prisonerPoint} from '../shared/campLife.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
-import {bump,PRI} from './streamQueue.js'
+import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
- for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
+ for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620&&(!a.deep||!isCurtain())){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k)
    if(!p.ready)bump('beast:'+k,PRI.FIRST)

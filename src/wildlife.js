@@ -1,4 +1,5 @@
-import {saltRing,eyesOfTheDeep} from './drowned.js'
+import {isCurtain} from './streamQueue.js'
+import {saltRing,dressDeep,trimOf} from './drowned.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {actorAction,actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
@@ -151,7 +152,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
   body=makeBeast(kind,{seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
-  if(kind==='drowned')eyesOfTheDeep(body,palette)
+  if(dens[kind]?.deep)dressDeep(body,palette)
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
@@ -174,12 +175,18 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
   const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
-  const y=level+wave-(e.tide||0)+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  // Keep the back at the waterline. Only a rising strike carries the
+  // shoulders through. A grounded pike rolls onto its flank instead.
+  const jaw=e.den==='ironjaw'
+  const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
+  const keel=jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
+  const y=keel+wave-(e.tide||0)+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(deep&&d<90){
    const dx=sin(e.yaw),dz=-cos(e.yaw)
    if(e.open>clock&&e.speed>1&&clock>(a.foam||0)){
-    g.trails?.pass(e.id,x,z,e.yaw,9,11,3.6)
-    for(const side of [-1,1])g.ripple?.(x+dx*3-dz*side,z+dz*3+dx*side,1.16,{wet:1.35})
+    g.trails?.pass(e.id,x,z,e.yaw,9,11,2.1)
+    for(const side of [-1,1])g.ripple?.(x+dx*5-dz*side,z+dz*5+dx*side,.82,{wet:1.35})
     a.foam=clock+.085
    }
    if(e.wind&&clock>(a.crest||0)){
@@ -216,7 +223,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
-  const targetPitch=h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
+  const targetPitch=jaw?.205*heave:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
@@ -289,6 +296,10 @@ export function makeWildlife(scene,chart,g,quality,palette){
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)
+    if(!isCurtain())for(const kind of ['drowned','ironjaw']){
+     const a=dens[kind]
+     if(hypot(q.x-a.x,q.z-a.z)<620)trimOf(kind,palette)
+    }
     zoom=!!g.scope?.on
     nextScan=g.clock+.7
     const crossing=passing(g.w,taken)
@@ -337,6 +348,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const id in tracks){
      const e=tracks[id]
      if(keep.has(id)||e.hp<=0&&!(live.has(id)&&dens[e.den]?.deep))continue
+     if(dens[e.den]?.deep&&isCurtain())continue
      if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
       if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}

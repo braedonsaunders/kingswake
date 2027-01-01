@@ -761,7 +761,7 @@ function delayedWave(hist,targetT,fallback){
 // 5. Main client water-meetings controller
 // ---------------------------------------------------------------------------
 export function makeWaterMeetings(scene,chart,g,palette,send){
- prepareTow(palette)
+ let underway=false
  const live=new Map()
  const cued=new Set()
  const gullClock={value:0}
@@ -1138,6 +1138,10 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function update(dt,camera,wave){
+  if(!underway&&g.p?.ship&&Math.abs(g.p.ship.speed)>.5){
+   underway=true
+   prepareTow(palette)
+  }
   const list=g.w?.meetings||[]
   const t=g.w?.time||0
   gullClock.value=t
