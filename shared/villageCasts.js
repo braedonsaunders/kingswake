@@ -7,8 +7,8 @@ export function villageCasts(sites,cast){
   const folk=folkOf(site.settle)
   if(!folk.length)continue
   const people=folk.map((person,i)=>({
-   id:person.id,person,name:person.name,as:person.as||roleOf(person),role:person.heap||person.craft,seed:site.seed+i*193,
-   voice:person.voice,kid:person.kid,size:person.size,saved:true,yield:false,walk:!site.settle.floating
+   id:person.id,person,name:person.name,people:person.race||site.settle.race,as:person.as||(person.age<16?person.sex==='f'?'lass':'lad':roleOf(person)),role:person.heap||person.craft,seed:site.seed+i*193,
+   voice:person.voice,kid:person.kid||person.age<16,size:person.size??(person.age<16?.7+(person.age-7)*.03:undefined),saved:true,yield:false,walk:!site.settle.floating
   }))
   const kid=villageChildSpec(site)
   if(kid)people.push({...kid,role:'child',yield:false})

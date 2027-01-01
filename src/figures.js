@@ -1,4 +1,3 @@
-import {transcoder} from './surfaces.js'
 import {peoples} from '../shared/peoples.js'
 import * as T from 'three'
 import {kinds,figured,measure,faceOf,heads,headNo,wide,garments} from './kinds.js'
@@ -17,7 +16,7 @@ export {figured}
 // Joints in centimetres, in the shape the animation already understands.
 export const frame=kind=>({...rigOf(kinds[kind].sex)})
 export const present=(kind,woman)=>figured(kind)?kind:woman?'goodwife':'sailor'
-export const dressFigures=renderer=>{transcoder(renderer);bringCloth(renderer);bringHeads(renderer)}
+export const dressFigures=renderer=>{bringCloth(renderer);bringHeads(renderer)}
 const keyOf=l=>[l.people,l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.

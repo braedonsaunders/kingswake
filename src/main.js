@@ -537,7 +537,7 @@ function crewList(){
  const visiting=shipless(g.p)
  const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
  const back=visiting&&ashore?btn('Go home<span class="desc">Shanty Bay, where your canoe is'+(g.p.mate?' · leave the crew':'')+'</span>','mate-home'):''
- if(!list.length&&!offer)return back
+ if(!list.length&&!offer)return back&&'<div class="crewmates">'+back+'</div>'
  const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
  return '<div class="crewmates">'+back+accept+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity

@@ -14,7 +14,7 @@ let sheet,material
 export function prints(){
  if(material)return material
  material=new T.MeshStandardMaterial({name:'Prints',vertexColors:true,roughness:.95,color:0xe4dcd2})
- if(typeof document==='undefined')return material
+ if(!globalThis.navigator?.gpu)return material // Nothing to fetch for a builder outside the browser.
  sheet=new T.DataTexture(new Uint8Array([120,96,80,255]),1,1);sheet.colorSpace=T.SRGBColorSpace;sheet.needsUpdate=true
  // Three includes the sampler in the shader key. Use the same filters
  // before and after the printed sheet arrives.
