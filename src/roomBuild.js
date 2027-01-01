@@ -43,7 +43,7 @@ export function roomBuilder(g,{send,pose}){
  function fault(b,o){
   const f=furniture[o.kind],from=source(o)
   if(from!=='move'&&!learned(g.w.workshop,f.need))return 'Study '+tech[f.need].name+' in the workshop first'
-  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.id.startsWith('replica-')?'Release this fish first':f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
+  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.gift?'Earn this from the hunt first.':f.id.startsWith('replica-')?'Release this fish first':f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
   if(aboard()?!ours(g.p.ship.id,g.p):!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain and clan can furnish this ship':'This building is not shared with you'
   if(aboard()&&from==='move'&&g.p.id!==g.p.ship.id&&b.furniture.find(f=>f.id===o.id)?.maker!==g.p.id)return 'Ask the captain to move that piece.'
   if(from==='move'&&o.home!==b.id)return 'Pack this away before changing floors.'
@@ -75,10 +75,18 @@ export function roomBuilder(g,{send,pose}){
    o.fitted=o.kind
    if(!o.r)o.r=firstSpace(b,o.kind,[]).r
   }
-  const [u,v]=extents(o)
   // Past the wall, or straight ahead: as far along the floor as one is looking.
   const flat=hypot(d.x,d.z)||1,far=min(3.4,abs(d.y)>.02&&d.y*(b.y-e.y)>0?(b.y-e.y)/d.y*flat:3.4)
   const x=to?to.x:e.x+d.x/flat*far,z=to?to.z:e.z+d.z/flat*far
+  if(furniture[o.kind].gift&&!o.rise&&(b.kind==='cottage'||b.kind==='deck')){
+   // Looking at a wall turns the face back into the room.
+   const dx=x-b.x,dz=z-b.z
+   if(max(abs(dx),abs(dz))>=limit(b)-.26){
+    const r=abs(dx)>abs(dz)?dx>0?3:1:dz>0?2:0
+    if(b.kind==='cottage'||b.joinery?.['e0'+((r+6-b.r)%4)]?.kind==='wall')o.r=r
+   }
+  }
+  const [u,v]=extents(o)
   if(b.runBelow){
    // A narrow frame may only have a single legal five-centimetre snap.
    // Guide the piece into the bay in sight, never past a partition.

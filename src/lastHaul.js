@@ -144,6 +144,15 @@ export function watchNet(root,g,palette){
  const m=new Mason(),lines=[]
  m.cord([[0,0,0],[0,0,1]],.016,flax)
  const span=m.finish(palette)
+ // The swimmer can grab the red bight even when a wave hides the corks.
+ const loops=[],sling=new Mason()
+ for(const side of [-1,1]){
+  cork(sling.at(.167*side,-.08,0),.29,.063,0xd99554,0)
+  sling.cord([[0,.19,0],[side*.16,.074,0],[side*.165,-.29,0],[side*.13,-.52,0],[0,-.61,0]],.024,flax)
+  sling.tube('plain',red,[[side*.136,-.5,0],[side*.076,-.59,0],[0,-.61,0]],.032,8)
+  sling.cord([[0,.19,0],[.072*side,.27,0],[0,.38,0]],.018,red)
+ }
+ const loop=sling.finish(palette)
  function stretch(i,a,b,y,h){
   const o=lines[i]??=span.clone()
   if(!o.parent)root.add(o)
@@ -162,8 +171,16 @@ export function watchNet(root,g,palette){
    if(l.until<=t)continue
    const travel=k=>k===g.p.id?g.walker:g.players.find(p=>p.id===k)?.travel
    const a=travel(+id),b=travel(l.to)
-   if(a&&b&&distance(q,a)<90)stretch(n++,a,b,a.y+1.09,b.y+.88)
+   if(!a||!b||distance(q,a)>=90)continue
+   const o=loops[n]??=loop.clone()
+   if(!o.parent)root.add(o)
+   const u=Math.min(.45,1.12/Math.max(.1,distance(a,b)))
+   o.visible=true
+   o.position.set(b.x+(a.x-b.x)*u,b.y+.77+.045*sin(t*4),b.z+(a.z-b.z)*u)
+   o.rotation.set(.14*sin(t*3),Math.atan2(a.x-b.x,a.z-b.z),.12*cos(t*3))
+   stretch(n++,a,o.position,a.y+1.09,o.position.y+.38)
   }
+  for(let i=n;i<loops.length;i++)loops[i].visible=false
   if(s?.here&&d<55&&s.paid&&!s.home){
    const worker=s.hands.find(id=>id!==s.paid)??s.paid
    const end=s.hitched?pegs[pegSide(s)]:worker===g.p.id?g.walker:g.players.find(p=>p.id===worker)?.travel

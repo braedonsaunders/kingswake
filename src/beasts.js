@@ -35,7 +35,7 @@ function blank(srgb){
  return t
 }
 // Reads one packed skin into a geometry for each level of detail.
-function unpack(raw,{low,high,lods},levels){
+export function unpack(raw,{low,high,lods},levels){
  const [count,total]=new Uint32Array(raw,0,2)
  const packed=new T.InterleavedBuffer(new Int16Array(raw,8,count*12),12),bytes=new Int8Array(raw,8,count*24),index=new Uint32Array(raw,8+count*24,total)
  const position=new Float32Array(count*3),sheen=new Float32Array(count),normals=new Int8Array(count*4),uv=new Uint16Array(count*2),joints=new Uint8Array(count*4),weights=new Uint8Array(count*4)
@@ -288,7 +288,7 @@ function gaze(kind){
  }
  return new T.Mesh(sockets.get(kind),glass)
 }
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,close=detail}={}) {
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,soles,close=detail}={}) {
  if(kind==='barkback')kind='quarrywarden'
  if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
  if(kind==='eagle'||kind==='heron'){
@@ -443,7 +443,10 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  const stepLength=4*Math.min(...legs.map(l=>joints[l.u.name][2]))*sin(way.swing)
  for(const l of legs){
   const [,x,y,z]=joints[l.e.name]
-  l.sole=new T.Vector3(0,-y,0);l.rest=new T.Vector3(x,0,z)
+  // On a swimming animal the scanned toe can be well above the
+  // ground even at rest. Follow that toe rather than the ankle.
+  const [tx,ty,tz]=soles?.[l.e.name]||[x,0,z]
+  l.sole=new T.Vector3(tx-x,ty-y,tz-z);l.rest=new T.Vector3(tx,0,tz)
   l.shin=l.l.position.clone();l.toe=l.e.position.clone()
  }
  function plant(l,weight,tread){
@@ -587,7 +590,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     bones.head.rotation.x-=sl*.24
     bones.head.rotation.y+=sl*.28*side
    }
-   if(!walker&&mood.sit<.01&&d<24&&(gait>.02||speed>.02||want.tread)&&run<1&&mood.rear<.1&&!want.swim){
+   if(!walker&&mood.sit<.01&&d<24&&(soles||gait>.02||speed>.02||want.tread)&&run<1&&mood.rear<.1&&!want.swim){
     for(let i=0;i<legs.length;i++){const q=legs[i];if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10),want.tread)}
    }
    if(want.move||want.flinch||want.fall||mood.alert>.01){
