@@ -1,3 +1,4 @@
+import {prepareCrag} from './crag.js'
 import {prepareIron} from './cinder.js'
 import {hollowSigns} from './hollows.js'
 import {prepareIsland} from './sedge.js'
@@ -107,7 +108,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const hollow=hollowSigns(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
- warmBirds(root);warmEyes(root);prepareIsland(root);prepareIron(root)
+ warmBirds(root);warmEyes(root);prepareIsland(root);prepareIron(root);prepareCrag(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
  // A basking log is often the first oak and moss outside town. Draw

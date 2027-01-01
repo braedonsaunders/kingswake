@@ -17,31 +17,34 @@ def bind(p):
  for s in [-1,1]:
   a=s*x;k=str(s)
   bone('wing'+k,'hips',[s*.54,1.82,.47],fade(a,.43,.91)*fade(y,.82,1.23))
-  bone('wrist'+k,'wing'+k,[s*2.67,1.71,1.22],fade(a,2.23,3.04))
-  bone('tip'+k,'wrist'+k,[s*4.88,1.7,.72],fade(a,4.45,5.34))
+  bone('wrist'+k,'wing'+k,[s*2.67,1.71,1.22],fade(a,2.16,2.65))
   bone('leg'+k,'hips',[s*.42,1.21,-.22],fade(y,1.41,.83)*fade(a,.03,.39))
   bone('foot'+k,'leg'+k,[s*.53,.36,-.07],fade(y,.48,.22))
  bone('neck','hips',[0,1.94,.69],fade(z,.59,1.43)*fade(y,1.41,2.13))
  bone('head','neck',[0,2.41,1.43],fade(z,1.07,1.52))
- bone('jaw','head',[0,2.31,1.8],fade(y,2.356,2.283)*fade(z,1.77,2.02)*fade(z,2.39,2.26))
+ bone('jaw','head',[0,2.31,1.8],fade(y,2.356,2.283)*fade(z,1.77,2.02)*fade(z,2.64,2.53))
+ bone('ruff','neck',[0,2.22,.97],0)
+ bone('nape','head',[0,2.56,1.7],0)
  for i in range(3):
   d=-.93-i*.73
   bone('tail'+str(i),'hips' if not i else 'tail'+str(i-1),[0,1.4,d],fade(z,d+.29,d-.29))
  return bones,up,np.array(list(weights.values())).T,list(bones)
 
 def sculpt(name):
- h=Hide(.021,[(-6.59,6.59),(-.08,3.23),(-3.58,2.77)])
+ h=Hide(.017,[(-6.59,6.59),(-.08,3.23),(-3.58,3.08)])
  oval,stem=h.oval,h.stem
- h.sections([(-3.45,1.61,.016,.016),(-3.02,1.58,.13,.086),(-2.51,1.45,.112,.11),(-1.89,1.38,.222,.19),(-1.33,1.44,.31,.26),(-.34,1.49,.632,.62),(.38,1.62,.74,.81),(.83,1.8,.561,.61),(1.18,2.13,.384,.42),(1.54,2.45,.441,.46),(1.83,2.45,.435,.435),(2.12,2.44,.21,.21),(2.2,2.43,.04,.03)],.063)
- # Two separate mandibles and a hook below the cutting edge.
- stem([(0,2.48,1.97,.201),(0,2.51,2.232,.174),(0,2.437,2.39,.131),(0,2.286,2.475,.078),(0,2.145,2.432,.014)],.036)
- stem([(0,2.263,1.92,.136),(0,2.227,2.18,.102),(0,2.25,2.359,.031)],.03)
+ h.sections([(-3.45,1.61,.016,.016),(-3.02,1.58,.13,.086),(-2.51,1.45,.112,.11),(-1.89,1.38,.222,.19),(-1.33,1.44,.31,.26),(-.34,1.49,.632,.62),(.38,1.62,.74,.81),(.83,1.8,.561,.61),(1.18,2.13,.444,.535),(1.47,2.414,.45,.442),(1.71,2.43,.414,.399),(1.92,2.42,.327,.304),(2.14,2.393,.213,.221)],.083)
+ # The cere sits above a long cutting edge, with the lower jaw set inside.
+ h.sections([(1.82,2.427,.269,.176),(2.09,2.473,.223,.176),(2.29,2.477,.192,.163),(2.47,2.44,.154,.153),(2.61,2.384,.102,.116),(2.678,2.32,.04,.067)],.033)
+ stem([(0,2.38,2.566,.119),(0,2.297,2.612,.093),(0,2.18,2.637,.061),(.018,2.08,2.611,.037),(.028,2.025,2.576,.013)],.031)
+ oval(-.038,2.085,2.57,.042,.049,.064,-.012)
+ h.sections([(1.76,2.227,.25,.128),(2.16,2.218,.194,.069),(2.4,2.214,.105,.059),(2.548,2.228,.038,.035)],.019)
  for s in [-1,1]:
-  oval(s*.312,2.555,1.936,.087,.068,.066,.015)
-  stem([(s*.134,2.553,2.074,.058),(s*.337,2.635,1.93,.073),(s*.432,2.707,1.638,.046),(s*.413,2.82,1.276,.012)],.034)
-  # Cheek fans sweep back from the eye stripe.
-  for j in range(6):
-   stem([(s*.3,2.55-.076*j,1.69,.086),(s*.49,2.67-.106*j,1.14,.045),(s*(.48+.054*np.sin(j)),2.76-.13*j,.62+.34*np.cos(j*1.31),.013)],.04)
+  # A broad, low brow, swept up at the temple. Cut the socket and nares.
+  stem([(s*.131,2.615,2.08,.06),(s*.325,2.636,1.942,.096),(s*.397,2.697,1.684,.068),(s*.29,2.727,1.39,.032)],.047)
+  stem([(s*.185,2.322,2.183,.032),(s*.269,2.309,2.002,.04),(s*.328,2.297,1.883,.021)],.014)
+  oval(s*.348,2.535,1.961,.09,.079,.105,-.014)
+  oval(s*.182,2.553,2.226,.047,.028,.062,-.01,.36)
   for j in range(5):
    stem([(s*.06,1.51,-2.26,.06),(s*(.061+.067*j),1.54,-3.46+.112*j,.014)],.018)
   oval(s*.459,1.136,-.19,.332,.49,.445,.083,-.28)
@@ -50,96 +53,150 @@ def sculpt(name):
    dx,dz=(j*.211,.54-.083*abs(j)) if j<2 else (.076,-.32)
    stem([(s*.558,.157,.066,.092),(s*(.566+dx*.61),.117,dz*.62,.077),(s*(.569+dx),.16,dz,.059),(s*(.57+dx*1.12),.109,dz*1.21,.04),(s*(.57+dx*1.13),.014,dz*1.29,.013)],.021)
   # The elbow sweeps aft. The first claw projects in front of the wrist.
-  stem([(s*.453,1.77,.565,.417),(s*1.586,1.91,.287,.242),(s*2.69,1.69,1.218,.167),(s*4.16,1.74,1.04,.095),(s*5.39,1.746,.788,.067),(s*6.49,1.638,-.196,.014)],.058)
+  stem([(s*.453,1.77,.565,.417),(s*1.586,1.91,.287,.242),(s*2.65,1.71,1.22,.172)],.058)
   stem([(s*2.615,1.664,1.18,.13),(s*2.741,1.733,1.454,.085),(s*2.817,1.689,1.56,.069),(s*2.897,1.548,1.602,.012)],.019)
- # Scalloped webs, cambered across the chord. Six unequal finger bones.
- X=np.array([.29,.83,1.53,2.18,2.69,3.32,4.16,4.81,5.39,5.98,6.49])
- front=np.array([.6,.57,.32,.83,1.22,1.15,1.04,.91,.788,.26,-.196])
- back=np.array([-.81,-1.15,-1.35,-1.15,-1.53,-1.104,-1.68,-.96,-1.37,-.53,-.196])
- def web(x,y,z):
-  a=abs(x);f=np.interp(a,X,front);b=np.interp(a,X,back)
-  v=np.clip((f-z)/np.maximum(.04,f-b),0,1)
-  mid=np.interp(a,X,[1.78,1.827,1.91,1.79,1.69,1.71,1.74,1.75,1.746,1.69,1.638])+.124*np.sin(v*3.14)-.218*v*v
-  depth=.036+.086*fade(a,3.67,1.41)+.06*(1-v)**2
-  return np.maximum.reduce([abs(y-mid)-depth,np.maximum(z-f,b-z)+0*y,np.maximum(.34-a,a-6.49)+0*y+0*z])
- h.stamp([-6.5,1.18,-1.79],[6.5,2.34,1.36],web,.041)
+ # The skin between these fingers is a single sheet with the same
+ # lighting as a sail. The joints are also the ribs of that sheet.
+ fingers=[]
+ for i,(x,z) in enumerate([(2.48,-1.41),(3.55,-1.64),(4.49,-1.53),(5.69,-1.14),(6.49,-.27)]):
+  hand=np.array([2.65,1.71,1.22])
+  end=np.array([x,1.51+.045*i,z])
+  wrist=hand*.53+end*.47+np.array([.058,.084,.47 if i==4 else .05])
+  distal=hand*.223+end*.777+np.array([.04,.064,.45 if i==4 else .056])
+  line=[hand,wrist,distal,end]
+  fingers.append([np.round(p,4).tolist() for p in line])
+  for s in [-1,1]:
+   stem([(s*u,v,w,r*(1.31 if i==4 else 1)) for (u,v,w),r in zip(line,[.09,.052,.038,.012])],.021)
+   for (u,v,w),r in [(wrist,.079),(distal,.054)]:
+    oval(s*u,v,w,r,r*.86,r*1.26,.023)
  for s in [-1,1]:
-  for j in (2,4,6,8,9):
-   stem([(s*2.67,1.68,1.1,.103),(s*(.55*X[j]+1.2),1.74,back[j]*.43+.47,.072),(s*X[j],1.49,back[j],.022)],.047)
-  for j in range(18):
-   x=.57+.151*j
-   stem([(s*x,1.725,.23,.159),(s*(x+.291),1.593,-.82,.111),(s*(x+.471),1.306,-1.81+.34*np.sin(.39*j)+.115*np.sin(8*j),.018)],.027)
+  for j in range(6):
+   x=2+.102*j
+   stem([(s*x,1.845-.021*j,.601+.093*j,.125),(s*x,1.73,.13,.125)],.065)
+  # The brachial web and long primaries close the gap at the elbow.
+  for j in range(16):
+   x=.56+.118*j
+   stem([(s*x,1.795,.23,.149),(s*(x+.066),1.72,-.63,.137),(s*(x+.126),1.49,-1.31+.17*np.sin(.37*j),.028)],.083)
+  stem([(s*1.5,1.76,.27,.175),(s*2.54,1.731,1.12,.146),(s*2.53,1.736,-.58,.062)],.07)
  def paint(p,n,c):
-  x,y,z=p.T;a=abs(x);wide=a>.8
+  x,y,z=p.T;a=abs(x)
   d,f,g=grainAt(p)
-  bark=np.sin(19*y+7*z+2*d)+np.cos(21*x+11*z)
-  pale=(y<1.57+.084*bark)&(z>-.7)|(y>1.93+.06*bark)&(z>1.05)
-  col=np.where(pale[:,None],[167.,151,129],[77.,56,40])
-  bars=(np.cos(9*z+2.6*a+2*d)>.41)&((z<-.55)|(a>.72))
-  col[bars]*=[.58,.62,.69]
-  col[wide&(a>3.08+.19*bark)]=[108,69,53]
-  # A patch cut across the weft of a tanbark sail. Old and new seams.
-  patch=(x>3.63+.29*z)&(x<4.97+.26*z)&(z<.78)&(z>-.88)
-  col[patch]=[146,121,84]
-  ribs=np.abs(np.sin(9*np.arctan2(a-2.7,1.6-z)))
-  col[(a>3.1)&(ribs<.083)]*=.61
-  col[patch]*=(.89+.08*np.cos(222*x[patch])+.07*np.cos(149*z[patch]))[:,None]
-  seam=np.minimum(abs(x-3.63-.29*z),abs(x-4.97-.26*z))<.05
-  col[patch&(seam|(z>.72)|(z<-.82))]=[76,46,26]
-  mask=(z>1.02)&(y>2.21)&(abs(y-2.51-.108*(z-1.83))<.095)&(a>.26)
-  col[mask]=[38,27,22]
-  eye=np.hypot((a-.335)*.83-(z-1.953)*.55,y-2.556)
-  col[(eye<.059)&(z>1.85)&(a>.25)]=[179,112,34]
-  col[(eye<.033)&(z>1.85)&(a>.25)]=[11,9,7]
-  col[(z>2.058)&(y>2.081)]=[96,72,48]
-  nostril=np.hypot((z-2.178)*.91,(y-2.537)*1.61)<.048
-  col[nostril&(a>.1)]=[25,17,14]
-  col[z>2.168+.095*(y-2.34)]=[40,34,27]
-  col[(y<.79)&(z>-.68)]=[186,121,42]
-  col[(y<.155)&(z>-.66)&((z>.384)|(z<-.24))]=[36,25,18]
-  striae=np.sin(237*y+33*f+93*x+137*z)
-  col*=(1+.115*striae*fade(a,3.29,2.62))[:,None]
-  return col*(1+.082*d+.093*f+.081*g+.061*bark)[:,None]
- return (*h.surface(),dict(tall=1,bind=bind,px=2048,tris=32800,rough=167,dress=plumage),paint)
+  # Scutes lie in offset courses over the shoulder. Lichen favours
+  # the raised edges, with a dark halo around each bleached island.
+  u=z*16+d*.14+.53*x
+  v=y*21+4.6*x+.15*f
+  scute=np.hypot((u+.5*np.floor(v))%1-.5,v%1-.49)
+  chips=np.sin(9*x+6*z+2*d)+np.cos(14*y+3*f)+.63*np.sin(25*z+3*g)
+  col=np.where((y<1.58+.12*chips)[:,None],[78.,80,76],[58.,63,66])
+  col*=np.where(scute[:,None]>.46,.69,1+.12*np.cos(scute[:,None]*7))
+  # Dark weathered knuckles and horn ridges.
+  col[a>2.6]=[48,45,42]
+  bone=(a>2.61)&(n[:,1]>.51)
+  col[bone]=[87,81,69]
+  pale=(chips>1.12)&(n[:,1]>.31)&(a<2.53)&(z<1.19)
+  col[pale]=[102,105,81]
+  col[pale&(chips>1.58)]=[142,142,116]
+  col[(y>2.12)&(z>1.01)]=[83,82,75]
+  socket=(z>1.71)&(a>.226)&(np.hypot(y-2.544,z-1.94)<.139)
+  col[socket]=[32,29,25]
+  bill=(z>2.007+.05*chips)&(y>2)
+  col[bill]=[146,121,73]
+  col[(z>2.3)&(y>2.04)]=[120,100,74]
+  col[bill&(z>2.31+.017*d)]=[121,108,87]
+  col[bill&(z>2.58+.014*d)]=[64,61,56]
+  col[bill&(y<2.091+.016*f)]=[173,160,134]
+  col[(np.hypot(z-2.223,(y-2.553-.31*(z-2.22))*2)<.067)&(a>.11)]=[35,28,19]
+  col[(abs(y-2.292+.05*(z-2.2))<.015)&(z>1.89)&(z<2.545)]=[32,27,21]
+  scar=(x<-.19)&(y>2.255)&(abs(z-1.84+.44*(y-2.5)+.014*g)<.02)
+  col[scar]=[141,112,91]
+  # Old parallel scratches in the horn and the bony ridge above the orbit.
+  for t in (.03,.066):
+   nick=(a>.066)&(y>2.21)&(abs(z-2.36+.37*(y-2.5)+.009*d-t)<.007)
+   col[nick]*=1.31
+  col[(y>2.614)&(a>.23)&(z<2.065)]=[71,72,68]
+  col[(y<.79)&(z>-.68)]=[141,116,76]
+  col[(y<.155)&(z>-.66)&((z>.384)|(z<-.24))]=[36,32,29]
+  striae=np.sin(227*y+16*f+49*x+87*z)
+  return col*(1+.09*d+.087*f+.069*g+.053*chips+.048*striae)[:,None]
+ return (*h.surface(),dict(tall=1,bind=bind,px=2048,tris=34500,rough=165,dress=plumage,fingers=fingers),paint)
 
 def plumage(sheets,level):
- # Three courses of overlapping coverts. Bow the vanes away from the
- # quill and paint pale bars and a narrower line down each shaft.
- rng=np.random.default_rng(247)
+ rng=np.random.default_rng(4761)
  P=[];N=[];K=[];T=[];rig=[]
  w=sheets[0].shape[1]
  y,x=np.mgrid[:w//4,:w//2]/(w//4)
- a=x%1-.5;v=y+.18*abs(a)
- dye=np.where((x<1)[:,:,None],[82.,57,39],[171.,151,115])
- grain=1+.09*np.sin(390*v)+.07*np.sin(129*v)+.27*(abs(a)<.023)+.34*(v>.87)-.31*(abs(v-.73)<.063)
+ a=x%1-.5;v=y+.28*abs(a)
+ dye=np.where((x<1)[:,:,None],[58.,65,71],[139.,137,124])
+ grain=.9+.19*np.sin(513*v+.8*np.sin(101*v))+.085*np.sin(131*v)+.39*(abs(a)<.011)
+ grain+=.16*(v>.91)+.076*np.sin(51*v+6*x)+.1*np.cos(14*y)
  sheets[0][w:,w//2:]=np.clip(dye*grain[:,:,None],0,255)
- def pen(root,tip,width,normal,bone,pale):
+ def pen(root,tip,width,normal,bone,pale=False):
   u=np.array(root);d=np.array(tip)-u
   n=np.array(normal);n=n/np.linalg.norm(n)
   b=np.cross(d,n);b/=np.linalg.norm(b)
-  for j in range(4):
-   t=[0,.45,.81,1][j]
-   for s in [-1,0,1]:
+  # Torn tips separate on either side of the rachis. Each vane
+  # overlaps the next one but the barbs run in slightly different directions.
+  width*=rng.uniform(.76,1.24)
+  d=d*rng.uniform(.78,1.18)+b*rng.uniform(-width,width)*.7
+  for j,t in enumerate([0,.46,.81,1]):
+   for i,s in enumerate([-1,-.42,.06,.52,1]):
     m=len(P)
-    P.append(u+t*d+b*width*s*[.38,1,.76,.041][j]+n*width*(.59*np.sin(t*3.14159)-.31*abs(s)))
-    N.append(n+.23*s*b);T.append([.625+.25*pale+s*.107,.804+.176*t]);rig.append(bone)
-    if j and s>-1:K.extend([[m-4,m-3,m],[m-4,m,m-1]])
+    k=t if j<3 else 1-abs(s)*.074-rng.uniform(0,.15)*(i%2)
+    f=width*s*[.23,1,.87,.69][j]
+    P.append(u+k*d+b*f+n*width*(.68*np.sin(k*np.pi)-.31*abs(s)))
+    N.append(n+.38*s*b);T.append([.625+.25*pale+s*.111,.804+.173*k]);rig.append(bone)
+    if i and j:K.extend([[m-6,m-5,m],[m-6,m,m-1]])
  for s in [-1,1]:
+  if level<2:
+   # The tail feathers separate in the slipstream.
+   for j in range(7):
+    pen([s*.046,1.53,-2.11],[s*(.084*j+.031),1.62+.03*j,-3.53+.079*j],.087,[0,1,-.03],'tail2',j>4)
+   for j in range(11):
+    x=1.54+.091*j
+    pen([s*x,1.93,.24+j*.068],[s*(x+.321),1.989,-.511+j*.055],.112,[s*.27,.92,.14],'wing'+str(s))
   for j in range(3-level):
-   for i in range(22):
-    a=i*.086
-    z=.24-j*.37+.055*np.sin(i)
-    f=.78-.205*j-.29*a
-    pen([s*(.55+a),1.82,z+f],[s*(1.03+a),2.15-.24*j+rng.uniform(-.07,.07),z-.83-rng.random()*.23],.107,[.22*s,1,.14],'wing'+str(s),int(j==2 and i%4==0))
-    pen([s*(.55+a),1.83,z+f],[s*(.89+a),1.54-.19*j+rng.uniform(-.08,.07),z-.71-rng.random()*.34],.104,[.11*s,-1,.45],'wing'+str(s),int(j==1 and i%3==0))
-  for j in range(3-level):
-   for i in range(13):
-    a=i*.177
-    u=np.sin(a);v=np.cos(a)
-    pen([s*.34*u,2.437+.373*v,1.88-j*.187],[s*.51*u,2.38+.53*v+rng.uniform(-.05,.06)-.081*j,1.21-.23*j-rng.random()*.23],.069,[u*s,v,0],'head',int(i<6 or i>9))
+   for i in range(16):
+    a=i*.12;z=.33-j*.42+.05*np.sin(i)
+    if i>9 and i<14 and j==1:continue
+    pen([s*(.43+a),1.85,z],[s*(.74+a),2.01-.138*j,z-.92],.118,[.21*s,1,.11],'wing'+str(s))
+    pen([s*(.48+a),1.65,z],[s*(.69+a),1.46-.11*j,z-.94],.115,[.11*s,-1,.4],'wing'+str(s))
+  for i in range(16-4*level):
+   a=i/(16-4*level)
+   pen([s*(.52+1.93*a),1.7,-.64],[s*(.74+2.03*a),1.4,-2.22+.63*a],.135,[s*.12,1,-.17],'wing'+str(s))
+  if level<2:
+   # Short bristles follow the ridge above the orbit and break up
+   # the hard cheek edge. Leave the socket and the old cut bare.
+   for j in range(4-level):
+    for i in range(24-8*level):
+     a=i*.112+rng.uniform(-.05,.05)
+     u=np.sin(a);v=np.cos(a)
+     if .97<a<1.54 and j<2:continue
+     r=.311+.023*j+rng.uniform(-.016,.016)
+     z=1.946-.078*j-.068*u+rng.uniform(-.034,.03)
+     crown=rng.uniform(-.022,.028) if a<1.37 else -.018
+     pen([s*u*r,2.44+v*r+crown,z],[s*u*(r+.128),2.42+v*(r+.126)+crown,z-.23-.06*j],.028,[s*u,v,.2],'head',rng.random()<(.64 if i<6 or i>13 else .21))
+   for j in range(22-level*10):
+    v=j/21
+    pen([s*(.176+.157*v),2.608+.071*v,2.026-.118*v],[s*(.315+.16*v),2.685+.098*v,1.879-.315*v],.026,[.6*s,1,.12],'head',j%3==0)
   for j in range(4-level):
-   for i in range(9):
-    a=i*.155
+   for i in range(19-level*5):
+    a=i*2.83/(19-level*5)+rng.uniform(-.043,.043)
     u=np.sin(a);v=np.cos(a)
-    pen([s*u*.51,2.17-.224*j,.43+v*.79-.167*j],[s*u*.74,1.61-j*.225-rng.random()*.15,.28+v*.97-.125*j],.081,[s*u,-.33,v],'hips',int(i<5 and (i+j)%5!=1))
+    z=1.93-.137*j-.158*u
+    r=.316+.033*j
+    if i<5:z+=.045
+    pen([s*r*u,2.43+(r-.035)*v,z],[s*(.54+.028*j)*u,2.325+.535*v-.089*j+rng.uniform(-.049,.048),z-.46-.095*j],.041+.009*j,[u*s,v,0],'nape' if j>1 else 'head',rng.random()<(.55 if i<6 or i>12 else .08))
+  if level==0:
+   # A loose crest with dark pin feathers coming in under the old bone tips.
+   for i in range(65):
+    a=rng.uniform(0,1.44)
+    u=np.sin(a);v=np.cos(a)
+    z=rng.uniform(1.57,1.94)-u*.13
+    pen([s*u*.354,2.414+.351*v,z],[s*u*.489,2.439+rng.uniform(.418,.508)*v,z-rng.uniform(.28,.6)],.023,[s*u,v,.23],'head',rng.random()<.43)
+  for j in range(5-2*level):
+   for i in range(15-level*5):
+    a=i*1.84/(15-level*5);u=np.sin(a);v=np.cos(a)
+    if j>1 and (i+s*j)%7<2:continue
+    z=.509+v*.866-.104*j+rng.uniform(-.041,.041)
+    pen([s*u*.58,2.277-.18*j,z],[s*u*.91,1.69-.2*j+rng.uniform(-.073,.07),z+.168*v-.163*u],.079,[s*u,-.27,v],'ruff' if j<2 else 'hips',rng.random()<.39)
  return np.array(P),np.array(N),np.array(T),np.array(K),rig

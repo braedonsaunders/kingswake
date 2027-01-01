@@ -211,7 +211,7 @@ def build(name,e,rigid):
   encode(path,out/(name+'.d.ktx2'),'color',work,packer)
  print(f'{name:11}',*[l[1]//3 for l in lods],'tris',(hi-lo).round(2),'m',(out/(name+'.bin')).stat().st_size>>10,'KB',flush=True)
  r=lambda x:[round(float(a),4) for a in x]
- return dict(low=r(lo),high=r(hi),lods=lods,joints={k:[up[k],*r(J[k]*F)] for k in names})
+ return dict(low=r(lo),high=r(hi),lods=lods,**({'fingers':e['fingers']} if 'fingers' in e else {}),joints={k:[up[k],*r(J[k]*F)] for k in names})
 # Mint, Brown Horse (CC0), save as horse.glb in the models folder.
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
