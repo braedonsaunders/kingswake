@@ -43,6 +43,10 @@ export function upright(b,base,scale,seed){
    if(unit<1)b.hips.position.y+=unit*pace*.42*Math.abs(sin(phase))
    return
   }
+  if(scale<.8){
+   b.chain.scale.setScalar(.001)
+   b.cuff.scale.setScalar(.001)
+  }
   b.chain.rotation.x=-b.arm1.rotation.x-b.fore1.rotation.x+.25*pace*cos(phase-.5)+.32*hit
   b.chain.rotation.z=-b.arm1.rotation.z+.09*breath
   for(let i=0;i<4;i++)b['plate'+i].scale.setScalar((w.plates||0)>i?.001:1)

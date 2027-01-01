@@ -165,6 +165,13 @@ def build(name,e,rigid):
  F=np.array([-1,1,-1])*e['tall'];flip=np.array([-1,1,-1]);strip=px//4;deep=px+strip;sheets=[np.zeros((deep,px,3),np.uint8) for _ in range(3)]
  for sheet,im in zip(sheets,(c,b,o)):sheet[:px]=np.asarray(im)
  sheets[1][px:]=(128,128,255);whole=[dict(colour=c,normal=b,orm=o)];near=KD(P);verts=[];idx=[];lods=[];count=0;lo,hi=(P*F).min(0),(P*F).max(0)
+ # All levels decode against the same bounds, including the tallest sprig.
+ trims={}
+ if 'dress' in e:
+  for level in range(3):
+   trims[level]=e['dress'](sheets,level)
+   a=trims[level][0]*F
+   lo=np.minimum(lo,a.min(0));hi=np.maximum(hi,a.max(0))
  for level,want in enumerate((0,tris//4,tris//(12 if not rigid else 14))):
   if level:
    (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=work,tag=name);x=(level-1)*strip
@@ -173,7 +180,7 @@ def build(name,e,rigid):
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
   _,j=near.query(q);ww=w[j]
   if 'dress' in e or not level and 'trim' in e:
-   a,h,u,f,binding=e['dress'](sheets,level) if 'dress' in e else e['trim'](sheets)
+   a,h,u,f,binding=trims[level] if trims else e['trim'](sheets)
    weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
    kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
    lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
@@ -181,6 +188,7 @@ def build(name,e,rigid):
   top=np.argsort(-ww,1)[:,:4];g=np.take_along_axis(ww,top,1);g=np.round(g/g.sum(1,keepdims=True)*255).astype(int);g[:,0]+=255-g.sum(1);q=np.clip(q*F,lo,hi)
   rec=np.zeros(len(q),dtype=[('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),('w','u1',4)])
   rec['p']=np.round((q-lo)/(hi-lo)*65535-32768).clip(-32768,32767);rec['n'][:,:3]=np.round(unit(nn*flip)*127);rec['t']=np.round(t.clip(0,1)*65535);rec['j']=top;rec['w']=g
+  assert len(q)<=65536,(name,level,len(q)) # the renderer uses 16-bit local indices
   lods.append([len(idx),kk.size,count,len(q)]);idx.extend((kk.ravel()+count).tolist());verts.append(rec.tobytes());count+=len(q)
  (out/(name+'.bin')).write_bytes(struct.pack('<2I',count,len(idx))+b''.join(verts)+np.array(idx,np.uint32).tobytes())
  rough=np.maximum(sheets[2][...,1],e.get('rough',150));tone=np.clip((sheets[0]/255.)**(e.get('gamma',1.))*e.get('light',1.),0,1)*255

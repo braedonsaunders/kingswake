@@ -66,6 +66,7 @@ def rig(p,tree=False):
   bone('knee'+str(b),'hip'+str(b),(b*.704,.91,.18),l*(knee-ankle))
   bone('foot'+str(b),'knee'+str(b),(b*.73,.32,-.02),l*ankle)
  if not tree:
+  bone('cuff','fore1',(1.73,1.43,.49))
   bone('chain','fore1',(2.09,1.46,.48))
   for i in range(4):bone('plate'+str(i),'chest' if i>1 else 'fore'+str(2*i-1),(0,2,0))
  return J,up,np.maximum(0,np.array(w).T),list(J)
@@ -123,7 +124,23 @@ class Trim:
    r=h*(.086+.26*(1-t))*self.rng.uniform(.64,1.26)
    o=np.array([x+h*(-.062+.079*t),y+h*(.32+.67*t),z+.044*h*t])
    d=np.array([r*sin(a),-.21*r,r*cos(a)])
-   self.pipe(bone,13+i%3,[o,o+d*.63,o+d+[0,.4*r,0]],[.035*h,.056*h,.002],4)
+   tip=o+d+[0,.4*r,0]
+   self.pipe(bone,13+i%3,[o,o+d*.63,tip],[.021*h,.027*h,.002],3)
+   if self.l<2:
+    self.spray(bone,13+i%3,o+d*.66,[.13*h,.071*h,.13*h],8 if not self.l else 4)
+ def spray(self,bone,c,o,size,count):
+  # Fold each fan along its spine. Give the spray a back as well as a face.
+  p=[];f=[]
+  for i in range(count):
+   a=i*2.4+self.rng.random()
+   d=np.array([sin(a),self.rng.uniform(-1,.91),cos(a)])*size
+   side=np.array([cos(a),self.rng.uniform(-.45,.54),-sin(a)])*size*.26
+   j=len(p)
+   p.extend([o-d*.17,o+.58*d+side,o+d*self.rng.uniform(.88,1.65),o+.51*d-side,o+.55*d+[0,size[1]*.27,0]])
+   for k in range(4):f.append([j+k,j+(k+1)%4,j+4])
+   p.extend(p[j:j+4])
+   f.extend([[j+5,j+7,j+6],[j+5,j+8,j+7]])
+  self.mesh(bone,c,p,f)
  def result(self):
   return np.array(self.p),np.array(self.n),np.array(self.t),np.array(self.f),self.b
 
@@ -135,7 +152,9 @@ def dress(sheets,level):
   if not level:t.lump('head',0,[b*.234,3.29,1.347],[.011,.027,.005],5,.05)
   for j in range([12,6,2][level]):
    x=b*(.03+j*.034)
-   t.pipe('head',4+j%4,[(x,2.77,1.38),(x*.98,2.54,1.43),(x*.75+.07*rng.random(),2.06+.48*rng.random(),1.39)],[.055,.041,.003],4)
+   end=[x*.75+.11*cos(j),2.13+.44*rng.random(),1.39+.09*sin(j)]
+   t.pipe('head',4+j%4,[(x,2.77,1.38),(x+.057*sin(j),2.54,1.43),end],[.043,.021,.002],4)
+   if not level:t.pipe('head',6,[(x,2.69,1.41),np.array(end)+[.05,.09,.03],np.array(end)+[.02,-.08,.04]],[.017,.009,.001],3)
   # Sheaves of split granite, laid like slates.
   for i in range(3):
    t.lump('plate'+str((b+1)//2),9+i%2,[b*(1.72+.074*i),1.67+.238*i,.48-.13*i],[.408,.266,.409],7)
@@ -153,7 +172,7 @@ def dress(sheets,level):
   path=[]
   for a in np.linspace(0,2*pi,21):
    path.append((1.731+.423*cos(a),1.43+.218*sin(a)+.092*(j-1),.49+.359*sin(a)-.05*(j-1)))
-  t.pipe('fore1',0 if j==1 else 1,path,[.102 if j==1 else .046]*len(path),7)
+  t.pipe('cuff',0 if j==1 else 1,path,[.102 if j==1 else .046]*len(path),7)
  for j in range(6):
   path=[]
   for a in np.linspace(0,2*pi,13):
@@ -249,10 +268,15 @@ def shepherd(name):
    t.lump('head',0,[b*.224,3.319,.811],[.148,.132 if small else .093,.086],7,.03)
    t.lump('head',2,[b*.215,3.322,.888],[.082,.081 if small else .045,.026],6,.02)
    t.lump('head',0,[b*.208,3.322,.909],[.028,.041 if small else .031,.012],5,.01)
+   if not level:t.lump('head',3,[b*.21-.019,3.345,.921],[.012,.014,.007],4,.01)
    if not small:
-    for j in range([13,6,2][level]):
-     x=b*(.017+j*.026);r=rng.uniform(.22,.76)
-     t.pipe('head',5+j%5,[(x,2.82,.82),(x*.87,2.62,.924),(x*.83,2.71-r,.815),(x*.69,2.64-r,.844)],[.043,.031,.019,.003],4)
+    for j in range([18,8,3][level]):
+     x=b*(.017+j*.018);r=rng.uniform(.18,.74)*(1.11-abs(x))
+     tip=[x*.83+.088*sin(j*1.7),2.69-r,rng.uniform(.81,1.02)]
+     bend=[x*.91-.044*sin(j),2.71-r*.53,rng.uniform(.91,1.01)]
+     t.pipe('head',4+j%4,[(x,2.82,.82),(x+.022*sin(j),2.71,.92),bend,tip],[.029,.018,.011,.001],3)
+     if not level:
+      t.pipe('head',6+j%2,[bend,np.array(tip)+[.08*cos(j),.1,.05],np.array(tip)+[.093*cos(j),-.07,.09]],[.011,.007,.001],3)
    for j in range([11,6,3][level]):
     x=b*(.61+.061*j)
     t.lump('chest',4+j%3,[x,3.28-.08*abs(x),.02],[.144,.129,.245],5,.34)
@@ -261,15 +285,15 @@ def shepherd(name):
   # hang from a single leader and a birch divides into pale whips.
   H=1.12 if small else 4.45 if not cedar else 3.62
   bark=11 if birch else 8
-  def trunk(v):return np.array([.23*sin(5*v),3.46+H*v,-.22-.23*v])
+  def trunk(v):return np.array([.23*sin(5*v),3.82+(H-.36)*v,-.22-.23*v])
   t.pipe('chest',bark,[trunk(j*.2) for j in range(6)],[.38,.278,.228,.157,.087,.013],9)
   count=9 if small else 24 if cedar else 18
   for i in range(count):
    v=i/count;a=i*2.399
-   r=(.92 if small else 1.86 if cedar else 2.46)*(1-.78*v**3)*(.78+.28*rng.random())
+   r=(.92 if small else 1.96 if cedar else 2.46)*(1-.82*(v if cedar else v**3))*(.78+.28*rng.random())
    d=np.array([sin(a),0,cos(a)])
-   o=trunk(v);tip=o+d*r+[0,r*(.62 if birch else -.28 if cedar else .17),0]
-   tip[1]=max(3.95,tip[1])
+   o=trunk(v);tip=o+d*r+[0,r*(.62 if birch else -.13 if cedar else .17),0]
+   tip[1]=max(4.12 if small else 4.63+.31*cos(a),tip[1])
    mid=o*.52+tip*.48-[0,.19*r,0]
    t.pipe('chest',bark,[o,mid,tip],[.12,.078,.017],5)
    for k in range([6,3,1][level] if not small else [3,2,1][level]):
@@ -277,12 +301,16 @@ def shepherd(name):
     to=tip*u+mid*(1-u)+np.array([cos(a),.46,-sin(a)])*(1 if k%2 else -1)*min(.49,k*.174)
     if k and not level:t.pipe('chest',bark,[mid,to],[.038,.011],4)
     color=(5+k%2 if birch else 12+(i+k)%3)
-    size=(.375 if small else .69)*(.77+.25*rng.random())*(1.34 if level else 1)
-    t.lump('chest',color,to,np.array([.93,1.19 if cedar else .67 if birch else .36,.91])*size,5,.44)
-    if not level:
-     for j in range(5):
-      w=j*2.4
-      off=np.array([cos(w),rng.uniform(-.56,.36),sin(w)])*size
-      t.pipe('chest',color+j%2,[to,to+off*.81,to+off*1.4+[0,-.29 if cedar else .09,0]],[size*.19,size*.21,.003],3)
+    size=(.28 if small else .44)*(.77+.25*rng.random())*(1.34 if level else 1)
+    if level==2:t.lump('chest',color,to,np.array([.93,1.19 if cedar else .67 if birch else .36,.91])*size,5,.44)
+    else:
+     shape=np.array([.88,1.08 if cedar else .73 if birch else .34,.88])*size
+     t.spray('chest',color,to,shape,5 if level or small else 10)
+     if not level and not small:
+      for j in range(3):
+       off=np.array([cos(j*2.1+k),rng.uniform(-.69,.29),sin(j*2.1+k)])*shape
+       sprig=to+off
+       t.pipe('chest',color,[to,sprig],[.041,.006],3)
+       t.spray('chest',color+j%2,sprig,shape*.49,4)
   return t.result()
  return p,unit(normals),f,dict(tall=.148 if small else 2.16,bind=bind,dress=crown,tris=3800 if small else 12300,px=512 if small else 1024),paint
