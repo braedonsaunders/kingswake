@@ -9,6 +9,13 @@ import {clamp,direction,loft,offset,range,specs,traverse,volley,wrap} from '../s
 const {sin,cos,max,min,PI}=Math,steps=30,ways=26,rings=34
 const ready=[1.9,1.42,.62],sure=[2.7,.62,.13],wait=[.55,.72,.86],never=[1.7,.24,.14],foe=[2.6,.2,.08],pale=[1.1,.98,.74]
 
+export function warningArc(e,now){
+ if(e.hunt==='night'&&e.ruse){
+  const elapsed=now-(e.ruse.openUntil-7)
+  return !e.ruse.broken&&!e.unlit&&elapsed>=0&&elapsed<.8?0:-1
+ }
+ return e.aimAt-now
+}
 export function gunsight(scene,chart,wave){
  const group=new T.Group();group.visible=false;scene.add(group)
  const n=ways*(steps+1)*2,g=new T.BufferGeometry(),pos=new Float32Array(n*3),uv=new Float32Array(n*3),col=new Float32Array(n*4),index=[]
@@ -78,7 +85,8 @@ export function gunsight(scene,chart,wave){
    }
    // Somebody else's guns, laid on us.
    for(const e of foes){
-    const left=e.aimAt-now;if(!(left>-.05)||e.hp<=0||e.ruse&&!e.ruse.hands?.includes(s.id))continue
+    // Wick gives no bearing until the first shaft leaves her rail.
+    const left=warningArc(e,now);if(!(left>-.05)||e.hp<=0||e.ruse&&!e.ruse.hands?.includes(s.id))continue
     const q=specs(e),k=clamp(1-left/1.25,0,1),from=offset(e,(e.aimBank==='left'?-1:e.aimBank==='right'?1:0)*q.B*.5,e.aimBank==='deck'?-q.L*.4:0),to=offset(s,0,-s.speed*range(e,s)/120*.8),d=range(from,to),high=loft('round',d)
     ribbon((t,v)=>v.set(from.x+(to.x-from.x)*t,(q.H+.7+4*high*t)*(1-t)+.8*t,from.z+(to.z-from.z)*t),foe,{lit:.12+.9*k,rest:foe,alpha:.35+.65*k,width:.09,thin:.0024,beat:k>.6})
     mark(to.x,to.z,4+6*(1-k),foe,1,.5+.6*k)

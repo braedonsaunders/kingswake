@@ -1,3 +1,4 @@
+import {warningArc} from '../src/navyGuns.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -212,5 +213,19 @@ test('Both prize mounts clear the gunwale and fighting castles on every hull',()
    }
    assert.ok(z*sign>0&&Math.abs(z)<k.half,hull)
   }
+ }
+})
+
+test('Wick gives one bell and no bearing for the whole warning, then shows her rake',()=>{
+ const {w,act,e,run}=encounter('night'),bells=[]
+ w.msg=(text,sound)=>{if(text.includes('shutters.')&&sound==='bell')bells.push(w.w.time)}
+ act('pursue')
+ for(let i=0;i<2;i++){
+  while(!e.aimAt&&w.w.time<1530)run(1)
+  assert.equal(bells.length,i+1)
+  assert.ok(Math.abs(e.aimAt-bells[i]-3.5)<.101)
+  while(e.aimAt){assert.ok(warningArc(e,w.w.time)<-.05);run(1)}
+  assert.equal(warningArc(e,w.w.time),0)
+  run(10);assert.ok(warningArc(e,w.w.time)<-.05)
  }
 })

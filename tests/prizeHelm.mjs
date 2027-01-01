@@ -7,11 +7,11 @@ import {targetOf} from '../shared/seaPrizes.js'
 process.env.VITE_DIAG='1'
 const scenes=[]
 for(const [id,frames] of Object.entries({
- night:{250:'lights',490:'rope',550:'float',990:'fire',1040:'rake',1400:'strike'},
+ night:{250:'lights',272:'shown',490:'rope',550:'float',990:'fire',1040:'rake',1400:'strike'},
  tongs:{190:'pincer',530:'net',590:'hooks',990:'anvil',1130:'crush',1510:'strike'}
 })){
  const {stats}=await trial(id,'solo',0,{observe({g,s,e,f,j}){
-  if(!frames[j])return
+  if(!frames[j]||process.env.ONLY&&!new RegExp(process.env.ONLY).test(id+'-'+frames[j]))return
   const time=g.w.time,{at}=targetOf(f,e,time)
   const look=frames[j]==='fire'?e.ruse.fires[0]:at
   const {x,z}=look

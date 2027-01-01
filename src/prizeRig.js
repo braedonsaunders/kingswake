@@ -1,6 +1,7 @@
 // Fit to the outside of the rail. The hinges are clear of cargo, gun
 // crews and the swept path of the oars even on the smallest craft.
 import {fightingRail,galleryRise} from './shipCarving.js'
+import {burning} from './flames.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
 import {rigged} from '../shared/seaPrizes.js'
@@ -73,7 +74,7 @@ export function prizeRig(b,k,s,lights,root,palette){
  if(s.hunt==='night'){
   // The sweep of the stolen lamplighter's yard runs fore and aft.
   // Three copper cages at different heights hang beyond the stern.
-  const z=half*.78
+  const z=half*.78,shutters=[]
   for(const e of [-1,1]){
    const x=e*width(.78)
    b.beam('oak',tar,[x,sheer(.78),z],[e*.32,10,z+2.4],.26)
@@ -90,8 +91,11 @@ export function prizeRig(b,k,s,lights,root,palette){
    const lamp=frame.finish(palette)
    lamp.position.set(0,y,u);lamp.scale.setScalar(1.55);root.add(lamp)
    lights.push(['halo',0,y+.8,u,4.5],['wick',0,y+.44,u,.22,.5])
+   shutters.push(['halo',0,y+.8,u,7],['wick',0,y+.44,u,.48,.86])
   }
-  return
+  const glow=burning(shutters)
+  root.add(glow)
+  return (ship,t)=>{glow.visible=!!ship.ruse&&ship.unlit&&ship.aimAt>t}
  }
  if(s.hunt!=='tongs')return
  // The paired hooked davits of the turnkey's three prison ships.

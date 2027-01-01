@@ -250,6 +250,7 @@ export function chaseStep(w,e,step,hit){
   if(e.hunt==='tongs')q.spare=netEnds(f,e)[0]===e
   if(t>=q.strike-3.5&&!e.aimAt){
    e.aimAt=q.strike
+   if(e.hunt==='night')tell(w,q,'Bell · Watch the shutters.','bell')
    if(!q.pass)for(const ship of ships)say(w,e,ship.id,'call')
   }
   if(t>=q.strike){
