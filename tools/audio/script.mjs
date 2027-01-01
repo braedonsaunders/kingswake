@@ -1,3 +1,4 @@
+import '../../shared/orcTalk.js'
 import {workScript} from './work.mjs'
 import {recastLines} from './revoice.mjs'
 import {returning} from './returning.mjs'
@@ -458,7 +459,7 @@ const pending={
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(id.startsWith('recast.'))return true
+ if(/^(recast\.|(?:people|hello)\.orc-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
  if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true

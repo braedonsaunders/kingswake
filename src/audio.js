@@ -1,3 +1,4 @@
+import {ownLine,readings,warmSpeech} from '../shared/strangers.js'
 import {namedPart} from '../shared/voiceParts.js'
 import {partKey} from './soundbank.js'
 import {stillness} from '../shared/spells.js'
@@ -12,7 +13,7 @@ import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
 import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
 import {qcCheckSound} from './quebecLife.js'
-import {defaultVoice,isAmbientVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
+import {ambientVoice,defaultVoice,isAmbientVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
@@ -586,11 +587,39 @@ export class Sound{
  }
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
+ // Local reactions share the resident's greeting part and the normal
+ // rest clocks. A pending take still gets a caption within earshot.
+ reaction(kind,event,o){
+  const {person:p,at,id=0,rank=1,turn,chance=1,by}=o,ear=this.ear||this.game?.walker
+  const r=o.r??(kind==='folk'?12:32),now=performance.now()/1000
+  if(!at||!ear||Math.hypot(at.x-ear.x,at.z-ear.z)>r||this.talking||this.captioned||this.game?.parley?.on)return false
+  const voice=ambientVoice({people:'orc',id:p?.key??at.id??id,kind:p?.q?.as||p?.as||at.as,sex:p?.profile?.sex,age:p?.profile?.age})
+  const key=({win:'victory',drawn:'steel',greet:'common',talk:'rest',morning:'dawn',boat:'dock',deck:'board',deckflee:'fear',flee:'fear'})[event]||event
+  const every=kind+'/'+key,own=voice+'#'+(p?.key??at.id??id)
+  if(now<this.rests[every]||now<this.rests[own])return false
+  if(!readings[voice]){
+   if(o.loaded)return false
+   warmSpeech('orc')?.then(()=>this.bark(kind,event,{...o,loaded:true}))
+   return false
+  }
+  const draw=k=>turn==null?Math.random():lot(voice,key,turn,k)
+  if(draw('chance')>chance)return false
+  const said=this.localCalls??=new Map()
+  for(const [line,t] of said)if(now>=t)said.delete(line)
+  const text=ownLine(voice,key,new Set(said.keys()),draw('line'))
+  if(!text||said.has(text))return false
+  said.set(text,now+90)
+  this.rests[every]=now+(o.rest??patience[event]??9)
+  this.rests[own]=now+2.4+text.length/14
+  return this.words(text,{voice,at,by,rank,r,wait:o.wait})
+ }
  bark(kind,event,opts={}){
   const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,turn,_replayed}=opts,shared=turn!==undefined
   if(this.game?.opening?.quiet&&rank<3)return false
+  const p=opts.person
+  if((opts.people||p?.q?.look?.people||p?.profile?.people||p?.o?.people||at?.people)==='orc'||at?.handler)return this.reaction(kind,event,opts)
+  if(this.crewVoices?.redirect(kind,event,opts))return true
   if(!this.master)return false
-  if(this.crewVoices.redirect(kind,event,opts))return true
   const asked=opts._asked??performance.now()
   if(!this.voiceList){
    this.index('voice').then(got=>{if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_asked:asked,_replayed:true})})
@@ -654,7 +683,15 @@ export class Sound{
  }
  stop(item){if(item){item.stage?.leave(item);this.cut(item)}}
  quiet(){for(const q of [...this.main.on,...this.street.on])this.stop(q)}
- hushGroup(name){for(const q of this.main?.on||[])if(q.group===name)this.stop(q)}
+ hushGroup(name){
+  for(const q of this.main?.on||[])if(q.group===name)this.stop(q)
+  if(this.captioned?.group===name){
+   clearTimeout(this.subTimer)
+   this.captioned=null
+   const sub=globalThis.document?.getElementById('subtitle')
+   if(sub)sub.hidden=true
+  }
+ }
  turn(){
   const now=performance.now()/1000
   for(const stage of [this.main,this.street]){
@@ -720,12 +757,12 @@ export class Sound{
   const lines=this.voiceList?.lines
   const has=lines&&(lines[lineKey(text,o.voice)]||lines[lineKey(text)])
   if(!has&&!this.voiceManifest&&!o.voice&&!o.fallback)return this.written(text,o)
-  this.say(text,{voice:o.voice,fallback:o.fallback,at:o.at,rank:o.rank??2,wait:1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
+  this.say(text,{voice:o.voice,fallback:o.fallback,at:o.at,rank:o.rank??2,r:o.r,wait:o.wait??1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
   return true
  }
- written(text,{by='',secs=1.2+text.length/14,rank=2}={}){
+ written(text,{by='',secs=1.2+text.length/14,rank=2,group}={}){
   const sub=globalThis.document?.getElementById('subtitle');if(!sub||this.options.subtitles===false||this.captioned&&this.captioned.rank>rank)return false
-  clearTimeout(this.subTimer);const item=this.captioned={rank};sub.textContent=(by&&!plain(text).startsWith(by)?by+': ':'')+plain(text);sub.hidden=false
+  clearTimeout(this.subTimer);const item=this.captioned={rank,group};sub.textContent=(by&&!plain(text).startsWith(by)?by+': ':'')+plain(text);sub.hidden=false
   this.subTimer=setTimeout(()=>{if(this.captioned===item){this.captioned=null;sub.hidden=true}},secs*1000)
   return true
  }

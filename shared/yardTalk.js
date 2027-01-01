@@ -57,3 +57,15 @@ voice('pigsty','Fred Dell',55,'M','amused','Mind the mud round here.|You’ve ca
 voice('sheepfold','Pearl Rowe',42,'F','earnest','All raised on pasture here.|One last look before I head home.|I know a shepherd when I see one.|The lane is full of blue coats.|My dog and I will see them home.|The dog will help me fetch yours.|I can wait for the rest.|Get the fold ready first.')
 voice('henHouse','Robin Fox',38,'M','mild','Have a look round the hen run.|The girls have had a long day.|They know you by now.|I heard the watch are on your trail.|I’ll deliver them in a crate.|One more for the run.|You’re missing a coin or two.|Put up a hen house with room first.')
 export const keeperOf=b=>voices.get(b.id)||voices.get(b.kind)
+
+// Keep earlier cuts addressable for the old index.
+function newYard(id,words){
+ const o=voices.get(id)
+ o.archived=o.lines
+ const parts=words.split('|')
+ o.lines=Object.fromEntries(Object.keys(o.lines).map((key,i)=>[key,parts[i]]))
+}
+newYard('thorn.pigsty','Cleanest pigs here. Washed them. Twice. Turned my back once.|Pink in the sunset. Mud looks good on them.|Come to see how long they stayed clean?|Poster’s too kind. I’d have drawn the ears bigger.|I’ll get them there clean. After that you’re on your own.|Mine. In the tub with you, beauty.|Short. I’ll wait. Pig won’t.|Build a sty first. They’ll eat your door.')
+newYard('kiln.pigsty','Pink as bricks. Twice the weight. Worse to stack.|Scraps! Last feed, you bottomless sacks!|My best customer. Look alive, pigs.|Watch is right behind you. Try looking busy.|I’ll load the cart now. Mind the ramp.|I’ll fetch yours on my rounds. Warn the brute.|Dig deeper, mok. Other pocket.|Clear me a sty. Then we can talk.')
+newYard('kiln.henHouse','Hammer away. They’ll lay right through it.|Quiet at last. Apart from you, feathers.|I know those boots. So does the big hen.|They’re asking at the works. About you. Keep low.|I’ll carry them over in my apron. Good pockets.|Another mouth. Better be another egg.|Few coins short. You can count. Try it.|Put a roof up first. These fools need one of their own.')
+newYard('drift.pigsty','Hear that? They can drown out the flying boat.|Snoring already. I envy the swine.|Pigs say hello. That’s the polite half of it.|Quite a splash you made with the law. Reached my sty.|I’ll march them over. They like a parade.|One more for the loudest crew ashore.|Short. You can squeal too. Price stands.|Where’ll they sleep? No berth yet.')

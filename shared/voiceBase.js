@@ -52,6 +52,7 @@ const hashOf=s=>[...String(s||'')].reduce((a,c)=>(a*31+c.codePointAt(0))%1000003
 export function ambientVoice(o,seed=o.seed){
  const {people,id,age}=o,kind=o.as||o.kind
  if(people==='human'||!isPeople(people))return
+ if(o.kid&&String(id).endsWith('.child0'))return people+'-young3'
  const assigned=partOf(null,id)
  if(assigned&&assigned.startsWith(people+'-'))return assigned
  if(o.child||o.kid||kind==='lad'||kind==='lass'||kind==='cub'||age!=null&&age<16)return people+'-young'

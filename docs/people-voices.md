@@ -7,7 +7,7 @@ Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-vo
 1. Recast the named town speakers and quest contacts. Keep one distinctive performer per principal. In the orc pass start with Nell Hake, Rue Moss, Mogra and the other town speakers below. Keep language and accent where the scene calls for them.
 2. Recast the officers, the two hunters and the road parties. Keep each officer across hiring, rescue and orders. Cut the shared prize and signal replies once per people.
 3. Recast innkeepers, card players and shopkeepers. Split shared counter files by the new reader before replacing audio.
-4. Record the village quest givers, then the remaining villagers and racers with the corresponding ambient cast. Give children only the young part. Resolve identities flagged below before recording twice.
+4. Record the village quest givers, then the remaining villagers and racers with the corresponding ambient cast. Give children only the young part. Use the household decisions below for seasonal visitors.
 
 There are **555 roles with indexed speech** under 541 distinct names, plus 35 roles with pending speech only. The 410 additional named residents in the last table share ambient words. Count each character at each location separately when scheduling a recast.
 
@@ -36,9 +36,31 @@ People columns include recorded and pending text. Each spoken Unicode character 
 | gral | 70 | 18590 | 23696 | 48227 | 37 |
 | krell | 41 | 8995 | 11673 | 27804 | 72 |
 
+## Orc recording order
+
+The new script has **112851 distinct spoken characters** in 2598 different lines. The 2800 readings total **122702 characters**. Recasting existing roles adds 80927 characters across 1240 clips. This includes the conversations at work, updated trade replies and yard hands. Do not add the inventory above a second time.
+
+| New speech by priority | Takes | Characters |
+| --- | --- | --- |
+| Meetings, standing, weather and seasons | 448 | 22123 |
+| Work, households, trade and personal space | 556 | 30698 |
+| Street pairs and trios | 388 | 10332 |
+| Watch, raiders, riders and danger | 361 | 8817 |
+| Orders and replies aboard | 252 | 4428 |
+| Duty stations | 172 | 5082 |
+| Children | 69 | 3347 |
+| Local news, deeds and customs | 411 | 25997 |
+| Great beast gifts | 143 | 11878 |
+
+The 66 street conversations include 28 trios and 38 pairs. The ship has 126 calls with replies. The register stays dry, quick and direct. A familiar insult makes room for a friend. Vak means hold still. A dru is a hearth. A mok is a trusted mate.
+
+Street speakers have to be awake, visible to the listener and within twelve metres. They take turns and leave the floor to a conversation or a fight. A street scene rests twenty minutes. The same recent lines are withheld for ten minutes on shore. A job only becomes fresh news if the listener finished it in this session. Great beast stories use gifts already earned. An unnamed deck hand follows the ship’s people when no individual origin is given.
+
+All new recordings are pending until their keys appear in the voice index. The recording files use the hello/orc- and recast/orc- prefixes. Existing subtitles and recordings retain their own keys. Replaced clips are excluded from new recording jobs.
+
 ## Streaming baseline
 
-Before recording the new parts, the unchanged index covers 12,571 clips. The full index is 875,754 bytes. The startup manifest is 5,008 bytes, with 36 line buckets, 94 speaker banks and 36 spare buckets fetched on demand. Node 26.14 retained about 14 KB per parsed manifest and 3.38 MB per full index. These estimates use the change in heap after garbage collection across 1,000 manifest copies and 12 index copies. They exclude decoded sound, which has its own 48 MB cache limit.
+Before recording the new parts, the unchanged index covers 12,398 clips. The full index is 861,556 bytes. The startup manifest is 5,008 bytes, with 36 line buckets, 94 speaker banks and 36 spare buckets fetched on demand. Node 26.14 retained about 14 KB per parsed manifest and 2.11 MB per full index. These estimates use the change in heap after garbage collection across 1,000 manifest copies and 12 index copies. They exclude decoded sound, which has its own 48 MB cache limit.
 
 ## Casting sheet
 
@@ -1070,7 +1092,7 @@ Street guards have post keys. The last column covers only the two local calls. R
 | tarn | vesk, vesk | watch-gate | 81 |
 | drift | orc, human | watch-north | 81 |
 
-The eight ship stations speak by muster number. Only officers have individual identities on the regular deck. Boarders, Gral hook bearers, camp fighters and dog handlers use shared battle calls. Named land chiefs have no non-human assignment. The yard and livery hands belong to the garrison of their post. The four travelling hands serve the human farms. Check the mounted traders and the stable counters in the named tables.
+The eight calling stations speak by muster number. A ninth sailor can be present on deck. Only officers have individual identities on the regular deck. Boarders, Gral hook bearers, camp fighters and dog handlers use shared battle calls. Named land chiefs have no non-human assignment. The yard and livery hands belong to the garrison of their post. The four travelling hands serve the human farms. Check the mounted traders and the stable counters in the named tables.
 
 | Shared pool | Takes | Recorded | Pending |
 | --- | --- | --- | --- |
