@@ -1,5 +1,6 @@
 // A single travelling part. His visits belong to the reader of the journal,
 // so one traveller can still meet him after another has turned round.
+import {firstFire,fireVisit,guestSpot} from './firstFire.js'
 import {district} from './streets.js'
 import {siteById,toWorld} from './sites.js'
 
@@ -39,6 +40,11 @@ export function roadside(atlas,v){
 
 export function meeting(atlas,p,q,reach){
  if(!p?.jobs||!q)return
+ const fire=firstFire(p)
+ if(fire?.guest&&!p.rook?.includes(fireVisit.place)){
+  const at=guestSpot(fire)
+  if(Math.hypot(at.x-q.x,at.z-q.z)<=reach)return {at:{...at,y:atlas.height(at.x,at.z)},visit:fireVisit}
+ }
  for(const v of visits){
   const done=p.jobs.done?.[v.job]
   if(v.place==='corkwater'?!done?.b:!done&&!(p.jobs.open?.[v.job]?.s>=v.step))continue
@@ -53,7 +59,9 @@ export function meeting(atlas,p,q,reach){
 // pose, face, clothes, lighting and talk prompt as the rest of the street.
 // There is no public obstacle or combat target for a bystander to collide with.
 function parting(guest,atlas,time){
- const {visit:v,at}=guest,[x,z]=v.to
+ const {visit:v,at}=guest
+ if(v===fireVisit)return
+ const [x,z]=v.to
  const length=Math.hypot(x-v.x,z-v.z)
  const run=Math.max(0,(time-guest.farewell-.8)*.99)
  if(!run||guest.arrived)return
@@ -67,7 +75,8 @@ export function traveller(g,atlas,q,reach){
  if(!g.walker||g.roadGuest?.reader!==g.p.id)g.roadGuest=null
  if(!g.walker)return []
  const guest=g.roadGuest
- if(guest){
+ if(guest?.visit===fireVisit&&guest.farewell==null&&!firstFire(g.p)?.guest)g.roadGuest=null
+ if(g.roadGuest){
   const at=guest.at,u=at.x-q.x,v=at.z-q.z
   if(g.talking===guest.key){guest.farewell=g.clock??0;return [guest]}
   // Let him finish touching his cuff. He can go only when out of sight.

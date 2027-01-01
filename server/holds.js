@@ -3,6 +3,7 @@ import {mineRoute,minerAt} from '../shared/mineWorks.js'
 import {claimWall} from '../shared/resources.js'
 import {bargain} from './factions.js'
 import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip.js'
+import {litTogether} from './firstFire.js'
 import {enlist,fireBattery} from './shoreGun.js'
 import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -54,6 +55,7 @@ export function found(world,p,b){
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
  const h={id:b.id,name,x:b.x,z:b.z,sideSign:true,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)
  const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
+ litTogether(world,b)
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
 const slim=({stock,kept,finished,provisions,waiting,ate,wear,burnt,later,stood,had,askedFor,matterAt,wedAt,occasions,arrivals,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})

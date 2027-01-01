@@ -1,5 +1,6 @@
 import {sundayAt,deckY} from './longSlip.js'
 import {bearingIce,iceHeight} from './ice.js'
+import {grove,firstTitle,fireTarget,fireTask} from './firstFire.js'
 import {calendar} from './season.js'
 import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
@@ -298,6 +299,11 @@ export function readJob(id,book,atHand=false){
  }
  if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
  const index=min(max(0,record.s||0),flat.list.length)
+ if(id===grove&&!index&&record.fire){
+  const step={do:'settle',fire:record.fire}
+  const logs=[record.fire.id?'We lit a fire in West Bay. At night you can see it from the far bank.':'The mark is a suggestion. Find free ground in West Bay and use Build to place a bonfire with two timber.']
+  return {id,job:{...job,title:firstTitle},done:null,record,step,index,total:1,reward:{},after:'',changes:null,logs}
+ }
  const first=flat.list[index]
  let step=(record.iced===index&&first?.ice)||first||null
  if(atHand&&step)step=step.or||step.peace||step
@@ -306,6 +312,7 @@ export function readJob(id,book,atHand=false){
   if(line)step={...step,text:line+'\n\n'+step.text}
  }
  const logs=buildLogs(flat.list,index,branches)
+ if(id===grove&&book.firstNight)logs.unshift('We have a camp in West Bay.')
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
 function buildLogs(list,upto,branches){
@@ -468,7 +475,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return {x,z,y:iceHeight,r:step.r,area:'On the ice',kind:step.do,name:step.winter||step.label,ice:true}
  }
  if(step.trace)return patternTarget(step,time,w)
- if(step.do==='settle')return null
+ if(step.do==='settle')return step.fire?fireTarget(step.fire):null
  if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]
   const at=chart?townSite(step,district(chart,port),w):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
@@ -622,7 +629,7 @@ export function stepTask(entry,p,w){
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
   }
-  case 'settle':return 'Press B and light a fire where nobody lives'
+  case 'settle':return step.fire?fireTask(step.fire,p,w):'Press B and light a fire where nobody lives'
   case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'
   case 'choose':return step.label||(step.who?'Talk to '+(resolvePerson(step.who,job._place,w?.time)?.name||step.who):'Make a choice')
   default:return job.title

@@ -4,6 +4,7 @@ import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
 import {warren} from '../../shared/sluice.js'
+import {fireVisit} from '../../shared/firstFire.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
 import {allJobs as chapters} from '../../shared/settle/index.js'
 import {markedLink} from '../../shared/corkLine.js'
@@ -1029,7 +1030,7 @@ export function script(){
  }
  for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
- for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
+ for(const v of [...visits,fireVisit])add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'wasi-shingle-mill.one-wing':{0:n,1:n},
   'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},

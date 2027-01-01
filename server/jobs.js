@@ -6,6 +6,7 @@ import {frozenFields} from '../shared/season.js'
 import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
+import {watchFire} from './firstFire.js'
 import {westBook,openWarren} from './westWaters.js'
 import {giveFlag} from './colours.js'
 import {dens} from '../shared/greatBeasts.js'
@@ -532,6 +533,7 @@ function abreast(world,p,id,rec,step){
  return beside(world,p,85).filter(o=>{
   const r=o.jobs?.open?.[id]
   if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
+  if(r.fire)return false
   if(id==='corkwater.line'&&rec.s===5&&r.supper!==3)return false
   // A berth in the same skiff, or both hands at the same pillow. The
   // other pillow is only 36 metres away, inside the usual sharing radius.
@@ -1123,6 +1125,7 @@ export function tickJobs(world){
  for(const p of world.active.values()){
   const book=p.jobs
   if(!book?.open)continue
+  if(book.open['oak.stone'])watchFire(world,p)
   for(const [id,rec] of Object.entries(book.open)){
    const entry=readJob(id,book)
    const step=entry?.step
@@ -1131,6 +1134,7 @@ export function tickJobs(world){
     const state=w.province.sites.state
     if(!(state['long-slip.witness']?.until>w.time+3))state['long-slip.witness']={who:rec.b[0]?'kee':'doss',until:w.time+10}
    }
+   if(step.fire)continue
    if(id==='sunday.proof'&&rec.s>=3&&rec.s<=5&&p.travel&&hypot(p.travel.x-slip.x-testBoat.x,p.travel.z-slip.z-testBoat.z)<12){
     const state=w.province.sites.state
     if(!(state['long-slip.proof']>w.time+3))state['long-slip.proof']=w.time+10

@@ -1,3 +1,4 @@
+import {firstFire,firstTitle,fireTask,fireTarget,tillDark,waitForNight} from '../shared/firstFire.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 import {townHere} from '../shared/stores.js'
@@ -181,7 +182,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
  function event(m){
   const h=hold(m.id)||m.hold,close=g.walker&&h&&distance(g.walker,h)<reach+40,say=(...a)=>g.places.say(...a)
-  const announce=(name,by)=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:bookKey(),now:true})
+  const announce=(name,by)=>say(name,'A fire of your own, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:bookKey(),now:true})
   if(m.op==='builders'&&h){h.builders=m.people;return}
   if(m.op==='found'){
    if(g.mode==='survey')resume();if(close)g.echoes?.face?.(m.hold.x,m.hold.z)
@@ -255,6 +256,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const who=seeking();if(who)return who
   if(!h||!data(h.id))return null
+  const fire=firstFire(g.p)
+  if(fire?.id===h.id)return {title:firstTitle,text:fireTask(fire,g.p,g.w),target:fireTarget(fire)}
   // Osric clears first.h as soon as the settlers step ashore.
   if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
    g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id){
@@ -285,7 +288,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  let dawned=null
  // Whether there is anywhere here to lie down, and whether it is time to.
  function bunk(){
-  const q=g.walker,h=near();if(!q||q.swim||!h||!data(h.id)||partOf(g.w.time)==='work'||g.p.resting)return ''
+  const q=g.walker,h=near();if(!q||q.swim||!h||!data(h.id)||g.p.resting)return ''
+  const fire=firstFire(g.p)
+  if(fire?.id===h.id){
+   const tent=tentOf(fire)
+   return tillDark(g.w)&&distance(tent,q)<3.3&&((tent.x-q.x)*sin(q.yaw)-(tent.z-q.z)*cos(q.yaw))>distance(tent,q)*.65?waitForNight:''
+  }
+  if(partOf(g.w.time)==='work')return ''
   const buildings=buildsOf(g.w.province,h,chart())
   if(buildings.some(b=>underRoof(b,q,-.1)))return buildings.some(b=>underRoof(b,q,-.1)&&!b.things&&!(b.kind==='cottage'&&b.furniture?.some(f=>f.kind==='cot'||f.kind==='bed'))&&seesBed(q,b))?'Sleep until dawn':''
   const s=sin(q.yaw),c=-cos(q.yaw),facing=(p,k)=>((p.x-q.x)*s+(p.z-q.z)*c)/max(.4,distance(p,q))>k
@@ -339,7 +348,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(s.kind!=='mine'){
    rows.push(['Timber',stars(min(5,ceil(L.trees/75))),L.trees+' trees']);rows.push(['Stone',stars(min(5,ceil(L.rocks/9))),L.rocks+' outcrops']);rows.push(['Soil',stars(max(1,min(5,round(L.soil.yield*3.4)))),L.soil.name])
   }else rows.push(['Iron',stars(min(5,ceil((L.found?.ore||0)/10))),(L.found?.ore||0)+' outcrops'])
-  if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
+  if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?s.kind==='camp'?'Inland':'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?s.kind==='camp'?'Settlers walk in':'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('build-soil',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
  return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),resident,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
