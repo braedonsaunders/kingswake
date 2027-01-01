@@ -1,3 +1,5 @@
+import {seeded} from '../shared/rules.js'
+import {enqueue,PRI,isCurtain} from './streamQueue.js'
 import {PointLight} from 'three'
 import {bell,dens,ringStones,ringClear} from '../shared/greatBeasts.js'
 import {Mason} from './portsMason.js'
@@ -33,11 +35,11 @@ function crown(m){
   m.tube('fire',0x59ffff,[[s*1.838,2.07,-2.78],[s*1.936,2.07,-2.78]],.203,16)
   m.round('brass',0x0c241e,s*1.921,1.915,-2.808,.087,.3,.087,10)
   for(const [x,y,z] of [[1.43,2.749,-2.94],[1.86,2.708,-2.23],[2.38,3.83,.35],[1.49,.914,-2.78],[2.994,2.376,.28],[3.18,1.332,.824]]){
-   const rock=m.at(s*x,y,z)
+   const rock=m.at(s*x,y-.059,z)
    for(let i=0;i<13;i++){
     const r=.067+.072*cos(7.4*i)**2,t=i*2.4,u=.087*Math.sqrt(i)
     const a=rock.at(u*sin(t),-.045-.062*sin(5*i),u*cos(t))
-    a.facets('plain',i%2?pale:0x8b8559,0,0,0,r,r*1.72,r*.58,6,false)
+    a.facets('plain',i%2?pale:0x8b8559,0,-.14,0,r,r*1.72+.14,r*.58,6,false)
     a.facets('plain',0x3d4537,0,r*1.72,0,r*.36,.003,r*.36,6)
    }
    if(x>1.7||y<1)wrack(rock,s*.093,0,-.109,1.06+x*.26,s*x)
@@ -89,34 +91,116 @@ function carving(m){
  }
 }
 
-function build(palette){
- const m=new Mason()
+const basalt=0x60615b,ash=0xa9a391,lichen=0x999745,mould=0x465029
+// A block has the same fractures all the way down. The broken corners
+// are deep at the coping, half gone by the black band under the water.
+function block(b,w,d,base,top,seed,{r=Infinity,lean=0,tilt=0,tone=ash,rag=.11}={}){
+ const rand=seeded(seed+8823),rim=[]
+ for(const [x,z] of [[1,-1],[-1,-1],[-1,1],[1,1]]){
+  const chip=.1+rand()*.19
+  for(const [u,v] of [[1,1-chip],[1-chip,1],[.22+rand()*.52,1]]){
+   const a=x*z<0?u:v,c=x*z<0?v:u
+   rim.push([x*a,z*c,rand(),rand()])
+  }
+ }
+ let last
+ const cap=Math.min((top-base)*.28,.26),bevel=Math.min(w,d)*.13
+ for(const [y,cut,col] of [[base,.035,base<0?slate:basalt],[top-cap,.01,top<.6?0x505535:tone],[top-.36*cap,bevel*.39,tone],[top,bevel,tone]]){
+  const t=(y-base)/(top-base)
+  const next=rim.map(([a,c,f,g])=>{
+   const z=c*(d-cut-g*rag*.6),x=a*(w-cut-f*rag)*(1+z/r)+lean*t
+   return [x,y+(tilt*a+rag*(g-.72))*t,z]
+  })
+  if(last)for(let j=0;j<rim.length;j++){
+   const k=(j+1)%rim.length
+   b.face('dressed',col,last[j],last[k],next[k],next[j],.83+.17*rim[j][2])
+  }
+  last=next
+ }
+ for(let j=0;j<rim.length;j++)b.face('dressed',tone,last[j],last[(j+1)%rim.length],[lean,top,0])
+}
+
+const post=i=>({rise:3.68+2.3*sin(i*6.76)+.62*cos(i),lean:.36*sin(i*18.5)})
+function stones(m){
  for(const [i,o] of ringStones.entries()){
   const b=m.at(o.x,0,o.z,o.a),d=o.width*.5
-  // Wedge-shaped steps with a broken bevel and dark tidal staining.
-  const course=(y,s)=>[-1,1].flatMap(f=>[-f,f].map(g=>[g*(o.w*.5-.02-s)*(1+f*d/o.r),y,f*(d-s)]))
-  let last
-  for(const [y,s,col] of [[-15,.14,slate],[-.68,.14,slate],[o.y-.18,0,old],[o.y-.049,0,pale],[o.y,.066,pale]]){
-   const row=course(y,s)
-   if(last)for(let k=0;k<4;k++){
-    const j=(k+1)%4
-    b.face('rock',col,last[k],last[j],row[j],row[k])
-   }
-   last=row
-  }
-  b.face('rock',i%3?pale:0x8b9691,...last)
+  const tone=[ash,0x858879,0x9a9284,0x837d70,0xb1b0a2][i%5]
+  block(b,o.w*.5,d,-15,o.y,i,{r:o.r,tilt:.124*sin(i*5),tone,rag:.156})
+  // The outside skin has sheared off along the bedding, leaving ledges
+  // just below the water and high shoulders against the standing stones.
+  const h=o.high?o.y+.52:o.y-.32+.49*sin(i*2.57)
+  block(b.at(.13,0,d+.052),o.w*.43,.39,-3.9,h,2*i+47,{tilt:.28*cos(i),tone:basalt,lean:.15})
   if(!o.high)continue
-  const col=b.at(0,o.y,d-.56),h=1.67+.83*sin(i*6.76)+.74*(o.r>12)
-  col.facets('rock',slate,0,0,0,.84,.26,.68,8)
-  col.facets('stone',pale,0,.245,0,.62,h,.43,8)
-  for(const u of [.29,h+.07])col.facets('brass',old,0,u,0,u<1?.68:.52,.14,u<1?.68:.52,8)
-  col.facets('rock',slate,0,h+.24,0,.56,.4,.72,8)
-  for(let j=0;j<8;j++){
-   const c=col.at(0,.4,0,(j+.5)*PI/4)
-   c.tube('brass',old,[[0,0,.567],[0,h*.55,.47],[0,h-.3,.416]],.036,5)
+  const col=b.at(0,o.y,d-.56),{rise,lean}=post(i)
+  block(col,.94,.82,-.39,.52,i+72,{tone:basalt})
+  block(col,.759,.674,.38,rise,i+151,{tilt:.33*sin(i),lean,tone})
+  const head=col.at(lean,rise,0)
+  if(i%3!==1){
+   block(head,.886,.814,-.56,.55,i+210,{tilt:.13,tone:basalt})
+   for(const s of [-1,1]){
+    const height=1.46+.65*sin(i+s)
+    head.tube('dressed',tone,[[s*.24,.41,0],[s*.47,height*.63,0],[s*.36,height,.18]],t=>.326-.275*t,7)
+   }
   }
-  for(const s of [-1,1])if((i+s)%4!==0)col.tube('rock',pale,[[s*.21,h+.45,0],[s*.51,h+1.03,.09],[s*.43,h+1.57+.28*sin(i),.34]],t=>.31-.26*t,7)
+  // The old hand sign survives on both faces, green down in the cut.
+  if(rise<1.9)continue
+  for(const s of [-1,1]){
+   const face=col.at(0,0,s*.584)
+   for(let j=-1;j<=1;j++){
+    const x=j*.241
+    const end=rise-.47-Math.abs(j)*.36
+    const cut=[[0,.49,0],[lean*.19,1.14,.018*s],[x+lean*.28,1.44,.026*s],[x+lean*.49,1.98,.021*s],[x+lean*.87,end,.009*s]]
+    face.tube('dressed',mould,cut,.069,5)
+    const leaf=face.at(x+lean*.87,end-.15,.029*s)
+    leaf.tube('dressed',mould,[[0,0,0],[.095,.139,0],[0,.286,0],[-.095,.139,0],[0,0,0]],.046,5)
+   }
+  }
  }
+ // Slipped stones in the old gaps. Keep the swim through to the bell.
+ for(const [r,n,i,h] of [[21,35,1,-.31],[21,35,16,.01],[21,35,17,-.58],[21,35,24,-.58],[21,35,25,-1.2],[11,21,5,-.36],[11,21,6,-1.06]]){
+  const a=i*2*PI/n,b=m.at(r*sin(a),0,r*cos(a),a+.12)
+  block(b,1.58,1.46,-8,h,i+42,{tilt:.28,lean:.48,tone:slate})
+ }
+}
+
+function growth(m){
+ const rand=seeded(791)
+ function crust(b,x,y,z,size,c){
+  for(let i=0;i<12;i++){
+   const t=i*2.4,r=size*Math.sqrt(i)*.27
+   b.facets('plain',c,x+r*cos(t),y-.027,z+r*sin(t),size*(.19+.24*rand()),.048,.013,5,false)
+  }
+ }
+ for(const [i,o] of ringStones.entries()){
+  const b=m.at(o.x,0,o.z,o.a),d=o.width*.5,s=i%2?-1:1,x=rand()*1.6-.8
+  crust(b,x,o.y-.023,s*.68,.13+.24*rand(),i%4?lichen:0xdcd8b8)
+  if(o.high){
+   const {rise:h,lean:u}=post(i)
+   const ledge=b.at(u,o.y+h,d-.56)
+   if(i%3!==1){
+    crust(ledge,.04,.55,-.5,.31,0xd7d4be)
+    for(let j=0;j<7;j++){
+     const a=.35*rand()-.18
+     ledge.tube('plain',0xdad7be,[[a,.539,-.56],[a,.423,-.744],[a-.038,.18-.27*rand(),-.77]],t=>.045*(1-t*.91),4)
+    }
+   }
+   wrack(b,.64,o.y+.42,d+.201,1.03,i)
+   for(let j=0;j<5;j++)wrack(b,.13+.154*j,o.y+.395+.052*cos(4*j),d+.362,.44+rand()*.67,i+j)
+  }
+  // Clusters of mussels along the wash mark. Keep the long weeds in
+  // the crevices, where they hang over the rock instead of growing out.
+  const wall=b.at(x,0,-d+.074)
+  for(let j=0;j<14;j++){
+   const a=j*2.4,r=Math.sqrt(j)*.096
+   wall.facets('plain',j%3?0x262425:0x504737,r*sin(a),-.169+.44*r*cos(a),rand()*.08-.064,.039+rand()*.034,.084+rand()*.093,.016,5)
+  }
+  wrack(wall.at(0,0,0,PI),0,.04,.039,.51+.59*rand(),i)
+ }
+}
+
+function build(palette){
+ const m=new Mason()
+ stones(m)
  // The bell hangs in open water between the two lowest steps.
  for(const s of [-1,1]){
   m.facets('stone',slate,2.52*s,-3,11,.88,6.44,.68,9)
@@ -143,11 +227,23 @@ function build(palette){
 }
 
 export function saltRing(root,palette,g){
- let group,near=false
+ let group,near=false,detail,building=false
  return (q,v)=>{
   const {x,z}=dens.drowned,d=hypot(x-q.x,z-q.z)
-  if(d>760&&!group)return
-  if(!group){group=build(palette);root.add(group)}
+  if(isCurtain()||d>760&&!group)return
+  if(!group){
+   group=build(palette)
+   root.add(group)
+  }
+  if(d<350&&!detail&&!building){
+   building=true
+   enqueue({priority:PRI.NEAR,afterCurtain:true,run:()=>{
+    const m=new Mason()
+    growth(m)
+    detail=m.finish(palette);group.add(detail)
+   }})
+  }
+  if(detail)detail.visible=d<87
   group.visible=d<510&&ringClear(v)
   if(!group.visible)return
   const at=hypot(bell.x-q.x,bell.z-q.z)

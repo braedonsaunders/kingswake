@@ -127,7 +127,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   field.update(dt,camera,g.clock,helm,energy,t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
-  landing(camera)
+  landing(camera,g.w.province)
   hits(t,camera,g,helm)
   if(!helm.ashore&&!helm.yard)for(const q of (helm.ships||[]).slice(1))trails.pass('s'+q.id,q.x,q.z,q.yaw,q.speed,q.length,q.beam)
   // The shipyard supplies the live draft. Ashore only the saved,

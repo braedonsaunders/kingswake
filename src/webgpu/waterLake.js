@@ -54,7 +54,7 @@ export function lakeMaterial(u,quality,cast){
  const zone=inputs(u,'current').current
  const detailed=quality!=='low'
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,rings,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed rings swimming')
- const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
+ const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,ringWash,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade ringWash canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {sunDir,moonDir,deckCut,hold,intoHold}=inputs(u,'sunDir moonDir deckCut hold intoHold')
  const {river,seaPower,sweep,mirrorMap,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap foamMap chutes bankBound')
@@ -871,6 +871,10 @@ export function lakeMaterial(u,quality,cast){
     froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
     const slap=seam.y.mul(gale,smoothstep(.06,.6,hull).oneMinus(),cells.g.mul(.53).add(.49))
     froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r),slap)))
+    // Lace round the broken steps. Leave the open breaches dark and
+    // let the wash die when the Warden has pulled them under.
+    const surge=smoothstep(-.23,.22,slopeHeight.z.add(cells.g.mul(.42)).sub(quayMask.b.mul(255/9)))
+    froth.addAssign(contact.mul(ringWash,surge.mul(.68).add(.39),eddy.g.add(.51),smoothstep(.4,1.1,slopeHeight.z).oneMinus()))
     // Rapids stand still while the water runs through them.
     If(fall.greaterThan(.01),()=>{
      froth.addAssign(fall.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
