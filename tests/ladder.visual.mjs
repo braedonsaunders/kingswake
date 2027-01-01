@@ -219,10 +219,10 @@ try{
    studio.scene.remove(who.group)
   }
   const {single}=await import('/src/props.js'),{makeTool}=await import('/src/hands.js'),{fitting}=await import('/src/people.js'),{finishGear}=await import('/src/tierSurface.js')
-  const gloves=sheet(2000,1020),craft=sheet(3000,2100)
+  const gloves=sheet(2000,1020),craft=sheet(3000,2100),locks=sheet(2700,1320)
   async function frame(ctx,m,x,y,w,h,name){
    const box=new T.Box3().setFromObject(m),mid=box.getCenter(new T.Vector3()),span=box.getSize(new T.Vector3())
-   const d=.54*Math.max(span.x,span.y*w/(h-50)),v=d*(h-50)/w
+   const d=(ctx===locks?.62:.54)*Math.max(span.x,span.y*w/(h-50)),v=d*(h-50)/w
    const camera=new T.OrthographicCamera(-d,d,v,-v,.001,100)
    camera.position.copy(mid);camera.position.z+=25
    studio.scene.add(m)
@@ -241,7 +241,7 @@ try{
    m.rotation.set(shield?.11:k==='crossbow'?.21:0,shield?Math.PI+.26:k==='bow'?.21:.12,k==='bow'?-.42:shield?0:.55)
    await frame(craft,m,300*i,300*j,300,300,t+'   '+tiers[t].metal.name)
   }
-  const locks=sheet(2700,1320),gunList=['pistol','musket','scatter']
+  const gunList=['pistol','musket','scatter']
   for(const [j,k] of gunList.entries())for(const [i,t] of [8,10,13].entries()){
    const m=makeTool(k,{[k]:t})
    m.rotation.x=.21
