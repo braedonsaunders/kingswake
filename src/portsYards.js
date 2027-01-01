@@ -24,11 +24,11 @@ const cut={
  breeches:()=>[[[0,-.22,.22],[.14,-.23,.23],[.27,-.24,.24]],[[.27,-.24,.0],[.5,-.24,-.03],[.86,-.22,-.05]],[[.27,.0,.24],[.5,.03,.24],[.86,.05,.22]]],
  skirt:()=>[[[0,-.2,.2],[.25,-.29,.29],[.6,-.38,.38],[.92,-.44,.44]]]
 },dyes={sheet:[0xf1e9d6,0xe9dfca,0xe2d8c6],towel:[0xefe6d0,0xb9a27c,0x9fb0ab],shirt:[0xefe6d3,0xe6dbc2,0x8ea3a8,0xb06a4c],breeches:[0x5a4a3a,0x44525c,0x7a6748],skirt:[0x8a3b2c,0x3c6070,0xa4823f,0x6d7a52]}
-export function washing(b,line,L,rng,striped=false){
+export function washing(b,line,L,rng){
  const blow=(rng()<.5?-1:1)*(.1+.16*rng())
  let s=.35+.2*rng()
  for(let n=0;n<9;n++){
-  const kind=striped?'shirt':pick(['sheet','sheet','shirt','shirt','breeches','skirt','towel'],rng),half=kind==='sheet'?.5+.32*rng():kind==='towel'?.24:.31
+  const kind=pick(['sheet','sheet','shirt','shirt','breeches','skirt','towel'],rng),half=kind==='sheet'?.5+.32*rng():kind==='towel'?.24:.31
   if(s+half*2>L-.3)break
   const m=s+half,at=line(m/L),to=line((m+.1)/L),dx=to[0]-at[0],dz=to[2]-at[2],q=hypot(dx,dz),tx=dx/q,tz=dz/q,dye=pick(dyes[kind],rng),phase=rng()*6.3,pleats=(kind==='sheet'?9:13)+4*rng(),deep=kind==='sheet'?.085:.05,long=.92+.16*rng()
   // Where a point of the cloth is: x along the line, y down from it.
@@ -45,7 +45,7 @@ export function washing(b,line,L,rng,striped=false){
      for(let i=0;i<=cols;i++){
       const x=x0+(x1-x0)*i/cols,p=point(x,y),u=point(x+.02,y),v=point(x,y+.02),A=[u[0]-p[0],u[1]-p[1],u[2]-p[2]],B=[v[0]-p[0],v[1]-p[1],v[2]-p[2]]
       const N=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],len=hypot(...N)*-side
-      row.push(b.vertex('washing',striped?(r%2?0x446080:0xf9f2db):dye,[p[0]+N[0]/len*.004,p[1],p[2]+N[2]/len*.004],N.map(q=>q/len),x*1.1+n,y*1.1,(side>0?.93:.86)-.13*side*sin(pleats*x+phase+y*.8)*min(1,.3+y)))
+      row.push(b.vertex('washing',dye,[p[0]+N[0]/len*.004,p[1],p[2]+N[2]/len*.004],N.map(q=>q/len),x*1.1+n,y*1.1,(side>0?.93:.86)-.13*side*sin(pleats*x+phase+y*.8)*min(1,.3+y)))
      }
      rows.push(row)
     }

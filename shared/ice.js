@@ -210,7 +210,7 @@ export function iceFor(chart,w,plot){
  if(!w?.province?.builds||!chart)return
  const d=dayOfYear(w)
  let all=seasons.get(chart);if(!all)seasons.set(chart,all=new Map())
- if(d>=48&&d<129&&!w.province.fields?.some(f=>f.plate&&f.until>w.time)){all.delete(w.yearStart);return}
+ if(d>=48&&d<129&&!w.province.fields?.some(f=>(f.plate||f.spell==='breakwater')&&f.until>w.time)){all.delete(w.yearStart);return}
  const second=floor(w.time)
  let ice=all.get(w.yearStart)
  if(ice){ice.waterfront=w.province;ice.time=w.time}

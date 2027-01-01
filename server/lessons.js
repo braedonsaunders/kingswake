@@ -1,3 +1,5 @@
+import {shirtEdge} from '../shared/stillPool.js'
+import {castWork} from './tideWork.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {bearingIce} from '../shared/ice.js'
 import {learned,spellBook} from '../shared/spells.js'
@@ -16,6 +18,12 @@ function facing(pos,v,o,r){
 // The kettle and the last rib are smaller than a walking solid. Shorten
 // the shot only when its actual trajectory reaches one. A nearer wall,
 // creature or the surface of the water still wins in the projectile tick.
+export function pinRange(p,pos,v,range,t){
+ const pin=p.earthPin
+ if(!(pin?.until>t))return range
+ const d=(pin.x-pos.x)*v.x+(pin.y-pos.y)*v.y+(pin.z-pos.z)*v.z
+ return d>0&&d<range&&gap(ahead(pos,v,d),pin)<.58?d:range
+}
 export function lightRange(p,pos,v,chart,range){
  const book=p.jobs?.open
  const goal=book?.['tide.kettle']?.s===0?['reef-salvagers',3,1,.58]:book?.['tide.thumb']?.s===0?['stop-barge-keel',0,24,.81]:null
@@ -43,6 +51,17 @@ export function tend(world,p){
  if(p.sounding?.until<=t)delete p.sounding
  if(p.offerHand<=t)delete p.offerHand
  if(p.spell&&Object.hasOwn(spellBook,p.spell)&&!learned(p,p.spell))p.spell='light'
+ if(p.earthPin?.until<=t)delete p.earthPin
+ if(p.braced&&(p.braced.until<=t||p.worn?.body!==p.braced.key))delete p.braced
+ if(p.hushed){
+  const h=p.hushed,near=p.travel&&Math.hypot(p.travel.x-h.x,p.travel.z-h.z)<3.45
+  if(h.until<=t||p.hp<h.hp||!friend(world,p))delete p.hushed
+  else if(h.inside&&!near){
+   if(p.jobs?.open?.['tide.here']?.s===1)lessonCast(world,p,'listen',h)
+   delete p.hushed
+  }
+  else if(near)h.inside=true
+ }
  if(!r)return
  const o=world.active.get(r.other)
  if(r.until<=t||!friend(world,p)||p.hp<r.hp||
@@ -82,6 +101,7 @@ export function form(world,p,key,pos,v){
  const hit=spellStop(world.marches,pos,end)
  const land=hit||water<=range&&chart.water(end.x,end.z)
  let at=hit||end
+ if(key!=='borrow'&&key!=='sound')return castWork(world,p,key,pos,v,land,at)
  if(key==='borrow'){
   const house=siteById.get('still-pool'),shirt={...toWorld(house,-.89,6.6),y:house.y+2.19}
   const pinned=p.jobs.open['tide.wash']?.s===0&&facing(pos,v,shirt,.83)&&gap(pos,shirt)<gap(pos,at)+.85
@@ -91,8 +111,8 @@ export function form(world,p,key,pos,v){
   const trace=[]
   if(pinned){
    // The pegs let go of the cloth. Its hem and the scorch stay on the wall.
-   for(const [x,y] of [[-.3,.68],[.3,.68],[.29,.26],[.38,-.48],[.26,-.48],[.18,.01],[0,-.09],[-.18,.01],[-.26,-.48],[-.38,-.48],[-.29,.26],[-.3,.68]])
-    trace.push({x:at.x+x,y:at.y+y,z:at.z+2.15})
+   for(const [x,y] of shirtEdge)
+    trace.push({x:at.x+x-.5,y:at.y+y,z:at.z+2.15})
   }else{
    // Trace the receiving surface at release. On a moving object its
    // impression stays behind. On a bank the line follows the old slope.
