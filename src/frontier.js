@@ -1,3 +1,7 @@
+import {fork,char,hide} from './peoples/orcTimber.js'
+import {lancetEdge,heart as bark} from './peoples/elfWood.js'
+import {basalt,grey,light} from './peoples/dwarfStone.js'
+import {fittings as craft,knee} from './peoples/fittings.js'
 import { blaze, burning } from './flames.js';
 import * as T from 'three/webgpu'
 import {Fn,vec3,attribute,reference,uniform,varying,diffuseColor,positionPrevious,positionGeometry} from 'three/tsl'
@@ -19,10 +23,10 @@ const PI = Math.PI, Q = PI / 2, sides = [-1, 1];
 const oak = 0x99613b, walnut = 0x623925, tar = 0x432c26, pine = 0xc98e55;
 const boards = [0xb47946, 0xb88250, 0xcb9359, 0xac734c, 0xc38850];
 const slate = [0x435660, 0x596872, 0x495766, 0x505d69, 0x576474];
-const cedar = [0x954b32, 0x984226, 0x86472f, 0x773b2a, 0xa05a40];
-const lime = 0xd4c8ad, stone = 0xb7ad99, granite = 0x877e72, plaster = 0xf3dfbe;
+const cedar = [0x89765a, 0x806951, 0x745c4a, 0x665644, 0x837356];
+const lime = 0xd4c8ad, stone = 0xb7ad99, granite = 0x877e72, plaster = 0xe1c598;
 const iron = 0x484448, steel = 0x979798, bronze = 0xd39143, brass = 0xffc568;
-const cream = 0xf8dda2, rust = 0xa23622, lake = 0x236267, ink = 0x203439;
+const cream = 0xf8dda2, rust = 0xa23622, lake = 0x464535, ink = 0x203439;
 const color = new T.Color();
 function random(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -179,11 +183,20 @@ class Yard {
   lights = [];
   fires = [];
   goods = [];
-  constructor(kind, seed) {
+  constructor(kind, seed, builders) {
+    this.style=craft(builders)
     this.kind = kind;
     this.rand = random(seed);
     this.objects = Object.values(fittings[kind] || {});
     this.grain = real ? .62 : 1.95;
+  }
+  stain(type,tint){
+   if(type==='wood'){
+    if(tint===walnut)return this.style.wood
+    if(tint===oak)return this.style.rim
+   }
+   if(type==='roof'&&this.style.id!=='human')return this.style.cloth
+   return tint
   }
   pick(palette) { return palette[Math.floor(this.rand() * palette.length)]; }
   at(x,y,z,angle,fn) {
@@ -221,7 +234,7 @@ class Yard {
     temp.set(...p).applyMatrix4(this.basis);out.position.push(temp.x,temp.y,temp.z);
     temp.set(...n).transformDirection(this.basis);out.normal.push(temp.x,temp.y,temp.z);
     out.uv.push(u*ku,v*kv);
-    color.set(tint);out.color.push(color.r*shade,color.g*shade,color.b*shade);
+    color.set(this.stain(type,tint));out.color.push(color.r*shade,color.g*shade,color.b*shade);
     out.warmth.push(0);
     return out.position.length/3-1;
   }
@@ -242,7 +255,7 @@ class Yard {
     const m = new T.Matrix4();
     if (rotation) m.makeRotationFromQuaternion(rotation);
     m.setPosition(x,y,z).premultiply(this.basis);
-    color.set(tint);
+    color.set(this.stain(type,tint));
     const shift = this.rand();
     const [w,h,d] = size ?? [1,1,1];
     for (let i = 0; i < p.count; i++) {
@@ -415,9 +428,9 @@ function flame(b,x,y,z,size) {
 function lantern(b,x,y,z) {
   b.at(x,y,z,0,()=>{
     b.light(0,0,.06,.86);
-    b.burn('wick',0,-.1,0,.05,.1);
-    if (b.put('shiplamp',0,-.21,0)) { b.ring(iron,0,.29,0,.04,.009); return; }
-    b.cyl('fire',0xffa92b,0,0,0,.105,.265,.117,6);
+    b.burn('wick',0,-.025,0,.05,.134)
+    b.wood(cream,0,-.088,0,.084,.134,.084)
+    b.burn('halo',0,.018,0,1.9,.66)
     b.landmark(()=>{
       b.cyl('iron',bronze,0,-.148,0,.14,.052,.11,6);
       b.cyl('iron',iron,0,.189,0,.04,.108,.166,6);
@@ -495,7 +508,7 @@ function portal(b,plan,leaves=true) {
       if (!leaves) continue;
       const width = w/2-.018;
       for (let i = 0; i < 5; i++) {
-        b.wood(i%2 ? lake : 0x306d6b,s*(w/2+.215+width*(i+.5)/5),h*.5, d/2-.054,width/5-.006,h-.09,.096);
+        b.wood(i%2 ? lake : 0x625039,s*(w/2+.215+width*(i+.5)/5),h*.5, d/2-.054,width/5-.006,h-.09,.096);
       }
       for (const y of [.31,h-.33]) {
         b.metal(iron,s*(w/2+.2+width*.44),y,d/2,width*.88,.082,.023);
@@ -503,7 +516,16 @@ function portal(b,plan,leaves=true) {
       }
       b.ring(bronze,s*(w+.035),.99,d/2+.037,.061,.011);
     }
-    b.wood(oak,0,h+.097,0,w+.46,.214,d);
+    b.wood(walnut,0,h+.097,0,w+.46,.214,d)
+    if(b.kind==='tavern'||b.kind==='cottage'||b.kind==='smithy'){
+     const span=w+.85
+     for(const f of sides){
+      const x=f*(w/2+.104)
+      b.strut(walnut,[x,h-.4,d/2],[x,h+.17,d/2+.094],.128,.089)
+      b.wood(walnut,x,h+.163,d/2+.032,.162,.112,.211)
+     }
+     b.wood(b.style.wood,0,h+.287,d/2+.042,span,.113,.177,0,.24)
+    }
     b.wood(pine,0,h+.235,0,w+.59,.046,d+.012);
     for (const s of sides) b.cyl('iron',bronze,s*(w/2+.095),h+.107,d/2,.034,.024,.034,7,0,Q);
   });
@@ -515,8 +537,8 @@ function windowFrame(b,w,low,high,depth,shutters) {
     b.wood(walnut,s*(w/2-.049),y,0,.098,h,depth-.027);
     if (shutters) {
       b.at(s*(w*.745+.018),y,depth/2-.044,0,()=>{
-        for (let i = -1; i <= 1; i++) b.wood(lake,i*w*.16,0,0,w*.16-.005,h,.058);
-        for (const a of sides) b.metal(iron,0,a*h*.335,.035,w*.48,.051,.019);
+        for (let i = -1; i <= 1; i++) b.wood(b.style.cloth,i*w*.16,0,.084,w*.16-.005,h,.058);
+        for (const a of sides) b.metal(iron,0,a*h*.335,.119,w*.48,.051,.019);
       });
     }
   }
@@ -525,7 +547,7 @@ function windowFrame(b,w,low,high,depth,shutters) {
   b.wood(oak,0,low-.044,0,w+.2,.104,depth+.125);
   b.wood(walnut,0,high+.043,0,w+.15,.11,depth-.012);
   b.wood(walnut,0,y,0,.048,h,.067);
-  b.wood(walnut,0,y+.17,0,w,.046,.063);
+  for(const f of sides)b.strut(walnut,[f*(w/2-.09),high-.38,0],[0,high-.04,0],.074,.093)
 }
 
 // The panels are built around real through-openings. This is used for
@@ -534,7 +556,12 @@ function room(b,plan,timber=false) {
   const {w,d,wall:t,lintel,door,ceiling:H} = plan;
   const depth = t-.116;
   const fill = (x,y,z,width,h) => {
-    if (timber) b.rock(plaster,x,y,z,width,h,depth);
+    if(timber&&b.style.id==='dwarf')b.bond(grey,x,y,z,width,h,depth)
+    else if(timber&&b.style.id==='orc'){
+     const n=Math.ceil(h/.32)
+     for(let i=0;i<n;i++)b.wood(i%3?char:walnut,x,y-h/2+h*(i+.5)/n,z,width,h/n,depth+(i%2)*.026)
+    }
+    else if (timber) b.rock(plaster,x,y,z,width,h,depth);
     else b.bond(stone,x,y,z,width,h,depth);
   };
   for (const side of sides) {
@@ -578,13 +605,58 @@ function room(b,plan,timber=false) {
       b.rock(granite,x,.236,z,t+.018,.472,t+.018);
       b.metal(iron,x,.481,z,t+.024,.071,t+.024);
     }
+    if(timber&&side>0){
+     if(b.style.id==='dwarf')for(const f of sides){
+      const x=f*(w/2-t*.64)
+      for(let j=0;j<6;j++)b.bond(j%2?basalt:grey,x,.69+(j+.5)*(H-.69)/6,d/2-.19,j%2?.56:.48,(H-.69)/6-.012,.46)
+     }
+     const face=d/2-.081
+     for(const f of sides){
+      const X=w/2-t*.56,run=X-door/2-.22
+      b.wood(walnut,f*(X-run/2),.72,face,run,.21,.19)
+      b.wood(walnut,f*(X-run*.44),(H+.72)/2,face,.185,H-.72,.18)
+      knee(b.style,(c,a,e,d,w)=>b.strut(c,a,e,w,d),f*X,H-.19,face,-f,run*.82,H-1.03,.2)
+      for(const x of [X,X-run*.44])for(const y of [.73,H-.18])b.wood(pine,f*x,y,face+.11,.068,.068,.041)
+     }
+    }
     b.wood(walnut,0,H-.114,z,w-.016,.229,t+.006);
     b.wood(walnut,side*(w-t)/2,H-.154,0,t+.006,.24,d-2*t);
   }
   portal(b,plan,b.kind==='beacon' || b.kind==='tavern');
 }
 
-function gableRoof(b,w,d,y,rise,palette,trim,timber=true) {
+// The same tooth, lancet and mountain stone used on the public halls.
+// Fit them between the tie and ridge without raising the roof.
+function gableHead(b,w,h){
+ const {id,wood,rim}=b.style
+ if(id==='orc'){
+  for(let i=0;i<7;i++)b.wood(i%2?char:wood,0,h*(i+.5)/7,0,w*(1-(i+.5)/7),h/7,.127)
+  for(const f of sides)b.strut(hide,[f*w*.32,.08,.093],[0,h*.7,.093],.24,.088)
+  // Cut the fork in shallow relief so the next roof can abut the gable.
+  b.at(0,h*.25,.124,0,()=>{
+   b.basis.scale(new T.Vector3(1,1,.24))
+   fork(b,h*.47,0)
+   fork(b,h*.47,2)
+  })
+ }else if(id==='elf'){
+  for(let j=-1;j<=1;j++){
+   const H=h*(j?.47:.84),x=j*w*.15,r=w*.062
+   b.at(x,.08,.025,0,()=>{
+    b.wood(bark,0,H*.32,0,r*2,H*.64,.081)
+    for(const f of sides)b.tube('oak',rim,lancetEdge(r,H,f,.07),.063,6)
+    for(let i=-1;i<=1;i++)b.wood(wood,i*r*.57,H*.31,.071,.042,H*.62,.052)
+   })
+  }
+ }else{
+  for(let j=0;j<6;j++)b.bond(j%2?grey:basalt,0,h*(5.5-j)/6,0,w*(.5+j)/6,h/6-.012,.192)
+  for(const f of sides){
+   b.strut(light,[f*w*.42,.09,.116],[0,h*.89,.116],.17,.12)
+   for(const g of sides)b.strut(rim,[0,h*(.43+.24*g),.126],[f*h*.24,h*.43,.126],.107,.074)
+  }
+ }
+}
+
+function gableRoof(b,w,d,y,rise,palette,timber=true) {
   const pitch = Math.atan2(rise,w/2), slope = rise/(w/2);
   const rows = Math.ceil(Math.hypot(w/2,rise)/.34);
   const tip = y+rise;
@@ -598,11 +670,26 @@ function gableRoof(b,w,d,y,rise,palette,trim,timber=true) {
     for (const s of sides) {
       b.strut(walnut,[0,tip-.06,z],[s*(w/2-.05),y,z],.17,.27);
       b.strut(oak,[s*.2,y+.16,z],[s*w*.27,y+rise*.435,z],.116,.217);
-      b.wood(trim,s*w/4,y+rise/2+.04,side*(d/2-.042),Math.hypot(w/2,rise)+.09,.166,.082,-s*pitch);
-      b.wood(pine,s*w/4,y+rise/2-.057,side*(d/2-.037),Math.hypot(w/2,rise),.038,.07,-s*pitch);
+      b.wood(walnut,s*w/4,y+rise/2+.04,side*(d/2-.042),Math.hypot(w/2,rise)+.09,.166,.082,-s*pitch);
+      b.wood(b.style.rim,s*w/4,y+rise/2-.057,side*(d/2-.037),Math.hypot(w/2,rise),.038,.07,-s*pitch);
     }
     b.wood(walnut,0,y+rise/2,z,.204,rise,.24);
-    if (b.kind !== 'smithy' || side < 0) b.at(0,0,side*(d/2-.066),side<0?PI:0,()=>badge(b,0,y+rise*.45,0,.335,trim));
+    if(b.style.id!=='human')b.at(0,y,side*(d/2-.07),side<0?PI:0,()=>gableHead(b,w,rise))
+    else for(const f of sides){
+     // Tenons in the tie beam and paired studs framing a smoke louvre.
+     for(const t of [.24,.55]){
+      const h=rise*(1-t)-.09
+      b.wood(walnut,f*t*w*.5,y+h*.5,z,.14,h,.23)
+      b.wood(b.style.rim,f*t*w*.5,y+.055,z+side*.145,.072,.063,.033)
+     }
+     b.strut(walnut,[f*.13*w,y+rise*.65,z],[f*.255*w,y+.13,z],.124,.24)
+    }
+    if(b.style.id==='human'&&(b.kind!=='smithy'||side<0)){
+     const h=rise*.39
+     b.wood(tar,0,y+h*.91,z+side*.128,.68,h,.058)
+     for(let i=0;i<5;i++)b.wood(oak,0,y+h*(.5+.2*i),z+side*.178,.72,h*.115,.123,0,side*.31)
+     for(const f of sides)b.wood(walnut,f*.38,y+h*.91,z+side*.154,.105,h+.13,.141)
+    }
     b.wood(oak,side*w/4,y+rise/2,0,Math.hypot(w/2,rise),.11,d-.18,-side*pitch);
     const step = w/(2*rows), length = step/Math.cos(pitch);
     for (let i=0; i<rows; i++) {
@@ -623,7 +710,7 @@ function gableRoof(b,w,d,y,rise,palette,trim,timber=true) {
         z0 = next;
       }
     }
-    b.wood(trim,side*(w/2-.078),y-.044,0,.144,.185,d-.04);
+    b.wood(walnut,side*(w/2-.078),y-.044,0,.144,.185,d-.04);
   }
   const n = Math.round(d/1.24);
   for (let i=0; i<=n; i++) {
@@ -880,7 +967,7 @@ function cottage(b, custom=false) {
   const plan = homes.cottage, f = fittings.cottage;
   floor(b,plan,true);
   room(b,plan,true);
-  gableRoof(b,4.99,4.995,plan.ceiling,2.19,slate,lake);
+  gableRoof(b,4.99,4.995,plan.ceiling,2.19,cedar);
   for (const s of sides) {
     b.wood(walnut,s*1.996,1.456,2.223,.166,2.68,.171);
     b.strut(walnut,[s*1.032,2.43,2.313],[s*1.95,2.79,2.313],.144,.35);
@@ -1034,7 +1121,7 @@ function smithy(b) {
   const plan = homes.smithy, f = fittings.smithy;
   floor(b,plan);
   room(b,plan);
-  gableRoof(b,5.99,4.99,plan.ceiling,1.98,cedar,walnut,false);
+  gableRoof(b,5.99,4.99,plan.ceiling,1.98,cedar,false);
   b.at(f.forge[0],0,f.forge[1],0,()=>hearth(b,f.forge[2],f.forge[3],6.94,true));
   b.at(f.anvil[0],0,f.anvil[1],0,()=>b.landmark(()=>anvil(b)));
   b.at(f.trough[0],0,f.trough[1],0,()=>quench(b,...f.trough.slice(2)));
@@ -1415,14 +1502,16 @@ function beacon(b) {
   });
   for (const s of sides) b.wood(walnut,s*.555,14.72,1.262,.1,2.17,.16);
   b.wood(walnut,0,15.79,1.262,1.3,.13,.17);
-  // The lamp turns overhead on two irons, with room to stand below it.
+  // The beacon burns above the gallery. Its old mounting holds the basket.
   b.metal(iron,0,15.86,0,2.68,.07,.08);b.metal(iron,0,15.86,0,.08,.07,2.68);
   b.cyl('iron',iron,0,15.93,0,.44,.13,.56,12);
-  b.oval('iron',0xffc95d,0,16.639,0,.748,.68,.748);
-  b.light(0,16.1,0,1.1);
-  for (const y of [16.221,16.455,16.683,16.917,17.143]) {
-    b.cyl('iron',brass,0,y,0,.902,.097,.768,12);
+  b.light(0,16.1,0,1.1)
+  for(let j=0;j<12;j++){
+   const a=j*PI/6,x=Math.sin(a),z=Math.cos(a)
+   b.strut(iron,[x*.47,15.96,z*.47],[x*.85,16.94,z*.85],.057,.057,'iron')
   }
+  for(const y of [16.04,16.77])b.ring(iron,0,y,0,y>16.5?.78:.49,.052,Q)
+  for(const [kind,x,y,z,w,h] of blaze(0,16.06,0,1.32,1.36,{n:9,halo:6}))b.burn(kind,x,y,z,w,h)
   b.cyl('iron',iron,0,17.568,0,1.472,.223,1.344,12);
   towerRoof(b,17.694,1.612,1.256,12);
   flag(b,19.434,1.37);
@@ -1449,7 +1538,10 @@ function wall(b) {
     b.rock(lime,s*1.594,.548,0,.446,.166,.987);
     for (let i=0; i<5; i++) b.rock(stone,s*1.594,.78+i*.292,0,.385,.259,.94);
   }
-  colours(b,0,2.406,.45,.783,1.42);
+  colours(b,0,2.406,.45,.783,1.42,b.style.cloth)
+  for(const f of sides)b.at(f*1.58,0,.48,0,()=>{
+   knee(b.style,(c,a,e,d,w)=>b.strut(c,a,e,w,d),0,2.41,0,-f,.77,.95,.104)
+  })
   ladder(b,-.575,-1.33,2.674,-.42,.7);
 }
 
@@ -1615,7 +1707,7 @@ function hall(b) {
         for (const y of [6.136,9.249]) for (const a of sides) slit(b,a*1.238,y,4.01,.558,1.209);
       });
     }
-    gableRoof(b,8.36,6.341,11.08,3.993,slate,walnut);
+    gableRoof(b,8.36,6.341,11.08,3.993,slate);
   });
   const f = fittings.keep;
   b.at(0,0,f.hearth[1],0,()=>hearth(b,f.hearth[2],f.hearth[3],4.902));
@@ -1675,15 +1767,15 @@ function keep(b) {
 }
 
 
-const builders = { cottage, smithy, watchtower, beacon, wall, keep,
-  ...holdHomes({ floor, hearth, bed, coffer, rug, lantern, candle, table, cask, room, gableRoof, supper, colours, badge }) };
+const drawings = { cottage, smithy, watchtower, beacon, wall, keep,
+  ...holdHomes({ gableHead, floor, hearth, bed, coffer, rug, lantern, candle, table, cask, room, gableRoof, supper, colours, badge }) };
 const masters = new Map();
-export function building(kind, custom=false) {
-  if (!Object.hasOwn(builders,kind)) return new T.Group();
-  const key=kind==='cottage'&&custom?'cottage-empty':kind;
+export function building(kind, custom=false, builders='human') {
+  if (!Object.hasOwn(drawings,kind)) return new T.Group();
+  const key=builders+':'+(kind==='cottage'&&custom?'cottage-empty':kind)
   if (!masters.has(key)) {
-    const yard = new Yard(kind,67 + kind.length * 21);
-    builders[kind](yard,custom);
+    const yard = new Yard(kind,67 + kind.length * 21,builders);
+    drawings[kind](yard,custom);
     masters.set(key,yard.finish());
     larder.set(key,yard.goods);
   }
@@ -1691,7 +1783,7 @@ export function building(kind, custom=false) {
 }
 // The loose things in a finished building. Each house needs its own batch.
 const larder = new Map();
-export function furnishing(kind, custom=false) {
-  return larder.get(kind==='cottage'&&custom?'cottage-empty':kind) || [];
+export function furnishing(kind, custom=false, builders='human') {
+  return larder.get(builders+':'+(kind==='cottage'&&custom?'cottage-empty':kind)) || [];
 }
 export default building;

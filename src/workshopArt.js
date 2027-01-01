@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {furniture,limit,storeysOf} from '../shared/workshop.js'
 import {panelHearths} from '../shared/cookFire.js'
+import {buildersOf} from '../shared/stores.js'
+import {fittings} from './peoples/fittings.js'
 import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 import {yard} from './shipwright.js'
@@ -12,9 +14,10 @@ import {needSurface} from './surfaces.js'
 const brickwork=kind=>kind==='kiln'||kind==='pot'||kind==='still'
 
 // A piece on its own, for the catalogue and the floor plan.
-export function model(kind,lit=true){
+export function model(kind,lit=true,builders){
  if(brickwork(kind))needSurface('brick')
  const b=new Mason()
+ b.style=fittings(builders)
  furnish(b,kind)
  const root=b.finish(yard()),fires=lit?flames(b.fx):[]
  if(fires.length)root.add(burning(fires))
@@ -101,7 +104,7 @@ export function drawFurniture(g){
    let gr=groups.get(ck)
    if(!gr)groups.set(ck,gr={cx:(ci+.5)*CELL,cz:(cj+.5)*CELL,list:[],sig:[]})
    const lift=b.y+(b.joinery?.floor?.032:.004)
-   gr.list.push(b);gr.sig.push(b.id,lift,list.length)
+   gr.list.push(b);gr.sig.push(b.id,lift,list.length,buildersOf(g.w.province,b))
    for(const f of list)gr.sig.push(f.kind,f.x,f.z,f.r)
   }
   let built=0
@@ -116,6 +119,7 @@ export function drawFurniture(g){
     const m=new Mason()
     for(const b of gr.list){
      const lift=b.y+(b.joinery?.floor?.032:.004)
+     m.style=fittings(buildersOf(g.w.province,b))
      for(const f of b.furniture)if(!(carried&&f.id===carried&&b.id===hand))furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind)
     }
     const root=m.finish(yard()),fires=roomFires(m.fx)
@@ -137,9 +141,11 @@ export function drawFurniture(g){
   const p=(g.mode==='survey'||g.fit?.on)&&!g.survey.palette&&!lookingAt(g.survey)?g.survey.room:null
   if(p&&p.base){
    const b=p.base,lift=b.y+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]
-   if(placer.kind!==p.kind){
+   const builders=buildersOf(g.w.province,b)
+   if(placer.kind!==p.kind||placer.builders!==builders){
+    placer.builders=builders
     if(placer.mesh){placer.piece.remove(placer.mesh);release(placer.mesh)}
-    placer.mesh=model(p.kind,false)
+    placer.mesh=model(p.kind,false,builders)
     placer.holo.apply(placer.mesh)
     placer.piece.add(placer.mesh)
     placer.kind=p.kind

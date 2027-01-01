@@ -182,6 +182,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function event(m){
   const h=hold(m.id)||m.hold,close=g.walker&&h&&distance(g.walker,h)<reach+40,say=(...a)=>g.places.say(...a)
   const announce=(name,by)=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:bookKey(),now:true})
+  if(m.op==='builders'&&h){h.builders=m.people;return}
   if(m.op==='found'){
    if(g.mode==='survey')resume();if(close)g.echoes?.face?.(m.hold.x,m.hold.z)
    if(m.hold.owner===g.p.id&&close)setTimeout(()=>g.mode==='play'?christen(m.hold,n=>announce(n)):announce(hold(m.hold.id)?.name||m.hold.name),60)
@@ -308,7 +309,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','airSlip','coveredBridge','balcony','kitchen','smithy','market','torch','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','coveredBridge','balcony','kitchen','smithy','market','torch','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
  for(const k of Object.keys(works))if(!order.includes(k))order.push(k)
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(townHere(g.w,g.p,s?.ghost??q)||near())}

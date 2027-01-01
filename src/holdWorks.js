@@ -4,7 +4,8 @@
 import {Mason,pigments,sides,brass,iron,lime,tau} from './portsMason.js'
 import {plant} from './portsGreens.js'
 import {flag} from './portsStreet.js'
-import {awning} from './portsIronwork.js'
+import {boundary,marketFrame,fittings,trestle} from './peoples/fittings.js'
+import {treadwheel} from './treadwheel.js'
 import {burning} from './flames.js'
 import {has,high} from './props.js'
 import {seeded} from '../shared/rules.js'
@@ -63,8 +64,8 @@ function strung(m,names,x,step,y,z,k=1){
 // A post set in the ground, wherever that is.
 function post(m,g,x,z,top,r=.085,{square=false,lean=0}={}){
  const y=g(x,z)-.45
- if(square)m.beam('oak',old,[x,y,z],[x+lean,top,z],r*2,r*2)
- else trunk(m,[x,y,z],[x+lean,top,z],r,()=>.5,{peeled:true,end:ash})
+ if(square||m.style?.id==='dwarf')m.beam('oak',m.style?.wood||old,[x,y,z],[x+lean,top,z],r*2,r*2)
+ else trunk(m,[x,y,z],[x+lean,top,z],r,()=>.5,{peeled:true,end:m.style?.rim||ash})
 }
 // A knee between a post and what it carries.
 const brace=(m,a,b,w=.07)=>m.beam('oak',old,a,b,w,w)
@@ -84,7 +85,7 @@ function shingles(m,a,b,c,d,rnd,{tints=shake,course=.27,over=.12}={}){
   for(let s=-over*.6;s<L+over*.6-.03;){
    const w=min(.13+rnd()*.15,L+over*.6-s),lift=.035+rnd()*.018,low=t0-rnd()*.05,skew=(rnd()-.5)*.018,tint=pick(tints,rnd),k=.82+rnd()*.34
    const p=at(s+.004,low,lift),q=at(s+w-.006,low+skew,lift),r=at(s+w-.006,t1,.012),o=at(s+.004,t1,.012)
-   quad(tint,p,q,r,o,k)
+   quad(m.style&&m.style.id!=='human'&&j%2?m.style.cloth:tint,p,q,r,o,k)
    // The thick end throws a line of shadow. That is what makes it a roof.
    quad(tint,at(s+.004,low,lift-.03),at(s+w-.006,low+skew,lift-.03),q,p,k*.62)
    s+=w
@@ -99,7 +100,7 @@ function gable(m,x,z,w,d,eave,rise,rnd,opt){
   m.beam('oak',old,[x+s*(w/2-.12),eave-.06,z-d/2+.05],[x+s*(w/2-.12),eave+rise-.09,z],.09,.11);m.beam('oak',old,[x+s*(w/2-.12),eave-.06,z+d/2-.05],[x+s*(w/2-.12),eave+rise-.09,z],.09,.11)
   m.beam('oak',old,[x+s*(w/2-.12),eave-.04,z-d/2+.1],[x+s*(w/2-.12),eave-.04,z+d/2-.1],.1,.12)
  }
- for(let i=-1;i<2;i++)m.box('oak',ash,x+i*.0,eave+rise+.005,z+i*.055,w+.24,.035,.12,.8)
+ for(let i=-1;i<2;i++)m.box('oak',m.style.rim,x,eave+rise+.005,z+i*.055,w+.24,.035,.12,.8)
 }
 // Rounded field stones, each turned its own way.
 function stones(m,list,rnd){for(const [x,y,z,s] of list)m.put(pick(['stone2','boulder3','boulder1','stone2'],rnd),x,y,z,rnd()*tau,s*(.85+rnd()*.3),null,(rnd()-.5)*.5,(rnd()-.5)*.5)}
@@ -165,11 +166,8 @@ function rails(m,g,rnd,b){
   for(let i=0;i<n;i++){
    const a=x+(u-x)*i/n,c=z+(v-z)*i/n,X=a+(u-x)/n,Z=c+(v-z)/n,y=g(a,c),Y=g(X,Z)
    post(m,g,a,c,y+tall+.06,.082,{square:true})
-   for(let j=0;j<3;j++){
-    const h=tall*(.24+j*.34)
-    m.beam('oak',j===2?raw:ash,[a,y+h,c],[X,Y+h,Z],.082,.12)
-   }
-   if(hen||pond)for(let j=1;j<7;j++)m.box('oak',old,a+(X-a)*j/7,y+(Y-y)*j/7+.48,c+(Z-c)*j/7,.054,.84,.054)
+   boundary(m,m.style,[a,y,c],[X,Y,Z])
+   if(tall>1)m.beam('oak',m.style.rim,[a,y+1.14,c],[X,Y+1.14,Z],.095)
   }
  }
  line(-5.87,-4.8,5.87,-4.8,6)
@@ -325,7 +323,8 @@ const make={
   for(const x of sides){
    const u=.35*x
    m.cord([[0,y+1.64,1.92],[u,y+.64,1.63],[u,y+.61,2.21],[0,y+1.64,1.92]],.025)
-   m.tube('plain',iron,[[u,y+1,0],[u+.06*x,y+1,0]],.45,16)
+   treadwheel(m,x*.74,y+1,0,.87,.54)
+   m.tube('oak',dark,[[0,y+1,0],[x*.74,y+1,0]],.12,8)
   }
   m.put('crate',0,y+.67,1.91,0,.84)
   m.put('coil',-.68,y,.35,.2,.88)
@@ -348,152 +347,6 @@ const make={
   m.cord([[0,y+1.22,-2.29],[0,y+.14,1.77],[.13,y-.04,2.1]],.046)
   m.put('coil',.12,y-.2,2.14,.23,1.33)
  },
- airSlip(m,g,rnd,b){
-  const y=max(g(0,-3.5),g(0,0),g(-3,-3.5),g(3,-3.5))+.2,stage=max(0,min(4,b.planeStage||0))
-  const wall=0x6f5a46,trim=0xdcc9a4,cedar=0x8d5330,linen=0xe7d9b6,wingTrim=0x7b2d24,copper=0xa8643a
-  // Sloping timber slipway sleepers and launch rails down toward +z (the water).
-  for(let i=0;i<18;i++){
-   const z=-3.3+i*.44,sy=y-.16-max(0,z+1)*.075
-   m.box('oak',i%2?old:dark,0,sy,z,4.9,.14,.22)
-   if(i%3===0)for(const s of sides)trunk(m,[s*2.15,g(s*2.15,z)-.42,z],[s*2.15,sy+.04,z],.13,rnd)
-  }
-  for(const s of sides)m.beam('oak',ash,[s*1.15,y+.08,-3.1],[s*1.15,y-.44,4.25],.22,.2)
-  // Open-front boathouse framing, side walls, back wall and shingled gable roof.
-  const wallH=3.3,ridge=4.95
-  for(const s of sides){
-   for(const z of [-3.75,-1.55,.65,2.85]){
-    post(m,g,s*3.2,z,y+wallH,.11,{square:true})
-    if(z<2.5)brace(m,[s*3.2,y+wallH-.7,z],[s*3.2,y+wallH,z+.65],.09)
-   }
-   m.beam('oak',dark,[s*3.2,y+wallH,-3.85],[s*3.2,y+wallH,2.95],.18,.18)
-   for(let r=0;r<10;r++){
-    const py=y+.12+r*.31
-    if(r>=5&&r<=7){
-     // Open side clerestory bay so light reaches the plane inside.
-     m.box('oak',r%2?wall:old,s*3.24,py,-2.65,.1,.28,2.15)
-     m.box('oak',r%2?wall:old,s*3.24,py,1.75,.1,.28,2.15)
-    }else m.box('oak',r%2?wall:old,s*3.24,py,-.45,.1,.28,6.7)
-   }
-   m.box('oak',trim,s*3.27,y+wallH-.04,-.45,.08,.16,6.85)
-   m.beam('oak',dark,[s*3.2,y+wallH,2.85],[s*2.45,y+wallH-.65,2.85],.1,.1)
-  }
-  // Back wall, rear bench, winch drum and workbench props.
-  for(let r=0;r<10;r++)m.box('oak',r%2?wall:old,0,y+.12+r*.31,-3.78,6.5,.28,.1)
-  for(let i=0;i<6;i++){const h=i*.27,w=max(.4,6.4*(1-h/(ridge-wallH)));m.box('oak',i%2?wall:old,0,y+wallH+h,-3.78,w,.27,.1)}
-  for(const s of sides)m.beam('oak',dark,[s*3.45,y+wallH-.08,-3.78],[0,y+ridge,-3.78],.14,.14)
-  for(const s of sides)m.beam('oak',dark,[s*3.45,y+wallH-.08,2.85],[0,y+ridge,2.85],.14,.14)
-  for(const z of [-3.75,-1.55,.65,2.85]){
-   m.beam('oak',old,[-3.2,y+wallH,z],[3.2,y+wallH,z],.12,.12)
-   for(const s of sides)m.beam('oak',old,[s*3.35,y+wallH-.05,z],[0,y+ridge-.04,z],.12,.12)
-  }
-  m.beam('oak',dark,[0,y+ridge-.06,-4.05],[0,y+ridge-.06,3.15],.16,.16)
-  shingles(m,[-3.65,y+wallH-.18,-4.1],[-3.65,y+wallH-.18,3.2],[0,y+ridge+.06,3.2],[0,y+ridge+.06,-4.1],rnd,{over:.02})
-  shingles(m,[3.65,y+wallH-.18,3.2],[3.65,y+wallH-.18,-4.1],[0,y+ridge+.06,-4.1],[0,y+ridge+.06,3.2],rnd,{over:.02})
-  // Rear winch, bench and props.
-  for(const s of sides)m.box('oak',old,s*1.2,y+.5,-3.1,.22,1.15,.24)
-  m.tube('oak',dark,[[-1.4,y+.92,-3.1],[1.4,y+.92,-3.1]],.16,12)
-  m.cord([[0,y+1.08,-3.1],[0,y+.18,-1.8]],.038)
-  m.box('oak',ash,-2.1,y+.82,-3.3,1.5,.08,.65)
-  for(const x of [-2.75,-1.45])m.box('oak',old,x,y+.4,-3.3,.12,.82,.58)
-  m.put('barrel',2.45,g(2.45,-3.2),-3.2,0,.85);m.put('crate',2.4,g(2.4,-2.2),-2.2,.2,.8)
-  m.put('coil',-2.4,y,.8,.3,1.05);m.put('plank',-2.75,y+.08,-1.1,0,1.05)
-  m.lamp(0,y+wallH-.1,2.65,1,{glow:5.5});m.lamp(0,y+wallH-.1,-2.35,.9,{glow:4.5})
-  // Wooden assembly trestles (stages 0-1 support the fuselage; stages 2-4 switch to low float chocks).
-  const py=y+1.25
-  if(stage<=1)for(const [tz,th] of [[-1.15,1.02],[1.25,.88]]){
-   m.box('oak',ash,0,y+th,tz,1.4,.12,.14)
-   for(const s of sides)m.beam('oak',old,[s*.72,y-.04,tz],[s*.52,y+th+.04,tz],.1,.1)
-   m.beam('oak',old,[-.56,y+th*.48,tz],[.56,y+th*.48,tz],.08,.08)
-  }else for(const tz of [-.75,1.35])m.box('oak',ash,0,y-.02,tz,2.8,.12,.18)
-  // ---- Stage 1: Airframe truss skeleton (nose pointing +z toward water) ----
-  if(stage>=1){
-   const nose=2.3,tail=-2.25
-   const nw=.34,nh=.36,tw=.09,th=.12
-   const pt=(z,sx,sy)=>{const t=(z-tail)/(nose-tail);return [sx*(tw+(nw-tw)*t),py+sy*(th+(nh-th)*t),z]}
-   // Four main spruce/maple longerons.
-   for(const sx of sides)for(const sy of sides)m.beam('oak',ash,pt(tail,sx,sy),pt(nose,sx,sy),.065,.065)
-   // Cross-frames & truss bracing along the hull.
-   for(let i=0;i<=6;i++){
-    const z=tail+(nose-tail)*i/6
-    for(const sy of sides)m.beam('oak',raw,pt(z,-1,sy),pt(z,1,sy),.045,.045)
-    for(const sx of sides)m.beam('oak',raw,pt(z,sx,-1),pt(z,sx,1),.045,.045)
-    if(i<6){
-     const zn=tail+(nose-tail)*(i+1)/6
-     for(const sx of sides)m.beam('oak',old,pt(z,sx,-1),pt(zn,sx,1),.032,.032)
-    }
-   }
-   // Pilot seat, cockpit coaming and tail fin spars.
-   m.box('oak',cedar,0,py-.22,-.15,.52,.08,.44)
-   m.box('oak',cedar,0,py+.02,-.38,.52,.44,.07)
-   m.beam('plain',iron,[0,py-.18,.15],[0,py+.24,.08],.03,.03)
-   m.beam('oak',ash,[0,py+.12,tail],[0,py+.88,tail+.15],.055,.055)
-   m.beam('oak',ash,[0,py+.88,tail+.15],[0,py+.2,tail+.9],.045,.045)
-   m.beam('oak',ash,[-1.05,py+.14,tail+.28],[1.05,py+.14,tail+.28],.05,.05)
-   if(stage>=3){
-    // Covered fuselage decking & sides in warm doped linen once rigged.
-    m.box('plain',linen,0,py-.02,.3,.64,.62,2.55)
-    m.box('plain',linen,0,py-.02,-1.35,.38,.36,1.65)
-    m.box('oak',cedar,0,py+.31,-.12,.68,.07,.86)
-   }
-  }
-  // ---- Stage 2: Twin cedar floats & steel V-struts ----
-  if(stage>=2){
-   const fy=y+.22
-   for(const s of sides){
-    const fx=s*1.15
-    m.box('oak',cedar,fx,fy,.35,.52,.42,3.45)
-    m.box('oak',cedar,fx,fy+.03,2.35,.4,.34,.75)
-    m.box('oak',dark,fx,fy+.06,2.85,.22,.22,.45)
-    m.box('oak',ash,fx,fy+.22,.4,.46,.05,3.2)
-    // Angled steel V-struts from pontoon up to fuselage longerons.
-    m.beam('plain',iron,[fx,fy+.22,1.35],[s*.32,py-.26,1.45],.05,.05)
-    m.beam('plain',iron,[fx,fy+.22,1.35],[s*.32,py-.26,.55],.045,.045)
-    m.beam('plain',iron,[fx,fy+.22,-.65],[s*.32,py-.26,-.45],.05,.05)
-    m.beam('plain',iron,[fx,fy+.22,-.65],[s*.32,py-.26,.35],.045,.045)
-   }
-   // Steel spreader bars between floats.
-   for(const sz of [-.55,1.25])m.beam('plain',iron,[-1.15,fy+.22,sz],[1.15,fy+.22,sz],.05,.05)
-  }
-  // ---- Stage 3: Biplane linen wings, interplane struts & covered tail ----
-  if(stage>=3){
-   const wz=.72,loY=py-.18,hiY=py+1.16
-   // Lower and upper wings with cedar/maroon wingtips and rib texture bars.
-   m.box('plain',linen,0,loY,wz,5.35,.11,1.14)
-   m.box('plain',linen,0,hiY,wz+.12,5.65,.11,1.18)
-   for(const s of sides){
-    m.box('plain',wingTrim,s*2.45,loY,wz,.48,.115,1.14)
-    m.box('plain',wingTrim,s*2.6,hiY,wz+.12,.52,.115,1.18)
-    for(const sx of [1.15,2.25]){
-     for(const dz of [-.34,.34])m.beam('oak',cedar,[s*sx,loY+.04,wz+dz],[s*sx,hiY-.04,wz+.12+dz],.045,.055)
-    }
-    m.cord([[s*1.15,loY+.06,wz],[s*2.25,hiY-.06,wz+.12]],.016)
-    m.cord([[s*2.25,loY+.06,wz],[s*1.15,hiY-.06,wz+.12]],.016)
-    // Cabane struts above cockpit.
-    m.beam('plain',iron,[s*.3,py+.24,wz-.22],[s*.42,hiY-.04,wz-.12],.04,.04)
-    m.beam('plain',iron,[s*.3,py+.24,wz+.42],[s*.42,hiY-.04,wz+.48],.04,.04)
-   }
-   // Covered tailplane and rudder fin.
-   m.box('plain',linen,0,py+.14,-1.96,2.15,.08,.76)
-   m.box('plain',wingTrim,0,py+.54,-2.02,.08,.78,.86)
-  }
-  // ---- Stage 4: Steam boiler, brass stack, lamps & carved propeller ----
-  if(stage>=4){
-   // Riveted nose engine cowling & iron steam boiler.
-   m.box('plain',iron,0,py+.02,1.88,.66,.66,.92)
-   m.tube('plain',copper,[[0,py+.05,1.5],[0,py+.05,2.38]],.26,12)
-   m.tube('brass',brass,[[0,py+.3,1.72],[0,py+.52,1.72]],.12,10)
-   // Tall angled brass exhaust stack behind the cowling.
-   m.tube('brass',brass,[[.24,py+.26,1.52],[.34,py+.92,1.44]],.065,10)
-   // Cockpit windscreen & brass float bow lamps.
-   m.box('brass',brass,0,py+.46,.42,.48,.24,.04)
-   for(const s of sides)m.round('brass',brass,s*1.15,y+.46,2.62,.08,.1,.08,8)
-   // Brass spinner hub & laminated mahogany two-blade propeller.
-   m.round('brass',brass,0,py+.05,2.44,.11,.14,.11,10)
-   m.box('oak',cedar,0,py+.05,2.48,.16,1.56,.05)
-   m.box('brass',brass,0,py+.78,2.48,.14,.14,.055)
-   m.box('brass',brass,0,py-.68,2.48,.14,.14,.055)
-  }
- },
  sawpit(m,g,rnd){
   const y=g(0,0)+.11
   m.box('plain',0x241b16,0,y-.15,0,1.6,.18,3.89)
@@ -504,6 +357,11 @@ const make={
   }
   trunk(m,[0,y+1.21,-2.1],[0,y+1.21,2.1],.296,rnd)
   m.beam('plain',iron,[-.1,y+.12,.3],[-.1,y+2.32,.58],.035,.23)
+  pole(m,[-.45,y+.12,.3],[.27,y+.12,.3],.041,dark)
+  for(let j=0;j<16;j++){
+   const h=y+.16+j*.132,z=.42+j*.0168
+   for(const f of sides)m.face('plain',iron,...(f>0?[[h,z-.014],[h+.11,z],[h+.024,z+.046]]:[[h,z-.014],[h+.024,z+.046],[h+.11,z]]).map(([a,b])=>[-.1+.016*f,a,b]))
+  }
   pole(m,[-.53,y+2.3,.58],[.36,y+2.3,.58],.05,dark)
   for(let i=0;i<5;i++)for(let j=0;j<3;j++)m.box('oak',i%2?ash:raw,1.38+j*.284,y+i*.103,0,.269,.092,3.25-rnd()*.23)
   m.put('sack',1.36,g(1.36,1.99),1.99,.4,.72)
@@ -677,13 +535,18 @@ const make={
   rubble(m,x,y-.28,z,2.05,1.61,2,rnd)
   for(let i=0;i<16;i++){
    const r=.9-Math.min(i,12)*.045
-   m.round('rock',i%2?0x954d35:0x874531,x,y+1.3+i*.18,z,r,.179,r-.04,12)
-   if(i%4===0)m.round('plain',iron,x,y+1.3+i*.18,z,r+.019,.065,r+.02,12)
+   // Clay throat with a dry stone jacket below the hot lip.
+   const v=y+1.3+i*.18
+   m.round('rock',i<12?dark:clay,x,v,z,r,.18,i<12?r-.042:r,10)
+   if(i<12)for(let j=0;j<9;j++){
+    const a=(j+.5*(i%2))*tau/9
+    m.at(x,v,z,a).box('rock',rock[(i+3*j)%rock.length],0,.094,r-.024,r*.701,.17,.14)
+   }
   }
   m.round('rock',old,x,y+4.15,z,.49,.2,.48,12)
   m.round('plain',0x251914,x,y+4.34,z,.31,.02)
   m.box('plain',0x150f0b,x,y+.41,z+1.015,1.05,.78,.1)
-  m.box('plain',iron,x,y+1.23,z+1.06,1.56,.14,.22)
+  m.box('rock',rock[1],x,y+1.15,z+1.06,1.58,.29,.29)
   for(const f of sides)m.box('rock',clay,x+.63*f,y+.35,z+1.06,.23,.86,.26)
   m.put('embers',x,y+.43,z+1.13,0,[.9,.65,.72]);m.fire(x,y+.47,z+1.12,.8,.55,{n:7})
   m.effect('halo',x,y+.74,z+1.17,1.35,.86)
@@ -918,7 +781,12 @@ const make={
   for(let i=0;i<9;i++){const a=i/9*tau+.2,x=1.05*sin(a),z=1.05*cos(a);m.at(x,g(x,z)-.06,z,a+rnd()*.3).box('rock',pick(rock,rnd),0,0,0,.5+rnd()*.12,.08,.38+rnd()*.1,.85)}
  },
  torch(m,g,rnd,b){
-  const flame=(y,z)=>{m.round('oak',old,0,y-.1,z,.05,.055,.15,8);m.put('embers',0,y+.02,z,0,[.12,.16,.12]);m.fire(0,y+.02,z,.17,.34,{n:4,smoke:false,sparks:false});m.effect('halo',0,y+.16,z,4.2)}
+  const flame=(y,z)=>{
+   for(let j=0;j<5;j++){
+    const a=j*tau/5,x=cos(a),v=sin(a)
+    m.beam('oak',m.style.rim,[x*.046,y-.15,z+v*.046],[x*.077,y+.064,z+v*.077],.044)
+   }
+   m.round('oak',m.style.wood,0,y-.1,z,.05,.055,.15,8);m.put('embers',0,y+.02,z,0,[.12,.16,.12]);m.fire(0,y+.02,z,.17,.34,{n:4,smoke:false,sparks:false});m.effect('halo',0,y+.16,z,4.2)}
   if(Number.isFinite(b.hook)){
    m.box('plain',iron,0,.05,.015,.1,.34,.03);m.tube('plain',iron,[[0,.12,.02],[0,.1,.12],[0,.17,.2]],.013,6);m.tube('plain',iron,[[0,.32,.02],[0,.33,.13],[0,.38,.235]],.013,6)
    trunk(m,[0,-.02,.13],[0,.46,.25],.026,rnd,{peeled:true});flame(.56,.27);return
@@ -926,13 +794,18 @@ const make={
   const y=g(0,0);trunk(m,[0,y-.4,0],[0,y+1.36,0],.034,rnd,{peeled:true});stones(m,[[.1,y-.03,.03,.11],[-.08,y-.03,.08,.1],[0,y-.03,-.11,.11]],rnd);flame(y+1.44,0)
  },
  lamp(m,g,rnd){
-  const y=g(0,0);trunk(m,[0,y-.5,0],[0,y+2.95,0],.075,rnd,{peeled:true});stones(m,[[.17,y-.05,.05,.17],[-.12,y-.05,.13,.16],[-.02,y-.05,-.17,.18]],rnd)
-  m.tube('plain',iron,[[0,y+2.62,0],[0,y+2.86,.12],[0,y+2.94,.32],[0,y+2.86,.46],[0,y+2.78,.47]],.017,7);m.tube('plain',iron,[[0,y+2.4,0],[0,y+2.5,.16],[0,y+2.7,.24],[0,y+2.92,.26]],.011,6)
-  m.lamp(0,y+2.78,.47,1.05,{glow:6.5});m.round('oak',old,0,y+2.94,0,.1,.07,.05,8)
+  const y=g(0,0)
+  post(m,g,0,0,y+2.97,.123,{square:true})
+  m.beam('oak',m.style.wood,[0,y+2.18,0],[0,y+2.84,.41],.1)
+  m.box('oak',m.style.rim,0,y+2.78,.21,.16,.13,.77)
+  for(const h of [.22,2.67])m.box('oak',dark,0,y+h,0,.284,.1,.284)
+  stones(m,[[.17,y-.05,.05,.17],[-.12,y-.05,.13,.16],[-.02,y-.05,-.17,.18]],rnd)
+  m.lamp(0,y+2.78,.47,1.05,{glow:6.5})
  },
  table(m,g,rnd){
   const y=max(g(-1.2,0),g(1.2,0),g(0,0))
-  for(const x of [-.95,.95]){for(const f of sides)m.beam('oak',old,[x,g(x,f*.34)-.1,f*.36],[x,y+.74,-f*.16],.085,.085);m.beam('oak',old,[x,y+.7,-.36],[x,y+.7,.36],.08,.08)}pole(m,[-.95,y+.36,0],[.95,y+.36,0],.035,old)
+  for(const x of [-.95,.95])trestle(m.at(0,y,0),x,.79,.74,m.style)
+  pole(m,[-.95,y+.36,0],[.95,y+.36,0],.045,m.style.wood)
   for(let i=0;i<4;i++)m.at(0,0,-.3+i*.2).box('oak',pick([ash,raw,old],rnd),(rnd()-.5)*.05,y+.74,0,2.6+(rnd()-.5)*.06,.055,.195,.88)
   for(const f of sides){const z=f*.85;for(const x of [-.85,.85])for(const s of sides)m.beam('oak',old,[x,g(x,z+s*.12)-.08,z+s*.13],[x,y+.42,z+s*.05],.06,.06);m.box('oak',ash,0,y+.42,z,2.4,.05,.34,.86);m.seat(0,y+.48,z,f>0?PI:0,2.4,'table')}
   for(let i=0;i<6;i++)m.put(pick(['mug','tankard','mug'],rnd),-.95+i*.38,y+.795,(i%2?1:-1)*.22,rnd()*tau,1);for(const [x,z] of [[-.75,.2],[0,-.18],[.7,.2]]){m.put('plates',x,y+.795,z,0,.85)};m.put('loaf',-.3,y+.795,.05,1,1);m.put('pitcher',.36,y+.795,0,2,1.1);m.put('candle',0,y+.795,.08,0,1.3);m.effect('wick',0,y+.97,.08,.035,.08);m.effect('halo',0,y+1.05,.08,2.6)
@@ -941,7 +814,12 @@ const make={
   const y=max(g(-1.6,-.9),g(1.6,-.9),g(-1.6,.8),g(1.6,.8)),dye=flags[(b.id*3)%flags.length]
   for(const x of [-1.62,1.62]){post(m,g,x,-1,y+2.62,.075);post(m,g,x,.78,y+2.3,.065);m.beam('oak',old,[x,y+2.58,-1.05],[x,y+2.26,.86],.08,.08)}
   pole(m,[-1.8,y+2.6,-1],[1.8,y+2.6,-1],.05,old);pole(m,[-1.8,y+2.28,.8],[1.8,y+2.28,.8],.045,old)
-  awning(m,0,y+2.68,-1.05,3.6,dye,2.15,.42)
+  marketFrame(m.at(0,y,-.32),m.style,1.62)
+  for(let j=0;j<8;j++){
+   const x=(j-4)*.45,fall=y+2.26+.026*cos(j*1.5),end=y+2.26+.026*cos((j+1)*1.5)
+   m.face('canvas',m.style.cloth,[x,fall,1.1],[x+.45,end,1.1],[x+.45,y+2.68,-1.05],[x,y+2.68,-1.05],.74)
+   m.face('canvas',dye,[x,fall,1.1],[x+.225,fall-.21,1.12],[x+.45,end,1.1])
+  }
   // The counter, boarded in front, and shelves of what there is.
   for(let i=0;i<20;i++)m.box('oak',pick([ash,old,shake[1]],rnd),-1.52+i*.16,y-.05,.72,.152,.86,.03,.8);for(let i=0;i<4;i++)m.box('oak',pick([raw,ash],rnd),0,y+.82,.03+i*.2,3.24,.05,.195,.9);for(const x of [-1.5,0,1.5])post(m,g,x,.1,y+.82,.045,{square:true})
   const goods=[['apples',-1.3,.4,.9],['basket',-.88,.38,1.35],['potato',-.86,.36,1],['potato',-.93,.42,1],['loaf',-.42,.5,1],['loaf',-.18,.35,1],['cheese',.1,.48,.9],['fishbasket',.6,.4,.85],['trout',.55,.42,1],['trout',.68,.38,1],['jar',1.05,.5,1],['jug',1.25,.32,1],['scale',1.42,.5,.8]]
@@ -1007,7 +885,7 @@ function coffer(m,b,rnd){
 // The parts that go up plank by plank, the goods that arrive when it is
 // finished, and its lights.
 export function workModel(b,ground=()=>0){
- const fx={},goods=[],m=new Mason({},fx,0,0,0,0,goods),rnd=seeded((b.id||1)*7919+b.kind.length*131);for(let i=0;i<4;i++)rnd()
+ const fx={},goods=[],m=new Mason({},fx,0,0,0,0,goods,fittings(b.builders)),rnd=seeded((b.id||1)*7919+b.kind.length*131);for(let i=0;i<4;i++)rnd()
  make[b.kind]?.(m,ground,rnd,b)
  const lid=works[b.kind]?.capacity&&coffer(m,b,rnd)
  const list=m.goods.splice(0),root=m.finish(palette())

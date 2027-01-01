@@ -160,7 +160,7 @@ export function mineTool(chart,v,q,mode,pay,owner){
  if(mode==='steam'&&!pump.steam){
   if(!pay({ore:4,tools:1}))return 'Upgrade with 4 iron and 1 tool'
   pump.steam=true;pump.owner=owner
-  return 'Steam pump running'
+  return 'Bucket chain running'
  }
  pump.turn=(pump.turn||0)+1
  pool.level=Math.max(pool.floor,pool.level-.32)
