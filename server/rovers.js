@@ -600,6 +600,12 @@ export function warrantOrders(world,e,targets,step){
   return steer(world,e,step,bearing(e,mark),3,e.hooks?'Hooks out':'Coming alongside')
  }
  delete e.hooks
+ // The crossing patrol regroups on short sail if the quarry breaks
+ // through its line. The heavy wings have a second pair already astern.
+ if(e.stars===3&&d>155&&abs(wrap(bearing(s,e)-s.yaw))>2.2){
+  e.chasing=s.id;e.quiet=false;e.aimAt=0
+  return steer(world,e,step,bearing(e,s),1,'Reforming the line')
+ }
  if(e.wing&&d>155&&e.stars>=3){
   const side=e.wing%2?-1:1
   const foot=offset(s,side*(e.wing>2?118:68),e.wing>2?80:-Math.min(130,48+Math.abs(s.speed)*4))

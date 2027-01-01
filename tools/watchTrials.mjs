@@ -42,6 +42,9 @@ const times=[],trial=(hull,stars,shift,route)=>{
      const a=offset(s,0,-Math.max(9,s.speed*2))
      brake||=inReeds(atlas,s)||atlas.height(a.x,a.z)>-draught(h)-.4
     }
+    // A caravel or larger can make the gap between the lead ship
+    // and her wing. Slower boats keep away until the hooks come out.
+    if(route==='cut'&&h.tier>=5&&k<160)course=start.yaw+.55
     if(route==='cut'&&!spent&&wing.some(e=>e.hooks)){order='stern';course=bearing(near,s)+Math.PI/2}
     if(route==='smoke'&&!spent&&wing.some(e=>e.hooks))order='stern'
    }

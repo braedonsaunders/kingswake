@@ -1033,7 +1033,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  }
  const skill=rank(s,'gunner')
  if(!npc)learn(s,'gunner',deck?1:3)
- const force=s.escort?.22:!npc?1:s.warrant?[0,.1,.14,.48,.54,.63,.75][s.stars]:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
+ const force=s.escort?.22:!npc?1:s.warrant?[0,.1,.14,.48,.54,.66,.75][s.stars]:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  // The watch fires in turns. A whole battery of chain could take every
  // spar off a small boat in one volley, before the helm could answer.
  const mouths=s.warrant?aim.guns.slice(0,Math.max(1,s.stars-1)):aim.guns
@@ -1448,7 +1448,7 @@ function harbourGuns(w,players){
  for(const s of players){
   if(!s.active||s.hp<=0||s.racing||s.board?.foot)continue
   const port=sheltered(w,s),p=w.active.get(s.id),j=p?.justice
-  if(!w.alone&&j?.level>=2&&pastChain(p)&&!frozen(w,s)&&j.towns?.[j.port]?.fine&&now>j.grace&&['piracy','sinking','killing'].includes(j.charge)){
+  if(!w.alone&&j?.level>=2&&hulls[s.hull].guns&&pastChain(p)&&!frozen(w,s)&&j.towns?.[j.port]?.fine&&now>j.grace&&['piracy','sinking','killing'].includes(j.charge)){
    if(port&&!port.own&&(j.level===6||j.towns[port.id]?.fine)&&!(j.battery>now)&&!s.pilotage){
     const gun=train(w,port,s)
     if(!gun)continue
