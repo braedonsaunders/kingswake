@@ -105,3 +105,38 @@ export function keepsakes(w,s){
  const id=s.id.split('.')[0]
  return Object.values(w?.province?.jobs?.changes||{}).filter(o=>o.place===id&&o.keep)
 }
+
+// Width, depth, height, offset towards the work wall, projection into the room.
+// All marks below are local to the lot, as are the walking obstacles.
+const benchesAt={
+ baker:[2.65,.89,.94,-.48,.42],chandler:[2.16,.92,.92,.64,.57],charts:[3.2,1.02,.92,0,.65],
+ jeweller:[1.94,.91,.97,.34,.33],healer:[2.26,.82,.96,-.6,.29],market:[3.45,.96,.86,0,.52],
+ stable:[1.64,.76,.91,-.8,.83],tanner:[2.4,.91,.92,.44,.1],fletcher:[2.9,.76,.95,.27,.28]
+}
+export function fitTrade(s,l){
+ const X=l.w/2,Z=l.d/2,c=s.counters[0],f=s.f
+ const [width,d,h,shift,push]=benchesAt[s.kind]
+ const w=Math.min(width,l.w-1.7),x=f*Math.sign(shift)*Math.min(Math.abs(shift),Math.max(0,X-w/2-1.32))
+ const z=Math.min(Z-2.4,c.z+push)
+ Object.assign(c,{w,x,z,d,h,reach:d*.5+.33})
+ // The working aisle belongs to the keeper. A row of equipment runs across
+ // the back. Leave room to stand in front of it and at either end of the till.
+ s.solid.length=0
+ s.solid.push({x,z:z-.56,w,d:d+1.12},{x:0,z:-Z+.9,w:l.w,d:1.8})
+ const stall=s.kind==='stable',wide=X>=3.38
+ const span=stall?Math.min(1.74,X-1.62):wide?1.04:.71
+ const run=Math.min(l.d-1.4,stall?4.65:3.5)
+ s.side={x:f*(X-.36-span/2),z:stall?-Z+.55+run/2:0,w:span,d:run}
+ s.solid.push(s.side)
+ if(wide){
+  s.wing={x:-f*(X-.92),z:.08,w:1.1,d:2.34}
+  s.solid.push(s.wing)
+ }
+ // The stock book and the objects that can be pointed at share these marks.
+ const items=s.list.filter(o=>o.prop)
+ for(const [i,{k,prop}] of items.entries()){
+  const n=Math.ceil(items.length/2),j=i%2?1:-1
+  const u=Math.floor(i/2),step=(w/2-.23)/n
+  s.displays.push({k,prop,x:x+j*(.22+(u+.5)*step),z:z+d*(.35-.2*(u%2)),y:h+.1,span:step})
+ }
+}
