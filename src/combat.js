@@ -315,6 +315,17 @@ function effects(scene,game) {
   const warned=new Map(),tip=V(),hilt=V()
   function update(dt){
     fields(dt)
+    const cinder=game.wild?.live.get('den:cinderback/0')
+    if(cinder?.at?.d<84&&game.clock>=(cinder.ash||0)){
+      const {x,y,z,speed}=cinder.at,heat=cinder.heat||0
+      cinder.ash=game.clock+.106
+      const dx=rnd()*1.65,dz=rnd()*1.7
+      if(heat>.12){
+        puff(SMOKE,x+dx,y+3.28,z+dz,[.43,1.18,.11],[.22,.19,.17],.58,2.37,{alpha:.24,grow:1.8,drag:.47})
+        puff(GLOW,x+dx,y+3.38,z+dz,[0,.2,0],[1.5,.31,.04],.55,.34,{alpha:.18*heat})
+      }
+      if(speed>.2)for(let j=0;j<3;j++)puff(SMOKE,x+dx+rnd(),y+1.4+rnd(),z+dz,[rnd(),-.93,rnd()],[.55,.53,.48],.054,1.68,{alpha:.87,grow:-.38,drag:.34})
+    }
     for(const [id,a] of arrows){
       if(a.embedded!=null){
         a.embedded-=dt

@@ -11,6 +11,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {siegeIron} from './cinder.js'
 import {roost} from './sedge.js'
 import {fitWarSeat} from './workingBeasts.js'
 import {makeBird} from './wildfowl.js'
@@ -101,7 +102,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','cinderback','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -179,6 +180,7 @@ export const manners={
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
+ cinderback:{walk:1.45,run:10.5,swing:.35,roll:.052,heavy:1,warn:.35},
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
  sedgemaw:{walk:1.4,run:6,swing:.32,roll:.04,heavy:1,crawl:1,warn:.38},
  marshdrake:{walk:.74,run:4.9,swing:.38,roll:.05,heavy:1,crawl:1,warn:.24},
@@ -227,6 +229,7 @@ function guardHairs(kind,g){
  return geo
 }
 const pupils={
+ cinderback:[.302,2.691,-1.989,.046,-.078],
  ox:[.136,1.359,-1.184,.025,.108],
  warbear:[.165,1.093,-1.164,.018,-.021],vesksnapper:[.086,.674,-1.382,.02,-.088],
  irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.125,1.207,-.99,.014,.019],
@@ -243,7 +246,7 @@ function gaze(kind){
  if(!sockets.has(kind)){
   const [x,y,z,r,mid=0]=pupils[kind],[,hx,hy,hz]=book[kind].joints.head
   const ball=new T.SphereGeometry(r,10,7).scale(.76,.86,1)
-  const pair=[1,-1].map(side=>ball.clone().translate(mid+x*side-hx,y-hy,z-hz))
+  const pair=[1,-1].map(side=>ball.clone().translate(mid+x*side-hx,y-hy,z-hz+(kind==='cinderback'?side*.029:0)))
   sockets.set(kind,mergeGeometries(pair))
  }
  return new T.Mesh(sockets.get(kind),glass)
@@ -273,6 +276,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
  if(island)mesh.boundingSphere.radius=7
  if(bones.fin1){
@@ -377,11 +381,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  const walker=way.gaits&&gaits({bones,joints,mesh,legs,way})
  let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,sleep:0,swim:0,look:0,alert:0,tired:0},posed=false,carryDt=0,stagger=(seed%5)*.017
  return {group,mesh,bones,kind,way,rest:base,
-  dispose(){if(island)island.dispose();mesh.skeleton.dispose()},
+  dispose(){if(armour)armour.dispose();if(island)island.dispose();mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, sit, sleep, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   if(armour)armour.update(t,d,want)
    if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
    if(saddle)saddle.visible=d<68
    if(eyes)eyes.visible=d<11

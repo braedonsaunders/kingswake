@@ -122,12 +122,14 @@ def build(name,e,rigid):
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
- else:p,n,uv,k,maps=source_mesh(name,e,rigid)
+ else:p,n,uv,k,maps=source_mesh(e.get('source',name),e,rigid)
  if e.get('fit'):
   p,n=great.fit(p,n,e)
   painter=e.get('paint')
  tris,px=e.get('tris',9000),e.get('px',1024)
  points=None
+ if e.get('solid') and not e.get('photo'):
+  points=lambda:cloud([(p,n,uv,k)],[maps],1600000)
  if e.get('photo'):
   points=lambda:(p,n,maps['detail'],sample(maps['orm'],uv))
  v,f=p,k
@@ -210,6 +212,7 @@ def build(name,e,rigid):
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
+BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=283,fit=True,hump=True,tall=3.2,paint=great.cinder,tris=23100,px=2048,rough=176)
 lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
 livestock=['cow','goat','pig','marshdrake','sedgemaw',*lake]
@@ -218,6 +221,6 @@ upright=['quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if name not in livestock+upright and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')
