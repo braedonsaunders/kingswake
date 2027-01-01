@@ -170,7 +170,7 @@ function camp(world,p,i){
  equip(p,3,'fur')
  const {w,atlas}=world,v=w.province
  if(!i){
-  stand(world,p,-21760,400,iceHeight)
+  stand(world,p,-21920,480,iceHeight)
   p.workshop={runner3:1,plainHut:1}
   const act=(op,id)=>world.action(p,{type:'transport',op,id,tier:3})
   act('launch')
