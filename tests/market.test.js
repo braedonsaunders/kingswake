@@ -122,7 +122,7 @@ test('a thousand trades by two people make and lose nothing but what was agreed'
   const p=people[i%2],all=k=>p.goods[k]+p.ship.goods[k],k=wareKeys[Math.floor(r()*10)],n=[1,10,1+Math.floor(r()*50)][Math.floor(r()*3)],op=r()<.55?'buy':'sell'
   if(r()<.1){p.district=ids[Math.floor(r()*18)];if(r()<.8)p.ship.port=p.district}
   if(r()<.2)w.time+=r()*900
-  const was={k:p.ship.port===p.district?all(k):p.goods[k],gold:p.gold,all:Object.fromEntries(wareKeys.map(x=>[x,all(x)]))},due=op==='buy'?costs(w,p.district,k,n):pays(w,p.district,k,n),lines=said.length
+  const was={k:p.ship.port===p.district?all(k):p.goods[k],gold:p.gold,all:Object.fromEntries(wareKeys.map(x=>[x,all(x)]))},due=op==='buy'?costs(w,p.district,k,n,p):pays(w,p.district,k,n,p),lines=said.length
   marketAction(world,p,{op,k,n})
   const moved=all(k)-was.all[k]
   if(moved){deals++;assert.equal(moved,op==='buy'?n:-n);assert.equal(p.gold-was.gold,op==='buy'?-due:due)}

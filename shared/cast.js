@@ -3,13 +3,13 @@ export const cast={
  west:{old:1,
   court:{name:'Kit Gannet',title:'First pilot',look:'braid silver 1 cap',lines:{
    hello:['Kit Gannet. First pilot, until somebody better can swim.'],
-   again:['Back in one piece. Hull too? Then you’re ahead of most of my pupils.','Steer for what you can see, and count for what you can’t. That’s the whole exam. The rest is wet socks.','I know every rock from here to Jennings Point by its first name. I gave them the names. Some of them earned worse.'],
+   again:['Back in one piece. Hull too? Then you’re ahead of most of my pupils.','Steer for what you can see, and count for what you can’t. That’s the whole exam. The rest is wet socks.','I know every rock from here to Sylhaven by its first name. I gave them the names. Some of them earned worse.'],
    evening:['Listen. No oars, no chain. A quiet harbour at night means everybody got in. I like to stay up and hear it.'],
    rain:['Look at the rings. Close together and quick, that’s a squall coming behind. Slow and fat, you’ll be home for supper.'],
    winter:[],
    known:['Back in one piece. Good.'],
    trouble:[],
-   about:['Still Water is where the open lake loses its nerve and turns into bays. Keith’s, Merganser, Bear, Mud, West. Every one has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
+   about:['Here in the West Arm the water turns a corner every time you think you’ve found the way out. Every bay has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
   market:{name:'Osric Grey',title:'Beach auctioneer',look:'fork black 2 hat',lines:{
    hello:['Step up, step up. If it floats, I sell it.'],
    again:['You again. Good. You’ve an honest way of standing. Hold this end of the tape.','I sold a boat this morning with a hole in it. I told him about the hole. He said he liked a boat with some history.','If you find a cork that fits nothing, bring it to me. I own a great many holes.'],
@@ -18,7 +18,7 @@ export const cast={
    winter:[],
    known:['There you are! I was about to lower my prices.'],
    trouble:[],
-   about:['Still Water is where the open lake loses its nerve and turns into bays. Keith’s, Merganser, Bear, Mud, West. Every one has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
+   about:['Here in the West Arm the water turns a corner every time you think you’ve found the way out. Every bay has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
   local:{name:'Nell Hake',title:'Ferry cook',look:'coil copper 0 scarf',lines:{
    hello:['You’re thin. Sit. Talk after.'],
    again:['Still thin. I’ve seen more meat on a rowlock. There’s a pot on in the square, two crowns, and tell him I sent you.','Forty-one spoons went out this morning. Forty came home. I’m not angry. I’m only going to remember every face.','You’ve been somewhere with no kitchen. I can hear it in how you say hello.'],
@@ -27,7 +27,7 @@ export const cast={
    winter:[],
    known:['Back for seconds?'],
    trouble:[],
-   about:['Still Water is where the open lake loses its nerve and turns into bays. Keith’s, Merganser, Bear, Mud, West. Every one has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
+   about:['Here in the West Arm the water turns a corner every time you think you’ve found the way out. Every bay has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
  },
  oak:{old:1,
   court:{name:'Moss Pellar',title:'Reeve of stumps',look:'beard chestnut 2 bare',lines:{

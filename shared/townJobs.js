@@ -17,8 +17,8 @@ const rookVey={do:'choose',who:'rook.court',text:'“A falcon eats a pigeon a da
  {say:'Make the fort owe them.',end:'First in line',after:'The widows arrive on payday with their own accountant. Ames has never looked so relieved.',reward:{gold:13}},
  {say:'Give them the falcon.',end:'Ladies of the hunt',after:'The first rabbit goes to the woman who taught Hollis to whistle. The second goes to you.',reward:{food:5,gold:8}}
 ]}
-const soundingsMaud={do:'choose',who:'west.court',text:'“We paid them by the minute until we found out about the air hose. Now they’ve got a claim in for twenty years underwater. I have the hose right here.” Kit offers you the speaking end.',options:[
- {say:'Negotiate a settlement in hot meals.',end:'Soup by the fathom',after:'You settle on one bowl a day delivered by hose. Nell has to pick out all the bigger potatoes.',reward:{stew:2,gold:10}},
+const soundingsMaud={do:'choose',who:'west.court',text:'“We paid them by the breath. Then Maud found a charm that lets a breath last all winter. She says we owe her twenty years. I make it twenty breaths.” Kit shows you the tally.',options:[
+ {say:'Negotiate a settlement in hot meals.',end:'Soup by the fathom',after:'You settle on one bowl a day lowered on a line. Nell puts a stone in the bowl to get it past the pike.',reward:{stew:2,gold:10}},
  {say:'Charge the pilots for every sounding.',need:'threeFinds',end:'Three shares',after:'The divers mark the shallows in bright copper. The pilots make up the cost in saved rudders and give you a share of the difference.',reward:{oil:2,gold:20}}
 ]}
 
@@ -40,7 +40,7 @@ export const townJobs=[
   offer:'My grandsons left you a dare. One curl of birch bark, one flint. “Bet you can’t get a fire going as quick as Grandad. No taking wood from his pile. Cinders count.”',ask:'Take the dare.',
   steps:[{do:'choose',site:'west.inn',label:'Look for live coals at the back of the inn',text:'A little hand has raked the ash into a nest. Beside it lies a stack of very small boots, all dripping. Someone downwind is doing their best to hold in a sneeze.',options:[
    {say:'Build a high fire for the wet boots.',need:'logging',end:'A tent of socks',after:'You stack fresh splits in a square. Three children emerge to claim four pairs of boots. The fourth pair belongs to a patient old dog.',reward:{stew:2,dressing:1}},
-   {say:'Strike a spark into the birch curl.',need:'pick',end:'One flint to spare',after:'A chip of ironstone flares on your pick. You tuck the dry flint back in its box. On the lid, the word “Grandad” has been scratched out to make room for your name.',reward:{wedge:2,gold:2}}
+   {say:'Strike a spark into the birch curl.',need:'pick',end:'One flint to spare',after:'A chip of ironstone flares on your pick. You tuck the dry flint back in its birch box. On the lid, the word “Grandad” has been scratched out to make room for your name.',reward:{wedge:2,gold:2}}
   ]}]},
  {id:'town-toll',title:'A Bell Without a Tongue',kind:'delivery',giver:'west.court',
   rumour:'The toll thieves left a boy tied up in a sack. According to the boy they also stole his voice.',
@@ -251,8 +251,8 @@ export const townJobs=[
   offer:'A bell fell out of a chest we hauled up. Its clapper moves when you breathe. Around the rim a line of pinpricks spells out “Maud Lye, sounding diver, one of three”. Bring it down to the water and listen for the other two.',ask:'Listen for the second diver.',
   steps:[{do:'choose',site:'west.pier',label:'Compare two underwater finds on dry land',text:'The edge of the second find has a little socket full of silt. You can fit Maud’s bell to the opening or pack the hole with wax and have someone else try it.',options:[
    {say:'Fit the bell and breathe out.',log:'The second bell blows a note too high to hear. For the low note we need a third find.',need:'twoFinds',then:[{do:'choose',site:'west.pier',label:'Sound the chord with three finds',text:'Three pinpricked names. Three notes. Three rings in the water. The rings meet right under your feet. A voice like a boot in wet mud says, “Still waiting.”',options:[
-     {say:'Answer with three knocks.',log:'The tapping down below means someone is listening. The bell carries sound both ways.',need:'threeFinds',then:[{do:'choose',site:'west.pier',label:'Lower the bell from the pier',text:'The rope jerks alive. A broad copper helmet surfaces with a snort. “Twenty years I’ve got away with sleeping down there,” says a woman inside. “Who taught you the dinner knock?”',options:[
-       {say:'Tell her whose name was on the rim.',log:'Maud is very much alive. She wants wordit about her pension.',then:[soundingsMaud]},
+     {say:'Answer with three knocks.',log:'The tapping down below means someone is listening. The bell carries sound both ways.',need:'threeFinds',then:[{do:'choose',site:'west.pier',label:'Lower the bell from the pier',text:'The rope jerks alive. A great bubble breaks the surface with a snort. “Twenty years I’ve got away with sleeping down there,” says a woman with weed in her hair. “Who taught you the dinner knock?”',options:[
+       {say:'Tell her whose name was on the rim.',log:'Maud is very much alive. She wants her back pay.',then:[soundingsMaud]},
        {say:'Point down. Say nothing.',end:'The dinner knock',after:'Maud considers this for a long moment. Then she drops a purse in your hand and tells you to send the other two up for soup.',reward:{stew:3,gold:15}}
       ]}]}
     ]}]},
@@ -265,7 +265,7 @@ export const townJobs=[
    {say:'Take the page to the ferry cook.',log:'Nell will need flour and a clean piece of cloth for each new name.',then:[{do:'choose',who:'west.local',text:'“Still good at keeping secrets, are you?” Nell takes a brush. The brands float off the page, leaving nine blank places.',options:[
      {say:'Give the children the pen.',end:'A hundred names',after:'They try a new name every day. On Tuesdays they are all called Per.',reward:{stew:3,gold:16}}
     ]}]},
-   {say:'Go before the Oar Court.',log:'The children need the protection of the Oar Court.',then:[{do:'choose',who:'west.court',text:'“I can give them the ferry’s name or I can give them mine. If I take them in, someone will have to teach me to cook.”',options:[
+   {say:'Take the children to Kit.',log:'The children need the first pilot’s protection.',then:[{do:'choose',who:'west.court',text:'“I can give them the ferry’s name or I can give them mine. If I take them in, someone will have to teach me to cook.”',options:[
      {say:'Give them the ferry’s name.',end:'A floating school',after:'Eight children sign the charter in eight different hands. The ninth signature belongs to a man learning to write at forty.',reward:{oil:2,gold:12}},
      {say:'Teach Kit the breakfast run.',end:'A family of pilots',after:'Every morning eight small Gannets march aboard and remind the first pilot to take the pot off the fire.',reward:{dressing:3,gold:14}}
     ]}]}
