@@ -30,9 +30,10 @@ const tau=2*PI
 // the whole disc as a town erases surveyed creeks far beyond the falls.
 const landmarks=[nightglass,mine,brigade,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,...manitou]
 for(const s of landmarks)s.keepSurvey=true
+for(const s of settleSites)if(s.id==='long-slip')s.keepSurvey=true
 // Existing site indices choose the storyteller at the inn and seed parts
 // of the landscape. New shores go after the last of the old lake.
-const added=s=>s.settle.id==='corkwater'||s.settle.id==='watch-store'
+const added=s=>s.settle.id==='corkwater'||s.settle.id==='watch-store'||s.settle.id==='long-slip'
 export const sites=[...balloons,fleche,...waySites,...settleSites.filter(s=>!added(s)),...landmarks,...settleSites.filter(added)].map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
@@ -324,7 +325,7 @@ export function siteDrawn(x,y,z,fromX,fromZ,state,time){
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
   const from=fromX===undefined?undefined:toLocal(s,fromX,fromZ)
   // The next treads of a stair are higher than the one underfoot, not in the way.
-  const stair=(s.stairs??=s.floors.filter(o=>o.to!==undefined&&(!s.settle||o._on))).some(o=>within(o,p.x,p.z)&&(!s.settle||abs(level(o,p.x,p.z,h)-h)<.1))
+  const stair=(s.stairs??=s.floors.filter(o=>o.to!==undefined&&(!s.settle||o._on||o.stair))).some(o=>within(o,p.x,p.z)&&(!s.settle||abs(level(o,p.x,p.z,h)-h)<.1))
   const v=drawnAt(s.id,p.x,h,p.z,from?.x,from?.z,undefined,stair?1.15:undefined)
   if(v===1)return 1
   met=max(met,v)

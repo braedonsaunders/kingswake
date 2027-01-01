@@ -174,7 +174,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry={root,lights:[]};live.set(s,entry)
     if(!s.trade){
      const m=new Mason()
-     if(s.settle)builders.distantSettle(m,s)
+     if(s.settle)builders.distantSettle(m,s,undefined,g.w)
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false

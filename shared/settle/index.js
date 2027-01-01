@@ -1,3 +1,4 @@
+import longSlip from './longSlip.js'
 import lowWater from './lowWater.js'
 import corkwater from './corkwater.js'
 import secondBell from './secondBell.js'
@@ -26,7 +27,7 @@ import openLake from './openLake.js'
 import {planPlace} from './kit.js'
 
 // One file to a chapter of the story.
-export const regions={westArm,trail,openLake,heights,road01,road02,road03,road04,road05,road06,road07,road08,road09,road10,road11,road12,corkwater,secondBell,stillPool,lowWater}
+export const regions={westArm,trail,openLake,heights,road01,road02,road03,road04,road05,road06,road07,road08,road09,road10,road11,road12,corkwater,secondBell,stillPool,lowWater,longSlip}
 // Seasonal visitors keep the people of their household. Their short stay
 // (usually eight days) at the fair or landing does not change their family.
 const stops=Object.values(regions).flat(),home=new Map()

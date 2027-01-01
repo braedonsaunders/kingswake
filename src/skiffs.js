@@ -1,3 +1,4 @@
+import {redBoat,punt} from '../shared/longSlip.js'
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
@@ -39,7 +40,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  }
  function show(id,s,dt){
   let m=drawn.get(id)
-  if(!m){const root=makeSkiff(id.startsWith('own.'));if(s.cave)root.userData.caveKeep=true;m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,cave:s.cave||''},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
+  if(!m){const root=makeSkiff(id.startsWith('own.'),id===redBoat);if(s.cave)root.userData.caveKeep=true;m={root,at:{x:s.x,z:s.z,yaw:s.yaw,y:s.y||0,cave:s.cave||''},pitch:0,roll:0,beat:0,rate:0,l:0,r:0};scene.add(root);drawn.set(id,m)}
   const mine=boat&&rowing()?.row===id&&!g.walker.seat
   if(mine){Object.assign(m.at,{x:boat.x,z:boat.z,yaw:boat.yaw,y:boat.y,surge:boat.surge,lean:boat.lean});Object.assign(m,{beat:boat.beat,rate:boat.rate,l:boat.l,r:boat.r})}
   else{
@@ -155,7 +156,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   camera.quaternion.premultiply(tilt);return true
  }
  // --- What E means ---------------------------------------------------------------
- const mineName=id=>id===ownId(g.p)?'your canoe':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s canoe':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
+ const mineName=id=>id===redBoat?'Kee’s red skiff':id===punt?'Nora’s punt':id===ownId(g.p)?'your canoe':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s canoe':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
  function handy(q){
   for(const o of near(chart,land(),q,6.5)){
    const m=drawn.get(o.id),s=m?{...o.s,...m.at}:o.s;if(!reachable(s,q))continue
@@ -184,6 +185,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   if(g.clock-swell>.2){swell=g.clock;step.shore=speed<3.2?landing(chart,land(),b,q.yaw):null}
   const leave=()=>send('skiff',{op:'leave',yaw:q.yaw})
   const tiedCraft=movingSiteById(all()[q.row]?.tied?.site)
+  if(q.row===punt&&all()[punt]?.bilge)return {text:'Bail the punt · '+Math.ceil(all()[punt].bilge/scoop)+' scoops',go:()=>send('skiff',{op:'bail'})}
   if(step.shore)return {text:tiedCraft?'Step onto '+tiedCraft.label:step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
   if(!q.seat&&tiedCraft)return {text:'Cast off from '+tiedCraft.label,go:()=>{delete all()[q.row]?.tied;if(boat)delete boat.tied;send('skiff',{op:'untie'})}}
   const tieSpot=!q.seat&&speed<2.8?movingSiteTieSpot(b,g.w.time,land().sites?.state):null

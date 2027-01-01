@@ -1,3 +1,4 @@
+import {lines} from './shipLines.js'
 import {deckTent} from './deckTent.js'
 import {envelope,relicRadius} from './balloon.js'
 import {crewKey,watches} from '../shared/shipLife.js'
@@ -28,7 +29,7 @@ import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
-import {sinkingTime,pi,clamp,damp,liveries,specs,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
+import {sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {profile,carving,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -71,21 +72,6 @@ function scarred(material,hurt,holed,shots){
 }
 
 const X=[1,0,0],Y1=[0,1,0]
-
-// --- Lines -------------------------------------------------------------------
-function lines(s){
- // Her deck and rail come from the lines everybody walks by.
- const skiff=s.hull==='swift'||s.hull==='mackinaw'
- const h=specs(s),{H}=h,f=form(s.hull),{half,width,sheer,inward}=f
- function skinAt(side,t,u,pad=0){
-  const cap=sheer(t),base=H*(-.98+.52*t**4-.32*t**5)*f.keel
-  // The shallow boats need a full bilge below the lowered cabin sole.
-  const y=base+(cap-base)*u,full=skiff?smoothstep(t,.32,.57)*smoothstep(y,-.72,-.06):0
-  return [side*(width(t)*lerp(sin(u*1.82)**f.flat,.973,full*(1-smoothstep(u,.7,1)))+pad),y,half*t*(1-.08*(1-u)*t**4*(1-full))]
- }
- const outer=(side,t,y,pad=0)=>[side*(width(t)-inward(y)+pad),sheer(t)+y,half*t]
- return {...h,h,...f,hull:s.hull,skinAt,outer}
-}
 
 function* planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k

@@ -10,9 +10,9 @@ import {carry} from './optics.js'
 
 // The skiff somebody rows, bow to -Z and the waterline at y=0.
 const {sin,cos,min,max,exp,PI}=Math
-let clinker,bark
-function build(){
- const b=new Mason(),o=openBoat(b,{L:4.5,B:1.72,D:.3,F:.5,rise:.3,stern:.66,strakes:8,paint:0x684732,trim:0x966a40,floor:.1,ribs:.36,head:.18,
+let clinker,bark,redSkiff
+function build(red=false){
+ const b=new Mason(),o=openBoat(b,{L:4.5,B:1.72,D:.3,F:.5,rise:.3,stern:.66,strakes:8,paint:red?0xb92d1b:0x684732,trim:0x966a40,floor:.1,ribs:.36,head:.18,
   bench:[[-.43,.4,.26],[.245,.4,.29],[.66,.41,.27]],rowing:[THOLE/2.25]})
  // Short decks at the ends, over a locker in the bow.
  const cut=(from,to,y,n=6)=>{for(let k=-5;k<5;k++){
@@ -50,8 +50,8 @@ function buildCanoe(){
  const b=new Mason(),o=birch(b),wood=yard()
  return {o,goods:b.goods,parts:Object.entries(b.batches).map(([k,v])=>[v.geometry(),wood[k]])}
 }
-export function makeSkiff(canoe=false){
- const made=canoe?(bark??=buildCanoe()):(clinker??=build())
+export function makeSkiff(canoe=false,red=false){
+ const made=red?(redSkiff??=build(true)):canoe?(bark??=buildCanoe()):(clinker??=build())
  const root=new T.Group()
  root.name=canoe?'Birchbark canoe':'Skiff'
  for(const part of made.parts){const m=new T.Mesh(...part);m.castShadow=m.receiveShadow=true;root.add(m)}

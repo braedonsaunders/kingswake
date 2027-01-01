@@ -1,0 +1,200 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {tickJobs} from '../server/jobs.js'
+import {readJob,jobById,stepTarget,guideLine,ready} from '../shared/jobs.js'
+import {hullStage,pine,slipJobs,winch,sling,redBoat,punt} from '../shared/longSlip.js'
+import {rankOf,orders} from '../shared/orders.js'
+import {iceClock,bearingIce} from '../shared/ice.js'
+import {frozenFields,lakeDay,yearStartFor} from '../shared/season.js'
+import {plot} from '../shared/navy.js'
+import {slipOf,floats} from '../shared/skiffs.js'
+import {siteById,toWorld} from '../shared/sites.js'
+import {barriers,touching} from '../shared/fending.js'
+import {walkable} from '../shared/lakeside.js'
+
+const act=(world,p,id,op,extra)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...extra})
+const here=(world,p,q,extra)=>{
+ p.ship.active=false
+ p.travel={x:q.x,z:q.z,y:q.y??world.atlas.height(q.x,q.z),yaw:0,pitch:0,steps:0,...extra}
+}
+function member(world,key){
+ const p=world.add(key,key)
+ act(world,p,'wakewrights','joinOrder')
+ assert.equal(rankOf(p,'wakewrights'),1)
+ return p
+}
+function play(world,p,choice,late=false){
+ const {w,atlas}=world,v=w.province
+ for(const [i,id] of slipJobs.entries()){
+  const entry=()=>readJob(id,p.jobs),target=()=>stepTarget(entry(),w.time,w,p.id)
+  assert.ok(ready(jobById(id),p.jobs),id)
+  here(world,p,target())
+  act(world,p,id,'accept')
+  assert.equal(!!entry().record?.service,late,id)
+  for(let k=0;k<16&&!entry().done;k++){
+   const e=entry(),step=e.step,at=target()
+   assert.ok(at,id+' '+e.index)
+   if(step.ice&&frozenFields(w)){tickJobs(world);continue}
+   here(world,p,at,step.floor==null?{}:{y:step.floor})
+   if(step.pattern||step.fell)here(world,p,{x:pine.x+1.6,z:pine.z},{yaw:-Math.PI/2})
+   if(step.do==='reach'){
+    if(step.row){
+     const b=v.skiffs[step.row]
+     assert.ok(b)
+     tickJobs(world)
+     assert.equal(entry().index,e.index,'cannot swim or walk instead of rowing')
+     here(world,p,b)
+     world.action(p,{type:'skiff',id:step.row,op:'take'})
+     assert.equal(p.travel.row,step.row)
+     if(step.bail){
+      tickJobs(world);assert.equal(entry().index,e.index,'must bail the punt')
+      for(let k=0;k<3;k++){w.time+=1.3;world.action(p,{type:'skiff',op:'bail'})}
+      assert.equal(b.bilge,0)
+     }
+     Object.assign(p.travel,{x:at.x,z:at.z});Object.assign(b,{x:at.x,z:at.z})
+    }
+    if(step.lamp){
+     p.travel.y=1.1;p.tool='hands';tickJobs(world);assert.equal(entry().index,e.index)
+     p.tool='lantern'
+    }
+    if(step.depth||step.surface)Object.assign(p.travel,{swim:true,y:-.59-(step.depth||0),depth:step.depth||0})
+    if(step.dues&&!w.salvage?.drift){
+     p.travel.y=-3.59;p.travel.depth=3
+     world.action(p,{type:'dive',id:'drift'})
+     assert.equal(w.salvage?.drift,p.name)
+    }
+    if(step.fell&&!v.felled[pine.id]){
+     tickJobs(world);assert.equal(entry().index,e.index)
+     p.tool='axe'
+     for(let k=0;k<12&&!v.felled[pine.id];k++){
+      w.time++
+      world.action(p,{type:'expedition',op:'attack'})
+     }
+     assert.ok(v.logs[pine.id]?.dx<-.72,'marked pine fell away from the nest')
+    }
+    tickJobs(world)
+   }else if(step.do==='clear'){
+    tickJobs(world)
+    const foes=v.enemies.filter(o=>o.jobSpawn?.jobId===id)
+    assert.equal(foes.length,step.n,id)
+    for(const enemy of foes)world.marches.strike(enemy,p,enemy.hp)
+   }else act(world,p,id,'step',{choice})
+   assert.ok(entry().done||entry().index>e.index,id+' '+e.index+' '+(step.label||step.who))
+  }
+  const done=p.jobs.done[id]
+  assert.deepEqual(done.b,[choice])
+  assert.equal(!!done.service,late)
+  assert.equal(hullStage(w),late?7:i+1)
+  assert.equal(rankOf(p,'wakewrights'),i<3?1:2)
+ }
+ assert.ok(p.keeps.includes('sunday-apron'))
+}
+
+test('The first crew builds Sunday. A late hand gets every turn on the same hull, keeps different choices and cannot replace the originals',()=>{
+ const world=new World(),a=member(world,'Keel')
+ assert.deepEqual(orders.wakewrights.quests.slice(0,7),slipJobs)
+ world.w.time=610
+ world.w.yearStart=yearStartFor(world.w.time)
+ play(world,a,0)
+ const original=structuredClone(world.w.province.jobs.changes)
+ const later=new World(JSON.parse(JSON.stringify(world.save())))
+ const b=member(later,'Scarf')
+ assert.equal(hullStage(later.w),7)
+ assert.ok(!b.jobs.done['sunday.penny'])
+ b.jobs.done['pinebar-point.ice-house-repair']=1
+ play(later,b,1,true)
+ assert.deepEqual(later.w.province.jobs.changes,original)
+ assert.equal(later.w.salvage.drift,a.name)
+ assert.equal(later.people.Keel.jobs.done['sunday.penny'].e,'bed')
+ assert.equal(b.jobs.done['sunday.penny'].e,'door')
+ assert.match(readJob('sunday.sash',b.jobs).logs.join(' '),/old repair/)
+})
+
+test('A thaw during a save cannot leave an ice crew looking for oars',()=>{
+ const world=new World(),p=member(world,'Ice'),{w}=world,id=slipJobs[0]
+ w.time=610;w.yearStart=yearStartFor(w.time,1,9)
+ p.jobs.open[id]={s:1,b:[]}
+ iceClock(world.atlas,w,plot);tickJobs(world)
+ const later=new World(JSON.parse(JSON.stringify(world.save()))),q=later.add('Ice','Ice')
+ later.w.yearStart=yearStartFor(later.w.time,7,9)
+ iceClock(later.atlas,later.w,plot)
+ here(later,q,stepTarget(readJob(id,q.jobs),later.w.time,later.w,q.id))
+ act(later,q,id,'step')
+ assert.ok(readJob(id,q.jobs).step.foot)
+ assert.ok(!later.w.province.skiffs?.[redBoat])
+})
+test('All seven jobs work in the ice season without a loan boat or a dive',()=>{
+ const world=new World(),p=member(world,'Runners'),{w}=world
+ w.time=610;w.yearStart=yearStartFor(w.time,1,9)
+ w.province.felled[pine.id]=w.time+500
+ iceClock(world.atlas,w,plot)
+ play(world,p,1)
+ w.yearStart=yearStartFor(w.time,7,9)
+ iceClock(world.atlas,w,plot)
+ assert.equal(p.jobs.done['sunday.saw'].routes[1],'ice')
+ assert.ok(!w.salvage?.drift)
+ assert.ok(!w.province.skiffs?.[redBoat]&&!w.province.skiffs?.[punt])
+})
+
+test('A clan hand on another job gets a sling prompt and can help from the opposite station without switching jobs',()=>{
+ const out=[],world=new World(null,m=>out.push(m)),{w}=world,a=member(world,'West'),b=member(world,'East')
+ w.clans=[{id:++w.serial,name:'Two hands',lead:a.id,with:[a.id,b.id],asked:[]}]
+ const id='sunday.line'
+ a.jobs.open[id]={s:0,b:[]}
+ b.jobs.open['sunday.saw']={s:0,b:[]}
+ here(world,a,winch,{y:-1.2});here(world,b,sling,{y:-1.2})
+ act(world,a,id,'step');tickJobs(world)
+ const e=readJob(id,a.jobs)
+ assert.match(guideLine(e,a,w).text,/friend.*sling/)
+ assert.ok(out.some(m=>m.op==='sling'&&m.only===b.id&&m.by===a.id))
+ const before=structuredClone(b.jobs)
+ b.travel.y=1.1;act(world,b,id,'lend',{by:a.id});assert.equal(e.record.s,1)
+ b.travel.y=-1.2;act(world,b,id,'lend',{by:a.id});assert.equal(e.record.s,2)
+ assert.deepEqual(b.jobs,before)
+ act(world,b,id,'lend',{by:a.id});assert.equal(e.record.s,2)
+})
+
+test('The winter work covers both margins of the ice season, including the two loan boats',()=>{
+ const world=new World(),{w,atlas}=world
+ const points=[slipOf(atlas,redBoat),slipOf(atlas,punt),{x:2357,z:3684},{x:-34124.55,z:-3074.83}]
+ for(const boat of points.slice(0,2))assert.ok(floats(atlas,w.province,boat))
+ const counts=points.map(()=>0)
+ let days=0
+ w.yearStart=0
+ for(let d=0;d<144;d++){
+  w.time=(d+.5)*lakeDay;iceClock(atlas,w,plot)
+  if(frozenFields(w))days++
+  points.forEach((p,i)=>{if(bearingIce(atlas,p.x,p.z)){counts[i]++;assert.ok(frozenFields(w))}})
+ }
+ assert.equal(days,59)
+ for(const n of counts)assert.ok(n>=35&&n<=59)
+})
+
+test('From land to the blocks, from either quay to the gallery and over the Mary Bell',async()=>{
+ const world=new World(),{atlas,w}=world
+ const {bakeLazily}=await import('../tools/solidBake.mjs')
+ await bakeLazily(atlas.source)
+ const yard=siteById.get('long-slip'),walls=barriers(atlas,yard,130)
+ const boat={L:50,B:12}
+ for(const [x,clear] of [[14,true],[-10,false],[22,false]]){
+  assert.equal(!touching(walls,toWorld(yard,x,62),boat,0),clear)
+ }
+ function walk(id,y,points){
+  const site=siteById.get(id)
+  let [x,z]=points[0],p={...toWorld(site,x,z),y}
+  for(const [u,v] of points.slice(1)){
+   const n=Math.ceil(Math.hypot(u-x,v-z)*5)
+   for(let i=1;i<=n;i++){
+    const at=toWorld(site,x+(u-x)*i/n,z+(v-z)*i/n)
+    assert.ok(walkable(atlas,p,at.x,at.z,w.province)&&!p.swim,id+' blocked '+JSON.stringify(p))
+   }
+   x=u;z=v
+  }
+  return p.y
+ }
+ assert.equal(walk('long-slip',7.65,[[0,-32],[0,5],[5.5,5],[5.5,19],[-10,21],[-10,37],[-8,38],[-8,84]]),-1.2)
+ assert.equal(walk('long-slip',1.1,[[5.5,19],[5,32],[5,87],[3,91],[3,97],[-3,97],[-3,85]]),-1.2)
+ for(const x of [-22,2])assert.equal(walk('long-slip',1.1,[[x,51.5],[x,33],[-10,33]]),7.4)
+ assert.ok(walk('pinebar-point',2.47,[[3.85,8],[3.85,-4],[.6,-4]])>6)
+})

@@ -1,3 +1,4 @@
+import {loanBoats,punt} from '../shared/longSlip.js'
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {snapper,dryHeight,floats} from '../shared/skiffs.js'
@@ -198,7 +199,7 @@ export function tickSkiffs(world){
   if(s.v){s.v=0;s.l=s.r=0}
   const home=slipOf(world.atlas,id),afar=![...world.active.values()].some(p=>{const o=p.travel||p.ship;return o&&distance(o,s)<220})
   if(!home)delete all[id]
-  else if(afar&&now-s.at>keep||distance(home,s)<.3&&now-s.at>30)delete all[id]
+  else if(!loanBoats.includes(id)&&(afar&&now-s.at>keep||distance(home,s)<.3&&now-s.at>30))delete all[id]
  }
 }
 // Keep the forecast with the occupied boat. An empty night
@@ -246,5 +247,5 @@ export function weatherSkiff(world,s,first,due=true){
   const side=Math.abs(Math.sin(s.yaw-s.downwind))
   if(s.sea>.76)s.bilge=Math.min(100,(s.bilge||0)+Math.round((s.sea-.76)*(6+side*6)))
  }
- if(s.bilge&&s.sea<.43&&!(s.heaveAt>time-18))s.bilge=Math.max(0,s.bilge-1)
+ if(s!==world.w.province?.skiffs?.[punt]&&s.bilge&&s.sea<.43&&!(s.heaveAt>time-18))s.bilge=Math.max(0,s.bilge-1)
 }

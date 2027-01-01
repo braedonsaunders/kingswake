@@ -245,6 +245,10 @@ function nearestPathNode(g,x,z){
 // there is to stand on. A ramp goes from y at its back to `to` at its front.
 const post=i=>[sin(PI/6+i*PI/3)*2.15,cos(PI/6+i*PI/3)*2.15]
 const LANDMARKS={
+ 'pinebar-schooner-hull':{
+  solids:[[3.85,0,1.36,.24,5.4]],
+  floors:[{x:2.2,z:0,w:4.7,d:1.6,y:5.6},{x:3.85,z:6.4,w:1.4,d:11.2,y:5.6,to:1.4}]},
+
  'verner-yard-queue':{solids:milkCarts.map(({x,z,a})=>[x+.78*sin(a),z+.78*cos(a),1.8,4.1,1.45,0,a])},
  'verner-cheese-gallows':{solids:[[0,0,1.8,2.8,1.3]]},
  'harrow-stump-bandstand':{
@@ -1916,7 +1920,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  if(place.floating||place.decks?.length||place.rails?.length){
   for(const dk of place.decks||[]){
    const f={x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:!!place.floating}
-   for(const k of ["to","turns","rise","from","hand","hole","arc"])if(dk[k]!==undefined)f[k]=dk[k]
+   for(const k of ["to","turns","rise","from","hand","hole","arc","stair"])if(dk[k]!==undefined)f[k]=dk[k]
    floors.push(f)
   }
   for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:!!place.floating})

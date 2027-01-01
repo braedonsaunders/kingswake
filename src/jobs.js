@@ -1,3 +1,5 @@
+import {slipOf} from '../shared/skiffs.js'
+import {sling,spareNote} from '../shared/longSlip.js'
 import {dens} from '../shared/greatBeasts.js'
 import {denSeason} from '../shared/encounters.js'
 import {markedLink} from '../shared/corkLine.js'
@@ -32,7 +34,7 @@ export function createJobs(g,api){
   const j=allJobs().find(j=>j._giver.place===id&&ready(j,state()))
   if(j)return {name:resolvePerson(j.giver,id,g.w.time)?.name,text:j.rumour||j.title}
  }
- let waiting=null
+ let waiting=null,help=null
 
  function trackedEntry(){
   const chart=api.chart()
@@ -264,6 +266,7 @@ export function createJobs(g,api){
   const sources=missing.map(k=>k==='wood'?'Use your axe to fell a tree, split the trunk and pick up the timber.'
    :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
   let text=missing.length?sources.join('  ·  '):step.text
+  if(entry.record?.service&&step.floor<0)text=spareNote+'\n\n'+text
   if(id==='haddo.light'&&step.do==='find'&&!denSeason(api.chart(),dens.borrower,w.time,w)){
    text='The wick is dry. Wait for dusk to put a light to it.'
    choices[0].why='Come back at dusk'
@@ -341,6 +344,10 @@ export function createJobs(g,api){
    if(at&&(d>1&&turn>1.35)||s>=score)return
    score=s;best={at,...item}
   }
+  if(help&&w.time<help.until&&Math.abs(q.y+1.2)<.45&&hypot(sling.x-q.x,sling.z-q.z)<=sling.r){
+   const {id,by,name}=help
+   return {at:sling,focus:true,text:'Set the yellow sling · '+name+' holds the winch',go:()=>{help=null;sendOp(id,'lend',{by})}}
+  }
   // Dropped parcels belonging to the player or a nearby company/clan friend.
   for(const bag of Object.values(w.province?.jobs?.parcels||{})){
    if(!bag.dropped||hypot(bag.x-q.x,bag.z-q.z)>4)continue
@@ -351,6 +358,11 @@ export function createJobs(g,api){
   }
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
+   if(e.step.row&&!q.row){
+    const at=slipOf(api.chart(),e.step.row),boat=w.province.skiffs?.[e.step.row]
+    if(at&&hypot(at.x-q.x,at.z-q.z)<4.5&&(!boat||hypot(boat.x-q.x,boat.z-q.z)>4))
+     consider(.72,at,{focus:true,text:'Bring the boat back to the slip',go:()=>sendOp(id,'relaunch')})
+   }
    const t=stepTarget(e,w?.time,w,p.id)
    if(!t||t.anywhere)continue
    // Off duty, a keeper’s spot is the doorstep. Call through the door
@@ -393,6 +405,11 @@ export function createJobs(g,api){
  const offered=new Map()
  const invited=()=>{const b=state();for(const [id,o] of offered)if(b.open?.[id]||b.done?.[id]||performance.now()>o.until)offered.delete(id);return [...offered.values()]}
  function event(m){
+  if(m.op==='sling'){
+   const fresh=!help||help.by!==m.by||help.until<g.w.time
+   help=m
+   if(fresh)g.places?.say?.('The short red line',m.name+' has the west winch. You can set the yellow sling east of the keel.',{kind:'Lend a hand',reading:true,time:6,note:'Your own job stays open.',aside:true})
+  }
   if(m.op==='offer'){
    offered.set(m.id,{...m,until:performance.now()+300000})
    g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
