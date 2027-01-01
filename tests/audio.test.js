@@ -244,7 +244,7 @@ test('a muted pier still has captions without starting a bed or a score',()=>{
  const filter={setTargetAtTime(){}}
  Object.assign(sound,{master:{},ctx:{state:'running',currentTime:4},crewVoices:{watch(){}},
   director:{look:()=>({plan:{shore:1},spots:{},mood:'menu'})},
-  spelled:{beds:p=>events.push(p.shore)},waterFilter:{frequency:filter},duck:{gain:filter},hush:{gain:filter},
+  spelled:{beds:p=>events.push(p.shore)},waterFilter:{frequency:filter},duck:{gain:filter},hush:{gain:filter},world:{gain:filter},
   hall(){},turn(){},score:{tick:(m,v)=>events.push(v),play:(b,v)=>events.push(v)},
   bed(k){events.push(k);return this.loops[k]={v:1}}})
  sound.mix()

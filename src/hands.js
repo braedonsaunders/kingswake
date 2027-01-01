@@ -184,7 +184,7 @@ function sleeve() {
 // A tool from the library, gripped at 'at' (metres up its own haft), turned
 // so that its working edge faces -x.
 function held(name, at, turn = [0, 0, 0], scale = 10) {
-  const g = new THREE.Group(), m = single(name, { close: true, own:name==='sabre'||name==='sword'?'blade':false, lit: name === 'shiplamp' });
+  const g = new THREE.Group(), m = single(name, { close: true, lit: name === 'shiplamp' });
   m.scale.setScalar(scale);
   m.rotation.set(...turn, 'YXZ');
   m.position.set(-at[0], -at[1], -at[2]).multiplyScalar(scale).applyEuler(m.rotation);
@@ -213,8 +213,13 @@ function pick() { return { head: held('pick', [-.004, .56, 0], [0, PI, 0], 7.4) 
 // Grip just under the crosspiece so the butt clears the sleeve on the thrust.
 function shovel() { return { head: held('spade', [0, .988, .004], [0, 0, PI], 6.3) } }
 // Plain steel first; the smith's own blade once it has been earned.
-function sword() {
-  return { blade: held('sabre', [0, .098, -.004], [0, -PI/2, 0], 12.6), inlay: held('sword', [0, .22, 0], [0, 0, 0], 8.6) };
+function sword(p,mats,tier){
+  const cut=k=>{
+    const m=weaponHand(k,tier)
+    m.rotation.set(Math.PI/2,.44,0,'YXZ');m.scale.setScalar(10)
+    return m
+  }
+  return {blade:cut('sword'),inlay:cut('steel')}
 }
 
 function drill(p) {
@@ -383,7 +388,7 @@ function assemble(kind,mats,tier=1) {
   if(isGun(kind))return {group:new THREE.Group()};
   if(kind==='hands')return {group:new THREE.Group()};
   const p = new Part(mats);
-  const parts = tools[kind](p, mats);
+  const parts = tools[kind](p, mats,tier);
   const group = p.build();
   if(kind==='bow'){
     flexBow(group);
@@ -397,10 +402,10 @@ function assemble(kind,mats,tier=1) {
 // Inspection and inventory previews use the same bindings, tool heads and
 // finishes as the view model. The caller owns the group's GPU resources.
 export function makeTool(kind,gear={}) {
-  if(carried(kind)||isAmmo(kind)||kind==='plain'){
-    const model=weaponHand(kind,tierOf({gear},kind));if(arms[kind])model.rotation.set(0,-Math.PI/2,kind==='crossbow'?1.12:0,'YXZ');model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
+  if(carried(kind)||isAmmo(kind)||kind==='plain'||kind==='steel'||kind==='sword'){
+    const model=weaponHand(kind,tierOf({gear},kind));if(arms[kind]||kind==='sword'||kind==='steel')model.rotation.set(0,-Math.PI/2,kind==='crossbow'?1.12:0,'YXZ');model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
   }
-  if(kind==='steel') {kind='sword';gear={...gear,steel:gear.steel||1}}
+
   if(isGun(kind)){
     // Whatever is only seen while loading stays out of the picture and out of its frame.
     const model=firearm(kind);finishGear(model.group,kind,tierOf({gear},kind));
@@ -412,14 +417,7 @@ export function makeTool(kind,gear={}) {
   }
   if(!Object.hasOwn(tools,kind))return new THREE.Group();
   const model=assemble(kind,surfaces());
-  if(model.inlay){model.inlay.visible=!!gear.steel;model.blade.visible=!gear.steel}
-  if(kind==='sword'||kind==='bow')finishGear(model.group,kind,tierOf({gear},kind))
-  if(kind==='sword'){
-    const blade=gear.steel?model.inlay:model.blade
-    model.group.remove(gear.steel?model.blade:model.inlay)
-    blade.scale.set(1.45,1,1.45)
-    model.group.rotation.y=gear.steel?-.3:.98
-  }
+  if(kind==='bow')finishGear(model.group,kind,tierOf({gear},kind))
   model.group.name=kind;
   return model.group;
 }
@@ -484,7 +482,7 @@ export function makeHands() {
     const key=kind+'/'+tier
     if (!cache.has(key)) cache.set(key,assemble(kind,mats,tier));
     model = cache.get(key);
-    if(kind==='sword'||kind==='bow')finishGear(model.group,kind,tier)
+    if(kind==='bow')finishGear(model.group,kind,tier)
     grip.add(model.group);
   }
 
