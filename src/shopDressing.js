@@ -2,7 +2,7 @@ import * as T from 'three'
 import {sides,oak,soot,honey,brass} from './portsMason.js'
 import {lathe} from './timbers.js'
 import {rug} from './prints.js'
-import {rushes,cookfire} from './peoples/fittings.js'
+import {rushes,cookfire,fittings} from './peoples/fittings.js'
 import {furnish as pieceOf} from './furnishings.js'
 import {firearm} from './firearms.js'
 import cast from './gunCast.js'
@@ -727,6 +727,21 @@ function dressFromSpec(root,b,l,look,spec,cats){
   }
  }
 
+ // The cloth merchant's winding board, dyed thread and measuring rule.
+ if(l.shop.kind==='cloth'){
+  const c=counters[0],m=b.at(c.x+f*c.w*.24,1.044,c.z)
+  m.box('oak',look.cap,0,0,-.12,.55,.036,.19)
+  for(const [i,dye] of DYES.entries()){
+   const x=(i-2)*.097
+   lathe(m,'oak',honey,x,.036,-.12,[[.043,0],[.043,.013],[.023,.018],[.023,.13],[.043,.135],[.043,.148]],10)
+   for(let j=0;j<6;j++)m.facets('canvas',dye,x,.055+j*.019,-.12,.039,.018,.038,10)
+  }
+  m.box('oak',honey,0,0,.24,.78,.017,.062)
+  for(let i=-18;i<=18;i++)m.box('plain',iron,i*.02,.017,.227,.003,.002,i%6?.024:.049)
+  m.put('handbasket',f*.47,0,0,.24,.51)
+  m.put('ledger',-f*.41,0,.07,.1,.48,null,0,-PI/2)
+ }
+
  // 10. Countertop trade details (clamped cleanly inside counter width).
  const ct=spec.counterTop
  if(ct.byRole){
@@ -751,6 +766,8 @@ function dressFromSpec(root,b,l,look,spec,cats){
 }
 
 export function dressShop(root,b,l,look){
+ b.style??=look.style||fittings('human')
+ look={cap:b.style.rim,stoneColour:0x80705b,...look,style:b.style}
  addShopLamps(b,l)
  rushes(b,0,.018,l.d/2-.65,l.shop.door,.54,l.seed)
  const cats=[]

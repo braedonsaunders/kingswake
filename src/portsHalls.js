@@ -318,7 +318,10 @@ function fish(b,L){
 function findsSmall(b,{q,X,Z,rng}){
  const s=q.shelf,m=b.at(s.x,0,s.z),things=['jar','bottle','books','tomes','jug','fishskull','bowl','goblet','lantern','pewter','vase','flask','bust','coil','candlestick','horse','owl','helmet','whale','platter','trap','glove','lion','block','deadeye','buoyless']
  for(const [j,y] of [.107,.667,1.187].entries())for(let i=0,n=floor(s.w/.42);i<n;i++){
-  const k=things[floor(rng()*things.length)];if(!has(k))continue
+  const pick=things[floor(rng()*things.length)]
+  // The little carved whale and the helm belong on the upper shelf.
+  const k=j===2&&i<3?['whale','helmet','vase'][i]:pick
+  if(!has(k))continue
   const x=(i-(n-1)/2)*.42,h=high(k),z=min(.95,.4/h);m.put(k,x,y,-.02,rng()*6,z>0?min(z,.36/Math.max(.2,h*.8)):1)
   if(rng()<.75)m.at(x,y,s.d/2-.01).face('lime',paper,[-.05,-.035,.012],[.05,-.035,.012],[.05,-.002,.012],[-.05,-.002,.012],1)
  }

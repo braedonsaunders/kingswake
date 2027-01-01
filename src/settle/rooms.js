@@ -364,7 +364,9 @@ function roomShell(kit,m,b,sp,ctx){
  Object.assign(il,{beamCol:wood,trimCol:rim,curtainCol:cloth,accentCol:peoples[id].dye})
  if(id!=='human'){
   il.wainCol=wood
-  il.floors=[wood,rim,sp.wood,rim]
+  // Cut adjacent boards from the same log. Reserve the pale rim for joinery.
+  const grain=[16,8,0].reduce((c,k)=>c|(round(((wood>>k&255)*3+(rim>>k&255))/4)<<k),0)
+  il.floors=[wood,grain,sp.wood,grain]
   if(id==='dwarf'||id==='gral'){
    il.floorKind='flags'
    il.upper='stone'
@@ -484,9 +486,20 @@ function roomShell(kit,m,b,sp,ctx){
 
   // Line the gable to match the walls. A log house shows its own logs up there.
   const isGable=frontGable?(name==='front'||name==='back'):(name==='left'||name==='right')
-  if(isGable&&il.upper!=='log'){
+  if(isGable&&id!=='krell'&&il.upper!=='log'){
    const mat=il.upper==='stone'?'stone':il.upper==='brick'?'brick':il.upper==='boards'?'oak':'lime',col=il.upper==='stripes'?il.paperPair.a:il.upperCol
-   if(gambrel){
+   if(id==='gral'){
+    // The upturned roof rises above a straight gable on either side of
+    // the ridge. Fit the end boards to its rounded section.
+    const arch=i=>{
+     const t=i/10
+     return [L*.5*sin(t*PI/2),h+ridge*(.88*(1-abs(t)**1.58)**.67+.105),.004]
+    }
+    for(let i=-10;i<10;i++){
+     const a=arch(i),c=arch(i+1)
+     wf.face('oak',i%2?wood:rim,[a[0],h-.02,.004],[c[0],h-.02,.004],c,a,.76)
+    }
+   }else if(gambrel){
     const u=L/2*.625,y=h+ridge*.52
     wf.face(mat,col,[-L/2,h,.004],[L/2,h,.004],[u,y,.004],[-u,y,.004],.94)
     wf.face(mat,col,[-u,y,.004],[u,y,.004],[0,h+ridge+.03,.004],undefined,.94)
@@ -505,7 +518,7 @@ function roomShell(kit,m,b,sp,ctx){
   const tx=-rw/2+i*rw/nTruss
   // Tie beam across the room + diagonal knee braces + king post to ridge
   rm.box('oak',il.beamCol,tx,h-.18,0,.14,.18,rd-wallIn*2+.06,.74)
-  if(ridge>=1.2){
+  if(id!=='krell'&&ridge>=1.2){
    rm.box('oak',il.beamCol,tx,h-.04,0,.12,ridge+.02,.12,.72)
    for(const f of sides){
     rm.beam('oak',il.beamCol,[tx,h-.14,f*(rZ-.05)],[tx,h-.68,f*rZ],.1,.1)
@@ -514,7 +527,7 @@ function roomShell(kit,m,b,sp,ctx){
   }
  }
  // Ridge purlin along the full peak
- rm.box('oak',il.beamCol,0,h+ridge-.14,0,rw-wallIn*2+.08,.14,.14,.7)
+ if(id!=='krell')rm.box('oak',il.beamCol,0,h+ridge-.14,0,rw-wallIn*2+.08,.14,.14,.7)
 
  return il
 }
@@ -620,7 +633,7 @@ function furnishChapel(kit,m,b,sp,ctx,il){
  const sw=min(1.65,w*.26),sh=min(1.85,h-1.65)
  stained(backW,0,ay+1.18,sw,sh,{...gp,frame:'oak',tone:il.trimCol,seed,cell:.24,heads:2,point:2})
  cast(backW,0,ay+1.18,sw+.2,sh+.3,1.25,gp.cast,{k:.32,floor:ay+.016,shaft:.048,slant:.06})
- if(ridge>=2.1&&frontGable){
+ if(ridge>=2.1&&frontGable&&sp.race!=='krell'){
   const rr=min(.88,ridge*.28)
   roseWindow(backW,0,h+ridge*.42,rr,gp.cols,{heart:gp.heart,n:10,tone:il.trimCol,frame:'oak'})
  }
@@ -702,7 +715,7 @@ function furnishChapel(kit,m,b,sp,ctx,il){
  }
  // Warm interior lighting (stronger golden glow in evening/night!)
  const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 
@@ -1019,7 +1032,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
   m.lamp(0,dropY,lz,.86,{glow:3.5})
  }
  const lp=m.point(0,h-.6,cz+.45)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 
@@ -1289,7 +1302,7 @@ function furnishInn(kit,m,b,sp,ctx,il){
  }
  m.lamp(0,chY-.1,chZ,.9,{glow:3.8})
  const lp=m.point(0,h-.55,-Z*.05)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:8.5,on:g=>.58+.92*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:8.5,on:g=>.58+.92*(1-(g.day??1))})
 }
 
 
@@ -1462,7 +1475,7 @@ function furnishHome(kit,m,b,sp,ctx,il){
  m.tube('brass',iron,[[0,topY-.06,0],[0,dropY,0]],.011,6)
  m.lamp(0,dropY,0,.82,{glow:3.4})
  const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:6.8,on:g=>.55+.9*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:6.8,on:g=>.55+.9*(1-(g.day??1))})
 }
 
 // --- Schoolhouse Builder ---
@@ -1616,7 +1629,7 @@ function furnishSchool(kit,m,b,sp,ctx,il){
   m.lamp(0,dropY,lz,.86,{glow:3.5})
  }
  const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Smithy / Forge Builder ---
@@ -1716,7 +1729,7 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
   m.lamp(lx,dropY,lz,.84,{glow:3.6})
  }
  const lp=m.point(-.2,h-.55,-Z*.18)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:8.0,on:g=>.68+.82*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:8.0,on:g=>.68+.82*(1-(g.day??1))})
 }
 
 // --- Bunkhouse Builder ---
@@ -1817,7 +1830,7 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
   m.lamp(lx,dropY,lz,.84,{glow:3.5})
  }
  const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb462,power:8.0,on:g=>.58+.88*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb462,power:8.0,on:g=>.58+.88*(1-(g.day??1))})
 }
 const tierBedroll=(i,f,seed)=>((i+(f>0?1:0)+seed)%2===0)
 
@@ -1951,7 +1964,7 @@ function furnishCookhouse(kit,m,b,sp,ctx,il){
   m.lamp(0,dropY,lz,.84,{glow:3.5})
  }
  const lp=m.point(0,h-.55,-.2)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:7.8,on:g=>.58+.88*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:7.8,on:g=>.58+.88*(1-(g.day??1))})
 }
 
 // --- Freight Hall Builder ---
@@ -2068,7 +2081,7 @@ function furnishDepot(kit,m,b,sp,ctx,il){
   m.lamp(lx,dropY,lz,.86,{glow:3.6})
  }
  const lp=m.point(0,h-.58,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8.0,on:g=>.56+.88*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8.0,on:g=>.56+.88*(1-(g.day??1))})
 }
 
 // --- Grist & Saw Mill Builder ---
@@ -2149,7 +2162,7 @@ function furnishMill(kit,m,b,sp,ctx,il){
   m.lamp(lx,dropY,lz,.86,{glow:3.5})
  }
  const lp=m.point(0,h-.65,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8.0,on:g=>.55+.88*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8.0,on:g=>.55+.88*(1-(g.day??1))})
 }
 
 // --- Boathouse & Netshed Builder ---
@@ -2240,7 +2253,7 @@ function furnishBoathouse(kit,m,b,sp,ctx,il){
   m.lamp(0,dropY,lz,.82,{glow:3.5})
  }
  const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.88*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.88*(1-(g.day??1))})
 }
 
 // --- Barn / Stable / Dairy Builder ---
@@ -2293,7 +2306,7 @@ function furnishBarn(kit,m,b,sp,ctx,il){
   }
   for(const lx of [-3.5,3.5]){
    const lp=m.point(lx,h-.7,0)
-   kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffc478,power:11.5,on:g=>.72+.68*(1-(g.day??1))})
+   kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffc478,power:11.5,on:g=>.72+.68*(1-(g.day??1))})
   }
   return
  }
@@ -2324,7 +2337,7 @@ function furnishBarn(kit,m,b,sp,ctx,il){
   m.lamp(0,dropY,lz,.86,{glow:3.6})
  }
  const lp=m.point(0,h-.6,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:8.2,on:g=>.55+.88*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:8.2,on:g=>.55+.88*(1-(g.day??1))})
 }
 
 // --- Sugarshack Builder ---
@@ -2378,7 +2391,7 @@ function furnishSugarshack(kit,m,b,sp,ctx,il){
  m.tube('plain',0x242220,[[0,topY-.06,Z*.4],[0,h-.28,Z*.4]],.011,6)
  m.lamp(0,h-.28,Z*.4,.82,{glow:3.5})
  const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffa44c,power:7.5,on:g=>.64+.82*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffa44c,power:7.5,on:g=>.64+.82*(1-(g.day??1))})
 }
 
 // --- Smokehouse Builder ---
@@ -2416,7 +2429,7 @@ function furnishSmokehouse(kit,m,b,sp,ctx,il){
 
  m.lamp(0,h-.22,Z*.55,.76,{glow:3.0})
  const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c44,power:6.5,on:g=>.65+.8*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c44,power:6.5,on:g=>.65+.8*(1-(g.day??1))})
 }
 
 // --- Icehouse Builder ---
@@ -2471,7 +2484,7 @@ function furnishIcehouse(kit,m,b,sp,ctx,il){
   m.lamp(0,dropY,lz,.82,{glow:3.4})
  }
  const lp=m.point(0,h-.55,Z*.2)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffe4b8,power:7.2,on:g=>.55+.85*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffe4b8,power:7.2,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Camp Shelter Builder (Bigtent, Tent, Leanto) ---
@@ -2517,7 +2530,7 @@ function furnishCamp(kit,m,b,sp,ctx){
   m.lamp(0,h+sp.ridge-.48,-.6,.8,{glow:3.5})
   m.lamp(0,h+sp.ridge-.48,.85,.8,{glow:3.5})
   const lp=m.point(0,h-.3,0)
-  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.56+.88*(1-(g.day??1))})
+  kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.56+.88*(1-(g.day??1))})
   return
  }
 
@@ -2536,7 +2549,7 @@ function furnishCamp(kit,m,b,sp,ctx){
   if(has('woodpile'))m.put('woodpile',X-.42,fy,Z*.62,0,.62)
   m.lamp(X-.22,h-.32,Z-.05,.64,{glow:3.0})
   const lp=m.point(0,h-.55,Z*.2)
-  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:6.2,on:g=>.55+.85*(1-(g.day??1))})
+  kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:6.2,on:g=>.55+.85*(1-(g.day??1))})
   return
  }
 
@@ -2553,7 +2566,7 @@ function furnishCamp(kit,m,b,sp,ctx){
  const tp=tr==='quarry'?'pick':(tr==='timber'?'hatchet':'books')
  if(has(tp))m.put(tp,X-.44,fy,Z*.46,.3,.82)
  const lp=m.point(0,h*.75,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:5.4,on:g=>.5+.85*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:5.4,on:g=>.5+.85*(1-(g.day??1))})
 }
 
 // --- Bandstand Pavilion Builder ---
