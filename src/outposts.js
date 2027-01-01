@@ -195,7 +195,8 @@ export function makeOutposts(scene,chart){
    const builders=buildersOf(g.w.province,b)
    // Stream the view of a new town and refit an existing one over several
    // frames. Keep the old drawing live until its replacement is ready.
-   let redraw=!obj||obj.userData.builders!==builders
+   const doused=b.doused>g.w.time
+   let redraw=!obj||obj.userData.builders!==builders||obj.userData.doused!==doused
    if(redraw&&!mine&&b.done){
     const now=performance.now()
     if(!until)until=now+3
@@ -206,12 +207,12 @@ export function makeOutposts(scene,chart){
    }
    if(redraw||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.base!==b.baseDepth||obj.userData.fit!==cut||obj.userData.custom!==custom){
     if(obj){obj.userData.doors?.removeFromParent();field.remove(b.id,g.clock*1000);disposeBuild(obj)}
-    obj=structure({...b,builders},(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
+    obj=structure({...b,builders,doused},(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
     // Keep the lantern below a gallery ceiling, level with the rock light.
     if(mine&&b.kind==='lamp')obj.scale.y=.75
     obj.userData.mineKeep=mine
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
-    obj.userData.builders=builders
+    obj.userData.builders=builders;obj.userData.doused=doused
     obj.userData.custom=custom
     obj.userData.joinRev=b.joinRev||0;obj.userData.base=b.baseDepth;obj.userData.fit=cut
     if(!b.done)obj.userData.grow=construction(obj,b)

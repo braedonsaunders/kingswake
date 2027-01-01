@@ -111,3 +111,17 @@ test('every forged set inherits the one shared armour base and only overrides it
  }
  assert.equal(sets.warden.drape,true);assert.equal(sets.ranger.drape,true);assert.equal(sets.sturgeon.drape,false)
 })
+
+test('a cloak keeps its own moving hem above both kinds of armour',()=>{
+ const sex='m',rest=Object.fromEntries(Object.keys(rigOf(sex)).map(k=>[k,new Matrix4().toArray()]))
+ for(const kind of ['hide','mail'])for(const tier of [1,3,5,6,8,10,12,13,15]){
+  const p=uniform(kind,tier)
+  p.worn.cloak='cloak';p.gear.cloak=tier
+  const l=clad({sex,wear:['shirt','trousers']},p)
+  for(const far of [true,false]){
+   const g=forged({sex,rest,key:'cloth'},'rover',l,far).levels[0]
+   assert.ok(g.attributes.alloy.array.some((v,i)=>i%3===2&&v===-1))
+   for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite))
+  }
+ }
+})

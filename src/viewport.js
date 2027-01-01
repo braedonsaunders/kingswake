@@ -81,12 +81,13 @@ export async function viewport(game,lost){
    }
    return null
   }
+  if(game.p.waking!=null&&!game.conjuring)return null
   let own,stroke
   if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
   else{
    hands??=makeHands()
    // In a boat one has the whole of oneself. See ownBody.js.
-   if(game.walker?.ride||game.walker?.row&&!game.skiffs?.armed()||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
+   if(!game.conjuring&&(game.walker?.ride||game.walker?.row&&!game.skiffs?.armed())||game.p.tuneEnd>game.w.time&&!game.swimmer?.active)return null
    if(game.swimmer?.active||game.haul){
     own=swimming??=makeSwimHands(hands.swimArm)
     swimming.update(dt,game,innerWidth/innerHeight)
@@ -103,7 +104,7 @@ export async function viewport(game,lost){
     own=hands
     game.strike=inHand(aim,game,game.walker,eye,hands.camera)
     const kit=game.p.tool==='shovel'&&game.earthTools?.kit
-    hands.update(dt,game.clock,game.halls?.free?'hands':kit?'hammer':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
+    hands.update(dt,game.clock,game.halls?.free||game.conjuring?'hands':kit?'hammer':game.p.tool,game.swing,game.pace,innerWidth/innerHeight,game)
     if(game.gun)hands.guns.tip(hands.camera,game.gun.tip)
    }
   }

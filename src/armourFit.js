@@ -13,7 +13,10 @@ export function clad(l,p){
   if(!k)return
   const a=armour[k],t=tiers[armourTier(p,k)]
   if(a.show.shell||k==='mailLegs')return a.show
-  const dye=(a.make==='mail'?t.metal:t.cloth).colour
+  const dye=at==='hands'?0x3a2922:at==='feet'?0x35241b:at==='legs'?0x423b34:
+   k==='coat'?0x414449:k==='jerkin'?0x66503d:(a.make==='mail'?t.metal:t.cloth).colour
+  if(k==='jerkin')return {...a.show,wear:'shirt',dye:0x82705c}
+  if(k==='hideLegs')return {...a.show,wear:'breeches',dye}
   return {...a.show,dye,tint:dye,glove:dye}
  },head=on('head'),body=on('body'),hands=on('hands'),legs=on('legs'),feet=on('feet')
  const cloak=wornOf(p,'cloak')
@@ -35,10 +38,10 @@ export function clad(l,p){
  if(feet){off(of('feet'));o.wear.push(feet.wear);if(feet.dye==null)delete o.fixed;else o.fixed=feet.dye}
  if(head)o.hat={name:head.hat,...(head.tint!=null?{tint:head.tint}:{})}
  if(hands)o.glove=hands.glove
- if(cloak){off(of('over'));o.wear.push('cloak');o.second=tiers[armourTier(p,cloak)].cloth.colour}
+ if(cloak){off(of('over'));(o.plates??=[]).push([cloak,armourTier(p,cloak)])}
  for(const at of bodyPlaces){
   const key=wornOf(p,at)
-  if(key&&(armour[key].show.shell||['mailLegs','coat','jerkin'].includes(key)))(o.plates??=[]).push([key,armourTier(p,key)])
+  if(key&&(armour[key].show.shell||['mailLegs','coat','jerkin','hideLegs','hideBoots','hideGloves','hideCap'].includes(key)))(o.plates??=[]).push([key,armourTier(p,key)])
  }
  if(head?.shell)o.forgedHat=true
  return o
