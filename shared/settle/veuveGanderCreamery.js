@@ -328,4 +328,3 @@ export function veuveDryCornerOutcome(count=1,ctx={}){
   line:dryLines[(n-1)%dryLines.length]
  }
 }
-

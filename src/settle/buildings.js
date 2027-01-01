@@ -1,3 +1,4 @@
+import {sign} from '../backwoods.js'
 import {galleyShelter} from './saltStair.js'
 import {frame} from '../../shared/settle/frame.js'
 import {buildingSpec,buildSeed,roofPitch,gableFront} from '../../shared/settle/kit.js'
@@ -13,7 +14,7 @@ import {wheel} from '../farmYard.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {anvil,leaf,chalk,ashes} from './remains.js'
 
-const {PI,min,ceil,sin,cos}=Math
+const {PI,min,max,abs,round,ceil,sin,cos}=Math
 const coal=0x272122
 // Keep the entrance wall clear for a peg rail, and a solid bay between lights
 // for the charts, shelves and tools that hang there.
@@ -99,7 +100,7 @@ function threshold(m,p,b,kit){
   }
   m.box('oak',style.wood,0,H,.24,door+1.27,.19,.29)
   if(p.porch||b.type==='smithy')style.candle(m,x+.38,H+.1,.44,1.75,.78)
-  if(['inn','store','cookhouse','smithy','boathouse','netshed'].includes(b.type)){
+  if(!p.veranda&&['inn','store','cookhouse','smithy','boathouse','netshed'].includes(b.type)){
    // A shallow hood on knee braces, just wide enough to unload a basket in rain.
    const u=x+.74
    for(const f of sides){
@@ -220,6 +221,10 @@ export function croft(root,b,y,place,kit){
  }else if(ruin<.5)set.house(m.at(0,h,0,front?0:PI/2),p,l,0)
  if(place.roadside&&!ruin)tradeRoof(m,b,p,front)
  if(!kit)return
+ if(place.roadside&&!ruin&&!sp.canvas&&!sp.openFront){
+  p.veranda=porch
+  frontage(kit,m.at(0,-.08,0),b,p)
+ }
  threshold(m.at(0,0,d/2),p,b,kit)
  if(ruin)ashes(m,b,p,kit)
  if(sp.open&&ruin<.4){
@@ -328,4 +333,60 @@ function tradeRoof(m,b,p,frontGable){
   m.round('plain',0x181310,0,h-.32,Z+.13,.1,.1,.04,8)
  }
 
+}
+
+// The sheltered counter and name board use the old frontage at the porch
+// depth surveyed for this house. The floor already reaches the outer posts.
+function frontage(kit,m,b,sp){
+ const {w,d,h,porch,race}=sp
+ const trim=fittings(race).rim
+ if(porch)addPorch(kit,m,b,sp,trim)
+ if(b.type==='smithy')wheel(m,w/2-.67,.68,d/2+.31,.68,PI/2)
+ if(!b.name||typeof document==='undefined'||!kit.palette)return
+ const hood=['smithy','boathouse','netshed','store','cookhouse','inn'].includes(b.type)
+ const sy=porch?min(h-.18,2.45)+.06:min(h-.12,2.6)
+ const sz=d/2+(porch?porch+.36:hood?1.37:.54)
+ const [x,y,z]=m.point(0,sy,sz)
+ const sw=min(w*.78,max(1.8,b.name.length*.13+.5))
+ sign(kit,b.name,{x,y,z,a:b.a||0,w:sw,h:.48,double:false,px:128,border:true})
+}
+
+function addPorch(kit,m,b,sp,trim){
+ const rail=!['depot','station','store'].includes(b.type)
+ const w=sp.w,X=w/2,Z=sp.d/2,P=sp.porch
+ if(P<=0)return
+ const deckY=.08,eaveY=min(sp.h-.18,2.45)
+ // Front steps aligned with doorway on solid stone step plinth
+ const sw=max(1.5,sp.door+.25)
+ m.box('rock',0x8d8578,0,-1.15,Z+P+.48,sw+.12,1.06,.74,.78)
+ m.box('boardwood',0x8d8376,0,deckY-.08,Z+P+.32,sw,.07,.38,.86)
+ m.box('boardwood',0x80776b,0,-.12,Z+P+.64,sw,.07,.36,.82)
+ for(const f of sides)m.beam('oak',trim,[f*(sw/2-.06),deckY-.05,Z+P],[f*(sw/2-.06),-.32,Z+P+.82],.07,.16)
+ // Porch posts grounded down into stone footing & diagonal knee braces
+ const gap=max(.85,sp.door/2+.2)
+ const xs=w>6.8?[-X+.16,-gap,gap,X-.16]:[-X+.16,X-.16]
+ for(const px of xs){
+  m.box('oak',trim,px,-1.15,Z+P-.12,.13,eaveY+1.15,.13,.88)
+  for(const f of sides)if(abs(px+f*.32)<X)m.beam('oak',trim,[px,eaveY-.35,Z+P-.12],[px+f*.32,eaveY-.02,Z+P-.12],.065)
+ }
+ m.box('oak',trim,0,eaveY-.06,Z+P-.12,w+.24,.14,.14,.9)
+ // Balustrade railing leaving doorway entry open
+ if(rail&&w>5.4){
+  for(const f of sides){
+   const x0=f>0?gap:-X+.16,x1=f>0?X-.16:-gap,len=x1-x0
+   if(len<.6)continue
+   for(const ry of [.22,.88])m.box('oak',trim,(x0+x1)/2,ry,Z+P-.12,len,.06,.06,.88)
+   const nb=max(2,round(len/.28))
+   for(let i=1;i<nb;i++)m.box('oak',trim,x0+i*len/nb,.24,Z+P-.12,.04,.64,.035,.85)
+  }
+ }
+ const rMat=sp.race==='dwarf'?'slate':'boardwood',rCol=sp.col
+ const a=[-X-.32,eaveY+.02,Z+P+.32],c=[X+.32,eaveY+.02,Z+P+.32],e=[-X-.32,min(sp.h+.06,eaveY+.62),Z-.02],g=[X+.32,min(sp.h+.06,eaveY+.62),Z-.02]
+ m.face(rMat,rCol,a,c,g,e,.88)
+ m.face('oak',0x5c4734,e,g,c,a,.62)
+ // Porch lantern + warm night point light (glow >= 3.2 writes into the night lampfield)
+ const lx=min(X-.5,sp.door/2+.55)
+ m.lamp(lx,eaveY-.12,Z+P-.22,.65,{glow:3.6})
+ const lp=m.point(lx,eaveY-.35,Z+P-.22)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:10,on:g=>(g.day??1)<.75})
 }

@@ -18,4 +18,3 @@ export function lavigneKilnState(time=0,flare=0){
  const smokeRate=.65+.25*breath+.55*f
  return {heat,smokeRate,flicker,flare:f}
 }
-

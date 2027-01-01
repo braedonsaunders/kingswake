@@ -274,7 +274,7 @@ export default [
   [0,-2,0,10,1]
  ],
  finds:[
-  {"id":"tube-slip-1","x":0,"z":1,"y":0.5,"label":"Unscrew the copper tube on the start cleat","text":"Inside on oiled linen: “old Canoe Wager, Leg 1 of 4. Beat the steam launch out of Amateewakea! Paddle two and a quarter miles east-northeast up the north channel to the cedar canoe yoke for Leg 2.” A cake of spruce gum seals the cap.","give":{"gum":1}}
+  {"id":"tube-slip-1","x":0,"z":1,"y":0.5,"label":"Unscrew the copper tube on the start cleat","text":"Inside on oiled linen: “old Canoe Wager, Leg 1 of 4. Beat the river cutter out of Amateewakea! Paddle two and a quarter miles east-northeast up the north channel to the cedar canoe yoke for Leg 2.” A cake of spruce gum seals the cap.","give":{"gum":1}}
  ],
  race:"human",
  roadside:true

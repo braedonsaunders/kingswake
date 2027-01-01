@@ -280,7 +280,7 @@ function makeMillSignTex(){
   ctx.textBaseline='middle'
   ctx.fillStyle='#f3e8ce'
   ctx.font='bold 28px Georgia, serif'
-  ctx.fillText('DROWNED MILL-RACE (1864)',w*.5,74)
+  ctx.fillText('DROWNED MILL-RACE',w*.5,74)
   ctx.fillStyle='#f0b940'
   ctx.font='bold 25px Georgia, serif'
   ctx.fillText('LOOK DOWN · MIND THE GLASS',w*.5,136)
@@ -309,7 +309,7 @@ function makeDateStoneTex(){
   ctx.textAlign='center'
   ctx.textBaseline='middle'
   ctx.font='bold 60px Georgia, serif'
-  ctx.fillText('1864',w*.5,h*.54)
+  ctx.fillText('IV',w*.5,h*.54)
  })
  if(tex)tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
  return tex

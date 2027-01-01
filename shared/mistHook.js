@@ -2,7 +2,7 @@
 // The Mist-Hook Fog Rendezvous (an uncharted open-water gathering that only
 // exists in dense lake fog, about once every three real hours of play).
 
-const {sin,cos,min,max,floor,PI}=Math
+const {sin,cos,min,max,floor,PI,hypot}=Math
 
 const MIST_ID='mist-hook'
 
@@ -212,4 +212,38 @@ export function mistHookBoatPose(index,time,state=null){
   lashed:inK>=.98&&outK<=.02,
   alpha:min(c.phase==='gathering'?smooth(inT,b.arriveAt,b.arriveAt+6):1,1-smooth(outK,.82,1))
  }
+}
+
+export const MIST_X=21200
+export const MIST_Z=4200
+export const MIST_FOG_INNER=240     // Full whiteout radius around the rendezvous
+export const MIST_FOG_OUTER=560     // Outer edge where the fog bank tapers smoothly to clear air
+export function mistHookFogAt(time,x,z,state=null){
+ const c=mistHookCycle(time,state)
+ if(c.fog<=.001)return 0
+ const d=hypot(x-MIST_X,z-MIST_Z)
+ if(d>=MIST_FOG_OUTER)return 0
+ const radial=1-smooth(d,MIST_FOG_INNER,MIST_FOG_OUTER)
+ return c.fog*radial
+}
+
+export function mistHookHintText(time=0,state=null){
+ const c=mistHookCycle(time,state)
+ if(c.phase==='gathering'){
+  return 'The white wall is settling right now two miles southeast of Gull Rock, halfway between the Survey Barge and the Cedar-Cask Pavilion. The bell is already calling the boats in.'
+ }
+ if(c.phase==='gathered'){
+  const mins=max(1,Math.ceil(c.remain/60))
+  return `The Mist-Hook ring is lashed together right now two miles southeast of Gull Rock. You have about ${mins} ${mins===1?'minute':'minutes'} before the air clears.`
+ }
+ if(c.phase==='dispersing'){
+  return 'The bell just rang three quick dismissal strokes southeast of Gull Rock. The boats are casting off into the thinning haze, though something always stays behind floating.'
+ }
+ const mins=c.minutesUntilNext
+ if(mins<=15){
+  return `Cold mist is already pooling two miles southeast of Gull Rock. You can almost smell the pine-pitch and lamp-oil; give it about ${mins} ${mins===1?'minute':'minutes'} and listen for the brass bell.`
+ }
+ const hrs=floor(mins/60),rem=mins%60
+ const span=hrs?`${hrs} ${hrs===1?'hour':'hours'}${rem?` and ${rem} minutes`:''}`:`${rem} minutes`
+ return `Next Mist-Hook fog window should settle in about ${span}, two miles southeast of Gull Rock between the Survey Barge and the Cedar-Cask Pavilion. It never goes on any chart.`
 }

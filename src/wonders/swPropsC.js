@@ -79,7 +79,7 @@ function sharedVaneSignMaterial(){
   ctx.font='bold 54px Georgia, serif'
   ctx.fillText('ST-CHARLES',w*0.5,96)
   ctx.fillStyle='#e7c677';ctx.font='bold 34px Georgia, serif'
-  ctx.fillText('CREAMERY · 1898',w*0.5,174)
+  ctx.fillText('CREAMERY · GUILD',w*0.5,174)
  })
  vaneSignMat=new T.MeshStandardMaterial({
   name:'Shared creamery windmill tail vane',
@@ -238,7 +238,7 @@ export function creameryWindmill(m,far,kit){
   gBlade.translate(bx,by,wz+0.02)
   addPart(paintParts,gBlade,i%2?0xede0c2:0x9e2d24)
  }
- // Rear tail-vane spar + double-sided painted 'ST-CHARLES / CREAMERY · 1898' vane!
+ // Rear tail-vane spar + double-sided painted 'ST-CHARLES / CREAMERY · GUILD' vane!
  addPart(metalParts,beamGeo([0,7.55,-0.16],[0,7.55,-1.95],0.028,0.022,6),0x3e3c3a)
  const vaneGeo=new T.BoxGeometry(0.036,0.78,1.42)
  disposables.push(vaneGeo)

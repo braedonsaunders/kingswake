@@ -370,7 +370,6 @@ export async function crossing(g,view,api){
   }
  }
  // Only take the walk controls while the server has us at the handles.
- let hcStart,wasPump,pumpHold,wasBrake,stepOff=0
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null

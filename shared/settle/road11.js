@@ -740,7 +740,7 @@ export default [
  z:-3465,
  yaw:-2.88,
  r:16,
- text:"A tall whitewashed stone navigation cairn marks the rocky western point of Calder Island where steam tugs swing clear of the submerged shoal. An iron lantern bracket juts from the top stone.",
+ text:"A tall whitewashed stone navigation cairn marks the rocky western point of Calder Island where tow barges swing clear of the submerged shoal. An iron lantern bracket juts from the top stone.",
  props:[
   {"type":"stones","x":0,"z":0,"a":0},
   {"type":"crates","x":2,"z":0,"a":0.2},

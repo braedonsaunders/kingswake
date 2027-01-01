@@ -1,6 +1,6 @@
 import {chainStriderPose,chainStriderSnagAt} from '../chainStrider.js'
 import {houseBargePose} from '../houseBarge.js'
-import {mistHookCycle} from '../mistHook.js'
+import {mistHookCycle,mistHookHintText} from '../mistHook.js'
 import {planWonders} from '../wonders.js'
 import road01 from './road01.js'
 import road02 from './road02.js'
@@ -35,6 +35,14 @@ for(const site of settleSites)if(site.settle.roadside){
   const fog=mistHookCycle(w?.time??0,book?.state)
   return m._find===p.finds[0]?fog.hornCalled:!fog.active
  }
+ if(site.id==='survey-barge')site.marks.find(m=>m._find===p.finds[1]).read=w=>[
+     'Fog-Bell Keeper’s Mist Log (Manitou Shoal)',
+     'A salt-stiff oilskin notebook tied to the Survey Barge rail with brass wire. Entries in cramped pencil note an uncharted fog rendezvous. "Two miles southeast of Gull Rock, halfway between this barge and Sunset Point Pavilion. Never ink it on a Crown chart. Every three hours a cold white wall settles for fifteen minutes. Listen for a slow bronze bell, dipped oars, and a voice calling lot numbers. Ten boats lash in a ring, and one black gig keeps no bow lamp. Two hands on the twin brass horns bring an eleventh hull out of the north." Live watch note: '+mistHookHintText(w?.time??0,w?.province?.sites?.state)
+    ]
+ if(site.id==='mist-hook')site.marks.find(m=>m._find===p.finds[1]).read=w=>[
+      'The Mist-Hook Cork-Float (Left Behind in Clear Water)',
+      'Empty open water stretches in every direction, except for a single carved cedar net-float wrapped with a pale soaked rag and a corked copper canister bobbing quietly on the swell. It still smells faintly of pine-pitch and burnt lamp-oil. Inside lies a chalk-smudged tally slip stamped "LOT 14, TEN BOATS, ONE UNLIT GIG". '+mistHookHintText(w?.time??0,w?.province?.sites?.state)
+     ]
  planWonders(site)
 }
 // As built, not as drawn up: the plan may have moved the houses closer

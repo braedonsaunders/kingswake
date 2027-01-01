@@ -72,7 +72,7 @@ function getBrassPlaqueTex(){
  g.font='bold 34px Georgia, serif'
  g.fillText('THE CARRY HEIGHT OF LAND',W/2,84)
  g.font='bold 24px Georgia, serif'
- g.fillText('PARTAGE DES EAUX · 1858',W/2,124)
+ g.fillText('PARTAGE DES EAUX',W/2,124)
  g.beginPath();g.moveTo(76,146);g.lineTo(W-76,146);g.stroke()
  g.font='bold 22px Georgia, serif'
  g.fillText('← LAKE NIPISSING        OTTAWA RIVER →',W/2,190)

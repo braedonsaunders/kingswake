@@ -80,4 +80,3 @@ export function wolseleyHeliographReply(count=1,ctx={}){
   line:pick.line
  }
 }
-

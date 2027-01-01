@@ -788,7 +788,7 @@ function makeWahnapitaeBoardTex(){
  g.fillStyle='rgba(6,10,8,.9)';g.fillText('WAHNAPITAE',259,55)
  g.fillStyle='#f6e8c2';g.fillText('WAHNAPITAE',256,52)
  g.font='bold 21px Georgia, serif'
- g.fillStyle='#d4c290';g.fillText('LAKE NIPISSING · 1884',256,95)
+ g.fillStyle='#d4c290';g.fillText('LAKE NIPISSING · SOUTH',256,95)
  const alg=g.createLinearGradient(0,94,0,128)
  alg.addColorStop(0,'rgba(44,68,46,0)');alg.addColorStop(1,'rgba(34,54,36,.44)')
  g.fillStyle=alg;g.fillRect(0,94,512,34)
@@ -1870,7 +1870,7 @@ function makePavilionBannerTex(){
  g.fillStyle='rgba(20,8,6,.85)';g.fillText('THE CEDAR-CASK PAVILION',258,52)
  g.fillStyle='#f6e6bc';g.fillText('THE CEDAR-CASK PAVILION',256,50)
  g.font='bold 18px Georgia, serif'
- g.fillStyle='#dfc07c';g.fillText('LAKE NIPISSING · EST. 1894',256,92)
+ g.fillStyle='#dfc07c';g.fillText('LAKE NIPISSING · EAST',256,92)
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  return tex
 }

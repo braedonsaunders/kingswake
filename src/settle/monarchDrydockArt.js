@@ -254,7 +254,7 @@ function makeGaugeTex(){
    }
   }
   ctx.font='bold 17px Georgia, serif'
-  ctx.fillText('STEAM PSI',cx,cy-R*.18)
+  ctx.fillText('RUNE HEAT',cx,cy-R*.18)
   ctx.fillStyle='#8c281c'
   ctx.font='bold 15px Georgia, serif'
   ctx.fillText('COLD SINCE 84',cx,cy+R*.44)

@@ -518,9 +518,9 @@ export function sharedSteamGaugeMaterial(){
   ctx.fillStyle='#3c3123'
   ctx.font='bold 24px Georgia, serif'
   ctx.textAlign='center'
-  ctx.fillText('STEAM',cx,cy-R*0.20)
+  ctx.fillText('DRAUGHT',cx,cy-R*0.20)
   ctx.font='bold 20px Georgia, serif'
-  ctx.fillText('LBS / SQ. IN.',cx,cy+R*0.42)
+  ctx.fillText('FLAME',cx,cy+R*0.42)
   ctx.font='italic 16px Georgia, serif'
   ctx.fillText('NIPISSING IRON WKS',cx,cy+R*0.56)
 
@@ -1133,7 +1133,7 @@ export function sharedWatchDialMaterial(){
   // Center pin & small painted '1887' foreman mark below center.
   ctx.beginPath();ctx.arc(cx,cy,11,0,PI*2);ctx.fill()
   ctx.fillStyle='#4a443e';ctx.font='bold 18px Georgia, serif'
-  ctx.fillText('1887',cx,cy+52)
+  ctx.fillText('VII',cx,cy+52)
  },{srgb:true,wrap:T.ClampToEdgeWrapping})
  watchDialMatCache=new T.MeshStandardMaterial({
   name:'Shared lime-painted 4:15 watch dial',

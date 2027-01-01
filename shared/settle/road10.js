@@ -79,14 +79,14 @@ export default [
 {
  id:"stop-alligator-winch",
  size:"stop",
- kind:"Steam alligator haul-out",
+ kind:"Capstan scow haul-out",
  on:"shore",
  name:"Alligator Winch Landing",
  x:25575,
  z:12650,
  yaw:2.36,
  r:15,
- text:"Deep twin wire-cable grooves polished into lakeside granite where a steam alligator boat winched itself overland between timber bays.",
+ text:"Deep twin wire-cable grooves polished into lakeside granite where a capstan scow winched itself overland between timber bays.",
  props:[
   {"type":"stump","x":0,"z":0,"a":0},
   {"type":"crates","x":3,"z":1,"a":-0.2},
@@ -157,7 +157,7 @@ export default [
   {"id":"weigh-catch","x":2.8,"z":1.2,"label":"Check the cold ice-barrel","text":"Packed in damp cedar shavings inside the side barrel lie three firm lake fish and a strip of alder-smoked sturgeon.","give":{"fish":3,"spitfish":1}}
  ],
  people:[
-  {"id":"gendron","name":"Rupert Gendron","sex":"m","age":69,"craft":"retired river-driver","looks":"calico shirt, brass watch chain, bright darting eyes","temper":"rambling","day":[[6,"rack","checks hooks"],[11,"stones","watches water"],[16,"barrels","packs ice"],[19,"stones","packs pipe"]],"lines":{"hello":["Mind the stone weights there! In eighty-seven we hauled a hundred-and-twelve-pound sturgeon onto this very cedar pole, though the boat belonged to my brother-in-law who later bought a cheese factory near Three carts and lost his hat in the vat, which reminds me, are the boats out past the point?","Good dry cedar holds twice what green pine will."],"again":["Back down at the weigh-rack! I was just telling a mink about the spring of ninety-one when the ice went out overnight and we lived on smoked whitefish for four days, or maybe it was five.","Give the cross-pole a pull if you want to see it balanced."],"evening":["Lake goes glassy right at six. You can hear an oarlock half a mile off the point."],"rain":["Rain never bothered a lake buyer. You were wet to the elbows by seven in the morning anyway."],"winter":["Ice locks the shoal tight in January. Good spearing out past the drop-off if you carry a spud."],"known":["Saw you chalking the ice-barrel. Honest weight too, for once."],"trouble":["Steady now. Put that away before you slip on wet fish scales."],"about":["Everybody talks about steam tugs, only a pointer-boat still brings the cleanest sturgeon right up to the gravel."]},"people":"dwarf"}
+  {"id":"gendron","name":"Rupert Gendron","sex":"m","age":69,"craft":"retired river-driver","looks":"calico shirt, brass watch chain, bright darting eyes","temper":"rambling","day":[[6,"rack","checks hooks"],[11,"stones","watches water"],[16,"barrels","packs ice"],[19,"stones","packs pipe"]],"lines":{"hello":["Mind the stone weights there! In eighty-seven we hauled a hundred-and-twelve-pound sturgeon onto this very cedar pole, though the boat belonged to my brother-in-law who later bought a cheese factory near Three carts and lost his hat in the vat, which reminds me, are the boats out past the point?","Good dry cedar holds twice what green pine will."],"again":["Back down at the weigh-rack! I was just telling a mink about the spring of ninety-one when the ice went out overnight and we lived on smoked whitefish for four days, or maybe it was five.","Give the cross-pole a pull if you want to see it balanced."],"evening":["Lake goes glassy right at six. You can hear an oarlock half a mile off the point."],"rain":["Rain never bothered a lake buyer. You were wet to the elbows by seven in the morning anyway."],"winter":["Ice locks the shoal tight in January. Good spearing out past the drop-off if you carry a spud."],"known":["Saw you chalking the ice-barrel. Honest weight too, for once."],"trouble":["Steady now. Put that away before you slip on wet fish scales."],"about":["Everybody talks about tow barges, only a pointer-boat still brings the cleanest sturgeon right up to the gravel."]},"people":"dwarf"}
  ],
  race:"dwarf",
  roadside:true

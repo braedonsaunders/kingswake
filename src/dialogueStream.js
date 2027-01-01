@@ -53,7 +53,8 @@ export function hydrateSettleSite(site,d){
    const p=(place.people||[]).find(o=>o.id===m.personId)
    if(p)m.talk=buildTalk(place,p)
   }else if(m._find){
-   m.read=[m._find.label,m._find.text];delete m._slim
+   if(typeof m.read!=='function')m.read=[m._find.label,m._find.text]
+   delete m._slim
   }
  }
 }

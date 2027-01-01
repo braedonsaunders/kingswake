@@ -246,7 +246,7 @@ function getPlaqueTex(){
  g.fillText('VERNER THREE-TON CHEDDAR',W/2,116)
  g.fillStyle='#d8ae50'
  g.font='bold 22px Georgia, serif'
- g.fillText('UNMOVED SINCE 1898',W/2,160)
+ g.fillText('UNMOVED IN SIX WINTERS',W/2,160)
  g.fillStyle='#d5dde3'
  g.font='italic 19px Georgia, serif'
  g.fillText('Still Four Feet Wider Than Any Door',W/2,202)
