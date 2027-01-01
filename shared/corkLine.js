@@ -13,3 +13,4 @@ export function hauling(site,players){
  })
 }
 export const sawRaid=p=>p?.jobs?.open?.['corkwater.line']?.s>0||!!p?.jobs?.done?.['corkwater.line']?.b
+export const ridgeLamp={x:-33530,z:2686},mooring={x:-34592,z:4478},relief={x:-34447,z:4300}

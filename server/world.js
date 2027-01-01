@@ -199,7 +199,7 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p);joinJobs(this,p);joinManitou(p)
+  joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
   this.active.set(p.id,p);this.still.delete(p.id)

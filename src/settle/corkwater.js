@@ -1,3 +1,4 @@
+import {bow} from '../wool.js'
 import {hauling,float,snag} from '../../shared/corkLine.js'
 import {hulls} from '../../shared/navy.js'
 import {oar} from '../boatwright.js'
@@ -16,21 +17,6 @@ function cork(m,x,y,z,a){
   b.tube('oak',0xf1ce8c,[[f*.008,.024,0],[f*.008,0,0],[f*.008,-.023,0]],.028,6)
  }
  b.cord([[-.028,-.036,0],[.028,-.036,0]],.013,0x664223,4)
-}
-
-function bow(b,x,y,z){
- const m=b.at(x,y,z)
- for(const f of [-1,1]){
-  const pts=[[0,0,0],[.18*f,.16,.05],[.31*f,.13,.04],[.29*f,.04,.01],[0,0,-.01],
-   [.044*f,-.22,.08],[.16*f,-.46,.14],[.135*f,-.61+f*.064,.11]]
-  for(let i=1;i<pts.length;i++){
-   const point=([x,y,z])=>i<5?[x,y+.058,z+.018]:[x+.072*f,y,z+.02]
-   const a=pts[i-1],c=pts[i],p=point(a),q=point(c)
-   m.face('plain',dress,a,c,q,p)
-   m.face('plain',0x8b241a,p,q,c,a)
-  }
- }
- m.facets('plain',0xd04a32,0,-.025,.02,.07,.12,.06,7)
 }
 
 // The cut runs diagonally through the meshes. Pale new twine ends at

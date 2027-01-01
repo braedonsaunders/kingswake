@@ -123,7 +123,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
    }
   }
   if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}
-  if(!isTiedToMovingSite(b))pull(b,drive,dt,{chart,land:land(),sea:s,dry:!!s?.portage,strong:(s?.lostOars>g.w.time?.12:1)*(g.p.perks?.sailor?1.24:1)*(awake(g.p,'bloodcurrent',g.w.time)?1.65:1),fend:g.shoves})
+  if(!isTiedToMovingSite(b))pull(b,drive,dt,{chart,land:land(),sea:s,dry:!!s?.portage,rower:g.p,strong:(s?.lostOars>g.w.time?.12:1)*(g.p.perks?.sailor?1.24:1)*(awake(g.p,'bloodcurrent',g.w.time)?1.65:1),fend:g.shoves})
   const v=b.vx*sin(b.yaw)-b.vz*cos(b.yaw)
   b.surge=(b.surge||0)+(((v-v0)/max(dt,.004))-(b.surge||0))*(1-exp(-dt*5));b.lean=max(-.09,min(.09,-b.w*v*.016))
   q.yaw+=wrap(b.yaw-yaw);place(q,b,0)

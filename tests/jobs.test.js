@@ -784,6 +784,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    playedBranches++
    // A chapter of the story opens once the one before it is behind you.
    p.jobs=emptyJobs();for(const o of jobs)if(o.next===job.id)p.jobs.done[o.id]=1
+   for(const prior of job.requires||[])p.jobs.done[prior]=1
    p.goods={};p.held={};p.gold=500;p.shipless=!!job.boat
    if(p.ship)p.ship.goods={}
    game.w.province.jobs={changes:{},parcels:{},escorts:{}}
@@ -809,6 +810,8 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     const entry=readJob(job.id,p.jobs)
     const st=entry.step
     assert(st,'missing step while open on '+job.id)
+    if(job.id==='haddo.light')game.w.time=1730
+    if(job.id==='corkwater.line'&&entry.index===5)entry.record.supper=3
     const tgt=stepTarget(entry,game.w.time,game.w,p.id)
     assert(tgt,'missing step target on '+job.id+' step '+entry.index)
     if(!tgt.anywhere)standAt(p,tgt)

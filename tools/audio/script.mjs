@@ -2,6 +2,7 @@ import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as sh
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
+import {warren} from '../../shared/sluice.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
 import {allJobs as chapters} from '../../shared/settle/index.js'
 import {markedLink} from '../../shared/corkLine.js'
@@ -952,17 +953,21 @@ export function script(){
  people(cast,add,tell,spoken)
  // The journal and the recorder use the very same pages. Keep old
  // recordings by text and give each new reading its own stable address.
+ cast['Elven pilot']??=[null,null,'elven woman, pilot, speaking across water']
+ for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
  for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
   'shanty.cut':{1:n,2:'Dorn Flint',3:n},
-  'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
-  'still.witness':{0:'Kit Gannet',1:'Nell Hake',link:'Kit Gannet'},
+  'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
+  'haddo.light':{offer:'Bee Bell',0:'Bee Bell',1:n,after:n},
+  'still.colours':{offer:'Nell Hake',0:'Nell Hake',1:n,2:'Nell Hake',after:n},
+  'still.witness':{0:'Kit Gannet',1:'Nell Hake',2:n,after:n,link:'Kit Gannet'},
   'still.boat':{offer:'Osric Grey',0:'Osric Grey'},
-  'oak.stone':{0:'Moss Pellar',after:'Moss Pellar'},
-  'drift.things':{0:'Lew Hart',3:'Tam Orchard'},
-  'bell.blood':{after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
+  'oak.stone':{0:'Moss Pellar',after:'Moss Pellar',beforeRescue:'Moss Pellar'},
+  'drift.things':{0:'Lew Hart',3:'Tam Orchard',after:'Tam Orchard',afterSail:'Tam Orchard',afterGrove:'Tam Orchard'},
+  'bell.blood':{offer:'Fara Nine',after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
   'thorn.oars':{0:'Lord Thorn',1:'Jon Brack'},'elm.chain':{0:'Giles Fir',1:'Lord Alder',3:n},
   'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'salt.casks':{0:'Sim Senn',3:n},
   'kiln.bricks':{1:residents.kiln.court.name},

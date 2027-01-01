@@ -2,7 +2,7 @@ import {nearbyGrove,bulk} from './grove.js'
 import {reserveAt} from './reserves.js'
 import {mawGap} from './greatBeasts.js'
 import {bridgeTime} from './bridgePlan.js'
-import {stoppedByChain} from './sluice.js'
+import {stoppedByChain,checkedAtWarren} from './sluice.js'
 import {bridgeBlocked} from './roads.js'
 import {caveNear,caveById} from './caves/index.js'
 import {hollow,air,cavePoolAt} from './caves/ground.js'
@@ -118,7 +118,7 @@ export function dryHeight(chart,land,b){
 }
 // One step at the oars. fwd and turn are -1 to 1. env.solid pushes her off other
 // hulls and says which way, or nothing.
-export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null,dry=false}){
+export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null,dry=false,rower=null}){
  const fwd=max(-1,min(1,input.fwd||0)),turn=max(-1,min(1,input.turn||0)),hard=input.rush&&fwd>0
  const [ux,uz]=helmOf(b.yaw),along=b.vx*ux+b.vz*uz
  // What each arm is asked for. Alone, a turn is one oar pulling and the other
@@ -164,11 +164,11 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null,dry=fals
  const twist=(b.l-b.r)*(1.02+.1*min(6,abs(fore)))*(.5+1.6*bite)*(hard?1.12:1)
  b.w+=(twist-b.w*1.75)*dt
  b.hit=max(0,b.hit-dt*3)
- glide(b,dt,chart,land,fend,!b.y&&current(b.x,b.z),dry)
+ glide(b,dt,chart,land,fend,!b.y&&current(b.x,b.z),dry,rower)
  return b
 }
 // Carries her on, along whatever she comes up against.
-export function glide(b,dt,chart,land,fend,flow=null,dry=false){
+export function glide(b,dt,chart,land,fend,flow=null,dry=false,rower=null){
  if(dry){
   const scale=min(1,4.4/(hypot(b.vx,b.vz)||1))
   b.vx*=scale;b.vz*=scale
@@ -194,6 +194,7 @@ export function glide(b,dt,chart,land,fend,flow=null,dry=false){
   const share=top/max(top,hypot(vx,vz));vx*=share;vz*=share
  }
  const was=aground(chart,land,b),q={x:b.x+vx*dt,z:b.z+vz*dt,yaw:b.yaw+b.w*dt,y:b.y}
+ if(rower&&checkedAtWarren(rower,b,q,hull)){b.vx=-1.6;b.yaw=q.yaw;return}
  if(stoppedByChain(land,b,q,hull)){b.vx=b.vz=0;b.yaw=q.yaw;return}
  const at=aground(chart,land,q)
  if(at.n<=was.n&&(!at.n||at.n<was.n||hypot(b.vx,b.vz)>.01))Object.assign(b,q)

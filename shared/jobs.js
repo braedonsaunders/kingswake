@@ -14,6 +14,7 @@ import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
 import {talkReach,townKey} from './citizens.js'
+import {herbsNear,standing} from './herbs.js'
 import {streetTime,stopped} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
@@ -274,7 +275,7 @@ export function readJob(id,book){
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing
- const after=flat.after||job.after||''
+ const after=flat.after||(done?.west&&job[done.west])||job.after||''
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
  if(done){
@@ -408,12 +409,33 @@ export function placeChanges(w,placeId){
  return Object.entries(jobChanges(w)).filter(([,v])=>v&&v.place===placeId).map(([id,v])=>({id,...v}))
 }
 
+// Only the two hands that have done the work can ask Sella for the boat.
+// The journal follows the next unpicked willow if somebody reached it first.
+const banks=new WeakMap()
+function supper(entry,chart,w){
+ if(entry.id!=='corkwater.line'||entry.index!==5||entry.record?.supper===3)return
+ const target=(x,z,name)=>({x,z,name,r:2.5,kind:'work',area:'Corkwater'})
+ if(!(entry.record?.supper&1))return target(-35153,4964,'Land a fish · K or Fish on the wheel')
+ const x=-35144,z=5006
+ if(chart?.country&&w?.province?.builds){
+  let bank=banks.get(chart)
+  const plants=r=>herbsNear(chart,x,z,r).filter(h=>h.k==='willow')
+   .sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))
+  if(!bank)banks.set(chart,bank={near:plants(220)})
+  const h=bank.near.find(h=>standing(w,h))||(bank.far??=plants(510)).find(h=>standing(w,h))
+  if(h)return target(h.x,h.z,'Gather willow bark')
+ }
+ return target(-35234,4995,'Gather willow bark')
+}
+
 // Preserve the speaker's floor. At a floating settlement the lake bed
 // may be many metres below the deck on which the conversation happens.
 function speakerTarget(g,kind,r=5.5){
  return g?{x:g.x,y:g.y,z:g.z,r,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind}:null
 }
 export function stepTarget(entry,time=0,w=null,playerId=0){
+ const work=supper(entry,chart,w)
+ if(work)return work
  const {job,step}=entry
  if(!step){
   const g=resolvePerson(job.giver,job._place,time,false,w)
@@ -509,7 +531,7 @@ export function locateJob(entry,p,time=0,w=null){
  const hold=target.personKey&&stopped(w?.province?.justice,target.personKey,time)
  const range=hold?.by===p?.id&&Number.isFinite(hold?.x)&&Number.isFinite(hold.z)
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
- const onBoat=(target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
+ const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
  const here=(!!p?.travel&&(!p.travel.swim||entry.step?.trick==='bid')||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
 }
@@ -518,6 +540,8 @@ export const metres=n=>!Number.isFinite(n)?'':n>999?(n/1000).toFixed(1)+' km':ce
 
 // Plain words: what to do, how far, what for.
 export function stepTask(entry,p,w){
+ const work=supper(entry,chart,w)
+ if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
  if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'

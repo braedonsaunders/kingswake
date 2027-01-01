@@ -64,6 +64,7 @@ import {makeGreatHalls} from './greatHalls.js'
 import {makeNovember} from './november.js'
 import {makeGalleys} from './galleys.js'
 import {buildGalley,fleetSamples} from './galley.js'
+import {makeWarren} from './bayWatch.js'
 import {makeSkies} from './skies.js'
 import {dens} from '../shared/greatBeasts.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
@@ -314,6 +315,7 @@ export async function province(renderer,chart,g,api,ready){
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
  const buoys=g.races=makeRaces(scene,chart,g,sites.palette),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g,sites.palette),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
+ const bayWatch=g.warren=makeWarren(scene,chart,g,sites.palette)
  const november=g.november=makeNovember(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
@@ -388,6 +390,7 @@ export async function province(renderer,chart,g,api,ready){
   const crewAtPier=mine?g.players:helm.ashore?[g.p,...g.players.filter(p=>p.id!==g.p.id)]:[...g.players]
   const now=g.w.time,fleet=!mine&&!helm.yard&&!privateIce(g)&&g.w.fleet
   flotsam(fleet,helm,now,g.clock)
+  if(!mine)for(const ship of bayWatch.ships)crewAtPier.push({ship,berthed:true})
   if(fleet&&helm.ashore){
    fromShore(scene,g,helm,dt,camera)
    for(const ship of [...fleet.enemies,...g.w.province.breakers||[]])if(ship.hp>0&&Math.hypot(ship.x-helm.x,ship.z-helm.z)<900)crewAtPier.push({ship,berthed:true})
@@ -674,6 +677,7 @@ export async function province(renderer,chart,g,api,ready){
   let inside=indoors(camera.position)
   // A house across the green does not make it dark out here.
   const within=(q,m)=>{const c=Math.cos(q.a),n=Math.sin(q.a),x=camera.position.x-q.x,z=camera.position.z-q.z,y=camera.position.y;return Math.abs(c*x-n*z)<q.w+m&&Math.abs(n*x+c*z)<q.d+m&&y>q.y0-m&&y<q.y1+(q.gable||0)+m},covered=()=>inside.some(q=>!q.near||within(q,2.4))
+  g.safe('Warren Bay',()=>bayWatch.update(dt,camera.position))
   g.safe('skies',()=>skies.update(dt,camera,chart,helm.ashore&&covered()))
   g.safe('echoes',()=>echoes.update(dt,camera))
   const {rain,storm,flash,visibility}=sea.uniforms

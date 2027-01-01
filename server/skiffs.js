@@ -2,7 +2,7 @@ import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {snapper,dryHeight,floats} from '../shared/skiffs.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
-import {stoppedByChain} from '../shared/sluice.js'
+import {stoppedByChain,checkedAtWarren} from '../shared/sluice.js'
 import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSiteCraftAt,syncMovingSiteRide} from '../shared/movingSites.js'
 import {bearingIce} from '../shared/ice.js'
 import {allowance,correct} from './footsteps.js'
@@ -115,7 +115,7 @@ function move(world,p,a){
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
  const credit=allowance(world,p,(awake(p,'bloodcurrent',now)?top*1.65:top)*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
- if(stoppedByChain(world.w.province,s,a,hull))return correct(world,p,'chain',s)
+ if(stoppedByChain(world.w.province,s,a,hull)||checkedAtWarren(p,s,a,hull))return correct(world,p,'chain',s)
  if(s.portage){
   if(s.portage.by!==p.id||!awake(p,'drykeel',now))return correct(world,p,'dry keel',s)
   const steps=Math.max(1,Math.ceil(d/.48))

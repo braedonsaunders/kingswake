@@ -131,7 +131,7 @@ function jumpArc(s,t,base,i,side){
 
 export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
  if(!s?.fit||!hulls[s.hull])return []
- const t=w.time,foe=s.id<0,deckId=shipDeckId(s),out=[]
+ const t=w.time,foe=s.id<0&&!s.watchBoat,deckId=shipDeckId(s),out=[]
  const activeBoarders=foe?(w.province?.enemies||[]).filter(e=>e.hp>0&&e.deck?.id===deckId):[]
  const boarded=foe?shipBoardState(w,s,players):null
  const cleared=!!boarded?.board?.clear
@@ -253,7 +253,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
   const talk=!foe?{ship:s.id,index:i,officer,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined
   out.push(vesselPerson({
-   id:i,key,as,name:officer?.name,people:s.relief?'dwarf':officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
+   id:i,key,as,name:officer?.name,people:s.relief?'dwarf':s.watchBoat?'elf':officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
    size:(woman?.93:.96)+.08*hash(i,s.id),
    foe,friend:!foe,ship:s,seat:i,talk,
    deck:{id:deckId,hull:s.hull,x:at.x,y:at.y,z:at.z},
@@ -628,6 +628,8 @@ export const deckCast={
    for(const s of p.ships||[])addShip(s)
   }
   for(const e of w.province?.breakers||[])addShip(e)
+  for(const e of g.warren?.ships||[])addShip(e)
+  for(const guard of g.warren?.guards||[])if(hypot(guard.at.x-q.x,guard.at.z-q.z)<reach)out.push(guard)
   for(const e of fleet)addShip(e)
   for(const f of w.fleet?.foundering||[])addShip(f)
   for(const b of w.province?.berths||[])addShip(b.ship||b)

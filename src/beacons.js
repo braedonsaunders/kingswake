@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,vec3,vec4,float,max,uniform,attribute,positionGeometry,modelViewMatrix,positionPrevious,velocity} from 'three/tsl'
 import {clearSweep,sweepLight} from './webgpu/beaconLight.js'
+import {warren,posts} from '../shared/sluice.js'
 import {sites,toWorld} from '../shared/sites.js'
 
 function light(name,power,tint){
@@ -55,7 +56,9 @@ export function glowball(hex,size=15){
 }
 
 export function makeBeacons(scene,g){
- const pairs=sites.flatMap(s=>[s.beacon||[]].flat().map(o=>[s,o])),n=pairs.length
+ const pairs=sites.flatMap(s=>[s.beacon||[]].flat().map(o=>[s,o]))
+ for(const z of posts)pairs.push([{index:z,x:warren.x,y:0,z,c:1,n:0},{y:5.48,size:5,colour:0xff9a31,flame:true,bay:true}])
+ const n=pairs.length
  // All site halos share one instanced draw so distant lights cost a single call.
  const at=new Float32Array(n*3),tint=new Float32Array(n*3),size=new Float32Array(n),pow=new Float32Array(n),col=new T.Color()
  const list=pairs.map(([s,o],i)=>{
@@ -83,7 +86,8 @@ export function makeBeacons(scene,g){
   clearSweep()
   for(let i=0;i<n;i++){
    const q=list[i]
-   q.lit=T.MathUtils.damp(q.lit,!q.o.gate||open[q.s.id+'.'+q.o.gate]?1:0,.7,dt)
+   if(q.o.bay&&eye&&q.source.distanceToSquared(eye)>870**2){if(pow[i]){dirty=true;pow[i]=0}continue}
+   q.lit=q.o.bay?1:T.MathUtils.damp(q.lit,!q.o.gate||open[q.s.id+'.'+q.o.gate]?1:0,.7,dt)
    const on=q.lit>.01,flicker=q.o.flame?1+.13*Math.sin(g.clock*9.1+q.s.index)+.08*Math.sin(g.clock*17.3):1
    const lens=q.o.sweep&&lenses.get(q.s)
    // Some towers only know the hill height once the survey arrives.
@@ -100,6 +104,7 @@ export function makeBeacons(scene,g){
    // A flame seen from beside it is only as big as it is.
    const near=q.o.far?T.MathUtils.smoothstep(dist,120,260):q.o.flame?.14+.86*T.MathUtils.smoothstep(dist,14,95):1
    let val=on?q.lit*(q.o.night?night:.1+.9*night)*flicker*near:0
+   if(q.o.bay)val*=1+1.85*T.MathUtils.smoothstep(dist,75,320)
    if(q.o.sweep&&eye){
     const power=on?q.lit*night**1.65:0
     const a=g.clock*q.o.sweep,dx=Math.cos(a),dz=-Math.sin(a),reach=q.o.reach||2600
