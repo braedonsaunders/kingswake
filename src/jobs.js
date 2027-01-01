@@ -1,5 +1,5 @@
-import './jobs.css'
 import * as T from 'three'
+import {activity,makeHandiwork} from './handiwork.js'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
@@ -127,7 +127,7 @@ export function createJobs(g,api){
    }})
  }
 
- async function showStep(entry,face,more){
+ async function showStep(entry,face,more,worked=false){
   if(entry?.job?._slim){
    if(g.walker&&face)g.parley?.face(face)
    try{await ensurePlaceById(entry.job._place)}catch{return}
@@ -146,10 +146,22 @@ export function createJobs(g,api){
 
   if(step.do==='choose'){
    const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:why(entry,o),cost:o.cost}))
+   const action=!worked&&g.handiwork&&activity(entry)
+   if(action)choices.push({say:action[1],work:true,step:true,why:choices.every(o=>o.why)?choices[0].why:''})
    if(more)choices.push({say:'Something else',more:1})
    mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
     if(c.more){more();return true}
+    if(c.work){
+     api.resume()
+     g.handiwork.begin(entry,choice=>{
+      const next=readJob(id,state())
+      if(!next?.step||next.index!==entry.index)return
+      if(choice===undefined)return showStep(next,face,more,true)
+      mark.pick({choice})
+     })
+     return true
+    }
     if(c.choice===undefined)return false
     const rev=sendOp(id,'step',{choice:c.choice})
     waitChange(rev,b=>{
@@ -166,25 +178,25 @@ export function createJobs(g,api){
    return
   }
 
-  let say='Continue',why='',extra='',cost=null
+  let say='Continue',reason='',extra='',cost=null
   if(step.do==='find'){say=step.label||'Note it down'}
   else if(step.do==='ask'){say='Go on'}
   else if(step.do==='bring'){
    cost=stepCost(step)
    say='Hand over '+bundleText(cost)
-   why=missingText(p,cost)
+   reason=missingText(p,cost)
   }else if(step.do==='mend'){
    cost=stepCost(step)
    say=(step.label||'Mend')+(cost&&Object.keys(cost).length?' ('+bundleText(cost)+')':'')
-   why=missingText(p,cost)
+   reason=missingText(p,cost)
   }else if(step.do==='escort'){
    say='Come along with me'
   }else if(step.do==='carry'){
    const bag=parcelOf(w,p.id,id)
-   if(bag?.dropped)why='Pick up '+(step.parcel||'the parcel')+' first'
+   if(bag?.dropped)reason='Pick up '+(step.parcel||'the parcel')+' first'
    say='Deliver '+(step.parcel||'the parcel')
   }
-  const choices=[{say,doStep:1,step:true,why,extra,cost},...(more?[{say:'Something else',more:1}]:[])]
+  const choices=[{say,doStep:1,step:true,why:reason,extra,cost},...(more?[{say:'Something else',more:1}]:[])]
   mark.talk.nodes.first={text:step.text||stepTask(entry,p,w),leave:'Leave',choices}
   mark.pick=c=>{
    if(c.more){more();return true}
@@ -192,6 +204,11 @@ export function createJobs(g,api){
    const rev=sendOp(id,'step')
    waitChange(rev,b=>{
     const next=readJob(id,b)
+    if(next?.done&&next.after===step.text){
+     api.resume()
+     g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
+     return
+    }
     if(!next||next.done)return talkDone(site,mark,next||entry)
     const ns=locateJob(next,player(),g.w?.time,g.w)
     if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
@@ -244,7 +261,7 @@ export function createJobs(g,api){
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const t=stepTarget(e,w?.time,w,p.id)
-   if(!t||t.anywhere||t.hidden)continue
+   if(!t||t.anywhere||t.hidden||t.dive)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
    if(e.step.site||t.kind==='find'||t.kind==='mend'){
@@ -296,6 +313,7 @@ export function createJobs(g,api){
 // Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
 export function makeJobMarks(scene,chart,g){
  setTowns(chart)
+ const hands=g.handiwork=makeHandiwork(scene,g)
  const root=new T.Group();root.name='Job marks';scene.add(root)
  const items=new Map()
  const geoDiamond=new T.OctahedronGeometry(.18,0)
@@ -347,6 +365,7 @@ export function makeJobMarks(scene,chart,g){
  }
 
  function update(dt,camera){
+  hands.update(dt)
   const q=g.walker||camera.position,b=g.p?.jobs,w=g.w
   if(!q||!w){
    for(const m of items.values())m.visible=false

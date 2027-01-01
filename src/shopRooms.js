@@ -1,3 +1,4 @@
+import {keepsakes} from '../shared/trades.js'
 import * as T from 'three'
 import {Mason,sides,oak,soot,honey,gilt,brass} from './portsMason.js'
 import {shell} from './portsInn.js'
@@ -183,7 +184,7 @@ function cloth(root,b,l){
   })
  }
 }
-function furnish(l,site,palette){
+function furnish(l,site,palette,witness){
  const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,local=crew(site.d)(l)[1],look=lookOf(local)
  b.style=local.style
  shell(b,local,{w,d,...s},look,1)
@@ -211,6 +212,17 @@ function furnish(l,site,palette){
   }
  }
  if(s.kind==='general')general(b,s)
+ if(s.people){
+  const c=counters[0],slot=c.w/Math.max(6,witness.length)
+  for(const [i,{keep}] of witness.entries()){
+   const [w,h,d]=size(keep)
+   b.put(keep,c.x+(i-(witness.length-1)/2)*slot,2.61,-Z+.7,0,min((slot-.03)/w,.48/h,.36/d,1.36))
+  }
+  for(const {x,y,z,side,span,prop} of s.displays){
+   const [w,h,d]=size(prop),scale=min((span-.04)/w,.43/h,.37/d,1.12)
+   b.put(prop,x,y-.14,z,side?-f*PI/2:0,scale)
+  }
+ }
  dressShop(root,b,l,look)
  const armed=counters.find(c=>c.armed)
  if(armed){
@@ -270,7 +282,7 @@ export function storefront(site,l,palette){
    swing=max(0,min(1,swing+dt*(pass?3.5:-2)))
    if(swing!==prev){place(swing);prev=swing}
    if(!room&&(inside||dist<5)){
-    room=furnish(l,site,palette)
+    room=furnish(l,site,palette,keepsakes(w,l.shop))
     root.add(room);room.updateWorldMatrix(true,true)
    }
    if(room){
