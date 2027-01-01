@@ -5,7 +5,7 @@ import {sew} from '../src/tailorWorker.js'
 import {together,tall,wide,garments} from '../src/kinds.js'
 import {wicker} from '../src/wicker.js'
 import {propDistance} from '../src/props.js'
-import {doorOf,returning} from '../src/streetDoors.js'
+import {doorOf,returning,stepInside} from '../src/streetDoors.js'
 
 test('far cuts keep the joint and dye data and only use vertices of the original garment',async t=>{
  t.mock.method(globalThis,'fetch',async path=>new Response(readFileSync(new URL('../public'+path,import.meta.url))))
@@ -33,6 +33,16 @@ test('small stock keeps the old close distances, with strictly increasing levels
   assert.ok(a>=Math.min(9,r/fine/.06)-1e-6)
   assert.ok(b>=Math.min(17,r/fine/Math.sqrt(.00022))-1e-6)
  }
+})
+
+test('an open house keeps the visitor through the swing after they step inside',()=>{
+ const lot={type:'house',inside:true,dwelling:true,seed:13,x:7,z:9,d:4,a:0}
+ const door=doorOf({port:{id:'crown'},lots:[lot]},{home:{points:[[7,11.75]]}})
+ const visits=new Map([[door.seed,0]])
+ stepInside(visits,.6)
+ assert.ok(visits.get(13)>2.1&&visits.get(13)<3.1)
+ stepInside(visits,.2)
+ assert.equal(visits.size,0)
 })
 
 test('a returning resident opens the right door, leaves it to someone answering, and lets it shut',()=>{

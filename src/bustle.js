@@ -1,6 +1,6 @@
 import {peoples} from '../shared/peoples.js'
 import {eveningTown} from '../shared/streetEvening.js'
-import {doorOf} from './streetDoors.js'
+import {doorOf,stepInside,approach} from './streetDoors.js'
 import {stationHand} from './stationHand.js'
 import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
@@ -151,7 +151,7 @@ export function makeBustle(site,throng,share=1){
    if(!plan)return
    lots()
   }
-  visits.clear()
+  stepInside(visits,dt)
   doors.update(dt,time,eye,g?.w?.province?.justice)
   site.well?.rest()
   bodies.length=0
@@ -213,7 +213,7 @@ export function makeBustle(site,throng,share=1){
    }
    if(h.door&&p?.walking&&!p.covered){
     const {x,z,seed}=h.door,dist=hypot(p.x-x,p.z-z)
-    if(dist<2.1)visits.set(seed,min(dist,visits.get(seed)??Infinity))
+    if(dist<approach)visits.set(seed,min(dist,visits.get(seed)??Infinity))
    }
    // The watch keeps its light between stops. A few late walkers
    // share theirs on the way home.

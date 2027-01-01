@@ -14,6 +14,18 @@ export function doorOf(d,q){
  }
 }
 
+// The resident leaves the street plan at the threshold. Let them take
+// one more step inside before the door swings to. The open houses use
+// the same 3.1 m approach as the player, the chained doors only 2.1 m.
+export const approach=3.1
+export function stepInside(visits,dt){
+ for(const [seed,r] of visits){
+  const next=r+4*dt
+  if(dt>0&&next<approach)visits.set(seed,next)
+  else visits.delete(seed)
+ }
+}
+
 // The chain stays on. Keep a leaf moving after the last person steps
 // indoors. An answer to the player's knock takes precedence.
 export function returning(fx,visits,answer,dt){
