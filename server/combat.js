@@ -1,3 +1,5 @@
+import {siteBlocked} from '../shared/sites.js'
+import {keepWatch} from './watch.js'
 import {announce,bladeLength,bladeNear,lunge} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
@@ -776,7 +778,7 @@ function move(game,e,dx,dz,avoid=true){
     if(yard&&yard.people.some(collides))continue
     const foot=yard?.feet.at(x,z)
     const q=foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
-    if(!q||abs(q.y-e.y)>.47)continue
+    if(!q||abs(q.y-e.y)>.47||e.people&&siteBlocked(x,q.y,z,game.w.sites))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
     Object.assign(e,q)
@@ -1125,6 +1127,7 @@ export function tickCombat(game){
     for(const e of w.enemies)if(e.wind){e.wind=0;e.next=w.time+.7}
     return remember(game)
   }
+  keepWatch(game,players,{duel,approach,move})
   encountersTick(game,players)
   roadsAtNight(game,players)
   outlawTick(game,players,outlawOps)

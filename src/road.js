@@ -1,3 +1,5 @@
+import {outfit} from './wardrobe.js'
+import {seeded} from '../shared/rules.js'
 import {riverChain} from './camps.js'
 import {livery,kit,wrap} from './bandColours.js'
 import {blaze,burning} from './flames.js'
@@ -113,7 +115,8 @@ export function roadFighter(e){
   dressArmour(a,uniformOf(spoils[e.group],2))
   return a
  }
- if(e.danger)outfitCaptain(a,e,as)
+ if(e.people)wear(a,e.id,outfit(a.group.children[0].material.userData.kind,seeded(e.id),e.people))
+ else if(e.danger)outfitCaptain(a,e,as)
  else if(e.faction){
   const kind=a.group.children[0].material.userData.kind
   // Grubb comes to the landing in person, even on his first polite visit.

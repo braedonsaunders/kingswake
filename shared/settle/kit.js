@@ -1567,14 +1567,15 @@ export function buildTalk(place,person){
  if(L.about?.length)choices.push({say:'Tell me about '+place.name+'.',to:'about0',flag:met})
  if(L.trouble?.length)choices.push({say:'Any trouble hereabouts?',to:'trouble0',flag:met})
  const trade=person.trade&&typeof person.trade==='object'?person.trade:null
+ const when=trade?.standing?p=>(p.standing?.[place.race]??0)>=trade.standing:undefined
  if(trade?.sells){
   for(const [k,price] of Object.entries(trade.sells)){
-   if(price>0)choices.push({say:'Buy '+goodLabel(k)+' ('+price+' crowns)',cost:{gold:price},give:{[k]:1},sound:'coin',flag:met,to:'bought'})
+   if(price>0)choices.push({when,say:'Buy '+goodLabel(k)+' ('+price+' crowns)',cost:{gold:price},give:{[k]:1},sound:'coin',flag:met,to:'bought'})
   }
  }
  if(trade?.buys){
   for(const [k,price] of Object.entries(trade.buys)){
-   if(price>0)choices.push({say:'Sell '+goodLabel(k)+' (+'+price+' crowns)',cost:{[k]:1},give:{gold:price},sound:'coin',flag:met,to:'sold'})
+   if(price>0)choices.push({when,say:'Sell '+goodLabel(k)+' (+'+price+' crowns)',cost:{[k]:1},give:{gold:price},sound:'coin',flag:met,to:'sold'})
   }
  }
  if(Array.isArray(person.deals)){
