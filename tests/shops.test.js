@@ -279,3 +279,25 @@ test('a pre-shop save retains gear, pack, purse and held stock',()=>{
  assert.deepEqual(old.gear,p.gear)
  assert.equal(old.condition.rifle,54)
 })
+
+test('only the two dwarf forges take wagon orders, paid at the counter and delivered outside the gate',()=>{
+ const p=world.add('smith','Smith')
+ world.w.time=700
+ const orders=[]
+ for(const town of towns){
+  const l=town.shops.find(l=>l.shop.kind==='general'),s=l.shop,c=s.counters[0]
+  p.travel=point(town,l,c.x,c.z+1.3)
+  const order=()=>world.action(p,{type:'shop',id:s.id,op:'buy',k:'wagon',role:1})
+  p.ship.hull='swift';p.gold=1000;order();assert.equal(p.gold,1000)
+  p.ship.hull='liner';p.gold=1;order();assert.equal(p.gold,1)
+  p.gold=1000;order()
+  if(p.gold===1000)continue
+  orders.push(town.port.id)
+  const v=world.w.province.vehicles[world.w.serial]
+  assert.equal(v.owner,p.id)
+  assert.equal(v.kind,'wagon')
+  assert.equal(v.cost,1000-p.gold)
+  assert.ok(v.cost>600&&v.y>0)
+ }
+ assert.deepEqual(orders.sort(),['cairn','lamp'])
+})

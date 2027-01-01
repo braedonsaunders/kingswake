@@ -12,7 +12,7 @@ import {iceState,bearingIce} from '../shared/ice.js'
 import {workerKey,absent} from '../shared/citizens.js'
 import {collect,feed} from './livestock.js'
 import {manages} from '../shared/goods.js'
-import {newStore,deliver as returnSacks,store,give,pay,exchange,unload,materials as resources} from './goods.js'
+import {newStore,deliver as returnSacks,store,give,pay,exchange,unload} from './goods.js'
 // The life of a town somebody founded. Nobody in it is a number: whoever works
 // walks there, does it with their hands, and carries the result home. A task is
 // told to everybody once, when it begins; the clock does the rest.

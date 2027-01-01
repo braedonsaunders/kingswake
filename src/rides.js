@@ -163,7 +163,7 @@ export function dressHorse(animal,ridden){
   const levels=[];let shown
   level(kind,2)
   return d=>{
-   const i=make?Number(d>33):best(kind,d)
+   const i=best(kind,d)
    if(i==null||shown===i)return false
    if(!levels[i]){
     const scene=ready(kind,i),group=levels[i]=new T.Group()

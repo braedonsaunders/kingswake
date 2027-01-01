@@ -5,7 +5,7 @@ import {track} from '../shared/roads.js'
 import {machines,iceWarning,ahead} from '../shared/transport.js'
 import {trunks} from '../shared/trunks.js'
 
-const {abs,hypot,round,min,max}=Math
+const {abs,round}=Math
 // A wheel can meet the edge before the middle of the axle.
 function warning(chart,v){
  const line=iceWarning(chart,v)
