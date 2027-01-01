@@ -1,3 +1,4 @@
+import {pool,crossed} from '../shared/stillPool.js'
 import {likeness} from './visages.js'
 import {present} from './figures.js'
 import {peopleStep} from './peopleStep.js'
@@ -37,6 +38,7 @@ export function population(throng){
   players.length=0
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
   for(const c of castsNear(g.shore,eye,140,g.w)){
+   if(c.id===pool&&!crossed(g.p))continue
    const plan=c.prepare?.(g.w,g.shore,players)
    for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality,g)??c.people){
     // Landmarks draw their keepers with rigs of their own, from the same plan.
@@ -56,7 +58,7 @@ export function population(throng){
      if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
      if(p.role==='speech'){look.style=1;look.second=0x63352e}
      const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)
-     hand.populationKey=key;hand.shotId=child(p)?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
+     hand.populationKey=key;hand.shotId=child(p)||p.visit?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
      if(p.galley)hand.voice=women.has(p.as)?3+Math.floor(r()*3):Math.floor(r()*3)
      q={...o,person:p,cast:c,hand}
      live.set(key,q)

@@ -1,0 +1,77 @@
+import {siteById,toWorld} from '../shared/sites.js'
+import {GLOW} from './vapour.js'
+
+const {sin,cos,PI,hypot,min,max}=Math
+const amber=[3.6,1.9,.53],blue=[.53,2.2,3.5],green=[.91,2.98,1.94]
+const fade=u=>max(0,min(1,u))
+function loop(mist,at,r,c,k,vertical=false){
+ let last
+ for(let i=0;i<=32;i++){
+  const a=PI*i/16,q={x:at.x+r*cos(a),y:at.y+(vertical?r*sin(a):0),z:at.z+(vertical?0:r*sin(a))}
+  if(last)mist.line(last,q,.013,c,k)
+  last=q
+ }
+}
+export function heldLight(mist,g,eye,t){
+ const p=g.p,{outline:o,sounding:s,relief:l}=p
+ const near=q=>hypot(eye.x-q.x,eye.z-q.z)<55
+ const point=(q,c,r,k)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,c)
+ if(o?.until>t&&near(o)){
+  const k=fade(o.until-t)
+  point(o,amber,.39,.43*k)
+  for(let i=1;i<o.trace?.length;i++)mist.line(o.trace[i-1],o.trace[i],.021,amber,.82*k)
+ }
+ const wick=p.jobs?.open?.['tide.wick']?.s
+ if(wick>=1&&wick<=3){
+  const site=siteById.get('stop-lighthouse-lens')
+  if(near(site)){
+   const a={...toWorld(site,0,0),y:site.y+1.4},b={...toWorld(site,0,19),y:.13}
+   const k=wick===1?.36:.86
+   mist.line(a,b,.068,amber,k)
+   for(let i=0;i<48;i++){
+    const u=(t*.27+i/48)%1
+    point({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u},amber,.08,k*sin(u*PI))
+   }
+   if(wick===3){
+    const cuts={...b,y:g.shore.height(b.x,b.z)+.44}
+    mist.line(b,cuts,.029,amber,.83)
+    loop(mist,cuts,.78,amber,.56)
+   }
+  }
+ }
+ if(s?.until>t&&near(s)){
+  const k=fade(s.until-t),u=1-(s.until-t)/15
+  const end={...s,y:-s.depth}
+  mist.line(s,end,.028,blue,k)
+  for(let i=1;i<s.depth&&i<=28;i++)mist.line({...s,y:-i,x:s.x-.14},{...s,y:-i,x:s.x+.14},.022,blue,k)
+  for(let i=0;i<3;i++){
+   const v=(u*5+i/3)%1
+   loop(mist,{...s,y:.1-v*s.depth},.32+.45*v,blue,k*(1-v))
+  }
+  if(s.shelf){
+   const q={...s.shelf,y:max(.08,s.shelf.y+.08)}
+   mist.line({...s,y:.09},q,.022,blue,.6*k)
+   loop(mist,q,.83,blue,k)
+   point(q,blue,.28,k)
+  }
+ }
+ if(l?.until>t){
+  const friend=g.players.find(o=>o.id===l.other)?.travel
+  const end=l.stone||friend&&{...friend,y:friend.y+1.22}
+  if(end&&near(end)){
+   const k=fade(l.until-t)
+   loop(mist,end,.24,green,k,true)
+   for(let i=0;i<19;i++){
+    const u=(t*.46+i/19)%1
+    point({x:eye.x+(end.x-eye.x)*u,y:eye.y+(end.y-eye.y)*u-.32*sin(u*PI),z:eye.z+(end.z-eye.z)*u},green,.033,k)
+   }
+  }
+ }
+ if(p.cold?.until>t&&g.swing){
+  const q=p.travel
+  for(let i=-9;i<=9;i++){
+   const a=q.yaw+i*.078
+   point({x:q.x+sin(a)*1.3,y:q.y+1.21+i*.025,z:q.z-cos(a)*1.3},blue,.049,.66)
+  }
+ }
+}

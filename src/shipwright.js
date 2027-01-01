@@ -1926,8 +1926,76 @@ function pullingBoat(root,b,s,k,palette){
 
 // The same stitched balloon, spread along a spine of relic bone.
 // Hoop, bridle and letter all take their radius at the same station.
-function skyRig(root,b,k,palette,own,lights){
- const bag=envelope('runed'),Y=18,ivory=0xf2deb3,steel=0x263641
+// Riveted armour over the lift cells. Keep the packet's full hull, stays,
+// screws, gallery and machinery inside the war fittings.
+function siegeFit(root,b,at,palette,own){
+ const plate=0x38434a,rib=0x171f27,brim=0x967450
+ for(let j=-6;j<6;j++)for(let i=0;i<24;i++){
+  const p=(a,z)=>at(4.5*(j+z),tau*(i+a)/24,.082)
+  const tone=[0x434d53,plate,0x343b42,0x555957,0x4a5152][(i*7+j*3+18)%5]
+  for(let n=0;n<4;n++)b.face('gilt',tone,p(0,n/4),p(1,n/4),p(1,(n+1)/4),p(0,(n+1)/4))
+  if(i%2===0)b.tube('plain',rib,[p(0,0),p(0,.5),p(0,1)],.092,5)
+  if(j===-4||j===3||j===-1||j===0){
+   const q=(a,z)=>at(4.5*j+z,tau*(i+a)/24,.26)
+   b.face('plain',rib,q(0,-.31),q(1,-.31),q(1,.31),q(0,.31))
+   b.tube('gilt',brim,[q(0,.32),q(1,.32)],.061,6)
+   for(const k of [0,.5])b.tube('gilt',brim,[q(k,0),at(4.5*j,tau*(i+k)/24,.44)],.103,6)
+  }
+ }
+ const gates=[],heat=[],cable=new Mason()
+ // The lower cradle is slung from four pairs of iron knees. The ramps
+ // turn about their outboard edges and meet beneath the last slip.
+ for(const e of sides){
+  const wall=(x,h,z)=>[e*x,h,z]
+  for(let i=-4;i<=4;i++){
+   const z=i*2.5
+   b.tube('gilt',plate,[wall(2.6,1.3,z),wall(4.2,-1.3,z),wall(3.5,-3.2,z)],.28,7)
+   if(i<4){
+    b.face('plain',i%2?plate:rib,wall(4.16,-1,z),wall(3.45,-3.1,z),wall(3.45,-3.1,z+2.5),wall(4.16,-1,z+2.5))
+    b.box('plain',rib,e*3.65,-3.1,z+1.25,.26,.26,2.47)
+    for(let j=0;j<3;j++)b.box('gilt',brim,3.99*e,-1.71,z+.6+j*.63,.16,.34,.31)
+   }
+  }
+  for(const z of [-10,10]){
+   b.tube('gilt',rib,[wall(3.5,-3,z),wall(0,-2.3,z+Math.sign(z)*3),wall(0,.4,z+Math.sign(z)*4)],.26,6)
+   b.face('plain',plate,wall(3.5,-3,z),wall(0,-2.3,z+Math.sign(z)*3),wall(0,.4,z+Math.sign(z)*4),wall(4.2,-1,z))
+  }
+  const leaf=new Mason()
+  for(let i=0;i<16;i++){
+   leaf.box('plain',i%2?plate:rib,-e*1.74,-.1,-9.375+i*1.25,3.48,.19,1.24)
+   leaf.beam('gilt',brim,[0,-.24,-10+i*1.25],[-e*3.47,-.24,-10+i*1.25],.09)
+  }
+  leaf.box('gilt',brim,-e*3.42,-.34,0,.17,.21,20)
+  const gate=leaf.finish(palette)
+  gate.position.set(e*3.51,-3,0);root.add(gate);gates.push([gate,e])
+  // The fire is visible between the bars, even from below the keel.
+  const throat=new Mason(),ember=glazing({name:'Ship · firebox',color:0x75220d,emissive:0xff3a08})
+  own.push(ember)
+  for(let i=0;i<7;i++){
+   const z=3.1+i*.63
+   throat.tube('coals',0xff8844,[wall(3.96,-2.6,z),wall(4.48,-1.03,z)],.24,7)
+  }
+  b.tube('gilt',rib,[wall(4.55,-.83,2.3),wall(4.55,-.83,7.6)],.22,7)
+  b.tube('gilt',rib,[wall(3.97,-2.75,2.3),wall(3.97,-2.75,7.6)],.23,7)
+  throat.box('coals',0xffb15b,e*.53,-2.78,0,1.06,.12,18)
+  root.add(throat.finish({...palette,coals:ember}));heat.push(ember)
+ }
+ for(let i=0;i<24;i++){
+  const m=cable.at(0,-i*.7,0,i*pi/2)
+  m.tube('gilt',0x65625a,Array.from({length:13},(_,n)=>[.29*sin(n*pi/6),.55*cos(n*pi/6),0]),.1,6)
+ }
+ const chain=cable.finish(palette);root.add(chain)
+ return age=>{
+  const up=smoothstep(age,0,7)
+  chain.position.set(-.55,-2.85+17*up,2);chain.visible=age<7
+  chain.rotation.z=.06*sin(age*.91);chain.rotation.x=.14*(1-up)
+  for(const [o,e] of gates)o.rotation.z=e*(1-smoothstep(age,6,12))*1.13
+  heat.forEach((m,i)=>m.emissiveIntensity=(2.7+.2*sin(age*9+i))*(1-.94*smoothstep(age,10+i*3,14+i*3)))
+ }
+}
+
+function skyRig(root,b,k,palette,own,lights,siege){
+ const bag=envelope('runed'),Y=18,ivory=siege?0x4f4840:0xf2deb3,steel=0x263641
  bag.position.set(0,Y,27);bag.rotation.x=-pi/2;bag.castShadow=true
  root.add(bag);own.push(bag.material)
  const at=(z,a,pad=.14)=>[cos(a)*(relicRadius(z)+pad),Y+sin(a)*(relicRadius(z)+pad),z]
@@ -1937,6 +2005,8 @@ function skyRig(root,b,k,palette,own,lights){
   b.tube('gilt',brass,Array.from({length:41},(_,j)=>at(z,j*tau/40,.34)),.085,6)
  }
  for(let i=0;i<10;i++)b.tube('oak',ivory,Array.from({length:37},(_,j)=>at(1.5*j-27,i*tau/10)),.11,7)
+ const ramps=siege&&siegeFit(root,b,at,palette,own)
+ if(siege)bag.material.color.setHex(0x22282d)
  const runes=new Mason(),propellers=[]
  // The boiler casing can be seen through the open gallery. Keep the
  // grate on the same axis and inside the same bore as the real firebox.
@@ -2009,7 +2079,8 @@ function skyRig(root,b,k,palette,own,lights){
   const work=clamp(abs(s.speed)/12+(s.ballast?.7:0),0,1)
   const power=clamp((s.lift||0)/8+(s.ballast?.26:0),0,1)
   coals.emissiveIntensity=s.unlit?0:1.6+work+.25*sin(t*9)
-  rune.emissiveIntensity=.015+power*(2.3+.46*sin(t*2))
+  if(ramps)ramps(s.passageTime||0)
+  rune.emissiveIntensity=siege?.04:.015+power*(2.3+.46*sin(t*2))
   bag.material.emissiveIntensity=.04+.12*power
   for(const [i,o] of propellers.entries())o.rotation.z+=(i?1:-1)*dt*(work*2.15+power*.56)
  }
@@ -2060,7 +2131,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  })
  const linesPool=tetherPool(root)
  yield
- const lift=k.h.airship?skyRig(root,b,k,palette,own,lights):null
+ const lift=k.h.airship?skyRig(root,b,k,palette,own,lights,s.siege):null
  const works=k.h.steam?yield* steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  yield
  if(s.raidFit)raider(b,s,k,deck,lights)

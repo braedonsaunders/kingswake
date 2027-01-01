@@ -1,3 +1,4 @@
+import {ironPassage} from './ironPassage.js'
 import {shipless} from '../shared/start.js'
 import * as T from 'three'
 import {skies,skyIds,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
@@ -6,6 +7,7 @@ const {min,max,hypot}=Math
 // Watches what the player is looking at. A thing in the sky goes in the book
 // when somebody has stood there and looked at it for a bit.
 export function makeSkies(g,u,{send=()=>{}}={}){
+ const passage=ironPassage(g,u,send)
  const held={},asked=new Map(),dir=new T.Vector3()
  let since=0,near=null,inside=null,lights=-1
  const see=id=>{if(g.p?.skies?.includes(id)||asked.get(id)>g.clock)return;asked.set(id,g.clock+20);send('sky',{id})}
@@ -19,6 +21,7 @@ export function makeSkies(g,u,{send=()=>{}}={}){
  // How long it has gone on, and whether that is long enough.
  const hold=(id,on,dt,need)=>{held[id]=on?(held[id]||0)+dt:max(0,(held[id]||0)-dt*.5);if(held[id]>need){held[id]=0;see(id)}}
  function update(dt,camera,chart,indoors){
+  passage(dt,camera,chart,indoors)
   since+=dt;if(since<.25)return
   dt=min(since,.6);since=0
   const p=g.walker||(g.mode==='nav'?g.p?.ship:null),time=g.w?.time||0,fog=g.fog

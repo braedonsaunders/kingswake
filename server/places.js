@@ -1,3 +1,4 @@
+import {pool,crossed} from '../shared/stillPool.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
 import {meetOddities,listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {deal} from '../shared/talk.js'
@@ -109,6 +110,7 @@ export function tickPlaces(world){
   if(site?.calls&&p.travel&&!p.flight)listenForEcho(world,p,site)
   if(site?.knocker&&p.travel&&!p.flight)knockFirst(world,p,site)
   tickAdmirer(world,p)
+  if(site?.id===pool&&!crossed(p))continue
   if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
   if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
    for(const o of [p,...beside(world,p,45)])if(!o.sights.includes(site.id)&&!o.flight){
@@ -160,7 +162,7 @@ function overhear(world,p,q){
 // everyone after them can still see that it was found.
 export function siteAction(world,p,a){
  const site=typeof a.site==='string'&&siteById.get(a.site),q=p.travel
- if(!site||!q||p.hp<=0)return
+ if(!site||!q||p.hp<=0||site.id===pool&&!crossed(p))return
  const {w}=world
  const mark=site.marks.find(m=>m.id===a.mark)
  // A person on the move is seen a few steps behind the hour.

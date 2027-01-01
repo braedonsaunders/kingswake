@@ -1,3 +1,4 @@
+import {forceLine} from '../shared/spells.js'
 import {bowRange} from '../shared/combat.js'
 import {powerAt,focusPower} from '../shared/ladder.js'
 import {wardrobe} from './armourRack.js'
@@ -328,7 +329,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
 <div class="iv-guard"><span title="How much of a blow your armour stops"><b>${round(w.guard)}%</b>Blows</span><span title="How much of an arrow or a bullet your armour stops"><b>${round(w.shot)}%</b>Shots</span><span title="How well it keeps the cold out, of 100"><b>${round(w.warm)}</b>Warmth</span><span title="What your armour weighs"><b>${num(w.weight)}</b>Weight</span></div>
 <p class="iv-set">${w.set?`Full set of ${makes[w.set].name.toLowerCase()}. ${makes[w.set].bonus}`:extra.length?extra.join(' · '):''}</p>
-<div class="iv-skills">${Object.entries(p.skills).map(([k,n])=>`<span>${k[0].toUpperCase()+k.slice(1)} <b>${n}</b></span>`).join('')}</div></div></div>
+<div class="iv-skills">${Object.entries(p.skills).map(([k,n])=>`<span>${k[0].toUpperCase()+k.slice(1)} <b>${n}</b>${k==='magic'?' · '+forceLine(n):''}</span>`).join('')}</div></div></div>
 <h4>Wearing</h4><div class="iv-wear">${wear}</div>
 <h4>Make</h4><div class="iv-kit">${Object.keys(supplies).filter(k=>!supplies[k].station).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+k+'.webp">'}<b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
  }

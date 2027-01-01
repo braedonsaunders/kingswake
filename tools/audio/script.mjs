@@ -1,5 +1,9 @@
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
+import {wizard,visits,reading} from '../../shared/rook.js'
+import {allJobs as chapters} from '../../shared/settle/index.js'
+import {markedLink} from '../../shared/corkLine.js'
+import {order as tide,quests as lessons} from '../../shared/orders/tidecallers.js'
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
@@ -789,7 +793,8 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(/^(recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
+ if(id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
+ if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
  if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
@@ -918,6 +923,52 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ // The journal and the recorder use the very same pages. Keep old
+ // recordings by text and give each new reading its own stable address.
+ cast[wizard]??=[null,null,'old traveller, warm and a little vain']
+ for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
+ const readings={
+  'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
+  'shanty.cut':{1:n,2:'Dorn Flint',3:n},
+  'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
+  'still.witness':{0:'Kit Gannet',1:'Nell Hake',link:'Kit Gannet'},
+  'still.boat':{offer:'Osric Grey',0:'Osric Grey'},
+  'oak.stone':{0:'Moss Pellar',after:'Moss Pellar'},
+  'drift.things':{0:'Lew Hart',3:'Tam Orchard'},
+  'bell.blood':{after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
+  'thorn.oars':{0:'Lord Thorn',1:'Jon Brack'},'elm.chain':{0:'Giles Fir',1:'Lord Alder',3:n},
+  'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'salt.casks':{0:'Sim Senn',3:n},
+  'kiln.bricks':{1:residents.kiln.court.name},
+  'white.stair':{0:residents.white.court.name,1:n,after:residents.white.court.name},
+  'crown.keys':{1:'Iris Quill'}
+ }
+ for(const j of chapters)for(const [k,speaker] of Object.entries(readings[j.id]||{})){
+  const text=k==='link'?markedLink+j.steps[0].text:j[k]||j.steps[k].text
+  if(!seen.has(lineKey(text)))add('passage.'+j.id+'.'+k,text,speaker===n||Array.isArray(speaker)?speaker:{quote:speaker})
+ }
+
+ // Rank lines and lessons belong to the resident speaking. Read stage
+ // directions in the teller's voice, including the saved alternatives.
+ function lessonLine(ref,key,text){
+  if(!text)return
+  if(!ref)return tell('tide.'+key,text,n)
+  const [site,id]=ref.split('.'),name=sites.find(s=>s.id===site).settle.people.find(p=>p.id===id).name
+  const parts=text.split('\n\n'),aside=['kettle-2','wash-3','wick-4','catch-2'].includes(key)
+  const aloud=aside?'“'+parts[0]+'” '+parts[1]+' “'+parts.slice(2).join(' ')+'”':text
+  add('near.settle.'+ref+'.tide-'+key,text,aside?{quote:name}:name,name,aloud)
+ }
+ for(const [ref,lines] of Object.entries(tide.greetings))lines.forEach((text,i)=>lessonLine(ref,'rank'+i,text))
+ for(const job of lessons){
+  const key=job.id.slice(5)
+  lessonLine(job.giver,key+'-offer',job.offer)
+  for(const [i,step] of job.steps.entries()){
+   if(step.memory){
+    for(const [end,line] of Object.entries(step.memory))if(end!=='id')lessonLine(step.who,key+'-'+i+'-'+end,line+'\n\n'+step.text)
+   }else lessonLine(step.who,key+'-'+i,step.text)
+   step.options?.forEach((o,j)=>lessonLine(null,key+'-'+i+'-'+j,o.after))
+  }
+  lessonLine(null,key+'-after',job.after)
+ }
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.
  for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
@@ -956,7 +1007,9 @@ export function script(){
  // conversation which follows it. Orders may also call at an older town.
  for(const order of Object.values(orders))for(const [key,lines] of Object.entries(order.greetings||{})){
   const name=resolvePerson(key)?.name
-  lines.forEach((line,i)=>add('near.rank.'+key+'.'+(i+1),line,name,name))
+  lines.forEach((line,i)=>{
+   if(!seen.has(lineKey(line,name)))add('near.rank.'+key+'.'+(i+1),line,name,name)
+  })
  }
  for(const site of sites)if(site.id==='second-bell'||site.id==='watch-store')for(const o of site.settle.people){
   for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
@@ -964,6 +1017,7 @@ export function script(){
   }
  }
  for(const job of orderJobs){
+  if(lessons.includes(job))continue
   let serial=0
   const say=(text,ref,guest='')=>{
    if(!text||seen.has(lineKey(text,guest)))return
@@ -1000,7 +1054,7 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  const cuts=recastLines(list,texts,shouts())
  const current=list.concat(cuts)
- for(const l of current)if((l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
+ for(const l of current)if((l.id.startsWith('passage.')||l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
  return current
 }
 export function shouts(){

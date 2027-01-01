@@ -99,6 +99,9 @@ for(const s of [...sites,...echoed,...dug]){
  const span=o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0)),built=max(s.r,...s.shape.map(span)),r=max(built,...(s.dirt||[]).map(o=>max(hypot(o[0],o[1]),hypot(o[2],o[3]))+o[4]+4))
  const clearSpan=o=>o.x1!==undefined?max(hypot(o.x0,o.z0),hypot(o.x1,o.z1))+o.r:hypot(o.x||0,o.z||0)+(o.r??hypot(o.w||0,o.d||0)/2)
  const edge=max(r,...s.clear.map(clearSpan))
+ // A single 256 m square can hold the whole village. Most wildlife
+ // samples in it miss every yard, building pad and room by a long way.
+ if(s.settle)s.clearEdge=max(0,...s.clear.map(clearSpan))
  s.reach=edge;s.settled=s.way?max(s.r,...s.shape.filter(o=>o.mode!=='cut').map(span)):built
  for(let i=floor((s.x-edge)/cell);i<=floor((s.x+edge)/cell);i++)for(let j=floor((s.z-edge)/cell);j<=floor((s.z+edge)/cell);j++){
   if(!grid.has(key(i,j)))grid.set(key(i,j),[])
@@ -167,7 +170,7 @@ export function mould(x,z,h){
  if(!list)return h
  let rooms=false
  for(const s of list){
-  if(s.gone||!s.shape.length)continue
+  if(s.gone||!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape){
    if(o.room){rooms=true;continue}
@@ -177,7 +180,7 @@ export function mould(x,z,h){
  // Room cuts run after every neighbour's terrace blend so an uphill plot
  // beside a building can never push ground back up through its floor.
  if(rooms)for(const s of list){
-  if(s.gone||!s.shape.length)continue
+  if(s.gone||!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape)if(o.room)h=shapeOn(s,o,u,v,h)
  }
@@ -338,7 +341,7 @@ function inClear(o,p,k){
 }
 export function siteCleared(x,z,pad=0,low=false){
  for(const s of sitesNear(x,z)){
-  if(s.gone)continue
+  if(s.gone||s.settle&&max(abs(x-s.x),abs(z-s.z))>s.clearEdge+max(0,pad)*1.42)continue
   const p=toLocal(s,x,z)
   for(const o of s.clear){
    if(low&&(o.lawn||o.sight))continue

@@ -3,6 +3,7 @@ import {summitWind,windDrift} from '../shared/grove.js'
 import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
+import {willingPace} from '../shared/stitches.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {landOnDeck} from './decks.js'
 import {launchSpeed,rise,aloft} from '../shared/leap.js'
@@ -128,7 +129,7 @@ export function walkTo(world,p,a,locked){
  carryOnMovingSite(q,world.w.time,world.w.province.sites?.state)
  const way=(Array.isArray(a.path)?a.path.slice(0,24):[]).filter(e=>Array.isArray(e)&&Number.isFinite(e[0])&&Number.isFinite(e[1]))
  way.push([x,z,a.depth,a.air])
- const target=posture({...q,posture:a.posture}),{slow}=burden(p)
+ const target=posture({...q,posture:a.posture}),slow=willingPace(p,world.w.time,burden(p).slow)
  const rate=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
  const gust=summitWind(world.w.province,chart,q,world.w.time)
  const drift=gust?windDrift(a.air||way.some(e=>e[3]),p.guard):0

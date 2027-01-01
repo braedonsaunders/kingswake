@@ -17,6 +17,11 @@ export function stow(p,b,k){
  if(rounds(p,k))entry[3]=rounds(p,k)
  if(k==='spear'&&p.kingSpear){entry[4]=true;delete p.kingSpear}
  if(k==='bow'&&p.elfbow){entry[4]=true;delete p.elfbow}
+ if(p.stitches?.[k]){
+  entry[5]=p.stitches[k];delete p.stitches[k]
+  if(k==='cloak'&&p.wisp)delete p.wisp.tucked
+  if(p.cold?.key===k)delete p.cold
+ }
  if(p.loaded)delete p.loaded[k]
  ;(b.rack??={})[k]=entry
  delete p.gear[k]
@@ -34,6 +39,7 @@ export function stow(p,b,k){
 export function draw(p,b,k){
  const have=b.rack?.[k];if(!stowable(k)||!have)return 'Somebody already took that.'
  if(hasGear(p,k)&&!(Object.hasOwn(starter,k)&&!p.gear[k]&&!have[2]))return 'You have one of those already.'
+ if(have[5])(p.stitches??={})[k]=have[5]
  if(have[2])(p.issued??={})[k]=1
  else p.gear[k]=have[0]
  if(have[1]!=null)(p.condition??={})[k]=have[1]

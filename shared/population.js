@@ -1,3 +1,4 @@
+import {traveller} from './rook.js'
 import {boatAt} from './getaway.js'
 import {seeded} from './rules.js'
 // Add a cast here once, on the lake, never in the scenery builder.
@@ -48,6 +49,7 @@ export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,villa
 const air={id:'aloft',x:0,y:0,z:0,yaw:0,c:1,s:0,people:[],
  roster:(w,atlas,q,reach,players)=>airPeople(w,players,q,reach),
  pose(p,t,o){Object.assign(o,p.at);return true}}
+const road={...air,id:'road',roster:(w,atlas,q,reach,players,quality,g)=>traveller(g,atlas,q,reach)}
 const rescue={...air,id:'rescue',roster:(w,atlas,q,reach)=>castaways(w,q,reach)}
 // A job owns the journey and the seat. An escort on foot can leave the
 // route when startled. A passenger must stay with the moving vehicle.
@@ -107,7 +109,7 @@ export function castsNear(atlas,{x,z},reach=150,w){
   }
  }
  if(w){
-  out.push(air,deckCast)
+  out.push(air,deckCast,road)
   if(w.quarrel?.verge)out.push(verge)
   if(w.province?.holds?.length)out.push(yawls)
   if(w.province?.damageAtSea)out.push(rescue)
