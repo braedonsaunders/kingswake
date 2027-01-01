@@ -122,11 +122,11 @@ function spotInPlace(p,target){
  }
  return placeWorld(p,0,0)
 }
-export function personSpot(p,person,time=0,estimate=false){
+export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time)
+  const loc=personAt(site,person,time,undefined,p.gathering?w:undefined)
   const at=placeWorld(p,loc.x||0,loc.z||0)
   const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
   return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
@@ -156,7 +156,7 @@ export function resolvePerson(ref,homePlace='',time=0,estimate=false,w=null){
  const person=p?.people?.find(o=>o.id===id)
  // A greeting holds a walker in place. The same delay applies while
  // they catch up with their rounds after the conversation.
- return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate):null
+ return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate,w):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -266,7 +266,7 @@ export function readJob(id,book){
   const flag=st.ifDone
   if(flag&&book?.done?.[flag.id]?.e===flag.end)flat.list[i]=flag.other
   const route=(record||done)?.routes?.[i]
-  if(route&&st[route])flat.list[i]=st[route]
+  if(route&&flat.list[i][route])flat.list[i]=flat.list[i][route]
  }
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing

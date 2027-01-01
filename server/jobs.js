@@ -1,6 +1,7 @@
 import {FERRY_ID} from '../shared/westArmFerry.js'
 import {iceState,bearingIce} from '../shared/ice.js'
-import {seenBy} from './season.js'
+import {seenBy,viewOf} from './season.js'
+import {seasonAt} from '../shared/season.js'
 import {refuge} from '../shared/encounters.js'
 import {spawn} from './navy.js'
 import {join,leave,credit} from './orders.js'
@@ -73,6 +74,7 @@ function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
  store.changes[key]={...(typeof change==='object'?change:{value:change}),place,by,end}
+ if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
 
 export function initJobs(world){
@@ -253,6 +255,7 @@ function intercept(world,p,id,entry){
  const target=stepWorldPos(entry.job,step)
  if(!target||distance(s,target)>step.r)return
  if(w.fleet.enemies.some(e=>e.contract?.id===id&&e.hp>0&&sameCompany(w,p,world.active.get(e.contract.owner))))return
+ if(step.convoy&&!p.ships?.some(o=>o.escort===p.id&&o.active&&o.hp>0&&!o.limp&&distance(o,s)<360))return
  if((entry.record.tryAt||0)>w.time)return
  entry.record.tryAt=w.time+4
  spawn(world,s,true,undefined,undefined,{id,owner:p.id,hull:step.ship,name:step.who})
@@ -437,7 +440,18 @@ function begin(world,p,id,quiet=false){
 const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
- return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
+ if(alone.has(step?.do)&&!step?.relay)return []
+ return beside(world,p,85).filter(o=>{
+  const r=o.jobs?.open?.[id]
+  if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
+  if(!step?.relay)return !jobById(id).order||readJob(id,o.jobs)?.step===step
+  // Let a partner wait at the other rope. The two timed records still
+  // expire independently, and neither person can answer from off site.
+  const other=readJob(id,o.jobs)
+  if(other?.step!==step||r.expired||step.within&&world.w.time-r.t>step.within)return false
+  const station=stepWorldPos(other.job,other.job.steps[r.s+(step.within?-1:1)])
+  return station&&o.travel&&distance(o.travel,station)<=step.r
+ })
 }
 function offerJob(world,p,id,list=beside(world,p,85)){
  const job=jobById(id);let n=0
@@ -961,8 +975,11 @@ export function tickJobs(world){
     }
     const tgt=stepTarget(entry,w.time,w,p.id)
     if(step.light){
-     const t=w.time%2400
-     if(p.tool!=='lantern'||(step.light==='dusk'?t<1050||t>1430:t<1200||t>2280))continue
+     // Match the local sky. Midsummer still has full sunlight at eight.
+     const t=w.time%2400,cold=seasonAt(viewOf(world,p)?.w||w).cold
+     const set=1470-360*cold,rise=2290+360*cold
+     if(p.tool!=='lantern')continue
+     if(step.light==='dusk'?t<set-120||t>set+70:t<set&&t+2400>rise||t>rise)continue
     }
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
     if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue

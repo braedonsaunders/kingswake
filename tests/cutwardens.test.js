@@ -1,3 +1,4 @@
+import {flotilla} from '../server/convoy.js'
 import {FERRY_ID,westArmFerryPose} from '../shared/westArmFerry.js'
 import {build} from '../server/flotilla.js'
 import {attend} from '../shared/attend.js'
@@ -33,7 +34,7 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
  assert.ok(!names().includes('Thimble'))
  const actOn=(p,id,op,extra)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...extra})
  for(const p of party)actOn(p,'cutwardens','joinOrder')
- assert.equal(act.length,14)
+ assert.equal(act.length,21)
  for(const [num,id] of act.entries()){
   w.time=620
   const port=world.atlas.ports.find(o=>o.id===jobById(id)._giver.place)
@@ -48,7 +49,11 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
   for(let i=0;i<15&&!a.jobs.done[id];i++){
    const e=current(),st=e.step,q=target()
    assert.ok(q,id+' has a map target for '+st.do)
-   move(q)
+   if(st.who&&['choose','ask'].includes(st.do)){
+    const at=world.atlas.ports.find(o=>o.id===st.who.split('.')[0])
+    if(at)attend(district(world.atlas,at),w.time)
+   }
+   move(target())
    if(st.ship){
     for(const p of party){
      if(p===b&&path){
@@ -59,9 +64,17 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
      p.travel=null
      Object.assign(p.ship,{x:q.x,z:q.z,active:true,anchor:false,hp:100,yaw:0})
     }
+    if(st.convoy){
+     tickJobs(world)
+     assert.ok(!w.fleet.enemies.some(o=>o.contract?.id===id&&o.hp>0),'wait for the last boat')
+     const rescue=a.ships.find(o=>o.officers?.captain?.name==='Brass')
+     rescue.active=false
+     w.time+=4
+     assert.ok(flotilla(world,[a.ship]).includes(rescue),'Brass casts off and joins the fight')
+    }
     tickJobs(world)
-    const ships=w.fleet.enemies.filter(o=>o.contract?.id===id)
-    assert.equal(ships.length,1,'one enemy company')
+    const ships=w.fleet.enemies.filter(o=>o.contract?.id===id&&o.hp>0)
+    assert.equal(ships.length,1,id+' one enemy company on '+e.index)
     assert.equal(ships[0].testing,undefined)
     if(st.prize&&!path){
      defeat(world,ships[0],a.ship,false)
@@ -109,17 +122,26 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
      tickJobs(world)
     }
    }else if(st.do==='reach'){
+    if(st.relay&&b){
+     here(world,b,toWorld(fort,0,-23))
+     here(world,a,toWorld(fort,0,22))
+    }
     if(st.light){
+     w.time=620
      tickJobs(world)
      assert.equal(current().index,e.index)
      for(const p of party)p.tool='lantern'
-     w.time=st.light==='dusk'?1130:1600
+     w.time=st.light==='dusk'?1430:1600
     }
     if(st.depth||st.above){
      tickJobs(world)
      assert.equal(current().index,e.index,'walking across the map point is not enough')
      if(st.depth)for(const p of party)Object.assign(p.travel,{swim:true,depth:st.depth+.1,y:-.69-st.depth})
-     else{
+     else if(id==='bell.lamps'){
+      const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
+      move(q,{y:d.level(0,-65)})
+     }else{
+      if(id==='bell.chair')w.time=870
       const tower=fort.marks.find(m=>m.id==='up.east-light')
       move(markAt(fort,tower,w.time,w))
       for(const p of party)siteAction(world,p,{site:fort.id,mark:tower.id})
@@ -129,7 +151,7 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
    }else if(st.do==='choose'){
     for(const p of party){
      if(st.options[path].need)p.tool=st.options[path].need
-     actOn(p,id,'step',{choice:path})
+     actOn(p,id,'step',{choice:p===b&&id==='bell.bowl'?1-path:path})
     }
    }else{
     if(st.good==='spitfish'){
@@ -152,11 +174,22 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
    assert.equal(p.jobs.orders.cutwardens.standing,num+1)
    assert.equal(rankOf(p,'cutwardens'),num<3?1:num<7?2:num<12?3:num<19?4:5)
   }
+  if(id==='bell.chair'){
+   const row=settlePeople(fort,fort._ground,630,null,null,w)
+   assert.equal(row.filter(o=>Math.hypot(o.x+5.8,o.z+4.5)<3).length,5)
+   const meeting=stepTarget(readJob('bell.bowl',a.jobs),630,w,a.id)
+   const spot=toWorld(fort,-3.14,-5.21)
+   assert.ok(Math.hypot(meeting.x-spot.x,meeting.z-spot.z)<.1)
+  }
   if(!num)assert.ok(names().includes('Thimble'))
  }
  for(const p of party){
   if(path&&p===a)assert.equal(p.ships.find(o=>o.name==='Keep Me').goods.wood,7)
   assert.ok(p.ships.some(o=>o.escort===p.id&&o.officers.captain.name==='Brass'))
+  const vote=p===b?1-path:path
+  assert.equal(p.jobs.done['bell.bowl'].e,vote?'removed':'oars')
+  assert.equal(p.jobs.done['bell.answer'].e,path?'boats':'shore')
+  assert.equal(p.ship.officers[vote?'mage':'bosun'].name,vote?'Alba Pike':'Ned Tallow')
   assert.equal(p.jobs.done['bell.beat'].e,path?'drum':'witness')
   assert.equal(p.jobs.done['bell.cuff'].e,path?'keep':'lodge')
  }
@@ -261,4 +294,53 @@ test('A fallen snapper leaves the salvagers on shore, even after a reload',()=>{
  here(world,p,stepTarget(target))
  tickJobs(world)
  assert.equal(world.w.province.enemies.filter(o=>o.jobSpawn?.jobId===id).length,3)
+})
+
+test('A printed warning puts only that company’s hands on the launch, even through a freeze and reload',()=>{
+ const world=new World(),{w}=world,a=world.add('press','Press'),b=world.add('seal','Seal'),id='bell.store'
+ w.clans=[{id:++w.serial,name:'The pair',lead:a.id,with:[a.id,b.id],asked:[]}]
+ for(const p of [a,b]){
+  p.jobs.orders={cutwardens:{state:'joined',standing:16}}
+  p.jobs.done['bell.weight']={e:p===a?'print':'sealed'}
+  p.jobs.open[id]={s:4,b:[0]}
+  here(world,p,toWorld(siteById.get('watch-store'),-7,-7))
+ }
+ assert.ok(readJob(id,a.jobs).step.prize)
+ assert.equal(readJob(id,b.jobs).step.do,'find')
+ world.action(b,{type:'job',op:'step',id,rev:b.jobs.rev})
+ assert.equal(readJob(id,b.jobs).index,5)
+ assert.equal(readJob(id,a.jobs).index,4)
+ a.preview=1
+ tickJobs(world)
+ const saved=JSON.parse(JSON.stringify(a.jobs))
+ assert.equal(readJob(id,saved).step.who,'the boom guard on the beach')
+ a.preview=7
+ tickJobs(world)
+ assert.equal(readJob(id,a.jobs).step,readJob(id,saved).step)
+})
+
+test('A summer lamp needs darkness. In winter it can be dark on the same hour.',()=>{
+ const world=new World(),{w}=world,p=world.add('light','Light'),id='bell.answer'
+ p.jobs.orders={cutwardens:{state:'joined',standing:20}}
+ p.jobs.open[id]={s:2,b:[]}
+ p.tool='lantern'
+ w.time=1390
+ here(world,p,toWorld(fort,0,81))
+ tickJobs(world)
+ assert.equal(readJob(id,p.jobs).index,2)
+ p.preview=1
+ tickJobs(world)
+ assert.equal(readJob(id,p.jobs).index,3)
+})
+
+test('Neither verdict removes Ladle’s place at supper',()=>{
+ const world=new World(),{w}=world
+ w.province.jobs.changes['bell.chair']={hearing:true}
+ for(const end of ['removed','oars']){
+  w.province.jobs.changes['bell.bowl']={end,heard:true}
+  const folk=settlePeople(fort,fort._ground,1230,null,null,w)
+  const seat=folk.find(o=>o.id==='ladle')
+  assert.equal(seat.x,end==='removed'?-6.91:-5.8)
+  assert.ok(Math.hypot(seat.x+5.8,seat.z+4.5)<2)
+ }
 })

@@ -179,4 +179,112 @@ function sightAtSlip(){
  return {do:'reach',at:fort,x:0,z:78,r:5,label:'Run the lifting line out along the long slip',log:'The knots line up with the loops from the oarlocks.'}
 }
 
+const sola='lamp.local',giles='elm.local',isle='watch-store',bess=isle+'.bess',rivet=fort+'.rivet'
+const shore=(x,z,who,roster)=>({...camp(x,z,who,roster,4),at:fort,r:10})
+const gateGuard=camp(-22455,2271,'the boom guard on the beach',['musketeer','vanguard','corsair'],4)
+const launch=raid(-22455,2510,'heron','the blue launch','Board the blue launch. The hands are locked below.',gateGuard,{prize:true})
+const chair=sight(20,22,'Climb back to the chair in the east light','Through the sights the two drill holes are one.',{at:fort,r:2,above:6})
+const station=(at,x,z,label,step)=>({...step,at,x,z,r:3,label})
+act.push(
+ {id:'bell.lamps',title:'Downwind of the Lamps',kind:'mystery',giver:sola,
+  offer:'I owe my tender one night’s pay. His wife won’t take it. Says that makes it his last. Go up the steps when the lamps are lit. He left one shutter open.',
+  ask:'I’ll take a lantern up.',
+  steps:[
+   sight(-20469,-7973,'At night, climb the steps at Stone Keel with your lantern lit','A thumb-wide slit in a blackened chimney.',{light:'night',above:2.4}),
+   find(null,-20469,-7973,'Turn the shutter downwind','The light slides down the steps. For a moment one of the treads is thin enough to read through.','The shutter picked out a loose tread.'),
+   find(null,-20469,-8003,'Lift the bright tread','There’s a pay sheet inside. Seventeen wet thumbprints in a row. Under the last, a note. “Paid in full. Took the price of one penknife off my own.”','The sheet is dated two days after the Cut broke.'),
+   ask(sola,'That’s his thumb. There’s the little nick. And that’s Ladle’s hand at the foot. I’ll pay him when I see him. I’ll tell his wife that.','The entire relief crew lived long enough to draw pay from Ladle.')],
+  reward:{gold:36,oil:3},after:'The tender’s pay stays in the box. His lamp burns all night.'},
+ {id:'bell.blue',title:'A Strip of Blue',kind:'trial',giver:giles,
+  offer:'They hang my pilot at dawn. He says the man who paid for his knife knows what he cut. I’ve let out his cuffs three times to keep him here. Give me a hand.',
+  ask:'Show me where to start.',
+  steps:[
+   work('Start at the loose end. Pick the stitches out in order. I’ll hold the cloth.',giles,'Blue inside the seam. Same twist as your net. He says the grey hood dipped a flag, and he cut all seventeen down into the boat. Will you put your name by his?',
+    {say:'Put me down for him. He can steer us in.',end:'surety',log:'The pilot goes free on my word.'},
+    {say:'Leave him with his escort. I need his bearing.',end:'escort',log:'The pilot gave me his bearing through the bars.'}),
+   remember(ask(giles,'You gave Ladle the disc? Ask for it back. The point of that very knife’ll fit the short hole.','The knife can make a safe mark.'),'bell.cuff','keep',
+    ask(giles,'Slip it out of the cuff. There. Tip of the knife goes right through the second hole. Try it the other way up. Won’t go.','The punch went in from the left.'))],
+  reward:{gold:37,cloth:3},after:'Giles cuts the blue into strips. There’ll be no hanging today.'},
+ {id:'bell.store',title:'The Fort with No Land Gate',kind:'rescue',giver:coats,
+  offer:'They’ve rounded up the hands who saw that flag. Got them in a store on an island. No gate on the land side. We can break the boom. Or creep along it in the dark.',
+  ask:'Get the rescue boat out.',
+  steps:[
+   remember(ask(coats,'No pilot. Good thing you got his bearing. I’ll mark the post for you.','The post marks the end of the shoal.'),'bell.blue','surety',
+    ask(coats,'He’s taken the tiller. He wants you to know he can swim. Why would he tell me that?','The pilot knows where to put us ashore.')),
+   choose(coats,'How do you want to go in?',
+    {say:'By the shoal. After dark.',then:[sight(0,57,'Light a lantern at the shoal post after dark','The boom guard let us past on one low light.',{at:isle,light:'night'})]},
+    {say:'Board the guard boat and cut the boom.',then:[raid(-22455,2645,'scow','the Lock Bar','Board the Lock Bar south of the boom.',gateGuard,{prize:true})]}),
+   remember(camp(-22455,2244,'the gaolers at the store',['vanguard','archer','captain','bandit'],4),'bell.oarlocks','pass',
+    camp(-22455,2244,'the gaolers behind the blind corner',['captain','bandit','archer'],4)),
+   remember(find(isle,-7,-7,'Try the door of the lockup','Boots scrape the floor inside. On the far side of the yard a man drops a roll of paper into the coals.','The hands are still inside.'),'bell.weight','print',launch),
+   station(isle,0,-2,'Signal the rescue boat',choose(null,'A rope comes snaking over the rail. The pilot’s roll is beginning to curl in the heat. Who takes which end?',
+    {say:'Get the hands clear myself. Send the crew for the roll.',end:'hands',then:[find(isle,0,33,'Lead the hands through the gate','One man counts you twice. He says it’s better than the other way round. The crew bring half a page.','All hands off. The bottom of the order burnt away.')]},
+    {say:'Send the boat for the hands. I’ll get the order.',end:'orders',then:[find(isle,6,-5,'Hook the roll out of the fire','A corner flakes away. The mark of the grey hood is clear. The crew bring the last man on a shutter.','The pilot was to wait for the flag, then let the hands down.')]}))],
+  changes:{released:true},reward:{gold:64,salve:3},together:{bar:3},after:'Bess Fry has the gate. The relief hands are ready to run home.'},
+ {id:'bell.last',title:'One for the Last Boat',kind:'bandits',giver:bess,
+  offer:'They’ve put all the fast men in the first boat. Always do. My brother’s got one oar and a shovel. Draw them off him, will you? He’s had enough of that net.',
+  ask:'I’ll take the stern. Give him my spare oar.',
+  steps:[
+   raid(-23650,2120,'swift','the Needle','Bring a Fleet escort west of the island. Draw the Needle off the last boat.',
+    camp(-22456,2195,'the runners on the north bank',['outrider','bandit','outrider'],4),{convoy:true}),
+   remember(sight(-25270,1300,'Lead the pursuit under the yard bell’s call','One stroke from Second Bell. A boat in watch colours turns across our wake.',{r:175}),'bell.tongue','shield',
+    sight(-23690,2050,'Answer the last boat with the striker on your shield','One stroke against the shield. Another boat is already pulling hard for us.',{r:170})),
+   raid(-25550,1190,'heron','the Long Hook','Keep a Fleet escort close. Fight the Long Hook on the homeward leg.',
+    shore(0,43,'the hook men at the ice edge',['mauler','corsair','archer']),{convoy:true}),
+   sight(0,89,'Bring the tow alongside at Second Bell','Ladle is in the bows with the line round his waist.',{r:35,at:fort}),
+   choose(ladle,'One end to you. One round me. Where do you want me?',
+    {say:'Come aboard. Just us two.',end:'aboard',then:[ask(ladle,'He said, ‘Give me the bearing. Then ring them safe, or I cut the rope.’ I gave him the approach. I rang twice. I’ve had seventeen good reasons. I’m down to one bad one.','Ladle confessed in private.')]},
+    {say:'Stay on the tow. Say it where they can hear.',end:'tow',then:[ask(ladle,'You there at the back. Listen. He said, ‘Give me the bearing. Then ring them safe, or I cut the rope.’ I did both. That girl never touched the bell.','Every hand on the tow heard Ladle clear Thimble.')]})],
+  reward:{gold:65,bar:4},together:{salve:2},after:'The last boat came in first. Bess has her shovel back.'},
+ {id:'bell.chair',title:'The View from the Chair',kind:'bandits',giver:thimble,
+  offer:'Two wakes. No, three. One’s ours. The others want the hands in the mess. Get down there! I’ll clear the benches.',
+  ask:'I’ll hold the slips.',
+  steps:[
+   shore(0,-41,'the first landing party',['archer','corsair','mauler','bandit']),
+   remember(shore(0,15,'the second party inside the gate',['vanguard','archer','duelist','captain']),'bell.line','lookout',
+    shore(0,42,'the second boat caught on the bank',['corsair','mauler','archer'])),
+   chair,
+   station(fort,20,22,'Set the sights on the chair',work('Set one sight on the boards and one on the holes. Pull the lever.',null,'The two holes meet. One tug gives two notes. The new handle is on the left. The end is chipped to the shape of a knife point.',
+    {say:'Take the grip down to Rivet.',end:'grip',then:[ask(rivet,'He broke three of my punches learning to use the wrong hand. Made his own in the end. That’s the fourth.','Ladle used his left hand to mark the tally.')]},
+    {say:'Bring Thimble up to try it.',end:'chair',then:[ask(thimble,'Sit here. See? Both boards. Both holes. Here’s the handle. Wrong side for me. Right side for him. I was twenty feet above his head.','Ladle could sight the Cut and strike twice without rising.')]}))],
+  changes:{hearing:true},reward:{gold:68,peg:5},after:'The chair is roped off for the hearing. The watch has the stairs.'},
+ {id:'bell.bowl',title:'The Bowl Left Over',kind:'mystery',giver:coats,
+  offer:'Get them seated before he brings the soup. Let him tell it once. Then we eat.',
+  ask:'I’ll take the end of the bench.',
+  steps:[
+   remember(ask(brass,'I’ll sit on the end. If he sees the chip on my bowl he might remember who I am.','Brass took the end seat.'),'bell.coats','warm',
+    ask(brass,'You cut that seam to get me warm. I could talk before he got the soup on. He knew I was alive.','Brass spoke to Ladle on his first night home.')),
+   remember(ask(thimble,'Listen. Five marks. Then you wait. Jon put his fingers in those dents every time he played. Both my boots were above him.','The marks on the drum put Thimble up the mast.'),'bell.beat','witness',
+    ask(thimble,'Jon stood up. Stood right up on the bench to show them where my feet were. He brought my boot.','Jon testified for Thimble.')),
+   remember(ask(rivet,'Joy kept the little hammer wrapped. Same file cuts on both. Both fitted before the wreck.','Joy’s hammer proved the bell could lie.'),'bell.glass','show',
+    ask(rivet,'Half the square saw two shadows in that glass. I had six of them at my door this morning wanting a bell just like it.','The square saw the return hammer.')),
+   remember(ask(coats,'Read what’s left. The grey hood took the sight through Dorn’s holes. Raised the flag. Then the shot.','The grey hood ordered the strike.'),'bell.store','orders',
+    ask(coats,'His mark. His orders. Grey hood took the sight through Dorn’s holes himself. Flag up. Shot. Then down for the net.','The order puts the flag in the officer’s hand.')),
+   remember(ask(ladle,'I told you alone. Now I’ll tell her. I rang them safe as the first boats came out. They asked if it was you. I let them ask.','Ladle admitted he let Thimble take the blame.'),'bell.last','tow',
+    ask(ladle,'You heard me on the tow. There’s one thing more. They asked if it was Thimble. I could have stopped that with one word.','Ladle answered for his silence.')),
+   find(fort,-5.8,-4.5,'Pass up the chipped bowl','Ladle fills it to the nick. He walks the length of the bench with it. Brass stands up. For a long time the two of them hold the bowl. Then Ladle lets go.','Ladle served Brass the last bowl.'),
+   ask(brass,'It’s gone cold. I don’t care.','Brass is home.'),
+   choose(coats,'Thimble’s clear. Grey hood gave the order. Ladle gave him the way in and rang us safe. What do we do with him?',
+    {say:'Give him an oar. The hands he saved give the orders.',end:'oars',log:'Ladle pulls the last oar under Brass.'},
+    {say:'Take his ring. He’s off the watch.',end:'removed',log:'Ladle has a place at supper and none on watch.'}),
+   choose(coats,'Cutwarden. Two hands asked to sail with you. They’ve each packed a bag. Pick one before they eat both lunches.',
+    {say:'Ned Tallow. I want a ferry hand on the ropes.',log:'Ned offered to serve as bosun.'},
+    {say:'Alba Pike. We need a healer aboard.',log:'Alba offered her services aboard.'})],
+  changes:{heard:true,linger:120},reward:{gold:80,food:4},after:'Thimble’s name is clean. The last bowl has a man to lift it.'},
+ {id:'bell.answer',title:'Wait for the Second Voice',kind:'rescue',giver:rivet,
+  offer:'I’ve got a bell for the other gate. No one sitting in a chair can pull both ropes. Help me hang it. We’ll put a man over the side tonight and see who comes.',
+  ask:'I’ll take the new hand out.',
+  steps:[
+   {...ask(rivet,'Two pegs. Knock them in against each other. Take a light. He’ll be hard to see in the dark.','Rivet supplied the fixings.'),give:{peg:2}},
+   {do:'mend',at:fort,x:0,z:24,r:4,good:{peg:2},label:'Peg the answering bell to the south gate',text:'The new bell sings a little higher than the old one.',log:'Two bells, a court apart.'},
+   sight(0,81,'After dark, light your lantern on the long slip','The swimmer is waving us away. There’s a dog on his shoulders.',{light:'night',at:fort}),
+   {...water(4,88,.5,'Take the dog first. Duck under his paws.','The dog climbs the ladder without help. The man needs both hands.',find(fort,0,88,'Lift the dog up through the ice','Four paws on the boards. Two hands on the bottom rung.','The dog went first.')),at:fort},
+   sight(0,22,'Ring once at the south gate','One note. The dog sits down.',{at:fort,relay:true}),
+   sight(0,-23,'Answer at the landing gate within a minute','A lower note comes back. The very last swimmer is home.',{at:fort,within:60,relay:true}),
+   choose(coats,'We got him. Dog too. Who keeps the other rope?',
+    {say:'The families ashore. They’ll know who’s missing.',end:'shore',log:'The shore families wait for every boat.'},
+    {say:'The crews. Last one in gets to pull it.',end:'boats',log:'The last crew answers the shore.'})],
+  reward:{gold:72,oil:4},together:{cloth:3},after:'One bell asks. A different bell answers. Nobody goes in for supper until both have sounded.'}
+)
+
 export const quests=act.map((j,i)=>({...j,order:order.id,rank:i<4?1:i<8?2:i<13?3:i<20?4:5,requires:i?[act[i-1].id]:[]}))

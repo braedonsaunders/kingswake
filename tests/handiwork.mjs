@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {district} from '../shared/streets.js'
 import {emptyJobs} from '../shared/jobs.js'
-const ids=['town-thorn','cairn','town-kiln','town-bowls','town-lamp','town-ash','bell.beat','bell.glass','bell.weight','bell.line']
+const ids=process.env.WATCH?['bell.weight','bell.line','bell.blue','bell.chair']:['town-thorn','cairn','town-kiln','town-bowls','town-lamp','town-ash','bell.beat','bell.glass','bell.weight','bell.line','bell.blue','bell.chair']
 process.env.VITE_DIAG='1'
 const v=await voyage('handiwork',({world,w,ashore,p})=>{
  w.time=490
@@ -13,7 +13,7 @@ const v=await voyage('handiwork',({world,w,ashore,p})=>{
  ashore(q.x,q.z,d.level(0,d.tip-6),Math.PI+d.yaw)
  p.district=port.id
  p.jobs=emptyJobs()
- for(const id of ids)p.jobs.open[id]=id==='bell.line'?{s:2,n:0,b:[]}:id==='town-bowls'?{s:1,n:0,b:[0]}:{s:0,n:0,b:[]}
+ for(const id of ids)p.jobs.open[id]=id==='bell.chair'?{s:3,n:0,b:[]}:id==='bell.line'?{s:2,n:0,b:[]}:id==='town-bowls'?{s:1,n:0,b:[0]}:{s:0,n:0,b:[]}
 },{quality:'high',width:1280,height:720})
 const page=v.page,evalPage=f=>page.evaluate(f)
 const state=()=>evalPage(()=>kw.handiwork.state())
@@ -35,6 +35,13 @@ try{
   },id)
   await wait(1100)
   await v.snap(id)
+  if(id==='bell.blue')for(let i=0;i<4;i++)await aim(i)
+  if(id==='bell.chair')for(let i=0;i<2;i++){
+   await page.keyboard.down('KeyE')
+   try{await page.waitForFunction(()=>kw.handiwork.state()?.off<.038,null,{timeout:12000})}
+   finally{await page.keyboard.up('KeyE')}
+   await wait(420)
+  }
   if(id==='bell.beat')for(let i=0;i<5;i++)await tap()
   if(id==='town-thorn')for(let i=0;i<6;i++)await tap()
   if(id==='cairn'||id==='bell.weight'){await aim('man');await aim('king');await aim('hand')}

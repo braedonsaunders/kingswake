@@ -79,11 +79,19 @@ const pending={
  'quest.bell.weight':'1 2 3 4 5',
  'quest.bell.oarlocks':'1 2 3',
  'quest.bell.line':'1 2 3 4 5 6',
+ 'quest.bell.lamps':'1 2 3 4 5',
+ 'quest.bell.blue':'1 2 3 4 5 6',
+ 'quest.bell.store':'1 2 3 4 5 6 7 8 9',
+ 'quest.bell.last':'1 2 3 4 5',
+ 'quest.bell.chair':'1 2 3 4 5 6',
+ 'quest.bell.bowl':'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16',
+ 'quest.bell.answer':'1 2 3 4 5 6',
  'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.watch-store.bess':'hello again evening0 rain0 winter0 trouble0 about0',
  'errand.town-coals':'2 1 3',
  'errand.town-toll':'1',
  'errand.town-map':'1',
@@ -943,7 +951,7 @@ export function script(){
   const name=resolvePerson(key)?.name
   lines.forEach((line,i)=>add('near.rank.'+key+'.'+(i+1),line,name,name))
  }
- for(const site of sites)if(site.id==='second-bell')for(const o of site.settle.people){
+ for(const site of sites)if(site.id==='second-bell'||site.id==='watch-store')for(const o of site.settle.people){
   for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
    if(!seen.has(lineKey(text,o.name)))add('near.settle.'+site.id+'.'+o.id+'.'+key+i,text,o.name,o.name)
   }

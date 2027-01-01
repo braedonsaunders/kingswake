@@ -22,6 +22,84 @@ const card=()=>document.getElementById('handiwork')||document.body.appendChild(O
 // Each of these sets something down and says what a hand can do with it. on: the
 // thing has been begun. Every one of them ends in say.read() or say.choose(n).
 const acts={
+ 'bell/seam':{thing:true,make(root,say){
+  const wool=mat('Prison blue',{color:0x143e66,roughness:1}),lining=mat('Lining',{color:0xbaa783,roughness:1})
+  const yarn=mat('Net thread',{color:0x277ec4,roughness:.94})
+  const side=mesh(new T.BoxGeometry(.76,.029,.21),wool,0,.78,-.11)
+  root.add(side,mesh(new T.BoxGeometry(.76,.03,.42),lining,0,.746,0))
+  root.add(mesh(new T.BoxGeometry(.76,.038,.195),wool,0,.78,.117))
+  for(let i=-16;i<=16;i++){
+   const x=i*.021
+   root.add(rod([x,.775,-.07],[x+.02,.775,.08],.011,yarn))
+  }
+  const stitches=[-.31,-.105,.105,.31].map((x,i)=>{
+   const knot=new T.Group()
+   knot.position.set(x,.81,0)
+   root.add(knot)
+   for(let j=-1;j<=1;j++)knot.add(rod([j*.022,0,-.057],[j*.022+.01,0,.068],.008,lining))
+   const pin=mesh(new T.SphereGeometry(.023,12,8),brass(),0,.032,.048)
+   knot.add(pin)
+   return {p:[x,.81,0],b:{i},knot,pin}
+  })
+  let n=0,done=0
+  return {
+   begin(){say.card('Pull the loose stitch by the brass pin')},
+   list:()=>stitches.slice(n),verb:()=> 'Pick out a stitch',
+   use(on,t,hit){
+    if(hit!==stitches[n]){say.sound('thump',{v:.25});say.card('Still tight. Work from the loose end.');return}
+    hit.knot.visible=false
+    say.sound('knock',{rate:1.65,v:.3})
+    if(++n===4){done=t;say.card('Blue cord inside. The same three strands as the net.')}
+    else say.card('Follow the loose end')
+   },
+   update(dt,t){
+    for(const {pin,b} of stitches)pin.visible=b.i===n
+    side.position.z+=(-.11-n*.034-side.position.z)*min(1,dt*6)
+    if(done&&t-done>1.7)say.read()
+   },state:()=>({n})
+  }
+ }},
+ 'bell/sights':{thing:true,make(root,say){
+  const rails=[-.065,.11].map((z,i)=>{
+   const post=new T.Group()
+   root.add(post)
+   post.position.set(0,1.23,z)
+   post.add(rod([0,-.46,0],[0,-.075,0],.018,dark()),mesh(new T.TorusGeometry(.09,.012,8,28),i?brass():dark()))
+   root.add(rod([-.36,.765,z],[.36,.765,z],.022,wood()))
+   return post
+  })
+  const lever=new T.Group()
+  root.add(lever)
+  lever.position.set(-.37,.78,.19)
+  lever.add(rod([0,0,0],[0,.3,0],.019,dark()),rod([-.06,.3,0],[.06,.3,0],.035,wood()))
+  root.add(rod([0,.73,-.195],[0,1.37,-.195],.008,brass()),rod([-.07,1.23,-.195],[.07,1.23,-.195],.008,brass()))
+  let phase=0,n=0,done=0
+  const start=()=>say.card('Hold to slide the '+(n?'brass':'iron')+' sight. Release over the pin.')
+  return {
+   begin:start,hold:'Slide the sight',
+   update(dt,t,on,holding){
+    if(done){
+     lever.rotation.x=ease((t-done)*3)*1.38
+     if(t-done>1.85)say.read()
+     return
+    }
+    if(holding)phase+=dt*1.17
+    for(let i=n;i<2;i++)rails[i].position.x=(i?1:-1)*.29*cos(i===n?phase:0)
+    if(abs(rails[n].position.x)<.06){
+     if(holding){say.card('Let go now');return}
+     rails[n++].position.x=phase=0
+     say.sound('metal',{v:.38})
+     if(n===2){
+      done=t
+      for(const [delay,rate] of [[.3,.82],[.77,1.06]])say.later(delay,()=>say.sound('bell',{rate,v:.65}))
+      say.card('One pull. Two strokes.')
+      return
+     }
+    }
+    start()
+   },state:()=>({n,off:abs(rails[n]?.position.x||0)})
+  }
+ }},
  'bell/winch':{make(root,say,g){
   const drum=new T.Group(),net=new T.Group(),rope=mat('Wet warp',{color:0x836339,roughness:.92})
   root.add(drum,net)
@@ -235,6 +313,8 @@ const acts={
 // The optional practical reply sits alongside the written replies. A finished
 // activity goes through the very same choice, distance and tool checks.
 const activities={
+ 'bell.blue':['bell/seam','Unpick the cuff.'],
+ 'bell.chair':['bell/sights','Set both sights.',3],
  'bell.weight':['cairn/guess','Weigh the tackle.'],
  'bell.line':['bell/winch','Haul the net.',2],
  'bell.glass':['lamp/lens','Turn the glass against the light.'],
@@ -308,8 +388,8 @@ export function makeHandiwork(scene,g){
   if(acts[key].thing)bench(g,root,key)
   const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
-  if(!acts[key].thing)act.use(false,g.clock,null)
-  q.pitch=key==='lamp/lens'?-.4:key==='cairn/guess'?-.46:-.65
+  if(!acts[key].thing)act.use?.(false,g.clock,null)
+  q.pitch=key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
   scene.add(root)
  }
  function update(dt){

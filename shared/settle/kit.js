@@ -1572,6 +1572,17 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ const meet=site.settle?.gathering,changes=w?.province?.jobs?.changes
+ if(meet&&changes?.[meet.start]){
+  const result=changes[meet.end],hour=hourOf(time)
+  // The first verdict must not pull witnesses out of a companion's dialogue.
+  const inSession=!result||time<result.until
+  const seat=inSession?meet.spots[person.id]:hour>=18&&hour<20&&(meet[result.end]?.[person.id]||meet.supper?.[person.id])
+  if(seat){
+   const [x,z,a]=seat
+   return {x,z,a,y:site._ground?.(x,z)??0,indoors:false,moving:false,hidden:false,pose:'gaze',act:result?'at supper':'at the hearing'}
+  }
+ }
  if(person.returns&&w&&!w.province?.jobs?.changes?.[person.returns])return {hidden:true,x:0,z:0,y:0}
 
  site.seat?.()
