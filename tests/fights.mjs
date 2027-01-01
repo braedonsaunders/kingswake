@@ -76,7 +76,7 @@ const stage={
   const m=world.marches,t=p.travel,id='fight/0',x=t.x+Math.sin(t.yaw)*arg.at,z=t.z-Math.cos(t.yaw)*arg.at
   p.hp=100;p.safe=0
   m.hunt.herds.set(id,{id:'fight',kind:arg.kind,x,z,n:1,r:30,seed:1})
-  m.hunt.animals[id]=m.w.tracks[id]={id,group:'fight',index:0,beast:true,jobSpawn:{cx:x,cz:z,r:30},kind:arg.kind,name:'Black bear',hp:quarry[arg.kind].hp,scale:1,x,z,y:world.atlas.height(x,z),yaw:t.yaw+Math.PI,beat:0,next:m.w.time+1,target:p.id,alert:m.w.time+60}
+  m.hunt.animals[id]=m.w.tracks[id]={id,group:'fight',index:0,beast:true,testing:true,kind:arg.kind,name:'Black bear',hp:quarry[arg.kind].hp,scale:1,x,z,y:world.atlas.height(x,z),yaw:t.yaw+Math.PI,beat:0,next:m.w.time+1,target:p.id,alert:m.w.time+60}
   return [id]
  },
  camp:({world,p,arg,fighters})=>{
