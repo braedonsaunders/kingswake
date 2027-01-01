@@ -23,6 +23,7 @@ import {hall} from './portsHalls.js'
 import {footing} from './portsPaving.js'
 import {deck,prop,hoist} from './portsQuay.js'
 import {centrepiece,engrave} from './portsSquare.js'
+import {prepareRounds} from '../shared/rounds.js'
 import {attend,prepareAttendance,stallsOpen} from '../shared/attend.js'
 import {atmosphere,gulls} from './portsAir.js'
 import {moor,boatMaterials} from './portsFleet.js'
@@ -476,7 +477,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   yield* prepareAttendance(site.d,g.w.time,g.w.province?.justice)
   for(const person of site.people)if(person.route){person.route(g.w);yield}
   site.bustle=makeBustle(site,throng)
-  yield* site.bustle.prepare()
+  yield* site.bustle.prepare(g)
  }
  // During the first draw, a nearby actor can still be an empty triangle.
  // Wait for a colour submission in view and a sewn body behind the player.
@@ -627,6 +628,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const street=port.kind==='capital'?435:165,count=d.npc.length+d.paths.length+site.vendors.length
    // On a fast approach the stallholders and walkers need the same
    // head start as the three people on the quay. Still build one at a time.
+   if(helm?.bowAhead&&target<street+200&&distance>=street)prepareRounds(d)
    const expected=helm?.bowAhead?count:d.npc.length
    if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&people.length<expected&&(helm?.bowAhead||wards[0].done&&performance.now()-start<budget)){
     const next=actor(site,people.length,palette)

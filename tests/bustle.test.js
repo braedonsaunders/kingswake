@@ -6,7 +6,7 @@ import {eveningTown} from '../shared/streetEvening.js'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
-import {rounds} from '../shared/rounds.js'
+import {rounds,prepareRounds,way} from '../shared/rounds.js'
 import {propSize} from '../shared/streetSizes.js'
 import {Group} from 'three'
 import {makeBustle,survey,whereabouts} from '../src/bustle.js'
@@ -82,6 +82,28 @@ test('the approach to a public doorway is free of market tables and stools',()=>
  }
 })
 
+test('Surveying two streets between other journeys gives the same errands as a direct visit',()=>{
+ const pair=['white','oak'].map(id=>{
+  const p=atlas.ports.find(p=>p.id===id)
+  return [district(atlas,{...p}),rounds(district(atlas,{...p}))]
+ })
+ for(const [d] of pair){
+  assert.equal(prepareRounds(d),false)
+  assert.equal(prepareRounds(d),false)
+ }
+ for(const [,{map,ok}] of pair)way(map,ok[0],ok.at(-1))
+ // Arrive early at the first town. Let the second finish in slices.
+ rounds(pair[0][0])
+ while(!prepareRounds(pair[1][0])){}
+ for(const [d,expected] of pair){
+  const actual=rounds(d)
+  assert.equal(prepareRounds(d),true)
+  assert.deepEqual(actual.ok,expected.ok)
+  assert.deepEqual(actual.talk,expected.talk)
+  for(const {k} of expected.who)for(const t of [679,1285,1490])assert.deepEqual(actual.at(k,t),expected.at(k,t))
+ }
+})
+
 test('the title prepares each trade once without putting actors on the street',()=>{
  const {d,list}=towns[0],seen=[]
  const site={root:new Group(),d}
@@ -95,6 +117,22 @@ test('the title prepares each trade once without putting actors on the street',(
  assert.equal(crowd.ready,false)
  crowd.dispose()
  assert.equal(site.root.children.length,0)
+})
+test('Turning away during an approach releases the walkers without placing them',()=>{
+ const d=towns.find(t=>t.p.id==='oak').d,root=new Group()
+ let joined=0,left=0
+ const crowd=makeBustle({d,root},{
+  add(){joined++;return {put(){assert.fail('placed before arrival')},leave(){left++}}},
+  *prepareWalk(){}
+ })
+ const job=crowd.prepare({w:{time:675}})
+ while(!joined)assert.equal(job.next().done,false)
+ assert.equal(joined,4)
+ assert.equal(crowd.count(),0)
+ job.return()
+ crowd.dispose()
+ assert.equal(left,joined)
+ assert.equal(root.children.length,0)
 })
 test('street sitters with tails or folded wings have room behind them',()=>{
  let seats=0
