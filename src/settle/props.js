@@ -20,6 +20,57 @@ export function drawProp(kit,pr,boats){
  const y=pr._y??ground(pr.x,pr.z),a=pr.a||0,m=b.at(pr.x,y,pr.z,a),seed=propSeed(pr)
 
  switch(pr.type){
+  case 'sawhorse':{
+   // Crossed timber sawhorse holding a half-sawn cedar log + crosscut saw
+   for(const fx of [-.65,.65]){
+    m.beam('oak',peeled[1],[fx,-.05,-.45],[fx,.82,.25],.07)
+    m.beam('oak',peeled[1],[fx,-.05,.45],[fx,.82,-.25],.07)
+   }
+   m.beam('oak',peeled[2],[-.85,.62,0],[.85,.62,0],.09)
+   log(m,[-1.15,.82,0],[1.1,.82,0],.14,{tint:peeled[0],end:0xe3c798,sides:8})
+   m.put('saw',.35,.92,.1,.15,1,null,0,.3)
+   break
+  }
+  case 'pump':{
+   // Cast-iron hand pitcher pump on timber platform with wooden bucket
+   m.box('boardwood',grey[1],0,0,0,1.1,.12,1.1,.85)
+   m.round('plain',0x2f3533,0,.12,0,.1,.92,.08,10)
+   m.round('plain',0x2a302e,0,1.02,0,.13,.12,.06,10)
+   m.beam('plain',iron,[0,.82,0],[0,.72,.42],.055)
+   m.beam('plain',iron,[0,.92,-.08],[0,.45,-.55],.032)
+   m.put('bucket',0,.12,.45,.2,.95)
+   break
+  }
+  case 'still':{
+   // Stone firebox, copper pot still, swan-neck condenser coil & mash barrel
+   m.box('rock',0x8d8578,-.35,0,0,.9,.55,.9,.82)
+   m.effect('ember',-.35,.22,.46,.2,.12)
+   m.round('plain',0xb86d3b,-.35,.55,0,.38,.62,.32,12)
+   m.round('plain',0xc47743,-.35,1.16,0,.22,.32,.09,10)
+   m.tube('plain',0xb86d3b,[[-.35,1.44,0],[.15,1.6,0],[.55,1.25,0],[.55,.85,0]],.04,6)
+   m.put('barrel',.62,0,0,.2,1)
+   m.put('jug',.62,.05,.65,.4,1)
+   break
+  }
+  case 'telescope':{
+   for(const f of [-1,0,1]){const ang=f*2.1;m.beam('oak',0x6c4c30,[.45*sin(ang),0,.45*cos(ang)],[0,1.35,0],.035)}
+   m.beam('plain',brass,[0,1.32,-.42],[0,1.55,.68],.065)
+   break
+  }
+  case 'harp':{
+   const wood=0x643820
+   m.box('oak',wood,0,0,0,1.5,.16,.58)
+   m.beam('oak',wood,[-.64,.12,0],[.62,1.4,0],.19,.3)
+   m.beam('oak',wood,[-.64,.12,0],[-.64,1.66,0],.1,.13)
+   m.tube('oak',wood,[[-.69,1.66,0],[-.3,1.52,0],[.2,1.55,0],[.65,1.41,0]],.08,9)
+   for(let i=0;i<18;i++){
+    const x=-.53+i*.061,h=1.52-.17*x+.032*sin(i*.54)
+    m.beam('brass',brass,[x,x+.82,0],[x,h,0],.008)
+    m.round('brass',brass,x,h,.078,.024,.04)
+   }
+   m.put('stool',0,0,.8,0,1)
+   break
+  }
   case 'canoe':{
    birch(m.at(0,.28,0))
    break

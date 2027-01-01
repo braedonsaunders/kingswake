@@ -9,8 +9,14 @@ const low=new Set(['tent','cellar','henhouse','privy'])
 export const cramped=(b,sp)=>low.has(b.type)||sp.h+sp.ridge*.4<2.15&&!sp.openFront&&!sp.tower
 const made=new Map()
 export function placesIn(b,sp){
- const type=b.soup?'soup':b.type,key=type+'|'+sp.w+'|'+sp.d+'|'+sp.h
- let got=made.get(key);if(!got)made.set(key,got=lay(type,sp));return got
+ const type=b.soup?'soup':b.type,key=(b.custom||'')+'|'+type+'|'+sp.w+'|'+sp.d+'|'+sp.h
+ let got=made.get(key);if(!got){
+  got=lay(type,sp)
+  // Free-standing stools are placed by stillThings in hand-built workshops.
+  if(b.custom)for(const seat of got.seats)seat.own=false
+  made.set(key,got)
+ }
+ return got
 }
 function lay(type,sp){
  const {w,d}=sp,X=w/2-.42,Z=d/2-.42,seats=[],stands=[],L=-PI/2,R=PI/2
@@ -33,7 +39,7 @@ function lay(type,sp){
   }
   case 'icehouse':
    seat(X-.45,.39,L);seat(-X+.45,.39,R,{own:true})
-   stand(0,-Z+1.47,PI);stand(.23,Z*.48,0);break
+   stand(0,-Z+(d>=7?min(d*.38,3.6)+.75:1.47),PI);stand(.23,Z*.48,0);break
   case 'hull':
    for(const f of [-1,1])for(const z of [-2,0,2])seat(f*(X-.58),z,-f*R,{own:true})
    stand(0,-Z+1.5,PI);stand(0,Z*.5,0);break

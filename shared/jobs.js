@@ -103,10 +103,10 @@ function spotInPlace(p,target){
  }
  return placeWorld(p,0,0)
 }
-export function personSpot(p,person,time=0){
+export function personSpot(p,person,time=0,estimate=false){
  if(!p||!person)return null
  const site=bySite.get(p.id)
- if(site&&site.settle===p){
+ if(site&&site.settle===p&&!(estimate&&p.roadside)){
   const loc=personAt(site,person,time)
   const at=placeWorld(p,loc.x||0,loc.z||0)
   const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
@@ -129,13 +129,13 @@ function townPerson(pid,role){
  return {x:at?.x??port.landX,z:at?.z??port.landZ,y:at?.y,act:'',hidden:false,placeId:pid,placeName:port.name,personId:role,name:who.name,
   key:at?townKey(pid,i):pid+'.'+role,person:{id:role,name:who.name,craft:who.title},town:true}
 }
-export function resolvePerson(ref,homePlace='',time=0){
+export function resolvePerson(ref,homePlace='',time=0,estimate=false){
  if(!ref||typeof ref!=='string')return null
  const [pid,id]=ref.includes('.')?ref.split('.'):[homePlace,ref]
  const p=byPlace.get(pid)
  if(!p)return townPerson(pid,id)
  const person=p?.people?.find(o=>o.id===id)
- return person?personSpot(p,person,time):null
+ return person?personSpot(p,person,time,estimate):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -283,7 +283,7 @@ export function allBranches(job){
 // Estimate time (minutes), danger, material cost, and strictly monotonic levelled pay.
 export function jobEffort(job){
  const home=byPlace.get(job._place)
- const g=resolvePerson(job.giver,job._place,600)||home||{x:0,z:0}
+ const g=resolvePerson(job.giver,job._place,600,true)||home||{x:0,z:0}
  let best={mins:0,danger:0,mat:0,dist:0,score:0}
  const travelSecs=(d,escort)=>escort?d/5.5:d<150?d/4.5:d<4000?d/16:250+(d-4000)/24
  for(const b of allBranches(job)){
@@ -295,15 +295,15 @@ export function jobEffort(job){
     const at=stepWorldPos(job,st)
     if(at)to=at;else{dist+=1500;secs+=travelSecs(1500,false)}
    }else if(st.do==='ask'){
-    const who=resolvePerson(st.who,job._place,600)
+    const who=resolvePerson(st.who,job._place,600,true)
     if(who)to=who;else{dist+=1600;secs+=travelSecs(1600,false)}
    }else if(st.do==='bring'||st.do==='carry'){
-    const who=resolvePerson(st.to,job._place,600)||byPlace.get(st.to)
+    const who=resolvePerson(st.to,job._place,600,true)||byPlace.get(st.to)
     if(who)to=who;else{dist+=1800;secs+=travelSecs(1800,false)}
    }else if(st.do==='escort'){
-    const who=resolvePerson(st.who,job._place,600)
+    const who=resolvePerson(st.who,job._place,600,true)
     if(who){const d0=distance(cur,who);dist+=d0;secs+=d0/5;cur=who}
-    const dest=byPlace.get(st.to)||resolvePerson(st.to,job._place,600)||(st.x!=null?{x:st.x,z:st.z}:null)
+    const dest=byPlace.get(st.to)||resolvePerson(st.to,job._place,600,true)||(st.x!=null?{x:st.x,z:st.z}:null)
     if(dest)to=dest;else{dist+=2200;secs+=travelSecs(2200,true)}
    }
    if(to){

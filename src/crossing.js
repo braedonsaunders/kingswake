@@ -1,3 +1,5 @@
+import {openLedger} from './wonders/ledger.js'
+import {divePos} from '../shared/pair.js'
 import {will} from '../shared/will.js'
 import {actorTime} from './remoteMotion.js'
 import {settlementBearings,skyline} from './chartSettlements.js'
@@ -60,7 +62,7 @@ import {province,prepareScenery} from './province.js'
 import {atTitle,nextTask} from './landing.js'
 import {graphics,firstQuality} from './gpu.js'
 import {loadAtlas} from './atlas.js'
-import {sites} from '../shared/sites.js'
+import {sites,siteById} from '../shared/sites.js'
 import {buildersFor} from './siteBuilders.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,plans,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
@@ -131,7 +133,7 @@ export function survey(p){
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
-  if(!s.gone&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+  if(!s.gone&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id,s.id)
  }
  return atlas
 }
@@ -343,6 +345,7 @@ export async function crossing(g,view,api){
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
  async function handle({site,mark}){
+  if(mark.doing?.do==='ledger')return openLedger(g,site,mark,api)
   if(mark.talk)return api.converse(site,mark)
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded)){try{await ensureSiteText(site)}catch{return}}
   // Something listened to is told while one stands there and hears it.
@@ -369,10 +372,22 @@ export async function crossing(g,view,api){
    if(!sc&&g.p?.travel){q.x=g.p.travel.x;q.y=g.p.travel.y;q.z=g.p.travel.z;q.cave=g.p.travel.cave}
   }
  }
+ // Only take the walk controls while the server has us at the handles.
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
   if(g.handiwork?.busy&&!danger)return g.handiwork.offer()
+  if(p.doing?.track){
+   const {track,k}=p.doing
+   if(k==='dive'){
+    const dp=divePos(g.w.province.sites.state[track.site+'.dive'],g.w.time)
+    const stat=Math.round(dp.drop)+' m · air '+Math.round(dp.air*100)+'% · '+dp.remaining+' s'
+    if(!track.role&&dp.touchdown&&!dp.found)return {text:'Hook the salvage · '+stat,go:()=>send('doing',{k:'salvage'})}
+    return {text:'Leave · Forward to pump, back to haul · '+stat,go:()=>send('doing')}
+   }
+   const action={churn:'pedal',saw:'pull',handcar:'pump, back to brake'}[k]
+   return {text:'Step away'+(action?' <span class="hint">Forward or jump to '+action+'</span>':''),go:()=>send('doing')}
+  }
   if(q.floatPost){
    const offer=atPost(q,p.ship,g.w.fleet,g.w.time)
    return offer&&{text:offer.text,go:()=>{pose();move('visit',{key:offer.key})}}
@@ -705,6 +720,31 @@ export async function crossing(g,view,api){
   }
   if(q.deck&&g.galley.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
+  if(g.mode==='play'&&g.p.doing?.track){
+   const {k,track:tr}=g.p.doing
+   if(tr.start!==hcStart){
+    hcStart=tr.start;wasPump=wasBrake=false;pumpHold=stepOff=0
+    const st=siteById.get(tr.site)
+    if(st&&['dive','handcar','churn','saw'].includes(k)){
+     q.yaw=-(st.yaw||0)+(k==='dive'||k==='handcar'?(tr.role?0:Math.PI):(tr.role?-1:1)*Math.PI/2)
+     q.pitch=-.12
+    }
+   }
+   const action={churn:'pedal',saw:'pull',handcar:'pump',dive:'pump'}[k]
+   const held=input.jump||input.fwd>.45,back=input.fwd<-.5
+   if(!held)pumpHold=0
+   else if(action){
+    pumpHold+=dt
+    const repeat=k==='churn'?.62:k==='saw'?.72:k==='dive'?.58:.64
+    if(!wasPump||pumpHold>=repeat&&(k!=='dive'||tr.role)){send('doing',{k:action});pumpHold=0}
+   }
+   if(k==='handcar'&&back!==wasBrake)send('doing',{k:'brake',on:back?1:0})
+   if(k==='dive'&&back&&!wasBrake)send('doing',{k:'haul'})
+   wasPump=held;wasBrake=back
+   stepOff=Math.abs(input.right)>.6||back&&k!=='dive'&&k!=='handcar'?stepOff+dt:0
+   if(stepOff>.42){stepOff=0;send('doing')}
+   vx=vz=jump=0;g.pace=0;q.lift=0;return
+  }
   if(g.mode==='play'&&g.sitting.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
    const h=g.haul

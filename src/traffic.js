@@ -165,7 +165,12 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   wait-=dt
   const farJump=hypot(ex-cx,ez-cz)>1500
-  if((farJump||!g.shadowDue)&&(wait<0||list.more||hypot(ex-cx,ez-cz)>150)){around(chart,time,ex,ez,R,list,farJump?24:1);wait=.7;cx=ex;cz=ez}
+  if((farJump||!g.shadowDue)&&(wait<0||list.more||hypot(ex-cx,ez-cz)>150)){
+   // A high flyover adds a whole outer ring. The centre and scheduled
+   // boats are ready this frame. Fill distant cells on the way down.
+   around(chart,time,ex,ez,R,list,farJump&&(ey<=120||g.mode==='loading')?24:1)
+   wait=.7;cx=ex;cz=ez
+  }
   // A boat waiting by an obstruction can be outside the cell she
   // would otherwise have reached according to the timetable.
   const yields=g.p?.preview?null:g.w?.province?.yielding

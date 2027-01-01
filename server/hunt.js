@@ -144,15 +144,15 @@ export function hitAnimal(game,e,p,n,knife=false){
   if(e.testing)return
   if(!e.meeting)w.taken[e.id]=now+(e.den&&dens[e.den].gift?12:e.returnAfter??DAY)
   if(e.den&&!e.index)bloodKill(game,e,p)
-  if(e.kind==='quarrywarden'){
-   const body=leaveLoot(game.world,e,null)
-   Object.assign(body,{plates:e.plates,carryAt:w.taken[e.id]})
-  }
   const bundle={...butcher(e.kind,knife),...huntParts(e),...denParts(e)}
   if(Object.keys(bundle).length){
    const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
    const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)
    if(air&&bag)game.w.bodies.at(-1).fall=max(0,e.y-bag.y)
+   if(e.kind==='quarrywarden'){
+    const body=game.w.bodies.find(b=>b.id===bag.id)
+    Object.assign(body,{plates:e.plates,carryAt:w.taken[e.id]})
+   }
    const who=game.world.active.get(p.id)
    for(const id of new Set([p.id,...hitBy(e),...who?beside(game.world,who,45,e).map(o=>o.id):[]]))game.msg(e.name+' · Search the body to collect the goods.','success',id)
   }
