@@ -1,8 +1,15 @@
+import {shores} from './harbors.js'
+import {founders} from './peoples.js'
+
 // One row per voice. A blank morning means the original recorded introduction.
 export const voices=new Map()
 function voice(id,name,age,sex,temper,words){
  const [day,evening,known,wanted,buy,sell,money,room]=words.split('|')
- voices.set(id,{name,age,sex,temper,lines:{day,evening,known,wanted,buy,sell,money,room}})
+ // A livery rides with its garrison. Outlying farms share the human
+ // itinerant hands, independent of which pen needs them this week.
+ const post=shores[id.startsWith('livery.')?id.slice(7):id.split('.')[0]]
+ const people=post?founders(post):'human'
+ voices.set(id,{name,people,age,sex,temper,lines:{day,evening,known,wanted,buy,sell,money,room}})
 }
 voice('west.byre','Ada Moss',51,'F','motherly','Mind the little one. She sucks a sleeve.|Last milking. Come keep me company.|How’s my little family doing?|The watch came asking at breakfast.|I’ll walk them over after milking.|I’ve kept a stall for her.|Count it again, love. You’re short.|Find me a spare stall first.')
 voice('west.pigsty','Bert Gale',34,'M','cheerful','Hear that? They think you’re lunch.|Still hungry. Both of us.|There’s a face they know!|Best lose that tail before you buy one.|I’ll take the long way round the bakery.|I’ll put yours in with the cousins.|Even the runt costs more than that.|Where am I to put them, your parlour?')

@@ -1,3 +1,5 @@
+import {namedPart} from '../shared/voiceParts.js'
+import {partKey} from './soundbank.js'
 import {stillness} from '../shared/spells.js'
 import {lot,lineOf} from './sameEar.js'
 import {makeSoundCaptions} from './soundCaptions.js'
@@ -501,6 +503,20 @@ export class Sound{
   if(page&&(!page.root.isConnected||!page.root.getClientRects().length)){this.stop(page.item);this.page=null;this.partner=null}
  }
 
+ // The plain-text bucket already holds any newly cut performance.
+ // A borrowed voice is only an identity when there is no named speaker.
+ performance(words,t,by,voice){
+  if(!words||isAmbientVoice(voice))return
+  const name=by?.split?.(', ')[0]
+  const part=namedPart(name,voice)
+  if(part&&words.lines[partKey(t,part)])return words.lines[partKey(t,part)]
+  const original=words.lines[lineKey(t)]
+  if(!original)return
+  const actor=original.find(c=>c[2]!=='narrator')?.[2]
+  const own=namedPart(actor)
+  if(own)return words.lines[partKey(t,own)]
+ }
+
  // ---- Speech -------------------------------------------------------------
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
  async say(text,{voice='',fallback='',caption,r,place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
@@ -509,7 +525,7 @@ export class Sound{
   const words=await this.ensureVoiceLines(text,voice)
   const clips=[text].flat().flatMap(t=>{
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const raw=this.performance(words,t,by,voice)||words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    return this.spoken(raw).filter(c=>!this.failedVoice.has(c[0]))
     .map(([file,seconds,who,part],i)=>({file,seconds,who,text:caption||part||plain(t),line:t,first:!i}))
   })
@@ -541,7 +557,7 @@ export class Sound{
   const takes=new Map()
   for(const t of list.map(plain)){
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const raw=this.performance(words,t,by,voice)||voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }
@@ -594,7 +610,13 @@ export class Sound{
   let line=set[take===undefined?shared?lineOf(who,event,turn,set.length):this.turns.next(who+event,set.length):take%set.length]
   // Nobody says good afternoon by lantern light.
   if(!inSeason(line[2],this.game?.w?.time,this.game?.w)){const rest=set.filter(l=>inSeason(l[2],this.game?.w?.time,this.game?.w));if(!rest.length)return false;line=rest[shared?lineOf(who,event,turn,rest.length):this.turns.next(who+event+'?',rest.length)]}
-  const [file,seconds,text]=line
+  let [file,seconds,text]=line
+  if(namedPart(who)){
+   const words=this.voiceList.lines,part=namedPart(who),key=partKey(text,part)
+   const cut=words?.[key]?.[0]
+   if(cut)[file,seconds]=cut
+   else if(this.voiceManifest)this.ensureVoiceBucket(key.slice(-1))
+  }
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
   const item={by,clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
