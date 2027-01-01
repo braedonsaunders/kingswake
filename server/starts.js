@@ -16,7 +16,9 @@ import {join,credit} from './orders.js'
 import {subscribe} from './ventures.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
-import {freeSkiff,buySloop,fleetLog,build,layEscort} from './flotilla.js'
+import {powderName} from '../shared/settle/powder.js'
+import {pullUp} from './navy.js'
+import {freeSkiff,buySloop,outside,fleetLog,build,layEscort} from './flotilla.js'
 import {giveFlag} from './colours.js'
 import {beside} from './rejoin.js'
 import {World} from './world.js'
@@ -352,6 +354,18 @@ card('Great beasts','lasthaul',dens.lasthaul.name,'Ask Sivven how many hands she
   equip(p,4,'fur')
   p.tool='hands'
   stand(world,p,h.x+(i%3-1)*1.25,h.z+12+Math.floor(i/3)*1.6,iceHeight)
+ }
+})
+card('Story','powder',powderName,'Land by the shipyard. Follow the wind bell uphill to the oak market.',10,{
+ time:720,chapter:'elm.chain',
+ place(world,p,i){
+  equip(p,8)
+  p.gold=500
+  const port=world.atlas.ports.find(o=>o.id==='powder')
+  pullUp(world,p.ship,port)
+  if(i)outside(world,p.ship,port)
+  p.travel=null
+  world.action(p,{type:'expedition',op:'land',port:port.id})
  }
 })
 

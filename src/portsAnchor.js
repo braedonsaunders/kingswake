@@ -31,7 +31,7 @@ export function homeRoom(b,p,l){
  const window=at=>({kind:'window',at,w:1.03,y0:1.18,y1:2.28})
  const front=[{kind:'door',at:0,w:door,y0:.08,y1:2.71},window(-3.75),window(3.75)]
  furnishRoom({},b.at(0,-.052,0),{type:'house',id:seed},sp,{
-  seed:seed%65521,place:{id:'crown'},ridge:0,frontGable:true,holes:{front,back:[window(-1.48)],left:[window(2.43)],right:[window(-2.45)]},
+  seed:seed%65521,place:l.port,ridge:0,frontGable:true,holes:{front,back:[window(-1.48)],left:[window(2.43)],right:[window(-2.45)]},
   hearth:{x:w/2-1.07,z:-d/2+1.07},look:{wallStyle:'plaster',trim:l.style.rim}
  })
  homeWork(b.at(0,.028,0),p.inside,l.style)
@@ -263,7 +263,7 @@ function drying(m){
 }
 function lines(b,p,k){
  if(k!==2)return
- if(p.work==='line'&&p.x<0&&p.z>-40){
+ if(!p.span&&p.work==='line'&&p.x<0&&p.z>-40){
   for(const f of sides){
    const x=1.14*f
    for(const y of [2.36,3.55])b.beam('oak',oak,[x,y,.1],[1.78*f,y,.1],.14)
@@ -275,7 +275,7 @@ function lines(b,p,k){
   b.box('oak',fir,0,4.31,.08,3.73,.14,.2)
   return drying(b)
  }
- const wide=p.work==='lines',w=wide?12.67:3.37
+ const wide=p.work==='lines',w=p.span||(wide?12.67:3.37)
  const line=t=>[(t-.5)*w,(wide?4.85:4.15)+.42*t-(wide?.89:.46)*sin(PI*t),.55-t*1.1]
  b.cord(curve(14,line),.022,0xd6bd8a)
  washing(b,line,w,streetRandom((p.x*541-p.z*935)|0))

@@ -46,7 +46,7 @@ export const folk={
  lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',
  kiln:'crone docker maid',rook:'captain clerk elder',white:'elder deckhand goodwife',
  crown:'abbess lord maid',bell:'captain smith crone',pine:'rover goodwife docker',
- tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand'
+ tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand',powder:'docker elder maid'
 }
 export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const roles=['court','market','local']
@@ -54,7 +54,7 @@ const crowds={settler:['goodwife','sailor','maid','docker','deckhand','clerk','c
 const seen=new WeakMap()
 export function profileOf(d,npc,kind,i,stall){
  if(npc){
-  const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
+  const at=castMember(d.port.id,npc.role)?.as||folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
   return {name:castMember(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
  }
  if(stall?.fare)return {...guard,kind:'guard',size:.98}

@@ -16,6 +16,7 @@ const box=(x,z,w,d)=>({x,z,w,d}),drum=(x,z,r)=>({x,z,w:r*2,d:r*2,round:true}),pa
 const dais=(Z,w,d=3.4,n=2,k=.17)=>Array.from({length:n},(_,i)=>{const o=i*.34,deep=d+o;return {x:0,z:-Z+deep/2,w:w+2*o,d:deep,y:(n-i)*k}})
 const plans={
  west:({Z})=>({f:-1,steps:dais(Z,6),solid:pair(f=>[box(f*4.15,1.1,2.3,4.7)]),post:[1.35,-Z+2.45],warm:[-4.7,-3.7]}),
+ powder:({Z})=>({f:1,steps:dais(Z,5.6,3.3,3),solid:pair(f=>[box(f*4.35,.35,1.6,5.4),...[-3.6,.1,3.8].map(z=>drum(f*5.1,z,.36))]),post:[1.6,-Z+2.45],warm:[-2,-Z+2.6]}),
  drift:({Z})=>({f:1,steps:dais(Z,5.4),solid:[box(-4.3,1.4,2.3,3.4),box(4.5,-2.2,2,2.2),drum(4.4,3.2,1.05)],post:[-1.35,-Z+2.45],warm:[-4.6,-3.9]}),
  oak:({Z})=>({f:1,steps:dais(Z,5),solid:[...pair(f=>[drum(f*3.7,2.9,.52),drum(f*3.7,-2.3,.52)]),drum(0,.7,1.15),...[-2.35,-1.45,1.45,2.35].map(a=>drum(2.35*Math.sin(a),.7+2.35*Math.cos(a),.3))],post:[1.3,-Z+2.4],warm:[-1.5,-.6]}),
  pine:({Z})=>({f:-1,steps:dais(Z,5),solid:[...pair(f=>[-3.4,.2,3.8].map(z=>drum(f*5.1,z,.36))),box(-3.1,.4,1.1,7.2),box(3.2,1.3,1.3,2.5)],post:[1.3,-Z+2.4],warm:[4,-4.6]}),
@@ -65,6 +66,7 @@ export const halls={
  bell:{name:'The Echo Chamber',line:'Whatever is said in here is said again, a little later, by nobody.',sit:'“Say something. Go on. It says it back, only better.”'},
  pine:{name:'The Mast Yard',line:'There is a ship standing in this room. She has not been put together yet.',sit:'“That chair is forty feet shorter than I drew it.”'},
  tarn:{name:'The Rush Parliament',line:'Those for it, on the left. Those against it, on the right. The eels are in the middle.',sit:'“You have to be elected to sit there. Hold on. Anybody? No? Right, you’re elected.”'},
+ powder:{name:'The Hall of Measures',line:'They keep the length of a foot here, in brass. The last one shrank in the wash.',sit:'“Sit very still. We measure a yard from the end of that arm.”'},
  drift:{name:'The House of Strays',line:'Everything in here has been lost once. Some of it is still looking.',sit:'“That chair is off three ships and a barber’s. So far, nobody has claimed it.”'},
  ash:{name:'The Cinder Table',line:'Nobody at this table has ever had cold hands, or long sleeves.',sit:'“That one is cold. I would not try the others.”'}
 }

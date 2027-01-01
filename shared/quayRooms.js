@@ -81,6 +81,10 @@ const list=[
   hello:'“Everything in here was lost by somebody,” says Augusta Oddy. “I only want to know what it <i>is.</i> I have three stories for each of them, and two are always lies. I wrote them down and dropped the paper.”',
   again:'“Nobody has been in for any of it,” says Augusta Oddy, very pleased.',
   house:'“People ask if it is worth anything,” says Augusta Oddy. “I say, it’s worth asking.”'},
+ {id:'powder',kind:'lake',name:'Harbour Office',keeper:'Bess Sound',title:'Harbour clerk',as:'clerk',dye:0x40605b,
+  hello:'“Show me the cove you came by.” Bess Sound hands you a pin. “Mind the sleeves. We lost a whole island to a cuff.”',
+  again:'“You can always tell a pilot. Comes straight in here and tries to move a rock.”',
+  house:'“My brother made the little houses. I took his off after the fire. Yesterday he brought me a new one, with a blue door.”'},
  {id:'drift',kind:'finds',name:'Whatever Washed Up',keeper:'Wendell Trace',title:'Beachcomber, retired to one beach',as:'sailor',dye:0x4d6f7a,
   hello:'“Mind the fish,” says Wendell Trace. You look for the fish. It is above you, and it is all bones, and it is longer than the door. “She was here first,” he says.',
   again:'“The lake’s been up and down since you were in,” says Wendell Trace. “It keeps bringing me things. I think it likes me.”',
@@ -195,6 +199,7 @@ export const flagged={
  bell:'You will hear it before you see it. So will everybody else.',
  pine:'The wind lives here. The town only rents.',
  tarn:'Still water, and decoys so good that the ducks have complained.',
+ powder:'Look for two black chimneys and two low roofs out on the water. Bring your fire to the chimneys.',
  drift:'It was built out of whatever came ashore, and more keeps coming.',
  ash:'It burned once. They have been polite to fires ever since.'
 }

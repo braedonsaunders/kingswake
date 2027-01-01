@@ -1,6 +1,7 @@
 // The cart road runs from the landing through the gate. Work in the
 // coordinates of each surveyed deck, including the two changes of pitch.
 // Nothing here changes the floor underneath a foot or a wheel.
+import {millWalk,burnLane,fireLine,waterGlass,oldSills} from './powderStreet.js'
 import {sleepers,shells} from './webgpu/roadStone.js'
 import {quarter} from '../shared/peoples.js'
 import {streetRandom} from '../shared/streets.js'
@@ -34,8 +35,9 @@ export const laidBy=id=>bond(work[id][0])
 
 // Carry the survey's bends through the joints, gutter and wheel marks.
 // Keep the outside edges fixed at the walls of the original deck.
-function cartway(p,town){
- const points=town.square?.through||[]
+export function cartway(p,town){
+ // A second wharf may sit well outside the market on the same level.
+ const points=p.x?[]:town.square?.through||[]
  const turns=points.map(([x,z])=>[x,z-p.z])
  const cuts=turns.map(q=>q[1]).filter(z=>z<p.d/2&&z>-p.d/2)
  const axis=z=>{
@@ -190,16 +192,22 @@ function boardwalk(b,p,town,rng){
 export function roadbed(b,p,town,stage){
  const W=p.w/2,D=p.d/2,rise=(p.end-p.y)/p.d
  const rng=streetRandom(town.seed^Math.round(173*p.front))
+ const powder=town.port.id==='powder'
  const crown=town.port.id==='crown',folk=town.port.people[0]
  const {axis,sections}=cartway(p,town),main=crown?'human':folk
  const point=(x,z,h=0)=>[x+axis(z)*min(1,(W-Math.abs(x))/(W-8.45)),(D-z)*rise+h,z]
  const side=f=>quarter(town.port,p.x+axis(0)+f*6,p.z)
  if(p.type==='boards'){
   if(stage){
+   if(powder)return millWalk(b,p)
    boardwalk(b,p,town,rng)
    for(const f of sides)layWalk(b,side(f),point,f,D,rng,true,sections)
   }
   return
+ }
+ if(powder&&stage&&p.x===0){
+  if(p.type==='quay')fireLine(b,p)
+  if(p.type==='court')burnLane(b,p)
  }
  b.roadAxis=axis
  // Each strip replaces its share of the top. The curved lips and shallow
@@ -213,7 +221,9 @@ export function roadbed(b,p,town,stage){
  const abbey=town.port.kind==='abbey'&&main==='human'
  const royal=town.port.id==='salt'
  if(!stage){
-  if(town.port.id==='thorn'){
+  if(powder){
+   course(-2.48,2.48,D,-D,[-2.75,-3.875],0xb8ac96)
+  }else if(town.port.id==='thorn'){
    // Tusk Water kept the old quay cobbles between its new drains.
    sections(D,-D,(a,t)=>{
     const face=[point(-2.48,a),point(2.48,a),point(2.48,t),point(-2.48,t)]
@@ -233,7 +243,7 @@ export function roadbed(b,p,town,stage){
   if(!stage){
    strip(2.48,2.73,D,-D,lip,granite?0x615d60:abbey?0x785045:0xc9b595)
    strip(2.73,2.82,D,-D,kerb,edge,...(f>0?[0,-.046]:[-.046,0]))
-   strip(2.82,3.06,D,-D,[5,3],0x615844,-.046)
+   strip(2.82,3.06,D,-D,[5,3],powder?0x234649:0x615844,-.046)
    strip(3.06,3.17,D,-D,kerb,edge,...(f>0?[-.046,.022]:[.022,-.046]))
    strip(3.17,3.54,D,-D,lip,granite?0x88878b:0xae9f86,.022)
    strip(3.54,3.62,D,-D,kerb,edge,...(f>0?[.022,0]:[0,.022]))
@@ -243,7 +253,16 @@ export function roadbed(b,p,town,stage){
     if(x>=W)break
     const r=min(W,end),[pattern,tint,border]=style((x+r)/2)
     const cut=r<W?.22:0
-    if(p.type==='dais'&&x>=8){
+    if(powder&&p.type!=='dais'){
+     // Oak exchange to the west, water carts on the east. Tile edges
+     // carry the wet and dry sides of the street around the tower.
+     const tint=f<0?0xba7550:0x567672
+     if(x<8){
+      strip(x,4.02,D,-D,[3,-5],tint)
+      strip(4.02,7.78,D,-D,[2.25,-2.75],0xcbbca0)
+      strip(7.78,r-cut,D,-D,[3,-5],tint)
+     }else strip(x,r-cut,D,-D,f<0?[2.75,-4]:[-2.375,2.75],f<0?0xaa8975:0x8a968f)
+    }else if(p.type==='dais'&&x>=8){
      // A broad walk across the top of the palace stair.
      const line=(a,c,m,tint)=>strip(x,r-cut,D-a,D-c,m,tint)
      line(0,3.84,pattern,tint)
@@ -294,9 +313,20 @@ export function roadbed(b,p,town,stage){
     }
    }
   }
-  if(!crown)layWalk(b,id,point,f,D,rng,false,sections)
+  if(powder){
+   // Scupper grills have no iron on the wet side. Copper fastenings
+   // and paired oak combs, with a gap down the centre for the brush.
+   for(let z=D-.53;z>-D+1.35;z-=3.65){
+    for(const x of [2.77,3.11])strip(x-.022,x+.022,z,z-1.12,'dressed',0xb17949,.016)
+    for(let j=0;j<12;j++){
+     const t=z-.09*j
+     strip(2.76,2.919,t,t-.052,'dressed',j%4?0x594331:0xa06a3c,.019)
+     strip(2.961,3.13,t-.023,t-.075,'dressed',j%4?0x674934:0xb47640,.019)
+    }
+   }
+  }else if(!crown)layWalk(b,id,point,f,D,rng,false,sections)
   // Iron combs catch the straw. Leave the bed visible between teeth.
-  if(town.port.id!=='rook'&&town.port.id!=='ash')for(let z=D-1-rng()*2;z>-D+1;z-=5+rng()*5){
+  if(!powder&&town.port.id!=='rook'&&town.port.id!=='ash')for(let z=D-1-rng()*2;z>-D+1;z-=5+rng()*5){
    strip(2.78,3.12,z+.35,z-.35,'dressed',0x211c18,-.024)
    for(let i=-4;i<=4;i++)strip(2.77,3.11,z+i*.075+.018,z+i*.075-.018,'dressed',0x6e5946,.002)
    for(const u of [2.77,3.11])strip(u-.022,u+.022,z+.36,z-.36,'dressed',0x503f32,.008)
@@ -389,6 +419,8 @@ export function footing(b,p,d){
   }
   if(!k){lay(-W,-gap);lay(gap,W)}
   else lay(-W,W)
+  if(d.port.id==='powder'&&p.z< -25&&p.z> -57&&
+   (p.x===34&&k===3||p.x>15&&p.x<22&&k===2))oldSills(m,W,p.seed)
   if(outside){
    const seed=streetRandom(p.seed^(173+k))
    if(k!==2||seed()>.5)verge(m,d,seed,(seed()>.5?1:-1)*(W-.53),.296,.172,true)
@@ -402,7 +434,8 @@ export function footing(b,p,d){
    m.beam('oak',rim,[x,h-.19,.062],[x,h+.17,.32],.066)
    m.box('oak',wood,x,h+.11,.23,.105,.096,.54)
    m.beam('brass',dark,[x,h+.13,.39],[x,h,.39],.027)
-   m.lamp(x,h,.39,1.03,{glow:outside?2.74:2.4})
+   if(d.port.id==='powder')waterGlass(m,x,h,.36)
+   else m.lamp(x,h,.39,1.03,{glow:outside?2.74:2.4})
   }
   if(k||W<gap+1)continue
   const x=(W-.62)*(p.seed%2?1:-1),y=level(x,.2)

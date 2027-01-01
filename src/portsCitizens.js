@@ -33,7 +33,7 @@ export {folk}
 const trades={
  west:'ladle',oak:'hammer',veil:'basket',thorn:'drum',cairn:'sheets',
  elm:'linen',lamp:'light',saint:'hammer',salt:'basket',kiln:'brick',rook:'falcon',
- white:'hammer',crown:'linen',bell:'hammer',pine:'line',tarn:'decoy',drift:'fiddle',ash:'hammer'
+ white:'hammer',crown:'linen',bell:'hammer',pine:'line',tarn:'decoy',drift:'fiddle',ash:'hammer',powder:'line'
 }
 
 // What each trade carries, by the handle. The palm is 8 cm below the wrist.

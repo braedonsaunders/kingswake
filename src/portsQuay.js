@@ -1,5 +1,6 @@
+import {waterGlass,stairDrain} from './powderStreet.js'
 import {quarter} from '../shared/peoples.js'
-import {roadbed,bond,laidBy} from './portsPaving.js'
+import {roadbed,bond,laidBy,cartway} from './portsPaving.js'
 import {lanes,berth} from './portsLanes.js'
 import {market} from './portsMarket.js'
 import {Mason,sides,soot,oak,honey,iron,lime,granite,tau} from './portsMason.js'
@@ -161,6 +162,30 @@ export function deck(b,p,stage,town){
  const timber=type==='boards',bridge=type==='bridge',stairs=!p.road&&(type==='stairs'||type==='trail')
  const paved=p.road||type==='quay'||type==='court'||type==='dais'
  if((paved||timber)&&stage<2)roadbed(b,p,town,stage)
+ if(timber&&town.port.id==='powder'){
+  // Let the water through beneath the mills. Keep a continuous soffit
+  // below the joints, with the oak carried on open trestles.
+  if(!stage){
+   b.box('oak',soot,0,h/2-.31,0,w,.28,d,.7,null,null,h)
+   const rows=ceil((d-.6)/4.25),cols=ceil((w-.6)/5.4)
+   for(let j=0;j<=rows;j++){
+    const t=.3+(d-.6)*j/rows,v=h*t/d,u=z-t
+    b.box('oak',oak,0,v-.61,u,w,.31,.28)
+    for(let i=0;i<=cols;i++){
+     const a=.3-x+(w-.6)*i/cols
+     wetPile(b,a,u,base,v-.56,.214,.183)
+     if(i<cols){
+      const r=(w-.6)/cols
+      for(const f of sides){
+       const X=a+(f===1?r:0)
+       b.beam('oak',soot,[X,v-1.52,u],[X-f*.91,v-.58,u],.154)
+      }
+     }
+    }
+   }
+  }
+  return
+ }
  if(type==='trail'&&stage===2){
   const rng=streetRandom(town.seed^Math.round(p.x*97))
   for(const f of sides){
@@ -210,6 +235,7 @@ export function deck(b,p,stage,town){
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
+   const drain=town.port.id==='powder'&&p.front===-5&&cartway(p,town)
    const worn=type==='trail'&&town.port.id==='west'
    for(let j=0;j<n;j++){
     const v=h*(j+.5)/n,u=z-(j+.5)*step
@@ -221,10 +247,12 @@ export function deck(b,p,stage,town){
     // over the first treads. Higher up, the local masons take over.
     const country=type==='trail'&&!worn&&j>=n-6
     const id=quarter(town.port,p.x,p.z+u)
-    const wood=!country&&(id==='elf'||id==='vesk'||id==='krell')
-    const course=country?bond([0,p.x]):wood?cut(s,r):laidBy(id)
-    b.box(wood?'oak':'pave',country?0xffffff:wood?0x9b734f:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
+    const powder=!!drain
+    const wood=!country&&!powder&&(id==='elf'||id==='vesk'||id==='krell')
+    const course=country?bond([0,p.x]):wood?cut(s,r):powder?bond([2,-3]):laidBy(id)
+    b.box(wood?'oak':'pave',country?0xffffff:wood?0x9b734f:powder?0x998b7b:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
      course,cut(-.28/4.3,r),0,worn?null:wood?'boardwood':'street')
+    if(powder)stairDrain(b,v,u,step,j,drain)
     if(worn){
      // At Still Water the road stops at the sill. The two halves of
      // each tread fade from the sheltered kerbs to the same worn crown.
@@ -352,7 +380,8 @@ export function prop(b,p,l,stage){
   b.box('oak',oak,f*.29,h,0,.97,.14,.16)
   b.beam('oak',post,[0,h-.48,0],[f*.43,h+.06,0],.113)
   if(p.standard&&p.flag)flag(b.at(0,0,-.24,f>0?PI:0),0,2.4,0,4.2,2.3,p.shade?l.dye:l.trim)
-  if(l?.candle)l.candle(b,f*.54,h,0,2)
+  if(p.waterGlass)waterGlass(b,f*.54,h,0)
+  else if(l?.candle)l.candle(b,f*.54,h,0,2)
   else b.lamp(f*.54,h,0,1,{glow:2})
  }
  if(p.type==='fire'&&stage===1){

@@ -768,6 +768,16 @@ export class Director{
    this.port=town?.port.id
    if(town&&this.port!==undefined&&this.started)s.emit('bell-town',{at:{...town.world(8,town.street),y:20},v:ship?.8:1})
   }
+  // The mill watch rings twice when the wind begins blowing sparks
+  // across the quay towards the mills. Give the vane some play before resetting.
+  if(this.port==='powder'){
+   const drift=sin(windAt(g.w.time).yaw-town.yaw)
+   if(drift>.15&&this.millWind===false){
+    const p=town.lots.find(o=>o.type==='tower'&&o.z===-15)
+    if(p)for(const delay of [0,1.15])s.emit('bell-town',{at:{...town.world(p.x,p.z),y:p.y+p.h+4},delay})
+   }
+   if(Math.abs(drift)>.15)this.millWind=drift>0
+  }else this.millWind=undefined
   const dark=night>.55
   if(this.dark!==undefined&&dark!==this.dark&&town)for(let i=0;i<3;i++)s.emit('bell-town',{delay:i*2.6,v:.8,at:{...town.world(8,town.street),y:20}})
   // The clock strikes at six, nine, twelve and three, so that nobody has to look up.

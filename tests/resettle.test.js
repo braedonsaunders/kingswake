@@ -43,6 +43,6 @@ test('a second hull lies off the new town, clear of the first',()=>{
  assert.ok(far(s,{x:port.landX,z:port.landZ})<900,'she is '+far(s,port)+' m off');assert.ok(far(s,p.ship)>10);assert.ok(w.atlas.height(s.x,s.z)<-1)
 })
 test('a new lake has nothing to move, and remembers where its towns are',()=>{
- const w=new World(undefined,()=>{}),{towns}=w.save();assert.equal(Object.keys(towns).length,18);assert.ok(!('towns' in w.snap().w))
+ const w=new World(undefined,()=>{}),{towns}=w.save();assert.equal(Object.keys(towns).length,19);assert.ok(!('towns' in w.snap().w))
  const d=district(w.atlas,w.atlas.ports[0]);assert.deepEqual(towns.west,[d.port.landX,d.port.landZ])
 })

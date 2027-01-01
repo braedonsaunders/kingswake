@@ -35,6 +35,8 @@ export const dogs={
   first:'Gravy shakes himself. Now you match.',tale:'He has been in the water today. He has been in the water every day.'},
  drift:{name:'Flotsam',coat:'#8a8f93',white:'#f1ece2',patch:.3,points:'#34373b',saddle:.7,chest:1,socks:.7,face:1,tip:1,size:.96,collar:'#d06a3a',
   first:'Flotsam brings you something wet. You are not told what it is.',tale:'She came in on a hatch cover, one spring, sitting up very straight. So did most people here, she seems to feel.'},
+ powder:{name:'Hobnail',coat:'#522e20',points:'#b47741',white:'#eee7d5',chest:.7,socks:1,face:.4,tip:1,ears:'up',size:1.13,collar:'#397675',
+  first:'Hobnail noses your boots. He leans against your shin until you lift a foot for him.',tale:'The only Hobnail allowed past the red line. He wears four white socks to prove it.'},
  ash:{name:'Dune',coat:'#cdb083',points:'#a88455',saddle:.5,chest:.5,socks:.3,face:.4,tip:.7,ears:'up',size:.88,collar:'#6b4a8a',
   first:'Dune stops digging for long enough to be petted, and then goes back to it.',tale:'He is looking for something out on the spit. He has been at it for six years, and he is very close.'}
 }

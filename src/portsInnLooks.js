@@ -21,7 +21,7 @@ const kinds={
  brick:{wall:'brick',chalk:0,wain:0,bar:0x7a4c30,shelf:0x553522,floor:'flags',boards:[0xb0765a,0x9c654c],beam:0x3a2a20,sky:0x5c4230,lamp:'wheel',art:'tools'},
  royal:{wall:'lime',chalk:0x84463f,wain:0x6d4128,bar:0x7c4a2c,shelf:0x5a3420,floor:'chequer',boards:[0xe9e2d2,0x3d4a4c],stone:'marble',beam:0x5a3822,sky:0x8a5a34,lamp:'chandelier',art:'arms',cap:0xb48a4c},
 }
-const homes={west:'cabin',oak:'log',veil:'marsh',thorn:'cellar',cairn:'brick',elm:'log',lamp:'parlour',saint:'cellar',salt:'parlour',kiln:'brick',rook:'cabin',white:'cellar',crown:'royal',bell:'royal',pine:'log',tarn:'marsh',drift:'cabin',ash:'brick'}
+const homes={west:'cabin',oak:'log',veil:'marsh',thorn:'cellar',cairn:'brick',elm:'log',lamp:'parlour',saint:'cellar',salt:'parlour',kiln:'brick',rook:'cabin',white:'cellar',crown:'royal',bell:'royal',pine:'log',tarn:'marsh',powder:'brick',drift:'cabin',ash:'brick'}
 // Whatever the town is built of, scrubbed and limewashed once, long ago.
 const pale=c=>[16,8,0].reduce((n,s,i)=>n|round((c>>s&255)*.45+[214,204,186][i]*.55)<<s,0)
 // Keep the individual keeper's colours over the timber of the local quarter.

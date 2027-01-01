@@ -18,12 +18,12 @@ const point=(d,l,x,z)=>{
  return {...d.world(q.x,q.z),y:l.y,yaw:d.yaw-l.a,pitch:0,steps:0}
 }
 test('from the landing to every shop counter, with room for a customer',()=>{
- assert.equal(towns.length,18)
+ assert.equal(towns.length,19)
  world.w.time=700
  const keepers=new Set(),stock=new Set()
  for(const d of towns){
   const types=['cloth','general','gun']
-  if(['oak','crown'].includes(d.port.id))types.push('hardware')
+  if(['oak','crown','powder'].includes(d.port.id))types.push('hardware')
   types.push(...(trades[d.port.id]||[]).map(t=>t[1]))
   types.sort()
   assert.deepEqual(d.shops.map(l=>l.shop.kind).sort(),types)
@@ -44,7 +44,7 @@ test('from the landing to every shop counter, with room for a customer',()=>{
    }
   }
  }
- assert.equal(keepers.size,74+Object.values(trades).flat().length)
+ assert.equal(keepers.size,79+Object.values(trades).flat().length)
  for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
 })
 test('catch can go straight from the landing to the slab without changing witness keys',()=>{

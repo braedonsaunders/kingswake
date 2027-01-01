@@ -1,3 +1,5 @@
+import {workshopLot,slipWork} from './powderWork.js'
+import {belfry,windVane} from './powderStreet.js'
 import {homeRoom,homeFront,workyard,shoreHouse} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
@@ -41,6 +43,7 @@ import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
 import {seasonAt} from '../shared/season.js'
+import {bootGate,powderMill} from './portsPowder.js'
 import {sheers,heartTree,procession,wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
@@ -59,7 +62,8 @@ function draw(b,p,who,k,d){
    own.house(m,p,l,k)
    if(k===2)footing(m,p,d)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
-   if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
+   if(p.use==='mill')powderMill(m,p,k)
+   if(p.foundry||d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
    if(p.dwelling)homeFront(m,p,l,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
@@ -81,19 +85,24 @@ function draw(b,p,who,k,d){
   case 'sheers':sheers(m,k);break
   case 'heartTree':heartTree(m,d,l,k);break
   case 'bones':bones(m,d,k);break
-  case 'gate':own.gate(m,p,l,k);break
+  case 'gate':
+   own.gate(m,p,l,k)
+   if(d.port.id==='powder')bootGate(m,p,k)
+   break
   case 'wall':own.wall(m,p,l,k);break
   case 'tower':
    if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k)
    else if(d.port.id==='kiln')own.tower(m,p.rad,29,p.cap,l,k)
    else if(d.port.id==='salt')own.tower(m,p.rad,37,'keep',l,k)
    else own.tower(m,p.rad,p.h,p.cap,l,k)
+   if(d.port.id==='powder'&&p.z===-15)belfry(m,p,k)
    break
   case 'monument':own.monument(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
   case 'great':great(m,p,l,k);break
+  case 'powderWork':workshopLot(m,p,k);break
   case 'lookout':lookout(m,p,l,k);break
   case 'terrace':terrace(m,p,l,k);break
   default:prop(m,p,l,k)
@@ -318,10 +327,10 @@ function disposeWharf(site){
  site.people.length=0
  site.streetJob=null
  site.bustle?.dispose();site.bustle=null
- for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
+ for(const m of [site.charter,site.mill,site.vane,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
  site.fleet?.dispose()
  site.flock?.dispose()
- site.charter=site.mill=site.fleet=site.flock=null;site.hoist=undefined
+ site.charter=site.mill=site.vane=site.fleet=site.flock=null;site.hoist=undefined
 }
 
 // Everything in the first silhouette uses one material. A single upload
@@ -604,6 +613,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
    }
    if(range<650&&wards[0].done){
+    if(port.id==='powder'&&range<260)(site.slip??=slipWork(site,palette))(g)
     if(port.id==='crown'){
      if(!site.ice){
       site.ice=wallIce(d)
@@ -620,6 +630,10 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(distance<440)site.flock??=gulls(site,clock,day)
      site.flock?.update(t,eye,camera)
      site.charter??=charter(site,palette)
+     if(port.id==='powder'){
+      site.vane??=windVane(site,palette)
+      if(site.vane)site.vane.rotation.y=Math.PI-site.wind+d.yaw
+     }
      if(port.id==='oak'){
       site.mill??=millSails(site,palette)
       site.mill.rotation.z=-.29*t+.15*cos(t*.51)

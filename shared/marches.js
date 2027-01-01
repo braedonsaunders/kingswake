@@ -22,6 +22,7 @@ const records={
  pine:['The Drowned Road','Oars went missing in the night. A torch on the next shore marks where the thieves made land.','Carved pine blade',1],
  tarn:['The Weir Cutters','Masked men cut the nets and took a season of smoked fish. The village wants its share back.','Lead net weight',0],
  drift:['The Last Raft','A ferryman was turned out of his own boat at dawn. He traced the smoke to a distant shore.','Worn rowlock',1],
+ powder:['The Wrong Bell','Someone rang the wind bell from the bog. While the watch counted heads, a crew walked off with the winter pay.','Brass pay token',2],
  ash:['Ash and Antler','The charcoal burners watched a line of mail disappear into the trees. The iron is still warm.','Black iron torc',3]
 }
 const parties=[['bandit','outrider'],['archer','bandit','bandit'],['vanguard','archer','outrider'],['captain','vanguard','archer','bandit']]
@@ -51,6 +52,7 @@ const campGear={
  pine:[['skiff',3.6,-2.2],['cover',-3.4,2.6,1.8,1,1.1]],
  tarn:[['skiff',-3.6,-2.2],['ale',3.4,2.2,2,1,1.1]],
  drift:[['skiff',3.8,-1.8],['logs',-3.6,2.6,3,.66,.78]],
+ powder:[['logs',3.4,-2.6,3,.66,.78],['tent',-3.6,-2,0,0,-.9],['cover',3,2,1.4,1,1]],
  ash:[['rack',-3.8,-1.8,3,.7,2],['logs',3.8,2.6,3,.66,.78],['tent',4.2,-2,0,0,-1.0]]
 }
 const marchDogs={
