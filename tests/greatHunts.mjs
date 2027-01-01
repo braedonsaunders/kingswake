@@ -22,7 +22,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
  const tier=starter||kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
  const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
- w.time=({borrower:1280,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
+ w.time=({borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
  if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
  const row=h.water&&!h.bell

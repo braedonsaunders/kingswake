@@ -3,6 +3,8 @@ import test from 'node:test'
 import {World} from './sailors.js'
 import {play} from './greatHunts.mjs'
 import {dens,roosts,onHaddo} from '../shared/greatBeasts.js'
+import {yearStartFor} from '../shared/season.js'
+import {denSeason} from '../shared/encounters.js'
 import {distance} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -12,7 +14,7 @@ import {bloodAction,tickBlood,surveyDens} from '../server/greatBeasts.js'
 import {tickField} from '../server/field.js'
 import {decoy} from '../server/borrowedStep.js'
 const den=dens.borrower,id='den:borrower/0'
-function ridge(time=1280){
+function ridge(time=1440){
  const lake=new World(null,()=>{}),p=lake.add('hiker','Hiker'),w=lake.w,v=w.province
  w.time=time
  const x=den.x-4,z=den.z-3
@@ -28,12 +30,16 @@ test('Haddo follows the shore and wakes at dusk. Dawn leaves a fight alone.',()=
  assert.ok(onHaddo(lake.atlas,den.x,den.z))
  assert.ok(!onHaddo(lake.atlas,-33564,2675))
  assert.ok(!v.tracks[id])
- w.time=1201;tick(8)
+ w.time=1300;tick(8)
+ assert.ok(!v.tracks[id])
+ w.time=1440;tick(8)
  assert.ok(v.tracks[id]?.target)
- w.time=2281;surveyDens(lake.marches,[p.travel])
+ w.time=2340;surveyDens(lake.marches,[p.travel])
  assert.ok(v.tracks[id]?.target)
  p.travel.x=den.x+36;tick(9)
  assert.ok(!v.tracks[id])
+ const january={time:1120,yearStart:yearStartFor(1120,1,6)}
+ assert.ok(denSeason(lake.atlas,den,january.time,january))
 })
 
 test('the five forks are real trees on the high end of Haddo and the chase ends at the ridge',()=>{

@@ -103,7 +103,7 @@ export const roosts=[
  return {id,x,z,h,yaw,tipX:x+2.63*Math.cos(yaw),tipZ:z-2.63*Math.sin(yaw)}
 })
 export const dens={
- borrower:{phases:['The long shadow','The branches','The theft'],name:'The Borrower',dark:true,gift:'borrowedstep',x:-33524,z:2684,r:26,elder:true,voice:'huff',
+ borrower:{phases:['The long shadow','The branches','The theft'],name:'The Borrower',dusk:true,gift:'borrowedstep',x:-33524,z:2684,r:26,elder:true,voice:'huff',
   hint:'Step off the long shadow. Cast Light on it to hold him.',
   moves:['longshadow','castbranch','theft'],
   quarry:{hp:1310,body:[.46,1.26,1.42],head:[1.49,1.12,.32],warn:22,run:7,furs:2}},
