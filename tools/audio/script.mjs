@@ -45,7 +45,6 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
- 'hunt.gale':'offer page end after',
  'near.settle.st-charles-creamery.germaine':'hello pass again',
  'near.settle.st-charles-creamery.celeste':'hello pass',
  'near.settle.chalk-lime-works.gervais':'pass',
