@@ -566,3 +566,158 @@ def details(people,sex,index,p,a,mid,mouth,scale):
   # The tips lag a turn of the head. Rings follow the same locks.
   lean=(ramp(mid[1]-np.array(P)[:,1],.108,.255)*61).round().astype(np.uint8)
  return dict(lean=lean,p=np.asarray(P),n=np.asarray(N),uv=np.asarray(U),kind=np.asarray(kind,np.uint8),on=a['on'].reshape(-1,3)[idx],w=a['w'].reshape(-1,3)[idx],open=np.asarray(opened,np.int8)),tris
+
+# Longitudinal sections, in millimetres from the bridge of the nose.
+# Each entry gives depth, half breadth, floor of the palate and crown.
+wardens={
+ 'vesk':[(-154,3,-45,-42),(-150,29,-48,-19),(-137,51,-46,-4),(-109,64,-44,3),(-85,69,-43,12),(-62,78,-45,29),(-31,91,-51,46),(1,99,-59,53),(44,103,-87,57),(81,94,-104,51),(132,68,-97,26),(168,34,-78,-7),(180,1,-43,-42)],
+ 'gral':[(-211,1,-54,-53),(-195,43,-51,-39),(-161,76,-49,-20),(-116,91,-48,-1),(-82,95,-49,12),(-47,103,-51,30),(5,119,-64,51),(58,130,-93,66),(111,117,-113,60),(163,84,-104,37),(198,36,-76,-9),(208,1,-50,-49)],
+ 'krell':[(-89,3,-24,-22),(-74,41,-49,13),(-53,60,-58,33),(-33,72,-67,55),(-8,84,-80,74),(34,97,-97,87),(81,99,-111,88),(122,82,-98,72),(157,53,-80,46),(181,1,-33,-32)]}
+plumage={
+ 'vesk':[(92,104,61),(105,87,55),(70,96,77),(118,110,66),(96,109,60)],
+ 'gral':[(79,88,90),(71,89,67),(81,108,116),(100,98,74),(78,96,99)],
+ 'krell':[(133,92,55),(38,43,55),(181,154,113),(51,52,63),(99,73,60)]}
+
+def hide(people,index):
+ # The left half of the existing portrait is a side elevation. The
+ # other half holds the wet eye, horn, keratin and the dark mouth.
+ rng=np.random.default_rng(318+index)
+ bird=people=='krell';fish=people=='gral'
+ tone=np.array(plumage[people][index])
+ y,x=np.mgrid[:1024,:1024].astype('f')
+ noise=lambda n:nd.zoom(rng.normal(size=(n,n)).astype('f'),1024/n,order=1)
+ stain=noise(12)*.11+noise(45)*.095+noise(150)*.064+noise(512)*.07
+ X=x+1.5*noise(128)+10*noise(16);Y=y+1.2*noise(128)+11*noise(16)+31*np.sin(.012*x+.004*y)
+ if bird:
+  # Stagger the shafts and run the barbs backwards from them.
+  r=(Y-X*.29)/41;d=(r+.5)%1-.5
+  t=(X/95+np.floor(r+.5)*.47-.8*d*d)%1
+  edge=np.exp(-t*12)
+  ridge=np.cos(2*np.pi*(t*22-abs(d)*13))
+  height=.9*t-.24*abs(d)+.074*ridge+.23*np.exp(-d*d*1500)
+  shade=.86+.26*t+.075*ridge-.33*edge
+ else:
+  # A raised centre on each overlapping scale and a dark crescent
+  # where the next scale starts. Larger shields above the eye.
+  dy=17 if fish else 22
+  r=Y/dy;d=(r+.5)%1-.5
+  t=(X/(dy*1.17)+np.floor(r+.5)*.5-.77*d*d)%1
+  edge=np.minimum(1-2*abs(d),np.minimum(t,1-t)*2)
+  height=ramp(edge,0,.36)*(.32+.8*t)
+  shade=.65+.37*height+.16*np.exp(-((edge-.22)/.105)**2)+noise(55)*.088
+  shade+=(.83 if fish else .42)*ramp(noise(42),.63,1.39)
+ base=tone[None,None,:]*(1-.26*ramp(510-y,0,150)[:,:,None])
+ pale=np.array([188,166,120] if not fish else [183,176,149])
+ throat=ramp(y+stain*46,536,765)[:,:,None]*(.3 if bird else .84)
+ colour=(base*(1-throat)+pale*throat)*(shade+stain)[:,:,None]
+ swatch=colour.copy()
+ for j,c in enumerate(([27,19,15],[193,159,95] if not bird else [206,142,60],[77,55,33],tone*.55,tone*1.54,[210,197,151],[40,36,34],tone)):
+  sl=slice(j*128,(j+1)*128)
+  swatch[sl]=(1+stain[sl,:,None]+.075*np.sin(Y[sl,:,None]*.8))*np.asarray(c)
+ # Striations in the iris, seen through a single curved cornea.
+ X=(x-512)/320;Y=(y-512)/320
+ r=np.hypot(X,Y);a=np.arctan2(Y,X)
+ iris=(1-ramp(r,.76,.94))*ramp(r,.33,.4)*(.9+.2*np.sin(91*a+3*r)+.1*np.cos(72*a)+stain)
+ eye=[14,10,8]+iris[:,:,None]*[181,116,34]
+ swatch[:,192:832]=eye[:,192:832]
+ rgb=np.hstack([colour,swatch]).clip(0,255).astype(np.uint8)
+ v,u=np.gradient(nd.gaussian_filter(height+stain*.42,1)[::2,::2])
+ normal=np.full((512,1024,4),128,np.uint8)
+ normal[:,:512,:3]=(128-u[:,:,None]*94).clip(1,254)
+ normal[:,:512,3]=(128-v*94).clip(1,254)
+ return np.dstack([rgb,np.full(rgb.shape[:2],255,np.uint8)]),normal,tone
+
+def warden(people,index):
+ bird=people=='krell';fish=people=='gral';raven=bird and index%2
+ P=[];U=[];K=[];T=[];B=[];O=[]
+ def surface(n,rows,place,reverse=False):
+  base=len(P)
+  for j,row in enumerate(rows):
+   for i in range(n+1):
+    p,paint,motion=place(i/n,row)
+    x,y,z=p
+    uv=[(z+237)/932,.5-y/380] if paint is None else [.545,(paint+.5)/8] if np.isscalar(paint) else paint
+    P.append(p);U.append(uv);K.append(2 if type(paint)==list else 0)
+    O.append([0,-motion,motion*.24] if np.isscalar(motion) else [0]*3)
+    B.append(motion if not np.isscalar(motion) else [0]*3)
+    if i*j:
+     b=base+j*(n+1)+i;a=b-n-1
+     for t in [[a-1,a,b],[a-1,b,b-1]]:T.append(t[::-1] if reverse else t)
+ def shell(profile,paint=None,jaw=False,power=.82,n=32):
+  def point(u,h):
+   z,r,lo,hi=h;a=np.pi*(u*2-1)
+   x=r*np.sin(a);v=np.cos(a)
+   y=(hi+lo+(hi-lo)*np.sign(v)*abs(v)**power)/2
+   if not bird and paint is None and not jaw:y+=3*np.sin(5*a)**2*ramp(v,0,1)
+   if not bird:
+    y+=6*np.sin((z+112)*.027)*ramp(-y,13,41)*ramp(z,23,-25)
+    if paint==0:x*=.977
+   return [x,y,z],paint,(min(1,max(0,(42-z)/190))*39 if jaw else 0)
+  surface(n,profile,point,True)
+ def cord(path,paint,n=8,jaw=False):
+  # A tapered tube with its rings perpendicular to the centre line.
+  A=np.array(path,float);D=np.gradient(A[:,:3],axis=0)
+  unit=lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-8)
+  L=unit(np.cross(D,[1,0,0] if abs(D[:,0]).mean()<abs(D[:,2]).mean()+abs(D[:,1]).mean() else [0,0,1]));H=unit(np.cross(D,L))
+  def point(u,i):
+   a=np.pi*2*u;p=A[i,:3]+A[i,3]*(L[i]*np.cos(a)+H[i]*np.sin(a))
+   return p,paint,min(1,max(0,(42-p[2])/190))*39 if jaw else 0
+  surface(n,range(len(path)),point)
+ shell(wardens[people],power=.63 if not bird else .93)
+ if bird:
+  bill=6 if raven else 1
+  shell([(-173 if raven else -166,1,-46 if raven else -57,-44 if raven else -55),(-162,5,-42,-32),(-153,13,-36,-12),(-134,22,-31,5),(-102,33,-33,17),(-74,42,-34,19),(-50,50,-34,8),(-22,29,-32,-10)],bill,power=.59)
+  shell([(-151,2,-35,-32),(-126,20,-47,-32),(-90,34,-58,-32),(-56,43,-61,-32),(-27,31,-53,-31)],6,True)
+  shell([(-154,4,-37,-32),(-120,23,-36,-27),(-82,39,-38,-28),(-49,45,-42,-28)],0)
+  ex,ey,ez=62,11,-47
+ else:
+  tip=-187 if fish else -147;wide=1.24 if fish else 1
+  shell([(tip,4,-52,-50),(tip+12,39,-66,-47),(-111,57*wide,-80,-43),(-76,66*wide,-85,-43),(-32,78*wide,-94,-48),(4,84*wide,-98,-46),(53,71,-97,-50),(86,32,-75,-51)],None,True,.63)
+  shell([(tip-1,8,-54,-49),(tip+12,44,-57,-46),(-110,62*wide,-59,-41),(-72,72*wide,-61,-42),(-26,84*wide,-64,-40),(20,78,-72,-43)],0)
+  ex,ey,ez=(102,-3,-53) if fish else (79,0,-61)
+ for s in [-1,1]:
+  # The iris is painted in its own plane, angled out towards the
+  # temple. The lids travel over that dome as the eyes close.
+  at=np.array([ex*s,ey,ez]);out=np.array([.8*s,0,-.6]);along=np.array([.6*s,0,.8]);up=np.array([0,1,0])
+  def eye(u,r):
+   a=2*np.pi*u;X=r*np.cos(a);Y=r*np.sin(a)
+   return at+along*X*16+up*Y*15+out*(7-8*r*r),[.75+X*.155,.5+Y*.312],0
+  surface(24,[0,.4,.68,.87,1],eye,s>0)
+  for high in [-1,1]:
+   def lid(u,r):
+    x=np.cos(np.pi*u);h=np.sin(np.pi*u)
+    y=h*high*(11 if high>0 else 9)+x*2
+    p=at+along*x*(16+r*17)+up*(y+high*h*r*17)+out*(6-17*r*r+4*h*r)
+    return p,None,(-up*(y-x*2)+out*3)*max(0,1-r*1.5)
+   surface(18,[0,.09,.22,.52,.8,1],lid,s*high<0)
+  if bird:
+   cord([(s*25,10,-86,3),(s*48,25,-74,9),(s*70,33,-44,12),(s*88,29,-7,12),(s*97,13,39,1)],None)
+   cord([(s*27,3,-115,1),(s*29,4,-105,4),(s*34,6,-92,.5)],0)
+   for j in range(6):
+    cord([(s*73,19-j*16,-21,6),(s*(84-j),6-j*16,27,14),(s*(93-2*j),-16-j*18,71,12),(s*(102-2*j),-41-j*21,119+j*6,.2)],None)
+   for j in range(5):
+    a=(j+.15)*.31
+    cord([(s*69*np.sin(a),-57,-41+51*(1-np.cos(a)),12),(s*86*np.sin(a),-89,-33+77*(1-np.cos(a)),19),(s*92*np.sin(a),-120,-19+80*(1-np.cos(a)),15),(s*98*np.sin(a),-151+14*np.sin(j*23),-4+79*(1-np.cos(a)),.5)],None)
+  elif fish:
+   # The lateral row of bony shields leads from the eye to the
+   # operculum. The lip of each gill casts a thin, recessed slit.
+   for j in range(6):
+    x=98+27*np.sin(.47*j);z=-48+j*33;y=13+24*np.sin(.57*j)
+    cord([(s*(x-13),y,z-15,2),(s*x,y,z,9),(s*(x+3),y-5,z+27,1)],None)
+   for j in range(3):
+    z=10+32*j
+    cord([(s*(119+j*5),-4,z+6,2),(s*(125+4*j),-29,z+12,3),(s*(114+3*j),-65,z-2,1)],3)
+    cord([(s*(81+j*3),43,z,1),(s*(114+6*j),14,z+6,6),(s*(122+5*j),-19,z+7,7),(s*(116+3*j),-59,z,3),(s*83,-88,z-28,1)],None)
+   for j in range(2):
+    x=s*(30+j*31);z=-184+j*25
+    cord([(x,-46,z,5),(x+s*4,-71,z-5,4),(x+s*5,-102,z,3),(x+s*7,-138+j*24,z+14,1)],5,8,True)
+  else:
+   cord([(s*34,-4,-138,2),(s*54,5,-101,8),(s*77,16,-81,8),(s*88,23,-39,13),(s*98,17,-2,9),(s*103,-8,44,1)],None)
+   cord([(s*28,-13,-147,2),(s*32,-11,-144,5),(s*40,-10,-138,1)],0)
+   for j in range(3):
+    cord([(s*92,-15,10+j*28,2),(s*102,-36,30+j*23,6),(s*93,-67,45+j*25,5),(s*71,-101,53+j*23,.5)],None)
+ if fish:
+  for j in range(8):
+   z=-37+j*26;y=28+36*np.sin(j*.37);h=20+(48 if index%2 else 12)*np.sin(j*.43)
+   cord([(0,y-13,z,13),(0,y+6,z+8,11),(0,y+h,z+42,1)],4 if index%2 else None)
+ return np.array(P),np.array(T),np.array(U),np.array(K,np.uint8),np.array(O),np.array(B),[ex,ey,ez]

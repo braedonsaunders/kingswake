@@ -104,7 +104,7 @@ function stageGoods(stage,mesh,quality){
 
 export function solid(mesh){
  return mesh.isMesh&&!mesh.isGoods&&!mesh.isInstancedMesh&&!mesh.isSkinnedMesh&&!mesh.material.transparent&&
-  !mesh.material.isNodeMaterial&&!Array.isArray(mesh.material)&&mesh.geometry.attributes.position?.count>0
+  !mesh.material.isNodeMaterial&&!Array.isArray(mesh.material)&&mesh.geometry.attributes.position?.count>0&&mesh.geometry.index?.count!==0
 }
 
 // Keep the originals for deliberate ray tests, out of the frame walk.

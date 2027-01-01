@@ -26,9 +26,9 @@ function plinth(b,R,h,c=granite,{m='stone',foot=.36,n=36}={}){
 // Large engraved titles. The doorstep reader has the inscription and the
 // smaller postscript, and remains usable without resolving fine print.
 export const inscriptions={
- west:'FOUNDER’S|BUTTON',oak:'OAKMERE|ACORN',veil:'REEDS OF|VEILWATER',thorn:'HERON|GUN',
- cairn:'HONEST|SCALES',elm:'FIRST|MAST',lamp:'FOG|LAMPS',saint:'SAINT|ORRA',salt:'TRUE|NOON',
- kiln:'FIRST|POTS',rook:'THE|ROOK',white:'FIRST STAIR',crown:'THE|KING',bell:'GREAT|BELL',
+ west:'FOUNDER’S|BUTTON',oak:'SYLHAVEN|ACORN',veil:'EVERLASTING|REEDS',thorn:'HERON|GUN',
+ cairn:'HONEST|SCALES',elm:'FIRST|MAST',lamp:'FOG|LAMPS',saint:'FERRYWOMAN|ORRA',salt:'TRUE|NOON',
+ kiln:'FIRST|POTS',rook:'THE|ROOK',white:'FIRST STAIR',crown:'THE|FOUNDER',bell:'GREAT|BELL',
  pine:'WHITE|PINE',tarn:'OLD|BARTHOLOMEW',drift:'WEST WIND',ash:'THE|SWORD'
 }
 export function engrave(id,{at,a,w,h}){
