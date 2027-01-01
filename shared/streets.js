@@ -25,7 +25,7 @@ export function plot(p){
 // Bearing correction for each promontory, quay & upper ward half-widths,
 // depth of the trading court, civic monument, watch side, height of shops.
 const surveys={
- west: [0,21,18,22,'light',-1,1],
+ west: [0,22,18,22,'light',-1,1],
  oak: [0,26,24,25,'mill',1,1],
  veil: [.24,24,22,22,'reed',-1,1],
  thorn:[0,27,28,34,'barbican',1,2],
