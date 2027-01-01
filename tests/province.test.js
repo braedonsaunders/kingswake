@@ -30,7 +30,7 @@ function setup(p,x=-21000,z=383,yaw=0,pitch=-1){
  p.district='west'
 }
 
-test('survey preserves the shoreline, 1,686 island rings and all 18 landings',()=>{
+test('survey preserves the shoreline, 1,686 island rings and all 19 landings',()=>{
  assert.equal(atlas.coast.length,1687)
  let area=0,east=-Infinity,west=Infinity,north=Infinity,south=-Infinity
  for(const ring of atlas.coast){
@@ -45,7 +45,7 @@ test('survey preserves the shoreline, 1,686 island rings and all 18 landings',()
  assert.ok(Math.abs(Math.abs(area)/2e6-920.9357)<.001)
  assert.ok(Math.abs(east-west-93600)<50)
  assert.ok(Math.abs(south-north-37466)<50)
- assert.equal(new Set(atlas.ports.map(p=>p.id)).size,18)
+ assert.equal(new Set(atlas.ports.map(p=>p.id)).size,19)
  for(const port of atlas.ports){
   assert.equal(atlas.nearest(port.x,port.z),port)
   assert.equal(atlas.water(port.x,port.z),true)
@@ -256,7 +256,7 @@ test('centimetre settings apply to server cuts and reject invalid widths without
  assert.ok(Math.abs(atlas.sounding(10000,0)-9.1)<.2)
 })
 
-test('all eighteen road parties spawn in their own clearing, apart from the towns and one another',()=>{
+test('all nineteen road parties spawn in their own clearing, apart from the towns and one another',()=>{
  const {w,p,v,friend}=party()
  for(const c of marches){
   setup(p,c.x,c.z+7)
@@ -267,7 +267,7 @@ test('all eighteen road parties spawn in their own clearing, apart from the town
   assert.deepEqual(enemies.map(e=>e.kind),c.members)
   assert.ok(enemies.every(e=>e.y>0&&distance(c,e)<8))
  }
- assert.equal(marches.length,18)
+ assert.equal(marches.length,19)
  assert.equal(friend.hp,100)
  assert.equal(w.marches.active.size,2)
  w.remove(p)

@@ -1,3 +1,4 @@
+import {powderPort} from './settle/powder.js'
 import {passages} from './passages.js'
 // Where the harbour towns of the lake stand: the landing, and the water in front of it.
 export const ports=[
@@ -18,7 +19,8 @@ export const ports=[
  {"id":"pine","name":"Valnairia","kind":"wood","people":["elf"],"x":28745.42,"z":12663.3,"yaw":1.415,"landX":28667.29,"landZ":12740.72},
  {"id":"tarn","name":"Silt-Fang","kind":"marsh","people":["vesk"],"x":16831.96,"z":4076.14,"yaw":0.74592,"landX":16757.31,"landZ":4156.93},
  {"id":"drift","name":"Lungehold","kind":"fort","people":["orc","human","elf","dwarf"],"x":-34159.73,"z":-2993.54,"yaw":-3.4325,"landX":-34104.92,"landZ":-3088.92},
- {"id":"ash","name":"Ashen Spit","kind":"forge","people":["human"],"x":5324,"z":2610.87,"yaw":-0.375,"landX":5324,"landZ":2720.87}
+ {"id":"ash","name":"Ashen Spit","kind":"forge","people":["human"],"x":5324,"z":2610.87,"yaw":-0.375,"landX":5324,"landZ":2720.87},
+ powderPort
 ]
 
 export const shores=Object.fromEntries(ports.map(p=>[p.id,p]))

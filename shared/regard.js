@@ -1,3 +1,4 @@
+import {hand} from './powderWork.js'
 import {isPeople,peoples,founders} from './peoples.js'
 import {shores} from './harbors.js'
 
@@ -16,9 +17,9 @@ export function earn(p,changes){
 const residents={
  west:{local:'orc'},thorn:{market:'human'},elm:{market:'orc',court:'elf',local:'elf'},
  saint:{market:'orc',court:'dwarf'},white:{local:'dwarf'},
- crown:{market:'orc',court:'elf',local:'human'},drift:{market:'dwarf',court:'human'},ash:{market:'dwarf'}
+ crown:{market:'orc',court:'elf',local:'human'},drift:{market:'dwarf',court:'human'},ash:{market:'dwarf'},powder:{market:'orc',court:'dwarf',local:'krell'}
 }
-export const resident=(id,role)=>residents[id]?.[role]||founders(shores[id])
+export const resident=(id,role)=>id==='powder'&&hand(role)?hand(role).people:residents[id]?.[role]||founders(shores[id])
 export const tradeRate=(p,people)=>clamp(p?.standing?.[people])*.0015
 export const marketRate=(p,id)=>p?.standing?tradeRate(p,resident(id,'market')):0
 export function speaker(site,mark){

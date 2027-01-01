@@ -42,9 +42,12 @@ const limits={
  'tarn.market':[11,69827,32077,12837,59],
  'drift.chandler':[11,286803,118026,36107,110],
  'drift.charts':[11,159789,71361,25513,110],
+ 'powder.chandler':[10,77256,36072,12915,22],
+ 'powder.healer':[11,227811,96478,30875,57],
+ 'powder.baker':[9,42281,21099,8215,30],
  'ash.chandler':[11,177129,72238,20841,67],
 }
-test('the 33 workshops fit their original draw and geometry budgets at every detail',()=>{
+test('the 36 workshops fit their original draw and geometry budgets at every detail',()=>{
  const a=loadAtlas(),palette=new Proxy({},{get:(t,k)=>t[k]??=new T.MeshBasicMaterial({name:k})})
  const seen=new Set()
  for(const p of a.ports){

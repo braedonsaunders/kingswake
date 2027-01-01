@@ -29,7 +29,7 @@ export const inscriptions={
  west:'FOUNDER’S|BUTTON',oak:'SYLHAVEN|ACORN',veil:'EVERLASTING|REEDS',thorn:'HERON|GUN',
  cairn:'HONEST|SCALES',elm:'FIRST|MAST',lamp:'FOG|LAMPS',saint:'FERRYWOMAN|ORRA',salt:'TRUE|NOON',
  kiln:'FIRST|POTS',rook:'THE|ROOK',white:'FIRST STAIR',crown:'THE|FOUNDER',bell:'GREAT|BELL',
- pine:'WHITE|PINE',tarn:'OLD|BARTHOLOMEW',drift:'WEST WIND',ash:'THE|SWORD'
+ pine:'WHITE|PINE',tarn:'OLD|BARTHOLOMEW',drift:'WEST WIND',ash:'THE|SWORD',powder:'THE LAST|NAIL'
 }
 export function engrave(id,{at,a,w,h}){
  const c=document.createElement('canvas')
@@ -252,6 +252,19 @@ const works={
    wood([[1.06,2.28,f*.1],[1.0,2.36,f*.24]],.045,.02,0)
   }
   b.put('deadwood',-.5,.2,.75,.4,.6,0xd8d0c0);b.put('stone2',.95,.2,.8,1,.5)
+ },
+ powder(b){
+  plinth(b,1.21,.86,slate)
+  plate(b,.32,1.31,.82,.36)
+  // A bent spike, copied from the one pulled out of the lintel.
+  const spine=[[0,.84,0],[.08,1.57,.02],[.76,2.54,0],[.76,3.53,0]]
+  b.tube('brass',bronze,spine,t=>.07+.15*Math.min(1,t*2),6)
+  lathe(b,'brass',patina,.76,3.49,0,[[.22,0],[.54,.07],[.6,.13],[.56,.26],[0,.31]],8)
+  for(const f of sides){
+   const m=b.at(f*.52,.86,0,.32*f)
+   m.box('oak',soot,0,0,0,.25,.11,1.21)
+   for(const z of [-.44,.42])m.round('brass',gilt,0,.1,z,.046,.035,.06,7)
+  }
  },
  ash(b){
   plinth(b,.86,.64,0x77706c);plate(b,.27,.96)

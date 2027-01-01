@@ -416,9 +416,9 @@ test('a clan keeps crowns in its store, and a stranger can only add to them',()=
  move(a,'pack','store',11);assert.equal(a.gold,10);assert.equal(b.gold,18);assert.equal(kept(),was+10)
 })
 
-test('sealed coin and bars take up pack weight and hold space without paying into the purse',()=>{
+test('sealed pouches, old coins and bars take up pack weight and hold space without paying into the purse',()=>{
  const world=new World(),p=world.add('ash','Ash'),gold=p.gold
- const expected={coinPouch:5,pursePouch:25,captainPouch:120,silverBar:100,goldBar:1000}
+ const expected={coinPouch:5,pursePouch:25,captainPouch:120,silverPiece:1,goldPiece:10,silverBar:100,goldBar:1000}
  const aboard=hold(p.ship),load=loadOf(aboard.goods)
  for(const [k,silver] of Object.entries(expected)){
   assert.equal(valuables[k].silver,silver)
@@ -428,7 +428,7 @@ test('sealed coin and bars take up pack weight and hold space without paying int
   assert.ok(move(p,aboard,{[k]:1}))
   assert.equal(burden(p).weight,before)
  }
- assert.equal(loadOf(aboard.goods),load+5)
+ assert.equal(loadOf(aboard.goods),load+7)
  assert.equal(p.gold,gold)
  const again=new World(JSON.parse(JSON.stringify(world.save()))).add('ash','Ash')
  for(const k of Object.keys(expected))assert.equal(again.ship.goods[k],1)

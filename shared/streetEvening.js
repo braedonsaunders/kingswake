@@ -2,7 +2,7 @@ import {smallTown,smallHours} from './smallHours.js'
 // Last calls and shift changes on the same clock as the market.
 // Keep partners together, and time a walk to finish at the homeward turn.
 const {hypot,atan2,round,sin,cos}=Math
-const capitals=new Set(['crown','elm','saint','salt','lamp','pine','kiln','drift'])
+const capitals=new Set(['crown','elm','saint','salt','lamp','pine','kiln','drift','powder'])
 export const eveningTown=d=>capitals.has(d.port.id)
 // Local collection and handover points. The same carriers work the
 // whole route, from unloading the boat to lifting the load off again.
@@ -13,6 +13,7 @@ export const freight={
  lamp:[['smith','log',-17,4,-3,-25],['docker','log',21,5,8,4],['sailor','crate',1,16,5,-39]],
  pine:[['sailor','sack',-1,18,4,-34],['deckhand','pail',12,4,3,-15]],
  kiln:[['smith','log',-1,17,-5,-12],['docker','sack',-11,4,3,-34],['sailor','crate',10,5,-5,-22]],
+ powder:[['docker','log',-43,8,-21,4],['smith','crate',-28,4,4,-32],['deckhand','pail',27,4,42,29]],
  drift:[['docker','log',-24,4,-6,4],['smith','log',27,4,5,4],['deckhand','crate',1,18,-4,-32]]
 }
 const children=new Set(['lad','lass','cub'])
@@ -115,6 +116,14 @@ export function* evening(d,{list,dress,path,doors,free,home,passage}){
    yield* post('muster','guard','gaze','lantern',f*3,-6,0,0,1440,2445)
    yield* post('muster','guard','hear',null,f*3,-17,0,-15,70,1330)
   }
+ }else if(d.port.id==='powder'){
+  // The relief checks soles in pairs. Only buckets go out on the mill walk.
+  yield* post('relief','guard','gaze',null,36.6,4.8,42,7,64,1480)
+  yield* post('relief','guard','gaze',null,37.9,4.8,42,7,1430,2464)
+  yield* post('relief','deckhand','hear','pail',40,54,42,56,1390,2280)
+  yield* post('relief','guard','gaze','lantern',-46,8,-62,20,1470,2450)
+  yield* post('relief','clerk','tally','books',-49,5.8,-46,8,1310,1770)
+  yield* post('relief','smith','chat',null,-50,6.1,-49,5.8,1316,1755)
  }else if(d.port.id==='drift'){
   yield* post('bounty','clerk','read','books',-4,-15,-3,-12,60,1460)
   for(const [i,as] of ['rover','smith','sailor','guard'].entries())

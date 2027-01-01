@@ -7,7 +7,7 @@ import {herbs} from './medicine.js'
 import {markets} from './ladder.js'
 import {finds,stock} from './materials.js'
 import {deepFinds} from './resources.js'
-// What the eighteen harbours make, what they want, and what they pay. Prices are
+// What the harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
 // settles again within a day or so, so a second route is worth having.
 // Nothing here ticks: a price is worked out from the moment it is asked for.
@@ -53,7 +53,8 @@ export const trades={
  pine:[['wood','sugar'],['tools','cloth','grain']],
  tarn:[['food','fish','grain'],['wood','tools','furs','ammo']],
  drift:[['wood','fish'],['stone','food','sugar']],
- ash:[['ore','tools','ammo'],['wood','fish','food']]
+ ash:[['ore','tools','ammo'],['wood','fish','food']],
+ powder:[['ammo','tools','gunparts'],['wood','ore','grain']]
 }
 export const day=2400
 const settle=day*.45,cheap=.65,dear=1.5,plain=.8,cut=.12
@@ -63,12 +64,14 @@ const depth=id=>give[shores[id]?.kind]||.02
 // Small specialist trades alongside the staple cargoes. Two suppliers
 // and three distinct buyers, distributed along the lake.
 const specialist=Object.fromEntries(Object.entries(specialities).map(([k,v])=>[k,v.ports]))
+// Keep the old routes stable when a new quay opens. The oak market
+// sells timber by the tree through its own shop counters.
+const routes=Object.keys(trades).filter(id=>id!=='powder')
 for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs,...finds}).entries()){
- const ports=Object.keys(trades)
- specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
+ specialist[k]=[0,5,9,12,15].map(n=>routes[(i*7+n)%routes.length])
 }
 for(const [k,m] of Object.entries(stock)){
- const ports=Object.keys(trades),t=m.pattern
+ const ports=routes,t=m.pattern
  const origins=ports.filter(id=>markets[id]?.includes(t))
  const partner=['','drift','drift','cairn','west','oak','thorn','saint','rook','ash','kiln','saint','crown','crown','crown','pine'][t]
  if(origins.length===1)origins.push(partner)

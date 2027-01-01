@@ -51,7 +51,7 @@ export const innNames={
  cairn:'The Broken Weight',elm:'The Fox and Key',lamp:'The Green Flame',saint:'First Light',
  salt:'The Salt Hen',kiln:'The Hollow Brick',rook:'The Empty Saddle',white:'The Last Step',
  crown:'The Founder’s Cup',bell:'The Silver Chime',pine:'The Crooked Spar',tarn:'The Eel Wife',
- drift:'The Wreck Bell',ash:'The Dancing Spark'
+ drift:'The Wreck Bell',ash:'The Dancing Spark',powder:'The Soft Shoe'
 }
 
 // One small painted board per visited inn. Rebuilding a ward reuses its texture.

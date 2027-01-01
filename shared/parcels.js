@@ -20,6 +20,7 @@ export const parcels={
  pine:['Spar blanks',{wood:5},'tarn','bell'],
  tarn:['Rush mattresses',{wood:4},'kiln','bell'],
  drift:['Salvaged blocks',{wood:4},'elm','kiln'],
+ powder:['Felt soles',{wood:4},'lamp','elm'],
  ash:['Clench nails',{ore:2},'rook','drift']
 }
 export function quote(p,from,to,coin){

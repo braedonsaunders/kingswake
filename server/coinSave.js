@@ -36,7 +36,8 @@ function project(record,convert){
 export function coinSave(record){
  if(record.currency==='copper')return record
  const saved=project(record,n=>{
-  if(!exactCoin(n))throw Error('Invalid coin amount')
+  // A sum such as .1+.2 rounds to its copper. It must never stop a save.
+  if(!Number.isSafeInteger(copper(n)))throw Error('Invalid coin amount')
   return copper(n)
  })
  saved.currency='copper'

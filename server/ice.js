@@ -1,4 +1,5 @@
 import {rigOf} from '../shared/iceFleet.js'
+import {winterFleet,deckThaw} from './icebound.js'
 import {landRig} from './iceRig.js'
 import {towPlace,towing} from '../shared/iceRig.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -14,7 +15,7 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {fitsOnLand,travelSeat} from '../shared/transport.js'
 import {seenBy} from './season.js'
 
-function ashore(world,o,vehicle){
+export function ashore(world,o,vehicle){
  const chart=world.atlas,land=world.w.province
  for(let r=2;r<9000;r+=Math.max(3,r*.13)){
   for(let j=0;j<48;j++){
@@ -43,7 +44,7 @@ function ashore(world,o,vehicle){
 export function safeThaw(world,p,joining=false,why='The ice melted. You are safely ashore.'){
  const chart=world.atlas,q=p.travel
  // Whoever is looking round from the air has left a body standing there.
- if(p.soar)return
+ if(p.soar||deckThaw(world,p))return
  if(!q||p.flight||q.ride||q.swim||q.row||q.deck||q.aboard||q.rung||q.cave||q.y>.19){delete p.onIce;return}
  if(bearingIce(chart,q.x,q.z)){p.onIce=true;return}
  if(!p.onIce)return
@@ -88,11 +89,12 @@ export const settleRide=(world,p)=>{const v=world.w.province.vehicles[p.travel?.
 export function checkIce(world){
  const chart=world.atlas,w=world.w,previous=iceState(chart),old=previous?.level
  const ice=iceClock(chart,w,plot),shown=[...world.active.values()].some(p=>p.preview)
- if(!ice&&!previous&&!world.checkThaw&&!shown)return
+ if(!ice&&!previous&&!world.checkThaw&&!shown&&!w.province.icebound)return
  const changed=old!==ice?.level
  if(!changed&&world.lastIce===Math.floor(w.time))return
  world.lastIce=Math.floor(w.time)
  const v=w.province
+ winterFleet(world)
  // Pick the wreck once for this freeze, clear of any ship already
  // wintering there. A hired tow must not move it under somebody's feet.
  const winter=winterOf(w),site=barrowAt(w,chart,(x,z)=>{

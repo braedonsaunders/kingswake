@@ -1,5 +1,6 @@
 import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
+import {offer as winterOffer} from '../shared/icebound.js'
 import {waitForNight} from '../shared/firstFire.js'
 import {battleView} from './clanWars.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -425,6 +426,8 @@ export async function crossing(g,view,api){
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
+  const visit=!danger&&!p.preview&&g.w.province.icebound&&winterOffer(g.w.province,q,g.w.time)
+  if(visit)return {text:visit.text,go:()=>send('hail',{id:visit.b.id,op:visit.op})}
   const booth=stallAt(q)
   if(booth&&!danger&&onSheet(chart,q)&&!p.preview&&fairOpen(chart,g.w))return {text:booth.text,go:()=>send('snow',{trade:true})}
   const lid=reachChest(g.w,p,q,chart)
@@ -438,6 +441,7 @@ export async function crossing(g,view,api){
    return speaker?.site?{focus:true,text:siteLabel(speaker),go:()=>handle(speaker)}:speaker||bag
   }
   if(q.deck)return g.galley.offer(q)
+  const stock=g.pens?.carry(q);if(stock)return stock
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
@@ -821,7 +825,10 @@ export async function crossing(g,view,api){
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
   g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  // A walking shepherd can stay behind a trotting flock. Running still
+  // lets either keeper pass the sheep to turn them from the other side.
+  const herding=g.players.some(o=>o.flock&&(o.id===g.p.id||g.p.kin?.includes(o.id))&&o.flock.heads.some(h=>Math.hypot(h.x-q.x,h.z-q.z)<11))
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))

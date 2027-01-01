@@ -16,4 +16,5 @@ export default {"west":[["byre",41,-71],["pigsty",-85,-53]],
 "pine":[["henHouse",-1,-118],["goat",35,-108]],
 "tarn":[["goose",-1,-100],["sheepfold",-35,-108]],
 "drift":[["pigsty",10,-119],["goose",-10,-117]],
+"powder":[["goose",-8,-100,8.95],["henHouse",8,-100,8.95]],
 "ash":[["goat",-28,-123],["henHouse",-46,-109]]}

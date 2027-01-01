@@ -336,6 +336,13 @@ function feedSpot(layout,a,i,n,fx,fz,out){
 }
 
 const _goal={x:0,z:0}
+// The same personal space applies on either side of a gate.
+export function separation(a,o,scale=1){
+ const dx=a.x-o.x,dz=a.z-o.z,space=(a.r+o.r+.14)*scale,d2=dx*dx+dz*dz
+ if(d2>=space*space||d2<=1e-8)return 0
+ const d=sqrt(d2)
+ return (space-d)/(space*d)
+}
 // Step every animal in the yard by dt seconds. Zero heap allocations per frame.
 export function stepYardHerd(herd,dt,t,opts={}){
  const {animals,layout,rnd}=herd,n=animals.length
@@ -435,12 +442,8 @@ export function stepYardHerd(herd,dt,t,opts={}){
   const sepScale=wantSleep>.5?.55:1
   for(let j=0;j<n;j++){
    if(j===i)continue
-   const o=animals[j],sx=a.x-o.x,sz=a.z-o.z,minD=(r+o.r+.14)*sepScale
-   const d2=sx*sx+sz*sz
-   if(d2<minD*minD&&d2>1e-8){
-    const d=sqrt(d2),push=(minD-d)/minD*(wantSleep>.5?.35:1.15)
-    desVx+=sx/d*push;desVz+=sz/d*push
-   }
+   const o=animals[j],push=separation(a,o,sepScale)*(wantSleep>.5?.35:1.15)
+   desVx+=(a.x-o.x)*push;desVz+=(a.z-o.z)*push
   }
 
   // Clamp velocity, integrate and enforce hard fence/obstacle non-penetration.

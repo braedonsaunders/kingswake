@@ -2,11 +2,11 @@ import {ports} from '../shared/harbors.js'
 import {sites} from '../shared/sites.js'
 
 // Number of people on the town and street rolls, then roofs (houses
-// and great halls). Never generate eighteen street plans to open a map.
+// and great halls). Never generate every street plan to open a map.
 const harbourRoll={
  west:[183,27],oak:[213,29],veil:[226,31],thorn:[267,59],cairn:[245,47],elm:[234,45],
  lamp:[204,31],saint:[171,14],salt:[206,32],kiln:[195,27],rook:[405,55],white:[220,31],
- crown:[448,152],bell:[216,27],pine:[177,31],tarn:[210,35],drift:[197,27],ash:[151,8]
+ crown:[448,152],bell:[216,27],pine:[177,31],tarn:[210,35],drift:[197,27],ash:[151,8],powder:[197,28,18]
 }
 export const ranks=['','Stop','Hamlet','Village','Town','City']
 export function settlementRank(people,buildings,tall=0){

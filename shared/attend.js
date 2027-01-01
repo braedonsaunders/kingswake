@@ -28,6 +28,8 @@ function plan(d){
  const {map}=rounds(d),inn=d.lots.find(l=>l.room),fires=d.lots.filter(l=>l.type==='fire')
  p=d.npc.map((n,i)=>{
   const q=d.local(n.day.x,n.day.z),post={x:q.x,z:q.z,a:d.yaw-n.day.yaw,act:''},spots={post,wet:post,night:post}
+  // Crews on watch keep their own station in the rain and after dark.
+  if(n.onWatch)return {q,spots,late:0,ways:new Map()}
   // Whoever holds the hall is in it, by the high seat all day and by the
   // warmest thing in the room at night.
   if(n.role==='court'&&d.great){

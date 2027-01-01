@@ -18,6 +18,7 @@ export const racers={
  pine:k('Kes','lad','Knot','#5a3b22','“I ran here from the sawpit with a plank on my head. Think what I can do without one.”'),
  tarn:k('Posy','lass','Otter’s Secret','#3f8f8a','“The otters taught me. You go low, and you don’t tell anybody where you’re going.”'),
  drift:k('Tam','cub','The One from the Fish','#ef9a8e','“I found this marble inside a fish. I’ll race you for it. The fish lost.”'),
+ powder:k('Pip','lass','Bell Metal','#c39237','“My dad says I run like a spark up a sleeve. Race you to the pier?”'),
  ash:k('Nub','cub','Gone','#2c2c33','“Don’t look at my feet. Everybody looks at my feet, and then I’m gone.”')
 }
 export const marbleRanks=[{n:6,title:'Quick on the Boards',gold:20},{n:12,title:'Terror of the Piers',gold:45},{n:18,title:'The Fastest Legs on the Lake',gold:140}]

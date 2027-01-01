@@ -1,3 +1,4 @@
+import {tickFlocks} from './flocks.js'
 import {tickCompanions,companionAction} from './companions.js'
 import {coinSave,readCoins} from './coinSave.js'
 import {crowns} from '../shared/purse.js'
@@ -103,7 +104,8 @@ import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
 
-const fresh=()=>({time:0,serial:0})
+// Only a new lake needs the lesson. Every previous save keeps its yard rights.
+const fresh=()=>({time:0,serial:0,workshop:{known:{},made:{},needsKeel:true}})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
 const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
@@ -235,7 +237,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,...this.kept(),hearths:undefined,berths:berths(this),breakers:this.wintering?breakers(this):undefined}}
-  const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({ventureDraws,wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -424,7 +426,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions,tickFlocks])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

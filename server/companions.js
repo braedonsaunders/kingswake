@@ -1,3 +1,6 @@
+import {ashore} from './ice.js'
+import {iceHeight,bearingIce} from '../shared/ice.js'
+import {gather} from './flocks.js'
 import {give} from './goods.js'
 import {keptAnimal,litter,puppy,dogPlace,looseEarth} from '../shared/keptAnimals.js'
 import {ANIMAL_KINDS} from '../shared/animals.js'
@@ -90,6 +93,11 @@ export function tickCompanions(world){
     world.msg(name+' unearths a green copper crown.  ·  +'+crowns(1),'coin',p.id)
    }
   }
+  if(d.wait&&d.y<=iceHeight+.01&&world.atlas.water(d.x,d.z)&&!bearingIce(world.atlas,d.x,d.z)){
+   const {x,y,z}=ashore(world,d)
+   Object.assign(d,{x,y,z,wait:false})
+   world.msg(name+' came ashore as the ice broke.','dog-bark',p.id)
+  }
   const perch=!d.wait&&dogPlace(p,v)
   if(perch){
    const at=perch.ship?p.ship:q
@@ -111,6 +119,7 @@ export function tickCompanions(world){
    if(d.alert>t){d.yaw=face(d,e);continue}
   }
   if(d.wait||d.pet>t&&gap(q,d)<2.6){trails.delete(d);continue}
+  if(!d.riding&&gather(world,p,d)){trails.delete(d);continue}
   follow(world,d,q)
   delete d.riding
  }

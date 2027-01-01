@@ -20,7 +20,7 @@ try{
  const images=await page.evaluate(async keys=>{
   const {T,preview}=await import('/tools/preview.js')
   const cooking=keys.includes('meat')
-  const money=keys.some(k=>k.endsWith('Bar')||k.endsWith('Pouch'))
+  const money=keys.some(k=>/(Bar|Piece|Pouch)$/.test(k))
   const coins=keys.includes('silverPenny')
   const trade=keys.includes('lampwick')
   const make=trade?(await import('/src/tradeModels.js')).sample:coins?(await import('/src/pennies.js')).pennies:money?(await import('/src/valuables.js')).valuableModel:cooking?(await import('/src/meals.js')).mealModel:(await import('/src/armsHands.js')).weaponHand
@@ -38,6 +38,7 @@ try{
    if(trade)m.rotation.set(k==='blueSalt'?.52:.14,.33,-.23)
    else if(coins)m.rotation.set(k.endsWith('Penny')?-.17:-.78,.13,0)
    else if(money&&k.endsWith('Bar'))m.rotation.set(-.78,.49,.36)
+   else if(money&&k.endsWith('Piece'))m.rotation.set(-.19,-.25,.08)
    else if(money)m.rotation.set(.2,-.23,-.1)
    else if(cooking)m.rotation.set(.7,.32,-.08)
    else if(['firepot','smokepot','grenade','snare','deadfall','tripbell','spikes'].includes(k))

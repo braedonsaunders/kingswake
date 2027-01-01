@@ -1,3 +1,4 @@
+import {deck,foot,gang,rail,ramp} from '../shared/icebound.js'
 import * as T from 'three'
 import {Mason,iron} from './portsMason.js'
 import {band,moulding,lathe,slab,ringed,oiled,dark,pitch,honey,cream,tarred,grain,mix,add,norm,hash,yard} from './shipwright.js'
@@ -262,8 +263,9 @@ const kinds={
   seats.forEach(([x,q],i)=>{if((i*3+v)%5)crew.push(sit(guests[(i*2+v)%guests.length],x,.23,q,[.3,-.3,.2,-.2,PI,.4][i%6]))})
   return {crew,lamp:staff(b,-.95,.6,5.7,1.6),bell:true,parts:{main,fore,stowed}}
  },
- trader(b,v){
+ trader(b,v,quarters){
   const o=openBoat(b,{L:18.5,B:5,D:1.05,F:1.62,rise:.9,stern:.66,strakes:12,paint:[soot,green,ox][v%3],trim:[ochre,cream][v%2],floor:.98,ribs:.6,head:.5,bench:[]})
+  if(quarters)return winterKetch(b,o,quarters)
   const y=.99;b.box('oak',dark,0,y+.02,-.6,2.6,.42,3.4,.9);for(let i=0;i<8;i++)b.box('deck',bare,-1.12+i*.32,y+.44,-.6,.29,.06,3.3,.7+.3*hash(i));b.put('coil',-1.7,y,-3.6,1,.9);b.put('barrel',1.5,y,-3.4,1,.9);b.put('barrel',1.75,y,-2.5,2,.9);b.put('crate',-1.6,y,-2.5,.2,.9);b.put('crate',-1.7,y+.68,-2.5,.7,.6);b.put('anchor',.9,y+.12,-6.2,.6,.6,null,1.45);b.put('capstan',0,y,-5.0,0,.8)
   const smoke=hutch(b,0,y,4.3,2.5,2.4,1.25,{paint:0x9a7b56,roof:[0x4d4a44,ox][v%2]})
   const mz=-3.3,nz=6.4;pole(b,mz,y,14.6,.16);pole(b,nz,y,11,.12);b.tube('oak',oiled,[[0,2.35,-8.2],[0,3.1,-12]],t=>.13-.05*t,10)
@@ -276,10 +278,10 @@ const kinds={
 }
 const made=new Map()
 // One boat of a sort, made the first time somebody comes near enough to see it.
-export function model(k,v){
- const key=k+v;let m=made.get(key)
+export function model(k,v,quarters=''){
+ const key=k+v+quarters;let m=made.get(key)
  if(!m){
-  const b=new Mason(),spec=kinds[k](b,v),goods=b.goods.splice(0),root=b.finish(palette());root.name=craft[k].name
+  const b=new Mason(),spec=kinds[k](b,v,quarters),goods=b.goods.splice(0),root=b.finish(palette());root.name=craft[k].name
   for(const [n,p] of Object.entries(spec.parts||{})){const r=p.finish(palette());r.name=n;root.add(r)}
   root.traverse(o=>{if(o.isMesh)o.userData.canvas=o.material===palette().canvas})
   made.set(key,m={root,goods,...spec})
@@ -320,4 +322,58 @@ export function silhouette(k){
  else if(k==='packet'){hull(12.6,3.3,.98,.6,{stern:.62,rise:.55,strip:0x4b6473,floor:.2});mast(0,.2,-1.35,10,.1);gaffAt(-1.35,2.35,4.6,5.1,4,2.3,.3,.6);jibAt([0,1.55,-7.9],[0,9.2,-1.45],[.7,1.75,-1.9],.5);for(const s of sides){const q=[[s*1.45,1.95,4.7],[s*1.45,1.95,1.9],[0,2.6,1.9],[0,2.6,4.7]];quad(...(s>0?q:q.reverse()),0xa8b0a8)}crew([[.35,.21,5.35,0],[-.9,.21,-4.9,0],[-.7,.2,-2.1,1],[.72,.2,-2.1,1],[-.8,.2,.12,1],[.6,.2,1.5,1]])}
  else{hull(18.5,5,1.62,1.05,{stern:.66,rise:.9,strip:0x2f3a36,floor:1});box(0,1,-.6,2.6,.5,3.4,0x6e5338);box(0,1,4.3,2.5,1.5,2.4,0x9a7b56);mast(0,1,-3.3,13.6,.14);mast(0,1,6.4,10,.11);gaffAt(-3.3,2.65,7.2,6.6,5,2.9,.3,.75);gaffAt(6.4,2.6,5,3.8,3,1.9,.32,.5);jibAt([0,3,-11.6],[0,13.2,-3.4],[1,2.9,-4.6],.7);jibAt([0,2.6,-8.6],[0,11.2,-3.4],[.8,2.7,-3.7],.45);quad([-.08,2.3,-8.2],[.08,2.3,-8.2],[.05,3.1,-12],[-.05,3.1,-12],0x7f6044);crew([[.5,1,7.7,0],[-1.7,1,-1.1,0],[1.7,1,.6,0],[-.8,1,-6.4,0]])}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('cloth',new T.Float32BufferAttribute(cl,1));return g
+}
+
+// Same ketch, canvas off the spars. A temporary floor covers the cargo
+// and cleated planks lead straight to it from either side of the sheet.
+function winterKetch(b,o,kind){
+ const {half,width}=o
+ for(let j=0;j<68;j++){
+  const z=-8.55+(j+.5)*.26,w=width(z/half)
+  b.box('deck',j%4?bare:0xb89970,0,deck-.09,z,w*2,.09,.253)
+  for(const side of sides){
+   const x=side*(w-.12)
+   if(Math.abs(z-gang)<.9)continue
+   b.box('plain',0xd5e4ed,x,deck,z,.22,.04+hash(j)*.055,.28)
+  }
+ }
+ for(const side of sides){
+  for(let j=-2;j<=2;j++){
+   const z=gang+j*.31
+   b.beam('oak',j%2?bare:honey,[side*rail,deck-.05,z],[side*foot,ramp(foot)-.05,z],.11,.3)
+  }
+  for(let j=0;j<11;j++){
+   const u=rail+(j+.4)*(foot-rail)/11
+   b.box('oak',bare,side*u,ramp(u),gang,.072,.037,1.55)
+   if(j%5===0){
+    b.tube('oak',honey,[[side*u,ramp(u)-.18,gang+.78],[side*u,ramp(u)+1.02,gang+.78]],.055)
+    if(j===10)b.lamp(side*u,ramp(u)+1.13,gang+.78,.81,{glow:0})
+   }
+  }
+  b.cord([0,.25,.5,.75,1].map(f=>{
+   const u=rail+(.4+10*f)*(foot-rail)/11
+   return [side*u,ramp(u)+.96-(f===.25||f===.75?.19:0),gang+.78]
+  }),.033,cream,7)
+  for(const z of [-6.7,-3.3,5.2,7]){
+   const x=side*(width(z/half)-.14)
+   b.tube('oak',dark,[[x,deck,z],[x,deck+.76,z]],.064)
+   stay(b,[x,deck+.66,z],[0,z<0?12.4:10.3,z<0?-3.3:6.4],.018)
+  }
+ }
+ pole(b,-3.3,deck,14.6,.16);pole(b,6.4,deck,11,.12)
+ stay(b,[0,14,-3.3],[0,10.6,6.4],.018)
+ b.put('coil',1.1,deck,6.8,.6,.9)
+ b.put('barrel',-1.22,deck,5.8,.3,.9)
+ b.put('crate',1.48,deck,4.75,.12,.83)
+ if(kind==='trade')b.put('sack',1.52,deck,5.6,0,.8)
+ if(kind==='trap'){
+  b.cord([[-.85,deck+.18,1.42],[-1.3,deck+.08,3],[-1.22,deck+.38,5.8]],.038,0xcb3721,8)
+  b.round('gilt',0xd59a31,-1.25,deck+.5,5.82,.31,.11)
+ }
+ if(kind==='silent'||kind==='trap')b.put('chest',-.9,deck,1.16,Math.PI,.94)
+ const k={L:18.5,B:5,H:deck,h:{},half,width,sheer:()=>deck,waist:.46,cover:[-.55,.13],
+  skinAt:(side,t,u)=>o.at(side,t,u)}
+ return {k,crew:[stand('captain',-1.43,deck,3.86,1.98,'gaze'),stand('sailor',1.53,deck,1.51,-1.36,'lean'),
+  stand('docker',.62,deck,6.8,.32,'idle'),stand('sailor',-.94,deck,-.33,.6,'mend')],
+  lamp:staff(b,-1.18,deck,6.08,2.35)}
 }

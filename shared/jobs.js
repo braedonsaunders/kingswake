@@ -2,6 +2,7 @@ import {sundayAt,deckY} from './longSlip.js'
 import {bearingIce,iceHeight} from './ice.js'
 import {grove,firstTitle,fireTarget,fireTask} from './firstFire.js'
 import {crowns,plusCoin} from './purse.js'
+import {powderJobs} from './powderWork.js'
 import {calendar} from './season.js'
 import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
@@ -674,7 +675,7 @@ export function personMark(placeId,personId,book,w,playerId=0,targets=null){
 
 // Register all region settlements and level pay on load.
 setPlaces(settlePlaces,{level:true})
-for(const j of [...townJobs,...orderJobs]){
+for(const j of [...townJobs,...orderJobs,...powderJobs]){
  if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
  if(j.contact&&!castMember(place,id))throw Error('Unknown port contact '+j.giver)

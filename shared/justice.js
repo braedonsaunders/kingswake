@@ -34,6 +34,7 @@ export const watches={
  pine:watch('Pine Rangers',0x276246,12,'Keep that for the wolf track. Empty hands here.','Fall back to the lodge! I’ll cover you!'),
  tarn:watch('Net Keepers',0x346074,12,'Nobody wants another hole in the nets. Stow it.','Cut the lines! Push the boats off!'),
  drift:watch('Raft Ward',0x987138,11,'You’ll have the ferrymen over the side. Put it away.','Get below! Cast off the raft!'),
+ powder:watch('Felt Watch',0xaf3a22,8,'Empty hands past the line. Even the cook hands over his spoon.','Ring twice! Clear the mills!'),
  ash:watch('Iron Tongs',0x933c26,9,'You can test an edge at the forge. Put it away here.','Shut the foundry! Fetch the burn cloths!')
 }
 // A watchman is trained and padded: a good fight by himself, a serious danger

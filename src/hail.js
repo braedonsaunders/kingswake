@@ -1,3 +1,4 @@
+import {stories} from '../shared/icebound.js'
 import {helmRange} from './helmUse.js'
 import {carried} from '../shared/goods.js'
 import {craft} from '../shared/traffic.js'
@@ -19,7 +20,7 @@ export function makeHail(g,{send,note,resume}){
   const town=g.walker&&g.townAt?.();if(town&&town.local(q.x,q.z).z<.5)return null
   let best=null,score=Infinity
   for(const l of t().near){
-   if(l.o.tow||l.x==null||l.damage?.sunk!=null)continue
+   if(l.o.tow||l.s.winterCamp||l.x==null||l.damage?.sunk!=null)continue
    if(g.walker){
     const dx=l.x-q.x,dz=l.z-q.z,d=hypot(dx,dz),r=d-craft[l.o.k].L*.3
     if(r>26||r>=score||(dx*sin(q.yaw)-dz*cos(q.yaw))<d*.86||walled(town,q,l)||behind(town,q,l))continue
@@ -37,6 +38,7 @@ export function makeHail(g,{send,note,resume}){
  function say(l,key,o={}){const [k,n]=key.split('-'),s=speaker(l);return g.sound?.bark(l.crew?.[0]?.q?holdVoice(l.crew[0].q):boatVoice(s.woman,+n),'sea-'+k+'-'+n,{id:Math.abs(l.o.id),at:s.at,r:150,rank:2,wait:1,rest:2,...o})}
  function event(m){
   const l=t()?.live.get(m.id);if(!l)return
+  if(m.ice)return open(l,m.text,false,m.ice)
   l.wave=g.clock;l.who=l.o.line?0:l.o.seed%(l.crew?.length||1);say(l,m.line,{subtitle:true})
   if(m.got?.food)note('+'+m.got.food+' '+goods.food.toLowerCase()+'  ·  Fresh this morning','haul')
   if(m.news?.[0]==='~')setTimeout(()=>g.places?.hearsaid(m.news,'News from the '+craft[l.o.k].name),2600)
@@ -44,8 +46,8 @@ export function makeHail(g,{send,note,resume}){
   if(m.race){const q=me(),r=q&&[...races].sort((a,b)=>hypot(a.gates[0][0]-q.x,a.gates[0][1]-q.z)-hypot(b.gates[0][0]-q.x,b.gates[0][1]-q.z))[0];if(r)setTimeout(()=>note('The buoys are out  ·  '+r.name+'  ·  J'),2400)}
   if(m.trade||m.merchant)open(l,m.text,m.merchant)
  }
- function open(l,text,merchant){
-  const name=craft[l.o.k].name,prices=boatPrices(l.o,barge(l.o))||{}
+ function open(l,text,merchant,ice){
+  const name=stories[ice]?.name||craft[l.o.k].name,prices=boatPrices(l.o,barge(l.o),l.s.winterCamp)||{}
   const swap=(i,n)=>send('swap',{what:i.id,n,at:'boat',id:l.o.id})
   const take=()=>{resume();send('navy',{op:'seize',id:l.o.id,rev:g.p.ship.rev})}
   const show=()=>g.counter.open(()=>{

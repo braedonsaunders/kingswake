@@ -10,6 +10,8 @@ import {berthOf,isPier} from './works.js'
 // The front travels out from sheltered, shallow water. A track that the Line's
 // galleys use stays broken all winter. No changes to the atlas or bathymetry.
 const {floor,max,min,hypot,imul}=Math
+const waters=new WeakMap()
+export const waterfrontOf=chart=>view||previews.has(chart)?null:waters.get(chart)
 const previews=new WeakSet(),lakes=new WeakMap(),years=new WeakMap(),seasons=new WeakMap(),nets=new WeakMap()
 const cell=(x,z)=>floor(x/192)+2048*floor(z/192)
 const project=(l,x,z)=>max(0,min(1,((x-l.x)*l.u+(z-l.z)*l.v)*l.inv))
@@ -246,6 +248,7 @@ export function iceClock(chart,w,plot){
  if(!w?.province?.builds||!chart)return
  const ice=iceFor(chart,w,plot)
  if(w.lakeYear!==undefined)previews.add(chart);else previews.delete(chart)
+ waters.set(chart,w.province)
  years.set(chart,w.yearStart)
  if(ice)lakes.set(chart,ice);else lakes.delete(chart)
  return ice

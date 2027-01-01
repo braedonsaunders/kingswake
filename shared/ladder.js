@@ -40,7 +40,7 @@ export function focusPower(p){
 // A crew can skip straight to the material they brought home.
 // Each hunt, dive or salvage trip brings back the three parts together.
 export const trails=[null,'Fell white pine, knap flint and weave rushes','Split spruce and hunt hares','Dive for the pilot’s chest','Dive for the shipwright’s chest','Dive for the chandler’s seal','Hunt the Reed-Hold snapper','Hunt in the rushes by Sturgeon’s Gate','Recover a main lake wreck','Hunt Old Iron-Jaw','Salvage off Ash Isle','Recover a Crown Shore wreck','Hunt Old Sedge-Maw','Defeat the Quarry-Warden','Hunt the Drowned Warden','Hunt the Frost-Barrow King']
-export const markets={west:[1,2,3],drift:[3,4],bell:[4,5],cairn:[4,5],oak:[5,6],thorn:[5,6],veil:[6],elm:[6,7,8],saint:[7,8],rook:[8,9],ash:[9,10],kiln:[10],salt:[11],pine:[12],lamp:[13],tarn:[9],white:[14],crown:[13,14,15]}
+export const markets={west:[1,2,3],drift:[3,4],bell:[4,5],cairn:[4,5],oak:[5,6],thorn:[5,6],veil:[6],elm:[6,7,8],saint:[7,8],rook:[8,9],ash:[9,10],kiln:[10],salt:[11],pine:[12],lamp:[13],tarn:[9],white:[14],crown:[13,14,15],powder:[9,10]}
 export const localTier=id=>markets[id]?.at(-1)||1
 export function regionTier(x,z){
  if(x>32000&&z>2500)return 15

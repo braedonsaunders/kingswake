@@ -207,8 +207,8 @@ test('the paving wraps the surveyed cartway at every bend and covers the entire 
     area+=cobbles
    }
    assert.ok(Math.abs(area-p.w*p.d)<.001,port.id)
-   for(const [x,z] of town.square?.through||[])if(z>=p.back&&z<=p.front){
-    assert.ok(Math.abs(seams.get(Math.fround(z-p.z))-x)<.0001,port.id)
+   for(const [x,z] of town.square?.through||[])if(Math.abs(x-p.x)<p.w/2&&z>=p.back&&z<=p.front){
+    assert.ok(Math.abs(seams.get(Math.fround(z-p.z))-(x-p.x))<.0001,port.id)
    }
   }
  }
@@ -257,11 +257,18 @@ test('timber squares have cedar wings, lashed mats or charred sleepers bedded in
    roadbed(b,p,town,1)
    const {position:v,normal:n}=b.batches.boardwood.geometry().attributes
    const id=port.people[0]
-   seen.add(id)
    for(let i=0;i<v.count;i++){
     assert.ok(n.getY(i)>.99)
     assert.ok(Math.abs(v.getX(i))<=p.w/2+.001&&Math.abs(v.getZ(i))<=p.d/2+.001)
    }
+   if(port.id==='powder'){
+    for(let i=0;i<v.count;i++){
+     const y=(p.end-p.y)*(.5-v.getZ(i)/p.d)
+     assert.ok(Math.abs(v.getY(i)-y)<.005)
+    }
+    continue
+   }
+   seen.add(id)
    if(id==='elf'){
     assert.ok(b.batches.moss&&b.batches.green)
     let wings=0
@@ -284,6 +291,11 @@ test('the planted banks leave the footway open through every crossing',()=>{
   const town=district(atlas,port)
   const b=new Mason()
   for(const _ of banks(b,town)){}
+  if(!town.lanes.length){
+   assert.equal(town.lots.filter(p=>p.use==='outskirts').length,0)
+   assert.equal(b.batches.green,undefined)
+   continue
+  }
   const v=b.batches.green.geometry().attributes.position
   let plants=0
   for(let i=0;i<v.count;i+=6){
@@ -316,6 +328,11 @@ test('the grass around town paths stays close to the eye and off the paving and 
    }
    sample(0,d.street)
    assert.equal(count,0,port.id)
+   if(!d.lanes.length){
+    for(const p of d.decks)sample(p.x,p.z)
+    assert.equal(count,0,'No grass under the paved wards or mills')
+    continue
+   }
    const [x,z,u,v]=d.lanes[0]
    sample(x,z,0)
    assert.equal(count,0)
@@ -351,4 +368,49 @@ test('Stone Keel carts turn on two bare wheelways with grass between them and on
   },()=>false)
  }finally{overgrow()}
  assert.ok(count.every(n=>n>20))
+})
+
+test('the mill walk is pegged on its pitch and the paint follows the decking',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='powder'))
+ const p=town.decks.find(p=>p.type==='boards'&&p.x===42&&p.front>37&&p.back<37)
+ assert.ok(p&&p.end>p.y)
+ const b=new Mason()
+ roadbed(b,p,town,1)
+ for(const key of ['boardwood','dressed']){
+  const {position:v,normal:n}=b.batches[key].geometry().attributes
+  let lo=Infinity,hi=-Infinity
+  for(let i=0;i<v.count;i++){
+   const x=v.getX(i),z=v.getZ(i),floor=(p.end-p.y)*(.5-z/p.d)
+   assert.ok(n.getY(i)>.99)
+   assert.ok(Math.abs(v.getY(i)-floor)<.031)
+   assert.ok(Math.abs(x)<=2.002&&Math.abs(z)<=23.001)
+   lo=Math.min(lo,z);hi=Math.max(hi,z)
+  }
+  if(key==='dressed')assert.ok(p.z+lo>36.2&&p.z+lo<36.5&&p.z+hi>37.51&&p.z+hi<37.82)
+  else assert.ok(lo< -22.95&&hi>22.95)
+ }
+})
+
+test('both painted faces stand clear of the mill walk posts',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='powder'))
+ const p=town.decks.find(p=>p.type==='boards'&&p.x===42)
+ const b=new Mason()
+ roadbed(b,p,town,1)
+ const floor=(p.end-p.y)*(p.front-37)/p.d
+ for(const f of [-1,1]){
+  let wood=0,front=0,back=0
+  for(const key of ['oak','plain']){
+   const v=b.batches[key].geometry().attributes.position
+   for(let i=0;i<v.count;i++){
+    if(v.getY(i)<floor+1.15)continue
+    const x=v.getX(i)-f*(p.w/2+.009),z=v.getZ(i)-(37-p.z)
+    if(Math.hypot(x,z)>.55)continue
+    const depth=x*Math.sin(f*Math.PI/6)+z*Math.cos(f*Math.PI/6)
+    if(key==='oak'){assert.ok(Math.abs(depth)<.06);wood++}
+    else if(depth>.06)front++
+    else if(depth<-.06)back++
+   }
+  }
+  assert.ok(wood&&front&&back)
+ }
 })

@@ -162,6 +162,11 @@ const local={
   ['I’ve bought half a ship.','Which half?','The half that was left.'],
   ['They’re dancing on the pier again.','Who’s minding the pier?','The pier’s dancing.']
  ],
+ powder:[
+  ['You took my boots.','Yours had nails.','Those were my good boots.','I took those too.'],
+  ['They named the ship after his mother.','Did she like it?','She made them take six feet off the beam.'],
+  ['That bell’s early.','Wind turned.','You ought to tell the wind.']
+ ],
  ash:[
   ['Old Kitto sold me a straight nail.','Only the one?','I’m told I’ll have to earn the others.'],
   ['Ren’s burnt off the other eyebrow.','That’s good.','Good?','It was the odd one that people stared at.'],

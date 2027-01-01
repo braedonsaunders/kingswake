@@ -82,8 +82,19 @@ export function coldSnap(w){
  const year=winterOf(w)
  for(let i=0;i<2+(year&1);i++){
   const seed=((year*137+i*17)%23+23)%23
-  const at=(4+i*9+seed/9)*lakeDay,elapsed=day*lakeDay-at
-  if(elapsed< -lakeDay||elapsed>=480+seed*10)continue
-  return {id:year*3+i,celsius:-30-(seed*7%16),warning:elapsed<0,elapsed}
+  const at=(4+i*9+seed/9)*lakeDay,elapsed=Math.round((day*lakeDay-at)*1e6)/1e6
+  const duration=480+seed*10
+  if(elapsed< -lakeDay||elapsed>=duration)continue
+  return {id:year*3+i,celsius:-30-(seed*7%16),warning:elapsed<0,elapsed,duration}
  }
+}
+
+// Real minutes on the clock, then seconds for the last dash for shelter.
+export function frostLine(w){
+ if(w?.lakeYear!==undefined)return ''
+ const f=coldSnap(w)
+ if(!f)return ''
+ const left=Math.max(1,Math.ceil((f.warning?-f.elapsed:f.duration-f.elapsed)))
+ const time=left<=90?left+' s':Math.ceil(left/60)+' min'
+ return '−'+Math.abs(f.celsius)+' °C '+(f.warning?'in '+time:'· '+time+' left')
 }

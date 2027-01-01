@@ -1,7 +1,7 @@
 import {iron,brass} from './portsMason.js'
 
 const {PI,cos,sin}=Math
-const chalk=0xe4d8af,ash=0xaf7343,blue=0x405879,tar=0x392923,red=0x9b3523,lead=0x6f726d
+const chalk=0xe4d8af,ash=0xaf7343,tar=0x392923,red=0x9b3523,lead=0x6f726d
 const curve=(n,at)=>Array.from({length:n+1},(_,i)=>at(i/n))
 const circle=(x,y,z,r)=>curve(32,t=>[x+r*cos(t*PI*2),y,z+r*sin(t*PI*2)])
 function chain(b,x,y,z,n){

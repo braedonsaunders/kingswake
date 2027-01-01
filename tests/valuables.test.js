@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {valuables} from '../shared/goods.js'
 import {valuableModel} from '../src/valuables.js'
 
-test('each sealed pouch and bar has a distinct inventory card and a hand-sized model',()=>{
+test('each sealed pouch, old coin and bar has a distinct inventory card and a hand-sized model',()=>{
  const seen=new Set()
  for(const k of Object.keys(valuables)){
   const m=valuableModel(k)
@@ -19,5 +19,5 @@ test('each sealed pouch and bar has a distinct inventory card and a hand-sized m
   assert.ok(image.length>800,k)
   seen.add(image.toString('base64'))
  }
- assert.equal(seen.size,5)
+ assert.equal(seen.size,7)
 })

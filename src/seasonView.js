@@ -1,4 +1,4 @@
-import {coldSnap} from '../shared/winter.js'
+import {coldSnap,frostLine} from '../shared/winter.js'
 import {stillAir} from './webgpu/stillAir.js'
 import {autumn} from './woodlandColour.js'
 import {slope,tooth,slates,trail,wheels,ragged,flakes,whiten} from './webgpu/roofSnow.js'
@@ -27,7 +27,7 @@ export function seeMonth(g){
  if(month>=1&&month<=12){w.lakeYear=w.yearStart;w.yearStart=yearStartFor(w.time,month,7)}
  return w
 }
-export const dateOn=w=>(w.lakeYear===undefined?'':'Preview  ·  ')+dateLine(w)
+export const dateOn=w=>w.lakeYear!==undefined?'Preview  ·  '+dateLine(w):[dateLine(w),frostLine(w)].filter(Boolean).join('  ·  ')
 export function seasonView(w){
  if(!w)return
  const t=Math.floor(w.time/10)

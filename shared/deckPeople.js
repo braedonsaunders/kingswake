@@ -452,7 +452,7 @@ export function trafficDeckPeople(w,g){
  const t=g.clock??w.time,time=w.time,ferries=traffic.ferries,out=[]
  for(const l of traffic.near){
   const {o,s}=l
-  if(!l.rig||!l.manned||s.laid&&!s.speed||l.damage?.sunk!=null)continue
+  if(!l.rig||!l.manned||s.laid&&!s.speed&&!s.winterCamp||l.damage?.sunk!=null)continue
   const proto=l.rig.proto,going=s.way>.12
   if(o.k==='packet'){
    const sits=proto.crew.length-2,gen=ferries.past(o,time)

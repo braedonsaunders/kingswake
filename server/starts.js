@@ -1,18 +1,27 @@
 import {giveTrophies} from './workshop.js'
 import {pullUp,portOf} from './navy.js'
-import {byFold} from '../shared/keptAnimals.js'
+import {gang} from '../shared/icebound.js'
+import {toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
+import {quay} from './stockShips.js'
+import {gangway} from '../shared/gangway.js'
+import {kinfolk} from './clans.js'
+import {drove} from './flocks.js'
+import {witness} from '../shared/millwright.js'
+import {keptAnimal,byFold} from '../shared/keptAnimals.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {recordOffence} from './reputation.js'
 import {territory} from '../shared/justice.js'
 import {house} from '../shared/driftingHouse.js'
 import {join,credit} from './orders.js'
+import {subscribe} from './ventures.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
-import {freeSkiff,buySloop,fleetLog,build,layEscort} from './flotilla.js'
+import {powderName} from '../shared/settle/powder.js'
+import {freeSkiff,buySloop,outside,fleetLog,build,layEscort} from './flotilla.js'
 import {giveFlag} from './colours.js'
 import {beside} from './rejoin.js'
 import {World} from './world.js'
@@ -39,8 +48,8 @@ import {movingToWorld,syncMovingSiteRide} from '../shared/movingSites.js'
 import {shopPoint} from '../shared/shops.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
-import {yearStartFor} from '../shared/season.js'
-import {iceHeight} from '../shared/ice.js'
+import {yearStartFor,lakeDay} from '../shared/season.js'
+import {iceHeight,bearingIce} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
 import {ahead} from '../shared/transport.js'
 import {ownId,launch} from '../shared/skiffs.js'
@@ -61,13 +70,28 @@ card(winter,'ice','Deep winter','Fish through the hut floor or sail a Runner Ski
 card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
 
-card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lothalen. Whistle to call it back.',5,{month:7,time:590,place(world,p,i){
+card(winter,'lanterns','A Lantern on the Ice','Walk up the plank and bring four timber to a crew caught far from shore.',5,{month:1,day:4,time:1210,place:lanterns})
+function lanterns(world,p,i){
+ equip(p,6,'fur')
+ Object.assign(p.goods,{wood:8,fish:2})
+ // A friend may join this game months after the card was dealt.
+ const b=world.w.province.icebound?.ships.find(b=>b.held)
+ if(!b)return pier(world,p)
+ const q=onKetch(b,14+i*1.5,gang)
+ if(!bearingIce(world.atlas,q.x,q.z))return pier(world,p)
+ stand(world,p,q.x,q.z,iceHeight,b.yaw-Math.PI/2)
+ p.travel.pitch=.14
+}
+
+card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lothalen. Whistle to call it back.',5,{month:7,time:590,chapter:'thorn.oars',place(world,p,i){
+ p.tool='hands'
  const q=byFold(world.atlas,i%2?1.25:-1.25,9.34+Math.floor(i/2)*1.2)
  stand(world,p,q.x,q.z,q.y,q.yaw)
  p.travel.pitch=-.52
 }})
 
 function bonfire(world,p,i){
+ p.tool='hands'
  equip(p,3,'fur')
  Object.assign(p.goods,{wood:18,stone:6,fish:2})
  const {x,z}=fireSite
@@ -80,6 +104,58 @@ function bonfire(world,p,i){
  }
  watchFire(world,p)
 }
+card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Backslash calls the dog. Lead with grain if they scatter.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
+ p.tool='hands'
+ const x=-31232,z=2471,v=world.w.province
+ equip(p,3,'fur')
+ p.goods.grain=5
+ if(!i){
+  stand(world,p,x+8,z+7)
+  p.goods.wood=12
+  const plan=(kind,x)=>world.action(p,{type:'expedition',op:'plan',kind,x,z,r:0})
+  plan('camp',x+14)
+  const h=v.holds[0]
+  h.grade=3
+  plan('sheepfold',x)
+  const b=v.builds.find(o=>o.kind==='sheepfold')
+  b.done=true;b.paid={...b.cost};b.count=b.total
+  p.flock=drove(world,p,b,6,41)
+  for(const sheep of p.flock.heads)sheep.yaw=0
+  p.companion=keptAnimal(++world.w.serial,p,'dog',0,{x:x-3.5,y:iceHeight,z:z+44,yaw:0})
+  p.companion.wait=true
+  v.pups={0:world.w.time+2400}
+ }else{
+  const h=v.holds[0]
+  if(!h.with.includes(p.name))h.with.push(p.name)
+  const first=Object.values(world.people).find(o=>o.flock)
+  if(first){
+   const c=world.w.clans??=[]
+   if(!c.length)c.push({id:++world.w.serial,name:'The drovers',lead:first.id,with:[first.id],asked:[]})
+   c[0].with.push(p.id);kinfolk(world)
+  }
+ }
+ stand(world,p,x+(i%2?4.8:0),z+48.5+Math.floor(i/2)*1.3,iceHeight)
+ p.travel.pitch=-.16
+}})
+
+card('Animals','stalls','All aboard at Still Water','E at the plank to load or unload. Take the wheel and find another quay.',5,{time:680,place(world,p,i){
+ const {w,atlas}=world,v=w.province
+ if(!i){
+  const s=helm(world,p,'longbarge')
+  pullUp(world,s,atlas.ports.find(o=>o.id==='west'))
+  const g=gangway(atlas,v,s),points=quay(world,g,6)
+  p.flock={heads:points.slice(0,4).map((q,k)=>({...keptAnimal(++w.serial,p,'sheep',.14+k*.23,q),r:.4})),rest:w.time+100}
+  p.companion=keptAnimal(++w.serial,p,'dog',2,points[5])
+  p.companion.wait=true
+  v.pups={2:w.time+2400}
+  p.goods.grain=4
+ }
+ const ship=Object.values(world.people).find(o=>o.ship?.hull==='longbarge').ship
+ const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
+ stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
+ p.travel.pitch=-.16
+}})
+
 function pier(world,p){
  equip(p,3,'fur')
  p.travel=null
@@ -291,8 +367,8 @@ card('Great beasts','millwright',dens.millwright.name,'Listen for the kits. Spea
   track(p,'town-mill',1)
   equip(p,5,'mail')
   p.tool='hands'
-  const h=dens.millwright
-  stand(world,p,h.x-3.8+i%3*1.32,h.z-14-Math.floor(i/3)*1.6,undefined,Math.PI)
+  const q={x:witness.x+(i%3-.5)*1.3,z:witness.z-2.45-Math.floor(i/3)*1.6}
+  stand(world,p,q.x,q.z,undefined,bearing(q,witness))
  }
 })
 card('Great beasts','lasthaul',dens.lasthaul.name,'Ask Sivven how many hands she needs.',5,{
@@ -301,7 +377,20 @@ card('Great beasts','lasthaul',dens.lasthaul.name,'Ask Sivven how many hands she
   const h=dens.lasthaul
   equip(p,4,'fur')
   p.tool='hands'
-  stand(world,p,h.x+(i%3-1)*1.25,h.z+12+Math.floor(i/3)*1.6,iceHeight)
+  const q={x:h.x+(i%3-.5)*1.3,z:h.z+2.5+Math.floor(i/3)*1.6}
+  stand(world,p,q.x,q.z,iceHeight,bearing(q,h))
+ }
+})
+card('Story','powder',powderName,'Land by the shipyard. Follow the wind bell uphill to the oak market.',10,{
+ time:720,chapter:'elm.chain',
+ place(world,p,i){
+  equip(p,8)
+  p.gold=500
+  const port=world.atlas.ports.find(o=>o.id==='powder')
+  pullUp(world,p.ship,port)
+  if(i)outside(world,p.ship,port)
+  p.travel=null
+  world.action(p,{type:'expedition',op:'land',port:port.id})
  }
 })
 
@@ -311,6 +400,7 @@ function helm(world,p,hull){
  const s=p.ship
  if(!s.owned.includes(hull))s.owned.push(hull)
  Object.assign(s,{hull,active:true,anchor:true,victories:8,sail:0,canvas:0,speed:0,grace:world.w.time+25,ambush:world.w.time+180})
+ if(hulls[hull].tier>=5)s.powder=true
  delete s.mag
  supply(s)
  return s
@@ -327,7 +417,7 @@ function offBow(world,s,point,i){
 }
 function duel(world,p,i,{captain:r,hull}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
- equip(p,Math.min(15,tier*2-2),tier<=3?'quilt':tier<=5?'hide':'mail')
+ equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
  // The patrol comes into view on the approach. Let the real watch form
@@ -365,9 +455,9 @@ function wanted(world,p,i,{stars,hull}){
  t.nextSail=now+5
  p.justice.grace=now+5
 }
-card('The watch','three-stars','Three stars','Cut through the watch in a Lake Brig. Your friend has a clean name.',5,
+card('The watch','three-stars','Three stars','Raise sail with W before the watch arrives. Your friend has a clean name.',5,
  {time:650,stars:3,hull:'brig',chapter:'lamp.glass',place:wanted})
-card('The watch','six-stars','Six stars','Five ships against a Man-o’-War. Break sight with smoke when the hooks come out.',10,
+card('The watch','six-stars','Six stars','Raise sail with W. Five watch ships are coming. Use Z for smoke.',10,
  {time:1160,stars:6,hull:'crown',chapter:'crown.keys',place:wanted})
 
 function petition(world,p,i,{id}){
@@ -553,15 +643,33 @@ card('Treasure maps','halves','The two wings','Each of you has half a gull. Open
  {time:710,place:treasure,leaf:'gullWing',course:30,distance:26})
 card('Treasure maps','rivals','The last spike','Race the red boat down the slope on Iron Island. Beat them to the lock or split the take.',5,
  {time:425,place:treasure,leaf:'nail',course:0,distance:57})
-function bank(world,p,i){
- const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='crown'))
- const l=d.shops.find(l=>l.shop.bank),c=l.shop.counters[0]
+function atCounter(world,p,i,port,kind){
+ const d=district(world.atlas,world.atlas.ports.find(o=>o.id===port))
+ const l=d.shops.find(l=>l.shop.kind===kind),c=l.shop.counters[0]
  const q=shopPoint(l,c.x+(i%2?1:-1)*.72,c.z+2.36+Math.floor(i/2)*.76),a=d.world(q.x,q.z)
  stand(world,p,a.x,a.z,l.y,d.yaw-l.a)
- p.district='crown'
+ p.district=port
+}
+function bank(world,p,i,point){
+ atCounter(world,p,i,point.id==='ventures'?'elm':'crown','bank')
  Object.assign(p.goods,{goldBar:2,silverBar:2,coinPouch:1,pursePouch:1,captainPouch:1})
 }
 card('Fleet','bank','The left pan','Weigh two bars at High-Anchor. Open a pouch, use the strongbox or pay the fleet.',5,{chapter:'crown.keys',place:bank,time:620,gold:12.05})
+function investments(world,p,i,point){
+ bank(world,p,i,point)
+ subscribe(p,'mill','silverBar',++world.w.serial)
+ subscribe(p,'voyage','goldBar',++world.w.serial)
+ p.bank.positions.mill.age=7*lakeDay-8
+ p.bank.positions.voyage.age=lakeDay-16
+}
+card('Fleet','ventures','Rich or wet','The mill owes you a week’s pay. A flour boat is due and the shipyard wants oak.',5,{chapter:'crown.keys',place:investments,time:620,gold:12.05})
+function metals(world,p,i){
+ atCounter(world,p,i,'ash','general')
+ p.travel.yaw+=i%2?-.24:.24
+ p.travel.pitch=-.12
+ Object.assign(p.goods,{goldOre:3,silverOre:2,goldPiece:1,silverPiece:1,goldBar:1,silverBar:1})
+}
+card('Fleet','metals','What the fence pays','Compare the offers for ore, bars and old coins. Take half now at Ashen Spit or sail to a bank.',5,{chapter:'crown.keys',place:metals,time:620,gold:12.05})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
@@ -582,6 +690,13 @@ export function placePlayer(world,p,i,point){
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
  giveTrophies(p)
+ // Standalone outings keep a real story to return to. Until then the
+ // first page explains the activity the crew actually chose.
+ if(point.group==='Animals'||point.place===duel||point.place===wanted){
+  const {id,title,line}=point
+  const text=i&&point.place===wanted?'Sail alongside your wanted friend. You have a clean name.':line
+  p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}
+ }
 }
 export function buildStart(point,people,emit){
  const world=new World(null,emit),{w}=world
