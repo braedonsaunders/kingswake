@@ -74,5 +74,13 @@ try{
   },pics)
   writeFileSync(v.out+'/'+k+'.jpg',Buffer.from(jpg,'base64'));console.log(k)
  }
+ if(list.includes('crown')){
+  await v.ask('({p,w,arg})=>{w.time=1540;Object.assign(p.ship,arg)}',ship('crown'))
+  await page.evaluate(()=>window.profile='beam')
+  await page.waitForFunction(()=>window.viewReady==='crown')
+  await wait(2200);await v.snap('gallery')
+  await page.evaluate(()=>window.profile='lake')
+  await wait(850);await v.snap('lanterns')
+ }
  if(v.errors.length)throw Error(v.errors[0])
 }finally{await v.close()}

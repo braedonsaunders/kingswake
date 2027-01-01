@@ -27,8 +27,16 @@ try{
    ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(-W/2,-H+58,W,H-58);ctx.clip()
    ctx.fillStyle='black'
    m.root.traverseVisible(o=>{
-    if(!o.isMesh||o.material.transparent&&o.material.opacity<.8||o.isInstancedMesh)return
-    const g=o.geometry,p=g.attributes.position,a=o.matrixWorld.elements,idx=g.index?.array
+    if(!o.isMesh||o.material.transparent&&o.material.opacity<.8)return
+    const total=o.isInstancedMesh?o.count:1
+    for(let instance=0;instance<total;instance++){
+    let mat=o.matrixWorld
+    if(o.isInstancedMesh){
+     mat=mat.clone()
+     o.getMatrixAt(instance,mat)
+     mat.premultiply(o.matrixWorld)
+    }
+    const g=o.geometry,p=g.attributes.position,a=mat.elements,idx=g.index?.array
     const points=new Float32Array(p.count*2)
     for(let j=0;j<p.count;j++){
      const u=p.getX(j),v=p.getY(j),w=p.getZ(j)
@@ -50,6 +58,7 @@ try{
      if(j%6000===5997){ctx.fill();ctx.beginPath()}
     }
     ctx.fill()
+    }
    })
    ctx.restore();m.dispose()
    ctx.fillStyle='#89928e';ctx.fillRect(x-W*.44,y,W*.88,1)
