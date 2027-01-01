@@ -1,3 +1,4 @@
+import {openLedger} from './wonders/ledger.js'
 import {divePos} from '../shared/pair.js'
 import {will} from '../shared/will.js'
 import {actorTime} from './remoteMotion.js'
@@ -344,6 +345,7 @@ export async function crossing(g,view,api){
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
  async function handle({site,mark}){
+  if(mark.doing?.do==='ledger')return openLedger(g,site,mark,api)
   if(mark.talk)return api.converse(site,mark)
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded)){try{await ensureSiteText(site)}catch{return}}
   // Something listened to is told while one stands there and hears it.

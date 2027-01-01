@@ -114,3 +114,39 @@ test('the original residents, jobs, actions, loot and flags still resolve under 
   for(const key of flags)assert.ok(tokens.has(key),id+' '+key)
  }
 })
+
+test('dated memories and older undated visits share the landmarks page',async()=>{
+ const {oddPage}=await import('../src/wonders/book.js')
+ const {oddThings}=await import('../shared/wonders.js')
+ const s=roads.find(q=>oddThings.has(q.id)&&!q.drift&&!q.gone)
+ const p={sights:[s.id],ways:[s.id]},w={time:1200,yearStart:0}
+ const earlier=oddPage(p,w)
+ assert.ok(earlier.includes(oddThings.get(s.id).line))
+ assert.ok(earlier.includes('Earlier'))
+ const now=oddPage({...p,oddDays:[[s.id,600]]},w)
+ assert.ok(now.includes('see/s.'+s.id))
+ assert.ok(!now.includes('Earlier'))
+})
+
+test('all eight seasonal books open at the marks that own them',async t=>{
+ const {openLedger}=await import('../src/wonders/ledger.js')
+ const {SEASONAL_BOOKS}=await import('../shared/wonders.js')
+ const before=globalThis.document
+ t.after(()=>{if(before)globalThis.document=before;else delete globalThis.document})
+ const panel={}
+ globalThis.document={getElementById:()=>({querySelector:()=>panel})}
+ const opened=[]
+ for(const s of roads)for(const m of s.marks)if(m.doing?.do==='ledger'){
+  const key=m.doing.book
+  openLedger({p:{id:'reader'},w:{time:1200,yearStart:0}},s,m,{
+   dialog:name=>assert.equal(name,'ledger'),
+   modal:(title,html)=>{
+    assert.equal(title,SEASONAL_BOOKS[key].title)
+    assert.match(html,/class="replies"/)
+    opened.push(key)
+   }
+  })
+  assert.equal(typeof panel.onclick,'function')
+ }
+ assert.deepEqual(opened.sort(),Object.keys(SEASONAL_BOOKS).sort())
+})

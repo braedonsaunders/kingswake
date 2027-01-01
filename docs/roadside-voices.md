@@ -1,6 +1,6 @@
 # Roadside lines awaiting the release owner
 
-The pending list in [the recording script](../tools/audio/script.mjs) holds these 284 entries plus the five changed [livery directions](roads.md#keeper-directions) from the road merge. No new audio was recorded.
+The pending list in [the recording script](../tools/audio/script.mjs) holds these 284 entries. No new audio was recorded.
 
 | Script entry | Speaker | Words |
 |---|---|---|
