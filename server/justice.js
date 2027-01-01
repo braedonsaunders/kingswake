@@ -6,7 +6,7 @@ import {ballImpact} from '../shared/ballImpact.js'
 import {roadTargets} from './wayfarers.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
-import {openShop,shopPoint} from '../shared/shops.js'
+import {inShop,openShop,shopPoint} from '../shared/shops.js'
 import {books} from './shops.js'
 import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
@@ -1240,7 +1240,15 @@ function scatter(post,source,kind,now){
    }
    f.len=best;path.push(x+s*best,z+c*best,best)
    reserve({x,z,s,c,len:best})
-   if(seek?.house&&distance(seek,{x:path[3],z:path[4]})<.45){f.door=seek.x;f.port=d.port.id}
+   // A runner avoiding another family can take a different door, or
+   // carry on past the first metre of shelter. Use the room they entered.
+   for(const lot of d.lots){
+    if(!lot.inside?.door||lot.shop&&!openShop(w.w,lot.shop))continue
+    const end=inShop(lot,{x:path[3],z:path[4]})
+    if(abs(end.x)>=lot.w/2||abs(end.z)>=lot.d/2)continue
+    if(inShop(lot,o).z>lot.d/2){f.door=lot.x;f.port=d.port.id}
+    break
+   }
    if(body)f.face=atan2(path[3]-body.x,path[4]-body.z)
   }
  }

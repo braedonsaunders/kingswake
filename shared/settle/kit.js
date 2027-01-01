@@ -1,3 +1,5 @@
+import {milkCarts} from './verner.js'
+import {mistHookCycle} from '../mistHook.js'
 // Turns a region settlement entry into a shared site plan: ground pads,
 // rooms, floors, walls, marks, finds, beasts and people through the day.
 // Both server and renderer read this same plan.
@@ -51,7 +53,7 @@ const BUILDINGS={
 export const BUILDING_TYPES=new Set(Object.keys(BUILDINGS))
 
 export const PROP_TYPES=new Set([
- 'canoe','rowboat','nets','fishrack','fire','woodpile','ropewalk','well','garden','fence','cart',
+ 'sawhorse','telescope','pump','still','harp','canoe','rowboat','nets','fishrack','fire','woodpile','ropewalk','well','garden','fence','cart',
  'sledge','barrels','crates','trough','hitch','bench','table','washing','sign','lantern','grindstone',
  'stump','beehives','scarecrow','swing','hemp','flag','jetty','footbridge','stones','graves','whitefish','raft','trap',
  'hides','kettle','pitchpot','spindle','easel','loom'
@@ -237,11 +239,45 @@ function nearestPathNode(g,x,z){
 
 // Where the houses stand, and the ways round them: their corners, a step out
 // from the wall, and the ends of the paths, each joined to all it can see.
+// What stops a walker at the landmarks built once, about their own middle, as
+// [x, z, width, depth, top, bottom] or [x, z, {r}, 0, top, bottom], and what
+// there is to stand on. A ramp goes from y at its back to `to` at its front.
+const post=i=>[sin(PI/6+i*PI/3)*2.15,cos(PI/6+i*PI/3)*2.15]
+const LANDMARKS={
+ 'verner-yard-queue':{solids:milkCarts.map(({x,z,a})=>[x+.78*sin(a),z+.78*cos(a),1.8,4.1,1.45,0,a])},
+ 'verner-cheese-gallows':{solids:[[0,0,1.8,2.8,1.3]]},
+ 'harrow-stump-bandstand':{
+  solids:[[0,0,{r:2.45},0,1.1],...[0,1,2,3,4].map(i=>{const p=post(i),q=post(i+1);return [(p[0]+q[0])/2,(p[1]+q[1])/2,.12,2.2,2.35,1.32,atan2(q[0]-p[0],q[1]-p[1])]})],
+  floors:[{x:0,z:0,r:2.35,y:1.32},{x:0,z:2.72,w:1.55,d:1.5,y:1.28,to:.04}]},
+ 'crawling-pike':{solids:[[0,0,3.4,9.2,1.4]]},
+ 'marie-jeanne':{solids:[[0,0,3.8,11.8,2.25]]},
+ 'mudhen-drydock':{solids:[[0,-.9,3.5,7,2.3],[0,3.5,2.5,2.4,2.3]]},
+ 'cedar-slip-hull':{solids:[[0,0,2.6,11.4,1.9]]},
+ 'boomhead-gantry':{solids:[[-2.6,0,.5,.5,5],[2.6,0,.5,.5,5],[0,1.4,2.1,4,.95]]},
+ 'cinder-boiler':{solids:[[0,0,4.4,1.8,1.9]]},
+ 'milk-trough':{solids:[[0,0,3.85,1.55,.75]]},
+ 'net-wheel':{solids:[[0,0,3.6,2.9,3]]},
+ 'sawdust-mountain':{solids:[[0,0,{r:4.3},0,2.4],[-3.2,2,{r:2.2},0,1.3],[2.9,1.9,{r:2},0,1.2],[-2.4,-2.6,{r:2},0,1.1],[2.6,-2.2,{r:1.7},0,1]]},
+ 'creamery-cellar-stairs':{solids:[[-1.52,0,.52,4.6,1.35],[1.52,0,.52,4.6,1.35]],floors:[{x:0,z:0,w:2.48,d:4.45,y:-.82,to:-.24}]}
+}
+// The same landmarks as things to walk round.
+const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d,,,turn=0])=>{
+ const a=pr.a||0,c=cos(a),n=sin(a)
+ return {landmark:true,x:pr.x+c*x+n*z,z:pr.z-n*x+c*z,c:cos(a+turn),n:sin(a+turn),w:w.r||w/2,d:w.r||d/2,front:0,sill:null}
+}))
+// Beside a landmark, on the side that faces `ang` from its middle.
+function beside(pr,ang){
+ const [x,z,w,d]=LANDMARKS[pr.custom].solids[0],u=sin(ang),v=cos(ang),r=w.r?w.r+.95:min((w/2+.95)/max(abs(u),1e-6),(d/2+.95)/max(abs(v),1e-6))
+ return {x:x+u*r,z:z+v*r}
+}
+
+// Where the houses stand, and the ways round them: their corners, a step out
+// from the wall, and the ends of the paths, each joined to all it can see.
 function houseBoxes(site){
  return site._boxes??=(site.settle?.buildings||[]).map(b=>({b,sp:buildingSpec(b)})).filter(o=>!o.sp.shore&&!o.sp.tower).map(({b,sp})=>{
   const c=cos(b.a||0),n=sin(b.a||0),porch=sp.porch||0
   return {id:b.id,x:b.x+n*porch/2,z:b.z+c*porch/2,c,n,w:sp.w/2,d:(sp.d+porch)/2,front:sp.d/2+porch/2+1.05,sill:sp.open&&!sp.openFront&&!sp.pavilion?sp.d/2-porch/2-.8:null}
- })
+ }).concat(landmarkBoxes(site))
 }
 const within=(o,x,z,pad)=>abs(o.c*(x-o.x)-o.n*(z-o.z))<o.w+pad&&abs(o.n*(x-o.x)+o.c*(z-o.z))<o.d+pad
 function crosses(o,ax,az,bx,bz,pad){
@@ -295,7 +331,7 @@ export function routePoints(site,a,b){
  let way=cache.get(key)
  if(!way){
   if(cache.size>2400)cache.clear()
-  const door=q=>{const o=houseBoxes(site).find(o=>within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front,sill:o.sill!=null&&(q.x-o.x)*o.n+(q.z-o.z)*o.c<o.sill+.3?[[o.x+o.n*o.sill,o.z+o.c*o.sill]]:[]}}
+  const door=q=>{const o=houseBoxes(site).find(o=>!o.landmark&&within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front,sill:o.sill!=null&&(q.x-o.x)*o.n+(q.z-o.z)*o.c<o.sill+.3?[[o.x+o.n*o.sill,o.z+o.c*o.sill]]:[]}}
   const out=door(a),into=door(b)
   if(out&&into&&out.o===into.o)way=[[a.x,a.z],...(a.via?[...a.via].reverse():[]),...(b.via||[]),[b.x,b.z]]
   else{
@@ -481,7 +517,13 @@ function tightenPlan(place){
   ...p,
   day:(p.day||[]).map(d=>Array.isArray(d[1])?[d[0],movePt(d[1][0],d[1][1]),...d.slice(2)]:d)
  }))
- return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,_tightened:k}
+ const newDoings=place.doings?place.doings.map(d=>{
+  // One without a place of its own takes it from the thing it belongs to.
+  if(d.fixed||d.x===undefined)return {...d}
+  const [nx,nz]=movePt(d.x,d.z)
+  return {...d,x:nx,z:nz}
+ }):undefined
+ return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,...(newDoings?{doings:newDoings}:{}),_tightened:k}
 }
 
 // Compute deterministic outdoor street & pair-chat spots along a settlement's main paths.
@@ -834,6 +876,10 @@ function stationSpot(site,person,target,hour,wet){
    const mx=pr.x+(pr.to[0]-pr.x)*u,mz=pr.z+(pr.to[1]-pr.z)*u
    return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,elevated:true,hidden:false,jetty:pr}
   }
+  if(LANDMARKS[pr.custom]){
+   const ang=count>1?slot/count*PI*2:0,q=beside(pr,ang),p=from({x:pr.x,z:pr.z,a},q.x,q.z)
+   return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+ang+PI,indoors:false,hidden:false}
+  }
   const built=seatsAt[pr.type]?.[slot]
   if(built&&(pr.type==='bench'||['sit','sup'].includes(poseOf(actAt(person,hour))))){
    const p=from({x:pr.x,z:pr.z,a},built[0],built[1]);return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+built[2],seated:true,built:true,table:pr.type==='table',indoors:false,hidden:false}
@@ -1131,6 +1177,9 @@ function legAt(site,person,leg,time){
 
 // Where a villager is right now.
 function alone(site,person,time,weather,w){
+ if(site.settle?.fogOnly&&!mistHookCycle(time,w?.province?.sites?.state).active)return {x:0,y:0,z:0,hidden:true}
+ if(person.days&&site.inDays&&!site.inDays(person.days,w||{time}))return {x:0,y:0,z:0,hidden:true}
+ if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
  let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
  return legAt(site,person,leg,time)
@@ -1202,7 +1251,7 @@ export function giveRoom(s,spots){
 // the whole of the step is worked out at once: it begins before they meet, ends
 // after, keeps to one side and never goes sideways faster than a person can.
 // Position is still only a matter of the time and the world.
-const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.22,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.08,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
+const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.22,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.07,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
 // Everybody on their own line at one beat of lake time.
 function glance(v,k){
  let got=v.book.glances.get(k)
@@ -1377,7 +1426,11 @@ function course(v,i,go,stop,block,pass){
      let best=Infinity,at=0
      for(let p=0;p<wide;p++){
       const po=(p-STEPS)*SHIFT,dx=nx*o-was.nx*po,dz=nz*o-was.nz*po,d2=dx*dx+dz*dz
-      let t=cost[m-1][p]+MOVE*d2
+      // A sidestep around a corner may add to the forward stride.
+      // Charge for the actual distance between footfalls as well as
+      // the change of offset. Reserve some pace for giving way.
+      const stride2=(line[m].x-was.x+dx)**2+(line[m].z-was.z+dz)**2
+      let t=cost[m-1][p]+MOVE*d2+max(0,stride2-(BEAT*2.45)**2)*WALLED
       if(d2>far*far){const over=Math.sqrt(d2)-far;t+=WALLED*(1+4*over*over)}
       if(t<best){best=t;at=p}
      }
@@ -1455,6 +1508,8 @@ function thingsOf(s){
 function view(site,people,time,weather,wet,w){
  // Days are planned differently with no weather given, and with rain.
  let open=weather?wet?'w':'d':''
+ if(site.inDays)for(const p of people)if(p.days)open+=site.inDays(p.days,w||{time})?1:0
+ if(site.settle?.fogOnly)open+=JSON.stringify(w?.province?.sites?.state?.['mist-hook.horn'])
  let book=site._beats
  if(!book||book.open!==open||book.ground!==site._ground||book.solids!==site.solids||book.count!==site.solids?.length)book=site._beats={open,ground:site._ground,solids:site.solids,count:site.solids?.length,glances:new Map(),courses:new Map()}
  return {site,people,weather,w,book,things:thingsOf(site)}
@@ -1497,6 +1552,7 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ site.seat?.()
  const people=folkOf(site.settle),index=people.indexOf(person)
  if(index<0||people.length<2)return alone(site,person,time,weather,w)
  const wet=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
@@ -1554,6 +1610,13 @@ export function seatsOutdoors(site){
   for(const o of (leg.round??=roundOf(site,p,leg)||NONE))if(o.q!==leg.to.spot)add(o.q,o.q.pose)
  }
  return site._stools=out
+}
+
+// A passing call can be a greeting already recorded by the same person.
+// Keep one copy in the script and leave any other written lines intact.
+export function passingLine(person){
+ const lines=person?.lines
+ return person?.passFrom?lines?.[person.passFrom]?.[0]:lines?.hello?.[1]
 }
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
@@ -1764,6 +1827,16 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const pr of props){
   clear.push({x:pr.x,z:pr.z,r:isStop?1.8:2.2,...cover})
   if(pr.type==='fire')sounds.push({key:'fire',x:pr.x,z:pr.z,y:1,r:16,v:.36})
+  if(pr.days)continue
+  const built=LANDMARKS[pr.custom]
+  if(built){
+   const o={x:pr.x,z:pr.z,a:pr.a||0}
+   for(const [x,z,w,d,top,low=0,turn=0] of built.solids){
+    const p=from(o,x,z);solids.push({x:p.x,z:p.z,...(w.r?{r:w.r}:{w,d,a:o.a+turn}),y:low,top,_y0:low,_h:top-low,_on:pr})
+   }
+   for(const f of built.floors||[])floors.push({...f,...from(o,f.x,f.z),...(f.r?{}:{a:o.a}),_y0:f.y,...(f.to===undefined?{}:{_to0:f.to}),_on:pr})
+   continue
+  }
   if((pr.type==='jetty'||pr.type==='footbridge')&&Array.isArray(pr.to)){
    const [x1,z1]=pr.to,dx=x1-pr.x,dz=z1-pr.z,L=hypot(dx,dz)||1,a=atan2(dx,dz),w=pr.w||(pr.type==='jetty'?2.2:1.6)
    const mx=(pr.x+x1)/2,mz=(pr.z+z1)/2
@@ -1781,7 +1854,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:2.6,d:.95,y:0,top:1.3,_prop:pr})
   }else if(pr.type==='ropewalk'){
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:pr.w||7,d:.55,y:0,top:1.4,_prop:pr})
-  }else if(pr.type==='pitchpot'||pr.type==='loom'){
+  }else if(pr.type==='still'||pr.type==='harp'||pr.type==='pitchpot'||pr.type==='loom'){
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:1.5,d:.8,y:0,top:1.4,_prop:pr})
   }else if(pr.type==='graves'){
    for(const q of graveRow(pr)){
@@ -1854,7 +1927,8 @@ export function planPlace(rawPlace,{register=false}={}) {
  }
  const view=max({village:660,cluster:520,camp:380,stop:340}[place.size]||480,place.view||0)
  const site={
-  id:place.id,settle:place,seed,build:'settle',way:true,
+  id:place.id,settle:place,seed,build:place.roadside?'roadside':'settle',way:true,
+  ...(place.fogOnly?{fogOnly:true}:{}),...(place.crawler?{crawler:place.crawler}:{}),
   ...(place.uncharted?{uncharted:true,secret:true}:{}),
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
@@ -1890,6 +1964,13 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const [x,z,width] of place.sight||[])site.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const [x,z,r] of place.bare||[])site.clear.push({x,z,r})
  applySiteReach(site,buildingSpec)
+ // A caller can ask for a threshold or deck elevation by id before the
+ // first spatial query, including on the very first night after a load.
+ if(register&&place.roadside){
+  let height=site.y
+  Object.defineProperty(site,'y',{enumerable:true,configurable:true,
+   get(){site.seat?.();return height},set(y){height=y}})
+ }
  if(register)seatedSites.push(site)
  return site
 }
@@ -1977,12 +2058,34 @@ export function seatSite(s,baseHeight){
  for(const sl of s.solids){
   if(sl._b){const by=sl._b._y||0;sl.y=by+(sl._y0||0);sl.top=sl.y+(sl._h||3)}
   else if(sl._on){sl.y=s._ground(sl._on.x,sl._on.z)+sl._y0;sl.top=sl.y+sl._h}
-  else if(sl._prop){const py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2);sl._h=h;sl.y=py;sl.top=py+h}
+  else if(sl._prop){
+   const pr=sl._prop,py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2)
+   sl._h=h;sl.y=py;sl.top=py+h
+   // Park across the contour so the wheels touch and the shafts point
+   // downhill. Turn the solid with the cart, leaving the survey alone.
+   if(pr.type==='cart'){
+    const original=pr._heading??=pr.a||0
+    let best=Infinity
+    for(let i=0;i<48;i++){
+     const a=original+i*PI/24
+     const at=(u,v)=>s._ground(pr.x+cos(a)*u+sin(a)*v,pr.z-sin(a)*u+cos(a)*v)
+     const gap=abs(at(.82,0)-at(-.82,0))
+     if(!i&&gap<.12){sl.a=pr.a=original;break}
+     const cost=gap+max(0,at(0,2.45)-py-.36)+max(0,at(0,-1.1)-py-.56)+.002*min(i,48-i)
+     if(cost<best){best=cost;sl.a=pr.a=a}
+    }
+   }
+  }
  }
  for(const rm of s.rooms)if(rm._b){const by=rm._b._y||0;rm.y0=by+rm._y0;rm.y1=by+rm._y1}
  for(const m of s.marks){
   if(m._b){m.y=(m._b._y||0)+(m._y0||0);if(m.go&&m.go._b)m.go.y=(m.go._b._y||0)+(m.go._y0||0)}
   else if(m._find){
+   // A find rests on its support, even over deep water or sloping ground.
+   const {level,on}=m._find
+   if(level!=null){m.y=level-s.y;continue}
+   const prop=on&&s.settle.props?.find(q=>q.id===on)
+   if(prop){m.y=(prop._y??s._ground(prop.x,prop.z))+m._y0;continue}
    const host=(s.settle.buildings||[]).find(b=>{
     const sp=buildingSpec(b),dx=m.x-b.x,dz=m.z-b.z,ca=cos(b.a||0),sa=sin(b.a||0)
     return abs(ca*dx-sa*dz)<sp.w/2&&abs(sa*dx+ca*dz)<sp.d/2
@@ -1998,9 +2101,16 @@ export function* seatSteps(baseHeight,changed){
   // Move the whole village in one turn. A day's walk can take longer
   // than all the houses, so give the survey queue each leg separately.
   // Until then the position getters can plan a walk on first use.
+  // A distant stop must not open a laser sheet (or plan the whole
+  // village's day) at startup. Survey changes still refit nearby houses.
+  if(s.settle.roadside&&!changed){
+   s.seat=()=>{s.seat=null;seatSite(s,baseHeight)}
+   continue
+  }
+  s.seat=null
   seatSite(s,baseHeight)
   yield
-  for(const m of s.marks)if(m.personId){yield* m.plan();yield}
+  if(!s.settle.roadside)for(const m of s.marks)if(m.personId){yield* m.plan();yield}
  }
 }
 export function seatSettle(baseHeight,changed){

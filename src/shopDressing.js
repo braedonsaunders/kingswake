@@ -1,3 +1,4 @@
+import {fitWorkshop,floors} from './tradeRooms.js'
 import * as T from 'three'
 import {sides,oak,soot,honey,brass} from './portsMason.js'
 import {lathe} from './timbers.js'
@@ -507,6 +508,9 @@ const gallery={
  cloth:[['hat_circlet','hat_coif','pelt','hat_kettle','chest'],['bucket','hat_straw','hat_nasal','tub','bolts']],
  hardware:[['plane','saw','hammer','pick','hatchet'],['vice','coil','tub','bucket','lantern']]
 }
+for(const [kind,[floor,a,d,chalk]] of Object.entries(floors)){
+ SHOP_KINDS[kind]={workshop:true,floor,boards:[a,d],chalk,stove:kind==='baker'}
+}
 function shutterStock(b,l,look){
  const {shop,w,d}=l,start=shop.door/2+.27,span=w/2-.53-start
  for(const f of sides){
@@ -766,13 +770,17 @@ function dressFromSpec(root,b,l,look,spec,cats){
  }
 }
 
-export function dressShop(root,b,l,look){
+export function dressShop(root,b,l,look,witness){
+ const spec=SHOP_KINDS[l.shop.kind]
+ if(spec?.workshop){
+  b.style??={stone:look.stoneColour||0x80705b}
+  return fitWorkshop(b,l,witness)
+ }
  b.style??=look.style||fittings('human')
  look={cap:b.style.rim,stoneColour:0x80705b,...look,style:b.style}
  addShopLamps(b,l)
  rushes(b,0,.018,l.d/2-.65,l.shop.door,.54,l.seed)
  const cats=[]
- const spec=SHOP_KINDS[l.shop.kind]
  if(spec)dressFromSpec(root,b,l,look,spec,cats)
  root.userData.cats=cats
 }

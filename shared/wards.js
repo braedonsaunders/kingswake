@@ -68,8 +68,27 @@ export function ward(id,street,back,r,side){
   return {x,z:y,w,d,a}
  }
  function stall(s,i,n){
-  const h=row(s,i,n),distance=h.d*.5+2.5
+  // Leave the lamplighter space to turn behind the crosswise stall
+  // between Narrow Port's well and the last house.
+  const h=row(s,i,n),distance=h.d*.5+(id==='elm'&&h.a===0?2.6:2.5)
   return {x:h.x+Math.sin(h.a)*distance,z:h.z+Math.cos(h.a)*distance,a:h.a}
  }
  return {kind,centre,z,f,shift,bend,strand,green,close,radius,well,view,gate,through,hub,walk,row,stall}
+}
+
+// On a bent stair the straight bearing to the hall goes through the tower.
+// Follow the guards' turn until the landing is in sight. The chart keeps
+// the actual destination, even when the next few metres lead sideways.
+export function stairTurn(town,q,target){
+ if(!town?.square?.bend||!target)return
+ const a=town.local(q.x,q.z)
+ if(a.z>15||a.z< -31||Math.abs(a.x)>12)return
+ const b=town.local(target.x,target.z),road=town.square.through
+ if(Math.abs(b.x)>45||Math.abs(b.z)>110)return
+ const up=b.z<=-22&&a.z> -21,down=b.z>=0&&a.z< -6
+ if(!up&&!down)return
+ for(let i=up?1:2;up?i<=3:i>=0;i+=up?1:-1){
+  const [x,z]=road[i]
+  if((up?a.z-z:z-a.z)>-3&&Math.hypot(a.x-x,a.z-z)>3.3)return town.world(x,z)
+ }
 }

@@ -1,8 +1,9 @@
+import {receive} from './workerInbox.js'
 import {roadLines} from '../shared/roads.js'
 
 // Trace once before takeoff. Red carries the balance of hardwood and pine,
 // green the open ground (dark bog to pale fields), and blue the lake.
-self.onmessage=({data:{cover,canopy,coast,ponds}})=>{
+receive(({data:{cover,canopy,coast,ponds}})=>{
  const canvas=new OffscreenCanvas(2840,1152)
  const c=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
  const ink=c.createImageData(canvas.width,canvas.height),pixels=ink.data
@@ -44,4 +45,4 @@ self.onmessage=({data:{cover,canopy,coast,ponds}})=>{
  for(const rings of ponds)water(rings)
  const image=canvas.transferToImageBitmap()
  self.postMessage(image,[image])
-}
+})

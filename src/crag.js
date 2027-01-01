@@ -164,6 +164,25 @@ export function prepareCrag(root){
   warmLayout(root,sample)
  }
 }
+// The two hands can land on different shelves. Bend from the shoulder
+// and counter-turn the wrist so the folded sail keeps its original pitch.
+// Each turn also moves the contact across the slope. Sample again there.
+const knuckle=new T.Vector3()
+function plant(wing,wrist,s,ground,weight){
+ const angle=s*wing.rotation.z
+ let bend=angle
+ for(let i=0;i<5;i++){
+  wing.rotation.z=s*bend
+  wing.localToWorld(knuckle.copy(wrist.position))
+  const gap=knuckle.y-ground(knuckle.x,knuckle.z)-.154
+  if(Math.abs(gap)<.006)break
+  const lever=-s*wrist.position.x*cos(bend)+wrist.position.y*sin(bend)
+  bend=max(.36,min(1.32,bend+.87*gap/max(.9,lever)))
+ }
+ const turn=s*(bend-angle)*weight
+ wing.rotation.z=s*angle+turn
+ wrist.rotation.z-=turn
+}
 export function cragPose(mesh,b,skin){
  const [left,right]=hands().map(o=>o.clone())
  b['wrist-1'].add(left);b.wrist1.add(right)
@@ -199,6 +218,8 @@ export function cragPose(mesh,b,skin){
    const beat=w.dive?.12:.51*sin(flap)
    wing.rotation.set(0,.24*s*stride,s*((.808+.034*breath-.12*stride-.51*load)*(1-f)+f*beat-.7*sweep))
    wrist.rotation.set(0,s*((1.292+s*.061-.51*load)*(1-f)-.93*sweep),s*((-1.025+s*.04)*(1-f)+.31*sin(flap-.82)*f))
+   const plantWeight=min(1,(126-d)/28)*(1-flight)*(1-fall)*(1-load)*(1-snap)*(1-walk)
+   if(w.ground&&plantWeight>.01)plant(wing,wrist,s,w.ground,plantWeight)
    b['leg'+s].rotation.x=(w.dive?.57:-.73)*f+.49*stride
    b['foot'+s].rotation.x=(w.dive?-.48:.43)*f-.32*stride
   }

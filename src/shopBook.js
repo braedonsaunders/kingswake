@@ -1,3 +1,7 @@
+import {counterPeople,counterTrade} from './counterPeople.js'
+import {workTalk} from '../shared/workTalk.js'
+import {keepsakes} from '../shared/trades.js'
+import {bundleText} from '../shared/jobs.js'
 import {tierOf,tierLabels,powerAt,focusPower} from '../shared/ladder.js'
 import {bowRange} from '../shared/combat.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
@@ -47,6 +51,9 @@ function stats(p,k,tier){
  return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
 function stock(g,s,o){
+ if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:cost(s,o),limit:1,
+  stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=100?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
+  actions:{buy:o.heal?'Bathe':o.chart?'Mark':'Buy'},text:o.desc||bundleText(o.goods)}
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
  if(wear&&!fit)return
  const gear=wear||stowable(k)||o.tackle
@@ -62,15 +69,29 @@ function stock(g,s,o){
 }
 export function makeShops(g,{send,note}){
  let shop,keeper,line
- function enter(s,c){
+ function chat(s,c){
+  const d=g.townAt()
+  if(!d||!d.shops.some(l=>l.shop===s))return
+  const name=c.keeper.name
+  const {nodes,choices}=workTalk(g,counterPeople(d,c),name,d.port.id,counterTrade(s,c))
+  const back={say:'Let me see your stock.',trade:true}
+  for(const page of Object.values(nodes))page.choices.push(back)
+  nodes.first={text:c.keeper.lines[0],choices:[...choices,back]}
+  g.converse({id:d.port.id,name:d.port.name},{id:s.id,talk:{name,voice:name,nodes},
+   pick(option){if(option.trade){enter(s,c,true);return true}}
+  },'first')
+ }
+ function enter(s,c,returning=false){
   shop=s;keeper=c.keeper.name;line=''
   const tell=(op,i,extra)=>send('shop',{op,k:i?.id,role:i?.role??c.role,id:s.id,...extra})
   const on={buy:(i,lots)=>tell(i.repair?'repair':'buy',i,{lots}),sell:(i,lots,all)=>tell('sell',i,{lots,all})}
   const paint=root=>{
    const look=clothesOf(g.p)
    paintCards(root,look)
-   const pilot=root.querySelector('[data-item^="lined."]')
-   if(pilot)paintCards(pilot,{...look,second:s.list[0].tint})
+   for(const pilot of root.querySelectorAll('[data-item^="lined."]')){
+    const o=s.list.find(o=>o.k===pilot.dataset.item)
+    if(o)paintCards(pilot,{...look,second:o.tint})
+   }
   }
   g.counter.open(()=>{
    const groups=new Map()
@@ -88,16 +109,21 @@ export function makeShops(g,{send,note}){
     disabled:greatCaptain(g.p)?'':'Requires a fifth-tier ship'
    }])
    const sections=[...groups].map(([name,items])=>({name,items}))
-   return {title:s.name,keeper,line,hours,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
+   const controls=[{label:'Talk to '+c.keeper.name,key:'View',code:'KeyT',run:()=>chat(s,c)}]
+   return {title:s.name,keeper,controls,line,hours,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
   })
-  tell('hello')
+  if(!returning)tell('hello')
  }
  return {
   event(m){
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
    const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
-   g.sound?.say(m.line,{voice:m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
-   if(g.counter.active&&shop?.id===m.id){keeper=m.by;line=said}
+   g.sound?.say(m.line,{voice:m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
+   if(g.counter.active&&shop?.id===m.id){
+    keeper=m.by
+    const last=keepsakes(g.w,shop).at(-1)
+    line=said+(last?.end?'   ·   On the top shelf — '+last.end:'')
+   }
    else note(m.by+'  ·  '+said)
   },
   offer(){

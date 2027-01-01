@@ -475,7 +475,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
-   if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
+   if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=q.shown?0:1}
    const seated=clip==='sit'||clip==='dine'||clip==='dangle'||clip==='row'
    q.x=q.bx=x;q.y=y+(seated?.43*(1-height)*size:0);q.z=q.bz=z;q.a=a;q.run=run;q.shown=true
   }
@@ -525,7 +525,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
-  else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat',work:q.work,size:q.size*q.height,breadth:q.breadth*q.width})
   if(act==='sit'||act==='dine')seatKnees(d.bones,q.height)
   q.fitKit?.(man)
   // Runners follow the same boots as the skating pose. A close rig
@@ -692,6 +692,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    if(!q.speaking||!doubles.has(q))q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
+   // A newly arrived view or a skip to morning has no previous gesture.
+   if(Math.abs(dCt)>.5){q.left=0;q.since=1}
    q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    const want=q.phase*c.frames
    let diff=((q.base+ct*q.rate-want)%c.frames+c.frames)%c.frames

@@ -1,3 +1,4 @@
+import {ringLevel} from '../shared/greatBeasts.js'
 import {summitWind,windDrift} from '../shared/grove.js'
 import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
@@ -62,8 +63,9 @@ function rung(world,p,a){
 const longest=aloft+.04,jumps=new WeakMap(),pace=.19,closer=.06
 function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0,flight){
  const q={...from},u=q.x,v=q.z,depth=q.depth||0
- // Standing still is allowed everywhere.
- if(X===u&&Z===v&&toDepth===depth)return q
+ // The bell steps flood and drain under a stationary hunter. The first
+ // dive packet cannot change depth until the server sees them afloat.
+ if(X===u&&Z===v&&toDepth===depth&&(q.tide||0)===ringLevel(X,Z,land.tide))return q
  const dx=X-u,dz=Z-v,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/stride))
  if(up)q.lift=(q.lift||0)+up
  for(let i=1;i<=steps;i++){
@@ -181,6 +183,7 @@ export function walkTo(world,p,a,locked){
  credit.spend(d)
  if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
  if(next.swim){p.guard=p.aim=false;next.posture=0}
+ if(next.tide===undefined)delete q.tide
  if(next.wade===undefined)delete q.wade
  Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
  syncMovingSiteRide(q,world.w.time,world.w.province.sites?.state)

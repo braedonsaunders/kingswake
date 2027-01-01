@@ -1,3 +1,7 @@
+import {letters} from './letters.js'
+import {coast} from './coastJobs.js'
+import {narrows} from './narrows.js'
+import {counterJobs} from './counterJobs.js'
 // Town work uses the same steps and saved branches as the hamlets.
 const bowlsTable={do:'choose',who:'west.local',text:'“Eight children! And here’s me sending the same porridge every day for a year.” Nell reaches for a ladle. “I could hire them on for the breakfast run. Or I could keep my mouth shut.”',options:[
  {say:'Leave the back door on the latch.',end:'A quiet table',after:'Nell sets a row of little bowls behind the flour bin. A whistle comes from the wall. She answers very badly and has to start again.',reward:{stew:2,gold:3}},
@@ -91,7 +95,7 @@ export const townJobs=[
   offer:'“Seven strokes for a hanging. Six to open the gate. Eight for a fire. My sister is the one in the cart. They caught her snaring a goose on the baron’s grass.”',ask:'Give me the sticks.',
   steps:[{do:'choose',who:'thorn.court',text:'A white goose stakes out the middle of the execution yard. The baron watches from his chair. Six beats in, the guard takes his hand off the cart.',options:[
    {say:'Stop at six.',end:'An open gate',after:'The cart rolls downhill. Jon’s sister climbs out at the bottom and briskly walks the horse through the gate too.',reward:{stew:1,gold:6}},
-   {say:'Strike a seventh.',log:'At seven, Lord Thorn stood to read the charge.',then:[{do:'choose',who:'thorn.court',text:'“Theft of a white goose, sole bird of its kind within these walls.” A honk breaks the silence. The clerk looks down at his fine new quill.',options:[
+   {say:'Strike a seventh.',log:'At seven, Lord Thorn stood. The clerk read the charge.',then:[{do:'choose',who:'thorn.court',text:'“Theft of a white goose, sole bird of its kind within these walls.” A honk breaks the silence. The clerk looks down at his fine new quill.',options:[
      {say:'Call the victim to the stand.',end:'His lordship’s witness',after:'The clerk reads the evidence into the record as one long hiss. Jon’s sister is fined a feather and sent home.',reward:{gold:9}},
      {say:'Buy the bird its freedom too.',cost:{gold:1},end:'Loose feathers',after:'You leave town in a small procession. The goose leads it.',reward:{oil:2,gold:8}}
     ]}]},
@@ -283,7 +287,7 @@ export const townJobs=[
   steps:[{do:'choose',who:'saint.market',text:'What will you do?',options:[
    {say:'Pull the knot tight with my teeth.',end:'The single-handed knot',after:'A neat double loop stays in place when you let go. The surgeon left you just enough linen to practise.',reward:{dressing:2}},
    {say:'Learn the surgeon’s name.',log:'The cuff bears the hospice stamp of Sturgeon’s Gate.',then:[{do:'choose',who:'saint.local',text:'“That was my mother’s stitch. She made me sew my own sleeve shut till I could do it in the dark.”',options:[
-     {say:'Trade sleevesufus.',end:'Left handed',after:'You give Rufus his mother’s handwriting. He gives you a lifetime of practice in six tidy rolls.',reward:{dressing:6,gold:6}}
+     {say:'Trade sleeves with Rufus.',end:'Left handed',after:'You give Rufus his mother’s handwriting. He gives you a lifetime of practice in six tidy rolls.',reward:{dressing:6,gold:6}}
     ]}]}
   ]}]},
  {id:'town-snow',title:'What the Wolf Left',kind:'collection',giver:'tarn.court',
@@ -336,5 +340,20 @@ export const townJobs=[
      {say:'Let her see the moths.',end:'A wing against the glass',after:'One moth lands on the rim. The faintest hum fills the room. Her face crumples. “That was it. That was exactly it.”',reward:{oil:3,gold:18}},
      {say:'Bring the bowl back to Joy.',end:'A letter in blue',after:'You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',reward:{stew:3,gold:14}}
     ]}]}
-  ]}]}
+  ]}]},
+ ...counterJobs,...narrows,...letters,...coast
 ]
+
+// The original stories have fixed saved paths. Attach the evidence at the
+// job level so their steps, replies and old branch indices never move.
+const evidence={
+ bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
+ elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
+ sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
+ ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'
+}
+for(const job of townJobs){
+ const keep=evidence[job.id.replace(/^town-/,'')]
+ if(keep)job.changes={keep}
+}

@@ -196,6 +196,7 @@ const palette=new Proxy({},{get:(o,k)=>o[k]??=new T.MeshStandardMaterial({name:k
 // The drawing of one place, run to its end with a kit that only listens. A
 // village names each thing as it finishes it, for whoever wants them one by one.
 export function raise(site,atlas,builders,each){
+ site.seat?.()
  const ground=site.settle?.floating?()=>0:(x,z)=>atlas.height(site.x+site.c*x+site.n*z,site.z-site.n*x+site.c*z)-site.y
  const b=new Mason({},{}),parts=[],errors=[]
  const part=(draw,x=0,y=0,z=0,a=0)=>{
@@ -247,7 +248,8 @@ export async function drawers(){
  for(const s of sites){
   const name=s.build||s.id
   if(out.has(name))continue
-  out.set(name,name==='settle'?{settle:stillThings}:await loadBuilder(name))
+  const builder=name==='settle'?{settle:stillThings}:await loadBuilder(name)
+  out.set(name,name==='roadside'?{roadside:builder.stillThings}:builder)
  }
  return out
 }

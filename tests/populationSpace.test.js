@@ -84,3 +84,11 @@ test('a late walker stays on the paving until the steps down to a seat',async()=
  assert.equal(q.x,8)
  assert.equal(q.y,4.5)
 })
+
+test('a passing hand cannot push the new owner back down the gangplank',()=>{
+ const walker={x:0,y:1,z:0,yaw:0,aboard:true}
+ const hand={shown:true,x:.16,y:1,z:0}
+ const crowd=makeCrowd({w:{province:{}},players:[],walker,towns:{near:()=>[],throng:{closePeople:[hand]}}})
+ assert.deepEqual(crowd.step(0,0),[0,0])
+ assert.ok(crowd.step(1,0)[0]<=0)
+})

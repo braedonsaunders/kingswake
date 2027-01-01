@@ -119,6 +119,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  // Whoever has a name keeps the clothes they are known by.
  const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0]
  const people=npc?resident(d.port.id,npc.role):household(d,stall||{x,z},i+109)
+ look.people=people
  const named=stall?.rival||stall?.host||stall?.keeper
  const wear=npc?visage(look.name,look.as,people):named?likeness(look.name,look.as,look.dye,null,people):
   look.kind==='guard'&&people==='human'?dye:clothes(look.as,seeded((Math.abs(d.seed)*31+i*977+13+successor)>>>0),people)
@@ -240,10 +241,13 @@ export function actor(site,i,palette,successor=0){
  const low=site.quality==='low'
  if(low)group.cullRadius=fishing?9:4
  site.root.add(group)
- const plank=stall?.host&&profile.size<.9?1.131*(1-profile.size):0
- const near=plank?.6*(1-profile.size):0
+ const stature=profile.size*(stall?.keeper?peoples[household(d,stall,i+109)]?.height||1:1)
+ const plank=(stall?.host||stall?.keeper)&&stature<.9?1.131*(1-stature):0
+ const near=plank?.6*(1-stature):0
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {hat,mug,seatTurn,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
+ const trade=stall?.shop&&d.shops.find(l=>l.shop.id===stall.shop)?.shop
+ const work=trade?.people&&trade.counters[0]
  const sewing=profile.name==='Lady Vey'
  if(sewing)shirt(group,palette)
  const body=group.children[0]
@@ -391,7 +395,7 @@ export function actor(site,i,palette,successor=0){
    group.rotation.y=stall.a
   }else if(!escape&&stall){
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
-   group.rotation.y=stall.a+PI+(rag?0:.32*sin(now*.7+i))
+   group.rotation.y=stall.a+PI+(rag||work?0:.32*sin(now*.7+i))
   }else if(!escape){
    const {x,z}=d.local(npc.x,npc.z)
    const elapsed=t-last
@@ -592,6 +596,21 @@ export function actor(site,i,palette,successor=0){
  }
  function serving(talking){return !!stall?.host&&/keeper$/.test(talking||'')}
  function activity(t,dist,talking){
+  if(work&&dist<12&&!talking&&!held&&!fear&&!blow){
+   // The rear edge of the worktop stays a palm's length from the keeper,
+   // even on the raised footboard that lets a short keeper reach the till.
+   const scale=group.scale.x,y=work.h+.065-plank,z=near-.49
+   const k=trade.kind,a=t*(k==='jeweller'?5.4:2.7)+i
+   const roll=k==='baker'||k==='chandler',cut=k==='market'||k==='jeweller'
+   const sweep=k==='healer'?.067*sin(a):roll?0:.119*sin(a)
+   const press=roll?.089*cos(a):0,lift=cut?.154*max(0,cos(a)):0
+   chest.rotation.x-=.23-press*.67
+   head.rotation.x-=.21
+   head.rotation.y-=sweep
+   put(wiping,-1,[(-.125+sweep)/scale,(y+lift)/scale,(z+press-(k==='healer'?.078*cos(a):0))/scale],{on:null,way:[.41,-.1,-1],palm:[0,-1,0]})
+   put(resting,1,[.148/scale,y/scale,(z+press)/scale],{on:null,way:[-.36,-.1,-1],palm:[0,-1,0]})
+   return
+  }
   if(sewing){
    for(const f of [-1,1])put(f===1?resting:wiping,f,[f*.18,1.06,-.386],{on:null,way:[-f,.06,-.43],palm:[0,1,0]})
    if(!talking)head.rotation.x-=.18+.14*cos(t*.67)

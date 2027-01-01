@@ -91,10 +91,15 @@ function berthing(chart,port,s,{land,ships}={}){
  return Object.assign(o,{slide:clamp(room,.5,2.6),back:D.tip+h.L/2+3-lz,
   solid:(q,pad)=>{for(const k of [-.46,-.23,0,.23,.46]){const e=offset(q,0,k*h.L),dx=e.x-base.x,dz=e.z-base.z,u=dx*c+dz*n,v=dz*c-dx*n;if(D.boats.some(b=>abs(u-b.x)<.95+half&&abs(v-b.z)<4))return max(1,plain(q,pad))}return plain(q,pad)}})
 }
+// A turning bow and stern can sweep outside the line on the chart.
+export function keelClear(chart,q,h){
+ const deep=-min(draught(h),1.05)
+ for(const k of [-.46,-.23,0,.23,.46]){const e=offset(q,0,k*h.L);if(chart.height(e.x,e.z)>deep)return false}
+ return true
+}
 // Is there water under all of her here, and nothing in the way?
 function afloat(chart,o,q,pad=.25,already=0){
- const deep=o.deep??=-min(draught(o.h),1.05)
- for(const k of [-.46,-.23,0,.23,.46]){const e=offset(q,0,k*o.h.L);if(chart.height(e.x,e.z)>deep)return false}
+ if(!keelClear(chart,q,o.h))return false
  const d=o.solid(q,pad);return !(d>already)
 }
 function clear(chart,o,plan,from=0,to=1e9){
@@ -254,7 +259,9 @@ function ways(a,b,R){
   const A=mid(a,s),C=mid(b,e),dx=C.x-A.x,dz=C.z-A.z,d=hypot(dx,dz);let way,long
   if(s===e){if(d<1e-3)continue;way=atan2(dx,-dz);long=d}
   else{if(d<2*R)continue;long=sqrt(d*d-4*R*R);way=atan2(dx,-dz)+s*atan2(2*R,long)}
-  const legs=[[R*mod(s*(way-a.yaw)),s/R],[long,0],[R*mod(e*(b.yaw-way)),e/R]].filter(l=>l[0]>.02).map(l=>l[1]&&l[0]>R*(TAU-.02)?null:l).filter(Boolean)
+  // Even a centimetre of turn changes the heading for the full run
+  // alongside the pier. Drop only legs that round to zero in make().
+  const legs=[[R*mod(s*(way-a.yaw)),s/R],[long,0],[R*mod(e*(b.yaw-way)),e/R]].filter(l=>round(l[0])>0)
   const q=reach(a,legs);if(hypot(q.x-b.x,q.z-b.z)<.6)list.push(legs)
  }
  return list.sort((p,q)=>sum(p)-sum(q))

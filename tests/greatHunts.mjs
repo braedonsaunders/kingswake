@@ -1,0 +1,169 @@
+// node tests/greatHunts.mjs [redthroat ...]
+// Start on the last approach with the hunt in the journal where there is one.
+// From here only movement and action packets, delivered one lake tick late.
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {dens,bell,procession,ringStones} from '../shared/greatBeasts.js'
+import {yearStartFor} from '../shared/season.js'
+import {iceHeight} from '../shared/ice.js'
+import {launch} from '../shared/skiffs.js'
+import {allJobs,readJob,stepTarget} from '../shared/jobs.js'
+import {pileDistance} from '../shared/goods.js'
+import {distance} from '../shared/rules.js'
+
+const {atan2,cos,sin,min,max}=Math
+function play(kind,n){
+ const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
+ w.time=({cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
+ if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
+ const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
+ const row=h.water&&!h.bell
+ const crew=Array.from({length:n},(_,i)=>{
+  const key='hand'+i,p=world.add(key,key)
+  p.district=''
+  let at=h
+  if(job){
+   p.jobs.open[job.id]={s:job.steps.findIndex(s=>s.beast===kind),b:[],n:0}
+   at=stepTarget(readJob(job.id,p.jobs),w.time,w,p.id)
+   assert.equal(at.kind,'slay')
+  }
+  if(h.ice){
+   // The ferry moves each winter. Wait for this year's survey.
+   if(!i)world.tick()
+   at=v.barrow
+  }
+  if(h.bell)at=bell
+  const x=at.x+i*1.7+(kind==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:14)
+  p.travel={x,z,y:h.ice?iceHeight:world.atlas.height(x,z),yaw:0,pitch:0,steps:0}
+  if(row){
+   v.skiffs[key]={...launch(x,z,0),at:w.time}
+   Object.assign(p.travel,{row:key,seat:0,y:-.5})
+  }
+  if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
+  if(h.fog)p.tool='hands'
+  p.skills.fighting=4
+  Object.assign(p.gear,{bow:7,maul:6,steel:4})
+  return p
+ })
+ let i=0,e
+ const stone=crew.map(()=>0)
+ const moves=new Set()
+ function plan(p,k){
+  const q=p.travel
+  if(!q||p.down)return []
+  let tool=kind==='quarrywarden'?'maul':'sword',cast=false,attack=false
+  const now=w.time,left=(e?.move==='stoop'?e.wind:e?.launch)-now,guard=left>0&&left<.36
+  const actions=[]
+  const fracture=v.fracture
+  let to=e||h,pace=.41,near=1.92,depth=0,pitch=0
+  if(h.fog&&stone[k]<3){
+   to=procession[stone[k]];tool='hands';near=.12
+   if(distance(q,to)<.85)stone[k]++
+  }else if(h.ice&&fracture&&distance(q,fracture)<3.55){
+   to={x:q.x,z:q.z+4}
+  }else if(h.bell){
+   if(!e){
+    to=bell;near=.4;depth=min(1.86,q.depth+.18);pace=.22
+    if(!k&&depth>1.4&&distance(q,bell)<1)actions.push({type:'blood',bell:true})
+   }else{
+    const b=ringStones[k]
+    to={x:h.x+b.x,z:h.z+b.z}
+    near=.24;pace=.23
+    depth=(e.tide>1.6)?min(.9,(q.depth||0)+.13):max(0,(q.depth||0)-.18)
+    cast=e.open>now
+   }
+  }else if(row){
+   const boat=v.skiffs[q.row],d=distance(boat,h),dz=h.z-boat.z,dx=h.x-boat.x
+   // One slow circle keeps a wake for Sedge-Maw. Stop for the pike.
+   const speed=d>10?3.5:kind==='sedgemaw'?2.2:0
+   const yaw=atan2(dx,-dz)+(d<=10?Math.PI*.48:0)
+   actions.push({type:'skiff',op:'move',x:boat.x+.1*speed*sin(yaw),z:boat.z-.1*speed*cos(yaw),yaw,v:speed,look:atan2(to.x-q.x,q.z-to.z),pitch,guard,tool})
+   if(e?.open>now)actions.push({type:'blood',harpoon:true})
+   return actions
+  }else if(e){
+   attack=distance(q,e)<2.75&&!guard
+   if(kind==='irontusk'&&e.wind&&left<.68&&left>-.3){
+    // Cut across the charge after the antlers lock. Back out of a stamp.
+    const side=e.move==='gore'?Math.PI/2:Math.PI
+    to={x:q.x+4*sin(e.yaw+side),z:q.z-4*cos(e.yaw+side)}
+    pace=.49;attack=false
+   }
+   if(['breach','coalroar','tines'].includes(e.move)&&left>.2&&left<=.301)actions.push({type:'combat',move:'dodge',right:1,fwd:0})
+   if(q.bound>now)actions.push({type:'combat',move:'escape'})
+   if(kind==='galebreaker'&&!e.pinned){
+    // Pick out the sail during the stoop. Close with a sword on landing.
+    tool='bow';near=10
+    const air=e.phase==='fly',side=air?3.67:1.72,a=air?0:.45
+    to={x:e.x-side*cos(e.yaw)+a*sin(e.yaw),z:e.z-side*sin(e.yaw)-a*cos(e.yaw)}
+    pitch=atan2(e.y+1.67-q.y-1.61,distance(q,to))-.014
+    attack=air&&left<2.21||e.beat>=2
+   }
+  }
+  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=kind==='irontusk'&&e?atan2(e.x-q.x,q.z-e.z):dir
+  const step=min(pace,max(0,d-near))
+  actions.unshift({type:'expedition',op:'move',tool,guard,aim:tool==='bow',x:q.x+step*sin(dir),z:q.z-step*cos(dir),yaw,pitch,depth})
+  if(cast)actions.push({type:'blood',harpoon:true})
+  if(attack&&!(left>0&&left<.6)&&i%(tool==='maul'?10:tool==='bow'?7:6)===k)actions.push({type:'combat',move:'attack'})
+  return actions
+ }
+ world.tick()
+ for(;i<1300;i++){
+  e=v.tracks[id]
+  if(e?.wind)moves.add(e.move)
+  if(e?.hp===0||crew.some(o=>o.down||!o.travel))break
+  const packets=crew.map(plan)
+  world.tick()
+  packets.forEach((list,k)=>list.forEach(a=>world.action(crew[k],a)))
+ }
+ world.tick()
+ const body=v.bodies?.find(b=>b.actor===id),bag=v.loot?.find(b=>b.id===body?.id)
+ assert.equal(e?.hp,0,h.name)
+ assert.ok(moves.size,h.name)
+ const saved=JSON.parse(JSON.stringify(world.save().people))
+ for(const [k,p] of crew.entries()){
+  assert.ok(log.some(m=>m.enemy===id&&m.id===p.id&&m.n>0),kind+' hit '+k)
+  assert.equal(p.blood,h.gift)
+  const o=saved['hand'+k]
+  assert.ok(o.gifts[h.gift])
+  if(job){
+   assert.ok(o.jobs.done[job.id])
+   assert.ok(o.gold>=job.reward.gold)
+  }
+  const count=k=>o.goods[k]+o.held[k]
+  switch(kind){
+   case 'cinderback':assert.ok(e.plates===4&&o.gear.furCoat===10&&o.gear.maul===10);break
+   case 'galebreaker':assert.ok(e.pinned&&count('hawkfeather')>=18);break
+   case 'pineweaver':assert.ok(count('stave')>=2&&count('ribs')>=2);break
+   case 'hollowking':assert.ok(o.gifts.veilsight.antler&&o.kingSpear&&o.gear.spear===15);break
+   case 'sedgemaw':assert.ok(o.ship.owned.includes('reedbark'));break
+   case 'drowned':assert.ok(e.dived&&e.stood&&count('nsteel')>=4&&o.gear.plates===14);break
+   case 'ironjaw':assert.equal(o.gear.scalebuckler,9);break
+   case 'frostking':assert.ok(o.gifts.winterblood.stone);break
+   case 'quarrywarden':assert.ok(e.plates===4&&count('ore')>=8&&count('stone')>=12);break
+   case 'irontusk':assert.ok(count('hide')>=4);break
+   case 'redthroat':assert.ok(count('pelt')>=3)
+  }
+ }
+ // Every hunter gets the gift. One body, where present, supplies the crew.
+ if(!['cinderback','pineweaver'].includes(kind)){
+  assert.ok(bag,kind)
+  const p=crew[0],q=p.travel
+  for(let j=0;pileDistance(q,bag)>2.5&&j<120;j++){
+   const from=row?v.skiffs[q.row]:q,yaw=atan2(bag.x-from.x,from.z-bag.z)
+   const pace=row?.32:.23
+   const packet={type:row?'skiff':'expedition',op:'move',tool:'hands',x:from.x+pace*sin(yaw),z:from.z-pace*cos(yaw),depth:0,v:pace*10,look:yaw,yaw,pitch:0}
+   world.tick()
+   world.action(p,packet)
+  }
+  const key=Object.keys(bag.goods)[0],before=p.goods[key]
+  world.tick()
+  world.action(p,{type:'goods',op:'all',from:'loot',to:'pack',id:bag.id})
+  assert.ok(p.goods[key]>before,kind+' pickup at '+pileDistance(q,bag))
+ }
+ console.log(kind,n,i/10+'s',crew.map(p=>p.hp),[...moves].join(', '),h.gift)
+}
+const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
+for(const kind of names)for(const n of [1,2]){
+ try{play(kind,n)}
+ catch(err){console.error(kind,n,err);process.exitCode=1}
+}

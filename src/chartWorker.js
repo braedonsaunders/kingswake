@@ -1,3 +1,4 @@
+import {receive} from './workerInbox.js'
 import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {traceGround} from './chartGround.js'
@@ -40,7 +41,7 @@ function paint(){
  if(overview){overview=false;if(wanted)schedule()}
  else{last=view;wanted=null}
 }
-self.onmessage=async({data})=>{
+receive(async({data})=>{
  if(data.course){
   const {start,end,landing}=data.course
   try{postMessage({path:routeTo(chart,start,end,landing)})}
@@ -73,4 +74,4 @@ self.onmessage=async({data})=>{
   ground=step.value
   schedule()
  }catch{postMessage({failed:true})}
-}
+})

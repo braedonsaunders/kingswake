@@ -54,7 +54,7 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
  })
 }
 
-function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
+function indirect(ctx,{room,patch,pool,physical,flags,masonry},lit,fill,local){
  const {irradiance,radiance,reflectedLight}=ctx,sky=room.x,pane=room.y
  const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix).toVar():null
  const down=N.y.oneMinus().mul(.5)
@@ -66,6 +66,13 @@ function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
  irradiance.addAssign(fill)
  irradiance.addAssign(bounce.mul(down.pow2().mul(light.bounce).add(.16),lit.mul(.68).add(.32)))
  irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),side.mul(.4).add(.6)))
+ // Light returned from the bright street below a shaded wall. The
+ // dressed lips facing down pick up more than the sky-facing courses.
+ if(masonry){
+  const shade=lit.oneMinus().clamp().mul(sky,masonry.select(1,0))
+  const returnLight=bounce.mul(vec3(1.16,.91,.64)).add(horizon.mul(.18))
+  irradiance.addAssign(returnLight.mul(shade,down.pow2().mul(1.37).add(.13),side.mul(-.34).add(1)))
+ }
  irradiance.mulAssign(mix(vec3(...light.window).mul(pane).add(light.indoor),vec3(1),sky))
  const incoming=horizon.mul(.62).add(vec3(.8,.76,.68).mul(day))
  irradiance.addAssign(incoming.mul(room.z,N.y.mul(.32).add(.78)))

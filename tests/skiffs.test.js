@@ -230,3 +230,10 @@ test('the seaward end of a pier takes a head sea while the inside slip stays qui
  assert.ok(underBank(land,pier,56,7,0,-1)>.8)
  assert.ok(underBank(land,pier,56,-7,0,-1)<.1)
 })
+
+test('a canoe carried to the shore can push straight off when the bow has room',()=>{
+ const q={x:-35396.97,z:4931.6,y:.34,yaw:.182}
+ const b=shallows(chart,land,q)
+ assert.ok(b)
+ for(let i=0;i<=4;i+=.5)assert.ok(floats(chart,land,{...b,...spotOn(b,i,0)}),'grounded after '+i+' m')
+})
