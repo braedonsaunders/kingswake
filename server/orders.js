@@ -1,7 +1,7 @@
 import {build,park} from './flotilla.js'
 import {design} from '../shared/navy.js'
 import {muster,officer,companyLimit,learn,roles} from '../shared/officers.js'
-import {jobById} from '../shared/jobs.js'
+import {jobById,ready} from '../shared/jobs.js'
 import {shelveJobs,resumeJobs} from './jobs.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {pay} from './goods.js'
@@ -21,9 +21,16 @@ export function join(world,p,id,atone=false){
  const entry=(book.orders??={})[id]??={standing:0}
  entry.state='joined'
  if(entry.held)resumeJobs(world,p,id)
+ if(id==='tidecallers'&&!book.track)nextLesson(book)
  book.rev++
  world.msg(order.name+' · '+order.ranks[rankOf(p,id)-1].name,'success',p.id)
  return true
+}
+
+// The compass can point to a speaker before the player accepts the work.
+export function nextLesson(book){
+ const id=orders.tidecallers.quests.find(k=>!book.done[k])
+ if(id&&(book.open[id]||ready(jobById(id),book)))book.track=id
 }
 
 export function leave(world,p,id,expelled=false){

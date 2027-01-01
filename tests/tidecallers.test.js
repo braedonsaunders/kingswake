@@ -2,15 +2,15 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {siteById,toWorld,siteFloor} from '../shared/sites.js'
-import {readJob,stepTarget,ready,jobById} from '../shared/jobs.js'
+import {readJob,stepTarget,stepTask,ready,jobById} from '../shared/jobs.js'
 import {casting,learned} from '../shared/spells.js'
 import {rankOf} from '../shared/orders.js'
 import {willingPace} from '../shared/stitches.js'
 import {tickJobs} from '../server/jobs.js'
 import {stow,draw} from '../shared/gear.js'
 
-function lesson(){
- const lake=new World(),p=lake.add('a','Anna'),{w}=lake
+function lesson(emit){
+ const lake=new World(null,emit),p=lake.add('a','Anna'),{w}=lake
  w.time=1120
  p.awakened=true;p.focus='hand';p.spell='light'
  const job=(op,id,choice)=>lake.action(p,{type:'job',op,id,rev:p.jobs.rev,choice})
@@ -41,7 +41,10 @@ function lesson(){
 }
 const pool='still-pool',reef='reef-salvagers',keel='stop-barge-keel',lens='stop-lighthouse-lens'
 test('The kettle needs a real light and gives one invitation',()=>{
- const {lake,p,next,here,state,cast}=lesson(),id='tide.kettle'
+ const notices=[]
+ const {lake,p,next,here,state,cast}=lesson(m=>{if(m.type==='notice')notices.push(m.text)}),id='tide.kettle'
+ assert.equal(p.jobs.track,id)
+ p.jobs.open['shanty.cut']={s:0,b:[],n:0}
  assert.equal(ready(jobById('tide.crossing'),p.jobs),false)
  next(id,'accept')
  assert.ok(p.jobs.open[id])
@@ -51,9 +54,11 @@ test('The kettle needs a real light and gives one invitation',()=>{
  const q=toWorld(siteById.get(reef),3,1)
  cast('light',reef,3,1,lake.atlas.height(q.x,q.z))
  assert.equal(state(id).index,1)
+ assert.ok(!notices.includes(stepTask(state(id),p,lake.w)),'the compass already shows the next instruction')
  next(id);next(id)
  assert.ok(p.jobs.done[id])
  assert.equal(state('tide.crossing').index,0)
+ assert.equal(p.jobs.track,'tide.crossing')
 })
 test('From the scow to the wash steps, three answers, two stitches and an open hand',()=>{
  const {lake,p,next,here,state,cast,tick,sew}=lesson()
@@ -72,13 +77,17 @@ test('From the scow to the wash steps, three answers, two stitches and an open h
  assert.equal(state(id).index,3)
  next(id,'step',1)
  assert.equal(p.jobs.done[id].e,'cast')
+ assert.equal(p.jobs.track,wash)
+ assert.ok(!p.jobs.open[wash])
  assert.ok(!learned(p,'borrow'))
  next(wash,'accept')
  here(pool,-1,4)
  cast('borrow',pool,-.89,6.6,siteById.get(pool).y+2.19)
  assert.equal(state(wash).index,1)
  assert.ok(p.outline)
+ p.jobs.track=''
  next(wash);next(wash);next(wash)
+ assert.equal(p.jobs.track,'')
  assert.equal(rankOf(p,'tidecallers'),2)
  assert.ok(p.gear.cloak&&learned(p,'borrow'))
  here(pool,0,4)
@@ -594,4 +603,37 @@ test('Homeward snuffs only one crossed flame and leaves a hearth alone',()=>{
  assert.ok(first.until<w.time)
  assert.ok(hearth.until>w.time&&last.until>w.time)
  assert.equal(lake.w.province.builds.length,0)
+})
+
+test('Mist & Mire supplies the fog at the bell but still needs night',async()=>{
+ const {bell}=await import('../shared/greatBeasts.js')
+ const {lake,w,p}=keeper()
+ p.gifts={mistmire:true};p.blood='mistmire'
+ p.travel={x:bell.x,z:bell.z,y:-2.46,depth:1.87,swim:true,steps:0,pitch:0,yaw:0}
+ const ring=()=>lake.action(p,{type:'blood',bell:true})
+ const guardian=()=>w.province.tracks['den:drowned/0']
+ w.time=1438;lake.tick()
+ lake.action(p,{type:'blood',tap:true})
+ ring()
+ assert.ok(w.province.fields.some(f=>f.mist))
+ assert.ok(!guardian())
+ w.time=1444;lake.tick();ring()
+ assert.ok(guardian())
+})
+
+test('A smoke pot between the bank and the gangplank covers Hush in daylight',()=>{
+ const {p,lake,w,next,state,here,tick,cast}=keeper()
+ p.jobs.orders.tidecallers.standing=18
+ p.jobs.done['tide.coat']={e:'pair'}
+ const id='tide.tender'
+ next(id,'accept');next(id)
+ here(keel,8,21)
+ p.tool='smokepot';p.goods.smokepot=1
+ const bank=toWorld(siteById.get(keel),8,14)
+ p.travel.yaw=Math.atan2(bank.x-p.travel.x,p.travel.z-bank.z)
+ p.travel.pitch=-.55
+ tick(1);lake.action(p,{type:'combat',move:'throw'});tick(11)
+ assert.ok(w.province.fields.some(f=>f.k==='smokepot'&&f.land<=w.time))
+ cast('hush',keel,8,24,.52)
+ assert.equal(state(id).index,2)
 })
