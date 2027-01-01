@@ -1,3 +1,4 @@
+import {summitWind} from '../shared/grove.js'
 import {iceMargin} from '../shared/ice.js'
 import {byRoad} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
@@ -12,7 +13,7 @@ import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
- for(const [kind,a] of Object.entries(dens))if(!a.ice&&hypot(q.x-a.x,q.z-a.z)<620&&(!a.deep||!isCurtain())){
+ for(const [kind,a] of Object.entries(dens))if(!a.ice&&hypot(q.x-a.x,q.z-a.z)<(kind==='galebreaker'?3900:620)&&(!a.deep||!isCurtain())){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k==='barkback'?'quarrywarden':k)
    if(!p.ready)bump('beast:'+(k==='barkback'?'quarrywarden':k),PRI.FIRST)
@@ -61,6 +62,18 @@ function wake(sound){
   v.gain.exponentialRampToValueAtTime(.0001,now+2.45)
   o.connect(v);v.connect(sound.ui);o.start();o.stop(now+2.5)
  }
+}
+
+function windSign(g,e,chart){
+ const q=g.walker,t=g.w.time
+ if(q&&e.untilWind>t){
+  if(e.fromWind>t+.8)return 'Wings rising'
+  if(!summitWind(g.w.province,chart,q,t,true))return 'In the lee'
+  const a=e.windYaw-q.yaw
+  if(e.fromWind>t)return 'Brace or get behind rock'
+  return cos(a)>.65?'Wind behind · jump':cos(a)<-.65?'Headwind · hold your shot':sin(a)>0?'Wind to the right':'Wind to the left'
+ }
+ return e.pinned?'Grounded':e.phase==='fly'?'Watch the talons':'Aim for the sail'
 }
 
 export function oldBlood(g,send,chart){
@@ -130,7 +143,7 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.den==='sedgemaw'?(a.bellow>t?'Throat open · harpoon [’]':['The moving shore','The lanes','Open mud'][a.stage]):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.den==='galebreaker'?windSign(g,a,chart()):a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.den==='sedgemaw'?(a.bellow>t?'Throat open · harpoon [’]':['The moving shore','The lanes','Open mud'][a.stage]):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   const q=p.travel
@@ -150,7 +163,9 @@ export function oldBlood(g,send,chart){
   }
   const pool=will(p)
   if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t){
-   text(gifts[p.blood].name+((gifts[p.blood]?.tap||p.blood==='packscent')&&p.howl>t?'  ·  Ready in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   const until=gifts[p.blood]?.burst?p.untilBlood:0
+   const ready=(gifts[p.blood]?.tap&&!gifts[p.blood].burst||p.blood==='packscent')&&p.howl
+   text(gifts[p.blood].name+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker

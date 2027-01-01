@@ -1,3 +1,5 @@
+import {head} from './webgpu/hafts.js'
+import {prod} from './webgpu/bowyer.js'
 import {swordModel,finishOf} from './webgpu/blades.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {skin} from './surfaces.js'
@@ -75,25 +77,16 @@ function model(k,tier){
   for(let j=0;j<1+Math.floor(tier/4);j++)shaft(base+.045+j*.014,base+.05+j*.014,r*.93,steel)
  }else if(k==='waraxe'){
   shaft(.19,-.99,.024,oak,.032);wrap(-.1,.027,18);wrap(-.47,.028,11)
-  for(const s of [-1,1]){
-   const breadth=.27*craft.width**.65
-   const outline=[[-.8,0],[-.93,0],[-1.04,s*breadth*.84],[-.93,s*breadth],[-.77,s*breadth],[-.63-craft.sweep*.012,s*breadth*.66],[-.78,s*.16]]
-   blade(outline,.051,steel)
-   blade([...outline.slice(2,6),[-.79,s*breadth*.88],[-.92,s*breadth*.89]],.053,edge)
-  }
-  shaft(-.77,-.98,.054,brass);shaft(-.98,-1.12,.041,steel,.001)
  }else if(k==='crossbow'){
-  blade([[.32,.04],[-.68,.04],[-.68,-.025],[.02,-.035],[.29,-.12]],.069,oak)
-  shaft(-.39,-.67,.044,steel)
+  const thick=tier===10||tier===13,hook=tier===7||tier===12||tier===15
+  const back=thick?[[.34,.07],[.32,-.15],[.21,-.11]]:hook?[[.32,.055],[.21,-.073],[.29,-.144],[.12,-.081]]:[[.32,.04],[.29,-.12]]
+  blade([[-.68,.04],...back,[.02,-.035],[-.68,-.025]],.069,oak)
   for(const s of [-1,1]){
-   let prev=[0,0,-.6]
-   for(let i=1;i<=9;i++){
-    const t=i/9,next=[s*.43*t,0,-.6+.18*t*t]
-    rod(prev,next,.026-.014*t,steel,.025-.014*t);prev=next
-   }
-   rod(prev,[0,.045,-.04],.003,twine)
-   rod([s*.028,.045,-.05],[s*.028,.045,-.61],.008,brass)
+   rod([s*.43,0,-.42],[0,.045,-.04],.003,twine)
+   rod([s*.028,.045,-.05],[s*.028,.045,-.61],.008,edge)
+   for(let i=0;i<3;i++)rod([s*.035,.035,.036+i*.054],[s*.035,-.036,.09+i*.054],thick?.012:.006,tier<=2?twine:steel)
   }
+  for(let i=0;i<4;i++)shaft(-.51-i*.019,-.525-i*.019,.049,i%2?steel:hide)
   rod([0,.06,-.05],[0,.06,-.75],.009,oak)
   rod([0,.06,-.72],[0,.06,-.82],.023,steel,.001)
   piece(new T.TorusGeometry(.05,.009,6,24).rotateY(PI/2),brass,0,-.055,.035)
@@ -103,6 +96,13 @@ function model(k,tier){
   for(let j=0;j<4;j++)shaft(a+.04+j*.009,a+.046+j*.009,r,brass)
   if(lance)for(let i=0;i<1+Math.floor(tier/3);i++)shaft(a+.11+i*.058,a+.147+i*.058,r,steel,r*1.17)
   if(lance){wrap(-.12,.019,20);wrap(-.59,.018,9);shaft(b,b+.08,.021,iron,.008)}
+  else if(k==='hawkfeather'){
+   shaft(.082,.094,r*1.2,twine)
+   for(const s of [-1,1]){
+    blade([[.082,0],[.17,s*.018],[.28,s*.031],[.344,s*.033],[.322,0]],.004,0x485761)
+    blade([[.27,s*.029],[.321,s*.029],[.356,s*.036],[.313,s*.018]],.005,0xe0d8bf)
+   }
+  }
   else for(const s of [-1,1])blade([[.18,0],[.27,.025*s],[.36,.026*s],[.34,0]],.005,k==='firearrow'?0xb3421b:k==='hemlockarrow'?0x4f7f3a:twine)
   const l=lance?.34:.133,w=lance?.061*craft.width:k==='bodkin'?.012:.034
   for(const s of [-1,1])blade([[a-.01,0],[a-.08,w*s],[a-l,0]],.009,steel)
@@ -110,32 +110,17 @@ function model(k,tier){
   if(k==='firearrow')globe(.032,0xff8724,0,0,a)
   // The heads are wrapped in a rag wet with it.
   if(k==='hemlockarrow'){globe(.021,0x6f9a4a,0,0,a+.012);globe(.017,0x8fb765,0,0,a-.012)}
- }else if(['boardingaxe','maul','throwknife'].includes(k)){
-  const axe=k==='boardingaxe',club=k==='maul',r=axe||club?.021:.016,z=club?-.71:axe?-.52:-.105
-  shaft(.17,z-.065,r,oak);wrap(-.092,r*1.12,16)
-  shaft(.118,.146,r*1.26,brass);shaft(z+.035,z+.053,r*1.4,brass)
-  if(axe){
-   shaft(z+.066,z-.062,.064,steel,.058)
-   if(tier===10||tier===13)rod([0,0,z],[0,.158,z-.018],.053,steel,.044,6)
-   blade([[z+.038,0],[z-.056,.02],[z-.115,.187],[z+.068,.178],[z+.129,.128],[z+.045,.134]],.046,steel)
-   blade([[z-.115,.187],[z-.091,.153],[z+.088,.154],[z+.068,.178],[z-.01,.199]],.047,edge)
-   rod([0,0,z],[0,-.156,z-.035],.042,iron,.005)
-   for(const s of [-1,1])globe(.015,brass,s*.037,.004,z)
-  }else if(club){
-   const sides=tier===13?6:tier<=2?7:8
-   rod([0,-.145,z],[0,.145,z],.107,steel,.107,sides)
-   for(const s of [-1,1]){
-    rod([0,s*.108,z],[0,s*.163,z],.113,steel,.127,sides)
-    rod([0,s*.083,z],[0,s*.096,z],.111,edge,.11,sides)
-    for(let j=-1;j<=1;j++)globe(.015,brass,s*.071,0,z+j*.05)
-   }
-  }else{
+ }else if(k==='boardingaxe'||k==='maul'){
+  shaft(.17,k==='maul'?-.77:-.585,.021,oak)
+  wrap(-.092,.024,16)
+  shaft(.118,.146,.027,edge)
+ }else if(k==='throwknife'){
+   const z=-.105
    box(.035,.123,.021,brass,0,0,z)
    const tip=-.31
    blade([[z,.022],[tip,.013],[tip+.065,-.018],[z,-.024]],.011,steel)
    blade([[z,-.019],[tip+.065,-.013],[tip,.013],[tip+.06,-.023],[z,-.03]],.012,edge)
    shaft(z-.014,z+.02,.026,iron)
-  }
  }else if(trap(k)){
   if(k==='snare'){
    piece(new T.TorusGeometry(.17,.008,6,36).rotateX(PI/2),brass)
@@ -187,6 +172,8 @@ function model(k,tier){
  }
  const group=new T.Group()
  group.name=k
+ if(k==='boardingaxe'||k==='waraxe'||k==='maul')group.add(head(k,tier))
+ if(k==='crossbow')group.add(prod(tier))
  parts.forEach((list,i)=>{
   if(!list.length)return
   const g=mergeGeometries(list)

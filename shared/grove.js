@@ -1,3 +1,4 @@
+import {dens as greatDens,galeTrack} from './greatBeasts.js'
 import {measured as surfaceHeight} from './lidar.js'
 import {cliffGap,perch} from './cliffs.js'
 import {crownIndex} from './crowns.js'
@@ -563,6 +564,26 @@ function cached(chart,cache,i,j){
  }
  return n
 }
+// The front crosses the whole summit. Loose needles and grass turn
+// first. A step below the granite lip or behind a boulder is still.
+export function summitWind(v,t,q,now,sign=false){
+ const e=v?.tracks?.[galeTrack]
+ if(!q||!e||e.hp<=0||!(e.untilWind>now)||e.fromWind>now+(sign?.8:0))return
+ const h=greatDens.galebreaker
+ if(Math.hypot(q.x-h.x,q.z-h.z)>h.r)return
+ const x=Math.sin(e.windYaw),z=-Math.cos(e.windYaw),height=t.height(q.x,q.z)+(q.posture?.39:.78)
+ for(let d=1;d<=6;d++)if(t.height(q.x-x*d,q.z-z*d)>height)return
+ for(const o of nearbyGrove(t.source||t,q.x,q.z,6)){
+  if(o.type!=='rock'||v.felled?.[o.id]||o.y+o.height<height)continue
+  const u=q.x-o.x,w=q.z-o.z
+  if(u*x+w*z>0&&Math.abs(u*z-w*x)<o.radius+.19)return
+ }
+ return {x,z,warning:e.fromWind>now}
+}
+
+// A brace keeps your feet. Leave the rock and you take the full wind.
+export const windDrift=(air,guard)=>guard?0:air?7.5:1.83
+
 export function groveAt(chart,i,j){
  return cached(chart,groveCache(chart),i,j)
 }

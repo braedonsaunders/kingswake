@@ -113,7 +113,8 @@ def source_mesh(name,e,rigid):
 def build(name,e,rigid):
  painter=None
  if e.get('upright'):
-  if name in ('pineweaver','hollowking'):from hollows import sculpt
+  if name=='galebreaker':from crag import sculpt
+  elif name in ('pineweaver','hollowking'):from hollows import sculpt
   else:from oldwood import sculpt
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
@@ -210,7 +211,7 @@ def build(name,e,rigid):
   encode(path,out/(name+'.d.ktx2'),'color',work,packer)
  print(f'{name:11}',*[l[1]//3 for l in lods],'tris',(hi-lo).round(2),'m',(out/(name+'.bin')).stat().st_size>>10,'KB',flush=True)
  r=lambda x:[round(float(a),4) for a in x]
- return dict(low=r(lo),high=r(hi),lods=lods,joints={k:[up[k],*r(J[k]*F)] for k in names})
+ return dict(low=r(lo),high=r(hi),lods=lods,**({'fingers':e['fingers']} if 'fingers' in e else {}),joints={k:[up[k],*r(J[k]*F)] for k in names})
 # Mint, Brown Horse (CC0), save as horse.glb in the models folder.
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
@@ -220,7 +221,7 @@ lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
 livestock=['cow','goat','pig','marshdrake','sedgemaw',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
-upright=['pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
+upright=['galebreaker','pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):

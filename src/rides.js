@@ -1,6 +1,6 @@
 import {warmLayout} from './webgpu/warmLayout.js'
 import * as T from 'three'
-import {transcoder} from './surfaces.js'
+import {skin,transcoder} from './surfaces.js'
 import {asset} from './asset.js'
 import {bump,enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
@@ -18,7 +18,7 @@ export const fits={
  carriage:{box:[1.1,3.4,2.1],
   wheels:[[-.665,.623,-1.254,-1],[.665,.623,-1.254,1],[-.73,.76,1.256,-1],[.73,.76,1.256,1]],
   hip:[.3,2.01,-.72],thigh:1.38,calf:-1.0,hands:[[.2,2.19,-1.12],[.4,2.19,-1.12]],over:[0,2.14,-1.8],
-  shafts:{pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303]},lamps:[[-.54,1.79,-1.56,2.2],[.54,1.79,-1.56,2.2]]},
+  shafts:{pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303]},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
 }
 const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
 let gpu,reader
@@ -38,7 +38,10 @@ async function open(kind,i){
  const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:true,track:false,run}))
  scene.traverse(o=>{
   if(!o.isMesh)return
-  o.castShadow=o.receiveShadow=o.isGoods=true
+  const m=o.material,glass=m.name==='glass'
+  o.castShadow=!glass;o.receiveShadow=o.isGoods=true
+  if(glass){o.renderOrder=3;m.depthWrite=false;m.opacity=.055;m.roughness=.03}
+  if(m.name==='carved'&&!m.map)skin(m,kind==='saddle'?'leather':'timber',{unit:.52,tone:[.91,.91,.91],bump:.52,own:.12,rough:.78})
   for(const k of ['map','normalMap','roughnessMap','aoMap'])if(o.material[k])o.material[k].anisotropy=i?4:8
  })
  return scene

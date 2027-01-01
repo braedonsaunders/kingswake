@@ -82,7 +82,7 @@ export function magicView(scene,g){
    hand.copy(c.tip).multiplyScalar(.1);hand.x*=lens;hand.y*=lens
    hand.applyQuaternion(camera.quaternion).add(eye)
    g.handLight={at:hand,colour:c.colour,power:(c.staff?9:2.1)*k,reach:6}
-   effects.thread(hand,t,key,(.047+.019*k)*(c.staff?2.48:key==='bolt'?1.35:1),k)
+   if(t<prior.release||key!=='frost'||!c.staff)effects.thread(hand,t,key,(.047+.019*k)*(c.staff?2.48:key==='bolt'?1.35:1),k)
    if(key==='bolt'&&k>.06){
     const a=new Vector3(.25,-.187,-.67).applyQuaternion(camera.quaternion).add(eye)
     effects.arc(a,hand,.0031,k,t*10,3)

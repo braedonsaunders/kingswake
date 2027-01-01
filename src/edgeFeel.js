@@ -5,7 +5,7 @@ import {melee} from '../shared/weapons.js'
 // The coloured arc, edge glint and watch tag all open on the same
 // beat. A blow from behind cannot meet the blade.
 export function parryCue(p,move,left,angle){
- return left>0&&left<=parryWindow&&move!=='shot'&&move!=='arrest'&&melee(p.tool)&&
+ return left>0&&left<=parryWindow&&move!=='shot'&&move!=='crosswind'&&move!=='arrest'&&melee(p.tool)&&
   p.stamina>=costs.block*blockShare(p)&&Math.cos(angle)>.12-blockWidth(p)
 }
 

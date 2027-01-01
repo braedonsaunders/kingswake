@@ -1,5 +1,5 @@
 function denParts(e){
- const t=({vesksnapper:6,marshdrake:6,rushes:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
+ const t=({vesksnapper:6,marshdrake:6,rushes:7,galebreaker:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
  return t?bundle(t):{}
 }
 import {huntParts} from '../shared/materials.js'
@@ -163,7 +163,11 @@ export function hitAnimal(game,e,p,n,knife=false){
    e.y=game.t.height(e.x,e.z)
    for(const q of game.active.values())if(distance(q,e)<70)q.bound=q.hung=0
   }
-  if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry,heart:e.heart}
+  if(e.hp&&!e.index&&dens[e.den].gift){
+   const hurt=(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry,heart:e.heart,pinned:e.pinned}
+   // Keep credit through a retreat without putting hunter ids on the wire.
+   for(const id of hitBy(e))wounded(hurt,id)
+  }
   if(e.hp&&!e.target&&e.kind!=='entling'){
    if(!dens[e.den].wood)e.target=p.id
    e.next=now+.5
