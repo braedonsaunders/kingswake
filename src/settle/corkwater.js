@@ -111,6 +111,31 @@ function dryingStage(m){
  bow(m,.06,high-.1,5)
 }
 
+// Let a passing canoe brush the float alongside. The slack comes out
+// of the line at this end only. Nev keeps hold of the far end.
+const dx=snag.x-float.x,dz=snag.z-float.z,span=hypot(dx,dz)
+export function giveWay(net,site,boats){
+ let x=float.x,z=float.z,nearest=16
+ if(boats)for(const {at} of boats.values()){
+  const u=at.x-site.x,v=at.z-site.z
+  const X=site.c*u-site.n*v-float.x,Z=site.n*u+site.c*v-float.z
+  const d=X*X+Z*Z
+  if(d>=nearest)continue
+  nearest=d
+  const a=cos(at.yaw+site.yaw),b=sin(at.yaw+site.yaw)
+  const across=X*a+Z*b,along=X*b-Z*a
+  const gap=1.55*Math.min(1,(4-abs(along))*.65)
+  const last=(float.x-net.position.x)*a+(float.z-net.position.z)*b
+  const side=across+.3*last<0?-1:1
+  const push=side*Math.max(0,gap-side*across)
+  x=float.x-push*a;z=float.z-push*b
+ }
+ const u=snag.x-x,v=snag.z-z
+ net.position.x=x;net.position.z=z
+ net.rotation.y=Math.atan2(u*dz-v*dx,u*dx+v*dz)
+ net.scale.x=net.scale.z=hypot(u,v)/span
+}
+
 function rescue(kit){
  const y=-kit.site.y
  let boat,net,proof,spare
@@ -149,7 +174,11 @@ function rescue(kit){
   if(net){
    boat.visible=!!show
    net.visible=show&&rec?.s!==3
-   if(show){boat.bob(t);net.position.y=y+.044*sin(1.5*t)}
+   if(show){
+    boat.bob(t)
+    net.position.y=y+.044*sin(1.5*t)
+    giveWay(net,kit.site,g.skiffs?.drawn)
+   }
   }
   const choice=done?.b?.[0]
   if(choice===1&&!proof){
