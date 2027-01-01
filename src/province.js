@@ -740,7 +740,7 @@ export async function province(renderer,chart,g,api,ready){
   }
   const walker=g.walker,d=walker?.deck
   if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.steam.beyond()&&!g.parley?.busy){
-   g.steam.stand(d,d.x,d.y+eyes(walker)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)
+   g.steam.stand(d,d.x,d.y+eyes(walker,g.p?.look)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)
    if(d.visitor){
     const root=g.drawnHull(d.visitor)
     if(root)camera.rotation.y=root.rotation.y-d.yaw
@@ -813,7 +813,7 @@ export async function province(renderer,chart,g,api,ready){
  function onFoot(dt,q,firstLanding=false){
   const floor=q.y
   const swim=g.swimmer?.active?g.swimmer:null
-  const h=swim?swim.eye:floor+eyes(q)+(q.lift||0)
+  const h=swim?swim.eye:floor+eyes(q,g.p?.look)+(q.lift||0)
   // In the water the plunge has its own weight; out of it one stands up, and is not put up.
   // Over an edge the eyes fall as fast as the rest of them.
   // Down a shaft as well, however deep: only somebody put down elsewhere is simply there.
