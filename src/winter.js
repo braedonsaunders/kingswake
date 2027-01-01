@@ -1,3 +1,4 @@
+import {frozenMantle} from './frozenMantle.js'
 import {barrow} from './barrow.js'
 import {makePerson} from './people.js'
 import {blaze,burning} from './flames.js'
@@ -129,7 +130,7 @@ export function winterView(root,chart,palette,g){
   if(!['frostking','icewight','underice'].includes(kind))return
   const list=pool.get(kind)||[]
   pool.set(kind,list)
-  return list.pop()||iceFighter(kind,palette,chart,list)
+  return list.pop()||iceFighter(kind,palette,chart,list,g)
  }
  let bank,tomb,far,veil,wolves
  const update=(eye,snow,dt)=>{
@@ -288,20 +289,26 @@ function roads(root,g,chart,palette){
 
 // The ordinary fitted bodies, heads, clothes and weapon grips. The crown
 // and the broken mantle ride the bones, even on a parry or a stagger.
-function iceFighter(kind,palette,chart,list){
+function iceFighter(kind,palette,chart,list,game){
  const king=kind==='frostking',gral=kind==='underice'
  const a=makePerson(king?'captain':'raider',king?'brute':'raider',false,king?'maul':gral?'sword':'boardingaxe')
  const look=outfit(king?'brute':'raider',()=>king?.36:.69,gral?'gral':'human')
- wear(a,kind,gral?look:{...look,skin:0,hair:0xd4e4e7,top:king?0x152d3a:0x678897,second:king?0x943526:0xbfd7de,bottom:0x243641})
- a.group.scale.setScalar(king?1.54:1.1)
- if(!gral){
+ if(king){
+  wear(a,kind,{...look,wear:['mail','breeches','riding'],skin:0,hair:0xbccecd,beard:'full',glove:0x374657,
+   body:{weight:.84,muscle:1,shoulders:1},top:0x435261,second:0x743127,bottom:0x273341})
+  a.group.scale.set(2.05,1.64,1.79)
+  frozenMantle(a,palette)
+ }else{
+  wear(a,kind,gral?look:{...look,skin:0,hair:0xd4e4e7,top:0x678897,second:0xbfd7de,bottom:0x243641})
+  a.group.scale.setScalar(1.1)
+ }
+ if(!gral&&!king){
   const m=new Mason(),cape=new Mason()
   for(let i=0;i<14;i++){
    const b=m.at(0,0,0,i*PI/7)
-   if(king)b.beam('brass',0xbe803e,[-.034,.171,-.145],[.034,.171,-.145],.051)
    if(i%2===0){
-    const h=(king?.416:.29)+.08*sin(i*8)
-    b.tube(king?'brass':'plain',king?0xc69350:0xc4e0ea,[[0,.15,-.135],[0,.246,-.152],[0,h,-.22]],t=>.043*(1-t)+.003,5)
+    const h=.29+.08*sin(i*8)
+    b.tube('plain',0xc4e0ea,[[0,.15,-.135],[0,.246,-.152],[0,h,-.22]],t=>.043*(1-t)+.003,5)
    }
    const ang=i*.27-1.74,x=.288*sin(ang),z=.205*cos(ang)
    cape.tube('plain',i%3?0x9dbdcf:0xe2eaf4,[[x*.54,.39,z*.6],[x,.38,z],[x*1.27,.17+.15*cos(i*7),z*1.26]],t=>.104*(1-t)+.006,5)
@@ -314,9 +321,19 @@ function iceFighter(kind,palette,chart,list){
   }
   a.bones.head.add(m.finish(palette));a.bones.chest.add(cape.finish(palette))
  }
- const body={group:a.group,bones:a.bones,dispose(){list.push(body)},update(t,dt,speed,pose,d,e){
+ let rise,step=0
+ const body={group:a.group,bones:a.bones,dispose(){rise=undefined;list.push(body)},update(t,dt,speed,pose,d,e){
   const g=a.group
   if(e.submerged){g.visible=false;return}
+  if(king){
+   if(d<58||e.target||e.warn)rise??=t
+   const up=e.target||e.wind||e.fell?1:rise===undefined?0:min(1,(t-rise)/1.86)
+   g.position.y-=3.21*(1-up*up*(3-2*up))
+   if(d<24&&speed>.6&&t>=step){
+    game.sound?.near('step-grass',g.position,game.walker,1.4)
+    step=t+max(.29,.65-speed*.084)
+   }
+  }
   if(gral)g.position.y-=.35+1.56*max(0,1-(t-e.rise)*1.6)
   a.update(t,min(1,speed*.3),pose.swing,false,{...e,id:king?7:gral?5:3,move:pose.move},t,chart)
  }}
