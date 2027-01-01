@@ -6,6 +6,7 @@
 // PLAY=still stops at the first warning and
 // waits for damage without guarding. Use BEFORE=1 for the same inputs on an old build.
 import assert from 'node:assert/strict'
+import {wingHunt,across,waveSpeed} from '../shared/wingHunts.js'
 import {armour} from '../shared/armour.js'
 import {BEST,regionTier} from '../shared/ladder.js'
 import {World} from './sailors.js'
@@ -20,8 +21,9 @@ import {distance} from '../shared/rules.js'
 const {atan2,cos,sin,min,max}=Math
 // The long journeys use the same combat decisions, with the traveller's
 // actual condition and whatever weather they found at the den.
-export function huntPlan(kind,w,{careful=true,stone=[0],cracks=new Set(),gone=new Set()}={}){
+export function huntPlan(kind,w,{careful=true,mistakes=0,stone=[0],cracks=new Set(),gone=new Set()}={}){
  const h=dens[kind],v=w.province,row=h.water&&!h.bell
+ const leaps=[],orders=[]
  return function plan(p,k,i,e){
   const q=p.travel
   if(!q||p.down||gone.has(p.id))return []
@@ -67,6 +69,24 @@ export function huntPlan(kind,w,{careful=true,stone=[0],cracks=new Set(),gone=ne
    actions.push({type:'skiff',op:'move',x:boat.x+.1*speed*sin(yaw),z:boat.z-.1*speed*cos(yaw),yaw,v:speed,look:atan2(to.x-q.x,q.z-to.z),pitch,guard,tool})
    if(e?.open>now)actions.push({type:'blood',harpoon:true})
    return actions
+  }else if(wingHunt(kind)&&e){
+   const miss=mistakes&&(e.beat+k)%mistakes===0
+   const bird=kind==='reddrummer',side=k?-1:1
+   near=.12
+   if(bird){
+    const a=e.aim||e,hit=left+distance(a,q)/waveSpeed
+    if(e.wind&&careful&&!miss&&hit<.52&&hit>.25&&i-(leaps[k]??-100)>10)leaps[k]=i
+    // One hunter calls the beat from the breast. The second waits
+    // just to one side and puts a sword under the spreading ruff.
+    to={x:h.x+side*.68,z:h.z+1.88}
+   }else if(e.wind&&e.aim){
+    const a=e.aim,u=Math.cos(a.yaw),v=Math.sin(a.yaw),d=across(a,q)
+    const lane=!careful||miss?d:side*(e.stage?1.82:2.34)
+    to={x:a.x+lane*u,z:a.z+lane*v}
+   }else if(e.phase==='fly')to=q
+   else to={x:e.x+side*1.7*Math.cos(e.yaw),z:e.z+side*1.7*Math.sin(e.yaw)}
+   attack=(!careful||e.open>now)&&distance(e,q)<3.2
+   pitch=atan2(e.y+1.63-q.y-1.61,distance(q,e))
   }else if(kind==='longcarry'&&e){
    const side=k?1:-1,avoid=careful&&e.wind&&e.move!=='painter'
    const u=avoid?e.move==='bill'?3:0:careful?3.42:2.65
@@ -112,21 +132,33 @@ export function huntPlan(kind,w,{careful=true,stone=[0],cracks=new Set(),gone=ne
     attack=air&&left<2.21||e.beat>=2
    }
   }
-  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=(kind==='irontusk'||kind==='borrower'||kind==='longcarry')&&e?atan2(e.x-q.x,q.z-e.z):dir
+  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=(wingHunt(kind)||kind==='irontusk'||kind==='borrower'||kind==='longcarry')&&e?atan2(e.x-q.x,q.z-e.z):dir
   const step=min(pace,max(0,d-near))
   actions.unshift({type:'expedition',op:'move',tool,guard,aim:tool==='bow',x:q.x+step*sin(dir),z:q.z-step*cos(dir),yaw,pitch,depth})
   if(cast)actions.push({type:'blood',harpoon:true})
+  if(wingHunt(kind)){
+   actions[0].guard=false
+   if(i-leaps[k]<8)actions[0].air=(i-leaps[k]+1)/10
+   // Predict from the last acknowledged position and the packets in flight.
+   const prev=orders[k]
+   if(prev&&distance(q,prev)<2&&d>.04){
+    const d1=distance(prev,to),step1=min(pace,max(0,d1-near))
+    actions[0].x=prev.x+step1*(to.x-prev.x)/(d1||1)
+    actions[0].z=prev.z+step1*(to.z-prev.z)/(d1||1)
+   }
+   orders[k]=actions[0]
+  }
   const offset=h.phases&&e?.open>now?0:k
   if(attack&&!(careful&&left>0&&left<.6)&&i%(tool==='maul'?10:kind==='borrower'?12:tool==='bow'?7:6)===offset)actions.push({type:'combat',move:'attack'})
   return actions
  }
 }
 
-export function play(kind,n=2,top=false,careful=true,starter=false){
- const tier=starter||kind==='borrower'&&!top?1:top?BEST:({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mistakes=0,level}={}){
+ const tier=level??(starter||kind==='borrower'&&!top?1:top?BEST:({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1)
  const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
- w.time=({longcarry:27,borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
+ w.time=({lasthatch:1432,reddrummer:1060,longcarry:27,borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
  if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
  const row=h.water&&!h.bell
@@ -169,7 +201,8 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
  const cracks=new Set(),gone=new Set()
  const stone=crew.map(()=>0)
  const moves=new Set(),stages=new Set(),low=crew.map(()=>100)
- const plan=huntPlan(kind,w,{careful,stone,cracks,gone})
+ const pending=[]
+ const plan=huntPlan(kind,w,{careful,mistakes,stone,cracks,gone})
  world.tick()
  for(;i<+(process.env.TICKS||3600);i++){
   e=v.tracks[id]
@@ -194,7 +227,9 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
    return [{type:row?'skiff':'expedition',op:'move',tool:'hands',guard:false,x:q.x,z:q.z,v:0,look:q.yaw,yaw:q.yaw,pitch:0,depth:q.depth||0}]
   })
   world.tick()
-  packets.forEach((list,k)=>list.forEach(a=>world.action(crew[k],a)))
+  // A quarter second lands alternately on the second and third lake tick.
+  pending.push({due:i+Math.floor(delay/100+(i%2?.5:0)),packets})
+  while(pending[0]?.due<=i+1)pending.shift().packets.forEach((list,k)=>list.forEach(a=>world.action(crew[k],a)))
  }
  world.tick()
  const body=v.bodies?.find(b=>b.actor===id),bag=v.loot?.find(b=>b.id===body?.id)
@@ -222,7 +257,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
   const [minTime,maxTime]=starter&&n===1?[100,140]:[60,120]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }else if(n===1&&!top){
-  const [minTime,maxTime]=['borrower','longcarry'].includes(kind)?[60,240]:small?[60,90]:h.phases?[180,300]:[120,180]
+  const [minTime,maxTime]=wingHunt(kind)?[120,180]:['borrower','longcarry'].includes(kind)?[60,240]:small?[60,90]:h.phases?[180,300]:[120,180]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }
  if(small&&top)assert.ok(i>=400)
@@ -285,7 +320,7 @@ if(import.meta.main){
  const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
  for(const kind of names)for(const n of N?[+N]:[1,2]){
   for(const top of GEAR?[GEAR==='top']:[false,true])for(const careful of PLAY?[PLAY==='read']:[true,false]){
-   try{play(kind,n,top,careful,['longcarry','redthroat'].includes(kind)&&GEAR==='starter')}
+   try{play(kind,n,top,careful,(wingHunt(kind)||['longcarry','redthroat'].includes(kind))&&GEAR==='starter',{level:GEAR==='four'?4:undefined,delay:+process.env.DELAY||100,mistakes:+process.env.MISS||0})}
    catch(err){console.error(kind,n,err);process.exitCode=1}
   }
  }

@@ -1,4 +1,4 @@
-import {allowance,correct} from './footsteps.js'
+import {allowance,correct,jumpHeight} from './footsteps.js'
 import {duel} from './combat.js'
 import {deckhand} from './stations.js'
 import {landFall,landings,crossedDeck} from '../shared/deckLanding.js'
@@ -67,6 +67,23 @@ function transfer(world,p,more){
  p.walkAt=world.w.time;p.walkCredit=2;p.district='';p.atYard=false
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,...more})
 }
+// A leap ashore joins the ship-to-shore fall at its actual height.
+export function spreadWings(world,p,until){
+ const q=p.travel
+ if(!q||q.ride||q.deck||q.aboard||q.rung||q.cave||q.cart||q.row||q.gang||q.swim)return false
+ if(!q.fall){
+  const lift=jumpHeight(world,q)
+  if(!(lift>.24))return false
+  q.y+=lift
+  q.fall={vx:4*sin(q.yaw),vy:0,vz:-4*cos(q.yaw)}
+ }
+ const f=q.fall
+ f.wings=until;f.heard=world.w.time
+ f.vy=max(-1.47,min(f.vy,0));f.pace=max(8.2,hypot(f.vx,f.vz)+8.2)
+ f.top=q.y+.03
+ transfer(world,p)
+ return true
+}
 export function castOffDeck(world,p,s,d,{vx,vz,vy}){
  if(s.lift||s.ballast)return
  const at=toWorld(s,d.x,d.z),v=toWorld({x:0,z:0,yaw:s.yaw},vx+(s.sway||0)-d.z*(s.turn||0),vz-(s.speed||0)+d.x*(s.turn||0))
@@ -97,6 +114,7 @@ export function landOnDeck(world,p,q,deck,more){
 // looks for the floor under that place, and says nothing unless it differs.
 export function fallMove(world,p,a){
  const q=p.travel,f=q.fall,{x,y,z,yaw,pitch}=a,now=world.w.time
+ if(f.wings&&f.wings<=now)delete f.wings
  if(!Array.isArray(a.fell)||![x,y,z,yaw,pitch,...a.fell].every(Number.isFinite))return
  f.top??=q.y+Math.max(0,f.vy)**2/36+.1
  f.pace??=Math.hypot(f.vx,f.vz)+8.2
@@ -106,7 +124,7 @@ export function fallMove(world,p,a){
  Object.assign(q,{x,z,yaw,y:Math.max(-.59,Math.min(f.top,y)),pitch:Math.max(-1.45,Math.min(1.45,pitch))})
  Object.assign(f,{vx,vz,vy:Math.min(6.85,vy),heard:now})
  if(!a.landed)return
- const at={...q,y:Math.min(f.top,q.y+.3),fall:{...f,vx:0,vz:0,vy:0}}
+ const at={...q,y:Math.min(f.top,q.y+.3),fall:{...f,wings:0,vx:0,vz:0,vy:0}}
  let hit
  for(let i=0;i<60&&!hit;i++)hit=landFall(at,.1,world.atlas,world.w,world.active.values())
  if(!hit){delete f.heard;return}

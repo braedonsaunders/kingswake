@@ -34,6 +34,7 @@ export function landFall(q,dt,chart,w,players){
  const n=Math.max(1,Math.ceil(dt*50))
  for(let i=0;i<n;i++){
   const top=q.y
+  if(f.wings>w.time)f.vy=Math.max(-1.47,f.vy)
   fallStep(q,dt/n)
   if(f.vy>0)continue
   const deck=crossedDeck(list,q,top)

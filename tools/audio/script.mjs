@@ -68,6 +68,7 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'hunt.knock':'offer page end after',
  'quest.red.sole':'1 2 3',
  'quest.red.measure':'1 2 3 4',
  'quest.red.wake':'1 2 3 4',
@@ -1006,6 +1007,7 @@ export function script(){
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
  for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
+  'wasi-shingle-mill.one-wing':{0:n,1:n},
   'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
   'shanty.cut':{1:n,2:'Dorn Flint',3:n},
   'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
