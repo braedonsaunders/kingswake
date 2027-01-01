@@ -113,15 +113,17 @@ export function build(p,d,port){
 }
 // Called on loading the lake, before anyone has to sign in. The selected
 // hull keeps its original hold. Former design presets get empty holds once.
-export function register(world,p){
+export function register(world,p,legacy){
  const s=p.own||p.ship
  if(!s||p.ships)return
  p.ships=[];s.uid=serial(p)
  const port=portOf(world,s.port)||world.atlas.ports[0]
- for(const hull of new Set(['swift',...(s.owned||[])])){
-  if(hull===s.hull||!Object.hasOwn(hulls,hull)||hulls[hull].enemy)continue
-  const d=s.plans?.[hull],name=d?.name&&d.name!==s.name?d.name:hull==='swift'?'Daybreak':hulls[hull].name
+ for(const original of new Set(['swift',...(s.owned||[])])){
+  const hull=legacy?legacy.key(original):original
+  if(original===(legacy?.was||s.hull)||!Object.hasOwn(hulls,hull)||hulls[hull].enemy)continue
+  const d=s.plans?.[original],name=d?.name&&d.name!==s.name?d.name:hull==='swift'?'Daybreak':hulls[hull].name
   const other=build(p,{hull,fit:d?.fit,name},port)
+  if(legacy)legacy.keep(other,original)
   park(world,p,other,port);p.ships.push(other)
  }
 }

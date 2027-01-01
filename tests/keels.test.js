@@ -140,3 +140,28 @@ test('Steam lifts slowly, settles at a mast or in deep water and stays down in a
  tick(1);assert.equal(s.ballast?.b.y,0)
  tick(980);assert.equal(s.lift,0)
 })
+
+import {yearStartFor} from '../shared/season.js'
+import {checkIce} from '../server/ice.js'
+import {beset,throughIce} from '../shared/iceHull.js'
+test('The iron shoe can make headway in sound winter ice',()=>{
+ const g=new World(),w=g.w
+ w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(g)
+ const q={x:-32834,z:2490,yaw:0}
+ assert.ok(beset(g.atlas,hulls.frigate,q).fast)
+ assert.equal(beset(g.atlas,hulls.liner,q).fast,0)
+ assert.equal(throughIce(g.atlas,hulls.liner,q,{...q,z:q.z-1}).thin,true)
+})
+
+test('Two different steam plans in a pre-fleet book still have separate berths',()=>{
+ const g=new World()
+ g.add('oak','Oak')
+ const save=JSON.parse(JSON.stringify(g.save())),p=save.people.oak
+ delete p.ships;delete p.ship.hullVersion
+ p.ship.owned=['launch','alligator']
+ p.ship.plans={launch:{hull:'launch',name:'Lily',fit:p.ship.fit},alligator:{hull:'alligator',name:'Reed',fit:p.ship.fit}}
+ const next=new World(save),q=next.add('oak','Oak')
+ assert.deepEqual(q.ships.map(s=>s.name),['Lily','Reed'])
+ assert.ok(specs(q.ships[0]).turn>=53)
+ assert.notEqual(q.ships[0].uid,q.ships[1].uid)
+})

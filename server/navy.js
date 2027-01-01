@@ -113,6 +113,14 @@ export function initNavy(world,chart){
   if(Object.hasOwn(old,s.fit.paint))s.fit.paint=hulls[s.hull]?.steam?'dwarf':old[s.fit.paint]
   for(const plan of Object.values(s.plans||{}))restore(plan)
  }
+ function keep(s,was){
+  if(hulls[s.hull].tier>=5)s.powder=true
+  s.oldSpeed={swift:17,mackinaw:19.5,trader:15.6,schooner:25,launch:20.6,brig:19}[was]||hulls[s.hull].speed
+  if(was==='launch'||was==='alligator'){
+   s.oldTurn=was==='launch'?53:40
+   s.oldDraft=was==='launch'?.65:.7
+  }
+ }
  for(const p of Object.values(world.people||{})){
   for(const s of [p.ship,p.own,...p.ships||[]]){
    if(!s)continue
@@ -120,10 +128,12 @@ export function initNavy(world,chart){
    restore(s)
    if(s.hullVersion||!was)continue
    s.hullVersion=1
-   if(hulls[s.hull].tier>=5)s.powder=true
-   if(s.owned)s.owned=s.owned.map(key)
+   keep(s,was)
+   // Two different working boats in a pre-fleet book may now share a
+   // design. Give each its own berth before normalising the plan keys.
+   if(s===(p.own||p.ship)&&!p.ships)register(world,p,{was,key,keep})
+   if(s.owned)s.owned=[...new Set(s.owned.map(key))]
    if(s.plans)s.plans=Object.fromEntries(Object.entries(s.plans).map(([k,v])=>[key(k),v]))
-   s.oldSpeed={swift:17,mackinaw:19.5,trader:15.6,schooner:25,launch:20.6,brig:19}[was]||hulls[s.hull].speed
    const h=specs(s)
    if(s.hp>0)s.hp+=Math.max(0,h.hp-(s.rating||s.hp))
    s.rating=h.hp
@@ -404,6 +414,7 @@ function yard(world,p,a){
    s.owned=s.owned.filter(k=>k!==old)
    delete s.plans[old]
    for(const k of ['paint','prow','sail','crest'])fit[k]=s.fit[k]
+   delete s.oldTurn;delete s.oldDraft
    s.hull=hull;s.fit=fit
    const upgraded=specs(s)
    s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp
