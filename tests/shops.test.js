@@ -301,3 +301,16 @@ test('only the two dwarf forges take wagon orders, paid at the counter and deliv
  }
  assert.deepEqual(orders.sort(),['cairn','lamp'])
 })
+
+test('Lothalen sells an upgrade for a plain bow and supplies for the woods and the ship',()=>{
+ const game=new World(),p=game.add('oak','Leaf')
+ game.w.time=700;p.gold=220;p.gear.bow=1
+ const town=district(game.atlas,game.atlas.ports.find(o=>o.id==='bell'))
+ for(const k of ['bow','ribs','thornward']){
+  const l=town.shops.find(l=>l.shop.list.some(o=>o.k===k)),s=l.shop,c=s.counters[0]
+  p.travel=point(town,l,c.x,c.z+1.7)
+  game.action(p,{type:'shop',op:'buy',k,id:s.id})
+  if(k==='bow')assert.ok(p.gear.bow===3&&p.elfbow)
+  else assert.equal(p.goods[k],1)
+ }
+})

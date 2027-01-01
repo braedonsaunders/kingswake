@@ -5,7 +5,8 @@ import {weatherAt} from '../shared/skies.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
 import {putFighter} from './jobs.js'
-import {timber,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {reward,pay} from './goods.js'
+import {timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -20,8 +21,10 @@ const fire=(game,p)=>p.tool==='lantern'||nearWarmFire(game.w,p)||game.w.fields?.
 function wake(game,den,i,a=dens[den],group='den:'+den){
  const kind=i?'wolf':a.kind||den,s=animalSpec(kind),id=group+'/'+i
  const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
- const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:1,
+ const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:a.scale||1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.ice?iceHeight:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+ if(a.wood){e.yaw=Math.PI/2;e.sit=!a.mark&&kind!=='entling'}
+ if(a===cut&&(!game.w.quarry||game.w.quarry.spent))game.w.quarry={blocks:[]}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
@@ -43,11 +46,11 @@ export function surveyDens(game,players){
   if(!e&&(!local.length||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
   const season=a.water?!bearingIce(game.t,a.x,a.z):a.fog?isNight(now)&&fogAt(now,a.x,a.z).inside>.42:a.rare?isNight(now)&&Math.floor(now/2400)%3===0:dark
-  const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
+  const wanted=season&&(!a.wood||wildGround(w,a))&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
-  }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
+  }else if(e.hp<=0?now>e.fell+2:!wanted&&(a.wood||!e.target||!dark)){
    for(const o of Object.values(hunt.animals))if(o.den===kind){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -61,12 +64,17 @@ export function bloodKill(game,e,p){
  const {world,w}=game,den=dens[e.den],key=den.gift
  if(!key)return
  if(e.den==='frostking')delete w.fracture
+ if(den===cut)w.quarry.spent=true
  if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
  if(who)for(const ally of beside(world,who,55,e))ids.add(ally.id)
  for(const id of ids){
   const o=world.active.get(id)
   if(!o||remembered(o,e.den))continue
+  if(den===cut){
+   reward(world,o,{ore:8,bar:3,stone:12})
+   world.msg('Good iron and twelve blocks of granite.','success',id)
+  }
   ;(o.gifts??={})[key]={at:w.time}
   if(key==='winterblood'){
    o.gifts[key].stone='The Big Cut · An old key-stone. Seven notches. Six worn smooth, one fresh.'
@@ -137,7 +145,7 @@ function focus(e,players,home){
  return foe
 }
 
-export function hideDamage(e,p,n,now,game,melee){
+export function hideDamage(e,p,n,now,game,melee,kind){
  if(melee&&(e.den==='frostking'||e.den==='icewight')){
   if(awake(game.world.active.get(p.id),'winterblood',now)){
    delete game.w.fracture
@@ -146,6 +154,16 @@ export function hideDamage(e,p,n,now,game,melee){
    return round(n*1.8)
   }
   if(e.den==='icewight')return round(n*(iron(p.tool)||p.tool==='axe'||p.tool==='pick'?1.62:.56))
+ }
+ if(e.kind==='quarrywarden'){
+  if(kind==='pierce'){delete e.bleed;return 1}
+  const dry=e.dry>now,heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'&&['sword','axe','pick','hammer','spear'].includes(p.tool)
+  e.plates??=0
+  if(heavy&&e.plates<4){
+   e.plates++;e.split=now
+   return round(n*(dry?1.32:.64))
+  }
+  return round(n*(.17+e.plates*.19)*(dry?1.62:1))
  }
  if(!dens[e.den].gift)return n
  if(e.kind==='irontusk'){
@@ -178,10 +196,12 @@ export function breakTimber(game,e){
 
 // Movement, lock, hit tests, parries and recovery belong to the ordinary
 // hunt. The den decides who has the next opening and how long to wait for it.
-export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
+export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish}){
  if(!e.hp)return
  const now=game.w.time,home=game.hunt.herds.get(e.id)||dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
+ if(home.wood&&!wildGround(game.w,home)){calm(e);return}
+ if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
  if(e.stun>now)return
  if(home.ice){
   players=players.filter(q=>distance(e,q)<home.r+4&&iceHunter(game,q))
@@ -205,14 +225,33 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   }
   if(e.tow){delete e.tow;e.next=now+5}
  }
- const p=e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
+ if(e.kind==='entling')return curious(game,e,players,home,stride)
+ if(home.mark){
+  const flame=game.w.fields?.find(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(f,home)<home.r)
+  if(flame&&players.some(o=>o.id===flame.by)){e.angry=now+36;e.enemy=flame.by}
+  if(!(e.angry>now)){
+   calm(e)
+   const visitor=focus(e,players,home)
+   if(visitor&&distance(visitor,e)<8){e.yaw=heading(e,visitor);return}
+   const a=now*.041+home.x
+   const spot={x:home.x+8*sin(a),z:home.z+8*cos(a)}
+   if(distance(spot,e)>1.2)stride(game,e,heading(e,spot),.069)
+   return
+  }
+  players=players.filter(o=>o.id===e.enemy||hitBy(e).includes(o.id))
+ }
+ const sleeping=e.kind==='barkback'&&!isNight(now)
+ const p=sleeping?null:e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
  if(e.index&&(!chief?.hp||e.flee>now)){
   if(distance(e,home)<home.r)stride(game,e,heading(chief||home,e),.61)
   return
  }
  if(!p||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
-  if(distance(e,home)>2)stride(game,e,heading(e,home),.34)
+  if(home.wood){
+   e.sit=sleeping||distance(e,home)<1.6||!stride(game,e,heading(e,home),s.run*.1)
+   delete e.aim
+  }else if(distance(e,home)>2)stride(game,e,heading(e,home),.34)
   return
  }
  const d=distance(e,p),a=heading(e,p)
@@ -226,6 +265,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
+  if(home===cut&&(e.move==='heave'||e.move==='rockfall'))return moveStone(game,e,p,players,refs,finish)
   if(home.water&&p.row&&now>=e.launch&&d<3.8){
    e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=0
    e.yaw=heading(e,home)
@@ -235,12 +275,13 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  }
  if(e.open>now||e.swung+.45>now)return
  if(!e.target){
-  if(d>s.warn||e.index&&!chief.target)return
+  if(d>s.warn&&!(home.wood&&e.flash>now)||e.index&&!chief.target)return
   e.warn=now+(e.index?1.75:1.45)
   e.wait=now
   if(!e.index)game.msg(home.hint,'',p.id)
  }
  e.target=p.id
+ if(home.wood)e.sit=false
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}
  e.warn=0;e.calmness=0
  if(!e.index){
@@ -263,7 +304,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  const face=cos(heading(p,e)-p.yaw)>-.25
  const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
  if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
-  if(home.water)return
+  if(home.water||home.wood)return
   return circle(game,e,a,d,e.index?6:4.7,stride)
  }
  const bull=e.kind==='irontusk'
@@ -275,12 +316,29 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  // After a spring she comes in on foot. Otherwise circling back to
  // four metres makes every exchange another leap against a standing guard.
  const far=bull?3:home.pack&&e.move==='bound'?6:2.58
- const move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
- if(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
+ let move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3]
+ if(home.mark)move=e.beat%2?'uproot':'bough'
+ if(home===cut){
+  const q=game.w.quarry
+  const collapse=!q.fell&&(e.stage||q.blocks.length>=2)
+  // Leave the cliff to round a block. Only retreat to pull a stone
+  // while the hunter is visible from the lip.
+  const throwing=d>5&&d<attacks.heave.reach&&!q.fell&&q.blocks.length<5&&
+   refs.visible(game,{...e,x:home.x,z:home.z,y:game.t.height(home.x,home.z)},p)
+  if((collapse||throwing)&&distance(e,home)>1.48&&d>4){
+   return stride(game,e,heading(e,home),.165)
+  }
+  move=collapse&&distance(e,home)<1.5?'rockfall':throwing?'heave':e.beat%2?'quake':'scythe'
+  if(move==='rockfall')e.yaw=-Math.PI/2
+ }
+ const m=attacks[move]
+ if(move!=='rockfall'&&(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
- e.yaw=a;e.move=move;e.beat++
+ if(move!=='rockfall')e.yaw=a
+ delete e.aim
+ e.move=move;e.beat++
  e.launch=now+m.wind
  e.duration=m.wind+(m.speed?max(0,d-m.reach)/m.speed:0)
  e.wind=now+e.duration
@@ -369,4 +427,71 @@ function throughHole(game,e,players,refs,strike,calm){
  e.submerged=false;e.rise=now;e.yaw=heading(e,p);e.move='hookice'
  e.duration=attacks[e.move].wind;e.wind=e.launch=now+e.duration
  game.msg('A hand through the ice!','slap',p.id)
+}
+
+// Give up the aim well before the throw. A second hunter can see the
+// same landing spot. Cover protects even a hunter within the impact radius.
+function moveStone(game,e,p,players,refs,finish){
+ const {w,t}=game,now=w.time,m=attacks[e.move],q=w.quarry,fall=e.move==='rockfall'
+ if(!fall&&!e.aim){
+  e.yaw=heading(e,p)
+  if(e.wind-now<=m.lock)e.aim={x:p.x,z:p.z,y:t.height(p.x,p.z)}
+ }
+ if(now<e.wind)return
+ const at=fall?{x:wall.x+6,z:wall.z}:e.aim
+ let hit=false
+ for(const o of players){
+  const inside=fall?Math.abs(o.z-at.z)<5.6&&Math.abs(o.x-at.x)<6:distance(o,at)<2.17
+  if(!inside||Math.abs(o.y-t.height(at.x,at.z))>2.6||!refs.visible(game,e,o))continue
+  refs.defend(game,o,e,m.damage,'crush')
+  refs.stance(game,o).pause=now+.7
+  hit=true
+ }
+ if(fall){
+  q.fell=now
+  // Leave the middle open wide enough for his shoulders. An earlier
+  // throw can already occupy one of the places the face breaks into.
+  for(const [dx,dz] of [[5.3,-5],[7.1,-2.93],[5,2.73],[7.4,4.64],[9.67,3.1]]){
+   const x=wall.x+dx,z=wall.z+dz
+   if(q.blocks.every(b=>distance(b,{x,z})>2))q.blocks.push({x,y:t.height(x,z),z})
+  }
+ }else if(at.y>.2&&distance(at,e)>2.7)q.blocks.push(at)
+ game.world.emit({type:'shoreHit',sound:'stomp',at:{...at,y:t.height(at.x,at.z)}})
+ delete e.aim
+ finish(game,e,hit)
+}
+
+// First look, then a dash to the pocket. Settle both sides at the same
+// instant, even if the player goes home while the thief runs for cover.
+function curious(game,e,players,home,stride){
+ const now=game.w.time,p=focus(e,players,home)
+ e.target=0
+ if(e.mourn?.until>now){
+  e.yaw=heading(e,e.mourn)
+  if(distance(e,e.mourn)>1.24)stride(game,e,e.yaw,.21)
+  else e.sit=true
+  return
+ }
+ e.sit=false
+ if(!p||distance(e,home)>home.r){
+  if(distance(e,home)>2)stride(game,e,heading(e,home),.26)
+  return
+ }
+ const a=heading(e,p),d=distance(e,p)
+ if(e.flee>now||e.flash>now)return stride(game,e,a+Math.PI,.4)
+ if(e.next>now){e.yaw=a;return}
+ if(d>1.55){
+  if(d>14)return
+  return stride(game,e,a+sin(now*2+home.twig*2)*.55,min(.39,d*.097))
+ }
+ e.yaw=a
+ const o=game.world.active.get(p.id)
+ if(!o||game.world.still.has(o.id)||o.pocketsAt>now)return
+ const take=['berries','peg','grain'].find(k=>o.goods[k]>1)
+ const give=['resin','bark','heartwood'][home.twig]
+ if(take)pay(o,{[take]:1})
+ reward(game.world,o,{[give]:1})
+ o.pocketsAt=now+85
+ game.msg((take?'One '+({berries:'berry',peg:'pin',grain:'grain'})[take]+' gone. ':'')+'An entling left '+({resin:'amber resin',bark:'tough bark',heartwood:'living heartwood'})[give]+'.','chitter',p.id)
+ e.flee=now+2.3;e.next=now+6
 }

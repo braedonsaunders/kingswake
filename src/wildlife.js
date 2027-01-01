@@ -5,8 +5,8 @@ import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
 import {winterView} from './winter.js'
-import {approachDens,callWood,burntWatch} from './greatBeasts.js'
-import {awake,dens} from '../shared/greatBeasts.js'
+import {lichen,approachDens,callWood,burntWatch,quarryFace} from './greatBeasts.js'
+import {awake,dens,groves,wildGround} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {flock} from './gulls.js'
@@ -196,7 +196,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
-  const targetPitch=dens[e.den]?.ice?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
+  const targetPitch=dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
@@ -217,7 +217,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear'||e.kind==='warbear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   sit:e.sit,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
@@ -242,6 +242,21 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
   if(!e.den&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
+ const painted=new Map(),stories=new Map()
+ function markTrees(q,v){
+  for(const [id,h] of Object.entries(groves)){
+   const near=hypot(q.x-h.x,q.z-h.z)<112&&wildGround(v,h)&&!v.felled[h.mark]
+   let g=painted.get(id)
+   if(near&&!g){
+    const n=nearbyGrove(chart.source||chart,h.x,h.z,26).find(n=>n.id===h.mark)
+    if(!n)continue
+    g=lichen(n,palette)
+    painted.set(id,g);root.add(g)
+   }
+   if(g)g.visible=near
+  }
+ }
+ const stone=quarryFace(root,chart,palette)
  const supper=packetThieves(g,enter)
  let clock=null
  return {live,
@@ -257,7 +272,21 @@ export function makeWildlife(scene,chart,g,quality,palette){
   },
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
-  offer(q,add){fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)},
+  offer(q,add){
+   fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)
+   for(const [id,h] of Object.entries(groves)){
+    const v=g.w.province,e=v.tracks?.['den:'+id+'/0']
+    if(!e||e.hp<=0||e.target||e.angry>g.w.time)continue
+    if(hypot(e.x-q.x,e.z-q.z)<7)add(.96,e,{text:'Listen to '+h.name,go:()=>{
+     const i=stories.get(id)||0
+     g.places.say(h.name,h.lines[i],{now:true,reading:true,time:6,kind:'Ent'})
+     stories.set(id,(i+1)%h.lines.length)
+    }})
+    const mark=painted.get(id)
+    if(mark?.visible&&hypot(mark.position.x-q.x,mark.position.z-q.z)<4)
+     add(.92,mark.position,{soft:true,text:'Read the gold rings',go:()=>g.note('Under the care of '+h.name+'. Spare this tree. Keep fire away.')})
+   }
+  },
   update(dt,camera){
    const w=g.w.time,{tracks={},taken={}}=g.w.province,season=seasonAt(g.w),snow=season.snow
    clock=w
@@ -266,9 +295,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    watch(q,g.w.province,w)
    winter(q,snow,dt)
+   stone(q,g.w.province,w)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)
+    markTrees(q,g.w.province)
     zoom=!!g.scope?.on
     nextScan=g.clock+.7
     const crossing=passing(g.w,taken)
@@ -372,7 +403,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     const look=o=>{if(!o)return;const d=hypot(o.x-x,o.z-z);if(d<gap){gap=d;foe=o}}
     let closest
     for(const player of g.players){
-     if(awake(player,'beastward',w))continue
+     if(player.guards?.beasts>0||awake(player,'beastward',w))continue
      const prev=foe
      look(player.travel||(player.ship?.active&&player.ship))
      if(foe!==prev)closest=player

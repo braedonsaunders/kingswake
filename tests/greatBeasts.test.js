@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {clearing} from './huntSites.mjs'
+import {surveyDens} from '../server/greatBeasts.js'
 import {hitAnimal} from '../server/hunt.js'
 import {dens,awake} from '../shared/greatBeasts.js'
 import {stepTarget,readJob} from '../shared/jobs.js'
@@ -253,4 +254,241 @@ test('a snapper takes a canoe under the shell, pulls it and releases it',()=>{
  }
  assert.ok(pulled&&b.z<den.z+4)
  assert.ok(!beast().tow)
+})
+
+test('the quarry keeps split plates, shares its iron and skin, then receives the next company',()=>{
+ const {world,w,game,e,team:[p,q],tick,beast,add}=hunters('quarrywarden',2,500)
+ const hit=(kind,n=43)=>game.hit(e,p.travel,n,kind,{x:e.x,y:e.y+1.3,z:e.z})
+ hit('pierce')
+ assert.equal(e.hp,e.maxHp-1)
+ p.tool='maul';hit('cut')
+ assert.equal(e.plates,1)
+ w.province.fields=[{id:11,by:p.id,x:e.x,y:e.y,z:e.z,k:'firepot',land:w.time,until:w.time+6}]
+ tick(2)
+ assert.ok(e.dry>w.time)
+ hit('heavy')
+ const hp=e.hp,at=p.travel,other=q.travel
+ p.travel=q.travel=null;tick(10)
+ assert.ok(!beast())
+ p.travel=at;q.travel=other;tick(8)
+ const back=beast()
+ assert.equal(back.hp,hp);assert.equal(back.plates,2)
+ hitAnimal(game,back,q.travel,10)
+ hitAnimal(game,back,p.travel,back.hp)
+ for(const o of [p,q]){
+  assert.ok(o.goods.stone>=12&&o.goods.ore>=8&&o.gifts.stoneskin)
+  world.action(o,{type:'blood',hold:true})
+  assert.ok(awake(o,'stoneskin',w.time))
+ }
+ tick(130)
+ assert.ok(!beast())
+ add('later');tick(8)
+ assert.ok(beast()?.hp&&!beast().plates)
+})
+
+test('a committed throw misses a sidestep, leaves solid cover and cannot follow the hunter',async()=>{
+ const {granite}=await import('../shared/greatBeasts.js')
+ const {visible}=await import('../server/combat.js')
+ const {e,team:[p],game,w,tick}=hunters('quarrywarden',1,500)
+ const q=p.travel
+ for(let i=0;i<70&&!e.aim;i++)tick()
+ assert.equal(e.move,'heave')
+ assert.ok(e.wind-w.time>1.1)
+ tick();q.x+=3.5
+ tick(16)
+ assert.equal(p.hp,100)
+ const [b]=game.w.quarry.blocks
+ assert.ok(granite(game.w,b.x,b.z,.28))
+ Object.assign(q,{x:b.x,y:b.y,z:b.z+1.7})
+ assert.equal(visible(game,e,q),false)
+})
+
+test('claims put the cut out of play and barkbacks go to sleep at sunrise',()=>{
+ const {game,e,tick,beast}=hunters('quarrywarden',1,550)
+ game.w.holds=[{x:e.x+399,z:e.z}]
+ surveyDens(game,[...game.active.values()])
+ assert.ok(!beast())
+ game.w.holds=[]
+ game.w.builds.push({x:e.x+4,z:e.z,kind:'cottage',done:true,y:e.y})
+ tick(7);assert.ok(!beast())
+ const b=hunters('barkback',1,550)
+ assert.ok(b.e.sit&&!b.e.target)
+ b.w.time=1650;b.tick(3);assert.ok(b.e.target)
+ b.w.time=2450;b.tick(3);assert.ok(!b.e.target&&b.e.sit)
+})
+
+test('the cut and old trees stand on the survey, clear of harbours and reserve land',async()=>{
+ const {reserveAt}=await import('../shared/reserves.js')
+ const {nearbyGrove}=await import('../shared/grove.js')
+ const {roadLines}=await import('../shared/roads.js')
+ const {atlas:t}=new World()
+ for(const [id,h] of Object.entries(dens))if(h.wood){
+  assert.ok(t.height(h.x,h.z)>.15,id)
+  for(let x=-h.r;x<=h.r;x+=4)for(let z=-h.r;z<=h.r;z+=4)assert.ok(!reserveAt(h.x+x,h.z+z),id)
+  assert.ok(t.ports.every(o=>Math.hypot(h.x-o.landX,h.z-o.landZ)>400+h.r),id)
+  if(h.mark){
+   const tree=nearbyGrove(t.source,h.x,h.z,26).find(n=>n.id===h.mark)
+   assert.ok(tree?.height>=15,id)
+   assert.equal(h.lines.filter(l=>l.endsWith('?')).length,1)
+  }
+  if(h.kind==='barkback')for(const [,,,path] of roadLines){
+   for(let i=2;i<path.length;i+=2){
+    const dx=path[i]-path[i-2],dz=path[i+1]-path[i-1],x=h.x-path[i-2],z=h.z-path[i-1]
+    const u=Math.max(0,Math.min(1,(dx*x+dz*z)/(dx*dx+dz*dz||1)))
+    assert.ok(Math.hypot(x-u*dx,z-u*dz)>400,id)
+   }
+  }
+ }
+ const {x,z}=dens.quarrywarden,X=x+10,Z=z+1,y=t.height(X,Z)
+ for(let a=0;a<Math.PI*2;a+=Math.PI/4)assert.ok(Math.abs(y-t.height(X+8*Math.cos(a),Z+8*Math.sin(a)))<.65)
+ assert.ok(t.height(X-18,Z)>y+6)
+})
+
+test('only the marked tree rouses the shepherd, and the axe hand can flee',async()=>{
+ const {nearbyGrove}=await import('../shared/grove.js')
+ const {world,e,team:[p,q],tick,den,w}=hunters('pineent',2,550)
+ const trees=nearbyGrove(world.atlas.source,den.x,den.z,26).filter(n=>n.type==='tree')
+ const fell=n=>{
+  p.tool='axe'
+  Object.assign(p.travel,{x:n.x,z:n.z+2,y:world.atlas.height(n.x,n.z+2),yaw:0})
+  for(let i=0;i<16&&!w.province.felled[n.id];i++){
+   world.action(p,{type:'expedition',op:'attack'});tick(6)
+  }
+  assert.ok(w.province.felled[n.id])
+ }
+ tick(15)
+ assert.ok(!e.target&&!e.wind)
+ fell(trees.find(n=>n.id!==den.mark))
+ assert.ok(!e.target)
+ fell(trees.find(n=>n.id===den.mark))
+ assert.equal(e.target,p.id)
+ p.travel.z=den.z+den.r+2
+ tick(3)
+ assert.ok(!e.target&&!e.wind&&q.hp===100)
+})
+
+test('a fire in the grove has a long warning and leaves an innocent visitor alone',()=>{
+ const {w,tick,team:[p,q],e,game,den}=hunters('pineent',2,550)
+ w.province.fields=[{id:7,by:p.id,x:den.x+9,y:e.y,z:den.z,k:'firepot',land:w.time,until:w.time+6}]
+ tick()
+ assert.ok(e.warn>w.time+1)
+ assert.equal(e.target,p.id)
+ tick(16)
+ assert.ok(e.wind>w.time+1.4)
+ tick();p.travel.z+=4
+ tick(22)
+ assert.equal(p.hp,100);assert.equal(q.hp,100)
+ hitAnimal(game,e,p.travel,e.hp)
+ assert.ok(game.w.loot.some(b=>b.goods.heartwood))
+ assert.ok(Object.values(game.hunt.animals).some(o=>o.mourn))
+})
+
+test('three entlings share a single visit to a pocket and leave the last berry',()=>{
+ const {team:[p],world,tick,e,game}=hunters('shoot40',1,650)
+ const group=Object.values(game.hunt.animals).filter(o=>o.kind==='entling')
+ assert.equal(group.length,3)
+ p.goods.berries=2
+ Object.assign(p.travel,{x:e.x,z:e.z+1,y:e.y})
+ world.still.add(p.id);tick(6)
+ assert.equal(p.goods.berries,2)
+ world.still.delete(p.id);tick(20)
+ assert.equal(p.goods.berries,1)
+ assert.equal(p.goods.heartwood+p.goods.resin+p.goods.bark,1)
+ hitAnimal(game,e,p.travel,e.hp)
+ assert.ok(game.w.loot.some(b=>b.goods.bark&&b.goods.resin&&b.goods.heartwood))
+})
+
+test('a thorn ward buys two minutes to pass a waking barkback',()=>{
+ const {team:[p],tick,e,world}=hunters('barkback',1,1650)
+ p.goods.thornward=1
+ world.action(p,{type:'use',kind:'thornward'})
+ tick(10)
+ assert.ok(p.guards.beasts>118&&!e.wind&&!e.target)
+ p.guards.beasts=0;tick()
+ assert.equal(e.target,p.id)
+})
+
+for(const [kind,moves] of Object.entries({
+ quarrywarden:['heave','scythe','quake','rockfall'],
+ barkback:['swipe','maul','stamp'],
+ pineent:['bough','uproot']
+}))test(kind+' gives time for one late packet and a parry on each attack',()=>{
+ for(const move of moves){
+  const {e,team:[p],tick,w,log,world}=hunters(kind,1,1650)
+  const q=p.travel
+  Object.assign(q,{x:e.x+(move==='heave'?9:2.35),z:e.z,yaw:-Math.PI/2})
+  q.y=world.atlas.height(q.x,q.z)
+  Object.assign(e,{beat:['quake','stamp','uproot'].includes(move)?1:move==='swipe'?2:0,enemy:p.id,angry:w.time+30})
+  if(move==='rockfall'){e.hp=e.maxHp*.5;e.stage=1}
+  for(let i=0;!e.wind&&i<35;i++)tick()
+  assert.equal(e.move,move)
+  assert.ok(e.wind-w.time>.7)
+  while(e.wind-w.time>.32)tick()
+  tick()
+  p.guard=true
+  tick(4)
+  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'),move)
+  assert.equal(p.hp,100)
+  if(move==='rockfall')assert.equal(w.province.quarry.blocks.length,5)
+ }
+})
+
+test('two mauls can finish the Warden on foot with a tick of input delay',()=>{
+ const {world,team,e,tick,w,game,log}=hunters('quarrywarden',2,600)
+ for(const [i,p] of team.entries()){
+  p.gear.maul=1;p.tool='maul'
+  const x=e.x+2.3,z=e.z+(i?1:-1)
+  Object.assign(p.travel,{x,z,y:world.atlas.height(x,z),yaw:Math.atan2(e.x-x,z-e.z)})
+ }
+ for(let i=0;e.hp&&i<750;i++){
+  const guard=e.wind>w.time&&e.wind-w.time<.32
+  tick()
+  for(const p of team){
+   p.guard=guard
+   if(!guard&&i%11===0)world.action(p,{type:'combat',move:'attack'})
+  }
+ }
+ assert.equal(e.plates,4)
+ assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
+ assert.equal(e.hp,0)
+ assert.ok(team.every(p=>p.gifts.stoneskin))
+ assert.ok(game.w.bodies.some(b=>b.actor===e.id&&b.plates===4))
+})
+
+test('the axe can bite the trunk of a tree-height shepherd at eye level',()=>{
+ const {world,e,team:[p],tick}=hunters('pineent',1,600)
+ const q=p.travel
+ p.tool='boardingaxe';p.gear.boardingaxe=1
+ Object.assign(q,{x:e.x+2.3,z:e.z,y:world.atlas.height(e.x+2.3,e.z),yaw:-Math.PI/2,pitch:0})
+ world.action(p,{type:'combat',move:'attack'})
+ tick(6)
+ assert.ok(e.hp<e.maxHp&&e.target===p.id)
+})
+
+test('a fallen quarry face leaves the Warden a way through the rubble',()=>{
+ const {e,team:[p],w,tick,world}=hunters('quarrywarden',1,600)
+ const at=(x,z)=>({x,z,y:world.atlas.height(x,z)})
+ Object.assign(p.travel,at(e.x+14,e.z))
+ const site=w.province.quarry
+ site.blocks.push(at(e.x+7,e.z-4),at(e.x+7,e.z+4))
+ tick(70)
+ assert.ok(site.fell&&site.blocks.length>=5)
+ assert.equal(p.hp,100)
+ tick(98)
+ assert.ok(p.hp<100)
+})
+
+test('walking away before the first hit leaves the thrown stone in place',()=>{
+ const {e,team:[p],w,tick,beast,world}=hunters('quarrywarden',1,600)
+ const spot=p.travel
+ Object.assign(spot,{x:e.x+11,z:e.z,y:e.y})
+ tick(34);spot.z+=4;tick(14)
+ const b=w.province.quarry.blocks[0]
+ assert.ok(b&&!w.province.denWounds?.[e.id])
+ p.travel=null;tick(10)
+ assert.ok(!beast())
+ p.travel=spot;tick(10)
+ assert.deepEqual(w.province.quarry.blocks,[b])
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.deepEqual(saved.w.province.quarry.blocks,[b])
 })

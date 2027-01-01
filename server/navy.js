@@ -770,6 +770,10 @@ export function navyAction(world,p,a){
      return msg(world,s,'Repairing at the slipway · 2 timber from '+h.name,'build')
     }
    }
+   if(!s.kits&&s.goods?.ribs&&debit(cargoHold(s),{ribs:1})){
+    s.repair=10;s.fire=0
+    return msg(world,s,'Carpenters fitting fresh ribs.','build')
+   }
    if(!s.kits)return msg(world,s,'No repair kits left  ·  Dock for a fresh set, or salvage a beaten ship')
    s.kits--;s.repair=7
    msg(world,s,'Carpenters at work'+(s.fire>0?'  ·  Fire out':'')+'  ·  '+s.kits+(s.kits===1?' kit left':' kits left'),'build')

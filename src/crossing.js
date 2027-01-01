@@ -677,7 +677,7 @@ export async function crossing(g,view,api){
    // Hold the predicted landing until the lake names the deck or shore.
    const f=q.fall
    if(f.landed)return
-   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*walkingFactor(g.p)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
+   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
    const c=Math.cos(q.yaw),s=Math.sin(q.yaw)
    steerFall(f,pace*(input.fwd*s+input.right*c),pace*(input.right*s-input.fwd*c),dt)
    wasJump=input.jump;g.leaping=f.vy
@@ -733,7 +733,7 @@ export async function crossing(g,view,api){
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
   g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:footPace(q))*walkingFactor(g.p)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))

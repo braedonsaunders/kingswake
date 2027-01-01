@@ -12,6 +12,7 @@ import {carry} from './optics.js'
 import {little} from './quayDucks.js'
 import {makeBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
+import {upright} from './oldWood.js'
 import {gaits} from './gaits.js'
 import {makeGoose} from './goose.js'
 
@@ -231,6 +232,7 @@ function gaze(kind){
  return new T.Mesh(sockets.get(kind),glass)
 }
 export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,close=detail}={}) {
+ if(kind==='barkback')kind='quarrywarden'
  if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
  if(kind==='eagle'||kind==='heron'){
   const bird=makeBird(kind,{scale})
@@ -278,6 +280,17 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
  // ground speed. Correct the last few cm for haunch height, roll and
  // the individual lengths of the four scanned legs.
  const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
+ if(bones.arm1){
+  const pose=upright(bones,base,scale,seed)
+  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,high[1]*.5,0),high[1])
+  return {group,mesh,bones,kind,way,rest:base,
+   dispose(){mesh.skeleton.dispose()},
+   update(t,dt,speed=0,want={},d=0){
+    mesh.geometry=p.levels[d<min(40,high[1]*5)*scale?0:d<min(112,high[1]*15)*scale?1:2]
+    mesh.visible=p.ready
+    pose(t,dt,speed,want)
+   }}
+ }
  const stepLength=4*Math.min(...legs.map(l=>joints[l.u.name][2]))*sin(way.swing)
  for(const l of legs){
   const [,x,y,z]=joints[l.e.name]

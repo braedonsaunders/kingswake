@@ -28,7 +28,9 @@ export const wares={
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
  ...ingredients,...herbs,...finds,...refined,...deepFinds
 }
-export const wareKeys=Object.keys(wares)
+// Older market books store a row of prices without the names.
+const additions=['heartwood','resin','bark','ribs']
+export const wareKeys=[...Object.keys(wares).filter(k=>!additions.includes(k)),...additions]
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
 export const trades={
@@ -157,11 +159,14 @@ export function marketBoard(w,p,id,ship){
 // Later prices must line up even for a port nobody has revisited yet.
 const columns=wareKeys.slice()
 columns.splice(columns.indexOf('ammo')+1,0,null)
+// Capital letters never occur in an older price. Let
+// the smallest amounts take just one character, including the empty column.
+const pennies='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 export function remember(p,w,id){
  if(!trades[id])return
  // Most hundred-unit quotes fit two digits. Escape unusually high prices.
- const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+columns.map(k=>k?quote(pays(w,id,k,lot,p)):'00').join('')+
+ const quote=n=>n<pennies.length?pennies[n]:n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
+ ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+columns.map(k=>k?quote(pays(w,id,k,lot,p)):quote(0)).join('')+
   '/'+wareKeys.filter(k=>sells(id,k)).map(k=>quote(costs(w,id,k,lot,p))).join('')
 }
 function prices(value){
@@ -171,6 +176,8 @@ function prices(value){
  let i=value.indexOf('.')
  const row=[parseInt(value.slice(1,i++),36)]
  while(i<value.length){
+  const small=pennies.indexOf(value[i])
+  if(small>=0){row.push(small);i++;continue}
   const long=value[i]==='!',end=long?value.indexOf('.',i):i+2
   if(end<=i)break
   row.push(parseInt(value.slice(i+(long?1:0),end),36))

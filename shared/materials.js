@@ -10,7 +10,10 @@ export const finds={
  soapstone:{name:'Soapstone',base:420,weight:2,from:'Pale green rock, mostly south of the lake'},
  nickel:{name:'Nickel ore',base:640,weight:3,from:'Rust-red rock, mostly west of the lake'},
  moosehide:{name:'Moose hide',base:780,weight:3,from:'Hunting moose'},
- bearskin:{name:'Bear skin',base:1100,weight:4,from:'Hunting bears'}
+ bearskin:{name:'Bear skin',base:1100,weight:4,from:'Hunting bears'},
+ heartwood:{name:'Living heartwood',base:850,weight:1,from:'Entlings in old woods'},
+ resin:{name:'Amber resin',base:630,weight:.25,from:'Entlings in old woods'},
+ bark:{name:'Tough bark',base:365,weight:.5,from:'Entlings in old woods'}
 }
 export const findNames=Object.fromEntries(Object.entries({...finds,...deepFinds}).map(([k,o])=>[k,o.name.toLowerCase()]))
 export const findWeights=Object.fromEntries(Object.entries({...finds,...deepFinds}).map(([k,o])=>[k,o.weight]))
@@ -72,6 +75,9 @@ export const recipes={
 }
 // Said once, to whoever has just found their first.
 export const lessons={
+ heartwood:'Bend ship ribs at a crafting table or make an elven bow at a weapons bench.',
+ resin:'Mix a thorn ward at a still or bind an elven bow at a weapons bench.',
+ bark:'Make a thorn ward at a still or bind ship ribs at a crafting table.',
  mouldstone:'Cast eight billets at a furnace with two iron and one timber.',
  wheelstone:'Use a weapons bench to sharpen your sword and bow for 30 minutes.',
  concentrate:'Smelt with one billet at a furnace for two nickel steel.',

@@ -40,7 +40,7 @@ export function tickConditions(game,p,sec,clock){
  // Cold comes on over a minute or two and goes in a quarter of that.
  if(game.still?.has(p.id)||p.preview)return
  const at=q||p.ship,now=p.chill||0,was=chilled(p)
- const warm=!at||p.flight||p.soar||p.resting||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)
+ const warm=!at||p.flight||p.soar||p.resting||awake(p,'stoneskin',w.time)||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)
  const greased=guarded(p,'wet')
  if(warm&&now)p.chill=0
  if(!warm&&!greased&&w.yearStart!=null&&seasonAt(w).snow>.25&&(q?.swim||q?.wade>.45)){
