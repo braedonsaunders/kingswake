@@ -260,3 +260,34 @@ for(const month of [1,7])test('The smiths and the two ducks, month '+month,()=>{
  assert.equal(a.jobs.track,'pine.lock')
  assert.ok(w.province.jobs.changes['mill.file'].nightShift)
 })
+
+function follow(world,id,choice=0){
+ const [a,b]=world.active.values()
+ assert.ok(a.jobs.open[id],id)
+ for(let n=0;a.jobs.open[id]&&n<10;n++){
+  const e=stand(world,a,id)
+  stand(world,b,id)
+  if(e.step.work)play(world.w,a,e)
+  if(e.step.do==='choose'){
+   send(world,a,id,choice)
+   send(world,b,id,choice)
+  }else send(world,n%2?b:a,id)
+ }
+ for(const p of [a,b])assert.ok(p.jobs.done[id],id+' '+p.jobs.open[id]?.s)
+}
+for(const month of [1,7])test('Eleven rings, six knocks, three hems in month '+month,()=>{
+ const {world}=start(month,'chapter6')
+ for(const id of ['pine.lock','gale.quiet','crown.keys'])follow(world,id,+(month===7))
+})
+test('Whirra’s guests can finish listening without fighting the watch',()=>{
+ const {world,a,b}=start(7,'chapter6')
+ for(const p of [a,b]){
+  p.jobs.open['gale.quiet']={s:1,n:0,b:[]}
+  p.standing={}
+  stand(world,p,'gale.quiet')
+ }
+ for(let i=0;i<400;i++)world.tick()
+ const keeper=world.w.province.enemies.find(e=>e.group==='watch:gale-roost')
+ assert.ok(keeper?.calm&&!keeper.target)
+ assert.deepEqual(keeper.warned,{})
+})

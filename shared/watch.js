@@ -33,3 +33,27 @@ export const reeds={id:'reed.post',personal:true,requires:['stair.tow'],giver:'t
  answer('Send the note straight to Annis.','tell','Lissk brings back the answer. “I know. You were born holding on to each other.” Hart Oxley wants to know the year. He’s out counting rings at Valnairia.'),
  answer('Wait. Let them tell her themselves.','wait','You wrap the two irons together in clean linen. Someone will have a hell of a time telling them apart. Hart Oxley has sent for you at Valnairia. A tree has come down.'))],
  reward:{gold:18,cloth:3},after:'Two more of ours are free, and stayed to help.'}
+
+export const trace={work:'badYears',x:28643.131,z:12762.049,floor:5.286,yaw:2.981666,r:1.31,reach:2.28,
+ winter:'Brush the snow off the pine. Count from the black ring.'}
+export const summers={do:'choose',who:'pine.court',label:'The shavings in Hart’s hand',
+ text:'“One can always plant another tree,” Hart says. “This is the trouble with paper.” He has a sheet of it on his knee. “When it falls over, none of it comes out.”',
+ options:[answer('Give me a copy. You can put yours away.','copy','He gives you the sheet upside down. You turn it round. In one corner, the first really good picture you have seen of a man asleep on watch. “My grandfather,” says Hart. “I did it from life.” Whirra is listening for the children at Gale-Roost.'),
+ answer('You may forget it now. I’ve got it.','forget','“Thank you. I should like to go to bed.” He steps on the paper. Half an hour later you see him on the grass trying to make the mark of his boot go the other way. Whirra at Gale-Roost is listening for the six.')]}
+
+const birds=field('hush',31312.262,-10883.596,105.802,.52,'Slip the ranging bells from the birds at Gale-Roost','Warm the knots on the lee side of the roost. Free the bells.',
+ 'Six answers from the fog. Five sound like the knock on the drum at Tusk Water. The last one tries twice. Whirra holds a finger up for quiet. You hear the other five do it wrong, together, very carefully.',
+ 'Six taps from the iron ship. They’re teaching the smallest one to give the all clear.')
+export const gale={id:'gale.quiet',personal:true,requires:['pine.lock'],giver:'whirra',title:'Hush the Birds',kind:'mystery',
+ offer:'“Did you ever hear a man get up in the dark to let a cat out? And have to let it in again? I can hear that from here. Today I can’t hear a thing.”',
+ ask:'What’s making all that noise?',steps:[
+ {do:'ask',who:'gale-roost.whirra',text:'“The Bellows sends a bird up from Flintlock, counts till the bell goes, then shoots that far. Let them out at the fort if you like. I’ve caught the stragglers on the lee line here. You take their bells off. I’ll do the listening.”',log:'Hush the Bellows’ ranging birds on the lee line at Gale-Roost.',
+ won:{flag:'bellows',text:'“With the Bellows gone I can put a bird up again. But how are you supposed to hear anything with that awful clanging? Get those bells off the lee line.”'}},
+ birds,choose(birds,'The smallest one tries again','“They’re expecting somebody,” says Whirra. “I think I know who.”',
+ answer('Give the knock for clear.','clear','The six knocks come again. There’s only one small one at the end now. Whirra lowers his wing and you see he’s knocking too. Iris Quill has their blankets on the quay at High-Anchor.'),
+ answer('Wait for the last one.','wait','Once more. The little one gets it right first time. Whirra takes the striker out of the biggest bell. “We’ll give them a quiet night.” Ask Iris Quill at High-Anchor where the blankets went.'))],
+ reward:{gold:24,cloth:4},after:'The little one knows the answer.'}
+
+export const thumb={work:'thumb',x:33117.447,z:-8446.975,yaw:3.37881,floor:1.29,r:1.24,reach:1.15,
+ label:'Open the three hems at the last post on High-Anchor’s pier',winter:'Break the rime on the blanket hems at the last post',
+ memory:{id:'reed.post',tell:'Inside the first hem, a note from Annis. She wants you to keep the irons. The twins will want to know how it was done.',wait:'In one of the hems a folded envelope. Leave it to the twins. You promised.'}}

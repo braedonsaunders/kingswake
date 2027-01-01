@@ -1,3 +1,4 @@
+import {trace,summers,thumb} from '../watch.js'
 import {duck,launch,pan,school,crossing} from '../tow.js'
 import {nail,flight,tally,sail} from '../letGo.js'
 import {lamp,handle,brake,convoy} from '../warmBay.js'
@@ -225,7 +226,7 @@ const saltStair={
     {do:'ask',who:'pine.court',
      text:'“One plants a tree for it,” says Hart Oxley. “That way it is written down, and nobody has to read it. When the tree comes down by itself one may look.” A small, polite silence. “One came down in the spring. We have put it in the square with a railing round it, and told everybody it is about birthdays.”',
      log:'The elves write down what they want to forget in trees. One of those has fallen. It is in the square of Valnairia.'},
-    {do:'find',x:28622.5,z:12785.1,r:7,label:'Count the rings of the fallen pine',
+    {do:'find',...trace,label:'Count the rings of the fallen pine',
      text:'You count inwards from the bark. Two hundred, three hundred. Near the middle there is a black ring. The eleven inside it are so thin that you have to find them with a fingernail. Eleven years, and not one summer. And then you see that you have it the wrong way round, and count outwards: eleven years of nothing, one black line, and after it a ring as wide as your hand, and golden, as if somebody had shut a door.',
      log:'Long ago there were eleven years without a summer. Then something was shut, and it was warm again.'},
     {do:'ask',who:'pine.local',
@@ -233,9 +234,10 @@ const saltStair={
      log:'The tree came down on the night the Big Cut was opened.'},
     {do:'ask',who:'pine.court',
      text:'“Very well,” says Hart Oxley, and sits down among the shavings like a boy. “It is a lock. There were seven of them, one of each people, and each gave it some blood, because a lock of that kind will take nothing else. The same blood opens it. He need not even hurt her. One drop would do, from the right child.” You ask about the other three. “Yes,” says Hart Oxley. “He has taken four. So he does not know which. That is all the good news I have, and I am giving you the whole of it.”',
-     log:'The thing in the warm bay is a lock. The blood of one of our four will open it, and he does not know whose.'}
+     log:'The thing in the warm bay is a lock. The blood of one of our four will open it, and he does not know whose.'},
+    summers
    ],
-   reward:{gold:70,cloth:4,poultice:2},after:'“Why is it warm there?” you ask, at the door. Hart Oxley has gone back to the tree and is running a thumb along the black line, to and fro. “I had hoped,” says Hart Oxley, “that you would be too well brought up to ask.”',next:'crown.keys'},
+   reward:{gold:70,cloth:4,poultice:2},after:'“Why is it warm there?” you ask, at the door. Hart Oxley has gone back to the tree and is running a thumb along the black line, to and fro. “I had hoped,” says Hart Oxley, “that you would be too well brought up to ask.”',next:'crown.keys',onward:'gale.quiet'},
   {id:'crown.keys',main:1,giver:'crown.court',title:'The Laundry at High-Anchor',kind:'rescue',
    offer:'“Callander is closed,” says Clemency Vale. There are forty keys on her belt, and she is holding on to one of them.',
    ask:'Who closed it?',
@@ -254,8 +256,8 @@ const saltStair={
       {say:'Shut it behind me. And do not open it if I ask nicely.',end:'shut',
        then:[{do:'ask',who:'crown.market',text:'“So how will we know it’s you?” says Odo Penn. He is a practical man. You think about it, and then you tell him what Annis said about the well rope. He writes it down, and reads it back, and seals it, and gives it to the sergeant on the boom. “If they don’t say that,” says Odo Penn, “they can stay in there and be as nice as they like.”',log:'The boom will be shut behind me. It opens for what Annis said about the well rope, and for nothing else.'}]}
      ]},
-    {do:'find',x:33118.3,z:-8446.8,r:6,label:'Look at the last post on the pier',
-     text:'This time it is not a bow. It is the last of it: a thumb. Somebody has stood a small red woollen thumb on the post, pointing south. The wind from there is warm, and it smells of nothing whatever. In the fog a light comes up, slowly, and slowly goes away. You have been watching it for some time before you notice that you are breathing with it.',
+    {do:'find',...thumb,
+     text:'There’s a tally in each of the three hems. Two women and a boy. Three out, six left. You follow the thread up to the last post. This time it is not a bow. It is the last of it: a thumb. Somebody has stood a small red woollen thumb on the post, pointing south. The wind from there is warm, and it smells of nothing whatever. In the fog a light comes up, slowly, and slowly goes away. You have been watching it for some time before you notice that you are breathing with it.',
      log:'Wren has used up her mitten. She is in the warm bay, with five others, and something in there is breathing.'}
    ],
    reward:{gold:90,food:12,dressing:4,oil:4},after:'Behind you a chain begins to run, and a long way out a gap opens in the dark, one boat wide.'}

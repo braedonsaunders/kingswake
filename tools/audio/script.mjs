@@ -1059,6 +1059,7 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'pine.lock':'Hart Oxley','gale.quiet':'Whirra Slipwind','crown.keys':'Clemency Vale',
   'mill.file':'Nora Kestrel','reed.post':'Lissk',
   'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
   'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
@@ -1083,7 +1084,7 @@ export function script(){
   for(const [i,page] of job.steps.entries()){
    const step=page.or||page
    if(page.peace)line(i+'-peace',page.peace.text,page.peace.work==='supper'?who:n)
-   if(!pageStory&&!page.or&&step.do!=='choose')continue
+   if(!pageStory&&!page.or&&!step.work&&step.do!=='choose')continue
    const speaker=job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
    if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)

@@ -99,4 +99,125 @@ function plainDucks({part,spot,cold,plump}){
   note.visible=!!n;note.position.y=.49+.32*k(1);note.rotation.z=.67*(k(1)-k(0))
  }}
 }
-export const watchWork={wickets,ratchet,plainDucks}
+
+// The cut face is the existing memorial in the square. A pair of dividers
+// sweeps the eleven short years onto Hart's paper in three strokes.
+function badYears({part,spot}){
+ part(b=>{
+  // A rubbing on a clipboard. The two feet keep it legible even while
+  // the town streams the carved slice and its plaque in behind it.
+  for(const x of [-.51,.51]){
+   b.box('oak',oak,x,0,.216,.061,2.19,.046)
+   b.box('oak',oak,x,0,.216,.096,.067,.32)
+   b.box('brass',brass,x,1.96,.244,.093,.065,.016)
+  }
+  b.box('oak',oak,0,.96,.211,1.04,1.22,.041)
+  b.box('canvas',flax,0,1.04,.242,.969,1.079,.01)
+  for(let j=0;j<12;j++){
+   const r=.21+j*.019
+   b.tube('plain',j===11?0x241810:0x67422c,curve(64,t=>{
+    const a=2*PI*t,h=r+.009*sin(a*6)+.004*sin(a*11)
+    return [cos(a)*h,1.62+sin(a)*h,.255]
+   }),j===11?.012:.004,5)
+  }
+  b.box('canvas',flax,0,.998,.263,.72,.19,.012)
+  for(const f of [-1,1])b.box('brass',brass,f*.32,1.12,.277,.024,.024,.021)
+ })
+ const ticks=curve(10,t=>part(b=>b.beam('plain',bark,[-.005,-.04,0],[.01,.05,0],.012),-.25+.5*t,1.09,.276))
+ const dividers=part(b=>{
+  for(const x of [.21,.42])b.beam('brass',brass,[.315,0,.15],[x,0,0],.024)
+  b.box('plain',steel,.315,0,.154,.035,.049,.042)
+ },0,1.62,.27)
+ for(let i=0;i<3;i++){
+  const a=i*2*PI/3
+  spot(.315*cos(a),1.62+.315*sin(a),.423,['Set the points','Score four more','Finish the circle'][i])
+ }
+ return {hint:['Start on the right','Turn through four','Three to go'],result:'Eleven years without a summer',move(n,k){
+  const f=k(0)+k(1)+k(2)
+  dividers.rotation.z=2*PI*f/3
+  ticks.forEach((o,i)=>o.visible=i<Math.round(11*f/3))
+ }}
+}
+
+function hush({part,spot,plump}){
+ part(b=>{
+  for(const x of [-.78,.78]){
+   b.round('oak',oak,x,-.31,0,.064,2,.046,8)
+   for(let i=0;i<5;i++)b.round('hemp',flax,x,1.014+i*.022,0,.069,.02,.069,8)
+  }
+  b.box('oak',ash,0,1.044,0,1.82,.048,.076)
+ })
+ const birds=[-1,1].map((f,i)=>{
+  const x=.34*f
+  const body=part(b=>{
+   const grey=i?0x667682:0xa2a69d
+   for(const y of [-.015,.03])b.beam('plain',iron,[-.24*f,y,-.09],[0,.04,0],.044)
+   plump(b,grey,0,0,0,.158,.114,.103)
+   plump(b,0x425f5d,.071*f,.107,0,.079,.114,.082)
+   plump(b,grey,.087*f,.196,0,.074,.069,.071)
+   plump(b,iron,.109*f,.21,.062,.012,.013,.01,'plain')
+   plump(b,ash,.16*f,.193,0,.054,.015,.023)
+   for(const d of [-1,1])b.beam('plain',oak,[d*.042,0,0],[d*.042,-.139,.028],.015)
+  },x,1.226,0)
+  const wings=[-1,1].map(d=>part(b=>{
+   for(let j=0;j<8;j++){
+    const a=j*.025
+    b.beam('plain',j%2?0x566776:0x465763,[(.08-a)*f,.01,0],[(.02-a)*f,.015,d*(.181+.021*j)],.033,.021)
+   }
+  },x,1.256,.071*d))
+  const bell=part(b=>{
+   b.cord([[0,.196,0],[-.03,.138,.07],[0,.106,.063]],.008,red)
+   b.round('brass',brass,0,0,.064,.087,.115,.043,12)
+   b.round('brass',brass,0,-.008,.064,.097,.022,.085,12)
+   plump(b,iron,0,-.019,.064,.022,.026,.022,'plain')
+  },x,.946,0)
+  spot(x,1.052,.08,i?'Slip the second knot':'Take the first bell')
+  return k=>{
+   const t=k(i,1.3)
+   bell.position.y=.946-.92*k(i);bell.position.z=.28*k(i)
+   body.position.set(x+f*2*t,1.226+2.7*t, -4*t*t)
+   wings.forEach((o,j)=>{
+    const d=j?1:-1
+    o.position.copy(body.position);o.position.z+=.071*d;o.position.y+=.03
+    o.rotation.x=d*(t?sin(t*30)*1.1:.46);o.rotation.y=d*f*(t?.3:1.19)
+   })
+  }
+ })
+ return {hint:['Loose the bells','Listen past the wind'],duration:3.7,knocks:[.66,1.04,1.42,1.8,2.18,2.68,2.99],
+ result:'Five. Then the little one, twice.',move(n,k){birds.forEach(f=>f(k))}}
+}
+
+function thumb({part,spot,plump}){
+ const colours=[0x6e8890,0x8b5039,0x4a635a]
+ part(b=>{
+  b.box('oak',oak,0,1.05,0,1.34,.059,.085)
+  b.round('oak',bark,0,-.28,-.08,.128,1.52,.116,10)
+  for(let i=0;i<3;i++){
+   const x=(i-1)*.371
+   b.box('canvas',colours[i],x,.387,.064,.35,.729,.046)
+   b.box('canvas',flax,x,.422,.091,.17,.117,.01)
+   for(let j=0;j<=i;j++)b.beam('plain',oak,[x+j*.03-.03,.438,.103],[x+j*.03-.021,.511,.103],.009)
+  }
+ })
+ const hems=colours.map((c,i)=>{
+  const x=(i-1)*.371
+  spot(x,.53,.135,['Lift the blue hem','Lift the brown hem','Follow the thread'][i])
+  return part(b=>{
+   b.box('canvas',c,0,0,0,.35,.172,.033)
+   for(let j=-6;j<=6;j++)b.beam('canvas',i===2?red:flax,[j*.025,.139,.017],[j*.025+.012,.145,.018],.005)
+  },x,.387,.122)
+ })
+ const wool=part(b=>{
+  plump(b,red,0,.116,0,.074,.153,.068)
+  for(let j=0;j<19;j++){
+   const r=.07*Math.sqrt(1-((j-8)/11)**2)
+   b.tube('canvas',j%3?0xb33124:0x831312,curve(42,t=>[r*cos(t*2*PI),j*.013+.004*sin(14*PI*t),r*sin(t*2*PI)]),.008,5)
+  }
+  b.cord([[.025,0,.037],[.1,.03,.078],[.165,.006,.091],[.213,.026,.063]],.006,red)
+ },0,1.24,-.08)
+ return {hint:['Read the hems','Another name','Three out of nine'],result:'The red thumb points south',move(n,k){
+  hems.forEach((o,i)=>o.rotation.x=2.85*k(i))
+  wool.rotation.x=1.48-1.08*k(2);wool.rotation.y=1.1*(1-k(2))
+ }}
+}
+export const watchWork={wickets,ratchet,plainDucks,badYears,hush,thumb}
