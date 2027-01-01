@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {escapeTime,wreck} from '../shared/marine.js'
 import {reward as award,exchange} from './goods.js'
 import {boatById,whereAt,day} from '../shared/traffic.js'
@@ -42,6 +43,6 @@ export function tradeAction(world,p,a){
  const prices=boatPrices(b.o,barge(b.o))
  const q=prices?.[a.what];if(!q)return
  const name=wareNames[a.what].toLowerCase()
- if(a.n>0){if(p.gold<q.buy)return fail('Not enough crowns');if(!exchange(p,{gold:q.buy},{[a.what]:q.n}))return fail('Make room in your pack.');world.msg('+'+q.n+' '+name+'  ·  '+q.buy+' crowns','coin',p.id)}
- else{if(!q.sell)return;if(p.goods[a.what]<q.n)return fail('Not enough '+name);exchange(p,{[a.what]:q.n},{gold:q.sell});world.msg('Sold '+q.n+' '+name+'  ·  +'+q.sell+' crowns','coin',p.id)}
+ if(a.n>0){if(p.gold<q.buy)return fail('Not enough coin');if(!exchange(p,{gold:q.buy},{[a.what]:q.n}))return fail('Make room in your pack.');world.msg('+'+q.n+' '+name+'  ·  '+crowns(q.buy),'coin',p.id)}
+ else{if(!q.sell)return;if(p.goods[a.what]<q.n)return fail('Not enough '+name);exchange(p,{[a.what]:q.n},{gold:q.sell});world.msg('Sold '+q.n+' '+name+'  ·  +'+crowns(q.sell),'coin',p.id)}
 }

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {hotGlass} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,sides,oak,honey,iron,brass,tau} from './portsMason.js'
@@ -142,7 +143,7 @@ export function makeScales(room,g,{say,send,note}){
    if(s){const w=brassy[s.i];return {v:1.6,text:w.at===0?'The '+words[w.n]+', on the empty side':w.at===1?'The '+words[w.n]+', in beside '+what:'The '+words[w.n]+', back on the bench',go:()=>w.k>=1&&turn(w)}}
    const b=look([[q.beam.x,1.5,q.beam.z],[q.beam.x-1,1,q.beam.z],[q.beam.x+1,1,q.beam.z]],3,.8);if(b)return {v:.3,text:l.name+'  ·  '+(tilt(l.n,brassy.map(w=>w.at))<0?'heavier':'lighter')+' than that',still:true}
   },
-  event(m){if(m.op==='weigh'){const l=loads.find(l=>l.n===m.n);say(words[m.n][0].toUpperCase()+words[m.n].slice(1)+' pounds',l.said,{kind:l.name,time:5.5,note:m.gold?'+'+m.gold+' crowns':'No more crowns today. Only the glory'})}},
+  event(m){if(m.op==='weigh'){const l=loads.find(l=>l.n===m.n);say(words[m.n][0].toUpperCase()+words[m.n].slice(1)+' pounds',l.said,{kind:l.name,time:5.5,note:m.gold?'+'+crowns(m.gold):'No more crowns today. Only the glory'})}},
   state:()=>({load:which<0?null:loads[which].n,at:brassy.map(w=>w.at),tip:+tip.toFixed(3),done:!!done}),
   weights:brassy,
   dispose(){for(const o of [beam,...pans,...brassy.map(w=>w.o)])drop(o);load?.removeFromParent()}
@@ -241,7 +242,7 @@ export function makeGlass(room,g,{say,send,note}){
    if(step===3)return {v:3,text:'Stop',go}
    const s=look([[0,1.15,-.5],[0,1.2,-1.1],[0,1.1,0]],3,.8);return s&&{v:1,text:step?'Blow':'Gather some glass',hint:step?'Fill the iron ring, and stop':'',go}
   },
-  event(m){if(m.op==='float'){flying=m;shown='';const c=colours[hue(m.hue)];say(m.good?'A glass float':'A float, more or less',(m.good?['Round, all the way round. ','It rings when you put it down. ','Not a bubble in it, except the one. '][m.hue%3]:'It has a flat side, and a personality. ')+(hue(m.hue)===6?'And it is ruby. That is gold, in the glass. Nobody meant to.':'It has come out '+c[0]+'.'),{kind:h.name,time:6,note:m.gold?'+'+m.gold+' crowns  ·  It goes on your shelf':'It goes on your shelf'})}},
+  event(m){if(m.op==='float'){flying=m;shown='';const c=colours[hue(m.hue)];say(m.good?'A glass float':'A float, more or less',(m.good?['Round, all the way round. ','It rings when you put it down. ','Not a bubble in it, except the one. '][m.hue%3]:'It has a flat side, and a personality. ')+(hue(m.hue)===6?'And it is ruby. That is gold, in the glass. Nobody meant to.':'It has come out '+c[0]+'.'),{kind:h.name,time:6,note:m.gold?'+'+crowns(m.gold)+'  ·  It goes on your shelf':'It goes on your shelf'})}},
   state:()=>({step,r:+r.toFixed(4),floats:floats.count,born}),
   dispose(){drop(tube);drop(gauge);bulb.removeFromParent();glow.dispose();floats.material.dispose();floats.dispose()}
  }
@@ -282,7 +283,7 @@ export function makeFinds(room,g,{say,send,note,converse}){
   event(m){
    if(m.op!=='riddle'||!on||on.r.id!==m.k)return
    if(!m.yes){(on.no??=[]).push(m.i);g.sound?.play('mark',.4);return page(on,'no')}
-   ;(g.p.halls??={}).knows=[...new Set([...knows(),m.k])];g.sound?.play('coin',.7);on.tail=(m.gold?'+'+m.gold+' crowns  ·  ':'')+(m.all?'That is all ten of them. '+first+' has gone to make another card':m.n+' of '+riddles.length+' known');page(on,'yes')
+   ;(g.p.halls??={}).knows=[...new Set([...knows(),m.k])];g.sound?.play('coin',.7);on.tail=(m.gold?'+'+crowns(m.gold)+'  ·  ':'')+(m.all?'That is all ten of them. '+first+' has gone to make another card':m.n+' of '+riddles.length+' known');page(on,'yes')
   },
   state:()=>({aim:aim?.r.id,knows:knows().length}),
   dispose(){for(const l of lay)drop(l.o);for(const o of tags)drop(o);drop(glint)}

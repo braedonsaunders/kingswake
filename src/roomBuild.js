@@ -53,7 +53,7 @@ export function roomBuilder(g,{send,pose}){
   if(error==='Another piece is in the way'&&from!=='move'&&b.furniture.some(f=>f.kind===o.kind&&f.r===o.r&&f.x===o.x&&f.z===o.z))return 'Already fitted'
   if(error)return error
   if(from==='make'&&missing(g.w,g.p,f.cost).length)return 'More materials needed'
-  if(from==='buy'&&suppliesAt(g.w,g.p).gold<f.price)return 'Not enough crowns'
+  if(from==='buy'&&suppliesAt(g.w,g.p).gold<f.price)return 'Not enough coin'
   return ''
  }
  // Follow the sight to the nearest floor it meets, and keep the whole piece on it.

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {dayOfYear,lakeDay} from '../shared/season.js'
 import {iceBoarders} from './boarders.js'
 import {bearingIce} from '../shared/ice.js'
@@ -174,7 +175,7 @@ export function winterOrder(world,p,a){
   const gold=breakerFare(s)
   const course=towCourse(world.atlas,s,w.time)
   if(!course.d)return say('No deep approach. The ironclad cannot reach this inlet.')
-  if(!pay(p,{gold}))return say('The ice-breaker costs '+gold+' crowns.')
+  if(!pay(p,{gold}))return say('The ice-breaker costs '+crowns(gold)+'.')
   world.towing=true
   c.tow=course
   delete c.cutting

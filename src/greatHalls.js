@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import './greatHalls.css'
 import {makeFolk} from './folk.js'
@@ -123,8 +124,8 @@ export function makeGreatHalls(scene,chart,g){
   if(o.op==='mend'||o.op==='brick')return send(o.op)
   if(o.op==='candle'){send('candle');return}
   if(o.op==='weigh'){
-   const gold=floor(g.p.gold||0),n=(turns.weigh=(turns.weigh??-1)+1)%3;g.sound?.emit('clatter',{at,v:.7})
-   return tell([`“Eleven stone nine,” says the clerk, without looking up. “${gold<1?'And not a crown on you.':'And '+gold+(gold===1?' crown.':' crowns, most of them other people’s.')}”`,'The other side has a crate on it, and a cat. You go up. It is not a good feeling.','You breathe out. It makes no difference. It has never made any difference to anybody.'][n],{secs:6})
+   const gold=g.p.gold||0,n=(turns.weigh=(turns.weigh??-1)+1)%3;g.sound?.emit('clatter',{at,v:.7})
+   return tell([`“Eleven stone nine,” says the clerk, without looking up. “${!gold?'And not a copper on you.':'And '+crowns(gold)+(gold>1?', most of it other people’s.':'.')}”`,'The other side has a crate on it, and a cat. You go up. It is not a good feeling.','You breathe out. It makes no difference. It has never made any difference to anybody.'][n],{secs:6})
   }
   if(o.op==='prices')return prices()
   if(o.op==='motion'){const m=motionOf(today());g.sound?.play('page',.8);return g.places.say(m.text,'The ayes sit on the left as you come in, and the noes on the right. Sit down on either side, and you have voted.',{kind:'Before the House today',now:true,time:9})}
@@ -133,8 +134,8 @@ export function makeGreatHalls(scene,chart,g){
  function prices(){
   g.sound?.play('page',.8);const q=g.walker,w=g.w,ware=[...wareKeys].reverse(),rows=chart.ports.map(p=>({p,d:hypot(p.x-q.x,p.z-q.z),t:Object.fromEntries(ware.map(k=>[k,role(p.id,k)==='makes'?{buy:costs(w,p.id,k,lot,g.p)}:{sell:pays(w,p.id,k,lot,g.p),want:role(p.id,k)==='wants'}]))})).sort((a,b)=>a.d-b.d)
   const low=Object.fromEntries(ware.map(k=>[k,min(...rows.map(r=>r.t[k].buy??Infinity))])),high=Object.fromEntries(ware.map(k=>[k,max(...rows.map(r=>r.t[k].sell??0))]))
-  const cell=(r,k)=>{const c=r.t[k];return c.buy?`<td><b${c.buy===low[k]?' class="low"':''}>${c.buy}</b></td>`:`<td>${c.want?`<i${c.sell===high[k]?' class="high"':''}>${c.sell}</i>`:''}</td>`}
-  g.print(`<article class="sl"><header><h1>What everybody pays</h1><p>In crowns for a crate of ${lot}. A bold figure is where it is made, and what you give for it. The other is what they give you.</p></header><table><thead><tr><th></th>${ware.map(k=>`<th>${wares[k].name}</th>`).join('')}<th>Away</th></tr></thead><tbody>${rows.map(r=>`<tr${r.p.id===on?.id?' class="here"':''}><th>${r.p.name}</th>${ware.map(k=>cell(r,k)).join('')}<td>${r.p.id===on?.id?'here':(r.d/1000).toFixed(r.d<9950?1:0)+' km'}</td></tr>`).join('')}</tbody></table><footer><b class="low">Cheapest</b> on the lake &nbsp;·&nbsp; <i class="high">Best paid</i> on the lake</footer></article>`)
+  const cell=(r,k)=>{const c=r.t[k];return c.buy?`<td><b${c.buy===low[k]?' class="low"':''}>${crowns(c.buy,true)}</b></td>`:`<td>${c.want?`<i${c.sell===high[k]?' class="high"':''}>${crowns(c.sell,true)}</i>`:''}</td>`}
+  g.print(`<article class="sl"><header><h1>What everybody pays</h1><p>Prices for a crate of ${lot}. A bold figure is where it is made, and what you give for it. The other is what they give you.</p></header><table><thead><tr><th></th>${ware.map(k=>`<th>${wares[k].name}</th>`).join('')}<th>Away</th></tr></thead><tbody>${rows.map(r=>`<tr${r.p.id===on?.id?' class="here"':''}><th>${r.p.name}</th>${ware.map(k=>cell(r,k)).join('')}<td>${r.p.id===on?.id?'here':(r.d/1000).toFixed(r.d<9950?1:0)+' km'}</td></tr>`).join('')}</tbody></table><footer><b class="low">Cheapest</b> on the lake &nbsp;·&nbsp; <i class="high">Best paid</i> on the lake</footer></article>`)
  }
  // --- the big chair, and the benches of the House ----------------------------------------------------
  function sat(s){
@@ -146,7 +147,7 @@ export function makeGreatHalls(scene,chart,g){
  // --- and what came of it ------------------------------------------------------------------------------
  function event(m){
   const mine=m.by===undefined||m.by===g.p.id
-  if(m.op==='enter'){(g.p.great??={})[m.id]=1;if(on?.id===m.id)card(on,m.n+' of 18 great halls'+(m.gold?'  ·  +'+m.gold+' crowns':''));if(m.gold)g.sound?.play('success',.7);return}
+  if(m.op==='enter'){(g.p.great??={})[m.id]=1;if(on?.id===m.id)card(on,m.n+' of 18 great halls'+(m.gold?'  ·  +'+crowns(m.gold):''));if(m.gold)g.sound?.play('success',.7);return}
   if(!on||on.id!==m.id)return
   if(m.op==='mend'){g.sound?.play('cloth',.7);return tell(m.hurt?next('mend',['She looks at it. She does something quick, and it stops. “Next,” she says.','“That?” she says. “That is not even a good one.” It is gone before she has finished saying so.']):next('well',['“There is nothing the matter with you,” she says. She sounds a little let down.','“Go outside,” she says. “That is what it is for.”']),{secs:5.5})}
   if(m.op==='brick'){
@@ -159,7 +160,7 @@ export function makeGreatHalls(scene,chart,g){
    if(m.again)return tell('You have voted already. You go on sitting there, in favour of yourself.',{secs:4.5})
    g.sound?.emit('knock',{at:on.at(0,1,-1.6),v:1.3});g.sound?.emit('knock',{at:on.at(0,1,-1.6),v:1.3,delay:.4});return g.places.say(say,mine?(abs(by)<2?'That was you.':'You were counted.'):m.name+' has sat down with the '+(m.v==='aye'?'ayes':'noes')+'.',{kind:motionOf(today()).text,now:true})
   }
-  if(m.op==='tune'){setTimeout(()=>{g.sound?.play('applause',.7);tell(m.gold?'The last one comes back off the wall, and everybody in the room lets it. Then they clap. +5 crowns':'It comes back off the wall. “Flat,” says the bell-master, very happily.',{secs:5.5})},1500);return}
+  if(m.op==='tune'){setTimeout(()=>{g.sound?.play('applause',.7);tell(m.gold?'The last one comes back off the wall, and everybody in the room lets it. Then they clap. +'+crowns(5):'It comes back off the wall. “Flat,” says the bell-master, very happily.',{secs:5.5})},1500);return}
  }
  return {update,near,event,inside,sat,verb,ring,get on(){return on},close,forget(){been=new Set()},state:()=>on&&{id:on.id,folk:on.folk.all.filter(f=>f.group.visible).length}}
 }

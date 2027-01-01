@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import './archery.css'
 import * as T from 'three'
 import {butts,stand,marks,markById,file,along,far,push,most,rivals,rank,calls} from '../shared/archery.js'
@@ -113,7 +114,7 @@ export function makeArchery(scene,g){
    if(!r)return
    const top=list.find(c=>c.id!==me()),place=['','First','Second','Third'][r.place]||'Not in the first three'
    if(r.first)g.places.say('The Gilt Arrow','Peverell takes it out of a pocket, looks at it once, and holds it out. “Good,” says Peverell.',{big:true,kind:'You have won the Long Shoot',note:r.total+' of '+most,time:9})
-   else g.places.say(place,r.place===1?'Dibble writes it down twice, to be sure.':r.place===2?'Osgood says it was the wind. He is being kind.':r.place===3?'Pim is sorry. Pim is also holding your arrows.':'Osgood claps you on the back. “Next year,” he says, like somebody with a great deal of experience.',{kind:'The Long Shoot',note:r.total+' of '+most+(r.had&&r.total>r.had?'  ·  Your best yet':r.had?'  ·  Best '+r.had:'')+(r.gold?'  ·  +'+r.gold+' crowns':''),time:7})
+   else g.places.say(place,r.place===1?'Dibble writes it down twice, to be sure.':r.place===2?'Osgood says it was the wind. He is being kind.':r.place===3?'Pim is sorry. Pim is also holding your arrows.':'Osgood claps you on the back. “Next year,” he says, like somebody with a great deal of experience.',{kind:'The Long Shoot',note:r.total+' of '+most+(r.had&&r.total>r.had?'  ·  Your best yet':r.had?'  ·  Best '+r.had:'')+(r.gold?'  ·  +'+crowns(r.gold):''),time:7})
   }
  }
  // Called with the place itself, while it is up.

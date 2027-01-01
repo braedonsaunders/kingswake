@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -79,7 +80,7 @@ test('every display names its dealer, and using it only gives directions',async(
   const item=offer(g.w.province,b)
   g.walker={x:b.x,z:b.z+.8,yaw:0}
   const hint=ui.at()
-  assert.ok(hint.text.includes(item.name)&&hint.text.includes(item.cost+' crowns')&&hint.text.includes('Talk to '+d.who),b.id)
+  assert.ok(hint.text.includes(item.name)&&hint.text.includes(crowns(item.cost))&&hint.text.includes('Talk to '+d.who),b.id)
   hint.go()
   assert.ok(notes.pop().includes(d.who))
  }

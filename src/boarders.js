@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {hullPlan,form,lowerDeck} from '../shared/hullDeck.js'
 import {cabinOf,inRoom,pacePrize,prizeChest,prizeOpen} from '../shared/cabins.js'
@@ -116,7 +117,7 @@ export function makeBoarders(g,{send,note}){
    const d=deck();g.sound?.emit?.('cheer',{v:.9,delay:.4})
    if(d)g.places?.say?.('The deck is yours','What is left of her crew have sat down in a row and put their hands on their hats. Haul down her colours at the stern, and she is a prize. There may be something in the captain’s chest.',{kind:m.name,time:7})
   }
-  if(m.op==='chest'){g.sound?.play?.('coin',.9);g.places?.say?.('The captain’s chest',logs[m.log],{kind:m.brought?'One of the hands brought it along  ·  '+m.n+' crowns, and this':(who?who+' found ':'')+m.n+' crowns, and this',time:9})}
+  if(m.op==='chest'){g.sound?.play?.('coin',.9);g.places?.say?.('The captain’s chest',logs[m.log],{kind:m.brought?'One of the hands brought it along  ·  '+crowns(m.n)+', and this':(who?who+' found ':'')+crowns(m.n)+', and this',time:9})}
  }
  // --- Riding her ----------------------------------------------------------------------
  function carry(dt,q){

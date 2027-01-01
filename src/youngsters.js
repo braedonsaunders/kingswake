@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {armedTool} from '../shared/arms.js'
 import {racers,pace,tips,rematch} from '../shared/youngsters.js'
 import {nextEcho} from '../shared/echoes.js'
@@ -100,8 +101,8 @@ export function makeYoungsters(g,{send,note,converse,resume}){
  function event(m){
   const r=racers[m.id];if(!r)return
   g.sound?.play('success',.8)
-  if(m.again)return g.places.say('You win','',{kind:'To the end of the pier',note:m.gold?r.name+' pays up  ·  +1 crown':r.name+' wants another go',time:3,now:true})
-  g.places.say(r.marble,m.rank?'From now on they call you '+m.rank+'.':'Warm from somebody’s pocket.',{kind:'You beat '+r.name,note:'Marbles  ·  '+m.n+' / 18  ·  +'+m.gold+' crowns',big:!!m.rank,time:m.rank?6:4,now:true})
+  if(m.again)return g.places.say('You win','',{kind:'To the end of the pier',note:m.gold?r.name+' pays up  ·  +'+crowns(1):r.name+' wants another go',time:3,now:true})
+  g.places.say(r.marble,m.rank?'From now on they call you '+m.rank+'.':'Warm from somebody’s pocket.',{kind:'You beat '+r.name,note:'Marbles  ·  '+m.n+' / 18  ·  +'+crowns(m.gold),big:!!m.rank,time:m.rank?6:4,now:true})
  }
  const goal=()=>race&&g.pierEnd?.()&&{...g.pierEnd(),name:'The end of the pier'}
  return {at,label,talk,update,event,goal,held:()=>race?.phase==='ready',racing:()=>!!race}

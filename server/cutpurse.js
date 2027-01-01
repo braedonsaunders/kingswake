@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit} from './goods.js'
 import {rogues,rogueOf,locked,seen,grab,pace} from '../shared/cutpurse.js'
@@ -151,7 +152,7 @@ export function thiefAction(world,p,a){
  if(!at||distance(q,at)>3.6||b?.port!==d.port.id||!(b.until>now))return
  if(a.op==='pear'){const s=stroll(world,p);if(s.pear>now)return;s.pear=now+.8;return world.emit({type:'thief',op:'pear',who:a.who,id:p.id,...at})}
  if(a.op==='out'){
-  if(!(p.gold>=10))return world.msg('The key is ten crowns','',p.id)
+  if(!(p.gold>=10))return world.msg('The key is '+crowns(10),'',p.id)
   debit(p,{gold:10});Object.assign(b,{until:0,cross:false,friend:true,gift:now+420})
   world.emit({type:'thief',op:'out',who:a.who,id:p.id,...at})
  }

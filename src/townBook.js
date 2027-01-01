@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 import {settled,peoples} from '../shared/peoples.js'
 import {listed} from '../shared/getaway.js'
 import {assaults,scoutNote,within} from '../shared/raids.js'
@@ -30,7 +31,7 @@ const grievances={
 }
 const moods=[[82,'Would not live anywhere else'],[64,'Content'],[46,'Getting by'],[26,'Restless'],[0,'Thinking of leaving']]
 const moodOf=m=>moods.find(([n])=>m>=n)[1]
-const cost=o=>Object.entries(o).map(([k,n])=>`${n}${icon(k)}`).join(' ')
+const cost=o=>Object.entries(o).map(([k,n])=>`${k==='gold'?crowns(n,true):n}${icon(k)}`).join(' ')
 const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
 const b_=(k,text,cls='',extra='')=>`<button class="hb-b ${cls}" data-hb="${k}" ${extra}>${text}</button>`
 
@@ -53,8 +54,8 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  }
  function requests(h,d){
   const l=d.asks||[]
-  return `<h3>Asked for today</h3><p>These favours earn crowns. They do not count towards staying for good. See People for wishes.</p>${l.map(o=>{const q=d.folk.find(q=>q.id===o.q);if(!q)return '';const take=asks[o.k].take,pin=pinOf(o)
-   return `<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.seen?o.k==='tale'?'You have a story. Tell it at the fire in the evening':'Now go home and tell them':o.hint}${o.got?' · '+o.got+' of '+o.n:''}</small><span>${take?b_('give/'+o.id,'Give '+cost({[take]:o.n}),'',h.stock[take]>=o.n?'':'disabled'):pin?b_('pin/'+o.id,'Mark it'):''}<i>+${o.gold}${icon('gold')}</i></span></div>`}).join('')||`<p class="hb-note">${d.folk.length?'Nobody has asked for anything. They will think of something by morning.':'There is nobody here to ask for anything yet.'}</p>`}`
+  return `<h3>Asked for today</h3><p>These favours earn coin. They do not count towards staying for good. See People for wishes.</p>${l.map(o=>{const q=d.folk.find(q=>q.id===o.q);if(!q)return '';const take=asks[o.k].take,pin=pinOf(o)
+   return `<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.seen?o.k==='tale'?'You have a story. Tell it at the fire in the evening':'Now go home and tell them':o.hint}${o.got?' · '+o.got+' of '+o.n:''}</small><span>${take?b_('give/'+o.id,'Give '+cost({[take]:o.n}),'',h.stock[take]>=o.n?'':'disabled'):pin?b_('pin/'+o.id,'Mark it'):''}<i>+${crowns(o.gold,true)}${icon('gold')}</i></span></div>`}).join('')||`<p class="hb-note">${d.folk.length?'Nobody has asked for anything. They will think of something by morning.':'There is nobody here to ask for anything yet.'}</p>`}`
  }
  function how(h,d,t){
   const n=d.folk.length,s=h.stock,row=(k,name,v,tone='')=>`<div class="hb-how ${tone}"><i>${icon(k)}</i><span>${name}<small>${v}</small></span></div>`;if(!n)return ''
@@ -76,7 +77,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const id=ownId(b),ship=ships.find(s=>s&&(s.destination===id||s.port===id&&!s.active&&!s.waiting&&!s.eta))
    return (b.span||40)+' m berth · '+(ship?safe(ship.name)+(ship.eta?' (on the way)':''):'Available')
   })
-  return `<h3>Ship piers</h3><p>${lines.join('<br>')}</p><p>${d.dues?`${d.dues.n===1?'One boat has':d.dues.n+' boats have'} tied up and paid ${d.dues.gold} crowns between them.`:who?safe(firstOf(who))+' keeps the book. The first page is still empty.':'With a harbourmaster, passing traders will tie up here and pay for it.'}</p>`
+  return `<h3>Ship piers</h3><p>${lines.join('<br>')}</p><p>${d.dues?`${d.dues.n===1?'One boat has':d.dues.n+' boats have'} tied up and paid ${crowns(d.dues.gold)} between them.`:who?safe(firstOf(who))+' keeps the book. The first page is still empty.':'With a harbourmaster, passing traders will tie up here and pay for it.'}</p>`
  }
  function freeTown(h,d,t,onHand){
   const projects=[
@@ -123,7 +124,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const on=open===q.id,wed=q.wed&&d.folk.find(o=>o.id===q.wed),job=jobName(q)
    return `<article class="${on?'on':''}"><div class="hb-name"><strong>${safe(q.n)}</strong><small>${traits[q.t].name}${wed?' · married to '+safe(firstOf(wed)):''}</small></div>
     <div class="hb-feel"><b style="--m:${q.m}%"></b><small>${moodOf(q.m)}</small></div>${b_('open/'+q.id,job.name+' <u>▾</u>','job','aria-expanded="'+on+'"')}${b_('find/'+q.id,'Find')}
-    ${on?`<div class="hb-more"><section><small>Work</small><div class="hb-chips">${all.map(o=>{const has=o.has.includes(q),full=o.has.length>=o.most&&!has;return b_(`assign/${q.id}/${o.b.id}`,`${jobs[o.job].name}${o.job==='militia'&&!q.militia?' · 6 crowns':''}<em>${o.has.length}/${o.most}${full?' · instead of '+safe(firstOf(o.has[0])):''}</em>`,'chip'+(has?' on':''),`title="${safe(called(o.b))}"`)}).join('')}${b_(`assign/${q.id}/0`,'Helping hand<em>wherever needed</em>','chip'+(q.j?'':' on'))}</div>${all.length?'':'<p class="hb-note">Build a yard and there will be other work.</p>'}</section>
+    ${on?`<div class="hb-more"><section><small>Work</small><div class="hb-chips">${all.map(o=>{const has=o.has.includes(q),full=o.has.length>=o.most&&!has;return b_(`assign/${q.id}/${o.b.id}`,`${jobs[o.job].name}${o.job==='militia'&&!q.militia?' · '+crowns(6):''}<em>${o.has.length}/${o.most}${full?' · instead of '+safe(firstOf(o.has[0])):''}</em>`,'chip'+(has?' on':''),`title="${safe(called(o.b))}"`)}).join('')}${b_(`assign/${q.id}/0`,'Helping hand<em>wherever needed</em>','chip'+(q.j?'':' on'))}</div>${all.length?'':'<p class="hb-note">Build a yard and there will be other work.</p>'}</section>
     <section><small>Why they feel like that</small><div class="hb-why">${feelings(q,s,g.w.time).sort((a,b)=>b.n-a.n).map(o=>`<span class="${o.n<0?'bad':''}"><b>${o.n>0?'+':'−'}${Math.abs(o.n)}</b>${o.text}</span>`).join('')}</div></section></div>`:''}
     <p class="${q.g?'done':''}">${q.g?'“'+wants[q.w].thanks+'”':'“'+wants[q.w].ask+'”<span>'+wants[q.w].hint+'</span>'}</p></article>`}).join('')}</div>${small(d)}`
  }
@@ -155,8 +156,8 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const names=new Set([...h.with,...Object.entries(g.w.roll||{}).filter(([id])=>!ours(+id,g.p)).map(([,name])=>name)])
   const share=h.owner!==g.p.id?'':`<section><h3>Share this town</h3><p>Your clan shares all your towns. Players you choose here can build and use the store in this town only.</p>${[...names].map(name=>h.with.includes(name)?b_('unshare/'+safe(name),'Stop sharing with '+safe(name)):b_('share/'+safe(name),'Share with '+safe(name))).join('')||'Nobody else to share with yet. Players appear here once they have joined this lake.'}</section>`
   return `${share}<div class="hb-stock">${Object.entries(h.stock).filter(([k,v])=>goods[k]||v>0&&(wares[k]||cargoNames[k])).map(([k,v])=>{
-   const room=roomFor(k,n),full=v>=room-.5,change=was[k]===undefined?0:floor(v-was[k])
-   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]||wares[k]?.name||cargoNames[k]}</strong><b>${floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+Math.abs(change)+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(wares,k)?`<div class="hb-keep"><small>Keep at least</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
+   const room=roomFor(k,n),full=v>=room-.5,change=was[k]===undefined?0:k==='gold'?plusCoin(v,-was[k]):floor(v-was[k])
+   return `<div class="${full?'full':''}">${icon(k)}<strong>${goods[k]||wares[k]?.name||cargoNames[k]}</strong><b>${k==='gold'?crowns(v,true):floor(v)}${Number.isFinite(room)?'<small> / '+round(room)+'</small>':''}</b>${Number.isFinite(room)?`<i style="--f:${min(100,v/room*100)}%"></i>`:'<i class="none"></i>'}<span>${change?(change>0?'+':'−')+(k==='gold'?crowns(Math.abs(change),true):Math.abs(change))+' since dawn':'The same as at dawn'}${full?' · <u>No room for more</u>':''}</span>${Object.hasOwn(wares,k)?`<div class="hb-keep"><small>Keep at least</small>${b_('keep/'+k+'/-10','−','round')}<b>${keepOf(d,k)}</b>${b_('keep/'+k+'/10','+','round')}</div>`:''}</div>`}).join('')}</div>
    <div class="hb-two"><section><h3>What the fires take</h3>${fuel.map(f=>`<div class="hb-goal"><span>${f.name}</span><b>${f.n} a day</b></div>`).join('')||'<p>Nothing is burning.</p>'}</section>
    <section><h3>Room</h3><p>${n?'Every storeyard makes room for more. Doing one up makes room for half as much again.':'A heap by the fire does not hold much. Build a storeyard.'}</p><p>${sell?'Traders call at the stall and take what is above the line.':'With a market stall and somebody in it, passing boats buy what is above the line.'}</p></section></div>`
  }

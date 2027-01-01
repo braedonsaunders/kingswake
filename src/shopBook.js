@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {counterPeople,counterTrade} from './counterPeople.js'
 import {workTalk} from '../shared/workTalk.js'
 import {keepsakes} from '../shared/trades.js'
@@ -168,7 +169,7 @@ export function makeShops(g,{send,note}){
       if(ownsClothes(g.p,o))return {text:'Wear '+o.name,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
      }
      const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k)&&!upgrade(g.p,o),left=remaining(g.w,s,o),name=(o.tier?tierLabels[o.tier]+' ':'')+(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
-     const price=cost(s,o)+' crowns'
+     const price=crowns(cost(s,o))
      if(have||!left)return {text:name+'  ·  '+price+'  ·  '+(have?'Owned':'Sold out'),go:()=>c&&enter(s,c)}
      return {text:'Buy '+name+'  ·  '+price,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
     }

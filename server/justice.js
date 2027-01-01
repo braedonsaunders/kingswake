@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {meeting} from '../shared/rook.js'
 import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
@@ -74,9 +75,9 @@ function help(w,p,a){
   return w.msg('You freed '+other.name+'.','success',p.id)
  }
  if(!j?.level||!j.fine||held(w,other)||a.fine!==j.fine)return no('The fine has changed. Check it again.')
- if(!(p.gold>=j.fine))return no('You need '+j.fine+' crowns to pay this fine.')
+ if(!(p.gold>=j.fine))return no('You need '+crowns(j.fine)+' to pay this fine.')
  debit(p,{gold:j.fine});settle(w,other,d,'pay')
- w.msg('You paid '+j.fine+' crowns for '+other.name+'.','coin',p.id)
+ w.msg('You paid '+crowns(j.fine)+' for '+other.name+'.','coin',p.id)
  w.msg(p.name+' paid your fine.','',other.id)
 }
 function greet(w,p,key){
@@ -113,7 +114,7 @@ export function justiceAction(w,p,a){
  if(!town)return w.msg('Return to a town to answer the warrant.','',p.id)
  if(a.op==='pay'){
   // Holding out a purse is putting the sword away. settle sees to the hands.
-  if(!(p.gold>=p.justice.fine))return w.msg('Short of crowns? Surrender to serve your sentence.','',p.id)
+  if(!(p.gold>=p.justice.fine))return w.msg('Short of coin? Surrender to serve your sentence.','',p.id)
   debit(p,{gold:p.justice.fine})
  }
  settle(w,p,town,a.op)
@@ -175,7 +176,7 @@ function settle(w,p,d,how){
   // Cancel client prediction, including any dodge still in progress.
   w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
  }
- w.msg(paid?'Warrant cleared  ·  '+j.fine+' crowns paid':
+ w.msg(paid?'Warrant cleared  ·  '+crowns(j.fine)+' paid':
   how==='caught'?'Taken to the stocks  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay',paid?'coin':'toll',p.id)
 }
 // Let out at the back, where there is room to stretch.

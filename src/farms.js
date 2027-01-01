@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {atmosphere} from './portsAir.js'
@@ -193,7 +194,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
    if(me){if(job===jobs.sheaves){g.sound?.play('thump',.4);g.sound?.play('cloth',.9)}if(m.op==='put')g.sound?.words(job.put[m.n-1],{by:job===jobs.sheaves?f.man:f.wife,voice:farmVoice(job===jobs.sheaves?'man':'wife',f),secs:4})}
   }
   if(m.op==='over'){
-   g.sound?.play('success');g.places.say(job===jobs.sheaves?'All in':'All five',job.done[(h.seed+floor(g.w.time/2400))%job.done.length],{kind:f.name,big:true,now:true,time:9,note:'+'+m.gold+' crowns  ·  +'+m.food+' food'+(m.quick?'  ·  quickly done':'')+(m.n>1?'  ·  '+m.n+' farms helped':'')})
+   g.sound?.play('success');g.places.say(job===jobs.sheaves?'All in':'All five',job.done[(h.seed+floor(g.w.time/2400))%job.done.length],{kind:f.name,big:true,now:true,time:9,note:'+'+crowns(m.gold)+'  ·  +'+m.food+' food'+(m.quick?'  ·  quickly done':'')+(m.n>1?'  ·  '+m.n+' farms helped':'')})
    if(m.word)setTimeout(()=>g.note?.(m.word),9500)
   }
   if(m.op==='ate'){const o=live.get(h)?.folk;g.sound?.play('munch',.8);g.sound?.words(o?.meal()||'“Sit,” she says. “Eat. Talk after.”',{by:f.wife,voice:farmVoice('wife',f),secs:6})}

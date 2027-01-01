@@ -129,7 +129,7 @@ export function nearby(w,p,hand=p.deckhand){
   if(d<=7){
    const {gold,...goods}=stockOf(w,h),capacity=storesOf(v,h)
    const lay=v.hearths?.[h.id]?.lay||h.lay
-   add('store',h.name+' · Store',goods,d,{hold:h.id,lay,rack:v.hearths?.[h.id]?.rack||h.rack,crowns:Math.floor(gold||0),mayTake:manages(h,p),each:roomFor('wood',capacity),room:k=>Math.max(0,roomFor(k,capacity)-(goods[k]||0))})
+   add('store',h.name+' · Store',goods,d,{hold:h.id,lay,rack:v.hearths?.[h.id]?.rack||h.rack,crowns:gold||0,mayTake:manages(h,p),each:roomFor('wood',capacity),room:k=>Math.max(0,roomFor(k,capacity)-(goods[k]||0))})
   }
  }
  for(const b of v.builds){

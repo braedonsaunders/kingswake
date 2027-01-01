@@ -1,3 +1,4 @@
+import {plusCoin} from '../shared/purse.js'
 import {emptyJobs,jobById,readJob} from '../shared/jobs.js'
 import {standings,earn} from '../shared/regard.js'
 import {isPort,shores} from '../shared/harbors.js'
@@ -9,7 +10,7 @@ function refund(p,letter){
  const bill=typeof paid==='number'?{gold:paid}:paid
  for(const [k,n] of Object.entries(bill||{})){
   if(!Number.isSafeInteger(n)||n<=0)continue
-  if(k==='gold')p.gold=(p.gold||0)+n
+  if(k==='gold')p.gold=plusCoin(p.gold||0,n)
   else if(Object.hasOwn(p.goods||{},k))p.goods[k]+=n
  }
 }

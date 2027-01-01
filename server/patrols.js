@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {battleClock,exchange} from './clanWars.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -103,7 +104,7 @@ export function tickPatrols(world,players){
    const r=nearest(q,captains.filter(o=>!book[o.id]&&!w.factions?.[o.faction]?.gone))
    if(!r)continue
    book[r.id]=true;p.huntNotice=time+day
-   world.msg(r.name+' · '+r.bounty+' crowns. '+r.story,'toll',p.id)
+   world.msg(r.name+' · '+crowns(r.bounty)+'. '+r.story,'toll',p.id)
   }
  }
  for(const e of f.enemies)if(!e.warrant&&e.hunt&&e.hp>0&&!e.lock){
@@ -170,7 +171,7 @@ function ambush(world,e){
  e.victim=v.key;e.nextRaid=w.time+9;e.tactic='Firing on '+v.name
  skirmish(world,e,v,true)
  for(const p of world.active.values())if(range(p.travel||p.ship,e)<700&&p.raidCall!==v.key){
-  p.raidCall=v.key;world.msg(v.name+' calls for help! Stop '+e.name+' for 30 crowns.','bell',p.id)
+  p.raidCall=v.key;world.msg(v.name+' calls for help! Stop '+e.name+' for '+crowns(30)+'.','bell',p.id)
  }
 }
 export function pirateShot(world,b){
@@ -223,13 +224,13 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
    }
    if(e.raidFit==='dread')mine.figurehead='eagle'
    const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
-   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+(tools===1?' tool':' tools'):'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
+   world.msg(r.name+' defeated. '+crowns(gold)+(tools?' and '+tools+(tools===1?' tool':' tools'):'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
   }
   world.rumour?.(r.name+' is beaten.')
  }else{
   divide(r.bounty)
   reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
-  world.msg(r.name+' defeated. '+r.bounty+' crowns and cargo.','haul',p.id)
+  world.msg(r.name+' defeated. '+crowns(r.bounty)+' and cargo.','haul',p.id)
  }
  if(flagship(e)&&!s.owned.includes('warden')){
   s.owned.push('warden')
@@ -237,7 +238,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  }
  if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
   reward(world,p,{gold:30,food:6})
-  world.msg('The rescued crew signals thanks and sends 30 crowns and six rations.','success',p.id)
+  world.msg('The rescued crew signals thanks and sends '+crowns(30)+' and six rations.','success',p.id)
  }
 }
 export function patrolOrders(world,e,targets,step,sheltered){
@@ -246,7 +247,7 @@ export function patrolOrders(world,e,targets,step,sheltered){
  if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
  const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt)))
- if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
+ if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands '+crowns(12)+'. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
   e.free=true;e.anchor=e.quiet=false

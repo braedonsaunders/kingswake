@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {greatFish,mountKey} from '../shared/greatFish.js'
 import {worked} from './westWaters.js'
 import {seenBy} from './season.js'
@@ -109,7 +110,7 @@ function harvest(world,p,choice){
   world.msg((fish.ice?'Fish chowder · +40 food':'Shore lunch')+' · +'+food+(food===1?' ration':' rations')+' · Stamina for 1 minute','food',p.id)
  }else if(choice==='sell'){
   credit(p,{gold})
-  world.msg('Fishmonger · +'+gold+(gold===1?' crown':' crowns'),'coin',p.id)
+  world.msg('Fishmonger · +'+crowns(gold),'coin',p.id)
  }else if(choice==='release'){
   const old=rank(book.xp)
   book.released++

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {Mason,tau} from './portsMason.js'
 import {boulder,log,rowboat,grey} from './backwoods.js'
@@ -132,7 +133,7 @@ export function makeDrift(scene,chart,g,palette){
     spots.set(m.id,{root,dug:true})
     if(m.by===g.p.id){
      g.sound?.play('treasure',1)
-     g.places.say(hoards[m.id].name,'The oilcloth has held. The last knot comes away in your hand.',{big:true,kind:'Chest opened',note:m.cargo?'Shared among those present':'+'+(m.gold+14)+' crowns',time:8})
+     g.places.say(hoards[m.id].name,'The oilcloth has held. The last knot comes away in your hand.',{big:true,kind:'Chest opened',note:m.cargo?'Shared among those present':'+'+crowns(m.gold+14),time:8})
     }
     return
    }
@@ -141,7 +142,7 @@ export function makeDrift(scene,chart,g,palette){
    const top=built(b=>{b.box('oak',0x4a3423,0,-.3,0,1.05,.32,.62);for(let i=0;i<90;i++){const a=i*2.4,k=Math.sqrt(hash(i,1)),r=.4*k;b.at(1.1*r*sin(a),.6+.13*(1-k*k)+.012*(i%4),.62*r*cos(a),i,.5*(hash(i,3)-.5)).round('brass',i%3?0xffd060:0xffe79a,0,0,0,.034,.008,.034,9)}});root.children[0].add(top)
    root.scale.setScalar(1.3);const glow=glowball(0xffd070,2.1);glow.position.y=.95;glow.userData.own=true;root.add(glow);shows.push({root,glow,t:0})
    if(g.walker&&hypot(g.walker.x-m.x,g.walker.z-m.z)<60)g.sound?.play('treasure',1)
-   if(m.by===g.p.id)g.places.say(hoards[m.id].name,'It is all still here. Somebody pushed the lid down with both hands and walked away, meaning to come back.',{big:true,kind:'Dug up',note:m.cargo?'Shared among those present':'+'+(m.gold+14)+' crowns',time:8})
+   if(m.by===g.p.id)g.places.say(hoards[m.id].name,'It is all still here. Somebody pushed the lid down with both hands and walked away, meaning to come back.',{big:true,kind:'Dug up',note:m.cargo?'Shared among those present':'+'+crowns(m.gold+14),time:8})
    const old=spots.get(m.id);if(old){clear(old.root);spots.delete(m.id)}
   }
  }

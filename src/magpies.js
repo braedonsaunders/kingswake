@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {shipless} from '../shared/start.js'
 import {flightAt,stolen,stolenById,flights} from '../shared/magpies.js'
 import {shores} from '../shared/harbors.js'
@@ -33,11 +34,11 @@ export function makeMagpies(g,{note}){
   const q=stolenById[m.id]
   if(m.op==='sank'){g.places.say('Gone to the bottom','Whatever it was, somebody will want it. The Magpies will only steal another.',{kind:'The Magpie',note:'Salvage on the water',time:5});g.sound?.bark('bosun','pieSank',{rank:2,delay:1.4});return}
   if(m.op==='took'){
-   if(!q)return g.places.say('The hold of the Magpie','Nothing in it that you have not carried home once already. The crowns will do.',{kind:'Taken whole',note:'+'+m.gold+' crowns',time:5,now:true})
-   g.places.say(q.name,q.text,{big:true,kind:'In the hold of the Magpie',note:'Belongs in '+town(q.port)+'  ·  '+m.n+' / '+stolen.length+'  ·  +'+m.gold+' crowns',time:9,now:true});speak(q.text);if(m.n===1)setTimeout(()=>note('Black and white sails  ·  Yours to fly, from any shipyard'),9500);return
+   if(!q)return g.places.say('The hold of the Magpie','Nothing in it that you have not carried home once already. The crowns will do.',{kind:'Taken whole',note:'+'+crowns(m.gold),time:5,now:true})
+   g.places.say(q.name,q.text,{big:true,kind:'In the hold of the Magpie',note:'Belongs in '+town(q.port)+'  ·  '+m.n+' / '+stolen.length+'  ·  +'+crowns(m.gold),time:9,now:true});speak(q.text);if(m.n===1)setTimeout(()=>note('Black and white sails  ·  Yours to fly, from any shipyard'),9500);return
   }
   if(!q)return
-  g.places.say(m.rank||q.name,q.thanks+(m.rank?' That was the last of it. There is not a town on the lake that does not know your step.':''),{big:true,kind:'Back where it belongs',note:'+'+m.gold+' crowns  ·  '+m.n+' / '+stolen.length+' brought home',time:m.rank?12:10});g.sound?.play('success',.8);speak(q.thanks)
+  g.places.say(m.rank||q.name,q.thanks+(m.rank?' That was the last of it. There is not a town on the lake that does not know your step.':''),{big:true,kind:'Back where it belongs',note:'+'+crowns(m.gold)+'  ·  '+m.n+' / '+stolen.length+' brought home',time:m.rank?12:10});g.sound?.play('success',.8);speak(q.thanks)
  }
  // One line for the quest journal.
  function errand(){

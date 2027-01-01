@@ -274,19 +274,19 @@ test('a sailor earns a personal first call even on a familiar freight run',()=>{
   said.length=0
   for(let i=0;i<40&&a.ship.active;i++){nav(a,'dock');if(a.ship.active)world.w.time+=20}
   assert.equal(a.ship.active,false)
-  assert.ok(said.some(m=>m.only===a.id&&m.receipt?.includes('23 crowns')))
+  assert.ok(said.some(m=>m.only===a.id&&m.receipt?.includes('230 silver')))
   assert.ok(!said.some(m=>m.only===b.id&&m.receipt))
  }
  run()
  assert.equal(a.gold,before+23)
  assert.equal(b.gold,gold+18)
  assert.ok(b.own.known.includes('elm'))
- assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('+18 crowns for your first call')))
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('+180 silver for your first call')))
  pullUp(world,a.ship,port('west'))
  run()
  assert.equal(a.gold,before+46)
  assert.equal(b.gold,gold+18)
- assert.ok(!said.some(m=>m.only===b.id&&m.text?.includes('crowns')))
+ assert.ok(!said.some(m=>m.only===b.id&&m.text?.includes('silver')))
 })
 
 test('a sounding stays on the water through a turn and gives way to a new shoal',()=>{
@@ -338,7 +338,7 @@ test('signing on 12 m from Sylhaven leaves its berth and first-call money open',
   }
  }
  assert.ok(own.known.includes('oak'));assert.equal(b.gold,gold+18)
- assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('Sylhaven')&&m.text.includes('+18 crowns')))
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.includes('Sylhaven')&&m.text.includes('+180 silver')))
 })
 
 test('a sailor joining from open water puts their boat back at its own last berth',()=>{

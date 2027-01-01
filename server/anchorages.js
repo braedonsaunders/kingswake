@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {challengeAt} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {chain,chainUp} from '../shared/sluice.js'
@@ -84,7 +85,7 @@ function muster(world,c,state){
   for(const q of world.active.values())if(!world.still.has(q.id)&&range(coast(q),c)<90){
    ;(q.tales??=[]).push('cove.'+c.id+'.'+state.round)
    reward(world,q,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
-   world.msg(c.name+' taken. '+c.bounty+' crowns and supplies.','haul',q.id)
+   world.msg(c.name+' taken. '+crowns(c.bounty)+' and supplies.','haul',q.id)
   }
   break
  }
@@ -106,7 +107,7 @@ export function taken(world,e,killer){
  ring(world,c.id)
  if(killer?.id>0&&!e.post){
   prize(world,killer,c.bounty)
-  world.msg(e.name+' defeated. Bounty paid, '+c.bounty+' crowns.','success',killer.id)
+  world.msg(e.name+' defeated. Bounty paid, '+crowns(c.bounty)+'.','success',killer.id)
  }
 }
 function knows(world,p,c){
@@ -210,7 +211,7 @@ export function tickCoves(world){
   const c=nearest(q,coves.filter(o=>!p.havens?.[o.id]))
   if(!c)continue
   ;(p.havens??={})[c.id]=true;p.lastNotice=w.time+day
-  world.msg(c.name+' · '+c.bounty+' crowns for '+captainAt(c,f.havens[c.id].round)+'. '+c.story,'toll',p.id)
+  world.msg(c.name+' · '+crowns(c.bounty)+' for '+captainAt(c,f.havens[c.id].round)+'. '+c.story,'toll',p.id)
  }
 }
 export function canHunt(world,s){

@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from './purse.js'
 import {calendar} from './season.js'
 import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
@@ -192,7 +193,7 @@ export const normalizeBundle=bundle=>{
  const out={}
  for(const [k,v] of Object.entries(bundle)){
   const key=k==='marks'?'gold':k
-  if(Number.isFinite(v)&&v>0)out[key]=(out[key]||0)+Math.floor(v)
+  if(Number.isFinite(v)&&v>0)out[key]=key==='gold'?plusCoin(out[key]||0,v):(out[key]||0)+Math.floor(v)
  }
  return out
 }
@@ -206,7 +207,6 @@ export function stepCost(step){
  return {}
 }
 function goodName(k,n=1){
- if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
  if(n===1)return base.replace(/berries$/,'berry').replace(/(tools|rations|furs|arrows|oatcakes|ribs|caltrops)$/,word=>word.slice(0,-1))
  if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='ammo'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
@@ -214,7 +214,7 @@ function goodName(k,n=1){
 }
 export const bundleText=bundle=>{
  const clean=normalizeBundle(bundle)
- const parts=Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n))
+ const parts=Object.entries(clean).map(([k,n])=>k==='gold'?crowns(n):n+' '+goodName(k,n))
  for(const [k,n] of Object.entries(bundle?.standing||{}))if(peoples[k])parts.push(peoples[k].many+' '+(n>0?'+':'')+n)
  return parts.join(' · ')
 }

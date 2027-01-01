@@ -3,6 +3,7 @@ import {quayGuard} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
 import {newItem} from '../shared/kit.js'
 import {whereabouts} from '../shared/crewmates.js'
+import {crowns} from '../shared/purse.js'
 import {castDrift} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {give as credit,reward as award} from './goods.js'
@@ -159,7 +160,7 @@ function uncover(world,p,id,hit){
    }
   }
   if(late)world.msg('The other crew took half. You kept the brass pin.','success',p.id)
-  else if(!shares)world.msg(p.name+' recovered '+gold+' crowns','success')
+  else if(!shares)world.msg(p.name+' recovered '+crowns(gold),'success')
   world.emit({type:'hoard',id,by:p.id,x:hit.x,y:hit.y??world.atlas.height(hit.x,hit.z),z:hit.z,gold,cargo:!!shares})
   const dug=hoardIds.filter(k=>book.found['hoard.'+k]).length
   if(dug===5||dug===16||dug===hoardIds.length)for(const q of near)if(!q.keeps.includes('spade'))q.keeps.push('spade')
@@ -235,7 +236,7 @@ function meet(world,p,o){
   const gold=6+floor(random()*9),news=sites.filter(s=>!s.secret&&s.rumour&&!p.sights.includes(s.id)&&!p.heard.includes(s.id)),s=news.length&&any(news)
   credit(p,{gold});credit(p,{gold:6})
   if(s)p.heard.push(s.id)
-  say('Safe aboard',any(strays)[0]+(s?'<br><br>“'+siteById.get(s.id).rumour+'”':''),{note:'+'+(gold+6)+' crowns'})
+  say('Safe aboard',any(strays)[0]+(s?'<br><br>“'+siteById.get(s.id).rumour+'”':''),{note:'+'+crowns(gold+6)})
  }
  world.tell(p)
 }

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {guardDoor} from './doorways.js'
 import {reverse} from '../shared/swing.js'
 import {materials,have,exchange,canBuild} from './goods.js'
@@ -10,7 +11,7 @@ function stairBlocked(b){
   return b.furniture?.some(o=>furniture[o.kind].h>0&&!furnishingClear(b,o.x,o.z,...extents(o)))
 }
 const count=(n,word)=>n+' '+word+(n===1?'':'s')
-const words={wood:'timber',stone:'stone',ore:'iron',gold:'crowns'}
+const words={wood:'timber',stone:'stone',ore:'iron',gold:'coin'}
 
 export function joineryAction(world,p,a){
   const {w}=world,q=p.travel
@@ -47,7 +48,7 @@ export function joineryAction(world,p,a){
     if(floorSlot(a.slot)&&old&&u.y>under+.14&&u.y<under+lift+1&&Math.max(Math.abs(u.x-b.x),Math.abs(u.z-b.z))<=1.5)return fail('Clear the upper floor first')
   }
   const from=materials(w,p,b)
-  for(const [k,n] of Object.entries(cost))if(!have(from,{[k]:n}))return fail('Not enough '+(words[k]||k)+'. This takes '+count(n,words[k]||k).replace(/(timber|stone|iron|crowns)s$/,'$1')+'.')
+  for(const [k,n] of Object.entries(cost))if(!have(from,{[k]:n}))return fail('Not enough '+(words[k]||k)+'. This takes '+(k==='gold'?crowns(n):count(n,words[k]||k).replace(/(timber|stone|iron)s$/,'$1'))+'.')
   if(!exchange(from,cost,credit))return fail('Make room for the returned materials first.')
   for(const [k,n] of Object.entries(delta)){
     b.paid[k]=(b.paid[k]||0)+n

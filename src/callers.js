@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 // The ones who come after dark: how a bear stands at somebody else's store, and
 // everything there is to say about it.
 import {makeBeast} from './beasts.js'
@@ -66,7 +67,7 @@ export function makeCallers(scene,chart,g){
   if(m.ev==='fed')say(bearLines.fed,{kind:'In the night',time:6},{n:m.took+(m.took===1?' ration':' rations')})
   if(m.ev==='bell'){say(thiefLines.bell,{kind:'From the tower',time:6,now:true,urgent:true});g.sound?.play('bell-alarm',.8)}
   if(m.ev==='landed'){say(thiefLines.landed,{kind:'Thieves',time:6,now:true,urgent:true});g.sound?.play('clatter',.9)}
-  if(m.ev==='both'){say(thiefLines.both,{big:true,kind:'The Magpies came by',note:'+'+m.gold+' crowns, dropped on the way to the boat',time:8,now:true});g.sound?.play('victory',.7)}
+  if(m.ev==='both'){say(thiefLines.both,{big:true,kind:'The Magpies came by',note:'+'+crowns(m.gold)+', dropped on the way to the boat',time:8,now:true});g.sound?.play('victory',.7)}
   if(m.ev==='away'){say(thiefLines.away,{kind:'Thieves',time:6,now:true,urgent:true});g.sound?.play('clatter',.7)}
   if(m.ev==='one'||m.ev==='none')say(thiefLines[m.ev],{kind:'The Magpies came by',note:'Take the Magpie on the lake, and it comes home',time:9,now:true},{n:m.took})
  }

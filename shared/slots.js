@@ -1,3 +1,4 @@
+import {exactCoin} from './purse.js'
 // Where things lie in a pack, a chest or a hold. How many there are is counted
 // elsewhere; this only says which square each stack is in, so arranging can never
 // make or lose anything. A layout is a list of squares: null, or [what, how many].
@@ -9,7 +10,7 @@ export const weightOf=k=>weights[k]??gearWeight(k)
 export const stackOf=k=>Object.hasOwn(lightKit,k)?24:100
 export const across=6
 const most=600,{min,max,floor,ceil}=Math
-const ok=(s,counts)=>Array.isArray(s)&&s.length===2&&typeof s[0]==='string'&&Object.hasOwn(counts,s[0])&&Number.isSafeInteger(s[1])&&s[1]>0
+const ok=(s,counts)=>Array.isArray(s)&&s.length===2&&typeof s[0]==='string'&&Object.hasOwn(counts,s[0])&&(s[0]==='gold'?exactCoin(s[1]):Number.isSafeInteger(s[1]))&&s[1]>0
 const trim=l=>{while(l.length&&!l[l.length-1])l.pop();return l}
 // Makes a layout agree with the counts again. What was gained fills the stacks
 // there are and then the first empty square. What was spent comes off the last

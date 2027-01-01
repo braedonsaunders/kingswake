@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {roadKey,roadCompany,riderAt} from '../shared/roadPeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
@@ -158,7 +159,7 @@ export function offerRoad(g,q,send){
   }
   const offer=wares[j.role]
   if(!held&&current.need)choices.push(j.role==='axle'?{say:'Mend the axle · 1 timber',op:'mend'}:{say:'Calm the mare',op:'calm'})
-  if(offer&&!held&&!current.short)choices.push({say:'Buy '+offer[0]+' · '+offer[1]+' crowns',op:'buy'})
+  if(offer&&!held&&!current.short)choices.push({say:'Buy '+offer[0]+' · '+crowns(offer[1]),op:'buy'})
   g.converse({id:'road'+id,name:title},{id:'speaker',talk:{name:person.name,voice:person.name,nodes:{first:{text:held?person.name+' raises both hands.':helped?person.name+' waves a thank you.':'“'+line+'”',line,tail,choices}}},pick(c){
    g.resume()
    if(c.op==='board')send('transport',{op:'passenger',id})

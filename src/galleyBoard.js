@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {ports} from '../shared/harbors.js'
 import {callsAt,fare} from '../shared/galleys.js'
@@ -51,7 +52,7 @@ export function timeBoard(root,chart,g){
    k.font='italic 31px Lora, Georgia';k.fillText('for '+shores[q.to].name,99,y+35,555)
    k.textAlign='right';k.font='600 35px Lora, Georgia';k.fillStyle=d<=0?red:ink;k.fillText(d<=0?'Boarding':d<55?'Due now':ceil(d/60)+' min',713,y,182)
   })
-  k.textAlign='center';k.font='italic 28px Lora, Georgia';k.fillStyle=red;k.fillRect(58,625,652,2);k.fillText('Wave her in. Pay '+fare+' crowns aboard.',384,665);map.needsUpdate=true
+  k.textAlign='center';k.font='italic 28px Lora, Georgia';k.fillStyle=red;k.fillRect(58,625,652,2);k.fillText('Wave her in. Pay '+crowns(fare)+' aboard.',384,665);map.needsUpdate=true
  }
  return {
   update(x,z,time){

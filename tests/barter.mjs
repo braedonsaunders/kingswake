@@ -2,13 +2,9 @@
 // for something, both see the same live state, agree, and verify mid-trade
 // disconnect leaves zero loss and zero duplication. Modelled on tests/company.mjs.
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
 import {voyage,known,pulse,wait} from './harness.mjs'
 import {townSpot} from './townSpot.mjs'
 import {townAt} from '../shared/lakeside.js'
-
-const proofDir='/tmp/ex/crew/ease'
-fs.mkdirSync(proofDir,{recursive:true})
 
 const spot=townSpot('west',-2.3,-23.7)
 const v=await voyage('barter',({world,p,w})=>{
@@ -27,7 +23,6 @@ const {page:a}=v
 const st=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()))
 const until=async(f,t=12000)=>{const end=Date.now()+t;while(Date.now()<end){if(await f())return true;await wait(60)}return false}
 const snap=async(p,n)=>{
- await p.screenshot({path:`${proofDir}/${n}.jpg`,type:'jpeg',quality:90})
  await p.screenshot({path:`${v.out}/${n}.jpg`,type:'jpeg',quality:90})
 }
 async function openIris(){
@@ -59,7 +54,7 @@ try{
  await b.keyboard.press('KeyE')
  assert.ok(await until(()=>b.$eval('#dialog',e=>!!e.querySelector('.ct-grid')&&e.textContent.includes('Rowan'))),'Iris joins trade modal')
 
- // 3. Rowan hands over 3 timber + 5 crowns and asks for 2 fish.
+ // 3. Rowan hands over 3 timber + 50 silver 1 copper and asks for 2 fish.
  const set=async(page,key,n)=>{
   await page.click('[data-item="'+key+'"]')
   for(let j=1;j<n;j++)await page.click('[data-ct=more]')
@@ -68,12 +63,18 @@ try{
  const terms=(page,pattern)=>until(async()=>pattern.test(await page.locator('.ct-note').innerText()))
  await set(a,'give/wood',3)
  assert.ok(await terms(a,/3 timber/i))
- await set(a,'give/gold',5)
- assert.ok(await terms(a,/5 crowns/i))
+ await set(a,'give/gold',1)
+ assert.ok(await terms(a,/1 copper/i))
+ await a.click('[data-item="give/gold"]')
+ for(let j=0;j<14&&await a.locator('.ct-step b').innerText()!=='50s';j++)await a.click('[data-ct=more]')
+ assert.equal(await a.locator('.ct-step b').innerText(),'50s')
+ await a.click('[data-ct=buy]')
+ assert.ok(await terms(a,/50 silver 1 copper/i))
  await a.click('[data-ct=tab2]')
  await set(a,'ask/fish',2)
- for(const page of [a,b])assert.ok(await terms(page,/(?=.*3 timber)(?=.*5 crowns)(?=.*2 fish)/is))
+ for(const page of [a,b])assert.ok(await terms(page,/(?=.*3 timber)(?=.*50 silver 1 copper)(?=.*2 fish)/is))
  await wait(200)
+ assert.doesNotMatch(await a.locator('#dialog').innerText(),/You have 2\s+Fish/i)
  await snap(a,'barter-1-rowan')
  await snap(b,'barter-2-iris')
 
@@ -94,10 +95,10 @@ try{
  const pa=(await st(a)).player,pb=(await st(b)).player
  assert.equal(pa.goods.wood,7,'Rowan timber after trade')
  assert.equal(pa.goods.fish,2,'Rowan fish after trade')
- assert.equal(pa.gold,20,'Rowan crowns after trade')
+ assert.equal(pa.gold,19.999,'Rowan balance after trade')
  assert.equal(pb.goods.wood,3,'Iris timber after trade')
  assert.equal(pb.goods.fish,4,'Iris fish after trade')
- assert.equal(pb.gold,15,'Iris crowns after trade')
+ assert.equal(pb.gold,15.001,'Iris balance after trade')
  await snap(a,'barter-4-done')
 
  // 6. Drop-safe test: open a second trade, both put items on table, Rowan agreed, then Iris drops connection!
@@ -120,14 +121,14 @@ try{
  const paAfter=(await st(a)).player
  assert.equal(paAfter.goods.wood,7,'Rowan timber unchanged after mid-trade drop')
  assert.equal(paAfter.goods.fish,2,'Rowan fish unchanged after mid-trade drop')
- assert.equal(paAfter.gold,20,'Rowan crowns unchanged after mid-trade drop')
+ assert.equal(paAfter.gold,19.999,'Rowan balance unchanged after mid-trade drop')
 
  // Reconnect Iris in a fresh browser context and prove zero loss & zero duplication!
  iris2=await openIris()
  const pbAfter=(await st(iris2.page)).player
  assert.equal(pbAfter.goods.wood,3,'Iris timber unchanged after mid-trade drop')
  assert.equal(pbAfter.goods.fish,4,'Iris fish unchanged after mid-trade drop')
- assert.equal(pbAfter.gold,15,'Iris crowns unchanged after mid-trade drop')
+ assert.equal(pbAfter.gold,15.001,'Iris balance unchanged after mid-trade drop')
 
  assert.deepEqual(v.errors,[])
  console.log('ok barter')

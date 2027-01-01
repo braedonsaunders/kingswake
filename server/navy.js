@@ -397,7 +397,7 @@ function berth(world,s,port,crew=[]){
  let reward=firstCall(s,port)
  let receipt
  if(s.bill?.to===port.id){
-  receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+reward+' first call = '+crowns(reward+s.bill.pay):'')
+  receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+crowns(reward)+' first call = '+crowns(reward+s.bill.pay):'')
   reward+=s.bill.pay
   s.bill=null
  }
@@ -452,7 +452,7 @@ function yard(world,p,a){
   if(!d)return
   const bill=a.rebuild?rebuild(s,d,p.goods):{gold:d.cost}
   if(!bill||a.rebuild&&p.ships.some(o=>o.hull===d.hull))return fail('That ship is already yours.')
-  if(bill.gold>p.gold)return fail('Not enough crowns')
+  if(bill.gold>p.gold)return fail('Not enough coin')
   const error=commissionError(world,p,d);if(error)return fail(error)
   const {hull,fit}=d,other=hull!==s.hull
   const load=other&&!a.rebuild?p.ships.find(o=>o.hull===hull):s
@@ -487,11 +487,11 @@ function yard(world,p,a){
   const stock=p.goods
   if(stock.wood<8||stock.ore<2)return fail('Requires 8 timber and 2 iron ore')
   exchange(p,{wood:8,ore:2},{gold:10})
-  msg(world,s,'Timber and iron delivered  ·  +10 crowns','cargo')
+  msg(world,s,'Timber and iron delivered  ·  +'+crowns(10),'cargo')
  }else if(a.op==='shot'&&(a.kind==='all'||special.includes(a.kind))){
   if(!special.some(k=>(a.kind==='all'||a.kind===k)&&missing(s,k)))return fail('The lockers are full')
   const {cost,text}=buyShot(world,p,s,a.kind)
-  if(!cost)return fail('Not enough crowns')
+  if(!cost)return fail('Not enough coin')
   msg(world,s,text+'  ·  −'+crowns(cost),'cargo')
  }else if(a.op==='refill'){
   s.refill=!s.refill;p.refillBuy=s.refill;if(s.refill)p.autoRefill=true
@@ -753,7 +753,7 @@ function loot(world,s,id){
  const tier=regionTier(q.x,q.z)
  award(world,captain(world,s),{gold:q.pay,wood:4,ore:2,...bundle(tier)});s.kits=Math.min(5,s.kits+1)
  const shot=q.shot&&stow(s,{[q.shot]:3})
- msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
+ msg(world,s,'Salvaged  ·  +'+crowns(q.pay)+', tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function clearToLower(world,s){
  return !danger(world,s,300)
@@ -924,7 +924,7 @@ export function navyAction(world,p,a){
   case 'toll':{
    const e=world.w.fleet.enemies.find(o=>o.hunt==='toll'&&o.hp>0&&o.warned&&range(s,o)<370&&!boardable(o))
    if(!e||s.tollUntil>now||helmsman(world,s)!==p.id)return
-   if(!debit(p,{gold:12}))return msg(world,s,'The toll is 12 crowns.')
+   if(!debit(p,{gold:12}))return msg(world,s,'The toll is '+crowns(12)+'.')
    s.tollUntil=now+300
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }

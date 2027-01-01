@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {stance} from './combat.js'
 import {meet} from './sword.js'
 import {fogAt} from '../shared/fog.js'
@@ -29,7 +30,7 @@ function clock(r,t){
 function seize(world,p,r,cost,line){
  const fine=Math.min(p.gold||0,cost)
  if(fine)pay(p,{gold:fine})
- world.msg((fine?'Lost '+fine+' crowns. ':'')+line,'bell',p.id)
+ world.msg((fine?'Lost '+crowns(fine)+'. ':'')+line,'bell',p.id)
  delete r.warn
  p.jobs.rev++
 }
@@ -64,9 +65,9 @@ export function answerHail(world,p,entry,choice,target){
   say('Ice over the loose tray. The floor lies flat.')
  }else if(choice===1){
   if(!r.warn||range(s,target)>target.r)return
-  if(!pay(p,{gold:4}))return say('The duty hand wants four crowns.')
+  if(!pay(p,{gold:4}))return say('The duty hand wants '+crowns(4)+'.')
   r.paid=true
-  say('Four crowns. A thumb on the scale. They let you through.')
+  say(crowns(4)+'. A thumb on the scale. They let you through.')
  }else if(choice===2){
   if(!look.quiet)return say('Ease below 5 mph to reach the stern light.')
   if(r.shutter)dropLine(world,p,entry.id)
@@ -121,7 +122,7 @@ function answerSearch(world,p,entry,i,target){
   if(k==='gate'||k==='mail'){
    if(!flying(q)||flying(q)!==r.cloth||(q.uid??q.id)!==r.ship||!bow(k,q))return fail('The same ship and cloth. Show your bow to the north.')
    if(k==='gate'&&!!i!==r.goose)return fail('Who did Céleste put in the chair?')
-   if(k==='mail'&&i&&!pay(p,{gold:5}))return fail('Five crowns, or let him inspect the hem.')
+   if(k==='mail'&&i&&!pay(p,{gold:5}))return fail(crowns(5)+', or let him inspect the hem.')
   }
   if(k==='launch')r.ship=q.uid??q.id
  }
@@ -309,7 +310,7 @@ export function workTrick(world,p,entry,target){
   case 'screen':{
    if(r.lostGlass)return hold(near&&q.swim&&q.depth>.7,11)
    if(!p.travel)return false
-   if(heat(p.tool==='lantern'||!low&&!q.swim||q.swim&&q.depth<.45,36,'The launch is turning! Hood your light, crouch or dive. Seven crowns at risk.')){
+   if(heat(p.tool==='lantern'||!low&&!q.swim||q.swim&&q.depth<.45,36,'The launch is turning! Hood your light, crouch or dive. '+crowns(7)+' at risk.')){
     r.lostGlass=true
     seize(world,p,r,7,'They broke the glass. Swim out to the red float and dive for the spare.')
     return false
@@ -435,7 +436,7 @@ export function workTrick(world,p,entry,target){
     r.heard=t+2.5;p.jobs.rev++
     tell('A splash. The lookout swings the light round.','wood')
    }
-   if(heat(sight(w,r,q)||lamp.lit&&!submerged&&q.tool==='lantern',23,'In the light! Dive or slide down. Eight crowns at risk.')){
+   if(heat(sight(w,r,q)||lamp.lit&&!submerged&&q.tool==='lantern',23,'In the light! Dive or slide down. '+crowns(8)+' at risk.')){
     r.cut=true;r.s=2;delete r.grip
     wet(world,p)
     seize(world,p,r,8,'They cut the sail loose! Follow the red float down.')
@@ -469,7 +470,7 @@ export function workTrick(world,p,entry,target){
    if(r.impound)return hold(look.quiet,22)
    if(r.stowed&&look.room<6){delete r.stowed;p.jobs.rev++;tell('Cargo lifted the loose floor. Make room or turn away.')}
    const pass=look.covered||look.quiet&&(r.paid||r.stowed===q.id||paper==='receipt'||paper==='berth'&&d>75)
-   if(heat(!pass,Math.round(120+look.conceal*50),'Customs hail! Answer in Quests. Six crowns and the tray at risk.')){
+   if(heat(!pass,Math.round(120+look.conceal*50),'Customs hail! Answer in Quests. '+crowns(6)+' and the tray at risk.')){
     dropLine(world,p,entry.id)
     r.impound=true
     seize(world,p,r,6,'Tray seized. Find the duplicate at the red float.')

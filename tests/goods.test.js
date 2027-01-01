@@ -411,7 +411,7 @@ test('a clan keeps crowns in its store, and a stranger can only add to them',()=
  move(b,'store','pack',5);assert.equal(b.gold,3,'not theirs to take')
  w.clans=[{id:900,name:'Two',lead:a.id,with:[a.id,b.id],asked:[]}];a.kin=[b.id];b.kin=[a.id];heard.length=0
  move(b,'store','pack',15);assert.equal(b.gold,18);assert.equal(kept(),was+10)
- assert.ok(heard.some(m=>m.text==='Elm took 15 crowns from the store at '+left.name),'the other one is told')
+ assert.ok(heard.some(m=>m.text==='Elm took 150 silver from the store at '+left.name),'the other one is told')
  for(const n of [0,-5,1.5,9999])move(b,'store','pack',n)
  move(a,'pack','store',11);assert.equal(a.gold,10);assert.equal(b.gold,18);assert.equal(kept(),was+10)
 })

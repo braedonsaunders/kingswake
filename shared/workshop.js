@@ -120,7 +120,7 @@ export const recipes={
  fuel:['still','Beacon oil','herb',{spirit:1},'oil',3,'Pack three oils to brighten your lantern.'],
  elixir:['still','Endurance tonic','tonic',{spirit:1},'fed',420,'For seven minutes you heal faster and get your breath back sooner in a fight.'],
  ink:['desk','Grind ink','letters',{spirit:1,wood:1},'ink',2,'Blend charcoal and extract for commissions.'],
- maps:['desk','Sell lake charts','letters',{ink:1,cloth:1},'gold',3,'Trade a set of hand-drawn charts for crowns.'],
+ maps:['desk','Sell lake charts','letters',{ink:1,cloth:1},'gold',3,'Trade a set of hand-drawn charts for coin.'],
  treaty:['desk','Royal commission','master',{ink:1,bar:1,cloth:1},'gold',7,'Sell an illuminated charter with a steel seal.'],
  tan:['tanner','Tan leather','hides',{furs:1,wood:1},'leather',2,'Bark, water and patience. Two hides’ worth of leather for armour.'],
  rest:['cot','Take a rest','roots',{},'rest',90,'Heal 30 health plus 5 per comfort. Heal faster for a while afterwards. Rest again in 60s.'],

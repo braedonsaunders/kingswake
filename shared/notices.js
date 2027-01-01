@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 import {captainWeapon} from './heavy.js'
 import {camps} from './marches.js'
 import {leader,takings,strongholdRumours} from './outlaws.js'
@@ -38,7 +39,7 @@ export function notices(w,id,eye,p){
   for(const to of ids){
    const value=pays(w,to,k,lot,p)
    if(to!==id&&value-price>best){
-    best=value-price;trade=wares[k].name+' · Buy '+lot+' here for '+price+' crowns. '+shores[to].name+' pays '+value+' today.'
+    best=value-price;trade=wares[k].name+' · Buy '+lot+' here for '+crowns(price)+'. '+shores[to].name+' pays '+crowns(value)+' today.'
    }
   }
  }

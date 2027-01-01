@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {breakerFare} from '../shared/iceLock.js'
 import {ours,berthSize,controlsPier,recallBlock} from '../shared/flotilla.js'
 import {boatless,noShip} from '../shared/start.js'
@@ -46,7 +47,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   }).join('')
   const s=chosen,h=specs(s),sunk=s.hp<=0||v.damageAtSea?.['m'+s.id]?.sunk!=null
   const why=g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
-  const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+breakerFare(s)+' crowns','breaker')):s.limp&&s.eta?'':s.limp?act('Mend · 5 crowns','mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
+  const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+crowns(breakerFare(s)),'breaker')):s.limp&&s.eta?'':s.limp?act('Mend · '+crowns(5),'mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
   const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
   const actions=change+join+act('Mark on map','mark')
   const posts=roles.map(k=>{
@@ -60,7 +61,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
    if(pick!=null)return '<small>'+n+' · '+ways[pick]+'</small>'
    if(o.level<n)return ''
    return ways.map((t,a)=>act(n+' · '+t,'skill','-'+role+'-'+a+'-'+n)).join('')
-  }).join(''):act('Next hand','post','-'+role+'-'+((i+1)%7))+act('Hire · '+wage(role)+' crowns','hire','-'+role+'-'+i,true)
+  }).join(''):act('Next hand','post','-'+role+'-'+((i+1)%7))+act('Hire · '+crowns(wage(role)),'hire','-'+role+'-'+i,true)
   const details='<div class="fleet-card">'+face(o)+'<div><strong>'+title+'</strong><small>'+(held?berths[role]+' · Level '+o.level+(o.level<10?' · '+Math.floor(o.xp)+' / '+nextRank(o.level):''):'Hire at a harbour')+'</small><p>'+story(o).map(escaped).join('<br>')+'</p></div></div>'
   const orders=sea&&s.escort?signals.map((k,j)=>act(k,'signal','-'+j,k===s.signal)).join(''):''
   const piers=harbours(v).filter(o=>controlsPier(v,g.p,o.own)&&range(o,here)<215)

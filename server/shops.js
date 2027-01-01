@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {counterReply} from '../shared/orcCounter.js'
 import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
@@ -43,7 +44,7 @@ function holdUp(world,p,town,s,c,key,reply){
   if(c.armed)return void fireBack(world,p,town,t)
   const gold=book.gold
   if(gold&&!move({coins:book,goods:{},limit:0},p,{gold}))return
-  reply(11,gold?gold+' crowns':'The till is empty.')
+  reply(11,gold?crowns(gold):'The till is empty.')
  })
 }
 export function shopAction(world,p,a){
@@ -100,7 +101,7 @@ export function shopAction(world,p,a){
   const gold=each*lots
   if(!barter([pack(p)],{[k]:qty*lots},{gold},till))return world.msg('The till is short.','',p.id)
   if(book.sold[k])book.sold[k]=Math.max(0,book.sold[k]-lots)
-  return reply(7+n%2,'Received '+gold+' crowns')
+  return reply(7+n%2,'Received '+crowns(gold))
  }
  if(a.op!=='buy'||o.onlySell)return
  if(o.wear||o.hat){
@@ -117,7 +118,7 @@ export function shopAction(world,p,a){
   closet[k]=true
   Object.assign(p,fit)
   if(o.tint)p.lining=true
-  return reply(5,owned?'Worn':'Paid '+price+' crowns')
+  return reply(5,owned?'Worn':'Paid '+crowns(price))
  }
  if(isArmour(k)&&hasGear(p,k)){
   p.worn=tryOn(p,o).worn
@@ -178,7 +179,7 @@ export function shopAction(world,p,a){
  }
  newItem(p,k==='steel'?'sword':k)
  book.sold[k]=(book.sold[k]||0)+lots
- return reply(5+book.sold[k]%2,'Paid '+total+' crowns')
+ return reply(5+book.sold[k]%2,'Paid '+crowns(total))
 }
 
 // Count a regular's purchase once, near the end of their stop. Leave

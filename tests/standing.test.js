@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {readCoins} from '../server/coinSave.js'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {band,earn,resident,standings} from '../shared/regard.js'
@@ -13,7 +14,7 @@ import {addPlaces,stepTarget,readJob} from '../shared/jobs.js'
 test('an old lake pays each receipt and counts each completed town only once for both sailors',()=>{
  const lake=new World()
  lake.add('a','Rowan');lake.add('b','Aster')
- const saved=JSON.parse(JSON.stringify(lake.save()))
+ const saved=JSON.parse(JSON.stringify(readCoins(lake.save())))
  const bale={from:'west',to:'cairn',pay:11,cost:{food:2}}
  saved.w.realm={tales:{oak:{closed:true},west:{choice:0}},store:{bell:bale},seals:{west:true},voice:{},moths:[]}
  const {a,b}=saved.people

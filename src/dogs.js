@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {petView,stroke} from './petHand.js'
 import {dogAt} from '../shared/dogWalk.js'
 import {dogOf,gifts,allDogs} from '../shared/dogs.js'
@@ -51,7 +52,7 @@ export function makeDogs(g,{send,note}){
   const c=dogOf(m.id);if(!c)return
   if(m.n===1)g.places.say(c.name,c.first,{kind:'The dog of '+g.townAt()?.port.name,note:c.tale,time:9})
   else if(m.gift)g.places.say(c.name+' has brought you something',gifts[m.gift],{kind:'Dropped at your feet',time:6})
-  if(m.all)setTimeout(()=>g.places.say('Every dog on the lake','All eighteen of them. They have talked, and they are in agreement about you.',{kind:'A good reputation',note:'+60 crowns, from several people who would rather not be named',time:9}),m.gift||m.n===1?9500:300)
+  if(m.all)setTimeout(()=>g.places.say('Every dog on the lake','All eighteen of them. They have talked, and they are in agreement about you.',{kind:'A good reputation',note:'+'+crowns(60)+', from several people who would rather not be named',time:9}),m.gift||m.n===1?9500:300)
  }
  function lean(camera){
   if(petting)petView(camera,on.dog,g.clock-petting.at,petting.for)
