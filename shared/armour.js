@@ -159,7 +159,7 @@ export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)
 export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
 export const armourTier=(p,k)=>hasArmour(p,k)?tierOf(p,k):0
-export const titleOf=(p,k)=>[tierLabels[armourTier(p,k)],armour[k].name].filter(Boolean).join(' ')
+export const titleOf=(p,k)=>[tierLabels[armourTier(p,k)],k==='furCoat'&&p.gifts?.emberroar?'Cinder hide':armour[k].name].filter(Boolean).join(' ')
 export const heavyPiece=k=>makes[armour[k]?.make]?.weight>=30
 export function loadPenalty(p){
  let sum=0

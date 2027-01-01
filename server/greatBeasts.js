@@ -1,3 +1,4 @@
+import {casts,worldPose} from '../shared/population.js'
 import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
 import {issueGear} from './workshop.js'
@@ -12,7 +13,8 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {putFighter} from './jobs.js'
 import {reward,pay} from './goods.js'
-import {timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {seasonAt} from '../shared/season.js'
+import {stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -81,6 +83,7 @@ export function bloodKill(game,e,p){
  const {world,w}=game,den=dens[e.den],key=den.gift
  if(!key)return
  if(e.den==='frostking')delete w.fracture
+ if(e.hunters)w.taken['siege.home']=w.time+98
  if(den===cut)w.quarry.spent=true
  if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
@@ -102,6 +105,10 @@ export function bloodKill(game,e,p){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
+  if(key==='emberroar'){
+   o.gear.furCoat=max(+o.gear.furCoat||0,3);o.gear.maul=max(+o.gear.maul||0,3)
+   world.msg('A siege maul and a winter hide.','success',id)
+  }
   if(key==='mistmire'){
    if(!o.ship.owned.includes('reedbark'))o.ship.owned.push('reedbark')
    world.msg('Reed-bark plating is ready at the shipyard.','build',id)
@@ -136,6 +143,29 @@ function mist(w,q,radius,seconds,by){
  fields.push({id:++w.serial,by,k:'smokepot',mist:radius,x:q.x,z:q.z,y:Math.max(0,q.y||0),land:w.time,until:w.time+seconds})
  return true
 }
+function roar(world,p,q){
+ const game=world.marches,v=game.w,now=v.time
+ const u=sin(q.yaw),z=-cos(q.yaw)
+ const ahead=o=>distance(o,q)<=12&&(o.x-q.x)*u+(o.z-q.z)*z>=.61*distance(o,q)&&Math.abs((o.y??q.y)-q.y)<4
+ world.emit({type:'shoreHit',sound:'bear',at:{x:q.x,y:q.y+1.5,z:q.z}})
+ for(const e of [...v.enemies,...Object.values(game.hunt.animals)]){
+  if(e.hp>0&&!e.contact&&!e.calm&&ahead(e))game.stun(e,now,2)
+ }
+ // Melt a short seam in the same sheet the seals breathe through.
+ for(let i=5;i<=11;i+=2){
+  const x=q.x+u*i,w=q.z+z*i
+  if(bearingIce(game.t,x,w)&&winterWild(game.t,v,x,w,2)&&!Object.values(v.tracks).some(o=>o.kind==='underice'&&distance(o,{x,z:w})<3)){
+   if([...world.active.values()].some(o=>o.travel&&distance(o.travel,{x,z:w})<2))continue
+   ;(v.breathing??=[]).push({x,z:w,until:now+12,ember:true})
+  }
+ }
+ for(const b of [...v.builds,...Object.values(v.logs||{})]){
+  if(!ahead(b)||!['camp','torch','cordwood'].includes(b.kind)&&b.hits===undefined)continue
+  if((v.fields??=[]).length>=260)break
+  v.fields.push({id:++v.serial,by:p.id,k:'firepot',hearth:true,x:b.x,z:b.z,y:b.y+(b.kind==='torch'?1.4:0),land:now,until:now+32})
+ }
+ for(const o of [p,...beside(world,p,12,q)])if(o===p||o.travel&&ahead(o.travel))o.travel.kindled=now+20
+}
 const giftRate=p=>p.gifts?.veilsight?.antler?.75:1
 export function bloodAction(world,p,a){
  const now=world.w.time,q=p.travel
@@ -157,7 +187,11 @@ export function bloodAction(world,p,a){
    if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
    p.untilBlood=p.nextGift=until
   }else{
-   if(p.howl>now||!mist(world.w.province,q||p.ship,25,20,p.id))return
+   if(p.howl>now)return
+   if(p.blood==='emberroar'){
+    if(!q)return
+    roar(world,p,q)
+   }else if(!mist(world.w.province,q||p.ship,25,20,p.id))return
    p.howl=now+55
   }
   spend(p,cost)
@@ -227,6 +261,15 @@ export function hideDamage(e,p,n,now,game,melee,kind){
   }
   if(e.den==='icewight')return round(n*(iron(p.tool)||p.tool==='axe'||p.tool==='pick'?1.62:.56))
  }
+ if(e.den==='cinderback'){
+  const cool=e.cooled>now
+  e.plates??=0
+  if(kind!=='cover'&&cool&&e.plates<4&&!(e.split+.78>now)&&(melee||kind==='pierce'||kind==='head')){
+   e.plates++;e.split=now
+   game.world.emit({type:'shoreHit',sound:'block',at:{x:e.x,y:e.y+2,z:e.z}})
+  }
+  return round(n*(.29+.19*e.plates)*(cool?1.3:1))
+ }
  if(e.den==='sedgemaw'){
   const a=heading(e,p)-e.yaw
   const iron=melee&&(p.tool==='hammer'||p.tool==='maul')&&Math.abs(sin(a))>.47
@@ -259,10 +302,46 @@ export function hideDamage(e,p,n,now,game,melee,kind){
 
 // Test the antlers ahead of the feet. A thin tree snaps, a stout one
 // catches the palm of the rack and gives somebody time to get round it.
+function siege(game,e,players){
+ const {world,w,t}=game,now=w.time
+ if(!(e.check>now)){
+  e.check=now+.5
+  if(seasonAt(world.w).snow>.12||weatherAt(now,e.x,e.z).rain>.1||e.y<.24||
+   w.fields?.some(f=>f.mist&&f.until>now&&distance(e,f)<f.mist))e.cooled=now+4
+ }
+ e.heat=e.wind&&e.move==='coalroar'?1+2.4*Math.max(0,1-(e.launch-now)/2.2):e.cooled>now?.04:.25+e.stage*.31
+ const friend=players.find(o=>world.active.get(o.id)?.standing?.orc>=20&&distance(o,dens.cinderback)<55)
+ if(!friend){delete e.hunters;return}
+ const party=casts.find(c=>c.id==='siege')
+ if(!e.hunters){
+  e.hunters={}
+  for(const p of party.people)e.hunters[p.id]={ready:now+1.8+p.side*.84}
+ }
+ if(!e.target)return
+ for(const p of party.people){
+  const h=e.hunters[p.id]
+  if(h.ready>now||e.hp<=24)continue
+  const o=worldPose(party,p,world.w,t)
+  h.ready=now+5.8
+  if(!o||o.clip!=='idle'||distance(o,e)>=26)continue
+  game.hit(e,{...o,id:friend.id,tool:'bow'},13,'cover',{x:e.x,y:e.y+1.45,z:e.z})
+ }
+}
+
 export function breakTimber(game,e){
  const {w,t,nodes}=game,now=w.time,dx=sin(e.yaw),dz=-cos(e.yaw)
  const x=e.x+dx*2.35,z=e.z+dz*2.35
  const fence=timber(w,x,z,.81)
+ if(e.kind==='cinderback'){
+  const spear=w.fields?.find(f=>f.k==='spear'&&f.land<=now&&!f.target&&!f.bent&&distance(f,{x,z})<1.65&&Math.abs(f.y-e.y)<1.8)
+  if(spear){
+   spear.bent=true;e.caught=now+3.9
+   game.world.emit({type:'shoreHit',sound:'block',at:{x:spear.x,y:spear.y,z:spear.z}})
+   return true
+  }
+  if(fence){w.felled[fence.id]=now+600;game.world.emit({type:'shoreHit',sound:'fall',at:{...fence,y:e.y}})}
+  return false
+ }
  const n=fence||nodes.find(o=>o.type==='pine'&&!w.felled[o.id]&&Math.abs(o.y-e.y)<1.8&&Math.abs(o.x-x)<1.3&&Math.abs(o.z-z)<1.3&&distance(o,{x,z})<1.03+o.radius)
  if(!n)return false
  const at={x:n.x,y:n.y??t.height(n.x,n.z),z:n.z}
@@ -286,6 +365,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  e.speed=0
  if((home.wood||home.hollow)&&!wildGround(game.w,home)){calm(e);return}
  if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
+ if(e.den==='cinderback')siege(game,e,players)
  if(e.calm||e.stun>now)return
  if(home.deep)return keepDeep(game,e,home,refs,calm)
  if(home.ice){
@@ -376,6 +456,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
+  if(e.move==='caststake')return moveStone(game,e,p,players,refs,finish)
   if(spider&&e.aim)return catchRoots(game,e,p,players,refs,finish,attacks[e.move])
   if(home===cut&&(e.move==='heave'||e.move==='rockfall'))return moveStone(game,e,p,players,refs,finish)
   return strike(game,e,p,refs)
@@ -438,6 +519,11 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  // four metres makes every exchange another leap against a standing guard.
  const far=home.water&&p.row?3.94:bull?3:home.pack&&e.move==='bound'?6:2.58
  let move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3]
+ if(e.den==='cinderback'){
+  const panel=stockade.find(o=>!game.w.felled[o.id]&&distance(o,e)<5.6)
+  move=panel&&d>5&&e.beat%2?'caststake':d>11?'breach':e.beat%3===1?'coalroar':d<3.8?'clout':'breach'
+  if(move==='caststake')e.stake=panel.id
+ }
  if(spider){
   move=home.moves[e.beat%3]
   if(e.stage===2&&d>5&&move==='pendulum'&&d>13)return stride(game,e,a,e.burn?.82:.54)
@@ -476,10 +562,11 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
  }
  const m=attacks[move]
- if(!spider&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
+ if(!spider&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
+ if(move==='caststake')game.w.felled[e.stake]=now+600
  if(move!=='rockfall')e.yaw=a
  delete e.aim
  if(move==='pin'||move==='shroud')e.aim={x:p.x,y:game.t.height(p.x,p.z),z:p.z}
@@ -602,7 +689,7 @@ function moveStone(game,e,p,players,refs,finish){
    const x=wall.x+dx,z=wall.z+dz
    if(q.blocks.every(b=>distance(b,{x,z})>2))q.blocks.push({x,y:t.height(x,z),z})
   }
- }else if(at.y>.2&&distance(at,e)>2.7)q.blocks.push(at)
+ }else if(e.move==='heave'&&at.y>.2&&distance(at,e)>2.7)q.blocks.push(at)
  game.world.emit({type:'shoreHit',sound:'stomp',at:{...at,y:t.height(at.x,at.z)}})
  delete e.aim
  finish(game,e,hit)

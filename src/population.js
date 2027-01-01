@@ -63,6 +63,10 @@ export function population(throng){
     const hurt=g.w.province?.casualties?.[key]
     if(hurt?.alarm>g.w.time&&!hurt.raised&&Math.hypot(q.x-eye.x,q.z-eye.z)<30)g.people?.alarm(null,{at:hurt.hit,until:hurt.alarm},g.w.time,q.x,q.y,q.z,women.has(p.as))
     if(p.talk)q.hand.talk=p.talk
+    if(p.bow){
+     q.hand.bow=true;q.hand.lakeTime=g.w.time
+     q.hand.draw=q.held>=frame||q.clip!=='idle'?null:q.at.draw
+    }
     q.person=p;q.frame=frame
     if(p.deckHull)deckPlace(g,p,q)
     if(p.deckHull?.kind!=='ship')wearTownKit(q.hand,g.w.province?.outfits?.[key]||p)

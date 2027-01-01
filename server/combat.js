@@ -80,6 +80,7 @@ export function initCombat(game){
       e.next=max(game.w.time+.85,e.next||0)
     }
   }
+  game.stun=stun
   game.hit=(...a)=>impact(game,...a)
   game.clearTo=(a,b)=>!obstacle(game,point(a,.48),point(b,.65))
   game.combat={stances:new Map(),shots:[],cuts:[],serial:0}
@@ -462,8 +463,10 @@ export function combatAction(game,p,a){
     game.cool.set(p.id,now+(cross?arms.crossbow.delay:.64))
     state.aimAt=now
     if(game.loose?.(p,a.at))return game.emit({type:'swing',id:p.id,tool:p.tool,step:state.step})
-    const arrow=arrows.includes(p.arrowKind)&&p.goods?.[p.arrowKind]>0?p.arrowKind:'plain'
-    if(arrow!=='plain'&&!--p.goods[arrow])p.arrowKind='plain'
+    const lit=p.kindled>now
+    if(lit)delete p.kindled
+    const arrow=lit?'firearrow':arrows.includes(p.arrowKind)&&p.goods?.[p.arrowKind]>0?p.arrowKind:'plain'
+    if(!lit&&arrow!=='plain'&&!--p.goods[arrow])p.arrowKind='plain'
     fire(game,p,point(p,1.61),v,(cross?arms.crossbow.reach:bowRange)/hypot(v.x,v.y,v.z),Math.round((cross?focused?56:40:focused?35:21)*edgeFactor(p,p.tool)*(p.workshop?.edge>now?1.2:1)),arrow)
   }else{
     const arm=arms[p.tool],cost=(power?costs.heavy:costs.light)*(p.tool==='maul'?1.34:p.tool==='knife'?.66:1)
