@@ -12,7 +12,7 @@ import {hullRunes,reading,visitingBenches,buildLock,rebuild,timbers} from '../sh
 import {rail} from './chartCard.js'
 import {icon as sign} from './icons.js'
 import {duties,dutyOf} from '../shared/stations.js'
-import {crowns} from '../shared/purse.js'
+import {crowns,copper,pileOf} from '../shared/purse.js'
 import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
 import {spoils,hulls,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
@@ -25,7 +25,6 @@ const icons={
  rig:'M5 27L17 4l10 22M5 27c6-3 15-3 22-1M17 4v25M8 9l18-2M8 9C5 15 6 17 3 22l24-2-1-13',
  paint:'M16 2c-5 8-10 13-10 18a10 10 0 0 0 20 0C26 15 21 10 16 2M10 20q0 6 6 6',
  gun:'M3 16l21-9 2 6-19 7zM25 6l3 7M13 19h12v4h-6M9 23a5 5 0 1 0 10 0a5 5 0 1 0-10 0M23 27h6',
- coin:'M4 16a12 12 0 1 0 24 0a12 12 0 1 0-24 0M7 16a9 9 0 1 0 18 0a9 9 0 1 0-18 0M16 10l4 6-4 6-4-6z',
  contract:'M5 4h19q5 0 4 6h-6M9 8v18H3q0-5 4-5h2M5 26h15q3 0 3-4V5M13 11h6M13 15h6M13 19h4',
  wheel:'M6 16a10 10 0 1 0 20 0a10 10 0 1 0-20 0M16 2v28M2 16h28M6 6l20 20M26 6L6 26M13 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
  deck:'M5 8l5-3 12 1 5 4v16l-6 2-11-2-5-4zM10 5v21M22 6v22M5 10l22 3M5 19l22 3',
@@ -39,7 +38,7 @@ const icons={
 const icon=k=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const button=(key,label,cls='',disabled=false)=>'<button class="'+cls+'" data-nav="'+esc(key)+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
-const coin=n=>'<span class="nv-coin">'+icon('coin')+crowns(n,true)+'</span>'
+const coin=n=>'<span class="nv-coin">'+sign(pileOf(copper(n)))+crowns(n,true)+'</span>'
 const tabs={hull:'Hull',rig:'Sails',gun:'Arms',deck:'Build',paint:'Builder',contract:'Freight'}
 const labels={rig:'Rigging',cloth:'Sailcloth',battery:'Broadside',deck:'Foredeck',frame:'Hull works',hold:'Below deck',stern:'Stern defence'}
 const onboard=(s,key,part)=>s.owned.includes(key)||!part.cost
