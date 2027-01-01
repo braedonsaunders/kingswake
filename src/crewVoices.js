@@ -89,7 +89,7 @@ export class CrewVoices{
    }
    else if(n.sail===1&&!was.sail)this.play('make')
   }
-  if(n.turn!==was.turn&&!this.busy)this.play(night?'murmur':'chat',{turn})
+  if(!q.winterCamp&&n.turn!==was.turn&&!this.busy)this.play(night?'murmur':'chat',{turn})
  }
  leave(){
   if(this.item)this.sound.stop(this.item)

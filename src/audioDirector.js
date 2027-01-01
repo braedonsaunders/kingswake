@@ -393,7 +393,7 @@ export class Director{
    if(was.right&&!n.right)crew('gunner','readyright')
   }
   if(n.pilot&&!was.pilot)crew('topman','course')
-  if(n.storm!==was.storm)crew('topman',n.storm?'storm':'clear'),n.storm&&s.score.sting('st-dread',.7)
+  if(!q.winterCamp&&n.storm!==was.storm)crew('topman',n.storm?'storm':'clear'),n.storm&&s.score.sting('st-dread',.7)
   if(n.night&&!was.night)crew('topman','night',{delay:3})
   if(town&&this.landfall!==town.port.id&&!this.sighted){
    this.landfall=town.port.id

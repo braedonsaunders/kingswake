@@ -81,6 +81,15 @@
 .fish-species{display:grid;grid-template-rows:repeat(10,min-content);grid-auto-flow:column;grid-auto-columns:1fr;gap:0 1.1em;font-size:.94em}
 .fish-species>div{white-space:nowrap}
 .fish-species strong{font-size:.9em}
+.fish-tales .fish-species{grid-auto-columns:minmax(0,1fr);gap:0 .6em}
+.fish-tales .fish-species>div{white-space:normal;padding:.38em .48em}
+.fish-tales .fish-label{justify-content:center}
+.fish-columns:has(.fish-tales){grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+.fish-columns:has(.fish-tales) canvas{min-width:0;min-height:0}
+@media(max-width:910px){
+ .fish-tales .fish-species{font-size:13px}
+ .fish-tales .fish-species>div{gap:.2em;padding:.36em .24em}
+}
 .fish-latin{color:#b9c6b8;font:400 clamp(13px,1.05vw,16px) Lora,Georgia,serif;margin:-.35em 0 .2em}
 .fish-page p.fish-habits{color:var(--water);font-size:.94em}
 .fish-page footer{gap:2.1em}

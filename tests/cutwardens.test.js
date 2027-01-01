@@ -450,3 +450,24 @@ test('The range guard counts only companions on the same job at the point',()=>{
  assert.equal(two.length,one.length)
  assert.ok(two.every((hp,i)=>hp>one[i]&&hp<2*one[i]))
 })
+
+test('Barrow-hound leaves the light, circles the first bearing and warns before pouncing',()=>{
+ const game=new World(),p=game.add('hound','Hunter'),{w}=game
+ w.time=1600
+ p.district='';p.safe=0;p.atYard=false
+ p.jobs.orders={cutwardens:{state:'joined',standing:4}}
+ const id=act[4]
+ p.jobs.open[id]={s:1,b:[],n:0}
+ const at=stepTarget(readJob(id,p.jobs),w.time,w,p.id)
+ here(game,p,{x:at.x,z:at.z+5})
+ let side=0,behind=false,tell=false
+ for(let i=0;i<70;i++){
+  game.tick()
+  const dog=w.province.tracks['den:barrowhound/0']
+  if(!dog)continue
+  side=Math.max(side,Math.abs(dog.x-at.x))
+  if(dog.z>at.z+10)behind=true
+  if(dog.wind>w.time){tell=true;assert.equal(dog.move,'leap');break}
+ }
+ assert.ok(side>4&&behind&&tell,JSON.stringify({side,behind,tell}))
+})

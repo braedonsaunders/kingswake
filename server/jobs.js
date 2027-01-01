@@ -2,7 +2,7 @@ import {slipOf} from '../shared/skiffs.js'
 import {atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
 import {hullStage,spareNote} from '../shared/longSlip.js'
 import {frozenFields} from '../shared/season.js'
-import {FERRY_ID} from '../shared/westArmFerry.js'
+import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {westBook,openWarren} from './westWaters.js'
@@ -1002,7 +1002,7 @@ function tickEscorts(world,store){
    }
   }
 
-  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row||step.ferry&&p.travel?.rideSite?.id===FERRY_ID
+  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row||step.ferry&&!!movingSiteById(p.travel?.rideSite?.id)
   if(!esc.ride&&onBoat){
    const b=p.travel||p.ship
    if(esc.boat===p.id||distance(esc,b)<16){
