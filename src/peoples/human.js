@@ -127,10 +127,26 @@ function frame(m,w,h,n,form,stage,front){
    const x=(i-n/2)*span
    m.box('oak',heart,x,0,.05,.19,h,.215)
    if(i===n)break
-   if(i===0||i===n-1||form===4){
-    const f=i<n/2?1:-1,u=x+(f<0?span:0)
-    if(form%2)m.beam('oak',heart,[u,.12,.063],[u+f*span*.31,h-.19,.068],.16,.17)
-    else for(const s of sides)m.beam('oak',heart,[u,h*.5,.069],[u+f*span*.36,h*.5+s*(h*.5-.14),.069],.154,.16)
+   // Keep the bay centre free for the shutters. The knees meet a
+   // different rail upstairs, where the jetty carries less weight.
+   const f=i<n/2?1:-1,u=x+(f<0?span:0)
+   const brace=(x,y,a,v,w=.154)=>m.beam('oak',heart,[x,y,.069],[a,v,.069],w,.16)
+   if(form===0||form===4){
+    for(const s of sides){
+     const a=x+span*(1+s)/2
+     if(!form)brace(a,h-.92,a-s*.69,h-.16)
+     else brace(a,.14,a-s*.78,.87)
+    }
+    if(form)m.box('oak',heart,x+span/2,.84,.066,span,.125,.164)
+   }else if(form===1){
+    if(i===0||i===n-1)brace(u,.12,u+f*span*.29,h-.18,.21)
+   }else if(form===2){
+    for(const s of sides)m.box('oak',heart,x+span*(.5+s*.34),0,.066,.13,h,.153)
+   }else if(form===3){
+    if(i===0||i===n-1)for(const s of sides)brace(u,h*.5,u+f*span*.29,h*.5+s*(h*.5-.14))
+   }else{
+    m.box('oak',heart,x+span/2,.81,.06,span,.138,.17)
+    for(const s of sides)brace(x+span*.5,.1,x+span*(.5+s*.31),.81,.124)
    }
   }
  }else if(front){
@@ -191,7 +207,7 @@ export function house(b,p,l,stage){
   for(let j=0;j<floors;j++){
    const width=len+(j?2*jet:0),n=max(2,floor(width/2.62)),step=(width-.22)/n
    const y=j?Y+(j-1)*fh:0,v=j?jet:0
-   if(j&&daub)frame(m.at(0,y,v),width,fh,n,form,stage,!k)
+   if(j&&daub)frame(m.at(0,y,v),width,fh,n,((seed>>>12)+j*3)%6,stage,!k)
    if(!j&&through)continue
    for(let i=0;i<n;i++){
     const x=(i+.5-n/2)*step,main=!j&&!k
