@@ -53,6 +53,7 @@ export function pardon(world){
   const j=p.justice
   if(!j)continue
   const towns=j.towns??={}
+  if(j.fine&&!j.port)j.port=territory(p.travel||p.ship).id
   if(j.fine&&j.port&&!towns[j.port]?.fine)towns[j.port]={fine:j.fine,charge:j.charge}
   for(const [port,t] of Object.entries(towns)){
    t.level=t.kills=t.fallen=0
@@ -102,7 +103,7 @@ export function paidOff(j){
  const t=j.towns?.[j.port]
  if(t){
   t.fine=t.level=t.kills=t.fallen=0
-  for(const key of ['incident','word','alias','cool','nextSail','leave','six'])delete t[key]
+  for(const key of ['incident','word','alias','copy','cool','nextSail'])delete t[key]
  }
  return j.towns?{towns:j.towns}:{}
 }

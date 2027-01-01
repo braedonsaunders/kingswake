@@ -175,3 +175,13 @@ export const streetCalls={
   'We buried somebody on your account.','You can pay a fine. You can’t bring them back.','I know that face. Murderer.'
  ]
 }
+
+// The book lies under cover at the first lookout. Smaller watches keep
+// it where they take names at the stocks.
+export function watchDesk(d){
+ // In the capital the upper lookouts are beyond the street watch.
+ const post=d?.port.kind!=='capital'&&d?.watches?.[0]
+ return post?{...d.world(post.x,post.z),y:post.y}:d?.boards
+}
+export const bribePrice=j=>Math.ceil(j.fine*.7)
+export const sealed=t=>!!(t?.word||t?.alias||t?.copy)

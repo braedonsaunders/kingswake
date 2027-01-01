@@ -97,3 +97,162 @@ for(const ledger of [true,false])test('old '+(ledger?'town ledger':'single fine'
  assert.ok(!r.justice.pursuit)
  assert.equal(r.gold,p.gold)
 })
+
+import {tickNavy,defeat} from '../server/navy.js'
+import {vessel,hulls} from '../shared/navy.js'
+import {iceClock,bearingIce,iceHeight} from '../shared/ice.js'
+import {yearStartFor} from '../shared/season.js'
+import {plot} from '../shared/navy.js'
+
+function water(stars,late=true){
+ const {p,game,w}=town()
+ if(!late)delete p.jobs.done['elm.chain']
+ p.travel=null;p.atYard=false;p.district='';w.time=660
+ const s=p.ship
+ Object.assign(s,vessel(p.id,{x:5000,z:0,yaw:0},'brig'),{active:true,anchor:true,ambush:1e8})
+ game.helms.get(p.id).calm=0
+ reportCrime(game,p,s,'piracy',12,stars)
+ w.time+=85
+ const run=n=>{for(let i=0;i<n;i++){w.time+=.1;tickReputation(game);tickNavy(game)}}
+ return {game,w,p,s,run,ships:()=>w.fleet.enemies.filter(e=>e.warrant)}
+}
+test('the watch signals before firing, keeps clear of the first chapter and leaves other crews alone',()=>{
+ const first=water(6,false);first.run(20);assert.equal(first.ships().length,0)
+ for(let n=1;n<=6;n++){
+  const {game,p,w,s,run,ships}=water(n)
+  run(2)
+  const wing=ships()
+  assert.equal(wing.length,Math.min(n,5),'star '+n)
+  assert.equal(new Set(wing.map(e=>e.skipper)).size,wing.length)
+  assert.ok(wing.every(e=>e.warrant===p.id&&!e.hunt&&!e.battle&&e.quiet&&!e.aimAt))
+  if(n>=5)assert.equal(hulls[wing[0].hull].tier,7)
+  const q=game.add('two','Gull');q.travel=null
+  Object.assign(q.ship,{active:true,anchor:true,x:s.x+90,z:s.z,ambush:1e8})
+  run(90)
+  assert.ok(wing.every(e=>!e.chasing||e.chasing===p.id))
+  assert.ok(wing.some(e=>e.chasing===p.id),'no chase '+n)
+  clear(q)
+  game.remove(p);run(10)
+  assert.ok(w.fleet.enemies.every(e=>!e.warrant||!e.aimAt&&!e.chasing))
+ }
+})
+test('the watch turns back when the book closes, the region ends or the boat freezes in',()=>{
+ for(const why of ['boundary','freeze','paper']){
+  const {p,s,run,ships}=water(4)
+  run(90)
+  const wing=ships();assert.ok(wing.some(e=>e.chasing))
+  if(why==='boundary')p.justice.towns[p.justice.port].region='west'
+  if(why==='freeze')s.winterCamp={x:s.x,z:s.z,yaw:s.yaw}
+  if(why==='paper')p.justice.towns[p.justice.port].fine=0
+  run(2)
+  assert.ok(wing.every(e=>e.withdraw&&e.quiet&&!e.aimAt&&!e.chasing),why)
+ }
+})
+test('quarter for a watch captain earns a witness for the defence',()=>{
+ const {p,s,game,run,ships}=water(6);run(2)
+ const e=ships()[0];defeat(game,e,s,true)
+ assert.equal(p.justice.towns[p.justice.port].word,true)
+ assert.ok(ships().every(e=>e.withdraw))
+})
+test('a patrol walks on bearing ice with no marksman',()=>{
+ const {p,s,game,w}=water(5)
+ w.yearStart=yearStartFor(w.time,1,20);iceClock(game.atlas,w,plot)
+ assert.ok(bearingIce(game.atlas,s.x,s.z))
+ p.travel={x:s.x,z:s.z,y:iceHeight,yaw:0,pitch:0,steps:0}
+ p.justice.patrol={x:s.x,z:s.z,due:w.time}
+ s.active=false
+ game.tick()
+ const post=game.watch.posts.get('patrol.'+p.id)
+ assert.ok(post?.ice)
+ assert.ok(post.guards.every(g=>!g.gun&&g.y===iceHeight))
+})
+
+import {watchDesk,territory} from '../shared/justice.js'
+import {jurisdiction} from '../server/justice.js'
+
+function atBook(game,p,id){
+ const d=district(game.atlas,shores[id]),at=watchDesk(d)
+ assert.ok(at,id+' has a watch post')
+ for(let r=1;r<=4.8;r+=.4)for(let i=0;i<20;i++){
+  const x=at.x+r*Math.sin(i*.314),z=at.z+r*Math.cos(i*.314)
+  if(d.blocked(x,z))continue
+  const y=d.ground(x,z),q={x,z,y,yaw:0,pitch:0,steps:0}
+  if(Math.abs(y-at.y)>2||jurisdiction(game,q)?.port.id!==id||territory(q).id!==id)continue
+  p.travel=q;return
+ }
+ assert.fail('No reach to '+id)
+}
+function answer(game,p,op){
+ const {port,level,fine}=p.justice
+ game.action(p,{type:'justice',op,port,level,fine})
+}
+test('the book can be reached on foot at all eighteen landings',()=>{
+ const {game,p}=town()
+ for(const id in shores)atBook(game,p,id)
+})
+test('one copy burns only at the watch after dark, a sixth takes a second journey',()=>{
+ const {game,p,w}=town()
+ w.time=670;p.gold=900;p.tool='hands'
+ reportCrime(game,p,shores.west,'piracy',10,6)
+ const j=p.justice,t=j.towns.west
+ answer(game,p,'pay');assert.equal(p.gold,900)
+ atBook(game,p,'west')
+ answer(game,p,'copy');assert.ok(!t.copy)
+ w.time=1600
+ answer(game,p,'copy');answer(game,p,'burn');assert.ok(!t.copy&&t.fine)
+ atBook(game,p,'elm')
+ answer(game,p,'copy');assert.ok(t.copy)
+ answer(game,p,'burn');assert.equal(p.justice.level,6)
+ atBook(game,p,'west')
+ answer(game,p,'burn');assert.equal(p.justice.level,0)
+ assert.equal(t.fine,0);assert.equal(p.gold,900)
+})
+test('a false name requires an Order, a bribe needs a guard and a pardon needs a deed',()=>{
+ for(const op of ['alias','bribe','deed','burn']){
+  const {game,p,w}=town()
+  w.time=1600;p.gold=50;p.tool='hands'
+  reportCrime(game,p,shores.west,'piracy',10,2)
+  const t=p.justice.towns.west
+  if(op==='alias'){
+   answer(game,p,op);assert.ok(t.fine)
+   p.jobs.orders={shoalwalkers:{state:'joined',standing:40}}
+  }
+  if(op==='bribe'){
+   const g=w.province.justice.guards[0]
+   Object.assign(p.travel,{x:g.x,z:g.z,y:g.y})
+   game.action(p,{type:'justice',op,port:'west',level:2,fine:1})
+   assert.equal(p.gold,50)
+  }
+  if(op==='deed'){
+   answer(game,p,op);assert.ok(t.fine);t.word=true
+  }
+  if(op==='burn')atBook(game,p,'west')
+  answer(game,p,op)
+  assert.equal(p.justice.level,0,op);assert.equal(t.fine,0)
+  assert.equal(p.gold,op==='bribe'?43:50)
+ }
+})
+
+test('only the hands who fire earn a line in the book, even in the same volley',()=>{
+ const {game,p}=town(),mate=game.add('two','Wren'),other=game.add('three','Pike')
+ const s={key:'traffic',type:'trader',crew:3,name:'The Lark',...shores.west,L:12,B:4,yaw:0}
+ mate.ship=other.ship=p.ship
+ const hit=(hand,ram=false)=>damageBoat(game,hand,{s,x:s.x,z:s.z,ram},4)
+ hit(p,true);hit(mate);clear(p);clear(other)
+ assert.equal(mate.justice.level,2)
+ hit(p);hit(mate);clear(other)
+ assert.equal(p.justice.level,2);assert.equal(mate.justice.fine,6)
+})
+
+test('the same lookout accepts a matching flag, but can see the cloth change',()=>{
+ for(const change of [false,true]){
+  const {s,run,ships}=water(1)
+  run(1)
+  const e=ships()[0]
+  s.ensign=e.fit.paint
+  run(8)
+  if(change)s.ensign=s.ensign==='human'?'orc':'human'
+  run(120)
+  assert.equal(!!e.withdraw,!change)
+ }
+})
