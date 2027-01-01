@@ -385,7 +385,7 @@ function post(k,[level,,style,h,sa,sc],paint,corner){
   k.box('stone',mortar,0,top/2,0,.4,top,.4,'ud');return
  }
  if(style==='timber'||style==='lime'||style==='batten'){
-  k.box('wood',dark,0,top/2,0,.316,top,.316,'ud')
+  k.box('wood',dark,0,top/2,0,.313,top,.313,'ud')
   k.box('wood',trim,0,top-.18,0,.345,.26,.345,'ud')
   if(!level)k.box('wood',oak,0,.14,0,.36,.28,.36,'d')
   return

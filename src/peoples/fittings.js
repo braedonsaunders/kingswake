@@ -217,7 +217,7 @@ export function knee(style,beam,x,y,z,f,w,h,d){
  if(id==='elf'){
   for(let j=0;j<2;j++)for(let i=0;i<5;i++){
    const a=i*PI/10,b=a+PI/10,t=j?.61:1
-   rib((1-cos(a))*t,1-sin(a)*t,(1-cos(b))*t,1-sin(b)*t,.089-i*.009,j?wood:rim)
+   rib((1-cos(a))*t,1-sin(a)*t-j*.044,(1-cos(b))*t,1-sin(b)*t-j*.044,.089-i*.009,j?wood:rim)
   }
  }else if(id==='dwarf'){
   for(let i=0;i<3;i++)rib(0,.72-.27*i,.42+.29*i,.72-.27*i,.28*h,i===1?rim:wood)
