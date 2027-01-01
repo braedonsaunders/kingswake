@@ -104,9 +104,9 @@ export function roof(b,w,d,h,rise,col,wood,stage,peak=0,over=.91,open=false){
 
 // Lancets. Both the shadow around the glass and the lead go right to
 // the point. Keep the same grain in the glass through the head.
+export const lancetEdge=(r,h,s,d)=>[[s*r,0,d],[s*r,h*.64,d],[s*r*.78,h*.81,d],[0,h,d]]
 export function lancet(b,x,y,z,w,h,lit,stage,rich=false){
- const r=w/2,H=h*.64
- const edge=(s,d)=>[[s*r,0,d],[s*r,H,d],[s*r*.78,h*.81,d],[0,h,d]]
+ const r=w/2,edge=(s,d)=>lancetEdge(r,h,s,d)
  const m=b.at(x,y,z),right=edge(1,.038),left=edge(-1,.038)
  if(stage===1)for(let i=0;i<3;i++){
   const p=[left[i],right[i],right[i+1]]

@@ -1,3 +1,6 @@
+import {fork,char,hide} from './peoples/orcTimber.js'
+import {lancetEdge,heart as bark} from './peoples/elfWood.js'
+import {basalt,grey,light} from './peoples/dwarfStone.js'
 import {fittings as craft,knee} from './peoples/fittings.js'
 import { blaze, burning } from './flames.js';
 import * as T from 'three/webgpu'
@@ -553,7 +556,12 @@ function room(b,plan,timber=false) {
   const {w,d,wall:t,lintel,door,ceiling:H} = plan;
   const depth = t-.116;
   const fill = (x,y,z,width,h) => {
-    if (timber) b.rock(plaster,x,y,z,width,h,depth);
+    if(timber&&b.style.id==='dwarf')b.bond(grey,x,y,z,width,h,depth)
+    else if(timber&&b.style.id==='orc'){
+     const n=Math.ceil(h/.32)
+     for(let i=0;i<n;i++)b.wood(i%3?char:walnut,x,y-h/2+h*(i+.5)/n,z,width,h/n,depth+(i%2)*.026)
+    }
+    else if (timber) b.rock(plaster,x,y,z,width,h,depth);
     else b.bond(stone,x,y,z,width,h,depth);
   };
   for (const side of sides) {
@@ -598,6 +606,10 @@ function room(b,plan,timber=false) {
       b.metal(iron,x,.481,z,t+.024,.071,t+.024);
     }
     if(timber&&side>0){
+     if(b.style.id==='dwarf')for(const f of sides){
+      const x=f*(w/2-t*.64)
+      for(let j=0;j<6;j++)b.bond(j%2?basalt:grey,x,.69+(j+.5)*(H-.69)/6,d/2-.19,j%2?.56:.48,(H-.69)/6-.012,.46)
+     }
      const face=d/2-.081
      for(const f of sides){
       const X=w/2-t*.56,run=X-door/2-.22
@@ -611,6 +623,32 @@ function room(b,plan,timber=false) {
     b.wood(walnut,side*(w-t)/2,H-.154,0,t+.006,.24,d-2*t);
   }
   portal(b,plan,b.kind==='beacon' || b.kind==='tavern');
+}
+
+// The same tooth, lancet and mountain stone used on the public halls.
+// Fit them between the tie and ridge without raising the roof.
+function gableHead(b,w,h){
+ const {id,wood,rim}=b.style
+ if(id==='orc'){
+  for(let i=0;i<7;i++)b.wood(i%2?char:wood,0,h*(i+.5)/7,0,w*(1-(i+.5)/7),h/7,.127)
+  for(const f of sides)b.strut(hide,[f*w*.32,.08,.093],[0,h*.7,.093],.24,.088)
+  b.at(0,h*.25,.13,0,()=>{fork(b,h*.47,0);fork(b,h*.47,2)})
+ }else if(id==='elf'){
+  for(let j=-1;j<=1;j++){
+   const H=h*(j?.47:.84),x=j*w*.15,r=w*.062
+   b.at(x,.08,.025,0,()=>{
+    b.wood(bark,0,H*.32,0,r*2,H*.64,.081)
+    for(const f of sides)b.tube('oak',rim,lancetEdge(r,H,f,.07),.063,6)
+    for(let i=-1;i<=1;i++)b.wood(wood,i*r*.57,H*.31,.071,.042,H*.62,.052)
+   })
+  }
+ }else{
+  for(let j=0;j<6;j++)b.bond(j%2?grey:basalt,0,h*(5.5-j)/6,0,w*(.5+j)/6,h/6-.012,.192)
+  for(const f of sides){
+   b.strut(light,[f*w*.42,.09,.116],[0,h*.89,.116],.17,.12)
+   for(const g of sides)b.strut(rim,[0,h*(.43+.24*g),.126],[f*h*.24,h*.43,.126],.107,.074)
+  }
+ }
 }
 
 function gableRoof(b,w,d,y,rise,palette,timber=true) {
@@ -631,7 +669,8 @@ function gableRoof(b,w,d,y,rise,palette,timber=true) {
       b.wood(b.style.rim,s*w/4,y+rise/2-.057,side*(d/2-.037),Math.hypot(w/2,rise),.038,.07,-s*pitch);
     }
     b.wood(walnut,0,y+rise/2,z,.204,rise,.24);
-    for(const f of sides){
+    if(b.style.id!=='human')b.at(0,y,side*(d/2-.07),side<0?PI:0,()=>gableHead(b,w,rise))
+    else for(const f of sides){
      // Tenons in the tie beam and paired studs framing a smoke louvre.
      for(const t of [.24,.55]){
       const h=rise*(1-t)-.09
@@ -640,7 +679,7 @@ function gableRoof(b,w,d,y,rise,palette,timber=true) {
      }
      b.strut(walnut,[f*.13*w,y+rise*.65,z],[f*.255*w,y+.13,z],.124,.24)
     }
-    if(b.kind!=='smithy'||side<0){
+    if(b.style.id==='human'&&(b.kind!=='smithy'||side<0)){
      const h=rise*.39
      b.wood(tar,0,y+h*.91,z+side*.128,.68,h,.058)
      for(let i=0;i<5;i++)b.wood(oak,0,y+h*(.5+.2*i),z+side*.178,.72,h*.115,.123,0,side*.31)
@@ -1494,7 +1533,10 @@ function wall(b) {
     b.rock(lime,s*1.594,.548,0,.446,.166,.987);
     for (let i=0; i<5; i++) b.rock(stone,s*1.594,.78+i*.292,0,.385,.259,.94);
   }
-  colours(b,0,2.406,.45,.783,1.42);
+  colours(b,0,2.406,.45,.783,1.42,b.style.cloth)
+  for(const f of sides)b.at(f*1.58,0,.48,0,()=>{
+   knee(b.style,(c,a,e,d,w)=>b.strut(c,a,e,w,d),0,2.41,0,-f,.77,.95,.104)
+  })
   ladder(b,-.575,-1.33,2.674,-.42,.7);
 }
 
@@ -1721,7 +1763,7 @@ function keep(b) {
 
 
 const drawings = { cottage, smithy, watchtower, beacon, wall, keep,
-  ...holdHomes({ floor, hearth, bed, coffer, rug, lantern, candle, table, cask, room, gableRoof, supper, colours, badge }) };
+  ...holdHomes({ gableHead, floor, hearth, bed, coffer, rug, lantern, candle, table, cask, room, gableRoof, supper, colours, badge }) };
 const masters = new Map();
 export function building(kind, custom=false, builders='human') {
   if (!Object.hasOwn(drawings,kind)) return new T.Group();

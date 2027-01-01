@@ -212,7 +212,8 @@ export function marketFrame(b,style){
 // this cut. x is the post, y the underside of the plate, f points in.
 export function knee(style,beam,x,y,z,f,w,h,d){
  const {id,wood,rim}=style
- const rib=(a,b,c,e,r,tint=wood)=>beam(tint,[x+f*a*w,y-b*h,z],[x+f*c*w,y-e*h,z],d,r)
+ let step=0
+ const rib=(a,b,c,e,r,tint=wood)=>beam(tint,[x+f*a*w,y-b*h,z],[x+f*c*w,y-e*h,z],d+.002*step++,r)
  if(id==='elf'){
   for(let j=0;j<2;j++)for(let i=0;i<5;i++){
    const a=i*PI/10,b=a+PI/10,t=j?.61:1

@@ -488,18 +488,17 @@ const soffit=(k,l0,r0,v0,l1,r1,v1,y,c,s=1)=>k.face('wood',c,[[l1,y(v1),v1],[r1,y
 // Which sides are open, counted from the way this roof falls.
 const own=(bits,r)=>bits?((bits>>r|bits<<4-r)&15):0
 function verges(k,o,trim,v0,v1,y,u=1.5+verge){
- // Barge boards with a row of drops under them, sawn like lace.
+ // The barge boards are bound together at the ends and pinned to the rafters.
  for(const s of [1,-1])if(o&(s>0?2:8)){
   const x=s*(u-.02),A=[x,y(v0)-.07,v0],B=[x,y(v1)-.07,v1]
   k.beam('wood',trim,A,B,.045,.24);k.beam('wood',trim,[x+s*.02,A[1]+.1,A[2]],[x+s*.02,B[1]+.1,B[2]],.07,.05)
-  const n=round(hypot(v1-v0,y(v1)-y(v0))/.27),d=k.detail
-  for(let i=0;i<n;i++){
-   const f=(i+.5)/n,z=v0+(v1-v0)*f,h=y(z)-.24
-   for(const e of sides){const p=[[x+e*.012,h-.17,z],[x+e*.012,h-.07,z-.075],[x+e*.012,h+.05,z-.1],[x+e*.012,h+.05,z+.1],[x+e*.012,h-.07,z+.075]];d.face('wood',trim,e<0?p:p.reverse(),q=>[q[2],q[1]])}
+  for(let i=0;i<6;i++){
+   const z=v0+(v1-v0)*(i+.45)/6
+   k.box('wood',oak,x+s*.024,y(z)-.078,z,.092,.181,.086)
   }
  }
 }
-function finial(k,x,y,z,c){k.lathe('wood',c,x,y-.62,z,[[0,0],[.05,.05],[.025,.1],[.055,.16],[.05,.5],[.075,.56],[.045,.64],[.04,.8],[.085,.88],[.03,.96],[.022,1.2],[.05,1.27],[0,1.4]],8)}
+function finial(k,x,y,z,c){k.lathe('wood',c,x,y-.62,z,[[0,0],[.08,.08],[.08,.57],[.12,.61],[.12,.71],[.075,.77],[.075,.89],[.022,1.2],[.05,1.27],[0,1.4]],8)}
 function rafters(k,list){for(const [a,b] of list)k.beam('wood',oak,a,b,.08,.15,1,false)}
 function slope(k,part,{o=0,ridge=0,ends=0,seed=0,truss=0,paint}){
  const {kind,mat}=part,[,trim,shut]=paint,dorm=kind==='dormer'
@@ -539,7 +538,7 @@ function slope(k,part,{o=0,ridge=0,ends=0,seed=0,truss=0,paint}){
 function capping(k,mat,left,right,y,v,ends,trim){
  const c=mat==='slate'||mat==='copper'?[mat==='slate'?'slate':'roof',tiles[mat][1]]:['roof',tiles[mat][2]]
  for(const s of sides){const p=[[left,y+.075,v],[right,y+.075,v],[right,y-.045,v+s*.15],[left,y-.045,v+s*.15]];k.face(c[0],c[1],s>0?p.reverse():p,q=>[q[0],q[2]+q[1]],1.05);const e=[[left,y-.045,v+s*.15],[right,y-.045,v+s*.15],[right,y-.075,v+s*.14],[left,y-.075,v+s*.14]];k.face(c[0],c[1],s>0?e.reverse():e,null,.7)}
- for(const [bit,x] of [[2,right-.03],[8,left+.03]])if(ends&bit)finial(k,x,y,v,0xece3cf)
+ for(const [bit,x] of [[2,right-.03],[8,left+.03]])if(ends&bit)finial(k,x,y,v,dark)
 }
 // A little gabled house on the slope, with a window in it.
 function gablet(k,mat,seed,paint,{F,peak,low,half}){

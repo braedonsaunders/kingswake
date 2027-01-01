@@ -9,7 +9,7 @@ const walnut = 0x623925,oak = 0x99613b,iron = 0x484448,brass = 0xffc568,lake = 0
 const shakes = [0x9a8a76, 0x8b7b68, 0xa6947c, 0x7f7161, 0x96846d];
 
 export function holdHomes(kit) {
-  const { floor, hearth, bed, coffer, rug, lantern, candle, table, cask, room, gableRoof, supper, colours, badge } = kit;
+  const { gableHead, floor, hearth, bed, coffer, rug, lantern, candle, table, cask, room, gableRoof, supper, colours, badge } = kit;
 
   // One log, laid along x or z, its cut ends showing past the corner.
   const log = (b,x,y,z,r,length,along) => {
@@ -82,6 +82,7 @@ export function holdHomes(kit) {
     }
     b.wood(shakes[1],.06,eave+rise+.17,0,.26,.035,d+.24,-.5); b.wood(shakes[3],-.06,eave+rise+.17,0,.26,.035,d+.24,.5);
     for(const f of sides){
+     if(b.style.id!=='human')b.at(0,eave,f*(Z+.152),f<0?PI:0,()=>gableHead(b,w,rise))
      b.wood(walnut,f*w*.25,eave+rise*.5+.021,Z+.152,Math.hypot(w/2,rise),.172,.165,-f*slope)
      b.wood(walnut,f*1.54,.17,Z,.86,.26,.32)
      b.strut(walnut,[f*.786,1.73,Z+.09],[f*.786,2.34,Z+.52],.123,.142)
