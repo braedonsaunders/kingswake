@@ -103,6 +103,13 @@ function model(k,tier){
   for(let j=0;j<4;j++)shaft(a+.04+j*.009,a+.046+j*.009,r,brass)
   if(lance)for(let i=0;i<1+Math.floor(tier/3);i++)shaft(a+.11+i*.058,a+.147+i*.058,r,steel,r*1.17)
   if(lance){wrap(-.12,.019,20);wrap(-.59,.018,9);shaft(b,b+.08,.021,iron,.008)}
+  else if(k==='hawkfeather'){
+   shaft(.082,.094,r*1.2,twine)
+   for(const s of [-1,1]){
+    blade([[.082,0],[.17,s*.018],[.28,s*.031],[.344,s*.033],[.322,0]],.004,0x485761)
+    blade([[.27,s*.029],[.321,s*.029],[.356,s*.036],[.313,s*.018]],.005,0xe0d8bf)
+   }
+  }
   else for(const s of [-1,1])blade([[.18,0],[.27,.025*s],[.36,.026*s],[.34,0]],.005,k==='firearrow'?0xb3421b:k==='hemlockarrow'?0x4f7f3a:twine)
   const l=lance?.34:.133,w=lance?.061*craft.width:k==='bodkin'?.012:.034
   for(const s of [-1,1])blade([[a-.01,0],[a-.08,w*s],[a-l,0]],.009,steel)

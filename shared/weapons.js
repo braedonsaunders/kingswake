@@ -29,6 +29,7 @@ export const thrown={
  tripbell:item('Alarm line','Bell','Rings when an enemy crosses it and alerts the owner. Reusable.',1.5,220,'table','traps',{bar:1,cloth:1,peg:1})
 }
 export const ammo={
+ hawkfeather:item('Long fletching','Long fletching','Fly farther and flatter on the Gale-Breaker’s feathers.',.09,110,'bench','arms',{wood7:1,cloth7:1},8),
  broadhead:item('Broadhead arrows','Broadhead','An enemy hit by one bleeds for four seconds.',.1,85,'bench','arms',{bar:1,wood:1},8),
  bodkin:item('Bodkin arrows','Bodkin','Pierce mail and a raised shield.',.1,120,'bench','arms',{bar:2,wood:1},8),
  hemlockarrow:item('Hemlock arrows','Hemlock','Poison an enemy or a beast. It loses 4 health a second for ten seconds.',.1,140,'bench','tonic',{hemlock:2,wood:1},6),

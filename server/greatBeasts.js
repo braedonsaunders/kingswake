@@ -15,7 +15,7 @@ import {challengeAt} from './encounters.js'
 import {putFighter} from './jobs.js'
 import {reward,pay} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -35,7 +35,11 @@ export function wake(game,den,i,meeting,a=dens[den],group=meeting?.id||'den:'+de
  if(a.bell)Object.assign(e,{y:-7,rung:game.w.time})
  if(a.wood){e.yaw=Math.PI/2;e.sit=!a.mark&&kind!=='entling'}
  if(a===cut&&(!game.w.quarry||game.w.quarry.spent))game.w.quarry={blocks:[]}
- if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
+ const hurt=a.gift&&game.w.denWounds?.[id]
+ if(hurt){
+  Object.assign(e,hurt)
+  for(const id of hitBy(hurt))wounded(e,id)
+ }
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
  }
@@ -106,6 +110,10 @@ export function bloodKill(game,e,p){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
+  if(key==='windcall'){
+   reward(world,o,{hawkfeather:18})
+   world.msg('Long fletching. Make more at a weapons bench.','success',id)
+  }
   if(key==='emberroar'){
    o.gear.furCoat=max(+o.gear.furCoat||0,10);o.gear.maul=max(+o.gear.maul||0,10)
    world.msg('A siege maul and a winter hide.','success',id)
@@ -186,6 +194,15 @@ export function bloodAction(world,p,a){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
    if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
+   if(p.blood==='windcall'){
+    // Signed-on hands share the ship object with the helm.
+    const ship=!q||q.aboard?p.ship:null
+    if(ship?.racing||p.flight)return
+    if(ship)ship.fairWind=until
+    else if(!q||q.deck||q.swim||q.row)return
+    else q.sideWind=until
+    world.emit({type:'shoreHit',sound:'wings',at:{x:(ship||q).x,y:(ship?0:q.y)+1.5,z:(ship||q).z}})
+   }
    p.untilBlood=p.nextGift=until
   }else{
    if(p.howl>now)return
@@ -249,6 +266,7 @@ function focus(e,players,home){
 }
 
 export function hideDamage(e,p,n,now,game,melee,kind){
+ if(e.den==='galebreaker'&&e.pinned)return round(n*(e.open>now?1.8:1.18))
  if(e.hardened>now)return round(n*.46)
  if(e.kind==='pineweaver'&&melee&&e.heart==null&&quiet(e,p,game)&&distance(p,e)<4&&kind!=='pierce'){
   e.heart=now
@@ -359,6 +377,45 @@ export function breakTimber(game,e){
  return true
 }
 
+// Far sailors and the first person ashore see one circle. Once somebody
+// climbs the rock the bird drops to its perch before it challenges them.
+function perch(game,e,players,home,now){
+ if(e.told||e.pinned||e.flash||e.wind)return false
+ const y=game.t.height(home.x,home.z)
+ if(!players.some(p=>distance(p,home)<84)){
+  Object.assign(e,overCrag(now,y))
+  return true
+ }
+ if(e.phase==='fly'){
+  const d=distance(e,home)
+  if(d>.5)e.yaw=heading(e,home)
+  e.x+=(home.x-e.x)*.12;e.z+=(home.z-e.z)*.12
+  e.y=max(y,e.y-1.7)
+  if(e.y>y||d>.5)return true
+  Object.assign(e,{x:home.x,y,z:home.z,phase:'rest'})
+ }
+ return false
+}
+
+// The feet leave the stone on the call. The line of the dive locks
+// while the talons are still high. Only the landing can do damage.
+function stoop(game,e,p,refs,strike){
+ const left=e.launch-game.w.time
+ if(!e.aim||left>attacks.stoop.lock){
+  e.yaw=heading(e,p)
+  const run=min(27,max(0,distance(e,p)-2.1))
+  e.aim={x:e.x,z:e.z,dx:sin(e.yaw)*run,dz:-cos(e.yaw)*run}
+ }
+ const k=max(0,1-max(0,left)/1.42)**1.55,a=e.aim
+ e.x=a.x+k*a.dx;e.z=a.z+k*a.dz
+ const ground=game.t.height(e.x,e.z)
+ e.y=ground+min(1,(attacks.stoop.wind-left)/1.17)*(1-k)*8.2
+ e.phase=left>0?'fly':'rest'
+ if(left>0)return
+ delete e.aim
+ strike(game,e,p,refs)
+}
+
 // Movement, lock, hit tests, parries and recovery belong to the ordinary
 // hunt. The den decides who has the next opening and how long to wait for it.
 export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish}){
@@ -367,6 +424,18 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  e.speed=0
  if((home.wood||home.hollow)&&!wildGround(game.w,home)){calm(e);return}
  if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
+ if(home===dens.galebreaker){
+  if(perch(game,e,players,home,now))return
+  if(e.phase==='fly'&&(!e.wind||e.stun>now||!players.some(q=>q.id===e.target&&distance(q,home)<=home.r))){
+   const floor=game.t.height(e.x,e.z)
+   calm(e)
+   e.y=max(floor,e.y-1.46)
+   if(e.y>floor)return
+   e.phase='rest'
+   game.emit({type:'shoreHit',sound:'stomp',at:{x:e.x,y:e.y,z:e.z}})
+  }
+  if(e.fromWind>now&&(!e.wind||e.stun>now))delete e.untilWind
+ }
  if(e.den==='cinderback')siege(game,e,players)
  if(e.calm||e.stun>now)return
  if(home.deep)return keepDeep(game,e,home,refs,calm)
@@ -458,6 +527,14 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
+  if(e.move==='crosswind'){
+   if(now>=e.launch){
+    game.emit({type:'shoreHit',sound:'wings',at:{x:e.x,y:e.y+2,z:e.z}})
+    finish(game,e,true)
+   }
+   return
+  }
+  if(e.move==='stoop')return stoop(game,e,p,refs,strike)
   if(e.move==='caststake')return moveStone(game,e,p,players,refs,finish)
   if(spider&&e.aim)return catchRoots(game,e,p,players,refs,finish,attacks[e.move])
   if(home===cut&&(e.move==='heave'||e.move==='rockfall'))return moveStone(game,e,p,players,refs,finish)
@@ -505,6 +582,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
  if(spider&&p.bound>now)return
  if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
+  if(home===dens.galebreaker&&e.untilWind>now)return
   if(home.water||home.wood||spider)return
   if(king){
    if(d<10&&e.move==='tines')stride(game,e,a+Math.PI,.56)
@@ -526,6 +604,12 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   const panel=stockade.find(o=>!game.w.felled[o.id]&&distance(o,e)<5.6)
   move=panel&&d>5&&e.beat%2?'caststake':d>11?'breach':e.beat%3===1?'coalroar':d<3.8?'clout':'breach'
   if(move==='caststake')e.stake=panel.id
+ }
+ if(home===dens.galebreaker){
+  if(e.beat%4===0)move='crosswind'
+  else if(!e.pinned&&e.beat%4===1)move='stoop'
+  else move=e.beat%2?'hookbill':'wingbeat'
+  if(move==='stoop'&&d>29)return stride(game,e,a,.42)
  }
  if(spider){
   move=home.moves[e.beat%3]
@@ -565,7 +649,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
  }
  const m=attacks[move]
- if(!spider&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
+ if(!spider&&move!=='crosswind'&&move!=='stoop'&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
@@ -577,6 +661,9 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  else if(king)delete e.mirrors
  e.move=move;e.beat++
  e.launch=now+m.wind
+ if(move==='crosswind'){
+  e.windYaw=a;e.fromWind=e.launch;e.untilWind=e.launch+2.42
+ }
  e.duration=m.wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
