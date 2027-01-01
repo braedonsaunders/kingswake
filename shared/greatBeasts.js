@@ -1,6 +1,7 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ windcall:{name:'Wind-Call',cost:30,tap:true,burst:12,line:'Tap comma for twelve seconds of fair wind aboard. Ashore it turns arrows aside within six metres.'},
  emberroar:{name:'Ember-Roar',cost:38,tap:true,line:'Tap comma to stagger foes, break ice and kindle wood and arrows.'},
  rootsnare:{name:'Root-Snare',cost:24,tap:true,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
  veilsight:{name:'Veil-Sight',cost:16,tap:true,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
@@ -76,6 +77,10 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={
+ galebreaker:{name:'The Gale-Breaker',gift:'windcall',x:-16242,z:-4405,r:48,elder:true,voice:'eagle',
+  hint:'Watch the needles. Take cover behind rock. Shoot the sailcloth.',
+  moves:['crosswind','stoop','wingbeat','hookbill'],
+  quarry:{hp:560,body:[.79,1.29,2.12],head:[1.88,2.45,.48],warn:37,run:4.2}},
  cinderback:{name:'The Cinder-Back',gift:'emberroar',x:22745,z:13990,r:58,elder:true,voice:'bear',
   hint:'Plant a spear in his path. Water cools the plates. Strike when they steam.',
   moves:['breach','coalroar','caststake','clout'],
@@ -160,7 +165,7 @@ export function timber(v,x,z,r){
 // the loose blocks on its floor can move. Keep the whole place off claims.
 export const cut=dens.quarrywarden
 export const wildGround=(v,a)=>!reserveAt(a.x,a.z)&&!v.holds?.some(h=>Math.hypot(h.x-a.x,h.z-a.z)<=400+a.r+5)&&
- !v.builds?.some(b=>a.hollow&&['cottage','harbour','claim'].includes(b.kind)&&Math.hypot(b.x-a.x,b.z-a.z)<=405+a.r||Math.abs(b.x-a.x)<a.r+16&&Math.abs(b.z-a.z)<a.r+16)
+ !v.builds?.some(b=>(a.hollow||a.elder)&&['cottage','harbour','claim'].includes(b.kind)&&Math.hypot(b.x-a.x,b.z-a.z)<=405+a.r||Math.abs(b.x-a.x)<a.r+16&&Math.abs(b.z-a.z)<a.r+16)
 export const wall={x:cut.x-4,z:cut.z}
 export function granite(v,x,z,r,y,clear=false){
  if(Math.abs(x-cut.x)>42||Math.abs(z-cut.z)>42||!clear&&!wildGround(v,cut))return false
@@ -179,6 +184,10 @@ export const cords=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4],[0,6],[6,7],[7,8],
 export const threaded=(v,e,i)=>!(e?.cut&1<<i)&&cords[i].every(n=>!v.felled[n.id])
 export const procession=[[31115,5323],[31132,5333],[31150,5343], [31167,5353]].map(([x,z])=>({x,z}))
 export const greatBlows={
+ crosswind:{wind:1.65,lock:1.35,reach:48,damage:0,rest:2.75,label:'Gust · find cover',sound:'wings'},
+ stoop:{wind:2.66,lock:1.58,reach:4.36,damage:39,rest:2.55,label:'Stoop · sidestep',sound:'eagle',arc:.9,heavy:true},
+ wingbeat:{pose:'sweep',wind:1.64,lock:1.04,reach:5.34,damage:26,rest:2.25,label:'Wing · step back',sound:'wings',arc:-.15},
+ hookbill:{wind:1.26,lock:.87,reach:2.91,damage:31,rest:1.75,label:'Beak · guard',sound:'eagle',arc:.64},
  breach:{pose:'charge',speed:13,wind:1.96,lock:1.31,reach:2.94,damage:42,rest:2.5,label:'Charge · step aside',sound:'bear',heavy:true},
  coalroar:{pose:'maul',wind:2.2,lock:1.28,reach:11,arc:.61,damage:28,rest:2.75,label:'Hot iron · get behind him',sound:'huff',heavy:true},
  caststake:{pose:'swipe',wind:2.74,lock:1.38,reach:31,damage:37,rest:2.74,label:'Stake · move aside',sound:'fall',heavy:true},
@@ -249,4 +258,14 @@ export function ringLevel(x,z,tide){
  if(!tide)return 0
  const d=Math.hypot(x-dens.drowned.x,z-dens.drowned.z)
  return tide*Math.max(0,Math.min(1,(35-d)/11))
+}
+
+export const galeTrack='den:galebreaker/0'
+// A high circle above the same peak, sinking into the last turn.
+// At long range the lake clock alone supplies the pose.
+export function overCrag(time,ground){
+ const home=dens.galebreaker,a=time*.235,k=time%64
+ const f=Math.sin(Math.PI*.5*Math.min(1,k/8,Math.max(0,(50-k)/8)))**2
+ return {x:home.x+Math.sin(a)*40*f,z:home.z+Math.cos(a)*40*f,
+  y:ground+(76+9*Math.sin(a*.5))*Math.sqrt(f),yaw:Math.PI/2-a,phase:f?'fly':'rest'}
 }
