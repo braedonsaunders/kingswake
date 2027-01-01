@@ -1,5 +1,7 @@
 import {bearing,draught,offset,plot,range,specs,wrap} from './navy.js'
-import {barriers,touching} from './fending.js'
+import {barriers,touching,airDraft} from './fending.js'
+import {crossings} from './roads.js'
+import {relative,plannedLifts} from './bridgePlan.js'
 import {castOff,comeIn,end,lasts,pose} from './pilotage.js'
 import {harbour,mooring} from './harbours.js'
 import {landOf,manages} from './stores.js'
@@ -54,12 +56,17 @@ export function rendezvous(chart,s,q,free=()=>true){
 }
 // Survey a passage with the pier pilot's hull, including any private
 // wharves and boats at anchor. Reuse one patch of waterfront at a time.
-export function soundings(chart,s,{land,ships}={}){
+export function soundings(chart,s,{land,ships}={},grid=false){
  const h=specs(s)
  let x=Infinity,z=Infinity,list
  return (q,pad=.12)=>{
   if(Math.abs(q.x-x)>48||Math.abs(q.z-z)>48){
    x=q.x;z=q.z;list=barriers(chart,q,50+h.L*.55,land?.builds,ships,s)
+   // The offshore grid can stride over a narrow lift. Its padded,
+   // north-facing test hull cannot decide where that opening is.
+   // fairways guides the approach. Check the actual bearings against
+   // every pier and raised leaf in the two-metre sweep below.
+   if(grid)list=list.filter(b=>!b.liftId)
   }
   return !touching(list,q,h,q.yaw,pad)
  }
@@ -134,11 +141,27 @@ export function passage(chart,s,to,time,around={}){
     if(!clear(q)||!floatable(chart,q,h))return null
    }
   }
+  // Recalled ships run on a compressed clock at sea. Book the lift
+  // from the actual distance on that clock, well before the bow arrives.
+  const when=d=>{
+   const edge=u=>slow*Math.sqrt(max(0,u)/tip)
+   const t=d<tip?edge(d):d>length-tip?sea-edge(length-d):slow+(d-tip)*(sea-2*slow)/(length-2*tip)
+   return time+after+t
+  }
+  for(const o of crossings)if(airDraft(h)>o.clearance)for(let i=1;i<points.length;i++){
+   const a=relative(o,points[i-1]),b=relative(o,points[i])
+   if(a.across*b.across>0||a.across===b.across)continue
+   const k=a.across/(a.across-b.across)
+   if(Math.abs(a.along+(b.along-a.along)*k)>o.radius)continue
+   const start=points[i-1].end||0,d=start+k*(points[i].end-start)
+   const reach=h.L*.6+o.w
+   ;(r.calls??=[]).push({id:o.id,at:when(max(0,d-reach)),until:when(min(length,d+reach))})
+  }
   return r
  }
  const first=route(chart)
  if(first)return first
- const survey=soundings(chart,s,around)
+ const survey=soundings(chart,s,around,true)
  return route({...chart,height:(x,z)=>{
   const y=chart.height(x,z)
   if(y>=0)return y
@@ -171,5 +194,7 @@ export function delivery(r,time){
  let i=1
  while(i<r.points.length-1&&r.points[i].end<d)i++
  const a=r.points[i-1],b=r.points[i],k=min(1,(d-(a.end||0))/(b.end-(a.end||0)))
- return course(r,i,k)
+ const q=course(r,i,k)
+ if(r.calls)plannedLifts.set(q,r.calls)
+ return q
 }
