@@ -1,5 +1,6 @@
 import {sides,soot,oak,honey,iron,brass,lime,granite} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
+import {rug} from './prints.js'
 import {banner} from './portsStreet.js'
 import {fielded} from './portsTrades.js'
 import {wrought,worn} from './portsIronwork.js'
@@ -126,10 +127,15 @@ export function taproom(b,p,l,stage){
  if(!near){
   // The long oak counter and service shelves.
   counter.box('oak',walnut,bar.x,.02,bar.z,bar.w,1,.64)
-  const front=counter.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.46)),bay=bar.w/bays
-  for(let i=0;i<bays;i++)front.box('oak',i%3?look.bar:oak,(i+.5)*bay-bar.w/2,.035,0,bay-.012,.99,.078)
-  for(const f of sides)front.box('oak',look.cap,f*(bar.w/2-.12),0,.045,.17,1.07,.131)
-  for(const y of [.12,.83])front.box('oak',walnut,0,y,.05,bar.w,.115,.107)
+  const front=counter.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.8)),bay=bar.w/bays
+  for(let i=0;i<bays;i++)fielded(front,look.bar,(i+.5)*bay-bar.w/2-bay*.4,(i+.5)*bay-bar.w/2+bay*.4,.2,.86,.004,.07)
+  for(let i=0;i<=bays;i++){
+   const x=i*bay-bar.w/2
+   moulding(front,'oak',look.cap,[[x,.08,.01],[x,.95,.01]],[0,0,1],[[-.02,-.055],[.03,-.055],[.05,-.035],[.05,.035],[.03,.055],[-.02,.055]],{up:[1,0,0]})
+   lathe(front,'oak',look.style.rim,x,.88,.045,[[.03,0],[.05,.03],[.035,.06],[.06,.11],[.06,.14]],8)
+  }
+  moulding(front,'oak',look.cap,[[-bar.w/2,.09,0],[bar.w/2,.09,0]],[0,0,1],foot)
+  for(const f of sides){const end=counter.at(bar.x+f*bar.w/2,0,bar.z,f*PI/2);fielded(end,look.bar,-.26,.26,.2,.86,.004,.07);moulding(end,'oak',look.cap,[[-.34,.09,0],[.34,.09,0]],[0,0,1],foot)}
   // A slab of elm for the top, its edge rubbed round by sleeves.
   moulding(counter,'oak',0xb8854f,[[bar.x-bar.w/2-.06,1.076,bar.z],[bar.x,1.073,bar.z],[bar.x+bar.w/2+.06,1.076,bar.z]],[0,0,1],[[-.4,-.05],[.36,-.05],[.4,-.03],[.425,0],[.415,.03],[.38,.055],[-.4,.055]])
   // Dresser behind it.
@@ -143,7 +149,13 @@ export function taproom(b,p,l,stage){
  }
  if(!near){
   const {id,wood,rim,cloth}=look.style
-  const wall=b.at(0,ceiling-.47,-Z+.56)
+  // The sign hangs in a carved frame.
+  for(const [at,to]of[[[-.9,1.13],[.9,1.13]],[[.9,2.67],[-.9,2.67]],[[.9,1.13],[.9,2.67]],[[-.9,2.67],[-.9,1.13]]])
+   moulding(b,'oak',rim,[[...at,-2.6],[...to,-2.6]],[0,0,1],[[-.03,-.06],[.02,-.075],[.06,-.05],[.045,-.01],[.03,.03],[-.03,.04]].map(([o,u])=>[o,-u]),{up:[to[1]-at[1],at[0]-to[0],0]})
+  b.box('oak',wood,0,1.14,-2.656,1.8,1.52,.116)
+  b.face('painting',0xffffff,[-.878,1.15,-2.586],[.878,1.15,-2.586],[.878,2.65,-2.586],[-.878,2.65,-2.586],1.15,[0,0,1,0,1,1,0,1])
+  // Opposite the painting, on the wider cheek beside the entrance.
+  const wall=b.at((room.bar.x<0?1:-1)*(X+door/2)*.5,ceiling-.47,Z-.59,PI)
   if(id==='gral'){
    // A seine hung by its head rope, still carrying its floats.
    for(let i=0;i<12;i++){
@@ -182,7 +194,14 @@ export function taproom(b,p,l,stage){
  if(screen)partition(b.at(screen.x,0,screen.z),screen.d,ceiling,look,near)
  if(!near)return
  keepsakes(b,p,l)
- if(!room.pit)rushes(b,0,.021,.32,1.73,3.3,p.seed)
+ // A hearth hall has embers where the centre carpet would be.
+ if(room.pit){
+  rug(b,'kilim',table.x,.016,1.34,.87,table.w-.55,PI/2)
+  counter.put('candelabra',bar.x+bar.w*.434,1.131,bar.z,0,.84)
+  counter.effect('wick',bar.x+bar.w*.434,1.46,bar.z,.032,.082)
+  counter.effect('halo',bar.x+bar.w*.434,1.5,bar.z,1.35)
+ }else rug(b,['rug','kilim','faded'][p.seed%3],0,.016,.32,1.72,3.3)
+ rushes(b,0,.019,Z-.73,door,.68,p.seed)
  hanging(b.at(.04,0,.17),look,ceiling,w*.5)
  for(const y of [1.08,1.61,2.168]){
   const n=floor((bar.w-.5)/.24)
@@ -204,7 +223,7 @@ export function taproom(b,p,l,stage){
  for(const f of sides){
   if(f===endWall)continue
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03
-  if(kept[l.port.id]!==f)between(side,look,f,l,z)
+  if(kept[l.port.id]!==f)between(side,look,f,l,z,p.seed)
  }
  crock(counter,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
  if(!clear[l.port.id])crock(counter,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
@@ -269,7 +288,7 @@ function hung(b,name,x,y,z,drop,a,s){
 }
 function cup(b,x,y,z,k=0){b.put(k%4===3?'goblet':k%4===1?'mug':'tankard',x,y,z,x*9+k,1)}
 function crock(b,x,y,z,rng){
- const k=['jug','jar','pewter','mug','jug','ewer','jar'][floor(rng()*7)]
+ const k=['jug','jar','pewter','mug','bottle','ewer','flask'][floor(rng()*7)]
  b.put(k,x,y,z,rng()*6,min(.88,.25/size(k)[0],.38/high(k)))
 }
 function bench(b,w,near,l,rng,pit){
@@ -349,6 +368,12 @@ function firePit(b,w,near,s){
    const x=(i-(n-1)/2)*.81,f=i%2?1:-1
    cup(b,x,.77,f*.49,i)
    b.put(i%3?'stew':'loaf',x,.77,-f*.49,i,.67)
+   // The two narrow ledges take the supper dishes in a hearth hall.
+   const food=['chicken','cheese','pie'][i%3],dish=i%2?'platter':'plates'
+   const plate=.256/max(...size(dish)),portion=.196/max(...size(food))
+   b.put(dish,x+.25,.77,f*.49,0,plate)
+   b.put(food,x+.25,.77+plate*high(dish),f*.49,i,portion)
+   b.put('spoon',x-.23,.774,-f*.49,PI/2,.7)
   }
   return
  }
