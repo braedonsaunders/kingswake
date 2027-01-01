@@ -11,7 +11,7 @@ const days=365,cookie='kw_me',tries=10,rest=6e5,most=200,hash=promisify(scrypt)
 // was written down: Red Canoe, red canoe and red-canoe are one.
 const plain=s=>String(s??'').normalize('NFC').trim().toLowerCase().replace(/[\s-]+/g,'-')
 const secret=s=>typeof s==='string'?s.normalize('NFKC'):''
-export function makeAccounts({file,word='',caller=()=>'',open=false,here=()=>[],position=()=>null,now=Date.now}){
+export function makeAccounts({file,word='',caller=()=>'',open=false,game,here=()=>[],position=()=>null,now=Date.now}){
  word=plain(word)
  let book={secret:randomBytes(32).toString('base64url'),people:{}},read=0,busy=0
  const salt=randomBytes(32),wrong=new Map()
@@ -74,6 +74,7 @@ export function makeAccounts({file,word='',caller=()=>'',open=false,here=()=>[],
  function about(who,locate=false){
   if(!who)return {name:'',word:!!word}
   const info={name:who.name,here:here(who.key)}
+  if(game)info.game=game(who.key)
   // Only the verified cookie selects the map square. Never send the
   // saved travel object, which also describes companions and equipment.
   const point=locate&&position(who.key)

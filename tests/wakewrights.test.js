@@ -1,19 +1,28 @@
+import {helm} from './helm.js'
+import {gangway,dockStep} from '../shared/gangway.js'
+import {balance,patternTarget} from '../shared/slipPatterns.js'
+import {reading} from '../shared/shipTrades.js'
+import {deckId} from '../shared/hullDeck.js'
+import {huntById} from '../shared/patrols.js'
+import {tickPatrols} from '../server/patrols.js'
+import {defeat} from '../server/navy.js'
+import {attend} from '../shared/attend.js'
+import {townAt,walkable} from '../shared/lakeside.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {tickJobs} from '../server/jobs.js'
 import {readJob,jobById,stepTarget,guideLine,ready} from '../shared/jobs.js'
-import {hullStage,pine,slipJobs,winch,sling,redBoat,punt} from '../shared/longSlip.js'
+import {proofJobs,ironFace,measured,testBoat,haulPost,onStocks,hullStage,pine,slipJobs,winch,sling,redBoat,punt} from '../shared/longSlip.js'
 import {rankOf,orders} from '../shared/orders.js'
 import {iceClock,bearingIce} from '../shared/ice.js'
 import {frozenFields,lakeDay,yearStartFor} from '../shared/season.js'
-import {plot} from '../shared/navy.js'
+import {plot,hulls,offset,supply} from '../shared/navy.js'
 import {slipOf,floats} from '../shared/skiffs.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {barriers,touching} from '../shared/fending.js'
 import {roofsOf} from '../shared/settle/kit.js'
 import {villagePoses} from '../shared/villager.js'
-import {walkable} from '../shared/lakeside.js'
 
 const act=(world,p,id,op,extra)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...extra})
 const here=(world,p,q,extra)=>{
@@ -28,6 +37,7 @@ function member(world,key){
 }
 function play(world,p,choice,late=false){
  const {w,atlas}=world,v=w.province
+ const hullStageBefore=hullStage(w)
  for(const [i,id] of slipJobs.entries()){
   const entry=()=>readJob(id,p.jobs),target=()=>stepTarget(entry(),w.time,w,p.id)
   assert.ok(ready(jobById(id),p.jobs),id)
@@ -87,7 +97,7 @@ function play(world,p,choice,late=false){
   const done=p.jobs.done[id]
   assert.deepEqual(done.b,[choice])
   assert.equal(!!done.service,late)
-  assert.equal(hullStage(w),late?7:i+1)
+  assert.equal(hullStage(w),late?hullStageBefore:i+1)
   assert.equal(rankOf(p,'wakewrights'),i<3?1:2)
  }
  assert.ok(p.keeps.includes('sunday-apron'))
@@ -205,6 +215,8 @@ test('From land to the blocks, from either quay to the gallery and over the Mary
  }
  assert.equal(walk('long-slip',7.65,[[0,-32],[0,-16],[-1.85,-16],[-1.85,-5.25],[1.05,-5.25],[1.05,5],[5.5,5],[5.5,19],[-10,21],[-10,37],[-8,38],[-8,84]]),-1.2)
  assert.equal(walk('long-slip',1.1,[[5.5,19],[5,32],[5,87],[3,91],[3,97],[-3,97],[-3,85]]),-1.2)
+ assert.ok(Math.abs(walk('long-slip',-1.2,[[-8,63],[-14.5,65],[-14.5,74.5]])-.32)<.02)
+ assert.equal(walk('long-slip',.32,[[-14.5,74.5],[-14.5,67],[-18,68],[-17.2,76]]),-1.2)
  for(const x of [-22,2])assert.equal(walk('long-slip',1.1,[[x,51.5],[x,33],[-10,33]]),7.4)
  assert.ok(walk('pinebar-point',2.47,[[3.85,8],[3.85,-4],[.6,-4]])>6)
 })
@@ -215,4 +227,208 @@ test('The loft and the funeral awning shelter the working decks without covering
  const [canopy]=roofsOf(siteById.get('drifting-house'))
  assert.ok(canopy.y0<.94&&canopy.y1>3&&canopy.y1+canopy.gable<5.45)
  assert.ok(canopy.z+canopy.d/2<5&&canopy.z-canopy.d/2<=-9.3)
+})
+
+function prove(world,p,choice,late=false){
+ const {w,atlas}=world,v=w.province
+ for(const [i,id] of proofJobs.entries()){
+  const entry=()=>readJob(id,p.jobs),target=()=>stepTarget(entry(),w.time,w,p.id)
+  assert.ok(ready(jobById(id),p.jobs),id)
+  here(world,p,target())
+  act(world,p,id,'accept')
+  assert.equal(!!entry().record?.service,late,id)
+  for(let turns=0;turns<18&&!entry().done;turns++){
+   if(target()?.personKey?.startsWith('town.'))attend(townAt(atlas,target().x,target().z),w.time,'',v.justice)
+   const e=entry(),step=e.step,at=target()
+   assert.ok(at,id+' '+e.index)
+   if(step.ice&&frozenFields(w)){tickJobs(world);continue}
+   here(world,p,at,step.floor==null?{}:{y:step.floor})
+   if(step.trace){
+    const r=huntById.get(step.trace)
+    const foe={hunt:r.id,hull:r.hull,x:r.x,z:r.z,yaw:.36,id:-943,hp:200}
+    w.fleet.enemies=[{...foe,id:-944,post:1,x:r.x+20},foe]
+    if(r.id==='night')w.time=1690
+    const q=target()
+    assert.equal(q.ship,foe.id)
+    p.travel=null;Object.assign(p.ship,{x:q.x,z:q.z,active:true,speed:0,order:'sheet'})
+    if(!late){
+     tickJobs(world);assert.equal(entry().index,e.index,id+' cannot skip the manoeuvre')
+     p.ship.speed=6
+     if(step.station==='wash')p.ship.order='pump'
+     if(step.station==='board')p.travel={...q,y:3,deck:{id:deckId(foe),hull:r.hull,x:0,z:0}}
+    }
+    tickJobs(world)
+    w.fleet.enemies=[]
+    if(step.station!=='trail')assert.ok(measured(p.jobs,r.id))
+   }else if(step.do==='reach'){
+    if(step.split){
+     here(world,p,{x:ironFace.x+1.65,z:ironFace.z},{yaw:-Math.PI/2})
+     if(!v.felled[ironFace.id]){
+      tickJobs(world);assert.equal(entry().index,e.index)
+      p.tool='pick';p.gear.pick=true
+      for(let k=0;k<18&&!v.felled[ironFace.id];k++){
+       w.time++;world.action(p,{type:'expedition',op:'attack'})
+      }
+      assert.ok(v.felled[ironFace.id])
+     }else p.goods.ore=2
+    }
+    if(step.skiff){
+     tickJobs(world);assert.equal(entry().index,e.index)
+     Object.assign(p.travel,{y:-.59,depth:0,swim:true})
+     const key='own.'+p.id
+     ;(v.skiffs??={})[key]={x:at.x,z:at.z,yaw:0,of:p.id,at:w.time}
+     world.action(p,{type:'skiff',id:key,op:'take'})
+     assert.equal(p.travel.row,key)
+    }
+    if(step.depth||step.surface)Object.assign(p.travel,{swim:true,y:-.59-(step.depth||0),depth:step.depth||0})
+    tickJobs(world)
+   }else if(step.do==='clear'){
+    tickJobs(world)
+    const enemies=v.enemies.filter(o=>o.jobSpawn?.jobId===id)
+    assert.equal(enemies.length,step.n,id)
+    for(const enemy of enemies)world.marches.strike(enemy,p,enemy.hp)
+   }else{
+    if(step.floor===testBoat.y){
+     p.travel.y=-1.2;act(world,p,id,'step',{choice})
+     assert.equal(entry().index,e.index)
+     p.travel.y=testBoat.y
+    }
+    act(world,p,id,'step',{choice})
+   }
+   assert.ok(entry().done||entry().index>e.index,id+' '+e.index+' '+(step.label||step.who||step.do))
+  }
+  assert.deepEqual(p.jobs.done[id]?.b,[choice])
+  assert.equal(hullStage(w),late?14:i+8)
+  assert.equal(rankOf(p,'wakewrights'),i<5?3:4)
+ }
+ for(const id of ['night','match','queen'])assert.ok(measured(p.jobs,id))
+ assert.equal(p.jobs.orders.wakewrights.standing,14)
+}
+test('From the first penny to the proof. A returning hand at a later stage can use their prizes without changing the first installation',()=>{
+ const world=new World(),p=member(world,'First'),{w}=world
+ w.time=610;w.yearStart=yearStartFor(w.time,7,9)
+ play(world,p,0)
+ prove(world,p,0)
+ assert.equal(p.jobs.done['sunday.proof'].e,'cut')
+ const old=structuredClone(w.province.jobs.changes)
+ const later=new World(JSON.parse(JSON.stringify(world.save()))),b=member(later,'Later')
+ b.jobs.done['cedar-slip.oakum-fetch']=1
+ b.seaPrizes={night:true,queen:true,match:true}
+ b.ship.relics={bow:'night'}
+ play(later,b,1,true)
+ prove(later,b,1,true)
+ assert.match(readJob('sunday.pads',b.jobs).logs.join(' '),/canvas/)
+ assert.equal(b.jobs.done['sunday.proof'].e,'drain')
+ assert.deepEqual(b.ship.relics,{bow:'night'})
+ assert.deepEqual(later.w.province.jobs.changes,old)
+})
+test('Winter proof uses the guarded windlasses and closed tank, with no prize or mounted part bestowed',()=>{
+ const world=new World(),p=member(world,'Winter'),{w}=world
+ w.time=610;w.yearStart=yearStartFor(w.time,1,9)
+ iceClock(world.atlas,w,plot)
+ play(world,p,1);prove(world,p,1)
+ assert.ok(!p.seaPrizes&&!p.ship.relics)
+})
+test('The wreck can be read only while the iron is still afloat',()=>{
+ const world=new World(),p=member(world,'Scrap'),w=world.w
+ const step={trace:'queen',station:'board',r:42}
+ w.fleet.wrecks=[{pattern:'queen',x:3,z:5,until:1100}]
+ assert.ok(patternTarget(step,1000,w).wreck)
+ assert.ok(!patternTarget(step,1101,w).wreck)
+ assert.ok(!measured(p.jobs,'queen'))
+})
+test('The same ship and hold come up onto the east blocks, from the smallest boat to the crown and the airships',()=>{
+ const world=new World(),p=member(world,'Pilot'),s=p.ship,card=p.jobs.orders.wakewrights
+ const haul=()=>world.action(p,{type:'fleet',op:'send',uid:s.uid,blocks:true})
+ const mark=key=>world.action(p,{type:'fleet',op:'rune',uid:s.uid,rev:s.rev,key})
+ p.shipless=false
+ here(world,p,haulPost)
+ haul()
+ assert.ok(!onStocks(s))
+ card.standing=8
+ s.goods.fish=22
+ for(const hull in hulls){
+  world.w.time+=3
+  Object.assign(s,{hull,x:190,z:240})
+  haul()
+  assert.ok(onStocks(s),hull)
+  const plank=gangway(world.atlas,world.w.province,s)
+  assert.ok(plank.foot&&plank.foot.x>haulPost.x-2&&plank.foot.y===1.1,hull)
+  const q={...plank.foot}
+  for(let i=1;i<=80&&!q.aboard;i++){
+   const u=plank.outer+(plank.side*plank.inside.x-plank.outer)*i/80
+   const z=plank.along+(plank.inside.z-plank.along)*Math.max(0,(plank.rail-u)/(plank.rail-plank.inside.x*plank.side))
+   const at=offset(s,plank.side*u,z)
+   assert.ok(dockStep(plank,q,at.x,at.z,false),hull)
+  }
+  assert.ok(q.aboard,hull+' on deck')
+  assert.equal(p.ship,s)
+  assert.equal(s.goods.fish,22)
+ }
+ mark('tell');assert.equal(s.rune,undefined)
+ card.standing=13
+ mark('even');assert.match(balance(s),/Port heavy/)
+ s.lay=[['fish',11],null,null,['fish',11]]
+ assert.match(balance(s),/Level/)
+ mark('tell');Object.assign(s,{hitAt:700,hitSide:1,hitZ:-4,flood:3})
+ assert.match(reading(s,708),/Starboard bow/);assert.equal(reading(s,720),'')
+ mark('breathe');assert.match(reading(s,720),/3 to pump/)
+ const other=member(world,'Late')
+ other.shipless=false;other.jobs.orders.wakewrights.standing=8
+ here(world,other,haulPost)
+ world.action(other,{type:'fleet',op:'send',uid:other.ship.uid,blocks:true})
+ assert.ok(!onStocks(other.ship))
+})
+test('The real patrols can be traced. A lost rewind gives a fresh crossing and a victory leaves iron for a second crew',()=>{
+ for(const [id,index] of [['sunday.cage',1],['sunday.scoop',0],['sunday.drum',0]]){
+  const world=new World(),p=member(world,id),{w}=world,s=p.ship
+  w.time=1691;w.yearStart=yearStartFor(w.time,7,9);iceClock(world.atlas,w,plot)
+  const rec=p.jobs.open[id]={s:index,b:[],t:w.time},read=()=>readJob(id,p.jobs)
+  const step=read().step,mark=()=>patternTarget(read().step,w.time,w)
+  p.shipless=false;p.atYard=false;p.travel=null
+  Object.assign(s,offset(mark(),1930,0),{active:true,hull:'brig',victories:9,grace:1e8,ambush:1e8})
+  supply(s)
+  tickPatrols(world,[s])
+  const foe=w.fleet.enemies.find(o=>o.hunt===step.trace&&!o.post)
+  assert.ok(foe,id)
+  assert.equal(mark().ship,foe.id)
+  Object.assign(s,{x:mark().x,z:mark().z,speed:5})
+  tickJobs(world)
+  assert.equal(rec.s,index+1,id)
+  if(id==='sunday.drum'){
+   w.time+=31
+   tickJobs(world);assert.equal(rec.s,index)
+   tickJobs(world);assert.equal(rec.s,index+1)
+  }
+  defeat(world,foe,s)
+  assert.equal(p.jobs.orders.wakewrights.prints[step.trace],true)
+  tickJobs(world)
+  assert.ok(measured(p.jobs,step.trace))
+  const b=member(world,'salvager')
+  b.jobs.open[id]={s:index,b:[]}
+  const at=patternTarget(step,w.time,w)
+  assert.ok(at.wreck)
+  here(world,b,at,{swim:true});tickJobs(world);tickJobs(world)
+  assert.ok(measured(b.jobs,step.trace))
+  assert.ok(!b.seaPrizes?.[step.trace])
+ }
+})
+test('A rune cut at the shipyard stays with the registered hull through the haul, a save on the blocks and departure',()=>{
+ const world=new World(),p=member(world,'Wheel'),s=p.ship
+ p.atYard=true;p.shipless=false;p.travel=null
+ p.jobs.orders.wakewrights.standing=13
+ const cut=(key,rev)=>world.action(p,{type:'navy',op:'rune',key,rev,uid:s.uid})
+ const rev=s.rev
+ cut('tell',rev);cut('even',rev)
+ assert.equal(s.rune,'tell')
+ p.atYard=false
+ here(world,p,haulPost)
+ world.action(p,{type:'fleet',op:'send',uid:s.uid,blocks:true})
+ assert.ok(onStocks(s))
+ const copy=new World(JSON.parse(JSON.stringify(world.save()))),r=copy.add('Wheel','Wheel')
+ assert.ok(onStocks(r.ship))
+ assert.equal(r.ship.uid,s.uid);assert.equal(r.ship.rune,'tell')
+ helm(r);copy.action(r,{type:'navy',op:'depart',rev:r.ship.rev})
+ assert.ok(r.ship.active&&!onStocks(r.ship))
+ assert.equal(r.ship.uid,s.uid)
 })

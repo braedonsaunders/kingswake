@@ -1595,6 +1595,8 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ if(site.id==='long-slip'&&person.id==='kee'&&w?.province?.sites?.state?.['long-slip.proof']>time)
+  return {x:-14.5,z:76.02,y:.32,elevated:true,a:Math.PI,indoors:false,moving:false,hidden:false,pose:'gaze',act:'holds the red boat steady'}
  const meet=site.settle?.gathering,changes=w?.province?.jobs?.changes
  if(meet&&changes?.[meet.start]){
   const result=changes[meet.end],hour=hourOf(time)

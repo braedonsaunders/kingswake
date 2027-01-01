@@ -730,7 +730,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   throng.update.hurry=!!helm?.firstLanding||!!renderer?.late?.people;throng.update.defer=defer&&!throng.update.hurry
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   g.hatchLamps=closest&&least<240?(closest.hatchLamps??=closest.lots.filter(p=>p.type==='lamp').map(p=>({
-   ...closest.world(p.x+(p.x>0?-.54:.54),p.z),y:p.y+(p.standard?3.54:2.62)
+   ...closest.world(p.x+(p.x>0?-.54:.54),p.z),y:p.y+(p.standard?3.54:2.62),
+   foot:{...closest.world(p.x+(p.x>0?-.26:.26),p.z),y:p.y}
   }))):null
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)

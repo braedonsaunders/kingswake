@@ -1,13 +1,13 @@
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {dens,remembered,wildGround} from '../shared/greatBeasts.js'
-import {hollowLogs,waveSpeed,swarming,hatchDay,shellTree,trailGap} from '../shared/wingHunts.js'
+import {hollowLogs,waveSpeed,hatchTime,swarming,hatchDay,shellTree,trailGap} from '../shared/wingHunts.js'
 import {Mason} from './portsMason.js'
 import {makeBeast,beast} from './beasts.js'
 import {single} from './props.js'
 import {glowball} from './beacons.js'
 import {drops} from './webgpu/imageDrops.js'
-import {swarmMaterial} from './webgpu/imageEcho.js'
+import {lampSwarm} from './webgpu/imageEcho.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 
 const {sin,cos,abs,max,hypot,PI}=Math
@@ -52,34 +52,72 @@ function leaves(palette,snow){
  }
  return m.finish(palette)
 }
-// The same drop layout and motion as the mayflies over the history stones.
-// Park the clouds by real quayside lamps, or by the two old lights on the bank.
-function evening(root,g){
+// Tangled bodies and pairs of folded wings. Each clump shares one draw.
+// Keep the banks on the surveyed slope and the quay drifts on the paving.
+function drift(palette){
+ const m=new Mason(),r=seeded(317)
+ for(let i=0;i<1350;i++){
+  const a=r()*6.28,d=r()**.68,h=r()*(1-d)**2
+  const x=.123+d*cos(a)*(.73+.2*sin(3*a)),z=.04+d*sin(a)*.49
+  const b=m.at(x,.008+h*.195,z,6.28*r())
+  const w=.02+.019*r(),k=.25+r()*.82
+  b.face('plain',0x65412b,[-.004,0,-w*.44],[-.002,.002,w],[.002,.003,w],[.004,0,-w*.44])
+  for(const s of [-1,1]){
+   // Narrow at the hinge and swept back. The two wings fold together
+   // over the abdomen as the fly settles.
+   const span=s*w*(1.1-.51*k)
+   const hinge=[0,.003,-.25*w],tip=[span,k*w,.68*w]
+   const edge=[span*.55,k*w*.56,.67*w],front=[span*.72,k*w*.73,.08*w]
+   const c=[0xffeec3,0xe4bc84,0xc7b7a0,0x967355][i%4]
+   if(s>0)b.face('plain',c,hinge,edge,tip,front)
+   else b.face('plain',c,hinge,front,tip,edge)
+   if(i%2===0)b.face('plain',0x947142,[.0014,0,w*.89],[s*w*.31,.007,w*2.65],[-.0014,0,w*.89])
+  }
+ }
+ const o=m.finish(palette)
+ o.children[0].castShadow=false
+ return o
+}
+function evening(root,g,palette){
  const r=seeded(519),n=2500,at=new Float32Array(n*3),seed=new Float32Array(n*4)
  for(let i=0;i<n;i++){
-  const a=r()*6.28,d=r()**1.6*6
-  at.set([d*sin(a),r()*4.4,d*cos(a)],i*3)
+  const a=r()*6.28,d=r()**1.52*(i%9?1.69:4.9)
+  at.set([d*sin(a),r(),d*cos(a)],i*3)
   seed.set([r(),r(),r(),r()],i*4)
  }
- const u={k:{value:1},t:{value:0},power:{value:.39},haze:{value:.026},screen:{value:900},tint:{value:new T.Color(0xffbf69)}}
- const swarm=new T.Mesh(drops(at,seed),swarmMaterial(u,4.4,-.19,.48,.92))
+ const u={t:{value:0},screen:{value:900},tint:{value:new T.Color(0xffca7b)}}
+ const swarm=new T.Mesh(drops(at,seed),lampSwarm(u))
  swarm.frustumCulled=false;swarm.renderOrder=904
  const sample=swarm.clone()
  sample.geometry=swarm.geometry.clone()
  warmLayout(root,sample)
- const clouds=Array.from({length:4},()=>{const c=swarm.clone();root.add(c);return c})
+ const pile=drift(palette)
+ const clouds=Array.from({length:4},()=>{
+  const c=swarm.clone(),drift=pile.clone()
+  root.add(c,drift)
+  return {c,drift}
+ })
  return (q,t,bank)=>{
   const on=swarming(g.w)&&(!hatchDay(g.w)||remembered(g.p,'lasthatch'))
   const lamps=on&&(bank||g.hatchLamps)
   u.t.value=t
+  let near=Infinity
   for(let i=0;i<4;i++){
-   const c=clouds[i],p=lamps?.[i%lamps.length]
-   c.visible=!!p&&range(q,p)<94
+   const {c,drift}=clouds[i],p=lamps?.length&&lamps[i%lamps.length]
+   const d=p?range(q,p):Infinity
+   near=Math.min(near,d)
+   c.visible=d<110
+   drift.visible=d<23&&i<lamps.length
+   if(drift.visible){
+    drift.position.copy(p.foot)
+    drift.rotation.set(p.pitch||0,0,p.roll||0)
+   }
    if(c.visible){
-    c.position.set(p.x,p.y-2.2,p.z)
+    c.position.set(p.x,p.y,p.z)
     c.rotation.y=i*2.33
    }
   }
+  g.shadflies=near<3.8
  }
 }
 // Five fine strands per tail. The loose ones show the width of the
@@ -135,26 +173,37 @@ function threads(root,palette,chart){
  }
 }
 function shore(chart,palette){
- const m=new Mason(),lights=[]
- for(const x of [-8,7]){
-  const z=x>0?15:18,y=chart.height(fly.x+x,fly.z+z)
-  m.tube('oak',0x523628,[[x,y-.37,z],[x,y+1.4,z],[x+.12,y+2.44,z]],u=>.082-.04*u,7)
-  m.tube('oak',0x9f7243,[[x-.11,y+2.27,z],[x+.75,y+2.38,z]],.044,6)
-  lights.push({x:fly.x+x+.62,z:fly.z+z,y:y+1.98})
- }
- const o=m.finish(palette)
+ const o=new T.Group(),lights=[]
  o.position.set(fly.x,0,fly.z)
- for(const p of lights){
-  const lamp=single('shiplamp',{close:true})
-  lamp.position.set(p.x-fly.x,p.y-.315,p.z-fly.z)
+ for(const dx of [-8,7]){
+  const m=new Mason(),dz=dx>0?15:18,x=fly.x+dx,z=fly.z+dz
+  m.tube('oak',0x523628,[[0,-.37,0],[0,1.4,0],[.12,2.44,0]],u=>.082-.04*u,7)
+  m.tube('oak',0x9f7243,[[-.11,2.27,0],[.75,2.38,0]],.044,6)
+  const post=m.finish(palette),lamp=single('shiplamp',{close:true})
+  post.position.set(dx,0,dz)
+  lamp.position.set(.62,1.665,0)
   lamp.scale.setScalar(1.35)
-  o.add(lamp)
   const halo=glowball(0xffad43,2.8)
-  halo.position.set(p.x-fly.x,p.y,p.z-fly.z)
+  halo.position.set(.62,1.98,0)
   halo.material.uniforms.power.value=.81
-  o.add(halo)
+  post.add(lamp,halo)
+  o.add(post)
+  lights.push({x:x+.62,z,foot:{x,z},post})
  }
- return {o,lights}
+ // The shore can arrive before its survey. Seat each post and its drift
+ // together again as soon as that patch of ground changes.
+ function seat(){
+  for(const p of lights){
+   const {x,z}=p.foot,y=chart.height(x,z)
+   if(y===p.post.position.y&&p.y!=null)continue
+   p.post.position.y=y
+   p.y=y+1.98
+   p.foot.y=y+.013
+   p.pitch=chart.height(x,z-.5)-chart.height(x,z+.5)
+   p.roll=chart.height(x+.5,z)-chart.height(x-.5,z)
+  }
+ }
+ return {o,lights,seat}
 }
 // Keep one draw per existing surface. Reuse the interleaved stock layout
 // and bend just the positions as the wave travels across uneven ground.
@@ -197,7 +246,7 @@ function train(root,model,count){
 // and keep only the brittle, translucent skin after emergence.
 function cast(palette){
  const body=makeBeast('lasthatch')
- body.update(0,0,0,{stage:0},150)
+ body.update(0,0,0,{stage:0},90)
  body.group.updateMatrixWorld(true)
  // Use the already prepared wing film layout, including its UVs and
  // interleaved colours. The cast needs no skeleton after this one pose.
@@ -205,25 +254,34 @@ function cast(palette){
  for(let i=0;i<g.attributes.position.count;i++){
   body.mesh.getVertexPosition(i,at)
   if(at.y>1.83&&abs(at.z)<1.3)at.x+=Math.sign(at.x)*.22
-  const f=.74+.18*sin(at.z*18)+.1*at.y
-  m.vertex('glass',0xe9aa53,at.toArray(),[0,1,0],0,0,f)
+  const f=.88+.25*sin(at.z*18)+.13*at.y
+  m.vertex('glass',0xffe9bc,at.toArray(),[0,1,0],0,0,f)
  }
  const index=g.index.array
  for(let i=0;i<index.length;i+=3)m.link('glass',index[i],index[i+1],index[i+2])
  body.dispose()
  const mesh=m.finish(palette).children[0]
  mesh.geometry.computeVertexNormals()
+ // The sun catches the outer ridges. Keep the shadowed folds and
+ // splits thin enough to see through, even in the last light.
+ mesh.material=mesh.material.clone()
+ mesh.material.opacity=.41
+ mesh.material.roughness=.32
+ const {normal,color}=mesh.geometry.attributes
+ for(let i=0;i<normal.count;i++){
+  const r=1+.96*abs(normal.getX(i))+.46*normal.getY(i)
+  color.setXYZ(i,color.getX(i)*r,color.getY(i)*r,color.getZ(i)*r)
+ }
  mesh.matrixAutoUpdate=true
  mesh.scale.setScalar(.8)
  return mesh
 }
 export function wingSigns(root,chart,g,palette){
- const flies=evening(root,g),lips=[]
+ const flies=evening(root,g,palette),lips=[]
  let logs,bank,skin,answer,beat=0,knock=0,rows,felt
  function add(o){root.add(o);o.visible=false;return o}
  return (q,v,t,snow)=>{
   const here=range(q,bird),near=range(q,fly)<155&&wildGround(v,fly)
-  flies(q,t,near&&bank?.lights)
   const safe=here<295&&wildGround(v,bird)
   if(safe&&here<160&&!logs)logs=add(timber(chart,palette))
   if(logs)logs.visible=safe&&here<155
@@ -259,6 +317,8 @@ export function wingSigns(root,chart,g,palette){
    bank=shore(chart,palette);add(bank.o)
    rows=threads(root,palette,chart)
   }
+  if(near)bank.seat()
+  flies(q,t,near&&bank?.lights)
   if(!bank)return
   bank.o.visible=near
   const f=near&&v.tracks?.['den:lasthatch/0']
@@ -270,7 +330,12 @@ export function wingSigns(root,chart,g,palette){
   }
   if(skin){
    skin.visible=!!husk
-   if(husk)skin.rotation.set(1.38,-PI/2,.09*sin(t*1.47),'YXZ')
+   if(husk){
+    skin.rotation.set(1.38,-PI/2,.09*sin(t*1.47),'YXZ')
+    const dusk=max(0,1-abs(hatchTime(g.w))/202)
+    skin.material.emissive.setRGB(.16,.094,.032).multiplyScalar(dusk)
+    skin.material.color.setRGB(1+dusk*.86,1+dusk*.67,1+dusk*.45)
+   }
   }
  }
 }

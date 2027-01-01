@@ -47,6 +47,7 @@ import {reportCrime} from './reputation.js'
 const {sin,cos,abs,hypot,max,min,atan2}=Math
 const cache=new WeakMap()
 function census(d){
+ d=d.surveyPlan||d
  if(cache.has(d))return cache.get(d)
  const day=rounds(d),shops=vendorsOf(d),profiles=[]
  for(let i=0;i<d.npc.length+d.paths.length+shops.length;i++){

@@ -26,13 +26,15 @@ function samples(n=600){
 export function pace(profile){
  const span=profile?18000:600
  const tick=samples(span),sleep=samples(span),late=samples(span),gc=samples(span),parts=new Map(),rate=samples(60)
- let delay,bytes=0,start,over50=0
+ let observer,delay,bytes=0,start,over50=0
  return {
   start(){
    start=performance.now()
    delay=monitorEventLoopDelay({resolution:10});delay.enable()
-   new PerformanceObserver(list=>{for(const e of list.getEntries())gc.add(e.duration)}).observe({entryTypes:['gc']})
+   observer=new PerformanceObserver(list=>{for(const e of list.getEntries())gc.add(e.duration)})
+   observer.observe({entryTypes:['gc']})
   },
+  stop(){delay.disable();observer.disconnect()},
   guard:run=>!profile?run:(name,fn)=>{
    const t=performance.now(),result=run(name,fn)
    if(!parts.has(name))parts.set(name,samples())

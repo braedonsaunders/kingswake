@@ -1,7 +1,11 @@
 import {aimGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
 import {slipOf} from '../shared/skiffs.js'
-import {pine,punt,winch,sling} from '../shared/longSlip.js'
+import {patternTarget,hasPrint} from '../shared/slipPatterns.js'
+import {deckId} from '../shared/hullDeck.js'
+import {hulls} from '../shared/navy.js'
+import {isNight} from '../shared/talk.js'
+import {pine,punt,winch,sling,ironFace,patterns} from '../shared/longSlip.js'
 import {diveBed,portFinds} from '../shared/dives.js'
 import {beside} from './together.js'
 
@@ -44,6 +48,8 @@ const chest=portFinds.find(o=>o.id==='drift')
 export function yardReach(world,p,step){
  const q=p.travel,v=world.w.province
  if(!q)return false
+ if(step.skiff&&(!q.row||!v.skiffs?.[q.row]||distance(q,v.skiffs[q.row])>3))return false
+ if(step.split&&!v.felled?.[ironFace.id])return false
  if(step.row){
   const boat=v.skiffs?.[step.row]
   if(!boat||q.row!==step.row||distance(q,boat)>3.2||step.bail&&boat.bilge)return false
@@ -58,3 +64,34 @@ export function yardReach(world,p,step){
  return true
 }
 export {winch,sling}
+
+// A ship can come back on another day with somebody else's master.
+// Keep the impression with the sailor, not with the captain or the mount.
+export function takePrint(p,id){
+ const card=p.jobs?.orders?.wakewrights
+ if(!card||!patterns[id])return
+ ;(card.prints??={})[id]=true
+}
+export function traceAt(world,p,entry){
+ const {step,record}=entry,id=step.trace,w=world.w,s=p.ship,q=p.travel
+ if(hasPrint(p,id))return true
+ const at=patternTarget(step,w.time,w)
+ if(at.wreck)return !!(q?.swim||q?.row||!q&&s?.active)&&distance(q||s,at)<=at.r
+ const e=w.fleet.enemies.find(o=>o.id===at.ship&&o.hunt===id&&!o.post&&o.hp>0)
+ if(!e||!s?.active||s.lift||s.hp<=0)return false
+ if(step.station==='board'){
+  if(w.time<=record.t+30&&q?.deck?.id===deckId(e)&&Math.abs(q.deck.z)<6)return true
+  // Missing the first rewind leaves the chain running again. Cross it
+  // again to earn a fresh interval, or beat the ship outright.
+  if(w.time>record.t+30&&!q&&!s.board){
+   record.s--;record.t=w.time;p.jobs.rev++
+   world.msg('The chain is taut. Cross the slack end again or take the prize.','',p.id)
+  }
+  return false
+ }
+ if(q||distance(s,at)>at.r)return false
+ if(id==='night'&&!isNight(w.time))return false
+ if(step.station==='trail')return Math.abs(s.speed)>1
+ if(step.station==='wash')return s.order==='pump'&&distance(s,e)<36
+ return Math.abs(s.speed)>.3&&distance(s,e)<=hulls[e.hull].L/2+28
+}

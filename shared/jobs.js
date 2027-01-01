@@ -1,4 +1,5 @@
 import {calendar} from './season.js'
+import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
 import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
@@ -130,7 +131,7 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time,undefined,p.gathering||person.returns?w:undefined)
+  const loc=personAt(site,person,time,undefined,p.gathering||person.returns||p.id==='long-slip'?w:undefined)
   const pose=site.crawler?.(w?.time??time,w)
   const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
   const y=pose?(loc.y||0)+movingWaveAt(loc.x,loc.z,pose):site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
@@ -291,7 +292,7 @@ export function readJob(id,book,atHand=false){
  const index=min(max(0,record.s||0),flat.list.length)
  const first=flat.list[index]
  let step=(record.iced===index&&first?.ice)||first||null
- if(atHand&&step?.or)step=step.or
+ if(atHand&&step)step=step.or||step.peace||step
  if(step?.memory){
   const line=step.memory[book.done[step.memory.id]?.e]
   if(line)step={...step,text:line+'\n\n'+step.text}
@@ -306,6 +307,8 @@ function buildLogs(list,upto,branches){
   if(st.do==='choose'){
    const opt=(st.options||[])[branches[bi++]]
    if(opt)out.push(opt.log||opt.say)
+   // The old tender and carter pages closed before either offered a reply.
+   else if(st.log)out.push(st.log)
   }else if(st.log)out.push(st.log)
  }
  return out
@@ -448,6 +451,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const g=resolvePerson(job.giver,job._place,time,false,w)
   return speakerTarget(g,'giver')
  }
+ if(step.trace)return patternTarget(step,time,w)
  if(step.do==='settle')return null
  if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]

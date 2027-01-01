@@ -60,7 +60,7 @@ export async function viewport(game,lost){
  }
  addEventListener('resize',resize)
  resize()
- let hands,swimming,petting,eating,carrying,prepared=false
+ let hands,swimming,petting,working,eating,carrying,prepared=false
  const stage=holdStage(),aim=new T.Vector3()
  // What the player is holding this frame, ready to draw into the world's
  // own picture. It stands in front of the eye, turned with it.
@@ -84,7 +84,13 @@ export async function viewport(game,lost){
   }
   if(game.p.waking!=null&&!game.conjuring)return null
   let own,stroke
-  if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
+  if(game.handiwork?.busy){
+   const touch=game.handiwork.grip()
+   if(!touch)return null
+   hands??=makeHands()
+   own=working??=makePetHand(()=>hands.arm('grip'),true)
+   own.update(game,innerWidth/innerHeight,eye,touch)
+  }else if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
   else if(carryingBaby(game)){
    own=carrying??=makeArmful((hands??=makeHands()).arm,game.sites.palette)
    carrying.update(game,innerWidth/innerHeight,'cradle')

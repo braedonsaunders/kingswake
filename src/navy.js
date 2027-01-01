@@ -114,7 +114,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    lock=tiedToPort(g.p)
    if(lock)departure=s.port
    offered=friends().map(q=>q.id+q.ship).join()
-   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
+   html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({p:g.p,friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
   }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
   else if(page==='orders')html=wheelUI(s,!mine(),g.p,g.w)
@@ -198,6 +198,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     }else draft.fit[k]=v
     paint()
     sound('wood');return
+   case 'rune':act('rune',{key:k,uid:s.uid});return
    case 'rebuild':act('refit',{design:draft,rebuild:true});return
    case 'apply':act('refit',{design:draft});return
    case 'reset':draft=design(s);paint();return

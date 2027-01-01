@@ -11,12 +11,9 @@ export function makeAccount({btn,changed,go,wake}){
  const given=/^#invite=(.+)$/.exec(location.hash)
  if(given){try{sessionStorage.kwWord=decodeURIComponent(given[1])}catch{}history.replaceState(null,'',location.pathname);if(!me.name)side='new'}
  const asks=()=>word&&side==='new'&&!sessionStorage.kwWord
- const look=()=>asked=fetch('/me',{cache:'no-store'}).then(r=>{
-  if(r.headers.get('X-Kingswake-Practice')==='1')import('./practice.js').then(m=>m.mark())
-  return r.ok?r.json():null
- }).catch(()=>null).then(a=>{
+ const look=()=>asked=fetch('/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(a=>{
   if(!a)return me
-  const was=JSON.stringify(me);word=a.word===true;me={name:a.name||'',here:a.here||[],position:a.position}
+  const was=JSON.stringify(me);word=a.word===true;me={name:a.name||'',here:a.here||[],position:a.position,game:a.game}
   if(me.name)localStorage.kwName=me.name
   if(JSON.stringify(me)!==was)changed();else if($('who'))row()
   return me
@@ -36,7 +33,7 @@ export function makeAccount({btn,changed,go,wake}){
  const list=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1)+' are':l[0]+' is'
  function face(){
   if(!me.name)return form()+btn('Settings','settings','')
-  return btn('Continue','continue','action')+`<span class="hint">as ${esc(me.name)}</span>`+(me.here.length?`<span class="hint here">${esc(list(me.here))} on the lake now</span>`:'')+btn('Settings','settings','')+btn('Sign out','out','small')
+  return btn('Continue'+(me.game?'<small>'+esc(me.game.name)+'</small>':''),'continue','action')+btn('Games','games','')+`<span class="hint">as ${esc(me.name)}</span>`+(me.here.length?`<span class="hint here">${esc(list(me.here))} on the lake now</span>`:'')+btn('Settings','settings','')+btn('Sign out','out','small')
  }
  function says(text,at){
   const p=$('who-says');if(!p)return
@@ -63,10 +60,10 @@ export function makeAccount({btn,changed,go,wake}){
    if(r.field==='word'){delete sessionStorage.kwWord;word=true;row()}
    return says(r.say||'The server is not answering. Try again in a moment.',r.field)
   }
-  me={name:r.name,here:r.here||[]};localStorage.kwName=r.name;delete sessionStorage.kwWord;go()
+  me={name:r.name,here:r.here||[],game:r.game};localStorage.kwName=r.name;delete sessionStorage.kwWord;go()
  }
  return {
-  look,face,known:()=>asked||look(),get name(){return me.name},
+  look,face,known:()=>asked||look(),get name(){return me.name},get game(){return me.game?.id},
   // After it is on the page.
   ready(){
    const f=$('who');if(!f)return
