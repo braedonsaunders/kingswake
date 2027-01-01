@@ -15,6 +15,11 @@ function surface(p,e){
 // A blade meets a tall upright creature at the trunk or hip.
 export const contactHeight=e=>bodyHeight(e)>3?1.62:bodyHeight(e)*.8
 export function gap(p,e){
+ // A rower cuts down at the head as it comes over the side.
+ if(p.row&&e.beast&&(e.kind==='marshdrake'||e.kind==='vesksnapper')){
+  const nose=e.kind==='marshdrake'?1.85:1.68
+  return Math.min(Math.hypot(e.x-p.x,e.z-p.z),Math.hypot(e.x+Math.sin(e.yaw)*nose-p.x,e.z-Math.cos(e.yaw)*nose-p.z))
+ }
  const rise=e.beast?e.y+contactHeight(e)-p.y-1.46:e.y-p.y
  return Math.hypot(Math.max(0,Math.hypot(e.x-p.x,e.z-p.z)-surface(p,e)),rise)
 }

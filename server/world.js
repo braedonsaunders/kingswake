@@ -1,4 +1,4 @@
-import {overhead} from '../shared/waterMeetings.js'
+import {armedAtOars} from '../shared/waterMeetings.js'
 import {restoreStanding} from './oldLake.js'
 import {standings} from '../shared/regard.js'
 import './solids.js'
@@ -309,7 +309,7 @@ export class World{
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
   if(a.type==='expedition'||a.type==='navy'&&a.op==='depart'){
    if(a.type==='navy')a={op:'cast',rev:a.rev}
-   if(a.op==='attack'&&p.travel?.row&&!p.travel.seat&&!(p.tool==='bow'&&overhead(this.w,p.id)))return
+   if(a.op==='attack'&&p.travel?.row&&!p.travel.seat&&!((p.tool==='bow'||p.tool==='sword')&&armedAtOars(this.w,p)))return
    if(a.op==='attack'&&p.travel&&armedTool(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
    if(a.op==='attack'&&p.travel&&strikeBody(this,p))return
    const result=expedition(this,p,a)

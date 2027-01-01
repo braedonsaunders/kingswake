@@ -12,7 +12,7 @@ const X=[1,0,0],pale=0xb8926a,worn=0x9d8468
 
 // L length, B beam, D draught, F freeboard, rise at the ends. stern is the
 // width of a transom against the beam, or 0 for a boat with two sharp ends.
-export function openBoat(b,{L,B,D=.32,F=.52,rise=.3,stern=0,strakes=7,paint=oiled,trim=0,floor=.1,ribs=.42,bench=[],inside=pale,head=.2,rowing=[]}){
+export function openBoat(b,{L,B,D=.32,F=.52,rise=.3,stern=0,strakes=7,paint=oiled,trim=0,floor=.1,ribs=.42,bench=[],inside=pale,head=.2,rowing=[],wreck=false}){
  const half=L/2,beam=B/2,flat=sin(1.38)**.62
  const width=t=>beam*(t<0||!stern?max(0,1-abs(t)**2.25)**.74:1-(1-stern)*t**2.5)
  const sheer=t=>F+rise*(t<0?1:.66)*abs(t)**2.4
@@ -40,7 +40,14 @@ export function openBoat(b,{L,B,D=.32,F=.52,rise=.3,stern=0,strakes=7,paint=oile
     const row=Math.floor(hash(j+from,side*3)*13),slide=hash(j,from),tone=.84+.24*hash(j+from,side+2)
     band(b,'hull',to-from,(i,e)=>{
      const t=stations[from+i],N=normal(side,t,e?v:u)
-     return [at(side,t,e?v:u,e?0:lap),e?N:norm(add(N,[0,-.2,0])),half*t/1.8+slide,(row+.06+.88*e)/13,colour,tone*(e?.76:1)]
+     const p=at(side,t,e?v:u,e?0:lap)
+     if(wreck){
+      const split=hash(j,from+i)
+      p[0]+=side*(split-.5)*.095
+      p[1]+=split*.026
+      return [p,N,half*t/1.8+slide,(row+.06+.88*e)/13,j<9?0x46462b:split<.39?0x79715e:colour,tone*(.38+.62*split)]
+     }
+     return [p,e?N:norm(add(N,[0,-.2,0])),half*t/1.8+slide,(row+.06+.88*e)/13,colour,tone*(e?.76:1)]
     })
     // The inside of the same planks, dry and pale above the boards.
     if(v>.12)band(b,'hull',to-from,(i,e)=>{

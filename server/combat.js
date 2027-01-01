@@ -1,3 +1,5 @@
+import {refuge} from '../shared/encounters.js'
+import {challengeAt} from './encounters.js'
 import {siteBlocked} from '../shared/sites.js'
 import {keepWatch} from './watch.js'
 import {announce,bladeLength,bladeNear,lunge} from './blade.js'
@@ -669,7 +671,7 @@ function roadsAtNight(game,players){
       if(e)w.enemies.splice(w.enemies.indexOf(e),1)
       continue
     }
-    if(!e&&!(state.back>w.time)&&distance(near,c)>55&&players.every(p=>distance(p,c)>55)){
+    if(!e&&!(state.back>w.time)&&players.every(p=>distance(p,c)>55)&&!refuge(game.world,c)&&challengeAt(game.world,near,c.id)){
       const q=place(game,c,0)
       if(!q)continue
       const man={...q,wild:true,id:++w.serial,group:c.id,index:0,name:c.name,walk:0,wind:0,beat:0,next:w.time+1,angle:0}
@@ -707,7 +709,7 @@ function encountersTick(game,players){
       state.discovered=true
       game.msg(c.name+'  ·  Bandit camp','toll')
     }
-    if(!state.spawned&&!(state.retry>now)&&range<102){
+    if(!state.spawned&&!(state.retry>now)&&range<102&&!refuge(game.world,c)){
       // Put the camp in place before the canvas comes into view. A crew
       // arriving in the middle of a fight waits for a hidden entrance.
       const joining=inFight(game,c)
@@ -910,6 +912,10 @@ function release(game,e,p,stats){
 // goes on with it as soon as there is nobody to fight.
 export function fight(game,e,c,players){
   const {w}=game,now=w.time,stats=fighters[e.kind]
+  if(e.wild&&!e.jobSpawn){
+    players=players.filter(p=>!refuge(game.world,p,!!p.row)&&(distance(p,e)>48||challengeAt(game.world,p,c.id,!!e.target||e.hp<e.full)))
+    if(!players.length){e.target=e.wind=e.walk=0;return}
+  }
   if(e.surrendered){e.act='surrender';e.target=e.wind=e.walk=0;return}
   if(e.fled){
     e.wind=0;e.target=0;e.act='';e.lamp=false;e.load=false

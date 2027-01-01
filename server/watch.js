@@ -1,3 +1,5 @@
+import {challengeAt} from './encounters.js'
+import {refuge} from '../shared/encounters.js'
 import {fly} from './wingbeat.js'
 import {sites,toWorld} from '../shared/sites.js'
 import {distance} from '../shared/rules.js'
@@ -21,12 +23,13 @@ export function keepWatch(game,players,{duel,approach,move}){
  for(const s of watches){
   const group='watch:'+s.id,post=s.settle.watch
   let e=w.enemies.find(o=>o.group===group)
-  const nearby=players.filter(q=>!q.row&&distance(s,q)<1500&&awake(world,world.active.get(q.id)))
+  const nearby=players.filter(q=>distance(s,q)<1500&&awake(world,world.active.get(q.id))&&!refuge(world,q,!!q.row))
   if(!nearby.length&&!e)continue
   const state=w.encounters[group]??={}
   if(!e){
    if(state.back>now)continue
    const at=toWorld(s,post.x,post.z)
+   if(refuge(world,at))continue
    e=sentry(w,s,{...at,y:game.t.height(at.x,at.z)},group)
    e.home=at
   }
@@ -42,7 +45,7 @@ export function keepWatch(game,players,{duel,approach,move}){
   e.walk=0
   const intruders=nearby.filter(q=>{
    const p=world.active.get(q.id)
-   return awake(world,p)&&!welcomed(s,p)&&!q.deck&&!q.swim&&!shelter(w,q)&&distance(s,q)<post.range
+   return awake(world,p)&&!welcomed(s,p)&&!q.deck&&!q.swim&&!shelter(w,q)&&!q.row&&distance(s,q)<post.range&&challengeAt(world,q,group,e.hp<e.full)
   })
   const warned=e.warned??={}
   for(const id in warned)if(!intruders.some(q=>String(q.id)===id))delete warned[id]

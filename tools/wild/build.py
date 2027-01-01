@@ -186,6 +186,7 @@ def build(name,e,rigid):
    lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
   if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))
   top=np.argsort(-ww,1)[:,:4];g=np.take_along_axis(ww,top,1);g=np.round(g/g.sum(1,keepdims=True)*255).astype(int);g[:,0]+=255-g.sum(1);q=np.clip(q*F,lo,hi)
+  if name=='warbear':great.underpad(q)
   rec=np.zeros(len(q),dtype=[('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),('w','u1',4)])
   rec['p']=np.round((q-lo)/(hi-lo)*65535-32768).clip(-32768,32767);rec['n'][:,:3]=np.round(unit(nn*flip)*127);rec['t']=np.round(t.clip(0,1)*65535);rec['j']=top;rec['w']=g
   assert len(q)<=65536,(name,level,len(q)) # the renderer uses 16-bit local indices
@@ -205,12 +206,13 @@ def build(name,e,rigid):
 # https://mint.gg/free-3d-models/download/brown-horse.glb
 # sha256 4e583bef94d0a9c7b3135c60adb87abd22f8c68356f0592c4252c26111c092c5
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
-livestock=['cow','goat','pig']
+for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
+livestock=['cow','goat','pig','marshdrake']
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 upright=['quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if name not in livestock+upright and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if name not in livestock+upright and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

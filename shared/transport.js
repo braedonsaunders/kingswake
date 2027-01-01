@@ -8,8 +8,8 @@ import {distance} from './rules.js'
 
 export const machines={
  horse:{name:'Saddle horse',speed:13,width:.34,front:1,back:.85,seat:1.54},
- buggy:{name:'Horse and buggy',speed:10.5,width:.84,front:3.65,back:1.33,seat:1.38,team:true},
- carriage:{name:'Mail carriage',speed:9.4,width:.9,front:4.55,back:2,seat:2.01,team:true},
+ buggy:{name:'Horse and wain',speed:10.5,width:.84,front:3.65,back:1.33,seat:1.38,team:true},
+ carriage:{name:'Mail wain',speed:9.4,width:.9,front:4.55,back:2,seat:2.01,team:true},
  wagon:{name:'Dwarven forge wagon',speed:24,width:.92,front:1.66,back:1.75,seat:1.19}
 }
 export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v))

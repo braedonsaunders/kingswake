@@ -1,3 +1,4 @@
+import {sendRaven} from './workingBeasts.js'
 import {wingPose,silhouette} from './wingPose.js'
 import {single} from './props.js'
 import {seeded} from '../shared/rules.js'
@@ -104,12 +105,12 @@ function applyCampAct(a,e,t){
 const spoils={'den-mouth':'lakeguard','den-depot':'stove','den-wreck':'storm'}
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
- if(e.sailor&&e.as&&!e.danger){
+ if(e.sailor&&e.as&&!e.danger&&!e.people){
   const a=master(makePerson(e.kind,e.as),e.id)
   if(e.worn)dressArmour(a,e)
   return a
  }
- const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
+ const as=e.sailor&&e.as?e.as:e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
  const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
  if(e.handler)return wear(a,e.id,outfit(a.group.children[0].material.userData.kind,()=>.43,'orc'))
  if(!e.danger&&!e.special&&!e.worn&&e.index===3&&Object.hasOwn(spoils,e.group)){
@@ -257,7 +258,10 @@ export function road(scene,chart,g){
    if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
    else a.update(g.w.time,e.act==='sleep'||e.flight&&e.flight.pose!=='run'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
    applyCampAct(a,e,g.clock)
-   if(e.people==='krell')wingPose(a,e,dt,g.w.time)
+   if(e.people==='krell'){
+    wingPose(a,e,dt,g.w.time)
+    if(e.home&&!e.shadow)sendRaven(a,e,g.w.time,dt)
+   }
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.lamp?.visible)a.lamp.parent.getWorldQuaternion(a.lamp.quaternion).invert()
    live.push([e,a])

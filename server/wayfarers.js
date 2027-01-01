@@ -1,3 +1,4 @@
+import {roadMeeting} from '../shared/encounters.js'
 import {roadCompany,riderAt} from '../shared/roadPeople.js'
 import {absent} from '../shared/citizens.js'
 import {crossings,clearSpan,roadLines} from '../shared/roads.js'
@@ -13,7 +14,7 @@ import {leaveLoot} from './loot.js'
 import {armed} from '../shared/justice.js'
 import {give,exchange} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {travellers,wares,waiting,elapsed,byRoad,walkingLane,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
+import {travellers,wares,waiting,elapsed,byRoad,walkingLane,roadsHere,progress,station,livery} from '../shared/wayfarers.js'
 import {machines,wrap,travelSeat,vehicle} from '../shared/transport.js'
 import {overlap} from '../shared/bodies.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -48,14 +49,14 @@ function scout(world,eyes,vehicles){
   const delay=w.roadTime?.[j.id]||0
   const a=start(j,w.time,delay),v=a.v
   if(crossings.some(o=>road===o.road&&abs(v.at-o.at-o.mid)<o.radius+10&&opening(w,o).blocked))continue
-  if(!eyes.some(p=>near(v,p,270)))continue
+  if(!roadMeeting(j,w.time,v,eyes))continue
   const side=w.roadSide?.[j.id]
   if(side){
    a.lane=1+(side[0]-1)*max(0,1-(w.time-side[1])/2)
    station(j,a.phase,a.lane,v)
   }
   // A late change of weather cannot put a new cart under someone's nose.
-  if(world.hiddenTraffic?.has(j.id)&&eyes.some(p=>near(v,p,235))||!travelling(j,w.time,v)||blocked(v,vehicles)||siteBlocked(v.x,v.y,v.z,w.province.sites)){
+  if(world.hiddenTraffic?.has(j.id)&&eyes.some(p=>near(v,p,235))||blocked(v,vehicles)||siteBlocked(v.x,v.y,v.z,w.province.sites)){
    hidden.add(j.id);continue
   }
   sync(a,w)

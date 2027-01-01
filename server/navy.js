@@ -1,3 +1,6 @@
+import {articles} from '../shared/anchorages.js'
+import {piratePass} from './encounters.js'
+import {refuge,harbourPeace} from '../shared/encounters.js'
 import {recoverCrew} from './kitOut.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
@@ -1179,7 +1182,7 @@ export function spawn(w,s,force=false,who,testHull){
  for(let i=0;i<24;i++){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
   const q=offset({...s,yaw},0,force?-210:-340)
-  if(w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
+  if(refuge(w,q,true)||w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
   const smuggler=!force&&who===undefined&&s.hull==='swift'
   const classIndex=smuggler?0:Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,testHull||[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
@@ -1204,6 +1207,13 @@ export function spawn(w,s,force=false,who,testHull){
    return true
   }
   if(testHull)return e
+  if(who===undefined&&!force){
+   const [name,line]=articles[e.company]
+   e.skipper=name
+   if(e.company<2)e.terms=w.w.time+10
+   msg(w,s,name+' of '+e.name+' · '+line,'toll')
+   return true
+  }
   msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A ship in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
@@ -1217,7 +1227,7 @@ function haulIn(w,s,e){
 }
 // A town looks after whoever is coming in. Its guns speak to anybody who is
 // hunting within reach of the pier, and nobody argues with a harbour.
-const shelter=330
+const shelter=harbourPeace
 const inHarbour=(w,s)=>{
  const port=closePort(w,s)
  return port&&range(s,port)<=shelter
@@ -1339,6 +1349,19 @@ function skipper(w,e,targets){
   step(w,e,specs(e),.3)
   return
  }
+ if(e.terms){
+  if(now<e.terms&&!e.hitAt&&!e.lock){
+   e.aimAt=0;e.sail=1;e.quiet=true
+   if(!s.sail&&range(e,s)<600){
+    msg(w,s,e.skipper+' · “Keep her. I know that patch on the sail.”','toll')
+    delete e.terms
+    e.passed=s.id
+   }
+   return step(w,e,specs(e),0)
+  }
+  delete e.terms
+ }
+ if(e.passed&&!e.hitAt&&!e.lock)return turnAway(w,e,s,step)
  if(e.lock){e.lock=0;e.anchor=false}
  // Beaten is beaten. The sails come down, she loses her way, and she waits.
  if(boardable(e)){
@@ -1890,14 +1913,12 @@ export function tickNavy(world){
   if(s.hawser)towPrize(world,s,h)
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
-  if(p?.first?.s<2)s.ambush=Math.max(s.ambush,s.total+900)
-  if(now>s.grace&&!p?.race&&s.total>s.ambush&&!danger(world,s,550)&&range(s,closePort(world,s))>1100){
-   s.ambush=s.total+(spawn(world,s)?(s.passage?46000:11000):500)
-  }
+  piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
  harbourGuns(world,players)
- for(const e of f.enemies)skipper(world,e,players)
+ const exposed=players.filter(s=>!refuge(world,s,true))
+ for(const e of f.enemies)skipper(world,e,e.lock||boardable(e)||e.shy>world.w.time?players:exposed)
  const ships=[...players.filter(q=>q.active),...f.enemies]
  steerTraffic(world,ships,dt)
  mines(world,ships)

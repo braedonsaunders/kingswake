@@ -1,3 +1,4 @@
+import {makeBeast} from './beasts.js'
 import {resident} from '../shared/regard.js'
 import {reactFigure} from './reactFigure.js'
 import {passing,makeRoom} from './bustle.js'
@@ -233,6 +234,9 @@ export function actor(site,i,palette,successor=0){
  const profile=profileOf(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
  profile.as=present(profile.as,women.has(profile.as))
  const {group,update,grasp,speak,bones}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
+ const gate=path?.kind==='guard'&&path.points[0][1]<-35&&d.port.people?.[0]==='orc'
+ const bear=gate?makeBeast('warbear',{seed:.76,scale:.93}):null
+ if(bear)group.add(bear.group)
  const low=site.quality==='low'
  if(low)group.cullRadius=fishing?9:4
  site.root.add(group)
@@ -289,7 +293,7 @@ export function actor(site,i,palette,successor=0){
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
  // Before the tailor finishes the geometry is a single empty triangle.
  const prepared=()=>group.visible&&body.visible&&body.geometry.attributes.position.count>3
- return {group,key,profile,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,key,profile,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){if(bear){bear.group.removeFromParent();bear.dispose()}rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held=answer={end:(at??seenAt)+secs,x:group.position.x,z:group.position.z,secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
@@ -409,6 +413,13 @@ export function actor(site,i,palette,successor=0){
   group.visible=dist<(low?85:130)
   if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}
   group.matrixWorldAutoUpdate=true
+  if(bear){
+   const a=group.rotation.y,x=group.position.x+1.39*cos(a)+.8*sin(a),z=group.position.z-1.39*sin(a)+.8*cos(a)
+   const y=d.level(x,z)-group.position.y
+   bear.group.position.set(1.39,y,.8)
+   bear.group.visible=Math.abs(y)<.65&&!blow
+   bear.update(t,beat,walk*1.8,{look:.44*sin(t*.68)},dist)
+  }
   const dt=t-last
   if(escape&&dist<15){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)

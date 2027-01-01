@@ -1,4 +1,5 @@
-import {overhead} from '../shared/waterMeetings.js'
+import {snapper} from '../shared/skiffs.js'
+import {armedAtOars} from '../shared/waterMeetings.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSiteCraftAt,syncMovingSiteRide} from '../shared/movingSites.js'
 import {bearingIce} from '../shared/ice.js'
@@ -22,7 +23,7 @@ function sit(world,p,id,s,seat){
  const at=spotOn(s,seats[seat].u,seats[seat].v)
  const cave=s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')
  Object.assign(p.travel,{x:at.x,z:at.z,y:(s.y||0)-.5,row:id,seat,swim:false,depth:0,pool:0,...(cave?{cave}:{})})
- p.guard=p.aim=false
+ if(!seat||!armedAtOars(world.w,p))p.guard=p.aim=false
 }
 export function leaveSkiff(p){if(p.travel?.row){delete p.travel.row;delete p.travel.seat}}
 export function skiffAction(world,p,a){
@@ -99,7 +100,7 @@ export function skiffAction(world,p,a){
 }
 // The oarsman says where she is, and no faster than two arms could do it.
 function oars(world,p,a){
- if(overhead(world.w,p.id)&&(a.tool==='sword'||a.tool==='bow')&&holdTool(p,a.tool)){
+ if(armedAtOars(world.w,p)&&(a.tool==='sword'||a.tool==='bow')&&holdTool(p,a.tool)){
   p.guard=p.tool==='sword'&&a.guard===true
   p.aim=p.tool==='bow'&&a.aim===true
  }else holdTool(p,'hands')
@@ -125,7 +126,11 @@ function move(world,p,a){
 // A guest looks about, holds what they like, and goes where the boat goes.
 export function rideSkiff(world,p,a){
  const q=p.travel,s=skiffs(world)[q.row];if(!s)return leaveSkiff(p)
- if(q.seat){holdTool(p,a.tool);p.aim=a.aim===true&&p.tool==='bow';sit(world,p,q.row,s,q.seat);p.aim=a.aim===true&&p.tool==='bow'}else oars(world,p,a)
+ if(q.seat){
+  holdTool(p,a.tool);sit(world,p,q.row,s,q.seat)
+  p.aim=a.aim===true&&p.tool==='bow'
+  p.guard=a.guard===true&&p.tool==='sword'&&armedAtOars(world.w,p)
+ }else oars(world,p,a)
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
 }
 export function tickSkiffs(world){
@@ -195,7 +200,7 @@ export function weatherSkiff(world,s,first,due=true){
   m.period=Math.max(1.8,q.period)
  }
  if(m.height==null)return
- const shell=world.w.province?.tracks?.['den:vesksnapper/0']
+ const shell=snapper(world.w.province,s)
  const cap=shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
  const target=Math.min(m.height,cap),k=1-Math.exp(-dt*(target<(m.h||0)?1.9:.68))
  m.h=Math.min(cap,(m.h??target)+(target-(m.h??target))*k)
