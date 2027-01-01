@@ -80,6 +80,11 @@ export function gate(b,p,l,stage){
   const y=h-(p.style==='castle'?2.19:p.style==='timber'?.74:.77)
   b.box('oak',soot,0,y-.585,1.86,4.84,1.17,.38)
   for(const f of sides){
+   b.box('dressed',grey,0,y+f*.64-.086,1.85,5.16,.19,.51)
+   b.box('brass',copper,f*2.38,y-.56,2.04,.13,1.12,.061)
+  }
+  if(p.style==='castle')for(let i=-3;i<=3;i++)grille(b,i*1.06,y+1.19,1.74,.43,1.16,i%3===0)
+  for(const f of sides){
    const m=b.at(0,0,0,f>0?0:PI)
    arch(m.at(0,0,2.02),r+.23,H+.23,.47,.38,light)
    frieze(m,0,t-.46,1.729,w-a*1.64,.44,brass)
@@ -148,12 +153,12 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
   b.facets('dressed',grey,0,y+r*.46,0,r*.72,r*.18,r*.61,8)
   if(lamp||style==='teeth')beacon(b.at(0,y+r*.64,0),r*.6)
  }else if(stage===1){
-  const stair=l.level(b.x,b.z+r*1.14)-b.y,hearth=stair<-1&&Math.abs(b.x)<r
+  const stair=Math.abs(b.x)<r?l.level(b.x,b.z+r*1.14)-b.y:0,hearth=stair<-1
   for(let i=0;i<8;i++){
    const m=b.at(0,0,0,i*PI/4)
    grille(m,0,neck+.48,r*.93,r*.4,r*.51,i%3===0,.24)
    const knee=m.at(0,0,r*.82)
-   for(const f of sides)knee.beam('dressed',grey,[f*.37,neck-1.95,-.14],[f*.37,neck,.15*r],.27,.4)
+   for(const f of sides)knee.beam('dressed',grey,[f*.37,neck-1.95,-r*.104],[f*.37,neck,.15*r],.27,.4)
    if(i%2===0){
     const a=m.at(0,0,r*.86)
     const start=!i&&hearth?stair+4.57:foot
@@ -161,7 +166,7 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
     course(a.at(0,0,-r*.11),'granite',grey,start,r*.41,r*.76,neck-start,.74,.39+r*.22,.48)
     a.box('dressed',light,0,neck-1.4,0,r*.4,.47,r*.46)
     if(i%4===0)standard(a.at(0,neck-1.43,r*.24),min(1.49,r*.39),min(5,neck*.45),l.dye)
-   }else for(let y=2.6;y<neck-2;y+=3.2){
+   }else for(let y=2.6;y<neck-3.25;y+=3.2){
     const z=r*.924*(1.14-.35*(y-foot)/(neck-foot))
     m.box('dressed',basalt,0,y-.17,z-.068,.55,1.56,.25)
     m.panel('plain',0x211d19,0,y,z+.061,.25,1.17)
