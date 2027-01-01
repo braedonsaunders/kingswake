@@ -95,7 +95,12 @@ export function neighbours(add,lend){
   for(const o of p.people||[]){
    if(o.voiceAfter)continue // held back from recording until after the marked date
    const who=lend(o.name,assign(o,taken,p.id)),L=o.lines||{},how=qcDirect(o)
-   for(const [key,text] of [['hello',L.hello?.[0]],['pass',L.hello?.[1]],['again',L.again?.[0]]])if(text)add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
+   // A passer-by can hear the same words at the door. Record them once for this speaker.
+   const heard=new Set()
+   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',L.hello?.[1]]])if(text&&!heard.has(text)){
+    heard.add(text)
+    add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
+   }
   }
  }
  // What anybody of one temper would say is said once by each of two actors.
