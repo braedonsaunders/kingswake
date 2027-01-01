@@ -1,5 +1,7 @@
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
+import {recordOffence} from './reputation.js'
+import {territory} from '../shared/justice.js'
 import {join,credit} from './orders.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
@@ -302,6 +304,23 @@ for(const captain of captains){
   hulls[hull].name+' · '+(id==='toll'?'Get past Martha Gate.':captain.story),5,
   {hull,time,captain,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
 }
+// The first skipper signed the prize receipt. A friend can run alongside
+// without starting with a warrant of their own.
+function wanted(world,p,i,{stars,hull}){
+ const s=helm(world,p,i?'heron':hull),now=world.w.time
+ equip(p,stars===6?11:6)
+ Object.assign(s,{x:5000+(i%2?1:-1)*Math.ceil(i/2)*62,z:i?75:0,yaw:stars===6?0:-.58})
+ s.total=9000
+ if(i)return
+ const t=recordOffence(world,p,territory(s).id,'piracy',stars*7,stars)
+ t.nextSail=now+5
+ p.justice.grace=now+5
+}
+card('The watch','three-stars','Three stars','Cut through the watch in a Lake Brig. Your friend has a clean name.',5,
+ {time:650,stars:3,hull:'brig',chapter:'lamp.glass',place:wanted})
+card('The watch','six-stars','Six stars','Five ships against a Man-o’-War. Break sight with smoke when the hooks come out.',10,
+ {time:1160,stars:6,hull:'crown',chapter:'crown.keys',place:wanted})
+
 function quarrel(world,p,i,{id}){
  equip(p,6)
  const s=helm(world,p,'brig'),f=world.w.fleet
