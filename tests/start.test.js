@@ -200,3 +200,15 @@ test('a roper who stops to speak can still take the grease when his rounds move 
  act('step')
  assert.equal(p.jobs.open[id].s,1)
 })
+
+test('the bear and handler stay clear of the freed captive at the ice house',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='drift.things'
+ p.jobs.open={[id]:{s:4,n:0,b:[0]}}
+ const rescue=stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id)
+ s.stand(p,rescue)
+ assert.ok(distance(dens.pound,rescue)>dens.pound.r+15)
+ for(let i=0;i<30;i++)s.world.tick()
+ assert.ok(s.w.province.enemies.some(e=>e.handler==='pound'))
+ s.world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
+ assert.ok(p.jobs.open['bell.blood'])
+})

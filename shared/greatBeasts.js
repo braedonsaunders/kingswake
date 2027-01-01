@@ -125,7 +125,7 @@ export const dens={
  highfir:{...bark,x:20448,z:-14978},
  oldbank:{...bark,x:-24666,z:-813},
  warbear:{...bear,x:-28314,z:3300},
- pound:{...bear,x:-33454,z:-3064},
+ pound:{...bear,x:-33400,z:-3065},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
  pines:{...hound,x:-13398,z:926,fog:true},
  vesksnapper:{name:'Reed-Hold snapper',x:-29760,z:360,r:78,water:true,voice:'slap',
