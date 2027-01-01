@@ -217,6 +217,25 @@ export function flight(m,place,b,p){
   }
   return
  }
+ // A stripped pine bound to the uphill corner carries the signal
+ // vane above the canopy. It uses the watch's existing foundation.
+ if(b.id==='watch'&&place.id!=='high-pinion'){
+  const a=m.at(-w*.44,0,-d*.44),H=26+(p.seed%4)
+  a.facets('oak',ash,0,-.6,0,.39,H+1,.16,8)
+  vane(a.at(0,H,0),1.83)
+  for(const f of sides){
+   a.beam('oak',quill,[0,H-8,0],[f*2.83,H-3,0],.18)
+   a.beam('oak',ash,[0,H-3,0],[f*3.26,H-3,0],.23)
+   for(let i=0;i<3;i++){
+    const u=f*(1.15+i*.79),t=H-3,v=t-2.4-i*.75
+    const q=[[u-.37,t,0],[u+.37,t,0],[u+.32,v+.44,.39],[u-.28,v,.37]]
+    a.face('oak',i===1?ochre:bone,...q)
+    a.face('oak',i===1?ochre:bone,...q.reverse())
+   }
+  }
+  if(!far)for(const y of [1,2.6,5,9,H-7,H-3])a.facets('hemp',dye,0,y,0,.46,.33,.45,9)
+  return
+ }
  if(b.id!=='hall')return
  const front=m.at(0,h,d*.5)
  if(place.id==='high-pinion'){
