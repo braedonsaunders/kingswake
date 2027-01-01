@@ -10,7 +10,7 @@ export function address(id){
 }
 export function mark(game){
  if(!game||game.id==='main')return
- const el=document.createElement('div')
+ const el=$('game-mark')||document.createElement('div')
  el.id='game-mark';el.textContent=game.name
  document.body.append(el)
  document.title=game.name+' · Kingswake'
@@ -29,12 +29,14 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
  }
  function list(){
   section='list'
-  const card=g=>`<button class="game-card" data-do="game-join-${g.id}">${picture(g)}
+  const card=g=>`<div class="game-entry"><button class="game-card" data-do="game-join-${g.id}">${picture(g)}
    <strong>${escaped(g.name)}</strong><small>${g.id==='main'?'Main game':g.public?'Open':'Private'}</small>
    <span>${g.date?g.date.season+' · '+g.date.name+' '+g.date.day+' · ':''}${g.people.length?escaped(g.people.join(', ')):'Nobody here'}</span>
-   <span>${g.people.length?'Playing now':g.id==='main'?'Time keeps passing':age(g.played)+' · Paused while empty'}</span>
-   <b>${g.id===current()?.id?'Continue':'Join'}</b></button>`
-  page('Games',btn('New game','game-new','action')+'<div class="game-grid">'+data.games.map(card).join('')+'</div>','.action',true)
+   <span>${g.id==='main'?'Time keeps passing':(g.people.length?'Playing now':age(g.played))+' · Paused while empty'}</span>
+   <b>${g.id===current()?.id?'Continue':'Join'}</b></button>
+   ${g.owner?'<div class="game-tools">'+btn('Rename','game-rename-'+g.id)+btn('Delete','game-delete-'+g.id)+'</div>':''}</div>`
+  const removed=data.deleted.map(g=>btn('Restore '+escaped(g.name)+'<span class="desc">Until '+age(g.until)+'</span>','game-restore-'+g.id)).join('')
+  page('Games',btn('New game','game-new','action')+'<div class="game-grid">'+data.games.map(card).join('')+'</div>'+(removed?'<h3>Recently deleted</h3>'+removed:''),'.action',true)
  }
  function pick(){
   section='pick'
@@ -63,6 +65,25 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
   page('Invite a friend','<p>Anyone with this link can join '+escaped(g.name)+'.</p><input id="game-link" aria-label="Invite link" readonly value="'+escaped(url)+'">'+btn('Copy link','game-copy-link','action'),'.action')
   $('game-link').onclick=e=>e.target.select()
  }
+ function edit(g,op){
+  section=op
+  const names={restart:'Start this over',copy:'Save a copy',rename:'Rename',delete:'Delete'}
+  const named=op==='rename'||op==='copy',name=escaped(g.name)
+  const text=op==='restart'?'Everyone in '+name+' will start again together. You keep your looks and lose all progress. Save a copy first if you want to come back.':
+   op==='delete'?'Everyone will leave '+name+'. You can restore it here for seven days.':
+   op==='copy'?'Keep playing here. The copy is private and includes everyone’s progress.':''
+  page(names[op],picture(g)+'<form id="edit-game"><p>'+text+'</p>'+
+   (named?'<label>Game name<input id="game-name" maxlength="36" required></label>':'')+
+   '<button class="action">'+names[op]+'</button>'+'<button type="button" data-do="back" class="secondary">Cancel</button>'+'<p role="alert"></p></form>',named?'#game-name':'[data-do=back]')
+  if(named){
+   $('game-name').value=op==='copy'?g.name.slice(0,29)+' · Copy':g.name
+   $('game-name').select()
+  }
+  $('edit-game').onsubmit=e=>{
+   e.preventDefault()
+   if(!e.currentTarget.querySelector('.action').disabled)request({op,id:g.id,name:$('game-name')?.value})
+  }
+ }
  async function request(a){
   const button=$('dialog').querySelector('.action')
   if(button)button.disabled=true
@@ -70,7 +91,9 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
    const r=await fetch('/games',a?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)}:{cache:'no-store'})
    const result=await r.json()
    if(!r.ok)throw Error(result.error||'Could not open the games list.')
-   if(a)return play(result.id)
+   if(a?.op==='create')return play(result.id)
+   if(a?.op==='restart'||a?.op==='delete'&&a.id===current()?.id)return
+   if(a)return request()
    data=result;list()
   }catch(e){
    const alert=$('dialog').querySelector('[role=alert]')
@@ -85,14 +108,18 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
   if(id.startsWith('pick-'))return details(data.cards.find(c=>c.id===id.slice(5)))
   if(id.startsWith('join-'))return play(id.slice(5))
   if(id==='invite')return invite()
+  if(id==='restart'||id==='copy')return edit(current(),id)
+  if(id.startsWith('restore-'))return request({op:'restore',id:id.slice(8)})
+  for(const op of ['rename','delete'])if(id.startsWith(op+'-'))return edit(data.games.find(g=>g.id===id.slice(op.length+1)),op)
   if(id==='copy-link'){
    const input=$('game-link')
+   if(!navigator.clipboard)return input.select()
    navigator.clipboard.writeText(input.value).then(()=>{$('dialog').querySelector('.action').textContent='Link copied'}).catch(()=>input.select())
   }
  }
  function back(){
   if(section==='details')return pick()
-  if(section==='pick')return list()
+  if(['pick','rename','delete'].includes(section))return list()
   exit()
  }
  return {open:()=>request(),back,choose}
