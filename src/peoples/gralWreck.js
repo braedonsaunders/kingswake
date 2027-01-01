@@ -28,8 +28,8 @@ export function breach(b,w,h,d,seed,stage){
   const x=dx*(i+.5-n/2),k=i+seed%103,q=side*x/w+.5
   const y=.17+round(h*(.13+.92*q*q+.15*sin(k*7))/.46)*.46
   if(!stage)b.box('granite',grey,x,-.12,0,dx,y+.12,d,.58)
-  if(stage!==1)continue
-  block(b,k%3?salt:grey,x,y-.02,0,dx+.052,.38,d+.11,k)
+  if(stage===1)block(b,k%3?salt:grey,x,y-.02,0,dx+.052,.38,d+.11,k)
+  if(stage!==2)continue
   if(k%3){
    for(let j=-1;j<2;j++)block(b,j?deep:grey,x+dx*j*.26,y+.29,.07*sin(k+j),dx*.32,.14+.24*abs(sin(k+j)),d*.49,k+j)
   }else block(b,grey,x-side*dx*.11,y+.31,0,dx*.72,.44,d*.91,k)
@@ -75,8 +75,8 @@ export function stain(b,w,k){
   const left=w*(i/n-.5),right=left+w/n
   const v=.61+.04*sin(i*2+k),u=.61+.04*sin((i+1)*2+k)
   b.face('granite',0x44544b,[left,-.04,.13],[right,-.04,.13],[right,u,.076],[left,v,.076],.31)
-  b.face('dressed',0xa3a58c,[left,v,.077],[right,u,.077],[right,u+.044,.04],[left,v+.092,.04],.61)
-  b.face('granite',grey,[left,v+.092,.04],[right,u+.044,.04],[right,u+.089,0],[left,v+.13,0])
+  b.face('dressed',0xa3a58c,[left,v,.077],[right,u,.077],[right,u+.062,.04],[left,v+.062,.04],.61)
+  b.face('granite',grey,[left,v+.062,.04],[right,u+.062,.04],[right,u+.11,0],[left,v+.11,0])
   if((i+k)%4)continue
   for(let j=0;j<6;j++){
    const x=left+.16+.14*sin(j*3.7),y=v-.08-.14*cos(j*6.8)**2
@@ -110,7 +110,7 @@ export function float(b,x,y,z,r){
  m.box('brass',iron,0,-r*.36,0,r*.41,r*.4,r*.42)
  for(const f of sides){
   const h=f<0?-1.91:-1.31
-  m.facets('fire',f<0?0x56784b:0x7aa57b,0,h*r,0,(f<0?.39:.62)*r,.61*r,(f<0?.62:.39)*r,10,false)
+  m.facets('fire',f<0?0x427363:0x63a19a,0,h*r,0,(f<0?.39:.62)*r,.61*r,(f<0?.62:.39)*r,10,false)
  }
  for(const [y,a,c] of [[-2.29,.26,.84],[-1.8,.84,1],[-1.31,1,.84],[-.82,.84,.26]])
   m.facets('glass',0x179d81,0,y*r,0,a*r,r*.49,c*r,10,false)
@@ -157,20 +157,20 @@ export function hull(b,w,d,h,c,stage,broken=false){
   }
   b.tube('oak',tar,run(8,t=>at(t*2-1,0,.08)),.18,6)
   for(const f of sides){
-   const p=at(f,0),q=at(f,1)
-   b.beam('oak',drift,[0,q[1]-.23,q[2]],[0,p[1]+.69,p[2]+f*.43],.31,.28)
-   for(const k of sides)b.beam('oak',tar,[0,q[1]-.1,q[2]],at(f,k),.18)
+   const p=at(f,0)
+   b.beam('oak',drift,[0,0,p[2]*.89],[0,p[1]+.69,p[2]+f*.43],.31,.28)
+   for(const k of sides)b.beam('oak',tar,[k*w*.24,0,p[2]*.84],at(f,k*.45),.18)
   }
  }else if(stage===1){
   for(let i=-4;i<=4;i+=w<5?2:1){
    const t=i/4
    b.tube('oak',i%2?drift:tar,run(6,u=>at(t,2*u-1,.074)),i%2?.109:.146,4)
   }
-  for(const f of sides)for(const u of [.34,.67,.98]){
+  for(const f of sides)for(const u of [.67,.98]){
    b.tube('oak',u===.67?drift:tar,run(8,t=>at(2*t-1,f*u,.092)),.074,4)
   }
  }else{
-  for(const f of sides)for(const j of [1,3,5]){
+  for(const f of sides)for(const j of [1,2,3,5]){
    const u=j/6
    b.tube('oak',tar,run(8,t=>at((end+1)*t-1,f*u,.018)),.027,3)
   }

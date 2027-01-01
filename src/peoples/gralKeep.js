@@ -149,6 +149,15 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
    }
    net(a.at(0,.09,.19),r*1.06,2.13,.83)
   }else{
+   // The low cut ends where the water once came through the keep.
+   const mark=b.at(0,-4.98,R+.59)
+   mark.box('oak',tar,0,0,-.17,2.23,.23,.55)
+   for(let i=-4;i<=4;i++){
+    const x=i*.224
+    mark.beam('oak',i%3?tar:drift,[x,-1.36,.04],[x+.19,.22+.33*cos(i*4),.03],.21,.14)
+   }
+   mark.beam('oak',drift,[-1,-1.06,.18],[1,.15,.18],.16,.11)
+   weed(mark,0,.19,.17,1.83,1.74,14)
    for(let i=-3;i<=3;i++){
     const m=b.at(0,-3.32,0,i*tau/n).at(0,0,R+.16)
     block(m,i%2?grey:deep,0,0,0,r*.42,.48,.49,i)
@@ -177,6 +186,15 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
    }
    weed(m,.09,2.08,.31,1.27,1.91,i)
   }else if(i%2===0){
+   if(lost&&i<6){
+    // The collapse fans out from the gap, with the biggest stones
+    // still against the wall and the chips at the toe of the heap.
+    for(let j=0;j<7;j++){
+     const t=j/7,a=m.at(.68*sin(i+j*7),0,.39+t*.61,.49*cos(i-j))
+     block(a,j%2?deep:grey,0,-.048,0,.89-.57*t,.58-.42*t,.71-.52*t,i+j)
+    }
+    block(m,grey,-.15,.35,.51,.94,.51,.66,i)
+   }
    for(let j=1;j<5;j++)block(m,j%2?grey:deep,0,1.67-j*.43,.29,1.06-.04*j,.44,.59,j+i)
    weed(m,.16,1.69,.59,.93,1.61,i)
   }
@@ -219,6 +237,7 @@ function bow(b,f,x,w,h,stage){
   for(let j=0;j<12;j++)for(let i=0;i<6;i++){
    const a=i/6,c=(i+1)/6,u=j/12,v=(j+1)/12
    const q=[at(a,u),at(c,u),at(c,v),at(a,v)]
+   if(f<0)q.reverse()
    const col=j>8?verdigris:j===7||j===3?tar:j%2?drift:0x73513a
    b.face('oak',col,...q,.51)
    b.face('oak',tar,...q.reverse())

@@ -15,7 +15,7 @@ export function livery({port}){
 
 // A hole left by the loss of three or four facing stones. The light
 // behind the patch only gets out between the overlapping planks.
-function hole(b,k,stage,near=false){
+function hole(b,k,stage,front=false){
  const tilt=.17*sin(k),hot=k%3===1,kind=(k>>>1)%4
  const w=kind===0?.65:kind===1?1.29:1.04
  if(stage===1){
@@ -26,15 +26,17 @@ function hole(b,k,stage,near=false){
    for(const f of sides){
     const u=x+f*span*.5
     b.panel('dressed',i%2?grey:deep,u+f*.141,y,.087,.32,.441,.47)
-    if(near){
+    if(front){
      const a=f<0?.087:.028,d=f<0?.028:.087
      b.face('dressed',grey,[u,y,a],[u,y,d],[u,y+.44,d],[u,y+.44,a])
     }
    }
   }
-  if(kind===1)b.box('granite',grey,0,1.32,.096,1.91,.31,.34)
+  if(!front)b.panel('oak',tar,0,1.28,.097,w+.63,.22)
+  else if(kind===1)b.box('granite',grey,0,1.32,.096,1.91,.31,.34)
   else b.beam('oak',tar,[-.46-w*.49,1.37,.13],[w*.49+.25,1.37+tilt,.13],.21,.25)
  }else{
+  if(!front)b.beam('oak',tar,[-.46-w*.49,1.37,.13],[w*.49+.25,1.37+tilt,.13],.21,.25)
   block(b,grey,0,-.23,.098,w+.5,.25,.4,k)
   if(kind===0){
    for(const f of sides)b.beam('brass',iron,[f*.14,-.014,.113],[f*.19,1.36,.113],.06)
@@ -83,7 +85,8 @@ function sail(b,w,d,h,stage){
 }
 
 function ruin(b,p,l,h,stage){
- const {seed,w,d}=p,kind=p.use==='warehouse'?5:(seed>>>10)%6,s=seed%7<3?-1:1,top=b.at(0,h,0)
+ const {seed,w,d}=p,s=seed%7<3?-1:1,top=b.at(0,h,0)
+ const form=(seed>>>10)%6,kind=p.use==='warehouse'?5:p.room&&form===5?2:form
  if(!stage){
   top.box('boardwood',tar,0,-.09,0,w+.13,.14,d+.13)
   top.box('oak',tar,w*.13,.042,-d*.11,w*.31,.088,d*.45)
@@ -152,7 +155,7 @@ function threshold(b,p,l,stage){
    float(b,u,3.14,.8,.24)
   }
  }
- if(use!=='outskirts')scutes(b,gap+1.69,h+.94)
+ if(use!=='outskirts')scutes(b,gap+1.69,h+.892)
  weed(b,-gap*.45,h+.46,1.306,.84,.66,p.seed)
  if(!trade)return
  const m=b.at(w*(shop?.39:.37),shop?4.08:3.95,.023)
@@ -190,13 +193,13 @@ export function house(b,p,l,stage){
    }
    m.box('granite',grey,0,h-.48,.044,len+.37,.42,.35,.54)
    if(floors>1)m.box('oak',tar,0,first-.04,.102,len+.52,.22,.29)
-   for(const f of sides){
+   if(!outer||!i)for(const f of sides){
     const x=f*(len*.5-.27)
     m.beam('granite',grey,[x,base,.23],[x,h-.21,.025],.64,.47)
     m.box('granite',deep,x,base,.174,.74,.87-base,.61)
    }
-   if(!outer||!i)weed(m,len*(.22*sin(seed+i)),h-.12,.23,len*.49,1.87,seed+i)
   }
+  if(stage===2&&(!outer||!i))weed(m,len*(.22*sin(seed+i)),h-.12,.215,len*.49,1.87,seed+i)
   if(outer&&i&&(stage===2||i!==2))continue
   for(let j=0;j<floors;j++)for(let a=0;a<n;a++){
    const k=seed+17*i+7*j+5*a,x=(a+.5-n/2)*step,y=j?first+(j-1)*fh:0
@@ -215,7 +218,10 @@ export function house(b,p,l,stage){
    const span=(len-gap)/2-.66
    for(const f of sides)if(!p.room||f>0)stain(m.at(f*(len+gap)/4,0,0),span,seed+f)
   }
-  if(!i&&w>7.1&&seed%3)anchor(m.at(-w*.31,0,.33),1.21)
+  if(!i&&w>7.1&&seed%3){
+   const x=p.room?w*.31:-max(w*.31,gap*.5+1.28)
+   anchor(m.at(x,0,.33),1.21)
+  }
   if(i===1&&!open||!i&&!outer&&floors>1&&seed%4!==3){
    const W=len*(.29+.056*(seed%5)),y=h-.15
    m.box('oak',drift,0,y,.34,W+.42,.12,.14)
