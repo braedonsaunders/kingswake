@@ -1,3 +1,4 @@
+import {isFrenchName} from '../../shared/quebec.js'
 import {workScript} from './work.mjs'
 import {returning} from './returning.mjs'
 import {trades} from '../../shared/trades.js'
@@ -632,7 +633,7 @@ export function script(){
  list.push(...watch())
  // French people whose lines come from elsewhere than their own household.
  for(const [name,as] of Object.entries(french))if(as)cast[name]=[cast[as][0],cast[as][1],'as '+as,...cast[as].slice(3)]
- for(const l of list)for(const c of l.clips)if(c.who in french&&!c.direct.includes('Québécois'))
+ for(const l of list)for(const c of l.clips)if((c.who in french||isFrenchName(c.who))&&!c.direct.includes('Québécois'))
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  return list
 }
