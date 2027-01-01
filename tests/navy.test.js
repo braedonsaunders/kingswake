@@ -932,3 +932,14 @@ test('Builder, sailcloth and carving follow a hull through refits and old saves'
  assert.equal(w.people[1].ships[0].fit.paint,'orc')
  assert.equal(sinking.fit.paint,'dwarf')
 })
+
+test('the carpenter takes one set of ribs from the hold after the kits run out',()=>{
+ const t=fixture(),{w,s,act}=t
+ launch(t);advance(w,1)
+ s.hp=10;s.kits=0;s.goods.ribs=1
+ act('repair')
+ assert.equal(s.repair,10)
+ assert.equal(s.goods.ribs,0)
+ advance(w,101)
+ assert.ok(Math.abs(s.hp-10-specs(s).hp*.5)<.2)
+})

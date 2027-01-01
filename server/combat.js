@@ -18,7 +18,7 @@ import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {ballImpact} from '../shared/ballImpact.js'
 import {eyes,posture,stature} from '../shared/posture.js'
-import {edgeOf,gap,impactTime} from '../shared/reach.js'
+import {contactHeight,edgeOf,gap,impactTime} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
 import {blow,away} from '../shared/fling.js'
 import {under} from '../shared/bodies.js'
@@ -30,7 +30,7 @@ import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
-import {dens} from '../shared/greatBeasts.js'
+import {dens,awake} from '../shared/greatBeasts.js'
 import {inPlace} from './deep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
@@ -205,7 +205,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&p.tool==='bow'&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time)
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,kind)
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -289,7 +289,7 @@ function strike(game,cut){
       continue
     }
     // Do not sweep up a hare with a cut aimed at a swordsman.
-    if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+bodyHeight(e)*.72-p.y-1.61,d))>.48))continue
+    if(e.beast&&!e.target&&(front<.88||abs(p.pitch-atan2(e.y+contactHeight(e)*.9-p.y-1.61,d))>.48))continue
     if(weapon==='spear'&&front<.81)continue
     if(pointed&&front<.84)continue
     if(bash&&front<.56)continue
@@ -319,7 +319,7 @@ function strike(game,cut){
       sparHit(game,p,e,damage,bash?'shove':heavy||weapon==='maul'?'crush':weapon==='boardingaxe'?'hook':'cut')
       continue
     }
-    const at=point(e,e.beast?bodyHeight(e)*.8:1.27)
+    const at=point(e,e.beast?contactHeight(e):1.27)
     if(weapon==='sword'&&!e.beast){
       at.y=e.y+max(.57,min(1.61,1.34+sin(p.pitch||0)*1.58+(power?.16:0)))
       const offset=heavy?0:.26*(p.cutSide||1)
@@ -536,6 +536,7 @@ function advance(game,shot){
   emit(game,'stick',{shot:id,at:stop||hit||b,ground:!!stop})
   if(shot.arrow==='firearrow'&&!source.deck&&!victim?.deck){
     const at=stop||hit||b,y=game.t.height(at.x,at.z)
+    if(!stop&&hit&&victim?.kind==='quarrywarden')victim.dry=w.time+16
     if(y>0&&at.y-y<3)onFire(game,{...at,y},source.id)
   }
   if(!hit||stop)return false
@@ -578,6 +579,7 @@ function defend(game,p,e,damage,move,from=e){
   if(p.safe>game.w.time)return
   if(move==='shove'&&!steady(p))p.stagger=now+.48
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
+  if((e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now))damage*=.16
   const protection=1-soak(p,e.beast?'bite':damageKind(move))
   const pierce=e.danger==='blade'?(move==='thrust'?.75:e.lastStand?.52:.31):
     e.danger==='axe'?(move==='crush'||e.lastStand?.42:.2):

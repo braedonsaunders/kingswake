@@ -86,6 +86,8 @@ export const recipes={
  recast:['kiln','Reclaim iron','forge',{stone:4,wood:1},'bar',1,'Smelt traces of iron from spare stone.'],
  borer:['kiln','Crank borer','arms',{bar:2,peg:2,stone:2},'drill',1,'Excavate channels with a hand drill.'],
  edge:['bench','Hone weapons','forge',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
+ elfbow:['bench','Elven bow','arms',{heartwood:3,resin:2,peg:2},'bow',1,'Bend living heartwood into a masterwork bow.'],
+ ribs:['table','Ship ribs','join',{heartwood:2,bark:3,peg:4},'ribs',1,'Carry in the hold. Mend half the hull when the last repair kit is gone.'],
  bow:['bench','Yew bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
  sword:['bench','Steel blade','arms',{bar:3,peg:1},'steel',1,'Upgrade your sword to 46 base damage.'],
  arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
@@ -110,10 +112,10 @@ export const recipes={
  ...armourRecipes,...mealRecipes,...medicineRecipes,...findRecipes,...weaponRecipes
 }
 // What the next one costs this player, and what they must have learned for it.
-export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return isArmour(k)?nextCost(p,k):isWeapon(k)?weaponCost(p,k,cost):cost}
+export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return id==='elfbow'?cost:isArmour(k)?nextCost(p,k):isWeapon(k)?weaponCost(p,k,cost):cost}
 // How far along somebody's own one of these is, for whatever can be bettered.
 export const gradeIn=(p,id)=>{const k=recipes[id][4];return isArmour(k)?gradeOf(p,k):isWeapon(k)?weaponGrade(p,k):0}
-export const needOf=(p,id)=>gradeIn(p,id)===BEST-1?'master':recipes[id][2]
+export const needOf=(p,id)=>id!=='elfbow'&&gradeIn(p,id)===BEST-1?'master':recipes[id][2]
 const stationKind=k=>['bath','bed'].includes(k)?'cot':k
 export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stationKind(k))
 export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))

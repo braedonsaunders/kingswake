@@ -235,3 +235,19 @@ test('A shut modular door blocks station use from the other side',()=>{
  act('craft','pins',{id:f.id})
  assert.equal(p.goods.peg,3)
 })
+
+test('the table, still and bench work the three gifts of an entling',()=>{
+ for(const id of ['ribs','mixthornward','elfbow']){
+  const {p,ws,act,place,b}=start()
+  const [station,,,cost,key,n]=recipes[id]
+  for(const k of Object.keys(tech))ws.known[k]=true
+  Object.assign(p.goods,{wood:10,stone:10,ore:10,peg:10,bar:10,heartwood:5,resin:5,bark:5,gum:2})
+  place(station)
+  if(key==='bow')p.gear.bow=1
+  const before={...p.goods}
+  act('craft',id,{id:b.furniture[0].id})
+  for(const k in cost)assert.equal(p.goods[k],before[k]-cost[k],id)
+  if(key==='bow')assert.ok(p.elfbow&&p.gear.bow===3)
+  else assert.equal(p.goods[key],before[key]+n)
+ }
+})

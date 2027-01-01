@@ -1,4 +1,4 @@
-import {timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
+import {granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
 import {cliffGap} from './cliffs.js'
 import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
@@ -634,6 +634,7 @@ function tread(chart,p,x,z,w,checkGrove){
   if(lift&&chart.solid(x,Math.max(y,p.y+lift)+head-.08,z))return false
   if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false
   if(ringPost(x,z)&&!ringPost(p.x,p.z)&&ringClear(w))return false
+  if(granite(w,x,z,.28,y)&&!granite(w,p.x,p.z,.28,p.y))return false
   if(timber(w,x,z,.28)&&!timber(w,p.x,p.z,.28))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
@@ -641,7 +642,7 @@ function tread(chart,p,x,z,w,checkGrove){
   for(const id in w.tracks){
    const e=w.tracks[id]
    if(!e.target||!e.hp||Math.abs(x-e.x)>2||Math.abs(z-e.z)>2||Math.abs(y-e.y)>1.6)continue
-   const gap=e.kind==='irontusk'?1.95:e.kind==='redthroat'?1.38:e.kind==='moose'?1.58:e.kind==='bear'?1.29:.91
+   const gap=e.kind==='quarrywarden'?1.85:e.kind==='irontusk'?1.95:e.kind==='redthroat'?1.38:e.kind==='moose'?1.58:e.kind==='bear'?1.29:.91
    if(distance(q,e)<gap&&distance(q,e)<distance(p,e))return false
   }
   for(const b of w.builds)if(b.done&&Math.abs(q.x-b.x)<12&&Math.abs(q.z-b.z)<12&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false

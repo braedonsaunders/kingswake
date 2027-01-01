@@ -1,4 +1,4 @@
-import {forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
+import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {machines} from '../shared/transport.js'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
 import {cargoNames} from '../shared/goods.js'
@@ -43,7 +43,7 @@ function stock(g,s,o){
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
  if(wear&&!fit)return
  const gear=wear||stowable(k)||o.tackle
- const have=gear?Number(!!(suit?ownsClothes(p,o):o.tackle?ownedTackle(p,k):hasGear(p,k)&&!(k==='axe'&&!p.gear.axe))):p.goods[k]||0
+ const have=gear?Number(!!(suit?ownsClothes(p,o):o.tackle?ownedTackle(p,k):hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))):p.goods[k]||0
  const mine=gear&&have,repair=mine&&!wear&&p.condition?.[k]<100
  const look=fit&&{...fit,gear:{...p.gear,[k]:p.gear[k]||1},tool:'hands',name:p.name,id:p.id}
  const art=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
@@ -134,7 +134,7 @@ export function makeShops(g,{send,note}){
       if(!tryOn(g.p,o))return
       if(ownsClothes(g.p,o))return {text:'Wear '+o.name,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
      }
-     const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k),left=remaining(g.w,s,o),name=(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
+     const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k)&&!upgrade(g.p,o),left=remaining(g.w,s,o),name=(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
      const price=cost(s,o)+' crowns'
      if(have||!left)return {text:name+'  ·  '+price+'  ·  '+(have?'Owned':'Sold out'),go:()=>c&&enter(s,c)}
      return {text:'Buy '+name+'  ·  '+price,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
