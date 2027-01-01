@@ -286,7 +286,8 @@ const shantyBay={
 // What is left of the raiders' camp, on the east side of the new cut.
 const bigCut={
  id:'big-cut',size:'camp',kind:'Raiders’ camp',on:'shore',
- name:'The Big Cut',x:-35262,z:4866,yaw:3.14159,r:40,view:620,
+ name:'The Big Cut',x:-35262,z:4866,yaw:3.14159,r:40,view:620,detail:410,
+ open:[{x0:10,z0:25,x1:138,z1:8,r:17},{x0:138,z0:8,x1:238,z1:9,r:17}],
  household:{size:'post',why:'The raiders left Dorn behind.'},
  text:'Until three nights ago this was the end of the lake.',
  buildings:[
@@ -299,7 +300,7 @@ const bigCut={
   {id:'barrels',type:'barrels',x:-14,z:1,a:.1},
   {id:'post',type:'hitch',x:16,z:1,a:0},
   {id:'sledge',type:'sledge',x:-16,z:-6,a:1.2},
-  {id:'stones',type:'stones',x:9,z:14,a:0}
+  {id:'stones',type:'stones',x:9,z:13,a:0,custom:'drill-face'}
  ],
  paths:[[0,0,0,16,1.6],[0,0,16,0,1.2]],
  beasts:[],

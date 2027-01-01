@@ -78,7 +78,7 @@ function lay(type,sp){
   }
   case 'bigtent':
    stand(0,-Z*.35,0,{keeper:true});stand(0,.55,PI);stand(-1.05,-.5,R);stand(1.05,.1,L);stand(0,Z*.7,0)
-   seat(-1.35,-Z*.55,R-.4);seat(1.35,-Z*.5,L+.4);seat(-1.3,.9,R);seat(1.3,1.1,L);break
+   seat(-1.7,-Z*.23,R-.4);seat(1.35,-Z*.5,L+.4);seat(-1.3,.9,R);seat(1.3,1.1,L);break
   case 'leanto':
    seat(-.95,Z*.42,.15);seat(.95,Z*.42,-.15);seat(0,Z*.35,0)
    stand(-X+.65,Z*.98,.2);stand(X-.65,Z*.98,-.2);stand(.35,Z*1.05,0);break

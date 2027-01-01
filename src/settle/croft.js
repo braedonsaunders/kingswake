@@ -2,6 +2,7 @@ import {frame} from '../../shared/settle/frame.js'
 import {buildingSpec,buildSeed,roofPitch,gableFront} from '../../shared/settle/kit.js'
 import {placesIn} from '../../shared/settle/interiors.js'
 import {builders} from '../peoples/index.js'
+import {cover} from '../peoples/roofCells.js'
 import {opening} from '../peoples/humanTimber.js'
 import {hash} from '../timbers.js'
 import {sides} from '../portsMason.js'
@@ -12,8 +13,13 @@ const coal=0x272122
 function wall(m,p,q){
  const {far,wood,ruin:r,seed}=p,{w,h,post}=q
  const c=h<p.h||r>.3?coal:wood
+ if(p.canvas&&!post){
+  m.box('canvas',p.col,0,0,0,w,h,.05)
+  if(q.side===0)m.box('canvas',0x762f22,0,h-.49,0,w,.22,.06)
+  return
+ }
  if(far||post){
-  m.box('oak',c,0,0,0,w,h,q.d)
+  m.box('oak',c,0,0,0,p.canvas?.089:w,h,p.canvas?.09:q.d)
   if(post&&h<p.h&&!far){
    for(const f of sides)m.beam('oak',coal,[0,h-.15,0],[f*.082,h+.19+.12*f,.05],.076)
   }
@@ -54,10 +60,11 @@ function threshold(m,p,b,kit){
 export function croft(root,b,y,place,kit){
  const sp=buildingSpec(b),{w,d,h,porch}=sp,m=root.at(b.x,y+.08,b.z,b.a||0)
  const set=builders(place.folk),l=set.livery({port:place,level:0})
- const seed=buildSeed(b),ruin=b.ruin||0,front=gableFront(b,sp)
+ const seed=buildSeed(b),ruin=b.ruin||0,front=sp.canvas||gableFront(b,sp)
  const p={...sp,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
+ if(sp.canvas)p.col=seed%2?0xb19975:0xc7b28d
  m.box(kit?'rock':'oak',ruin>.32?0x38302e:l.rock,0,-1.48,porch/2,w,1.45,d+porch)
  if(kit){
   const n=ceil(w/.35)
@@ -76,7 +83,21 @@ export function croft(root,b,y,place,kit){
   }else if(q.anvil)anvil(a)
   else wall(a,p,q)
  }
- if(ruin<.5)set.house(m.at(0,h,0,front?0:PI/2),p,l,0)
+ if(sp.canvas){
+  const a=m.at(0,h,0)
+  p.skin='canvas'
+  const pt=(f,u,t,v=0)=>[f*(w/2+.32)*(1-t),p.rise*t-.16*(1-u*u)+v,u*(d/2+.49)]
+  cover(a,p,pt)
+  if(ruin<.38)for(const f of sides){
+   const end=a.at(0,0,f*d/2,f===1?0:PI)
+   end.face('canvas',p.col,[-w/2,-.1,0],[w/2,-.1,0],[0,p.rise,0])
+   end.beam('oak',0x553623,[-w/2,-.02,0],[w/2,-.02,0],.1)
+   for(const k of sides){
+    a.cord([pt(f,k,0),[f*(w/2+.98),-h,k*(d/2+.69)]],.024,0xaa9372,4)
+    a.box('oak',0x44332b,f*(w/2+.98),-h-.2,k*(d/2+.69),.089,.46,.09)
+   }
+  }
+ }else if(ruin<.5)set.house(m.at(0,h,0,front?0:PI/2),p,l,0)
  if(!kit)return
  threshold(m.at(0,0,d/2),p,b,kit)
  if(ruin)ashes(m,b,p,kit)
@@ -85,6 +106,8 @@ export function croft(root,b,y,place,kit){
   if(['netshed','boathouse'].includes(b.type)){
    m.put('netheap',0,0,-d/2+.65,0,1)
    m.put('fishbasket',w/2-.61,0,-d/2+.74,.31,1)
+  }else if(sp.canvas||sp.openFront){
+   m.put('sack',.44,0,-d/2+.54,.7,1)
   }else{
    m.put('trestle',w/2-1.32,0,.4,PI/2,.8)
    m.put('bowl',w/2-1.32,.63,.4,0,1)

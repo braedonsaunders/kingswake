@@ -38,20 +38,13 @@ export function drawProp(kit,pr,boats){
    if(!Array.isArray(pr.to))break
    const [x1,z1]=pr.to,jy=pr._y??max(.45-site.y,ground(pr.x,pr.z)-.05),w=pr.w||2.2
    dock(b,[pr.x,pr.z],[x1,z1],w,jy,ground,{cribs:3.6,seed:abs(seed)+1,worn:grey})
-   // Mooring cleats, coiled line, lantern post at outer end, and moored rowboat if water is deep enough
+   // Mooring cleats, coiled line, lantern post at outer end,
    const ang=atan2(x1-pr.x,z1-pr.z),end=b.at(x1,jy,z1,ang)
    end.put('coil',-w*.32,.02,-.5,.4,1)
    end.box('oak',0x5a4633,w*.42,0,-.4,.12,2.15,.12,.85)
    end.lamp(w*.42,2.05,-.2,.58,{glow:3.8})
    const lp=end.point(w*.42,1.8,-.2)
    kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:8.5,on:g=>(g.day??1)<.75})
-   // Moor a bobbing skiff alongside the outer jetty if over water
-   const sidePt=end.point(w/2+1.05,0,-1.4)
-   if(site.id!=='bathtub-regatta'&&ground(sidePt[0],sidePt[2])+site.y<-.25){
-    const skiff=makeRowboat(kit,sidePt[0],sidePt[2],ang+.08,{L:4.1,B:1.42,paint:0x365c52,y:-site.y,rest:false,oars:true})
-    boats.push(skiff)
-    b.cord([end.point(w/2-.05,.18,-1.8),[sidePt[0],-site.y+.36,sidePt[2]]],.016,0x7a684e,5)
-   }
    break
   }
   case 'footbridge':{

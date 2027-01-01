@@ -3,6 +3,7 @@ import {customBuildings,customProps,registerBuilding,registerProp} from './regis
 import {distantWestArmFerry} from './westArmFerryArt.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
+import {cut,spoil} from './cut.js'
 import {croft} from './croft.js'
 import {dragMarks} from './remains.js'
 import {drawYard} from './yards.js'
@@ -13,6 +14,7 @@ import {placesIn} from '../../shared/settle/interiors.js'
 import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
 
+registerProp('drill-face',spoil)
 export {registerBuilding,registerProp}
 
 // Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
@@ -20,7 +22,7 @@ export function distantSettle(b,s){
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
-  if(bldg.ruin)croft(b,bldg,bldg._y??0,place)
+  if(bldg.ruin||place.id==='big-cut')croft(b,bldg,bldg._y??0,place)
   else distantBuilding(b,bldg,bldg._y??bldg.y??0,place)
  }
 }
@@ -41,13 +43,14 @@ export function* stillThings(kit,boats=[]){
    if(r&&typeof r.next==='function')yield* r
    const sp=buildingSpec(bldg),m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
    if(sp.open&&!sp.tower)for(const q of placesIn(bldg,sp).seats)m.put('stool',q.x,sp.pavilion?.45:.08,q.z,q.a,1.1)
-  }else if(bldg.ruin)croft(kit.b,bldg,y,place,kit)
+  }else if(bldg.ruin||place.id==='big-cut')croft(kit.b,bldg,y,place,kit)
   else{
    yield* drawBuilding(kit,bldg,y)
   }
   yield bldg.id
  }
  if(place.id==='shanty-bay')dragMarks(kit)
+ if(place.id==='big-cut')yield* cut(kit)
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
