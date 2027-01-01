@@ -1251,7 +1251,7 @@ export function giveRoom(s,spots){
 // the whole of the step is worked out at once: it begins before they meet, ends
 // after, keeps to one side and never goes sideways faster than a person can.
 // Position is still only a matter of the time and the world.
-const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.22,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.08,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
+const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.22,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.07,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
 // Everybody on their own line at one beat of lake time.
 function glance(v,k){
  let got=v.book.glances.get(k)
@@ -1426,7 +1426,11 @@ function course(v,i,go,stop,block,pass){
      let best=Infinity,at=0
      for(let p=0;p<wide;p++){
       const po=(p-STEPS)*SHIFT,dx=nx*o-was.nx*po,dz=nz*o-was.nz*po,d2=dx*dx+dz*dz
-      let t=cost[m-1][p]+MOVE*d2
+      // A sidestep around a corner may add to the forward stride.
+      // Charge for the actual distance between footfalls as well as
+      // the change of offset. Reserve some pace for giving way.
+      const stride2=(line[m].x-was.x+dx)**2+(line[m].z-was.z+dz)**2
+      let t=cost[m-1][p]+MOVE*d2+max(0,stride2-(BEAT*2.45)**2)*WALLED
       if(d2>far*far){const over=Math.sqrt(d2)-far;t+=WALLED*(1+4*over*over)}
       if(t<best){best=t;at=p}
      }
@@ -1606,6 +1610,13 @@ export function seatsOutdoors(site){
   for(const o of (leg.round??=roundOf(site,p,leg)||NONE))if(o.q!==leg.to.spot)add(o.q,o.q.pose)
  }
  return site._stools=out
+}
+
+// A passing call can be a greeting already recorded by the same person.
+// Keep one copy in the script and leave any other written lines intact.
+export function passingLine(person){
+ const lines=person?.lines
+ return person?.passFrom?lines?.[person.passFrom]?.[0]:lines?.hello?.[1]
 }
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
@@ -1953,6 +1964,13 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const [x,z,width] of place.sight||[])site.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const [x,z,r] of place.bare||[])site.clear.push({x,z,r})
  applySiteReach(site,buildingSpec)
+ // A caller can ask for a threshold or deck elevation by id before the
+ // first spatial query, including on the very first night after a load.
+ if(register&&place.roadside){
+  let height=site.y
+  Object.defineProperty(site,'y',{enumerable:true,configurable:true,
+   get(){site.seat?.();return height},set(y){height=y}})
+ }
  if(register)seatedSites.push(site)
  return site
 }
@@ -2040,12 +2058,34 @@ export function seatSite(s,baseHeight){
  for(const sl of s.solids){
   if(sl._b){const by=sl._b._y||0;sl.y=by+(sl._y0||0);sl.top=sl.y+(sl._h||3)}
   else if(sl._on){sl.y=s._ground(sl._on.x,sl._on.z)+sl._y0;sl.top=sl.y+sl._h}
-  else if(sl._prop){const py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2);sl._h=h;sl.y=py;sl.top=py+h}
+  else if(sl._prop){
+   const pr=sl._prop,py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2)
+   sl._h=h;sl.y=py;sl.top=py+h
+   // Park across the contour so the wheels touch and the shafts point
+   // downhill. Turn the solid with the cart, leaving the survey alone.
+   if(pr.type==='cart'){
+    const original=pr._heading??=pr.a||0
+    let best=Infinity
+    for(let i=0;i<48;i++){
+     const a=original+i*PI/24
+     const at=(u,v)=>s._ground(pr.x+cos(a)*u+sin(a)*v,pr.z-sin(a)*u+cos(a)*v)
+     const gap=abs(at(.82,0)-at(-.82,0))
+     if(!i&&gap<.12){sl.a=pr.a=original;break}
+     const cost=gap+max(0,at(0,2.45)-py-.36)+max(0,at(0,-1.1)-py-.56)+.002*min(i,48-i)
+     if(cost<best){best=cost;sl.a=pr.a=a}
+    }
+   }
+  }
  }
  for(const rm of s.rooms)if(rm._b){const by=rm._b._y||0;rm.y0=by+rm._y0;rm.y1=by+rm._y1}
  for(const m of s.marks){
   if(m._b){m.y=(m._b._y||0)+(m._y0||0);if(m.go&&m.go._b)m.go.y=(m.go._b._y||0)+(m.go._y0||0)}
   else if(m._find){
+   // A find rests on its support, even over deep water or sloping ground.
+   const {level,on}=m._find
+   if(level!=null){m.y=level-s.y;continue}
+   const prop=on&&s.settle.props?.find(q=>q.id===on)
+   if(prop){m.y=(prop._y??s._ground(prop.x,prop.z))+m._y0;continue}
    const host=(s.settle.buildings||[]).find(b=>{
     const sp=buildingSpec(b),dx=m.x-b.x,dz=m.z-b.z,ca=cos(b.a||0),sa=sin(b.a||0)
     return abs(ca*dx-sa*dz)<sp.w/2&&abs(sa*dx+ca*dz)<sp.d/2

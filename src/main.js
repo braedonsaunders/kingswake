@@ -266,6 +266,7 @@ async function converse(site,mark,node,opts={}){
   const more=()=>converse(site,mark,undefined,{reset:true})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
   list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
+  if(site.town&&['market','court','local'].includes(mark.personId))list.push({i:'extra/ask',say:'Have you got a minute?',runAction:()=>g.jobs.ask(site.id,mark.personId,mark.face,more)})
   if(mark.trade)list.splice(work.length,0,{i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade},{i:'extra/parcels',say:'Trade parcels',runAction:mark.parcels})
  }
  if(!list.length&&!opts.back)talkStack=[]
@@ -1782,7 +1783,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{waking:p.waking,cast:p.cast,wisp:p.wisp,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

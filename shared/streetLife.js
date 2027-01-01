@@ -61,9 +61,18 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  // A table wants four legs on the same step.
  const flat=(x,z,r)=>{const y=d.level(x,z);for(let k=0;k<8;k++)for(const u of [.5,.95])if(abs(d.level(x+sin(k*PI/4)*r*u,z+cos(k*PI/4)*r*u)-y)>.09)return false;return true}
  const deal=dealer(rnd),dress=as=>outfit(as,rnd),hands=['docker','sailor','deckhand','smith'],lowest=min(d.high-8,d.back-14),long=d.street<-60
+ // Keep stall sites outside the deep shop rows and off the night watch
+ // route. Moving a workbench must not reshuffle the market on the road.
  const inn=d.lots.find(l=>l.room)
+ const anchor=d.port.id==='crown'
  let n=0
- for(let z=d.tip;z>lowest;z-=1.5){for(let x=-24;x<=24;x+=1.5){if(inn&&abs(x-inn.x)<inn.w/2&&abs(z-inn.z)<inn.d/2)continue;if(map.at(round(x/cell),round(z/cell)))open.push([x,z])}if(++n%2===0)yield}
+ for(let z=d.tip;z>lowest;z-=1.5){for(let x=-24;x<=24;x+=1.5){
+  if(anchor&&abs(x)>18&&d.shops.some(l=>abs(x-l.x)<l.d/2+.75&&abs(z-l.z)<l.w/2))continue
+  if(anchor&&z<=-24&&z>=-66&&abs(x)<4.5)continue
+  if(anchor&&x<-4&&abs(z+93)<2.5)continue
+  if(inn&&abs(x-inn.x)<inn.w/2&&abs(z-inn.z)<inn.d/2)continue
+  if(map.at(round(x/cell),round(z/cell)))open.push([x,z])
+ }if(++n%2===0)yield}
  const hub=map.near(...(d.square?.hub||[0,(d.street+d.back)/2]),6),home=hub&&{x:hub.i*cell,z:hub.j*cell},list=[],goods=[],bodies=[],pots=[]
  if(!home)return {list,goods,bodies,pots}
  const doors=ok.filter(p=>p.act==='knock'),area=open.length*2.25

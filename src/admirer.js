@@ -77,8 +77,9 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   e.group.updateMatrixWorld(true)
   b.handR.getWorldPosition(v);e.group.worldToLocal(v)
   // Under a roof it hangs head down at arm's length, held close to the board,
-  // with the end of the stick going up past the elbow.
-  const d=Math.sign(v.x);e.placard.rotation.set(-.12-.5*run*(1-high)+.06*sin(t*(3+7*run))*(1-.6*flat)-.08*flat,.0,.07*s*still*(1-flat)+.09*run*sin(t*11)-3.04*flat*d,'YXZ')
+  // with the end of the stick going up past the elbow. Turn the wide
+  // face along the thigh as it drops so it clears the knee in stride.
+  const d=Math.sign(v.x);e.placard.rotation.set(-.12-.5*run*(1-high)+.06*sin(t*(3+7*run))*(1-.6*flat)-.08*flat,-1.36*d*flat,.07*s*still*(1-flat)+.09*run*sin(t*11)-2.82*flat*d,'YXZ')
   e.placard.position.copy(v).y-=.02;e.placard.position.sub(slid.set(0,.36*flat,0).applyEuler(e.placard.rotation))
   if(e.lamp.visible){b.handL.getWorldPosition(v);e.group.worldToLocal(v);e.lamp.position.copy(v);e.lamp.position.y-=.06;e.lamp.rotation.set(.1*sin(t*3),0,.1*sin(t*2.3))}
  }

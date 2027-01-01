@@ -305,7 +305,7 @@ export function siteDrawn(x,y,z,fromX,fromZ,state,time){
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
   const from=fromX===undefined?undefined:toLocal(s,fromX,fromZ)
   // The next treads of a stair are higher than the one underfoot, not in the way.
-  const stair=!s.settle&&(s.stairs??=s.floors.filter(o=>o.to!==undefined)).some(o=>within(o,p.x,p.z))
+  const stair=(s.stairs??=s.floors.filter(o=>o.to!==undefined&&(!s.settle||o._on))).some(o=>within(o,p.x,p.z)&&(!s.settle||abs(level(o,p.x,p.z,h)-h)<.1))
   const v=drawnAt(s.id,p.x,h,p.z,from?.x,from?.z,undefined,stair?1.15:undefined)
   if(v===1)return 1
   met=max(met,v)

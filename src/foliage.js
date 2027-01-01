@@ -39,7 +39,13 @@ export function loadPlants(renderer){
     afterCurtainLow:false,
     afterCurtainFull:true,
     onLow:tex=>queueUpload(()=>adopt(t,tex),'plant-lo:'+name),
-    onFull:tex=>queueUpload(()=>adopt(t,tex),'plant-hi:'+name)
+    // Adoption alone defers the copy until the next shadow or colour
+    // pass, when several full sheets can arrive together. Submit the
+    // pixels in the upload queue's own slot, one large sheet per frame.
+    onFull:tex=>queueUpload(()=>{
+     adopt(t,tex)
+     renderer.initTexture(t)
+    },'plant-hi:'+name,{heavy:true})
    })
   }catch(e){console.warn('Picture sheet '+name+' is missing',e.message)}
  }))
