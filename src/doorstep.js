@@ -1,3 +1,4 @@
+import {boardJobs} from '../shared/jobs.js'
 import {boardAt,notices} from '../shared/notices.js'
 import {mark} from './waypoint.js'
 import {about,homes,knockable,step} from '../shared/doors.js'
@@ -45,11 +46,13 @@ export function makeDoors(g,{send,note,show}){
  let jobs=[],answer
  function choose(i){
   const q=jobs[i];if(!q)return
+  if(q.journal){g.jobs.track(q.id);return}
   mark(g,q);g.shorePin=null;g.hunt='';g.lakePin=null
  }
  function knock(d=near()){
   if(d?.board){
    const list=notices(g.w,d.board.id,g.walker,g.p);jobs=list.jobs
+   jobs.unshift(...boardJobs(d.board.id,g.p,g.w))
    show(d.board.name,list);return true
   }
   if(!d||g.clock-last<2.6)return !!d

@@ -7,12 +7,21 @@ import * as wakewrights from './orders/wakewrights.js'
 // The jobs themselves enter the ordinary journal. Keep only their ids here.
 export const orders=Object.create(null),orderJobs=[]
 const members=new Map()
-for(const {order,quests} of [cutwardens,shoalwalkers,tidecallers,redwake,wakewrights]){
- orders[order.id]={...order,quests:quests.map(j=>j.id)}
+for(const {order,quests,contacts=[]} of [cutwardens,shoalwalkers,tidecallers,redwake,wakewrights]){
+ orders[order.id]={...order,quests:quests.map(j=>j.id),contacts:contacts.map(j=>j.id)}
  for(const key of Object.keys(order.greetings||{}))members.set(key,order)
  for(const j of quests){
   if(j.order!==order.id||!Number.isInteger(j.rank)||!order.ranks[j.rank-1]||!j.giver.includes('.'))throw Error('Check order job '+j.id)
   orderJobs.push(j)
+ }
+ // A port contact is a normal job with a compulsory local hand-in. Only
+ // the house sequence counts towards the next rank. Board postings are
+ // optional so private offers stay between the player and the contact.
+ for(const j of contacts){
+  const rank=j.rank??1
+  if(!j.id||!j.steps?.length||!j.turnIn||!order.ranks[rank-1]||!/^\w+\.(court|local|market)$/.test(j.giver))throw Error('Check port contact '+j.id)
+  const {turnIn,...job}=j
+  orderJobs.push({...job,order:order.id,rank,contact:true,steps:[...j.steps,{do:'ask',who:j.giver,text:turnIn}]})
  }
 }
 export const reinstatement=60

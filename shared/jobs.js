@@ -587,8 +587,25 @@ setPlaces(settlePlaces,{level:true})
 for(const j of [...townJobs,...orderJobs]){
  if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
+ if(j.contact&&!castMember(place,id))throw Error('Unknown port contact '+j.giver)
  const reward=j.order?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
  byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
+}
+// A posting uses the same eligibility, live target and journal id as
+// talking to the officer. Tracking it never signs on or pays from afar.
+export function boardJobs(place,p,w){
+ const book=p?.jobs
+ if(!book)return []
+ const out=[]
+ for(const j of orderJobs){
+  if(!j.board||!j.contact)continue
+  const job=jobById(j.id)
+  if(job._giver.place!==place||!book.open[j.id]&&!ready(job,book))continue
+  const e=readJob(j.id,book),t=stepTarget(e,w.time,w,p.id)
+  if(!t||t.anywhere)continue
+  out.push({id:j.id,name:j.title,kind:j.board,reward:j.reward?.gold||0,x:t.x,z:t.z,who:stepTask(e,p,w),journal:true})
+ }
+ return out
 }
 export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
 export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)

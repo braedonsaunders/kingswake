@@ -409,7 +409,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job)
 }
 function followOn(world,p,job){
- if(job.order)credit(world,p,job.order)
+ if(job.order&&!job.contact)credit(world,p,job.order)
  if(job.boat)delete p.shipless
  if(job.next)begin(world,p,job.next,!!p.jobs.track)
 }
