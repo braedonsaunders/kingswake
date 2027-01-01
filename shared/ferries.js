@@ -5,7 +5,7 @@
 import {district} from './streets.js'
 import {claimed} from './galleys.js'
 import {closed} from './layUp.js'
-import {shores} from './realm.js'
+import {shores} from './harbors.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
 export const visit={all:142,in:45,out:93}

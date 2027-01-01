@@ -3,10 +3,9 @@ import * as T from 'three'
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
-import {settleSites} from '../shared/settle/index.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {allJobs,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
@@ -14,13 +13,12 @@ export function createJobs(g,api){
  const blank=emptyJobs()
  const state=()=>g.p?.jobs||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
- const siteById=new Map((settleSites||[]).map(s=>[s.id,s]))
- let waiting=null
-
- function moreFor(placeId,personId){
-  const s=siteById.get(placeId),m=s?.marks?.find(o=>o.id===personId&&o.talk)
-  return m?()=>api.converse(s,m):null
+ const why=(entry,o)=>optionBlock(g.w,player(),entry,o)
+ function lead(id){
+  const j=allJobs().find(j=>j._giver.place===id&&ready(j,state()))
+  if(j)return {name:resolvePerson(j.giver,id,g.w.time)?.name,text:j.rumour||j.title}
  }
+ let waiting=null
 
  function trackedEntry(){
   const chart=api.chart()
@@ -28,7 +26,7 @@ export function createJobs(g,api){
   const b=state()
   if(!b.track)return null
   const e=readJob(b.track,b)
-  return e?.step?e:null
+  return e?.step||e?.offer?e:null
  }
 
  function guide(){
@@ -45,24 +43,32 @@ export function createJobs(g,api){
 
  function list(){
   const b=state(),p=player(),w=g.w
-  const Nearby=[],Active=[],Resolved=[]
+  const Nearby=[],Active=[],Resolved=[],Rumours=[]
+  for(const j of allJobs()){
+   if(!ready(j,b))continue
+   const e=readJob(j.id,b)
+   e.spot=locateJob(e,p,w?.time,w)
+   e.task=stepTask(e,p,w)
+   Rumours.push(e)
+   if(e.spot.range<180)Nearby.push(e)
+  }
   for(const id of Object.keys(b.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
-   e.isJob=true
    Active.push(e)
    if(e.spot.here||e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.done||{})){
    const e=readJob(id,b);if(!e)continue
-   e.isJob=true
    Resolved.push(e)
   }
-  const rank=e=>(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
+  const rank=e=>(e.job.main?-500:0)+(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
   Nearby.sort((a,b)=>rank(a)-rank(b))
   Active.sort((a,b)=>rank(a)-rank(b))
-  return {Nearby,Active,Resolved:Resolved.reverse()}
+  Rumours.sort((a,b)=>rank(a)-rank(b)||a.spot.range-b.spot.range)
+  Resolved.reverse().sort((a,b)=>(b.job.main||0)-(a.job.main||0))
+  return {Nearby,Active,Rumours,Resolved}
  }
 
  function sendOp(id,op,extra={}){
@@ -91,15 +97,15 @@ export function createJobs(g,api){
  async function showOffer(place,person,job,face,more){
   if(job?._slim){
    if(g.walker&&face)g.parley?.face(face)
-   try{await ensurePlaceById(place.id)}catch{return}
+   try{await ensurePlaceById(job._place)}catch{return}
    job=jobById(job.id)||job
   }
   const site={id:place.id,name:place.name}
   const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
   const title=occ?person.name+', '+occ:person.name
-  const pay=bundleText(job.reward)
+  const pay=job.main?'':bundleText(job.reward)
   const choices=[
-   {say:job.ask||'I will do it.',accept:1,step:true,extra:pay?'Reward: '+pay:''},
+   {say:job.ask||'I will do it.',accept:1,step:true,extra:pay||''},
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   api.converse(site,{id:person.id,face,
@@ -132,13 +138,14 @@ export function createJobs(g,api){
   const spot=locateJob(entry,p,w?.time,w)
   const place=getPlaces().find(o=>o.id===job._place)||{id:job._place,name:spot.area||'Settlement'}
   const who=spot.who
-  const site={id:place.id,name:spot.area||place.name}
+  const at=step.who||step.to||''
+  const site={id:typeof at==='string'&&at.includes('.')?at.split('.')[0]:place.id,name:spot.area||place.name}
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
   const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){
-   const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true}))
+   const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:why(entry,o),cost:o.cost}))
    if(more)choices.push({say:'Something else',more:1})
    mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
@@ -196,24 +203,24 @@ export function createJobs(g,api){
   api.converse(site,mark)
  }
 
- // Hook for talking to a settlement person (returns true if a job screen opened).
- function talkPerson(placeId,personId,face=null,more=null){
-  const b=state(),w=g.w,p=player(),key=placeId+'.'+personId
-  if(absent(w,key))return false
-  for(const id of Object.keys(b.open||{})){
-   const e=readJob(id,b);if(!e?.step)continue
-   const t=stepTarget(e,w?.time,w,p.id)
-   if(t?.personKey===key){showStep(e,face,more);return true}
+ // A speaker can have several jobs, including work already in hand.
+ function conversations(placeId,personId,face,more){
+  setTowns(api.chart())
+  const b=state(),w=g.w,who=resolvePerson(placeId+'.'+personId,'',w.time)
+  if(!who||absent(w,who.key))return []
+  const list=[]
+  for(const id of Object.keys(b.open)){
+   const e=readJob(id,b)
+   if(e?.step&&stepTarget(e,w.time,w,g.p.id)?.personKey===who.key)
+    list.push({job:e.job,run:()=>showStep(e,face,more)})
   }
-  const place=getPlaces().find(o=>o.id===placeId)
-  const person=place?.people?.find(o=>o.id===personId)
-  if(!place||!person)return false
-  const avail=offersOf(placeId,personId,b)[0]
-  if(avail){showOffer(place,person,avail,face,more);return true}
-  return false
+  for(const job of offersOf(placeId,personId,b)){
+   const place=who.place||{id:placeId,name:who.placeName}
+   list.push({job,run:()=>showOffer(place,who.person,job,face,more)})
+  }
+  return list.sort((a,b)=>(b.job.main||0)-(a.job.main||0))
  }
-
- // Nearest interactive job prompt in the world (dropped parcel, find/mend spot, giver, active step NPC).
+ // Speakers offer their work in conversation. These prompts are for objects and places.
  function offer(){
   const q=g.walker,w=g.w,p=player()
   if(!q||q.swim||q.ride||q.deck||p.hp<=0||roadThreat(w,q))return null
@@ -240,27 +247,13 @@ export function createJobs(g,api){
    if(!t||t.anywhere||t.hidden)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
-   if(t.kind==='find'||t.kind==='mend'){
+   if(e.step.site||t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
    }else if(t.kind==='carryPlace'||t.kind==='bringPlace'){
     const act=t.kind==='carryPlace'?'Deliver '+(e.step.parcel||'parcel'):'Bring '+bundleText(stepCost(e.step))
     consider(.95,null,{focus:false,text:act+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,null)})
-   }else if(['ask','bring','carry','choose','escortStart'].includes(t.kind)&&t.personKey&&!absent(w,t.personKey)){
-    const [pl,pe]=t.personKey.split('.')
-    consider(.9,t,{focus:true,text:t.name+'  ·  <em class="tale">'+e.job.title+'</em>',go:()=>showStep(e,null,moreFor(pl,pe))})
-   }
-  }
-  for(const place of getPlaces()){
-   if(hypot(place.x-q.x,place.z-q.z)>(place.r||60)+12)continue
-   for(const person of place.people||[]){
-    const mark=personMark(place.id,person.id,b,w,p.id)
-    if(mark!=='offer')continue
-    const spot=personSpot(place,person,w?.time)
-    if(!spot||spot.hidden||hypot(spot.x-q.x,spot.z-q.z)>4.2||absent(w,spot.key))continue
-    const j=offersOf(place.id,person.id,b)[0]
-    if(j)consider(1.0,spot,{focus:true,text:person.name+'  ·  <em class="tale">'+j.title+'</em>',go:()=>showOffer(place,person,j,null,moreFor(place.id,person.id))})
    }
   }
   return best
@@ -281,7 +274,7 @@ export function createJobs(g,api){
  }
 
  return {
-  state,pinned:()=>!!trackedEntry(),guide,pin,list,offer,talkPerson,event,
+  state,why,lead,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
   track:id=>sendOp(id,'track'),
   abandon:id=>sendOp(id,'abandon'),
   titleOf:id=>readJob(id,state())?.job.title,
@@ -295,14 +288,14 @@ export function createJobs(g,api){
   changes:()=>g.w?.province?.jobs?.changes||{},
   markOf:(placeId,personId)=>personMark(placeId,personId,state(),g.w,g.p?.id||0),
   kindInfo:k=>jobKinds[k]||{label:'Job',icon:'compass'},
-  metres,bundleText,stepCost,hasCost,missingText,
-  refresh(){}
+  metres,bundleText,stepCost,hasCost,missingText
  }
 }
 
 // 3D overhead marks, visible carried/vehicle/dropped parcels, and live escorted NPCs.
 // Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
 export function makeJobMarks(scene,chart,g){
+ setTowns(chart)
  const root=new T.Group();root.name='Job marks';scene.add(root)
  const items=new Map()
  const geoDiamond=new T.OctahedronGeometry(.18,0)
@@ -366,7 +359,7 @@ export function makeJobMarks(scene,chart,g){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
+   if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
     const y=chart.height(tgt.x,tgt.z)+(high?1.8:.9)
     want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
@@ -396,6 +389,12 @@ export function makeJobMarks(scene,chart,g){
    }
   }
 
+  const town=g.townAt?.()
+  if(town&&g.mode!=='dialog')for(const n of town.npc){
+   if(hypot(n.x-q.x,n.z-q.z)>95)continue
+   const kind=personMark(town.port.id,n.role,b,w,g.p?.id||0)
+   if(kind)want.set('p:'+town.port.id+'.'+n.role,{kind,x:n.x,y:n.y+2.18,z:n.z})
+  }
   // Overhead marks over nearby settlement people
   for(const place of getPlaces()){
    if(hypot(place.x-q.x,place.z-q.z)>(place.r||60)+120)continue

@@ -6,7 +6,7 @@ import {sites,siteById,reachMark,markAt} from '../shared/sites.js'
 import {floats} from '../shared/skiffs.js'
 import {canOfferInMode} from '../shared/stopReach.js'
 import {ports} from '../shared/harbors.js'
-import {realmNPC} from '../shared/realm.js'
+import {castMember} from '../shared/cast.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
 import {rows} from '../shared/roadLines.js'
@@ -14,6 +14,7 @@ import {reserveAt} from '../shared/reserves.js'
 import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
 import {from} from '../shared/plan.js'
+import {isPeople} from '../shared/peoples.js'
 import {regions} from '../shared/settle/index.js'
 import {dens as beastDens} from '../shared/greatBeasts.js'
 import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,JOB_KINDS,STEP_DOS,buildingSpec,planPlace,seatSite,groundBase} from '../shared/settle/kit.js'
@@ -339,6 +340,11 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   }
  }
 
+ const checkReward=(ctx,{standing,...goods})=>{
+  checkGoodsMap(ctx,goods,true)
+  if(standing)for(const [k,n] of Object.entries(standing))
+   if(!isPeople(k)||!Number.isSafeInteger(n))add(ctx,'Invalid standing for '+k)
+ }
  const checkGoodsMap=(ctx,obj,allowGold)=>{
   if(!obj||typeof obj!=='object'||Array.isArray(obj)){add(ctx,'expected goods object');return}
   const valid=allowGold?GIVE_GOODS:GOODS
@@ -354,7 +360,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   if(wantPerson){
    if(dot<1){add(ctx,`expected "place.person" reference, got "${ref}"`);return}
    const pid=ref.slice(0,dot),who=ref.slice(dot+1)
-   if(realmNPC(pid,who))return
+   if(castMember(pid,who))return
    const target=byId.get(pid)
    if(!target){add(ctx,`unknown place "${pid}" in "${ref}"`);return}
    if(!(target.people||[]).some(p=>p.id===who))add(ctx,`unknown person "${who}" in place "${pid}"`)
@@ -418,6 +424,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
     if(!Array.isArray(st.options)||st.options.length<2)add(sc,'choose step needs >= 2 options')
     else for(const [oi,opt] of st.options.entries()){
      checkText(`${sc}.opt[${oi}]`,opt.say)
+     if(opt.reward)checkReward(`${sc}.opt[${oi}].reward`,opt.reward)
      if(opt.then?.length)checkSteps(`${sc}.opt[${oi}]`,opt.then,place)
     }
    }
@@ -654,14 +661,14 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    if(!j.id||typeof j.id!=='string')add(jc,'missing job id')
    else if(seenJobIds.has(j.id))add(jc,'duplicate job id')
    else seenJobIds.add(j.id)
-   if(!j.giver||!folkIds.has(j.giver)&&!realmNPC(...j.giver.split('.')))add(jc,`giver "${j.giver}" not in place people`)
+   if(!j.giver||!folkIds.has(j.giver)&&!castMember(...j.giver.split('.')))add(jc,`giver "${j.giver}" not in place people`)
    if(!JOB_KINDS.has(j.kind))add(jc,`unknown job kind "${j.kind}"`)
    if(!j.title)add(jc,'missing job title')
    if(!j.offer)add(jc,'missing job offer')
    if(!j.ask)add(jc,'missing job ask')
    if(!j.after)add(jc,'missing job after')
    checkText(jc,j.title);checkText(jc,j.offer);checkText(jc,j.ask);checkText(jc,j.after)
-   if(j.reward)checkGoodsMap(`${jc}.reward`,j.reward,true)
+   if(j.reward)checkReward(`${jc}.reward`,j.reward)
    checkSteps(jc,j.steps,place)
   }
 

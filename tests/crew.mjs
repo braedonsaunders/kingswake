@@ -27,18 +27,7 @@ try{
  const a=await start('Rowan'),b=await start('Iris');await wait(1500)
  await a.keyboard.down('KeyW');await wait(3200);await a.keyboard.up('KeyW');await wait(600);await snap(b,'1-name');await snap(a,'1-other')
  console.log('tag',await b.textContent('#crew-tags'))
- // A shared rumour is an offer, not an instruction to replace a friend's pin.
- await a.keyboard.press('KeyL')
  const click=(p,k)=>p.click(k,{timeout:10000})
- await click(a,'[data-q="tab Nearby"]');await click(a,'[data-q="read bowls"]');await click(a,'[data-q="track"]')
- await until(a,s=>s.quests.track==='bowls',6000);await a.keyboard.press('KeyL');await wait(500)
- await a.keyboard.press('Escape');await click(a,'[data-do^="lead-"]');await wait(700)
- assert.ok(!(await st(b)).quests.track)
- await b.keyboard.press('Escape');await snap(b,'rumour')
- await click(b,'[data-do="rumour-bowls"]');await until(b,s=>s.quests.track==='bowls',6000)
- await b.keyboard.press('Escape');await wait(500)
- assert.equal(await b.locator('[data-do="rumour-bowls"]').count(),0)
- await b.keyboard.press('Escape');await wait(400);console.log('ok shared rumour')
  // Rowan sails. Iris follows from the quay.
  await a.keyboard.press('KeyN');await wait(1800);await snap(a,'ship');await until(a,s=>s.mode==='nav');console.log('ship', (await st(a)).nav.page);if((await st(a)).nav.page!=='helm')await a.click('[data-nav="depart"]');await castOff(a);await until(a,s=>s.nav?.page==='helm');await a.keyboard.press('KeyW');await a.keyboard.press('KeyW');await wait(9000);await snap(b,'2-from-shore')
  console.log('from shore',await b.textContent('#crew-tags'))

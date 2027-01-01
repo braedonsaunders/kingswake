@@ -7,7 +7,7 @@ export function makeLedger(g,h){
  let list=[],now='',sign='',last='quests'
  const all={
   map:['Map',()=>h.map()],quests:['Quests',()=>g.quests.open()],gear:['Inventory',()=>h.pack()],crafting:['Crafting',()=>h.journal('Crafting')],skills:['Skills',()=>h.journal('Skills')],
-  holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],realm:['Realm',()=>h.realm()],testing:['Testing',()=>h.testing()]
+  holdings:['Outposts',()=>h.journal('Settlement')],bounties:['Bounties',()=>h.journal('Bounties')],standing:['Standing',()=>h.standing()],testing:['Testing',()=>h.testing()]
  }
  const where=()=>Object.keys(all).filter(k=>k!=='testing'||g.p?.god)
  // Which leaf is the page that is open now, if it is one of these at all.
@@ -16,7 +16,7 @@ export function makeLedger(g,h){
   const p=h.page()
   if(p==='journal')return {Crafting:'crafting',Skills:'skills',Settlement:'holdings',Bounties:'bounties'}[h.tab()]||''
   if(p==='lakebook')return 'map'
-  if(p==='realm')return g.talking?'':'realm'
+  if(p==='standing')return g.talking?'':'standing'
   return {quests:'quests',pack:'gear',testing:'testing'}[p]||''
  }
  function update(){
@@ -34,7 +34,7 @@ export function makeLedger(g,h){
  const go=id=>{if(!where().includes(id))return;all[id][1]();g.sound.play('page',.6);update()}
  bar.addEventListener('click',e=>{if(e.target.closest('[data-exit]'))return h.resume();const b=e.target.closest('[data-leaf]');if(b)go(b.dataset.leaf)})
  const turn=way=>{if(!now||list.length<2)return false;go(list[(list.indexOf(now)+way+list.length)%list.length]);return true}
- const letters={KeyM:'map',KeyJ:'map',KeyL:'quests',KeyI:'gear',KeyC:'crafting',KeyG:'realm'}
+ const letters={KeyM:'map',KeyJ:'map',KeyL:'quests',KeyI:'gear',KeyC:'crafting',KeyG:'standing'}
  return {update,turn,get lastPage(){return all[where().includes(last)?last:'gear'][0]},get on(){return !!now},open(id=last){go(where().includes(id)?id:'gear')},
   key(k){
    if(!now)return false

@@ -72,9 +72,9 @@ export const company={
   ['top','Somebody at the top','maid',0x4080a1,-2.7,-6.6,0,2,'',['“Is that it?” she says, to nobody, and laughs. “Is that <i>it?</i>”','“You can put something down, up here. I put down a trowel. I do not miss it.”'],{y:3.06}]
  ],
  crown:[
-  ['g1','A guard of the chair','guard',null,-2.7,-7.2,-2.7,4,'',['“It is only a chair.” “We <i>know</i> it is only a chair.” “I am just saying. From here, it looks like more.”','“Nobody has ever tried to sit in it. We have a plan for if they do. We forget it.”'],{guard:true}],
+  ['g1','A hall guard','guard',null,-2.7,-7.2,-2.7,4,'',['“Six doors and seven guards. Today I get to sit.”','“No, I don’t have the keys.”'],{guard:true}],
   ['g2','The other guard','guard',null,2.7,-7.2,2.7,4,'',['“We change over at noon. He does the left side then. It keeps one fresh.”','“I sneezed, in the summer. You could hear it all the way to the doors and back.”'],{guard:true}],
-  ['mind','A courtier','merchant',0x6a2436,-3.4,5.3,-2.4,5.9,'',['“I am not saying that <i>I</i> should sit in it. I am saying, if nobody minded.”','“Somebody has to. It might as well be somebody with the right sort of trousers.”']],
+  ['mind','A courtier','merchant',0x6a2436,-3.4,5.3,-2.4,5.9,'',['“I could read out the names, if nobody minded.”','“Somebody has to. It might as well be somebody with the right sort of trousers.”']],
   ['would','Another courtier','goodwife',0x3a4a7a,-2.4,6,-3.4,5.3,'',['“I would mind.”','“He practises. At home. On a stool.”']],
   ['queue','Somebody in a queue','elder',0x5a5a50,7.62,1.9,4,1.9,'sit',['“I have been in the queue for six years. I am third.”','“The one in front has gone for a sandwich. I am watching his place.”']],
   ['sweep','A sweeper','maid',0x6a6a5a,3.35,9,2,8,'tend',['“Every morning. I do not look at it. I do the legs from memory.”','“Eighteen colours on those columns. I wash them all in the same water, and nothing has ever happened.”']]

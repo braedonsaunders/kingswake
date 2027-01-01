@@ -20,11 +20,11 @@ const worn={
 }
 // Who has which. A number is what the felt or the wool was dyed with.
 const pegs={
- 'Kit Gannet':['felt'],'Moss Pellar':['felt',0x5c6244],'Hester Wick':['felt',0x5a4c40],'Ulla Greyfen':['straw'],'Dar Willet':['felt'],
- 'Lord Thorn':['kettle'],'Silke Haw':['straw'],'Jon Brack':['coif',0x8c3a30],'Jan Sedge':['felt',0x3c383a],'Lord Alder':['felt',0x3a3030],'Nan Plumb':['coif',0x6c7a56],'Giles Fir':['felt',0x7a7668],
- 'Tom Little':['felt'],'Sola Vir':['felt',0x3e4c78],'Rufus Clay':['felt',0x545046],'Vanna Tin':['circlet'],'Sim Senn':['felt'],'Mag Crowle':['felt',0xa05a34],'Arthur Loam':['coif',0x9c7a54],'Pip Cole':['felt',0x9a6048],
- 'Lady Vey':['fur'],'Ames Drake':['felt',0x343036],'Hollis Row':['felt',0x6a7c50],'Rain Crow':['straw'],'May Dove':['coif',0xa49c8c],'Odo Penn':['felt'],'Fara Nine':['coif',0xa04658],
- 'Colm Rust':['felt',0x7c6450],'Hart Oxley':['fur'],'Will Tern':['felt',0xb83a30],'Tamsin Gill':['straw'],'Bay Red':['fur'],'Win Reed':['coif',0x5c8070],'Pike Summer':['felt'],'Lew Hart':['straw'],
+ 'Kit Gannet':['felt'],'Moss Pellar':['felt',0x5c6244],'Tansy Wenlow':['felt',0x5a4c40],'Mother Sesska':['straw'],'Rissek':['felt'],
+ 'Lord Thorn':['kettle'],'Silke Redhand':['straw'],'Jon Brack':['coif',0x8c3a30],'Jan Sedge':['felt',0x3c383a],'Lord Alder':['felt',0x3a3030],'Nan Plumb':['coif',0x6c7a56],'Giles Fir':['felt',0x7a7668],
+ 'Tom Little':['felt'],'Sola Vir':['felt',0x3e4c78],'Rufus Clay':['felt',0x545046],'Vanna Tin':['circlet'],'Sim Senn':['felt'],'Mogra':['felt',0xa05a34],'Dura Mudlark':['coif',0x9c7a54],'Ulgan Nineteeth':['felt',0x9a6048],
+ 'Lady Vey':['fur'],'Ames Drake':['felt',0x343036],'Hollis Row':['felt',0x6a7c50],'Hroom':['straw'],'Glaum':['coif',0xa49c8c],'Odo Penn':['felt'],'Fara Nine':['coif',0xa04658],
+ 'Lorn Rust':['felt',0x7c6450],'Hart Oxley':['fur'],'Will Tern':['felt',0xb83a30],'Ussha':['straw'],'Skeesh':['fur'],'Lissk':['coif',0x5c8070],'Pike Summer':['felt'],'Lew Hart':['straw'],
  'Rue Moss':['felt',0x6a3e54],'Edra Flint':['kettle'],'Old Kitto':['felt',0x6c8494],
  // Behind the counters, and across the card tables.
  'Ephraim Cobb':['coif',0x5c6e78],'Bertil Winnow':['straw'],'Zotique':['felt',0xb83a30],'Télesphore Cobb':['felt',0x68747e],'Oona Drift':['straw'],

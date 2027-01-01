@@ -6,13 +6,9 @@ import {stolen} from '../../shared/magpies.js'
 import {racers,rematch,tips} from '../../shared/youngsters.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {towns,stories,bridges,witnesses,flotilla,tables,houses,postscripts,ids} from '../../shared/realm.js'
-import * as realm from '../../shared/realm.js'
-import {quests} from '../../shared/questsStories.js'
 import {sites} from '../../shared/sites.js'
 import {rivals} from '../../shared/rivals.js'
 import {keepers,dry,barTalk,cardTalk,hisChair} from '../../shared/keepers.js'
-import {asks} from '../../shared/handiwork.js'
 import {homes,places} from '../../shared/doors.js'
 import {squares} from '../../shared/squares.js'
 import {remarks,route} from '../../shared/flight.js'
@@ -42,8 +38,91 @@ const n='narrator'
 // Everybody French who is not cast by the rules in neighbours.mjs, and whose voice they have.
 // The four children keep a child's voice.
 const accent='thick Québécois accent'
-// Written, and not yet recorded: what is on this list is shown and not heard.
-export const unspoken=/^room\.(cairn|saint|rook)\./
+// Wording that has changed since the last recording session.
+const pending={
+ "story":"arrival",
+ "white":"warning",
+ "crown":"warning",
+ "place.westair.pilot":"first",
+ "inn.crown":"house bed",
+ "square":"west-1 oak-1 veil-1 thorn-2 cairn-2 elm-1 saint-1 kiln-1 white-1 white-2 crown-1 bell-1 pine-1 pine-2 tarn-1 drift-2",
+ "pie.rope":"back",
+ "pie":"step door",
+ "pie.cat":"back",
+ "pie.fiddle":"back",
+ "kid":"west",
+ "ferry":"in-west last-west in-oak last-oak in-veil last-veil in-thorn last-thorn in-cairn last-cairn in-elm last-elm in-lamp last-lamp in-saint last-saint in-salt last-salt in-kiln last-kiln in-rook last-rook in-white last-white in-crown last-crown in-bell last-bell in-pine last-pine in-tarn last-tarn in-drift last-drift",
+ "fan":"page-home",
+ "thief.corby":"page-again",
+ "place.livery.west.keeper":"road",
+ "place.livery.elm.keeper":"road",
+ "place.livery.salt.keeper":"first road",
+ "place.livery.saint.keeper":"road",
+ "place.livery.bell.keeper":"road",
+ "place.livery.pine.keeper":"road",
+ "near.road.carrier":"hello blocked",
+ "near.road.hay":"hello blocked",
+ "near.road.healer":"hello blocked",
+ "near.road.timber":"hello",
+ "near.road.pack":"hello",
+ "near.road.children":"hello",
+ "near.road.wedding":"hello blocked",
+ "near.road.minstrels":"hello blocked",
+ "near.road.patrol":"hello blocked",
+ "near.road.tramp":"hello",
+ "near.road.bolted":"hello",
+ "near.road.fish":"hello blocked",
+ "near.road.masons":"hello blocked",
+ "near.road.milk":"hello blocked",
+ "near.road.messenger":"hello blocked",
+ "near.road.gang":"hello",
+ "near.road.recruit":"hello",
+ "near.road.locks":"hello blocked",
+ "near.road.pilgrim":"hello blocked",
+ "near.road.quilt":"hello",
+ "near.road.crier":"hello blocked",
+ "near.road.laundry":"hello",
+ "near.road.orcs":"hello blocked",
+ "near.road.guide":"hello blocked",
+ "near.settle.shanty-bay.annis":"hello pass again",
+ "near.settle.shanty-bay.pip":"hello pass again",
+ "near.settle.big-cut.dorn":"hello pass again",
+ "near.settle.west-arm-ferry.tarn":"hello pass again",
+ "near.settle.west-arm-ferry.fen":"hello pass again",
+ "near.settle.west-arm-ferry.oss":"hello pass again",
+ "near.settle.west-arm-ferry.til":"hello pass again",
+ "near.settle.listening-stone.linden":"hello pass again",
+ "near.settle.the-pound.tam":"hello pass again",
+ "near.settle.quiet-acre.berta":"hello pass again",
+ "near.settle.quiet-acre.hob":"hello pass again",
+ "near.settle.salt-stair.moruk":"hello pass again",
+ "near.settle.salt-stair.sal":"hello pass again",
+ "great.west":"clerk-1",
+ "great.rook":"north-2",
+ "great.crown":"g1-1 g1-2 mind-1 sit",
+ "stocks.crown":"why",
+ "galley.folk-2":"small-9 small-13 small-15",
+ "galley.folk-5":"small-9 small-13 small-15",
+ "galley.Edra Flint":"yarn-1 yarn-3 yarn-4 first where taken no",
+ "galley.Mogra":"yarn-1 yarn-3 yarn-4 first where taken no",
+ "galley.drover":"first walk rest",
+ "galley.aunt":"euphemia araminta ottilie seraphina",
+ "rumour":"westair fleche",
+ "hello.folk-3":"west-3 crown-3 crown-6",
+ "hello.folk-6":"west-3 crown-3 crown-5",
+ "hello.folk-1":"west-4 rook-1 crown-4",
+ "hello.folk-5":"west-4 salt-2 crown-4 tarn-2",
+ "hello.folk-2":"salt-2 crown-5 tarn-2",
+ "hello.folk-4":"rook-1 crown-6",
+ "hold.folk-1":"cook-2",
+ "hold.folk-3":"cook-2",
+ "hold.folk-5":"cook-2",
+ "hold.folk-6":"cook-2"
+}
+export const unspoken={test(id){
+ const at=id.lastIndexOf('.')
+ return /^room\.(cairn|saint|rook)\./.test(id)||pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
+}}
 export const french={
  'Philomène':'qc-maude','Zotique':'qc-felix','Télesphore Cobb':'qc-don','Gaspard Roy':'qc-pierre','Odile':'qc-julie','Marguerite':'qc-kasandra','Baptiste':'qc-darren',
  'Luc March':'qc-louis','Adèle Park':'qc-kasandra','Emile Long':'qc-old',
@@ -64,13 +143,6 @@ const speakers={
 const spoken=t=>t.replace(/<\/?[bi]>/g,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/ ([.,!?;:])/g,'$1').trim()
 // Nobody has to be told who is speaking when they can hear them.
  .replace(/” says [A-Z][\p{L}’]*( [A-Z][\p{L}’]*)*\.( |$)/gu,'” ').replace(/” says [A-Z][\p{L}’]*( [A-Z][\p{L}’]*)*, “/gu,' ').replace(/[,.]?” “/g,m=>m[0]===','||m[0]==='.'?'. ':' ').trim()
-const readers={
- 'bowls.sink':[n,'Per'],'coals.start':n,'toll.start':n,'toll.slate':n,'toll.answer':['Fen',n,'Fen'],
- 'map.line':n,'veil.nest':['cook',n,'cook'],'thorn.goose':['clerk',n],'saint.dig':[n,'baker'],
- 'crown.bake':n,'pine.report':['Dot Kett',n,'+','+'],'hook.start':n,'ache.start':n,'snow.start':n,'charcoal.start':n,
- 'soundings.start':n,'soundings.third':[n,'Maud Lye'],'soundings.reply':[n,'Maud Lye',n,'Maud Lye'],
- 'star.copy':n,'beacon.last':[n,'glassblower']
-}
 export function parts(text,who){
  if(typeof who==='string')return [[who,plain(text)]]
  const bits=text.match(/“[^”]*”|[^“]+/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s)||s.length>1||/[.,]/.test(s))
@@ -84,7 +156,7 @@ export function parts(text,who){
 }
 // A stage direction for a few lines whose tone is not on the page.
 const tone={
- 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] ','street.supper':'[calling across the street, warm] '
+'street.supper':'[calling across the street, warm] '
 }
 export function script(){
  const list=[],seen=new Set()
@@ -99,36 +171,8 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const [k,[who,text]] of Object.entries(story))add('story.'+k,text,who)
- const named=(id,role)=>towns[id][role].name
- const [responses]=[realm.audienceLine].map(line=>id=>['keel','march','light'].map(rule=>line({realm:{rule}},id)))
- for(const id of ids){
-  const t=towns[id],s=stories[id],[,,answer,home]=bridges[id],there=named(s.to,s.role)
-  add(id+'.petition',t.petition,t.court.name);add(id+'.done',t.done,n);add(id+'.goods',t.line,t.market.name)
-  responses(id).forEach((text,i)=>add(id+'.rule-'+['keel','march','light'][i],text,t.court.name))
-  add(id+'.favor',s.opening,t.local.name);add(id+'.letter',s.reply,there)
-  s.options.forEach((o,i)=>{add(id+'.answer-'+(i+1),o.answer,there);add(id+'.home-'+(i+1),o.home,t.local.name)})
-  add(id+'.answer-3',answer,there);add(id+'.home-3',home,t.local.name)
+ for(const {id} of ports){
   add(id+'.warning',watches[id].warning,watchVoice[id]);add(id+'.alarm',watches[id].alarm,watchVoice[id])
- }
- for(const id of ['thorn','elm','rook'])
-  add(id+'.beaten',realm.audienceLine({realm:{rule:''},province:{encounters:{['road-'+id]:{cleared:true}}}},id),towns[id].court.name)
- for(const [id,q] of Object.entries(witnesses)){
-  add(id+'.witness',q.voice,towns[id].court.name);add(id+'.clue',q.clue,n);add(id+'.reading',q.reading,n)
- }
- for(const [id,q] of Object.entries(flotilla))add(id+'.moths',q.voice,named(id,q.role))
- for(const [id,t] of Object.entries(tables)){
-  add(id+'.table',t.scene,named(id,'local'));t.toasts.forEach((q,i)=>add(id+'.toast-'+(i+1),q.line,n))
- }
- for(const [k,h] of Object.entries(houses))add('realm.ending-'+k,h.ending,n)
- for(const [k,text] of Object.entries(postscripts))add('realm.moths-'+k,text,n)
- for(const [id,q] of Object.entries(quests)){
-  add('quest.'+id+'.rumor',q.rumor,n)
-  for(const [k,page] of Object.entries(q.pages)){
-   const [port,role]=page.at.split('.'),person=towns[port]?.[role]?.name
-   if(page.text.includes('“')&&!person&&!readers[id+'.'+k])throw Error('Who speaks in '+id+'.'+k+'?')
-   add('quest.'+id+'.'+k,page.text,readers[id+'.'+k]||(page.text.includes('“')?{quote:person}:n))
-   page.choices.forEach((c,i)=>c.after&&add('quest.'+id+'.'+k+'-end-'+(i+1),c.after,n))
-  }
  }
  for(const voice of new Set(Object.values(watchVoice)))
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
@@ -148,7 +192,6 @@ export function script(){
  }
  // Who is behind the bar, and who is behind the door.
  for(const k of keepers){for(const s of ['hello','again','house','eat','bed','round'])if(k[s].includes('“'))add('inn.'+k.id+'.'+s,k[s],{quote:k.name});else add('inn.'+k.id+'.'+s,k[s],n)}
- for(const [k,t] of Object.entries(asks)){const [port]=k.split('/');tell('work.'+port,t,{quote:named(port,port==='thorn'?'court':'market')})}
  // Dusk, at a front door.
  tell('street.supper','Children! Come in for supper!','folk-6')
  // What any innkeeper might say is recorded once for each of them.

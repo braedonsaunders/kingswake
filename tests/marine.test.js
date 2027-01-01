@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {trafficNear,seaShot,damageBoat,boatTrace,tickWrecks} from '../server/marine.js'
-import {reportCrime,paidOff,tickReputation,mendName} from '../server/reputation.js'
+import {reportCrime,paidOff,tickReputation} from '../server/reputation.js'
 import {craft,day} from '../shared/traffic.js'
 import {hullHit,founder,escapeTime} from '../shared/marine.js'
 import {gangway} from '../shared/gangway.js'
@@ -83,13 +83,22 @@ test('a galley can surrender first, then founder and put her passenger in the wa
  assert.equal(shot(2),false);assert.ok(!b.travel.deck&&b.travel.swim)
  assert.equal(v.loot.length,1)
 })
-test('offences stay local, paying clears one town, good deeds and time repair the rest',()=>{
+test('a galley answers to its own people far from home',()=>{
+ const {g,p}=lake(),ship=shipOf.get('henrietta')
+ const {x,z}=g.atlas.ports.find(t=>t.id==='west')
+ const s={x,z,yaw:0,L:46,B:12,type:'galley',key:'s'+ship.id,id:ship.id,name:ship.name,crew:12}
+ assert.ok(damageBoat(g,p,{s,x,z},10))
+ assert.ok(p.standing[ship.round.people]<0)
+ assert.equal(p.standing.human,0)
+ assert.equal(p.justice.port,'west')
+})
+test('offences stay local, paying clears one town, time clears the law but leaves the grudge',()=>{
  const {g,p,w}=lake(),port=id=>g.atlas.ports.find(q=>q.id===id)
  reportCrime(g,p,port('west'),'sinking',42,3)
  w.time++;reportCrime(g,p,port('oak'),'piracy',7,2)
  const t=p.justice.towns;assert.equal(t.west.fine,42);assert.equal(t.oak.fine,7)
  p.justice={...paidOff(p.justice),level:0,fine:0}
  tickReputation(g);assert.equal(p.justice.port,'west');assert.equal(t.oak.fine,0)
- const bad=t.west.standing;mendName(p,'west',9);assert.equal(t.west.standing,bad+9)
- w.time+=10*day;tickReputation(g);assert.equal(p.justice.level,0);assert.equal(t.west.standing,0);assert.equal(p.justice.renown,0)
+ const bad={...p.standing};assert.ok(bad.human<0&&bad.elf<0)
+ w.time+=10*day;tickReputation(g);assert.equal(p.justice.level,0);assert.deepEqual(p.standing,bad)
 })

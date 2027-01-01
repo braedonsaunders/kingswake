@@ -91,7 +91,7 @@ function audience(id,threat,camera){
     const {id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar}=p
     const travel=q&&{x:q.x,y:q.y,z:q.z,ride:q.ride,deck:q.deck&&{id:q.deck.id,hull:q.deck.hull},swim:q.swim}
     const ship=hull?s:s&&{id:s.id,hull:s.hull,fit:s.fit,second:s.second,name:s.name,x:s.x,z:s.z,yaw:s.yaw,hp:s.hp,active:s.active,port:s.port,anchor:s.anchor,hitAt:s.hitAt,eta:s.eta,destination:s.destination,waiting:s.waiting}
-    const brief={id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar,air:p.air,travel,ship,inFight:q&&threat?.(now.w,q),realm:p.realm?.bale&&{bale:p.realm.bale}}
+    const brief={id,name,hp,kin,mate,resting,atYard,flight,district,justice,ping,down,lifting,tuneEnd,doing,race,soar,air:p.air,travel,ship,inFight:q&&threat?.(now.w,q),bale:p.bale}
     if(full)m.players.push(brief)
     else m.p.push([id,brief,0])
    }

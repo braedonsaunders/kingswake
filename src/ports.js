@@ -528,12 +528,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      site.hoist.update(t)
      if(distance<440)site.flock??=gulls(site,clock,day)
      site.flock?.update(t,eye,camera)
-     const won=!!g.w?.realm?.seals?.[port.id]
-     if(!site.charter||site.sealed!==won){
-      if(site.charter){unmerge(site);clear(site.charter);site.charter.removeFromParent()}
-      site.sealed=won
-      site.charter=charter(site,won,palette)
-     }
+     site.charter??=charter(site,palette)
      if(port.id==='oak'){
       site.mill??=millSails(site,palette)
       site.mill.rotation.z=-.29*t+.15*cos(t*.51)

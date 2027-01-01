@@ -385,7 +385,7 @@ const make={
     m.box('oak',oak,e*1.45,2.75,4.31,.12,.12,.61)
     candle(m,e*1.45,2.75,4.52,4)
    }
-   // The King's beam: whatever hangs here is taxed.
+   // The customs beam: whatever hangs here is taxed.
    const q=b.at(U(L+11.2),y,8.6,.12);q.box('oak',dark,0,0,0,1,.18,1.5);for(const e of sides)q.beam('oak',oak,[0,.1,e*.62],[0,3.1,0],.14);q.beam('oak',honey,[-1.7,3.02,0],[1.7,3.14,0],.12,.16);q.round('brass',brass,0,3.05,-.06,.13,.12,.13,12)
    for(const e of sides){const Y=.42+(e>0?.12:0);for(const [a,c] of [[-.4,-.4],[.4,-.4],[.4,.4],[-.4,.4]])q.cord([[e*1.66,3.08,0],[e*1.66+a,Y+.06,c]],.011);q.box('oak',honey,e*1.66,Y,0,.95,.07,.95)}
    q.put('sack',-1.66,.49,0,0,.95);for(const [a,c] of [[0,0],[.22,.1],[-.2,.12]])lathe(q,'plain',iron,1.66+a,.6,c,[[.12,0],[.13,.03],[.12,.22],[.05,.25],[.04,.31],[0,.33]],10)

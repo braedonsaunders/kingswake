@@ -1,13 +1,11 @@
-import {ride} from './webgpu/lakeMotion.js'
-import * as T from 'three'
 import {Mason,sides,tau,iron} from './portsMason.js'
-import {yard,band,moulding,lathe,slab,ringed,sailcloth,canvasFor,tether,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
+import {yard,band,moulding,lathe,slab,ringed,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
 import {hang,turns} from './cordage.js'
 import {burning} from './flames.js'
 
 // Small boats, clinker built like the ships: strakes lapped over bent ribs,
 // open inside, with the water a hand below the floorboards. Every ferry, yawl,
-// tender and the player's own skiff comes from the one set of lines.
+// and the player's own skiff comes from the one set of lines.
 // The bow is towards -Z and y=0 is the waterline.
 const {sin,cos,abs,min,max,hypot,round,ceil,PI}=Math
 const X=[1,0,0],pale=0xb8926a,worn=0x9d8468
@@ -229,62 +227,6 @@ export function lading(rig,i,goods=[]){
   if(i%2)b.put('basket',.2,.11,1.6,i,1.1);else b.put('sack',.12,.11,1.62,i,.52)
  }
  return b.finish(yard())
-}
-
-// --- The convoy ---------------------------------------------------------------------
-// Families from the flooded villages under a hooped awning, with what they
-// could carry. They follow the player's track, so the boat is posed from outside.
-const dyes=[0xc9a873,0x7d4a3d,0x55707a,0xa27c4e],paints=['human','orc','dwarf','elf']
-export function tender(index){
- const root=new T.Group(),b=new Mason(),dye=dyes[index],L=9.6
- const o=openBoat(b,{L,B:2.42,D:.42,F:.84,rise:.5,strakes:9,paint:dye,trim:0x3c4a45,floor:.16,ribs:.5,head:.3,
-  bench:[[-.72,.52,.3],[-.1,.52,.3],[.3,.52,.3],[.64,.52,.3]]})
- // Hoops of ash, and the awning laced over them.
- const arch=(q,z,r=1)=>{const w=o.within(z/o.half,.8,-.03);return [w*r*cos(PI*q),.84+1.02*r*sin(PI*q)**.86,z]}
- const from=-.62,to=2.32,hoops=5
- for(let i=0;i<=hoops;i++){
-  const z=from+(to-from)*i/hoops
-  b.tube('oak',oiled,Array.from({length:15},(_,j)=>arch(j/14,z,.985)),.017,7)
- }
- const n=30,m=18,p=(i,j,f=1)=>{const u=i/n,q=arch(.03+.94*j/m,from-.12+(to-from+.24)*u,f),k=abs(sin(u*PI*hoops*.92+.2));q[1]-=.055*k*sin(PI*j/m);q[0]*=1-.03*k;return q}
- for(const f of sides)for(let i=0;i<n;i++)band(b,'canvas',m,(j,e)=>{
-  const a=p(i+e,j,f>0?1.015:1.003),q=PI*(.03+.94*j/m),k=cos((i+e)/n*PI*hoops*.92*2)*.12
-  return [a,norm([cos(q)*f,sin(q)*f,k*f]),(i+e)/n*1.2,j/m*1.4,j<2||j>m-2?cream:dye,(e?.96:1)*(f<0?.7:1)]
- })
- for(const e of sides)for(let i=0;i<=8;i++){const z=from+(to-from)*i/8,a=arch(e>0?.03:.97,z),t=o.at(e,z/o.half,1,.03);b.cord([a,[t[0],t[1]-.05,t[2]]],.006,cream,4)}
- // Mast, and its stays to the stem and the quarters.
- const mz=-2.5,top=5.9
- pole(b,mz,.16,top,.085);b.box('oak',dark,0,.5,mz,.6,.06,.3)
- b.cord([[0,top-.3,mz],[0,o.sheer(-1)+.12,-L/2-.02]],.012,tarred,5)
- for(const e of sides){const t=o.at(e,-.36,1,-.02);b.cord([[e*.04,top-.4,mz],[t[0],t[1]+.05,t[2]]],.011,tarred,5)}
- // Everything a household owns.
- b.put('barrel',-.42,.17,-1.5,index,.56);b.put('barrel',.36,.17,-1.62,index+2,.52);b.put('case',.05,.17,-1.12,.2,.7);b.put('sack',.48,.17,-1.02,1,.6)
- b.put('chest',-.34,.17,1.72,.2+index,.6);b.put('basket',.42,.17,1.3,index,1.3);b.put('grain',.44,.17,2.02,.4,.55);b.put('coil',0,.17,-3.3,1,.55)
- b.put('spinning',-.44,.17,2.75,1.1,.62);b.put('cauldron',.2,.17,2.95,0,.9);b.put('bucket',.4,.17,3.2,0,.7)
- // The helmsman's steering oar, and a lantern on a staff.
- oar(b,[.36,1.28,2.95],[1.0,-.5,5.5],{r:.026,wide:.12})
- b.tube('oak',oiled,[[-.34,.16,3.85],[-.34,1.95,3.95]],.021,7);b.lamp(-.34,2.02,3.99,.7,{glow:0})
- const palette=yard();root.add(b.finish(palette))
- const lamp=burning([['wick',-.34,1.74,3.99,.03,.06],['halo',-.34,1.8,3.99,1.7,1.7]]);root.add(lamp)
- // One lug sail on the short mast, worked by the wind that fills the player's.
- const s={id:index+1,fit:{paint:paints[index],crest:'sun'}},cloth=canvasFor(s,false,512),yardarm=new T.Group(),spar=new Mason()
- yardarm.position.set(0,5.4,mz-.12);root.add(yardarm)
- spar.tube('oak',oiled,[[-1.98,-.5,0],[-1,-.25,0],[0,0,0],[1.98,.02,0]],t=>.05*(1-.45*abs(2*t-1)),10)
- for(let i=0;i<=7;i++){const t=.04+.92*i/7,x=-1.96+3.92*t;spar.cord(ringed([x,-.5+.52*min(1,t*2),0],X,.046,.007,1),.007,cream,4)}
- yardarm.add(spar.finish(palette))
- const sail=sailcloth(yardarm,cloth,'lug',3.9,2.95,false),sheets=sides.map(e=>[tether(root,.011),new T.Vector3(...o.at(e,-.12,1,-.04))]),v=new T.Vector3()
- return {root,place(q,t,wave,trim,open,day=1){
-  const motion=ride(wave,q.x,q.z,q.yaw,q.length,q.beam,t)
-  root.position.set(q.x,motion.y,q.z)
-  root.rotation.set(motion.pitch,-q.yaw,motion.roll,'YXZ')
-  lamp.visible=day<.75
-  yardarm.rotation.y=-trim*PI/180
-  sail.draw(t,.16+open*.84,.7,1)
-  yardarm.updateMatrix()
-  sheets.forEach(([rope,at],i)=>rope(v.copy(i?sail.right():sail.left()).applyMatrix4(yardarm.matrix),at))
- },dispose(){
-  dispose(root);cloth.map.dispose();cloth.dispose()
- }}
 }
 
 // --- The outfitting berth --------------------------------------------------------------

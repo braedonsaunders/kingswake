@@ -14,40 +14,40 @@ import {neighbours} from './neighbours.mjs'
 
 const n='narrator'
 const pool={
- sailor:['Hollis Row','bosun','captain-1','Ansel','Moss Pellar'],merchant:['Lew Hart','Odo Penn','Sim Senn','Ames Drake','Arthur Loam'],
- clerk:['Giles Fir','Will Tern','Hart Oxley','clerk'],docker:['Colm Rust','Bram Tilt','Per','Dar Willet','folk-2'],
- smith:['Bryn','Old Kitto','watch-north'],elder:['Pike Summer','Orrin Chime','Rufus Clay','Old teller'],
- guard:['watch-fort','watch-pine','watch-quay','watch-north'],cook:['folk-3','Tom Little'],lord:['Lord Alder','Lord Thorn'],rover:['Jon Brack','Bay Red'],brute:['bandit-1'],
- deckhand:['folk-5','gunner','Pip Cole','Rue Moss'],maid:['folk-4','Ren Ash','Win Reed','Dot Kett','Lark Cotton'],goodwife:['Nan Plumb','Nell Hake','Adel March','Silke Haw','Dory Pell','Tamsin Gill'],
- crone:['Joy Bell','glassblower','Bess Flint','Hester Wick','Old teller’s wife'],captain:['Edra Flint','Mag Crowle'],abbess:['Clemency Vale','Jan Sedge'],lad:['young-1','young-2']
+ sailor:['Hollis Row','bosun','captain-1','Ansel','Moss Pellar'],merchant:['Lew Hart','Odo Penn','Sim Senn','Ames Drake','Dura Mudlark'],
+ clerk:['Giles Fir','Will Tern','Hart Oxley','clerk'],docker:['Lorn Rust','Bram Tilt','Per','Rissek','folk-2'],
+ smith:['Bryn','Old Kitto','watch-north'],elder:['Pike Summer','Uruul','Rufus Clay','Old teller'],
+ guard:['watch-fort','watch-pine','watch-quay','watch-north'],cook:['folk-3','Tom Little'],lord:['Lord Alder','Lord Thorn'],rover:['Jon Brack','Skeesh'],brute:['bandit-1'],
+ deckhand:['folk-5','gunner','Ulgan Nineteeth','Rue Moss'],maid:['folk-4','Ren Ash','Lissk','Myrtle Sael','Lark Hobnail'],goodwife:['Nan Plumb','Nell Hake','Adel March','Silke Redhand','Sorrel Dellane','Ussha'],
+ crone:['Joy Bell','glassblower','Tessik','Tansy Wenlow','Old teller’s wife'],captain:['Edra Flint','Mogra'],abbess:['Clemency Vale','Jan Sedge'],lad:['young-1','young-2']
 }
 // Who sits in the big chair, or stands beside it, when somebody tries it.
-const beside={west:'Hester Wick',oak:'Joy Bell',veil:'Win Reed',thorn:'watch-quay',cairn:'clerk',elm:'Orrin Chime',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mag Crowle',rook:'Lady Vey',white:'Orrin Chime',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint'}
-const galleyVoices={master:['Edra Flint','Mag Crowle'],m:'Ames Drake',f:'Silke Haw'}
+const beside={west:'Tansy Wenlow',oak:'Joy Bell',veil:'Lissk',thorn:'watch-quay',cairn:'clerk',elm:'Uruul',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mogra',rook:'Lady Vey',white:'Uruul',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint'}
+const galleyVoices={master:['Edra Flint','Mogra'],m:'Ames Drake',f:'Silke Redhand'}
 
 // Keep each voice with the person even when the order of stops changes.
 const landVoices={
  'Della Pan':'Nell Hake','Bertie Pike':'Moss Pellar','Ivy Holt':'Joy Bell','Lo Bell':'baker',
- 'Sol Crisp':'Rufus Clay','Fern Cobb':'Old teller’s wife','Bess Ring':'Dory Pell','Ernie Sawtell':'Will Tern',
- 'Vi Sands':'Clemency Vale','Toby Flint':'Bryn','Alma Snow':'Adel March','Clara Jess':'Ulla Greyfen',
+ 'Sol Crisp':'Rufus Clay','Fern Cobb':'Old teller’s wife','Bess Ring':'Sorrel Dellane','Ernie Sawtell':'Will Tern',
+ 'Vi Sands':'Clemency Vale','Toby Flint':'Bryn','Alma Snow':'Adel March','Clara Jess':'Mother Sesska',
  'Molly Beam':'Iris Quill','Nora Fish':'Ren Ash','Rob Hay':'Ansel','Kit Round':'Sim Senn',
- 'Ned Fallow':'Arthur Loam','Louis Peak':'Hollis Row','Dot Print':'Lark Cotton','Polly Wick':'Els Catlow',
- 'Cliff Yates':'Lew Hart','Andy Gale':'Tom Little','Ida Rind':'Silke Haw','Luc March':'Zotique',
+ 'Ned Fallow':'Dura Mudlark','Louis Peak':'Hollis Row','Dot Print':'Lark Hobnail','Polly Wick':'Els Catlow',
+ 'Cliff Yates':'Lew Hart','Andy Gale':'Tom Little','Ida Rind':'Silke Redhand','Luc March':'Zotique',
  'Stan Quire':'Ames Drake','Otis Scale':'Bram Tilt','Ollie Sparks':'Old Kitto','Alice Shaw':'Mother Linnet',
  'Owen Potts':'folk-3','Dr Finch':'Lord Alder','Winnie Ford':'Kit Gannet','Hal North':'watch-north',
- 'May Plank':'Mag Crowle','Cora Day':'glassblower','Elly Bell':'Sola Vir','Lou Gant':'Odo Penn',
- 'Tom Vale':'clerk','Flo Rice':'cook','Jane Grey':'Bess Flint','Mick Rye':'folk-1',
- 'Dinah Sharp':'Edra Flint','Joel Fine':'Bay Red','Miss Rowe':'watch-abbey','Percy Cobb':'Per',
- 'Ruth Haws':'Vanna Tin','Jack Rusk':'Colm Rust','Bea Foil':'Dot Kett','Jenny Bale':'Jan Sedge',
- 'Felix High':'Orrin Chime','Clem Last':'Jon Brack','Addie Keel':'Maud Lye','Lettie Bayliss':'Pip Cole',
+ 'May Plank':'Mogra','Cora Day':'glassblower','Elly Bell':'Sola Vir','Lou Gant':'Odo Penn',
+ 'Tom Vale':'clerk','Flo Rice':'cook','Jane Grey':'Tessik','Mick Rye':'folk-1',
+ 'Dinah Sharp':'Edra Flint','Joel Fine':'Skeesh','Miss Rowe':'watch-abbey','Percy Cobb':'Per',
+ 'Ruth Haws':'Vanna Tin','Jack Rusk':'Lorn Rust','Bea Foil':'Myrtle Sael','Jenny Bale':'Jan Sedge',
+ 'Felix High':'Uruul','Clem Last':'Jon Brack','Addie Keel':'Maud Lye','Lettie Bayliss':'Ulgan Nineteeth',
  'Eda Branch':'folk-4','Emile Long':'Télesphore Cobb','Adèle Park':'Philomène','Gus Finch':'Hart Oxley',
- 'Edie Broom':'Win Reed','Alf Key':'Pike Summer','Mina Reed':'Ursel','Romy Case':'Hester Wick','Nell Blue':'Rain Crow'
+ 'Edie Broom':'Lissk','Alf Key':'Pike Summer','Mina Reed':'Ursel','Romy Case':'Tansy Wenlow','Nell Blue':'Hroom'
 }
 
 const yards={
- 'Tamsin Rudd':'Nan Plumb','Corporal Jessop':'watch-fort','Nell Petrie':'Pip Cole','Adelaide Crewe':'Lady Vey','Silas Dunnock':'Old Kitto',
- 'Ingrid Halloran':'Adel March','Nan Firth':'Mag Crowle','Percival Stroud':'Odo Penn','Cordelia Vane':'May Dove',
- 'Philomena Arless':'Bess Flint','Eli Mossop':'Rufus Clay','Gaspard Roy':'Zotique'
+ 'Tamsin Rudd':'Nan Plumb','Corporal Jessop':'watch-fort','Nell Petrie':'Ulgan Nineteeth','Adelaide Crewe':'Lady Vey','Silas Dunnock':'Old Kitto',
+ 'Ingrid Halloran':'Adel March','Nan Firth':'Mogra','Percival Stroud':'Odo Penn','Cordelia Vane':'Glaum',
+ 'Philomena Arless':'Tessik','Eli Mossop':'Rufus Clay','Gaspard Roy':'Zotique'
 }
 
 export function people(cast,add,tell,spoken){
@@ -92,8 +92,8 @@ export function people(cast,add,tell,spoken){
   const job=jobs[k==='man'?'sheaves':'hens'];for(const set of ['ask','put','done'])[job[set]].flat().filter(Boolean).forEach((t,i)=>told('farm.'+k+'-'+v+'.'+set+'-'+(i+1),t,v,v))
   if(k==='wife')supper.forEach((t,i)=>told('farm.'+k+'-'+v+'.supper-'+(i+1),t,v,v))
  }
- farmLines.elder.forEach((t,i)=>told('farm.elder.'+(i+1),t,'Orrin Chime'));farmLines.kid.forEach((t,i)=>told('farm.kid.'+(i+1),t,i%2?'young-1':'young-3'))
- knocks.forEach((t,i)=>told('farm.knock-'+(i+1),t,'Hester Wick'))
+ farmLines.elder.forEach((t,i)=>told('farm.elder.'+(i+1),t,'Uruul'));farmLines.kid.forEach((t,i)=>told('farm.kid.'+(i+1),t,i%2?'young-1':'young-3'))
+ knocks.forEach((t,i)=>told('farm.knock-'+(i+1),t,'Tansy Wenlow'))
  // --- the rooms on the quays
  for(const h of Object.values(rooms)){
   const who=lend('room-'+h.id,from(h.as));for(const k of ['hello','again','house'])told('room.'+h.id+'.'+k,h[k],who)
@@ -108,7 +108,7 @@ export function people(cast,add,tell,spoken){
  told('galley.off',cries.off,'bosun');tell('galley.off-hand',cries.off,'bosun','folk-5')
  for(const v of galleyVoices.master){yarns.forEach((t,i)=>told('galley.'+v+'.yarn-'+(i+1),'“'+t+'”',v,v));for(const [k,t] of Object.entries(aboard.master))told('galley.'+v+'.'+k,t,v,v)}
  for(const v of [galleyVoices.m,galleyVoices.f]){thinks.forEach((t,i)=>told('galley.'+v+'.box-'+(i+1),t,v,v));for(const [k,t] of Object.entries(aboard.purser))told('galley.'+v+'.'+k,t,v,v)}
- for(const [who,voice] of [['steward','Nell Hake'],['fiddler','Bay Red'],['gambler','Lew Hart'],['aunt','Joy Bell'],['player','Rue Moss'],['hand','folk-6'],['drover','folk-6']])for(const [k,t] of Object.entries(aboard[who]||{}))told('galley.'+who+'.'+k,t,lend('galley-'+who,voice))
+ for(const [who,voice] of [['steward','Nell Hake'],['fiddler','Skeesh'],['gambler','Lew Hart'],['aunt','Joy Bell'],['player','Rue Moss'],['hand','folk-6'],['drover','folk-6']])for(const [k,t] of Object.entries(aboard[who]||{}))told('galley.'+who+'.'+k,t,lend('galley-'+who,voice))
  for(const [k,t] of Object.entries(aunts))told('galley.aunt.'+k,'“'+t+'”','galley-aunt')
  for(const [id,who,t] of clueLines())told('galley.clue.'+id,t,'galley-'+who)
  // --- Grubb & Company

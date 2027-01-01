@@ -32,7 +32,6 @@ async function run(){
   ['Fair','noelville-fairground.fortune','goodwife'],['Wayfarer','pack','docker','walk'],
   ['Rider','doctor','goodwife','horse'],['Ferry','galley.augusta.hand','sailor','sit'],
   ['Train','rail.seat','merchant','sit'],['Shop','town.west.0','smith'],
-  ['Quest','quest.veil/nest','goodwife']
  ].map(([name,key,as,clip,picture])=>{
   const road=journeys.find(j=>j.role===key)
   const v=road&&start(road,630).v

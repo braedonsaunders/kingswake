@@ -7,7 +7,7 @@ import {doorTime} from '../shared/swing.js'
 import {armedTool} from '../shared/arms.js'
 import {townAt,square} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
-import {towns} from '../shared/realm.js'
+import {cast} from '../shared/cast.js'
 import {hulls,windAt} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
 import {watches} from '../shared/justice.js'
@@ -284,7 +284,7 @@ export class Director{
 
   const danger=ship?this.sea(g,ship,now):this.land(g,p,province,now,!!walker)
   this.moments(g,p,now,{ship,town,danger,rain,night,inInn})
-  let mood=danger||(heard?.quiet?'none':ship&&storm>.55?'storm':inInn||band&&plan.tavern>.2?'none':town&&!ship?(town.port.kind==='capital'||town.port.kind==='fort')&&local.z<town.back?'court':night>.45?'evening':'haven':
+  let mood=danger||(heard?.quiet?'none':ship&&storm>.55?'storm':inInn||band&&plan.tavern>.2?'none':town&&!ship?night>.45?'evening':'haven':
    night>.68?'night':ship&&!ship.yard?hulls[own.ship?.hull]?.steam?'steam':'sail':rain>.35?'rain':'calm')
   if(g.p.flight&&!danger)mood='fly'
   // Drawing a house has a tune of its own.
@@ -693,7 +693,7 @@ export class Director{
   if(town&&!ship&&g.mode==='play'&&!danger&&!g.opening?.quiet){
    if(this.prefetchedPort!==town.port.id){
     this.prefetchedPort=town.port.id
-    const book=towns[town.port.id],speakers=[],lines=[]
+    const book=cast[town.port.id],speakers=[],lines=[]
     for(const n of town.npc||[]){
      const role=book?.[n.role]
      if(role?.name)speakers.push(role.name)
@@ -706,11 +706,11 @@ export class Director{
    for(const n of town.npc){
     const d=away(n,p)
     if(d<22){
-     const who=towns[town.port.id]?.[n.role]?.name
+     const who=cast[town.port.id]?.[n.role]?.name
      if(who)s.prefetchNearby?.({speakers:[who]})
     }
     if(d>5.5||abs((n.y||0)-(p.y||0))>3||abs(wrap(angle(p,n)-(p.yaw||0)))>1.2)continue
-    const who=towns[town.port.id]?.[n.role]?.name
+    const who=cast[town.port.id]?.[n.role]?.name
     if(!who||this.greeted?.[who]>now-240)break
     ;(this.greeted??={})[who]=now;this.met??=new Set()
     // Nobody cries their wares over supper, or in the rain.
@@ -743,13 +743,12 @@ export class Director{
   if(this.hour!==undefined&&hour!==this.hour&&hour%3===0&&hour>=6&&hour<=21&&town&&dark===this.dark)for(let i=0;i<((hour+11)%12)+1;i++)s.emit('bell-town',{delay:.4+i*1.7,v:.45,at:{...town.world(8,town.street),y:20}})
   this.hour=hour
   this.dark=dark
-  const seals=Object.keys(g.w.realm?.seals||{}).length,known=q.ship?.known?.length||0,down=q.hp<=0||q.dead
+  const known=q.ship?.known?.length||0,down=q.hp<=0||q.dead
   if(this.started){
-   if(seals>this.seals)s.score.sting('st-seal')
    if(known>this.known)s.score.sting('st-landfall')
    if(down&&!this.downed){s.score.sting('st-defeat');const e=g.w.province.enemies?.find(e=>e.hp>0&&e.target===q.id);if(e)s.bark('bandit','win',{id:number(e.id),at:e,delay:1.2,rank:2})}
   }
-  this.seals=seals;this.known=known;this.downed=down;this.started=true
+  this.known=known;this.downed=down;this.started=true
  }
  // ---- Keys asked for by older code ---------------------------------------
  ground(){
@@ -771,7 +770,7 @@ export class Director{
  }
  key(k,amount){
   const s=this.sound,g=s.game
-  // A sale or a seal is answered by the person one is talking to.
+  // A sale is answered by the person one is talking to.
   if((k==='coin'||k==='success'||k==='page'&&amount===undefined||k==='haul')&&s.partner&&s.page)setTimeout(()=>s.partner&&s.bark(s.partner,'deal',{rank:2}),650)
   if(k==='sheathe')return amount>.5?'draw':k
   if(k==='plop'&&g?.swimmer?.submerged)return 'bubbles'

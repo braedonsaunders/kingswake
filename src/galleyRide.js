@@ -8,7 +8,7 @@ import {ships,callsAt,stopped,fare,line} from '../shared/galleys.js'
 import {pacing,meant,toWorld,toShip,alongside,plank,house,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/galleyDeck.js'
 import {temper} from '../shared/galleyFear.js'
 import {masterOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,panic,dry,cries,places,aboard,supper,sandwich,today,words as spelled} from '../shared/galleyLife.js'
-import {shores} from '../shared/realm.js'
+import {shores} from '../shared/harbors.js'
 import {hourOf} from '../shared/attend.js'
 import {specs} from '../shared/navy.js'
 // Aboard a Thripp galley: getting on, getting about, getting talked to, and
@@ -181,7 +181,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
  const shout=(text,e,by='A passenger')=>Promise.resolve(g.sound?.say?.(text,{voice:talker(e),at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:1,wait:.6,by})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by,secs:3})})
  const titles={drover:'the oxen',master:'who is steering',steward:'supper, '+supper+' crowns',aunt:'part owner',gambler:'cards',fiddler:'the band',player:'the band',purser:'purser',hand:'deckhand'}
  // Which of the recorded voices it is.
- const masters=['Edra Flint','Mag Crowle'],clerks=['Ames Drake','Silke Haw'],talker=e=>(e.who.voice??1)<3?'folk-2':'folk-5'
+ const masters=['Edra Flint','Mogra'],clerks=['Ames Drake','Silke Redhand'],talker=e=>(e.who.voice??1)<3?'folk-2':'folk-5'
  const named=(id,e)=>({drover:'The drover',master:masterOf(id),purser:purserOf(id),aunt:auntOf(id),steward:'The steward',gambler:'A card player',fiddler:'The fiddler',player:'The other half of the band',hand:'A deckhand'}[e.role]||'A passenger')
  const label=(id,e)=>!e.role||e.role==='hand'?'Greet  \u00b7  '+(e.role?'a deckhand':'a passenger'):named(id,e)+'  \u00b7  '+titles[e.role]
  // --- Talk --------------------------------------------------------------------------
