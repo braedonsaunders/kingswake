@@ -61,7 +61,7 @@ export function makePad(g,h){
   g.p.deckhand?key('Interact','ship','KeyF','Dock, board or go ashore'):key('Leave helm','ship','KeyE','Walk about the deck'),
   ...(ownsRail(g.p)?[key('Fish','fish','KeyK','Fish over the rail')]:[]),
   ...(g.p.ship.hull==='packet'?[key(g.p.ship.lift&&!g.p.ship.mast?'Land':'Lift','ship','KeyU','Steam and ballast')]:[]),
-  key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Orders','orders','Tab','Choose ammunition and crew stations'),
+  key('Pilot','pilot','KeyP',g.p.ship.pilot?'Take the helm back':'Follow the course'),key('Fast passage','passage','KeyN',g.p.ship.passage?'Slow down':'Make time'),key('Chart','map','KeyM'),key('Orders','orders','Tab','Ammunition, crew stations and flags'),
   key('View','spyglass','KeyV','Chase, helm or overhead'),key('Crew','crew','KeyC',helmOf(g.players,g.p.ship)===g.p.id?'Next station':'Choose a job'),key('Stern','stern','KeyZ','Use the stern equipment'),key('Hold','ship','Hold','Open cargo'),key('Hunt','hunt','KeyI','Look for a fight'),key('Controls','guide','KeyH'),...(shipmates(g).length?[key('Helm','ship','Helm','Take the helm, or hand it over')]:[])]
  // Going again while it is held, slowly and then not.
  function again(way,first=300,then=95){

@@ -98,6 +98,9 @@ for(const s of [...sites,...echoed,...dug]){
  // neither is settled ground, which would fill the shore in before a boathouse.
  const span=o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:(o.r??hypot(o.w,o.d)/2)+(o.fall||0)),built=max(s.r,...s.shape.map(span)),r=max(built,...(s.dirt||[]).map(o=>max(hypot(o[0],o[1]),hypot(o[2],o[3]))+o[4]+4))
  const clearSpan=o=>o.x1!==undefined?max(hypot(o.x0,o.z0),hypot(o.x1,o.z1))+o.r:hypot(o.x||0,o.z||0)+(o.r??hypot(o.w||0,o.d||0)/2)
+ // A landing can extend beyond the village. Include its last board in
+ // floor tests without extending settlement, clearing or terrain shaping.
+ s.floorReach=max(s.r,...s.floors.filter(f=>f._prop?.to).map(span))
  const edge=max(r,...s.clear.map(clearSpan))
  // A single 256 m square can hold the whole village. Most wildlife
  // samples in it miss every yard, building pad and room by a long way.
@@ -250,7 +253,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
  let best=movingSiteFloor(x,z,y,step,time,state)
  for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler||fogAbsent(s,time,state))continue
-  if(hypot(s.x-x,s.z-z)>s.r)continue
+  if(hypot(s.x-x,s.z-z)>s.floorReach)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
    const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x,p.z,time):0
@@ -265,7 +268,7 @@ export function siteOver(x,z,lo,hi,time,state){
  if(movingSiteOver(x,z,lo,hi,time,state))return true
  for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler)continue
-  if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
+  if(!s.floors.length||hypot(s.x-x,s.z-z)>s.floorReach)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
  }

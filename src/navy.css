@@ -75,6 +75,8 @@
 .nv-guide kbd{justify-self:center}.nv-pads{justify-self:center;font-style:normal;white-space:nowrap}
 .nv-guide b{color:var(--brass)}
 .nv-guide footer{margin-top:20px}
+.nv-flags{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-block:9px}
+.nv-wheel summary{cursor:pointer;color:var(--brass)}
 .nv-wheel{width:min(94vw,755px);text-align:center}
 .nv-rounds{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:22px 0}
 #navy .nv-rounds button{padding:16px 5px}

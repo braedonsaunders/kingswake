@@ -1,3 +1,5 @@
+import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
+import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
@@ -787,6 +789,19 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const job of portJobs)pending['quest.'+job.id]='1 2 3'
+const shoalLines=[]
+for(const job of shoalJobs){
+ const [home,id]=job.giver.split('.'),voice=villages.find(v=>v.id===home).people.find(o=>o.id===id).name
+ const lines={offer:job.offer,...shoalLeads[job.id.split('.')[1]]}
+ pending['near.rank.'+job.giver]=shoalOrder.greetings[job.giver].map((_,i)=>i+1).join(' ')
+ for(const step of job.steps){
+  if(step.text)lines[step.do]=step.text
+  for(const o of step.options||[])lines[o.end]=o.after
+ }
+ pending[job.id]=Object.keys(lines).join(' ')
+ for(const [key,text] of Object.entries(lines))shoalLines.push([job.id+'.'+key,text,voice,voice])
+}
 for(const [speaker,entries] of Object.entries(pendingReplies())){
  pending[speaker]=[pending[speaker],entries].filter(Boolean).join(' ')
 }
@@ -969,6 +984,7 @@ export function script(){
   }
   lessonLine(null,key+'-after',job.after)
  }
+ for(const line of shoalLines)add(...line)
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.
  for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
@@ -1018,6 +1034,8 @@ export function script(){
  }
  for(const job of orderJobs){
   if(lessons.includes(job))continue
+  // The roadside conversations above use exact speaker keys, including both endings.
+  if(shoalJobs.includes(job))continue
   let serial=0
   const say=(text,ref,guest='')=>{
    if(!text||seen.has(lineKey(text,guest)))return

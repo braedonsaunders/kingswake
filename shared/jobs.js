@@ -1,3 +1,4 @@
+import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
 import {resident} from './regard.js'
 import {peoples} from './peoples.js'
@@ -405,11 +406,16 @@ export function placeChanges(w,placeId){
  return Object.entries(jobChanges(w)).filter(([,v])=>v&&v.place===placeId).map(([id,v])=>({id,...v}))
 }
 
+// Preserve the speaker's floor. At a floating settlement the lake bed
+// may be many metres below the deck on which the conversation happens.
+function speakerTarget(g,kind,r=5.5){
+ return g?{x:g.x,y:g.y,z:g.z,r,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind}:null
+}
 export function stepTarget(entry,time=0,w=null,playerId=0){
  const {job,step}=entry
  if(!step){
   const g=resolvePerson(job.giver,job._place,time,false,w)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
+  return speakerTarget(g,'giver')
  }
  if(step.do==='settle')return null
  if(step.site&&['find','mend','choose'].includes(step.do)){
@@ -423,11 +429,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  }
  if(step.do==='ask'){
   const g=resolvePerson(step.who,job._place,time,false,w)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'ask'}:null
+  return speakerTarget(g,'ask')
  }
  if(step.do==='bring'){
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'bring'}
+  if(g)return speakerTarget(g,'bring')
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(12,(dp.r||40)*.4),name:dp.name,area:dp.name,kind:'bringPlace'}:null
  }
@@ -435,14 +441,14 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const bag=playerId&&parcelOf(w,playerId,job.id)
   if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'carry'}
+  if(g)return speakerTarget(g,'carry')
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
   if(step.who){
    const g=resolvePerson(step.who,job._place,time,false,w)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
+   return speakerTarget(g,'choose')
   }
   if(step.at||step.x!=null){
    const at=stepWorldPos(job,step)
@@ -468,18 +474,19 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
    return {x:entry.record.sx,z:entry.record.sz,r:12,name:'Start',area:home?.name||'Start',kind:'reachRetry'}
   }
   const at=stepWorldPos(job,step)
+  if(step.trick&&at)return trickTarget(entry,at,time,w)
   return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
  }
  if(step.do==='escort'){
   const esc=playerId&&escortOf(w,playerId,job.id)
   if(!esc){
    const g=resolvePerson(step.who,job._place,time,false,w)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'escortStart'}:null
+   return speakerTarget(g,'escortStart')
   }
   const destPlace=byPlace.get(step.to)
   if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:step.r||8,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escort'}
+  if(g)return speakerTarget(g,'escort',step.r||8)
   if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,r:step.r||12,name:step.label||'Destination',area:'The wilds',kind:'escort'}
  }
  return null
@@ -543,6 +550,7 @@ export function stepTask(entry,p,w){
    return 'Escort '+who+' to '+to+note
   }
   case 'reach':{
+   if(step.trick)return stepTarget(entry,w?.time,w)?.name||step.label
    if(record?.expired)return 'Time ran out · Return to start to retry'
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')

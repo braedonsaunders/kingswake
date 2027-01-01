@@ -1,6 +1,7 @@
 // Things carried away from the landmarks. Most do nothing at all, which is
 // what makes them keepsakes. The few that work say how.
 export const keeps={
+ 'shoal-silk':{name:'Runner’s neckcloth',text:'Turn the lining out and the green goes almost black. Eero has stitched fourteen little buttonholes along one edge. There isn’t a button anywhere on it.'},
  'mist-hook-heron-seal':{name:'Lead Heron Seal',text:'A thumb-sized stamped lead cargo seal off The Blind Heron, slid onto the north catwalk only for crews who sounded both brass horns together.'},
  'mist-hook-blind-chart':{name:'Blind-Channel Soundings',text:'Twelve private lead-line depths through the east shoals pencilled on greased sailcloth. No harbour master has ever seen a copy.'},
  'mist-hook-cipher-slip':{name:'Unsigned Debt Receipt',text:'No surname, no wax crest, only a chalked figure fourteen and the damp smell of birchbark and pine-pitch.'},

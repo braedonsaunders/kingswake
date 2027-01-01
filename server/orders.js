@@ -5,6 +5,7 @@ import {jobById} from '../shared/jobs.js'
 import {shelveJobs,resumeJobs} from './jobs.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {pay} from './goods.js'
+import {tell} from './places.js'
 
 // These cards travel with the saved journal and its revision. A people's
 // opinion of the player is a separate account.
@@ -83,6 +84,7 @@ export function credit(world,p,id){
   if(id==='cutwardens'&&rank===4)reliefBoat(world,p)
   if(id==='cutwardens'&&rank===5)volunteer(world,p)
   const r=orders[id].ranks[rank-1]
+  if(r.keep&&!p.keeps.includes(r.keep)){p.keeps.push(r.keep);tell(world,p)}
   world.msg(orders[id].name+' · '+r.name+' · '+r.gives,'success',p.id)
  }
 }

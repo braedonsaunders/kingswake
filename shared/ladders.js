@@ -39,6 +39,9 @@ function tram(t,down){
  return {b:t,e:'track',x:t.x,z:t.z,y0:0,y1:t.length,yaw:atan2(p.dx,-p.dz),down}
 }
 export function rungOf(w,chart,q){
+ // A rope hung from a vessel has no building at its foot. The server
+ // puts a swimmer on it and either end drops them back in the lake.
+ if(q?.rung?.e==='lee')return {...q.rung,x:q.x,z:q.z,yaw:q.yaw}
  if(q?.rung?.e==='track'){
   const t=w.mineRails?.find(t=>t.id===q.rung.id)
   return t?tram(t):null
@@ -115,6 +118,7 @@ export function climb(q,dy,l){
 }
 export function dismount(chart,w,q,l,end){
  delete q.rung
+ if(l.e==='lee')return Object.assign(q,{y:-.59,swim:true,depth:0})
  if(l.e==='track')return q
  if(end==='top'){Object.assign(q,{x:l.top.x,z:l.top.z,y:l.y1,...(l.cave?{cave:l.cave}:{})});return q}
  q.y=l.y0;const p={...q};if(walkable(chart,p,q.x,q.z,w))Object.assign(q,p)
