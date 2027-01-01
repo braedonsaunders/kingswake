@@ -31,7 +31,7 @@ export const lawPart=(port,line)=>post[port]?lawParts.get(line):districtCalls.ge
 
 // For ports with a single local watch, preserve the server's event and
 // variant. Several variants can share a shorter local call.
-export const districtCalls=new Map()
+const districtCalls=new Map()
 export function watchBook(people,ports,words){
  const parts=new Map(),takes=[]
  const roles=['m1','f1','m2','f2','m3','m4','f3','f4','old']
