@@ -1408,7 +1408,11 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyE'&&g.walker?.swim&&Math.hypot(g.walker.x-bell.x,g.walker.z-bell.z)<3){
    e.preventDefault();return send('blood',{bell:true})
   }
-  if(e.code==='Quote')send('blood',{harpoon:true})
+  if(e.code==='Quote'&&!e.target.matches('input,select,textarea')){
+   const raid=g.w.meetings?.find(m=>m.kind==='keel'&&m.state==='knock'&&m.hands.includes(g.p.id))
+   if(raid)send('meeting',{id:raid.id,food:e.shiftKey})
+   else send('blood',{harpoon:true})
+  }
  }
  if(g.mode==='nav'||g.mode==='workshop')return
  if(g.counter.active&&g.counter.key(e))return

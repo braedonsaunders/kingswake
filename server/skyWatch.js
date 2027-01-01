@@ -43,7 +43,7 @@ export function shadow(world,v){
 }
 
 function boat(world,p,m){
- if(!awake(world,p)||p.race||p.travel?.cave||p.travel?.swim)return
+ if(!awake(world,p)||world.helms?.get(p.id)?.paused||p.race||p.travel?.cave||p.travel?.swim)return
  const id=p.travel?.row,s=p.ship
  if(id)return m.key==='R:'+id?world.w.province.skiffs?.[id]:null
  if(!p.travel&&s?.active&&!s.board&&!s.yard&&!s.pilotage&&!s.passage&&m.key==='S:'+s.id)return s
@@ -161,5 +161,89 @@ export function tickShadows(world){
  for(let i=land.enemies.length-1;i>=0;i--){
   const e=land.enemies[i]
   if(e.shadow&&!follow(world,e))land.enemies.splice(i,1)
+ }
+}
+
+// A second kind of shadow on the same watch. The barge keeps to the ground
+// it first claimed. A swimmer, a sleeping captain or a change of boat ends it.
+import {fogAt} from '../shared/fog.js'
+import {isNight} from '../shared/talk.js'
+import {meetingAt} from '../shared/waterMeetings.js'
+import {openLake} from './deep.js'
+import {keelHit} from './navy.js'
+import {overTheSide} from './boarders.js'
+import {dens} from '../shared/greatBeasts.js'
+
+const dim=(t,q)=>isNight(t)||fogAt(t,q.x,q.z).inside>.42
+const clear=(world,v)=>openLake(world,v,28)&&world.atlas.height(v.x,v.z)<-7&&distance(v,dens.ironjaw)>260&&distance(v,dens.drowned)>155
+const crew=(world,m)=>m.hands.map(id=>world.active.get(id)).filter(p=>boat(world,p,m))
+const tellAll=(world,people,line,sound='')=>{for(const p of people)world.msg(line,sound,p.id)}
+export function below(world,v,st){
+ const t=world.w.time
+ if(v.members.some(p=>!boat(world,p,v)||p.skyRest>t||p.fishing||p.ship?.passage)||!clear(world,v))return false
+ const standing=Math.max(...v.members.map(p=>p.standing?.gral||0))
+ const raid=standing<20&&dim(t,v)
+ if(!raid&&(v.speed>2.65||st.rng()>.36))return false
+ const p=v.members.find(p=>!p.travel?.seat&&!deckhand(world,p))||v.p
+ const m={id:'wm'+(++st.seq),kind:raid?'keel':'sturgeon',key:v.key,who:p.id,hands:v.members.map(o=>o.id),
+  t0:t,ttl:raid?28:24,pt:t,x:v.x,z:v.z,x0:v.x,z0:v.z,yaw:v.yaw,state:raid?'knock':'swim',
+  side:v.isShip?specs(p.ship).B/2+2:2.7,ship:v.isShip}
+ if(raid){
+  m.hostile=standing< -20&&v.isShip
+  m.stringer=v.isShip&&p.ship.goods?.fish>1
+  m.yaw+=2.24
+  for(let i=0;i<=12;i++)if(!clear(world,meetingAt(m,t+i)))return false
+  tellAll(world,v.members,"Two knocks, then one.  ·  '  Answer  ·  Shift + '  Throw food  ·  Or leave.")
+ }
+ st.live.set(m.id,m);st.dirty=true
+ for(const q of v.members)q.skyRest=t+420
+ return true
+}
+function leave(st,m,t,state='leave'){
+ st.live.set(m.id,{...m,state,actAt:t,ttl:t-m.t0+9});st.dirty=true
+}
+export function knockBack(world,p,m,food){
+ const st=world.waterMeetings,t=world.w.time,v=boat(world,p,m)
+ if(!v||!m.hands.includes(p.id)||m.state!=='knock'||t-m.t0>12||distance(v,m)>46||!clear(world,v))return
+ const people=crew(world,m)
+ if(food&&!pay(v===p.ship?[pack(p),hold(v)]:p,{food:1}))return world.msg('No food to spare. Knock back.','',p.id)
+ for(const q of people)earn(q,{gral:food?5:2})
+ tellAll(world,people,food?'A hand comes up for supper.':'Two quick, one slow. They let you pass.',food?'splash':'')
+ leave(st,m,t,food?'fed':'reply')
+}
+export function followBelow(world,st,m,t){
+ const p=world.active.get(m.who),v=boat(world,p,m),age=t-m.t0
+ const drop=()=>{st.live.delete(m.id);st.dirty=true}
+ if(m.kind==='sturgeon'){
+  if(!v||!openLake(world,v,12)||world.atlas.height(v.x,v.z)>-3)return drop()
+  if(t-m.pt<.47||m.state==='leave')return
+  const speed=m.ship?v.speed:v.v
+  if(abs(speed)>3.4)return leave(st,m,t)
+  st.live.set(m.id,{...m,x0:v.x,z0:v.z,yaw:v.yaw,speed,pt:t});st.dirty=true
+  return
+ }
+ const at=meetingAt(m,t)
+ if(!openLake(world,at,18))return drop()
+ if(m.actAt!=null)return
+ if(!v||m.ship&&(!awake(world,world.active.get(v.id))||world.helms?.get(v.id)?.paused)||!clear(world,v)||!dim(t,v)||distance(m,v)>46||p.standing?.gral>=20)return leave(st,m,t)
+ if(age<12)return
+ const people=crew(world,m)
+ if(!people.length)return drop()
+ if(!m.hostile){
+  const cut=m.ship&&v.anchor
+  if(cut)v.anchor=false
+  const sack=m.stringer&&v.goods.fish>1&&pay(hold(v),{fish:1})
+  tellAll(world,people,(cut?'The anchor line parts. ':'')+(sack?'One fish gone from the stringer.':'The hooks come up empty.'),'splash')
+  return leave(st,m,t)
+ }
+ if(m.state==='knock'){
+  tellAll(world,people,'The drover gives the signal. Turn aside or brace!','bell-ship')
+  st.live.set(m.id,{...m,state:'ram',mark:{x:v.x,z:v.z},strike:t+3.8});st.dirty=true
+ }else if(t>=m.strike){
+  if(distance(v,m.mark)<4.2&&!(v.brace>7)&&v.hp>0){
+   keelHit(world,v,m.mark,9);v.heaveAt=t
+   overTheSide(world,v,people)
+  }else tellAll(world,people,'The sturgeon slides past.','splash')
+  leave(st,m,t)
  }
 }

@@ -1,4 +1,4 @@
-import {tickShadows,shadow,tribute} from './skyWatch.js'
+import {tickShadows,shadow,tribute,below,knockBack,followBelow} from './skyWatch.js'
 import {absent} from '../shared/citizens.js'
 import {oddities,kettleAt} from '../shared/lakeOddities.js'
 import {around,boatById,whereAt} from '../shared/traffic.js'
@@ -655,6 +655,7 @@ export function tickWaterMeetings(world){
   stepHatOwners(world,st,t)
   stepMooseSpace(world,st,t)
   for(const m of st.live.values()){
+   if(m.kind==='keel'||m.kind==='sturgeon')followBelow(world,st,m,t)
    if(m.kind==='boom')brushTimber(world,m,t)
    if(m.kind==='net')tendNet(world,st,m,t,notifyNear)
   }
@@ -780,6 +781,10 @@ export function tickWaterMeetings(world){
    rec.coolUntil=t+COOL_MAX;rec.quiet=0
    continue
   }
+  if(rec.quiet>=18&&rec.quiet-dt<18&&t>=rec.coolUntil&&st.sea(world.w,groupVessels[0].x,groupVessels[0].z)<=MAX_WAVE&&groupVessels.some(v=>below(world,v,st))){
+   rec.coolUntil=t+COOL_MAX;rec.quiet=0
+   continue
+  }
   if(rec.quiet<QUIET_SECONDS||t<rec.coolUntil){
    if(rec.quiet>=20&&max(QUIET_SECONDS-rec.quiet,rec.coolUntil-t)>35)passingSight(world,st,groupVessels[0],t)
    continue
@@ -852,6 +857,7 @@ export function meetingAction(world,p,a){
  const st=world.waterMeetings
  if(!st)return
  const m=st.live.get(a.id)
+ if(m?.kind==='keel')return knockBack(world,p,m,a.food===true)
  if(!m)return
  const pos=playerWaterPos(world,p)
  if(!pos)return

@@ -129,3 +129,101 @@ test('the submerged bell answers only in night fog, and the tide carries two hun
   assert.ok(o.goods.nsteel+o.held.nsteel>=4)
  }
 })
+
+import {below} from '../server/skyWatch.js'
+import {tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
+import {meetingAt} from '../shared/waterMeetings.js'
+import {thrownBack} from '../server/boarders.js'
+function crossing(rep=0,t=1700,n=1){
+ const world=new World(),{w,waterMeetings:st}=world
+ const members=Array.from({length:n},(_,i)=>world.add('sail'+i,'sail'+i)),p=members[0],b=p.ship
+ w.time=t
+ Object.assign(b,{active:true,port:'',yard:false,anchor:false,x:20700,z:-3400,yaw:0,speed:1.3})
+ for(const o of members){
+  o.travel=null;o.ship=b;o.standing.gral=rep;st.newUntil.delete(o.id)
+ }
+ st.rng=()=>.03;st.sea=()=>.2
+ b.goods.fish=4
+ const v={...b,p,key:'S:'+b.id,isShip:true,members}
+ const start=()=>below(world,v,st)
+ const tick=(n=1)=>{while(n-->0){w.time+=.1;tickWaterMeetings(world)}}
+ const current=()=>waterMeetings(world)[0]
+ return {world,w,p,b,start,tick,current,members}
+}
+test('a quiet stretch of deep water brings a slow boat company, and welcome keeps the hooks down',()=>{
+ for(const [standing,t] of [[0,360],[26,1700]]){
+  const {world,tick,current,w,b}=crossing(standing,t)
+  tick(186)
+  assert.equal(current()?.kind,'sturgeon')
+  assert.ok(Math.abs(meetingAt(current(),w.time+5).x-b.x)<7)
+  tick(260)
+  assert.ok(!current())
+  assert.equal(b.hp,world.active.get(b.id).ship.hp)
+ }
+})
+test('the whole watch hears the answer once, from either hand on board',()=>{
+ for(const food of [true,false]){
+  const {world,start,tick,current,members:[p,o]}=crossing(-40,1700,2)
+  assert.ok(start());tick(115)
+  const give=()=>world.action(o,{type:'meeting',id:current().id,food})
+  give();give()
+  tick(55)
+  assert.equal(o.goods.food,food?3:4)
+  assert.equal(p.standing.gral,food?-35:-38)
+  assert.equal(o.standing.gral,p.standing.gral)
+  assert.equal(o.travel,null)
+ }
+})
+test('cutters leave the last meal, the hold and sleeping sailors alone',()=>{
+ for(const how of ['cut','last','still','claim','escape']){
+  const {world,start,tick,p,b,w}=crossing()
+  if(how==='last')b.goods.fish=1
+  assert.ok(start());tick(110);b.anchor=true
+  if(how==='still')world.still.add(p.id)
+  if(how==='claim')w.province.holds=[{x:b.x-390,z:b.z}]
+  if(how==='escape')b.x+=50
+  tick(30)
+  assert.equal(b.anchor,!['cut','last'].includes(how))
+  assert.equal(b.goods.fish,how==='last'?1:how==='cut'?3:4)
+ }
+})
+test('the drover holds the mark, a brace or a turn saves the deck, and hooks use the ordinary deck fight',()=>{
+ for(const how of ['turn','brace','fight','loss','still']){
+  const {world,start,tick,current,p,w,b}=crossing(-40)
+  assert.ok(start());tick(123)
+  assert.equal(current().state,'ram')
+  if(how==='turn')b.x+=8
+  if(how==='brace')b.brace=9
+  if(how==='still')world.still.add(p.id)
+  tick(41)
+  const raiders=()=>w.province.enemies.filter(e=>e.keel===b.id)
+  if(!['fight','loss'].includes(how)){
+   assert.ok(!raiders().length&&!p.travel);continue
+  }
+  assert.equal(p.travel.deck.visitor,b.id)
+  assert.ok(raiders().length===2&&raiders().every(e=>!e.gun&&e.people==='gral'))
+  for(let i=0;i<35;i++)world.tick()
+  assert.ok(raiders().some(e=>e.target===p.id||e.walk||e.wind))
+  const count=b.crew
+  if(how==='loss')thrownBack(world,p)
+  else for(const o of raiders())o.hp=0
+  world.tick()
+  assert.ok(!p.travel&&!raiders().length)
+  assert.equal(b.crew,count)
+  assert.ok(b.active&&b.hp>0)
+ }
+})
+
+import {navyAction} from '../server/navy.js'
+test('the helm can land a real bolt and a broadside on the exposed flank',()=>{
+ for(const bank of ['deck','right']){
+  const {world,b,e,tick,people:[p]}=water(1,true)
+  tick(63)
+  const foe=e()
+  Object.assign(foe,{x:b.x+(bank==='right'?36:0),z:b.z-(bank==='deck'?36:0),yaw:0,y:.12,caught:world.w.time+5})
+  navyAction(world,p,{op:'fire',bank,target:{x:foe.x,z:foe.z}})
+  assert.ok(world.w.fleet.shots.some(o=>o.id===b.id))
+  tick(8)
+  assert.ok(foe.hp<foe.maxHp,bank)
+ }
+})

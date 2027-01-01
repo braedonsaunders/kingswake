@@ -325,6 +325,14 @@ export function meetingAt(m,t,out={}){
  const dirX=sin(baseYaw),dirZ=-cos(baseYaw)
  const rightX=cos(baseYaw),rightZ=sin(baseYaw)
 
+ if(m.kind==='sturgeon'||m.kind==='keel'){
+  const wild=m.kind==='sturgeon',gone=m.actAt!=null?max(0,t-m.actAt):0
+  const forward=wild?(m.speed||0)*min(1,t-m.pt)+1.3*sin(age*.53)-max(0,4-age)*2:-(28+36*(1-ease((age-gone)/12))+gone*2)
+  const side=wild?m.side+.41*sin(age*.83)+max(0,4-left):0
+  out.x=m.x0+dirX*forward+rightX*side;out.z=m.z0+dirZ*forward+rightZ*side
+  out.yaw=baseYaw;out.age=age;out.left=left;out.hidden=false;out.speed=wild?m.speed||1:3
+  return out
+ }
  if(m.kind==='breakfast'){
   const tow=1.5+18.5*ease(left/12),dt=min(1,max(0,t-m.pt))
   const q=kettleAt({x:m.x0+m.vx*dt,z:m.z0+m.vz*dt,yaw:baseYaw},tow)

@@ -1,3 +1,6 @@
+import {earn} from '../shared/regard.js'
+import {awake} from './watch.js'
+import {openLake} from './deep.js'
 import {armedTool} from '../shared/arms.js'
 import {prize as splitPrize} from './goods.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
@@ -31,7 +34,7 @@ const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.trav
 // Which of her rails is ours.
 const ours=(s,e)=>toShip(e,s.x,s.z).x>0?1:-1
 // What is left of her people, and where they were when they heard the hooks.
-function muster(world,s,e){
+function muster(world,s,e,keel=false){
  const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,marines=e.raidFit==='boarders',n=e.men??(marines?min(7,Math.ceil(e.crew/4)):flagship(e)?5:max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0)),lead=L>=19&&!e.headless
  const at=plan.way(ours(s,e)),apart=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*2,taken=[{...at,far:1}]
  const pick=list=>{const q=list.reduce((a,o)=>{const d=min(...taken.map(t=>apart(o,t)));return !a||d>a.d?{...o,d}:a},null);if(q)taken.push(q);return q}
@@ -42,8 +45,13 @@ function muster(world,s,e){
  for(let i=0;i<(flagship(e)?n:max(1,n));i++){
   const reserve=(flagship(e)||marines)&&i>=3&&room[1].length
   const q=pick(reserve?room[1]:waist.length?waist:plan.spots)
-  const kind=flagship(e)?['duelist','vanguard','outrider','mauler','vanguard'][i%5]:['corsair','outrider','duelist','vanguard','mauler'][i%5]
-  put(kind,q,i,'Hand of '+the)
+  const kind=keel?(i?'bandit':'outrider'):flagship(e)?['duelist','vanguard','outrider','mauler','vanguard'][i%5]:['corsair','outrider','duelist','vanguard','mauler'][i%5]
+  put(kind,q,i,keel?'Gral hook bearer':'Hand of '+the)
+  if(keel){
+   const o=w.province.enemies.at(-1)
+   Object.assign(o,{people:'gral',keel:s.id,full:o.hp})
+   o.deck.id='p:'+s.id
+  }
   if(marines&&reserve)Object.assign(w.province.enemies.at(-1),{wave:2,waits:w.time+32})
   if(flagship(e)){
    const man=w.province.enemies.at(-1)
@@ -66,6 +74,27 @@ function muster(world,s,e){
   }
  }
  e.men=max(1,n)
+}
+// When the hooks come the other way, fight on the visitor deck of our own
+// ship. The muster is temporary. No opposing ship or prize enters the fleet.
+export function overTheSide(world,s,crew){
+ const plan=hullPlan(s.hull),at=plan.way(-1)
+ const near=plan.spots.filter(q=>!q.l).sort((a,b)=>range(a,at)-range(b,at))
+ const places=[at]
+ for(const q of near)if(places.every(o=>range(o,q)>.9))places.push(q)
+ muster(world,s,{...s,id:'keel:'+s.id,men:min(4,crew.length+1),headless:true},true)
+ const foes=world.w.province.enemies.filter(o=>o.keel===s.id)
+ s.anchor=true;s.sail=s.oars=0
+ for(const [i,p] of crew.entries()){
+  leaveAngling(world,p);resetCombat(world.marches,p)
+  p.guard=p.aim=p.atYard=false;p.district=''
+  const q=places[i]||at,foe=foes[0].deck,yaw=Math.atan2(foe.x-q.x,q.z-foe.z)
+  p.walkAt=world.w.time;p.walkCredit=1;p.safe=world.w.time+1.6
+  p.travel={pitch:0,steps:0,safe:p.safe,deck:{id:'p:'+s.id,hull:s.hull,visitor:s.id,keel:world.w.time+90,x:q.x,y:q.y,z:q.z,yaw}}
+  if(!armedTool(p.tool))holdTool(p,'sword')
+  standOn(p,s);send(world,p,{tool:p.tool})
+  tell(world,p,'Hooks on the rail! Drive them off.','knock')
+ }
 }
 export function storm(world,p){
  const s=p.ship,b=s?.board,e=preyOf(world,s),{w}=world
@@ -107,6 +136,10 @@ function dismiss(world,e){const land=world.w.province;if(e&&land.enemies.some(o=
 // Beaten. They do not kill anybody: they pick you up and throw you back.
 export function thrownBack(world,p){
  const s=p.ship,e=preyOf(world,s),had=s?s.crew:0;p.hp=55;p.safe=world.w.time+3
+ if(over(p)?.keel){
+  home(world,p,'back')
+  return tell(world,p,'They cut the lashings and slip away.','splash')
+ }
  if(s)s.crew=max(1,s.crew-2)
  const lost=had-(s?s.crew:0)
  let rem=0
@@ -178,6 +211,11 @@ export function boardersMove(world,p,a){
 }
 // A captain watches from the quarterdeck until it starts to look expensive.
 export function boarderTick(world,o){
+ if(o.keel!=null){
+  const s=world.active.get(o.keel)?.ship
+  if(s?.active&&openLake(world,s,24))deckTick(world,o,s,navOf(o.deck.hull))
+  return
+ }
  const e=world.w.fleet.enemies.find(e=>deckId(e)===o.deck.id);if(!e)return
  if(o.waits){
   const near=[...world.active.values()].some(p=>p.travel?.deck?.id===o.deck.id&&hypot(p.travel.deck.x-o.deck.x,p.travel.deck.z-o.deck.z)<4&&abs(p.travel.deck.y-o.deck.y)<1)
@@ -207,6 +245,16 @@ export function tickBoarders(world){
   const s=p.ship,e=preyOf(world,s);if(s?.board&&e)held.add(group(e))
   if(p.travel?.fall){falling(world,p);continue}
   const d=over(p);if(!d)continue
+  if(d.keel){
+   const aboard=s?.active&&world.active.has(s.id)&&awake(world,p)&&d.keel>w.time&&openLake(world,s,24)
+   if(aboard&&land.enemies.some(o=>o.keel===s.id&&o.hp>0)){
+    held.add('ship:keel:'+s.id);standOn(p,s)
+   }else{
+    home(world,p,'back')
+    if(aboard){earn(p,{gral:3});tell(world,p,'Clear deck. A salute from the water.','splash')}
+   }
+   continue
+  }
   if(d.visitor!=null){
    const o=visitorShip(world,d)
    if(o&&(o.id<0||o.active)&&o.hp>0)standOn(p,o)
