@@ -127,7 +127,7 @@ export function makeBustle(site,throng,share=1){
   }
   goods=stock(pieces);site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}
-  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
+  plan.list.forEach((q,i)=>{here.push({q,flight:{},key:streetKey(d.port.id,i),who:citizen(q,q.look),x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.who.work=q.work;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
    if(h.pose)h.answer={start:at,end:at+secs,x:h.x,z:h.z,walk:h.pose.walking,pose:h.pose,from:h.time}
    return h.who.greet({secs,...o})
   };h.nudge=()=>{}});ready=true

@@ -525,7 +525,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
-  else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat',work:q.work,size:q.size*q.height,breadth:q.breadth*q.width})
   if(act==='sit'||act==='dine')seatKnees(d.bones,q.height)
   q.fitKit?.(man)
   // Runners follow the same boots as the skating pose. A close rig

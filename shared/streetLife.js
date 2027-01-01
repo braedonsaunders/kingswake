@@ -408,6 +408,10 @@ export function whereabouts(q,time){
  if(hour<q.on&&q.home){const run=(hour-q.on+walk)*1.15,p=along(q.home,run);return {...p,clip:'walk',run,thing:null,walking:true}}
  if(hour>q.off&&q.home){const run=(hour-q.off)*1.15,p=along(q.home,q.home.length-run);return {x:p.x,z:p.z,a:p.a+PI,clip:'walk',run,thing:null,walking:true}}
  if(q.kind==='champ'){const s=(time+q.x)%19;return {x:q.x,z:q.z,a:q.a+.5*sin(time*.23),clip:s<3?'cheer':s<11?'idle':s<14?'wave':'gaze',run:s,thing:null}}
+ if(q.clip==='ahoy'){
+  const run=(hour-q.on)%31
+  return {x:q.x,z:q.z,a:q.a+.23*sin(run*2*PI/31),clip:run<4.8?'ahoy':'gaze',run,thing:null}
+ }
  if(q.exchange!==undefined){
   const beat=((time+q.exchange)%27+27)%27
   const clip=beat<6.8?'chat':beat<13.6?'hear':beat<15.5?(q.scene==='dice'?'cheer':'wave'):beat<21?'gaze':'hear'

@@ -4,9 +4,9 @@
 export const watches=[
  [[-1,19,0],[1,1,0],[2,-20,0],[-2,-4,Math.PI]],
  [[-13,3,Math.PI],[-28,3,Math.PI],[-53,5,Math.PI],[-33,3,0]],
- [[18,3,Math.PI],[32,3,Math.PI],[54,5,Math.PI],[34,3,0]],
+ [[18,3,Math.PI],[32,3,Math.PI],[54,5,Math.PI],[52,32,1.86],[53,5,0],[34,3,0]],
  [[-3,-28,0],[-3,-46,1.57],[-1,-62,0],[2,-48,-1.57],[3,-31,Math.PI]],
- [[-3,-70,Math.PI],[-7,-93,Math.PI],[-30,-91,Math.PI],[-6,-94,0],[4,-73,Math.PI]]
+ [[-3,-70,Math.PI],[-7,-93,Math.PI],[-30,-93,Math.PI],[-6,-94,0],[4,-73,Math.PI]]
 ]
 
 // The route nearest the water is for wheels. Only hand loads go up
@@ -37,6 +37,9 @@ export const shifts=[
  ['clerk','tally','books',-10.1,-48.4,-Math.PI/2,12,1470,'weigh'],
  ['docker','mend',null,-10.16,-39,-Math.PI/2,40,1280,'weigh'],
  ['deckhand','mend',null,10.27,-41,Math.PI/2,20,1485,'sail'],
- ['sailor','heave',null,-10,-16.2,Math.PI/2,-10,1290,'winch'],
- ['smith','hammer','hammer',9.79,-11.53,-Math.PI/2,170,1350,'chain']
+ ['sailor','heave',null,-9.99,-16.59,Math.PI/2,-10,1290,'winch'],
+ ['smith','hammer','hammer',9.79,-11.53,-Math.PI/2,170,1350,'chain'],
+ ['sailor','ahoy',null,50.85,33.84,2.08,20,1335],
+ ['rover','read','books',-30.32,-91.59,-1.93,123,1290],
+ ['deckhand','chat',null,-29.06,-91.13,1.22,375,935]
 ]
