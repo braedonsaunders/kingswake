@@ -13,3 +13,5 @@
 #hud,#navy{transition:opacity .9s}
 body.echoing :is(#hud,#navy,#landfall){opacity:0}
 @media(prefers-reduced-motion:reduce){#echo,#echo *{transition:none}}
+.through-veil{position:fixed;top:0;left:0;z-index:6;pointer-events:none;color:#c9f6ff;font:italic 16px Georgia,serif;text-shadow:0 1px 3px #020c16,0 0 8px #268688;letter-spacing:.04em}
+.through-veil:after{display:block;text-align:center;content:'◇';font:18px Georgia,serif}

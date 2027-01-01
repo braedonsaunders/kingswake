@@ -1,3 +1,4 @@
+import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
 import {issueGear} from './workshop.js'
 import {isNight} from '../shared/talk.js'
@@ -98,16 +99,24 @@ export function bloodKill(game,e,p){
 
 export function bloodAction(world,p,a){
  const now=world.w.time,q=p.travel
- if(!q||p.down||p.hp<=0||world.still.has(p.id))return
+ if(!q&&!(p.ship?.active&&(p.blood==='veilsight'||a.choose==='veilsight'))||p.down||p.hp<=0||world.still.has(p.id))return
  if(a.choose){
   if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!p.gifts?.[a.choose])return
   p.blood=a.choose;p.untilBlood=0
   return
  }
  if(!p.gifts?.[p.blood])return
+ const gift=gifts[p.blood],rate=p.gifts.veilsight?.antler?.75:1,cost=gift.cost*rate
+ if(gift.burst){
+  if(!a.cast||p.untilBlood>now||p.breath<cost||p.nextGift>now)return
+  const until=now+gift.burst
+  if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
+  p.untilBlood=until;p.nextGift=until;p.breath-=cost
+  return
+ }
  if(a.howl){
-  if(p.blood!=='packscent'||p.howl>now||p.breath<30)return
-  p.howl=now+65;p.breath-=30
+  if(p.blood!=='packscent'||p.howl>now||p.breath<30*rate)return
+  p.howl=now+65;p.breath-=30*rate
   world.emit({type:'shoreHit',sound:'wolf',at:{x:q.x,y:q.y+1.35,z:q.z}})
   for(const e of Object.values(world.marches.hunt.animals)){
    if(e.hp>0&&(!e.den||e.index)&&distance(e,q)<32)world.marches.frighten(e,q)
@@ -116,16 +125,18 @@ export function bloodAction(world,p,a){
   return
  }
  if(!a.hold){p.untilBlood=0;return}
- if(p.untilBlood>now+.45||p.breath<gifts[p.blood].cost)return
+ if(p.untilBlood>now+.45||p.breath<cost)return
  p.untilBlood=now+.8
 }
 export function tickBlood(world){
  const now=world.w.time
  for(const p of world.active.values()){
   if(!p.blood)continue
-  if(!p.travel||p.down||p.hp<=0)p.untilBlood=0
+  if(p.roots&&p.roots.until<=now)delete p.roots
+  if(!p.travel&&!(p.blood==='veilsight'&&p.ship?.active)||p.down||p.hp<=0)p.untilBlood=0
   if(awake(p,p.blood,now)){
-   p.breath=max(0,p.breath-gifts[p.blood].cost*.1)
+   if(gifts[p.blood].burst)continue
+   p.breath=max(0,p.breath-gifts[p.blood].cost*(p.gifts.veilsight?.antler?.075:.1))
    if(!p.breath)p.untilBlood=0
   }else if(p.breath<100){
    const still=p.resting||p.travel&&!(p.travel.moving>now-2)&&p.stamina>=98
