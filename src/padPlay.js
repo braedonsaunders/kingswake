@@ -133,7 +133,7 @@ export function makePad(g,h){
    if(pad.held('food')>=300){pad.take('food');g.mineStroke();pad.rumble(.1,.25,50)}
    else if(pad.tap('food',300))h.press('KeyR')
   }else if(pad.hit('food'))h.press('KeyQ')
-  if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
+  if(pad.hit('map'))h.press(p.justice?.fine?'KeyP':spade?'BracketLeft':'KeyM')
   if(p.justice?.pursuit?pad.tap('quests',300):pad.hit('quests'))h.press(spade?'BracketRight':'KeyL')
   if(pad.hit('survey'))h.press('KeyB')
   if(pad.tap('wheel'))h.press('KeyY')

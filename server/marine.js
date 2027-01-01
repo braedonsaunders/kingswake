@@ -10,6 +10,7 @@ import {vesselOf} from '../shared/barges.js'
 import {near as skiffs} from '../shared/skiffs.js'
 import {specs} from '../shared/navy.js'
 import {wreck,escapeTime,hullHit,survivors} from '../shared/marine.js'
+import {peopleNear} from './citizens.js'
 import {reportCrime} from './reputation.js'
 import {getaways,hurtBoat} from './getaway.js'
 
@@ -111,10 +112,11 @@ function evacuate(world,s){
  }
 }
 function witnessed(world,p,s){
- if(s.crew||s.type==='harbour')return true
+ if(s.crew)return true
  const v=world.w.province
  const close=q=>hypot(s.x-q.x,s.z-q.z)<68
- return v.justice?.guards?.some(q=>q.hp>0&&close(q))||trafficNear(world,s).some(q=>q.crew&&close(q))||
+ return s.type==='harbour'&&peopleNear(world,s,48).some(o=>!o.friend&&!o.foe)||
+  v.justice?.guards?.some(q=>q.hp>0&&close(q))||trafficNear(world,s).some(q=>q.crew&&close(q))||
   [...world.active.values()].some(o=>o!==p&&close(o.travel||o.ship))
 }
 // raw: what the same shot does to a person, for the boats where that matters.
@@ -137,7 +139,11 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
   else d.H=s.H||.9
   cargo(world,s);evacuate(world,s)
  }
- if(p&&(first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s))){
+ // One volley per gunner. A scrape or another hand's first shot never
+ // suppresses a real hit, and the helmsman never inherits a gunner's shot.
+ if(p&&!hit.ram&&!hit.accident&&!s.own&&s.type!=='moored'&&!s.of&&
+    (sink||!(d.reports?.[p.id]>now-9))&&witnessed(world,p,s)){
+  ;(d.reports??={})[p.id]=now
   const victim=s.type==='galley'?{...s,people:shipOf.get(s.id)?.round.people}:s
   reportCrime(world,p,victim,sink?'sinking':'piracy',sink?22:6,sink?3:2)
  }
@@ -172,6 +178,11 @@ export function tickWrecks(world){
      const x=at.x-s.x,z=at.z-s.z,h=specs(s)
      if(abs(x*cos(s.yaw)+z*sin(s.yaw))>h.B*.5+4||abs(z*cos(s.yaw)-x*sin(s.yaw))>h.L*.5+3)continue
      d.rescued=d.crew
+     const j=p.justice,t=j?.towns?.[j.port]
+     if(t?.level&&!t.word&&d.by!==p.id&&d.type!=='crew'){
+      t.word=true
+      world.msg('The rescued crew will speak for you. Take their word to the watch.','success',p.id)
+     }
      rescued(world,p,d)
      world.msg('Rescued '+d.crew+' from the water.','success',p.id)
      break
@@ -186,7 +197,7 @@ export function tickWrecks(world){
    const p=world.active.get(d.by)
    if(!p)continue
    const s=trafficNear(world,d).find(o=>o.key===k)
-   if(s)damageBoat(world,p,{s,x:d.x,z:d.z},4)
+   if(s)damageBoat(world,p,{s,x:d.x,z:d.z,accident:true},4)
   }
  }
 }

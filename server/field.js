@@ -184,7 +184,8 @@ export function tickField(game){
   if(blast){emit('burst',f);f.spent=true}
   if(game.world&&!f.conjured&&(blast||first)){
    const p=game.world.active.get(f.by)
-   damageBoat(game.world,p,boatTrace(game.world,p,f,f,blast?3:1.5),blast?54:12,!blast)
+   const hit=boatTrace(game.world,p,f,f,blast?3:1.5)
+   if(hit)damageBoat(game.world,p,{...hit,accident:true},blast?54:12,!blast)
   }
   for(const e of targets){
    if(e.hp<=0||e.contact)continue

@@ -239,7 +239,7 @@ export function witnesses(world,p,t,d,list,clear){
  const sees=o=>near(o,t,26)&&(d?clear(d,o,t):!world.marches||visible(world.marches,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
  let seen=false
  for(const other of world.active.values())if(other!==p&&!ours(other.id,p)&&other.travel&&sees(other.travel))seen=true
- for(const o of list)if(o!==t&&o.key!==t.key&&o.hp!==0&&!absent(world.w,o.key)&&sees(o)){
+ for(const o of list)if(o!==t&&(!t.key||o.key!==t.key)&&o.hp!==0&&(!o.key||!absent(world.w,o.key))&&sees(o)){
   if(o.key&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
   seen=true
  }
@@ -247,7 +247,7 @@ export function witnesses(world,p,t,d,list,clear){
 }
 export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
- if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
+ if(!q||!t.key||t.friend&&(t.ship||t.hold||t.boat)||child(t)||absent(w,t.key)||!(n>0))return
  const fling=msg?.at?.fling,c=alarm(world,t,q,d,now,fling&&atan2(fling.x-fling.side*fling.z,fling.z+fling.side*fling.x))
  const protection=protectionAt(world,t.key,msg?.kind,msg?.gun)
  if(protection?.share){
@@ -272,7 +272,8 @@ export function harm(world,p,t,n,d,list,clear,msg){
   if(p.ship?.id>0)provoke(world,t.ship,p.ship)
   if(!c.hp&&t.ship.crew>0)t.ship.crew=max(0,t.ship.crew-1)
  }
- const seen=t.foe?false:witnesses(world,p,t,d,list,clear)
+ const accident=msg?.kind==='ram'
+ const seen=t.foe||accident?false:witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
   protection?.fallen()
@@ -284,17 +285,17 @@ export function harm(world,p,t,n,d,list,clear,msg){
   if(c.saved){
    // Keep their job and journal intact. Returning must not refill a purse.
    const body=layDown(world,{...t,id:t.key,civilian:!t.foe,kind:t.foe?'raider':undefined})
-   if(!seen&&!t.foe&&!t.key.startsWith('fan.'))c.missing=body.id
+   if(!accident&&!seen&&!t.foe&&!t.key.startsWith('fan.'))c.missing=body.id
    if(t.name)world.msg(t.name+' died.','',p.id)
   }else{
    const bag=leaveLoot(world,{...t,id:t.key,civilian:!t.foe,kind:t.foe?'raider':undefined,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})
-   if(!seen&&!t.foe)c.missing=bag.id
+   if(!accident&&!seen&&!t.foe)c.missing=bag.id
   }
  }
  // Someone who lives to tell the watch is a witness. A lone victim
  // killed outright cannot report their own death.
  // An admirer would be the last to complain, and nobody misses them.
- if(!t.foe&&!t.key.startsWith('fan.')&&!inDig(world.atlas,q,2.6)&&(seen||c.hp)){
+ if(!accident&&!t.foe&&!t.key.startsWith('fan.')&&!inDig(world.atlas,q,2.6)&&(seen||c.hp)){
   const killed=!c.hp
   reportCrime(world,p,t,killed?'killing':'assault',killed?32:8,killed||p.justice?.level>=2?3:2)
   if(killed&&d&&p.justice?.towns?.[d.port.id])p.justice.towns[d.port.id].murder=now+3*DAY

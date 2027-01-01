@@ -18,7 +18,7 @@ export function signal(mark,s,time){
  const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spars(s.hull)[1].width)
  const order=s.escort?s.signal:s.hoist,age=time-s.flagAt
  const reply=order&&age>=0&&age<7
- const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.id>0?reply:s.second||s.brace>7))
+ const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.id>0||s.warrant?reply:s.second||s.brace>7))
  if(!up&&!mark.signal)return
  if(!mark.signal){
   const mast=spars(s.hull).filter(q=>h.steam||q.width).at(-1)

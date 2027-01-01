@@ -353,7 +353,7 @@ function report(world,p,a,crime){
   [...world.traffic.values()].some(o=>o!==a&&near(o.v,v,55))||
   [...world.active.values()].some(o=>o!==p&&o.travel&&near(o.travel,v,45))||
   w.province.justice?.guards?.some(o=>near(v,o,45))
- if(crime!=='killing'||witnessed||p.justice?.level){
+ if(crime!=='killing'||witnessed){
   reportCrime(world,p,v,crime,crime==='killing'?32:crime==='threat'?6:12,crime==='killing'?3:2)
   if(witnessed&&p.justice){p.justice.pursuit=true;p.justice.grace=w.time+2.4}
  }
@@ -422,7 +422,7 @@ export function fright(world,q){
   else a.run=world.w.time+8
  }
 }
-export function hitRoad(world,e,source,n,wound){
+export function hitRoad(world,e,source,n,wound,kind){
  const p=world.active.get(source.id),a=world.traffic?.get(e.id)
  if(!p||!a||!(n>0))return
  const {v,j}=a,w=world.w,b=record(w,j)
@@ -430,7 +430,7 @@ export function hitRoad(world,e,source,n,wound){
  delete v.talking
  e.hp=v.hp=b.hp=max(0,min(57,b.hp)-n)
  if(wound)v.wound=wound
- report(world,p,a,b.hp?'assault':'killing')
+ if(kind!=='ram')report(world,p,a,b.hp?'assault':'killing')
  if(b.hp){a.run=w.time+8;v.hurt=true;return}
  const who=travellers.get(j.role)
  leaveLoot(world,{id:j.id,wound,x:v.x,y:v.y,z:v.z,angle:-v.yaw,name:who.name,civilian:true,seed:j.seed,as:who.sex==='f'?'goodwife':'docker'},b.goods)

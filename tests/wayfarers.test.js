@@ -96,6 +96,8 @@ test('highway robbery empties one load, witnesses raise the alarm, death leaves 
  const target=roadTargets(world,p.travel).find(e=>e.id===j.id)
  hitRoad(world,target,p,20)
  assert.equal(target.hp,37)
+ const witness=world.add('witness','Ferry hand')
+ witness.travel={...p.travel,x:a.v.x+4,z:a.v.z}
  hitRoad(world,target,p,60)
  assert.ok(!world.traffic.has(j.id))
  assert.equal(p.justice.level,3)

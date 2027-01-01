@@ -92,7 +92,7 @@ import {tuneAction,tickTunes} from './tunes.js'
 import {tickFlights,flightAction} from './flight.js'
 import {cardAction,tickCards} from './cards.js'
 import {pardon} from './reputation.js'
-import {justiceAction,justiceBlocked,strikeBody} from './justice.js'
+import {justiceAction,justiceBlocked} from './justice.js'
 import {initWorkshop,workshopAction} from './workshop.js'
 import {joineryAction} from './joinery.js'
 import {refit} from '../shared/joinery.js'
@@ -203,6 +203,10 @@ export class World{
   joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
+  if(p.justice?.oldFine){
+   p.fleetNotice=(p.fleetNotice+' Old fines kept. No stars added.').trim()
+   delete p.justice.oldFine
+  }
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
@@ -322,7 +326,6 @@ export class World{
    if(a.type==='navy')a={op:'cast',rev:a.rev}
    if(a.op==='attack'&&p.travel?.row&&!p.travel.seat&&!((bowLike(p.tool)||p.tool==='sword')&&armedAtOars(this.w,p)))return
    if(a.op==='attack'&&p.travel&&armedTool(p.tool))return marchAction(this,p,{type:'attack',at:a.at})
-   if(a.op==='attack'&&p.travel&&strikeBody(this,p))return
    const result=expedition(this,p,a)
    if(!p.travel)leaveRoad(this,p)
    return result

@@ -411,7 +411,7 @@ export class Director{
    const d=away(e,ship),id=abs(e.id),at=e,old=this.fleet.get(e.id)
    // A passing smuggler gets the lookout's "Sail in sight!" alone.
    // A fight with another boat is no reason to call our hands to quarters.
-   if(e.smuggler&&e.chasing!==q.id){
+   if(e.smuggler&&e.chasing!==q.id||e.warrant&&(e.quarry!==q.id||e.withdraw)){
     if(d<620&&!old)s.bark('topman',crewKey('enemy',0),{rank:2,v:.58,at:{x:ship.x,z:ship.z,y:13}})
     if(d<620||old)this.fleet.set(e.id,{passing:!old?.hailed,hailed:old?.hailed,x:e.x,z:e.z,y:4,company:e.company})
     continue
@@ -421,12 +421,15 @@ export class Director{
    if(d<340&&(e.hull==='crown'||e.hull==='brig'||foes.length>2))boss=true
    // Roaming captains speak for their whole squadron.
    if(e.raidFit)continue
-   this.fleet.set(e.id,{hp:e.hp,hailed:old?.hailed,tactic:e.tactic,x:e.x,z:e.z,y:4,company:e.company})
+   // Only the flagship hails. Use the watch captain who demands
+   // colours, never the raider who asks for cargo.
+   const company=e.warrant?1:e.company
+   this.fleet.set(e.id,{hp:e.hp,hailed:old?.hailed,tactic:e.tactic,x:e.x,z:e.z,y:4,company})
    if(!old&&d<620)s.bark('topman','enemy',{rank:2,at:{x:ship.x,z:ship.z,y:13}})
-   if(d<430&&!old?.hailed){
+   if(d<430&&!old?.hailed&&(!e.warrant||!e.wing)){
     this.fleet.get(e.id).hailed=true
     s.emit('horn',{at:e,v:.9});s.emit('quarters',{delay:1.6})
-    s.bark('captain','hail',{id:e.company??id,at,rank:2,delay:3.4,wait:4,r:620,turn:id})
+    s.bark('captain','hail',{id:company??id,at,rank:2,delay:3.4,wait:4,r:620,turn:id})
    }
    if(old&&/Retreat/.test(e.tactic||'')&&!/Retreat/.test(old.tactic||''))s.bark('captain','flee',{id:e.company??id,at,rank:1})
   }

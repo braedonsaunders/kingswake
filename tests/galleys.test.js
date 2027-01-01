@@ -171,7 +171,7 @@ test('beaten passengers are put down at the next town, without the money',()=>{
 })
 test('a shot across the bow stops her, and a hit is a crime',()=>{
  const g=deck({sea:true}),s=g.pose(),q=toWorld(s,0,-60);shotAt(g.world,g.p.ship,q.x,q.z);g.run(20);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(!g.p.justice?.level)
- g.close();g.board();assert.ok(g.ops().includes('alarm'));const h=deck({sea:true}),r=h.pose();shotAt(h.world,h.p.ship,r.x,r.z);assert.equal(h.p.justice.level,1)
+ g.close();g.board();assert.ok(g.ops().includes('alarm'));const h=deck({sea:true}),r=h.pose();shotAt(h.world,h.p.ship,r.x,r.z);assert.ok(!h.p.justice?.level,'a splash under the rail is still a miss')
  shotAt(h.world,{id:-4},r.x,r.z);shotAt(h.world,null,r.x,r.z)
 })
 test('enough of a broadside and her wheel is gone, a good deal more and she gives in',()=>{
@@ -182,10 +182,13 @@ test('enough of a broadside and her wheel is gone, a good deal more and she give
  // Nobody left to fight: the box can be forced straight away.
  g.close();g.board();assert.ok(g.p.travel?.deck);assert.ok(!g.world.w.province.enemies.some(e=>e.group==='galley:augusta'));assert.ok(page().alarm)
  // Still lying there long after an ordinary stop would have been over.
- g.run(200);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(g.world.w.province.galley.augusta.sent)
+ g.run(200);assert.ok(Math.abs(g.pose().speed)<.01);assert.ok(g.p.justice.towns[g.p.justice.port].fine)
 })
 test('the Line sends somebody after whoever did it, once they are back at their own helm',()=>{
- const g=deck({sea:true});Object.assign(g.p.ship,{ambush:1e9});const s=g.pose(),q=toWorld(s,-6,0);struckGalley(g.world,g.p.ship,{...q,alt:3,dmg:22,id:g.p.id})
+ const g=deck({sea:true});g.p.jobs.done['elm.chain']=1;Object.assign(g.p.ship,{ambush:1e9});const s=g.pose(),q=toWorld(s,-6,0);struckGalley(g.world,g.p.ship,{...q,alt:3,dmg:22,id:g.p.id})
+ // The galley and the gunner straddle a boundary here. Sail back into
+ // the issuing watch's waters before looking for its cutter.
+ Object.assign(g.p.ship,{x:-34050,z:3750,speed:0,anchor:true})
  const cutter=()=>g.world.w.fleet.enemies.find(e=>e.name==='The Long Account');g.run(60);assert.ok(!cutter());g.run(40);assert.ok(cutter(),'the cutter comes')
  assert.ok(!g.world.w.province.galley.augusta?.sent)
 })

@@ -64,11 +64,11 @@ export function initMarches(world){
    if(id)return world.msg(text,sound,id)
    for(const hero of area.active.values())world.msg(text,sound,hero.id)
   },
-  strike(e,q,n){
+  strike(e,q,n,kind){
    if(e.contact||e.hp<=0||!(n>0))return
-   if(e.battle&&!q.ally)struck(world,e,world.active.get(q.id))
-   if(e.passenger)return strikePassenger(world,q,e,n)
-   if(e.yield||e.surrendered)dishonour(world,q,e)
+   if(e.passenger)return strikePassenger(world,q,e,n,kind)
+   if(kind!=='ram'&&(e.yield||e.surrendered))dishonour(world,q,e)
+   if(kind!=='ram'&&e.battle&&!q.ally)struck(world,e,world.active.get(q.id))
    if(e.working){delete e.working;e.spent=true}
    if(e.faction&&!q.ally&&q.id&&!e.group?.startsWith?.('raid:'))factionEvent(world,q,e.faction,'strike')
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)

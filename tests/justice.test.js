@@ -158,7 +158,7 @@ test('a cancelled cut, a missed shot and a facing-away cut do not count as conta
  }
 })
 
-test('a warrant follows only its owner through saves, leaving town, and arrival at a second port',()=>{
+test('only the issuing region remembers the warrant after a save and a voyage',()=>{
  const group=crew(),{w,p,v}=group
  const friend=w.add('other','Friend')
  shore(w,friend,'land')
@@ -178,9 +178,14 @@ test('a warrant follows only its owner through saves, leaving town, and arrival 
  q.ship.port='elm'
  shore(next,q,'land')
  tick(next)
+ assert.equal(q.justice.level,0)
+ assert.equal(q.justice.towns.west.level,2)
+ assert.ok(!q.justice.pursuit)
+ assert.ok(!next.w.province.justice.guards.some(g=>g.port==='elm'&&g.target===q.id))
+ q.travel={...group.d.spawn,pitch:0,steps:0}
+ tick(next,2)
  assert.equal(q.justice.port,'west')
  assert.ok(q.justice.pursuit)
- assert.ok(next.w.province.justice.guards.some(g=>g.port==='elm'&&g.target===q.id))
 })
 
 test('payment puts the sword away, rejects insolvent and forged attempts and debits the purse exactly once',()=>{
@@ -498,7 +503,9 @@ test('a search party sets out once, however long and often its quarry reads in a
  p.shipless=false;p.ship.active=false;p.ship.port=null;p.district=''
  p.travel={x,z,y:w.atlas.height(x,z),yaw:0,pitch:0,steps:0}
  w.msg=m=>{if(/found the trail/.test(m))calls.push(w.w.time)}
- const justice=()=>Object.assign(p.justice??={},{level:4,fine:60,port:'veil',charge:'killing',towns:{veil:{fine:60,last:w.w.time,charge:'killing',level:4,until:w.w.time+7200,cool:400}}})
+ p.jobs.done['elm.chain']=1
+ const port=w.atlas.nearest(x,z).id
+ const justice=()=>Object.assign(p.justice??={},{level:4,fine:60,port,charge:'killing',towns:{[port]:{fine:60,last:w.w.time,charge:'killing',level:4,until:w.w.time+7200,cool:400}}})
  justice();p.justice.patrol={due:w.w.time,x,z}
  const run=s=>{for(let i=0;i<s*10;i++){p.hp=100;w.tick()}}
  w.still.add(p.id);w.alone=false;const other=w.add('b','B');other.shipless=false;other.ship.active=false;other.travel={...p.travel,x:x+900,y:w.atlas.height(x+900,z)}
