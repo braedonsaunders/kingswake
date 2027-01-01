@@ -35,7 +35,8 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
    <span>${g.date?g.date.season+' · '+g.date.name+' '+g.date.day+' · ':''}${g.people.length?escaped(g.people.join(', ')):'Nobody here'}</span>
    <span>${g.id==='main'?'Time keeps passing':(g.people.length?'Playing now':age(g.played))+' · Paused while empty'}</span>
    <b>${g.id===current()?.id?'Continue':'Join'}</b></button>
-   ${g.owner?'<div class="game-tools">'+btn('Rename','game-rename-'+g.id)+btn('Delete','game-delete-'+g.id)+'</div>':''}</div>`
+   ${g.copyMain?'<div class="game-tools">'+btn('Save a copy','game-copy-main')+'</div>':
+    g.owner?'<div class="game-tools">'+btn('Rename','game-rename-'+g.id)+btn('Delete','game-delete-'+g.id)+'</div>':''}</div>`
   const removed=data.deleted.map(g=>btn('Restore '+escaped(g.name)+'<span class="desc">Until '+age(g.until)+'</span>','game-restore-'+g.id)).join('')
   page('Games',btn('New game','game-new','action')+'<div class="game-grid">'+data.games.map(card).join('')+'</div>'+(removed?'<h3>Recently deleted</h3>'+removed:''),'.action',true)
  }
@@ -67,11 +68,12 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
   $('game-link').onclick=e=>e.target.select()
  }
  function edit(g,op){
-  section=op
+  section=g.id==='main'?'copy-main':op
   const names={restart:'Start this over',copy:'Save a copy',rename:'Rename',delete:'Delete'}
   const named=op==='rename'||op==='copy',name=escaped(g.name)
   const text=op==='restart'?'Everyone in '+name+' will start again together. You keep your looks and lose all progress. Save a copy first if you want to come back.':
    op==='delete'?'Everyone will leave '+name+'. You can restore it here for seven days.':
+   section==='copy-main'?'Try something on a private copy with everyone’s characters and progress. The main lake stays as it is.':
    op==='copy'?'Keep playing here. The copy is private and includes everyone’s progress.':''
   page(names[op],picture(g)+'<form id="edit-game"><p>'+text+'</p>'+
    (named?'<label>Game name<input id="game-name" maxlength="36" required></label>':'')+
@@ -109,6 +111,7 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
   if(id.startsWith('pick-'))return details(data.cards.find(c=>c.id===id.slice(5)))
   if(id.startsWith('join-'))return play(id.slice(5))
   if(id==='invite')return invite()
+  if(id==='copy-main')return edit(data.games.find(g=>g.id==='main'),'copy')
   if(id==='restart'||id==='copy')return edit(current(),id)
   if(id.startsWith('restore-'))return request({op:'restore',id:id.slice(8)})
   for(const op of ['rename','delete'])if(id.startsWith(op+'-'))return edit(data.games.find(g=>g.id===id.slice(op.length+1)),op)
@@ -120,7 +123,7 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
  }
  function back(){
   if(section==='details')return pick()
-  if(['pick','rename','delete'].includes(section))return list()
+  if(['pick','rename','delete','copy-main'].includes(section))return list()
   exit()
  }
  return {open:()=>request(),back,choose}
