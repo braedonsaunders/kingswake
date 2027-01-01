@@ -4,6 +4,7 @@ import {roadThreat} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {supplies,newItem} from '../shared/kit.js'
 import {fighters} from '../shared/combat.js'
+import {remembered} from '../shared/greatBeasts.js'
 import {quarry,beastScale} from '../shared/hunt.js'
 import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
@@ -349,7 +350,7 @@ function begin(world,p,id,quiet=false){
 // Somebody beside you who is just as far with it goes on with you. A choice is
 // each person's own, a run against the clock is too, and a hunt or a fight has
 // already been counted for everybody by the time it gets here.
-const alone=new Set(['choose','reach','hunt','clear','settle'])
+const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
  return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
@@ -793,7 +794,8 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
-   if(step.do==='hunt')ensureHuntSpawns(world,p,id,entry,rec)
+   if(step.do==='slay'&&remembered(p,step.beast))advance(world,p,id,book,rec,step)
+   else if(step.do==='hunt')ensureHuntSpawns(world,p,id,entry,rec)
    else if(step.do==='clear')ensureClearSpawns(world,p,id,entry,rec)
    else if(step.do==='settle'){if(w.province.holds?.some(h=>h.owner===p.id||h.with?.includes(p.id)))advance(world,p,id,book,rec,step)}
    else if(step.do==='reach'){

@@ -47,7 +47,7 @@ const listeningStone={
     {do:'find',at:'listening-stone',x:0,z:1.6,r:4,label:'Put your hand where hers was',
      text:'There is a small hand burned into the lichen. You lay your own beside it. The stone is cold. Then it is not. A long way off, something turns its head and looks at you.',
      log:'The stone knew Wren’s hand. It knows mine as well.'},
-    {do:'hunt',animal:'wolf',n:3,x:-27420,z:2240,r:110,label:'Drive the wolves off the path',
+    {do:'slay',beast:'redthroat',x:-27381,z:2287,r:53,label:'Slay Red-Throat at dusk or at night',
      text:'',log:'The wolves have left the path to the grove. They did not run like animals. They left like people who have been called away.'}
    ],
    reward:{pelt:3,food:4,gold:10},after:'“If it spoke to you,” says Moss Pellar, “don’t tell the first person who asks.” A curl of wood drops to the floor. “I’m asking.” You say nothing. “Good,” says Moss Pellar. “They went to Lungehold from here. Everybody does, with something to sell.”',next:'drift.things'},
