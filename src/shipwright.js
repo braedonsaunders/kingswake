@@ -13,7 +13,7 @@ import {armament,train} from './shipArms.js'
 import {single,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
-import {company} from './shipCompany.js'
+import {company,staffAngle,staffGrip} from './shipCompany.js'
 export {berth} from './shipCompany.js'
 import {away} from './figures.js'
 import {heraldry,visualTrim,sailPlan} from './navyLoft.js'
@@ -69,10 +69,13 @@ const X=[1,0,0],Y1=[0,1,0]
 // --- Lines -------------------------------------------------------------------
 function lines(s){
  // Her deck and rail come from the lines everybody walks by.
+ const skiff=s.hull==='swift'||s.hull==='mackinaw'
  const h=specs(s),{H}=h,f=form(s.hull),{half,width,sheer,inward}=f
  function skinAt(side,t,u,pad=0){
   const cap=sheer(t),base=H*(-.98+.52*t**4-.32*t**5)*f.keel
-  return [side*(width(t)*sin(u*1.82)**f.flat+pad),base+(cap-base)*u,half*t*(1-.08*(1-u)*t**4)]
+  // The shallow boats need a full bilge below the lowered cabin sole.
+  const y=base+(cap-base)*u,full=skiff?smoothstep(t,.32,.57)*smoothstep(y,-.72,-.06):0
+  return [side*(width(t)*lerp(sin(u*1.82)**f.flat,.973,full*(1-smoothstep(u,.7,1)))+pad),y,half*t*(1-.08*(1-u)*t**4*(1-full))]
  }
  const outer=(side,t,y,pad=0)=>[side*(width(t)-inward(y)+pad),sheer(t)+y,half*t]
  return {...h,h,...f,skinAt,outer}
@@ -1238,15 +1241,35 @@ function quarterGear(b,k,hull){
 function fitout(root,b,fine,s,k,deck,lights,tie){
  const {L,B,H,half,width,sheer,wall,floorY,tall}=k,[,paint,trim]=liveries[s.fit.paint],f=sqrt(L/14)
  const y=(x,z)=>deck.deck(x,z/half)
- // Wheel, on a stand with its barrel, and the binnacle beside it.
- const wz=L*.38+.18,wy=floorY+1.1
- for(const e of [-.17,.2])b.tube('oak',dark,[[0,floorY,wz+e],[0,wy-.1,wz+e]],t=>.075-.02*t,8)
- b.box('oak',dark,0,floorY,wz+.02,.34,.07,.62)
- b.at(0,wy,wz).tube('oak',oiled,[[0,0,-.24],[0,0,.27]],.085,14)
- b.cord(ringed([0,wy,wz+.12],[0,0,1],.085,.014,5),.014,cream,6)
- const helm=new T.Group(),wheel=single('helm',{close:true})
- wheel.rotation.y=pi;wheel.position.y=-.58;freezeLocal(wheel)
- helm.position.set(0,wy,wz-.09);helm.add(wheel);root.add(helm)
+ const wheel=helmPoint(k,s.hull),[,wy,,staff]=wheel,wz=wheel[2]+.09,helm=new T.Group()
+ helm.position.set(0,wy,wheel[2]);root.add(helm)
+ if(staff){
+  // An oak lever through the deck onto the tiller head. The fork
+  // under the handgrip lets the master get both hands on the bar.
+  const a=new Mason(),u=b.at(0,floorY,wheel[2])
+  u.box('oak',dark,0,0,0,.42,.12,.38)
+  for(const e of sides){
+   u.box('plain',iron,0,.06,e*.14,.42,.23,.047)
+   u.tube('brass',brass,[[0,.17,e*.16],[0,.17,e*.18]],.044,9)
+   a.beam('oak',oiled,[0,.84,0],[e*.14,1.12,0],.05)
+   a.tube('oak',oiled,[[0,1.12,0],[e*.312,1.12,0]],.032,10)
+   a.round('oak',0xb57d39,e*.301,1.075,0,.044,.09,.044,10)
+   a.tube('oak',cream,ringed([e*.184,1.12,0],[1,0,0],.031,.007,11),.007,5)
+  }
+  lathe(a,'oak',dark,0,0,0,[[.073,-.055],[.067,.16],[.034,.78],[.038,.95],[.057,1.05],[.045,1.18],[0,1.19]],10)
+  for(const y of [.2,.244,.78,1.04,1.16])a.round('oak',0xa66836,0,y,0,y<.3?.071:.054,.029,undefined,10)
+  u.box('oak',dark,0,.07,0,.38,.115,.252)
+  for(const e of sides)u.round('brass',brass,e*.146,.19,0,.024,.014,.024,7)
+  helm.add(freezeLocal(a.finish(yard())))
+ }else{
+  for(const e of [-.17,.2])b.tube('oak',dark,[[0,floorY,wz+e],[0,wy-.1,wz+e]],t=>.075-.02*t,8)
+  b.box('oak',dark,0,floorY,wz+.02,.34,.07,.62)
+  b.at(0,wy,wz).tube('oak',oiled,[[0,0,-.24],[0,0,.27]],.085,14)
+  b.cord(ringed([0,wy,wz+.12],[0,0,1],.085,.014,5),.014,cream,6)
+  const rim=single('helm',{close:true})
+  rim.rotation.y=pi;rim.position.y=-.58;freezeLocal(rim)
+  helm.add(rim)
+ }
  const bx=.74
  b.put('binnacle',bx,floorY,wz-.02)
  const card=new T.Group(),needle=new Mason(),rose=new Mason()
@@ -1277,7 +1300,7 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  lantern.position.y=-.525;lantern.scale.setScalar(1.05);swing.add(lantern)
  const wick=burning([['wick',0,-.42,0,.052,.105],['halo',0,-.26,0,3]])
  swing.add(wick)
- lamp(k.door-.78,floorY-.05+(tall?0:.8),deck.quarterZ-.14,.72)
+ lamp(k.door-.78,floorY-.05+(tall?0:.8),deck.quarterZ-.22,.72)
  // Ship's bell in its belfry on the break of the quarterdeck.
  const bz=deck.quarterZ+.05,bxx=k.beam<2.55?k.door:width(.6)-.54,by=k.beam<2.55?cabinOf(s.hull).top-.55:floorY
  for(const e of sides)b.tube('oak',dark,[[bxx+e*.2,by+.76,bz],[bxx+e*.2,by+1.3,bz]],.03,8)
@@ -1371,11 +1394,11 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  for(const h of [.7,.05,-.55])r.box('plain',iron,0,h*H-H*.7,.24,.17,.06,.5)
  const bladeMesh=freezeLocal(r.finish(yard()));rudder.add(bladeMesh);rudder.position.set(0,H*.7,half+.02);root.add(rudder)
  const p=new T.Vector3(),q=new T.Vector3()
- return {helm,wheel:[0,wy,wz-.09],glow,swing,update(s,t,dt,far,day){
+ return {helm,wheel,glow,swing,update(s,t,dt,far,day){
   swing.rotation.x=damp(swing.rotation.x,-root.rotation.x*.86,4,dt)
   swing.rotation.z=damp(swing.rotation.z,-root.rotation.z*.86,4,dt)
   wick.visible=!s.unlit&&day<.75
-  helm.rotation.z=-s.rudder*1.07;rudder.rotation.y=s.rudder*.51
+  helm.rotation.z=staff?staffAngle(s.rudder):-s.rudder*1.07;rudder.rotation.y=s.rudder*.51
   card.visible=card.matrixWorldAutoUpdate=far<45
   if(card.visible)point.rotation.y=s.yaw+.018*sin(t*2.31)
   hook.rotation.z=damp(hook.rotation.z,-root.rotation.z*.72,3.5,dt)
@@ -1419,14 +1442,19 @@ function nameboard(root,b,s,k,back){
 }
 
 // --- People -------------------------------------------------------------------
+export function helmPoint(k,hull){
+ const staff=hull==='swift'||hull==='mackinaw'
+ return [0,k.floorY+(staff?.17:1.1),k.L*.38+.09,staff]
+}
 // Where the captain's eye is, standing behind the wheel.
 export const lookout=(h,hull)=>[0,form(hull).floorY+1.66,h.L*.38+.56]
 // The player's own gloves on the rim, for the view from behind the wheel, and
 // the arms that belong to them: a cuff, an elbow that hangs, and a shoulder
 // just out of sight.
 export function wheelGrip(g,heel,shoulder,e,rudder,wheel,eye){
- const a=clamp(-rudder*.85,-.75,.75)+(e>0?.86:pi-.86),R=.365,q=e>0?a:a-pi
- g.position.set(wheel[0]+cos(a)*R,wheel[1]+sin(a)*R,wheel[2]+.01)
+ const a=clamp(-rudder*.85,-.75,.75)+(e>0?.86:pi-.86),q=wheel[3]?staffAngle(rudder):e>0?a:a-pi
+ const [x,y]=wheel[3]?staffGrip(q,e):[cos(a)*.365,sin(a)*.365]
+ g.position.set(wheel[0]+x,wheel[1]+y,wheel[2]+.01)
  g.rotation.set(0,0,q)
  heel.set(.002*e*cos(q)+.08*sin(q),.002*e*sin(q)-.08*cos(q),.027).add(g.position)
  shoulder.set(eye[0]+e*.23,eye[1]-.3,eye[2]+.04)
