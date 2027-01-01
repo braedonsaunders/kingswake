@@ -109,6 +109,75 @@ function layWalk(b,id,point,f,D,rng,boards,sections){
  }
 }
 
+// On piled quays the square itself is timber. Keep the walk flush
+// with the old joists. Leave the original backing below the joints.
+function boardwalk(b,p,town,rng){
+ const W=p.w/2,D=p.d/2,id=town.port.people[0]
+ const cedar=id==='elf',reed=id==='vesk',burnt=id==='orc'
+ const width=cedar?.32:reed?.238:.415
+ const rows=Math.ceil(p.d/width),step=p.d/rows
+ const stock=cedar?[0x955136,0xba774a,0xb46d49,0xa36142,0xb27c56]:
+  reed?[0x827453,0x9e834a,0x97805b,0xa18762,0x7e6948]:
+  [0x634b39,0x75523f,0x473831,0x514135,0x765640]
+ const strip=(m,c,l,r,z,v,h)=>b.face(m,c,[l,h,z],[r,h,z],[r,h,v],[l,h,v])
+ // Wet moss gathers on the inside of the sill. The charred timbers
+ // are held down in crushed slag, with an iron dog at either end.
+ const half=cedar?2.62:reed?1.64:2.48
+ const bend=t=>min(.82,(D-t)*.6,(D+t)*.6)
+ if(burnt)b.face('street',work.orc[1],[-half,0,D],[half,0,D],[half,0,-D],[-half,0,-D],1,bond(sleepers))
+ for(const f of sides){
+  const x=f*half
+  strip('boardwood',cedar?0x573825:reed?0x5c5033:0x322622,x-.1,x+.1,D,-D,.005)
+  if(!burnt)for(let z=D-.32;z>-D+.7;z-=.61+rng()*.56){
+   if(cedar){
+    const w=.04+rng()*.12
+    strip('moss',0x708146,x-w,x+w,z,z-rng()*.49,.009)
+    plant(b,10,x,-.018,z,.06+rng()*.082,.21+rng()*.16,f,{color:0x76884a})
+   }else if(reed){
+    for(let i=0;i<3;i++)strip('hemp',i===1?0x815228:0xc8a156,x-.14,x+.14,z-i*.044,z-i*.044-.035,.009)
+   }
+  }
+ }
+ // Pair alternating wings on either side of a cedar spine. The two
+ // boards line up at the joints, even at the two ends of the deck.
+ if(cedar)strip('boardwood',0x6e422c,-.056,.056,D,-D,.004)
+ for(let j=0;j<rows;j++){
+  const z=D-j*step,v=z-step+.012
+  const plank=(l,r)=>{
+   const u=rng(),t=rng(),k=(r-l)*.34,s=(z-v)*.62
+   b.face('boardwood',stock[floor(rng()*5)],[l,0,z],[r,0,z],[r,0,v],[l,0,v],.86,
+    [u,t,u+k,t,u+k,t+s,u,t+s])
+  }
+  for(const f of sides){
+   let a=half+.09
+   while(a<W){
+    const end=W-a<7.8?W:a+rng()*2.1+3.5
+    if(f<0)plank(-end,-a-.013)
+    else plank(a+.013,end)
+    a=end
+   }
+  }
+  if(cedar){
+   const x=half-.085,tip=bend(z),heel=bend(z-step)
+   const wing=(l,r,f)=>{
+    const u=rng(),t=rng()
+    b.face('boardwood',stock[floor(rng()*5)],[l,0,z-(f<0?tip:0)],[r,0,z-(f>0?tip:0)],
+     [r,0,v-(f>0?heel:0)],[l,0,v-(f<0?heel:0)],.89,[u,t,u+.97,t,u+.97,t+.21,u,t+.21])
+   }
+   wing(-x,-.048,-1)
+   wing(.048,x,1)
+  }else if(!burnt)plank(.084-half,half-.084)
+  else if(j%2===0){
+   const back=z-.245
+   strip('boardwood',j%6?0x392b24:0x6c4631,.08-half,half-.08,z,back,.007)
+   for(const f of sides){
+    const x=f*(half-.23)
+    strip('dressed',0x211b19,x-.051,x+.051,z-.048,back+.048,.01)
+   }
+  }
+ }
+}
+
 export function roadbed(b,p,town,stage){
  const W=p.w/2,D=p.d/2,rise=(p.end-p.y)/p.d
  const rng=streetRandom(town.seed^Math.round(173*p.front))
@@ -117,7 +186,10 @@ export function roadbed(b,p,town,stage){
  const point=(x,z,h=0)=>[x+axis(z)*min(1,(W-Math.abs(x))/(W-8.45)),(D-z)*rise+h,z]
  const side=f=>quarter(town.port,p.x+axis(0)+f*6,p.z)
  if(p.type==='boards'){
-  if(stage)for(const f of sides)layWalk(b,side(f),point,f,D,rng,true,sections)
+  if(stage){
+   boardwalk(b,p,town,rng)
+   for(const f of sides)layWalk(b,side(f),point,f,D,rng,true,sections)
+  }
   return
  }
  b.roadAxis=axis
@@ -130,10 +202,11 @@ export function roadbed(b,p,town,stage){
  }
  const kerb=[2.75,-5.5],walk=[2.625,-3.25]
  const abbey=town.port.kind==='abbey'&&main==='human'
- const middle=abbey?[-2.375,-3]:town.port.id==='elm'?[4.75,3.25]:[3.625,4.25]
+ const royal=town.port.id==='salt'
+ const middle=royal?[-2.25,-3.625]:abbey?[-2.375,-3]:town.port.id==='elm'?[4.75,3.25]:[3.625,4.25]
  if(!stage){
   const [pattern,tint]=work[main]
-  course(-2.48,2.48,D,-D,main==='human'?middle:pattern,main==='human'?abbey?0xe0d5c6:0xd2c2a8:tint)
+  course(-2.48,2.48,D,-D,main==='human'?middle:pattern,main==='human'?abbey?0xe0d5c6:royal?0xead5ac:0xd2c2a8:tint)
  }
  for(const f of sides){
   const id=side(f),style=x=>work[quarter(town.port,p.x+axis(0)+f*x,p.z)]
@@ -162,11 +235,29 @@ export function roadbed(b,p,town,stage){
      line(4.04,7.32,[-2,-2],0x929699)
      line(7.32,7.52,kerb,0xd6c6ad)
      line(7.52,p.d,pattern,tint)
+    }else if(royal&&x<8){
+     // Crown Shore: limestone between paired courses of kiln brick.
+     strip(x,4.14,D,-D,[3.25,-6],0xb66848)
+     strip(4.14,7.65,D,-D,[2.375,-2.5],0xe0c297)
+     strip(7.65,r-cut,D,-D,[3.25,-6],0xb66848)
     }else strip(x,r-cut,D,-D,x<8&&crown?walk:pattern,x<8&&crown?0xbfb19a:tint)
     if(cut)strip(r-cut,r,D,-D,kerb,border)
     x=r
    }
    continue
+  }
+  if(royal){
+   // A wave of blue slate and gold stone set into the brick edging.
+   for(const x of [3.88,7.92]){
+    for(let z=D-.02;z>-D+.57;z-=.56){
+     for(const j of sides){
+      const a=f*x,u=a+j*.2,v=z-.31
+      const l=min(u,a),r=Math.max(u,a)
+      const at=(t,w)=>point(t,w-(t===a?.22:0),.004)
+      b.face('dressed',j===f?0x445767:0xd69947,at(l,z),at(r,z),at(r,v),at(l,v))
+     }
+    }
+   }
   }
   if(!crown)layWalk(b,id,point,f,D,rng,false,sections)
   // Iron combs catch the straw. Leave the bed visible between teeth.

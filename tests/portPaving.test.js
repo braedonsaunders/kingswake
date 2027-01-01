@@ -212,3 +212,34 @@ test('the metal strips in Stone Keel turn with the gutter around the tower',()=>
   }
  }
 })
+
+test('timber squares have cedar wings, lashed mats or charred sleepers bedded in gravel',()=>{
+ const seen=new Set()
+ for(const port of atlas.ports){
+  const town=district(atlas,port)
+  for(const p of town.decks.filter(p=>p.type==='boards')){
+   const b=new Mason()
+   roadbed(b,p,town,1)
+   const {position:v,normal:n}=b.batches.boardwood.geometry().attributes
+   const id=port.people[0]
+   seen.add(id)
+   for(let i=0;i<v.count;i++){
+    assert.ok(n.getY(i)>.99)
+    assert.ok(Math.abs(v.getX(i))<=p.w/2+.001&&Math.abs(v.getZ(i))<=p.d/2+.001)
+   }
+   if(id==='elf'){
+    assert.ok(b.batches.moss&&b.batches.green)
+    let wings=0
+    for(let i=0;i<v.count;i+=4)if(Math.abs(v.getZ(i)-v.getZ(i+1))>.5)wings++
+    assert.ok(wings>p.d)
+   }else if(id==='vesk')assert.ok(b.batches.hemp&&b.batches.oak)
+   else{
+    const uv=b.batches.street.geometry().attributes.uv
+    const [x,y]=laidBy('orc')
+    assert.equal(uv.getX(0),x)
+    assert.equal(uv.getY(0),y)
+   }
+  }
+ }
+ assert.deepEqual(seen,new Set(['elf','vesk','orc']))
+})

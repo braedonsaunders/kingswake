@@ -195,21 +195,6 @@ export function deck(b,p,stage,town){
    }
   }
  }else if(stage===1){
-  if(timber){
-   const n=ceil(d/.439),stride=d/n,rand=streetRandom(p.front*503+town.seed)
-   for(let j=0;j<n;j++){
-    const v=z-j*stride
-    let a=-x
-    while(a<x){
-     const rest=x-a,end=rest<7.8?x:a+rand()*2.1+3.5
-     const hue=[0x937757,0x987d60,0x947259,0x896e53,0x9c7c5a][floor(rand()*5)]
-     const u=rand(),t=rand(),k=(end-a)*.31
-     b.face('boardwood',hue,[a,0,v],[end-.012,0,v],[end-.012,0,v-stride+.011],[a,0,v-stride+.011],.84,
-      [u,t,u+k,t,u+k,t+.242,u,t+.242])
-     a=end
-    }
-   }
-  }
   if(type==='trail'&&!p.cross){
    // Bed a splayed sill in the road, just proud of the ground at
    // the survey line. Carry it under the ends of both side kerbs.
