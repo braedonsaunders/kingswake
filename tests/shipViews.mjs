@@ -4,19 +4,39 @@ import {hulls,vessel} from '../shared/navy.js'
 import {writeFileSync} from 'node:fs'
 process.env.VITE_DIAG='1'
 const list=process.env.HULLS?.split(',')||Object.keys(hulls)
-const ship=k=>({...vessel(1,{id:'west',x:-17000,z:1500},k),name:hulls[k].name,active:true,anchor:false,sail:3,canvas:1,speed:6,grace:1e9,ambush:1e9,total:9000})
+const ship=k=>({...vessel(1,{id:'west',x:-17000,z:1500},k),name:hulls[k].name,powder:true,active:true,anchor:false,sail:3,canvas:1,speed:6,grace:1e9,ambush:1e9,total:9000})
 const v=await voyage('ships',({w,p})=>{
  w.time=675;p.travel=null;p.shipless=false;p.atYard=false
  Object.assign(p.ship,ship(list[0]))
 },{width:1280,height:768,preload:'./tests/fightFixture.mjs',before:async page=>{
+ // An unarmed sailor on a floating stage beside the hull sets the scale.
+ await page.route('**/src/shipCompany.js*',async route=>{
+  const response=await route.fetch()
+  await route.fulfill({response,body:(await response.text()).replace('if(rail)angleRod',`
+    if(!g.userData.helmPlace)g.userData.helmPlace=g.position.clone()
+    if(window.profile==='beam'){
+     const x=k.B*.64+.9,z=k.L*.54+1.25
+     g.position.set(x,.43,z)
+     if(!root.userData.stage){
+      const stage=new T.Mesh(new T.BoxGeometry(1.8,.48,2.1),new T.MeshStandardMaterial({color:0x7f5839}))
+      stage.position.set(x,.19,z);root.add(stage);root.userData.stage=stage
+     }
+     root.userData.stage.visible=true
+    }else{
+     if(root.userData.stage)root.userData.stage.visible=false
+     g.position.copy(g.userData.helmPlace)
+    }
+    if(window.profile==='beam'){}
+    else if(rail)angleRod`)})
+ })
  await page.route('**/src/navy.js*',async route=>{
   const response=await route.fetch()
   await route.fulfill({response,body:(await response.text()).replace('if(active&&g.scope.aloft',`
    if(window.profile){
     const root=marks.get(s.id).model.root
     const broad=window.profile==='beam',deck=window.profile==='helm',far=window.profile==='lake'
-    const high=h.airship?34:top
-    const distance=far?500:Math.max(h.L*1.08,high*1.74)
+    const high=h.airship?31:top
+    const distance=far?500:Math.max(h.L*1.34+1.5,high*1.74)
     const a=broad?Math.PI/2:far?1.25:2.32
     const eye=deck?lookout(h,s.hull):[distance*Math.sin(a),far?3:broad?high*.47:high*.74+2,distance*Math.cos(a)]
     camera.position.set(...eye).applyAxisAngle(new T.Vector3(0,1,0),-s.yaw).add(root.position)

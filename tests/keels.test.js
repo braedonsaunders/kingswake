@@ -59,3 +59,84 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
  load(JSON.parse(JSON.stringify(w.save()))).tick()
  assert.equal(notices.length,1)
 })
+
+import {followHull} from '../src/followHull.js'
+import {tickNavy,navyAction,shallows} from '../server/navy.js'
+import {offset,volley,estimate} from '../shared/navy.js'
+import {timbers,rebuild} from '../shared/shipTrades.js'
+
+test('North Muskrat has a shallow run for pulling boats only',()=>{
+ const {atlas}=new World()
+ for(const h of Object.values(hulls)){
+  for(let x=-28293;x<=-28236;x++){
+   const q={x,z:200}
+   assert.equal(shallows(atlas,q,h)>100,h.tier<=2,h.name)
+  }
+ }
+})
+test('A second helm follows 75 mph through a bend on 10 Hz news 90 ms late',()=>{
+ const mark={x:0,z:0,yaw:0},speed=33.528,turn=.37
+ const at=t=>({yaw:t*turn,x:(1-Math.cos(t*turn))*speed/turn,z:-Math.sin(t*turn)*speed/turn,speed,sway:0,turn})
+ for(let i=1;i<=1200;i++){
+  const t=i/60,sent=Math.floor((t-.09)*10)/10,q=at(sent),lag=t-sent
+  const aim=offset({...q,yaw:q.yaw+turn*lag/2},0,-speed*lag),was={...mark}
+  followHull(mark,q,aim,1,lag,1/60,false)
+  assert.ok(range(mark,at(t))<.06)
+  assert.ok(Math.abs(range(mark,was)-speed/60)<.01)
+ }
+})
+test('The yard cuts a new keel under the same ship and charges exactly once',()=>{
+ const w=new World(),p=w.add('oak','Oak'),s=p.ship
+ p.travel=null;p.atYard=true;p.gold=500
+ s.fit.paint='orc';s.goods.fish=7
+ const design={hull:'trader',fit:{...s.fit,paint:'elf'},name:'Renamed'}
+ const old={...s},a={op:'refit',design,rev:s.rev,rebuild:true}
+ const cost=rebuild(s,estimate(s,design),p.goods)
+ assert.equal(timbers(hulls.trader)[0].tier,7)
+ navyAction(w,p,a);navyAction(w,p,a)
+ assert.equal(s.hull,'trader')
+ assert.equal(s.uid,old.uid);assert.equal(s.name,old.name)
+ assert.equal(s.goods.fish,7);assert.equal(s.fit.paint,'orc')
+ assert.equal(p.gold,500-cost.gold);assert.equal(p.ships.length,0)
+})
+test('The bow, both catapults and the powder lock use the same mounts',()=>{
+ const g=new World(),p=g.add('oak','Oak'),s=p.ship
+ p.travel=null;p.atYard=false
+ Object.assign(s,{hull:'brig',active:true,anchor:true,x:-17000,z:1500,yaw:0,grace:1e8,ambush:1e8})
+ s.fit.deck='falcon'
+ assert.equal(specs(s).deck,'bolt')
+ assert.ok(specs(s).shot.bow)
+ g.w.workshop.known.locks=true
+ navyAction(g,p,{op:'fire',bank:'deck',target:offset(s,0,-150)})
+ assert.equal(g.w.fleet.shots[0]?.kind,'falcon')
+ assert.equal(specs(vessel(-2,{x:-29000,z:200},'brig')).shot.bow,true)
+ s.hull='gunscow'
+ const target=offset(s,0,-120)
+ assert.equal(volley(s,'deck',target).guns.length,2)
+ tickNavy(g);s.ready.deck=0
+ navyAction(g,p,{op:'fire',bank:'deck',target})
+ assert.equal(g.w.fleet.shots.filter(q=>q.kind==='pot').length,2)
+})
+
+import {weatherAt} from '../shared/skies.js'
+import {spotOf,guest} from '../shared/flight.js'
+test('Steam lifts slowly, settles at a mast or in deep water and stays down in a storm',()=>{
+ const g=new World(),p=g.add('oak','Oak'),s=p.ship
+ p.travel=null;p.atYard=false
+ Object.assign(s,{hull:'packet',active:true,anchor:true,x:-17000,z:1500,yaw:0,grace:1e8,ambush:1e8})
+ const tick=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
+ const lift=()=>navyAction(g,p,{op:'ballast'})
+ g.w.time=600;lift();tick(100)
+ assert.ok(s.lift>0&&s.lift<10)
+ tick(760);assert.equal(s.lift,190)
+ navyAction(g,p,{op:'passage'});assert.equal(s.passage,false)
+ lift();tick(980);assert.equal(s.lift,0)
+ const q=spotOf('westair',guest)
+ Object.assign(s,{x:q.x,z:q.z,lift:190});g.w.time=600
+ lift();tick(980);assert.equal(s.mast,'westair')
+ g.w.time=600;lift();tick(860);assert.equal(s.lift,190)
+ Object.assign(s,{x:-17000,z:1500})
+ for(let t=0;t<50000;t+=10)if(weatherAt(t,s.x,s.z).storm>.5){g.w.time=t;break}
+ tick(1);assert.equal(s.ballast?.b.y,0)
+ tick(980);assert.equal(s.lift,0)
+})

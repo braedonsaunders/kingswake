@@ -21,6 +21,8 @@ import {hitsPier} from '../shared/pierStrike.js'
 import {barriers,fend,bruise,touching} from '../shared/fending.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {bearingIce,iceState} from '../shared/ice.js'
+import {weatherAt} from '../shared/skies.js'
+import {ballast,aloft,spotOf,guest} from '../shared/flight.js'
 import {freezeIn,leaveFloe} from './ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
@@ -160,6 +162,7 @@ export function joinNavy(world,p){
  if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}}
 }
 function still(s){
+ delete s.lift;delete s.ballast;delete s.mast
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
  delete s.approach;delete s.pilotage;delete s.departureWatch
  Object.assign(s,{aground:false,poled:0,passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
@@ -678,11 +681,11 @@ function loot(world,s,id){
  msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function canLand(world,p){
- return !!p.ship&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
+ return !!p.ship&&!p.ship.lift&&!p.ship.ballast&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
+const steering=new Set(['ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -732,11 +735,17 @@ export function navyAction(world,p,a){
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
+ if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern'].includes(a.op))return msg(world,s,'Land first.')
+ if((s.ballast||s.mast)&&['helm','anchor','canvas'].includes(a.op))return
  if(s.aground){
   if(a.op==='pole'){if(!s.poled)s.poled=dt;return}
   if(['anchor','canvas','passage','pilot'].includes(a.op))return msg(world,s,'Aground. Back away or order the crew to pole off.')
  }
  switch(a.op){
+  case 'ballast':
+   if(!hulls[s.hull].airship||s.ballast||s.aground||s.board||s.hawser||s.turnIn||s.pilotage)return
+   if(!s.anchor||Math.abs(s.speed)>.4)return msg(world,s,'Stop and anchor first.')
+   return changeLift(world,s,false)
   case 'post':return callAt(world,p,a.id)
   case 'pace':return pace(world,p,a)
   case 'sound':return soundAhead(world,p)
@@ -935,7 +944,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
   const port=i+Number(lower)*h.guns
-  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
+  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...from,y:(s.lift||0)+(lower?muzzle(h,bank,port)[1]:y),yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
    ...bird?{rise:bird.y+1}:null,arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force})
  }
@@ -1567,8 +1576,47 @@ function lookout(w,s,h){
   return
  }
 }
+const cruising=190
+function changeLift(world,s,storm){
+ const now=world.w.time
+ let to=cruising,mast
+ if(storm||s.lift&&!s.mast){
+  const id=['westair','roundair','eastair'].find(id=>range(s,spotOf(id,guest))<32)
+  if(id){
+   mast=id
+   to=Math.max(spotOf(id,guest).y,world.atlas.height(s.x,s.z))+5
+  }else if(!grounded(world,s,specs(s),s.yaw)&&world.atlas.water(s.x,s.z)){
+   to=0
+  }else if(storm){
+   mast='storm'
+   to=Math.max(0,world.atlas.height(s.x,s.z))+24
+  }else return msg(world,s,'Land on deep water or beside a balloon mast.')
+ }else if(weatherAt(now,s.x,s.z).storm>.5)return msg(world,s,'Wait for the storm to pass.')
+ hold(s);s.speed=s.turn=s.sway=0;s.warp=1
+ s.ballast=ballast(s,now,to,mast);delete s.mast
+ msg(world,s,storm?'Storm. Taking on ballast.':to===cruising?'Let go the lines.':'Taking on ballast.')
+}
 function step(w,s,h,helm){
  const ai=s.id<0,now=w.w.time,chart=w.atlas,stuck=!ai&&s.aground
+ if(h.airship&&(s.ballast||s.lift)){
+  if(!s.mast&&(!s.ballast||s.ballast.b.y===cruising)&&weatherAt(now,s.x,s.z).storm>.5)changeLift(w,s,true)
+  if(s.ballast){
+   const q=aloft(s.ballast,now-s.ballast.at)
+   s.lift=q.y
+   if(q.done){
+    s.mast=s.ballast.mast;delete s.ballast
+    msg(w,s,s.mast==='storm'?'Stormbound.':s.mast?'Made fast at the mast.':s.lift?'At height.':'Afloat.')
+   }
+   return
+  }
+  if(s.mast)return
+  const q=drive(s,h,sailing(s,now,h),helm,dt)
+  if(Math.abs(q.x)>45000||Math.abs(q.z)>18000||chart.height(q.x,q.z)>s.lift-28){
+   hold(s);s.speed=s.sway=0;return
+  }
+  s.total+=range(s,q);Object.assign(s,q)
+  return
+ }
  if(stuck){
   if(!s.oars){
    s.heel=damp(s.heel,s.poled?0:Math.sign(s.heel||1)*.12,3,dt)
@@ -1805,6 +1853,7 @@ function bumpBoat(w,s,v,at,hard,damage){
 }
 
 export function contact(w,s,v,civil=false,from=s,was=v){
+ if(s.lift||v.lift)return
  if(s.hp<=0||v.hp<=0||v.pilotage||!civil&&(s.board?.enemy===v.id||v.board?.enemy===s.id))return
  // Check the swept boxes before working out a pair's mass and fittings.
  // Even the three-decker fits inside a thirty-two metre radius.
@@ -1985,13 +2034,13 @@ export function tickNavy(world){
   if(s.hawser)towPrize(world,s,h)
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
-  piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
+  if(!s.lift&&!s.ballast)piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
  harbourGuns(world,players)
- const exposed=players.filter(s=>!refuge(world,s,true))
+ const exposed=players.filter(s=>!s.lift&&!refuge(world,s,true))
  for(const e of f.enemies)skipper(world,e,e.lock||boardable(e)||e.shy>world.w.time?players:exposed)
- const ships=[...players.filter(q=>q.active),...f.enemies]
+ const ships=[...players.filter(q=>q.active&&!q.lift),...f.enemies]
  steerTraffic(world,ships,dt)
  mines(world,ships)
  for(const s of ships)upkeep(world,s,ships)

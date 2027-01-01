@@ -1,3 +1,4 @@
+import {envelope} from './balloon.js'
 import {tiers} from '../shared/ladder.js'
 import {weatherAt} from '../shared/skies.js'
 import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
@@ -1441,8 +1442,8 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
   hook.rotation.x=damp(hook.rotation.x,-root.rotation.x*.72,3.5,dt)
   hook.position.y=damp(hook.position.y,s.anchor&&!s.yard?-2.6-1.7*f:stowed,2.2,dt)
   cable(p.set(hook.position.x,ay+.02,az),q.set(hook.position.x,hook.position.y+1.64*.82*f,az))
-  const row=!!s.oars&&!k.h.steam
-  oars.forEach((o,i)=>{o.visible=o.matrixWorldAutoUpdate=row;if(!row)return;const e=i?1:-1;o.rotation.y=sin(t*3.9)*e*.43*s.oars;o.rotation.z=cos(t*3.9)*e*.169})
+  const row=!!(s.oars||k.h.sweeps&&s.burst)&&!k.h.steam
+  oars.forEach((o,i)=>{o.visible=o.matrixWorldAutoUpdate=row;if(!row)return;const e=i?1:-1;o.rotation.y=sin(t*3.9)*e*.43*(s.oars||1);o.rotation.z=cos(t*3.9)*e*.169})
  }}
 }
 
@@ -1833,6 +1834,24 @@ function* construction(root,own,sheets,s,detail,lamps){
  })
  const linesPool=tetherPool(root)
  yield
+ if(k.h.airship){
+  const bag=envelope('runed')
+  bag.scale.set(1.13,2.25,1.13);bag.position.set(0,21,29.6)
+  bag.rotation.x=-pi/2;bag.castShadow=true
+  root.add(bag);own.push(bag.material)
+  // The bridle runs outboard of the walks. Copper ballast tanks hang
+  // under its feet, clear of the paddle boxes.
+  for(const e of sides)for(const [z,r] of [[-11,5.7],[-6,7.65],[0,7.6],[6,6.1],[11,4.4]]){
+   const x=e*k.width(z/k.half),y=k.sheer(z/k.half)+.45
+   for(const a of sides)b.cord([[x,y,z+a*.74],[e*r*.79,17,z],[e*r*.83,21,z]],.061,tarred,7)
+   b.tube('brass',brass,[[x,y-.25,z],[x,y+1.4,z]],.09,9)
+   if(abs(z)>9){
+    const tank=b.at(x+e*.24,y-.54,z)
+    tank.round('plain',0x426969,0,0,0,.38,.91,.38,12)
+    for(const t of [.06,.41,.8])tank.round('brass',brass,0,t,0,.405,.076,.405,12)
+   }
+  }
+ }
  const works=k.h.steam?yield* steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  yield
  if(s.raidFit)raider(b,s,k,deck,lights)
@@ -1953,7 +1972,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    heave=damp(heave,motion.y,trim+1.4,dt)
    const settle=smoothstep(sinking,0,.45),dive=smoothstep(sinking,.26,.79),plunge=smoothstep(sinking,.62,1)
    const depth=k.H*(low*.22+settle*.64+dive*.5)+k.L*(.14*dive+.85*plunge)
-   root.position.set(x,heave-depth,z)
+   root.position.set(x,(s.lift||0)+(s.lift?0:heave)-depth,z)
    if(s.steady&&!s.active&&s.port&&!s.yard){
     // A fender takes the inshore shove before the lines check her.
     // Even inside a breakwater a gust catches the bare spars.

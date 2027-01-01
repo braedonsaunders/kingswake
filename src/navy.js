@@ -522,6 +522,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    staged=clamp((stagedUntil>clock?staged:s.sail)+(code==='KeyW'?1:-1),0,3)
    stagedUntil=clock+.25;nextReef=clock+.48;act('canvas',{sail:staged});sound('canvas',.6)
   }
+  if(code==='KeyU'&&hulls[s.hull].airship&&mine()&&!deck.pos)return act('ballast')
   if(code==='BracketLeft'||code==='BracketRight'||code==='KeyU'){
    if(notMine('trim'))return
    const value=code==='KeyU'?null:sailing(s,g.w.time).trim+(code==='BracketLeft'?-5:5)
@@ -874,7 +875,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const head={...q,yaw:q.yaw+q.turn*lag*.5},aim=offset(head,q.sway*rate*lag,-q.speed*rate*lag)
   // Her own captain does not wait for the lake to answer. The same sums the
   // server does are done here at once, and its word quietly corrects them.
-  if(main&&mine()&&!(q.boundUntil>g.w.time)&&q.active&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
+  if(main&&mine()&&!(q.boundUntil>g.w.time)&&q.active&&!q.ballast&&!q.mast&&!jump&&!q.board&&!q.passage&&!q.pilot&&!q.approach&&!q.aground&&q.warp<1.02){
    own??={yaw:mark.yaw,speed:q.speed,sway:q.sway,turn:q.turn,rudder:q.rudder,canvas:q.canvas,heel:q.heel}
    const h=specs(q),sim={...q,...own,x:mark.x,z:mark.z,sail:stagedUntil>clock?staged:q.sail,oars:turning.oars,burst:q.burst||burst&&q.breath>.3&&q.sail>0&&!q.anchor}
    // However long the last picture took, she sailed all of it.
@@ -882,12 +883,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    for(let i=0;i<parts;i++){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
+    if(q.lift||q.ballast){Object.assign(sim,to);continue}
     if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
     ice=!(q.cutUntil>g.w.time)&&throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})
    }
-   if(!ice?.stop){
+   if(!q.lift&&!q.ballast&&!ice?.stop){
     // The same fenders the server has out, so that she leans on a pier here in
     // the moment that she touches it.
     const at={x:to.x,z:to.z,yaw:sim.yaw,speed:sim.speed,sway:sim.sway,turn:sim.turn},met=fend(nearShore(q,h),at,h)
@@ -1034,7 +1036,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const boardingTarget=s.board&&enemies().find(q=>q.id===s.board.enemy)
   if(volley&&(clock>=volley.until||clock<manual||drag||travel!==0))volley=null
-  const yard=!s.active,top=Math.max(3,...spars(s.hull).map(m=>m.height))
+  const yard=!s.active,top=Math.max(hulls[s.hull].airship?30:3,...spars(s.hull).map(m=>m.height))
   const track=locked||volley?.id,enemy=track&&enemies().find(q=>q.id===track)
   const frame=enemy&&travel===0&&!steady()&&!glass()&&!drag&&clock>manual&&range(s,enemy)<520
   if(!yard){
@@ -1108,7 +1110,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const targetX=focus.x-Math.sin(y)*r*Math.cos(pitch)+Math.cos(y)*step,targetZ=focus.z+Math.cos(y)*r*Math.cos(pitch)+Math.sin(y)*step
   const terrain=chart.height(targetX,targetZ)
   const rock=marks.get(s.id).model.root.position.y
-  const base=height+r*Math.sin(pitch)+(travel===1?rock:rock*.24)
+  const base=height+r*Math.sin(pitch)+(travel===1||s.lift?rock:rock*.24)
   const targetY=Math.max(base,terrain+1.8)
   camera.position.set(targetX,targetY,targetZ)
   const extra=travel===1?0:Math.atan2(targetY-base,r)

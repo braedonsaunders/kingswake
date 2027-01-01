@@ -54,7 +54,7 @@ export const hulls={
   desc:'Catapult, heavy bow cannon and a tow worth 40% extra.'},
  barge:{name:'Reaver Galley',tier:5,role:'war',people:'orc',mph:55,wood:9,metal:8,kind:'war',cost:320,
   L:24,B:7.4,H:1.5,turn:21,mass:68,hp:390,guns:1,hands:28,cargo:24,draft:1,fore:-.17,masts:[[-.25,17.5]],
-  cut:{castle:.5,bow:5.5,bluff:.5,tail:.14,sheer:.42,keel:.62,flat:.38,waist:.62,plain:true},open:{at:.035,w:.25,d:.15},ram:true,
+  cut:{castle:.5,bow:5.5,bluff:.5,tail:.14,sheer:.42,keel:.62,flat:.38,waist:.62,plain:true},open:{at:.035,w:.25,d:.15},ram:true,sweeps:true,
   desc:'Pull hard on the sweeps. Strike with the bronze beak.'},
  brig:{name:'Lake Brig',tier:5,role:'war',people:'human',mph:54,wood:10,metal:9,kind:'war',cost:260,
   L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,guns:5,hands:20,cargo:4,masts:[[-.22,18],[.1,21]],
@@ -84,7 +84,7 @@ export const hulls={
   L:32,B:8.7,H:2.8,turn:22,mass:114,hp:930,guns:7,hands:52,cargo:6,tall:true,masts:[[-.25,21],[0,26],[.28,17]],
   desc:'A flagship with a high gallery and oak ribs two feet thick.'},
  packet:{name:'Runed Airship',tier:7,role:'cargo',people:'dwarf',mph:62,wood:15,metal:14,kind:'steam',cost:1580,
-  L:31,B:6.9,H:1.8,turn:25,mass:84,hp:610,guns:2,hands:24,cargo:30,draft:1.2,fore:-.2,steam:true,guard:1.75,masts:[[-.33,13]],
+  L:31,B:6.9,H:1.8,turn:25,mass:84,hp:610,guns:2,hands:16,cargo:30,draft:1.2,fore:-.2,steam:true,plant:'airship',guard:1.75,masts:[[-.33,13]],
   cut:{castle:.7,bow:2.6,tail:.24,sheer:.7,keel:.75},house:{at:.02,w:.23,d:.17},airship:true,need:'master',
   desc:'Steam for her wheels and runes for lift. Keep clear of storms.'},
 }
@@ -278,7 +278,7 @@ export function sailing(s,t,h=specs(s)){
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.oared?1:h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
- const top=h.speed*(h.oared||s.oldSpeed||h.steam||h.enemy?1:.797)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
+ const top=h.speed*(h.oared||s.oldSpeed||h.steam||h.enemy?1:.797)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)

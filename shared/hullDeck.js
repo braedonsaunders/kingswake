@@ -90,8 +90,8 @@ export function gunMount(hull,side,i,battery){
 const yards={
  swift:[[12,9.1]],
  mackinaw:[[10,6.5,'lug'],[3.4]],
- heron:[[4.8],[14,11.3]],
- schooner:[[5.7],[17.8,15.6]],
+ heron:[[9.8,7.6,'lateen'],[15.5,12.8,'lateen']],
+ schooner:[[12.4,8.6],[17.8,15.6]],
  scow:[[6.7],[13.6,9.4,'lug']],
  trader:[[17.9,13.6],[11.4,7.6,'lateen']],
  barge:[[15,13.4]],
@@ -142,7 +142,7 @@ export function shrouds(hull,[m,height],head=height){
 // either side of the engine let someone go through the house from either rail.
 export function machinery(h){
  const {at,w,d}=h.house,x=w*h.B,z=at*h.L,r=d*h.L
- const open=h.plant==='launch',liner=h.plant==='liner',bore=open?.315:liner?.57:.41
+ const open=h.airship===true,liner=h.plant==='liner',bore=open?.315:liner?.57:.41
  const solids=[[-bore,bore,z-r*.58-bore,z+r*.14+bore]]
  if(!open){
   for(const side of [-1,1]){
