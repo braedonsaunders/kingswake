@@ -265,6 +265,36 @@ def finer(C,con,cw,coff,at,uv,T,V,NB,bodyv,longest,most):
    else:out+=[[t[0],t[1],k[1]],[t[0],k[1],k[2]],[k[2],k[1],t[2]]]
   T=np.array(out)
  return C,con,cw,coff,at,uv,T
+def finish(name,g,a,span,V):
+ # Work on the whole cut, after simplification, so every distance
+ # keeps the same fold lines. The seams share their body anchors.
+ if 'hem' not in g and name not in ('shirt','riding'):return
+ off=a['off'].reshape(-1,3)*span['off']/32767
+ on=a['on'].reshape(-1,3);weights=a['w'].reshape(-1,3)*span['w']/32767
+ P=(V[on]*weights[:,:,None]).sum(1)+off;x,y,z=P.T
+ if 'hem' in g:
+  # Cloth, belt and buckle, in descending order of area.
+  w=a['weld'];t=w[a['t0'].reshape(-1,3)]
+  comp=connected_components(coo_matrix((np.ones(t.size),(t.ravel(),np.roll(t,-1,1).ravel())),(len(w),len(w))))[1][w]
+  cloth,belt,buckle=np.argsort(-np.bincount(comp))[:3]
+  a['slot'][comp==belt]=5;a['slot'][comp==buckle]=6
+  hem=ramp(y,.135,-.083)*(comp==cloth)
+  f=hem*(.064+.047*np.sin(12*np.arctan2(x,z+.03)+y*4))
+  off[:,0]+=x*f;off[:,2]+=(z+.03)*f
+  off[:,1]-=hem*(g['hem']+.006*np.cos(27*x-5*z))
+ elif name=='shirt':
+  # A loose linen sleeve gathered at the wrist and a longer tail.
+  cuff=ramp(abs(x),.32,.46)*ramp(abs(x),.51,.456)
+  off[:,2]+=(z+.058)*cuff*.16
+  tail=ramp(y,.24,.117)*ramp(abs(x),.25,.19)
+  off[:,1]-=.036*tail
+  off[:,0]+=x*tail*.15;off[:,2]+=(z+.02)*tail*.22
+ else:
+  # Soften the heel and put slack across the ankle.
+  off[:,1]+=.017*ramp(y,-.77,-.85)
+  off[:,2]+=.004*np.sin(y*143+z*17)*ramp(y,-.49,-.63)*ramp(y,-.74,-.69)
+ a['off'],span['off']=i16(off)
+
 def garment(job):
  name,layer,ws,out,packer,work=job;g=CLOSET[name];ws,out,work=map(Path,(ws,out,work));B=shop.get('B') or shop.setdefault('B',Body(ws));find=shop.get('F') or shop.setdefault('F',{p.name:p for k in('clothes','hair') for p in (ws/'mh/pk').glob(f'*/{k}/*')});c=Cloth(find[g['src']]);s=g.get('fit','m');V=B.base[s];dm=B.H.shape(**W.BASE[s]);C=metres(c.fit(dm));at,uv,T,_=c.obj.corners();N0=len(C);uv=np.c_[uv[:,0],1-uv[:,1]]
  comp=connected_components(coo_matrix((np.ones(3*len(T)),(at[T].ravel(),at[np.roll(T,-1,1)].ravel())),(N0,N0)))[1];size=np.bincount(comp[at[T[:,0]]],minlength=comp.max()+1);rank=np.argsort(-size);order=np.empty(len(size),int);order[rank]=np.arange(len(size));cr=order[comp]
@@ -351,7 +381,7 @@ def garment(job):
   lining|=under
  Tf=T[~lining]
  for l,(q,far) in enumerate(((None,0),(.42,.003),(.10,.012))):arr['t%d'%l]=(T if q is None else thin(C[at],cN[at],uv,Tf,max(90,int(len(T)*q)),far,work,f'{name}{l}',open_=(lambda P:np.ones(len(P),bool)) if l==1 else None,shade=ao)).astype(np.uint16)
- sc=[[*map(int,c.scale[a][:2]),c.scale[a][2]*.1] if a in c.scale else None for a in 'xyz'];dens=float(np.sqrt(area3/max(area2,1e-9)));bundle(out/(name+'.bin'),dict(id=name,layer=layer,span=span,scale=sc,density=dens,lift=g.get('lift',0)),arr)
+ sc=[[*map(int,c.scale[a][:2]),c.scale[a][2]*.1] if a in c.scale else None for a in 'xyz'];dens=float(np.sqrt(area3/max(area2,1e-9)));finish(name,g,arr,span,V);bundle(out/(name+'.bin'),dict(id=name,layer=layer,span=span,scale=sc,density=dens,lift=g.get('lift',0)),arr)
  # KW_SHAPES=1: the pictures are as they were, only the cut has changed.
  if layer is not None and not (os.environ.get('KW_SHAPES') and (out/f'{name}.n.ktx2').exists()):
   I=1024;p=c.picture();im=np.asarray((Image.open(p).convert('RGBA') if p else Image.new('RGBA',(8,8),(128,128,128,255))).resize((I,I),Image.LANCZOS)).astype(float)/255;rgb=linear(im[...,:3]);mode=g.get('pic','grey');cover=np.zeros((I,I),bool);U=(uv%1)*I
@@ -369,14 +399,14 @@ def garment(job):
  return name,dict(slot=g['slot'],also=list(g.get('also',{})),kind=g['kind'],weave=g.get('weave','linen'),layer=layer,density=round(dens,3),label=g.get('label',name),sex=g.get('sex','mw'),lift=g.get('lift',0),own=g.get('own'),**(dict(arms=1) if g.get('arms') else {}))
 def read(path):
  raw=zlib.decompress(Path(path).read_bytes(),-15);n=int.from_bytes(raw[:4],'little');meta=json.loads(raw[4:4+n]);return meta,{k:np.frombuffer(raw,np.dtype('<'+t) if t[1]!='1' else np.dtype(t),c,4+n+at) for k,(t,at,c) in meta['arrays'].items()}
-# Three short overgarments. Like the bought clothes, every point hangs from
+# Overgarments. Like the bought clothes, every point hangs from
 # three neighbours on the body, with the same anchors for every build.
 def outerwear(out,book):
  m,b=read(out/'body.bin')
  body=b['m'].reshape(-1,3)*m['span']['m']/32767.
  trunk=(b['weight'].reshape(-1,4)*(b['joint'].reshape(-1,4)<2)).sum(1)
  ids=np.unique(b['at']);ids=ids[trunk[ids]>100];tree=cKDTree(body[ids])
- for name,weave in [('leaves','wool'),('girdle','leather'),('pelt','fur')]:
+ for name,weave in [('cloak','wool'),('hood','coarse'),('leaves','wool'),('girdle','leather'),('pelt','fur')]:
   P=[];uv=[];slot=[];ao=[];levels=[[],[],[]]
   def strip(width,rows,place,vat,detail=2,down=False):
    first=len(P)
@@ -403,19 +433,29 @@ def outerwear(out,book):
    # The collar turns in at the neck. Past the shoulder the folds
    # hang almost straight down, longest between the shoulder blades.
    width=80 if fur else 48
-   for layer in range(2):
+   plain=name in ('cloak','hood')
+   if plain:
+    # The hood pushed back between the shoulders. Its rolled lip is
+    # gathered high at the neck and hangs in a hollow point behind.
+    def cowl(u,t):
+     a=u*np.pi*2;c=np.cos(a);b=max(-c,0);r=.011*np.sin(3*a+t*8)+.012*np.sin(t*7)
+     return (.107+.073*t+r)*np.sin(a),.699-.143*t-.021*c-.132*b*b*t+.008*np.sin(a*7),-.026-(.117+.112*t+r)*c,.65+.22*np.cos(t*8)
+    strip(40,[0,.06,.12,.26,.45,.71,.92,1],cowl,3,down=True)
+   for layer in range(1 if plain else 2):
     def fold(u,t):
      a=.19+u*(2*np.pi-.38);front=np.cos(a);side=np.sin(a);back=max(0,-front)
      spread=ramp(t,-.06,.48)
      wave=.63*np.sin(12*a+.52*t)+.37*np.cos(19*a-1.3*t)
      tips=np.cos(u*np.pi*(40 if fur else 24)+layer*np.pi)
      cut=(.014 if fur else .026)*tips+.011*np.sin(7*a)+.006*np.sin(33*a)
-     shoulder=.677-.071*spread-.025*max(0,front)+.02*np.sin(t*np.pi*2)*side**2+.008*wave*spread
+     if plain:cut=.008*np.sin(9*a)
+     shoulder=.677-.071*spread-.025*max(0,front)+.044*np.sin(t*np.pi*2)*side**2+.008*wave*spread
      drop=(.17 if fur else .14)+(.068 if fur else .407)*back**2+.035*front**2
+     if plain:drop=.16+.072*back+(.65*ramp(back,.04,.76) if name=='cloak' else 0)
      y=shoulder+.012*layer-max(0,t-.39)/.61*(drop*(1-.51*layer)+cut*t**4)
      room=.009*layer+(.004+.019*t)*wave
-     x=side*(.061+.176*spread+room+.019*t)
-     z=-.024-front*(.077+(.101 if front>0 else .073)*spread+room+.008*t)-.016*max(front,0)
+     x=side*(.061+.232*spread+room+.026*t+.082*t*back)
+     z=-.024-front*(.077+(.132 if front>0 else .099)*spread+room+.008*t)-.016*max(front,0)
      return x,y,z,.66+.18*wave+.07*layer-.21*(t<.12)+(.12*np.sin(33*a+4*t) if fur else 0)
     first=len(P)
     strip(width,[0,.10,.21,.32,.43,.61,.78,.93,1],fold,3 if fur or not layer else 1,down=True)
@@ -447,7 +487,7 @@ def outerwear(out,book):
      strip(width,[.938,.96],trim,6,1,down=True)
    for side in [-1,1]:
     def strap(u,v):
-     x=(u-.5)*.16;return x,.495+side*x*.64+.012*v,-.228+x*x*1.33+side*.004,.81+.14*v
+     x=(u-.5)*.16;return x,.495+side*x*.64+.012*v,-.244+x*x*1.33+side*.004,.81+.14*v
     strip(12,[-1,0,1],strap,2,1)
   P=np.asarray(P);d,i=tree.query(P,3);on=ids[i];w=1/(d+.008);w/=w.sum(1,keepdims=True)
   delta=P-(body[on]*w[:,:,None]).sum(1)
@@ -455,7 +495,7 @@ def outerwear(out,book):
   arr['off'],span['off']=i16(delta);arr['w'],span['w']=i16(w)
   for l,t in enumerate(levels):arr['t%d'%l]=np.array(t,np.uint16)
   bundle(out/'wear'/(name+'.bin'),dict(id=name,layer=None,span=span,scale=[None]*3,density=1,lift=0),arr)
-  book['wear'][name]=dict(slot='under',also=[],kind='wrap',weave=weave,layer=None,density=1.45 if weave=='fur' else 1,label=name,sex='mw',lift=0,arms=1)
+  book['wear'][name]=dict(slot='second',also=[],kind='wrap',weave=weave,layer=None,density=1.45 if weave=='fur' else 1,label={'cloak':'Hooded cloak','hood':'Shoulder hood'}.get(name,name),sex='mw',lift=0,arms=int(name not in ('cloak','hood')))
 
 def portrait(job):
  src,people,index,out,packer,work=job
