@@ -71,7 +71,7 @@ export function* smallHours(d,list,post){
   // clear between the little boats and the packet.
   for(const [i,as] of ['elder','maid','clerk','deckhand','sailor','crone','rover','goodwife'].entries()){
    const x=-14.5+i*1.17
-   const q=yield* post('choir',as,'sing',null,x,6.4-.08*(i-3.5)**2,-10,12,1292+i*11,1518+i*7)
+   const q=yield* post('choir',as,'sing',null,x,6.6-.06*(i-3.5)**2-i%2*.94,-10,12,1292+i*11,1518+i*7)
    if(q){q.verse=i%2;q.people='gral'}
   }
   for(const f of [-1,1])yield* post('shore light','sailor','gaze','lantern',-10+f*5.4,6.3,-10,6,1312+f*9,1610+f*8)

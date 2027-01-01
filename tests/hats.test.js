@@ -36,7 +36,11 @@ test('neighbours in the same trade have different faces, ages, builds and hats',
   assert.ok(new Set(faces.map(f=>heads.find(h=>h.id===f).age)).size>=2,kind)
   assert.ok(Math.max(...list.map(q=>q.size))-Math.min(...list.map(q=>q.size))>.08)
   assert.ok(Math.max(...list.map(q=>q.look.girth))-Math.min(...list.map(q=>q.look.girth))>.4)
-  if(['gral','vesk','krell'].includes(kind))assert.ok(hats.every(h=>!h))
+  if(['gral','vesk','krell'].includes(kind)){
+   assert.ok(hats.every(h=>!h))
+   const dyes=list.map(q=>q.look.top)
+   assert.ok(dyes.every((v,i)=>!dyes.slice(Math.max(0,i-3),i).includes(v)))
+  }
   else assert.ok(new Set(hats.filter(Boolean).map(h=>h.name)).size>=2)
  }
 })

@@ -54,11 +54,18 @@ export function outfit(kind,rnd,people='human'){
  let s=Math.floor(n*2147483646)+1;const next=()=>{s=s*48271%2147483647;return s/2147483647},face=pool[Math.floor(next()*pool.length)]
  return localDress(kind,{style,top,bottom,second,face,shape:Array.from({length:8},()=>Math.round((next()*2-1)*85)/100)},people)
 }
+// Sun-faded cloth, river clay and the green of a rush stem. These
+// are the street clothes only. Keep the colours of each watch.
+const workday={
+ gral:of('slate teal oat indigo stone rust walnut'),
+ vesk:of('tan pine oat moss walnut rust ochre'),
+ krell:of('walnut slate rust cream tan wine')
+}
 // Companions and neighbours are dealt together. Exhaust the faces that
 // fit the person's trade before a face repeats. Stay inside local dyes
 // and cuts, without taking a single extra draw from the street planner.
 export function streetDress(list){
- const recent=new Map()
+ const recent=new Map(),dyed=new Map()
  for(const q of list){
   const l=q.look,k=kinds[q.as]
   if(!k||k.sex==='c'||k.hat||q.work||q.kind==='lamps')continue
@@ -79,7 +86,14 @@ export function streetDress(list){
    l.streetHat=true
   }
   const dyes=local[l.people]
-  if(dyes&&last?.top===l.top)l.top=dyes.top[(dyes.top.indexOf(l.top)+1)%dyes.top.length]
+  const vat=workday[l.people]
+  if(vat){
+   const worn=dyed.get(l.people)||[]
+   let i=Math.floor((l.shape[3]+.85)/1.71*vat.length)
+   while(worn.includes(vat[i]))i=(i+1)%vat.length
+   l.top=vat[i]
+   dyed.set(l.people,[l.top,...worn.slice(0,2)])
+  }else if(dyes&&last?.top===l.top)l.top=dyes.top[(dyes.top.indexOf(l.top)+1)%dyes.top.length]
   group.push(l)
   if(group.length>6)group.shift()
   recent.set(key,group)
