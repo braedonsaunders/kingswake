@@ -1,3 +1,4 @@
+import {loadBuilder} from '../src/siteBuilders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -7,8 +8,8 @@ import {villageCasts} from '../shared/villageCasts.js'
 import {reserveAt} from '../shared/reserves.js'
 import {dug} from '../shared/fairways.js'
 import {customBuildings,customProps} from '../src/settle/registry.js'
-import '../src/settle/roadside.js'
 
+await loadBuilder('roadside')
 const roads=settleSites.filter(s=>s.settle.roadside)
 test('the restored plans keep their shops, specialist art and working days',()=>{
  const casts=new Map()

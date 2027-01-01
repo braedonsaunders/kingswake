@@ -157,7 +157,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(lines.length)g.sound?.prefetchNearby?.({lines})
    }
    let entry=live.get(s)
-   const name=s.build||s.id,builders=!entry&&rangeHere<far+200?buildersFor(name):null
+   const name=s.build||s.id,builders=!entry&&rangeHere<far+200?buildersFor(name,s.id):null
    if(rangeHere>far){
     if(entry){entry.parts?.show(false);entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(rangeHere>far*1.25)drop(s,entry)}
     continue

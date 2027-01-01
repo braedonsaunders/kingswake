@@ -9,21 +9,7 @@ import './west.js'
 import './middle.js'
 import './east.js'
 import {distantOpenLake} from './openLake.js'
-import {distantMistHook} from './mistHookArt.js'
-import {distantChainStrider} from './chainStriderArt.js'
-import {distantIceHutHamlet} from './iceHutHamletArt.js'
-import {distantGlassWellScow} from './glassWellScowArt.js'
-import {distantMonarchDrydock} from './monarchDrydockArt.js'
-import {distantListingRangeLight} from './listingRangeLightArt.js'
-import {distantHouseBarge} from './houseBargeArt.js'
-import {distantNoelvilleFair} from './noelvilleFair.js'
-import {distantStCharlesCreamery} from './stCharlesCreamery.js'
-import {distantLavigneLimeWorks} from './lavigneLimeWorksArt.js'
-import {distantWolseleyTimberSlide} from './wolseleyTimberSlideArt.js'
-import {distantCasimirSawCamp} from './casimirSawCampArt.js'
-import {distantScollardTollSmithy} from './scollardTollSmithyArt.js'
-import {distantVeuveGanderCreamery} from './veuveGanderCreameryArt.js'
-import {distantWolseleyBushLookout} from './wolseleyBushLookoutArt.js'
+import {distantLandmark} from './landmarks.js'
 import {register as farEast} from './farEast.js'
 import {settle as village,distantSettle as far,stillThings as still} from './index.js'
 import {drawProp} from './props.js'
@@ -32,21 +18,7 @@ farEast(registerProp)
 function distant(b,s){
  distantWonders(b,s)
  distantOpenLake(b,s)
- distantMistHook(b,s)
- distantChainStrider(b,s)
- distantIceHutHamlet(b,s)
- distantGlassWellScow(b,s)
- distantMonarchDrydock(b,s)
- distantListingRangeLight(b,s)
- distantHouseBarge(b,s)
- distantNoelvilleFair(b,s)
- distantStCharlesCreamery(b,s)
- distantLavigneLimeWorks(b,s)
- distantWolseleyTimberSlide(b,s)
- distantCasimirSawCamp(b,s)
- distantScollardTollSmithy(b,s)
- distantVeuveGanderCreamery(b,s)
- distantWolseleyBushLookout(b,s)
+ distantLandmark(b,s)
 }
 function* props(kit,boats){
  const {site:{settle:place},palette}=kit

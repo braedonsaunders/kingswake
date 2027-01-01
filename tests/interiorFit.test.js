@@ -1,3 +1,4 @@
+import {loadBuilder} from '../src/siteBuilders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
@@ -10,6 +11,7 @@ import {BUILDING_TYPES,buildingSpec} from '../shared/settle/kit.js'
 import {sieve} from '../tools/solidBake.mjs'
 import {offer,drawnAt} from '../shared/solid.js'
 
+await loadBuilder('roadside')
 function draw(place,b){
  const m=new Mason(),kit={b:m,site:{settle:place},doors:[],lights:[],chimneys:[],part:()=>({userData:{}})}
  if(b.custom){
