@@ -49,7 +49,7 @@ export function lettering(site){
  }
  // The finger post: read from the pier, and from the square behind it.
  const finger=d.finger
- if(finger){
+ if(finger&&l.lettering!==false){
   const f=finger.to,x=finger.x+f*.86,y=finger.y+2.31,w=1.5,h=.27
   for(const s of [1,-1]){
    const [t,b]=s*f>0?[936,1056]:[1056,1176],u=(H-t)/H,v=(H-b)/H,z=finger.z+s*.036,l=x-s*w/2,r=x+s*w/2
@@ -57,19 +57,19 @@ export function lettering(site){
   }
  }
  const gate=d.lots.find(p=>p.type==='gate')
- draw(gate.x,gate.y+gate.h-(gate.style==='timber'?.74:gate.style==='castle'?2.19:.77),gate.z+2.065,4.5,.956,0,160)
+ if(l.lettering!==false)draw(gate.x,gate.y+gate.h-(gate.style==='timber'?.74:gate.style==='castle'?2.19:.77),gate.z+2.065,4.5,.956,0,160)
  const inn=d.lots.find(p=>p.room)
  if(inn){
   const bays=Math.max(2,Math.floor(inn.w/2.43)),x=inn.x+(inn.w-.34)*(.5/bays-.5)
   ctx.fillStyle='#28160e';ctx.fillRect(0,1300,768,172)
   ctx.strokeStyle='#ce9f58';ctx.lineWidth=6;ctx.strokeRect(8,1309,752,153)
   ctx.fillStyle='#ffe1a1';ctx.font='bold 78px Georgia, serif';ctx.fillText('GUEST ROOMS',384,1387,696)
-  draw(x,inn.y+1.66,inn.z+inn.d/2+.35,.98,.218,1300,1472)
+  if(l.lettering!==false)draw(x,inn.y+1.66,inn.z+inn.d/2+.35,.98,.218,1300,1472)
   draw(inn.x,inn.y+1.899,inn.z-2.588,1.71,1.461,192,822)
-  draw(inn.x,inn.y+2.88,inn.z+inn.d/2+1.184,2.6,.311,836,928)
+  if(l.lettering!==false)draw(inn.x,inn.y+2.88,inn.z+inn.d/2+1.184,2.6,.311,836,928)
  }
  const hall=d.lots.find(p=>p.hall)
- if(hall)draw(hall.x,hall.y+2.667,hall.z+hall.d/2+.266,2.42,.255,1190,1271)
+ if(hall&&l.lettering!==false)draw(hall.x,hall.y+2.667,hall.z+hall.d/2+.266,2.42,.255,1190,1271)
  const who=crew(d)
  for(const [i,l] of d.shops.entries()){
   if(who(l)[1].carvedSigns)continue
@@ -115,7 +115,10 @@ export function charter(site,won,palette){
  if(won){
   flag(b,2.08,3.16,0,2.63,2.04,l.dye)
   lathe(b,'brass',gilt,0,3.23,0,[[.2,0],[.2,.03],[.12,.06],[.08,.13],[.15,.24],[.16,.34],[.1,.44],[.03,.5],[.0001,.56]],14)
-  for(const f of sides)b.lamp(f*2.06,3,.2,1.1,{glow:2})
+  for(const f of sides){
+   if(l.candle)l.candle(b,f*2.06,3,.2,2)
+   else b.lamp(f*2.06,3,.2,1.1,{glow:2})
+  }
  }
  const group=b.finish(b.batches.hull?{...yard(),...palette}:palette)
  for(const air of atmosphere(b.fx))group.add(air)
