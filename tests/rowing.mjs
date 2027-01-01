@@ -6,7 +6,7 @@ import {slipOf} from '../shared/skiffs.js'
 process.env.VITE_DIAG='1'
 let slip
 const v=await voyage('rowing',({world,p,w})=>{
- world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1};w.time=700;slip=slipOf(world.atlas,'west')
+ world.action(p,{type:'expedition',op:'land',port:'west'});p.shipless=false;w.time=700;slip=slipOf(world.atlas,'west')
  if(process.env.LOOK)p.look=JSON.parse(process.env.LOOK)
  // Out on the open water, a stone's throw from the pier.
  const s={x:slip.x-34,z:slip.z-8,yaw:slip.yaw,y:0,v:0,l:0,r:0,at:w.time};w.province.skiffs={west:s};Object.assign(p.travel,{x:s.x,z:s.z,y:-.5,yaw:s.yaw,row:'west',seat:+process.env.SEAT||0});p.district='west'

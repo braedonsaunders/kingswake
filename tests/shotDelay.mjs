@@ -11,7 +11,7 @@ const v=await voyage('shot-delay',({world,p,w,ashore})=>{
  for(const n of nearbyGrove(world.atlas.source,x,z,60))w.province.felled[n.id]=-1
  Object.assign(w.province.encounters[c.id],{cleared:true,spawned:true,looted:true})
  w.province.enemies.push({id:++w.serial,hp:9000,maxHp:9000,kind:'bandit',name:'Bandit',post:true,wild:true,index:0,group:c.id,x,z:z-11,y:world.atlas.height(x,z-11),angle:Math.PI,walk:0,next:0,wind:0,beat:0,alert:3})
- p.first={s:9};w.time=700
+ p.shipless=false;w.time=700
  Object.assign(p.gear,{repeater:true})
  p.belt=['repeater','musket','sword','axe','lantern']
  Object.assign(p.goods,{ammo:60});p.loaded={repeater:10}

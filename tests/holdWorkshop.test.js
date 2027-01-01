@@ -36,7 +36,7 @@ test('Below-deck furniture leaves the landings, berths and the way to the stove 
 test('A captain builds and uses a gunsmith’s bench below deck without moving anything upstairs',()=>{
  const world=new World(),p=world.add('a','A'),s=p.ship
  Object.assign(s,vessel(p.id,{id:'west',x:0,z:0,yaw:0},'barge'),{wheel:-1,active:true})
- p.travel=null;p.atYard=false;p.first={s:9}
+ p.travel=null;p.atYard=false;p.shipless=false
  world.w.workshop.known.locks=true
  const q=deckhand(world,p),b=lowerBase(s),f=firstSpace(b,'gunsmith',[])
  const c=cabinOf(s.hull)

@@ -7,7 +7,7 @@ import {bearing} from '../shared/navy.js'
 import {fakePad,thumbs} from './gamepad.mjs'
 
 const v=await voyage('berths',({world,p,w})=>{
- p.first={s:3};p.gold=1600;w.time=570;p.goods.wood=2
+ p.shipless=false;p.gold=1600;w.time=570;p.goods.wood=2
  const land=w.province
  function build(kind,x,z,r=0){
   p.travel={x:x+4,z:z+5,y:world.atlas.height(x+4,z+5),yaw:0,pitch:0,steps:0}

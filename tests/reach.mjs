@@ -6,7 +6,7 @@ import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
 const v=await voyage('reach',({world,p,w,ashore})=>{
  const c=byRoad.get('road-ash'),x=c.x-6,z=c.z+9
- ashore(x,z);p.district='';p.first={s:3};p.tool='sword';w.time=700
+ ashore(x,z);p.district='';p.shipless=false;p.tool='sword';w.time=700
  for(const n of nearbyGrove(world.atlas.source,c.x,c.z,32))w.province.felled[n.id]=-1
  Object.assign(w.province.encounters[c.id],{spawned:true,looted:false,cleared:false,discovered:true})
  w.province.enemies.push({id:++w.serial,hp:95,name:'Archer',kind:'archer',wild:true,index:c.members.indexOf('archer'),group:c.id,x,z:z-3.48,y:world.atlas.height(x,z-3.48),angle:Math.PI,walk:0,next:850,wind:0,beat:0,stun:850})

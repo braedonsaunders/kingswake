@@ -2,7 +2,7 @@ import {voyage,wait} from './harness.mjs'
 import {vessel,offset} from '../shared/navy.js'
 import assert from 'node:assert/strict'
 const v=await voyage('ram',({p,w})=>{
- w.time=640;p.travel=null;p.atYard=false;p.first={s:9}
+ w.time=640;p.travel=null;p.atYard=false;p.shipless=false
  Object.assign(p.ship,vessel(p.id,{id:'west',x:-17000,z:1500,yaw:.35},'frigate'),{active:true,anchor:false,sail:3,canvas:1,speed:16,ambush:1e8,grace:1e8})
  p.ship.fit.frame='beak'
 },{width:1440,height:860})

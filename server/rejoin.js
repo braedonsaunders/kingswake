@@ -1,4 +1,4 @@
-import {unsold,osricLine} from '../shared/firstLight.js'
+import {boatless,noShip} from '../shared/start.js'
 import {whereabouts} from '../shared/crewmates.js'
 import {walkable} from '../shared/lakeside.js'
 import {roadThreat} from '../shared/marches.js'
@@ -30,7 +30,7 @@ export function rejoin(world,p,a){
  const at=whereabouts(o),crew=o.ship===p.ship;if(!at)return
  if(p.mate&&!crew)signOff(world,p)
  const s=p.ship
- if(unsold(p)&&at.ship)return no(osricLine)
+ if(boatless(p)&&at.ship)return no(noShip)
  // A sealed cargo has to go the long way round.
  if(s.bill&&!crew&&(s.active||!at.foot))return no('Deliver or release your cargo first')
  if(p.race)stopRace(world,p,'left')
@@ -42,11 +42,10 @@ export function rejoin(world,p,a){
   // The ship waits at the pier nearest to wherever this is.
   const near=o.travel||o.ship,port=haven(world,near)
   // With friends still aboard, or this close by, she stays where she lies.
-  if(!unsold(p)&&!s.bill&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))&&!(s.active&&at.foot&&hypot(s.x-near.x,s.z-near.z)<600))pullUp(world,s,port)
+  if(!boatless(p)&&!s.bill&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))&&!(s.active&&at.foot&&hypot(s.x-near.x,s.z-near.z)<600))pullUp(world,s,port)
   p.atYard=!!at.yard;p.district=o.district||'';p.travel=null
   if(at.foot)p.travel=beside(world,o.travel)
  }
- if(unsold(p)&&p.district!=='west')p.first.visit=true
  p.guard=false;world.rejoined.set(p.id,now+12)
  world.msg(p.name+' joined '+o.name,'success')
  world.emit({type:'rejoin',only:p.id,where:at.foot?'foot':at.yard?'yard':'sea',travel:p.travel,district:p.district,atYard:p.atYard})

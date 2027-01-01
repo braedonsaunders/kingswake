@@ -6,7 +6,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {homeById,jobOf,pickings,mowPoint,hayBed} from '../shared/farmFolk.js'
 const part=process.env.PART||'sheaves',atlas=await loadAtlas(),land=atlas.source||atlas,id=process.env.ID||(part==='hens'?'farm-109.-23':'farm-105.-27'),h=homeById(land,id),at=(u,v)=>h.at(h.m*u,v)
 const s0=part==='bed'?at(2,1):at(-2.4,24),ok=(k,text)=>{console.log((k?'✔ ':'✖ ')+text);if(!k)process.exitCode=1}
-const v=await voyage('farm-'+part,({p,w,ashore})=>{w.time=part==='bed'?1610:640;p.first={s:9};ashore(s0.x,s0.z);p.district='';p.food=40;p.tool='hands'},{quality:process.env.Q||'balanced',width:1280,height:720})
+const v=await voyage('farm-'+part,({p,w,ashore})=>{w.time=part==='bed'?1610:640;p.shipless=false;ashore(s0.x,s0.z);p.district='';p.food=40;p.tool='hands'},{quality:process.env.Q||'balanced',width:1280,height:720})
 await v.until(s=>s.mode==='play',60000);v.page.setDefaultTimeout(5000);await wait(3000)
 const page=f=>v.page.evaluate(f),prompt=()=>page(()=>document.getElementById('prompt')?.innerText||''),where=async()=>(await v.state()).travel
 const who=id=>v.page.evaluate(id=>{const q=[...kw.farms.live.values()].find(e=>e.folk)?.folk.people.find(q=>q.id===id);return q&&{x:q.x,z:q.z,seen:q.seen,name:q.name}},id)

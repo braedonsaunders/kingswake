@@ -43,7 +43,7 @@ test('the lines go before she does and are the last thing made fast',()=>{
 })
 test('casting off and docking on a live lake: out under her own hands, back onto her own deck, and the wheel is anybody’s who wants it',()=>{
  const said=[],w=new World(undefined,m=>said.push(m)),p=w.add('a'.repeat(64),'Rowan'),s=p.ship,nav=(op,o={})=>w.action(p,{type:'navy',op,rev:s.rev,...o}),run=n=>{for(let i=0;i<n;i++)w.tick()}
- p.first={s:3};helm(p);const lay={x:s.x,z:s.z};nav('depart',{port:'west'})
+ p.shipless=false;helm(p);const lay={x:s.x,z:s.z};nav('depart',{port:'west'})
  assert.ok(s.active&&s.pilotage);let was={x:s.x,z:s.z};assert.ok(range(s,lay)<.01)
  nav('helm',{helm:1,oars:0});nav('fire',{bank:'left'});nav('dock');assert.ok(s.pilotage?.kind==='off','nobody has the wheel yet');assert.equal(w.w.fleet.shots.length,0)
  for(let i=0;i<240&&s.pilotage;i++){w.tick();assert.ok(range(s,was)<1.5);was={x:s.x,z:s.z}}

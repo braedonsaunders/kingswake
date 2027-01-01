@@ -5,7 +5,7 @@ import {district} from '../shared/streets.js'
 import {hallOf,weights,tilt,riddles,shop} from '../shared/quayRooms.js'
 const id=process.argv[2]||'oak',h=hallOf(id),fail=m=>{throw Error(m)};let d,l
 const v=await voyage('quay-'+id,({p,w,world,ashore})=>{
- w.time=+process.env.T||640;p.first={s:9};d=district(world.atlas,world.atlas.ports.find(k=>k.id===id));l=d.lots.find(l=>l.hall)
+ w.time=+process.env.T||640;p.shipless=false;d=district(world.atlas,world.atlas.ports.find(k=>k.id===id));l=d.lots.find(l=>l.hall)
  const q=d.world(l.x,l.z+2.5);ashore(q.x,q.z,l.y,-d.yaw);p.places=['a','b','c'];if(h.kind==='boats')(w.province.halls??={})[id]={n:shop.planks-1,boats:0}
 },{width:+process.env.W||1100,height:+process.env.H||660,quality:process.env.Q||'balanced'})
 const {page}=v;page.setDefaultTimeout(5000)

@@ -17,13 +17,13 @@ import {reserveAt} from '../shared/reserves.js'
 
 function meet(id,hull='brig',friend=false,victories=0){
  const g=new World(),p=g.add('test','Test'),s=p.ship,r=roverById.get(id),f=g.w.fleet
- g.w.time=640;p.first={s:9};p.travel=null;p.atYard=false
+ g.w.time=640;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(s,{hull,victories,active:true,anchor:true,x:r.x+240,z:r.z,grace:1e9,ambush:1e9})
  supply(s);g.helms.get(p.id).calm=0
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
  if(friend){
   const other=g.add('mate','Mate')
-  other.travel=null;other.first={s:9}
+  other.travel=null;other.shipless=false
   Object.assign(other.ship,{active:true,anchor:true,x:s.x+150,z:s.z+50,grace:1e9,ambush:1e9})
  }
  tickPatrols(g,[s])
@@ -49,7 +49,7 @@ test('A passing crew gets time to turn back. A green crew beside it is safe from
  const {g,s,e,f,run,fleet}=meet('tongs')
  assert.equal(fleet.length,3)
  const p=g.add('green','Green'),o=p.ship
- p.travel=null;p.first={s:1}
+ p.travel=null;p.shipless=false
  Object.assign(o,{...offset(s,0,-40),active:true,anchor:true,ambush:1e9})
  g.helms.get(p.id).calm=0
  run(76)
@@ -375,7 +375,7 @@ test('A landing belongs to one ship on each side. Crewmates return together and 
  const mate=g.add('mate','Mate'),other=g.add('other','Other')
  Object.assign(mate,{own:mate.ship,ship:s,mate:p.id,travel:null})
  Object.assign(s,{x:deck.x+22,z:deck.z})
- other.travel=null;other.first={s:9}
+ other.travel=null;other.shipless=false
  Object.assign(other.ship,{x:deck.x+32,z:deck.z,active:true,anchor:true})
  const board=o=>g.action(o,{type:'navy',op:'post',id:'tap'})
  board(p)
@@ -529,7 +529,7 @@ test('One young crew can pick a fight while another crosses the line of fire',()
 test('A cove sentry warns a passing trader without hitting her or blaming the next visitor',async()=>{
  const {coves}=await import('../shared/anchorages.js')
  const c=coves[0],g=new World(),p=g.add('boat','Boat'),s=p.ship,f=g.w.fleet
- p.travel=null;p.atYard=false;p.first={s:9};g.w.time=700
+ p.travel=null;p.atYard=false;p.shipless=false;g.w.time=700
  Object.assign(s,offset(c,0,-140),{active:true,hull:'trader',anchor:true,grace:1e8,ambush:1e8})
  supply(s);g.helms.get(p.id).calm=0
  const calls=[],shots=new Set()

@@ -10,7 +10,7 @@ let v
 const timer=setTimeout(()=>{process.exitCode=1;v?.close()},210000)
 try{
  v=await voyage('allocations',({world,p,w,ashore})=>{
-  w.time=660;p.first={s:9};p.ship.active=false
+  w.time=660;p.shipless=false;p.ship.active=false
   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west')),s=d.world(0,-12)
   ashore(s.x,s.z,d.ground(s.x,s.z),d.yaw)
  },{width,height,quality,source:true,nativeFrames:true,before:page=>page.addInitScript(monitor,true)})

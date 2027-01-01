@@ -3,7 +3,7 @@ import {voyage,wait} from './harness.mjs'
 
 const ride=process.env.RIDE
 const v=await voyage('wanted-sea',async({world,w,p,ashore})=>{
- w.time=640;p.first={s:9}
+ w.time=640;p.shipless=false
  const {poseOf}=await import('../server/steamers.js'),{toWorld}=await import('../shared/steamDeck.js')
  const a=poseOf(world,'augusta')
  if(ride){

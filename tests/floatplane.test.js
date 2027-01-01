@@ -12,7 +12,7 @@ const command=(world,p,op,data)=>world.action(p,{type:'transport',op,...data})
 const waters={drift:{x:-5187.92,z:2567.74,yaw:-2.88},bell:{x:42034,z:2109,yaw:-2.88}}
 function afloat(port='bell'){
  const world=new World(),p=world.add('rowan','Rowan'),id=++world.w.serial
- p.first={s:3}
+ p.shipless=false
  const plane=world.w.province.vehicles[id]=vehicle(id,'plane',p.id,waters[port])
  p.travel={...ahead(plane,0,-2),y:-.59,yaw:0,pitch:0,swim:true,steps:0}
  const action=(op,data)=>command(world,p,op,data)

@@ -30,7 +30,7 @@ const v=await voyage('routes',({world,p,w,ashore})=>{
  for(const b of V.builds){b.done=true;b.count=b.total;b.paid={...b.cost}}
  const D=V.hearths[home.id];for(let i=0;i<20000&&D.folk.length<5;i++){tick(.1);D.next=0;if(D.boat){D.boat.in=Math.min(D.boat.in,w.time);D.boat.stay=0}}
  D.next=1e9;D.folk.forEach((q,i)=>{const b=[landings[0],landings[0],stall,yard,landings[1]||landings[0]][i];q.j=b?.id||0;q.own=0});for(const d of Object.values(V.hearths))d.next=1e9
- w.time=round(w.time/2400)*2400+500;tick(2);p.gold=300;p.goods.wood=0;p.first={s:9}
+ w.time=round(w.time/2400)*2400+500;tick(2);p.gold=300;p.goods.wood=0;p.shipless=false
  const a=atan2(home.x-stall.x,stall.z-home.z);ashore(stall.x+3*sin(a),stall.z-3*cos(a),undefined,a+PI)
  since('set up'); console.log('landings',landings.length,'stall',!!stall,'smithy',!!yard,'second town',other&&round(hypot(other.x-home.x,other.z-home.z))+' m','people',D.folk.length)
 },{width,height,options:{god:true}})

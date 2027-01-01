@@ -6,7 +6,7 @@ import {vessel,offset,specs,bearing,wrap} from '../shared/navy.js'
 const kinds=(process.env.KINDS||'round,chain,grape,hot').split(','),hull=process.env.HULL||'gunscow',far=+process.env.FAR||70
 let foe
 const v=await voyage('gunnery',({p,w})=>{
- const s=p.ship;p.first={s:9};p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||820
+ const s=p.ship;p.shipless=false;p.travel=null;p.atYard=false;w.time=+process.env.CLOCK||820
  Object.assign(s,{hull,rev:1,active:true,anchor:true,sail:0,canvas:0,x:-14000,z:-2200,yaw:1.6,speed:0,grace:1e9,ambush:1e9,hp:specs({...s,hull}).hp,crew:specs({...s,hull}).hands,fit:{...s.fit,hold:'locker'},order:'gun',mag:{chain:40,grape:40,hot:30}})
  const at=offset(s,far,-6),e=foe=vessel(-900001,{...at,yaw:s.yaw+.35},process.env.FOE||'crown');Object.assign(e,{name:'The Mark',company:1,sail:0,canvas:0,speed:0,active:true,anchor:true,rig:14,ready:{left:1e9,right:1e9,deck:1e9,stern:1e9}})
 },{quality:process.env.QUALITY||'balanced'})

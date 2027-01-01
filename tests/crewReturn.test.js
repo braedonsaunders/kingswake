@@ -10,7 +10,7 @@ import {pullUp} from '../server/navy.js'
 
 function crew(){
  const w=new World(),a=w.add('captain','Captain'),b=w.add('mate','Mate')
- for(const p of [a,b]){p.first={s:9};p.travel=null}
+ for(const p of [a,b]){p.shipless=false;p.travel=null}
  const port=w.atlas.ports[0],s=a.ship,own=b.ship
  Object.assign(s,vessel(a.id,port,'frigate'),{active:true,x:-17000,z:1500,yaw:1,speed:5,sail:2,anchor:false,grace:1e9,ambush:1e9})
  w.action(b,{type:'mate',op:'join',id:a.id})

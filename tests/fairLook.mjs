@@ -6,7 +6,7 @@ import {siteById,markAt} from '../shared/sites.js'
 const s=siteById.get('noelville-fairground')
 const v=await voyage('fair-look',({p,world})=>{
  const at=markAt(s,{x:0,z:24})
- p.first={s:5};world.w.time=900;p.god=true
+ p.shipless=false;world.w.time=900;p.god=true
  p.travel={...p.travel,...at,y:at.y??s.y??0,yaw:-(s.yaw||0),pitch:0,steps:0,swim:false}
 },{width:1280,height:720})
 const {page}=v

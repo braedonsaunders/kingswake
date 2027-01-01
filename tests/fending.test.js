@@ -29,7 +29,7 @@ test('water beside a narrow bow is water',()=>{
 })
 test('every ship in a full yard leaves it and comes home through open water only',()=>{
  const game=new World(),p=game.add('wayfarer','Wayfarer'),v=game.w.province,t=game.atlas
- p.first={s:9};game.w.serial=30
+ p.shipless=false;game.w.serial=30
  v.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
  v.builds=[{id:30,kind:'deck',x:-19627,z:-760.5,y:1.33,r:0,done:true,owner:p.id}]
  testDock(game,p)
@@ -47,7 +47,7 @@ test('every ship in a full yard leaves it and comes home through open water only
 })
 test('the dock order brings her back to her own slip',()=>{
  const said=[],w=new World(undefined,m=>said.push(m)),p=w.add('wayfarer','Wayfarer'),v=w.w.province
- p.first={s:9};w.w.serial=30;v.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
+ p.shipless=false;w.w.serial=30;v.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
  v.builds=[{id:30,kind:'deck',x:-19627,z:-760.5,y:1.33,r:0,done:true,owner:p.id}];testDock(w,p)
  assert.ok(takeShip(w,p,p.ships.find(o=>o.hull==='frigate')))
  const s=p.ship,port=s.port;assert.ok(harbour(v,port));p.travel=null;p.atYard=false

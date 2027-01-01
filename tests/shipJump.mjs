@@ -1,7 +1,7 @@
 // Off a ship at a pier: the jump is a jump, and the eyes stay where they look.
 import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
-const v=await voyage('ship-jump',({p,world})=>{p.first={s:5};world.w.time=900},{width:1280,height:720})
+const v=await voyage('ship-jump',({p,world})=>{p.shipless=false;world.w.time=900},{width:1280,height:720})
 const {page}=v
 try{
  await page.waitForFunction(()=>['nav','play'].includes(window.kw?.mode)&&window.kw.walker,null,{timeout:60000})

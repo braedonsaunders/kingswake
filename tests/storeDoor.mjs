@@ -9,7 +9,7 @@ import {loadAtlas} from '../server/atlas.js'
 loadAtlas()
 const one=sites.flatMap(s=>s.solids.filter(o=>o.lock).map(o=>({s,b:o._b,sp:buildingSpec(o._b)})))[+(process.env.N||0)],{s,b,sp}=one
 const spot=z=>{const q=from(b,0,sp.d/2+z);return {...toWorld(s,q.x,q.z),y:s.y+(b._y||0)+.08}}
-const v=await voyage('store-door',({p,w,ashore})=>{w.time=1600;p.first={s:3};p.tool='hands';const q=spot(1.5);ashore(q.x,q.z,q.y,(s.yaw||0)-(b.a||0));p.district=''},{width:1280,height:720})
+const v=await voyage('store-door',({p,w,ashore})=>{w.time=1600;p.shipless=false;p.tool='hands';const q=spot(1.5);ashore(q.x,q.z,q.y,(s.yaw||0)-(b.a||0));p.district=''},{width:1280,height:720})
 try{
  const {page,snap}=v,q=spot(0),out=spot(1),off=()=>page.evaluate(([x,z,X,Z])=>{const w=window.kw.walker;return (w.x-x)*(X-x)+(w.z-z)*(Z-z)},[q.x,q.z,out.x,out.z])
  await wait(2500);await page.keyboard.down('w');await wait(900);await page.keyboard.up('w')

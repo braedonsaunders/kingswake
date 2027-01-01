@@ -14,7 +14,7 @@ const shots=[
  ['night',mid(7,2.35),spot(-8,9,.4),1580]
 ]
 const v=await voyage('chaudiere',({p,w,ashore})=>{
- p.first={s:5};w.time=580;w.yearStart=yearStartFor(w.time,7,5)
+ p.shipless=false;w.time=580;w.yearStart=yearStartFor(w.time,7,5)
  const [x,y,z]=mid(14,0)
  ashore(x,z,y)
 },{headed:true,nativeFrames:true,framed:true,width:1440,height:900,quality:process.env.QUALITY||'high',options:{resolution:'full'}})

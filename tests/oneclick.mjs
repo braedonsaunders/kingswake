@@ -11,7 +11,7 @@ const tag=process.env.BIG==='4K'?'4k':process.env.BIG==='1'?'1080':'720'
 const view=process.env.BIG==='4K'?{width:3840,height:2160}:process.env.BIG==='1'?{width:1920,height:1080}:{width:1280,height:720}
 async function begin(name,where){
  const v=await voyage('oneclick-'+tag+'-'+name,o=>{
-  o.p.first={s:9};o.w.time=700;const x=-29400,z=1500;o.ashore(x,z)
+  o.p.shipless=false;o.w.time=700;const x=-29400,z=1500;o.ashore(x,z)
   o.p.goods={};o.p.lay=[]
   if(where==='trunk'){
    const c=vehicle(9901,'car',o.p.id,{x,z,y:o.world.atlas.height(x,z),yaw:0});(o.w.province.vehicles??={})[9901]=c;o.p.travel.ride=9901

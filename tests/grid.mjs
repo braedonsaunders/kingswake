@@ -12,7 +12,7 @@ import {productKey} from '../src/workshopProduct.js'
 const cases=['pick','musket','jerkin','ammo','wood','pemmican','poultice']
 let yard,armour,box,store,pile,table,body
 const v=await voyage('grid',({world,w,p})=>{
- p.first={s:9};w.time=720
+ p.shipless=false;w.time=720
  const add=o=>{const b={id:++w.serial,done:true,paid:{},owner:p.id,r:0,...o};w.province.builds.push(b);return b}
  const bear=found(world,p,add({kind:'camp',x:-19638.5,z:-774.5,y:2.18,paid:{wood:2}}));bear.name='Bear Landing'
  const original=process.env.YARD&&JSON.parse(readFileSync(process.env.YARD)).w.province.builds.filter(b=>b.rack&&b.kind==='largeChest')

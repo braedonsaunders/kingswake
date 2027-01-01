@@ -12,7 +12,7 @@ import {distance} from '../shared/rules.js'
 const take=(w,p,id)=>w.action(p,{type:'transport',op:'take',id})
 function start(){
  const w=new World(),p=w.add('rowan','Rowan')
- p.first={s:3}
+ p.shipless=false
  return {w,p}
 }
 const stand=(w,p,q)=>p.travel={x:q.x,z:q.z,y:w.atlas.height(q.x,q.z),yaw:q.yaw,pitch:0,steps:0}

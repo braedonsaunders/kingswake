@@ -72,13 +72,13 @@ export function makePeople(g,{send,note}={}){
   if(p.quest)return {text:p.thing?'<em class="tale">'+p.quest.page.task+'</em>':p.name+'  ·  <em class="tale">'+p.quest.story.title+'</em>',priority:1.3,open:()=>g.quests.talk(p.quest)}
   if(p.realm){
    const role=p.realm,who={...p.at,...realmNPC(p.place,role),role,speaker:p.who}
-   const first=g.first.meets(who),t=!first&&g.quests.ready(role)
-   const tale=t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!hasRealmBusiness(g,role))?t:null
-   const text=first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title)
-   return {who,first,text,priority:1.05,open:()=>{
+   const t=g.quests.ready(role)
+   const tale=t&&(t.record||g.quests.state().track===t.id||!hasRealmBusiness(g,role))?t:null
+   const text=who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title)
+   return {who,text,priority:1.05,open:()=>{
     const c=g.w.province.casualties?.[p.id]
     if(c?.returned&&c.by===g.p.id)note('“I remember that blow. Keep your hands to yourself this time.”')
-    return first?g.first.talk():tale?g.quests.talk(tale,()=>api.realm(role)):api.realm(role)
+    return tale?g.quests.talk(tale,()=>api.realm(role)):api.realm(role)
    }}
   }
   if(p.hold!=null)return {text:p.name.split(' ')[0]+'  ·  '+g.holds.titleOf(p.resident),priority:1.2,open:()=>g.town.resident(p)}

@@ -2,7 +2,7 @@ import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 // The shallows off Hobb's Balloon leave no room to start a pilot route.
 const v=await voyage('channel11',({p,w})=>{
- w.time=620;p.first={s:3};p.travel=null;p.atYard=false
+ w.time=620;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(p.ship,{active:true,anchor:true,x:-21978,z:-526,yaw:Math.PI,sail:0,speed:0,canvas:0,grace:1e8,ambush:1e8})
 },{width:1280,height:720,options:{flying:false}})
 const {page,key,snap}=v

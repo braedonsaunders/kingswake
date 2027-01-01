@@ -15,7 +15,7 @@ test('only the local dealer can sell each vehicle, once, at the listed price',()
  assert.equal(new Set(stock.map(v=>v.id)).size,stock.length)
  for(const d of dealers)for(const bay of d.bays){
   const world=new World(),p=world.add('rowan','Rowan'),{w}=world,land=w.province
-  p.first={s:3}
+  p.shipless=false
   const o=offer(land,bay),buy=()=>world.action(p,{type:'dealer',op:'buy',id:o.id,at:d.id,name:o.name})
   kinds.add(o.kind)
   assert(!track(o.x,o.z),o.id)
@@ -49,7 +49,7 @@ test('at every keeper, kin can bring an idle vehicle but only its owner can sell
   const id=++w.serial,v=vehicle(id,bay.kind,owner.id,{...bay,x:bay.x+300})
   land.vehicles[id]=v
   land.sold={[bay.id]:1000}
-  p.first={s:9};p.gold=100;p.travel=markAt(site,m)
+  p.shipless=false;p.gold=100;p.travel=markAt(site,m)
   const act=op=>world.action(p,{type:'dealer',op,id,at:d.id})
   const choice=k=>m.talk.nodes.first.choices.find(c=>c.act===k).when(p,w)
   act('fetch');assert.equal(p.gold,100)

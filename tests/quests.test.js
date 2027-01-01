@@ -127,7 +127,7 @@ test('Play every fork to the end with surveyed locations and server rewards, the
 
 test('Local choices, private rewards, abandon, save and one inn stay per traveller per port',()=>{
  const {game,p,b,w}=fixture()
- p.first={s:3};game.action(p,{type:'expedition',op:'yard'})
+ p.shipless=false;game.action(p,{type:'expedition',op:'yard'})
  game.action(p,packet(p,'bowls','track'))
  assert.equal(p.quests.track,'bowls')
  reject(game,p,packet(p,'bowls'))

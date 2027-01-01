@@ -9,7 +9,7 @@ for(const kind of process.env.KINDS?.split(',')||Object.keys(machines)){
  const q=open
  const {x,z}=ahead(q,0,-q.side*1.7)
  const v=await voyage('transport',({w,p,ashore,world})=>{
-  p.first={s:3};p.gold=200;w.time=660
+  p.shipless=false;p.gold=200;w.time=660
   w.province.vehicles={[++w.serial]:vehicle(w.serial,kind,p.id,{...q,y:world.atlas.height(q.x,q.z)})}
   ashore(x,z,world.atlas.height(x,z),Math.atan2(q.x-x,z-q.z))
  },{width:1600,height:900,init:fakePad,options:{controlHints:'always'}})

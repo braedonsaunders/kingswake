@@ -18,7 +18,7 @@ async function seed(root,dir){
  const {World}=await import(pathToFileURL(join(root,'server/world.js')))
  const world=new World(),{w,atlas}=world
  const [a,b]=names.map(name=>world.add(name.toLowerCase(),name))
- for(const p of [a,b]){p.first={s:9};p.atYard=false;p.district='';p.god=true}
+ for(const p of [a,b]){p.shipless=false;p.atYard=false;p.district='';p.god=true}
  a.travel=null
  Object.assign(a.ship,{active:true,x:5000,z:0,anchor:true,speed:0,sail:0,canvas:0,ambush:1e9})
  const x=-18390,z=2271,y=atlas.height(x,z)+.16

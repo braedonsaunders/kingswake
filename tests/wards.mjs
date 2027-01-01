@@ -6,7 +6,7 @@ import {district} from '../shared/streets.js'
 import {yearStartFor} from '../shared/season.js'
 const places=[],inns=!!process.env.INNS
 const v=await voyage('wards',({p,w,world,ashore})=>{
- p.first={s:5};w.time=580;w.yearStart=yearStartFor(w.time,7,5)
+ p.shipless=false;w.time=580;w.yearStart=yearStartFor(w.time,7,5)
  for(const port of world.atlas.ports){
   const d=district(world.atlas,port),{id,name}=port
   if(id==='west')ashore(d.spawn.x,d.spawn.z,d.spawn.y,d.yaw)

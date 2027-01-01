@@ -69,6 +69,7 @@ export const allJobs=()=>[...byJob.values()]
 const jobsForPerson=(placeId,personId)=>allJobs().filter(j=>j._giver.place===placeId&&j._giver.id===personId)
 // A chapter of the story opens when the one before it is finished.
 const before=id=>allJobs().filter(j=>j.next===id)
+export const storyStart=()=>allJobs().find(j=>j.main&&!before(j.id).length)
 export const ready=(j,book)=>!book?.open?.[j.id]&&!book?.done?.[j.id]&&before(j.id).every(o=>book?.done?.[o.id])
 export const offersOf=(placeId,personId,book)=>jobsForPerson(placeId,personId).filter(j=>ready(j,book))
 
@@ -353,6 +354,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const g=resolvePerson(job.giver,job._place,time)
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
+ if(step.do==='settle')return null
  if(step.do==='find'||step.do==='mend'){
   const at=stepWorldPos(job,step)
   return at?{...at,r:step.r||4.5,name:step.label||(step.do==='mend'?'Mend':'Inspect'),kind:step.do}:null
@@ -474,6 +476,7 @@ export function stepTask(entry,p,w){
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
   }
+  case 'settle':return 'Press B and light a fire where nobody lives'
   case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'
   case 'choose':return step.label||'Make a choice'
   default:return job.title

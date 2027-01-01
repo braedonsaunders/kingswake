@@ -4,7 +4,7 @@ import {thumbs,fakePad} from './gamepad.mjs'
 import {launch} from '../shared/skiffs.js'
 const row=process.env.ROW==='1'
 const v=await voyage('bottle',({w,p,ashore})=>{
- w.time=680;p.first={s:9}
+ w.time=680;p.shipless=false
  ashore(-12000,-2000,-.55)
  p.district=''
  if(row){

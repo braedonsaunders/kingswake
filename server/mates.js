@@ -1,8 +1,9 @@
 import {crewDeck,inReach} from '../shared/crewDeck.js'
-import {unsold,waiting,osricLine} from '../shared/firstLight.js'
+import {boatless,shipless,noShip} from '../shared/start.js'
 import {roadThreat} from '../shared/marches.js'
 import {resetCombat} from './combat.js'
 import {leaveAngling} from './angling.js'
+import {begin} from './expedition.js'
 import {stopRace} from './races.js'
 import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
@@ -65,7 +66,7 @@ const carry=(world,p)=>{
 function enlist(world,p,lead){
  const s=lead.ship,own=p.own||p.ship,now=world.w.time
  const no=text=>world.msg(text,'',p.id)
- if(unsold(lead))return no(osricLine)
+ if(boatless(lead))return no(noShip)
  if(p.flight||p.soar)return no('Come down first')
  if(own.board||p.ship.board||own.hitAt&&now-own.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
  if(own.bill)return no('Deliver or release your cargo first')
@@ -75,9 +76,8 @@ function enlist(world,p,lead){
  const out=own.active
  // Joining at sea must not put a spare boat across the captain's
  // approach, or count the destination as already visited.
- if(out&&!unsold(p))pullUp(world,own,portOf(world,own.port)||nearest(world,own))
+ if(out&&!boatless(p))pullUp(world,own,portOf(world,own.port)||nearest(world,own))
  if(out&&!own.active)no(own.name+' is moored at '+(portOf(world,own.port)?.name||'the nearest pier'))
- if(waiting(p))p.first.visit=true
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
  return true
@@ -130,45 +130,37 @@ export function signOff(world,p){
  if(!own)return
  if(s.wheel===p.id)s.wheel=0
  if(s.asked===p.id)s.asked=0
- if(!waiting(p))leaveDeck(world,p)
+ if(!shipless(p))leaveDeck(world,p)
  p.ship=own;delete p.own;delete p.mate
- if(unsold(p)){
-  pullUp(world,own,portOf(world,'west'))
-  if(!p.travel||p.travel.aboard||p.travel.gang){
-   p.travel=null;p.atYard=false
-   world.action(p,{type:'expedition',op:'land'})
-  }
+ if(boatless(p)){
+  if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;begin(world,p)}
   return
  }
  if(p.travel)pullUp(world,own,nearest(world,p.travel))
  else if(!s.active||!layBy(world,own,s))pullUp(world,own,s.active?nearest(world,s):portOf(world,s.port)||nearest(world,s))
 }
-// Before the auction a visitor has no boat and may not even have the
-// fare back. Joining a friend should never cost them their first voyage.
-function backToPier(world,p){
+// Somebody without a boat can always get home from wherever a friend took them.
+function goHome(world,p){
  const q=p.travel,s=p.ship,now=world.w.time
- if(!waiting(p)||!p.first.visit||p.hp<=0||p.down||p.flight||p.soar||p.doing||p.race||p.resting||p.justice?.level||s.bill||p.own?.bill)return
+ if(!shipless(p)||p.hp<=0||p.down||p.flight||p.soar||p.doing||p.race||p.resting||p.justice?.level||s.bill||p.own?.bill)return
  if(s.board||s.hitAt&&now-s.hitAt<20||q&&roadThreat(world.w,q))return world.msg('Not in the middle of a fight','',p.id)
  if(q&&(q.ride||q.deck||q.swim||q.row||q.fall||q.rung))return world.msg('Step ashore first.','',p.id)
- delete p.first.visit
  leaveAngling(world,p)
  delete p.yardFrom
  if(p.mate)signOff(world,p)
- if(p.district==='west'&&p.travel)return
- pullUp(world,p.ship,portOf(world,'west'))
- p.travel=null;p.atYard=false
- world.action(p,{type:'expedition',op:'land'})
+ p.travel=null;begin(world,p)
+ world.emit({type:'rejoin',only:p.id,where:'foot',travel:p.travel,district:'',atYard:false})
 }
 export function mateAction(world,p,a){
- if(a.op==='osric')return backToPier(world,p)
+ if(a.op==='home')return goHome(world,p)
  if(a.op==='join')return signOn(world,p,a)
  if(a.op==='aboard')return climbAboard(world,p,a)
  if(a.op!=='leave'||!p.mate)return
  if(p.ship.board)return world.msg('Not in the middle of a fight','',p.id)
  const s=p.ship,lead=world.active.get(p.mate)
  signOff(world,p)
- if(waiting(p)){
-  world.msg('You left the crew. Daybreak is still at Still Water.'+(p.district!=='west'?' Open the menu to return to Osric Grey.':''),'',p.id)
+ if(shipless(p)){
+  world.msg('You left the crew. The menu takes you back to Shanty Bay.','',p.id)
   if(lead)world.msg(p.name+' left the crew','',lead.id)
   return
  }

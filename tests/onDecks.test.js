@@ -9,7 +9,7 @@ import {nearbyGrove} from '../shared/grove.js'
 const X=-18321,Z=2187
 // Four by four bays of finished floor on trestles, with somebody beside them.
 function yard(n=4,rise=4){
- const world=new World(),{w}=world,p=world.add('ada','Ada');p.first={s:3};w.time=700
+ const world=new World(),{w}=world,p=world.add('ada','Ada');p.shipless=false;w.time=700
  p.ship.active=false
  p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0};p.district=''
  for(const o of nearbyGrove(world.atlas.source||world.atlas,X+14,Z+4,30))w.province.felled[o.id]=o.type==='rock'?w.time+6000:-1

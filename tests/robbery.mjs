@@ -8,7 +8,7 @@ import {toWorld} from '../shared/steamDeck.js'
 const A=loadAtlas(),S=shipOf.get('augusta'),part=process.env.PART||'saloon',SPOT=process.env.SPOT?.split(',').map(Number),T=+(process.env.T||560)
 const [x,z,y,yaw]={saloon:[0,1.9,4.72,Math.PI],deck:[4.1,-7,4.72,Math.PI],captain:[.3,-6.4,7.5,0]}[part].map((v,i)=>SPOT?.[i]??v)
 const v=await voyage('robbery-'+part,({world,p,w})=>{
- w.time=T;p.gold=40;p.first={s:9};p.gear={...p.gear,sword:true};const s=steamAt(A,S,T),q=toWorld(s,x,z)
+ w.time=T;p.gold=40;p.shipless=false;p.gear={...p.gear,sword:true};const s=steamAt(A,S,T),q=toWorld(s,x,z)
  p.travel={x:q.x,z:q.z,y,yaw:s.yaw+yaw,pitch:-.05,steps:0,deck:{id:'augusta',x,z,y,yaw}};p.district='';p.line={paid:'augusta'}
  const o=toWorld(s,-9.6,6);Object.assign(p.ship,{active:true,x:o.x,z:o.z,yaw:s.yaw,speed:0,sail:0,canvas:0,anchor:true,tow:'augusta'})
  if(part!=='saloon')w.province.steam={augusta:{white:T+900,mend:T+900,hurt:300}}

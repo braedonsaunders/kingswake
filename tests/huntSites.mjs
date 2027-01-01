@@ -6,7 +6,7 @@ export function clearing(world,p,kind,range){
  const a=world.atlas,w=world.w
  w.time=['wolf','raccoon'].includes(kind)?1800:630
  const h=herdById(a,sites[kind]),{x,z}=roam(a,h,0,w.time)
- p.tool='sword';p.district='';p.first={s:3}
+ p.tool='sword';p.district='';p.shipless=false
  p.travel={x,z:z+range,y:a.height(x,z+range),yaw:0,pitch:-.1,steps:0}
  for(const n of nearbyGrove(a.source,x,z,26))w.province.felled[n.id]=-1
  return {x,z,id:h.id+'/0'}

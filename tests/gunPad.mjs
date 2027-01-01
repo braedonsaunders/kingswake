@@ -8,7 +8,7 @@ const v=await voyage('gun-pad',({p,w,ashore})=>{
  const c=byRoad.get('road-ash')
  ashore(c.x-6,c.z+9)
  Object.assign(w.province.encounters[c.id],{cleared:true,spawned:true,looted:true})
- p.first={s:9};w.time=700
+ p.shipless=false;w.time=700
  Object.assign(p.gear,{rifle:true,musket:true})
  p.belt=['rifle','musket','sword','axe','lantern']
  Object.assign(p.goods,{ammo:24})

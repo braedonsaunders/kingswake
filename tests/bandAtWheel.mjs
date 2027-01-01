@@ -12,7 +12,7 @@ for(const skiff of [false,true]){
  const v=await voyage('band-at-wheel',({world,p,w,ashore})=>{
   // The fourth afternoon of the tour, after the band berths and before the packet blocks the exit.
   w.time=3*2400+1220
-  p.first={s:9}
+  p.shipless=false
   const band=companyAt('band',w)
   assert.equal(band.port,'west')
   assert.ok(band.playing)

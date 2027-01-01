@@ -10,7 +10,7 @@ const atlas=loadAtlas()
 // Out on the lake, so far off the beam of the flight that is under way.
 function out(k,far,t=200){
  const events=[],w=new World(undefined,e=>events.push(JSON.parse(JSON.stringify(e)))),p=w.add('one','Iris'),s=p.ship
- w.w.time=k*period+t;p.first={s:9}
+ w.w.time=k*period+t;p.shipless=false
  const q=flightAt(atlas,w.w.time),at=offset(q,far,0)
  p.travel=null;p.atYard=false
  Object.assign(s,{active:true,anchor:false,sail:0,x:at.x,z:at.z,yaw:q.yaw,grace:1e9,ambush:1e9,total:0});w.helms.get(p.id).calm=0

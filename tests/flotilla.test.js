@@ -13,7 +13,7 @@ import {harbours} from '../shared/harbours.js'
 import {range,specs,vessel,design,offset} from '../shared/navy.js'
 function start(){
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),p=w.add('1','One')
- p.first={s:3};p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
+ p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
  return {w,p,s:p.ship,v:w.w.province,notices}
 }
 const refit=(w,p,hull,name)=>w.action(p,{type:'navy',op:'refit',design:{hull,fit:p.ship.fit,name},rev:p.ship.rev})
@@ -52,7 +52,7 @@ test('a swimmer calls a spare, finds her alongside, still there after a restart,
  const {w,p}=start()
  refit(w,p,'trader','Dancer');swim(p)
  const s=p.ships[0],from={...s},q=w.add('2','Two')
- q.first={s:3};swim(q,p.travel.x,p.travel.z)
+ q.shipless=false;swim(q,p.travel.x,p.travel.z)
  fleet(w,q,'send',s);assert.ok(!s.eta)
  fleet(w,p,'take',s);assert.ok(!p.travel.aboard)
  fleet(w,p,'send',s)

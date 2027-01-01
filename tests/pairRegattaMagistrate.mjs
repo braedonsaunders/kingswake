@@ -124,9 +124,9 @@ console.log('--- PART 1: The Tin-Tub Regatta ---')
   const jB=toWorld(regatta,.4,17.4),sB=toWorld(regatta,2.2,17.4)
   const yA=Math.max(world.atlas.height(jA.x,jA.z),siteFloor(jA.x,jA.z,regatta.y+6))
   const yB=Math.max(world.atlas.height(jB.x,jB.z),siteFloor(jB.x,jB.z,regatta.y+6))
-  p.first={s:9};p.district='';p.tool='hands';p.safe=1e9
+  p.shipless=false;p.district='';p.tool='hands';p.safe=1e9
   p.travel={x:jA.x,y:yA,z:jA.z,yaw:yawTo(jA,sA),pitch:-.18,steps:0}
-  q.first={s:9};q.district='';q.tool='hands';q.safe=1e9
+  q.shipless=false;q.district='';q.tool='hands';q.safe=1e9
   q.travel={x:jB.x,y:yB,z:jB.z,yaw:yawTo(jB,sB),pitch:-.18,steps:0}
  },{width:1280,height:720,quality:'balanced'})
 
@@ -274,10 +274,10 @@ console.log('--- PART 2: The Magistrate ---')
   const qPos=toWorld(magistrate,2.9,3.4)
   const pY=Math.max(world.atlas.height(pPos.x,pPos.z),siteFloor(pPos.x,pPos.z,magistrate.y+6))
   const qY=Math.max(world.atlas.height(qPos.x,qPos.z),siteFloor(qPos.x,qPos.z,magistrate.y+6))
-  p.first={s:9};p.district='';p.tool='hands';p.safe=1e9
+  p.shipless=false;p.district='';p.tool='hands';p.safe=1e9
   p.goods.trailbread=2
   p.travel={x:pPos.x,y:pY,z:pPos.z,yaw:yawTo(pPos,gooseWorld),pitch:-.18,steps:0}
-  q.first={s:9};q.district='';q.tool='hands';q.safe=1e9
+  q.shipless=false;q.district='';q.tool='hands';q.safe=1e9
   q.goods.trailbread=0
   q.travel={x:qPos.x,y:qY,z:qPos.z,yaw:yawTo(qPos,gooseWorld),pitch:-.1,steps:0}
  },{width:1280,height:720,quality:'balanced'})
@@ -362,7 +362,7 @@ console.log('--- PART 3: Off-screen friend edge tag stacking ---')
   const iPos=toWorld(magistrate,1.2,2.2)
   const yOf=q=>Math.max(world.atlas.height(q.x,q.z),siteFloor(q.x,q.z,magistrate.y+6))
   for(const [u,pos] of [[p,pPos],[d,dPos],[i,iPos]]){
-   u.first={s:9};u.district='';u.tool='hands';u.safe=1e9
+   u.shipless=false;u.district='';u.tool='hands';u.safe=1e9
    u.travel={x:pos.x,y:yOf(pos),z:pos.z,yaw:0,pitch:-.05,steps:0}
   }
   const ahead=toWorld(magistrate,1.2,-20)

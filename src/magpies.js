@@ -1,3 +1,4 @@
+import {shipless} from '../shared/start.js'
 import {flightAt,stolen,stolenById,flights} from '../shared/magpies.js'
 import {shores} from '../shared/realm.js'
 const {hypot,ceil,min}=Math
@@ -14,7 +15,7 @@ export function makeMagpies(g,{note}){
  }
  const settled=()=>flightAt(g.shore,time())
  // Not on somebody's first morning.
- const known=()=>g.p&&!(g.p.first?.s<2)&&((g.p.ship?.total||0)>1500||g.p.hauled?.length>0)
+ const known=()=>g.p&&!shipless(g.p)&&((g.p.ship?.total||0)>1500||g.p.hauled?.length>0)
  const owed=()=>(g.p.hauled||[]).filter(k=>!g.p.returned?.includes(k)).map(k=>stolenById[k])
  function update(){
   if(!g.w||!g.p||g.clock-looked<.8)return

@@ -7,7 +7,7 @@ const v=await voyage('west11',({ashore,w,p,world})=>{
  d=district(world.atlas,world.atlas.ports.find(o=>o.id==='west'))
  const pt=d.world(0,36)
  ashore(pt.x,pt.z,1.4,-d.yaw)
- w.time=0;p.first={s:8}
+ w.time=0;p.shipless=false
 },{width:1280,height:720,options:{flying:true}})
 try{
  const {page}=v

@@ -8,7 +8,7 @@ import {endById} from '../shared/haulage.js'
 const mill=endById.get('verret-mill'),yaw=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
 let cart,row=[],to
 const v=await voyage('haulage',({world,p,w,ashore})=>{
- w.time=1100;p.first={s:9};p.district='';p.ship.active=false;p.god=true;ashore(mill.x,mill.z)
+ w.time=1100;p.shipless=false;p.district='';p.ship.active=false;p.god=true;ashore(mill.x,mill.z)
  const at=(kind,dx,dz)=>{const x=mill.x+dx,z=mill.z+dz,o=vehicle(++w.serial,kind,p.id,{x,z,y:world.atlas.height(x,z),yaw:.6});w.province.vehicles[o.id]=o;return o}
  cart=at('buggy',9,9);row=['horse','carriage','car'].map((k,i)=>Object.assign(at(k,9+i*6,18),{load:{by:-1,k:['flour','pork','nails'][i],n:4}}))
 },{quality:'high',options:{god:true},width:1280,height:720})

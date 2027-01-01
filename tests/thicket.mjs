@@ -10,7 +10,7 @@ const all=[];for(const [x,z] of [[4080,-10752],[5160,-11304],[-18720,11568]])all
 // One with clear ground on some side of it, big enough to matter.
 const pick=(form,lo,hi)=>{for(const n of all.filter(n=>n.form===form&&n.s>lo&&n.s<hi))for(let a=0;a<6.2;a+=.5){let ok=true;for(let d=1;d<5&&ok;d+=.5){const x=n.x+sin(a)*d,z=n.z-cos(a)*d;ok=Math.abs(atlas.height(x,z)-n.y)<.3+d*.25&&!nearbyGrove(src,x,z,3).some(o=>o!==n&&hypot(o.x-x,o.z-z)<bulk(o)+.5)}if(ok)return {n,a}}}
 const list=[[11,.3,.6],[7,.3,.7],[3,.3,.6],[0,.9,1.6],[2,.7,1.2],[9,.6,1.2]].map(p=>pick(...p)).filter(Boolean)
-const v=await voyage('thicket',({p,w})=>{const {n,a}=list[0];w.time=700;p.god=true;p.first={s:9};const x=n.x+sin(a)*4.4,z=n.z-cos(a)*4.4;p.travel={x,z,y:atlas.height(x,z),yaw:atan2(n.x-x,z-n.z),pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced'})
+const v=await voyage('thicket',({p,w})=>{const {n,a}=list[0];w.time=700;p.god=true;p.shipless=false;const x=n.x+sin(a)*4.4,z=n.z-cos(a)*4.4;p.travel={x,z,y:atlas.height(x,z),yaw:atan2(n.x-x,z-n.z),pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced'})
 try{
  await wait(3500)
  for(const [i,{n,a}] of list.entries()){

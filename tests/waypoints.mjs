@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 for(const mode of process.argv.length>2?process.argv.slice(2):['shore','helm']){
  const helm=mode==='helm',map=helm?'#nv-map':'#lb-map'
  const v=await voyage('waypoints',({world,p,w})=>{
-  p.first={s:3};w.time=560
+  p.shipless=false;w.time=560
   if(helm){
    const s=steamAt(world.atlas,shipOf.get('augusta'),560)
    p.travel=null;p.atYard=false

@@ -9,7 +9,7 @@ const limit=setTimeout(()=>process.emit('SIGALRM'),115000)
 try{
  const t=Date.now()
  v=await voyage('tunnel',({world,p,w,ashore})=>{
-  w.time=700;p.first={s:9};p.ship.active=false;p.district=''
+  w.time=700;p.shipless=false;p.ship.active=false;p.district=''
   const dig=e=>{world.earth.push(e);world.atlas.apply(e)}
   for(let i=-13;i<=11;i++)dig({x,z:z+i,y:.45,r:1.25,lo:-.55,hi:1.27})
   dig({x,z:z+11,y:1,r:1.5,lo:-.55,hi:6})

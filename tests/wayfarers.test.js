@@ -56,7 +56,7 @@ function waitingFor(role){
  const world=new World(),p=world.add('test','Lynn'),j=journeys.find(j=>j.role===role)
  world.w.time=605;world.beats=5
  const v=placement(j,605)
- p.first={s:9};p.travel={...v,x:v.x+1.9};p.gold=20
+ p.shipless=false;p.travel={...v,x:v.x+1.9};p.gold=20
  tickTraffic(world)
  return {world,p,j,a:world.traffic.get(j.id)}
 }

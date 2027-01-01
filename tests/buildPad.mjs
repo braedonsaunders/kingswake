@@ -7,7 +7,7 @@ import {fakePad,thumbs} from './gamepad.mjs'
 
 const X=-18390,Z=2271,size=(process.env.SIZE||'1280x720').split('x').map(Number)
 const v=await voyage('build-pad',({world,w,p,ashore})=>{
- w.time=700;p.first={s:3};ashore(X,Z+8);p.district=''
+ w.time=700;p.shipless=false;ashore(X,Z+8);p.district=''
  for(const q of nearbyGrove(world.atlas.source||world.atlas,X+14,Z+4,34))w.province.felled[q.id]=q.type==='rock'?w.time+6000:-1
  p.goods.wood=200;world.action(p,{type:'expedition',op:'plan',kind:'camp',x:X,z:Z,r:0})
  const camp=w.province.builds[0];Object.assign(camp,{done:true,count:camp.total,paid:{...camp.cost}})

@@ -6,7 +6,7 @@ import {hulls,supply} from '../shared/navy.js'
 import {holdLimit} from '../shared/goods.js'
 const list=(process.env.HULLS||Object.keys(hulls).join(',')).split(',')
 const v=await voyage('fleet',({world,p,w})=>{
- w.time=700;p.first={s:9};p.gold=1e5;p.travel=null
+ w.time=700;p.shipless=false;p.gold=1e5;p.travel=null
  Object.assign(p.ship,{active:true,anchor:false,x:-17000,z:1500,yaw:.9,speed:6,sail:2,canvas:.66,grace:1e9,ambush:1e9,total:9000,hull:list[0].split(':')[0],owned:Object.keys(hulls)});supply(p.ship);const full=Number(list[0].split(':')[1]??.05),room=holdLimit(p.ship);Object.assign(p.ship.goods,{wood:Math.floor(room*full*.6),food:Math.floor(room*full*.3)})
 },{width:1280,height:760,options:{fov:72}})
 const {page}=v

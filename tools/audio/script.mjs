@@ -28,7 +28,6 @@ import {ports} from '../../shared/harbors.js'
 import {cries} from '../../shared/ferries.js'
 import {gossip,local,parts as sides} from '../../shared/gossip.js'
 import {awake} from '../../shared/echoes.js'
-import {lotTalk,hail} from '../../shared/firstLight.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
 import {pending as watch} from './watch.mjs'
@@ -167,10 +166,8 @@ export function script(){
  const kids={lad:'young-1',cub:'young-2',lass:'young-3'}
  for(const [id,r] of Object.entries(racers))add('kid.'+id,r.line,{quote:kids[r.as]})
  add('kid.again',rematch,{quote:'young-1'});for(const [k,t] of Object.entries(tips))add('kid.tip-'+k,t,{quote:'young-3'})
- for(const [k,page] of Object.entries(lotTalk.nodes))add('first.'+k,page.text,{quote:'Osric Grey'},'',spoken(page.text))
  // The skipper of the packet, a voice that carries.
  for(const q of ports){add('ferry.in-'+q.id,cries.in(q.name),'folk-5','folk-5',cries.in(q.name),'[calling out, brisk and friendly] ');add('ferry.last-'+q.id,cries.last(q.name),'folk-5','folk-5',cries.last(q.name),'[calling out, brisk and friendly] ')}
- add('first.hail',hail,'Osric Grey','Osric Grey',hail,'[calling out over the water, cheerful] ')
  // The admirer talks all day long. Some of it is on a page.
  const tibbs=fan.admirer.name
  for(const [k,[text,how]] of Object.entries(fan.cries))add('fan.'+k,text,tibbs,tibbs,text,how)

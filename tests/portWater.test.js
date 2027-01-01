@@ -7,7 +7,7 @@ import {settle,tickNavy} from '../server/navy.js'
 import {specs,range,hulls,plot} from '../shared/navy.js'
 const w=new World(),chart=w.atlas,oak=chart.ports.find(p=>p.id==='oak')
 const p=w.add('a'.repeat(64),'Cole'),s=p.ship
-p.first={s:4};p.travel=null;p.atYard=false
+p.shipless=false;p.travel=null;p.atYard=false
 const act=(op,more={})=>w.action(p,{type:'navy',rev:s.rev,op,...more})
 test('Sylhaven accepts the reported approaches even at anchor and facing away',()=>{
  for(const anchor of [false,true])for(const [x,z] of [[-26859,1024],[-26868,1027],[-26849,950],[-26850,958],[-26868,1015],[-26881,1006]]){
@@ -48,7 +48,7 @@ test('the timber at every port stops a ship but leaves berths and their exits cl
 test('Sylhaven mill stops Cole on the way in and a harder strike costs more',()=>{
  const damage=speed=>{
   const lake=new World(),a=lake.add('b'.repeat(64),'Arlo'),ship=a.ship
-  a.travel=null;a.atYard=false;a.first={s:5}
+  a.travel=null;a.atYard=false;a.shipless=false
   Object.assign(ship,{x:-26854,z:981,yaw:.17,active:true,speed,anchor:false,canvas:speed/18,sail:speed>10?3:1,grace:1e7})
   const before=ship.hp
   for(let i=0;i<135;i++)lake.tick()
@@ -86,7 +86,7 @@ test('the hands pole out at Still Water and show sail while making way into Sylh
 
 test('waiting for the Augusta at Still Water lets her clear the berth',()=>{
  const lake=new World(),captain=lake.add('return','Wren'),ship=captain.ship
- captain.first={s:3};captain.travel=null
+ captain.shipless=false;captain.travel=null
  Object.assign(ship,{active:true,x:-22129.3,z:-323.41,yaw:.918,speed:0,anchor:true})
  lake.w.time=6378.3
  lake.action(captain,{type:'navy',op:'dock',port:'west',rev:ship.rev})

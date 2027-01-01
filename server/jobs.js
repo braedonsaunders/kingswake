@@ -10,9 +10,10 @@ import {floats} from '../shared/flush.js'
 import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
 import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
+import {shipless} from '../shared/start.js'
 import {
  emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,
- bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns
+ bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
 } from '../shared/jobs.js'
 
 // Authoritative side-quest engine. Saves only compact progress per player
@@ -70,8 +71,10 @@ export function initJobs(world){
  world.jobs={active:new Map()}
 }
 export function joinJobs(world,p){
- if(!p?.jobs?.open)return
  storeOf(world.w)
+ const book=p.jobs??=emptyJobs(),story=storyStart()
+ // The story finds everybody, but never pushes aside what they are busy with.
+ if(story&&ready(story,book)){const busy=book.track;begin(world,p,story.id,!!busy||!!p.quests?.track);if(busy)book.track=busy}
  for(const [id,rec] of Object.entries(p.jobs.open)){
   const e=readJob(id,p.jobs)
   if(!e?.step)continue
@@ -327,15 +330,17 @@ function completeJob(world,p,id,book,rec,flat,job){
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
  shareResult(world,p,id,bundle,flat,job)
+ if(job.boat)delete p.shipless
  if(job.next)begin(world,p,job.next)
 }
 // Take it on, here and now.
-function begin(world,p,id){
+function begin(world,p,id,quiet=false){
  const job=jobById(id),book=p.jobs
  if(!job||!ready(job,book))return
+ // Nobody is sold a first boat twice.
+ if(job.boat&&!shipless(p)){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
- book.track=id
- clearOtherTrack(p)
+ if(!quiet){book.track=id;clearOtherTrack(p)}
  enterStep(world,p,id,rec,flat.list[0])
  book.rev++
  world.emit({type:'job',op:'accept',only:p.id,id,title:job.title})
@@ -344,7 +349,7 @@ function begin(world,p,id){
 // Somebody beside you who is just as far with it goes on with you. A choice is
 // each person's own, a run against the clock is too, and a hunt or a fight has
 // already been counted for everybody by the time it gets here.
-const alone=new Set(['choose','reach','hunt','clear'])
+const alone=new Set(['choose','reach','hunt','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
  return alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
@@ -790,6 +795,7 @@ export function tickJobs(world){
    if(!step)continue
    if(step.do==='hunt')ensureHuntSpawns(world,p,id,entry,rec)
    else if(step.do==='clear')ensureClearSpawns(world,p,id,entry,rec)
+   else if(step.do==='settle'){if(w.province.holds?.some(h=>h.owner===p.id||h.with?.includes(p.id)))advance(world,p,id,book,rec,step)}
    else if(step.do==='reach'){
     const q=p.travel||(p.ship?.active?p.ship:null)
     if(!q)continue

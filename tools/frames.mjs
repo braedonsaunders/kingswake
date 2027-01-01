@@ -307,7 +307,7 @@ const trips={
  'west-market':{
   label:'Still Water market',
   setup({world,p,w,ashore}){
-   w.time=660;p.first={s:9};p.ship.active=false
+   w.time=660;p.shipless=false;p.ship.active=false
    const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
    const s=d.world(0,-12)
    ashore(s.x,s.z,d.ground(s.x,s.z),d.yaw)
@@ -330,7 +330,7 @@ const trips={
  'sail-harbour':{
   label:'Sailing out of Still Water harbour',
   setup({world,p,w}){
-   w.time=660;p.first={s:9};p.travel=null;p.atYard=false;p.district=''
+   w.time=660;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
    const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
    const p0=d.world(0,d.tip+30),p1=d.world(0,d.tip+120)
    const yaw=Math.atan2(p1.x-p0.x,p0.z-p1.z)
@@ -352,7 +352,7 @@ const trips={
  'deep-forest':{
   label:'Deep forest on foot',
   setup({world,p,w,ashore}){
-   w.time=660;p.first={s:9};p.ship.active=false;p.district=''
+   w.time=660;p.shipless=false;p.ship.active=false;p.district=''
    ashore(-25000,-2500,world.atlas.height(-25000,-2500),0)
   },
   async run(v,secs){
@@ -373,7 +373,7 @@ const trips={
  'village':{
   label:'Village ('+VILLAGE+')',
   setup({p,w,at}){
-   w.time=700;p.first={s:9};p.ship.active=false;p.district=''
+   w.time=700;p.shipless=false;p.ship.active=false;p.district=''
    const s=siteById.get('settle.'+VILLAGE)||siteById.get(VILLAGE)||[...siteById.values()].find(o=>o.settle?.id===VILLAGE)
    if(!s)throw Error('Unknown village: '+VILLAGE)
    const g=s.settle.paths?.[0]||[0,20,0,30]
@@ -399,7 +399,7 @@ const trips={
  'car-road':{
   label:'Road by car at full speed',
   setup({world,p,w,ashore},kind='car'){
-   w.time=660;p.first={s:9};p.gold=200;p.ship.active=false;p.district=''
+   w.time=660;p.shipless=false;p.gold=200;p.ship.active=false;p.district=''
    const q={x:-22005.4,z:-889.6,yaw:.461,side:1}
    const {x,z}=ahead(q,0,-q.side*1.7)
    w.province.vehicles={[++w.serial]:vehicle(w.serial,kind,p.id,{...q,y:world.atlas.height(q.x,q.z)})}
@@ -437,7 +437,7 @@ const trips={
  'rock-shore':{
   label:'Walking a broken granite shore',
   setup({world,p,w,ashore}){
-   w.time=660;p.first={s:9};p.ship.active=false;p.district=''
+   w.time=660;p.shipless=false;p.ship.active=false;p.district=''
    // The nearest dry footing to the roughest stretch of the south shore.
    let x=-10688,z=16384
    for(let r=0;r<400&&!(world.atlas.height(x,z)>1);r+=2){x=-10688+Math.cos(r)*r;z=16384+Math.sin(r)*r}
@@ -459,7 +459,7 @@ const trips={
  'fly-low':{
   label:'Flying low',
   setup({world,p,w,ashore}){
-   w.time=660;p.first={s:9};p.ship.active=false;p.district=''
+   w.time=660;p.shipless=false;p.ship.active=false;p.district=''
    ashore(-22200,-600,world.atlas.height(-22200,-600),1.4)
   },
   async prepare(v){
@@ -494,7 +494,7 @@ const trips={
  'fight':{
   label:'Fight at Ash road camp',
   setup({world,p,w,ashore}){
-   w.time=660;p.first={s:9};p.ship.active=false;p.district='';p.tool='sword';p.god=true
+   w.time=660;p.shipless=false;p.ship.active=false;p.district='';p.tool='sword';p.god=true
    const camp=byRoad.get('road-ash')
    const x=camp.x-4,z=camp.z+6
    ashore(x,z,world.atlas.height(x,z),0)
@@ -557,7 +557,7 @@ const trips={
     }
     if(Array.isArray(raw.earth))world.earth=structuredClone(raw.earth)
    }
-   w.time=660;p.first={s:9};p.ship.active=false;p.district=''
+   w.time=660;p.shipless=false;p.ship.active=false;p.district=''
    const hx=SAVE?-19638:-13100,hz=SAVE?-754:-13936
    ashore(hx,hz,world.atlas.height(hx,hz),Math.PI)
   },

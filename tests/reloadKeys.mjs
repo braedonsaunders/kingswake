@@ -2,7 +2,7 @@
 process.env.VITE_DIAG='1'
 const assert=(await import('node:assert/strict')).default,{voyage,wait}=await import('./harness.mjs')
 const v=await voyage('reload-keys',({w,p,world})=>{
- const X=24300,Z=12800;w.time=700;p.first={s:9};p.district='';p.travel={x:X,z:Z,y:world.atlas.height(X,Z),yaw:0,pitch:.5,steps:0}
+ const X=24300,Z=12800;w.time=700;p.shipless=false;p.district='';p.travel={x:X,z:Z,y:world.atlas.height(X,Z),yaw:0,pitch:.5,steps:0}
  Object.assign(p.gear,{pistol:true,scatter:true});p.belt=['pistol','scatter','sword','axe','lantern'];Object.assign(p.goods,{ammo:60});p.loaded={pistol:6,scatter:2}
 },{width:960,height:540,quality:'low'})
 const {page}=v,left=()=>page.evaluate(()=>kw.gun.left())

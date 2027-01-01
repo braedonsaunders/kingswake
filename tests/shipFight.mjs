@@ -10,7 +10,7 @@ const {form}=await import('../shared/hullDeck.js')
 const name=process.env.TAG||'ship-fight'
 const f=form('brig'),sy=f.sheer(0)+.05,lx=-(f.width(0)-.75)
 const v=await voyage(name,({p,w})=>{
- w.time=+(process.env.T||700);p.first={s:9};p.district='';p.hp=100;p.god=false;p.atYard=false
+ w.time=+(process.env.T||700);p.shipless=false;p.district='';p.hp=100;p.god=false;p.atYard=false
  const s=p.ship,h=specs({...s,hull:'brig'})
  Object.assign(s,{hull:'brig',rev:1,active:true,anchor:false,sail:1,canvas:1/3,rig:28,x:-14000,z:-2200,yaw:0,speed:3.1,grace:1e9,ambush:1e9,total:0,hp:h.hp,crew:10})
  p.travel={x:s.x+lx,y:sy,z:s.z,yaw:-Math.PI/2,pitch:-.05,steps:0,deck:{id:'p:'+s.id,hull:'brig',visitor:p.id,x:lx,y:sy,z:0,yaw:-Math.PI/2}}

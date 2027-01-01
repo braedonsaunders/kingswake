@@ -9,7 +9,7 @@ process.env.VITE_DIAG='1'
 const pier=!!process.env.MOORED
 const limit=setTimeout(()=>process.emit('SIGALRM'),180000).unref()
 const v=await voyage(pier?'climb-pier':'climb-aboard',({world,p,w})=>{
- const q=world.add('iris','Iris');w.time=900;p.first={s:9};q.first={s:pier?9:0}
+ const q=world.add('iris','Iris');w.time=900;p.shipless=false;q.first={s:pier?9:0}
  if(pier){
   // Two owners at adjacent slips. Looking straight at the captain from
   // the foot of the plank must offer boarding, even within trading range.

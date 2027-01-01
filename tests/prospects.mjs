@@ -10,7 +10,7 @@ import {yearStartFor} from '../shared/season.js'
 
 const q=veins.find(v=>v.id===(process.env.SEAM||'westarm'))
 const v=await voyage('prospects',({world,p,w,ashore})=>{
- p.first={s:9};p.places=places.filter(o=>Math.hypot(o.x-q.x,o.z-q.z)<4200).map(o=>o.id);w.time=580;w.yearStart=yearStartFor(w.time,7,5)
+ p.shipless=false;p.places=places.filter(o=>Math.hypot(o.x-q.x,o.z-q.z)<4200).map(o=>o.id);w.time=580;w.yearStart=yearStartFor(w.time,7,5)
  const a=world.atlas.source
  const rocks=[...nearbyGrove(a,q.x,q.z,46)].filter(n=>seamOf(n)===q.k).sort((x,y)=>y.s-x.s)
  for(const r of rocks){

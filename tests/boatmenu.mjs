@@ -3,7 +3,7 @@ process.env.VITE_DIAG='1'
 import assert from 'node:assert/strict'
 const {voyage,wait}=await import('./harness.mjs'),{fakePad,thumbs}=await import('./gamepad.mjs'),{vessel}=await import('../shared/navy.js')
 const v=await voyage('boatmenu',({p,w})=>{
- w.time=640;p.travel=null;p.atYard=false;p.first={s:9}
+ w.time=640;p.travel=null;p.atYard=false;p.shipless=false
  Object.assign(p.ship,vessel(p.id,{id:'west',x:-17000,z:1500,yaw:.35},'liner'),{active:true,anchor:false,sail:1,canvas:.3,speed:4,ambush:1e8,grace:1e8})
 },{width:1280,height:720,init:fakePad})
 const {page}=v

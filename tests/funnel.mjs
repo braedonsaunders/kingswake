@@ -3,7 +3,7 @@ import {shipOf,steamAt} from '../shared/steamers.js'
 import {toWorld} from '../shared/steamDeck.js'
 import assert from 'node:assert/strict'
 const v=await voyage('funnel',({w,p,ashore,world})=>{
- w.time=+(process.env.HOUR||1770);p.first={s:3}
+ w.time=+(process.env.HOUR||1770);p.shipless=false
  const s=steamAt(world.atlas,shipOf.get('augusta'),w.time),q=toWorld(s,-40,7)
  ashore(q.x,q.z,-.59,s.yaw+Math.PI/2)
  p.travel.swim=true

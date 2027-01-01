@@ -8,7 +8,7 @@ const v=await voyage('cargo',({w,world,p,ashore})=>{
  const port=world.atlas.ports.find(o=>o.id==='west'),D=district(world.atlas,port)
  const q=D.world(1,D.tip-10),mark=D.world(2.8,D.tip-10)
  ashore(q.x,q.z,D.spawn.y,Math.atan2(mark.x-q.x,q.z-mark.z))
- p.first={s:9};w.time=700;p.goods.oil=7
+ p.shipless=false;w.time=700;p.goods.oil=7
 },{width:1280,height:720,init:fakePad})
 const {key,page,until,snap}=v
 const pad=thumbs(page,snap)

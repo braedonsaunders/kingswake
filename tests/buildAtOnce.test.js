@@ -5,7 +5,7 @@ import {nearbyGrove} from '../shared/grove.js'
 
 const X=-18321,Z=2187
 function shore(wood=400,stone=400){
- const world=new World(),{w}=world,p=world.add('ada','Ada');p.first={s:3};w.time=700;p.ship.active=false
+ const world=new World(),{w}=world,p=world.add('ada','Ada');p.shipless=false;w.time=700;p.ship.active=false
  p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0};p.district=''
  for(const o of nearbyGrove(world.atlas.source||world.atlas,X+14,Z+4,30))w.province.felled[o.id]=o.type==='rock'?w.time+6000:-1
  const said=[];world.msg=m=>said.push(m)

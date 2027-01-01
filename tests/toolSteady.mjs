@@ -5,7 +5,7 @@ const out={}
 // One place a run: node tests/toolSteady.mjs far
 for(const [name,x,z] of [['middle',null,null],['far',-40140,8339]].filter(o=>o[0]===(process.argv[2]||'far'))){
  const v=await voyage('tool-steady-'+name,({p,world,ashore})=>{
-  p.first={s:5};world.w.time=900;p.god=true;p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true};p.belt=['axe','pick','shovel','sword','pistol','hammer',null,'lantern']
+  p.shipless=false;world.w.time=900;p.god=true;p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true};p.belt=['axe','pick','shovel','sword','pistol','hammer',null,'lantern']
   if(x!=null)ashore(x,z,undefined,1.6)
  },{width:1280,height:720})
  const {page}=v

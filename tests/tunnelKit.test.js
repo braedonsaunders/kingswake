@@ -16,7 +16,7 @@ function gallery(n=44){
   line.push([x,y,z]);const e={x,y:y+1,z,r:1.55,lo:y,hi:y+2.6};w.earth.push(e);w.atlas.apply(e)
   x+=.5*Math.sin(way(i/2));z-=.5*Math.cos(way(i/2));y-=i%4===3?.12:0
  }
- p.ship.active=false;p.tool='shovel';p.gear.shovel=true;p.first={s:3};Object.assign(p.goods,{wood:60,ore:30,stone:0})
+ p.ship.active=false;p.tool='shovel';p.gear.shovel=true;p.shipless=false;Object.assign(p.goods,{wood:60,ore:30,stone:0})
  p.travel={x:line[4][0],y:line[4][1],z:line[4][2],yaw:way(2),pitch:0,steps:0}
  const said=[];w.msg=m=>said.push(m);const send=a=>{w.w.time+=.4;w.action(p,{type:'expedition',...a})}
  return {w,p,line,said,send,v:w.w.province}
@@ -44,7 +44,7 @@ test('track goes round the bends and down the slope, carries a rider, goes on, a
  const saved=new World(JSON.parse(JSON.stringify(w.save())));assert.deepEqual(saved.w.province.mineRails,v.mineRails)
  const eye={x:q.x,y:q.y+1.5,z:q.z},b=trackAt(t,t.length-2),dx=b.x-eye.x,dy=b.y-eye.y,dz=b.z-eye.z,l=Math.hypot(dx,dy,dz)
  const look=gearAim(v,eye,{x:dx/l,y:dy/l,z:dz/l});assert.equal(look?.id,t.id)
- const stranger=w.add('b','B');stranger.first={s:3};stranger.ship.active=false;stranger.travel={...q}
+ const stranger=w.add('b','B');stranger.shipless=false;stranger.ship.active=false;stranger.travel={...q}
  w.action(stranger,{type:'expedition',op:'unfit',id:t.id});assert.equal(v.mineRails.length,1)
  send({op:'unfit',id:t.id});assert.equal(v.mineRails.length,0);assert.deepEqual([p.goods.wood,p.goods.ore],[60,30])
 })
@@ -64,7 +64,7 @@ test('a lift can be boarded from the floor below it, and goes down with the floo
  const w=new World(),p=w.add('a','Miner'),v=w.w.province,cut=e=>{w.earth.push(e);w.atlas.apply(e)}
  cut({x:X,y:Y+6,z:Z,r:1.42,box:1,lo:Y,hi:Y+14});cut({x:X,y:Y+1,z:Z-2.2,r:1.9,box:1.3,lo:Y-1.4,hi:Y+2.6})
  v.shafts=[{x:X,z:Z+.5,y0:Y,y1:Y+12,top:{x:X,z:Z+1.6},yaw:Math.PI,owner:p.id,id:'shaft:0',hoist:true,at:Y+12}]
- p.ship.active=false;p.tool='shovel';p.gear.shovel=true;p.first={s:3};p.travel={x:X,y:Y-1.4,z:Z-1.4,yaw:Math.PI,pitch:0,steps:0}
+ p.ship.active=false;p.tool='shovel';p.gear.shovel=true;p.shipless=false;p.travel={x:X,y:Y-1.4,z:Z-1.4,yaw:Math.PI,pitch:0,steps:0}
  const q=p.travel;w.action(p,{type:'expedition',op:'climb'});assert.equal(q.rung?.id,'shaft:0');delete q.rung
  Object.assign(q,{x:X,y:Y,z:Z-.3,pitch:-1.4,yaw:Math.PI});const l=v.shafts[0];l.at=Y
  for(let i=0;i<14&&l.y0===Y;i++){w.w.time+=2;w.action(p,{type:'expedition',op:'attack',stroke:strokes.findIndex(s=>s.shaft)})}

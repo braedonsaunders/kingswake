@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 const v=await voyage('powderRoom',({w,p})=>{
- w.time=620;p.gold=1000;p.first={s:9};p.travel=null;p.atYard=true
+ w.time=620;p.gold=1000;p.shipless=false;p.travel=null;p.atYard=true
  Object.assign(p.ship,{active:false,total:9000})
 },{framed:true,width:1280,height:720})
 const {frame}=v

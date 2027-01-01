@@ -18,7 +18,7 @@ const shots={
 const name=process.argv[2]||'bay',out=process.argv[3]||process.env.HOME+'/.scratch/tmp/kingswake/film',s=shots[name],W=+process.env.W||2560,H=+process.env.H||1440
 mkdirSync(out,{recursive:true})
 const v=await voyage('film',({p,w,world,ashore})=>{
- const [x,,z]=s.from[0];w.time=s.time;p.first={s:9};p.god=true;ashore(x,z,Math.max(world.atlas.height(x,z),.2))
+ const [x,,z]=s.from[0];w.time=s.time;p.shipless=false;p.god=true;ashore(x,z,Math.max(world.atlas.height(x,z),.2))
  if(s.ship){Object.assign(p.ship,{active:true,port:'',hull:s.hull,x:s.ship[0],z:s.ship[1],yaw:s.ship[2],sail:s.sail??1,canvas:1,speed:s.speed??2,anchor:false,grace:1e9,ambush:1e9});supply(p.ship)}
 },{quality:'high',width:W,height:H,options:{fov:70}})
 const {page}=v

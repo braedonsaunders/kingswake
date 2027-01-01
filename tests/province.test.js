@@ -68,7 +68,7 @@ test('landfall is authorized by the vessel, and where everybody stands survives 
  act(w,p,'plan',{kind:'deck',r:0,x:original.x,z:original.z})
  act(w,p,'plan',{kind:'wall',r:0,x:original.x+65,z:original.z})
  assert.equal(v.builds.length,0)
- friend.first={s:3};p.first={s:3}
+ friend.shipless=false;p.shipless=false
  act(w,friend,'yard')
  act(w,friend,'land',{port:'crown'})
  assert.ok(!friend.travel)
@@ -82,7 +82,7 @@ test('landfall is authorized by the vessel, and where everybody stands survives 
 test('whoever comes to the lake stands on it: on a pier, in the yard or at sea, never nowhere',()=>{
  const w=new World(),p=w.add('sea','Iris')
  assert.ok(p.travel&&p.district==='west')
- p.first={s:3};act(w,p,'yard')
+ p.shipless=false;act(w,p,'yard')
  assert.ok(!p.travel&&!w.add('sea','Iris').travel,'the yard is somewhere')
  p.atYard=false
  assert.ok(ashore(w,p)&&p.travel&&p.district==='west')

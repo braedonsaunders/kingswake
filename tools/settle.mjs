@@ -402,6 +402,8 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    }else if(st.do==='reach'){
     if(!Number.isFinite(st.x)||!Number.isFinite(st.z))add(sc,'reach step needs finite x,z')
     else if(reserveAt(st.x,st.z))add(sc,`reach point on reserve "${reserveAt(st.x,st.z)}"`)
+   }else if(st.do==='settle'){
+    if(!st.log)add(sc,'settle step needs log')
    }else if(st.do==='mend'){
     if(st.at)checkRef(sc,st.at,false)
     if(typeof st.good==='string'){if(!GOODS.has(st.good))add(sc,`unknown good "${st.good}"`)}

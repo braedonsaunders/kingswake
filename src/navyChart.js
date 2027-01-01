@@ -1,3 +1,4 @@
+import {shipless} from '../shared/start.js'
 import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
 import {routeTo,surveyCourse} from './chartCourse.js'
 export {approach} from './chartCourse.js'
@@ -726,7 +727,7 @@ export function mapTools(chart){
   }
   tags.sort((a,b)=>b.rank-a.rank||b.current-a.current)
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
-  const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
+  const pies=game.magpies?.now(),thieves=pies&&!shipless(game.p)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
   if(layered)yield
   if(!mini)for(const post of seaPosts)rects.push({x:sx(post.x),y:sz(post.z)+5,w:view.zoom>2?14:11,post})
@@ -968,7 +969,7 @@ export function mapTools(chart){
     c.save();c.strokeStyle='#ffd98a';c.lineWidth=2;c.globalAlpha=1-r;c.beginPath();c.arc(x,y,4+r*(mini?12:32),0,tau);c.stroke();c.restore()
     dot(x,y,mini?3.4:8,'#241509');dot(x,y,mini?2.4:6,'#ffd98a');if(!mini)text(o.id===game.p.id?'You':o.name,x,y-16,'#ffd98a','600 19px "Barlow Condensed"')
    }
-   const thieves=game.p.first?.s<2?null:game.magpies?.now()
+   const thieves=shipless(game.p)?null:game.magpies?.now()
    if(thieves){
     const x=sx(thieves.x),y=sz(thieves.z),k=mini?.8:1.7*grow
     if(x>-20&&y>-20&&x<width+20&&y<height+20){

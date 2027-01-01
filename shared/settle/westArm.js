@@ -157,10 +157,9 @@ const shantyBay={
   {id:'barn',type:'barn',x:-46,z:-6,a:.9,name:'The winter barn',seed:19,ruin:1}
  ],
  props:[
-  {id:'landing',type:'jetty',x:2,z:32,to:[0,22]},
+  {id:'landing',type:'jetty',x:3,z:31,to:[5,52]},
   {id:'fire',type:'fire',x:12,z:-3,a:0},
   {id:'well',type:'well',x:-12,z:3,a:0},
-  {id:'canoe',type:'canoe',x:-6,z:29,a:1.1},
   {id:'nets',type:'nets',x:27,z:28,a:.2},
   {id:'rack',type:'fishrack',x:33,z:20,a:.4},
   {id:'cart',type:'cart',x:-14,z:-4,a:2.1},
@@ -244,10 +243,28 @@ const shantyBay={
      text:'“Third hour of the night. Three boats, long and low, forty oars. No lamp. I hailed them as I hail everybody and a voice said, go back to sleep. So I did. I want you to understand that. I lay down in this chair, and I slept till noon, and I have not slept for eleven years.” Kit turns the logbook round for you. The line for that night is in a stranger’s hand. It says: nothing.',
      log:'Kit Gannet saw three boats with forty oars. A voice told Kit to sleep, and Kit slept.'},
     {do:'ask',who:'west.local',
-     text:'“They cut straight through my brother’s nets.” Nell has kept the piece. In the mesh hangs a bow of red wool. “He says they turned north of the islands, for Sylhaven. You’ll not catch forty oars in a canoe. Talk to Osric. He’ll sell a boat to anybody. He’ll sell a boat to a horse.”',
-     log:'They went north of the islands, towards Sylhaven. I need something faster than a canoe. Osric Grey sells boats.'}
+     text:'“They cut straight through my brother’s nets.” Nell has kept the piece. In the mesh hangs a bow of red wool. “He says they turned north of the islands, for Sylhaven. You’ll not catch forty oars in a canoe. If you haven’t a sail of your own, talk to Osric. He’ll sell a boat to anybody. He’ll sell a boat to a horse.”',
+     log:'They went north of the islands, towards Sylhaven. A canoe will not catch forty oars.'}
    ],
-   reward:{food:4},after:'Kit tears the page out of the logbook and gives it to you. “So that there is one,” says Kit.'}
+   reward:{food:4},after:'Kit tears the page out of the logbook and gives it to you. “So that there is one,” says Kit.',next:'still.boat'},
+  {id:'still.boat',main:1,boat:1,giver:'west.market',title:'A Boat for a Button',kind:'wager',
+   offer:'“Lot forty-one. One boat, and ten lengths of timber. Left on my beach by somebody who went out to look at a light. No bids. I have been standing here since breakfast.”',
+   ask:'I will give you a button for it.',
+   steps:[
+    {do:'choose',who:'west.market',label:'Bid on Osric Grey’s boat',
+     text:'“Lot forty-one. One boat, and ten lengths of timber. Left on my beach by somebody who went out to look at a light. No bids. I have been standing here since breakfast.”',
+     options:[
+      {say:'I will give you a button for it.'},
+      {say:'What is wrong with the boat?',then:[
+       {do:'ask',who:'west.market',text:'“Nothing at all. That is what worries people.” Osric looks at your hands, and at the soot on them. “What have you got? A button? I am bid one button.”'}]}
+     ]}
+   ],
+   reward:{wood:10,food:4},after:'“Going once.” Osric looks up and down the pier. “Going twice. Sold, to the one with the wet boots. She’s called Daybreak. If she pulls to the left, so do I. You will like her.”'},
+  {id:'still.smoke',giver:'west.market',title:'Smoke on an Empty Shore',kind:'build',
+   offer:'“The last owner had a notion. Find a shore with good black earth and nobody on it. Light a fire, and see who comes. Half this lake is sitting in other people’s kitchens since the raids, waiting to see some smoke. The notion was sound. The owner bought a second hat instead.”',
+   ask:'I will light it.',
+   steps:[{do:'settle',text:'',log:'I have lit a fire of my own. Somebody will see the smoke.'}],
+   reward:{gold:12,wood:10},after:'Somebody saw the smoke. Whoever had that boat before you never found out that they would.'}
  ]
 }
 // What is left of the raiders' camp, on the east side of the new cut.

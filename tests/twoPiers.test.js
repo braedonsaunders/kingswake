@@ -34,7 +34,7 @@ test('two Daybreaks can be bought, boarded and cast off without sharing a slip',
 })
 test('a complete passage to Sylhaven leaves the spare hull in its rented mooring',()=>{
  const w=new World(),p=w.add('1','Oar'),s=p.ship
- p.first={s:3};p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
+ p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
  go(w,p,'refit',{design:{name:'Dancer',hull:'trader',fit:s.fit}})
  const spare=p.ships[0],start={...spare}
  assert(spare.rented&&spare.waiting)
