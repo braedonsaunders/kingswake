@@ -329,10 +329,23 @@ function lesson(world,p,i,{order,index,tier}){
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
   nearby(world,p,i,{...at,y:d.level(0,-65)})
+ }else if(id==='tide.kettle'||id==='tide.press'){
+  // The journal circle marks where to stand. The spell belongs on a
+  // smaller prop several steps beyond it, on the other side of the fire.
+  const site=siteById.get(step.at),[x,z]=step.aim,light=id==='tide.kettle'
+  const goal=toWorld(site,x,z),q=toWorld(site,x+(i%2?1:-1)*.6,z+3.6+Math.floor(i/2))
+  const y=light?world.atlas.height(goal.x,goal.z):site.y+1
+  stand(world,p,q.x,q.z,undefined,bearing(q,goal))
+  p.travel.pitch=Math.atan2(y-p.travel.y-1.52,range(q,goal))
+ }else if(id==='red.sole'){
+  // Outside the six metre watch radius, on the dry side of the quay.
+  const q={x:at.x-4-i%2*1.3,z:at.z+5.5+Math.floor(i/2)}
+  stand(world,p,q.x,q.z,undefined,bearing(q,{x:at.x-2,z:at.z-1}))
  }else if(id==='tide.stair'||id==='red.well'){
-  const q=id==='tide.stair'?bell:at
-  stand(world,p,q.x+i*1.1,q.z+.4,-.59)
-  Object.assign(p.travel,{swim:true,depth:0})
+  const goal=id==='tide.stair'?bell:at
+  const q={x:goal.x+(i%2?1:-1)*.53,z:goal.z+(id==='tide.stair'?1.95:1.29)+Math.floor(i/2)}
+  stand(world,p,q.x,q.z,-.59,bearing(q,goal))
+  Object.assign(p.travel,{swim:true,depth:0,pitch:-.28})
  }else if(step.use){
   const site=siteById.get(step.at),mark=site.marks.find(m=>step.use===site.id+'.'+m.id)
   nearby(world,p,i,markAt(site,mark,w.time,w))
@@ -341,13 +354,26 @@ function lesson(world,p,i,{order,index,tier}){
  if(id==='tide.press')p.spell='ember'
  if(id==='tide.stair')p.spell='sound'
 }
+const firstMoves={
+ 'bell.coats':'Drive off the two men above the deep landing.',
+ 'bell.slack':'Speak to Til at the rope ferry.',
+ 'bell.lamps':'Light your lantern and climb the steps at Stone Keel.',
+ 'shoal.alderman':'Crouch behind the drying nets.',
+ 'shoal.pike':'Lift your lantern in the reeds, then hide it.',
+ 'shoal.six':'Release the prism brake above the lake.',
+ 'tide.kettle':'Press / to cast Weak Light under the kettle.',
+ 'tide.press':'Press / to cast Banked Ember on the press.',
+ 'tide.stair':'Dive with X and ring the bell under the stair.',
+ 'red.sole':'Crouch before you approach the customer on the quay.',
+ 'red.well':'Dive with X under the red float and lift the catch.'
+}
 for(const [order,o] of Object.entries(orders)){
  for(const [act,index] of [0,7,order==='redwake'?13:14].entries()){
   // An Order grows an act at a time. Only offer chapters on this server.
   if(!o.quests[index])continue
   const job=jobById(o.quests[index])
   const time=({'red.sole':1600,'bell.lamps':1600,'tide.stair':2211})[job.id]||680
-  card('Orders',order+(act+1),o.name+' · '+['I','II','III'][act],job.title,15,{
+  card('Orders',order+(act+1),o.name+' · '+['I','II','III'][act],firstMoves[job.id]?job.title+' · '+firstMoves[job.id]:job.title,15,{
    order,index,time,chapter:['bell.blood','lamp.glass','white.stair'][act],tier:[3,6,11][act],place:lesson
   })
  }
