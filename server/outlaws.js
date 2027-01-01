@@ -1,3 +1,5 @@
+import {refuge} from '../shared/encounters.js'
+import {challengeAt} from './encounters.js'
 import {setOf} from '../shared/armour.js'
 import {support,enlist,taken,passage,reoccupy,factionEvent} from './factions.js'
 import {campPoint,fighters,shelter} from '../shared/combat.js'
@@ -344,7 +346,7 @@ export function occupy(game,c,players,ops){
   return
  }
  const q=near.reduce((a,b)=>distance(a,c)<distance(b,c)?a:b),range=distance(q,c)
- if(w.builds.some(b=>b.done&&inside(b,c,c.radius))){
+ if(refuge(game.world,c)||w.builds.some(b=>b.done&&inside(b,c,c.radius))){
   s.retired=true;w.enemies=w.enemies.filter(e=>e.group!==c.id);return
  }
  if(!s.discovered&&range<54){s.discovered=true;game.msg(c.name+'  ·  '+sizes[c.size],'toll',q.id)}
@@ -425,7 +427,7 @@ export function occupy(game,c,players,ops){
   }
   return
  }
- const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o)&&o.cave!=='secondShaft'&&!passage(game.world,o,c.faction))
+ const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o)&&o.cave!=='secondShaft'&&!passage(game.world,o,c.faction)&&!refuge(game.world,o,!!o.row)&&(distance(o,c)>56||challengeAt(game.world,o,c.id,!!s.hunt)))
  if(awake.length)watch(game,c,s,crew,awake,ops)
  else for(const e of crew)e.target=e.wind=e.walk=0
 }

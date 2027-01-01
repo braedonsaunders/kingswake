@@ -16,7 +16,7 @@ export const dens={
  pound:{...bear,x:-33454,z:-3064},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
  pines:{...hound,x:-13398,z:926,fog:true},
- vesksnapper:{name:'Reed-Hold snapper',x:-28696,z:513,r:78,water:true,voice:'slap',
+ vesksnapper:{name:'Reed-Hold snapper',x:-29760,z:360,r:78,water:true,voice:'slap',
   hint:'Keep beside the shell for shelter. Pull hard at the oars to break free.',
   moves:['surge','snap','lash','buck'],
   quarry:{hp:192,body:[.73,1.03,.96],head:[1.22,.82,.25],warn:24,run:3.6,meat:9,hide:2}},

@@ -1,3 +1,4 @@
+import {refuge} from '../shared/encounters.js'
 import {awake,sentry,watches} from './watch.js'
 import {fly} from './wingbeat.js'
 import {deckhand} from './stations.js'
@@ -11,12 +12,11 @@ import {earn} from '../shared/regard.js'
 import {inRoom,inEngine} from '../shared/cabins.js'
 import {offset,specs} from '../shared/navy.js'
 import {spotOn} from '../shared/skiffs.js'
-import {reserveAt} from '../shared/reserves.js'
 import {bearingIce} from '../shared/ice.js'
 
 const {abs,sin,cos,max}=Math
 const safe=(w,p)=>p.skyPass>w.time||p.standing?.krell>=20
-const water=(world,v)=>world.atlas.water(v.x,v.z)&&!shelter(world.w.province,v)&&!reserveAt(v.x,v.z)&&!bearingIce(world.atlas,v.x,v.z)
+const water=(world,v)=>world.atlas.water(v.x,v.z)&&!shelter(world.w.province,v)&&!refuge(world,v,true)&&!bearingIce(world.atlas,v.x,v.z)
 const inside=(s,v)=>distance(s,v)<s.settle.watch.patrol
 const moving=(e,now)=>e.flight??={drop:true,since:now-2,stroke:0,spread:1,bank:0,speed:14,vy:0}
 const change=(e,phase,now)=>{e.shadow.phase=phase;e.shadow.at=now}
@@ -26,19 +26,18 @@ const change=(e,phase,now)=>{e.shadow.phase=phase;e.shadow.at=now}
 export function shadow(world,v){
  const {w}=world,land=w.province
  const site=watches.find(s=>inside(s,v))
- if(!site||!water(world,v)||v.members.some(p=>!awake(world,p)||safe(w,p)||p.skyRest>w.time))return false
+ if(!site||!water(world,v)||v.members.some(p=>!awake(world,p)||safe(w,p)))return false
  if(land.enemies.some(e=>e.shadow&&(e.shadow.key===v.key||distance(e,v)<300)))return true
  const p=v.members.find(p=>!p.travel?.seat&&!deckhand(world,p))||v.p
  const count=v.isShip&&v.members.length>1?2:1
  for(let i=0;i<count;i++){
   const at=offset(v,i?35:-35,-55)
-  if(reserveAt(at.x,at.z)){if(!i)return false;break}
+  if(refuge(world,at,true)){if(!i)return false;break}
   const e=sentry(land,site,{...at,y:max(39,world.atlas.height(at.x,at.z)+22)},'sky:'+v.key)
   e.index=i;e.angle=Math.atan2(e.x-v.x,e.z-v.z)
   e.shadow={key:v.key,site:site.id,who:p.id,at:w.time,phase:'circle'}
   moving(e,w.time)
  }
- for(const q of v.members)q.skyRest=w.time+360
  return true
 }
 

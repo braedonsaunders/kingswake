@@ -1,20 +1,21 @@
-import {tickShadows,shadow,tribute} from './skyWatch.js'
+import {planCrossings} from './encounters.js'
+import {refuge} from '../shared/encounters.js'
+import {tickShadows,tribute} from './skyWatch.js'
 import {absent} from '../shared/citizens.js'
 import {oddities,kettleAt} from '../shared/lakeOddities.js'
 import {around,boatById,whereAt} from '../shared/traffic.js'
 import {wreck} from '../shared/marine.js'
 import {DAY} from '../shared/skies.js'
 import {hazards} from '../shared/lakeHazards.js'
-import {inSeason,roomFor,brushTimber,tendNet,help} from './lakeHazards.js'
+import {roomFor,brushTimber,tendNet,help} from './lakeHazards.js'
 import {sites} from '../shared/sites.js'
 import {helmOf} from '../shared/skiffs.js'
 import {bearingIce} from '../shared/ice.js'
 import {reserveAt} from '../shared/reserves.js'
-import {roadThreat} from '../shared/marches.js'
 import {
- ACTIVE_MEETING_KINDS,CLEAR_RADIUS,COOL_MAX,COOL_MIN,GROUP_RADIUS,LOON_RACE_DIST,
- LOON_RACE_TIME,MAX_WAVE,MEETING_KINDS,NEW_PLAYER_SECONDS,QUIET_SECONDS,
- HAT_OWNER_DELAY,MAX_STORM_WAVE,MOOSE_SPACE,SOFA_PUSH_RADIUS,SOFA_SHORE_DEPTH,SOFA_WAKE_SECS,TEARAFT_SOLO_DELAY,isMeetingNight,
+ CLEAR_RADIUS,LOON_RACE_DIST,
+ LOON_RACE_TIME,MAX_WAVE,MEETING_KINDS,NEW_PLAYER_SECONDS,
+ HAT_OWNER_DELAY,MOOSE_SPACE,SOFA_PUSH_RADIUS,SOFA_SHORE_DEPTH,SOFA_WAKE_SECS,TEARAFT_SOLO_DELAY,
  canMeetAction,compassOf,meetingAt,meetingLine,meetingSea
 } from '../shared/waterMeetings.js'
 
@@ -59,9 +60,7 @@ function ensure(world){
    live:new Map(),
    meta:new Map(),
    groups:new Map(),
-   boatGroup:new Map(),
    newUntil:new Map(),
-   playerLastKind:new Map(),
    lastSweep:-1,
    grid:buildStaticGrid(world.atlas),
    snap:[],
@@ -71,7 +70,6 @@ function ensure(world){
   }
   world.waterMeetings=st
  }
- if(!st.playerLastKind)st.playerLastKind=new Map()
  if(typeof st.rng!=='function')st.rng=Math.random
  return st
 }
@@ -93,7 +91,7 @@ export function leaveWaterMeetings(world,p){
  const st=world.waterMeetings
  if(!st||!p)return
  st.newUntil.delete(p.id)
- st.playerLastKind?.delete(p.id)
+ st.groups.delete(p.id)
 }
 
 export function waterMeetings(world){
@@ -104,21 +102,6 @@ export function waterMeetings(world){
   st.dirty=false
  }
  return st.snap
-}
-
-function vesselFor(world,p){
- if(!p||p.hp<=0||p.down||p.flight||p.soar)return null
- const q=p.travel
- if(q?.row&&!q.cave){
-  const s=world.w.province?.skiffs?.[q.row]
-  if(!s)return null
-  return {key:'R:'+q.row,x:s.x,z:s.z,yaw:s.yaw||0,speed:abs(s.v||0),v:s.v||0,l:s.l||0,r:s.r||0,minSpeed:.45,isShip:false,p}
- }
- const s=p.ship
- if(!q&&s?.active&&!s.anchor&&!s.yard&&!s.board&&!s.pilotage){
-  return {key:'S:'+s.id,x:s.x,z:s.z,yaw:s.yaw||0,speed:abs(s.speed||0),v:s.speed||0,l:0,r:0,minSpeed:.9,isShip:true,p}
- }
- return null
 }
 
 function playerWaterPos(world,p){
@@ -139,7 +122,7 @@ function playerWaterPos(world,p){
 function openWaterSpot(world,x,z){
  const chart=world.atlas
  if(!chart)return true
- if(reserveAt(x,z))return false
+ if(refuge(world,{x,z},true))return false
  if(chart.fast(x,z)>-1.8)return false
  if(chart.height(x,z)>-1.6)return false
  if(bearingIce(chart,x,z))return false
@@ -676,174 +659,7 @@ export function tickWaterMeetings(world){
   if(t>=m.t0+m.ttl){st.live.delete(id);st.meta.delete(id);st.dirty=true}
  }
 
- // Collect underway vessels (deduplicating crew sharing one ship or skiff).
- const vesselMap=new Map()
- const activeRacers=[]
- for(const p of world.active.values()){
-  if(p.race){
-   const pos=playerWaterPos(world,p)
-   if(pos)activeRacers.push(pos)
-  }
-  const v=vesselFor(world,p)
-  if(!v)continue
-  let entry=vesselMap.get(v.key)
-  if(!entry){
-   entry={...v,members:[p]}
-   vesselMap.set(v.key,entry)
-  }else{
-   entry.members.push(p)
-  }
- }
- const vessels=Array.from(vesselMap.values()).filter(v=>v.speed>=v.minSpeed)
- if(!vessels.length)return
-
- // Cluster underway boats within 400 m into shared groups (union-find).
- const n=vessels.length,parent=Array.from({length:n},(_,i)=>i)
- const find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
- const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a}
- const g2=GROUP_RADIUS*GROUP_RADIUS
- for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
-  const dx=vessels[i].x-vessels[j].x,dz=vessels[i].z-vessels[j].z
-  if(dx*dx+dz*dz<=g2)union(i,j)
- }
- const clusters=new Map()
- for(let i=0;i<n;i++){
-  const r=find(i)
-  let c=clusters.get(r)
-  if(!c){c=[];clusters.set(r,c)}
-  c.push(vessels[i])
- }
-
- const enemies=world.w.fleet?.enemies||[]
- const livePos=[]
- for(const m of st.live.values())if(!oddities[m.kind])livePos.push(meetingAt(m,t))
- const c2=CLEAR_RADIUS*CLEAR_RADIUS
- const nextBoatGroup=new Map()
- const seenGroups=new Set()
-
- for(const groupVessels of clusters.values()){
-  // Preserve shared group timer & cooldown across ticks as friends row together.
-  let gid=null,bestQuiet=-1,bestCool=0,lastKind=''
-  for(const v of groupVessels){
-   const oldId=st.boatGroup.get(v.key),old=oldId&&st.groups.get(oldId)
-   if(old){
-    if(!gid)gid=oldId
-    if(old.quiet>bestQuiet)bestQuiet=old.quiet
-    if(old.coolUntil>bestCool)bestCool=old.coolUntil
-    if(old.lastKind&&!lastKind)lastKind=old.lastKind
-   }
-  }
-  if(!gid||seenGroups.has(gid))gid=groupVessels.map(v=>v.key).sort()[0]
-  seenGroups.add(gid)
-  let rec=st.groups.get(gid)
-  if(!rec){
-   rec={quiet:max(0,bestQuiet),coolUntil:bestCool,lastKind}
-   st.groups.set(gid,rec)
-  }else{
-   rec.quiet=max(rec.quiet,bestQuiet)
-   rec.coolUntil=max(rec.coolUntil,bestCool)
-   if(!rec.lastKind&&lastKind)rec.lastKind=lastKind
-  }
-  for(const v of groupVessels)nextBoatGroup.set(v.key,gid)
-
-  // Guard checks across the whole group.
-  let blocked=false,newPlayer=false
-  for(const v of groupVessels){
-   for(const p of v.members){
-    if((st.newUntil.get(p.id)||0)>t){newPlayer=true;break}
-    if(p.race||p.down||(t-(p.fightAt||-1e9))<30){blocked=true;break}
-   }
-   if(newPlayer||blocked)break
-   if(nearStatic(st.grid,v.x,v.z,CLEAR_RADIUS)){blocked=true;break}
-   if(roadThreat(world.w,v)){blocked=true;break}
-   for(let i=0;i<enemies.length;i++){
-    const e=enemies[i]
-    if(e.hp>0&&(e.x-v.x)**2+(e.z-v.z)**2<c2){blocked=true;break}
-   }
-   if(blocked)break
-   for(let i=0;i<activeRacers.length;i++){
-    const r=activeRacers[i]
-    if((r.x-v.x)**2+(r.z-v.z)**2<c2){blocked=true;break}
-   }
-   if(blocked)break
-  }
-
-  if(newPlayer)continue
-  if(blocked){rec.quiet=0;continue}
-
-  // Already a live meeting near this group? Hold timer until it clears.
-  const hasNearMeeting=livePos.some(mp=>groupVessels.some(v=>(mp.x-v.x)**2+(mp.z-v.z)**2<460*460))
-  if(hasNearMeeting)continue
-
-  rec.quiet+=dt
-  if(rec.quiet>=5&&t>=rec.coolUntil&&groupVessels.some(v=>shadow(world,v))){
-   rec.coolUntil=t+COOL_MAX;rec.quiet=0
-   continue
-  }
-  if(rec.quiet<QUIET_SECONDS||t<rec.coolUntil){
-   if(rec.quiet>=20&&max(QUIET_SECONDS-rec.quiet,rec.coolUntil-t)>35)passingSight(world,st,groupVessels[0],t)
-   continue
-  }
-
-  // Pick eligible kind (wave height <= 1.2 m unless stormSafe, never twice in a row).
-  const lead=groupVessels[0]
-  const seaH=st.sea(world.w,lead.x,lead.z)
-  if(seaH>MAX_STORM_WAVE)continue
-  const night=isMeetingNight(t)
-  let kinds=ACTIVE_MEETING_KINDS.filter(k=>{
-   const def=MEETING_KINDS[k]
-   if(seaH>MAX_WAVE&&!def.stormSafe)return false
-   if(def.nightOnly&&!night)return false
-   if(k==='net'&&st.netAfter>t)return false
-   if(hazards[k]&&!inSeason(k,lead,t))return false
-   return true
-  })
-  if(!kinds.length)continue
-  // Never spawn the same kind twice in a row for this group OR any player in it
-  // (even across skiff/ship swaps, group expiry after shore stops, or prolonged storms).
-  const avoid=new Set()
-  if(rec.lastKind)avoid.add(rec.lastKind)
-  for(const v of groupVessels)for(const p of v.members){
-   const pk=st.playerLastKind.get(p.id)
-   if(pk)avoid.add(pk)
-  }
-  let filtered=kinds.filter(k=>!avoid.has(k))
-  // If a large group's members collectively saw every eligible kind, at minimum avoid rec.lastKind & lead's lastKind.
-  if(!filtered.length&&groupVessels.length>1){
-   const leadLast=lead.members[0]?st.playerLastKind.get(lead.members[0].id):''
-   filtered=kinds.filter(k=>k!==rec.lastKind&&k!==leadLast)
-  }
-  if(!filtered.length)continue
-  kinds=filtered
-
-  // Try randomly chosen kind first; if placement requires shore (sofa) and we are mid-lake, fall back cleanly.
-  let chosenKind='',placed=null
-  const pool=kinds.slice()
-  while(pool.length&&!placed){
-   const idx=floor(st.rng()*pool.length)
-   chosenKind=pool.splice(idx,1)[0]
-   placed=pickPlacement(world,st,lead,chosenKind)
-  }
-  if(!placed)continue
-
-  const m=spawnWaterMeeting(world,lead,chosenKind,placed)
-  if(m){
-   if(m.kind==='net')st.netAfter=t+DAY
-   livePos.push(meetingAt(m,t))
-   rec.quiet=0
-   rec.coolUntil=t+COOL_MIN+st.rng()*(COOL_MAX-COOL_MIN)
-   rec.lastKind=chosenKind
-   for(const v of groupVessels)for(const p of v.members)st.playerLastKind.set(p.id,chosenKind)
-  }
- }
-
- st.boatGroup=nextBoatGroup
- for(const gid of st.groups.keys()){
-  if(!seenGroups.has(gid)){
-   const g=st.groups.get(gid)
-   if(t>g.coolUntil+120)st.groups.delete(gid)
-  }
- }
+ planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlacement,spawnWaterMeeting,passingSight})
 }
 
 export function meetingAction(world,p,a){

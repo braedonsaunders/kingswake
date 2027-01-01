@@ -1,6 +1,5 @@
-import {fogAt} from '../shared/fog.js'
-import {bearingIce} from '../shared/ice.js'
-import {isNight} from '../shared/talk.js'
+import {denSeason,refuge} from '../shared/encounters.js'
+import {challengeAt} from './encounters.js'
 import {putFighter} from './jobs.js'
 import {timber,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
@@ -37,7 +36,7 @@ export function surveyDens(game,players){
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
   if(!e&&(!local.length||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
-  const season=a.water?!bearingIce(game.t,a.x,a.z):a.fog?isNight(now)&&fogAt(now,a.x,a.z).inside>.42:a.rare?isNight(now)&&Math.floor(now/2400)%3===0:dark
+  const season=denSeason(game.t,a,now)&&!refuge(game.world,a,a.water)
   const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
@@ -179,7 +178,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   if(distance(e,home)<home.r)stride(game,e,heading(chief||home,e),.61)
   return
  }
- if(!p||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
+ if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
   if(distance(e,home)>2)stride(game,e,heading(e,home),.34)
   return
@@ -204,7 +203,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  }
  if(e.open>now||e.swung+.45>now)return
  if(!e.target){
-  if(d>s.warn||e.index&&!chief.target)return
+  if(d>s.warn||e.index&&!chief.target||!e.meeting&&!challengeAt(game.world,p,e.group,!!home.gift))return
   e.warn=now+(e.index?1.75:1.45)
   e.wait=now
   if(!e.index)game.msg(home.hint,'',p.id)

@@ -1,3 +1,4 @@
+import {refuge} from '../shared/encounters.js'
 import {chain,chainUp} from '../shared/sluice.js'
 import {chest} from '../shared/islandFort.js'
 import {coves,havenById,captainAt} from '../shared/anchorages.js'
@@ -188,7 +189,7 @@ export function tickCoves(world){
 export function canHunt(world,s){
  // Losing the owner's connection does not hide a crew still under fire.
  const p=world.active.get(s.id)||world.active.get(s.wheel)
- return s.active&&s.hp>0&&p&&!boatless(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
+ return s.active&&s.hp>0&&p&&!refuge(world,s,true)&&!boatless(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
 }
 export function watchOrders(world,e,targets,step){
  const {atlas}=world,c=havenOf(e.haven),at=c.berths[e.post],h=specs(e)

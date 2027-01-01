@@ -1,3 +1,5 @@
+import {forming,refuge} from '../shared/encounters.js'
+import {challengeAt} from './encounters.js'
 import {musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
 import {hunts,captains,huntById,patrolAt,formation,nextCaptain,challengeFrom} from '../shared/patrols.js'
 import {rovers} from '../shared/rovers.js'
@@ -59,7 +61,7 @@ export function tickPatrols(world,players){
     state.saved[e.post]={id:e.id,hp:e.hp,rig:e.rig,crew:e.crew,mag:e.mag,missing:e.missing||0}
     f.enemies.splice(f.enemies.indexOf(e),1)
    }
-   if(ice||!near(q,people,2350)||near(q,people,1750))continue
+   if(ice||!forming(q,people)||refuge(world,q,true))continue
    for(let i=0;i<formation(r);i++){
     const at=patrolAt(r,time,i)
     if(state.lost[i]||live.some(e=>e.post===i)||bearingIce(atlas,at.x,at.z))continue
@@ -226,7 +228,7 @@ export function patrolOrders(world,e,targets,step,sheltered){
  if(boardable(e))return targets
  if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
- const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)))
+ const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt)))
  if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands 12 crowns. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
