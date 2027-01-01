@@ -1,3 +1,4 @@
+import {oddPage,found} from './wonders/book.js'
 import {bySettlement,towns,skyline} from './chartSettlements.js'
 import {caveById} from '../shared/caves/index.js'
 import {placeKinds,badgeSign} from './placeIcons.js'
@@ -78,7 +79,7 @@ import {gifts} from '../shared/greatBeasts.js'
 export function makeLakebook(g,{modal,resume,note,chart}){
  let tab='places',drawer=false,tools,chosen=null,hover=null,pointed=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
- const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
+ const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
  let last='',check=0,query='',answers=[],friendAt=0
  const el=k=>document.getElementById('lb-'+k)
  // What has no place on the lake opens out where it stands in the list.
@@ -141,7 +142,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(tab==='wonders'){
    const met=sites.filter(s=>!s.way&&!s.uncharted&&seen.includes(s.id)),told=sites.filter(s=>!s.way&&!s.gone&&!s.uncharted&&!visited(p,s)&&heard.includes(s.id)),road=sites.filter(s=>s.way&&!s.gone&&!s.uncharted)
-   return `<h3>Seen with your own eyes · ${met.length}</h3>`+(met.map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Nothing yet. The lake keeps its best things a little out of the way.</p>')+
+   return oddPage(p,g.w)+`<h3>Seen with your own eyes · ${met.length}</h3>`+(met.map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Nothing yet. The lake keeps its best things a little out of the way.</p>')+
     `<h3>Only heard about · ${told.length}</h3>`+(told.map(s=>row({name:s.talk||'A story',key:'s.'+s.id},false,'Rumour')).join('')||'<p class="desc">Ask people what they have seen. Someone always has a story.</p>')+
     `<h3>Along the roads · ${road.filter(s=>visited(p,s)).length} / ${road.length}</h3>`+(road.filter(s=>visited(p,s)).map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Every road goes somewhere, and people live beside all of them.</p>')
   }
@@ -236,7 +237,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }else if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
   if(tab==='wonders')for(const s of sites){
    if(s.gone)continue
-   const met=visited(p,s)
+   const met=found(p,s)
    if(met||!s.way&&p.heard?.includes(s.id))put({...s,key:'s.'+s.id},met)
   }
   if(tab==='echoes')for(const e of awake){const met=p.echoes?.includes(e.id),sure=met||p.heard?.includes('~'+e.id);put({...(sure?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)),key:'e.'+e.id},met,!sure,hex(eras[e.era].tint))}
@@ -404,7 +405,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(kind==='p'){const q=placeById.get(id);if(q)chosen=placeCard(q)}
   if(kind==='c'){const q=caveById.get(id);if(q)chosen={id,name:q.name,x:q.x,z:q.z,kindName:q.kind,text:q.text}}
   if(kind==='s'){
-   const s=sites.find(s=>s.id===id),met=visited(g.p,s)
+   const s=sites.find(s=>s.id===id),met=found(g.p,s)
    const been=g.reveal||met
    // Where it stands is on the chart. What it is called you learn by going there.
    const settlement=bySettlement.get(key),named=been||settlement
