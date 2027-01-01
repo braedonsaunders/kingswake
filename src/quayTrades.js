@@ -149,6 +149,50 @@ export function makeScales(room,g,{say,send,note}){
  }
 }
 
+// --- the press -------------------------------------------------------------------------
+export function makePress(room,g,paper){
+ const {root,plan:q}=room,c=new T.Group();c.position.set(q.bindery.x,0,q.bindery.z);c.rotation.y=PI;root.add(c);const back=-.55
+ // What runs in and out: a stone in a box, with a page of type locked up on it.
+ const bed=make(g,b=>{
+  b.box('oak',honey,0,0,0,.66,.075,.86);b.box('marble',0xcfcac0,0,.075,0,.58,.03,.78);b.box('plain',0x2d2b2a,0,.105,0,.5,.016,.68)
+  for(let i=0;i<3;i++)for(let j=0;j<22;j++){if(i===1&&j>2&&j<9){if(j===3)b.box('oak',0x4a2c1a,0,.121,-.14,.14,.008,.19);continue}b.box('plain',j<2&&i!==1?0x55565a:0x6c6e72,(i-1)*.158,.121,-.31+j*.0295,j<2?.15:.142-(i*5+j)%4*.006,.006,j<2?.022:.013)}
+  for(const f of sides)b.tube('brass',wrought,[[f*.33,.04,.44],[f*.33,.04,.5]],.012,6)
+ });const slide=new T.Group();slide.add(bed);slide.position.set(0,.777,.62);c.add(slide)
+ // The lid, hinged at the near end, with a clean sheet pinned to the inside of it.
+ const lid=new T.Group(),inner=make(g,b=>{for(const f of sides)b.box('oak',oak,f*.27,0,-.35,.035,.025,.74);for(const z of [-.71,0])b.box('oak',oak,0,0,z,.56,.025,.035);b.box('canvas',0xd9cba6,0,.008,-.35,.52,.006,.7);b.face('lime',0xf6efdc,[-.2,.004,-.62],[.2,.004,-.62],[.2,.004,-.1],[-.2,.004,-.1],1)});lid.add(inner);lid.position.set(0,.128,.42);slide.add(lid)
+ // The same sheet, a moment later.
+ const printed=make(g,b=>{const u=b.at(0,.0035,-.36);u.face('lime',0xf6efdc,[-.2,-.0,-.26],[.2,0,-.26],[.2,0,.26],[-.2,0,.26],1);const l=(x,z,w,h)=>u.face('plain',0x231f1c,[x-w/2,-.0012,z-h/2],[x+w/2,-.0012,z-h/2],[x+w/2,-.0012,z+h/2],[x-w/2,-.0012,z+h/2],1);l(0,.215,.3,.03);l(0,.185,.34,.003);for(const c of [-1,0,1])for(let i=0;i<14;i++){if(c===0&&i<6){if(!i)l(0,.13,.1,.075);continue}l(c*.118,.165-i*.027,.1-((i*5+c+7)%4)*.006,.007)}});printed.visible=false;lid.add(printed)
+ const platen=make(g,b=>{b.box('oak',0x5b3a26,0,0,0,.56,.11,.6);b.box('plain',0x2a2624,0,-.02,0,.52,.02,.56);lathe(b,'brass',worn,0,.11,0,[[.08,0],[.09,.03],[.05,.06],[.05,.12],[.055,.13],[.044,.15],[.044,.36],[.055,.38],[.0001,.4]],14);for(let i=0;i<9;i++)lathe(b,'brass',wrought,0,.26+i*.024,0,[[.044,0],[.056,.006],[.044,.012]],14)});platen.position.set(0,1.02,back);c.add(platen)
+ const bar=make(g,b=>{b.tube('brass',wrought,[[0,0,0],[.16,.0,.12],[.3,.0,.42],[.34,.01,.78]],t=>.022-.004*t,8);b.tube('oak',honey,[[.335,.008,.6],[.342,.01,.86]],.027,9);lathe(b,'brass',wrought,0,-.04,0,[[.05,0],[.06,.02],[.06,.06],[.05,.08]],12)});bar.position.set(0,1.36,back);c.add(bar)
+ const balls=sides.map(f=>{const o=make(g,b=>{lathe(b,'oak',honey,0,.07,0,[[.02,0],[.016,.05],[.024,.12],[.0001,.15]],10);lathe(b,'plain',0x1c1713,0,-.03,0,[[.0001,0],[.05,.006],[.085,.035],[.088,.07],[.05,.1],[.02,.105]],16)});c.add(o);return {o,f}})
+ let step=0,at=-9
+ const verbs=['Ink the type','Fold the paper down, and run it in','Pull the bar','Take the page'],busy=()=>g.clock-at<[0,1.5,1.25,1.15][step]
+ function go(){
+  if(busy())return
+  const p=room.at(q.bindery.x,1,q.bindery.z),e=(k,o,s=0)=>s?setTimeout(()=>g.sound?.emit?.(k,{at:p,...o}),s*1000):g.sound?.emit?.(k,{at:p,...o})
+  if(step===3){step=0;at=g.clock-9;g.sound?.play('page',.9);return paper()}
+  step++;at=g.clock
+  if(step===1)for(let i=0;i<4;i++)e('pat',{v:.6,rate:.8+.08*i},.12+i*.3)
+  if(step===2){e('cloth',{v:.6});e('creak',{v:.45,rate:1.4},.45)}
+  if(step===3){e('creak',{v:.8,rate:.9});e('thump',{v:.9,rate:.8},.42);setTimeout(()=>g.shake?.(.09),430)}
+ }
+ return {
+  update(dt,camera,t){
+   const s=t-at,a=step===1?s:9
+   balls.forEach(({o,f},i)=>{const k=min(1,a/1.45),up=abs(sin(k*PI*4+(i?PI/2:0)));if(step===1&&k<1){o.position.set(f*.1+.08*sin(k*9),.99+.14*up,.62-.2+.4*k);o.rotation.z=f*.25}else{o.position.set(.62+.12*f,.99-.95,.5+.12*f);o.rotation.z=f*.1;if(step!==1)o.position.y=.045}})
+   // Lid shut, bed in. Then out again after the pull, and the lid up.
+   const shut=step===2?ease(s/.5):step===3?1-ease((s-.75)/.4):0,into=step===2?ease((s-.5)/.7):step===3?1-ease((s-.5)/.45):0
+   lid.rotation.x=(1-shut)*2.5;printed.visible=step===3&&s>.5;slide.position.z=.62-1.17*into
+   const pulled=step===3?ease(s/.42)*(1-ease((s-.5)/.4)):0;bar.rotation.y=.1+pulled*1.15;platen.position.y=1.02-.062*pulled
+  },
+  near(look){if(busy())return {v:.1,busy:true};const s=look([[q.bindery.x,1,q.bindery.z-.5],[q.bindery.x-.3,1.3,q.bindery.z],[q.bindery.x,1,q.bindery.z]],2.7,.74);return s&&{v:1,text:verbs[step],go}},
+  event(){},
+  state:()=>({step}),
+  dispose(){drop(c)}
+ }
+}
+
+
 // --- glass ---------------------------------------------------------------------------------
 let ball
 const netted=()=>ball??=new T.SphereGeometry(1,28,20)

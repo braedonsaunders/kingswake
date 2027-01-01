@@ -240,8 +240,9 @@ export function actor(site,i,palette,successor=0){
  const low=site.quality==='low'
  if(low)group.cullRadius=fishing?9:4
  site.root.add(group)
- const plank=stall?.host&&profile.size<.9?1.131*(1-profile.size):0
- const near=plank?.6*(1-profile.size):0
+ const stature=profile.size*(stall?.keeper?peoples[household(d,stall,i+109)]?.height||1:1)
+ const plank=(stall?.host||stall?.keeper)&&stature<.9?1.131*(1-stature):0
+ const near=plank?.6*(1-stature):0
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {hat,mug,seatTurn,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const sewing=profile.name==='Lady Vey'
