@@ -6,8 +6,9 @@ import {boulder} from './backwoods.js'
 import {lathe} from './masonry.js'
 import {glowball} from './beacons.js'
 import {lineKey} from './soundbank.js'
-import {awake,echoById,eras,reach} from '../shared/echoes.js'
+import {awake,echoById,eras,reach,throughVeil} from '../shared/echoes.js'
 import {ensureEchoText,prefetchEchoText} from './dialogueStream.js'
+import {portFinds} from '../shared/dives.js'
 import {isNight} from '../shared/talk.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -66,10 +67,10 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  const away=(e,q)=>min(hypot(q.x-e.sx,q.z-e.sz),max(0,hypot(q.x-e.x,q.z-e.z)-e.half))
  function at(){
   const q=mine();if(!q||!near||playing||g.soar?.on||g.p.flight)return null
-  const d=hypot(q.x-near.sx,q.z-near.sz);if(d>reach(near)||g.walker&&(near.stand==='water'||abs(q.y-near.sy)>2.4))return null
+  const d=hypot(q.x-near.sx,q.z-near.sz);if(d>reach(near,g.p,g.w.time)||!throughVeil(g.p,g.w.time)&&g.walker&&(near.stand==='water'||abs(q.y-near.sy)>2.4))return null
   return near
  }
- const verb=e=>known(e.id)?'Listen again':e.stand==='water'?'Listen':'Touch the stone  ·  Veil-Sight'
+ const verb=e=>throughVeil(g.p,g.w.time)?'Look through the veil':known(e.id)?'Listen again':e.stand==='water'?'Listen':'Touch the stone  ·  Veil-Sight'
  function use(e=at()){if(!e)return false;send('echo',{id:e.id});return true}
 
  // --- the telling
@@ -111,7 +112,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  }
  function telling(){
   const p=playing,s=g.clock-p.since,me=mine()
-  if(!me||!g.soar?.on&&away(p.e,me)>(p.e.stand==='water'?170:58)||g.fight&&s>2||g.p.hp<=0)return finish(true)
+  if(!me||!g.soar?.on&&away(p.e,me)>(p.e.stand==='water'?170:65)||g.fight&&s>2||g.p.hp<=0)return finish(true)
   if(s>4.6&&el.classList.contains('card'))el.classList.remove('card')
   // The voice is offered once. The words keep their own time either way.
   for(const [i,text] of words(p.e).entries())if(p.said===i&&s>p.q.lead-.3+(i?p.told.list.find(q=>q.more).from:0)){p.said++;g.sound?.say(text,{rank:4,subtitle:false,wait:2,group:'echo'})}
@@ -124,6 +125,42 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  // already heard can open again by moonlight.
  const load=()=>loading??=import('./echoStage.js').then(m=>stage=m).finally(()=>loading=null)
 
+ // The same piercing of the veil works from the tiller. Project these
+ // after the water pass so the divers remain visible below the surface.
+ const revealed=[],where=new T.Vector3()
+ function sight(camera,q){
+  let n=0
+  const t=g.w?.time
+  function mark(name,x,y,z){
+   if(hypot(x-q.x,z-q.z)>60)return
+   where.set(x,y,z).project(camera)
+   if(where.z>1||where.z<0||abs(where.x)>.98||abs(where.y)>.95)return
+   let tag=revealed[n++]
+   if(!tag){
+    tag=document.createElement('span')
+    tag.className='through-veil'
+    document.body.append(tag);revealed.push(tag)
+   }
+   tag.hidden=false
+   if(name!==tag.textContent)tag.textContent=name
+   tag.style.transform='translate(-50%,-100%) translate('+(where.x+1)*innerWidth*.5+'px,'+(1-where.y)*innerHeight*.5+'px)'
+  }
+  if(q&&throughVeil(g.p,t)&&!playing&&!g.clean){
+   for(const {e} of marks.values())mark('Veil-Sight',e.sx,e.sy+2,e.sz)
+   for(const s of portFinds)if(s.kind==='chapel')mark('Drowned shrine',s.x,s.bed+1.3,s.z)
+   for(const {m,vis} of g.meetings?.live.values()||[]){
+    if(m.state==='left')continue
+    const diver=m.kind==='diving'||m.kind==='hulk'&&m.seed%4===0
+    if(!diver&&m.kind!=='reeds')continue
+    for(const {actor} of vis.boats){
+     const {x,y,z}=actor.group.position
+     mark(diver?'Gral':'Vesk',x,y+1.84,z)
+    }
+   }
+   for(const e of g.w.province.enemies)if(!e.contact&&e.hp>0&&!e.surrendered&&!e.ally)mark('Ambush',e.x,e.y+2,e.z)
+  }
+  for(;n<revealed.length;n++)revealed[n].hidden=true
+ }
  function update(dt,camera){
   clock+=dt
   const c=camera.position,q=mine(),night=isNight(g.w?.time||0),day=g.day??1
@@ -143,6 +180,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
     const v=shows.get(e.id);if(v&&D>(e.stand==='water'?330:190)&&playing?.e!==e)clear(v)
    }
   }
+  sight(camera,q)
   if(playing)telling()
   // The grass lies down for it, and whoever touched the stone looks up.
   const own=playing||[...shows.values()].reduce((a,q)=>q.k>.01&&(!a||q.k>a.k)?q:a,null)
@@ -186,7 +224,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  }
  let jolt=0,turn=null;const v_=q=>q.k
  function face(x,z){if(g.walker&&!g.soar?.on)turn={at:clock,to:atan2(x-g.walker.x,-(z-g.walker.z)),yaw:g.walker.yaw,pitch:g.walker.pitch}}
- function dispose(){for(const o of [...marks.values()])unmark(o);for(const v of [...shows.values()])clear(v);el.remove();document.body.classList.remove('echoing')}
+ function dispose(){for(const tag of revealed)tag.remove();for(const o of [...marks.values()])unmark(o);for(const v of [...shows.values()])clear(v);el.remove();document.body.classList.remove('echoing')}
  // Where the nearest one nobody has heard is, for the compass.
  const pull=q=>near&&!known(near.id)&&hypot(near.sx-q.x,near.sz-q.z)<320?{x:near.sx,z:near.sz}:null
  return {update,at,verb,use,begin,face,dispose,pull,get active(){return !!playing},get dream(){return dream}}
