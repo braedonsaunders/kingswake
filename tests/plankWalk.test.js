@@ -34,8 +34,8 @@ test('Walk every hull’s plank both ways with W and a part-held stick at every 
  const home=harbour(v,ownId(b)),stick=forward(t),miss=[]
  for(const hull of Object.getOwnPropertyNames(hulls)){
   const towns=world.atlas.ports.filter(o=>pierside(world.atlas,o,{hull,fit:{}}))
-  // Both enemy flagships are too long for every town pier. They stay in the roads.
-  if(!towns.length)assert.ok(['twodeck','dreadnought'].includes(hull),hull)
+  // The three flagships are too long for every town pier. They stay in the roads.
+  if(!towns.length)assert.ok(['twodeck','dreadnought','crown'].includes(hull),hull)
   for(const port of [...towns,home]){
    const s=p.ship=vessel(p.id,port,hull)
    const {x,z,yaw}=mooring(port,s,world.atlas)

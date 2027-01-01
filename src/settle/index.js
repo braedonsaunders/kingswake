@@ -1,5 +1,6 @@
 import {pool,crossed} from '../../shared/stillPool.js'
 import {washhouse} from './stillPool.js'
+import {landings} from './corkwater.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 import {furnishSeats} from './rooms.js'
 import {FERRY_ID} from '../../shared/westArmFerry.js'
@@ -48,6 +49,7 @@ export function* stillThings(kit,boats=[],art){
   yield bldg.id
  }
  if(place.id==='shanty-bay')dragMarks(kit)
+ if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){

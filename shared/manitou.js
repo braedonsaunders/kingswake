@@ -3,11 +3,11 @@ import {keeps} from './keeps.js'
 // here will kill anybody. It trips you up, it has the change out of your pocket,
 // and it knows what you are called.
 export const isles=[
- {id:'great',name:'Great Manitou',box:[25100,26700,-4660,-2780],board:[25981,-3930,1.31,0],pencil:'Under it somebody has written, in pencil: <i>They mean it.</i> And somebody else: <i>Who does?</i>'},
- {id:'little',name:'Little Manitou',box:[24580,25230,-2390,-1430],board:[25140,-1580,1.19,2.36],pencil:'Under it, in pencil: <i>Built a lime kiln. Nothing happened. Then it did.</i>'},
- {id:'newman',name:'Newman Island',box:[25310,25630,-1430,-1170],board:[25584,-1284,1.73,1.57],pencil:'Under it, in pencil: <i>Landed 9.05. Left 9.10. Left boot still there.</i>'},
- {id:'calder',name:'Calder Island',box:[26770,27050,-3510,-2790],board:[26852,-2892,1.25,5.11],pencil:'Under it, on a smaller board, very neatly painted: <i>29 lots for sale. Apply within.</i>'},
- {id:'rankin',name:'Rankin Island',box:[26230,26590,-1170,-790],board:[26552,-992,1.54,1.96],pencil:'Under it, in pencil, in a hurry: <i>Nothing has ever happened on this one!!</i> The last word goes right off the edge of the board.'}
+ {id:'great',name:'Great Manitou',box:[25100,26700,-4660,-2780],board:[25981,-3930,2.02,0],pencil:'Under it somebody has written, in pencil: <i>They mean it.</i> And somebody else: <i>Who does?</i>'},
+ {id:'little',name:'Little Manitou',box:[24580,25230,-2390,-1430],board:[25140,-1580,2.29,2.36],pencil:'Under it, in pencil: <i>Built a lime kiln. Nothing happened. Then it did.</i>'},
+ {id:'newman',name:'Newman Island',box:[25310,25630,-1430,-1170],board:[25584,-1284,5.03,1.57],pencil:'Under it, in pencil: <i>Landed 9.05. Left 9.10. Left boot still there.</i>'},
+ {id:'calder',name:'Calder Island',box:[26770,27050,-3510,-2790],board:[26852,-2892,3.06,5.11],pencil:'Under it, on a smaller board, very neatly painted: <i>29 lots for sale. Apply within.</i>'},
+ {id:'rankin',name:'Rankin Island',box:[26230,26590,-1170,-790],board:[26552,-992,.92,1.96],pencil:'Under it, in pencil, in a hurry: <i>Nothing has ever happened on this one!!</i> The last word goes right off the edge of the board.'}
 ]
 export const isleAt=(x,z)=>isles.find(({box:[a,b,c,d]})=>x>a&&x<b&&z>c&&z<d)
 export const hexes=p=>(p.keeps||[]).filter(k=>keeps[k]?.hex)

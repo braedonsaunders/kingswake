@@ -106,7 +106,7 @@ export function* makeSettleLife(kit,boats=[]){
     else if(pd>1.45)q.bumped=false
     if(g.w.province?.casualties?.[q.key]?.alarm>time)continue
     // Greet approaching player when calm (wave/hat-touch/nod + occasional voice bark).
-    if(eye&&!wary&&!moving&&!panic&&!held&&!chat&&g.mode!=='dialog'){
+    if(eye&&!q.o.person.quiet&&!wary&&!moving&&!panic&&!held&&!chat&&g.mode!=='dialog'){
      if(pd<8&&pd>1.6&&t>q.greetAt){
       q.greetAt=t+42+(i*5)%17
       live.hand.greet({secs:2.4,manner:mannerOf({as:q.o.as}),off:pd})
