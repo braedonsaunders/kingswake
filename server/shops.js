@@ -1,5 +1,5 @@
 import {wagonSite} from './dealers.js'
-import {forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
+import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
 import {raiseAlarm,fireBack} from './justice.js'
@@ -118,7 +118,7 @@ export function shopAction(world,p,a){
  }
  const stock=remaining(w,s,o)
  if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
- if(equipment&&hasGear(p,k)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
+ if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
  const lots=!equipment&&!o.tackle?Math.max(1,Math.min(Math.floor(a.lots||1),stock)):1
  const total=price*lots,amount=qty*lots
  if(p.gold<total)return reply(9)
@@ -129,10 +129,11 @@ export function shopAction(world,p,a){
   book.sold[k]=(book.sold[k]||0)+1
   return reply(5,'Fitted to your fishing kit')
  }
- if(fits(p,k)<amount)return world.msg('No room in your pack.','',p.id)
+ if(!(equipment&&hasGear(p,k)&&upgrade(p,o))&&fits(p,k)<amount)return world.msg('No room in your pack.','',p.id)
  if(equipment){
   if(!move(p,till,{gold:price}))return
   p.gear[k]=o.grade||1
+  if(o.grade&&k==='bow'){p.elfbow=true;if(p.condition)delete p.condition[k]}
   if(isArmour(k))p.worn=tryOn(p,o).worn
  }else{
   if(!good(k))return

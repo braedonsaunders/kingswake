@@ -115,7 +115,7 @@ export const recipes={
 export const costOf=(p,id)=>{const [,,,cost,k]=recipes[id];return id==='elfbow'?cost:isArmour(k)?nextCost(p,k):isWeapon(k)?weaponCost(p,k,cost):cost}
 // How far along somebody's own one of these is, for whatever can be bettered.
 export const gradeIn=(p,id)=>{const k=recipes[id][4];return isArmour(k)?gradeOf(p,k):isWeapon(k)?weaponGrade(p,k):0}
-export const needOf=(p,id)=>gradeIn(p,id)===BEST-1?'master':recipes[id][2]
+export const needOf=(p,id)=>id!=='elfbow'&&gradeIn(p,id)===BEST-1?'master':recipes[id][2]
 const stationKind=k=>['bath','bed'].includes(k)?'cot':k
 export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stationKind(k))
 export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))
