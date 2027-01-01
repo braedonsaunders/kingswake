@@ -22,7 +22,7 @@ import {seaScript} from '../../shared/seaTalk.js'
 import {boatCalls} from '../../shared/afloat.js'
 import {ports} from '../../shared/harbors.js'
 import {cries} from '../../shared/ferries.js'
-import {gossip,local,parts as sides} from '../../shared/gossip.js'
+import {gossip,local,streetTalk,parts as sides} from '../../shared/gossip.js'
 import {awake} from '../../shared/echoes.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
@@ -262,11 +262,11 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  return list
 }
-export function shouts(){
+export function shouts(talks=streetTalk){
  return Object.entries(barks).flatMap(([who,events])=>Object.entries(events).flatMap(([event,texts])=>
   texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text}))))
   // Both sides of every conversation in the street, each by a man and by a woman.
-  .concat([...gossip.entries(),...Object.entries(local).flatMap(([town,l])=>l.map((talk,n)=>[town+n,talk]))].flatMap(([n,talk])=>talk.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
+  .concat([...gossip.entries(),...Object.entries(talks).flatMap(([town,l])=>l.map((talk,n)=>[town+n,talk]))].flatMap(([n,talk])=>talk.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
   .concat(campShouts())
   .concat(crewShouts())
   // What is shouted from one boat to another.
@@ -275,7 +275,7 @@ export function shouts(){
 }
 export {watchPorts}
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
- const lines=script(),cries=shouts()
+ const lines=script(),cries=shouts(local)
  if(process.argv[2]==='--json')console.log(JSON.stringify({cast,lines,barks:cries}))
  else{
   const sum={}

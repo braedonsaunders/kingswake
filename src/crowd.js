@@ -2,7 +2,7 @@ import {bodyRadius,closeBodies,slide} from './bodySpace.js'
 import {child} from '../shared/citizens.js'
 // People are solid. Whoever you walk into, you walk into: you slide round them,
 // they give a little, and some of them have something to say about it.
-import {gossip,local,parts} from '../shared/gossip.js'
+import {gossip,streetTalk,parts} from '../shared/gossip.js'
 import {ports} from '../shared/harbors.js'
 const {hypot,abs,min,max,sin,cos}=Math
 const folk=new Set(),residents=new Map()
@@ -41,7 +41,7 @@ export function makeCrowd(g){
  const turns=new WeakMap(),round=10
  // Every other time it is about somebody who lives here.
  function topic(turn){
-  const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=local[town.id],n=turn
+  const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=streetTalk[town.id],n=turn
   if(own&&n%2&&hypot(town.x-g.walker.x,town.z-g.walker.z)<700){const i=(n>>1)%own.length;return {list:town.id+i,lines:own[i]}}
   const i=turn%gossip.length;return {list:i,lines:gossip[i]}
  }

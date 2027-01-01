@@ -168,5 +168,9 @@ export const local={
   ['Is that thunder?','That’s Edra.','What’s on the anvil?','Thunder, by the sound of it.']
  ]
 }
+// Street exchanges have no written fallback. Use a complete conversation
+// from the common pool while a town waits for new voices.
+export const streetTalk={...local}
+for(const id of ['veil','white','tarn'])delete streetTalk[id]
 // Who has recorded each part: a man or a woman.
 export const parts=[['folk-1','folk-5'],['folk-3','folk-6']]
