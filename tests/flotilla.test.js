@@ -9,6 +9,7 @@ import {moorage} from '../shared/works.js'
 import {outpostError} from '../shared/lakeside.js'
 import {gangway,dockStep} from '../shared/gangway.js'
 import {delivery,passage,floatable,fitsPier} from '../shared/flotilla.js'
+import {district} from '../shared/streets.js'
 import {harbours} from '../shared/harbours.js'
 import {range,specs,vessel,design,offset} from '../shared/navy.js'
 function start(){
@@ -83,7 +84,7 @@ test('enemies, an occupied ship, and a wreck block recall. The wreck remains at 
  assert.equal(gangway(w.atlas,v,o),null)
 })
 test('long passage fits within two minutes and stays in deep water',()=>{
- const {w,s}=start(),a=w.atlas,r=passage(a,s,{...a.ports.find(o=>o.id==='cairn'),yaw:0},0)
+ const {w,s}=start(),a=w.atlas,r=passage(a,s,{...a.ports.find(o=>o.id==='elm'),yaw:0},0)
  assert.ok(r&&r.secs<=120)
  for(let i=0;i<=1200;i++)assert.ok(floatable(a,delivery(r,i*r.secs/1200),specs(s)))
 })
@@ -137,10 +138,10 @@ test('a recall cannot back across a spit of land',()=>{
  assert.equal(passage(chart,s,{x:0,z:100,yaw:0},0),null)
 })
 test('an outside mooring leaves the Still Water pilot a way in from either approach',()=>{
- for(const [x,z,time] of [[-22131.48,-326.27,26938.1],[-22110.60,-337.62,27071.6]]){
+ for(const [u,v,time] of [[-14,115,26938.1],[14,115,27071.6]]){
   const {w,p,s}=start(),port=w.atlas.ports.find(o=>o.id==='west')
-  const spare=vessel(10002001,port,'swift')
-  Object.assign(spare,{uid:spare.id,x:-22119.51,z:-388.74,yaw:-1.9265,waiting:true,rented:true,active:false,anchor:true})
+  const d=district(w.atlas,port),{x,z}=d.world(u,v),spare=vessel(10002001,port,'swift')
+  Object.assign(spare,{uid:spare.id,...d.world(6,40),yaw:d.yaw,waiting:true,rented:true,active:false,anchor:true})
   p.ships=[spare];w.w.time=time;p.atYard=false
   Object.assign(s,{hull:'heron',active:true,x,z,yaw:1.07281,anchor:true})
   const lake=restart(w),q=lake.add('1','One'),boat=q.ship

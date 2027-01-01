@@ -268,6 +268,7 @@ test('Allied ships pass safely. A beaten captain remembers who took the flag',()
 
 test('A captured cutter follows the tow, then stays at anchor when released',()=>{
  const {g,p,s,e,run}=meet('needle')
+ s.yaw=0
  Object.assign(e,offset(s,0,30),{yaw:s.yaw})
  defeat(g,e,s,true)
  const o=p.ships.find(q=>q.hull==='heron')

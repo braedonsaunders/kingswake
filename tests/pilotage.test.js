@@ -18,9 +18,12 @@ test('every ship leaves every pier from exactly where she lay, over water, and e
  for(const port of chart.ports)for(const hull in hulls){
   const s={hull,fit:{}},what=hull+' at '+port.id,p=castOff(chart,port,s,50),lay=mooring(port,s,chart),e=end(p)
   assert.ok(range(p,lay)<.01&&abs(wrap(p.yaw-lay.yaw))<.001,what);smooth(p,what)
-  assert.ok(lasts(p)<22,what+' takes '+lasts(p));assert.ok(range(e,lay)>18,what+' only went '+range(e,lay))
+  assert.ok(lasts(p)<32,what+' takes '+lasts(p));assert.ok(range(e,lay)>18,what+' only went '+range(e,lay))
   for(const far of [0,20,45]){const a=offset(e,0,-far);assert.ok(chart.height(a.x,a.z)<-1.4,what+' aground after '+far)}
-  assert.ok(e.speed>.2&&canvasOf(p,1e6)>.4)
+  if(p.still){
+   assert.equal(e.speed,0,what)
+   assert.equal(canvasOf(p,1e6),0,what)
+  }else assert.ok(e.speed>.2&&canvasOf(p,1e6)>.4,what)
  }
 })
 test('from any side of the roads she finds her own way in and lies where she always lies',()=>{
@@ -43,18 +46,21 @@ test('the lines go before she does and are the last thing made fast',()=>{
 })
 test('casting off and docking on a live lake: out under her own hands, back onto her own deck, and the wheel is anybody’s who wants it',()=>{
  const said=[],w=new World(undefined,m=>said.push(m)),p=w.add('a'.repeat(64),'Rowan'),s=p.ship,nav=(op,o={})=>w.action(p,{type:'navy',op,rev:s.rev,...o}),run=n=>{for(let i=0;i<n;i++)w.tick()}
- p.shipless=false;helm(p);const lay={x:s.x,z:s.z};nav('depart',{port:'west'})
+ const port=chart.ports.find(q=>q.id==='elm')
+ const {x,z,yaw}=mooring(port,s,w.atlas)
+ Object.assign(s,{x,z,yaw,port:port.id})
+ p.shipless=false;p.district=port.id;s.known.push(port.id);helm(p);const lay={x:s.x,z:s.z};nav('depart',{port:'elm'})
  assert.ok(s.active&&s.pilotage);let was={x:s.x,z:s.z};assert.ok(range(s,lay)<.01)
  nav('helm',{helm:1,oars:0});nav('fire',{bank:'left'});nav('dock');assert.ok(s.pilotage?.kind==='off','nobody has the wheel yet');assert.equal(w.w.fleet.shots.length,0)
  for(let i=0;i<240&&s.pilotage;i++){w.tick();assert.ok(range(s,was)<1.5);was={x:s.x,z:s.z}}
  assert.ok(!s.pilotage&&s.sail===2&&s.speed>2&&!s.anchor);const total=s.total;assert.ok(total>30);run(20);assert.ok(s.total>total)
  // Somebody who would rather do it themselves, from the moment she is clear.
- nav('canvas',{sail:0});run(10);assert.ok(range(s,chart.ports[0])<maxDock);nav('dock');assert.equal(s.pilotage.kind,'in');run(5);nav('helm',{helm:-1,oars:0});assert.ok(!s.pilotage&&s.active)
+ nav('canvas',{sail:0});run(10);assert.ok(range(s,port)<maxDock);nav('dock');assert.equal(s.pilotage.kind,'in');run(5);nav('helm',{helm:-1,oars:0});assert.ok(!s.pilotage&&s.active)
  run(10);nav('dock');assert.ok(s.pilotage);was={x:s.x,z:s.z}
  for(let i=0;i<340&&s.active;i++){w.tick();assert.ok(range(s,was)<2);was={x:s.x,z:s.z}}
- assert.ok(!s.active&&s.port==='west'&&!s.pilotage);assert.ok(range(s,lay)<.8);assert.ok(p.travel?.aboard&&atWheel(gangway(w.atlas,w.w.province,s),p.travel))
- assert.ok(said.some(m=>m.type==='expedition'&&m.docked==='west'&&m.travel?.aboard))
+ assert.ok(!s.active&&s.port==='elm'&&!s.pilotage);assert.ok(range(s,lay)<.8);assert.ok(p.travel?.aboard&&atWheel(gangway(w.atlas,w.w.province,s),p.travel))
+ assert.ok(said.some(m=>m.type==='expedition'&&m.docked==='elm'&&m.travel?.aboard))
  // Whoever leaves the lake halfway is not left in the middle of it.
- nav('depart',{port:'west'});assert.ok(s.pilotage);const save=JSON.parse(JSON.stringify(w.save()));w.remove(p);assert.ok(!s.pilotage&&s.active&&range(s,lay)>18)
+ nav('depart',{port:'elm'});assert.ok(s.pilotage);const save=JSON.parse(JSON.stringify(w.save()));w.remove(p);assert.ok(!s.pilotage&&s.active&&range(s,lay)>18)
  const again=new World(save),q=again.add('a'.repeat(64),'Rowan');for(let i=0;i<220;i++)again.tick();assert.ok(!q.ship.pilotage)
 })

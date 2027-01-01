@@ -94,7 +94,8 @@ test('docking at home refills from ship hold and home town stores while respecti
 
 test('autoRefill setting turns off refilling completely, and refillBuy only spends crowns when allowed',()=>{
  const {world,p,s,log}=makeWorld()
- const port=atlas.ports.find(q=>q.id==='west')
+ const port=atlas.ports.find(q=>q.id==='elm')
+ s.known.push(port.id)
  p.gear.musket=1
 
  // Turn off autoRefill via prefs action.
