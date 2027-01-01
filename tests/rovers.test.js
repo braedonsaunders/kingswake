@@ -649,19 +649,19 @@ test('A company truce stays the guns. Both captains report only one fight betwee
  assert.equal(seen.length,2)
 })
 
-test('All nine skippers and the twenty-one regulars have their own recording cues',async()=>{
+test('All nine skippers, two challengers and the twenty-one regulars have their own recording cues',async()=>{
  const {skipper,drop}=await import('../shared/seaTalk.js')
  const {cast,script}=await import('../tools/audio/script.mjs')
  const {lineKey}=await import('../src/soundbank.js')
  const sheet=new Map(script().map(row=>[row.id,row]))
- assert.deepEqual(Object.keys(skipper).sort(),rovers.map(r=>r.id).sort())
+ assert.deepEqual(Object.keys(skipper).sort(),[...rovers.map(r=>r.id),'wick','bell'].sort())
  assert.equal(Object.keys(drop).length,21)
  const voices=new Set()
  let letters=0
  for(const [group,people,count] of [['captain',skipper,7],['drop',drop,5]]){
   for(const [id,{who,lines}] of Object.entries(people)){
    voices.add(cast[who][0]+(cast[who][3]||''))
-   assert.equal(Object.keys(lines).length,count)
+   assert.equal(Object.keys(lines).length,id==='wick'?4:id==='bell'?5:count)
    for(const [key,{text,how}] of Object.entries(lines)){
     const row=sheet.get(group+'.'+id+'.'+key)
     assert.equal(row.key,lineKey(text,who))

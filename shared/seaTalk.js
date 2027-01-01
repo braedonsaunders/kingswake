@@ -12,7 +12,20 @@ function part(events){
  }
 }
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
+const challenge=part(['hail','call','beaten','away'])
 export const skipper={
+ wick:challenge('Ada Wick','Wick’s Lantern',
+  '[a warning across the water] Those little coats are paid for. You can tell the customs man I said so.',
+  '[urgent, to her stern hand] Get that bell rope in! They can hear us turning!',
+  '[quietly, conceding] Take the boat. Put the coats ashore. Winter won’t wait.',
+  '[a fading laugh] Mind the light. It goes wherever the wind takes it.'),
+ bell:part(['hail','call','beaten','away','key'])('Lockjaw Bell','The Tongs',
+  '[calling to two crews] Two mouths. One key. Keep it high, Pincer!',
+  '[angry shout] Who let that yard down? Anvil, haul the net!',
+  '[shaken, to the turnkey] Bolt the hatches! What do you mean, from the other side?',
+  '[calling after a fleeing crew] Plenty of time. I get paid by the night.',
+  '[voice cracking] A spare lock! Get me a spare lock before they reach the hatch!'),
+
  needle:captain('Silke Redhand','The Needle',
   '[calling sweetly] Hold your purse out by the string. Saves a finger!',
   '[teasing] Which pocket do you pat when I say gold?',
