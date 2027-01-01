@@ -2,7 +2,7 @@
 // spine, with paired scutes still lashed to it. The stalls lean out under it.
 import {Mason} from './portsMason.js'
 import {pressureIce} from './barrow.js'
-import {flag,banner} from './portsStreet.js'
+import {flag,banner,silk} from './portsStreet.js'
 import {chain} from './portsFronts.js'
 import {hang} from './cordage.js'
 import {sides,oak,honey,iron,brass,soot} from './portsMason.js'
@@ -238,8 +238,23 @@ export function throat(b,d,k){
    for(const f of sides){
     const a=m.at(f*3.61,0,.41)
     a.box('brass',iron,0,2.46,.44,.46,1,.44)
-    a.facets('lit',0x83cbd5,0,2.73,.71,.15,.51,.18,6)
-    if(i%2)a.effect('halo',0,3,.81,2.1)
+    a.facets('lit',0xffbd68,0,2.73,.71,.15,.51,.18,6)
+    a.effect('wick',0,2.76,.904,.069,.25)
+    for(const u of sides)a.box('brass',iron,u*.159,2.72,.802,.03,.55,.041)
+    a.effect('halo',-f*.18,3,.81,i%2?2.95:2.32)
+    // The light catches the stone shelf and the battered toe of each
+    // pier. The footing steps with the ramp all the way to the court.
+    const shoe=m.at(f*4.04,0,0),h=up(z-1.68)-y,l=up(z+1.68)-y
+    for(const [u,v,w,c] of [[0,.21,.43,0x655947],[.21,.64,.34,0x817d6c],[.64,.72,.38,0xb7a889]]){
+     const q=shoe.at(0,0,0,f>0?Math.PI:0)
+     const a=f>0?h:l,t=f>0?l:h
+     q.face('dressed',c,[0,a+u,1.68],[w,a+u,1.68],[w,a+v,1.68],[0,a+v,1.68],.6)
+     q.face('dressed',c,[w,a+u,1.68],[w,t+u,-1.68],[w,t+v,-1.68],[w,a+v,1.68],.61)
+     q.face('dressed',c,[w,t+u,-1.68],[0,t+u,-1.68],[0,t+v,-1.68],[w,t+v,-1.68],.6)
+     q.face('dressed',c,[0,a+v,1.68],[w,a+v,1.68],[w,t+v,-1.68],[0,t+v,-1.68])
+    }
+    a.box('brass',brass,0,2.67,.68,.46,.073,.51)
+    a.box('brass',brass,0,3.24,.68,.41,.064,.42)
    }
   }
  }
@@ -267,7 +282,7 @@ export function throat(b,d,k){
     const edge=(x,y)=>[x,y,4.01-.133*y-Math.abs(x)*(1.01-.06*y)]
     m.beam('plain',j%2?0xa5a094:0x908b80,edge(x,y),edge(x*.66,y+.16*cos(j)),.02+(j%4)*.012)
    }
-   banner(m,0,16.6,2.92,2.04,8.2,0x22425e)
+   banner(m,0,16.6,2.92,2.04,4.75,0x22425e)
    for(const y of [2,6.1,13.8,18.4])m.facets('brass',iron,0,y,0,3.04-.021*y,.24,3.04-.021*y,8)
   }
  }
@@ -316,11 +331,12 @@ export function procession(b,p,l,k){
    m.facets('brass',brass,0,h,0,.39,1.1,.054,8)
    m.box('oak',oak,0,h-1,.14,4.21,.21,.21)
    const point=(i,v)=>[1.79*i,h-1-(h-5.8)*v-.19*cos(i*1.57)-.81*Math.abs(i)*v**5,.24+.21*sin(6*i+v*3)+v*v*.82]
-   for(let a=-6;a<6;a++)for(let n=0;n<7;n++){
-    const u=a/6,v=n/7,t=(a+1)/6,w=(n+1)/7
-    const x=Math.abs(a+.5),crown=x<4&&(n===3||n===2&&(x>3||x<1))
-    m.face('flag',x>5||n===6?brass:crown?0xffda76:l.dye,point(u,w),point(t,w),point(t,v),point(u,v),.78)
-   }
+   const cols=Array.from({length:25},(_,i)=>i/24),rows=Array.from({length:22},(_,i)=>i/21)
+   silk(m,(u,v)=>point(2*u-1,v),cols,rows,(i,j)=>{
+    const x=Math.abs(Math.floor(i/2)-5.5),n=Math.floor(j/3)
+    const crown=x<4&&(n===3||n===2&&(x>3||x<1))
+    return x>5||n===6?brass:crown?0xffda76:l.dye
+   },true)
   }else{
    m.facets('brass',brass,0,2.46,0,.62,.36,.62,8)
    for(const g of sides){

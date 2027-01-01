@@ -14,7 +14,7 @@ The 294 returning clips stay in use. Longer pages, written translations and comp
 
 ## Where to listen
 
-* At a shop counter, choose **Talk to** or press **T** outside the search box. On a controller, **View** starts the conversation and **B** still backs out. [“Let me see your stock”](pictures/counters/ivy.jpg) returns to that keeper without a second sales greeting.
+* At a shop counter, choose **Talk to** or press **T** outside the search box. On a controller, **View** starts the conversation and **B** still backs out. “Let me see your stock” returns to that keeper without a second sales greeting.
 * Ask any of the 54 named residents at court, in the market or around town, “Have you got a minute?” Each has a question about their own work. “Back to business” returns to their usual choices.
 * Speak to an officer on deck to ask about the watch. Officers hear about completed jobs ashore. Residents and keepers remember one particular story in each town.
 
