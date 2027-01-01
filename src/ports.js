@@ -32,7 +32,8 @@ import {lightStreet} from './lamplit.js'
 import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
-import {bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
+import {seasonAt} from '../shared/season.js'
+import {wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
 
@@ -268,6 +269,10 @@ function ward(site,parts,stage,range){
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
+ if(site.ice){
+  for(const m of Object.values(site.ice)){clear(m);m.removeFromParent()}
+  site.ice=null
+ }
  unmerge(site)
  for(const shop of site.shops||[])shop.dispose()
  site.shops=null
@@ -529,6 +534,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
    }
    if(range<650&&wards[0].done){
+    if(port.id==='crown'){
+     if(!site.ice){
+      site.ice=wallIce(d)
+      site.root.add(site.ice.store,site.ice.rim)
+     }
+     site.ice.rim.visible=seasonAt(g.w).ice>.25
+    }
     if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw

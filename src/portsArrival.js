@@ -1,5 +1,7 @@
 // The fish market runs from the ferry up the slope. Its ridge is the old
 // spine, with paired scutes still lashed to it. The stalls lean out under it.
+import {Mason} from './portsMason.js'
+import {pressureIce} from './barrow.js'
 import {flag,banner} from './portsStreet.js'
 import {chain} from './portsFronts.js'
 import {hang} from './cordage.js'
@@ -175,7 +177,7 @@ export function customs(b,l,k,d){
 // lower with every bay. The last pair of arches frame the sunlit palace.
 export function throat(b,d,k){
  if(k===2)return
- const ice=0xa1c5c6,deep=0x3f626d,snow=0xd5e6de
+ const deep=0x4b5051
  const up=z=>d.level(0,z)-b.y
  for(let i=0;i<6;i++){
   const z=-1.8-3.4*i,y=up(z),m=b.at(0,y,z)
@@ -188,16 +190,12 @@ export function throat(b,d,k){
     a.beam('dressed',0x293942,[-f*1.9,3.3,1.35],[-f*3.99,5.52,1.35],.81)
    }
    m.box('granite',0x26383b,0,5.34,0,8.51,h-5.34,3.61)
-   if(i===0){
-    for(let j=0;j<8;j++){
-     const x=j-3.5,v=1.6+.48*cos(j*3)
-     m.box('marble',j%2?ice:snow,x,5.42,1.83,.98,v,.63)
-     m.facets('marble',ice,x,4.48+.4*sin(j*2),1.94,.022,1.5,.3,6)
-    }
-    for(let j=0;j<6;j++)for(let a=0;a<8;a++){
-     const x=(a-3.5)*1.92+(j%2)*.51
-     if(j===5&&a%2)continue
-     m.box('marble',j%3?ice:snow,x,7+j*1.64,1.86,1.9,1.625,.97+.24*cos(j*7+a),.61)
+   if(!i){
+    m.box('granite',0x595b5c,0,5.3,2.04,10,9.71,1.33)
+    m.box('dressed',deep,0,14.71,2.35,11,.81,1.41)
+    for(let j=-3;j<=3;j++){
+     m.beam('brass',iron,[j*1.5,5.26,2.92],[j*1.5,8.83,2.71],.23,.54)
+     m.box('granite',deep,j*1.5,15.45,2.41,1.01,1.4,1.23)
     }
    }
   }else{
@@ -214,7 +212,14 @@ export function throat(b,d,k){
   const m=b.at(f*6,0,-1.97)
   if(!k){
    m.facets('granite',deep,0,-.46,0,2.86,19,2.43,8)
-   for(let j=0;j<10;j++)m.facets('marble',j%3?ice:snow,0,j*1.87,0,2.93-.04*j,1.845,2.91-.04*j,8)
+   // The stem throws the ice down and away from the sally port.
+   m.facets('granite',0x414749,0,-.24,0,3.08,9.44,2.81,8)
+   m.face('granite',deep,[-2.26,0,1.66],[0,0,3.97],[0,9,2.77],[-2.1,9,1.78],.39)
+   m.face('granite',deep,[0,0,3.97],[2.26,0,1.66],[2.1,9,1.78],[0,9,2.77],.39)
+   for(const j of [-1,0,1]){
+    const x=j*1.61
+    m.beam('brass',0x392e29,[x,-.1,4.04-Math.abs(x)],[x,9.12,2.83-.28*Math.abs(x)],.34,.46)
+   }
    m.facets('dressed',deep,0,18.49,0,2.75,1.42,3.12,8)
    m.facets('lit',0xffcd7e,0,19.89,0,2.33,3.15,2.11,8)
    for(let j=0;j<8;j++)m.at(0,0,0,j*PI/4).box('brass',iron,0,19.64,2.27,.32,3.6,.41)
@@ -222,8 +227,43 @@ export function throat(b,d,k){
    m.effect('glow',0,21,0,12)
    flag(m,0,25,0,6,4,0x2b465c)
   }else{
+   for(let j=0;j<32;j++){
+    const x=1.95*sin(j*2.11),y=.41+2.29*(.5+.5*sin(j*7.43))
+    const edge=(x,y)=>[x,y,4.01-.133*y-Math.abs(x)*(1.01-.06*y)]
+    m.beam('plain',j%2?0xa5a094:0x908b80,edge(x,y),edge(x*.66,y+.16*cos(j)),.02+(j%4)*.012)
+   }
    banner(m,0,16.6,2.92,2.04,8.2,0x22425e)
    for(const y of [2,6.1,13.8,18.4])m.facets('brass',iron,0,y,0,3.04-.021*y,.24,3.04-.021*y,8)
   }
  }
+ if(k===1){
+  for(const f of sides)b.box('brass',iron,5.97*f,9.87,.79,.81,.81,1.26)
+  chain(b,[-5.97,10.28,1.1],[5.97,10.28,1.1],3.82,39,0x753e25)
+  // The ice cut in February is kept in straw under the third arch.
+  for(const f of sides){
+   const a=b.at(f*3.75,up(-10),-10)
+   a.box('oak',oak,0,-.37,0,.91,1.08,2.37)
+   a.box('oak',0xd8a756,0,.67,0,.98,.25,2.52)
+   for(let j=0;j<44;j++)a.beam('oak',j%2?0xe0bf74:0xbc9247,[-f*.28,.88,j*.054-1.17],[-f*(.51+.17*sin(j)),.54+.55*cos(j*4),j*.054-1.29],.044)
+  }
+ }
+}
+
+// Both batches warm on approach. The summer cache and the seasonal
+// overhang share the same material and opaque passes as the barrow.
+export function wallIce(d){
+ const b=new Mason(),c=new Mason(),y=d.level(0,0)
+ for(const f of sides){
+  const m=b.at(f*3.75,d.level(0,-10),-10)
+  for(let i=-1;i<=1;i++)m.at(0,0,i*.73,i*.14).box('ice',0x6995b4,0,.82,0,.83,.56+.19*cos(i*3),.71)
+  for(let i=0;i<6;i++)c.facets('ice',0xa2c9de,6*f,y+i*.37,-1.97,3.31-i*.05,.4,3.27-i*.05,10)
+ }
+ for(let i=0;i<41;i++){
+  if(cos(i*4.53)>.66)continue
+  const h=.13+.39*(1+sin(i*2.413))**2,x=(i-20)*.23+.061*sin(i*7)
+  c.facets('ice',0x9fc1d9,x,y+5.41-h,.99+.094*cos(i*4),.016,h,.074+h*.051,5)
+ }
+ c.box('ice',0xcbdfed,0,y+5.23,.95,10,.27,.69)
+ const palette={ice:pressureIce()}
+ return {store:b.finish(palette),rim:c.finish(palette)}
 }

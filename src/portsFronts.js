@@ -539,8 +539,8 @@ const make={
   const {Y,u,uz}=p,m=b.at(U(u),Y,uz)
   crew(d)(p)[0].tower(m,4.15,28,'lantern',l,s)
   if(!s){
-   for(let j=0;j<12;j++)m.facets('marble',j%3?0x9ab6bc:0xcddbd2,0,j*2,0,4.91-j*.11,1.96,4.82-j*.11,8)
-   for(let j=0;j<9;j++)b.box('marble',j%3?0x8da8af:0xc1d6d7,U(u+2.48),Y-.41,8.9+j*2.92,1.01,3.6+(j%2),2.86)
+   for(let j=0;j<12;j++)m.facets('granite',j%3?0x575859:0x6b6762,0,j*2,0,4.91-j*.11,1.96,4.82-j*.11,8)
+   for(let j=0;j<9;j++)b.box('granite',j%3?0x565658:0x494c4c,U(u+2.48),Y-.41,8.9+j*2.92,1.01,3.6+(j%2),2.86)
   }
   if(!s){for(let z=9;z<34;z+=1.7)b.box('stone',l.rock,U(u+2.45),Y-.02,z,.5,z%3.4<1.7?1.15:.6,1.15)}
   if(s===1){
@@ -740,7 +740,7 @@ export function front(b,p,l,stage,d){
  make[p.kind]?.(b.at(-p.x,-p.y,-p.z),p,l,stage,d,U,(u,z)=>d.height(U(u),z))
 }
 
-export function chain(b,A,B,dip,n){
+export function chain(b,A,B,dip,n,colour=0x4b4643){
  const c=hang(A,B,dip,n)
-   for(let i=0;i<c.length-1;i++){const [a,e]=[c[i],c[i+1]],mid=a.map((v,k)=>(v+e[k])/2),dx=e[0]-a[0],dy=e[1]-a[1],q=hypot(dx,dy)||1;b.tube('plain',0x4b4643,Array.from({length:11},(_,k)=>{const t=k/10*tau,x=.31*cos(t),v=.13*sin(t);return i%2?[mid[0]+dx/q*x,mid[1]+dy/q*x,mid[2]+v]:[mid[0]+dx/q*x-dy/q*v,mid[1]+dy/q*x+dx/q*v,mid[2]]}),.05,6)}
+   for(let i=0;i<c.length-1;i++){const [a,e]=[c[i],c[i+1]],mid=a.map((v,k)=>(v+e[k])/2),dx=e[0]-a[0],dy=e[1]-a[1],q=hypot(dx,dy)||1;b.tube('plain',colour,Array.from({length:11},(_,k)=>{const t=k/10*tau,x=.31*cos(t),v=.13*sin(t);return i%2?[mid[0]+dx/q*x,mid[1]+dy/q*x,mid[2]+v]:[mid[0]+dx/q*x-dy/q*v,mid[1]+dy/q*x+dx/q*v,mid[2]]}),.05,6)}
 }
