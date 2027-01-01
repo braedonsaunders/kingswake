@@ -202,3 +202,31 @@ test('both canoe crews dip the blade outside the gunwale on either tack',()=>{
   assert.ok(reach.x*side>.6&&reach.y<-.4)
  }
 })
+
+test('a hand stays on the sailcloth, the chain smith strikes higher and the capstan bar stays in reach',()=>{
+ const palms=(as,work,clip,size=1,breadth=1)=>{
+  const p=makePerson('settler',as),act=errand(p.group)
+  p.group.scale.set(breadth,size,breadth)
+  return t=>{
+   p.update(t,0,0,false,{id:1},t)
+   act.do(clip,1,t,{work,size,breadth})
+   p.group.updateMatrixWorld(true)
+   return [-1,1].map(f=>new Vector3(0,-.085,0).applyMatrix4(p.bones['hand'+f].matrixWorld))
+  }
+ }
+ const mend=palms('deckhand','sail','mend'),swing=palms('smith','chain','hammer')
+ const crews=[palms('sailor','winch','heave'),palms('sailor','winch','heave',.78,1.06)]
+ for(let i=0;i<48;i++){
+  const [right,left]=mend(i*.1)
+  assert.ok(left.y>.91&&left.y<1.01&&left.z<-.54)
+  assert.ok(right.y>.91&&right.y<1.29)
+  for(const brace of crews)for(const hand of brace(i*.05)){
+   const x=hand.z+1.66,z=hand.x+.39
+   assert.ok(Math.abs(x*Math.sin(.34)-z*Math.cos(.34))<.055&&Math.abs(hand.y-1.14)<.05)
+   assert.ok(Math.hypot(x,z)<1.31)
+  }
+ }
+ const hit=swing(.05)[1]
+ assert.ok(hit.y>1.16&&hit.y<1.23)
+ assert.ok(swing(.46)[1].y>hit.y+.23)
+})
