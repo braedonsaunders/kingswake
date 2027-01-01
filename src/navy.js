@@ -212,6 +212,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     }else draft.fit[k]=v
     paint()
     sound('wood');return
+   case 'rebuild':act('refit',{design:draft,rebuild:true});return
    case 'apply':act('refit',{design:draft});return
    case 'reset':draft=design(s);paint();return
    case 'exchange':act('exchange');return
@@ -398,7 +399,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   wantedTilt=[.24,.13,.79][travel]
  }
  function raise(source){
-  if(page!=='helm'||aim||!local||suspended)return
+  if(page!=='helm'||aim||!local||suspended||hulls[ship().hull].oared)return
   // Whoever is near the middle of the view is who the captain means.
   const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),ships=enemies()
   const ahead=ships.filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
@@ -1431,7 +1432,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
   snap=false
-  return {vessel:local,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
+  // Give the existing landing queue six seconds to prepare the next pier.
+  const bowAhead=!yard&&local.speed>17?offset(local,0,-6*local.speed):null
+  return {vessel:local,bowAhead,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
    ships:ships.map(q=>{
     const {L:length,B:beam}=specs(q)
     return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}

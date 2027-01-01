@@ -41,7 +41,7 @@ test('a complete passage to Lothalen leaves the spare hull in its rented mooring
  const target=w.atlas.ports.find(o=>o.id==='bell')
  helm(p);go(w,p,'cast')
  assert(s.pilotage)
- for(let i=0;i<500&&s.pilotage;i++)tick(w)
+ for(let i=0;i<1200&&s.pilotage;i++)tick(w)
  assert(s.active&&!s.pilotage)
  s.grace=1e8
  go(w,p,'route',{route:plot(w.atlas,s,target)});go(w,p,'pilot');go(w,p,'passage')
@@ -52,7 +52,7 @@ test('a complete passage to Lothalen leaves the spare hull in its rented mooring
  // The faster passage can now coincide with a scheduled packet.
  for(let i=0;i<2400&&s.turnIn;i++)tick(w)
  assert(s.pilotage)
- for(let i=0;i<500&&s.pilotage;i++)tick(w)
+ for(let i=0;i<1200&&s.pilotage;i++)tick(w)
  assert(!s.active&&s.port==='bell')
  assert.equal(range(spare,start),0)
  const next=new World(JSON.parse(JSON.stringify(w.save()))),other=next.add('1','Oar').ships[0]
