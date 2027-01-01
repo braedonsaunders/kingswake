@@ -1,5 +1,5 @@
 import {form,lowerDeck} from '../shared/hullDeck.js'
-import {on,picture} from './prints.js'
+import {on,picture,rug} from './prints.js'
 import {crateSize} from '../shared/goods.js'
 import {hulls} from '../shared/navy.js'
 import {extents} from '../shared/workshop.js'
@@ -228,6 +228,12 @@ function tabby(c,palette){
 }
 
 // A captain’s own floor covering replaces the fitted one until packed.
+// The rushes insulate the cabin. Leave a woven edge around the
+// patterned runner, just above the two cords that bind the mat.
+function runner(m,name,x,y,z,w,d){
+ rushes(m,x,y,z,w,d)
+ rug(m,name,x,y+.01,z,w*.81,d*.91)
+}
 const ownRug=list=>list.some(f=>f.kind==='runner'||f.kind==='carpet')
 function pilot(m,c,list){
  const {floor,end,wide,glass:{paint,cloth}}=c,seat=m.at(0,floor,end-.26)
@@ -271,7 +277,7 @@ function pilot(m,c,list){
  }
  for(let i=-2;i<=2;i++)coat.beam('plain',i%2?0xc48a2e:ochre,[i*.058,-.038,.021],[i*.071,-.68+i*i*.012,.064],.082,.095)
  for(let i=0;i<4;i++)coat.box('brass',gilt,0,-.215-i*.098,.127,.016,.02,.021)
- if(!ownRug(list))rushes(m,.13,floor+.019,end-1.13,.69,.91)
+ if(!ownRug(list))runner(m,'kilim',.13,floor+.019,end-1.13,.69,.91)
 }
 
 function armchair(m,x,y,z,cloth,angle){
@@ -352,7 +358,7 @@ function chartRoom(m,c,list){
   }
  }
  const carpet=Math.min(wide*1.08,3.1)
- if(!ownRug(list))rushes(m,0,floor+.019,end-3.19,carpet,4.17)
+ if(!ownRug(list))runner(m,'faded',0,floor+.019,end-3.19,carpet,4.17)
  for(const e of [-1,1]){
   const h=ceiling-floor
   for(let j=0;j<6;j++){
@@ -464,7 +470,7 @@ function stateRoom(m,c,list){
   m.put('candelabra',x,floor+1.378,z-.161,.1,1.11)
   m.box('oak',maple,x,floor+1.335,z-.133,.218,.043,.257)
  }
- if(!ownRug(list))rushes(m,0,floor+.019,c.z+1.71,1.68,2.67)
+ if(!ownRug(list))runner(m,'kilim',0,floor+.019,c.z+1.71,1.68,2.67)
 }
 
 function saloon(m,c,list){
@@ -511,7 +517,7 @@ function saloon(m,c,list){
   m.put('chandelier',0,ceiling-.501,v,.27,.589)
   for(const e of [-1,1])m.box('brass',gilt,e*.69,ceiling-.061,v,.044,.042,1.657)
  }
- if(!ownRug(list))rushes(m,0,floor+.019,c.z+2.39,1.31,3.966)
+ if(!ownRug(list))runner(m,'faded',0,floor+.019,c.z+2.39,1.31,3.966)
 }
 
 function postOffice(m,c,list){
@@ -537,7 +543,7 @@ function postOffice(m,c,list){
  }
  m.put('case',bed.x,floor+1.181,bed.z-.54,0,.81)
  m.box('oak',walnut,bed.x,floor+1.12,bed.z-.54,.923,.061,.413)
- if(!ownRug(list))rushes(m,-.522,floor+.019,c.centre+.471,1.17,3.61)
+ if(!ownRug(list))runner(m,'kilim',-.522,floor+.019,c.centre+.471,1.17,3.61)
 }
 
 function wardroom(m,c,list){
@@ -559,7 +565,7 @@ function wardroom(m,c,list){
  for(const v of [.31,.65,1.72])arms.box('oak',maple,0,v,.065,1.066,.061,.145)
  for(let j=-2;j<=2;j++)arms.put('sabre',j*.176,.715,.118,0,.947)
  arms.box('brass',gilt,0,1.389,.174,1.03,.034,.048)
- if(!ownRug(list))rushes(m,0,floor+.019,c.z+1.31,.719,1.844)
+ if(!ownRug(list))runner(m,'faded',0,floor+.019,c.z+1.31,.719,1.844)
  // Crossed hangers and the first lieutenant's very small lookout.
  const rack=m.at(0,floor+.911,end-.108,Math.PI)
  rack.box('plain',paint,0,-.167,0,.84,.34,.059)
@@ -634,7 +640,7 @@ function windRose(m){
 
 function signalLockers(m,c){
  const {floor,glass:{cloth}}=c
- rushes(m,0,floor+.019,23.84,4.91,7.62)
+ runner(m,'rug',0,floor+.019,23.84,4.91,7.62)
  for(const {x,z,w,d,kind} of plottingRoom){
   const yaw=-Math.sign(x)*Math.PI/2
   if(kind==='chair'){
@@ -705,7 +711,7 @@ function flagship(m,c,list){
  if(!table)return
  const {w,d,x,z}=table,t=m.at(x,floor,z)
  if(iron&&!list.length)signalLockers(m,c)
- if(!iron&&!ownRug(list))rushes(t,0,.019,0,4.6,7.35)
+ if(!iron&&!ownRug(list))runner(t,'rug',0,.019,0,4.6,7.35)
  for(const e of [-1,1]){
   for(const f of [-1,1]){
    const u=e*(w*.5-.44),v=f*(d*.5-.29)
@@ -951,7 +957,7 @@ function keepsakes(m,c,list){
   const tray=m.at(box.x,floor+.62,box.z,Math.PI)
   if(name)tray.put(name,0,0,0,.51,size)
   bedside(m,c,left,right)
-  if(!c.glass.table&&!ownRug(list))rushes(m,0,floor+.019,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
+  if(!c.glass.table&&!ownRug(list))runner(m,'kilim',0,floor+.019,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
  }
  if(trophy==='mail'){
   // A sorting rack for the mails and a gull who has decided to stay.
@@ -1031,7 +1037,7 @@ function keepsakes(m,c,list){
    raft.face('canvas',paint,[0,.906,0],[0,.79,0],[-.227,.879,0])
    raft.face('canvas',paint,[-.227,.879,0],[0,.79,0],[0,.906,0])
   }
-  if(!ownRug(list))rushes(m,-.514,floor+.019,c.centre+.213,1.4,4.51)
+  if(!ownRug(list))runner(m,'faded',-.514,floor+.019,c.centre+.213,1.4,4.51)
  }
  if(trophy==='ordnance'){
   display(['helmet',.91],['mug',.86],['hat_kettle',.86])
@@ -1919,7 +1925,7 @@ function passengerDeck(m,a,roof){
   lounge.put('mug',.21,.851,.23,-.4,.86)
   for(const j of [-1,1])armchair(lounge,0,0,j*.829,0x405f54,j>0?Math.PI:0)
   lounge.put('chandelier',0,roof-y-.61,0,.7,.7)
-  rushes(lounge,0,.019,0,1.6,2.54)
+  runner(lounge,'kilim',0,.019,0,1.6,2.54)
  }
 }
 
@@ -2172,7 +2178,7 @@ export function companionway(root,b,s,palette,deck){
    })
   }
   const m=new Mason(),cells=[]
-  if(a.rooms.length&&!ownRug(pieces))rushes(m,0,y+.019,(fore+aft)/2,1.54,aft-fore-1.65)
+  if(a.rooms.length&&!ownRug(pieces))runner(m,'rug',0,y+.019,(fore+aft)/2,1.54,aft-fore-1.65)
   const glow=hulls[s.hull].H-.565
   for(let v=fore+.86;v<aft;v+=3.2){
    if(pieces.some(f=>{
