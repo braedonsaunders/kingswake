@@ -69,13 +69,13 @@ export function hearing(g,btn,slip,step){
   title='The harbour office'
   story='The docket is still wet. A lead weight holds it down. One corner bears a brown ring the size of the clerk’s cup.'
   if(six)story='Six holes in the margin. Five scraps of red cord. The last cord runs through the seal on the original.'
-  choices=(six?'':choose('Slide coins under the cup','bribe')+act('Pay '+fine+' crowns','pay'))+
+  choices=(six?'':choose('Slide coins under the cup','bribe')+act('Pay '+crowns(fine),'pay'))+
    choose('Give myself up','surrender')+choose('Call a witness','deed')+
    (rankOf(g.p,'redwake')&&!sealed(t)?choose('Look for the red thread','alias'):'')
  }else if(step==='bribe'){
   title='Under the cup'
-  story='The watchman tips the dregs onto the stones. The cup comes down upside down, just short of your hand. There is room underneath for '+cost+' crowns. The clerk has turned to the window.'
-  choices=act('Hide '+cost+' crowns','bribe')+act('Pay the full '+fine,'pay')
+  story='The watchman tips the dregs onto the stones. The cup comes down upside down, just short of your hand. There is room underneath for '+crowns(cost)+'. The clerk has turned to the window.'
+  choices=act('Hide '+crowns(cost),'bribe')+act('Pay the full '+crowns(fine),'pay')
  }else if(step==='surrender'){
   title='The loose pin'
   story='A watchman shows you how to rest your chin on the lower board. He leaves the iron pin standing proud. A friend could lift it with two fingers.'
@@ -100,5 +100,5 @@ export function hearing(g,btn,slip,step){
   if(!hem&&!night)story+=' The false clerk takes the night watch.'
   choices=hem?act('Let Hem bury my name','shroud'):night?act('Sign a false name','alias'):''
  }
- return {title,html:'<section class="writ hearing"><ul><li style="--dye:'+watchColour(port)+'"><b>'+seal+'</b>'+stars(level)+'<span>'+fine+' crowns</span></li></ul><p>'+story+'</p><div>'+choices+leave+'</div></section>'}
+ return {title,html:'<section class="writ hearing"><ul><li style="--dye:'+watchColour(port)+'"><b>'+seal+'</b>'+stars(level)+'<span>'+crowns(fine)+'</span></li></ul><p>'+story+'</p><div>'+choices+leave+'</div></section>'}
 }
