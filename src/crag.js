@@ -194,11 +194,11 @@ export function cragPose(mesh,b,skin){
   b.jaw.rotation.x=.021-.33*load-.54*snap
   for(let i=0;i<3;i++)b['tail'+i].rotation.y=.11*sin(t*1.6-.51*i)
   for(const s of [-1,1]){
-   const stride=walk*s*sin(step),sweep=(w.move==='sweep'?snap:0)
+   const stride=walk*s*sin(step),sweep=(w.move==='sweep'||w.move==='crosswind'?snap:0)
    const wing=b['wing'+s],wrist=b['wrist'+s]
    const beat=w.dive?.12:.51*sin(flap)
    wing.rotation.set(0,.24*s*stride,s*((.808+.034*breath-.12*stride-.51*load)*(1-f)+f*beat-.7*sweep))
-   wrist.rotation.set(0,s*((1.05+s*.084)*(1-f)-.74*sweep),s*((-1.025+s*.04)*(1-f)+.31*sin(flap-.82)*f))
+   wrist.rotation.set(0,s*((1.292+s*.061-.51*load)*(1-f)-.93*sweep),s*((-1.025+s*.04)*(1-f)+.31*sin(flap-.82)*f))
    b['leg'+s].rotation.x=-.73*f+.49*stride
    b['foot'+s].rotation.x=.43*f-.32*stride
   }

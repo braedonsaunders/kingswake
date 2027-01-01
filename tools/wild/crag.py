@@ -41,7 +41,9 @@ def sculpt(name):
  h.sections([(1.76,2.227,.25,.128),(2.16,2.218,.194,.069),(2.4,2.214,.105,.059),(2.548,2.228,.038,.035)],.019)
  for s in [-1,1]:
   # A broad, low brow, swept up at the temple. Cut the socket and nares.
-  stem([(s*.131,2.615,2.08,.06),(s*.325,2.636,1.942,.096),(s*.397,2.697,1.684,.068),(s*.29,2.727,1.39,.032)],.047)
+  stem([(s*.131,2.615,2.08,.042),(s*.254,2.632,2.021,.069),(s*.352,2.62,1.955,.076),(s*.406,2.704,1.745,.047),(s*.29,2.727,1.39,.023)],.035)
+  oval(s*.324,2.673,1.897,.083,.048,.15,.022,.37)
+  oval(s*.417,2.69,1.851 if s==1 else 1.976,.047,.069,.028,-.014,.38)
   stem([(s*.185,2.322,2.183,.032),(s*.269,2.309,2.002,.04),(s*.328,2.297,1.883,.021)],.014)
   oval(s*.348,2.535,1.961,.09,.079,.105,-.014)
   oval(s*.182,2.553,2.226,.047,.028,.062,-.01,.36)
@@ -138,11 +140,14 @@ def plumage(sheets,level):
   # overlaps the next one but the barbs run in slightly different directions.
   width*=rng.uniform(.76,1.24)
   d=d*rng.uniform(.78,1.18)+b*rng.uniform(-width,width)*.7
-  for j,t in enumerate([0,.46,.81,1]):
+  split=rng.integers(1,4)
+  taper=rng.uniform(.15,.84)
+  tear=rng.uniform(.02,.235)
+  for j,t in enumerate([0,.46,.77,1]):
    for i,s in enumerate([-1,-.42,.06,.52,1]):
     m=len(P)
-    k=t if j<3 else 1-abs(s)*.074-rng.uniform(0,.15)*(i%2)
-    f=width*s*[.23,1,.87,.69][j]
+    k=t if j<3 else 1-abs(s)*.091-tear*(i==split)+.055*s*np.sin(u[0]*17)
+    f=width*s*[.23,1,.85,taper][j]
     P.append(u+k*d+b*f+n*width*(.68*np.sin(k*np.pi)-.31*abs(s)))
     N.append(n+.38*s*b);T.append([.625+.25*pale+s*.111,.804+.173*k]);rig.append(bone)
     if i and j:K.extend([[m-6,m-5,m],[m-6,m,m-1]])
@@ -156,7 +161,7 @@ def plumage(sheets,level):
     pen([s*x,1.93,.24+j*.068],[s*(x+.321),1.989,-.511+j*.055],.112,[s*.27,.92,.14],'wing'+str(s))
   for j in range(3-level):
    for i in range(16):
-    a=i*.12;z=.33-j*.42+.05*np.sin(i)
+    a=i*.12;z=.33-j*.42+.105*np.sin(i*1.12+s)+rng.uniform(-.074,.074)
     if i>9 and i<14 and j==1:continue
     pen([s*(.43+a),1.85,z],[s*(.74+a),2.01-.138*j,z-.92],.118,[.21*s,1,.11],'wing'+str(s))
     pen([s*(.48+a),1.65,z],[s*(.69+a),1.46-.11*j,z-.94],.115,[.11*s,-1,.4],'wing'+str(s))
@@ -177,7 +182,7 @@ def plumage(sheets,level):
      pen([s*u*r,2.44+v*r+crown,z],[s*u*(r+.128),2.42+v*(r+.126)+crown,z-.23-.06*j],.028,[s*u,v,.2],'head',rng.random()<(.64 if i<6 or i>13 else .21))
    for j in range(22-level*10):
     v=j/21
-    pen([s*(.176+.157*v),2.608+.071*v,2.026-.118*v],[s*(.315+.16*v),2.685+.098*v,1.879-.315*v],.026,[.6*s,1,.12],'head',j%3==0)
+    pen([s*(.176+.157*v),2.608+.071*v,2.026-.118*v],[s*(.315+.16*v),2.704+.098*v+rng.uniform(-.055,.054),1.879-.315*v],.026,[.6*s,1,.12],'head',j%3==0)
   for j in range(4-level):
    for i in range(19-level*5):
     a=i*2.83/(19-level*5)+rng.uniform(-.043,.043)
