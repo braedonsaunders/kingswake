@@ -156,7 +156,7 @@ const saltStair={
  people:[
   {id:'moruk',name:'Moruk',sex:'m',age:50,craft:'keeper of guests',
    looks:'a great scarred head like a boulder in a stream, and a ladle held the wrong way up',temper:'grave',
-   day:[[5,'rack','hangs up fish'],[11,'fire','watches the guests eat'],[21,'landing','sits with his feet in the lake']],home:'hut',
+   day:[[5,'rack','hangs up fish'],[11,'fire','watches over his guests'],[21,'landing','sits with his feet in the lake']],home:'hut',
    lines:{
     hello:['You are dry. I am sorry.','Sit. I have fish. I have also fish.'],
     again:['They say thank you. They do not eat. I bring more.','I said a joke to them. It is a long joke. They left before the water.'],
@@ -169,7 +169,7 @@ const saltStair={
    }},
   {id:'sal',name:'Sal Hake',sex:'f',age:44,craft:'net maker of Shanty Bay',as:'deckhand',
    looks:'wrapped in a sail, with raw wrists and very good manners',temper:'polite',
-   day:[[7,'fire','keeps the fire in'],[21,'ribs','sleeps with five others']],home:'ribs',
+   day:[[7,'fire','warms her hands'],[21,'ribs','sleeps with five others']],home:'ribs',
    lines:{
     hello:['Oh, thank goodness. Have you any bread? Don’t let him see. He tries so hard.','Six of us. We’re very well looked after. Please take us home.'],
     again:['He sang for us last night. I think it was singing.'],
