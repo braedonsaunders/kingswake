@@ -321,7 +321,8 @@ test('cached shoreline parity agrees with the exact polygon through corners and 
     }
    }
    intersections.sort((x,y)=>x-y)
-   const probes=[u,Math.floor(u/64)*64,u-.01,u+.01]
+   const band=Math.floor(u/1024)*1024
+   const probes=[u,Math.floor(u/64)*64,u-.01,u+.01,band-.01,band,band+.01,band+1024]
    for(let x=-44544;x<44544;x+=192)probes.push(x)
    probes.sort((x,y)=>x-y)
    let k=0
