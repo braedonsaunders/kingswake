@@ -5,7 +5,9 @@ import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
 import {winterLine,breakerFare} from '../shared/iceLock.js'
 import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
-import {buildLock,rebuild,timbers} from '../shared/shipTrades.js'
+import {patterns,measured} from '../shared/longSlip.js'
+import {balance} from '../shared/slipPatterns.js'
+import {hullRunes,reading,visitingBenches,buildLock,rebuild,timbers} from '../shared/shipTrades.js'
 import {rail} from './chartCard.js'
 import {icon as sign} from './icons.js'
 import {duties,dutyOf} from '../shared/stations.js'
@@ -135,7 +137,26 @@ export function launch(s,d,port,ports,lock,gold,ws){
  button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold||!!buildLock(ws,s,d)))
 }
 const metrics=h=>[['Hull',h.hp,620],['Speed',h.mph+' mph',75],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.broadside*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
-export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
+// The prints are working drawings, never fittings for sale.
+function printPlan([id,[,title]]){
+ const detail={
+  night:['M33 18L60 7L87 18ZM32 20H88V58H32ZM37 20V58M45 20V58M53 20V58M69 20V58M77 20V58M85 20V58','Leave one bar out. The dark beat shows a twist in the sling.'],
+  match:['M18 38L56 34L99 9L103 14L61 40L44 59H29ZM22 41H57L43 54H32ZM37 38L42 57','Turn the lip back. The wash clears the fire.'],
+  queen:['M36 14H84V55H36ZM40 20H80V49H40ZM24 32H36M84 32H96M50 20V49M57 20V49M64 20V49M71 20V49M80 17V53','The small gear pays out twice the rope in one turn.']
+ }[id]
+ return '<figure style="margin:10px 0"><svg aria-hidden="true" width="100%" height="75" viewBox="0 0 120 70" fill="none" stroke="#e8cd94"><path opacity=".4" d="M5 33H115M60 2V67M16 9V62H104V9M20 60V64M100 60V64"/><path stroke-width="1.6" d="'+detail[0]+'"/></svg><figcaption>'+title+'<small>'+detail[1]+'</small></figcaption></figure>'
+}
+function workbench(p,s){
+ const rank=rankOf(p,'wakewrights'),bench=visitingBenches[s.port]
+ if(!rank)return s.port==='drift'?'<p>The Long Slip wants hands. Ask Kee about the little red boat.</p>':''
+ const plans=Object.entries(patterns).filter(([id])=>measured(p.jobs,id))
+ return '<h4>Wakewrights · '+(bench||'Long Slip')+'</h4>'+
+  (bench&&rank>=3?'<p>The visiting bench supplies a spare repair kit on arrival.</p>':'')+
+  (rank>=3?'<p>East blocks · Use the capstan at Long Slip with your ship anchored.</p>':'')+
+  (rank>=4?Object.entries(hullRunes).map(([id,[name,desc]])=>button('rune/'+id,'<b>'+(s.rune===id?'On this hull · ':'Cut ')+name+'</b><span class="nv-summary">'+(id==='even'&&s.rune===id?balance(s):desc)+'</span>','nv-part',s.rune===id)).join(''):'')+
+  (plans.length?'<h4>Measured drawings</h4>'+plans.map(printPlan).join(''):'')
+}
+export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
  const h=specs(d)
  if(tab==='aboard')return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill">'+
   '<div><small>'+esc(ports.find(p=>p.id===port)?.name||'')+'</small><h2>'+esc(s.name)+'</h2><p>Take the plank from the pier or go aboard here. The wheel is up the steps.</p></div><div></div>'+
@@ -146,7 +167,7 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
  '<nav>'+Object.entries(tabs).filter(([k])=>(k!=='rig'||!h.steam&&!h.oared)&&(k!=='gun'||!h.oared)).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
- '<section>'+list+'</section><footer id="nv-invoice">'+invoice(s,d,stock,ws,at)+'</footer></aside>'+
+ '<section>'+list+(tab==='hull'&&s.hull===d.hull?workbench(p,s):'')+'</section><footer id="nv-invoice">'+invoice(s,d,stock,ws,at)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
  (pins?'<div id="nv-pins">'+Object.keys(pinTabs).filter(k=>!(h.oared&&pinTabs[k]==='gun'||(h.oared||h.steam)&&k==='rig')).map(k=>button('pin/'+k,'<i></i>'+labels[k],'nv-pin')).join('')+'</div>':'')+
  '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+(h.oared?'Oars':h.broadside+(h.broadside>1?' mounts':' mount')+' a side')+'</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
@@ -267,6 +288,7 @@ export const helmUI=()=>'<div id="nv-crew"></div><canvas id="nv-bearings"></canv
 export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100,walking=false,job,freight,berth){
  const h=specs(s),route=(s.pilot||!bound)&&s.route.at(-1)
  set('log','<small>'+esc(s.name)+' &nbsp; / &nbsp; '+h.name+(flying(s)?' · '+colours[s.ensign].name:'')+'</small><div>'+(route?(s.pilot?'Pilot':'Course')+' &nbsp; · &nbsp; '+distanceLabel(range(s,route)):bound?bound.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,bound)):port.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,port)))+'</div>'+
+ (s.rune&&reading(s,t)?'<strong>'+reading(s,t)+'</strong>':'')+
  (freight?'<div class="nv-freight">Freight · '+esc(freight.name)+(berth?' pier':'')+' · '+distanceLabel(range(s,berth||freight))+' · '+crowns(s.bill.pay)+'</div>':'')+
  (s.fire?'<strong>Fire aboard &nbsp; · &nbsp; '+(pad.on?cap('Right'):'R')+' to repair</strong>':alert?'<strong>'+words(alert)+'</strong>':bound?.tip?'<em>'+words(bound.tip)+'</em>':''))
  set('vitals',(you<100?'<div class="nv-you">'+icon('hp')+gauge(you,100)+'<b>'+Math.ceil(you)+'</b></div>':'')+'<div class="nv-hull">'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',(pad.on?'':key('Tab')+' ')+s.crew+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair)+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+(!s.kits&&s.goods?.ribs?s.goods.ribs+' ribs':s.kits+(s.kits===1?' kit':' kits'))),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits&&!s.goods?.ribs?'nv-idle':'')+'</div>')

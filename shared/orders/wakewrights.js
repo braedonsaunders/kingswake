@@ -1,4 +1,4 @@
-import {pine,punt,redBoat,slipJobs} from '../longSlip.js'
+import {pine,punt,redBoat,sundayJobs,ironFace,testBoat} from '../longSlip.js'
 import {portFinds} from '../dives.js'
 export const order={
  id:'wakewrights',name:'Wakewrights',colour:'#dfcba2',mark:'hammer',house:'The Long Slip',
@@ -141,4 +141,119 @@ const act=[
    ask(doss,'What day can you spare the boat? Sunday. What do you do on Sundays? Bail. Don’t tell her the last bit. She still thinks I pay her for the first.','Doss put another penny aside for her mother.')],
   reward:{gold:46,peg:6},after:'The stem stands. On the gallery a little red hull lies inside Sunday.'}
 ]
-export const quests=act.map((j,i)=>({...j,id:slipJobs[i],order:order.id,rank:i<4?1:2,requires:i?[slipJobs[i-1]]:[],changes:{sunday:i+1}}))
+
+// II · A boat is a very bad barrel
+const pierre='cedar-slip.pierre',mairi='cedar-slip.mairi'
+const post=(x,z,label,text,extra)=>find(yard,x,z,label,text,{floor:1.1,...extra})
+const tackle=(x,z,label,text,extra)=>find(yard,x,z,label,text,{floor:-1.2,...extra})
+const trace=(id,station,label,log,winter)=>season(reach(null,0,0,label,log,{trace:id,station,r:station==='hook'?24:station==='board'?42:37}),winter)
+const guard=(x,z,who)=>({...wreckers(x,z,who,3),log:'The shore watch left their iron hot and their dinner cold.'})
+const rig=(x,z,label,text,pattern)=>find(null,x,z,label,text,{rig:pattern,r:4})
+const judge=(label,text,extra)=>find(yard,testBoat.x,testBoat.z,label,text,{floor:testBoat.y,r:1.55,...extra})
+// Along Silt-Fang's jetty. The crew can finish hauling off this edge
+// even if the ice goes out on the day they sign back in.
+const ashore=(n,label,text)=>find(null,16777.54+n*1.973,4121.27-n*3.48,label,text,{r:2.6,gaff:n+1})
+act.push(
+ {title:'The wrong end goes up',kind:'build',giver:pierre,
+  offer:'Take a corner of this. No, the heavy end. I want the Lady over on one cheek and I want that lovely new transom back in the air. Mairi won’t give me another.',
+  ask:'Which side do we want dry?',
+  steps:[
+   {...ask(mairi,'The west side. Put the ballast in the east basket. I’ve left you a strip of my apron for the seam.','Careen the Lady on her crib.'),ifDone:{id:'cedar-slip.oakum-fetch',other:ask(mairi,'That gum and canvas you brought me? I saved a fistful in a jam pot. Same trick again. Get the ballast east.','Mairi saved some of my canvas.')}},
+   find('cedar-slip',2.7,-3,'Shift the iron pigs into the east basket','Four pigs and a chipped kettle. The kettle goes on last.',{r:1.8}),
+   season(find('cedar-slip',4.8,-1,'Haul down the masthead on the windlass','The west strakes come up dry. The pad has a dark thumb at either end.'),
+    find('cedar-slip',4.8,-1,'Turn the two screw jacks beneath the frozen crib','The west strakes come up dry. Only the ends of the pad are wet.')),
+   find('cedar-slip',-2.6,-5,'Drive Mairi’s cloth under the raised bilge','The seam takes half a twist. My hand fits between the hull and the middle of the pad.',{r:1.7}),
+   decide(pierre,'The new pad’s four feet long. Two inches of it doing the work. How would you bed a boat of your own?',
+    say('Steam wide ash to fit.','ash','The wide ash will take a permanent bend.'),
+    say('Sacks. Stuff them with the shavings.','sacks','Shake the sacks out between boats.')),
+   post(24,62,'Fit the beds on the members’ carriage','The east capstan hauls your anchored ship onto the blocks. The other handle lets her down.'),
+   ask(doss,'That’s your berth. Bring her in from the south. Loam’s asking for a lamp he can see from underneath. I’d go and ask him why.','Loam wants to see a loaded sling.')],
+  reward:{gold:37,cloth:2},after:'Your berth is on the east quay. Anchor off the gate and use the capstan on foot.'},
+ {title:'Look where the dark goes',kind:'rescue',giver:loam,
+  offer:'Wick carries a cage with one bar missing. You see the dark go round. That would show me a turn in a rope, three fathoms down. Go after dusk. Follow the wake. All those other lights are for the likes of you.',
+  ask:'If she’s gone?',steps:[
+   ask(loam,'Take a print off a wreck. If you’ve already had her, bring out the old drawing. In winter they work her spare on the bank. Mind the men who work it.','A prize already won or a surviving wreck will give me the same pattern.'),
+   trace('night','trail','After dusk, sail through Wick’s wake between Still Water and Narrow Port','Only one light trails white water.',
+    guard(-17930,424,'the wreckers at the hauled light boat')),
+   trace('night','hook','Close astern of Wick and catch the trailing line','A missing bar makes a long dark beat between two short ones.',
+    rig(-17930,424,'Spin the spare shutter over the test hole','The dark patch hangs a moment over the ice.','night')),
+   post(-7.7,21,'Fit the measured shutter to the test lamp','One black strand winds round the white. The sling turns a full twist on the last pull.'),
+   decide(loam,'Three fathoms. That’s how far I followed my own thumb before I worked out which end was turning. Who needs the light?',
+    say('Hang it low, where you work.','low','A hooded lamp under the lifting eye.'),
+    say('High, where the winch hand can stop the turn.','high','A signal for the winch hand.')),
+   ask(tova,'Keep your thumb still. There. What you want is a joint that turns. I can make you one. Bring me a stone with a pull to it.','Tova needs iron from the Flank.')],
+  reward:{gold:55,oil:4},after:'Wick’s cage is drawn. Tova has a needle on a thread.'},
+ {title:'A little iron horse',kind:'build',giver:tova,
+  offer:'Father calls this sort of swivel a horse. He likes a little one to turn over in his hands. Take the needle up to Iron Flank. Split the stone it bows to. If it’s worked out, use the loose iron by the hole.',
+  ask:'I’ll take the needle.',steps:[
+   reach(null,ironFace.x,ironFace.z,'Split the marked dark rock with a pick at Iron Flank Dig','The needle hangs sideways from its thread.',{split:true,foot:true,r:4}),
+   season(ask('kiln.market','Put your stone in with ours. Hold that handle. When the red goes out you let go.','Two kinds of iron in the Ash Isle furnace.'),
+    ask('kiln.market','Leave the sledge by the door. Warm your sand or we’ll be picking iron out of the rafters.','The sand is hot enough for the pour.')),
+   {do:'bring',to:'kiln.market',goods:{ore:2},log:'Two cheeks poured in the same heat.'},
+   find(yard,-5.6,-10.35,'Knock the little casting out of the sand','A pair of wide feet, a pin and two little cheeks.'),
+   post(-6.7,22,'Wind the sling and try the little swivel','One foot, then the other. The horse walks all the way to the end of the bench.'),
+   decide(tova,'Father knows what I’ve done every day. I take him the little one and he tells me where the big one’s going to break. Shall I carry this one home?',
+    say('Wrap it. I’ll carry it for you.','home','A walking horse in Tova’s pocket.'),
+    say('Give him the end of the bench. We could all use that lesson.','seat','Tova has a second seat and a low vice.')),
+   ask(doss,'Have you seen the little horse go? Nearly walked into the fire. There’s a man out by the Broken Keel sells fire by the bucket. I want his bucket.','Doss needs a scoop that works from a burning deck.')],
+  reward:{gold:49,bar:2},after:'The swivel turns under load. Doss has a use for a fire raft.'},
+ {title:'A fire with a handle',kind:'rescue',giver:doss,
+  offer:'Old Kiln can throw a whole pot of burning pitch from a moving raft. I’d like to throw water as far. Cross his drift at the Broken Keel. Get the pumps going before you turn in.',
+  ask:'The lip of the scoop?',steps:[
+   trace('match','trail','Cross the pitch trail astern of the Slow Match by the Broken Keel','The pots leave a clear lane right under the throwing arm.',
+    guard(18092,4911,'Kiln’s watch at the frozen intake')),
+   trace('match','wash','Order Carpenters to pump, then run up the flank of the Slow Match','A sheet of water puts out the trough. A crooked lip throws it clear.',
+    rig(18092,4911,'Break the ice and flood the fuse trough on the raft','The water runs over a crooked red lip.','match')),
+   post(-8.8,21,'Throw a full wash into the hanging hull','The lifting eye tears out. The skiff drops six inches onto its safety rope.'),
+   decide(doss,'We can get the water in all right. You should have seen Loam get out. I’ve got a length of copper left. Where do you want it?',
+    say('Send the first clean wash to the fish well.','well','A clean feed to the live well.'),
+    say('Bend a hood over the caulking hearth.','hood','A copper hood over the hot pitch.')),
+   ask(loam,'Five inches. I measured. Come to Silt-Fang. Give them two knocks and a little one. My aunt’s boat went down with the other half of that sling.','Loam’s kin kept the other half.')],
+  reward:{gold:67,tools:2},after:'The scoop is drawn. Listen for the keel knocks at Silt-Fang.'},
+ {title:'Two knocks, then one',kind:'rescue',giver:loam,
+  offer:'Auntie’s line is still round the ribs. Tie it to something little enough to turn. Two knocks for a visitor and a little one for me. When she answers, get down there quick.',
+  ask:'How deep?',steps:[
+   season(reach(null,16875,4110,'Bring a skiff to the answering buoy east of Silt-Fang','Two knocks. A little knock. Something knocks back.',{skiff:true,r:6}),
+    ashore(0,'Knock twice on the ice, wait, then knock once','Three knocks answer from under the road.')),
+   season(reach(null,16875,4110,'Go over the side and dive to the carved boats','A dozen little boats knocking against the ribs.',{depth:3.5,r:4}),
+    ashore(1,'Fish the string of boats up with a gaff','A dozen boats cut from scraps of wood.')),
+   season(reach(null,16880,4110,'Unhook the sling four metres down before the skiff goes under','Each little hull is split at the same rib.',{depth:4,r:3.5,within:15}),
+    ashore(2,'Take the strain on the gaff and haul the sling through','Every model split at the same rib.')),
+   season(reach(null,16880,4114,'Surface on the free end of the sling','The buoy rolls over. The line goes slack.',{surface:true,r:5,within:14}),
+    ashore(3,'Pin the free end with an ice chisel','The last little hull has a pair of oars.')),
+   decide(loam,'Six and a half. Each family made one when their boat broke. That last little one with the oars is Kee’s. How much of this do we put on the wall?',
+    say('All of them. And the names.','names','The models hang in the loft in order of loss.'),
+    say('Give them back. Keep tracings.','traces','Only the shapes stay in the loft.')),
+   ask(may,'I can make the wages if we sell one winch. I need the speed of the drum on the Widow. Take something soft to press against the teeth.','May’s buyer wants the fast gear.')],
+  reward:{gold:62,cloth:3},after:'May has one summer’s wages left.'},
+ {title:'Thirty seconds of slack',kind:'rescue',giver:may,
+  offer:'Crow pays out the chain and lets you cross it. Then she winds. Thirty seconds. Get aboard while it’s slack. Take a print in lead or turn over the prize. Don’t put a finger between the teeth.',
+  ask:'What does she wind in?',steps:[
+   trace('queen','trail','Cross the slack chain astern of Crow’s Widow on the eastern run','The big drum starts to turn back.',
+    guard(26922,-3322,'the Widow’s shore watch')),
+   trace('queen','board','Board Crow’s flagship and reach midships in 30 seconds, or defeat her for the print','A second row of teeth. Fast enough to crush a prize against the rail.',
+    rig(26922,-3322,'Press lead into both rows of the shore windlass','The little teeth turn the drum twice as fast.','queen')),
+   tackle(-17,62,'Mesh the new drum with Sunday’s west winch','The slow teeth take the load. The fast ones would take the boat through the wall.'),
+   decide(may,'My buyer wants the little teeth. I said I’d ask. It’s the difference between wages and an empty yard.',
+    say('Put a removable pin through the fast gear.','pin','Only the keeper of the pin can shift up.'),
+    say('File them off. Leave the slow gear.','file','One speed and a pocketful of filings.')),
+   ask(doss,'You can cut a mark on a paying boat now. Start with ours. Leave your knife by the proof tank. I’ll fetch the barrels.','Doss means to test the lift.')],
+  reward:{gold:81,bar:3},after:'Designer. Cut a hull rune at the shipyard or on your own blocks.'},
+ {title:'Stand in the little boat',kind:'build',giver:doss,
+  offer:'Six barrels. The weight of a boat full of lake. Count them in, cut Tell in the beam and wind till the six cuts shine. Then get in the little boat with Mother.',
+  ask:'Shall I fetch your saw?',steps:[
+   season(tackle(-17.2,73,'Roll six water barrels into the proof frame','Six full barrels, evenly spaced.'),
+    tackle(-17.2,73,'Open the hot return and roll in the six barrels','The ice clears from the glass. Six barrels in the frame.')),
+   tackle(-17.2,76,'Cut Tell across the six bearing faces','The cuts are dark. They will shine where the wood takes the load.'),
+   tackle(-17.2,73,'Crank the proof weight clear of the bed','Six marks, all the same colour. Kee puts her oars across her knees.'),
+   judge('Step into the red boat and shift one barrel aft','One white rib. The ropes bear on two inches of wood. The rest of the boat is trying to fall through.'),
+   {...decide(null,'Kee hands you the saw by the blade. The crosshead cost more than the kitchen. The water is rising over her boots.',
+    say('Saw through the crosshead.','cut','The beam breaks clean across. The boat settles on the bed.',[tackle(-17.2,76,'Cut upwards through the loaded timber','There is an older cut beside mine. Exactly the same angle.')]),
+    say('Open the slow drain. Keep bailing, Kee.','drain','The water runs out through my apron.',[tackle(-17.2,73,'Ease the drain open while Kee bails','A blue apron sucked flat over a drain. A dry pair of boots.')])),
+    at:yard,x:testBoat.x,z:testBoat.z,r:1.55,floor:testBoat.y,label:'Take Doss’s saw or open the drain'},
+   ask(doss,'I bought her a bigger boat. She sold it the next morning. Go on. Ask her why.','Doss stopped the first lift herself.'),
+   ask(kee,'I could get it down the beach. Easy. Now tell me how I get it back up.','Kee hauls her own boat up the beach.'),
+   ask(doss,'A boat is a very bad barrel. That was my mistake. Nine years and you’re the first one I let stand in it with her. Look at Pipet’s legs. How does he keep the straps from cutting in?','The answer might be on Pipet’s stilts.')],
+  reward:{gold:74,peg:8},after:'The proof failed. The boat survived. Look for a softer way to carry her.'}
+)
+export const quests=act.map((j,i)=>({...j,id:sundayJobs[i],order:order.id,rank:i<4?1:i<8?2:i<13?3:4,requires:i?[sundayJobs[i-1]]:[],changes:{sunday:i+1}}))
