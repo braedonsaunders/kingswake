@@ -64,6 +64,7 @@ h1{font:500 clamp(56px,7.15vw,142px)/1.18 var(--title);text-transform:uppercase;
 #loading.lifting{opacity:0;pointer-events:none;transition:opacity .4s ease-out}
 #loading .line{position:relative;margin-top:3vh;width:min(360px,65vw);height:2px;background:#d8b06a40}
 #loading .line:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#a9793f,#ffe3a6);transform:scaleX(var(--k,0));transform-origin:0 50%;box-shadow:0 0 12px #eab86a66}
+#loading-left{min-height:1.5em;margin-top:1.4vh;max-width:92vw;text-align:center;font-size:15px;text-shadow:0 1px 5px #031015}
 #loading.lifting .line:before{transform:scaleX(1);transition:transform .18s}
 
 .line{width:260px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}

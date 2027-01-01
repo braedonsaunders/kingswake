@@ -380,6 +380,8 @@ let veiled=0,calm=0,landed=null,curtain=false
 function unveil(ms){
  const late=view.renderer?.late
  if(late){
+  const holds=late.curtain.holds(ms),left=late.curtain.left(ms)
+  write('loading-left',left?`Preparing graphics: ${left} left. This takes longer the first time after an update.`:'')
   // The hidden draws use the real scaled target, colour attachments and
   // shadows. A second scene compile can outlive the frame it sampled.
   if(late.people){
@@ -390,10 +392,10 @@ function unveil(ms){
    late.people=false
   }
   calm=late.sweep()||g.opening.warming?0:calm+1
-  if(calm<4&&ms-veiled<12000)return
+  if(calm<4&&holds)return
   window.kwLate=Math.round(ms-veiled);late.all=false
  }
- veiled=0
+ veiled=0;write('loading-left','')
  const el=$('loading');if(g.mode==='loading')return
  el.classList.add('lifting')
  late?.background?.()
@@ -421,7 +423,7 @@ function mode(k){
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
  if(k==='loading'){showView($('loading'),account.name);veiled=0;setCurtain(true)}
- else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;view.renderer.late.all=true}
+ else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;view.renderer.late.all=true;view.renderer.late.curtain.again()}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
  // What could be done where they were standing cannot be done from here.

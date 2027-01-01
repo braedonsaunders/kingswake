@@ -264,6 +264,8 @@ function clock(){
   world.safe('tick',()=>world.tick())
   if(steps>1)setImmediate(night,world,world.rest,steps-1,ticks)
   if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
+  // Behind the loading screen nobody can see what comes at them.
+  if(ticks%10===0)for(const c of room.clients)if(c.p&&c.loading&&Date.now()-c.born<150000)c.p.safe=Math.max(c.p.safe||0,room.world.w.time+2.5)
   // After a stall, let the socket breathe between steps. Publish once
   // the ships have caught up, as usual.
   if(turns===1)room.world.safe('tell',tell)

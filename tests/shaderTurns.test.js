@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {takeTurns,lookUp} from '../src/late.js'
+import {takeTurns,lookUp,curtain} from '../src/late.js'
 
 const rest=()=>new Promise(done=>setTimeout(done,2))
 
@@ -43,4 +43,21 @@ test('a miner’s page looks at the surface now and then until nothing there is 
  assert.equal(run(400),0)
  late.all=false;late.pending=9
  assert.equal(run(400),0)
+})
+
+test('the curtain stays while a pile of shaders gets smaller, and not for ever',()=>{
+ const turns={waiting:160,done:0},c=curtain(turns)
+ assert.ok(c.holds(0));assert.equal(c.left(1000),0)
+ for(let t=500;t<=40000;t+=500){turns.done+=2;turns.waiting=Math.max(0,160-turns.done);assert.equal(c.holds(t),t<12000||turns.waiting>6,'at '+t)}
+ // Stuck: nothing finished for eight seconds.
+ c.again();turns.waiting=90
+ for(let t=50000;t<62000;t+=500)assert.ok(c.holds(t))
+ assert.equal(c.left(61000),90)
+ assert.ok(!c.holds(62000))
+ // A pile that never ends lets go after a minute and a half.
+ c.again();let t=100000
+ while(c.holds(t)){t+=500;turns.done++}
+ assert.equal(t,190000)
+ // No card to ask: twelve seconds, as ever.
+ const none=curtain(undefined);assert.ok(none.holds(0));assert.ok(!none.holds(12000))
 })

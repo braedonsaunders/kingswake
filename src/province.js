@@ -880,7 +880,7 @@ export async function province(renderer,chart,g,api,ready){
   if(late?.people){
    if(late.nextGroup){late.nextGroup();return}
    const waiting=performance.now()-(landingAt||=performance.now())<12000
-   if((deepNow||towns.arrived(q,camera,waiting)&&!coast.waitingForBanks)&&(!late.pending||!waiting)){
+   if((deepNow||towns.arrived(q,camera,waiting)&&!coast.waitingForBanks)&&(!late.pending||!late.curtain.holds(performance.now()))){
     late.people=false
     landingAt=0
    }

@@ -26,6 +26,7 @@ export function patience(renderer){
  const backend=renderer.backend
  const late=renderer.late={on:false,all:false,pending:0,made:0,settle:0,sweep:()=>late.pending}
  if(backend.device)takeTurns(backend.device,()=>late.all)
+ late.curtain=curtain(backend.device?.turns)
  // Three can build a graph in the middle of drawing or between frames.
  // The delay shows up on this or the following animation timestamp.
  const created=renderer.debug.onNodeBuilderCreated
@@ -60,6 +61,27 @@ export async function warmCopies(renderer){
   transferPipelines[key]=await device.createRenderPipelineAsync({label:'mipmap-'+key,layout:'auto',
    vertex:{module},fragment:{module,entryPoint:'main_2d_array',targets:[{format}]}})
  }))
+}
+
+// After an update a laptop has every program to prepare again, and that took ours
+// seventy seconds: lifting the curtain after twelve only moved the wait into the
+// game, where each one stops the picture. Past the usual twelve seconds the
+// curtain stays for as long as there is a pile and it keeps getting smaller.
+export const usual=12000,longest=90000,few=6
+export function curtain(turns){
+ let from=null,done=-1,moved=0
+ return {
+  // Is it still worth waiting?
+  holds(ms){
+   if(from===null){from=ms;moved=ms}
+   if(turns&&turns.done!==done){done=turns.done;moved=ms}
+   const gone=ms-from
+   return gone<usual||!!turns&&turns.waiting>few&&gone<longest&&ms-moved<8000
+  },
+  // What to say meanwhile: nothing at first, since most waits are short.
+  left:ms=>from!==null&&ms-from>4000&&turns?.waiting>few?turns.waiting:0,
+  again(){from=null;done=-1}
+ }
 }
 
 // Down in a mine nothing above is drawn, so all of it used to be prepared in the
