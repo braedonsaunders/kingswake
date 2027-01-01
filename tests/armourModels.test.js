@@ -114,7 +114,7 @@ test('every forged set inherits the one shared armour base and only overrides it
 
 test('a cloak keeps its own moving hem above both kinds of armour',()=>{
  const sex='m',rest=Object.fromEntries(Object.keys(rigOf(sex)).map(k=>[k,new Matrix4().toArray()]))
- for(const kind of ['hide','mail'])for(const tier of [1,3,5,6,8,10,12,13,15]){
+ for(const kind of ['hide','mail'])for(let tier=1;tier<=15;tier++){
   const p=uniform(kind,tier)
   p.worn.cloak='cloak';p.gear.cloak=tier
   const l=clad({sex,wear:['shirt','trousers']},p)
