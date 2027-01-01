@@ -130,21 +130,24 @@ export function light(b,x,y,z,w,h,lit,stage,shutters){
 }
 export function entry(b,x,z,w,h,stage,colour=oak,home){
  if(stage===1){
-  b.panel('plain',soot,x,0,z,w+.35,h+.18)
+  if(!home?.dwelling)b.panel('plain',soot,x,0,z,w+.35,h+.18)
   if(home){
    // A dark recess stays behind the hinged leaf. The chain keeps it ajar.
    const hinge=b.at(x-w/2,0,z+.04),homes=b.fx.homes??=new Map()
-   if(!homes.has('home')){
+   const key=home.dwelling?'dwelling':'home'
+   if(!homes.has(key)){
     const leaf=new Mason()
     leaf.box('oak',0xffffff,w/2,0,0,w,h,.074,.64)
     leaves(leaf,w/2,-.028,w,h,0xffffff,0,false)
-    homes.set('home',{leaf,list:[]})
+    homes.set(key,{leaf,list:[]})
    }
-   homes.get('home').list.push({home,colour,x:hinge.x,y:hinge.y,z:hinge.z,a:hinge.a})
+   homes.get(key).list.push({home,colour,x:hinge.x,y:hinge.y,z:hinge.z,a:hinge.a})
    doorstep(b,x,z+.012,w)
-   b.panel('plain',0x140e0b,x,0,z+.009,w,h)
-   b.box('oak',soot,x+w*.45,.03,z+.018,.075,h-.04,.017)
-   for(let i=0;i<6;i++)b.box('brass',brass,x+w*.41+i*.026,1.54-.025*sin(i*.65),z+.033,.029,.019,.017)
+   if(!home.dwelling){
+    b.panel('plain',0x140e0b,x,0,z+.009,w,h)
+    b.box('oak',soot,x+w*.45,.03,z+.018,.075,h-.04,.017)
+    for(let i=0;i<6;i++)b.box('brass',brass,x+w*.41+i*.026,1.54-.025*sin(i*.65),z+.033,.029,.019,.017)
+   }
   }else b.box('oak',colour,x,0,z+.028,w,h,.074,.64)
   for(const f of sides)b.box('stone',lime,x+f*(w+.22)/2,0,z+.11,.21,h+.17,.32)
   b.box('stone',lime,x,h,z+.12,w+.67,.28,.45)

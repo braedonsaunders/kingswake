@@ -2,7 +2,7 @@
 
 At 3defa22c the ten region lists had 464 entries and 525 buildings, 297 open by buildingSpec. At efc2b88cb the four chapter lists had 12 entries and 48 buildings, 38 open. West Arm Ferry alone matches by id. The difference of 452 includes eleven new locations. All 463 absent ids are below, plus the crossing as a check. An open shelter counts here, a furnished enclosed room is a separate measure.
 
-Batch numbers follow the twelve commits, starting with the custom trades. See [the counts, measurements and pictures](roadside-proof.md) and [the exclusions](#what-stays-out-and-why). The place, resident, job, action, find, flag and keepsake identifiers are the original save keys. Display names can change independently.
+Building and open counts in this survey describe the original places. The new bunkhouse interior at Wasi Shingle Mill brings its open count to two. Batch numbers follow the twelve commits, starting with the custom trades. See [the counts, measurements and pictures](roadside-proof.md) and [the exclusions](#what-stays-out-and-why). The place, resident, job, action, find, flag and keepsake identifiers are the original save keys. Display names can change independently.
 
 | Batch | Old region | Original id | Buildings | Open | Decision and new name |
 |---:|---|---|---:|---:|---|
@@ -393,7 +393,7 @@ Batch numbers follow the twelve commits, starting with the custom trades. See [t
 | 10 | east | stop-deadfall-trigger | 0 | 0 | Convert to human · Old Marten Deadfall |
 | 10 | east | stop-cordwood-tally | 0 | 0 | Convert to human · Cordwood Tally Post |
 | 10 | east | stop-cheese-box-stack | 0 | 0 | Convert to human · Cheese-Box Drop |
-| 10 | east | stop-mileage-stone | 0 | 0 | Convert to dwarf · Callander Road Milepost |
+| 10 | east | stop-mileage-stone | 0 | 0 | Convert to dwarf · Bay Road Milepost |
 | 10 | east | stop-cedar-salt-lick | 0 | 0 | Convert to elf · Cedar Salt-Lick Box |
 | 10 | east | stop-mail-box-tree | 0 | 0 | Convert to elf · The Mail-Box Pine |
 | 10 | east | stop-broken-hayrake | 0 | 0 | Convert to human · Broken Wooden Hayrake |
@@ -570,25 +570,28 @@ Compared by path with 3defa22c. For shared modules the place table supplies the 
 
 ### The other fifteen landmark plans
 
-The four old `shared/sites*.js` collections below are separate from the 464 settlement plans. The decisions describe how the old art would fit this lake. These fifteen lake landmarks remain outside the implemented batches. Their bespoke terrain, effects, moving people and puzzle state still need integration. Nothing at these coordinates was replaced by an empty shell.
+These are separate from the 464 settlement plans. None of the fifteen IDs was registered on merged `next` at `03d775e29`. Each returns on its original spot, with its own ground, structures, collision, interactive marks and art from `3defa22c`. The five notice boards belong to the same island story. The last row records one additional dependency discovered while testing the dialogue.
 
-| Old file | Old id | Treatment |
-|---|---|---|
-| sitesDeep | mine | Convert the iron workings and three stone rings into a dwarf claim. Check the new Iron Island ground before reinstating the underground chamber. |
-| sitesDeep | brigade | Convert the canoe brigade into a human freight camp. Tie the paddlers to the freight trade. |
-| sitesEast | gullrock | Convert to a Krell beacon tower with a working lens. |
-| sitesEast | duchesnay | Keep the falls, with an elf painter at the pool. |
-| sitesEast | wasi | Keep the cascade and convert the spring works to a dwarf bathing house. |
-| sitesEast | sisters | Keep the singing stones. Give the tuning work to the elves. |
-| sitesIsles | lavase | Convert the fort into an orc timber palisade at the carry. Check the neighbouring settlement before digging. |
-| sitesIsles | sturgeon | Keep the bone arch as a Gral memorial. |
-| sitesIsles | gold | Keep the digging puzzle. Its original island lies within 110 m of another site. |
-| sitesIsles | fraser | Convert to a Gral beacon on the shoal, with an oil lamp. |
-| sitesIsles | wisps | Keep the lights and the Vesk marsh path. |
-| sitesManitou | grand | Convert the hotel ruins into a burned coaching inn with the original stairs and chimneys. |
-| sitesManitou | voices | Keep the speaking vents with Krell listeners. |
-| sitesManitou | crater | Convert the flooded shaft into a dwarf pumping pit. |
-| sitesManitou | lots | Convert the speculative estate lots to a contested human timber grant. |
+| Old collection | ID | In 03d775e29 | Now | What the traveller finds |
+|---|---|---|---|---|
+| Deep | mine | No | Restored | Nettie’s dwarf iron workings, ore cart, rhyme, three rings and hidden heart |
+| Deep | brigade | No | Restored | Human freight camp, paddlers, music, dog and a letter for the watch |
+| East | gullrock | No | Restored | Krell keeper, rotating light, gallery and directions to the missing observatory |
+| East | duchesnay | No | Restored | Elf painter and a chest behind the falls |
+| East | wasi | No | Restored | Dwarf hot pools, bathers, dog and waterfall leap |
+| East | sisters | No | Restored | Elf singing stones with the original tuning puzzle |
+| Isles | lavase | No | Restored | Orc palisade, night watch and the captain awaiting relief |
+| Isles | sturgeon | No | Restored | Gral bone arch, Rollo and the find in the jaw |
+| Isles | gold | No | Restored | Dwarf island dig and lookout |
+| Isles | fraser | No | Restored | Gral shoal beacon and its lamp |
+| Isles | wisps | No | Restored | Vesk marsh lights and a path to the cache after dark |
+| Manitou | grand | No | Restored | Burned human inn, dance floor, stolen cash box, returns and a scholar’s decision |
+| Manitou | voices | No | Restored | Krell vents where the noises from the other islands can be heard |
+| Manitou | crater | No | Restored | Dwarf pump and flooded pay chest |
+| Manitou | lots | No | Restored | Human cottage claims, flooded house and the hinge that needs grease |
+| Nightglass | nightglass | No | Restored | The tower the Gull Rock keeper describes. The spiral stair, four galleries, bearings and light return. The plateau rises to 26 m with a 68 m falloff so it stops before the Salt Stair. |
+
+[Lock and garrison checks](../tests/places.test.js) try every ring setting and verify the two-person night handoff. [Manitou checks](../tests/manitou.test.js) exercise the lost property, restitution, voices, pump, hinge and ending. The regular walking tests cover each site. The [shipping check](../tests/roadside.test.js) includes the sixteen plots.
 
 ## What stays out and why
 
@@ -603,7 +606,6 @@ The following accounts for every settlement outside the 458 returns. The five om
 | `hwy17-tin-telephone-booth` | The coin return and call to Ottawa require a telephone exchange. There was no village quest. |
 | `west-arm-ferry` | The working crossing at Ropers’ Landing already occupies this ID. Its present crew and timetable stay. The same three find IDs and `west-arm-ferry.tallow-sheaves` are already there. A second crew and duplicate crossing would overlap. |
 | Old travelling companies and Daisy | Today's wayfarers own movement and encounters on these roads. The separate travelling company renderer and its mule deformation would add an obsolete cast with no current company to drive it. |
-| The fifteen other plans above | These are independent island, river, underground and terrain puzzles outside the settlement lists. This pass inventories their art. Reinstating them requires checking the actual terrain and neighbouring sites for each puzzle. |
 | Superseded speech and fittings | Modern references and equipment change with the trade. Lines with changed words or speakers await recording. The existing villagers, day planner and rooms replace their retired counterparts. |
 
-Of 103 historical village jobs, 98 return here, one already runs at the ferry and four are assigned to the town team. The 28 original town quests are also theirs. [The historical key table](../tests/roadsideKeys.js) records the expected IDs for all 458 plans.
+Of 103 historical village jobs, 98 return here, one already runs at the ferry and four now run in town. [Where the old stories went](returning-jobs.md) lists each job alongside the 28 town quests. [The historical key table](../tests/roadsideKeys.js) records the expected IDs for all 458 plans.

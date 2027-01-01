@@ -14,7 +14,7 @@ const breaks={
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
  barge:[.76,-.88,1.44,-1.55],longbarge:[.81,-1.83,1.79,0],
  gunscow:[.83,-.85,1.02,2.55],brig:[1.23,-.86,.96,3.98],
- crown:[1.75,-1.42,1.42,3.58],frigate:[1.59,-1.48,1.52,5.45],
+ crown:[2.42,-1.25,2.7,0],frigate:[1.59,-1.48,1.52,5.45],
  tug:[.89,-.8,.87,3.12],
  liner:[1.62,-1.44,1.49,6.66],packet:[1.09,-.94,1.17,6.95]
 }
@@ -33,13 +33,20 @@ export function form(hull){
  const stairs=h.lower?[{x:stair,w:.56},{x:-stair,w:.56}]:[{x:stair,w:.54}]
  return {tall,door,gang,plain:!!c.plain,keel:c.keel??1,flat:c.flat??.57,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
 }
+// Nine pairs sit outside the hold lining, facing aft. The last
+// shoulder stays forward of the break of deck.
+export const sweepBay={inner:1.98,outer:3.32,run:6.31}
+export const sweepSeats=Array.from({length:18},(_,i)=>{
+ const side=i%2?1:-1,z=((i>>1)-4)*1.43
+ return {seat:9+i,side,x:side*2.43,y:.04,z:z-.38,pin:[side*3.62,.86,z]}
+})
 // Distance down to the sole and length of the companion. A shallow boat
 // borrows some of her headroom from the hood above the quarterdeck.
 const flights={
  dreadnought:[.47,.93],
  swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
  scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
- gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
+ gunscow:[1.17,1.36],brig:[.53,.78],sovereign:[.43,.83],crown:[.43,.83],frigate:[.42,.79],
  tug:[1.02,1.19],liner:[.5,.92],packet:[.78,.93]
 }
 export function companion(hull){
@@ -89,17 +96,19 @@ export function gunMount(hull,side,i,battery){
 // the spare partners carries a cargo tackle instead of another course.
 const yards={
  swift:[[12,9.1]],
- mackinaw:[[10,6.5,'lug'],[3.4]],
- heron:[[9.8,7.6,'lateen'],[15.5,12.8,'lateen']],
- schooner:[[12.4,8.6],[17.8,15.6]],
- scow:[[6.7],[13.6,9.4,'lug']],
+ mackinaw:[[12.8,10.6,'wing'],[3.4]],
+ heron:[[15.4,7.7,'wing'],[20.8,11.6,'wing']],
+ schooner:[[19.5,12.8,'lateen'],[21,15.6,'lateen']],
+ scow:[[6.7],[15.6,16.2,'square']],
  trader:[[17.9,13.6],[11.4,7.6,'lateen']],
  barge:[[15,13.4]],
  longbarge:[[18.7,13.9],[13,10.8]],
- gunscow:[[14,12.6]],
+ gunscow:[[9.5,9,'lug']],
  brig:[[15,10.6],[20,14.4]],
- crown:[[19,13.9],[26,19.8],[16.2,11,'lateen']],
- frigate:[[15,10.2,'lateen'],[21.4,17.5],[13.2,9.4,'lateen']]
+ crown:[[34,23],[41,27],[31,19]],
+ frigate:[[15,12.2],[21.4,17.5],[13.2,9.4,'lateen']],
+ liner:[[6.7],[6.2]],
+ sovereign:[[12,6,'wing'],[23,19,'wing'],[15,9,'wing']]
 }
 // The deck plan and bridge clearances include every post. Only the
 // ones carrying a working sail can send the watch up the ratlines.
@@ -134,7 +143,7 @@ export function shrouds(hull,[m,height],head=height){
  for(const side of [-1,1])for(let i=0;i<n;i++){
   const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
   const p=[side*(f.width(t)+.14),max(shelf,f.sheer(t)+f.wall(t)-.28),zz]
-  lines.push([p,[side*r*.7,head*.72-.05-i*.05,z+r*(i-1.5)*.3]])
+  lines.push([p,[side*r*.7,head*.72-.05-i*.05,z+(h.rake||0)*(head*.72-h.H)+r*(i-1.5)*.3]])
  }
  return lines
 }
@@ -144,7 +153,8 @@ export function machinery(h){
  const {at,w,d}=h.house,x=w*h.B,z=at*h.L,r=d*h.L
  const open=h.airship===true,liner=h.plant==='liner',bore=open?.315:liner?.57:.41
  const solids=[[-bore,bore,z-r*.58-bore,z+r*.14+bore]]
- if(!open){
+ if(open)solids.push([-.45,.45,z+r*.14+.67,z+r*.14+1.31])
+ else{
   for(const side of [-1,1]){
    const tip=z+side*r
    solids.push([-x,x,tip-.05,tip+.05])
@@ -159,7 +169,7 @@ export function machinery(h){
  return {solids,x,z,r,bore,liner,open}
 }
 // The pilot boat has a bronze collar in place of the heavy timber partners.
-export const partners=hull=>hulls[hull].steam?1.21:hull==='swift'?1.9:2.5
+export const partners=hull=>hulls[hull].steam?1.21:hull==='swift'?1.9:hull==='heron'?1.55:2.5
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
  if(h.oared||h.open||h.steam||hull==='swift')return
@@ -169,7 +179,8 @@ export function windlass(hull){
 // shared by the modeller, the watch and the boarding party.
 export const quarterStores={
  frigate:[['coop',2.34,12.07,.42,.68],['light',-2.47,12.95,.52,.81],['spars',2.21,15.77,.37,1.83]],
- crown:[['light',2.04,11.04,.52,.81],['coop',-1.99,14.16,.42,.68]],
+ sovereign:[['light',2.04,11.04,.52,.81],['coop',-1.99,14.16,.42,.68]],
+ crown:[['light',2.47,17.32,.52,.81],['coop',-2.71,22.36,.42,.68]],
  twodeck:[['boat',3.57,20.47,.73,2.35],['light',-3.18,16.94,.52,.81],['spars',-3.29,22.95,.37,2.22],['coop',2.19,24.16,.42,.68]],
  dreadnought:[['boat',4.86,21.11,.73,2.35],['light',-3.73,19.41,.52,.81],['light',3.21,19.41,.52,.81],['coop',-5.5,19.25,.42,.68],['spars',-4.79,26.96,.37,2.19],['spars',4.79,26.96,.37,2.19]]
 }
@@ -197,7 +208,7 @@ export function hullPlan(hull){
  // An open hold is not for walking over, and neither is a boiler.
  if(h.plant)solid[0].push(...machinery(h).solids)
  for(const q of [h.open,!h.plant&&h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
- if(!h.oared){const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
+ if(!h.oared&&!h.twins){const [,,z]=muzzle(h,'deck');solid[0].push(post(0,z+.85,.42))}
  const a=lowerDeck(hull)
  if(a)solid[0].push([a.x-.56,a.x+.56,a.z-a.run,a.z])
  const hood=companion(hull)
@@ -354,7 +365,8 @@ const lower={
  longbarge:[-.34,3.51,-9.5,9,0,-6.16,1.92],
  gunscow:[-.7,1.72,-4.9,4.8,0,.94,1.47],
  brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
- crown:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
+ sovereign:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
+ crown:[1.69,3.09,-8.3,8,-1.68,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
  tug:[-.57,1.67,-5,4.9,0,-3.14,1.59],
  liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],
@@ -373,6 +385,7 @@ const fittingBays={
  longbarge:[[.45,3.36,13,14.78],[-1.25,-.45,4.71,10.94],[.45,1.25,4.5,10.94]],
  gunscow:[[-1.57,-.45,2.26,4.01]],
  brig:[[.45,1.36,.46,2.53],[-1.36,-.45,.46,2.13]],
+ sovereign:[[.45,2.94,2.7,3.61],[.45,2.94,5.98,7.32]],
  crown:[[.45,2.94,2.7,3.61],[.45,2.94,5.98,7.32]],
  frigate:[[-2.99,-.45,4.57,5.51],[.45,2.99,2.77,5.51]],
  tug:[[.48,1.53,2.59,7.63],[-1.53,-.45,4.55,5.96]],
@@ -393,6 +406,7 @@ const holdPens={
   [-2.53,4.68,10.43],[2.53,4.45,10.43],[1.19,13.04,14.71,'coop']],
  gunscow:[[-.94,2.28,3.91]],
  brig:[[1.03,2.17,2.84],[-1.02,2.28,3.05]],
+ sovereign:[[1.15,2.68,3.61],[2.32,3.75,5.44]],
  crown:[[1.15,2.68,3.61],[2.32,3.75,5.44]],
  frigate:[[1.04,3.04,5.34],[-1.12,4.57,5.38],[-2.43,5.59,8.05],[2.44,5.59,8.05]],
  tug:[[.86,2.34,5.16],[.89,5.29,7.48,'bench'],[-.92,4.61,5.72]],
@@ -414,7 +428,7 @@ export function lowerDeck(hull){
  const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
  add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
  add('hammock',-side,fore+1.13,0,'sleep',.77)
- if(aft-fore>6.35&&hull!=='crown')add('hammock2',-side,fore+3.35,0,'sleep',.77)
+ if(aft-fore>6.35&&hull!=='crown'&&hull!=='sovereign')add('hammock2',-side,fore+3.35,0,'sleep',.77)
  if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
  if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
  const screens=[]
@@ -444,8 +458,8 @@ export function lowerDeck(hull){
   }
   if(spars&&abs(abs(u)-spars.x)<.697&&abs(v-spars.z)<spars.half+.21)return false
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
-  if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
-  if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
+  if((hull==='crown'||hull==='sovereign')&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
+  if((hull==='crown'||hull==='sovereign')&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
   if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
   for(const {x,z,e} of rooms){
    const across=(v-z)*e

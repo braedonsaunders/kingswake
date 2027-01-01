@@ -112,18 +112,19 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
  hump(b.at(0,h+.63,0),2*r,2*r,r*1.1,l.roof,342,stage,{round:true})
 }
 
-function creel(b,r,h,stage){
+function creel(b,r,h,stage,smoking=false){
  if(stage===2)return
- const ribs=16
+ const ribs=smoking&&r<3?10:16,light=smoking?0xac5229:glow
  const profile=[[1,0],[.99,.22],[.91,.44],[.76,.61],[.52,.73],[.32,.79],[.24,.87],[.26,.91]]
  const p=(a,R,Y)=>[r*R*sin(a),h*Y,r*R*cos(a)]
  if(!stage){
   lathe(b,'oak',0x72633f,0,0,0,profile.map(([R,Y])=>[R*r,Y*h]),32)
-  b.round('fire',glow,0,h*.61,0,r*.77,h*.123,r*.53,32,false)
-  b.round('fire',glow,0,h*.73,0,r*.54,h*.061,r*.33,32,false)
-  b.round('fire',glow,0,h*.88,0,r*.255,h*.071,r*.28)
+  b.round('fire',light,0,h*.61,0,r*.77,h*.123,r*.53,32,false)
+  b.round('fire',light,0,h*.73,0,r*.54,h*.061,r*.33,32,false)
+  b.round('fire',light,0,h*.88,0,r*.255,h*.071,r*.28)
   b.round('oak',root,0,h*.944,0,r*.31,.63,r*.306)
-  for(const f of sides)b.effect('smoke',f*.64,h*.96,0,1.66)
+  if(smoking)b.effect('smoke',0,h*.96,0,r<3?1.12:1.96,1.72)
+  else for(const f of sides)b.effect('smoke',f*.64,h*.96,0,1.66)
  }
  for(let i=0;i<ribs;i++){
   const a=tau*i/ribs
@@ -147,6 +148,81 @@ function creel(b,r,h,stage){
  }
 }
 
+// The turtle keepers bind the roof like the shells on the votive posts.
+// Its rim shelters a ring of windows above the old roof of rushes.
+function carapace(b,r,stage){
+ if(stage===2)return
+ const n=16,rows=[[1,0],[.91,.28],[.72,.57],[.44,.82],[.16,.98],[0,1]]
+ const point=(i,j,lift=0)=>{
+  const a=i*tau/n,[R,Y]=rows[j],w=r*R
+  return [w*sin(a),r*Y+lift+.53*cos(a*4)*R**3,.81*w*cos(a)]
+ }
+ if(!stage){
+  b.round('oak',peat,0,-3.16,0,r*.52,2.91,r*.68,24)
+  b.round('fire',0x766039,0,-2.59,0,r*.65,1.47,r*.68,32,false)
+  b.round('oak',root,0,-3.12,0,r*.71,.62,r*.69,32)
+  b.round('oak',root,0,-1.18,0,r*.72,1.29,r*.84,24)
+  b.round('oak',willow,0,-.4,0,r*.82,.88,r*.82,24)
+ }
+ for(let i=0;i<n;i++){
+  const a=i*tau/n
+  if(!stage){
+   // Five courses of green and brown scutes, raised down the spine.
+   for(let j=0;j<5;j++){
+    const A=point(i,j),B=point(i+1,j),C=point(i+1,j+1),D=point(i,j+1)
+    const mid=A.map((v,k)=>(v+B[k]+C[k]+D[k])/4+(k===1?.44:0))
+    const col=[0x74744c,0x534f32,0x857448,0x635a38][(i+3*j)%4]
+    b.face('oak',col,A,B,mid,null,.68)
+    b.face('oak',col,B,C,mid,null,.82)
+    if(j<4)b.face('oak',col,C,D,mid)
+    b.face('oak',col,D,A,mid,null,.86)
+   }
+   // Crossed willow screens in the clerestory between the turtle posts.
+   const spar=(j,y)=>[r*.704*sin(j*tau/n),y,r*.704*cos(j*tau/n)]
+   const post=spar(i,-3.12)
+   for(const f of sides)b.beam('oak',willow,spar(i+.5+f*.47,-2.58),spar(i+.5-f*.47,-1.05),.16)
+   b.beam('oak',root,post,spar(i,-1.08),.57)
+   b.tube('oak',root,[post,[r*.67*sin(a),-1.65,r*.67*cos(a)],point(i,0),point(i,1)],.39,6)
+   b.tube('oak',bone,[point(i,0),point(i+1,0)],.26,6)
+   b.tube('oak',root,rows.map((_,j)=>point(i,j,.07)),t=>.19-.13*t,5)
+  }else{
+   const m=b.at(0,0,0,a).at(0,0,r*.67)
+   shell(m.at(0,-1.89,.4),.59)
+   for(let j=1;j<5;j++)b.tube('oak',straw,[point(i,j,.04),point(i+1,j,.04)],.079,4)
+   for(let j=0;j<3;j++)m.round('hemp',straw,0,-2.68+j*.14,0,.45,.125,.45,10)
+  }
+ }
+}
+
+// Fish go up into the smoke on long lines between the basket chimneys.
+function smokehouse(b,r,stage){
+ creel(b,r,25,stage,true)
+ for(const f of sides){
+  const h=f<0?15:10,x=f*10.6,z=f*2
+  const side=b.at(x,.18,z)
+  creel(side,r*.39,h,stage,true)
+  if(!stage){
+   for(const s of sides){
+    b.beam('oak',root,[f*5.6,.14,s*3],[x,5,z+s*1.63],.59)
+    b.beam('oak',root,[f*4,.17,s*3],[x,.18,z+s*1.63],.48)
+    // A knee below each cantilever, socketed in the outer wall.
+    b.tube('oak',root,[[f*6.95,-6.18,z+s*1.55],[f*7.65,-4.64,z+s*1.55],[x,-.39,z+s*1.55],[x+f*1.52,.19,z+s*1.55]],t=>.48-.19*t,7)
+   }
+   b.round('oak',peat,x,-.11,z,r*.43,.69,r*.43,14)
+   continue
+  }
+  if(stage===1){
+   const line=run(12,t=>[x*t,18+(h-20)*t-2.1*sin(t*PI),2.3+(z-2.3)*t])
+   b.cord(line,.061,straw,5)
+   for(const i of [5,6,7,8,9]){
+    const [u,y,v]=line[i]
+    b.cord([line[i],[u,y-.49,v]],.035,straw,4)
+    b.put('trout',u,y-.88,v,i*.81,1.39,null,PI/2)
+   }
+  }
+ }
+}
+
 export function monument(b,p,l,stage){
  const q=greatHall(l.port.id,l.port.kind,p.landmark)
  const {w,d,X,Z,t,door,h}=q,m=b.at(q.x,0,0)
@@ -161,7 +237,9 @@ export function monument(b,p,l,stage){
   m.face('plain',0x120d0b,[-X,.008,Z],[X,.008,Z],[X,.008,-Z],[-X,.008,-Z])
  }else portal(m,l,d,stage)
  hump(m.at(0,h+.46,0),w+.54,d+.54,4.79,l.roof,p.seed,stage,{drop:2.11,vault:true})
- creel(m.at(0,h+1.21,0),w*.48,24,stage)
+ if(l.port.id==='veil')carapace(m.at(0,h+6.21,0),w*.85,stage)
+ else if(l.port.id==='tarn')smokehouse(m.at(0,h+3.36,0),w*.43,stage)
+ else creel(m.at(0,h+1.21,0),w*.48,24,stage)
  if(stage)for(let i=0;i<4;i++){
   const side=m.at(0,0,0,i*PI/2).at(0,0,(i%2?w:d)/2)
   if(!i&&stage===1){

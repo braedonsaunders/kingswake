@@ -3,6 +3,7 @@ import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
 import {founders,quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
+import {anchorYards} from './anchorYards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
 // footsteps, forest clearance and the three people a visitor can speak to.
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
@@ -146,7 +147,7 @@ export function survey(chart,port,bare=false){
   decks.push(p);walks.push(p);plot(x,z,w,d,false,p,o.a||0,!!o.round)
   return p
  }
- const shops=[],addresses=[]
+ const shops=[],addresses=[],homes=[]
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
   if(type==='house'&&options.use==='inn'&&!a&&z>-5){
@@ -172,6 +173,9 @@ export function survey(chart,port,bare=false){
    plot(x,z,w,d);plot(x,z-Z+.173,w,.346,true)
    for(const f of [-1,1]){plot(x+f*(X-.17),z,.34,d,true);plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)}
    for(const q of hall.solid)plot(x+q.x,z+q.z,q.w,q.d,true,null,0,!!q.round)
+  }else if(options.dwelling){
+   // Reserve the whole footprint until the survey has placed the gardens.
+   homes.push({item,block:plot(x,z,w,d,true,null,a)})
   }else if(collision){
    // The flared roots of a watch tree reach beyond the stone footing.
    const foot=type==='tower'?(founders(port)==='elf'?1.27:1.15):1
@@ -377,7 +381,7 @@ export function survey(chart,port,bare=false){
   if(capital){
    for(const x of [37,50]){
     for(const j of [0,1,2]){
-     house(f*x,street-6.8-13*j,court,10.8,10.1,0,3+floor(random()*3),'house')
+     house(f*x,street-6.8-13*j,court,10.8,10.1,0,3+floor(random()*3),'house',id==='crown'&&x===37&&j?{dwelling:true}:null)
     }
    }
   }
@@ -860,6 +864,7 @@ export function survey(chart,port,bare=false){
   for(const c of s.counters)Object.assign(c,{a:l.a,y:l.y,at:shopPoint(l,c.x,c.z)})
   shops.push(l)
  }
+ if(id==='crown')anchorYards(lots,plot,level,homes)
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}

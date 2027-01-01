@@ -682,6 +682,8 @@ function messmates(t,watch){
 // People on opposite sides of the same stand can share a cask. In a
 // narrow boat there is only room for the conversation.
 export function companyLife(s,t,watch,o){
+ // Facing a crewmate to play cards would turn a rower out of the stroke.
+ if(hulls[s.hull].oared)return
  if(o.fight||o.repair||o.hurt||o.dry||o.supper||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
  if(!o.underway){
   const line=messmates(t,watch)
@@ -717,7 +719,7 @@ export function companyLife(s,t,watch,o){
 
 // The fourth and fifth hands take the cabin watch. A captain who has
 // replaced a desk or lifted a platform gets the hands back on deck.
-const cabins=new Set(['frigate','crown','liner','schooner','brig','packet'])
+const cabins=new Set(['frigate','crown','sovereign','liner','schooner','brig','packet'])
 export function cabinWatch(s,t,watch,o,players){
  if(!cabins.has(s.hull)||o.fight||o.hurt||o.won||s.fire||o.repair||s.flood||!watch[4])return
  const c=cabinOf(s.hull),list=s.furniture||c.fitted,{end,bed,box}=c
@@ -742,6 +744,7 @@ export function cabinWatch(s,t,watch,o,players){
    post(4,night?'log':hour<510?'reckon':hour>1050?'apple':'chart',-.84,table.z-.23,-PI/2)
    break
   }
+  case 'sovereign':
   case 'crown':{
    const q=post(4,night?'tally':hour<610||hour>1180?'feed':'petition',box.x-.76,end-1.04,0)
    const peck=t%18

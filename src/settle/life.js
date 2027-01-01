@@ -106,7 +106,7 @@ export function* makeSettleLife(kit,boats=[]){
     else if(pd>1.45)q.bumped=false
     if(g.w.province?.casualties?.[q.key]?.alarm>time)continue
     // Greet approaching player when calm (wave/hat-touch/nod + occasional voice bark).
-    if(eye&&!wary&&!moving&&!panic&&!held&&!chat&&g.mode!=='dialog'){
+    if(eye&&!q.o.person.quiet&&!wary&&!moving&&!panic&&!held&&!chat&&g.mode!=='dialog'){
      if(pd<8&&pd>1.6&&t>q.greetAt){
       q.greetAt=t+42+(i*5)%17
       live.hand.greet({secs:2.4,manner:mannerOf({as:q.o.as}),off:pd})
@@ -118,7 +118,7 @@ export function* makeSettleLife(kit,boats=[]){
        const own=passingLine(q.o.person),day=Math.floor(time/2400),who=s.id+'.'+q.o.id
        if(own&&hailed.get(who)!==day&&g.sound?.say){
         hailed.set(who,day);nextGreetSound=t+24
-        g.sound.say(own,{voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok){hailed.delete(who);bid()}})
+        g.sound.say(own,{exact:!!place.roadside,voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok&&!place.roadside){hailed.delete(who);bid()}})
        }else bid()
       }
      }

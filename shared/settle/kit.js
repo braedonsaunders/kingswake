@@ -1,3 +1,4 @@
+import {roadsideReplies} from './roadTalk.js'
 import {milkCarts} from './verner.js'
 import {mistHookCycle} from '../mistHook.js'
 // Turns a region settlement entry into a shared site plan: ground pads,
@@ -54,7 +55,7 @@ export const BUILDING_TYPES=new Set(Object.keys(BUILDINGS))
 
 export const PROP_TYPES=new Set([
  'sawhorse','telescope','pump','still','harp','canoe','rowboat','nets','fishrack','fire','woodpile','ropewalk','well','garden','fence','cart',
- 'sledge','barrels','crates','trough','hitch','bench','table','washing','sign','lantern','grindstone',
+ 'sledge','barrels','crates','trough','hitch','bench','table','vats','washing','sign','lantern','grindstone',
  'stump','beehives','scarecrow','swing','hemp','flag','jetty','footbridge','stones','graves','whitefish','raft','trap',
  'hides','kettle','pitchpot','spindle','easel','loom'
 ])
@@ -326,11 +327,28 @@ function roundabout(site,ax,az,bx,bz){
 }
 // The way somebody takes on foot: along the paths, out at their own door, in at
 // the other, and round whatever house stands between.
+// A path to the end of a pier must go by its foot. Use the very same
+// floor the player walks, on the way back as well as on the way out.
+function jettyAt(site,x,z){
+ const piers=site._piers??=(site.floors||[]).filter(f=>f._prop?.type==='jetty')
+ for(const f of piers){
+  const dx=x-f.x,dz=z-f.z,c=cos(f.a),n=sin(f.a)
+  if(abs(c*dx-n*dz)<f.w/2&&abs(n*dx+c*dz)<=f.d/2)return f
+ }
+}
 export function routePoints(site,a,b){
  const cache=site._ways??=new Map(),key=a.x+','+a.z+','+b.x+','+b.z
  let way=cache.get(key)
  if(!way){
   if(cache.size>2400)cache.clear()
+  const pierA=jettyAt(site,a.x,a.z),pierB=jettyAt(site,b.x,b.z)
+  if(pierA||pierB){
+   const foot=(p,q)=>p&&(q.x!==p._prop.x||q.z!==p._prop.z)?p._prop:q
+   const start=foot(pierA,a),end=foot(pierB,b)
+   if(pierA===pierB)way=[[a.x,a.z],[b.x,b.z]]
+   else if(start!==a||end!==b)way=[...(start===a?[]:[[a.x,a.z]]),...routePoints(site,start,end),...(end===b?[]:[[b.x,b.z]])]
+   if(way){cache.set(key,way);return way}
+  }
   const door=q=>{const o=houseBoxes(site).find(o=>!o.landmark&&within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front,sill:o.sill!=null&&(q.x-o.x)*o.n+(q.z-o.z)*o.c<o.sill+.3?[[o.x+o.n*o.sill,o.z+o.c*o.sill]]:[]}}
   const out=door(a),into=door(b)
   if(out&&into&&out.o===into.o)way=[[a.x,a.z],...(a.via?[...a.via].reverse():[]),...(b.via||[]),[b.x,b.z]]
@@ -1157,8 +1175,10 @@ function legAt(site,person,leg,time){
  const ground=(x,z)=>site._ground?.(x,z)??spot.y
  if(time<leg.arrive){
   const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
-  const wy=spot.elevated&&!spot.building?spot.y:ground(step.x,step.z)
-  return {x:step.x,z:step.z,y:wy,elevated:!!spot.elevated&&!spot.building,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:leg.t,stop:min(leg.arrive,leg.until??leg.arrive)}
+  const deck=jettyAt(site,step.x,step.z)
+  const raised=deck!=null||!!spot.elevated&&!spot.building&&!spot.jetty
+  const wy=deck?.y??(raised?spot.y:ground(step.x,step.z))
+  return {x:step.x,z:step.z,y:wy,elevated:raised,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:leg.t,stop:min(leg.arrive,leg.until??leg.arrive)}
  }
  const turn=(leg.round??=roundOf(site,person,leg)||NONE)
  let home=leg.arrive
@@ -1612,12 +1632,8 @@ export function seatsOutdoors(site){
  return site._stools=out
 }
 
-// A passing call can be a greeting already recorded by the same person.
-// Keep one copy in the script and leave any other written lines intact.
-export function passingLine(person){
- const lines=person?.lines
- return person?.passFrom?lines?.[person.passFrom]?.[0]:lines?.hello?.[1]
-}
+// The second hello is a separate call across the yard.
+export const passingLine=person=>person?.lines?.hello?.[1]
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
 export function buildTalk(place,person){
@@ -1626,7 +1642,15 @@ export function buildTalk(place,person){
  const L=person.lines||{},met='met.'+place.id+'.'+person.id
  const pick=a=>Array.isArray(a)?a[0]:a
  const hello=pick(L.hello)||'Good day.'
- const choices=[]
+ const choices=[],nodes={}
+ // Finish each answer at the same set of questions, in any order.
+ for(const [key,say,lines] of L.questions||[]){
+  choices.push({say,to:key+0,flag:met})
+  lines.forEach((line,i)=>{
+   const more=i+1<lines.length?[{say:'Go on.',to:key+(i+1)}]:choices
+   nodes[key+i]={text:'“'+line+'”',line,choices:more}
+  })
+ }
  if(L.guardian)for(const [i,to] of ['bell','answered'].entries())choices.push({say:'Who keeps the stone rings?',to,flag:met,when:p=>!!p.gifts?.deepcurrent===!!i})
  if(L.about?.length)choices.push({say:'Tell me about '+place.name+'.',to:'about0',flag:met})
  if(L.trouble?.length)choices.push({say:'Any trouble hereabouts?',to:'trouble0',flag:met})
@@ -1659,8 +1683,12 @@ export function buildTalk(place,person){
  if(!place.town&&(homeB?.type==='inn'||/\binn/i.test(occ))){
   choices.push({say:'Take a bed until morning.',bed:true,flag:met,leave:true})
  }
+ const local=roadsideReplies(place,person)
+ if(local)for(const [to,{say,line,when,tale}] of Object.entries(local)){
+  choices.push({say,to,when,flag:tale?[met,tale]:met})
+  nodes[to]={text:'“'+line+'”',line,choices:[]}
+ }
  choices.push({say:'Good day to you.',flag:met,leave:true})
- const nodes={}
  if(L.guardian)for(const [i,line] of L.guardian.entries())nodes[i?'answered':'bell']={text:'“'+line+'”',line,choices:choices.slice(-1)}
  const addOpen=(id,text,when)=>{
   if(!text)return

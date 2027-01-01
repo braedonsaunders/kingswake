@@ -48,7 +48,7 @@ export function openHold(root,b,k,{w,d,z,y}){
 // --- Steam ---------------------------------------------------------------------
 export function* steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
- const top=y+tall,open=k.h.airship===true,tug=k.h.plant==='tug',screw=tug
+ const top=y+tall,open=k.h.airship===true,tug=k.h.plant==='tug',screw=open||tug&&!k.h.guard
  const engine=k.h.plant?yield* engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie):null
  if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x55301d)
  else if(!engine){
@@ -73,7 +73,7 @@ export function* steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  for(const e of sides){b.box('oak',trim,e*(W+.215),top+.005,hz,.02,.075,D*2+.5);b.box('oak',trim,0,top+.005,hz+e*(D+.255),W*2+.42,.075,.02)}
  yield
  // The forge throat widens above the uptake, with a bronze cage round the flue.
- const r=open?.316:big?.91:.54,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.99:k.h.plant==='liner'?7.6:big?5.4:tug?4.55:3.6
+ const r=open?.316:big?.91:.54,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.99:k.h.plant==='liner'?3.35:big?5.4:tug?4.55:3.6
  // Black Spruce carries her uptake aft in a low casing under the
  // pilothouse. The funnel and all four of its stays clear the windows.
  if(tug){

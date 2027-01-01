@@ -25,7 +25,7 @@ function gauge(m,size,depth){
 export function wheelhouse(b,x,z,w,d,y,h,paint){
  const sill=h*.359,head=h-.198
  const wall=(face,length,n)=>{
-  const pitch=length/n,joints=Math.ceil(length/.36)
+  const pitch=length/n,joints=Math.ceil(length/.156)
   face.box('plain',paint,0,0,0,length,sill,.096)
   for(let i=1;i<joints;i++)face.box('plain',black,length*(i/joints-.5),.071,0,.009,sill-.084,.104)
   for(const v of [.034,sill-.091])face.box('plain',buff,0,v,0,length,.048,.127)
@@ -46,7 +46,10 @@ export function wheelhouse(b,x,z,w,d,y,h,paint){
   wall(b.at(x+e*w,y,z,e*PI/2),d*2,Math.round(2*d/.993))
   b.box('oak',walnut,x,y+h-.11,z+e*d*.34,2*w,.116,.109)
  }
- const stand=b.at(x,y,z-d+.691,PI)
+ helmStand(b,x,y,z-d+.691)
+}
+function helmStand(b,x,y,z){
+ const stand=b.at(x,y,z,PI)
  stand.box('oak',walnut,0,0,0,.592,.947,.361)
  stand.box('brass',brass,0,.912,0,.642,.048,.413)
  stand.put('compass',.141,.963,0,.1,1.031)
@@ -100,6 +103,7 @@ export function* engineRoom(root,b,h,y,top,paint,trim,palette,tie){
    b.box('oak',red,0,y+.47,z+e*r,2*x-.12,.058,.32)
   }
  }
+ if(open)helmStand(b,0,y,d+.91)
  const height=top-y
  const rods=[]
  if(!open){
@@ -164,13 +168,31 @@ export function* engineRoom(root,b,h,y,top,paint,trim,palette,tie){
    b.box('plain',buff,0,top+2.55,z+r*.29,2.41,.1,r*1.04)
    for(const e of sides){
     for(let i=-3;i<=3;i++)glaze(b.at(e*1.13,top+2.17,z+r*.29+i*.81,e*PI/2),0,0,.01,.68,.29)
+    for(const f of [-.55,.78]){
+     const u=e*1.89,v=z+r*f
+     b.tube('brass',0xb87e42,[[u,top+2.12,v],[u,top+2.87,v],[u,top+2.97,v-.12],[u,top+2.97,v-.33]],t=>.14+Math.pow(t,4)*.16,16)
+     b.tube('plain',claret,[[u,top+2.97,v-.325],[u,top+2.97,v-.34]],.236,16)
+    }
     b.beam('oak',walnut,[0,top+3.29,z+r*.29],[e*1.51,top+2.56,z+r*.29],.165,r*1.12)
     b.box('plain',0xb87e42,e*1.51,top+2.49,z+r*.29,.114,.14,r*1.16)
    }
   }
   const span=liner?x+1:w+.22
   b.box('oak',buff,0,top+1.94,Z,span*2,.142,l*2+.72)
-  b.box('deck',red,0,top+2.08,Z,span*2+.05,.055,l*2+.77)
+  if(h.awning){
+   // The old launch's canvas shades the new wheelhouse. Rolled hems
+   // along the eaves, with seams over each of the bent ribs.
+   const end=l+.42
+   for(const e of sides){
+    const edge=e*(span+.12),seam=e*.57*span
+    for(const [x,u,a,c] of [[0,seam,.26,.21],[seam,edge,.21,.055]]){
+     const at=(x,y,z)=>[x,top+2.1+y,Z+z]
+     b.face('canvas',0xe2c292,at(x,a,-e*end),at(x,a,e*end),at(u,c,e*end),at(u,c,-e*end))
+     for(let i=-2;i<=2;i++)b.beam('oak',walnut,at(x,a,end*i/2),at(u,c,end*i/2),.037,.044)
+    }
+    b.tube('canvas',0xb57c46,[[edge,top+2.14,Z-end],[edge,top+2.14,Z+end]],.052,9)
+   }
+  }else b.box('deck',red,0,top+2.08,Z,span*2+.05,.055,l*2+.77)
  }
  yield
  let screw,tow

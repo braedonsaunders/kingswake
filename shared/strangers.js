@@ -120,10 +120,19 @@ function readers(heap,i,text=lines[heap][i]){
 // are a subtitle or {text,direct}. Keep the existing human take numbers.
 export const readings=Object.create(null),streetStories=Object.create(null)
 // The server never needs to load a shore's script to advance a watch.
-let loading
+const loading=Object.create(null),books={
+ orc:()=>import('./orcTalk.js'),
+ elf:()=>import('./elfTalk.js'),
+ gral:()=>import('./gralTalk.js'),
+ vesk:()=>import('./veskTalk.js'),
+ krell:()=>import('./krellTalk.js'),
+ dwarf:()=>import('./dwarfTalk.js'),
+}
+export const speaks=k=>Object.hasOwn(books,k)
 export function warmSpeech(people){
- if(people==='orc'&&!streetStories.orc)loading??=import('./orcTalk.js').catch(()=>{loading=null})
- return loading
+ if(!speaks(people))return
+ if(!streetStories[people])loading[people]??=books[people]().catch(()=>{delete loading[people]})
+ return loading[people]
 }
 export function ownLine(voice,key,heard=new Set(),roll=Math.random()){
  const entries=readings[voice]?.[key]
@@ -160,7 +169,6 @@ function heaps(o,luck,book=lines){
 }
 // Urgent things first. Let a different true detail get the first word
 // on each meeting. A quiet day still leaves work, food and local news.
-const bookTown=k=>['thorn','kiln','drift'].includes(k)&&k
 function occasions(o,luck){
  if(o.child)return [o.news,o.sky,o.season,o.part,luck<.5?'child':'rhyme','common']
  if(o.deck)return [o.emergency,o.station,'aboard']
@@ -172,7 +180,7 @@ function occasions(o,luck){
  const sky=o.wet?'wet':o.sky||o.part
  const deeds=o.deeds||[],deed=deeds[floor(luck*7919)%deeds.length]
  const keys=[o.job==='guard'?'guard':o.work,sky,o.occasion||o.season,o.gear||deed,
-  o.standing,o.visitor,bookTown(o.local)||o.part,o.loaded?'loaded':o.job==='angler'?'angler':o.work,o.recent||deed,o.occasion||o.season]
+  o.standing,o.visitor,(readings[o.voice][o.local]&&o.local)||o.part,o.loaded?'loaded':o.job==='angler'?'angler':o.work,o.recent||deed,o.occasion||o.season]
  keys.push(['guest','family','beasts','lake','blessing','curse','saying','song','mourning','feast','mine','reeds','cliff','forge','oven','clay',
   o.season==='Winter'?'ice':'net'][floor(luck*7919)%17])
  if(o.gifts?.length)keys.push(o.gifts[floor(luck*71429)%o.gifts.length])

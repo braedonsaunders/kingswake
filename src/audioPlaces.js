@@ -9,6 +9,14 @@ const clamp=x=>max(0,min(1,x))
 // What each place outside the towns sounds like. Beds stand where they are made.
 // A song has no player: it is simply there while one stands in it.
 const extra={
+ nightglass:{song:{tracks:['stars'],when:'night',r:60,v:.62}},
+ lavase:{sounds:[{key:'hollow',x:0,z:0,y:4,r:60,v:.55}],song:{tracks:['relieved'],when:'night',gate:'relieved',r:70,v:.95}},
+ sturgeon:{sounds:[{key:'bones',x:0,z:0,y:3,r:70,v:.8}]},
+ fraser:{song:{tracks:['relieved'],gate:'lit',r:36,v:.6}},
+ wisps:{song:{tracks:['marshlight'],when:'night',r:75,v:.95}},
+ // The band goes quiet when anybody comes near enough to ask for a tune. Unless they have been left in peace.
+ grand:{sounds:[{key:'isle-organ',x:0,z:63,y:4,r:460,when:'night',v:(gap,open)=>open('told')||open('organ')&&!open('kept')?0:.8*(open('kept')?1:clamp((gap-105)/95))}]},
+ mine:{sounds:[{key:'ironheart',x:0,z:-22,y:3,r:46,v:1}],song:{tracks:['ironheart'],gate:'heart',r:34,v:.95,z:-18}},
  fleche:{sounds:[{key:'crowd',x:0,z:8,y:1.5,r:70,v:.3,when:'day'}],song:{tracks:['fair'],when:'day',r:85,v:.55}},
 }
 const white=rapids.flatMap(r=>r.points.map(([x,z])=>({x,z,force:r.section?1.48:r.fall?1:.8,rapid:!!r.section})))

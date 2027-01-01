@@ -1,6 +1,6 @@
 import {berthOf,jettyEnd} from './works.js'
 import {landOf} from './holds.js'
-import {specs,beamOf,maxDock,offset} from './navy.js'
+import {specs,beamOf,draught,maxDock,offset} from './navy.js'
 import {district} from './streets.js'
 import {waysOut} from './hullDeck.js'
 // A town of one's own with a ship pier is a port like any other: somewhere to tie
@@ -50,10 +50,42 @@ export function pierside(chart,port,ship){
 // A finger starts at the crosswalk. Leave clearance behind the rudder
 // even on the longest hull and carry the plank forward with the waist.
 export const leadAt=(b,h)=>b.finger?Math.max(0,h.L*.56+2.5-13):0
+// Surveyed beyond the pier head, clear of packet and galley turns.
+// [across, out, heading in eighth turns from the pier]. The launch still
+// runs to the pier head. Still Water has two independent moorings.
+const buoys={
+ west:[-42,108,-3],oak:[-42,96,4],veil:[42,108,-2],thorn:[-42,120,2],
+ cairn:[-42,126,1],elm:[-42,150,-3],lamp:[42,108,-3],saint:[-42,96,-3],
+ salt:[48,114,4],kiln:[-48,144,3],rook:[42,108,2],white:[-42,108,-3],
+ crown:[-48,108,-3],bell:[-54,108,-3],pine:[42,102,2],tarn:[-42,114,2],
+ drift:[-42,96,4],ash:[42,126,3]
+}
+function roadstead(chart,port,ship){
+ const station=ship.second&&port.id==='west'?[54,108,4]:buoys[port.id]
+ if(!station||ship.hull!=='crown')return port
+ const D=district(chart.source,port),[x,z,angle]=station
+ return {...D.world(x,z),yaw:D.yaw+angle*Math.PI/4,buoy:true}
+}
 export const mooring=(port,ship,chart)=>{
- if(!port.own)return chart?.source&&pierside(chart,port,ship)||port
+ if(!port.own)return chart?.source?pierside(chart,port,ship)||roadstead(chart,port,ship):port
  const h=specs(ship),q=berthOf(port.own,beamOf(h)+.9)
- return {...offset(q,0,-leadAt(port.own,h)),yaw:q.yaw}
+ const at={...offset(q,0,-leadAt(port.own,h)),yaw:q.yaw}
+ if(ship.hull!=='crown'||!chart||!port.own.span)return at
+ // The old 40 m rating measured water at the pier head. Check the
+ // longer keel itself before keeping the plank or setting a buoy.
+ const deep=o=>{
+  for(let l=-24;l<=24;l+=3)for(const b of [-4,0,4]){
+   const p=offset(o,b,l)
+   if(chart.height(p.x,p.z)>-draught(h))return false
+  }
+  return true
+ }
+ if(port.own.span>=40&&deep(at))return at
+ for(let d=22;d<=76;d+=6){
+  const buoy={x:at.x+d*q.sx,z:at.z+d*q.sz,yaw:q.yaw,buoy:true}
+  if(deep(buoy))return buoy
+ }
+ return {...at,blocked:true}
 }
 // Where whoever comes down the gangplank is standing.
 export function planks(port){const b=port.own,e=jettyEnd(b,1.2,1.7);return {x:e.x,z:e.z,y:b.y,yaw:Math.atan2(b.x-e.x,e.z-b.z)}}

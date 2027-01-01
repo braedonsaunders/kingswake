@@ -423,21 +423,22 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  addBatch(obeliskGrp,obWood,timberMat,disposables,true,true)
  addBatch(obeliskGrp,obPaint,paintMat,disposables,true,true)
 
- // --- C. NARROW-GAUGE STONE-HAULER FLATCAR ON TIMBER-TIE RAILS UNDER THE OBELISK! ---
+ // The stone sledge runs over loose oak rollers. Iron shoes and a bridle
+ // take the strain. As it advances the crew carries each roller to the front.
  const railZ=7.75
- for(const rz of [railZ-.66,railZ+.66]){
-  addBox(metal,12.4,.09,.07,0,.12,rz,0x424a54) // steel narrow-gauge rails
+ for(let x=-3.6;x<=3.7;x+=.72){
+  addCyl(wood,.155,.155,2.25,x,.16,railZ,0x876444,12,PI/2,0)
+  for(const f of [-1,1])addCyl(metal,.161,.161,.05,x,.16,railZ+f*1.02,0x4b413c,12,PI/2,0)
  }
- for(let tx=-5.8;tx<=5.8;tx+=.88){
-  addBox(wood,.20,.11,1.95,tx,.01,railZ,0x5a432d) // oak sleepers
+ for(const f of [-1,1]){
+  const z=railZ+f*.68
+  addBox(metal,3.7,.034,.24,.2,.321,z,0x372f2f)
+  addBox(wood,3.7,.20,.22,.2,.33,z,0x5f4026)
+  addBox(wood,.56,.20,.22,2.25,.43,z,0x7d5235,0,0,.42)
+  addCyl(metal,.092,.092,.3,2.39,.63,z,0x564a3e,10,PI/2,0)
  }
- // Heavy oak & iron stone flatcar parked squarely beneath the dangling obelisk!
- addBox(wood,3.6,.22,1.88,.20,.54,railZ,0x785838)
- addBox(metal,3.7,.08,1.94,.20,.50,railZ,0x272c33)
- for(const wx of [-.95,1.35])for(const wz of [-.66,.66]){
-  addCyl(metal,.24,.24,.10,wx,.36,railZ+wz,0x2b313a,12,PI/2,0)
- }
- // Hanging chalk slate stand right beside the flatcar: "DAYS SINCE LAST SPELLING MISTAKE: 0"
+ for(let i=0;i<12;i++)addBox(wood,.293,.18,1.9,-1.45+.3*i,.53,railZ,i%2?0x785838:0x906943)
+ // Hanging chalk slate stand right beside the sledge: "DAYS SINCE LAST SPELLING MISTAKE: 0"
  addBox(wood,.12,1.32,.12,3.45,-.08,railZ+1.15,0x5a432e)
  addBox(wood,1.92,1.24,.08,3.45,1.22,railZ+1.15,0x4f3a27,-.22)
  const tlGeo=new T.PlaneGeometry(1.80,1.12)

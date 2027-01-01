@@ -81,43 +81,15 @@ export function wingPose(a,e,dt,time){
  a.fan.computeVertexNormals()
 }
 
-// The ridge drake has the marsh drake's sculpt and spine. A scalloped
-// membrane replaces the forefeet, driven by the same shoulder and wrist
-// as the sentries. Both wings share a single coloured surface.
+// The ridge hunter uses the same wrists, hide and distant meshes as
+// the Gale-Breaker. The server still owns its warning and attack timing.
 export function wyvern(){
- const {group,bones,dispose,update,mesh}=makeBeast('marshdrake',{scale:1.4})
- const points=[],colours=[],index=[]
- for(const side of [-1,1]){
-  const base=points.length/3
-  for(let i=0;i<=48;i++){
-   const u=i/48,rib=Math.abs(sin(u*Math.PI*6)),x=.09+2.22*u
-   const front=-.11-.38*sin(u*Math.PI)+.1*u
-   const rear=front+(.9+.17*sin(u*Math.PI)-.15*rib)*(1-u**3)
-   for(let j=0;j<=8;j++){
-    const v=j/8
-    points.push(x*side,.21*sin(u*Math.PI)+.1*rib*sin(v*Math.PI),mix(front,rear,v))
-    colours.push(...(!j||rib<.02?[.16,.085,.043]:[.38-.25*u,.089+.032*v,.042+.027*v]))
-    if(i&&j){const n=base+9*i+j;index.push(n-10,n-9,n,n-10,n,n-1)}
-   }
-  }
-  bones['fu'+side].scale.setScalar(.08)
- }
- const wing=new T.BufferGeometry(),out=new T.Float32BufferAttribute(points,3)
- wing.setAttribute('position',out);wing.setIndex(index)
- wing.setAttribute('color',new T.Float32BufferAttribute(colours,3))
- const web=new T.Mesh(wing,feathers)
- web.position.set(0,.48,-.24);web.scale.set(1.88,1.88,1.56)
- web.frustumCulled=false;group.add(web)
- return {group,dispose(){wing.dispose();dispose()},soar(e,dt,t,range){
-  update(t,dt,0,{},range)
-  web.visible=mesh.visible
-  for(const side of [-1,1])bones['bu'+side].rotation.x=-.81
-  const f=e.flight,phase=t*5+e.id
-  beatWing(out.array,[points,points],1,phase,f?.stroke||.08)
-  out.needsUpdate=true;wing.computeVertexNormals()
-  group.rotation.order='YXZ';group.rotation.z=f?.bank||0
-  group.rotation.x=f?.pose==='stoop'?-.48:0
-  bones.head.rotation.x=-group.rotation.x+.13
-  for(let i=0;i<4;i++)bones['tail'+i].rotation.y=.16*sin(phase*.56-i*.65)
+ const {group,dispose,update}=makeBeast('galebreaker',{scale:1})
+ group.rotation.order='YXZ'
+ return {group,dispose,soar(e,dt,t,range){
+  const f=e.flight,dive=f?.pose==='stoop'
+  update(t,dt,0,{air:true,dive,wind:f?.pose==='warn'?1:0},range)
+  group.rotation.z=f?.bank||0
+  group.rotation.x=dive?-.48:0
  }}
 }

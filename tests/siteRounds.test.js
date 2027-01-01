@@ -11,7 +11,7 @@ const atlas=loadAtlas()
 const groundOf=site=>(x,z)=>{const w=toWorld(site,x,z);return atlas.height(w.x,w.z)-site.y}
 
 test('the population and client siteFolkAt agree at every yard and landing',()=>{
- const sample=['livery.west','livery.pine','fleche','westair']
+ const sample=['livery.west','livery.pine','fleche','westair','mine','brigade','wasi','gullrock','duchesnay','sturgeon','grand']
  const times=[0,320,860,1435,1850,2320]
  for(const id of sample){
   const site=siteById.get(id)

@@ -97,8 +97,8 @@ export function armament(root,b,s,k,material){
  parts.broad=broad
  const put=(name,base,scale,i)=>{
   const obj=new T.Group(),m=name?single(name):new T.Mesh(kind==='pot'?engine(true):bombard(),material)
-  m.scale.set(scale,1,1)
-  if(!name){m.position.y=-.66;m.castShadow=m.receiveShadow=true}
+  m.scale.setScalar(scale)
+  if(!name){m.position.y=-.66*scale;m.castShadow=m.receiveShadow=true}
   obj.add(m)
   obj.position.set(...base);root.add(obj)
   parts.push({obj,bank:'deck',i,kick:0,base:new T.Vector3(...base)})
@@ -145,7 +145,12 @@ export function armament(root,b,s,k,material){
  }
  const kind=k.deck
  for(let i=0;i<(k.twins?2:1);i++){
- const [x,y,z]=muzzle(k.h,'deck',i),at=[x,y,z+.85],foot=k.sheer(at[2]/k.half)+.03
+ const [x,y,z]=muzzle(k.h,'deck',i)
+ if(k.twins){
+  put(null,[x,y-.68*2.34,z],2.34,i)
+  continue
+ }
+ const at=[x,y,z+.85],foot=k.sheer(at[2]/k.half)+.03
  const name=kind==='bolt'?'ballista':null
  if(kind==='pot')lathe(b,'oak',0x664632,x,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],16)
  else lathe(b,'oak',0xa07853,0,foot,at[2],[[.24,0],[.24,.06],[.17,.1],[.13,.3],[.115,.6],[.14,.68],[.14,.74],[.115,.78],[.12,y-.42-foot],[.0,y-.42-foot]],16),

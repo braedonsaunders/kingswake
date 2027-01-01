@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {headroom} from '../shared/deckJump.js'
+import {sailPlan} from '../src/navyLoft.js'
 import {bombard} from '../src/shipArms.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
@@ -83,6 +84,16 @@ test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
   }
  }
  assert.deepEqual(faults,[])
+})
+
+test('All original lower decks and the Sovereign still take a watch',()=>{
+ for(const hull of ['swift','trader','scow','schooner','tug','barge','brig','heron','frigate','liner','gunscow','longbarge','sovereign','crown','packet']){
+  const a=lowerDeck(hull)
+  assert.ok(a?.places.length>=2,hull)
+  assert.ok(a.places.some(p=>p.place==='landing'),hull)
+ }
+ assert.deepEqual(lowerDeck('sovereign').places.map(p=>p.place),['landing','hammock','mess','galley'])
+ assert.equal(lowerDeck('liner').rooms.length,2)
 })
 
 test('A lower companion can be walked down, turned on and climbed back up',()=>{
@@ -204,8 +215,12 @@ test('Only the fleet three-decker adds a third tier of firing positions',()=>{
  assert.ok(!Object.keys(hulls).includes('dreadnought'))
  for(const hull of Object.getOwnPropertyNames(hulls)){
   const h=hulls[hull]
-  if(h.twins)assert.equal(muzzle(h,'deck',1)[0],.69)
-  assert.deepEqual(muzzle(h,'deck'),[h.twins?-.69:0,h.H+1.45,-h.L*.395-.85])
+  if(h.twins){
+   for(const e of [-1,1]){
+    const z=e*.255*h.L
+    assert.deepEqual(muzzle(h,'deck',e>0?1:0),[e*(portX(h,z)+.27),h.H+6.56,z])
+   }
+  }else assert.deepEqual(muzzle(h,'deck'),[0,h.H+1.45,-h.L*.395-.85])
   for(const bank of ['left','right']){
    const e=bank==='left'?-1:1
    for(let i=0;i<h.guns+(h.lower||0);i++){
@@ -306,6 +321,18 @@ test('The channels clear the gunport lids when the ship runs out her guns',()=>{
     const lid=f.sheer(z/f.half)+(h.lower?1.07:.89)+.07+.24
     assert.ok(bottom>lid+.05,hull+' port '+i)
    }
+  }
+ }
+})
+
+test('The feet of the wing sails clear the helm on every tack',()=>{
+ for(const hull of ['heron','mackinaw','sovereign']){
+  const h=hulls[hull]
+  for(const rig of ['lateen','square','plain'])for(const i of h.masts.keys()){
+   const q=sailPlan({hull,fit:{rig}},h,i)
+   if(!q.width)continue
+   assert.equal(q.cut,'wing')
+   assert.ok(q.head-q.fall>=form(hull).floorY+2.3,hull)
   }
  }
 })

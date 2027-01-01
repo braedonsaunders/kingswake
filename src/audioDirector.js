@@ -1,3 +1,4 @@
+import {speaks} from '../shared/strangers.js'
 import {lawPart} from '../shared/orcLaw.js'
 import {shores} from '../shared/harbors.js'
 import {companyVoice,factions} from '../shared/factions.js'
@@ -489,8 +490,8 @@ export class Director{
    const d=away(e,p),at=e,id=number(e.id),kind='bandit'
    const old=this.foes.get(e.id),now_={fled:e.fled,surrendered:e.surrendered,target:e.target,hp:e.hp,wind:e.wind,waits:e.waits,x:e.x,z:e.z}
    this.foes.set(e.id,now_)
-   const orc=e.people==='orc'||e.handler
-   if(orc&&old&&old.hp>0&&d<32){
+   const local=speaks(e.people)||e.handler
+   if(local&&old&&old.hp>0&&d<32){
     const event=e.hp<=0?'die':e.surrendered&&!old.surrendered?'surrender':e.fled&&!old.fled?'fear':
      e.hp<old.hp?'hurt':null
     if(event)s.bark(kind,event,{id,at,rank:2,turn:g.w.time,rest:event==='hurt'?4:8})
@@ -519,7 +520,7 @@ export class Director{
    }
    // One speaker for the whole encounter, even when the watch changes.
    const cry=(key,opts)=>{
-    if(orc){
+    if(local){
      const bear=e.handler&&Object.values(province.tracks||{}).find(b=>b.den===e.handler&&b.hp>0&&away(e,b)<14)
      return s.bark(kind,bear&&key==='idle'?'bear':bear&&key==='spot'?'charge':key,{id,at,...opts})
     }
@@ -564,8 +565,9 @@ export class Director{
    if(d>40||e.down||!old)continue
    const kind=watchVoice[e.port]||watches[e.port]?.voice||voice,id=number(e.id)
    if(!e.target&&!chased&&d<9&&now>(this.watchUntil||0)&&now>(this.freed||0)&&this.due('patrol',now,36,65)){
-    if((e.people||shores[e.port]?.people?.[0])==='orc'){
-     if(s.bark('watch','patrol',{id,at:e,people:'orc',r:22,rest:36}))this.watchUntil=now+6
+    const people=e.people||watches[e.port]?.people||shores[e.port]?.people?.[0]
+    if(speaks(people)){
+     if(s.bark('watch','patrol',{id,at:e,people,r:22,rest:36}))this.watchUntil=now+6
      continue
     }
     const lines=s.voiceList?.barks?.[kind]?.patrol

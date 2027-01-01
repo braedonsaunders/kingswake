@@ -4,7 +4,7 @@ import {hulls,vessel} from '../shared/navy.js'
 import {writeFileSync} from 'node:fs'
 process.env.VITE_DIAG='1'
 const list=process.env.HULLS?.split(',')||Object.keys(hulls)
-const ship=k=>({...vessel(1,{id:'west',x:-17000,z:1500},k),name:hulls[k].name,powder:true,active:true,anchor:false,sail:3,canvas:1,speed:6,grace:1e9,ambush:1e9,total:9000})
+const ship=k=>({...vessel(1,{id:'west',x:-17000,z:1500},k),name:hulls[k].name,powder:true,active:true,anchor:false,sail:3,canvas:1,trim:60,speed:6,grace:1e9,ambush:1e9,total:9000})
 const v=await voyage('ships',({w,p})=>{
  w.time=675;p.travel=null;p.shipless=false;p.atYard=false
  Object.assign(p.ship,ship(list[0]))
@@ -73,6 +73,14 @@ try{
    return c.toDataURL('image/jpeg',.93).split(',')[1]
   },pics)
   writeFileSync(v.out+'/'+k+'.jpg',Buffer.from(jpg,'base64'));console.log(k)
+ }
+ if(list.includes('crown')){
+  await v.ask('({p,w,arg})=>{w.time=1540;Object.assign(p.ship,arg)}',ship('crown'))
+  await page.evaluate(()=>window.profile='beam')
+  await page.waitForFunction(()=>window.viewReady==='crown')
+  await wait(2200);await v.snap('gallery')
+  await page.evaluate(()=>window.profile='lake')
+  await wait(850);await v.snap('lanterns')
  }
  if(v.errors.length)throw Error(v.errors[0])
 }finally{await v.close()}

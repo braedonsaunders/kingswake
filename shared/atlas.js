@@ -255,7 +255,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   return winner
  }
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
- country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild&&!s.keepSurvey).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  const original=country?(x,z)=>country.shape(x,z,height(x,z),undefined,measuredAt(x,z)):height
  const surveyAt=(x,z)=>country?.crowns(x,z)?1:0
  // What lay here before the shore survey, and before the inland one. Roads
@@ -387,7 +387,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   list=[]
   for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const s of sitesNear(u*256,v*256)){
    const r=(s.reach??s.r)+32
-   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||s.settle?.wild||list.includes(s))continue
+   if(s.x+r<i*256||s.x-r>=(i+1)*256||s.z+r<j*256||s.z-r>=(j+1)*256||s.settle?.wild||s.keepSurvey||list.includes(s))continue
    list.push(s)
   }
   margins.set(key,list)

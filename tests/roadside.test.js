@@ -1,3 +1,5 @@
+import {siteById,toWorld,siteFloor} from '../shared/sites.js'
+import {farmBlocked} from '../shared/farms.js'
 import {loadBuilder} from '../src/siteBuilders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -17,7 +19,7 @@ test('the restored plans keep their shops, specialist art and working days',()=>
  const buildings=roads.flatMap(s=>s.settle.buildings||[])
  assert.equal(roads.length,458)
  assert.equal(buildings.length,499)
- assert.equal(buildings.filter(b=>buildingSpec(b).open).length,285)
+ assert.equal(buildings.filter(b=>buildingSpec(b).open).length,286)
  assert.equal(new Set(roads.map(s=>s.settle.race)).size,7)
  for(const s of roads){
   const p=s.settle
@@ -35,11 +37,9 @@ test('the restored plans keep their shops, specialist art and working days',()=>
    const id=s.id+'.'+o.id
    assert.ok(casts.get(s.id)?.people.some(q=>q.person===o),id)
    assert.ok(o.day?.length,id)
-   if(o.passFrom){
-    assert.ok(['hello','again'].includes(o.passFrom),id)
-    assert.ok(passingLine(o),id)
-    assert.equal(passingLine(o),o.lines[o.passFrom][0],id)
-    assert.notEqual(o.lines.hello[0],o.lines.again[0],id)
+   if(p.people?.includes(o)){
+    const a=[o.lines.hello[0],passingLine(o),o.lines.again[0]]
+    assert.ok(a.every(Boolean)&&new Set(a).size===3,id+' needs three distinct greetings')
    }
    assert.ok(buildTalk(p,o).nodes.first.line,id)
    if(p.people?.includes(o))assert.ok(o.lines?.hello?.length,id)
@@ -78,12 +78,13 @@ test('packet lanes and galley courses leave room for a hull beside every restore
  const {lanes}=await import('../shared/lanes.js')
  const {ways}=await import('../shared/galleyWays.js')
  // Packets use metres. Galleys store x, z and heading in decimetres and milliradians.
+ const surveyed=roads.concat('nightglass mine brigade gullrock duchesnay wasi sisters lavase sturgeon gold fraser wisps grand voices crater lots'.split(' ').map(id=>siteById.get(id)))
  function check(name,path,stride,scale){
   for(let i=stride;i<path.length;i+=stride){
    const x=path[i-stride]/scale,z=path[i-stride+1]/scale
    const dx=path[i]/scale-x,dz=path[i+1]/scale-z
-   for(const s of roads){
-    const u=s.x-x,v=s.z-z,r=s.settle.r+10
+   for(const s of surveyed){
+    const u=s.x-x,v=s.z-z,r=(s.settle?.r??s.r)+10
     if(Math.abs(u)>Math.abs(dx)+r||Math.abs(v)>Math.abs(dz)+r)continue
     const t=Math.max(0,Math.min(1,(u*dx+v*dz)/(dx*dx+dz*dz||1)))
     assert.ok(Math.hypot(u-t*dx,v-t*dz)>=r,name+' at '+s.id)
@@ -159,4 +160,26 @@ test('all eight seasonal books open at the marks that own them',async t=>{
   assert.equal(typeof panel.onclick,'function')
  }
  assert.deepEqual(opened.sort(),Object.keys(SEASONAL_BOOKS).sort())
+})
+
+test('lunch belongs at a bench and the smith stands by the working face of the anvil',()=>{
+ const dairy=siteById.get('verner-siding').settle
+ assert.equal(dairy.props.find(q=>q.id==='vat-hall').type,'vats')
+ for(const p of folkOf(dairy))for(const [,where] of p.day)assert.notEqual(where,'vat-hall',p.id)
+ const smith=siteById.get('scollard-toll-smithy'),b=smith.settle.buildings.find(q=>q.id==='mail-smithy')
+ assert.equal(Math.cos(b.a),-1)
+ assert.equal(buildingSpec(b).door,5.6)
+ const mill=siteById.get('wasi-shingle-mill').settle
+ assert.ok(buildingSpec(mill.buildings.find(q=>q.id==='bunkhouse')).open)
+})
+
+test('the stone apron at Red Nail carries a walker all the way in without crossing a stook',()=>{
+ const world=new World(),s=siteById.get('scollard-toll-smithy')
+ const b=s.settle.buildings.find(q=>q.id==='mail-smithy')
+ const y=s.y+(b._y||0)+.08
+ for(const u of [-.3,0,.3])for(let v=5.1;v>=2.8;v-=.08){
+  const {x,z}=toWorld(s,b.x+u,b.z-v)
+  assert.ok(Math.abs(siteFloor(x,z,y)-y)<.03,'apron at '+v)
+  assert.equal(farmBlocked(world.atlas.source||world.atlas,x,z,y,world.w.province),false,'bundle at '+v)
+ }
 })

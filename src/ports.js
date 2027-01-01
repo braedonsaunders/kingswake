@@ -1,3 +1,4 @@
+import {homeRoom,homeFront,workyard,shoreHouse} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
 import {marsh} from './peoples/veskHold.js'
@@ -49,16 +50,23 @@ function draw(b,p,who,k,d){
  const m=b.at(p.x,p.y,p.z,p.a),[own,l]=who(p)
  m.style=l.style
  switch(p.type){
+  case 'yardFitting':
+  case 'workyard':workyard(m,p,k);break
+  case 'dwelling':homeRoom(m,p.home,who(p.home)[1]);break
   case 'house':
    if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k,d.port.id==='saint')
    own.house(m,p,l,k)
    if(k===2)footing(m,p,d)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
    if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
+   if(p.dwelling)homeFront(m,p,l,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
-   if(k&&p.use==='outskirts')yard(m,p,l,k,d)
+   if(k&&p.use==='outskirts'){
+    yard(m,p,l,k,d)
+    if(d.port.id==='crown')shoreHouse(m,p,l,k)
+   }
    break
   case 'notice':if(k===1)noticeBoard(m,p);break
   case 'fishbench':fishbench(m,p,l,k);break
@@ -115,7 +123,7 @@ function* bake(group,d,parts,stage,materials,fx){
  made.updateWorldMatrix(true,true)
  made.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  // Nothing under that roof throws a shadow anybody will see, and the sun is not asked.
- if(parts[0]?.great)made.traverse(m=>{m.castShadow=false})
+ if(parts[0]?.great||parts[0]?.type==='dwelling')made.traverse(m=>{m.castShadow=false})
  const {wares,covers,homes,...lights}=fx
  if(homes){
   const rows=new Map(),matrix=new T.Matrix4(),tint=new T.Color()
@@ -131,7 +139,9 @@ function* bake(group,d,parts,stage,materials,fx){
      matrix.makeRotationY(a-angle).setPosition(x,y,z)
      for(const mesh of parts){mesh.setMatrixAt(i,matrix);mesh.instanceMatrix.needsUpdate=true}
     }
-    turn(0);rows.set(home.seed,turn)
+    turn(0)
+    if(home.dwelling)(fx.openDoors??=[]).push({home,turn,angle:0})
+    else rows.set(home.seed,turn)
    })
    for(const mesh of parts)if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
    const iron=parts.find(m=>m.material===materials.brass)
@@ -351,6 +361,10 @@ function settlement(scene,chart,port,quality){
   vendors:vendorsOf(d)}
  const inn=d.lots.find(p=>p.room)
  if(inn)site.lamps.push({type:'hearth',x:inn.x+inn.room.hearth.x,z:inn.z+inn.room.hearth.z,y:inn.y+.032})
+ if(port.id==='cairn'){
+  const stand=d.lots.find(p=>p.type==='trade'),[[x,z,,,a]]=stand.stands
+  site.lamps.push({type:'hearth',x:x+sin(a)*1.4,z:z+cos(a)*1.4,y:stand.levels[0]+3.68})
+ }
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.watches,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
  // Beyond the roofs, a traveller can still steer by the same towers
@@ -376,6 +390,10 @@ function settlement(scene,chart,port,quality){
   // The great hall is only furnished for whoever can see in at the doors.
   ward(site,inner,stage,stage===1?(low?85:120):(low?22:34)).inner=true
   if(low&&stage===1&&outskirts.length)ward(site,outskirts,stage,210)
+ }
+ for(const p of parts)if(p.dwelling){
+  ward(site,[{...p,type:'dwelling',home:p}],1,19).inner=true
+  site.lamps.push({type:'hearth',x:p.x+p.inside.desk,z:p.z+.28,y:p.y+1.22})
  }
  return site
 }
@@ -497,7 +515,15 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   for(const port of chart.ports){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
-   const target=approach?hypot(port.landX-approach.x,port.landZ-approach.z):Infinity
+   // Use the closest point on the approach so that a pier between
+   // us and the projected bow stays in the queue until we pass it.
+   let lead=approach
+   if(approach&&helm?.bowAhead===approach){
+    const dx=approach.x-x,dz=approach.z-z
+    const f=Math.min(1,((port.landX-x)*dx+(port.landZ-z)*dz)/Math.max(1,dx*dx+dz*dz))
+    lead=f>0?{x:x+dx*f,z:z+dz*f}:null
+   }
+   const target=lead?hypot(port.landX-lead.x,port.landZ-lead.z):Infinity
    const range=Math.min(distance,target)
    if(range>reach){
     if(site?.staged)unmerge(site)
@@ -521,7 +547,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const {d,wards,people}=site
    site.root.visible=true;site.root.matrixWorldAutoUpdate=true
    if(distance<least){least=distance;closest=d}
-   const eye=d.local(x,z),arrival=target<reach?d.local(approach.x,approach.z):null
+   const eye=d.local(x,z),arrival=target<reach?d.local(lead.x,lead.z):null
    // On first entry the loading screen is still up. Finish the visible
    // streets on this pier before handing control to the player. Later
    // approaches retain the normal per-frame streaming budget.
@@ -533,6 +559,11 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     const active=delta<w.range
     w.group.visible=active
     if(active&&w.done&&w.fx.homes){
+     if(w.fx.openDoors)for(const door of w.fx.openDoors){
+      const p=door.home,r=Math.min(site.bustle?.visits?.get(p.seed)??Infinity,hypot(eye.x-p.x,eye.z-p.z-p.d/2))
+      const angle=-1.53*(1-T.MathUtils.smoothstep(r,1.6,3.1))
+      if(angle!==door.angle){door.turn(angle);door.angle=angle}
+     }
      const answer=g.doorstep?.answer?.()
      const turn=answer&&w.fx.homes.get(answer.o.seed)
      if(w.ajar&&w.ajar!==turn)w.ajar(0)
@@ -556,7 +587,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(first){
       do{w.done=w.job.next().done;if(slice)yield}while(!w.done)
      }else if(there<w.range||!g.soar?.on||camera.position.y<200){
-      jobs.push({w,priority:(there<w.range?0:reach)+delta+w.stage*80})
+      jobs.push({w,priority:helm?.bowAhead?here+w.stage*80:(there<w.range?0:reach)+delta+w.stage*80})
      }
     }
    }
@@ -587,13 +618,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    // On a fast approach the stallholders and walkers need the same
    // head start as the three people on the quay. Still build one at a time.
    const expected=helm?.bowAhead?count:d.npc.length
-   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&wards[0].done&&people.length<expected&&performance.now()-start<budget){
+   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&people.length<expected&&(helm?.bowAhead||wards[0].done&&performance.now()-start<budget)){
     const next=actor(site,people.length,palette)
-    if(helm?.bowAhead)next.clothed=next.outfitted()
+    if(helm?.bowAhead)next.clothed=next.fitAhead()
     people.push(next)
-   }else if(helm?.bowAhead&&target<street+75&&distance>=street&&performance.now()-start<budget){
+   }else if(helm?.bowAhead&&target<street+75&&distance>=street){
     const waiting=people.find(o=>!o.clothed)
-    if(waiting)waiting.clothed=waiting.outfitted()
+    if(waiting)waiting.clothed=waiting.fitAhead()
    }
    if(distance<street){
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
@@ -713,6 +744,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  }
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
+ if(import.meta.env?.VITE_DIAG)update.landingState=id=>{
+  const s=site(id)
+  if(!s)return null
+  const wards=s.wards.filter(w=>w.stage===0||w.stage===1&&w.range>=390)
+  const built=wards.filter(w=>w.done&&(!stage||w.stones?.ready)).length
+  return {built,wards:wards.length,locals:s.d.npc.length+s.d.paths.length+s.vendors.length}
+ }
  const pending=()=>{
   if(stage?.pending&&!stage.hidden)return true
   for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true

@@ -26,7 +26,7 @@ const cut={
  breeches:()=>[[[0,-.22,.22],[.14,-.23,.23],[.27,-.24,.24]],[[.27,-.24,.0],[.5,-.24,-.03],[.86,-.22,-.05]],[[.27,.0,.24],[.5,.03,.24],[.86,.05,.22]]],
  skirt:()=>[[[0,-.2,.2],[.25,-.29,.29],[.6,-.38,.38],[.92,-.44,.44]]]
 },dyes={sheet:[0xf1e9d6,0xe9dfca,0xe2d8c6],towel:[0xefe6d0,0xb9a27c,0x9fb0ab],shirt:[0xefe6d3,0xe6dbc2,0x8ea3a8,0xb06a4c],breeches:[0x5a4a3a,0x44525c,0x7a6748],skirt:[0x8a3b2c,0x3c6070,0xa4823f,0x6d7a52]}
-function washing(b,line,L,rng){
+export function washing(b,line,L,rng){
  const blow=(rng()<.5?-1:1)*(.1+.16*rng())
  let s=.35+.2*rng()
  for(let n=0;n<9;n++){

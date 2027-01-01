@@ -102,12 +102,12 @@ export function makeFolk(kit,list){
   // Only the outside of a ghost shows: his far side is put behind his near one.
   let veil=null,hat=null
   if(o.ghost){
-   body.material=shade(dyed(as,likeness(o.name||kit.site.id+'.'+o.id,as,o.dye,o.family)),o.ghost.k&&o.ghost);body.renderOrder=3
+   body.material=shade(dyed(as,likeness(o.name||kit.site.id+'.'+o.id,as,o.dye,o.family,o.people||kit.site.people)),o.ghost.k&&o.ghost);body.renderOrder=3
    veil=new T.SkinnedMesh(body.geometry,own??=new T.MeshBasicMaterial({name:'Veil',colorWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
    veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
   }else {
    const who=o.name||kit.site.id+'.'+o.id
-   hat=outdoors(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family),singed:o.singed},who)
+   hat=outdoors(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family,o.people||kit.site.people),singed:o.singed},who)
   }
   const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
   for(const [side,name,x=0,y=-.1,z=0,a=0,pitch=0,roll=0,s=1] of o.holds||[]){

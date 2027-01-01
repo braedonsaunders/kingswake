@@ -1470,12 +1470,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
   snap=false
-  // Give the existing landing queue six seconds to prepare the next pier.
-  const bowAhead=!yard&&local.speed>17?offset(local,0,-6*local.speed):null
+  // Give the landing queue twelve seconds of the actual course, including leeway.
+  const bowAhead=!yard&&local.speed>17?offset(local,12*(local.sway||0),-12*local.speed):null
   return {vessel:local,bowAhead,aboardRoot:marks.get(local.id)?.model.root,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)/sinkingTime-.38)/.37,0,1),
    ships:ships.filter(q=>!q.lift).map(q=>{
     const {L:length,B:beam}=specs(q)
-    return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}
+    return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,lift:q.lift,length,beam}
    })}
  }
  function positionOf(p){

@@ -1,6 +1,6 @@
 import {officerKind} from './cast.js'
 import {hulls,crossing,clashTime} from './navy.js'
-import {form,hullPlan} from './hullDeck.js'
+import {form,hullPlan,sweepSeats} from './hullDeck.js'
 import {blocksSight} from './crewDeck.js'
 import {shipLife,watchRole,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from './shipLife.js'
 import {shipDeckId,deckBounds} from './deckFall.js'
@@ -245,6 +245,22 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   }))
  }
 
+ // At a distance only the sweep blades are visible. Their beat
+ // continues even when the men under the gunwale have left the roster.
+ if(hulls[s.hull].sweeps&&(opts.far??0)<32){
+  for(const {x,y,z,seat} of sweepSeats){
+   const key=crewKey(s,seat)
+   if(seat>=avail||absent(w,key)||takenSeats.has(seat))continue
+   const world=toWorld(s,x,z),clip=o.underway?'row':'sit'
+   out.push(vesselPerson({
+    id:seat,key,as:'sailor',role:'crew',seed:abs(s.id)*13+seat+1,size:.96,
+    foe,friend:!foe,ship:s,seat,
+    deck:{id:deckId,hull:s.hull,x,y,z},deckHull:{kind:'ship',id:s.id,yaw:s.yaw},
+    ...shipDeckLook(seat,s.hull,foe,false,false),
+    at:{x:world.x,y,z:world.z,a:PI-s.yaw,clip,run:s.burst?t*1.65:t,lx:x,ly:y,lz:z,lyaw:PI}
+   }))
+  }
+ }
  if(s.hull==='dreadnought'){
   for(let j=0;j<batteries.length;j++){
    const post=batteries[j]

@@ -96,6 +96,9 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
   const {material}=source,{fade,p:{leaves}}=part
   const data=streams(device,backend,part)
   const mesh=new T.Mesh(data.geometry,dressed(material,buffers,leaves,fade,solid))
+  // The first sight of a harbour is the plain staged silhouette.
+  // A ship under way can reach it while spare programs are still queued.
+  if(renderer.late?.atSea&&mesh.material.kw.key==='stage plain')mesh.userData.approach=true
   mesh.isStageBatch=true
   mesh.visible=!!renderer.late?.all
   mesh.name=material.name

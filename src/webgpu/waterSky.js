@@ -74,9 +74,11 @@ export function skyLight(u,auroraSteps=5){
 
 // This band straddles the far clip plane. Draw it over land and water
 // alike so neither the edge of a tile nor the last lake triangle shows.
+// Test at the start of the distant survey. Its hoops keep their true w,
+// while nearer opaque geometry (wings, gondolas, mountains) still wins.
 export function distantShore(u,chart){
  const {day,ceiling,air,visibility,turbulence}=inputs(u,'day ceiling air visibility turbulence')
- const m=painted('Surveyed shore',{side:BackSide,depthWrite:false,depthTest:false,transparent:true})
+ const m=painted('Surveyed shore',{side:BackSide,depthWrite:false,depthTest:true,transparent:true})
  const ray=varyingProperty('vec3'),mask=texture(chart)
  // How far the eye is clear of the ground below it. A hill is not a flight.
  m.clear=uniform(0)
@@ -86,7 +88,8 @@ export function distantShore(u,chart){
   const r=mix(0,57000,positionGeometry.y.add(.5))
   ray.assign(vec3(positionGeometry.x.mul(r),cameraPosition.y.negate(),positionGeometry.z.mul(r)))
   const clip=cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(ray),1))
-  return clip.xyww
+  const plane=cameraProjectionMatrix.mul(vec4(0,0,-1400,1))
+  return vec4(clip.xy,clip.w.mul(plane.z.div(plane.w)),clip.w)
  })()
  m.outputNode=Fn(()=>{
   const point=cameraPosition.xz.add(ray.xz).toVar(),r=length(ray.xz).toVar()

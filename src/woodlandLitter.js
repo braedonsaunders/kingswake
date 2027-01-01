@@ -196,9 +196,16 @@ export function bedding(root,chart,quality){
   mesh.setColorAt(mesh.count,stone?color.setRGB(.34,.48,.59):color.setRGB(1,1,1))
   lie.array.set(n.gradient.lie,16*mesh.count++)
  }
- return {anchor,begin(){mesh.count=0},end(){
-  mesh.visible=mesh.count>0
-  if(mesh.visible)for(const a of [mesh.instanceMatrix,mesh.instanceColor,lie])a.needsUpdate=true
+ // A bare stone landing can be just a few steps from the first patch.
+ // Submit the empty batch once with the axe cuts as a loading spare.
+ let first=true
+ return {anchor,begin(){mesh.count=0},end(late){
+  // Keep the actual layout for the first exposed shore. No dummy trees.
+  const approach=late?.all&&late.atSea
+  if(approach)mesh.userData.approach=true
+  mesh.visible=first||mesh.count>0||!!approach
+  first=false
+  if(mesh.count)for(const a of [mesh.instanceMatrix,mesh.instanceColor,lie])a.needsUpdate=true
  }}
 }
 

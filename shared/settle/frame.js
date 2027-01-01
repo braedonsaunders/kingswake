@@ -50,6 +50,15 @@ export function frame(b,sp,seed){
    }
   }
  }
+ if(b.custom==='scollard-mail-smithy'){
+  parts.push({stack:true,x:2.15,z:-1.25,w:1.95,d:1.65,a:0,h:9.5},
+   {anvil:true,x:-1.05,z:.35,a:0,w:.84,d:.46,h:.93})
+  return parts
+ }
+ if(b.custom==='casimir-cook-shanty'){
+  parts.push({stack:true,x:-2.35,z:-.55,w:1.45,d:.86,a:0,h:.9})
+  return parts
+ }
  const hearth=hearthPos(b,sp,seed)
  if(hearth&&!(b.type==='smithy'&&r>.8)&&!sp.canvas&&!openFront){
   const {x,z}=hearth

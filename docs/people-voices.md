@@ -1,5 +1,69 @@
 # Voices of the six peoples
 
+| Group | Characters | Order of importance |
+| --- | --- | --- |
+| orc · named roles | 80927 | 1 |
+| orc · Greetings, work and customs | 90696 | 2 |
+| orc · Street conversations | 10332 | 3 |
+| orc · Ship stations, orders and replies | 9510 | 4 |
+| orc · Watch and battle | 8817 | 5 |
+| orc · Children | 3347 | 6 |
+| dwarf · named roles | 72636 | 7 |
+| dwarf · Greetings, work and customs | 97958 | 8 |
+| dwarf · Street conversations | 8218 | 9 |
+| dwarf · Ship stations, orders and replies | 7364 | 10 |
+| dwarf · Watch and battle | 6420 | 11 |
+| dwarf · Children | 2451 | 12 |
+| elf · named roles | 85714 | 13 |
+| elf · Greetings, work and customs | 91238 | 14 |
+| elf · Street conversations | 8559 | 15 |
+| elf · Ship stations, orders and replies | 7444 | 16 |
+| elf · Watch and battle | 5742 | 17 |
+| elf · Children | 2236 | 18 |
+| gral · named roles | 39776 | 19 |
+| gral · Greetings, work and customs | 92988 | 20 |
+| gral · Street conversations | 7599 | 21 |
+| gral · Ship stations, orders and replies | 7346 | 22 |
+| gral · Watch and battle | 5342 | 23 |
+| gral · Children | 2063 | 24 |
+| vesk · named roles | 42314 | 25 |
+| vesk · Greetings, work and customs | 93335 | 26 |
+| vesk · Street conversations | 7734 | 27 |
+| vesk · Ship stations, orders and replies | 6839 | 28 |
+| vesk · Watch and battle | 5443 | 29 |
+| vesk · Children | 2192 | 30 |
+| krell · named roles | 19923 | 31 |
+| krell · Greetings, work and customs | 97130 | 32 |
+| krell · Street conversations | 7790 | 33 |
+| krell · Ship stations, orders and replies | 7573 | 34 |
+| krell · Watch and battle | 5706 | 35 |
+| krell · Children | 2233 | 36 |
+
+Record orcs first after voice selection. Characters count each performance once, excluding directions. Named roles include existing cues awaiting a new reader. The distinct column counts identical ambient subtitles once across performers.
+
+| People | Scenes | Trios | New takes | Ambient characters | Distinct | Named recasts |
+| --- | --- | --- | --- | --- | --- | --- |
+| orc | 66 | 28 | 2800 | 122702 | 112851 | 80927 |
+| dwarf | 60 | 24 | 2174 | 122411 | 30900 | 72636 |
+| elf | 60 | 24 | 2176 | 115219 | 28079 | 85714 |
+| gral | 60 | 24 | 2276 | 115338 | 25415 | 39776 |
+| vesk | 60 | 24 | 2326 | 115543 | 25680 | 42314 |
+| krell | 60 | 24 | 2237 | 120432 | 27456 | 19923 |
+
+## Performance notes
+
+Hull origin sets the watch on dwarf, elf and orc vessels. A hired captain brings a watch of their own people to a common hull. Named officers keep their individual parts. Street exchanges need two or three neighbours in earshot. At cliff settlements those neighbours can be generated residents.
+
+Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. They call small change *shavings* and reckon prices in crowns. Leave a beat for the other hand to dispute the figure.
+
+Elves use *ava* for a welcome, *ith* for something still living, *sai* for a beloved one. Let a long interval go by in the space of a breath.
+
+Gral say *omm* to ask for quiet, *dun* for the deep, *hu* for shared breath. Hold the space after a thought. A reply may come only after the sound has died away.
+
+Vesk say *sess* for safe footing, *iss* for a debt, *sava* to release it. Keep the terms clear and the voice low. A warning can sound like an invitation.
+
+Krell call *kir* for first claim, *tek* for a handoff and *ra* for the sudden quiet before a drop. Pick up cut-off lines quickly. Give the last line space.
+
 Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-voices.md`. This reads the local cast, recording index and actual harbour plans. No recording service is involved.
 
 ## Recording order
@@ -60,7 +124,7 @@ All new recordings are pending until their keys appear in the voice index. The r
 
 ## Streaming baseline
 
-Before recording the new parts, the unchanged index covers 12,398 clips. The full index is 861,556 bytes. The startup manifest is 5,008 bytes, with 36 line buckets, 94 speaker banks and 36 spare buckets fetched on demand. Node 26.14 retained about 14 KB per parsed manifest and 2.11 MB per full index. These estimates use the change in heap after garbage collection across 1,000 manifest copies and 12 index copies. They exclude decoded sound, which has its own 48 MB cache limit.
+Before recording the new parts, the unchanged index covers 12,398 clips. The full index is 861,556 bytes. The startup manifest is 5,008 bytes, with 36 line buckets, 94 speaker banks and 36 spare buckets fetched on demand. Node 26.14 retained about 14 KB per parsed manifest and 3.33 MB per full index. These estimates use the change in heap after garbage collection across 1,000 manifest copies and 12 index copies. The client loads each shore book on demand. In a separate Node run the five new books together added about 3.34 MB of retained heap after loading the orc book. These estimates exclude decoded sound, which has its own 48 MB cache limit.
 
 ## Casting sheet
 

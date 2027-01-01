@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {positionPrevious,uniform,smoothstep,step,vec2,vec3} from 'three/tsl'
+import {positionPrevious,reference,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
 import {beastScale} from '../shared/hunt.js'
 import {markers} from './animalPose.js'
@@ -20,9 +20,13 @@ const forms={
  heron:{stand:'heron',fly:'heronfly',neck:[.8,1.1],pivot:[.8,-.1],back:[.03,-.05,.98],hip:.55,waist:.5,wing:[.1,.52,.32],middle:.72,rate:12.6},
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
+// Each posture has one graph. Proportions, motion and the previous
+// pose come from the bird's own material. In the shadow pass the
+// renderer substitutes a caster, but the mesh still owns its pose.
+const birdField=(field,type)=>reference('material.userData.'+field,type)
 function standing(w,sample){
- const neck=uniform(new T.Vector2(...w.neck)),back=uniform(new T.Vector3(...w.back))
- const pivot=uniform(new T.Vector3(0,...w.pivot)),hip=uniform(w.hip)
+ const neck=birdField('neck','vec2'),back=birdField('back','vec3')
+ const pivot=birdField('pivot','vec3'),hip=birdField('hip','float')
  function bend(p,pose,normal){
   const reach=smoothstep(neck.x,neck.y,p.y).mul(smoothstep(back.x,back.y,p.z).max(step(back.z,p.y)))
   const crown=smoothstep(neck.x.add(neck.y).mul(.5),neck.y.add(.02),p.y).mul(reach)
@@ -34,11 +38,11 @@ function standing(w,sample){
   const leg=smoothstep(hip,hip.sub(.12),q.y).mul(hip.greaterThan(0).select(1,0))
   return q.add(vec3(0,pose.w.mul(q.x.sign()).max(0).mul(.16,smoothstep(hip,0,q.y)),hip.sub(q.y).mul(pose.z,q.x.sign())).mul(leg))
  }
- return parts(w.stand,'neck',bend,sample)
+ return parts(w.stand,'neck',bend,sample,{neck:new T.Vector2(...w.neck),back:new T.Vector3(...w.back),pivot:new T.Vector3(0,...w.pivot),hip:w.hip})
 }
 
 function flying(w,sample){
- const wing=uniform(new T.Vector3(...w.wing))
+ const wing=birdField('wing','vec3')
  function bend(p,pose,normal){
   const side=p.x.sign(),span=p.x.abs(),move=span.greaterThan(wing.x).and(p.z.lessThan(wing.z))
   const arm=span.min(wing.y).sub(wing.x),hand=span.sub(wing.y).max(0),wrist=pose.x.add(pose.y)
@@ -50,29 +54,26 @@ function flying(w,sample){
   }
   return move.select(vec3(side.mul(q.x),q.y,p.z.add(pose.z.mul(hand.mul(.95).sub(arm.mul(.34))))),p)
  }
- return parts(w.fly,'wing',bend,sample)
+ return parts(w.fly,'wing',bend,sample,{wing:new T.Vector3(...w.wing)})
 }
 
-function parts(kind,key,bend,sample){
+function parts(kind,key,bend,sample,form){
  const p=sample?{material:coatOf(kind),levels:[sample]}:beast(kind)
- const m=another(p),u=new T.Vector4(),last=u.clone(),now=uniform(u)
- const previous=uniform(last.clone()).onFrameUpdate(()=>{
-  previous.value.copy(last)
-  last.copy(u)
-  return previous.value
- })
+ const m=another(p),u=new T.Vector4(),last=u.clone()
+ Object.assign(m.userData,form,{pose:u,lastPose:last})
+ const now=birdField('pose','vec4'),previous=birdField('lastPose','vec4')
  m.name='Bird · '+kind
- m.kw={...m.kw,key:'bird '+key,place:({position,normal})=>{
+ m.kw={...m.kw,key:'bird '+key,sharedPose:true,place:({position,normal})=>{
   positionPrevious.assign(bend(position,previous))
   return bend(position,now,normal)
  }}
  const o=new T.Mesh(p.levels[0],m)
  o.isGoods=true;o.receiveShadow=true
- return {p,m,u,o,near(d){o.geometry=p.levels[d<16?0:d<60?1:2]}}
+ return {p,m,u,o,near(d){last.copy(u);o.geometry=p.levels[d<16?0:d<60?1:2]}}
 }
 // The eagle and heron share both poses. Match the packed attributes
 // from beasts.js without fetching a bird or placing one in the world.
-export function warmBirds(root){
+export function warmBirds(root,approach=false){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
  g.setAttribute('normal',new T.Int8BufferAttribute([0,127,0,0],4,true))
@@ -80,6 +81,7 @@ export function warmBirds(root){
  g.setIndex([0])
  const up=standing(forms.heron,g).o,air=flying(forms.heron,g).o
  up.castShadow=true
+ if(approach)up.userData.approach=air.userData.approach=true
  warmLayout(root,up)
  warmLayout(root,air)
 }

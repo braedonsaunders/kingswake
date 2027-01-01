@@ -1,3 +1,4 @@
+import {roadsideReplies} from '../../shared/settle/roadTalk.js'
 import {passingLine} from '../../shared/settle/kit.js'
 // Whoever keeps a shop, sells an animal, is met on the road or lives in one of
 // the small places. The cast lends each a voice by age and sex, and nobody
@@ -69,7 +70,7 @@ function voiceFor(o,taken=new Set(),near=''){
 }
 
 export function neighbours(add,lend){
- const known=new Map()
+ const known=new Map(),heardBy=new Map()
  const assign=(o,taken,near='')=>{
   let v=known.get(o.name)
   if(v){taken?.add(v);return v}
@@ -88,18 +89,16 @@ export function neighbours(add,lend){
   if(o.blocked)add('road.'+o.role+'.blocked',o.blocked,who,who,'',how)
  }
  // In the villages, hamlets and camps: how they greet somebody new, what they
- // call out in passing, and what they say to a face they know. The rest is read.
+ // call out in passing, and what they say to a face they know. A seasonal
+ // visitor keeps the same voice and the same take at both ends of a journey.
  for(const p of places){
   const taken=new Set()
   // Reserve voices of seasonal recurring visitors first so nobody shares their voice in this place.
   for(const o of p.people||[])if(known.has(o.name))taken.add(known.get(o.name))
   for(const o of p.people||[]){
    if(o.voiceAfter)continue // held back from recording until after the marked date
-   const who=lend(o.name,assign(o,taken,p.id)),L=o.lines||{},how=qcDirect(o)
-   // A passer-by can hear the same words at the door. Record them once for this speaker.
-   const heard=new Set()
-   for(const [key,text] of [['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]])if(text&&!heard.has(text)){
-    heard.add(text)
+   const who=lend(o.name,assign(o,taken,p.id)),how=qcDirect(o)
+   for(const [key,text] of spokenHere(p,o,heardBy)){
     add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
    }
   }
@@ -121,4 +120,40 @@ export function neighbours(add,lend){
    o.lines.forEach((text,n)=>add('shop.'+id+'-'+i+'.'+n,text,who,who,n?'shop/'+o.temper+'-'+voice.replace(/[^\w-]+/g,'_')+'/'+n:'',how))
   }
  })
+}
+
+// The recorder and the player read the same branches. Only these newly
+// voiced pages go on the producer's list. Leave every old take accounted for.
+function detailLines(p,o,local){
+ const lines=Object.entries(local).map(([key,page])=>[key,page.line])
+ const L=o.lines
+ if(L.known?.[0])lines.push(['known',L.known[0]])
+ for(const [i,text] of (L.about||[]).entries())lines.push(['about'+i,text])
+ for(const j of p.jobs||[])if(j.giver===o.id)lines.push(['offer-'+j.id.split('.').at(-1),j.offer])
+ return lines
+}
+function* spokenHere(p,o,heardBy){
+ const L=o.lines||{},local=roadsideReplies(p,o)
+ const heard=heardBy.get(o.name)||new Set()
+ heardBy.set(o.name,heard)
+ const greetings=[['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]]
+ if(p.id==='corkwater'){
+  for(const [key,,lines] of L.questions||[])lines.forEach((text,i)=>greetings.push([key+i,text]))
+  for(const key of ['evening','rain','about'])if(L[key])greetings.push([key,L[key][0]])
+ }
+ for(const [key,text] of greetings.concat(local?detailLines(p,o,local):[])){
+  if(!text||heard.has(text))continue
+  heard.add(text)
+  yield [key,text]
+ }
+}
+export function pendingReplies(){
+ const pending={},heardBy=new Map()
+ for(const p of places)for(const o of p.people||[]){
+  if(o.voiceAfter)continue
+  const keys=[]
+  for(const [key] of spokenHere(p,o,heardBy))if(!['hello','again','pass'].includes(key))keys.push(key)
+  if(keys.length)pending['near.settle.'+p.id+'.'+o.id]=keys.join(' ')
+ }
+ return pending
 }

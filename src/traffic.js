@@ -148,6 +148,8 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    // Three includes the normal map format in the shader key. A draw
    // with the plain placeholder won't match the compressed planks.
    for(const m of [...b.finish(surfaces).children]){
+    // A cold, active helm can reach these draws almost immediately.
+    m.userData.approach=true
     const name=m.material.normalMap?.name
     if(!name){warmLayout(root,m);continue}
     for(const k of ['c','n']){

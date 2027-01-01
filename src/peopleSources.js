@@ -1,4 +1,4 @@
-import {hulls} from '../shared/navy.js'
+import {crewPeople} from '../shared/watchPeople.js'
 import {dweller} from './crowd.js'
 import {absent,child,townKey,workerKey} from '../shared/citizens.js'
 import {holdVoice} from '../shared/holdTalk.js'
@@ -150,7 +150,7 @@ export function peopleSources(g,register,registry){
    if(!w.group.visible||!reachable(a))continue
    const p=person(w)
    shipHand(p,s.id,w.index);p.at=a;p.kind=w.kind;p.doing=w.last?.job;p.role='crew';p.busy=!w.last?.walk
-   p.people=w.people||hulls[s.hull]?.people
+   p.people=w.people||crewPeople(s)
    p.voice=crewCast[w.index%crewCast.length]
    visit(p)
   }
@@ -159,7 +159,7 @@ export function peopleSources(g,register,registry){
    const p=person(w)
    shipHand(p,s.id,w.talk.index??6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
    p.officer=w.talk.officer;p.name=p.officer?.name
-   p.people=p.officer?.people||w.talk.people||hulls[s.hull]?.people
+   p.people=p.officer?.people||w.talk.people||crewPeople(s)
    p.voice=crewCast[p.seed%crewCast.length];p.busy=true
    visit(p)
   }

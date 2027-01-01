@@ -229,7 +229,7 @@ test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()
  assert.equal(e.fire,0)
 })
 
-test('every carriage fires once from its moving, turning deck during a seven-gun broadside',()=>{
+test('every carriage fires once from its moving, turning deck during the flagship’s broadside',()=>{
  const t=fixture(),{s,act,w,f}=t
  s.hull='crown';launch(t)
  s.speed=12;s.canvas=1;s.sail=3
@@ -237,7 +237,7 @@ test('every carriage fires once from its moving, turning deck during a seven-gun
  const yaw=s.yaw
  act('helm',{helm:1,oars:0})
  act('fire',{bank:'left',target:offset(s,-140,0)})
- for(let j=0;j<5;j++){
+ for(let j=0;j<8;j++){
   advance(w,1)
   assert.ok(s.speed>3&&s.turn>.05&&Math.abs(s.heel)>.02)
   for(const e of f.events.filter(e=>e.kind==='gun'&&e.t===w.w.time&&e.i>0)){
@@ -246,7 +246,7 @@ test('every carriage fires once from its moving, turning deck during a seven-gun
   }
  }
  assert.ok(s.yaw>yaw+.05)
- assert.deepEqual(f.events.filter(e=>e.kind==='gun').map(e=>e.i),[0,1,2,3,4,5,6])
+ assert.deepEqual(f.events.filter(e=>e.kind==='gun').map(e=>e.i),Array.from({length:hulls.crown.guns},(_,i)=>i))
 })
 
 test('deck gun arcs, fire, repair teams and wreck salvage have real costs and rewards',()=>{

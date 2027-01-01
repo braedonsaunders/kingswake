@@ -928,7 +928,7 @@ function drawLavigneBeehiveKiln(kit,pr){
    ctx.fillStyle='#e2d8c2';ctx.font='bold 24px Georgia,serif'
    ctx.fillText('CHALK HIVE FIELDSTONE LIME-WORKS',W/2,106)
    ctx.fillStyle='#c9bfaa';ctx.font='19px Georgia,serif'
-   ctx.fillText('CHAUX VIVE · WHITEWASH · WARM SLEIGH-STONES · HWY 64',W/2,152)
+   ctx.fillText('CHAUX VIVE · WHITEWASH · WARM SLEIGH-STONES',W/2,152)
   })
   const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.84})
   const boardGeo=new T.BoxGeometry(3.25,1.22,.10)

@@ -62,7 +62,7 @@ function clearStreets(world,d){
  function move(o,ride=false){
   if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z)||o.boat||o.deck||o.aboard||o.row||o.swim||o.rung||o.gang)return
   const a=d.local(o.x,o.z)
-  if(Math.abs(a.x)>Math.max(d.q,d.r)+2||a.z>6||a.z<d.back-2)return
+  if(Math.abs(a.x)>Math.max(d.q,d.r)+2||a.z>6||a.z<(d.port.id==='crown'?d.high-9:d.back-2))return
   const fit=q=>!d.blocked(q.x,q.z)&&(!ride||fitsOnLand(world.atlas,land,q,{...q},true))
   if(fit(o))return
   // Search in increasing half-metre rings. A cart needs room for the team

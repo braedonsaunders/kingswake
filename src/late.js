@@ -70,7 +70,7 @@ export function unused(o){
 }
 
 // Somebody who walks up must be seen from the first step, raiders above all.
-export const spares=o=>unused(o)&&!/^Posed · (people|bodies|heads)$/.test(o.name)
+export const spares=o=>unused(o)&&!o.userData?.approach&&!/^Posed · (people|bodies|heads)$/.test(o.name)
 
 // Three skips a draw until the pipeline exists. In r188 the switch between
 // synchronous and asynchronous creation is the list of promises passed to

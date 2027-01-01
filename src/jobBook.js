@@ -1,10 +1,11 @@
+import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {parcels} from '../shared/parcels.js'
 import {shores} from '../shared/harbors.js'
 import './quests.css'
 import {grades} from '../shared/holds.js'
 import {icon} from './icons.js'
 import {pad} from './pad.js'
-const tabs=['Nearby','Active','Rumours','Resolved']
+const tabs=['Nearby','Active','Rumours','Resolved','Orders']
 const glyph={Mystery:'lantern',Survival:'wood',Expedition:'compass',Intrigue:'people',Encounter:'food'}
 const btn=(cmd,label,cls='',disabled=false,attrs='')=>`<button type="button" data-q="${cmd}" class="${cls}" ${disabled?'disabled':''} ${attrs}>${label}</button>`
 const tag=text=>'<small>'+text+'</small>'
@@ -13,7 +14,30 @@ const pin=()=>'<i class="q-diamond" aria-hidden="true"></i>'
 export function createQuests(g,api){
  let root,selected,tab,confirm=false,stamp='',pending=null
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
- const pages=()=>g.jobs.list()
+ function pages(){
+  const list=g.jobs.list()
+  list.Orders=Object.values(orders).map(order=>{
+   const {id,name,ranks}=order,rank=rankOf(g.p,order),card=g.p.jobs?.orders?.[id]
+   const tag=rank?ranks[rank-1].name:card?.state==='expelled'?'Expelled':card?'Left':'Open to you'
+   return {id:'~'+id,title:name,tag,rank,card,order}
+  })
+  return list
+ }
+ function orderPage({order,rank,tag:status,card},list){
+  const {id,name,colour,mark,house,ranks,line}=order,next=ranks[rank]
+  const standing=card?.standing||0,expelled=card?.state==='expelled',held=Object.keys(card?.held||{}).length
+  const work=e=>e.job.order===id
+  const task=list.Active.find(work)||list.Rumours.find(work),tracked=task&&task.id===g.jobs.state().track
+  const head=`<div class="q-hero q-plain q-order" style="--ink:${colour}">${icon(mark)}<div>${tag(house)}<h3>${name}</h3></div></div>`
+  const note=['cutwardens','redwake'].includes(id)?'<p class="q-oath">If the watch records an offence while you have a Redwake contract open, the Cutwardens expel you. It costs '+reinstatement+' crowns to return.</p>':''
+  const restore=expelled?'Pay '+reinstatement+' crowns and return':card?'Rejoin':'Join'
+  const act=rank||expelled?btn('confirm',rank?'Leave order':'Make amends','q-alt'):btn('jjoinOrder '+id,restore,'q-alt')
+  const decide='<div class="q-abandon">'+(rank?'Leave and keep your place? ':'Take the money from your purse? ')+btn((rank?'jleaveOrder ':'jatone ')+id,rank?'Leave':restore,'q-risk',!rank&&g.p.gold<reinstatement)+btn('keep','Cancel')+'</div>'
+  const service=rank?'<span class="q-ranks">'+ranks.map((r,i)=>`<i class="${i<rank?'earned':''}"></i>`).join('')+'</span>'+ranks[rank-1].gives:held?held+' on hold. Return to pick up where you left off.':line
+  const goal=task?'<div class="q-goal"><div>'+tag(task.job.title)+'<h4>'+task.task+'</h4></div>'+btn('jtrack '+task.id,pin()+(tracked?'Tracking':'Track'),'q-track',false,'aria-pressed="'+tracked+'"')+'</div>':rank?'<p>'+(order.quests.length&&standing>=order.quests.length?'Your work here is done.':'No call for you just yet.')+'</p>':''
+  const step=next&&!expelled&&(!card||rank)?'<p>'+tag(rank?'Next rank · '+next.name+' · '+standing+' / '+next.need:'On joining · '+next.name)+next.gives+'</p>':''
+  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+goal+step+note+'</div>'
+ }
  function errands(){
   const out=[],w=g.w,me=g.walker||g.p.ship
   const far=o=>me&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
@@ -89,10 +113,16 @@ export function createQuests(g,api){
    if(id&&id!==selected){selected=id;confirm=false;paint(pages(),false)}
   })
   root.addEventListener('keydown',e=>{
-   const area=e.target.closest('nav,aside')
+   const area=e.target.closest('nav,aside,article')
    if(!area||!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key))return
    e.preventDefault()
-   const list=[...area.querySelectorAll('button')],i=list.indexOf(e.target)
+   const list=[...area.querySelectorAll('button:enabled')],i=list.indexOf(e.target)
+   if(area.matches('nav')&&e.key==='ArrowDown'||area.matches('article')&&e.key==='ArrowLeft')return root.querySelector('aside [aria-pressed=true]')?.focus()
+   if(area.matches('aside')){
+    if(e.key==='ArrowRight')return root.querySelector('article button:enabled')?.focus()
+    if(e.key==='ArrowLeft'||!i&&e.key==='ArrowUp')return root.querySelector('nav [aria-pressed=true]')?.focus()
+   }
+   if(area.matches('article'))return list[(i+list.length+(e.key==='ArrowUp'?-1:1))%list.length]?.focus()
    const next=list[(i+list.length+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1))%list.length]
    next?.click()
    root.querySelector('[data-q="'+next.dataset.q+'"]')?.focus()
@@ -118,7 +148,7 @@ export function createQuests(g,api){
    if(cmd==='jtrack'){g.lakePin=null;g.hunt='';g.shorePin=null}
    pending={rev:g.jobs.state().rev,cmd,expires:performance.now()+2400}
    root.setAttribute('aria-busy','true')
-   const op={jtrack:'track',jabandon:'abandon',jchoose:'choose',jretry:'retry',jrestart:'restartEscort',jdrop:'dropParcel'}[cmd]
+   const op={jjoinOrder:'joinOrder',jleaveOrder:'leaveOrder',jatone:'atone',jtrack:'track',jabandon:'abandon',jchoose:'choose',jretry:'retry',jrestart:'restartEscort',jdrop:'dropParcel'}[cmd]
    g.jobs[op](arg,Number(button.dataset.q.split(' ')[2]))
    return
   }
@@ -132,7 +162,7 @@ export function createQuests(g,api){
    if(g.lakePin){g.hunt='';g.shorePin=null;g.picked=false}
   }
   paint(pages(),true)
-  if(cmd==='confirm')root.querySelector('.q-abandon .q-risk,.q-abandon button')?.focus({preventScroll:true})
+  if(cmd==='confirm')root.querySelector('.q-abandon button:enabled')?.focus({preventScroll:true})
   else if(cmd==='keep')root.querySelector('[data-q="confirm"]')?.focus({preventScroll:true})
  }
  function paint(list,reset=false){
@@ -148,6 +178,7 @@ export function createQuests(g,api){
   const links=tabs.map(t=>btn('tab '+t,t+' <span>'+(list[t].length+(t==='Active'?others.length:0))+'</span>','',false,'aria-pressed="'+(tab===t)+'"')).join('')
   const rows=entries.map(o=>{
    const {id,job,spot}=o
+   if(o.order)return btn('read '+id,icon(o.order.mark)+'<span>'+tag(o.tag)+'<b>'+o.title+'</b></span>','q-row q-order',false,'aria-pressed="'+(id===selected)+'" style="--ink:'+o.order.colour+'"')
    if(!job)return btn('read '+id,icon(glyph[o.kind])+'<span>'+tag(o.tag)+'<b>'+o.title+'</b></span>','q-row',false,'aria-pressed="'+(id===selected)+'"')
    const k=g.jobs.kindInfo(job.main?'main':job.kind),label=job.main?k.label:spot?.here?'Here':spot?.area||k.label
    return btn('read '+id,icon(k.icon)+'<span>'+tag(label)+'<b>'+job.title+'</b></span>'+(b.track===id?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')
@@ -155,7 +186,7 @@ export function createQuests(g,api){
   const empty={Nearby:'Follow a rumour to its source or keep exploring the shoreline.',Active:'Nobody is waiting for you. That will not last.',Rumours:'The lake is quiet. New leads may surface as you travel.',Resolved:'Your decisions and their consequences will be kept here.'}
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
    <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}</aside>
-   <article aria-live="polite">${row?row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+(list.Rumours.length?btn('tab Rumours','Browse rumours','q-alt'):'')+'</div>'}</article></div>
+   <article aria-live="polite">${row?row.order?orderPage(row,list):row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+(list.Rumours.length?btn('tab Rumours','Browse rumours','q-alt'):'')+'</div>'}</article></div>
    <footer>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
   if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')){
@@ -177,6 +208,7 @@ export function createQuests(g,api){
    if(pending.cmd==='jabandon')tab='Rumours'
    if(pending.cmd==='jchoose')tab=b.done[selected]?'Resolved':'Active'
    pending=null;root.removeAttribute('aria-busy');paint(pages(),true)
+   if(tab==='Orders'&&!root.contains(document.activeElement))root.querySelector('aside [aria-pressed=true]')?.focus()
   }else paint(pages())
  }
  return {open,refresh}

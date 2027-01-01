@@ -48,6 +48,7 @@ import {diveFind} from '../shared/dives.js'
 import {createQuests} from './jobBook.js'
 import './jobs.css'
 import './handiwork.css'
+import {greeting} from '../shared/orders.js'
 import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
@@ -248,6 +249,10 @@ async function converse(site,mark,node,opts={}){
   const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
   if(lodge)page={...page,text:page.text+'<br><br>“'+lodge.line+'”',line:(page.line?page.line+' ':'')+lodge.line}
  }
+ if(!node&&mark.personId&&!page.lead&&at!=='shaken'&&feeling!=='Hunted'&&feeling!=='Distrusted'){
+  const lead=greeting(g.p,site.id+'.'+mark.personId)
+  if(lead)page={...page,lead,line:page.line||page.text,text:lead+' '+page.text}
+ }
  const inTalk=g.mode==='dialog'&&menuPage==='talk'
  if(!opts.back){if(!inTalk)talkStack=[];else if(talkNow&&!opts.reset)talkStack.push(talkNow)}
  if(!node||g.talking!==site.id+'.'+mark.id){gone=new Set();hub=node||at}
@@ -286,7 +291,7 @@ async function converse(site,mark,node,opts={}){
   lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
   $('dialog').querySelector('.talk').before(lead)
  }
- sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:t.name,place:site?.id})
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:t.name,place:site?.id,exact:!!(site?.settle?.roadside||t.exact)})
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return
@@ -1880,6 +1885,7 @@ async function start(){
   }
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
+  if(m.type==='isle')g.isle?.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
   if(m.type==='shop')g.shops.event(m)

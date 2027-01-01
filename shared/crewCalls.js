@@ -255,3 +255,6 @@ export const crewCalls={
 // Same permanent muster numbers as watchKinds. The hand at the lead
 // does not become a different speaker when sent to the pump.
 export const orcWatch=['orc-m1','orc-f1','orc-m2','orc-m3','orc-m4','orc-f2','orc-m5','orc-m6','orc-x1']
+const watches={orc:orcWatch}
+for(const people of ['dwarf','elf','gral','vesk','krell'])watches[people]=orcWatch.map(v=>people+v.slice(3))
+export const muster=people=>watches[people]

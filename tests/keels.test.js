@@ -1,10 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {keepsake} from '../shared/cabins.js'
+import {shipDeckPeople} from '../shared/deckPeople.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {hulls,range,drive,vessel,specs,sailing} from '../shared/navy.js'
 
+test('Both benches keep rowing through the watch’s card game and chatter',()=>{
+ for(const hull of ['canoe','skiff']){
+  const s={...vessel(1,{x:0,z:0},hull),active:true,anchor:false,sail:3,speed:7}
+  for(let time=670;time<754;time++){
+   const seats=shipDeckPeople({time},s)
+   assert.equal(seats.length,2)
+   for(const {at} of seats){
+    assert.equal(at.clip,'row')
+    assert.equal(at.lyaw,Math.PI)
+   }
+  }
+ }
+})
 test('Bow to stern on the boards of every hull',()=>{
  for(const [key,h] of Object.entries(hulls)){
   const plan=hullPlan(key),d=crewDeck(key)
@@ -48,6 +63,9 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
   assert.equal(q.gold,933)
   assert.equal(q.ship.crew,specs(q.ship).hands-(key==='launch'?1:0))
   for(const [i,ship] of [q.ship,q.ships[0]].entries()){
+   if(i||key==='launch')assert.equal(keepsake(ship).text,i?'Crank the winch':'Pour the tea')
+   if(i)assert.equal(specs(ship).guard,1.1)
+   if(!i&&key==='launch')assert.equal(specs(ship).awning,true)
    assert.equal(ship.name,i?'Low Water':'Salt Wind')
    assert.equal(ship.fit.paint,'orc')
    assert.equal(ship.goods.wood,9)
@@ -121,6 +139,12 @@ test('The bow, both catapults and the powder lock use the same mounts',()=>{
  tickNavy(g);s.ready.deck=0
  navyAction(g,p,{op:'fire',bank:'deck',target})
  assert.equal(g.w.fleet.shots.filter(q=>q.kind==='pot').length,2)
+ s.hull='crown'
+ navyAction(g,p,{op:'fire',bank:'right',target:offset(s,120,0)})
+ const bank=g.w.fleet.shots.filter(q=>q.bank==='right')
+ assert.equal(bank.length,22)
+ assert.equal(new Set(bank.map(q=>q.i)).size,22)
+ assert.equal(bank.filter(q=>q.y<hulls.crown.H).length,11)
 })
 
 import {weatherAt} from '../shared/skies.js'

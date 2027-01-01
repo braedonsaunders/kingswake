@@ -482,7 +482,7 @@ function buildCampYardGround(host,ground,disposables){
 // LOW horizontal moss-chinked log shanty with an asymmetric side firewood lean-to,
 // small low 3-pane log windows, ZERO front porch, ZERO cream sign box!
 function drawCasimirCookShanty(kit,bldg,y){
- const W=7.6,D=5.6,hw=W/2,hd=D/2,wallH=2.18,roofH=1.48,plinthH=.16
+ const W=7.6,D=5.6,hw=W/2,hd=D/2,wallH=2.18,roofH=1.48,plinthH=.04
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
@@ -531,8 +531,29 @@ function drawCasimirCookShanty(kit,bldg,y){
  addBox(cedarParts,doorW+.28,.14,.38,0,plinthH+doorH+.06,hd-.16,0x4c4034)
  addBox(ironParts,1.45,.86,.86,-hw+1.45,plinthH+.43,-.55,0x2a2c2e)
  addBox(cedarParts,3.8,.12,1.10,1.0,plinthH+.76,-.2,0x9e8466)
- for(const dz of [-.82,.82])addBox(cedarParts,3.6,.10,.34,1.0,plinthH+.44,-.2+dz,0x8a7256)
+ const mess=kit.b.at(bldg.x,y,bldg.z,bldg.a)
+ for(const dz of [-.82,.82]){
+  addBox(cedarParts,3.6,.10,.34,1,plinthH+.44,-.2+dz,0x8a7256)
+  for(const x of [-.48,2.48])addBox(cedarParts,.16,.4,.29,x,plinthH+.21,-.2+dz,0x584334)
+  mess.seat(1,plinthH+.49,-.2+dz,dz>0?PI:0,3.6,'bench')
+ }
+ for(const x of [-.62,2.62])for(const z of [-.57,.17])addBox(cedarParts,.14,.68,.14,x,plinthH+.36,z,0x584334)
+ // Six portions, each with a turned bowl, a ladle of pea soup and a spoon.
+ for(const x of [.12,1.05,1.98])for(const f of [-1,1]){
+  const z=-.2+f*.32
+  addCyl(cedarParts,.143,.078,.084,x,.91,z,0x865332,12)
+  addCyl(cedarParts,.116,.116,.01,x,.953,z,0xd2ab54,12)
+  addBox(cedarParts,.03,.022,.22,x+.2,.875,z,0xd4a874,.12)
+  addCyl(cedarParts,.042,.04,.018,x+.21,.88,z-.102,0xd4a874,8)
+ }
 
+ // Keep a lamp above the mess table, even while the shutters are shut.
+ const lampY=plinthH+2.09
+ addCyl(ironParts,.015,.015,1.45,1,lampY+.8,-.2,0x34271d,6)
+ for(const dy of [-.15,.15])addCyl(ironParts,.14,.14,.05,1,lampY+dy,-.2,0x392b20,8)
+ const lamp=new T.Mesh(new T.CylinderGeometry(.104,.104,.26,8),new T.MeshBasicMaterial({color:0xffdc8f}))
+ lamp.position.set(1,lampY,-.2)
+ g.add(lamp)
  // Low shallow-pitched mossy cedar-slab roof with projecting eaves & fat black stovepipe
  addGableTriangles(logWallParts,W,D,roofH,0,plinthH+wallH,0,0xe0dcd4)
  addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x747668,0,.58)
@@ -591,7 +612,7 @@ function drawCasimirCookShanty(kit,bldg,y){
   ctx.fillStyle='#3d342b';ctx.fillRect(0,0,SW,SH)
   ctx.fillStyle='rgba(24,20,16,0.35)';ctx.fillRect(0,0,SW,8);ctx.fillRect(0,SH-8,SW,8)
   ctx.fillStyle='#ede6d6';ctx.font='bold 34px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('CUISINE · CAMP CASIMIR',SW/2,60)
+  ctx.fillText('LONG TOOTH · COOKHOUSE',SW/2,60)
  })
  const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.92})
  const signGeo=new T.BoxGeometry(3.3,.54,.07)
@@ -621,6 +642,7 @@ function drawCasimirCookShanty(kit,bldg,y){
  const pipeSmoke=burning([['smoke',-hw+1.45,plinthH+wallH+roofH+1.86,-.55,.25,0]])
  g.add(pipeSmoke)
 
+ kit.lights.push({x:bldg.x+ca-.2*sa,y:y+lampY,z:bldg.z-sa-.2*ca,colour:0xffc485,power:9,reach:7,sun:true,on:()=>1})
  const lx=bldg.x+sa*(hd+1.0),lz=bldg.z+ca*(hd+1.0)
  kit.lights.push({x:lx,y:y+2.5,z:lz,colour:0xffbe66,power:16,reach:18,on:g2=>(g2?.day??1)<.72?1:0})
  onKitTurn(kit,env=>{
@@ -992,9 +1014,9 @@ function drawCasimirMiseryWhip(kit,pr){
    // Rough dark bark top & bottom live-edge borders
    ctx.fillStyle='#362e26';ctx.fillRect(0,0,W,16);ctx.fillRect(0,H-16,W,16)
    ctx.fillStyle='#f4ede0';ctx.font='bold 34px Georgia,serif';ctx.textAlign='center'
-   ctx.fillText('CAMP DE SCIE CASIMIR',W/2,76)
+   ctx.fillText('LONG TOOTH SAW CAMP',W/2,76)
    ctx.fillStyle='#ded5c2';ctx.font='20px Georgia,serif'
-   ctx.fillText('HWY 535 · MISERY-WHIP & SOUPE AUX POIS',W/2,120)
+   ctx.fillText('TWO FOR THE SAW · ONE FOR THE POT',W/2,120)
   })
   const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.92})
   const boardGeo=new T.BoxGeometry(.09,.82,2.45)

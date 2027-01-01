@@ -1,3 +1,4 @@
+import {landings} from './corkwater.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 import {furnishSeats} from './rooms.js'
 import {FERRY_ID} from '../../shared/westArmFerry.js'
@@ -8,7 +9,7 @@ import {spoil} from './drilled.js'
 import {croft} from './buildings.js'
 import {dragMarks} from './remains.js'
 import {drawYard} from './yards.js'
-import {startYardFoliage,finishYardFoliage} from './yardFoliage.js'
+import {startYardFoliage,finishYardFoliage,addYardGardenProp,addYardShrubInstance} from './yardFoliage.js'
 import {drawProp,drawFind} from './props.js'
 import {seatsOutdoors} from '../../shared/settle/kit.js'
 import {log} from '../backwoods.js'
@@ -46,12 +47,23 @@ export function* stillThings(kit,boats=[],art){
   yield bldg.id
  }
  if(place.id==='shanty-bay')dragMarks(kit)
+ if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
   drawYard(kit,bldg,bldg._y??bldg.y??ground(bldg.x,bldg.z))
   yield bldg.id+' yard'
+ }
+ // The clearing at the new apiary lacks the old banks of blossom. Keep a
+ // strip of forage beside each end of the hives, leaving the flight path open.
+ if(place.id==='the-tuned-hives'){
+  for(const side of [-1,1])for(let i=0;i<21;i++){
+   const z=-2+i*.98,x=side*(10.8+Math.sin(i*.56)*.82)
+   addYardShrubInstance(kit,{x,y:ground(x,z),z,ang:i,species:i%4?'rose':'lilac',r:.72,seed:i+79*side})
+   const u=x-side*(1.1+.2*Math.cos(i*4))
+   addYardGardenProp(kit,'gardenBorder',{x:u,y:ground(u,z),z,ang:i,sy:1.5})
+  }
  }
  finishYardFoliage(kit)
  yield 'hedges and bushes'

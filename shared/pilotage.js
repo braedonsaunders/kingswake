@@ -5,6 +5,7 @@
 // work out for themselves where she is, and nobody has to be told twice.
 import {specs,beamOf,offset,draught,wrap,drive,sailing} from './navy.js'
 import {pierside,mooring} from './harbours.js'
+import {district} from './streets.js'
 import {barriers,touching} from './fending.js'
 const {PI,sin,cos,abs,min,max,hypot,atan2,sqrt,round:whole}=Math,TAU=2*PI
 const clamp=(v,a,b)=>max(a,min(b,v)),round=v=>Math.round(v*1e4)/1e4
@@ -71,15 +72,15 @@ export function free(p,q){
 }
 
 // ---- Laying it down --------------------------------------------------------
-const lie=(chart,port,s)=>{const {x,z,yaw}=mooring(port,s,chart);return {x,z,yaw}}
 // Which way is off, how far there is room to be poled, and what she must go
 // back past before she can turn.
 function berthing(chart,port,s,{land,ships}={}){
- const h=specs(s),half=beamOf(h)/2,B=lie(chart,port,s)
+ const h=specs(s),half=beamOf(h)/2,{x,z,yaw,buoy}=mooring(port,s,chart),B={x,z,yaw}
  // Piers, boards and moored ships, looked up once in patches.
  const patch=new Map(),near=q=>{const i=whole(q.x/40),j=whole(q.z/40),k=i*4096+j;let l=patch.get(k);if(!l)patch.set(k,l=barriers(chart,{x:i*40,z:j*40},h.L/2+30,land?.builds||(port.own?[port.own]:null),ships,s));return l}
  const o={B,h,side:1,slide:0,back:0,solid:(q,pad)=>touching(near(q),q,h,q.yaw,pad)}
  if(port.own){
+  if(buoy)return Object.assign(o,{roads:true})
   o.side=port.sx*cos(B.yaw)+port.sz*sin(B.yaw)>0?1:-1
   return Object.assign(o,{own:true,slide:port.own.finger?.65:3,back:h.L*.6+8})
  }
@@ -89,7 +90,7 @@ function berthing(chart,port,s,{land,ships}={}){
  for(const p of D.piers)if(p.x>lx&&p.front>lz-h.L/2)room=min(room,p.x-p.w/2-.6-edge)
  const base=D.world(0,0),c=cos(D.yaw),n=sin(D.yaw),plain=o.solid
  return Object.assign(o,{slide:clamp(room,.5,2.6),back:D.tip+h.L/2+3-lz,
-  solid:(q,pad)=>{for(const k of [-.46,-.23,0,.23,.46]){const e=offset(q,0,k*h.L),dx=e.x-base.x,dz=e.z-base.z,u=dx*c+dz*n,v=dz*c-dx*n;if(D.boats.some(b=>abs(u-b.x)<.95+half&&abs(v-b.z)<4))return 1}return plain(q,pad)}})
+  solid:(q,pad)=>{for(const k of [-.46,-.23,0,.23,.46]){const e=offset(q,0,k*h.L),dx=e.x-base.x,dz=e.z-base.z,u=dx*c+dz*n,v=dz*c-dx*n;if(D.boats.some(b=>abs(u-b.x)<.95+half&&abs(v-b.z)<4))return max(1,plain(q,pad))}return plain(q,pad)}})
 }
 // A turning bow and stern can sweep outside the line on the chart.
 export function keelClear(chart,q,h){
@@ -215,7 +216,7 @@ export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>
    if(sweep===fine&&(short||busy))break
    const slant=first?4:across?min(back*.65,20):0
    const pull=across?[0,2.6+hypot(across,slant)/4.5,0,0,[hypot(slide+across,slant),B.yaw+side*atan2(slide+across,-slant)]]:off
-   const astern=back+along*L*.5-slant-first
+   const astern=max(0,back+along*L*.5-slant-first)
    const begin=first?[lines,[-1,first/4,0,0,[first,0]],pull]:[lines,pull]
    for(const way of o.own?[1]:[1,-1])for(const k of [.72,.45]){
     const R=clamp(k*L,8.5,24),c=way*side/R
@@ -361,6 +362,28 @@ export function comeIn(chart,port,s,time,{wait=0,foul=()=>false,land,ships}={}){
    o.blocked=barriersAt(chart,o,land,ships,port,s)
    for(const lane of [...lanes].sort((a,b)=>a.run-b.run).filter((l,i,all)=>all.findIndex(q=>q.way===l.way)===i||l.run>back+20)){
     const way=seek(chart,o,from,lane.e,clamp(.5*L,8,20));if(way){list.push(orders([...way,...(lane.run?[[lane.way,lane.run,0]]:[])],v));break}
+   }
+  }
+  // An old berth can leave the longer flagship across the pier. Pole
+  // clear first, keeping her heading until the whole keel can swing.
+  if(!list.length&&o.solid(from,.25)){
+   const pier=o.roads&&!port.own&&chart.source?district(chart.source,port).yaw:B.yaw
+   release:for(const turn of [0,.25,.5,.75,1,1.25,1.5,-.5,-1])for(const d of [20,30,42]){
+    const angle=pier+side*(PI/2+turn)
+    const q={x:from.x+sin(angle)*d,z:from.z-cos(angle)*d,yaw:from.yaw}
+    if(!afloat(chart,o,q))continue
+    let depth=o.solid(from,.25)
+    for(let j=1;j<=d;j++){
+     const a={x:from.x+sin(angle)*j,z:from.z-cos(angle)*j,yaw:from.yaw}
+     if(!afloat(chart,o,a,.25,depth+.12))continue release
+     depth=o.solid(a,.25)
+    }
+    const pull=[0,d/4,0,0,[d,angle]]
+    for(const R of [14,10,20])for(const lane of lanes)for(const legs of ways(q,lane.e,R)){
+     const runs=[pull,...orders([...legs.map(([d,c])=>[1,d,c]),...(lane.run?[[lane.way,lane.run,0]]:[])],0)]
+     const p=plan(runs)
+     if(lasts(p)<47&&clear(chart,o,p,pull[1])){list.push(runs);break release}
+    }
    }
   }
   found.set(s,{key,list})

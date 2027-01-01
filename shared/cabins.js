@@ -60,6 +60,15 @@ export function shipLocal(s,q){
 }
 // Pivots are in deck metres. When a workbench displaces the captain’s
 // table, the little model travels to a shelf at the stern.
+// The two retired working boats kept their draught through the first
+// migration. It also identifies their keepsakes in already converted saves.
+export function workCabin(s){
+ const c=cabinOf(s.hull)
+ if(s.hull!=='tug')return c
+ const old=s.oldDraft===.65?{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a}:
+  s.oldDraft===.7?{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d}:null
+ return old?{...c,glass:{...c.glass,...old}}:c
+}
 export function keepsake(s){
  const c=cabinOf(s.hull),{box,end,floor}=c,list=s.furniture||c.fitted
  const at=(text,x,y,z,r=.18,h=.32)=>({text,x,y:floor+y,z,r,h})
@@ -82,7 +91,12 @@ export function keepsake(s){
   case 'sovereign':return {...at('Turn the compass',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'crown':return {...at('Open the gilt egg',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'frigate':return at('Tip the hat',-.39,1.002,end-.254,.219,.24)
-  case 'tug':return chest('Split a log',.208)
+  case 'tug':{
+   const {trophy}=workCabin(s).glass
+   if(trophy==='tea')return chest('Pour the tea',.157)
+   if(trophy==='winch')return at('Crank the winch',.077,.606,end-.434,.203,.344)
+   return chest('Split a log',.208)
+  }
   case 'liner':return list.length?{...at('Wind the dancers',0,.94,end-.246),shelf:true}:at('Wind the dancers',.435,1.49,end-.72,.207,.294)
   case 'packet':return table('Stamp the parcel',0,.969,-.144,.183)
   case 'twodeck':return table('Lift the cover',0,.864,-.947,.246)
@@ -177,12 +191,16 @@ export const plottingRoom=[-1,1].flatMap(e=>[
  {x:e*5.32,z:24.64,w:.86,d:4.04,kind:e>0?'glass':'signals'},
  ...[-1,1].map(f=>({x:e*1.89,z:23.84+f*1.58,w:.62,d:.59,kind:'chair'}))
 ])
+// Two map cabinets and four seats in the space forward of the
+// flag cabin's curtains. The owner's first fitting takes their place.
+export const flagStudy=plottingRoom.map(p=>({...p,x:Math.sign(p.x)*(p.kind==='chair'?1.68:3.68),z:p.z-5.94}))
 function occupied(c,ship,x,z){
  if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
  if(c.glass?.arch&&!ship.furniture?.length&&abs(abs(x)-1.766)<.272&&abs(z-c.end+3.147)<.274)return true
- if(ship.hull==='dreadnought'&&!ship.furniture?.length&&plottingRoom.some(p=>abs(p.x-x)<p.w/2+.16&&abs(p.z-z)<p.d/2+.16))return true
+ const study=ship.hull==='dreadnought'?plottingRoom:ship.hull==='crown'?flagStudy:null
+ if(study&&!ship.furniture?.length&&study.some(p=>abs(p.x-x)<p.w/2+.16&&abs(p.z-z)<p.d/2+.16))return true
  if(ship.hull==='liner'&&!ship.furniture?.length){
   if(abs(x-.435)<1.01&&abs(z-c.end+.872)<.531||abs(x-.435)<.404&&abs(z-c.end+1.545)<.39)return true
   if(abs(abs(x)-2.609)<.554&&abs(z-c.z-2.88)<1.58)return true

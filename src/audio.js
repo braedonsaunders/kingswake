@@ -1,4 +1,4 @@
-import {ownLine,readings,warmSpeech} from '../shared/strangers.js'
+import {ownLine,readings,warmSpeech,speaks} from '../shared/strangers.js'
 import {namedPart} from '../shared/voiceParts.js'
 import {partKey} from './soundbank.js'
 import {stillness} from '../shared/spells.js'
@@ -506,11 +506,12 @@ export class Sound{
 
  // The plain-text bucket already holds any newly cut performance.
  // A borrowed voice is only an identity when there is no named speaker.
- performance(words,t,by,voice){
+ performance(words,t,by,voice,exact=false){
   if(!words||isAmbientVoice(voice))return
   const name=by?.split?.(', ')[0]
   const part=namedPart(name,voice)
   if(part&&words.lines[partKey(t,part)])return words.lines[partKey(t,part)]
+  if(exact)return
   const original=words.lines[lineKey(t)]
   if(!original)return
   const actor=original.find(c=>c[2]!=='narrator')?.[2]
@@ -520,23 +521,23 @@ export class Sound{
 
  // ---- Speech -------------------------------------------------------------
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
- async say(text,{voice='',fallback='',caption,r,place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
+ async say(text,{exact=false,voice='',fallback='',caption,r,place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
   if(!this.master)return false
   const asked=performance.now()
   const words=await this.ensureVoiceLines(text,voice)
   const clips=[text].flat().flatMap(t=>{
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=this.performance(words,t,by,voice)||words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const raw=this.performance(words,t,by,voice,exact)||words?.lines[lineKey(t,voice)]||!exact&&words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    return this.spoken(raw).filter(c=>!this.failedVoice.has(c[0]))
     .map(([file,seconds,who,part],i)=>({file,seconds,who,text:caption||part||plain(t),line:t,first:!i}))
   })
-  if(!clips.length&&(voice||by||fallback)){
+  if(!exact&&!clips.length&&(voice||by||fallback)){
    const first=[text].flat().find(Boolean)||''
    const spare=await this.spareClip(voice,{fallback,by,place,sex,kind,text:first})
    if(spare)clips.push(spare)
   }
   if(!clips.length)return false
-  return this.offer(this.main,{clips,at,r,rank,wait,subtitle,group,done,v,by,keep,asked,voice,fallback,place,sex,kind})
+  return this.offer(this.main,{clips,at,r,rank,wait,subtitle,group,done,v,by,keep,asked,exact,voice,fallback,place,sex,kind})
  }
  // What somebody does while they talk is there to be read. Nobody else says it for
  // them, and with a face in front of you there is no other voice at all.
@@ -548,7 +549,7 @@ export class Sound{
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
  async read(root,selector,who,at,voice='',meta={}){
-  const {fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
+  const {exact=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
   const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   if(!this.master)return
@@ -558,7 +559,7 @@ export class Sound{
   const takes=new Map()
   for(const t of list.map(plain)){
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=this.performance(words,t,by,voice)||voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const raw=this.performance(words,t,by,voice,exact)||voice&&words.lines[lineKey(t,voice)]||!exact&&words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }
@@ -571,17 +572,17 @@ export class Sound{
   this.page={root,sign,item:speaking?old:null}
   if(speaking)return
   if(!found.length){
-   if(!voice&&!by&&!fallback)return
+   if(exact||!voice&&!by&&!fallback)return
    const spare=await this.spareClip(voice,{fallback,by,place,sex,kind,text:list.join(' ')})
    if(!spare||!root.isConnected||this.page?.root!==root||this.page.sign!==sign)return
-   const item={clips:[spare],at:null,rank:3,wait:0,group:'page',v:1,asked,voice,fallback,by,place,sex,kind}
+   const item={clips:[spare],at:null,rank:3,wait:0,group:'page',v:1,asked,exact,voice,fallback,by,place,sex,kind}
    this.page.item=item
    this.offer(this.main,item)
    return
   }
   const now=performance.now(),fresh=found.filter(t=>!(this.heard.get(recording(t))>now-300000)).slice(0,3)
   if(!fresh.length){if(who&&found.length)this.bark(who,'again',{at,rank:2});return}
-  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1,asked,voice,fallback,by,place,sex,kind}
+  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1,asked,exact,voice,fallback,by,place,sex,kind}
   this.page.item=item
   this.offer(this.main,item)
  }
@@ -593,13 +594,13 @@ export class Sound{
   const {person:p,at,id=0,rank=1,turn,chance=1,by}=o,ear=this.ear||this.game?.walker
   const r=o.r??(kind==='folk'?12:32),now=performance.now()/1000
   if(!at||!ear||Math.hypot(at.x-ear.x,at.z-ear.z)>r||this.talking||this.captioned||this.game?.parley?.on)return false
-  const voice=ambientVoice({people:'orc',id:p?.key??at.id??id,kind:p?.q?.as||p?.as||at.as,sex:p?.profile?.sex,age:p?.profile?.age})
+  const voice=ambientVoice({people:o.people,id:p?.key??at.id??id,kind:p?.q?.as||p?.as||at.as,sex:p?.profile?.sex,age:p?.profile?.age})
   const key=({win:'victory',drawn:'steel',greet:'common',talk:'rest',morning:'dawn',boat:'dock',deck:'board',deckflee:'fear',flee:'fear'})[event]||event
   const every=kind+'/'+key,own=voice+'#'+(p?.key??at.id??id)
   if(now<this.rests[every]||now<this.rests[own])return false
   if(!readings[voice]){
    if(o.loaded)return false
-   warmSpeech('orc')?.then(()=>this.bark(kind,event,{...o,loaded:true}))
+   warmSpeech(o.people)?.then(()=>this.bark(kind,event,{...o,loaded:true}))
    return false
   }
   const draw=k=>turn==null?Math.random():lot(voice,key,turn,k)
@@ -617,7 +618,8 @@ export class Sound{
   const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,turn,_replayed}=opts,shared=turn!==undefined
   if(this.game?.opening?.quiet&&rank<3)return false
   const p=opts.person
-  if((opts.people||p?.q?.look?.people||p?.profile?.people||p?.o?.people||at?.people)==='orc'||at?.handler)return this.reaction(kind,event,opts)
+  const people=opts.people||p?.q?.look?.people||p?.profile?.people||p?.o?.people||at?.people
+  if(speaks(people)||at?.handler)return this.reaction(kind,event,{...opts,people:speaks(people)?people:'orc'})
   if(this.crewVoices?.redirect(kind,event,opts))return true
   if(!this.master)return false
   const asked=opts._asked??performance.now()
@@ -712,7 +714,7 @@ export class Sound{
     // When a recording is missing at run time, play another recorded line of the same person.
     if(!b&&!item.over){
      this.failedVoice.add(c.file)
-     for(let tries=0;tries<4&&!b&&!item.over;tries++){
+     for(let tries=0;!item.exact&&tries<4&&!b&&!item.over;tries++){
       const alt=await this.spareClip(c.who||item.voice,{fallback:item.fallback,by:item.by,place:item.place,sex:item.sex,kind:item.kind,french:isFrenchFile(c.file)||looksFrench(c.line||c.text),text:c.text})
       if(!alt)break
       b=await load(alt).catch(()=>null)

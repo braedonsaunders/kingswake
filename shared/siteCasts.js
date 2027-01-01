@@ -17,7 +17,7 @@ function keepers(site,w,atlas){
   if(t.ghost||t.when&&!t.when(null,night))continue
   const rounds=!t.fixed&&hasRound(site,t.id)
   const at=rounds?siteFolkAt(site,t,w,G):t.ring?ringAt(t,time,G):t
-  out.push({id:t.id,key:site.id+'.'+t.id,name:t.name,as:t.as,size:t.size,kid:t.kid,role:t.role,walk:!!(t.walk||rounds),rig:true,yield:false,
+  out.push({id:t.id,key:site.id+'.'+t.id,people:t.people||site.people,name:t.name,as:t.as,size:t.size,kid:t.kid,role:t.role,walk:!!(t.walk||rounds),rig:true,yield:false,
    seed:out.length+1,saved:t.saved??!/^(?:c\d+|f\d+|soak|step|sit|afloat|eater|guest|drinker|sleeper|dancer)/.test(t.id),
    at:{x:at.x,y:at.y||0,z:at.z,a:at.a||0,clip:at.pose||'idle',run:time}})
  }

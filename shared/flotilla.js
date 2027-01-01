@@ -36,8 +36,8 @@ function afloat(chart,q,h,depth){
 }
 export const floatable=(chart,q,h)=>chart.height(q.x,q.z)<=-draught(h)&&afloat(chart,q,h,.6)
 export function fitsPier(chart,port,s){
- const h=specs(s)
- return (!port.own||h.L<=(port.own.span||40))&&floatable(chart,mooring(port,s,chart),h)
+ const h=specs(s),at=mooring(port,s,chart)
+ return !at.blocked&&(!port.own||at.buoy||h.L<=(port.own.span||40)||s.hull==='crown')&&floatable(chart,at,h)
 }
 // Choose the closest place where bow, keel and stern fit, broadside to
 // the swimmer. Look beyond a beach or headland for somebody on land.

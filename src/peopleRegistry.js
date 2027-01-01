@@ -13,7 +13,7 @@ import {DAY,traits} from '../shared/holds.js'
 import {helloOf} from '../shared/townLife.js'
 import {work,times,news,holdVoice} from '../shared/holdTalk.js'
 import {streetCalls} from '../shared/justice.js'
-import {yearLine,greet} from '../shared/strangers.js'
+import {yearLine,greet,speaks,warmSpeech} from '../shared/strangers.js'
 import {introduction,reply,noticed,remark} from '../shared/peopleTalk.js'
 import {mannerOf} from './greetings.js'
 import {behind,walled,screened} from '../shared/sightline.js'
@@ -57,6 +57,7 @@ export function makePeople(g,{send,note}={}){
   if(dot<(d<1.6?.55:.77))return
   const value=(1-dot)*12+d-(p.contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return
+  warmSpeech(p.people)
   best=p;score=value;aim=dot;dist=d
  }
  function near(q=g.walker,ship){
@@ -112,7 +113,7 @@ export function makePeople(g,{send,note}={}){
  function context(p,times,news){
   const time=g.w?.time||0,hour=hourOf(time),s=g.p.ship,q=p.deck!=null?s:p.at
   const sky=weatherAt(time,q.x,q.z)
-  return {...introduction(p),...p.people==='orc'&&topics(g,p,streetVoice.news()),times,time,hour,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
+  return {...introduction(p),...speaks(p.people)&&topics(g,p,streetVoice.news()),times,time,hour,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
    company:p.deck!=null&&g.players?.some(o=>o.id!==g.p.id&&o.ship?.id===p.deck),
    year:p.place&&g.w?yearLine(p.place,g.w):-1,deeds:g.w?deeds(g.townAt?.()):[],wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
    sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
@@ -227,12 +228,12 @@ export function makePeople(g,{send,note}={}){
  // answer another across the street, but leave room for the next words.
  function alarm(port,f,time,x,y,z,woman,person){
   const age=time-f?.at
-  const orc=(person?.q?.look?.people||person?.profile?.people)==='orc'
+  const people=person?.q?.look?.people||person?.profile?.people
   function call(key){
-   g.sound?.bark?.('folk',key,{person,people:'orc',at:{x,y:y+1.42,z},by:'Townsfolk',rank:2,r:18,rest:4})
+   g.sound?.bark?.('folk',key,{person,people,at:{x,y:y+1.42,z},by:'Townsfolk',rank:2,r:18,rest:4})
   }
   if(f?.errand&&time>=f.errand.at&&time<f.errand.at+1&&mix.next<=time){
-   if(orc)call('uneasy')
+   if(speaks(people))call('uneasy')
    else g.sound?.words?.(streetCalls.whispersMen[3],{voice:'folk-1',by:'Townsfolk',at:{x,y:y+1.4,z},rank:2})
    mix.next=time+5
   }
@@ -250,7 +251,7 @@ export function makePeople(g,{send,note}={}){
   if(!event)return
   const words=streetCalls[event],i=(mix.said[event]??Math.floor(Math.random()*words.length))%words.length
   mix.said[event]=i+1;mix.next=time+(event==='memory'?46:4.3)
-  if(orc)return call(event==='memory'?'memory':event.startsWith('whispers')?'uneasy':'alarm')
+  if(speaks(people))return call(event==='memory'?'memory':event.startsWith('whispers')?'uneasy':'alarm')
   const base=event==='memory'?i%2*3:woman?3:0
   g.sound?.words?.(words[i],{voice:'folk-'+(base+1+i%3),by:'Townsfolk',at:{x,y:y+1.42,z},rank:2})
  }
@@ -314,7 +315,7 @@ export function makePeople(g,{send,note}={}){
   if(off.town!==t.port.id||g.clock>off.until){off=null;return}
   if(g.p.justice?.level||armedTool(g.p.tool)||g.fight||g.clock-last<4||g.sound?.main?.on?.length)return
   const p=near(q)
-  if(p&&p.place===t.port.id&&!p.busy&&!business(p)&&/^(folk|orc)-/.test(introduction(p).voice)&&use(p,q,null,off.news))off=null
+  if(p&&p.place===t.port.id&&!p.busy&&!business(p)&&(speaks(p.people)||/^folk-/.test(introduction(p).voice))&&use(p,q,null,off.news))off=null
  }
  // Keep page choice indices intact. A job can have rewards and saved
  // decisions tied to its original index, including on a second page.

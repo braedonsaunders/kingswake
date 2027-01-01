@@ -27,7 +27,7 @@ export function recastLines(list,texts,barks){
   // Pending old readings have no reason to be ordered as well. Keep
   // archived takes in the index for clients that still ask by old name.
   for(const c of clips)c.replaced=true
-  if(slot.startsWith('orc-')){
+  {
    const [group,unit,action,when]=id.split('.')
    const next=group==='inn'?innReply(unit,action):
     group==='near'&&unit==='yard'?yards.get(action.replace('-','.'))?.lines[when]:

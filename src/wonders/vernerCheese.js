@@ -286,7 +286,7 @@ function getRampSignTex(){
  g.textAlign='center'
  g.fillStyle='#342820'
  g.font='bold 26px Georgia, serif'
- g.fillText('FLATCAR SKID-RAMP',W/2,54)
+ g.fillText('WAIN SKID-RAMP',W/2,54)
  g.fillStyle='#8c2e22'
  g.font='bold 24px Georgia, serif'
  g.fillText('PLAN #2 · CANCELLED',W/2,94)
@@ -878,7 +878,7 @@ export function vernerFailedPlans(kit,pr){
  const chock=new T.BoxGeometry(.28,.22,2.65)
  chock.rotateY(-rAng);chock.translate(ex,ey,ez)
  addPart(paint,chock,0x8e3b2c)
- // Double-sided "FLATCAR SKID-RAMP · PLAN #2 · CANCELLED" signpost facing straight toward the yard!
+ // Double-sided "WAIN SKID-RAMP · PLAN #2 · CANCELLED" signpost facing straight toward the yard!
  const sx=rx+rDirX*1.6+rNx*2.5,sz=rz+rDirZ*1.6+rNz*2.5,sy=gnd(sx,sz)
  const sPost=new T.BoxGeometry(.12,1.72,.12)
  sPost.translate(sx,sy+.86,sz)

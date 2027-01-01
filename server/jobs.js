@@ -1,3 +1,4 @@
+import {join,leave,credit} from './orders.js'
 import {fleetLog} from './flotilla.js'
 import {earn} from '../shared/regard.js'
 import {progressOf} from '../shared/jobChecks.js'
@@ -315,7 +316,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
  for(const ally of partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
-  if(job.main&&!companions.includes(ally))continue
+  if((job.main||job.order)&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
   if(ab.done[id]){
    world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
@@ -347,7 +348,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
   if(v>0||k==='standing')bundle[k]=v
  }
  // A second hand must have signed on and still be there at delivery.
- if(job.together&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id])){
+ if(job.together&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id]&&(!job.order||path(a.jobs.open[id])===path(rec)))){
   for(const [k,n] of Object.entries(job.together))bundle[k]=(bundle[k]||0)+n
  }
  payBundle(world,p,bundle)
@@ -373,6 +374,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job)
 }
 function followOn(world,p,job){
+ if(job.order)credit(world,p,job.order)
  if(job.boat)delete p.shipless
  if(job.next)begin(world,p,job.next,!!p.jobs.track)
 }
@@ -400,7 +402,7 @@ function abreast(world,p,id,rec,step){
 }
 function offerJob(world,p,id,list=beside(world,p,85)){
  const job=jobById(id);let n=0
- for(const o of list)if(!o.jobs?.open?.[id]&&!o.jobs?.done?.[id]){n++;world.emit({type:'job',op:'offer',only:o.id,id,title:job.title,by:p.id,name:p.name})}
+ for(const o of list)if(ready(job,o.jobs)){n++;world.emit({type:'job',op:'offer',only:o.id,id,title:job.title,by:p.id,name:p.name})}
  return n
 }
 function advance(world,p,id,book,rec,step,led=null){
@@ -485,6 +487,35 @@ export function onJobClearKill(world,killer,enemy){
  }
 }
 
+// Shelve the original record, including choices, counters and dropped parcel.
+// Nothing in the world should keep fighting or walking for an absent member.
+export function shelveJobs(world,p,order){
+ const book=p.jobs,card=book.orders[order]
+ if(jobById(book.track)?.order===order)finishTracking(book,book.track)
+ for(const [id,rec] of Object.entries(book.open)){
+  if(jobById(id)?.order!==order)continue
+  clearParcel(world,p,id)
+  clearEscort(world,p.id,id)
+  clearHunt(world,p.id,id)
+  clearEnemies(world,p.id,id)
+  card.held??={}
+  card.held[id]=rec
+  delete book.open[id]
+ }
+ if(card.held)card.since=world.w.time
+}
+export function resumeJobs(world,p,order){
+ const book=p.jobs,card=book.orders[order]
+ for(const [id,rec] of Object.entries(card.held||{})){
+  if(book.done[id])continue
+  if(rec.t!=null)rec.t+=world.w.time-card.since
+  book.open[id]=rec
+  const step=readJob(id,book)?.step
+  if(step?.do==='carry')spawnParcel(world,p,id,step,rec.d)
+ }
+ delete card.held
+ delete card.since
+}
 export function jobAction(world,p,a){
  if(!p||world.active.get(p.id)!==p||a?.type!=='job'||p.hp<=0)return
  const {w}=world,fail=text=>world.msg(text,'',p.id)
@@ -494,6 +525,11 @@ export function jobAction(world,p,a){
  const book=p.jobs||emptyJobs()
  if(a.rev!==book.rev)return fail('Your journal has changed. Read the latest entry.')
  if(typeof id!=='string')return
+ if(op==='joinOrder'||op==='atone'||op==='leaveOrder'){
+  p.jobs=book
+  if(op==='leaveOrder')return leave(world,p,id)
+  return join(world,p,id,op==='atone')
+ }
  const job=jobById(id)
  if(!job)return
 

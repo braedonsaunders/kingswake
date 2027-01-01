@@ -3,7 +3,7 @@ import {armour} from './armour.js'
 import {greet,called,voiceOf,readings,ownLine,warmSpeech} from './strangers.js'
 import {officerVoice} from './officerTalk.js'
 import {story} from './officers.js'
-import {crewCast,orcWatch} from './crewCalls.js'
+import {crewCast,muster} from './crewCalls.js'
 import {ambientVoice,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
@@ -97,7 +97,7 @@ export function remark(key,voice,said){
 }
 const watch={
  read:'chart',study:'chart',tally:'chart',net:'fish',weigh:'rig',brace:'rig',relay:'fire',chef:'cook',galley:'cook',
- rudder:'helm',steer:'helm',lookout:'watch',clap:'victory',cheer:'victory',reel:'hurt',
+ rudder:'helm',steer:'helm',lookout:'watch',gaze:'watch',clap:'victory',cheer:'victory',reel:'hurt',
  canvas:'sewing',bite:'supper',wound:'hurt',smother:'fire',hammer:'damage',lash:'rig',deal:'cards',run:'guns',aim:'guns',
  pump:'flood',douse:'fire',blaze:'fire',bandage:'damage',repair:'damage',caulk:'damage',patch:'damage',carpenter:'damage',
  sponge:'guns',load:'guns',runout:'guns',powder:'guns',gun:'guns',gunner:'guns',
@@ -112,7 +112,7 @@ export function introduction(p){
  if(p.officer)return {...o,name:p.officer.name,voice:officerVoice(p.officer)}
  // Named performances keep their cues. Generated villagers carry the old
  // folk/watch reader in p.voice just like the numeric readers on the quay.
- const slot=p.deck!=null&&p.people==='orc'?orcWatch[p.index%orcWatch.length]:
+ const slot=p.deck!=null&&muster(p.people)?muster(p.people)[p.index%9]:
   (!p.voice||p.generated)&&ambientVoice(p)
  if(slot){
   o.slot=slot

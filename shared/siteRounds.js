@@ -1,3 +1,4 @@
+import {tower as K,basins as wasiBasins} from './sitesEast.js'
 // Daily rounds for roadside keepers and landmark residents. Every position,
 // heading and pose is a pure function of lake time so server and client agree
 // without sending motion over the wire.
@@ -10,6 +11,7 @@ import {stable} from './wayPlans.js'
 
 const {sin,cos,atan2,hypot,abs,min,max,floor,ceil,round,PI}=Math,tau=2*PI
 export const DAY=2400
+const face=(x,z,tx,tz)=>atan2(tx-x,tz-z)
 const hSeed=str=>{let n=2166136261;for(let i=0;i<str.length;i++)n=Math.imul(n^str.charCodeAt(i),16777619);return (n>>>0)%65521}
 const rnd=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 
@@ -53,6 +55,13 @@ function siteCanopies(site){
   const L=stable.lean
   out.push({name:'leanto',x:(L.x0+L.x1)/2,z:(L.z0+L.z1)/2,w:L.x1-L.x0+.8,d:L.z1-L.z0+.8,h:u=>3.45-u*.085})
   out.push({name:'barn',x:stable.x,z:stable.z,w:stable.w,d:stable.d,h:()=>3.34})
+ }else if(site.id==='mine'){
+  // A-frame tent at (-8.6, 22.6, a: 0.7) is purely visual and has no solid.
+  out.push({name:'tent',x:-8.6,z:22.6,a:.7,w:2.3,d:2.9,h:u=>3+max(0,1.9*(1-abs(u)/1.15))})
+ }else if(site.id==='brigade'){
+  out.push({name:'tent',x:9,z:-6.4,a:-.3,w:3.2,d:3.4,h:u=>1.9+max(0,2.3*(1-abs(u)/1.6))})
+ }else if(site.id==='gullrock'){
+  out.push({name:'tower',x:0,z:0,r:4.2,h:()=>K.floor+3.4})
  }else if(site.id==='fleche'){
   out.push({name:'pavilion',x:P.x,z:P.z,r:P.r+.15,h:d=>1.3+(d>P.r-.22?2.05:2.35+max(0,1-d/P.r)*2)})
  }else if(site.build==='balloon'){
@@ -80,9 +89,25 @@ export function headroomAt(site,x,z,footY){
 // basins, tents, closed pavilion canvas, interior furniture).
 export function siteObstacles(site){
  const out=[]
- if(site.id==='fleche'){
+ if(site.id==='mine'){
+  out.push({x:-8.6,z:22.6,a:.7,w:2.3,d:2.9,y:2,top:5.5})
+  out.push({x:-7,z:27,r:.9,y:2,top:4.5},{x:0,z:29.6,w:1.3,d:1.6,y:2,top:4.5},{x:0,z:15.4,w:1.3,d:1.6,y:2,top:4.5})
+  out.push({x:4.4,z:22.4,r:.6,y:2,top:4.5},{x:5.2,z:23.3,r:.7,y:2,top:4.5},{x:7.6,z:27,r:2.9,y:2,top:5.5})
+ }else if(site.id==='fleche'){
   // Circular pavilion canvas wall is closed except i in [6..9], rotated +.2.
   out.push({x:P.x,z:P.z,ring:P.r-.05,t:.32,y:0,top:4,gaps:[[PI+.2,.78]]})
+ }else if(site.id==='wasi'){
+  for(const o of wasiBasins)out.push({x:o.x,z:o.z,r:o.r+.7,y:9,top:14})
+  out.push({x:-11,z:-22,r:.9,y:9,top:14},{x:-12.9,z:-26,w:3.4,d:.6,y:9,top:14},{x:-10.4,z:-16.4,r:.4,y:9,top:14})
+  out.push({x:0,z:-22,w:7.5,d:44,y:8,top:14})
+ }else if(site.id==='brigade'){
+  out.push({x:0,z:3,r:1.25,y:0,top:4},{x:-1.8,z:.4,r:.6,y:0,top:4},{x:2.6,z:1,r:.6,y:0,top:4},{x:-3.1,z:1.6,r:.6,y:0,top:4},{x:-2.6,z:6,r:.6,y:0,top:4},{x:-1.6,z:6.6,r:.6,y:0,top:4},{x:1.2,z:6.6,r:.6,y:0,top:4})
+ }else if(site.id==='duchesnay'){
+  out.push({x:11.6,z:10.8,r:.55,y:0,top:5},{x:12.35,z:13.5,r:1.15,y:0,top:5},{x:0,z:.8,r:8.4,y:0,top:5})
+ }else if(site.id==='sturgeon'){
+  out.push({x:7.4,z:6.6,r:1.05,y:0,top:4},{x:4.2,z:7.4,r:.45,y:0,top:4},{x:12.8,z:5,r:.9,y:0,top:4})
+ }else if(site.id==='gullrock'){
+  out.push({x:.4,z:-2.55,r:.75,y:3,top:5},{x:-.7,z:-2.4,r:.42,y:3,top:5},{x:1.4,z:-2,r:.45,y:3,top:5},{x:2.5,z:7.2,r:.5,y:2.8,top:5.5})
  }else if(site.build==='balloon'){
   out.push({x:4.9,z:20.6,r:.7,y:0,top:2.5},{x:0,z:22,r:2.1,y:0,top:3})
  }
@@ -267,6 +292,107 @@ function landmarkSpec(s,id){
     if(b.id==='front')pts.push(w2,w1,w0)
     return pts
    },seed:302
+  }
+ }
+ if(sid==='wasi'){
+  if(id==='keeper')return {
+   spots:[
+    {id:'sign',x:-12.6,z:-18.2,y:11.1,a:0,pose:'watch',turns:true},
+    {id:'fire',x:-9.6,z:-22.0,y:11.1,a:face(-9.6,-22,-11,-22),pose:'warm'},
+    {id:'towel',x:-12.5,z:-24.7,y:11.1,a:PI,pose:'tend'},
+    {id:'bench',x:-12.2,z:-11.6,y:11.1,a:.5,pose:'sit',sits:.48},
+    {id:'pools',x:-14.5,z:-14.8,y:11.1,a:face(-14.5,-14.8,-21,-13),pose:'gaze'}
+   ],
+   night:[1,3],seed:501
+  }
+ }
+ if(sid==='brigade'){
+  if(id==='guide')return {
+   spots:[
+    {id:'fire',x:3.8,z:4.6,y:1.9,a:-1.2,pose:'warm',turns:true},
+    {id:'bales',x:-6.2,z:-4.2,y:1.9,a:-PI/2,pose:'tally'},
+    {id:'shore',x:3.5,z:12.5,y:1.1,a:0,pose:'gaze'},
+    {id:'east',x:8.2,z:2.5,y:1.9,a:PI,pose:'watch'}
+   ],
+   night:[0,3],seed:601
+  }
+  if(id==='f6')return {
+   spots:[
+    {id:'pot',x:-1.5,z:3.7,y:1.9,a:1.6,pose:'stir'},
+    {id:'wood',x:-4.8,z:-2.2,y:1.9,a:PI,pose:'tend'},
+    {id:'bales',x:-6.4,z:-1.6,y:1.9,a:-PI/2,pose:'lift'},
+    {id:'fire',x:-1.2,z:5.1,y:1.9,a:PI,pose:'warm'}
+   ],
+   night:[0,3],seed:602
+  }
+  if(id==='f8')return {
+   spots:[
+    {id:'canoe',x:-5.2,z:15.4,y:1.0,a:.2,pose:'caulk'},
+    {id:'shore',x:-1.0,z:14.2,y:1.0,a:0,pose:'gaze'},
+    {id:'west',x:-7.8,z:12.0,y:1.4,a:-.6,pose:'mend'},
+    {id:'fire',x:2.4,z:5.2,y:1.9,a:face(2.4,5.2,0,3),pose:'warm'}
+   ],
+   night:[3,0],seed:603
+  }
+ }
+ if(sid==='mine'){
+  if(id==='nettie')return {
+   spots:[
+    {id:'yard',x:-4.7,z:25.4,y:3,a:.2,pose:'watch',turns:true},
+    {id:'mouth',x:-2.1,z:21.6,y:3,a:PI,pose:'gaze'},
+    {id:'crates',x:3.2,z:23.4,y:3,a:PI/2,pose:'tally'},
+    {id:'cart',x:1.8,z:29.4,y:3,a:-PI/2,pose:'tend'},
+    {id:'stool',x:-5.8,z:27.8,y:3,a:face(-5.8,27.8,-7,27),pose:'sit',sits:.46}
+   ],
+   night:[4,0],seed:701
+  }
+ }
+ if(sid==='gullrock'){
+  if(id==='keeper')return {
+   spots:[
+    {id:'room',x:.6,z:-1.3,y:K.floor,a:0,pose:'tally',turns:true,in:1},
+    {id:'shelf',x:-1.4,z:-1.5,y:K.floor,a:-2.2,pose:'read',in:1},
+    {id:'stove',x:1.4,z:-.4,y:K.floor,a:face(1.4,-.4,2.7,-1.4),pose:'warm',in:1},
+    {id:'deck',x:-1.8,z:6.2,y:3.2,a:0,pose:'gaze'},
+    {id:'oil',x:-5.6,z:-1.5,y:3.2,a:PI,pose:'tend'},
+    {id:'boat',x:5.0,z:.2,y:3.2,a:face(5,.2,6.4,-3.6),pose:'tend'}
+   ],
+   night:[2,0],
+   via:(a,b)=>{
+    const pts=[],inD=[0,2.8,K.floor],midD=[0,4.32,3.35],outD=[0,5.6,3.2]
+    if(a.in&&!b.in){pts.push(inD,midD,outD);if(b.id==='oil')pts.push([-5.6,5.2,3.2]);if(b.id==='boat')pts.push([5.0,5.2,3.2])}
+    else if(!a.in&&b.in){if(a.id==='oil')pts.push([-5.6,5.2,3.2]);if(a.id==='boat')pts.push([5.0,5.2,3.2]);pts.push(outD,midD,inD)}
+    else if(!a.in&&!b.in){
+     if(a.id==='oil'&&b.id==='boat')pts.push([-5.6,5.2,3.2],[0,5.6,3.2],[5.0,5.2,3.2])
+     else if(a.id==='boat'&&b.id==='oil')pts.push([5.0,5.2,3.2],[0,5.6,3.2],[-5.6,5.2,3.2])
+     else if(a.id==='oil'||b.id==='oil')pts.push([-5.6,5.2,3.2])
+     else if(a.id==='boat'||b.id==='boat')pts.push([5.0,5.2,3.2])
+    }
+    return pts
+   },seed:801
+  }
+ }
+ if(sid==='duchesnay'){
+  if(id==='painter')return {
+   spots:[
+    {id:'easel',x:10.9,z:10.0,y:2.1,a:PI+.25,pose:'tend',turns:true},
+    {id:'back',x:10.1,z:11.6,y:2.1,a:face(10.1,11.6,11.6,10.8),pose:'gaze'},
+    {id:'tree',x:10.7,z:13.2,y:2.1,a:face(10.7,13.2,12.35,13.5),pose:'tally'},
+    {id:'falls',x:9.2,z:8.4,y:2.1,a:face(9.2,8.4,0,-4),pose:'gaze'}
+   ],
+   night:[0,1],seed:901
+  }
+ }
+ if(sid==='sturgeon'){
+  if(id==='rollo')return {
+   spots:[
+    {id:'boat',x:9.2,z:6.0,y:1.5,a:-2.4,pose:'sit',sits:.5},
+    {id:'fire',x:6.3,z:5.6,y:1.5,a:face(6.3,5.6,7.4,6.6),pose:'warm'},
+    {id:'ribs',x:4.6,z:1.2,y:1.5,a:face(4.6,1.2,2,-3),pose:'gaze'},
+    {id:'poles',x:11.6,z:4.6,y:1.5,a:PI/2,pose:'mend'},
+    {id:'jaw',x:13.4,z:2.2,y:1.5,a:face(13.4,2.2,17.6,-3.4),pose:'gaze'}
+   ],
+   night:[0,1],seed:1001
   }
  }
  if(s.build==='balloon'){

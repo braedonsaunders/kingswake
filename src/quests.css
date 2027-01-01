@@ -113,3 +113,15 @@
 @media(max-width:385px){#q-book nav button{font-size:12px}}
 #q-book .q-plain{background:linear-gradient(100deg,#0b1c23,#16333380)}
 #q-book .q-plain>.icon{position:absolute;right:34px;font-size:84px;opacity:.13;color:var(--gold)}
+#q-book .q-order>.icon,#q-book .q-order small{color:var(--ink)}
+#q-book .q-order.q-hero{background:linear-gradient(120deg,#102528 35%,color-mix(in srgb,var(--ink) 29%,#081b21))}
+#q-book .q-order.q-hero svg{left:70%;width:25%;opacity:.65;transform:rotate(-9deg)}
+#q-book .q-ranks{display:flex;gap:5px;margin:8px 0 12px}
+#q-book .q-ranks i{width:25px;height:5px;transform:skew(-28deg);border:1px solid var(--ink)}
+#q-book .q-ranks .earned{background:var(--ink)}
+#q-book p.q-oath{border-left:2px solid var(--ink);padding-left:14px;font-size:15px;color:#efcea4}
+@media(max-width:980px){#q-book nav button{padding-inline:6px;letter-spacing:.06em}}
+@media(max-width:840px){#q-book nav span{display:none}}
+@media(max-width:440px){#q-book nav button{padding-inline:2px;font-size:12px;letter-spacing:.02em}}
+#q-book article:has(.q-order){background:linear-gradient(115deg,#081d24de,#0c232ac9)}
+#q-book .q-hero.q-order>.icon{height:74%;top:13%;width:22%;left:73%}

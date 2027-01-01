@@ -28,9 +28,9 @@ import {forestFeatures} from './forestFeatures.js'
 // tile, including when an inlet is much more expensive than open water.
 function ring(root,span,radius,create,patches,fillTime=900){
  const cache=new Map()
- let sx=Infinity,sz=Infinity,revision=0,changed=false,visible
+ let sx=Infinity,sz=Infinity,bx=0,bz=0,revision=0,changed=false,visible
  const pending=[]
- function scan(x,z,active=true){
+ function scan(x,z,active=true,bow=null){
   if(!active){
    // A sprint can outpace the finest grass ring. Retain a short wake
    // of completed cells for a camera turn, without scheduling new ones.
@@ -43,15 +43,24 @@ function ring(root,span,radius,create,patches,fillTime=900){
    }
    return
   }
-  if((x-sx)**2+(z-sz)**2<(.09*span)**2)return
+  const dx=bow?bow.x-x:0,dz=bow?bow.z-z:0
+  if((x-sx)**2+(z-sz)**2+(dx-bx)**2+(dz-bz)**2<(.09*span)**2)return
+  bx=dx;bz=dz
   sx=x;sz=z;changed=true
   pending.length=0
-  const limit=radius+span*.86
-  for(let i=Math.floor((x-limit)/span);i<=Math.floor((x+limit)/span);i++){
-   for(let j=Math.floor((z-limit)/span);j<=Math.floor((z+limit)/span);j++){
+  // Extend just a narrow corridor of stands in the direction of
+  // travel. A tack drops the old jobs on the very next scan.
+  const limit=radius+span*.86,len=dx*dx+dz*dz
+  const ahead=(u,v)=>{
+   if(!len)return false
+   const f=Math.min(1,(u*dx+v*dz)/len)
+   return f>0&&(u-f*dx)**2+(v-f*dz)**2<(span*1.25)**2
+  }
+  for(let i=Math.floor((x+Math.min(0,dx)-limit)/span);i<=Math.floor((x+Math.max(0,dx)+limit)/span);i++){
+   for(let j=Math.floor((z+Math.min(0,dz)-limit)/span);j<=Math.floor((z+Math.max(0,dz)+limit)/span);j++){
     const cx=(i+.5)*span,cz=(j+.5)*span
     const d2=(cx-x)**2+(cz-z)**2
-    if(d2>limit*limit)continue
+    if(d2>limit*limit&&!ahead(cx-x,cz-z))continue
     const key=i+65536*j
     let tile=cache.get(key)
     if(!tile){
@@ -68,7 +77,7 @@ function ring(root,span,radius,create,patches,fillTime=900){
   pending.sort((a,b)=>b.distance-a.distance)
   for(const [key,t] of cache){
    const d2=(x-t.x)**2+(z-t.z)**2
-   if(d2<limit*limit)continue
+   if(d2<limit*limit||ahead(t.x-x,t.z-z))continue
    if(t.mesh)t.mesh.visible=false
    if(d2<(limit+span*.85)**2)continue
    if(t.mesh){t.batch.remove();t.mesh.geometry.dispose()}
@@ -428,7 +437,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   const sprint=!helm?.ashore&&delta>6.25&&delta<1600
   lastX=x;lastZ=z
   shorten(dt)
-  for(const stream of rings)stream.scan(x,z,stream!==ground||!sprint)
+  for(const stream of rings)stream.scan(x,z,stream!==ground||!sprint,stream===stands?helm?.bowAhead:null)
   stands.fill(start+.83)
   ridge.fill(start+1.17)
   brush.fill(start+1.48)
@@ -473,7 +482,12 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
    yield
   }
  }
+ if(import.meta.env?.VITE_DIAG)update.woodlot=(x,z)=>{
+  const n=forest.midSpan,t=stands.cache.get(Math.floor(x/n)+65536*Math.floor(z/n))
+  return !!t&&!t.work
+ }
  update.stats=()=>({
+  stands:stands.pending.length,ridge:ridge.pending.length,
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)
  })

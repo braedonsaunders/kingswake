@@ -1,3 +1,4 @@
+import {counters,lodgings} from './shoreCounters.js'
 // Same counter indexes as shopTalk. Keep the introduction, the till and
 // weapon states, and the original recordings indexed under the old words.
 const replies={
@@ -19,7 +20,7 @@ const replies={
 }
 for(const name of Object.keys(replies))replies[name]=replies[name].split('|')
 export function counterReply(name,index){
- return replies[name]?.[index-1]
+ return (replies[name]||counters[name])?.[index-1]
 }
 
 // The old inn pages have one answer for every house. Here the job
@@ -34,4 +35,4 @@ for(const id of Object.keys(rooms)){
  const [a,b,c,guest,calm,more]=rooms[id].split('|').map(t=>'“'+t+'”')
  rooms[id]={'dry-1':a,'dry-2':b,'dry-3':c,'bar-guest':guest,'bar-calm':calm,'bar-more':more}
 }
-export const innReply=(id,key)=>rooms[id]?.[key]
+export const innReply=(id,key)=>(rooms[id]||lodgings[id])?.[key]

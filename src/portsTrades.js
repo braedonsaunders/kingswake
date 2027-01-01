@@ -4,7 +4,7 @@ import {sides,tau,iron,granite,soot,oak,honey,brass,gilt,lime} from './portsMaso
 import {band,moulding,lathe,slab,scale,norm} from './timbers.js'
 import {wrought,worn} from './portsIronwork.js'
 import {openBoat,oar} from './boatwright.js'
-import {turns} from './cordage.js'
+import {turns,sweep} from './cordage.js'
 import {has} from './props.js'
 
 // The desks where a town hears petitions, each carrying the tools of its
@@ -95,7 +95,7 @@ function office(b){
  if(has('scrolls'))b.put('scrolls',-.36,.95,-.24,2.6,.8)
 }
 
-function balance(b){
+export function balance(b){
  lathe(b,'brass',brass,0,.94,-.05,[[.3,0],[.3,.03],[.26,.05],[.12,.1],[.07,.17],[.055,.3],[.085,.34],[.085,.37],[.05,.42],[.036,.9],[.034,1.35],[.06,1.38],[.06,1.42],[.03,1.46],[.05,1.52],[.03,1.6],[.0001,1.63]],18)
  b.tube('brass',gilt,Array.from({length:17},(_,i)=>{const t=i/8-1;return [t*1.34,2.36+.075*(1-t*t)-.035*t+(abs(t)>.92?.02:0),-.05]}),t=>.017+.021*sin(t*PI),8)
  for(const f of sides){
@@ -175,19 +175,19 @@ function flames(b){
   b.effect('halo',x,y+h+.45,0,1)
  }
 }
+export function ironPike(b,x,dye,base=.94){
+ b.tube('oak',honey,[[x,base,-.38],[x,1.8,-.38],[x,2.66,-.38]],.019,8)
+ lathe(b,'brass',worn,x,2.6,-.38,[[.02,0],[.026,.02],[.022,.1],[.016,.14]],8)
+ for(const f of sides){
+  const q=[[x,2.72,-.38+f*.007],[x+.05,2.79,-.38],[x,3.0,-.38]],p=[[x,2.72,-.38+f*.007],[x-.05,2.79,-.38],[x,3.0,-.38]]
+  f>0?(b.face('brass',0xb9c3cc,...q),b.face('brass',0x8d97a0,p[2],p[1],p[0])):(b.face('brass',0xb9c3cc,q[2],q[1],q[0]),b.face('brass',0x8d97a0,...p))
+ }
+ b.cord(turns(x,2.52,-.38,.021,.006,5),.006,dye,4)
+}
 function arms(b,l){
  // Shields hung along the desk, pikes racked behind them.
  for(const y of [1.35,2.3])moulding(b,'oak',walnut,[[-1.95,y,-.3],[1.95,y,-.3]],[0,0,1],[[-.05,-.045],[.05,-.045],[.06,0],[.05,.045],[-.05,.045]])
- for(let i=0;i<7;i++){
-  const x=(i-3)*.56
-  b.tube('oak',honey,[[x,.94,-.38],[x,1.8,-.38],[x,2.66,-.38]],.019,8)
-  lathe(b,'brass',worn,x,2.6,-.38,[[.02,0],[.026,.02],[.022,.1],[.016,.14]],8)
-  for(const f of sides){
-   const q=[[x,2.72,-.38+f*.007],[x+.05,2.79,-.38],[x,3.0,-.38]],p=[[x,2.72,-.38+f*.007],[x-.05,2.79,-.38],[x,3.0,-.38]]
-   f>0?(b.face('brass',0xb9c3cc,...q),b.face('brass',0x8d97a0,p[2],p[1],p[0])):(b.face('brass',0xb9c3cc,q[2],q[1],q[0]),b.face('brass',0x8d97a0,...p))
-  }
-  b.cord(turns(x,2.52,-.38,.021,.006,5),.006,l.dye,4)
- }
+ for(let i=0;i<7;i++)ironPike(b,(i-3)*.56,l.dye)
  for(let i=0;i<3;i++)b.put('shield',(i-1)*1.16,1.14,-.17,0,1)
  b.put('sword',-.9,.965,.28,1.7,1);b.put('sabre',.95,.965,.3,-1.5,1);if(has('helmet'))for(const f of sides)b.put('helmet',f*1.62,.94,.12,-f*.4,1)
 }
@@ -283,16 +283,88 @@ function tender(b,l,k,i){
  b.lamp(.37,4.26,1.6,1.32)
 }
 
+// Season the smaller cuts on open bearers. The pale ends face the water.
 function timber(b,l,k,i){
- if(k)return
- for(const f of sides){
-  b.box('oak',soot,0,-.34,1.61*f,2.64,.61,.38)
-  for(const s of sides)b.facets('oak',oak,s*1.09,-.14,1.61*f,.128,2.76,.09,7)
+ const tiers=[2,4,3][i],high=tiers*1.74
+ if(!k)for(const f of sides){
+  const z=1.63*f
+  for(const g of sides)b.facets('oak',oak,g*1.13,-.61,z,.175,high+1.37,.124,7)
+  for(let j=0;j<tiers;j++)b.box('oak',soot,0,j*1.74-(j?0:.61),z,2.66,j?.19:.8,.38)
+  for(const g of sides)b.beam('oak',honey,[g*1.1,high-1.51,z],[0,high+.51,z],.22)
  }
- for(let j=0;j<3;j++)for(let n=j;n<3;n++){
-  const x=(n-1-j*.5)*.67,y=.59+j*.614,z=2.51+.21*sin(i+n*7+j)
-  b.tube('bark',0x6b4734,[[x,y,-2.37],[x,y,z]],.338,9)
-  b.beam('oak',0xd8a769,[x,y,z-.04],[x,y,z+.02],.48,.48)
+ for(let j=0;j<tiers;j++)for(let n=0;n<5;n++){
+  const x=(n<3?n-1:n-3.5)*.67,y=.53+j*1.74+(n<3?0:.6),z=2.44+.22*sin(i+n*7+j*4)
+  if(!k){
+   b.tube('bark',n%2?0x836044:0x674936,[[x,y,-2.37],[x,y,z]],.338,9)
+   for(const f of sides)for(let a=0;a<9;a++){
+    const end=t=>[x+f*.315*cos(t*tau/9),y+.315*sin(t*tau/9),f>0?z:-2.37]
+    b.face('oak',j%2?0xe1ab6b:0xd8a769,[x,y,f>0?z:-2.37],end(a),end(a+1))
+   }
+  }else{
+   b.tube('oak',oak,[[x-.02,y+.05,z+.01],[x+.07,y+.12,z+.01],[x+.11,y+.29,z+.01]],.012,4)
+  }
+ }
+ if(k)for(const f of sides){
+  for(let j=0;j<tiers;j++)b.beam('oak',honey,[f*1.24,j*1.74,-1.72],[f*1.24,(j+1)*1.74,1.72],.14)
+  b.lamp(f*1.08,high+.24,1.94,1.53)
+ }
+}
+
+// The outer racks foot two pairs of sheers. Rake the heads over the quay
+// to lift whole mast pines clear of the tree crowns and the house fronts.
+function mastTree(b,p,k){
+ const racks=[0,2]
+ const stations=racks.map((j,i)=>[i?7.4:-7.4,p.levels[j]-b.y+(i?21:15),6])
+ const along=t=>stations[0].map((v,j)=>v+t*(stations[1][j]-v))
+ for(const [i,j] of racks.entries()){
+  const [x,y,z]=stations[i],foot=p.levels[j]-b.y,h=y+3.67
+  const [u,v]=p.stands[j]
+  for(const f of sides){
+   const a=[u+f*1.12,foot-.25,v+f*1.63],c=[x-f*.39,h,z-f*.28]
+   if(!k){
+    b.tube('oak',honey,[a,c],t=>.39-.16*t,8)
+    b.tube('oak',0x996837,[[x,h,z],[x,y,z+f*.89],[x,y-.86,z]],.108,6)
+    b.tube('oak',soot,[[x,h,z],[u-f*1.1,foot+.83,v+f*1.61]],.067,5)
+   }else{
+    const [gx,gz]=p.stands[1]
+    b.cord([[x,h,z],[gx+1.11*f,p.levels[1]-b.y+6.52,gz-1.63]],.063,0x926646,5)
+   }
+  }
+  if(!k){
+   b.beam('oak',soot,[x-.93,h,z],[x+.93,h,z],.58,1.16)
+   b.facets('fire',0x9db77a,x,h+.29,z,.62,1.23,.41,6)
+   b.facets('oak',oak,x,h+1.52,z,.84,.97,.04,6)
+  }else{
+   b.effect('glow',x,h+.91,z,6.2)
+   b.facets('oak',soot,x,h-.97,z,.34,.87,.32,8)
+   for(let a=0;a<6;a++){
+    const m=b.at(x,h,z,a*tau/6)
+    m.beam('oak',soot,[0,.28,.62],[0,1.54,.41],.11)
+   }
+   for(let n=0;n<4;n++)b.tube('hemp',honey,[along(i-.044+n*.022),along(i-.033+n*.022)],.826-i*.15,12)
+  }
+ }
+ const log=[along(-.34),along(1.34)],radius=t=>.84-.28*t
+ if(!k)b.tube('oak',0xffd89a,log,radius,12)
+ const cut=[[],[]]
+ sweep(log,radius,12,(point,normal,u,d)=>cut[d?1:0].push(point))
+ for(let j=0;j<12;j++){
+  if(!k){
+   b.face('oak',0xc58b4a,log[0],cut[0][j+1],cut[0][j])
+   b.face('oak',0xe6bb7c,log[1],cut[1][j],cut[1][j+1])
+   continue
+  }
+  // Broken ribbons left by the drawknife. Use the same facets as the
+  // peeled wood so no slivers of pale grain come through the bark.
+  const strip=(i,t)=>cut[0][i].map((p,v)=>{
+   const q=p+t*(cut[1][i][v]-p),axis=log[0][v]+t*(log[1][v]-log[0][v])
+   return q+.024*(q-axis)
+  })
+  for(const [start,end] of [[0,.12],[.39,.48],[.76,.81],[.94,1]]){
+   const edge=(i,t)=>strip(i,t===0||t===1?t:Math.min(.994,t+.054*sin(i*tau/6+t*28)+.017*sin(i*tau*5/12+t*8)))
+   const a=edge(j,start),c=edge(j+1,start),d=edge(j+1,end),e=edge(j,end)
+   if(start===0||end===1||a[0]+.25<e[0]&&c[0]+.25<d[0])b.face('bark',0x906044,a,c,d,e)
+  }
  }
 }
 
@@ -351,19 +423,69 @@ function chime(b,l,k,i){
  }
 }
 
+// A forged cross-peen. Each station gives the height and depth either
+// side of the eye. Cant the head and the bindings together on the haft.
 function hammer(b,l,k){
+ const point=(u,v,z)=>[.42+.992*u+.126*v,8.29-.126*u+.992*v,z]
+ const ring=(u,h,d,cut)=>[[-h,-d+cut],[-h,d-cut],[-h+cut,d],[h-cut,d],[h,d-cut],[h,-d+cut],[h-cut,-d],[-h+cut,-d]].map(([v,z])=>point(u,v,z))
  if(!k){
   b.facets('granite',0x605859,0,-.8,0,2.08,4.38,1.58,8)
   b.facets('brass',iron,0,3.1,0,1.84,.46,1.74,8)
-  b.beam('oak',oak,[-.62,2.89,0],[.52,8.74,0],.97)
-  b.beam('brass',iron,[-2.92,8.74,0],[3.77,7.88,0],2.84,2.42)
-  for(const f of sides){
-   const x=.44+f*3.2,y=8.26-f*.41
-   b.beam('brass',0xb78a53,[x-.41*f,y,0],[x+.42*f,y-.1*f,0],3.11,2.64)
+  b.tube('oak',oak,[point(0,-5.4,0),point(0,-3.1,0),point(0,1.52,0)],t=>.47+.11*t,10)
+  // Draw the lower bevels in the light of the coals, even in deep shade.
+  const sections=[
+   [-3.6,1.31,1.09,.22],[-3.46,1.51,1.28,.29],[-2.91,1.51,1.28,.29],
+   [-2.75,1.37,1.15,.25],[-2.67,1.18,.94,.23],[-1.36,1.07,.89,.2],
+   [-.9,1.23,1.04,.22],[.9,1.23,1.04,.22],[1.45,1.04,.88,.21],
+   [2.56,.69,.81,.16],[3.39,.36,1.18,.1],[3.65,.19,1.23,.07]]
+  const colours=[0xb0a598,worn,0xb79156,wrought,0x57616a,worn,0x535965,worn,0x4b5660,worn,0xbdb097]
+  let last
+  for(const [j,row] of sections.entries()){
+   const rim=ring(...row)
+   if(last)for(let i=0;i<8;i++){
+    const n=(i+1)%8
+    if(i===1||i===7){
+     // Two pools of firelight fading up the bevel and out to the cold ends.
+     const edge=(p,lower)=>{
+      const heat=1/(1+1.65*(abs(p[0])-1.09)**2)
+      return b.vertex('fire',0x974822,p,[-.09,-.7,i===1?.7:-.7],0,0,(lower?.87:.19)*(.09+heat))
+     }
+     const a=edge(last[i],i===1),c=edge(rim[i],i===1),d=edge(rim[n],i===7),e=edge(last[n],i===7)
+     b.link('fire',a,c,d,a,d,e)
+    }else b.face('brass',i===0?0xa75a32:i%2?0xada99c:colours[j-1],last[i],rim[i],rim[n],last[n],.69)
+   }
+   if(!j||j===sections.length-1){
+    for(let i=0;i<8;i++)b.face('brass',j?worn:0x909295,point(row[0],0,0),rim[j?(i+1)%8:i],rim[j?i:(i+1)%8])
+   }
+   last=rim
   }
- }else{
-  for(const f of sides)b.fire(f*.97,3.56,.89,1.14,1.87,{halo:5,smoke:.69})
-  for(let j=0;j<5;j++)b.box('brass',iron,-.39+j*.145,4.17+j*.75,0,1.21,.24,1.21)
+  return
+ }
+ for(const f of sides){
+  const x=f*1.09
+  lathe(b,'brass',wrought,x,3.55,.84,[[.31,0],[.29,.12],[.56,.37],[.58,.44],[.48,.48]],12)
+  b.fire(x,3.99,.84,1.14,1.87,{halo:5,smoke:.69})
+  // The square drift through the eye, a recessed diamond in a copper rim.
+  const cheek=(u,v,z)=>point(f*u,v,f*z)
+  const diamond=(r,z)=>[[0,-r],[r,0],[0,r],[-r,0]].map(([u,v])=>cheek(u,v,z))
+  const rim=diamond(.86,1.045),lip=diamond(.71,1.19),inner=diamond(.53,1.19),sink=diamond(.41,1.07)
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4,low=i===0||i===3
+   b.face(low?'fire':'brass',low?0x66361e:brass,rim[i],rim[j],lip[j],lip[i])
+   b.face('brass',gilt,lip[i],lip[j],inner[j],inner[i])
+   b.face('brass',low?wrought:worn,inner[i],inner[j],sink[j],sink[i])
+  }
+  b.face('brass',iron,...sink)
+  for(const u of [-.63,.63])for(const v of [-.76,.76])b.tube('brass',brass,[cheek(u,v,1.03),cheek(u,v,1.14),cheek(u,v,1.17)],t=>.104-.099*t**4,7)
+  // Unequal bright nicks where the corners have been struck away.
+  for(let i=0;i<9;i++){
+   const u=-3.45+.19*(1+sin(i*7)),v=.9-.21*i+.061*sin(i*4),n=.023+.107*cos(i*4)**2
+   b.face('brass',0xc0b39c,cheek(u*f,v,1.284),cheek((u+.031)*f,v-.06,1.284),cheek((u+n)*f,v+.17,1.284))
+  }
+ }
+ for(let j=0;j<5;j++){
+  const v=-4.29+j*.68
+  b.tube('brass',j===4?brass:worn,[point(0,v,0),point(0,v+.044,0),point(0,v+.18,0),point(0,v+.22,0)],t=>.57+.049*sin(t*PI),10)
  }
 }
 
@@ -406,6 +528,7 @@ function yard(b,l,k,i){
 const shape={west:tender,oak:timber,rook:scales,thorn:tusk,bell:chime,cairn:hammer,ash:coal,drift:yard}
 export function trade(b,p,l,k){
  if(k===2)return
+ if(p.id==='oak')mastTree(b,p,k)
  p.stands.forEach(([x,z,,,a],i)=>{
   const m=b.at(x,p.levels[i]-b.y,z,a)
   shape[p.id](m,l,k,i)

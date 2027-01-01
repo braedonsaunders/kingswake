@@ -88,14 +88,14 @@ function getTimetableTex(){
  g.strokeStyle='#e2c060';g.lineWidth=18;g.strokeRect(16,16,W-32,H-32)
  g.textAlign='center'
  g.fillStyle='#f8e08a';g.font='bold 68px Georgia, serif'
- g.fillText('WAGONER’S COACH TIMETABLE',W/2,110,W-90)
+ g.fillText('GANDER CARAVAN TIMETABLE',W/2,110,W-90)
  g.fillStyle='#e2c060';g.fillRect(58,136,W-116,5)
  g.textAlign='left'
  const rows=[
   ['08:10 NORTH MAIL','DELAYED (38 YRS)','#f06852'],
-  ['12:45 NORTH BAY','NO TRACK YET','#f0c458'],
+  ['12:45 CROWN SHORE','NO ROAD YET','#f0c458'],
   ['16:15 THREE CARTS MILK','STILL WAITING','#f0c458'],
-  ['NEXT REAL COACH','ASK OTTAWA','#8cd896']
+  ['NEXT REAL CARAVAN','ASK THE CAPITAL','#8cd896']
  ]
  let ry=228
  for(const [left,right,col] of rows){
@@ -107,7 +107,7 @@ function getTimetableTex(){
   ry+=96
  }
  g.textAlign='center';g.fillStyle='#c0ced6';g.font='bold 38px Georgia, serif'
- g.fillText('FLAGMAN ON DUTY: Z. PLOUFFE',W/2,590,W-90)
+ g.fillText('BRIDGE KEEPER ON DUTY: Z. PLOUFFE',W/2,590,W-90)
  _timetableTex=sharpSignTex(c)
  return _timetableTex
 }
@@ -920,7 +920,7 @@ export function veuveTrestleYard(kit,pr){
   addBatch(bellGrp,bb,brassMat,disposables,true,false)
  }
 
- // --- B. Huge Crisp Chalked "WAGONER’S COACH TIMETABLE" Board facing the yard & road (at x=-4.4, z=12.8) ---
+ // --- B. Huge Crisp Chalked "GANDER CARAVAN TIMETABLE" Board facing the yard & road (at x=-4.4, z=12.8) ---
  const ttX=-4.4,ttZ=12.8,ttY=gnd(ttX,ttZ)
  for(const dx of [-1.02,1.02])addBox(wood,.14,2.45,.14,ttX+dx,ttY-.12,ttZ,0x523c28)
  addBox(wood,2.38,1.50,.10,ttX,ttY+1.02,ttZ,0x483422,.24)

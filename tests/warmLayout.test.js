@@ -1,3 +1,4 @@
+import {spares} from '../src/late.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {CanvasTexture,Scene,PerspectiveCamera,Mesh,MeshStandardMaterial} from 'three'
@@ -63,4 +64,11 @@ test('only a saved helm prepares the ship surfaces and the watch before play',()
  }
  step(false)
  assert.equal(samples().length,list.length)
+})
+
+test('The first harbour draws are needed before a fast sailing start',()=>{
+ const sample={geometry:{drawRange:{count:0}},userData:{}}
+ assert.equal(spares(sample),true)
+ sample.userData.approach=true
+ assert.equal(spares(sample),false)
 })

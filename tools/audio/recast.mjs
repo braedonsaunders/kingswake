@@ -1,3 +1,4 @@
+import {streetStories} from '../../shared/strangers.js'
 import {orcWords,orcWork,orcLife,orcGifts,orcDeck} from '../../shared/orcSpeech.js'
 import {orcStreets} from '../../shared/orcStreets.js'
 import {voiceParts,partOf,officerPart} from '../../shared/voiceParts.js'
@@ -166,6 +167,35 @@ function report({rows,shared,watch,captain,pool,visits,lines,barks,handlers}){
  const files=[...unique.values()],total=items=>items.reduce((n,c)=>n+chars(c.text),0)
  const active=rows.filter(r=>r.recorded)
  p('# Voices of the six peoples')
+ const schedule=[],detail=[]
+ for(const people of ['orc','dwarf','elf','gral','vesk','krell']){
+  const fresh=lines.filter(l=>l.id.startsWith('hello.'+people+'-'))
+  if(!fresh.length)continue
+  const clips=fresh.flatMap(l=>l.clips)
+  const roles=lines.filter(l=>l.id.startsWith('recast.'+people+'-')).flatMap(l=>l.clips)
+  const groups=['Greetings, work and customs','Street conversations','Ship stations, orders and replies','Watch and battle','Children']
+  const buckets=groups.map(()=>[])
+  for(const {id,clips} of fresh){
+   const key=id.split('.')[2].replace(/-\d+$/,'')
+   const i=id.includes('-young')?4:key.startsWith('street')?1:
+    key.startsWith('aboard-')||key in orcDeck||key==='watch'?2:
+    /^(law|alarm|uneasy|memory|idle|spot|attack|fear|surrender|victory|hurt|die|board|patrol|relief|bear|charge)$/.test(key)?3:0
+   buckets[i].push(...clips)
+  }
+  schedule.push([people+' · named roles',total(roles),schedule.length+1])
+  groups.forEach((g,i)=>schedule.push([people+' · '+g,total(buckets[i]),schedule.length+1]))
+  detail.push([people,streetStories[people].length,streetStories[people].filter(s=>s.parts.length===3).length,clips.length,total(clips),total([...new Map(clips.map(c=>[c.text,c])).values()]),total(roles)])
+ }
+ table(['Group','Characters','Order of importance'],schedule)
+ p('Record orcs first after voice selection. Characters count each performance once, excluding directions. Named roles include existing cues awaiting a new reader. The distinct column counts identical ambient subtitles once across performers.')
+ table(['People','Scenes','Trios','New takes','Ambient characters','Distinct','Named recasts'],detail)
+ p('## Performance notes')
+ p('Hull origin sets the watch on dwarf, elf and orc vessels. A hired captain brings a watch of their own people to a common hull. Named officers keep their individual parts. Street exchanges need two or three neighbours in earshot. At cliff settlements those neighbours can be generated residents.')
+ p('Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. They call small change *shavings* and reckon prices in crowns. Leave a beat for the other hand to dispute the figure.')
+ p('Elves use *ava* for a welcome, *ith* for something still living, *sai* for a beloved one. Let a long interval go by in the space of a breath.')
+ p('Gral say *omm* to ask for quiet, *dun* for the deep, *hu* for shared breath. Hold the space after a thought. A reply may come only after the sound has died away.')
+ p('Vesk say *sess* for safe footing, *iss* for a debt, *sava* to release it. Keep the terms clear and the voice low. A warning can sound like an invitation.')
+ p('Krell call *kir* for first claim, *tek* for a handoff and *ra* for the sudden quiet before a drop. Pick up cut-off lines quickly. Give the last line space.')
  p('Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-voices.md`. This reads the local cast, recording index and actual harbour plans. No recording service is involved.')
  p('## Recording order')
  p('1. Recast the named town speakers and quest contacts. Keep one distinctive performer per principal. In the orc pass start with Nell Hake, Rue Moss, Mogra and the other town speakers below. Keep language and accent where the scene calls for them.\n2. Recast the officers, the two hunters and the road parties. Keep each officer across hiring, rescue and orders. Cut the shared prize and signal replies once per people.\n3. Recast innkeepers, card players and shopkeepers. Split shared counter files by the new reader before replacing audio.\n4. Record the village quest givers, then the remaining villagers and racers with the corresponding ambient cast. Give children only the young part. Use the household decisions below for seasonal visitors.')
@@ -199,7 +229,7 @@ function report({rows,shared,watch,captain,pool,visits,lines,barks,handlers}){
  p('Street speakers have to be awake, visible to the listener and within twelve metres. They take turns and leave the floor to a conversation or a fight. A street scene rests twenty minutes. The same recent lines are withheld for ten minutes on shore. A job only becomes fresh news if the listener finished it in this session. Great beast stories use gifts already earned. An unnamed deck hand follows the ship’s people when no individual origin is given.')
  p('All new recordings are pending until their keys appear in the voice index. The recording files use the hello/orc- and recast/orc- prefixes. Existing subtitles and recordings retain their own keys. Replaced clips are excluded from new recording jobs.')
  p('## Streaming baseline')
- p('Before recording the new parts, the unchanged index covers 12,398 clips. The full index is 861,556 bytes. The startup manifest is 5,008 bytes, with 36 line buckets, 94 speaker banks and 36 spare buckets fetched on demand. Node 26.14 retained about 14 KB per parsed manifest and 2.11 MB per full index. These estimates use the change in heap after garbage collection across 1,000 manifest copies and 12 index copies. They exclude decoded sound, which has its own 48 MB cache limit.')
+ p('Before recording the new parts, the unchanged index covers 12,398 clips. The full index is 861,556 bytes. The startup manifest is 5,008 bytes, with 36 line buckets, 94 speaker banks and 36 spare buckets fetched on demand. Node 26.14 retained about 14 KB per parsed manifest and 3.33 MB per full index. These estimates use the change in heap after garbage collection across 1,000 manifest copies and 12 index copies. The client loads each shore book on demand. In a separate Node run the five new books together added about 3.34 MB of retained heap after loading the orc book. These estimates exclude decoded sound, which has its own 48 MB cache limit.')
  p('## Casting sheet')
  p('Every named role has a new part. The longest stay on the annual route settles the household of each seasonal visitor. These visitors keep the same part at both stops. The four largest orc camps require 31 individual leads across the orc cast. Each other people has 25. In addition to the ten original parts, m5 and m6 are men, x1 and x2 cover either adult register, and young2 and young3 keep children distinct.')
  p('The release owner fills the empty recording IDs in `tools/audio/cast.json`. The four m parts and four f parts are adult men and women. The shared old and young parts must work for either sex. The young part is a child. The village thresholds are under 16 for children and 58 or older for elders. A child model always keeps a child’s voice. Until a slot has its own lines in `shared/strangers.js`, the game keeps the current readings. Pending lines use their own subtitles.')

@@ -5,11 +5,11 @@ import {parts,share,afloat} from './walks.js'
 import {echoById} from '../shared/echoes.js'
 import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
-import {sites,siteById} from '../shared/sites.js'
+import {sites,siteById,markAt} from '../shared/sites.js'
 import {townAt} from '../shared/lakeside.js'
 import {keeps,tunes} from '../shared/keeps.js'
 import {hoards,hoardIds,letters,adrift} from '../shared/treasure.js'
-import {allowed,opening} from '../shared/talk.js'
+import {allowed,isNight,opening} from '../shared/talk.js'
 import {places} from '../shared/places.js'
 import {tickDrift,grantMap} from '../server/drift.js'
 import {bank,story} from '../src/soundbank.js'
@@ -23,7 +23,23 @@ function party(){
  return {w,p,q,v:w.w.province,book:w.w.province.sites,events}
 }
 // Puts somebody within reach of a mark, on whatever is there to stand on.
+function stand(p,id,mark,w){
+ const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),at=markAt(s,m,w?.w?.time,w?.w)
+ p.travel={x:at.x+.4,y:at.y,z:at.z,yaw:0,pitch:0,steps:0}
+ return [s,m]
+}
 const pass=(w,n=.4)=>{for(let i=0;i<n*10+1;i++)w.tick()}
+function say(w,p,id,mark,node,words){
+ const [s,m]=stand(p,id,mark,w),i=m.talk.nodes[node].choices.findIndex(c=>c.say.includes(words))
+ assert.ok(i>=0,node+': '+words)
+ w.action(p,{type:'site',site:id,mark,node,choice:i});pass(w)
+ return m.talk.nodes[node].choices[i]
+}
+function turn(w,p,id,mark,to){
+ const [s,m]=stand(p,id,mark,w)
+ for(let i=0;i<m.steps&&(w.w.province.sites.state[id+'.'+mark]??m.start??0)!==to;i++){w.action(p,{type:'site',site:id,mark});pass(w)}
+ assert.equal(w.w.province.sites.state[id+'.'+mark],to)
+}
 
 test('every place is complete: its pages, gifts, rumours, maps and sounds all exist',()=>{
  assert.equal(siteById.size,sites.length)
@@ -170,4 +186,33 @@ test('the bottle stays visible for a wader, swimmer or rower and is taken once, 
   assert.equal(v.drift.length,0)
   assert.deepEqual(events.filter(e=>e.type==='fished'||e.type==='map').map(e=>e.only),[p.id])
  }
+})
+test('the mine and island locks open only when they are read correctly',()=>{
+ const {w,p,book}=party()
+ for(const id of ['nightglass','mine','sisters']){
+  // The answer is written at the place itself. Here every answer is tried.
+  const s=siteById.get(id),wheels=s.marks.filter(m=>m.steps),good=[]
+  const go=(i,r)=>{if(i===wheels.length){if(s.solved.test(k=>r[k]))good.push(r);return}for(let n=0;n<wheels[i].steps;n++)go(i+1,{...r,[wheels[i].id]:n})}
+  go(0,{})
+  assert.equal(good.length,1,id)
+  for(const m of wheels)turn(w,p,id,m.id,good[0][m.id])
+  assert.ok(book.open[id+'.'+s.solved.gate],id)
+ }
+ assert.ok(p.keeps.includes('chord'))
+})
+
+test('a letter lost at Frank’s Bay lets a garrison go home, once, and only by night',()=>{
+ const {w,p,q,book}=party(),fort=siteById.get('lavase'),captain=fort.marks.find(m=>Object.values(m.talk?.nodes||{}).some(n=>n.need?.keep==='letter'))
+ const lady=siteById.get('brigade').marks.find(m=>m.talk&&Object.values(m.talk.nodes).some(n=>(n.choices||[]).some(c=>c.keep==='letter')))
+ const [node,page]=Object.entries(lady.talk.nodes).find(([,n])=>(n.choices||[]).some(c=>c.keep==='letter'))
+ w.w.time=300;say(w,p,'brigade',lady.id,node,page.choices.find(c=>c.keep).say)
+ assert.ok(p.keeps.includes('letter'));assert.ok(!q.keeps.includes('letter'))
+ const [last,end]=Object.entries(captain.talk.nodes).find(([,n])=>(n.choices||[]).some(c=>c.open==='relieved')),c=end.choices.find(c=>c.open==='relieved')
+ assert.ok(!isNight(w.w.time));say(w,p,'lavase',captain.id,last,c.say)
+ assert.ok(!book.open['lavase.relieved'],'nobody is there by day')
+ w.w.time=1700;say(w,q,'lavase',captain.id,last,c.say)
+ assert.ok(!book.open['lavase.relieved'],'only whoever has the letter')
+ say(w,p,'lavase',captain.id,last,c.say)
+ assert.equal(book.open['lavase.relieved'],'Iris')
+ assert.ok(p.keeps.includes('button')&&!p.keeps.includes('letter'))
 })

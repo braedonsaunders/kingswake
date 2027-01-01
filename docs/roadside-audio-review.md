@@ -1,8 +1,8 @@
 # Review of the 1,855 inherited recordings
 
-The comparison uses the recording script and line keys at `24000ce3d`. This is a review of the words associated with each recording. It cannot detect an actor deviating from the script. The 173 entries below were retired. The other 1,682 keep their original files. The list includes conservative calls where a name could be geographic or a machine could have another use. Real bays and rivers, forge bellows, steam for bending timber, ferry cables and wagon traffic still belong on the lake.
+The comparison uses the recording script and line keys at `24000ce3d`. This is a review of the words associated with each recording. It cannot detect an actor deviating from the script. The 180 entries below were retired. The other 1,675 keep their original files. The list includes conservative calls where a name could be geographic or a machine could have another use. Real bays and rivers, forge bellows, steam for bending timber, ferry cables and wagon traffic still belong on the lake.
 
-The [replacement script](roadside-voices.md) has one entry per distinct new line. The script deduplicates only identical words from the same resident. No different speaker stands in.
+The [replacement script](roadside-voices.md) lists the priority scenes, their spoken words and counts for the full recording queue. The script deduplicates only identical words from the same resident. No different speaker stands in.
 
 | Recording at 24000ce3d | Speaker | Reason | Original words |
 |---|---|---|---|
@@ -179,3 +179,10 @@ The [replacement script](roadside-voices.md) has one entry per distinct new line
 | near.settle.house-barge.barnaby.pass | Barnaby Fisk | retired road name | I stepped across the gangplank at eight sharp to deliver one registered tax envelope to Number Fourteen Concession Road. While I was obtaining Madame Gagnon’s signature, Mister Belanger cast off the shore lines. I have been at sea for three hours. |
 | near.settle.house-barge.barnaby.again | Barnaby Fisk | retired road name | The envelope clearly reads Number Fourteen Concession Road. Until this picket fence touches dirt again, postal regulations give me no clear category for marking it delivered. |
 | near.settle.cache-navvies.luigi.again | Luigi Ferraro | retired road name | Saw Matteo from Section Fourteen sneaking past Milepost Zero Tuesday night with a brass wrench. Guilty cat! |
+| near.settle.chain-strider.phineas.pass | Captain Phineas Calk | Gral viewpoint | Eleven years on the chain and every morning the far shore looks half a cable closer. Could be haze, could be progress, I log both. |
+| near.settle.chain-strider.maudie.again | Maudie Quirk | Gral viewpoint | Spoon is clean, ladle is hot, and the shore is still nowhere in sight. Take a seat out of the spray. |
+| near.settle.chain-strider.beatrice.again | Beatrice Plumb | Gral viewpoint | Volume forty-two, page ninety, and still no customs wharf in sight. Still, the inkwork is spotless. |
+| near.settle.chain-strider.stint.again | Toby Stint | Gral viewpoint | Thought I saw a steeple off the port bow an hour back. Turned out to be a cormorant sitting on buoy number nine. |
+| near.settle.booth-cutters-camp.emery.pass | Émery Desjardins | Gral viewpoint | Saw four armed strangers dragging cedar bolts south at dusk. Kept my head down and my harness quiet. |
+| near.settle.booth-cutters-camp.pat.pass | Pat McGinty | weapon in the account of the theft | Those four scoundrels who crept past our stack last night weren’t Booth’s men. Had rifles and no cant-hooks! |
+| near.settle.reef-salvagers.benji.pass | Benji Tate | weapon in the account of the theft | Rowing round the east shoal? Watch for three mean fellows with rifles who tried stealing our grappling hooks. |

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Sound} from '../src/audio.js'
-import {fade} from '../src/soundbank.js'
+import {fade,lineKey} from '../src/soundbank.js'
 import {crewCalls,crewCast,crewKey} from '../shared/crewCalls.js'
 import {crewShouts} from '../tools/audio/crew.mjs'
 import {cast} from '../tools/audio/script.mjs'
@@ -136,6 +136,7 @@ test('the old single lookout calls take the same floor and obey the same rest',a
 
 test('a reduction on the engine bell is never an order to start',async()=>{
  const {s,v,g,ship,log}=aboard()
+ s.ensureVoiceLines=async(text,voice)=>({lines:{[lineKey(text,voice)]:[['pending',1,text]]}})
  Object.assign(ship,{hull:'tug',anchor:false})
  for(const n of [1,2,3,2,1,0]){
   ship.sail=n
@@ -143,7 +144,8 @@ test('a reduction on the engine bell is never an order to start',async()=>{
   await settled()
   if(v.item)s.stop(v.item)
  }
- assert.deepEqual(log.map(q=>q.clips[0].file.split('-').at(-2)),['steam','stop'])
+ assert.deepEqual(log.map(q=>q.clips.map(c=>c.who)),[['dwarf-m1','dwarf-m2'],['dwarf-m1','dwarf-m2']])
+ assert.deepEqual(log.map(q=>q.clips[0].text),['Give her steam!','Stop the engines!'])
 })
 
 test('a cut voice keeps finite coordinates until its panner has faded',async()=>{

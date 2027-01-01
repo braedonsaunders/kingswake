@@ -1,0 +1,158 @@
+import {oar} from '../boatwright.js'
+import {grey,log} from '../backwoods.js'
+import {iron} from '../portsMason.js'
+
+const {sin,cos,PI,abs,hypot}=Math
+const twine=0xb6a17c,dress=0xb13228
+
+// Pine bark shaved to a barrel, the cut faces pale against the rind.
+function cork(m,x,y,z,a){
+ const b=m.at(x,y,z,a)
+ for(const f of [-1,1]){
+  b.tube('oak',0xbf8249,[[f*.008,0,0],[f*.074,0,0],[f*.09,0,0]],t=>.052-.019*t*t,8)
+  b.round('oak',0xb27240,f*.08,-.04,0,.019,.08,.015,6)
+  b.tube('oak',0xf1ce8c,[[f*.008,.024,0],[f*.008,0,0],[f*.008,-.023,0]],.028,6)
+ }
+ b.cord([[-.028,-.036,0],[.028,-.036,0]],.013,0x664223,4)
+}
+
+function bow(b,x,y,z){
+ const m=b.at(x,y,z)
+ for(const f of [-1,1]){
+  const pts=[[0,0,0],[.18*f,.16,.05],[.31*f,.13,.04],[.29*f,.04,.01],[0,0,-.01],
+   [.044*f,-.22,.08],[.16*f,-.46,.14],[.135*f,-.61+f*.064,.11]]
+  for(let i=1;i<pts.length;i++){
+   const point=([x,y,z])=>i<5?[x,y+.058,z+.018]:[x+.072*f,y,z+.02]
+   const a=pts[i-1],c=pts[i],p=point(a),q=point(c)
+   m.face('plain',dress,a,c,q,p)
+   m.face('plain',0x8b241a,p,q,c,a)
+  }
+ }
+ m.facets('plain',0xd04a32,0,-.025,.02,.07,.12,.06,7)
+}
+
+// The cut runs diagonally through the meshes. Pale new twine ends at
+// the working knot, the unravelled old ends hang down from it.
+export function tornNet(m,w,h){
+ // An old lug sail keeps the rain off the hands at work. Its two
+ // bolt ropes are belayed round the feet of the drying frame.
+ for(const f of [-1,1]){
+  log(m,[f*w/2,1.61,0],[f*w/2,2.76,-.17],.045,{tint:grey[0]})
+  log(m,[f*w/2,2.38,-.79],[f*w/2,2.22,.87],.038)
+  for(const k of [-1,1])m.cord([[f*w/2,2.31-k*.08,k*.8],[f*w/2,1.7,0]],.011,twine)
+ }
+ log(m,[-w/2-.09,2.69,-.17],[w/2+.09,2.69,-.17],.045)
+ const sail=(i,j)=>[(i/12-.5)*(w+.26),2.69-.09*sin(i*PI/12)-abs(j-2)*(j>2?.24:.16)-.045*sin(j*PI/2),[-.79,-.52,-.17,.39,.87][j]]
+ for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+  const c=i===1||i===10?0x83402e:i%2?0xd8c5a0:0xceb995
+  const a=sail(i,j),b=sail(i,j+1),e=sail(i+1,j+1),d=sail(i+1,j)
+  m.face('canvas',c,a,b,e,d)
+  m.face('canvas',c,a,d,e,b)
+  if(!(i%3))m.cord([a,b].map(p=>[p[0],p[1]-.009,p[2]]),.009,twine,4)
+ }
+ const pt=(i,j)=>{
+  const u=(i+(j%2)*.5)/16.5,d=sin(PI*u),t=j/10
+  const pull=j>5&&abs(i-7)<4?(j-5)*.038:0
+  return [(u-.5)*w+pull*(i<7?-1:1),h-.08-.21*d-t*(.86+d*.48)-pull,.14*d+.06*sin(5*t+u*9)]
+ }
+ for(let i=0;i<=16;i++)for(let j=0;j<10;j++){
+  const fresh=i>=7&&i<=10&&j<=4
+  for(const k of [i,i+(j%2?1:-1)]){
+   if(k<0||k>16)continue
+   const a=pt(i,j),b=pt(k,j+1)
+   if(j>=5&&abs(i-8+Math.floor((j-5)/2))<2){
+    if(j===5&&i===k)m.cord([a,[a[0]+.04,a[1]-.18,a[2]],[a[0]-.03,a[1]-.35,a[2]+.02]],.01,twine,4)
+    continue
+   }
+   m.cord([a,b],fresh?.012:.008,fresh?0xe7cd9e:0x7b684f,3)
+  }
+ }
+ const top=Array.from({length:17},(_,i)=>pt(i,0))
+ m.cord([[-w/2,h,.02],...top,[w/2,h,.02]],.023,twine)
+ for(let i=1;i<17;i+=2)cork(m,...top[i],.04*sin(i))
+ const a=pt(8,5)
+ m.cord([a,[.13,.55,.24],[.2,.46,.25],[.39,.42,.22],[.51,.6,.19]],.009,twine)
+ m.beam('oak',0xd6ab76,[.5,.48,.21],[.55,.86,.19],.048,.016)
+ for(let i=0;i<8;i++)m.cord([[.48,.6+i*.012,.22],[.56,.6+i*.012,.22]],.007,twine,4)
+ m.put('netheap',-.98,0,.53,.3,.87)
+}
+
+export function landings(kit){
+ const {site,b}=kit,props=site.settle.props
+ const pier=props.find(p=>p.id==='line'),stage=props.find(p=>p.id==='short')
+ const m=b.at(pier.x,pier._y,pier.z),side=-pier.w/2
+ const post=(x,z,h)=>{
+  log(m,[x,-1.35,z],[x,h,z],.085,{tint:grey[1],end:0xc4ad8d,sides:9})
+  for(let j=0;j<3;j++)m.cord(Array.from({length:11},(_,k)=>[x+.091*sin(k*PI/5),h-.18+.029*j,z+.091*cos(k*PI/5)]),.016,twine,5)
+ }
+ for(let i=0;i<5;i++)post(side,1+3.6*i,1.04)
+ for(let i=0;i<4;i++){
+  const pt=t=>[side,.89-.31*sin(t*PI),1+3.6*(i+t)]
+  m.cord(Array.from({length:13},(_,k)=>pt(k/12)),.019,twine,5)
+  for(let j=0;j<6;j++)cork(m,...pt((j+.5)/6),PI/2)
+ }
+ post(side,22.6,.58)
+ m.cord([[side,.36,15.4],[-2.72,.08,17.1]],.018,twine)
+ m.cord([[side,.42,22.6],[-2.9,.06,21.3]],.018,twine)
+ // Spare oar, knot hole, the low light by the hiding place.
+ oar(m,[side+.26,.01,4],[side+.16,.83,6.8],{flat:[1,0,0]})
+ m.facets('oak',0x302318,.46,.001,7.51,.052,.004,.041,9)
+ m.beam('oak',grey[2],[side,.44,8.2],[side-.37,.44,8.2],.07)
+ m.lamp(side-.29,.43,8.2,.76,{glow:2.2})
+ kit.lights.push({x:side-.29,y:pier._y+.18,z:pier.z+8.2,colour:0xffab62,power:6,on:g=>g.day<.72})
+ bow(m,side,.84,15.47)
+ const short=b.at(stage.x,stage._y,stage.z)
+ short.box('oak',0xccaa7c,0,0,2.3,stage.w,.014,.19)
+ for(const x of [-1.06,1.06])short.round('plain',iron,x,.014,2.3,.012,.004)
+ short.cord([[1.13,.02,6],[2.1,.11,6.9]],.016,twine)
+ short.cord([[1.13,.02,12],[2.3,.11,11]],.016,twine)
+ // These two boards are the dry shelf between the cribs. Gravy's
+ // blanket stays below, just clear of the wash.
+ for(const x of [.93,1.23,1.53])m.box('oak',grey[2],x,-.46,6.4,.29,.046,1.55)
+ for(const z of [5.75,7.05])m.beam('oak',grey[3],[1.05,-.52,z],[1.5,-.14,z],.08)
+ m.put('bedroll',1.32,-.4,6.4,.05,.65)
+ m.put('bowl',1.35,-.41,6.96,-.1,.85)
+ // Split cork on a tether, the last thing Sella watched.
+ const water=-site.y-pier._y
+ m.cord([[side,.03,8.2],[side-.05,water+.04,8.22],[side-.39,water+.02,8.33]],.011,twine)
+ cork(m,side-.39,water+.03,8.33,-.22)
+ m.put('fishbasket',side+.36,.01,9.4,-.13,.96)
+ m.put('netheap',side+.43,.01,10.1,1.1,.86)
+ m.put('coil',side+.45,.01,14.3,.1,.78)
+ short.put('fishbasket',-.86,.01,8,.22,.84)
+ short.put('keg',-.89,0,8.6,.13,.87)
+ for(const p of [stage,pier]){
+  const tip=b.at(p.to[0]+p.w*.42,p._y,p.to[1]-.4)
+  tip.beam('plain',iron,[0,2.11,0],[0,2.11,.25],.024)
+  tip.tube('plain',iron,[[0,2.11,.2],[0,2.03,.2],[0,2.03,.23]],.013,5)
+ }
+ const end=pier.to[1]-.4
+ bow(b,pier.w*.42,pier._y+1.42,end+.09)
+ // The talk camera and the normal greeting still belong to the people
+ // system. For her first breath, keep her gaze on the escaping bubbles.
+ const key=site.id+'.sella'
+ let last=null,watch
+ kit.turn=({eye,g,t})=>{
+  const sella=g.talking===key&&g.mode==='dialog'&&g.population?.live.get(key)
+  if(!sella)watch=null
+  else if(sella.at?.jetty===pier){
+   watch??={start:t,next:0}
+   const age=t-watch.start
+   if(age<2.3){
+    const at=kit.toWorld(side-.21,sella.at.z+1.55-age*.63)
+    g.population.hold(key,at)
+    if(age>=watch.next){
+     g.ripple?.(at.x,at.z,.14)
+     watch.next+=.45
+    }
+   }
+  }
+  if(!eye||g.mode!=='play'||!g.walker?.steps||g.walker.row)return
+  const deck=eye.x<5?pier:stage
+  const on=abs(eye.x-deck.x)<deck.w/2&&eye.z>deck.z&&eye.z<deck.to[1]&&abs(g.walker.y-site.y-deck._y)<.24
+  if(!on){last=null;return}
+  if(last&&hypot(eye.x-last.x,eye.z-last.z)<2.4)return
+  if(last&&t-last.t>.45)g.sound?.emit('creak',{at:{...kit.toWorld(eye.x,eye.z),y:g.walker.y},v:.48,rate:.78+.17*sin(eye.z)})
+  last={x:eye.x,z:eye.z,t}
+ }
+}

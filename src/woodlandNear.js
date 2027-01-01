@@ -376,7 +376,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
    }
   }
   copsed(x,z,brush,ground)
-  end();cuts.end();floor.end()
+  end();cuts.end();floor.end(g.view?.renderer?.late)
   leaves.frame(g)
  }
  return {update,stone,copse}

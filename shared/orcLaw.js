@@ -27,4 +27,40 @@ for(const [event,words] of Object.entries(calls)){
 }
 for(const [id,voice] of Object.entries(post))for(const text of [watches[id].warning,watches[id].alarm])lawParts.set(text,{voice,text})
 for(const text of [...waterSearchLines,'They swam clear. Back to the piers.','That was your last warning. Stand down and answer the charge!','That’s better. Go in peace.','I know that face. There’s a warrant out for you.','Keep your hands clear. Pay the fine or come quietly.','I said stow it. I won’t ask again.','Loose another arrow and I’ll have you in irons!','One more swing and you’ll answer to the watch!','Get that arrow off them! Lower the bow!','Ease the string. There’s no hunting here.','Watchman down! Bring a litter!'])lawParts.set(text,{text,voice:'orc-f4'})
-export const lawPart=(port,line)=>post[port]&&lawParts.get(line)
+const localBooks=new Map([['orc',lawParts]])
+export function lawPart(port,line){
+ if(post[port])return lawParts.get(line)
+ const watch=watches[port],book=districtCalls.get(port)||localBooks.get(watch?.people)
+ if(!book)return
+ // Village posts reuse the watch event, with a local warning and alarm.
+ return book.get(line)||book.get(line===watch?.warning?watchCalls.weapon[0]:line===watch?.alarm?watchCalls.start[0]:null)
+}
+
+// For ports with a single local watch, preserve the server's event and
+// variant. Several variants can share a shorter local call.
+const districtCalls=new Map()
+export function watchBook(people,ports,words){
+ const parts=new Map(),takes=[]
+ const roles=['m1','f1','m2','f2','m3','m4','f3','f4','old']
+ let n=0
+ function add(text){
+  const part={text,voice:people+'-'+roles[n++%roles.length]}
+  takes.push(part)
+  return part
+ }
+ const rows=words.trim().split('\n')
+ if(rows.length!==Object.keys(watchCalls).length)throw Error('Watch events for '+people)
+ for(const [event,choices] of Object.entries(watchCalls)){
+  const row=rows.find(r=>r.startsWith(event+' '))
+  const list=row.slice(event.length+1).split('|').map(add)
+  choices.forEach((original,i)=>parts.set(original,list[i%list.length]))
+ }
+ for(const id of ports){
+  for(const t of [watches[id].warning,watches[id].alarm])parts.set(t,add(t))
+  districtCalls.set(id,parts)
+ }
+ // Specific instructions (payment, swimming, bow) retain their wording.
+ for(const [text,c] of lawParts)if(c.voice==='orc-f4')parts.set(text,add(text))
+ localBooks.set(people,parts)
+ return takes
+}

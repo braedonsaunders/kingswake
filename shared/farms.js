@@ -179,7 +179,12 @@ export function lotHas(chart,i,j){
   const n=floor(wide/panel);fence(n,q=>{const z=z0+f*4.6+(q%2?sway:-sway);return [lotLine(i,z)+q*(wide/n),z]},f?3+f:2,'snake')
  }
  // Out in the field.
- const put=(what,x,z,a,s=1)=>{if(field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.6&&!yardAt(chart,x,z,5)&&frontageGap(z)>7&&!track(x,z,3))l.things.push([what,x,z,chart.height(x,z),a,s])}
+ const put=(what,x,z,a,s=1)=>{
+  if(!field(chart,x,z)||wet(chart,x,z)||!(chart.height(x,z)>.6)||yardAt(chart,x,z,5)||frontageGap(z)<=7||track(x,z,3))return
+  // A restored yard can cover an old stook. Keep its slot empty so a saved
+  // harvest still refers to the same bundles farther along the field.
+  l.things.push(siteCleared(x,z,girth[what]*s,true)?[]:[what,x,z,chart.height(x,z),a,s])
+ }
  const grid=(what,U,V,o,skip=0)=>{for(let u=1;u<floor(wide/U);u++)for(let v=1;v<floor(deep/V);v++){const r=roll(i*97+u,j*89+v,21);if(r<skip)continue;const z=z0+(v+.5*(u%2)*o+.28*(r-.5))*V;put(what,lotLine(i,z)+(u+.3*(roll(u+i,v+j,22)-.5))*U,z,r*6.28,.88+.24*r)}}
  if(clear(lotLine(i+.5,z0+deep/2),z0+deep/2,0)){
   if(l.crop===0)grid('stook',14,17,1,.1)
@@ -225,7 +230,7 @@ export function farmBlocked(chart,x,z,y,w){
  const far=l.u>.5?1:0,down=l.v>.5?1:0
  if(to<1.2&&rail(lotHas(chart,l.i+far,l.j),x,z,w)||end<6&&rail(lotHas(chart,l.i,l.j+down),x,z,w)||end<6&&to<4&&rail(lotHas(chart,l.i+far,l.j+down),x,z,w))return true
  const all=lotHas(chart,l.i,l.j).things
- for(let k=0;k<all.length;k++){const [what,X,Z,Y,a,s]=all[k],r=girth[what]*s+R;if((X-x)**2+(Z-z)**2<r*r&&y<Y+1.6&&!taken(w,X,Z)&&!fetched(w,l.i,l.j,k))return true}
+ for(let k=0;k<all.length;k++){if(!all[k].length)continue;const [what,X,Z,Y,a,s]=all[k],r=girth[what]*s+R;if((X-x)**2+(Z-z)**2<r*r&&y<Y+1.6&&!taken(w,X,Z)&&!fetched(w,l.i,l.j,k))return true}
  return false
 }
 function rail(l,x,z,w){
