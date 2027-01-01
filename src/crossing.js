@@ -1,3 +1,4 @@
+import {stairTurn} from '../shared/wards.js'
 import {will} from '../shared/will.js'
 import {actorTime} from './remoteMotion.js'
 import {settlementBearings,skyline} from './chartSettlements.js'
@@ -843,6 +844,10 @@ export async function crossing(g,view,api){
     clue.target=onShip?dock.helm:dock.foot
     clue.text=onShip?'Climb the stern steps to the wheel and cast off':'Go aboard '+p.ship.name+' at the plank'
    }
+  }
+  if(clue&&town&&!q.aboard&&!q.row&&!q.swim){
+   const turn=stairTurn(town,q,clue.target)
+   if(turn){clue.target={...turn,name:'Steps'};clue.person=false}
   }
   const home=seek||!pin&&!danger&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
   const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null

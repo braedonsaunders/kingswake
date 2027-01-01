@@ -4,7 +4,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
 import {World} from './sailors.js'
-import {revision} from '../shared/wards.js'
+import {revision,stairTurn} from '../shared/wards.js'
 import {quarter} from '../shared/peoples.js'
 
 const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
@@ -96,4 +96,16 @@ test('an old lake clears new walls once, including carried riders and loot',()=>
  assert.equal(land.piles[0].goods.wood,8)
  assert.equal(after.save().towns.cairn[2],revision('cairn'))
  assert.deepEqual(new World(after.save()).people.reed.travel,after.people.reed.travel)
+})
+
+test('the compass takes the bend on the way to the court and back to the pier',()=>{
+ for(const town of towns.filter(d=>d.square?.bend)){
+  const road=town.square.through.map(([x,z])=>town.world(x,z))
+  const quay=town.world(0,5),court=town.world(0,-33)
+  assert.deepEqual(stairTurn(town,quay,court),road[1])
+  assert.deepEqual(stairTurn(town,road[1],court),road[2])
+  assert.deepEqual(stairTurn(town,road[2],quay),road[1])
+  assert.equal(stairTurn(town,road[3],court),undefined)
+  assert.equal(stairTurn(town,quay,town.world(0,-800)),undefined)
+ }
 })
