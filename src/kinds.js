@@ -68,7 +68,9 @@ const small=['jaw','chin','cheeks','bones','nose','noseLength','brow','hump']
 export const drawn=shape=>shape?Object.fromEntries(shape.map((v,i)=>[small[i],Math.round(v*55)/100])):null
 // The same sliders for every cut. Keep some of the build even at
 // the far end of a slider or a slight smith looks just like a heavy one.
-const builds={elf:{weight:-.22,shoulders:-.25,neck:-.25},dwarf:{weight:.33,muscle:.36,shoulders:.31,neck:.4},orc:{muscle:.53,shoulders:.43,neck:.62}}
+const builds={
+ vesk:{weight:-.23,muscle:.32,neck:.68},gral:{weight:.42,muscle:.63,neck:.87,shoulders:.52},krell:{weight:-.36,muscle:.31,neck:.34,shoulders:.17},
+ elf:{weight:-.22,shoulders:-.25,neck:-.25},dwarf:{weight:.33,muscle:.36,shoulders:.31,neck:.4},orc:{muscle:.53,shoulders:.43,neck:.62}}
 function buildOf(body,people){
  const base=builds[people]
  if(!base)return body

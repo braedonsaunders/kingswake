@@ -18,6 +18,9 @@ export function household(d,p,seed){
  return dweller(d.port,mixed(d.port)?p:d.port,(Math.imul(seed^d.seed,2654435761)>>>0)/4294967296)
 }
 const local={
+ vesk:{wear:['hide breeches boots reed','smock breeches boots carapace','hide breeches boots shell'],top:[0x675239,0x665732,0x453423,0x655d45],second:[0x85653b,0x917049,0x645a34,0x7c6537]},
+ gral:{wear:['hide trousers riding seine','tunic trousers riding seine','mail trousers riding scutes'],top:[0x4b4341,0x4e4737,0x474743,0x444740],second:[0x836943,0x594232,0x534535,0x675340]},
+ krell:{wear:['hide breeches folded','tunic breeches folded','hide trousers folded'],top:[0x473429,0x664632,0x574638,0x3c2f2b],second:[0x704832,0x4d3527,0x584437]},
  elf:{wear:['tunic breeches riding leaves','tunic breeches riding','robe boots'],top:[0x435943,0x395652,0x687449,0x535d36,0x486645,0x475d57,0x968860],second:[0x69472e,0x514531,0x3e5744,0x35434f,0x766744]},
  dwarf:{wear:['shirt apron breeches furboots girdle','tunic breeches riding girdle','mail apron trousers boots girdle'],top:[0x48596a,0x5d4035,0x85623b,0x69564a,0x67674a,0x9d8059,0x683730],second:[0x583728,0x704627,0x49362a,0x615945,0x73412d]},
  orc:{wear:['smock breeches furboots pelt','tunic breeches furboots','hide trousers boots'],top:[0x73362c,0x463932,0x392e2c,0x7b674e,0x515c46,0x5a4938,0x866438],second:[0x4b392f,0x614d40,0x403633,0x756556,0x484638]}
@@ -35,7 +38,9 @@ export function localDress(kind,look,people){
  // Most trades share two cuts. The dyes still vary within each crowd
  // draw, and working hands and those on guard keep both arms free.
  let style
- if(people==='dwarf')style=shop?0:guard?2:Math.floor(draw(1)*3)
+ if(people==='gral')style=guard?2:shop?0:draw(1)<.68?1:2
+ else if(people==='vesk')style=guard?2:draw(1)<.21?0:draw(1)<.76?1:2
+ else if(people==='dwarf')style=shop?0:guard?2:Math.floor(draw(1)*3)
  else if(!shop&&!elder&&!guard&&draw(1)<.22)style=0
  else style=(people==='elf'?robed:quilted).has(kind)?2:1
  return {...look,people,face:pool[Math.floor((look.shape[0]+1)*.5*pool.length)],wear:set.wear[style].split(' '),top:pick(set.top,3),bottom:pick(homespun,4),second:pick(set.second,5)}
