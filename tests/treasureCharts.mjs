@@ -27,6 +27,9 @@ try{
  await wait(1200);await v.snap('closed')
  await v.key('KeyE');await wait(1200)
  await v.snap('open')
+ const labels=await v.page.locator('#purse').innerText()
+ assert.match(labels,/captain’s pay bag/i)
+ assert.doesNotMatch(labels,/captainPouch|coinPouch/)
  assert.ok(await v.page.evaluate(()=>window.kw.w.province.sites.found['hoard.thimble']))
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}

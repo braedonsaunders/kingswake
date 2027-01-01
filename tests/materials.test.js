@@ -53,3 +53,21 @@ test('all equipment tiers take two real materials without increasing the grind',
   }
  }
 })
+test('native silver and gold in quartz each have a solid pack model and all treasure has a display name',async()=>{
+ const {provision,drawn}=await import('../src/supplies.js')
+ const {nameOf}=await import('../src/itemName.js')
+ const {valuables}=await import('../shared/goods.js')
+ for(const k of Object.keys(valuables))assert.equal(nameOf(k),valuables[k].name)
+ for(const k of ['goldOre','silverOre']){
+  assert.ok(drawn(k))
+  const item=provision(k)
+  let vertices=0
+  item.traverse(o=>{
+   if(!o.geometry)return
+   o.geometry.computeBoundingSphere()
+   assert.ok(o.geometry.boundingSphere.radius>0&&o.geometry.boundingSphere.radius<1)
+   vertices+=o.geometry.attributes.position.count
+  })
+  assert.ok(vertices>300)
+ }
+})

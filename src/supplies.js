@@ -248,6 +248,27 @@ Object.assign(make,{
   block(-.05,-.3,0,1.05,.36,.66,.05,V[0]);block(.03,.04,-.02,.74,.32,.52,-.12,V[2])
   lathe(b,'plain',V[1],.03,.2,-.02,[[.21,.004],[.225,.012],[.2,.0],[.16,-.05],[.08,-.09],[.0001,-.1]],30)
  },
+ goldOre(b){
+  // Three pieces of milky quartz with native gold in the fractures.
+  const quartz=(i,k)=>(i+2*k)%8===1?[0xffc845,'brass']:[0xffefd3,0xcba98c,0xe3cebd,0xbe9271][(i*3+k)%4]
+  lump(b,-.26,-.2,0,.38,.43,quartz)
+  lump(b,.32,-.23,.04,.3,2.9,quartz)
+  lump(b,0,.18,-.08,.44,1.2,quartz,1.2)
+  for(const [x,y,z,r] of [[-.34,-.06,.24,.15],[.22,-.26,.26,.13],[.16,.34,.18,.095],[-.06,.11,.24,.087],[.04,.45,-.16,.1]]){
+   lump(b,x,y,z,r,x*7,(_,j)=>j>2?0xffdd64:0xdb8511,1,'brass')
+  }
+  b.tube('brass',0xf4af14,[[-.44,-.05,.16],[-.22,-.07,.335],[-.12,.06,.26],[.06,.12,.31],[.04,.25,.29],[.16,.34,.17],[.04,.435,-.17]],t=>.033+.017*sin(35*t),6)
+ },
+ silverOre(b){
+  // Flattened silver leaves run along the planes of the dark host rock.
+  const slate=(i,k)=>[0x445772,0x293447,0x63728c,0x2e425b,0x7488a4][(i+3*k)%5]
+  for(const [x,y,z,r,a] of [[-.18,-.26,-.05,.49,.8],[.29,-.15,.09,.33,2.3],[-.17,.07,-.08,.42,1.35],[-.1,.29,-.13,.31,4.5]]){
+   const m=b.at(x,y,z,a)
+   lump(m,0,0,0,r,0,slate,.81)
+   lump(m,0,r*.25,0,r,0,(i,k)=>(i+k)%3?0xc4dbee:0xf7ffff,.16,'brass')
+  }
+  for(let i=0;i<9;i++)lump(b,.28*cos(i*1.7),-.41+.075*sin(i),.31+.12*sin(i*3),.09,i,()=>0xe3efff,.3,'brass')
+ },
  nickel(b){
   const rust=(i,k)=>(i*5+k)%7<2?[0xd9b060,'brass']:[0x8a4a26,0x6d3a20,0x9c5a2e,0x5a4038][(i*3+k)%4]
   lump(b,-.24,-.18,-.02,.4,1.1,rust);lump(b,.3,-.24,.05,.33,3.3,rust);lump(b,.02,.17,-.04,.31,5.2,rust);lump(b,.05,-.36,.42,.2,2.4,rust)
