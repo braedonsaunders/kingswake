@@ -1,4 +1,5 @@
 // Run with URL pointing to Vite and OUTDIR pointing to a scratch folder.
+import {fakePad} from './gamepad.mjs'
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -10,6 +11,7 @@ try{
  page.on('pageerror',e=>{errors.push(e.message);console.log(e)})
  page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,250))})
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<link rel="stylesheet" href="/src/style.css"><body></body>'}))
+ await page.addInitScript(fakePad)
  await page.goto(process.env.URL+'blank')
  await page.evaluate(async()=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=await viewport({options:{quality:'balanced'},p:{},clean:true})
@@ -26,6 +28,7 @@ try{
   const g={p,walker:p.travel,mode:'play',w:{time:100,province:{builds:[b]},workshop:{known:Object.fromEntries(Object.keys(tech).map(k=>[k,true])),made:{}}}}
   const book=createWorkshop(g,{mode:m=>g.mode=m,pose(){},send:(type,a)=>window.sent=a})
   book.open(b,b.furniture[0])
+  window.refresh=book.update
   window.render_game_to_text=()=>JSON.stringify(book.state())
  })
  const wk=id=>page.locator('[data-wk="'+id+'"]')
@@ -35,10 +38,31 @@ try{
  await wk('binding:-1').click()
  for(const [width,height] of [[1600,900],[3840,2160]]){
   await page.setViewportSize({width,height})
-  await page.waitForTimeout(600)
+  for(let i=0;i<7;i++){await page.evaluate(()=>window.refresh());await page.waitForTimeout(150)}
+  assert.ok(await page.locator('.wk-result canvas').evaluate(c=>{
+   const r=c.getBoundingClientRect(),panel=c.closest('aside').getBoundingClientRect()
+   return r.x>=panel.x&&r.y>=panel.y&&r.right<=panel.right&&r.bottom<panel.bottom
+  }))
   await page.screenshot({path:out+'/workshop-'+width+'.png'})
  }
- await wk('craft').click()
+ const walked=await page.evaluate(async()=>{
+  const {pad}=await import('/src/pad.js'),{driveMenu}=await import('/src/padMenu.js')
+  const root=document.querySelector('#workshop'),joy=window.__pad
+  joy.connected=true;pad.wake();pad.poll()
+  function tap(i){
+   for(const v of [1,0]){
+    joy.buttons[i]={value:v,pressed:!!v};joy.timestamp++
+    pad.poll();driveMenu(root,1/60)
+   }
+   return document.activeElement.dataset.wk
+  }
+  root.querySelector('[data-wk="recipe:greatsword"]').focus()
+  const path=[tap(15),tap(13),tap(13)]
+  if(path.at(-1)==='craft')tap(0)
+  return path
+ })
+ console.log('Xbox',walked)
+ assert.equal(walked.at(-1),'craft')
  const sent=await page.evaluate(()=>window.sent)
  console.log(sent)
  assert.equal(sent.tier,5);assert.equal(sent.binding,4)

@@ -179,3 +179,4 @@ body:has(#workshop:not([hidden])) #notices>div:not(:last-child){display:none}
 .wk-main aside:has(.wk-part) .wk-result,.wk-main aside:has(.wk-part) .wk-result img{height:clamp(82px,14vh,132px);margin:0}
 @media(min-width:2400px) and (min-height:1450px){.wk-shell{zoom:1.6}}
 @media(min-width:3400px) and (min-height:2000px){.wk-shell{zoom:2}}
+.wk-main aside .wk-result canvas{position:static;height:clamp(82px,14vh,132px);width:auto;cursor:grab;filter:drop-shadow(0 5px 4px #0007)}

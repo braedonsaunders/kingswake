@@ -1266,20 +1266,23 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
   let lastServer=-1,timeAtSnapshot=0;
   // What a player has on that does not bend: plates on the shins, the forearms and the backs of the hands.
   const plates={};
-  function bolt(at,on,list){
+  function bolt(at,on,list,tier){
     if(on&&!plates[at])plates[at]=list.flatMap(([name,bone,turn=0])=>sides.map(s=>{const m=fitting(name);m.rotation.y=-s*turn;bones[bone+s].add(m);return m;}));
-    if(plates[at])for(const m of plates[at])m.visible=on;
+    if(plates[at])for(const m of plates[at]){
+      m.visible=on
+      if(on)finishGear(m,at.startsWith('cuff')?'cloth':'metal',tier)
+    }
   }
   function fittings(actor){
-    bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']]);
-    bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]]);
-    for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']]);
+    bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']],tierOf(actor,'greaves'));
+    bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]],tierOf(actor,'plates'));
+    for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']],tierOf(actor,cuffs[k][4]));
   }
   function harnessed(actor,armed){
     fittings(actor);
     const name=wornOf(actor,'shield');
     if(buckler.name!==name){left.remove(buckler);buckler=fitting(name);buckler.position.y=-.07;left.add(buckler);if(slung)chest.remove(slung);slung=null;}
-    buckler.visible=armed&&shieldOut(actor)||!!actor.shown&&!['bow','spear','maul','drill','shovel'].includes(actor.tool)&&!isGun(actor.tool);
+    buckler.visible=armed&&shieldOut(actor)||!!actor.shown&&!needsBoth(actor.tool)&&!['drill','shovel'].includes(actor.tool)&&!isGun(actor.tool);
     // A shield worth making is carried on the back in between.
     if(name!=='buckler'&&!slung){slung=fitting(name);slung.position.set(-.02,.2,.13);slung.rotation.set(.1,PI,.16);chest.add(slung);}
     if(name!=='buckler'){
@@ -1289,7 +1292,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     if(slung)slung.visible=!armed&&!actor.shown;
   }
   let weapon=null;
-  if(figure&&armed[kind]){const m=weapon=fieldArms[carries]?weaponHand(carries,carriedTier):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}
+  if(figure&&armed[kind]){const m=weapon=fieldArms[carries]?weaponHand(carries,carriedTier):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);if(!fieldArms[carries])finishGear(m,'metal',carriedTier);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}
   if(weapon&&weaponRoll[carries])weapon.rotation.z=weaponRoll[carries]
   if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
   // On an ordinary day the sword is in its scabbard and the shield is on the back.

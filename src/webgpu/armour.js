@@ -24,8 +24,29 @@ const plated=make=>armourSet({
  feet:(b,p,f)=>b.far?distant(b,p,f,'feet'):boots(b,p,f),
  cuff:gauntlet
 })
+// A shoulder yoke over the woven jack. Its scallops, binding and studs
+// change with the weave. Mail has a deeper, overlapping collar.
+function mantle(b,p,f){
+ const {cloth,steel,edge,pattern}=p,mail=!!p.mail
+ b.bind('chest',0,0,0,f.wide,1,f.deep)
+ const hem=a=>-(mail?7:4)*Math.cos(a)**6+.72*Math.cos((4+pattern%5)*a)
+ const warp=(a,y)=>[hem(a)*(157-y)/13,0]
+ b.shell(mail?steel:cloth,[[144,23,18,-3],[149,21,16,-3],[154,16,13,-3],[157,10,10,-3]],{warp})
+ b.oval(edge,144,23.1,18.2,-3,.64,-Math.PI,Math.PI,hem)
+ if(b.far)return
+ b.oval(edge,157,10.1,10.1,-3,.55)
+ for(let i=0;i<1+Math.floor(pattern/4);i++){
+  const y=145+i*1.48
+  b.oval(i%2?cloth:edge,y,23-(y-144)*.4,18.3-(y-144)*.4,-3,.24,-Math.PI,Math.PI,a=>warp(a,y)[0])
+ }
+ for(const s of [-1,1])for(let i=1;i<=6;i++){
+  const a=i*.27
+  b.ball(edge,s*19.35*Math.sin(a),151+hem(a)*.45,-3-15.35*Math.cos(a),.52)
+ }
+}
 export const sets={
- mail:plated('mail'),
+ hide:{palette:()=>({cloth:finish(0x684623,.03,.8),edge:finish(0xe4b877,.52)}),body:mantle},
+ mail:{...plated('mail'),body:mantle},
  lakeguard:plated('lakeguard'),
  stove:plated('stove'),
  storm:armourSet({drape:true,palette:g=>palette('storm',g),head:galeHelm,body:stormCoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),
@@ -42,6 +63,9 @@ function surface(set,tier){
   const a=finish(m.colour,p[k].metal,m.roughness)
   a.c.lerp(p[k].c,k==='steel'||k==='cloth'?.13:.55);p[k]=a
  }
+ p.pattern=metal.pattern
+ p.mail=set===sets.mail
+ if(p.mail)p.cloth=finish(cloth.colour,.03,cloth.roughness)
  return p
 }
 export function forged(cut,kind,l,far){

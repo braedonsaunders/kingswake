@@ -24,7 +24,7 @@ function model(k,tier){
   const color=new T.Color(c),n=g.attributes.position.count,colors=new Float32Array(n*3)
   for(let i=0;i<n;i++){
    const p=g.attributes.position,z=p.getZ(i),y=p.getY(i)
-   const shade=ranked&&c===oak?.84+.16*sin(z*(18+tier)+y*140):1
+   const shade=ranked&&c===oak?.86+.14*sin(z*(18+surface.wood.pattern)+y*140):1
    color.toArray(colors,i*3)
    for(let j=0;j<3;j++)colors[3*i+j]*=shade
   }
@@ -52,6 +52,7 @@ function model(k,tier){
   // Fluted ferrule and a cut stone wedged between twisting roots.
   shaft(end,base,r,oak,r*.76)
   shaft(end+.056,end,r*.48,steel,r*1.24)
+  if(staff)for(let i=0;i<3;i++)shaft(-.21-i*.27,-.25-i*.27,r,steel,r*1.06)
   shaft(base+r,base-r,r,steel,r*1.24)
   for(let i=0;i<3;i++)shaft(end-.06+i*r,end-.06+(i+.5)*r,r*1.04,steel)
   wrap(-.084,r*1.09,14)
@@ -109,6 +110,7 @@ function model(k,tier){
   const lance=k==='spear',a=lance?-1.91:-.34,b=lance?.43:.37,r=lance?.018:.006
   shaft(b,a,r,oak,r*.69);shaft(a+.034,a-.07,r*1.19,iron)
   for(let j=0;j<4;j++)shaft(a+.04+j*.009,a+.046+j*.009,r,brass)
+  if(lance)for(let i=0;i<1+Math.floor(tier/3);i++)shaft(a+.11+i*.058,a+.147+i*.058,r,steel,r*1.17)
   if(lance){wrap(-.12,.019,20);wrap(-.59,.018,9);shaft(b,b+.08,.021,iron,.008)}
   else for(const s of [-1,1])blade([[.18,0],[.27,.025*s],[.36,.026*s],[.34,0]],.005,k==='firearrow'?0xb3421b:k==='hemlockarrow'?0x4f7f3a:twine)
   const l=lance?.34:.133,w=lance?.061:k==='bodkin'?.012:.034
@@ -177,7 +179,7 @@ function model(k,tier){
   const g=mergeGeometries(list)
   const roughness=ranked?(i?surface.metal:surface.wood).roughness:i?.38:.77
   const m=new T.MeshStandardMaterial({vertexColors:true,metalness:i?.53:.025,roughness})
-  if(ranked)skin(m,i?'iron':'timber',{unit:i?1.6:[2+tier*.14,.55],rough:roughness,own:.65})
+  if(ranked)skin(m,i?'iron':'timber',{unit:i?1.6:[2+tier*.14,.55],tone:i?[.87,.86,.89]:[.86,.8,.74],rough:roughness,own:.65})
   const mesh=new T.Mesh(g,m)
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
  })

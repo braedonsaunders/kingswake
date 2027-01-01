@@ -5,7 +5,7 @@ import {Color} from 'three'
 // Cache uniform values per source material. Never recolour a neighbour.
 const colours=new WeakMap(),bases=new WeakMap()
 export function finishGear(group,key,tier){
- const part=tiers[tier]?.[key==='bow'||key==='targe'?'wood':'metal']
+ const part=tiers[tier]?.[key==='bow'||key==='targe'?'wood':key==='cloth'?'cloth':'metal']
  if(!part||group.userData.finish===part.key)return group
  group.userData.finish=part.key
  group.traverse(o=>{
@@ -15,8 +15,11 @@ export function finishGear(group,key,tier){
   const list=colours.get(m)
   if(!list.has(part)){
    const copy=m.clone()
-   copy.kw=m.kw
+   // Atlas hooks capture the source maps, so all finishes of this
+   // source can use the same program and material references.
+   if(m.kw)copy.kw={...m.kw,shared:true,key:m.kw.key+' finish '+m.id}
    copy.color.multiply(new Color(part.colour).multiplyScalar(1.6).lerp(new Color(0xffffff),.18))
+   if(m.kw?.key==='gun')copy.color.multiplyScalar(2.1)
    copy.roughness=part.roughness
    bases.set(copy,m);list.set(part,copy)
   }

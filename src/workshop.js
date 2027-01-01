@@ -1,3 +1,4 @@
+import {turntable} from './pack.js'
 import {tiers,powerAt,focusPower,markets,trails} from '../shared/ladder.js'
 import {shores} from '../shared/harbors.js'
 import {arms} from '../shared/weapons.js'
@@ -53,7 +54,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  root.setAttribute('role','dialog');root.setAttribute('aria-label','Workshop')
  document.body.append(root)
  const $=s=>root.querySelector(s)
- let art,baseId,tab,trade,current,recipe,signature,check=0,health,second
+ let art,rack,baseId,tab,trade,current,recipe,signature,check=0,health,second
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
@@ -167,6 +168,13 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if($('select'))$('select').onchange=e=>{
    baseId=Number(e.target.value);current=undefined;render()
   }
+  const result=$('.wk-result'),key=recipe&&recipes[recipe]?.[4]
+  if(result&&tiered(key)){
+   result.replaceChildren()
+   rack??=turntable()
+   rack.attach(result,key,{[key]:tier},g.p)
+   rack.render(.28)
+  }
   if($('.wk-product'))art.display($('.wk-product'),fixture(b)?.kind||'table')
   scrolls.forEach((s,i)=>{if($(s))$(s).scrollTop=prev[i]})
   let target=focus&&!(pad.on&&focus.startsWith('tab:'))?[...root.querySelectorAll('[data-wk]')].find(el=>el.dataset.wk===focus&&!el.disabled):null
@@ -266,6 +274,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(performance.now()<check)return true
   check=performance.now()+100
   if(signature!==stamp())render()
+  else if($('.wk-result canvas'))rack.render(g.w.time)
   if(second!==Math.floor(g.w.time)){
    second=Math.floor(g.w.time)
    $('.wk-effects').innerHTML=effects()

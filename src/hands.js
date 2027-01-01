@@ -412,7 +412,12 @@ export function makeTool(kind,gear={}) {
   const model=assemble(kind,surfaces());
   if(model.inlay){model.inlay.visible=!!gear.steel;model.blade.visible=!gear.steel}
   if(kind==='sword'||kind==='bow')finishGear(model.group,kind,tierOf({gear},kind))
-  if(kind==='sword')model.group.rotation.y=1.12
+  if(kind==='sword'){
+    const blade=gear.steel?model.inlay:model.blade
+    model.group.remove(gear.steel?model.blade:model.inlay)
+    blade.scale.set(1.45,1,1.45)
+    model.group.rotation.y=gear.steel?-.3:.98
+  }
   model.group.name=kind;
   return model.group;
 }
