@@ -1132,7 +1132,7 @@ export function tickCombat(game){
   roadsAtNight(game,players)
   outlawTick(game,players,outlawOps)
   for(const e of w.enemies){
-    if(e.hp<=0||e.contact)continue
+    if(e.hp<=0||e.contact||e.flight)continue
     if(e.bank){swimAshore(game,e,approach);continue}
     if(e.deck){game.onDeck(e);continue}
     if(e.cave){tickCaveEnemy(game,e,players,{duel,visible});continue}

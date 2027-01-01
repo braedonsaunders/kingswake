@@ -1,3 +1,4 @@
+import {wingPose,silhouette} from './wingPose.js'
 import {outfit} from './wardrobe.js'
 import {seeded} from '../shared/rules.js'
 import {riverChain} from './camps.js'
@@ -115,7 +116,7 @@ export function roadFighter(e){
   dressArmour(a,uniformOf(spoils[e.group],2))
   return a
  }
- if(e.people)wear(a,e.id,outfit(a.group.children[0].material.userData.kind,seeded(e.id),e.people))
+ if(e.people)wear(a,e.id,{...outfit(a.group.children[0].material.userData.kind,seeded(e.id),e.people),pinions:e.people==='krell'})
  else if(e.danger)outfitCaptain(a,e,as)
  else if(e.faction){
   const kind=a.group.children[0].material.userData.kind
@@ -176,7 +177,7 @@ export function road(scene,chart,g){
   chain(camera.position,g.w.province?.encounters?.[sluice.id])
   debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.
-  const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position
+  const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.flight||e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position
   if(!p){
    light.intensity=0
    if(actors.size){
@@ -189,13 +190,18 @@ export function road(scene,chart,g){
   if(g.walker)combat??=makeCombat(scene,lens)
   const seen=new Set();live.length=0;let fresh=0
   for(const e of lens.w.enemies||[]){
-   if(e.hp<=0||distance(e,p)>(g.p.tool==='rifle'?205:75))continue
+   const range=distance(e,p)
+   if(e.hp<=0||range>(e.flight?1550:g.p.tool==='rifle'?205:75))continue
    seen.add(e.id)
    let a=actors.get(e.id)
+   const far=!!e.flight&&range>(a?.far?82:96)
+   if(a&&far!==!!a.far){
+    scene.remove(a.group);a.dispose?.();actors.delete(e.id);a=null
+   }
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
-    a=roadFighter(e)
+    a=far?silhouette():roadFighter(e)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)
     a.group.rotation.y=e.angle
@@ -213,6 +219,7 @@ export function road(scene,chart,g){
     a.group.position.copy(at)
     a.group.rotation.y=at.angle??e.angle
    }
+   if(a.far){wingPose(a,e,dt,g.w.time);continue}
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    // Night-only handheld sentry lantern (hidden by day and in combat).
@@ -222,8 +229,9 @@ export function road(scene,chart,g){
    const action=actorAction(a,e,g.w.time)
    const cut=Math.max(0,1-(g.w.time-(action.swung??-5))/.52)
    if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.act==='sleep'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
+   else a.update(g.w.time,e.act==='sleep'||e.flight&&e.flight.pose!=='run'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
    applyCampAct(a,e,g.clock)
+   if(e.people==='krell')wingPose(a,e,dt,g.w.time)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.lamp?.visible)a.lamp.parent.getWorldQuaternion(a.lamp.quaternion).invert()
    live.push([e,a])

@@ -1,3 +1,4 @@
+import {fly} from './wingbeat.js'
 import {sites,toWorld} from '../shared/sites.js'
 import {distance} from '../shared/rules.js'
 import {fighters,shelter} from '../shared/combat.js'
@@ -20,7 +21,7 @@ export function keepWatch(game,players,{duel,approach,move}){
  for(const s of watches){
   const group='watch:'+s.id,post=s.settle.watch
   let e=w.enemies.find(o=>o.group===group)
-  const nearby=players.filter(q=>distance(s,q)<95)
+  const nearby=players.filter(q=>distance(s,q)<1500&&awake(world,world.active.get(q.id)))
   if(!nearby.length&&!e)continue
   const state=w.encounters[group]??={}
   if(!e){
@@ -30,6 +31,14 @@ export function keepWatch(game,players,{duel,approach,move}){
    e.home=at
   }
   if(e.hp<=0){state.back=now+2400;continue}
+  const home={...e.home,y:game.t.height(e.home.x,e.home.z)}
+  if(e.flight||e.hp===e.full&&nearby.length&&!nearby.some(q=>distance(s,q)<58)&&!(e.stun>now)&&distance(e,home)<1){
+   const land=!nearby.length||nearby.some(q=>distance(s,q)<48)||e.hp<e.full
+   const high={...toWorld(s,0,42),y:home.y+32,radius:22}
+   fly(e,land?home:high,land?'land':'circle',game.t,now)
+   e.calm=true;e.wind=e.target=0;e.act=''
+   if(e.flight)continue
+  }
   e.walk=0
   const intruders=nearby.filter(q=>{
    const p=world.active.get(q.id)
