@@ -1,3 +1,4 @@
+import {valuables} from '../shared/goods.js'
 import {mealNames} from '../shared/meals.js'
 // Photograph the actual hand models on a transparent inventory card.
 import {writeFile} from 'node:fs/promises'
@@ -5,7 +6,7 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {arms,expendables} from '../shared/weapons.js'
 // ONLY=hemlockarrow,bodkin for a few of them.
-const keys=process.env.ONLY?process.env.ONLY.split(','):process.argv.includes('--meals')?Object.keys(mealNames):[...Object.keys(arms),...Object.keys(expendables),'plain']
+const keys=process.argv.includes('--valuables')?Object.keys(valuables):process.env.ONLY?process.env.ONLY.split(','):process.argv.includes('--meals')?Object.keys(mealNames):[...Object.keys(arms),...Object.keys(expendables),'plain']
 const server=await createServer({configFile:false,server:{watch:null,hmr:false,host:'127.0.0.1',port:0}})
 let browser
 try{
@@ -18,7 +19,8 @@ try{
  const images=await page.evaluate(async keys=>{
   const {T,preview}=await import('/tools/preview.js')
   const cooking=keys.includes('meat')
-  const make=cooking?(await import('/src/meals.js')).mealModel:(await import('/src/armsHands.js')).weaponHand
+  const money=keys.some(k=>k.endsWith('Bar')||k.endsWith('Pouch'))
+  const make=money?(await import('/src/valuables.js')).valuableModel:cooking?(await import('/src/meals.js')).mealModel:(await import('/src/armsHands.js')).weaponHand
   const renderer=await preview(true)
   renderer.setSize(256,256)
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,12)
@@ -30,7 +32,9 @@ try{
   const out={}
   for(const k of keys){
    const m=make(k)
-   if(cooking)m.rotation.set(.7,.32,-.08)
+   if(money&&k.endsWith('Bar'))m.rotation.set(-.78,.49,.36)
+   else if(money)m.rotation.set(.2,-.23,-.1)
+   else if(cooking)m.rotation.set(.7,.32,-.08)
    else if(['firepot','smokepot','grenade','snare','deadfall','tripbell','spikes'].includes(k))
     m.rotation.set(['snare','spikes'].includes(k)?.84:.34,.47,-.08)
    else m.rotation.set(.08,-1.35,.76,'ZXY')
