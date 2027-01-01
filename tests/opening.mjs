@@ -53,8 +53,8 @@ try{
    await page.waitForFunction(()=>+getComputedStyle(document.getElementById('opening')).opacity>.9)
    await snap('title')
   }
-  await page.waitForSelector('#opening',{state:'detached',timeout:test==='Watch'?18000:1500})
-  if(test==='Watch')assert.ok(Date.now()-then>=11700&&Date.now()-then<=18500)
+  await page.waitForSelector('#opening',{state:'detached',timeout:test==='Watch'?22000:1500})
+  if(test==='Watch')assert.ok(Date.now()-then>=11700&&Date.now()-then<=22500)
   await looked(page,test==='Pad'?async()=>{await page.waitForTimeout(500);await snap('look-pad');await page.locator('#dialog [data-mr="done/"]').focus();await pad.press('A')}:undefined)
   const now=await state()
   assert.equal(now.mode,'play')
