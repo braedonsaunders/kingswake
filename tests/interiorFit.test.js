@@ -1,7 +1,9 @@
+import {loadBuilder} from '../src/siteBuilders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
+import {Group,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {Mason} from '../src/portsMason.js'
+import {stillThings} from '../src/settle/roadside.js'
 import {croft} from '../src/settle/buildings.js'
 import {places} from '../shared/settle/index.js'
 import {placesIn,cramped} from '../shared/settle/interiors.js'
@@ -9,9 +11,17 @@ import {BUILDING_TYPES,buildingSpec} from '../shared/settle/kit.js'
 import {sieve} from '../tools/solidBake.mjs'
 import {offer,drawnAt} from '../shared/solid.js'
 
+await loadBuilder('roadside')
 function draw(place,b){
  const m=new Mason(),kit={b:m,site:{settle:place},doors:[],lights:[],chimneys:[],part:()=>({userData:{}})}
- croft(m,b,0,place,kit)
+ if(b.custom){
+  kit.site={id:place.id,settle:{...place,buildings:[b]}}
+  kit.g={clock:0,w:{time:600}}
+  kit.ground=()=>0
+  kit.root=new Group()
+  kit.part=kit.moving=()=>new Group()
+  for(const name of stillThings(kit))if(name===b.id)break
+ }else croft(m,b,0,place,kit)
  for(const q of Object.values(m.batches))assert.ok(q.vertices.every(Number.isFinite),b.id)
  for(const list of Object.values(m.fx))for(const e of list)assert.ok(e.every(x=>x==null||Number.isFinite(x)),b.id)
  return m
@@ -22,7 +32,7 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
  const variants=['elf','dwarf','orc','vesk','gral','krell'].map(race=>({
   id:race,race,buildings:samples.buildings.filter(b=>['house','inn','store','smithy','chapel','hut','cabin'].includes(b.type))
  }))
- for(const place of [...places,samples,...variants])for(const entry of place.buildings){
+ for(const place of [...places,samples,...variants])for(const entry of place.buildings||[]){
   const b={...entry,x:0,z:0,a:0},sp=buildingSpec(b),id=place.id+' '+b.id
   if(!sp.open||sp.tower||sp.pavilion||cramped(b,sp)||b.ruin>=.4)continue
   const m=draw(place,b),s=sieve(()=>.08,()=>0)

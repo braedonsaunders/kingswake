@@ -1,3 +1,4 @@
+import {meetOddities,listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {deal} from '../shared/talk.js'
 import {speaker,earn} from '../shared/regard.js'
 import {beside} from './together.js'
@@ -101,7 +102,11 @@ export function tickPlaces(world){
    world.emit({type:'place',only:p.id,id:at.id,n:p.places.length,rank:rank?.title,gold:rank?.gold,marks:rank?.marks})
   }
   if(p.travel&&!p.flight)overhear(world,p,q)
-  const site=siteAt(q.x,q.z,p.travel?0:70,!p.travel)
+  if(p.course)crossLine(world,p,tell)
+  const site=waterStop(q,w)||siteAt(q.x,q.z,p.travel?0:70,!p.travel)
+  if(site?.settle?.roadside&&meetOddities(p,w,q,site))tell(world,p)
+  if(site?.calls&&p.travel&&!p.flight)listenForEcho(world,p,site)
+  if(site?.knocker&&p.travel&&!p.flight)knockFirst(world,p,site)
   tickAdmirer(world,p)
   if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
   if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
@@ -171,6 +176,7 @@ export function siteAction(world,p,a){
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
+ if(mark.doing)return doWonder(world,p,site,mark,{say,fail,tell,a})
  if(mark.talk){
   const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?deal(site,mark,node.choices[a.choice],p):null
   if(!c)return

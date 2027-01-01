@@ -177,14 +177,13 @@ export function tickLoot(world){
    if(bag)bags.splice(bags.indexOf(bag),1)
    bodies.splice(i,1);continue
   }
-  if(b.carryAt<=w.time){bodies.splice(i,1);continue}
   carryBody(world,b)
   if(world.alone)b.at+=.1
   const bag=unsearched.get(b.id)
   // A searched body goes once nobody is near. Nobody lies for longer than a
   // quarter of an hour, whoever is about, and what they carried goes with them.
   const lain=w.time-b.at
-  if(lain>=LIE||lain>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
+  if(b.carryAt<=w.time||lain>=LIE||lain>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
    // A crowded lake gives up the body early, never what it carried.
    if(bag&&lain<LIE){delete bag.body;delete bag.beast;bag.until=b.at+LIE}
    else if(bag)bags.splice(bags.indexOf(bag),1)
