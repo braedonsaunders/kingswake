@@ -50,7 +50,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Move, jump, sprint, look | W A S D, Space, Shift, click to capture the mouse |
 | Equipment, belt | I, then select an item and assign it with 1–8 |
 | Empty hands, redraw last item | 0 or Y, or D-pad down |
-| Interact, eat, journal, optional quests | E, Q, C, L |
+| Interact, eat, journal, quests | E, Q, C, L |
 | If wanted | Stow and pay with P or surrender with J |
 | Attack, guard or steady bow, evade | Left click, right click, V |
 | Aerial survey, build on foot, switch view | B, Shift + B, V |
@@ -64,7 +64,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Adjust spade diameter | [ and ] or Shift and scroll. Each step changes the brush by 5 cm |
 | Set, change or clear the height for Grade | X, [ and ], X |
 | Fishing | K near water. Hold and release Space to cast. Strike when the float sinks |
-| Chart or realm, shipyard, field guide | M, N, H |
+| Chart, standing, shipyard, field guide | M, G, N, H |
 | Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, or pulls you onto an open pier edge |
 | Row | A skiff lies at the end of every town pier. E takes the oars, W pulls, A D turn, S backs water, Shift for long strokes. She carries her way. A friend can sit in the stern. Craft one of your own to launch from any shore |
 | Fullscreen | Alt/Option + Enter anywhere, F on foot, or the title, pause and settings buttons |
@@ -122,7 +122,7 @@ node tests/swimming.mjs
 node tests/joinery.visual.js
 node tests/workshop.visual.js
 node tests/justice.visual.js
-node tests/quests.visual.js
+node tests/standing.mjs
 node tests/shore.mjs
 OUT=output/fishing node tests/angling.visual.js
 QUALITY=high TRIPS=west-market,deep-forest node tools/frames.mjs

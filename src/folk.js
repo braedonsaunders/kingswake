@@ -119,7 +119,7 @@ export function makeFolk(kit,list){
   if(o.tool==='fiddle')given(group,'fiddlebow')
   if(o.paddle)group.add(o.paddle)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.set(-.52,PI,0);b.chest.add(b.slate)}
-  const inside=String(kit.site.id).startsWith('great-')||kit.site.id==='quest'&&['floor','bar','hearth'].includes(o.by)
+  const inside=String(kit.site.id).startsWith('great-')
   const q={o,inside,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.

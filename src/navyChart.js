@@ -5,7 +5,7 @@ export {approach} from './chartCourse.js'
 import {caves} from '../shared/caves/index.js'
 import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
-import {quests,readQuest} from '../shared/quests.js'
+import {readJob} from '../shared/jobs.js'
 import {camps as allCamps} from '../shared/marches.js'
 import {companies,factions} from '../shared/factions.js'
 import {campStrength} from '../shared/campLife.js'
@@ -230,11 +230,7 @@ export function mapTools(chart){
  // Put the fixed camp pins down before choosing which side of each
  // harbour to write on. Camp names take the remaining gaps.
  function campPins(game,view,width,height,sx,sz,rects){
-  const p=game.p,story=new Set(),pins=[]
-  for(const id in p?.quests?.open)if(quests[id]&&!p.quests.done[id]){
-   const at=readQuest(id,p.quests).page?.at
-   if(at)story.add(at)
-  }
+  const pins=[],story=new Set(Object.keys(game.p?.jobs?.open||{}).map(id=>readJob(id,game.p.jobs)?.step?.site))
   for(const t of allCamps){
    const s=game.w.province?.encounters?.[t.id]
    if(s?.retired)continue
@@ -712,7 +708,7 @@ export function mapTools(chart){
    const x=sx(q.x),y=sz(q.z)
    if(x<-30||x>width+30||y<-30||y>height+30)return
    const current=chosen?.id===q.id,open=game.reveal||(port?s.known.includes(q.id):visited(game.p,q))
-   const to=port&&(s.bill?.to===q.id||game.p.realm?.bale?.to===q.id)
+   const to=port&&(s.bill?.to===q.id||game.p.bale?.to===q.id)
    const col=to?teal:rank===5?'#ffda83':current?gold:open?cream:rank===4?'#dbb57e':'#f2c68d'
    const r=mini?[0,3,4,6,8,11][rank]:([0,6,9,12,15.5,23][rank]+(current?2:0))*grow
    if(rank<4&&rects.some(o=>o.tag&&Math.abs(o.x-x)<o.w+r&&Math.abs(o.y-y)<r+9+o.h))return
@@ -873,7 +869,7 @@ export function mapTools(chart){
    }
   }
   // A place someone has marked in the lake book shows on every chart.
-  const pin=game.p?.waypoint||game.lakePin||game.jobs?.pin?.()||game.quests?.guide?.()?.target
+  const pin=game.p?.waypoint||game.lakePin||game.jobs?.pin?.()
   if(pin&&!game.p?.waypoint){
    const x=sx(pin.x),y=sz(pin.z)
    c.strokeStyle='#241509';c.fillStyle=red;c.lineWidth=1.5

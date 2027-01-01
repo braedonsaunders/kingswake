@@ -27,9 +27,6 @@ try{
  if(mode==='perf'){
   await wait(6000);const measure=()=>v.page.evaluate(async()=>{const g=window.kw,T=g.traffic,u=T.update;let sum=0,worst=0,n=0;T.update=(...a)=>{const s=performance.now();u(...a);const d=performance.now()-s;sum+=d;worst=Math.max(worst,d);n++};let f=0,start=performance.now();await new Promise(r=>{const k=()=>{f++;performance.now()-start<5000?requestAnimationFrame(k):r()};k()});T.update=u;return {fps:+(f/5).toFixed(1),own:+(sum/n).toFixed(2),worst:+worst.toFixed(2),near:T.near.length,list:T.list.length,crowd:g.towns.throng.update.shown}})
   for(let i=0;i<3;i++){console.log('with',JSON.stringify(await measure()));await v.page.evaluate(()=>{const T=window.kw.traffic;T.keep=T.root.visible;T.root.visible=false});await wait(400);console.log('without',JSON.stringify(await measure()));await v.page.evaluate(()=>{window.kw.traffic.root.visible=true})}
- }else if(mode==='market'){
-  await wait(4500);await v.page.keyboard.press('KeyG');await wait(900);await v.page.evaluate(()=>[...document.querySelectorAll('#lr [data-realm]')].find(b=>/^Market/.test(b.textContent.trim())).click());await wait(400);await v.page.click('[data-realm="market goods"]');await wait(500);await v.snap('m1')
-  await v.page.click('[data-realm="trade sell wood 10"]');await wait(1500);await v.snap('m2');console.log(JSON.stringify(await v.page.evaluate(()=>window.kw.p.goods)))
  }else if(['hail','ram'].includes(mode)){await play()}else{await wait(4500);await v.page.keyboard.press('F4');await wait(1500)
  await v.page.addStyleTag({content:'#soar,#hud,.hud,#top,#prompt,#vitals,#toolbar{visibility:hidden!important}'})
  if(mode==='models')for(const k of only||Object.keys(craft)){

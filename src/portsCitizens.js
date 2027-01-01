@@ -1,3 +1,4 @@
+import {resident} from '../shared/regard.js'
 import {reactFigure} from './reactFigure.js'
 import {passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
@@ -115,8 +116,8 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0],at=npc?.day||npc
- const people=household(d,at?d.local(at.x,at.z):stall||{x,z},i+109)
+ const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0]
+ const people=npc?resident(d.port.id,npc.role):household(d,stall||{x,z},i+109)
  const named=stall?.rival||stall?.host||stall?.keeper
  const wear=npc?visage(look.name,look.as,people):named?likeness(look.name,look.as,look.dye,null,people):
   look.kind==='guard'&&people==='human'?dye:clothes(look.as,seeded((Math.abs(d.seed)*31+i*977+13+successor)>>>0),people)
@@ -315,7 +316,7 @@ export function actor(site,i,palette,successor=0){
     const watch=passing(site,g,eye),dx=eye.x-pos.x,dz=eye.z-pos.z,r=hypot(dx,dz)
     const front=a=>atan2(sin(a-group.rotation.y),cos(a-group.rotation.y))
     const a=front(atan2(-dx,-dz)),face=r<4.4&&Math.abs(a)<1.36&&Math.abs(g.walker.y-pos.y)<1.4
-    const friend=familiar||npc&&g.p?.realm?.friends?.includes(d.port.id)
+    const friend=familiar
     if(face&&!regard&&!watch.running&&r>1.4&&t>watch.hello&&t>greetAt&&(friend||sin(i*12.3+t*.71)>.83)){
      watch.hello=t+2.8;greetAt=t+22
      regard={secs:1.82,k:0,smile:.42,side:-1,gesture:friend&&kind!=='guard'?'brim':'nod'}

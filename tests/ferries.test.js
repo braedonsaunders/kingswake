@@ -4,8 +4,7 @@ import {World} from './sailors.js'
 import {ports} from '../shared/harbors.js'
 import {laneBoats,whereAt} from '../shared/traffic.js'
 import {headOf,nextIn,visit,fare,wayDown} from '../shared/ferries.js'
-import {again,sayAgain} from '../shared/smallTalk.js'
-import {towns} from '../shared/realm.js'
+import {cast} from '../shared/cast.js'
 import {culprits,inBoards} from '../shared/pillory.js'
 import {district} from '../shared/streets.js'
 import {survey} from '../src/bustle.js'
@@ -44,11 +43,10 @@ test('she does not wait, and she does not take everybody',()=>{
  const junk=pier();for(const id of [null,'x',{},-1,1e9])junk.world.action(junk.p,{type:'ferry',id});assert.equal(junk.p.district,'west')
 })
 test('everybody with a name has more than one thing to say',()=>{
- for(const [id,t] of Object.entries(towns))for(const role of ['market','court','local']){
-  if(!t[role])continue
-  assert.ok(again[id][role].length>=5,id+' '+role)
-  assert.ok(sayAgain(id,role,1,{rain:false,night:false}))
-  assert.equal(again[id].about.length,2,id)
+ for(const [id,t] of Object.entries(cast))for(const role of ['market','court','local']){
+  const {name,title,look,lines}=t[role]
+  assert.ok(name&&title&&look&&lines.hello.length,id+' '+role)
+  for(const k of ['hello','again','evening','rain','winter','known','trouble','about'])assert.ok(Array.isArray(lines[k]))
  }
 })
 test('there is somebody in every pillory by day, and one crown in one boot',()=>{

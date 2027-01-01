@@ -1,6 +1,6 @@
 import {shipless} from '../shared/start.js'
 import {flightAt,stolen,stolenById,flights} from '../shared/magpies.js'
-import {shores} from '../shared/realm.js'
+import {shores} from '../shared/harbors.js'
 const {hypot,ceil,min}=Math
 // The thieves' fleet, as far as anybody on this side of the water knows about it.
 export function makeMagpies(g,{note}){

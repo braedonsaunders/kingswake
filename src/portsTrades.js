@@ -220,19 +220,15 @@ function ringer(b){
 }
 
 // Nine oars stood up for nine boats. Those that came home are turned blade up.
-export function memorial(b,won){
+export function memorial(b){
  for(const y of [1.02,1.9])moulding(b,'oak',walnut,[[-1.98,y,-.02],[1.98,y,-.02]],[0,0,1],[[-.07,-.05],[.06,-.05],[.075,-.03],[.075,.03],[.06,.05],[-.07,.05]])
  for(let i=-4;i<=4;i++){
-  const x=i*.42,h=2.5+cos(i*.44)*.3,up=won&&i%2===0
-  oar(b,up?[x,.16,.075]:[x,h,.075],up?[x,h,.075]:[x,.16,.075],{flat:[0,0,1],r:.027,wide:.092})
+  const x=i*.42,h=2.5+cos(i*.44)*.3
+  oar(b,[x,h,.075],[x,.16,.075],{flat:[0,0,1],r:.027,wide:.092})
   for(const y of [1.02,1.9])b.cord(turns(x,y,.075,.03,.007,3),.007,0xd8c39a,4)
   // The boat's name, cut on a brass plate.
   b.box('brass',brass,x,.985,.085,.2,.07,.012)
   for(let k=0;k<4;k++)b.box('plain',soot,x-.06+k*.04,1.005,.093,.022,.026,.001)
- }
- if(won){
-  slab(b,'oak',walnut,[[-1.3,1.28,.17],[1.3,1.28,.17],[1.3,1.74,.13],[-1.3,1.74,.13]],.05)
-  for(let j=0;j<3;j++)for(let i=0;i<3;i++)for(let k=0;k<7;k++)b.box('brass',gilt,(i-1)*.78-.24+k*.08,1.35+j*.125,.172-j*.011,.045,.05,.004)
  }
 }
 

@@ -12,7 +12,7 @@ export const gossip=[
  ['They say there’s gold on that little island.','Who says?','The fellow selling shovels.','Ah.'],
  ['There’s a rock in the bow of his boat. He calls it Wilson.','Does it do any rowing?','More than he does.'],
  ['Be honest with me. Is it the hat?','It’s mostly the hat.'],
- ['The king’s chair is still empty, I hear.','Good. Let it stay empty.','Somebody will sit in it.','Then somebody can dust it.'],
+ ['Is that clock right?','Twice a day.','Which twice?','Ah. Nobody’s ever stayed to see.'],
  ['You owe me two crowns.','I owe you one crown and a pie.','And where’s the pie?','That’s the trouble with pies.'],
  ['Catch anything?','A boot. The same boot.','Put it back, then.','I always do.'],
  ['Good morning!','It’s evening.','Is it?','It was morning when you started.'],
@@ -76,7 +76,6 @@ export const gossip=[
  ['They say you can hear singing under the ice.','Have you?','I’ve heard my brother. He fell in.','What was he singing?'],
  ['I’ve a stone in my shoe.','Take it out, then.','It’s company.'],
  ['That new family, up the lane.','What are they like?','They wave. With the whole arm.'],
- ['Is that clock right?','Twice a day.','Which twice?','Ah. Nobody’s ever stayed to see.']
 ]
 // And what they only say at home, where everybody knows who is meant.
 export const local={
@@ -141,9 +140,7 @@ export const local={
   ['May’s carved my face on a saint.','Which saint?','The one at the back, holding the fish.']
  ],
  crown:[
-  ['Iris is still washing the king’s shirts.','There isn’t a king.','They’re very clean.'],
   ['Odo sold me a spoon from the palace.','Is it silver?','It has been near silver, I’m told.'],
-  ['They’re polishing the throne again.','For whom?','For Thursdays.']
  ],
  bell:[
   ['What time is it?','Wait for the bell.','Which bell?','All of them. Cover your ears.'],

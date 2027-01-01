@@ -1,8 +1,7 @@
 import {Mason,sides,soot,oak,honey,brass,lime,gilt} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {leaves,doorstep,shutter} from './portsIronwork.js'
-import {towns} from '../shared/realm.js'
-const {PI,sin,cos}=Math
+const {sin}=Math
 
 // Dyers, tile clays and weathered copper differ around the lake.
 export const colours={
@@ -37,7 +36,7 @@ export function flag(b,x,y,z,h,w,dye){
    m.face('flag',c,point(u,k),point(v,k),point(v,j),point(u,j),.94,[u,k,v,k,v,j,u,j])
  }
 }
-export function banner(b,x,y,z,w,h,dye,id){
+export function banner(b,x,y,z,w,h,dye){
  const r=.03+.008*w
  b.tube('brass',brass,[[x-w*.66,y,z+r],[x-w*.63,y,z+r],[x-w*.61,y,z+r],[x+w*.61,y,z+r],[x+w*.63,y,z+r],[x+w*.66,y,z+r]],t=>t<.02||t>.98?r*.3:t<.035||t>.965?r*1.7:r,9)
  // Heavy cloth, hanging in shallow folds from its rings and hemmed in gold.
@@ -53,35 +52,6 @@ export function banner(b,x,y,z,w,h,dye,id){
   b.link('canvas',q[0],q[1],q[2],q[0],q[2],q[3])
  }
  const v=y-h*.51
- if(id){
-  const lie=z+.02+deep*2.1,point=(u,t)=>[x+w*u,v+w*t,lie]
-  const line=(a,b1,c,d,r=.048)=>b.beam('canvas',gilt,point(a,b1),point(c,d),w*r,.01)
-  const field=(...xy)=>b.face('canvas',gilt,...xy.map(([u,t])=>point(u,t)))
-  if(id==='crown'){
-   for(let i=-1;i<=1;i++)field([i*.16-.103,-.16],[i*.16+.103,-.16],[i*.293,i?.179:.407])
-   line(-.27,-.252,.27,-.252,.081)
-  }else if(towns[id]?.house==='keel'){
-   field([-.164,-.324],[.163,-.324],[.32,-.18],[-.32,-.18])
-   line(0,-.218,0,.402,.038)
-   field([-.284,-.108],[-.063,-.108],[-.063,.341])
-   field([.059,-.108],[.271,-.108],[.059,.199])
-  }else if(towns[id]?.house==='march'){
-   for(const f of sides){
-    line(-.239*f,-.34,.181*f,.215)
-    line(.027*f,.19,.198*f,.051)
-    const tip=point(f*.311,.381),a=point(.184,.121),c=point(.085,.196)
-    if(f<0)b.face('canvas',gilt,point(-.184,.121),point(-.085,.196),tip)
-    else b.face('canvas',gilt,a,tip,c)
-   }
-  }else{
-   for(let i=0;i<8;i++){
-    const x=cos(i*PI/4),y=sin(i*PI/4)
-    line(x*.187,y*.187,x*.328,y*(i%2?.328:.47))
-   }
-   field([0,-.142],[.122,0],[0,.142],[-.122,0])
-  }
-  return
- }
  const k=z+.02+deep*2.1
  b.face('canvas',gilt,[x,v-w*.47,k],[x+w*.29,v,k],[x,v+w*.47,k],[x-w*.29,v,k])
  b.face('canvas',dye,[x,v-w*.25,k+.006],[x+w*.14,v,k+.006],[x,v+w*.25,k+.006],[x-w*.14,v,k+.006])

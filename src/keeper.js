@@ -6,7 +6,7 @@ import {keeperOf,prices,dry,barTalk,cardTalk,hisChair} from '../shared/keepers.j
 import {rivalAt} from '../shared/rivals.js'
 import {siteById} from '../shared/sites.js'
 import {echoById,hearsay} from '../shared/echoes.js'
-import {hospitality} from '../shared/quests.js'
+import {hospitality} from '../shared/jobs.js'
 // The one behind the bar: something hot, a bed until whenever you like, and
 // what people have been saying.
 const songs=['Much obliged. The next one’s about you. It’s short.','For that, I’ll do the sad one. No? The other one, then.','Bless you. I only know four, but I know them twice.']
@@ -18,7 +18,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
  let on=null,last=null,told=''
  const bar=()=>{const t=g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const v=g.towns?.vendor?.(t.port.id);if(absent(g.w,townKey(t.port.id,v)))return null;return {t,l,...t.world(l.x+l.room.host.x,l.z+l.room.host.z),y:l.y,index:v}}
  const mark=k=>{
-  const purse=g.p.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.quests.leads?.()[0],day=((g.w.time%2400)+2400)%2400,guest=g.p.quests&&hospitality(g.p.quests,k.id)
+  const purse=g.p.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.jobs.lead(k.id),day=((g.w.time%2400)+2400)%2400,guest=g.p.jobs&&hospitality(g.p.jobs,k.id)
   const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[]),{say:'Is there a mirror? <span class="lr-note">Change how you look</span>',op:'mirror'}]
   const range=q=>hypot(q.x-g.walker.x,q.z-g.walker.z)
   const open=hideouts.filter(o=>!g.w.province.encounters?.[o.id]?.cleared&&!g.w.province.encounters?.[o.id]?.retired).sort((a,b)=>range(a)-range(b))
@@ -33,7 +33,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
    news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(dry[floor(g.w.time/97)%dry.length]),
    round:page(k.round+(told?'<br><br>And then, since you are buying, somebody leans over. '+told:'')),
    cards:page(rival?cardTalk(rival):''),
-   lead:page(lead?`“${lead.who?lead.who+'. '+(lead.woman===undefined?'':'')+'Has been asking for somebody with two good hands. ':'Somebody ought to have a look. '}${lead.at?.x!==undefined&&hypot(lead.at.x-g.walker.x,lead.at.z-g.walker.z)<16?'Over there, look, in this very room':lead.where}. They are calling it <i>${lead.title}.</i> I would start there.”`:barTalk.calm)
+   lead:page(lead?'“Go and see '+lead.name+'. '+lead.text+'”':barTalk.calm)
   }}}
  }
  // The one chair in the room that is taken, by somebody who is not in it.

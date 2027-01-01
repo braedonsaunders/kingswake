@@ -38,9 +38,7 @@ test('everything main.js puts off lists what is read from it and not called',()=
   for(const [,name] of source.matchAll(/[{,\n ]get (\w+)\(\)/g))assert.ok(list.includes("'"+name+"'"),file+'.'+name)
  }
 })
-test('crossing.js clears failed deferred navy and realm loads so dropped lines retry',()=>{
+test('crossing.js clears failed deferred navy loads so dropped lines retry',()=>{
  const src=readFileSync(new URL('../src/crossing.js',import.meta.url),'utf8')
  assert.match(src,/navyLoad=null/)
- assert.match(src,/bookLoad=null/)
- assert.match(src,/realmReq/)
 })

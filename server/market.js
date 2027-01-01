@@ -1,10 +1,20 @@
+import {earn,resident} from '../shared/regard.js'
+import {quote,sale,parcels} from '../shared/parcels.js'
 // Buying and selling over a harbour's counter. The hold of your own ship at the
 // pier and the pack on your back count as one: she is loaded first.
-import {trades,strike,costs,pays,remember,wares} from '../shared/market.js'
+import {trades,strike,costs,pays,remember,wares,role} from '../shared/market.js'
 import {holdHere,holdLimit,shipLoad,fits} from '../shared/goods.js'
 import {forSale,wantedNow,asksFor,givesFor} from '../shared/routes.js'
 import {landOf} from '../shared/stores.js'
-import {pack,hold,exchange,good,store,barter} from './goods.js'
+import {pack,hold,exchange,good,store,barter,pay,reward} from './goods.js'
+
+const visited=new WeakMap()
+export function tickMarkets({w,active}){
+ for(const p of active.values())if(visited.get(p)!==p.district){
+  visited.set(p,p.district)
+  if(Object.hasOwn(trades,p.district))remember(p,w,p.district)
+ }
+}
 
 export function marketAction(world,p,a){
  const {w}=world,id=p.district,fail=t=>world.msg(t,'',p.id)
@@ -12,7 +22,26 @@ export function marketAction(world,p,a){
  if(a.hold===undefined){
   if(!Object.hasOwn(trades,id))return
   if(a.op==='look')return remember(p,w,id)
-  if(p.justice?.towns?.[id]?.standing<=-20)return fail('Traders here refuse to trade. Deliver relief or return when your standing improves.')
+  if(a.op==='parcel'){
+   if(a.from!==id||p.travel.swim||p.travel.deck||p.travel.row)return
+   const store=w.parcels??={},b=p.bale
+   if(a.buy&&!b){
+    const offer=quote(p,id,a.buy,a.coin===true)
+    if(!offer)return
+    if(!pay(p,offer.cost))return fail('You cannot spare that much.')
+    p.bale=offer
+   }else if(a.sell&&b){
+    const {match,reward:goods}=sale(b,id)
+    reward(world,p,goods)
+    if(match)earn(p,{[resident(id,'market')]:1})
+    p.bale=null
+   }else if(a.store&&b&&!store[id]){
+    store[id]=b;p.bale=null
+   }else if(a.collect&&!b&&store[id]){
+    p.bale=store[id];delete store[id]
+   }else return fail('The parcels have changed hands.')
+   return world.msg(parcels[(p.bale||b).from][0]+' · '+(a.buy?'Packed':a.collect?'Collected':a.store?'Stored':id===b.from?'Returned':'Sold'),'coin',p.id)
+  }
  }
  if(!['buy','sell'].includes(a.op)||!good(a.k)||!Object.hasOwn(wares,a.k)||!Number.isSafeInteger(a.n)||a.n<1)return
  const {k,n}=a,name=wares[k].name.toLowerCase(),ship=holdHere(w,p),at=[...(ship?[hold(ship)]:[]),pack(p)]
@@ -32,20 +61,21 @@ export function marketAction(world,p,a){
   return world.msg((buy?'Bought ':'Sold ')+n+' '+name+' for '+gold+(gold===1?' crown.':' crowns.'),'coin',p.id)
  }
  if(a.op==='buy'){
-  const crowns=costs(w,id,k,n)
+  const crowns=costs(w,id,k,n,p)
   if(!crowns)return fail('Nobody here sells '+name+'.')
   if(p.gold<crowns)return fail('That costs '+crowns+' crowns and you have '+p.gold+'.')
   if(!exchange(at,{gold:crowns},{[k]:n})){
    const room=fits(p,k)+(ship?holdLimit(ship)-shipLoad(ship):0)
    return fail('You have room for '+Math.max(0,room)+' more.')
   }
-  strike(w,id,k,n,1)
+  strike(w,id,k,n,1,p)
   world.msg('+'+n+' '+name+'  ·  '+crowns+' crowns','coin',p.id)
  }else{
-  const crowns=pays(w,id,k,n)
+  const crowns=pays(w,id,k,n,p)
   if(!crowns)return fail('That is not worth a crown yet. Bring a few more.')
   if(!exchange(at,{[k]:n},{gold:crowns}))return fail('You do not have '+n+' '+name+'.')
-  strike(w,id,k,n,-1)
+  strike(w,id,k,n,-1,p)
+  if(role(id,k)==='wants'&&crowns>=2)earn(p,{[resident(id,'market')]:1})
   world.msg('Sold '+n+' '+name+'  ·  +'+crowns+' crowns','coin',p.id)
  }
  remember(p,w,id)
