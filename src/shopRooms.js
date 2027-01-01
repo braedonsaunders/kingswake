@@ -57,12 +57,12 @@ function dresser(b,w,look){
  }
 }
 function counter(b,w,look,gun){
- const n=max(3,round(w/.32)),bay=w/n,h=gun?.89:1.04
+ const n=max(2,round(w/.78)),bay=w/n,h=gun?.89:1.04
  b.box('oak',soot,0,.014,0,w,h-.055,.76)
- for(let j=0;j<n;j++)b.box('oak',j%4?look.bar:oak,(j+.5-n/2)*bay,.042,.388,bay-.012,h-.082,.051)
- for(const f of sides)b.box('oak',look.cap,f*(w/2-.073),.02,.41,.138,h-.051,.11)
- b.box('oak',honey,0,h-.084,0,w+.07,.084,.86)
- b.box('oak',oak,0,.082,0,w+.03,.112,.85)
+ for(let j=0;j<n;j++)fielded(b,look.bar,(j-n/2+.09)*bay,(j-n/2+.91)*bay,.14,h-.15,.389,.066)
+ b.box('oak',honey,0,h-.07,0,w+.07,.07,.86)
+ b.box('oak',look.cap,0,.04,0,w+.03,.09,.83)
+ b.box('brass',brass,0,h-.057,.431,w,.015,.009)
  if(!gun)return
  b.box('canvas',0x27544a,0,h,0,w-.09,.013,.76)
  for(const f of sides){

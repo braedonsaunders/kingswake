@@ -21,7 +21,7 @@ import {centrepiece,engrave} from './portsSquare.js'
 import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,gulls} from './portsAir.js'
 import {moor} from './portsFleet.js'
-import {charter,millSails} from './portsCivic.js'
+import {charter,millSails,innSign} from './portsCivic.js'
 import {square,lookout} from './portsCourts.js'
 import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
@@ -92,7 +92,7 @@ function* bake(group,d,parts,stage,materials,fx){
   else draw(b,p,who,stage,d)
   yield
  }
- const made=b.finish(materials);group.add(made)
+ const made=b.finish(b.batches.painting?{...materials,painting:innSign(d.port.id)}:materials);group.add(made)
  if(b.goods.plaque)made.add(engrave(d.port.id,b.goods.plaque))
  for(const k of ['wares','covers'])if(fx[k]){
   const layer=fx[k].finish(materials)
