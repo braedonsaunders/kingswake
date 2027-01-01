@@ -92,13 +92,13 @@ export function initNavy(world,chart){
  // stored hull, including a prize or a wreck still visible on the lake.
  const old={dawn:'human',ox:'human',night:'dwarf',fog:'elf',flame:'orc',crow:'orc'}
  function restore(s){
-  if(!s?.fit)return
+  if(!s?.hull&&!s?.fit)return
   s.fit={...defaults,...s.fit}
   if(Object.hasOwn(old,s.fit.paint))s.fit.paint=hulls[s.hull]?.steam?'dwarf':old[s.fit.paint]
   for(const plan of Object.values(s.plans||{}))restore(plan)
  }
  for(const p of Object.values(world.people||{}))for(const s of [p.ship,p.own,...p.ships||[]])restore(s)
- for(const e of f.wrecks||[])restore(e)
+ for(const e of f.foundering||[])restore(e)
  for(const e of f.enemies){restore(e);e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
@@ -1152,7 +1152,7 @@ const companies=[
  {name:'Gallows Knot',paint:'orc',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
  {name:'Dust & Iron',paint:'elf',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:134},
  {name:'The Turncoat',paint:'dwarf',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85},
- // The cutter the Thripp Line sends after whoever has been rude to a galley.
+ // The ship the Thripp Line sends after whoever has been rude to a galley.
  {name:'The Long Account',paint:'human',rig:'square',deck:'falcon',battery:'saker',shot:'chain',distance:74}
 ],rogues=5
 // Water to turn in, and a clear way across: nobody lies in wait in a marsh.
@@ -1197,7 +1197,7 @@ export function spawn(w,s,force=false,who,testHull){
    return true
   }
   if(testHull)return e
-  msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A cutter in the Line’s colours  ·  '+e.name+' would like a word','toll')
+  msg(w,s,who===undefined?'Hostile colours  ·  '+e.name:'A ship in the Line’s colours  ·  '+e.name+' would like a word','toll')
   return true
  }
 }

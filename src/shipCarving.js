@@ -4,7 +4,7 @@ import {sides,iron,tau} from './portsMason.js'
 const {sin,cos,abs,min,PI}=Math
 const bone=0xf2dfb4,tar=0x261c19,bronze=0xc38944
 const timber={elf:0xebd29f,dwarf:0x45372c,orc:0x8b4025,human:0xa56231}
-const pirate=s=>s.raidFit||s.id<0&&s.company!=null&&!s.merchant&&!s.hunt
+const pirate=s=>s.raidFit||s.id<0&&s.company!=null&&!s.merchant&&s.hunt!=='gold'&&s.hunt!=='warden'
 
 // Carry the stem up through the animal's breast. The jaw has to stand
 // clear of the bow weapon even when the ship is wearing another yard's prow.
@@ -140,9 +140,13 @@ export function stitch(g,s,paint,trim,canvas,badge){
   g.quadraticCurveTo(408,363,408,255);g.lineTo(408,-8);g.fill();g.stroke()
  }
  if(pirate(s)){
+  // Whole corners of stolen cloth, sewn back to front on the fore course.
+  if(!badge){g.translate(512,0);g.scale(-1,1)}
   g.setLineDash([7,5]);g.strokeStyle='#372821';g.lineWidth=3
   for(const [x,y,w,h,c] of [[43,63,92,141,'#9e4526'],[353,317,139,109,'#5a6750'],[8,392,95,81,'#c29867'],[326,8,69,72,'#836246']]){
-   g.fillStyle=c;g.fillRect(x,y,w,h);g.strokeRect(x+4,y+4,w-8,h-8)
+   g.save();g.translate(x+w/2,y+h/2);g.rotate(sin(s.id+x)*.18)
+   g.fillStyle=c;g.fillRect(-w/2,-h/2,w,h);g.strokeRect(4-w/2,4-h/2,w-8,h-8)
+   g.restore()
   }
  }
  g.restore()

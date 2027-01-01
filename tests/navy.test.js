@@ -940,10 +940,12 @@ test('Builder, sailcloth and carving follow a hull through refits and old saves'
  s.fit.paint='dawn'
  delete s.fit.prow
  s.plans={trader:{fit:{paint:'night'}}}
- const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{}}
+ const sinking={hull:'liner',fit:{paint:'dawn'}}
+ const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{fleet:{foundering:[sinking],enemies:[]}}}
  initNavy(w,{ports:[port]})
  assert.equal(s.fit.paint,'human')
  assert.equal(s.fit.prow,'yard')
  assert.equal(s.plans.trader.fit.paint,'dwarf')
  assert.equal(w.people[1].ships[0].fit.paint,'orc')
+ assert.equal(sinking.fit.paint,'dwarf')
 })
