@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
-import {vec4,smoothstep,varyingProperty,texture,positionGeometry,positionPrevious} from 'three/tsl'
+import {skin} from './surfaces.js'
+import {mix,vec3,attribute,cameraPosition,vec4,smoothstep,varyingProperty,texture,positionGeometry,positionPrevious} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {read} from './webgpu/water.js'
 import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice.js'
@@ -38,10 +39,64 @@ function frostColour(frost,at,colour){
  const bits=frost.sample(at.xz.mul(1.1).add(at.y.mul(.7))).g.mul(.6).add(frost.sample(at.zx.mul(.31)).b.mul(.4))
  return colour.mul(bits.mul(.4).add(.8))
 }
+// Two depths of inclusions in one repeat. Fractures travel out from a
+// point of impact. Air collects in strings behind the advancing frost line.
+function inclusions(){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=768
+ const c=canvas.getContext('2d')
+ let seed=109
+ const r=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
+ c.fillStyle='black';c.fillRect(0,0,768,768)
+ c.globalCompositeOperation='lighter'
+ function split(x,y,a,n,size){
+  for(let j=0;j<n;j++){
+   const l=7+r()*32,b=a+.56*(r()-.5),u=x+cos(b)*l,v=y+sin(b)*l
+   const w=size*(n-j)/n
+   c.beginPath();c.moveTo(x,y);c.lineTo(u,v)
+   c.strokeStyle='rgb(215,0,0)';c.lineWidth=w+.26;c.stroke()
+   c.lineTo(u-l*.24,v+l*r()*.82);c.lineTo(x-3,y+l*r()*.36)
+   c.fillStyle='rgb(0,'+(5+Math.floor(49*r()))+',0)';c.fill()
+   if(size>1&&r()<.29)split(u,v,b+1.13,4,.8)
+   a+=.35*(r()-.5);x=u;y=v
+  }
+ }
+ for(let i=0;i<13;i++){
+  const x=r()*768,y=r()*768
+  for(let j=0;j<3;j++)split(x,y,i+2.1*j,9,1.8)
+ }
+ for(let i=0;i<97;i++){
+  const x=r()*768,y=r()*768,s=.4+3*r()**3
+  for(let j=0;j<13;j++){
+   const u=x+j*4+13*r(),v=y+j*1.3+r()*17,l=s*(.37+r())
+   c.beginPath();c.ellipse(u,v,l,l*.72,-.31,0,2*PI)
+   c.fillStyle='rgb(0,0,78)';c.fill()
+   c.strokeStyle='blue';c.lineWidth=.84;c.stroke()
+  }
+ }
+ const m=new T.CanvasTexture(canvas)
+ m.wrapS=m.wrapT=T.RepeatWrapping
+ return texture(m)
+}
 export function packedIce(grain){
- const material=new T.MeshStandardMaterial({name:'Pressure ice',vertexColors:true,roughness:.58})
- const frost=texture(grain)
- material.kw={key:'Pressure ice',colour:({colour})=>frostColour(frost,positionGeometry,colour)}
+ const frost=texture(grain),inside=inclusions()
+ const material=skin(new T.MeshStandardMaterial({name:'Pressure ice',vertexColors:true}),'cliff',
+  {unit:2.15,own:0,bump:.64,rough:.51,tone:[1,1,1]})
+ material.kw={key:'Pressure ice',colour:({colour,uv,at,normal})=>{
+  const tint=attribute('color','vec3'),eye=cameraPosition.sub(at).normalize()
+  const face=uv.mul(.58),deep=inside.sample(face.add(eye.xy.mul(.026))).rgb
+  const lip=inside.sample(face).r
+  const fleck=frost.sample(face.mul(2.43)).g
+  const bare=smoothstep(.06,.33,tint.b.sub(tint.r))
+  const rim=normal.dot(eye).abs().oneMinus().pow(3)
+  const vein=lip.mul(.84).add(deep.g.mul(1.84),deep.b,deep.r.mul(.17),rim.mul(.34))
+  const crystals=smoothstep(.57,.84,fleck).mul(smoothstep(.23,.53,tint.r))
+  const white=vein.add(crystals).mul(bare).clamp()
+  // Vertex colour is applied after this hook. Scatter white light even
+  // where the clear part of the plate passes very little red.
+  const scatter=vec3(.86,.98,1).div(tint.max(.017))
+  return mix(colour.mul(.54).add(.45),scatter,white).mul(fleck.mul(.29).add(.86))
+ }}
  return material
 }
 export function iceRafts(scene,chart,quality,grain){
