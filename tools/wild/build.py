@@ -180,7 +180,7 @@ def build(name,e,rigid):
  trims={}
  if 'dress' in e:
   for level in range(3):
-   trims[level]=e['dress'](sheets,level)
+   trims[level]=e['dress'](sheets,level,P,N,w,names) if name=='borrower' else e['dress'](sheets,level)
    a=trims[level][0]*F
    lo=np.minimum(lo,a.min(0));hi=np.maximum(hi,a.max(0))
  for level,want in enumerate((0,tris//4,tris//(12 if not rigid else 14))):
@@ -192,7 +192,10 @@ def build(name,e,rigid):
   _,j=near.query(q);ww=w[j]
   if 'dress' in e or not level and 'trim' in e:
    a,h,u,f,binding=trims[level] if trims else e['trim'](sheets)
-   weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
+   if name=='borrower':
+    single=dict(zip(names,np.eye(len(names))))
+    weights_=np.array([single[b] if isinstance(b,str) else [b.get(k,0) for k in names] if isinstance(b,dict) else b for b in binding])
+   else:weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
    kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
    lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
   if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))

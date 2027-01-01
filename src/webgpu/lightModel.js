@@ -163,6 +163,13 @@ export function lakeModel(base,surface,sunlight){
    // already fill all sixteen texture slots on a default device.
    if(!surface.flags.KW_BANK&&!surface.flags.KW_FIGURE&&!lamp.userData.held)sample.lightColor=sample.lightColor.mul(cloudLight(positionWorld.xz))
   }
+  if(surface.through&&lamp.isDirectionalLight&&!lamp.userData.held){
+   // The back of a thin hide lights only in direct, opposing sunlight.
+   const L=sample.lightDirection,behind=positionViewDirection.dot(L).negate().clamp()
+   const through=behind.pow2().mul(normalView.dot(L).negate().clamp())
+   sample.reflectedLight.directDiffuse.addAssign(surface.through.select(
+    sample.lightColor.mul(diffuseColor.rgb,vec3(1.12,.66,.57),through),vec3(0)))
+  }
   if(surface.lambert&&surface.flags.KW_LEAF)leaf(sample,surface)
   else direct.call(this,sample,builder)
  }

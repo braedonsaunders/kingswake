@@ -79,9 +79,12 @@ function dairy(p,c,l){
  return blendCoat(body,skin,muzzle)
 }
 function fur(kind){
- const dye=uniform(new T.Vector4(...(winter[kind]||[0,0,0,kind==='cow'?-1:0])))
+ const dye=uniform(new T.Vector4(...(winter[kind]||[kind==='borrower'?-1:0,0,0,kind==='cow'?-1:0])))
  const frost=uniform(exposure().value)
- return {key:'fur',markings:markings(dye),rough:({rough})=>rough.max(.75),colour:({colour:c})=>{
+ return {key:'fur',markings:markings(dye),
+  // The last row of the fisher's atlas carries its thin skin.
+  through:uv=>dye.x.lessThan(0).and(uv.x.greaterThan(.5)).and(uv.y.greaterThan(.95)),
+  rough:({rough})=>rough.max(.75),colour:({colour:c})=>{
   const p=varying(positionGeometry),l=c.dot(vec3(.299,.587,.114))
   const white=dye.w.greaterThan(.9)
   const coat=white.select(l.mul(2.7).add(.47).min(1),l.mul(3.1).add(.066))
@@ -618,23 +621,48 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
     }
    }
-   if(bones.fold1){
-    // The long folds close against the flanks from the elbow down.
-    const soar=want.air?1:0,spread=soar?1:want.spread||0
-    for(const s of [-1,1]){
-     const fold=bones['fold'+s]
-     fold.scale.x=.084+.916*spread
-     fold.rotation.z=s*(-.73*(1-spread)+spread*(.055*sin(t*5)-.052))
+   if(kind==='borrower'){
+    // The wrists and ankles draw the sheet taut. Keep the stern trailing
+    // behind the shoulders and drop the nose to sight the landing.
+    const spread=want.air?1:(want.spread||0)*.6
+    for(const q of legs){
+     const front=q.f==='f'
+     q.u.scale.y=1+spread*.91
+     q.u.rotation.z=mix(q.u.rotation.z,-q.s*1.51,spread)
+     q.u.rotation.x=mix(q.u.rotation.x,front?.12:-.15,spread)
+     q.u.rotation.y=q.s*(front?-.24:.31)*spread
+     q.l.rotation.x=mix(q.l.rotation.x,front?-.18:.13,spread)
+     q.e.rotation.z=q.s*spread*1.19
     }
-    if(soar){
-     bones.hips.rotation.x=-.063+.055*sin(t*4)
-     bones.chest.rotation.x=.065
-     bones.neck.rotation.x=-.14
-     bones.head.rotation.x=-.086
-     for(const q of legs){
-      q.u.rotation.set(q.f==='f'?.78:-.82,0,-q.s*1.09)
-      q.l.rotation.x=q.f==='f'?-.32:.14
+    if(want.air){
+     bones.hips.rotation.x=-.045+.045*sin(t*4)
+     bones.chest.rotation.set(.035,0,0)
+     bones.neck.rotation.x=-.142
+     bones.head.rotation.x=-.074
+    }else if(!want.fall){
+     bones.head.rotation.x*=.41
+     bones.neck.rotation.x+=.31*mood.tired
+     bones.hips.rotation.y+=.046*sin(t*1.62)
+     bones.chest.rotation.y-=.092*sin(t*1.62)
+     // After coiling and flinching, put each planted sole on its own
+     // piece of rock. Forks are above ground and follow the limb instead.
+     if(want.floor&&d<43)for(const q of legs){
+      if(q.f==='f'&&want.move==='swipe'&&q.s===want.side)continue
+      point.copy(q.sole)
+      for(let b=q.e;b!==mesh;b=b.parent)point.multiply(b.scale).applyQuaternion(b.quaternion).add(b.position)
+      point.applyQuaternion(group.quaternion).add(group.position)
+      const rise=want.floor(point.x,point.z)-point.y
+      delta.set(0,max(-.41,min(.41,rise))*q.contact,0)
+      for(const b of [group,bones.hips,q.f==='f'?bones.chest:null,q.u]){
+       if(b)delta.applyQuaternion(inv.copy(b.quaternion).invert()).divide(b.scale)
+      }
+      q.l.position.addScaledVector(delta,.53)
+      q.e.position.addScaledVector(delta.applyQuaternion(inv.copy(q.l.quaternion).invert()),.47)
      }
+    }
+    for(let i=0;i<tails.length;i++){
+     tails[i].rotation.y=(.168+.036*i)*sin(t*1.56-.98*i)
+     tails[i].rotation.x=(want.air?-.113:.042)*cos(i*.67)+.03*sin(t*2-i)
     }
    }
    if(bones.bell1){

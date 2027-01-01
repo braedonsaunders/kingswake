@@ -1,119 +1,175 @@
-"""Haddo's fisher. The side folds concertina around the floating ribs."""
+"""Haddo's fisher. Model in metres, with the muzzle towards positive z."""
 from math import sin,cos,pi
 import numpy as np
+from PIL import Image,ImageDraw
 from herd import Hide
 from hollows import finish,grain
 from great import fade,mix
 from oldwood import Trim
 
 def sculpt(name):
- h=Hide(.008,[(-.71,.71),(-.06,1.75),(-3.52,2.05)])
- h.sections([(-3.41,.36,.017,.02),(-3.12,.32,.148,.17),(-2.62,.38,.202,.23),
-  (-2.08,.61,.165,.19),(-1.58,.87,.134,.14),(-1.32,.998,.235,.245),
-  (-.91,.919,.408,.491),(-.49,.91,.376,.446),(.13,.815,.356,.398),
-  (.72,.808,.405,.506),(1.07,.966,.305,.37),(1.37,1.09,.33,.286),
-  (1.56,1.064,.26,.222),(1.733,.993,.189,.143),(1.86,1.006,.116,.108),(1.9,1.022,.033,.042)],.034)
- h.oval(0,.878,1.623,.181,.083,.222,.015,-.098)
- h.oval(0,.925,1.788,.239,.019,.185,-.01,.014)
- h.oval(0,1.041,1.848,.105,.063,.076,.009)
+ h=Hide(.007,[(-.67,.67),(-.05,1.36),(-3.69,2.22)])
+ # Taper from a high haunch to a low long neck. The tail is almost half
+ # the length of the animal and has a heavy brush but a narrow root.
+ h.sections([(-3.56,.29,.016,.019),(-3.38,.287,.119,.13),(-2.86,.35,.201,.19),
+  (-2.41,.43,.191,.175),(-1.88,.639,.145,.152),(-1.48,.805,.116,.134),
+  (-1.17,.819,.279,.308),(-.911,.754,.338,.374),(-.27,.68,.247,.278),
+  (.22,.64,.245,.286),(.753,.637,.317,.341),(.935,.664,.279,.307),
+  (1.23,.728,.225,.241),(1.468,.785,.219,.196),(1.604,.77,.189,.156),
+  (1.74,.742,.145,.109),(1.921,.716,.099,.079),(2.016,.71,.048,.036)],.028)
+ # Slit the mouth behind the nose, leaving the lip above the teeth.
+ h.oval(0,.59,1.673,.139,.088,.175,.026,.23)
+ h.oval(0,.591,1.788,.108,.048,.182,.021,.023)
+ h.oval(0,.634,1.915,.192,.018,.184,-.012,.02)
+ h.oval(0,.732,1.987,.094,.054,.061,.008)
  for b in (-1,1):
-  h.oval(.058*b,1.045,1.909,.027,.016,.028,-.007)
-  h.oval(.216*b,1.045,1.403,.148,.175,.167,.06)
-  h.oval(.213*b,1.148,1.586,.075,.053,.066,-.023)
-  h.oval(.198*b,1.213,1.543,.088,.052,.116,.02,-.29)
-  h.oval(.284*b,1.32,1.27,.112,.137,.076,.016,.38)
-  h.oval(.294*b,1.334,1.315,.082,.106,.065,-.014,.38)
+  h.oval(.054*b,.73,2.037,.026,.013,.019,-.004)
+  h.oval(.16*b,.728,1.509,.083,.127,.113,.037)
+  h.oval(.15*b,.809,1.665,.049,.027,.05,-.016)
+  h.oval(.14*b,.845,1.604,.065,.032,.128,.028,.27)
+  h.oval(.19*b,.915,1.379,.068,.066,.13,.014,.43)
+  h.oval(.203*b,.952,1.415,.048,.057,.094,-.008,.46)
   for front in (False,True):
-   z=.74 if front else -.86
-   h.oval(.282*b,.723,z,.19,.435,.266,.093,.27 if front else -.38)
-   h.stem([(.311*b,.707,z,.171),(.376*b,.423,z+(-.113 if front else .117),.127),
-    (.405*b,.19,z+(.066 if front else -.171),.084),(.414*b,.096,z+(.11 if front else -.134),.089)],.044)
-   foot=z+(.17 if front else -.061)
-   h.oval(.414*b,.078,foot,.147,.089,.181,.022)
-   for i in range(-2,3):h.oval((.412+i*.063)*b,.059,foot+.15-.014*i*i,.041,.057,.09,.009)
+   z=.786 if front else -.94
+   h.oval(.24*b,.592,z,.171,.317,.227,.088,.35 if front else -.39)
+   h.stem([(.27*b,.56,z,.136),(.32*b,.33,z+(-.117 if front else .128),.106),
+    (.348*b,.158,z+(.064 if front else -.166),.069),(.353*b,.095,z+(.113 if front else -.11),.081)],.035)
+   foot=z+(.18 if front else -.055)
+   h.oval(.353*b,.077,foot,.141,.073,.165,.022)
+   for i in range(-2,3):h.oval((.353+i*.061)*b,.058,foot+.13-.015*i*i,.041,.056,.081,.008)
  def paint(p,n,c):
   x,y,z=p.T;X=abs(x)
-  tufts=grain(p*[1,1,.42],9,13);hair=grain(p*[1,1,.205],137,17);v=grain(p,3,1)
-  c[:]=[41,32,35]
-  c=mix(c,[99,76,55],fade(y+.09*v,.83,1.37)*fade(z,-1.6,-.97))
-  c=mix(c,[18,18,26],fade(X+.033*tufts,.15,.044)*fade(y,1,1.21))
-  c=mix(c,[22,18,21],fade(y,.63,.17))
-  c=mix(c,[151,112,71],fade(z+.03*tufts,1.534,1.83))
-  c=mix(c,[23,16,18],fade(np.hypot(y-1.14,(z-1.56)*.64),.116,.06))
-  c=mix(c,[196,143,85],fade(X,.231,.334)*fade(y,1.23,1.41))
-  bib=fade(X+.037*tufts+.16*abs(y-.64),.266,.179)*fade(z+.025*v,.92,1.112)*fade(y+.025*tufts,.95,.838)
-  c=mix(c,[248,226,180],bib)
-  c=mix(c,[41,23,16],fade(abs(y-.925),.036,.014)*fade(z,1.515,1.74))
-  c=mix(c,[15,13,17],fade(z+.32*(y-1.05),1.843,1.862))
-  return c*(1+.136*v+.179*tufts+.312*hair)[:,None]
+  # Long guard hair flows down the shoulders and sweeps back up the tail.
+  nap=np.c_[X,y-.19*np.maximum(z-1,0)+.27*np.minimum(z+1,0),z*.21]
+  tufts=grain(nap,29,13);hair=grain(nap,162,17);v=grain(p,4,1)
+  c[:]=[21,18,21]
+  c=mix(c,[51,46,43],fade(y+.06*v,.68,1.15)*fade(z,-1.64,-1))
+  c=mix(c,[14,14,19],fade(y,.56,.18))
+  # A frosted forehead, cheek and two tapered silver sweeps beneath the eyes.
+  a=z+.035*tufts+.028*hair
+  mask=fade(a,1.28,1.57)*fade(a,1.94,1.75)*fade(y,.58,.696)
+  c=mix(c,[154,158,155],mask*(.41+.59*fade(y+.26*X+.02*tufts,.786,.912)))
+  c=mix(c,[25,22,25],fade(X+.025*tufts,.112,.037)*fade(z,1.38,1.82))
+  eye=np.hypot(y-.804+.08*(z-1.64),(z-1.658)*.54)
+  c=mix(c,[9,8,12],fade(eye+.012*tufts,.08,.04)*fade(X,.042,.133))
+  c=mix(c,[81,75,72],fade(X,.12,.21)*fade(y,.89,.98))
+  bib=fade(X+.026*tufts+.125*abs(y-.38),.206,.115)*fade(z+.028*v,.869,1.136)*fade(y+.016*tufts,.67,.539)
+  c=mix(c,[227,219,193],bib)
+  c=mix(c,[28,26,27],fade(z,1.785,1.94))
+  c=mix(c,[12,10,13],fade(abs(y-.625),.055,.026)*fade(z,1.584,1.72))
+  c=mix(c,[9,9,13],fade(z+.34*(y-.73),1.945,1.972))
+  return c*(1+.064*v+.15*tufts+.315*hair)[:,None]
  def bind(p):
   x,y,z=p.T;J={};up={};w=[]
   def bone(k,parent,pos,v=0):
    J[k]=np.array(pos);up[k]=parent;w.append(v+np.zeros(len(x)))
-  limb=fade(y,.921,.391)*fade(abs(x),.131,.315)*fade(abs(z),.29,.57)
-  tail=fade(z,-1.21,-1.532);chest=fade(z,-.53,.51);neck=fade(z,.741,1.196)*fade(y,.391,.919);head=neck*fade(z,1.05,1.392)
-  bone('hips',None,(0,.91,-.86),(1-limb)*(1-tail)*(1-chest))
-  bone('chest','hips',(0,.84,.54),(1-limb)*chest*(1-neck))
-  bone('neck','chest',(0,.936,.958),(1-limb)*(neck-head))
-  bone('head','neck',(0,1.092,1.294),(1-limb)*head)
-  for i in range(4):
-   a=fade(z,-1.56-.53*i,-2.02-.53*i) if i<3 else 0
-   bone('tail'+str(i),'tail'+str(i-1) if i else 'hips',(0,[1,.73,.46,.325][i],-1.31-.53*i),(1-limb)*(tail-a))
+  limb=fade(y,.765,.31)*fade(abs(x),.087,.238)*fade(abs(z),.315,.601)*fade(abs(z),1.435,1.16)
+  # All five digits follow the wrist, including the inside toe and the
+  # long leading digit. Otherwise a splayed paw leaves a spike behind.
+  limb=np.maximum(limb,fade(y,.357,.188)*fade(abs(z),.49,.599)*fade(abs(z),1.45,1.28))
+  tail=fade(z,-1.19,-1.577);chest=fade(z,-.65,.54);neck=fade(z,.834,1.214)*fade(y,.29,.691);head=neck*fade(z,1.13,1.393)
+  bone('hips',None,(0,.733,-.94),(1-limb)*(1-tail)*(1-chest))
+  bone('chest','hips',(0,.64,.48),(1-limb)*chest*(1-neck))
+  bone('neck','chest',(0,.678,.898),(1-limb)*(neck-head))
+  bone('head','neck',(0,.77,1.362),(1-limb)*head)
+  for i in range(5):
+   a=fade(z,-1.495-.47*i,-1.97-.47*i) if i<4 else 0
+   bone('tail'+str(i),'tail'+str(i-1) if i else 'hips',(0,[.81,.657,.476,.36,.3][i],-1.33-.47*i),(1-limb)*(tail-a))
    tail=a
   for b in (-1,1):
    for f in 'fb':
     front=f=='f';a=limb*(x*b>0)*((z>0)==front)
-    u=fade(y,.55,.312);l=fade(y,.22,.095)
+    u=fade(y,.45,.253);l=fade(y,.187,.084)
     def key(k):return f+k+str(b)
-    bone(key('u'),'chest' if front else 'hips',(b*.31,.78,.74 if front else -.86),a*(1-u))
-    bone(key('l'),key('u'),(b*.376,.423,.627 if front else -.743),a*u*(1-l))
-    bone(key('f'),key('l'),(b*.41,.156,.824 if front else -1.024),a*l)
-   bone('fold'+str(b),'chest',(b*.278,.813,.03))
+    bone(key('u'),'chest' if front else 'hips',(b*.256,.643,.786 if front else -.94),a*(1-u))
+    bone(key('l'),key('u'),(b*.32,.33,.669 if front else -.812),a*u*(1-l))
+    bone(key('f'),key('l'),(b*.348,.148,.85 if front else -1.106),a*l)
   return J,up,np.array(w).T,list(J)
- return *finish(h,lambda p:.009*grain(p*[1,1,.43],19,6)+.003*grain(p,54,33)),dict(tall=1,tris=16500,px=1280,bind=bind,dress=trim,rough=160),paint
+ return *finish(h,lambda p:(.007*grain(p*[1,1,.34],22,6)+.003*grain(p,54,33))*fade(p[:,2],2,1.344)),dict(tall=1,tris=18600,px=1536,bind=bind,dress=trim,rough=166),paint
 
-def trim(sheets,level):
+def trim(sheets,level,P,N,weights,names):
  t=Trim(sheets,level)
  w=sheets[0].shape[1];m=w//8
- for i,c in enumerate([[9,8,11],[118,57,28],[211,122,45],[250,244,212],[50,33,29],[88,49,36],[182,121,74],[229,197,146],[27,21,27],[54,40,35],[93,62,47],[189,155,116]]):
+ for i,c in enumerate([[8,8,12],[27,46,33],[87,143,77],[222,255,201],[16,13,17],[35,29,31],[73,54,42],[184,175,148],[25,21,23],[55,50,48],[84,80,76],[185,187,178]]):
   u=w//2+i%4*m;v=w+i//4*m//2
-  sheets[0][v:v+m//2,u:u+m]=np.clip(t.rng.normal(1,.127,(m//2,m,1))*c,0,255)
+  sheets[0][v:v+m//2,u:u+m]=np.clip(t.rng.normal(1,.09,(m//2,m,1))*c,0,255)
+ # Reserve the last row for an uninterrupted pair of skin panels.
+ sheet=Image.new('RGB',(4*m,m//2),(39,31,36));draw=ImageDraw.Draw(sheet)
+ def vessel(x,y,a,r,h):
+  for j in range(h):
+   a+=t.rng.uniform(-.24,.24)
+   X=x+8*cos(a);Y=y+4*sin(a)
+   draw.line([(x,y),(X,Y)],(21,15,18) if r>=2 else (29,21,25),r)
+   if r>1 and j%4==2:vessel(x,y,a+t.rng.choice([-1,1])*t.rng.uniform(.61,1.32),r-1,h//2)
+   x,y=X,Y
+ for x,y,a in [(70,0,.71),(342,0,2.34),(589,0,1.07),(769,87,3.44),(480,100,-2.1)]:
+  vessel(x,y,a,3,23)
+ sheets[0][w+3*m//2:,w//2:]=np.clip(np.asarray(sheet)*t.rng.normal(1,.085,(m//2,4*m,1)),0,255)
  for b in (-1,1):
-  for c,x,y,z,r in [(0,.212,1.147,1.576,.052),(1,.23,1.146,1.604,.025),(0,.236,1.146,1.61,.021),(3,.234,1.157,1.629,.005)]:
-   m=14-4*level
-   pts=[];faces=[]
-   for j in range(m+1):
-    u=pi*(.001+.998*j/m)
-    for i in range(m):
-     a=i*2*pi/m;k=len(pts);l=j*m+(i+1)%m
-     pts.append([b*x+r*sin(u)*cos(a),y+r*cos(u),z+r*sin(u)*sin(a)])
-     if j:faces.extend([[k-m,l-m,k],[k,l-m,l]])
-   t.mesh('head',c,pts,faces)
+  # Lips close around the gum line. A dark palate behind the canines.
   if level<2:
-   for i in range(8-level*5):
-    a=t.rng.uniform(-.14,.188)
-    u=np.linspace(0,1,8-level*4)
-    t.pipe('head',11,[(b*(.142+(.311+.064*cos(i))*v),1.01+a*v+.04*sin(pi*v),1.764-i*.008+(.077+.088*sin(i))*v*v) for v in u],.0027*(1-u)+.0002,3)
-   for f,z in [('f',.91),('b',-.921)]:
+   t.pipe('head',0,[(b*x,.654-.004*i,1.722+.046*i) for i,x in enumerate([.126,.113,.1,.093,.087,.074])],[.016,.014,.01,.01,.009,.006],6)
+   if b==1:t.lump('head',4,[0,.628,1.795],[.079,.031,.105],10,.025)
+  # Ellipsoids sit in the cut sockets, with a narrow crescent of tapetum.
+  for c,x,y,z,r in [(0,.146,.807,1.657,.036),(1,.157,.807,1.671,.022),(2,.161,.807,1.674,.018),(0,.164,.807,1.679,.013),(3,.169,.813,1.689,.0035)]:
+   n=12-3*level
+   pts=[];faces=[]
+   for j in range(n+1):
+    u=pi*(.001+.998*j/n)
+    for i in range(n):
+     a=i*2*pi/n;k=len(pts);l=j*n+(i+1)%n
+     pts.append([b*x+r*sin(u)*cos(a),y+.62*r*cos(u),z+r*sin(u)*sin(a)])
+     if j:faces.extend([[k-n,l-n,k],[k,l-n,l]])
+   t.mesh('head',c,pts,[f[::-b] for f in faces])
+  if level<2:
+   for i in range(11-level*6):
+    a=t.rng.uniform(-.082,.119);u=np.linspace(0,1,8-level*4)
+    t.pipe('head',10 if i%3 else 11,[(b*(.079+(.212+.069*cos(i))*v),.68+a*v+.032*sin(pi*v),1.897-i*.009+(.021+.117*sin(i))*v*v) for v in u],.0017*(1-u)+.00015,3)
+   for i in range(7):
+    x=b*(.105-i*.006);z=1.762+.033*i+.005*sin(i*3.51+b)
+    l=.071 if i==5 else [.022,.028,.034,.02,.027,0,.019][i]
+    t.pipe('head',7,[(x,.679,z),(x+b*.002,.65,z+.003),(x,.64-l*.53,z-.002),(x,.651-l,z-.012)],[.011,.009 if i==5 else .007,.005,.0007],6-level)
+    if i<5:t.pipe('head',7,[(x*.864,.593,z+.015),(x*.89,.64,z+.018)],[.009,.0005],5)
+   for f,z in [('f',.966),('b',-.995)]:
     for i in range(-2,3):
-     x=b*(.412+i*.063);q=z+.19-.014*i*i
-     t.pipe(f+'f'+str(b),2,[(x,.076,q),(x,.064,q+.068),(x,.009,q+.132)],[.023,.017,.002],5-level)
-  # The warm underside shows through a scalloped, dark leading edge.
-  key='fold'+str(b);n=[24,14,8][level]
-  def pt(i,j):
-   u=i/n;v=j/6
-   return (b*(.25+u*(1.993-.342*v*v)),.823+.24*sin(pi*u)+.055*sin(5*pi*u)*sin(pi*v)-.13*v,
-    (.74+.404*sin(pi*u)-.31*u)*(1-v)+(-.886+.49*u+.552*u**5+.067*sin(pi*u*6))*v)
-  for j in range(6):
-   for side in (0,1):
-    points=[pt(i,j+k) for i in range(n+1) for k in (0,1)]
-    faces=[[i,i+2,i+1] for i in range(n*2)]
-    faces[1::2]=[[i,i+1,i+2] for i in range(1,n*2,2)]
-    t.mesh(key,([8,9,9,10,9,8] if not side else [4,6,7,7,6,5])[j],points,[f[::b*(-1 if side else 1)] for f in faces])
-  for j in [0,2,4,6] if level<2 else [0]:
-   t.pipe(key,8 if j in (0,6) else 5,[pt(i,j) for i in range(n+1)],np.linspace(.046 if j==0 else .024,.007,n+1),4)
-  for i in range([274,56,0][level]):
-   a=t.rng.uniform(-.66,.618);z=t.rng.uniform(1.255,1.469)
-   x=b*(.213+.105*cos(a));y=1.063+.259*sin(a)
-   t.mesh('head',t.rng.choice([8,9,10]),[(x,y,z),(x+b*.004,y+.015,z-.01),(x+b*t.rng.uniform(.032,.073),y-.062,z-t.rng.uniform(.09,.188))],[[0,1,2][::b]])
+     x=b*(.353+i*.061);q=z+.185-.015*i*i
+     u=np.linspace(0,1,8-level*4)
+     t.pipe(f+'f'+str(b),6,[(x,.081+.026*sin(pi*v)-.081*v**3,q+(.167-.009*i*i+.007*sin(i*3+b))*sin(v*1.86)) for v in u],.026*(1-u)**.73+.001,5-level)
+  # Span the whole flank. Each row blends the same limb joints as the
+  # surrounding hide, so even the outer hem never leaves the wrists.
+  nx,ny=[(28,13),(16,7),(8,4)][level]
+  pts=[];uv=[];bind=[];faces=[]
+  for j in range(ny+1):
+   a=j/ny;curve=sin(pi*a)
+   for i in range(nx+1):
+    v=i/nx;d=sin(pi*v)
+    x=.196+.155*a+.045*curve+.038*d*sin(3*pi*a)
+    y=.658-.475*a+.194*d*a+.025*d*sin(2*pi*a)
+    z=(.786-.108*curve+.054*a)*(1-v)+(-.94+.15*curve-.134*a)*v
+    pts.append((b*x,y,z));uv.append([.513+.471*v,.956+.038*a])
+    shin=fade(np.array([y]),.45,.253)[0];leg=fade(np.array([a]),0,.43)[0]
+    dct={'chest':(1-v)*(1-leg),'hips':v*(1-leg)}
+    for key,r in [('f',1-v),('b',v)]:
+     dct[key+'u'+str(b)]=leg*r*(1-shin);dct[key+'l'+str(b)]=leg*r*shin
+    bind.append(dct)
+    k=len(pts)-1
+    if i and j:faces.extend([[k-nx-2,k-1,k],[k-nx-2,k,k-nx-1]])
+  for side in [-1,1]:
+   t.mesh('hips',8,pts,[f[::side] for f in faces])
+   t.t[-len(pts):]=uv;t.b[-len(pts):]=bind
+ # Swept clumps grow out of the reduced skin with its exact bone weights.
+ x,y,z=P.T
+ ids=np.flatnonzero((y>.29)&(z<1.55)&((y<.875)|(z<1.3)|(abs(x)<.104))&((N[:,1]>-.15)|(z< -1.41)|(z>1.012)))
+ for j in t.rng.choice(ids,[2700,890,190][level]):
+  normal=N[j];tail=z[j]<-1.42;ruff=z[j]>.908
+  length=t.rng.uniform(.047,.124)*(1.26 if tail else .83 if ruff else 1.)
+  vec=np.array([t.rng.uniform(-.13,.13),-.56 if ruff else -.11 if tail else -.29,-1])
+  axis=np.cross(normal,vec);axis*=t.rng.uniform(.006,.016)/(np.linalg.norm(axis)+1e-6)
+  tone=t.rng.choice([9,10,11] if ruff and z[j]>1.36 else [8,8,8,9,9,10] if ruff else [4,5,8,8,9])
+  a=len(t.p)
+  for u,s in [(0,-1),(0,1),(.45,0),(1,0)]:
+   t.p.append(P[j]-.012*normal+s*axis+length*(vec*u+normal*(.4*u+.12*sin(pi*u))))
+   t.t.append([.563+.125*(tone%4)+.032*s,.825+.05*(tone//4)+.012*u])
+   t.n.append(normal);t.b.append(weights[j])
+  t.f.extend([[a,a+1,a+2],[a,a+2,a+3],[a+2,a+1,a+3]])
  return t.result()
