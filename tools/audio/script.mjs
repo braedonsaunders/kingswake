@@ -137,7 +137,12 @@ const pending={
  "town.watch-abbey":"start-1 fallen-8",
  "town.watch-fort":"start-1 fallen-8",
  "town.watch-pine":"start-1 fallen-8",
- "town.watch-gate":"start-1 fallen-8"
+ "town.watch-gate":"start-1 fallen-8",
+ "near.settle.high-pinion.skarra":"hello again",
+ "near.settle.scarp-hold.karrak":"hello again",
+ "near.settle.gale-roost.whirra":"hello again",
+ "near.settle.talon-crag.tirrik":"hello again",
+ "near.settle.wind-spire.keeya":"hello again"
 }
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
