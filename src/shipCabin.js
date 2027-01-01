@@ -1622,7 +1622,7 @@ function endRack(m,hull,{paint,cloth}){
   }
   return
  }
- if(hull==='longbarge'||hull==='frigate'||hull==='crown'){
+ if(hull==='longbarge'||hull==='frigate'||hull==='crown'||hull==='sovereign'){
   const timber=hull==='longbarge'
   m.box('oak',maple,0,-.657,0,1.515,1.27,.071)
   m.box('plain',paint,0,-.608,.041,1.427,1.171,.026)

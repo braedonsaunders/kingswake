@@ -387,15 +387,16 @@ function* decks(b,s,k,ports){
  const {w,d,hole,x=0,open,flush}=stowage(s.hull),hz=L*hole,hy=deck(0,hz/half)-.005
  const m=b.at(x,hy,hz),lip=flush?.02:.15
  if(k.sealed){
-  // A flush bronze hatch dogged to its seat, with no drain through the deck.
-  m.round('plain',iron,0,0,0,w+.11,.05,d+.11,24)
-  m.round('gilt',brass,0,.05,0,w+.06,.035,d+.06,24)
-  m.round('plain',0x235052,0,.085,0,w-.02,.014,d-.02,24)
+  // A flush inspection hatch beside the companion, dogged to its seat.
+  const hatch=b.at(-x,deck(-x,hz/half),hz),w=.46,d=.41
+  hatch.round('plain',iron,0,0,0,w+.11,.05,d+.11,24)
+  hatch.round('gilt',brass,0,.05,0,w+.06,.035,d+.06,24)
+  hatch.round('plain',0x235052,0,.085,0,w-.02,.014,d-.02,24)
   for(let i=0;i<10;i++){
    const a=i*tau/10
-   m.round('brass',brass,(w-.055)*cos(a),.09,(d-.055)*sin(a),.036,.029,.036,6)
+   hatch.round('brass',brass,(w-.055)*cos(a),.09,(d-.055)*sin(a),.036,.029,.036,6)
   }
-  for(const v of sides)m.beam('gilt',brass,[-.22,.112,v*.15],[.22,.112,-v*.15],.043)
+  for(const v of sides)hatch.beam('gilt',brass,[-.22,.112,v*.15],[.22,.112,-v*.15],.043)
  }else if(!open&&!a){
   for(const e of sides){m.box('oak',dark,e*w,0,0,.1,lip,d*2+.1);m.box('oak',dark,0,0,e*d,w*2-.1,lip,.1)}
   m.face('plain',0x090706,[-w,lip*.3,d],[w,lip*.3,d],[w,lip*.3,-d],[-w,lip*.3,-d])

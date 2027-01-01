@@ -39,7 +39,7 @@ const flights={
  dreadnought:[.47,.93],
  swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
  scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
- gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
+ gunscow:[1.17,1.36],brig:[.53,.78],sovereign:[.43,.83],crown:[.43,.83],frigate:[.42,.79],
  tug:[1.02,1.19],liner:[.5,.92],packet:[.78,.93]
 }
 export function companion(hull){
@@ -171,6 +171,7 @@ export function windlass(hull){
 // shared by the modeller, the watch and the boarding party.
 export const quarterStores={
  frigate:[['coop',2.34,12.07,.42,.68],['light',-2.47,12.95,.52,.81],['spars',2.21,15.77,.37,1.83]],
+ sovereign:[['light',2.04,11.04,.52,.81],['coop',-1.99,14.16,.42,.68]],
  crown:[['light',2.47,17.32,.52,.81],['coop',-2.71,22.36,.42,.68]],
  twodeck:[['boat',3.57,20.47,.73,2.35],['light',-3.18,16.94,.52,.81],['spars',-3.29,22.95,.37,2.22],['coop',2.19,24.16,.42,.68]],
  dreadnought:[['boat',4.86,21.11,.73,2.35],['light',-3.73,19.41,.52,.81],['light',3.21,19.41,.52,.81],['coop',-5.5,19.25,.42,.68],['spars',-4.79,26.96,.37,2.19],['spars',4.79,26.96,.37,2.19]]
@@ -356,6 +357,7 @@ const lower={
  longbarge:[-.34,3.51,-9.5,9,0,-6.16,1.92],
  gunscow:[-.7,1.72,-4.9,4.8,0,.94,1.47],
  brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
+ sovereign:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
  crown:[1.69,3.09,-8.3,8,-1.68,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
  tug:[-.57,1.67,-5,4.9,0,-3.14,1.59],
@@ -375,6 +377,7 @@ const fittingBays={
  longbarge:[[.45,3.36,13,14.78],[-1.25,-.45,4.71,10.94],[.45,1.25,4.5,10.94]],
  gunscow:[[-1.57,-.45,2.26,4.01]],
  brig:[[.45,1.36,.46,2.53],[-1.36,-.45,.46,2.13]],
+ sovereign:[[.45,2.94,2.7,3.61],[.45,2.94,5.98,7.32]],
  crown:[[.45,2.94,2.7,3.61],[.45,2.94,5.98,7.32]],
  frigate:[[-2.99,-.45,4.57,5.51],[.45,2.99,2.77,5.51]],
  tug:[[.48,1.53,2.59,7.63],[-1.53,-.45,4.55,5.96]],
@@ -395,6 +398,7 @@ const holdPens={
   [-2.53,4.68,10.43],[2.53,4.45,10.43],[1.19,13.04,14.71,'coop']],
  gunscow:[[-.94,2.28,3.91]],
  brig:[[1.03,2.17,2.84],[-1.02,2.28,3.05]],
+ sovereign:[[1.15,2.68,3.61],[2.32,3.75,5.44]],
  crown:[[1.15,2.68,3.61],[2.32,3.75,5.44]],
  frigate:[[1.04,3.04,5.34],[-1.12,4.57,5.38],[-2.43,5.59,8.05],[2.44,5.59,8.05]],
  tug:[[.86,2.34,5.16],[.89,5.29,7.48,'bench'],[-.92,4.61,5.72]],
@@ -416,7 +420,7 @@ export function lowerDeck(hull){
  const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
  add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
  add('hammock',-side,fore+1.13,0,'sleep',.77)
- if(aft-fore>6.35&&hull!=='crown')add('hammock2',-side,fore+3.35,0,'sleep',.77)
+ if(aft-fore>6.35&&hull!=='crown'&&hull!=='sovereign')add('hammock2',-side,fore+3.35,0,'sleep',.77)
  if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
  if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
  const screens=[]
@@ -446,8 +450,8 @@ export function lowerDeck(hull){
   }
   if(spars&&abs(abs(u)-spars.x)<.697&&abs(v-spars.z)<spars.half+.21)return false
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
-  if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
-  if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
+  if((hull==='crown'||hull==='sovereign')&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
+  if((hull==='crown'||hull==='sovereign')&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
   if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
   for(const {x,z,e} of rooms){
    const across=(v-z)*e
