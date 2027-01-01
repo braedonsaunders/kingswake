@@ -83,6 +83,7 @@ const plans={
   k.spot('tally',L+11.4,10.6,L+11.2,8.6,{work:1,weight:2});k.spot('knock',L+18.4,16.5,L+18.4,12);k.spot('gaze',L+17,20.2,L+17,40);k.spot('lift',L+22.4,16.6,L+22.4,18.4,{work:1});k.spot('chat',L+14.6,4.2,L+15.6,4.2)
   k.boat(L+26.4,15.4,1)
   k.put('customs',{L})
+  k.canal(-10,-18)
  },
  // Nobody has ever been lost within sight of it.
  lamp(k){

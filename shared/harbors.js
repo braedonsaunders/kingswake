@@ -6,7 +6,7 @@ export const ports=[
  {"id":"veil","name":"Reed-Hold","kind":"marsh","people":["vesk"],"x":-28601.55,"z":560.54,"yaw":1.29308,"landX":-28626.34,"landZ":666.14},
  {"id":"thorn","name":"Tusk Water","kind":"fort","people":["orc"],"x":-28188.07,"z":3466.72,"yaw":2.86508,"landX":-28218.1,"landZ":3360.9},
  {"id":"cairn","name":"Hammer Point","kind":"market","people":["dwarf"],"x":-30440.18,"z":3912.22,"yaw":-3.015,"landX":-30440,"landZ":3802.22},
- {"id":"elm","name":"Narrow Port","kind":"fort","people":["human","dwarf","elf","orc"],"x":-13493.32,"z":728.38,"yaw":0.355,"landX":-13438.67,"landZ":823.84},
+ {"id":"elm","name":"Narrow Port","kind":"fort","people":["human","dwarf","elf","orc","vesk","gral","krell"],"x":-13493.32,"z":728.38,"yaw":0.355,"landX":-13438.67,"landZ":823.84},
  {"id":"lamp","name":"Stone Keel","kind":"glass","people":["dwarf"],"x":-20469,"z":-8147.78,"yaw":-1.0625,"landX":-20469,"landZ":-8037.78},
  {"id":"saint","name":"Sturgeon’s Gate","kind":"abbey","people":["human","elf","dwarf","orc","vesk","gral","krell"],"x":-6643.36,"z":-12530.65,"yaw":-1.31,"landX":-6537.08,"landZ":-12502.29},
  {"id":"salt","name":"Crown Shore","kind":"market","people":["human"],"x":-2111.97,"z":-8985.29,"yaw":2.07515,"landX":-2207.7,"landZ":-9038.13},

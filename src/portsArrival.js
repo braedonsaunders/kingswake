@@ -1,6 +1,9 @@
 // The fish market runs from the ferry up the slope. Its ridge is the old
 // spine, with paired scutes still lashed to it. The stalls lean out under it.
-import {sides,oak,honey,iron,soot} from './portsMason.js'
+import {flag,banner} from './portsStreet.js'
+import {chain} from './portsFronts.js'
+import {hang} from './cordage.js'
+import {sides,oak,honey,iron,brass,soot} from './portsMason.js'
 import {market} from './portsMarket.js'
 import {tower as tree} from './peoples/elfGrove.js'
 import {nest} from './peoples/krell.js'
@@ -105,5 +108,65 @@ export function roost(m,p,k){
  for(const f of sides)for(const g of sides){
   n.beam('oak',oak,[f*r,-1,g*r],[f*r*.85,h,g*r*.85],.43)
   n.beam('oak',honey,[f*r,h-8,g*r],[0,h,g*r*.86],.25)
+ }
+}
+
+// The tally clerks cross above the carts. The hauling chain passes over
+// both drums and sags low enough to see each link from the approach.
+export function customs(b,l,k,d){
+ const span=6.35
+ if(!k){
+  b.box('oak',soot,0,5.9,0,19,.69,4.6)
+  b.box('lime',0xf2d7a7,0,6.59,0,18,3.41,4.32)
+  for(const f of sides){
+   const x=f*span
+   b.box('granite',0x887965,x,-.3,0,2.46,6.27,3.94)
+   b.beam('oak',oak,[x,3.8,1.3],[f*3.28,6.37,1.3],.54)
+   b.beam('oak',oak,[x,3.8,-1.3],[f*3.28,6.37,-1.3],.54)
+   b.at(x,8,0).facets('oak',soot,0,0,0,2.56,4.41,2.44,8)
+   b.facets('slate',0x42474b,x,12.4,0,3.06,8.1,.12,8)
+   flag(b,x,20.1,0,6,3.7,l.dye)
+   const a=b.at(0,0,0,f<0?PI:0)
+   a.face('slate',0x433d36,[-10,9.86,2.91],[10,9.86,2.91],[10,13,0],[-10,13,0])
+   a.box('oak',soot,0,9.78,2.59,20,.35,.54)
+  }
+  b.tube('plain',iron,hang([-span,5.67,2.87],[span,5.67,2.87],2,18),.057,6)
+ }else if(k===1){
+  chain(b,[-span,5.67,2.87],[span,5.67,2.87],2,32)
+  for(const f of sides){
+   const a=b.at(0,0,0,f<0?PI:0)
+   for(let j=-4;j<=4;j++){
+    const x=j*2
+    a.box('oak',soot,x,6.41,2.21,.19,3.55,.18)
+    if(j===4)continue
+    a.beam('oak',oak,[x,6.62,2.23],[x+2,8.06,2.23],.14)
+    a.box('oak',soot,x+1,7.7,2.25,1.54,1.84,.16)
+    for(const s of sides)a.panel('lit',0xffbd64,x+1+s*.326,7.91,2.34,.56,1.41)
+   }
+   for(const y of [.28,2.95,5.67])a.box('dressed',0x51463a,span,y,0,2.71,.35,4.24)
+   a.box('oak',soot,span,5.45,2.4,.36,.51,1.72)
+   a.lamp(span,5.44,3.1,2.5)
+   a.lamp(3.4,5.91,1.31,1.6)
+   banner(a,3,9.66,2.49,1.5,3.32,l.dye)
+  }
+  for(let i=0;i<9;i++)b.box('oak',oak,0,5.84,(i-4)*.49,11,.2,.45)
+  // The balance hanging from the lintel.
+  b.beam('brass',brass,[-1.6,8.64,2.67],[1.6,8.87,2.67],.12)
+  b.box('brass',brass,0,7.1,2.65,.14,2.7,.13)
+  for(const f of sides){
+   const y=7.47+f*.095
+   for(const g of sides)b.beam('brass',brass,[f*1.21,y+1.29,2.67],[f*1.21+g*.49,y,2.67],.039)
+   b.facets('brass',brass,1.21*f,y-.23,2.67,.15,.23,.51,8)
+  }
+  // The two queues narrow as they go up. Each load is opened here.
+  for(const f of sides)for(let j=0;j<4;j++){
+   const z=-7-j*4,x=f*(7-j),a=b.at(x,d.level(x,z)-b.y,z)
+   a.facets('oak',soot,0,-.41,0,.17,4.3,.085,7)
+   banner(a,0,3.84,.13,1.27,1.51,f>0?l.dye:0x8d3527)
+   a.put('barrel',f*.63,-.16,.12,j,1.08)
+   a.put('barrel',f*1.11,-.27,-.58,j,.81)
+   if(j%2===0)a.put('coil',-f*.53,.19,.67,0,.93)
+   if(j<3)a.cord(hang([0,1.25,0],[-f,1.25+d.level(x-f,z-4)-d.level(x,z),-4],.44,9),.044)
+  }
  }
 }
