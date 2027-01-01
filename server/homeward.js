@@ -119,7 +119,8 @@ export function homeward(world,id,d,track,dt){
   k.run+=k.astern*dt;unwind(d,track,dt,max(.4,k.astern))
   if(!track.length)return {}
   if(k.find){const f=seek(k);if(f){k.find=k.found=null;k.halt=!!f.way}}
-  else if(!k.halt&&!k.moored&&k.run>40){k.run=0;k.find=lay(world,id,{...d},track)}
+  // She keeps backing during the search, then needs ten metres to brake.
+  else if(!k.halt&&!k.moored&&k.run>24){k.run=0;k.find=lay(world,id,{...d},track)}
   return null
  }
  const {c,join}=k,all=c.L+(join?lead:0),top=join?max(quick,join.v):quick,pace=join?join.v*1.125:7,round=min(top,max(4,c.R*swift))
