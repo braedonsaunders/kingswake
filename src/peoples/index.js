@@ -13,7 +13,8 @@ import {quarter,founders} from '../../shared/peoples.js'
 import * as orc from './orc.js'
 import * as elf from './elf.js'
 import * as gral from './gral.js'
-const sets={human,elf,dwarf,orc,gral}
+import * as vesk from './vesk.js'
+const sets={human,elf,dwarf,orc,gral,vesk}
 const whole=Object.fromEntries(Object.entries(sets).map(([k,set])=>[k,{...human,...set}]))
 export const builders=id=>whole[id]||whole.human
 // VITE_PEOPLES=west:elf,oak:orc dresses a town as somebody else's while drawing.
