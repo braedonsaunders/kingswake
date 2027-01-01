@@ -2,7 +2,7 @@ import {bearing,draught,offset,plot,range,specs,wrap} from './navy.js'
 import {barriers,touching,airDraft} from './fending.js'
 import {crossings} from './roads.js'
 import {relative,plannedLifts} from './bridgePlan.js'
-import {castOff,comeIn,end,lasts,pose} from './pilotage.js'
+import {castOff,comeIn,end,keelClear,lasts,pose} from './pilotage.js'
 import {harbour,mooring} from './harbours.js'
 import {landOf,manages} from './stores.js'
 import {roadThreat} from './marches.js'
@@ -119,13 +119,10 @@ export function passage(chart,s,to,time,around={}){
   }
   if(!path.length)return null
   const points=[{x:start.x,z:start.z}]
-  let length=0
-  for(const b of path){
-   const a=points.at(-1),n=range(a,b)
-   if(n<.001)continue
-   const yaw=bearing(a,b)
-   length+=n;points.push({x:b.x,z:b.z,yaw,end:length})
-  }
+  for(const b of path)if(range(points.at(-1),b)>=.001)points.push({x:b.x,z:b.z})
+  const coursePlan={points,start:start.yaw,yaw:port?undefined:to.yaw}
+  if(!soundCourse(coursePlan,h,q=>clear(q)&&floatable(chart,q,h)&&keelClear(chart,q,h)))return null
+  const length=points.at(-1).end||0
   const into=port&&comeIn(chart,port,{...s,...goal,yaw:points.at(-1).yaw??start.yaw,speed:0},0,around)
   if(port&&(!into||!safe(into)))return null
   const before=into?lasts(into):0
@@ -134,13 +131,6 @@ export function passage(chart,s,to,time,around={}){
   if(!length&&!into)return null
   const tip=min(length*.42,84),slow=min(sea*.4,tip/8)
   const r={off,into,points,length,tip,slow,sea,secs:after+sea+before,at:time,start:start.yaw,yaw:into?into.yaw:to.yaw,port:to.port}
-  for(let i=1;i<points.length;i++){
-   const a=points[i-1],b=points[i],n=range(a,b),steps=Math.ceil(n/2)
-   for(let j=0;j<=steps;j++){
-    const q=course(r,i,j/steps)
-    if(!clear(q)||!floatable(chart,q,h))return null
-   }
-  }
   // Recalled ships run on a compressed clock at sea. Book the lift
   // from the actual distance on that clock, well before the bow arrives.
   const when=d=>{
@@ -174,6 +164,53 @@ export function passage(chart,s,to,time,around={}){
   }
   return survey(q,pad)?y:0
  }})
+}
+// The chart sounds the keel on a straight line. A moored boat, a pier or
+// a rock under a swinging stern may still foul the actual course. Try a
+// local bend before plotting the whole crossing again on a padded chart.
+function soundCourse(r,h,clear){
+ const {points,yaw}=r
+ function measure(){
+  let length=0
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i]
+   b.yaw=bearing(a,b);b.end=length+=range(a,b)
+  }
+  r.yaw=yaw??points.at(-1).yaw
+ }
+ function obstruction(i){
+  const steps=Math.ceil(range(points[i-1],points[i])/2)
+  for(let j=0;j<=steps;j++){
+   const q=course(r,i,j/steps)
+   if(!clear(q))return q
+  }
+ }
+ measure()
+ for(let i=1;i<points.length;i++){
+  const q=obstruction(i)
+  if(!q)continue
+  // Leave room to turn on either side. Move a nearby mark instead of
+  // doubling back to it. Never move either end of the pilot's channel.
+  let a=i-1,b=i
+  while(a>0&&range(points[a],q)<h.L*2.5)a--
+  while(b<points.length-1&&range(points[b],q)<h.L*2.5)b++
+  const old=points.slice(a+1,b),across={...q,yaw:bearing(points[a],points[b])}
+  const step=max(10,h.B*1.6)
+  let found=false
+  for(let k=1;k<=6&&!found;k++)for(const side of [1,-1]){
+   const mark=offset(across,side*step*k,0)
+   points.splice(a+1,old.length,mark)
+   measure()
+   // The two neighbouring legs share the turn at each end.
+   found=true
+   for(let j=max(1,a);j<=min(points.length-1,a+3);j++)if(obstruction(j)){found=false;break}
+   if(found)break
+   points.splice(a+1,1,...old)
+  }
+  if(!found)return false
+  i=a+3
+ }
+ return true
 }
 function course(r,i,k){
  const a=r.points[i-1],b=r.points[i],n=b.end-(a.end||0)
