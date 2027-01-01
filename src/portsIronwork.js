@@ -183,7 +183,7 @@ export function shopSign(b,x,y,z,dye,trade){
  for(const f of sides)emblem(m.at(0,mid[1],f*.034,f>0?0:PI),trade)
  return m
 }
-const poly=(b,m,c,pts,z=0,shade=1)=>{for(let i=1;i<pts.length-1;i++)b.face(m,c,[...pts[0],z],[...pts[i],z],[...pts[i+1],z],shade)}
+const poly=(b,m,c,pts,z=0,shade=1)=>{for(let i=1;i<pts.length-1;i++)b.face(m,c,[...pts[0],z],[...pts[i],z],[...pts[i+1],z],null,shade)}
 const disc=(b,m,c,x,y,r,z=0,n=16,q=1)=>poly(b,m,c,Array.from({length:n},(_,i)=>[x+r*cos(i/n*tau),y+r*q*sin(i/n*tau)]),z)
 // Trades are painted as things anyone can read.
 export function emblem(b,trade){
