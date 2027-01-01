@@ -43,6 +43,8 @@ export const recipes={
  ...Object.fromEntries(Object.entries(arms).map(([k,a])=>[k,['bench',a.name,'arms',a.cost,k,1,a.use[1]]])),
  ...Object.fromEntries(Object.entries(expendables).map(([k,a])=>[k,[a.station,a.name,a.tech,a.cost,k,a.n,a.use[1]]]))
 }
+const campBlades=['shortsword','longsword','greatsword','waraxe']
+export const campBlade=(kind,tier,index)=>['duelist','outrider','vanguard'].includes(kind)?campBlades[(tier+index)%campBlades.length]:undefined
 export const bowLike=k=>k==='bow'||k==='crossbow'
 export const twoHands=k=>bowLike(k)||['spear','maul','greatsword','waraxe','staff'].includes(k)
 export const melee=k=>k==='sword'||k!=='crossbow'&&Object.hasOwn(arms,k)

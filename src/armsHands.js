@@ -1,3 +1,4 @@
+import {enqueue,PRI} from './streamQueue.js'
 import {skin} from './surfaces.js'
 import {tiers} from '../shared/ladder.js'
 // Carry, display and drop the same objects. Local -Z runs out along the
@@ -185,10 +186,17 @@ function model(k,tier){
  })
  return group
 }
-export function weaponHand(key,tier=1){
+function pattern(key,tier){
  const id=key+'/'+tier
  if(!cache.has(id))cache.set(id,model(key,tier))
- return cache.get(id).clone()
+ return cache.get(id)
+}
+export function prepareHand(key,tier){
+ if(!Object.hasOwn(arms,key)||cache.has(key+'/'+tier))return
+ enqueue({key:'arm/'+key+'/'+tier,priority:PRI.NEAR,afterCurtain:true,run:()=>pattern(key,tier)})
+}
+export function weaponHand(key,tier=1){
+ return pattern(key,tier).clone()
 }
 const mix=(a,b,w)=>a.map((v,i)=>v+(b[i]-v)*w)
 export function poseWeapon(group,k,t,pose){
@@ -208,6 +216,12 @@ export function poseWeapon(group,k,t,pose){
   const end=raised?[.31,-.78,-8.1]:jab?[.48,-.85,hard?-9.1:-8.03]:[high?.19:second?2.6:-1.9,high?-2.56:-1.49,-6.54]
   const turn0=raised?[1.02,-.26,-.43]:jab?[.23,.32,-.28]:high?[1.84,.11,-.12]:[.33,second?.68:-.88,second?.91:-1.2]
   const turn1=raised?[.18,.08,0]:jab?[.09,.02,.23]:high?[-.27,.21,.4]:[.12,second?-.72:.87,second?-1.2:1.14]
+  if(!raised&&!high){
+   // A long sword rises under the arm. The greatsword continues
+   // past the other shoulder, clearing space for the return stroke.
+   if(k==='longsword'){pre[1]=-2.32;end[1]=.32;turn0[0]=-.19;turn1[0]=.78}
+   if(k==='greatsword'){pre[0]*=1.24;end[0]*=1.42;turn0[1]*=1.35;turn1[1]*=1.45}
+  }
   const path=(x,y,z)=>pose==='wind'?y:mix(mix(mix(x,y,wind),z,pass),x,ease)
   a=path(at,pre,end);r=path(turn,turn0,turn1)
  }

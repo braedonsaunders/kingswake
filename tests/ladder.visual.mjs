@@ -9,12 +9,13 @@ try{
  const page=await browser.newPage({viewport:{width:1600,height:900}})
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log(e)})
- page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,250))})
+ page.on('console',e=>{if(e.type()==='log'||e.type()==='error'&&!/WebSocket|vite/.test(e.text()))console.log(e.text().slice(0,250))})
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<link rel="stylesheet" href="/src/style.css"><body></body>'}))
  await page.addInitScript(fakePad)
  await page.goto(process.env.URL+'blank')
  await page.evaluate(async()=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=await viewport({options:{quality:'balanced'},p:{},clean:true})
+  window.programs=()=>Object.values(renderer._pipelines.programs).map(m=>m.size).join('/')
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
   const {sharedLight}=await import('/src/webgpu/light.js');sharedLight(renderer)
   const {dressFigures}=await import('/src/figures.js');dressFigures(renderer)
@@ -81,14 +82,18 @@ try{
   }
   const stage=turntable(),g=board(2320,2010)
   const scene=easel(),cam=new T.OrthographicCamera(-.55,.55,1.04,-1.04,.01,15)
-  cam.position.set(0,.97,4)
+  cam.position.set(0,.97,10)
+  cam.updateMatrixWorld()
+  const {watchFrom}=await import('/src/figures.js')
+  watchFrom(cam,'balanced')
   const actors=list.flatMap(t=>['hide','mail'].map(k=>{
    const p={...uniformOf(k,t),name:'Alder',id:t,hp:100,tool:'hands',look:{sex:'m',face:'m01',wear:['shirt','trousers']}}
-   const who=dressed(p,true);who.studio=true;who.group.rotation.y=Math.PI+.3
+   const who=dressed(p,true);who.group.rotation.y=Math.PI+.3
    return {who,p}
   }))
   await new Promise(r=>setTimeout(r,2700))
   for(const [i,k] of keys.entries()){
+   let count
    const y=Math.floor(i/10)*986
    label(g,gearName(k),115+i%10*232,y+34,24)
    for(const [j,t] of list.entries()){
@@ -100,10 +105,14 @@ try{
      const timer=setTimeout(()=>fail(Error('missing '+k)),8000)
      stage.render(.28,image=>{clearTimeout(timer);image?done():fail(Error(k))})
     })
+    const n=window.programs()
+    if(count&&count!==n)throw Error(k+' tier '+t+' changed program count '+count+' to '+n)
+    count=n
     g.drawImage(c,x+3,top+5,225,215);label(g,String(t),x+23,top+21,19,'#a4d7c7')
    }
   }
   const h=board(2520,760)
+  console.log('No extra programs across tiers, totals '+window.programs())
   for(const [i,{who,p}] of actors.entries()){
    const t=list[i>>1],x=315*i
    scene.scene.add(who.group)

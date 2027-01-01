@@ -1,3 +1,6 @@
+import {campBlade} from '../shared/weapons.js'
+import {regionTier,tierOf} from '../shared/ladder.js'
+import {prepareHand} from './armsHands.js'
 import {sendRaven} from './workingBeasts.js'
 import {wingPose,silhouette} from './wingPose.js'
 import {single} from './props.js'
@@ -175,8 +178,19 @@ export function road(scene,chart,g){
  lens.fighters=()=>g.watchmen?.length?live.concat(g.watchmen):live
  lens.uncast=id=>{const a=actors.get(id);actors.delete(id);return a}
  g.actorOf=id=>actors.get(id)
- let combat
+ // Cut owned patterns and the arms of the next camp in the same
+ // background queue as the guns, before a fighter comes into view.
+ let combat,scout=0
  function update(dt,camera){
+  if((scout-=dt)<=0){
+   scout=1
+   for(const k in g.p.gear)if(g.p.gear[k])prepareHand(k,tierOf(g.p,k))
+   const at=g.walker||camera.position
+   for(const c of marches)if(distance(c,at)<360){
+    const t=regionTier(c.x,c.z)
+    for(const [i,k] of c.members.entries())prepareHand(k==='mauler'?'maul':campBlade(k,t,i),t)
+   }
+  }
   for(const e of g.w.province.enemies||[]){
    const stone=e.shadow?.stone
    if(!stone||e.shadow.phase!=='warn')continue
