@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {casts,worldPose} from '../shared/population.js'
+import {reply} from '../shared/peopleTalk.js'
 import {dens} from '../shared/greatBeasts.js'
 import {reserveAt} from '../shared/reserves.js'
 import {obscured} from '../server/field.js'
@@ -91,7 +93,11 @@ test('the iron cools in the mist and comes off a piece at a time',()=>{
  bloodAction(world,p,{tap:true})
  tick(12)
  assert.ok(e.cooled>w.time)
- assert.equal(e.hunters?.length,2)
+ assert.equal(Object.keys(e.hunters).length,2)
+ const camp=casts.find(c=>c.id==='siege'),hunter=camp.people[0]
+ const pose=()=>worldPose(camp,hunter,w,world.atlas)
+ const answer=()=>reply({population:pose()},{}).text
+ assert.equal(answer(),hunter.before)
  const strike=()=>hideDamage(e,q.travel,25,w.time,game,true)
  strike();strike()
  assert.equal(e.plates,1)
@@ -99,6 +105,12 @@ test('the iron cools in the mist and comes off a piece at a time',()=>{
  assert.equal(e.plates,2)
  hitAnimal(game,e,q.travel,12)
  hitAnimal(game,e,p.travel,9999)
+ assert.equal(answer(),hunter.after)
+ const start=pose()
+ w.time+=16
+ assert.equal(pose().clip,'walk')
+ assert.ok(Math.abs(pose().z-start.z)>5)
+ assert.equal(pose().key,start.key)
  for(const o of [p,q])assert.ok(o.gifts.emberroar&&o.gear.maul>=3&&o.gear.furCoat>=3)
 })
 test('ember roar lights a wet log without burning the crew and staggers only ahead',()=>{
