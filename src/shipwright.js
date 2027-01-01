@@ -20,7 +20,7 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {quarterStores,form,stowage,lowerDeck,gunMount,bowsprit,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {quarterStores,form,stowage,lowerDeck,gunMount,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {sinkingTime,pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {carving,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
@@ -383,7 +383,7 @@ function decks(b,s,k,ports){
 }
 
 function bow(b,s,k){
- const {H,half,width,sheer,wall,L,B}=k,[,paint,trim]=liveries[s.fit.paint],f=sqrt(L/14)
+ const {H,half,width,sheer,wall,L}=k,[,paint,trim]=liveries[s.fit.paint],f=sqrt(L/14)
  // The stem follows the ends of the planking and stands up past the rail.
  // Whatever reaches out ahead of it is measured in metres from there.
  const nose=u=>{const p=k.skinAt(1,-1,u);return [0,p[1],p[2]-.05]},rise=sheer(-1)+wall(-1),ahead=(y,z)=>[0,y,-half-z*f]
@@ -445,7 +445,7 @@ function bow(b,s,k){
  }
 }
 function standing(b,fine,s,k,made){
- const {masts,L,H,B,half,width,sheer,wall,floorY,quarter}=k,[,paint,trim]=liveries[s.fit.paint]
+ const {masts,L,H,half,width,sheer,wall,floorY,quarter}=k,[,paint,trim]=liveries[s.fit.paint]
  // Put the foremast at the tail of every batch. When it breaks we can
  // shorten those draws without splitting the healthy rig into more meshes.
  let cuts
@@ -461,7 +461,7 @@ function standing(b,fine,s,k,made){
    b.put('block',0,height-.75,z+1.18,0,1.3)
    continue
   }
-  const stays=shrouds(s.hull,masts[i]),gauge=clamp(.006+height*.00067,.014,.025)
+  const stays=shrouds(s.hull,masts[i],height),gauge=clamp(.006+height*.00067,.014,.025)
   if(k.h.steam){
    b.tube('oak',honey,[[0,foot-.12,z],neck,top],f=>r*(1.08-.58*f),14)
    for(const a of [foot,foot+.25,height-.14])b.round('brass',brass,0,a,z,r*1.21,.085,r*1.21,12)
@@ -506,7 +506,7 @@ function standing(b,fine,s,k,made){
     const eye=[side*(width(t)+.076),ys-.045,u]
     b.beam('plain',iron,add(p,[0,-.016,0]),eye,.044,.034)
     b.beam('plain',iron,eye,[side*(width(t)-.031),sheer(t)+.18,u],.047,.035)
-    const head=[side*r*.7,height*.72-.05-i*.05,z+r*(i-1.5)*.3]
+    const head=stays[i+(side>0?n:0)][1]
     // A short lanyard carries the shroud all the way to its chainplate.
     b.cord([p,e,head],gauge,tarred,6)
     lines.push([e,head])
@@ -1331,8 +1331,8 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
   lights.push(['halo',x,base+.35*q,z,3.4],['wick',x,base+.2*q,z,.09,.2])
  }
  // A lantern in the waist and one at the bulkhead.
- const mz=k.masts[0][0],hang=[-.62,H+2.5,mz*L]
- b.tube('plain',iron,[[0,H+2.3,mz*L],[-.3,H+2.52,mz*L],[-.62,H+2.56,mz*L],[-.62,H+2.5,mz*L]],.014,7)
+ const mz=spars(s.hull).reduce((a,b)=>a.height>b.height?a:b).z,hang=[-.62,H+2.5,mz]
+ b.tube('plain',iron,[[0,H+2.3,mz],[-.3,H+2.52,mz],[-.62,H+2.56,mz],hang],.014,7)
  const lamp=(x,y,z,q)=>{b.put('shiplamp',x,y-.5*q,z,hash(z)*3,q);lights.push(['wick',x,y-.4*q,z,.05*q,.1*q],['halo',x,y-.25*q,z,3])}
  const swing=new T.Group(),lantern=single('shiplamp')
  swing.position.set(...hang);root.add(swing)
@@ -1649,7 +1649,7 @@ export function model(s,detail=true,lamps){
  const room=shipCabin(root,b,s,palette,lights),lower=companionway(root,b,s,palette,deck.deck)
  const made=k.masts.map((m,i)=>{
   const q=sailPlan(s,k,i)
-  if(!i&&!k.h.steam)q.forestay=[[0,q.height*.97,q.z-q.r*1.4],s.hull==='crown'||k.enemy?bowsprit(k.h).tip:[0,k.sheer(-1)+k.wall(-1),-k.half]]
+  if(q.width&&(!i||!spars(s.hull)[0].width))q.forestay=[[0,q.height*.97,q.z-q.r*1.4],s.hull==='crown'||k.enemy?bowsprit(k.h).tip:[0,k.sheer(-1)+k.wall(-1),-k.half]]
   return q
  })
  const linesPool=tetherPool(root)

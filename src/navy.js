@@ -28,7 +28,7 @@ import {district} from '../shared/streets.js'
 import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
-import {spar} from './navyLoft.js'
+import {spars} from '../shared/hullDeck.js'
 import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {lakeBattle,sinkingHulls} from './navyEffects.js'
@@ -58,11 +58,11 @@ function signal(mark,s,time){
  // A single-masted boat loses her signal with the spar. The ensign
  // still comes down on the stern staff as she settles.
  const h=hulls[s.hull]
- const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spar(s.hull,h,1).width)
+ const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spars(s.hull)[1].width)
  const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7))
  if(!up&&!mark.signal)return
  if(!mark.signal){
-  const mast=h.masts.map((m,i)=>spar(s.hull,h,i)).filter(q=>h.steam||q.width).at(-1)
+  const mast=spars(s.hull).filter(q=>h.steam||q.width).at(-1)
   const g=new T.Group()
   g.position.set(0,mast.height*.88,mast.z)
   mark.model.root.add(g)
@@ -1033,7 +1033,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const boardingTarget=s.board&&enemies().find(q=>q.id===s.board.enemy)
   if(volley&&(clock>=volley.until||clock<manual||drag||travel!==0))volley=null
-  const yard=!s.active,top=Math.max(...h.masts.map(m=>m[1]))
+  const yard=!s.active,top=Math.max(...spars(s.hull).map(m=>m.height))
   const track=locked||volley?.id,enemy=track&&enemies().find(q=>q.id===track)
   const frame=enemy&&travel===0&&!steady()&&!glass()&&!drag&&clock>manual&&range(s,enemy)<520
   if(!yard){

@@ -1,4 +1,4 @@
-import {spar} from './navyLoft.js'
+import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
 import {buildLock} from '../shared/shipTrades.js'
 import {rail} from './chartCard.js'
@@ -43,7 +43,7 @@ const gauge=(n,d)=>'<span class="nv-track"><i style="width:'+pct(n,d)+'%"></i></
 const byTab={hull:['hull'],rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}
 const stamp=k=>icon(k).replace('<svg ','<svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" ')
 function drawing(id,h){
- const yards=h.masts.map((m,i)=>spar(id,h,i)),scale=44/Math.max(14,...yards.map(m=>m.height))
+ const yards=spars(id),scale=44/Math.max(14,...yards.map(m=>m.height))
  const masts=yards.map(({z,height,width,cut})=>{
   const x=62+z/h.L*94,top=53-height*scale,w=width/h.L*32,y=top+5
   const cloth=cut==='lateen'?'M'+(x-10)+' '+y+'l22 12L'+(x-7)+' 47Z':'M'+(x-w)+' '+y+'h'+(2*w)+'L'+(x+w+1)+' 46H'+(x-w-1)+'Z'

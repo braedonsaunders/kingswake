@@ -1,3 +1,4 @@
+import {spars} from '../shared/hullDeck.js'
 import {MathUtils} from 'three'
 import {pi,tau} from '../shared/navy.js'
 
@@ -73,30 +74,9 @@ export function visualTrim(s,flow){
  return flow.trim*pi/180*ease
 }
 
-// Heights above the water and widths across the yard. A short post in
-// the second partners carries a cargo tackle instead of another course.
-const spars={
- swift:[[12,9.1]],
- mackinaw:[[10,6.5,'lug'],[3.4]],
- heron:[[14,11.3],[4.3]],
- schooner:[[17.8,15.6],[5]],
- scow:[[13.6,9.4,'lug'],[6.7]],
- trader:[[17.9,13.6],[8.2,5.5,'lateen']],
- barge:[[15,13.4]],
- longbarge:[[18.7,13.9],[13,10.8]],
- gunscow:[[14,12.6]],
- brig:[[15,10.6],[20,14.4]],
- crown:[[19,13.9],[26,19.8],[16.2,11,'lateen']],
- frigate:[[15,10.2,'lateen'],[21.4,17.5],[13.2,9.4,'lateen']]
-}
-export function spar(hull,h,i){
- const [p,top]=h.masts[i],z=p*h.L
- const [height,width,cut='square']=spars[hull]?.[i]||[top,h.steam?0:Math.min(top*.75,h.B*2.2),i===2?'lateen':'square']
- return {height,width,cut,z,r:.05+top*.0074}
-}
 export function sailPlan(s,h,i){
- const q=spar(s.hull,h,i)
- if(!q.width)return q
+ const q=spars(s.hull)[i]
+ if(!q.width)return {...q}
  const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.step!==2
  const wide=s.fit.rig==='square'?1.08:1
  const low=h.H+(i===2||q.z>h.L*.2?3.1:2.25)

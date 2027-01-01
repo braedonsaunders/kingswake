@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vessel,hulls,loadTime} from '../shared/navy.js'
-import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
+import {hullPlan,lowerDeck,spars} from '../shared/hullDeck.js'
 import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail} from '../shared/shipLife.js'
 
 const ship=(hull,id=7)=>vessel(id,{x:-17000,z:1500},hull)
@@ -492,5 +492,16 @@ test('the stoker sees a captain approaching the hatch before they reach the firs
    waits++
   }
   assert.ok(waits)
+ }
+})
+
+test('The watch climbs a working shroud even on a boat with an after derrick',()=>{
+ for(const hull in hulls){
+  if(hulls[hull].steam)continue
+  const {main,stay}=watches(hull)[1]
+  assert.ok(main.width,hull)
+  assert.equal(main,spars(hull)[main.i])
+  assert.ok(Math.abs(stay[1][1]-main.height*.72)<.32,hull)
+  assert.ok(Math.abs(stay[1][2]-main.z)<.3,hull)
  }
 })
