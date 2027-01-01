@@ -16,7 +16,7 @@ import {roadThreat} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {supplies,newItem} from '../shared/kit.js'
 import {fighters} from '../shared/combat.js'
-import {remembered} from '../shared/greatBeasts.js'
+import {companyHealth,remembered} from '../shared/greatBeasts.js'
 import {quarry,beastScale} from '../shared/hunt.js'
 import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
@@ -271,7 +271,7 @@ function intercept(world,p,id,entry){
  if(step.convoy&&!p.ships?.some(o=>o.escort===p.id&&o.active&&o.hp>0&&!o.limp&&distance(o,s)<360))return
  if((entry.record.tryAt||0)>w.time)return
  entry.record.tryAt=w.time+4
- spawn(world,s,true,undefined,undefined,{id,owner:p.id,hull:step.ship,name:step.who})
+ spawn(world,s,true,undefined,undefined,{id,owner:p.id,hull:step.ship,name:step.who,ambush:step.ambush,convoy:step.convoy})
 }
 export function onJobShipKill(world,enemy,killer,prize){
  const {id,owner}=enemy.contract,lead=world.active.get(owner)
@@ -316,12 +316,15 @@ function ensureClearSpawns(world,p,id,entry,rec){
  })
  if(live.length>=need)return
  const roster=step.roster||clearRoster(step.grade||1)
+ const watch=entry.job.order==='cutwardens'&&!entry.job.contact&&step.grade
+ const hands=watch?
+  1+beside(world,p,90,tgt).filter(o=>readJob(id,o.jobs)?.step===step).length:1
  for(let k=live.length;k<need;k++){
   const kind=roster[k%roster.length],base=fighters[kind]
   const spot=findSpawnSpot(world,tgt.x,tgt.z,4,min(step.r||18,16),k*2.1+p.id,false)
   if(entry.job.order&&(refuge(world,spot)||spot.y<.25))continue
-  const hp=base.hp+(step.grade||1)*6
-  putFighter(world,kind,spot,group,k,{name:step.who&&need===1?step.who:base.name,hp,full:hp,
+  const hp=companyHealth(base.hp+(step.grade||1)*6,hands)
+  putFighter(world,kind,spot,group,k,{...watch&&{tier:2*step.grade-1},name:step.who&&need===1?step.who:base.name,hp,full:hp,
    jobSpawn:{owner:p.id,jobId:id,cx:tgt.x,cz:tgt.z,r:step.r||36}})
  }
 }
