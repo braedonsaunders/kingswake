@@ -136,7 +136,7 @@ const make={
   for(const f of sides)slab(g,'oak',walnut,[[f*.05-.01,0,.05],[f*.05+.01,0,.05],[f*.05+.01,.22,.02],[f*.05-.01,.22,.02]],.07)
   g.tube('brass',worn,[[-.08,.19,0],[.1,.19,0],[.11,.13,.02],[.17,.13,.02]],.01,7)
  },
- pot(b){
+ pot(b,f){
   b.box('stone',granite,0,-.01,0,1,.113,.78)
   b.box('stone',0x463428,0,.09,-.27,.87,.62,.16)
   for(const f of sides)b.box('stone',granite,f*.37,.103,0,.21,.61,.72)
@@ -151,7 +151,8 @@ const make={
   for(const f of sides)b.tube('brass',wrought,Array.from({length:9},(_,i)=>{const a=i/8*PI;return [-.18+f*(.245+.055*sin(a)),.99+.0*a,-.02+.06*cos(a)]}),.009,6)
   b.tube('oak',honey,[[-.12,1.0,.03],[.02,1.2,.12],[.08,1.33,.17]],t=>.012-.002*t,7)
   goods(b,['pan',.27,.775,.12,.5,.85],['pot',.29,.775,-.18,.3,.52],['spoon',.02,.78,.28,1,1])
-  b.effect('smoke',-.18,1.1,-.02,.16,0)
+  if(f?.fixed)b.effect('smoke',.18,2.96,-.22,.19,0)
+  else b.effect('smoke',-.18,1.1,-.02,.16,0)
  },
  loom(b){
   for(const f of sides){

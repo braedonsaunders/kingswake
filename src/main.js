@@ -1479,7 +1479,7 @@ let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
  if(g.p?.god||g.p?.preview)soar.fetch().catch(()=>{})
- if(g.w?.province?.builds?.some(b=>b.furniture?.length))g.workshop.fetch().catch(()=>{})
+ if(g.w?.province?.builds?.some(b=>b.furniture?.length)||Object.values(g.w?.province?.vehicles||{}).some(v=>v.hut?.bolted))g.workshop.fetch().catch(()=>{})
  // The workshop and card table contribute prompts while walking.
  // Start the pack before the first item is needed, outside the landing frame.
  const steps=[g.inventory.fetch,()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch,g.mirror.fetch]

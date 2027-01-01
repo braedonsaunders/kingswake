@@ -1,3 +1,5 @@
+import {hutAt,towing} from '../shared/iceRig.js'
+import {ours} from '../shared/clans.js'
 import {turntable} from './pack.js'
 import {tiers,powerAt,focusPower,markets,trails} from '../shared/ladder.js'
 import {shores} from '../shared/harbors.js'
@@ -33,7 +35,7 @@ const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?pictur
 // Every row of the tree on the page, however many there are.
 const rows=1+Math.max(...Object.values(tech).map(t=>t.row)),high=t=>(t.row+.5)/rows*100
 const tabs=['Craft','Research']
-const stationName=(g,b)=>b.kind==='cabin'?'Cabin':b.kind==='deck'?buildName(g.w.province.builds,b,plans,g.shore?{ground:(x,z)=>g.shore.height(x,z),wet:(x,z)=>g.shore.height(x,z)<-.45}:undefined):'Hearth hall'
+const stationName=(g,b)=>b.kind==='iceHut'?'Fishing hut':b.kind==='cabin'?'Cabin':b.kind==='deck'?buildName(g.w.province.builds,b,plans,g.shore?{ground:(x,z)=>g.shore.height(x,z),wet:(x,z)=>g.shore.height(x,z)<-.45}:undefined):'Hearth hall'
 const button=(action,title,cls='',disabled=false)=>`<button data-wk="${action}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
 const tag=s=>`<div class="wk-tag">${s}</div>`
 const copy=s=>`<p>${s}</p>`
@@ -58,7 +60,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
- const buildings=()=>aboard()?([shipRoom(g.p.ship,q())].filter(Boolean)):g.w.province.builds.flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ const buildings=()=>aboard()?([shipRoom(g.p.ship,q())].filter(Boolean)):[...g.w.province.builds,hutAt(g.w.province,q())].filter(Boolean).flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
  const selected=()=>buildings().find(b=>b.id===baseId)
  const fixture=b=>b?.furniture?.find(f=>f.id===current)
  const available=k=>learned(ws(),k)
@@ -101,8 +103,8 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   const f=stations.find(o=>o.id===current)||stations[0]
   if(!f){
    const deck=!b&&!aboard()&&!g.walker.aboard
-   const steps=deck?message(hint)+button('deck','Plan a deck','wk-primary')+button('design:table','Preview crafting table','wk-secondary'):
-    button('design:table','Place a crafting table','wk-primary')
+   const steps=runnerPlans()+(deck?message(hint)+button('deck','Plan a deck','wk-primary')+button('design:table','Preview crafting table','wk-secondary'):
+    button('design:table','Place a crafting table','wk-primary'))
    return `<div class="wk-room">${preview}</div>`+details('Crafting table',copy('Make or buy a table, then use it to carve wooden pins for research.')+steps)
   }
   current=f.id
@@ -118,7 +120,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:ownedTier(g.p,k)?(tierLabels[ownedTier(g.p,k)]||'You have it').trim():timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
   })
   return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
-   <aside>${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${controls}${copy(desc)}
+   <aside>${runnerPlans()}${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${controls}${copy(desc)}
    ${costs(cost)}${short(cost)}
    ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':has&&!best?'Make it better':'Craft','wk-primary',!!issue)}
    ${message(issue||(countMade?'Crew completions  ·  '+countMade:'First craft grants one building skill point.'),!!issue)}</aside>`
@@ -150,6 +152,22 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    const t=(k==='fed'?g.p.fed:g.p.workshop?.[k])-g.w.time
    return t>0?label+' '+clock(Math.ceil(t))+' &nbsp; ':''
   })||'Your supplies'
+ }
+ function runnerPlans(){
+  const a=g.walker
+  if(!a||a.ride||a.swim||a.aboard||a.deck||a.row||aboard())return ''
+  let out=''
+  const kit=g.p.workshop
+  for(const tier of [1,2,3])if(kit?.['runner'+tier])out+=button('launch:'+tier,'Set down Runner Skiff · Tier '+tier,'wk-secondary')
+  for(const v of Object.values(g.w.province.vehicles||{})){
+   if(v.kind!=='runner'||!ours(v.owner,g.p))continue
+   if(v.hauled&&v.owner===g.p.id)out+=button('return:'+v.id,'Launch saved skiff #'+v.id,'wk-secondary')
+   else if(!v.hauled&&(distance(a,v)<4.5||v.hut?.bolted&&distance(a,v.hut)<3||towing(v)&&distance(a,v)<7)){
+    if(towing(v))out+=button('bolt:'+v.id,'Unpin and bolt down hut','wk-secondary')
+    else if(v.hut||kit?.plainHut)out+=button('hitch:'+v.id,'Hitch plain hut to skiff #'+v.id,'wk-secondary')
+   }
+  }
+  return out?'<div class="wk-benches">'+out+'</div>':''
  }
  function render(){
   const bases=buildings(),b=selected()
@@ -198,6 +216,10 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  function furnish(k){const sea=aboard()&&g.mode==='workshop'&&g.navPaused;close();g.furnish(k,sea)}
  function action(value){
   const [op,key]=value.split(':'),b=selected(),item=fixture(b)
+  if(['launch','return','hitch','bolt'].includes(op)){
+   close();pose()
+   return send('transport',op==='launch'?{op,tier:Number(key)}:{op:op==='return'?'launch':op,id:Number(key)})
+  }
   if(op==='close')return close()
   if(op==='deck'){close();return planDeck()}
   if(op==='design')return furnish(key)
@@ -308,7 +330,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(!modal||!dialog)return open(b,f)
   const h=landOf(g.w.province,b),folk=(h&&g.hearths?.[h.id]?.folk)||[]
   const place=stationName(g,b),sub=h?place+' · '+h.name:place,homeId=b.kind==='deck'?(roomMap(g.w.province.builds).get(b.id)?.id??-b.id):b.id
-  const canOwn=mayBuild(g.w.province,g.p,b)
+  const canOwn=!f.fixed&&mayBuild(g.w.province,g.p,b)
   const restErr=useError(g.w,g.p,b,'rest'),heal=30+comfort(b)*5
   const tod=((g.w.time%DAY)+DAY)%DAY,morningClose=((34-tod)%DAY+DAY)%DAY<120
   const owner=f.for&&folk.find(o=>o.id===f.for)

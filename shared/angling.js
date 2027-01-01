@@ -1,3 +1,4 @@
+import {fishingHole} from './iceRig.js'
 import {greatFish} from './greatFish.js'
 import {castRoom} from './fishingTraffic.js'
 // Metres, seconds, centimetres and whole grams. The player sees the same
@@ -80,6 +81,12 @@ export function castLane(t,q,level,yaw=q.yaw,boats=[]){
  // A hole keeps the line vertical. Keep the same timing game for how
  // gently the bait enters the water, without casting across the sheet.
  if(q.keel||!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
+  const hole=!q.keel&&fishingHole(t,q)
+  if(hole){
+   const u=hole.x-q.x,v=hole.z-q.z,d=Math.hypot(u,v)
+   if(d<.15||!openWater(t,hole.x,hole.z,true))return null
+   return {ice:true,min:d,end:d,yaw:Math.atan2(u,-v),dx:u/d,dz:v/d}
+  }
   const d=q.keel?2.8:1.45,x=q.x+dx*d,z=q.z+dz*d
   return iceMargin(t,x,z)>.055&&openWater(t,x,z,true)?{ice:true,...q.keel?{keel:true}:{},min:d,end:d,yaw,dx,dz}:null
  }

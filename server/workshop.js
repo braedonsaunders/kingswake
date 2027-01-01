@@ -1,3 +1,4 @@
+import {hutFloors,insideHut} from '../shared/iceRig.js'
 import {stock} from '../shared/materials.js'
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
@@ -41,7 +42,8 @@ function produce(world,p,b,id,t=nextTier(p,id),binding=t){
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
+ if(['runner1','runner2','runner3','plainHut'].includes(key))kit[key]=(kit[key]||0)+1
+ else if(has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)
@@ -75,7 +77,7 @@ export function workshopAction(world,p,a){
  const q=ship?local(p):p.travel
  const room=ship&&shipRoom(s,q)
  if(ship&&(!room||s.board||s.lost||room.id!==a.base))return fail('Stand on the same deck as the station.')
- const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&w.province.builds.find(j=>j.id===id),b=ship?room:bay&&storeyOf(bay,level)
+ const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&(w.province.builds.find(j=>j.id===id)||hutFloors(w.province).find(h=>h.id===id&&insideHut(h,q))),b=ship?room:bay&&storeyOf(bay,level)
  if(!b)return fail('Stand near a completed hall or deck')
  if(ship&&!ours(s.id,p))return fail('Only the captain and clan can use these fittings.')
  if(ship){
@@ -111,6 +113,7 @@ export function workshopAction(world,p,a){
   else{world.rest={till:w.time+left,hold:holdId};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:holdId})}
   return
  }
+ if(b.kind==='iceHut'&&(a.op==='bed'||item?.fixed&&['move','store'].includes(a.op)))return fail('This stays with the hut.')
  if(a.op==='bed'){
   if(!item||!['cot','bed'].includes(item.kind)||ship)return
   if(!canBuild(w,p,b))return fail('You cannot change this building.')
@@ -154,7 +157,7 @@ export function workshopAction(world,p,a){
    if(ship)packFitting(Object.values(world.people).find(o=>o.id===item.maker)||p,item)
    else p.stores[item.kind]=(p.stores[item.kind]||0)+1
    b.furniture.splice(b.furniture.indexOf(item),1)
-   if(!ship)resyncHold(world,bay||b)
+   if(!ship&&b.kind!=='iceHut')resyncHold(world,bay||b)
    return world.msg(furniture[item.kind].name+' returned to stores','page',p.id)
   }
  }else if(a.op!=='place')return
@@ -188,6 +191,6 @@ export function workshopAction(world,p,a){
   }
   ;(level?(bay.upper??={})[level]??=[]:b.furniture??=[]).push({...f,id:++w.serial,rev:0})
  }
- if(!ship)resyncHold(world,bay||b)
+ if(!ship&&b.kind!=='iceHut')resyncHold(world,bay||b)
  world.msg(p.name+' placed '+design.name,'build')
 }
