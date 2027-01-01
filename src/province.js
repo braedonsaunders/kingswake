@@ -1,3 +1,4 @@
+import {prepareTeams} from './workingBeasts.js'
 import {finishHits} from './humanImpact.js'
 import {roomForEyes} from './bodySpace.js'
 import {rounds} from '../shared/galleys.js'
@@ -255,7 +256,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const sites=g.sites=ready?.sites||makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  await nextTask()
- dressBeasts(renderer,quality);bringRides(renderer)
+ dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
  warmHarness(scene);warmStandard(scene)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.

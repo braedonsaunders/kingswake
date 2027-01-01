@@ -47,7 +47,11 @@ guide|Ed Roy|m|53|observant|horse|Fishing guide|Watch the swallows skimming low 
  return {role,name,sex,age:+age,temper,kind,title,hello,blocked}
 })
 export const travellers=new Map(roster.map(o=>[o.role,o]))
-export const wares={pedlar:['cloth',3],fish:['fish',2],honey:['food',2],baker:['food',1],clock:['tools',6]}
+travellers.set('ore',{role:'ore',name:'Tharn Ashpot',sex:'m',age:55,kind:'buggy',title:'Ore hauler',temper:'dry',
+ hello:'She hauls the ore. I carry her apples.',blocked:'Stand clear of the antlers.'})
+travellers.set('mews',{role:'mews',name:'Silrin Reed',sex:'f',age:33,kind:'horse',title:'Fish hawker',temper:'quiet',
+ hello:'She brings me pike. I bring her home.',blocked:'Softly. She can hear you through the hood.'})
+export const wares={ore:['ore',3],pedlar:['cloth',3],fish:['fish',2],honey:['food',2],baker:['food',1],clock:['tools',6]}
 export const journeys=[],byRoad=new Map(),byId=new Map()
 const map=new Map(),cell=n=>floor(n/320)
 export const roadsHere=q=>map.get(cell(q.x)+cell(q.z)*2048)||[]
@@ -80,6 +84,16 @@ for(const [road,r] of roadLines.entries()){
    j.speed=j.leg/(j.period-j.stop)
    j.phase=role==='carrier'?0:floor(j.phase/j.leg)*j.leg
   }
+  list.push(j);journeys.push(j);byId.set(id,j)
+ }
+ // The last mile into town. Keep their own turnarounds and market stops
+ // on the same road clock as the longer journeys.
+ if(!path)for(const side of [0,1]){
+  const port=r[side],role=['oak','bell','pine'].includes(port)?'mews':['cairn','lamp'].includes(port)?'ore':['salt','west','rook'].includes(port)?'patrol':null
+  if(!role)continue
+  const id=-(road*100+92+side),ore=role==='ore'
+  const j={id,road,role,kind:travellers.get(role).kind,base:side?length-840:0,length:840,
+   speed:ore?3:4.2,phase:side?840:0,seed:Math.abs(id),duty:.21,...ore&&{stop:40,period:320,leg:840}}
   list.push(j);journeys.push(j);byId.set(id,j)
  }
  // Errands turn back within sight of the outskirts.
@@ -148,4 +162,4 @@ export function walkingLane(j,t){
 export function placement(j,time,delay=0){
  return station(j,progress(j,time,delay),walkingLane(j,time-delay))
 }
-export const livery=j=>({coat:['chestnut','black','dun','grey','bay','cream','roan','liver'][j.seed%8]})
+export const livery=j=>j.role==='mews'?{mount:'buck'}:j.role==='ore'?{mount:'moose'}:({coat:['chestnut','black','dun','grey','bay','cream','roan','liver'][j.seed%8]})

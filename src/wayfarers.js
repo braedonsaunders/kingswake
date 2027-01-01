@@ -18,7 +18,8 @@ function outfit(j,extra=0){
  const face=(woman?['w04','w11','w08']:['m23','m16','m15'])[seed%3]
  const uniform=j.role==='patrol',smart=['wedding','funeral'].includes(j.role)
  const top=uniform?0x202f47:j.role==='wedding'?0xffedce:j.role==='funeral'?0x232127:cloth[n]
- const look=tidyLook({face,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform||smart?'felt':['felt','coif','fur','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'shirt':n%2?'tunic':'smock','trousers','boots',n%2?'hood':'apron'],top,bottom:cloth[(n+1)%8],second:top})
+ const people=j.role==='mews'?'elf':j.role==='ore'?'dwarf':'human'
+ const look=tidyLook({face:people==='elf'?'w04elf':people==='dwarf'?'m23dwarf':face,people,sex:woman?'w':'m',body:{age:Math.max(0,(who.age-22)/48),weight:(n-4)*.12},hat:{name:uniform||smart?'felt':['felt','coif','fur','straw'][n%4],tint:smart?0x2c2120:uniform?top:cloth[(n+2)%8]},wear:[woman?'shirt':n%2?'tunic':'smock','trousers','boots',n%2?'hood':'apron'],top,bottom:cloth[(n+1)%8],second:top})
  return {id:j.id-extra*10000,look,roadKey:roadKey(j.id,extra)}
 }
 export function driver(m,v){
@@ -35,7 +36,9 @@ export function driver(m,v){
   lamp.add(glass,m.lantern);m.root.add(lamp)
  }
  if(v.kind==='buggy'){
-  if(role==='timber'){
+  if(role==='ore'){
+   for(let i=0;i<4;i++)load.push(piece('sack',i%2?.253:-.253,.931,.97+Math.floor(i/2)*.51,i*.35,.74))
+  }else if(role==='timber'){
    const bark=new T.MeshStandardMaterial({color:0x523927,roughness:1}),heart=new T.MeshStandardMaterial({color:0xce9c62})
    const poles=m.poles=new T.InstancedMesh(new T.CylinderGeometry(.105,.12,2.36,9),[bark,heart,heart],9)
    for(let i=0;i<9;i++)poles.setMatrixAt(i,new T.Matrix4().makeRotationX(Math.PI/2).setPosition(i<5?i*.24-.48:(i-5)*.24-.36,i<5?1.1:1.3,1.87+.055*Math.sin(i)))
@@ -53,7 +56,16 @@ export function driver(m,v){
  if(role==='pair'||role==='patrol'){
   const friend=coach('horse'),other=outfit(j,1)
   friend.root.position.set(-.62,0,3.8);m.root.add(friend.root)
-  m.company={get rider(){return friend.rider},update:(t,dt,v,d,day)=>friend.update(other,t,dt,v,d,day,false),dispose:()=>friend.dispose()}
+  const hounds=role==='patrol'?[-1,1].map(s=>{
+   const b=makeBeast('barrowhound',{seed:s*.29,scale:s>0?.92:.84})
+   b.group.position.set(.96*s,0,s>0?1.5:6.4)
+   m.root.add(b.group)
+   return b
+  }):[]
+  m.company={get rider(){return friend.rider},update(t,dt,v,d,day){
+   friend.update(other,t,dt,v,d,day,false)
+   for(const [i,b] of hounds.entries())b.update(t+i*.43,dt,v.v,{look:.35*Math.sin(t*2+i),sit:v.v<.1?i:0},d)
+  },dispose(){friend.dispose();for(const b of hounds)b.dispose()}}
  }
  if(role==='cattle'||role==='flock'||role==='hunter'){
   const deer=role==='hunter',animals=[]
