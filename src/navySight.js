@@ -1,3 +1,4 @@
+import {falseLight,targetOf} from '../shared/seaPrizes.js'
 import {settlementBearings,settlementBadge} from './chartSettlements.js'
 import {gunAt,silent} from '../shared/harbourBattery.js'
 import {fort,emplacements,across,inland} from '../shared/islandFort.js'
@@ -200,6 +201,20 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(extra)extra(p.x,up)
  }
  const f=game.w.fleet
+ const wakes=s.wakesUntil>game.w.time&&!privateIce(game)
+ if(wakes){
+  for(const q of Object.values(game.w.province.tracks||{}))if(q.den&&q.hp>0&&q.y<=0&&range(s,q)<740)marker(q,.38,cyan,'Under the wake  ·  '+distanceLabel(range(s,q)))
+  for(const q of f.enemies)if(q.speed>1&&range(s,q)<740){
+   // The outline catches light in the fog, but a false lamp leaves no track.
+   const stern=specs(q).L*.49
+   for(const side of [-1,1])for(let j=0;j<6;j++){
+    const d=4*j
+    const a=xy(offset(q,side*(2+d*.26),stern+d),.38,camera)
+    const b=xy(offset(q,side*(2.68+d*.26),stern+d+2.6),.38,camera)
+    if(a.visible&&b.visible)line(a.x,a.y,b.x,b.y,cyan,2)
+   }
+  }
+ }
  const {shoal,reading}=s.spotted||{}
  if(reading)marker(reading,1,reading.least<.8?gold:cyan,(reading.least<.8?'Shoal':'Deep water')+'  ·  '+distanceLabel(range(s,reading)))
  // The helmsman can turn into a new shoal while a sounding is still up.
@@ -219,6 +234,25 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
     join=p.visible
    }
    c.strokeStyle=d<=grapple?cyan:gold;c.lineWidth=2.4;c.setLineDash([10,6]);c.stroke();c.restore()
+  }
+  const t=game.w.time,wake=wakes
+  if(wake&&d<740&&e.speed>1)marker(offset(e,0,eh.L*.5+5),.4,cyan,'Wake  ·  '+distanceLabel(d))
+  if(e.ruse&&!e.post&&d<580){
+   const night=e.hunt==='night',{at,open,remaining,lock}=targetOf(f,e,t)
+   if(night&&!wake){
+    marker(falseLight(e,t),3,gold,'Lantern')
+    marker(e,4,gold,'Lantern')
+    if(!open||d>92)continue
+   }
+   const hint=night?'Bell rope':lock?'Prison hatches':'Pincer’s key'
+   if(night)marker(at,.9,open?gold:cyan,hint+(open?'  ·  ':' in ')+remaining+' s')
+   else if(at===e){marker(e,12,open?gold:cyan,hint+'  ·  '+remaining+' s');continue}
+   if(night&&!wake)continue
+  }
+  if(e.ruse&&e.hunt==='tongs'&&e.post===1&&!(e.ruse.keyUntil>t)){
+   const {open,remaining}=targetOf(f,e,t)
+   marker(e,10,open?gold:cyan,'Pincer’s key'+(open?'  ·  ':' in ')+remaining+' s')
+   continue
   }
   const spotted=s.spotted?.ship===e.id
   marker(e,(eh.masts[0]?.[1]??2)+2,spotted?cyan:red,e.name,(x,y)=>{

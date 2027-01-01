@@ -1,3 +1,4 @@
+import {prizeOffer,seaPrizes} from '../shared/seaPrizes.js'
 import {powderLearned} from '../shared/shipTrades.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {holdFor} from './pad.js'
@@ -271,6 +272,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
+    if(now.op==='pursue'||now.op==='snatch'||now.op==='unlock')return act(now.op,{id:now.id})
     if(now.op==='post')return act('post',{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
@@ -283,6 +285,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'fire':fire(k);return
    case 'ensign':act('ensign',{flag:k==='down'?'':k});show('helm');return
    case 'ammo':act('ammo',{ammo:k});if(page!=='helm')show('helm');sound('haul');return
+   case 'fitting':act('fitting',{key:k});show('helm');return
    case 'order':act('order',{order:k});show('helm');note(orders[k]+'  ·  '+orderInfo[k]);return
    case 'fight':
     counter={choice:+k,key:boardKey}
@@ -498,6 +501,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='jobs'&&/^Digit[1-7]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
+  if(page==='orders'&&mine()&&ship().id===g.p.id&&(code==='Digit5'||code==='Digit6')){
+   const end=code==='Digit5'?'bow':'stern'
+   const part=Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])
+   if(part)return handle('fitting/'+part)
+  }
   if(number&&(page==='helm'||page==='orders'))return handle('ammo/'+Object.keys(ammo)[number-1])
   if(menu(page)){
    if(['Escape','KeyM','KeyN','KeyH','Tab'].includes(code))handle('back')
@@ -1186,6 +1194,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(aim||deck.pos||s.board)return
   if(s.lift||s.ballast)return s.mast&&s.mast!=='storm'?{op:'land',text:'Take the ladder down'}:undefined
   if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
+  const prize=mine()&&prizeOffer(g.w.fleet,s,g.w.time)
+  if(prize)return prize
   const post=mine()&&alongsidePost(s)
   if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
    if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}

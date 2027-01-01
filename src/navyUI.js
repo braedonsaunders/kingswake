@@ -1,3 +1,4 @@
+import {seaPrizes,rigged} from '../shared/seaPrizes.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
 import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
@@ -186,8 +187,12 @@ function flagUI(s,p){
   (hints.length?'<details><summary>Where to find the other flags</summary>'+hints.map(([id,text])=>'<p>'+colours[id].name+' · '+text+'</p>').join('')+'</details>':'')
 }
 export function wheelUI(s,mate,p){
+ const keeps=mate||s.id!==p?.id?'':Object.keys(seaPrizes).filter(k=>p?.seaPrizes?.[k]).map(k=>{
+  const part=seaPrizes[k]
+  return button('fitting/'+k,'<b>'+(pad.on?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use)
+ }).join('')
  return '<div class="nv-overlay"><div class="nv-wheel">'+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(mate?'':flagUI(s,p))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[
