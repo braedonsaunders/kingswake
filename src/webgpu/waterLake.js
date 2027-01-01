@@ -1,3 +1,4 @@
+import {northWindows} from './stillReflection.js'
 import * as T from 'three/webgpu'
 import {attribute,cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
 import {cloudSun,cloudBand} from '../light.js'
@@ -1010,6 +1011,7 @@ export function lakeMaterial(u,quality,cast){
    colour.assign(mix(vec3(.004,.026,.031).add(colour.mul(.077)),colour,exposed))
    If(r.lessThan(110),()=>{
     colour.addAssign(lamps(reflected,normal,foam,deep))
+    northWindows(colour,relative,normal,foam,time,fine.g)
    })
    const fog=range.mul(visibility.add(gale.mul(storm,.0023))).toVar()
    colour.assign(mix(colour,air,sub(1,exp(fog.negate().mul(fog)))))

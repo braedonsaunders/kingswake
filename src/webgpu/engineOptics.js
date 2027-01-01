@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varying,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,ivec2,textureSize,screenCoordinate} from 'three/tsl'
-import {heat} from './spellMarks.js'
+import {heat,threshold} from './spellMarks.js'
 import {centreView} from './eyeSpace.js'
 import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
@@ -114,6 +114,25 @@ function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size)
    const bend=sin(v.y.mul(23).add(heat.w)).add(sin(v.y.mul(57).add(heat.w.mul(1.4))))
    const q=st.add(px.mul(vec2(bend,sin(v.x.mul(28).sub(heat.w))),1.9,a.oneMinus()))
    c.assign(sample(image,q).rgb)
+  })
+ })
+ // Intersect the eye ray with the missing window. A trunk on the near
+ // side stays sharp. Only the evening on the far side can move.
+ If(threshold.w.greaterThan(0).and(z.greaterThan(0)),()=>{
+  const ray=u.viewTo.mul(eye(st,z,u)).toVar()
+  const k=threshold.z.div(ray.z).toVar()
+  If(k.greaterThan(0).and(k.lessThan(1)),()=>{
+   const p=ray.xy.mul(k).sub(threshold.xy).toVar()
+   const d=max(length(vec2(p.x,max(0,p.y.sub(1.59)))).sub(1.04),p.y.negate()).toVar()
+   If(d.lessThan(.09),()=>{
+    const t=threshold.w,wave=sin(p.y.mul(18).add(t.mul(2),sin(p.x.mul(5).sub(t)))).toVar()
+    const edge=d.add(wave.mul(.013)).toVar(),a=smoothstep(.05,-.06,edge)
+    const rim=smoothstep(.086,0,abs(edge))
+    const shift=vec2(wave.add(p.x.mul(1.8)),cos(p.x.mul(9).sub(t)).sub(.8))
+    const q=st.add(px.mul(shift,rim.mul(4).add(1.54)))
+    const dusk=sample(image,q).rgb.mul(vec3(.71,.95,1.18)).add(vec3(.026,.045,.064))
+    c.assign(mix(c,dusk,a).add(vec3(.12,.16,.19).mul(rim,wave.mul(.22).add(.54))))
+   })
   })
  })
  if(shade)If(z.lessThan(contactRange(u)).and(raw.lessThan(1)),()=>{

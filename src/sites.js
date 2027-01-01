@@ -1,3 +1,4 @@
+import {pool,crossed} from '../shared/stillPool.js'
 import {movingToWorld,movingToLocal} from '../shared/movingSites.js'
 import {mistHookCycle} from '../shared/mistHook.js'
 import {warmWonders,movingParts} from './webgpu/wonders.js'
@@ -257,6 +258,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const time=g.w?.time??g.clock,deep=q.swim&&q.depth>.3,night=isNight(time),st=state()
   const yaw=q.ride?(g.transport?.aim?.()??q.yaw):q.yaw,list=[]
   for(const s of candidates(q.x,q.z)){
+   if(s.id===pool&&!crossed(g.p))continue
    if(s.gone||!s.crawler&&!s.drift&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
    for(const m of s.marks){
     const key=s.id+'.'+m.id

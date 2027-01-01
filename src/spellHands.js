@@ -9,6 +9,7 @@ const {sin,cos,min,max,abs,exp}=Math
 const patterns=new Map()
 const bases=[112,113,107,98],lengths=[76,87,79,50],hinges=[0,.43,.73],angles=[.81,1.19,.72]
 const poses={
+ borrow:[.05,.08,.33,.72],sound:[.1,.76,.9,1],relief:[.05,.14,.11,.08],
  fire:[.53,.6,.74,.82],bolt:[.03,.18,.94,1],frost:[.04,.05,.1,.14],
  mend:[.18,.22,.31,.42],light:[.1,.46,.65,.72],wake:[.17,.3,.39,.52],hold:[.97,1,1,.98]
 }
