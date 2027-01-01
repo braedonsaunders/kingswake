@@ -29,6 +29,8 @@ import {lowerBattery,lineHit,screen} from './warden.js'
 import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
+import {rebuild} from '../shared/shipTrades.js'
+import {refitCabin} from '../shared/cabins.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
@@ -119,8 +121,7 @@ export function initNavy(world,chart){
    if(hulls[s.hull].tier>=5)s.powder=true
    if(s.owned)s.owned=s.owned.map(key)
    if(s.plans)s.plans=Object.fromEntries(Object.entries(s.plans).map(([k,v])=>[key(k),v]))
-   const oldSpeed={swift:17,schooner:25,launch:20.6}[was]
-   if(oldSpeed)s.oldSpeed=oldSpeed
+   s.oldSpeed={swift:17,mackinaw:19.5,trader:15.6,schooner:25,launch:20.6,brig:19}[was]||hulls[s.hull].speed
    const h=specs(s)
    if(s.hp>0)s.hp+=Math.max(0,h.hp-(s.rating||s.hp))
    s.rating=h.hp
@@ -383,16 +384,32 @@ function yard(world,p,a){
  if(a.op==='refit'){
   const d=estimate(s,a.design)
   if(!d)return
-  if(d.cost>p.gold)return fail('Not enough crowns')
+  const bill=a.rebuild?rebuild(s,d,p.goods):{gold:d.cost}
+  if(!bill||a.rebuild&&p.ships.some(o=>o.hull===d.hull))return fail('That ship is already yours.')
+  if(bill.gold>p.gold)return fail('Not enough crowns')
   const error=commissionError(world,p,d);if(error)return fail(error)
   const {hull,fit}=d,other=hull!==s.hull
-  const load=other?p.ships.find(o=>o.hull===hull):s
+  const load=other&&!a.rebuild?p.ships.find(o=>o.hull===hull):s
   if(load&&(holdLimit({...d,bill:load.bill})<shipLoad(load)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
-  debit(p,{gold:d.cost});s.owned.push(...d.items)
+  if(!debit(p,bill))return fail('Check the materials in your pack.')
+  s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
-  if(other)commission(world,p,d)
-  const name=d.name
-  Object.assign(s,{name,hull,fit})
+  if(a.rebuild){
+   // Preserve her register, contents and livery. A design that has
+   // been cut up for timber no longer buys another hull for free.
+   const old=s.hull
+   s.owned=s.owned.filter(k=>k!==old)
+   delete s.plans[old]
+   for(const k of ['paint','prow','sail','crest'])fit[k]=s.fit[k]
+   s.hull=hull;s.fit=fit
+   const upgraded=specs(s)
+   s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp
+   s.furniture=refitCabin(s).furniture
+  }else{
+   if(other)commission(world,p,d)
+   Object.assign(s,{name:d.name,hull,fit})
+  }
+  const name=s.name
   if(world.w.workshop?.known?.locks)s.powder=true
   if(!other)supply(s)
   // A broader ship lies a little further off her own pier.
@@ -838,7 +855,7 @@ export function navyAction(world,p,a){
     // Her own slip, if nobody has taken it.
     port=options.find(o=>o.id===s.port)||nearest(s,options)
    }
-   if(Math.abs(s.speed)>13)return msg(world,s,'Slow to 25 knots or less to dock.')
+   if(Math.abs(s.speed)>13)return msg(world,s,'Slow to 29 mph or less to dock.')
    if(danger(world,s,240)&&!sheltered(world,s))return msg(world,s,'Nobody will take your lines with that behind you  ·  Sink it, board it or lose it')
    westSlip(world,s,port)
    if(!port.own&&!pierside(world.atlas,port,s))return msg(world,s,s.second&&port.id==='west'?'The free berth at '+port.name+' is too short for this ship. Drop anchor and row ashore.':'The pier at '+port.name+' is too short for this ship. Drop anchor and row ashore.')
@@ -887,6 +904,8 @@ function mines(w,ships){
 // Raking fire spreads along the broadside. The windlass and mortar train
 // independently. A range or target bearing is a request, never a hit report.
 function fire(world,s,bank,target,gunner,lower=false,challenge){
+ if(s.id<0&&s.x< -20000)s.western=true
+ if(s.id>0&&world.w.workshop?.known?.locks)s.powder=true
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
  if(h.oared)return
  if(!lower&&s.ready[bank]>now||s.brace>7||s.hp<=0)return
@@ -916,7 +935,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
   const port=i+Number(lower)*h.guns
-  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
+  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
    ...bird?{rise:bird.y+1}:null,arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force})
  }
@@ -1156,7 +1175,7 @@ function ballistics(w,ships){
     delete b.end
    }
    if(b.id<0&&firer)firedBy.set(b,firer)
-   fx(w,b,'gun',{bank:b.bank,i:b.i,weapon:b.kind,yaw:b.yaw,y:b.y})
+   fx(w,b,'gun',{bank:b.bank,i:b.i,weapon:b.bow?'bolt':b.kind,yaw:b.yaw,y:b.y})
   }
   const move=b.v*(b.age-Math.max(0,old)),count=Math.ceil(move/1.9)
   for(let i=0;i<count;i++){
