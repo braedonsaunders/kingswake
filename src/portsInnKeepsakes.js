@@ -7,8 +7,8 @@ import {has} from './props.js'
 const {sin,cos,PI,min,max,abs,floor}=Math,walnut=0x5b3a26,chalk=0xe9e2cf
 // Rooms where the place over the fire is taken, and the banner stays away.
 export const taken=new Set(['west','rook','elm','lamp','tarn'])
-// Corners where the wall lamp has made way, and places on the bar kept clear.
-export const kept={thorn:[1,1],white:[-1,-1],ash:[-1,-1]},clear={crown:i=>i<2}
+// Keepsakes take the place of wall hangings and crockery on the counter.
+export const kept={thorn:1,white:-1,ash:-1},clear={crown:i=>i<2}
 // A skin over a grid of points, seen from both sides. at(u,v) for u,v from 0 to 1.
 function hide(b,m,c,at,U,V,shade=()=>1){
  for(let i=0;i<U;i++)for(let j=0;j<V;j++){

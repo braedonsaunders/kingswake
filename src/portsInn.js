@@ -195,7 +195,7 @@ export function taproom(b,p,l,stage){
  for(const f of sides){
   if(f===endWall)continue
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03
-  if(kept[l.port.id]?.[0]!==f)between(side,look,f,l,z)
+  if(kept[l.port.id]!==f)between(side,look,f,l,z)
  }
  crock(counter,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
  if(!clear[l.port.id])crock(counter,bar.x-bar.w*.3,1.131,bar.z-.069,rng)

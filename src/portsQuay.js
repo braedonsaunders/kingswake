@@ -492,7 +492,7 @@ function spring(b,fountain,l){
  }
 }
 
-function sacks(b,l){
+function sacks(b){
  b.put('sack',-.33,0,-.17,.3,1)
  b.put('sack',.34,0,-.15,2.2,.94)
  b.put('grain',.02,0,.3,1.1,1)
@@ -529,8 +529,8 @@ function cargo(b,p,l,stage){
   else crate(left,0,0,0,.927)
   if(k==='glass'||k==='marsh'||j===2)amphora(right,l,j)
   else barrel(right,0,0,0,.977)
-  if(k==='forge'||k==='fort'||j===1)crate(b,.076,0,.13,.823)
-  else if(cloth||j===2)sacks(b.at(.041,0,.056,-.17),l)
+  if(k==='forge'||k==='fort')b.put('basket',.076,0,.13,.27,1.31)
+  else if(cloth||j===1||j===2)sacks(b.at(.041,0,.056,-.17))
   else barrel(b,.052,0,.13,1.11)
   if(large||j===2)crate(left.at(0,cloth||j===3?.888:.927,0,.21),0,0,0,.714)
  }else if(stage===2){
@@ -541,7 +541,7 @@ function cargo(b,p,l,stage){
   }
   if(large){
    const q=left.at(0,(cloth||j===3?.888:.927)+.714,0,.21)
-   q.put(j%2?'scrolls':'tomes',-.08,0,.05,j,.9)
+   q.put(j%2?'scrolls':'ledger',-.08,0,.05,j,.9)
    q.put('inkwell',.2,0,-.09,j,.85)
   }
  }

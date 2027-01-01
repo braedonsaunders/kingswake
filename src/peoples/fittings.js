@@ -22,6 +22,7 @@ function lamp(style,b,x,y,z,glow=1.8,s=1){
   const w=id==='dwarf'?.31:.24
   // Leave the basket open so the flame is visible between its bars.
   ring(-.49,.046,.15,.043,0xf2d699,6)
+  if(b.batches.fire)m.facets('fire',light,0,-.34*s,0,.048*s,.145*s,.004*s,5)
   ring(-.52,w*.47,.055,w*.63,iron,6)
   for(const f of sides)rod([f*w*.5,-.47,w*.5],[-f*w*.5,-.24,w*.5],.021)
   m.box('oak',iron,0,-.54*s,0,(w+.08)*s,.064*s,(w+.08)*s)
@@ -34,7 +35,7 @@ function lamp(style,b,x,y,z,glow=1.8,s=1){
    m.facets(b.batches.fire?'fire':'oak',light,0,u*s,0,r*a*s,(v-u)*s,r*c*s,n,false,b.batches.fire?.44:2.1)
   ring(-.18,r*.97,.15,.035,wood,n)
   ring(-.54,.031,.081,r*.59,rim,n)
-  for(let i=0;i<n;i++){
+  for(let i=0;i<n;i+=2){
    const a=2*PI*i/n,at=(k,v)=>[r*k*sin(a),v,r*k*cos(a)]
    rod(at(.42,-.51),at(1.1,-.32),.021,wood)
    rod(at(1.1,-.32),at(leaf?1.57:1,id==='orc'||leaf?.05:-.13),.023,id==='orc'?rim:wood)
