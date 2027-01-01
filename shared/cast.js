@@ -1,6 +1,7 @@
-// Replace a whole town at a time. Old lines are marked on each entry.
+// The three people everybody meets in a town: whoever rules it, whoever sells in
+// it, and somebody who lives there.
 export const cast={
- west:{old:1,
+ west:{
   court:{name:'Kit Gannet',title:'First pilot',look:'braid silver 1 cap',lines:{
    hello:['Kit Gannet. First pilot, until somebody better can swim.'],
    again:['Back in one piece. Hull too? Then you’re ahead of most of my pupils.','Steer for what you can see, and count for what you can’t. That’s the whole exam. The rest is wet socks.','I know every rock from here to Sylhaven by its first name. I gave them the names. Some of them earned worse.'],
@@ -9,7 +10,7 @@ export const cast={
    winter:[],
    known:['Back in one piece. Good.'],
    trouble:[],
-   about:['Here in the West Arm the water turns a corner every time you think you’ve found the way out. Every bay has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
+   about:['You’ve come to the end of the lake. Or the beginning, we say. People pass us on the way to somewhere, and they stop for water, and a pie. My cousin went out for an hour in the spring to look at one of the bays and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, each with its own smoke. We name the roads. Come April the lake takes the lot back and we start again.']}},
   market:{name:'Osric Grey',title:'Beach auctioneer',look:'fork black 2 hat',lines:{
    hello:['Step up, step up. If it floats, I sell it.'],
    again:['You again. Good. You’ve an honest way of standing. Hold this end of the tape.','I sold a boat this morning with a hole in it. I told him about the hole. He said he liked a boat with some history.','If you find a cork that fits nothing, bring it to me. I own a great many holes.'],
@@ -18,7 +19,7 @@ export const cast={
    winter:[],
    known:['There you are! I was about to lower my prices.'],
    trouble:[],
-   about:['Here in the West Arm the water turns a corner every time you think you’ve found the way out. Every bay has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
+   about:['You’ve come to the end of the lake. Or the beginning, we say. People pass us on the way to somewhere, and they stop for water, and a pie. My cousin went out for an hour in the spring to look at one of the bays and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, each with its own smoke. We name the roads. Come April the lake takes the lot back and we start again.']}},
   local:{name:'Nell Hake',title:'Ferry cook',look:'coil copper 0 scarf',lines:{
    hello:['You’re thin. Sit. Talk after.'],
    again:['Still thin. I’ve seen more meat on a rowlock. There’s a pot on in the square, two crowns, and tell him I sent you.','Forty-one spoons went out this morning. Forty came home. I’m not angry. I’m only going to remember every face.','You’ve been somewhere with no kitchen. I can hear it in how you say hello.'],
@@ -27,10 +28,10 @@ export const cast={
    winter:[],
    known:['Back for seconds?'],
    trouble:[],
-   about:['Here in the West Arm the water turns a corner every time you think you’ve found the way out. Every bay has a smaller one in its pocket. My cousin went out for an hour in the spring to look at one and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, stove pipes and all. We name the roads. Come April the lake takes the lot back and we start again.']}},
+   about:['You’ve come to the end of the lake. Or the beginning, we say. People pass us on the way to somewhere, and they stop for water, and a pie. My cousin went out for an hour in the spring to look at one of the bays and came back married.','They came for the pickerel, the first ones, and stayed because the ice went out from under the sledge. In winter you’ll see a whole street of little huts out there, each with its own smoke. We name the roads. Come April the lake takes the lot back and we start again.']}}
  },
- oak:{old:1,
-  court:{name:'Moss Pellar',title:'Reeve of stumps',look:'beard chestnut 2 bare',lines:{
+ oak:{
+  court:{name:'Moss Pellar',title:'Keeper of the grove',look:'beard chestnut 2 bare',lines:{
    hello:['Mind the seedlings. They bite.'],
    again:['The stumps send their regards. Number forty has mushrooms and is being very proud about it.','I talk to them, yes. They’re the only ones on the council who listen to the end.','If you cut one down, put one in. If you forget, I won’t say anything. I’ll just be standing there next time you turn round.'],
    evening:['You can feel the wood letting go of the day’s heat. Put your hand flat on that one. Leave it there a bit.'],
@@ -38,8 +39,8 @@ export const cast={
    winter:[],
    known:['You. Good. I was talking to a stump.'],
    trouble:[],
-   about:['Two bays side by side, North Muskrat and South Muskrat, and we sit on the lip of them. Nobody asked the muskrats. They hold a sort of parliament under my drying shed and I’ve learned not to go in on Tuesdays.','There’s hardly soil enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put a root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
-  market:{name:'Hester Wick',title:'Raft measurer',look:'crop silver 1 cap',lines:{
+   about:['My people will tell you that we have always been here. It isn’t so. We came down the lake in nine boats, and everybody was sick, and somebody said: if I have to get back into that boat I shall lie down under this tree and die. That was my aunt. She’s still under it. She’s very well, thank you, she comes in for supper.','There’s hardly earth enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put one root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
+  market:{name:'Tansy Wenlow',title:'Raft measurer',look:'crop silver 1 cap',lines:{
    hello:['Hester Wick. I measure rafts. And people, a little.'],
    again:['Stand against that log a moment. Hm. You’d make eleven good shingles.','My eyes are gone for faces. For a warped plank I could spot you from across the bay.','Everything floats, love. It’s only a matter of how long, and whether you’re under it.'],
    evening:['I count the raft again before bed. It’s never changed yet. The year I don’t look, it will.'],
@@ -47,8 +48,8 @@ export const cast={
    winter:[],
    known:['Still afloat, I see.'],
    trouble:[],
-   about:['Two bays side by side, North Muskrat and South Muskrat, and we sit on the lip of them. Nobody asked the muskrats. They hold a sort of parliament under my drying shed and I’ve learned not to go in on Tuesdays.','There’s hardly soil enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put a root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
-  local:{name:'Dory Pell',title:'Maul maker',look:'braid black 2 bare',lines:{
+   about:['My people will tell you that we have always been here. It isn’t so. We came down the lake in nine boats, and everybody was sick, and somebody said: if I have to get back into that boat I shall lie down under this tree and die. That was my aunt. She’s still under it. She’s very well, thank you, she comes in for supper.','There’s hardly earth enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put one root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
+  local:{name:'Sorrel Dellane',title:'Maul maker',look:'braid black 2 bare',lines:{
    hello:['Dory. I’d shake your hand but it’s all glue.'],
    again:['Here, feel the balance on that. No, let the head do the work. There. Now you’ve been taught by the best.','I’ve made two hundred mauls and they all have names. The one you’re leaning on is Gerald.','Somebody asked me for a quiet one. A quiet hammer. I’ve been awake three nights thinking about it.'],
    evening:['Late to be swinging anything. Come and sit. You can hear the acorns come down on the roof, that’s the town clock.'],
@@ -56,48 +57,48 @@ export const cast={
    winter:[],
    known:['Oh, it’s you! Watch the shavings.'],
    trouble:[],
-   about:['Two bays side by side, North Muskrat and South Muskrat, and we sit on the lip of them. Nobody asked the muskrats. They hold a sort of parliament under my drying shed and I’ve learned not to go in on Tuesdays.','There’s hardly soil enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put a root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}},
+   about:['My people will tell you that we have always been here. It isn’t so. We came down the lake in nine boats, and everybody was sick, and somebody said: if I have to get back into that boat I shall lie down under this tree and die. That was my aunt. She’s still under it. She’s very well, thank you, she comes in for supper.','There’s hardly earth enough here to bury a boot. It’s pink rock with a skin on it. But an oak will put one root down a crack as thin as a knife, and wait, and in a hundred years the rock gives in. That’s how we do everything in Sylhaven.']}}
  },
- veil:{old:1,
-  court:{name:'Ulla Greyfen',title:'Reed mother',look:'veil dark 3 hood',lines:{
-   hello:['Softly. The bitterns are sitting.'],
-   again:['You came in without cracking a single stalk. Somebody’s been teaching you manners.','Blow across a cut reed and you’ll get a note. Blow across ten thousand and you’ve got the wind. It’s only practice.','I had a proper chair once. It sank. This one’s more honest about it.'],
-   evening:['We put the lights out early so the frogs can get a word in. Try it. Close your eyes. There’s a big one by the third raft who thinks he’s in charge.'],
-   rain:['Hear it change? On the open water it’s a drum. In here it’s somebody stroking a cat.'],
-   winter:[],
-   known:['The reeds said you were coming.'],
-   trouble:[],
-   about:['The land here never quite decided. You step off what you’d swear is the shore and you’re in to the hip. So we built on rafts and let the town rise with the spring. The year of the high water we went up over a fence and came down on the other side of it. Nobody spilled a drop.','Pike come up into the reeds the very week the ice goes. You can hear them thrashing about in a foot of water like someone fighting a bedsheet. Leave them be till they’ve spawned. After that, a red spoon, right along the edge, and hold on to your hat.']}},
-  market:{name:'Dar Willet',title:'Leech keeper',look:'crop black 0 bare',lines:{
-   hello:['Leeches, love? No? Everybody says no at first.'],
-   again:['They like you. See how they’ve all come over to this side of the jar? Don’t read anything into it.','I’ve a ribbon here for anyone who can tell me which one is Margaret. You’d be surprised how many people guess the lid.','Dry feet! In Reed-Hold! You must have been carried.'],
-   evening:['At night I put a cloth on the jar and say goodnight. I didn’t use to. Then I missed one evening and nobody slept.'],
-   rain:['They climb the glass before a storm. All of them, right to the top. Best weather clerks on the lake and they work for blood.'],
-   winter:[],
-   known:['Ah, you’re back. Any swelling?'],
-   trouble:[],
-   about:['The land here never quite decided. You step off what you’d swear is the shore and you’re in to the hip. So we built on rafts and let the town rise with the spring. The year of the high water we went up over a fence and came down on the other side of it. Nobody spilled a drop.','Pike come up into the reeds the very week the ice goes. You can hear them thrashing about in a foot of water like someone fighting a bedsheet. Leave them be till they’ve spawned. After that, a red spoon, right along the edge, and hold on to your hat.']}},
-  local:{name:'Bess Flint',title:'Fen midwife',look:'coil silver 2 hood',lines:{
+ veil:{
+  court:{name:'Mother Sesska',title:'Mother of the reeds',look:'veil dark 3 hood',lines:{
+   hello:['Ssoftly. You are standing on somebody’s roof.'],
+   again:['You came in and not one stalk was broken. Somebody is teaching you. Or you were carried.','A dry one asked me once who owns the marsh. I said, lie down in it and see who comes.','We do not hate your people. We hate your keels. It is a different word, with more teeth in it.'],
+   evening:['Now the lights go out, and the frogs have the floor. The big one by the third raft thinks that he is Mother.'],
+   rain:['On the big water rain is a drum. In here it is somebody stroking your head.'],
+   winter:['In winter we are slow. Be kind, and say everything twice, and do not stand between me and the stove.'],
+   known:['The reeds said that you were coming. They said it rudely. They say everything rudely.'],
+   trouble:['Put it away, dry one. You have two legs and no tail, and behind you the ground is not ground.'],
+   about:['The land here has never made up its mind. You step off what you would swear is the shore, and you are in it to the hip. So we ask the reeds to hold still, and weave them, and live on top. When the spring comes up, the town comes up with it. Once we went over a fence and came down on the other side. Nobody spilled a drop.','In your towns they tell children that we pull boats under. That is true. But we always knock first. If you hear three knocks on your planks in the fog, sit down, put something on the water, bread is good, and say whose child you are. Nobody ever does. They scream, and then, well.']}},
+  market:{name:'Rissek',title:'Keeper of leeches',look:'crop black 0 bare',lines:{
+   hello:['A leech, dear? No? They all say no at first.'],
+   again:['They like you. Look, every one of them has come over to your side of the jar. I should not read anything into that.','There is a ribbon for whoever can show me which one is Margaret. You would be surprised how many people point at the lid.','Dry feet! In Reed-Hold! Who carried you?'],
+   evening:['At night I put a cloth on the jar and say good night to them. Once I forgot, and nobody slept. I could hear them not sleeping.'],
+   rain:['Before a storm they climb the glass, right to the top. They are the best weather clerks on the lake, and they work for blood.'],
+   winter:['I take them to bed in winter. One must. It is a large jar and a small bed.'],
+   known:['Ah, you are back. Any swelling?'],
+   trouble:['Not near the jar! Not near the jar!'],
+   about:['The land here has never made up its mind. You step off what you would swear is the shore, and you are in it to the hip. So we ask the reeds to hold still, and weave them, and live on top. When the spring comes up, the town comes up with it. Once we went over a fence and came down on the other side. Nobody spilled a drop.','In your towns they tell children that we pull boats under. That is true. But we always knock first. If you hear three knocks on your planks in the fog, sit down, put something on the water, bread is good, and say whose child you are. Nobody ever does. They scream, and then, well.']}},
+  local:{name:'Tessik',title:'Midwife and egg warden',look:'coil silver 2 hood',lines:{
    hello:['Wash your hands, whoever you are.'],
-   again:['Seven this month. Six girls, and one who came out shouting so I expect they’ll make a sea captain.','Your shoulders are up round your ears. Put them down. Good. You can have them back when you leave.','Whatever you’ve heard about the reeds, only half of it’s true, and it’s the good half.'],
-   evening:['Babies don’t own a clock. I sleep between knocks, standing up, like a heron.'],
-   rain:['Rain on the raft roof brings them on. I’ll be up all night, you wait. Is there water in that kettle?'],
-   winter:[],
-   known:['Come in, come in. Mind the cradle.'],
-   trouble:[],
-   about:['The land here never quite decided. You step off what you’d swear is the shore and you’re in to the hip. So we built on rafts and let the town rise with the spring. The year of the high water we went up over a fence and came down on the other side of it. Nobody spilled a drop.','Pike come up into the reeds the very week the ice goes. You can hear them thrashing about in a foot of water like someone fighting a bedsheet. Leave them be till they’ve spawned. After that, a red spoon, right along the edge, and hold on to your hat.']}},
+   again:['Eleven this month. Ten came out biting, and one came out and looked at me, so that one will be a judge.','Your shoulders are up around your ears. Put them down. Good. How do you people live without a tail to lean on?','Half of what you have heard about the reeds is true. It is the half with the eggs in it.'],
+   evening:['Eggs do not own a clock. I sleep between knocks, standing up, like a heron.'],
+   rain:['Warm rain brings them on. I shall be up all night, you wait. Is there water in that kettle?'],
+   winter:['There are forty in the warm sand under this floor. Walk as if you loved them.'],
+   known:['Come in, come in. Mind the nest.'],
+   trouble:['There are little ones behind me. Think very carefully.'],
+   about:['The land here has never made up its mind. You step off what you would swear is the shore, and you are in it to the hip. So we ask the reeds to hold still, and weave them, and live on top. When the spring comes up, the town comes up with it. Once we went over a fence and came down on the other side. Nobody spilled a drop.','In your towns they tell children that we pull boats under. That is true. But we always knock first. If you hear three knocks on your planks in the fog, sit down, put something on the water, bread is good, and say whose child you are. Nobody ever does. They scream, and then, well.']}}
  },
- thorn:{old:1,
-  court:{name:'Lord Thorn',title:'Baron of the weir',look:'fork silver 1 mail',lines:{
-   hello:['You stand at my gate. State your business.'],
-   again:['You return. Either you’re loyal or you’re lost. I pay the same for both.','The roses were my wife’s idea. The cannon was mine. The heron came with the house.','I’m told I’m feared. It takes most of the morning. In the afternoon I do the accounts.'],
-   evening:['A baron doesn’t sleep. A baron lies with his eyes shut, adding up horses.'],
-   rain:['Eleven months of arrears and now the roof lets in water. I should like one thing in this fort to be dry. I would settle for a joke.'],
-   winter:[],
-   known:['You again. The gate remembers you.'],
-   trouble:[],
-   about:['It was an eel weir, before it was anybody’s fort. You drive a fence of stakes across the narrows and leave one gap, and everything that swims has to go through it. Lord Thorn’s family looked at that and thought, well, why stop at eels?','If you want to hear it properly, stand on the rocks by Playfair Point at evening and clap once. It goes over to Rogers Bay, has a look around, and comes back. I’ve timed it. I’ve written a piece for it. It’s mostly waiting.']}},
-  market:{name:'Silke Haw',title:'Booth farmer',look:'braid black 3 hat',lines:{
+ thorn:{
+  court:{name:'Lord Thorn',title:'Lord of Tusk Water',look:'fork silver 1 mail',lines:{
+   hello:['You stand at my gate. Say what you want. Use short words, I have had a long day.'],
+   again:['You come back. So you are brave, or you have lost something.','The roses were my wife’s idea. The gun was mine. The heron came with the house.','They tell me I am feared. It takes up most of the morning. In the afternoon I do the accounts.'],
+   evening:['A lord does not sleep. A lord lies with his eyes shut and adds up bears.'],
+   rain:['Now the roof lets in water. I should like one thing in this fort to be dry. I would settle for a joke.'],
+   winter:['In winter they see smoke over here and bar their doors. We are having soup. Nobody ever comes to ask.'],
+   known:['You again. The gate remembers you. It is a good gate.'],
+   trouble:['Good. I have sat down the whole day.'],
+   about:['First there was a fence of stakes across the narrows, for eels, with one gap in it. Everything that swims has to go through the gap. My grandfather looked at that for a long time, and then he said: why stop at eels? That is the history of Tusk Water. There are some songs as well, but they are about my grandmother.','You hear the big lake out there, at night? Everybody else built where you cannot hear it. We like to know what it is doing. When a human captain is afraid to go out he sends for an orc crew, and pays, and does not look them in the face. Then, half-way over, he starts to ask them their names.']}},
+  market:{name:'Silke Redhand',title:'Booth farmer',look:'braid black 3 hat',lines:{
    hello:['Toll’s his. Turnips are mine.'],
    again:['Same price as before. I’d like to say it’s gone down but I’ve just put it up.','I rent out the ground, the awning and the shade. The shade’s the good earner.','If Lord Thorn asks, this is a charitable stall. If he asks what charity, faint.'],
    evening:['Night rates. I’m joking. Am I? Look at my face. No, you can’t see it, that’s the lantern surcharge.'],
@@ -105,7 +106,7 @@ export const cast={
    winter:[],
    known:['What’ll it be this time?'],
    trouble:[],
-   about:['It was an eel weir, before it was anybody’s fort. You drive a fence of stakes across the narrows and leave one gap, and everything that swims has to go through it. Lord Thorn’s family looked at that and thought, well, why stop at eels?','If you want to hear it properly, stand on the rocks by Playfair Point at evening and clap once. It goes over to Rogers Bay, has a look around, and comes back. I’ve timed it. I’ve written a piece for it. It’s mostly waiting.']}},
+   about:['First there was a fence of stakes across the narrows, for eels, with one gap in it. Everything that swims has to go through the gap. My grandfather looked at that for a long time, and then he said: why stop at eels? That is the history of Tusk Water. There are some songs as well, but they are about my grandmother.','You hear the big lake out there, at night? Everybody else built where you cannot hear it. We like to know what it is doing. When a human captain is afraid to go out he sends for an orc crew, and pays, and does not look them in the face. Then, half-way over, he starts to ask them their names.']}},
   local:{name:'Jon Brack',title:'Gate drummer',look:'crop copper 0 cap',lines:{
    hello:['Can’t stop. If I stop drumming, they notice.'],
    again:['I’ve got a new one. Left, left, right, and then you wait so long that everybody thinks you’ve gone home.','The sergeant wants it louder. The cook wants it softer. The goat wants to eat it.','You walk in five-four, did you know? Don’t change. It’s lovely.'],
@@ -114,9 +115,9 @@ export const cast={
    winter:[],
    known:['Oh. It’s only you.'],
    trouble:[],
-   about:['It was an eel weir, before it was anybody’s fort. You drive a fence of stakes across the narrows and leave one gap, and everything that swims has to go through it. Lord Thorn’s family looked at that and thought, well, why stop at eels?','If you want to hear it properly, stand on the rocks by Playfair Point at evening and clap once. It goes over to Rogers Bay, has a look around, and comes back. I’ve timed it. I’ve written a piece for it. It’s mostly waiting.']}},
+   about:['First there was a fence of stakes across the narrows, for eels, with one gap in it. Everything that swims has to go through the gap. My grandfather looked at that for a long time, and then he said: why stop at eels? That is the history of Tusk Water. There are some songs as well, but they are about my grandmother.','You hear the big lake out there, at night? Everybody else built where you cannot hear it. We like to know what it is doing. When a human captain is afraid to go out he sends for an orc crew, and pays, and does not look them in the face. Then, half-way over, he starts to ask them their names.']}}
  },
- cairn:{old:1,
+ cairn:{
   court:{name:'Jan Sedge',title:'Weigher in common',look:'coil black 2 hat',lines:{
    hello:['Everything has a weight. What’s yours?'],
    again:['Good. A witness. Would you call that level? Take your time. I’ve had a woman in tears over that beam.','She sent me a letter, the one with the other half. It said: Still wrong. I’ve had it framed.','A fair price is when both of them go away a bit annoyed. I’ve built a whole life on it.'],
@@ -125,7 +126,7 @@ export const cast={
    winter:[],
    known:['You look heavier. Good news or bad?'],
    trouble:[],
-   about:['It’s all clay behind us. Flat, black, and so rich that if you drop a walking stick you’ve got an orchard. It’s the floor of an older lake. This one used to be a good deal bigger and it went off and left its bed unmade. The farmers have been lying in it ever since.','Down here it’s Middle West Bay, up there it’s Northwest Bay, and between them there are people who haven’t spoken since a row about a cow. They do both sing my songs. Same song, different villain. I print it in two colours and make a very decent living.']}},
+   about:['They’ll tell you that dwarves like it underground. Nobody likes it underground. We like it finished. This pier goes down eleven courses below the water, and every one of them is dressed on all six sides, and nobody but the fish will ever know. That’s the part I’m proud of.','Lothalen’s over there. You can hear them, if the wind’s wrong. We’ve looked at each other across this bay for four hundred years. They think we hammer all night to annoy them. We think they sing all night to annoy us. My grandmother got married to one. It was very quiet at the wedding.']}},
   market:{name:'Bram Tilt',title:'Small weights',look:'beard copper 0 cap',lines:{
    hello:['Small weights, honest weights. Bram Tilt.'],
    again:['Hold out your hand. Eleven ounces. No? Well it’s a very light hand, you should be pleased.','I dropped my smallest weight in March. I’ve been a tenth of a crown wrong ever since, and nobody’s complained but me.','Everybody wants to know what a thing’s worth. Nobody ever brings me a thing they love. Think about that. Then buy something.'],
@@ -134,8 +135,8 @@ export const cast={
    winter:[],
    known:['Aye, aye. Hands off the scales.'],
    trouble:[],
-   about:['It’s all clay behind us. Flat, black, and so rich that if you drop a walking stick you’ve got an orchard. It’s the floor of an older lake. This one used to be a good deal bigger and it went off and left its bed unmade. The farmers have been lying in it ever since.','Down here it’s Middle West Bay, up there it’s Northwest Bay, and between them there are people who haven’t spoken since a row about a cow. They do both sing my songs. Same song, different villain. I print it in two colours and make a very decent living.']}},
-  local:{name:'Lark Cotton',title:'Ballad printer',look:'crop silver 3 scarf',lines:{
+   about:['They’ll tell you that dwarves like it underground. Nobody likes it underground. We like it finished. This pier goes down eleven courses below the water, and every one of them is dressed on all six sides, and nobody but the fish will ever know. That’s the part I’m proud of.','Lothalen’s over there. You can hear them, if the wind’s wrong. We’ve looked at each other across this bay for four hundred years. They think we hammer all night to annoy them. We think they sing all night to annoy us. My grandmother got married to one. It was very quiet at the wedding.']}},
+  local:{name:'Lark Hobnail',title:'Ballad printer',look:'crop silver 3 scarf',lines:{
    hello:['Do you sing? No? Then you can listen.'],
    again:['What rhymes with pickerel? I’ve got mackerel, I’ve got nothing, and I’ve got till Friday.','I heard a verse about you on the quay. It didn’t scan. I’ve fixed it. You’re taller now.','Go and do something foolish, would you? Not dangerous. Just four lines’ worth.'],
    evening:['I print the rude ones after dark. For the look of it. My mother buys them all.'],
@@ -143,9 +144,9 @@ export const cast={
    winter:[],
    known:['I’ve found a rhyme for you. It isn’t flattering.'],
    trouble:[],
-   about:['It’s all clay behind us. Flat, black, and so rich that if you drop a walking stick you’ve got an orchard. It’s the floor of an older lake. This one used to be a good deal bigger and it went off and left its bed unmade. The farmers have been lying in it ever since.','Down here it’s Middle West Bay, up there it’s Northwest Bay, and between them there are people who haven’t spoken since a row about a cow. They do both sing my songs. Same song, different villain. I print it in two colours and make a very decent living.']}},
+   about:['They’ll tell you that dwarves like it underground. Nobody likes it underground. We like it finished. This pier goes down eleven courses below the water, and every one of them is dressed on all six sides, and nobody but the fish will ever know. That’s the part I’m proud of.','Lothalen’s over there. You can hear them, if the wind’s wrong. We’ve looked at each other across this bay for four hundred years. They think we hammer all night to annoy them. We think they sing all night to annoy us. My grandmother got married to one. It was very quiet at the wedding.']}}
  },
- elm:{old:1,
+ elm:{
   court:{name:'Lord Alder',title:'Master of road warrants',look:'crop dark 1 mail',lines:{
    hello:['The road is shut. You came by water. Sensible.'],
    again:['You’ve no warrant. I haven’t asked. I’d simply like you to know that I noticed.','I signed forty papers today and moved nobody anywhere. That’s good government. You’ll never see a statue of it.','The road’s shut. The path beside the road is a matter for the gardener, and he is very deaf.'],
@@ -154,7 +155,7 @@ export const cast={
    winter:[],
    known:['I was told to expect you.'],
    trouble:[],
-   about:['We’re on a spit with water on both hands, so the watch was always going to be here. That way’s Hay Narrows, where they cut wild hay off the marsh and floated it home. A haystack, coming round the point by itself. The first sentry who saw it has never been allowed to forget what he shouted.','You can judge a stranger by where they look. City people look at the walls. Lake people look past them, for Umbrella Island, to see if the top’s in cloud. If it is, you’ve time to finish a sleeve. If it’s gone altogether you’ve time to thread a needle.']}},
+   about:['Everything that goes from the bays to the big water goes through here, and everything that comes back. It’s a stone’s throw across. So some clever person threw a stone across with a chain on it, and sat down next to it, and has been rich ever since.','Four peoples built this town, and none of them would use the others’ stairs. That’s why there are so many. You can get from the quay to the gate without putting your foot on anything elvish, if it matters to you. It used to matter to people. Now it’s mostly a game for children.']}},
   market:{name:'Nan Plumb',title:'Army sutler',look:'veil chestnut 1 cap',lines:{
    hello:['Boots, blankets, bad news. What are you after?'],
    again:['Socks. You’ve come for socks. They always come back for socks.','An army’s just a lot of boys who’ve lost their mittens. I don’t know why nobody puts that in the histories.','I sold a general a hat once. It was too small. I told him it was a very important hat. He wore it to the war.'],
@@ -163,7 +164,7 @@ export const cast={
    winter:[],
    known:['You wore those out quick.'],
    trouble:[],
-   about:['We’re on a spit with water on both hands, so the watch was always going to be here. That way’s Hay Narrows, where they cut wild hay off the marsh and floated it home. A haystack, coming round the point by itself. The first sentry who saw it has never been allowed to forget what he shouted.','You can judge a stranger by where they look. City people look at the walls. Lake people look past them, for Umbrella Island, to see if the top’s in cloud. If it is, you’ve time to finish a sleeve. If it’s gone altogether you’ve time to thread a needle.']}},
+   about:['Everything that goes from the bays to the big water goes through here, and everything that comes back. It’s a stone’s throw across. So some clever person threw a stone across with a chain on it, and sat down next to it, and has been rich ever since.','Four peoples built this town, and none of them would use the others’ stairs. That’s why there are so many. You can get from the quay to the gate without putting your foot on anything elvish, if it matters to you. It used to matter to people. Now it’s mostly a game for children.']}},
   local:{name:'Giles Fir',title:'Prison tailor',look:'fork black 3 bare',lines:{
    hello:['Arms out. Sorry. Habit.'],
    again:['Turn round. Slowly. Who did that hem? I want a name.','A man can stand anything if his sleeves are the right length. I’ve seen it. They walk out of here straight as masts.','I put a button on the inside, where the warders never look. It does nothing. It’s only theirs, that’s all.'],
@@ -172,9 +173,9 @@ export const cast={
    winter:[],
    known:['Still wearing that, are you?'],
    trouble:[],
-   about:['We’re on a spit with water on both hands, so the watch was always going to be here. That way’s Hay Narrows, where they cut wild hay off the marsh and floated it home. A haystack, coming round the point by itself. The first sentry who saw it has never been allowed to forget what he shouted.','You can judge a stranger by where they look. City people look at the walls. Lake people look past them, for Umbrella Island, to see if the top’s in cloud. If it is, you’ve time to finish a sleeve. If it’s gone altogether you’ve time to thread a needle.']}},
+   about:['Everything that goes from the bays to the big water goes through here, and everything that comes back. It’s a stone’s throw across. So some clever person threw a stone across with a chain on it, and sat down next to it, and has been rich ever since.','Four peoples built this town, and none of them would use the others’ stairs. That’s why there are so many. You can get from the quay to the gate without putting your foot on anything elvish, if it matters to you. It used to matter to people. Now it’s mostly a game for children.']}}
  },
- lamp:{old:1,
+ lamp:{
   court:{name:'Els Catlow',title:'Mistress of lights',look:'braid copper 0 diadem',lines:{
    hello:['Come into the light where I can see you.'],
    again:['I’ve had the green glass cleaned. You’ll say you can’t tell. The boats can tell.','People thank the light. Nobody thanks the oil. I send the oil man a cake.','We’ve never had it go out. We have had it go out for a very short time, twice. It’s in the book. I wrote it small.'],
@@ -183,7 +184,7 @@ export const cast={
    winter:[],
    known:['I saw your lamp from the rock.'],
    trouble:[],
-   about:['Out there are the Hardwood Islands. Two of them, and then a scatter, as if someone had tipped out their pocket. They’re just the height of a boat’s side and exactly the colour of the evening. So. Lamps. The first was a pickle jar on a pole, and my great-aunt sat under it with a book.','If you come in from the big water, keep West Hardwood on your left hand till our two lights stand one on top of the other. Then turn and hold it. Don’t look at the pretty one on the hill. That’s the inn. We’ve lost more good keels to that inn than to all the rocks together.']}},
+   about:['The stone that this town stands on goes down a good deal further than the lake does. We know, because we followed it. There’s a hall for every hundred years, one on top of the other, and at the bottom there’s a very small room with a chair in it. That was the first one. He just wanted to sit down.','And then somebody has to keep a light in the window, don’t they? If you dig, people forget you’re there. So we put up the biggest lamp on the lake and said: that’s us. Come in from the big water and keep our two lights one on top of the other, and you’ll not touch a thing. Don’t look at the pretty one on the hill. That’s the inn.']}},
   market:{name:'Tom Little',title:'Chimney blower',look:'beard silver 2 bare',lines:{
    hello:['Don’t touch the red ones. Or the clear ones.'],
    again:['Careful. That one’s cooling. It’s been cooling since Thursday and I’m starting to feel for it.','A good breath, a steady hand, and don’t sneeze. I sneezed once. It’s in the window. People ask to buy it.','You’ve got glass eyes. I mean it kindly. They’ve got a good bit of green in them.'],
@@ -192,7 +193,7 @@ export const cast={
    winter:[],
    known:['Careful, careful! Oh, it’s you.'],
    trouble:[],
-   about:['Out there are the Hardwood Islands. Two of them, and then a scatter, as if someone had tipped out their pocket. They’re just the height of a boat’s side and exactly the colour of the evening. So. Lamps. The first was a pickle jar on a pole, and my great-aunt sat under it with a book.','If you come in from the big water, keep West Hardwood on your left hand till our two lights stand one on top of the other. Then turn and hold it. Don’t look at the pretty one on the hill. That’s the inn. We’ve lost more good keels to that inn than to all the rocks together.']}},
+   about:['The stone that this town stands on goes down a good deal further than the lake does. We know, because we followed it. There’s a hall for every hundred years, one on top of the other, and at the bottom there’s a very small room with a chair in it. That was the first one. He just wanted to sit down.','And then somebody has to keep a light in the window, don’t they? If you dig, people forget you’re there. So we put up the biggest lamp on the lake and said: that’s us. Come in from the big water and keep our two lights one on top of the other, and you’ll not touch a thing. Don’t look at the pretty one on the hill. That’s the inn.']}},
   local:{name:'Sola Vir',title:'Night tender',look:'crop black 2 scarf',lines:{
    hello:['You’re awake. I thought I was the only one.'],
    again:['You’re up in the day. So am I. It’s horrible, isn’t it? All this brightness and nobody had to climb a ladder for it.','Trim, fill, wipe, light. If you ever can’t sleep, say that. If it doesn’t work, come and do it.','I know every boat on this shore by how its lantern swings. Yours nods. Like it agrees with everybody.'],
@@ -201,9 +202,9 @@ export const cast={
    winter:[],
    known:['Quiet night, so far.'],
    trouble:[],
-   about:['Out there are the Hardwood Islands. Two of them, and then a scatter, as if someone had tipped out their pocket. They’re just the height of a boat’s side and exactly the colour of the evening. So. Lamps. The first was a pickle jar on a pole, and my great-aunt sat under it with a book.','If you come in from the big water, keep West Hardwood on your left hand till our two lights stand one on top of the other. Then turn and hold it. Don’t look at the pretty one on the hill. That’s the inn. We’ve lost more good keels to that inn than to all the rocks together.']}},
+   about:['The stone that this town stands on goes down a good deal further than the lake does. We know, because we followed it. There’s a hall for every hundred years, one on top of the other, and at the bottom there’s a very small room with a chair in it. That was the first one. He just wanted to sit down.','And then somebody has to keep a light in the window, don’t they? If you dig, people forget you’re there. So we put up the biggest lamp on the lake and said: that’s us. Come in from the big water and keep our two lights one on top of the other, and you’ll not touch a thing. Don’t look at the pretty one on the hill. That’s the inn.']}}
  },
- saint:{old:1,
+ saint:{
   court:{name:'Mother Linnet',title:'Abbess of Sturgeon’s Gate',look:'veil silver 2 hood',lines:{
    hello:['Come in out of the cold. Questions later.'],
    again:['You may sit. You needn’t be ill. We do get people who feel they ought to limp in.','I pray for patience and I’m sent plumbers. I begin to see how it works.','Every one of these stones was carried up by somebody who said they couldn’t. I like to lean on that one there. It was mine.'],
@@ -212,7 +213,7 @@ export const cast={
    winter:[],
    known:['You’ve been missed at supper.'],
    trouble:[],
-   about:['Cache Bay, that’s the water there. The voyageurs hid their goods in it on the way through, so they could travel light, and dug them up on the way home. Mostly. I turn up a kettle every few years. I’ve seven. I’ve never once turned up a lid.','The big river comes down just along the shore. There were sturgeon in it longer than the boats, and older than the men rowing them. They’d roll, on a warm evening, like a log changing its mind. There are some still. If you ever feel one take your line, be polite and let it go. It was here first.']}},
+   about:['There was a ferrywoman called Orra, and she struck the ground with an oar and water came out. It was a lake. But everybody had been looking at their feet until then. So they built an abbey on the spot, and then a town to feed the abbey, and then a wall round it, because by then there was something to take.','Anybody may come in by Sturgeon’s Gate. It says so over it, in four languages. It doesn’t say anything about getting out again with the same purse. You’ll want the quay for bargains, the abbey for bread, and the lane behind the abbey for the truth.']}},
   market:{name:'Albi Lamb',title:'Guest brother',look:'crop dark 3 hood',lines:{
    hello:['Are you staying? There’s half a bed.'],
    again:['You’ve been here before. We don’t count the visits, we count the soup.','There’s always a bed. Sometimes there’s somebody in it. We work round that.','I took a vow of silence for a whole year. The first thing I said was “Mind the step.” It was too late.'],
@@ -221,7 +222,7 @@ export const cast={
    winter:[],
    known:['Welcome back, traveller.'],
    trouble:[],
-   about:['Cache Bay, that’s the water there. The voyageurs hid their goods in it on the way through, so they could travel light, and dug them up on the way home. Mostly. I turn up a kettle every few years. I’ve seven. I’ve never once turned up a lid.','The big river comes down just along the shore. There were sturgeon in it longer than the boats, and older than the men rowing them. They’d roll, on a warm evening, like a log changing its mind. There are some still. If you ever feel one take your line, be polite and let it go. It was here first.']}},
+   about:['There was a ferrywoman called Orra, and she struck the ground with an oar and water came out. It was a lake. But everybody had been looking at their feet until then. So they built an abbey on the spot, and then a town to feed the abbey, and then a wall round it, because by then there was something to take.','Anybody may come in by Sturgeon’s Gate. It says so over it, in four languages. It doesn’t say anything about getting out again with the same purse. You’ll want the quay for bargains, the abbey for bread, and the lane behind the abbey for the truth.']}},
   local:{name:'Rufus Clay',title:'Grave digger',look:'beard dark 1 cap',lines:{
    hello:['Rufus. I dig. You’ll not need me today, I hope.'],
    again:['I’m on turnips today. Same shovel. They complain about as much.','Folk think it’s a gloomy trade. I’ve had more good conversations leaning on this handle than any innkeeper.','Clay under your boots, that’s from Cache Bay. Red sand, you’ve been out by Burnt Island. I could tell you where you had your breakfast.'],
@@ -230,9 +231,9 @@ export const cast={
    winter:[],
    known:['Still above ground. That’s the spirit.'],
    trouble:[],
-   about:['Cache Bay, that’s the water there. The voyageurs hid their goods in it on the way through, so they could travel light, and dug them up on the way home. Mostly. I turn up a kettle every few years. I’ve seven. I’ve never once turned up a lid.','The big river comes down just along the shore. There were sturgeon in it longer than the boats, and older than the men rowing them. They’d roll, on a warm evening, like a log changing its mind. There are some still. If you ever feel one take your line, be polite and let it go. It was here first.']}},
+   about:['There was a ferrywoman called Orra, and she struck the ground with an oar and water came out. It was a lake. But everybody had been looking at their feet until then. So they built an abbey on the spot, and then a town to feed the abbey, and then a wall round it, because by then there was something to take.','Anybody may come in by Sturgeon’s Gate. It says so over it, in four languages. It doesn’t say anything about getting out again with the same purse. You’ll want the quay for bargains, the abbey for bread, and the lane behind the abbey for the truth.']}}
  },
- salt:{old:1,
+ salt:{
   court:{name:'Vanna Tin',title:'Steward of salt',look:'coil silver 3 diadem',lines:{
    hello:['Do not lean on the salt.'],
    again:['Yes, I counted you in. Yes, I shall count you out. It’s a habit. You’re one.','They used to pay soldiers with it. Now they pay me to say how much there isn’t.','There’s a spoon of the old white salt in that locket. For the day somebody does something remarkable. It’s been a slow decade.'],
@@ -241,7 +242,7 @@ export const cast={
    winter:[],
    known:['You’re late. I assume you were.'],
    trouble:[],
-   about:['Wrong lake for salt, isn’t it? Sweet as milk from end to end. Every grain came in by packhorse and paid a toll at every gate. So when a Crown Shore woman marries, she gets a spoonful tied up in a corner of cloth. I’ve still got mine. I’ve moved it on from three husbands.','That lump off the end of the shore is Delorme’s Rock. Every family here has hit it once. You get a cake for it. Go along west and there’s Dutrisac’s Bay, where the pickerel come in over the sand at dusk to see what we’ve thrown away. My eggshells have fed a dynasty.']}},
+   about:['If you stand here at noon and look south, there is nothing in front of you but water. Everybody else on this lake has a far shore. We have an opinion. That’s what makes a capital.','There’s a spring behind the wall that comes up salt. Nobody knows why, we’re a long way from any sea. We boiled the first pan to see what would happen. What happened was a palace.']}},
   market:{name:'Sim Senn',title:'Cask broker',look:'fork chestnut 1 hat',lines:{
    hello:['Casks, kegs, barrels and a very small bucket.'],
    again:['Barrels! Everybody comes to see me about barrels. I once had a dream with no barrels in it and woke up in tears.','Tap it. No, tap it like you mean it. Hear that? Full. That one? Full of nothing. That’s my speciality.','I know a man who knows a man with a cork. It’s a very long story and there’s no wine at the end of it.'],
@@ -250,7 +251,7 @@ export const cast={
    winter:[],
    known:['Now then! What are you after?'],
    trouble:[],
-   about:['Wrong lake for salt, isn’t it? Sweet as milk from end to end. Every grain came in by packhorse and paid a toll at every gate. So when a Crown Shore woman marries, she gets a spoonful tied up in a corner of cloth. I’ve still got mine. I’ve moved it on from three husbands.','That lump off the end of the shore is Delorme’s Rock. Every family here has hit it once. You get a cake for it. Go along west and there’s Dutrisac’s Bay, where the pickerel come in over the sand at dusk to see what we’ve thrown away. My eggshells have fed a dynasty.']}},
+   about:['If you stand here at noon and look south, there is nothing in front of you but water. Everybody else on this lake has a far shore. We have an opinion. That’s what makes a capital.','There’s a spring behind the wall that comes up salt. Nobody knows why, we’re a long way from any sea. We boiled the first pan to see what would happen. What happened was a palace.']}},
   local:{name:'Adel March',title:'Pickler',look:'braid dark 0 cap',lines:{
    hello:['Smell that? No? Then it’s ready.'],
    again:['Close your eyes, open your mouth. Good, eh? It’s a turnip. It used to be a turnip.','You can pickle anything that holds still. I did a boot for a bet. Won, too. He had seconds.','I can tell it’s you by the walk. The rest of them come round the corner nose first.'],
@@ -259,38 +260,38 @@ export const cast={
    winter:[],
    known:['You’re back! Try this. Don’t ask.'],
    trouble:[],
-   about:['Wrong lake for salt, isn’t it? Sweet as milk from end to end. Every grain came in by packhorse and paid a toll at every gate. So when a Crown Shore woman marries, she gets a spoonful tied up in a corner of cloth. I’ve still got mine. I’ve moved it on from three husbands.','That lump off the end of the shore is Delorme’s Rock. Every family here has hit it once. You get a cake for it. Go along west and there’s Dutrisac’s Bay, where the pickerel come in over the sand at dusk to see what we’ve thrown away. My eggshells have fed a dynasty.']}},
+   about:['If you stand here at noon and look south, there is nothing in front of you but water. Everybody else on this lake has a far shore. We have an opinion. That’s what makes a capital.','There’s a spring behind the wall that comes up salt. Nobody knows why, we’re a long way from any sea. We boiled the first pan to see what would happen. What happened was a palace.']}}
  },
- kiln:{old:1,
-  court:{name:'Mag Crowle',title:'Kiln captain',look:'crop silver 0 mail',lines:{
-   hello:['Stand where I can see you. It’s hot in here.'],
-   again:['The moot’s adjourned. We’ve agreed on the shape of a brick. It’s taken since spring.','I like you. You don’t come at a woman sideways. Hold this. It’s hot.','One bad brick in the arch and you’ll know by morning. One bad man on the moot and it takes you years.'],
-   evening:['I walk the kilns at midnight and look in at each spy hole. White’s right. Orange wants wood. Blue, and you run.'],
-   rain:['The fires don’t mind. You’ll see steam standing up off the roofs like washing. It’s the only day we look clean.'],
-   winter:[],
+ kiln:{
+  court:{name:'Mogra',title:'Kiln captain',look:'crop silver 0 mail',lines:{
+   hello:['Stand where I can see you. It’s hot in here. It’s always hot in here.'],
+   again:['The moot’s over. We’ve agreed on the shape of a brick. It took since spring and one broken arm.','I like you. You don’t come at a person sideways. Here, hold this. It’s hot.','One bad brick in the arch and you know by morning. One bad mouth in the moot and it takes you years.'],
+   evening:['At midnight I go round and look in at every spy hole. White is right. Orange wants wood. Blue, and you run.'],
+   rain:['Steam’s coming up off all the roofs like washing. It’s the only day we look clean.'],
+   winter:['Everybody’s your friend in winter when you’ve got eleven kilns. I’ve had elves in here. In their socks.'],
    known:['What now?'],
-   trouble:[],
-   about:['Sandy Island, Little Sandy, Burnt Island, Target, Eureka. That’s our front garden. It’s all sand and red bank, the south side, and very shallow, so you’ll see folk standing up to the waist half a mile out, having a chat. I’ve counted eleven at once. One was a moose.','They burned the islands off, time was, for the blueberries. Next summer you could smell the jam from here. If you’re out by Burnt Island in August, go up on the bare rock and look down between the cracks. Take a bucket. Take a smaller bucket for the way back, I know what people are like.']}},
-  market:{name:'Arthur Loam',title:'Clay treader',look:'beard black 2 scarf',lines:{
+   trouble:['I have a door over there that is white inside. Just so you know which one it is.'],
+   about:['They gave us this island because nothing grew on it. It had burned down to the sand. You should have seen their faces when we said thank you. Sand, clay, and wind enough to feed a fire all year round. Half the chimneys on this lake are ours now. They warm their feet on us every night, and tell each other what orcs are like.','The French River goes out behind us, and it goes all the way to a lake that they say has no other side. Everything that wants to get in here, or out of here, has to go past this beach. So we keep the fires up on the south side. From out there it looks like a town that never sleeps. In fact it’s Ulgan. He’s counting.']}},
+  market:{name:'Dura Mudlark',title:'Clay treader',look:'beard black 2 scarf',lines:{
    hello:['You’ll have to excuse the feet.'],
-   again:['Mind, it’s slippery. Forty years I’ve been treading this and I still go in twice a week. Nobody laughs any more. I miss it.','Feel that. Cool and smooth, no grit. You could spread it on bread. I have, but I was in love.','My feet have made half the chimneys in High-Anchor. They never write.'],
-   evening:['The kilns tick when they cool down. You lie in bed and hear the whole hill settling. Best sound I know.'],
+   again:['Mind, it’s slippery. Forty years I’ve been treading this and I still go in twice a week. Nobody laughs any more. I miss it.','Feel that. Cool and smooth and no grit. You could spread it on bread. I have, but I was in love.','My feet have made half the chimneys in High-Anchor. They never write.'],
+   evening:['The kilns tick when they cool. You lie in bed and hear the whole hill settling. It’s the best sound I know.'],
    rain:['Well, that’s me finished for the day. Any wetter and it’s soup. I’ll just stand here in it.'],
-   winter:[],
+   winter:['You warm the clay first. Then the feet. Get it the wrong way round and you’ll know about it till March.'],
    known:['Hello again. Mind the wet bit.'],
-   trouble:[],
-   about:['Sandy Island, Little Sandy, Burnt Island, Target, Eureka. That’s our front garden. It’s all sand and red bank, the south side, and very shallow, so you’ll see folk standing up to the waist half a mile out, having a chat. I’ve counted eleven at once. One was a moose.','They burned the islands off, time was, for the blueberries. Next summer you could smell the jam from here. If you’re out by Burnt Island in August, go up on the bare rock and look down between the cracks. Take a bucket. Take a smaller bucket for the way back, I know what people are like.']}},
-  local:{name:'Pip Cole',title:'Brick counter',look:'coil copper 1 bare',lines:{
+   trouble:['Oi! I can’t run in this! That’s not fair!'],
+   about:['They gave us this island because nothing grew on it. It had burned down to the sand. You should have seen their faces when we said thank you. Sand, clay, and wind enough to feed a fire all year round. Half the chimneys on this lake are ours now. They warm their feet on us every night, and tell each other what orcs are like.','The French River goes out behind us, and it goes all the way to a lake that they say has no other side. Everything that wants to get in here, or out of here, has to go past this beach. So we keep the fires up on the south side. From out there it looks like a town that never sleeps. In fact it’s Ulgan. He’s counting.']}},
+  local:{name:'Ulgan Nineteeth',title:'Brick counter',look:'coil copper 1 bare',lines:{
    hello:['Four hundred and six, four hundred and... hello!'],
-   again:['Eight thousand, four hundred and… oh, well done. One. Two. Three.','I dream in rows. You were in one. You were a very good half-brick.','People ask me what I think about, counting. I think about the number.'],
+   again:['Eight thousand, four hundred and… oh, well done. One. Two. Three.','I dream in rows. You were in one. You were a very good half-brick.','They say orcs can’t count. I let them say it. It’s eleven times this year.'],
    evening:['I’m allowed to stop at dark. I don’t know who told me that. I might have made it up in the four thousands.'],
    rain:['Wet ones weigh more, so they charge me for the water. I’ve started counting the rain.'],
-   winter:[],
+   winter:['There’s nothing to count when the yard’s frozen. I do the stars. There’s one missing.'],
    known:['I kept your place in the count.'],
-   trouble:[],
-   about:['Sandy Island, Little Sandy, Burnt Island, Target, Eureka. That’s our front garden. It’s all sand and red bank, the south side, and very shallow, so you’ll see folk standing up to the waist half a mile out, having a chat. I’ve counted eleven at once. One was a moose.','They burned the islands off, time was, for the blueberries. Next summer you could smell the jam from here. If you’re out by Burnt Island in August, go up on the bare rock and look down between the cracks. Take a bucket. Take a smaller bucket for the way back, I know what people are like.']}},
+   trouble:['That’s one. Don’t make it two.'],
+   about:['They gave us this island because nothing grew on it. It had burned down to the sand. You should have seen their faces when we said thank you. Sand, clay, and wind enough to feed a fire all year round. Half the chimneys on this lake are ours now. They warm their feet on us every night, and tell each other what orcs are like.','The French River goes out behind us, and it goes all the way to a lake that they say has no other side. Everything that wants to get in here, or out of here, has to go past this beach. So we keep the fires up on the south side. From out there it looks like a town that never sleeps. In fact it’s Ulgan. He’s counting.']}}
  },
- rook:{old:1,
+ rook:{
   court:{name:'Lady Vey',title:'Marshal of the north',look:'braid black 2 mail',lines:{
    hello:['You may approach. Slowly.'],
    again:['Marshal, not my lady. I’ve been both. One of them gets listened to.','I have two thousand riders and not one who can fold a map.','I look at the lake from up here and I see ground. Flat, and it won’t hold a horse. It’s the most annoying view in the kingdom.'],
@@ -299,7 +300,7 @@ export const cast={
    winter:[],
    known:['You keep turning up. I value that in a soldier.'],
    trouble:[],
-   about:['You’ll have seen how the whole north shore runs out straight and low. There’s no shelter in it. A west wind starts at the far end of the lake with nothing to do, and by the time it reaches us it’s had fifty miles to think. The birds just open their wings and go up like smoke.','Shadflies come the last of June. You’ll hear about it and you won’t believe it. They come up off the bottom in one night, all of them, and cover every wall and every lantern and your hat. They crunch. They don’t bite. They’ve got a day to live and they spend it on my washing. My birds are too fat to fly till July.']}},
+   about:['There’s a wall on the lake side and a wall on the land side, and the lake side is the thicker. That tells you something. The sentries count the lights at night, and in the morning they count the boats, and if the two don’t agree I get out of bed.','It’s open water from here to everywhere, and no lee for anybody. In a north wind the spray comes over the wall and freezes on the washing. We’ve had trousers stand up by themselves. We’ve had them salute.']}},
   market:{name:'Ames Drake',title:'Ransom clerk',look:'crop copper 0 hat',lines:{
    hello:['Name, rank and what you’re worth.'],
    again:['Ransoms are down. It’s all this politeness going about.','I had a duke in here for eight months. He did the filing. I’ve asked if they’d like to lose him again.','Name, rank, and what your people might be prepared to go to. No? Force of habit. Lovely to see you.'],
@@ -308,7 +309,7 @@ export const cast={
    winter:[],
    known:['Ah. Back to ruin my columns.'],
    trouble:[],
-   about:['You’ll have seen how the whole north shore runs out straight and low. There’s no shelter in it. A west wind starts at the far end of the lake with nothing to do, and by the time it reaches us it’s had fifty miles to think. The birds just open their wings and go up like smoke.','Shadflies come the last of June. You’ll hear about it and you won’t believe it. They come up off the bottom in one night, all of them, and cover every wall and every lantern and your hat. They crunch. They don’t bite. They’ve got a day to live and they spend it on my washing. My birds are too fat to fly till July.']}},
+   about:['There’s a wall on the lake side and a wall on the land side, and the lake side is the thicker. That tells you something. The sentries count the lights at night, and in the morning they count the boats, and if the two don’t agree I get out of bed.','It’s open water from here to everywhere, and no lee for anybody. In a north wind the spray comes over the wall and freezes on the washing. We’ve had trousers stand up by themselves. We’ve had them salute.']}},
   local:{name:'Hollis Row',title:'Falconer',look:'fork silver 1 hood',lines:{
    hello:['Still, now. She’s looking at you.'],
    again:['She’s looking at your buttons. Don’t be flattered. She looks at mice the same way.','You never own one. You stand very still and hope to be thought of as a branch.','Three words: Glove. Meat. Patience. I’ve plenty of the first two.'],
@@ -317,38 +318,38 @@ export const cast={
    winter:[],
    known:['She remembers you. I can tell by the foot.'],
    trouble:[],
-   about:['You’ll have seen how the whole north shore runs out straight and low. There’s no shelter in it. A west wind starts at the far end of the lake with nothing to do, and by the time it reaches us it’s had fifty miles to think. The birds just open their wings and go up like smoke.','Shadflies come the last of June. You’ll hear about it and you won’t believe it. They come up off the bottom in one night, all of them, and cover every wall and every lantern and your hat. They crunch. They don’t bite. They’ve got a day to live and they spend it on my washing. My birds are too fat to fly till July.']}},
+   about:['There’s a wall on the lake side and a wall on the land side, and the lake side is the thicker. That tells you something. The sentries count the lights at night, and in the morning they count the boats, and if the two don’t agree I get out of bed.','It’s open water from here to everywhere, and no lee for anybody. In a north wind the spray comes over the wall and freezes on the washing. We’ve had trousers stand up by themselves. We’ve had them salute.']}}
  },
- white:{old:1,
-  court:{name:'Orrin Chime',title:'Warden of steps',look:'beard silver 0 hood',lines:{
-   hello:['You came up the hard way. I heard you breathing.'],
-   again:['You’re puffing less. The stair’s doing you good or you’ve found the path.','Four hundred and eleven. I’m told there are guides who say four hundred and twelve. They’re counting me.','I sweep from the top. If you sweep from the bottom you’ve misunderstood stairs.'],
-   evening:['I come up last and put the lamps out one by one. By the end there’s only stars, and they’re not my job.'],
-   rain:['It’ll be a waterfall by supper. Hold the rail, and if you must fall, fall inwards.'],
-   winter:[],
-   known:['I know that step.'],
-   trouble:[],
-   about:['The Manitou Islands stand in a ring. Have you looked at them on a chart? There’s a reason. There was a mountain of fire under here once, older than anything with legs. It’s been worn off flat to the water, and what we live on is the rim. I carve it every day. It’s dark, it’s heavy, and now and then it’s got green in it.','People have been crossing to these islands longer than anybody’s been writing it down. It isn’t ours to tell, most of it. So I’ll tell you the bit that is. When you come round Calder at first light with the mist lying flat, take your hat off. You’ll feel foolish. Then you won’t.']}},
-  market:{name:'Rain Crow',title:'Pilgrim outfitter',look:'braid chestnut 2 cap',lines:{
-   hello:['Staff, shawl, candle? You’ll want the shawl.'],
-   again:['Back down already? Did you do the knees or the path? I won’t tell.','Blister wool. It’s the one thing everybody forgets and the one thing the saints never mention.','A fellow bought twelve candles off me and only had the one sin. I said come back when you’ve caught up.'],
-   evening:['They climb with lanterns, the serious ones. From here it’s a string of little lights going up to bed.'],
-   rain:['Hats, hoods, and a square of oilcloth you can call a tent if you’re devout.'],
-   winter:[],
-   known:['Back again! How are the knees?'],
-   trouble:[],
-   about:['The Manitou Islands stand in a ring. Have you looked at them on a chart? There’s a reason. There was a mountain of fire under here once, older than anything with legs. It’s been worn off flat to the water, and what we live on is the rim. I carve it every day. It’s dark, it’s heavy, and now and then it’s got green in it.','People have been crossing to these islands longer than anybody’s been writing it down. It isn’t ours to tell, most of it. So I’ll tell you the bit that is. When you come round Calder at first light with the mist lying flat, take your hat off. You’ll feel foolish. Then you won’t.']}},
-  local:{name:'May Dove',title:'Stone carver',look:'crop dark 3 bare',lines:{
-   hello:['Hold still. You’ve a good chin for a saint.'],
-   again:['Stand there. You’re blocking the light, but it’s a good shape. Stay. No, now you’re thinking about it.','There’s a face in every block. In this one there’s a face and she’s furious. I’m taking it slowly.','I’ve carved forty saints and I gave them all my neighbour’s ears. He’s never noticed. He says they look kind.'],
-   evening:['Bring the candle in low from the side. See? In the day it’s a wall. At night it’s a crowd.'],
-   rain:['Rain’s the best critic. It goes straight to whatever you got wrong and sits in it.'],
-   winter:[],
-   known:['Mind the dust. It’s mostly bishops.'],
-   trouble:[],
-   about:['The Manitou Islands stand in a ring. Have you looked at them on a chart? There’s a reason. There was a mountain of fire under here once, older than anything with legs. It’s been worn off flat to the water, and what we live on is the rim. I carve it every day. It’s dark, it’s heavy, and now and then it’s got green in it.','People have been crossing to these islands longer than anybody’s been writing it down. It isn’t ours to tell, most of it. So I’ll tell you the bit that is. When you come round Calder at first light with the mist lying flat, take your hat off. You’ll feel foolish. Then you won’t.']}},
+ white:{
+  court:{name:'Uruul',title:'Warden of the steps',look:'beard silver 0 hood',lines:{
+   hello:['You came by the dry door. So. You are a visitor.'],
+   again:['I have been up here for two hours. I do it for the post. My skin is tight and I can hear the sun.','Your people fall in all the time. You do it with so much noise. We always come to look.','I am told that my face is a difficulty. It is only a face. It is made for the dark, where it does not matter.'],
+   evening:['Now it is better. When the light goes, up here is nearly down there.'],
+   rain:['Come and stand in it. No? You have a roof in your heart, all of you.'],
+   winter:['The lid is on. Hear how quiet? There is a whole city under your boots, and it is asleep, and it knows that you are there.'],
+   known:['It is you. You may drip where you like.'],
+   trouble:['You have drawn a small knife in the middle of a large lake.'],
+   about:['These islands stand in a ring. You have seen it on your charts and you thought, how pretty. Once a mountain of fire stood here. It went down. We like to think that it was asked. What you walk on is the rim, and the town is the cup, and most of it is lower than you want to know.','Your captains call us Keel-Biters. We have tasted eleven kinds of keel. Oak is bitter. Cedar is for children. But we do not bite because we are hungry. Sound goes down, and it does not stop. Every hammer you have ever dropped, we have heard it land.']}},
+  market:{name:'Hroom',title:'Finder of lost things',look:'braid chestnut 2 cap',lines:{
+   hello:['What did you drop?'],
+   again:['People come and say, it was my father’s ring. I say, describe your father. I like to know whose it was.','I have four thousand spoons. I do not ask any more. I think that it is something you do.','Everything you ever lost has been lying somewhere, quite still, being exactly where it is.'],
+   evening:['Candles? Do not buy candles. Shut your eyes and wait. You have more dark in you than you think.'],
+   rain:['Small change, we call it. It all comes down to us in the end.'],
+   winter:['A good season. They drop so many gloves.'],
+   known:['I have put something by for you. It is a left shoe. But I thought of you.'],
+   trouble:['If you drop that, it is mine.'],
+   about:['These islands stand in a ring. You have seen it on your charts and you thought, how pretty. Once a mountain of fire stood here. It went down. We like to think that it was asked. What you walk on is the rim, and the town is the cup, and most of it is lower than you want to know.','Your captains call us Keel-Biters. We have tasted eleven kinds of keel. Oak is bitter. Cedar is for children. But we do not bite because we are hungry. Sound goes down, and it does not stop. Every hammer you have ever dropped, we have heard it land.']}},
+  local:{name:'Glaum',title:'Carver of stone',look:'crop dark 3 bare',lines:{
+   hello:['Do not move. You are so very edged.'],
+   again:['Down there we look with our fingers. So my stones are for fingers. Shut your eyes and touch her. There. Now you have met my sister.','In every block there is a face. In this one there is a face, and she is furious. I am taking it slowly.','A man of yours carved me once, in wood. He gave me kind eyes. I keep it where nobody can see.'],
+   evening:['Bring the lamp down low, from the side. You see? By day it is a wall. At night it is a crowd.'],
+   rain:['Water is the best carver. I only go ahead, and show it where.'],
+   winter:['In winter I carve the ice from below. It is for nobody. It is gone in April. It is the best work I do.'],
+   known:['You have a new line, there, beside the mouth. It is good. I would not have dared.'],
+   trouble:['No. Not in front of them. They have only just stopped looking frightened.'],
+   about:['These islands stand in a ring. You have seen it on your charts and you thought, how pretty. Once a mountain of fire stood here. It went down. We like to think that it was asked. What you walk on is the rim, and the town is the cup, and most of it is lower than you want to know.','Your captains call us Keel-Biters. We have tasted eleven kinds of keel. Oak is bitter. Cedar is for children. But we do not bite because we are hungry. Sound goes down, and it does not stop. Every hammer you have ever dropped, we have heard it land.']}}
  },
- crown:{old:1,
+ crown:{
   court:{name:'Clemency Vale',title:'Keeper of the keys',look:'veil silver 1 diadem',lines:{
    hello:['Wipe your feet.'],
    again:['There are two hundred and six keys and one of them doesn’t fit anything. I carry that one in front.','I still lay the little spoon out on his birthday. Then I put it away before anyone comes down.','I’ve yet to find a comfortable chair.'],
@@ -357,7 +358,7 @@ export const cast={
    winter:[],
    known:['I kept a chair for you.'],
    trouble:[],
-   about:['If you want the best of it, don’t look at the palace. Go down on the sand about nine of a summer evening and face west. There’s fifty miles of water, and the sun goes down at the very end of it like a penny in a slot. I’ve seen dukes stop talking. Then go up to Duchesnay, where the creek comes down the rock, and rinse your feet.']}},
+   about:['This is as far as it goes. The lake stops here, and the winter starts here. Forty feet of wall, and it’s for the ice as much as for anybody. It comes up the beach in February like something that has been sent for.','There’s a dwarf street, and an elf street, and an orc street, and the humans live wherever they can’t be overlooked. Everybody’s got a grandmother from somewhere else. When the boom is shut and the snow’s up to the sills, we all sit in the one big hall, because there’s only so much wood. I think that’s what made us. It was mostly the wood.']}},
   market:{name:'Odo Penn',title:'Palace purveyor',look:'fork black 2 hat',lines:{
    hello:['Palace purveyor. Everything must go.'],
    again:['Four hundred for dinner tonight. It’s only me and the cat. But you have to keep your hand in.','The palace takes the best and pays the worst. I give them the second best and we all pretend.','If you see a swan with a blue ribbon on, it’s ours. If you’ve eaten one, it wasn’t.'],
@@ -366,7 +367,7 @@ export const cast={
    winter:[],
    known:['My dear friend! Do buy something.'],
    trouble:[],
-   about:['If you want the best of it, don’t look at the palace. Go down on the sand about nine of a summer evening and face west. There’s fifty miles of water, and the sun goes down at the very end of it like a penny in a slot. I’ve seen dukes stop talking. Then go up to Duchesnay, where the creek comes down the rock, and rinse your feet.']}},
+   about:['This is as far as it goes. The lake stops here, and the winter starts here. Forty feet of wall, and it’s for the ice as much as for anybody. It comes up the beach in February like something that has been sent for.','There’s a dwarf street, and an elf street, and an orc street, and the humans live wherever they can’t be overlooked. Everybody’s got a grandmother from somewhere else. When the boom is shut and the snow’s up to the sills, we all sit in the one big hall, because there’s only so much wood. I think that’s what made us. It was mostly the wood.']}},
   local:{name:'Iris Quill',title:'Laundress',look:'coil black 0 scarf',lines:{
    hello:['If it’s blood, use cold water.'],
    again:['Hello again. Soup on the cuff. No, don’t, you’ll only rub it in.','You can tell everything about a court from its pillowcases. I’d be hanged if I said more than that.'],
@@ -375,9 +376,9 @@ export const cast={
    winter:[],
    known:['You’ve got something on your collar. You always have.'],
    trouble:[],
-   about:['If you want the best of it, don’t look at the palace. Go down on the sand about nine of a summer evening and face west. There’s fifty miles of water, and the sun goes down at the very end of it like a penny in a slot. I’ve seen dukes stop talking. Then go up to Duchesnay, where the creek comes down the rock, and rinse your feet.']}},
+   about:['This is as far as it goes. The lake stops here, and the winter starts here. Forty feet of wall, and it’s for the ice as much as for anybody. It comes up the beach in February like something that has been sent for.','There’s a dwarf street, and an elf street, and an orc street, and the humans live wherever they can’t be overlooked. Everybody’s got a grandmother from somewhere else. When the boom is shut and the snow’s up to the sills, we all sit in the one big hall, because there’s only so much wood. I think that’s what made us. It was mostly the wood.']}}
  },
- bell:{old:1,
+ bell:{
   court:{name:'Fara Nine',title:'Voice of the blowers',look:'coil copper 2 hat',lines:{
    hello:['Speak up. The glass is listening.'],
    again:['We’re in session. Can you hold an A? Then you’ve a vote.','Nobody has ever won an argument here. We’ve had several finish at the same time.','I lost my voice in the spring. The town was silent for a week and the neighbours sent flowers.'],
@@ -386,16 +387,16 @@ export const cast={
    winter:[],
    known:['I heard you from the quay. You hum.'],
    trouble:[],
-   about:['It’s nearly a circle, this bay, with one narrow door in it. Look at it on a chart and tell me that isn’t a bowl. It was a volcano. Long before fish. The throat of it’s right under us, full to the brim with cold stone, and I’ll tell you what, it’s in tune. You drop an anchor in the middle and the whole shore answers.','There used to be so many logs in here you could walk to the far side for bread. Mills all round, whistles at six, sawdust so deep on the bottom that it still comes up in bubbles. When it stopped, people couldn’t sleep. So somebody hung up a bell. That’s the truth of it. We were only filling in a silence.']}},
-  market:{name:'Colm Rust',title:'Scrap buyer',look:'beard dark 3 cap',lines:{
+   about:['It was a quiet island, and we are a quiet people, and after about two hundred years of that somebody hung up a spoon in a tree. Just to hear something. Then his neighbour hung up two. You see where it has got to.','Everything here is tuned to the big bell. The gutters are. The gate is. If you walk round the shore path at the right pace, all the cottages come in one after the other. Nobody planned it. Well. Everybody did. Nobody admitted it.']}},
+  market:{name:'Lorn Rust',title:'Scrap buyer',look:'beard dark 3 cap',lines:{
    hello:['If it’s broken, I want it.'],
-   again:['If it rings I’ll give you a crown. If it clanks, half. If it says something rude, we’ll talk.','I buy it by the pound and sell it by the story. There’s a lot more in stories.','That heap there’s a steam winch, three stoves and a proposal of marriage.'],
+   again:['If it rings I’ll give you a crown. If it clanks, half. If it says something rude, we’ll talk.','I buy it by the pound and sell it by the story. There’s a lot more in stories.','That heap there is an anchor, three stoves and a proposal of marriage.'],
    evening:['I bring the good pieces in at night. Not for thieves. They get lonely and start creaking.'],
    rain:['Rust never sleeps, and it’s my best worker. It’s putting in a double shift today.'],
    winter:[],
    known:['Well, look what washed up.'],
    trouble:[],
-   about:['It’s nearly a circle, this bay, with one narrow door in it. Look at it on a chart and tell me that isn’t a bowl. It was a volcano. Long before fish. The throat of it’s right under us, full to the brim with cold stone, and I’ll tell you what, it’s in tune. You drop an anchor in the middle and the whole shore answers.','There used to be so many logs in here you could walk to the far side for bread. Mills all round, whistles at six, sawdust so deep on the bottom that it still comes up in bubbles. When it stopped, people couldn’t sleep. So somebody hung up a bell. That’s the truth of it. We were only filling in a silence.']}},
+   about:['It was a quiet island, and we are a quiet people, and after about two hundred years of that somebody hung up a spoon in a tree. Just to hear something. Then his neighbour hung up two. You see where it has got to.','Everything here is tuned to the big bell. The gutters are. The gate is. If you walk round the shore path at the right pace, all the cottages come in one after the other. Nobody planned it. Well. Everybody did. Nobody admitted it.']}},
   local:{name:'Joy Bell',title:'Chime tuner',look:'braid silver 1 bare',lines:{
    hello:['Hush a moment... There. Now I can hear you.'],
    again:['Say that again? There. You’ve a B flat in you. Most people never find out.','I tuned a cow bell last week. The cow walks differently. Like she’s got somewhere to be.','Everyone in this town hums. You’ll have it by Wednesday. It does wear off.'],
@@ -404,9 +405,9 @@ export const cast={
    winter:[],
    known:['You’re a little flat today, dear.'],
    trouble:[],
-   about:['It’s nearly a circle, this bay, with one narrow door in it. Look at it on a chart and tell me that isn’t a bowl. It was a volcano. Long before fish. The throat of it’s right under us, full to the brim with cold stone, and I’ll tell you what, it’s in tune. You drop an anchor in the middle and the whole shore answers.','There used to be so many logs in here you could walk to the far side for bread. Mills all round, whistles at six, sawdust so deep on the bottom that it still comes up in bubbles. When it stopped, people couldn’t sleep. So somebody hung up a bell. That’s the truth of it. We were only filling in a silence.']}},
+   about:['It was a quiet island, and we are a quiet people, and after about two hundred years of that somebody hung up a spoon in a tree. Just to hear something. Then his neighbour hung up two. You see where it has got to.','Everything here is tuned to the big bell. The gutters are. The gate is. If you walk round the shore path at the right pace, all the cottages come in one after the other. Nobody planned it. Well. Everybody did. Nobody admitted it.']}}
  },
- pine:{old:1,
+ pine:{
   court:{name:'Hart Oxley',title:'Surveyor of pines',look:'beard copper 0 hat',lines:{
    hello:['Surveyor. I look at trees and they look at me.'],
    again:['I’ve measured the bay again. It’s where I left it.','My chain is sixty-six feet long and has been through two bogs and a bear. It’s sixty-six feet and an inch.','I put the bent ones in the book too. They wrote and asked me why. I wrote back: Because they’re there.'],
@@ -415,8 +416,8 @@ export const cast={
    winter:[],
    known:['You’ve grown. No. That’s the light.'],
    trouble:[],
-   about:['They took the big pine out of South Bay by the raft. Acres of it, all chained round the edge, and one small boat that couldn’t pull it, so it’d run ahead, drop an anchor, and winch. A mile a day if the wind was kind. The same boat could climb out of the lake and winch itself over a hill. I wouldn’t believe it either, but there’s the groove.','There are a few they missed. You’ll know them, they stand up out of the rest like somebody who’s heard their name called. The wind’s combed all the branches over to the east side. If you’re ever lost, just look up. They’ve been pointing the same way for three hundred years.']}},
-  market:{name:'Dot Kett',title:'Rosin grader',look:'veil black 2 scarf',lines:{
+   about:['The capital, they call it. We were only going to stay until the rain stopped. Then somebody saw how the light comes down through the big ones at about four in the afternoon. That was nine hundred years ago. It is still, if you look at it properly, the same afternoon.','We do not cut them. Now and then one comes down by itself, and everybody hears it, and everybody stops. Then we find out what it would have liked to be. It’s usually a boat. Once it was very clearly a spoon.']}},
+  market:{name:'Myrtle Sael',title:'Rosin grader',look:'veil black 2 scarf',lines:{
    hello:['Mind, it sticks. Everything here sticks.'],
    again:['Smell that. Now this one. If you can’t tell the difference you may be a very happy person.','It gets into the hair and it never comes out. I’ve been stuck to the same hat since I was thirty.','Amber’s only rosin with patience. I tell the trainees that and they go home.'],
    evening:['Throw a bit on the fire and you’ll have light enough to read by. And no eyebrows. It’s worth it for a good chapter.'],
@@ -424,7 +425,7 @@ export const cast={
    winter:[],
    known:['Give me your hand. Pine, that is. Good pine.'],
    trouble:[],
-   about:['They took the big pine out of South Bay by the raft. Acres of it, all chained round the edge, and one small boat that couldn’t pull it, so it’d run ahead, drop an anchor, and winch. A mile a day if the wind was kind. The same boat could climb out of the lake and winch itself over a hill. I wouldn’t believe it either, but there’s the groove.','There are a few they missed. You’ll know them, they stand up out of the rest like somebody who’s heard their name called. The wind’s combed all the branches over to the east side. If you’re ever lost, just look up. They’ve been pointing the same way for three hundred years.']}},
+   about:['The capital, they call it. We were only going to stay until the rain stopped. Then somebody saw how the light comes down through the big ones at about four in the afternoon. That was nine hundred years ago. It is still, if you look at it properly, the same afternoon.','We do not cut them. Now and then one comes down by itself, and everybody hears it, and everybody stops. Then we find out what it would have liked to be. It’s usually a boat. Once it was very clearly a spoon.']}},
   local:{name:'Will Tern',title:'Tree climber',look:'crop chestnut 1 bare',lines:{
    hello:['Up here! No, I’ll come down.'],
    again:['Down here on the ground again. It’s very flat, isn’t it? I don’t know how you stand it.','Three points on the trunk, always. Two feet and a hand. Then the fourth one’s free for a sandwich.','I saw you coming from the top of the big one. You stopped to look at a bird. That’s when I decided to like you.'],
@@ -433,38 +434,38 @@ export const cast={
    winter:[],
    known:['I saw you coming an hour ago.'],
    trouble:[],
-   about:['They took the big pine out of South Bay by the raft. Acres of it, all chained round the edge, and one small boat that couldn’t pull it, so it’d run ahead, drop an anchor, and winch. A mile a day if the wind was kind. The same boat could climb out of the lake and winch itself over a hill. I wouldn’t believe it either, but there’s the groove.','There are a few they missed. You’ll know them, they stand up out of the rest like somebody who’s heard their name called. The wind’s combed all the branches over to the east side. If you’re ever lost, just look up. They’ve been pointing the same way for three hundred years.']}},
+   about:['The capital, they call it. We were only going to stay until the rain stopped. Then somebody saw how the light comes down through the big ones at about four in the afternoon. That was nine hundred years ago. It is still, if you look at it properly, the same afternoon.','We do not cut them. Now and then one comes down by itself, and everybody hears it, and everybody stops. Then we find out what it would have liked to be. It’s usually a boat. Once it was very clearly a spoon.']}}
  },
- tarn:{old:1,
-  court:{name:'Tamsin Gill',title:'Elected eel wife',look:'braid black 3 scarf',lines:{
-   hello:['You found us. Nobody finds us. I’ll have to move the street.'],
-   again:['I was elected by four votes and a misunderstanding. I’ve grown into it.','The tax boat came. We moved the street. They’ve gone home to change the map again.','You need cold hands and a warm heart for eels. Politics is just the same, only slimier.'],
-   evening:['We meet at night if it’s important. You can’t see who’s sulking.'],
-   rain:['Good. It’ll bring the river up and the eels will be moving. Cancel the council.'],
-   winter:[],
-   known:['Well, sit in the boat like a Christian.'],
-   trouble:[],
-   about:['It’s soft land, this side, all rushes, and it slides off so gently that a duck can stand up a hundred yards out. The point there’s Cross Point. You’ll see why when a north wind gets up. The waves come round both ends of it and meet in the middle, and they’re not pleased to see each other.','Gull Rock, out there. Go in May if you can stand it. Every ledge has a nest and every nest has an opinion. I’ve sat there with my paints and come away looking like a wedding. But I tell you, when an eagle goes over and they all get up at once, it’s as though the island had taken its hat off.']}},
-  market:{name:'Bay Red',title:'Trap mender',look:'fork copper 0 cap',lines:{
-   hello:['Don’t mind me. I’m only mending.'],
-   again:['Hole in this one. Hole in that one. Holes all the way down. The trick’s in the bit between.','The eel gets in because he’s curious and stays because he’s too proud to back up. I’ve met men like that.','I don’t catch anything. I just make it possible.'],
-   evening:['Set at dusk, lift at dawn, and in between, mind your own business. That’s the whole craft.'],
-   rain:['Everything’s wet anyway. I’ve been damp since I was christened.'],
-   winter:[],
-   known:['Ah, yourself. Pass me that twine.'],
-   trouble:[],
-   about:['It’s soft land, this side, all rushes, and it slides off so gently that a duck can stand up a hundred yards out. The point there’s Cross Point. You’ll see why when a north wind gets up. The waves come round both ends of it and meet in the middle, and they’re not pleased to see each other.','Gull Rock, out there. Go in May if you can stand it. Every ledge has a nest and every nest has an opinion. I’ve sat there with my paints and come away looking like a wedding. But I tell you, when an eagle goes over and they all get up at once, it’s as though the island had taken its hat off.']}},
-  local:{name:'Win Reed',title:'Decoy painter',look:'coil dark 2 hood',lines:{
-   hello:['Don’t sit on the ducks. Some of them are wet.'],
-   again:['That one’s real. That one’s mine. No. Other way about. Blast, it’s flown off.','I’ve been at this eye for two days. It’s only a dot. But if you get it wrong he looks as if he owes money.','I sold a decoy to a hunter and a drake fell in love with it. It’s been three years. We’ve all stopped shooting there.'],
-   evening:['I set them on the sill at night, all facing in. You feel a bit less alone and a good deal more looked at.'],
-   rain:['Watch the real ones. It rolls off. I’ve tried to paint that all my life and it always comes out as spots.'],
-   winter:[],
-   known:['You’ve a look of a teal today.'],
-   trouble:[],
-   about:['It’s soft land, this side, all rushes, and it slides off so gently that a duck can stand up a hundred yards out. The point there’s Cross Point. You’ll see why when a north wind gets up. The waves come round both ends of it and meet in the middle, and they’re not pleased to see each other.','Gull Rock, out there. Go in May if you can stand it. Every ledge has a nest and every nest has an opinion. I’ve sat there with my paints and come away looking like a wedding. But I tell you, when an eagle goes over and they all get up at once, it’s as though the island had taken its hat off.']}},
+ tarn:{
+  court:{name:'Ussha',title:'Elected eel wife',look:'braid black 3 scarf',lines:{
+   hello:['You found us. Nobody finds us. I shall have to move the street.'],
+   again:['I was elected by four votes and a misunderstanding. I have grown into it.','The tax boat came. We moved the street. They have gone home to change the map again.','For eels you need cold hands. So, you see, we were born to it.'],
+   evening:['If it is important we meet at night. Then you cannot see who is sulking.'],
+   rain:['Good. That brings the river up, and the eels with it. The council is cancelled.'],
+   winter:['The council sits round one stove in winter, and nobody moves, and everything is carried unanimously.'],
+   known:['Well, get in and sit down. Mind your tail. Ah. No. I always say it.'],
+   trouble:['I shall put it to the vote whether we eat you. It is usually close.'],
+   about:['On this side everything is soft. The shore slides off so gently that a duck can stand up a hundred yards out, and it does, and looks pleased with itself. When a north wind gets up, the waves come round both ends of the point and meet in the middle. They are never glad to see each other. That is when we go fishing.','Reed-Hold is the old place. They have a Mother there, and eleven hundred years of being right. We were the ones who wanted to sell things. So one night we picked up our street and rowed it here. My grandmother says they have still not noticed. I think they have. I think that they are waiting for us to come home and say sorry.']}},
+  market:{name:'Skeesh',title:'Mender of traps',look:'fork copper 0 cap',lines:{
+   hello:['Do not mind me. I am only mending.'],
+   again:['There is a hole in this one. There is a hole in that one. It is holes all the way down. The art is in the bit between.','The eel goes in because it is curious, and stays because it is too proud to go backwards. I have known people like that.','I catch nothing. I only make it possible.'],
+   evening:['Set at dusk, lift at dawn, and in between mind your own business. That is the whole craft.'],
+   rain:['I have been damp since I was an egg.'],
+   winter:['My fingers stop at the first frost. Then I hold the twine in my mouth and think about it until April.'],
+   known:['Ah, yourself. Hold that end.'],
+   trouble:['You are standing in one, by the way.'],
+   about:['On this side everything is soft. The shore slides off so gently that a duck can stand up a hundred yards out, and it does, and looks pleased with itself. When a north wind gets up, the waves come round both ends of the point and meet in the middle. They are never glad to see each other. That is when we go fishing.','Reed-Hold is the old place. They have a Mother there, and eleven hundred years of being right. We were the ones who wanted to sell things. So one night we picked up our street and rowed it here. My grandmother says they have still not noticed. I think they have. I think that they are waiting for us to come home and say sorry.']}},
+  local:{name:'Lissk',title:'Painter of decoys',look:'coil dark 2 hood',lines:{
+   hello:['Do not sit on the ducks. Some of them are wet.'],
+   again:['That one is real. That one is mine. No. The other way about. There, now it has flown off.','I have been two days at this eye. It is only a dot. But if you get it wrong he looks as if he owes money.','I sold a decoy to a hunter, and a drake fell in love with it. It has been three years. We have all stopped shooting there.'],
+   evening:['At night I put them on the sill, all facing in. One feels a little less alone, and a good deal more looked at.'],
+   rain:['Watch a real one. It rolls off. All my life I have tried to paint that, and it always comes out as spots.'],
+   winter:['When the real ones go south I put these out on the ice. I know that it is silly. But it looks so empty.'],
+   known:['You have a look of a teal today.'],
+   trouble:['Mind the paint! Mind the paint!'],
+   about:['On this side everything is soft. The shore slides off so gently that a duck can stand up a hundred yards out, and it does, and looks pleased with itself. When a north wind gets up, the waves come round both ends of the point and meet in the middle. They are never glad to see each other. That is when we go fishing.','Reed-Hold is the old place. They have a Mother there, and eleven hundred years of being right. We were the ones who wanted to sell things. So one night we picked up our street and rowed it here. My grandmother says they have still not noticed. I think they have. I think that they are waiting for us to come home and say sorry.']}}
  },
- drift:{old:1,
+ drift:{
   court:{name:'Pike Summer',title:'Salvage judge',look:'fork chestnut 1 hat',lines:{
    hello:['Court is in session. Pull up a crate.'],
    again:['The court finds that you are here. The court is pleased. Sit.','I had two men today both swearing they’d lost the same leg. A wooden one. I awarded it to the dog.','Finders, keepers. That’s the whole law. The other nine volumes are about what counts as finding.'],
@@ -473,7 +474,7 @@ export const cast={
    winter:[],
    known:['You again! What have you found?'],
    trouble:[],
-   about:['We’re stuck right out in the middle here with Jennings Island for a doorstep. Whatever goes over the side, anywhere from West Bay to the river, comes past us in the end. Hats, mostly. You could follow the wind for a week just by who’s bareheaded.','It’s hardly deep at all, this lake. People don’t expect that. Fifteen feet, in most of it, and it’s bigger than some countries. So when the wind gets down into it, there’s nowhere for it to go but up. Short and steep and coming from everywhere. When I play the storm reel I don’t speed up. I just take the rests out.']}},
+   about:['Nobody founded Lungehold. It washed up. First a barge, and then somebody living in the barge, and somebody else selling them nails. If you lift the boards in any house here, there’s a boat under it. In a high wind some of them still remember.','There are four peoples here and one rule: you don’t ask what a person was before. You may ask what they want for it.']}},
   market:{name:'Lew Hart',title:'Wreck bidder',look:'crop silver 3 bare',lines:{
    hello:['Going cheap, going wet, going now.'],
    again:['Everything here has been wet. If anybody tells you different, it’s been wet twice.','I bid on a chest last week. Full of keys. So now I’m bidding on doors.','That’s a figurehead, that’s a table leg, and that one I bought because it was looking at me.'],
@@ -482,7 +483,7 @@ export const cast={
    winter:[],
    known:['Back already? I’ve a mast you’d like.'],
    trouble:[],
-   about:['We’re stuck right out in the middle here with Jennings Island for a doorstep. Whatever goes over the side, anywhere from West Bay to the river, comes past us in the end. Hats, mostly. You could follow the wind for a week just by who’s bareheaded.','It’s hardly deep at all, this lake. People don’t expect that. Fifteen feet, in most of it, and it’s bigger than some countries. So when the wind gets down into it, there’s nowhere for it to go but up. Short and steep and coming from everywhere. When I play the storm reel I don’t speed up. I just take the rests out.']}},
+   about:['Nobody founded Lungehold. It washed up. First a barge, and then somebody living in the barge, and somebody else selling them nails. If you lift the boards in any house here, there’s a boat under it. In a high wind some of them still remember.','There are four peoples here and one rule: you don’t ask what a person was before. You may ask what they want for it.']}},
   local:{name:'Rue Moss',title:'Ship’s fiddler',look:'veil dark 0 scarf',lines:{
    hello:['Do you dance? Everyone dances. Some don’t know it yet.'],
    again:['I’ve got one string that’s flat and I’ve had to learn everything round it. It’s made me who I am.','Give me the tune of your walk. No? I’ll have it off you anyway by the time you reach the pier.','They dance better in boots that don’t match. I’ve looked into it.'],
@@ -491,9 +492,9 @@ export const cast={
    winter:[],
    known:['I’ve a new tune since you left.'],
    trouble:[],
-   about:['We’re stuck right out in the middle here with Jennings Island for a doorstep. Whatever goes over the side, anywhere from West Bay to the river, comes past us in the end. Hats, mostly. You could follow the wind for a week just by who’s bareheaded.','It’s hardly deep at all, this lake. People don’t expect that. Fifteen feet, in most of it, and it’s bigger than some countries. So when the wind gets down into it, there’s nowhere for it to go but up. Short and steep and coming from everywhere. When I play the storm reel I don’t speed up. I just take the rests out.']}},
+   about:['Nobody founded Lungehold. It washed up. First a barge, and then somebody living in the barge, and somebody else selling them nails. If you lift the boards in any house here, there’s a boat under it. In a high wind some of them still remember.','There are four peoples here and one rule: you don’t ask what a person was before. You may ask what they want for it.']}}
  },
- ash:{old:1,
+ ash:{
   court:{name:'Edra Flint',title:'Provost of iron',look:'crop copper 2 diadem',lines:{
    hello:['Stand back from the sparks. And from me.'],
    again:['Your blade’s dull. I can hear it in the scabbard.','I don’t mind a fool with a hammer. I mind one with a plan.','If you want a thing to last, hit it when it’s soft and leave it alone when it’s hard. That’s iron. I’ve had less luck with people.'],
@@ -502,7 +503,7 @@ export const cast={
    winter:[],
    known:['You. Hold this. Not that end.'],
    trouble:[],
-   about:['It’s sand and cinders all the way out, and it moves. Every spring the end of the spit’s in a new place and Old Kitto has to walk further to complain about it. Those little humps in the water are Toba’s Islands. Shallow all round. There’s good eating in the weed there, perch as long as your hand, if you can get by the pike.','I asked Edra where the iron comes from and she took me out in a boat with a compass on her knee. Halfway across, it swung right round and pointed down. There’s an island sits on the stuff. Iron Island. She said, remember that the next time you trust a needle. Then she let me row home without one.']}},
+   about:['It’s a long spit of sand with a fire at the end of it. The orcs over on Ash Isle make brick, and we make iron, and there’s a very old argument about which of us is the chimney.','A spit grows, you know. Every storm puts a bit more on the end. My father’s shop was on the water. Mine’s on the water as well. It’s a different shop. His is four streets back and they sell hats in it.']}},
   market:{name:'Old Kitto',title:'Nail seller',look:'beard silver 1 hood',lines:{
    hello:['Nails! Straight ones and honest ones.'],
    again:['Count them if you like. A hundred to the bag. If there’s ninety-nine, one of them’s stood on end.','Straightened this one four times. It’s been in a boat, a barn, a bed and a bishop’s door. It’s seen more than me.','I’m not old. That’s only my name. Old was my mother’s side.'],
@@ -511,7 +512,7 @@ export const cast={
    winter:[],
    known:['Eh? Oh, it’s you. How’s that thumb?'],
    trouble:[],
-   about:['It’s sand and cinders all the way out, and it moves. Every spring the end of the spit’s in a new place and Old Kitto has to walk further to complain about it. Those little humps in the water are Toba’s Islands. Shallow all round. There’s good eating in the weed there, perch as long as your hand, if you can get by the pike.','I asked Edra where the iron comes from and she took me out in a boat with a compass on her knee. Halfway across, it swung right round and pointed down. There’s an island sits on the stuff. Iron Island. She said, remember that the next time you trust a needle. Then she let me row home without one.']}},
+   about:['It’s a long spit of sand with a fire at the end of it. The orcs over on Ash Isle make brick, and we make iron, and there’s a very old argument about which of us is the chimney.','A spit grows, you know. Every storm puts a bit more on the end. My father’s shop was on the water. Mine’s on the water as well. It’s a different shop. His is four streets back and they sell hats in it.']}},
   local:{name:'Ren Ash',title:'Apprentice founder',look:'braid chestnut 3 cap',lines:{
    hello:['Careful, that’s hot. That’s hot as well.'],
    again:['Don’t tell Edra. I’ve made a spoon. It’s meant to be a hinge.','I got burned here, here and here, and that one’s jam. She says it’s going very well.','When you quench it, it screams. The first time, I said sorry to it. I still do. She’s never told me not to.'],
@@ -520,8 +521,8 @@ export const cast={
    winter:[],
    known:['You came back! People don’t, always.'],
    trouble:[],
-   about:['It’s sand and cinders all the way out, and it moves. Every spring the end of the spit’s in a new place and Old Kitto has to walk further to complain about it. Those little humps in the water are Toba’s Islands. Shallow all round. There’s good eating in the weed there, perch as long as your hand, if you can get by the pike.','I asked Edra where the iron comes from and she took me out in a boat with a compass on her knee. Halfway across, it swung right round and pointed down. There’s an island sits on the stuff. Iron Island. She said, remember that the next time you trust a needle. Then she let me row home without one.']}},
- },
+   about:['It’s a long spit of sand with a fire at the end of it. The orcs over on Ash Isle make brick, and we make iron, and there’s a very old argument about which of us is the chimney.','A spit grows, you know. Every storm puts a bit more on the end. My father’s shop was on the water. Mine’s on the water as well. It’s a different shop. His is four streets back and they sell hats in it.']}}
+ }
 }
 export function castMember(id,role){
  return Object.hasOwn(cast,id)&&['market','court','local'].includes(role)?cast[id][role]:null

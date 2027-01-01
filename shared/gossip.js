@@ -86,13 +86,13 @@ export const local={
  ],
  oak:[
   ['Moss is out talking to the oaks again.','Do they answer?','You mustn’t interrupt them, that’s all I know.'],
-  ['How long is that raft?','Hester measured it twice.','And?','It’s grown.'],
-  ['I shook hands with Dory Pell this morning.','Oh dear. The glue.','We had to have lunch together.']
+  ['How long is that raft?','Tansy measured it twice.','And?','It’s grown.'],
+  ['I shook hands with Sorrel Dellane this morning.','Oh dear. The glue.','We had to have lunch together.']
  ],
  veil:[
-  ['Dar Willet gave me six leeches.','Did they help?','I’m fond of two of them.'],
+  ['Rissek gave me six leeches.','Did they help?','I’m fond of two of them.'],
   ['Don’t talk so loud. The bitterns are sitting.','They’re the ones who boom.','They live here.'],
-  ['Bess Flint delivered half this street.','Which half?','The half that washes its hands.']
+  ['Tessik delivered half this street.','Which half?','The half that washes its hands.']
  ],
  thorn:[
   ['Why is he still drumming?','Nobody’s told him to stop.','Who’s meant to tell him?','He can’t hear us. He’s drumming.'],
@@ -101,7 +101,7 @@ export const local={
  ],
  cairn:[
   ['I bought a pound of nails.','On whose scales?','Bram’s.','Then it’s a pound.'],
-  ['Lark Cotton’s put you in a ballad.','Is it flattering?','You die in the second verse.'],
+  ['Lark Hobnail’s put you in a ballad.','Is it flattering?','You die in the second verse.'],
   ['They weighed the baker.','Whatever for?','There was a space between the sheep.']
  ],
  elm:[
@@ -125,8 +125,8 @@ export const local={
   ['I leaned on the salt.','Did Vanna see?','There’s a form for it.']
  ],
  kiln:[
-  ['Good morning, Pip.','Don’t! That was nine hundred and twelve.','Sorry. Good morning. Nine hundred and twelve.'],
-  ['Arthur’s been treading clay again.','How can you tell?','Look at the doorstep.'],
+  ['Good morning, Ulgan.','Don’t! That was nine hundred and twelve.','Sorry. Good morning. Nine hundred and twelve.'],
+  ['Dura’s been treading clay again.','How can you tell?','Look at the doorstep.'],
   ['Is it always this warm?','That’s the kilns.','And in winter?','In winter we’ve a great many friends.']
  ],
  rook:[
@@ -149,7 +149,7 @@ export const local={
  ],
  pine:[
   ['Where’s Will?','Up.','When’s he coming down?','When he’s out of sandwiches.'],
-  ['I sat on Dot’s bench.','The one with the rosin?','I’m still on it. I brought it with me.'],
+  ['I sat on Myrtle’s bench.','The one with the rosin?','I’m still on it. I brought it with me.'],
   ['Hart says that tree is four hundred years old.','How would anybody know?','You ask it how its knees are.']
  ],
  tarn:[

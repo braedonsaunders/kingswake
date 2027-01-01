@@ -72,18 +72,18 @@ export const townJobs=[
      {say:'Rule for two trees, one to each.',need:'logging',end:'A divided shade',after:'Two fences go up, each with a gate in the middle for the other family’s swing.',reward:{wedge:2,gold:8}},
      {say:'Give the whole tree to the children.',need:'logging',end:'A third claim',after:'Moss fits a ladder instead of a boundary post. The children hand down the first acorns in equal lots.',reward:{wood:8,stew:2}}
     ]}]},
-   {say:'Show me the deed.',log:'Dory’s aunt left the deed with Hester at the pier.',then:[{do:'choose',who:'oak.market',text:'“Says here they inherit the shade. The tree belongs to the mill. I can sell it for you if you like.”',options:[
-     {say:'Sell the shade to the mill as well.',end:'A fair day’s shadow',after:'Hester buys a strip of darkness exactly as long as her lunch break. She pays you the broker’s fee.',reward:{gold:5}},
-     {say:'Buy the trunk for the family.',cost:{gold:3},end:'A living deed',after:'Dory wraps the deed around a branch. By the time the ink fades there is new bark over the seal.',reward:{wedge:1,gold:10}}
+   {say:'Show me the deed.',log:'Sorrel’s aunt left the deed with Tansy at the pier.',then:[{do:'choose',who:'oak.market',text:'“Says here they inherit the shade. The tree belongs to the mill. I can sell it for you if you like.”',options:[
+     {say:'Sell the shade to the mill as well.',end:'A fair day’s shadow',after:'Tansy buys a strip of darkness exactly as long as her lunch break. She pays you the broker’s fee.',reward:{gold:5}},
+     {say:'Buy the trunk for the family.',cost:{gold:3},end:'A living deed',after:'Sorrel wraps the deed around a branch. By the time the ink fades there is new bark over the seal.',reward:{wedge:1,gold:10}}
     ]}]}
   ]}]},
  {id:'town-veil',title:'The Heron’s Fee',kind:'collection',giver:'veil.local',
-  rumour:'Bess pays for fish put back alive. The reward doubles if the fish has already been caught.',
+  rumour:'Tessik pays for fish put back alive. The reward doubles if the fish has already been caught.',
   offer:'“I stitched up a pike once. Spent a month cutting thread out of myself with those teeth marks. Now a bird comes to my door for breakfast. Let a fish go for me, will you? I want to see which way she flies.”',ask:'I’ll cast and set one free.',
   steps:[{do:'choose',site:'veil.pier',label:'Watch for the heron after a release',text:'The heron lifts from the reeds with a wriggling tail in her bill. You lose sight of her behind the roofs. Three white heads bob up over the inn chimney.',options:[
    {say:'Follow her to the nest.',log:'Three chicks live over the quayside inn.',need:'released',then:[{do:'choose',site:'veil.inn',label:'Check the chimney from inside',text:'“When the fire’s lit they settle,” says the cook. “When it goes out they scream. They’ve got us baking all night.”',options:[
      {say:'Line the nest with clean tow.',end:'A feather bed',after:'A single plume drifts down the flue in the morning. The cook slips it into the band of your hat.',reward:{dressing:2,gold:7}},
-     {say:'Keep the ovens full.',cost:{wood:2},end:'Midnight bakery',after:'With the first batch of bread the chicks go quiet. Bess takes to delivering both babies and breakfast.',reward:{stew:4,gold:5}}
+     {say:'Keep the ovens full.',cost:{wood:2},end:'Midnight bakery',after:'With the first batch of bread the chicks go quiet. Tessik takes to delivering both babies and breakfast.',reward:{stew:4,gold:5}}
     ]}]}
   ]}]},
  {id:'town-thorn',title:'Drumskin',kind:'mystery',giver:'thorn.local',
@@ -134,12 +134,12 @@ export const townJobs=[
    {say:'Trade my own lunch for a basket of straw.',cost:{food:1},end:'First hatch',after:'Adel finds a broody hen and slips the egg under her. Your next cask comes with a small clawed footprint on the lid.',reward:{dressing:1,gold:5}}
   ]}]},
  {id:'town-kiln',title:'The Hollow Brick',kind:'collection',giver:'kiln.local',
-  rumour:'Pip can hear a heartbeat in one brick out of every hundred. Today an entire wall is beating.',
+  rumour:'Ulgan can hear a heartbeat in one brick out of every hundred. Today an entire wall is beating.',
   offer:'“Tap the bricks in pairs. Any hollow one, lift it out. If the captain comes, tell her you’re here about the cracks.”',ask:'I’ll need a sample of fresh stone.',
   steps:[{do:'choose',who:'kiln.market',text:'A sharp tap and a hollow brick opens along the seam. Inside it a little clay bird swings on a nail. A draught through the wall makes it peck.',options:[
    {say:'Fit the bird with a stone clapper.',log:'The birds are wind gauges. A whole wall beating means the kiln is drawing too hard.',need:'mining',then:[{do:'choose',who:'kiln.court',text:'“Shut it down and the last hundred tiles will crack. Keep it hot and we’ll need a screen between here and the houses.”',options:[
      {say:'Pull the dampers closed.',end:'An expensive quiet',after:'Mag lays the broken tiles into a red path. With the kiln cold you can hear the real birds outside.',reward:{wedge:2,gold:7}},
-     {say:'Build a screen across the yard.',need:'hammer',cost:{stone:4},end:'A hundred roofs',after:'The tiles come out a rich dark violet. Pip saves one for you, with a tiny beak print in the corner.',reward:{wedge:2,gold:14}}
+     {say:'Build a screen across the yard.',need:'hammer',cost:{stone:4},end:'A hundred roofs',after:'The tiles come out a rich dark violet. Ulgan saves one for you, with a tiny beak print in the corner.',reward:{wedge:2,gold:14}}
     ]}]}
   ]}]},
  {id:'town-rook',title:'The Ransom Bird',kind:'mystery',giver:'rook.local',
@@ -155,40 +155,40 @@ export const townJobs=[
     ]}]}
   ]}]},
  {id:'town-white',title:'The Weight of a Promise',kind:'delivery',giver:'white.market',
-  rumour:'May Dove carves footsteps into new stairs. Her commission calls for the tread of a person with nothing to lose.',
+  rumour:'Glaum carves footsteps into new stairs. Her commission calls for the tread of a person with nothing to lose.',
   offer:'“Up to the very top. No tools in your hands. No shortcuts. If you’re careful you’ll leave a little of yourself in every step.”',ask:'Press the soles of my boots into wax.',
-  steps:[{do:'choose',who:'white.court',text:'“You drag your left heel. My brother walked like that. I’d know the sound of him coming up the stair even now.” Orrin turns the wax over. “Will you give him a way down?”',options:[
-   {say:'Carry the wax back to May.',log:'Orrin wants May to carve a descending set of treads.',need:'climb',then:[{do:'choose',who:'white.local',text:'“Look at this.” May lays two prints side by side. “The feet of a man going up and the feet of a man going down. Side by side it looks like they’re dancing.”',options:[
-     {say:'Set them heel to heel.',end:'The pilgrims’ reel',after:'By evening the whole flight is a dance floor. An old man takes Orrin’s arm for the difficult turn.',reward:{stew:1,gold:10}},
-     {say:'Let the tracks lead down to the lake.',end:'A shorter pilgrimage',after:'Pilgrims start giving thanks at the bottom too. Rain sells more wax than ever.',reward:{oil:2,gold:7}}
+  steps:[{do:'choose',who:'white.court',text:'“You drag your left heel. My brother walked like that. I’d know the sound of him coming up the stair even now.” Uruul turns the wax over. “Will you give him a way down?”',options:[
+   {say:'Carry the wax back to Glaum.',log:'Uruul wants Glaum to carve a descending set of treads.',need:'climb',then:[{do:'choose',who:'white.local',text:'“Look at this.” Glaum lays two prints side by side. “The feet of a man going up and the feet of a man going down. Side by side it looks like they’re dancing.”',options:[
+     {say:'Set them heel to heel.',end:'The pilgrims’ reel',after:'By evening the whole flight is a dance floor. An old man takes Uruul’s arm for the difficult turn.',reward:{stew:1,gold:10}},
+     {say:'Let the tracks lead down to the lake.',end:'A shorter pilgrimage',after:'Pilgrims start giving thanks at the bottom too. Hroom sells more wax than ever.',reward:{oil:2,gold:7}}
     ]}]}
   ]}]},
  {id:'town-bell',title:'A Contest in Glass',kind:'mystery',giver:'bell.local',
   rumour:'The last song contest in Lothalen ended in a chord nobody will admit to playing.',
-  offer:'“The highest note gets the floor. Water lowers the pitch. On the night of the contest, Colm’s glass was full to the brim and mine was bone dry. His rang higher.”',ask:'Inspect the glass before anyone drinks.',
-  steps:[{do:'choose',who:'bell.market',text:'It sloshes. A line of bubbles rises along the outside. Colm turns his back and invites you to name the trick.',options:[
+  offer:'“The highest note gets the floor. Water lowers the pitch. On the night of the contest, Lorn’s glass was full to the brim and mine was bone dry. His rang higher.”',ask:'Inspect the glass before anyone drinks.',
+  steps:[{do:'choose',who:'bell.market',text:'It sloshes. A line of bubbles rises along the outside. Lorn turns his back and invites you to name the trick.',options:[
    {say:'Hold it to the lantern.',log:'The bubbles sit between two walls of glass. The cup itself is dry.',need:'lantern',then:[{do:'choose',who:'bell.court',text:'“A cup that looks full when it’s empty. Think what it would save us in hospitality.”',options:[
      {say:'Break it for the record.',end:'A single clear note',after:'The highest note ever heard in the chamber belongs to a shard on the floor. Joy gets the last solo.',reward:{gold:11}},
      {say:'Give every singer a double glass.',end:'The silent toast',after:'The contest ends in a perfect unison. After three more rounds they agree to draw straws.',reward:{oil:3,gold:6}}
     ]}]},
-   {say:'Accuse him of changing the water.',end:'A very wet encore',after:'Colm tips the glass over your head. Nothing comes out. The gallery takes up a collection for your wounded dignity.',reward:{gold:3}}
+   {say:'Accuse him of changing the water.',end:'A very wet encore',after:'Lorn tips the glass over your head. Nothing comes out. The gallery takes up a collection for your wounded dignity.',reward:{gold:3}}
   ]}]},
  {id:'town-pine',title:'A Ladder for the Wind',kind:'collection',giver:'pine.local',
   rumour:'Valnairia will pay a finder’s fee for the first person to hear the next storm.',
   offer:'“A storm sounds like a hundred little doors opening. You feel it in your knees before you hear a thing. Stand under the roof of the inn and put your hand to the beams.”',ask:'I’ll test a building on the lake.',
   steps:[{do:'choose',site:'pine.inn',label:'Test the inn beams with a mallet',text:'Your mallet strikes once. Twice. A third knock comes back from the other side of the timber, soft as a moth.',options:[
-   {say:'Record the echo.',log:'The wood answered. Dot Kett can grade the pitch that came out of the join.',need:'hammer',then:[{do:'choose',who:'pine.market',text:'“That’s the sound of a beam settling. You’ve found a roof that can stand a gale. Put its name on this list?” The heading reads “Places to sleep in a storm”.',options:[
+   {say:'Record the echo.',log:'The wood answered. Myrtle Sael can grade the pitch that came out of the join.',need:'hammer',then:[{do:'choose',who:'pine.market',text:'“That’s the sound of a beam settling. You’ve found a roof that can stand a gale. Put its name on this list?” The heading reads “Places to sleep in a storm”.',options:[
      {say:'Mark the shelter on the list.',end:'A roof in bad weather',after:'A parcel arrives from the first guest. Folded inside the dry blankets is a note describing the sound of rain on the roof.',reward:{dressing:2,gold:13}},
-     {say:'Keep the place quiet. Share the joinery.',end:'A better joint',after:'Dot carves the joint into a pine block. Builders borrow it long enough to trace the angles with a knife.',reward:{wedge:3,gold:9}}
+     {say:'Keep the place quiet. Share the joinery.',end:'A better joint',after:'Myrtle carves the joint into a pine block. Builders borrow it long enough to trace the angles with a knife.',reward:{wedge:3,gold:9}}
     ]}]}
   ]}]},
  {id:'town-tarn',title:'A Decoy for Winter',kind:'collection',giver:'tarn.local',
-  rumour:'Every decoy in the marsh faces the same way. Win swears one turns to watch her work.',
+  rumour:'Every decoy in the marsh faces the same way. Lissk swears one turns to watch her work.',
   offer:'“It takes bait. Either I’ve got very good at painting or there’s a fish in my duck. I’d like an angler’s opinion.”',ask:'I’ll check the feeding grounds.',
-  steps:[{do:'choose',site:'tarn.pier',label:'Check the decoys after a catch',text:'The duck dives when you lift the line. A little cork pops out of its back. Rolled up inside is a damp marriage proposal addressed to Win.',options:[
-   {say:'Dry the note on my sleeve.',log:'The duck carries a proposal from Bay Red.',need:'landed',then:[{do:'choose',who:'tarn.local',text:'“It’s been circling the same patch of water for two years. Oh, Bay.” Win takes out a brush. “What should I send him back?”',options:[
+  steps:[{do:'choose',site:'tarn.pier',label:'Check the decoys after a catch',text:'The duck dives when you lift the line. A little cork pops out of its back. Rolled up inside is a damp marriage proposal addressed to Lissk.',options:[
+   {say:'Dry the note on my sleeve.',log:'The duck carries a proposal from Skeesh.',need:'landed',then:[{do:'choose',who:'tarn.local',text:'“It’s been circling the same patch of water for two years. Oh, Skeesh.” Lissk takes out a brush. “What should I send him back?”',options:[
      {say:'A duck of his own.',end:'A pair for life',after:'Two decoys sail side by side. Each carries a short list of things to bring to the wedding.',reward:{stew:1,gold:9}},
-     {say:'Tell him in person. I’ll mind the shop.',end:'While the paint dries',after:'You sell six ducks, a jar of white paint and, by mistake, Bay’s hat. Win splits the proceeds.',reward:{gold:10}}
+     {say:'Tell him in person. I’ll mind the shop.',end:'While the paint dries',after:'You sell six ducks, a jar of white paint and, by mistake, Skeesh’s hat. Lissk splits the proceeds.',reward:{gold:10}}
     ]}]}
   ]}]},
  {id:'town-drift',title:'Salvage of a Shadow',kind:'mystery',giver:'drift.market',
@@ -211,7 +211,7 @@ export const townJobs=[
     ]}]}
   ]}]},
  {id:'town-hook',title:'A Ring on the Line',kind:'collection',giver:'tarn.market',
-  rumour:'Bay Red has caught a brass ring in his net.',
+  rumour:'Skeesh has caught a brass ring in his net.',
   offer:'Look what I found in my net. A brass ring with seven notches. Caught inside is a slip of skin stamped with the words “Return to water”. Will you take it out on your next cast?',ask:'Let me hear more.',
   steps:[{do:'choose',who:'tarn.market',text:'What will you do?',options:[
    {say:'Keep it until the next cast.',log:'Release another fish to send the clasp on its way.',then:[{do:'choose',site:'tarn.pier',label:'Release a fish',text:'The fish cuts a bright figure eight. For an instant a dozen other rings gleam just beneath the surface.',options:[
@@ -273,7 +273,7 @@ export const townJobs=[
  {id:'town-beacon',title:'Three Lights Inland',kind:'delivery',giver:'bell.local',requires:['town-lamp','town-bell'],
   rumour:'The moths of Stone Keel have begun to gather on your sleeves. Each carries a fleck of the blue glass made at Lothalen.',
   offer:'“Blue glass is for the dead. If you put a light behind it on Drowned Reach, a person on the far shore can see it right through fog. I owe somebody an apology. Would you carry it up?”',ask:'Take the blue shard.',
-  steps:[{do:'choose',who:'white.court',text:'A second blue light answers from the lower terrace. A third flickers in the window of the inn. Orrin smiles. “We have been waiting for her to play the last note.”',options:[
+  steps:[{do:'choose',who:'white.court',text:'A second blue light answers from the lower terrace. A third flickers in the window of the inn. Uruul smiles. “We have been waiting for her to play the last note.”',options:[
    {say:'Follow the third light.',log:'Someone waiting at the Drowned Reach inn knows Joy’s last note.',need:'lantern',then:[{do:'choose',site:'white.inn',label:'Find the player behind the screen',text:'An old glassblower sits with a bowl between her knees. “My girl made the first cup that ever sang. I dropped it. We haven’t exchanged a word since.”',options:[
      {say:'Let her see the moths.',end:'A wing against the glass',after:'One moth lands on the rim. The faintest hum fills the room. Her face crumples. “That was it. That was exactly it.”',reward:{oil:3,gold:18}},
      {say:'Bring the bowl back to Joy.',end:'A letter in blue',after:'You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',reward:{stew:3,gold:14}}

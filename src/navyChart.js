@@ -247,7 +247,7 @@ export function mapTools(chart){
    if(view.zoom<1.65&&!t.fort)continue
    const x=sx(t.x),y=sz(t.z)
    if(x<10||x>width-10||y<24||y>height-10)continue
-   const s=game.w.fleet.havens?.[t.id],present=t.berths.some((_,i)=>!s?.lost?.[i]),seen=!!p.havens?.[t.id]
+   const s=game.w.fleet.havens?.[t.id],present=t.berths.some((_,i)=>!s?.lost?.[i]),seen=!!game.p?.havens?.[t.id]
    rects.push({x,y:y+3,w:10*grow,h:5,outlaw:t})
    pins.push({t,x,y,s,fort:t.fort,present,seen,rank:!present?0:t.fort?3:seen?2:1,show:seen||view.zoom>1.6})
   }
