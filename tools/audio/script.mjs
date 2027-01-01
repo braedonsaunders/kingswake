@@ -1,3 +1,4 @@
+import {quarrels,replies} from '../../shared/clanWars.js'
 import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
@@ -45,7 +46,7 @@ import * as cut from '../../shared/cutpurse.js'
 import {watches} from '../../shared/justice.js'
 import {plain,lineKey,story,watchVoice,watchLines,watchPorts} from '../../src/soundbank.js'
 import {barks} from './barks.mjs'
-import {seaScript} from '../../shared/seaTalk.js'
+import {skipper,seaScript} from '../../shared/seaTalk.js'
 import {boatCalls} from '../../shared/afloat.js'
 import {ports} from '../../shared/harbors.js'
 import {cries} from '../../shared/ferries.js'
@@ -802,6 +803,8 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const [i,q] of quarrels.entries())pending['battle.'+i]=q.calls.map((_,j)=>j+1).join(' ')
+for(const id of new Set(quarrels.flatMap(q=>q.columns.map(column=>column[0]))))pending['battle.'+id]=Object.keys(replies).join(' ')
 for(const job of portJobs)pending['quest.'+job.id]='1 2 3'
 const shoalLines=[]
 for(const job of shoalJobs){
@@ -954,6 +957,13 @@ export function script(){
  // The journal and the recorder use the very same pages. Keep old
  // recordings by text and give each new reading its own stable address.
  cast['Elven pilot']??=[null,null,'elven woman, pilot, speaking across water']
+ function shout(id,hunt,text){
+  const {who}=skipper[hunt]
+  add('battle.'+id,text,who,who,text,'[calling across open water]')
+ }
+ for(const [i,q] of quarrels.entries())for(const [j,[,side,text]] of q.calls.entries())
+  shout(i+'.'+(j+1),q.columns[side][0],text)
+ for(const id of new Set(quarrels.flatMap(q=>q.columns.map(column=>column[0]))))for(const [key,text] of Object.entries(replies))shout(id+'.'+key,id,text)
  for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
  for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)

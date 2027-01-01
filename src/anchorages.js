@@ -4,6 +4,7 @@ import {coves} from '../shared/anchorages.js'
 import {range} from '../shared/navy.js'
 import {makeCamp} from './camps.js'
 import {Mason} from './portsMason.js'
+import {pennant} from './clanWars.js'
 import {yard} from './shipwright.js'
 import {burning,blaze} from './flames.js'
 
@@ -43,9 +44,19 @@ export function signals(scene,chart,g){
     for(let j=0;j<10;j++)b.tube('canvas',0xb69c70,[[x-.14,.82+j*.048,-1],[x,.82+j*.048,-.84],[x+.14,.82+j*.048,-1],[x,.82+j*.048,-1.16],[x-.14,.82+j*.048,-1]],.03,5)
     const lit=burning(lamps),smoke=burning([['smoke',0,1,1,2.5,1],['smoke',0,4,1,3.5,1]])
     root.add(b.finish(yard()),lit,smoke);scene.add(root)
-    posts.set(c,post={root,lit,smoke})
+    posts.set(c,post={root,lit,smoke,x,h})
    }
-   const state=lens.w.encounters?.[c.id]
+   const state=lens.w.encounters?.[c.id],colours=g.w.fleet.havens?.[c.id]?.colours
+   if(colours!==post.colours){
+    post.colours=colours
+    if(post.flag)post.flag.visible=false
+    if(colours){
+     const flags=post.flags??={}
+     post.flag=flags[colours]??=pennant(colours)
+     post.flag.visible=true;post.flag.position.set(post.x,post.h-.93,-1)
+     post.flag.scale.set(.7,1,1);post.root.add(post.flag)
+    }
+   }
    if(c.fort){post.update??=mortice(post.root,chart);post.update(g.w.fleet.havens?.[c.id],state)}
    post.root.visible=!state?.retired
    post.lit.visible=!state?.cleared&&g.day<.7
