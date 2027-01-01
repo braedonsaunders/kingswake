@@ -67,7 +67,7 @@ export default [{
     evening:['We used to hang our lamps as high as we could reach.'],rain:['Every drop makes a little crown. See?'],
     about:['The three houses own that net between us. If we fall out, we still have to sit down and mend it together.']
    }},
-  {id:'nev',name:'Nev Firth',sex:'m',age:17,craft:'bow oar',home:'firth',
+  {id:'nev',name:'Nev Firth',sex:'m',age:17,as:'lad',size:.98,hat:{name:'felt',tint:0x713226},craft:'bow oar',home:'firth',
    day:[[5,'short','hauls a line'],[9,'birch','mends the seam'],[14,'line','watches the shallows'],[19,'seat','eats supper'],[21,'home','rests']],
    lines:{
     hello:['If you find a bit of rope with a loop made big enough for a thumb, that’s mine.','I had it twice round my wrist. I had to take it off.'],

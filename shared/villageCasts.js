@@ -10,7 +10,7 @@ export function villageCasts(sites,cast){
   if(!folk.length)continue
   const people=folk.map((person,i)=>({
    id:person.id,person,name:person.name,people:person.people||person.race||site.settle.race,as:person.as||(person.age<16?person.sex==='f'?'lass':'lad':roleOf(person)),role:person.heap||person.craft,seed:site.seed+i*193,
-   voice:person.voice,kid:person.kid||person.age<16,size:person.size??(person.age<16?.7+(person.age-7)*.03:undefined),saved:true,yield:false,walk:!site.settle.floating
+   hat:person.hat,voice:person.voice,kid:person.kid||person.age<16,size:person.size??(person.age<16?.7+(person.age-7)*.03:undefined),saved:true,yield:false,walk:!site.settle.floating
   }))
   const kid=villageChildSpec(site)
   if(kid)people.push({...kid,people:site.settle.race,role:'child',yield:false})
@@ -18,7 +18,7 @@ export function villageCasts(sites,cast){
   cast({...site,site,r,people,village:true,prepare(w,atlas,players){
    const poses=villagePoses(site,w)
    if(site.id==='corkwater'&&hauling(site,players))
-    poses.set('nev',{x:snag.x-1.53,z:snag.z-.58,y:.08-site.y,elevated:true,a:1.14,pose:'mend'})
+    poses.set('nev',{x:snag.x-1.53,z:snag.z-.58,y:.17-site.y,elevated:true,a:1.14,pose:'mend'})
    if(kid)poses.set(kid.id,villageChildAt(site,w))
    // Somebody running from a shot has left their day, so their heading has to
    // be measured here. Everybody else comes already facing the way they go.

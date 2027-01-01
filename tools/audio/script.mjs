@@ -1,3 +1,5 @@
+import {allJobs as chapters} from '../../shared/settle/index.js'
+import {markedLink} from '../../shared/corkLine.js'
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
@@ -748,7 +750,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
- if(/^(recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
+ if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
  if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
@@ -877,6 +879,28 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ // The journal and the recorder use the very same pages. Keep old
+ // recordings by text and give each new reading its own stable address.
+ const readings={
+  'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
+  'shanty.cut':{1:n,2:'Dorn Flint',3:n},
+  'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
+  'still.witness':{0:'Kit Gannet',1:'Nell Hake',link:'Kit Gannet'},
+  'still.boat':{offer:'Osric Grey',0:'Osric Grey'},
+  'oak.stone':{0:'Moss Pellar',after:'Moss Pellar'},
+  'drift.things':{0:'Lew Hart',3:'Tam Orchard'},
+  'bell.blood':{after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
+  'thorn.oars':{0:'Lord Thorn',1:'Jon Brack'},'elm.chain':{0:'Giles Fir',1:'Lord Alder',3:n},
+  'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'salt.casks':{0:'Sim Senn',3:n},
+  'kiln.bricks':{1:residents.kiln.court.name},
+  'white.stair':{0:residents.white.court.name,1:n,after:residents.white.court.name},
+  'crown.keys':{1:'Iris Quill'}
+ }
+ for(const j of chapters)for(const [k,speaker] of Object.entries(readings[j.id]||{})){
+  const text=k==='link'?markedLink+j.steps[0].text:j[k]||j.steps[k].text
+  if(!seen.has(lineKey(text)))add('passage.'+j.id+'.'+k,text,speaker===n||Array.isArray(speaker)?speaker:{quote:speaker})
+ }
+
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.
  for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
@@ -930,7 +954,7 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  const cuts=recastLines(list,texts,shouts())
  const current=list.concat(cuts)
- for(const l of current)if((l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
+ for(const l of current)if((l.id.startsWith('passage.')||l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
  return current
 }
 export function shouts(){

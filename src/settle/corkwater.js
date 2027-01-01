@@ -135,12 +135,13 @@ function rescue(kit){
   }
  }
  function lay(m){
-  m.facets('oak',0xf2e5be,0,.075,0,.34,.5,.34,12)
+  m.facets('oak',0xfff8de,0,.075,0,.34,.5,.34,12)
   m.round('oak',0x765035,0,.25,0,.036,1.25,.028,6)
-  m.round('plain',dress,0,.15,0,.32,.075,.28,12)
+  m.round('plain',dress,0,.15,0,.36,.075,.35,12)
   for(let i=0;i<8;i++){
    const p=t=>[.45*t,1.42-.23*i/8-.13*t,.12*sin(t*PI*1.3)]
-   m.face('canvas',0xfff1d3,p(0),p(1),p(1).map((v,k)=>k===1?v-.035:v),p(0).map((v,k)=>k===1?v-.035:v))
+   const strip=[p(0),p(1),p(1).map((v,k)=>k===1?v-.035:v),p(0).map((v,k)=>k===1?v-.035:v)]
+   m.face('canvas',0xfff1d3,...strip);m.face('canvas',0xfff1d3,...strip.reverse())
   }
   const at=(t,r=0)=>[(snag.x-float.x)*t+sin(t*7)*1.1,.08-.12*t-.05*sin(PI*t*12)-r,snag.z*t-float.z*t]
   const row=Array.from({length:62},(_,i)=>at(i/61))
@@ -153,14 +154,15 @@ function rescue(kit){
   const out=hauling(kit.site,g.players),show=out||rec?.s===1||rec?.s===2
   if(show&&!net){
    net=kit.part(lay,float.x,y,float.z)
-   boat=rowboat(kit,snag.x-2.38,snag.z,0,{...hulls.skiff,y,load(m){
+   boat=rowboat(kit,snag.x-2.38,snag.z,0,{...hulls.skiff,y:y+.09,load(m){
     links(m,1.53,.55,0)
     m.put('netheap',-.95,.12,1.46,.2,.9)
     m.put('coil',.8,.12,-1.44)
    }})
   }
   if(net){
-   net.visible=boat.visible=!!show
+   boat.visible=!!show
+   net.visible=show&&rec?.s!==3
    if(show){boat.bob(t);net.position.y=y+.044*sin(1.5*t)}
   }
   const kept=(rec||done)?.b?.[0]===1

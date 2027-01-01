@@ -1,3 +1,4 @@
+import {markedLink} from '../shared/corkLine.js'
 import {workTalk} from '../shared/workTalk.js'
 import {resident} from '../shared/regard.js'
 import {castMember} from '../shared/cast.js'
@@ -241,7 +242,7 @@ export function createJobs(g,api){
    :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
   let text=missing.length?sources.join('  ·  '):step.text
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
-   text='Kit turns the link over. “I know that stamp. The hook on the water boat had it.” '+text
+   text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
   if(id==='corkwater.line'&&!entry.index){
    // The same testimony is available inside the errand and on every visit.
