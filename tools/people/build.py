@@ -446,17 +446,31 @@ def outerwear(out,book):
      a=.19+u*(2*np.pi-.38);front=np.cos(a);side=np.sin(a);back=max(0,-front)
      spread=ramp(t,-.06,.48)
      wave=.63*np.sin(12*a+.52*t)+.37*np.cos(19*a-1.3*t)
-     tips=np.cos(u*np.pi*(40 if fur else 24)+layer*np.pi)
-     cut=(.014 if fur else .026)*tips+.011*np.sin(7*a)+.006*np.sin(33*a)
+     if fur:
+      # A hide drawn over the left shoulder. Turn the short layer
+      # back into a thick collar, with the longer flank down the back.
+      hang=ramp(t,.35,1)
+      roll=np.sin(np.pi*t)
+      edge=.018*np.cos(7*a)+.009*np.sin(17*a)+.013*np.sin(29*a)
+      drop=.092+.067*side+.069*front**2+.272*back**2+edge
+      if layer:drop=.023+.034*side+.048*front**2+.045*back+edge*.54
+      r=spread*(1-.57*layer)+layer*.035*roll
+      y=.69-.097*r+.018*side**2*roll-drop*hang+.012*wave*r+layer*(.025*roll-.055*t)
+      pile=(.003+.011*t)*wave+.005*np.sin(37*a+3*t)*r
+      x=side*(.083+.206*r+.02*t+.022*back+pile+.009*layer*roll)
+      z=-.024-front*(.108+(.116 if front>0 else .089)*r+pile+.007*layer*roll)
+      return x,y,z,.59+.15*wave+.11*layer-.17*(t<.12)+.1*np.sin(33*a+4*t)
+     tips=np.cos(u*np.pi*24+layer*np.pi)
+     cut=.026*tips+.011*np.sin(7*a)+.006*np.sin(33*a)
      if plain:cut=.008*np.sin(9*a)
      shoulder=.677-.071*spread-.025*max(0,front)+.044*np.sin(t*np.pi*2)*side**2+.008*wave*spread
-     drop=(.17 if fur else .14)+(.068 if fur else .407)*back**2+.035*front**2
+     drop=.14+.407*back**2+.035*front**2
      if plain:drop=.16+.072*back+(.65*ramp(back,.04,.76) if name=='cloak' else 0)
      y=shoulder+.012*layer-max(0,t-.39)/.61*(drop*(1-.51*layer)+cut*t**4)
      room=.009*layer+(.004+.019*t)*wave
      x=side*(.061+.232*spread+room+.026*t+.082*t*back)
      z=-.024-front*(.077+(.132 if front>0 else .099)*spread+room+.008*t)-.016*max(front,0)
-     return x,y,z,.66+.18*wave+.07*layer-.21*(t<.12)+(.12*np.sin(33*a+4*t) if fur else 0)
+     return x,y,z,.66+.18*wave+.07*layer-.21*(t<.12)
     first=len(P)
     strip(width,[0,.10,.21,.32,.43,.61,.78,.93,1],fold,3 if fur or not layer else 1,down=True)
     # Measure along the fall and across each panel, in metres. Mirror
@@ -476,8 +490,8 @@ def outerwear(out,book):
       def tuft(u,v):
        s=(i+.5+.54*(2*u-1)*(1-.96*v)+.34*v*np.sin(14*i))/width
        x,y,z,k=fold(s,.78+.215*v)
-       h=.068*v
-       return x*(1+h),y-(.019+.014*np.sin(37*i+layer))*v*v,z*(1+h),k+.15*v
+       h=.018*v
+       return x*(1+h),y-(.033+.021*np.sin(37*i+layer))*v*v,z*(1+h),k+.15*v
       strip(1,[0,.55,1],tuft,3,0,True)
       for j in range(6):uv[-6+j]=[(j%2)*.026,(j//2)*.047]
     else:
@@ -487,8 +501,15 @@ def outerwear(out,book):
      strip(width,[.938,.96],trim,6,1,down=True)
    for side in [-1,1]:
     def strap(u,v):
-     x=(u-.5)*.16;return x,.495+side*x*.64+.012*v,-.244+x*x*1.33+side*.004,.81+.14*v
-    strip(12,[-1,0,1],strap,2,1)
+     x=(u-.5)*.16
+     if fur:return x,.526+side*x*.49+.011*v,-.256+x*x*1.7+side*.004,.61+.12*v
+     return x,.495+side*x*.64+.012*v,-.244+x*x*1.33+side*.004,.81+.14*v
+    strip(12,[-1,0,1],strap,5 if fur else 2,1)
+   if fur:
+    def buckle(u,v):
+     a=2*np.pi*u;r=.026+.004*np.cos(2*np.pi*v)
+     return r*np.cos(a),.526+r*np.sin(a),-.264+.004*np.sin(2*np.pi*v),.69+.18*np.cos(a)
+    strip(16,[0,.25,.5,.75,1],buckle,6,1)
   P=np.asarray(P);d,i=tree.query(P,3);on=ids[i];w=1/(d+.008);w/=w.sum(1,keepdims=True)
   delta=P-(body[on]*w[:,:,None]).sum(1)
   span={};arr=dict(on=on.astype(np.uint16),by=on[:,0].astype(np.uint16),weld=np.arange(len(P),dtype=np.uint16),slot=np.array(slot,np.uint8),ao=u8(np.clip(ao,0,1)),uv=(np.array(uv)*8191).astype(np.int16),hide=np.zeros((len(body)+7)//8,np.uint8),dim=np.full(13380,255,np.uint8),room=np.full(len(body),127,np.int8))
@@ -654,20 +675,24 @@ def trappings(out,book):
     continue
    # Split rushes fall away from a bound neck. The heavier
    # shell and iron cuts overlap in short scalloped courses.
-   rows=2 if name=='reed' else 1 if name=='seine' else 3
+   rows=2 if name=='reed' else 3
    for j in range(rows):
-    count=38 if name=='reed' else 9
+    count=38 if name=='reed' else 12 if name=='seine' else 9
     for i in range(count):
      t=(i+.5)/count;angle=(.029+.981*t)*np.pi
      if name=='seine' and side<0:continue
      def scale(u,v):
       h=(j+.86*v)/rows;a=angle+(u-.5)*np.pi/count*(1.45-v**5*(1.19 if name=='reed' else .54))
-      if name=='seine':h*=.81
+      if name=='seine':
+       h*=.72;a+=.034*(-1)**j
       if name=='shell':h*=.86
       dx=np.sin(a);dz=-np.cos(a)
       fringe=1+(.11 if name!='reed' else .32)*np.cos(i*27+j*42)
       R=102+219*np.sin(h*1.52)+18*v+18*np.sin(u*np.pi)-19*abs(dz)
       y=691-42*h-131*h*h*fringe-119*abs(dz)*h-18*v*np.sin(u*np.pi)
+      if name=='seine':
+       R-=16*h
+       y+=42*h+9*(j%2)-21*v+9*abs(2*u-1)
       return [side*R*dx,y,-34+dz*(R*.627+34)],.23+.46*v+.17*np.sin(u*np.pi)+.135*np.cos(i*37+j*7)
      panel(2 if count>10 else 4,[0,.5,1] if count>10 else [0,.25,.6,.9,1],scale,3 if not fish else 2,root,1 if count>10 and i%2 else 2,reverse=side<0)
    if fish:
@@ -676,12 +701,36 @@ def trappings(out,book):
      x=side*281*np.sin(a);y=456+45*np.sin(a);z=-42-214*np.cos(a)
      tube([(x,y+72,z+73,13),(x,y+7,z,11),(x+side*5,y-45-j%3*18,z-8,1)],6,root,8,1)
      tube([(x,y+95,z+20,17),(x,y+73,z-3,14),(x,y+72,z-11,6)],5,root,8,1)
-    if name=='seine':
-     for j in range(-5,6):
-      def knot(u,v):
-       y=342-v*386;x=side*(21*j+110*v-55+5*u)
-       return [x,y,-203],.95
-      panel(1,np.linspace(0,1,13),knot,3,None,1,9,reverse=side<0)
+    if name=='seine' and side>0:
+     # Gather the net at the belt. Tie the diagonals off at the
+     # selvedge of a tarred leather pouch instead of leaving free ends.
+     belt=bind([74,97,-212],(0,))
+     start=len(P)
+     def bag(t,v):
+      x=76+64*t*(1-.28*v**3)+12*v
+      return [x,191-125*v+17*t*t*v,-225+.0016*x*x-18*np.sin(v*2)]
+     panel(12,np.linspace(0,1,13),lambda u,v:(bag(2*u-1,v),.33+.12*np.sin(u*np.pi)),2,belt,2,20)
+     for sign in (-1,1):
+      for j in range(-4,5):
+       def knot(u,v):
+        t=j/3+sign*(v-.5)
+        return bag(t+.035*(u-.5),v),.56+.08*np.cos(8*v*np.pi)
+       panel(1,np.linspace(max(0,.5-sign*j/3-1),min(1,.5-sign*j/3+1),9),knot,3,belt,1,27)
+      panel(1,np.linspace(0,1,13),lambda u,v:(bag(sign+.13*(u-.5),v),.65),2,belt,1,29)
+     for end in (0,1):
+      panel(12,[0,1],lambda u,v:(bag(2*u-1,end+.057*(v-.5)),.61),2,belt,1,29)
+     # The lower pocket stands proud of the hem when the wearer bends.
+     for i in range(start,len(P)):
+      hug[i]+=round(30*ramp(180-P[i][1]*1000,0,100))
+     # Box the sides and bottom back to the tunic. The seam shares
+     # the front panel's skin weights and depth sample along its lip.
+     for sign in (-1,1):
+      edge=len(P)
+      panel(1,np.linspace(0,1,13),lambda u,v:(bag(sign,v),.32+.16*u),2,belt,2,1,reverse=sign>0)
+      for i in range(edge+1,len(P),2):hug[i]=20+round(30*ramp(180-P[i][1]*1000,0,100))
+     edge=len(P)
+     panel(12,[0,1],lambda u,v:(bag(2*u-1,1),.27+.12*v),2,belt,2,1)
+     for i in range(edge+13,len(P)):hug[i]=20+round(30*ramp(180-P[i][1]*1000,0,100))
    if name=='seine':continue
    # A rolled leather binding protects the cut ends at the neck.
    def roll(u,v):
