@@ -1,3 +1,4 @@
+import {banned,fences,gigNear,illicit,forbidden,parcelSize} from '../shared/tradeGoods.js'
 import {seaPrizes,rigged} from '../shared/seaPrizes.js'
 import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
@@ -218,9 +219,35 @@ function flagUI(s,p){
   '<p>Hoist out of sight. Keep your stern away. Firing under a borrowed flag costs 8 standing.</p>'+
   (hints.length?'<details><summary>Where to find the other flags</summary>'+hints.map(([id,text])=>'<p>'+colours[id].name+' · '+text+'</p>').join('')+'</details>':'')
 }
+function yellowPurse(s,w){
+ const gig=gigNear(s),lot=s.pocket,n=parcelSize,hidden=illicit(lot?.key)
+ const held=banned.filter(k=>s.goods?.[k]>=n)
+ const spot=o=>o.name+' · '+distanceLabel(range(o,s))+' · '+degrees(Math.atan2(o.x-s.x,s.z-o.z))
+ const buttonFor=(op,label)=>button('runCargo/'+op,label)
+ const lines=[],buttons=[]
+ if(gig)lines.push('“'+gig.line+'”')
+ if(hidden&&!gig){
+  const buyer=fences.filter(f=>f.sell[lot.key]).sort((a,b)=>range(a,s)-range(b,s))[0]
+  lines.push('Nearest buyer · '+spot(buyer)+' · '+crowns(buyer.sell[lot.key]))
+ }
+ if(s.search?.until>w.time)lines.push('Narrow Port customs · '+Math.ceil(s.search.until-w.time)+' seconds to inspection.')
+ if(!lot)for(const k of held)buttons.push(buttonFor('hide:'+k,'Hide '+n+' · '+forbidden[k].name))
+ if(hidden)buttons.push(buttonFor('lift','Lift board · '+lot.n+' × '+forbidden[lot.key].name))
+ if(gig){
+  if(gig.port!=='elm'||s.search?.passed)for(const [key,price] of Object.entries(gig.sell))if(held.includes(key)||lot?.key===key)buttons.push(buttonFor('sell:'+key,'Sell '+n+' · '+forbidden[key].name+' · '+crowns(price)))
+  for(const [key,price] of Object.entries(gig.buy))buttons.push(buttonFor('buy:'+key,'Buy '+n+' · '+forbidden[key].name+' · '+crowns(price)))
+ }
+ if(buttons.length)lines.push('Ease below 5 mph. One loose board hides ten. Customs searches the hold and your pack.')
+ const list=fences.map(o=>{
+  const quote=(book,what)=>Object.entries(book).map(([k,price])=>what+' '+forbidden[k].name.toLowerCase()+' · '+crowns(price)).join(' ')
+  return '<p><b>'+spot(o)+'</b><br>'+quote(o.buy,'Sells')+' '+quote(o.sell,'Buys')+'</p>'
+ }).join('')
+ return '<h4>Yellow purse · Forbidden freight</h4>'+lines.map(line=>'<p>'+line+'</p>').join('')+
+  '<div class="nv-flags">'+buttons.join('')+'</div><details><summary>Five fences · prices per ten</summary>'+list+'</details>'
+}
 function pocketUI(s,p,w){
  const rank=rankOf(p,'shoalwalkers'),lot=s.pocket
- if(!lot&&!rank)return ''
+ if(!lot&&!rank||illicit(lot?.key))return ''
  const act=(id,text)=>button('runCargo/'+id,text)
  const n=rank>=3?100:50
  if(!lot)return '<h4>Shoalwalkers · Seal '+n+' from the hold</h4><p>Ease below 5 mph. Carry at least 1,400 m. A search risks your cargo and a fine.</p><div class="nv-flags">'+
@@ -240,7 +267,7 @@ export function wheelUI(s,mate,p,w){
  const c=s.winterCamp,f=s.freezeWatch
  const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+crowns(breakerFare(s))+' for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
  return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w)+yellowPurse(s,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[

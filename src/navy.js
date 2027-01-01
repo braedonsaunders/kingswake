@@ -1,3 +1,4 @@
+import {gigNear,illicit} from '../shared/tradeGoods.js'
 import {prizeOffer,seaPrizes,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {iceLanding} from '../shared/navy.js'
 import {boatOffer} from './jolly.js'
@@ -1280,9 +1281,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const toward=g.p.waypoint||g.lakePin
   const rowIn=!op&&!aim&&!deck.pos&&mine()&&!s.pilotage&&!s.board&&!s.aground&&!s.fire&&!s.sail&&!close&&(s.anchor||rowingHint)&&rowCloser(chart,s,toward)
   rowingHint=rowIn>0?'Row '+rowIn+' m closer to land · '+(pad.on?'LS up':'↑'):rowIn===0?Math.abs(s.speed)>1.4?'Stop to go ashore · '+(pad.on?'A':'Space'):'Look towards land to go ashore':''
+  const customs=s.search?.until-g.w.time,gig=gigNear(s,240)
+  const inspectionHint=customs>0?'Customs · '+Math.ceil(customs)+' s · '+(illicit(s.pocket?.key)?'Keep the board shut':'Ease below 5 mph · Orders to hide ten'):
+   gig?(range(s,gig)<=74?'Yellow purse · Ease below 5 mph · Orders to trade':'Yellow pennant · Fence off '+gig.name):''
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||inspectionHint||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const context=aim?'aim':deck.pos?shipRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],

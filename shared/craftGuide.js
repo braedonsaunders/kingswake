@@ -1,3 +1,4 @@
+import {tradeGoods,fences} from './tradeGoods.js'
 // Invert the actual price lists once, on first inspection. Include the material
 // tiers even for a player who hasn't made the weapon or garment yet.
 import {recipes,tech,furniture,costOf,needOf,tiered,nextTier,timed} from './workshop.js'
@@ -26,6 +27,11 @@ function catalogue(){
  add({id:'elfbow',key:'bow',n:1,name:recipes.elfbow[1],desc:recipes.elfbow[6],at:furniture.bench.name,need:'arms',cost:costOf({goods:{stave:1}},'elfbow')})
  add({name:'Mend half the hull',at:'Ship’s hold',cost:{ribs:1},desc:'Order repairs after the last kit is gone.'})
  add(townTools)
+ for(const [key,v] of Object.entries(tradeGoods)){
+  const from=fences.filter(f=>f.buy[key]).map(f=>f.name).join(' or ')
+  add({key,n:1,name:v.name,at:v.ports?'Harbour markets':'Yellow purse boats',cost:{},
+   desc:v.from||('Forbidden. '+v.reason+' Look off '+from+'. At the wheel choose Orders and lift the loose board.')})
+ }
  for(const key of ['coinPouch','pursePouch','captainPouch','goldBar']){
   const bar=key==='goldBar'
   add({key,n:1,at:'Treasure maps',name:bar?'Win a great chest':'Share a chest',cost:{},

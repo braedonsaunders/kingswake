@@ -1,3 +1,4 @@
+import {tradeGoods} from './tradeGoods.js'
 import {shipRoom} from './shipRooms.js'
 import {shipLocal} from './cabins.js'
 import {usable,furniture,lockers} from './workshop.js'
@@ -28,7 +29,7 @@ export const valuables={
  goldBar:{name:'gold bar',weight:6,silver:1000}
 }
 export const pouch=k=>typeof k==='string'&&Object.hasOwn(valuables,k)&&valuables[k].trust?valuables[k]:null
-const byField=field=>Object.fromEntries(Object.entries(valuables).map(([k,v])=>[k,v[field]]))
+const byField=field=>Object.fromEntries(Object.entries({...valuables,...tradeGoods}).map(([k,v])=>[k,v[field]]))
 export const cargoNames={...mealNames,...medicineNames,...findNames,...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',trailbread:'trail bread',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()])),...refinedNames,stave:'heartwood bow stave',...byField('name')}
 export const cargoKeys=Object.keys(cargoNames)
 export const loadOf=goods=>cargoKeys.reduce((sum,k)=>sum+(goods?.[k]||0),0)

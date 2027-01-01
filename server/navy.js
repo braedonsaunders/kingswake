@@ -1,3 +1,5 @@
+import {shores} from '../shared/harbors.js'
+import {customs} from './customs.js'
 import {frozen,quarter} from './warrants.js'
 import {ashore} from './expedition.js'
 import {watchArrest} from './justice.js'
@@ -408,6 +410,8 @@ function berth(world,s,port,crew=[]){
   s.bill=null
  }
  const owner=captain(world,s);credit(owner,{gold:reward})
+ if(port.id==='elm')customs(world,owner,s,true)
+ delete s.search
  const restock=restockAlongside(world,owner,s,port)
  const locker=talent(s,'quartermaster',5),reserve=talent(s,'quartermaster',10)
  if(locker!=null)stow(s,locker?{grape:2}:{chain:2})
@@ -2263,9 +2267,11 @@ export function tickNavy(world){
  tickCoves(world)
  tickPatrols(world,players,spawn)
  if(f.battle?.visible)battleTows(world,(_,o,to,boat)=>clearTow(world,o,to,boat))
- for(const s of players)if(s.pocket){
+ for(const s of players){
   const p=world.active.get(s.id)
-  if(p?.ship===s)inspectCargo(world,p)
+  if(p?.ship!==s)continue
+  if(s.pocket)inspectCargo(world,p)
+  if(s.search||Math.abs(s.x-shores.elm.x)<380)customs(world,p,s)
  }
  batteries(world,players)
  tickMagpies(world,players)

@@ -1,3 +1,5 @@
+import {clandestine,closePocket} from './customs.js'
+import {illicit} from '../shared/tradeGoods.js'
 import {crowns} from '../shared/purse.js'
 import {hold,pay,give} from './goods.js'
 import {wanted} from './justice.js'
@@ -8,10 +10,6 @@ import {runFor,premium} from '../shared/running.js'
 import {inspection} from '../shared/shoal.js'
 import {rankOf} from '../shared/orders.js'
 
-function close(s){
- if(s.pocket.dark)delete s.unlit
- delete s.pocket
-}
 function inspector(world,s){
  let hand=null,d=225
  for(const a of world.atlas.ports){
@@ -27,7 +25,7 @@ function inspector(world,s){
 }
 function seize(world,p){
  const s=p.ship,lot=s.pocket
- close(s)
+ closePocket(s)
  wanted(world,p,1,'smuggling')
  world.msg('Seized · '+lot.n+' '+runFor(lot.key).name.toLowerCase()+'. The rest of the hold is yours.','bell',p.id)
 }
@@ -49,6 +47,7 @@ export function runCargo(world,p,action){
   return say(s.unlit?'Light out.':'Light showing.')
  }
  if(Math.abs(s.speed)>=2.4)return say('Ease below 5 mph to open the floor or speak to the watch.')
+ if(illicit(lot?.key)||typeof action==='string'&&(action.includes(':')||action==='lift'))return clandestine(world,p,action)
  if(!lot){
   const run=runFor(action)
   if(!run||!r)return
@@ -75,7 +74,7 @@ export function runCargo(world,p,action){
  if(action==='open'){
   // The reserved space is available again inside this single transaction.
   if(!give(hold({...s,pocket:null}),{[lot.key]:lot.n}))return say('Make room in the hold first.')
-  close(s)
+  closePocket(s)
   return say('Seal broken. Ordinary freight again.')
  }
  if(action==='sell'&&r&&range(run,s)<=74){
@@ -83,7 +82,7 @@ export function runCargo(world,p,action){
   if(!paid)return
   const gold=premium(paid,w,p)
   give(p,{gold})
-  close(s)
+  closePocket(s)
   return say(run.buyer+' · '+crowns(gold)+' under the seat.')
  }
 }
@@ -91,7 +90,7 @@ export function runCargo(world,p,action){
 // One warning per approach. Escaping a hail keeps the cargo and the risk.
 export function inspectCargo(world,p){
  const s=p.ship,lot=s.pocket,t=world.w.time
- if(!lot||!s.active||s.hp<=0||lot.pass>t||s.board)return
+ if(!lot||illicit(lot.key)||!s.active||s.hp<=0||lot.pass>t||s.board)return
  const hand=inspector(world,s)
  if(!hand){delete lot.hail;return}
  const r=rankOf(p,'shoalwalkers'),depth=-world.atlas.height(s.x,s.z)
