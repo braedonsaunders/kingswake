@@ -190,3 +190,63 @@ export function monument(b,p,l,stage){
  }
  for(const [x,z,r] of q.towers)tower(b.at(x,0,z),r,h+5,'watch',l,stage,-.31)
 }
+// At Reed-Hold the collars are carved shale, with the votive turtle
+// shells tied under the woven roof. At Silt-Fang the day's catch dries
+// in creels hung above the steaming racks.
+export function marsh(b,p,l,k){
+ for(const {x,y,z,r,h,altar} of p.poles){
+  const m=b.at(x,y-b.y,z)
+  if(altar){
+   if(!k){
+    m.facets('rock',0x463c34,0,-.4,0,r,.97,r*.96,7)
+    for(let j=0;j<4;j++)m.facets('rock',j%2?0x61584e:0x4e4b43,.044*cos(j),.53+j*h/4,0,r*(.86-j*.09),h/4,r*(.79-j*.09),7)
+    m.facets('oak',root,0,h+.52,0,r*.78,.32,r*1.17,8)
+    m.facets('lit',0x87cf91,0,h+.84,0,r*.47,1.09,r*.54,7)
+   }
+   hump(m.at(0,h+1.91,0),r*2.94,r*3.45,2.14,l.roof,p.seed,k,{small:true,drop:.52})
+   if(k===1){
+    shell(m.at(0,1.91,.78*r),.89*r)
+    for(let j=0;j<6;j++)m.round('hemp',willow,0,2.76+.099*j,0,.78*r,.1,.79*r,10)
+    for(const g of sides)m.beam('oak',willow,[g*r*.69,h+.67,0],[g*r*.78,h+2.01,0],.125)
+    m.effect('glow',0,h+1.34,0,4.7)
+    m.effect('smoke',0,h+3.76,0,.37,.82)
+   }
+  }else{
+   if(!k){
+    m.facets('oak',willow,0,-.27,0,.18,h+.45,.11,7)
+    m.beam('oak',root,[-.85,h-.66,0],[.85,h-.37,0],.17)
+    m.facets('rock',peat,0,-.19,0,r,1.02,r*.78,8)
+    m.facets('fire',0x99371e,0,.81,0,r*.63,.048,r*.61,8)
+   }
+   if(k===1){
+    m.effect('smoke',0,.87,0,.47,.84)
+    for(const g of sides){
+     const a=m.at(.54*g,h-1.64+g*.16,0)
+     a.cord([[0,0,0],[0,1.19,0]],.036,straw)
+     a.facets('oak',willow,0,-.57,0,.22,.52,.44,8)
+     for(let j=0;j<5;j++)a.round('hemp',straw,0,-.55+.113*j,0,.25+j*.05,.055,.26+j*.05,8)
+    }
+    m.lamp(0,h+.12,0,1.86)
+   }
+  }
+ }
+}
+
+export function pen(b,k){
+ if(k===2)return
+ for(let i=0;i<18;i++){
+  const m=b.at(0,0,0,tau*i/18).at(0,0,3.06)
+  if(!k){
+   m.facets('oak',i%2?root:willow,0,-5,0,.12,6.14+.27*sin(i*8),.092,6)
+   for(const h of [.21,.78])m.beam('oak',willow,[0,h,0],[1.05,h,-.19],.13)
+  }else{
+   for(let j=0;j<3;j++)m.beam('hemp',straw,[0,.51+.14*j,0],[1.05,.27+.14*j,-.19],.048)
+   if(i%3)m.facets('oak',peat,.47,-1,.06,.049,1.89,.06,6)
+  }
+ }
+ for(let j=0;j<3;j++){
+  const m=b.at(0,0,0,tau*j/3+.3).at(0,0,1.84)
+  if(!k)m.facets('rock',0x585349,0,-5.1,0,1.11,5.32,.77,8)
+  if(k===1)m.put('turtle',0,.21,0,.52+j,.99+j*.56)
+ }
+}

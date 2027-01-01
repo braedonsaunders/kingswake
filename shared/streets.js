@@ -183,7 +183,7 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'||id==='kiln'
+ const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'||id==='kiln'||id==='veil'||id==='tarn'
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
@@ -291,7 +291,7 @@ export function survey(chart,port,bare=false){
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
- if(fishMarket||id==='pine'||id==='lamp'||id==='kiln')random()
+ if(fishMarket||id==='pine'||id==='lamp'||id==='kiln'||id==='veil'||id==='tarn')random()
  else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)
  lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
@@ -647,6 +647,16 @@ export function survey(chart,port,bare=false){
    plot(6*f,-1.97,5.72,5.72,true,null,0,true)
   }
   lots.push({type:'throat',x:0,y:quay,z:0,a:0,w:19,d:40})
+ }
+ if(id==='veil'||id==='tarn'){
+  const altar=id==='veil',poles=[]
+  for(const f of [-1,1])for(let j=0;j<(altar?3:5);j++){
+   const z=altar?-3-8.1*j:-3-j*4.5,x=f*(altar?5.1-j*.98:4.4+.9*sin(1.3*j))+(altar?0:-2.1*j/4)
+   const r=altar?1.25:.62,h=altar?5.1+(f>0?j:2-j)*1.76:3.75+.76*sin(j*1.72)
+   plot(x,z,2*r,2*r,true,null,0,true)
+   poles.push({x,z,y:level(x,z),h,r,altar})
+  }
+  lots.push({type:'marsh',x:0,y:quay,z:0,a:0,w:16,d:45,poles,seed})
  }
  if(id==='kiln'){
   // Paired stakes guard the first turn. The inner line ends where

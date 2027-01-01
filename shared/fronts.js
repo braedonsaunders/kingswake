@@ -54,6 +54,10 @@ const plans={
   for(const [u,z,b] of huts){k.flat(u-3.4,u+3.4,b?z-3.4:14.6,z+3.4);k.solid(u+.5,z-.7,3.8,3.8,0,true);k.spot(b?'mend':'gaze',u-2,z+2.3,b?u:u-2,b?z:z+20,{work:b})}
   k.boat(L+5.7,9.6,-1);k.boat(L+17,14.4+3.9,-1);k.spot('gaze',L+8,13.4,L-6,13)
   k.put('stilts',{L,huts})
+  for(const u of [-3.5,-10.5]){
+   k.solid(u,11.29,6.3,6.3,0,true)
+   k.put('pen',{x:k.f*(k.q+u),z:11.29,w:6.3,d:6.3})
+  }
  },
  // Guns on a round platform, where they can see both ways along the shore.
  thorn(k){
