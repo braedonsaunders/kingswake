@@ -16,7 +16,7 @@ const strides=3.4,stroll=1.25,kept=new Map()
 const deckHeight=p=>p.l?floorY[p.l]:max(Y0,sheer(p.z))
 export const spot=p=>({x:p.x,z:p.z,y:deckHeight(p),a:p.a})
 function bolt(id,p,fear){
- const k=[id,p.i,p.key,fear.at].join();let w=kept.get(k);if(w!==undefined)return w
+ const k=[id,p.i,p.key,fear.at,fear.x,fear.z].join();let w=kept.get(k);if(w!==undefined)return w
  const a=spot(p.place),far=ends[p.place.l].map(([x,z])=>[x,z,hypot(x-fear.x,z-fear.z)-hypot(x-a.x,z-a.z)*.45]).sort((u,v)=>v[2]-u[2])
  const [x,z]=far[p.nerve>.8&&far.length>2?1:0],s=((p.i*7)%5-2)*.55,t=((p.i*3)%4-1.5)*.5
  w=wayTo(boards,a,{x:x+s,z:z+t,y:a.y});if(w&&w.long<1.5)w=null

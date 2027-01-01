@@ -1,0 +1,99 @@
+import {asset} from './asset.js'
+import {inside} from './zoom.js'
+import './games.css'
+
+export const invited=new URLSearchParams(location.search).get('game')
+export function address(id){
+ const at=location.pathname+(id&&id!=='main'?'?game='+encodeURIComponent(id):'')
+ history.replaceState(null,'',at)
+ if(inside)parent.history.replaceState(null,'',at)
+}
+export function mark(game){
+ if(!game||game.id==='main')return
+ const el=document.createElement('div')
+ el.id='game-mark';el.textContent=game.name
+ document.body.append(el)
+ document.title=game.name+' · Kingswake'
+}
+const $=id=>document.getElementById(id)
+const picture=c=>`<img loading="lazy" alt="" src="${asset('/games/'+c.picture+'.webp')}">`
+const age=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'New game'
+export function gamePage({modal,btn,escaped,show,exit,play,current}){
+ let data,section,choice,form
+ function page(title,html,focus,wide=false){
+  show()
+  modal(title,html,'Kingswake',wide)
+  const panel=$('dialog').firstChild
+  panel.classList.add(wide?'game-list':'game-detail')
+  panel.querySelector(focus)?.focus({preventScroll:true})
+ }
+ function list(){
+  section='list'
+  const card=g=>`<button class="game-card" data-do="game-join-${g.id}">${picture(g)}
+   <strong>${escaped(g.name)}</strong><small>${g.id==='main'?'Main game':g.public?'Open':'Private'}</small>
+   <span>${g.date?g.date.season+' · '+g.date.name+' '+g.date.day+' · ':''}${g.people.length?escaped(g.people.join(', ')):'Nobody here'}</span>
+   <span>${g.people.length?'Playing now':g.id==='main'?'Time keeps passing':age(g.played)+' · Paused while empty'}</span>
+   <b>${g.id===current()?.id?'Continue':'Join'}</b></button>`
+  page('Games',btn('New game','game-new','action')+'<div class="game-grid">'+data.games.map(card).join('')+'</div>','.action',true)
+ }
+ function pick(){
+  section='pick'
+  const groups=[...new Set(data.cards.map(c=>c.group))]
+  const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min</small><span>${c.line}</span></button>`
+  const rows=groups.map(group=>`<h3>${group}</h3><div class="game-grid">${data.cards.filter(c=>c.group===group).map(card).join('')}</div>`).join('')
+  page('New game',btn('Back to games','game-list')+rows,'.game-card',true)
+ }
+ function details(c){
+  choice=c;section='details'
+  page('New game',picture(c)+'<h3>'+c.title+'</h3>'+btn('Change starting point','game-pick','secondary small')+
+   '<form id="new-game"><label>Game name<input id="game-name" maxlength="36" required></label>'+
+   '<label>Who can join<select id="game-access"><option value="private">Only people I invite</option><option value="all">Everybody on this server</option></select></label>'+
+   '<label><input id="game-test" type="checkbox"> Allow testing tools</label><label><input id="game-look" type="checkbox"> Keep my look</label>'+
+   '<button class="action">Start game</button><p role="alert"></p></form>','#game-name')
+  const el=$('new-game')
+  $('game-name').value=form.name
+  $('game-access').value=form.public?'all':'private'
+  $('game-test').checked=form.testing;$('game-look').checked=form.keep
+  el.oninput=()=>{form={name:$('game-name').value,public:$('game-access').value==='all',testing:$('game-test').checked,keep:$('game-look').checked}}
+  el.onsubmit=e=>{e.preventDefault();request({op:'create',point:choice.id,...form})}
+ }
+ function invite(){
+  section='invite'
+  const g=current(),url=location.origin+'/?game='+g.invite
+  page('Invite a friend','<p>Anyone with this link can join '+escaped(g.name)+'.</p><input id="game-link" aria-label="Invite link" readonly value="'+escaped(url)+'">'+btn('Copy link','game-copy-link','action'),'.action')
+  $('game-link').onclick=e=>e.target.select()
+ }
+ async function request(a){
+  const button=$('dialog').querySelector('.action')
+  if(button)button.disabled=true
+  try{
+   const r=await fetch('/games',a?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)}:{cache:'no-store'})
+   const result=await r.json()
+   if(!r.ok)throw Error(result.error||'Could not open the games list.')
+   if(a)return play(result.id)
+   data=result;list()
+  }catch(e){
+   const alert=$('dialog').querySelector('[role=alert]')
+   if(alert)alert.textContent=e.message
+   else page('Games','<p>'+escaped(e.message)+'</p>'+btn('Back','back'),'.secondary')
+  }finally{if(button)button.disabled=false}
+ }
+ function choose(id){
+  if(id==='list')return list()
+  if(id==='new'){form={name:''};return pick()}
+  if(id==='pick')return pick()
+  if(id.startsWith('pick-'))return details(data.cards.find(c=>c.id===id.slice(5)))
+  if(id.startsWith('join-'))return play(id.slice(5))
+  if(id==='invite')return invite()
+  if(id==='copy-link'){
+   const input=$('game-link')
+   navigator.clipboard.writeText(input.value).then(()=>{$('dialog').querySelector('.action').textContent='Link copied'}).catch(()=>input.select())
+  }
+ }
+ function back(){
+  if(section==='details')return pick()
+  if(section==='pick')return list()
+  exit()
+ }
+ return {open:()=>request(),back,choose}
+}

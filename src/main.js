@@ -1,3 +1,4 @@
+import {address,gamePage,invited,mark as markGame} from './games.js'
 import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
 import {band,speaker} from '../shared/regard.js'
@@ -163,7 +164,8 @@ const save=()=>saveOptions(settings)
 // nobody meets it who has not asked for it.
 const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
 wings()
-const grounded=()=>{if(settings.flying||g.p?.god)return false;note('Flying is off. Turn it on under Settings.');return true}
+const canTest=()=>game?.id&&game.id!=='main'?game.testing:settings.flying||g.p?.god
+const grounded=()=>{if(canTest())return false;note(game?.testing===false?'Testing tools are off in this game.':'Flying is off. Turn it on under Settings.');return true}
 const send=(type,extra={})=>{if(g.waking&&type!=='still'&&type!=='awake')return;if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
 const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
@@ -612,7 +614,14 @@ async function rejoined(m){
  await embark()
 }
 // What stops the game, and nothing else. Whatever can be read is in the ledger.
-let practice
+let game,joining=invited
+const games=gamePage({modal,btn,escaped,show:()=>menuPage='games',exit:()=>view?pause():home(),current:()=>game,play:id=>{
+ if(id===game?.id)return resume()
+ if(!view){joining=id;return start()}
+ address(id)
+ sessionStorage.kwBack=1;sessionStorage.kwGame=id
+ location.reload()
+}})
 function pause(){
  menuPage='pause'
  const sea=g.mode==='nav'||g.navPaused,fly=soar.on,two=(a,b)=>`<div class="pair">${a+b}</div>`
@@ -627,10 +636,10 @@ function pause(){
  else{
   if(!g.p.mate&&!boatless(g.p))go.push(['Fleet','fleet-open','ship'])
   if(!sea)go.push(['Workshop','workshop','tools','O'])
-  if(settings.flying||g.p.god)go.push(['Take the raven’s view','soar','feather','F4'])
+  if(canTest())go.push(['Take the raven’s view','soar','feather','F4'])
  }
- const flips=[practice||settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
- const rest=[...practice?[['Practice lake','practice']]:[],[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ const flips=[canTest()?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
+ const rest=[['Change game','games'],['Invite a friend','game-invite'],[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
@@ -730,7 +739,7 @@ function options(){
  })
 }
 function back(){
- if(menuPage==='practice')return practice.back()
+ if(menuPage==='games')return games.back()
  if(g.counter.active)return g.counter.close()
  if(menuPage==='talk'){
   if(talkStack.length){const prev=talkStack.pop();converse(prev.site,prev.mark,prev.node,{back:true});return}
@@ -1039,8 +1048,8 @@ function pose(){
  if(g.walker)ocean.pose()
 }
 function trigger(k){
- if(practice&&k==='practice')return practice.list()
- if(menuPage==='practice'&&k.startsWith('practice-'))return practice.choose(k.slice(9))
+ if(k==='games')return games.open()
+ if(k.startsWith('game-'))return games.choose(k.slice(5))
  if(g.mode==='survey'||g.fit.on){
   const s=g.survey
   if(k==='join-copy'||k==='build-copy')return samplePiece(g,trigger)
@@ -1069,7 +1078,7 @@ function trigger(k){
   if(houseCommand(g,k,renderPlans))return
   if(['rotate','trestles','raise','lower','snap'].includes(k))s.ghost=null
  }
- if(k==='god'||k.startsWith('soar'))return soar.trigger(k)
+ if(k==='god'||k.startsWith('soar'))return canTest()&&soar.trigger(k)
  if(detained()&&['embark','ship','workshop'].includes(k))return
  if(k.startsWith('fleet-'))return g.fleet.choose(k)
  if(k==='quests')return g.quests.open()
@@ -1122,7 +1131,7 @@ function trigger(k){
  }else if(k==='back-now')comeBack()
  else if(k==='chip'){sessionStorage.kwChip=1;$('chip')?.remove()
  }else if(k==='redraw'){save();sessionStorage.kwBack=1;location.reload()
- }else if(k==='exit'){location.hash='';location.reload()}
+ }else if(k==='exit'){address();location.reload()}
  else if(k==='rotate')g.survey.r=(g.survey.r+1)%4
  else if(k==='trestles'&&supportsStilts(g.survey.kind)){g.survey.trestle=!g.survey.trestle;g.survey.rise=0}
  else if(k==='snap'){g.survey.snap=!g.survey.snap;renderPlans()}
@@ -1514,9 +1523,10 @@ watchPrompts()
 if(frontState?.padWoke)pad.wake()
 pad.onchange(()=>{if(g.mode==='dialog'&&menuPage==='guide')guide()})
 if(frontState?.pending==='start'){sound.unlock();start()}
+else if(frontState?.pending==='games'){home();games.open()}
 else if(frontState?.pending==='settings'){home();options()}
 else if(!earlyFront)home()
-if(sessionStorage.kwBack){delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
+if(sessionStorage.kwBack||invited){joining=sessionStorage.kwGame||invited;delete sessionStorage.kwGame;delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
 // The journal is drawn again when something on it has changed, where it was.
 function freshen(){
  if(modalKey===registerKey())return
@@ -1796,7 +1806,7 @@ async function start(){
  const socket=ws=new WebSocket(lakeAt)
  import('./crossing.js').catch(()=>{})
  let newcomer=false
- socket.onopen=()=>send('join',{v:5})
+ socket.onopen=()=>send('join',{v:5,game:joining||account.game||'main'})
  const pending=[]
  // Everything the lake has said about itself so far. It is only ever added to
  // from there: what is handed round is a copy of the outside of it.
@@ -1815,11 +1825,6 @@ async function start(){
   Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
-  if(m.type==='practice'){
-   if(m.reload){sessionStorage.kwBack=1;location.reload()}
-   else if(menuPage==='practice')practice.list(m.text)
-   return
-  }
   if(m.type==='clock'){g.line.echo(m.sent);return}
   if(m.type==='error'){serverError=m.text;note(m.text);return}
   if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m);g.places.remember(m.lore?.places)}
@@ -1836,14 +1841,11 @@ async function start(){
    g.placed=g.waking=0
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
-   if(m.practice){
-    const {practicePage}=await import('./practice.js')
-    practice=practicePage(m.practice,{modal,btn,send,resume,show:()=>{if(g.mode==='nav')g.navPaused=true;menuPage='practice'},opening:()=>g.opening.prepare()()})
-   }
-   newcomer=m.practice?m.practice.opening&&!m.practice.visit:m.fresh===true
+   game=m.game
+   joining=null;address(game?.id);markGame(game)
+   newcomer=m.fresh===true
    // A new player can skip the approach on its first frame.
    if(newcomer)g.mirror.fetch().catch(()=>{})
-   history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
    receiveEarth(g.earth,m.earthPage)
@@ -1871,7 +1873,6 @@ async function start(){
    if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
    if(m.fleetNotice){const before=landed;landed=()=>{before?.();note(m.fleetNotice)}}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
-   if(m.practice?.visit)landed=()=>practice.list()
    if(!curtain){landed?.();landed=null}
    g.settled=true
    for(const ms of [0,650,1700,3200,5500])setTimeout(()=>{
@@ -1993,7 +1994,7 @@ async function start(){
   })}
   // While the world is still going up there is nothing to interrupt. Whoever
   // builds it looks at the line when they have finished.
-  line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){const why=serverError||'Connection lost. Try again.';account.look().then(()=>{home();note(why)})}}
+  line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){const why=serverError||'Connection lost. Try again.';joining=null;address();account.look().then(()=>{home();note(why)})}}
  }
  hear(socket)
 }
@@ -2018,7 +2019,7 @@ async function pickUp(){
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{v:5});done(true)
+   send('join',{v:5,game:game?.id});done(true)
   }
  })
 }
@@ -2026,7 +2027,7 @@ async function pickUp(){
 const sealed=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(sealed)}}
 async function welcomeBack(m){
  // Somebody dug while we were away, or this is not who we were: start afresh.
- if(m.practice?.turn!==practice?.turn||m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
+ if(m.game?.id!==game?.id||m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
  if(m.earthPage){g.earth=[];receiveEarth(g.earth,m.earthPage,g.shore)}
  else if(m.earth){g.earth=m.earth;g.shore?.replay(g.earth)}
  if(soar.on)soar.leave()

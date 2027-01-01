@@ -23,6 +23,8 @@ export const walks=[
  {x:-10,z:27,w:28,d:2,y:1.1},
  {x:-10,z:32,w:4,d:8,y:1.1,to:-1.2},
  {x:-10,z:62,w:20,d:68,y:-1.2},
+ {x:-14.5,z:70.25,w:1.35,d:3.5,y:-1.2,to:.32,stair:true},
+ {x:-14.5,z:74.5,w:1.35,d:5,y:.32},
  {x:-22,z:62,w:4,d:68,y:1.1},
  {x:2,z:62,w:4,d:68,y:1.1},
  {x:24,z:61,w:4,d:70,y:1.1},
@@ -60,10 +62,27 @@ export const berth=id=>id===redBoat?['long-slip',7.55,33,Math.PI]:['strait-ferry
 export const slipJobs=['penny','saw','sash','nose','pine','door','line'].map(k=>'sunday.'+k)
 export const hullStage=w=>{
  const work=w?.province?.jobs?.changes
- if(work)for(let i=slipJobs.length-1;i>=0;i--)if(work[slipJobs[i]]?.sunday)return i+1
+ if(work)for(let i=sundayJobs.length-1;i>=0;i--)if(work[sundayJobs[i]]?.sunday)return i+1
  return 0
 }
 export const sling={x:slip.x-7.8,z:slip.z+62,r:2.5}
 export const winch={x:slip.x-17,z:slip.z+62,r:2.6}
 
 export const spareNote='Sunday already carries the first piece. Check it in place and make the matching spare for the next lift.'
+
+// The first seven jobs are already in sailors’ journals. Append to the
+// register so that even an old service receipt keeps its station number.
+export const proofJobs=['pads','cage','horse','scoop','knocks','drum','proof'].map(k=>'sunday.'+k)
+export const sundayJobs=[...slipJobs,...proofJobs]
+export const ironFace={id:'8mfv9j',x:2338.57,z:-2121.49}
+export const testBoat={x:-14.5,z:74.5,y:.32}
+export const haulPost={x:slip.x+24,z:slip.z+62,y:1.1}
+export const stocks={x:slip.x+14,z:slip.z+63,yaw:Math.PI}
+export const onStocks=s=>s?.waiting&&s.x===stocks.x&&s.z===stocks.z
+export const patterns={night:['sunday.cage','Wick’s shutter cage'],match:['sunday.scoop','Kiln’s red scoop'],queen:['sunday.drum','Crow’s two-speed drum']}
+// A drawing records a measurement, never a prize or an occupied mount.
+export const measured=(book,id)=>{
+ const job=patterns[id]?.[0]
+ return !!(book?.done?.[job]||book?.open?.[job]?.drawing)
+}
+export const atPost=q=>!!q&&!q.ride&&!q.row&&!q.deck&&!q.swim&&!q.aboard&&!q.gang&&Math.hypot(q.x-haulPost.x,q.z-haulPost.z,q.y-haulPost.y)<2.45
