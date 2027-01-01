@@ -216,8 +216,8 @@ export function mistHookBoatPose(index,time,state=null){
 
 export const MIST_X=21200
 export const MIST_Z=4200
-export const MIST_FOG_INNER=240     // Full whiteout radius around the rendezvous
-export const MIST_FOG_OUTER=560     // Outer edge where the fog bank tapers smoothly to clear air
+const MIST_FOG_INNER=240     // Full whiteout radius around the rendezvous
+const MIST_FOG_OUTER=560     // Outer edge where the fog bank tapers smoothly to clear air
 export function mistHookFogAt(time,x,z,state=null){
  const c=mistHookCycle(time,state)
  if(c.fog<=.001)return 0
