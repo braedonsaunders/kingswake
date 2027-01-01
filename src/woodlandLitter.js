@@ -37,11 +37,11 @@ export function leafFall(batch,clock,quality){
   vertexColors:true,side:T.DoubleSide
  }),180)
  const p=new T.Object3D()
- function draw(x,y,z,a,s,hue,kind){
+ function draw(x,y,z,a,s,hue,kind,needle=false){
   if(s<.004||weathering.bare>.9)return
   p.position.set(x,y,z)
   p.rotation.set(.84*sin(a),a*.71,cos(a*1.79)*.78)
-  p.scale.set(s,1.3*s,s*1.15)
+  p.scale.set(needle?.19*s:s,1.3*s,s*1.15)
   p.updateMatrix()
   if(kind===2)leaf(p.matrix,...mapleLitter(weathering,hue))
   else if(kind===1)leaf(p.matrix,.59,.45+.24*hue,.059)
@@ -51,6 +51,28 @@ export function leafFall(batch,clock,quality){
   const {x:dx,y:dz}=clock.heading.value
   const wind=1+(g.weather?.storm||0)
   batch.begin()
+  // Each shake frees a few needles. Keep their release points in
+  // world space so that they drift behind even after the walker stops.
+  for(const n of g.crowns||[]){
+   if(!n.mesh.visible||!n.group.visible)continue
+   const m=n.pose.elements
+   if(n.shaking&&quality!=='low'&&(!n.next||g.clock>n.next)){
+    n.next=g.clock+.21
+    const seeds=n.seeds??=[]
+    for(let j=0;j<3;j++){
+     const a=g.clock*13+j*2.4,r=(n.form===11?1.7:3)*(.88+.24*sin(a*7)),h=3+4*Math.abs(sin(a))
+     seeds.push({at:g.clock,x:m[12]+m[4]*h+r*cos(a),y:m[13]+m[5]*h,z:m[14]+m[6]*h+r*sin(a),a})
+    }
+   }
+   if(!n.seeds)continue
+   for(let i=n.seeds.length-1;i>=0;i--){
+    const {at,x,y,z,a}=n.seeds[i],t=(g.clock-at)/3.7
+    if(t>1){n.seeds.splice(i,1);continue}
+    const slip=t*wind*2.6
+    draw(x+dx*slip+.41*cos(t*19+a),y-8*t+.12*sin(t*28),z+dz*slip+.38*sin(t*17+a),
+     a+17*t,.153*(1-t**4),abs(sin(a)),n.form%4,n.form!==1)
+   }
+  }
   for(const n of twigs){
    const kind=n.form%4
    const log=g.w?.province?.logs?.[n.id]

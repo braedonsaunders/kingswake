@@ -11,7 +11,7 @@ const vec = (x,y,z) => new T.Vector3(x,y,z)
 
 // A slab has split down the middle. The two sides still fit at the
 // foot, but one has settled lower, exposing a dark face in the gap.
-function splitBlock(k){
+export function splitBlock(k){
  const faces=[],r=seeded(510+k)
  const tri=(a,b,c,side)=>faces.push(side>0?[a,b,c]:[a,c,b])
  const seam=[-.31,.23,.04][k]

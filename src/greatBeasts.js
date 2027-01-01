@@ -3,7 +3,7 @@ import {prisonerPoint} from '../shared/campLife.js'
 import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
-import {gifts,dens,stakes,awake,cut,wall,wildGround} from '../shared/greatBeasts.js'
+import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
 import {bump,PRI} from './streamQueue.js'
 import {beast} from './beasts.js'
 
@@ -227,68 +227,6 @@ export function burntWatch(root,chart,palette){
   }
  }
 }
-
-// The courses are cut from the pink cliff. The top and bottom edges
-// follow different fractures. Hinges are on the lip nearest the floor.
-export function quarryFace(root,chart,palette){
- let slabs,stones
- function block(n,w,h,d){
-  const m=new Mason(),c=[0xedc7b9,0xe5bbaf,0xf1cbbe,0xeab9ad][n%4]
-  let last
-  for(const [j,y] of (h>3?[-.12,.15,.49,.5,.52,.85,1]:[-.12,.19,.81,1]).entries()){
-   const ring=Array.from({length:9},(_,i)=>{
-    const a=(i+n*.16)*2*PI/9,r=(j===0||y===1?.81:y===.5?.64:1)*(.98+.073*sin(i*37+j*13+n))
-    return [r*w*sin(a),h*y+.21*cos(i*22+n*17)+.51*sin(n*33+i)*y,r*d*cos(a)]
-   })
-   for(let i=0;i<9;i++){
-    const k=(i+1)%9
-    if(j)m.face('rock',c,last[i],last[k],ring[k],ring[i],.78+.18*sin(31*i+n))
-    if(y===1)m.face('rock',c,ring[i],ring[k],[0,h,0])
-    if(!j)m.face('rock',c,ring[k],ring[i],[0,0,0])
-   }
-   last=ring
-  }
-  if(h>3){
-   // Broken half-round holes from the wedges along the upper edge.
-   for(const z of [-.54,-.12,.29]){
-    const x=w*(.77+.04*sin(n*19+z))
-    m.tube('rock',0x453932,[[x-.19,h*.96,z],[x-.026,h*.89,z],[x+.18,h*.72,z+.038]],()=>.071,6)
-   }
-  }
-  const g=m.finish(palette)
-  root.add(g);return g
- }
- return (q,v,now)=>{
-  const d=hypot(q.x-wall.x,q.z-wall.z)
-  if(!slabs&&d<440){
-   slabs=Array.from({length:5},(_,i)=>block(i,2.1,4.95+1.08*cos(14*i),1.33))
-   stones=Array.from({length:11},(_,i)=>block(i,1.22,2,1.23))
-  }
-  if(!slabs)return
-  const visible=d<215&&wildGround(v,cut),state=v.quarry,e=v.tracks?.['den:quarrywarden/0']
-  const falling=e?.wind&&e.move==='rockfall',remain=e?.wind-now
-  for(const [i,g] of slabs.entries()){
-   const drop=state?.fell?1:falling?smoothFall(1-remain/1.6):0
-   g.visible=visible&&drop<1
-   if(!g.visible)continue
-   g.position.set(wall.x-1.14-.44*(i-2)+.28*sin(i*71),6.72,wall.z+(i-2)*2.2)
-   g.rotation.z=-1.55*drop-.032*sin(35*i)-(falling?.035*sin(now*21):0)
-  }
-  for(const [i,g] of stones.entries()){
-   const b=state?.blocks[i],flying=i===10&&e?.wind&&e.move==='heave'
-   const loose=!state?.fell&&!falling&&(i===0||i===1)&&!b&&!(e?.wind&&e.move==='heave'&&i===state.blocks.length)
-   g.visible=visible&&!!(b||flying||loose)
-   if(!g.visible)continue
-   if(loose){g.position.set(wall.x+1.11,8.48,wall.z+(i?1.23:-1.23));g.rotation.set(.11,.2,-.12);continue}
-   if(b){g.position.set(b.x,b.y,b.z);g.rotation.set(0,i*63,0);continue}
-   const u=max(0,min(1,(2.65-remain)*.82)),f=max(0,min(1,1-remain/1.24))
-   const x=wall.x+1.11+(e.x-wall.x-1.11)*u,z=wall.z+(state.blocks.length?1.23:-1.23)*(1-u)+(e.z-wall.z-1.16)*u
-   g.position.set(x+((e.aim?.x??x)-x)*f, e.y+2.2+1.3*u+4*sin(f*PI)+((e.aim?.y??e.y)-e.y-3.5)*f,z+((e.aim?.z??z)-z)*f)
-   g.rotation.z=2*PI*f
-  }
- }
-}
-const smoothFall=t=>max(0,min(1,t))**2
 
 export function lichen(n,palette){
  const m=new Mason()

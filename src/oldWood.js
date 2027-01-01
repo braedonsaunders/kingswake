@@ -1,5 +1,23 @@
 // Upright animals use the same packed skins and pose clock as the herd.
 // Let the shoulder lead. The forearm, chain and knuckles arrive in turn.
+import {Object3D} from 'three'
+
+// Root the forest model a little way down the spine. It stays attached
+// to the chest through each stride, the overhead swing and the final fall.
+const tops={pineent:[4,1.2,.71,7.19],cedarent:[11,1.39,.68,8.22],birchent:[1,1.26,.68,7.48]}
+export const shepherdForms=Object.values(tops).map(t=>t[0])
+export function shepherd(kind,group,mesh,b,crowns){
+ if(!crowns||!tops[kind])return
+ const [form,width,height,y]=tops[kind],joint=new Object3D()
+ joint.position.set(-.15,y-b.hips.position.y-b.chest.position.y,.39)
+ joint.scale.set(width,height,width)
+ joint.rotation.y=.91
+ b.chest.add(joint)
+ const n={group,mesh,form,joint,angle:.91,pose:joint.matrixWorld,shaking:false}
+ crowns.add(n)
+ return n
+}
+
 const {sin,cos,min,max,PI}=Math
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function upright(b,base,scale,seed){
@@ -45,6 +63,7 @@ export function upright(b,base,scale,seed){
    if(unit<1)b.hips.position.y+=unit*pace*.42*Math.abs(sin(phase))
    return
   }
+  b.eyes.scale.y=max(.008,smooth((.93-sit)*2.1)*(1-fall))
   if(scale<.8){
    b.chain.scale.setScalar(.001)
    b.cuff.scale.setScalar(.001)

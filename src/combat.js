@@ -210,6 +210,7 @@ function effects(scene,game) {
   const sparks=many(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending}),170,'Sparks')
   const wet=many(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.42}),90,'Drops')
   const air=vapour(90,{close:true});scene.add(air.mesh)
+  let firstAir=true
   const wake=wakes(scene),shine=star(),glints=[]
   const dummy=new T.Object3D(),color=new T.Color(),d=V(),eye=V()
   const rnd=()=>Math.random()-.5
@@ -218,6 +219,10 @@ function effects(scene,game) {
   const fields=fieldView(scene,game,puff)
   function dirt(x,y,z,k=1){
     for(let i=0;i<4;i++)puff(SMOKE,x+rnd()*.7,y+.1,z+rnd()*.7,[rnd()*1.6*k,.35+.4*Math.random(),rnd()*1.6*k],[.52,.43,.32],.2+.16*k,.9+.5*Math.random(),{alpha:.3,grow:2.2})
+  }
+  game.rockDust=(x,y,z,k)=>{
+    for(let i=0;i<3;i++)puff(SMOKE,x+rnd(),y+.34,z+rnd(),[k*(1.4+2*rnd()),k*(.6+Math.random()),2*k*rnd()],
+     [.79,.62,.54],k*(.68+.56*Math.random()),1.02+.51*Math.random(),{alpha:.47,grow:1.94,drag:1.45})
   }
   function shower(o,way,n,speed){
     for(let i=0;i<n;i++){
@@ -404,6 +409,9 @@ function effects(scene,game) {
       const u=p.age/p.time,size=p.size*(1+p.grow*(1-(1-u)**2.6))
       air.add(p.kind,p.x,p.y,p.z,size,p.seed,u,p.alpha*(p.kind===SMOKE?min(1,p.age*18)*(1-u*u):1-u),p.tint)
     }
+    // Compile the shared dust and spray pass on landing, well before
+    // the first rock comes down. The first billow has no area or ink.
+    if(firstAir){air.add(SMOKE,0,0,0,0,0,0,0,[0,0,0]);firstAir=false}
     air.end()
   }
   // The archer commits to a line before shooting. Track time to contact
