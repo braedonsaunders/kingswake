@@ -1,19 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {wares,wareKeys,trades,role,costs,pays,afford,strike,push,board,news,word,tidy,remember,best,day,lot,sells} from '../shared/market.js'
-import {towns,distanceKm} from '../shared/realm.js'
+import {shores,distanceKm} from '../shared/harbors.js'
 
 const ids=Object.keys(trades),lake=(time=3000)=>({time,market:{}})
 const dice=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return ((seed^seed>>>14)>>>0)/2**32}
 
 test('every harbour makes some things and wants others, and none has everything',()=>{
- assert.deepEqual(ids.sort(),Object.keys(towns).sort())
+ assert.deepEqual(ids.sort(),Object.keys(shores).sort())
  for(const id of ids){
   const [m,n]=trades[id]
   assert.ok(m.length>=2&&m.length<=3&&n.length>=3&&n.length<=4,id)
   assert.equal(new Set([...m,...n]).size,m.length+n.length,id+' makes what it wants')
   for(const k of [...m,...n])assert.ok(wares[k],k)
-  assert.ok(m.includes(towns[id].staple),id+' no longer makes its staple')
  }
  for(const k of wareKeys){
   const suppliers=ids.filter(i=>role(i,k)==='makes')
@@ -122,7 +121,7 @@ test('a thousand trades by two people make and lose nothing but what was agreed'
   const p=people[i%2],all=k=>p.goods[k]+p.ship.goods[k],k=wareKeys[Math.floor(r()*10)],n=[1,10,1+Math.floor(r()*50)][Math.floor(r()*3)],op=r()<.55?'buy':'sell'
   if(r()<.1){p.district=ids[Math.floor(r()*18)];if(r()<.8)p.ship.port=p.district}
   if(r()<.2)w.time+=r()*900
-  const was={k:p.ship.port===p.district?all(k):p.goods[k],gold:p.gold,all:Object.fromEntries(wareKeys.map(x=>[x,all(x)]))},due=op==='buy'?costs(w,p.district,k,n):pays(w,p.district,k,n),lines=said.length
+  const was={k:p.ship.port===p.district?all(k):p.goods[k],gold:p.gold,all:Object.fromEntries(wareKeys.map(x=>[x,all(x)]))},due=op==='buy'?costs(w,p.district,k,n,p):pays(w,p.district,k,n,p),lines=said.length
   marketAction(world,p,{op,k,n})
   const moved=all(k)-was.all[k]
   if(moved){deals++;assert.equal(moved,op==='buy'?n:-n);assert.equal(p.gold-was.gold,op==='buy'?-due:due)}

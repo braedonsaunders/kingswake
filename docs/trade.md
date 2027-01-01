@@ -129,8 +129,7 @@ workshop balances into the pack up to the player's unburdened weight and leaves
 any excess for collection at a harbour market. Packed furniture stays personal.
 
 ## The eighteen towns
-- Each makes two or three staples and wants three or four, from what the place really was (`towns` in
-  `shared/realm.js`, `docs/history.md`). What it makes is cheap and what it wants is dear.
+- Each makes two or three staples and wants three or four, as listed in `shared/market.js`. What it makes is cheap and what it wants is dear.
   Regional specialties also enter the daily shortages and gluts through `shared/market.js`.
 - Prices are for a crate of 100. A price moves with every load and settles again within about a day of lake time (40 minutes). Selling the same
   load twice in one place pays less the second time, so a second route is worth having.
@@ -167,3 +166,17 @@ any excess for collection at a harbour market. Packed furniture stays personal.
 
 Each step ships on its own, is played by a tester from a new character, and passes a test that
 counts every good on the lake before and after a thousand random actions.
+
+## Parcels and standing
+
+A market trader packs a parcel in exchange for crowns or local goods.
+Choose a buyer before leaving. The price travels with the parcel, even if
+another sailor collects it from storage. Return it where it came from to get
+the original payment back. Other markets pay two crowns.
+
+Each sailor has separate standing with each of the seven peoples. A trader
+uses their own people’s opinion, even in a mixed town. Selling wanted goods
+or delivering a parcel builds trust. A friend pays up to 15% less and can
+get up to 15% more for goods from elsewhere. The watch follows people it
+distrusts. Below −60 the gate and pier guards attack on sight. Paying a fine
+settles the warrant. It takes work to earn back trust.

@@ -1,3 +1,5 @@
+import {resident} from '../shared/regard.js'
+import {dweller} from '../shared/peoples.js'
 import {eventPeople} from '../shared/eventPeople.js'
 import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {indoorsAt} from '../shared/indoorPeople.js'
@@ -31,8 +33,6 @@ import {seats} from '../shared/seats.js'
 import {toWorld} from '../shared/galleyDeck.js'
 import {trafficNear} from './marine.js'
 import {company} from '../shared/greatFolk.js'
-import {people,keyOf,spot} from '../shared/questPeople.js'
-import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
 import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
 import {whereIs,DAY} from '../shared/holds.js'
 import {rounds,flightAt} from '../shared/rounds.js'
@@ -51,7 +51,9 @@ function census(d){
  for(let i=0;i<d.npc.length+d.paths.length+shops.length;i++){
   const k=i-d.npc.length,v=shops[k-d.paths.length]
   const kind=d.paths[k]?.kind||(v?.host?'smith':v?.guest||v?.angler?'settler':'merchant')
-  profiles.push({...profileOf(d,d.npc[i],kind,i,v),index:i,key:townKey(d.port.id,i),saved:!!(d.npc[i]||v&&!v.guest&&!v.angler||v?.rival)})
+  const npc=d.npc[i],[x,z]=d.paths[k]?.points[0]||[0,0]
+  const people=npc?resident(d.port.id,npc.role):dweller(d.port,v||{x,z},(Math.imul((i+109)^d.seed,2654435761)>>>0)/4294967296)
+  profiles.push({...profileOf(d,npc,kind,i,v),people,index:i,key:townKey(d.port.id,i),saved:!!(d.npc[i]||v&&!v.guest&&!v.angler||v?.rival)})
  }
  const c={profiles,day,shops,work:streetPlan(d)}
  cache.set(d,c);return c
@@ -102,15 +104,6 @@ export function streetPeople(d,w,players=[],crowd=false){
  const lot=d.lots.find(b=>b.great)
  if(lot)for(const [id,name,as,,x,z,lx,lz,,,more={}] of company[d.port.id]||[]){
   out.push({...d.world(lot.x+x,lot.z+z),y:lot.y+(more.y||0),key:'great-'+d.port.id+'.'+id,as,name,size:more.size,angle:atan2(x-lx,z-lz)-d.yaw,saved:true})
- }
- const seen=new Set()
- for(const p of players)for(const [id,t] of Object.entries(people)){
-  if(!crowd&&child(t)||seen.has(id))continue
-  const story=id.split('/')[0],book=p.quests||emptyJournal(),e=readQuest(story,book)
-  if(!e.page?.at.startsWith(d.port.id+'.')||id!==story+'/'+keyOf(e.story,e.page)||!e.record&&!unlocked(e.story,book,p,w))continue
-  const pos=spot(d,t.by)
-  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a+Math.PI,as:t.as,kid:child(t),size:t.size,saved:true})
-  seen.add(id)
  }
  const moved={}
  for(const t of out)if(flightAt(w.province.justice?.flights?.[t.key],now,moved)){

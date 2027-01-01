@@ -218,7 +218,7 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  const [next,q]=restored(w)
  const where={...q.travel}
  for(const a of [{type:'workshop'},{type:'joinery'},{type:'angling',op:'wind',lure:0},
-  {type:'combat',move:'attack'},{type:'pack'},{type:'realm',op:'pack'},{type:'use'}]){
+  {type:'combat',move:'attack'},{type:'pack'},{type:'market',op:'pack'},{type:'use'}]){
   assert.ok(justiceBlocked(next,q,a))
   next.action(q,a)
  }
@@ -496,7 +496,7 @@ test('a search party sets out once, however long and often its quarry reads in a
  p.shipless=false;p.ship.active=false;p.ship.port=null;p.district=''
  p.travel={x,z,y:w.atlas.height(x,z),yaw:0,pitch:0,steps:0}
  w.msg=m=>{if(/found the trail/.test(m))calls.push(w.w.time)}
- const justice=()=>Object.assign(p.justice??={},{level:4,fine:60,port:'veil',charge:'killing',towns:{veil:{standing:-50,fine:60,last:w.w.time,charge:'killing',level:4,until:w.w.time+7200,cool:400}}})
+ const justice=()=>Object.assign(p.justice??={},{level:4,fine:60,port:'veil',charge:'killing',towns:{veil:{fine:60,last:w.w.time,charge:'killing',level:4,until:w.w.time+7200,cool:400}}})
  justice();p.justice.patrol={due:w.w.time,x,z}
  const run=s=>{for(let i=0;i<s*10;i++){p.hp=100;w.tick()}}
  w.still.add(p.id);w.alone=false;const other=w.add('b','B');other.shipless=false;other.ship.active=false;other.travel={...p.travel,x:x+900,y:w.atlas.height(x+900,z)}

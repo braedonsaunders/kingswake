@@ -3,8 +3,7 @@ import {feasting} from './peoples/humanShore.js'
 import {flag} from './portsStreet.js'
 const {sin,cos,PI,min}=Math
 
-// Paving inlaid with dark setts, traceries of the three voting houses
-// and the brass compass on which the royal standards used to be raised.
+// Dark setts and a brass compass in the paving.
 function inlay(b,r,n,dyed,col){
  const point=(t,u)=>[sin(t)*r*u,.014,cos(t)*r*u]
  for(let i=0;i<n;i++){

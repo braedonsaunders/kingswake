@@ -9,8 +9,8 @@ const low=new Set(['tent','cellar','henhouse','privy'])
 export const cramped=(b,sp)=>low.has(b.type)||sp.h+sp.ridge*.4<2.15&&!sp.openFront&&!sp.tower
 const made=new Map()
 export function placesIn(b,sp){
- const key=b.type+'|'+sp.w+'|'+sp.d+'|'+sp.h
- let got=made.get(key);if(!got)made.set(key,got=lay(b.type,sp));return got
+ const type=b.soup?'soup':b.type,key=type+'|'+sp.w+'|'+sp.d+'|'+sp.h
+ let got=made.get(key);if(!got)made.set(key,got=lay(type,sp));return got
 }
 function lay(type,sp){
  const {w,d}=sp,X=w/2-.42,Z=d/2-.42,seats=[],stands=[],L=-PI/2,R=PI/2
@@ -31,6 +31,16 @@ function lay(type,sp){
    for(const f of [1,-1])for(const g of [.34,-.34])seat(f*(X-1.62),Z*.15+g,f*R,{table:true})
    stand(bx-.9,-Z+1.72,PI);stand(bx+.75,-Z+1.72,PI);stand(X*.5,-Z+1.62,PI,{for:'warm'});stand(X*.5-1,-Z+1.9,PI-.4);stand(-1.05,Z*.62,.5);break
   }
+  case 'icehouse':
+   seat(X-.45,.39,L);seat(-X+.45,.39,R)
+   stand(0,-Z+1.47,PI);stand(.46,Z*.48,0);break
+  case 'hull':
+   for(const f of [-1,1])for(const z of [-2,0,2])seat(f*(X-.58),z,-f*R,{own:true})
+   stand(0,-Z+1.5,PI);stand(0,Z*.5,0);break
+  case 'soup':
+   for(const f of [-1,1])for(let i=0;i<(f<0?4:3);i++)
+    seat(f*(X-.69),-Z+1.42+i*2.12,-f*R,{own:true})
+   stand(0,-Z+1.37,PI,{for:'stir'});stand(-.9,Z*.45,0);stand(.9,Z*.45,0);break
   case 'chapel':{
    const rows=max(3,floor((d-3.2)/1.15)),pw=max(1.2,X-.7)
    stand(0,-Z+1.5,0,{y:.24,keeper:true})
@@ -78,7 +88,7 @@ function lay(type,sp){
   }
   case 'bigtent':
    stand(0,-Z*.35,0,{keeper:true});stand(0,.55,PI);stand(-1.05,-.5,R);stand(1.05,.1,L);stand(0,Z*.7,0)
-   seat(-1.35,-Z*.55,R-.4);seat(1.35,-Z*.5,L+.4);seat(-1.3,.9,R);seat(1.3,1.1,L);break
+   seat(-1.7,-Z*.23,R-.4);seat(1.35,-Z*.5,L+.4);seat(-1.3,.9,R);seat(1.3,1.1,L);break
   case 'leanto':
    seat(-.95,Z*.42,.15);seat(.95,Z*.42,-.15);seat(0,Z*.35,0)
    stand(-X+.65,Z*.98,.2);stand(X-.65,Z*.98,-.2);stand(.35,Z*1.05,0);break

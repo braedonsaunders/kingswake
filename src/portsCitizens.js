@@ -1,3 +1,4 @@
+import {resident} from '../shared/regard.js'
 import {reactFigure} from './reactFigure.js'
 import {passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
@@ -12,7 +13,8 @@ import {submitted} from './webgpu/livingBatches.js'
 import {outdoors,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes,household} from './wardrobe.js'
-import {makePerson} from './people.js'
+import {makePerson,seatKnees} from './people.js'
+import {peoples} from '../shared/peoples.js'
 import {errandPose} from '../shared/streetPose.js'
 import {rounds,flightAt,stopped} from '../shared/rounds.js'
 import {fist,keeps} from './handy.js'
@@ -114,8 +116,8 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0],at=npc?.day||npc
- const people=household(d,at?d.local(at.x,at.z):stall||{x,z},i+109)
+ const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0]
+ const people=npc?resident(d.port.id,npc.role):household(d,stall||{x,z},i+109)
  const named=stall?.rival||stall?.host||stall?.keeper
  const wear=npc?visage(look.name,look.as,people):named?likeness(look.name,look.as,look.dye,null,people):
   look.kind==='guard'&&people==='human'?dye:clothes(look.as,seeded((Math.abs(d.seed)*31+i*977+13+successor)>>>0),people)
@@ -125,7 +127,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  else if(stall?.guest){mug=fist(['tankard','mug'].find(has),{left:true});if(mug)group.getObjectByName('hand1').add(mug)}
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
  if(npc?.role==='market')given(group,'books')
- return {hat,mug,freeHand:look.kind!=='guard',dispose(){
+ return {hat,mug,seatTurn:peoples[people]?.seatTurn,freeHand:look.kind!=='guard',dispose(){
   hat.release()
   body.skeleton.dispose()
   group.traverse(m=>{if(m.isMesh&&m!==body&&!m.geometry.userData.shared)m.geometry.dispose()})
@@ -237,7 +239,7 @@ export function actor(site,i,palette,successor=0){
  const plank=stall?.host&&profile.size<.9?1.131*(1-profile.size):0
  const near=plank?.6*(1-profile.size):0
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
- const {hat,mug,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
+ const {hat,mug,seatTurn,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const sewing=profile.name==='Lady Vey'
  if(sewing)shirt(group,palette)
  const body=group.children[0]
@@ -314,7 +316,7 @@ export function actor(site,i,palette,successor=0){
     const watch=passing(site,g,eye),dx=eye.x-pos.x,dz=eye.z-pos.z,r=hypot(dx,dz)
     const front=a=>atan2(sin(a-group.rotation.y),cos(a-group.rotation.y))
     const a=front(atan2(-dx,-dz)),face=r<4.4&&Math.abs(a)<1.36&&Math.abs(g.walker.y-pos.y)<1.4
-    const friend=familiar||npc&&g.p?.realm?.friends?.includes(d.port.id)
+    const friend=familiar
     if(face&&!regard&&!watch.running&&r>1.4&&t>watch.hello&&t>greetAt&&(friend||sin(i*12.3+t*.71)>.83)){
      watch.hello=t+2.8;greetAt=t+22
      regard={secs:1.82,k:0,smile:.42,side:-1,gesture:friend&&kind!=='guard'?'brim':'nod'}
@@ -432,6 +434,14 @@ export function actor(site,i,palette,successor=0){
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
   const seated=(guest||stall?.rival||p?.act==='sit')&&!escape
+  // Sit across the chair, a little forward of the back rail,
+  // leaving the tail or the folded primaries free on the open side.
+  // The inn already has backless benches along the table.
+  if(seated&&!guest&&seatTurn){
+   group.position.x-=sin(group.rotation.y)*.105
+   group.position.z-=cos(group.rotation.y)*.105
+   group.rotation.y+=seatTurn
+  }
   body.position.y=seated?.43*(1-body.scale.y):0
   last=t;lastNow=now
   if(hurt===2)return true
@@ -481,6 +491,7 @@ export function actor(site,i,palette,successor=0){
    return true
   }
   activity(t,dist,talking)
+  if(seated)seatKnees(bones,body.scale.y)
   if(hurt)reel(t)
   if(threat?.relief!=null&&threat.relief<1.55){
    const sigh=sin(PI*threat.relief/1.55)

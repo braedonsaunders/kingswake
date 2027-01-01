@@ -117,7 +117,7 @@ test('Pearl stays down until the last witness leaves, without losing her place o
  assert.equal(t.name,'Pearl Rowe')
  const other=game.add('visitor','Quill')
  p.travel={x:t.x,y:pen.y,z:t.z+3,yaw:0,pitch:0};other.travel={...p.travel}
- const journal=structuredClone(p.quests)
+ const journal=structuredClone(p.jobs)
  const shoot=n=>bystanders(game,p,()=>{
   const [enemy,{t}]=[...game.watch.contacts].find(([,c])=>c.t.key===key)
   const at={x:t.x,y:t.y+1.3,z:t.z,part:'chest'}
@@ -134,5 +134,5 @@ test('Pearl stays down until the last witness leaves, without losing her place o
  other.travel.x+=500;w.time++;tickCitizens(game,clear,jurisdiction)
  assert.ok(!absent(w,key));assert.ok(!v.bodies.some(b=>b.actor===key))
  assert.ok(neighbours(game,t).some(o=>o.key===key))
- assert.deepEqual(p.quests,journal)
+ assert.deepEqual(p.jobs,journal)
 })

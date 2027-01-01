@@ -2,32 +2,30 @@
 
 A first-person survival, building and sailing game for one to six players, played in a browser and set on the real Lake Nipissing in Ontario.
 
-![A paddle steamer of the Thripp Line at dusk](docs/pictures/steamer.jpg)
+![A dwarven forge ship off Stone Keel](docs/pictures/stone-keel.jpg)
 
-The village on the south shore is burned and its people are gone. You have a canoe, 80 kilometres of lake, and seven peoples between you and whoever took them.
+They came by night, through solid rock, and they took everybody. You were out on the water. Now you have a canoe, 80 kilometres of lake, and seven peoples between you and whoever did it.
 
-> The lake is being rebuilt as a grounded high fantasy on the `next` branch. What that will be is in [the design](docs/design.md). The list and pictures below show the version that is being played now.
-
-- **The real lake.** The shoreline, islands, land heights and depths come from [public survey data](docs/geography.md), one metre in the game for each metre on the lake.
-- **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md). 70 of them can be found and watched on the spot.
-- **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier.
-- **A great hall in every town, and you can walk straight in.** An upturned ship, a parliament where your vote counts, a floating chapel with a loon in it, seven bells you can play. The person who runs the place stands by the big chair. You may sit in it.
-- **A trade in every town, with its doors open.** Plane a plank for a boat, weigh a goose with four weights, blow a glass float, print a newspaper about yourself, or lean over a model of the whole lake and put a pin in the place you want to see.
+- **The real lake.** The shoreline, islands, land heights and depths come from [public survey data](docs/geography.md), one metre in the game for each metre on the lake. So do the cliffs, and nearly every tree on them.
+- **Seven peoples.** Humans, elves, dwarves and orcs keep towns. The Vesk of the marshes, the Gral of the deep and the winged Krell would rather you stayed away. Each has its own bodies, houses, ships, goods and opinion of you.
+- **A story to follow or leave lying.** It starts with a chalk ring on one door in a burned village, and it goes east. Strangers along the way have small troubles of their own.
+- **Eighteen towns** with inns, markets, courts, card players, buskers, dogs and children who will race you to the end of the pier. Every great hall is open. Whoever runs the place stands by the big chair, and you may sit in it.
+- **Great beasts.** They are few, old and dangerous, and each one that falls wakes something in your blood. Bring a friend.
 - **A town of your own.** Land on a shore, light a fire, and settlers arrive by boat. They fell the tree you pointed at and carry the log past you. When the place is worth it, a very polite raider comes to call. Pay him, outstare him, sink his boat on the way in, or stand at the store with your neighbours and their frying pans.
-- **Ships.** Five hulls, broadsides, freight, races, and nineteen paddle steamers that can be ridden, hailed in the middle of the lake, or robbed. They can be stopped with a broadside too, and the Line sends somebody after you for it. A beaten ship can be boarded on foot: over the rail, sword in hand, until her deck is clear and somebody hauls down her colours. A friend can come too.
-- **Islands with a bad name.** The Manitous have a burned hotel, a flooded mine and a rock that talks. Things go wrong for anybody who lands there. Finding out why is up to you, and so is what to do about it.
-- **Weather, wildlife and night.** Fog, squalls, northern lights, and a bear with opinions about your food store.
+- **Dig and build anything.** Terraces, cellars, mines with rails in them, and houses in the manner of whichever people you like best.
+- **Seventeen ships**, from a clinker boat to a carrack, built by four peoples. Trade with them, race them, fire a broadside, or go over the rail sword in hand. Big galleys with oxen at the paddle wheels keep a timetable between the towns.
+- **Weather, seasons and night.** Fog, squalls, northern lights, a lake that freezes over, and a bear with opinions about your food store.
+- **Real history where it happened.** 103 true stories, [each with its sources](docs/history.md).
 
 | | |
 | --- | --- |
-| ![Boarding a steamer at the end of the pier](docs/pictures/pier.jpg) | ![Sturgeon’s Gate at midday](docs/pictures/saint-orra.jpg) |
-| ![Stone Keel under northern lights](docs/pictures/night.jpg) | ![Evening fire in a player’s own town](docs/pictures/evening-fire.jpg) |
-| ![Aiming a broadside](docs/pictures/broadside.jpg) | ![The Coppice Hen in Sylhaven](docs/pictures/inn.jpg) |
-| ![The model of the lake in Still Water](docs/pictures/lake-room.jpg) | ![Blowing a glass float at Ash Isle](docs/pictures/glass.jpg) |
-
-![A burned hotel on Great Manitou, seen from the lake at night](docs/pictures/manitou.jpg)
+| ![Lothalen of the elves](docs/pictures/lothalen.jpg) | ![An orc war galley at Tusk Water](docs/pictures/tusk-water.jpg) |
+| ![Reed-Hold, where the Vesk live](docs/pictures/reed-hold.jpg) | ![High-Anchor at the end of the lake](docs/pictures/high-anchor.jpg) |
+| ![Red-Throat](docs/pictures/red-throat.jpg) | ![The Warden of Drowned Reach](docs/pictures/warden.jpg) |
 
 ![Lake Nipissing in the game](docs/pictures/map.jpg)
+
+What it is meant to become is in [the design](docs/design.md).
 
 ## Play
 
@@ -52,7 +50,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Move, jump, sprint, look | W A S D, Space, Shift, click to capture the mouse |
 | Equipment, belt | I, then select an item and assign it with 1–8 |
 | Empty hands, redraw last item | 0 or Y, or D-pad down |
-| Interact, eat, journal, optional quests | E, Q, C, L |
+| Interact, eat, journal, quests | E, Q, C, L |
 | If wanted | Stow and pay with P or surrender with J |
 | Attack, guard or steady bow, evade | Left click, right click, V |
 | Aerial survey, build on foot, switch view | B, Shift + B, V |
@@ -66,7 +64,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Adjust spade diameter | [ and ] or Shift and scroll. Each step changes the brush by 5 cm |
 | Set, change or clear the height for Grade | X, [ and ], X |
 | Fishing | K near water. Hold and release Space to cast. Strike when the float sinks |
-| Chart or realm, shipyard, field guide | M, N, H |
+| Chart, standing, shipyard, field guide | M, G, N, H |
 | Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, or pulls you onto an open pier edge |
 | Row | A skiff lies at the end of every town pier. E takes the oars, W pulls, A D turn, S backs water, Shift for long strokes. She carries her way. A friend can sit in the stern. Craft one of your own to launch from any shore |
 | Fullscreen | Alt/Option + Enter anywhere, F on foot, or the title, pause and settings buttons |
@@ -124,7 +122,7 @@ node tests/swimming.mjs
 node tests/joinery.visual.js
 node tests/workshop.visual.js
 node tests/justice.visual.js
-node tests/quests.visual.js
+node tests/standing.mjs
 node tests/shore.mjs
 OUT=output/fishing node tests/angling.visual.js
 QUALITY=high TRIPS=west-market,deep-forest node tools/frames.mjs

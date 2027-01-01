@@ -44,7 +44,7 @@ try{
   await page.waitForFunction(()=>JSON.parse(render_game_to_text()).hall.r>.154,null,{timeout:9000,polling:16});await v.key('KeyE',40);await v.until(s=>s.player.gold>before,5000);await v.snap('float');await wait(3000)
  }
  if(h.kind==='finds'){
-  await go(0,1.05);for(const i of [4,2]){const x=q.table.x+(i-4.5)*.35;await at(x,.9,q.table.z+.05);await want(/\w/);await v.key('KeyE',90);await wait(900);await v.snap('ask'+i);await page.evaluate(n=>[...document.querySelectorAll('.lr-choices button,.lr-say button,#dialog button,.lr button')].filter(b=>b.offsetParent)[n]?.click(),riddles[i].yes);await wait(1000);await v.snap('told'+i);await page.keyboard.press('Escape');await wait(500)}
+  await go(0,1.05);for(const i of [4,2]){const x=q.table.x+(i-4.5)*.35;await at(x,.9,q.table.z+.05);await want(/\w/);await v.key('KeyE',90);await wait(900);await v.snap('ask'+i);await page.evaluate(n=>[...document.querySelectorAll('#dialog button')].filter(b=>b.offsetParent)[n]?.click(),riddles[i].yes);await wait(1000);await v.snap('told'+i);await page.keyboard.press('Escape');await wait(500)}
   await v.until(s=>s.player.gold>before,4000)
  }
  // And a word with whoever keeps it.

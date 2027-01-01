@@ -49,12 +49,24 @@ export class Tailor{
  }
  wide(q,span){const o=new Float32Array(q.length),k=span/32767;for(let i=0;i<q.length;i++)o[i]=q[i]*k;return o}
  // A body with this much of everything: fat .6, strong .3, nose -.5 and so on.
- shape(sex,o={},head=null){
+ shape(sex,o={},head=null,people){
   const {a,span,axes,fine}=this.b,V=this.base[sex].slice()
   const lay=(k,x)=>{const q=a[sex+'.'+k];if(!q||!x)return;const f=span[sex+'.'+k]/32767*x;for(let i=0;i<q.length;i++)V[i]+=q[i]*f}
   const two=(v,up,down)=>v>0?lay(up,v):v<0&&lay(down,-v)
   two(o.weight||0,'fat','thin');two(o.muscle||0,'strong','slight');two(o.bust||0,'full','flat');lay('old',max(0,o.age||0))
   for(const n of fine){const x=o[n];if(!x)continue;const q=a['f.'+n],at=a['i.'+n],f=span['f.'+n]/32767*x;for(let i=0;i<at.length;i++)for(let k=0;k<3;k++)V[at[i]*3+k]+=q[i*3+k]*f}
+  // Draw the back of the neck into the shoulders and thicken the
+  // palm about its grip. The same offsets reach the coat and webs.
+  if(people==='gral'){
+   const [hx,hy,hz]=this.mark(V,'curl1')
+   for(let j=0;j<V.length;j+=3){
+    const x=abs(V[j]),y=V[j+1],z=V[j+2],hand=ss(.36,.48,x)*ss(.38,.19,y)
+    const neck=ss(.37,.68,y)*ss(.24,.095,x),back=ss(.14,.48,y)*ss(.36,.21,x)*ss(.79,.66,y)
+    V[j]+=Math.sign(V[j])*(neck*.23*x+hand*.27*(x-hx))
+    V[j+1]+=hand*.16*(y-hy)+.024*back*ss(-.075,.067,z)
+    V[j+2]+=hand*.28*(z-hz)+back*(.21*z-.024)-.024*neck
+   }
+  }
   if(!head)return V
   const W=V.slice(),{ni,nd}=head.a,f=head.span.nd/32767;for(let i=0;i<ni.length;i++)for(let k=0;k<3;k++)W[ni[i]*3+k]+=nd[i*3+k]*f
   this.bare=V;return W
@@ -169,7 +181,7 @@ export class Tailor{
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
  make({sex='m',people,shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false}){
-  const {b,n}=this,{a}=b,V=this.shape(sex,shape,head),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
+  const {b,n}=this,{a}=b,V=this.shape(sex,shape,head,people),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
   for(let i=0;i<full.length;i+=3){const p=full[i]*3,q=full[i+1]*3,r=full[i+2]*3,x=V[q]-V[p],y=V[q+1]-V[p+1],z=V[q+2]-V[p+2],u=V[r]-V[p],v=V[r+1]-V[p+1],w=V[r+2]-V[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [p,q,r]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}}
   for(let i=0;i<n*3;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
   // The tights and skirts that some garments hang from have no skin of their own.
@@ -177,7 +189,7 @@ export class Tailor{
   // Keep the ease of a thick hide on the orcs. Elsewhere take up
   // surplus over the deltoid, leaving the cuff and neckline alone.
   const fitSleeve=(P,m)=>{
-   if(people==='orc')return
+   if(people==='orc'||people==='gral')return
    const [x,y,z]=this.mark(V,'arm1'),[u,v,w]=this.mark(V,'elbow1'),dx=u-x,dy=v-y,dz=w-z,length=dx*dx+dy*dy+dz*dz
    for(let i=0;i<m;i++){
     const j=3*i,X=abs(P[j])-x,Y=P[j+1]-y,Z=P[j+2]-z,t=(X*dx+Y*dy+Z*dz)/length
@@ -598,6 +610,15 @@ export class Tailor{
    const glass={bridgeZ:bridgeZ<5?bridgeZ:ezM-.02,templeX:max(limX[0],min(limX[1],templeX?templeX-.004:.072)),earZ:earZ>-5?min(earZ,ezM+.112):ezM+.105}
    const hatMarks=hairHead?{wide:hairHead.marks.wide,front:hairHead.marks.front+by[2],back:hairHead.marks.back+by[2]}:hairStyle==='bald'?{wide:.152,front:head.marks.front+by[2],back:midZ+by[2]+.165}:{front:head.marks.front+by[2],back:head.marks.back+by[2]}
    Object.assign(marks,head.marks,{eyes:head.marks.eyes.map(([x,y,z,w])=>[x+by[0],y+by[1],z+by[2],w]),...hatMarks,by,glass,foreUV})
+  }
+  // Lift the knee and the tops of the leg wraps together. Keep the
+  // foot, the hip and the hinges of the common walking rig in place.
+  if(people==='krell'){
+   const y=this.mark(V,'calf1')[1]
+   for(let i=0;i<headAt;i++){
+    const k=i*3,m=ss(.21,.11,abs(pos[k]))*ss(.28,.025,abs(pos[k+1]-y))
+    pos[k+1]+=.065*m
+   }
   }
   const rest=this.rest(V,sex,sole)
   marks.neck=this.mark(V,'neck');marks.fore=rest.head[8]*marks.neck[0]+rest.head[10]*marks.neck[2]+rest.head[14]

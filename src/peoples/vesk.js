@@ -199,6 +199,11 @@ function wattle(b,w){
 }
 
 export function house(b,p,l,stage){
+ if(p.croft){
+  for(const m of p.windows)for(const k of [1,2])eye(m.at(0,.26,0),.32,false,k)
+  hump(b,p.span,p.run,p.rise,l.roof,p.seed,stage,{small:true,drop:.39,skew:.38,cells:p})
+  return
+ }
  const {w,d,seed,use,inside,floors}=p,rng=streetRandom(seed),fh=2.83+.44*rng(),Y=inside?.ceiling??fh+.39
  const h=Y+(floors-1)*fh+.84,base=min(-.12,(p.base??p.y)-p.y-.08),outer=use==='outskirts'
  const style=p.room?5:p.shop?.kind==='cloth'?1:p.hall?0:use==='inn'&&!p.shop?3:seed%6

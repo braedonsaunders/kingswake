@@ -1,3 +1,4 @@
+import {peoples} from '../shared/peoples.js'
 import {stationHand} from './stationHand.js'
 import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
@@ -226,6 +227,15 @@ export function* survey(d){
   const [x,z]=q.home?.points?.[0]||q.route?.points?.[0]||[q.x||0,q.z||0]
   q.look=localDress(q.as,q.look,household(d,q.door||{x,z},i))
  }
+ // A pair sharing the soup bench still need to face the pot. Give
+ // each a stool when either needs room for a tail or folded wings.
+ const sitting=plan.list.filter(q=>q.clip==='sit')
+ plan.goods=plan.goods.flatMap(g=>{
+  if(g[0]!=='bench')return [g]
+  const here=sitting.filter(q=>hypot(q.x-g[1],q.z-g[3])<.55)
+  if(!here.some(q=>peoples[q.look.people]?.seatTurn))return [g]
+  return here.map(q=>['stool',q.x,d.level(q.x,q.z),q.z,g[4],(.43+q.rise)/size('stool')[1],0])
+ })
  return plan
 }
 // The inn door yields from either side. Anyone stepping up to it can

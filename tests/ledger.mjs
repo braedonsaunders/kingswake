@@ -41,9 +41,9 @@ try{
  await press('Left');await check('map')
  await press('RB');await check('quests')
  await press('LB');assert.equal(await leaf(),'map')
- await press('LB');await check('realm')
+ await press('LB');await check('standing')
  await press('RB');await press('RB');await press('RB');await cell(0)
- for(const page of ['crafting','skills','holdings','bounties','realm']){
+ for(const page of ['crafting','skills','holdings','bounties','standing']){
   await press('RB');await check(page)
  }
  await press('View');await v.until(s=>s.mode==='play',3000)

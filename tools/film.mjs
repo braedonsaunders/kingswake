@@ -5,21 +5,27 @@ process.env.VITE_DIAG='1'
 import {writeFileSync,mkdirSync} from 'node:fs'
 import {voyage,wait} from '../tests/harness.mjs'
 import {supply} from '../shared/navy.js'
-// from and to are where the camera is and what it looks at, in metres; y is
-// above the lake. ship is x, z, heading.
+import {loadAtlas} from '../server/atlas.js'
+import {district} from '../shared/streets.js'
+// A shot belongs to a town: x is along its quay, z out over the water from it
+// and y above the lake. from and to are where the camera is, what it looks at and
+// how wide it sees. ship is x, z and heading, 0 straight at the town.
 const shots={
- // The bay at sunset, and the brig coming in past the inn.
- bay:{time:1290,secs:15,hull:'brig',ship:[-20962,490,-1.9],sail:1,from:[[-20944,9,556],[-21097,18,384],49],to:[[-20949,7.6,549],[-21100,18,384],46]},
- quay:{time:1312,secs:13,from:[[-21196,3.2,452],[-21131,13,378],46],to:[[-21184,3.8,447],[-21130,13,378],46]},
- mast:{time:1296,secs:13,hull:'brig',ship:[-20968,486,-1.15],sail:2,from:[[-20918,15,508],[-21096,8,444],44],to:[[-20931,13,504],[-21104,9,438],43]},
- above:{time:1300,secs:14,hull:'schooner',ship:[-21130,470,-1.3],sail:1,from:[[-21010,46,560],[-21172,4,404],46],to:[[-21032,42,550],[-21176,5,400],46]},
- galley:{time:1300,secs:13,hull:'packet',ship:[-21150,472,-1.9],sail:2,from:[[-21060,4.2,512],[-21230,12,470],40],to:[[-21064,4.4,508],[-21236,12,468],40]}
+ // Out of the dark with the sun coming up, past the lamps of the dwarves.
+ keel:{town:'lamp',time:1470,secs:15,hull:'liner',trim:'dwarf',ship:[34,150,.5],sail:1,from:[[96,7,172],[-20,20,-40],48],to:[[84,8,160],[-22,22,-40],45]},
+ elves:{town:'bell',time:1455,secs:13,hull:'schooner',trim:'elf',ship:[-40,120,-.5],sail:1,from:[[-70,4,150],[10,16,-30],46],to:[[-62,4.6,142],[12,17,-30],45]},
+ orcs:{town:'thorn',time:1500,secs:13,hull:'frigate',trim:'orc',ship:[30,118,.4],sail:1,from:[[58,5,140],[-8,16,-30],45],to:[[50,5.6,132],[-10,17,-30],44]},
+ reeds:{town:'veil',time:330,secs:13,from:[[-24,3,96],[6,14,-40],46],to:[[-16,3.4,88],[6,15,-40],45]},
+ anchor:{town:'crown',time:1480,secs:14,hull:'brig',trim:'human',ship:[-60,210,-.35],sail:2,from:[[-110,24,250],[20,20,-60],44],to:[[-96,20,236],[22,22,-60],43]}
 }
-const name=process.argv[2]||'bay',out=process.argv[3]||process.env.HOME+'/.scratch/tmp/kingswake/film',s=shots[name],W=+process.env.W||2560,H=+process.env.H||1440
+const name=process.argv[2]||'bay',out=process.argv[3]||process.env.HOME+'/.scratch/tmp/kingswake/film',plan=shots[name],W=+process.env.W||2560,H=+process.env.H||1440
 mkdirSync(out,{recursive:true})
+const A=loadAtlas(),d=district(A,A.ports.find(p=>p.id===plan.town)),spot=([x,y,z])=>{const q=d.world(x,z);return [q.x,y,q.z]},view=([e,l,f])=>[spot(e),spot(l),f]
+const s={...plan,from:view(plan.from),to:view(plan.to)}
+if(plan.ship){const [x,z,turn]=plan.ship,q=d.world(x,z),o=d.world(x+Math.sin(turn)*10,z-Math.cos(turn)*10);s.ship=[q.x,q.z,Math.atan2(o.x-q.x,q.z-o.z)]}
 const v=await voyage('film',({p,w,world,ashore})=>{
  const [x,,z]=s.from[0];w.time=s.time;p.shipless=false;p.god=true;ashore(x,z,Math.max(world.atlas.height(x,z),.2))
- if(s.ship){Object.assign(p.ship,{active:true,port:'',hull:s.hull,x:s.ship[0],z:s.ship[1],yaw:s.ship[2],sail:s.sail??1,canvas:1,speed:s.speed??2,anchor:false,grace:1e9,ambush:1e9});supply(p.ship)}
+ if(s.ship){Object.assign(p.ship,{active:true,port:'',hull:s.hull,fit:{...p.ship.fit,paint:s.trim},x:s.ship[0],z:s.ship[1],yaw:s.ship[2],sail:s.sail??1,canvas:1,speed:s.speed??2,anchor:false,grace:1e9,ambush:1e9});supply(p.ship)}
 },{quality:'high',width:W,height:H,options:{fov:70}})
 const {page}=v
 try{

@@ -1,3 +1,4 @@
+import {passages} from './passages.js'
 // Where the harbour towns of the lake stand: the landing, and the water in front of it.
 export const ports=[
  {"id":"west","name":"Still Water","kind":"haven","people":["human"],"x":-34568.47,"z":4643.01,"yaw":0.365,"landX":-34540.19,"landZ":4749.31},
@@ -19,3 +20,9 @@ export const ports=[
  {"id":"drift","name":"Lungehold","kind":"fort","people":["orc","human","elf","dwarf"],"x":-34159.73,"z":-2993.54,"yaw":-3.4325,"landX":-34104.92,"landZ":-3088.92},
  {"id":"ash","name":"Ashen Spit","kind":"forge","people":["human"],"x":5324,"z":2610.87,"yaw":-0.375,"landX":5324,"landZ":2720.87}
 ]
+
+export const shores=Object.fromEntries(ports.map(p=>[p.id,p]))
+export const ids=Object.keys(shores)
+export const isPort=id=>typeof id==='string'&&Object.hasOwn(shores,id)
+export const distanceKm=(a,b)=>a===b?0:passages[a]?.[b]??passages[b]?.[a]??directKm(a,b)
+const directKm=(a,b)=>Math.hypot(shores[a].x-shores[b].x,shores[a].z-shores[b].z)/1000

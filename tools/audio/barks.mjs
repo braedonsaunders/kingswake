@@ -1,7 +1,7 @@
 // Short things people shout. [Tags] direct the actor and are never shown.
 // Every voice has its own words, so a crowd does not sound like one person.
 // The people with a name greet whoever walks up: the first time, every other
-// time, and when business is done (a sale, a seal, a letter taken).
+// time, and when business is done (a sale).
 const known={
  'Kit Gannet':['Kit Gannet. First pilot, until somebody better can swim.','Back in one piece. Good.','That’s settled, then.'],
  'Osric Grey':['Step up, step up. If it floats, I sell it.','[pleased] There you are! I was about to lower my prices.','Sold! And you got the better of me.'],
@@ -39,8 +39,8 @@ const known={
  'Orrin Chime':['You came up the hard way. I heard you breathing.','I know that step.','Go down gently.'],
  'Rain Crow':['Staff, shawl, candle? You’ll want the shawl.','Back again! How are the knees?','God go with your feet.'],
  'May Dove':['Hold still. You’ve a good chin for a saint.','Mind the dust. It’s mostly bishops.','That’s set in stone now.'],
- 'Clemency Vale':['Wipe your feet. The king isn’t here, but the floor is.','I kept a chair for you.','I shall see that it is entered.'],
- 'Odo Penn':['Purveyor to the late court. Everything must go.','My dear friend! Do buy something.','Exquisite. Ruinous. Thank you.'],
+ 'Clemency Vale':['I kept a chair for you.','I kept a chair for you.','I shall see that it is entered.'],
+ 'Odo Penn':['My dear friend! Do buy something.','My dear friend! Do buy something.','Exquisite. Ruinous. Thank you.'],
  'Iris Quill':['If it’s blood, use cold water.','You’ve got something on your collar. You always have.','There. Good as new.'],
  'Fara Nine':['Speak up. The glass is listening.','I heard you from the quay. You hum.','Carried, on a clear note.'],
  'Colm Rust':['If it’s broken, I want it.','Well, look what washed up.','No returns. It’s all returns.'],
@@ -84,7 +84,7 @@ export const barks={
   deck:['[shouting] Over the side with them!'],deckflee:['[pained] I yield! Mind the knees!'],
   spotted:['[hissing] We’re seen! Leg it!','[shouting] Leave it! No, take it! Run!'],
   nabbed:['[breathless] All right, all right! It’s only a turnip!','[panting, laughing] You’ve a fair turn of speed, I’ll give you that.'],
-  idle:['[muttering] The king owed me eleven months. I’m still counting.','[humming quietly] Mm, hm hm, down by the water...','[grumbling] One more night on this ground and my back’s done.'],
+  idle:['[humming quietly] Mm, hm hm, down by the water...','[grumbling] One more night on this ground and my back’s done.'],
   spot:['[shouting] Stand where you are!','[shouting] Eyes up, lads! One on the path!','[calling out] You picked a poor road, traveller!'],
   attack:['[shouting] Now! Together!','[growling] Give me the purse!','[shouting] Cut them off from the water!','[shouting] Keep at it! They’re tiring!'],
   hurt:['[grunts in pain] Ach! You’ll pay for that!','[pained] Mother of...','[grunts in pain] Ungh... curse you!'],
@@ -132,7 +132,7 @@ export const barks={
   rain:['Good for the leeks. Bad for me.','[grumbling] I put that washing out an hour ago.'],
   storm:['[calling out] Get the shutters! It’s coming in sideways!'],
   night:['[quietly] You’re out late. Or early.'],
-  talk:['They say the pilots want their own hall. I’d settle for a dry one.','My wife’s cousin saw the king once. Said he was shorter.','Price of nails. Don’t get me started.'],
+  talk:['They say the pilots want their own hall. I’d settle for a dry one.','Price of nails. Don’t get me started.'],
   boat:['That yours, tied up out there? She’s a beauty.']},
  'folk-2':{
   bump:['Oi. There’s a whole street, you know.','[grumbling] Walk round, walk round.'],
@@ -156,7 +156,7 @@ export const barks={
   rain:['It’ll be on till supper, that.','[wry] I came here for my health, you know.'],
   storm:['[calling out] Boats up the slip! Come on, before it breaks!'],
   night:['[softly] There’s a ring round the moon. Snow, my mother would say.'],
-  talk:['I walked here from the city. Eleven days. I’ll not walk back.','No king, no taxes. No king, no roads either.','If you see a grey dog about, he answers to Bishop.'],
+  talk:['I walked here from the city. Eleven days. I’ll not walk back.','If you see a grey dog about, he answers to Bishop.'],
   boat:['I counted nine sails this morning. Nine! It was two in the spring.']},
  'folk-4':{
   bump:['Hey! Careful!','[giggles] Sorry! No, wait, that was you.'],
@@ -204,7 +204,7 @@ export const barks={
   rain:['Ah, it’s only spitting.','[sighs] That’s the hay ruined, so.'],
   storm:['[worried] My lad’s still out in that.'],
   night:['Safe home, now.'],
-  talk:['Eleven families came in this month. We found beds for ten and a table for one.','The ferry cook’s hiding something. Nobody buys that much porridge.','I’ve buried one king. I’m in no hurry for the next.'],
+  talk:['Eleven families came in this month. We found beds for ten and a table for one.','The ferry cook’s hiding something. Nobody buys that much porridge.',],
   boat:['You’ll bring her back in one piece, I hope.']},
  'folk-6':{
   bump:['Excuse you.','[tuts] In a hurry, are we?'],
@@ -216,7 +216,7 @@ export const barks={
   rain:['Mind the planks. They’re like soap in this.','[grumbling] Third day. Third day of this.'],
   storm:['[shouting] Cover the stalls! Quick, quick!'],
   night:['We’re closed. Unless it’s urgent. Is it urgent?'],
-  talk:['He said he’d be back by harvest. He didn’t say which.','They found a fourth chest down by the piles. Empty, of course.','I’d vote for the cat, if she’d stand.'],
+  talk:['He said he’d be back by harvest. He didn’t say which.','They found a fourth chest down by the piles. Empty, of course.',],
   boat:['Whose is the big one? She’s blocking my light.']},
  bosun:{
   sail3:['[shouting] All of it! Let her fly!','[shouting] Full sail! Haul away!'],
@@ -260,7 +260,7 @@ export const barks={
   burning:['[shouting from above] Boat afire! Off the islands! Boat afire!'],
   lights:['[calling from above, quietly] Captain. Captain, look up.','[calling from above, awed] There they are. Look at that. Just look at that.'],
   clear:['[calling from above] Sky’s breaking up. There’s blue behind it.'],
-  idle:['[calling from above] Heron! Off to the left. Big fella.','[singing softly to himself] And the king went down to the river to drink...','[calling from above] You can see three ports from up here!']},
+  idle:['[calling from above] Heron! Off to the left. Big fella.','[calling from above] You can see three ports from up here!']},
  gunner:{
   left:['[shouting] Port side! Fire!','[shouting] Port guns! Give it to them!'],
   right:['[shouting] Starboard side! Fire!','[shouting] Starboard guns! Now!'],
@@ -430,7 +430,7 @@ const daily={
   rain:['[sighs, amused] And the washing out. Of course the washing’s out.'],night:['[softly] That’s the kettle off and the cat in. We’re done for the day.'],morning:['[warm] Good morning to you! There’s nothing wrong with it so far.'],boat:['I always say a wee word when they go out. And a longer one if they’re late.']},
  'folk-6':{
   greet:['[dry] You’ve caught the sun. You can keep it.','Shut the gate behind you. There’s no gate, but shut it.','[friendly] Oh, it’s you. I’ll stop frowning.'],
-  talk:['She’s had that hat since the old king. It’s had more outings than he did.','Nineteen pies I made for that fair, and they gave it to a marrow.','He says he’s an explorer. He can’t find the pump.','There’s two kinds of people in this town, and I’m tired of both.','My sister’s moved to the city. She writes to say it’s big.','I’m not one to complain. Ask anybody I’ve complained to.','They put a bench there, and now people sit on it. I don’t know what they expected.'],
+  talk:['Nineteen pies I made for that fair, and they gave it to a marrow.','He says he’s an explorer. He can’t find the pump.','There’s two kinds of people in this town, and I’m tired of both.','My sister’s moved to the city. She writes to say it’s big.','I’m not one to complain. Ask anybody I’ve complained to.','They put a bench there, and now people sit on it. I don’t know what they expected.'],
   rain:['Lovely. That’s the step washed.'],night:['[low] Some of us have beds to go to. Some of us have other people’s to watch.'],morning:['I’ve swept this step, and I’d like it to stay swept until at least the bell.'],boat:['There’s a man asleep in that one. I’ve been watching since breakfast. He’s very good at it.']}
 }
 // Québécois reactive shouts (4 voices x 12 shouts) for nearby events within 15 m.

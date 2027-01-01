@@ -1,7 +1,7 @@
 import {localTrade} from './refining.js'
 import {wares,wareKeys,sells,pays,costs,afford} from './market.js'
 import {keepOf} from './townLife.js'
-import {towns} from './realm.js'
+import {shores} from './harbors.js'
 // What a town sends out on its barges and what comes back, what its own market
 // asks and pays, and what its workshops can be told to make. The rules only:
 // server/routes.js carries them out and the town book reads the same ones.
@@ -38,7 +38,7 @@ export function routeError(v,h,line,mine=()=>true){
   if(!mine(t)&&!v.builds.some(b=>b.done&&b.kind==='market'&&Math.hypot(b.x-t.x,b.z-t.z)<120))return t.name+' has no market'
   return ''
  }
- if(typeof to!=='string'||!Object.hasOwn(towns,to))return 'Choose a harbour'
+ if(typeof to!=='string'||!Object.hasOwn(shores,to))return 'Choose a harbour'
  if(wares[bring]&&!sells(to,bring))return 'They do not sell that there'
  return ''
 }

@@ -6,7 +6,7 @@ import {aside} from './throng.js'
 import {direct,act,rest} from './stageDirections.js'
 // Talking to somebody. The eye goes to them, the world behind them softens, and
 // what they say and what can be said back is laid over the picture. The pages
-// themselves come from the realm and the landmarks; this only sets the scene.
+// themselves come from towns and landmarks; this only sets the scene.
 const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(sin(a),cos(a))
 export function makeParley(g){
  let who=null,k=0,going=false,side=1,line='',pretend=0,reading='',heard=false,spans=[],body=null,seat=null
@@ -150,22 +150,4 @@ export function makeParley(g){
  aside.with=q=>q===who?.q
  aside.test=(x,z,q)=>self.on&&!(q&&q===who?.q)&&self.apart(x,z)
  return self
-}
-// Rearranges a page of the realm's book into a scene.
-export function stage(root,g,{leave,extra=''}){
- const card=root.querySelector('.lr-audience');if(!card)return false
- const cap=card.querySelector('figcaption'),art=card.querySelector('article'),pl=document.createElement('div'),said=document.createElement('section'),name=document.createElement('div'),line=document.createElement('div'),answers=document.createElement('aside')
- pl.className='pl';said.className='pl-said';name.className='pl-who';line.className='pl-line';answers.className='pl-answers'
- name.append(...cap.childNodes)
- for(const q of art.querySelectorAll('.did,blockquote'))line.append(q)
- // First what there is to know, then what there is to say: answers before errands.
- for(const n of art.querySelectorAll('button:disabled+.lr-note')){const b=n.previousElementSibling;(b.querySelector('span')||b).append(n)}
- const buttons=[...art.querySelectorAll('button')].filter(b=>!b.closest('.wares,.mk'));for(const b of buttons)b.remove()
- answers.append(...art.childNodes);for(const row of answers.querySelectorAll('.lr-row,.lr-options'))if(!row.textContent.trim())row.remove()
- const tidy=b=>{for(const n of [b,...b.querySelectorAll('*')].flatMap(e=>[...e.childNodes]))if(n.nodeType===3)n.data=n.data.replace(/\s*›\s*$/,'');return b}
- answers.append(...buttons.filter(b=>b.matches('.lr-choice')).map(tidy),...buttons.filter(b=>!b.matches('.lr-choice')).map(tidy))
- answers.insertAdjacentHTML('beforeend',extra+leave)
- said.append(name,line);pl.append(said,answers);root.replaceChildren(pl)
- g.parley.page(line,line.textContent)
- return true
 }

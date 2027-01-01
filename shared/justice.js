@@ -16,8 +16,8 @@ export const watches={
  salt:watch('Salt Scales',0x4277a0,9,'Hands clear. I’ve had tax men try less.','Drop the sacks! Get behind the pans!'),
  kiln:watch('Cinder Patrol',0xab4a2d,9,'Mind the powder carts. Put that away.','Shut the powder shed! Make room!'),
  rook:watch('Black Spurs',0x503257,8,'Only sworn riders bear arms inside the fort.','To the walls! Hold the stair!'),
- white:watch('Cloister Guard',0x637389,13,'Even a king must lay down his arms here.','Into the cloister! Close the screens!'),
- crown:watch('Crown Ward',0x713671,8,'Steel sleeps in the royal precinct. That goes for you too.','Shut the palace gates! Guard both ends of the bridge!'),
+ white:watch('Cloister Guard',0x637389,13,'Lay down your arms in the cloister.','Into the cloister! Close the screens!'),
+ crown:watch('Crown Ward',0x713671,8,'Steel sleeps in the palace. That goes for you too.','Shut the palace gates! Guard both ends of the bridge!'),
  bell:watch('Bell Ringers',0x32778c,10,'See those windows? I’d hate to send you the bill.','Ring three! Clear the glassworks!'),
  pine:watch('Pine Rangers',0x276246,12,'Keep that for the wolf track. Empty hands here.','Fall back to the lodge! I’ll cover you!'),
  tarn:watch('Net Keepers',0x346074,12,'Nobody wants another hole in the nets. Stow it.','Cut the lines! Push the boats off!'),
@@ -79,7 +79,7 @@ export const watchCalls={
   'Easy! There’s a soul behind you.','I’m running short of patience.','Think what a night in the stocks feels like.','Do as you’re told and we’ll say no more.'
  ],
  start:[
-  'Halt, in the king’s name!','After that one!','Take the far side. Go!','Stop there! You’re wanted!',
+  'After that one!','Take the far side. Go!','Stop there! You’re wanted!',
   'Clear a lane for the watch!','There goes our warrant!','You two, with me!','Give chase! I’ll take the lead.',
   'Make way! Let me through!','Off your heels, lads!','I’ll have you back in irons!','Quick now, before we lose them!'
  ],

@@ -1,3 +1,5 @@
+import {band,speaker} from '../shared/regard.js'
+import {standingPage} from './standing.js'
 import {smoothHeight} from './earthBrush.js'
 import {earthTools} from './earthTools.js'
 import {mineNext} from './mineGuide.js'
@@ -41,8 +43,7 @@ import {heading,goods,plans,crafts,talents,tools,distance,strokes,narrow,wide,br
 import {makePenBook} from './penBook.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
-import {quests as rumours} from '../shared/quests.js'
-import {createQuests} from './quests.js'
+import {createQuests} from './jobBook.js'
 import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
@@ -215,6 +216,7 @@ g.note=note
 g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
 let gone=new Set(),hub='',talkReq=0,talkStack=[],talkNow=null
+const greeted=new WeakMap()
 async function converse(site,mark,node,opts={}){
  const req=++talkReq,stop=g.w.province.justice?.stops?.[site.id+'.'+mark.id]
  if(!node&&stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
@@ -223,8 +225,21 @@ async function converse(site,mark,node,opts={}){
   try{await ensureSiteText(site)}catch{return}
   if(req!==talkReq)return
  }
- const night=isNight(g.w.time),t=mark.talk,at=node||opening(t,g.p,g.w,site,night)
+ const night=isNight(g.w.time),t=mark.talk
+ let visitor=g.p
+ if(!node&&site.town){
+  const key='met.'+site.id+'.'+mark.id,met=greeted.get(g.p)||new Set()
+  if(met.has(key))visitor={...g.p,tales:[key]}
+  met.add(key);greeted.set(g.p,met)
+ }
+ let at=node||opening(t,visitor,g.w,site,night)
+ const feeling=mark.personId&&!node&&at!=='shaken'?band(g.p.standing?.[speaker(site,mark)]):''
+ if((feeling==='Welcome'||feeling==='Kin')&&t.nodes.known)at='known'
  let page=!node&&g.dealers?g.dealers.greet(site,mark,t.nodes[at]):t.nodes[at]
+ if(feeling==='Hunted'||feeling==='Distrusted'){
+  const line=feeling==='Hunted'?'Keep away from the watch. They’ll cut you down on sight.':'Keep your hands where I can see them.'
+  page={...page,text:'“'+line+'”',line}
+ }
  if(!node&&site?.id==='land.bearpan'&&mark?.id==='keeper'){
   const ch=ocean?.chart,lodge=nearbyLodge(g.w.province?.builds,site,ch?{ground:(x,z)=>ch.height(x,z),wet:(x,z)=>ch.height(x,z)<-.45}:{})
   if(lodge)page={...page,text:page.text+'<br><br>“'+lodge.line+'”',line:(page.line?page.line+' ':'')+lodge.line}
@@ -238,6 +253,16 @@ async function converse(site,mark,node,opts={}){
  if(!list.length&&!page.end&&!mark.pick&&hub!==at&&t.nodes[hub]&&!t.nodes[hub].end){
   const more=followUp(site,mark,hub,at,gone,g.p,g.w,night)
   if(more.length){list=more;from=hub}
+ }
+ if(mark.personId&&g.p.jobs){
+  await hydratePlayerJobs(g.p.jobs)
+  if(req!==talkReq)return
+ }
+ if(mark.personId&&(from===hub||!list.length||at==='bought'||at==='sold')){
+  const more=()=>converse(site,mark,undefined,{reset:true})
+  const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
+  list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
+  if(mark.trade)list.splice(work.length,0,{i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade},{i:'extra/parcels',say:'Trade parcels',runAction:mark.parcels})
  }
  if(!list.length&&!opts.back)talkStack=[]
  talkNow={site,mark,node:at}
@@ -265,7 +290,7 @@ async function converse(site,mark,node,opts={}){
   const c=t.nodes[from].choices[+b.dataset.say]
   if(from===hub&&!c.act)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
-  if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','bed','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
+  if(!site.town&&['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','bed','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
   // What was asked for may be a page of its own.
   if(c.act&&g.acts?.[c.act]?.(site,mark)===true)return
   // Give the answer time to come back before the next page is chosen.
@@ -534,13 +559,11 @@ g.barter=makeBarter(g,{resume,note,send})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
- const offer=g.p.rumour,track=g.p.quests?.track
  const visiting=shipless(g.p)
  const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
  const back=visiting&&ashore?btn('Go home<span class="desc">Shanty Bay, where your canoe is'+(g.p.mate?' · leave the crew':'')+'</span>','mate-home'):''
- if(!list.length&&!offer)return back&&'<div class="crewmates">'+back+'</div>'
- const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
- return '<div class="crewmates">'+back+accept+list.map(o=>{
+ if(!list.length)return back&&'<div class="crewmates">'+back+'</div>'
+ return '<div class="crewmates">'+back+list.map(o=>{
   const at=whereabouts(o),d=me&&at?Math.hypot(at.x-me.x,at.z-me.z):Infinity
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=o.air?escaped(o.name)+' · '+g.clan.location(o.id):by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
@@ -550,14 +573,13 @@ function crewList(){
   const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
    btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
-  const share=track?btn('Share '+escaped(rumours[track].title)+' with '+escaped(o.name),'lead-'+o.id+'-'+track):''
   const quest=g.p.jobs?.track&&g.jobs?.titleOf(g.p.jobs.track),pass=quest&&d<=85&&g.clan.clan?.with.includes(o.id)?btn('Share '+escaped(quest)+' with '+escaped(o.name),'job-share-'+o.id):''
   const both=g.jobs?.invited().filter(k=>k.by===o.id).map(k=>btn('Join '+escaped(k.title)+'<span class="desc">'+escaped(o.name)+' has taken this on</span>','job-join-'+k.id)).join('')||''
   const j=o.justice,help=me?.foot&&at?.foot&&d<=4&&j?j.boards&&j.until>g.w.time?
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
-  return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
+  return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+pass+ask
  }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here':'Return to Shanty Bay')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
@@ -1039,7 +1061,7 @@ function trigger(k){
  else if(k==='ship')toShip()
  else if(k==='site-map')ledger.open('map')
  else if(k==='ledger')ledger.open()
- else if(k==='realm')ocean.realm()
+ else if(k==='standing')standing()
  else if(k==='next-step')g.goChecklist?.(g.nextAction)
  else if(k.startsWith('need-')){const b=g.w.province.builds.find(b=>b.id===+k.slice(5));if(b)g.goChecklist?.(buildingNeeds(b,suppliesAt(g.w,g.p,b)).action)}
  else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
@@ -1065,15 +1087,6 @@ function trigger(k){
  else if(k.startsWith('cover-')||k.startsWith('free-')){
   const [op,id,n]=k.split('-')
   send('justice',{op,id:+id,[op==='cover'?'fine':'until']:+n});resume()
- }else if(k.startsWith('lead-')){
-  const [,to,id]=k.split('-')
-  send('quest',{op:'share',id,with:+to,rev:g.p.quests?.rev||0});resume()
- }else if(k.startsWith('rumour-')){
-  const id=k.slice(7)
-  if(id===g.p.rumour?.id&&id!==g.p.quests?.track){
-   send('quest',{op:'track',id,rev:g.p.quests?.rev||0});g.lakePin=null;g.hunt='';g.shorePin=null
-  }
-  resume()
  }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
  }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
@@ -1289,12 +1302,12 @@ function press(k){
   }
   if(ledger.key(k))return
   if(k==='KeyL'&&menuPage==='quests')return resume()
-  if(k==='KeyL'&&['journal','realm'].includes(menuPage))return g.quests.open()
+  if(k==='KeyL'&&['journal','standing'].includes(menuPage))return g.quests.open()
   if(k==='KeyJ'&&menuPage==='lakebook')return resume()
-  if((k==='KeyM'||k==='KeyG')&&menuPage==='realm'){resume();return}
+  if((k==='KeyM'||k==='KeyG')&&menuPage==='standing'){resume();return}
   if(k==='KeyG'&&menuPage==='hold'){resume();return}
   if(k==='KeyC'&&menuPage==='journal')resume()
-  if(k==='KeyM'&&menuPage==='journal')ocean.realm()
+  if(k==='KeyM'&&menuPage==='journal')standing()
   return
  }
  if(!view)return
@@ -1328,7 +1341,7 @@ function press(k){
  if(k==='KeyN'){toShip();return}
  if(k==='KeyM')return openBook()
  if(k==='KeyP'&&g.mode==='play'&&g.nextAction)return g.goChecklist(g.nextAction)
- if(k==='KeyG'){if(!g.town.book())ocean.realm();return}
+ if(k==='KeyG'){if(!g.town.book())standing();return}
  if(k==='Tab'&&g.mode==='play')return ledger.open()
  if(k==='KeyI'||k==='Tab'){pack();return}
  if(g.mode==='survey'){
@@ -1418,7 +1431,11 @@ function turnAimed(){
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+function standing(){
+ pose();menuPage='standing'
+ modal('Standing',standingPage(g.p))
+}
+const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,standing,map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
@@ -1460,7 +1477,6 @@ function hud(){
   if($('watch-status'))write('watch-status',watchStatus())
   if(g.mode!=='dialog')return
   if(menuPage==='pack')g.inventory.update()
-  else if(menuPage==='realm')ocean.refresh()
   else if(menuPage==='journal')freshen()
   return
  }
@@ -1468,7 +1484,6 @@ function hud(){
  if(g.mode==='nav'||g.mode==='loading'||g.mode==='workshop')return
  waterHUD(g)
  g.quests.refresh()
- if(g.mode==='dialog'&&menuPage==='realm'){ocean.refresh();return}
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
  if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
@@ -1611,7 +1626,7 @@ function paintIt(dt){
 let lastFold=0,lastAside=0,asideTime=0
 // The charts keep extra paper outside the window for panning. Only
 // their lists scroll. Measuring the paper masks the whole chart.
-const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
+const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even
@@ -1712,7 +1727,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),galley:g.galley.state(),boarding:g.boarders.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),november:g.november?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,jobs:g.jobs.state(),workshop:g.workshop.state(),cards:g.cards.state(),galley:g.galley.state(),boarding:g.boarders.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),november:g.november?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 // One line in the server's log on what went wrong here. Nobody else can see it.
 const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}
@@ -1737,10 +1752,11 @@ async function start(){
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
   if(invitation&&p.pair?.u!==invitation.until){invitation.el.remove();invitation=null}
+  if(p.jobs?.rev!==g.p.jobs?.rev)hydratePlayerJobs(p.jobs)
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

@@ -64,8 +64,11 @@ import {worked} from '../shared/earthArchive.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,roomToRise} from '../shared/lakeside.js'
-import {realmObjective,isPort} from '../shared/realm.js'
-import {ensureSiteText,ensurePortText} from './dialogueStream.js'
+import {shores} from '../shared/harbors.js'
+import {castMember} from '../shared/cast.js'
+import {buildTalk} from '../shared/settle/kit.js'
+import {marketPage,parcelTalk} from './marketBook.js'
+import {ensureSiteText} from './dialogueStream.js'
 import {cartWork,layMine} from './mineGuide.js'
 import {looseRoof,airLimit,packableMine,trackAt} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
@@ -163,7 +166,7 @@ export async function crossing(g,view,api){
  view.mount()
  g.scenery=env.scene
  g.tender=tender(g,env,chart)
- g.people.realm=realm
+ g.people.contact=contact
  g.townAt=()=>g.walker&&townAt(chart,g.walker.x,g.walker.z)
  // Out at the end of the pier, with a ship of one's own lying off it.
  g.pierEnd=()=>{const t=g.townAt();if(!t)return null;const e=t.world(0,t.tip);return {x:e.x,z:e.z,y:1.4}}
@@ -177,7 +180,7 @@ export async function crossing(g,view,api){
  g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
  g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
- let navy,navyLoad,navPending=false,book,bookLoad,realmReq=0,openSeq=0,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
+ let navy,navyLoad,navPending=false,openSeq=0,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
  function prepareNavy(){
   if(navy)return Promise.resolve(navy)
   return navyLoad??=(async()=>{
@@ -187,7 +190,6 @@ export async function crossing(g,view,api){
    return navy
   })().catch(e=>{navyLoad=null;throw e})
  }
- const loadRealm=()=>book?Promise.resolve(book):bookLoad??=import('./realm.js').then(m=>book=m,e=>{bookLoad=null;throw e})
  // Foot positions sent after taking the ladder would put the player
  // straight back in the water when the round trip takes more than a frame.
  let boarding=0
@@ -311,20 +313,18 @@ export async function crossing(g,view,api){
    }
   }
  }
- // Over a stall there is only the counter to read, and nobody's life story.
- async function realm(role,stall=false){
-  const town=!stall&&role&&g.walker&&townAt(chart,g.walker.x,g.walker.z),i=town?town.npc.findIndex(n=>n.role===role):-1
-  const stop=i>=0&&g.w.province.justice?.stops?.[townKey(town.port.id,i)]
+ function contact(id,role){
+  const town=g.townAt(),i=town?.npc.findIndex(n=>n.role===role)
+  if(town?.port.id!==id||i<0)return
+  const stop=g.w.province.justice?.stops?.[townKey(id,i)]
   if(stop?.until>g.w.time&&stop.by!==g.p.id)return note('Already speaking to somebody.')
-  const req=++realmReq
-  g.talking=stall?null:role
-  if(i>=0)g.parley.face(g.towns.person(town.port.id,i)?.actor)
-  const need=new Set([town?.port?.id,g.p?.district,...Object.keys(g.p?.realm?.letters||{})].filter(k=>isPort(k)))
-  try{await Promise.all([loadRealm(),...need].map(p=>typeof p==='string'?ensurePortText(p).catch(()=>{}):p))}
-  catch{if(req===realmReq)g.talking=null;return}
-  if(req!==realmReq||g.mode==='menu'||g.mode==='loading'){if(req===realmReq)g.talking=null;return}
-  dialog('realm')
-  book.openRealm(g,api,role)
+  const site={...town.port,town:true},person={...castMember(id,role),id:role}
+  const mark={id:role,personId:role,face:g.towns.person(id,i)?.actor,talk:buildTalk(site,{...person,craft:person.title})}
+  if(role==='market'){
+   mark.trade=()=>marketPage(g,id,send)
+   mark.parcels=()=>parcelTalk(g,site,mark,api)
+  }
+  api.converse(site,mark)
  }
  // A stall on the square, with whoever keeps it behind the counter.
  function stand(town,q){
@@ -339,7 +339,6 @@ export async function crossing(g,view,api){
  // A thing at a landmark is read where it stands. Anything that moves or can
  // be carried away is asked of the server.
  async function handle({site,mark}){
-  if(site.settle&&mark.talk&&g.jobs?.talkPerson(site.id,mark.id,mark.face,()=>api.converse(site,mark)))return
   if(mark.talk)return api.converse(site,mark)
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded)){try{await ensureSiteText(site)}catch{return}}
   // Something listened to is told while one stands there and hears it.
@@ -443,8 +442,6 @@ export async function crossing(g,view,api){
    return {text:(ladder.down?'Ride back':'Ride the cart')+' · '+ladder.y1+' m'+(crew?' · '+crew:''),go:()=>transfer('climb')}
   }
   if(ladder)return {shaft:ladder.e==='shaft',text:ladder.hoist?'Ride the lift':ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
-  const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
-  const job=g.handiwork.near();if(job?.busy||job?.v>=3)return job.busy?null:{...job,text:job.text+(job.hint?' <span class="hint">'+job.hint+'</span>':'')}
   const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
   const errand=g.town.sending
   if(errand)return {errand,go:()=>g.town.point()}
@@ -582,7 +579,7 @@ export async function crossing(g,view,api){
   const packet=g.ferry.near()
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
   const counter=who?null:stand(town,q)
-  if(counter)add(1.3,counter,{ahead:true,text:'Buy or sell goods  ·  '+town.port.name+' market',go:()=>realm('market',true)})
+  if(counter)add(1.3,counter,{ahead:true,text:'Buy or sell goods  ·  '+town.port.name+' market',go:()=>marketPage(g,town.port.id,send)})
   const stall=g.town.stall(),resident=person?.person?.hold!=null&&person.at
   if(stall)add(resident?1.5:1.1,stall,{text:'Buy or sell goods  ·  '+stall.name,go:()=>g.town.counter(stall.hold)})
   const kid=g.youngsters.at()
@@ -600,25 +597,16 @@ export async function crossing(g,view,api){
   if(rural)add(rural.v,rural.v>2?null:rural,{focus:rural.v<1.2,text:rural.text,go:rural.go})
   const civic=g.great.near()
   if(civic)add(civic.v,civic,{focus:true,text:civic.text+(civic.hint?' <span class="hint">'+civic.hint+'</span>':''),go:civic.go})
-  if(job)add(job.v,job,{focus:!job.still,still:job.still,text:job.text,go:job.go})
-  if(peal)add(.7,peal,{focus:true,text:g.toll.verb(peal),go:()=>g.toll.use(peal)})
   const cat=g.cats?.near()
   if(cat)add(.74,cat,{focus:true,text:'Pet the cat',go:()=>g.cats.use(cat)})
   const pet=g.dogs?.near()
   if(pet)add(.75,pet,{focus:true,text:g.dogs.verb(pet),go:()=>g.dogs.use(pet)})
-  // What somebody has set out to do here comes before their own boat, which will wait.
-  const due=g.quests.ready();if(due?.record&&!g.questFolk?.of(due))add(2.55,null,{text:due.page.task,go:()=>g.quests.talk(due)})
   const seat=g.seats.near()
   if(seat&&(seat.kind==='throne'||!hidden(town,q,seat)))add(-.5,seat,{soft:true,text:g.seats.verb(seat),go:()=>g.seats.use(seat)})
   if(person&&person.priority<1&&(!best||best.soft)&&!g.doorstep.near())return person
   if(best)return best
   const boat=g.hail?.near()
   if(boat)return {soft:true,text:g.hail.verb(boat),go:()=>g.hail.hail(boat)}
-  const tale=g.quests.ready()
-  // Somebody who is standing there in person is spoken to face to face.
-  if(tale&&!g.questFolk?.of(tale))return {soft:true,text:tale.page.task,go:()=>g.quests.talk(tale)}
-  const rest=g.quests.bed()
-  if(rest)return {soft:true,text:'Sleep at the inn, on the house',go:()=>g.quests.sleep(rest)}
   const own=g.skiffs.carried(q);if(own)return {soft:true,...own}
   const door=g.doorstep.near()
   if(door)return {soft:true,text:g.doorstep.verb(door),go:()=>g.doorstep.knock(door)}
@@ -812,7 +800,7 @@ export async function crossing(g,view,api){
   const deck=q.deck,town=deck?null:townAt(chart,q.x,q.z)
   g.market=town?.emissary
   q.underground=chart.height(q.x,q.z)>q.y+2.1
-  const goal=realmObjective(w,p,town)
+  const destination=shores[p.bale?.to]
   const point=chart.nearest(q.x,q.z)
   const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
@@ -820,7 +808,7 @@ export async function crossing(g,view,api){
   const danger=roadThreat(w,q)
   const site=marches.find(c=>distance(c,q)<19&&!v.encounters?.[c.id]?.looted)
   // Somebody you have asked after comes before anywhere you meant to go.
-  const seek=!danger&&g.town.seeking(),chosen=g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.jobs?.pinned?.()||g.lakePin
+  const seek=!danger&&g.town.seeking(),chosen=g.hunt||g.shorePin||g.picked||g.jobs?.pinned?.()||g.lakePin
   const bSite=q.row?null:underMallet(v.builds,q)
   let malletCard=null
   if(bSite&&!danger){
@@ -829,16 +817,16 @@ export async function crossing(g,view,api){
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
+  const clue=!pin&&!danger&&g.jobs?.guide?.(),home=seek||!pin&&!danger&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
   const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null
   const nextAct=story?.action||pinNeeds?.action||(pin&&pin.x!=null?{op:'map',x:pin.x,z:pin.z,name:pin.name||(pin.kind?plans[pin.kind]?.name:'Marked spot'),buildId:pin.kind?pin.id:undefined,label:'Show on map'}:null)
   g.nextAction=nextAct
   const goBtn=nextAct?`<button type="button" class="q-go" data-do="next-step"><kbd>P</kbd> ${nextAct.label}</button>`:''
   const steps=q.swim&&town&&{...town.world(0,town.tip+4.3),y:0}
   const grip=(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&pierLanding(town,q,g.w.province,chart)
-  const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
+  const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:destination)
   const coords=chart.lonlat(q.x,q.z)
-  write('quest',g.mode==='survey'?'':(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
+  write('quest',g.mode==='survey'?'':(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${destination?'Parcel for '+destination.name:''}`)+goBtn)
   const home_=g.holds.here()
   const kit=p.tool==='shovel'&&g.earthTools.kit
   write('bar',beltSlots(p,false,kit)+(owns(p,'shovel')?kitSlot(kit):''))
@@ -1015,6 +1003,6 @@ export async function crossing(g,view,api){
   // second, detailed hull or measure the chart during those first steps.
   if(g.p?.ship&&!g.p.ship.active&&g.walker&&!boatless(g.p))prepareNavy().then(n=>n.preload(),()=>{})
  }
- return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
-  unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;realmReq++;g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
+ return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,move,
+  unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;g.tender.cancel();navy?.close()},state:()=>navy?.state()}
 }

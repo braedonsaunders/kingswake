@@ -1,6 +1,6 @@
 import {outfit,asLook} from './wardrobe.js'
 import {facesFor,heads,figured} from './kinds.js'
-import {towns} from '../shared/realm.js'
+import {cast as towns} from '../shared/cast.js'
 import {folk} from '../shared/citizens.js'
 import {keepers} from '../shared/keepers.js'
 import {rivals} from '../shared/rivals.js'

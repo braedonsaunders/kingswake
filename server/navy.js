@@ -46,7 +46,7 @@ import {give as credit,pay as debit,reward as award,exchange,captain,prize as sp
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
-import {distanceKm,isPort} from '../shared/realm.js'
+import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
 import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
@@ -390,7 +390,7 @@ function yard(world,p,a){
   s.bill=null
  }else if(a.op==='depart'&&port&&s.known.includes(port.id)){
   if(world.w.province?.damageAtSea?.['m'+s.id]?.sunk!=null)return world.msg('Your ship is being salvaged. She will be ready in two minutes.','',p.id)
-  const lock=tiedToPort(world.w,p)
+  const lock=tiedToPort(p)
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   if(!s.waiting&&port.own&&s.port!==port.id&&!vacant(world,s,port))return fail('Another ship lies in that slip.')
   still(s)
@@ -452,12 +452,12 @@ function seize(world,p,s,id){
  if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
  if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 9 knots to board.')
  const c=craft[o.k],e=vessel(-++w.fleet.seq,{...q,people:portOf(world,o.a)?.people},o.k==='trader'?'trader':'scow')
- Object.assign(e,{name:c.name,active:true,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
+ Object.assign(e,{name:c.name,active:true,home:o.a,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
  if(d)e.hp=Math.max(1,Math.round(e.hp*(1-d.damage/d.max)))
  const state=all[key]??={damage:0,max:Math.round(18+c.L*3.8),type:o.k,name:c.name,crew:c.crew,side:1,hit:now-90}
  Object.assign(state,{seized:e.id,returns:now+seaDay})
  w.fleet.enemies.push(e)
- reportCrime(world,p,q,'piracy',9,2)
+ reportCrime(world,p,e,'piracy',9,2)
  board(world,s,e)
 }
 function board(world,s,chosen){
