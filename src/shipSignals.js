@@ -14,6 +14,7 @@ export function signal(mark,s,time){
  // A single-masted boat loses her signal with the spar. The ensign
  // still comes down on the stern staff as she settles.
  const h=hulls[s.hull]
+ if(h.oared)return
  const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spars(s.hull)[1].width)
  const order=s.escort?s.signal:s.hoist,age=time-s.flagAt
  const reply=order&&age>=0&&age<7

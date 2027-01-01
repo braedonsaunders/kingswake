@@ -99,7 +99,7 @@ test('sailing craft lie apart from one another in winter, leave without a jump a
  for(const p of chart.ports)assert.equal(nextIn(chart,boats,p.id,w.time),null)
  for(const p of chart.ports)assert(winterBerths(chart,p).length>=6,p.id+' '+winterBerths(chart,p).length)
 })
-test('every hull stops at the edge, can turn and back away, and is cut out if the ice closes round her',()=>{
+test('Only the ice-breaker keeps going through the pack. Other hulls can back away or be cut free',()=>{
  for(const hull of Object.keys(hulls)){
   const {world,w,chart}=lake(),p=world.add('pilot','Pilot');p.shipless=false;p.travel=null;p.atYard=false;w.fleet.enemies=[]
   const s=p.ship,h=(Object.assign(s,vessel(p.id,s,hull),{uid:s.uid}),specs(s))
@@ -110,6 +110,11 @@ test('every hull stops at the edge, can turn and back away, and is cut out if th
   const helm={helm:0,until:1e9};world.helms.set(p.id,helm)
   let most=0
   for(let i=0;i<260;i++){s.oars=0;world.tick();most=Math.max(most,beset(chart,h,s).fast)}
+  if(h.breaker){
+   assert(s.z<north-20&&s.speed>1,hull+' failed to break a channel')
+   assert.equal(most,0);assert.equal(s.hp,h.hp)
+   continue
+  }
   assert(Math.abs(s.speed)<.6,hull+' still moves '+s.speed)
   assert.equal(most,0,hull+' is inside the ice');assert.equal(s.hp,h.hp)
   const at={x:s.x,z:s.z}

@@ -206,8 +206,8 @@ test('a rowing skiff fits beneath the closed leaves and between the open ones',a
  assert.ok(floats(a,w.province,s))
 })
 
-test('all seventeen hulls and both enemy flagships keep full speed through each fairway',()=>{
- assert.equal(Object.keys(hulls).length,17)
+test('all twenty hulls and both enemy flagships keep full speed through each fairway',()=>{
+ assert.equal(Object.keys(hulls).length,20)
  for(const b of crossings)for(const hull in hulls){
   const h=hulls[hull],s=reach(b,0,hull,h.speed)
   const {tick,w,world}=keeper(s)
@@ -371,7 +371,7 @@ test('at Valnairia every ship under full canvas clears the lift without a knock'
   p.shipless=false;p.travel=null;world.w.time=330
   Object.assign(s,reach(lift,-116,hull,h.speed),{yaw:Math.PI/2-lift.channel.a,anchor:false,active:true,port:'',grace:1e6,ambush:1e9,sail:3,canvas:1})
   supply(s)
-  for(let i=0;i<250&&relative(lift,s).across<=30;i++){
+  for(let i=0;i<Math.ceil(2100/h.speed)&&relative(lift,s).across<=30;i++){
    world.tick()
    assert.ok(!s.aground&&s.hp===h.hp,hull)
    assert.ok(s.speed>0,hull)

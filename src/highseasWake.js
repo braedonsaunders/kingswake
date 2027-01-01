@@ -17,7 +17,7 @@ function rig(u){
   u.rigCount.value=0
   spar.w=spec?.H??1.6
   // For a steamer canvas is the throttle. Her yards stay bare.
-  if(!spec||spec.steam||!s.fit)return
+  if(!spec||spec.steam||spec.oared||!s.fit)return
   if(hull!==s.hull||rig!==s.fit.rig){
    hull=s.hull;rig=s.fit.rig
    plan=spec.masts.map((m,i)=>sailPlan(s,spec,i))

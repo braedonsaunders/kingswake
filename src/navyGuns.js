@@ -42,8 +42,8 @@ export function gunsight(scene,chart,wave){
   at.setXYZW(dots,x,(wave?.(x,z,time.value)||0)+.3,z,size);hue.setXYZW(dots++,colour[0]*k,colour[1]*k,colour[2]*k,kind)
  }
  // Along the path until it meets something that is not the lake.
- function clear(o,to,y,high){
-  for(let i=1;i<18;i++){const t=i/18,x=o.x+(to.x-o.x)*t,z=o.z+(to.z-o.z)*t,h=chart.height(x,z);if(h>.2&&h>(y+4*high*t)*(1-t))return t}
+ function clear(o,to,y,high,end){
+  for(let i=1;i<18;i++){const t=i/18,x=o.x+(to.x-o.x)*t,z=o.z+(to.z-o.z)*t,h=chart.height(x,z);if(h>.2&&h>(y+4*high*t)*(1-t)+end*t)return t}
   return 1
  }
  const out={
@@ -52,18 +52,19 @@ export function gunsight(scene,chart,wave){
    row=dots=0;eye=camera.position;time.value=clock
    let done=null
    if(aim){
-    const {bank,target,pick,load}=aim,h=specs(s),deck=bank==='deck',plan=volley(s,bank,target,h),kind=deck?s.fit.deck:s.ammo
+    const {bank,target,pick,load}=aim,h=specs(s),deck=bank==='deck',plan=volley(s,bank,target,h),kind=deck?h.deck:h.plant==='tug'?'pot':s.ammo
     const far=range(s,target)>plan.max+4,wide=Math.abs(plan.angle)>traverse(bank)+.02,mortar=kind==='pot'
     let good=0
-    for(const {from,to,y} of plan.guns){
-     const d=range(from,to),high=loft(kind,d),reach=clear(from,to,y,high),hit=pick&&!far&&!wide&&reach===1
+    for(const {from,to,y:rail} of plan.guns){
+     const y=rail+(s.lift||0),end=target.y??.12
+     const d=range(from,to),high=loft(kind,d),reach=clear(from,to,y,high,end),hit=pick&&!far&&!wide&&reach===1
      good+=hit?1:0
      const c=far||wide||reach<1?never:hit?sure:ready
-     ribbon((t,v)=>{const u=t*reach;v.set(from.x+(to.x-from.x)*u,(y+4*high*u)*(1-u)+.12*u,from.z+(to.z-from.z)*u)},load<1?ready:c,{lit:load,rest:wait,beat:load>=1&&!far,
+     ribbon((t,v)=>{const u=t*reach;v.set(from.x+(to.x-from.x)*u,(y+4*high*u)*(1-u)+end*u,from.z+(to.z-from.z)*u)},load<1?ready:c,{lit:load,rest:wait,beat:load>=1&&!far,
       // Once they have gone off, look at the shot and not at the line of it.
       alpha:load<1?.1+.6*load*load:1,width:.07,thin:.0019})
      const size=clamp(1+d*.011,1.3,3.6),x=from.x+(to.x-from.x)*reach,z=from.z+(to.z-from.z)*reach
-     mark(x,z,size,load<1?wait:c,far||wide||reach<1?2:0)
+     if(!target.y)mark(x,z,size,load<1?wait:c,far||wide||reach<1?2:0)
     }
     if(mortar)mark(plan.mid.x,plan.mid.z,14,load<1?wait:good?sure:ready,3)
     // How far round the carriages go, and how far out they carry.

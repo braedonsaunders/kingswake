@@ -1,6 +1,16 @@
+import {siteById} from './sites.js'
+import {spotOf,step} from './flight.js'
 import {iceLanding} from './navy.js'
 import {townAt} from './lakeside.js'
 export function findBeach(chart,ship){
+ if(ship.lift){
+  const site=siteById.get(ship.mast)
+  if(!site)return
+  const {x,z}=site
+  const landing=site.settle?.watch?{x,z,y:chart.height(x,z)}:spotOf(site.id,step)
+  if(Math.hypot(ship.x-landing.x,ship.z-landing.z)>38)return
+  return {...landing,yaw:site.yaw,pitch:0}
+ }
  const landing=iceLanding(chart,ship);if(landing)return landing
  // Fan out from the bow first. A tender may cross shallow water but must
  // never put its passengers inside a building or on a sea stack.
