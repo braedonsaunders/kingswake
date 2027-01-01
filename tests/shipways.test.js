@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {headroom} from '../shared/deckJump.js'
+import {sailPlan} from '../src/navyLoft.js'
 import {bombard} from '../src/shipArms.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
@@ -310,6 +311,18 @@ test('The channels clear the gunport lids when the ship runs out her guns',()=>{
     const lid=f.sheer(z/f.half)+(h.lower?1.07:.89)+.07+.24
     assert.ok(bottom>lid+.05,hull+' port '+i)
    }
+  }
+ }
+})
+
+test('The feet of the wing sails clear the helm on every tack',()=>{
+ for(const hull of ['heron','mackinaw','sovereign']){
+  const h=hulls[hull]
+  for(const rig of ['lateen','square','plain'])for(const i of h.masts.keys()){
+   const q=sailPlan({hull,fit:{rig}},h,i)
+   if(!q.width)continue
+   assert.equal(q.cut,'wing')
+   assert.ok(q.head-q.fall>=form(hull).floorY+2.3,hull)
   }
  }
 })

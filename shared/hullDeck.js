@@ -101,7 +101,7 @@ const yards={
  crown:[[34,23],[41,27],[31,19]],
  frigate:[[15,12.2],[21.4,17.5],[13.2,9.4,'lateen']],
  liner:[[6.7],[6.2]],
- sovereign:[[9,6,'wing'],[23,19,'wing'],[12,9,'wing']]
+ sovereign:[[12,6,'wing'],[23,19,'wing'],[15,9,'wing']]
 }
 // The deck plan and bridge clearances include every post. Only the
 // ones carrying a working sail can send the watch up the ratlines.
