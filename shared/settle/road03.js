@@ -1253,7 +1253,7 @@ export default [
   {"x":4.6,"z":10.4,"y":2.5,"colour":16754253,"size":4.2,"night":true,"flame":true}
  ],
  buildings:[
-  {"id":"cookhouse","type":"cookhouse","x":-3.8,"z":-4.2,"a":0,"y":0,"w":6.4,"d":5.2,"name":"The Beaucage Cookhouse","paint":8208173,"seed":41,"open":true},
+  {"id":"cookhouse","type":"cookhouse","x":-3.8,"z":-4.2,"a":0,"y":0,"w":7.4,"d":6,"name":"The Beaucage Cookhouse","paint":8208173,"seed":41,"open":true},
   {"id":"bunkhouse","type":"cabin","x":4,"z":-3.9,"a":-0.08,"y":0,"w":6.6,"d":5,"name":"River-Drivers’ Shanty","paint":9073236,"seed":42,"open":true}
  ],
  beasts:[
@@ -1318,7 +1318,7 @@ export default [
   {"x":-4.2,"z":8.8,"y":2.6,"colour":16755285,"size":1.5,"night":true,"flame":true}
  ],
  buildings:[
-  {"id":"chart-cabin","type":"cabin","x":0,"z":-5.2,"a":0,"y":0,"w":5.8,"d":4.8,"name":"Hydrographic Chart Cabin","paint":4152169,"seed":51,"open":true},
+  {"id":"chart-cabin","type":"cabin","x":0,"z":-5.2,"a":0,"y":0,"w":6.2,"d":5,"name":"Sounding Master’s Cabin","paint":4152169,"seed":51,"open":true},
   {"id":"gear-shed","type":"netshed","x":-2.8,"z":1.8,"a":1.57,"y":0,"w":3.8,"d":3.2,"name":"Diving & Buoy Locker","paint":9190187,"seed":52,"open":false}
  ],
  props:[
