@@ -408,7 +408,12 @@ export async function crossing(g,view,api){
    return null
   }
   if(boarding>g.clock)return {still:true,text:boarding-g.clock>2.65?'':'Waiting for the server to confirm your position…',go:()=>{}}
-  if(q.gang)return boardingOffer('Go aboard '+g.p.ship.name)
+  if(q.gang){
+   // At the foot of a plank the auctioneer can be within arm's reach.
+   const contact=!danger&&g.people.offer(q)
+   if(contact?.who&&contact.aim>.95)return contact
+   return boardingOffer('Go aboard '+g.p.ship.name)
+  }
   const take=g.fleet.offer(q);if(take)return take
   if(q.row){
    const aboard=hulls.beside(q)
