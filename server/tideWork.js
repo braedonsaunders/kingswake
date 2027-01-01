@@ -68,7 +68,7 @@ export function castWork(world,p,key,pos,v,land,end){
  }else if(key==='hold'){
   if(at.y>.18||!chart.water(at.x,at.z)||!anchor(world,p,at))return fail('Make fresh ice close to a low bank.')
  }else if(key==='hush'){
-  p.hushed={...at,hp:p.hp,until:t+12,inside:false}
+  p.hushed={...at,hp:p.hp,until:t+12,inside:hypot(p.travel.x-at.x,p.travel.z-at.z)<3.45}
  }else if(key==='pin'){
   if(at.y<=0||!fix&&at.what==='t')return fail('Set the pin on stone.')
   p.earthPin={...at,until:t+25}

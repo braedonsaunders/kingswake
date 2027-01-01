@@ -7,6 +7,7 @@ import {casting,learned} from '../shared/spells.js'
 import {rankOf} from '../shared/orders.js'
 import {willingPace} from '../shared/stitches.js'
 import {tickJobs} from '../server/jobs.js'
+import {stow,draw} from '../shared/gear.js'
 
 function lesson(){
  const lake=new World(),p=lake.add('a','Anna'),{w}=lake
@@ -155,8 +156,7 @@ test('Anyone can grow stronger. Relief needs an offer and either hand can end it
  assert.ok(!p.relief&&!b.relief)
 })
 
-test('Leaving the bench preserves a cloak’s tier, condition and stitch through the rack',async()=>{
- const {stow,draw}=await import('../shared/gear.js')
+test('Leaving the bench preserves a cloak’s tier, condition and stitch through the rack',()=>{
  const {p,here,sew}=lesson(),rack={}
  p.gear.cloak=11
  ;(p.condition??={}).cloak=63
@@ -261,6 +261,11 @@ test('The wet page, the shoe under the slip and the voices at the stone',()=>{
  here(grove,2,5)
  cast('hush',grove,2,3,siteById.get(grove).y+.56)
  assert.ok(p.hushed?.inside)
+ p.hushed.until=w.time
+ here(grove,2,7);tick(2)
+ assert.equal(state(stone).index,1)
+ here(grove,2,5)
+ cast('hush',grove,2,3,siteById.get(grove).y+.56)
  here(grove,2,7);tick(2)
  assert.ok(!p.hushed)
  assert.equal(state(stone).index,2)
@@ -306,6 +311,11 @@ test('The old nail, the note, the women and the cut reed',()=>{
  here(pool,0,3);p.gear.quiltJack=1;p.worn.body='quiltJack';p.will=100
  sew('watch','quiltJack');sew('brace','quiltJack')
  assert.ok(p.braced);assert.equal(p.will,46)
+ const rack={}
+ assert.equal(stow(p,rack,'quiltJack'),'')
+ assert.equal(p.braced,undefined)
+ assert.equal(draw(p,rack,'quiltJack'),'')
+ assert.equal(p.stitches.quiltJack,'watch')
  next(walkers,'accept');assert.match(state(walkers).step.text,/Eleven/)
  next(walkers)
  at(1484,5616)

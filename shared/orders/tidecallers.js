@@ -137,7 +137,7 @@ export const quests=[
  job('here','listening-stone.linden','He is sitting very still',
   'There’s a man under the stone. He began to groan the spring I came here and yesterday, in that little lull before the rain, I thought he might be coming to the end of it. Could you quiet the wood for me? Just the width of the bowl.',[
    lesson('listening-stone',[2,5],5,'Hush on the offering bowl','hush',[2,3,1.7],'A breath. Another breath, shorter.'),
-   lesson('listening-stone',[2,7],1.5,'Walk out towards the path while it’s quiet','listen',null,'“Here.” A woman. “Here.” A man with a cold. “Here.” Hundreds, taking a turn each. The last gives my family’s old name.'),
+   lesson('listening-stone',[2,7],2.6,'Walk out towards the path while it’s quiet','listen',[2,3,1.7],'“Here.” A woman. “Here.” A man with a cold. “Here.” Hundreds, taking a turn each. The last gives my family’s old name.'),
    ask('listening-stone.linden','Oh. I could have gone to bed.\n\nShe puts a beautiful empty book in your hands.\n\nI’ve had this bound four times. I thought I’d write down what he said when he got to the words. Shall we begin again at the beginning?','There was always someone to take the next turn.')
   ],'Hush learned. Ulla has found a footprint at the quarry.',{requires:['tide.shoe'],rank:3}),
  job('nail',ulla,'Strike while I am looking',

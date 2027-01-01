@@ -55,7 +55,11 @@ export function tend(world,p){
  if(p.braced&&(p.braced.until<=t||p.worn?.body!==p.braced.key))delete p.braced
  if(p.hushed){
   const h=p.hushed,near=p.travel&&Math.hypot(p.travel.x-h.x,p.travel.z-h.z)<3.45
-  if(h.until<=t||p.hp<h.hp||!friend(world,p)||h.inside&&!near)delete p.hushed
+  if(h.until<=t||p.hp<h.hp||!friend(world,p))delete p.hushed
+  else if(h.inside&&!near){
+   if(p.jobs?.open?.['tide.here']?.s===1)lessonCast(world,p,'listen',h)
+   delete p.hushed
+  }
   else if(near)h.inside=true
  }
  if(!r)return
@@ -108,7 +112,7 @@ export function form(world,p,key,pos,v){
   if(pinned){
    // The pegs let go of the cloth. Its hem and the scorch stay on the wall.
    for(const [x,y] of shirtEdge)
-    trace.push({x:at.x+x,y:at.y+y,z:at.z+2.15})
+    trace.push({x:at.x+x-.5,y:at.y+y,z:at.z+2.15})
   }else{
    // Trace the receiving surface at release. On a moving object its
    // impression stays behind. On a bank the line follows the old slope.
