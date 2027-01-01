@@ -15,10 +15,10 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'tools/props'));sys.path.insert(0,str(Path(__file__).parent));sys.path.insert(0,str(root/'tools'))
 from scene import Scene,setup
-from remake import remake,coarser,unit,weld
+from remake import remake,coarser,unit,weld,wrap,sample,faces,cloud
 from ktx import encode
 from beasts import BEASTS,STATUES
-import beasts
+import beasts,great
 work,packer,models=Path(sys.argv[1]),sys.argv[2],Path(sys.argv[3])
 work.mkdir(parents=True,exist_ok=True);setup(work,packer);out=root/'public/wild';out.mkdir(parents=True,exist_ok=True)
 def turned(v,n,e):
@@ -107,6 +107,7 @@ def pieces(name,e):
  return p,np.vstack([g[1] for g in got]),np.vstack([g[2] for g in got]),np.vstack([g[3]+o for g,o in zip(got,at)]),dict(colour=side('colour'),orm=side('orm'))
 def source_mesh(name,e,rigid):
  s=Scene(models/(name+'.glb'));(_,m,v,n,uv,k),=s.parts();maps=s.maps(m);p,n=turned(v,n,e) if not rigid or 'turn' in e else (((v-[(v[:,0].min()+v[:,0].max())/2,v[:,1].min(),(v[:,2].min()+v[:,2].max())/2])/np.ptp(v[:,1])),n)
+ if e.get('photo'):maps['detail']=great.detail(s,v,n,uv,maps)
  if 'lay' in e:p,n=lay(p,n,e)
  return p,n,uv,k,maps
 def build(name,e,rigid):
@@ -117,8 +118,19 @@ def build(name,e,rigid):
   uv=None;maps=dict(colour=None,orm=None)
  elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
  else:p,n,uv,k,maps=source_mesh(name,e,rigid)
+ if e.get('fit'):
+  p,n=great.fit(p,n,e)
+  painter=e.get('paint')
  tris,px=e.get('tris',9000),e.get('px',1024)
- (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter)
+ points=None
+ if e.get('photo'):
+  points=lambda:(p,n,maps['detail'],sample(maps['orm'],uv))
+ v,f=p,k
+ if 'solid' in e:
+  # Close gaps in deep fur before reducing the skin.
+  skin=cloud([(p,n,uv,k)],[dict(colour=None,normal=None,orm=None)],1200000)[0];v,f=wrap(skin,e['solid'])
+  if np.sum(faces(v,f)*v[f[:,0]])<0:f=f[:,::-1]
+ (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter,points=points)
  if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
  else:
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
@@ -137,6 +149,12 @@ def build(name,e,rigid):
    pw/=pw.sum(1,keepdims=True)
   for _ in range(e.get('soft',5)):pw=.5*pw+.5*(A@pw)
   w=pw[back]
+  if 'charm' in e:
+   J['charm']=np.array(e['charm']);up['charm']='neck';names.append('charm')
+   w=np.pad(w,((0,0),(0,1)))
+  if 'rigid' in e:
+   for bone,mask in e['rigid'](P):
+    w*=1-mask[:,None];w[:,names.index(bone)]+=mask
   if e.get('plumb'):P,N,J=square(P,N,w,names,J,ends,e)
  # The game looks down -z.
  F=np.array([-1,1,-1])*e['tall'];flip=np.array([-1,1,-1]);strip=px//4;deep=px+strip;sheets=[np.zeros((deep,px,3),np.uint8) for _ in range(3)]
@@ -149,6 +167,11 @@ def build(name,e,rigid):
    t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
   _,j=near.query(q);ww=w[j]
+  if not level and 'trim' in e:
+   a,h,u,f,binding=e['trim'](sheets)
+   weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
+   kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
+   lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
   if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))
   top=np.argsort(-ww,1)[:,:4];g=np.take_along_axis(ww,top,1);g=np.round(g/g.sum(1,keepdims=True)*255).astype(int);g[:,0]+=255-g.sum(1);q=np.clip(q*F,lo,hi)
   rec=np.zeros(len(q),dtype=[('p','<i2',3),('m','<i2'),('n','i1',4),('t','<u2',2),('j','u1',4),('w','u1',4)])

@@ -3,6 +3,7 @@ import {buildingSpec,buildSeed,roofPitch,gableFront} from '../../shared/settle/k
 import {placesIn} from '../../shared/settle/interiors.js'
 import {builders} from '../peoples/index.js'
 import {cover} from '../peoples/roofCells.js'
+import {cookfire} from '../peoples/fittings.js'
 import {furnish} from './rooms.js'
 import {hash} from '../timbers.js'
 import {sides} from '../portsMason.js'
@@ -88,9 +89,11 @@ export function croft(root,b,y,place,kit){
  for(const q of frame(b,sp,seed)){
   const a=m.at(q.x,0,q.z,q.a)
   if(q.stack){
-   a.facets(kit?'rock':'oak',ruin>.25?0x524747:l.rock,0,0,0,.68,q.h,.39,7)
+   const hearth=kit&&!ruin&&sp.open?1.6:0
+   if(hearth)cookfire(a,hearth,.94,l.rock)
+   a.facets(kit?'rock':'oak',ruin>.25?0x524747:l.rock,0,hearth,0,.56,q.h-hearth,.39,7)
    if(!kit)continue
-   for(let i=0;i<q.h/.36;i++){
+   for(let i=hearth/.36;i<q.h/.36;i++){
     const R=.56-.25*i*.36/q.h
     for(let j=0;j<6;j++)a.at(0,i*.36,0,(j+i*.5)*PI/3).box('rock',i%4?0x766960:0x85786b,0,0,R,R+.04,.35,.186)
    }

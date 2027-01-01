@@ -97,7 +97,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -140,7 +140,7 @@ async function load(kind,p,colour,normal){
  queueUpload(()=>{adopt(colour,c);adopt(normal,n)})
  unpack(raw,book[kind],p.levels)
  if(kind==='cow')for(const g of p.levels)milker(g)
- if(detail&&(kind==='hare'||kind==='fox'))p.levels[0]=guardHairs(kind,p.levels[0])
+ if(detail&&manners[kind]?.locks)p.levels[0]=guardHairs(kind,p.levels[0])
  keepModel(p)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
  for(const g of p.levels)g.boundingSphere=new T.Sphere(new T.Vector3((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2),size*.62)
@@ -164,10 +164,15 @@ export const manners={
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
- bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
+ warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
+ vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
+ irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
+ barrowhound:{walk:1.36,run:8.7,swing:.45,roll:.024,heavy:.38,gaits:.72,warn:.31,tail:[[0,.32],[0,.22]]},
+ redthroat:{walk:1.7,run:10,swing:.44,roll:.023,heavy:.65,locks:.022,gaits:.78,tail:[[.05,.43],[0,.27]],warn:.39},
+ bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{locks:.017,walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
  moose:{walk:1.4,run:8,swing:.42,roll:.03,heavy:.9},buck:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},doe:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},sheep:{walk:.8,run:4,swing:.4,roll:.03,heavy:.5},turtle:{walk:.1,run:.5,swing:.5,roll:.03,heavy:.2},skunk:{walk:.5,run:2,swing:.5,roll:.07,heavy:.3},
  beaver:{walk:.45,run:1.6,swing:.55,roll:.08,heavy:.6},otter:{walk:.8,run:4,swing:.55,roll:.06,heavy:.3,arch:1},raccoon:{walk:.6,run:4,swing:.48,roll:.06,heavy:.4},
- hare:{walk:1.1,run:9,swing:.62,roll:0,heavy:.1,hop:1},porcupine:{walk:.35,run:1.1,swing:.42,roll:.09,heavy:.6},
+ hare:{locks:.009,walk:1.1,run:9,swing:.62,roll:0,heavy:.1,hop:1},porcupine:{walk:.35,run:1.1,swing:.42,roll:.09,heavy:.6},
  goose:{walk:.85,run:4.2,swing:.45,roll:.06,heavy:.2},gander:{walk:.92,run:4.4,swing:.45,roll:.06,heavy:.2}
 }
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
@@ -178,7 +183,7 @@ let plume,white,preyGeo,preyMat
 // ears, muzzle and feet clean and draw only the close coat this way.
 function guardHairs(kind,g){
  const n=g.attributes.normal,p=g.attributes.position,index=g.index.array
- const size=kind==='hare'?.009:.017,ids=[],roots=[],tips=[]
+ const size=manners[kind].locks,ids=[],roots=[],tips=[]
  for(let i=0;i<index.length&&ids.length<680;i+=6){
   const a=index[i],b=index[i+1],c=index[i+2],y=p.getY(c),z=p.getZ(c)
   if(y<size*6||z< -size*12||kind==='hare'&&y>.31)continue
@@ -204,14 +209,18 @@ function guardHairs(kind,g){
  geo.setIndex(new T.BufferAttribute(corners,1))
  return geo
 }
-const pupils={horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
+const pupils={
+ warbear:[.165,1.093,-1.164,.018,-.021],vesksnapper:[.086,.674,-1.382,.02,-.088],
+ irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.125,1.207,-.99,.014,.019],
+ horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]
+}
 const glass=new T.MeshStandardMaterial({color:0x21150e,roughness:.09})
 const sockets=new Map()
 function gaze(kind){
  if(!sockets.has(kind)){
-  const [x,y,z,r]=pupils[kind],[,hx,hy,hz]=book[kind].joints.head
+  const [x,y,z,r,mid=0]=pupils[kind],[,hx,hy,hz]=book[kind].joints.head
   const ball=new T.SphereGeometry(r,10,7).scale(.76,.86,1)
-  const pair=[1,-1].map(side=>ball.clone().translate(x*side-hx,y-hy,z-hz))
+  const pair=[1,-1].map(side=>ball.clone().translate(mid+x*side-hx,y-hy,z-hz))
   sockets.set(kind,mergeGeometries(pair))
  }
  return new T.Mesh(sockets.get(kind),glass)
@@ -312,7 +321,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
    mood.tired+=((want.tired||0)-mood.tired)*(want.tired||mood.tired>.001?1-Math.exp(-dt*11):e24)
    gait+=(speed-gait)*e6
    // A hare has no walk. It sits, or it hops.
-   const run=way.hop?soft(gait/.5):soft((gait-way.walk*1.25)/(way.run*.55-way.walk)),go=soft(gait/(way.walk*.5)),A=way.swing*(1+.55*run)*go
+   const run=way.crawl?0:way.hop?soft(gait/.5):soft((gait-way.walk*1.25)/(way.run*.55-way.walk)),go=soft(gait/(way.walk*.5)),A=way.swing*(1+.55*run)*go
    const stride=mix(stepLength,4*reach*sin(way.swing*1.55)*1.9,run)
    phase=(phase+dt*speed/max(.05,stride*scale))%1
    const breath=sin(t*(1.7-mood.sleep*.85+run*4)+seed*9),w=phase*tau
@@ -326,6 +335,13 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
     if(q.f==='f'){q.u.rotation.x=A*s+.1*lift;q.l.rotation.x=-(.75+.7*run)*lift*way.swing*2;q.e.rotation.x=-.45*lift-.25*A*min(0,s)}
     else{q.u.rotation.x=A*s*.95+.22*lift;q.l.rotation.x=-(.8+.5*run)*lift*way.swing*2;q.e.rotation.x=.75*lift*way.swing*2-.2*A*s}
     q.l.position.copy(q.shin);q.e.position.copy(q.toe)
+    // The shell stays level. A splayed elbow swings out to clear its rim.
+    if(way.crawl){
+     q.u.rotation.y=q.s*A*s*.75
+     q.u.rotation.z=-q.s*.29*lift
+     q.l.rotation.x*=.38
+     q.e.rotation.x=-q.u.rotation.x-q.l.rotation.x
+    }
     const f=((phase+at+.75)%1)
     q.travel=go*stepLength*(f<.5?f-.25:.25-.5*soft((f-.5)*2))
     q.contact=1-soft((f-.5)*12)*soft((1-f)*12)*go
@@ -337,6 +353,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
    bones.chest.rotation.set(run*(way.hop?.36:way.arch?.6:.24)*cw*go+.012*breath,-.08*sw*go,-way.roll*sw*go*.6)
    bones.neck.rotation.set(-.03*breath-.05*s2w*go-run*.18-mood.graze*(bow[kind]??.62),mood.look*.45+.06*sin(t*.4+seed*5)*still,0)
    bones.head.rotation.set(.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4,mood.look*.5+.05*sin(t*.63+seed*3)*still,0)
+   }
+   if(way.crawl){
+    // Draw back behind the forefeet before shooting the neck out.
+    const bite=soft(want.swing||0),coil=soft(want.wind||0)*(1-bite)
+    bones.neck.position.z=joints.neck[3]-joints.chest[3]+reach*(.32*coil-.48*bite)
+    bones.head.rotation.x-=.21*mood.alert+.19*coil
    }
    if(kind==='cow'){
     const nod=go*sin(w)
@@ -411,13 +433,25 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
      bones.head.rotation.x+=leap?.3*load:.09*run
      if(leap)for(const q of legs)q.u.rotation.x+=(q.f==='f'?.83:-.51)*run
     }
-    bones.neck.rotation.x+=mood.alert*(kind==='wolf'?.52:.12)-.31*mood.tired-.29*hit+.3*flinch
+    bones.neck.rotation.x+=mood.alert*(way.warn??(kind==='wolf'?.52:.12))-.31*mood.tired-.29*hit+.3*flinch
     if(want.part==='head')bones.head.rotation.x+=.63*flinch
     if(want.part==='leg')bones.hips.position.y-=reach*.21*flinch
-    bones.chest.rotation.z+=side*flinch*.24
+    bones.chest.rotation.z+=side*flinch*(way.crawl?.065:.24)
     bones.hips.position.y-=reach*(.12*mood.tired+.09*flinch)
-    if(drop){
+    if(drop&&way.crawl){
+     // Fold the legs under the shell. Its broad belly comes down flat.
+     bones.hips.position.y-=reach*.39*drop
+     bones.tail0.rotation.x-=.2*drop
+     bones.neck.rotation.x-=.38*drop
+     bones.head.rotation.x-=.18*drop
+     for(const q of legs){
+      q.l.position.y+=(q.f==='b'?.165:.11)*drop
+      q.u.rotation.z-=q.s*.73*drop
+      q.e.rotation.z+=q.s*.51*drop
+     }
+    }else if(drop){
      bones.hips.rotation.z+=side*1.48*drop
+     if(way.rack){bones.neck.rotation.y-=side*.23*drop;bones.head.rotation.z-=side*way.rack*drop}
      bones.hips.position.y*=1-.67*drop
      for(const q of legs){q.u.rotation.x+=drop*.58;q.l.rotation.x-=drop*1.16}
     }
@@ -430,6 +464,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
+   }
+   if(bones.charm){
+    // A heavy pendant hangs plumb and swings a beat behind the chest.
+    const tilt=bones.neck.rotation.x+bones.chest.rotation.x+bones.hips.rotation.x
+    bones.charm.rotation.x=-tilt+.23*go*sin(2*w-.47)
+    bones.charm.rotation.z=.055*sin(3*t)+.08*go*sin(w)-bones.hips.rotation.z
    }
    return true
   }

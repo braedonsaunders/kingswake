@@ -68,7 +68,7 @@ function shade(m,l,r,h,depth,sag,skew){
  for(let i=0;i<n;i++){
   const pt=(k,v)=>[r*(2*k/n-1),h-sag*sin(PI*k/n)+.48*v,depth*v+skew*(k/n-.5)]
   const a=pt(i,0),c=pt(i+1,0),u=pt(i+1,1),v=pt(i,1)
-  const col=i%6===3?l.trim:i%3?lime:l.dye
+  const col=i===1||i===n-2?l.port.id==='drift'?0x803827:0x39586a:l.style?.cloth??lime
   m.face('canvas',col,a,c,u,v,.74)
   m.face('canvas',col,v,u,c,a,.71)
   m.beam('oak',soot,a,c,.073)

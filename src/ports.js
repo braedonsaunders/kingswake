@@ -20,7 +20,7 @@ import {centrepiece,engrave} from './portsSquare.js'
 import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,gulls} from './portsAir.js'
 import {moor} from './portsFleet.js'
-import {lettering,charter,millSails} from './portsCivic.js'
+import {charter,millSails} from './portsCivic.js'
 import {square,lookout} from './portsCourts.js'
 import {actor} from './portsCitizens.js'
 import {makeThrong} from './throng.js'
@@ -38,6 +38,7 @@ const {hypot,cos,sin,max}=Math
 
 function draw(b,p,who,k,d){
  const m=b.at(p.x,p.y,p.z,p.a),[own,l]=who(p)
+ m.style=l.style
  switch(p.type){
   case 'house':
    own.house(m,p,l,k)
@@ -164,7 +165,7 @@ function unmerge(site,keep){
 function mergeStatic(site,stage){
  const active=site.wards.filter(w=>(stage||!w.inner)&&w.done&&w.group.visible)
  const pots=site.bustle?.pots?.length||0
- const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots+'|'+(site.sign?.board.id||0)
+ const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots
  if(site.mergeKey===key)return
  // Only the incoming ward needs new uploads. Keep the handles of any
  // walls and stock that are still here while rebuilding the other groups.
@@ -201,7 +202,6 @@ function mergeStatic(site,stage){
  if(site.well?.staticMeshes)for(const m of site.well.staticMeshes)addMesh(m,site.well.root.matrix)
  if(site.bustle?.pots)for(const p of site.bustle.pots)for(const m of p.pot.children)addMesh(m,p.pot.matrix)
  if(stage){
-  if(site.sign)still.push(site.sign.board)
   site.staged=stageSet(stage,site.quality,still,shelves,keep)
  }
  const merged=new T.Group(),hidden=[]
@@ -268,10 +268,9 @@ function disposeWharf(site){
  site.people.length=0
  site.bustle?.dispose();site.bustle=null
  for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
- site.sign?.dispose()
  site.fleet?.dispose()
  site.flock?.dispose()
- site.sign=site.charter=site.mill=site.fleet=site.flock=site.hoist=null
+ site.charter=site.mill=site.fleet=site.flock=site.hoist=null
 }
 
 // Everything in the first silhouette uses one material. A single upload
@@ -539,7 +538,6 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
       site.mill??=millSails(site,palette)
       site.mill.rotation.z=-.29*t+.15*cos(t*.51)
      }
-     if(distance<190)site.sign??=lettering(site)
     }
    }else if(site.fleet&&distance>720)disposeWharf(site)
    if(target<165&&distance>=435&&wards[0].done&&people.length<d.npc.length&&performance.now()-start<budget){
@@ -599,7 +597,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      const range=hypot(eye.x-fire.x,eye.z-fire.z)
      if(range<lightRange){
       lightRange=range
-      lightTarget={...d.world(fire.x,fire.z),y:fire.y+2}
+      lightTarget={...d.world(fire.x,fire.z),y:fire.y+.94}
      }
     }
    }else{
@@ -633,7 +631,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
-   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:5*(1-(g.lamps?.dark||0)))*(1+.09*sin(11*t)+.03*cos(22*t))
+   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?4.6:6.4-3.6*(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
   // Redrawing the sun can defer the crowd every frame on approach.
   // Give the street itself a small turn even then.

@@ -71,7 +71,7 @@ const catalog=[
  ['carpet','Crown carpet','Decor','master',2,2,0,4,9,{cloth:2,ink:1},'An indigo medallion woven in gold. Fits beneath furniture.'],
  ['wheel','Sloop’s Brass Wheel','Decor','roots',.8,.5,1.35,4,0,{},'Taken from Red Sluice. A polished brass and oak helm wheel mounted on a stand.',true],
  ['foundry','Depot Brass Bell','Decor','roots',.7,.7,1.45,4,0,{},'Taken from High Skidway. A cast-bronze lumber yard bell hung in an oak yoke.',true],
- ['telegraph','Engine-Room Telegraph','Decor','roots',.6,.6,1.32,4,0,{},'Taken from The Iron Grounding. A brass steamer telegraph salvaged from the wreck.',true]
+ ['telegraph','Bronze Signal Horn','Decor','roots',.6,.6,1.32,4,0,{},'Taken from The Iron Grounding. A bronze signal horn salvaged from the wreck.',true]
 ]
 export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h,comfort,price,cost,desc,trophy])=>
  [id,{id,name,group,need,w,d,h,comfort,price,cost,desc,trophy:!!trophy}]))

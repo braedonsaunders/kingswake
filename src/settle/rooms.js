@@ -1,5 +1,6 @@
 // Local coordinates from the same wall and hearth as the daily rounds.
 import {placesIn,cramped} from '../../shared/settle/interiors.js'
+import {fittings,rushes} from '../peoples/fittings.js'
 import {sides} from '../portsMason.js'
 
 export function furnish(m,b,p){
@@ -9,6 +10,11 @@ export function furnish(m,b,p){
   m.box('oak',wood,x,H-.08,z,W,.08,D)
  }
  if(!cramped(b,p))for(const q of placesIn(b,p).seats)m.put('stool',q.x,0,q.z,q.a,1.1)
+ if(['house','hut','cabin','inn','cookhouse','store'].includes(b.type)){
+  const style=fittings(p.race)
+  rushes(m,0,.012,Z*.5,Math.min(2,w*.34),1.33,p.seed)
+  style.candle(m,-w*.34,p.h-.1,-Z,.94,.88)
+ }
  switch(b.type){
   case 'inn':
    board(-X*.35,-Z+.93,w*.46,.74,1)

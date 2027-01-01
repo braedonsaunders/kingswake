@@ -275,7 +275,7 @@ const shantyBay={
        {do:'ask',who:'west.market',text:'“Nothing at all. That is what worries people.” Osric looks at your hands, and at the soot on them. “What have you got? A button? I am bid one button.”'}]}
      ]}
    ],
-   reward:{wood:10,food:4},after:'“Going once.” Osric looks up and down the pier. “Going twice. Sold, to the one with the wet boots. She’s called Daybreak. If she pulls to the left, so do I. You will like her.”'},
+   reward:{wood:10,food:4},after:'“Going once.” Osric looks up and down the pier. “Going twice. Sold, to the one with the wet boots. She’s called Daybreak. If she pulls to the left, so do I. You will like her.”',next:'oak.stone'},
   {id:'still.smoke',giver:'west.market',title:'Smoke on an Empty Shore',kind:'build',
    offer:'“The last owner had a notion. Find a shore with good black earth and nobody on it. Light a fire, and see who comes. Half this lake is sitting in other people’s kitchens since the raids, waiting to see some smoke. The notion was sound. The owner bought a second hat instead.”',
    ask:'I will light it.',

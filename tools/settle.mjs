@@ -381,7 +381,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    }else if(st.do==='ask'){
     checkRef(sc,st.who,true)
    }else if(st.do==='bring'){
-    if(!GOODS.has(st.good))add(sc,`unknown good "${st.good}"`)
+    if(!GIVE_GOODS.has(st.good))add(sc,`unknown good "${st.good}"`)
     if(!Number.isFinite(st.n)||st.n<=0)add(sc,'bring step needs positive n')
     checkRef(sc,st.to,true)
    }else if(st.do==='carry'){
@@ -601,7 +601,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
     seenPersonNames.set(nn,prev)
    }
    if(p.sex&&p.sex!=='m'&&p.sex!=='f')add(fc,`invalid sex "${p.sex}"`)
-   if(p.age!=null&&(!Number.isFinite(p.age)||p.age<5||p.age>110))add(fc,`invalid age ${p.age}`)
+   if(p.age!=null&&(!Number.isFinite(p.age)||p.age<5||p.age>(p.people==='elf'?900:p.people==='dwarf'?300:110)))add(fc,`invalid age ${p.age}`)
    if(p.home&&!bIds.has(p.home))add(fc,`home "${p.home}" not in place buildings`)
    checkText(fc,p.name);checkText(fc,p.looks)
    for(const [di,entry] of (p.day||[]).entries()){
