@@ -13,7 +13,7 @@ import {DAY,traits} from '../shared/holds.js'
 import {helloOf} from '../shared/townLife.js'
 import {work,times,news,holdVoice} from '../shared/holdTalk.js'
 import {streetCalls} from '../shared/justice.js'
-import {yearLine,greet,speaks} from '../shared/strangers.js'
+import {yearLine,greet,speaks,warmSpeech} from '../shared/strangers.js'
 import {introduction,reply,noticed,remark} from '../shared/peopleTalk.js'
 import {mannerOf} from './greetings.js'
 import {behind,walled,screened} from '../shared/sightline.js'
@@ -57,6 +57,7 @@ export function makePeople(g,{send,note}={}){
   if(dot<(d<1.6?.55:.77))return
   const value=(1-dot)*12+d-(p.contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return
+  warmSpeech(p.people)
   best=p;score=value;aim=dot;dist=d
  }
  function near(q=g.walker,ship){

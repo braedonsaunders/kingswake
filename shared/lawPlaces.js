@@ -34,6 +34,7 @@ for(const site of sites){
  const posts=dwellings(site.settle||{})>=8?4:3
  places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:max(60,min(130,site.r)),posts,number:100+places.length})
  enlist(site.id,name)
+ if(site.settle?.race)watches[site.id].people=site.settle.race
 }
 export function placeAt(x,z,margin=0){
  // Outlaw ground is nobody's, however near a city it lies.

@@ -97,7 +97,7 @@ export function remark(key,voice,said){
 }
 const watch={
  read:'chart',study:'chart',tally:'chart',net:'fish',weigh:'rig',brace:'rig',relay:'fire',chef:'cook',galley:'cook',
- rudder:'helm',steer:'helm',lookout:'watch',clap:'victory',cheer:'victory',reel:'hurt',
+ rudder:'helm',steer:'helm',lookout:'watch',gaze:'watch',clap:'victory',cheer:'victory',reel:'hurt',
  canvas:'sewing',bite:'supper',wound:'hurt',smother:'fire',hammer:'damage',lash:'rig',deal:'cards',run:'guns',aim:'guns',
  pump:'flood',douse:'fire',blaze:'fire',bandage:'damage',repair:'damage',caulk:'damage',patch:'damage',carpenter:'damage',
  sponge:'guns',load:'guns',runout:'guns',powder:'guns',gun:'guns',gunner:'guns',

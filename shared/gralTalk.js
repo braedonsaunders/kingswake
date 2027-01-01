@@ -189,6 +189,7 @@ Summer The top of the lake is hot today.|I like the cold part underneath.
 Spring There is a hole in the roof of the lake.|I heard the first little frog.
 Autumn A leaf came down to my bed.|The birds are loud high up.`,
 deck:`
+watch I feel the shape of the next shore in the sound that comes back.
 aboard I sleep best where the boat touches the water.|I know the sound of every person on this deck.
 row Put the blade down until the water holds it.
 rig I can feel the pull all the way to the foot of the mast.
@@ -209,6 +210,7 @@ damage The hurt is here. I can feel the edges moving.
 sleep I sleep where I can hear the others breathe.
 rescue Rest on me. I can hold us both up.
 moor Let the rope take the weight slowly.`,
+lookout:`Heavy air coming down from the west.|We are in the mist. Omm. Listen for hulls.|The light in the north moves like water over stone.`,
 orders:`
 land I hear the shore.|Bring us in gently.
 course Keep this way.|I hold it.

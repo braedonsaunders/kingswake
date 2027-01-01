@@ -12,7 +12,7 @@ const rows=part=>part.trim().split('\n').map(line=>{
 // A line belongs to the same reader and occasion on screen and in the
 // recording book. Rotate the starting point so neighbours have different
 // first choices. Repeated questions warrant a second or third reading.
-export function install(people,{shore,children,deck,orders,cast,streets,law=[]}){
+export function install(people,{shore,children,deck,lookout,orders,cast,streets,law=[]}){
  const watch=muster(people),parts=adult.map(k=>people+'-'+k)
  function put(voice,key,text,direct=direction[key]){
   if(!text||text.trim()!==text)throw Error('Bad subtitle '+voice+' '+key+' '+text)
@@ -32,9 +32,13 @@ export function install(people,{shore,children,deck,orders,cast,streets,law=[]})
   assign(key,words,/^(idle|spot|attack|fear|surrender|victory|die|board|patrol)$/.test(key)?parts.slice(0,9):parts,count)
  }
  for(const [key,words] of rows(children))assign(key,words,young.map(k=>people+'-'+k),2)
- const duty={row:'01',rescue:'0',moor:'01',helm:'0',deck:'0458',chart:'26',cook:'12345678',stove:'12345678',
+ const duty={watch:'238',row:'01',rescue:'0',moor:'01',helm:'0',deck:'0458',chart:'26',cook:'12345678',stove:'12345678',
   supper:'234567',sound:'3',fish:'38',sewing:'3',sleep:'12345678'}
  for(const [key,words] of rows(deck))assign(key,words,[...(duty[key]||'012345678')].map(i=>watch[i]),1)
+ // A lookout speaks alone, including on a boat too small for a topman.
+ lookout.split('|').forEach((t,i)=>{
+  for(const k of [0,3])put(watch[k],crewKey(i===2?'lights':'fog',i%2),t,'[calling from above] ')
+ })
  for(const [event,words] of rows(orders)){
   const slots=crewCalls[event][0][0]
   if(words.length!==slots.length)throw Error(people+' order '+event)
