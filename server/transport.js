@@ -123,6 +123,7 @@ export function tickTransport(world){
  for(const p of world.active.values()){
   const v=land.vehicles?.[p.travel?.ride]
   if(!v||driverOf(v,world.active.values())!==p)continue
+  if(v.restored>world.w.time)p.stamina=Math.min(100,p.stamina+.3)
   if((v.v||v.turn)&&!(world.w.time-(meters.get(p)?.tick??-9)<1.3))v.v=v.turn=0
  }
 }

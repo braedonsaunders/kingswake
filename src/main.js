@@ -1424,7 +1424,7 @@ window.addEventListener('keydown',e=>{
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(g.earthTools.key(e.code)){e.preventDefault();return}
- if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
+ if(g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
@@ -1779,7 +1779,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{waking:p.waking,cast:p.cast,wisp:p.wisp,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

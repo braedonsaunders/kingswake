@@ -1,3 +1,4 @@
+import {casterOf} from '../shared/spells.js'
 import * as T from 'three'
 import {factions} from '../shared/factions.js'
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -35,8 +36,8 @@ export function livery(e,kind){
  const f=factions[e.faction]
  if(!f)return
  const n=e.index??e.id,medic=e.special==='medic',pool=facesFor(kind)
- const people={pines:'vesk',chain:'gral',gull:'krell'}[f.id]
- if(people&&!e.chief&&!e.danger&&!e.special&&!e.worn&&n%4===2){
+ const caster=casterOf(e),people=caster?.people||{pines:'vesk',chain:'gral',gull:'krell'}[f.id]
+ if(caster||people&&!e.chief&&!e.danger&&!e.special&&!e.worn&&n%4===2){
   let seed=(e.id*997+n+7)>>>0
   return outfit(kind,()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296,people)
  }

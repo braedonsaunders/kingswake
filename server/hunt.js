@@ -225,6 +225,7 @@ export function survey(game,players){
 }
 const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
 function stride(game,e,yaw,amount,straight=false){
+ if(e.slow>game.w.time)amount*=.41
  if(e.snared>game.w.time)amount*=.36
  const {t,w,nodes}=game,h=game.hunt.herds.get(e.id),r=animalSpec(e.kind).body[0]*e.scale
  const side=e.index%2?1:-1

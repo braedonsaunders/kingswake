@@ -17,7 +17,7 @@ const {min,max,abs,sign}=Math,clamp=(v,a,b)=>max(a,min(b,v))
 const $=id=>document.getElementById(id)
 export function makePad(g,h){
  const settings=h.settings,out={fwd:0,right:0,run:false,jump:false,attack:false,guard:false,dive:false}
- let running=false,ramp=0,panel=false,next=0,held='',capture='',greeted=false,mute=0,shown='',told='',afloat=false
+ let heldCast=false,running=false,ramp=0,panel=false,next=0,held='',capture='',greeted=false,mute=0,shown='',told='',afloat=false
  if(settings.padLayout!==2){settings.padLayout=2;settings.buttons={}}
  pad.setup(settings)
  const line=document.createElement('div');line.id='padline'
@@ -85,6 +85,11 @@ export function makePad(g,h){
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(bowLike(tool)||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
+  if(p.awakened&&!swim&&!glass&&!g.galley?.steering()){
+   if(pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
+   if(pad.held('next')>195&&!heldCast){pad.take('next');g.quick.cast();heldCast=true}
+   if(!pad.down('next'))heldCast=false
+  }
   if(g.walker?.ride){
    out.attack=out.guard=false
    if(pad.hit('wheel'))g.transport.service()
@@ -120,7 +125,7 @@ export function makePad(g,h){
   // With nothing before you to use, the same button fills the gun.
   if(pad.hit('interact')){if(!isGun(tool)||swim||g.walker?.rung||g.walker?.row||g.balloons?.riding||g.offered||g.party.near?.()||!g.gun.reload())h.press('KeyE')}
   if(!swim&&!glass&&pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
-  for(const [k,d]of [['prev',-1],['next',1]])if(k==='prev'&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
+  for(const [k,d]of [['prev',-1],['next',1]])if((k==='prev'||p.awakened)&&!glass?pad.tap(k,195):pad.hit(k))glass?g.scope.zoom(d):swim||h.cycle(d)
   if(pad.hit('menu'))glass?g.scope.set(false):h.press('Escape')
   if(spade){
    if(pad.held('food')>=300){pad.take('food');g.mineStroke();pad.rumble(.1,.25,50)}

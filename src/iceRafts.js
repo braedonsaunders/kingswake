@@ -14,8 +14,10 @@ const across=8,span=across*plateSize,kinds=3,most=1500
 const chance=(i,j,k)=>(hash(i+k*131,j-k*977)>>>8)/16777216
 // A broken slab: an uneven outline, thick as the ice of midwinter, with a worn
 // heap of snow on its back.
-function slab(kind){
+function slab(kind,fresh=false){
  const n=11,p=[],c=[],index=[],snow=new T.Color(.84,.87,.915),ice=new T.Color(.27,.42,.46),deep=new T.Color(.13,.235,.275),tone=new T.Color()
+ // New ice is bare in the middle. Thin white seams run out to the lip.
+ if(fresh)snow.setRGB(.28,.54,.64)
  const roll=(i,k)=>chance(i+kind*31,k*17+5,3),corners=4+kind
  // Straight broken sides between a few corners, and those bitten into.
  const out=Array.from({length:n},(_,i)=>{const a=i/n*2*PI,side=2*PI/corners,turn=a+kind,off=turn-side*Math.round(turn/side),r=.42/max(.62,cos(off))*(.86+.24*roll(i,1));return [r*1.2*sin(a),r*.86*cos(a)]})
@@ -24,6 +26,21 @@ function slab(kind){
  const fan=(r,y,o,up)=>{const m=add(.05,y,-.03,o);r.forEach((a,i)=>{const b=r[(i+1)%n];index.push(m,...up?[a,b]:[b,a])})}
  const wall=(a,b)=>a.forEach((_,i)=>{const j=(i+1)%n;index.push(a[i],b[i],b[j],a[i],b[j],a[j])})
  const crown=ring(.86,.5,snow,.1,2),brow=ring(.6,.88,snow,.09,6),lip=ring(.3,1,ice,.05,10),foot=ring(-.5,.93,deep,.1,14)
+ if(fresh){
+  const paint=(id,l)=>{c[id*3]=l*.83;c[id*3+1]=l*.93;c[id*3+2]=l}
+  for(let i=0;i<n;i++){
+   paint(brow[i],.58+.42*roll(i,18))
+   paint(crown[i],.21+.43*roll(i,19))
+  }
+  // Fine wedges follow the two slopes of the top.
+  for(let i=0;i<n;i+=2){
+   const a=crown[i],b=brow[i],o=new T.Color(.74,.89,.95)
+   const split=id=>[-1,1].map(s=>add(p[id*3]+s*.009*p[b*3+2],p[id*3+1]+.015,p[id*3+2]-s*.009*p[b*3],o))
+   const [j,k]=split(a),[l,m]=split(b),tip=add(.05,.965,-.03,o)
+   index.push(tip,j,k,j,l,k,k,l,m)
+  }
+  snow.setRGB(.12,.29,.36)
+ }
  fan(crown,.95,snow,true);wall(crown,brow);wall(brow,lip);wall(lip,foot);fan(foot,-.5,deep,false)
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(index)
@@ -149,7 +166,32 @@ export function iceRafts(scene,chart,quality,grain){
   }
   return list.map(l=>Float32Array.from(l))
  }
+ // A Frost Ball raises a single raft. It shares the broken slabs,
+ // instance material and draw distance of the pressure ridges.
+ let magic
  return (camera,on)=>{
+  const water=iceState(chart),fields=water?.waterfront?.fields
+  if(magic)magic.visible=false
+  if(fields?.some(f=>f.plate&&f.until>water.time)){
+   if(!magic){
+    magic=new T.InstancedMesh(slab(2,true),material,1024)
+    magic.frustumCulled=false;magic.receiveShadow=true;scene.add(magic)
+   }
+   const {x,y,z}=camera.position;seen.value.set(x,y,z,reach)
+   magic.count=0
+   for(const f of fields)if(f.plate&&f.until>water.time&&hypot(x-f.x,z-f.z)<reach&&magic.count+19<=1024){
+    const age=water.time-f.land,remain=f.until-water.time
+    const h=iceHeight-.078-.14*max(0,1-age*4)+min(0,remain-1)*.05
+    const r=f.plate
+    magic.setMatrixAt(magic.count++,M.compose(P.set(f.x,h,f.z),Q.setFromAxisAngle(up,f.id),S.set(2.08*r,.135,2.73*r)))
+    for(let j=0;j<18;j++){
+     const a=f.id+j*PI/9,d=r*(.93+.055*sin(a*7)),lift=.5+.5*sin(5*a)
+     Q.setFromAxisAngle(up,a).multiply(R.setFromAxisAngle(axis.set(1,0,0),-.19-.61*lift))
+     magic.setMatrixAt(magic.count++,M.compose(P.set(f.x+d*sin(a),h+.024,f.z+d*cos(a)),Q,S.set((.27+.23*lift)*r,.093,.28*r)))
+    }
+   }
+   magic.instanceMatrix.needsUpdate=true;magic.visible=magic.count>0
+  }
   const ice=on&&iceState(chart)
   if(!ice){for(const m of meshes)m.visible=false;return}
   if(!meshes.length)build()

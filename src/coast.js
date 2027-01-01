@@ -478,7 +478,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  }
  let darkSince,lastLit
  const glows=new Map()
- refresh.light=(lamp,builds,eye,now,wick)=>{
+ refresh.light=(lamp,builds,eye,now,wick,time)=>{
   if(lastLit===undefined||now-lastLit>.3)darkSince=now
   lastLit=now
   lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
@@ -494,7 +494,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   for(const b of builds){
    if(!b.done||Math.abs(b.y-eye.y)>30||Math.abs(b.x-eye.x)>31||Math.abs(b.z-eye.z)>31)continue
    if(b.kind==='lamp')add(b.x,b.y+1.89,b.z,10,30)
-   if(b.kind==='torch'){const f=flameOf(b);add(f.x,f.y,f.z,11+Math.sin(now*9+b.id)*.5+Math.sin(now*23+b.id*3)*.35,30)}
+   if(b.kind==='torch'&&!(b.doused>time)){const f=flameOf(b);add(f.x,f.y,f.z,11+Math.sin(now*9+b.id)*.5+Math.sin(now*23+b.id*3)*.35,30)}
    if(b.furniture)for(const f of b.furniture)if(f.kind==='lamp')add(f.x,b.y+1.22,f.z)
   }
   list.sort((a,b)=>a.d-b.d)
