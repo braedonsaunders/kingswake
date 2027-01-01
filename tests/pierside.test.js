@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {World} from './sailors.js'
 import {realmLand,townAt,walkable} from '../shared/lakeside.js'
-import {pierside} from '../shared/harbours.js'
+import {pierside,mooring} from '../shared/harbours.js'
 import {shrouds} from '../shared/hullDeck.js'
 import {hulls,specs,vessel} from '../shared/navy.js'
 import {hull as galley,routeOf,ships,galleyAt} from '../shared/galleys.js'
@@ -24,9 +24,31 @@ function gap(a,b){
  }
  return far
 }
-test('every ship there is can lie at every pier, but for the five longest at Saint Jude',()=>{
- const none=[];for(const p of chart.ports)for(const k in hulls)if(!pierside(chart,p,{hull:k,fit:{}}))none.push(k+' at '+p.id)
- assert.deepEqual(none.sort(),['crown at saint','frigate at saint','liner at saint','longbarge at saint','sovereign at saint'])
+const roads=chart.ports.flatMap(p=>(p.id==='west'?[false,true]:[false]).map(second=>{
+ const s={...vessel(1,p,'crown'),second}
+ return {k:s.hull,p,second,at:{...mooring(p,s,chart),h:specs(s)}}
+}))
+test('every ship there is can lie at every pier or buoy, but for the four long ships at Saint Jude',()=>{
+ const none=[];for(const p of chart.ports)for(const k in hulls)if(mooring(p,{hull:k,fit:{}},chart)===p)none.push(k+' at '+p.id)
+ assert.deepEqual(none.sort(),['frigate at saint','liner at saint','longbarge at saint','sovereign at saint'])
+})
+test('the flagship floats clear at every buoy and the boat takes her captain both ways',()=>{
+ const world=new World(),p=world.add('k','Rowan')
+ for(const {at,p:port,second} of roads){
+  assert.ok(at.buoy,port.id)
+  const s=p.ship=Object.assign(vessel(p.id,port,'crown'),{second,x:at.x,z:at.z,yaw:at.yaw})
+  for(let u=-25;u<=25;u+=.5)for(const v of [-5.7,0,5.7]){
+   const q=offset(s,v,u)
+   assert.ok(chart.height(q.x,q.z)<-2.46,port.id)
+  }
+  const g=gangway(world.atlas,world.w.province,s)
+  assert.ok(g.distant&&!g.foot,port.id)
+  p.travel=pierPoint(g)
+  world.action(p,{type:'expedition',op:'board',rev:s.rev})
+  assert.deepEqual(p.travel,boardPoint(g))
+  world.action(p,{type:'expedition',op:'returnPier',rev:s.rev})
+  assert.deepEqual(p.travel,pierPoint(g))
+ }
 })
 test('a first ship has a berth at every town, and most others at most of them',()=>{
  for(const k of ['swift','heron'])assert.equal(lies.filter(o=>o.k===k).length,chart.ports.length,k)
@@ -56,8 +78,8 @@ test('she floats, touches nothing and her plank comes down on bare boards',()=>{
 // turn in one fleet should still leave a reading for the other.
 for(const fleet of ['packets','galleys'])test('the '+fleet+' clear every ship at the pier',()=>{
  let seen=0
- const out={},check=(o,L,B,name)=>{
-  for(const {k,p,at} of lies){
+ const berthed=lies.concat(roads),out={},check=(o,L,B,name)=>{
+  for(const {k,p,at} of berthed){
    if(hypot(o.x-at.x,o.z-at.z)>L/2+30)continue
    seen++
    const g=gap({...at,L:at.h.L,B:at.h.B},{...o,L,B})
@@ -84,7 +106,7 @@ test('the server puts her there, and casts off from the open water beyond',()=>{
  assert.ok(s.active&&s.pilotage);assert.ok(hypot(s.x-at.x,s.z-at.z)<.01,'she starts from where she lay');settle(world,s);assert.ok(hypot(s.x-at.x,s.z-at.z)>40);assert.ok(world.atlas.height(s.x,s.z)<-3)
 })
 
-import {gangway,dockStep,boardPoint,atWheel} from '../shared/gangway.js'
+import {gangway,dockStep,boardPoint,atWheel,pierPoint} from '../shared/gangway.js'
 import {offset} from '../shared/navy.js'
 test('walk every visible plank in both directions, over the rail and back onto dry boards',()=>{
  for(const {k,p,at} of lies){
@@ -129,4 +151,35 @@ test('boarding on foot keeps the ship moored until somebody actually reaches the
  helm(p);assert.ok(atWheel(d,p.travel));go('depart','navy')
  assert.ok(s.active&&!p.travel);assert.equal(s.sail,0)
  assert.equal(s.pilotage.kind,'off')
+})
+test('a saved flagship brings her captain and stores to the new berth before login, only once',()=>{
+ const w=new World(),p=w.add('a','Rowan'),port=w.atlas.ports.find(o=>o.id==='oak')
+ const s=p.ship=vessel(p.id,port,'crown'),D=pierside(w.atlas,port,vessel(2,port,'swift')).D
+ Object.assign(s,D.world(10.2,D.tip-7),{yaw:D.yaw,name:'Nine Bells',goods:{fish:17}})
+ p.travel={...offset(s,1,3),y:4.2,yaw:s.yaw+.7,aboard:true}
+ const spare=vessel(22,w.atlas.ports.find(o=>o.id==='drift'),'crown')
+ p.ships=[spare]
+ let lake=w
+ for(let i=0;i<2;i++){
+  lake=new World(JSON.parse(JSON.stringify(lake.save())))
+  const captain=lake.people.a,ship=captain.ship,other=captain.ships[0]
+  for(const boat of [ship,other]){
+   const town=lake.atlas.ports.find(o=>o.id===boat.port),at=mooring(town,boat,lake.atlas)
+   assert.ok(at.buoy&&hypot(at.x-boat.x,at.z-boat.z)<.001)
+  }
+  const q=offset(ship,1,3)
+  assert.ok(hypot(q.x-captain.travel.x,q.z-captain.travel.z)<.001)
+  assert.ok(abs(captain.travel.yaw-ship.yaw-.7)<.001)
+  assert.equal(ship.name,'Nine Bells')
+  assert.equal(ship.goods.fish,17)
+ }
+})
+test('a vessel already lying at the new mooring keeps her water on reload',()=>{
+ const w=new World(),p=w.add('a','Rowan'),port=w.atlas.ports.find(o=>o.id==='oak')
+ const s=p.ship=vessel(p.id,port,'crown'),at=mooring(port,s,w.atlas)
+ p.ships=[Object.assign(vessel(22,port,'swift'),{x:at.x,z:at.z,yaw:at.yaw,waiting:true})]
+ const next=new World(JSON.parse(JSON.stringify(w.save()))),{ship,ships:[other]}=next.people.a
+ assert.equal(other.x,at.x)
+ assert.equal(other.z,at.z)
+ assert.ok(gap({...specs(ship),...ship},{...specs(other),...other})>.3)
 })
