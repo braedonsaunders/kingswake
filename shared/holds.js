@@ -145,7 +145,7 @@ export function holdError(w,chart,b){
   const source=chart.source||chart,port=source.nearest(b.x,b.z)
   if(hypot(port.landX-b.x,port.landZ-b.z)<(port.kind==='capital'?700:430))return 'Too close to '+port.name+'. Find a shore of your own.'
   if(siteAt(b.x,b.z,30))return 'This ground is spoken for'
-  if(shoreFrom(chart,b.x,b.z,78)>75)return 'Too far from the water. Boats have to find you.'
+  // The same settlers who walk in over ice can reach an inland fire.
   // However small the island: whoever runs out of ground can lay a floor.
   return ''
  }

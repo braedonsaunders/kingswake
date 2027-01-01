@@ -428,7 +428,7 @@ const make={
   for(let i=0;i<11;i++){const a=i/11*tau+rnd()*.2,x=.72*sin(a),z=.72*cos(a);m.put(pick(['boulder3','stone2','boulder1'],rnd),x,g(x,z)-.05,z,rnd()*tau,.2+rnd()*.06)}
   m.put('embers',0,y+.03,0,.4,[.8,1,1.6])
   for(let i=0;i<5;i++){const a=i/5*tau+.3;trunk(m,[.5*sin(a),y+.05,.5*cos(a)],[-.05*sin(a),y+.44,-.05*cos(a)],.06,rnd)}
-  m.fire(0,y+.12,0,.86,1.15,{n:9});m.effect('smoke',0,y+1.5,0,.34,.35);m.effect('halo',0,y+.7,0,7)
+  m.fire(0,y+.12,0,1.04,1.52,{n:9,sparks:true});m.effect('smoke',0,y+1.7,0,.42,.42);m.effect('halo',0,y+.82,0,8)
   // Somewhere to sit, cut from the first trees that came down here.
   for(const a of logs){const x=logRing*sin(a),z=logRing*cos(a),c=cos(a)*.75,s=-sin(a)*.75;trunk(m,[x-c,g(x-c,z-s)+.17,z-s],[x+c,g(x+c,z+s)+.17,z+s],.19,rnd)}
   // The colours, on a peeled pole.

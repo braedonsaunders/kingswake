@@ -1,3 +1,4 @@
+import {waitForNight} from '../shared/firstFire.js'
 import {battleView} from './clanWars.js'
 import {battleOffer} from '../shared/clanWars.js'
 import {onHaddo} from '../shared/greatBeasts.js'
@@ -631,7 +632,7 @@ export async function crossing(g,view,api){
   const bed=g.town.bunk()
   // Whoever is being looked in the face is spoken to first, however late it is.
   const met=[resident,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
-  if(bed)add(met?1.7:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
+  if(bed)add(met?1.7:bed===waitForNight?5.5:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
   const foe=g.cards.near(town)
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()

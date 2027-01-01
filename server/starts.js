@@ -1,3 +1,5 @@
+import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
+import {watchFire} from './firstFire.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {join,credit} from './orders.js'
@@ -44,10 +46,24 @@ function card(group,id,title,line,minutes,options={}){
 const beginning='The beginning',winter='Winter on the lake'
 card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and look for the missing villagers.',15,{opening:true})
 card(beginning,'january','Shanty Bay in January','Start with a canoe in the snow.',15,{opening:true,month:1})
+card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Fish through the hut floor or sail a Runner Skiff.',10,{month:1,time:680,place:camp})
 card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
 
+function bonfire(world,p,i){
+ equip(p,3,'fur')
+ Object.assign(p.goods,{wood:18,stone:6,fish:2})
+ const {x,z}=fireSite
+ stand(world,p,x+(i%3)*1.7,z+5+Math.floor(i/3)*1.5)
+ p.travel.pitch=-.31
+ const lead=Object.values(world.people).find(o=>o!==p)
+ if(lead){
+  world.action(lead,{type:'clan',op:'invite',id:p.id})
+  world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+ }
+ watchFire(world,p)
+}
 function pier(world,p){
  equip(p,3,'fur')
  p.travel=null

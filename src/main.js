@@ -1,3 +1,4 @@
+import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
 import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
@@ -840,10 +841,11 @@ function survey(first=true,pick=null){
  const port=g.shore.nearest(q.x,q.z),nearPort=Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390)
  const hasTown=(g.w.province.holds||[]).some(h=>manages(h,g.p))
  const nearDeck=g.w.province.builds.some(b=>b.kind==='deck'&&Math.hypot(b.x-q.x,b.z-q.z)<=43)
+ const startCamp=firstFire(g.p)
  const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&!nearPort&&g.survey.kind==='camp'
  mode('survey')
  // In a cabin there is nothing to build but what goes in it.
- trigger(q.aboard?pick?.startsWith('room-')?pick:'page-rooms':pick||lastPlan||(foundFirst?'choose-camp':'house'))
+ trigger(q.aboard?pick?.startsWith('room-')?pick:'page-rooms':pick||(startCamp&&!startCamp.id&&!nearPort&&!g.town.near()?'choose-camp':lastPlan)||(foundFirst?'choose-camp':'house'))
  if(first)lock()
 }
 function buildView(first,palette=false){
