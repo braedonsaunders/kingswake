@@ -7,7 +7,7 @@ const timber=[0x916a4d,0x856048,0x936e50,0x785642,0x815a3b]
 
 // Logs run past the cross wall on alternate courses. Cut the end grain
 // separately so it can bleach in the sun while the chinking stays dark.
-export function logs(b,w,h,seed,gap,roundwood,side){
+export function logs(b,w,h,seed,gap,roundwood,side,lintel=2.63){
  const n=round(h/.32),dy=h/n,rng=streetRandom(seed)
  for(let j=0;j<n;j++){
   const y=j*dy,L=w/2+((j+side)%2?.32+.13*rng():.08)
@@ -18,7 +18,7 @@ export function logs(b,w,h,seed,gap,roundwood,side){
    strip(k,r,1-k,r,.67)
    strip(1-k,r,1,.014,.89)
   }
-  if(gap&&y<2.63){
+  if(gap&&y<lintel){
    run(-L,-gap/2)
    run(gap/2,L)
   }else run(-L,L)

@@ -4,7 +4,8 @@ import {display} from './portsMarket.js'
 // among them comes from shared/fronts.js; everything here is drawn to that.
 import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
 import {flag,banner,roof,light} from './portsStreet.js'
-import {tower} from './portsLandmarks.js'
+import {builders} from './peoples/index.js'
+import {founders} from '../shared/peoples.js'
 import {strap} from './portsIronwork.js'
 import {bell,clockFace} from './portsTrades.js'
 import {plant} from './portsGreens.js'
@@ -573,12 +574,12 @@ const make={
    deck(b.at(U(L/2),d.quay,3.9),{type:'stairs',x:U(L/2),z:3.9,w:L,d:3.4,y:d.quay,end:Y,cross:p.f,bottom:foot+Y,front:0,back:0},0,d)
    arcade(b.at(U((L+W)/2),Y,3.9),W-L,3.4,foot,2,l.rock)
    for(const z of [1.95,5.85]){const c=ceil((W-L)/1.5);b.box('stone',l.rock,U((L+W)/2),Y-.02,z,W-L,.62,.5);for(let i=0;i<c;i++)b.box('stone',l.rock,U(L+(i+.5)*(W-L)/c),Y+.58,z,(W-L)/c*.58,.66,.5);b.beam('stone',l.rock,[U(0),d.quay+.45,z],[U(L),Y+.45,z],.95,.5)}
-   tower(m,5,18.5,'teeth',l,0)
+   builders(founders(l.port)).tower(m,5,18.5,'teeth',l,0)
    for(let i=0;i<n;i++){const a=(i+.5)/n*tau;if(sin(a)<-.8)continue;const g=m.at(0,0,0,p.f*a);g.box('stone',l.rock,0,-.02,7.05,2.3,.6,.6);if(i%2)g.box('stone',l.rock,0,.56,7.05,1.5,.66,.6)}
    const t=m.at(p.f*3.2,18.3,-2.6);t.round('stone',l.rock,0,0,0,1.5,5,1.5,10);t.round('slate',l.roof,0,5,0,1.95,3.4,.03,10);flag(t,0,8.1,0,1.9,1.9,l.dye)
   }
   if(s===1){
-   deck(b.at(U(L/2),d.quay,3.9),{type:'stairs',x:U(L/2),z:3.9,w:L,d:3.4,y:d.quay,end:Y,cross:p.f,bottom:foot+Y,front:0,back:0},1,d);tower(m,5,18.5,'teeth',l,1)
+   deck(b.at(U(L/2),d.quay,3.9),{type:'stairs',x:U(L/2),z:3.9,w:L,d:3.4,y:d.quay,end:Y,cross:p.f,bottom:foot+Y,front:0,back:0},1,d);builders(founders(l.port)).tower(m,5,18.5,'teeth',l,1)
    // The gates, wound halfway up and rusted there.
    for(let k=0;k<2;k++){
     const x=U(L+(k+.5)*(W-L)/2),w=2.15,g=b.at(x,0,5.4);for(let i=0;i<=8;i++){const X=(i/8-.5)*w*2;g.box('plain',0x4a3a32,X,1.25,0,.09,2.3-.55*(X/w)**2*2,.09);g.round('plain',0x4a3a32,X,.98,0,.0,.28,.06,5)}for(let j=0;j<4;j++)g.box('plain',0x54423a,0,1.5+j*.5,.02,w*2-(j>2?1.3:0),.08,.08)
@@ -616,7 +617,7 @@ const make={
  },
  towers(b,p,l,s,d,U){
   const {Y,u,uz}=p,m=b.at(U(u),Y,uz)
-  tower(m,4.15,20,p.f>0?'spire':'spire',l,s)
+  builders(founders(l.port)).tower(m,4.15,20,p.f>0?'spire':'spire',l,s)
   if(!s){for(let z=9;z<34;z+=1.7)b.box('stone',l.rock,U(u+2.45),Y-.02,z,.5,z%3.4<1.7?1.15:.6,1.15)}
   if(s===1){
    const g=m.at(0,0,0,PI);g.box('stone',lime,0,0,4.25,2,2.8,.5);g.box('oak',soot,0,.02,4.48,1.4,2.3,.1);for(const e of sides)g.lamp(e*1.5,2.5,4.75,1.1,{glow:4.4})

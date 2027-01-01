@@ -3,7 +3,7 @@ import {entry,colours} from '../portsStreet.js'
 import {shopSign,emblem} from '../portsIronwork.js'
 import {streetRandom} from '../../shared/streets.js'
 import {roof,logs,heart,weathered,opening,candle} from './humanTimber.js'
-export {gate,wall,tower,monument} from '../portsLandmarks.js'
+export {gate,wall,tower,monument} from './humanKeep.js'
 
 const {PI,min,max,abs,floor,round}=Math
 export function livery({port}){
