@@ -19,9 +19,9 @@ const spell=(name,cost,wind,speed,range,force,colour,sign)=>({name,tier:1,cost,w
 export const spells={
  fire:spell('Fire Ball',24,.7,21,39,34,0xff8431,'M12 2 Q18 9 18 15 A6 6 0 1 1 6 15 L7 10 10 13 Z M12 13 L10 18 13 21 15 17 Z'),
  frost:spell('Frost Ball',21,.9,17,33,22,0x85dcff,'M12 2 V22 M3 7 L21 17 M3 17 L21 7 M9 4 L12 7 15 4 M9 20 L12 17 15 20'),
- bolt:spell('Lightning Ball',30,1.1,35,46,41,0xb8a3ff,'M16 2 L4 14 H11 L8 22 20 9 H13 Z'),
+ bolt:spell('Lightning Ball',30,1.1,35,46,41,0x91cdff,'M16 2 L4 14 H11 L8 22 20 9 H13 Z'),
  light:spell('Weak Light',9,.5,11,16,0,0xffdd8f,'M12 1 L14 10 22 12 14 14 12 23 10 14 2 12 10 10 Z M5 5 L6 6 M18 18 L19 19 M5 19 L6 18 M18 6 L19 5'),
- mend:spell('Weak Restoration',26,1.6,8,10,27,0x8bf2aa,'M12 21 V10 M12 16 Q2 15 3 7 Q10 7 12 16 M12 11 Q12 3 21 3 Q21 12 12 11')
+ mend:spell('Weak Restoration',26,1.6,8,10,27,0xffb568,'M12 21 V10 M12 16 Q2 15 3 7 Q10 7 12 16 M12 11 Q12 3 21 3 Q21 12 12 11')
 }
 export const practised=p=>(p.skills?.magic||0)>=75
 export function casting(p,key,focus=p.focus){

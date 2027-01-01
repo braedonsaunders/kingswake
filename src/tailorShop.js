@@ -33,6 +33,7 @@ function hand(job,cut){
  return new Promise((ok,no)=>{waiting.set(id,[ok,no,job]);worker.postMessage({id,job})})
   .finally(()=>{delete cut.prioritise})
 }
+export const barePattern=sex=>hand({palm:true,sex},{})
 const names=Object.keys(garments),empty=()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.4);return g}
 // The number of a garment, in every table there is of them. Two are the skins.
 export const garmentNo=n=>names.indexOf(n)+2

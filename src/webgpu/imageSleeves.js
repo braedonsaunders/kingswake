@@ -1,7 +1,37 @@
-import {vec2,vec3,mix,attribute,positionGeometry as p,positionView,positionViewDirection,normalView,
+import {Vector2} from 'three/webgpu'
+import {If,vec2,vec3,mix,attribute,positionGeometry as p,positionView,positionViewDirection,normalView,
  uniform,atan,abs,step,smoothstep,max,cross,dot,normalize} from 'three/tsl'
 import {fleck} from './imageNoise.js'
 
+// A pulse travels over the metacarpals, past the wrist, and under the
+// sleeve. Each surface uses its own coordinates, so it never slides.
+export const healing=uniform(new Vector2())
+function gold(c,s,v){
+ const out=c.toVar()
+ If(healing.x.greaterThan(.001),()=>{
+  const phase=healing.y.mul(6).sub(s.mul(3.8))
+  const reached=smoothstep(-.45,.12,phase)
+  const wave=phase.sin().mul(.36).add(.64)
+  const path=v.add(s.mul(5).sin().mul(.076),s.mul(19).sin().mul(.021))
+  const thread=path.mul(8).sin().abs()
+  const branches=path.mul(13).add(s.mul(4)).sin().abs()
+  const main=smoothstep(.02,.21,thread).oneMinus()
+  const fork=smoothstep(.02,.11,branches).oneMinus().mul(s.mul(8).sin().max(0))
+  const inner=thread.mul(-3.8).exp().mul(.7)
+  const veins=vec3(3.9,1.84,.28).mul(main.add(fork,inner),wave,reached,healing.x)
+  out.addAssign(veins)
+ })
+ return out
+}
+export function livingHand(){
+ return {key:'fingers',output:({colour,uv})=>{
+  const vein=gold(colour,uv.x,uv.y)
+  const x=uv.x.sub(.73),d=uv.y.sub(.14).add(x.mul(.46),x.mul(47).sin().mul(.012))
+  const wound=smoothstep(.004,.045,d.abs()).oneMinus().mul(smoothstep(.04,.19,x.abs()).oneMinus(),healing.x,smoothstep(.18,.64,healing.y).oneMinus())
+  const pore=fleck(p.mul(72),true).mul(.18).add(.89)
+  return mix(vein.mul(pore),vec3(.21,.011,.009),wound)
+ }}
+}
 const wool=q=>fleck(q,true)
 const clear=(w,a,b)=>smoothstep(a,b,max(w.x,w.y)).oneMinus()
 
@@ -29,6 +59,7 @@ export function weave(kind){
   dye=c=>c.mul(nap.mul(.26).add(.84),g.mul(.32).add(.84))
  }
  return {key:'own '+kind,
+  output:({colour})=>gold(colour,p.y.add(1.24),angle.mul(.5)),
   colour:({colour})=>dye(colour).mul(attribute('shade','float')),
   bump({normal,relative}){
    const x=relative.dFdx(),y=relative.dFdy(),a=cross(y,normal),b=cross(normal,x),det=dot(x,a)

@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varying,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,ivec2,textureSize,screenCoordinate} from 'three/tsl'
+import {heat} from './spellMarks.js'
 import {centreView} from './eyeSpace.js'
 import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
@@ -106,6 +107,15 @@ function eye(q,z,u){
 }
 function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size){
  const seen=sample(image,st),c=seen.rgb.toVar(),px=pixel(lin)
+ If(heat.z.greaterThan(0).and(z.greaterThan(0)),()=>{
+  const v=st.sub(heat.xy).div(heat.z).mul(vec2(1.7,1))
+  const a=v.length()
+  If(a.lessThan(1),()=>{
+   const bend=sin(v.y.mul(23).add(heat.w)).add(sin(v.y.mul(57).add(heat.w.mul(1.4))))
+   const q=st.add(px.mul(vec2(bend,sin(v.x.mul(28).sub(heat.w))),1.9,a.oneMinus()))
+   c.assign(sample(image,q).rgb)
+  })
+ })
  if(shade)If(z.lessThan(contactRange(u)).and(raw.lessThan(1)),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
   const sum=float(0).toVar(),n=float(0).toVar()
