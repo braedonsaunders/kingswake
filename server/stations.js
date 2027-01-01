@@ -42,6 +42,7 @@ export function pace(w,p,a){
  if(n>budget+.001||n>1.2||Math.abs(yaw)>4)return
  c.credit=Math.max(0,budget-n);c.paced=now
  if(n||steps?.length){
+  delete next.seated
   if(next.place){
    if(p.resting)delete p.resting
    delete next.place
@@ -72,7 +73,7 @@ export function takeStation(w,p,k,index){
  release(s,p.id)
  if(had===k)return tell(w,s,p.name+' left the station.')
  const {x,y,z}=post.at
- w.helms.get(p.id).deck={...q,x,y,z,yaw:post.yaw,post:post.i}
+ w.helms.get(p.id).deck={...q,seated:undefined,x,y,z,yaw:post.yaw,post:post.i}
  ;(s.stations??={})[k]=p.id
  tell(w,s,p.name+' · '+duties[k][0])
 }

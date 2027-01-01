@@ -2,19 +2,34 @@ import {watchRoles,habits} from './officers.js'
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin,paceCabin} from './cabins.js'
-import {furnitureCollision} from './workshop.js'
+import {furnitureCollision,seats} from './workshop.js'
 import {crewDeck} from './crewDeck.js'
 import {crewCalls} from './crewCalls.js'
 import {weatherAt} from './skies.js'
 
 const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z,a.y-b.y)
-const plans=new Map()
+const plans=new Map(),furnished=new Map()
+// The same walk planner can leave the occupied boards off its chart.
+// Snapshots replace the arrays, so key by the contents of the two floors.
+function routes(s){
+ if(!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
+ let key=s.hull
+ for(const pieces of [s.deckFurniture,s.quarterFurniture]){
+  key+='|'
+  for(const f of pieces||[])key+=f.id+':'+f.rev+','
+ }
+ if(!furnished.has(key)){
+  if(furnished.size>=24)furnished.delete(furnished.keys().next().value)
+  furnished.set(key,watches(s.hull,s))
+ }
+ return furnished.get(key)
+}
 // Each watch has a stretch of deck to look after, from a gun to a second
 // station. Reserve the walk as well as the two ends. Then even a sudden
 // call to the guns cannot send two people through each other on a stair.
-export function watches(hull){
- if(plans.has(hull))return plans.get(hull)
+export function watches(hull,ship){
+ if(!ship&&plans.has(hull))return plans.get(hull)
  const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
  if(h.oared){
   const seats=(h.hands===2?[-.36]:[-1.32,.54]).map(z=>({path:[{x:0,y:h.H+.05,z}]}))
@@ -26,6 +41,7 @@ export function watches(hull){
  function add(x,y,z,l){
   if(l===0&&z>top-1.25&&abs(x-f.door)<.75)return
   if(l===1&&abs(x)<.58&&abs(z-(L*.38+.6))<.72)return
+  if(ship&&l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.28))return
   grid.set(cell(x,z),{x,y,z,l})
  }
  for(const p of d.spots)if(p.l===0||p.l===1)add(p.x,p.y,p.z,p.l)
@@ -131,7 +147,7 @@ export function watches(hull){
   const climb=long/1.23+1+(b[1]-a[1]-.22+.72*max(0,height-main.height))*2/1.12
   tracks[0].span=tracks[1].span=max(16,5+tracks[0].long/1.11,5+long/1.23,height*1.15,climb)
  }
- plans.set(hull,tracks)
+ if(!ship)plans.set(hull,tracks)
  return tracks
 }
 
@@ -180,7 +196,7 @@ export function orders(s,t,list,victory){
   if(p.ship?.active)notice(p.ship)
  }
  for(const o of list?.fleet||[])notice(o)
- return {wet,storm,trim,steam,dismasted,underway,setting,fight,hit,repair,night,supper,rest,ship,swimmer,won,hurt,dry,
+ return {tracks:routes(s),wet,storm,trim,steam,dismasted,underway,setting,fight,hit,repair,night,supper,rest,ship,swimmer,won,hurt,dry,
   bail:s.flood?min(2,s.crew-1):-1,injured:hurt&&!fight?min(3,s.crew-1):-1,complain:dry&&!fight&&t%36<9,
   load:fight?loadTime(s,'left')*(s.id<0?1.5:1):0}
 }
@@ -292,7 +308,7 @@ function urgent(s,i,q,o){
 // Like a porter ashore, a sailor is located by distance along the walk.
 // If a call interrupts the ordinary round, retrace that same walk to the gun.
 function onDeck(s,t,i,o,previous){
- const track=watches(s.hull)[i]
+ const track=(o.tracks||watches(s.hull))[i]
  if(!track)return null
  const {long,stay}=track
  const speed=1.11+i%3*.12,span=track.span||10+i*.65+long/speed
@@ -301,7 +317,7 @@ function onDeck(s,t,i,o,previous){
  let at=back?long-walk:walk,moving=walk<long,returning=back
  if(s.fire||i===o.bail||o.complain&&i===2||i===o.injured){
   at=s.fire?fireStation(s,track):0;moving=false
- }else if(o.injured>=0&&o.repair&&i===1&&distance(track.path[0],watches(s.hull)[o.injured].path[0])<1.55){
+ }else if(o.injured>=0&&o.repair&&i===1&&(o.tracks||watches(s.hull))[o.injured]&&distance(track.path[0],(o.tracks||watches(s.hull))[o.injured].path[0])<1.55){
   // Give the injured hand the foot of the stair. The carpenter has
   // the length of the same plank to work on.
   at=long;moving=false
@@ -356,7 +372,7 @@ function onDeck(s,t,i,o,previous){
 export function shipLife(s,t,i,o=orders(s,t),previous){
  const h=hulls[s.hull]
  if(h.oared){
-  const track=watches(s.hull)[i]
+  const track=(o.tracks||watches(s.hull))[i]
   if(!track)return
   return {track,...track.path[0],yaw:PI,walk:0,job:o.underway?'row':'sit',time:t}
  }
@@ -481,7 +497,7 @@ export function makeRoom(hull,watch,players,ship){
    if(!blocker)continue
    gap=distance(q,blocker)
   }
-  const clear=a=>players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
+  const clear=a=>(!ship||!furnitureCollision({y:a.y,furniture:a.y>=d.floorY-.1?ship.quarterFurniture:ship.deckFurniture},a.x,a.y,a.z,.2))&&players.every(p=>distance(p,a)>.73)&&watch.every(p=>!p||p===q||p.hidden||distance(p,a)>.81)
   let step
   if(q.walk){
    for(const n of q.track.path){
@@ -723,11 +739,19 @@ const cabins=new Set(['frigate','crown','sovereign','liner','schooner','brig','p
 export function cabinWatch(s,t,watch,o,players){
  if(!cabins.has(s.hull)||o.fight||o.hurt||o.won||s.fire||o.repair||s.flood||!watch[4])return
  const c=cabinOf(s.hull),list=s.furniture||c.fitted,{end,bed,box}=c
- if(list.some(p=>p.id>=0)||s.hull==='liner'&&list.length)return
+ const visitor=players.find(p=>inCabin(c,p)),open=!!(s.cabinOpen||visitor)
+ const custom=list.some(p=>p.id>=0)
+ if(custom){
+  const seat=list.find(f=>seats.includes(f.kind))
+  if(seat&&!players.some(p=>p.seated?.id===seat.id||distance(p,{...seat,y:c.floor})<1.1)){
+   post(4,'sit',seat.x,seat.z,PI-seat.r*PI/2,seat.rise||0)
+  }
+  return
+ }
+ if(s.hull==='liner'&&list.length)return
  const table=chartTable(c,list)
  if(!table&&s.hull!=='liner')return
  const hour=t%2400,night=hour>1530&&hour<2280,dawn=hour<225||hour>=2280
- const visitor=players.find(p=>inCabin(c,p)),open=!!(s.cabinOpen||visitor)
  function post(i,job,x,z,yaw,up=0){
   const q=watch[i]
   if(!q)return

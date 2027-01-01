@@ -40,7 +40,7 @@ import {invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,res
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {powderLearned,rebuild} from '../shared/shipTrades.js'
-import {refitCabin} from '../shared/cabins.js'
+import {returnFittings} from './shipRooms.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
@@ -463,7 +463,7 @@ function yard(world,p,a){
    s.hull=hull;s.fit=fit
    const upgraded=specs(s)
    s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp
-   s.furniture=refitCabin(s).furniture
+   if(other)returnFittings(world,p,s,true)
   }else{
    if(other)commission(world,p,d)
    Object.assign(s,{name:d.name,hull,fit})

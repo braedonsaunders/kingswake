@@ -1,7 +1,9 @@
 // Furniture is put down where one is looking, on foot, like anything else that is
 // built. Ashore it stands on the floors within reach, and aboard on the cabin sole.
 import * as T from 'three'
-import {cabinBase,inRoom,shipLocal} from '../shared/cabins.js'
+import {shipRoom} from '../shared/shipRooms.js'
+import {ours} from '../shared/clans.js'
+import {shipLocal} from '../shared/cabins.js'
 import {localPlayer} from './cabinUse.js'
 import {seesPiece} from './fixtureSight.js'
 import {suppliesAt} from '../shared/goods.js'
@@ -25,7 +27,7 @@ export function roomBuilder(g,{send,pose}){
  const floors=()=>{
   const q=me();if(!q)return []
   if(aboard()){
-   const base=inRoom(g.p.ship,q)&&cabinBase(g.p.ship,q)
+   const base=shipRoom(g.p.ship,q)
    return base?.span?[base]:[]
   }
   return g.w.province.builds.flatMap(b=>abs(b.x-q.x)<9&&abs(b.z-q.z)<9?storeysOf(b):[]).filter(b=>within(b,q)).sort((a,b)=>hypot(a.x-q.x,a.z-q.z)-hypot(b.x-q.x,b.z-q.z))
@@ -39,7 +41,9 @@ export function roomBuilder(g,{send,pose}){
   const f=furniture[o.kind],from=source(o)
   if(from!=='move'&&!learned(g.w.workshop,f.need))return 'Study '+tech[f.need].name+' in the workshop first'
   if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
-  if(aboard()?g.p.ship.id!==g.p.id:!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain can furnish the cabin':'This building is not shared with you'
+  if(aboard()?!ours(g.p.ship.id,g.p):!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain and clan can furnish this ship':'This building is not shared with you'
+  if(aboard()&&from==='move'&&g.p.id!==g.p.ship.id&&b.furniture.find(f=>f.id===o.id)?.maker!==g.p.id)return 'Ask the captain to move that piece.'
+  if(from==='move'&&o.home!==b.id)return 'Pack this away before changing floors.'
   const error=placementError(b,o,crew())
   // The sight stays on the piece after it lands, even across a room
   // where it is too far away to pick up again.
@@ -54,7 +58,7 @@ export function roomBuilder(g,{send,pose}){
   const o=at();if(!o)return null
   o.r??=0
   const list=floors(),q=me();o.base=null
-  if(!list.length){o.error=aboard()?inRoom(g.p.ship,q)?'This cabin is too small for furniture':'Stand in the cabin or below deck':'Stand on a finished floor';return o}
+  if(!list.length){o.error=aboard()?'Stand on a clear floor aboard':'Stand on a finished floor';return o}
   ray.setFromCamera({x:0,y:0},camera)
   const ship=hull();if(ship)ray.ray.applyMatrix4(inverse.copy(ship.matrixWorld).invert())
   const {origin:e,direction:d}=ray.ray;let to=null,best=11
@@ -93,6 +97,7 @@ export function roomBuilder(g,{send,pose}){
    const mx=max(0,limit(b)-u),mz=max(0,limit(b)-v)
    o.x=snapInside(x,b.x-mx,b.x+mx);o.z=snapInside(z,b.z-mz,b.z+mz)
   }
+  if(b.weather){o.x=snap(x);o.z=snap(z);b.y=b.surface(o.z)}
   o.baseId=b.id;o.base=b;o.y=b.y;o.error=fault(b,o)
   return o
  }
@@ -101,7 +106,7 @@ export function roomBuilder(g,{send,pose}){
   const q=me(),o=at();if(!q||!o||o.from==='move')return null
   let found=null,near=9
   for(const b of floors())for(const f of b.furniture||[]){
-   if(f.id<0||!seesPiece(q,f,b.y))continue
+   if(f.id<0||!seesPiece(q,f,b.surface?.(f.z)??b.y,b.bays))continue
    const d=hypot(f.x-q.x,f.z-q.z)-(furniture[f.kind].h?0:-1.2);if(d<near){near=d;found={b,f}}
   }
   return found&&{id:found.f.id,rev:found.f.rev,slot:'room',done:true,first:true,piece:found.f,base:found.b.id,name:furniture[found.f.kind].name,refund:{}}
@@ -110,13 +115,13 @@ export function roomBuilder(g,{send,pose}){
   const o=at();if(!o?.base||o.error)return false
   if(g.mode!=='nav')pose()
   const from=source(o)
-  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
+  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,rise:o.rise||0,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
   g.sound?.play('page',.5)
   // Whatever was carried to a new place is out of one's hands again.
   if(from==='move'){delete o.from;delete o.home;delete o.id;delete o.rev}
   return true
  }
  const store=item=>send('workshop',{op:'store',base:item.base,id:item.id,rev:item.rev})
- const lift=item=>({kind:item.piece.kind,from:'move',home:item.base,id:item.id,rev:item.rev,r:item.piece.r})
+ const lift=item=>({kind:item.piece.kind,from:'move',home:item.base,id:item.id,rev:item.rev,rise:item.piece.rise,r:item.piece.r})
  return {aim,look,place,store,lift,sources,source,cost,floors,at,aboard,hull}
 }
