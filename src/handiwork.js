@@ -374,6 +374,9 @@ export function makeHandiwork(scene,g){
   const end=choice=>{if(work===w){stop();finish(choice)}}
   const say={
    note:t=>g.note?.(t),shake:n=>g.shake?.(n),swing(){if(!g.swing)g.swing=.001},
+   grip(p){
+    w.touch={at:g.clock,point:root.localToWorld(new T.Vector3(...p))}
+   },
    later:(s,f)=>queue.push({at:g.clock+s,f}),
    sound:(k,o)=>g.sound?.emit?.(k,{...o,at:{x,y,z}}),
    card(text,marks,k){
@@ -417,7 +420,16 @@ export function makeHandiwork(scene,g){
    if(!act.hold&&(!act.list||hit))act.use?.(true,g.clock,hit)
   }}
  }
- return {begin,update,offer,stop,get busy(){return !!work},
+ // Use the same two-camera contact as stroking a dog. The fingers close
+ // at the sighted spot just before the prop starts to move.
+ function grip(){
+  const h=work?.touch
+  if(!h)return null
+  const t=g.clock-h.at
+  if(t>.75){delete work.touch;return null}
+  return {point:h.point,k:ease(t/.19)*ease((.75-t)/.32),back:ease((t-.19)/.47),lift:0}
+ }
+ return {begin,update,offer,stop,grip,get busy(){return !!work},
   state:()=>work&&{key:work.key,...work.act.state()},
   spots:()=>work?.act.list?.().map(o=>({...work.root.localToWorld(new T.Vector3(...o.p)),name:o.b?.w??o.b?.i??'hand'}))}
 }

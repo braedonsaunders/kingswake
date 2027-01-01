@@ -1,3 +1,4 @@
+import {warmPatterns,warmVerbs} from './warmWork.js'
 import {Vector3} from 'three'
 // Small work done on the town bench. Everything below is in metres.
 // The work stays under the player's eye until the last hand lets go.
@@ -213,8 +214,8 @@ function litter({part,spot,cold}){
    bed.rotation.z=rope.rotation.z=.084*k(1)
   }}
 }
-const patterns={hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
-const verbs={joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
+const patterns={...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
+const verbs={...warmVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
 export const oarVerb=key=>verbs[key]
 export const benchWork={thing:true,make(root,say,g,entry){
  const pieces=[],taps=[],cold=calendar(g.w).season==='Winter'
@@ -226,7 +227,7 @@ export const benchWork={thing:true,make(root,say,g,entry){
   return o
  }
  const spot=(x,y,z,action)=>pieces.push({p:[x,.73+y,z],b:{i:pieces.length},action})
- const a=patterns[entry.step.work]({part,spot,cold})
+ const a=patterns[entry.step.work]({part,spot,cold,plump})
  let until=0
  return {
   begin:()=>say.card(a.hint[0]),
@@ -237,6 +238,7 @@ export const benchWork={thing:true,make(root,say,g,entry){
    if(until||!hit)return
    if(hit!==pieces[i]){say.card(a.hint[i]);return}
    if(i&&t-taps[i-1]<(a.wait||.33)){if(a.wait)say.card('Wait for his answer.');return}
+   say.grip?.(hit.p)
    taps.push(t)
    say.sound(a.sound||'knock',{v:.5,rate:1.14-.16*i})
    if(a.echo&&i===(a.wait?0:1))for(const s of [.88,1.68])say.later(s,()=>say.sound('knock',{v:.72,rate:1.6}))
@@ -244,7 +246,7 @@ export const benchWork={thing:true,make(root,say,g,entry){
    say.card(until?a.result:a.hint[i+1])
   },
   update(dt,t){
-   const k=i=>taps[i]==null?0:clamp((t-taps[i])/.48)
+   const k=i=>taps[i]==null?0:clamp((t-taps[i]-.18)/.48)
    a.move(taps.length,k)
    if(a.wait&&taps.length===1&&t-taps[0]>=a.wait)say.card('Two knocks. Now lift.')
    if(until&&t>=until)say.read()
