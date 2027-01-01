@@ -141,11 +141,11 @@ class Batch{
 }
 const tile={brick:2.6,stone:4.7,marble:4.7,oak:2.8,boardwood:2.8,bark:1,slate:3.7,pave:4.3,canvas:2.5,washing:2.5,lime:4,pane:1,lit:1}
 export class Mason{
- constructor(batches={},fx={},x=0,y=0,z=0,a=0,goods=[]){
-  Object.assign(this,{batches,fx,x,y,z,a,goods,c:cos(a),s:sin(a)})
+ constructor(batches={},fx={},x=0,y=0,z=0,a=0,goods=[],style){
+  Object.assign(this,{batches,fx,x,y,z,a,goods,style,c:cos(a),s:sin(a)})
  }
  at(x,y,z,a=0){
-  return new Mason(this.batches,this.fx,this.x+this.c*x+this.s*z,this.y+y,this.z-this.s*x+this.c*z,this.a+a,this.goods)
+  return new Mason(this.batches,this.fx,this.x+this.c*x+this.s*z,this.y+y,this.z-this.s*x+this.c*z,this.a+a,this.goods,this.style)
  }
  // A model from the prop library, in this frame.
  put(name,x,y,z,a=0,s=1,tint=null,pitch=0,roll=0){
@@ -163,6 +163,7 @@ export class Mason{
  }
  // A ship's lantern hung from its ring at x,y,z, about .45 m tall at size 1.
  lamp(x,y,z,s=1,{a=0,glow=4,tint=0xffb759}={}){
+  if(this.style)return this.style.candle(this,x,y,z,glow,s)
   if(has('shiplamp'))this.put('shiplamp',x,y-.5*s,z,a,s)
   else{
    this.round('brass',brass,x,y-.44*s,z,.12*s,.06*s,.11*s,8)
