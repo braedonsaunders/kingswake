@@ -8,7 +8,6 @@ import {coatOf,beast,another,makeBeast,manners} from './beasts.js'
 // given up, a tail that never has, and a coat of its own.
 const {sin,cos,min,max,abs,exp,PI}=Math
 const soft=(v,a,b)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
-manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
 book.dog=book.cur=book.wolf
 // The wolf was caught looking over its shoulder, so the head is set straight
 // first. Then the nose comes back, the ruff goes down, and the ears fold over.
