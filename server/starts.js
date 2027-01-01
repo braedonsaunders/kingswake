@@ -1,4 +1,6 @@
 import {pullUp,portOf} from './navy.js'
+import {gang} from '../shared/icebound.js'
+import {toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
@@ -41,7 +43,7 @@ import {shopPoint} from '../shared/shops.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor} from '../shared/season.js'
-import {iceHeight} from '../shared/ice.js'
+import {iceHeight,bearingIce} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
 import {ahead} from '../shared/transport.js'
 import {ownId,launch} from '../shared/skiffs.js'
@@ -61,6 +63,19 @@ card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in 
 card(winter,'ice','Deep winter','Fish through the hut floor or sail a Runner Skiff.',10,{month:1,time:680,place:camp})
 card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
+
+card(winter,'lanterns','A Lantern on the Ice','Walk up the plank and bring four timber to a crew caught far from shore.',5,{month:1,day:4,time:1210,place:lanterns})
+function lanterns(world,p,i){
+ equip(p,6,'fur')
+ Object.assign(p.goods,{wood:8,fish:2})
+ // A friend may join this game months after the card was dealt.
+ const b=world.w.province.icebound?.ships.find(b=>b.held)
+ if(!b)return pier(world,p)
+ const q=onKetch(b,14+i*1.5,gang)
+ if(!bearingIce(world.atlas,q.x,q.z))return pier(world,p)
+ stand(world,p,q.x,q.z,iceHeight,b.yaw-Math.PI/2)
+ p.travel.pitch=.14
+}
 
 card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lothalen. Whistle to call it back.',5,{month:7,time:590,place(world,p,i){
  const q=byFold(world.atlas,i%2?1.25:-1.25,9.34+Math.floor(i/2)*1.2)

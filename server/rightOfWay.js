@@ -122,6 +122,7 @@ export function steerTraffic(world,ships,dt){
   const was=old?.[o.id],d=v.damageAtSea?.['t'+o.id]
   if(d?.seized||d?.plundered||d?.sunk!=null)return
   const s=whereAt(o,escapeTime(d,w.time))
+  if(s.laid&&!s.speed)return
   if(!was&&!blocks.some(b=>range(s,b)<b.r+max(95,(b.ship?.speed||0)*7+38)))return
   if(s.pier&&!was)return
   const q=giveWay(atlas,craft[o.k],s,was,blocks,dt)

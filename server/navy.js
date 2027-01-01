@@ -576,6 +576,7 @@ function seize(world,p,s,id){
  const all=w.province.damageAtSea??={},key='t'+id,d=all[key]
  if(d?.seized||d?.plundered||d?.sunk!=null||d?.burn>now)return msg(world,s,'That ship is unavailable.')
  const q=Object.assign(whereAt(o,escapeTime(d,now)),w.province.yielding?.[id])
+ if(q.winterCamp)return msg(world,s,'Walk up the plank from the ice.')
  if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
  if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 10 mph to board.')
  const c=craft[o.k],e=vessel(-++w.fleet.seq,{...q,people:portOf(world,o.a)?.people},o.k==='trader'?'trader':'scow')
