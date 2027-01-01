@@ -94,6 +94,14 @@ This second count follows the capitals audit. It includes only named models from
 
 All 18 towns now have more distinct library models. Still Water and Thorn have fewer placements than the old towns. Their compact premises, changed displays and hand-built lights account for much of that difference. The chart rooms have a lead line with a block and deadeye next to their map drawers. The shop counter light uses its old strength of 12 again, on the existing shared point light.
 
+The three shop pairs use the capitals audit’s in-game camera coordinates, pitch, yaw and 78° field of view at High, 1600 × 900. The new views include the game interface. The people have moved between shots.
+
+| Shop | d1fbbddb0 | Restored |
+|---|---|---|
+| High-Anchor general store | ![Audit view of High-Anchor general store](pictures/interiors/audit-crown-general.jpg) | ![Restored High-Anchor general store](pictures/interiors/play-crown-general.jpg) |
+| Sturgeon’s Gate cloth shop | ![Audit view of Sturgeon’s Gate cloth shop](pictures/interiors/audit-saint-cloth.jpg) | ![Restored Sturgeon’s Gate cloth shop](pictures/interiors/play-saint-cloth.jpg) |
+| Narrow Port arms shop | ![Audit view of Narrow Port arms shop](pictures/interiors/audit-elm-gun.jpg) | ![Restored Narrow Port arms shop](pictures/interiors/play-elm-gun.jpg) |
+
 ### Town rooms
 
 Every surveyed lot in each version of the town uses its own footprint and keeper. The survey combines shell and near stages for inns and quay halls, both interior stages for great halls, and the fitted interior for shops. Room names below include the port key to match the art files.
@@ -233,11 +241,11 @@ The browser queue shares the GPU with other jobs. Weather, shadows, passers-by a
 
 ## Checks
 
-The comparison uses the existing collision and seat lists. The added interior fit test slices the drawn village geometry, follows each standing route in steps of at most 6 cm, and checks the stools and built-in seats. It also draws the five main room types for all seven peoples and checks the Gral roof corners from eye height.
+The comparison uses the existing collision and seat lists. The added interior fit test slices the drawn village geometry, follows each standing route in steps of at most 6 cm, and checks the stools and built-in seats. It also draws the five main room types for all seven peoples and checks the Gral roof corners and the offset elf and orc gables from eye height.
 
 ```sh
-node --test --test-concurrency=2 tests/{interiorFit,settle,hamlets,everyPlace,landmarks,campLife,siteRounds,innRounds,storeDoors,taproom,greatHalls,quayRooms,quay,quaySpacing,shops,names,prune,parleySeat,walks.{1..8}}.test.js
+node --test --test-concurrency=2 tests/{construction,krellKit,wards,interiorFit,settle,hamlets,everyPlace,landmarks,campLife,siteRounds,innRounds,storeDoors,taproom,greatHalls,quayRooms,quay,quaySpacing,shops,names,prune,parleySeat,walks.{1..8}}.test.js
 node tools/settle.mjs
 ```
 
-The final run passed 145 tests. Five existing tests skipped because only one village meets their fixture requirements. They cover the full-day walk, child pairing and three door-lock scenarios. The other daily rounds, walkability, shop, seat and damage checks ran, as did the names and prune checks. The settlement lint command exited successfully.
+The final run passed 170 tests. Five existing tests skipped because only one village meets their fixture requirements. They cover the full-day walk, child pairing and three door-lock scenarios. The other daily rounds, walkability, shop, seat and damage checks ran, as did the names and prune checks. The settlement lint command exited successfully.
