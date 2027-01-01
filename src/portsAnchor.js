@@ -1,4 +1,5 @@
-import {balance} from './portsTrades.js'
+import {windowBox} from './portsGreens.js'
+import {balance,ironPike} from './portsTrades.js'
 import {chain} from './portsFronts.js'
 import {infill} from './peoples/krell.js'
 import {net,float} from './peoples/gralWreck.js'
@@ -27,11 +28,13 @@ export function homeFront(b,p,l,k){
 export function homeRoom(b,p,l){
  const {w,d,seed}=p,{door,ceiling:h}=p.inside
  const sp={w,d,h,door,race:l.style.id,wood:l.style.wood,stone:l.rock}
- const front=[{kind:'door',at:0,w:door,y0:.08,y1:2.71}]
+ const window=at=>({kind:'window',at,w:1.03,y0:1.18,y1:2.28})
+ const front=[{kind:'door',at:0,w:door,y0:.08,y1:2.71},window(-3.75),window(3.75)]
  furnishRoom({},b.at(0,-.052,0),{type:'house',id:seed},sp,{
-  seed:seed%65521,place:{id:'crown'},ridge:0,frontGable:true,holes:{front},
+  seed:seed%65521,place:{id:'crown'},ridge:0,frontGable:true,holes:{front,back:[window(-1.48)],left:[window(2.43)],right:[window(-2.45)]},
   hearth:{x:w/2-1.07,z:-d/2+1.07},look:{wallStyle:'plaster',trim:l.style.rim}
  })
+ homeWork(b.at(0,.028,0),p.inside,l.style)
 }
 
 const {PI,sin,cos}=Math
@@ -151,6 +154,7 @@ function chains(b,p,k){
  // keep the pins and winding bars level.
  for(const f of sides)for(const x of sides)b.box('oak',fir,x*(w/2-.23),-.48,.61*f,.21,winch?.91:1.42,.24)
  if(winch){
+  b.box('granite',0x796e5d,0,-.44,0,w-.16,.78,1.82)
   b.box('oak',oak,0,.34,0,w,.13,1.92)
   b.put('capstan',0,.47,0,.14,1)
   b.put('coil',.85,.47,.37,.15,.79)
@@ -158,10 +162,12 @@ function chains(b,p,k){
  }else{
   b.box('oak',oak,0,.81,0,w,.13,1.58)
   for(const f of sides){
+   b.box('oak',honey,0,.52,.6*f,3.4,.15,.18)
+   b.box('plain',iron,f*1.67,.92,-.61,.27,.22,.27)
    b.box('oak',fir,f*1.67,.89,-.61,.21,1.94,.23)
    b.box('plain',iron,f*1.67,2.62,-.61,.27,.18,.27)
   }
-  chain(b,[-1.73,2.6,-.58],[1.73,2.6,-.58],.97,8,rust)
+  chain(b,[-1.73,2.6,-.58],[1.73,2.6,-.58],.97,8,0x694134)
   chain(b,[-1.59,1.08,.36],[1.59,1.08,.36],0,6)
   b.put('hammer',1.16,.95,-.22,.44)
  }
@@ -189,7 +195,17 @@ function rail(b,w,n,c){
 }
 function galleries(b,p,k){
  const east=p.x>0,c=east?green:oak
- if(p.work==='bridge'){
+ if(k===2&&p.work==='gallery'){
+  const rng=streetRandom(east?234:87)
+  for(const f of sides){
+   windowBox(b.at(f*3.72,.9,-.89),rng,{dye:c},1.61)
+   for(const i of [-1,0,1]){
+    const x=f*(2.51+i*.35),y=2.49+rng()*.27
+    b.cord([[x,3.42,-.25],[x,y,-.25]],.013,0xbba37b)
+    b.put('herbs',x,y,-.25,rng()*4,1.21,null,PI)
+   }
+  }
+ }else if(p.work==='bridge'){
   if(!k){
    b.box('oak',fir,0,3.57,0,3.86,.28,2.26)
    for(const f of sides)b.box('oak',c,0,5.99,f*.5,3.86,.18,1.28)
@@ -241,7 +257,18 @@ function drying(m){
 }
 function lines(b,p,k){
  if(k!==2)return
- if(p.work==='line'&&p.x<0&&p.z>-40)return drying(b)
+ if(p.work==='line'&&p.x<0&&p.z>-40){
+  for(const f of sides){
+   const x=1.14*f
+   for(const y of [2.36,3.55])b.beam('oak',oak,[x,y,.1],[1.78*f,y,.1],.14)
+   b.beam('oak',fir,[x,2.22,.1],[x,4.39,.1],.13)
+   b.beam('oak',oak,[x,2.36,.1],[x-.48*f,3.61,.08],.12)
+   b.beam('oak',fir,[x,3.55,.1],[x,3.55,.84],.13)
+   b.lamp(x,3.5,.74,.92)
+  }
+  b.box('oak',fir,0,4.31,.08,3.73,.14,.2)
+  return drying(b)
+ }
  const wide=p.work==='lines',w=wide?12.67:3.37
  const line=t=>[(t-.5)*w,(wide?4.85:4.15)+.42*t-(wide?.89:.46)*sin(PI*t),.55-t*1.1]
  b.cord(curve(14,line),.022,0xd6bd8a)
@@ -258,7 +285,11 @@ function watch(b,p,k){
    for(const [r,c,z] of [[.8,oak,.28],[.76,cream,.45],[.54,rust,.48],[.36,cream,.51],[.14,soot,.54]]){
     const ring=curve(20,t=>[r*cos(2*PI*t),1.55+r*sin(2*PI*t),z])
     for(let j=0;j<20;j++)m.face('oak',c,[0,1.55,z],ring[j],ring[j+1])
-    if(r===.8)m.tube('hemp',honey,ring,.085,6)
+    if(r===.8){
+     m.tube('hemp',honey,ring,.085,6)
+     m.tube('hemp',oak,ring.map(([x,y])=>[x,y,.44]),.085,6)
+     for(let j=0;j<20;j++)m.face('oak',oak,[0,1.55,.27],ring[j+1],ring[j])
+    }
    }
   }
   return
@@ -271,7 +302,9 @@ function watch(b,p,k){
   b.round('brass',brass,f*2.48,2.46,0,.142,.35,.02,8)
  }
  for(const y of [.22,1.41])b.box('oak',oak,0,y,0,5.16,.21,.2)
- for(let i=-4;i<=4;i++)if(east?i>0:i<2)b.put('pike',i*.49,.11,-.17,i*.41,1.04)
+ const rack=b.at(0,.12,.235)
+ for(let i=-4;i<=4;i++)if(east?i>0:i<2)ironPike(rack,i*.49,green,0)
+ b.box('oak',fir,0,.025,-.14,5,.1,.34)
  for(let i=0;i<2;i++)b.put('shield',(east?-1:1)*(1.74-i*1.18),.27,.23,.03,1.16)
  b.put(east?'chest':'barrel',east?1.16:-1.32,0,.44,.09,.76)
 }
@@ -315,4 +348,57 @@ export function shoreHouse(b,p,l,k){
    for(let i=-3;i<=3;i++)float(m,i*w/8,3.08+.015*i*i,1.36,.1)
   }
  }
+}
+
+// At ten metres across these houses have room for a curtained bed and
+// a second trade at home. Leave the main passage between the two tables.
+function homeWork(b,{desk,trade},style){
+ const {wood,rim,cloth}=style
+ for(const x of [-2.61,2.61]){
+  b.box('oak',wood,x,3.16,0,.22,.25,9.8)
+  for(const z of [-4.75,4.75])b.beam('oak',rim,[x,2.51,z],[x,3.21,z*.83],.15)
+ }
+ b.box('oak',wood,-2.61,0,-1.44,.19,3.18,.19)
+ b.box('oak',rim,-2.61,.08,-1.44,.26,.39,.26)
+ b.box('oak',wood,-2.61,2.5,-3.2,.13,.14,3.63)
+ b.box('oak',wood,-3.88,2.5,-1.44,2.7,.14,.13)
+ b.box('oak',wood,-3.88,0,-1.44,2.6,.61,.13)
+ for(const turn of [0,PI/2]){
+  const m=b.at(-2.61,0,-1.44,turn)
+  const pos=(t,v)=>[turn?3.47-2.43*t:-2.56*t,2.56-v*(turn?2.31:2.04)+.044*sin(t*24),(.08+v*.06)*cos(t*38)]
+  for(let j=0;j<34;j++)for(const [a,e,c] of [[0,.88,cloth],[.88,.93,cream],[.93,1,cloth]]){
+   const u=j/34,v=(j+1)/34,q=[pos(u,a),pos(v,a),pos(v,e),pos(u,e)]
+   m.face('canvas',c,...q);m.face('canvas',c,...q.reverse())
+  }
+ }
+ b.put('cabinet',4.58,0,3.28,-PI/2,1)
+ b.put('bookshelf',-4.73,0,-.39,PI/2,.96)
+ const m=b.at(desk,0,.28)
+ for(const f of sides){
+  m.box('oak',wood,0,.54,f*.39,1.79,.17,.09)
+  for(const t of sides)m.box('oak',wood,f*.82,0,t*.36,.11,.74,.11)
+  m.box('oak',rim,f*.82,.16,0,.12,.1,.86)
+ }
+ m.box('oak',wood,0,.16,0,1.74,.09,.09)
+ for(let i=-1;i<=1;i++)m.box('oak',i?rim:wood,0,.7,i*.31,1.94,.105,.304)
+ m.put('stool',.32,0,.89,.42,1.05)
+ m.seat(.32,.46,.89,PI,0,'stool')
+ const t=m.at(0,.81,0)
+ if(trade==='spinner'){
+  t.put('spinning',-.43,0,.01,-1.14,.94)
+  t.put('basket',.54,0,.01,.3,.84)
+  t.put('coil',.16,0,.12,.42,.38)
+ }else if(trade==='fisher'){
+  t.put('netheap',-.33,0,.02,.05,.72)
+  t.put('coil',.49,0,0,.42,.72)
+  t.put('mug',.74,0,-.23,.52)
+ }else{
+  t.put('ledger',0,0,.06,-.14)
+  t.put('inkwell',-.38,0,.16,.18)
+  t.put('tomes',-.64,0,-.12,-.21)
+  t.put('scrolls',.51,0,-.16,.71)
+  t.put(trade==='pilot'?'compass':'candlestick',.68,0,.17,.62)
+ }
+ m.cord([[0,3.42,0],[0,2.59,0]],.014,iron)
+ m.lamp(0,2.59,0,1.04)
 }

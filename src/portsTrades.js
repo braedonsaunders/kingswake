@@ -175,19 +175,19 @@ function flames(b){
   b.effect('halo',x,y+h+.45,0,1)
  }
 }
+export function ironPike(b,x,dye,base=.94){
+ b.tube('oak',honey,[[x,base,-.38],[x,1.8,-.38],[x,2.66,-.38]],.019,8)
+ lathe(b,'brass',worn,x,2.6,-.38,[[.02,0],[.026,.02],[.022,.1],[.016,.14]],8)
+ for(const f of sides){
+  const q=[[x,2.72,-.38+f*.007],[x+.05,2.79,-.38],[x,3.0,-.38]],p=[[x,2.72,-.38+f*.007],[x-.05,2.79,-.38],[x,3.0,-.38]]
+  f>0?(b.face('brass',0xb9c3cc,...q),b.face('brass',0x8d97a0,p[2],p[1],p[0])):(b.face('brass',0xb9c3cc,q[2],q[1],q[0]),b.face('brass',0x8d97a0,...p))
+ }
+ b.cord(turns(x,2.52,-.38,.021,.006,5),.006,dye,4)
+}
 function arms(b,l){
  // Shields hung along the desk, pikes racked behind them.
  for(const y of [1.35,2.3])moulding(b,'oak',walnut,[[-1.95,y,-.3],[1.95,y,-.3]],[0,0,1],[[-.05,-.045],[.05,-.045],[.06,0],[.05,.045],[-.05,.045]])
- for(let i=0;i<7;i++){
-  const x=(i-3)*.56
-  b.tube('oak',honey,[[x,.94,-.38],[x,1.8,-.38],[x,2.66,-.38]],.019,8)
-  lathe(b,'brass',worn,x,2.6,-.38,[[.02,0],[.026,.02],[.022,.1],[.016,.14]],8)
-  for(const f of sides){
-   const q=[[x,2.72,-.38+f*.007],[x+.05,2.79,-.38],[x,3.0,-.38]],p=[[x,2.72,-.38+f*.007],[x-.05,2.79,-.38],[x,3.0,-.38]]
-   f>0?(b.face('brass',0xb9c3cc,...q),b.face('brass',0x8d97a0,p[2],p[1],p[0])):(b.face('brass',0xb9c3cc,q[2],q[1],q[0]),b.face('brass',0x8d97a0,...p))
-  }
-  b.cord(turns(x,2.52,-.38,.021,.006,5),.006,l.dye,4)
- }
+ for(let i=0;i<7;i++)ironPike(b,(i-3)*.56,l.dye)
  for(let i=0;i<3;i++)b.put('shield',(i-1)*1.16,1.14,-.17,0,1)
  b.put('sword',-.9,.965,.28,1.7,1);b.put('sabre',.95,.965,.3,-1.5,1);if(has('helmet'))for(const f of sides)b.put('helmet',f*1.62,.94,.12,-f*.4,1)
 }

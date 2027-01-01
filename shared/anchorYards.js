@@ -4,7 +4,8 @@ export function anchorYards(lots,plot,level,homes){
  for(const {item:p,block} of homes){
   const X=p.w/2,Z=p.d/2,door=1.9,wing=X-door/2,elf=p.x>0
   block.solid=false
-  p.inside={door,ceiling:3.55}
+  const near=p.z>-50
+  p.inside={door,ceiling:3.55,trade:elf?(near?'spinner':'scribe'):(near?'fisher':'pilot'),desk:near?-1.8:1.8}
   const wall=(x,z,w,d)=>plot(p.x+x,p.z+z,w,d,true)
   wall(0,-Z+.1,p.w,.2)
   for(const f of [-1,1]){
@@ -17,6 +18,12 @@ export function anchorYards(lots,plot,level,homes){
   wall(X-1.07,-Z+1.07,1.65,1.65)
   wall(X-1.3,(Z-.42)*.2,1.12,1.65)
   wall(-X+1.1,(Z-.42)*.35,.9,1.43)
+  wall(-3.88,-1.44,2.72,.24)
+  wall(-2.61,-3.63,.19,2.53)
+  wall(X-.82,3.28,1.18,1.82)
+  wall(-X+.67,-.39,.86,1.45)
+  wall(p.inside.desk,.28,1.96,.98)
+  wall(p.inside.desk+.32,1.17,.48,.51)
  }
  function yard(work,x,z,w,d,solids){
   lots.push({type:'workyard',work,x,y:level(x,z),z,w,d,a:0,solids})
