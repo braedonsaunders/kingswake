@@ -8,7 +8,7 @@ import {rankOf,orders} from '../shared/orders.js'
 import {cookFire} from '../shared/cookFire.js'
 import {siteAction} from '../server/places.js'
 import {siteById,toWorld,markAt} from '../shared/sites.js'
-import {defeat} from '../server/navy.js'
+import {defeat,tickNavy,navyAction} from '../server/navy.js'
 import {tickJobs} from '../server/jobs.js'
 import {surveyDens} from '../server/greatBeasts.js'
 import {hitAnimal} from '../server/hunt.js'
@@ -169,4 +169,33 @@ test('Ladle holds a bunk for members of the watch',()=>{
  world.action(p,{type:'job',op:'joinOrder',id:'cutwardens',rev:p.jobs.rev})
  bed()
  assert.equal(p.resting,'inn:second-bell')
+})
+
+for(const board of [false,true])test('Hook Knife · '+(board?'win a boarding action':'lose a cutter and keep the contract'),()=>{
+ const world=new World(),{w}=world,p=world.add('trial','Trial'),id='bell.tongue'
+ p.jobs.orders={cutwardens:{standing:3,state:'joined'}}
+ p.jobs.open[id]={s:1,b:[]}
+ const step=()=>readJob(id,p.jobs),q=stepTarget(step(),w.time,w,p.id),s=p.ship
+ p.travel=null
+ Object.assign(s,{x:q.x,z:q.z,active:true,anchor:true,hp:65,yaw:0,grace:0})
+ tickJobs(world)
+ const enemy=w.fleet.enemies.find(o=>o.contract?.id===id)
+ assert.ok(enemy)
+ const tick=n=>{for(let i=0;i<n;i++){w.time+=.1;tickNavy(world);tickJobs(world)}}
+ const order=(op,choice)=>navyAction(world,p,{type:'navy',op,rev:s.rev,choice})
+ if(board){
+  // Start alongside after the rigging has been shot away.
+  Object.assign(enemy,{x:s.x+20,z:s.z,rig:0})
+  order('board');order('marines')
+  tick(27)
+  for(let i=0;i<8&&s.board;i++){tick(11);order('fight',s.board.stance)}
+  assert.equal(s.prizes,1)
+  assert.equal(step().index,2)
+ }else{
+  for(let i=0;i<1400&&s.active;i++)tick(1)
+  assert.equal(s.active,false)
+  assert.ok(enemy.hp>0)
+  assert.equal(step().index,1)
+  assert.equal(p.jobs.orders.cutwardens.standing,3)
+ }
 })

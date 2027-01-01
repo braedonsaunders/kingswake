@@ -38,5 +38,13 @@ try{
   return r.x>=0&&r.right<=innerWidth&&r.bottom<=el.getBoundingClientRect().bottom+1&&b.scrollWidth<=b.clientWidth+1
  })))
  assert.ok(await page.locator('#q-book header').evaluate(el=>el.scrollWidth<=el.clientWidth))
+ const dormant=page.locator('#q-book .q-order.q-row').filter({hasText:'They have not found you yet'}).first()
+ if(await dormant.count()){
+  await dormant.click()
+  const card=page.locator('#q-book article')
+  assert.equal(await card.locator('.q-body').innerText(),'They have not found you yet')
+  assert.equal(await card.locator('button').count(),0)
+  await v.snap('dormant')
+ }
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}
