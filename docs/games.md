@@ -53,3 +53,13 @@ One local run on an M5 Max, Node 26.14, with other work on the host. Each row ad
 | 4 | 8 | 903 | 323 | 0.99, 0.58, 0.55, 0.53 | 1.39, 1.30, 0.96, 0.90 |
 
 The last two games added 114 MB of resident memory together. Reclamation during the run makes the first two RSS samples noisy. The four games used about 2.7 ms summed median work per 100 ms turn. At four games the 95th percentile start delay ranged from 3.1 to 5.5 ms. Cold entry on the busy host was much slower, with a 1.57 s 95th percentile delay in the first sample. All games share a Node event loop. A long synchronous action or a host stall can delay other games. These are local measurements with small saves, not a capacity guarantee for a pod.
+
+## Evening reports
+
+In a testing game, open Pause and type up to 240 characters beside **Something wrong here?** Press Enter or choose **Send**. When you see **Note saved**, the server has stored the note with your name, place, view, journal step and lake time. The note goes to the server operator. Other players do not see it in chat.
+
+Run `node tools/evening.mjs <data-folder>` on the server to read the latest notes first. Add `main`, a game id or a quoted game name to read just that game. The release image includes the command. Wall times are UTC. Positions are x, y, z in metres, followed in the camera view by yaw and pitch in radians.
+
+Each visit shows time connected. The longest tracked journal step counts time playing during that visit, including returns to the same step and excluding loading and menus. The report includes deaths before rescue, private action replies such as refusals, the same prompt pressed three times within eight seconds, and slow frames and stalls reported by the browser. A repeated prompt can also mean the player wanted to do something several times.
+
+Each game's private evening.jsonl beside the save holds at most 200,000 bytes. Older entries roll off, with space reserved for notes. The server writes on notes, departures and shutdown and every 30 seconds while occupied. A restart keeps the report. Copying a game leaves the report behind. Keep these files private. They contain no chat history.

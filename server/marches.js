@@ -115,6 +115,7 @@ export function initMarches(world){
 // The ferryman takes whoever fell back to the nearest safe pier.
 export function carry(world,p){
  if(!p)return
+ if(p.hp<=0)world.onDeath?.(p)
  const {atlas}=world,q=p.travel
  p.ills={};delete p.heal
  if(!q){p.hp=75;p.food=70;return}

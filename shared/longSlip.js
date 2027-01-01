@@ -117,7 +117,7 @@ export const sundayAt=(t,w)=>sundayPose(t,w?.province?.sites?.state)
 const cabinWall=(x,z)=>Math.abs(x)<=3.22&&z>=-18.2&&z<=-10.8&&
  (Math.abs(x)>2.85||Math.abs(x)>.91&&(z<-17.86||z>-11.14))
 registerMovingSite({
- id:'sunday',label:'Sunday',reach:28,pose:sundayPose,
+ id:'sunday',siteId:'long-slip',label:'Sunday',reach:28,pose:sundayPose,
  localFloor(x,z,y,step,fy,pose,time,state){
   if(!state?.[planks]||deckY+fy>y+step)return -Infinity
   return (Math.abs(x)<=4.24&&z>=-24.86&&z<=15||x>=4&&x<=8.98&&Math.abs(z)<3.85)?deckY+fy:-Infinity

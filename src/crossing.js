@@ -670,7 +670,9 @@ export async function crossing(g,view,api){
    if(g.clock-sleepy<4)return send('flight',{op:'sleep'})
    sleepy=g.clock;return
   }
-  const o=offer(roadThreat(g.w,g.walker));if(o?.cook)g.cook.hold(o);else o?.go?.()
+  const o=offer(roadThreat(g.w,g.walker))
+  g.pressed(o?.text)
+  if(o?.cook)g.cook.hold(o);else o?.go?.()
  }
  function pose(off){
   if(boarding>g.clock)return
@@ -1116,6 +1118,10 @@ export async function crossing(g,view,api){
   // second, detailed hull or measure the chart during those first steps.
   if(g.p?.ship&&!g.p.ship.active&&g.walker&&!boatless(g.p))prepareNavy().then(n=>n.preload(),()=>{})
  }
- return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,move,
+ function eye(){
+  const {position,quaternion}=env.camera,angle=new Euler().setFromQuaternion(quaternion,'YXZ')
+  return [position.x,position.y,position.z,-angle.y,angle.x]
+ }
+ return {chart,eye,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;g.tender.cancel();navy?.close()},state:()=>navy?.state()}
 }

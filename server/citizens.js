@@ -247,7 +247,7 @@ export function witnesses(world,p,t,d,list,clear){
 }
 export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
- if(!q||!t.key||t.friend&&(t.ship||t.hold||t.boat)||child(t)||absent(w,t.key)||!(n>0))return
+ if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
  const fling=msg?.at?.fling,c=alarm(world,t,q,d,now,fling&&atan2(fling.x-fling.side*fling.z,fling.z+fling.side*fling.x))
  const protection=protectionAt(world,t.key,msg?.kind,msg?.gun)
  if(protection?.share){
@@ -272,7 +272,8 @@ export function harm(world,p,t,n,d,list,clear,msg){
   if(p.ship?.id>0)provoke(world,t.ship,p.ship)
   if(!c.hp&&t.ship.crew>0)t.ship.crew=max(0,t.ship.crew-1)
  }
- const accident=msg?.kind==='ram'
+ // What happens among your own people is no business of the watch.
+ const accident=msg?.kind==='ram'||t.friend&&!!(t.ship||t.hold||t.boat)
  const seen=t.foe||accident?false:witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
