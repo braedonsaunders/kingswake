@@ -47,7 +47,7 @@ export function garment(k,sex='m',outfit,tier=1){
   }
   group.add(who.group)
  }
- const no=a.show?.wear?garmentNo(a.show.wear):-1
+ const no=a.show?.wear?garmentNo(k==='jerkin'?'shirt':k==='hideLegs'?'breeches':a.show.wear):-1
  group.keep=a.at==='hands'?(q,i)=>q.getX(i)===0&&q.getW(i)>0:(q,i)=>q.getX(i)===no
  group.ready=new Promise(done=>{const go=()=>{finish();done(group)};if(cut.ready)go();else cut.waiting.push(go)})
  return group

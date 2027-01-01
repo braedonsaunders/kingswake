@@ -180,3 +180,16 @@ test('a focus ends at its casting light, in metres from the grip',()=>{
   assert.ok(tip.z<0&&!tip.x&&!tip.y)
  }
 })
+
+test('the fifteen blade profiles share one surface and have finite grounds and bevels',()=>{
+ const surfaces=new Set(),shapes=new Set()
+ for(let t=1;t<=15;t++){
+  const m=weaponHand('longsword',t).children[0]
+  surfaces.add(m.material)
+  const g=m.geometry
+  for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite))
+  shapes.add(g.attributes.position.array.join(','))
+ }
+ assert.equal(shapes.size,15)
+ assert.equal(surfaces.size,1)
+})
