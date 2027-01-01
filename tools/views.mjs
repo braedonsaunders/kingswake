@@ -10,7 +10,7 @@ import {vehicle} from '../shared/transport.js'
 import {supply,windAt} from '../shared/navy.js'
 import {compare} from './lib/viewsCompare.mjs'
 
-function views({atlas,w},p){
+function views({atlas,w},p,of){
  const town=id=>district(atlas.source,atlas.ports.find(p=>p.id===id))
  const west=town('west'),oak=town('oak')
  const ground=(x,z,yaw=0,pitch=-.08)=>[x,atlas.height(x,z)+1.65,z,yaw,pitch]
@@ -26,6 +26,21 @@ function views({atlas,w},p){
  function room(l,u,v,angle,pitch){
   const {x,z}=west.world(l.x+u,l.z+v)
   return [x,l.y+1.65,z,west.yaw+angle,pitch]
+ }
+ // One town from all sides: across the water, off the pier, along the quay, up
+ // the street, in the square, from behind, over the roofs, and after dark.
+ if(of){
+  const d=town(of),out=(u,v,y,turn,pitch)=>{const {x,z}=d.world(u,v);return [x,y,z,d.yaw+turn,pitch]}
+  add('water',out(-46,d.tip+120,3.2,.3,.03),720,7,50)
+  add('pier',street(d,0,d.tip-4))
+  add('quay',(([x,y,z])=>[x,y,z,d.yaw+1.15,0])(street(d,-9,2)))
+  add('street',street(d,1.2,-4))
+  add('square',(([x,y,z])=>[x,y,z,d.yaw+.5,.12])(street(d,-4,-15)))
+  add('above',out(-64,46,62,.75,-.5),820)
+  add('hill',out(34,-118,(d.court||4)+34,Math.PI+.3,-.3),900)
+  add('night',street(d,-1.2,24),1790)
+  add('snow',street(d,0,18),580,1)
+  return shots
  }
  const n=west.npc[0]
  add('street',street(west,1.2,-4))
@@ -130,7 +145,8 @@ async function expose(shot){
  throw Error('View did not settle: '+shot.name)
 }
 
-async function record(folder,{quality='high',size='1440x860',only}){
+async function record(folder,{quality='high',size='1440x860',only,town,as}){
+ if(as)process.env.VITE_PEOPLES=town+':'+as
  process.env.VITE_DIAG='1'
  const {voyage}=await import('../tests/harness.mjs')
  const [width,height]=size.split('x').map(Number)
@@ -140,7 +156,7 @@ async function record(folder,{quality='high',size='1440x860',only}){
  let list
  const started=Date.now()
  const v=await voyage('views',({world,p,w,ashore})=>{
-  const shots=views(world,p)
+  const shots=views(world,p,town)
   const names=only?.split(',')||Object.keys(shots)
   list=names.map(k=>{
    if(!Object.hasOwn(shots,k))throw Error('Unknown view '+k)
@@ -187,7 +203,7 @@ async function record(folder,{quality='high',size='1440x860',only}){
  console.log(list.length,'views in',(Date.now()-started)/1000,'seconds')
 }
 
-const {positionals:[op,a,b],values}=parseArgs({allowPositionals:true,options:{only:{type:'string'},quality:{type:'string'},size:{type:'string'}}})
+const {positionals:[op,a,b],values}=parseArgs({allowPositionals:true,options:{only:{type:'string'},town:{type:'string'},as:{type:'string'},quality:{type:'string'},size:{type:'string'}}})
 if(op==='compare'&&a&&b)compare(a,b)
 else if(op==='record'&&a&&!b)await record(a,values)
-else throw Error('Use record <folder> [--only street,forest] [--quality high] [--size 1440x860] or compare <A> <B>')
+else throw Error('Use record <folder> [--only street,forest] [--town west [--as elf]] [--quality high] [--size 1440x860] or compare <A> <B>')

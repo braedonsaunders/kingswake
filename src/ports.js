@@ -11,13 +11,12 @@ import {district} from '../shared/streets.js'
 import {Mason,pigments} from './portsMason.js'
 import {stock} from './props.js'
 import {candles} from './glazing.js'
-import {livery,house} from './portsStreet.js'
+import {crew} from './peoples/index.js'
 import {shopPoint} from '../shared/shops.js'
 import {shopFront,storefront} from './shopRooms.js'
 import {taproom} from './portsInn.js'
 import {hall} from './portsHalls.js'
 import {deck,prop,hoist} from './portsQuay.js'
-import {gate,wall,tower,monument} from './portsLandmarks.js'
 import {centrepiece,engrave} from './portsSquare.js'
 import {attend,stallsOpen} from '../shared/attend.js'
 import {atmosphere,gulls} from './portsAir.js'
@@ -38,20 +37,20 @@ import {terrace} from './portsTerraces.js'
 
 const {hypot,cos,sin,max}=Math
 
-function draw(b,p,l,k,d){
- const m=b.at(p.x,p.y,p.z,p.a)
+function draw(b,p,who,k,d){
+ const m=b.at(p.x,p.y,p.z,p.a),[own,l]=who(p)
  switch(p.type){
   case 'house':
-   house(m,p,l,k)
+   own.house(m,p,l,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
    if(k&&p.use==='outskirts')yard(m,p,l,k,d)
    break
-  case 'gate':gate(m,p,l,k);break
-  case 'wall':wall(m,p,l,k);break
-  case 'tower':tower(m,p.rad,p.h,p.cap,l,k);break
-  case 'monument':monument(m,p,l,k);frontage(m,p,l,k);break
+  case 'gate':own.gate(m,p,l,k);break
+  case 'wall':own.wall(m,p,l,k);break
+  case 'tower':own.tower(m,p.rad,p.h,p.cap,l,k);break
+  case 'monument':own.monument(m,p,l,k);frontage(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
@@ -62,14 +61,14 @@ function draw(b,p,l,k,d){
  }
 }
 function* bake(group,d,parts,stage,materials,fx){
- const b=new Mason({},fx),l=livery(d)
+ const b=new Mason({},fx),who=crew(d)
  for(const p of parts){
   if(p.front!=null){
    const m=b.at(p.x,p.y,p.z,p.a||0)
-   if(p.type==='walk')walkway(m,p,stage,d,l)
-   else{deck(m,p,stage,d);square(m,p,l,stage)}
+   if(p.type==='walk')walkway(m,p,stage,d,who(p)[1])
+   else{deck(m,p,stage,d);square(m,p,who(p)[1],stage)}
   }
-  else draw(b,p,l,stage,d)
+  else draw(b,p,who,stage,d)
   yield
  }
  const made=b.finish(materials);group.add(made)
@@ -310,7 +309,7 @@ function settlement(scene,chart,port,quality){
  const root=new T.Group()
  root.name=port.name;root.position.set(port.landX,0,port.landZ);root.rotation.y=-d.yaw;root.updateMatrix();root.matrixAutoUpdate=false
  scene.add(root);root.updateWorldMatrix(true,false)
- const site={d,root,quality,wards:[],people:[],l:livery(d),
+ const site={d,root,quality,wards:[],people:[],l:crew(d)({})[1],
   lamps:d.lots.filter(p=>p.type==='fire'||p.type==='lamp'),
   vendors:vendorsOf(d)}
  const inn=d.lots.find(p=>p.room)
