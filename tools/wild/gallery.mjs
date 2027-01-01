@@ -3,10 +3,12 @@
 import {writeFileSync} from 'node:fs'
 import {voyage} from '../../tests/harness.mjs'
 import {yearStartFor} from '../../shared/season.js'
+const names={redthroat:'Red-Throat Alpha',irontusk:'Iron-Tusk',vesksnapper:'Vesk snapping turtle',barrowhound:'Barrow-hound',warbear:'Orc war-bear'}
 const kinds=process.argv.slice(2)
-if(!kinds.length)kinds.push('redthroat','irontusk','vesksnapper','barrowhound','warbear')
+if(!kinds.length)kinds.push(...Object.keys(names))
+for(const kind of kinds)if(!Object.hasOwn(names,kind))throw Error('Unknown beast '+kind)
 const views=['side','front','run']
-if(process.env.POSES)views.push('walk','threat','strike','hit','fall')
+if(process.env.POSES)views.push('look','walk','threat','strike','hit','fall')
 const x=-22005,z=-890,time=580
 let y
 const v=await voyage('beasts',({world,p,w,ashore})=>{
@@ -51,14 +53,14 @@ async function pictures(){
     return true
    }
    const move=kind==='warbear'?'swipe':kind==='irontusk'?'charge':kind==='vesksnapper'?'bite':'leap'
-   const want={front:{look:-.18},threat:{alert:1,rear:kind==='warbear'?.55:0},strike:{move,run:.8,swing:1},hit:{flinch:1,part:'head'},fall:{fall:1}}[view]
+   const want={look:{look:.85},front:{look:-.18},threat:{alert:1,rear:kind==='warbear'?.55:0},strike:{move,run:.8,swing:1},hit:{flinch:1,part:'head'},fall:{fall:1}}[view]
    let ready=0
    for(let i=0;i<550;i++){
     const frame=Math.min(i,60)
     g.clock=20+frame/60
     if(i<=60||!animal.mesh.visible){
      hand.update(g.clock)
-     animal.update(g.clock,i<=60?1/60:0,speed,want,4)
+     animal.update(g.clock,i<=60?1/60:0,speed,want,distance)
     }
     window.advanceTime(0)
     const stream=window.__kwStream?.()
@@ -82,13 +84,21 @@ async function pictures(){
   await page.screenshot({path:v.out+'/'+kind+'-'+view+'.png'})
   console.log(kind,view,triangles)
  }
- const rows=kinds.map(kind=>'<section><h2>'+kind+'</h2>'+views.map(view=>{
+ const rows=kinds.map(kind=>`<section><h2>${names[kind]}</h2><div>${views.map(view=>{
   const file=kind+'-'+view+'.png'
-  return '<a href="'+file+'"><img loading="lazy" src="'+file+'" alt="'+view+'"></a>'
- }).join('')+'</section>')
- writeFileSync(v.out+'/index.html','<!doctype html><meta charset="utf-8"><title>Great beasts</title><style>body{margin:3vw;background:#181713;color:#eadbb3}h2{font:24px Georgia;text-transform:capitalize}img{width:32%;margin-right:1%}</style>'+rows.join(''))
+  return `<a href="${file}"><img loading="lazy" src="${file}" alt="${names[kind]}"><span>${view}</span></a>`
+ }).join('')}</div></section>`)
+ writeFileSync(v.out+'/index.html',`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+ <title>Kingswake · Great beasts</title><style>
+ body{margin:4vw;background:#171814;color:#e8dfc8;font:16px Georgia}
+ h1,h2{font-weight:normal}h1{font-size:clamp(32px,4vw,72px)}h2{margin:2em 0 .7em}
+ div{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+ a{color:#c5ac77;text-decoration:none;text-transform:uppercase;font:12px system-ui;letter-spacing:.14em}
+ img{display:block;width:100%;margin-bottom:.6em}a:hover{color:white}
+ @media(max-width:720px){div{grid-template-columns:1fr}}
+ </style><h1>Great beasts of Lake Nipissing</h1>${rows.join('')}`)
  if(v.errors.length)throw Error(v.errors.join('\n'))
 }
 try{
- await Promise.race([pictures(),new Promise((_,fail)=>setTimeout(()=>fail(Error('Gallery timed out')),160000).unref())])
+ await Promise.race([pictures(),new Promise((_,fail)=>setTimeout(()=>fail(Error('Gallery timed out')),208000).unref())])
 }finally{await v.close()}

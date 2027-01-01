@@ -209,7 +209,11 @@ function guardHairs(kind,g){
  geo.setIndex(new T.BufferAttribute(corners,1))
  return geo
 }
-const pupils={warbear:[.163,1.078,-1.148,.018,-.021],vesksnapper:[.086,.675,-1.385,.02,-.088],irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.128,1.233,-1.012,.014,.019],horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
+const pupils={
+ warbear:[.165,1.093,-1.164,.018,-.021],vesksnapper:[.086,.674,-1.382,.02,-.088],
+ irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.125,1.207,-.99,.014,.019],
+ horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]
+}
 const glass=new T.MeshStandardMaterial({color:0x21150e,roughness:.09})
 const sockets=new Map()
 function gaze(kind){
