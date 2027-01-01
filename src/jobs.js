@@ -1,6 +1,7 @@
 import './jobs.css'
 import * as T from 'three'
 import {absent} from '../shared/citizens.js'
+import {wares} from '../shared/market.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {ensurePlaceById} from './dialogueStream.js'
@@ -167,7 +168,7 @@ export function createJobs(g,api){
   }
 
   let say='Continue',why='',extra='',cost=null
-  if(step.do==='find'){say=step.label||'Note it down'}
+  if(step.do==='find'){say='Note it down'}
   else if(step.do==='ask'){say='Go on'}
   else if(step.do==='bring'){
    cost=stepCost(step)
@@ -185,7 +186,13 @@ export function createJobs(g,api){
    say='Deliver '+(step.parcel||'the parcel')
   }
   const choices=[{say,doStep:1,step:true,why,extra,cost},...(more?[{say:'Something else',more:1}]:[])]
-  mark.talk.nodes.first={text:step.text||stepTask(entry,p,w),leave:'Leave',choices}
+  // Don't describe a handover that hasn't happened. Use the same sources
+  // as the market, and explain how to get rounds out of a fallen tree.
+  const missing=why&&cost?Object.keys(cost).filter(k=>!hasCost(p,{[k]:cost[k]})):[]
+  const sources=missing.map(k=>k==='wood'?'Use your axe to fell a tree, split the trunk and pick up the timber.'
+   :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
+  const text=missing.length?sources.join('  ·  '):step.text
+  mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
   mark.pick=c=>{
    if(c.more){more();return true}
    if(!c.doStep)return false
