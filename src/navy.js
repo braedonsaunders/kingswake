@@ -114,7 +114,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
   }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
-  else if(page==='orders')html=wheelUI(s,!mine(),g.p)
+  else if(page==='orders')html=wheelUI(s,!mine(),g.p,g.w)
   else if(page==='jobs')html=stationUI(s,g.p.id)
   else if(page==='board')html=boarding(s,g.w.fleet.enemies.find(e=>e.id===s.board.enemy),g.w.time,tight(),overThere())
   else html=helmUI()
@@ -281,6 +281,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     return
    }
    case 'fire':fire(k);return
+   case 'runCargo':act('runCargo',{action:k});show('helm');return
    case 'ensign':act('ensign',{flag:k==='down'?'':k});show('helm');return
    case 'ammo':act('ammo',{ammo:k});if(page!=='helm')show('helm');sound('haul');return
    case 'order':act('order',{order:k});show('helm');note(orders[k]+'  ·  '+orderInfo[k]);return

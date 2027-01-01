@@ -394,11 +394,13 @@ test('Validator accepts a clean village and rejects every fault category',()=>{
 
 test('whoever has a job to give is asked for it where they are standing',async()=>{
  const {personSpot,getPlaces}=await import('../shared/jobs.js'),{settleSites}=await import('../shared/settle/index.js'),{personAt}=await import('../shared/settle/kit.js')
+ const {movingToWorld}=await import('../shared/movingSites.js')
  const by=new Map(settleSites.map(s=>[s.id,s]));let n=0
  for(const place of getPlaces()){
   const s=by.get(place.id);assert.equal(s?.settle,place,place.id)
   for(const p of place.people||[])for(const t of [250,713,1300,1900]){
-   const at=personAt(s,p,t),spot=personSpot(place,p,t),x=s.x+s.c*at.x+s.n*at.z,z=s.z-s.n*at.x+s.c*at.z
+   const at=personAt(s,p,t),spot=personSpot(place,p,t)
+   const {x,z}=s.crawler?movingToWorld(at.x,at.z,s.crawler(t)):{x:s.x+s.c*at.x+s.n*at.z,z:s.z-s.n*at.x+s.c*at.z}
    assert.ok(Math.hypot(spot.x-x,spot.z-z)<.01,spot.key+' at '+t);n++
   }
  }

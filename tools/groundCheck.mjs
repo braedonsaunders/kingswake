@@ -30,17 +30,17 @@ export function checkGround(atlas=loadAtlas()){
  const wet=({x,z},depth=.4)=>chart.water(x,z)&&chart.height(x,z)<-depth
  // A pin can be inside a solid prop. Find room to step up beside it,
  // within interaction range, including boards over an otherwise wet bed.
- function approach(t,r=2,accept=()=>true){
+ function approach(t,r=2,accept=()=>true,w){
   if(!t||!Number.isFinite(t.x+t.z))return false
   for(const d of [0,.4,.8,.97])for(let i=0;i<(d?16:1);i++){
    const x=t.x+r*d*Math.sin(i*Math.PI/8),z=t.z+r*d*Math.cos(i*Math.PI/8)
-   const y=nearbyGround(chart,{y:t.y??Math.max(1,chart.height(x,z))},x,z)
+   const y=nearbyGround(chart,{y:t.y??Math.max(1,chart.height(x,z))},x,z,w)
    if(!(y>=(chart.still(x,z)??0)))continue
    const q={x,y,z}
-   if(!accept(q)||!walkable(chart,q,x,z))continue
+   if(!accept(q)||!walkable(chart,q,x,z,w))continue
    for(const [dx,dz] of [[.6,0],[-.6,0],[0,.6],[0,-.6]]){
-    const h=nearbyGround(chart,q,x+dx,z+dz)
-    if(Math.abs(h-y)<.64&&walkable(chart,{x:x+dx,y:h,z:z+dz},x,z))return true
+    const h=nearbyGround(chart,q,x+dx,z+dz,w)
+    if(Math.abs(h-y)<.64&&walkable(chart,{x:x+dx,y:h,z:z+dz},x,z,w))return true
    }
   }
   return false
@@ -87,9 +87,9 @@ export function checkGround(atlas=loadAtlas()){
   for(const step of steps){
    // Settling is the choice of a new site, with no fixed destination.
    if(step?.do==='settle')continue
-   const entry={job,step},t=stepTarget(entry,600)
+   const entry={job,step},clock={time:600,builds:[],felled:{}},t=stepTarget(entry,clock.time)
    const lakeHunt=step?.do==='slay'&&dens[step.beast]?.water
-   const reachable=t&&(lakeHunt?wet(t):t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r))
+   const reachable=t&&(lakeHunt?wet(t):t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r,undefined,clock))
    check('job',job.id+'.'+(step?.do||'giver'),reachable)
    if(step?.do==='escort'){
     const escorts=[{owner:1,jobId:job.id}],end=stepTarget(entry,600,{province:{jobs:{escorts}}},1)

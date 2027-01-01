@@ -1,3 +1,4 @@
+import {runCargo,inspectCargo} from './running.js'
 import {hoist,passes,betray} from './colours.js'
 import {onJobShipKill} from './jobs.js'
 import {tickBridges} from './wayfarers.js'
@@ -750,7 +751,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
+const steering=new Set(['runCargo','ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -799,6 +800,7 @@ export function navyAction(world,p,a){
  }
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
+ if(a.op==='runCargo')return runCargo(world,p,a.action)
  if(a.op==='ensign')return hoist(world,p,a.flag)
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
@@ -2165,6 +2167,10 @@ export function tickNavy(world){
  for(const s of [...players,...escorts,...f.enemies])before.set(s,poseBefore(s))
  tickCoves(world)
  tickPatrols(world,players)
+ for(const s of players)if(s.pocket){
+  const p=world.active.get(s.id)
+  if(p?.ship===s)inspectCargo(world,p)
+ }
  batteries(world,players)
  tickMagpies(world,players)
  if(!players.length){

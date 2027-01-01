@@ -1,3 +1,5 @@
+import {runFor} from '../shared/running.js'
+import {sceneFor,waitingGig} from './shoalScenes.js'
 import * as T from 'three'
 import {Mason,brass,iron} from './portsMason.js'
 import {rowboat} from './backwoods.js'
@@ -215,7 +217,7 @@ export function shoalMarks(scene,chart,g,palette){
   const k=e.step.trick,r=e.record,q=g.walker||g.p.ship,w=g.w,t=w.time
   if(!q||hypot(target.x-q.x,target.z-q.z)>max(92,target.r+50))return
   used=true
-  const id=[k,r.cut,r.impound,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
+  const id=[k,r.cut,r.impound,r.lostGlass,r.stripped,r.forfeit,target.ring,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
   if(id!==key){
    clear();key=id
    if(['nets','corks','tags'].includes(k))frame=bird(root,palette,g)
@@ -226,13 +228,26 @@ export function shoalMarks(scene,chart,g,palette){
      buoy(b)
      for(let i=0;i<4;i++)b.tube('canvas',i===1?yellow:cream,[[0,-2+i*.12,-1.5],[0,-2.16+i*.12,0],[0,-2+i*.12,1.5]],.095)
     }),target)
-   }else frame=props(root,palette,k,target,chart)
+   }else if(['ice','bolts','legs','scale','pole','hat','quay'].includes(k))props(root,palette,k,target,chart)
+   else frame=sceneFor({root,g,e,target,chart,draw:fn=>build(root,palette,fn),pin,buoy})
   }
   frame?.(t,r)
   const text=instruction(k,q,w,r)||target.name
-  hint.hidden=g.mode!=='play'
+  hint.hidden=g.mode!=='play'&&g.mode!=='nav'
   if(hint.textContent!==text)hint.textContent=text
   hint.classList.toggle('spotted',!!r.warn)
  }
- return {draw,begin(){used=false},end(){if(!used&&key)clear()},dispose(){clear();root.removeFromParent();hint.remove()}}
+ function end(){
+  if(used)return
+  const ship=g.p?.ship,lot=ship?.pocket,run=lot&&runFor(lot.key)
+  if(run&&ship.active&&!g.walker&&hypot(ship.x-run.x,ship.z-run.z)<250){
+   if(key!==run.key){clear();key=run.key;frame=waitingGig(root,run)}
+   frame(g.w.time)
+   hint.hidden=g.mode!=='nav'
+   hint.classList.toggle('spotted',!!lot.hail)
+   const next=lot.hail?'Answer customs first · Orders':hypot(ship.x-run.x,ship.z-run.z)<74?'Slow below 5 mph · Orders to sell':'Look for the yellow pocket on the gig'
+   if(hint.textContent!==next)hint.textContent=next
+  }else if(key)clear()
+ }
+ return {draw,begin(){used=false},end,dispose(){clear();root.removeFromParent();hint.remove()}}
 }

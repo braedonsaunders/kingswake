@@ -1,5 +1,5 @@
 import {FERRY_ID} from '../shared/westArmFerry.js'
-import {workTrick,dropLine,answerHail} from './shoal.js'
+import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
@@ -333,6 +333,7 @@ function enterStep(world,p,id,rec,step){
  if(step.do==='reach'){
   const q=p.travel||p.ship||{x:0,z:0}
   rec.t=world.w.time
+  if(step.trick)rigTrick(p,rec,step.trick)
   if(step.use)rec.visits=p.wonders?.[step.use]||0
   rec.sx=r1(q.x);rec.sz=r1(q.z)
  }
@@ -683,6 +684,9 @@ export function jobAction(world,p,a){
   // Joining a lesson lends directions, never the other hand's casts or choices.
   if(job.order==='tidecallers')return begin(world,p,id)
   const from=friend.jobs.open[id],flat=flattenSteps(job.steps,from.b||[])
+  // Rehearse the manoeuvre on your own hull, or wind your own brake.
+  // A fresh hand cannot inherit another boat's seal or a running clock.
+  if(['gate','mail','snag','garden','gavel'].includes(flat.list[from.s]?.trick))return begin(world,p,id)
   p.jobs=book
   const rec=book.open[id]={s:from.s||0,b:[...from.b||[]],n:0}
   if(from.hail)rec.hail={...from.hail}
@@ -731,7 +735,7 @@ export function jobAction(world,p,a){
  const step=entry?.step
  if(!step)return
 
- if(op==='hail'&&step.trick==='quay')return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
+ if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
  if(op==='retry'){
   if(step.do!=='reach'||step.trick)return

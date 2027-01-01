@@ -1,3 +1,5 @@
+import {rankOf} from '../shared/orders.js'
+import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
 import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
@@ -185,9 +187,23 @@ function flagUI(s,p){
   '<p>Hoist out of sight. Keep your stern away. Firing under a borrowed flag costs 8 standing.</p>'+
   (hints.length?'<details><summary>Where to find the other flags</summary>'+hints.map(([id,text])=>'<p>'+colours[id].name+' · '+text+'</p>').join('')+'</details>':'')
 }
-export function wheelUI(s,mate,p){
+function pocketUI(s,p,w){
+ const rank=rankOf(p,'shoalwalkers'),lot=s.pocket
+ if(!lot&&!rank)return ''
+ const act=(id,text)=>button('runCargo/'+id,text)
+ const n=rank>=3?100:50
+ if(!lot)return '<h4>Shoalwalkers · Seal '+n+' from the hold</h4><p>Ease below 5 mph. Carry at least 1,400 m. A search risks your cargo and a fine.</p><div class="nv-flags">'+
+  runs.map(o=>act(o.key,o.name+' · '+o.buyer+' · '+offerFor(w,p,o,n)+' crowns')).join('')+'</div>'
+ const o=runFor(lot.key),d=range(o,s)
+ const bearing=Math.round((360+Math.atan2(o.x-s.x,s.z-o.z)*180/Math.PI)%360)
+ return '<h4>'+o.name+' · '+lot.n+' hidden</h4><p>'+o.buyer+' · '+distanceLabel(d)+' · '+bearing+'° · '+offerFor(w,p,o,lot.n)+' crowns</p>'+
+  '<p>Ease below 5 mph. Lose a search in fog, a darkened night or shallows under '+(rank>=4||p.jobs?.done?.['shoal.onion']?.e==='free'?'4.6':'2.25')+' m.</p><div class="nv-flags">'+
+  act('dark',lot.dark?'Show light':'Douse light')+(lot.hail?act('coin','Bribe · 9 crowns')+act('lie','Claim embassy freight · Needs convincing colours'):
+  (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
+}
+export function wheelUI(s,mate,p,w){
  return '<div class="nv-overlay"><div class="nv-wheel">'+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(mate?'':flagUI(s,p))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(mate?'':flagUI(s,p)+pocketUI(s,p,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[
