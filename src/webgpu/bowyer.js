@@ -2,11 +2,11 @@
 // Bend from the fades out. Every maker must arrive at the same two nocks.
 import * as T from 'three'
 import {tiers} from '../../shared/ladder.js'
-import {finishOf} from './blades.js'
-import {smith,finish,smithMaterial,thread} from './armourSmith.js'
+import {finishOf,metalwork} from './blades.js'
+import {smith,finish,thread} from './armourSmith.js'
 import {leather,arc,sides,bronze} from './armourCuts.js'
 const {sin,cos,PI,abs}=Math
-const metalwork=smithMaterial(),cache=new Map()
+const cache=new Map()
 function timber(t){
  const a=tiers[t].wood
  return finish(a.colour,.03,a.roughness)
@@ -23,8 +23,8 @@ function stave(b,t,prod){
    return prod?[y,0,-60+bend+x,r]:[bend+x,y,0,r]
   }
   const size=u=>depth*(1-.58*u)*width**.46
-  b.wire(prod?face:wood,arc(24,u=>pt(u,0,size(u))),1,heavy?6:10)
-  for(const k of sides)b.wire(k===1?rim:leather,arc(22,v=>{
+  b.wire(prod?face:wood,arc(18,u=>pt(u,0,size(u))),1,heavy?6:10)
+  for(const k of sides)b.wire(k===1?rim:leather,arc(14,v=>{
    const u=.14+.86*v
    return pt(u,k*size(u)*.95,.2)
   }),.2,5)
@@ -50,7 +50,7 @@ function stave(b,t,prod){
  }
  if(!prod){
   b.wire(leather,[[0,-7,0],[0,7,0]],1.88,12)
-  for(let i=-6;i<=6;i++)b.oval(i%3?leather:wood,i,1.93,1.93,0,.24)
+  b.wire(leather,arc(120,u=>[1.9*sin(24*PI*u),13*u-6.5,1.9*cos(24*PI*u)]),.26,4)
   b.line(face,[0,5.7,-1],[0,5.7,-3],.63)
  }
 }
@@ -94,8 +94,8 @@ function board(b,t,round){
   for(const s of sides){
    const sweep=wing||t===6?.32:0
    const pt=(v,w)=>at(a+sweep*sin(v*PI)+s*w*(1-v)*1.78/rays,.16+.67*v,-.36-(1-w)*1.7*(1-v))
-   b.grid(round?face:hollow,2,8,(u,i)=>[...pt(i/7,u),s>0?.88:.56],false,s<0)
-   b.wire(rim,arc(7,u=>pt(u,1)),.41,5)
+   b.grid(round?face:hollow,1,5,(u,i)=>[...pt(i/4,u),s>0?.88:.56],false,s<0)
+   b.wire(rim,arc(4,u=>pt(u,1)),.41,4)
   }
  }
  b.disc(early?leather:rim,0,0,-12.3,6,.9,studs)
@@ -111,6 +111,13 @@ function make(k,t,own){
  if(!bow)return g
  if(own)g.scale(10,10,10)
  else g.rotateY(-PI/2).scale(1,62/47.07,13/10.22)
+ // Three embeds morph texture width in the vertex shader. Keep one
+ // layout for every stave. The unindexed tail draws no triangles.
+ for(const [k,a] of Object.entries(g.attributes)){
+  const data=new Float32Array(2048*a.itemSize)
+  data.set(a.array)
+  g.setAttribute(k,new T.BufferAttribute(data,a.itemSize))
+ }
  const bent=g.attributes.position.clone()
  for(let i=0;i<bent.count;i++){
   const y=bent.getY(i),u=T.MathUtils.smoothstep(abs(y),own?.95:.13,own?4.707:.62)

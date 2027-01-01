@@ -1,12 +1,12 @@
 // Stock patterns and moving furniture, in centimetres at the right hand.
 // Preserve the eye, muzzle, support hand and socket used by the firing poses.
 import * as T from 'three'
-import {smith,smithMaterial,thread,soot,finish} from './armourSmith.js'
+import {smith,thread,soot,finish} from './armourSmith.js'
 import {sides,arc,bronze} from './armourCuts.js'
-import {finishOf} from './blades.js'
+import {finishOf,metalwork} from './blades.js'
 import {tiers} from '../../shared/ladder.js'
 import cast from '../gunCast.js'
-const {sin,cos,PI}=Math,metalwork=smithMaterial(),cache=new Map()
+const {sin,cos,PI}=Math,cache=new Map()
 export const flintlock=k=>k==='musket'||k==='scatter'||k==='pistol'
 function cut(k,t,far){
  const small=k==='pistol',bell=k==='scatter',dwarf=t===13,orc=t===10

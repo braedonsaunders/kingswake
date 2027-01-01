@@ -7,7 +7,7 @@ const shade=finish(0x342921,.02,.89),wool=finish(0x575047,0,.95)
 const fur=t=>[2,3,4,7,10].includes(t)
 function pile(b,p,y,x,z,at,scale=1){
  const pale=p.pattern===7,tuft=pale?thread:p.pattern===10?wool:p.cloth
- const n=Math.ceil((b.far?17:51)*scale)
+ const n=Math.ceil((b.far?11:39)*scale)
  for(let i=0;i<n;i++){
   const a=2*PI*i/n,h=sin(51*i),w=cos(73*i)
   const pt=(d,u,r)=>[(x+d*scale)*sin(a)+h*u*.4*scale,y+(u+2*w)*scale,at-(z+d*scale)*cos(a),r*scale]
@@ -32,11 +32,11 @@ export function jerkin(b,p,f){
  b.shell(cloth,[[102,18.6,16,-2],[109,18.3,15.5,-2],[117,19,16.3,-2],[127,20.1,16,-3],[136,21,16.8,-3],[144,20,15,-3],[150,15,12,-3],[153,10,9,-3]],{warp})
  for(const s of sides){
   b.wire(leather,[[s*2,106,-17.4],[s*2.3,125,-19.6],[s*2.6,138,-20],[s*8,149,-14]],1.12)
-  b.wire(welt,[[s*12,105,-14],[s*11,123,-17],[s*13,138,-16.7],[s*16,145,-13]],.33)
-  for(let i=0;i<7;i++){
+  if(!b.far)b.wire(welt,[[s*12,105,-14],[s*11,123,-17],[s*13,138,-16.7],[s*16,145,-13]],.33)
+  if(!b.far)for(let i=0;i<7;i++){
    const y=113+i*3.6,z=-18.7-1.86*sin((y-109)*.066)
    b.line(thread,[s*2.4,y,z],[-s*2.4,y+3.5,z-.4],.23,4)
-   if(!b.far)b.ball(bronze,s*2.52,y,z,.54)
+   b.ball(bronze,s*2.52,y,z,.54)
   }
  }
  if(quilt&&!b.far)for(let i=-6;i<=6;i++){
@@ -66,10 +66,14 @@ export function jerkin(b,p,f){
 // Cut the same puttees on the forearm and the shin. Their turns cross
 // diagonally, so the lower edge of each turn casts a shadow on the next.
 function winding(b,m,y,r,n){
+ if(b.far){
+  b.shell(m,[[y-2,r,r+.65],[y+n*3.4,r+n*.28,r+n*.28+.65]],{n:8})
+  return
+ }
  for(let i=0;i<n;i++){
   const d=r+i*.28,h=y+i*3.4,slip=a=>1.46*sin(a+i*.71)
   b.band(m,h,d,d+.65,0,4.6,{warp:a=>[slip(a),0]})
-  if(!b.far)b.oval(shade,h-2.1,d,d+.65,0,.23,-PI,PI,slip)
+  b.wire(shade,arc(16,u=>{const a=2*PI*u;return [d*sin(a),h-2.1+slip(a),-(d+.65)*cos(a)]}),.23,4)
  }
 }
 const wrap=t=>[1,5,6,9].includes(t)
@@ -90,7 +94,7 @@ export function folds(b,p,f){
  both(b,f,'leg',s=>{
   const col=fur(t)||t===5||t===6?cloth:t>=12?black:wool
   b.shell(col,[[44,7.5,8.2],[49,8.3,9],[54,9,9.4],[55,8,9],[60,9.8,10],[68,10.3,11],[81,10.9,12],[90,11,12]],{warp:(a,y)=>[1.42*cos(a+s*y*.14),.48*sin(6*a+y*.17),.82+.16*cos(y*2.1+a)]})
-  b.line(t>=11?cloth:leather,[s*8.7,50,0],[s*11.3,84,0],.57)
+  if(!b.far)b.line(t>=11?cloth:leather,[s*8.7,50,0],[s*11.3,84,0],.57)
   if(fur(t)){
    pile(b,p,62,9.9,10.3,0,.77)
    b.band(leather,64,10.25,11,0,2)

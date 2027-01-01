@@ -1,10 +1,10 @@
 // The socket, langets and haft stay together. A single eye takes either
 // a pair of cheeks and a poll, two blades or the two faces of a hammer.
 import {Mesh} from 'three'
-import {finishOf} from './blades.js'
-import {smith,smithMaterial,finish,thread} from './armourSmith.js'
+import {finishOf,metalwork} from './blades.js'
+import {smith,finish,thread} from './armourSmith.js'
 import {sides,leather,arc} from './armourCuts.js'
-const {sin,cos,PI,abs}=Math,material=smithMaterial()
+const {sin,cos,PI,abs}=Math
 export function head(k,t){
  const b=smith(null),{face,rim,hollow,width,sweep}=finishOf(t)
  const heavy=t===10||t===13,raw=t<=2||t===14,wing=t===7||t===12||t===15
@@ -70,7 +70,7 @@ export function head(k,t){
  }
  for(let i=0;i<7;i++)b.line(i===0||i===6?rim:lash,[0,0,z+8+i*1.19],[0,0,z+9+i*1.19],double?3.55:2.78,10)
  if(t<=2||t===6)for(const s of sides)for(let j=0;j<3;j++)b.wire(t===6?finish(0xa68c5e):thread,[[0,s*5,z-5+j],[s*4.7,s*2,z+j],[s*2,s*-4,z+6+j]],.43,4)
- const m=new Mesh(b.done(),material)
+ const m=new Mesh(b.done(),metalwork)
  m.castShadow=m.receiveShadow=true
  return m
 }

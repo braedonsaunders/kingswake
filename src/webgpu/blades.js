@@ -4,7 +4,7 @@ import * as T from 'three'
 import {tiers} from '../../shared/ladder.js'
 import {smith,smithMaterial,finish,amber,glassEdge,inscription} from './armourSmith.js'
 const {sin,cos,PI}=Math
-const metalwork=smithMaterial()
+export const metalwork=smithMaterial()
 const cuts=[null,
 // family, width, taper starts, guard sweep, polished edge, recess, metal fraction
  ['stone',1.32,.46,0,0x272322,0xb39866,.03],
