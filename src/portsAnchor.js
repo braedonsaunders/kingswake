@@ -1,3 +1,5 @@
+import {washing} from './portsYards.js'
+import {streetRandom} from '../shared/streets.js'
 // High-Anchor. Keep the lower shell in the same batch as the house. The
 // joinery and contents stream independently, like the hall behind the keep.
 import {sides,oak,honey,iron,brass,soot} from './portsMason.js'
@@ -31,7 +33,7 @@ export function homeRoom(b,p,l){
 import {balance} from './portsTrades.js'
 import {chain} from './portsFronts.js'
 
-const {PI,sin}=Math
+const {PI,sin,cos}=Math
 const fir=0x51372b,green=0x305355,cream=0xe9d4a4,rust=0x8c4932
 const curve=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
 
@@ -164,7 +166,111 @@ function chains(b,p,k){
  }
 }
 export function workyard(b,p,k){
+ if(p.work==='line'||p.work==='lines')lines(b,p,k)
+ if(p.work==='bridge'||p.work==='gallery')galleries(b,p,k)
+ if(p.work==='targets'||p.work==='arms')watch(b,p,k)
  if(p.work==='weigh')weigh(b,p,k)
  if(p.work==='sail')sail(b,k)
  if(p.work==='chain'||p.work==='winch')chains(b,p,k)
+}
+
+// Cantilever the old fork galleries off the upper frame. The narrow
+// cross-streets stay clear all the way through to the curtain wall.
+function rail(b,w,n,c){
+ b.box('oak',c,0,0,0,w,.12,.15)
+ b.box('oak',c,0,.92,0,w,.12,.15)
+ for(let i=0;i<n;i++){
+  const x=(i+.5-n/2)*w/n,h=w/n/2
+  for(const f of sides)b.beam('oak',c,[x-f*h,.1,0],[x+f*h,.92,0],.065)
+  if(!(i%2))b.box('oak',fir,x-h,.1,0,.125,.96,.14)
+ }
+ b.box('oak',fir,w/2,.1,0,.125,.96,.14)
+}
+function galleries(b,p,k){
+ const east=p.x>0,c=east?green:oak
+ if(p.work==='bridge'){
+  if(!k){
+   b.box('oak',fir,0,3.57,0,3.86,.28,2.26)
+   for(const f of sides)b.box('oak',c,0,5.99,f*.5,3.86,.18,1.28)
+  }else if(k===1){
+   for(const f of sides){
+    const m=b.at(0,3.83,f*1.06)
+    rail(m,3.38,4,c)
+    for(const t of sides){
+     m.box('oak',fir,t*1.42,-.18,0,.19,2.44,.18)
+     m.beam('oak',oak,[t*1.65,-1.23,0],[t*.3,-.13,0],.15)
+    }
+    m.box('oak',oak,0,2.07,0,3.85,.18,.23)
+   }
+   b.lamp(.34,3.56,0,1.12)
+  }
+ }else if(k===1){
+  const m=b.at(0,3.59,-1.3)
+  m.box('oak',fir,0,-.18,.64,9.64,.2,1.54)
+  rail(m.at(0,0,1.35),9.48,10,c)
+  for(const f of sides){
+   rail(m.at(f*4.74,0,.68,PI/2),1.34,1,c)
+   for(const u of [1.56,4.47]){
+    const x=f*u
+    m.beam('oak',c,[x,-1.22,.04],[x,-.13,1.23],.17)
+    m.box('oak',fir,x,-.31,.64,.2,.19,1.55)
+    m.box('brass',brass,x,-.33,1.35,.21,.24,.12)
+   }
+  }
+  const f=east?1:-1
+  m.lamp(-1.55*f,-.32,1.02,.82)
+  b.put(east?'urnflowers':'barrel',f*3.97,0,-.84,.45,.92)
+  b.put(east?'bucket':'broom',f*3.41,0,-.98,.23,.82)
+  m.put('bucket',-3.1*f,.02,.56,.1,.73)
+  m.put('basket',-2.3*f,.02,.66,.13)
+ }
+}
+
+// Nets from the old river wharf. The corks sit on the load-bearing rope.
+function drying(m){
+ for(let i=-10;i<=10;i++){
+  const x=i*.15,h=4.04+.135*x*x
+  m.cord([[x,h,0],[x,h-1.31,.17]],.012,0x997951,4)
+ }
+ for(let j=0;j<10;j++){
+  const line=curve(10,t=>{const x=3*t-1.5;return [x,4.04+.135*x*x-j*.145,j*.019]})
+  m.cord(line,j?.01:.024,0xbfa77d,4)
+ }
+ for(let i=-3;i<=3;i++)m.round('oak',honey,i*.44,3.98+.135*(i*.44)**2,0,.068,.15,.061,6)
+}
+function lines(b,p,k){
+ if(k!==2)return
+ if(p.work==='line'&&p.x<0&&p.z>-40)return drying(b)
+ const wide=p.work==='lines',w=wide?12.67:3.37
+ const line=t=>[(t-.5)*w,(wide?4.85:4.15)+.42*t-(wide?.89:.46)*sin(PI*t),.55-t*1.1]
+ b.cord(curve(14,line),.022,0xd6bd8a)
+ washing(b,line,w,streetRandom((p.x*541-p.z*935)|0))
+}
+function watch(b,p,k){
+ if(k!==1)return
+ if(p.work==='targets'){
+  for(const i of [-1,0,1]){
+   const m=b.at(i*2.43,0,0,i*-.07)
+   for(const f of sides)m.beam('oak',oak,[f*.57,0,.5],[0,2.24,0],.13)
+   m.beam('oak',fir,[0,0,-.7],[0,2.23,0],.17)
+   m.box('oak',fir,0,.72,.29,1.4,.17,.21)
+   for(const [r,c,z] of [[.8,oak,.28],[.76,cream,.45],[.54,rust,.48],[.36,cream,.51],[.14,soot,.54]]){
+    const ring=curve(20,t=>[r*cos(2*PI*t),1.55+r*sin(2*PI*t),z])
+    for(let j=0;j<20;j++)m.face('oak',c,[0,1.55,z],ring[j],ring[j+1])
+    if(r===.8)m.tube('hemp',honey,ring,.085,6)
+   }
+  }
+  return
+ }
+ const east=p.x>0
+ for(const f of sides){
+  b.box('oak',fir,f*2.48,0,0,.2,2.46,.23)
+  b.box('oak',oak,f*2.48,0,0,.31,.25,1.61)
+  for(const t of sides)b.beam('oak',oak,[f*2.48,.18,t*.68],[f*2.48,1.14,0],.12)
+  b.round('brass',brass,f*2.48,2.46,0,.142,.35,.02,8)
+ }
+ for(const y of [.22,1.41])b.box('oak',oak,0,y,0,5.16,.21,.2)
+ for(let i=-4;i<=4;i++)if(east?i>0:i<2)b.put('pike',i*.49,.11,-.17,i*.41,1.04)
+ for(let i=0;i<2;i++)b.put('shield',(east?-1:1)*(1.74-i*1.18),.27,.23,.03,1.16)
+ b.put(east?'chest':'barrel',east?1.16:-1.32,0,.44,.09,.76)
 }
