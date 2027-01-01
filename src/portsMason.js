@@ -1,5 +1,5 @@
 import {graniteMasonry} from './webgpu/stonework.js'
-import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
+import {wind,flag,washing,homespun,garden,moss,fountain} from './webgpu/places.js'
 import {cobbles,lakeFoot,landing,trodden} from './webgpu/portStone.js'
 import {worked} from './webgpu/lightPlain.js'
 import {snowOn} from './seasonView.js'
@@ -94,6 +94,9 @@ export function pigments(){
  green.kw=garden(clock)
  // Linen on a line: held at the pegs, and freer the further it hangs from them.
  const linen=palette.washing=palette.canvas.clone()
+ const weave=palette.homespun=palette.plain.clone()
+ weave.name='Port · homespun'
+ weave.kw={...wind('homespun',clock,washing),colour:homespun}
  linen.name='Port · washing'
  linen.kw={...palette.canvas.kw,...wind('port washing',clock,washing)}
  palette.boardwood=skin(new T.MeshStandardMaterial({vertexColors:true}),'planks',

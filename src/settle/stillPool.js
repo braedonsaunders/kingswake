@@ -142,7 +142,7 @@ export function* washhouse(kit){
  for(const [i,q] of sockets.entries()){
   ring(q)
   const [x,y,z]=q.point(0,.94,.41)
-  kit.lights.push({x,y,z,power:3.2,on:g=>crossing(g.p)===i})
+  kit.lights.push({x,y,z,power:3.2,on:g=>crossing(g.p)===i||i===0&&g.p.jobs?.open?.['tide.plait']?.s<4})
  }
  for(let i=1;i<7;i++){
   const x=-51+6*i,z=-13+1.27*i+1.6

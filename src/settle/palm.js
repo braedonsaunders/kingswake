@@ -69,3 +69,73 @@ export function castHands(kit,sockets){
   }
  })
 }
+
+// The fingers emerging from the two cuffs are cast from the same scan.
+// Keep both wrists in the metal until the player releases the cord.
+export function restingHands(kit){
+ const hands=[]
+ if(typeof window==='undefined'||!kit.root)return hands
+ let closed=false
+ const close=kit.close
+ kit.close=()=>{closed=true;close?.()}
+ barePattern('w').then(({position,levels:[faces]})=>{
+  if(closed)return
+  for(const side of [-1,1]){
+   const vertices=[],dye=[],tone=new Color(side<0?0xa86c4c:0xd3a081)
+   for(let j=0;j<position.length;j+=3){
+    const h=-position[j+2],x=position[j+1],curl=Math.max(0,h-84)
+    vertices.push(-side*h*.00114,-(position[j]+curl*.012*curl)*.001,x*.00114)
+    dye.push(tone.r,tone.g,tone.b)
+   }
+   const geo=new BufferGeometry()
+   geo.setAttribute('position',new BufferAttribute(new Float32Array(vertices),3))
+   geo.setAttribute('color',new BufferAttribute(new Float32Array(dye),3))
+   const ix=Array.from(faces)
+   if(side>0)for(let j=0;j<ix.length;j+=3)[ix[j+1],ix[j+2]]=[ix[j+2],ix[j+1]]
+   geo.setIndex(ix)
+   geo.computeVertexNormals()
+   const hand=new Mesh(geo,kit.palette.plain)
+   hand.position.set(8+side*.64,1.226-kit.site.y,29)
+   hand.castShadow=hand.receiveShadow=true
+   kit.root.add(hand)
+   hands.push(hand)
+  }
+ })
+ return hands
+}
+
+// Benji's end of the spell. At first just the fingers break the water.
+// The same wrist comes up at the second spot, then sinks as he sleeps.
+export function farHand(kit){
+ if(typeof window==='undefined'||!kit.root)return
+ const {site}=kit
+ let closed=false,hand,material
+ const close=kit.close,turn=kit.turn
+ kit.close=()=>{closed=true;material?.dispose();close?.()}
+ barePattern('w').then(pattern=>{
+  if(closed)return
+  material=kit.palette.glass.clone()
+  material.vertexColors=false
+  material.color.setHex(0xc2e8d7)
+  material.emissive.setHex(0x385758)
+  hand=new Mesh(casting(pattern),material)
+  hand.visible=false
+  hand.scale.setScalar(1.25)
+  kit.root.add(hand)
+ })
+ kit.turn=env=>{
+  turn?.(env)
+  if(!hand)return
+  const {p,w}=env.g,step=p.jobs?.open?.['tide.other']?.s
+  const near=step===3&&p.outline?.until>w.time
+  const at=near?p.outline:step===4&&w.province.fields?.find(f=>f.by===p.id&&f.spell==='shore'&&f.until>w.time)
+  hand.visible=!!at&&Math.hypot(at.x-site.x,at.z-site.z)<30
+  if(!hand.visible)return
+  const x=at.x-site.x,z=at.z-site.z
+  const u=clamp((w.time-(at.land??at.until-45))*1.55),end=clamp((at.until-w.time)*.25)
+  const rise=(near?.49:1)*end*u
+  hand.position.set(site.c*x-site.n*z,-site.y-1.64+1.23*rise+.043*Math.sin(env.t*1.8),site.n*x+site.c*z)
+  hand.rotation.set(-.57+.34*rise,Math.PI,.19-.31*rise,'YXZ')
+  material.opacity=.52*end
+ }
+}
