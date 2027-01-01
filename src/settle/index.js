@@ -19,7 +19,7 @@ import {makeSettleLife} from './life.js'
 // A whole settlement in one distant batch per material.
 export function distantSettle(b,s,art){
  art?.distant(b,s)
- if(s.id==='second-bell')secondBell(b,s,true)
+ if(s.id==='second-bell'||s.id==='watch-store')secondBell(b,s,true)
  distantWestArmFerry(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
@@ -48,7 +48,7 @@ export function* stillThings(kit,boats=[],art){
   }
   yield bldg.id
  }
- if(place.id==='second-bell'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
+ if(place.id==='second-bell'||place.id==='watch-store'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
  if(place.id==='shanty-bay')dragMarks(kit)
  if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}

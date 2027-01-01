@@ -1,3 +1,4 @@
+import {sign} from '../backwoods.js'
 import {rankOf} from '../../shared/orders.js'
 import {birch} from '../birch.js'
 const {PI,sin,cos,ceil}=Math
@@ -169,7 +170,8 @@ function brassRing(m){
  for(const [x,y,z] of [arc[0],arc.at(-1)])m.facets('brass',0xe7be73,x,y-.012,z,.014,.024,.014,8)
 }
 export function secondBell(b,site,far=false,ground){
- if(!far)yard(b,ground)
+ const home=site.id==='second-bell'
+ if(home&&!far)yard(b,ground)
  for(const {x,z,a,w} of site.settle.walls){
   const m=b.at(x,0,z,a)
   m.box('rock',0x837567,0,-2,0,w,3.37,.79)
@@ -192,7 +194,7 @@ export function secondBell(b,site,far=false,ground){
    }
   }
  }
- for(const f of sides)gate(b.at(0,0,24*f),f<0,far)
+ for(const f of home?sides:[1])gate(b.at(0,0,24*f),f<0,far)
  for(const t of site.settle.buildings)if(t.type==='lookout'){
   const m=b.at(t.x,t._y||0,t.z,t.a)
   colour(m,t.h+4.6,t.h>7)
@@ -247,12 +249,62 @@ export function watchKit(kit){
    m.beam('oak',red,[f*.27,2.49,0],[f*.72,1.54,.08],.28,.18)
   }
  },8.9,ground(8.9,7.65),7.65,-PI/2)
- kit.turn=({g,t})=>{
+ // The names sit below the watch shields, on the inside of the wall.
+ const names=sign(kit,'BRASS   ·   THIMBLE',{x:-9,y:1.92,z:-23.54,w:2.5,h:.42,px:96,double:false,border:true})
+ const bowl=moving(m=>{
+  m.put('bowl',0,0,0,0,1.48)
+  m.beam('oak',ash,[.05,.08,0],[.2,.18,0],.02,.02)
+ },-5.8,ground(-5.8,-4.5)+.792,-4.5)
+ const oar=moving(m=>sweep(m,0,1),-7.2,ground(-7.2,-4),-4,-.48)
+ const answer=moving(m=>{
+  m.box('oak',tar,0,3.88,0,1.54,.19,.36)
+  m.facets('brass',gold,0,3.42,0,.31,.43,.11,16)
+  m.facets('brass',gold,0,3.18,0,.47,.24,.31,16)
+  m.facets('brass',gold,0,3.1,0,.51,.085,.48,16)
+  m.facets('plain',tar,0,2.95,0,.063,.33,.072,8)
+  m.tube('hemp',ash,[[.04,3.06,0],[.78,3.61,.04],[1.83,3.46,.06],[1.96,1.1,.04],[1.91,.98,0],[1.83,1.1,0],[1.96,1.4,0]],.026,6)
+ },0,0,24)
+ const dog=moving(m=>{
+  for(const f of sides)m.box('oak',ash,.18*f,-.04,0,.35,.13,1.14)
+  m.put('dog',0,.09,0,-1.4,1)
+  m.put('coil',0,.1,.43,.1,.58)
+ },4,-site.y,88)
+ let near=false,lastStroke=0,reply=0
+ const ring=(g,z,rate)=>{
+  const at={...kit.toWorld(0,z),y:site.y+3.2}
+  g.sound?.emit('bell',{at,v:.68,rate})
+ }
+ kit.turn=({g,t,d})=>{
   const p=g.p,rank=rankOf(p,'cutwardens')
   flags.visible=rank>0
   rack.visible=rank>=2
   wall.visible=rank>=3
   net.visible=!!p?.jobs?.done?.['bell.line']
+  const done=p?.jobs?.done,drill=p?.jobs?.open?.['bell.answer'],stage=drill?.s||0
+  names.visible=bowl.visible=!!done?.['bell.bowl']
+  oar.visible=done?.['bell.bowl']?.e==='oars'
+  answer.visible=!!done?.['bell.answer']||stage>=2
+  dog.visible=stage===3
+  if(dog.visible)dog.position.y=-site.y+.046*sin(t*2.2)
+  if(stage!==lastStroke){
+   if(stage===5)ring(g,24,1.16)
+   if(stage===6)ring(g,-24,.85)
+   lastStroke=stage
+  }
+  // Two different answers on later returns. The families call from
+  // shore first, the last crew from the deep landing.
+  if(d>150)near=false
+  if(!near&&d<90&&done?.['bell.answer']){
+   near=true
+   const shore=done['bell.answer'].e==='shore'
+   ring(g,shore?24:-24,shore?1.16:.85)
+   reply=t+1.45
+  }
+  if(reply&&t>=reply){
+   reply=0
+   const shore=done?.['bell.answer']?.e==='shore'
+   ring(g,shore?-24:24,shore?.85:1.16)
+  }
   const end=p?.jobs?.done?.['bell.coats']?.e
   hull.visible=!end||end==='tow'
   hull.position.y=-site.y+(end?0:.23)+.056*sin(t*1.7)
