@@ -66,6 +66,7 @@ def rig(p,tree=False):
   bone('knee'+str(b),'hip'+str(b),(b*.704,.91,.18),l*(knee-ankle))
   bone('foot'+str(b),'knee'+str(b),(b*.73,.32,-.02),l*ankle)
  if not tree:
+  bone('eyes','head',(0,3.29,1.32))
   bone('cuff','fore1',(1.73,1.43,.49))
   bone('chain','fore1',(2.09,1.46,.48))
   for i in range(4):bone('plate'+str(i),'chest' if i>1 else 'fore'+str(2*i-1),(0,2,0))
@@ -74,7 +75,7 @@ def rig(p,tree=False):
 # A little atlas in the strip beside the far views. Share it between all
 # the needles, hanging moss, stone faces, links and flecks in the eyes.
 class Trim:
- def __init__(self,sheets,level):
+ def __init__(self,sheets,level,wet=False):
   self.l=level;self.p=[];self.n=[];self.t=[];self.f=[];self.b=[]
   self.rng=np.random.default_rng(564)
   sheet=sheets[0];w=sheet.shape[1];m=w//8
@@ -82,6 +83,9 @@ class Trim:
    [49,56,21],[87,96,40],[124,126,58],[179,171,112],
    [79,68,54],[99,87,77],[125,116,104],[153,146,121],
    [21,41,29],[37,66,40],[61,90,47],[100,119,61]]
+  if wet:
+   palette[4:8]=[[31,48,26],[45,64,35],[62,78,39],[90,100,63]]
+   palette[13:]=[[25,45,32],[38,58,40],[56,74,43]]
   for i,c in enumerate(palette):
    u=w//2+i%4*m;v=w+i//4*m//2
    sheet[v:v+m//2,u:u+m]=np.clip(self.rng.normal(1,.16,(m//2,m,1))*c,0,255)
@@ -145,11 +149,11 @@ class Trim:
   return np.array(self.p),np.array(self.n),np.array(self.t),np.array(self.f),self.b
 
 def dress(sheets,level):
- t=Trim(sheets,level);rng=t.rng
+ t=Trim(sheets,level,True);rng=t.rng
  for b in [-1,1]:
   t.lump('head',0,[b*.251,3.29,1.25],[.134,.074,.082],7,.04)
-  t.lump('head',3,[b*.237,3.29,1.322],[.069,.037,.026],6,.04)
-  if not level:t.lump('head',0,[b*.234,3.29,1.347],[.011,.027,.005],5,.05)
+  t.lump('eyes',3,[b*.237,3.29,1.322],[.069,.037,.026],6,.04)
+  if not level:t.lump('eyes',0,[b*.234,3.29,1.347],[.011,.027,.005],5,.05)
   for j in range([12,6,2][level]):
    x=b*(.03+j*.034)
    end=[x*.75+.11*cos(j),2.13+.44*rng.random(),1.39+.09*sin(j)]
@@ -181,6 +185,13 @@ def dress(sheets,level):
   t.pipe('chain',0 if j%2 else 8,path,[.035]*len(path),5-level)
  return t.result()
 
+def parched(tone):
+ # Only the moss goes to straw. Its little shadows harden in the sun.
+ r,g,b=tone.transpose(2,0,1)
+ cover=np.clip((g-r-1)/6,0,1)*np.clip((g-b-2)/7,0,1)
+ straw=np.clip((g-59)*1.8+167,51,239)
+ return tone*(1-cover[...,None])+np.stack([straw,.87*straw,.51*straw],-1)*cover[...,None]
+
 def sculpt(name):
  if name!='quarrywarden':return shepherd(name)
  h=Hide(.018,[(-2.32,2.32),(-.08,4.3),(-1.42,1.87)])
@@ -199,7 +210,7 @@ def sculpt(name):
   field=noise(p,2,5)+.56*noise(p,6,11)+.24*fleck+.13*grain
   c[:]=[118,103,91]
   moss=field+.91*n[:,1]+.4*y
-  c[moss>1.34]=[88,100,48];c[moss>2.21]=[121,130,60]
+  c[moss>1.12]=[43,66,32];c[moss>2.06]=[62,82,41]
   c[(moss>1.32)&(fleck>.82)]=[181,178,126]
   # Shadow between the eyes, the nostrils and the cut across the lower jaw.
   c[(z>1.16)&(abs(y-3.288)<.089)&(X<.4)&(X>.152)]=[39,32,22]
@@ -208,7 +219,7 @@ def sculpt(name):
   c[(X>.312)&(X<.44)&(y<3.07)&(y>2.9)&(z>1.42)]=[205,179,135]
   vein=np.sin(17*y+4*x+2*field)
   return c*(.94+.14*field+.16*fleck+.22*grain+.19*n[:,1]-.21*(vein>.94))[:,None]
- return p,unit(normal),f,dict(tall=1,bind=rig,dress=dress,tris=14400,crease=67,px=1024),paint
+ return p,unit(normal),f,dict(tall=1,bind=rig,dress=dress,dry=parched,tris=14400,crease=67,px=1024),paint
 
 def shepherd(name):
  # Long divided buttresses. Each root forks before it meets the ground.
@@ -281,36 +292,37 @@ def shepherd(name):
     x=b*(.61+.061*j)
     t.lump('chest',4+j%3,[x,3.28-.08*abs(x),.02],[.144,.129,.245],5,.34)
    t.pipe('fore'+str(b),10,[(1.62*b,1.68,.21),(1.91*b,1.97,.23),(2.08*b,2.36,.12)],[.064,.044,.004],5)
-  # A white pine carries broad, wind-pruned fans. A cedar's sprays
-  # hang from a single leader and a birch divides into pale whips.
-  H=1.12 if small else 4.45 if not cedar else 3.62
-  bark=11 if birch else 8
-  def trunk(v):return np.array([.23*sin(5*v),3.82+(H-.36)*v,-.22-.23*v])
-  t.pipe('chest',bark,[trunk(j*.2) for j in range(6)],[.38,.278,.228,.157,.087,.013],9)
-  count=9 if small else 24 if cedar else 18
+  if not small:
+   # Broken forks under the living crown, which comes from the forest.
+   for i in range(6):
+    a=i*2.4;d=np.array([sin(a),.08+.17*sin(i),cos(a)])
+    o=np.array([.06,3.69+i*.108,-.14]);bend=o+d*.82
+    end=bend+d*(.54+.4*cos(i*7))+[0,.14,0]
+    bark=11 if birch else 8
+    t.pipe('chest',bark,[o,bend,end,end+d*.12+[0,.17,0]],[.099,.049,.017,.003],5)
+    t.pipe('chest',bark,[bend,bend+d*.2+[.08,.24,.06],bend+d*.32+[.09,.38,.12]],[.032,.015,.002],4)
+   return t.result()
+  # Entlings still carry a handful of small folded sprays.
+  def trunk(v):return np.array([.23*sin(5*v),3.82+ .76*v,-.22-.23*v])
+  t.pipe('chest',8,[trunk(j*.2) for j in range(6)],[.38,.278,.228,.157,.087,.013],9)
+  count=9
   for i in range(count):
    v=i/count;a=i*2.399
-   r=(.92 if small else 1.96 if cedar else 2.46)*(1-.82*(v if cedar else v**3))*(.78+.28*rng.random())
+   r= .92*(1-.82*v**3)*(.78+.28*rng.random())
    d=np.array([sin(a),0,cos(a)])
-   o=trunk(v);tip=o+d*r+[0,r*(.62 if birch else -.13 if cedar else .17),0]
-   tip[1]=max(4.12 if small else 4.63+.31*cos(a),tip[1])
+   o=trunk(v);tip=o+d*r+[0,r*.17,0]
+   tip[1]=max(4.12,tip[1])
    mid=o*.52+tip*.48-[0,.19*r,0]
-   t.pipe('chest',bark,[o,mid,tip],[.12,.078,.017],5)
-   for k in range([6,3,1][level] if not small else [3,2,1][level]):
+   t.pipe('chest',8,[o,mid,tip],[.12,.078,.017],5)
+   for k in range([3,2,1][level]):
     u=1-k*.108
     to=tip*u+mid*(1-u)+np.array([cos(a),.46,-sin(a)])*(1 if k%2 else -1)*min(.49,k*.174)
-    if k and not level:t.pipe('chest',bark,[mid,to],[.038,.011],4)
-    color=(5+k%2 if birch else 12+(i+k)%3)
-    size=(.28 if small else .44)*(.77+.25*rng.random())*(1.34 if level else 1)
-    if level==2:t.lump('chest',color,to,np.array([.93,1.19 if cedar else .67 if birch else .36,.91])*size,5,.44)
+    if k and not level:t.pipe('chest',8,[mid,to],[.038,.011],4)
+    color=12+(i+k)%3
+    size=.28*(.77+.25*rng.random())*(1.34 if level else 1)
+    if level==2:t.lump('chest',color,to,np.array([.93,.36,.91])*size,5,.44)
     else:
-     shape=np.array([.88,1.08 if cedar else .73 if birch else .34,.88])*size
-     t.spray('chest',color,to,shape,5 if level or small else 10)
-     if not level and not small:
-      for j in range(3):
-       off=np.array([cos(j*2.1+k),rng.uniform(-.69,.29),sin(j*2.1+k)])*shape
-       sprig=to+off
-       t.pipe('chest',color,[to,sprig],[.041,.006],3)
-       t.spray('chest',color+j%2,sprig,shape*.49,4)
+     shape=np.array([.88,.34,.88])*size
+     t.spray('chest',color,to,shape,5)
   return t.result()
  return p,unit(normals),f,dict(tall=.148 if small else 2.16,bind=bind,dress=crown,tris=3800 if small else 12300,px=512 if small else 1024),paint

@@ -190,7 +190,8 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  // next before it is swapped for it, so none of these edges can be seen.
  const close=low?15:high?32:25,clearing=low?34:high?60:50,copse=low?11:high?20:16
  yield
- const models=treeModels(map,clock,group,reach,wide.group,{close,clearing}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
+ const walking=stage.pool()
+ const models=treeModels(map,clock,group,reach,wide.group,{close,clearing,walking:walking.group}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
  yield
  const rings=ringMap(),showLog=timber(group,models,chart,rings)
  const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
@@ -290,6 +291,16 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  function update(camera,g,stands,excluded,revision,brush,ground){
   const {x,z}=camera.position
   const {damage={},logs={},felled={}}=g.w?.province??{}
+  walking.begin()
+  for(const n of g.crowns||[]){
+   if(!n.mesh.visible||!n.group.visible)continue
+   n.joint.updateWorldMatrix(true,false)
+   const forms=models.walkers[n.form],bare=naked(n),put=bare?forms.bare:forms.green
+   put(n.pose,1)
+   if(bare)put.crown(n.pose,1,1,1)
+   else foliage(put.crown,n,1.05,.08)
+  }
+  walking.end()
   across(x,z,stands,excluded,revision,felled)
   const state=stamp+'|'+brush.revision+'/'+ground.revision+'|'+revision+'|'+JSON.stringify(damage)+'|'+Object.values(logs).map(o=>o.id+o.hits).join('/')
   if(!moving&&state===last&&(x-cx)**2+(z-cz)**2<1.21){
