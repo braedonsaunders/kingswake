@@ -188,7 +188,7 @@ export async function crossing(g,view,api){
  const berth=()=>{const d=g.dock();return d?.foot||d?.distant}
  g.moored=()=>{const q=g.walker;return q&&!q.swim&&!q.row&&g.canBoard()}
  g.shipSide=()=>{const dock=g.dock();return dock?.foot?{...dock.foot,y:dock.low+1}:dock?.distant}
- g.solid=(x,z)=>townAt(chart,x,z)?.blocked(x,z)
+ g.solid=(x,z)=>townAt(chart,x,z)?.lensBlocked(x,z)
  const move=(op,data={})=>send('expedition',{op,...data}),crowd=g.crowd=makeCrowd(g),hulls=makeHulls(g);g.shoves=hulls.shove
  let navy,navyLoad,navPending=false,openSeq=0,vx=0,vz=0,last=-1,nextStep=0,jump=0,wasJump=false,rising=false,spring=-9
  function prepareNavy(){

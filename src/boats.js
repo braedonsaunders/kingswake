@@ -50,8 +50,11 @@ function buildCanoe(){
  const b=new Mason(),o=birch(b),wood=yard()
  return {o,goods:b.goods,parts:Object.entries(b.batches).map(([k,v])=>[v.geometry(),wood[k]])}
 }
+export function skiffHull(){
+ return clinker??=build()
+}
 export function makeSkiff(canoe=false){
- const made=canoe?(bark??=buildCanoe()):(clinker??=build())
+ const made=canoe?(bark??=buildCanoe()):skiffHull()
  const root=new T.Group()
  root.name=canoe?'Birchbark canoe':'Skiff'
  for(const part of made.parts){const m=new T.Mesh(...part);m.castShadow=m.receiveShadow=true;root.add(m)}

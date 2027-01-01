@@ -3,8 +3,28 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
+import {realmLand,walkable} from '../shared/lakeside.js'
 
 const atlas=await loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
+
+test('Two walkers returning from the grove can climb straight into Sylhaven market and walk back down.',()=>{
+ const chart=realmLand(atlas),d=towns.find(t=>t.port.id==='oak'),w={builds:[]}
+ for(const x of [17.4067,19.4379,19.8,21,22.6]){
+  const p={...d.world(x,-54),y:d.level(x,-54)}
+  for(const dir of [1,-1]){
+   const start=dir===1?-54:-47
+   for(let i=1;i<=140;i++){
+    const z=start+dir*i*.05,q=d.world(x,z)
+    assert.ok(walkable(chart,p,q.x,q.z,w),`blocked at ${x}, ${z}`)
+   }
+   assert.equal(p.y,dir===1?d.court:d.level(x,-54))
+  }
+ }
+ // A journal saved at the old inside corner starts under the new steps.
+ const p={...d.world(17.4067,-48.4067),y:4.27},q=d.world(17.4067,-48.36)
+ assert.ok(walkable(chart,p,q.x,q.z,w))
+ assert.ok(p.y>d.court-.2)
+})
 
 test('every great stair has a garden on both sides, and the stair itself stays clear',()=>{
  for(const d of towns){

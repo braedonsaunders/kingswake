@@ -244,6 +244,7 @@ function battleEffects(scene,g,marks){
  const air=vapour(most+60);group.add(air.mesh)
  const matrix=new T.Object3D(),hue=new T.Color(),frame=new T.Matrix4(),unitX=new T.Vector3(),unitY=new T.Vector3(),unitZ=new T.Vector3(),scale3=new T.Vector3(),pivot=new T.Vector3(),unit=new T.Vector3(0,1,0),palette=yard()
  const chipsMesh=new T.InstancedMesh(splinter(),palette.hull,splinters)
+ chipsMesh.userData.approach=true
  chipsMesh.setColorAt(0,new T.Color(1,1,1));chipsMesh.instanceColor.setUsage(T.DynamicDrawUsage)
  // Rags of sail and ends of line, which come down slower than oak does.
  const torn=[[-.5,-.12],[-.31,-.33],[-.16,-.2],[.04,-.38],[.2,-.17],[.47,-.3],[.4,-.02],[.55,.16],[.26,.2],[.17,.39],[-.02,.19],[-.24,.36],[-.3,.1],[-.46,.17]]
@@ -684,7 +685,10 @@ function battleEffects(scene,g,marks){
     puff(GLOW,x,y,z,rnd()*3+sin(b.yaw)*b.v*.2,rnd()*3,rnd()*3-cos(b.yaw)*b.v*.2,ember,.07,.35+random()*.4,{fall:7,grow:.3,drag:1.5,alpha:3})
    }
   }
-  flying.end()
+  // Use the real empty batches for the hidden sailing pass. A flying
+  // plank has an instance tint that a whole hull does not have.
+  const warm=g.view?.renderer?.late?.all
+  flying.end(warm)
   // Powder casks adrift, each with a slow match smouldering on its lid.
   let n=0
   for(const q of f.mines||[]){
@@ -697,7 +701,7 @@ function battleEffects(scene,g,marks){
   }
   for(;n<kegs.length;n++)kegs[n].visible=false
   air.end()
-  for(const [obj,n] of [[chipsMesh,k],[cloth,c],[cable,ropes]]){obj.count=n;obj.visible=n>0;obj.instanceMatrix.needsUpdate=true}
+  for(const [obj,n] of [[chipsMesh,k],[cloth,c],[cable,ropes]]){obj.count=n;obj.visible=n>0||!!warm&&obj===chipsMesh;obj.instanceMatrix.needsUpdate=true}
   if(k)chipsMesh.instanceColor.needsUpdate=true
   return {labels,shake}
  }
