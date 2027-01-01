@@ -222,3 +222,37 @@ test('the freeze fixes each waterline at the load then aboard, including a freig
   assert.equal(s.winterCamp.sink,charter.sink,id)
  }
 })
+
+test('two swords can clear all three watches over deep ice',()=>{
+ const {world,s,w,t,step,stay,at,p}=watch('brig')
+ stay()
+ const mate=world.add('mate','Mate')
+ Object.assign(mate,{own:mate.ship,ship:s,mate:s.id,travel:null,atYard:false})
+ const height=t.height.bind(t)
+ t.height=(x,z)=>x===s.x&&z===s.z?-16:height(x,z)
+ const c=s.winterCamp,crew=[p,mate],gold=crew.map(o=>o.gold)
+ let dusk=at-at%2400+3600
+ while((Math.floor(dusk/2400)+s.id)%4)dusk+=2400
+ c.quiet=c.until
+ step(dusk)
+ for(let wave=0;wave<3;wave++){
+  const start=wave?c.next:c.knock
+  step(start);step(start+8)
+  assert.equal(c.wave,wave+1)
+  for(let i=0;i<600&&p.travel?.deck;i++){
+   for(const o of crew){
+    const q=o.travel
+    if(!q?.deck)continue
+    const distance=e=>Math.hypot(q.x-e.x,q.z-e.z)
+    const foe=w.province.enemies.filter(e=>e.keel===s.id&&e.hp>0).sort((a,b)=>distance(a)-distance(b))[0]
+    if(!foe)continue
+    q.yaw=Math.atan2(foe.x-q.x,q.z-foe.z)
+    q.deck.yaw=Math.atan2(foe.deck.x-q.deck.x,q.deck.z-foe.deck.z)
+    if(i%4===0&&distance(foe)<2.3)world.action(o,{type:'combat',move:'attack',seed:i})
+   }
+   world.tick()
+  }
+  for(const o of crew)assert.ok(!o.travel&&o.hp>0,'wave '+wave+' health '+o.hp)
+ }
+ for(const [i,o] of crew.entries())assert.equal(o.gold,gold[i]+32)
+})

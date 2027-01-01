@@ -236,7 +236,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
     const f=form(s.hull),z=f.half*(hulls[s.hull].house?-.4:.14)+(i===2?-.95:0)
     if(i>=3||deckPlayers.some(q=>abs(q.z-z)<.8))continue
     Object.assign(at,{x:(i%2?1:-1)*f.beam*.34,z,y:f.sheer(z/f.half),walk:0,job:'warm',yaw:i%2?PI/2:-PI/2})
-   }else if(snap&&!snap.warning&&!s.winterCamp)continue
+   }else if(snap&&!snap.warning||s.winterCamp)continue
   }
   if(!at||at.hidden||takenSeats.has(i))continue
   if(at.below&&opts.belowVisible===false)continue
