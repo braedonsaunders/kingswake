@@ -318,7 +318,7 @@ g.shops=makeShops(g,{send,note})
 g.doorstep=makeDoors(g,{send,note,show:showNotices})
 function warrantArm(k){
  if(!k)return ''
- const label=k==='steel'?'Steel blade':title({gear:{}},k)
+ const label=k==='steel'?'Refitted cutlass':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
 function showNotices(name,{trade,galley,jobs}){

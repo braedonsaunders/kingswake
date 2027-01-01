@@ -8,7 +8,7 @@ import {arms,expendables,recipes,edgeFactor,trapSite} from '../shared/weapons.js
 import {cargoKeys} from '../shared/goods.js'
 import {role,trades} from '../shared/market.js'
 import {clearing} from './huntSites.mjs'
-import {weaponHand,poseWeapon} from '../src/armsHands.js'
+import {weaponHand,poseWeapon,tipOf} from '../src/armsHands.js'
 
 function field(tool,kind='deer',range=22){
  const log=[],game=new World(null,m=>log.push(structuredClone(m))),p=game.add('crew','Brook')
@@ -72,8 +72,8 @@ test('knife rewards the back, axe hooks, maul breaks and the long spear stops a 
  }
 })
 test('special arrows spend one, plain never runs out and a bodkin pierces a guard',()=>{
- for(const k of ['broadhead','bodkin','firearrow','plain']){
-  const {v,p,q,move,foe,tick}=field('bow'),e=foe(7,{guard:k==='bodkin'||k==='plain'})
+ for(const tool of ['bow','crossbow'])for(const k of ['broadhead','bodkin','firearrow','plain']){
+  const {v,p,q,move,foe,tick}=field(tool),e=foe(7,{guard:k==='bodkin'||k==='plain'})
   q.pitch=-.07
   if(k!=='plain')p.goods[k]=1
   tick();move('arrowKind',{k});move('attack');tick(5)
@@ -163,5 +163,14 @@ test('existing goods maps gain zero balances and new items have recipes, markets
    const {left,right}=poseWeapon(null,k,.66,pose)
    for(const a of [left,right])if(a)assert.ok([...a.at,...a.turn].every(Number.isFinite))
   }
+ }
+})
+
+test('a focus ends at its casting light, in metres from the grip',()=>{
+ for(const key of ['wand','staff'])for(let tier=1;tier<=15;tier++){
+  const model=weaponHand(key,tier),tip=tipOf(key,tier)
+  const ends=model.children.map(o=>{o.geometry.computeBoundingBox();return o.geometry.boundingBox.min.z})
+  assert.ok(Math.abs(Math.min(...ends)-tip.z)<.002)
+  assert.ok(tip.z<0&&!tip.x&&!tip.y)
  }
 })

@@ -36,9 +36,9 @@ function stats(p,k,tier){
   return [a.guard!=null&&row('Blade protection',a.guard,b.guard,'%'),a.shot!=null&&row('Shot protection',a.shot,b.shot,'%'),a.warm!=null&&row('Warmth',a.warm,b.warm),row('Weight',a.weight,b.weight,'',true)].filter(Boolean)
  }
  if(!guns[k]&&!arms[k])return
- const table=guns[k]?guns:arms,a=table[k],b=table[p.tool]||table[Object.keys(table).find(t=>hasGear(p,t))]||{}
+ const table=guns[k]?guns:arms,a=table[k],other=table[p.tool]?p.tool:Object.keys(table).find(t=>hasGear(p,t)),b=table[other]||{}
  const power=v=>v.damage*(v.pellets||1)
- return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,p.tool)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
+ return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
 function stock(g,s,o){
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
@@ -50,7 +50,7 @@ function stock(g,s,o){
  const art=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
  return {id:k,grade:o.tier?tierLabels[o.tier]:undefined,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
   price:repair?3:mine||o.onlySell?undefined:cost(s,o),sell:gear?undefined:buyingPrice(s,o),limit:gear?1:undefined,
-  stock:mine||o.onlySell?undefined:remaining(g.w,s,o),disabled:mine&&!wear&&!repair?'Owned':'',
+  stock:mine||o.onlySell?undefined:remaining(g.w,s,o),disabled:mine&&!wear&&!repair?'Owned':isGun(k)&&!mine&&!g.w.workshop.blackPowder?'Learn at Hammer Point or Stone Keel':'',
   actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:brief[k]||o.desc,
   model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k))?k:null,fit:fit?{kind:'me',player:look}:null}
 }

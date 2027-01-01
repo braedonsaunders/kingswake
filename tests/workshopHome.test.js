@@ -265,3 +265,17 @@ test('a Weaver stave takes the place of heartwood and resin at the bench',()=>{
  assert.equal(p.goods.stave,1)
  assert.ok(p.elfbow&&p.gear.bow===7)
 })
+
+test('the server spends only the two selected parts and rejects a repeated order',()=>{
+ const {p,ws,place,b,act}=start()
+ Object.assign(ws.known,{arms:true,forge:true})
+ Object.assign(p.goods,{wood:20,peg:20,bar:20,stone:10,metal5:2,wood4:2,wood5:1})
+ place('bench')
+ const order={id:b.furniture[0].id,tier:5,binding:4}
+ act('craft','greatsword',{...order,binding:3})
+ assert.ok(!p.gear.greatsword)
+ act('craft','greatsword',order)
+ act('craft','greatsword',order)
+ assert.equal(p.gear.greatsword,5)
+ assert.deepEqual([p.goods.metal5,p.goods.wood4,p.goods.wood5],[1,1,1])
+})

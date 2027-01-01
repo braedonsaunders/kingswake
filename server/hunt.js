@@ -1,5 +1,5 @@
 function denParts(e){
- const t=({vesksnapper:6,marshdrake:6,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
+ const t=({vesksnapper:6,marshdrake:6,rushes:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
  return t?bundle(t):{}
 }
 import {huntParts} from '../shared/materials.js'

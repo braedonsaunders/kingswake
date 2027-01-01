@@ -1,4 +1,4 @@
-// A revolver and a shotgun keep what is in them: they are filled on R or X, or once empty.
+// A pistol and a blunderbuss keep what is in them: they are filled on R or X, or once empty.
 process.env.VITE_DIAG='1'
 const assert=(await import('node:assert/strict')).default,{voyage,wait}=await import('./harness.mjs')
 const v=await voyage('reload-keys',({w,p,world})=>{

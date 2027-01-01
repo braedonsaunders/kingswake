@@ -120,6 +120,7 @@ export function shopAction(world,p,a){
   p.worn=tryOn(p,o).worn
   return reply(5,'Worn')
  }
+ if(isGun(k)&&!w.workshop.blackPowder)return world.msg('Learn black powder at Hammer Point or Stone Keel.','',p.id)
  const stock=remaining(w,s,o)
  if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
@@ -137,6 +138,7 @@ export function shopAction(world,p,a){
  if(equipment){
   if(!move(p,till,{gold:price}))return
   p.gear[k]=o.tier||1
+  if(p.condition)delete p.condition[k]
   if(s.elven&&k==='bow'){p.elfbow=true;if(p.condition)delete p.condition[k]}
   if(isArmour(k))p.worn=tryOn(p,o).worn
  }else{

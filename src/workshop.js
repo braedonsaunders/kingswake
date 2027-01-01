@@ -1,4 +1,4 @@
-import {tiers,powerAt,focusPower,markets} from '../shared/ladder.js'
+import {tiers,powerAt,focusPower,markets,trails} from '../shared/ladder.js'
 import {shores} from '../shared/harbors.js'
 import {arms} from '../shared/weapons.js'
 import {guns} from '../shared/arms.js'
@@ -93,7 +93,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    return Math.round((guns[k]?guns[k].damage*guns[k].pellets:arms[k]?.damage|| (k==='bow'?35:46))*powerAt(t))+' damage'
   }
   return tag((has?'Yours · '+has+'   /   ':'')+tierLabels[tier])+'<strong class="wk-power">'+(has&&has<tier?power(has)+' → ':'')+power(tier)+'</strong>'+control+
-   '<p class="wk-region">'+m.region+' · Trade at '+shores[market].name+'</p>'
+   '<p class="wk-region">'+m.region+' · '+trails[tier]+' · Trade at '+shores[market].name+'</p>'
  }
  function craft(b){
   const stations=recipesFor(b)

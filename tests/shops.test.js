@@ -54,6 +54,13 @@ test('purse and till balance through purchases, returns, repairs, refusals and s
  give(p,{gold:400})
  const total=p.gold+book.gold
  act('buy','musket')
+ assert.ok(!p.gear.musket)
+ const forge=towns.find(t=>t.port.id==='lamp'),lot=forge.shops.find(l=>l.shop.kind==='gun'),smith=lot.shop.counters[0]
+ p.travel=point(forge,lot,smith.x,smith.z+1.3)
+ world.action(p,{type:'shop',id:lot.shop.id,op:'hello'})
+ assert.ok(world.w.workshop.blackPowder)
+ visit(p)
+ act('buy','musket')
  assert.equal(p.gear.musket,8)
  const paid=p.gold
  act('buy','musket')
@@ -242,6 +249,7 @@ test('a loaded gun trained on a keeper raises the watch and shuts the shop for a
 test('a traveller can pay for every weapon and ammunition bundle, and for building supplies',()=>{
  const game=new World(null,()=>{}),p=game.add('gear','Eli')
  game.w.time=700
+ game.w.workshop.blackPowder=true
  give(p,{gold:1800})
  // Their starter tools are already in a chest.
  p.issued={}

@@ -18,8 +18,7 @@ export function huntParts(e){
 }
 import {mineralAt,deepFinds} from './resources.js'
 import {lakeDay} from './season.js'
-// The better stuff. Anybody can make a plain thing out of what lies about. To
-// have it fine, or as good as it gets, somebody has to go and find one of these.
+// Other useful finds still go into tools, ship parts and medicines.
 // The rocks are the lake's own: garnet gneiss to the north of it, soapstone to
 // the south, and nickel out toward Sudbury.
 export const finds={

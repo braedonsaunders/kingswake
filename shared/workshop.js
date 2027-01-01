@@ -98,6 +98,7 @@ export const recipes={
  serve:['pot','Serve chowder','salt',{food:1},'meal',1,'Restore 60 health and fill your hunger.'],
  preserve:['pot','Hunter’s stew','salt',{food:2},'stew',2,'Pack two stews for hunger and endurance.'],
  feast:['pot','Guild banquet','master',{food:3,spirit:1},'stew',6,'Pack six stews for the expedition.'],
+ mat:['loom','Weave rushes','fibre',{food:1,wood:1},'cloth1',3,'Twist cattail and hemp into tier 1 cloth.'],
  spin:['loom','Weave linen','fibre',{food:1,wood:1},'cloth',2,'Spin flax for furniture and medicines.'],
  wraps:['loom','Linen wraps','fibre',{cloth:1},'dressing',4,'Cut four dressings for the road.'],
  extract:['still','Distil herbs','herb',{food:1,stone:1},'spirit',2,'Concentrate herbs into a fragrant extract.'],

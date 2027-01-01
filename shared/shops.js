@@ -58,7 +58,7 @@ export function locked(town,p,x,z,land){
  return false
 }
 const prices={musket:18,pistol:26,scatter:32,shortsword:9,longsword:15,greatsword:21,waraxe:18,crossbow:17,wand:10,staff:15,bayonet:8,ammo:4,gunparts:6,bow:9,sword:6,steel:13,axe:10,boardingaxe:14,spear:10,knife:6,maul:16,throwknife:4,firepot:4,smokepot:3,grenade:12,snare:3,deadfall:7,spikes:4,tripbell:5,broadhead:5,bodkin:7,hemlockarrow:9,firearrow:7}
-const notes={...gunGoodsDesc,bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Replace the cutlass blade with steel.',axe:'Cut timber with a hardwood axe.'}
+const notes={...gunGoodsDesc,bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Refit the cutlass with a stronger blade.',axe:'Cut timber with a hardwood axe.'}
 const extras=['scatter','maul','hemlockarrow','grenade','deadfall','firepot','tripbell','bodkin','smokepot','firearrow','spikes']
 export const upgrade=(p,o)=>o.tier&&(p.gear[o.k]||0)<o.tier
 function armoury(s){
@@ -114,7 +114,7 @@ function hardware(s){
   ['drill',14,1,'Bore a passage through rock.'],
   ['wedge',3],['hammer',6],['pick',6],['shovel',5],['tools',3],['oil',3],['lantern',8]
  ]
- if(s.large)list.push(['nsteel',9,1,'Improve a steel weapon or a piece of armour.'])
+ if(s.large)list.push(['nsteel',9,1,'Temper two tier 8 edges at a furnace.'])
  return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
 }
 const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]

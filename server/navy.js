@@ -1,3 +1,4 @@
+import {bundle,regionTier} from '../shared/ladder.js'
 import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
 import {refuge,harbourPeace} from '../shared/encounters.js'
@@ -632,9 +633,10 @@ function loot(world,s,id){
  const hook={ship:s.id,at:world.w.time,x:s.x,y:specs(s).H,z:s.z}
  if(drift)drift.hook=hook
  else (f.hauls??=[]).push({id:q.id,x:q.x,z:q.z,sunk:q.sunk,hook})
- award(world,captain(world,s),{gold:q.pay,wood:4,ore:2});s.kits=Math.min(5,s.kits+1)
+ const tier=regionTier(q.x,q.z)
+ award(world,captain(world,s),{gold:q.pay,wood:4,ore:2,...bundle(tier)});s.kits=Math.min(5,s.kits+1)
  const shot=q.shot&&stow(s,{[q.shot]:3})
- msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, 4 timber, 2 ore & repair kit'+(shot?'  ·  '+shot:''),'coin')
+ msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function canLand(world,p){
  return !!p.ship&&!danger(world,p.ship,300)&&beach(world.atlas,p.ship)
