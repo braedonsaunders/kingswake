@@ -179,7 +179,8 @@ function coat({part,spot,cold},map=false){
    plump(b,ash,-.113,.115,.151,.021,.021,.021,'oak')
    b.tube('oak',0xe8a144,[[-.108,.114,.15],[-.075,.111,.151]],.008)
    plump(b,iron,-.108,.131,.16,.004,.004,.004,'plain')
-   lathe(b,'brass',brass,-.26,.086,.05,[[0,0],[.063,.004],[.037,.054],[.033,.083],[.005,.099]],16)
+   lathe(b,'brass',brass,-.14,.006,-.253,[[0,0],[.047,.004],[.032,.05],[.029,.07],[.005,.089]],16)
+   b.cord([[-.14,.085,-.253],[-.09,.04,-.228],[-.071,.066,-.209]],.006,ash)
   }
  })
  const flaps=[-1,1].map(f=>part(b=>{
@@ -277,7 +278,7 @@ export function basket(palette){
   const x=-.104+.06*i
   b.tube('canvas',i%2?0x577877:0x456563,strip(19,t=>[x+.055*t,.13+.089*sin(PI*t),.118*cos(PI*t)]),.037,9)
  }
- b.tube('canvas',cream,strip(20,t=>[-.112+.059*t,.135+.108*sin(PI*t),.127*cos(PI*t)]),.013)
+ b.tube('canvas',cream,strip(20,t=>[-.119+.046*t,.134+.101*sin(PI*t),.116*cos(PI*t)]),.013)
  for(let i=0;i<7;i++)b.cord(strip(9,t=>[.036+.07*t,.25-.08*t*t,.059+.014*sin(9*t+i)]),.003,0xe8b765)
  return b.finish({...palette,canvas:palette.plain})
 }
@@ -321,7 +322,11 @@ function lastRing(b){
  for(const y of [.08,.82,.941])b.round('plain',iron,0,y,0,.149,.047,.148,12)
  for(let j=0;j<6;j++)b.cord(ring(0,.44+j*.038,0,.161),.022,cream)
  b.tube('plain',iron,strip(26,t=>[.161*cos(2*PI*t),.655+.17*sin(2*PI*t),-.167-.034*sin(2*PI*t)]),.024)
- bow(b.at(0,.465,-.218,PI),0,0,0)
+ // Coal rubbed into a nail scratch. A second, pale cut catches the sun.
+ const cuts=[[.102,-.01],[.157,-.045],[.121,-.056],[.068,-.053],[.027,-.031],[-.076,-.034],[-.14,-.063],[-.107,.003],[-.059,.033],[.064,.038],[.1,.015],[.102,-.01]]
+ for(const path of [cuts,[[.019,-.031],[.047,-.087],[.091,-.1],[.119,-.076],[.12,-.055]],[[.01,-.003],[-.042,.01],[-.084,-.009]]]){
+  for(const edge of [1,0])b.tube('plain',edge?0xb88757:0x29211e,path.map(([x,z])=>[x,.004,-.346+z+edge*.004]),edge?.004:.005,5)
+ }
 }
 export function crossingMark(kind,palette){
  const b=new Mason()
@@ -333,6 +338,13 @@ export function crossingMark(kind,palette){
   for(let i=0;i<3;i++)b.tube('canvas',i===1?red:blue,[[-.415,.125,.12+i*.019],[0,.116,.13+i*.019],[.415,.12,.12+i*.019]],.009)
  }
  const o=b.finish(palette)
+ if(kind==='ring'){
+  const wool=new Mason()
+  bow(wool,0,0,0)
+  const knot=wool.finish(palette)
+  knot.rotation.y=PI;knot.scale.setScalar(.57)
+  knot.position.set(0,.468,-.205);o.add(knot)
+ }
  if(kind==='pillow-full'){
   const infant=basket(palette)
   infant.position.y=.124;o.add(infant)
