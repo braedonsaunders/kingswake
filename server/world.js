@@ -185,6 +185,7 @@ export class World{
    Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true});markNewPlayer(this,this.people[key])
   }
   const p=this.people[key]
+  if(p.breath!=null){p.will??=p.breath;delete p.breath}
   p.standing??=standings()
   // nearby(w,p) sees the same pier as the client, even between ticks. These
   // positions come from the current district and never belong in a save.

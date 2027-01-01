@@ -1,3 +1,4 @@
+import {will,spend} from '../shared/will.js'
 import {answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
 import {melee as iron} from '../shared/weapons.js'
 import {winterRefuge,fair,onSheet,winterWild,inBank,kingsTrack} from '../shared/winter.js'
@@ -103,7 +104,7 @@ export function bloodKill(game,e,p){
    o.gifts[key].stone='The Big Cut · An old key-stone. Seven notches. Six worn smooth, one fresh.'
    world.msg(o.gifts[key].stone,'page',id)
   }
-  o.blood=key;o.untilBlood=0;o.breath=100
+  o.blood=key;o.untilBlood=0;o.will=will(o).max
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
  }
  // A slain wolf stays down on the walk back. A new company faces a full pack.
@@ -133,15 +134,15 @@ export function bloodAction(world,p,a){
  if(!p.gifts?.[p.blood])return
  const gift=gifts[p.blood]
  if(gift.tap){
-  if(!a.tap||p.howl>now||p.breath<gift.cost)return
+  if(!a.tap||p.howl>now||will(p).now<gift.cost)return
   if(p.blood==='mistmire'&&!mist(world.w.province,q||p.ship,25,20,p.id))return
-  p.howl=now+55;p.breath-=gift.cost
+  p.howl=now+55;spend(p,gift.cost)
   return
  }
  if(a.howl){
   if(!q)return
-  if(p.blood!=='packscent'||p.howl>now||p.breath<30)return
-  p.howl=now+65;p.breath-=30
+  if(p.blood!=='packscent'||p.howl>now||!spend(p,30))return
+  p.howl=now+65
   world.emit({type:'shoreHit',sound:'wolf',at:{x:q.x,y:q.y+1.35,z:q.z}})
   for(const e of Object.values(world.marches.hunt.animals)){
    if(e.hp>0&&(!e.den||e.index)&&distance(e,q)<32)world.marches.frighten(e,q)
@@ -150,20 +151,22 @@ export function bloodAction(world,p,a){
   return
  }
  if(!a.hold){p.untilBlood=0;return}
- if(p.untilBlood>now+.45||p.breath<gifts[p.blood].cost)return
+ if(p.untilBlood>now+.45||will(p).now<gifts[p.blood].cost)return
  p.untilBlood=now+.8
 }
 export function tickBlood(world){
  const now=world.w.time
  for(const p of world.active.values()){
-  if(!p.blood)continue
+  if(!p.blood&&!p.awakened)continue
   if(!p.travel&&!p.ship?.active||p.down||p.hp<=0)p.untilBlood=0
-  if(awake(p,p.blood,now)){
-   p.breath=max(0,p.breath-gifts[p.blood].cost*.1)
-   if(!p.breath)p.untilBlood=0
-  }else if(p.breath<100){
-   const still=p.resting||p.travel&&!(p.travel.moving>now-2)&&p.stamina>=98
-   p.breath=min(100,p.breath+(p.resting?.6:still?.12:0)+(p.fed>now?.15:0))
+  if(p.blood&&awake(p,p.blood,now)){
+   if(!spend(p,gifts[p.blood].cost*.1)||!p.will)p.untilBlood=0
+  }else{
+   const pool=will(p)
+   if(pool.now>=pool.max)continue
+   const still=p.travel&&!(p.travel.moving>now-2)&&p.stamina>=98
+   const rate=p.resting?.6:still?.12:.05
+   p.will=min(pool.max,pool.now+rate+(p.fed>now?.15:0)+(nearWarmFire(world.w.province,p.travel)?.3:0))
   }
  }
 }
