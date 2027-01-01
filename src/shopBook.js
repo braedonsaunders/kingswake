@@ -1,3 +1,5 @@
+import {keepsakes} from '../shared/trades.js'
+import {bundleText} from '../shared/jobs.js'
 import {tierOf,tierLabels,powerAt,focusPower} from '../shared/ladder.js'
 import {bowRange} from '../shared/combat.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
@@ -47,6 +49,9 @@ function stats(p,k,tier){
  return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
 function stock(g,s,o){
+ if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:cost(s,o),limit:1,
+  stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=100?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
+  actions:{buy:o.heal?'Bathe':o.chart?'Mark':'Buy'},text:o.desc||bundleText(o.goods)}
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
  if(wear&&!fit)return
  const gear=wear||stowable(k)||o.tackle
@@ -69,8 +74,10 @@ export function makeShops(g,{send,note}){
   const paint=root=>{
    const look=clothesOf(g.p)
    paintCards(root,look)
-   const pilot=root.querySelector('[data-item^="lined."]')
-   if(pilot)paintCards(pilot,{...look,second:s.list[0].tint})
+   for(const pilot of root.querySelectorAll('[data-item^="lined."]')){
+    const o=s.list.find(o=>o.k===pilot.dataset.item)
+    if(o)paintCards(pilot,{...look,second:o.tint})
+   }
   }
   g.counter.open(()=>{
    const groups=new Map()
@@ -96,8 +103,12 @@ export function makeShops(g,{send,note}){
   event(m){
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
    const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
-   g.sound?.say(m.line,{voice:m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
-   if(g.counter.active&&shop?.id===m.id){keeper=m.by;line=said}
+   g.sound?.say(m.line,{voice:m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
+   if(g.counter.active&&shop?.id===m.id){
+    keeper=m.by
+    const last=keepsakes(g.w,shop).at(-1)
+    line=said+(last?.end?'   ·   On the top shelf — '+last.end:'')
+   }
    else note(m.by+'  ·  '+said)
   },
   offer(){

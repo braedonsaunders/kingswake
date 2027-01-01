@@ -204,7 +204,7 @@ test('every person, shop, counter and ship hand across every place has a right-a
  for(const l of allShops)for(const c of l.shop.counters){
   const place=l.shop.id.split('.')[0],k=c.keeper
   const got=resolves(k.lines[0],{voice:k.name,by:k.name,sex:k.sex,place})
-  const fem=k.sex==='w',needFr=place==='vieux'
+  const fem=k.sex==='w',needFr=isFrenchPerson({name:k.name,place})
   const badSex=fem&&maleVoice.has(got?.who)||!fem&&femaleVoice.has(got?.who)
   const badAccent=!got||(needFr&&!isQcVoice(got.who)&&got.who!==k.name)||(!needFr&&isQcVoice(got.who))
   if(!got||badSex||badAccent)faults.push('shop '+l.shop.id+'/'+k.name+' got='+got?.who+' sex='+badSex+' acc='+badAccent)

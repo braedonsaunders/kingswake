@@ -1,3 +1,6 @@
+import {returning} from './returning.mjs'
+import {trades} from '../../shared/trades.js'
+import {clerk} from '../../shared/shopTalk.js'
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
@@ -45,6 +48,106 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'counter.crown':'0 1 2 3 4',
+ 'counter.salt':'0 1',
+ 'counter.qc-don':'0 1 2 3 4 5 6 7 8 9 10 11',
+ 'counter.lamp':'0 1',
+ 'counter.pine':'0 1',
+ 'counter.qc-pierre':'0 1 2 3 4 5 6 7 8 9 10 11',
+ 'counter.qc-maude':'0 1 2 3 4 5 6 7 8 9 10 11',
+ 'counter.kiln':'0 1',
+ 'counter.elm':'0 1 2 3',
+ 'counter.qc-kasandra':'0 1 2 3 4 5 6 7 8 9 10 11',
+ 'counter.saint':'0 1 2 3',
+ 'counter.drift':'0 1',
+ 'counter.west':'0',
+ 'counter.oak':'0',
+ 'counter.veil':'0',
+ 'counter.thorn':'0',
+ 'counter.cairn':'0',
+ 'counter.rook':'0',
+ 'counter.white':'0',
+ 'counter.bell':'0',
+ 'counter.tarn':'0',
+ 'counter.ash':'0',
+ 'errand.town-coals':'1 2 3',
+ 'errand.town-toll':'1',
+ 'errand.town-map':'1',
+ 'errand.town-oak':'1 2 3',
+ 'errand.town-veil':'1 2',
+ 'errand.town-elm':'1',
+ 'errand.silk-mitten':'1 2 3 4 5',
+ 'errand.town-kiln':'1 2',
+ 'errand.town-white':'1 2 3 4 5',
+ 'errand.town-bell':'1 2 3 4 5 6',
+ 'errand.third-stone':'1 2 3 4 5',
+ 'errand.town-pine':'1 2 3 4',
+ 'errand.town-tarn':'1 2 3 4',
+ 'errand.town-hook':'1 2',
+ 'errand.town-ache':'1 2',
+ 'errand.town-snow':'1 2',
+ 'errand.town-charcoal':'1 2',
+ 'errand.town-soundings':'1 2 3 4 5',
+ 'errand.town-star':'1 2',
+ 'errand.town-beacon':'1 2 3',
+ 'errand.crown':'1',
+ 'errand.yellek-siding.missing-mailbag':'1 2 3 4 5 6',
+ 'errand.yellek-siding.dry-water-tank':'1 2 3 4 5 6',
+ 'errand.yellek-siding.turntable-wager':'1 2 3 4 5 6 7 8',
+ 'errand.yellek-siding.platform-planks':'1 2 3 4',
+ 'errand.crown-scale':'1 2 3 4 5 6 7 8',
+ 'errand.deux-boot':'1 2 3 4 5 6',
+ 'errand.deux-letter':'1 2 3 4 5 6 7',
+ 'errand.crown-dues':'1 2 3 4 5 6 7',
+ 'errand.deux-iron':'1 2 3 4 5 6 7 8 9 10',
+ 'errand.deux-pocket':'1 2 3 4 5 6',
+ 'errand.fork-free':'1 2 3 4 5 6',
+ 'errand.elm-prize':'1 2 3 4 5',
+ 'errand.elm-stitch':'1 2 3 4 5 6',
+ 'errand.elm-overprint':'1 2 3 4 5 6',
+ 'errand.deux-votes':'1 2 3 4 5 6 7 8',
+ 'errand.deux-early':'1 2 3 4 5 6',
+ 'errand.saint-seal':'1 2 3 4 5 6',
+ 'errand.saint-sun':'1 2 3 4 5 6',
+ 'errand.saint-name':'1 2 3 4 5 6',
+ 'errand.saint-arrow':'1 2 3 4 5 6 7',
+ 'errand.letter-west':'1 2',
+ 'errand.letter-oak':'1',
+ 'errand.letter-thorn':'1 2',
+ 'errand.letter-veil':'1 2 3',
+ 'errand.letter-cairn':'1 2',
+ 'errand.letter-elm':'1 2',
+ 'errand.letter-lamp':'1',
+ 'errand.letter-saint':'1 2',
+ 'errand.letter-salt':'1',
+ 'errand.letter-drift':'1 2',
+ 'errand.letter-kiln':'1',
+ 'errand.letter-ash':'1 2',
+ 'errand.letter-rook':'1 2',
+ 'errand.letter-white':'1',
+ 'errand.letter-crown':'1 2',
+ 'errand.letter-bell':'1 2',
+ 'errand.letter-pine':'1 2',
+ 'errand.letter-tarn':'1',
+ 'errand.lamp-wink':'1 2 3 4 5 6 7 8',
+ 'errand.salt-fog':'1 2 3 4 5 6 7',
+ 'errand.salt-pan':'1 2 3 4 5 6 7',
+ 'errand.salt-mile':'1 2 3 4 5 6',
+ 'errand.salt-fin':'1 2 3 4 5 6',
+ 'errand.kiln-loaf':'1 2 3 4 5 6 7',
+ 'errand.kiln-hide':'1 2 3 4 5 6',
+ 'errand.kiln-letter':'1 2 3 4 5 6',
+ 'errand.pine-mast':'1 2 3 4 5 6',
+ 'errand.pine-pitch':'1 2 3 4 5 6 7',
+ 'errand.oak-inlay':'1 2 3 4 5 6',
+ 'errand.veil-breath':'1 2 3 4 5 6',
+ 'errand.rook-boots':'1 2 3 4 5 6 7',
+ 'errand.white-sound':'1 2 3 4 5 6',
+ 'errand.drift-bell':'1 2 3 4 5 6',
+ 'errand.drift-dues':'1 2 3 4 5 6',
+ 'errand.drift-share':'1 2 3 4 5',
+ 'errand.drift-jack':'1 2 3 4 5 6',
+ 'errand.ash-spark':'1 2 3 4 5 6',
  'near.settle.st-charles-creamery.germaine':'hello pass again',
  'near.settle.st-charles-creamery.celeste':'hello pass',
  'near.settle.lavigne-lime-works.gervais':'pass',
@@ -412,6 +515,43 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ // Common counter replies already belong to the borrowed performance.
+ for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
+  const o=clerk(town,i+5,0),id='counter.'+town+'.'+i
+  add(id,o.lines[0],o.voice,o.name)
+  if(o.voice.startsWith('qc-'))o.lines.slice(1).forEach((text,n)=>{
+   if(seen.has(lineKey(text,o.voice)))return
+   const cue='counter.'+o.voice+'.'+n
+   add(cue,text,o.voice,o.voice)
+  })
+ }
+ // Retain a recording only while the exact words still occur in the game.
+ // Original multi-part lines include both the narrator and the resident.
+ for(const job of townJobs){
+  if(job.kind==='hunt')continue
+  let serial=0
+  const line=(text,ref)=>{
+   if(!text||text==='What will you do?')return
+   const key=lineKey(text)
+   if(seen.has(key))return
+   const record=returning[key]
+   if(record){
+    const [id,...voices]=record
+    add(id,text,voices.length===1?voices[0]:voices)
+   }else{
+    const id='errand.'+job.id+'.'+(++serial)
+    const [town,role]=(ref||'').split('.'),who=residents[town]?.[role]?.name
+    add(id,text,who&&text.includes('“')?{quote:who}:who||n)
+   }
+  }
+  function pages(steps){
+   for(const step of steps||[]){
+    line(step.text,step.who||step.to)
+    for(const o of step.options||[]){line(o.after);pages(o.then)}
+   }
+  }
+  line(job.rumour);line(job.offer,job.giver);pages(job.steps);line(job.after)
+ }
  // Good day, from anybody at all.
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
  for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice)
