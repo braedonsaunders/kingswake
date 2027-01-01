@@ -159,7 +159,8 @@ function carapace(b,r,stage){
  }
  if(!stage){
   b.round('oak',peat,0,-3.16,0,r*.52,2.91,r*.68,24)
-  b.round('fire',0x97844b,0,-2.76,0,r*.65,1.71,r*.68,24,false)
+  b.round('fire',0x766039,0,-2.59,0,r*.65,1.47,r*.68,32,false)
+  b.round('oak',root,0,-3.12,0,r*.71,.62,r*.69,32)
   b.round('oak',root,0,-1.18,0,r*.72,1.29,r*.84,24)
   b.round('oak',willow,0,-.4,0,r*.82,.88,r*.82,24)
  }
@@ -176,7 +177,11 @@ function carapace(b,r,stage){
     if(j<4)b.face('oak',col,C,D,mid)
     b.face('oak',col,D,A,mid,null,.86)
    }
-   const post=[r*.51*sin(a),-3.12,r*.51*cos(a)]
+   // Crossed willow screens in the clerestory between the turtle posts.
+   const spar=(j,y)=>[r*.704*sin(j*tau/n),y,r*.704*cos(j*tau/n)]
+   const post=spar(i,-3.12)
+   for(const f of sides)b.beam('oak',willow,spar(i+.5+f*.47,-2.58),spar(i+.5-f*.47,-1.05),.16)
+   b.beam('oak',root,post,spar(i,-1.08),.57)
    b.tube('oak',root,[post,[r*.67*sin(a),-1.65,r*.67*cos(a)],point(i,0),point(i,1)],.39,6)
    b.tube('oak',bone,[point(i,0),point(i+1,0)],.26,6)
    b.tube('oak',root,rows.map((_,j)=>point(i,j,.07)),t=>.19-.13*t,5)
@@ -193,13 +198,15 @@ function carapace(b,r,stage){
 function smokehouse(b,r,stage){
  creel(b,r,25,stage,true)
  for(const f of sides){
-  const h=f<0?15:10,x=f*9,z=f*2
+  const h=f<0?15:10,x=f*10.6,z=f*2
   const side=b.at(x,.18,z)
   creel(side,r*.39,h,stage,true)
   if(!stage){
    for(const s of sides){
     b.beam('oak',root,[f*5.6,.14,s*3],[x,5,z+s*1.63],.59)
     b.beam('oak',root,[f*4,.17,s*3],[x,.18,z+s*1.63],.48)
+    // A knee below each cantilever, socketed in the outer wall.
+    b.tube('oak',root,[[f*6.95,-6.18,z+s*1.55],[f*7.65,-4.64,z+s*1.55],[x,-.39,z+s*1.55],[x+f*1.52,.19,z+s*1.55]],t=>.48-.19*t,7)
    }
    b.round('oak',peat,x,-.11,z,r*.43,.69,r*.43,14)
    continue
@@ -207,7 +214,7 @@ function smokehouse(b,r,stage){
   if(stage===1){
    const line=run(12,t=>[x*t,18+(h-20)*t-2.1*sin(t*PI),2.3+(z-2.3)*t])
    b.cord(line,.061,straw,5)
-   for(const i of [4,5,6,7,8]){
+   for(const i of [5,6,7,8,9]){
     const [u,y,v]=line[i]
     b.cord([line[i],[u,y-.49,v]],.035,straw,4)
     b.put('trout',u,y-.88,v,i*.81,1.39,null,PI/2)
