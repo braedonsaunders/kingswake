@@ -1,3 +1,4 @@
+import {prepareTow,swimAlong,tow} from './sturgeon.js'
 import {meetingPerson} from '../shared/eventPeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
@@ -760,6 +761,7 @@ function delayedWave(hist,targetT,fallback){
 // 5. Main client water-meetings controller
 // ---------------------------------------------------------------------------
 export function makeWaterMeetings(scene,chart,g,palette,send){
+ prepareTow(palette)
  const live=new Map()
  const cued=new Set()
  const gullClock={value:0}
@@ -852,7 +854,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function createEntry(m){
-  const vis=hazards[m.kind]?buildHazard(m,palette,g)
+  const vis=m.kind==='keel'||m.kind==='sturgeon'?tow(m,palette):hazards[m.kind]?buildHazard(m,palette,g)
    :oddities[m.kind]?buildOddity(m,palette)
    :m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
    :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)
@@ -1152,6 +1154,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    let e=live.get(m.id)
    if(!e)e=createEntry(m)
    else e.m=m
+   if(e.vis.fish){swimAlong(e,at,t,dt,d,wave,g);continue}
    if(!cued.has(m.id)&&d<(hazards[m.kind]?390:260)&&!at.hidden)fireStartCue(e,at,t,camera)
    if(m.kind==='hat'&&m.state==='owner'&&!e.ownerCued&&d<260)fireStartCue(e,at,t,camera)
    if(hazards[m.kind])updateHazard(e,at,t,dt,wave,g)

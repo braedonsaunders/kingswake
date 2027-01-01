@@ -151,6 +151,39 @@ const kinds={
   return {crew,sing:v===0}
  },
  barge(b,v){
+  if(v==='gral'){
+   const sea=0x195459,bone=0xd6caa2,gold=0xc28b42
+   scow(b,17,4.9,{paint:sea})
+   hutch(b,0,.62,4.4,3.14,3.05,1.58,{paint:sea,pipe:false,roof:0x273b40})
+   for(const s of sides){
+    const x=s*2.27
+    b.tube('oak',sea,[[x,.72,-8],[x,1.46,-8.34],[x,2,-8.87],[x*.91,2.35,-9.11]],u=>.23-.208*u,8)
+    b.tube('brass',gold,[[x,.98,-8.13],[x,1.16,-8.2]],.205,8)
+    b.round('fire',0x6aeac8,x,1.17,-8.23,.203,.31,.15)
+    b.round('brass',gold,x,1.48,-8.36,.185,.09,.154)
+    for(let i=0;i<9;i++){
+     const z=i*1.76-7
+     b.tube('oak',sea,[[x,.66,z],[x,1.22,z],[x*.94,1.54,z+.42]],u=>.108-.083*u,7)
+     b.tube('brass',gold,[[s*2.5,.21,z-.79],[s*2.5,.69,z],[s*2.5,.21,z+.79]],.035,6)
+    }
+    b.cord([[x,1.2,-7],[x,1.2,7.08]],.067,bone,7)
+    for(let i=0;i<3;i++){
+     const z=i*1.4+3
+     b.tube('oak',bone,[[s*1.63,.61,z],[s*1.78,2.41,z],[s*.68,2.67,z],[0,3.25,z+.28]],t=>.119-.092*t,8)
+    }
+   }
+   for(const z of [-3,0]){
+    const u=b.at(0,.61,z)
+    u.tube('oak',sea,[[-2,0,0],[-2,1.38,0],[0,1.87,0],[2,1.38,0],[2,0,0]],.12,8)
+    for(let i=-3;i<=3;i++){
+     const h=1.76-.123*abs(i)
+     u.cord([[i*.49,h,0],[i*.49,h-.42,0]],.018)
+     u.facets('brass',gold,i*.49,h-.74,0,.145,.32,.069,9)
+    }
+   }
+   sweepOar(b,.6,.87,7.6)
+   return {crew:[]}
+  }
   const own=v>3?v-4:-1;if(own>=0)v=own
   const o=scow(b,17,4.9,{paint:own>=0?ox:[green,ox,blue,ochre][v%4]}),d=o.deck,smoke=hutch(b,.2,d,5.2,2.6,2.5,1.55,{paint:[0x8a9a7c,0xa9815c,0x7f8f96][v%3],roof:[ox,0x4d4a44][v%2]})
   const mz=-2.2,sail=own>=0?new Mason():b;pole(b,mz,d,9.2,.13);square(sail,{z:mz-.18,y:8.5,w:5.6,h:5.1,stripe:own>=0?i=>i%4===1||i%4===2?ox:0:v%2?i=>i%3===1?[ox,blue][v%2]:0:null},b);for(const e of sides)stay(b,[e*.05,8.8,mz],[e*2.3,o.F,mz+1.5]);stay(b,[0,8.9,mz],[0,o.F,-8.3])

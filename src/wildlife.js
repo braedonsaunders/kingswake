@@ -174,7 +174,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
   const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
-  const y=level+wave+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=level+wave-(e.tide||0)+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(deep&&d<90){
    const dx=sin(e.yaw),dz=-cos(e.yaw)
    if(e.open>clock&&e.speed>1&&clock>(a.foam||0)){
