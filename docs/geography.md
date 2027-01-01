@@ -40,7 +40,7 @@ The valley east of the chart, about 169 km², is also surveyed throughout. Conta
 
 A sheet in `public/lake/inland` spans 2,304 m, with a height every 8 m and every 2 m where the ground is steep or broken. It is kept within 0.3 m of the two metre survey inside the walking bounds and 0.7 m outside them. A page fetches the sheets near the player, and the server lets the least used go. Lake, river and pond levels and beds are unchanged.
 
-Brooks, roads, city streets, farms and hand-placed things were settled on the older radar ground. Brook levels are re-fitted to the laser, road beds move with their ground, and places keep their spots and go up or down with it. Town terraces keep their old heights. A saved game from before is carried over when it first loads.
+Brooks, city streets, farms and hand-placed things were settled on the older radar ground. Brook levels are re-fitted to the laser, the [roads](roads.md) follow the surveyed ground, and places keep their spots and go up or down with it. Town terraces keep their old heights. A saved game from before is carried over when it first loads.
 
 To rebuild, use the same Python environment as for the shore survey, with an empty folder to cache the source windows:
 
@@ -48,11 +48,10 @@ To rebuild, use the same Python environment as for the shore survey, with an emp
 python3 tools/lidar_inland.py <cache>
 python3 tools/lidar_inland.py <cache> pack
 node tools/rebrook.mjs
-git archive <before> package.json shared | tar -x -C <old>
-node tools/reheight.mjs <old>
+node tools/roads.mjs "$cache/graph.json" "$lake1" "$lake2"
 ```
 
-`<before>` is the last commit ahead of the inland survey, so that roads are not moved twice. `python3 tools/survey_points.py <cache>` rebuilds `tests/surveyHeights.json`, a few hundred survey heights spread over the map, which `tests/surveyHeights.test.js` holds the ground to.
+Prepare the graph and save copies as described in [Roads](roads.md). `python3 tools/survey_points.py <cache>` rebuilds `tests/surveyHeights.json`, a few hundred survey heights spread over the map, which `tests/surveyHeights.test.js` holds the ground to.
 
 ## Sharp edges and real trees
 
@@ -124,4 +123,4 @@ The flying camera and walkers can follow the [Mattawa River](https://www.ontario
 
 Run `python3 tools/mattawa.py <cache-folder>` with the same Python environment to regenerate `shared/mattawaData.js`. An 80 m MRDEM grid continues the 20 m survey into the hills beyond the eastern edge. Heights blend across the overlap outside the buildable area. Beyond the canopy survey, the forest uses nearby stands sampled from the same valley. The construction boundary is unchanged.
 
-The [road plan](roads.md) describes the cart tracks and surveyed crossings. The lake and terrain surveys are separate from the routes used by travellers.
+The [road survey](roads.md) describes the modern centrelines, their surfaces and the crossings used by travellers.

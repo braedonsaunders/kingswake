@@ -1,16 +1,27 @@
-import {tickNavy} from '../server/navy.js'
 // Grubb & Company call by daylight: what he says, what the town does about it,
 // what they get away with, and how to be rid of him.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from './sailors.js'
-import {tickHolds,hearths} from '../server/holds.js'
-import {tickMarches} from '../server/marches.js'
-import {boatAt,struckRaid} from '../server/raids.js'
 import {outpostError} from '../shared/lakeside.js'
-import {DAY,span} from '../shared/holds.js'
+import {DAY,span,whereIs,lengthOf} from '../shared/holds.js'
 import {stageFor} from '../shared/works.js'
 import {pages,handsOf,strength,needed,beaten} from '../shared/raids.js'
+import {footpaths} from '../server/footpaths.js'
+import {seeded,structureCollision} from '../shared/rules.js'
+
+// The town and raiders capture Math.random when their modules load. Let
+// the yard reset that same stream before building each stage.
+const random=Math.random
+let roll=random
+Math.random=()=>roll()
+test.after(()=>{Math.random=random})
+const {tickNavy}=await import('../server/navy.js')
+const {World}=await import('./sailors.js')
+const {tickHolds,hearths}=await import('../server/holds.js')
+const {tickMarches}=await import('../server/marches.js')
+const {boatAt,struckRaid}=await import('../server/raids.js')
+const {boatTrace,damageBoat}=await import('../server/marine.js')
+const {crewAfloat,boatTargets}=await import('../server/getaway.js')
 const X=-18350,Z=2231,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
@@ -125,8 +136,6 @@ test('a shore gun can actually stop a raid while the captain is ashore',()=>{
 })
 // ---- Getting away with it --------------------------------------------------
 import {boatAt as poseOf,seatAt,seats} from '../shared/getaway.js'
-import {boatTrace,damageBoat} from '../server/marine.js'
-import {crewAfloat} from '../server/getaway.js'
 const loot=o=>Object.values(o||{}).reduce((a,b)=>a+b,0),stores=t=>['wood','stone','food','ore','gold'].reduce((n,k)=>n+t.stock[k],0)
 // Robbed, and the boat has just pushed off.
 function robbed(o){
@@ -227,7 +236,6 @@ test('a warning late in the day names the next morning as the departure',()=>{
  assert.ok(t.run(6,()=>t.call()?.st==='sail'))
 })
 
-import {boatTargets} from '../server/getaway.js'
 test('a wet crew keep their wounds, lose the sacks and face both barrels and the blade',()=>{
  const t=robbed(),{p,world,v,d}=t
  t.run(18)
@@ -274,13 +282,30 @@ test('a company can be hit at the oars, at parley, while leaving and after surre
  assert.ok(u.run(5,()=>u.ev('won').length));assert.equal(u.ev('won').length,1)
 })
 
-import {whereIs} from '../shared/holds.js'
-import {structureCollision} from '../shared/rules.js'
+test('a defender pushed against the cookhouse table goes round it to charge',()=>{
+ const {atlas}=new World(),x=X-5,z=Z+9
+ const kitchen={kind:'kitchen',x,z,r:0,y:atlas.height(x,z),done:true}
+ const feet=footpaths(atlas,{builds:[kitchen],felled:{}},{x:X,z:Z})
+ // The crowd can leave a defender in the clearance margin between the
+ // shelf and table. A target across the table must not draw them through it.
+ const from={x:x+2.15,z:z-.85},to={x:x+2,z:z+2}
+ assert.ok(!structureCollision(kitchen,{...from,y:kitchen.y})&&!feet.free(from.x,from.z))
+ const p=feet.way(from,to,1.2)
+ assert.ok(p&&hypot(p.at(-2)-to.x,p.at(-1)-to.z)<=1.2)
+ const q={p,at:0,v:3.5}
+ for(let t=0;t<lengthOf(p)/q.v;t+=.1){
+  const at=whereIs(q,t)
+  assert.ok(!structureCollision(kitchen,{...at,y:kitchen.y}),JSON.stringify(at))
+ }
+})
+
 // Count consecutive tenths spent driving into the same spot. A guard
 // winding up a blow or somebody on the ground is not trying to walk.
 test('all seven stages of a raid and the watch get through a furnished yard',t=>{
  const faults=[]
+ t.after(()=>{roll=random})
  for(let stage=0;stage<=6;stage++){
+  roll=seeded(629+stage)
   const u=town({souls:9,before:true}),{h,d,world,p}=u
   h.grade=5
   const clutter=[]
@@ -318,7 +343,8 @@ test('all seven stages of a raid and the watch get through a furnished yard',t=>
    }
    // On this slope a deck stands half a metre up. Whoever crosses it walks on it.
    const y=at.y??clutter.reduce((y,b)=>b.kind==='deck'&&Math.max(Math.abs(at.x-b.x),Math.abs(at.z-b.z))<1.6?Math.max(y,b.y):y,world.atlas.height(at.x,at.z))
-   if(clutter.some(b=>structureCollision(b,{...at,y},0)))inside++
+   const hit=clutter.find(b=>structureCollision(b,{...at,y},0))
+   if(hit&&inside++===0)t.diagnostic('stage '+stage+' · '+(who.name||who.n)+' in '+(hit.furniture?.[0]?.kind||hit.kind)+' at '+world.w.time+' · '+[at.x,y,at.z])
   }
   const done=u.run(600,()=>{
    if(call.st==='talk'){

@@ -1,6 +1,8 @@
 // A journey runs up one side and back down the other. Only time lost
 // (or made up) in company needs to be remembered when the road is empty.
 import {roadLines} from './roads.js'
+import {ports} from './harbors.js'
+import {profile} from './roadLines.js'
 import {weatherAt} from './skies.js'
 import {seeded} from './rules.js'
 const {sin,cos,min,max,round,floor,atan2,PI}=Math
@@ -55,13 +57,28 @@ export const wares={ore:['ore',3],pedlar:['cloth',3],fish:['fish',2],honey:['foo
 export const journeys=[],byRoad=new Map(),byId=new Map()
 const map=new Map(),cell=n=>floor(n/320)
 export const roadsHere=q=>map.get(cell(q.x)+cell(q.z)*2048)||[]
+// Local deliveries belong to the closest through road by each town.
+// Their midpoint is an actual station, never a line to the harbour.
+const calls=new Map()
+for(const p of ports){
+ const role=['oak','bell','pine'].includes(p.id)?'mews':['cairn','lamp'].includes(p.id)?'ore':['salt','west','rook'].includes(p.id)?'patrol':null
+ if(!role)continue
+ let best=1800
+ for(const [road,r] of roadLines.entries())if(r.traffic){
+  for(let i=0;i<r.S.length;i++){
+   const d=Math.hypot(p.landX-r[3][2*i],p.landZ-r[3][2*i+1])
+   if(d<best){best=d;calls.set(p.id,{road,role,at:r.S[i]})}
+  }
+ }
+}
 for(const [road,r] of roadLines.entries()){
- if(!r[4])continue
+ if(!r.traffic)continue
  const random=seeded(781037+road*11717),list=[],length=r.length_-42
  byRoad.set(road,list)
  for(let i=0;i<r[3].length;i+=2){
   const a=cell(r[3][i]),b=cell(r[3][i+1])
-  for(let u=a-1;u<=a+1;u++)for(let v=b-1;v<=b+1;v++){
+  const c=i?cell(r[3][i-2]):a,d=i?cell(r[3][i-1]):b
+  for(let u=min(a,c)-1;u<=max(a,c)+1;u++)for(let v=min(b,d)-1;v<=max(b,d)+1;v++){
    const key=u+v*2048
    if(!map.has(key))map.set(key,new Set())
    map.get(key).add(road)
@@ -88,16 +105,16 @@ for(const [road,r] of roadLines.entries()){
  }
  // The last mile into town. Keep their own turnarounds and market stops
  // on the same road clock as the longer journeys.
- if(!path)for(const side of [0,1]){
-  const port=r[side],role=['oak','bell','pine'].includes(port)?'mews':['cairn','lamp'].includes(port)?'ore':['salt','west','rook'].includes(port)?'patrol':null
-  if(!role)continue
-  const id=-(road*100+92+side),ore=role==='ore'
-  const j={id,road,role,kind:travellers.get(role).kind,base:side?length-840:0,length:840,
-   speed:ore?3:4.2,phase:side?840:0,seed:Math.abs(id),duty:.21,...ore&&{stop:40,period:320,leg:840}}
+ let slot=92
+ for(const [port,call] of calls){
+  if(call.road!==road)continue
+  const {role,at}=call,id=-(road*100+slot++),ore=role==='ore'
+  const j={id,road,role,port,kind:travellers.get(role).kind,base:min(length-840,max(0,at-441)),length:840,
+   speed:ore?3:4.2,phase:at>length/2?840:0,seed:Math.abs(id),duty:.21,...ore&&{stop:40,period:320,leg:840}}
   list.push(j);journeys.push(j);byId.set(id,j)
  }
  // Errands turn back within sight of the outskirts.
- if(!path)for(const side of [0,1]){
+ if(!path&&r.class!=='lane')for(const side of [0,1]){
   const role=['milk','crier','rover','pack','seam','eggs','quilt'][(road*2+side)%7]
   const {kind}=travellers.get(role),id=-(road*100+90+side)
   const j={id,road,role,kind,base:side?length-940:0,length:940,speed:kind==='walk'?1.52:4.7,phase:1880*random(),seed:floor(random()*100000),duty:.3+.6*random()}
@@ -120,14 +137,14 @@ export function roadClock(t){
  const m=floor(mod(t+620,2400)*.6+.001)
  return (floor(m/60)%12||12)+':'+String(m%60).padStart(2,'0')+(m>=720?' pm':' am')
 }
-function point(r,d,out){
+function point(r,d,out,road){
  const S=r.S,line=r[3]
  let l=0,h=S.length-1
  while(h-l>1){const i=(l+h)>>1;if(S[i]>d)h=i;else l=i}
  const k=(d-S[l])/(S[h]-S[l]||1)
  out.x=line[l*2]+(line[h*2]-line[l*2])*k
  out.z=line[l*2+1]+(line[h*2+1]-line[l*2+1])*k
- out.y=r[4][l]+(r[4][h]-r[4][l])*k
+ out.y=profile(road,l,k,out.x,out.z,r[4][l]+(r[4][h]-r[4][l])*k)
  out.bridge=r[5].some(([a,b])=>l>=a&&l<b)
  return out
 }
@@ -137,7 +154,7 @@ const left={},right={}
 export function station(j,phase,lane=1,out={}){
  const r=roadLines[j.road],p=mod(phase,2*j.length),dir=p<j.length?1:-1,from=21+(j.base||0),d=from+(dir===1?p:2*j.length-p)
  const end=min(d-from,j.length+from-d),offset=min(1.13,r[2]*.255)*lane
- point(r,d,out);point(r,d-dir*3,left);point(r,d+dir*3,right)
+ point(r,d,out,j.road);point(r,d-dir*3,left,j.road);point(r,d+dir*3,right,j.road)
  const yaw=atan2(right.x-left.x,left.z-right.z),k=min(1,end/2)
  out.yaw=yaw+(1-k)*PI*.5*(d<from+j.length/2?-dir:dir)
  out.x+=cos(yaw)*offset*k;out.z+=sin(yaw)*offset*k

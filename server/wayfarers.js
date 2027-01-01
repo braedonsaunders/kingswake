@@ -4,6 +4,7 @@ import {absent} from '../shared/citizens.js'
 import {crossings,clearSpan,roadLines} from '../shared/roads.js'
 import {around,whereAt,craft} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
+import {galleyAt,ships,hull as galley} from '../shared/galleys.js'
 import {hull as skiff} from '../shared/skiffs.js'
 import {hulls} from '../shared/navy.js'
 import {shipsOf} from './flotilla.js'
@@ -134,6 +135,10 @@ export function tickBridges(world){
   keepers.set(world,keep)
   setBridges(w,{})
  }
+ // Traffic and the navy can advance together or separately. Run the
+ // keeper once at this instant, before the first of them moves.
+ if(keep.time===now)return
+ keep.time=now
  const motors=bridgeStates(w)
  for(const k of keep)k.eta=Infinity
  function vessel(s){
@@ -145,7 +150,13 @@ export function tickBridges(world){
    k.eta=min(k.eta,passage(o,s,h,airDraft(h)))
   }
  }
- for(const [,s] of shipsOf(world))vessel(s)
+ for(const [,s] of shipsOf(world)){
+  vessel(s)
+  const calls=world.deliveries?.[s.uid]?.calls
+  if(calls)for(const c of calls)if(now<=c.until)for(const k of keep){
+   if(k.o.id===c.id)k.eta=min(k.eta,max(0,c.at-now))
+  }
+ }
  for(const s of w.fleet?.enemies||[])vessel(s)
  for(const k of keep){
   const {o}=k,id=o.id,m=motors[id]
@@ -163,7 +174,27 @@ export function tickBridges(world){
    const q=w.province.yielding?.[boat.id]||whereAt(boat,escapeTime(d,now))
    if(!q.gone&&near(q,o,215))k.eta=min(k.eta,passage(o,q,h,spars[boat.k]))
   }
-  // Only the low farm road needs to open for someone at the oars.
+  // The scheduled galleys are independent of packet traffic. Look
+  // ahead around their bends, including a late or commandeered ship.
+  if(world.atlas?.ports&&now>=(k.check??0)){
+   k.check=now+.5
+   k.arrival=Infinity
+   for(const s of ships){
+    if(w.province.damageAtSea?.['s'+s.id]?.sunk!=null)continue
+    const state=w.province.galley?.[s.id],q=galleyAt(world.atlas,s,now,state)
+    if(!near(q,o,500))continue
+    for(let d=0;d<=notice;d+=2){
+     if(d)galleyAt(world.atlas,s,now+d,state,q)
+     const eta=passage(o,q,galley,15)
+     if(eta<=2||d===0&&state?.drive){
+      k.arrival=min(k.arrival,now+d+eta)
+      break
+     }
+    }
+   }
+  }
+  k.eta=min(k.eta,max(0,(k.arrival??Infinity)-now))
+  // Even a skiff may need headroom at a low crossing.
   if(o.clearance<1.45)for(const q of Object.values(w.province.skiffs||{})){
    if(!q.y&&near(q,o,245))k.eta=min(k.eta,passage(o,{...q,speed:q.v},skiff,1.45))
   }

@@ -11,22 +11,22 @@ const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody br
 const said={
  'livery.west':['Rudd’s Livery','“You will want something with legs. Everybody who comes off a boat walks as though the ground owes them something. Come and see who is in.”',
   ['Who is the best of them?','best','“You are asking the wrong way round. They have all had a look at you already. One of them has made up her mind. I am only here for the money.”'],
-  ['Where does the road go?','road','“Narrow Port. It follows the south shore, more or less. Take something to eat. If you come to a horse looking over a gate, that’s Jessop’s and you’re there.”']],
+  ['Where does the road go?','way','“Hammer Point is fourteen kilometres by road. Pack a lunch. If you stop for mine as well, I’ll come with you.”']],
  'livery.elm':['Jessop’s Remounts','“Halt. Eleven years in the remounts. I cannot stop saying it, and they cannot stop doing it. What can I show you?”',
   ['Do they all have ranks?','rank','“They had numbers. I would not have it. You cannot ask a number to swim a river. I have never told the Captain that I was only a corporal.”'],
-  ['Where does the road go?','road','“West to Still Water. No turns to speak of, unless you count the ones the lake makes you take.”']],
+  ['Where does the road go?','way','“Hammer Point, by a long march. Twenty-eight kilometres. I have had shorter campaigns.”']],
  'livery.salt':['Petrie & Daughter','“He is not here, whoever told you to ask for my father. He went to buy one horse at Sturgeon’s Gate, the year before last, and he writes that he is nearly sure about it. I am the Daughter. It is on the sign.”',
   ['Do you manage alone?','alone','“I do now what I did then. The difference is that nobody explains it to me while I am doing it.”'],
-  ['Where does the road go?','road','“To Sturgeon’s Gate. If you see a man there walking round and round a horse, tell him that it is a horse.”']],
+  ['Where does the road go?','way','“Crown Shore is just up the road. If you go as far as the Crewe Mews, tell them we found the missing bridle.”']],
  'livery.saint':['The Crewe Mews','“You have an appointment. You have now. The gentlemen send a man round. The ladies come themselves, and I like the ladies better. Which are you?”',
   ['Did a duke really fall off?','duke','“I said that we do not speak of it. He said afterwards that he had <i>dismounted</i>. Over the front.”'],
-  ['Where does the road go?','road','“Crown Shore. Petrie’s girl keeps the yard there. Tell her I said the mare has stopped biting. Leave off when.”']],
+  ['Where does the road go?','way','“Crown Shore. Petrie’s girl keeps the yard there. Tell her I said the mare has stopped biting. Leave off when.”']],
  'livery.bell':['Dunnock’s Horses','“Listen. That is the best sound there is. I have a glassworks on one side of me that thinks otherwise. Were you wanting to buy one, or only to hear?”',
   ['Do you ever regret selling one?','sorry','“Every one. I write it all down, who took them and where, and in the winter I go round by sleigh and knock. They are always very surprised.”'],
-  ['Where does the road go?','road','“Hammer Point. We share the island with the dwarves. You can hear the smiths long before you can see them.”']],
+  ['Where does the road go?','way','“Hammer Point is about a kilometre off. You can hear the smiths long before you can see them.”']],
  'livery.pine':['Halloran’s Barn','“I heard you from the gate. You walk like a customer. Come in out of the road. They do not bite, or he does not, and she only does it on Sundays.”',
   ['What is it like, in the camps?','camps','“You get up in the dark and so do they. They go home in the dark and you follow them, because they know the way. I have never once known a horse lose a camp. I have known several men who did.”'],
-  ['Where does the road go?','road','“Over the bridge and along the shore to Silt-Fang. From there you can ride clear to Pine-Reach. Wait for the keeper to lower the span. My horses will, even if you won’t.”']]
+  ['Where does the road go?','way','“High-Anchor, if you’re willing to spend a long day in the saddle. I’d take the boat.”']]
 }
 const yards=dealers.map(d=>{
  const s={x:d.x,z:d.z,y:d.y,yaw:d.yaw},{mark,...plan}=plans[d.kind](s,d),[talk,first,...asks]=said[d.id]

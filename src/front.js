@@ -52,6 +52,9 @@ function showLoading(){
 function bootMain(){
  clearTimeout(idleTimer)
  if(!booting){
+  // Let the road chart arrive while the rest of the game imports.
+  // The main module also awaits it and reports any loading error.
+  import('../shared/roadLines.js').catch(()=>{})
   booting=import('./main.js')
   import('./webgpu/game.js').then(m=>m.prepareRenderer()).catch(()=>{})
   import('./loading.js').then(m=>m.ahead()).catch(()=>{})
