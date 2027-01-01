@@ -1909,7 +1909,8 @@ export function tickNavy(world){
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
  harbourGuns(world,players)
- for(const e of f.enemies)skipper(world,e,players)
+ const exposed=players.filter(s=>!refuge(world,s,true))
+ for(const e of f.enemies)skipper(world,e,e.lock||boardable(e)||e.shy>world.w.time?players:exposed)
  const ships=[...players.filter(q=>q.active),...f.enemies]
  steerTraffic(world,ships,dt)
  mines(world,ships)

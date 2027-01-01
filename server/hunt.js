@@ -291,6 +291,9 @@ function finish(game,e,hit){
 // The last fraction of a second before contact is always defendable.
 function strike(game,e,p,{defend,visible,stance}){
  const now=game.w.time,m=attacks[e.move],d=distance(e,p)
+ // The head reaches the gunwale. The centre of a four metre animal
+ // must stay outside the canoe, including on a head-on charge.
+ const reach=p.row&&dens[e.den]?.water?m.reach+1.68:m.reach
  if(e.launch-now>m.lock)e.yaw=heading(e,p)
  if(now+.0001<e.launch)return
  if(m.speed){
@@ -298,7 +301,7 @@ function strike(game,e,p,{defend,visible,stance}){
   // Stop at paw's length on a hit. Otherwise carry through the gap.
   const across=abs((p.x-e.x)*cos(e.yaw)+(p.z-e.z)*sin(e.yaw))
   const inPath=across<(e.kind==='wolf'?.74:1.04)
-  const advance=inPath?min(m.speed*.1,max(0,d-m.reach+.025)):m.speed*.1
+  const advance=inPath?min(m.speed*.1,max(0,d-reach+.025)):m.speed*.1
   if(e.move==='gore'&&advance&&breakTimber(game,e)){
    finish(game,e,false)
    e.next=e.open=e.caught
@@ -309,7 +312,12 @@ function strike(game,e,p,{defend,visible,stance}){
  const dx=p.x-e.x,dz=p.z-e.z,gap=hypot(dx,dz)
  const along=dx*sin(e.yaw)-dz*cos(e.yaw)
  const lined=m.speed?abs(dx*cos(e.yaw)+dz*sin(e.yaw))<(e.kind==='wolf'?.74:1.04)&&along>=0:along>=gap*(m.arc??.23)
- if(gap<=m.reach&&lined&&abs(p.y-e.y)<1.65&&visible(game,e,p)){
+ if(gap<=reach&&lined&&abs(p.y-e.y)<1.65&&visible(game,e,p)){
+  if(e.kind==='vesksnapper'&&p.row&&!p.guard&&along>gap*.25){
+   e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=e.running=0
+   e.yaw=heading(e,game.hunt.herds.get(e.id))
+   return
+  }
   finish(game,e,true)
   defend(game,p,e,m.damage,m.heavy?'crush':e.move)
   const s=stance(game,p)

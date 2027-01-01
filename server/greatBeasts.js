@@ -195,11 +195,6 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
-  if(e.kind==='vesksnapper'&&p.row&&now>=e.launch&&d<3.8&&cos(a-e.yaw)>.25&&!p.guard){
-   e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=0
-   e.yaw=heading(e,home)
-   return
-  }
   return strike(game,e,p,refs)
  }
  if(e.open>now||e.swung+.45>now)return
@@ -237,15 +232,15 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  delete e.retreat
  // After a spring she comes in on foot. Otherwise circling back to
  // four metres makes every exchange another leap against a standing guard.
- const far=bull?3:home.pack&&e.move==='bound'?6:2.58
+ const far=home.water&&p.row?3.94:bull?3:home.pack&&e.move==='bound'?6:2.58
  const move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
- if(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
+ if(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
  e.yaw=a;e.move=move;e.beat++
  e.launch=now+m.wind
- e.duration=m.wind+(m.speed?max(0,d-m.reach)/m.speed:0)
+ e.duration=m.wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
 }

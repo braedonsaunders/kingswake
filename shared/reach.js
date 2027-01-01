@@ -13,6 +13,11 @@ function surface(p,e){
  return e.scale/Math.hypot(Math.cos(a)/(e.kind==='bear'&&e.warn?.43:l),Math.sin(a)/r)
 }
 export function gap(p,e){
+ // A rower cuts down at the head as it comes over the side.
+ if(p.row&&e.beast&&(e.kind==='marshdrake'||e.kind==='vesksnapper')){
+  const nose=e.kind==='marshdrake'?1.85:1.68
+  return Math.min(Math.hypot(e.x-p.x,e.z-p.z),Math.hypot(e.x+Math.sin(e.yaw)*nose-p.x,e.z-Math.cos(e.yaw)*nose-p.z))
+ }
  const rise=e.beast?e.y+animalSpec(e.kind).body[2]*e.scale*.8-p.y-1.46:e.y-p.y
  return Math.hypot(Math.max(0,Math.hypot(e.x-p.x,e.z-p.z)-surface(p,e)),rise)
 }

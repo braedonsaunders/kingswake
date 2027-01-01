@@ -23,7 +23,7 @@ function sit(world,p,id,s,seat){
  const at=spotOn(s,seats[seat].u,seats[seat].v)
  const cave=s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')
  Object.assign(p.travel,{x:at.x,z:at.z,y:(s.y||0)-.5,row:id,seat,swim:false,depth:0,pool:0,...(cave?{cave}:{})})
- p.guard=p.aim=false
+ if(!seat||!armedAtOars(world.w,p))p.guard=p.aim=false
 }
 export function leaveSkiff(p){if(p.travel?.row){delete p.travel.row;delete p.travel.seat}}
 export function skiffAction(world,p,a){
@@ -126,7 +126,11 @@ function move(world,p,a){
 // A guest looks about, holds what they like, and goes where the boat goes.
 export function rideSkiff(world,p,a){
  const q=p.travel,s=skiffs(world)[q.row];if(!s)return leaveSkiff(p)
- if(q.seat){holdTool(p,a.tool);p.aim=a.aim===true&&p.tool==='bow';sit(world,p,q.row,s,q.seat);p.aim=a.aim===true&&p.tool==='bow'}else oars(world,p,a)
+ if(q.seat){
+  holdTool(p,a.tool);sit(world,p,q.row,s,q.seat)
+  p.aim=a.aim===true&&p.tool==='bow'
+  p.guard=a.guard===true&&p.tool==='sword'&&armedAtOars(world.w,p)
+ }else oars(world,p,a)
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
 }
 export function tickSkiffs(world){
