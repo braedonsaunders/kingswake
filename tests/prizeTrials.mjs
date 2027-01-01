@@ -40,7 +40,7 @@ function decide(c,e,f,t){
  if(s.ready.deck<=t)send('fire',{bank:'deck',target})
  return orders
 }
-export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,observe}={}){
+export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,without,observe}={}){
  const count=mode==='pair'?2:1,hull=boat||(id==='night'?'swift':'brig')
  const {w:g,p,s,e,f,act}=encounter(id,{time:(id==='night'?1497:86)+i*27,hull,side:(i-1)*34,distance:176+i*21})
  const {w}=g,hands=[]
@@ -65,7 +65,7 @@ export async function trial(id,mode,i,{boat=BOAT,perfect=PERFECT,observe}={}){
   if(LIVE)due.push(performance.now()+delay)
   for(const c of hands)c.queue.push(mode==='idle'||mode==='straight'?[]:decide(c,e,f,w.time))
   if(LIVE&&j>=ticks)await wait(Math.max(0,Math.ceil(due.shift()-performance.now())))
-  if(j>=ticks)for(const c of hands)for(const a of c.queue.shift())g.action(c.p,{...a,rev:c.p.ship.rev})
+  if(j>=ticks)for(const c of hands)for(const a of c.queue.shift())if(a.op!==without)g.action(c.p,{...a,rev:c.p.ship.rev})
   if(LIVE)await wait(Math.max(0,start+100*(j+1)-performance.now()))
   g.tick()
   if(TRACE&&f.events.some(o=>o.kind==='hit'&&o.id===s.id&&o.t===w.time))console.error('source',s.last,f.enemies.find(o=>o.id===s.last)?.name,f.events.find(o=>o.kind==='hit'&&o.id===s.id&&o.t===w.time)?.kindOf)
