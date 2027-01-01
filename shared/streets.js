@@ -183,7 +183,7 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'||id==='kiln'||id==='veil'||id==='tarn'
+ const fishMarket=id==='saint',toll=id==='elm',open=fishMarket||toll||capital||id==='pine'||id==='lamp'||id==='kiln'||id==='veil'||id==='tarn'||id==='white'
  const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
@@ -291,7 +291,7 @@ export function survey(chart,port,bare=false){
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
- if(fishMarket||id==='pine'||id==='lamp'||id==='kiln'||id==='veil'||id==='tarn')random()
+ if(fishMarket||id==='pine'||id==='lamp'||id==='kiln'||id==='veil'||id==='tarn'||id==='white')random()
  else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)
  lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
