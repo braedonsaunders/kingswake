@@ -51,7 +51,7 @@ function distant(b,s){
 function* props(kit,boats){
  const {site:{settle:place},palette}=kit
  kit.seasonal=[]
- kit.seasonalEvents=[]
+ kit.seasonalEvents??=[]
  for(const pr of place.props||[]){
   const custom=pr.custom&&customProps.get(pr.custom)
   if(pr.days){
@@ -95,5 +95,9 @@ function* props(kit,boats){
 
 const art={buildings:customBuildings,props,distant,life:wonderLife}
 export const distantSettle=(b,s)=>far(b,s,art)
-export const roadside=kit=>village(kit,art)
+export function roadside(kit){
+ kit.seasonalEvents=[]
+ kit.onEvent=fn=>kit.seasonalEvents.push(fn)
+ return village(kit,art)
+}
 export const stillThings=(kit,boats)=>still(kit,boats,art)

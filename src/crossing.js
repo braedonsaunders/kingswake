@@ -1,3 +1,4 @@
+import {divePos} from '../shared/pair.js'
 import {will} from '../shared/will.js'
 import {actorTime} from './remoteMotion.js'
 import {settlementBearings,skyline} from './chartSettlements.js'
@@ -374,7 +375,14 @@ export async function crossing(g,view,api){
   const q=g.walker,p=g.p
   if(!q||g.sitting.busy)return null
   if(p.doing?.track){
-   const action={churn:'pedal',saw:'pull',handcar:'pump, back to brake',dive:'pump, back to haul'}[p.doing.k]
+   const {track,k}=p.doing
+   if(k==='dive'){
+    const dp=divePos(g.w.province.sites.state[track.site+'.dive'],g.w.time)
+    const stat=Math.round(dp.drop)+' m · air '+Math.round(dp.air*100)+'% · '+dp.remaining+' s'
+    if(!track.role&&dp.touchdown&&!dp.found)return {text:'Hook the salvage · '+stat,go:()=>send('doing',{k:'salvage'})}
+    return {text:'Leave · Forward to pump, back to haul · '+stat,go:()=>send('doing')}
+   }
+   const action={churn:'pedal',saw:'pull',handcar:'pump, back to brake'}[k]
    return {text:'Step away'+(action?' <span class="hint">Forward or jump to '+action+'</span>':''),go:()=>send('doing')}
   }
   if(q.floatPost){

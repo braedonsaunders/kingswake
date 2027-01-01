@@ -4,8 +4,8 @@
 //    - Dressed Shield granite abutment on the flat terrace lip launching a 48 m single-track timber trestle
 //      viaduct straight out over the real 5.5 m Veuve River valley drop (5 colossal X-braced timber bents
 //      grounded individually to kit.ground), ending abruptly in thin air at an iron-bound timber bumper block
-//      with red danger lantern and sign: "END OF TRACK (EST. LAST SPRING) / FAR ABUTMENT PENDING OTTAWA".
-//    - Animated chained pump-handcar ("THE VEUVE EXPRESS") on the rails with rocking walking-beam handle.
+//      with red danger lantern and sign: "ROAD ENDS (EST. LAST SPRING) / FAR ABUTMENT PENDING OTTAWA".
+//    - Animated chained pump-handcar ("THE VEUVE FLYER") on the rails with rocking walking-beam handle.
 //    - Towering 10.5 m twin-arm Semaphore Signal Mast with pivoting blades & glowing red/green Fresnel lamps.
 // 2. veuveFlagmanBox (custom walkable building, open:true, w:4.4, d:4.0, h:2.55):
 //    - Bespoke 1890s CPR railway crossing watchbox in mustard-ochre clapboard & maroon trim (zero generic bed/rug):
@@ -68,10 +68,10 @@ function getEndSignTex(){
  g.strokeStyle='#24282e';g.lineWidth=6;g.strokeRect(42,42,W-84,H-84)
  g.textAlign='center'
  g.fillStyle='#a82218';g.font='bold 96px Georgia, serif'
- g.fillText('END OF TRACK',W/2,158,W-110)
+ g.fillText('ROAD ENDS',W/2,158,W-110)
  g.fillStyle='#1f252b';g.font='bold 64px Georgia, serif'
  g.fillText('FAR ABUTMENT PENDING',W/2,268,W-110)
- g.fillText('OTTAWA APPROVAL',W/2,344,W-110)
+ g.fillText('THE KING’S SEAL',W/2,344,W-110)
  g.fillStyle='#5c452b';g.font='bold 48px Georgia, serif'
  g.fillText('EST. LAST SPRING · MIND THE DROP',W/2,434,W-110)
  _endSignTex=sharpSignTex(c)
@@ -124,13 +124,13 @@ function getRoadSignTex(){
  g.textAlign='center'
  g.fillStyle='#faf2dc';g.font='bold 34px Georgia, serif'
  g.fillText('NORTH SHORE CARRIERS',W/2,40,W-80)
- g.fillText('TEST GATES · PULL SEMAPHORE · PUMP HANDCAR',W/2,H-18,W-80)
+ g.fillText('TEST GATES · LIFT FLAG · PUMP TREAD CART',W/2,H-18,W-80)
  g.fillStyle='#5c1814';g.font='bold 86px Georgia, serif'
- g.fillText('VEUVE STATION',W/2,196,W-110)
+ g.fillText('VEUVE POST',W/2,196,W-110)
  g.fillStyle='#1f252b';g.font='bold 56px Georgia, serif'
  g.fillText('POP. 1 · NO COACHES SINCE LAST SPRING',W/2,296,W-110)
  g.fillStyle='#2a5a32';g.font='bold 46px Georgia, serif'
- g.fillText('4:15 NORTH MAIL · STILL DUE',W/2,388,W-110)
+ g.fillText('DUSK MAIL · STILL DUE',W/2,388,W-110)
  _roadSignTex=sharpSignTex(c)
  return _roadSignTex
 }
@@ -163,10 +163,10 @@ function getWaitPlaqueTex(){
  g.strokeStyle='#5c1e18';g.lineWidth=18;g.strokeRect(14,14,W-28,H-28)
  g.textAlign='center'
  g.fillStyle='#6e1e18';g.font='bold 64px Georgia, serif'
- g.fillText('PASSENGER WAITING PLATFORM',W/2,108,W-80)
+ g.fillText('COACH PASSENGERS',W/2,108,W-80)
  g.fillStyle='#1f252b';g.font='bold 52px Georgia, serif'
  g.fillText('LUGGAGE LEFT WAITING FOR THE',W/2,202,W-80)
- g.fillText('4:15 NORTH MAIL (MAY LAST SPRING)',W/2,278,W-80)
+ g.fillText('DUSK MAIL (MAY LAST SPRING)',W/2,278,W-80)
  g.fillStyle='#4a3d2e';g.font='italic 38px Georgia, serif'
  g.fillText('PLEASE DO NOT FEED THE STATION HOUND',W/2,344,W-80)
  _waitPlaqueTex=sharpSignTex(c)
@@ -185,7 +185,7 @@ function getFasciaTex(){
  g.fillStyle='#faf2dc';g.font='bold 76px Georgia, serif'
  g.fillText('VEUVE WATCHBOX NO. 4',W/2,118,W-70)
  g.fillStyle='#f0c85c';g.font='bold 38px Georgia, serif'
- g.fillText('CANADIAN NORTH SHORE · CROSSING GUARD',W/2,178,W-70)
+ g.fillText('NORTH SHORE GUILD · CROSSING GUARD',W/2,178,W-70)
  _fasciaTex=sharpSignTex(c)
  return _fasciaTex
 }
@@ -206,7 +206,7 @@ function getRuleBookTex(){
  g.fillText('1. NEVER LEAVE YOUR POST',W/2,232,W-110)
  g.fillText('2. DROP GATES AT 4:15 SHARP',W/2,324,W-110)
  g.fillText('3. IGNORE THE MISSING BRIDGE',W/2,416,W-110)
- g.fillText('4. CHAIN THE HANDCAR AT DUSK',W/2,508,W-110)
+ g.fillText('4. CHAIN THE TREAD CART AT DUSK',W/2,508,W-110)
  g.fillStyle='#1f5a2f';g.font='bold 44px Georgia, serif'
  g.fillText('38 YEARS · ZERO COLLISIONS!',W/2,606,W-110)
  _ruleBookTex=sharpSignTex(c)
@@ -238,7 +238,7 @@ function getClockFaceTex(){
  return _clockFaceTex
 }
 
-// Side plate for the chained pump-handcar "THE VEUVE EXPRESS"
+// Side plate for the chained pump-handcar "THE VEUVE FLYER"
 function getHandcarSignTex(){
  if(_handcarSignTex)return _handcarSignTex
  const W=1024,H=320
@@ -248,7 +248,7 @@ function getHandcarSignTex(){
  g.strokeStyle='#1f242a';g.lineWidth=18;g.strokeRect(14,14,W-28,H-28)
  g.textAlign='center'
  g.fillStyle='#1c2026';g.font='bold 88px Georgia, serif'
- g.fillText('THE VEUVE EXPRESS',W/2,140,W-90)
+ g.fillText('THE VEUVE FLYER',W/2,140,W-90)
  g.fillStyle='#8c1e16';g.font='bold 52px Georgia, serif'
  g.fillText('CHAINED SHORT OF BENT 5!',W/2,244,W-90)
  _handcarSignTex=sharpSignTex(c)
@@ -380,17 +380,12 @@ export function veuveTrestleAbutment(kit,bldg,y){
   addBox(wood,.30,.46,46.4,sx,deckY-.46,-24.2,0x4e3926)
  }
 
- // 72 creosote timber railway ties from south crossing (+19.5) all the way to Bent 5 (-47.0)!
- for(let tz=19.5;tz>=-47.0;tz-=.92){
-  const shade=(Math.round(tz*3)%3===0)?0x4d3927:(Math.round(tz*3)%3===1)?0x59422d:0x443222
-  // Wider ties over the trestle span to support the west safety catwalk!
-  const isSpan=tz<-1.0
-  addBox(wood,isSpan?3.9:2.55,.16,.24,isSpan?-.55:0,deckY,tz,shade)
- }
- // Twin gleaming iron steel railway rails running 66.5 m straight out to the mid-air precipice!
- for(const rx of [-.72,.72]){
-  addBox(metal,.09,.14,66.4,rx,deckY+.16,-13.7,0x48525c)
-  addBox(metal,.05,.04,66.4,rx,deckY+.30,-13.7,0x8a96a2) // bright worn rail head
+ // The tread cart runs on oak paving. Stagger the joints and peg the edges.
+ for(let i=0;i<144;i++){
+  const z=19.5-i*.462,wide=z<-1
+  const timber=[0x846142,0x735235,0x634729,0x755637,0x684c30][i%5]
+  addBox(wood,wide?3.9:2.55,.32,.453,wide?-.55:0,deckY,z,timber)
+  for(const side of [-1,1])addBox(wood,.052,.018,.052,side*1.05,deckY+.32,z,0x49331e)
  }
  // Heavy outer wooden guard timbers bolted along the trestle deck
  for(const gx of [-1.26,1.26]){
@@ -406,7 +401,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBox(wood,.07,.07,45.5,-2.42,deckY+.74,-24.1,0x624932) // mid rail
 
  // --- C. THE CLIFFHANGER AT BENT 5 (z = -46.8, suspended 5.5 m above the Veuve River valley!) ---
- // Massive iron-bound railway bumping post + red warning lantern + huge "END OF TRACK" billboard!
+ // Massive iron-bound railway bumping post + red warning lantern + huge "ROAD ENDS" billboard!
  addBox(wood,2.3,.92,.44,0,deckY+.16,-46.9,0x5a432d)
  addBox(paint,2.1,.52,.10,0,deckY+.38,-46.66,0xb62c20) // bright red bumper strike-plate
  addBeam(wood,[-.75,deckY+.18,-44.6],[-.75,deckY+1.02,-46.8],.12,0x4c3724)
@@ -416,7 +411,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  endLamp.position.set(0,deckY+1.36,-46.9)
  host.add(endLamp);disposables.push(endLamp.geometry)
 
- // Giant crisp double-sided "END OF TRACK / FAR ABUTMENT PENDING OTTAWA" billboard right at Bent 5!
+ // Giant crisp double-sided "ROAD ENDS / FAR ABUTMENT PENDING OTTAWA" billboard right at Bent 5!
  for(const sx of [-1.2,1.2])addBox(wood,.16,1.72,.16,sx,deckY+.16,-47.1,0x4a3624)
  addBox(wood,3.5,1.76,.12,0,deckY+1.82,-47.1,0x5a432d)
  const esGeo=new T.PlaneGeometry(3.32,1.60)
@@ -424,7 +419,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  const esBack=new T.Mesh(esGeo,endSignMat);esBack.position.set(0,deckY+2.70,-47.18);esBack.rotation.y=PI
  host.add(esFront,esBack);disposables.push(esGeo)
 
- // --- D. ANIMATED CHAINED PUMP-HANDCAR ("THE VEUVE EXPRESS") ON THE RAILS (localZ = +1.4) ---
+ // --- D. ANIMATED CHAINED PUMP-TREAD CART ("THE VEUVE FLYER") ON THE RAILS (localZ = +1.4) ---
  const carGrp=new T.Group()
  carGrp.position.set(0,deckY+.32,1.4)
  host.add(carGrp)
@@ -441,19 +436,19 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBeam(cm,[-.42,.34, .48],[-.16,1.32,0],.05,0x2a313a)
  addBeam(cm,[ .42,.34, .48],[ .16,1.32,0],.05,0x2a313a)
  addCyl(cb,.26,.26,.08,.24,.66,0,0xc69e40,16,0,PI/2) // brass gear wheel
- // Four flanged iron railway wheels on twin axles
+ // Four oak wheels with iron hubs
  for(const wz of [-.72,.72]){
   addCyl(cm,.04,.04,1.62,0,.24,wz,0x262c34,10,0,PI/2)
   for(const wx of [-.72,.72]){
-   addCyl(cm,.24,.24,.09,wx,.24,wz,0x343c46,16,0,PI/2)
-   addCyl(cm,.28,.28,.03,wx-.045*(wx>0?1:-1),.24,wz,0x4c5662,16,0,PI/2) // inner flange
+   addCyl(cw,.24,.24,.09,wx,.24,wz,0x89623c,16,0,PI/2)
+   addCyl(cm,.07,.07,.16,wx,.24,wz,0x4c5662,12,0,PI/2)
   }
  }
  addBatch(carGrp,cw,timberMat,disposables,true,true)
  addBatch(carGrp,cp,paintMat,disposables,true,true)
  addBatch(carGrp,cm,metalMat,disposables,true,true)
  addBatch(carGrp,cb,brassMat,disposables,true,false)
- // Crisp yellow side stencil plates ("THE VEUVE EXPRESS · CHAINED SHORT OF BENT 5!")
+ // Crisp yellow side stencil plates ("THE VEUVE FLYER · CHAINED SHORT OF BENT 5!")
  const hcGeo=new T.PlaneGeometry(1.56,.46)
  const hcL=new T.Mesh(hcGeo,handcarSignMat);hcL.position.set(-.90,.46,0);hcL.rotation.y=-PI/2
  const hcR=new T.Mesh(hcGeo,handcarSignMat);hcR.position.set( .90,.46,0);hcR.rotation.y= PI/2
@@ -974,7 +969,7 @@ export function veuveTrestleYard(kit,pr){
   const whE=new T.Mesh(whGeo,whMat);whE.position.set(wx+.12,wy+1.22,wz);whE.rotation.y= PI/2
   host.add(whW,whE);disposables.push(whGeo)
 
-  // --- D2. MOSSY LAST SPRING PASSENGER WAITING PLATFORM, LEATHER TRUNKS, BRASS BIRDCAGE & UMBRELLA! (-5.6, 17.6) ---
+  // --- D2. MOSSY LAST SPRING COACH PASSENGERS, LEATHER TRUNKS, BRASS BIRDCAGE & UMBRELLA! (-5.6, 17.6) ---
   const px=-5.6,pz=17.6,py=gnd(px,pz)
   // Low creosote timber waiting platform + canopy shelter posts & sloped maroon copper awning!
   addBox(wood,4.6,.24,2.25,px,py-.04,pz,0x644a32)
@@ -1019,7 +1014,7 @@ export function veuveTrestleYard(kit,pr){
  // Pair of spare rusted iron rails resting on timber skids (x=8.4, z=1.2)
  const srY=gnd(8.4,1.2)
  for(const sz of [-1.8,1.8])addBox(wood,1.2,.16,.20,8.4,srY,1.2+sz,0x5a432d)
- for(const sx of [-.24,.24])addBox(metal,.09,.14,5.4,8.4+sx,srY+.16,1.2,0x5c4434)
+ for(const sx of [-.24,.24])addBox(wood,.21,.14,5.4,8.4+sx,srY+.16,1.2,0x5c4434)
  // Wooden coal bunker & iron rail-spike kegs behind the watchbox
  const cbkY=gnd(-12.2,6.5)
  addBox(wood,1.65,.92,1.35,-12.2,cbkY-.06,6.5,0x56402b)

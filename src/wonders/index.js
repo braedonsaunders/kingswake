@@ -566,7 +566,7 @@ export function wonderLife(kit,life){
  }
  const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit),bees=hiveSwarm(kit),beam=signalBeam(kit)
  const animal=woodland(kit),mail=postMarks(kit)
- if(!animal&&!glass&&!mail&&!bees&&!beam&&!kit.turn&&!kit.seasonal?.length&&!s.marks.some(m=>m.doing))return life
+ if(!animal&&!glass&&!mail&&!bees&&!beam&&!spar&&!cove&&!tools&&!kit.seasonalEvents?.length&&!kit.turn&&!kit.seasonal?.length&&!s.marks.some(m=>m.doing))return life
  return {
   // The stage owns the glass. Its palette lasts across visits.
   dispose(){animal?.dispose();mail?.dispose?.();bees?.dispose?.();beam?.dispose?.();kit.close?.();life.dispose?.()},
@@ -585,8 +585,8 @@ export function wonderLife(kit,life){
    }
   },
   event(e){
-   if(kit.seasonalEvents)for(const fn of kit.seasonalEvents)fn(e)
    const m=s.marks.find(m=>m.id===e.mark),d=m?.doing,q=g.walker
+   if(kit.seasonalEvents?.length)for(const fn of kit.seasonalEvents)fn({...e,id:d?.id||e.mark,player:e.id})
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
    if(d.id==='clang-firebox'||d.id==='pull-mudhen'){
