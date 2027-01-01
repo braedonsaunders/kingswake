@@ -1,3 +1,4 @@
+import {workshopLot,slipWork} from './powderWork.js'
 import {homeRoom,homeFront,workyard,shoreHouse} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
@@ -96,6 +97,7 @@ function draw(b,p,who,k,d){
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
   case 'great':great(m,p,l,k);break
+  case 'powderWork':workshopLot(m,p,k);break
   case 'lookout':lookout(m,p,l,k);break
   case 'terrace':terrace(m,p,l,k);break
   default:prop(m,p,l,k)
@@ -606,6 +608,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
    }
    if(range<650&&wards[0].done){
+    if(port.id==='powder'&&range<260)(site.slip??=slipWork(site,palette))(g)
     if(port.id==='crown'){
      if(!site.ice){
       site.ice=wallIce(d)

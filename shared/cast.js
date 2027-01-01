@@ -1,3 +1,4 @@
+import {hand} from './powderWork.js'
 // The three people everybody meets in a town: whoever rules it, whoever sells in
 // it, and somebody who lives there.
 export const cast={
@@ -555,6 +556,7 @@ export const cast={
  }
 }
 export function castMember(id,role){
+ if(id==='powder'&&hand(role))return hand(role)
  return Object.hasOwn(cast,id)&&['market','court','local'].includes(role)?cast[id][role]:null
 }
 

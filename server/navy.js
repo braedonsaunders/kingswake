@@ -2214,7 +2214,7 @@ export function tickNavy(world){
   if(going)return
   if(f.enemies.length||f.events.length||f.shots.length){
    f.enemies=f.enemies.filter(e=>(e.haven||e.hunt)&&e.hp>0);f.shots=f.shots.filter(b=>b.battery&&b.id>0||b.battle&&f.battle?.visible)
-   f.events=f.events.filter(q=>q.t>now-.85&&(q.id>1e9||f.battle?.visible))
+   f.events=f.events.filter(q=>q.t>now-.85&&(q.id>1e9||q.proof||f.battle?.visible))
    if(f.shots.length)ballistics(world,f.enemies.filter(e=>e.battle))
   }
   f.wrecks=f.wrecks.filter(q=>q.until>now)

@@ -1,3 +1,5 @@
+import {keelJob} from '../shared/powderWork.js'
+import {launchBrig,proofClock,prove} from './powderWork.js'
 import {slipOf} from '../shared/skiffs.js'
 import {hasPrint} from '../shared/slipPatterns.js'
 import {traceAt,atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
@@ -450,6 +452,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job,tracked)
 }
 function followOn(world,p,job,tracked){
+ if(job.id===keelJob)launchBrig(world,p,p.jobs.done[keelJob].e)
  if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){
   p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)
@@ -503,6 +506,7 @@ export function begin(world,p,id,quiet=false){
 const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
+ if(step?.personal)return []
  // A passenger and the hand at the oars share a passage, never a choice.
  if(!step?.frozen&&p.travel?.row&&['stroke','lid','picket','oar','halyard','warp'].includes(step?.trick)){
   return beside(world,p,6).filter(o=>{
@@ -869,6 +873,7 @@ export function jobAction(world,p,a){
   if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
+  if(step.proof)prove(world)
   if(job.order==='wakewrights'){
    const why=yardWork(world,p,step)
    if(why)return fail(why)
@@ -1087,6 +1092,7 @@ function tickEscorts(world,store){
 }
 
 export function tickJobs(world){
+ proofClock(world)
  const store=world.w.province?.jobs
  if(!store)return
  const {w}=world

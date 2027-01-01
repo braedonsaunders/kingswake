@@ -1,3 +1,4 @@
+import {powderWork} from './powderWork.js'
 import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
 import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
@@ -897,6 +898,7 @@ export function survey(chart,port,bare=false){
   shops.push(l)
  }
  if(id==='powder'){
+  powderWork({walk,lot,plot,contact,level})
   openHomes(plot,homes)
   for(const l of lots)if(l.type==='lamp')l.waterGlass=true
  }

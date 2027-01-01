@@ -100,7 +100,8 @@ import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
 
-const fresh=()=>({time:0,serial:0})
+// Only a new lake needs the lesson. Every previous save keeps its yard rights.
+const fresh=()=>({time:0,serial:0,workshop:{known:{},made:{},needsKeel:true}})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
 const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})

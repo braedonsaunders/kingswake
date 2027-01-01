@@ -1,0 +1,154 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {World} from './sailors.js'
+import {district} from '../shared/streets.js'
+import {attend} from '../shared/attend.js'
+import {shores} from '../shared/harbors.js'
+import {hand,hands,keelJob,mark,powderWork,slipHeight} from '../shared/powderWork.js'
+import {readJob,stepTarget,emptyJobs} from '../shared/jobs.js'
+import {buildLock,powderLearned} from '../shared/shipTrades.js'
+import {profileOf} from '../shared/citizens.js'
+import {resident} from '../shared/regard.js'
+import {proofClock,prove} from '../server/powderWork.js'
+import {commissionError} from '../server/flotilla.js'
+import {benchWork} from '../src/oarWork.js'
+import {workshopLot,slipWork,yardPatterns} from '../src/powderWork.js'
+import {Mason} from '../src/portsMason.js'
+
+function go(world,p,id,choice=0){
+ const entry=readJob(id,p.jobs),{w}=world
+ const q=stepTarget(entry,w.time,w,p.id)
+ assert.ok(q&&Number.isFinite(q.x+q.z),id+' '+entry.index)
+ const d=district(world.atlas,shores.powder)
+ assert.ok(!d.blocked(q.x,q.z),id+' blocked '+JSON.stringify(d.local(q.x,q.z)))
+ Object.assign(p.travel,{x:q.x,z:q.z,y:d.ground(q.x,q.z)})
+ const rev=p.jobs.rev
+ world.action(p,{type:'job',op:entry.offer?'accept':'step',id,rev,choice})
+ assert.ok(p.jobs.rev>rev,id+' stopped at '+(entry.step?.label||entry.step?.who||entry.index))
+}
+
+test('a new lake needs the lesson, existing rights and individual machinery survive',()=>{
+ const world=new World(),p=world.add('r','Ruth'),d={hull:'brig'}
+ assert.match(commissionError(world,p,d),/Rusk/)
+ assert.equal(buildLock(world.w.workshop,p.ship,{hull:'swift'}),'')
+ const save=structuredClone(world.save())
+ delete save.w.workshop.needsKeel
+ const old=new World(save),a=old.add('r','Ruth')
+ assert.equal(commissionError(old,a,d),'')
+ assert.match(buildLock(old.w.workshop,a.ship,{hull:'tug'}),/Research/)
+ p.ship.owned.push('schooner')
+ assert.equal(commissionError(world,p,d),'')
+ assert.match(buildLock(world.w.workshop,p.ship,{hull:'tug'}),/Research/)
+})
+
+test('proof at ten and four, even with no ship at sea, without combat or stray damage',()=>{
+ const world=new World(),{w}=world
+ world.add('r','Ruth')
+ w.time=379.9
+ world.tick()
+ const effects=()=>w.fleet.events.filter(e=>e.proof)
+ assert.equal(effects().length,1)
+ proofClock(world)
+ assert.equal(effects().length,1)
+ for(let i=0;i<14;i++)world.tick()
+ assert.equal(effects().at(-1).kind,'splash')
+ w.time=979.9
+ world.tick()
+ assert.equal(effects().at(-1).kind,'gun')
+ prove(world)
+ assert.equal(w.fleet.shots.length,0)
+})
+
+test('each piece of work can be gripped in order and the staged brig has finite positions',()=>{
+ const palette=Object.fromEntries(['plain','brass','oak','hemp'].map(name=>[name,new T.MeshBasicMaterial({name})]))
+ const g={w:{time:0,fleet:{events:[]}},sites:{palette},p:{jobs:emptyJobs()}}
+ for(const work of Object.keys(yardPatterns)){
+  const root=new T.Group()
+  let read=false,t=1
+  const act=benchWork.make(root,{card(){},sound(){},read(){read=true}},g,{step:{work}})
+  act.begin()
+  for(let i=0;i<6&&act.list().length;i++){
+   const first=act.list()[0]
+   assert.ok(first.action)
+   act.use(true,t,first)
+   act.update(.1,++t)
+  }
+  act.update(.1,t+2)
+  assert.ok(read,work)
+ }
+ const root=new T.Group(),b=new Mason()
+ powderWork({level:()=>2.8,walk(){},plot(){},contact(){return {}},lot(type,x,z,y,w,d,a,p){
+  for(let k=0;k<=2;k++)workshopLot(b.at(x,y,z,a),p,k)
+ }})
+ const update=slipWork({root},palette)
+ for(const [s,n] of [[4,0],[5,1],[6,2],[7,3]]){
+  g.p.jobs.open[keelJob]={s,b:[0]}
+  update(g)
+  assert.equal(root.children.filter(o=>o.visible&&o.name.startsWith('Brig')).length,n)
+ }
+ root.add(b.finish(palette))
+ root.traverse(o=>{
+  if(o.isMesh)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))
+ })
+})
+
+test('all six contacts and both slip walks are accessible by day and night',()=>{
+ const world=new World(),d=district(world.atlas,shores.powder)
+ for(const time of [600,1950]){
+  attend(d,time)
+  for(const role in hands){
+   const i=d.npc.findIndex(n=>n.role===role),q=d.npc[i],person=hand(role)
+   assert.ok(q,role)
+   assert.equal(profileOf(d,q,'settler',i).name,person.name)
+   assert.equal(resident('powder',role),person.people)
+   assert.deepEqual({x:q.x,z:q.z},mark(...person.at))
+   assert.ok(!d.blocked(q.x,q.z),role)
+   assert.ok(Math.abs(q.y-({leth:7.9,silt:1.75}[role]||2.8))<.15,role+' '+q.y)
+  }
+ }
+ for(const x of [-66.2,-57.8])for(let z=14;z<43;z+=.25){
+  const q=mark(x,z)
+  assert.ok(!d.blocked(q.x,q.z),x+' '+z)
+  assert.ok(Math.abs(slipHeight(z)-d.level(x,z))<.12,z+' '+d.level(x,z))
+ }
+})
+
+test('two apprentices make their own proofs, keep their fleets and reload both named brigs',()=>{
+ const world=new World(),a=world.add('r','Ruth'),b=world.add('k','Kit'),id=keelJob
+ a.kin=[b.id];b.kin=[a.id]
+ const ship=a.ship
+ ship.goods.wood=3
+ for(const p of [a,b]){
+  world.action(p,{type:'job',op:'accept',id,rev:p.jobs.rev})
+  assert.ok(!p.jobs.open[id])
+  go(world,p,id)
+ }
+ // One pupil tries the other timber and gets a second demonstration.
+ go(world,a,id,0);go(world,b,id,1)
+ assert.equal(readJob(id,b.jobs).step.who,'powder.leth')
+ go(world,b,id)
+ for(const p of [a,b]){
+  for(let i=0;i<12&&!readJob(id,p.jobs).step.proof;i++)go(world,p,id)
+  assert.ok(readJob(id,p.jobs).step.proof)
+ }
+ go(world,a,id)
+ assert.ok(readJob(id,b.jobs).step.proof)
+ go(world,b,id)
+ assert.equal(world.w.fleet.events.filter(e=>e.proof).length,2)
+ go(world,a,id,0);go(world,b,id,1)
+ assert.equal(a.ship,ship);assert.equal(a.ship.goods.wood,3)
+ assert.ok(powderLearned(world.w.workshop))
+ assert.equal(commissionError(world,a,{hull:'schooner'}),'')
+ const copy=new World(structuredClone(world.save()))
+ for(const [key,name] of [['r','First Shilling'],['k','Bubbles']]){
+  const p=copy.people[key]
+  assert.equal(p.jobs.done[id].e,name)
+  const ships=p.ships.filter(s=>s.hull==='brig')
+  assert.equal(ships.length,1)
+  assert.equal(ships[0].name,name)
+  assert.equal(ships[0].port,'powder')
+  assert.ok(ships[0].powder)
+  assert.ok(p.ship.owned.includes('brig'))
+ }
+})

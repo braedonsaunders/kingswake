@@ -52,7 +52,7 @@ const crowds={settler:['goodwife','sailor','maid','docker','deckhand','clerk','c
 const seen=new WeakMap()
 export function profileOf(d,npc,kind,i,stall){
  if(npc){
-  const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
+  const at=castMember(d.port.id,npc.role)?.as||folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
   return {name:castMember(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
  }
  if(stall?.keeper)return {...stall.keeper,kind:'merchant',size:women.has(stall.keeper.as)?.97:1}
