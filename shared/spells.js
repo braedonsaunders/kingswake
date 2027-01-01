@@ -58,6 +58,10 @@ export const forms={
  pin:{...spell('Earth Pin',25,.74,0,22,0,0x9991ff,'M9 2 H15 L12 20 Z M3 20 H21 M6 16 H18'),tier:2,job:'tide.nail',step:2,x:-20511,z:-7411},
  breakwater:{...spell('Breakwater',43,.66,0,14,0,0x95edff,'M2 18 L4 8 8 14 12 3 16 14 20 8 22 18 Q12 22 2 18 Z'),tier:3,job:'tide.walkers',step:2,x:1480,z:5616},
  run:{...spell('Running Stitch',42,.61,0,19,0,0xcaafff,'M2 4 V20 M22 4 V20 M2 12 H8 L11 7 13 17 16 12 H22'),tier:3,job:'tide.reed',step:1,x:-11995,z:-923},
+ watch:{...spell('Standing Watch',48,.71,0,12,0,0xc9ffdf,'M12 2 V16 M5 9 H19 M3 15 Q12 27 21 15'),tier:3,job:'tide.stair',step:3,x:24204,z:-3290},
+ shore:{...spell('Second Shore',32,.76,0,24,0,0xffedbe,'M3 12 H21 M7 9 Q12 -2 17 9 M7 15 Q12 26 17 15'),tier:3,job:'tide.other',step:3,x:-7901,z:10077},
+ homeward:{...spell('Homeward',38,.69,0,24,0,0xffb976,'M2 12 L8 6 V10 H16 A5 5 0 1 1 11 15 H8 V18 Z'),tier:3,job:'tide.coat',step:3,x:2639,z:1492},
+ unclasp:{...spell('Unclasp',36,.56,0,11,0,0xfbd2a7,'M10 5 H6 Q-1 12 6 19 H10 M14 5 H18 Q25 12 18 19 H14 M14 7 L10 17'),job:'tide.tender',step:3,x:-13600,z:-2404},
  relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,x:-12004,z:-919}
 }
 export const spellBook={...spells,...forms}
@@ -67,7 +71,7 @@ export function learned(p,key){
  const a=forms[key],q=p.travel,s=p.jobs?.open?.[a.job]?.s
  return !!p.jobs?.done?.[a.job]||!!(q&&(s===a.step||s===a.step+1&&['relief','pin','hush','run'].includes(key))&&Math.hypot(q.x-a.x,q.z-a.z)<9)
 }
-export const purpose={fire:'Burn on impact',frost:'Slow their advance',bolt:'Chain through water',light:'Light the way',mend:'Heal a friend',borrow:'Hold a shadow',sound:'Find climbing ledges',relief:'Take their burden',ember:'Keep heat burning',hold:'Anchor your ice',hush:'Quiet the wood',pin:'Ground a bolt',breakwater:'Block one shot',run:'Trip a wire'}
+export const purpose={fire:'Burn on impact',frost:'Slow their advance',bolt:'Chain through water',light:'Light the way',mend:'Heal a friend',borrow:'Hold a shadow',sound:'Find climbing ledges',relief:'Take their burden',ember:'Keep heat burning',hold:'Anchor your ice',hush:'Quiet the wood',pin:'Ground a bolt',breakwater:'Block one shot',run:'Trip a wire',watch:'Leave healing here',shore:'Project the shadow',homeward:'Recall your ember',unclasp:'Open a binding'}
 export const grades=[25,75,150]
 const forceGrade=n=>grades.filter(x=>n>=x).length*10
 export function forceLine(n){

@@ -1081,6 +1081,8 @@ function bumps(site,x,z,pad){
 function standable(site,x,z,y0){
  if(hypot(x,z)>(site.r||45)+6||houseBoxes(site).some(o=>within(o,x,z,.45))||bumps(site,x,z,.32))return false
  if(site.settle?.floating&&!onDeck(site,x,z,.55))return false
+ // A walled court has dry ground on both sides of the wall.
+ if(site.settle?.enclosed&&!onDeck(site,x,z,1))return false
  const y=site._ground?.(x,z);if(y==null)return true
  return abs(y-y0)<1.3&&(site.y||0)+y>.25
 }
