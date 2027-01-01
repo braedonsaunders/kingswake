@@ -6,7 +6,7 @@ export const portFinds=[
  {id:'oak',x:-26899.8,z:939.7,bed:-3.7,yaw:.98,kind:'shell',label:'Gather the amber pearl',find:'an Sylhaven amber pearl',gold:2},
  {id:'saint',x:-7937.4,z:-12349.4,bed:-4.5,yaw:-2.85,kind:'chapel',label:'Lift the pilgrim seal',find:'Sturgeon’s Gate’s pilgrim seal',gold:4},
  {id:'drift',x:-5925.4,z:1672.2,bed:-3.9,yaw:2.6,kind:'coffer',label:'Open the shipwright’s chest',find:'the shipwrights’ lost dues',gold:3},
- {id:'crown',x:33071.1,z:-8436.6,bed:-5.3,yaw:-1.44,kind:'coffer',label:'Open the royal strongbox',find:'the king’s last tribute',gold:6},
+ {id:'crown',x:33071.1,z:-8436.6,bed:-5.3,yaw:-1.44,kind:'coffer',label:'Open the iron strongbox',find:'the harbour dues',gold:6},
  {id:'bell',x:41276.6,z:1404.1,bed:-3.9,yaw:.4,kind:'chapel',label:'Lift the chandler’s seal',find:'the Lothalen chandler’s seal',gold:4}
 ]
 

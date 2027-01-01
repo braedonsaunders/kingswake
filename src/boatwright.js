@@ -1,13 +1,11 @@
-import {ride} from './webgpu/lakeMotion.js'
-import * as T from 'three'
 import {Mason,sides,tau,iron} from './portsMason.js'
-import {yard,band,moulding,lathe,slab,ringed,sailcloth,canvasFor,tether,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
+import {yard,band,moulding,lathe,slab,ringed,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
 import {hang,turns} from './cordage.js'
 import {burning} from './flames.js'
 
 // Small boats, clinker built like the ships: strakes lapped over bent ribs,
 // open inside, with the water a hand below the floorboards. Every ferry, yawl,
-// tender and the player's own skiff comes from the one set of lines.
+// and the player's own skiff comes from the one set of lines.
 // The bow is towards -Z and y=0 is the waterline.
 const {sin,cos,abs,min,max,hypot,round,ceil,PI}=Math
 const X=[1,0,0],pale=0xb8926a,worn=0x9d8468

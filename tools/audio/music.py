@@ -81,7 +81,7 @@ SCORE = {
     'st-dread': (7, -18, 'Very short ominous motif of six seconds: low bowed strings slide down to D, soft gong, a cold breath of choir, rings out.'),
     'st-defeat': (11, -18, 'Short lament of ten seconds in D minor, starts at once at full tone: solo viola da gamba plays a slow falling phrase over a warm low string chord, final low D rings out.'),
 }
-KEPT = {'wake': -18.5, 'iron': -16.5, 'haven': -19}
+KEPT = {'iron': -16.5, 'haven': -19}
 
 
 def raw(name): return RAW / f'{name}.mp3'

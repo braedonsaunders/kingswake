@@ -39,7 +39,193 @@ const n='narrator'
 // The four children keep a child's voice.
 const accent='thick Québécois accent'
 // Written, and not yet recorded: what is on this list is shown and not heard.
-export const unspoken=/^room\.(cairn|saint|rook)\./
+// Lines whose wording has changed since the last recording session.
+const pending=new Set(`
+story.arrival
+white.warning
+crown.warning
+place.westair.pilot.first
+inn.crown.house
+inn.crown.bed
+square.west-1
+square.oak-1
+square.veil-1
+square.thorn-2
+square.cairn-2
+square.elm-1
+square.saint-1
+square.kiln-1
+square.white-1
+square.white-2
+square.crown-1
+square.bell-1
+square.pine-1
+square.pine-2
+square.tarn-1
+square.drift-2
+pie.rope.back
+pie.step
+pie.door
+pie.cat.back
+pie.fiddle.back
+kid.west
+ferry.in-west
+ferry.last-west
+ferry.in-oak
+ferry.last-oak
+ferry.in-veil
+ferry.last-veil
+ferry.in-thorn
+ferry.last-thorn
+ferry.in-cairn
+ferry.last-cairn
+ferry.in-elm
+ferry.last-elm
+ferry.in-lamp
+ferry.last-lamp
+ferry.in-saint
+ferry.last-saint
+ferry.in-salt
+ferry.last-salt
+ferry.in-kiln
+ferry.last-kiln
+ferry.in-rook
+ferry.last-rook
+ferry.in-white
+ferry.last-white
+ferry.in-crown
+ferry.last-crown
+ferry.in-bell
+ferry.last-bell
+ferry.in-pine
+ferry.last-pine
+ferry.in-tarn
+ferry.last-tarn
+ferry.in-drift
+ferry.last-drift
+fan.page-home
+thief.corby.page-again
+place.livery.west.keeper.road
+place.livery.elm.keeper.road
+place.livery.salt.keeper.first
+place.livery.salt.keeper.road
+place.livery.saint.keeper.road
+place.livery.bell.keeper.road
+place.livery.pine.keeper.road
+near.road.carrier.hello
+near.road.carrier.blocked
+near.road.hay.hello
+near.road.hay.blocked
+near.road.healer.hello
+near.road.healer.blocked
+near.road.timber.hello
+near.road.pack.hello
+near.road.children.hello
+near.road.wedding.hello
+near.road.wedding.blocked
+near.road.minstrels.hello
+near.road.minstrels.blocked
+near.road.patrol.hello
+near.road.patrol.blocked
+near.road.tramp.hello
+near.road.bolted.hello
+near.road.fish.hello
+near.road.fish.blocked
+near.road.masons.hello
+near.road.masons.blocked
+near.road.milk.hello
+near.road.milk.blocked
+near.road.messenger.hello
+near.road.messenger.blocked
+near.road.gang.hello
+near.road.recruit.hello
+near.road.locks.hello
+near.road.locks.blocked
+near.road.pilgrim.hello
+near.road.pilgrim.blocked
+near.road.quilt.hello
+near.road.crier.hello
+near.road.crier.blocked
+near.road.laundry.hello
+near.road.orcs.hello
+near.road.orcs.blocked
+near.road.guide.hello
+near.road.guide.blocked
+near.settle.shanty-bay.annis.hello
+near.settle.shanty-bay.annis.pass
+near.settle.shanty-bay.annis.again
+near.settle.shanty-bay.pip.hello
+near.settle.shanty-bay.pip.pass
+near.settle.shanty-bay.pip.again
+near.settle.big-cut.dorn.hello
+near.settle.big-cut.dorn.pass
+near.settle.big-cut.dorn.again
+near.settle.listening-stone.linden.hello
+near.settle.listening-stone.linden.pass
+near.settle.listening-stone.linden.again
+near.settle.the-pound.tam.hello
+near.settle.the-pound.tam.pass
+near.settle.the-pound.tam.again
+great.west.clerk-1
+great.rook.north-2
+great.crown.g1-1
+great.crown.g1-2
+great.crown.mind-1
+great.crown.sit
+stocks.crown.why
+galley.folk-2.small-9
+galley.folk-2.small-13
+galley.folk-2.small-15
+galley.folk-5.small-9
+galley.folk-5.small-13
+galley.folk-5.small-15
+galley.Edra Flint.yarn-1
+galley.Edra Flint.yarn-3
+galley.Edra Flint.yarn-4
+galley.Edra Flint.first
+galley.Edra Flint.where
+galley.Edra Flint.taken
+galley.Edra Flint.no
+galley.Mag Crowle.yarn-1
+galley.Mag Crowle.yarn-3
+galley.Mag Crowle.yarn-4
+galley.Mag Crowle.first
+galley.Mag Crowle.where
+galley.Mag Crowle.taken
+galley.Mag Crowle.no
+galley.drover.first
+galley.drover.walk
+galley.drover.rest
+galley.aunt.euphemia
+galley.aunt.araminta
+galley.aunt.ottilie
+galley.aunt.seraphina
+rumour.westair
+rumour.fleche
+hello.folk-3.west-3
+hello.folk-6.west-3
+hello.folk-1.west-4
+hello.folk-5.west-4
+hello.folk-2.salt-2
+hello.folk-5.salt-2
+hello.folk-1.rook-1
+hello.folk-4.rook-1
+hello.folk-3.crown-3
+hello.folk-6.crown-3
+hello.folk-1.crown-4
+hello.folk-5.crown-4
+hello.folk-2.crown-5
+hello.folk-6.crown-5
+hello.folk-3.crown-6
+hello.folk-4.crown-6
+hello.folk-2.tarn-2
+hello.folk-5.tarn-2
+hold.folk-1.cook-2
+hold.folk-3.cook-2
+hold.folk-5.cook-2
+hold.folk-6.cook-2
+`.trim().split('\n'))
+export const unspoken={test:id=>/^room\.(cairn|saint|rook)\./.test(id)||pending.has(id)}
 export const french={
  'Philomène':'qc-maude','Zotique':'qc-felix','Télesphore Cobb':'qc-don','Gaspard Roy':'qc-pierre','Odile':'qc-julie','Marguerite':'qc-kasandra','Baptiste':'qc-darren',
  'Luc March':'qc-louis','Adèle Park':'qc-kasandra','Emile Long':'qc-old',

@@ -1,5 +1,5 @@
 import {peoples} from '../shared/peoples.js'
-import {band} from '../shared/standing.js'
+import {band} from '../shared/regard.js'
 import './standing.css'
 
 const crest={
