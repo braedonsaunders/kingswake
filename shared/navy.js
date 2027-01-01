@@ -1,3 +1,5 @@
+import {rank,muster} from './officers.js'
+import {weatherAt} from './skies.js'
 import {founders,settled} from './peoples.js'
 import {fairways} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
@@ -167,9 +169,10 @@ export function estimate(s,d){
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
- return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
-  turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
-  cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
+ const skill=rank(s,'captain')
+ return {...h,mass,iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:h.speed*(1+skill*.008)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+  turn:h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
+  cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
 }
 // A bigger hold is worth more, but not as many times more as it is bigger.
@@ -219,6 +222,7 @@ export function vessel(id,port,hull='swift'){
  const s={id,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
   active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
   order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
+ if(id>0)muster(s)
  supply(s)
  return s
 }
@@ -247,7 +251,7 @@ export function sailing(s,t,h=specs(s)){
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
- const top=h.speed*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
+ const top=h.speed*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
@@ -281,7 +285,7 @@ export function drive(s,h,flow,helm,dt){
  s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.038,-.34,.34),2.7*k+.3,dt)
  return offset(s,s.sway*dt,-s.speed*dt)
 }
-export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
+export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(1-.014*rank(s,'gunner'))*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
 // Where along her a gun stands. A cargo boat keeps hers forward, clear of the hold.
 export const gunAt=(h,i)=>(((i%h.guns+.5)/h.guns-.5)*(h.fore?.2:.53)+(h.fore||0))*h.L
 export function portX(h,z){

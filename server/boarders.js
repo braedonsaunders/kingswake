@@ -179,7 +179,9 @@ export function thrownBack(world,p){
  }
 }
 // What was in the captain's chest, for whoever has her.
+import {freeHand} from './flotilla.js'
 export function open(world,s,e,p,brought=false){
+ if(!e.chest)freeHand(world,s,e)
  e.chest=true
  if(e.merchant){
   const d=world.w.province.damageAtSea?.[e.merchant]
