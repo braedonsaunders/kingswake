@@ -448,7 +448,18 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   // Keep the near tiles under the camera and request their successors
   // before crossing a tile boundary at speed.
-  if(bow&&!approach)for(let s=span/2;s>=32;s/=2)visit(Math.floor(bow.x/s)*s,Math.floor(bow.z/s)*s,s)
+  if(bow&&!approach){
+   const dx=bow.x-x,dz=bow.z-z,n=Math.ceil(Math.hypot(dx,dz)/32)
+   // The parent cannot split until all four children are usable.
+   // Work outward along the track and stop at this frame's budget.
+   for(let i=1;i<=n&&performance.now()<budget;i++){
+    const u=x+dx*i/n,v=z+dz*i/n
+    for(let s=span/2;s>=32;s/=2){
+     const a=Math.floor(u/(2*s))*2*s,b=Math.floor(v/(2*s))*2*s
+     visit(a,b,s);visit(a+s,b,s);visit(a,b+s,s);visit(a+s,b+s,s)
+    }
+   }
+  }
   for(const {u,v,ready} of visible){
    if(ready){
     relief.delete(u+':'+v)

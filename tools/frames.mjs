@@ -343,6 +343,9 @@ const trips={
    p.ship.fit.cloth='silk'
   },
   async prepare(v){
+   const actual=await v.page.evaluate(()=>window.kw.options.quality)
+   console.log('Verified quality',actual)
+   if(actual!==QUALITY)throw Error('Wrong preset')
    await v.ask('({p,w})=>Object.assign(p.ship,{anchor:false,speed:33.528,canvas:1,sail:3,gust:w.time+180,order:"sheet"})')
   },
   async run(v,secs){
@@ -352,14 +355,14 @@ const trips={
     const g=window.kw,p=g.shore.ports.find(o=>o.id==='oak')
     const samples=window.underWay=[]
     window.sounding=setInterval(()=>{
-     const s=g.p.ship,{town,coast}=g.streaming()
+     const s=g.p.ship,{town,coast,forest}=g.streaming()
      const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
      let people=0,outfitted=0,who
      while((who=g.towns.person(p.id,people))){
       if(who.actor.clothed)outfitted++
       people++
      }
-     samples.push({d,people,outfitted,town,tiles:coast.pending,workers:coast.workers})
+     samples.push({d,people,outfitted,town,forest:forest.pending,stands:forest.stands,tiles:coast.pending,workers:coast.workers})
     },500)
    })
    const a=await read()
@@ -630,7 +633,7 @@ trips['horse-road']={...trips['buggy-road'],label:'Road on horseback',setup:ctx=
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
- const v=await voyage('frames-'+id,t.setup,{preload:t.preload,width:W,height:H,dpr:1,quality:QUALITY,init:instrInit,nativeFrames:NATIVE,headed:HEADED})
+ const v=await voyage('frames-'+id,t.setup,{preload:t.preload,width:W,height:H,dpr:1,quality:QUALITY,options:{chosenFor:"benchmark"},init:instrInit,nativeFrames:NATIVE,headed:HEADED})
  const {page}=v
  const extraErrors=[]
  const safeErrRe=/\[[^\]]+\]\s*(?:[A-Z]\w*Error|Error)\b/
