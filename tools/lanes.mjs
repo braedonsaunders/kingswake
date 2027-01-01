@@ -70,3 +70,13 @@ for(const pair of pairs){
  out.push(` ['${a}','${b}',[${p.flatMap(q=>[round(q.x),round(q.z)]).join()}]]`)
 }
 writeFileSync(new URL('../shared/lanes.js',import.meta.url),`// The ways the packets and the traders take between the towns.\n// Regenerate with tools/lanes.mjs.\nexport const lanes=[\n${out.join(',\n')}\n]\n`)
+
+// How far it is from every town to every other, under sail and round the
+// headlands, in kilometres. Markets, letters and the map count on it.
+const ids=Object.keys(ports),far={}
+for(const [i,a] of ids.entries())for(const b of ids.slice(i+1)){
+ const A=berths[a]??=berth(a),B=berths[b]??=berth(b),way=[A,...plot(atlas,A,B),B];let d=0
+ for(let k=1;k<way.length;k++)d+=hypot(way[k].x-way[k-1].x,way[k].z-way[k-1].z);
+ (far[a]??={})[b]=round(d/100)/10
+}
+writeFileSync(new URL('../shared/passages.js',import.meta.url),`// Kilometres under sail between the towns.\n// Regenerate with tools/lanes.mjs.\nexport const passages={\n${Object.entries(far).map(([k,v])=>' '+k+':'+JSON.stringify(v).replaceAll('"','')).join(',\n')}\n}\n`)
