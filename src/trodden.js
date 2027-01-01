@@ -2,6 +2,7 @@ import {texture,uniform} from 'three/tsl'
 // Ground that people live on. One soft map of where it has been walked bare,
 // a metre to the texel, read by the earth itself and by whatever grows there.
 import * as T from 'three'
+import {track} from '../shared/roads.js'
 import {feet} from '../shared/holds.js'
 import {roleOf} from '../shared/works.js'
 import {size} from '../shared/rules.js'
@@ -54,7 +55,7 @@ export function wearTown(d){
  const x=extents.map(o=>o.x),z=extents.map(o=>o.z)
  const c={x:(min(...x)+max(...x))/2,z:(min(...z)+max(...z))/2}
  const s=max(.55,(max(max(...x)-min(...x),max(...z)-min(...z))+36)/W)
- home={x:Math.round(c.x),z:Math.round(c.z),s};owner=key;data.fill(0)
+ home={x:Math.round(c.x),z:Math.round(c.z),s,town:d};owner=key;data.fill(0)
  const spot=(X,Z,r,v,fade=1.5)=>{
   const u=(X-home.x)/s+R,w=(Z-home.z)/s+R,n=Math.ceil((r+fade)/s)+1
   for(let j=floor(w)-n;j<=floor(w)+n;j++)for(let i=floor(u)-n;i<=floor(u)+n;i++){
@@ -128,4 +129,27 @@ export function trod(local,base){
  const x=phase(local.x,base.x,.83).add(phase(local.y,base.y,.31).sin().mul(1.7)).sin()
  const y=phase(local.y,base.y,.97).add(phase(local.x,base.x,.43).sin().mul(1.3)).cos()
  return at.w.lessThan(.5).or(edge.greaterThan(.496)).or(b.lessThan(.01)).select(0,b.sub(x.add(y).mul(.11)))
+}
+
+// At the edge of a path the same fescue as in the fields grows through
+// the taller planting. Only ask for blades within a few paces of the eye.
+// Sample the worn map first so the cost falls away in the paved centre.
+export function grassByPath(x,z,range,tuft,excluded){
+ const d=home?.town
+ if(!d||range<=0)return
+ const r=min(range,11),step=.66
+ for(let i=floor((x-r)/step);i*step<x+r;i++)for(let j=floor((z-r)/step);j*step<z+r;j++){
+  const angle=9*Math.sin(i*15.17+j*1.43)
+  const X=i*step+.27*Math.cos(angle),Z=j*step+.27*Math.sin(angle)
+  const dist=(X-x)**2+(Z-z)**2
+  if(dist>r*r)continue
+  const wear=bareAt(X,Z)
+  if(wear<.032||wear>patchy(X,Z)+.035)continue
+  const p=d.local(X,Z)
+  if(d.paved(p.x,p.z)||d.blocked(X,Z)||track(X,Z,.51)||excluded({x:X,z:Z}))continue
+  const y=d.height(p.x,p.z)
+  if(y<.55)continue
+  const h=(.49+.13*Math.sin(angle*2))*(1-wear)*smooth((1-dist/(r*r))*1.9)
+  if(h>.067)tuft(X,y,Z,h,dist,3,angle,excluded)
+ }
 }

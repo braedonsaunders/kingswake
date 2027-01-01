@@ -3,6 +3,7 @@
 // the fence cabbages, washing and the wood for the winter.
 import {boundary,fittings} from './peoples/fittings.js'
 import {laidBy} from './portsPaving.js'
+import {track} from '../shared/roads.js'
 import {plant} from './portsGreens.js'
 import {plot,streetRandom} from '../shared/streets.js'
 import {sides,oak,honey,granite,soot} from './portsMason.js'
@@ -192,21 +193,27 @@ export function* banks(b,d){
      const X=along+s*r,Z=depth-c*r
      if(d.paved(X,Z)||offPath(near,X,Z)<1.12)continue
      const o=d.world(X,Z)
-     if(d.blocked(o.x,o.z))continue
+     if(d.blocked(o.x,o.z)||track(o.x,o.z,.94))continue
      const y=d.height(X,Z)
      if(y<.53)continue
-     const h=.14+.14*k+.21*lush
-     if(abs(d.height(X+c*.37,Z+s*.37)-y)>.22)continue
-     const kind=k===2&&lush>.68?14:rng()<.12?4:k===1&&rng()<.23?11:10
-     const tint=k===2?0x9ca969:rng()<.4?0xb4b878:0x969f5d
-     plant(b,kind,X,y-.077,Z,h,.77+rng()*.47,a+rng()*.92-.46,{lean:.08,color:tint,cross:k>0})
-     if(k!==0)continue
-     // A ragged seam of blades, fading into clover at the boot edge.
-     for(let j=0;j<3;j++){
-      const m=rng()*.34,dx=X-s*f*m+c*j*.081,dz=Z+c*f*m+s*j*.081
-      const lean=rng()*.11
-      const l=[dx,y-.063,dz],p=[dx+c*.034,y-.053,dz+s*.034]
-      b.face('oak',tint,...(f>0?[l,p]:[p,l]),[dx+s*lean*f,y+h*(.23+rng()*.71),dz-c*lean*f],null,.48)
+     const h=.18+.12*k+.22*lush
+     if(abs(d.height(X+c*.29,Z+s*.29)-y)>.18)continue
+     // Turn each spray out of the bank at its own angle. Narrow
+     // upright sprays keep the ground visible between the leaves.
+     const kind=k===2&&lush>.61?14:rng()<.15?4:k===1&&rng()<.18?11:10
+     const tint=k===2?0xb7be75:rng()<.4?0xc1c776:0xa0ac62
+     const angle=a+1.67*(rng()-.5)
+     if(k>0){
+      const w=.43+.24*rng()
+      b.spray(kind,[X,y-.068,Z],[X+s*.17*f,y+h,Z-c*.17*f],
+       [cos(angle)*w,0,-sin(angle)*w],[s*f*.6,.8,-c*f*.6],{bow:.063,steps:2,color:tint})
+     }
+     if(k===2)continue
+     for(let j=0;j<(k?3:6);j++){
+      const r=rng()*.36,q=j*2.4+angle,l=cos(q),m=sin(q)
+      const dx=X+l*r,dz=Z+m*r,len=h*(.41+.59*rng())
+      const foot=[dx,y-.072,dz],edge=[dx+m*.031,y-.064,dz-l*.031]
+      b.face('oak',j%3?tint:0xb4a55e,edge,foot,[dx+l*len*.34,y+len,dz+m*len*.34],null,.32)
      }
     }
    }

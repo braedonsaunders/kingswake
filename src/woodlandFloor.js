@@ -9,6 +9,7 @@ import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {paint,stroke,tau,stalks} from './wildPlants.js'
+import {grassByPath} from './trodden.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
@@ -802,6 +803,7 @@ export function chips(stage,chart,quality,stone,clock,water){
     tuft(X,y,Z,a.getW(i),d,spray.getZ(i),angle,excluded)
    }
   }
+  grassByPath(x,z,lawn,tuft,excluded)
   end()
  }
 }

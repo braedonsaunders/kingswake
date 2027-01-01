@@ -6,8 +6,9 @@ import {Mason,pigments} from '../src/portsMason.js'
 import {banks,yard} from '../src/portsYards.js'
 import {offPath} from '../shared/streetYards.js'
 import {deck} from '../src/portsQuay.js'
-import {wearTown,isBare,overgrow} from '../src/trodden.js'
+import {grassByPath,wearTown,isBare,overgrow} from '../src/trodden.js'
 import {roadMap} from '../src/roads.js'
+import {track} from '../shared/roads.js'
 import {roadbed,footing,laidBy} from '../src/portsPaving.js'
 import {crew} from '../src/peoples/index.js'
 import {banner,flag} from '../src/portsStreet.js'
@@ -252,13 +253,41 @@ test('the planted banks leave the footway open through every crossing',()=>{
   for(const _ of banks(b,town)){}
   const v=b.batches.green.geometry().attributes.position
   let plants=0
-  for(let i=0;i<v.count;i+=4){
+  for(let i=0;i<v.count;i+=6){
    const x=(v.getX(i)+v.getX(i+1))/2,z=(v.getZ(i)+v.getZ(i+1))/2
    assert.ok(offPath(town,x,z)>=1.119,port.id)
-   assert.ok(!town.paved(x,z))
-   assert.ok(Math.abs(v.getY(i)+.077-town.height(x,z))<.001)
+   const o=town.world(x,z)
+   assert.ok(!town.paved(x,z)&&!track(o.x,o.z,.939),port.id)
+   assert.ok(Math.abs(v.getY(i)+.068-town.height(x,z))<.001)
    plants++
   }
   assert.ok(plants>town.lanes.length*30,port.id)
  }
+})
+
+test('the grass around town paths stays close to the eye and off the paving and the gate road',()=>{
+ try{
+  for(const port of atlas.ports){
+   const d=district(atlas,port)
+   wearTown(d)
+   let count=0
+   function sample(x,z,r=15){
+    const o=d.world(x,z)
+    grassByPath(o.x,o.z,r,(X,y,Z,h,dist)=>{
+     assert.ok(dist<=121&&h>0)
+     const p=d.local(X,Z)
+     assert.equal(y,d.height(p.x,p.z))
+     assert.ok(!d.paved(p.x,p.z)&&!d.blocked(X,Z)&&!track(X,Z,.51))
+     count++
+    },()=>false)
+   }
+   sample(0,d.street)
+   assert.equal(count,0,port.id)
+   const [x,z,u,v]=d.lanes[0]
+   sample(x,z,0)
+   assert.equal(count,0)
+   sample((x+u)/2,(z+v)/2)
+   assert.ok(count>0,port.id)
+  }
+ }finally{overgrow()}
 })
