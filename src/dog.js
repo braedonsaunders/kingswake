@@ -152,7 +152,7 @@ export function makeDog(c){
  let wag=0
  const lean_=()=>max(mood.lean,mood.lie*(mood.doze||0)),blink=t=>((t+(c.seed||0)*3.7)%4.3)<.13?1:0
  return {group,bones,mesh,mood,
-  dispose(){material.dispose();b.dispose()},
+  dispose(){ring.geometry.dispose();tag.geometry.dispose();material.dispose();b.dispose()},
   // want: sit, lie, joy (0..1), lean (into a hand), graze, look, up
   update(t,dt,speed=0,want={},d=0){
    const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up,flinch:want.flinch,fall:want.fall,part:want.part,side:want.side,alert:want.alert},d)
@@ -183,6 +183,14 @@ export function makeDog(c){
    }
    if(mood.bow>.01){const k=mood.bow;B.hips.rotation.x-=.42*k;B.hips.position.y-=.02*k;for(const s of [1,-1]){B['fu'+s].rotation.x+=.95*k;B['fl'+s].rotation.x-=.35*k;B['bu'+s].rotation.x+=.42*k}B.neck.rotation.x+=.5*k}
    if(lean>.01){B.head.rotation.z+=(.24+.05*sin(t*3.1))*lean;B.head.rotation.x+=.12*lean;B.neck.rotation.z+=.1*lean}
+   if(want.dig){
+    const paw=sin(t*17)
+    B.chest.rotation.x-=.12;B.head.rotation.x+=.09*paw
+    for(const s of [1,-1]){
+     B['fu'+s].rotation.x+=.57*paw*s
+     B['fl'+s].rotation.x+=.54*max(0,cos(t*17)*s)
+    }
+   }
    if(joy>.3)B.head.rotation.x+=.02*sin(t*11)*joy
   }
  }
