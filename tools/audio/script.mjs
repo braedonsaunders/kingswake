@@ -57,6 +57,7 @@ import {exchanges,parts as sides} from '../../shared/gossip.js'
 import {awake} from '../../shared/echoes.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
+import {guard} from '../../shared/ferryFare.js'
 import {pending as watch} from './watch.mjs'
 import {peopleScript} from '../../shared/peopleTalk.js'
 import {greetings} from '../../shared/strangers.js'
@@ -81,6 +82,7 @@ const pending={
  'captain.pike':'hail call beaten away fire last stand',
  'captain.wick':'hail call beaten away fire last stand',
  'captain.bell':'hail call beaten away key last stand',
+ 'treasure.fare':Object.keys(guard.lines).join(' '),
  'hunt.knock':'offer page end after',
  'quest.red.sole':'1 2 3',
  'quest.red.measure':'1 2 3 4',
@@ -879,6 +881,7 @@ const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/
 export const unspoken={test(id){
  if(issued.has(id))return false
  if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
+ if(/^(counter\.(crown-5|elm-4|saint-4)|ask\.(crown|elm|saint)\.bank-\d+)\./.test(id))return true
  if(id.startsWith('near.settle.long-slip.')||id.startsWith('near.rank.long-slip.')||id.startsWith('quest.sunday.'))return true
  if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
@@ -1117,6 +1120,7 @@ export function script(){
   }
   lessonLine(null,key+'-after',job.after)
  }
+ for(const [k,text] of Object.entries(guard.lines))add('treasure.fare.'+k,text,guard.voice,guard.voice)
  for(const line of shoalLines)add(...line)
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.

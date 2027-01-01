@@ -1,6 +1,7 @@
 import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
 import {presses,askHere,answered} from './evening.js'
+import {crowns} from '../shared/purse.js'
 import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
 import {band,speaker} from '../shared/regard.js'
@@ -13,7 +14,7 @@ import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
 import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
-import {bottleAt} from '../shared/treasure.js'
+import {bottleAt,reachChest,otherHalf,charts} from '../shared/treasure.js'
 import {transport} from './transport.js'
 import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
@@ -171,7 +172,7 @@ const canTest=()=>game?.id&&game.id!=='main'?game.testing:settings.flying||g.p?.
 const grounded=()=>{if(canTest())return false;note(game?.testing===false?'Testing tools are off in this game.':'Flying is off. Turn it on under Settings.');return true}
 const send=(type,extra={})=>{if(g.waking&&type!=='still'&&type!=='awake')return;if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
 const shelf=Object.keys(goods)
-const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
+const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${k==='gold'?crowns(n,true):n}</span>`).join('')}</div>`
 const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+(?:[A-Z]|F\d+)$/,'<span class="hk">$&</span>'):name}</button>`
 g.quests=createQuests(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
 g.haulage=haulage(g,{send,note})
@@ -180,7 +181,7 @@ g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
 g.gun=gunPlay(g,{send,aim:pose})
-g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open','show','pick'],rest:{tally:()=>'',tab:'places'}})
+g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{send,modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open','show','pick'],rest:{tally:()=>'',tab:'places'}})
 let bookReq=0
 function openBook(which,view){
  g.scope.set(false)
@@ -277,6 +278,10 @@ async function converse(site,mark,node,opts={}){
  }
  if(mark.personId&&(from===hub||!list.length||at==='bought'||at==='sold')){
   const more=()=>converse(site,mark,undefined,{reset:true})
+  const key=site.id+'.'+mark.id
+  if(otherHalf(g.p,g.w,key))list.push({i:'extra/chart',say:'Does this torn edge fit yours?',runAction:()=>{
+   pose();send('site',{op:'match',site:site.id,mark:mark.id});resume()
+  }})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
   // Start with the answer the compass led here for. Something else reopens the full menu.
   if(!node&&!opts.reset&&!opts.back&&work[0]?.current)return work[0].run()
@@ -343,7 +348,7 @@ function showNotices(name,{trade,galley,jobs}){
  menuPage='letter'
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
-  return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
+  return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+crowns(q.reward)+'</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
  modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+galley+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
@@ -590,14 +595,14 @@ function crewList(){
   // One ship for the two of you, if they are anywhere near the water.
   const asCrew=boatless(g.p)&&at?.ship
   const sign=!same&&lead&&!lead.soar&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">${lead.travel?'Meet ashore as crew of':'Join the crew aboard'} ${escaped(lead.ship.name)}${asCrew?' · no boat needed':''}</span>`,'mate-'+lead.id):''
-  const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
+  const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or coin over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
    btn((g.p.challenge?.id===o.id?'Accept sparring invitation from ':'Invite to spar · ')+escaped(o.name)+'<span class="desc">No injuries. First to 100 damage wins.</span>','spar-'+o.id):''
   const quest=g.p.jobs?.track&&g.jobs?.titleOf(g.p.jobs.track),pass=quest&&d<=85&&g.clan.clan?.with.includes(o.id)?btn('Share '+escaped(quest)+' with '+escaped(o.name),'job-share-'+o.id):''
   const both=g.jobs?.invited().filter(k=>k.by===o.id).map(k=>btn('Join '+escaped(k.title)+'<span class="desc">'+escaped(o.name)+' has taken this on</span>','job-join-'+k.id)).join('')||''
   const j=o.justice,help=me?.foot&&at?.foot&&d<=4&&j?j.boards&&j.until>g.w.time?
    btn('Free '+escaped(o.name)+' from the stocks','free-'+o.id+'-'+j.until):
-   j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
+   j.level?btn('Pay the fine for '+escaped(o.name)+' · '+crowns(j.fine),'cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
   return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+pass+ask
  }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here':'Return to Shanty Bay')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
@@ -705,7 +710,7 @@ function options(){
  modal('Settings',`<div class="two settings-grid"><div><h3>Picture</h3><label class="pick"><span>Graphics</span><select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Performance</option></select></label>
  <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Native</option><option value="quality">Quality</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="75" hidden>75%</option></select></label>
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
- <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend crowns to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
+ <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend coin to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
  <div class="hint">${view?'Only you see this month, in the air and on the ground. You can walk on its ice. The date of the lake stays the same for everybody.':'You can choose a month once you are on the lake.'}</div></div>
@@ -783,7 +788,7 @@ function warrants(){
    <strong>${c.name}</strong>
    ${!completed&&c.radius?warrantArm(captainWeapon(c)):''}
    <span class="desc">${completed?'Recovered · '+c.prize:c.story}</span>
-   ${completed?'':`<div class="row">${stock(haul?.goods||c.reward)}<span class="hint">+${haul?.marks??6+c.rank*3} crowns</span></div>
+   ${completed?'':`<div class="row">${stock(haul?.goods||c.reward)}<span class="hint">+${crowns(haul?.marks??6+c.rank*3)}</span></div>
     ${btn(g.hunt===c.id?'Clear bearing':state(c).cleared?'Find chest':'Track camp','road/'+c.id,'small')}`}
   </div>`
  }).join('')
@@ -1431,6 +1436,17 @@ function press(k){
  }
  if(k==='KeyE'){
   pose()
+  const lid=reachChest(g.w,g.p,g.walker,ocean.chart)
+  if(lid){
+   const h=charts[lid.id]
+   if(!h.grave)return send('treasure',{op:'open',id:lid.id})
+   menuPage='letter'
+   modal(h.name,'<div class="letter">'+h.grave+'</div>'+btn('Set the board upright and leave the seal','leave','action')+btn('Ready the spade','dig'),'A sailor’s resting place')
+   for(const op of ['leave','dig'])$('dialog').querySelector('[data-do="'+op+'"]').onclick=e=>{
+    e.stopPropagation();send('treasure',{op,id:lid.id});resume()
+   }
+   return
+  }
   if(g.swimmer?.active){
    // Hatch catches and school slates use the same grip as work ashore.
    const work=g.handiwork?.offer()||g.jobs?.offer()
@@ -1951,6 +1967,7 @@ async function start(){
   if(m.type==='isle')g.isle?.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
+  if(m.type==='pouch')g.sound?.pouch(m.k,m.gift)
   if(m.type==='shop')g.shops.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)

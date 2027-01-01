@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 import {roadMeeting} from '../shared/encounters.js'
 import {roadCompany,riderAt} from '../shared/roadPeople.js'
 import {absent} from '../shared/citizens.js'
@@ -305,7 +306,7 @@ export function wayAction(world,p,m){
   if(b.helped)return
   if(!exchange(p,m.op==='mend'?{wood:1}:{},{gold:3}))return world.msg('You need one timber.','',p.id)
   b.helped=true;v.need=false;a.run=0;a.pause=w.time+3
-  return world.msg((m.op==='mend'?'Axle mended':'Mare settled')+' · +3 crowns',m.op==='mend'?'hammer':'horse',p.id)
+  return world.msg((m.op==='mend'?'Axle mended':'Mare settled')+' · +'+crowns(3),m.op==='mend'?'hammer':'horse',p.id)
  }
  if(m.op==='talk'){
   if(v.talking&&v.talking.at+9>w.time&&v.talking.by!==p.id)return world.msg(who.name+' is already speaking to someone.','',p.id)
@@ -318,8 +319,8 @@ export function wayAction(world,p,m){
   const b=record(w,j)
   if(!b.goods[item])return world.msg('Sold out.','',p.id)
   if(!exchange(p,{gold},{[item]:1}))return world.msg('Check your purse and pack.','',p.id)
-  b.goods.gold+=gold;b.goods[item]--;sync(a,w)
-  world.msg(who.name+' · '+item+' · −'+gold+' crowns','coin',p.id)
+  b.goods.gold=plusCoin(b.goods.gold,gold);b.goods[item]--;sync(a,w)
+  world.msg(who.name+' · '+item+' · −'+crowns(gold),'coin',p.id)
  }
 }
 
@@ -373,7 +374,7 @@ function robbed(world,p,a,op){
  if(!(a.hands>w.time)||a.by!==p.id)return
  if(op==='rob'&&!b.robbed){
   if(!give(p,b.goods))return world.msg('Make room in your pack.','',p.id)
-  const list=Object.entries(b.goods).map(([k,n])=>n+' '+(k==='gold'?'crowns':k))
+  const list=Object.entries(b.goods).map(([k,n])=>k==='gold'?crowns(n):n+' '+k)
   b.goods={};b.robbed=v.empty=true
   report(world,p,a,'assault')
   world.msg('Taken · '+list.join(' · '),'coin',p.id)

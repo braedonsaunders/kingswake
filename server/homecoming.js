@@ -1,3 +1,4 @@
+import {plusCoin} from '../shared/purse.js'
 // A lake that goes on by itself, and what somebody hears when they come back.
 //
 // Nobody should be afraid of being away. While there is nobody on the water the
@@ -32,7 +33,7 @@ function balance(w,p){
  const total={...p.goods,gold:p.gold}
  for(const h of w.province.holds||[])if(manages(h,p)){
   const stock=w.province.hearths[h.id].stock
-  for(const k in stock)total[k]+=stock[k]
+  for(const k in stock)total[k]=k==='gold'?plusCoin(total[k],stock[k]):total[k]+stock[k]
  }
  return total
 }
@@ -48,7 +49,7 @@ export function homecoming(world,p,now=Date.now()){
  const others=Object.values(world.people).filter(q=>q!==p&&(world.active.has(q.id)||q.left?.at>l.at)).map(q=>q.name)
  const works=new Map();for(const b of v.builds)if(b.done&&b.id>l.serial&&plans[b.kind]){const by=b.owner===p.id?'':name(b.owner)||'',k=by+'|'+plans[b.kind].name;works.set(k,(works.get(k)||0)+1)}
  const built=[...works].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n])=>{const [by,what]=k.split('|');return {by,what,n}})
- const stock={},nowOwned=balance(w,p);for(const k in nowOwned){const n=floor(nowOwned[k])-(l.stock[k]||0);if(n)stock[k]=n}
+ const stock={},nowOwned=balance(w,p);for(const k in nowOwned){const n=k==='gold'?plusCoin(nowOwned[k],-(l.stock[k]||0)):floor(nowOwned[k])-(l.stock[k]||0);if(n)stock[k]=n}
  const lines=(v.holds||[]).flatMap(h=>(v.hearths?.[h.id]?.log||[]).filter(o=>o[0]>l.t&&told.has(o[2])).map(o=>({t:o[0],at:h.name,text:o[1]}))).sort((a,b)=>b.t-a.t).slice(0,4).reverse().map(({at,text})=>({at,text}))
  const folk=count(world)-l.folk,said=(world.said||[]).filter(m=>m.id!==p.id&&m.at>l.at).slice(-6).map(({name,text})=>({name,text}))
  if(!others.length&&!built.length&&!lines.length&&!folk&&!said.length&&!Object.keys(stock).length)return null

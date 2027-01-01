@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {Quaternion,Vector3} from 'three'
 import {galleyInView} from './helmUse.js'
 import {atHelm} from '../shared/paddle.js'
@@ -179,7 +180,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
   shout(text,pick)
  }
  const shout=(text,e,by='A passenger')=>Promise.resolve(g.sound?.say?.(text,{voice:talker(e),at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:1,wait:.6,by})).then(ok=>{if(!ok)g.sound?.words?.(text.replace(/[“”]/g,''),{by,secs:3})})
- const titles={drover:'the oxen',master:'who is steering',steward:'supper, '+supper+' crowns',aunt:'part owner',gambler:'cards',fiddler:'the band',player:'the band',purser:'purser',hand:'deckhand'}
+ const titles={drover:'the oxen',master:'who is steering',steward:'supper, '+crowns(supper),aunt:'part owner',gambler:'cards',fiddler:'the band',player:'the band',purser:'purser',hand:'deckhand'}
  // Which of the recorded voices it is.
  const masters=['Edra Flint','Mogra'],clerks=['Ames Drake','Silke Redhand'],talker=e=>(e.who.voice??1)<3?'folk-2':'folk-5'
  const named=(id,e)=>({drover:'The drover',master:masterOf(id),purser:purserOf(id),aunt:auntOf(id),steward:'The steward',gambler:'A card player',fiddler:'The fiddler',player:'The other half of the band',hand:'A deckhand'}[e.role]||'A passenger')
@@ -219,7 +220,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
    box:{text:thinks[today(t)%thinks.length],choices:[{say:'I only wondered.',to:'first'}]},
    sugar:{text:aboard.purser.sugar,choices:[{say:'Of course.',to:'first'}]},
    job:{text:aboard.purser.job,choices:[{say:'Quite right.',to:'first'}]}}
-  if(e.role==='steward')return {first:{text:aboard.steward.first,choices:[{say:'Supper, then.',extra:supper+' crowns',supper:true,off:g.p.gold<supper},{say:'Who eats the bun?',to:'bun'}],leave:'Not just now'},
+  if(e.role==='steward')return {first:{text:aboard.steward.first,choices:[{say:'Supper, then.',extra:crowns(supper),supper:true,off:g.p.gold<supper},{say:'Who eats the bun?',to:'bun'}],leave:'Not just now'},
    bun:{text:aboard.steward.bun,choices:[{say:'Of course it is.',to:'first'}]}}
   const tell={aunt:['first','aunt'],fiddler:['first','fiddler'],gambler:['first','gambler']}[e.role]
   if(!tell)return null
@@ -292,7 +293,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
    return
   }
  }
- const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:state(l.s.id)?.white>g.w.time?'Board the '+l.s.name+'  \u00b7  they have given in':state(l.s.id)?.angry>g.w.time?'Board the '+l.s.name+'  \u00b7  the guards are up':`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${fare} crowns`
+ const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:state(l.s.id)?.white>g.w.time?'Board the '+l.s.name+'  \u00b7  they have given in':state(l.s.id)?.angry>g.w.time?'Board the '+l.s.name+'  \u00b7  the guards are up':`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${crowns(fare)}`
  const board=l=>{if(g.clock-off<1)return;off=g.clock;g.purse?.why?.('Fare');send('galley',{op:'board',id:l.s.id})}
  let asked=null
  function sea(s,look){
@@ -301,7 +302,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
   const {l,score}=galleyInView(s,line_().list,look,own,asked,g.clock)
   if(!l)return null
   const r=alongside(l.at,s),b=state(l.s.id)
-  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,score,text:'Come alongside and board the '+l.s.name,go:()=>board(l)};return {l,score,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${fare} crowns`,go:()=>board(l)}}
+  if(r<34){if(abs((s.speed||0)-(l.at.speed||0))>7&&r>14)return {l,score,text:'Come alongside and board the '+l.s.name,go:()=>board(l)};return {l,score,by:true,text:b?.white>g.w.time||b?.angry>g.w.time?verb(l):`Board the ${l.s.name}  \u00b7  ${crowns(fare)}`,go:()=>board(l)}}
   if(!(b?.until>g.w.time)&&!(b?.hailed>g.w.time))return {l,score,text:own?'Sound the horn for the '+l.s.name+' to stop':'Hail the '+l.s.name,go:()=>{if(g.clock-off<1.2)return;off=g.clock;asked={id:l.s.id,at:g.clock};g.sound?.play?.('horn',.8);send('galley',{op:'hail',id:l.s.id})}}
   if(b?.until>g.w.time)return {l,score,text:'Come alongside the '+l.s.name+' to board her',go(){}}
   return null
@@ -309,7 +310,7 @@ export function makeGalleyRide(g,{send,note,converse,modal,resume,dialog}){
  // --- The times -----------------------------------------------------------------------
  function times(port){
   const list=callsAt(port,g.w.time,g.w.province?.galley||{},6)
-  dialog('letter');modal(town(port)+' Pier',`<div class="letter packet-page"><table class="packet-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${fare} crowns, as far as you like. Out on the lake, bring your boat alongside a galley and press ${pad.on?cap('X'):'F'} to go aboard. Nineteen galleys, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
+  dialog('letter');modal(town(port)+' Pier',`<div class="letter packet-page"><table class="packet-times">${list.map(c=>{const d=c.at-g.w.time;return `<tr><td>${d<=0?'At the pier now':clockFace(c.at)}</td><td><i style="background:#${c.ship.round.sash.toString(16).padStart(6,'0')}"></i>${c.ship.name}, for ${town(c.to)}</td><td>${d<=0?'leaving soon':'in '+soon(d)}</td></tr>`}).join('')}</table><p>Tickets aboard, ${crowns(fare)}, as far as you like. Out on the lake, bring your boat alongside a galley and press ${pad.on?cap('X'):'F'} to go aboard. Nineteen galleys, one for every aunt.</p></div><button class="action" data-do="resume">Continue</button>`,line.name)
  }
  // --- What she tells us ------------------------------------------------------------------
  function event(m){

@@ -2,6 +2,7 @@ import {pullUp,portOf} from './navy.js'
 import {byFold} from '../shared/keptAnimals.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
+import {charts} from '../shared/treasure.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {recordOffence} from './reputation.js'
@@ -32,6 +33,7 @@ import {offset,bearing,range,specs,supply,hulls} from '../shared/navy.js'
 import {floatable} from '../shared/flotilla.js'
 import {orders} from '../shared/orders.js'
 import {syncMovingSiteRide} from '../shared/movingSites.js'
+import {shopPoint} from '../shared/shops.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor} from '../shared/season.js'
@@ -46,7 +48,7 @@ import {armour} from '../shared/armour.js'
 
 export const starts=new Map()
 function card(group,id,title,line,minutes,options={}){
- starts.set(id,{id,group,title,line,minutes,picture:id,...options})
+ starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
 card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and look for the missing villagers.',15,{opening:true})
@@ -420,7 +422,6 @@ function town(world,p,i,{id}){
  equip(p,raid?5:BEST)
  p.gear.shovel=p.gear.pick=p.gear.axe=BEST
  p.skills.building=p.skills.mining=5
- p.gold=500
  if(!i){
   stand(world,p,X,Z+6)
   p.goods.wood=12
@@ -469,8 +470,42 @@ function town(world,p,i,{id}){
   }
  }
 }
-card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town})
-card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town})
+card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town,gold:500})
+card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town,gold:500})
+// Approach along dry ground, with space beside the first reader for a
+// friend who joins after the lake has been saved.
+function treasure(world,p,i,{leaf,course,distance}){
+ const h=charts[leaf],a=course*Math.PI/180,side=i*1.65
+ stand(world,p,h.x+distance*Math.sin(a)+side*Math.cos(a),h.z-distance*Math.cos(a)+side*Math.sin(a),undefined,a-Math.PI)
+ p.maps.push(leaf)
+ if(!h.cache){
+  p.gear.shovel=3
+  p.tool='shovel'
+ }
+ if(h.half)p.tales.push((i%2?'right.':'left.')+leaf)
+ if(i){
+  const lead=Object.values(world.people).find(o=>o!==p&&o.maps.includes(leaf))
+  if(lead){
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+  }
+ }
+}
+card('Treasure maps','shore','One place laid','Two spades, one map. Open the Lake Book and find the crossed sticks on Jennings Island.',5,
+ {time:580,place:treasure,leaf:'table',course:240,distance:28})
+card('Treasure maps','halves','The two wings','Each of you has half a gull. Open both charts in the Lake Book to see where to dig.',5,
+ {time:710,place:treasure,leaf:'gullWing',course:30,distance:26})
+card('Treasure maps','rivals','The last spike','Race the red boat down the slope on Iron Island. Beat them to the lock or split the take.',5,
+ {time:425,place:treasure,leaf:'nail',course:0,distance:57})
+function bank(world,p,i){
+ const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='crown'))
+ const l=d.shops.find(l=>l.shop.bank),c=l.shop.counters[0]
+ const q=shopPoint(l,c.x+(i%2?1:-1)*.72,c.z+2.36+Math.floor(i/2)*.76),a=d.world(q.x,q.z)
+ stand(world,p,a.x,a.z,l.y,d.yaw-l.a)
+ p.district='crown'
+ Object.assign(p.goods,{goldBar:2,silverBar:2,coinPouch:1,pursePouch:1,captainPouch:1})
+}
+card('Fleet','bank','The left pan','Weigh two bars at High-Anchor. Open a pouch, use the strongbox or pay the fleet.',5,{chapter:'crown.keys',place:bank,time:620,gold:12.05})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
@@ -478,10 +513,9 @@ function master(world,p,i){
  p.skills.magic=5
  for(const a of Object.values(forms))p.jobs.done[a.job]=1
  for(const h of Object.values(dens))if(h.gift)p.gifts[h.gift]={at:world.w.time}
- p.gold=5000
  nearby(world,p,i)
 }
-card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master})
+card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master,gold:5000})
 export function placePlayer(world,p,i,point){
  if(point.opening)return
  // Enough time for the first page and the other player's arrival.
@@ -489,7 +523,7 @@ export function placePlayer(world,p,i,point){
  const fifth=point.chapter==='ash.nail'
  story(world,p,fifth?'white.stair':point.chapter||'oak.stone')
  if(fifth)begin(world,p,'ash.nail')
- p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
+ p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
 }
 export function buildStart(point,people,emit){

@@ -1,3 +1,6 @@
+import {bankEntries} from './bankBook.js'
+import {barKeys,barRate} from '../shared/banking.js'
+import {crowns,amountOf} from '../shared/purse.js'
 import {counterPeople,counterTrade} from './counterPeople.js'
 import {workTalk} from '../shared/workTalk.js'
 import {keepsakes} from '../shared/trades.js'
@@ -7,7 +10,7 @@ import {bowRange} from '../shared/combat.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {machines} from '../shared/transport.js'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
-import {cargoNames} from '../shared/goods.js'
+import {cargoNames,valuables} from '../shared/goods.js'
 import {rounds,isGun,guns} from '../shared/arms.js'
 import {paintCards} from './wearCards.js'
 import {arms} from '../shared/weapons.js'
@@ -74,7 +77,7 @@ export function makeShops(g,{send,note}){
   if(!d||!d.shops.some(l=>l.shop===s))return
   const name=c.keeper.name
   const {nodes,choices}=workTalk(g,counterPeople(d,c),name,d.port.id,counterTrade(s,c))
-  const back={say:'Let me see your stock.',trade:true}
+  const back={say:s.bank?'Back to the scale.':'Let me see your stock.',trade:true}
   for(const page of Object.values(nodes))page.choices.push(back)
   nodes.first={text:c.keeper.lines[0],choices:[...choices,back]}
   g.converse({id:d.port.id,name:d.port.name},{id:s.id,talk:{name,voice:name,nodes},
@@ -83,8 +86,19 @@ export function makeShops(g,{send,note}){
  }
  function enter(s,c,returning=false){
   shop=s;keeper=c.keeper.name;line=''
-  const tell=(op,i,extra)=>send('shop',{op,k:i?.id,role:i?.role??c.role,id:s.id,...extra})
-  const on={buy:(i,lots)=>tell(i.repair?'repair':'buy',i,{lots}),sell:(i,lots,all)=>tell('sell',i,{lots,all})}
+  let pledge
+  const tell=(op,i,extra)=>send('shop',{op,k:i?.key||i?.id,role:i?.role??c.role,id:s.id,...extra})
+  const on={buy(i,lots){
+   if(i.operation==='donate'&&(pledge?.id!==i.id||pledge.lots!==lots)){
+    pledge={id:i.id,lots}
+    line='Pledge '+(i.formatQty?crowns(amountOf(lots)):valuables[i.key].name)+' permanently? Press again to confirm.'
+    return
+   }
+   if(pledge)line=''
+   pledge=null
+   tell(i.operation||(i.gift?'gift':i.repair?'repair':'buy'),i,{lots,quote:i.quoteId})
+  }}
+  if(!s.bank)on.sell=(i,lots,all)=>tell('sell',i,{lots,all})
   const paint=root=>{
    const look=clothesOf(g.p)
    paintCards(root,look)
@@ -108,9 +122,31 @@ export function makeShops(g,{send,note}){
     text:'Four seats and an iron chest. Fired with coal and steered by a tiller. Collect it on the road outside the gate.',
     disabled:greatCaptain(g.p)?'':'Requires a fifth-tier ship'
    }])
+   if(s.bank||s.kind==='general'){
+    const scale=g.w.shops?.[s.id]?.scale,held=scale?.until>g.w.time
+    const bars=barKeys.filter(k=>s.bank||g.p.goods[k]).map(k=>{
+     const rate=barRate(s,k),have=g.p.goods[k]||0,weight=valuables[k].weight
+     const weighed=held&&scale.by===g.p.id&&scale.k===k
+     const action=s.bank?weighed?'Redeem':'Weigh':'Sell'
+     return {id:k,art:k,name:title(k),model:k,operation:s.bank?weighed?'redeem':'weigh':'sellBar',quoteId:weighed?scale.id:null,
+      have,limit:1,badge:rate+' silver',grade:weight+' lb',actions:{buy:action+' · '+rate+' silver',sell:false},
+      disabled:!have?'Bring a bar in your pack':held&&scale.by!==g.p.id?'Scale in use':'',
+      text:s.bank?weighed?'The scale is level. Redeem one bar or take it away.':'Set one bar on the scale. You keep it until you accept the payment.':
+       (s.id==='ash.general'?'Fence':'Merchant')+' price. A bank pays '+valuables[k].silver+' silver at High-Anchor, Narrow Port or Sturgeon’s Gate.'}
+    })
+    if(bars.length)groups.set(s.bank?'Weigh & redeem':s.id==='ash.general'?'Fence':'Bullion',bars)
+   }
+   if(s.kind!=='bank'&&!g.p.pouchGifts?.[s.id+c.role]){
+    const gifts=Object.entries(valuables).filter(([k,v])=>v.trust&&g.p.goods[k]).map(([k,v])=>({
+     id:k,name:title(k),gift:true,art:k,role:c.role,limit:1,badge:v.silver+' silver',actions:{buy:'Give sealed',sell:false},
+     text:'Give '+c.keeper.name+' the unopened pouch. Earn '+v.trust+' standing with their people, once per keeper.'
+    }))
+    if(gifts.length)groups.set('Gifts',gifts)
+   }
+   const note=s.bank?bankEntries(groups,s,g.p):''
    const sections=[...groups].map(([name,items])=>({name,items}))
    const controls=[{label:'Talk to '+c.keeper.name,key:'View',code:'KeyT',run:()=>chat(s,c)}]
-   return {title:s.name,keeper,controls,line,hours,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
+   return {title:s.name,keeper,controls,line,hours,note,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
   })
   if(!returning)tell('hello')
  }
@@ -140,6 +176,7 @@ export function makeShops(g,{send,note}){
    }
    if(!openShop(g.w,s))return {soft:true,text:s.name+'  ·  Closed  ·  '+hours,go:()=>note('Open '+hours)}
    if(z>=l.d/2)return
+   if(s.bank)return counterAt(s,x,z)?{text:'Weigh a bar · '+s.name,go:()=>enter(s,s.counters[0])}:undefined
    if(g.aim&&isGun(g.p.tool)){
     const target=threatened(here,town,q)
     if(target&&rounds(g.p))return {text:'<span class="holdup">Hold up '+target.keeper.name+'</span>',go:()=>send('shop',{op:'rob',id:s.id})}
@@ -168,7 +205,7 @@ export function makeShops(g,{send,note}){
       if(ownsClothes(g.p,o))return {text:'Wear '+o.name,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
      }
      const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k)&&!upgrade(g.p,o),left=remaining(g.w,s,o),name=(o.tier?tierLabels[o.tier]+' ':'')+(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
-     const price=cost(s,o)+' crowns'
+     const price=crowns(cost(s,o))
      if(have||!left)return {text:name+'  ·  '+price+'  ·  '+(have?'Owned':'Sold out'),go:()=>c&&enter(s,c)}
      return {text:'Buy '+name+'  ·  '+price,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
     }

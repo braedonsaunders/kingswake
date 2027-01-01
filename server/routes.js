@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 // A route belongs to a landing. The boat carries goods and the unspent sale
 // proceeds until she docks. Only the crossing of a counter moves prices.
 import {names,runs,charted,farthest,vesselOf,berthOf} from '../shared/barges.js'
@@ -242,7 +243,7 @@ export function tickLines(world,c,now){
    l.receipt={...l.traded,port:port?.name||l.to,net:gold-(l.spent||0),at:now}
    if(first){
     const {n,k,gross,port:name}=l.receipt
-    log(world,c,l.name+' delivered '+n+' '+wares[k].name.toLowerCase()+' to '+name+(gross?' for '+gross+' crowns':'')+'.','barge')
+    log(world,c,l.name+' delivered '+n+' '+wares[k].name.toLowerCase()+' to '+name+(gross?' for '+crowns(gross):'')+'.','barge')
    }
    delete l.traded
   }

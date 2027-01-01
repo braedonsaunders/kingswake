@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 // Server-authoritative two-player handshake and paired wonder lifecycle.
 // Any two nearby players may join without a clan; waiting never exceeds 10 s,
 // and walking away, disconnecting or being attacked frees both players at once.
@@ -745,15 +746,15 @@ export function diveInput(world,p,op,tell){
   for(const o of riders){
    const first=grantOnce(world,o,'wahnapitae-log-tube','oil',tell)
    const payGold=first?12:4
-   o.gold=(o.gold||0)+payGold
+   o.gold=plusCoin(o.gold||0,payGold)
    if(o.id===p.id){
     world.msg(first
-     ?'You work the iron grapple through the bottom well and draw up the Wahnapitae’s sealed brass log-tube, stamped November 1884 (+12 crowns and a pot of beacon oil).'
-     :'You snag a stamped Lake Superior copper ingot from the Wahnapitae’s spilled cargo ledge (+4 crowns).','coin',o.id)
+     ?'You work the iron grapple through the bottom well and draw up the Wahnapitae’s sealed brass log-tube, stamped November 1884 (+'+crowns(12)+' and a pot of beacon oil).'
+     :'You snag a stamped Lake Superior copper ingot from the Wahnapitae’s spilled cargo ledge (+'+crowns(4)+').','coin',o.id)
    }else{
     world.msg(first
-     ?p.name+' jerks the signal line twice from thirteen metres down: the Wahnapitae’s sealed brass log-tube is in the basket (+12 crowns and a pot of beacon oil).'
-     :p.name+' hooks a copper ingot off the wreck ledge below (+4 crowns).','coin',o.id)
+     ?p.name+' jerks the signal line twice from thirteen metres down: the Wahnapitae’s sealed brass log-tube is in the basket (+'+crowns(12)+' and a pot of beacon oil).'
+     :p.name+' hooks a copper ingot off the wreck ledge below (+'+crowns(4)+').','coin',o.id)
    }
   }
   return true

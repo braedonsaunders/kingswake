@@ -37,7 +37,7 @@ test('Two invitations, one reflected house. The other visitor must bring their o
  const cast=pitch=>{a.travel.pitch=pitch;w.action(a,{type:'magic'});tick(23)}
  tick(2)
  assert.ok(!a.ways.includes(pool))
- assert.doesNotMatch(guideLine(readJob(id,a.jobs),a,w.w).text,/crowns/)
+ assert.doesNotMatch(guideLine(readJob(id,a.jobs),a,w.w).text,/silver/)
  w.action(a,{type:'job',op:'step',id,rev:a.jobs.rev})
  cast(-1.1)
  assert.equal(crossing(a),0)

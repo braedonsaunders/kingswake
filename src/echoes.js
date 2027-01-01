@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import './echoes.css'
 import * as T from 'three/webgpu'
 import {dusk as darken,beacon} from './webgpu/imageEcho.js'
@@ -106,8 +107,8 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   const {m,e}=playing;playing=null;el.className='';document.body.classList.remove('echoing');g.gaze=null
   if(early)g.sound?.hushGroup?.('echo')
   if(m.first){
-   g.places?.say(m.n===1?'Veil-Sight':e.name,m.n===1?'For a minute the veil lifts. You see the true history of this shore in another age.':'',{kind:m.n===1?'An echo':'Now in your Lake Book',big:m.n===1,note:m.n+' of '+m.of+' echoes · +'+7+' crowns',time:m.n===1?9:4.5})
-   if(m.rank)g.places?.say(m.rank,'People have started asking what you saw beyond the veil.',{big:true,kind:'Listening',note:'+'+m.gold+' crowns',time:6})
+   g.places?.say(m.n===1?'Veil-Sight':e.name,m.n===1?'For a minute the veil lifts. You see the true history of this shore in another age.':'',{kind:m.n===1?'An echo':'Now in your Lake Book',big:m.n===1,note:m.n+' of '+m.of+' echoes · +'+crowns(7),time:m.n===1?9:4.5})
+   if(m.rank)g.places?.say(m.rank,'People have started asking what you saw beyond the veil.',{big:true,kind:'Listening',note:'+'+crowns(m.gold),time:6})
   }
  }
  function telling(){

@@ -1,3 +1,4 @@
+import {crowns} from '../purse.js'
 import {house} from '../driftingHouse.js'
 export const order={
  id:'redwake',name:'Redwake',colour:'#f29583',mark:'lock',house:'The Drifting House',
@@ -141,7 +142,7 @@ chapter('rate','The price of a day','smuggling',last,
 chapter('pine','Leave a pine in it','smuggling',hem,
  'Fly Split Pines green on his tender. Take this through inspection. It’ll empty his boat. The watch will take a tow for it. Pines have two. They can spare one.',
  'Who says they can spare it?',[
-  decide(-2168.72,-9002.22,'By the tender','The tow carries winter food. Use your own name and the Salt Scales issue a 24 crown warrant. A Cutwarden on a Redwake job loses their place. Returning costs 60 crowns.',
+  decide(-2168.72,-9002.22,'By the tender','The tow carries winter food. Use your own name and the Salt Scales issue a warrant for '+crowns(24)+'. A Cutwarden on a Redwake job loses their place. Returning costs '+crowns(60)+'.',
    {say:'Fly the green. Let the Pines answer for it.',end:'pine',after:'One winter tow impounded. The watch chalks a price on her bow.'},
    {say:'Sign my own name. Take the warrant and any expulsion.',end:'own',after:'The tow goes free. A copy of the order follows me home.'}),
   winter(work('halyard',-2183,-8962,3,'Swim or row beside the tender. Haul when the inspector turns.','The colours go up.'),'Kneel beside the tender sledge. Pull when the inspector turns.'),

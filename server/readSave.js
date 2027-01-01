@@ -25,8 +25,9 @@ export function readSave(file,archiveOld=true){
    return null
   }
   const coins=o=>Number.isSafeInteger(o?.gold)&&o.gold>=0
-  if(saved.version!==goodsVersion||
-     !Object.values(people).every(p=>coins(p)&&validGoods(p.goods)&&validGoods(p.held)&&validGoods(p.ship?.goods)&&(!p.own||validGoods(p.own.goods)))||
+  if(saved.currency!==undefined&&saved.currency!=='copper'||saved.version!==goodsVersion||
+     !Object.values(people).every(p=>coins(p)&&(!p.fleetFund||coins(p.fleetFund))&&
+       (!p.bank||coins(p.bank)&&record(p.bank.boxes)&&Object.values(p.bank.boxes).every(validGoods))&&validGoods(p.goods)&&validGoods(p.held)&&validGoods(p.ship?.goods)&&(!p.own||validGoods(p.own.goods)))||
      !w.province?.builds?.every(b=>!chestSize(b)||validGoods(b.goods))||
      !Object.values(w.province.trunks||{}).every(t=>validGoods(t.goods))||
      !w.province?.piles?.every(o=>validGoods(o.goods)&&[o.x,o.y,o.z].every(Number.isFinite))||

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {raceGate} from './webgpu/placesEffects.js'
 import './races.css'
 import * as T from 'three'
@@ -126,7 +127,7 @@ export function makeRaces(scene,chart,g,palette){
    if(!me)return
    run=null;setTimeout(lay,4000)
    const t=clock(m.t),cup=m.cup>m.had
-   g.places.say(t,m.first&&m.top?m.top.name+' held it at '+clock(m.top.t)+'. Somebody ought to tell them.':m.first?'Nobody has been round it faster. Nobody else has been round it.':m.own&&m.t<m.own?'Better than your last by '+(m.own-m.t).toFixed(1)+'. '+(m.top?m.top.name+' is still '+(m.t-m.top.t).toFixed(1)+' in front.':''):m.top?m.top.name+' did it '+(m.t-m.top.t).toFixed(1)+' faster, and will not mention it unless asked.':'You have done it quicker. The buoys remember.',{big:true,kind:c.name+(m.cup?'  ·  '+cupNames[m.cup]:''),note:cup?'The '+cupNames[m.cup]+' cup  ·  +'+(m.gold+m.marks)+' crowns':'',time:9})
+   g.places.say(t,m.first&&m.top?m.top.name+' held it at '+clock(m.top.t)+'. Somebody ought to tell them.':m.first?'Nobody has been round it faster. Nobody else has been round it.':m.own&&m.t<m.own?'Better than your last by '+(m.own-m.t).toFixed(1)+'. '+(m.top?m.top.name+' is still '+(m.t-m.top.t).toFixed(1)+' in front.':''):m.top?m.top.name+' did it '+(m.t-m.top.t).toFixed(1)+' faster, and will not mention it unless asked.':'You have done it quicker. The buoys remember.',{big:true,kind:c.name+(m.cup?'  ·  '+cupNames[m.cup]:''),note:cup?'The '+cupNames[m.cup]+' cup  ·  +'+crowns(m.gold+m.marks):'',time:9})
    if(m.title)g.places.say(m.title,'Four courses, four gold cups. They have given you the ladle.',{big:true,kind:'The Nipissing Cup',time:8})
    g.sound?.play(m.cup?'success':'mark',.9);setTimeout(()=>g.sound?.play('applause',.8),700);setTimeout(()=>g.sound?.play('bell-ship',1),200)
   }

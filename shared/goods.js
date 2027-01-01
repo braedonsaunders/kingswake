@@ -18,10 +18,21 @@ import {specs} from './navy.js'
 import {trunks,trunkOf,trunkAccess,lidOf} from './trunks.js'
 
 export const crateSize=100
-export const cargoNames={...mealNames,...medicineNames,...findNames,...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',trailbread:'trail bread',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()])),...refinedNames,stave:'heartwood bow stave'}
+// These travel as cargo until a seal is broken or a bar changes hands.
+// Silver is the face value of a pouch or the bank rate for a bar.
+export const valuables={
+ coinPouch:{name:'deckhand’s pouch',weight:.1,silver:5,trust:1},
+ pursePouch:{name:'trader’s purse',weight:.5,silver:25,trust:3},
+ captainPouch:{name:'captain’s pay bag',weight:2.4,silver:120,trust:7},
+ silverBar:{name:'silver bar',weight:4,silver:100},
+ goldBar:{name:'gold bar',weight:6,silver:1000}
+}
+export const pouch=k=>typeof k==='string'&&Object.hasOwn(valuables,k)&&valuables[k].trust?valuables[k]:null
+const byField=field=>Object.fromEntries(Object.entries(valuables).map(([k,v])=>[k,v[field]]))
+export const cargoNames={...mealNames,...medicineNames,...findNames,...gearNames,wood:'timber',stone:'stone',ore:'iron',food:'rations',fish:'fish',furs:'furs',sugar:'maple sugar',grain:'grain',cloth:'cloth',tools:'tools',dressing:'linen dressing',trailbread:'trail bread',stew:'stew',wedge:'splitting wedge',oil:'beacon oil',...Object.fromEntries(Object.entries(gunGoods).map(([k,v])=>[k,v.toLowerCase()])),...refinedNames,stave:'heartwood bow stave',...byField('name')}
 export const cargoKeys=Object.keys(cargoNames)
 export const loadOf=goods=>cargoKeys.reduce((sum,k)=>sum+(goods?.[k]||0),0)
-export const weights={stave:1,...refinedWeights,...mealWeights,...medicineWeights,...findWeights,...gearWeights,wood:2,stone:3,ore:3,food:.5,fish:.5,grain:1,sugar:1,cloth:1.5,furs:1.5,tools:2,dressing:1,trailbread:.5,stew:1,wedge:1,oil:1,ammo:.03,gunparts:1.5}
+export const weights={...byField('weight'),stave:1,...refinedWeights,...mealWeights,...medicineWeights,...findWeights,...gearWeights,wood:2,stone:3,ore:3,food:.5,fish:.5,grain:1,sugar:1,cloth:1.5,furs:1.5,tools:2,dressing:1,trailbread:.5,stew:1,wedge:1,oil:1,ammo:.03,gunparts:1.5}
 export function burden(p){
  // Whatever somebody has on their back is carried as well.
  const weight=cargoKeys.reduce((n,k)=>n+weights[k]*(p.goods?.[k]||0),carriedWeight(p))
@@ -119,7 +130,7 @@ export function nearby(w,p,hand=p.deckhand){
   if(d<=7){
    const {gold,...goods}=stockOf(w,h),capacity=storesOf(v,h)
    const lay=v.hearths?.[h.id]?.lay||h.lay
-   add('store',h.name+' · Store',goods,d,{hold:h.id,lay,rack:v.hearths?.[h.id]?.rack||h.rack,crowns:Math.floor(gold||0),mayTake:manages(h,p),each:roomFor('wood',capacity),room:k=>Math.max(0,roomFor(k,capacity)-(goods[k]||0))})
+   add('store',h.name+' · Store',goods,d,{hold:h.id,lay,rack:v.hearths?.[h.id]?.rack||h.rack,crowns:gold||0,mayTake:manages(h,p),each:roomFor('wood',capacity),room:k=>Math.max(0,roomFor(k,capacity)-(goods[k]||0))})
   }
  }
  for(const b of v.builds){

@@ -1,4 +1,5 @@
 import {ports} from './harbors.js'
+import {crowns} from './purse.js'
 import {bowLike} from './weapons.js'
 import {isGun} from './arms.js'
 // Use the public landings, never a harbour built by a player.
@@ -52,7 +53,7 @@ export function justicePhase(j,now=0){
  if(j.grab?.until>now)return {phase:'arrest',tone:'arrest',label:'Arresting  ·  '+Math.max(0,Math.ceil(j.grab.until-now))+'s',short:'Arresting'}
  if(j.pursuit&&j.searching)return {phase:'searching',tone:'search',label:'Searching  ·  Watch lost you',short:'Searching'}
  if(j.pursuit)return {phase:'chased',tone:'chased',label:'Chased  ·  '+(charges[j.charge]||'Wanted'),short:'Chased'}
- return {phase:'fine',tone:'fine',label:'Unpaid fine  ·  '+(j.fine||0)+' crowns',short:'Fine  ·  '+(j.fine||0)+'c'}
+ return {phase:'fine',tone:'fine',label:'Unpaid fine  ·  '+crowns(j.fine||0),short:'Fine  ·  '+crowns(j.fine||0,true)}
 }
 export const sentence=level=>8+level*2
 export const charges={smuggling:'Smuggling',robbery:'Armed robbery',piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',burglary:'Breaking in',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',galley:'Trouble aboard a galley'}

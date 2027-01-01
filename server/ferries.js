@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {escapeTime,wreck} from '../shared/marine.js'
 import {pay as debit} from './goods.js'
 import {boatById,whereAt} from '../shared/traffic.js'
@@ -17,7 +18,7 @@ export function ferryAction(world,p,a){
  const at=Object.assign(whereAt(o,escapeTime(d,w.time),{}),w.province.yielding?.[o.id]);if(!boarding(at,q))return no('She has cast off')
  if(roadThreat(w,q))return no('Not with somebody after you')
  if(s?.bill&&!p.mate)return no('Your freight has to go by ship')
- if(p.gold<fare)return no('The fare is '+fare+' crowns')
+ if(p.gold<fare)return no('The fare is '+crowns(fare))
  const from=at.to,to=from===o.a?o.b:o.a,head=headOf(chart,to);if(!head)return no('She is full')
  debit(p,{gold:fare})
  leaveAngling(world,p);if(p.race)stopRace(world,p,'left');resetCombat(world.marches,p)

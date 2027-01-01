@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {absent} from '../shared/citizens.js'
 import {breeds,gate,isPen,nearGate,pairPrice} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
@@ -49,7 +50,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   })
   const order=(op,i)=>send('livestock',{op,id:i.id,keeper:person.name,count:i.have,from:at.id})
   const line=greeting(person,g.p,g.w.time)
-  const note=price+' crowns a pair · '+owned+' owned.'+(pens.length?room?'':' A pair needs an empty pen. A single animal can take a mate.':' Build a '+c.name.toLowerCase()+' in your town for delivery.')
+  const note=crowns(price)+' a pair · '+owned+' owned.'+(pens.length?room?'':' A pair needs an empty pen. A single animal can take a mate.':' Build a '+c.name.toLowerCase()+' in your town for delivery.')
   const reply=text=>g.sound.say(text,{voice:person.name,by:person.name,rank:3,subtitle:false})
   const spec={title:c.many,keeper:person.name,line,purse:g.p.gold,note,sections:[{name:'Pens',items}],on:{buy:i=>order('buy',i),sell:i=>order('sell',i)}}
   if(!room)spec.controls=[{label:'Can you deliver a pair?',key:'Y',run(){spec.line=person.lines.room;reply(spec.line)}}]

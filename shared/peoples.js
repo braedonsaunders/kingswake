@@ -43,6 +43,7 @@ export function quarter(port,x,z){
 // Whoever lives in a house is mostly of the people who built it.
 const visitors=Object.keys(peoples)
 export function dweller(port,p,roll){
+ if(p?.fare)return 'elf'
  // Innkeepers keep their original build and reach across the bar.
  if(port.people?.length===7){
   if(!p.host)return port.people[floor(roll*7)%7]
@@ -55,4 +56,9 @@ export function dweller(port,p,roll){
  // neighbours travelling from afar do not all hail from one port.
  const n=floor(roll*4294967296)
  return visitors[(Math.imul(n^n>>>16,2246822519)>>>0)%visitors.length]
+}
+
+// The door is in town coordinates. Only a mixed harbour needs its position.
+export function household(d,p,seed){
+ return p.keeper?.people||dweller(d.port,mixed(d.port)?p:d.port,(Math.imul(seed^d.seed,2654435761)>>>0)/4294967296)
 }

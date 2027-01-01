@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 import {reserveAt} from './reserves.js'
 import {freezeAt,iceState,iceMargin,iceHeight} from './ice.js'
 import {dayOfYear,lakeDay,yearDays} from './season.js'
@@ -45,8 +46,8 @@ export function winterRefuge(t,w,q){
 
 export const stalls=[
  {x:fair.x,z:fair.z,price:{fish:1},give:{peasoup:1},text:'Trade a fish for hot pea soup'},
- {x:fair.x-8,z:fair.z-1,price:{gold:4},give:{furs:1},text:'Buy a fur for four crowns'},
- {x:fair.x+8,z:fair.z-2,price:{fish:2},give:{gold:5},text:'Sell two fish for five crowns'}
+ {x:fair.x-8,z:fair.z-1,price:{gold:4},give:{furs:1},text:'Buy a fur for '+crowns(4)},
+ {x:fair.x+8,z:fair.z-2,price:{fish:2},give:{gold:5},text:'Sell two fish for '+crowns(5)}
 ]
 export const stallAt=q=>stalls.find(o=>Math.hypot(q.x-o.x,q.z-o.z)<3)
 

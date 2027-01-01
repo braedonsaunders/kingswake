@@ -30,6 +30,8 @@ export const finds={
  bearskin:{name:'Bear skin',base:1100,weight:4,from:'Hunting bears'},
  heartwood:{name:'Living heartwood',base:850,weight:1,from:'Entlings in old woods'},
  resin:{name:'Amber resin',base:630,weight:.25,from:'Entlings in old woods'},
+ goldOre:{name:'Gold ore',base:12,weight:4,from:'Gold threads in pale quartz'},
+ silverOre:{name:'Silver ore',base:2,weight:3,from:'Silver leaves in split grey stone'},
  bark:{name:'Tough bark',base:365,weight:.5,from:'Entlings in old woods'}
 }
 export const findNames=Object.fromEntries(Object.entries({...finds,...deepFinds,...stock}).map(([k,o])=>[k,o.name.toLowerCase()]))
@@ -38,7 +40,9 @@ export const findWeights=Object.fromEntries(Object.entries({...finds,...deepFind
 export const seams={
  garnet:{name:'Garnet gneiss',gives:2},
  soapstone:{name:'Soapstone',gives:3},
- nickel:{name:'Nickel ore',gives:2}
+ nickel:{name:'Nickel ore',gives:2},
+ goldOre:{name:'Gold in quartz',gives:1,rest:30*lakeDay},
+ silverOre:{name:'Native silver',gives:1,rest:30*lakeDay}
 }
 const {imul,min,max}=Math,rise=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 const roll=(n,k)=>{let h=imul(Math.round(n.x*50)+911,0x9e3779b1)^imul(Math.round(n.z*50)-337,0x85ebca6b)^imul(k,0xc2b2ae35);h=imul(h^h>>>15,0x2c1b3c6d);h=imul(h^h>>>12,0x297a2d39);return ((h^h>>>15)>>>0)/4294967296}
@@ -55,6 +59,7 @@ export function seamOf(n){
  return n.seam='soapstone'
 }
 // The rock itself is back in ten minutes, the way they all are. What was in it takes three days.
+export const seamRest=k=>seams[k]?.rest??again
 export const seamAt=(v,n,time)=>{const k=seamOf(n);return k&&!(v.picked?.['r'+n.id]>time)?k:null}
 // Brighter mineral bands in the heart of a vein mark pockets that pay
 // double. Rolling by rock (never by hit) also works across a restart.
@@ -62,6 +67,8 @@ export const richPocket=(n,k)=>!!k&&roll(n,4)<.21&&mineralAt(n.x,n.z,.64)===k
 export const yieldOf=(n,k)=>seams[k].gives*(richPocket(n,k)?2:1)
 // ---- And what else they are good for ------------------------------------------------
 export const recipes={
+ pourGold:['kiln','Pour a gold bar','forge',{goldOre:3,wood:2},'goldBar',1,'Skim the quartz and pour the gold into a mould.'],
+ pourSilver:['kiln','Pour a silver bar','forge',{silverOre:2,wood:1},'silverBar',1,'Melt down the silver leaves and cast one bar.'],
  temper:['kiln','Temper steel','forge',{nsteel:1},'metal8',2,'Work one nickel steel billet into two tier 8 edges.'],
  deepcast:['kiln','Cast a full mould','forge',{mouldstone:1,ore:2,wood:1},'bar',8,'Cast eight steel billets at once in a single block of soapstone.'],
  wheel:['bench','Dress a grinding wheel','arms',{wheelstone:1},'edge',1800,'Sharpen a sword or bow for 30 minutes with a garnet grinding wheel.'],
@@ -76,6 +83,8 @@ export const recipes={
 }
 // Said once, to whoever has just found their first.
 export const lessons={
+ goldOre:'Keep the yellow threads. Three loads smelt into a gold bar at the bellows furnace.',
+ silverOre:'Two loads make one silver bar. Bring timber for the bellows furnace.',
  heartwood:'Bend ship ribs at a crafting table or make an elven bow at a weapons bench.',
  resin:'Mix a thorn ward at a still or bind an elven bow at a weapons bench.',
  bark:'Make a thorn ward at a still or bind ship ribs at a crafting table.',

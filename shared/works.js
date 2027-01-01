@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 // What a town of one's own is made of. Metres, in the building's own frame,
 // with its front at +z. Nothing here is a mere menu entry: every place of work
 // has a spot where somebody stands and does it.
@@ -29,7 +30,7 @@ export const works={
   desc:'Move provisions below ground to make room for 250 more of each good in the town store.',
   solids:[[0,-.35,4.4,3.8,2.3],[0,1.8,2,1,1.65]]},
  shoreGun:{name:'Shore gun',group:'guard',w:5,d:5,cost:{wood:12,stone:8,ore:8},jobs:2,job:'militia',needs:'shore',grade:1,
-  desc:'Hire militia in the Town Book for 6 crowns each. Fires on raiders and hostile ships within 330 m. A second gunner reloads faster.',
+  desc:'Hire militia in the Town Book for '+crowns(6)+' each. Fires on raiders and hostile ships within 330 m. A second gunner reloads faster.',
   solids:[[0,0,1.7,2.6,1.65],[-1.9,-1.65,.8,.8,.95],[1.9,-1.65,.8,.8,.95]],
   spots:[[-1.29,-.25,1.57,'gaze'],[1.29,-.25,-1.57,'gaze']]},
  smallChest:{name:'Small chest',group:'work',w:1.2,d:.76,cost:{wood:8},capacity:400,

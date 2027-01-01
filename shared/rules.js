@@ -6,7 +6,7 @@ import {furnitureCollision} from './workshop.js'
 import {homeCollision} from './homes.js'
 import {hitsPost} from './foundation.js'
 import {works,isWork,workCollision,malletReach} from './works.js'
-export const goods = {wood:'Timber',stone:'Stone',ore:'Iron',food:'Rations',gold:'Crowns'}
+export const goods = {wood:'Timber',stone:'Stone',ore:'Iron',food:'Rations',gold:'Coin'}
 export const plans = {
   cottage: {name:'Hearth hall', w:5, d:5, cost:{wood:6,stone:4}, desc:'A fire under a good roof. Each new hall adds another worker.'},
   wall:{name:'Rampart', w:4,d:1,cost:{stone:3},desc:'A solid barrier of dressed stone.'},

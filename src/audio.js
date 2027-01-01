@@ -424,6 +424,14 @@ export class Sound{
    return source
   }catch{}
  }
+ pouch(k,gift){
+  const heavy=k==='captainPouch',small=k==='coinPouch'
+  this.emit('cloth',{v:.84,rate:heavy?.74:small?1.34:1})
+  if(heavy)this.emit('thud',{v:.28,delay:.09,rate:.78})
+  // Muffled through the cloth when the seal stays on.
+  const times=small?[.12]:heavy?[.13,.19,.26,.38,.42,.52]:[.1,.19,.32]
+  for(const [i,delay] of times.entries())this.emit('coin',{delay,rate:(small?1.38:heavy?.78:1.06)+.07*(i%3),v:(gift?.37:.88)/(1+.2*i)})
+ }
  play(k,amount=1,pan=0,delay=0){
   if(k==='victory'||k==='st-victory'){this.score.sting('st-victory',amount);return}
   if(!k)return

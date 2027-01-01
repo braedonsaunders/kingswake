@@ -1,4 +1,5 @@
 import {district} from '../shared/streets.js'
+import {crowns} from '../shared/purse.js'
 import {meeting} from '../shared/rook.js'
 import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
@@ -79,9 +80,9 @@ function help(w,p,a){
  }
  if(j?.level===6)return no('Six copies. A purse cannot call them back.')
  if(!j?.fine||held(w,other)||a.fine!==j.fine)return no('The fine has changed. Check it again.')
- if(!(p.gold>=j.fine))return no('You need '+j.fine+' crowns to pay this fine.')
+ if(!(p.gold>=j.fine))return no('You need '+crowns(j.fine)+' to pay this fine.')
  debit(p,{gold:j.fine});settle(w,other,d,'pay')
- w.msg('You paid '+j.fine+' crowns for '+other.name+'.','coin',p.id)
+ w.msg('You paid '+crowns(j.fine)+' for '+other.name+'.','coin',p.id)
  w.msg(p.name+' paid your fine.','',other.id)
 }
 function greet(w,p,key){
@@ -127,7 +128,7 @@ export function justiceAction(w,p,a){
  }
  if(op==='pay'){
   if(six)return say('Six copies. Get a captain’s word or a false name first.')
-  if(!(p.gold>=j.fine))return say('Short of crowns? Surrender to serve your sentence.')
+  if(!(p.gold>=j.fine))return say('Short of coin? Surrender to serve your sentence.')
   debit(p,{gold:j.fine})
   return settle(w,p,town,op)
  }
@@ -137,7 +138,7 @@ export function justiceAction(w,p,a){
   if(six)return say('No one hand can take back six copies.')
   if(!postOf(w,town)?.guards.some(g=>g.hp&&distance(q,g)<5&&clear(town,q,g)))return say('Find a watchman within five paces.')
   const price=bribePrice(j)
-  if(p.gold<price)return say('You need '+price+' crowns.')
+  if(p.gold<price)return say('You need '+crowns(price)+'.')
   debit(p,{gold:price})
  }else if(op==='deed'){
   if(!t.word||six)return say('Bring a captain’s word to the watch.')
@@ -228,7 +229,7 @@ function settle(w,p,d,how,message){
   // Cancel client prediction, including any dodge still in progress.
   w.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
  }
- w.msg(message||copies&&'Six copies remain. Your sentence buys time.'||(paid?'Warrant cleared  ·  '+j.fine+' crowns paid':
+ w.msg(message||copies&&'Six copies remain. Your sentence buys time.'||(paid?'Warrant cleared  ·  '+crowns(j.fine)+' paid':
   how==='caught'?'Taken to the stocks  ·  Your gear is safe':'Surrender accepted  ·  Nothing to pay'),paid?'coin':'toll',p.id)
 }
 // Let out at the back, where there is room to stretch.

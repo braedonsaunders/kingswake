@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {isleAt,hexes,spared,sources,pace,most,mishaps,room12} from '../shared/manitou.js'
 import {roadThreat} from '../shared/marches.js'
@@ -27,7 +28,7 @@ function choices(w,p,walking){
 function mishap(world,p,kind){
  const {w}=world,o=p.isle,m=mishaps[kind],line=floor(random()*m.lines.length);let n
  if(kind==='trip')p.hp=max(1,p.hp-2)
- if(kind==='pocket'){n=min(p.gold,1+floor(random()*3),most.gold-o.gold);if(n<1)return false;debit(p,{gold:n});o.gold+=n}
+ if(kind==='pocket'){n=min(p.gold,1+floor(random()*3),most.gold-o.gold);if(n<1)return false;debit(p,{gold:n});o.gold=plusCoin(o.gold,n)}
  if(kind==='raven'){if(p.goods.food<1)return false;debit(p,{food:1});o.food++}
  o.n++;o.last=[kind,...o.last||[]].slice(0,3)
  world.emit({type:'isle',op:'mishap',only:p.id,kind,line,n})
@@ -65,7 +66,7 @@ export function hush(world,p){
 export function giveBack(world,p,fail){
  const {w}=world,had=hexes(p),b=book(w)
  if(!had.length)return false
- if(had.includes('cashbox')){if(p.gold<60)return fail('It is short by '+(60-p.gold)+' crowns, and it knows'),true;debit(p,{gold:60})}
+ if(had.includes('cashbox')){if(p.gold<60)return fail('It is short by '+crowns(60-p.gold)+', and it knows'),true;debit(p,{gold:60})}
  p.keeps=p.keeps.filter(k=>!had.includes(k))
  // By the time you look round, it is back where you found it.
  for(const [k,at] of [['cashbox','grand.cashbox'],['yellow','crater.stone'],['knob','lots.knob']])if(had.includes(k))delete b.found[at]

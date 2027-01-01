@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import './cards.css'
 import {cards,waters,strengths,totals,canPlay,count,legalDeck,deckMin,deckMax,starter} from '../shared/cards.js'
 import {rivals,rivalAt,seatOf} from '../shared/rivals.js'
@@ -28,7 +29,7 @@ export function makeCards(g,{send,resume,enter,note}){
   const gold=g.p.gold,stake=r.stake
   show('lobby',`<div class="stage"><div class="sit"><div class="who"><img src="/art/cards/who-${id}.webp" alt=""></div><div class="words"><small>Three Waters · ${beaten?'You have beaten '+r.name:g.p.beat?.length?g.p.beat.length+' of '+rivals.length+' beaten':'A game of cards'}</small><h2>${r.name}</h2>
    <p>${beaten?r.again:r.hello}</p>
-   <div class="ways"><button class="action" data-c="deal">${gold>=stake?'Play for '+stake+' crowns':'Play for nothing'}</button><button class="secondary" data-c="deck">Look through your cards</button><button class="secondary" data-c="rules">How it is played</button><button class="secondary" data-c="close">Not now</button></div></div></div></div>`)
+   <div class="ways"><button class="action" data-c="deal">${gold>=stake?'Play for '+crowns(stake):'Play for nothing'}</button><button class="secondary" data-c="deck">Look through your cards</button><button class="secondary" data-c="rules">How it is played</button><button class="secondary" data-c="close">Not now</button></div></div></div></div>`)
   voice(beaten?r.again:r.hello,r.name)
  }
  const rules=[['Three waters, three days.','Whoever holds more of the three waters at sundown takes the day. Take two days and it is over.'],
@@ -179,7 +180,7 @@ export function makeCards(g,{send,resume,enter,note}){
   const d=document.createElement('div');d.id='ct-end';const r=t.rival&&rivalAt(t.rival)
   d.innerHTML=`<div><small>Three Waters</small><h2>${t.over.who===2?'Nobody’s lake':won?(t.over.left?'They have left the table':'The lake is yours'):t.over.left?'You leave the table':'Not tonight'}</h2>${r&&t.say?`<p>${t.say.text}</p>`:''}
    ${e.prize?.length?`<div class="prize">${[...new Set(e.prize)].map(k=>cardHTML(k,'prize'))+''}</div><p class="rule">${e.prize.map(k=>cards[k].n).filter((n,i,l)=>l.indexOf(n)===i).join(', ')}${e.prize.length>1&&new Set(e.prize).size===1?' × '+e.prize.length:''} — yours to keep</p>`:''}
-   ${e.gold?`<p class="gold">+${e.gold} crown${e.gold===1?'':'s'}</p>`:''}${e.rank?`<p class="gold">${e.rank}</p>`:''}
+   ${e.gold?`<p class="gold">+${crowns(e.gold)}</p>`:''}${e.rank?`<p class="gold">${e.rank}</p>`:''}
    <div class="ways">${t.mess?'':r?'<button class="action" data-c="again">Another</button>':'<button class="action" data-c="rematch" data-to="'+t.seats[1-t.me].id+'">Ask for another</button>'}${r?'<button class="secondary" data-c="deck">Look through your cards</button>':''}<button class="secondary" data-c="close">Get up from the table</button></div></div>`
   stage.append(d);if(r)id=r.id
  }

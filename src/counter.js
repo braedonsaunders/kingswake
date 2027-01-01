@@ -1,3 +1,4 @@
+import {crowns,fromSilver,readAmount} from '../shared/purse.js'
 import './counter.css'
 import {icon} from './icons.js'
 import {turntable} from './pack.js'
@@ -8,7 +9,7 @@ import {asset} from './asset.js'
 
 const {min,max,floor}=Math
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const money=n=>n==null?'':esc(n)+' '+icon('gold')
+const money=n=>n==null?'':crowns(n,true)+' '+icon('gold')
 const short=s=>(s||'').match(/[^.!?]+[.!?]?/g)?.slice(0,2).join('')||''
 const art=i=>{
  const k=String(i.art||i.id)
@@ -24,6 +25,7 @@ const holdTime=650
 // One counter for both sides of a deal. A changing source returns fresh data,
 // never DOM. Keep the clerk's replies and stock updates out of the search box.
 export function makeCounter(g,{modal,page,resume,turn}){
+ let adjusting
  let root,grid,find,source,s,section,mode,order,rows,index,amount,model,showing,stamp,held,trying,compared,inTabs
  const get=k=>root.querySelector('.ct-'+k)
  const active=()=>g.mode==='dialog'&&!!root?.isConnected&&!root.parentElement.hidden
@@ -45,7 +47,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  function why(i,op,n){
   if(op==='sell')return i.refuse||(!limit(i,op)?'Not wanted':i.quote&&!price(i,op,n)?'Too few':'')
   if(i.preview)return ''
-  return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough crowns':!limit(i,op)?'No room':'')
+  return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough coin':!limit(i,op)?'No room':'')
  }
  function open(data){
   source=data;s=typeof data==='function'?data():data
@@ -74,7 +76,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    else if(k==='sort')sort()
    else if(k==='try')act(k)
    else if(k==='mode')switchTo(mode==='buy'?'sell':'buy')
-   else if(k==='less'||k==='more')step(k==='less'?-1:1)
+   else if(k==='less'||k==='more'){if(!item()?.formatQty||!e.detail)step(k==='less'?-1:1)}
    else if(k==='compare'){compared=!compared;detail()}
    else if(k.startsWith('control'))s.controls[+k.slice(7)].run(item(),step)
    else if(k.startsWith('tab')){focusTabs(false);tab(+k.slice(3))}
@@ -82,10 +84,20 @@ export function makeCounter(g,{modal,page,resume,turn}){
   }
   root.onpointerdown=e=>{
    const b=e.target.closest('button'),op=b?.dataset.ct
+   if(!e.button&&item()?.formatQty&&(op==='less'||op==='more')){
+    e.preventDefault();root.setPointerCapture(e.pointerId)
+    adjusting={dir:op==='more'?1:-1,time:performance.now(),id:item().id}
+    return
+   }
    if(e.button||b?.disabled||!['buy','sell'].includes(op))return
    e.preventDefault();root.setPointerCapture(e.pointerId);start(op,'pointer')
   }
   root.onpointerup=e=>{
+   if(adjusting){
+    const {id,time,dir}=adjusting;adjusting=null
+    if(item()?.id===id&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.ct-step'))step(dir,false,performance.now()-time>=holdTime)
+    return
+   }
    if(held?.from!=='pointer')return
    if(document.elementFromPoint(e.clientX,e.clientY)?.closest('button')?.dataset.ct===held.op)release('pointer')
    else cancel()
@@ -144,7 +156,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    const value=mode==='sell'?i.sell:i.price,bad=mode==='buy'&&price(i,mode,1)>s.purse
    const offer=mode==='buy'&&(i.disabled||i.stock===0&&'Sold out')||i.badge
    const lot=i.lot>1?' ×'+i.lot:''
-   return button(j,`<span class="ct-art">${art(i)}</span><span class="ct-name">${esc(i.name+lot)}</span><span class="ct-cost">${offer?esc(offer):money(value)}${i.unit?' / '+esc(i.unit):''}</span>${i.have?'<small>×'+esc(i.have)+'</small>':''}`,`class="ct-tile${bad?' costly':''}${offer?' marked':''}" data-item="${esc(i.id)}" title="${esc(i.name+lot)}"`)
+   return button(j,`<span class="ct-art">${art(i)}</span><span class="ct-name">${esc(i.name+lot)}</span><span class="ct-cost">${offer?esc(offer):money(value)}${i.unit?' / '+esc(i.unit):''}</span>${i.have?'<small>×'+esc(i.formatQty?i.formatQty(i.have):i.have)+'</small>':''}`,`class="ct-tile${bad?' costly':''}${offer?' marked':''}" data-item="${esc(i.id)}" title="${esc(i.name+lot)}"`)
   }).join('')||'<p>'+(query?'No matches':mode==='sell'?'Nothing to sell here.':'Nothing on this shelf.')+'</p>'
   s.paint?.(grid)
   const at=rows.findIndex(i=>i.id===old)
@@ -155,7 +167,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  function select(j,reset=true,move=true){
   if(reset){cancel();trying=compared=false}
   index=max(0,min(j,rows.length-1))
-  if(reset)amount=s.amounts?.[0]||s.amount||1
+  if(reset)amount=item()?.formatQty?fromSilver(1):s.amounts?.[0]||s.amount||1
   grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
   const el=grid.children[index]
   el?.setAttribute('aria-pressed','true')
@@ -179,7 +191,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    const better=lower?value<compare:value>compare
    return '<div>'+esc(name)+'<b>'+(compared&&compare!=null?esc(compare)+' → ':'')+esc(value+unit)+(change?'<em class="'+(better?'better':'worse')+'">'+(value>compare?' ↑':' ↓')+'</em>':'')+'</b></div>'
   }).join('')
-  text.innerHTML=`<small>${esc([i.grade,i.stock!=null?i.stock+' in stock':'',i.have!=null?'You have '+i.have:''].filter(Boolean).join('   ·   '))}</small><h3>${esc(i.name)}${i.lot>1?' × '+esc(i.lot):''}</h3><div class="ct-stats">${stats}</div><p>${esc(short(i.text))}</p>`
+  text.innerHTML=`<small>${esc([i.grade,i.stock!=null?i.stock+' in stock':'',i.op==='give'||i.op==='ask'?i.badge:i.have!=null?'You have '+i.have:''].filter(Boolean).join('   ·   '))}</small><h3>${esc(i.name)}${i.lot>1?' × '+esc(i.lot):''}</h3><div class="ct-stats">${stats}</div><p>${esc(short(i.text))}</p>`
   text.scrollTop=0
   actions()
  }
@@ -191,7 +203,10 @@ export function makeCounter(g,{modal,page,resume,turn}){
   if(i){
    const n=max(1,limit(i,mode)),steps=s.amounts
    amount=min(amount,n)
-   if(n>1){
+   if(i.formatQty&&limit(i,mode)>0){
+    html+='<div class="ct-step">'+button('less','−','aria-label="Less silver"')+'<input aria-label="Coin amount" class="ct-amount" maxlength="24" value="'+i.formatQty(amount)+'">'+button('more','+','aria-label="More silver"')+'</div>'
+    hints.push(hint('LT RT','Hold ±','10 silver'))
+   }else if(n>1){
     html+='<div class="ct-step">'+button('less','−','aria-label="Fewer"')+'<b>'+amount+(i.lot>1?' × '+esc(i.lot):'')+'</b>'+button('more','+','aria-label="More"')+'</div>'
     hints.push(hint('LT RT','− +','Amount'))
    }
@@ -199,7 +214,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
     if(!s.on?.[op]||!trade(i,op)||mode==='sell'&&op==='buy')continue
     const qty=min(amount,max(1,limit(i,op))),reason=why(i,op,qty),name=label(i,op)
     const value=price(i,op,qty)
-    html+=button(op,esc(reason||name+(qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
+    html+=button(op,esc(reason||name+(i.formatQty?' '+i.formatQty(qty):qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
     hints.push(hint(op==='buy'?'A':'X',op==='buy'?'Enter':'X',name))
    }
    const fit=i.fit||i.actions?.try||s.on?.try&&i.actions?.try!==false,compare=i.stats?.some(v=>v.compare!=null)
@@ -210,7 +225,26 @@ export function makeCounter(g,{modal,page,resume,turn}){
    }
    if(n>1&&!steps)hints.push('Hold for all')
   }
+  const previous=get('amount'),editing=previous&&previous===document.activeElement&&previous.dataset.id===i?.id
   box.innerHTML=html
+  const field=get('amount')
+  if(field){
+   field.dataset.id=i.id
+   field.onfocus=()=>field.select()
+   field.oninput=()=>{
+    const v=readAmount(field.value)
+    field.setCustomValidity(!v?'Try 12s 50c or 3c.':v>limit(i,mode)?'More than available.':'')
+    field.setAttribute('aria-invalid',String(!field.validity.valid))
+    for(const op of ['buy','sell']){
+     const b=box.querySelector('[data-ct="'+op+'"]')
+     if(!b)continue
+     b.disabled=!field.validity.valid||!!why(i,op,v)
+     b.textContent=b.disabled?'Check amount':label(i,op)+' '+i.formatQty(min(v,limit(i,op)))
+    }
+    if(field.validity.valid)amount=v
+   }
+   if(editing){field.value=previous.value;field.focus();field.setSelectionRange(previous.selectionStart,previous.selectionEnd);field.oninput()}
+  }
   if(s.on?.sell&&s.on?.buy)hints.push(hint('Menu','Tab',mode==='sell'?'Buy list':'Sell list'))
   if(!s.controls?.some(c=>c.key==='L3'))hints.push(hint('L3','S','Sort'))
   hints.push(hint(s.search?'Y':'R3','/','Search'))
@@ -229,13 +263,14 @@ export function makeCounter(g,{modal,page,resume,turn}){
   }
   if(op==='buy'&&mode==='sell')op='sell'
   if(!trade(i,op))return
+  if(!all&&i.formatQty&&!get('amount')?.reportValidity())return
   const n=limit(i,op)
   if(!n||why(i,op,all?n:min(amount,n)))return
   s.on?.[op]?.(i,all?n:min(amount,n),all)
  }
  function cancel(){
   if(held?.from==='pad')pad.take(held.k)
-  held=null;root?.style.removeProperty('--progress');root?.removeAttribute('data-hold')
+  adjusting=null;held=null;root?.style.removeProperty('--progress');root?.removeAttribute('data-hold')
  }
  function start(op,from,k){
   if(held||!item()||!trade(item(),op))return
@@ -248,9 +283,14 @@ export function makeCounter(g,{modal,page,resume,turn}){
   cancel()
   if(active()&&item()?.id===id)act(op,!s.amounts&&performance.now()-time>=holdTime)
  }
- function step(d,wrap=false){
+ function step(d,wrap=false,large=false){
   if(!item())return
   const n=max(1,limit(item(),mode)),a=s.amounts?.filter(q=>q<=n)
+  if(item().formatQty){
+   get('amount')?.blur()
+   amount=min(n,max(min(n,fromSilver(1)),amount+d*fromSilver(large?10:1)))
+   return actions()
+  }
   if(a?.length){
    const j=a.indexOf(amount)+d
    amount=a[wrap?(a.length+j)%a.length:max(0,min(a.length-1,j))]
@@ -273,6 +313,16 @@ export function makeCounter(g,{modal,page,resume,turn}){
  }
  function key(e){
   const k=e.code
+  if(e.target===get('amount')){
+   if(k==='Enter'||k==='Escape'){
+    e.preventDefault()
+    if(k==='Enter'&&!e.target.reportValidity())return true
+    e.target.blur()
+    if(k==='Enter')act(mode)
+    else actions()
+   }
+   return true
+  }
   if(e.target===find){
    if(['Enter','Escape','ArrowDown'].includes(k)){
     find.blur();e.preventDefault();focusTabs(false)
@@ -283,7 +333,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   const control=s.controls?.find(c=>c.code===k)
   if(control){if(!control.disabled&&!e.repeat)control.run(item(),step);e.preventDefault();return true}
   if(/^Arrow/.test(k))move(Number(k==='ArrowRight')-Number(k==='ArrowLeft'),Number(k==='ArrowDown')-Number(k==='ArrowUp'))
-  else if(k==='Minus'||k==='Equal')step(k==='Minus'?-1:1)
+  else if(k==='Minus'||k==='Equal')step(k==='Minus'?-1:1,false,e.repeat||e.shiftKey)
   else if(e.repeat){e.preventDefault();return true}
   else if(k==='KeyQ'||k==='KeyE'){if(s.page)return false;tab(section+(k==='KeyQ'?-1:1))}
   else if(k==='Slash')find.focus()
@@ -305,7 +355,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   const d=Number(pad.hit(5))-Number(pad.hit(4))
   if(d)return s.page?turn(d):tab(section+d)
   const z=Number(pad.down(7))-Number(pad.down(6))
-  if(again(z?'ctz'+z:x?'ctx'+x:y?'cty'+y:''))z?step(z):move(x,y)
+  if(again(z?'ctz'+z:x?'ctx'+x:y?'cty'+y:''))z?step(z,false,true):move(x,y)
   for(const [k,op] of [[0,mode],[2,'sell']]){
    if(pad.held(k)>=holdTime&&!s.amounts){pad.take(k);if(held?.id===item()?.id&&held?.op===op)act(op,true);cancel();return}
    if(pad.tap(k,holdTime)){act(op);cancel();return}

@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {veins,stands,outcrops,bend,mineralAt} from '../shared/resources.js'
+import {stringers,veins,stands,outcrops,bend,mineralAt} from '../shared/resources.js'
 import {reserveAt} from '../shared/reserves.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
-import {seamOf,seamAt,seams,again,richPocket} from '../shared/materials.js'
+import {seamRest,yieldOf,seamOf,seamAt,seams,again,richPocket} from '../shared/materials.js'
 import {startSpot} from '../shared/start.js'
 import {rockStrikes} from '../shared/woods.js'
 
@@ -42,7 +42,7 @@ test('wood and iron-bearing rock are in reach of the canoe and the first ship',(
 })
 test('the three largest deposits each span over 700 metres with 250 or more mineable rocks',()=>{
  const giant=veins.filter(v=>v.length>=750)
- assert.deepEqual(new Set(giant.map(q=>q.k)),new Set(Object.keys(seams)))
+ assert.deepEqual(new Set(giant.map(q=>q.k)),new Set(['nickel','garnet','soapstone']))
  for(const v of giant){
   const part=dry(v,v.length/2+v.width).filter(r=>r.type==='rock'&&r.s>=.7&&mineralAt(r.x,r.z,0))
   const rocks=part.filter(r=>seamOf(r)===v.k)
@@ -101,5 +101,20 @@ test('the visible mineral runs follow the same bends and stop short of the ends'
    assert.equal(mineralAt(x-q.width*q.dz*1.01,z+q.width*q.dx*1.01,0),null)
   }
   assert.equal(mineralAt(q.x+q.length*.49*q.dx,q.z+q.length*.49*q.dz,.2),null)
+ }
+})
+
+test('rare seams each give a few loads and stay worked through a restart',()=>{
+ assert.equal(stringers.filter(v=>v.k==='goldOre').length,10)
+ assert.equal(stringers.filter(v=>v.k==='silverOre').length,16)
+ for(const q of stringers){
+  assert.ok(!a.water(q.x,q.z)&&!reserveAt(q.x,q.z))
+  const rocks=dry(q,60).filter(r=>seamOf(r)===q.k)
+  const loads=rocks.reduce((s,n)=>s+yieldOf(n,q.k),0)
+  assert.ok(loads>=3&&loads<=6,q.id+' '+loads)
+  assert.ok(seams[q.k]&&seamRest(q.k)>again)
+  const worked=JSON.parse(JSON.stringify({picked:{['r'+rocks[0].id]:seamRest(q.k)}}))
+  assert.equal(seamAt(worked,rocks[0],again),null)
+  assert.equal(seamAt(worked,rocks[0],seamRest(q.k)),q.k)
  }
 })

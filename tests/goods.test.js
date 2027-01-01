@@ -4,7 +4,7 @@ import {World} from './sailors.js'
 import {found} from '../server/holds.js'
 import {tally} from '../shared/slots.js'
 import {syncStorage,emptyGoods,gather,give,pay,move,hold,store,exchange,materials,reward,prize} from '../server/goods.js'
-import {chestSize,burden,fits,holdLimit,loadOf,nearby,cargoKeys,manages} from '../shared/goods.js'
+import {valuables,chestSize,burden,fits,holdLimit,loadOf,nearby,cargoKeys,manages} from '../shared/goods.js'
 
 function lake(){
  const heard=[],world=new World(null,m=>heard.push(m)),{w}=world
@@ -237,7 +237,8 @@ test('1,000 randomized actions conserve every stack and crown across two players
  const amount=Object.fromEntries(keys.map(k=>[k,k==='gold'?300:6]))
  for(const p of players)give(p,amount)
  for(const h of towns)give(store(w,h),amount)
- for(const box of boxes)for(const k of cargoKeys)box.goods[k]=3
+ // Three of every cargo now exceeds the small chest before the first turn.
+ for(const box of boxes)for(const k of cargoKeys)box.goods[k]=box===boxes[0]?2:3
  function total(){
   syncStorage(world)
   const totals=Object.fromEntries(keys.map(k=>[k,0]))
@@ -410,7 +411,26 @@ test('a clan keeps crowns in its store, and a stranger can only add to them',()=
  move(b,'store','pack',5);assert.equal(b.gold,3,'not theirs to take')
  w.clans=[{id:900,name:'Two',lead:a.id,with:[a.id,b.id],asked:[]}];a.kin=[b.id];b.kin=[a.id];heard.length=0
  move(b,'store','pack',15);assert.equal(b.gold,18);assert.equal(kept(),was+10)
- assert.ok(heard.some(m=>m.text==='Elm took 15 crowns from the store at '+left.name),'the other one is told')
+ assert.ok(heard.some(m=>m.text==='Elm took 150 silver from the store at '+left.name),'the other one is told')
  for(const n of [0,-5,1.5,9999])move(b,'store','pack',n)
  move(a,'pack','store',11);assert.equal(a.gold,10);assert.equal(b.gold,18);assert.equal(kept(),was+10)
+})
+
+test('sealed coin and bars take up pack weight and hold space without paying into the purse',()=>{
+ const world=new World(),p=world.add('ash','Ash'),gold=p.gold
+ const expected={coinPouch:5,pursePouch:25,captainPouch:120,silverBar:100,goldBar:1000}
+ const aboard=hold(p.ship),load=loadOf(aboard.goods)
+ for(const [k,silver] of Object.entries(expected)){
+  assert.equal(valuables[k].silver,silver)
+  const before=burden(p).weight
+  assert.ok(give(p,{[k]:1}))
+  assert.ok(burden(p).weight>before)
+  assert.ok(move(p,aboard,{[k]:1}))
+  assert.equal(burden(p).weight,before)
+ }
+ assert.equal(loadOf(aboard.goods),load+5)
+ assert.equal(p.gold,gold)
+ const again=new World(JSON.parse(JSON.stringify(world.save()))).add('ash','Ash')
+ for(const k of Object.keys(expected))assert.equal(again.ship.goods[k],1)
+ assert.equal(again.gold,gold)
 })

@@ -11,6 +11,7 @@ import {followThrough,tip as workingEnd} from './followThrough.js'
 import {twoHands,arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
 import {weaponHand,poseWeapon} from './armsHands.js'
+import {showFind} from './foundGear.js'
 import {dressArm} from './cuffs.js'
 import {fitting} from './people.js'
 const carried=k=>Object.hasOwn(arms,k)||isThrown(k)
@@ -464,7 +465,7 @@ export function makeHands() {
   const splitRing=new THREE.Mesh(new THREE.TorusGeometry(.39,.062,7,28,PI*1.74),
     new THREE.MeshStandardMaterial({color:0xe9ae4f,metalness:.55,roughness:.38}));
   splitRing.position.set(.37,1.34,.13);
-  let shieldName;
+  let shieldName,lastFind,lastTales,mitts,coat;
   const offhand=new Map();
   scene.add(grip,arm,support,left,pluck,shieldGrip);
   let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,reading=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
@@ -542,6 +543,14 @@ export function makeHands() {
     run=damp(run,game.lean?.run?smooth(speed,.65,1):0,9,dt);
     fall=damp(fall,clamp((game.vy||0)*.036,-.27,.21),10,dt);
     dressArm(arm,plates,p);dressArm(support,otherPlates,p);
+    if(lastFind!==model||lastTales!==p.tales?.length||mitts!==wornOf(p,'hands')||coat!==wornOf(p,'body')){
+      lastFind=model;lastTales=p.tales?.length;mitts=wornOf(p,'hands');coat=wornOf(p,'body')
+      showFind(model.group,p,equipped)
+      for(const sleeve of [arm,support]){
+        showFind(sleeve,p,'furMitts',10,mitts==='furMitts')
+        showFind(sleeve,p,'quiltJack',10,coat==='quiltJack')
+      }
+    }
     const which=wornOf(p,'shield');
     if(which!==shieldName){
       if(!shields[which]){
@@ -549,6 +558,7 @@ export function makeHands() {
       }
       shieldGrip.clear();shieldGrip.add(shields[which],splitRing);shieldName=which;
     }
+    if(which==='targe')showFind(shieldGrip,p,which,10)
     splitRing.visible=rankOf(p,'cutwardens')>=2;
     if(which!=='buckler')finishGear(shields[which],which,tierOf(p,which))
     const hitAge=time-(feedback.time??-10);

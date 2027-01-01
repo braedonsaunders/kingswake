@@ -66,7 +66,7 @@ test('words do not go through a wall, but they do go through a door',()=>{
  assert.equal(walled(t,inside,side),true,'the side wall')
  assert.equal(walled(t,inside,at(1,1)),false,'one room')
 })
-test('one crown is not crowns',()=>{assert.equal(crowns(1),'1 crown');assert.equal(crowns(0),'0 crowns');assert.equal(crowns(12),'12 crowns')})
+test('whole amounts display in silver',()=>{assert.equal(crowns(1),'10 silver');assert.equal(crowns(0),'0 silver');assert.equal(crowns(12),'120 silver')})
 
 test('a passenger aboard goes through the same rescue as the captain and is not split onto the pier',()=>{
  const news=[],w=new World(null,()=>{}),a=w.add('one','Rowan'),b=w.add('two','Iris'),s=a.ship

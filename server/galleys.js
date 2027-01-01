@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {galleyHelm,pilotTick,pilotOf} from './paddle.js'
 import {damageBoat} from './marine.js'
 import {armedTool} from '../shared/arms.js'
@@ -56,7 +57,7 @@ function board(world,p,a,closing=false){
   if(p.justice?.level)return tell(world,p,'“Not with the watch looking for you,” says the hand at the plank')
   if(L.barred>w.time)return tell(world,p,'“Not you,” says the hand at the plank. “Not today.”')
   if(p.ship?.bill&&!p.mate)return tell(world,p,'Your freight has to go by ship')
-  if(p.gold<fare)return tell(world,p,'A ticket is '+fare+' crowns')
+  if(p.gold<fare)return tell(world,p,'A ticket is '+crowns(fare))
   debit(p,{gold:fare});L.paid=a.id;L.stow=false
   settle(world,p,a.id,GATE.x,GATE.z,-.45)
   send(world,p,{galley:{id:a.id,op:'aboard'}});say(world,a.id,'bell');return
@@ -75,7 +76,7 @@ function board(world,p,a,closing=false){
 }
 function ticket(world,p,id){
  const {w}=world,L=p.line
- if(p.gold>=fare){debit(p,{gold:fare});L.paid=id;L.stow=false;tell(world,p,'The purser meets you at the rail with a ticket  ·  −'+fare+' crowns','coin')}
+ if(p.gold>=fare){debit(p,{gold:fare});L.paid=id;L.stow=false;tell(world,p,'The purser meets you at the rail with a ticket  ·  −'+crowns(fare),'coin')}
  else{L.stow=true;tell(world,p,'No crowns for a ticket. You are put down as freight, as far as the next town')}
 }
 // Wave, and a passenger boat stops for you. Blow her own horn at her and she
@@ -248,7 +249,7 @@ function box(world,p,a){
  p.keeps??=[];const first=!p.keeps.includes('horn');if(first){p.keeps.push('horn');lore(world,p)}
  // He will not notice until he sits down again. After that there is not long.
  if(!loud)b.found={at:now+he.left+14,by:p.id}
- say(world,id,'open',{by:p.id,n,quiet:!loud,first,given});tell(world,p,'+'+n+' crowns'+(first?'  ·  and a brass horn':''),'coin')
+ say(world,id,'open',{by:p.id,n,quiet:!loud,first,given});tell(world,p,'+'+crowns(n)+(first?'  ·  and a brass horn':''),'coin')
  if(loud)wanted(world,p,2,'galley')
 }
 function purse(world,p,a){
@@ -326,7 +327,7 @@ export function galleyAction(world,p,a){
   if(page(w,d.id).lost?.includes('steward'))return
   const c=crew.steward;if(hypot(c.x-d.x,c.z-d.z)>4||abs(d.y-Y1)>1)return
   if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return tell(world,p,'You could not eat another thing')
-  if(p.gold<supper)return tell(world,p,'Supper is '+supper+' crowns')
+  if(p.gold<supper)return tell(world,p,'Supper is '+crowns(supper))
   debit(p,{gold:supper});p.hp=100;p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=100;return world.emit({type:'galley',id:d.id,op:'supper',only:p.id})
  }
  if(a.op==='horn'){

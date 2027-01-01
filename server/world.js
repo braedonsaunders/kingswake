@@ -1,4 +1,6 @@
 import {tickCompanions,companionAction} from './companions.js'
+import {coinSave,readCoins} from './coinSave.js'
+import {crowns} from '../shared/purse.js'
 import {answer} from './clanWars.js'
 import {joinManitou,tickManitou} from './manitou.js'
 import {magicAction,tickMagic,joinMagic,leaveMagic} from './magic.js'
@@ -61,7 +63,7 @@ import {initJobs,joinJobs,leaveJobs,jobAction,tickJobs} from './jobs.js'
 import {haulAction} from './haulage.js'
 import {marbleAction} from './youngsters.js'
 import {initPlaces,joinPlaces,tickPlaces,siteAction,spotBeast,tell} from './places.js'
-import {tickDrift,takeBottle} from './drift.js'
+import {tickDrift,takeBottle,treasureAction} from './drift.js'
 import {initWaterMeetings,markNewPlayer,leaveWaterMeetings,waterMeetings,tickWaterMeetings,meetingAction} from './waterMeetings.js'
 import {initRaces,tickRaces} from './races.js'
 import {initArchery,tickArchery} from './archery.js'
@@ -137,6 +139,7 @@ function restoreLine(saved){
 const stepTime=.1
 export class World{
  constructor(saved,emit=()=>{},chart=loadAtlas()){
+  saved=readCoins(saved)
   if(saved?.w)restoreLine(saved)
   this.w=saved?.w||fresh()
   this.w.yearStart??=yearStartFor(this.w.time)
@@ -182,7 +185,7 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+  return coinSave({ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
  }
  // The rectangles where an older ground is still in force.
  kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}
@@ -276,6 +279,7 @@ export class World{
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
+  if(a.type==='treasure')return treasureAction(this,p,a)
   if(a.type==='bottle')return takeBottle(this,p,a.id)
   if(a.type==='dive')return diveAction(this,p,a)
   if(a.type==='war'&&this.w.fleet?.battle?.ice)return answer(this,p,a.id)
@@ -402,6 +406,10 @@ export class World{
   for(const p of this.active.values())if(p.winterMail){
    this.msg(p.winterMail.shift(),'anchor',p.id)
    if(!p.winterMail.length)delete p.winterMail
+  }
+  for(const p of this.active.values())if(p.newCoin){
+   delete p.newCoin
+   this.msg('Your money is now counted in silver and copper. One crown is '+crowns(1)+'. Your balance is unchanged.','coin',p.id)
   }
   for(const p of this.active.values())if(p.tierNotice||p.willNotice){
    const note=p.tierNotice

@@ -1,3 +1,4 @@
+import {amountOf,copper} from '../shared/purse.js'
 // Server-authoritative player-to-player trading.
 // Goods and crowns stay in each player's own pack until both agree on the same
 // terms revision, then move in a single atomic settle() call. Dropping a
@@ -83,7 +84,7 @@ export function tickBarter(world){
 }
 
 function ownQty(p,k){
- return k==='gold'?Math.max(0,Math.floor(p.gold||0)):Math.max(0,Math.floor(p.goods?.[k]||0))
+ return k==='gold'?Math.max(0,p.gold||0):Math.max(0,Math.floor(p.goods?.[k]||0))
 }
 
 export function barterAction(world,p,a){
@@ -158,6 +159,10 @@ export function barterAction(world,p,a){
   if(!validKey(k))return
   let n=Math.floor(Number(a.n))
   if(!Number.isSafeInteger(n)||n<0)n=0
+  if(k==='gold'&&a.copper!==undefined){
+   if(!Number.isSafeInteger(a.copper)||a.copper<0||copper(amountOf(a.copper))!==a.copper)return
+   n=amountOf(a.copper)
+  }
   if(op==='give')n=Math.min(n,ownQty(p,k))
   else n=Math.min(n,9999)
   const bag=s[op][p.id]

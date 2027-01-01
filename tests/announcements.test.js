@@ -23,7 +23,7 @@ test('a water is announced once, with any rank on the same line of notices',t=>{
  a.event(bay)
  const text=read()
  assert.match(text,/West Bay/)
- assert.match(text,/Newcomer · \+10 crowns/)
+ assert.match(text,/Newcomer · \+100 silver/)
  assert.doesNotMatch(text,/Forty islands|waters named/)
  read(4000)
  assert.ok(el.hidden)

@@ -3,6 +3,7 @@ import {keptAnimal,litter,puppy,dogPlace,looseEarth} from '../shared/keptAnimals
 import {ANIMAL_KINDS} from '../shared/animals.js'
 import {passage} from './factions.js'
 import {stride,footing} from './keptAnimals.js'
+import {crowns} from '../shared/purse.js'
 
 const {hypot,atan2,abs,max}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),face=(a,b)=>atan2(b.x-a.x,a.z-b.z)
@@ -86,7 +87,7 @@ export function tickCompanions(world){
    if(d.dig>t)continue
    delete d.dig
    if(q&&within(d,q)&&looseEarth(world.atlas,v,d)&&give(p,{gold:1})){
-    world.msg(name+' unearths a green copper crown.  ·  +1 crown','coin',p.id)
+    world.msg(name+' unearths a green copper crown.  ·  +'+crowns(1),'coin',p.id)
    }
   }
   const perch=!d.wait&&dogPlace(p,v)

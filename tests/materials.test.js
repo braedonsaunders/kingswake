@@ -13,11 +13,12 @@ import {armour} from '../shared/armour.js'
 const world=new World(),chart=world.atlas.source||world.atlas
 const rocks=(x,z,n=6)=>{const out=new Map();for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const r of nearbyGrove(chart,x+i*90,z+j*90,62))if(r.type==='rock'&&r.s>=.7)out.set(r.id,r);return [...out.values()]}
 
-test('every find is sold somewhere, is good for something, and has a picture and a word about it',()=>{
+test('every find has buyers, is good for something, and has a picture and a word about it',()=>{
  for(const k in finds){
   assert.ok(cargoKeys.includes(k)&&weights[k]>0&&wares[k].base>0,k)
   assert.ok(Object.values(all).some(r=>r[3][k]),k+' makes nothing');assert.ok(lessons[k].length<100,k)
-  for(const want of ['makes','wants'])assert.ok(Object.keys(trades).some(id=>role(id,k)===want),k)
+  assert.ok(Object.keys(trades).some(id=>role(id,k)==='wants'),k)
+  assert.equal(Object.keys(trades).some(id=>role(id,k)==='makes'),!['goldOre','silverOre'].includes(k),k)
   assert.ok(existsSync(new URL('../public/art/gear/'+k+'.webp',import.meta.url)),k)
  }
  assert.ok(existsSync(new URL('../public/art/gear/nsteel.webp',import.meta.url)))
@@ -50,5 +51,23 @@ test('all equipment tiers take two real materials without increasing the grind',
    assert.equal(Object.keys(c).length,2)
    for(const [key,n] of Object.entries(c))assert.ok(stock[key]&&key.endsWith(String(t))&&n>0&&n<=2,key)
   }
+ }
+})
+test('native silver and gold in quartz each have a solid pack model and all treasure has a display name',async()=>{
+ const {provision,drawn}=await import('../src/supplies.js')
+ const {nameOf}=await import('../src/itemName.js')
+ const {valuables}=await import('../shared/goods.js')
+ for(const k of Object.keys(valuables))assert.equal(nameOf(k),valuables[k].name)
+ for(const k of ['goldOre','silverOre']){
+  assert.ok(drawn(k))
+  const item=provision(k)
+  let vertices=0
+  item.traverse(o=>{
+   if(!o.geometry)return
+   o.geometry.computeBoundingSphere()
+   assert.ok(o.geometry.boundingSphere.radius>0&&o.geometry.boundingSphere.radius<1)
+   vertices+=o.geometry.attributes.position.count
+  })
+  assert.ok(vertices>300)
  }
 })

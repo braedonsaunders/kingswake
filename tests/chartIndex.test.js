@@ -28,8 +28,8 @@ test('a French River fall leads to the upper bank, out of the current and above 
 test('a camp that is cleared but still has supplies stays in the list until they are taken',()=>{
  const g=lake(),camp=camps[0],state=g.w.province.encounters[camp.id]={cleared:true}
  const find=()=>matches(g,ports,camp,'camp').find(o=>o.key==='a.'+camp.id)
- assert.match(spoils(camp,state),/crowns/)
- assert.match(find().detail,/Unguarded · \d+ crowns/)
+ assert.match(spoils(camp,state),/silver/)
+ assert.match(find().detail,/Unguarded · \d+ silver/)
  assert(matches(g,ports,camp,'camp').every(o=>o.key.startsWith('a.')))
  state.looted=true
  assert.equal(find(),undefined)

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {bowLike} from '../shared/weapons.js'
 import {icon} from './icons.js'
 import {burden,suppliesAt} from '../shared/goods.js'
@@ -25,5 +26,5 @@ export function pocketLine(w,p){
  const count=(title,sign,n,cls='')=>`<span title="${title}"${cls?` class="${cls}"`:''}>${sign}${n}</span>`
  return `<div class="stock">${inUse(p).map(k=>count(words[k]||ammo[k]?.brief||'Left',picture(k),have[k]||0,have[k]>0?'':'short')).join('')}${
   weight>free*.85?count(weight>free?'Overloaded':'Pack',icon('furs'),'<b>'+round(weight)+'<small> / '+free+' lb</small></b>',weight>free?'short':''):''}${
-  count(meals===1?'Meal':'Meals',icon('food'),meals,meals||(p.food??100)>45?'':'short')}${count('Crowns',icon('gold'),Math.floor(p.gold||0))}</div>`
+  count(meals===1?'Meal':'Meals',icon('food'),meals,meals||(p.food??100)>45?'':'short')}${count('Coin',icon('gold'),crowns(p.gold||0,true))}</div>`
 }

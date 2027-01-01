@@ -1,3 +1,4 @@
+import {crowns,plusCoin} from '../shared/purse.js'
 import {bowLike} from '../shared/weapons.js'
 import {shipmate} from '../shared/anchorages.js'
 import {refuge} from '../shared/encounters.js'
@@ -85,11 +86,11 @@ export function freePrisoner(game,p,campId){
  const real=game.world?.active?.get(p.id)
  if(real){
   factionEvent(game.world,real,s.garrison||c.faction,'rescue',c.id)
-  real.gold=(real.gold||0)+marks
+  real.gold=plusCoin(real.gold||0,marks)
   real.goods??={};real.goods.dressing=(real.goods.dressing||0)+1
  }
  call(game,c,'freed',at,{name:at.name,line:at.line})
- game.msg(at.name+' freed · +'+marks+' crowns and a dressing','success',p.id)
+ game.msg(at.name+' freed · +'+crowns(marks)+' and a dressing','success',p.id)
  return true
 }
 // When the leader falls and the fight is clearly lost, surviving rank-and-file break:

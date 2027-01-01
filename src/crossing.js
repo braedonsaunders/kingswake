@@ -26,14 +26,16 @@ import {landFall} from '../shared/deckLanding.js'
 import {headroom,steerFall} from '../shared/deckJump.js'
 import {jump as leapUp,bump} from '../shared/leap.js'
 import {rounds} from './firewood.js'
-import {bottleAt} from '../shared/treasure.js'
+import {guard} from '../shared/ferryFare.js'
+import {bottleAt,reachChest,guardTalk} from '../shared/treasure.js'
 import {tender} from './tender.js'
+import {degrees} from './navyChart.js'
 import {dateOn} from './seasonView.js'
 import {windAt} from '../shared/navy.js'
 import {summitWind,windDrift} from '../shared/grove.js'
 import {galeAt,stallAt,onSheet,fairOpen} from '../shared/winter.js'
 import {footPace,posture} from '../shared/posture.js'
-import {townKey,absent,vendorsOf} from '../shared/citizens.js'
+import {townKey,absent,vendorsOf,quayGuard} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
 import {footMark} from './waypoint.js'
 import {matter} from '../shared/conditions.js'
@@ -347,7 +349,7 @@ export async function crossing(g,view,api){
   if(!town||!stallsOpen(g.w.time))return null
   const from=town.npc.length+town.paths.length
   for(const [i,v] of vendorsOf(town).entries()){
-   if(v.shop||v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
+   if(v.fare||v.shop||v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
    const at=town.world(v.x,v.z);if(distance(q,at)<2.9&&Math.abs(q.y-v.y)<1.2)return {x:at.x,z:at.z,y:v.y}
   }
   return null
@@ -424,6 +426,8 @@ export async function crossing(g,view,api){
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   const booth=stallAt(q)
   if(booth&&!danger&&onSheet(chart,q)&&!p.preview&&fairOpen(chart,g.w))return {text:booth.text,go:()=>send('snow',{trade:true})}
+  const lid=reachChest(g.w,p,q,chart)
+  if(lid)return {bottle:true,text:lid.label,go:()=>send('treasure',{op:'open',id:lid.id})}
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
@@ -631,6 +635,12 @@ export async function crossing(g,view,api){
   if(board)add(.2,board,{text:'Read the packet times',go:()=>g.galley.times(board.port)})
   const packet=g.ferry.near()
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
+  const watch=stallsOpen(g.w.time)&&quayGuard(town,g.w,q)
+  if(watch)add(.25,watch,{focus:true,text:'Talk to '+guard.name,go:()=>api.converse({...town.port,town:true},{
+   id:'fare',talk:guardTalk(g.w,g.p),face:g.towns.person('crown',watch.i)?.actor,pick:c=>{
+    if(c.to==='paid')send('treasure',{op:'receipt',id:'fare'})
+   }
+  })})
   const counter=who?null:stand(town,q)
   if(counter)add(1.3,counter,{ahead:true,text:'Buy or sell goods  ·  '+town.port.name+' market',go:()=>marketPage(g,town.port.id,send)})
   const stall=g.town.stall(),resident=person?.person?.hold!=null&&person.at
@@ -1071,7 +1081,7 @@ export async function crossing(g,view,api){
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
-  write('lake-clock',dateOn(w))
+  write('lake-clock',dateOn(w)+(p.maps?.length?'  ·  '+degrees(yaw):''))
   write('heading',html+crewBearings(g,q)+pointBearings(g,q)+footMark(g,env.camera,chart,targetPoint))
  }
  const drawLoot=g.drawLoot=lootModels(g,env.scene)
