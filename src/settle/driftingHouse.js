@@ -145,6 +145,22 @@ export function funeralDeck({b,moving,lights}){
  drapedHull(b)
  const m=b.at(0,.94,0)
  coffin(m.at(0,0,1.8))
+ // Folded shrouds, a tailor’s tape and a spool ready for the next passenger.
+ const chest=m.at(-2.12,0,1.38,.16)
+ chest.box('oak',bark,0,0,0,1.52,.58,.81)
+ chest.box('oak',oak,0,.58,0,1.57,.09,.88)
+ for(const f of sides)chest.box('brass',gold,f*.59,0,0,.057,.68,.89)
+ for(let i=0;i<3;i++){
+  const fold=chest.at(-.24,.68+.08*i,0,.025*sin(i*4))
+  fold.box('canvas',i===1?wine:linen,0,0,0,.81,.08,.63)
+  fold.box('canvas',red,-.32,.077,0,.028,.006,.64)
+ }
+ for(const h of [.68,.91])chest.round('oak',honey,.5,h,-.08,.108,.028)
+ chest.round('canvas',red,.5,.702,-.08,.091,.21)
+ const tape=chest.at(.24,.68,.12,.1)
+ tape.box('canvas',linen,0,0,0,.09,.012,.68)
+ tape.box('canvas',linen,0,-.42,.34,.09,.43,.013)
+ for(let i=0;i<11;i++)tape.box('plain',iron,-.02,-.04*i,.35,i%5?.032:.067,.006,.004)
  // The peg rail faces the entrance. Leave open alleys on both sides.
  m.box('oak',tar,0,0,-8.53,6.65,2.92,.13)
  for(let i=-9;i<=9;i++)m.box('oak',i%2?bark:oak,i*.34,.08,-8.45,.329,2.79,.13)

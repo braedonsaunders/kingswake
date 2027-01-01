@@ -7,7 +7,7 @@ export default [{
  buildings:[],props:[],finds:[],
  people:[
   {id:'hem',name:'Hem',sex:'f',age:52,people:'orc',craft:'Undertaker',orderBed:'redwake',temper:'dry',
-   looks:'white thread caught on a tusk',day:[[0,[-1.9,3,.94],'measures a lining'],[10,[-2.3,2.4,.94],'stitches a shroud']],
+   looks:'white thread caught on a tusk',day:[[0,[-1.9,3,.94],'measures a shroud'],[10,[-2.3,2.4,.94],'sorts the shrouds']],
    lines:{
     hello:['Lie down. I can let the feet out.'],again:['Shorter than I remember. Stand straight.'],
     evening:['Bed’s yours. Leave the lid up.'],rain:['Good. It swells the seams. We had a wet one last week.'],
@@ -27,7 +27,7 @@ export default [{
     about:['Seven pegs. The shoes stay up till the owner gets home. I’ve dusted that last pair for three years.']
    }},
   {id:'sounding',name:'Sounding',sex:'f',age:67,people:'gral',craft:'Keel watch',temper:'quiet',
-   looks:'one palm resting flat on the boards',day:[[0,[2.7,6.5,.94],'listens through the keel'],[8,[2.4,6.1,.94],'feels the towline']],
+   looks:'one palm resting flat on the boards',day:[[0,[2.7,6.5,.94],'listens through the keel'],[8,[2.4,6.1,.94],'feels the hull for a knock']],
    lines:{
     hello:['Stay there. I am learning your weight. Now go on.'],again:['I know that step.'],
     evening:['They sleep. All but one. He counts the nails with a toe.'],rain:['A thousand soft fingers. I have to put my ear down.'],
@@ -36,7 +36,7 @@ export default [{
     about:['The dead lie still. So do the very frightened. I ask before I close the box.']
    }},
   {id:'patch',name:'Patch',sex:'m',age:43,craft:'Pilot',temper:'wry',returns:'red.wake',
-   looks:'a new heel on an old left boot',day:[[0,[-2,-7.3,.94],'folds a shirt'],[13,[-2.4,-6.8,.94],'waits for a pair of boots']],
+   looks:'a new heel on an old left boot',day:[[0,[-2,-7.3,.94],'folds a shirt'],[13,[-2.4,-6.8,.94],'looks for a pair of boots']],
    lines:{
     hello:['You’ll have heard I drowned. I’ve had better days.'],again:['Come in. Mind the shirt.'],
     evening:['She used to leave a candle in the window. I went past once. She still does.'],

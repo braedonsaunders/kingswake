@@ -4,6 +4,7 @@ import {rowboat} from './backwoods.js'
 import {boots,coffin} from './settle/driftingHouse.js'
 import {pause,turning,sweep} from '../shared/shoal.js'
 import {isNight} from '../shared/talk.js'
+import {townAt} from '../shared/lakeside.js'
 import {bearingIce} from '../shared/ice.js'
 
 const {sin,cos,PI,min,max}=Math
@@ -49,19 +50,24 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
   }
  }
  const mark=step
+ const boards=p=>townAt(chart,p.x,p.z).ground(p.x,p.z)
  if(job.id==='red.sole'){
   const route=job.steps
   const stitch=route[2]
+  let start
   const ferryman=person('sailor',mark,0)
   const hand=new Vector3(),axis=new Vector3(1,0,0)
   const load=draw(b=>boots(b))
   const ice=bearingIce(chart,stitch.x,stitch.z)
   if(ice)place(runners,stitch,.075,pier)
+  const shore=townAt(chart,mark.x,mark.z)
   updates.push((t,r)=>{
    const i=Math.min(r.s,1),from=route[i],to=route[i+1]
-   const u=k==='stitch'?1:min(1,max(0,(t-r.t)/4))
+   if(!isNight(t))start=null
+   else if(start==null&&g.walker&&Math.hypot(g.walker.x-from.x,g.walker.z-from.z)<16)start=t
+   const u=k==='stitch'?1:min(1,max(0,(t-(start??t))/4))
    const dx=to.x-from.x,dz=to.z-from.z,x=from.x+u*dx,z=from.z+u*dz
-   const a=Math.atan2(-dx,-dz)+(turning(t)?PI:0),y=max(ice?.075:-.75,chart.height(x,z))
+   const a=Math.atan2(-dx,-dz)+(turning(t)?PI:0),y=max(ice?.075:-.75,shore.ground(x,z))
    ferryman.group.visible=load.visible=isNight(t)
    pin(ferryman.group,{x,z},y,a)
    ferryman.update(t,u<1?.7:0)
@@ -79,11 +85,11 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
   if(sheets){
    for(const [i,station] of job.steps.slice(0,3).entries()){
     if(i<e.index)continue
-    place(linen,station,1.29,pier)
+    place(linen,station,boards(station),pier)
     for(const side of sides){
      const at={x:station.x+side*.63*cos(pier)+.7*sin(pier),z:station.z-side*.63*sin(pier)+.7*cos(pier)}
      const as=i===0?'goodwife':i===1?'docker':side===1?'sailor':'maid'
-     const passenger=person(as,at,1.29,pier+side*.45)
+     const passenger=person(as,at,boards(at),pier+side*.45)
      updates.push(t=>passenger.update(t+i+side,0))
     }
    }
@@ -147,7 +153,13 @@ export function procession({root,g,e,chart,draw,pin,buoy}){
    const at={x:agent.x+side*.85*cos(pier),z:agent.z-side*.85*sin(pier)}
    const man=person(i?'sailor':'citizen',at,1.29,a)
    place(b=>{
-    b.box('canvas',i?red:0x286344,0,1.27,0,.54,.17,.37)
+    const dye=i?red:0x286344
+    for(const f of sides){
+     const strip=[[-.19,1.08,f*.14],[.12,1.41,f*.143],[.17,1.44,0]]
+     b.tube('canvas',dye,strip,.058)
+     b.tube('brass',gold,strip.map(([x,y,z])=>[x+.039,y-.016,z+f*.034]),.012)
+    }
+    b.round('brass',gold,.18,1.42,0,.073,.032)
     b.beam('oak',oak,[.31,.96,.1],[.26,1.17,.04],.076)
     b.beam('plain',iron,[.26,1.17,.05],[.26,1.19,-.24],.06)
     b.box('brass',gold,.26,1.19,.01,.09,.044,.042)
