@@ -1,19 +1,19 @@
 # Roads around Lake Nipissing
 
-[Compare the old roads with the survey](pictures/roads/comparison.png). Pink shows the retired 90 km network. The game draws only the surveyed lines and the short walks at gates and camps. The map, freight quotes, waypoints and traffic all read the same roads.
+[Compare the old roads with the survey](pictures/roads/comparison.png) or [see the surfaces side by side in 4K](road-surfaces.md). Pink shows the retired 90 km network. The game draws only the surveyed lines and the short walks at gates and camps. The map, freight quotes, waypoints and traffic all read the same roads.
 
 | Surface | Width | Length | High quality at walking height |
 | --- | ---: | ---: | --- |
-| Split granite on the king’s roads | 7.6 m | 277.680 km | [Lothalen lift](pictures/roads/day.jpg) |
-| Packed gravel on main roads | 5.4 m | 290.137 km | [A passing carriage](pictures/roads/main.jpg) |
-| Rutted earth on local roads and lanes | 3.8 m | 2,036.693 km | [A wet bend](pictures/roads/lane.jpg) |
-| Two wheel tracks on forest roads | 2.9 m | 395.053 km | [The forest verge](pictures/roads/forest.jpg) |
+| Local stone on the king’s roads | 7.6 m | 277.680 km | [Lothalen lift](pictures/roads/high/king-after.webp) |
+| Packed gravel on main roads | 5.4 m | 290.137 km | [Lungehold approach](pictures/roads/high/main-after.webp) |
+| Rutted earth on local roads and lanes | 3.8 m | 2,036.693 km | [A wet bend](pictures/roads/high/lane-after.webp) |
+| Two wheel tracks on forest roads | 2.9 m | 395.053 km | [The forest verge](pictures/roads/high/forest-after.webp) |
 
-The 3,684 lines total 2,999.563 km after duplicate edges are removed. The widths and paving are game choices. [A lamp at a fork](pictures/roads/fork.jpg), [midnight](pictures/roads/midnight.jpg) and [January](pictures/roads/winter.jpg) show the same materials and lighting system in different conditions.
+The 3,684 lines total 2,999.563 km after duplicate edges are removed. The widths and paving are game choices. [A lamp at a fork](pictures/roads/high/fork-after.webp), [midnight](pictures/roads/high/midnight-after.webp) and [January](pictures/roads/high/winter-after.webp) show the same materials and lighting system in different conditions.
 
 ## Sources and limits
 
-The [Ontario Road Network Composite](https://data.ontario.ca/dataset/ontario-road-network-orn-composite) provides 2,681.56 km. Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). Additional geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The [road database](../public/lake/roads/) is distributed under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [licences](licences.md) and the [in-game notice](../public/lake/roads/notice.html).
+The [Ontario Road Network Composite](https://data.ontario.ca/dataset/ontario-road-network-orn-composite) provides 2,681.56 km. Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario). Additional geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The [road database](../public/lake/roads/) is distributed under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [licences](licences.md) and the [download notice](../public/lake/roads/notice.html). Both sources appear under [Controls → About the lake](pictures/roads/high/credits.jpg) in the pause menu.
 
 Both queries use the same bounding box for the whole lake. The Ontario feature service pages the result. The queries omit real names, civic numbers and ownership. The compiled files keep geometry, game class, width, heights, bridge spans and a traffic flag. A route in the game says nothing about permission to enter land in Ontario.
 
@@ -42,11 +42,11 @@ Five keepers have new answers to “Where does the road go?” The Crewe Mews ke
 
 ## Ground and water
 
-The chart graph is a separate 374,531-byte gzip file, fetched when the shared road module initializes. The 590 detailed profiles total 2,777,396 compressed bytes. They stream in 2,304 m squares with the laser survey. Server and client keep a bounded neighbourhood of sheets. The game draws the surface in the terrain material, so it follows the ground through changes of detail.
+The chart graph is a separate 374,531-byte gzip file, fetched in parallel with game code after the title appears. Its content hash lets the browser reuse it until the lines change. The 590 detailed profiles total 2,777,396 compressed bytes. They stream in 2,304 m squares with the laser survey. Server and client keep a bounded neighbourhood of sheets. The game draws the surface in the terrain material, so it follows the ground through changes of detail.
 
 The planner samples the raw bed every two metres or less. Of 1,537,062 samples, 50,963 off-deck samples needed more than 12 cm of correction. The planner limits excessive climbs, brings the approaches up to their decks and propagates the grades across forks. The runtime leaves the first 12 cm of disagreement alone and blends corrections into the shoulders. The Big Cut is excluded. The road index carries survey vertices in decimetres and profile heights in centimetres.
 
-[Bridge plans](../shared/bridgePlan.js) produce 867 stone culverts, 22 short timber decks, 38 king-post bridges, 35 arched bridges and three lifts. A keeper checks scheduled galleys as well as packets, traders and player ships. The northbound galley needs two metres of extra room on the Stone Keel approach. The road stays in place and the opening moves along the span.
+[Bridge plans](../shared/bridgePlan.js) produce 867 stone culverts, 22 short timber decks, 38 king-post bridges, 35 arched bridges and three lifts. A keeper checks scheduled galleys as well as packets, traders and player ships. A crew passage books openings from its compressed sailing clock. The helm lines up before the bow reaches the piers and keeps a straight course until the stern clears. Long courses drop redundant marks only after sounding the combined straight leg. The northbound galley needs two metres of extra room on the Stone Keel approach. The road stays in place and the opening moves along the span.
 
 ## Rebuilding and checking
 
