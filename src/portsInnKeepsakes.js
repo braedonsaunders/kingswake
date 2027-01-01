@@ -92,7 +92,7 @@ const own={
   const u=b.at(bar.x-bar.w*.26,1.131,bar.z+.02,0);u.box('oak',walnut,0,0,0,.36,.16,.3);moulding(u,'brass',brass,[[-.18,.165,.0],[.18,.165,0]],[0,0,1],[[-.15,-.008],[.15,-.008],[.13,.014],[-.13,.014]]);u.box('oak',honey,0,.03,.152,.28,.09,.012);lathe(u.at(0,.075,.16,0),'brass',brass,0,-.012,0,[[.0001,0],[.016,.004],[.018,.014],[.0001,.026]],8)
   hide(u,'brass',0xb98a3e,(p,v)=>[(v-.5)*.3,.18+.14*p,-.05-.06*p],1,3);for(let i=0;i<5;i++){const x=-.11+i*.055;u.box('plain',0xf0e6cc,x,.235,-.082,.04,.055,.008);u.box('plain',[0x3b2a20,0x8f2f28,0x3b2a20,0x3b2a20,0x8f2f28][i],x,.25,-.077,.006+.004*(i%3),.026,.002)}
   // A window's worth of colour, hung in the light.
-  const w=wall(1).at(1.33,1.78,.13),glass=[0xc8503a,0xe0a83a,0x3f7fa8,0x5f9a5a,0xc8503a,0x3f7fa8,0xe0a83a,0x5f9a5a]
+  const w=wall(-1).at(1.33,1.78,.13),glass=[0xc8503a,0xe0a83a,0x3f7fa8,0x5f9a5a,0xc8503a,0x3f7fa8,0xe0a83a,0x5f9a5a]
   for(let i=0;i<8;i++){const p=(a,r)=>[r*cos((i+a)/8*tau),r*sin((i+a)/8*tau),0];w.face('glass',glass[i],p(0,.1),p(0,.3),p(1,.3),p(1,.1),1);w.tube('brass',iron,[p(0,.1),p(0,.3)],.006,4)}
   for(const r of [.1,.3]){const l=[];for(let i=0;i<=24;i++)l.push([r*cos(i/24*tau),r*sin(i/24*tau),0]);w.tube('brass',iron,l,.009,5)}
   disc(w,'glass',0xf0d27a,0,0,.001,.1);w.cord([[0,.3,0],[0,.72,0]],.004)
@@ -105,7 +105,8 @@ const own={
   const m=u.at(.36,.05,.1,.7);m.tube('oak',honey,[[0,.0,.2],[0,0,-.12]],.013,7);const h=m.at(0,0,-.12);for(const f of sides)h.tube('oak',0x9a6a3f,[[0,0,0],[f*.075,0,0]],.045,12)
  },
  // One brick gives back a different sound.
- kiln(b){
+ kiln(m,{Z}){
+  const b=m.at(-1.91,0,-Z+.46)
   const z=.06,c=0xd98a5e;b.box('brick',c,.38,2.06,z,.25,.09,.045,1);for(const [x,y,w,h] of [[.38,2.05,.29,.012],[.38,2.152,.29,.012],[.245,2.05,.012,.112],[.517,2.05,.012,.112]])b.box('plain',soot,x,y,z-.012,w,h,.03)
   // Where knuckles have been.
   disc(b,'plain',0xefb890,.38,2.105,z+.0235,.03)
@@ -183,6 +184,7 @@ export function keepsakes(b,p,l){
  // Things that belong to the fire are measured from it, and all else from the
  // middle of the room. A wall faces +z in its own frame, with x towards the door
  // on the right hand side and away from it on the left.
- const fireside=new Set(['west','oak','veil','elm','lamp','kiln','rook','white','tarn']),wall=f=>b.at(f*(X-.344),0,0,-f*PI/2)
- it(fireside.has(l.port.id)?b.at(hearth.x,0,hearth.z):b,{fire:{out},bar,table,door,ceiling,X,Z,wall})
+ const fireside=new Set(['west','oak','veil','elm','lamp','rook','white','tarn']),wall=f=>b.at(f*(X-.344),0,0,-f*PI/2)
+ const counter=(room.pit||room.vault)&&l.port.id!=='kiln'?b.at(bar.x,0,bar.z,bar.a):b
+ it(fireside.has(l.port.id)?b.at(hearth.x,0,hearth.z):counter,{fire:{out},bar:counter!==b?{...bar,x:0,z:0}:bar,table,door,ceiling,X,Z,wall})
 }
