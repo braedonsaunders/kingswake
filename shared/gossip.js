@@ -1,6 +1,6 @@
 // What two people say to one another when they stop in the street and think
 // nobody is listening. The first line belongs to whoever spoke first.
-export const gossip=[
+const gossip=[
  ['I saw a snapping turtle the other day.','Horrible creatures.','I steer clear of them whenever I can.','Good day to you.'],
  ['Have you heard about the bear?','Which bear?','The one in your pantry.','Oh. That bear.'],
  ['He put her in the water without the plug again.','No! Twice in one summer?','Three times. He counts differently.'],
@@ -78,7 +78,7 @@ export const gossip=[
  ['That new family, up the lane.','What are they like?','They wave. With the whole arm.'],
 ]
 // And what they only say at home, where everybody knows who is meant.
-export const local={
+const local={
  west:[
   ['Osric sold me a boat yesterday.','Where is it?','That’s what I’m on my way to ask him.'],
   ['What’s Nell got in the pot today?','She said soup.','What sort of soup?','She said not to ask twice.'],
@@ -170,7 +170,17 @@ export const local={
 }
 // Street exchanges have no written fallback. Use a complete conversation
 // from the common pool while a town waits for new voices.
-export const streetTalk={...local}
-for(const id of ['veil','white','tarn'])delete streetTalk[id]
+const waiting=new Set('25 37 veil0 veil1 veil2 white0 white1 white2 tarn0 tarn1 tarn2 oak1 kiln0 kiln1 pine1'.split(' '))
+export function exchanges(all=false){
+ const byTown={}
+ for(const [town,talks] of Object.entries({'':gossip,...local})){
+  const topics=byTown[town]=[]
+  talks.forEach((lines,i)=>{
+   const list=town+i
+   if(all||!waiting.has(list))topics.push({list,lines})
+  })
+ }
+ return byTown
+}
 // Who has recorded each part: a man or a woman.
 export const parts=[['folk-1','folk-5'],['folk-3','folk-6']]

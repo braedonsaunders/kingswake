@@ -2,7 +2,7 @@ import {bodyRadius,closeBodies,slide} from './bodySpace.js'
 import {child} from '../shared/citizens.js'
 // People are solid. Whoever you walk into, you walk into: you slide round them,
 // they give a little, and some of them have something to say about it.
-import {gossip,streetTalk,parts} from '../shared/gossip.js'
+import {exchanges,parts} from '../shared/gossip.js'
 import {ports} from '../shared/harbors.js'
 const {hypot,abs,min,max,sin,cos}=Math
 const folk=new Set(),residents=new Map()
@@ -38,12 +38,12 @@ export function makeCrowd(g){
  // A conversation in the street, line by line, as each of them raises a hand.
  // Which one, and how far they have got with it, is a matter of whose turn it is
  // and nothing else, so that two people walking past hear the same words.
- const turns=new WeakMap(),round=10
+ const turns=new WeakMap(),round=10,streetTalk=exchanges(),common=streetTalk['']
  // Every other time it is about somebody who lives here.
  function topic(turn){
   const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=streetTalk[town.id],n=turn
-  if(own&&n%2&&hypot(town.x-g.walker.x,town.z-g.walker.z)<700){const i=(n>>1)%own.length;return {list:town.id+i,lines:own[i]}}
-  const i=turn%gossip.length;return {list:i,lines:gossip[i]}
+  if(own?.length&&n%2&&hypot(town.x-g.walker.x,town.z-g.walker.z)<700)return own[(n>>1)%own.length]
+  return common[turn%common.length]
  }
  function overhear(){
   for(const b of g.folk){
