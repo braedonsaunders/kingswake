@@ -1,3 +1,4 @@
+import {spellHands} from './spellHands.js'
 import {focusIn} from './spellPose.js'
 import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
@@ -426,6 +427,7 @@ export function makeHands() {
   const camera = new THREE.PerspectiveCamera(51,16/9,.035,28);
   const pool = new THREE.PointLight(0xff9c3f,0,1,1.6);
   scene.add(pool);
+  const bare=spellHands(scene);
   const mats = surfaces();
   const grip = new THREE.Group(), hand = glove('grip'), arm = sleeve();
   const cock = hand.userData.yaw, wrist = heels.grip.clone().applyAxisAngle(up,cock);
@@ -664,7 +666,7 @@ export function makeHands() {
       }
       if(game.conjuring){
         const {k,push,colour}=game.conjuring;
-        pool.color.setHex(colour);pool.intensity=k*1.7;pool.distance=5;
+        pool.color.setHex(colour);pool.intensity=k*(game.conjuring.key==='mend'?.56:1.7);pool.distance=5;
         pool.position.set(1,-.3,-6.4);
         for(const sign of [-1,1]){
           const glove=sign===1?grip:other;
@@ -880,10 +882,13 @@ export function makeHands() {
       scene.position.y+=shake*.048*sin(67*time)+numb*.14
       scene.rotation.z+=shake*.016*sin(55*time)
     }
+    const palms=bare(p,game.conjuring,time,grip,other,left,hand,open);
+    if(palms&&game.conjuring.two)reach(support,palms[1].m.position,-3.29,-3.6,-2.89,null,-1);
     trace(grip,glow,model);
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
-      pivot.copy(free&&!focusItem?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
+      if(palms)pivot.copy(palms[0].m.position);
+      else pivot.copy(free&&!focusItem?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
     }
   }
