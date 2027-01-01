@@ -193,3 +193,24 @@ test('An old Sloop keeps the reach and force of her paid bow gun without firing 
  assert.equal(h.deck,'bolt')
  assert.ok(h.gun.dmg>=23&&h.gun.reach>=300)
 })
+
+import {shadow} from '../server/skyWatch.js'
+test('A bolt leads a crossing wyvern at height while brace and repairs run on deck',()=>{
+ const g=new World(),p=g.add('ash','Ash'),s=p.ship
+ p.travel=null;p.atYard=false;g.w.time=500
+ Object.assign(s,{hull:'packet',active:true,anchor:true,lift:190,x:39900,z:4450,yaw:0,grace:1e8,ambush:1e8})
+ assert.ok(shadow(g,{...s,isShip:true,key:'S:'+s.id,members:[p],p}))
+ const e=g.w.province.enemies.find(e=>e.wyvern),hp=e.hp
+ Object.assign(e,offset(s,0,-75),{angle:-Math.PI/2})
+ e.flight.speed=18
+ const target={x:e.x,z:e.z}
+ e.x+=1.62
+ navyAction(g,p,{op:'fire',bank:'deck',target})
+ assert.ok(g.w.fleet.shots[0]?.rise>200)
+ s.rig=76;s.brace=8;s.repair=1
+ for(let i=0;i<7;i++){
+  g.w.time+=.1;e.x+=1.8;tickNavy(g)
+ }
+ assert.ok(e.hp<hp)
+ assert.ok(s.rig>76&&s.brace<8)
+})

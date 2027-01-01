@@ -938,7 +938,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  let kind=lower?s.phase==='hot'?'hot':'round':deck?h.deck:s.ammo
  // Nobody stands at an empty locker in a fight. There is always round shot.
  if(!lower&&!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
- const aim=volley(s,bank,target,h)
+ let aim=volley(s,bank,target,h)
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
@@ -955,6 +955,14 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  // Quick shots lead a diving attacker. The ordinary swept projectile
  // still has to intersect it, and it can bank away before impact.
  const bird=bolt&&deck&&!npc&&world.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&range(e,aim.mid)<6)
+ // Estimate the crossing once at release. A banking target can still dodge.
+ let rise
+ if(bird){
+  const flight=bird.flight,t=Math.max(.15,range(aim.guns[0].from,bird)/aim.weapon.v)
+  const step=(flight?.speed||0)*t
+  aim=volley(s,bank,{x:bird.x-Math.sin(bird.angle)*step,z:bird.z-Math.cos(bird.angle)*step},h)
+  rise=bird.y+1+(flight?.vy||0)*t
+ }
  const force=!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
@@ -963,7 +971,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
   const port=i+Number(lower)*h.guns
   f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...from,y:(s.lift||0)+(lower?muzzle(h,bank,port)[1]:y),yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
-   ...bird?{rise:bird.y+1}:null,arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force})
+   ...bird?{rise}:null,arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -1183,7 +1191,7 @@ const firedBy=new WeakMap()
 function ballistics(w,ships){
  const f=w.w.fleet
  f.shots=f.shots.filter(b=>{
-  const firer=ships.find(q=>q.id===b.id)||firedBy.get(b)
+  const firer=ships.find(q=>q.id===b.id)||firedBy.get(b)||w.active.get(b.id)?.ship
   const old=b.age
   b.age+=dt
   if(b.age<0)return true
@@ -1213,7 +1221,10 @@ function ballistics(w,ships){
     const e=w.w.province.enemies.find(e=>e.hp>0&&e.shadow?.key==='S:'+b.id&&Math.abs(e.y+1-b.alt)<3&&range(e,b)<3)
     const p=w.active.get(b.gunner)||w.active.get(b.id)
     if(e&&p){pierce(w.marches,e,p,b.dmg*2,'pierce',{x:b.x,y:b.alt,z:b.z});return false}
+    if(age>=b.life-.06)return false
+    continue
    }
+   if(b.y>30&&b.alt>Math.max(12,w.atlas.height(b.x,b.z)+12))continue
    if(b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
@@ -2058,15 +2069,17 @@ export function tickNavy(world){
   if(!s.lift&&!s.ballast)piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
- harbourGuns(world,players)
- const exposed=players.filter(s=>!s.lift&&!refuge(world,s,true))
- for(const e of f.enemies)skipper(world,e,e.lock||boardable(e)||e.shy>world.w.time?players:exposed)
- const ships=[...players.filter(q=>q.active&&!q.lift),...f.enemies]
+ const afloat=players.filter(s=>!s.lift)
+ for(const s of players)if(s.active&&s.lift)upkeep(world,s,players)
+ harbourGuns(world,afloat)
+ const exposed=afloat.filter(s=>!refuge(world,s,true))
+ for(const e of f.enemies)skipper(world,e,e.lock||boardable(e)||e.shy>world.w.time?afloat:exposed)
+ const ships=[...afloat.filter(q=>q.active),...f.enemies]
  steerTraffic(world,ships,dt)
  mines(world,ships)
  for(const s of ships)upkeep(world,s,ships)
  const colliders=new Set(ships)
- for(const p of world.active.values())if(p.ship?.active&&p.ship.anchor)colliders.add(p.ship)
+ for(const p of world.active.values())if(p.ship?.active&&!p.ship.lift&&p.ship.anchor)colliders.add(p.ship)
  const fleet=[...colliders]
  for(let i=0;i<fleet.length;i++){
   const s=fleet[i]

@@ -963,7 +963,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // Step clear of the shrouds for a broadside. Keep the point on
   // the water under the sight as the eye moves past the quarter.
   const wide=steady()?0:smooth(n,.52,.9)*smooth(aim.close,.43,.98)
-  const base=n*(h.B*.62+3.4)+c*(h.L*.36+3),rise=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+marks.get(s.id).model.root.position.y*.3
+  const base=n*(h.B*.62+3.4)+c*(h.L*.36+3),rise=h.H+n*(3.3+h.B*.16)+c*(4.6+h.L*.1)+(marks.get(s.id).model.root.position.y-(s.lift||0))*.3
   const reach=h.L*(1.58+.65*Math.max(0,1.4-camera.aspect))/aim.zoom
   const back=base+(reach-base)*wide,lift=rise+(reach*.38-rise)*wide
   const rail=gap(h)*h.L*Math.sin(rel)+c*(Math.cos(rel)>0?-1:1)*h.B*.72
@@ -971,7 +971,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   aim.back=damp(aim.back??back,back,7,dt);aim.height=damp(aim.height??lift,lift,5,dt)
   aim.side=damp(aim.side??side,side,7,dt)
   const from=offset({...s,yaw},aim.side,aim.back)
-  const height=Math.max(aim.height,chart.height(from.x,from.z)+1.4)
+  const height=Math.max((s.lift||0)+aim.height,chart.height(from.x,from.z)+1.4)
   const ahead=Math.max(6,aim.range+aim.back),pitch=Math.atan2(height,Math.hypot(ahead,aim.side*wide))
   aim.pitch=damp(aim.pitch??pitch,pitch,20,dt)
   camera.position.set(from.x-Math.sin(yaw)*punch*.5,height+punch*.12,from.z+Math.cos(yaw)*punch*.5)
@@ -1173,7 +1173,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(aim){
    const {point,pick}=targetAt(camera,s,cross,enemies(),g)
    const bank=aim.source==='post'?deck.job:bankFor(s,pick?bearing(s,pick):viewYaw),target=pick?lead(s,pick,bank):point
-   focus={...focus,bank,point,pick,target:{x:target.x,z:target.z},source:aim.source}
+   focus={...focus,bank,point,pick,target:{x:target.x,z:target.z,y:target.y},source:aim.source}
    if(queued||holdFire&&s.ready[bank]<=g.w.time&&clock>(lastFrame||0)){
     fire(bank,true);lastFrame=clock+.3;queued=false
    }
