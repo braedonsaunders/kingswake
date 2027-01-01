@@ -1,3 +1,4 @@
+import {reading} from '../shared/rook.js'
 import {topics,streetVoices} from './shoreTalk.js'
 import {workTalk} from '../shared/workTalk.js'
 import {armedTool} from '../shared/arms.js'
@@ -73,6 +74,11 @@ export function makePeople(g,{send,note}={}){
  }
  // A story already begun comes before the day's business.
  function business(p){
+  const v=p.population?.person?.visit
+  if(v)return {text:'Talk to '+p.name,priority:1.25,open:()=>{
+   const talk={name:p.name,exact:true,nodes:{first:{text:reading(v),choices:[],end:true}}}
+   return g.converse({id:'road'},{id:'rook',talk},'first')
+  }}
   if(p.contact){
    const role=p.contact,who={...p.at,...castMember(p.place,role),role,speaker:p.who}
    const text=who.name+'  ·  '+who.title
@@ -277,7 +283,7 @@ export function makePeople(g,{send,note}={}){
   const t=ship==null?g.townAt?.():null
   let speaker,line,who,nearest=4
   each(q,nearest,p=>{
-   if(!p.at||p.inn||p.contact||p.hold!=null||p.scene||p.busy||spoke.has(p)||now-met.get(p.id)?.at<90)return
+   if(!p.at||p.population?.person?.visit||p.inn||p.contact||p.hold!=null||p.scene||p.busy||spoke.has(p)||now-met.get(p.id)?.at<90)return
    const a=p.at,u=a.x-q.x,v=a.z-q.z,r=hypot(u,v)
    if(r<1.15||r>=nearest||abs(q.y-a.y)>1.2||u*sin(q.yaw)-v*cos(q.yaw)<-.25*r)return
    const angle=a.a??p.who?.a??p.who?.group?.rotation.y-(t?.yaw||0)

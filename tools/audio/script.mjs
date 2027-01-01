@@ -1,3 +1,4 @@
+import {wizard,visits,reading} from '../../shared/rook.js'
 import {allJobs as chapters} from '../../shared/settle/index.js'
 import {markedLink} from '../../shared/corkLine.js'
 import {pendingReplies} from './neighbours.mjs'
@@ -881,6 +882,8 @@ export function script(){
  people(cast,add,tell,spoken)
  // The journal and the recorder use the very same pages. Keep old
  // recordings by text and give each new reading its own stable address.
+ cast[wizard]??=[null,null,'old traveller, warm and a little vain']
+ for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'shanty.morning':{offer:'Annis Holt',1:'Pip Marlow'},
   'shanty.cut':{1:n,2:'Dorn Flint',3:n},

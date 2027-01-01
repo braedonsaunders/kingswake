@@ -133,3 +133,46 @@ for(const [id,s,b] of [['still.witness',1,[]],['still.boat',1,[1]]])test('an old
  assert.ok(!q.jobs.open[line]&&!q.auction&&q.shipless)
  assert.equal(q.ship.uid,p.ship.uid)
 })
+
+import {meeting,visits,roadside,traveller,wizard} from '../shared/rook.js'
+import {district} from '../shared/streets.js'
+
+test('Rook follows seven pages, waits until out of sight and leaves only the reader who spoke to him',()=>{
+ const lake=new World(),p=lake.add('reed','Reed'),other=lake.add('wit','Wit')
+ const g={p,clock:0}
+ for(const v of visits){
+  const at=roadside(lake.atlas,v),q=p.travel=g.walker={...at,z:at.z+1.5,yaw:0}
+  p.jobs.open={};p.jobs.done={}
+  assert.equal(meeting(lake.atlas,p,q,5),undefined)
+  if(v.step)p.jobs.open[v.job]={s:v.step,n:0,b:[]}
+  else p.jobs.done[v.job]={b:[0]}
+  const port=lake.atlas.ports.find(t=>t.id===v.place)
+  if(port)assert.ok(!district(lake.atlas,port).runner(at.x,at.z),v.place)
+  assert.ok(at.y>0&&!reserveAt(at.x,at.z),v.place)
+  const [man]=traveller(g,lake.atlas,q,80)
+  assert.equal(man.visit,v)
+  assert.equal(man.name,wizard)
+  const greet={type:'justice',op:'greet',key:man.key}
+  q.x+=12;lake.action(p,greet);q.x-=12
+  assert.ok(!p.rook?.includes(v.place))
+  g.talking=man.key
+  lake.action(p,greet)
+  assert.equal(traveller(g,lake.atlas,q,80)[0],man)
+  assert.ok(p.rook.includes(v.place))
+  g.talking=null
+  assert.equal(traveller(g,lake.atlas,q,80)[0],man)
+  const start={...man.at}
+  g.clock+=1.1
+  assert.equal(traveller(g,lake.atlas,q,80)[0].at.clip,'walk')
+  assert.ok(distance(start,man.at)>.2)
+  q.yaw=Math.PI
+  assert.equal(traveller(g,lake.atlas,q,80).length,0)
+  q.yaw=0
+  assert.equal(traveller(g,lake.atlas,q,80).length,0)
+  other.jobs=p.jobs
+  assert.equal(meeting(lake.atlas,other,q,5).visit,v)
+ }
+ lake.remove(p)
+ const loaded=new World(JSON.parse(JSON.stringify(lake.save())))
+ assert.deepEqual(loaded.add('reed','Reed').rook,visits.map(v=>v.place))
+})

@@ -1,0 +1,87 @@
+// A single travelling part. His visits belong to the reader of the journal,
+// so one traveller can still meet him after another has turned round.
+import {district} from './streets.js'
+import {siteById,toWorld} from './sites.js'
+
+export const wizard='Eben Rook'
+export const visits=[
+ {place:'corkwater',to:[-3.2,6.7],x:-2.1,z:10.7,a:1.2,job:'corkwater.line',
+  line:'Your thumb goes over the loom. There. You used to get a blister just there.',
+  aside:'He looks down at his own thumb.',last:'Everybody does.'},
+ {place:'west',to:[-2.5,-23],x:-2.6,z:-31,a:1.5,job:'still.witness',step:1,
+  line:'A page torn out tells you very little. The page underneath, now. Hold it sideways to a lamp.'},
+ {place:'listening-stone',to:[-8,-2.5],x:-3,z:3.1,a:2.25,job:'oak.stone',step:3,
+  line:'I had a fine singing voice once. That stone has been doing a very poor impression of me for years.'},
+ {place:'cairn',to:[-5.8,-28],x:-4.2,z:-34,a:1.37,job:'cairn.brothers',step:2,
+  line:'I was paid for a day’s work once. I’ve been trying to give the money back ever since.'},
+ {place:'quiet-acre',to:[1.4,-10],x:1.2,z:-6.3,a:1.96,job:'saint.graves',step:2,
+  line:'Will you tell her I liked the soup? She thinks I’ve come for a third bowl. I have, of course.'},
+ {place:'pine',to:[-4,-56],x:-3.4,z:-62,a:1.9,job:'pine.lock',step:2,
+  line:'Count the narrow ones with your nail. Mine used to fit. I had very pretty hands.'},
+ {place:'crown',to:[-0.8,37],x:-1.4,z:45,a:.2,job:'crown.keys',
+  line:'Your people always finish the thumb last. I taught the first of you that.',
+  aside:'He smooths his cuff.',last:'First of you I knew, I mean.'}
+]
+export const reading=v=>v.last?'“'+v.line+'” '+v.aside+' “'+v.last+'”':v.line
+
+export function roadside(atlas,v){
+ const s=siteById.get(v.place)
+ if(s){
+  const q=toWorld(s,v.x,v.z)
+  return {...q,y:atlas.height(q.x,q.z),a:s.yaw+v.a}
+ }
+ const port=atlas.ports.find(p=>p.id===v.place)
+ if(!port)return
+ const d=district(atlas,port)
+ return {...d.world(v.x,v.z),y:d.level(v.x,v.z),a:v.a-d.yaw}
+}
+
+export function meeting(atlas,p,q,reach){
+ if(!p?.jobs||!q)return
+ for(const v of visits){
+  const done=p.jobs.done?.[v.job]
+  if(v.place==='corkwater'?!done?.b:!done&&!(p.jobs.open?.[v.job]?.s>=v.step))continue
+  if(p.rook?.includes(v.place))continue
+  const origin=siteById.get(v.place)||atlas.ports?.find(t=>t.id===v.place)
+  if(!origin||Math.abs(origin.x-q.x)>reach+160||Math.abs(origin.z-q.z)>reach+160)continue
+  const at=roadside(atlas,v)
+  if(Math.hypot(at.x-q.x,at.z-q.z)<=reach)return {at,visit:v}
+ }
+}
+// Rook is only visible to the person whose page he has read. Use the same
+// pose, face, clothes, lighting and talk prompt as the rest of the street.
+// There is no public obstacle or combat target for a bystander to collide with.
+function parting(guest,atlas,time){
+ const {visit:v,at}=guest,[x,z]=v.to
+ const length=Math.hypot(x-v.x,z-v.z)
+ const run=Math.max(0,(time-guest.farewell-.8)*.99)
+ if(!run||guest.arrived)return
+ const k=Math.min(1,run/length)
+ const stop=roadside(atlas,{place:v.place,x:v.x+(x-v.x)*k,z:v.z+(z-v.z)*k,a:Math.atan2(x-v.x,z-v.z)})
+ Object.assign(at,stop,{clip:k<1?'walk':'gaze',run})
+ guest.arrived=k===1
+}
+export function traveller(g,atlas,q,reach){
+ if(!g?.p)return []
+ if(!g.walker||g.roadGuest?.reader!==g.p.id)g.roadGuest=null
+ if(!g.walker)return []
+ const guest=g.roadGuest
+ if(guest){
+  const at=guest.at,u=at.x-q.x,v=at.z-q.z
+  if(g.talking===guest.key){guest.farewell=g.clock??0;return [guest]}
+  // Let him finish touching his cuff. He can go only when out of sight.
+  const away=u*Math.sin(g.walker.yaw)-v*Math.cos(g.walker.yaw)<-.24*Math.hypot(u,v)
+  if(Math.hypot(u,v)>reach||guest.farewell!=null&&away)g.roadGuest=null
+  else{
+   if(guest.farewell!=null)parting(guest,atlas,g.clock??0)
+   return [guest]
+  }
+ }
+ const stop=meeting(atlas,g.p,q,reach)
+ if(!stop)return []
+ const {at,visit}=stop
+ g.roadGuest={reader:g.p.id,key:'road.rook',id:'rook',name:wizard,role:'traveller',as:'elder',age:79,
+  seed:1743,detail:2,saved:true,friend:true,visit,at:{...at,clip:'gaze'},
+  hat:{name:'felt',tint:0x34453e},dye:{face:'m26',wear:['robe','boots'],top:0x344d4b,second:0x9e703e,bottom:0x302b28,hair:0xd4d0c2}}
+ return [g.roadGuest]
+}
