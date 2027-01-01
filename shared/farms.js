@@ -1,7 +1,7 @@
 // What stands on the clay plain: the farms along the roads, the rails between
 // the lots, and whatever is out in the fields. One lot looks after itself, its
 // west line and its near end. The country decides where any of it may stand.
-import {lotAt,lotLine,wide,deep,roadGap,mown} from './farmland.js'
+import {lotAt,lotLine,wide,deep,frontageGap,mown} from './farmland.js'
 import {seedAt} from './grove.js'
 import {reserveAt} from './reserves.js'
 import {siteCleared} from './sites.js'
@@ -43,14 +43,14 @@ function settle(chart,i,j){
  const was=chart.rawBeforeLaser||lie
  // Try the lot's usual spot first; if a road touches a building, shift the yard
  // aside within the same lot instead of dropping the farm.
- const place=(x,z,checkRoad,level)=>{
-  if(!field(chart,x,z)||!field(chart,x,road))return null
+ const place=(x,z,checkRoad,level,shift=false)=>{
+  if(!field(chart,x,z)||!shift&&!field(chart,x,road))return null
   for(const p of chart.ports)if(hypot(p.landX-x,p.landZ-z)<(p.kind==='capital'?700:430))return null
   for(const c of Object.values(chart.clearings||clearings))if(hypot(c[0]-x,c[1]-z)<95)return null
   if(reserveAt(x,z)||siteCleared(x,z,60))return null
   let grown=0
   for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const X=x+u*12,Z=z+v*12;if(chart.country.still(X,Z)!==null||was(X,Z)<.9)return null;grown+=field(chart,X,Z)}
-  if(grown<21)return null
+  if(grown<(shift?12:21))return null
   const at=(u,v)=>({x:x+c*u+s*v,z:z-s*u+c*v}),parts={}
   let onRoad=false,uneven=false
   for(const [id,p] of Object.entries(plots)){
@@ -86,7 +86,17 @@ function settle(chart,i,j){
   return null
  }
  let placed=place(lotLine(i+u0,z0),z0,false)
- if(placed==='road')placed=aside(false)
+ if(placed==='road'){
+  placed=aside(false)
+  // At a narrow headland, try the gaps between the usual pitches.
+  for(let d=28;!placed&&d<=145;d+=4){
+   const z=road+f*d
+   for(let u=.2;u<=.8;u+=.025){
+    const hit=place(lotLine(i+u,z),z,true,false,true)
+    if(hit&&typeof hit!=='string'){placed=hit;break}
+   }
+  }
+ }
  // A ledge the old survey never saw moves the yard off it, if the lot has room.
  if(placed?.uneven)placed=aside(true)||placed
  if(!placed)return null
@@ -114,16 +124,16 @@ export const homeNear=(chart,x,z)=>{const l=lotAt(x,z);return homeAt(chart,l.i,l
 // The farm whose yard this is. Nothing is sown there and no tree comes up.
 export function yardAt(chart,x,z,pad=0){
  if(!chart.country)return null
- const gap=roadGap(z);if(gap>200+pad||gap<3)return null
+ const gap=frontageGap(z);if(gap>200+pad)return null
  const h=homeNear(chart,x,z);if(!h)return null
  const u=h.c*(x-h.x)-h.s*(z-h.z),v=h.s*(x-h.x)+h.c*(z-h.z)
  if(v<-30||abs(u)>23)return h.pens.some(p=>abs(x-p.x)<6.4+pad&&abs(z-p.z)<6.5+pad)?h:null
  // The lane up from the road is kept clear too, however far back the house is.
- return abs(u)<23+pad&&v>-20-pad&&v<27+pad||abs(u)<3.4+pad&&v>0&&v<abs(h.z-h.road)-2?h:null
+ return abs(u)<23+pad&&v>-20-pad&&v<27+pad||abs(u)<3.4+pad&&v>0&&v<abs(h.z-h.road)+1?h:null
 }
 // Elms by the house, and spruces where the wind comes from.
 export function planted(chart,x,z){
- const gap=roadGap(z);if(gap<4||gap>185)return 0
+ const gap=frontageGap(z);if(gap<4||gap>185)return 0
  const h=homeNear(chart,x,z);if(!h)return 0
  const u=(h.c*(x-h.x)-h.s*(z-h.z))*h.m,v=h.s*(x-h.x)+h.c*(z-h.z)
  if(v<-23&&v>-32&&abs(u)<26)return 3
@@ -169,7 +179,7 @@ export function lotHas(chart,i,j){
   const n=floor(wide/panel);fence(n,q=>{const z=z0+f*4.6+(q%2?sway:-sway);return [lotLine(i,z)+q*(wide/n),z]},f?3+f:2,'snake')
  }
  // Out in the field.
- const put=(what,x,z,a,s=1)=>{if(field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.6&&!yardAt(chart,x,z,5)&&roadGap(z)>7&&!track(x,z,3))l.things.push([what,x,z,chart.height(x,z),a,s])}
+ const put=(what,x,z,a,s=1)=>{if(field(chart,x,z)&&!wet(chart,x,z)&&chart.height(x,z)>.6&&!yardAt(chart,x,z,5)&&frontageGap(z)>7&&!track(x,z,3))l.things.push([what,x,z,chart.height(x,z),a,s])}
  const grid=(what,U,V,o,skip=0)=>{for(let u=1;u<floor(wide/U);u++)for(let v=1;v<floor(deep/V);v++){const r=roll(i*97+u,j*89+v,21);if(r<skip)continue;const z=z0+(v+.5*(u%2)*o+.28*(r-.5))*V;put(what,lotLine(i,z)+(u+.3*(roll(u+i,v+j,22)-.5))*U,z,r*6.28,.88+.24*r)}}
  if(clear(lotLine(i+.5,z0+deep/2),z0+deep/2,0)){
   if(l.crop===0)grid('stook',14,17,1,.1)
@@ -185,7 +195,7 @@ export function lotHas(chart,i,j){
  return l
 }
 // The way in from the road.
-function yardGate(chart,x,z){const gap=roadGap(z);if(gap<3||gap>7)return false;const h=homeNear(chart,x,z);return !!h&&abs(h.c*(x-h.x)-h.s*(z-h.z))<3.4}
+function yardGate(chart,x,z){const gap=frontageGap(z);if(gap<3||gap>7)return false;const h=homeNear(chart,x,z);return !!h&&abs(h.c*(x-h.x)-h.s*(z-h.z))<3.4}
 
 // The gallery along the front of a house: how deep, and where its rail runs.
 export const gallery={from:3.3,to:4.93,half:4.3,step:5.95}
@@ -235,7 +245,7 @@ export function fetched(w,i,j,k){
 export const taken=(w,x,z)=>{if(w)for(const b of w.builds)if(abs(b.x-x)<11&&abs(b.z-z)<11)return true;return false}
 // The threshing floor and the gallery of the house are a step up.
 export function farmFloor(chart,x,z,y){
- if(!chart.country||roadGap(z)>170)return -Infinity
+ if(!chart.country||frontageGap(z)>170)return -Infinity
  const h=homeNear(chart,x,z);if(!h)return -Infinity
  let top=-Infinity
  const b=h.parts.barn,dx=x-b.x,dz=z-b.z,u=h.c*dx-h.s*dz,v=h.s*dx+h.c*dz

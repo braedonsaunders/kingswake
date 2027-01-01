@@ -4,18 +4,77 @@ import * as T from 'three'
 import {smith,soot,finish} from './armourSmith.js'
 import {sides,arc,bronze} from './armourCuts.js'
 import {finishOf,metalwork} from './blades.js'
-import {tiers} from '../../shared/ladder.js'
 import cast from '../gunCast.js'
 const {sin,cos,PI}=Math,cache=new Map()
 export const flintlock=k=>k==='musket'||k==='scatter'||k==='pistol'
+// One set of templates for the fore-end, its cap and the inlay.
+function blank(k){
+ const small=k==='pistol',y=100*cast[k].points.muzzle[1],end=100*cast[k].points.muzzle[2]
+ const r=small?.94:1.44,breech=small?-3:-4,pan=small?-8.9:-13.6,w=small?1.68:2.23
+ const nose=end+(small?3.4:18),rod=y-(small?2.98:3.76)
+ const rows=[[breech+.9,y-1.86,w*.62,1.91],[breech,y-1.89,w,2.13],[pan,y-1.91,w,2.16],[pan-3,y-2,w*.89,1.93],[nose+2,y-1.73,r*1.16,r*1.17],[nose,y-1.73,r,r*1.09],[nose-.2,y-1.73,.1,.1]]
+ function section(i,a,extra=0){
+  const [z,h,d,l]=rows[i]
+  return [(d+extra)*sin(a),h+(l+extra)*cos(a),z]
+ }
+ return {rows,section,r,w,end,breech,pan,nose,rod,y}
+}
+
+// Cut out of the original 2048-square colour, oil, relief and metal sheets.
+// Centre in pixels, unit grain direction, pixels/cm and usable half-length.
+// The pistol grip was baked on a slant. The long stock runs down the page.
+const grain={
+ pistol:[1005,714,.835,.55,50,65],
+ scatter:[1742,217,.058,.998,11.5,85]
+}
+export function foreEnd(k,n){
+ const {rows,rod,pan,nose,y}=blank(k)
+ const [u,v,du,dv,density,half]=grain[k],step=2*half/density
+ const pos=[],uv=[],ix=[]
+ function point(x,h,z,along){
+  const across=(h-y+1.91)*density
+  pos.push(x*.01,h*.01,z*.01)
+  uv.push((u+du*along-dv*across)/2048,(v+dv*along+du*across)/2048)
+ }
+ function turn(profile,sides,cap=false){
+  // Reflect at the ends of the sample, splitting only where the UV
+  // changes direction. Hold the grain parallel to the bore as it tapers.
+  const start=profile[0][0]
+  let next=start-step,previous
+  function ring([z,h,w,d]){
+   const first=pos.length/3,along=half-Math.abs((start-z)*density%(4*half)-2*half)
+   for(let i=0;i<sides;i++){
+    const a=i*2*PI/sides,j=(i+1)%sides
+    point(w*sin(a),h+d*cos(a),z,along)
+    if(previous!==undefined)ix.push(previous+i,previous+j,first+i,previous+j,first+j,first+i)
+    else if(cap)ix.push(first-1,first+j,first+i)
+   }
+   previous=first
+  }
+  if(cap)point(0,profile[0][1],start,-half)
+  for(const [i,row] of profile.entries()){
+   while(next>row[0]){
+    const last=profile[i-1],f=(next-last[0])/(row[0]-last[0])
+    ring(last.map((x,j)=>x+(row[j]-x)*f))
+    next-=step
+   }
+   ring(row)
+  }
+ }
+ turn(rows,n,true)
+ turn([[pan-1,rod,.32,.32],[nose-2,rod,.32,.32]],n===20?8:5)
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(ix);g.computeVertexNormals()
+ return g
+}
 function cut(k,t,far){
  const small=k==='pistol',bell=k==='scatter',dwarf=t===13,orc=t===10
- const {face,rim,hollow}=finishOf(t),stock=tiers[t].wood,wood=finish(stock.colour,.03,stock.roughness)
- wood.c.multiplyScalar(.68)
- wood.grain='z'
+ const {face,rim,hollow}=finishOf(t)
  const dark=finish(orc?0x6d3023:0x39241b,.02,.72),brass=orc?rim:bronze
- const {muzzle,front,rear}=cast[k].points,y=100*muzzle[1],end=100*muzzle[2],r=small?.94:1.44
- const breech=small?-3:-4,pan=small?-8.9:-13.6,pin=small?-3.9:-6.9,w=small?1.68:2.23
+ const {muzzle,front,rear}=cast[k].points,y=100*muzzle[1]
+ const pin=small?-3.9:-6.9
  const b=smith(null,far)
  b.bind('',0,0,0,.1,.1,.1)
  // Leave the carved grip, trigger bow and butt plate exposed. Fit
@@ -44,23 +103,15 @@ function cut(k,t,far){
   }
   return b.done()
  }
- const nose=end+(small?3.4:18),n=dwarf?8:far?10:24
- const rows=[[breech+.9,y-1.86,w*.62,1.91],[breech,y-1.89,w,2.13],[pan,y-1.91,w,2.16],[pan-3,y-2,w*.89,1.93],[nose+2,y-1.73,r*1.16,r*1.17],[nose,y-1.73,r,r*1.09],[nose-.2,y-1.73,.1,.1]]
- function section(i,a,extra=0){
-  const [z,h,d,l]=rows[i]
-  return [(d+extra)*sin(a),h+(l+extra)*cos(a),z]
- }
- // The breech plug and tang cover the old hammer slot. Close the end
- // grain against the wrist so the first-person view sees no hollow stock.
- b.grid(wood,n,2,(u,i)=>i?section(0,2*PI*u):[0,y-1.86,rows[0][0]])
+ const n=dwarf?8:far?10:24
+ const {rows,section,r,w,end,breech,pan,nose,rod}=blank(k)
+ // The breech plug and tang cover the old hammer slot.
  b.ball(face,0,y-.46,breech+.34,r*1.08,r*1.22,1.24,far?6:10)
  b.wire(face,[[0,y-.25,breech,.91],[0,y-.83,breech+1.7,.72],[0,y-2.11,breech+3.06,.42]],1,7)
  if(!far)b.ball(brass,0,y-.18,breech+1.7,.26,.12,.26,6)
- b.grid(wood,n,rows.length,(u,i)=>[...section(i,2*PI*u),.74+.17*cos(u*132+i*.43)+.1*sin(u*31-i*.8)])
  b.grid(brass,n,3,(u,j)=>section(rows.length-3+j,2*PI*u,.11))
- if(!far)for(const s of sides)for(let j=0;j<5;j++){
-  b.wire(j===3?brass:dark,rows.slice(1,-1).map((_,i)=>section(i+1,s*(1.1+j*.21+.068*sin(i+j)),.014)),j===3?.072:.027,4)
- }
+ // Keep the fine inlay. The grain underneath comes from the stock itself.
+ if(!far)for(const s of sides)b.wire(brass,rows.slice(1,-1).map((_,i)=>section(i+1,s*1.73,.014)),.072,4)
  // One open bore. Drop the bell below the bore axis to keep the bead clear.
  const lip=bell?4.86:r*1.06,drop=lip-r
  const tube=[[breech,.04],[breech,r*1.13],[pan-2,r*1.1],[nose+2,r],[end+(bell?15:2),r],[end+3,lip*.9],[end+1.2,lip],[end,lip],[end,lip*.81],[end+2,lip*.77],[end+14,.67*r],[end+15,0]]
@@ -91,8 +142,6 @@ function cut(k,t,far){
  b.ball(face,w,y-1.39,(pin+pan)/2,.38,1.34,(pin-pan)*.5+3.22,far?8:16)
  b.ball(brass,x,y-.51,pan,.99,.42,1.21)
  for(const z of [pin+1.8,pan-1.57,pin])b.ball(rim,x,y-1.23,z,.23,.35,.35)
- const rod=y-(small?2.98:3.76)
- b.line(wood,[0,rod,pan-1],[0,rod,nose-2],.32)
  b.line(brass,[0,rod,nose],[0,rod,nose-2],.5)
  for(const z of [nose+2,(pan+nose)/2])b.line(brass,[0,rod+.23,z],[0,rod+.23,z+1.28],.78)
  return b.done()

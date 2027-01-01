@@ -3,7 +3,7 @@ import {voyage,known,pulse,wait} from './harness.mjs'
 import {roadLines} from '../shared/roads.js'
 import assert from 'node:assert/strict'
 const width=1000,height=560
-const road=roadLines.find(([a,b])=>a==='west'&&b==='elm')[3]
+const road=roadLines.find(r=>r.traffic&&r.class==='king'&&r[3].length>=40)[3]
 const x=road[36],z=road[37],at={x,z,yaw:Math.atan2(road[38]-x,z-road[39])}
 function delay(){
  const send=WebSocket.prototype.send

@@ -81,12 +81,12 @@ export function* traceGround(chart){
   // Pack trails are dashed. Wagon routes carry two fine shoulders.
   ctx.save();ctx.lineJoin=ctx.lineCap='round'
   for(const r of roads){
-   if(r.wide<3&&scale<.12||r.x1<va.x||r.x0>vb.x||r.z1<va.z||r.z0>vb.z)continue
+   if(r.wide<3&&scale<.065||r.wide<5&&scale<.024||r.x1<va.x||r.x0>vb.x||r.z1<va.z||r.z0>vb.z)continue
    ctx.beginPath()
    for(let i=0;i<r.path.length;i+=2)ctx.lineTo(fx(r.path[i]),fz(r.path[i+1]))
    ctx.setLineDash(r.wide<3?[3,4]:[])
-   ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:r.wide===3.6?2.4:3.4;ctx.stroke()
-   ctx.strokeStyle=r.wide<3?'#d8c6a4':'#efbf83';ctx.lineWidth=r.wide<3?1:r.wide===3.6?1.05:1.55;ctx.stroke()
+   ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:r.wide<5?2.4:3.4;ctx.stroke()
+   ctx.strokeStyle=r.wide<3?'#d8c6a4':'#efbf83';ctx.lineWidth=r.wide<3?1:r.wide<5?1.05:1.55;ctx.stroke()
   }
   ctx.restore()
   margin(ctx,w,h,fx,fz,scale)

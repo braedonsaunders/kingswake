@@ -1,8 +1,10 @@
 import {survey} from '../shared/seaSurvey.js'
+import {readFileSync} from 'node:fs'
+import {hashOf} from '../server/library.js'
+import {roadVersion} from '../shared/roadIndex.js'
 import {chartTables} from '../tools/chartTables.mjs'
 import {readTables} from '../src/chartTables.js'
 import {ways} from '../shared/galleyWays.js'
-import {rows,posts} from '../shared/roadLines.js'
 import {relief,reaches} from '../shared/mattawaData.js'
 import folk from '../shared/folkBook.js'
 import test from 'node:test'
@@ -56,15 +58,18 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.deepEqual(eShard.from,origEcho.from)
 })
 
-test('the built chart preserves fractional paths, road heights, galley tracks, soundings and relief',async()=>{
+test('the road chart uses the server’s immutable cache key',()=>{
+ assert.equal(roadVersion,hashOf(readFileSync('public/lake/roads/network.bin')))
+})
+
+test('the built chart keeps road sheets separate and preserves galley tracks, soundings and relief',async()=>{
  const {settleSlim}=await buildStreamData()
  const url=URL.createObjectURL(new Blob([chartTables({settleSlim})]))
  try{
   const data=await readTables(url)
   const plain=x=>JSON.parse(JSON.stringify(x,(_,v)=>v instanceof Int32Array?Array.from(v):v))
-  assert.deepEqual(plain(data.roads),rows)
+  assert.equal('roads' in data,false)
   assert.deepEqual(plain(data.galley),ways)
-  assert.deepEqual(data.posts,posts)
   assert.deepEqual(data.reaches,reaches)
   assert.equal(Buffer.from(data.survey).toString('base64'),survey)
   assert.equal(Buffer.from(data.relief).toString('base64'),relief)

@@ -1,3 +1,5 @@
+import {roadSheets} from '../shared/roadIndex.js'
+import {addRoadSheet,dropRoadSheet} from '../shared/roadLines.js'
 import {readRelief,sheetSide,sheetKey} from '../shared/lidar.js'
 import {sheets} from '../shared/laserIndex.js'
 import {readInland} from '../shared/inland.js'
@@ -17,7 +19,10 @@ export async function surveySheets(chart,x,z,read,seat){
  // The shore strip and the land behind it arrive as two kinds
  // of sheet, the edges too sharp
  // for either as a third, and the real woods as a fourth.
- const kinds=[['relief',sheets,async buf=>chart.country.addSheet(readRelief(buf))],
+ const kinds=[['roads',roadSheets,async(buf,i,j)=>{
+   addRoadSheet(sheetKey(i,j),buf)
+   chart.country.onInland?.({x:i*sheetSide,z:j*sheetSide})
+  }],['relief',sheets,async buf=>chart.country.addSheet(readRelief(buf))],
   ['inland',inland,async(buf,i,j,priority)=>{
    const tile=readInland(buf)
    chart.country.addInland(tile)
@@ -43,7 +48,8 @@ export async function surveySheets(chart,x,z,read,seat){
   const far=[...kind.held].map(([id,[i,j]])=>({id,i,j,d:Math.hypot((i+.5)*sheetSide-x,(j+.5)*sheetSide-z)}))
    .filter(o=>o.d>LEFT).sort((a,b)=>b.d-a.d)
   for(const {id,i,j} of far.slice(0,kind.held.size-KEEP)){
-   chart.country[{inland:'dropInland',crags:'dropCrags',woods:'dropWoods',relief:'dropSheet'}[kind.folder]](id)
+   if(kind.folder==='roads')dropRoadSheet(id)
+   else chart.country[{inland:'dropInland',crags:'dropCrags',woods:'dropWoods',relief:'dropSheet'}[kind.folder]](id)
    kind.held.delete(id)
    kind.available.add(id)
   }

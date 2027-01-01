@@ -304,9 +304,9 @@ async function stopRec(page){
 }
 
 const flyFrom=ports.find(p=>p.id==='west')
-const westElm=roadLines.find(r=>r[0]==='west'&&r[1]==='elm')
+const highway=roadLines.find(r=>r.traffic&&r.class==='king')
 const roadPts=[]
-if(westElm){for(let i=0;i<westElm[3].length;i+=2)roadPts.push([westElm[3][i],westElm[3][i+1]])}
+if(highway){for(let i=0;i<highway[3].length;i+=2)roadPts.push([highway[3][i],highway[3][i+1]])}
 
 const trips={
  'west-market':{
@@ -445,7 +445,7 @@ const trips={
   label:'Road by buggy at full speed',
   setup({world,p,w,ashore},kind='buggy'){
    w.time=660;p.shipless=false;p.gold=200;p.ship.active=false;p.district=''
-   const q=station(journeys.find(j=>roadLines[j.road]===westElm),420,0)
+   const q=station(journeys.find(j=>roadLines[j.road]===highway),420,0)
    const {x,z}=ahead(q,0,-1.7)
    w.province.vehicles={[++w.serial]:vehicle(w.serial,kind,p.id,{...q,y:world.atlas.height(q.x,q.z)})}
    ashore(x,z,world.atlas.height(x,z),Math.atan2(q.x-x,z-q.z))

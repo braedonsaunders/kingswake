@@ -1,5 +1,4 @@
 import {survey} from '../shared/seaSurvey.js'
-import {rows,posts} from '../shared/roadLines.js'
 import {ways} from '../shared/galleyWays.js'
 import {reaches,relief} from '../shared/mattawaData.js'
 import folk from '../shared/folkBook.js'
@@ -17,10 +16,9 @@ export function chartTables({settleSlim}){
   }
   return [start,values.length]
  }
- const roads=rows.map(([a,b,width,path,y,...rest])=>y?[a,b,width,run(path),run(y),...rest]:[a,b,width,path])
  const galley=Object.fromEntries(Object.entries(ways).map(([key,legs])=>[key,legs.map(([way,path])=>[way,run(path)])]))
  const sea=Buffer.from(survey,'base64')
- const directory=Buffer.from(JSON.stringify({soundings:sea.length,settleSlim,folk,roads,galley,posts,reaches}))
+ const directory=Buffer.from(JSON.stringify({soundings:sea.length,settleSlim,folk,galley,reaches}))
  const header=Buffer.alloc(8)
  header.writeUInt32LE(numbers.length,0)
  header.writeUInt32LE(directory.length,4)
