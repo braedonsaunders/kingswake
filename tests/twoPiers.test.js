@@ -34,6 +34,8 @@ test('two Daybreaks can be bought, boarded and cast off without sharing a slip',
 test('a complete passage to Lothalen leaves the spare hull in its rented mooring',()=>{
  const w=new World(),p=w.add('1','Oar'),s=p.ship
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
+ // The elves have already opened the channel at Warren Bay.
+ p.jobs.warren=true
  go(w,p,'refit',{design:{name:'Dancer',hull:'trader',fit:s.fit}})
  const spare=p.ships[0],start={...spare}
  assert(spare.rented&&spare.waiting)
