@@ -20,12 +20,13 @@ export function warmWonders(stage,palette){
  for(const key of ['plain','brass','bark','rock','oak','lit'])stage.warm(geometry,palette[key])
  for(const key of ['plain','brass','oak','lit','green',...Object.keys(palette).filter(k=>k.startsWith('wonder'))])
   stage.warm(geometry,palette[key],{kind:'moves'})
- // Unpainted details carry no colour attribute. Their stage layout
- // differs from the masonry even when the surface is the same.
- const plain=palette.plain.clone()
- plain.vertexColors=false
+ // Some worked surfaces get all their colour from the material.
+ // Prepare that variant of the same stage program as the paving.
+ const unpainted=palette.pave.clone()
+ unpainted.kw=palette.pave.kw
+ unpainted.vertexColors=false
  geometry.deleteAttribute('color')
- stage.warm(geometry,plain)
+ stage.warm(geometry,unpainted)
  geometry.dispose()
 }
 
