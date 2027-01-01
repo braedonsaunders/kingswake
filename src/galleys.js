@@ -180,6 +180,14 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
     e.wheel.rotation.x=-l.turn
     e.drum.rotation.x=-l.turn/6
     if(e.pinion)e.pinion.rotation.x=l.turn
+    // Throw water where the floats break the surface. Use the oars' pool,
+    // with fewer strokes than the long ribbons of foam in the wake.
+    const stroke=floor(l.turn*8/PI)
+    if(l.d<92&&abs(at.speed)>.65&&stroke!==l.stroke){
+     const f=stroke%2?1:-1,p=toWorld(at,f*(wheel.x1-.08),at.speed>0?3.36:-3.36)
+     g.ripple?.(p.x,p.z,min(1.7,.36+.13*abs(at.speed)),{spin:f,wet:.83})
+    }
+    l.stroke=stroke
     e.pair?.walk(l.turn,time,at.speed)
     const hurt=state(l.s)
     e.wheel.rotation.z=hurt?.wheel>time?.045*(hurt.side||1):0
