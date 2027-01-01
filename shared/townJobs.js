@@ -1,3 +1,4 @@
+import {narrows} from './narrows.js'
 import {counterJobs} from './counterJobs.js'
 // Town work uses the same steps and saved branches as the hamlets.
 const bowlsTable={do:'choose',who:'west.local',text:'“Eight children! And here’s me sending the same porridge every day for a year.” Nell reaches for a ladle. “I could hire them on for the breakfast run. Or I could keep my mouth shut.”',options:[
@@ -338,7 +339,7 @@ export const townJobs=[
      {say:'Bring the bowl back to Joy.',end:'A letter in blue',after:'You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',reward:{stew:3,gold:14}}
     ]}]}
   ]}]},
- ...counterJobs
+ ...counterJobs,...narrows
 ]
 
 // The original stories have fixed saved paths. Attach the evidence at the

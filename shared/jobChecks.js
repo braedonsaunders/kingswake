@@ -9,16 +9,16 @@ export function townSite(step,d){
   return {...d.world(q.x,q.z),name:step.label,area:d.port.name,r:2.4}
  }
  const inn=d.lots.find(l=>l.room)
- const at=kind==='road'?byRoad.get('road-'+port):kind==='pier'?d.spawn:inn&&d.world(inn.x,inn.z)
+ const at=kind==='road'?byRoad.get('road-'+port):kind==='pier'?d.spawn:kind==='inn'&&inn&&d.world(inn.x,inn.z)
  if(!at)return null
  return {x:at.x,z:at.z,name:step.label,area:d.port.name,r:kind==='road'?12:5,kind:'choose'}
 }
 
 export const progressOf=p=>({
- logging:p.skills?.logging||0,mining:p.skills?.mining||0,
+ victory:p.ship?.victories||0,logging:p.skills?.logging||0,mining:p.skills?.mining||0,
  landed:p.angling?.landed||0,released:p.angling?.released||0
 })
-const tasks={logging:'Split a fresh trunk',mining:'Mine stone or dig with a spade',landed:'Land a fresh fish',released:'Release a fresh catch'}
+const tasks={victory:'Defeat a hostile ship at sea',logging:'Split a fresh trunk',mining:'Mine stone or dig with a spade',landed:'Land a fresh fish',released:'Release a fresh catch'}
 const tools={lantern:'lantern',pick:'pick',hammer:'mallet',shovel:'spade'}
 export function choiceBlock(w,p,entry,option){
  const {need}=option,site=entry.step.site
@@ -28,6 +28,9 @@ export function choiceBlock(w,p,entry,option){
  }
  if(!need)return ''
  if(need==='dues'&&!w.salvage?.crown)return 'Dive for the iron strongbox off High-Anchor'
+ if(need==='seal'&&!w.salvage?.saint)return 'Lift the pilgrim seal off Sturgeon’s Gate'
+ if(need==='chest'&&!w.salvage?.drift)return 'Dive for the shipwright’s chest off Lungehold'
+ if(need==='pearl'&&!w.salvage?.oak)return 'Gather the amber pearl off Sylhaven'
  if(need==='stars'&&!p.jobs?.done?.['town-star'])return 'Follow the nine stars to Hammer Point'
  if(tools[need]&&p.tool!==need)return 'Equip your '+tools[need]
  if((need==='climb'||need==='hands')&&p.tool!=='hands')return 'Free both hands'

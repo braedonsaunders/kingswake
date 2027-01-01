@@ -1,12 +1,4 @@
-// A site is a real door, pier or inn. The item left with a merchant is visible
-// to the whole lake. The traveller keeps their own decision in the journal.
-const find=(site,label,text)=>({do:'find',site,label,text,log:text})
-const ask=(who,text)=>({do:'ask',who,text,log:text})
-const decide=(who,text,...options)=>({do:'choose',who,text,options})
-const at=(site,label,text,...options)=>({do:'choose',site,label,text,options})
-const go=(say,log,...then)=>({say,log,then})
-const end=(say,title,after,reward,keep,extra)=>({say,end:title,after,reward,changes:{keep},...extra})
-const tale=(id,giver,kind,title,rumour,offer,ask,...steps)=>({id,giver,kind,title,rumour,offer,ask,steps})
+import {find,ask,decide,at,go,end,tale} from './jobPages.js'
 
 const hatch=at('crown.inn','Find the second receipt','Inside the hatch, a row of floured handprints runs along the wall at waist height. Someone has written, “For every Tuesday the king stood in line, we got one sack free.” The last space is blank.',
  end('Take his place in the queue.','The Tuesday line','A small hand slips into yours. Nobody asks your name. On the last receipt someone writes “tall”.',{gold:9,stew:2},'loaf',{cost:{food:2}}),
