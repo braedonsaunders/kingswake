@@ -352,9 +352,9 @@ export function heartTree(b,d,l,k){
   }
   const tips=[]
   for(let j=0;j<5;j++){
-   const t=.2+.15*j,[u,h,v]=point(n*t,-1,rise(t))
-   const up=3.2+.64*sin(t*PI),to=[u+.61*f,h+up+.15,v]
-   b.tube('bark',0x5b3d29,[[u,h-.13,v],[u-.1*f,h+up*.62,v],[u+.23*f,h+up,v],to,[u+.89*f,h+up+.52,v]],a=>.158-.129*a,6)
+   const t=.2+.15*j,[u,h,v]=point(n*t,-1.29,rise(t))
+   const up=3.2+.64*sin(t*PI),to=[u+1.08*f,h+up+.15,v]
+   b.tube('bark',0x5b3d29,[[u,h-.13,v],[u-.1*f,h+up*.62,v],[u+.23*f,h+up,v],to,[u+1.31*f,h+up+.52,v]],a=>.158-.129*a,6)
    b.lamp(...to,1.25,{tint:0xbde9af,glow:3.2})
    tips.push([u-.1*f,h+.91,v])
   }
