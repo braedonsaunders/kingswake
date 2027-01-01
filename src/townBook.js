@@ -9,7 +9,7 @@ import {crest} from './bandColours.js'
 // the way they do, who does what, what is in store, and everything that has
 // happened since the first fire.
 import {ours} from '../shared/clans.js'
-import {grades,traits,wants,jobs,goalsOf,DAY,span} from '../shared/holds.js'
+import {canHireBuilders,grades,traits,wants,jobs,goalsOf,DAY,span} from '../shared/holds.js'
 import {roleOf,betterment,gains,finer} from '../shared/works.js'
 import {matterById,fill,asks,gifts,feelings,tableOf,meals,fuelOf,edgeOf,hone,keepOf,roomFor,storesOf,party,invite,dayOf} from '../shared/townLife.js'
 import {plans,goods,distance} from '../shared/rules.js'
@@ -95,8 +95,11 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  function builders(h){
   const now=h.builders||'human'
   if(h.owner!==g.p.id)return '<p>Built by the '+peoples[now].many+'</p>'
-  return '<h3>Town builders</h3><p>Choose who builds and refits the whole town. The floor plans stay the same.</p>'+
-   settled.map(id=>b_('builders/'+id,peoples[id].name,now===id?'in':'',now===id?'disabled aria-pressed="true"':'aria-pressed="false"')).join(' ')
+  return '<h3>Town builders</h3><p>Choose who builds and refits the whole town. The floor plans stay the same. Earn Welcome with a people to hire their builders.</p>'+
+   settled.map(id=>{
+    const hired=now===id,locked=!hired&&!canHireBuilders(g.p,id)
+    return b_('builders/'+id,peoples[id].name+(locked?' · Welcome needed':''),hired?'in':'',(hired||locked?'disabled ':'')+'aria-pressed="'+hired+'"')
+   }).join(' ')
  }
  function town(h,d,t){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))

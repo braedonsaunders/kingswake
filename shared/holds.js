@@ -1,3 +1,5 @@
+import {band} from './regard.js'
+import {settled} from './peoples.js'
 import {fishingTrip} from './fishingTrip.js'
 // A town of one's own: who comes to live in it, what they want, and what makes
 // it grow. Both sides read this; only the server decides anything.
@@ -11,6 +13,8 @@ import {siteAt} from './sites.js'
 const {min,max,hypot,sin,cos,floor,atan2,PI}=Math
 import {reach,holdAt,landAt,landOf} from './stores.js'
 export {reach,holdAt,landAt,landOf}
+// A falling standing never tears down anything already built.
+export const canHireBuilders=(p,id)=>id==='human'||settled.includes(id)&&['Welcome','Kin'].includes(band(p.standing?.[id]||0))
 export const DAY=2400,apart=420,towns=40
 // The metres round a fire that feet are counted on, and how worn a count looks.
 export const feet={R:132,W:265}
