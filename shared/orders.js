@@ -13,7 +13,6 @@ for(const {order,quests} of [cutwardens,shoalwalkers,tidecallers,redwake,wakewri
  for(const j of quests){
   if(j.order!==order.id||!Number.isInteger(j.rank)||!order.ranks[j.rank-1]||!j.giver.includes('.'))throw Error('Check order job '+j.id)
   orderJobs.push(j)
-  members.set(j.giver,order)
  }
 }
 export const reinstatement=60

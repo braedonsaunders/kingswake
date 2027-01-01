@@ -1,3 +1,4 @@
+import {readJob} from '../shared/jobs.js'
 import {hulls} from '../shared/navy.js'
 import {enemyCast} from './magic.js'
 import {casts,worldPose} from '../shared/population.js'
@@ -67,7 +68,13 @@ export function surveyDens(game,players){
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
   if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
-  const season=(denSeason(game.t,a,now)||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
+  // A hunter following a specific collar can draw its owner out on
+  // any dark night. The den, refuge rules and combat are unchanged.
+  const tracked=a.rare&&dark&&local.some(q=>{
+   const book=game.world.active.get(q.id)?.jobs
+   return Object.keys(book?.open||{}).some(id=>readJob(id,book)?.step?.den===kind)
+  })
+  const season=(denSeason(game.t,a,now)||tracked||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
   const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler
@@ -333,7 +340,9 @@ export function hideDamage(e,p,n,now,game,melee,kind){
   }else if(e.den==='irontusk'){
    bite=e.caught>now?.94:open?.68:cos(a)<.52?.104:.041
   }else if(e.den==='redthroat'){
+   // A starter blade can reach the throat too. Better steel still cuts deeper.
    bite=open?e.call+1.85>now?.6:.48:.071
+   if(open&&melee)n=min(n*1.5,48+n*.16)
   }else if(e.den==='frostking'){
    bite=open?.30:.045
   }else if(e.den==='hollowking')bite=open?.31:flank?.08:.043
@@ -404,7 +413,7 @@ export function breakTimber(game,e){
 
 function breakTime(e){
  switch(e.den){
-  case 'redthroat':return e.beat%3===1?4.15:2.3
+  case 'redthroat':return e.beat%3===1?4.6:3.05
   case 'irontusk':return e.beat%4===0?3.65:2.23
   case 'quarrywarden':return e.move==='rockfall'?0:e.beat%3===1?4.86:3.12
   case 'galebreaker':return e.beat===1?0:e.beat%3===0?6.2:4.4
@@ -758,11 +767,12 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(move==='whitehart')apparitions(game,e,p)
  else if(king)delete e.mirrors
  e.move=move;e.beat++
- e.launch=now+m.wind
+ const wind=m.wind+(e.kind==='redthroat'&&move==='tear'?.45:0)
+ e.launch=now+wind
  if(move==='crosswind'){
   e.windYaw=a;e.fromWind=e.launch;e.untilWind=e.launch+2.42
  }
- e.duration=m.wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
+ e.duration=wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
 }

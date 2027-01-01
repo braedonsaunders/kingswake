@@ -1,10 +1,10 @@
-// Interact with all six pieces on a flat, empty pier. The dialogue and final
-// saved choices at the real locations are covered by townJobs.test.js.
+// Interact with the workshop pieces on the same pier. The dialogue and final
+// saved choices at the real locations are covered by townJobs.test.js and cutwardens.test.js.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {district} from '../shared/streets.js'
 import {emptyJobs} from '../shared/jobs.js'
-const ids=['town-thorn','cairn','town-kiln','town-bowls','town-lamp','town-ash']
+const ids=['town-thorn','cairn','town-kiln','town-bowls','town-lamp','town-ash','bell.beat','bell.glass']
 process.env.VITE_DIAG='1'
 const v=await voyage('handiwork',({world,w,ashore,p})=>{
  w.time=490
@@ -35,6 +35,7 @@ try{
   },id)
   await wait(1100)
   await v.snap(id)
+  if(id==='bell.beat')for(let i=0;i<5;i++)await tap()
   if(id==='town-thorn')for(let i=0;i<6;i++)await tap()
   if(id==='cairn'){await aim('man');await aim('king');await aim('hand')}
   if(id==='town-kiln'){
@@ -43,12 +44,13 @@ try{
   }
   if(id==='town-bowls')await v.key('KeyE',2700)
   if(id==='town-ash')for(let i=0;i<3;i++){await tap();await wait(220)}
-  if(id==='town-lamp'){
+  if(id==='town-lamp'||id==='bell.glass'){
    await page.keyboard.down('KeyE')
-   try{await page.waitForFunction(()=>kw.handiwork.state()?.off<.14,null,{timeout:12000})}
+   try{await page.waitForFunction(()=>kw.handiwork.state()?.off<.14,null,{timeout:22000})}
    finally{await page.keyboard.up('KeyE')}
   }
-  await wait(4200)
+  await page.waitForFunction(()=>window.outcome!=='waiting',null,{timeout:12000})
+  await wait(500)
   const result=await evalPage(()=>window.outcome)
   console.log(id,result,await state(),v.errors.slice(0,1))
   assert.equal(result,id==='cairn'?1:id==='town-thorn'?0:'read')

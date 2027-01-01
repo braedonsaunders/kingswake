@@ -1,4 +1,4 @@
-import {range,plot,draught,hulls,channel,tau} from '../shared/navy.js'
+import {range,plot,draught,hulls,channel,tau,maxWaypoints} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 
 // An inland worksite belongs on the chart at its true position. The course
@@ -23,7 +23,7 @@ export function approach(chart,site,s){
  for(const q of possible){
   if(tried.some(p=>range(p,q)<85))continue
   const route=plot(chart,s,q)
-  if(route.length&&route.length<=48){
+  if(route.length&&route.length<=maxWaypoints){
    // The survey clearance can deliberately understate a shallow bay.
    // Walk down the final approach until 32 m short of the actual beach.
    const at=d=>({x:q.x+(site.x-q.x)*d/q.d,z:q.z+(site.z-q.z)*d/q.d})
@@ -35,7 +35,7 @@ export function approach(chart,site,s){
     wet=i
    }
    const berth=at(Math.max(0,wet-32))
-   if(range(q,berth)>2&&route.length<48&&channel(chart,q,berth,need))route.push(berth)
+   if(range(q,berth)>2&&route.length<maxWaypoints&&channel(chart,q,berth,need))route.push(berth)
    return {point:{...route.at(-1),site,name:site.roomName||plans[site.kind]?.name||'Outpost'},route}
   }
   tried.push(q)
@@ -57,6 +57,7 @@ export async function surveyCourse(chart,s,q,landing){
  const start={x:s.x,z:s.z,hull:s.hull},end={x:q.x,z:q.z}
  const path=await chart.paper.course(start,end,landing)
  if(!path)return routeTo(chart,start,end,landing)
+ if(path.length>maxWaypoints)return []
  const need=draught(hulls[start.hull]||hulls.swift)
  let from=start,until=performance.now()+1
  for(const to of path){
