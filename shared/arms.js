@@ -7,8 +7,8 @@ import {melee,isThrown,bowLike} from './weapons.js'
 // rest is what somebody else needs between shots; they are not in such a hurry.
 export const guns={
  musket:{name:'Flintlock musket',holds:1,range:55,damage:88,wide:.042,true:.009,fall:.3,reload:2.4,delay:.35,rest:4.6,pellets:1,sound:'musket-fire',desc:'Cheap, and it hits hard. Fit a bayonet for close quarters.'},
- pistol:{name:'Pistol',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reloading swaps the whole cylinder.'},
- scatter:{name:'Blunderbuss',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two barrels of buckshot. Nothing hits harder close up.'},
+ pistol:{name:'Pistol',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reload any time.'},
+ scatter:{name:'Blunderbuss',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two charges of buckshot. Nothing hits harder close up.'},
  repeater:{name:'Dwarven lever rifle',holds:10,range:70,damage:42,wide:.04,true:.0055,fall:.34,reload:.36,each:true,delay:.56,rest:3.2,pellets:1,sound:'repeater-fire',desc:'Ten rounds, loaded one at a time. You can fire at any moment while you load.'},
  rifle:{name:'Dwarven long rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }

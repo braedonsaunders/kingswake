@@ -29,7 +29,10 @@ function draw(place,b){
 
 test('doorways, work stations and keeper routes stay clear in the baked village furniture',()=>{
  const samples={id:'samples',race:'human',buildings:[...BUILDING_TYPES].map(type=>({id:type,type,seed:11,open:true}))}
- for(const place of [...places,samples])for(const entry of place.buildings||[]){
+ const variants=['elf','dwarf','orc','vesk','gral','krell'].map(race=>({
+  id:race,race,buildings:samples.buildings.filter(b=>['house','inn','store','smithy','chapel','hut','cabin'].includes(b.type))
+ }))
+ for(const place of [...places,samples,...variants])for(const entry of place.buildings||[]){
   const b={...entry,x:0,z:0,a:0},sp=buildingSpec(b),id=place.id+' '+b.id
   if(!sp.open||sp.tower||sp.pavilion||cramped(b,sp)||b.ruin>=.4)continue
   const m=draw(place,b),s=sieve(()=>.08,()=>0)
@@ -51,7 +54,8 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
   for(const q of seats){
    // Check the seated torso, leaving room for a backrest and elbows.
    clear(q.x,q.z,.15,.1)
-   const fits=q.own?m.goods.seats?.some(([x,,z,a,w])=>{
+   const builtIn=q.own||(place.race&&place.race!=='human')
+   const fits=builtIn?m.goods.seats?.some(([x,,z,a,w])=>{
     const u=q.x-x,v=q.z-z
     return Math.abs(Math.cos(a)*u-Math.sin(a)*v)<=w/2+.06&&Math.abs(Math.sin(a)*u+Math.cos(a)*v)<.15
    }):m.goods.some(g=>g.name==='stool'&&Math.hypot(g.matrix.elements[12]-q.x,g.matrix.elements[14]-q.z)<.03)
@@ -62,15 +66,29 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
 
 test('all seven joiners furnish the same rooms, with their own fittings and flame',()=>{
  for(const type of ['house','store','inn','chapel','smithy']){
-  const drawings=new Set()
+  const chairs=new Set()
+  const b={id:type,type,x:0,z:0,seed:11,open:true}
+  const seats=placesIn(b,buildingSpec(b)).seats,seat=seats.find(q=>!q.own)||seats[0]
   for(const race of ['human','elf','dwarf','orc','gral','krell','vesk']){
-   const m=draw({id:'test',race},{id:type,type,x:0,z:0,seed:11,open:true})
+   const m=draw({id:'test',race},b)
    assert.ok(m.fx.wick?.length&&m.batches.shade.used,type)
    assert.ok(m.batches.oak.used>3000,type)
    if(type!=='smithy'&&type!=='chapel')assert.ok(m.batches.print.used,type)
-   drawings.add(m.batches.oak.used+' '+m.batches.oak.vertices.slice(0,11))
+   // Count the actual geometry within a handspan of a seat. A change of
+   // dye, timber, wall or lantern cannot count as a different chair.
+   const points=new Set()
+   for(const {vertices:v,count} of Object.values(m.batches)){
+    for(let j=0;j<count*11;j+=11){
+     const x=v[j]-seat.x,y=v[j+1],z=v[j+2]-seat.z
+     if(y>.17&&y<.9&&(seat.own?Math.abs(x)<.9&&Math.abs(z)<.28:Math.hypot(x,z)<.32))points.add([x,y,z].map(a=>Math.round(a*1000)).join(','))
+    }
+   }
+   if(race!=='human'){
+    assert.ok(points.size>3,type+' '+race)
+    chairs.add([...points].sort().join(' '))
+   }
   }
-  assert.equal(drawings.size,7,type)
+  assert.equal(chairs.size,6,type)
  }
 })
 
@@ -85,6 +103,24 @@ test('the Gral roof meets both upper corners when seen from the door',()=>{
    const edge=new Vector3(f*(sp.w/2-.37+i*.092),sp.h+.04+j*.062,-sp.d/2+.18)
    ray.set(eye,edge.sub(eye).normalize())
    assert.ok(ray.intersectObjects(roof).length,type+' eaves at '+[f,i,j])
+  }
+ }
+})
+
+test('the offset elf and orc gables are closed from inside the doorway',()=>{
+ const ray=new Raycaster(),material=new MeshBasicMaterial()
+ for(const race of ['elf','orc'])for(const type of ['house','inn','store','smithy','chapel']){
+  const b={id:type,type,x:0,z:0,seed:11,open:true},sp=buildingSpec(b)
+  const m=draw({id:'west-arm-ferry',race},b)
+  const panels=['oak','rock','stone','lime'].filter(k=>m.batches[k]).map(k=>new Mesh(m.batches[k].geometry(),material))
+  const eye=new Vector3(0,1.68,sp.d/2-.12)
+  for(const f of [-1,1])for(let j=1;j<=5;j++)for(let i=0;i<6;i++){
+   const side=new Vector3(f*(sp.w/2-.16),sp.h+j*.25,-sp.d/2+.16+i*sp.d/7)
+   const end=new Vector3(f*(sp.w/2-.16)*i/5,sp.h+j*.45,-sp.d/2+.16)
+   for(const p of [side,end]){
+    ray.set(eye,p.clone().sub(eye).normalize())
+    assert.ok(ray.intersectObjects(panels).length,race+' '+type+' gable at '+p.toArray())
+   }
   }
  }
 })

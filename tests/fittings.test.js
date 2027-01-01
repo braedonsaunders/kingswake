@@ -10,13 +10,24 @@ import {fitting} from '../src/people.js'
 test('equipping steel before any person loads keeps the inside face and the iron colours',()=>{
  const kit=['heater','buckler','targe','shield','shield of the watch','greave','vambrace','sabaton','knuckles',
   'knife','steel','sword','claymore','falchion','broadsword','halberd','arrow','axe','pick','hammer','shovel','drill','scabbard']
- const iron=fitting('heater').material
+ const shield=fitting('heater').material
+ const iron=fitting('buckler').material
+ assert.equal(shield,weaponHand('longsword').children[0].material)
+ assert.ok(shield.isMeshStandardMaterial&&shield.vertexColors&&shield.kw.metal&&shield.kw.rough)
+ assert.equal(shield.side,DoubleSide)
  assert.ok(iron.isMeshStandardMaterial&&iron.vertexColors&&iron.metalnessMap)
  assert.equal(iron.side,DoubleSide)
  for(const name of kit){
   const {geometry,material}=fitting(name)
-  assert.equal(material,iron,name)
-  const {position,color,uv}=geometry.attributes
+  const {position,color,uv,alloy}=geometry.attributes
+  if(name==='heater'||name==='targe'){
+   // The forged surface reads metal and roughness from the cut itself.
+   assert.equal(material,shield,name)
+   assert.equal(alloy.count,position.count)
+   assert.ok(alloy.array.every(Number.isFinite))
+   assert.ok(alloy.array.some((v,i)=>i%3===0&&v>0))
+   assert.ok(alloy.array.some((v,i)=>i%3===1&&v>0))
+  }else assert.equal(material,iron,name)
   assert.ok(position.count&&color.count===position.count&&uv.count===position.count,name)
   assert.ok(color.array.every(Number.isFinite),name)
  }

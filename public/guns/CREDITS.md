@@ -2,7 +2,9 @@
 
 The guns are built by `tools/guns/` from free models. Each source was cut into its moving parts, given new texture charts, painted again by script (wood, blued and case-hardened steel, brass, wear), and stored in two sizes. Nothing here is the original file.
 
-All five are published under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) and found through the public list of [Objaverse](https://objaverse.allenai.org).
+The pistol and blunderbuss retain their original stocks and triggers. They now carry the musket’s lock and paper charge, with a new fore-end and single bore.
+
+All five source models are published under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) and found through the public list of [Objaverse](https://objaverse.allenai.org).
 
 | In the game | Original | Author | Source |
 |---|---|---|---|

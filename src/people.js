@@ -1,3 +1,4 @@
+import {fitted} from './webgpu/bowyer.js'
 import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
 import {posedBody} from './bodySpace.js'
@@ -918,6 +919,7 @@ const arms={falchion:{raider:true},claymore:{captain:true},broadsword:{}};
 // What gloves have above the wrist: the stuff, the edge, how wide, how much fur, and which gloves.
 const cuffs={'quilt cuff':[0x85754f,0x9a8a62,.2,0,'quiltMitts'],'hide cuff':[0x5b3b22,0x3c2614,1.5,0,'hideGloves'],'fur cuff':[0x6d5439,0x8d7050,.4,1.1,'furMitts']};
 export function fitting(name) {
+  if(name==='bow'||name==='targe'||name==='heater')return fitted(name)
   if (!fittings.has(name)) {
     const m = new Tailor({base:0});
     m.bind('base');
@@ -938,13 +940,6 @@ export function fitting(name) {
       m.cord(harness,[[0,0,7],[0,0,-7]],1.54);
       m.box(iron,0,0,-6.7,3,11,2.36);
       m.cord(steel,[[0,0,-7],[0,0,-17],[0,0,-34,.06]],2.42,.77,[0,1,0]);
-    }else if(name==='targe'){
-      // Hide over oak, studded in two rings, with a boss to turn a point.
-      m.oval(harness,0,0,-6,21,21,3,30,8);m.oval(0x6a4629,0,0,-8,20,20,4.4,30,8);
-      for(const [r,n,z] of [[17.4,18,-10.1],[11.2,12,-11.8]])for(let i=0;i<n;i++)m.oval(gold,r*cos(i*tau/n),r*sin(i*tau/n),z,.8,.8,.7,6,4);
-      m.oval(bronze,0,0,-11.6,5.6,5.6,2.6,13,7);m.cord(steel,[[0,0,-13,1.1],[0,0,-19,.06]],1.5);
-    }else if(name==='heater'){
-      shield(m,0,{});for(let i=1;i<m.positions.length;i+=3)m.positions[i]-=.81;
     }else if(name==='greave'||name==='vambrace'){
       // One plate in front, hinged round, with a ridge down the middle. Down the bone, from its joint.
       const leg=name==='greave',rows=leg?[[-3,8.2],[-9,8.9],[-17,8.7],[-27,7.4],[-35,6.6]]:[[-3,6],[-9,6.2],[-16,5.6],[-22,4.9]];
@@ -963,15 +958,6 @@ export function fitting(name) {
       if(!fluff)for(let i=0;i<5;i++)m.oval(edge,(5.35+flare*.55)*cos(i*.42-.84),-17.6+i*.0,(5.2+flare*.55)*sin(i*.42-.84),.36,.36,.36,6,4);
     }else if(name==='knuckles'){
       for(let i=0;i<3;i++)m.grid(i%2?iron:steel,9,3,(k,j)=>{const a=(.5-k/8)*2.4;return [4.9*sin(a),-1.2-2.5*i-1.6*j,-(3.9-.25*i)*cos(a)];});
-    } else if (name === 'bow') {
-      for (const s of sides){
-        const limb=[[0,0],[12,0],[25,-2],[42,3],[55,12],[62,13],[66,11]]
-          .map(([y,z],i)=>[0,y*s,z,1.17-i*.13]);
-        m.cord(oak,limb,1.95,1.86,[1,0,0],10);
-        m.cord(thread,limb.map(([x,y,z,r])=>[x,y,z+1.8*r,r]),.43);
-        for(const y of [6,8,11,61])m.oval(gold,0,y*s,y===61?13:0,y===61?1.3:2.22,.9,y===61?1.35:2.2);
-      }
-      m.cord(boot,[[0,-6,0],[0,6,0]],2.1);
     } else if (name === 'arrow') {
       m.cord(oak,[[0,0,0],[0,0,-77]],.56);
       m.cord(rim,[[0,0,-75],[0,0,-78],[0,0,-82,.01]],2.1,.43);
@@ -1062,15 +1048,6 @@ export function fitting(name) {
       }
     }
     const geometry=m.finish();
-    if(name==='bow'){
-      const bent=geometry.attributes.position.clone();
-      for(let i=0;i<bent.count;i++){
-        const y=bent.getY(i),flex=smoothstep(abs(y),.13,.64);
-        bent.setY(i,y-Math.sign(y)*.064*flex);
-        bent.setZ(i,bent.getZ(i)+.138*flex);
-      }
-      geometry.morphAttributes.position=[bent];
-    }
     fittings.set(name,geometry);
   }
   // First-person kit can arrive before the first dressed figure.

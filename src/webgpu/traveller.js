@@ -5,12 +5,12 @@ import {leather,bronze,strap,sides,arc,scales,black,both,toe,trunk,cape} from '.
 const {sin,cos,PI}=Math
 const shade=finish(0x342921,.02,.89),wool=finish(0x575047,0,.95)
 const fur=t=>[2,3,4,7,10].includes(t)
-function pile(b,p,y,x,z,at){
+function pile(b,p,y,x,z,at,scale=1){
  const pale=p.pattern===7,tuft=pale?thread:p.pattern===10?wool:p.cloth
- const n=b.far?17:51
+ const n=Math.ceil((b.far?11:39)*scale)
  for(let i=0;i<n;i++){
   const a=2*PI*i/n,h=sin(51*i),w=cos(73*i)
-  const pt=(d,u,r)=>[(x+d)*sin(a)+h*u*.4,y+u+2*w,at-(z+d)*cos(a),r]
+  const pt=(d,u,r)=>[(x+d*scale)*sin(a)+h*u*.4*scale,y+(u+2*w)*scale,at-(z+d*scale)*cos(a),r*scale]
   b.wire(i%5?tuft:pale?wool:shade,[pt(-2,3,2),pt(.8,0,b.far?4:2.2),pt(2,-4.7+h*2,.08)],1,4)
  }
 }
@@ -32,11 +32,11 @@ export function jerkin(b,p,f){
  b.shell(cloth,[[102,18.6,16,-2],[109,18.3,15.5,-2],[117,19,16.3,-2],[127,20.1,16,-3],[136,21,16.8,-3],[144,20,15,-3],[150,15,12,-3],[153,10,9,-3]],{warp})
  for(const s of sides){
   b.wire(leather,[[s*2,106,-17.4],[s*2.3,125,-19.6],[s*2.6,138,-20],[s*8,149,-14]],1.12)
-  b.wire(welt,[[s*12,105,-14],[s*11,123,-17],[s*13,138,-16.7],[s*16,145,-13]],.33)
-  for(let i=0;i<7;i++){
+  if(!b.far)b.wire(welt,[[s*12,105,-14],[s*11,123,-17],[s*13,138,-16.7],[s*16,145,-13]],.33)
+  if(!b.far)for(let i=0;i<7;i++){
    const y=113+i*3.6,z=-18.7-1.86*sin((y-109)*.066)
    b.line(thread,[s*2.4,y,z],[-s*2.4,y+3.5,z-.4],.23,4)
-   if(!b.far)b.ball(bronze,s*2.52,y,z,.54)
+   b.ball(bronze,s*2.52,y,z,.54)
   }
  }
  if(quilt&&!b.far)for(let i=-6;i<=6;i++){
@@ -44,8 +44,20 @@ export function jerkin(b,p,f){
   b.wire(shade,arc(7,u=>[20.9*sin(a),107+36*u,-2-17*cos(a)+1.6*cos(PI*u)]),.145,4)
  }
  b.shell(p.pattern===11?p.cloth:leather,[[142,24,18,-3],[146,24,18,-3],[151,20,15,-3],[155,11,10,-3]],{warp:a=>[-4*cos(a)**4,0]})
+ // A rolled neck closes the gap between the shirt and the yoke.
+ b.shell(leather,[[149,15,14,-3],[152,13.5,12.4,-3],[154,11,10.5,-3]],{warp:a=>[-1.2*cos(a)**4,0]})
+ b.oval(welt,154,11,10.5,-3,.47,-PI,PI,a=>-1.2*cos(a)**4)
  b.oval(edge,142,24,18,-3,.44,-PI,PI,a=>-4*cos(a)**4)
  b.disc(bronze,9,146,-20,2.45);b.disc(black,9,146,-20.42,1.43)
+ if(!b.far&&!fur(t)){
+  // Saddle stitch just above the turned edge. End each length at
+  // the side seam so neither shoulder stretches the thread behind it.
+  for(const s of sides)for(let i=0;i<19;i++){
+   const at=a=>[s*24.1*sin(a),143.23-4*cos(a)**4,-3-18.12*cos(a)]
+   b.line(t>=11?edge:welt,at(i*.081),at(i*.081+.053),.17,4)
+  }
+  b.ball(edge,9,146,-20.75,.67,.67,.4,8)
+ }
  if(fur(t))pile(b,p,148,22,17,-3)
  trunk(b,f,'hips')
  b.shell(cloth,[[81,25,22,-1],[89,23.6,20,-1],[96,21,17,-1],[108,18.7,16.8,-2]],{warp})
@@ -63,21 +75,84 @@ export function jerkin(b,p,f){
   b.disc(bronze,x,99,z-6,.73)
  }
 }
+// Cut the same puttees on the forearm and the shin. Their turns cross
+// diagonally, so the lower edge of each turn casts a shadow on the next.
+function winding(b,m,y,r,n){
+ if(b.far){
+  b.shell(m,[[y-2,r,r+.65],[y+n*3.4,r+n*.28,r+n*.28+.65]],{n:8})
+  return
+ }
+ for(let i=0;i<n;i++){
+  const d=r+i*.28,h=y+i*3.4,slip=a=>1.46*sin(a+i*.71)
+  b.band(m,h,d,d+.65,0,4.6,{warp:a=>[slip(a),0]})
+  b.wire(shade,arc(16,u=>{const a=2*PI*u;return [d*sin(a),h-2.1+slip(a),-(d+.65)*cos(a)]}),.23,4)
+ }
+}
+const wrap=t=>[1,5,6,9].includes(t)
+export function bracer(b,p){
+ const {pattern:t,cloth,edge}=p
+ b.shell(t>=11?cloth:leather,[[3,5.4],[10,6.8],[18,7.5],[21,7.1]],{warp:a=>[t===12?3*cos(a):0,0]})
+ if(wrap(t))winding(b,cloth,6,6.25,5)
+ else if(fur(t)){
+  b.band(cloth,14,7.86,7.86,0,9)
+  pile(b,p,18,8,8,0,.57)
+ }else if(t===13){
+  for(let j=0;j<3;j++)b.band(j===1?edge:p.steel,7+j*5,6.8+j*.63,7+j*.63,0,4.6,{n:8})
+ }else for(const s of sides)b.wire(edge,[[0,4,-6],[4*s,12,-5.9],[0,20,-7.3]],.41)
+ if(!wrap(t)&&!fur(t)&&t!==13){
+  // Bring the riveted bands of the leather gauntlets round the sleeve.
+  for(const [y,r] of [[6.5,6.37],[16.8,7.54]]){
+   b.band(black,y,r,r,0,1.57)
+   b.studs(bronze,y,r,r,0,.46,12)
+  }
+  for(const s of sides)for(const y of [9.6,13.2])b.ball(soot,s*(y<11?6.7:7.18),y,0,.35,.69,.69)
+ }
+ for(const y of [4,19])b.band(t<5?welt:edge,y,y===4?6:7.7,y===4?6:7.7,0,1.3)
+}
 export function folds(b,p,f){
+ const {pattern:t,cloth}=p
  both(b,f,'leg',s=>{
-  b.shell(wool,[[45,7.5,8.2],[49,8.3,9],[54,9,9.4],[55,8,9],[60,9.8,10],[68,10.3,11],[81,10.9,12],[90,11,12]],{warp:(a,y)=>[1.42*cos(a+s*y*.14),.48*sin(6*a+y*.17),.82+.16*cos(y*2.1+a)]})
-  b.line(leather,[s*8.7,50,0],[s*11.3,84,0],.36)
+  const col=fur(t)||t===5||t===6?cloth:t>=12?black:wool
+  b.shell(col,[[44,7.5,8.2],[49,8.3,9],[54,9,9.4],[55,8,9],[60,9.8,10],[68,10.3,11],[81,10.9,12],[90,11,12]],{warp:(a,y)=>[1.42*cos(a+s*y*.14),.48*sin(6*a+y*.17),.82+.16*cos(y*2.1+a)]})
+  if(!b.far)b.line(t>=11?cloth:leather,[s*8.7,50,0],[s*11.3,84,0],.57)
+  if(fur(t)){
+   pile(b,p,62,9.9,10.3,0,.77)
+   b.band(leather,64,10.25,11,0,2)
+  }else if(wrap(t))winding(b,cloth,49,8.6,3)
+  else if(t===13||t===8){
+   b.band(leather,55,9.5,10.1,0,7)
+   b.disc(p.steel,0,55,-10.1,4.65,.99,8)
+  }else if(t>=11){
+   b.shell(leather,[[44,9,10],[52,9,10],[59,10,11]],{warp:(a,y)=>[y===59?4*cos(a):0,0]})
+   b.oval(p.edge,59,10,11,0,.52,-PI,PI,a=>4*cos(a))
+  }
  })
 }
 export function boots(b,p,f){
+ const {pattern:t,cloth,edge}=p,tall=t>=11&&t!==13
  both(b,f,'boot',s=>{
-  b.shell(leather,[[7,5.7,6],[11,6.5,7],[13,6,6],[22,6.9,8],[34,7.7,8.5],[38,8.4,9],[39,8.8,9.6]])
-  b.band(shade,36,8.97,9.66,0,6)
-  b.oval(welt,39,9,9.7,0,.47)
-  b.oval(welt,19,6.94,7.9,0,.35)
+  const col=tall?black:leather
+  b.shell(col,[[7,5.7,6],[11,6.5,7],[13,6,6],[22,6.9,8],[34,7.7,8.5],[39,8.4,9.4],[47,8.5,9]])
+  if(fur(t)){
+   b.band(cloth,32,8.8,9.4,0,23)
+   for(const h of [26,37])b.band(shade,h,9,9.6,0,2.8)
+   pile(b,p,42,8.9,9.65,0,.78)
+   pile(b,p,21,8.9,9.65,0,.62)
+  }else if(wrap(t))winding(b,cloth,19,7.56,8)
+  else if(t===13){
+   b.shell(cloth,[[12,8,8],[37,10,11],[46,9,10]],{n:10})
+   for(let i=0;i<4;i++){
+    b.band(leather,17+8*i,9+i*.6,9.75+i*.6,0,4.2)
+    b.disc(edge,s*4,17+8*i,-9-i*.6,1.39,.6,6)
+   }
+  }else{
+   b.band(tall?cloth:shade,41,9,10,0,8)
+   b.oval(tall?edge:welt,45,9,10,0,.48)
+   for(const k of sides)b.wire(tall?edge:welt,[[0,14,-7.4],[k*4,26,-7.1],[k*4.6,36,-7.7],[0,42,-10]],.37)
+  }
   b.band(black,14,6.8,7.7,0,2.6)
   b.disc(bronze,s*3,15,-7,1.06)
-  toe(b,s,leather,black,11)
+  toe(b,s,col,tall?edge:black,11)
  })
 }
 export function plate(b,p,f){

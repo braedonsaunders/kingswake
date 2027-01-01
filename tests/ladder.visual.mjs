@@ -175,6 +175,10 @@ try{
    const p=player(t,'mail','longsword');p.gear.longsword=t
    return [dressed(p,true),p]
   }))
+  const faces=all.map(t=>{
+   const p=player(t,'mail','hands')
+   return [dressed(p,true),p]
+  })
   const coats=list.map(t=>{
    const p=player(t,'hide','hands');p.gear.cloak=t;p.worn.cloak='cloak'
    return [dressed(p,true),p]
@@ -201,6 +205,48 @@ try{
    tag(line,360*col,y,360,list[col]+'  '+tiers[list[col]][p.gear.coat?'metal':'cloth'].name)
    studio.scene.remove(who.group)
   }
+  const helmets=sheet(2250,1350)
+  const close=new T.OrthographicCamera(-.263,.263,.25,-.25,.01,12)
+  close.position.set(0,1.745,5)
+  for(const [i,[who,p]] of faces.entries()){
+   const x=i%5*450,y=Math.floor(i/5)*450
+   who.group.rotation.y=Math.PI+.36
+   studio.scene.add(who.group)
+   for(let j=0;j<6;j++)who.update(.04*j,0,0,false,p,.04*j)
+   if(all[i]===6)who.update(.67,0,0,false,p,.67)
+   helmets.drawImage(await paint(close,540,480),x,y+50,450,400)
+   tag(helmets,x,y,450,all[i]+'  '+tiers[all[i]].metal.name)
+   studio.scene.remove(who.group)
+  }
+  const {single}=await import('/src/props.js'),{makeTool}=await import('/src/hands.js'),{fitting}=await import('/src/people.js'),{finishGear}=await import('/src/tierSurface.js')
+  const gloves=sheet(2000,1020),craft=sheet(3000,2100),locks=sheet(2700,1320)
+  async function frame(ctx,m,x,y,w,h,name){
+   const box=new T.Box3().setFromObject(m),mid=box.getCenter(new T.Vector3()),span=box.getSize(new T.Vector3())
+   const d=(ctx===locks?.62:.54)*Math.max(span.x,span.y*w/(h-50)),v=d*(h-50)/w
+   const camera=new T.OrthographicCamera(-d,d,v,-v,.001,100)
+   camera.position.copy(mid);camera.position.z+=25
+   studio.scene.add(m)
+   ctx.drawImage(await paint(camera,w,h-50),x,y+50,w,h-50)
+   tag(ctx,x,y,w,name)
+   studio.scene.remove(m)
+  }
+  for(const [i,k] of ['glove','gloveswim'].entries())for(let j=0;j<4;j++){
+   const m=single(k,{close:true,own:'hide'})
+   m.rotation.y=Math.PI*j/2
+   await frame(gloves,m,j*500,i*510,500,510,(i?'Open':'Grip')+'   '+j*90+'°')
+  }
+  const kinds=['boardingaxe','waraxe','maul','bow','crossbow','targe','heater']
+  for(const [j,k] of kinds.entries())for(const [i,t] of [1,2,3,6,7,9,10,12,13,15].entries()){
+   const shield=j>4,m=shield?finishGear(fitting(k),k,t):makeTool(k,{[k]:t})
+   m.rotation.set(shield?.11:k==='crossbow'?.21:0,shield?Math.PI+.26:k==='bow'?.21:.12,k==='bow'?-.42:shield?0:.55)
+   await frame(craft,m,300*i,300*j,300,300,t+'   '+tiers[t].metal.name)
+  }
+  const gunList=['pistol','musket','scatter']
+  for(const [j,k] of gunList.entries())for(const [i,t] of [8,10,13].entries()){
+   const m=makeTool(k,{[k]:t})
+   m.rotation.x=.21
+   await frame(locks,m,i*900,j*440,900,440,['Pistol','Musket','Blunderbuss'][j]+'   /   '+tiers[t].wood.name)
+  }
   const hands=makeHands(),hand=sheet(2800,960)
   studio.scene.add(hands.scene)
   for(const [i,t] of list.entries()){
@@ -209,6 +255,29 @@ try{
    const x=i%4*700,y=i>3?480:0
    hand.drawImage(await paint(hands.camera,1050,645),x,y+50,700,430)
    tag(hand,x,y,700,t+'  '+tiers[t].metal.name)
+  }
+  const grips=sheet(2800,1440)
+  for(const [i,k] of ['pistol','musket','scatter','bow','crossbow','maul','waraxe','boardingaxe','shortsword','wand','spear','staff'].entries()){
+   const t=[8,13,10,12,6,10,13,1,8,15,6,14][i],p=player(t,'hide',k)
+   p.gear[k]=t
+   if(i===8){p.gear.targe=t;p.worn.shield='targe'}
+   for(let j=0;j<22;j++)hands.update(.033,.033*j,k,0,0,1.63,{p,w:{time:400}})
+   const x=i%4*700,y=Math.floor(i/4)*480
+   grips.drawImage(await paint(hands.camera,1050,645),x,y+50,700,430)
+   tag(grips,x,y,700,t+'   '+tiers[t].wood.name)
+  }
+  const reload=sheet(2800,1440)
+  for(const [j,k] of gunList.entries()){
+   const t=[8,13,10][j],p=player(t,'hide',k)
+   p.gear[k]=t
+   const gun={left:()=>1,fired:-9,shots:0,lean:0,gun:{x:0}}
+   for(const [i,time] of [0,.71,1.04,k==='musket'?2.07:1.56].entries()){
+    gun.load=i?{k,t:time,want:1}:null
+    for(let n=0;n<28;n++)hands.update(.033,.033*n,k,0,0,1.63,{p,w:{time:400},gun,aim:i===0})
+    const x=i*700,y=j*480
+    reload.drawImage(await paint(hands.camera,1050,645),x,y+50,700,430)
+    tag(reload,x,y,700,['Pistol','Musket','Blunderbuss'][j]+'   /   '+['Aim','Charge','Seat','Prime'][i])
+   }
   }
   studio.scene.remove(hands.scene)
   window.cloaks=async time=>{
@@ -223,9 +292,9 @@ try{
    }
    return cloth.canvas.toDataURL().split(',')[1]
   }
-  return [detail,line,hand].map(g=>g.canvas.toDataURL().split(',')[1])
+  return [detail,line,hand,helmets,gloves,craft,locks,grips,reload].map(g=>g.canvas.toDataURL().split(',')[1])
  })
- for(const [i,name] of ['blades','people','hands'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(views[i],'base64'))
+ for(const [i,name] of ['blades','people','hands','helmets','gloves','craft','locks','grips','reload'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(views[i],'base64'))
  for(let i=0;i<(process.env.MOTION?48:1);i++){
   const f=await page.evaluate(i=>window.cloaks(i/16),i)
   writeFileSync(out+'/cloak'+i+'.png',Buffer.from(f,'base64'))
