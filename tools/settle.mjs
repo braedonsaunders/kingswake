@@ -14,6 +14,7 @@ import {reserveAt} from '../shared/reserves.js'
 import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
 import {from} from '../shared/plan.js'
+import {isPeople} from '../shared/peoples.js'
 import {regions} from '../shared/settle/index.js'
 import {dens as beastDens} from '../shared/greatBeasts.js'
 import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,JOB_KINDS,STEP_DOS,buildingSpec,planPlace,seatSite,groundBase} from '../shared/settle/kit.js'
@@ -339,6 +340,11 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
   }
  }
 
+ const checkReward=(ctx,{standing,...goods})=>{
+  checkGoodsMap(ctx,goods,true)
+  if(standing)for(const [k,n] of Object.entries(standing))
+   if(!isPeople(k)||!Number.isSafeInteger(n))add(ctx,'Invalid standing for '+k)
+ }
  const checkGoodsMap=(ctx,obj,allowGold)=>{
   if(!obj||typeof obj!=='object'||Array.isArray(obj)){add(ctx,'expected goods object');return}
   const valid=allowGold?GIVE_GOODS:GOODS
@@ -416,6 +422,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
     if(!Array.isArray(st.options)||st.options.length<2)add(sc,'choose step needs >= 2 options')
     else for(const [oi,opt] of st.options.entries()){
      checkText(`${sc}.opt[${oi}]`,opt.say)
+     if(opt.reward)checkReward(`${sc}.opt[${oi}].reward`,opt.reward)
      if(opt.then?.length)checkSteps(`${sc}.opt[${oi}]`,opt.then,place)
     }
    }
@@ -659,7 +666,7 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    if(!j.ask)add(jc,'missing job ask')
    if(!j.after)add(jc,'missing job after')
    checkText(jc,j.title);checkText(jc,j.offer);checkText(jc,j.ask);checkText(jc,j.after)
-   if(j.reward)checkGoodsMap(`${jc}.reward`,j.reward,true)
+   if(j.reward)checkReward(`${jc}.reward`,j.reward)
    checkSteps(jc,j.steps,place)
   }
 

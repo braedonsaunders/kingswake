@@ -56,12 +56,12 @@ export function createJobs(g,api){
    const e=readJob(id,b);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
-    Active.push(e)
+   Active.push(e)
    if(e.spot.here||e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.done||{})){
    const e=readJob(id,b);if(!e)continue
-    Resolved.push(e)
+   Resolved.push(e)
   }
   const rank=e=>(e.job.main?-500:0)+(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
   Nearby.sort((a,b)=>rank(a)-rank(b))
@@ -97,7 +97,7 @@ export function createJobs(g,api){
  async function showOffer(place,person,job,face,more){
   if(job?._slim){
    if(g.walker&&face)g.parley?.face(face)
-   try{await ensurePlaceById(place.id)}catch{return}
+   try{await ensurePlaceById(job._place)}catch{return}
    job=jobById(job.id)||job
   }
   const site={id:place.id,name:place.name}
@@ -105,7 +105,7 @@ export function createJobs(g,api){
   const title=occ?person.name+', '+occ:person.name
   const pay=job.main?'':bundleText(job.reward)
   const choices=[
-   {say:job.ask||'I will do it.',accept:1,step:true,extra:pay?'Reward: '+pay:''},
+   {say:job.ask||'I will do it.',accept:1,step:true,extra:pay||''},
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   api.converse(site,{id:person.id,face,
@@ -288,8 +288,7 @@ export function createJobs(g,api){
   changes:()=>g.w?.province?.jobs?.changes||{},
   markOf:(placeId,personId)=>personMark(placeId,personId,state(),g.w,g.p?.id||0),
   kindInfo:k=>jobKinds[k]||{label:'Job',icon:'compass'},
-  metres,bundleText,stepCost,hasCost,missingText,
-  refresh(){}
+  metres,bundleText,stepCost,hasCost,missingText
  }
 }
 

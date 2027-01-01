@@ -255,6 +255,10 @@ async function converse(site,mark,node,opts={}){
   const more=followUp(site,mark,hub,at,gone,g.p,g.w,night)
   if(more.length){list=more;from=hub}
  }
+ if(mark.personId&&g.p.jobs){
+  await hydratePlayerJobs(g.p.jobs)
+  if(req!==talkReq)return
+ }
  if(mark.personId&&(from===hub||!list.length||at==='bought'||at==='sold')){
   const more=()=>converse(site,mark,undefined,{reset:true})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
@@ -1750,10 +1754,11 @@ async function start(){
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
   if(invitation&&p.pair?.u!==invitation.until){invitation.el.remove();invitation=null}
+  if(p.jobs?.rev!==g.p.jobs?.rev)hydratePlayerJobs(p.jobs)
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

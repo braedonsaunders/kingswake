@@ -45,7 +45,7 @@ export function hydrateSettleSite(site,d){
  }
  if(Array.isArray(d.jobs)){
   place.jobs=d.jobs
-  addPlaces([place])
+  addPlaces([place],{level:true})
  }
  place._loaded=true
  for(const m of site.marks||[]){
@@ -70,7 +70,7 @@ export async function ensureSiteText(site,prefetch=false){
   hydrateSettleSite(site,d);done.add(url)
   return true
  }
-return true
+ return true
 }
 
 export function prefetchSiteText(site){

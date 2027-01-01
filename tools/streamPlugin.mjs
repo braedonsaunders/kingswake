@@ -7,7 +7,8 @@ import {pathToFileURL} from 'node:url'
 
 const hashOf=text=>createHash('sha256').update(text).digest('base64url').slice(0,10)
 // The files of places in shared/settle, one for each chapter.
-const REGIONS=['westArm','trail']
+import {regions} from '../shared/settle/index.js'
+const REGIONS=Object.keys(regions)
 
 export async function buildStreamData(rootDir=process.cwd()){
  const shards=new Map() // fileName -> json string

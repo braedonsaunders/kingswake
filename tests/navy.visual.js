@@ -115,7 +115,7 @@ try{
  await click('tab/rig');await click('fit/rig/square')
  await click('tab/gun');await click('fit/deck/falcon');await click('fit/stern/claw')
  await click('tab/paint');await page.fill('#nv-name','The Whistler');await click('fit/paint/dwarf');await click('fit/crest/fir')
- await shot('royal',750)
+ await shot('dwarf',750)
  await click('apply');await step(200)
  assert.equal((await state()).gold,741)
  assert.equal((await state()).ship.name,'The Whistler')

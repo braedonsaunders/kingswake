@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {buildVoiceShards} from '../tools/voicePlugin.mjs'
+import {unspoken} from '../tools/audio/script.mjs'
 import {Sound} from '../src/audio.js'
 import {lineKey,story} from '../src/soundbank.js'
 
@@ -33,7 +34,8 @@ test('buildVoiceShards produces a tiny manifest covering every line, bark and cl
  assert.equal(Object.keys(manifest.buckets).length,36)
  assert.equal(Object.keys(manifest.barks).length,Object.keys(rawIndex.barks).length)
  // Story lines are inline in the manifest for instant startup speech.
- for(const [who,text] of Object.values(story)){
+ for(const [id,[who,text]] of Object.entries(story)){
+  if(unspoken.test('story.'+id))continue
   const k=manifest.story[lineKey(text,who)]?lineKey(text,who):lineKey(text)
   assert.ok(manifest.story[k],'story line missing: '+text)
   for(const [file] of manifest.story[k])assert.match(manifest.hashes[file],/^[A-Za-z0-9_-]{10}$/)
@@ -142,7 +144,7 @@ test('prefetchNearby prioritizes greetings, caps concurrency, and starts nearby 
   const speakers=Object.keys(rawIndex.barks).filter(w=>rawIndex.barks[w].meet?.length).slice(0,4)
   sound.prefetchNearby({
    speakers,
-   lines:[{text:story.arrival[1],voice:story.arrival[0],priority:1}]
+   lines:[{text:story.steel[1],voice:story.steel[0],priority:1}]
   })
   // Wait for prefetch queue to drain.
   const deadline=Date.now()+2000
@@ -158,7 +160,7 @@ test('prefetchNearby prioritizes greetings, caps concurrency, and starts nearby 
 
   // Also test say() with prefetched story line.
   sound.lastStartMs=null
-  const said=await sound.say(story.arrival[1],{voice:story.arrival[0]})
+  const said=await sound.say(story.steel[1],{voice:story.steel[0]})
   assert.equal(said,true)
   await new Promise(r=>setTimeout(r,20))
   assert.ok(typeof sound.lastStartMs==='number'&&sound.lastStartMs<60,'expected <60 ms say() start, got '+sound.lastStartMs)

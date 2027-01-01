@@ -81,13 +81,13 @@ export function createQuests(g,api){
   api.modal('Quest journal','<div id="q-book"></div>','Kingswake',true)
   root=document.getElementById('q-book')
   root.addEventListener('click',click)
- root.addEventListener('focusin',e=>{
-  if(!pad.on||pending)return
-  const row=e.target.closest('.q-row[data-q^="read "]')
-  if(!row)return
-  const id=row.dataset.q.slice(5)
-  if(id&&id!==selected){selected=id;confirm=false;paint(pages(),false)}
- })
+  root.addEventListener('focusin',e=>{
+   if(!pad.on||pending)return
+   const row=e.target.closest('.q-row[data-q^="read "]')
+   if(!row)return
+   const id=row.dataset.q.slice(5)
+   if(id&&id!==selected){selected=id;confirm=false;paint(pages(),false)}
+  })
   root.addEventListener('keydown',e=>{
    const area=e.target.closest('nav,aside')
    if(!area||!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key))return

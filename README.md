@@ -52,7 +52,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Move, jump, sprint, look | W A S D, Space, Shift, click to capture the mouse |
 | Equipment, belt | I, then select an item and assign it with 1–8 |
 | Empty hands, redraw last item | 0 or Y, or D-pad down |
-| Interact, eat, journal, optional quests | E, Q, C, L |
+| Interact, eat, journal, quests | E, Q, C, L |
 | If wanted | Stow and pay with P or surrender with J |
 | Attack, guard or steady bow, evade | Left click, right click, V |
 | Aerial survey, build on foot, switch view | B, Shift + B, V |
@@ -124,7 +124,7 @@ node tests/swimming.mjs
 node tests/joinery.visual.js
 node tests/workshop.visual.js
 node tests/justice.visual.js
-node tests/quests.visual.js
+node tests/standing.mjs
 node tests/shore.mjs
 OUT=output/fishing node tests/angling.visual.js
 QUALITY=high TRIPS=west-market,deep-forest node tools/frames.mjs
