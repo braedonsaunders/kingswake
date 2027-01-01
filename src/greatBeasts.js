@@ -5,9 +5,6 @@ import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {will} from '../shared/will.js'
-import {outfit} from './wardrobe.js'
-import {wear} from './figures.js'
-import {makePerson} from './people.js'
 import {seeded} from '../shared/rules.js'
 import {gifts,dens,stakes,stockade,wildGround,awake} from '../shared/greatBeasts.js'
 import {bump,PRI,isCurtain} from './streamQueue.js'
@@ -203,7 +200,7 @@ export function burntWatch(root,chart,palette){
  return (...args)=>{for(const watch of watches)watch(...args)}
  function camp({x,z},timber){
  let panels,ash,spear
- const burn=timber===stockade,bows=[]
+ const burn=timber===stockade
  function raise(){
   const ground=new Mason()
   const base=chart.height(x,z),height=(i,j)=>chart.height(x+i,z+j)-base
@@ -244,11 +241,6 @@ export function burntWatch(root,chart,palette){
    const stick=new Mason()
    stick.tube('oak',0x61402a,[[0,0,-1],[0,0,.85],[0,0,1.37]],t=>t===1?.016:.134,7)
    spear=stick.finish(palette);root.add(spear)
-   for(const seed of [2,41]){
-    const archer=makePerson('settler','sailor',false,'bow')
-    wear(archer,seed,outfit('sailor',seeded(seed),'orc'))
-    bows.push(archer);root.add(archer.group)
-   }
   }
   panels=timber.map(({x:u,z:v,id},j)=>{
    const m=new Mason(),y=chart.height(u,v)
@@ -280,14 +272,6 @@ export function burntWatch(root,chart,palette){
   ash.visible=near
   if(burn){
    const e=v.tracks?.['den:cinderback/0']
-   for(const [i,actor] of bows.entries()){
-    const h=e?.hunters?.[i]
-    actor.group.visible=!!(near&&h&&e.hp)
-    if(!actor.group.visible)continue
-    actor.group.position.set(h.x,h.y,h.z)
-    actor.group.rotation.y=-atan2(e.x-h.x,h.z-e.z)
-    actor.update(now,0,0,false,{id:i,tool:'bow',aim:h.ready-now<1.45,shot:h.shot},now)
-   }
    spear.visible=!!(near&&e?.move==='caststake'&&e.wind)
    if(spear.visible){
     const end=e.aim||e,k=end===e?0:min(1,max(0,1-(e.wind-now)/1.38))
