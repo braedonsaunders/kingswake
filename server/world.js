@@ -102,7 +102,7 @@ const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPocket
 // Convert those records once, including people already in the water or on deck.
 function restoreLine(saved){
  const {w,people}=saved,v=w.province??={builds:[],logs:{},felled:{},damage:{}}
- const old=v.steam||w.steam
+ const old=v.steam||w.steam,refit=old||saved.steamTracks
  if(old)v.galley??=old
  delete v.steam;delete w.steam
  saved.galleyTracks??=saved.steamTracks
@@ -110,17 +110,18 @@ function restoreLine(saved){
  const actor=k=>k.replace(/^steam\./,'galley.').replace(/^(galley\.[^.]+\.)captain$/,'$1master')
  for(const b of Object.values(v.galley||{}))if(b.lost)b.lost=b.lost.map(k=>k==='captain'?'master':k)
  for(const d of Object.values(v.damageAtSea||{}))if(d.type==='steamer')d.type='galley'
- for(const e of v.enemies||[])if(e.group?.startsWith('steam:'))e.group='galley:'+e.group.slice(6)
+ for(const e of v.enemies||[])if(typeof e.group==='string'&&e.group.startsWith('steam:'))e.group='galley:'+e.group.slice(6)
  for(const e of v.bodies||[])if(typeof e.actor==='string'&&e.actor.startsWith('steam.'))e.actor=actor(e.actor)
  for(const table of [v.casualties,v.reactions])for(const k of Object.keys(table||{}))if(k.startsWith('steam.')){
   table[actor(k)]=table[k];delete table[k]
  }
  for(const p of Object.values(people||{})){
+  for(const k of ['charge','last'])if(p.justice?.[k]==='steamer')p.justice[k]='galley'
   if(p.waypoint?.track==='steamer')p.waypoint.track='galley'
   if(p.keeps?.includes('whistle'))p.keeps=p.keeps.map(k=>k==='whistle'?'horn':k)
   const d=p.travel?.deck
-  if(!old||!d||d.hull||d.y!==Y2)continue
-  if(v.galley[d.id]?.drive?.pilot===p.id||Math.abs(d.x)<1.5&&d.z>-9.7&&d.z<-6.9)Object.assign(d,bridge)
+  if(!refit||!d||d.hull||d.y!==Y2)continue
+  if(v.galley?.[d.id]?.drive?.pilot===p.id||Math.abs(d.x)<1.5&&d.z>-9.7&&d.z<-6.9)Object.assign(d,bridge)
   else if(d.x>tread.x-tread.w-.42&&d.x<.8&&Math.abs(d.z)<3.4)d.x=.87
  }
 }
