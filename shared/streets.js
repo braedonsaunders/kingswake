@@ -862,6 +862,8 @@ export function survey(chart,port,bare=false){
  }
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
+  // A lens can fit between the table and the mantel where shoulders cannot.
+  lensBlocked:(x,z)=>test(x,z,true,.08),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
 }
 
