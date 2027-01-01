@@ -1,3 +1,5 @@
+import {quarter} from '../shared/peoples.js'
+import {roadbed,bond,laidBy} from './portsPaving.js'
 import {lanes,berth} from './portsLanes.js'
 import {market} from './portsMarket.js'
 import {Mason,sides,soot,oak,honey,iron,lime,granite,tau} from './portsMason.js'
@@ -157,6 +159,8 @@ export function deck(b,p,stage,town){
  if(p.type==='pier')return pier(b,p,stage,town)
  const {w,d,y,end,type}=p,x=w/2,z=d/2,h=end-y,base=p.bottom-y
  const timber=type==='boards',bridge=type==='bridge',stairs=!p.road&&(type==='stairs'||type==='trail')
+ const paved=town.port.id==='crown'&&(p.road||type==='quay'||type==='court'||type==='dais')
+ if(paved&&stage<2)roadbed(b,p,town,stage)
  if(stage===0){
   const depth=bridge?-.61:base,rear=bridge?h-.61:base
   for(const f of sides){
@@ -167,7 +171,10 @@ export function deck(b,p,stage,town){
   }
   const top=stairs?-.12:timber?-.034:0
   const sand=town.port.id==='kiln'&&(type==='quay'||p.road)
-  b.face(sand?'rock':timber?'oak':'pave',sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
+  // The road meets the last horizontal tread. Registering the buried
+  // inclined backing here as well cuts a trench beyond the last riser.
+  const bed=sand?'rock':timber?'oak':type==='trail'&&town.port.id==='crown'?'stone':'pave'
+  if(!paved)b.face(bed,sand?0x443a35:timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
   if(bridge){
    const n=ceil(d/13),len=d/n
    for(let i=0;i<n;i++){
@@ -195,6 +202,12 @@ export function deck(b,p,stage,town){
     }
    }
   }
+  if(type==='trail'&&town.port.id==='crown'){
+   // Bed a splayed sill in the road, just proud of the ground at
+   // the survey line. Carry it under the ends of both side kerbs.
+   const level=town.height(p.x,p.back)-y+.026
+   b.box('stone',0xd6bba5,0,level-.64,-z-.21,w+.39,.64,.38,.74,bond([0,p.x]),null,0,'street')
+  }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
    for(let j=0;j<n;j++){
@@ -203,7 +216,12 @@ export function deck(b,p,stage,town){
     // nosing. Carry the cut over the corner onto the vertical face.
     const a=rand(),t=rand(),r=w/4.3*(.93+.14*rand()),s=step/4.3
     const cut=(h,r)=>{const l=t+min(0,h),u=t+max(0,h);return [a,l,a+r,l,a+r,u,a,u]}
-    b.box('pave',paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),cut(s,r),cut(-.28/4.3,r))
+    // On the landward stair, loose stone from the road continues
+    // over the first treads. Higher up, the local masons take over.
+    const faced=town.port.id==='crown',country=faced&&type==='trail'&&j>=n-6
+    const course=faced?(country?bond([0,p.x]):laidBy(quarter(town.port,p.x,p.z+u))):cut(s,r)
+    b.box('pave',country?0xffffff:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
+     course,cut(-.28/4.3,r),0,faced?'street':'pave')
     const length=w/4.7*(.89+.22*rand())
     b.box('stone',rand()<.23?0xbcae9f:0xcec1ad,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
    }

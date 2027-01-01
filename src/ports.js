@@ -19,6 +19,7 @@ import {shopPoint} from '../shared/shops.js'
 import {shopFront,storefront} from './shopRooms.js'
 import {taproom} from './portsInn.js'
 import {hall} from './portsHalls.js'
+import {footing} from './portsPaving.js'
 import {deck,prop,hoist} from './portsQuay.js'
 import {centrepiece,engrave} from './portsSquare.js'
 import {attend,stallsOpen} from '../shared/attend.js'
@@ -51,6 +52,7 @@ function draw(b,p,who,k,d){
   case 'house':
    if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k,d.port.id==='saint')
    own.house(m,p,l,k)
+   if(k===2&&d.port.id==='crown')footing(m,p,d)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
    if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
    if(p.shop)shopFront(m,p,l,k)

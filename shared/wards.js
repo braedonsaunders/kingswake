@@ -68,7 +68,9 @@ export function ward(id,street,back,r,side){
   return {x,z:y,w,d,a}
  }
  function stall(s,i,n){
-  const h=row(s,i,n),distance=h.d*.5+2.5
+  // Leave the lamplighter space to turn behind the crosswise stall
+  // between Narrow Port's well and the last house.
+  const h=row(s,i,n),distance=h.d*.5+(id==='elm'&&h.a===0?2.6:2.5)
   return {x:h.x+Math.sin(h.a)*distance,z:h.z+Math.cos(h.a)*distance,a:h.a}
  }
  return {kind,centre,z,f,shift,bend,strand,green,close,radius,well,view,gate,through,hub,walk,row,stall}
