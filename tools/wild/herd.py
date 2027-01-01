@@ -43,6 +43,7 @@ class Hide:
 
 def sculpt(name):
  if name=="hooded":return hooded()
+ if name=="ravenfly":return raven()
  if name=="marshdrake":return drake()
  pig=name=='pig';goat=name=='goat';horse=name=='horse';cow=name=='cow'
  h=Hide(.006 if pig or goat else .0068 if horse else .009)
@@ -293,3 +294,39 @@ def hooded():
   C[(y<.014)|(z>.191)]=[29,28,27]
   return C*(1+.15*fleck+.042*rng.normal(size=len(x))+.09*n[:,1])[:,None]
  return *h.surface(),dict(tall=1,px=512,tris=5100,keep=.00013),paint
+
+def raven():
+ # A heavy beak, a shaggy throat and a wedge of twelve tail feathers.
+ h=Hide(.003,[(-.78,.78),(-.125,.14),(-.42,.39)])
+ h.sections([(-.178,.014,.021,.018),(-.072,.005,.065,.058),(.058,0,.081,.084),(.124,.005,.065,.075),(.18,.023,.047,.048)],.013)
+ h.oval(0,.043,.186,.057,.058,.072,.014)
+ h.stem([(0,.036,.228,.029),(0,.036,.286,.017),(0,.021,.326,.005)],.007)
+ for s in [-1,1]:
+  h.oval(s*.046,.053,.217,.012,.009,.01,.004)
+  for i in range(4):
+   h.stem([(s*.01*i,-.007,.181,.018),(s*.011*i,-.07,.13+.011*i,.004)],.005)
+  for i in range(6):
+   u=(i+.5)/6
+   h.stem([(s*.026*u,.01,-.092,.018),(s*.087*u,.017,-.358+.069*u,.012)],.005)
+  # Long fingers on a tapered hand. Shorter secondaries meet the body.
+  h.stem([(s*.048,.018,.067,.049),(s*.242,.044,.04,.031),(s*.463,.018,.078,.018)],.013)
+  for i in range(16):
+   u=i/15
+   h.stem([(s*(.057+.399*u),.026+.018*np.sin(u*np.pi),.052,.019),
+    (s*(.082+.444*u),.009+.014*u,-.113+.056*u*u,.016)],.006)
+  for i in range(9):
+   u=i/8
+   h.stem([(s*(.352+.061*u),.021,.064,.022),(s*(.526+.042*u),.013,.056-.09*u,.016),
+    (s*(.709-.196*(u-.31)**2-.042*u),.027-.026*u,.085-.201*u,.006)],.004)
+ def paint(p,n,c):
+  x,y,z=p.T
+  C=np.tile([35.,38.,46.],(len(x),1))
+  lift=np.clip(n[:,1],0,1)
+  C+=lift[:,None]*[8,13,21]
+  C+=np.cos(181*x+42*z)[:,None]*[5,6,9]
+  C[z>.237]=[24,23,27]
+  eye=np.hypot(y-.054,z-.217)
+  C[eye<.009]=[12,9,7]
+  C[np.hypot(y-.057,z-.219)<.0026]=[214,199,163]
+  return C
+ return *h.surface(),dict(tall=1,px=512,tris=4800,keep=.0001,rough=108),paint

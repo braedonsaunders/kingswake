@@ -57,8 +57,8 @@ function fittings(kind){
  return g
 }
 export function prepareTeams(){
- for(const k of ['buck','moose','warbear','barrowhound','marshdrake','vesksnapper','hooded','eaglefly','eagleperch'])beast(k)
- fittings('buck');fittings('moose')
+ for(const k of ['buck','moose','warbear','barrowhound','marshdrake','vesksnapper','hooded','ravenfly'])beast(k)
+ fittings('buck');fittings('moose');prepareSeat()
 }
 export function fitTeam(animal,root){
  const stag=animal.kind==='buck',gear=fittings(animal.kind).clone()
@@ -93,11 +93,10 @@ export function fitTeam(animal,root){
 // sentry, then heads out again. Keep both on the same lake clock.
 export function sendRaven(a,e,time,dt){
  if(!a.runner){
-  const bird=a.runner=makeBird('eagle',{scale:.52})
-  bird.air.material.color.setHex(0x3b4158)
+  const bird=a.runner=makeBird('raven')
   const quill=new Mason()
-  quill.tube('oak',0xe4d6a6,[[0,-.133,0],[0,-.133,.22]],.046,6)
-  quill.tube('oak',0x9a281f,[[0,-.133,.12],[0,-.133,.17]],.054,7)
+  quill.tube('oak',0xe4d6a6,[[0,-.085,-.03],[0,-.085,.093]],.024,6)
+  quill.tube('oak',0x9a281f,[[0,-.085,.052],[0,-.085,.073]],.029,7)
   const letter=quill.finish(yard())
   bird.group.add(letter);a.group.add(bird.group)
   const release=a.dispose
@@ -109,6 +108,70 @@ export function sendRaven(a,e,time,dt){
  const f=(time+e.id)%19*2*PI/19
  b.position.set(1.7+5*sin(f),2+3*(1-cos(f)),17*(cos(f)-1))
  b.rotation.set(0,Math.atan2(-5*cos(f),17*sin(f)),.34*cos(f),'YXZ')
- bird.pose.air=true;bird.pose.power=.63+.37*cos(f*2)
+ bird.pose.air=true;bird.pose.power=.16+.83*Math.min(1,Math.max(0,.68+.9*cos(f*5)))
  bird.draw(dt,10)
+}
+
+// The padded tree sits on the pelvis. Plates clearing the elbows are
+// part of the moving bear skin, the rear skirts hang from the tree.
+function warSeat(){
+ const b=new Mason(),hide=0x60271c,rope=0xc89e62,bone=0xe3cc96
+ const seam=(f,n,c,r,m='oak')=>b.tube(m,c,Array.from({length:n+1},(_,i)=>f(i/n)),r,6)
+ function sheet(n,f,c,m='oak'){
+  for(let i=0;i<n;i++){
+   const a=i/n,d=(i+1)/n,points=[f(a,0),f(d,0),f(d,1),f(a,1)]
+   b.face(m,c,...points)
+   b.face(m,c,...points.reverse())
+  }
+ }
+ const pad=(u,v)=>[.427*sin((u-.5)*3.6),1.07+.431*cos((u-.5)*3.6),-.148+.864*v+.035*cos(u*18)]
+ sheet(25,pad,hide)
+ for(const edge of [0,1])seam(u=>pad(u,edge),25,rope,.023,'hemp')
+ for(const s of [-1,1]){
+  const bow=(a,v)=>{
+   const u=a*2-1
+   return [u*(.324-.04*v),1.397-.18*u*u+v*(s>0?.428:.242),.275+s*(.316-.119*u*u+.132*v)]
+  }
+  for(let j=0;j<3;j++){
+   sheet(16,(u,v)=>bow(u,(v+j)/3),[0x6c321c,0x884624,0x653319][j])
+   seam(u=>bow(u,j/3),16,leather,.022)
+  }
+  seam(u=>bow(u,1),16,iron,.033,'gilt')
+  for(const end of [0,1])seam(u=>bow(end,u),5,leather,.026)
+  for(let i=-3;i<=3;i++){
+   const [x,y,z]=bow(.5+i*.145,.81)
+   b.tube('gilt',brass,[[x,y,z-.046],[x,y,z+.046]],.022,6)
+  }
+  // Raw edges of three lapped iron plates, with pale cuts under the lip.
+  for(let j=0;j<3;j++){
+   const lam=(u,v)=>[s*(.463-.012*j-.048*(2*u-1)**2+.008*sin(u*PI)),1.295-.182*j-.243*v-.055*sin(PI*u),-.093+.642*u+.027*j]
+   sheet(10,lam,j===1?0x676d6f:0x555958,'gilt')
+   seam(u=>lam(u,1),9,0x938770,.012,'gilt')
+   for(let k=0;k<=j;k++)seam(u=>lam(.31+.065*k+.193*u,.27+.107*k+.25*u+.048*sin(u*5)),4,0xaba697,.005,'gilt')
+   for(const u of [.11,.87]){
+    const [x,y,z]=lam(u,.43)
+    b.tube('gilt',brass,[[x,y,z],[x+s*.024,y,z]],.016,6)
+   }
+  }
+  for(const z of [.104,.422]){
+   const x=s*.47
+   for(let i=0;i<2;i++)b.tube('hemp',rope,[[x*.61,1.35,z],[x,1.246,z],[x+s*.018,1.082,z+.018*i],[x*.94,.739,z+.13]],.015,6)
+   b.tube('hemp',rope,[[x,1.14,z],[x*1.113,1.1,z],[x*1.107,1.063,z],[x,1.04,z]],.013,6)
+   b.tube('oak',bone,[[x*1.063,1.078,z-.082],[x*1.07,1.092,z+.02],[x*1.058,1.139,z+.125]],u=>.033-.021*u,7)
+  }
+ }
+ sheet(16,(u,v)=>[(u-.5)*.51,1.478-.12*(2*u-1)**2,.02+.54*v],leather)
+ const g=b.finish(yard())
+ g.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true})
+ return g
+}
+function prepareSeat(){
+ if(!straps.has('warbear'))straps.set('warbear',warSeat())
+ return straps.get('warbear')
+}
+export function fitWarSeat(bones){
+ const g=prepareSeat().clone()
+ g.position.copy(bones.hips.position).negate()
+ bones.hips.add(g)
+ return g
 }

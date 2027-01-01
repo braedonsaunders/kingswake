@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {keepModel,modelIndex} from './modelCache.js'
 import {exposure} from './seasonView.js'
 import {followActor,markings} from './webgpu/livingBatches.js'
@@ -10,6 +11,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {fitWarSeat} from './workingBeasts.js'
 import {makeBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
 import {upright} from './oldWood.js'
@@ -223,6 +225,11 @@ const pupils={
 }
 const glass=new T.MeshStandardMaterial({color:0x21150e,roughness:.09})
 const sockets=new Map()
+export function warmEyes(root){
+ const eyes=gaze('vesksnapper')
+ eyes.geometry=eyes.geometry.clone()
+ warmLayout(root,eyes)
+}
 function gaze(kind){
  if(!sockets.has(kind)){
   const [x,y,z,r,mid=0]=pupils[kind],[,hx,hy,hz]=book[kind].joints.head
@@ -257,6 +264,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ const saddle=kind==='warbear'&&fitWarSeat(bones)
  const eyes=close&&pupils[kind]&&gaze(kind)
  if(eyes)bones.head.add(eyes)
  const articulation=Object.values(bones)
@@ -326,6 +334,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   if(saddle)saddle.visible=d<68
    if(eyes)eyes.visible=d<11
    // Distant or deeply sleeping animals do not need 60 Hz bone updates.
    const quiet=!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim

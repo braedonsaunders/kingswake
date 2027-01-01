@@ -16,6 +16,7 @@ const {sin,cos,PI,hypot,atan2,min,max,floor,sqrt,exp}=Math,tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t),wrap=a=>atan2(sin(a),cos(a))
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 const forms={
+ raven:{fly:'ravenfly',wing:[.068,.33,.139],rate:23.1},
  heron:{stand:'heron',fly:'heronfly',neck:[.8,1.1],pivot:[.8,-.1],back:[.03,-.05,.98],hip:.55,waist:.5,wing:[.1,.52,.32],middle:.72,rate:12.6},
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
@@ -83,13 +84,15 @@ export function warmBirds(root){
  warmLayout(root,air)
 }
 export function makeBird(kind,{scale=1}={}){
- const w=forms[kind],group=new T.Group(),up=standing(w),air=flying(w)
- group.name=kind;up.o.castShadow=true;air.o.visible=false;group.add(up.o,air.o);group.scale.setScalar(scale)
+ const w=forms[kind],group=new T.Group(),up=w.stand&&standing(w),air=flying(w)
+ group.name=kind
+ if(up){up.o.castShadow=true;group.add(up.o)}
+ air.o.visible=false;group.add(air.o);group.scale.setScalar(scale)
  const pose={nod:0,turn:0,stride:0,beat:0,power:0,glide:.08,tuck:0,air:false}
  const heron=kind==='heron',bones=heron?markers(group,.4,1.13,.16,.72):markers(group,.24,.73,.14,.42)
- return {group,bones,up:up.o,air:air.o,pose,form:w,
+ return {group,bones,up:up?.o,air:air.o,pose,form:w,
   draw(dt,d){
-   const a=pose.air
+   const a=pose.air||!up
    if(a){
     bones.head.position.set(0,.04,heron?-.45:-.33)
     bones.chest.position.y=bones.hips.position.y=0
@@ -98,14 +101,22 @@ export function makeBird(kind,{scale=1}={}){
     bones.head.position.set(-dz*sin(pose.turn),dy*cos(pose.nod)+dz*sin(pose.nod)+w.pivot[0],dz*cos(pose.turn)*cos(pose.nod)-dy*sin(pose.nod)+w.pivot[1])
     bones.chest.position.y=bones.hips.position.y=heron?.72:.42
    }
-   up.o.visible=!a&&up.p.ready;air.o.visible=a&&air.p.ready
+   if(up)up.o.visible=!a&&up.p.ready
+   air.o.visible=a&&air.p.ready
    if(!a){up.near(d);up.u.set(pose.nod,pose.turn,.42*sin(pose.stride)*(pose.go||0),cos(pose.stride)*(pose.go||0));return}
    air.near(d*.8);pose.beat+=dt*w.rate*(.75+.25*pose.power)
+   if(kind==='raven'){
+    // A short downbeat, then the primaries fold and trail back at the wrist.
+    const phase=pose.beat+.26*sin(pose.beat),k=pose.power
+    air.u.set(.065+k*(.14+.64*sin(phase)),k*(.63*sin(phase-1.21)-.11),k*.21*max(0,cos(phase)),0)
+    air.o.position.y=-.029*sin(phase)*k
+    return
+   }
    const s=sin(pose.beat),k=pose.power,late=sin(pose.beat-1.05),rise=max(0,cos(pose.beat))
    air.u.set(mix(pose.glide,.5*s+.12,k),mix(-.1-pose.glide*.4,.62*late-.12,k),max(pose.tuck,rise*.42*k),0)
    air.o.position.y=-.07*s*k
   },
-  dispose(){up.m.dispose();air.m.dispose()}
+  dispose(){up?.m.dispose();air.m.dispose()}
  }
 }
 
