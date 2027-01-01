@@ -37,9 +37,9 @@ test('each full set has its own benefit and a mixture has none',()=>{
  assert.ok(breathing(kit('mail'))<breathing(kit('quilt')));assert.equal(breathing(bare()),1)
 })
 test('each tier stops more, up to the protection limit',()=>{
- const p=kit('mail');assert.equal(titleOf(p,'helm'),'Tier 1 Kettle helm')
+ const p=kit('mail');assert.equal(titleOf(p,'helm'),'Tier 1 War helm')
  const one=soak(p),cost=costOf(p,'coat');for(const k in p.gear)p.gear[k]=2
- assert.equal(titleOf(p,'helm'),'Tier 2 Kettle helm');assert.ok(soak(p)<one);assert.equal(costOf(p,'coat').metal3,cost.metal2)
+ assert.equal(titleOf(p,'helm'),'Tier 2 War helm');assert.ok(soak(p)<one);assert.equal(costOf(p,'coat').metal3,cost.metal2)
  for(const k in p.gear)p.gear[k]=3
  assert.ok(soak(p)>=.25);assert.equal(needOf({gear:{coat:10}},'coat'),'master');assert.equal(needOf({gear:{coat:1}},'coat'),'arms')
  assert.equal(useError({workshop:{known:{}}},{gear:{coat:15},parts:{},goods:{}},{},'coat'),'This is as good as it gets')

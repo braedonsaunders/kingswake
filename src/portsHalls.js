@@ -111,7 +111,12 @@ function lakeSmall(b,{q,Z,w}){
  c.effect('wick',W*.22,1.42,-.05,.03,.07)
  const y=1.98,z=-Z+.045
  for(const [i,x] of bays(w).entries())framed(b,i%2?'pilot':'chart',x,y+(i%2?-.05:.03),z,i%2?1.1:1.3,i%2?1.1:1.3)
- // A sounding line, and the lead it was done with.
+ // The old lead line hangs by its tackle alongside the chart drawers.
+ const line=b.at(-q.f*(w/2-.85),0,-Z+.18)
+ line.box('oak',oak,0,1.54,0,.14,.075,.46)
+ line.put('block',0,1.19,.14,PI/2)
+ line.put('deadeye',0,.71,.14,PI/2,.95)
+ line.cord([[0,.72,.14],[.09,.36,.22],[0,.035,.32]],.013)
  b.put('coil',-q.f*(w/2-.85),.012,-Z+.5,.5,.8);b.put('stool',q.f*2.9,.012,1.1,.4,1)
  const t=b.at(q.table.x,0,q.table.z)
  for(const f of sides){const m=t.at(0,0,f*(relief.d/2+.062),f>0?0:PI);m.panel('brass',brass,0,.655,.02,.62,.105);m.panel('plain',0x3a2a18,0,.7,.022,.5,.012);m.panel('plain',0x3a2a18,0,.68,.022,.34,.008)}

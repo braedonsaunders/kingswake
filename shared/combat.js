@@ -36,6 +36,18 @@ export function bowVelocity(yaw,pitch,speed=arrowSpeed) {
   const flat = speed*Math.cos(elevation)
   return {x:flat*Math.sin(yaw), y:speed*Math.sin(elevation), z:-flat*Math.cos(yaw)}
 }
+// Long pinions hold a flatter line. A gale catching a shaft squarely
+// on the nose can actually turn it back. The bow sight uses the same arc.
+export function looseArrow(p,arrow,gust){
+ const long=arrow==='hawkfeather',speed=(p.tool==='crossbow'?64:p.keeps?.includes('gilt')?48:arrowSpeed)*(long?1.39:1)
+ const v=bowVelocity(p.yaw,p.pitch,speed)
+ if(gust){
+  const along=(v.x*gust.x+v.z*gust.z)/speed
+  const push=speed*(.48+.84*Math.max(0,-along))
+  v.x+=push*gust.x;v.z+=push*gust.z
+ }
+ return {speed,v}
+}
 export function arc(pos,v,t) {
   return {x:pos.x+v.x*t, y:pos.y+v.y*t-gravity*t*t*.5, z:pos.z+v.z*t}
 }

@@ -12,7 +12,7 @@ import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
 import {winterView} from './winter.js'
 import {lichen,approachDens,callWood,burntWatch} from './greatBeasts.js'
-import {awake,dens,groves,wildGround} from '../shared/greatBeasts.js'
+import {overCrag,galeTrack,awake,dens,groves,wildGround} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {flock} from './gulls.js'
@@ -191,7 +191,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='galebreaker'?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
@@ -278,11 +278,20 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,air:aloft,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
   if(e.den)callWood(g,a,e,q)
+  if(e.kind==='galebreaker'&&d<46){
+   if(aloft&&!a.flying)g.sound?.near('wings',{x,y,z},q)
+   if(!aloft&&a.flying)g.sound?.near('stomp',{x,y,z},q)
+   if(!aloft&&e.speed&&clock>=(a.plant||0)){
+    a.plant=clock+.39
+    g.sound?.near('stomp',{x,y,z},q,.53)
+   }
+   a.flying=aloft
+  }
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
@@ -352,6 +361,10 @@ export function makeWildlife(scene,chart,g,quality,palette){
    clock=w
    supper(w,dt)
    const q=camera.position,me=g.walker,far=me?230:430
+   const peak=dens.galebreaker
+   const range=hypot(q.x-peak.x,q.z-peak.z)
+   const high=range<3210&&!tracks[galeTrack]&&!(taken[galeTrack]>w)&&!g.p?.gifts?.windcall&&
+    (!me||me.swim||me.row||me.deck||range>110)&&wildGround(g.w.province,peak)
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    rings(q,g.w.province)
    watch(q,g.w.province,w)
@@ -410,12 +423,21 @@ export function makeWildlife(scene,chart,g,quality,palette){
       if(h.trunk||h.perch||roomForAnimal(builds,p.x,p.z))want.push([e?.target&&d<38?d-100:d,h,k])
      }
     }
+    // At sea there is no server actor until somebody steps ashore.
+    // Keep the same skeleton when the shared hunt takes over.
+    if(high){
+     keep.add(galeTrack)
+     if(!live.has(galeTrack)){
+      const a=enter({id:'den:galebreaker',den:'galebreaker',kind:'galebreaker',scale:1,seed:1},0)
+      if(a)live.set(galeTrack,a)
+     }
+    }
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
      if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den)))continue
      if(dens[e.den]?.deep&&isCurtain())continue
-     if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
+     if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<(id===galeTrack?3210:far+40)){
       keep.add(id)
       if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
       continue
@@ -451,6 +473,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
    fieldSigns.update(q,clock,defer)
    for(const [id,a] of live){
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
+    if(id===galeTrack&&high){
+     const flight=overCrag(w,chart.height(peak.x,peak.z))
+     tracked(a,{...flight,id,kind:'galebreaker',den:'galebreaker',hp:peak.quarry.hp,beast:true,scale:1},clock,dt,q,camera,snow)
+     continue
+    }
     if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind)){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
