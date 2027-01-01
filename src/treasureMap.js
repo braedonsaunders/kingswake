@@ -1,10 +1,55 @@
+import {asset} from './asset.js'
+import {degrees} from './navyChart.js'
+import {places} from '../shared/gazetteer.js'
 import {hoards} from '../shared/treasure.js'
 import {hash} from './timbers.js'
 const {sin,cos,PI,floor,abs,min,max,hypot}=Math
 
+// A pencil rubbing of the game view. Keep the silhouette, strokes along
+// the dark edges and a few horizontal hatch marks where the water starts.
+function seascape(c,h,done){
+ const image=new Image()
+ image.onload=()=>{
+  const panel=document.createElement('canvas'),w=panel.width=568,H=panel.height=226
+  const ctx=panel.getContext('2d')
+  ctx.drawImage(image,0,0,800,318,0,0,w,H)
+  const pix=ctx.getImageData(0,0,w,H),D=pix.data,light=new Float32Array(w*H)
+  for(let j=0;j<light.length;j++)light[j]=(D[4*j]+2*D[4*j+1]+D[4*j+2])/4
+  for(let y=0;y<H;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,d=light[i],n=hash(x,y)
+   const edge=max(abs(d-light[i-1]),abs(d-light[i-w]),abs(d-light[i+1]),abs(d-light[i+w]))/(30+d)
+   const pen=min(1,edge*2.6+max(0,1-d/164)*(sin((y>166?y:x+y*.74)*2+n)>.13?.66:.13))
+   const fade=min(1,min(x,w-1-x,y,H-1-y)/(6+14*n))
+   D[4*i]=57;D[4*i+1]=32;D[4*i+2]=15;D[4*i+3]=255*pen*fade
+  }
+  ctx.putImageData(pix,0,0)
+  c.drawImage(panel,36,77)
+  if(done)stamp(c)
+ }
+ image.src=asset('/treasure/'+h.view+'.webp')
+}
+function stamp(c){
+ c.save();c.translate(320,210);c.rotate(-.2);c.strokeStyle=c.fillStyle='rgba(120,30,18,.66)';c.lineWidth=4;c.font='700 46px Cinzel, Georgia, serif';c.textAlign='center';c.strokeRect(-122,-40,244,62);c.fillText('FOUND',0,8);c.restore()
+}
+function letter(c,s,y,size=25,colour='#492b19'){
+ c.textAlign='center';c.font='italic '+size+'px Lora, Georgia, serif';c.fillStyle=colour;c.fillText(s,320,y,552)
+}
+function courses(c,h){
+ const marks=h.bearings.map(name=>places.find(p=>p.name===name))
+ const span=max(...marks.map(p=>hypot(p.x-h.x,p.z-h.z)))
+ for(const [i,p] of marks.entries()){
+  const a=Math.atan2(h.x-p.x,p.z-h.z)
+  const x=320+(p.x-h.x)*116/span,y=204+(p.z-h.z)*116/span
+  c.strokeStyle=c.fillStyle=i?'#862c15':'#263e44';c.lineWidth=2
+  c.beginPath();c.arc(x,y,5,0,2*PI);c.fill()
+  c.beginPath();c.moveTo(x,y);c.lineTo(320+sin(a)*78,204-cos(a)*78);c.setLineDash([6,5]);c.stroke();c.setLineDash([])
+  letter(c,'From '+p.name+'   ·   '+degrees(a),i?378:57,28,c.fillStyle)
+ }
+}
+
 // Somebody's drawing of a piece of shore, in ink on a page that has been wet.
 // The coast in it is the real one. That is the whole trick.
-export function drawTreasure(canvas,id,chart,done){
+export function drawTreasure(canvas,id,chart,done,open=true){
  const h=hoards[id],W=canvas.width,H=canvas.height,c=canvas.getContext('2d'),seed=[...id].reduce((a,k)=>a*31+k.charCodeAt(0)|0,7)%997
  const k=2*h.r/W,cx=h.x+(hash(seed,1)-.5)*h.r*.8,cz=h.z+(hash(seed,2)-.5)*h.r*.5,X=x=>(x-cx)/k+W/2,Z=z=>(z-cz)/k+H/2
  const rough=(x,y,s=1)=>[x+(hash(x*.7,y*.3+seed)-.5)*s,y+(hash(y*.9,x*.4+seed)-.5)*s]
@@ -13,6 +58,26 @@ export function drawTreasure(canvas,id,chart,done){
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
   const q=4*(j*W+i),e=min(i,j,W-1-i,H-1-j),n=.5+.25*sin(i*.021+sin(j*.017)*2.1+seed)+.25*sin(j*.029+sin(i*.013)*1.7),g=hash(i,j),burn=max(0,1-e/(26+18*n))**2,fold=abs(i-W/2)<1.2||abs(j-H/2)<1.1?.9:1,v=(.9+.1*n+.05*(g-.5)-.55*burn)*fold
   D[q]=236*v;D[q+1]=214*v*(1-.1*burn);D[q+2]=168*v*(1-.25*burn);D[q+3]=255
+ }
+ if(h.view||h.verse||h.bearings||!open&&h.night){
+  c.putImageData(im,0,0)
+  if(h.view){
+   letter(c,'From the water',59,24)
+   letter(c,'From my seat to the box, 47 m',358)
+   return seascape(c,h,done)
+  }
+  if(h.verse){
+   letter(c,'❧',89,48,'#832c17')
+   h.text.split(' / ').forEach((s,i)=>letter(c,s,145+i*47,28))
+   letter(c,'—   •   —',366,26,'#832c17')
+  }else if(h.bearings)courses(c,h)
+  else{
+   letter(c,'☾',175,82)
+   letter(c,'While the owl keeps watch',248,28)
+   letter(c,'9 at night to 4 in the morning',299,21)
+  }
+  if(done)stamp(c)
+  return
  }
  // --- soundings on a coarse grid, and the lines where they cross a level
  const S=3,nx=floor(W/S)+1,ny=floor(H/S)+1,f=new Float32Array(nx*ny)
@@ -47,5 +112,13 @@ export function drawTreasure(canvas,id,chart,done){
   if(shore){c.setLineDash([5,6]);c.strokeStyle='#7a2415';c.lineWidth=1.8;c.beginPath();c.moveTo(...shore);c.quadraticCurveTo((shore[0]+x)/2+12,(shore[1]+y)/2-10,x,y);c.stroke();c.setLineDash([])}
   c.strokeStyle='#8f1f12';c.lineWidth=4.2;c.beginPath();c.moveTo(x-10,y-9);c.quadraticCurveTo(x,y+1,x+11,y+10);c.moveTo(x+10,y-10);c.quadraticCurveTo(x+1,y,x-9,y+11);c.stroke()}
  for(let i=0;i<3;i++){const x=W*hash(i,seed+8),y=H*hash(i,seed+9),r=14+22*hash(i,seed+10),g=c.createRadialGradient(x,y,r*.7,x,y,r);g.addColorStop(0,'rgba(110,70,30,.05)');g.addColorStop(.86,'rgba(110,70,30,.16)');g.addColorStop(1,'rgba(110,70,30,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
- if(done){c.save();c.translate(W/2,H/2);c.rotate(-.2);c.strokeStyle=c.fillStyle='rgba(120,30,18,.66)';c.lineWidth=4;c.font='700 46px Cinzel, Georgia, serif';c.textAlign='center';c.strokeRect(-122,-40,244,62);c.fillText('FOUND',0,8);c.restore()}
+ if(h.half&&!open){
+  c.save();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.beginPath()
+  c.moveTo(W,0);c.lineTo(W,H)
+  for(let i=0;i<=70;i++)c.lineTo(181+hash(i,seed)*23,H-i*6)
+  c.closePath();c.fill();c.restore()
+  c.save();c.translate(118,209);c.rotate(-PI/2);c.translate(-320,0)
+  letter(c,'One wing missing',0,23,'#831c12');c.restore()
+ }
+ if(done)stamp(c)
 }

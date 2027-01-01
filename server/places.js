@@ -18,6 +18,7 @@ import {herdById,roam,perchHeight,activeHerd,habitat,roomForAnimal} from '../sha
 import {clearSight,visualHeight} from '../shared/sight.js'
 import {beastScale} from '../shared/hunt.js'
 import {eyes} from '../shared/posture.js'
+import {otherHalf} from '../shared/treasure.js'
 import {grantMap} from './drift.js'
 import {takeOff} from './flight.js'
 import {enterShoot} from './archery.js'
@@ -182,6 +183,13 @@ export function siteAction(world,p,a){
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
  if(mark.doing)return doWonder(world,p,site,mark,{say,fail,tell,a})
+ if(mark.talk&&a.op==='match'){
+  const id=otherHalf(p,w,key)
+  if(!id)return
+  p.tales.push('joined.'+key)
+  tell(world,p)
+  return world.emit({type:'map',only:p.id,id,joined:true})
+ }
  if(mark.talk){
   const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?deal(site,mark,node.choices[a.choice],p):null
   if(!c)return

@@ -14,7 +14,7 @@ const {sin,cos,PI,abs,hypot,min,max}=Math
 // buried things, and one small light that follows whoever caught it.
 export function makeDrift(scene,chart,g,palette){
  const afloat=new Map(),spots=new Map(),shows=[]
- g.drawTreasure=(c,m)=>drawTreasure(c,m.id,chart,m.done)
+ g.drawTreasure=(c,m)=>drawTreasure(c,m.id,chart,m.done,m.open)
  const built=(draw)=>{const b=new Mason();draw(b);return b.finish(palette)}
  const clear=root=>{root.traverse(m=>{if(m.isGoods||m.userData.shared)return;m.geometry?.dispose();if(m.userData.own)m.material.dispose()});root.removeFromParent()}
  function launch(o){
@@ -41,9 +41,53 @@ export function makeDrift(scene,chart,g,palette){
   }
   afloat.set(o.id,e)
  }
+ // Tarred boards, brass rivets, iron corner straps and a domed lid.
+ function coffer(open){
+  const root=built(b=>{
+   const wood=0x754626,iron=0x373c36,brass=0xd0a15a
+   b.box('oak',wood,0,-.15,0,1.03,.335,.66)
+   for(const f of [-1,1]){
+    for(let j=0;j<4;j++){
+     b.box('oak',j%2?wood:0x895a32,0,.175+.086*j,.30*f,1.04,.083,.07)
+     b.box('oak',wood,.48*f,.175+.086*j,0,.08,.083,.55)
+    }
+    for(const z of [-.339,.339]){
+     b.box('plain',iron,f*.39,.045,z,.083,.47,.029)
+     for(const y of [.12,.43])b.box('brass',brass,f*.39,y,z*1.06,.034,.034,.02)
+    }
+    b.tube('plain',iron,[[f*.53,.37,-.12],[f*.59,.29,-.1],[f*.59,.29,.1],[f*.53,.37,.12]],.021,7)
+   }
+   b.box('brass',brass,0,.33,.35,.15,.15,.04)
+   b.box('plain',iron,0,.363,.374,.037,.075,.012)
+   if(open)b.box('oak',0x442e19,0,.17,0,.92,.175,.55)
+   if(open)for(let i=0;i<60;i++)b.round('brass',i%5?brass:0xd9cab1,(hash(i,2)-.5)*.78,.345+hash(i,6)*.015,(hash(i,8)-.5)*.39,.04,.014,.04,9)
+  })
+  const top=built(lid=>{
+   const wood=0x754626,iron=0x373c36
+   for(let i=0;i<9;i++){
+    const z=(i+.5)*.07,y=.009+.076*Math.sin(i*Math.PI/8)
+    lid.box('oak',i%2?wood:0x84532b,0,y,z,1.06,.085,.078)
+    for(const x of [-.39,.39])lid.box('plain',iron,x,y+.084,z,.085,.022,.075)
+   }
+   for(const x of [-.49,.49])lid.box('oak',wood,x,.009,.31,.06,.085,.49)
+   for(const x of [-.39,.39]){
+    lid.box('plain',iron,x,0,.642,.085,.107,.024)
+    for(let j=1;j<=7;j+=3)lid.box('brass',0xd0a15a,x,.114+.076*Math.sin(j*Math.PI/8),(j+.5)*.07,.038,.012,.039)
+   }
+  })
+  top.position.set(0,.515,-.31)
+  if(open)top.rotation.x=-1.95
+  root.add(top)
+  return root
+ }
  // Three stones and two sticks. It is easy to walk past.
  function mark(id){
   const h=hoards[id],y=chart.height(h.x,h.z),dug=!!g.w.province?.sites?.found?.['hoard.'+id]
+  if(h.bed!=null||h.cache){
+   const root=coffer(dug)
+   root.position.set(h.x,y-.07,h.z);root.rotation.y=hash(h.x,h.z)*6;scene.add(root)
+   spots.set(id,{root,dug});return
+  }
   const root=built(b=>{
    if(dug){for(let i=0;i<16;i++){const a=i*tau/16;boulder(b,.95*sin(a),.03,.95*cos(a),.4+.2*hash(i,1),.24,.34,{seed:i,fine:1,moss:0,a:i,tint:0x7a6248})}return}
    for(let i=0;i<7;i++){const a=i*tau/7;boulder(b,1.15*sin(a),.07,1.15*cos(a),.34+.14*hash(i,2),.24,.3,{seed:i,fine:1,moss:.5,a:i})}
@@ -60,8 +104,22 @@ export function makeDrift(scene,chart,g,palette){
   if(m.type==='fished'){
    g.places.say(m.title,m.text,{kind:'Out on the water',note:m.note,time:m.k==='bottle'?10:8});g.sound?.play({bottle:'page',crate:'haul',lantern:'lantern',stray:'cheer'}[m.k],.8)
   }
-  if(m.type==='map'){g.places.say(hoards[m.id].name,'Somebody has drawn a piece of the shore, and put a cross on it. The drawing is in your Lake Book.',{kind:'A treasure map',note:'J · Treasure maps',time:8});g.sound?.play('page',.9)}
+  if(m.type==='map'){g.places.say(hoards[m.id].name,m.joined?hoards[m.id].joined:m.shared?'A member of your clan has unfolded a chart. A copy is in your Lake Book.':'A new leaf for your Lake Book. '+hoards[m.id].text,{kind:'A treasure map',note:'J · Treasure maps',time:8});g.sound?.play('page',.9)}
   if(m.type==='hoard'){
+   const eye=g.walker||g.p.ship
+   if(!eye||hypot(eye.x-m.x,eye.z-m.z)>150)return
+   if(hoards[m.id].cache||hoards[m.id].bed!=null){
+    const old=spots.get(m.id)
+    if(old){clear(old.root);spots.delete(m.id)}
+    const root=coffer(true)
+    root.position.set(m.x,chart.height(m.x,m.z)-.07,m.z);root.rotation.y=hash(m.x,m.z)*6;scene.add(root)
+    spots.set(m.id,{root,dug:true})
+    if(m.by===g.p.id){
+     g.sound?.play('treasure',1)
+     g.places.say(hoards[m.id].name,'The oilcloth has held. The last knot comes away in your hand.',{big:true,kind:'Chest opened',note:'+'+(m.gold+14)+' crowns',time:8})
+    }
+    return
+   }
    const root=new T.Group();root.position.set(m.x,chart.height(m.x,m.z)-.12,m.z);root.rotation.y=g.walker?Math.atan2(g.walker.x-m.x,g.walker.z-m.z):0;scene.add(root)
    if(has('chest')){const c=single('chest',{close:true});c.children[0]?.scale.setScalar(1);c.traverse(q=>{q.userData.shared=true;q.castShadow=true});root.add(c)}
    const top=built(b=>{b.box('oak',0x4a3423,0,-.3,0,1.05,.32,.62);for(let i=0;i<90;i++){const a=i*2.4,k=Math.sqrt(hash(i,1)),r=.4*k;b.at(1.1*r*sin(a),.6+.13*(1-k*k)+.012*(i%4),.62*r*cos(a),i,.5*(hash(i,3)-.5)).round('brass',i%3?0xffd060:0xffe79a,0,0,0,.034,.008,.034,9)}});root.children[0].add(top)

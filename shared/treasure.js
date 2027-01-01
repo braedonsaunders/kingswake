@@ -1,6 +1,29 @@
 // Buried things, and the drawings that lead to them. Every spot is a real one,
 // and every drawing is made from the real shoreline there. r is how much of the
 // lake the drawing shows to either side.
+// A course is read from the named feature towards the hiding place.
+// The pencil views were taken from a skiff's height, 47 m off the cache.
+const page=(name,x,z,r,gold,text,detail)=>({name,x,z,r,gold,text,...detail})
+export const charts={
+ gullWake:page('A bell without a tongue',-33315,2353,920,27,'In Warren Bay the bell went over first. The box followed. Look down four metres for the brass lock.',{bearings:['Gull Island','Blind Bay'],bed:-4.08}),
+ rushes:page('The short oar',-35597,9253,450,25,'Daoust Bay. Row east-north-east, 068°. When the banks fit the drawing, go another forty-seven metres straight on. Reach under the bow.',{view:23,bed:-1.14}),
+ redThwart:page('A red thwart',-26185,3868,520,33,'Look due south in Rogers Bay. The man in the bow drew this. He counted forty-seven metres from here to the box, then fell in measuring the last one.',{view:25,bed:-1.4}),
+ thimble:page('The sailmaker’s thimble',-25333,-84.75,680,38,'Jennings Point. A seam in the rock just above the water swallowed my thimble. On a second visit, with a mallet, it swallowed rather more.',{bearings:['Playfair Point','Merganser Bay'],cache:true}),
+ littleOak:page('Ink of the owl',-10510,-4398,520,42,'Little Oak Island. Moon milk dries as clear as water. Hold the leaf open between nine at night and four in the morning.',{night:true}),
+ table:page('One place laid',-5653,1045,610,48,'Jennings Island. I laid the table on the beach. When I turned round the lake had eaten everything but the salt. Look for two crossed sticks.',{}),
+ gullWing:page('The right wing',13139,-5694,630,54,'A gull cut down the middle. Duncan at Goose Island Landing folded the other wing into his hat.',{half:'goose-island-landing.duncan',joined:'The gull flies again. Duncan has pencilled “Burritt Island” under its feet. Dig where the sticks cross.'}),
+ redWater:page('A washerwoman’s curse',19722.25,6697.75,470,58,'Rusty Rock, you stained my sheet, / you turned my Sunday linen red. / Three steps up from dripping feet, / I wedged my wash beneath your head.',{verse:true,cache:true}),
+ fiddle:page('The fiddler’s elbow',35171,-4682,570,65,'First Rocky Point. Face west-north-west, 293°. Put the bow in the middle of the drawing. Row forty-seven metres. The fiddle case lies in a crack on the bank.',{view:57,cache:true}),
+ plum:page('The very last plum',41825,2300,760,72,'East Morrison Island. We planted the stone so close to the water that even a very small tree would need to know how to swim. Dig between the crossed sticks.',{bearings:['Callander Bay','Wasi Falls']})
+}
+export function readable(h,p,w){
+ if(h.half&&!p.tales?.includes('joined.'+h.half))return false
+ const clock=((w.time+620)%2400+2400)%2400
+ return !h.night||clock>=2100||clock<400
+}
+export function otherHalf(p,w,key){
+ return p.maps?.find(id=>charts[id]?.half===key&&!w.province.sites.found['hoard.'+id]&&!p.tales.includes('joined.'+key))
+}
 export const hoards={
  elbow:{name:'Where the lake bends its arm',x:-34504,z:-121,r:1500,gold:34,text:'It goes along quite straight for miles, and then it remembers something, and turns. I sat on the inside of the bend and ate my lunch. Then I buried the plate.'},
  oak:{name:'Not that Oak Island',x:-38694,z:-1984,r:1300,gold:46,text:'People have spent two hundred years and a great deal of money digging on an island of this name, somewhere else. Nobody has ever tried <i>this</i> one. I find that very funny. You will not need a pump.'},
@@ -17,7 +40,8 @@ export const hoards={
  manitou:{name:'The smaller brother',x:24916,z:-1868,r:2600,gold:48,text:'Five islands stand together in a ring, in the open lake, and they are the rim of something that blew up. Not the great one. The one that is always being compared to him.'},
  beacon:{name:'Under the old fire',x:26901,z:9374,r:1500,gold:40,text:'They used to burn a fire on it so that people could find the river. When they stopped, nobody took the ashes away. Dig in the black.'},
  stormy:{name:'Well named',x:28086,z:9011,r:1500,gold:44,text:'It went from glass to six feet in the time that it takes to say so. I was ashore by then, holding on to a tree. I promised that if I got home I would give it all away. I am a person of my word, but I did not say to <i>whom</i>.'},
- lonely:{name:'Nobody for miles',x:27648,z:5777,r:1700,gold:42,text:'There is only one, and it is a long way from the others, and it has been called what it is called since before there was anybody to feel sorry for it. I stayed a week. We got on very well.'}
+ lonely:{name:'Nobody for miles',x:27648,z:5777,r:1700,gold:42,text:'There is only one, and it is a long way from the others, and it has been called what it is called since before there was anybody to feel sorry for it. I stayed a week. We got on very well.'},
+ ...charts
 }
 export const hoardIds=Object.keys(hoards)
 // Letters in bottles. Whoever wrote them did not expect an answer.
@@ -66,4 +90,20 @@ export function bottleAt(list,q){
   if(d<near){found=o;near=d}
  }
  return found
+}
+
+// The hand has to reach the lid. Standing on the pier directly above it
+// or looking through a bank does not count. Shallow boxes can be waded to.
+const boxes=Object.entries(charts).filter(([,h])=>h.cache||h.bed!=null)
+export function reachChest(w,p,q,chart){
+ if(!q||p.hp<=0||q.aboard||q.deck||q.row||q.ride||!Number.isFinite(q.x+q.y+q.z))return
+ for(const [id,h] of boxes){
+  const dx=h.x-q.x,dz=h.z-q.z
+  if(dx*dx+dz*dz>4||w.province.sites.found['hoard.'+id]||!p.maps.includes(id)||!readable(h,p,w))continue
+  const bed=chart.height(h.x,h.z),wet=h.bed!=null
+  if(wet&&(!chart.water(h.x,h.z)||Math.abs(bed-h.bed)>.3))continue
+  if(h.bed< -2&&(!q.swim||!(q.depth>.44&&q.depth<=10)||Math.abs(q.y+.59+q.depth)>.2))continue
+  const y=q.y+1,dy=bed+.42-y,d=Math.hypot(dx,dy,dz)
+  if(d<=2&&!chart.ray({x:q.x,y,z:q.z},{x:dx,y:dy,z:dz},d))return {id,label:'Open '+h.name}
+ }
 }

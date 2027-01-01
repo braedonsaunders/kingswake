@@ -10,7 +10,7 @@ import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
 import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
-import {bottleAt} from '../shared/treasure.js'
+import {bottleAt,reachChest,otherHalf} from '../shared/treasure.js'
 import {transport} from './transport.js'
 import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
@@ -175,7 +175,7 @@ g.places=makeAnnouncer(g)
 watchLoading($('loading'))
 g.scope=makeSpyglass(g)
 g.gun=gunPlay(g,{send,aim:pose})
-g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open','show','pick'],rest:{tally:()=>'',tab:'places'}})
+g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{send,modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open','show','pick'],rest:{tally:()=>'',tab:'places'}})
 let bookReq=0
 function openBook(which,view){
  g.scope.set(false)
@@ -271,6 +271,10 @@ async function converse(site,mark,node,opts={}){
  }
  if(mark.personId&&(from===hub||!list.length||at==='bought'||at==='sold')){
   const more=()=>converse(site,mark,undefined,{reset:true})
+  const key=site.id+'.'+mark.id
+  if(otherHalf(g.p,g.w,key))list.push({i:'extra/chart',say:'Does this torn edge fit yours?',runAction:()=>{
+   pose();send('site',{op:'match',site:site.id,mark:mark.id});resume()
+  }})
   const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
   // Start with the answer the compass led here for. Something else reopens the full menu.
   if(!node&&!opts.reset&&!opts.back&&work[0]?.current)return work[0].run()
@@ -1386,6 +1390,8 @@ function press(k){
  }
  if(k==='KeyE'){
   pose()
+  const lid=reachChest(g.w,g.p,g.walker,ocean.chart)
+  if(lid)return send('treasure',{op:'open',id:lid.id})
   if(g.swimmer?.active){
    const ride=g.transport.offer(g.walker)
    if(ride?.vehicle)return ride.go()

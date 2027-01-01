@@ -81,7 +81,8 @@ test('every place is on somebody’s round, so that all of them are walked',()=>
 
 test('drawings lead to real ground, and each hoard is dug up once for everybody',()=>{
  for(const [id,h] of Object.entries(hoards)){
-  assert.ok(!atlas.water(h.x,h.z)&&atlas.height(h.x,h.z)>.3,id+' is under water')
+  if(h.bed!=null)assert.ok(atlas.water(h.x,h.z)&&Math.abs(atlas.height(h.x,h.z)-h.bed)<.3,id+' must be on the bed')
+  else assert.ok(!atlas.water(h.x,h.z)&&atlas.height(h.x,h.z)>.3,id+' is under water')
   assert.ok(sites.every(s=>Math.hypot(s.x-h.x,s.z-h.z)>s.r),id+' is inside a place')
  }
  const {w,p,q,book,events}=party(),h=hoards.oak

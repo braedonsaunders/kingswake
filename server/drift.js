@@ -1,7 +1,8 @@
+import {whereabouts} from '../shared/crewmates.js'
 import {castDrift} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {give as credit,reward as award} from './goods.js'
-import {bottleAt,adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
+import {charts,readable,reachChest,bottleAt,adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
 import {siteById,sites} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {townAt} from '../shared/lakeside.js'
@@ -20,26 +21,60 @@ export function grantMap(world,p,id){
  return k
 }
 
+// One roll per victory. Never issue a second copy of a sheet already
+// carried by that sailor or a chart for a chest that has been opened.
+export function pirateMap(world,p,odds){
+ if(p&&random()<odds&&grantMap(world,p))world.tell(p)
+}
+export function treasureAction(world,p,a){
+ if(typeof a.id!=='string'||!p.maps.includes(a.id)||!Object.hasOwn(hoards,a.id))return
+ if(a.op==='unfold'){
+  const h=hoards[a.id]
+  for(const id of p.kin||[]){
+   const friend=world.active.get(id)
+   if(!friend)continue
+   let changed=false
+   if(!friend.maps.includes(a.id)){
+    friend.maps.push(a.id);changed=true
+    world.emit({type:'map',only:id,id:a.id,shared:true})
+   }
+   const seam='joined.'+h.half
+   if(h.half&&p.tales.includes(seam)&&!friend.tales.includes(seam)){friend.tales.push(seam);changed=true}
+   if(changed)world.tell(friend)
+  }
+  return
+ }
+ if(a.op==='open'&&reachChest(world.w,p,p.travel,world.atlas)?.id===a.id)return uncover(world,p,a.id,hoards[a.id])
+}
+
 // Called wherever the lakeside has been dug. The spade does not need to know why.
 export function digHoard(world,p,hit){
  const book=world.w.province.sites
  for(const id of hoardIds){
   const h=hoards[id]
-  if(book.found['hoard.'+id]||hypot(h.x-hit.x,h.z-hit.z)>3.4)continue
+  if(h.bed!=null||h.cache||book.found['hoard.'+id]||hypot(h.x-hit.x,h.z-hit.z)>3.4)continue
+  if(charts[id]&&(!p.maps.includes(id)||!readable(h,p,world.w)))continue
+  return uncover(world,p,id,hit)
+ }
+ return false
+}
+function uncover(world,p,id,hit){
+  const h=hoards[id],book=world.w.province.sites
   book.found['hoard.'+id]=p.name
+  const near=[...world.active.values()].filter(q=>{
+   const at=charts[id]?whereabouts(q):q.travel
+   return q===p||at&&hypot(at.x-h.x,at.z-h.z)<80
+  })
   credit(p,{gold:h.gold})
-  const near=[...world.active.values()].filter(q=>q===p||q.travel&&hypot(q.travel.x-h.x,q.travel.z-h.z)<80)
   for(const q of near)credit(q,{gold:14})
   world.msg(p.name+' dug up '+h.gold+' crowns','success')
-  world.emit({type:'hoard',id,by:p.id,x:hit.x,y:hit.y,z:hit.z,gold:h.gold})
+  world.emit({type:'hoard',id,by:p.id,x:hit.x,y:hit.y??world.atlas.height(hit.x,hit.z),z:hit.z,gold:h.gold})
   const dug=hoardIds.filter(k=>book.found['hoard.'+k]).length
-  if(dug===5||dug===hoardIds.length)for(const q of near)if(!q.keeps.includes('spade'))q.keeps.push('spade')
+  if(dug===5||dug===16||dug===hoardIds.length)for(const q of near)if(!q.keeps.includes('spade'))q.keeps.push('spade')
   // One drawing very often has another one folded inside it.
   if(random()<.6)grantMap(world,p)
   world.tell(p)
   return true
- }
- return false
 }
 
 // Things met on open water, a few hundred metres ahead of whoever is sailing.

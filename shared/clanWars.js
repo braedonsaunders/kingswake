@@ -72,7 +72,8 @@ export const replies={
 }
 export const sides=q=>q.columns.map(([id])=>roverById.get(id).faction)
 export const musterPoint=(b,r,t)=>{
- const sign=r.side?-1:1,ice=b.ice?.15:1
+ const gather=b.closeAt==null?0:Math.min(1,Math.max(0,(t-b.closeAt)/20))
+ const sign=r.side?-1:1,scale=b.ice?.15:1-.34*gather*gather*(3-2*gather)
  // Ease off the closing course and round into the wind. Pincer makes
  // a wide hook behind the other column, clear of its last gunboat.
  const u=r.slot===1&&!r.side?Math.min(1,Math.max(0,(t-93)/62)):0
@@ -81,7 +82,7 @@ export const musterPoint=(b,r,t)=>{
  const x=sign*(84+close*1.8+14*r.slot)-sweep*230
  const z=(r.slot%2?1:-1)*Math.ceil(r.slot/2)*68+sign*(t-118)*.83+sweep*95
  const dx=-1.8*turn*sign-rate*230,dz=sign*.83+rate*95
- return {x:b.x+ice*x,z:b.z+ice*z,yaw:Math.atan2(dx,-dz),speed:ice*Math.hypot(dx,dz)}
+ return {x:b.x+scale*x,z:b.z+scale*z,yaw:Math.atan2(dx,-dz),speed:scale*Math.hypot(dx,dz)}
 }
 export function freight(at,ice){
  return {...offset(at,0,ice?3:29),yaw:at.yaw}

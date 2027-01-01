@@ -249,6 +249,9 @@ export function battleClock(world,people,ice){
   b.age>=252||[0,1].some(i=>losses(b,i)*2>=b.roster.filter(r=>r.side===i).length)?'break':'')
  if(reason&&!f.enemies.some(e=>e.battle&&e.lock))return finish(world,b,reason)
  const witnesses=people.filter(p=>range(point(p),b)<reach(b))
+ // Close ranks over twenty seconds once a witness can see the sheets.
+ // Keep the tighter formation through the fight to avoid boundary jitter.
+ if(!b.ice&&b.closeAt==null&&witnesses.some(p=>range(point(p),b)<=600))b.closeAt=b.age
  const was=b.visible
  b.visible=!!witnesses.length||f.enemies.some(e=>e.battle&&e.lock)
  if(b.ice&&(b.visible||was))footMuster(world,b)

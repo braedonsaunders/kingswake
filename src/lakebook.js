@@ -19,7 +19,7 @@ import {kinds} from '../shared/gazetteer.js'
 import {chartSite,sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
-import {hoards} from '../shared/treasure.js'
+import {hoards,readable} from '../shared/treasure.js'
 import {keeps} from '../shared/keeps.js'
 import {dogs} from '../shared/dogs.js'
 import {culprits} from '../shared/pillory.js'
@@ -76,7 +76,7 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 // and whatever you carried home. The chart is the whole screen. The book lies
 // over the left edge of it for as long as somebody is reading.
 import {gifts} from '../shared/greatBeasts.js'
-export function makeLakebook(g,{modal,resume,note,chart}){
+export function makeLakebook(g,{send,modal,resume,note,chart}){
  let tab='places',drawer=false,tools,chosen=null,hover=null,pointed=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
  const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
@@ -160,7 +160,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(tab==='maps'){
    const found=g.w.province?.sites?.found||{},maps=(p.maps||[]).filter(k=>hoards[k]).map(k=>({...hoards[k],id:k,done:!!found['hoard.'+k]}))
-   return (maps.map(m=>row({name:m.name,key:'m.'+m.id},!m.done,m.done?'Dug up':'Unsolved')).join('')||'<p class="desc">Keep an eye on the water when you sail. Some bottles have a corner of the lake drawn inside them.</p>')
+   return (maps.map(m=>row({name:m.name,key:'m.'+m.id},!m.done,m.done?'Found':'Unsolved')).join('')||'<p class="desc">Keep an eye on the water when you sail. Some bottles have a corner of the lake drawn inside them.</p>')
   }
   if(tab==='friends'){
    const town=id=>chart().ports.find(q=>q.id===id).name,met=p.dogs||{},ids=Object.keys(dogs)
@@ -193,7 +193,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
    friends:[Object.keys(p.dogs||{}).length+(p.noses||[]).length,Object.keys(dogs).length+Object.keys(culprits).length,'friends made','Friends','The ones nobody writes histories about.'],
    cards:[new Set(p.cards||[]).size,Object.keys(cards).length,'cards','Three Waters','A card game for two people and three stretches of water. There is a player in every inn.'],
-   maps:[(p.maps||[]).filter(k=>g.w.province?.sites?.found?.['hoard.'+k]).length,(p.maps||[]).length,'dug up','Treasure maps','Lay the drawing against the shore until the two agree. Then bring a spade.'],
+   maps:[(p.maps||[]).filter(k=>g.w.province?.sites?.found?.['hoard.'+k]).length,(p.maps||[]).length,'found','Treasure maps','Match the shore, read a bearing or piece a torn chart together. Look for crossed sticks or a brass lock.'],
    skies:[(p.skies||[]).length,skyIds.length,'skies seen','Skies','Some things are only overhead for an hour, a few nights in the year.'],
    races:[races.filter(r=>p.cups?.[r.id]===3).length,races.length,'gold cups','Contests','Races on the water, races down the pier, and a row of straw targets.'],
    resources:[0,0,'','Resources','Choose a site to see it on the map. The shaded areas show where to look. Smaller deposits occur elsewhere.'],
@@ -337,6 +337,10 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(!width)return void(raf=0)
   raf=requestAnimationFrame(draw)
   canvas.track()
+  const sheet=chosen?.sheet
+  if(sheet&&!sheet.done&&(sheet.open!==readable(sheet,g.p,g.w)||g.w.province.sites.found['hoard.'+sheet.id])){
+   chosen=read(chosen.key);last=''
+  }
   paint()
   const s=g.p.ship,me=self(),m=tools.map,now=performance.now(),dt=Math.min(.05,(now-tick)/1000);tick=now
   // Something under way keeps its card beside it.
@@ -427,12 +431,19 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    chosen={id,name:kind==='n'?c.name:met?d.name:'Somebody with four legs',x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:kind==='n'?'In the boards. '+c.crime+'.':met?d.tale+(n>1?' You have said hello '+n+' times.':''):'Every town has one dog. You have not been introduced.'}
   }
   if(kind==='k'){const k=keeps[id];chosen={id,name:k.name,text:k.text,html:k.use?`<small>${k.use}</small>`:''}}
-  if(kind==='m'){const m={...hoards[id],id,done:!!g.w.province?.sites?.found?.['hoard.'+id]};chosen={name:m.name,text:m.text+(m.done?'':'<br><br><b>Bring a spade.</b>'),html:'<canvas width="640" height="420" style="width:100%"></canvas>',paint:c=>g.drawTreasure?.(c,m)}}
+  if(kind==='m'){
+   const m={...hoards[id],id,done:!!g.w.province?.sites?.found?.['hoard.'+id]}
+   m.open=m.done||readable(m,g.p,g.w)
+   const hint=m.bed!=null?(m.bed< -2?'Dive and open the chest.':'Reach down in the shallows.'):m.cache?'Open the box by hand.':'Bring a spade.'
+   chosen={sheet:m,name:m.name,text:(m.verse?'The last line tells where to look.':m.open&&m.joined||m.text)+(m.done||!m.open?'':'<br><br><b>'+hint+'</b>'),
+    html:'<canvas width="640" height="420" style="width:100%"></canvas>',paint:c=>g.drawTreasure?.(c,m)}
+  }
   if(chosen)chosen.key=key
   return chosen
  }
  function pick(key,center=true){
   chosen=read(key);peek=null;last=''
+  if(chosen?.sheet&&g.p.kin?.length)send('treasure',{op:'unfold',id:chosen.sheet.id})
   if(key[0]==='e'){const e=echoById.get(key.slice(2));if(e?._h&&!e._loaded)ensureEchoText(e).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
   else if(key[0]==='s'){const s=sites.find(o=>o.id===key.slice(2));if(s?.settle?._h&&!s.settle._loaded)ensureSiteText(s).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
   if(center&&chosen?.x!==undefined&&tools){

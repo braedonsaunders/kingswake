@@ -23,8 +23,9 @@ import {landFall} from '../shared/deckLanding.js'
 import {headroom,steerFall} from '../shared/deckJump.js'
 import {jump as leapUp,bump} from '../shared/leap.js'
 import {rounds} from './firewood.js'
-import {bottleAt} from '../shared/treasure.js'
+import {bottleAt,reachChest} from '../shared/treasure.js'
 import {tender} from './tender.js'
+import {degrees} from './navyChart.js'
 import {dateOn} from './seasonView.js'
 import {windAt} from '../shared/navy.js'
 import {summitWind,windDrift} from '../shared/grove.js'
@@ -415,6 +416,8 @@ export async function crossing(g,view,api){
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
   const booth=stallAt(q)
   if(booth&&!danger&&onSheet(chart,q)&&!p.preview&&fairOpen(chart,g.w))return {text:booth.text,go:()=>send('snow',{trade:true})}
+  const lid=reachChest(g.w,p,q,chart)
+  if(lid)return {bottle:true,text:lid.label,go:()=>send('treasure',{op:'open',id:lid.id})}
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
@@ -1060,7 +1063,7 @@ export async function crossing(g,view,api){
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
-  write('lake-clock',dateOn(w))
+  write('lake-clock',dateOn(w)+(p.maps?.length?'  ·  '+degrees(yaw):''))
   write('heading',html+crewBearings(g,q)+pointBearings(g,q)+footMark(g,env.camera,chart,targetPoint))
  }
  const drawLoot=g.drawLoot=lootModels(g,env.scene)
