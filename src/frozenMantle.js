@@ -34,7 +34,7 @@ function crown(){
  const mask=(i,j,lift=0)=>{
   const a=.13*i+.052*sin(j*17)-.09
   const r=[.065,.082,.091,.095,.097,.103,.102,.104][j]+lift
-  return [r*sin(a),[-.012,.028,.065,.107,.131,.139,.15,.172][j]+.004*cos(i*5+j),-r*cos(a)-.045]
+  return [r*sin(a),[-.012,.028,.065,.107,.131,.139,.15,.172][j]+.004*cos(i*5+j),-r*cos(a)-.054]
  }
  for(let i=0;i<12;i++)for(let j=0;j<7;j++){
   const face=(mat,c,r)=>m.face(mat,c,mask(i,j,r),mask(i,j+1,r),mask(i+1,j+1,r),mask(i+1,j,r),.89+.11*cos(i*12+j*7))
@@ -42,7 +42,7 @@ function crown(){
   face('glass',0xc7f6ff,.008)
   if((i+j*7)%11===2)m.tube('plain',ice,[mask(i,j,.009),mask(i+1,j+1,.009)],.0016,4)
  }
- m.round('fire',0x45ebff,.037,.119,-.137,.018,.012,.012,10)
+ m.round('fire',0x45ebff,.037,.126,-.146,.017,.01,.012,10)
  for(let i=0;i<8;i++){
   const [x,y,z]=mask(i,1,.006)
   crystal(m,x,y,z,-.075-.06*cos(i*17),.012,-.021)

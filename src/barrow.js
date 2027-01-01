@@ -199,3 +199,55 @@ export function barrow(palette,near){
  root.add(wreck(palette,near),ridge(near))
  return root
 }
+
+// The first row is cut out of the bank. The last courses lean in over
+// the digger's head. Leave three blocks out at the mouth and two above.
+export function hollow(palette,near){
+ const b=new Mason(),snow=shove()
+ const mouth=[.51,.51,.49,.41,.27,0,0,0],high=[-.17,.32,.71,1.09,1.38,1.66,1.94,2.06]
+ const radius=[1.84,1.85,1.83,1.76,1.65,1.51,1.21,.74]
+ const block=(row,col,n)=>{
+  const seed=col*15+row*26
+  const at=(u,v,r)=>{
+   const t=(col+u)/n,j=row
+   const gap=mouth[j]+(mouth[j+1]-mouth[j])*v
+   const a=gap+t*(tau-gap)
+   const y=high[j]+(high[j+1]-high[j])*v+.034*sin(a*3+j+v)+.024*cos(11*a)
+   const l=radius[j]+(radius[j+1]-radius[j])*v+.036*cos(5*a)+r
+   return [sin(a)*l,y,cos(a)*l]
+  }
+  // Both beds are bevelled so joints stay in shadow in the low sun.
+  const ring=(e,r)=>[[e,e],[.5,e],[1-e,e],[1-e,1-e],[.5,1-e],[e,1-e]].map(([u,v])=>at(u,v,r))
+  const front=ring(.073,.055+.019*sin(seed)),back=ring(-.008,0),inside=ring(-.008,-.32)
+  for(let i=0;i<6;i++){
+   const j=(i+1)%6
+   b.face('plain',0xe8f3fa,front[i],back[i],back[j],front[j])
+   b.face('plain',0x859cb2,back[i],inside[i],inside[j],back[j])
+   b.face('plain',0x233146,inside[j],inside[i],at(.5,.5,-.32))
+   b.face('plain',0xdbe6ef,front[i],front[j],at(.5,.5,.081),null,.95+.05*sin(seed))
+  }
+  if(!near||sin(seed)<.25)return
+  // A short scallop and several parallel scrapes from the shovel lip.
+  const x=.32+.14*cos(seed)
+  for(let k=0;k<3;k++){
+   const u=x+k*.079,lean=.21*cos(seed*24)
+   const path=[at(u,.68,.078),at(u+lean*.5,.38,.081),at(u+lean,.23,.072)]
+   b.tube('plain',0x9aaec1,path,.0033,4)
+  }
+ }
+ for(let j=0;j<7;j++){
+  const n=[19,21,18,17,16,17,12][j]
+  for(let i=0;i<n;i++)block(j,i,n)
+ }
+ snow.drift(2.3,-.06,-.31,2.16,.62,1.44,-.8)
+ snow.drift(.03,1.94,0,1.24,.26,1.17)
+ for(let i=0;i<13;i++){
+  const a=1.04+i*.35,r=2.01+.27*sin(a)+.1*sin(i*45)
+  const lee=.5+.5*sin(a-.55)
+  snow.drift(r*sin(a),-.01,r*cos(a),.65+.64*lee,.22+.86*lee+.14*cos(i*13),1.06,a-PI/2)
+ }
+ for(const k of [-1,1])snow.drift(k*1.12,-.05,1.54,.53,.47,.89,.24*k)
+ const o=b.finish(palette)
+ o.add(snow.finish())
+ return o
+}

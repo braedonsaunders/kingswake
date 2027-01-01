@@ -1,5 +1,5 @@
 import {frozenMantle} from './frozenMantle.js'
-import {barrow} from './barrow.js'
+import {barrow,hollow} from './barrow.js'
 import {makePerson} from './people.js'
 import {blaze,burning} from './flames.js'
 import {beast} from './beasts.js'
@@ -98,31 +98,6 @@ function breath(g){
   }
  }
 }
-// Shovelfuls piled in a horseshoe, open at the feet. Cut the inner wall
-// steep and run the back out into a low drift.
-function hollow(palette){
- const m=new Mason()
- const at=(i,j)=>{
-  const a=.67+i*(2*PI-1.34)/44,n=.087*sin(5*a)+.046*cos(7*a)
-  const f=min(1,i/8,(44-i)/8),r=[1.35,1.46,1.58,1.82,2.18,2.72,3.4][j]+n
-  const h=[-.2,.83,1.44,1.55,.97,.28,-.22][j]
-  return [sin(a)*r,(h+n)*(.14+f*.86)-.19*(1-f)+.085*sin(a*3+j*.56)+.036*cos(a*18+j*.92),cos(a)*r]
- }
- for(let i=0;i<44;i++)for(let j=0;j<6;j++)
-  m.face('plain',0xdce7f4,at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),.98+.015*cos(i*8+j))
- // Each shovel stroke joins its neighbour without a crease.
- const b=m.batches.plain,data=b.vertices,normals=new Map()
- for(let i=0;i<b.count*11;i+=11){
-  const key=data[i]+','+data[i+1]+','+data[i+2],n=normals.get(key)||[0,0,0]
-  for(let j=0;j<3;j++)n[j]+=data[i+3+j]
-  normals.set(key,n)
- }
- for(let i=0;i<b.count*11;i+=11){
-  const n=normals.get(data[i]+','+data[i+1]+','+data[i+2]),length=hypot(...n)||1
-  for(let j=0;j<3;j++)data[i+3+j]=n[j]/length
- }
- return m.finish(palette)
-}
 export function winterView(root,chart,palette,g){
  const markers=roads(root,g,chart,palette),breathe=breath(g),banks=[]
  const camps=[],pool=new Map()
@@ -132,7 +107,7 @@ export function winterView(root,chart,palette,g){
   pool.set(kind,list)
   return list.pop()||iceFighter(kind,palette,chart,list,g)
  }
- let bank,tomb,far,veil,wolves
+ let bank,lowBank,tomb,far,veil,wolves
  const update=(eye,snow,dt)=>{
   if(g.mode==='loading'||g.p.preview)return
   const site=g.w.province.barrow,wind=galeAt(g.w,g.walker)
@@ -177,10 +152,16 @@ export function winterView(root,chart,palette,g){
   breathe(g.walker,snow,dt)
   let n=0
   if(snow>.4){
+   if(g.p.tool==='shovel')bank??=hollow(palette,true)
    for(const b of g.w.province.banks||[]){
     if(hypot(eye.x-b.x,eye.z-b.z)>180)continue
-    bank??=hollow(palette)
-    const m=banks[n]??=bank.clone()
+    const close=hypot(eye.x-b.x,eye.z-b.z)<52
+    const pattern=close?(bank??=hollow(palette,true)):(lowBank??=hollow(palette,false))
+    if(banks[n]?.close!==close){
+     banks[n]?.removeFromParent()
+     banks[n]=pattern.clone();banks[n].close=close
+    }
+    const m=banks[n]
     if(!m.parent)root.add(m)
     m.visible=true;m.position.set(b.x,b.y,b.z);m.rotation.y=-b.yaw;n++
    }
@@ -330,7 +311,7 @@ function iceFighter(kind,palette,chart,list,game){
    const up=e.target||e.wind||e.fell?1:rise===undefined?0:min(1,(t-rise)/1.86)
    g.position.y-=3.21*(1-up*up*(3-2*up))
    if(d<24&&speed>.6&&t>=step){
-    game.sound?.near('step-grass',g.position,game.walker,1.4)
+    game.sound?.near('hoof-snow',g.position,game.walker,1.4)
     step=t+max(.29,.65-speed*.084)
    }
   }
