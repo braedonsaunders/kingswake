@@ -1,5 +1,5 @@
 import {graniteMasonry} from './webgpu/stonework.js'
-import {wind,flag,washing,garden,facing,moss,fountain} from './webgpu/places.js'
+import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
 import {cobbles,lakeFoot,landing,trodden} from './webgpu/portStone.js'
 import {worked} from './webgpu/lightPlain.js'
 import {snowOn} from './seasonView.js'
@@ -88,7 +88,7 @@ export function pigments(){
  palette.hemp=hemp({name:'Port · hemp'})
  // Fir boughs, for a tree in a pot.
  palette.bough=leafy(new T.MeshLambertMaterial({name:'Port · bough',map:plate('sprays'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
- palette.bough.kw={key:'port bough',bump:facing(0)}
+ palette.bough.kw=garden(clock,0)
  // Leaves and flowers cut from pictures. They stir more towards their tips.
  const green=palette.green=leafy(new T.MeshLambertMaterial({name:'Port · green',map:plate('garden'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
  green.kw=garden(clock)
