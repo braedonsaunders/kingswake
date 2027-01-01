@@ -181,10 +181,10 @@ test('thieves stay in port and barge goods go by sleigh until the lake is open',
  assert(!bySleigh(chart,l,w.time));assert([...Array(60).keys()].some(i=>flightAt(chart,w.time+i*100).on))
 })
 
-test('two preview months leave a parked car in one place and only settle it for its owner',()=>{
+test('two preview months leave a parked wagon in one place and only settle it for its owner',()=>{
  const {world,w}=lake(7),a=world.add('a','A'),b=world.add('b','B')
  a.preview=1;b.preview=8
- const v=w.province.vehicles[41]=vehicle(41,'car',a.id,floe)
+ const v=w.province.vehicles[41]=vehicle(41,'wagon',a.id,floe)
  v.onIce=true
  for(let i=0;i<40;i++)world.tick()
  assert(v.onIce&&v.x===floe.x&&v.z===floe.z&&v.y===iceHeight)

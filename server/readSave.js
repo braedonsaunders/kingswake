@@ -12,7 +12,7 @@ export function readSave(file,archiveOld=true){
   if(!record(w)||!Number.isFinite(w.time)||!Number.isSafeInteger(w.serial)||
      !record(people)||!Object.values(people).every(p=>record(p?.skills)&&record(p.gear)&&record(p.perks))||
      !Array.isArray(earth)||!earth.every(e=>[e?.x,e?.y,e?.z,e?.r].every(Number.isFinite)&&e.r>0&&e.r<=2.16)||
-     (w.province&&(!Array.isArray(w.province.builds)||!w.province.builds.every(b=>record(b?.paid)&&typeof b.kind==='string'&&Object.hasOwn(plans,b.kind))||
+     (w.province&&(!Array.isArray(w.province.builds)||!w.province.builds.every(b=>record(b?.paid)&&typeof b.kind==='string'&&(Object.hasOwn(plans,b.kind)||b.kind==='airSlip'))||
       !record(w.province.logs)||!record(w.province.damage)||!record(w.province.felled))))
    throw Error('Invalid lake data')
   if(saved.version==null&&record(saved.w?.stock)&&['food','wood','gold','stone','ore'].every(k=>Number.isFinite(saved.w.stock[k]))||Number.isInteger(saved.version)&&saved.version>=0&&saved.version<goodsVersion){

@@ -6,6 +6,7 @@ import {finds} from './materials.js'
 import {deepFinds} from './resources.js'
 import {clerk} from './shopTalk.js'
 import {guns,gunGoodsDesc} from './arms.js'
+import {hulls} from './navy.js'
 import {arms,expendables} from './weapons.js'
 
 // Left and right from the lake. Zero is the outer house on the quay.
@@ -20,6 +21,10 @@ export const shopTowns=Object.keys(rows)
 export const shopRow=(port,row)=>rows[port.id]?.includes(row)
 const kinds=['gun','general','cloth','hardware'],{sin,cos,min,max,abs}=Math
 export const sign={gun:'Gunsmith',general:'General store',cloth:'Outfitter',hardware:'Hardware'}
+// A forge takes orders from a captain who has already fitted out a great ship.
+export const forgePrice=760
+export const takesOrders=s=>s.id==='lamp.general'||s.id==='cairn.general'
+export const greatCaptain=p=>!p.shipless&&[p.ship,p.own,...p.ships||[]].some(s=>hulls[s?.hull]?.step>=5)
 export const hours='7 AM to 9 PM'
 export const shopHours=time=>time%2400>=80&&time%2400<1480
 export const openShop=(w,s)=>shopHours(w.time)&&!(w.shops?.[s.id]?.until>w.time)

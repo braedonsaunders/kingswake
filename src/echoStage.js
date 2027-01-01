@@ -1,4 +1,4 @@
-// Everything a vision needs, kept out of the way until somebody is near one.
+// Everything a vision needs, kept out of the way until the veil opens.
 import {makeVision} from './echoKit.js'
 import {scenes} from './echoScenes.js'
 import {town} from './echoTown.js'

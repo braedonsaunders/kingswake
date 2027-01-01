@@ -7,7 +7,6 @@ import {equipmentKeys} from '../shared/equipment.js'
 import {cargoKeys} from '../shared/goods.js'
 import {BEST,armour,makes,setOf} from '../shared/armour.js'
 import {guns} from '../shared/arms.js'
-import {boiler} from '../shared/floatplane.js'
 
 function setup(){
  const world=new World(),p=world.add('one','Test'),x=-18390,z=2271
@@ -27,7 +26,7 @@ test('only god mode can use Testing, with known ids and bounded choices',()=>{
  for(const n of [0,-1,2,1.5,'10',null,{},101,Infinity])run('goods.gold',{n})
  for(const grade of [0,null,'1',-1,1.5,4])run('gear.musket',{grade})
  for(const id of ['gear.constructor','goods.__proto__','vehicle.fly','weather',[],{}])run(id)
- run('vehicle.car',{n:10})
+ run('vehicle.wagon',{n:10})
  run('piece.coat',{wear:1})
  assert.deepEqual(p,allowed)
  assert.equal(Object.keys(land.vehicles).length,0)
@@ -79,7 +78,6 @@ test('every machine fits in front, and undo leaves riders, stores and other owne
  const start={...p.travel}
  for(const k of Object.keys(machines)){
   p.travel={...start}
-  if(k==='plane')Object.assign(p.travel,{x:-5000,z:-5000,y:0})
   run('vehicle.'+k)
   const v=land.vehicles[world.w.serial]
   assert.equal(v?.kind,k,k)
@@ -92,11 +90,6 @@ test('every machine fits in front, and undo leaves riders, stores and other owne
   assert.equal(p.travel.ride,v.id)
   run('undo')
   assert.ok(land.vehicles[v.id])
-  if(k==='plane'){
-   v.hp=v.fuel=10
-   run('repair.repair');run('fuel.fuel')
-   assert.equal(v.hp,100);assert.equal(v.fuel,boiler)
-  }
   world.action(p,{type:'transport',op:'stop'})
   assert.ok(!p.travel.ride)
   ;(land.trunks??={})[v.id]={goods:{wood:1}}

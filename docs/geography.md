@@ -10,7 +10,7 @@ The [Ontario Hydro Network waterbody layer](https://services.arcgis.com/wjcPoefz
 
 [Ontario bathymetry lines](https://data.ontario.ca/dataset/bathymetry-lines) provide 2,688 historic contours intersecting the lake. Their clipped samples and the natural shoreline constrain a triangulated depth field. Between 900 and 1,750 metres from the nearest contour, that field fades into a depth estimate based on distance from land. Shallow channels include an allowance for game vessels. The pilot uses a separate island clearance model to plan turns. Treat all depths and bearings as game information only. Never use the game for real navigation.
 
-## Highway 64 narrows
+## West Arm narrows
 
 The West Arm crossing uses the July 2020 West Nipissing bare-earth and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM), project `ON-SPL_ON_West_Nipissing_UTM17_2020-1m`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
@@ -22,7 +22,7 @@ Around the lake and down the French River, the banks and islands use Natural Res
 
 From the repository root, run `python3 tools/lidar_lake.py` with NumPy, rasterio and Shapely to cache the source windows under `output/lidar/shore`. Then run `python3 tools/lidar_lake.py pack` to write `public/lake/relief` and `shared/laserIndex.js`. Use an empty cache when the lake outline or the source surveys change.
 
-Each sheet spans 2,304 m. The survey covers islands and a strip about 130 m inland. It keeps metre samples along the shore, two metre samples on the first ledge and exposed rock, and eight metre samples farther back under trees. Heights are in decimetres above the local water level. The river drops through several pools, so the packer measures water levels across sheet boundaries before bringing each reach to the game's common water plane. It keeps crown positions and sizes, with no surface imagery or building models. The finer Highway 64 survey takes precedence at the crossing.
+Each sheet spans 2,304 m. The survey covers islands and a strip about 130 m inland. It keeps metre samples along the shore, two metre samples on the first ledge and exposed rock, and eight metre samples farther back under trees. Heights are in decimetres above the local water level. The river drops through several pools, so the packer measures water levels across sheet boundaries before bringing each reach to the game's common water plane. It keeps crown positions and sizes, with no surface imagery or building models. The finer West Arm survey takes precedence at the crossing.
 
 ## Inland survey
 
@@ -110,7 +110,7 @@ python3 tools/bake-lake.py /tmp/kingswake-atlas
 node --test tests/province.test.js tests/navy.test.js
 ```
 
-The authoring script checks the polygon area and topology. It also snaps the 18 hand-selected port sites to navigable parts of the real shore. Pass `--terrain-only` to retain existing ports. Rebuilding requires access to the public geodata endpoints. The output includes the complete polygon rings, elevation and channel clearance, and interpolated depths.
+The authoring script checks the polygon area and topology. It writes only the terrain. Town sites are authored separately in `shared/harbors.js`. Rebuilding requires access to the public geodata endpoints. The output includes the complete polygon rings, elevation and channel clearance, and interpolated depths.
 
 ## Credits
 
@@ -124,4 +124,4 @@ The flying camera and walkers can follow the [Mattawa River](https://www.ontario
 
 Run `python3 tools/mattawa.py <cache-folder>` with the same Python environment to regenerate `shared/mattawaData.js`. An 80 m MRDEM grid continues the 20 m survey into the hills beyond the eastern edge. Heights blend across the overlap outside the buildable area. Beyond the canopy survey, the forest uses nearby stands sampled from the same valley. The construction boundary is unchanged.
 
-The numbered highway centrelines and measured bridge spans are adapted from Statistics Canada’s [National Road Network, Ontario, edition 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip), under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The game combines divided carriageways, omits ramps and road and rail overpasses, and adjusts the line and grades for the game world. The [road plan](roads.md) describes how to rebuild them.
+The [road plan](roads.md) describes the cart tracks and surveyed crossings. The lake and terrain surveys are separate from the routes used by travellers.

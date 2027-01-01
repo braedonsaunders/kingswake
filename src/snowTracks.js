@@ -5,9 +5,9 @@ import {iceHeight} from '../shared/ice.js'
 // The wake map has 27 cm pixels on balanced, wider than a hoof. Use one
 // small batch for every passing driver instead. Only upload new marks.
 const capacity=384,life=10
-export function snowTracks(scene,rubber=false){
+export function snowTracks(scene,scuff=false){
  const plane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
- const ink=new T.MeshBasicMaterial({color:rubber?0x190f0a:0x405064,transparent:true,depthWrite:false})
+ const ink=new T.MeshBasicMaterial({color:scuff?0x190f0a:0x405064,transparent:true,depthWrite:false})
  const clock=uniform(0),marks=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
  plane.setAttribute('mark',marks)
  ink.kw={key:'footprint',cut:({uv})=>{
@@ -18,7 +18,7 @@ export function snowTracks(scene,rubber=false){
   return mark.z.mul(fade,hoof.select(arch,1),smoothstep(.55,1,rim).oneMinus())
  }}
  const mesh=new T.InstancedMesh(plane,ink,capacity),stamp=new T.Object3D()
- mesh.name=rubber?'Skid marks':'Tracks in snow'
+ mesh.name=scuff?'Skid marks':'Tracks in snow'
  mesh.count=0;mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
@@ -37,14 +37,14 @@ export function snowTracks(scene,rubber=false){
   if(!p||Math.hypot(x-p.x,z-p.z)>4){m.track={x,z,a,pace:0,step:0};return}
   const d=Math.hypot(x-p.x,z-p.z)
   if(d<.25)return
-  const plane=v.kind==='plane',car=v.kind==='car',horse=v.kind==='horse'
+  const wagon=v.kind==='wagon',horse=v.kind==='horse'
   if(!horse)for(const k of [-1,1]){
-   const s=k*({plane:1.16,car:.82,buggy:.72,carriage:.7}[v.kind]||.82)
+   const s=k*({wagon:.82,buggy:.72,carriage:.7}[v.kind]||.82)
    const X=p.x+s*Math.cos(p.a),Z=p.z+s*Math.sin(p.a)
    const u=x+s*Math.cos(a)-X,r=z+s*Math.sin(a)-Z
-   put(X+u*.5,Z+r*.5,Math.atan2(u,-r),plane?.32:car?.17:.14,Math.hypot(u,r)+.012,0,.27,t)
+   put(X+u*.5,Z+r*.5,Math.atan2(u,-r),wagon?.17:.14,Math.hypot(u,r)+.012,0,.27,t)
   }
-  if(!car&&!plane){
+  if(!wagon){
    const stride=Math.min(.72,.34+Math.abs(v.v)*.04)
    p.pace+=d
    while(p.pace>=stride){

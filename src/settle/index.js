@@ -2,7 +2,7 @@ import {FERRY_ID} from '../../shared/westArmFerry.js'
 // Settlement renderer entry point: near builder (generator) and far stand-in.
 import {distantWestArmFerry,slipways,launch} from './westArmFerryArt.js'
 import {straw} from '../farmYard.js'
-import {cut,spoil} from './cut.js'
+import {spoil} from './drilled.js'
 import {croft} from './buildings.js'
 import {dragMarks} from './remains.js'
 import {drawYard} from './yards.js'
@@ -35,7 +35,6 @@ export function* stillThings(kit,boats=[]){
   yield bldg.id
  }
  if(place.id==='shanty-bay')dragMarks(kit)
- if(place.id==='big-cut'){yield* cut(kit);yield 'cut walls'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){

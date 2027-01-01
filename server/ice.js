@@ -1,5 +1,4 @@
 import {bearingIce,iceClock,iceState,iceHeight} from '../shared/ice.js'
-import {restFloats} from '../shared/floatplane.js'
 import {dayOfYear} from '../shared/season.js'
 import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
@@ -42,7 +41,6 @@ export function safeThaw(world,p,joining=false,why='The ice melted. You are safe
 }
 function settle(world,v){
  const chart=world.atlas
- if(v.kind==='plane')return restFloats(chart,v)
  // A driver's springs lift her a little, which is not leaving the ice.
  if(v.y<=iceHeight+(v.onIce||v.v?.5:0)&&bearingIce(chart,v.x,v.z)){v.onIce=true;if(!v.v)v.y=iceHeight;return}
  if(!v.onIce)return
@@ -66,7 +64,7 @@ export function checkIce(world){
  // One more look after the last preview has ended.
  world.checkThaw=shown
  for(const v of Object.values(w.province.vehicles)){
-  // A horse or a car stands on the ice that its owner sees.
+  // A horse or a cart stands on the ice that its owner sees.
   const owner=shown&&world.active.get(v.owner)
   if(owner?.preview)seenBy(world,owner,()=>settle(world,v))
   else settle(world,v)

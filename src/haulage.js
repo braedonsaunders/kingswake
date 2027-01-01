@@ -18,7 +18,7 @@ export function haulage(g,{send,note}){
  function update(){
   if(g.clock<look)return;look=g.clock+1
   const q=g.walker;if(!q?.ride)return
-  const v=g.w.province.vehicles?.[q.ride];if(!v||!trunks[v.kind]||v.kind==='plane'||!ours(v.owner,g.p))return
+  const v=g.w.province.vehicles?.[q.ride];if(!v||!trunks[v.kind]||!ours(v.owner,g.p))return
   const e=endAt(q,34);if(!e||(told.get(e.id)??-1e9)>g.clock-600)return
   const mine=g.p.haul?.to===e.id&&g.p.haul.ride===v.id,o=mine?g.p.haul:!g.p.haul&&offerAt(g.shore,g.w.time,g.p,e.id,v.kind)
   if(!o)return
@@ -32,7 +32,7 @@ const beds={
  horse:[[-.42,.86,.42,1.57],[.42,.86,.42,-1.57]],
  buggy:[[-.27,.98,1.12,.2],[.27,.98,1.16,-.3],[0,1.38,1.14,.9]],
  carriage:[[-.33,1.3,1.74,.1],[.33,1.3,1.74,-.2],[0,1.84,1.72,.5]],
- car:[[-.27,1.2,1.42,.15],[.27,1.2,1.42,-.25]]
+ wagon:[[-.27,1.2,1.42,.15],[.27,1.2,1.42,-.25]]
 }
 export function showLoad(m,v){
  const k=v.load?.k||'';if(m.loadOf===k)return

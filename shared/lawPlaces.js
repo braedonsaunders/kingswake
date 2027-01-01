@@ -1,9 +1,7 @@
 // Every place on the lake answers to somebody, and nobody has to say so.
-// A city, a village, a fair or a station keeps a watch of its own, by the
+// A city, a village, a town or a camp keeps a watch of its own, by the
 // size the lake counts it. Everywhere else, the people look after themselves
 // until a patrol rides in from the nearest town.
-// A place may override its name, colour or number of posts below. It never
-// brings guards or behaviour of its own.
 import {placeSize,dwellings} from './residents.js'
 import './population.js'
 import {sites,siteBlocked,siteFloor} from './sites.js'
@@ -12,9 +10,6 @@ import {townAt} from './lakeside.js'
 import {marches} from './marches.js'
 
 const {abs,sin,cos,atan2,hypot,min,max,PI}=Math
-const named={
- 'noelville-fairground':{name:'Fair Marshals',colour:0x8c2d48,posts:4}
-}
 // Six voices read the watch calls. These lines are on file for all of them.
 const voices=['watch-quay','watch-north','watch-abbey','watch-fort','watch-pine','watch-gate']
 const coats=[0x8a5a2b,0x3f6b52,0x7a3440,0x465a86,0x6c6a34,0x5c4673,0x2f6f78,0x935033]
@@ -23,23 +18,22 @@ const alarms=['Watch! To me!','To arms! Double quick!','Send for the sergeant!',
 const hash=s=>{let h=17;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 const titled=id=>id.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')
 
-function enlist(id,title,{name,colour}={}){
+function enlist(id,title){
  const h=hash(id)
- watches[id]??={name:name||title+' Watch',colour:colour??coats[h%coats.length],patience:8+h%5,
+ watches[id]??={name:title+' Watch',colour:coats[h%coats.length],patience:8+h%5,
   warning:warnings[h%warnings.length],alarm:alarms[(h>>>3)%alarms.length],voice:voices[h%voices.length]}
 }
 // The places with a watch of their own are the ones the lake counts as a
-// village or a city (shared/residents.js). A floating or walking one has no
+// village or a city (shared/residents.js). A floating one has no
 // street to walk a beat on. Hamlets, camps and farms are `small`: see below.
 const places=[]
 for(const site of sites){
  const size=placeSize(site)
  if(size!=='village'||site.settle?.floating)continue
- const o=named[site.id]||{}
  const name=site.settle?.name||site.name||titled(site.id)
- const posts=o.posts??(dwellings(site.settle||{})>=8?4:3)
+ const posts=dwellings(site.settle||{})>=8?4:3
  places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:max(60,min(130,site.r)),posts,number:100+places.length})
- enlist(site.id,name,o)
+ enlist(site.id,name)
 }
 export function placeAt(x,z,margin=0){
  // Outlaw ground is nobody's, however near a city it lies.

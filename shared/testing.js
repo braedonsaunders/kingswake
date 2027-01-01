@@ -24,7 +24,7 @@ const add=(group,op,key,name,art,options={})=>{
  const id=op+'.'+key
  testingItems.set(id,{id,group,op,key,name,art,...options})
 }
-for(const [k,m] of Object.entries(machines))add('Vehicles','vehicle',k,m.name,k,{hint:k==='plane'?'On clear water':'On clear ground'})
+for(const [k,m] of Object.entries(machines))add('Vehicles','vehicle',k,m.name,k,{hint:'On clear ground'})
 add('Ammunition','goods','ammo','Ammo','ammo',{stack:true,hint:'One round per shot for any gun'})
 for(const k of equipmentKeys){
  if(isArmour(k))continue
@@ -45,8 +45,7 @@ for(const k of cargoKeys){
 }
 add('Health and repairs','heal','health','Heal','hp')
 add('Health and repairs','feed','food','Feed','food')
-add('Health and repairs','repair','repair','Repair ship or floatplane','hammer')
-add('Health and repairs','fuel','fuel','Fill floatplane boiler','wood')
+add('Health and repairs','repair','repair','Repair ship','hammer')
 for(const [k,h] of Object.entries(hulls)){
  if(!h.enemy)add('Ships','ship',k,h.name,'ship',{hint:h.type+' · Nearest clear water'})
  add('Enemy ships','enemy',k,'Enemy '+h.name,'ship',{hint:h.type+' · At sea'})

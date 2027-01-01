@@ -20,8 +20,8 @@ test('six separate regions including cold start, action replies and repeated joi
  const {tick,late,actions,bytes,checks}=m
  t.diagnostic(JSON.stringify({tick,late,actions,bytes,checks}))
  assert.doesNotMatch(JSON.stringify(m),/Load [0-9]/i)
- for(const key of ['camp','attack','shots','build','car','horse','plane','traffic'])assert.ok(checks.includes(key),key)
- assert.ok(m.flight>1200&&m.flight<1300,'flight '+m.flight)
+ for(const key of ['camp','attack','shots','build','wagon','horse','carriage','traffic'])assert.ok(checks.includes(key),key)
+ assert.ok(m.carried>150&&m.carried<205,'carriage '+m.carried)
  assert.ok(m.joins.n>=12&&actions.n>=30)
  assert.ok(tick.n>=201&&m.loop.n&&m.memory.rss&&m.bytesPerSecond.n)
  assert.ok(bytes.every(n=>n>0&&n<16000))

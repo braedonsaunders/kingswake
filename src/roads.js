@@ -2,7 +2,7 @@ import {texture,uniform,vec2,smoothstep} from 'three/tsl'
 // Drawn into the terrain itself, so a cut, rock shelf or LOD change never
 // exposes the underside of a floating road. The lower half of the picture is
 // the ground about one's feet, two texels to the metre: how much of it is road,
-// and distance from the middle, with the sign marking the highway. The upper half is everything out to a kilometre.
+// and distance from the middle, with the sign marking the road surface. The upper half is everything out to a kilometre.
 import * as T from 'three'
 import {spans} from '../shared/roads.js'
 import {trodden} from '../shared/sites.js'
@@ -15,7 +15,7 @@ export function roadMap(){
  const centre=new T.Vector4(1e8,1e8,1e8,1e8)
  let nearEmpty=false,farEmpty=false
  // One stroke of the brush, u,v to u+dx,v+dz.
- // mark: 0 = plain trodden earth, 1 = numbered gravel highway, -1 = cart street (ruts + grassy middle + puddles)
+ // mark: 0 = plain trodden earth, 1 = gravel road, -1 = cart street (ruts + grassy middle + puddles)
  function stroke(base,size,x,z,u,v,dx,dz,edge,blur,mark){
   const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(mark?max(5,edge+blur):edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
   const i0=max(0,floor(X+min(0,dx*k)-R)),i1=min(n,X+max(0,dx*k)+R),j0=max(0,floor(Z+min(0,dz*k)-R)),j1=min(n,Z+max(0,dz*k)+R)

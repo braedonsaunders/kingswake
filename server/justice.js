@@ -224,7 +224,7 @@ function charge(w,p,d,crime){
  if(p.fishing)leaveAngling(w,p)
 }
 // Something done out on the water. There is no watch there to see it, but the
-// nearest town has a telegraph boy and he is quick.
+// nearest town has a runner and he is quick.
 export function wanted(w,p,n,crime){
  const now=w.w.time,j=p.justice??={level:0,fine:0}
  if(j.level>=n&&j.offenseAt>now-90)return

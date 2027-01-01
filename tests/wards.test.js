@@ -66,14 +66,14 @@ test('an old lake clears new walls once, including carried riders and loot',()=>
  const v=w.w.province
  p.travel={...at};p.waypoint={...at}
  v.piles.push({...at,id:99,goods:{wood:8}})
- v.vehicles[51]=vehicle(51,'car',m.id,at);m.travel=travelSeat(v.vehicles[51])
+ v.vehicles[51]=vehicle(51,'wagon',m.id,at);m.travel=travelSeat(v.vehicles[51])
  const lake=JSON.parse(JSON.stringify(w.save()))
  lake.towns.cairn.length=2
- const after=new World(lake),land=after.w.province,car=land.vehicles[51]
- for(const q of [after.people.reed.travel,after.people.reed.waypoint,land.piles[0],car,after.people.pine.travel]){
+ const after=new World(lake),land=after.w.province,wagon=land.vehicles[51]
+ for(const q of [after.people.reed.travel,after.people.reed.waypoint,land.piles[0],wagon,after.people.pine.travel]){
   assert.ok(!d.blocked(q.x,q.z));assert.ok(hypot(q.x-at.x,q.z-at.z)<12)
  }
- assert.ok(fitsOnLand(after.atlas,land,car,{...car},true))
+ assert.ok(fitsOnLand(after.atlas,land,wagon,{...wagon},true))
  assert.equal(land.piles[0].goods.wood,8)
  assert.equal(after.save().towns.cairn[2],revision('cairn'))
  assert.deepEqual(new World(after.save()).people.reed.travel,after.people.reed.travel)

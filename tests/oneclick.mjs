@@ -1,4 +1,4 @@
-// Ten stacks across in ten presses: car trunk, crate/chest, loot bag, and
+// Ten stacks across in ten presses: wagon trunk, crate/chest, loot bag, and
 // store of a landing, with a controller and with a mouse, counting presses
 // and counting the goods (plus 8 rapid A presses in one second).
 import assert from 'node:assert/strict'
@@ -14,7 +14,7 @@ async function begin(name,where){
   o.p.shipless=false;o.w.time=700;const x=-29400,z=1500;o.ashore(x,z)
   o.p.goods={};o.p.lay=[]
   if(where==='trunk'){
-   const c=vehicle(9901,'car',o.p.id,{x,z,y:o.world.atlas.height(x,z),yaw:0});(o.w.province.vehicles??={})[9901]=c;o.p.travel.ride=9901
+   const c=vehicle(9901,'wagon',o.p.id,{x,z,y:o.world.atlas.height(x,z),yaw:0});(o.w.province.vehicles??={})[9901]=c;o.p.travel.ride=9901
    ;(o.w.province.trunks??={})[9901]={goods:{...stock},lay:kinds.map(k=>[k,stock[k]]),rack:{}}
   }else if(where==='chest'){
    const y=o.world.atlas.height(x+1.2,z)

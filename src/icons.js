@@ -1,5 +1,6 @@
 import {cargoNames} from '../shared/goods.js'
 const paths={
+ feather:'M6 27L22 11M9 23C7 17 10 6 27 4C27 9 26 13 23 16L18 17L20 19Q16 23 9 23Z',
  whole:'M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7',
  ship:'M15 3v17M15 4c6 3 9 8 9 14H15M13 8c-4 3-6 7-6 10h6M4 22h24l-4 6H9z',
  axe:'M9 28L20 6M11 5Q23 10 26 16L30 9 14 2Z M10 8L17 11 10 19 4 14ZM15 15L22 20Q19 24 15 23L12 20',
@@ -54,7 +55,6 @@ const paths={
  poison:'M16 3A10 10 0 0 1 22 21V25H10V21A10 10 0 0 1 16 3M12 13V15.500M20 13V15.500M14 25V29M18 25V29M16 18V19.500',
  cold:'M16 3V29M4.700 9.500L27.300 22.500M4.700 22.500L27.300 9.500M12.500 5L16 8.500 19.500 5M12.500 27L16 23.500 19.500 27',
  tools:'M6 28L18 12M13 7L24 15 21 19 10 11ZM26 28L18 19M9 9L4 4 3 9 7 13',
- wings:'M2 12L14 11L16 5L18 11L30 12L29 15L18 15L17 24L22 26V28H10V26L15 24L14 15L3 15ZM6 18H26M9 15V18M23 15V18'
 }
 // Goods nobody has drawn a sign for are shown as they are.
 export const icon=name=>!paths[name]&&cargoNames[name]?`<img class="icon" alt="" draggable="false" src="/art/gear/${name}.webp">`:`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${paths[name]||paths.compass}"/></svg>`

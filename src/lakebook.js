@@ -76,7 +76,7 @@ const hex=n=>'#'+n.toString(16).padStart(6,'0')
 // over the left edge of it for as long as somebody is reading.
 import {gifts} from '../shared/greatBeasts.js'
 export function makeLakebook(g,{modal,resume,note,chart}){
- let tab='places',drawer=false,tools,chosen=null,hover=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
+ let tab='places',drawer=false,tools,chosen=null,hover=null,pointed=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
  const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
  let last='',check=0,query='',answers=[],friendAt=0
@@ -186,8 +186,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const p=g.p,n=(p.echoes||[]).length,heard=listeners.find(r=>r.n>n),ear=[...listeners].reverse().find(r=>r.n<=n),known=(p.places||[]).length,next=nextRank(known),prev=[...ranks].reverse().find(r=>r.n<=known)
   return {
    places:[known,places.length,'waters named',prev?prev.title:'New to the lake','Sail to a water and its name is yours.',next&&next.n-known+' more to '+next.title],
-   echoes:[n,awake.length,'echoes heard',ear?ear.title:'The Other Lake','Look for a split stone with light in it, or a lamp on open water. Everything in this part of the book really happened there.',heard&&heard.n-n+' more to '+heard.title],
-   wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.way&&!s.secret)).length,sites.filter(s=>!s.way&&!s.secret).length,'wonders seen','Wonders','Rumours in the inns point at the stretch of shore. The rest is walking.'],
+   echoes:[n,awake.length,'echoes heard',ear?ear.title:'The Other Lake','Veil-Sight opens for a minute at a split stone or a lamp on open water. The shore is ours. The age belongs to the other side of the veil. Its history is true.',heard&&heard.n-n+' more to '+heard.title],
+   wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.way&&!s.secret)).length,sites.filter(s=>!s.way&&!s.secret).length,'landmarks seen','Landmarks','Rumours in the inns point at the stretch of shore. The rest is walking.'],
    beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still. The spyglass counts from much further off.'],
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
    friends:[Object.keys(p.dogs||{}).length+(p.noses||[]).length,Object.keys(dogs).length+Object.keys(culprits).length,'friends made','Friends','The ones nobody writes histories about.'],
@@ -357,7 +357,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   const changed=tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
   // How wide the paper is only shows once it has been drawn.
   if(home){const to=typeof home==="object"?home:me;home=false;Object.assign(m,over(to,m.zoom))}
-  if((changed||peeking&&shown!==peeking)&&(!drag||shown||chosen))card(canvas)
+  // Pointing at nothing, or away from the paper, puts the card away as well.
+  if((changed||peeking&&shown!==peeking||hover!==pointed)&&(!drag||shown||chosen)){pointed=hover;card(canvas)}
   prompts(canvas)
  }
  // The named thing under a point of the glass, if there is one.
@@ -411,7 +412,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)
-   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:(id==='big-chaudiere'?frenchDams():'')+`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
+   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:'Veil-Sight · '+e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:(id==='big-chaudiere'?frenchDams():'')+`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:'Veil-Sight · '+e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
   }
   if(kind==='r'){const r=raceById.get(id);chosen={id,name:r.name,x:r.gates[0][0],z:r.gates[0][1],race:true,place:true,kindName:r.where,note:r.line+' '+'Gold '+clock(r.cups[0])+'. Silver '+clock(r.cups[1])+'. Bronze '+clock(r.cups[2])+'.'}}
   if(kind==='t'){const q=stolenById[id],port=chart().ports.find(o=>o.id===q.port),home=g.p.returned?.includes(id);chosen={id,name:q.name,x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:home?q.thanks:q.text+' It belongs in '+port.name+'.'}}

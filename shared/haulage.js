@@ -4,7 +4,7 @@ import {placeWorld} from './jobs.js'
 import {wagonDistance} from './roads.js'
 import {trunks} from './trunks.js'
 import {ours} from './clans.js'
-// Loads for whoever has a horse, a cart or a car. Every village on a road has
+// Loads for whoever has a horse, a cart or a wagon. Every village on a road has
 // one waiting at its door each day, there is always something to take back to
 // where the last one came from, and whoever comes often is paid better for it.
 // p.haul is what is on the way, p.hauls how many each place has had from them,
@@ -36,8 +36,8 @@ export const ends=settleSites.filter(s=>stops.has(s.id)&&(s.settle?.people||[]).
 export const endById=new Map(ends.map(e=>[e.id,e]))
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return (h^h>>>13)>>>0}
 const crow=(a,b)=>hypot(a.x-b.x,a.z-b.z)/1000
-// Normal road pace in metres per second, allowing for bends in a car.
-const pace={horse:5.46,buggy:7.14,carriage:6.392,car:18}
+// Normal road pace in metres per second, allowing for bends in a wagon.
+const pace={horse:5.46,buggy:7.14,carriage:6.392,wagon:18}
 function trip(a,b){
  const d=wagonDistance(a,b)
  return Number.isFinite(d)?d/1000:crow(a,b)*1.3
@@ -62,7 +62,7 @@ export function reachable(chart,id){
 export const regular=(p,id)=>min(6,p.hauls?.[id]||0)/20
 export const room=(kind,k)=>min(24,floor((trunks[kind]?.weight||0)/freight[k].weight))
 export function offerAt(chart,time,p,id,kind='buggy'){
- const a=endById.get(id);if(!a||kind==='plane'||!trunks[kind])return null
+ const a=endById.get(id);if(!a||!trunks[kind])return null
  const back=p.hauled?.to===id&&endById.has(p.hauled.from)&&p.hauled.from!==id,near=reachable(chart,id)
  const seed=id+'.'+floor((time||0)/DAY)+'.'+(p.hauls?.[id]||0)
  const to=endById.get(back?p.hauled.from:near[hash(seed)%near.length]);if(!to)return null
@@ -74,7 +74,7 @@ export function offerAt(chart,time,p,id,kind='buggy'){
 const cartAt=(land,p,e)=>{
  let best=null,near=34
  for(const v of Object.values(land.vehicles||{})){
-  if(!trunks[v.kind]||v.kind==='plane'||!ours(v.owner,p)||Math.abs(v.v||0)>.6)continue
+  if(!trunks[v.kind]||!ours(v.owner,p)||Math.abs(v.v||0)>.6)continue
   const d=hypot(v.x-e.x,v.z-e.z);if(d<near){best=v;near=d}
  }
  return best

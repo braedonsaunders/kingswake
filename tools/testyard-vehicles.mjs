@@ -1,13 +1,9 @@
 // Imported only by the Mac test yard. No filesystem access or live-world hook.
 import {loadedTrunk} from '../shared/trunks.js'
 import {vehicle,ahead,fitsOnLand} from '../shared/transport.js'
-import {flyStep,trimmed} from '../shared/flying.js'
 import {distance} from '../shared/rules.js'
-import {hulls} from '../shared/navy.js'
-import {shipsOf} from '../server/flotilla.js'
-import {onWharf} from '../shared/works.js'
 
-const kinds=['horse','buggy','carriage','car','plane']
+const kinds=['horse','buggy','carriage','wagon']
 const {PI,sin,cos,abs}=Math
 const directions=Array.from({length:16},(_,i)=>i*PI/8)
 function* rings(camp){
@@ -23,32 +19,14 @@ export function vehicles(world,p,spots){
  const {w,atlas}=world,land=w.province,fleet=land.vehicles||{}
  const holds=land.holds?.filter(h=>h.owner===p.id)||[]
  const camp=holds.find(h=>h.name==='Bear Landing')||holds[0]
- if(!camp&&!spots)throw Error('A test yard needs a town or five parking spots.')
+ if(!camp&&!spots)throw Error('A test yard needs a town or four parking spots.')
  const previous=Object.values(fleet).filter(v=>v.testyard&&v.owner===p.id)
  if(previous.some(v=>v.id===p.travel?.ride))throw Error('Dismount before resetting the test yard.')
  const others=Object.values(fleet).filter(v=>!previous.includes(v)),space={...land,vehicles:Object.fromEntries(others.map(v=>[v.id,v]))}
- const boats=Array.from(shipsOf(world),([,s])=>s)
- const blocked=q=>others.some(v=>distance(q,v)<(v.kind==='plane'?8:5.4))
- const wet=(x,z)=>atlas.height(x,z)<-.65&&atlas.water(x,z)
- function launch(at){
-  const q=trimmed(vehicle(0,'plane',p.id,at))
-  for(let i=0;i<=100;i+=3){
-   for(const side of [-5,0,5]){
-    const a=ahead(at,i,side)
-    if(!wet(a.x,a.z)||blocked(a)||land.builds.some(b=>b.jetty&&onWharf(b,a.x,a.z,1.6)))return false
-    for(const s of boats){
-     const dx=a.x-s.x,dz=a.z-s.z,h=hulls[s.hull]
-     if(abs(dx*sin(s.yaw)-dz*cos(s.yaw))<(h?.L||16)*.5+2&&abs(dx*cos(s.yaw)+dz*sin(s.yaw))<(h?.B||4)*.5+2)return false
-    }
-   }
-  }
-  for(let i=0;i<620;i++)flyStep(atlas,land,q,{go:1,climb:i>300?.6:0,turn:0},1/50)
-  return q.air&&q.y>2&&q.hp===100
- }
+ const blocked=q=>others.some(v=>distance(q,v)<5.4)
  function usable(kind,at){
   const {x,z,yaw}=at
   if(!Number.isFinite(x+z+yaw)||blocked(at))return false
-  if(kind==='plane')return wet(x,z)&&launch(at)
   const y=atlas.height(x,z)
   if(y<.25)return false
   const start=vehicle(0,kind,p.id,{...at,y})
@@ -63,8 +41,8 @@ export function vehicles(world,p,spots){
   if(!camp)throw Error('No usable spot for '+kind+'.')
   for(const at of rings(camp)){
    const h=atlas.height(at.x,at.z)
-   if((kind==='plane'?h>-.65:h<.25)||blocked(at))continue
-   if(land.builds.some(b=>distance(b,at)<(kind==='plane'?6:7)))continue
+   if(h<.25||blocked(at))continue
+   if(land.builds.some(b=>distance(b,at)<7))continue
    for(const yaw of directions){
     const q={...at,yaw:at.yaw+yaw}
     if(usable(kind,q))return q
