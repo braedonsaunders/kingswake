@@ -1360,6 +1360,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    slipway=slip(h);slipway.name=q.hull;scene.add(slipway)
   }else if(!yard&&slipway){dispose(slipway);slipway=null}
   local=position(q,dt,true)
+  // The register still describes the old deck until the bill is paid.
+  marks.get(q.id).model.root.userData.preview=yard&&s.hull!==q.hull?q:null
   if(s.hawser||hawser)towLine(local)
   const ships=[local]
   const winter=privateIce(g)

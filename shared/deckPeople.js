@@ -581,6 +581,7 @@ export const deckCast={
    seen.add(s.id)
    const root=g.drawnHull?.(s.id)
    if(!root||!root.visible)return
+   if(root.userData?.preview)s=root.userData.preview
    const isMine=g.p?.ship?.id===s.id
    const opts={far:d,detail:quality!=='low',belowVisible:!isMine||g.belowVisible!==false,sight:isMine?g.gunSight:null}
    out.push(...shipDeckPeople(w,s,allPlayers,fleet,opts))

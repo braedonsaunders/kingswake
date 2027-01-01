@@ -22,6 +22,13 @@ try{
  await browse()
  assert.equal(await page.locator('.ct-tile').count(),Object.keys(hulls).length)
  for(const key in hulls)assert.equal(await page.locator(`[data-item="hull/${key}"]`).count(),1,key)
+ await wait(600);await v.snap('tiers')
+ await choose('raft');await page.click('[data-nav="pins"]')
+ await wait(950)
+ assert.equal(await page.locator('#nv-pins button').count(),2)
+ assert.equal(await page.locator('[data-nav="tab/gun"]').count(),0)
+ await v.snap('staff')
+ await page.click('[data-nav="pins"]')
  for(const k of ['barge','tug','longbarge','frigate']){await choose(k);await wait(1700);await v.snap('2-'+k)}
  await choose('tug');await wait(500);assert.equal(await page.$('[data-nav="tab/rig"]'),null,'no sails to choose for a steamer')
  await page.click('[data-nav="apply"]');let s=await until(s=>s.hull==='tug');assert.equal(s.gold,570)

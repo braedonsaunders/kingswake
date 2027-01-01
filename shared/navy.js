@@ -100,7 +100,6 @@ Object.defineProperty(hulls,'twodeck',{value:{
  name:'Two-decker',tier:7,people:'human',role:'war',type:'Ship of the line',enemy:true,L:51.8,B:13,H:4.65,turn:15,mass:278,hp:1100,speed:14,guns:11,lower:11,hands:72,cargo:12,tall:true,
  masts:[[-.275,32],[0,39],[.255,30]],cut:{castle:2.42,bow:2.45,bluff:.55,tail:.22,sheer:.4,flat:.38,waist:1.34}
 }})
-export const kinds={small:'Small boats',cargo:'Cargo and barges',fast:'Fast',war:'Fighting ships',steam:'Dwarven engines'}
 Object.defineProperty(hulls,'dreadnought',{value:{
  name:'Dreadnought',tier:7,people:'human',role:'war',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
  masts:[[-.279,38],[0,46],[.261,35]],cut:{castle:2.65,bow:2.48,bluff:.55,tail:.216,sheer:.31,flat:.42,waist:1.37}
@@ -190,9 +189,9 @@ export function estimate(s,d){
 }
 // Hardware stays in the paid design. When there is no powder, ship
 // the same bank on windlasses, including its paid reach and heavier heads.
-const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=>[key,{...gun,name:'Siege crossbow',bow:true}]))
+const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=>[key,{...gun,name:'Siege crossbow',bow:true,desc:'Windlass bolts cut rigging and pierce hulls.'}]))
 // A paid falconet below the powder line keeps its reach and force in a ballista.
-const windlass={...fittings.deck.falcon,name:'Heavy siege crossbow',bow:true}
+const windlass={...fittings.deck.falcon,name:'Heavy siege crossbow',bow:true,desc:'Heavy bolts keep the old gun’s reach.'}
 const heavyBow={...fittings.deck.falcon,name:'Heavy bow cannon',dmg:44}
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
@@ -314,7 +313,7 @@ export function drive(s,h,flow,helm,dt){
  s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.038,-.34,.34),2.7*k+.3,dt)
  // Cap the track, including sideways motion and bursts. Old light
  // hulls retain their faster lines up to the lake limit.
- const limit=s.oldSpeed?75*.44704:h.mph*.44704
+ const limit=s.oldSpeed||h.enemy?75*.44704:h.mph*.44704
  const ratio=limit/Math.hypot(s.speed,s.sway)
  if(ratio<1){s.speed*=ratio;s.sway*=ratio}
  return offset(s,s.sway*dt,-s.speed*dt)
