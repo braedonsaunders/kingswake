@@ -99,7 +99,7 @@ test('a company can win with ordinary blades and one tick of input latency',()=>
  assert.ok(game.w.bodies.some(b=>b.actor===e.id))
 })
 
-test('only earned gifts work, a held gift expires on lost input and a howl spends breath once',()=>{
+test('only earned gifts work, a held gift expires on lost input and a howl spends Will once',()=>{
  const {world,team:[p,q],game,e,tick,w,log}=hunters()
  p.kin=[q.id];q.tool='lantern'
  const use=a=>world.action(p,{type:'blood',...a})
@@ -107,15 +107,15 @@ test('only earned gifts work, a held gift expires on lost input and a howl spend
  hitAnimal(game,e,p.travel,e.hp)
  assert.ok(q.gifts.packscent,'the companion holding the light fought too')
  use({hold:true});tick(4)
- assert.ok(awake(p,'packscent',w.time)&&p.breath<100)
+ assert.ok(awake(p,'packscent',w.time)&&p.will<100)
  tick(6)
  assert.ok(!awake(p,'packscent',w.time))
  p.stamina=q.stamina=30;use({howl:true})
- const left=p.breath
+ const left=p.will
  assert.ok(left<70&&p.stamina>30&&q.stamina>30)
- use({howl:true});assert.equal(p.breath,left)
+ use({howl:true});assert.equal(p.will,left)
  assert.equal(log.filter(m=>m.type==='shoreHit'&&m.sound==='wolf').length,1)
- p.fed=w.time+60;tick(10);assert.ok(p.breath>left)
+ p.fed=w.time+60;tick(10);assert.ok(p.will>left)
 })
 
 for(const kind of ['redthroat','irontusk'])test(kind+' leaves time to turn and parry after a delayed packet for every blow',()=>{
@@ -232,7 +232,7 @@ test('the ward settles a bear already facing the hunter and the howl sends it ru
  const e=world.marches.hunt.animals[id]
  assert.equal(e.target,p.id)
  p.gifts={beastward:{at:1},packscent:{at:2}}
- p.breath=100
+ p.will=100
  const use=a=>world.action(p,{type:'blood',...a})
  use({choose:'beastward'});use({hold:true})
  world.tick()

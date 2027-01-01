@@ -3,7 +3,7 @@ import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 
 const {sin,cos,PI}=Math
-const gold=0xc08d4d,iron=0x293944,ice=0xbbe2ee
+const bronze=0x594634,iron=0x293944,ice=0xbbe2ee
 // Broken hexagonal ice with a thick, dark root. The longest growths
 // continue past the broken points of the old bronze circlet.
 function crystal(b,x,y,z,h,r,bend){
@@ -26,35 +26,47 @@ function crown(){
   crystal(b,0,.171,-.092,h,.019+.067*h,-.047-h*.24)
   if(i%4===0)crystal(b,-.037,.24,-.148,h*.44,.015,-.066)
   const rim=(j,y,r)=>[.78*sin(j*PI/16)*r,y+.01,-.032-.88*cos(j*PI/16)*r]
-  b.round('brass',gold,0,.171,-.117,.009,.013,.009,7)
-  for(const y of [.147,.191])m.tube('brass',gold,[rim(i,y,.13),rim(i+1,y,.13)],.007,6)
+  b.round('brass',bronze,0,.171,-.117,.009,.013,.009,7)
+  for(const y of [.147,.191])m.tube('brass',bronze,[rim(i,y,.13),rim(i+1,y,.13)],.007,6)
   m.face('plain',iron,rim(i,.147,.128),rim(i,.191,.128),rim(i+1,.191,.128),rim(i+1,.147,.128))
  }
- // Cleft from the temple through the jaw. A clear skin over a
- // dark socket, threaded with white fractures shining from inside.
- const mask=(i,j,lift=0)=>{
-  const cleft=[-.17,.04,.29,.08,-.085,.02,-.24,-.17][j]
-  const a=.125*i+cleft*(1-i/12)
-  const r=[.065,.082,.091,.095,.097,.103,.102,.104][j]+lift+.002*cos(i*7+j*4)
-  return [r*sin(a),[-.012,.028,.065,.107,.131,.139,.15,.172][j]+.004*cos(i*5+j),-r*cos(a)-.054]
+ // A film over the actual brow, cheek and strands of the beard.
+ // Its depth falls away in the eye socket and at the edge of the nose.
+ const rows=[
+  [-.034,.09,.055,.116],[.006,.15,.067,.113],[.042,.19,.079,.099],
+  [.063,.29,.084,.087],[.083,.17,.087,.079],[.104,.16,.092,.071],
+  [.12,.07,.09,.064],[.135,.11,.089,.063],[.144,.04,.091,.065],
+  [.157,-.16,.093,.067],[.173,-.07,.092,.064],[.19,-.21,.092,.059]]
+ const film=(i,j,lift=0)=>{
+  const [y,start,r,z]=rows[j],a=start+(1.69-start)*i/18
+  const k=r+lift+.0013*cos(i*17+j*27)-.019*(i/18)**2
+  return [k*sin(a),y+.0022*sin(i*27+j*13),-z-k*cos(a)]
  }
- for(let i=0;i<12;i++)for(let j=0;j<7;j++){
-  const face=(mat,c,r)=>m.face(mat,c,mask(i,j,r),mask(i,j+1,r),mask(i+1,j+1,r),mask(i+1,j,r),.89+.11*cos(i*12+j*7))
-  face('plain',j===3&&i<6?0x143744:[0x46798e,0x6498a6,0x45788e,0x205568,0x82afbe,0x4f8594,0x567384][j],0)
-  face('glass',0xc7f6ff,.008)
-  if(i===0)m.tube('plain',ice,[mask(i,j,.006),mask(i,j+1,.006)],.0022,5)
-  if((i+j*7)%11===2)m.tube('plain',ice,[mask(i,j,.009),mask(i+1,j+1,.009)],.0016,4)
+ for(let i=0;i<18;i++)for(let j=0;j<rows.length-1;j++){
+  const c=j<3?0xabdfef:j>7?0x96d6ef:0x6abedb
+  m.face('glass',c,film(i,j),film(i,j+1),film(i+1,j+1),film(i+1,j),.87+.13*sin(i*6+j*4))
  }
- for(const [i,j,dx] of [[3,4,1],[6,2,-1],[4,1,1],[7,6,-1]]){
-  const p=mask(i,j,.009)
-  m.tube('plain',0xd6faff,[p,mask(i+dx,j+1,.01),mask(i+dx*3,j+1,.01)],t=>.0019-.0016*t,4)
-  m.tube('plain',0x93d4e9,[p,mask(i+dx,j-1,.009)],.001,4)
+ // Hairline fractures propagate down from three teeth of the crown.
+ function fissure(start,path,r){
+  const points=path.map((i,j)=>film(i,start-j,.0008))
+  m.tube('plain',ice,points,t=>r*(1-.94*t),4)
  }
- m.round('fire',0x45ebff,.036,.124,-.146,.015,.012,.013,10)
- for(let i=0;i<8;i++){
-  const [x,y,z]=mask(i,1,.006)
-  crystal(m,x,y,z,-.075-.06*cos(i*17),.012,-.021)
+ fissure(11,[3,4,2,2.6,1.2,2,4,3],.00113)
+ fissure(11,[8,7,8,6,6.7,6.5,5.1,7,6.2,8,7.5],.00135)
+ fissure(9,[8,10.3,11,14],.0008)
+ fissure(5,[4.6,3.45,4.4,2,3.2,2.5],.00107)
+ fissure(6,[6.5,5,3.1,3.6],.00074)
+ fissure(11,[14,13,14,13,15,12,14,13,14,13,12],.0014)
+ fissure(6,[12,10,9,6.7,5,6],.00081)
+ for(let i=0;i<7;i++){
+  const [x,y,z]=film(1.6+i*1.65,1)
+  crystal(m,x,y,z,-.024-.021*cos(i*17),.004,-.009)
  }
+ // The iris is seen through the skin of ice. Leave the lids, whites
+ // and the socket to the same fitted head that shows on his warm side.
+ m.round('fire',0x72d8fa,.0306,.1354,-.146,.0051,.0044,.0026,13)
+ m.round('plain',0x23556b,.0306,.1354,-.1492,.0023,.0024,.0012,11)
+ m.round('fire',0xccffff,.0289,.1371,-.149,.0011,.0011,.0009,7)
  return m
 }
 function cloak(){
@@ -89,17 +101,17 @@ function cloak(){
  }
  for(const k of [-1,1]){
   const stud=(mat,c,r,z)=>m.tube(mat,c,[[k*.198,.316,z+.03],[k*.198,.316,z]],r,16)
-  stud('brass',gold,.064,-.269)
+  stud('brass',bronze,.064,-.269)
   stud('plain',iron,.049,-.281)
-  stud('brass',gold,.019,-.297)
+  stud('brass',bronze,.019,-.297)
   for(let j=0;j<8;j++){
    const a=j*PI/4
-   m.round('brass',gold,k*.198+.036*cos(a),.316+.036*sin(a),-.282,.006,.009,.008,7)
+   m.round('brass',bronze,k*.198+.036*cos(a),.316+.036*sin(a),-.282,.006,.009,.008,7)
   }
  }
  for(let i=0;i<25;i++){
   const u=i/12-1
-  m.at(.19*u,.218+.095*u*u,-.274,i%2*.94).tube('brass',gold,
+  m.at(.19*u,.218+.095*u*u,-.274,i%2*.94).tube('brass',bronze,
    Array.from({length:9},(_,j)=>[.014*cos(j*PI/4),.009*sin(j*PI/4),0]),.0037,4)
  }
  return m
@@ -107,7 +119,7 @@ function cloak(){
 export function frozenMantle(a,palette){
  // The ice on the cheek is a skin. It only has an outside.
  const glass=palette.glass.clone()
- glass.side=FrontSide
+ glass.side=FrontSide;glass.opacity=.46;glass.roughness=.21
  a.bones.head.add(crown().finish({...palette,glass}))
  a.bones.chest.add(cloak().finish(palette))
  a.group.add(burning([['smoke',-.34,1.39,0,.38,-1],['smoke',.33,1.39,.04,.4,-1],['smoke',0,.64,.27,.5,-1]]))
