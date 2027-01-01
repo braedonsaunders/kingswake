@@ -16,11 +16,11 @@ export function anvil(m){
 }
 
 // The door is set down beside the empty pins, leaning back on the wall.
-export function leaf(m,w,h,r,tilt=0){
+export function leaf(m,w,h,r,tilt=0,col){
  const n=Math.ceil(w/.23),pt=(x,y,z=0)=>[x,y,z+tilt*(h-y)]
  for(let i=0;i<n;i++){
   const x=w*((i+.5)/n-.5)
-  m.beam('oak',r&&i<2?coal:i%2?0x725342:0x96755a,pt(x,0),pt(x,h-.045*hash(i)),w/n-.009,.077)
+  m.beam('oak',r&&i<2?coal:col??(i%2?0x725342:0x96755a),pt(x,0),pt(x,h-.045*hash(i)),w/n-.009,.077)
  }
  for(const y of [.29,h-.38]){
   m.beam('oak',iron,pt(-w*.49,y,.05),pt(.33*w,y,.05),.08,.026)

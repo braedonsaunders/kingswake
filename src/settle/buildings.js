@@ -1,3 +1,4 @@
+import {buildingLook} from './paint.js'
 import {sign} from '../backwoods.js'
 import {galleyShelter} from './saltStair.js'
 import {frame} from '../../shared/settle/frame.js'
@@ -26,7 +27,8 @@ function casement(p,q){
 }
 function wall(m,p,q){
  const {far,wood,ruin:r,seed}=p,{w,h,post}=q
- const c=h<p.h||r>.3?coal:wood
+ const paint=p.race==='human'||p.race==='elf'||p.race==='vesk'?p.paint:null
+ const c=h<p.h||r>.3?coal:post?paint?.trim??wood:paint?.wallCol??wood
  if(p.soup&&!post&&!r){
   m.box('lime',0xead6ac,0,0,0,w,h,.22)
   for(const y of [0,.91,h-.16])m.box('oak',0x573824,0,y,0,w,.16,.29)
@@ -55,7 +57,7 @@ function wall(m,p,q){
   for(const f of sides)m.beam('oak',0x795538,[f*w*.46,.01,.118],[f*w*.29,h,.118],.064)
  }else for(let i=0;i<rows;i++){
   const burnt=h<p.h||r&&i/rows>1-r*1.65+hash(i,q.x)*.24
-  const tone=burnt?coal:wood,shade=.61+.29*hash(seed+i,q.x)
+  const tone=burnt?coal:paint?.tints[(i+seed)%4]??wood,shade=(paint?.85:.61)+(paint?.13:.29)*hash(seed+i,q.x)
   if(p.race==='gral')block(m,tone,0,i*dy,0,w,dy,.3,seed+i)
   else if(p.race==='dwarf')course(m,'dressed',tone,i*dy,w,.3,dy,w-.022,.257,shade)
   else m.box('oak',tone,0,i*dy,0,w,dy-.006,.24+.034*hash(seed,i),shade)
@@ -95,10 +97,10 @@ function threshold(m,p,b,kit){
   const x=door*.5+.18
   const style=fittings(p.race)
   for(const f of sides){
-   m.box('oak',style.wood,x*f,0,.175,.19,H+.17,.23)
+   m.box('oak',p.paint?.trim??style.wood,x*f,0,.175,.19,H+.17,.23)
    m.beam('oak',style.rim,[x*f,H-.29,.24],[(x+.31)*f,H,.24],.13)
   }
-  m.box('oak',style.wood,0,H,.24,door+1.27,.19,.29)
+  m.box('oak',p.paint?.trim??style.wood,0,H,.24,door+1.27,.19,.29)
   if(p.porch||b.type==='smithy')style.candle(m,x+.38,H+.1,.44,1.75,.78)
   if(!p.veranda&&['inn','store','cookhouse','smithy','boathouse','netshed'].includes(b.type)){
    // A shallow hood on knee braces, just wide enough to unload a basket in rain.
@@ -126,7 +128,7 @@ function threshold(m,p,b,kit){
  }else if(open){
   const [x,y,z]=m.point(-door/2,0,0)
   const pivot=kit.part(a=>{
-   leaf(a.at(door/2,0,0),door-.04,H,0)
+   leaf(a.at(door/2,0,0),door-.04,H,0,0,p.paint?.doorCol)
    if(b.type==='icehouse'){
     const lock=a.at(door-.22,.91,.101)
     lock.box('plain',0x353239,0,.21,0,.54,.096,.08)
@@ -137,7 +139,7 @@ function threshold(m,p,b,kit){
   },x,y,z,m.a)
   pivot.userData.moves=true
   kit.doors.push({pivot,x:m.x,z:m.z,baseA:m.a,dir:1,open:0,buildingId:b.id})
- }else leaf(m,door,H,0)
+ }else leaf(m,door,H,0,0,p.paint?.doorCol)
 }
 
 export function croft(root,b,y,place,kit){
@@ -147,6 +149,7 @@ export function croft(root,b,y,place,kit){
  const p={...sp,type:b.type,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:({krell:0xb7ab97,dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
+ if(place.roadside&&!ruin&&!sp.canvas&&!sp.tower&&!sp.pavilion)p.paint=buildingLook(place,b)
  if(place.race==='krell'&&place.watch)set.flight(m,place,b,p)
  if(sp.tower||sp.pavilion){
   const deck=sp.tower?h:.45,top=sp.tower?h+2.5:h,e=sp.tower?.2:.25
