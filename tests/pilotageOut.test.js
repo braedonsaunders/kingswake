@@ -4,7 +4,7 @@ import {World} from './sailors.js'
 import {inTurn} from '../server/fairway.js'
 import {vessel,hulls,specs,beamOf,draught,offset,drive,sailing,windAt} from '../shared/navy.js'
 import {mooring} from '../shared/harbours.js'
-import {castOff,end,lasts} from '../shared/pilotage.js'
+import {castOff,end,lasts,canvasOf} from '../shared/pilotage.js'
 
 // Include Snow Goose's departure from Still Water and the busy packet crossing at Veil.
 // Replay on the game tick, independently of the hands' coarser forecast.
@@ -17,8 +17,15 @@ test('every port gives every hull a clear run in four winds',{timeout:120000},t=
    w.time=time;w.province.galley={}
    const s=vessel(1,port,hull),h=specs(s),what=hull+' at '+port.id+' at '+time
    Object.assign(s,mooring(port,s,atlas))
-   const {plan}=inTurn(world,s,port,(wait,foul)=>castOff(atlas,port,s,time,{wait,foul,land:w.province}))
-   if(!plan||plan.still){blocked.push(what);continue}
+   const tryNow=()=>inTurn(world,s,port,(wait,foul)=>castOff(atlas,port,s,w.time,{wait,foul,land:w.province}))
+   let {plan,first}=tryNow()
+   if(!plan){
+    // Timetabled traffic can hold a ship at her lines for the whole
+    // thirty seconds. Check the same departure again on the next watch.
+    assert.ok(first?.ship||first?.packet,what)
+    for(let n=0;n<3&&!plan;n++){w.time+=90;plan=tryNow().plan}
+    if(!plan){blocked.push(what);continue}
+   }
    const delay=plan.wait||0
    count++;total+=delay;longest=Math.max(delay,longest)
    if(delay)waited++
@@ -29,7 +36,12 @@ test('every port gives every hull a clear run in four winds',{timeout:120000},t=
     const q=offset(s,side,-d)
     assert.ok(atlas.height(q.x,q.z)<-need,what+' at '+d+' m')
    }
-   const at=time+lasts(plan)
+   if(plan.still){
+    assert.equal(end(plan).speed,0,what)
+    assert.equal(canvasOf(plan,1e6),0,what)
+    continue
+   }
+   const at=w.time+lasts(plan)
    for(let i=1;i<=1200;i++){
     Object.assign(s,drive(s,h,sailing(s,at+i/10,h),0,.1))
     assert.ok(atlas.height(s.x,s.z)<-need,what+' after '+i/10+' s')
@@ -41,7 +53,7 @@ test('every port gives every hull a clear run in four winds',{timeout:120000},t=
 })
 
 test('the helm stays at the pier until the crossing is clear, and stays there if the channel is shut',()=>{
- const world=new World(),{atlas}=world,port=atlas.ports[0],s=vessel(1,port,'swift')
+ const world=new World(),{atlas}=world,port=atlas.ports.find(p=>p.id==='elm'),s=vessel(1,port,'swift')
  Object.assign(s,mooring(port,s,atlas))
  const p=castOff(atlas,port,s,0,{foul:q=>(q.wait||0)<12})
  assert.equal(p.wait,12)

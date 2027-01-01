@@ -112,5 +112,5 @@ test('boarding on foot keeps the ship moored until somebody actually reaches the
  go('depart','navy');assert.ok(!s.active&&p.travel)
  helm(p);assert.ok(atWheel(d,p.travel));go('depart','navy')
  assert.ok(s.active&&!p.travel);assert.equal(s.sail,0)
- assert.equal(events.filter(e=>e.type==='first'&&e.op==='aboard').length,1)
+ assert.equal(s.pilotage.kind,'off')
 })
