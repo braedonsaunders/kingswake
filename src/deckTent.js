@@ -10,8 +10,8 @@ export function deckTent(root,k,palette,sheet,lamps){
  group.name='Winter quarters'
  const {half,width,sheer}=k,small=k.oared
  const flagship=k.h.lower===11
- const bow=small?-.61:k.h.house?-.74:flagship?-.78:-.66
- const aft=small?.57:k.h.house?-.28:flagship?.53:.42
+ const bow=k.cover?.[0]??(small?-.61:k.h.house?-.74:flagship?-.78:-.66)
+ const aft=k.cover?.[1]??(small?.57:k.h.house?-.28:flagship?.53:.42)
  const length=(aft-bow)*half,n=Math.max(2,Math.round(length/2.4)),rows=n*6
  const height=small?1.84:flagship?6.2:2.46+k.B*.135,eave=small?.86:flagship?2.74:1.64+k.B*.036
  const cream=0xeac999,rope=0xad7842,snow=0xe9f4ff
@@ -40,7 +40,7 @@ export function deckTent(root,k,palette,sheet,lamps){
   const edge=Array.from({length:rows+1},(_,i)=>at(side,1,i/rows))
   b.tube('oak',rope,edge,.04)
   // The skirt overlaps the rail, leaving the battery below clear.
-  const skirt=edge.map(([x,,z],i)=>[x*.98,sheer(z/half)+(small?.13:Math.max(.34,k.waist-.12))-.04*Math.sin(i*.6),z])
+  const skirt=edge.map(([x,,z],i)=>[x*.98,sheer(z/half)+(k.cover?.06:small?.13:Math.max(.34,k.waist-.12))-.04*Math.sin(i*.6),z])
   for(let i=1;i<edge.length;i++){
    panel(i%6?0xa34e25:0x873818,edge[i-1],edge[i],skirt[i],skirt[i-1])
   }

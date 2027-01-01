@@ -1,5 +1,6 @@
 import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
+import {offer as winterOffer} from '../shared/icebound.js'
 import {waitForNight} from '../shared/firstFire.js'
 import {battleView} from './clanWars.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -425,6 +426,8 @@ export async function crossing(g,view,api){
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
+  const visit=!danger&&!p.preview&&g.w.province.icebound&&winterOffer(g.w.province,q,g.w.time)
+  if(visit)return {text:visit.text,go:()=>send('hail',{id:visit.b.id,op:visit.op})}
   const booth=stallAt(q)
   if(booth&&!danger&&onSheet(chart,q)&&!p.preview&&fairOpen(chart,g.w))return {text:booth.text,go:()=>send('snow',{trade:true})}
   const lid=reachChest(g.w,p,q,chart)

@@ -11,7 +11,8 @@ import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
 import {caveNear,caveCutAt} from './caves/index.js'
 import {easternLimit} from './mattawa.js'
 import {inReach,shelfHeight} from './chaudiere.js'
-import {iceHeight,bearingIce} from './ice.js'
+import {underfoot} from './icebound.js'
+import {iceHeight,bearingIce,previewing} from './ice.js'
 import {stature,posture} from './posture.js'
 import {isPen} from './pens.js'
 import {inside,plans,size,structureCollision,distance} from './rules.js'
@@ -462,6 +463,10 @@ export function nearbyGround(chart,p,x,z,w){
  }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
+ if(w?.icebound&&!p.ride&&!previewing(chart)){
+  const surface=underfoot(w,x,z)
+  if(surface)y=Math.max(y,surface.y)
+ }
  y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time,w?.province?.sites?.state??w?.sites?.state),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue

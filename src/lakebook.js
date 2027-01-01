@@ -1,3 +1,4 @@
+import {frostLine} from '../shared/winter.js'
 import {oddPage,found} from './wonders/book.js'
 import {bySettlement,towns,skyline} from './chartSettlements.js'
 import {caveById} from '../shared/caves/index.js'
@@ -155,8 +156,9 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
    return all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
   }
   if(tab==='skies'){
-   const met=p.skies||[]
-   return (p.keeps?.includes('weatherglass')?`<div class="lb-row glass"><b style="font-weight:400">${weather()}</b></div>`:'')+skyIds.map(k=>met.includes(k)?row({name:skies[k].name,key:'y.'+k},true,'Seen'):row({name:skies[k].hint,key:'y.'+k},false,'')).join('')
+   const met=p.skies||[],cold=frostLine(g.w)
+   const alert=cold?`<div class="lb-row glass"><b>Cold snap · ${cold}</b></div><p>Sun dogs by day, a ring round the moon and smoke rising straight up. Get dry under a roof, a sail tent or beside a fire.</p>`:''
+   return alert+(!cold&&p.keeps?.includes('weatherglass')?`<div class="lb-row glass"><b style="font-weight:400">${weather()}</b></div>`:'')+skyIds.map(k=>met.includes(k)?row({name:skies[k].name,key:'y.'+k},true,'Seen'):row({name:skies[k].hint,key:'y.'+k},false,'')).join('')
   }
   if(tab==='maps'){
    const found=g.w.province?.sites?.found||{},maps=(p.maps||[]).filter(k=>hoards[k]).map(k=>({...hoards[k],id:k,done:!!found['hoard.'+k]}))
