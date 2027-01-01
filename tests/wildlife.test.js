@@ -18,6 +18,7 @@ import {siteCleared} from '../shared/sites.js'
 import {realmLand} from '../shared/lakeside.js'
 import banks from '../shared/pastures.js'
 import {makeBeast} from '../src/beasts.js'
+import cast from '../src/wildCast.js'
 
 test('a walker can examine prints in the bush but not through a deck',()=>{
  const deck={kind:'deck',x:0,y:1,z:0,done:true,r:0}
@@ -78,6 +79,24 @@ test('the server checks distance, waking hours, buildings and repeat sightings',
  v.builds.length=0;spot();spot()
  assert.deepEqual(p.beasts,['sheep']);assert.equal(p.gold,gold+3)
 })
+test('the fisher and the old snapper plant each foot on the surveyed rock as they breathe',()=>{
+ const floor=(x,z)=>a.height(x,z)
+ for(const [kind,x,z] of [['borrower',-33548,2679],['longcarry',-12722,10718]]){
+  const b=makeBeast(kind),yaw=-2.39,u=Math.sin(yaw),v=Math.cos(yaw)
+  b.group.position.set(x,floor(x,z),z)
+  b.group.rotation.set(Math.atan2(floor(x-u,z-v)-floor(x+u,z+v),2),yaw,0,'YXZ')
+  for(let i=0;i<50;i++){
+   b.update(i*.1,.1,0,{floor},7)
+   b.group.updateMatrixWorld(true)
+   for(const k of ['bf-1','bf1','ff-1','ff1']){
+    const p=b.bones[k].localToWorld(new T.Vector3(0,-cast[kind].joints[k][2],0))
+    assert.ok(Math.abs(p.y-floor(p.x,p.z))<.001,kind+' '+k)
+   }
+  }
+  b.dispose()
+ }
+})
+
 test('at walking speed a planted hoof stays put through the middle of its stance',()=>{
  for(const kind of ['sheep','buck','doe','wolf','bear','fox','skunk','moose','raccoon','porcupine']){
   const b=makeBeast(kind),speed=b.way.walk,dt=1/90
