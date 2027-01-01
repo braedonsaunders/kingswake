@@ -27,6 +27,7 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
  writeFileSync(file,JSON.stringify(from.save()))
  const world=new World(readSave(file)),{w}=world
  const crew=people.map(({key,name})=>world.add(key,name))
+ for(const p of crew)assert.equal(p.gold,point.gold,point.id)
  assert.equal(calendar(w).month,point.month||7)
  const [a,b]=crew.map(p=>p.travel||p.ship)
  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.5)

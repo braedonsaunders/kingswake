@@ -85,3 +85,6 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 .ct .ct-actions button{overflow-wrap:anywhere}
 .ct .ct-actions .ct-primary{min-width:0}
 @media(min-width:2000px){.ct.ct-wide{--cell:clamp(162px,7.4vw,250px);--high:clamp(170px,14vh,310px);font-size:clamp(20px,1vw,32px)}}
+.ct-step .ct-amount{width:9em;min-width:0;text-align:center;color:var(--paper);background:#08161480;user-select:text;border:1px solid #d9c48466;padding:.38em}
+.ct-step .ct-amount:focus{outline:1px solid #efcb81}
+.ct-step .ct-amount:invalid{border-color:#ff846d;color:#ffb6a8}

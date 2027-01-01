@@ -1,4 +1,4 @@
-import {crowns,amountOf,copper} from '../shared/purse.js'
+import {crowns,amountOf,copper,pileOf} from '../shared/purse.js'
 // Keep the revision on the screen with the terms it represents. Agreement
 // must never cover a friend's change that has not reached this screen yet.
 import {itemName,bundleEmpty,bundleSummary,tradableKeys} from '../shared/barter.js'
@@ -31,7 +31,7 @@ export function makeBarter(g,{resume,note,send}){
    const own=ownQty(k),value=t[op][k]||0,have=k==='gold'?copper(value):value,ask=op==='ask'
    if(!ask&&!own&&!have)return []
    const qty=k==='gold'?n=>crowns(amountOf(n),true):null,name=cap(itemName(k)),limit=(ask?(qty?copper(9999):9999):own)-have
-   return [{id:op+'/'+k,key:k,op,name,art:k,have,formatQty:qty,limit:Math.max(0,limit),badge:have?(ask?'Asking ':'Giving ')+(qty?qty(have):have):'',
+   return [{id:op+'/'+k,key:k,op,name,art:qty?pileOf(have||own):k,have,formatQty:qty,limit:Math.max(0,limit),badge:have?(ask?'Asking ':'Giving ')+(qty?qty(have):have):'',
     text:'In your pack · '+(qty?qty(own):own),actions:{buy:ask?'Ask':'Give',sell:'Remove'},disabled:limit<=0?'All added':''}]
   })
   const edit=(i,n)=>send('barter',{op:i.op,id:t.id,key:i.key,[i.formatQty?'copper':'n']:i.have+n})

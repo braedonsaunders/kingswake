@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {calendar,yearStartFor} from '../shared/season.js'
 import {starts,placePlayer} from './starts.js'
 
-const cards=Array.from(starts.values(),({id,title,line,group,minutes,picture})=>({id,title,line,group,minutes,picture}))
+const cards=Array.from(starts.values(),({id,title,line,group,minutes,picture,gold})=>({id,title,line,group,minutes,picture,gold}))
 const main={id:'main',name:'Lake Nipissing',public:true,testing:true,point:'july'}
 const allowed=(game,key)=>game&&!game.deleted&&(game.public||game.owner===key||game.members.includes(key))
 function title(s){

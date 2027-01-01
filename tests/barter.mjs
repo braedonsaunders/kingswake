@@ -16,7 +16,7 @@ const v=await voyage('barter',({world,p,w})=>{
   o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0}
   o.district='west';o.tool='hands'
  }
- p.goods.wood=10;p.goods.fish=0;p.gold=25
+ p.goods.wood=10;p.goods.fish=0;p.gold=25.001
  q.goods.wood=0;q.goods.fish=6;q.gold=10
 })
 const {page:a}=v
@@ -63,11 +63,18 @@ try{
  const terms=(page,pattern)=>until(async()=>pattern.test(await page.locator('.ct-note').innerText()))
  await set(a,'give/wood',3)
  assert.ok(await terms(a,/3 timber/i))
- await set(a,'give/gold',1)
- assert.ok(await terms(a,/1 copper/i))
  await a.click('[data-item="give/gold"]')
- for(let j=0;j<14&&await a.locator('.ct-step b').innerText()!=='50s';j++)await a.click('[data-ct=more]')
- assert.equal(await a.locator('.ct-step b').innerText(),'50s')
+ const coins=a.locator('.ct-amount')
+ assert.equal(await coins.inputValue(),'1s')
+ await a.click('[data-ct=more]')
+ assert.equal(await coins.inputValue(),'2s')
+ await a.click('[data-ct=more]',{delay:800})
+ assert.equal(await coins.inputValue(),'12s')
+ await coins.fill('12s 50c')
+ await snap(a,'typed')
+ await coins.fill('12x')
+ assert.ok(await a.locator('[data-ct=buy]').isDisabled())
+ await coins.fill('50s 1c')
  await a.click('[data-ct=buy]')
  assert.ok(await terms(a,/50 silver 1 copper/i))
  await a.click('[data-ct=tab2]')
@@ -95,7 +102,7 @@ try{
  const pa=(await st(a)).player,pb=(await st(b)).player
  assert.equal(pa.goods.wood,7,'Rowan timber after trade')
  assert.equal(pa.goods.fish,2,'Rowan fish after trade')
- assert.equal(pa.gold,19.999,'Rowan balance after trade')
+ assert.equal(pa.gold,20,'Rowan balance after trade')
  assert.equal(pb.goods.wood,3,'Iris timber after trade')
  assert.equal(pb.goods.fish,4,'Iris fish after trade')
  assert.equal(pb.gold,15.001,'Iris balance after trade')
@@ -121,7 +128,7 @@ try{
  const paAfter=(await st(a)).player
  assert.equal(paAfter.goods.wood,7,'Rowan timber unchanged after mid-trade drop')
  assert.equal(paAfter.goods.fish,2,'Rowan fish unchanged after mid-trade drop')
- assert.equal(paAfter.gold,19.999,'Rowan balance unchanged after mid-trade drop')
+ assert.equal(paAfter.gold,20,'Rowan balance unchanged after mid-trade drop')
 
  // Reconnect Iris in a fresh browser context and prove zero loss & zero duplication!
  iris2=await openIris()

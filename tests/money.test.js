@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {crowns,copper,amountOf} from '../shared/purse.js'
+import {crowns,copper,amountOf,readAmount,pileOf} from '../shared/purse.js'
 import {coinSave,readCoins} from '../server/coinSave.js'
 import {give,pay,have,barter,pack,move,newPockets} from '../server/goods.js'
 import {World} from '../server/world.js'
@@ -116,4 +116,13 @@ test('loose copper on a defeated hand is counted once and cannot be claimed twic
  take(.00001);assert.equal(b.goods.gold,n)
  take(n);take(n)
  assert.equal(copper(p.gold),before+copper(n))
+})
+
+test('an offer accepts whole silver, mixed amounts and the last copper',()=>{
+ for(const [s,n] of [['12s 50c',1250],['12S50C',1250],[' 4 ',400],['1c',1],['105c',105],['1s',100]]){
+  assert.equal(readAmount(s),n)
+  assert.equal(readAmount(crowns(amountOf(n),true)),n)
+ }
+ for(const s of ['-1','12.5','1x','12s 3s','3c 1s','0','','9007199254740992c'])assert.equal(readAmount(s),0)
+ assert.deepEqual([1,99,100,101,-150].map(pileOf),['copperPenny','copperPenny','gold','mixedCoin','mixedCoin'])
 })

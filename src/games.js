@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {asset} from './asset.js'
 import {inside} from './zoom.js'
 import './games.css'
@@ -41,13 +42,13 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
  function pick(){
   section='pick'
   const groups=[...new Set(data.cards.map(c=>c.group))]
-  const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min</small><span>${c.line}</span></button>`
+  const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min · ${crowns(c.gold)}</small><span>${c.line}</span></button>`
   const rows=groups.map(group=>`<h3>${group}</h3><div class="game-grid">${data.cards.filter(c=>c.group===group).map(card).join('')}</div>`).join('')
   page('New game',btn('Back to games','game-list')+rows,'.game-card',true)
  }
  function details(c){
   choice=c;section='details'
-  page('New game',picture(c)+'<h3>'+c.title+'</h3>'+btn('Change starting point','game-pick','secondary small')+
+  page('New game',picture(c)+'<h3>'+c.title+'</h3><p>Starting purse · '+crowns(c.gold)+'</p>'+btn('Change starting point','game-pick','secondary small')+
    '<form id="new-game"><label>Game name<input id="game-name" maxlength="36" required></label>'+
    '<label>Who can join<select id="game-access"><option value="private">Only people I invite</option><option value="all">Everybody on this server</option></select></label>'+
    '<label><input id="game-test" type="checkbox"> Allow testing tools</label><label><input id="game-look" type="checkbox"> Keep my look</label>'+
