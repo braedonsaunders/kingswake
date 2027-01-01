@@ -319,7 +319,7 @@ export default [
   [0,4,13]
  ],
  buildings:[
-  {"id":"mail-smithy","type":"smithy","custom":"scollard-mail-smithy","x":-7.5,"z":1.5,"a":3.141592653589793,"w":9.2,"d":6.6,"h":3.35,"door":5.6,"name":"Forge de la Malle","paint":5782580,"seed":461,"open":true},
+  {"id":"mail-smithy","type":"smithy","custom":"scollard-mail-smithy","x":-7.5,"z":1.5,"a":3.141592653589793,"w":9.2,"d":6.6,"h":3.35,"door":5.6,"porch":1.85,"name":"Forge de la Malle","paint":5782580,"seed":461,"open":true},
   {"id":"toll-house","type":"house","custom":"scollard-toll-house","x":7.5,"z":-0.5,"a":-0.22,"name":"Barrière de Red nail","paint":7223858,"seed":462,"open":true},
   {"id":"cutter-shed","type":"barn","custom":"scollard-cutter-shed","x":10.5,"z":12.5,"a":-1.38,"name":"Remise des Traîneaux","paint":6642252,"seed":463},
   {"id":"privy","type":"privy","x":-17.5,"z":13,"a":1.57,"name":"Toll-Gate Privy","paint":5393476,"seed":464}
