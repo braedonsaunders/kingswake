@@ -76,7 +76,7 @@ function play(w,p,e,alternate){
  assert.equal(done,1)
  assert.equal(scene.children.length,0)
 }
-for(const [id,first,port] of [['chapter3','thorn.oars','thorn'],['chapter4','lamp.glass','lamp'],['chapter5','ash.nail','ash']])
+for(const [id,first,port] of [['chapter3','thorn.oars','thorn'],['glass','lamp.glass','lamp'],['chapter5','ash.nail','ash']])
  test('Two hands and their ships start at '+first,()=>{
   const lake=buildStart(starts.get(id),crew)
   const [a,b]=lake.active.values()
