@@ -203,7 +203,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   if(i){
    const n=max(1,limit(i,mode)),steps=s.amounts
    amount=min(amount,n)
-   if(i.formatQty){
+   if(i.formatQty&&limit(i,mode)>0){
     html+='<div class="ct-step">'+button('less','−','aria-label="Less silver"')+'<input aria-label="Coin amount" class="ct-amount" maxlength="24" value="'+i.formatQty(amount)+'">'+button('more','+','aria-label="More silver"')+'</div>'
     hints.push(hint('LT RT','Hold ±','10 silver'))
    }else if(n>1){
@@ -263,7 +263,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   }
   if(op==='buy'&&mode==='sell')op='sell'
   if(!trade(i,op))return
-  if(!all&&i.formatQty&&!get('amount').reportValidity())return
+  if(!all&&i.formatQty&&!get('amount')?.reportValidity())return
   const n=limit(i,op)
   if(!n||why(i,op,all?n:min(amount,n)))return
   s.on?.[op]?.(i,all?n:min(amount,n),all)

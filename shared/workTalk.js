@@ -1,3 +1,4 @@
+import {banks} from './banking.js'
 import {calendar} from './season.js'
 import {weatherAt} from './skies.js'
 
@@ -334,7 +335,7 @@ const watch={
 export function workLines(people,town,kind){
  const day=signs[people],at=new Map()
  if(!day)return at
- const own=neighbours[town]?.[kind]
+ const own=kind==='bank'?banks[town]?.work:neighbours[town]?.[kind]
  if(own)at.set('work',own)
  if(!kind||kind==='local')at.set('home',home[people])
  if(kind==='crew')at.set('watch',watch[people])

@@ -1,3 +1,4 @@
+import {bankRoom} from './bankRoom.js'
 import {fitWorkshop,floors} from './tradeRooms.js'
 import * as T from 'three'
 import {sides,oak,soot,honey,brass} from './portsMason.js'
@@ -308,6 +309,7 @@ const ARMOUR_SETS=[
 ]
 
 export const SHOP_KINDS={
+ bank:{strongroom:true},
  gun:{
   minX:4.4,deepZ:5.4,bayInset:1.45,floorCover:'rug',
   moose:true,
@@ -781,6 +783,7 @@ export function dressShop(root,b,l,look,witness){
  addShopLamps(b,l)
  rushes(b,0,.018,l.d/2-.65,l.shop.door,.54,l.seed)
  const cats=[]
- if(spec)dressFromSpec(root,b,l,look,spec,cats)
+ if(spec?.strongroom)bankRoom(root,b,l)
+ else if(spec)dressFromSpec(root,b,l,look,spec,cats)
  root.userData.cats=cats
 }

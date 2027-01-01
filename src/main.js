@@ -1937,6 +1937,7 @@ async function start(){
   if(m.type==='isle')g.isle?.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
+  if(m.type==='pouch')g.sound?.pouch(m.k,m.gift)
   if(m.type==='shop')g.shops.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)

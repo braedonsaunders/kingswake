@@ -57,3 +57,8 @@ export function dweller(port,p,roll){
  const n=floor(roll*4294967296)
  return visitors[(Math.imul(n^n>>>16,2246822519)>>>0)%visitors.length]
 }
+
+// The door is in town coordinates. Only a mixed harbour needs its position.
+export function household(d,p,seed){
+ return p.keeper?.people||dweller(d.port,mixed(d.port)?p:d.port,(Math.imul(seed^d.seed,2654435761)>>>0)/4294967296)
+}

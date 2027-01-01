@@ -2,6 +2,7 @@ import {crowns,plusCoin} from '../shared/purse.js'
 import {returnKit} from './kitOut.js'
 import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
+import {fleetAccount} from './banking.js'
 import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
 // for, evenings with something to settle, and now and then a wedding.
@@ -245,8 +246,13 @@ export function lifeAction(world,p,a,c){
  if(a.op==='improve'){
   const b=world.w.province.builds.find(b=>b.id===a.b&&distance(b,h)<reach+8),o=b&&!b.up&&betterment(b);if(!o)return true
   if(h.grade<o.grade)return fail('When '+h.name+' is a '+grades[o.grade].name.toLowerCase())
-  const short=Object.keys(o.cost).filter(k=>d.stock[k]<o.cost[k]);if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'coin'})[k]).join(' or ')+' in store')
-  pay(store(w,h),o.cost)
+  const fund=a.fund===true&&o.cost.gold&&p.fleetFund
+  if(a.fund&&!fund)return true
+  if(fund&&fund.gold<o.cost.gold)return fail('Top up the fleet fund at a bank.')
+  const short=Object.keys(o.cost).filter(k=>!(fund&&k==='gold')&&d.stock[k]<o.cost[k])
+  if(short.length)return fail('Not enough '+short.map(k=>({wood:'timber',stone:'stone',ore:'iron',gold:'coin'})[k]).join(' or ')+' in store')
+  const stock=store(w,h)
+  if(!pay(fund?[fleetAccount(p),{...stock,coins:null}]:stock,o.cost))return fail('Check the stock set aside first.')
   b.up={count:0,total:o.strokes};tellState(world,c);return true
  }
  // A night to remember, for no reason at all.

@@ -10,7 +10,7 @@ import {pad,cap} from './pad.js'
 import {icon} from './icons.js'
 import {turntable,beltSlots} from './pack.js'
 import {eldest} from './dress.js'
-import {nearby,burden,cargoKeys,suppliesAt} from '../shared/goods.js'
+import {pouch,nearby,burden,cargoKeys,suppliesAt} from '../shared/goods.js'
 import {wares} from '../shared/market.js'
 import {supplies,toolUse,title,owns,needs} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
@@ -212,6 +212,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  const across_=(at,i,n)=>{const to=at==='pack'?'side':'pack';if(to==='side'&&!other())return use(at,i);shift(at,i,to,null,n)}
  function use(at,i){
   const s=side(at)?.lay[i];if(!s)return
+  if(at==='pack'&&pouch(s[0]))return act('unseal',{key:s[0],cell:i})
   if(consumeLabel(s[0])){
    if(at!=='pack'&&!other()?.mayTake)return note('You cannot take items from there.')
    send('use',{...extra(),kind:s[0],at:address(at),cell:i})
@@ -242,6 +243,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  // What using it would be called, if there is any use in it here.
  function useName(at,i){
   const k=side(at)?.lay[i]?.[0],hand=k==='steel'?'sword':k;if(!k)return ''
+  if(at==='pack'&&pouch(k))return 'Open · '+pouch(k).silver+' silver'
   if(consumeLabel(k))return at==='pack'||other()?.mayTake?consumeLabel(k):''
   if(at!=='pack')return ''
   // Nobody holds the reins and an axe.
@@ -396,7 +398,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const wStat=weaponStats(k,tier,used),wCmp=wStat&&compareRef(wStat,ref,c)
   const focus=['wand','staff'].includes(k)&&focusPower({tool:k,gear:{[k]:tier}})
   const facts=focus?'Spells ×'+focus.power.toFixed(2)+' · Will cost '+round(100*focus.thrift)+'%. ':k==='cloak'?'+'+q.will+' Will · +'+round(q.power*100)+'% spells. ':a?(a.at==='shield'?`Blocking uses ${round(q.breath*100)}% stamina.`:`${heavyPiece(k)?'Heavy · Slower and louder':'Light'} · Stops ${round(q.guard)}% of a blow and ${round(q.shot)}% of a shot. Warmth ${round(q.warm)}.`):(used!=null?'Condition '+used+'%. ':'')+(fx?fx+' ':'')
-  const desc=k==='gold'?crowns(n)+' goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
+  const desc=pouch(k)?'Open for '+pouch(k).silver+' silver or give it sealed to a shopkeeper to earn trust.':k==='gold'?crowns(n)+' goes into your purse.':!mine&&c?.weapon?.key===k?'Spare weapons give tools or gun parts.':a?a.desc:about(k)||toolUse[hand]?.[1]||wares[k]?.from||''
   const cmpHtml=wStat?formatStats(wStat,wCmp):'',over=mine?'Put in':'Take'
   const what=`<div class="iv-what"><b>${tier>1?'Tier '+tier+' · ':''}${nameOf(k)}</b>${cmpHtml}<p>${facts} ${desc}</p></div>`
   if(pad.on){

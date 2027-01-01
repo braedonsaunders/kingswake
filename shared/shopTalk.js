@@ -1,3 +1,4 @@
+import {banks} from './banking.js'
 import {defaultVoice} from './voiceBase.js'
 import {trades,tradeIntro} from './trades.js'
 // In order along the row: arms, provisions, medicines and clothes.
@@ -69,6 +70,10 @@ function performance(temper,sex){
  }
 }
 export function clerk(id,i,n){
+ if(i>=5&&trades[id]?.[i-5]?.[1]==='bank'){
+  const {clerk:name,temper,sex,people,hello,replies}=banks[id]
+  return {name,temper,sex,as:sex==='w'?'goodwife':'clerk',voice:name,actor:performance(temper,sex),lines:[...hello,...replies],dye:0x274a43,people}
+ }
  if(i>=5&&trades[id]){
   const [,kind,town,role]=trades[id][i-5],borrow=clerk(town,role,n)
   const {name,temper,sex}=borrow

@@ -137,6 +137,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  // ---- Work ------------------------------------------------------------------
  function work(h,d,t){
   const all=slots(h),site=t.builds.filter(b=>!b.done&&b.kind!=='room'),up=t.builds.filter(b=>b.up),done=t.builds.filter(b=>b.done&&b.kind!=='camp'&&b.kind!=='room'&&roleOf(b)),own=t.builds.filter(b=>b.kind==='room'),idle=d.folk.filter(q=>!q.j).length
+  const fleetWork=(b,o)=>g.p.fleetFund&&o.cost.gold?b_('fleetwork/'+b.id,'Use fleet fund · '+cost(o.cost),'',Object.entries(o.cost).every(([k,n])=>(k==='gold'?g.p.fleetFund.gold:h.stock[k])>=n)?'':'disabled'):''
   const away=b=>sure==='down/'+b.id?`<span class="hb-sure">Take it down? ${b_('yes/'+b.id,'Yes')}${b_('no','No')}</span>`:b_('down/'+b.id,b.done?'Take down':'Withdraw','quiet')
   siteActions=new Map()
   return `<div class="hb-two"><section><h3>Yards and trades</h3>${all.map(s=>`<div class="hb-goal hb-staff ${s.has.length>=s.most?'ok':''}"><span>${safe(called(s.b))}<small>${s.has.map(firstOf).map(safe).join(' and ')||'Nobody yet'} · ${jobs[s.job].verb}</small></span><div>${b_('less/'+s.b.id,'−','round',s.has.length?'':'disabled aria-label="One fewer"')}<b>${s.has.length} / ${s.most}</b>${b_('more/'+s.b.id,'+','round',s.has.length<s.most&&d.folk.length>s.has.length?'':'disabled aria-label="One more"')}</div></div>${trade.made(s.b,h,d)}`).join('')||'<p>No yards yet. B opens the survey.</p>'}<p class="hb-note">${idle?idle+(idle===1?' person helps':' people help')+' wherever something needs doing: building, hauling, fishing.':'Everybody has work of their own. Nobody is left over to build.'}</p></section>
@@ -146,7 +147,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const pills=needs.rows.map(r=>`<em class="hb-mat${r.done?' done':r.short?' short':''}">${r.name} ${r.paid}/${r.need}</em>`).join(' ')
    return `<div class="hb-goal hb-site"><span>${plans[b.kind].name}<small class="hb-mats">${pills}${needs.missingText?' · '+needs.missingText:''}</small></span><div>${b_('go-site/'+b.id,safe(needs.action.label),'in')}${i?b_('first/'+b.id,'First'):''}${away(b)}</div></div>`
   }).join('')}`:''}
-  <h3>What stands here</h3>${done.map(b=>{const o=betterment(b),lock=o&&h.grade<o.grade;return `<div class="hb-goal hb-site"><img class="hb-pic" src="/art/plans/${b.kind}${b.level||''}.webp" alt=""><span>${plans[b.kind].name}${b.level?` <em>${finer[b.level]}</em>`:''}<small>${b.up?'Being done up · '+b.up.count+' of '+b.up.total:o?lock?'Can be done up when this is a '+grades[o.grade].name.toLowerCase():'Doing it up: '+gains(b):b.level?'It could not be finer':''}</small></span><div>${o&&!b.up&&!lock?b_('improve/'+b.id,'Do up '+cost(o.cost),'',can(h,o.cost)?'':'disabled'):''}${away(b)}</div></div>`}).join('')||'<p>Only a fire, so far.</p>'}
+  <h3>What stands here</h3>${done.map(b=>{const o=betterment(b),lock=o&&h.grade<o.grade;return `<div class="hb-goal hb-site"><img class="hb-pic" src="/art/plans/${b.kind}${b.level||''}.webp" alt=""><span>${plans[b.kind].name}${b.level?` <em>${finer[b.level]}</em>`:''}<small>${b.up?'Being done up · '+b.up.count+' of '+b.up.total:o?lock?'Can be done up when this is a '+grades[o.grade].name.toLowerCase():'Doing it up: '+gains(b):b.level?'It could not be finer':''}</small></span><div>${o&&!b.up&&!lock?b_('improve/'+b.id,'Do up '+cost(o.cost),'',can(h,o.cost)?'':'disabled')+fleetWork(b,o):''}${away(b)}</div></div>`}).join('')||'<p>Only a fire, so far.</p>'}
   ${own.length?`<h3>Drawn by hand</h3>${own.map(b=>{const who=d.folk.filter(q=>q.h===b.id).map(firstOf).map(safe).join(', '),parts=[b.beds?b.beds+(b.beds===1?' bed':' beds')+(who?' ('+who+')':''):'',b.ownBeds?'your bed':'',b.role?.jobs?'work for '+b.role.jobs:''].filter(Boolean);return `<div class="hb-goal hb-site"><span>${safe(b.name)}<small>${parts.join(' · ')}</small></span></div>`}).join('')}`:''}</section></div>`
  }
 
@@ -269,7 +270,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   if(op==='hone'||op==='feast'){say(op);return false}
   if(op==='wanted'){wanted=!wanted;return true}
   if(op==='invite'){say('invite',{t:a});wanted=false;return false}
-  if(op==='improve'){say('improve',{b:+a});return false}
+  if(op==='improve'||op==='fleetwork'){say('improve',{b:+a,fund:op==='fleetwork'});return false}
   if(op==='keep'){say('keep',{k:a,n:max(0,keepOf(d,a)+ +b)});return false}
   if(op==='first'){send('expedition',{op:'priority',id:+a});return false}
   if(op==='down'){sure=k;return true}

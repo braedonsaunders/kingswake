@@ -148,7 +148,16 @@ const disc=(b,m,c,x,y,r,z=0,n=16,q=1)=>poly(b,m,c,Array.from({length:n},(_,i)=>[
 export function emblem(b,trade){
  if(trade==='chandler')trade='boats'
  if(trade==='charts')trade='lake'
- if(trade==='market'){
+ if(trade==='bank'){
+  b.box('brass',gilt,0,-.2,.016,.028,.44,.015)
+  b.box('brass',gilt,0,-.21,.016,.25,.03,.015)
+  b.box('brass',gilt,0,.13,.016,.41,.027,.015)
+  for(const f of sides){
+   const x=.179*f
+   for(const j of sides)b.beam('brass',gilt,[x,.13,.016],[x+j*.1,-.07,.016],.015)
+   poly(b,'brass',gilt,[[x-.115,-.07],[x,-.145],[x+.115,-.07]],.016)
+  }
+ }else if(trade==='market'){
   disc(b,'brass',gilt,.035,0,.214,.007,14,.55)
   poly(b,'brass',gilt,[[-.29,-.13],[-.14,0],[-.29,.13]],.01)
   disc(b,'plain',soot,.15,.03,.02,.01)

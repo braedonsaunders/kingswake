@@ -68,6 +68,7 @@ import {layDown} from './loot.js'
 import {standOn} from './decks.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
+import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
@@ -452,12 +453,12 @@ function yard(world,p,a){
   if(!d)return
   const bill=a.rebuild?rebuild(s,d,p.goods):{gold:d.cost}
   if(!bill||a.rebuild&&p.ships.some(o=>o.hull===d.hull))return fail('That ship is already yours.')
-  if(bill.gold>p.gold)return fail('Not enough coin')
+  if(bill.gold>(p.fleetFund||p).gold)return fail(p.fleetFund?'Top up the fleet fund at a bank.':'Not enough coin')
   const error=commissionError(world,p,d);if(error)return fail(error)
   const {hull,fit}=d,other=hull!==s.hull
   const load=other&&!a.rebuild?p.ships.find(o=>o.hull===hull):s
   if(load&&(holdLimit({...d,bill:load.bill})<shipLoad(load)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
-  if(!debit(p,bill))return fail('Check the materials in your pack.')
+  if(!debit(fleetPayFrom(p),bill))return fail('Check the materials in your pack.')
   s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
   if(a.rebuild){
@@ -704,11 +705,11 @@ function buyShot(world,p,s,kind){
  let cost=0;const got={}
  for(const k of special)while((kind==='all'||kind===k)&&missing(s,k)){
   const n=Math.min(ammo[k].lot,missing(s,k)),price=priceOf(k,n,s)
-  if(p.gold-cost<price)break
+  if((p.fleetFund||p).gold-cost<price)break
   cost+=price;s.mag[k]=(s.mag[k]||0)+n;got[k]=(got[k]||0)+n
   if(kind!=='all')break
  }
- if(cost){debit(p,{gold:cost});learn(s,'quartermaster',cost)}
+ if(cost){debit(fleetPayFrom(p),{gold:cost});learn(s,'quartermaster',cost)}
  return {cost,text:Object.entries(got).map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')}
 }
 // A sound prize stays on her own keel. Leave slack for the first turn

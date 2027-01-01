@@ -3,6 +3,7 @@ import {recoverBoat} from './skiffs.js'
 import {huntById} from '../shared/patrols.js'
 import {isPeople,founders} from '../shared/peoples.js'
 import {roles,signals,muster,officer,wage,recruit,companyLimit,berths as berthsOf} from '../shared/officers.js'
+import {fleetPayFrom} from './banking.js'
 import {pay} from './goods.js'
 import {district} from '../shared/streets.js'
 import {onStocks,atPost,stocks} from '../shared/longSlip.js'
@@ -476,7 +477,7 @@ function orders(world,p,a){
  if(a.op==='hire'&&roles.includes(role)&&!s.officers?.[role]&&Number.isInteger(a.i)&&a.i>=0&&a.i<7){
   if(!port)return say('Hire at a harbour.')
   const o=recruit(s,role,a.i,ships)
-  if(!pay(p,{gold:wage(role)}))return say('Not enough coin.')
+  if(!pay(fleetPayFrom(p),{gold:wage(role)}))return say(p.fleetFund?'Top up the fleet fund at a bank.':'Not enough coin.')
   muster(s)[role]=o
   return say(o.name+' joins '+s.name+'.')
  }
@@ -485,9 +486,18 @@ function orders(world,p,a){
   if(o?.level>=a.level)o['at'+a.level]??=a.i
   return
  }
+ if(a.op==='provision'){
+  const officer=s.officers?.captain
+  if(!officer||!p.fleetFund||s.active||s.waiting||s.limp||s.winterCamp||!portOf(world,s.port))return
+  const h=specs(s)
+  if(s.kits>=h.kits&&s.crew>=h.hands&&s.rig>=100&&s.hp>=h.hp)return say('Already seaworthy and fully supplied.')
+  if(!pay(fleetPayFrom(p),{gold:5}))return say('The captain needs '+crowns(5)+' in the fleet fund.')
+  supply(s)
+  return say(officer.name+' has hired hands, loaded repair kits and made '+s.name+' ready.')
+ }
  if(a.op==='mend'&&s.limp&&!s.active){
   if(!port)return say('Mend her at a harbour.')
-  if(!pay(p,{gold:5}))return say('Mending costs '+crowns(5)+'.')
+  if(!pay(fleetPayFrom(p),{gold:5}))return say('Mending costs '+crowns(5)+(p.fleetFund?' from the fleet fund.':'.'))
   supply(s);delete s.limp
   return say(s.name+' is fit to sail.')
  }
