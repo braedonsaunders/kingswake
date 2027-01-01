@@ -1,3 +1,4 @@
+import {returnFittings} from './shipRooms.js'
 import {amounts,testingItems} from '../shared/testing.js'
 import {BEST} from '../shared/armour.js'
 import {guns,isGun} from '../shared/arms.js'
@@ -61,6 +62,7 @@ function boat(world,p,o,q){
   const stored=p.ships.find(h=>h.uid===uid)
   if(!stored)return
   if(stored.active||stored.eta||stored.bill||stored.tow||stored.pilotage||shipLoad(stored)||stored.gold)return false
+  returnFittings(world,p,stored,true)
   p.ships.splice(p.ships.indexOf(stored),1)
   return true
  })

@@ -1,7 +1,10 @@
 import {stock} from '../shared/materials.js'
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
-import {cabinBase,inRoom,shipLocal} from '../shared/cabins.js'
+import {ours} from '../shared/clans.js'
+import {packFitting,unpackFitting} from './shipRooms.js'
+import {shipRoom} from '../shared/shipRooms.js'
+import {shipLocal} from '../shared/cabins.js'
 import {deckhand} from './stations.js'
 import {newItem,supplies} from '../shared/kit.js'
 import {armour,isArmour,armourTier,titleOf} from '../shared/armour.js'
@@ -9,7 +12,7 @@ import {isWeapon,isAmmo,weaponTier} from '../shared/weapons.js'
 import {landOf,DAY} from '../shared/holds.js'
 import {roadThreat} from '../shared/marches.js'
 import {resyncHold} from './holds.js'
-import {atStation,comfort,costOf,tiered,nextTier,duration,furniture,learned,materials,placementError,prerequisites,
+import {seats,atStation,comfort,costOf,tiered,nextTier,duration,furniture,learned,materials,placementError,prerequisites,
  reach,within,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
 
 export function initWorkshop(world){
@@ -70,17 +73,24 @@ export function workshopAction(world,p,a){
  if(p.hp<=0||p.fishing||(!ship&&!p.travel))return fail('Stand near the station first.')
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=ship?local(p):p.travel
- const room=ship&&inRoom(s,q)&&cabinBase(s,q)
+ const room=ship&&shipRoom(s,q)
  if(ship&&(!room||s.board||s.lost||room.id!==a.base))return fail('Stand on the same deck as the station.')
  const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&w.province.builds.find(j=>j.id===id),b=ship?room:bay&&storeyOf(bay,level)
  if(!b)return fail('Stand near a completed hall or deck')
- if(ship&&s.id===p.id){
-  const key=b.runBelow?'lowerFurniture':'furniture'
+ if(ship&&!ours(s.id,p))return fail('Only the captain and clan can use these fittings.')
+ if(ship){
+  const key=b.key
   if(!s[key])b.furniture=s[key]=b.furniture.map(f=>({...f}))
  }
  if(!(['place','move','store'].includes(a.op)?within:reach)(b,q))return fail('Stand near a completed hall or deck')
  const item=b.furniture?.find(f=>f.id===a.id)
  const k=a.kind
+ if(a.op==='sit'&&ship){
+  if(p.travel||!item||!seats.includes(item.kind)||!usable(b,item,q))return fail('Stand closer to the seat while under way.')
+  if([...world.helms.values()].some(c=>c.deck?.seated?.id===item.id))return fail('Someone is sitting there.')
+  q.seated={id:item.id,x:item.x,z:item.z,top:(item.rise||0)+.49,yaw:Math.PI-item.r*Math.PI/2}
+  return
+ }
  if(a.op==='study'){
   if(!has(tech,k)||learned(ws,k))return
   if(prerequisites(ws,k).length)return fail('Study the preceding trades first')
@@ -133,13 +143,16 @@ export function workshopAction(world,p,a){
   return world.msg((isArmour(recipes[k][4])?titleOf(p,recipes[k][4]):recipes[k][1])+'  ·  Complete','build',p.id)
  }
 
- if(ship?s.id!==p.id||!b.span:!canBuild(w,p,b))return fail('You cannot change this building.')
+ if(ship?!b.span:!canBuild(w,p,b))return fail('You cannot change this building.')
  // Moves and packing are conditional on the exact revision selected. Two
  // crew members editing the same room cannot overwrite each other's moves.
  if(a.op==='move'||a.op==='store'){
-  if(!item||a.rev!==item.rev)return fail('The crew changed this piece')
+  if(!item||item.id<0||a.rev!==item.rev)return fail('The crew changed this piece')
+  if(ship&&[...world.helms.values()].some(c=>c.deck?.seated?.id===item.id))return fail('Someone is sitting there.')
+  if(ship&&s.id!==p.id&&item.maker!==p.id)return fail('Ask the captain to move that piece.')
   if(a.op==='store'){
-   p.stores[item.kind]=(p.stores[item.kind]||0)+1
+   if(ship)packFitting(Object.values(world.people).find(o=>o.id===item.maker)||p,item)
+   else p.stores[item.kind]=(p.stores[item.kind]||0)+1
    b.furniture.splice(b.furniture.indexOf(item),1)
    if(!ship)resyncHold(world,bay||b)
    return world.msg(furniture[item.kind].name+' returned to stores','page',p.id)
@@ -149,6 +162,8 @@ export function workshopAction(world,p,a){
  if(!has(furniture,kind)||!learned(ws,furniture[kind].need))return fail('Study this design first')
  if(!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isInteger(a.r)||a.r<0||a.r>3)return
  const f={kind,x:snap(a.x),z:snap(a.z),r:a.r}
+ if(a.rise||item?.rise)f.rise=a.rise||0
+ if(ship&&Math.hypot(f.x-q.x,f.z-q.z)>11)return fail('Move closer to the spot.')
  if(a.op==='move')f.id=item.id
  const crew=[...world.active.values()].map(player=>ship?player.ship===s&&local(player):player.travel)
  const error=placementError(b,f,crew)
@@ -156,15 +171,20 @@ export function workshopAction(world,p,a){
  const design=furniture[kind]
  if(a.op==='move')Object.assign(item,f,{rev:item.rev+1})
  else{
-  if((b.furniture?.length||0)>=24)return fail('No more space on this floor')
+  if(!ship&&(b.furniture?.length||0)>=24)return fail('No more space on this floor')
   if(a.source==='stores'){
    if(!(p.stores[kind]>0))return fail('None left in stores')
+   if(!ship&&p.stores[kind]<=p.packedFittings?.filter(f=>f.kind===kind).length)return fail('Unpack this locker aboard and empty it first.')
    p.stores[kind]--
   }else{
    if(design.trophy)return fail('Earned from a stronghold strongroom chest')
    if(!['buy','make'].includes(a.source))return
    const cost=a.source==='buy'?{gold:design.price}:design.cost
    if(!pay(w,p,cost))return fail('More materials needed')
+  }
+  if(ship){
+   if(p.id!==s.id)f.maker=p.id
+   unpackFitting(p,f,a.source==='stores')
   }
   ;(level?(bay.upper??={})[level]??=[]:b.furniture??=[]).push({...f,id:++w.serial,rev:0})
  }
