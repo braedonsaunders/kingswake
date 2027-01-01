@@ -2,12 +2,16 @@
 // Work directly into a single indexed mesh. Even the smallest studs, seams
 // and piping share the same draw and the wearer's existing joint palette.
 import * as T from 'three/webgpu'
-import {attribute,vec3,texture,uv,time,uniform,modelWorldMatrix} from 'three/tsl'
+import {attribute,vec3,texture,uv,time,uniform,modelWorldMatrix,normalWorldGeometry,normalViewGeometry,negateOnBackSide} from 'three/tsl'
+import {sunDir,day,radiance} from './lightField.js'
 import {rigOf} from '../tailorShop.js'
 
 const {sin,cos,PI,abs}=Math,tau=2*PI
 const v=new T.Vector3()
 export const finish=(hex,metal=.72,rough=.32,heat=0)=>({c:new T.Color(hex),metal,rough,heat})
+// The third channel already carries cloth motion below zero and fire up to 3.2.
+// These finishes occupy whole, separate faces. No interpolation across a seam.
+export const amber=5,glassEdge=6,inscription=7
 export const hide=finish(0x542d1e,.02,.72),welt=finish(0xa36136,.04,.58),soot=finish(0x20191a,.26,.69)
 export const thread=finish(0xd2af80,0,.9),ember=finish(0xe24a0a,.12,.44,1.2)
 export function palette(make,g){
@@ -53,7 +57,13 @@ export function smithMaterial(drape=false){
   tint:({colour})=>colour.mul(scratches.mul(.67).add(.67)).add(scratches.sub(.72).max(0).mul(alloy.x,.62)),
   glow:()=>{
    const flicker=time.mul(16).add(uv().x.mul(3)).sin().mul(.28).add(time.mul(29).sin().mul(.17),1)
-   return vec3(1,.18,.012).mul(alloy.z.max(0),flicker)
+   const heat=alloy.z,fire=vec3(1,.18,.012).mul(heat.max(0),flicker)
+   const back=negateOnBackSide(normalWorldGeometry).dot(sunDir).negate().max(0)
+   const thin=normalViewGeometry.z.abs().oneMinus().pow(2)
+   const light=radiance.mul(back.mul(.67).add(thin.mul(.19)))
+   const edge=heat.lessThan(glassEdge-.5).select(vec3(.52,.17,.022),vec3(.098,.068,.147))
+   const script=vec3(.35,.72,.64).mul(day.oneMinus().mul(.28).add(.018))
+   return heat.lessThan(amber-.5).select(fire,heat.greaterThan(inscription-.5).select(script,edge.mul(light)))
   }}
  if(drape){
   m.kw.key='Oilskin in wind'

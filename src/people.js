@@ -1558,8 +1558,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       if((held?.name!==tool||held?.userData.tier!==tierOf(actor,tool))&&!hasBow&&!gun&&!unarmed){
         if(held)right.remove(held);
         const tier=tierOf(actor,tool)
-        held=field?weaponHand(tool,tier):fitting(tool);held.name=tool;held.userData.tier=tier
-        if(sword)finishGear(held,tool,tier)
+        held=field||sword?weaponHand(tool,tier):fitting(tool);held.name=tool;held.userData.tier=tier
         if(tool==='shovel')held.scale.z*=1.65;
         if(trap(tool))held.scale.setScalar(.34);
         right.add(held);held.position.y=-.07;

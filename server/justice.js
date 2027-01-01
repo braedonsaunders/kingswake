@@ -840,10 +840,14 @@ export function prepareJustice(w){
   }
  }
  const {shots,cuts}=w.marches.combat
- const fighting=p=>shots.some(s=>s.source.id===p.id)||cuts.some(c=>c.at<=now&&c.p.id===p.id)
+ const fighting=p=>shots.some(s=>s.source.id===p.id&&s.spell?.spell!=='light')||cuts.some(c=>c.at<=now&&c.p.id===p.id)
  const added=new Set(),register=(d,list)=>putInTheWay(w,added,d,list)
  for(const p of w.active.values())if(p.travel&&!p.soar&&(isGun(p.tool)||p.aim||fighting(p))){
-  const list=neighbours(w,p.travel,true)
+  // A spell travels at most 46 m. Leave room for both people to move,
+  // without posing everyone on the far shore on every beat of its flight.
+  const casting=!isGun(p.tool)&&!p.aim&&shots.some(s=>s.spell&&s.source.id===p.id)&&
+   !shots.some(s=>!s.spell&&s.source.id===p.id)
+  const list=neighbours(w,p.travel,true,casting?72:210)
   if(w.traffic?.size)list.push(...roadTargets(w,p.travel))
   noticeWeapon(w,p,list,null,(a,b)=>visible(w.marches,a,b))
   record(list)
@@ -853,7 +857,7 @@ export function prepareJustice(w){
   const {d,people,guards}=post
   if(!people.length)continue
   if(dogs[id])walkDog(d,v.justice,now,people)
-  const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
+  const contact=shots.some(s=>!s.source.wild&&s.spell?.spell!=='light'&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
   if(contact||people.some(p=>p.aim||isGun(p.tool))){

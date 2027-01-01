@@ -1,3 +1,4 @@
+import {stillness} from '../shared/spells.js'
 import {lot,lineOf} from './sameEar.js'
 import {makeSoundCaptions} from './soundCaptions.js'
 import {feel} from './pad.js'
@@ -472,7 +473,9 @@ export class Sound{
   // Don't download music or create background loops they cannot hear.
   const silent=this.options.mute||this.options.volume===0,music=silent?0:this.options.music/100
   if(!silent){this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.3:0)}
-  this.waterFilter.frequency.setTargetAtTime(submerged?620:22000,now,submerged?.055:.12)
+  const hush=stillness(game?.p,game?.w?.time)
+  this.world.gain.setTargetAtTime(1-.94*hush,now,.21)
+  this.waterFilter.frequency.setTargetAtTime(submerged?620:22000-21100*hush,now,submerged?.055:.12)
   const loud=this.street.on.some(q=>q.rank>1)
   this.duck.gain.setTargetAtTime(this.talking?.3:loud?.62:1,now,this.talking||loud?.1:.5)
   this.hush.gain.setTargetAtTime(this.talking?.62:loud?.6:fierce(mood)?.8:1,now,loud?.08:.3)

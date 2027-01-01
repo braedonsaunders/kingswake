@@ -138,7 +138,7 @@ export function structure(b,ground){
   // Made for the ground it stands on. Goods and lights come when it is done.
   const {root:frame,goods,lights}=workModel(b,lie)
   root.add(frame);if(b.done&&b.level)root.add(dressing(b,lie))
-  if(b.done){if(goods.length)root.add(stock(goods));const fires=glow(lights);if(fires)root.add(fires)}
+  if(b.done){if(goods.length)root.add(stock(goods));const fires=!b.doused&&glow(lights);if(fires)root.add(fires)}
   return root
  }
  if(!paved(b))root.add(pieces[b.kind]?makePiece(b.kind,!!(b.block||b.posts||b.on),b.builders):building(b.kind,!!b.furniture,b.builders))

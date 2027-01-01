@@ -1,3 +1,5 @@
+import {castOther} from './spellPose.js'
+import {magicView} from './magic.js'
 import {signal} from './shipSignals.js'
 import {prepareTeams} from './workingBeasts.js'
 import {finishHits} from './humanImpact.js'
@@ -303,7 +305,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const adapt=frameScale(quality,g.view)
  const compose=ready?.compose||optics(renderer,camera,sea.uniforms,quality)
- const lamps=g.lamps=makeLampfield(g)
+ const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g,chart)
  let anglingLoad
  const models=new Map(),crew=new Map()
  // Going over the rail changes the camera, not the ship. Take ownership
@@ -440,9 +442,10 @@ export async function province(renderer,chart,g,api,ready){
    other.time=g.w.time
    const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const actor=p.cast||p.waking!=null?{...p,tool:'hands'}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief)
+   castOther(other,p,g.w.time)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
    else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
@@ -550,7 +553,9 @@ export async function province(renderer,chart,g,api,ready){
   const working=mining&&belt
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
-  const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
+  const wisp=g.p?.wisp
+  const mage=mining&&wisp?.until>g.w.time
+  const other=g.handLight|| (mage?{at:wisp.at||camera.position,colour:0xffedb1,power:42,reach:17}:key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine())
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
   else if(mining&&held&&!diving){
    lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
@@ -574,7 +579,7 @@ export async function province(renderer,chart,g,api,ready){
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
   const wick=(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.trackPlan||g.roofDust||ladders)&&(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
-  const underground=mining?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick):0
+  const underground=mining?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick,g.w.time):0
   sea.uniforms.underground=underground
   sea.uniforms.beltLight=underground&&lamp.intensity>0
   if(g.w.province.mine||sump)(sump??=mineWorks(scene,chart))(g.w.province.mine,camera.position,g.clock,lamp)
@@ -744,7 +749,8 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('loot',()=>g.drawLoot?.())
-  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  g.safe('magic',()=>magic(camera))
+  g.safe('self',()=>self.update(g.p.waking!=null||g.conjuring&&!g.conjuring.rowing?null:helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
@@ -786,7 +792,7 @@ export async function province(renderer,chart,g,api,ready){
   finishHits(scene,g.w.time)
   compose.lens=g.parley?.lens
   const warm=renderer.late?.all&&g.mode==='nav'&&!helm.ashore
-  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
+  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||g.conjuring||g.p.waking==null&&helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
   if(landing){
    yield
    yield* landingDraws(renderer,draw,camera)

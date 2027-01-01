@@ -148,5 +148,87 @@ try{
   return [g,h].map(ctx=>ctx.canvas.toDataURL().split(',')[1])
  })
  for(const [i,name] of ['rack','armour'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(images[i],'base64'))
+ const views=await page.evaluate(async()=>{
+  const {makeHands}=await import('/src/hands.js'),{weaponHand}=await import('/src/armsHands.js')
+  const {uniformOf}=await import('/shared/armourRack.js'),{tiers}=await import('/shared/ladder.js')
+  const {easel}=await import('/src/easel.js'),{dressed}=await import('/src/dress.js'),{watchFrom}=await import('/src/figures.js'),{T}=await import('/tools/preview.js')
+  const list=[1,3,6,8,10,12,13,15],all=tiers.slice(1).map((_,i)=>i+1)
+  const studio=easel(),paint=(cam,w,h)=>new Promise((ok,no)=>studio.paint(cam,w,h,c=>c?ok(studio.canvas):no(Error('paint'))))
+  const sheet=(w,h)=>{
+   const c=document.createElement('canvas'),g=c.getContext('2d')
+   c.width=w;c.height=h
+   const sky=g.createLinearGradient(0,0,0,h)
+   sky.addColorStop(0,'#7b98a6');sky.addColorStop(.5,'#b1bdb9');sky.addColorStop(1,'#6a746a')
+   g.fillStyle=sky;g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle'
+   return g
+  }
+  const tag=(g,x,y,w,name)=>{
+   g.fillStyle='#162329';g.fillRect(x,y,w,49);g.fillStyle='#eacb99';g.font='500 26px "Barlow Condensed"'
+   g.fillText(name,x+w/2,y+24,w-12)
+  }
+  const player=(t,make,tool)=>({...uniformOf(make,t),name:'Alder',id:t,hp:100,tool,look:{sex:'m',face:'m01',wear:['shirt','trousers']}})
+  const people=list.map((t,i)=>{
+   const p=player(t,'hide','longsword');p.gear.longsword=t
+   return [dressed(p,true),p]
+  })
+  people.push(...list.map((t,i)=>{
+   const p=player(t,'mail','longsword');p.gear.longsword=t
+   return [dressed(p,true),p]
+  }))
+  const coats=list.map(t=>{
+   const p=player(t,'hide','hands');p.gear.cloak=t;p.worn.cloak='cloak'
+   return [dressed(p,true),p]
+  })
+  const cam=new T.OrthographicCamera(-.76,.76,1.07,-1.07,.01,15)
+  cam.position.set(0,.96,5);cam.updateMatrixWorld();watchFrom(cam,'balanced')
+  const detail=sheet(2700,1260)
+  const lens=new T.OrthographicCamera(-.165,.165,.67,-.67,.01,12)
+  lens.position.set(0,.37,5)
+  for(const [i,t] of all.entries()){
+   const m=weaponHand('longsword',t);m.rotation.set(Math.PI/2,1.38,0,'YXZ')
+   studio.scene.add(m)
+   detail.drawImage(await paint(lens,240,1210),180*i,50,180,1210)
+   tag(detail,180*i,0,180,t+'  '+tiers[t].metal.name)
+   studio.scene.remove(m)
+  }
+  const line=sheet(2880,1320)
+  for(const [i,[who,p]] of people.entries()){
+   const col=i%8,y=i>=8?660:0
+   who.group.rotation.y=Math.PI+.08
+   studio.scene.add(who.group)
+   for(let j=0;j<6;j++)who.update(.04*j,0,0,false,p,.04*j)
+   line.drawImage(await paint(cam,470,750),360*col-10,y+50,380,605)
+   tag(line,360*col,y,360,list[col]+'  '+tiers[list[col]][p.gear.coat?'metal':'cloth'].name)
+   studio.scene.remove(who.group)
+  }
+  const hands=makeHands(),hand=sheet(2800,960)
+  studio.scene.add(hands.scene)
+  for(const [i,t] of list.entries()){
+   const p=player(t,'hide','longsword');p.gear.longsword=t
+   for(let j=0;j<15;j++)hands.update(.033,.033*j,'longsword',0,0,1.63,{p,w:{time:400}})
+   const x=i%4*700,y=i>3?480:0
+   hand.drawImage(await paint(hands.camera,1050,645),x,y+50,700,430)
+   tag(hand,x,y,700,t+'  '+tiers[t].metal.name)
+  }
+  studio.scene.remove(hands.scene)
+  window.cloaks=async time=>{
+   const cloth=sheet(1920,440)
+   for(const [i,[who,p]] of coats.entries()){
+    who.group.rotation.y=.51*Math.sin(time*2+i*.2)
+    studio.scene.add(who.group)
+    who.update(time,.6,0,false,p,time)
+    cloth.drawImage(await paint(cam,280,448),i*240,50,240,387)
+    tag(cloth,i*240,0,240,list[i]+'  '+tiers[list[i]].cloth.name)
+    studio.scene.remove(who.group)
+   }
+   return cloth.canvas.toDataURL().split(',')[1]
+  }
+  return [detail,line,hand].map(g=>g.canvas.toDataURL().split(',')[1])
+ })
+ for(const [i,name] of ['blades','people','hands'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(views[i],'base64'))
+ for(let i=0;i<(process.env.MOTION?48:1);i++){
+  const f=await page.evaluate(i=>window.cloaks(i/16),i)
+  writeFileSync(out+'/cloak'+i+'.png',Buffer.from(f,'base64'))
+ }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
