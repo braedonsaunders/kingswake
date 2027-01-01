@@ -1,5 +1,6 @@
-import {shopPlan,shopPoint,shopRow} from './shops.js'
-import {quarter} from './peoples.js'
+import {backRows} from './trades.js'
+import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
+import {founders,quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
@@ -172,10 +173,11 @@ export function survey(chart,port,bare=false){
    for(const f of [-1,1]){plot(x+f*(X-.17),z,.34,d,true);plot(x+f*(X-wing/2),z+Z-.173,wing+.14,.46,true)}
    for(const q of hall.solid)plot(x+q.x,z+q.z,q.w,q.d,true,null,0,!!q.round)
   }else if(collision){
-   // A round tower stands on a wider foot than its walls.
-   const foot=type==='tower'?1.15:1
+   // The flared roots of a watch tree reach beyond the stone footing.
+   const foot=type==='tower'?(founders(port)==='elf'?1.27:1.15):1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
-   if(options.row)addresses.push({item,block})
+   if(options.use==='outskirts')item.row=backRows[id]?.[item.seed]
+   if(item.row)addresses.push({item,block})
   }
   item.inside=item.room||item.hall||null
   lots.push(item)
@@ -796,7 +798,44 @@ export function survey(chart,port,bare=false){
    Object.assign(l,shopPoint(l,0,-cut/2))
    l.d-=cut
   }
+  // Leave a full walking lane behind the angled market stall.
+  if(id==='pine'&&l.row==='L1')Object.assign(l,shopPoint(l,0,-.6))
   const s=l.shop=l.inside=shopPlan(port,l,l.row),X=l.w/2,Z=l.d/2,wing=X-s.door/2
+  if(l.use==='outskirts'){
+   // The stone quay stands above these five yards. Run a plank walk
+   // from the level porch to the paved edge, clear of the neighbours.
+   // A closed house can sit in a hillside. An open room needs its
+   // entire floor above the ground, including the far corners.
+   for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+    const t=shopPoint(l,i*X/3,j*Z/3)
+    l.y=max(l.y,height(t.x,t.z)+.12)
+   }
+   // The uphill corner of the porch can be higher than the entire room.
+   // Carry the same clear level through the doorway and onto the ramp.
+   const {x,z}=porch
+   l.y=max(l.y,bed(x,z,3.4,3.4).hi+.28)
+   const h=l.y
+   const across=(u,v,z,y,end)=>walk((u+v)/2,z,abs(v-u),2.7,y,{end,cross:Math.sign(v-u)})
+   walk(x,z,3.4,3.4,h)
+   if(id==='saint'&&l.row!=='L3'){
+    const edge=l.row==='L4'?-25:21
+    across(x+Math.sign(edge-x)*1.7,edge,z,h,level(edge,z))
+   }else{
+    // Turn the corner round the backs of the existing houses.
+    const [turn,edge,street,landing]=id==='pine'?[22,19,-24,3.8]:
+     id==='kiln'?[x,-22,-44.5,h]:[-27,-24,-24,2.75]
+    if(turn!==x){
+     const f=Math.sign(turn-x)
+     across(x+f*1.7,turn-f*1.35,z,h,landing)
+     walk(turn,z,2.7,2.7,landing)
+    }
+    const start=turn===x?z-1.7:z-1.35,end=level(edge,street)
+    walk(turn,(start+street+1.35)/2,2.7,start-street-1.35,landing,{end})
+    across(turn-Math.sign(edge-turn)*1.35,edge,street,end,end)
+   }
+   l.use='shop'
+   plot(l.x,l.z,l.w,l.d,false,{y:l.y,end:l.y,front:l.z,d:l.d},l.a,false,true)
+  }
   block.solid=false
   const wall=(x,z,w,d)=>{
    const q=shopPoint(l,x,z)
@@ -814,4 +853,26 @@ export function survey(chart,port,bare=false){
  return {shops,watches,spring,square:wardPlan,pens,slip,yard,port,great,seed,yaw,world,local,level,height,spawn,npc,emissary,ground,boards,finger,front,walks,paved,
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
+}
+
+// The quay rooms and the street shops all open on local +z. Lead a
+// visitor round the corner before pointing through the opening. Keep
+// to the stair side of the quay rooms, clear of the drop at the ends.
+export function roomDoor(town,q,target){
+ if(!town||!q||!target)return
+ const a=town.local(q.x,q.z),b=town.local(target.x,target.z)
+ for(const l of town.lots){
+  if(!l.inside||l.plot?.gone)continue
+  const X=l.w/2,Z=l.d/2,here=inShop(l,a),there=inShop(l,b)
+  const inside=p=>Math.abs(p.x)<X&&Math.abs(p.z)<Z
+  const leaving=inside(here)
+  if(leaving===inside(there))continue
+  const forward=here.z>Z-.65&&Math.abs(here.x)<l.inside.door/2
+  if(forward&&!leaving)return
+  const side=!leaving&&here.z<Z-.3
+  const behind=here.z< -Z&&Math.abs(here.x)<X+.5
+  const sign=behind&&(l.room||l.hall)?-Math.sign(l.x):Math.sign(here.x)||1
+  const point=shopPoint(l,side?sign*(X+1):0,side&&behind? -Z-1:Z+.85)
+  return {...town.world(point.x,point.z),name:'Door',y:l.y}
+ }
 }

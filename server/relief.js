@@ -17,6 +17,13 @@ function plan(d){
   if(l.type==='gate'){add(x,z+2);add(x,z-2);continue}
   const pad=l.type==='tower'?.67:1
   if(!l.inside)walls.push({x,z,c,s,u:w*.5*pad-.55,v:l.d*.5*pad-.55,y,top:y+(l.h||l.floors*2.65||2.65)})
+  else if(l.shop){
+   // Opening the quay shops leaves their backs and gable ends standing.
+   // Keep the front clear so a doorway cannot conceal a relief party.
+   const wall=(u,v,a,b)=>walls.push({x:x+c*u+s*v,z:z-s*u+c*v,c,s,u:a,v:b,y,top:y+2.65})
+   wall(0,-l.d/2+.17,w/2-.55,.17)
+   for(const f of [-1,1])wall(f*(w/2-.17),0,.17,l.d/2-.55)
+  }
   for(const side of [-1,1])for(const back of [-1,1]){
    const u=side*(w*.5+.95),v=back*(l.d*.5-.8)
    add(x+c*u+s*v,z-s*u+c*v)

@@ -1,4 +1,9 @@
 import {pendingReplies} from './neighbours.mjs'
+import {isFrenchName} from '../../shared/quebec.js'
+import {workScript} from './work.mjs'
+import {returning} from './returning.mjs'
+import {trades} from '../../shared/trades.js'
+import {clerk} from '../../shared/shopTalk.js'
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
@@ -46,6 +51,321 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'errand.town-coals':'2 1 3',
+ 'errand.town-toll':'1',
+ 'errand.town-map':'1',
+ 'errand.silk-mitten':'2 1 3 4 5',
+ 'errand.town-bell':'2 1 3 4 5 6',
+ 'errand.third-stone':'2 1 3 4 5',
+ 'errand.town-pine':'2 1 3 4',
+ 'errand.town-hook':'2 1',
+ 'errand.town-ache':'2 1',
+ 'errand.town-snow':'2 1',
+ 'errand.town-charcoal':'2 1',
+ 'errand.town-soundings':'2 1 3 4 5',
+ 'errand.town-star':'2 1',
+ 'errand.town-beacon':'2 1 3',
+ 'errand.yellek-siding.missing-mailbag':'2 1 3 4 5 6',
+ 'errand.yellek-siding.dry-water-tank':'2 1 3 4 5 6',
+ 'errand.yellek-siding.turntable-wager':'2 1 3 4 5 6 7 8',
+ 'errand.yellek-siding.platform-planks':'2 1 3 4',
+ 'errand.crown-scale':'2 1 3 4 5 6 7 8',
+ 'errand.deux-boot':'2 1 3 4 5 6',
+ 'errand.deux-letter':'2 1 3 4 5 6 7',
+ 'errand.crown-dues':'2 1 3 4 5 6 7',
+ 'errand.deux-iron':'2 1 3 4 5 6 7 8 9 10',
+ 'errand.deux-pocket':'2 1 3 4 5 6',
+ 'errand.fork-free':'2 1 3 4 5 6',
+ 'errand.elm-prize':'2 1 3 4 5',
+ 'errand.elm-stitch':'2 1 3 4 5 6',
+ 'errand.elm-overprint':'2 1 3 4 5 6',
+ 'errand.deux-votes':'2 1 3 4 5 6 7 8',
+ 'errand.deux-early':'2 1 3 4 5 6',
+ 'errand.saint-seal':'2 1 3 4 5 6',
+ 'errand.saint-sun':'2 1 3 4 5 6',
+ 'errand.saint-name':'2 1 3 4 5 6',
+ 'errand.saint-arrow':'2 1 3 4 5 6 7',
+ 'errand.letter-west':'2 1',
+ 'errand.letter-thorn':'2 1',
+ 'errand.letter-veil':'2 1 3',
+ 'errand.letter-cairn':'2 1',
+ 'errand.letter-elm':'2 1',
+ 'errand.letter-saint':'2 1',
+ 'errand.letter-drift':'2 1',
+ 'errand.letter-ash':'2 1',
+ 'errand.letter-rook':'2 1',
+ 'errand.letter-crown':'2 1',
+ 'errand.letter-bell':'2 1',
+ 'errand.letter-pine':'2 1',
+ 'errand.lamp-wink':'2 1 3 4 5 6 7 8',
+ 'errand.salt-fog':'2 1 3 4 5 6 7',
+ 'errand.salt-pan':'2 1 3 4 5 6 7',
+ 'errand.salt-mile':'2 1 3 4 5 6',
+ 'errand.salt-fin':'2 1 3 4 5 6',
+ 'errand.kiln-loaf':'2 1 3 4 5 6 7',
+ 'errand.kiln-hide':'2 1 3 4 5 6',
+ 'errand.kiln-letter':'2 1 3 4 5 6',
+ 'errand.pine-mast':'2 1 3 4 5 6',
+ 'errand.pine-pitch':'2 1 3 4 5 6 7',
+ 'errand.oak-inlay':'2 1 3 4 5 6',
+ 'errand.veil-breath':'2 1 3 4 5 6',
+ 'errand.rook-boots':'2 1 3 4 5 6 7',
+ 'errand.white-sound':'2 1 3 4 5 6',
+ 'errand.drift-bell':'2 1 3 4 5 6',
+ 'errand.drift-dues':'2 1 3 4 5 6',
+ 'errand.drift-share':'2 1 3 4 5',
+ 'errand.drift-jack':'2 1 3 4 5 6',
+ 'errand.ash-spark':'2 1 3 4 5 6',
+ 'counter.crown-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.crown-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.crown-2':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.crown-3':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.crown-4':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.salt-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.salt-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.lamp-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.lamp-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.pine-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.pine-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.kiln-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.kiln-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.elm-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.elm-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.elm-2':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.elm-3':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.saint-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.saint-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.saint-2':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.saint-3':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.drift-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.drift-1':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.west-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.oak-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.veil-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.thorn-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.cairn-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.rook-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.white-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.bell-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.tarn-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'counter.ash-0':'0 1 2 3 4 5 6 7 8 9 10 11 12',
+ 'errand.town-oak':'1 2 3',
+ 'errand.town-veil':'1 2',
+ 'errand.town-elm':'1',
+ 'errand.town-kiln':'1 2',
+ 'errand.town-white':'1 2 3 4 5',
+ 'errand.town-tarn':'1 2 3 4',
+ 'errand.crown':'1',
+ 'errand.letter-oak':'1',
+ 'errand.letter-lamp':'1',
+ 'errand.letter-salt':'1',
+ 'errand.letter-kiln':'1',
+ 'errand.letter-white':'1',
+ 'errand.letter-tarn':'1',
+ 'ask.west-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.west.baker-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak.hardware-4':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak.tanner-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.oak.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.veil.healer-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn.gun-0':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn.stable-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn.general-2':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.thorn.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn.jeweller-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.cairn.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.general-2':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.charts-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.cloth-3':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.chandler-8':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.stable-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.elm.tanner-7':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp.jeweller-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.lamp.chandler-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.market-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.gun-0':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.baker-7':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.healer-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.saint.fletcher-8':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt.market-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.salt.stable-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln.gun-0':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln.tanner-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln.general-2':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.kiln.market-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.rook.fletcher-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white.chandler-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.white.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.baker-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.chandler-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.charts-7':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.jeweller-8':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.healer-9':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.cloth-3':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.crown.hardware-4':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.bell.jeweller-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine.fletcher-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.pine.healer-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn.market-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.tarn.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift.chandler-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift.charts-6':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.drift.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash-court':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash-market':'welcome work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash-local':'welcome work1 home1 home3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash.general-1':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash.general-2':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash.chandler-5':'work1 work3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash.gun-0':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.ash.cloth-3':'work1 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.human-0':'watch1 watch3 news1',
+ 'ask.human-1':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.human-2':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.human-3':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.human-4':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.human-5':'watch1 watch3 news1',
+ 'ask.elf-0':'watch1 watch3 news1',
+ 'ask.elf-1':'watch1 watch3 news1',
+ 'ask.elf-2':'watch1 watch3 news1',
+ 'ask.elf-3':'watch1 watch3 news1',
+ 'ask.elf-4':'watch1 watch3 news1',
+ 'ask.elf-5':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.dwarf-0':'watch1 watch3 news1',
+ 'ask.dwarf-1':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.dwarf-2':'watch1 watch3 news1',
+ 'ask.dwarf-3':'watch1 watch3 news1',
+ 'ask.dwarf-4':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.dwarf-5':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.orc-0':'watch1 watch3 news1',
+ 'ask.orc-1':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.orc-2':'watch1 watch3 news1',
+ 'ask.orc-3':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.orc-4':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.orc-5':'watch1 watch3 news1',
+ 'ask.vesk-0':'watch1 watch3 news1',
+ 'ask.vesk-1':'watch1 watch3 news1',
+ 'ask.vesk-2':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.vesk-3':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.vesk-4':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.vesk-5':'watch1 watch3 news1',
+ 'ask.gral-0':'watch1 watch3 news1',
+ 'ask.gral-1':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.gral-2':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.gral-3':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.gral-4':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.gral-5':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.krell-0':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.krell-1':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.krell-2':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.krell-3':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.krell-4':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.krell-5':'watch1 watch3 human1 human3 dwarf1 dwarf3 elf1 elf3 orc1 orc3 wet1 morning1 late1 Winter1 Spring1 Summer1 Autumn1 news1',
+ 'ask.fen':'watch1 watch3 news1',
  'near.settle.reef-salvagers.benji':'pass',
  'near.settle.booth-cutters-camp.pat':'pass',
  'near.settle.booth-cutters-camp.emery':'pass',
@@ -409,6 +729,8 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 }
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
+ // A vacant part can have a script before the release owner casts it.
+ if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
  return !!pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
 }}
 export const french={
@@ -534,10 +856,48 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ // Each new keeper owns a full set of lines. Do not play a different
+ // person's performance just because the words or their temper match.
+ for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
+  const o=clerk(town,i+5,0)
+  cast[o.name]??=[cast[o.actor][0],cast[o.actor][1],'as '+o.actor,...cast[o.actor].slice(3)]
+  o.lines.forEach((text,k)=>add('counter.'+town+'-'+i+'.'+k,text,o.name,o.name))
+ }
+ // Retain a recording only while the exact words still occur in the game.
+ // Original multi-part lines include both the narrator and the resident.
+ for(const job of townJobs){
+  if(job.kind==='hunt')continue
+  let serial=0
+  const line=(text,ref)=>{
+   if(!text||text==='What will you do?')return
+   const key=lineKey(text)
+   if(seen.has(key))return
+   const record=returning[key]
+   if(record){
+    const [id,...voices]=record
+    add(id,text,voices.length===1?voices[0]:voices)
+   }else{
+    const id='errand.'+job.id+'.'+(++serial)
+    const [town,role]=(ref||'').split('.'),who=residents[town]?.[role]?.name
+    add(id,text,who&&text!==job.offer&&text.includes('“')?{quote:who}:who||n)
+   }
+  }
+  function pages(steps){
+   for(const step of steps||[]){
+    line(step.text,step.who||step.to)
+    for(const o of step.options||[]){line(o.after);pages(o.then)}
+   }
+  }
+  line(job.rumour);line(job.offer,job.giver);pages(job.steps);line(job.after)
+ }
+ // These pages use page.voice in the same conversation as the job or crew orders.
+ for(const [id,text,name,people] of workScript()){
+  if(!seen.has(lineKey(text,name)))add('ask.'+id,text,name,name,text,'[conversational, '+people+'] ')
+ }
  // Good day, from anybody at all.
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
- for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice)
- for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,how[q.id.split('-')[0]]||'')
+ for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice,q.text,q.direct)
+ for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,q.direct??how[q.id.split('-')[0]]??'')
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
  seaScript(add)
  freed([...camps,...coves],add)
@@ -545,7 +905,7 @@ export function script(){
  list.push(...watch())
  // French people whose lines come from elsewhere than their own household.
  for(const [name,as] of Object.entries(french))if(as)cast[name]=[cast[as][0],cast[as][1],'as '+as,...cast[as].slice(3)]
- for(const l of list)for(const c of l.clips)if(c.who in french&&!c.direct.includes('Québécois'))
+ for(const l of list)for(const c of l.clips)if((c.who in french||isFrenchName(c.who))&&!c.direct.includes('Québécois'))
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  return list
 }

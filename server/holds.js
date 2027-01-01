@@ -652,15 +652,20 @@ export function open(world,h){
   yield* c.act(q,q.t==='singer'?'lute':any(['warm','chat','hear','warm','clap']),22+random()*16,h)
  }
  function* night(q){
+  // Fix the wake time before the walk home. Dawn can pass on the way,
+  // particularly when the lake advances while the town is out of sight.
+  const rise=now()-span(now())+hours.rise+(traits[q.t].up||0)
   const bed=q.h&&c.near().find(b=>b.id===q.h&&b.done)
   if(q.j&&c.near().some(b=>b.id===q.j&&b.kind==='watchtower')&&(floor(now()/DAY)+q.id)%2){yield* trades.guard(q,c.near().find(b=>b.id===q.j));return}
+  if(rise<=now()){yield* leisure(q);return}
   if(bed){
    const atHome=bed.bays?bed.bays.some(a=>inside(a,q,0)):inside(bed,q,0)
    if(!atHome){const s=door(bed,.75);if(!(yield* c.go(q,s,{as:'home',short:.6})))yield* c.go(q,bed,{short:4});if(random()<.4)c.cry(q,'goodnight');const in_=hall(bed);if(in_&&distance(q,s)<1.5)yield* c.go(q,in_,{as:'home'})}
    c.set(q,{a:'sleep',in:bed.id})
   }
   else yield* sit(q,4)
-  let left=hours.rise+(traits[q.t].up||0)-span(now());if(left<0)left+=DAY;yield now()+min(left,900)+random()*20;delete q.in
+  if(rise>now())yield rise+random()*20
+  delete q.in
   if(bed){
    const in_=hall(bed),s=door(bed,.75)
    if(in_)c.set(q,{a:'idle',x:r1(in_.x),z:r1(in_.z)})

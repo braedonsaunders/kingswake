@@ -12,12 +12,13 @@ import {streetPlan,whereabouts} from '../shared/streetLife.js'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 const atlas=loadAtlas(),towns=atlas.ports.map(p=>district(atlas,p))
-function crowd(d){
+function plan(d){
  const job=streetPlan(d)
  let result
  do result=job.next();while(!result.done)
- return result.value.list
+ return result.value
 }
+const crowd=d=>plan(d).list
 
 test('two neighbouring seats hang over open water in fair daylight in every town',()=>{
  for(const d of towns){
@@ -91,5 +92,65 @@ test('inn glazing passes all the way through the masonry, leaving the sill, cent
    assert.ok(!blocked(x,1.7)&&blocked(x,.9)&&blocked(x,2.6))
   }
   assert.ok(blocked(0,1.7))
+ }
+})
+
+test('High-Anchor has a guard on the gate, both quays, the market and the climb all night',()=>{
+ const d=towns.find(d=>d.port.id==='crown'),day=rounds(d)
+ const guards=day.who.filter(w=>w.kind==='guard'),{bodies}=plan(d)
+ const roads=[p=>Math.abs(p.x)<5&&p.z>=-22,p=>p.x<-10&&p.z>0,p=>p.x>10&&p.z>0,p=>p.z<-24&&p.z>-66,p=>p.z<-66]
+ for(let t=1500;t<2240;t+=1){
+  const watch=guards.map(w=>day.at(w.k,t))
+  assert.ok(roads.every(road=>watch.some(road)),t+' missing a post')
+  for(const p of watch){
+   const a=d.world(p.x,p.z)
+   assert.ok(!d.blocked(a.x,a.z)&&d.level(p.x,p.z)>.6,t+' guard off the road')
+   assert.ok(!bodies.some(b=>Math.hypot(p.x-b.x,p.z-b.z)<b.r+.3),t+' guard in a stall')
+  }
+ }
+})
+
+test('porters carry goods up the gate steps, keep wheels on the quay and go home',()=>{
+ const d=towns.find(d=>d.port.id==='crown'),list=crowd(d)
+ const porters=list.filter(q=>q.job==='porter'&&!q.lane)
+ let uphill=0,wheels=0
+ for(const q of porters){
+  const start=q.legs[0].at,end=q.legs[1].at
+  if(q.delivery&&q.home.length>1){
+   const approach=whereabouts(q,q.on-.5)
+   assert.ok(approach.walking&&Math.hypot(approach.x-start.x,approach.z-start.z)<.6)
+  }
+  if(q.load==='barrow')wheels++
+  if(start.z>0&&end.z<-24)uphill++
+  for(let t=q.on;t<q.on+q.span;t+=.3){
+   const p=whereabouts(q,t),a=d.world(p.x,p.z)
+   assert.ok(!d.blocked(a.x,a.z)&&d.level(p.x,p.z)>.6,q.load+' at '+p.x+','+p.z)
+   if(q.load==='barrow')assert.ok(p.z>0)
+  }
+  assert.equal(whereabouts(q,1450),null)
+ }
+ assert.ok(uphill>=5&&wheels>=2)
+ assert.ok(list.some(q=>q.scene==='stew'&&whereabouts(q,1458)?.clip==='stir'))
+ assert.ok(!list.some(q=>q.kind==='scene'&&whereabouts(q,1580)))
+})
+
+test('High-Anchor workers keep to the two back streets and the work surfaces that exist',()=>{
+ const d=towns.find(d=>d.port.id==='crown'),list=crowd(d)
+ for(const x of [-30.3,37])assert.ok(list.some(q=>q.scene==='yard'&&Math.abs(q.x-x)<1&&whereabouts(q,720)))
+ for(const p of d.lots.filter(l=>l.type==='workyard')){
+  const hands=list.filter(q=>q.work===p.work)
+  assert.ok(hands.some(q=>whereabouts(q,720)),p.work)
+  for(const q of hands){
+   const a=d.world(q.x,q.z)
+   assert.ok(!d.blocked(a.x,a.z)&&d.level(q.x,q.z)>.6,p.work)
+   assert.ok((p.x-q.x)*Math.sin(q.a)+(p.z-q.z)*Math.cos(q.a)<0,p.work)
+   assert.equal(whereabouts(q,1580),null)
+  }
+ }
+ const speakers=list.filter(q=>q.exchange!==undefined)
+ assert.ok(speakers.length>1)
+ for(const q of speakers){
+  const turns=new Set(Array.from({length:28},(_,n)=>whereabouts(q,q.on+n)?.clip))
+  assert.ok(turns.has('chat')&&turns.has('hear'))
  }
 })

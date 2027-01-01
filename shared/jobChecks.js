@@ -1,18 +1,31 @@
+import {shopPoint} from './shops.js'
 import {byRoad} from './marches.js'
 
-export function townSite(step,d){
+import {portFinds} from './dives.js'
+const diveFor={dues:'crown',seal:'saint',chest:'drift',pearl:'oak'}
+export function townSite(step,d,w){
  const [port,kind]=step.site.split('.')
+ const id=diveFor[step.options?.[0]?.need]
+ if(id&&!w?.salvage?.[id]){
+  const {x,z,label}=portFinds.find(q=>q.id===id)
+  return {x,z,r:2,name:label,area:d.port.name,dive:true}
+ }
+ const shop=d.shops.find(l=>l.shop.kind===kind)
+ if(shop){
+  const q=shopPoint(shop,0,shop.d/2+.64)
+  return {...d.world(q.x,q.z),name:step.label,area:d.port.name,r:2.4}
+ }
  const inn=d.lots.find(l=>l.room)
- const at=kind==='road'?byRoad.get('road-'+port):kind==='pier'?d.spawn:inn&&d.world(inn.x,inn.z)
+ const at=kind==='road'?byRoad.get('road-'+port):kind==='pier'?d.spawn:kind==='inn'&&inn&&d.world(inn.x,inn.z)
  if(!at)return null
  return {x:at.x,z:at.z,name:step.label,area:d.port.name,r:kind==='road'?12:5,kind:'choose'}
 }
 
 export const progressOf=p=>({
- logging:p.skills?.logging||0,mining:p.skills?.mining||0,
+ victory:p.ship?.victories||0,logging:p.skills?.logging||0,mining:p.skills?.mining||0,
  landed:p.angling?.landed||0,released:p.angling?.released||0
 })
-const tasks={logging:'Split a fresh trunk',mining:'Mine stone or dig with a spade',landed:'Land a fresh fish',released:'Release a fresh catch'}
+const tasks={victory:'Defeat a hostile ship at sea',logging:'Split a fresh trunk',mining:'Mine stone or dig with a spade',landed:'Land a fresh fish',released:'Release a fresh catch'}
 const tools={lantern:'lantern',pick:'pick',hammer:'mallet',shovel:'spade'}
 export function choiceBlock(w,p,entry,option){
  const {need}=option,site=entry.step.site
@@ -21,6 +34,16 @@ export function choiceBlock(w,p,entry,option){
   if(!camp?.cleared&&!camp?.retired)return 'Clear the camp first.'
  }
  if(!need)return ''
+ if(need==='sailing'&&!(p.skills?.sailing>=3))return 'Reach Sailing 3'
+ if(need.startsWith('road-')){
+  const camp=w.province.encounters?.[need]
+  if(!camp?.cleared&&!camp?.retired)return 'Clear '+byRoad.get(need).name
+ }
+ if(need==='dues'&&!w.salvage?.crown)return 'Dive for the iron strongbox off High-Anchor'
+ if(need==='seal'&&!w.salvage?.saint)return 'Lift the pilgrim seal off Sturgeon’s Gate'
+ if(need==='chest'&&!w.salvage?.drift)return 'Dive for the shipwright’s chest off Lungehold'
+ if(need==='pearl'&&!w.salvage?.oak)return 'Gather the amber pearl off Sylhaven'
+ if(need==='stars'&&!p.jobs?.done?.['town-star'])return 'Follow the nine stars to Hammer Point'
  if(tools[need]&&p.tool!==need)return 'Equip your '+tools[need]
  if((need==='climb'||need==='hands')&&p.tool!=='hands')return 'Free both hands'
  if(need==='climb'&&(p.travel?.steps||0)<55)return 'Walk another '+Math.ceil(55-(p.travel?.steps||0))+' m'

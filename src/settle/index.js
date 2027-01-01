@@ -9,7 +9,7 @@ import {croft} from './buildings.js'
 import {dragMarks} from './remains.js'
 import {drawYard} from './yards.js'
 import {startYardFoliage,finishYardFoliage,addYardGardenProp,addYardShrubInstance} from './yardFoliage.js'
-import {drawProp} from './props.js'
+import {drawProp,drawFind} from './props.js'
 import {seatsOutdoors} from '../../shared/settle/kit.js'
 import {log} from '../backwoods.js'
 import {makeSettleLife} from './life.js'
@@ -77,6 +77,7 @@ export function* settle(kit,art){
  const boats=[],{site:s,ground}=kit
  yield* stillThings(kit,boats,art)
  if(s.id===FERRY_ID)launch(kit)
+ for(const mark of s.marks)if(mark.find?.model)drawFind(kit,mark)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.
  for(const [i,q] of seatsOutdoors(s).entries()){
   const y=q.y??ground(q.x,q.z),m=kit.b.at(q.x,y,q.z,q.a)

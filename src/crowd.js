@@ -60,6 +60,9 @@ export function makeCrowd(g){
   step(vx,vz,dt=1/60){
    if(!g.walker)return [vx,vz]
    const q=g.walker,want=hypot(vx,vz)
+   // A hand can be standing at the end of a plank when the owner arrives.
+   // Keep both feet planted until the owner takes a step.
+   if((q.aboard||q.gang)&&want<.001)return [0,0]
    jam.s=jam.soft?jam.s+dt:max(0,jam.s-dt*2);jam.soft=false
    // Nobody can shut anybody in. Push on for a second against someone with
    // a wall on either side and the two of you squeeze past each other.

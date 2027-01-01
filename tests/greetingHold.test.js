@@ -58,3 +58,14 @@ test('a walker stops for a greeting and follows the corner after it',()=>{
  assert.equal(q.clip,'walk')
  crowd.dispose()
 })
+
+test('a speaker across an inn table answers within the job guide’s talking distance',()=>{
+ const guest={x:0,y:0,z:-3.18,who:{index:0,ready:()=>true}}
+ const g={walker:{x:0,y:0,z:0,yaw:0},townAt:()=>({port:{id:'cairn'},npc:[{role:'weigher'}]}),
+  towns:{near:(x,z,r)=>r>=-guest.z?[guest]:[]},p:{},w:{province:{}}}
+ const people=makePeople(g)
+ assert.equal(people.near()?.who,guest.who)
+ assert.ok(!people.near({...g.walker,yaw:.55}))
+ guest.z=-3.25
+ assert.ok(!people.near())
+})

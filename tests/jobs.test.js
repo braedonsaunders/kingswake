@@ -1,3 +1,4 @@
+import {roadsideKeys} from './roadsideKeys.js'
 import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,7 +8,7 @@ import {tickJobs,hurtEscort} from '../server/jobs.js'
 import {absent} from '../shared/citizens.js'
 import {carried,cargoNames} from '../shared/goods.js'
 import {places as settlePlaces} from '../shared/settle/index.js'
-import {setPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
+import {setPlaces,addPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,bundleText,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
 
 // Three invented test jobs covering find, ask, bring, carry, choose + branches,
 // and persistent world changes, in the exact shape shared/settle/* uses.
@@ -199,6 +200,9 @@ test('Play find, ask, and choose on every branch with world changes and goods ac
   game.action(p,pkt(p,'test_ledger','step'))
   assert.equal(p.jobs.open.test_ledger.s,1)
   assert.equal(personMark('alder','bram',p.jobs,w,p.id),'step')
+  const targets=new Set([stepTarget(readJob('test_ledger',p.jobs),w.time,w,p.id).personKey])
+  assert.equal(personMark('alder','bram',p.jobs,w,p.id,targets),'step')
+  assert.equal(personMark('alder','maren',p.jobs,w,p.id,targets),'')
 
   // Step 1: ask Bram.
   moveToJob(game,p,'test_ledger')
@@ -763,16 +767,20 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
  }
 
  // 2. Play every currently resolved job on every branch from accept to done.
+ const earlier=new Set([...roadsideKeys.flatMap(row=>row[2]),'west-arm-ferry.tallow-sheaves'])
  const game=new World()
  game.w.time=600 // midday so all villagers are awake and outside
- const p=game.add('runner','Runner')
+ const p=game.add('runner','Runner'),mate=game.add('mate','Mate')
+ p.kin=[mate.id];mate.kin=[p.id]
  let playedJobs=0,playedBranches=0
  for(const job of jobs){
   const branches=allBranches(job)
   const playable=branches.every(b=>flattenSteps(job.steps,b).list.every(st=>resolvedStep(job,st)))
   if(!playable)continue
   playedJobs++
-  for(const branch of branches){
+  const returned=earlier.delete(job.id)
+  for(const branch of branches)for(const pair of returned?[false,true]:[false]){
+   mate.jobs=emptyJobs();mate.travel=null;mate.goods={};mate.held={};mate.ship.goods={}
    playedBranches++
    // A chapter of the story opens once the one before it is behind you.
    p.jobs=emptyJobs();for(const o of jobs)if(o.next===job.id)p.jobs.done[o.id]=1
@@ -787,9 +795,14 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    const offerTgt=stepTarget(readJob(job.id,p.jobs),game.w.time,game.w,p.id)
    assert(offerTgt,'expected offer target for '+job.id)
    standAt(p,offerTgt)
+   if(pair)standAt(mate,offerTgt)
    game.action(p,pkt(p,job.id,'accept'))
    assert(p.jobs.open[job.id]||p.jobs.done[job.id],'failed to accept '+job.id)
 
+   if(pair){
+    game.action(mate,pkt(mate,job.id,'join'))
+    assert.ok(mate.jobs.open[job.id],job.id)
+   }
    let bi=0,guard=0
    const totalDebited={}
    while(p.jobs.open[job.id]&&guard++<30){
@@ -799,6 +812,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     const tgt=stepTarget(entry,game.w.time,game.w,p.id)
     assert(tgt,'missing step target on '+job.id+' step '+entry.index)
     if(!tgt.anywhere)standAt(p,tgt)
+    if(pair)standAt(mate,p.travel)
 
     if(st.do==='find'||st.do==='ask'){
      game.action(p,pkt(p,job.id,'step'))
@@ -849,6 +863,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
      assert(dest&&dest.kind==='escort','expected escort destination on '+job.id)
      esc.x=dest.x;esc.z=dest.z
      standAt(p,dest)
+     if(pair)standAt(mate,dest)
      tickJobs(game)
     }else{
      assert.fail('unhandled step type '+st.do+' in '+job.id)
@@ -856,6 +871,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    }
    assert(!p.jobs.open[job.id],'job did not finish: '+job.id)
    assert(p.jobs.done[job.id],'job not recorded done: '+job.id)
+   if(pair)assert.deepEqual(mate.jobs.done[job.id],p.jobs.done[job.id],job.id)
    assert.equal(p.gold,500+(expectedReward.gold||0),'gold reward mismatch on '+job.id+' branch '+JSON.stringify(branch))
    for(const [k,v] of Object.entries(expectedReward)){
     if(k==='gold')continue
@@ -863,6 +879,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    }
   }
  }
+ assert.deepEqual([...earlier],[])
  assert(playedJobs>=1,'expected playable region jobs, got '+playedJobs)
  assert(playedBranches>=1,'expected playable branches, got '+playedBranches)
 })
@@ -902,4 +919,29 @@ test('everybody who is ever walked somewhere is known by the key of the person a
   n++;assert(resolvePerson(step.who,job._place)?.key,job.id+' walks with nobody')
  }
  assert(n>=4,n+' escorts')
+})
+
+test('absolute instructions name the destination even when the chapter opens elsewhere',()=>{
+ const job={_place:'listening-stone',_giver:{place:'cairn'}}
+ assert.equal(stepWorldPos(job,{x:-30440,z:3625}).area,'Hammer Point')
+ assert.equal(stepWorldPos(job,{x:-27900,z:3200}).area,'The wilds')
+})
+
+test('job rewards and missing goods distinguish a single tool or berry from several',()=>{
+ assert.equal(bundleText({tools:1,ore:6,gold:20}),'1 tool · 6 iron · 20 crowns')
+ assert.equal(bundleText({food:1,juniper:1}),'1 ration · 1 juniper berry')
+ assert.equal(bundleText({tools:2,juniper:3}),'2 tools · 3 juniper berries')
+})
+
+test('a new page of dialogue can add an offer and a prerequisite after the first visit',()=>{
+ const {p,w}=fixture()
+ const mark=()=>personMark('alder','newcomer',p.jobs,w,p.id,new Set())
+ assert.equal(mark(),'')
+ const place=samplePlaces[0],offer={id:'later',giver:'newcomer',steps:[]}
+ addPlaces([{...place,jobs:[offer]}])
+ assert.equal(mark(),'offer')
+ addPlaces([{...place,jobs:[{id:'first',giver:'bram',next:'later',steps:[]}]}])
+ assert.equal(mark(),'')
+ p.jobs.done.first=1
+ assert.equal(mark(),'offer')
 })

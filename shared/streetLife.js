@@ -11,6 +11,7 @@ import {racers} from '../shared/youngsters.js'
 import {neighbours} from './streetYards.js'
 import {ends as pierOf,wayDown} from '../shared/ferries.js'
 import {roundOf,raise,elapsed,pace as lampPace} from './lamplighter.js'
+import {deliveries,shifts} from './anchorStreets.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
 const men=['docker','sailor','rover','smith','cook','elder','clerk','merchant'],wives=['goodwife','maid','crone','deckhand']
@@ -59,9 +60,18 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  // A table wants four legs on the same step.
  const flat=(x,z,r)=>{const y=d.level(x,z);for(let k=0;k<8;k++)for(const u of [.5,.95])if(abs(d.level(x+sin(k*PI/4)*r*u,z+cos(k*PI/4)*r*u)-y)>.09)return false;return true}
  const deal=dealer(rnd),dress=as=>outfit(as,rnd),hands=['docker','sailor','deckhand','smith'],lowest=min(d.high-8,d.back-14),long=d.street<-60
+ // Keep stall sites outside the deep shop rows and off the night watch
+ // route. Moving a workbench must not reshuffle the market on the road.
  const inn=d.lots.find(l=>l.room)
+ const anchor=d.port.id==='crown'
  let n=0
- for(let z=d.tip;z>lowest;z-=1.5){for(let x=-24;x<=24;x+=1.5){if(inn&&abs(x-inn.x)<inn.w/2&&abs(z-inn.z)<inn.d/2)continue;if(map.at(round(x/cell),round(z/cell)))open.push([x,z])}if(++n%2===0)yield}
+ for(let z=d.tip;z>lowest;z-=1.5){for(let x=-24;x<=24;x+=1.5){
+  if(anchor&&abs(x)>18&&d.shops.some(l=>abs(x-l.x)<l.d/2+.75&&abs(z-l.z)<l.w/2))continue
+  if(anchor&&z<=-24&&z>=-66&&abs(x)<4.5)continue
+  if(anchor&&x<-4&&abs(z+93)<2.5)continue
+  if(inn&&abs(x-inn.x)<inn.w/2&&abs(z-inn.z)<inn.d/2)continue
+  if(map.at(round(x/cell),round(z/cell)))open.push([x,z])
+ }if(++n%2===0)yield}
  const hub=map.near(...(d.square?.hub||[0,(d.street+d.back)/2]),6),home=hub&&{x:hub.i*cell,z:hub.j*cell},list=[],goods=[],bodies=[],pots=[]
  if(!home)return {list,goods,bodies,pots}
  const doors=ok.filter(p=>p.act==='knock'),area=open.length*2.25
@@ -219,7 +229,9 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    continue
   }
   const child=young.includes(q.as),walk=(q.home?.length||0)/1.15
-  q.off=min(q.off,(child?1350:q.kind==='angler'?1370:1430)-walk-i%43)
+  // At the keep, supper and the game go on while the last stalls pack up.
+  const late=d.port.id==='crown'&&!q.lane&&['stew','dice','lute'].includes(q.scene)
+  q.off=min(q.off,(child?1350:q.kind==='angler'?1370:late?1560:1430)-walk-i%43)
   if(child)q.off=min(q.off,1225+i%14)
  }
  // At the door a parent waves the children in from the square.
@@ -258,6 +270,66 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  const lights=roundOf(d);if(lights.legs.length)list.push({...lights,as:'sailor',look:dress('sailor'),size:1})
  const slip=d.front?.list.find(p=>p.kind==='slipway')
  if(slip)list.push({kind:'wright',as:'docker',look:dress('docker'),size:1,x:slip.f*(slip.q+slip.u-2.32),z:7,a:-slip.f*PI/2})
+ if(d.port.id==='crown'){
+  // Keep the existing dockers and their street keys. Assign the long
+  // deliveries first, hiring extra hands only at the end of the roll.
+  const hands=list.filter(q=>q.job==='porter'&&!q.lane)
+  const stop=(x,z)=>{
+   const p=free.near(x,z,3)
+   return p&&{x:p.i*cell,z:p.j*cell,a:z>0?PI:Math.sign(-x)*PI/2,act:'gaze'}
+  }
+  for(const [i,[as,load,x,z,u,v]] of deliveries.entries()){
+   const A=stop(x,z),B=stop(u,v)
+   if(!A||!B)continue
+   const r=way(free,A,B);yield
+   if(!r||r.length>hypot(A.x-B.x,A.z-B.z)*1.8)continue
+   const back={points:r.points.slice().reverse(),run:r.run.map(n=>r.length-n).reverse(),length:r.length}
+   const speed=1.09+rnd()*.28,walk=r.length/speed,stay=4.7+rnd()*2,span=2*(walk+stay)
+   const legs=[{at:A,r,from:0,walk,stay},{at:B,r:back,from:walk+stay,walk,stay}]
+   if(!load){
+    if(out<3)list.push({kind:'walk',job:'stroll',as,look:dress(as),size:1,legs,speed,span,shift:0,on:-DAY,off:DAY*2,side:0})
+    continue
+   }
+   const gap=p=>hypot(p.x-A.x,p.z-A.z)
+   const pool=z>0?doors.filter(p=>p.z>0):doors
+   const front=pool.reduce((a,b)=>gap(a)<gap(b)?a:b,pool[0]||home)
+   const entry=yield* path(front,A)
+   if(!entry)continue
+   let q=hands.shift()
+   if(!q){
+    q={kind:'walk',job:'porter',as,look:dress(as),size:.97+rnd()*.07}
+    list.push(q)
+   }
+   // End the last trip at the collection point, then walk home.
+   const on=10+((i*37)%89),close=1400-entry.length/1.15
+   Object.assign(q,{delivery:true,legs,home:entry,span,shift:-on,speed,on,off:on+floor((close-on)/span)*span,side:0,load})
+  }
+  // Short shifts near doors. The slipway cottage is off the paving,
+  // so its clerk uses the same front step as the other yard hands.
+  for(const [as,clip,thing,x,z,a,on,off,work] of shifts){
+   if(work&&!d.lots.some(p=>p.work===work))continue
+   const w=d.world(x,z)
+   if(d.blocked(w.x,w.z)||d.level(x,z)<.6)continue
+   const lane=!d.paved(x,z),gap=p=>hypot(p.x-x,p.z-z)
+   let door,route
+   if(lane){
+    const house=d.lots.find(l=>l.use==='outskirts'&&gap(l)<l.d)
+    if(!house)continue
+    const step=house.d/2+.75
+    door={x:house.x+sin(house.a)*step,z:house.z+cos(house.a)*step}
+    const length=gap(door)
+    route={points:[[door.x,door.z],[x,z]],length,run:[0,length]}
+   }else{
+    door=doors.reduce((a,b)=>gap(a)<gap(b)?a:b,doors[0]||home)
+    route=yield* path(door,{x,z})
+   }
+   if(route)list.push({as,look:dress(as),size:.97+rnd()*.07,kind:'scene',scene:'yard',work,lane,x,z,a,clip,thing,on,off,door,home:route})
+  }
+  // Take turns across the table, leaving those with mugs or baskets free to use them.
+  let turn=0
+  for(const q of list)if(!q.lane&&(q.scene==='gossip'||q.scene==='dice')&&q.clip!=='sit'&&!q.thing)
+   q.exchange=turn++*6.8
+ }
  return {list,goods,bodies,pots}
 }
 function onRounds(q,hour){
@@ -297,7 +369,7 @@ export function whereabouts(q,time){
  if(q.kind==='lamps')return onRounds(q,hour)
  if(q.kind==='wright')return hour>35&&hour<1450?{x:q.x,z:q.z,a:q.a,clip:'caulk',run:hour,thing:'mallet'}:null
  if(q.sky&&weatherAt(time,q.sky.x,q.sky.z).rain>.15)return null
- if(q.kind==='walk'&&hour<=q.off){
+ if(q.kind==='walk'&&hour<=q.off&&(!q.delivery||hour>=q.on)){
   if(hour<q.on)return null
   const t=(((q.off>DAY?time:hour)+q.shift)%q.span+q.span)%q.span;let i=q.legs.length-1;while(i&&q.legs[i].from>t)i--
   const l=q.legs[i],s=t-l.from,out=i%2===0,cart=q.load==='barrow',[gait,thing]=q.job==='porter'&&(out||cart)?loads[q.load]:['walk',q.thing]
@@ -345,6 +417,15 @@ export function whereabouts(q,time){
  if(hour<q.on&&q.home){const run=(hour-q.on+walk)*1.15,p=along(q.home,run);return {...p,clip:'walk',run,thing:null,walking:true}}
  if(hour>q.off&&q.home){const run=(hour-q.off)*1.15,p=along(q.home,q.home.length-run);return {x:p.x,z:p.z,a:p.a+PI,clip:'walk',run,thing:null,walking:true}}
  if(q.kind==='champ'){const s=(time+q.x)%19;return {x:q.x,z:q.z,a:q.a+.5*sin(time*.23),clip:s<3?'cheer':s<11?'idle':s<14?'wave':'gaze',run:s,thing:null}}
+ if(q.clip==='ahoy'){
+  const run=(hour-q.on)%31
+  return {x:q.x,z:q.z,a:q.a+.23*sin(run*2*PI/31),clip:run<4.8?'ahoy':'gaze',run,thing:null}
+ }
+ if(q.exchange!==undefined){
+  const beat=((time+q.exchange)%27+27)%27
+  const clip=beat<6.8?'chat':beat<13.6?'hear':beat<15.5?(q.scene==='dice'?'cheer':'wave'):beat<21?'gaze':'hear'
+  return {x:q.x,z:q.z,rise:q.rise,a:q.a+.17*sin(beat*2*PI/27),clip,run:beat,thing:null}
+ }
  return {x:q.x,z:q.z,rise:q.rise,a:q.a,clip:q.clip,run:hour-q.on,thing:q.clip==='lift'?(hour-q.on)*.19%1<.83?'crate':null:q.thing}
 }
 // Off to the end of the pier, and home again when the race has been talked over.

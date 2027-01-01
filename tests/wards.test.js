@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
-import {district} from '../shared/streets.js'
+import {district,roomDoor} from '../shared/streets.js'
 import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
 import {World} from './sailors.js'
-import {revision} from '../shared/wards.js'
+import {revision,stairTurn} from '../shared/wards.js'
 import {quarter} from '../shared/peoples.js'
 
 const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
@@ -14,18 +14,27 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
  for(const {port,lots} of towns){
   if(port.people.length!==7)continue
   const original={...port,people:port.people.slice(0,4)}
-  for(const p of lots)if(p.type==='house'&&p.inside){
+  for(const p of lots)if(p.type==='house'&&p.inside&&!p.shop?.people){
    assert.equal(quarter(port,p.x,p.z),quarter(original,p.x,p.z),port.id+' '+(p.shop?.kind||p.use))
   }
  }
 })
 
+test('the roots on the Lothalen steps keep the eye out of the bark',()=>{
+ const bell=towns.find(d=>d.port.id==='bell')
+ const stair=bell.lots.find(p=>p.type==='tower'&&p.z===-15)
+ assert.ok(bell.blocked(-30810.86,2709.71))
+ const outside=bell.world(stair.x,stair.z+stair.rad*1.27+.4)
+ assert.ok(!bell.blocked(outside.x,outside.z))
+})
+
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
 function streets(d){
+ const back=Math.min(d.high-4,...d.shops.map(l=>l.z-l.d))
  const queue=[[0,4]],seen=new Set(),points=[]
  for(let i=0;i<queue.length;i++){
   const [x,z,y]=queue[i],key=x*4096+z
-  if(seen.has(key)||!d.paved(x,z)||z<d.high-4||z>12)continue
+  if(seen.has(key)||!d.paved(x,z)||z<back||z>12)continue
   const level=d.level(x,z)
   if(Math.abs(level-y)>.55)continue
   seen.add(key)
@@ -88,4 +97,28 @@ test('an old lake clears new walls once, including carried riders and loot',()=>
  assert.equal(land.piles[0].goods.wood,8)
  assert.equal(after.save().towns.cairn[2],revision('cairn'))
  assert.deepEqual(new World(after.save()).people.reed.travel,after.people.reed.travel)
+})
+
+test('the compass takes the bend on the way to the court and back to the pier',()=>{
+ for(const town of towns.filter(d=>d.square?.bend)){
+  const road=town.square.through.map(([x,z])=>town.world(x,z))
+  const quay=town.world(0,5),court=town.world(0,-33)
+  assert.deepEqual(stairTurn(town,quay,court),road[1])
+  assert.deepEqual(stairTurn(town,road[1],court),road[2])
+  assert.deepEqual(stairTurn(town,road[2],quay),road[1])
+  assert.equal(stairTurn(town,road[3],court),undefined)
+  assert.equal(stairTurn(town,quay,town.world(0,-800)),undefined)
+ }
+})
+
+test('a speaker on the far side of the inn wall leads the caller round to the door',()=>{
+ const d=towns.find(d=>d.port.id==='bell'),inn=d.lots.find(l=>l.room)
+ const joy=d.world(inn.x-5.5,inn.z-1.28),wall=d.world(inn.x-5.5,inn.z-inn.d/2-.31)
+ const back=roomDoor(d,wall,joy),front=roomDoor(d,back,joy),door=roomDoor(d,front,joy)
+ assert.ok(d.local(back.x,back.z).x>inn.x+inn.w/2)
+ assert.ok(d.local(front.x,front.z).z>inn.z+inn.d/2)
+ assert.ok(Math.abs(d.local(door.x,door.z).x-inn.x)<.01)
+ assert.equal(roomDoor(d,door,joy),undefined)
+ assert.equal(roomDoor(d,joy,joy),undefined)
+ assert.deepEqual(roomDoor(d,joy,wall),door)
 })

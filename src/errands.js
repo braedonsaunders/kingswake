@@ -102,11 +102,20 @@ export const acts={
   put(b.R,-1,[-.075+.12*turn,.111+s+.07*turn,-.318-.06*turn],{way:[.7,.5,-.5],palm:[.1,.5,-.8]})
  },
  ledger(b,t){ledger(b,.012*sin(t*3))},
- count(b,t){acts.tally(b,t);ledger(b)},
+ count(b,t){acts.tally(b,t,{book:true});ledger(b)},
  // A tally: point, count, start again.
- tally(b,t){
+ tally(b,t,{book}={}){
   const n=floor(t*1.35),f=t*1.35-n,at=((n*7)%5-2)*.13,jab=sin(PI*min(1,f*1.6))
   b.head.rotation.x=-.12+.03*jab;b.head.rotation.y=at*.8;b.chest.rotation.y+=at*.35
+  if(book){
+   // Count across a line with a fingertip, looking up at the stock
+   // at the end of the line. Keep the same beat as the spoken tally.
+   const look=ease(sin(t*1.69),.46,.93)
+   b.head.rotation.x-=.18*(1-look)
+   put(b.R,-1,[-.028+at*.19-.12*look,.15-.04*jab-.05*look,-.32-.23*look],
+    {way:[.7-.46*look,.4-.65*look,-.65],palm:[0,-.75,-.5]})
+   return
+  }
   b.R.a.rotation.set(1.12+.1*jab,at,-.06);b.R.e.rotation.set(.36-.16*jab,0,0);b.R.h.rotation.set(-.12+.2*jab,.4,0)
  },
  // Knees, not the back. Up with it, a moment to feel the weight, and down.
@@ -142,8 +151,17 @@ export const acts={
  },
  mend(b,t,o){
   const s=sin(t*2.6),p=ease(sin(t*.47),.5,.9);b.chest.rotation.x-=.34;b.head.rotation.x-=.26;b.head.rotation.y=.12*sin(t*.6)
-  b.R.a.rotation.set(.92+.1*s+.3*p,.12,-.1);b.R.e.rotation.set(.9-.34*max(0,s)+.3*p,-.35,0);b.R.h.rotation.set(-.1+.3*s,.5,0)
-  if(!o.loaded){b.L.a.rotation.set(.92,-.12,.1);b.L.e.rotation.set(.92,.35,0);b.L.h.rotation.set(-.1,-.5,0)}
+  if(o.loaded){
+   b.R.a.rotation.set(.92+.1*s+.3*p,.12,-.1);b.R.e.rotation.set(.9-.34*max(0,s)+.3*p,-.35,0);b.R.h.rotation.set(-.1+.3*s,.5,0)
+  }else{
+   // Pin the work to the barrel or bench and pull each stitch tight.
+   // The wrists follow the work, even on long-armed figures.
+   const pull=max(0,s)**2,y=.954/(o.size||1)
+   if(y<.935)bend(b,.935-y)
+   put(b.L,1,[.094,y,-.60],{on:null,way:[-.3,-.23,-1],palm:[0,-1,0]})
+   put(b.R,-1,[-.046-.14*pull,y+.004+.16*pull+.073*p,-.592+.115*pull+.04*s],
+    {on:null,way:[.34,-.22,-1],palm:[0,-1,0]})
+  }
  },
  tend(b,t){
   const s=.5-.5*cos(t*1.5);bend(b,.06+.055*s)
@@ -191,12 +209,13 @@ export const acts={
   wield(b.L,1,at,D,[-1,0,.1],-2.3,[.8,-.5,.3]);const two=at.map((v,i)=>v-D[i]/l*by)
   wield(b.R,-1,two,D,[1,.1,0],-2.3,[-.7,-.6,.2]);b.hips.rotation.y=-.12*back+.08*hit
  },
- hammer(b,t){
+ hammer(b,t,o={}){
   const c=t/.92%1,up=ease(c,.05,.5)*(1-ease(c,.54,.68)),rest=ease(sin(t*.41),.86,.95),k=up*(1-rest)
   b.chest.rotation.x-=.2-.06*k;b.chest.rotation.y+=-.14*k;b.head.rotation.x-=.2;bend(b,.006)
   // The face is the flat end of the head, opposite the narrow peen.
-  wield(b.L,1,[.14,.975+.29*k,-.57+.15*k],[0,.08+.95*k,-1+.81*k],[-1,0,0],-1.75)
-  put(b.R,-1,[-.15,.92,-.65],{on:null,way:[.25,-.2,-1],palm:[0,-1,0]})
+  const link=o.work==='chain',height=link?1.206/o.size:.975
+  wield(b.L,1,[.14,height+.29*k,-.57+.15*k],[0,.08+.95*k,-1+.81*k],[-1,0,0],-1.75)
+  put(b.R,-1,[-.15,link?1.04/o.size:.92,-.65],{on:null,way:[.25,-.2,-1],palm:[0,-1,0]})
  },
  // In, lean on it, up and over the shoulder.
  dig(b,t){
@@ -269,9 +288,20 @@ export const acts={
   if(k>.02)put(b.L,1,[-.15*k+.2*(1-k)+j,-.3+.42*k,-.2-.14*k],{way:[-.6*k,-.6*(1-k)+.1,-1],thumb:[0,1,.12],elbow:[.8,-.7,.2]})
  },
  // On the back of a rope with everybody else on it.
- heave(b,t){
+ heave(b,t,o={}){
   const c=t/2.2%1,pull=ease(c,.1,.45)*(1-ease(c,.72,.98));bend(b,.03+.05*pull);b.hips.position.z+=.16*pull
-  b.chest.rotation.x+=.04+.3*pull;b.head.rotation.x-=.12+.14*pull;arms(b,1.25-.15*pull,.2+1.05*pull,.22,1.18-.15*pull,.5+.95*pull,.22)
+  b.chest.rotation.x+=.04+.3*pull;b.head.rotation.x-=.12+.14*pull
+  if(o.work==='winch'){
+   b.hips.position.z-=.14*pull
+   b.chest.rotation.x-=.21+.32*pull
+   // Brace on the near bar. Its centre line is 79 cm above the
+   // platform and it lies across the fall of the stair.
+   for(const side of [-1,1]){
+    const r=1.176+.095*side
+    put(side>0?b.L:b.R,side,[(r*sin(.34)-.39)/o.breadth,1.159/o.size,(r*cos(.34)-1.66)/o.breadth],
+     {on:null,way:[-side,-.2,-.25],palm:[0,-1,0]})
+   }
+  }else arms(b,1.25-.15*pull,.2+1.05*pull,.22,1.18-.15*pull,.5+.95*pull,.22)
  },
  // --- When somebody has a sword out. ---
  // Hands where they can be seen, and not quite still.

@@ -5,6 +5,7 @@
 import {streetRandom as seeded} from './streets.js'
 import {weatherAt} from './skies.js'
 import {calendar} from './season.js'
+import {watches} from './anchorStreets.js'
 const {hypot,sin,cos,atan2,abs,min,max,floor,ceil,round,PI}=Math
 const cell=.75,slot=43,errands=12
 // What is worth doing after dark, and what is only worth doing then.
@@ -190,10 +191,19 @@ export function rounds(d){
  }
  const reached=p=>{const t=map.near(p.x,p.z);return t&&stamp[flat(t.i,t.j)]===mark}
  const ok=list.filter(reached),talk=mid.filter(reached)
+ let watch=0
  for(const [k,path] of d.paths.entries()){
   const index=d.npc.length+k,[x,z]=path.points[0],speed=1.02+.075*(index*7%6)
   const near=ok.filter(p=>!p.shop).map(p=>({p,n:hypot(p.x-x,p.z-z)+(path.kind==='guard'&&p.act!=='gaze'?6:0)})).sort((a,b)=>a.n-b.n)
   who.push({k,index,kind:path.kind,speed,shift:(index*13.7)%17,home:near[k%3]?.p||near[0]?.p,legs:new Map()})
+  if(d.port.id==='crown'&&path.kind==='guard'){
+   const beat=[]
+   for(const [x,z,a] of watches[watch++]||[]){
+    const p=map.near(x,z,4)
+    if(p)beat.push({x:p.i*cell,z:p.j*cell,a,act:'gaze'})
+   }
+   if(beat.length>1)who.at(-1).beat=beat
+  }
  }
  const reach=(slot-9)*1.02/1.3
  // One lap for the whole town: who does what, when, and who meets whom.
@@ -213,7 +223,7 @@ export function rounds(d){
     rows[a][s]={...m.ends[0],mate:b,turn,first:true};rows[b][s]={...m.ends[1],mate:a,turn};busy[s].add(m)
    }
    for(const w of who){
-    if(!w.home||rows[w.k][s])continue
+    if(!w.home||w.beat||rows[w.k][s])continue
     let sum=0;const from=last(w.k),choice=ok.filter(p=>p!==from&&fit(w.k,p)&&!(rows[w.k][s-2]===p)).map(p=>{
      const far=hypot(p.x-from.x,p.z-from.z),n=p.weight*(taste[p.act]??1)*(w.kind==='smith'&&p.work?2.2:w.kind==='merchant'&&p.trade?2:w.kind==='guard'?(p.act==='gaze'?3:p.act==='warm'?2:.12):1)*(far<6?.3:far>14?1.5:1)
      sum+=n;return [p,n]})
@@ -231,8 +241,8 @@ export function rounds(d){
   return p.porch&&b?.until>start&&b.alarm?.at<=start?p.porch:p
  }
  function leg(w,n,shops){
-  const lap=floor(n/(errands+1)),s=n-lap*(errands+1),row=plan(lap)[w.k],start=n*slot+w.shift
-  const to=stop(row[s],start,shops),from=s?stop(row[s-1],start-slot,shops):w.home
+  const count=w.beat?.length||errands+1,lap=floor(n/count),s=n-lap*count,row=w.beat||plan(lap)[w.k],start=n*slot+w.shift
+  const to=stop(row[s],start,shops),from=s?stop(row[s-1],start-slot,shops):w.beat?.at(-1)||w.home
   let l=w.legs.get(n)
   if(l&&l.from===from&&l.to===to)return l
   const route=to===from?null:way(map,from,to),pace=route?max(w.speed,route.length/(slot-4)):0

@@ -1,3 +1,4 @@
+import {keepsakes} from '../shared/trades.js'
 import * as T from 'three'
 import {Mason,sides,oak,soot,honey,gilt,brass} from './portsMason.js'
 import {shell} from './portsInn.js'
@@ -10,7 +11,7 @@ import {firearm} from './firearms.js'
 import cast from './gunCast.js'
 import {size} from './props.js'
 import {shopPoint,inShop,openShop} from '../shared/shops.js'
-import {dressShop,tickShopDressing} from './shopDressing.js'
+import {SHOP_KINDS,dressShop,tickShopDressing} from './shopDressing.js'
 
 const {PI,min,max,round,hypot,abs}=Math
 export function shopFront(b,p,l,k){
@@ -183,35 +184,41 @@ function cloth(root,b,l){
   })
  }
 }
-function furnish(l,site,palette){
+export function furnishShop(l,site,palette,witness){
  const b=new Mason(),{shop:s,w,d}=l,{counters,side,f}=s,Z=d/2,local=crew(site.d)(l)[1],look=lookOf(local)
- b.style=local.style
- shell(b,local,{w,d,...s},look,1)
- for(const c of counters)counter(b.at(c.x,0,c.z),c.w,look,s.kind==='gun')
- for(const j of sides){
-  const last=counters.find(c=>c.x*j>0)||counters[0],end=last.x+j*last.w/2,gap=w/2-.34-j*end
-  if(gap>.05){
-   b.box('oak',oak,end+j*gap/2,.045,last.z,gap,.79,.16)
-   b.box('oak',honey,end+j*gap/2,.83,last.z,gap,.05,.23)
-  }
- }
- dresser(b.at(side.x,0,side.z,-f*PI/2),side.d,look)
- const z=counters[0].z+1.28
- b.round('brass',brass,0,2.57,z,.015,s.ceiling-2.57,.015,7)
- b.lamp(0,2.6,z,1.16,{glow:2})
  const root=new T.Group()
- if(s.kind==='gun')guns(root,b,l)
- else if(s.kind==='hardware')hardware(b,l)
- else if(s.kind==='cloth')cloth(root,b,l)
- else{
-  for(const c of counters){
-   const m=b.at(c.x,0,-Z+.68)
-   dresser(m,c.w,look)
-   m.put('ledger',-.43*Math.sign(c.x),1.06,c.z+Z-.68,.22,.7,null,0,-PI/2)
-  }
+ b.style={...local.style,stone:local.rock}
+ if(s.people){
+  const {floor,boards,chalk}=SHOP_KINDS[s.kind]
+  Object.assign(look,{floor,boards,chalk})
  }
- if(s.kind==='general')general(b,s)
- dressShop(root,b,l,look)
+ shell(b,local,{w,d,...s},look,1)
+ if(!s.people){
+  for(const c of counters)counter(b.at(c.x,0,c.z),c.w,look,s.kind==='gun')
+  for(const j of sides){
+   const last=counters.find(c=>c.x*j>0)||counters[0],end=last.x+j*last.w/2,gap=w/2-.34-j*end
+   if(gap>.05){
+    b.box('oak',oak,end+j*gap/2,.045,last.z,gap,.79,.16)
+    b.box('oak',honey,end+j*gap/2,.83,last.z,gap,.05,.23)
+   }
+  }
+  dresser(b.at(side.x,0,side.z,-f*PI/2),side.d,look)
+  const z=counters[0].z+1.28
+  b.round('brass',brass,0,2.57,z,.015,s.ceiling-2.57,.015,7)
+  b.lamp(0,2.6,z,1.16,{glow:2})
+  if(s.kind==='gun')guns(root,b,l)
+  else if(s.kind==='hardware')hardware(b,l)
+  else if(s.kind==='cloth')cloth(root,b,l)
+  else{
+   for(const c of counters){
+    const m=b.at(c.x,0,-Z+.68)
+    dresser(m,c.w,look)
+    m.put('ledger',-.43*Math.sign(c.x),1.06,c.z+Z-.68,.22,.7,null,0,-PI/2)
+   }
+  }
+  if(s.kind==='general')general(b,s)
+ }
+ dressShop(root,b,l,look,witness)
  const armed=counters.find(c=>c.armed)
  if(armed){
   // Some keepers warn a robber that both barrels are loaded.
@@ -266,11 +273,11 @@ export function storefront(site,l,palette){
   update(dt,eye,w){
    const dist=hypot(step.x-eye.x,step.z-eye.z),p=inShop(l,eye)
    const inside=abs(p.x)<l.w/2&&abs(p.z)<l.d/2
-   const pass=inside||openShop(w,l.shop)&&(dist<2.65||site.people.some(o=>o.group.visible&&hypot(o.group.position.x-step.x,o.group.position.z-step.z)<2.15))
+   const pass=inside||openShop(w,l.shop)&&(l.shop.kind==='market'&&dist<4.85||dist<2.65||site.people.some(o=>o.group.visible&&hypot(o.group.position.x-step.x,o.group.position.z-step.z)<2.15))
    swing=max(0,min(1,swing+dt*(pass?3.5:-2)))
    if(swing!==prev){place(swing);prev=swing}
    if(!room&&(inside||dist<5)){
-    room=furnish(l,site,palette)
+    room=furnishShop(l,site,palette,keepsakes(w,l.shop))
     root.add(room);room.updateWorldMatrix(true,true)
    }
    if(room){
