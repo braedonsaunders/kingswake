@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {World} from './sailors.js'
-import {cargoKeys} from '../shared/goods.js'
 import {townAt} from '../shared/lakeside.js'
 import {quayGuard} from '../shared/citizens.js'
 import {heirloom} from '../src/foundGear.js'
@@ -62,7 +61,7 @@ for(const id of first)test('follow the leaf to '+id+' and take it once',()=>{
  assert.equal(claim(),p.name)
  const gold=p.gold;open();assert.equal(p.gold,gold)
  assert.equal(events.filter(e=>e.type==='hoard').length,1)
- assert.ok(cargoKeys.includes('coinPouch')?p.goods.captainPouch>0:gold>0)
+ assert.ok(p.goods.captainPouch>0)
 })
 function dive(w,p,h){
  const depth=Math.max(0,-h.bed-1.4)
@@ -175,11 +174,9 @@ test('crew on the bank share the thaw, the diver at the old hole does not, and a
  assert.equal(ally.gear.furMitts,7)
  assert.ok(ally.tales.includes('relic.furMitts'))
  assert.ok(!away.gear.furMitts)
- if(cargoKeys.includes('coinPouch')){
-  assert.equal(p.goods.captainPouch,1)
-  assert.equal(ally.goods.captainPouch,1)
-  assert.equal(away.goods.captainPouch,0)
- }
+ assert.equal(p.goods.captainPouch,1)
+ assert.equal(ally.goods.captainPouch,1)
+ assert.equal(away.goods.captainPouch,0)
  const take=JSON.stringify([ally.goods,p.goods,ally.gold,p.gold])
  open()
  assert.equal(JSON.stringify([ally.goods,p.goods,ally.gold,p.gold]),take)

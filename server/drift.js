@@ -1,4 +1,4 @@
-import {cargoKeys,cargoNames} from '../shared/goods.js'
+import {valuables,cargoNames} from '../shared/goods.js'
 import {quayGuard} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
 import {newItem} from '../shared/kit.js'
@@ -102,8 +102,7 @@ export function digHoard(world,p,hit){
 }
 // Divide sealed cargo, never fractional bars. A winning crew takes the
 // ingot first. Divide the remaining seals as evenly as their sizes permit.
-const seals=['goldBar','captainPouch','pursePouch','coinPouch']
-const loaded=seals.every(k=>cargoKeys.includes(k))
+const seals=['captainPouch','pursePouch','coinPouch'].map(k=>[k,valuables[k].silver/valuables.coinPouch.silver])
 export function divideChest(value,count){
  const shares=Array.from({length:count},()=>({}))
  const bar=value>=100&&2*(value-100)>=count-1
@@ -112,7 +111,7 @@ export function divideChest(value,count){
  const start=bar&&count>1?1:0,crew=count-start
  for(let i=start;i<count;i++){
   let left=floor(units/crew)+(i-start<units%crew?1:0)
-  for(const [key,size] of [['captainPouch',24],['pursePouch',5],['coinPouch',1]]){
+  for(const [key,size] of seals){
    if(left>=size)shares[i][key]=floor(left/size)
    left%=size
   }
@@ -140,7 +139,7 @@ function uncover(world,p,id,hit){
    }
    return true
   }
-  const shares=charts[id]&&loaded?divideChest(gold,near.length):null
+  const shares=charts[id]?divideChest(gold,near.length):null
   if(!shares)credit(p,{gold})
   for(const [i,q] of near.entries()){
    if(shares){

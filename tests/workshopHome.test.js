@@ -286,13 +286,10 @@ test('a bellows furnace pours a bar once and never strikes money',()=>{
  Object.assign(p.goods,{goldOre:3,silverOre:2,stone:8,wood:10})
  place('kiln')
  const id=b.furniture[0].id,coins=p.gold
- const ready=Object.hasOwn(p.goods,'goldBar')
  for(const key of ['pourGold','pourSilver','pourGold'])act('craft',key,{id})
  assert.equal(p.gold,coins)
- assert.equal(p.goods.goldOre+p.goods.silverOre,ready?0:5)
+ assert.equal(p.goods.goldOre+p.goods.silverOre,0)
  assert.ok(!p.gear.goldBar&&!p.gear.silverBar)
- if(ready){
-  assert.equal(p.goods.goldBar,1)
-  assert.equal(p.goods.silverBar,1)
- }
+ assert.equal(p.goods.goldBar,1)
+ assert.equal(p.goods.silverBar,1)
 })

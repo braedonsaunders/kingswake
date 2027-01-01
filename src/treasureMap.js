@@ -28,6 +28,22 @@ function seascape(c,h,done){
  }
  image.src=asset('/treasure/'+h.view+'.webp')
 }
+// The little passenger drew the people before she drew the shore.
+// Put the family across the join so the two halves of the rope meet.
+function passengers(c){
+ c.save();c.strokeStyle='#492817';c.lineWidth=3.4
+ c.lineCap='round';c.lineJoin='round'
+ const draw=d=>c.stroke(new Path2D(d))
+ draw('M117 218 L155 213 L165 184 L181 176 L190 187 L171 192 L169 222 L124 228 Z M119 219 L110 205 M130 227 L126 249 L119 250 M154 225 L163 249 L168 249 M170 180 Q159 170 160 160 M177 178 Q169 162 174 156 M177 194 L181 204 L184 191')
+ draw('M167 200 Q192 225 223 193 M230 242 L248 205 L265 240 Z M241 242 L238 256 M254 241 L260 256 M250 212 L222 193 M252 212 L278 193 M236 194 Q227 190 222 202 M260 192 Q272 184 276 198')
+ draw('M277 193 L299 181 L338 182 L356 194 M310 206 L305 241 L297 242 M324 206 L333 239 L341 239 M303 183 L299 213 L339 212 L334 182 M298 153 L339 149 M305 152 L307 139 L331 137 L335 149')
+ for(const [x,y,r] of [[248,193,13],[319,164,16]]){c.beginPath();c.arc(x,y,r,0,2*PI);c.stroke()}
+ c.fillStyle=c.strokeStyle
+ for(const [x,y] of [[178,185],[243,191],[251,190],[313,163],[323,161]]){c.beginPath();c.arc(x,y,2.3,0,2*PI);c.fill()}
+ draw('M243 198 Q247 203 254 197 M303 166 L314 192 L319 185 L324 191 L335 165 M308 171 L331 169 M314 173 L316 184 M322 171 L323 181')
+ draw('M496 219 L507 136 L514 121 L519 138 L505 220 Z M485 219 L521 223 M500 221 L497 241 M493 242 L497 250 L502 243 Z')
+ c.restore()
+}
 function stamp(c){
  c.save();c.translate(320,210);c.rotate(-.2);c.strokeStyle=c.fillStyle='rgba(120,30,18,.66)';c.lineWidth=4;c.font='700 46px Cinzel, Georgia, serif';c.textAlign='center';c.strokeRect(-122,-40,244,62);c.fillText('FOUND',0,8);c.restore()
 }
@@ -68,9 +84,10 @@ export function drawTreasure(canvas,id,chart,done,open=true,slips=[]){
    c.strokeStyle='#916233';c.lineWidth=1;c.setLineDash([3,6]);c.stroke();c.clip()
    if(slips.includes(i)){
     c.setLineDash([]);c.strokeStyle='#53382a';c.lineWidth=4
-    c.beginPath();c.moveTo(88,137);c.lineTo(277,130);c.lineTo(288,175);c.lineTo(414,176);c.lineTo(421,250);c.lineTo(469,249);c.lineTo(476,169);c.lineTo(549,162);c.stroke()
+    c.beginPath();c.moveTo(88,121);c.lineTo(276,108);c.lineTo(288,118);c.lineTo(414,115);c.lineTo(421,250);c.lineTo(469,249);c.lineTo(476,169);c.lineTo(549,162);c.stroke()
     for(let u=0;u<8;u++){c.beginPath();c.moveTo(106+u*59,269);c.quadraticCurveTo(134+u*59,287,165+u*59,269);c.stroke()}
-    c.strokeStyle='#912819';c.beginPath();c.moveTo(127,216);c.bezierCurveTo(158,131,333,345,452,218);c.stroke()
+    c.strokeStyle='#912819';c.beginPath();c.moveTo(127,264);c.bezierCurveTo(158,281,333,279,452,218);c.stroke()
+    passengers(c)
     c.fillStyle='#482e16';c.fillText(['Call','Milk','Cheese','Sword'][i],x+54,317,97)
    }
    c.restore()
