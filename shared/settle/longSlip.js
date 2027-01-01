@@ -71,5 +71,7 @@ export default [{
   {id:'mess',name:'The Subscribers’ Kitchen',type:'inn',x:14,z:-13,a:-Math.PI/2,seed:317,open:true},
   {id:'foundry',name:'Sill’s Pour Floor',type:'smithy',x:-14,z:-13,a:Math.PI/2,seed:193,open:true}
  ],
+ roofs:[{x:0,z:-34.5,a:Math.PI/2,w:14,d:53,y0:6.88,y1:12.69,gable:2.95,pane:.68},
+  {x:-10,z:33,w:27,d:3,y0:6.59,y1:9.72,pane:.95}],
  decks:walks,rails:slipWalls,hearth:[6,-12],people:crew,props:[],finds:[]
 }]

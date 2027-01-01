@@ -4,6 +4,7 @@ export default [{
  ...moorings[0],stations:moorings,floating:true,y:0,r:24,view:800,yaw:0,noBeacon:true,
  text:'Seven pegs at the head of a long black boat. Someone has sewn the last pair of boots to the roof.',
  decks:[{x:0,z:0,w:10,d:22,y:.94},...[-5.6,5.6].map(x=>({x,z:0,w:1.3,d:8,y:.43}))],
+ roofs:[{x:0,z:-2.5,w:8.6,d:13.64,y0:.15,y1:3.62,gable:1.58,pane:.92}],
  buildings:[],props:[],finds:[],
  people:[
   {id:'hem',name:'Hem',sex:'f',age:52,people:'orc',craft:'Undertaker',orderBed:'redwake',temper:'dry',

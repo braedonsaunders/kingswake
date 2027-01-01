@@ -838,7 +838,8 @@ function allotted(site,b,hour,wet){
 // The rooms of a village as the light and the weather see them: a box with a
 // gable over it, turned so that the ridge runs down its length.
 export function roofsOf(site){
- const out=[]
+ // An open shed or awning can shelter a floor without enclosing a room.
+ const out=[...site.settle?.roofs||[]]
  for(const b of site.settle?.buildings||[]){
   const sp=buildingSpec(b);if(b.ruin>=.4||!sp.open||sp.tower||sp.pavilion)continue
   const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=b.type==='hull'||!!sp.canvas||!sp.openFront&&gableFront(b,sp)
