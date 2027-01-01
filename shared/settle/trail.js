@@ -116,7 +116,7 @@ const listeningStone={
      text:'A bow of red wool, the smallest one yet. Under it somebody has scratched a duck into the planks with a nail. Beyond that there is only water, forty kilometres of it, and not a light to be seen. Somewhere at the far end it is warm.',
      log:'Wren was alive at Narrow Port, and she still had wool. They went out onto the open lake, towards the warm bay at the far end.'}
    ],
-   reward:{gold:40,food:10,cloth:2},after:'Behind you the chain comes up out of the lake, link by link, dripping. You are on the outside of it.'}
+   reward:{gold:40,food:10,cloth:2},after:'Behind you the chain comes up out of the lake, link by link, dripping. You are on the outside of it. The nearest light on the water is the big lamp at Stone Keel, and they say nothing passes there without being counted.',next:'lamp.glass'}
  ]
 }
 // An old ice house on the shore below Lungehold, and what is kept in it now.

@@ -50,7 +50,7 @@ test('immediate launch, ownership and an atomic bill for the entire design',()=>
  const t=fixture(),{act,s,w}=t
  const old=structuredClone(s)
  const d=design(s)
- Object.assign(d.fit,{rig:'lateen',paint:'flame',deck:'falcon'})
+ Object.assign(d.fit,{rig:'lateen',paint:'orc',deck:'falcon'})
  assert.equal(estimate(s,d).cost,26)
  for(const bad of [{hull:'__proto__'},{fit:{...d.fit,deck:'constructor'}},{fit:{...d.fit,rig:[]}}, {name:'<input>'},{name:' '},{name:'x'.repeat(23)},{hull:'crown'}]){
   act('refit',{design:{...d,...bad}})
@@ -924,4 +924,28 @@ test('passage leaves the anchor down until the neighbouring ship clears',()=>{
  other.x+=100
  act('passage')
  assert.ok(s.passage&&!s.anchor)
+})
+
+test('Builder, sailcloth and carving follow a hull through refits and old saves',()=>{
+ assert.deepEqual(Object.values(hulls).map(h=>h.step),[2,2,3,3,3,3,3,3,4,4,5,5,4,4,5,4,5])
+ const port={id:'oak',people:['elf','human'],x:0,z:0},s=vessel(1,port)
+ assert.equal(s.fit.paint,'elf')
+ assert.equal(vessel(2,port,'liner').fit.paint,'dwarf')
+ const d=design(s)
+ Object.assign(d.fit,{paint:'orc',sail:'check',prow:'human'})
+ assert.equal(estimate(s,d).cost,0)
+ assert.deepEqual(estimate(s,d).fit,d.fit)
+ assert.deepEqual(specs(s),specs({...s,fit:d.fit}))
+ for(const slot of ['paint','sail','prow'])assert.equal(estimate(s,{...d,fit:{...d.fit,[slot]:'constructor'}}),null)
+ s.fit.paint='dawn'
+ delete s.fit.prow
+ s.plans={trader:{fit:{paint:'night'}}}
+ const sinking={hull:'liner',fit:{paint:'dawn'}}
+ const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{fleet:{foundering:[sinking],enemies:[]}}}
+ initNavy(w,{ports:[port]})
+ assert.equal(s.fit.paint,'human')
+ assert.equal(s.fit.prow,'yard')
+ assert.equal(s.plans.trader.fit.paint,'dwarf')
+ assert.equal(w.people[1].ships[0].fit.paint,'orc')
+ assert.equal(sinking.fit.paint,'dwarf')
 })

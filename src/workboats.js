@@ -50,13 +50,13 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
  const top=y+tall,open=k.h.plant==='launch',tug=k.h.plant==='tug',screw=open||tug
  const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie)
- if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x354568)
+ if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x55301d)
  else if(!engine){
  const painted=(x,py,z,a,b2,c,col=cream)=>b.box('hull',col,x,py,z,a,b2,c)
- // The boiler house: white boards, a door at each end, and a window for every
+ // The boiler house: smoked oak, a door at each end, and a window for every
  // face that wants to look out.
- painted(0,y,hz,W*2,tall,D*2,0xe9dfc8)
- const courses=round(tall/.3);for(const e of sides)for(let i=1;i<courses;i++){b.box('oak',0xb3a78f,e*(W+.004),y+i*tall/courses,hz,.02,.022,D*2);b.box('oak',0xb3a78f,0,y+i*tall/courses,hz+e*(D+.004),W*2,.022,.02)}
+ painted(0,y,hz,W*2,tall,D*2,0x493325)
+ const courses=round(tall/.3);for(const e of sides)for(let i=1;i<courses;i++){b.box('oak',black,e*(W+.004),y+i*tall/courses,hz,.02,.022,D*2);b.box('oak',black,0,y+i*tall/courses,hz+e*(D+.004),W*2,.022,.02)}
  for(const e of sides)for(const f of sides)b.box('oak',paint,e*W,y,hz+f*D,.14,tall,.14)
  for(const e of sides){
   b.box('oak',paint,e*W,y,hz,.06,.2,D*2+.1);const n=max(2,round(D*2/1.45))
@@ -68,10 +68,10 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   const door=b.at(0,y,hz+e*(D+.03),e>0?0:PI);door.box('oak',dark,0,0,-.02,.92,1.78,.05);door.box('hull',paint,0,.03,.0,.76,1.68,.05);door.box('plain',iron,.27,.85,.04,.05,.12,.04)
  }
  }
- b.box('oak',paint,0,top,hz,W*2+.42,.09,D*2+.5);b.box(open?'plain':'deck',open?0xe2c292:0xb39a78,0,top+.09,hz,W*2+.34,.03,D*2+.42)
+ b.box('oak',paint,0,top,hz,W*2+.42,.09,D*2+.5);b.box(open?'plain':'deck',open?0x694430:0xb39a78,0,top+.09,hz,W*2+.34,.03,D*2+.42)
  for(const e of sides){b.box('oak',trim,e*(W+.215),top+.005,hz,.02,.075,D*2+.5);b.box('oak',trim,0,top+.005,hz+e*(D+.255),W*2+.42,.075,.02)}
- // The funnel, its band in the owner's colours, and stays to keep it up.
- const r=open?.173:big?.46:.3,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.82:k.h.plant==='liner'?6.3:big?5.4:3.6
+ // The forge throat widens above the uptake, with a bronze cage round the flue.
+ const r=open?.316:big?.91:.54,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.99:k.h.plant==='liner'?7.6:big?5.4:tug?4.55:3.6
  // Black Spruce carries her uptake aft in a low casing under the
  // pilothouse. The funnel and all four of its stays clear the windows.
  if(tug){
@@ -79,8 +79,20 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   b.box('plain',black,0,top+.1,(a+fz)/2,.69,.239,fz-a+.56)
   for(const e of sides)b.box('plain',iron,e*.35,top+.13,hz+.24,.03,.15,.81)
  }
- lathe(b,'plain',black,0,top+.1,fz,[[r*1.5,0],[r*1.5,.16],[r*1.1,.3],[r,.42],[r*.97,high*.86],[r*1.05,high*.87],[r*1.05,high*.9],[r*1.32,high*.98],[r*1.38,high],[r*1.2,high],[r*.8,high*.9]],24)
- b.round('oak',trim,0,top+.1+high*.58,fz,r*1.02,high*.14,r*1.02,24,false);for(const q of [.575,.715])b.round('brass',brass,0,top+.1+high*q,fz,r*1.05,.05,r*1.05,24)
+ const bronze=0xc8863d,m=b.at(0,top+.1,fz,tug?PI/4:0),n=tug?4:8
+ lathe(m,'plain',black,0,0,0,[[r*1.58,0],[r*1.55,high*.21],[r,.36*high],[r*.85,.8*high],[r*1.22,.9*high],[r*1.22,high],[r,high],[r*.68,.8*high]],n)
+ for(const [y,w] of [[.05,1.61],[.34,1.1],[.79,.99],[.91,1.29],[.99,1.29]])m.round('brass',bronze,0,high*y,0,r*w,.078,r*w,n,false)
+ m.round('plain',0xff9226,0,.105*high,0,1.56*r,.083*high,1.56*r,n,false)
+ const vent=top+(tug||k.h.plant==='liner'?.88:.16)*high
+ for(const e of sides)lights.push(['halo',e*r,vent,fz,2.7],['wick',e*r,vent,fz,.24*r,.3*r])
+ m.round('plain',0xf06a21,0,.865*high,0,1.175*r,.043*high,1.235*r,n,false)
+ for(let i=0;i<n;i++){
+  const q=m.at(0,0,0,tau*i/n)
+  q.beam('plain',iron,[0,0,1.66*r],[0,.37*high,1.07*r],.28*r,.21*r)
+  q.beam('brass',bronze,[0,.35*high,r],[0,.8*high,.89*r],.12*r,.074*r)
+  q.box('plain',iron,0,.885*high,1.2*r,.38*r,.145*high,.2*r)
+  q.box('brass',bronze,0,.95*high,1.29*r,.15*r,.15*r,.06*r)
+ }
  for(const e of sides)for(const f of sides)b.cord([[e*(W+.1),top+.1,fz+f*(tug?.93:min(D*.5,1.5))],[e*r*1.05,top+.1+high*.8,fz+f*.05]],.013,tarred,5)
  // The whistle, and the steam pipe she lets off by.
  b.tube('brass',brass,[[r*1.7,top+.1,fz+.1],[r*1.7,top+1.15,fz+.1]],.032,8);lathe(b,'brass',brass,r*1.7,top+1.15,fz+.1,[[.03,0],[.07,.02],[.07,.07],[.03,.09],[.07,.12],[.07,.34],[.02,.4]],12)
@@ -112,11 +124,11 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   const arc=(q,x)=>{const a=floorA+(PI-2*floorA)*q;return [f*x,cy+rim*sin(a),hz+rim*cos(a)]}
   for(let i=0;i<seg;i++){
    const p=[arc(i/seg,x0-.06),arc((i+1)/seg,x0-.06),arc((i+1)/seg,x1+.06),arc(i/seg,x1+.06)];b.face('hull',paint,...(f>0?p.reverse():p),.9)
-   for(const x of [x1+.06,x0-.06]){const o=x>mid?1:-1,m=[f*x,deckY,hz],q=[m,arc(i/seg,x),arc((i+1)/seg,x)];b.face('hull',o>0?0xe9dfc8:0xcfc3a8,...(f*o>0?[q[0],q[2],q[1]]:q),undefined,.95)}
+   for(const x of [x1+.06,x0-.06]){const o=x>mid?1:-1,m=[f*x,deckY,hz],q=[m,arc(i/seg,x),arc((i+1)/seg,x)];b.face('hull',o>0?0x493325:black,...(f*o>0?[q[0],q[2],q[1]]:q),undefined,.95)}
   }
   const face=x1+.075
   moulding(b,'oak',trim,Array.from({length:seg+1},(_,i)=>arc(i/seg,face)),[f,0,0],[[-.02,-.07],[.05,-.06],[.05,.06],[-.02,.07]],{up:[0,0,1]})
-  for(let i=0;i<=8;i++){const a=PI*(i+.0)/8;if(i===0||i===8)continue;b.beam('oak',paint,[f*face,deckY+.22*sin(a)+.05,hz+.22*cos(a)],[f*face,cy+(rim-.12)*sin(a),hz+(rim-.12)*cos(a)],.05,big?.2:.13)}
+  for(let i=0;i<=8;i++){const a=PI*(i+.0)/8;if(i===0||i===8)continue;b.beam('oak',trim,[f*face,deckY+.22*sin(a)+.05,hz+.22*cos(a)],[f*face,cy+(rim-.12)*sin(a),hz+(rim-.12)*cos(a)],.05,big?.2:.13)}
   lathe(b.at(f*(face-.02),deckY+.05,hz,f*PI/2),'gilt',trim,0,0,0,[[0,0],[.3,.0],[.24,.12],[0,.2]],16)
   // The guard: a strip of deck outside her side that carries it all.
   const reach=rim+(big?3.2:1.7),plan=[[x0-.12,hz-reach],[x1+.1,hz-rim*.96],[x1+.1,hz+rim*.96],[x0-.12,hz+reach]],inn=q=>width(max(-1,min(1,q/half)))-.02

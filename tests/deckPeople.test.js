@@ -16,7 +16,7 @@ import {harm} from '../server/citizens.js'
 import {leaveLoot,tickLoot} from '../server/loot.js'
 import {cameraRay,targetsAt} from '../server/shotPose.js'
 
-const fit={paint:'ox',crest:'sun',trim:'brass',rig:'lug',cloth:'linen',frame:'cedar',battery:'saker'}
+const fit={paint:'human',crest:'sun',trim:'brass',rig:'lug',cloth:'linen',frame:'cedar',battery:'saker'}
 const makeShip=(id,over={})=>({
  id,name:id<0?'Raider':'Own',hull:'brig',x:400,z:400,yaw:.4,speed:3.1,
  active:id>0,hp:100,crew:6,fit,order:'cruise',sail:.7,canvas:.7,

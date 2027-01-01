@@ -83,8 +83,37 @@ export function gunMount(hull,side,i,battery){
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v*(truck?.75:1)])
  return {x,y,z,sx:w,sz:length,rope,wall}
 }
+// Heights above the water and widths across the yard. A short post in
+// the spare partners carries a cargo tackle instead of another course.
+const yards={
+ swift:[[12,9.1]],
+ mackinaw:[[10,6.5,'lug'],[3.4]],
+ heron:[[4.8],[14,11.3]],
+ schooner:[[5.7],[17.8,15.6]],
+ scow:[[6.7],[13.6,9.4,'lug']],
+ trader:[[17.9,13.6],[11.4,7.6,'lateen']],
+ barge:[[15,13.4]],
+ longbarge:[[18.7,13.9],[13,10.8]],
+ gunscow:[[14,12.6]],
+ brig:[[15,10.6],[20,14.4]],
+ crown:[[19,13.9],[26,19.8],[16.2,11,'lateen']],
+ frigate:[[15,10.2,'lateen'],[21.4,17.5],[13.2,9.4,'lateen']]
+}
+// The deck plan and bridge clearances include every post. Only the
+// ones carrying a working sail can send the watch up the ratlines.
+const rigs=new Map()
+export function spars(hull){
+ if(rigs.has(hull))return rigs.get(hull)
+ const h=hulls[hull],plan=h.masts.map(([p,top],i)=>{
+  const [height,width,cut='square']=yards[hull]?.[i]||[top,h.steam?0:min(top*.75,h.B*2.2),i===2?'lateen':'square']
+  return {i,height,width,cut,z:p*h.L,r:.05+top*.0074}
+ })
+ rigs.set(hull,plan)
+ return plan
+}
+
 // Set the channels forward of the break, clear of the plank and door.
-export function shrouds(hull,[m,height]){
+export function shrouds(hull,[m,height],head=height){
  const f=form(hull),h=hulls[hull],z=m*h.L,r=.05+height*.0074
  const n=h.steam?1:height>17?5:4,span=min(.34*n,h.L*.1)
  let at=min(z+.12+span*.25,h.L*.3-2.35-span*.5)
@@ -106,7 +135,7 @@ export function shrouds(hull,[m,height]){
  for(const side of [-1,1])for(let i=0;i<n;i++){
   const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
   const p=[side*(f.width(t)+.14),max(shelf,f.sheer(t)+f.wall(t)-.28),zz]
-  lines.push([p,[side*r*.7,height*.72-.05-i*.05,z+r*(i-1.5)*.3]])
+  lines.push([p,[side*r*.7,head*.72-.05-i*.05,z+r*(i-1.5)*.3]])
  }
  return lines
 }

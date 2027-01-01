@@ -234,7 +234,7 @@ export function lading(rig,i,goods=[]){
 // --- The convoy ---------------------------------------------------------------------
 // Families from the flooded villages under a hooped awning, with what they
 // could carry. They follow the player's track, so the boat is posed from outside.
-const dyes=[0xc9a873,0x7d4a3d,0x55707a,0xa27c4e],paints=['dawn','ox','night','fog']
+const dyes=[0xc9a873,0x7d4a3d,0x55707a,0xa27c4e],paints=['human','orc','dwarf','elf']
 export function tender(index){
  const root=new T.Group(),b=new Mason(),dye=dyes[index],L=9.6
  const o=openBoat(b,{L,B:2.42,D:.42,F:.84,rise:.5,strakes:9,paint:dye,trim:0x3c4a45,floor:.16,ribs:.5,head:.3,

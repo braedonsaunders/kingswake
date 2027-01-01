@@ -15,7 +15,7 @@ import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
 import {from} from '../shared/plan.js'
 import {regions} from '../shared/settle/index.js'
-import {dens as greatDens} from '../shared/greatBeasts.js'
+import {dens as beastDens} from '../shared/greatBeasts.js'
 import {BUILDING_TYPES,PROP_TYPES,BEAST_KINDS,PLACE_SIZES,PLACE_ONS,JOB_KINDS,STEP_DOS,buildingSpec,planPlace,seatSite,groundBase} from '../shared/settle/kit.js'
 
 const {sin,cos,hypot,min,max,abs,floor,ceil}=Math
@@ -388,10 +388,6 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    }else if(st.do==='carry'){
     if(!st.parcel)add(sc,'carry step needs parcel description')
     checkRef(sc,st.to,true)
-   }else if(st.do==='slay'){
-    if(!Object.hasOwn(greatDens,st.beast))add(sc,`unknown den for "${st.beast}"`)
-    if(!Number.isFinite(st.x)||!Number.isFinite(st.z))add(sc,'slay step needs finite x,z')
-    else if(reserveAt(st.x,st.z))add(sc,`slay point on reserve "${reserveAt(st.x,st.z)}"`)
    }else if(st.do==='hunt'){
     if(!ANIMALS.has(st.animal))add(sc,`unknown animal "${st.animal}"`)
     if(!Number.isFinite(st.n)||st.n<=0)add(sc,'hunt step needs positive n')
@@ -407,6 +403,11 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    }else if(st.do==='reach'){
     if(!Number.isFinite(st.x)||!Number.isFinite(st.z))add(sc,'reach step needs finite x,z')
     else if(reserveAt(st.x,st.z))add(sc,`reach point on reserve "${reserveAt(st.x,st.z)}"`)
+   }else if(st.do==='slay'){
+    if(!beastDens[st.beast])add(sc,`unknown beast "${st.beast}"`)
+    if(!st.label||!st.log)add(sc,'slay step needs label and log')
+    if(!Number.isFinite(st.x)||!Number.isFinite(st.z))add(sc,'slay step needs finite x,z')
+    else if(reserveAt(st.x,st.z))add(sc,`slay point on reserve "${reserveAt(st.x,st.z)}"`)
    }else if(st.do==='settle'){
     if(!st.log)add(sc,'settle step needs log')
    }else if(st.do==='mend'){
