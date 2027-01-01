@@ -73,3 +73,40 @@ export function upright(b,base,scale,seed){
   for(let i=0;i<4;i++)b['plate'+i].scale.setScalar((w.plates||0)>i?.001:1)
  }
 }
+
+// Two sets of four feet. The low tips stay where they landed until
+// their turn to step, even as the stump breathes or rocks backwards.
+export function rootWalk(b,base,scale,seed){
+ const legs=Array.from({length:8},(_,i)=>{
+  const root=b['root'+i],shin=b['shin'+i],claw=b['claw'+i]
+  const tip=base.clone().add(root.position).add(shin.position).add(claw.position)
+  return {root,shin,claw,tip,axis:claw.position.clone().normalize(),sign:i<4?1:-1,row:i%4}
+ })
+ const aim=base.clone(),inverse=b.hips.quaternion.clone(),q=inverse.clone()
+ let phase=seed
+ return (t,dt,speed,w)=>{
+  phase+=dt*speed*2.57/scale
+  const beat=min(1,speed*.67),breath=sin(1.42*t+seed),up=w.rear||0,fall=w.fall||0
+  b.hips.position.copy(base)
+  b.hips.position.y+=.066*breath+.075*beat*cos(phase*2)+1.23*up-1.72*fall
+  b.hips.rotation.set(.35*up-.13*fall+.057*sin(phase)*beat,.042*beat*sin(phase),.033*breath+.26*fall)
+  b.head.rotation.set(-.061*breath-.54*up+.21*(w.flinch||0)-.68*fall,.11*sin(t*.49+seed),.091*sin(t*.76))
+  b.iris.position.x+=((w.watch||0)*.139+.027*sin(t*1.31+seed)-b.iris.position.x)*min(1,dt*4)
+  b.iris.scale.y=max(.02,(1-fall)*min(1,14*Math.abs(sin(.52*t+seed))))
+  inverse.copy(b.hips.quaternion).invert()
+  for(const {root,shin,claw,tip,axis,sign,row} of legs){
+   const a=phase+row*2.74+(sign>0?PI:0),lift=beat*max(0,sin(a)),wave=beat*cos(a)
+   const reach=row===0?up:row===1?.43*up:0
+   root.rotation.set(.098*wave+.09*reach,-sign*(.115*wave+.31*reach),sign*(.19*lift+.36*reach-.53*up*(row>1?1:0)-.81*fall))
+   aim.copy(tip)
+   aim.z+=.73*wave
+   aim.y+=lift*.61+reach*5.67
+   aim.x+=sign*(.25*lift+fall*.66)
+   aim.sub(b.hips.position).applyQuaternion(inverse).sub(root.position).applyQuaternion(q.copy(root.quaternion).invert()).sub(shin.position)
+   claw.position.copy(aim).clampLength(1.36,4.35)
+   shin.quaternion.setFromUnitVectors(axis,aim.normalize())
+   claw.position.applyQuaternion(q.copy(shin.quaternion).invert())
+   claw.quaternion.copy(q).multiply(q.copy(root.quaternion).invert()).multiply(inverse)
+  }
+ }
+}
