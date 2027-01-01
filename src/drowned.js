@@ -180,6 +180,14 @@ async function stones(m){
    }
   }
  }
+ // Slipped stones in the old gaps. Keep the swim through to the bell.
+ for(const [r,n,i,h] of [[21,35,1,-.31],[21,35,16,.01],[21,35,17,-.58],[21,35,24,-.58],[21,35,25,-1.2],[11,21,5,-.36],[11,21,6,-1.06]]){
+  const a=i*2*PI/n,b=m.at(r*sin(a),0,r*cos(a),a+.12)
+  block(b,1.58,1.46,-8,h,i+42,{tilt:.28,lean:.48,tone:slate})
+ }
+}
+
+function school(m){
  // Rows down the stair below the bell. A child's slate and the
  // hollow for a left hand are still set into each tread.
  for(let row=0;row<6;row++){
@@ -207,11 +215,6 @@ async function stones(m){
     if(i&&row%2)wrack(b,side*.51,.015,.39,.61,n,3)
    }
   }
- }
- // Slipped stones in the old gaps. Keep the swim through to the bell.
- for(const [r,n,i,h] of [[21,35,1,-.31],[21,35,16,.01],[21,35,17,-.58],[21,35,24,-.58],[21,35,25,-1.2],[11,21,5,-.36],[11,21,6,-1.06]]){
-  const a=i*2*PI/n,b=m.at(r*sin(a),0,r*cos(a),a+.12)
-  block(b,1.58,1.46,-8,h,i+42,{tilt:.28,lean:.48,tone:slate})
  }
 }
 
@@ -280,7 +283,7 @@ async function build(palette){
 }
 
 export function saltRing(root,palette,g){
- let group,near=false,detail,building=false,started=false
+ let group,near=false,detail,desks,building=false,started=false
  return (q,v)=>{
   const {x,z}=dens.drowned,d=hypot(x-q.x,z-q.z)
   if(isCurtain()||d>760&&!group)return
@@ -294,6 +297,11 @@ export function saltRing(root,palette,g){
    for(const mesh of [...sample.finish(palette).children])warmLayout(root,mesh)
    enqueue({priority:PRI.NEAR,afterCurtain:true,run:async()=>{
     group=await build(palette)
+    const m=new Mason()
+    school(m)
+    desks=m.finish(palette)
+    desks.visible=false
+    group.add(desks)
     group.visible=false
     root.add(group)
    }})
@@ -313,6 +321,11 @@ export function saltRing(root,palette,g){
   if(detail)detail.visible=d<87
   group.visible=d<510&&ringClear(v)
   if(!group.visible)return
+  // Sounding brings up the stair. A new company ringing the bell
+  // always has the full, unobstructed well for the fight.
+  const job=g.p?.jobs,step=job?.open?.['tide.stair']?.s
+  desks.visible=d<87&&(step>=2||!!job?.done?.['tide.stair'])&&!(v.tracks?.['den:drowned/0']?.hp>0)
+  if(step>0||desks.visible)return
   const at=hypot(bell.x-q.x,bell.z-q.z)
   if(at<5&&!near){
    near=true

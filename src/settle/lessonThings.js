@@ -143,8 +143,7 @@ export function lastRib(kit){
   for(const o of lamps)o.visible=lit
   heels.visible=g.p.jobs?.done?.['tide.walkers']?.e==='path'
   for(const o of hands){
-   o.visible=lit
-   o.position.y=1.226-site.y+.006*sin(4*t+o.position.x)
+   o.position.y=1.226-site.y+(lit?.006:.029)*sin((lit?4:2)*t+o.position.x)
   }
  }
  const y=ground(0,24),bed=ground(0,30)

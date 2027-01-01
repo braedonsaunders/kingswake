@@ -84,7 +84,13 @@ export function heldLight(mist,g,eye,t){
    }
   }
  }
- if(o?.until>t&&near(o)){
+ const answering=p.jobs?.open?.['tide.other']?.s>=3&&o&&hypot(o.x+7900,o.z-10086)<30
+ if(answering&&o.until>t&&near(o)){
+  for(let j=0;j<3;j++){
+   const u=((t+45-o.until)*.34+j/3)%1
+   loop(mist,{...o,y:.12},.29+u*1.35,amber,.44*(1-u))
+  }
+ }else if(o?.until>t&&near(o)){
   const k=fade(o.until-t)
   point(o,amber,.39,.43*k)
   for(let i=1;i<o.trace?.length;i++)mist.line(o.trace[i-1],o.trace[i],.021,amber,.82*k)

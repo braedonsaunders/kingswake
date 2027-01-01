@@ -577,3 +577,21 @@ test('The taught path leads to the heel mark. The refuge trains an existing boat
  assert.equal(p.ship.officers.bosun,o)
  assert.equal(o.xp,50)
 })
+
+test('Homeward snuffs only one crossed flame and leaves a hearth alone',()=>{
+ const {p,lake,w,here,cast}=keeper()
+ p.jobs.done['tide.coat']=1
+ here(pool,4,1)
+ const y=siteById.get(pool).y
+ cast('ember',pool,4,5,y)
+ const fields=w.province.fields,coal=fields.find(f=>f.spell==='ember')
+ assert.ok(coal)
+ const loose=z=>({k:'firepot',x:p.travel.x,y:y+.3,z:p.travel.z+z,land:w.time,until:w.time+40})
+ const hearth={...loose(2),hearth:true},first=loose(2.5),last=loose(3.2)
+ fields.push(hearth,first,last)
+ cast('homeward',pool,4,5,y)
+ assert.ok(coal.until<w.time)
+ assert.ok(first.until<w.time)
+ assert.ok(hearth.until>w.time&&last.until>w.time)
+ assert.equal(lake.w.province.builds.length,0)
+})
