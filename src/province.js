@@ -77,6 +77,7 @@ import {loadProps,detail} from './props.js'
 import {dressFigures,watchFrom} from './figures.js'
 import {loadPlants} from './foliage.js'
 import {buildShip,yard} from './shipwright.js'
+import {boatMaterials} from './portsFleet.js'
 import {Mason} from './portsMason.js'
 import {wreckField,sinkingHulls,fromShore} from './navyEffects.js'
 import {fitKey,windAt,specs} from '../shared/navy.js'
@@ -271,6 +272,21 @@ export async function province(renderer,chart,g,api,ready){
  const furniture=new Mason()
  for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
  for(const mesh of [...furniture.finish(yard()).children])warmLayout(scene,mesh)
+ if(g.p?.ship?.active&&!g.p.travel){
+  // Moored hulls and flags ride together. Doors have a tint per
+  // house. The inn glass also draws outside the opaque stage.
+  const wood=boatMaterials(sites.palette)
+  for(const key of ['hull','flag','oak']){
+   const mesh=new T.InstancedMesh(furniture.batches[key].geometry(),wood[key],1)
+   if(key==='oak')mesh.setColorAt(0,new T.Color())
+   else mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   mesh.castShadow=mesh.receiveShadow=true
+   warmLayout(scene,mesh)
+  }
+  const pane=new Mason()
+  pane.box('clearPane',0xffffff,0,0,0,1,1,1)
+  warmLayout(scene,pane.finish(wood).children[0])
+ }
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
   await nextTask()
