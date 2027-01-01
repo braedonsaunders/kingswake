@@ -8,6 +8,7 @@ import {day,laidUp} from '../shared/traffic.js'
 import {bearingIce} from '../shared/ice.js'
 import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supply,flagship} from '../shared/navy.js'
 import {prize,reward} from './goods.js'
+import {takePrint} from './longSlip.js'
 import {trafficNear,damageBoat} from './marine.js'
 import {orders} from './warden.js'
 import {shipless} from '../shared/start.js'
@@ -189,6 +190,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  if(!s||s.id<0||e.post)return
  const p=world.active.get(s.id)
  if(!p)return
+ for(const hand of crew?.length?crew:[p])takePrint(hand,e.hunt)
  if(r.stops){
   state.grudge=p.id
   w.fleet.lastCaptain=r.id
