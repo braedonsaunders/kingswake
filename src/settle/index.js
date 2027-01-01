@@ -1,5 +1,6 @@
 import {pool,crossed} from '../../shared/stillPool.js'
 import {kettle,lastRib,landingCuts} from './lessonThings.js'
+import {farHand} from './palm.js'
 import {washhouse} from './stillPool.js'
 import {landings} from './corkwater.js'
 import {secondBell,watchKit} from './secondBell.js'
@@ -95,6 +96,23 @@ export function* settle(kit,art){
   const y=ground(2,3)
   kit.b.round('granite',0x77736d,2,y+.05,3,.51,.42,.51,11)
   kit.b.put('bowl',2,y+.42,3,0,1.6)
+ }
+ if(s.id==='black-pool')farHand(kit)
+ if(s.id==='inland-light'){
+  const q=kit.b.at(1.32,20,-1.55)
+  q.beam('brass',0x8d7134,[.08,0,-.31],[.08,1.51,-.31],.039)
+  q.beam('brass',0xb98a4b,[.08,1.46,-.31],[.08,1.46,.33],.037)
+  for(let i=0;i<4;i++){
+   const z=-.24+.14*i
+   q.box('oak',0x4b321c,.16,.98,z,.056,.72,.128)
+   q.beam('brass',0xbd9658,[.128,.61,z],[.128,1.35,z],.017)
+  }
+  for(let i=0;i<16;i++){
+   const a=i/15,z=(a-.5)*.45,fold=.027*Math.sin(17*a)
+   q.tube('homespun',0x455685,[[.08,1.49,z],[fold,1.39,z],[fold-.08,1.1,z-.016],[-.12+fold,.77,z*.58+.083]],.019)
+  }
+  q.box('homespun',0x313c58,-.121,.77,.083,.089,.084,.3)
+  for(let i=0;i<3;i++)q.round('brass',0xc9a360,-.17,.774,.16-i*.068,.017,.02,.017,8)
  }
  if(s.id==='the-warm-rock'){
   const y=ground(3,-38)

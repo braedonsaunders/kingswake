@@ -241,10 +241,45 @@ export function oldBlood(g,send,chart){
 // foot, leaving the ragged stumps in the ash until the timber grows back.
 export function burntWatch(root,chart,palette){
  const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade),litter,
-  relic(dens.quarrywarden,face),relic(dens.pineweaver,spring)]
- function relic(den,build){
+  relic(dens.quarrywarden,face),relic(dens.pineweaver,spring),
+  relic(dens.ironjaw,mould,15390,-1333)]
+ function mould(b,h){
+  const oak=0x453624,green=0x477471
+  const rail=z=>Array.from({length:11},(_,i)=>{
+   const x=(i-5)*.72
+   return [x,h(x,0)+.21,z+.022*sin(i*4)]
+  })
+  for(const z of [-.51,.49])b.tube('brass',green,rail(z),.061,7)
+  for(let i=-5;i<=5;i++){
+   const x=i*.72,y=h(x,0)
+   const a=b.at(x,y,0,.035*sin(8*i))
+   const tip=.72+.38*sin(21*i)
+   a.tube('oak',oak,[[0,tip,-1.33],[0,-.21,-.81],[0,-.21,.85],[.11,.62,1.14]],.086,7)
+   a.box('granite',0x554f48,0,.106,0,.708,.33,1.02)
+   a.box('brass',green,0,.276,0,.626,.12,.91)
+   const die=a.at(0,.343,.11)
+   // The little hammer that fits where a tooth was bitten away.
+   if(i===1){
+    die.box('plain',0x243b39,0,0,0,.46,.035,.62)
+    die.beam('brass',0xd8b47a,[-.07,.029,-.18],[.05,.029,.103],.051)
+    die.beam('brass',0xd8b47a,[-.09,.029,.173],[.18,.029,.069],.096)
+   }else{
+    for(const side of [-1,1])for(let j=0;j<9;j++){
+     const section=k=>{
+      const u=k/9
+      return [side*(.268-.077*u),.315*sin(u*PI),.296-.59*u]
+     }
+     const q=section(j),r=section(j+1)
+     const face=[q,r,[r[0],0,r[2]],[q[0],0,q[2]]]
+     die.face('brass',green,...(side>0?face.reverse():face))
+     if(side>0)die.face('brass',j===4?0xd8b47a:0x998263,q,r,[-r[0],r[1],r[2]],[-q[0],q[1],q[2]])
+    }
+   }
+   for(const sign of [-1,1])a.round('brass',0xb69753,sign*.214,.337,-.36,.033,.03,.025,7)
+  }
+ }
+ function relic(den,build,x=den.x+14,z=den.z){
   let object
-  const x=den.x+14,z=den.z
   return (q,v)=>{
    const near=hypot(q.x-x,q.z-z)<80&&wildGround(v,den)
    if(!object&&near){
