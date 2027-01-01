@@ -208,3 +208,29 @@ test('The harbour hires a whole watch once, with a different story for every can
  assert.equal(names.size,42);assert.equal(lines.size,42)
  assert.equal(p.gold,122)
 })
+test('Friendly fire stops at a disabled prize and an unanswered signal cannot cross a harbour',()=>{
+ const {world,p,w}=five(),s=p.ships[0]
+ p.ships=[s]
+ Object.assign(p.ship,{x:-17500,z:-3500,speed:0,anchor:true,pilot:false})
+ Object.assign(s,{x:-17540,z:-3500,speed:0,signal:'Attack'})
+ s.officers.gunner=recruit(s,'gunner',2)
+ const e=vessel(-405,world.atlas.ports[0],'brig')
+ Object.assign(e,{x:s.x,z:s.z-90,active:true,anchor:false,name:'Black Crow',testing:true})
+ w.fleet.enemies=[e]
+ let aimed=false,shot=false
+ run(world,120,()=>{
+  if(s.aimAt>w.time)aimed=true
+  if(w.fleet.shots.some(b=>b.escort===p.id)){
+   assert.ok(aimed)
+   if(!shot){e.hp=1;shot=true}
+  }
+ })
+ assert.ok(shot&&s.officers.gunner.xp>0)
+ assert.equal(e.hp,1)
+ const port=world.atlas.ports.find(o=>o.id==='elm')
+ Object.assign(e,{x:port.x,z:port.z,hp:e.rating,rig:100})
+ Object.assign(p.ship,{x:port.x-40,z:port.z})
+ Object.assign(s,{x:port.x-80,z:port.z})
+ run(world,3)
+ assert.ok(!s.aimAt)
+})

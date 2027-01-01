@@ -902,7 +902,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
   const yaw=bearing(from,to)+jitter*(1-skill*.06)*(s.escort?.035:npc?.04:deck?.002:kind==='grape'?.03:.007)
   const v=aim.weapon.v,travel=Math.max(.15,d/v)
   const port=i+Number(lower)*h.guns
-  f.shots.push({id:s.id,gunner,...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
+  f.shots.push({id:s.id,gunner,...s.escort&&{escort:s.escort},...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...from,y:lower?muzzle(h,bank,port)[1]:y,yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
    end:i?to:undefined,
    arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck?1:ammo[kind].dmg)*force*(1+.018*skill)})
  }
@@ -1048,8 +1048,10 @@ export function keelHit(world,s,e,n){
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker?.escort){
   // Keep a prize afloat for her owner. Even four volleys cannot sink her.
-  if(v.id>0||v.hp<=1||boardable(v)||refuge(w,v,true))return
-  damage=Math.min(v.hp-1,damage)
+  if(v.id>0||v.hp<=1||boardable(v)||v.lock||refuge(w,v,true))return
+  if(kind==='pot'||kind==='hot')kind='round'
+  damage=Math.min(Math.floor(v.hp-1),damage)
+  if(!damage)return
   attacker=w.active.get(attacker.escort)?.ship
   if(!attacker)return
  }
@@ -1132,6 +1134,9 @@ function ballistics(w,ships){
  const f=w.w.fleet
  f.shots=f.shots.filter(b=>{
   const firer=ships.find(q=>q.id===b.id)||firedBy.get(b)
+  // An answering salvo can outlive its ship. Never let it turn into
+  // an unclaimed kill or a shot at a town after a change of command.
+  if(b.escort&&firer?.escort!==b.escort)return false
   const old=b.age
   b.age+=dt
   if(b.age<0)return true
@@ -1157,12 +1162,12 @@ function ballistics(w,ships){
    const age=b.age-(1-(i+1)/count)*move/b.v
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
-   if(b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
+   if(!b.escort&&b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
-   if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(!b.battery&&b.id>0&&struckGalley(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(!b.escort&&!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
+   if(!b.escort&&b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(!b.escort&&!b.battery&&b.id>0&&struckGalley(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(!b.escort&&b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(!b.warning&&!b.prey&&b.kind!=='pot'){
     for(const v of ships){
@@ -1178,7 +1183,7 @@ function ballistics(w,ships){
     if(b.kind==='pot'){
      for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<(b.radius||14)&&(!b.raid||exposed(w,b.raid,v))&&(v.id<0||!firer||!spared(w,firer,v)))hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
-    }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
+    }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.escort&&!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
     return false
    }
   }
