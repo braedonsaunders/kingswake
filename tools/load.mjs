@@ -46,6 +46,12 @@ function seed(dir,roles,file,large){
    for(const j of journeys){
     const phase=progress(j,w.time,w.roadTime?.[j.id]||0),q=station(j,phase)
     if(!travelling(j,w.time,q)||q.end<400||Math.abs(q.x-(role==='horse'?23000:role==='carriage'?-24000:-8000))>6000)continue
+    // The carriage measures displacement over 21 s. Pick a straight
+    // 200 m of its traffic line, not a hairpin that doubles back.
+    if(role==='carriage'){
+     const a=station(j,phase-35),b=station(j,phase+165)
+     if(Math.hypot(b.x-a.x,b.z-a.z)<196)continue
+    }
     roads.set(role,{j,phase:phase-35});at=station(j,phase-35);break
    }
    assert.ok(at)

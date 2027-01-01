@@ -417,7 +417,23 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
    }
    const route=reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
    const guided=fairways(start,route,beamOf(h),(a,b)=>channel(chart,a,b,need))
-   if(guided.length)return guided
+   if(guided.length<=maxWaypoints){
+    if(guided.length)return guided
+    continue
+   }
+   // Long runs through the narrows can have a sounding at every grid
+   // point. Remove only straight-through marks, sounding the combined
+   // leg again with the same keel before accepting the shortcut.
+   const compact=[start]
+   for(const q of guided){
+    while(compact.length>1){
+     const a=compact.at(-2),b=compact.at(-1)
+     if(range(a,b)+range(b,q)-range(a,q)>1e-7||!channel(chart,a,q,need))break
+     compact.pop()
+    }
+    compact.push(q)
+   }
+   if(compact.length-1<=maxWaypoints)return compact.slice(1)
   }
  }
  return []
