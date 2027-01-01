@@ -5,7 +5,7 @@ import {burning} from './flames.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
 import {liveries} from '../shared/navy.js'
-import {rigged,seaPrizes} from '../shared/seaPrizes.js'
+import {rigged,shipParts} from '../shared/seaPrizes.js'
 const tar=0x251d23,brass=0xe3ab4f,red=0x943629,bone=0xffde8a,iron=0x49464f
 const {PI,sin,cos}=Math
 function loop(b,x,y,z,r,t,metal=brass,n=24){
@@ -132,12 +132,77 @@ function yoke(m,r){
  }
  loop(m,0,.98*r,0,.23*r,.05*r)
 }
+// The other five captains are met on patrol. Their gear seats in the
+// same socket as the challenge prizes and uses the same ship materials.
+function chest(m){
+ m.beam('oak',tar,[0,0,0],[0,.93,0],.19)
+ for(const e of [-1,1])m.beam('brass',brass,[0,.12,0],[0,.78,e*.55],.086)
+ for(let i=0;i<4;i++)m.box('oak',i%2?0x814426:0x924827,0,.84+i*.126,0,.71,.123,1.24)
+ for(let j=0;j<9;j++){
+  const a=j*PI/9,b=(j+1)*PI/9
+  m.beam('oak',0x914632,[cos(a)*.35,1.28+sin(a)*.35,0],[cos(b)*.35,1.28+sin(b)*.35,0],.074,1.24)
+ }
+ for(const side of [-1,1]){
+  const z=side*.45
+  m.tube('brass',brass,[[.37,.79,z],...Array.from({length:11},(_,j)=>[.376*cos(j*PI/10),1.28+.376*sin(j*PI/10),z]),[-.37,.79,z]],.047,6)
+  m.box('brass',brass,side*.371,1.17,0,.045,.29,.22)
+  m.box('brass',tar,side*.4,1.18,0,.025,.127,.05)
+  m.box('oak',0x814426,0,1.38,side*.603,.56,.18,.05)
+ }
+ loop(m,0,1.99,0,.39,.069)
+ for(let i=0;i<6;i++)m.beam('brass',bone,[0,1.99,0],[0,1.99+.34*cos(i*PI/3),.34*sin(i*PI/3)],.062)
+}
+function seal(m){
+ m.beam('brass',brass,[0,0,0],[0,1.51,0],.14)
+ for(const side of [-1,1]){
+  m.beam('oak',red,[0,1.05,side*.22],[0,.14,side*.49],.092,.21)
+  for(let i=0;i<9;i++){
+   const a=side*i*PI*2/9,b=side*(i+1)*PI*2/9
+   m.face('plain',red,[side*.09,1.49,0],[side*.09,1.49+.63*cos(a),.63*sin(a)],[side*.09,1.49+.63*cos(b),.63*sin(b)])
+  }
+  loop(m,.094*side,1.49,0,.63,.072)
+  for(const z of [-.26,.26])m.beam('brass',bone,[.11*side,1.17,z],[.11*side,1.82,z],.1)
+  m.beam('brass',bone,[.11*side,1.62,-.4],[.11*side,1.62,.4],.111)
+ }
+}
+function brazier(m){
+ lathe(m,'brass',iron,0,0,0,[[.16,0],[.15,.25],[.079,.32],[.12,.91],[.32,1.01],[.29,1.15],[0,1.16]],16)
+ for(let i=0;i<10;i++){
+  const a=i*PI/5
+  m.beam('brass',tar,[.26*cos(a),1,.26*sin(a)],[.55*cos(a),1.92,.55*sin(a)],.058)
+ }
+ for(const [r,h] of [[.35,1.26],[.5,1.74]])lathe(m,'brass',brass,0,h,0,[[r,0],[r+.011,.07]],16)
+ lathe(m,'plain',0xd2521d,0,1.15,0,[[.28,0],[.41,.41],[.33,.58],[0,.72]],9)
+}
+function drum(m){
+ m.beam('oak',tar,[0,0,0],[0,.75,0],.147)
+ lathe(m,'oak',red,0,.57,0,[[0,0],[.53,0],[.52,.92],[0,.92]],18)
+ for(const h of [.58,1.41])lathe(m,'brass',brass,0,h,0,[[.55,0],[.56,.092],[.49,.095]],18)
+ lathe(m,'oak',bone,0,1.48,0,[[.51,0],[.51,.03],[0,.03]],18)
+ for(let i=0;i<18;i++){
+  const a=i*PI/9,b=(i+1)*PI/9
+  m.beam('oak',bone,[.54*cos(a),i%2?.65:1.42,.54*sin(a)],[.54*cos(b),i%2?1.42:.65,.54*sin(b)],.031)
+ }
+ for(const e of [-1,1]){
+  m.beam('oak',tar,[0,1.48,e*.37],[0,2.1,-e*.46],.058)
+  m.box('oak',brass,0,2.1,-e*.46,.15,.16,.17)
+ }
+}
+function shuttle(m){
+ for(const sign of [-1,1]){
+  const p=[[0,0,0],[0,.48,.37*sign],[0,1.59,.37*sign],[0,2.28,0]]
+  m.tube('oak',0x9d5123,p,.092,9)
+ }
+ lathe(m,'brass',brass,0,.42,0,[[.08,0],[.07,1.36]],9)
+ for(let i=0;i<8;i++)lathe(m,'oak',i<3?red:bone,0,.65+.112*i,0,[[.14,0],[.24,.04],[.23,.09],[.14,.116]],11)
+ loop(m,0,1.88,0,.105,.036)
+}
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
  for(const sign of [-1,1]){
   const bow=sign<0
   const key=s.relics?.[bow?'bow':'stern']
-  if(!seaPrizes[key]||!rigged(s,key))continue
+  if(!shipParts[key]||!rigged(s,key))continue
   const {x,y,z,q}=mount(s,k,sign)
   const m=new Mason()
   for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-sign*.48,h,0],.096)
@@ -151,7 +216,15 @@ export function prizeRig(b,k,s,lights,root,palette){
     m.beam('oak',tar,[-x,h,-z],[x,h,z],.14)
    }
   }
-  if(key==='ox')horns(m,.97)
+  if(key==='gold')chest(m.at(0,0,0,-.63))
+  else if(key==='toll')seal(m.at(0,0,0,-.63))
+  else if(key==='press')drum(m.at(0,0,0,-.63))
+  else if(key==='snip')shuttle(m.at(0,0,0,-.63))
+  else if(key==='gate'){
+   brazier(m)
+   lights.push(['flame',x,y+1.53*q,z,.82*q,1.06*q],['halo',x,y+1.69*q,z,2.4*q])
+  }
+  else if(key==='ox')horns(m,.97)
   else if(key==='warden')yoke(m,.83)
   else if(key==='match')scoop(m)
   else if(key==='bellows')perch(m,1.86)
@@ -167,7 +240,7 @@ export function prizeRig(b,k,s,lights,root,palette){
    lights.push(['halo',x,y+q,z-.72*q,2.8])
   }else shears(m)
   const piece=m.finish(palette)
-  piece.name=seaPrizes[key].name
+  piece.name=shipParts[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
  }
  if(s.hunt==='ox'){

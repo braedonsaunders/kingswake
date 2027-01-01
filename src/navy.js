@@ -1,4 +1,4 @@
-import {prizeOffer,seaPrizes,chaseHint,prizeShot} from '../shared/seaPrizes.js'
+import {prizeOffer,shipParts,ownsPart,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {iceLanding} from '../shared/navy.js'
 import {boatOffer} from './jolly.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -526,7 +526,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(page==='orders'&&mine()&&ship().id===g.p.id&&(code==='Digit5'||code==='Digit6')){
    const end=code==='Digit5'?'bow':'stern'
-   const part=ship().relics?.[end]||Object.keys(seaPrizes).find(k=>seaPrizes[k].end===end&&g.p.seaPrizes?.[k])
+   const part=ship().relics?.[end]||Object.keys(shipParts).find(k=>shipParts[k].end===end&&ownsPart(g.p,k))
    if(part)return handle('fitting/'+part)
   }
   if(number&&(page==='helm'||page==='orders'))return handle('ammo/'+Object.keys(ammo)[number-1])
