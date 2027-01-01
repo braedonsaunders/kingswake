@@ -22,14 +22,14 @@ export function snowTracks(scene,scuff=false){
  mesh.count=0;mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
- let cursor=0,last=-Infinity
+ let cursor=0,last=-Infinity,fades=-Infinity
  function put(x,z,yaw,w,d,hoof,alpha,t,y=iceHeight+.005,pitch=0){
   stamp.position.set(x,y,z);stamp.rotation.set(pitch,-yaw,0,'YXZ')
   stamp.scale.set(w,1,d);stamp.updateMatrix()
   mesh.setMatrixAt(cursor,stamp.matrix);mesh.instanceMatrix.addUpdateRange(cursor*16,16)
   marks.setXYZ(cursor,t,hoof,alpha);marks.addUpdateRange(cursor*3,3)
   mesh.count=Math.min(capacity,mesh.count+1);cursor=(cursor+1)%capacity
-  last=t
+  last=t;fades=Math.max(fades,t+(hoof<0?life:10))
  }
  function pass(m,v,t){
   const {x,z}=m.root.position,a=m.yaw
@@ -68,7 +68,7 @@ export function snowTracks(scene,scuff=false){
  }
  function finish(t){
   clock.value=t
-  mesh.visible=t-last<life
+  mesh.visible=t<fades
   if(!mesh.visible)mesh.count=cursor=0
   if(t===last)mesh.instanceMatrix.needsUpdate=marks.needsUpdate=true
  }

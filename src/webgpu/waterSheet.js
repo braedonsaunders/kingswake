@@ -200,6 +200,20 @@ export function sheetMaterial(u,own){
    const seam=sub(1,smoothstep(w,w.add(.05).add(px.mul(.7)),rim.add(mul(.34,t2.b.sub(.5))))).toVar()
    skin.assign(mix(skin,mix(vec3(.3,.375,.42),white.mul(.98),smoothstep(.42,.56,t2.r)),seam.mul(shown,.62).mul(sharp).mul(min(1,div(.3,max(px,.05))))))
   })
+  // The same pressure ridge and its drift as the runners feel (iceRig).
+  // Put a narrow blue shadow under the lip, fading into the distant sheet.
+  If(range.lessThan(240).and(holds),()=>{
+   const p=vec2(at).add(f).mul(plateSize).toVar()
+   const along=dot(p,vec2(.021,.015)).toVar(),across=dot(p,vec2(-.032,.044))
+   const wave=sin(across.add(sin(along.mul(1.83)).mul(.54)).add(sin(p.x.mul(.18)).mul(.14))).toVar()
+   const bank=sin(along).toVar(),fade=smoothstep(130,240,range).oneMinus()
+   const ridge=smoothstep(.32,.46,bank).mul(smoothstep(.04,.1,abs(wave)).oneMinus(),fade)
+   const drift=smoothstep(.09,.28,bank).mul(smoothstep(.08,.22,abs(wave.sub(.21))).oneMinus(),fade)
+   skin.assign(mix(skin,white,drift.mul(.77)))
+   skin.assign(mix(skin,mix(vec3(.22,.31,.38),white,smoothstep(-.041,.023,wave.add(t2.b.sub(.5).mul(.061)))),ridge.mul(.84)))
+   tilt.addAssign(vec2(-.22,.31).mul(ridge,wave.mul(14)))
+   skin.assign(mix(skin,clear.mul(.81),smoothstep(.1,.17,strength).oneMinus().mul(fade,.6)))
+  })
   // Water has washed up over the edge and frozen there.
   If(lip.lessThan(3),()=>{
    const wash=sub(1,smoothstep(.15,add(1.1,mul(1.7,t2.r)),lip.add(mul(.8,t2.b.sub(.5))))).toVar()

@@ -87,8 +87,16 @@ export function checkRunner(world,v,a,d,put,p){
   const f=i/n
   for(let j=0;j<=(tow?1:0);j++){
    const b=j?from:v,o=j?trailer:a,x=b.x+(o.x-b.x)*f,z=b.z+(o.z-b.z)*f
-   if(!t.water(x,z))return put(world,p,v,'shore')
-   if(iceMargin(t,x,z)>=limit)continue
+   // Check the centre as well as each shoe. A steering runner or one
+   // side of the load can reach a lead ahead of the driver's seat.
+   const yaw=b.yaw+Math.atan2(Math.sin(o.yaw-b.yaw),Math.cos(o.yaw-b.yaw))*f
+   const s=Math.sin(yaw),c=Math.cos(yaw),off=j?1.06:.833,back=j?0:.72
+   const margin=Math.min(iceMargin(t,x,z),
+    iceMargin(t,x-s*back+c*off,z+c*back+s*off),
+    iceMargin(t,x-s*back-c*off,z+c*back-s*off),
+    j?1:iceMargin(t,x+s*1.32,z-c*1.32))
+   if(margin>=limit)continue
+   if(margin===-2)return put(world,p,v,'shore')
    v.haulingUntil=now+15;v.v=v.turn=v.throttle=0
    for(const rider of crew(world))if(rider.travel?.ride===v.id){
     rider.wet=66
@@ -99,6 +107,7 @@ export function checkRunner(world,v,a,d,put,p){
  }
  for(const other of Object.values(world.w.province.vehicles)){
   if(!other.hut?.bolted)continue
+  if(tow&&gap(trailer,other.hut)<4.35&&gap(trailer,other.hut)<gap(from,other.hut))return put(world,p,v,'way')
   if(gap(a,other.hut)<3.7&&gap(a,other.hut)<gap(v,other.hut))return put(world,p,v,'way')
  }
  v.articulation=bend;v.throttle=max(0,min(1,Number.isFinite(a.throttle)?a.throttle:0))

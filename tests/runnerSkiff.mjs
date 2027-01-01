@@ -49,6 +49,18 @@ async function angle(spot,x,y,z,height=1.7){
 const lock=async page=>{if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(700,380)}
 try{
  await wait(1000)
+ // Attribute new pipelines to the vehicle and its furniture, excluding
+ // distant scenery that happens to stream in during the same frames.
+ await a.evaluate(()=>{
+  const gpu=KWR.backend,create=gpu.createRenderPipeline
+  window.coldRig=[]
+  gpu.createRenderPipeline=function(job,...args){
+   const parents=[]
+   for(let o=job.object;o;o=o.parent)parents.push(o.name)
+   if(parents.some(s=>/^(vehicle-|Tow hut|Furniture|Tracks in snow)/.test(s)))window.coldRig.push(parents.join('/'))
+   return create.call(this,job,...args)
+  }
+ })
  await order('launch')
  const v=await waitRig(o=>o.onIce)
  await order('hitch')
@@ -68,7 +80,8 @@ try{
   await order('hitch')
   await waitRig(o=>!o.hut.bolted)
   const ctx=await a.context().browser().newContext({viewport:{width:1280,height:760}}),b=await ctx.newPage()
-  b.on('pageerror',e=>game.errors.push(e.message))
+  const guestErrors=[]
+  b.on('pageerror',e=>guestErrors.push(e.message))
   await b.addInitScript(pulse)
   await b.addInitScript(({quality,latency})=>{
    localStorage.kwOptions=JSON.stringify({quality,mute:true})
@@ -77,10 +90,13 @@ try{
   },{quality,latency})
   await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]')
   await b.waitForFunction(()=>window.kw?.mode==='play'&&document.getElementById('loading')?.hidden)
+  // As in voyage(), leaving the title screen can close its preview socket.
+  for(const e of guestErrors.splice(0))if(!/WebSocket closed without opened/.test(e))game.errors.push(e)
   await lock(a)
   await game.face(Math.atan2(v.x-(await game.state()).travel.x,(await game.state()).travel.z-v.z))
   await key('KeyE');await until(s=>s.travel?.ride,6000)
   await key('KeyV');await wait(600);await snap('seat')
+  await a.evaluate(()=>kw.transport.turn(0,-.45));await wait(400);await snap('tiller')
   await key('KeyV')
   await lock(b)
   const guest=await b.evaluate(()=>kw.walker)
@@ -90,19 +106,32 @@ try{
   await b.waitForFunction(v=>Math.hypot(kw.walker.x-v.x,kw.walker.z-v.z)<2.6,v,{timeout:5000})
   await b.keyboard.up('KeyW');await wait(300);await b.keyboard.press('KeyE')
   await b.waitForFunction(()=>kw.walker?.passenger===1,null,{timeout:5000})
-  await pad.down('RT')
+  await a.bringToFront()
+  await pad.press('A')
+  await wait(220);await pad.down('RT')
   await waitRig(o=>o.v>3)
-  await pad.stick('R',.9,.05);await wait(580);await pad.stick('R',0,0)
-  await snap('tow')
+  await key('F2');await pad.stick('R',.91,.06);await wait(600);await pad.stick('R',0,0)
+  await snap('chase')
+  await a.evaluate(()=>{
+   const normal=kw.transport.camera
+   kw.transport.camera=(cam,chart)=>{
+    normal(cam,chart)
+    const {x,z,yaw}=kw.transport.own,s=Math.sin(yaw),c=Math.cos(yaw)
+    cam.position.set(x+4.6*c+3.4*s,2.55,z+4.6*s-3.4*c)
+    cam.lookAt(x-1.83*s,1.32,z+1.83*c)
+   }
+  })
+  await wait(500);await snap('tow')
   await b.screenshot({path:game.out+'/passenger.jpg',quality:92})
   await pad.down('RT',0);await pad.down('LT')
   await waitRig(o=>Math.abs(o.v)<.9)
   await pad.down('LT',0)
   assert.ok(await a.evaluate(()=>kw.scenery.getObjectByName('Tracks in snow')?.count>2))
   assert.equal(await b.evaluate(()=>kw.walker.passenger),1)
+  game.errors.push(...guestErrors)
   await ctx.close()
  }
- console.log({hatch:[h.x+.12,h.z-.53],errors:game.errors,quality})
+ console.log({hatch:[h.x+.12,h.z-.53],errors:game.errors,quality,cold:await a.evaluate(()=>window.coldRig)})
  assert.deepEqual(game.errors,[])
-}catch(e){await snap('failed').catch(()=>{});console.error((await game.state()).prompt,await current());throw e}
+}catch(e){await snap('failed').catch(()=>{});console.error((await game.state()).prompt,await current(),await a.evaluate(()=>kw.transport.own));throw e}
 finally{await game.close()}

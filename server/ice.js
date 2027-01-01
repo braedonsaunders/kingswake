@@ -22,7 +22,16 @@ function ashore(world,o,vehicle){
    if(y<.24||y>14||chart.water(x,z))continue
    const q={x,y,z,yaw:o.yaw}
    if(vehicle){
-    if(o.kind==='runner'&&reserveAt(x,z))continue
+    if(o.kind==='runner'){
+     if(reserveAt(x,z))continue
+     if(o.hut){
+      // Face the lake. Both the folded floor and the skiff need dry ground.
+      q.yaw=-a
+      const load=towPlace({...q,articulation:0})
+      if(chart.water(load.x,load.z)||reserveAt(load.x,load.z)||Math.abs(chart.height(load.x,load.z)-y)>.26)continue
+      if(!fitsOnLand(chart,land,{...o,...load},load,true))continue
+     }
+    }
     if(Object.values(land.vehicles).some(v=>v.id!==o.id&&Math.hypot(v.x-x,v.z-z)<5.6))continue
     if(fitsOnLand(chart,land,{...o,...q},q,true))return q
    }else if(walkable(chart,q,x,z,land)&&!q.swim&&q.y>=.18)return q

@@ -32,6 +32,7 @@ export function ridePanel(g){
  panel.innerHTML='<div class="ride-readout"></div><div class="ride-help"></div><div class="ride-advice"></div>'
  const [readout,help,advice]=panel.children
  document.body.append(panel)
+ let scanned=-1,iceLine='',lastRig
  function draw(v,chart){
   panel.hidden=!v||g.clean||g.mode!=='play'
   if(panel.hidden)return
@@ -47,7 +48,10 @@ export function ridePanel(g){
    horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(v.passenger?'along'+(v.free?'/free':''):still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
-  const line=(runner?runnerWarning(chart,v):warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
+  if(runner&&(lastRig!==v.id||g.clock-scanned>=.08)){
+   iceLine=runnerWarning(chart,v);scanned=g.clock;lastRig=v.id
+  }
+  const line=(runner?iceLine:warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
   put(advice,line)
  }
  return {draw,hide(){panel.hidden=true}}

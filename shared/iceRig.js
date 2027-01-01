@@ -57,24 +57,35 @@ export function campError(chart,land,v,at){
 }
 // One reading of the sheet for steering, sound, warning and the server. An
 // open lane is never a shortcut, even with both runners on different plates.
-export function iceGoing(chart,q,tow){
- const m=iceMargin(chart,q.x,q.z)
- return m<needsIce(tow)?'weak':m<.16?'slush':'clear'
+// The shader uses the same two lake-space curves. A dark, wet apron lies
+// against a lead. Farther out, snow collects along the lee side of a ridge.
+function iceGoing(x,z,m){
+ if(m<.16)return 'slush'
+ const along=.021*x+.015*z,across=.044*z-.032*x
+ const wave=sin(across+.54*sin(along*1.83)+.14*sin(.18*x))
+ if(abs(wave)<.081&&sin(along)>.38)return 'ridge'
+ if(abs(wave-.21)<.18&&sin(along)>.14)return 'drift'
+ return 'clear'
 }
 export function runnerWarning(chart,v){
  const tow=towing(v),u=abs(v.v),dir=v.v<-.05?-1:1
  const stop=4+u*1.12+u*u/(tow?7:10)
  const s=sin(v.yaw),c=cos(v.yaw),width=tow?1.4:.85
+ let notice=''
  for(let d=0;d<stop;d+=1.25){
   const f=dir*(d+(dir<0&&tow?6.7:1.8))
   for(const side of [0,width,-width]){
    const x=v.x+s*f+c*side,z=v.z-c*f+s*side
    if(!chart.water(x,z))return 'Shore · '+Math.ceil(d)+' m'
    const m=iceMargin(chart,x,z)
+   if(!notice&&side===0){
+    const kind=iceGoing(x,z,m)
+    if(kind!=='clear')notice=({drift:'Snow drift',ridge:'Ridge',slush:'Slush'})[kind]+(d>2?' · '+Math.ceil(d)+' m':'')
+   }
    if(m<needsIce(tow))return (m<0?'Open lead':'Thin ice')+(dir<0?' behind':' ahead')+' · '+Math.ceil(d)+' m'
   }
  }
- return ''
+ return notice
 }
 export function sailStep(world,s,c,dt,wind){
  const v=world.land.vehicles[s.id],tow=towing(v),t=world.sky.time,h=min(.1,dt)
@@ -82,10 +93,17 @@ export function sailStep(world,s,c,dt,wind){
  if(v.hauled||v.haulingUntil>t){s.u=s.w=s.r=s.pull=s.roll=0;return s}
  const go=c.go||0,turn=c.turn||0,back=go<0,brake=c.brake||back&&s.u>.18
  const angle=wind.yaw-s.yaw,run=cos(angle),speed=abs(s.u)
- const slush=iceGoing(world.chart,s,tow)==='slush'
+ const surface=iceGoing(s.x,s.z,iceMargin(world.chart,s.x,s.z))
+ const slush=surface==='slush',ridged=surface==='ridge',drift=surface==='drift'
+ if(ridged&&s.surface!=='ridge'){
+  s.bump=min(1,speed*.084)
+  s.u*=.78
+ }
+ s.surface=surface
+ s.pitch+=((ridged?.045:drift?.017:0)*min(1,speed*.2)-s.pitch)*min(1,h*10)
  const pull=min(1,wind.speed/10)*max(0,(run+.35)/1.35)**.65
- const target=brake?0:back?-1.25:max(0,go)*max(1.6,rigSpeed(v.tier,tow)*pull*(slush?.52:1))
- const rate=brake?(tow?3.6:5.2):back?2:target>s.u?(tow?1.65:2.8)*(.4+.6*pull):.65+max(0,-run)*2+(slush?2:0)
+ const target=brake?0:back?-1.25:max(0,go)*max(1.6,rigSpeed(v.tier,tow)*pull*(slush?.52:drift?.64:1))
+ const rate=brake?(tow?3.6:5.2):back?2:target>s.u?(tow?1.65:2.8)*(.4+.6*pull):.65+max(0,-run)*2+(slush?2:drift?3:0)
  s.u+=max(-rate*h,min(rate*h,target-s.u))
  s.pull=brake?0:max(0,go)
  s.steer+=(turn*.55-s.steer)*min(1,h*7)

@@ -127,7 +127,7 @@ export function transport(g,{note,send}){
   world.land=g.w.province;world.sky.time=g.w.time
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
   world.parked=list().concat(g.w.traffic||[]).filter(o=>o.id!==v.id&&o.kind!=='walk'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
-  if(v.kind==='runner')for(const o of list())if(o.hut?.bolted)world.parked.push({...o.hut,type:'vehicle',radius:1.85,R:1.85})
+  if(v.kind==='runner')for(const o of list())if(o.hut?.bolted)world.parked.push({...o.hut,type:'vehicle',radius:2.65,R:2.65})
   driveStep(world,s,c,dt)
   // What there is to feel.
   if(s.knock>.12){
@@ -144,7 +144,7 @@ export function transport(g,{note,send}){
   Object.assign(q,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:0})
  }
  function tell(v,s,now){
-  if(!now&&g.clock-told<.08)return
+  if(v.hauled||v.haulingUntil>g.w.time||!now&&g.clock-told<.08)return
   told=g.clock
   // Standing still needs no telling, but it does need saying once.
   const line=report(v.id,s)
@@ -182,7 +182,7 @@ export function transport(g,{note,send}){
    used.add(id)
    let o=huts.get(id)
    if(!o||o.raised!==raised){
-    o?.removeFromParent();o=towHut(raised);o.raised=raised;scene.add(o);huts.set(id,o)
+    o?.removeFromParent();o=towHut(raised);o.name=raised?'Tow hut':'Tow hut folded';o.raised=raised;scene.add(o);huts.set(id,o)
     if(raised){o.day=o.getObjectByName('day');o.night=o.getObjectByName('night')}
    }
    o.position.set(at.x,at.y,at.z);o.rotation.y=raised?0:-at.yaw
