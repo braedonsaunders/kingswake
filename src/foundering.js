@@ -17,7 +17,7 @@ export function rescue(scene,g,throng){
   for(const [key,d] of Object.entries(g.w?.province?.damageAtSea||{})){
    const age=time-d.sunk,ashore=d.sunk!=null
    if(ashore?age>85||d.rescued||d.drowned:!(d.burn>time))continue
-   const a=ashore?d:near.find(o=>'t'+o.o.id===key)||g.steamers?.list?.find(o=>'s'+o.s.id===key)?.at||d
+   const a=ashore?d:near.find(o=>'t'+o.o.id===key)||g.galleys?.list?.find(o=>'s'+o.s.id===key)?.at||d
    if(hypot(a.x-eye.x,a.z-eye.z)>300)continue
    let l=live.get(key)
    if(!l){
@@ -29,7 +29,7 @@ export function rescue(scene,g,throng){
    l.seen=t
    const c=cos(a.yaw),s=sin(a.yaw),r=d.B*.4*d.side
    l.fire.visible=d.burn>time&&(!ashore||age<3)
-   l.fire.position.set(a.x+r*c,(a.y||0)+(d.type==='steamer'?2:.52),a.z+r*s)
+   l.fire.position.set(a.x+r*c,(a.y||0)+(d.type==='galley'?2:.52),a.z+r*s)
    l.timber.visible=ashore&&age>1
    if(!ashore)continue
    const {x,z}=survivors(d,time),h=(g.seaWave?.(x,z,t)||0)+.04

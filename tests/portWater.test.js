@@ -92,10 +92,10 @@ test('waiting for the Augusta at Still Water lets her clear the berth',()=>{
  lake.action(captain,{type:'navy',op:'dock',port:'west',rev:ship.rev})
  assert.ok(ship.turnIn)
  assert.ok(ship.turnIn.clearAt>lake.w.time&&ship.turnIn.clearAt<=ship.turnIn.until)
- const until=lake.w.province.steam.augusta.until
+ const until=lake.w.province.galley.augusta.until
  for(let i=0;i<1600&&!ship.pilotage;i++){
   lake.w.time+=.1;tickNavy(lake)
-  assert.ok((lake.w.province.steam.augusta.until||0)<=until)
+  assert.ok((lake.w.province.galley.augusta.until||0)<=until)
  }
  assert.equal(ship.pilotage?.kind,'in')
 })

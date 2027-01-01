@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {deckMap,setDeck} from './light.js'
-import {glows} from './steamship.js'
-import {saloon,main,office,house,Y1,Y2} from '../shared/steamDeck.js'
-// What the lamps of a steamer do to her own decks. She carries them with her, so
+import {glows} from './galley.js'
+import {saloon,main,office,house,Y1,Y2} from '../shared/galleyDeck.js'
+// What the lamps of a galley do to her own decks. She carries them with her, so
 // it is written down once in her own frame, a sheet to every deck, and goes where
 // she goes: the same light from the far end of the promenade as from under it.
 const {hypot,ceil}=Math,{across:W,along:H,wide,long,row,data,width}=deckMap,half=T.DataUtils.toHalfFloat

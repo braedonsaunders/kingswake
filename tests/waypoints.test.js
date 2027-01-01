@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {tickWaypoints} from '../server/waypoint.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
 import {placeCard} from '../src/waypoint.js'
 import {places,kinds} from '../shared/gazetteer.js'
 
@@ -27,11 +27,11 @@ test('markers stay with a character, survive a restart and clear on arrival, eve
  a.travel=null;Object.assign(a.ship,{active:true,x:dest.x+28,z:dest.z})
  tickWaypoints(world);assert(!a.waypoint)
 })
-test('a ship marker follows the named steamer, a chart click does not engage the pilot',()=>{
+test('a ship marker follows the named galley, a chart click does not engage the pilot',()=>{
  const world=new World(null,()=>{}),p=world.add('a','Ada'),id='augusta'
  world.w.time=560
- const s=steamAt(world.atlas,shipOf.get(id),560)
- world.action(p,{type:'waypoint',op:'set',x:s.x,z:s.z,track:'steamer',id,name:'Augusta'})
+ const s=galleyAt(world.atlas,shipOf.get(id),560)
+ world.action(p,{type:'waypoint',op:'set',x:s.x,z:s.z,track:'galley',id,name:'Augusta'})
  world.w.time+=20;tickWaypoints(world)
  assert.notEqual(p.waypoint.x,s.x)
  assert(!p.ship.pilot)

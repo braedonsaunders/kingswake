@@ -30,7 +30,7 @@ async function run(){
   ['Bandit',41,'raider','walk'],['Watch',-42,'guard','walk'],
   ['Town','town.west.5','elder'],['Camp','camp.host','sailor'],
   ['Fair','noelville-fairground.fortune','goodwife'],['Wayfarer','pack','docker','walk'],
-  ['Rider','doctor','goodwife','horse'],['Ferry','steam.augusta.hand','sailor','sit'],
+  ['Rider','doctor','goodwife','horse'],['Ferry','galley.augusta.hand','sailor','sit'],
   ['Train','rail.seat','merchant','sit'],['Shop','town.west.0','smith'],
   ['Quest','quest.veil/nest','goodwife']
  ].map(([name,key,as,clip,picture])=>{

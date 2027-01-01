@@ -39,7 +39,7 @@ import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripCh
 import {tickCaveEnemy} from './caves.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
-import {unwalled} from '../shared/steamDeck.js'
+import {unwalled} from '../shared/galleyDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
 
 // marches.js sets up the area with initCombat, sends sword and bow attacks and

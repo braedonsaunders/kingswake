@@ -1,12 +1,12 @@
 // Everybody who came after the first recording: the great halls, the stocks, the
-// farms, the quay rooms, the steamers, the raiders and the Manitou Islands.
+// farms, the quay rooms, the galleys, the raiders and the Manitou Islands.
 // Each has a voice of their own, borrowed from the cast by what they look like.
 import {company,touches} from '../../shared/greatFolk.js'
 import {halls as great} from '../../shared/greatHalls.js'
 import {culprits,wet,thanks} from '../../shared/pillory.js'
 import {farmLines,farmVoices,jobs,supper,knocks} from '../../shared/farmFolk.js'
 import {halls as rooms,riddles,howTo} from '../../shared/quayRooms.js'
-import {small,purses,panic,dry,thinks,aunts,yarns,cries,aboard,clueLines} from '../../shared/steamLife.js'
+import {small,purses,panic,dry,thinks,aunts,yarns,cries,aboard,clueLines} from '../../shared/galleyLife.js'
 import {spokenPages,said,aloud} from '../../shared/raids.js'
 import {sites} from '../../shared/sites.js'
 import {strays} from '../../shared/treasure.js'
@@ -23,7 +23,7 @@ const pool={
 }
 // Who sits in the big chair, or stands beside it, when somebody tries it.
 const beside={west:'Hester Wick',oak:'Joy Bell',veil:'Win Reed',thorn:'watch-quay',cairn:'clerk',elm:'Orrin Chime',lamp:'Sola Vir',saint:'Nan Plumb',salt:'Vanna Tin',kiln:'Mag Crowle',rook:'Lady Vey',white:'Orrin Chime',crown:'Clemency Vale',bell:'Ames Drake',pine:'Hart Oxley',tarn:'Pike Summer',drift:'Lew Hart',ash:'Edra Flint'}
-const steamVoices={captain:['Edra Flint','Mag Crowle'],m:'Ames Drake',f:'Silke Haw'}
+const galleyVoices={master:['Edra Flint','Mag Crowle'],m:'Ames Drake',f:'Silke Haw'}
 
 // Keep each voice with the person even when the order of stops changes.
 const landVoices={
@@ -102,15 +102,15 @@ export function people(cast,add,tell,spoken){
  }
  riddles.forEach(r=>told('room.riddle-'+r.id,r.true,n))
  // --- the Thripp Line
- for(const v of ['folk-2','folk-5'])for(const [k,l] of Object.entries({small,purses}))l.forEach((t,i)=>told('steam.'+v+'.'+k+'-'+(i+1),t,v,v))
- for(const v of ['folk-2','folk-5'])for(const [k,l] of Object.entries(panic))l.forEach((t,i)=>told('steam.'+v+'.'+k+'-'+(i+1),t,v,v))
- for(const v of ['folk-2','folk-5'])told('steam.'+v+'.dry',dry,v,v)
- told('steam.off',cries.off,'bosun');tell('steam.off-hand',cries.off,'bosun','folk-5')
- for(const v of steamVoices.captain){yarns.forEach((t,i)=>told('steam.'+v+'.yarn-'+(i+1),'“'+t+'”',v,v));for(const [k,t] of Object.entries(aboard.captain))told('steam.'+v+'.'+k,t,v,v)}
- for(const v of [steamVoices.m,steamVoices.f]){thinks.forEach((t,i)=>told('steam.'+v+'.box-'+(i+1),t,v,v));for(const [k,t] of Object.entries(aboard.purser))told('steam.'+v+'.'+k,t,v,v)}
- for(const [who,voice] of [['steward','Nell Hake'],['fiddler','Bay Red'],['gambler','Lew Hart'],['aunt','Joy Bell'],['player','Rue Moss'],['hand','folk-6']])for(const [k,t] of Object.entries(aboard[who]||{}))told('steam.'+who+'.'+k,t,lend('steam-'+who,voice))
- for(const [k,t] of Object.entries(aunts))told('steam.aunt.'+k,'“'+t+'”','steam-aunt')
- for(const [id,who,t] of clueLines())told('steam.clue.'+id,t,'steam-'+who)
+ for(const v of ['folk-2','folk-5'])for(const [k,l] of Object.entries({small,purses}))l.forEach((t,i)=>told('galley.'+v+'.'+k+'-'+(i+1),t,v,v))
+ for(const v of ['folk-2','folk-5'])for(const [k,l] of Object.entries(panic))l.forEach((t,i)=>told('galley.'+v+'.'+k+'-'+(i+1),t,v,v))
+ for(const v of ['folk-2','folk-5'])told('galley.'+v+'.dry',dry,v,v)
+ told('galley.off',cries.off,'bosun');tell('galley.off-hand',cries.off,'bosun','folk-5')
+ for(const v of galleyVoices.master){yarns.forEach((t,i)=>told('galley.'+v+'.yarn-'+(i+1),'“'+t+'”',v,v));for(const [k,t] of Object.entries(aboard.master))told('galley.'+v+'.'+k,t,v,v)}
+ for(const v of [galleyVoices.m,galleyVoices.f]){thinks.forEach((t,i)=>told('galley.'+v+'.box-'+(i+1),t,v,v));for(const [k,t] of Object.entries(aboard.purser))told('galley.'+v+'.'+k,t,v,v)}
+ for(const [who,voice] of [['steward','Nell Hake'],['fiddler','Bay Red'],['gambler','Lew Hart'],['aunt','Joy Bell'],['player','Rue Moss'],['hand','folk-6'],['drover','folk-6']])for(const [k,t] of Object.entries(aboard[who]||{}))told('galley.'+who+'.'+k,t,lend('galley-'+who,voice))
+ for(const [k,t] of Object.entries(aunts))told('galley.aunt.'+k,'“'+t+'”','galley-aunt')
+ for(const [id,who,t] of clueLines())told('galley.clue.'+id,t,'galley-'+who)
  // --- Grubb & Company
  const grubb=lend('Captain Grubb','captain-1')
  for(const [k,t] of Object.entries(spokenPages))told('raid.'+k,t,grubb)

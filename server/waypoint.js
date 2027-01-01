@@ -1,7 +1,7 @@
 import {shipArrival} from '../shared/navy.js'
 import {huntById,courseOf} from '../shared/patrols.js'
 import {easternLimit} from '../shared/mattawa.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
 import {whereabouts} from '../shared/crewmates.js'
 import {whereBarge} from '../shared/barges.js'
 import {bySleigh} from '../shared/layUp.js'
@@ -11,7 +11,7 @@ import {bySleigh} from '../shared/layUp.js'
 function tracked(world,mark){
  const {w}=world,id=mark.id
  switch(mark.track){
-  case 'steamer':return w.province.damageAtSea?.['s'+id]?.sunk==null&&shipOf.has(id)&&steamAt(world.atlas,shipOf.get(id),w.time,w.province.steam?.[id])
+  case 'galley':return w.province.damageAtSea?.['s'+id]?.sunk==null&&shipOf.has(id)&&galleyAt(world.atlas,shipOf.get(id),w.time,w.province.galley?.[id])
   case 'hunt':return huntById.has(id)&&!w.fleet.hunts?.[id]?.lost[0]&&courseOf(w.fleet,huntById.get(id),w.time)
   case 'enemy':return w.fleet.enemies.find(e=>e.id===id)
   case 'mate':{const o=world.active.get(id);return o&&(o.soar?.air||whereabouts(o))}

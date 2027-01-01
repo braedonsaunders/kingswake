@@ -1,5 +1,5 @@
 import {lureSkill} from '../shared/angling.js'
-import {nearbySteam} from '../shared/fishingTraffic.js'
+import {nearbyGalley} from '../shared/fishingTraffic.js'
 import {railReady,railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {iceState} from '../shared/ice.js'
 import {armedTool} from '../shared/arms.js'
@@ -12,7 +12,7 @@ import {warmFish} from './anglingArt.js'
 
 const kinds=Object.keys(species).length,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const lost={
- steamer:'Line reeled in to clear a steamer',
+ galley:'Line reeled in to clear a galley',
  early:'Too soon · wait for the float to sink',miss:'The fish stole the bait',snap:'Line snapped · ease off on a run',
  slack:'Loose line · the hook slipped',late:'The fish slipped the net',shore:'Open water needed',tired:'The fish shook free'
 }
@@ -47,14 +47,14 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    for(const sign of [side,-side]){
     a=railSpot(p,sign,p.deckhand)
     if(!a)return note(p.mate||!s.anchor?'Stand at the stern window.':'Stand by the side rail to fish.')
-    near=findLane(chart(),a,rank(book.xp),nearbySteam(chart(),g.w,a))
+    near=findLane(chart(),a,rank(book.xp),nearbyGalley(chart(),g.w,a))
     if(near||p.deckhand||!sea)break
    }
   }else{
    if(!a||a.deck||a.ride||a.gang)return note('Fish from the bank, a skiff or your own ship.')
    const town=townAt(chart(),a.x,a.z)
    const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
-   near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp),nearbySteam(chart(),g.w,a))
+   near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp),nearbyGalley(chart(),g.w,a))
   }
   if(!near)return note('Move closer to open water or thicker ice')
   heading=a.yaw+wrap(near.yaw-a.yaw)
@@ -286,7 +286,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   a.yaw+=wrap(targetYaw-a.yaw)*(1-Math.exp(-dt*(ready?17:3.4)))
   if(ready){
    const key=[a.yaw.toFixed(4),level,Math.floor(g.w.time*10),chart().version,iceState(chart())?.second].join(',')
-   if(aimKey!==key){lane=castLane(chart(),a,level,a.yaw,nearbySteam(chart(),g.w,a));aimKey=key}
+   if(aimKey!==key){lane=castLane(chart(),a,level,a.yaw,nearbyGalley(chart(),g.w,a));aimKey=key}
    model.mark=lane?seam(a,lane,f?.phase==='wind'?f.at:g.w.time):.5
    model.power=windAt?charge((now-windAt)*.001):model.mark
    model.target=lane?spot(chart(),a,lane,model.power,g.w.time):null

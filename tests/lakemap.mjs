@@ -33,7 +33,7 @@ try{
   assert.equal(exit.y,0);assert.equal(exit.height,rail.height-1)
   assert(exit.width>0&&exit.x+exit.width<=spot.w)
   await page.mouse.click(1130,470);await wait(500);await inside('#lb-card');await snap('small-town')
-  // A town says which steamers are due.
+  // A town says which galleys are due.
   const town=await page.evaluate(()=>{const k=window.kw,c=document.getElementById('lb-map');window.kw.book.pick('h.west');return !!c});assert(town);await wait(900);assert.equal(await q('#lb-card .lb-times span').count(),3);await snap('small-harbour')
   await page.click('[data-lb="off"]');await wait(250);assert.equal(await q('#lb-card').isVisible(),false)
   await page.click('[data-lb="tab/echoes"]');await wait(500);await page.click('.lb-row >> nth=2');await wait(1100);await inside('#lb-card');await snap('small-echoes')

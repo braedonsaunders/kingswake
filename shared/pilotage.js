@@ -201,7 +201,7 @@ export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>
   // Try the usual side first. If a boat is stopped across the stern,
   // start the turn earlier or pole farther out along the pier.
   const paths=[[0,0],[0,-1],[0,1],[14,0],[24,0],[16,1],[34,0],[7,0],[11,-1],[5,-1]]
-  // A wide steamer has to back clear of the fishing boats before
+  // A wide galley has to back clear of the fishing boats before
   // moving across the channel, even if the packet is in her way.
   if(!o.own)paths.push([14,0,L*.5],[24,0,L*.5],[14,0,L*.32],[24,0,L*.32])
   for(const [across,along,first=0] of paths){
