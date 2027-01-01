@@ -7,7 +7,7 @@ import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {openBoat,dispose} from './boatwright.js'
 import {makePerson} from './people.js'
-import {wear} from './figures.js'
+import {dyed,wear} from './figures.js'
 import {outfit} from './wardrobe.js'
 
 const {sin,cos,min,max}=Math
@@ -50,6 +50,12 @@ function brake(){
 }
 // Cut the planks, dress the crew and bind the gear while the lake loads.
 export function boatyard(){
+ const clothes=new Map()
+ for(const [people,seed] of [['vesk',1],['vesk',18],['vesk',32],['gral',4],['orc',2],['human',3],['dwarf',1]]){
+  const look=outfit('sailor',seeded(seed),people)
+  dyed('sailor',look)
+  clothes.set(people==='vesk'?seed%3:people,look)
+ }
  const forms=[hull(false),hull(true),{shape:brake()}]
  for(const {shape} of forms)shape.traverse(o=>{if(o.geometry)o.geometry.userData.shared=true})
  return function buildCrossing(m){
@@ -57,7 +63,7 @@ export function boatyard(){
   for(let i=0;i<(ambush?2:1);i++){
    const {shape,cargo}=forms[+hulk],craft=shape.clone(),seed=m.seed+17*i,people=hulk?wreckers[seed%4][0]:m.kind==='diving'?'gral':'vesk'
    const actor=makePerson('settler','sailor')
-   wear(actor,seed,outfit('sailor',seeded(seed),people))
+   wear(actor,seed,clothes.get(people==='vesk'?seed%3:people))
    craft.add(stock(cargo))
    const reeds=ambush?forms[2].shape.clone():null
    root.add(craft,actor.group)
@@ -96,7 +102,7 @@ export function updateCrossing({vis,m},at,t,wave,sample){
   if(hulk||m.kind==='diving'){
    const afloat=!hulk||!duty
    const dive=afloat&&m.state==='idle'?max(0,sin(a*.59))*2.2:0
-   g.position.set(afloat?hulk?2.41:1.48:1.14,afloat?y-craft.position.y-1.23-dive:1.55,afloat?0:1).applyAxisAngle(T.Object3D.DEFAULT_UP,-q.yaw)
+   g.position.set(afloat?hulk?2.41:1.48:1.14,afloat?y-craft.position.y-1.14-dive:1.55,afloat?0:1).applyAxisAngle(T.Object3D.DEFAULT_UP,-q.yaw)
    g.position.add(craft.position)
    g.rotation.y=-q.yaw+(afloat?1.42:-1.42)
    b.chest.rotation.x=.28+.27*sin(a*2)

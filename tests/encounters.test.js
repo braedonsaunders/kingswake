@@ -176,3 +176,15 @@ test('holding the float pays the two rowers once',()=>{
   assert.equal(o.goods.fish,2)
  }
 })
+test('a deep-water crossing offers one stationary float alongside the punt',()=>{
+ const {world,p,q,v,step,list}=lake(900)
+ for(const o of [p,q])for(const b of [o.travel,v.skiffs[o.travel.row]])Object.assign(b,{x:4200,z:-2600})
+ step(180)
+ const [m]=list()
+ assert.equal(m.kind,'diving')
+ const punt=puntAt(m,world.w.time+30,0)
+ assert.equal(punt.x,m.x)
+ assert.equal(punt.z,m.z)
+ assert.equal(punt.yaw,Math.PI/2)
+ assert.equal(m.vx,0)
+})

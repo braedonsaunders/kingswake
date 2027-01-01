@@ -25,9 +25,10 @@ export function hail(m,t,speed){
  return 'Ask about the fishing'
 }
 export function puntAt(m,t,i){
+ if(m.kind!=='reeds')return {x:m.x0,z:m.z0,yaw:m.yaw+Math.PI/2}
  const side=i?-1:1,age=Math.max(0,t-m.t0-3)
  const f=Math.min(1,age/6),leave=m.state==='left'?Math.min(1,(t-m.actAt)/7):0
- const along=side*(m.span||9),across=side*(m.kind!=='reeds'?0:2.8+10*(1-f*f*(3-2*f)+leave))
+ const along=side*(m.span||9),across=side*(2.8+10*(1-f*f*(3-2*f)+leave))
  const c=Math.cos(m.yaw),s=Math.sin(m.yaw)
  return {x:m.x0+along*s+across*c,z:m.z0-along*c+across*s,yaw:m.yaw-side*1.87}
 }

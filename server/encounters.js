@@ -58,9 +58,11 @@ export function piratePass(world,p,s,spawn){
 export function castDrift(world,p,options,place){
  const s=p.ship,t=world.w.time
  s.driftAt??=t+70+Math.random()*60
- if(t<s.driftAt||abs(s.speed||0)<1.6||world.w.province.drift.length>5||refuge(world,s,true))return
+ if(world.still?.has(p.id)||t<s.driftAt||abs(s.speed||0)<1.6||world.w.province.drift.length>5||refuge(world,s,true))return
  if(world.w.fleet?.enemies?.some(e=>e.hp>0&&(e.x-s.x)**2+(e.z-s.z)**2<900**2))return
- const party=company(world,s),pool=options.filter(([k])=>party.every(o=>can(o,k,t,8)))
+ const party=company(world,s)
+ if(!party.length)return
+ const pool=options.filter(([k])=>party.every(o=>can(o,k,t,8)))
  if(!pool.length)return
  let k=Math.random()*pool.reduce((a,[,o])=>a+o.odds,0)
  const kind=pool.find(([,o])=>(k-=o.odds)<=0)?.[0]
@@ -216,7 +218,7 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
   while(pool.length&&!placed){
    const idx=floor(st.rng()*pool.length)
    chosenKind=pool.splice(idx,1)[0]
-   placed=chosenKind==='hulk'||chosenKind==='diving'?setting(world,lead,'hulk'):pickPlacement(world,st,lead,chosenKind)
+   placed=chosenKind==='hulk'||chosenKind==='diving'?setting(world,lead,chosenKind):pickPlacement(world,st,lead,chosenKind)
   }
   if(!placed)continue
 

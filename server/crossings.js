@@ -20,7 +20,11 @@ export function setting(world,v,kind){
   m.yaw+=1.18
   if(world.atlas.height(m.x0,m.z0)<-5&&[5,10,15].every(d=>wet(world,{x:m.x0+d,z:m.z0})))m.vx=.065
   for(const u of [-10,-5,5,10])if(!wet(world,{x:m.x0+u*Math.sin(m.yaw),z:m.z0-u*Math.cos(m.yaw)}))return
- }else for(let i=0;i<(reeds?2:1);i++)for(const t of [0,6,9])if(!wet(world,puntAt(m,t,i)))return
+ }else if(reeds){
+  for(let i=0;i<2;i++)for(const t of [0,6,9])if(!wet(world,puntAt(m,t,i)))return
+ }else{
+  for(const u of [-3,3])if(!wet(world,{x:m.x0+u*Math.cos(m.yaw),z:m.z0+u*Math.sin(m.yaw)}))return
+ }
  return m
 }
 function leave(world,st,m,text){
