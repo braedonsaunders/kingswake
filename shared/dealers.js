@@ -26,7 +26,7 @@ const book=[
   bays:[
    stall('elm-stall',L,.1,left,horse('Sergeant','gelding',12,'liver',13,'Nineteen parades and never once out of step.'),horse('Private','gelding',4,'bay',14,'Willing. Has not been told what for.')),
    stall('elm-second',R,-3,right,horse('Trumpet','mare',7,'chestnut',17,'You will find out why.'),horse('Captain','gelding',9,'black',20,'He outranks me and he knows it.')),
-   lean('elm-buggy','buggy',4.2,-3.6,rig('The surgeon’s buggy',30,'He took the train. The buggy did not fit.'))]},
+   lean('elm-buggy','buggy',4.2,-3.6,rig('The surgeon’s buggy',30,'He took the ferry. The buggy did not fit.'))]},
  {id:'livery.salt',port:'salt',kind:'livery',name:'Petrie & Daughter',who:'Nell Petrie',role:'the daughter',as:'maid',dye:0x2f5d6b,
   bays:[
    stall('salt-horse',L,.1,left,horse('Salt','mare',6,'grey',15,'Pulled a salt cart until she could walk the road without the cart, or anybody.'),horse('Pepper','mare',6,'roan',15,'Sister to Salt. They do not speak.')),
@@ -40,12 +40,12 @@ const book=[
    stall('crown-second',L,-6.1,left,horse('Ledger','gelding',8,'bay',18,'A clerk’s horse. Exact.'),horse('Quicksilver','mare',5,'grey',23,'She has been timed. The man who timed her would not sell me the watch.')),
    stall('crown-third',R,-3,right,horse('Tuppence','mare',10,'dun',14,'Everybody’s first horse, and nobody ever sells her back willingly.'),horse('Bishop','gelding',7,'roan',19,'Moves diagonally. It is only in crowds.')),
    lean('crown-buggy','buggy',4.2,-3.6,rig('A doctor’s buggy',34,'Springs by Lavoie. You could carry eggs.')),
-   lean('crown-carriage','carriage',7.5,-3.9,rig('The High-Anchor mail',58,'Varnished every spring, whether it needs it or not. It never needs it.'))]},
+   lean('crown-carriage','carriage',7.5,-3.9,rig('The Crown Shore coach',58,'Varnished every spring, whether it needs it or not. It never needs it.'))]},
  {id:'livery.bell',port:'bell',kind:'livery',name:'Dunnock’s Horses',who:'Silas Dunnock',role:'who sells horses',as:'elder',dye:0x4d6b3a,
   bays:[
    stall('bell-horse',L,.1,left,horse('Tinker','gelding',9,'roan',13,'Undoes knots. Undoes gates. I found him in the kitchen once, with the lid off the jar.'),horse('Chime','mare',5,'cream',17,'Steps in time to the glassworks. Take her past it before you buy her.')),
    stall('bell-second',R,-3,right,horse('Widow','mare',11,'black',14,'Quiet. Very quiet. She has seen three owners out, all of them old.'),horse('Fiddler','gelding',6,'chestnut',16,'Never still. If you are the same, you will suit.')),
-   lean('bell-carriage','carriage',5.6,-3.9,rig('The Mattawa stage',48,'Every bolt in it has been shaken loose and put back by hand. Mine.'))]},
+   lean('bell-carriage','carriage',5.6,-3.9,rig('The Hammer Point stage',48,'Every bolt in it has been shaken loose and put back by hand. Mine.'))]},
  {id:'livery.pine',port:'pine',kind:'livery',name:'Halloran’s Barn',who:'Ingrid Halloran',role:'who keeps the barn',as:'goodwife',dye:0x7a3f2c,
   bays:[
    stall('pine-horse',L,.1,left,horse('Timber','gelding',7,'bay',14,'Raised in the camps. If a tree comes down he stands still and waits to be told where.'),horse('Moss','gelding',10,'dun',12,'Will stand where you leave him until the moss is on him. He has done it.')),

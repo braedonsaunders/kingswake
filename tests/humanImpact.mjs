@@ -24,18 +24,18 @@ async function run(){
  const pearl=keeperAt(pen,630)
  const rows=[
   ['Pearl Rowe',pearl.key,pearl.as,'tend',0],
-  ['Hotel driver','cab','docker','car',1],
+  ['Hotel driver','cab','docker','wagon',1],
   ['City','city.walker','clerk','walk',2],
   ['Crew','crew.31.0','sailor','haul',3],
   ['Bandit',41,'raider','walk'],['Watch',-42,'guard','walk'],
   ['Town','town.west.5','elder'],['Camp','camp.host','sailor'],
-  ['Fair','noelville-fairground.fortune','goodwife'],['Wayfarer','pack','docker','walk'],
+  ['Wayfarer','pack','docker','walk'],
   ['Rider','doctor','goodwife','horse'],['Ferry','galley.augusta.hand','sailor','sit'],
   ['Train','rail.seat','merchant','sit'],['Shop','town.west.0','smith'],
  ].map(([name,key,as,clip,picture])=>{
   const road=journeys.find(j=>j.role===key)
   const v=road&&start(road,630).v
-  return {name,as,clip,picture,id:v?.id??key,car:v&&{...v,x:0,y:0,z:0,yaw:0,pitch:0,v:1.6},seed:Math.round(pen.x*101+pen.z*331)}
+  return {name,as,clip,picture,id:v?.id??key,wagon:v&&{...v,x:0,y:0,z:0,yaw:0,pitch:0,v:1.6},seed:Math.round(pen.x*101+pen.z*331)}
  })
  server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
  await server.listen()
@@ -44,14 +44,14 @@ async function run(){
  page.on('pageerror',e=>console.error(e.message))
  page.on('console',m=>{if(m.type()==='error'||m.text().startsWith('shot '))console.log(m.text().slice(0,180))})
  await page.exposeFunction('settle',async(i,m)=>{
-  const {name,id,as,car}=rows[i],at=m.at
+  const {name,id,as,wagon}=rows[i],at=m.at
   w.time=630;w.province.bodies=[];w.province.casualties={}
   p.travel={x:0,y:0,z:6};p.tool='rifle'
   const target={x:0,y:0,z:0,as,key:id,name,saved:true,angle:0}
   let back
-  if(car){
+  if(wagon){
    const j=journeys.find(j=>j.id===id)
-   world.traffic=new Map([[id,{...start(j,630),v:car}]])
+   world.traffic=new Map([[id,{...start(j,630),v:wagon}]])
    hitRoad(world,{id},p,128,{...m.wound,time:w.time})
   }else if(typeof id==='number'){
    layDown(world,{...target,id,wound:m.wound,kind:id>0?'bandit':'vanguard'})
@@ -59,7 +59,7 @@ async function run(){
   const body=structuredClone(w.province.bodies[0])
   assert.equal(body.actor,id)
   p.travel.x=450;w.time++;world.beats=10
-  if(car){tickTraffic(world);back=w.roadBook[id]?.hp===57}
+  if(wagon){tickTraffic(world);back=w.roadBook[id]?.hp===57}
   else if(typeof id==='string'){
    tickCitizens(world,clear,jurisdiction)
    back=!absent(w,id)&&!w.province.bodies.some(o=>o.actor===id)
@@ -85,12 +85,12 @@ async function run(){
   const sheets={}
   for(const k in frames)sheets[k]=sheet.cloneNode()
   function stage(row){
-   const {id,car,as,clip,seed}=row,scene=new T.Scene(),camera=new T.PerspectiveCamera(36,W/H,.02,70)
-   const game={p:{id:1,x:0,y:0,z:6,gear:{}},walker:{x:0,z:6},clock:1,w:{time:630,province:{builds:[],bodies:[]},traffic:car?[car]:[],enemies:[],builds:[]},t:{ray:()=>null,camps:[]}}
-   const fighter=!car&&typeof id==='number'
+   const {id,wagon,as,clip,seed}=row,scene=new T.Scene(),camera=new T.PerspectiveCamera(36,W/H,.02,70)
+   const game={p:{id:1,x:0,y:0,z:6,gear:{}},walker:{x:0,z:6},clock:1,w:{time:630,province:{builds:[],bodies:[]},traffic:wagon?[wagon]:[],enemies:[],builds:[]},t:{ray:()=>null,camps:[]}}
+   const fighter=!wagon&&typeof id==='number'
    if(fighter)game.w.enemies.push({id,x:0,y:0,z:0,hp:57})
    const own=ownShot(game,()=>[]),draw=remains(scene,game)
-   const rnd=seeded(seed),look=row.picture===0?outfit(as,rnd):clip==='car'?driver({root:scene},car).look:null
+   const rnd=seeded(seed),look=row.picture===0?outfit(as,rnd):clip==='wagon'?driver({root:scene},wagon).look:null
    const who=wear(makePerson(fighter?id>0?'bandit':'vanguard':'settler',as),id,look)
    const group=who.group,habit=errand(group)
    if(look?.hat)wearHat(group,as,look.hat)
@@ -106,10 +106,10 @@ async function run(){
    function pose(n){
     const t=630+n*dt
     who.update(t,clip==='walk'?.6:0,0,false,{id:8,tool:'hands'},t)
-    if(clip==='car'||clip==='sit')sit(who,[0,clip==='car'?1.19:.57,0])
+    if(clip==='wagon'||clip==='sit')sit(who,[0,clip==='wagon'?1.19:.57,0])
     if(clip==='horse')sit(who,[0,1.74,0],{thigh:.62,calf:-.84,apart:.66})
     if(clip==='haul'||clip==='tend')habit.do(clip,1,t,{since:t})
-    group.position.z=car?-n*dt*1.6:0
+    group.position.z=wagon?-n*dt*1.6:0
     finishHits(scene,game.w.time)
     scene.updateMatrixWorld(true)
    }

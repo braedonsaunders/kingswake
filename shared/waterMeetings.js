@@ -125,10 +125,10 @@ export const MEETING_KINDS={
   letters:[
    'Inside is a dry letter: "Dear Marcel, the post boat missed the dock again so I tied the box to a cedar log. Please bring flour."',
    'Inside is a neat card: "To whoever finds R.R. 4: tell the tax collector the road washed out and took the address with it."',
-   'Inside is a folded note: "Aunt Claire, the rhubarb came in early. If this reaches Kingston before I do, save the pie tin."',
+   'Inside is a folded note: "Aunt Claire, the rhubarb came in early. If this reaches Hammer Point before I do, save the pie dish."',
    'Inside is a pencilled slip: "Overdue library book: Practical Navigation, Vol. II. Returned by lake if the wind holds."',
    'Inside is a wax-sealed letter: "My dear, I threw my hat in to test the drift, and then the whole cedar post went after it."',
-   'Inside is a damp postcard: "Dear George, the perch are biting nowhere near the wharf. Send a better spot by return current."'
+   'Inside is a scrap of damp parchment: "Dear George, the perch are biting nowhere near the wharf. Send a better spot by return current."'
   ]
  },
  hat:{
@@ -242,7 +242,7 @@ export const MEETING_KINDS={
   shipAsk:'Hook the kite spool and haul it down',
   sound:'creak',
   lines:[
-   'You haul the wooden spool in until the red box-kite dips low. Tied to the bridle: "If found past the Manitous, tell our teacher the wind took my arithmetic book too. Tommy, Callander." You loose the string and it climbs back into the clouds.',
+   'You haul the wooden spool in until the red box-kite dips low. Tied to the bridle: "If found past the Manitous, tell our teacher the wind took my arithmetic book too. Tommy, Callander Bay." You loose the string and it climbs back into the clouds.',
    'The linen kite drops within arm’s reach on the chop. Pencilled on the spruce spar: "Wind gauge test #4. Hold tight if west of Iron Island." It tugs free and soars high again.',
    'You wind in thirty yards of wet hemp to read the tag on the tail: "Launched from Valnairia pier at noon. Whoever catches this owes me a spruce beer." With a tug of the breeze, the box-kite vaults back overhead.',
    'The box-kite hovers bright red-and-cream beside your bow. Inside the linen cell is a folded pencil sketch of a galley. You let the spool spin and watch it climb back into the lake wind.'

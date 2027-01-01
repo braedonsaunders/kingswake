@@ -17,7 +17,7 @@ for(const delay of [50,100,200])test('remote movement at '+delay+' ms and 2% mis
  const t=tidings(),view=t.view(1),at={x:0,y:0,z:0,yaw:0,pitch:0,roll:0}
  const a={id:1,travel:at},p={id:2,travel:{...at}},s={id:3,ship:{id:3,...at,speed:12,sway:0,turn:0,active:true}}
  const ride=(kind,v)=>({...at,v,kind,turn:0})
- const vehicles={4:ride('horse',13),5:ride('car',24)}
+ const vehicles={4:ride('horse',13),5:ride('wagon',24)}
  const snap={w:{time:0,province:{builds:[],vehicles}},players:[a,p,s]}
  const actors=[{}, {...at},{at:{...at}},{at:{...at}}],speed=[3,12,13,24]
  const queue=[],dt=1/60

@@ -72,7 +72,7 @@ function settle(chart,i,j){
   return onRoad?'road':{x,z,at,parts,uneven}
  }
  // Elsewhere in the same lot, along the concession road first and then
- // deeper in if the highway runs parallel.
+ // deeper in if the track runs parallel.
  function aside(level){
   for(const dz of [0,16,32,48,64,80,96,112]){
    const z=z0+f*dz

@@ -11,7 +11,7 @@ export function toJoint(p,x,y,z){
  return Math.round(d/p.spacing)*p.spacing-d
 }
 
-// Full metre returns cover both faces of the Highway 64 narrows.
+// Full metre returns cover both faces of the West Arm narrows.
 // Keep the bridge embankments and the head of the bay out of the blend.
 export function narrows(x,z,margin=0){
  const edge=Math.max(Math.abs(x+30800),Math.abs(z-2640))-margin

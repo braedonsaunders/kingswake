@@ -73,7 +73,7 @@ export const cards={
  sight:['A grey boat, straight for {t}','Somebody has blown the horn. {m} of them, and one is standing up in the bow, waving in a friendly way.'],
  late:['A grey boat, almost at {t}','Nobody was watching the water. A guard tower would have seen them half a lake off.'],
  far:['The horn at {t}','{f} from here. A grey boat is rowing in, and the people at home would rather not be alone.'],
- land:['Grubb & Company','They have lined up on the shore like people waiting for a photograph. The captain would like a word.'],
+ land:['Grubb & Company','They have lined up on the shore like ninepins. The captain would like a word.'],
  war:['They are in the town','They want what is in the store. Whoever drops the sack goes home without it.'],
  retire:['One man in a borrowed boat','He has combed his beard.'],
  won:['{t} keeps its supper','{k}Grubb has left his flag behind. He says you may as well have it.{l}'],

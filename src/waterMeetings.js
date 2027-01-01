@@ -818,7 +818,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    g.sound?.emit('creak',{at:{x:at.x,y:.8,z:at.z},v:.82,rate:.86,r:240})
    e.snortCueAt=t+1.1
   }else if(m.kind==='mailbox'){
-   g.sound?.spelled?.cue('A tin latch rattles on the water',at,{viewer,suppress:['knock','creak'],secs:5.2})
+   g.sound?.spelled?.cue('An iron latch rattles on the water',at,{viewer,suppress:['knock','creak'],secs:5.2})
    g.sound?.emit('knock',{at:{x:at.x,y:1.5,z:at.z},v:.78,rate:1.75,r:220})
    e.snortCueAt=t+1.4
   }else if(m.kind==='hat'){

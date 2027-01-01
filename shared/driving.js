@@ -6,7 +6,7 @@ import {bridgeTime} from './bridgePlan.js'
 import {track,roadAt,roadBlocked,rideBridge} from './roads.js'
 import {bearingIce,iceHeight} from './ice.js'
 
-// How a car, a cart and a horse go over the ground. Whoever drives one works
+// How a wagon, a cart and a horse go over the ground. Whoever drives one works
 // this out on their own machine, some two hundred and forty times a second, and
 // tells the lake where it has got to. A body with weight stands on four springs;
 // the tyres hold until they slip; and nothing that is run into takes away more
@@ -17,7 +17,7 @@ const clamp=(v,a,b)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),G=9.81
 // power and pull: what is there at speed, and at a standstill. step: the highest
 // stone the wheels climb. pole: from the front axle to the middle of the horse.
 export const makes={
- car:{a:1.25,b:1.25,half:.8,h:.52,power:78,pull:7.8,brake:9.4,drag:.0046,Iz:1.75,Ip:1.25,Ir:.45,freq:1.75,damp:.3,lock:.64,quick:2.9,front:1.62,back:1.7,width:.9,stone:.5,reverse:5.5},
+ wagon:{a:1.25,b:1.25,half:.8,h:.52,power:78,pull:7.8,brake:9.4,drag:.0046,Iz:1.75,Ip:1.25,Ir:.45,freq:1.75,damp:.3,lock:.64,quick:2.9,front:1.62,back:1.7,width:.9,stone:.5,reverse:5.5},
  buggy:{a:.76,b:.76,half:.72,h:.75,brake:5.2,drag:.006,Iz:.95,Ip:.7,Ir:.42,freq:1.55,damp:.26,lock:.82,quick:2,front:1.25,back:1.3,width:.82,stone:.46,pole:1.54,pace:10.5,reverse:1.6},
  carriage:{a:1.25,b:1.25,half:.7,h:.95,brake:4.4,drag:.007,Iz:1.7,Ip:1.5,Ir:.8,freq:1.45,damp:.3,lock:.74,quick:1.6,front:1.85,back:1.95,width:.86,stone:.46,pole:1.95,pace:9.4,reverse:1.3},
  horse:{pace:13,front:1,back:.85,width:.34}
@@ -43,10 +43,10 @@ export function country(chart,land,sky={}){
   }}
  return world
 }
-// What the lake is told of it. harm: what a floatplane has been through since.
-export function report(id,s,harm=0){
+// What the lake is told of it.
+export function report(id,s){
  const n=(x,k=1e3)=>Math.round(x*k)/k
- return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='car'?{throttle:n(abs(s.pull),100),skid:n(s.skid,100),locked:!!s.locked}:{}),...(s.kind==='plane'?{vy:n(s.vy,100),throttle:n(s.power,100),air:s.air,...(harm?{harm}:{})}:{})}
+ return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='wagon'?{throttle:n(abs(s.pull),100),skid:n(s.skid,100),locked:!!s.locked}:{})}
 }
 export const wheelsOf=m=>[[m.a,-1],[m.a,1],[-m.b,-1],[-m.b,1]]
 // Set down on its wheels and at rest.
@@ -123,7 +123,7 @@ function walls(world,s,m,last){
   if(world.free(p.x,p.z,s))continue
   // A broken plate is a limit on travel, not a wall that can kick one
   // wheel sideways. Keep the last supported pose and let her back away.
-  if(s.kind==='car'&&world.iced(last.x,last.z,s.y)&&world.chart.water(p.x,p.z)&&!bearingIce(world.chart,p.x,p.z)){
+  if(s.kind==='wagon'&&world.iced(last.x,last.z,s.y)&&world.chart.water(p.x,p.z)&&!bearingIce(world.chart,p.x,p.z)){
    const was=corner(last,l,f)
    if(world.free(was.x,was.z,s)){
     const hit=hypot(s.u,s.w)
@@ -163,7 +163,7 @@ export function driveStep(world,s,c,dt){
   if(s.kind==='horse')trot(world,s,m,c,h,big,stones)
   else roll(world,s,m,c,h,stones)
   s.knock=max(s.knock,collide(world,s,m,s.kind==='horse'&&s.lift>.25?big.filter(o=>o.type!=='rock'||o.height>s.lift+.3):big))
-  if(i%2===n%2||n<3||s.kind==='car'&&i===n-1){
+  if(i%2===n%2||n<3||s.kind==='wagon'&&i===n-1){
    s.knock=max(s.knock,walls(world,s,m,last))
    last.x=s.x;last.z=s.z;last.yaw=s.yaw
   }

@@ -6,7 +6,7 @@ import {checkIce} from '../server/ice.js'
 import {country,park,driveStep} from '../shared/driving.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 
-test('a roadster reaching a jagged shipping channel stops without a sideways kick and backs off',()=>{
+test('a wagon reaching a jagged shipping channel stops without a sideways kick and backs off',()=>{
  const world=new World(),w=world.w
  w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(world)
  const c=country(world.atlas,w.province)
@@ -14,7 +14,7 @@ test('a roadster reaching a jagged shipping channel stops without a sideways kic
   let z=2490
   while(z<2800&&bearingIce(world.atlas,x,z))z+=.25
   assert.ok(z<2800)
-  const s=park(c,{x,z:z-8,y:iceHeight,yaw:Math.PI,kind:'car',v:13})
+  const s=park(c,{x,z:z-8,y:iceHeight,yaw:Math.PI,kind:'wagon',v:13})
   let hit=false
   for(let i=0;i<90;i++){
    driveStep(c,s,i<32?{}:{brake:true},1/60)

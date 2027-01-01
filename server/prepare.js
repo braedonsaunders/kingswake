@@ -87,8 +87,7 @@ export function scouting(world){
    herds(atlas,x+a,z+b,0);yield
   }
   yield* channels(atlas,x,z,200)
-  // A street plan is only needed at arm's length. Even a plane is
-  // twenty seconds away when this starts.
+  // A street plan is only needed at arm's length.
   for(const port of atlas.ports){
    if(visited.has(port)||Math.hypot(port.x-x,port.z-z)>1650)continue
    const d=district(atlas,port)

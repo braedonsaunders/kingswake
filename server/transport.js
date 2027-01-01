@@ -1,19 +1,15 @@
 import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
-import {moor,restFloats,tied,water,boiler,perLog,lowSteam,steamLeft} from '../shared/floatplane.js'
-import {trunkOf} from '../shared/trunks.js'
 import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,driverOf,ahead,fitsOnLand} from '../shared/transport.js'
 import {restockYards,clearWalkers} from './dealers.js'
-import {pay} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
 import {rolled} from './ram.js'
-import {townAt,walkable,pierLanding} from '../shared/lakeside.js'
+import {townAt,walkable} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
-// Whoever drives works out on their own machine how she goes (shared/driving.js,
-// shared/flying.js) and says so a dozen times a second. That is where she is:
-// nobody is put back for a rail or a hedge the two of them saw differently.
-const top={car:29,horse:16,buggy:13,carriage:12,plane:62},meters=new WeakMap()
+// Whoever drives works out on their own machine how she goes (shared/driving.js).
+// Nobody is put back for a rail or a hedge the two of them saw differently.
+const top={wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
 const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
 function ration(world,p,v){
  const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]*1.5
@@ -27,24 +23,15 @@ function move(world,p,v,a){
  if(d>m.left+.2)return put(world,p,v,'speed')
  if(crossesGate(v,a,world.w))return put(world,p,v,'way')
  // Whoever is in the way steps aside. In a corner, where they cannot, she stops.
- if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw,air:v.kind==='plane'&&a.air===true}))return put(world,p,v,'way')
+ if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw}))return put(world,p,v,'way')
  m.spend(d)
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
- const was=v.air,from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
- if(v.kind==='car'){
+ const from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
+ if(v.kind==='wagon'){
   v.throttle=num('throttle',0,1);v.skid=num('skid',0,1);v.locked=a.locked===true
  }
  rolled(world,p,v,from)
  if(v.y<=.6&&bearingIce(chart,v.x,v.z))v.onIce=true;else delete v.onIce
- if(v.kind==='plane'){
-  v.bank=v.roll;delete v.roll;v.vy=num('vy',-60,30);v.throttle=v.hp>0&&v.fuel>0?num('throttle',0,1):0;v.air=a.air===true&&v.y>-.2
-  if(v.air&&!was)v.lastWater=water({...v,onIce:v.onIce});if(!v.air)delete v.lastWater
-  const had=v.fuel;v.fuel=n2(Math.max(0,v.fuel-v.throttle*m.dt))
-  if(had>=lowSteam&&v.fuel<lowSteam)world.msg('Boiler low. About '+steamLeft(v)+' of steam left.','valve',p.id)
-  else if(had>0&&!v.fuel)world.msg('The boiler is empty.'+(v.air?' Gliding down.':''),'valve',p.id)
-  const harm=Number.isFinite(a.harm)?Math.round(clamp(a.harm,0,85)):0
-  if(harm){v.hp=Math.max(0,v.hp-harm);world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)}
- }
  Object.assign(p.travel,travelSeat(v));p.district=townAt(chart,v.x,v.z)?.port.id||''
  for(const rider of world.active.values()){
   const seat=rider.travel
@@ -56,34 +43,6 @@ const pose=(world,p)=>world.emit({type:'expedition',only:p.id,travel:p.travel,di
 const alert=(world,p,text)=>world.msg(text,'',p.id)
 function leave(world,p,v){
  const q=p.travel,land=world.w.province
- if(v.kind==='plane'){
-  moor(v);restFloats(world.atlas,v)
-  const town=townAt(world.atlas,v.x,v.z)
-  const at={x:v.x,y:-.59,z:v.z,swim:true,steps:0,pitch:0,yaw:v.yaw}
-  // Prefer standing on the ice, including at a channel lip with
-  // one float over water. Never drop a pilot underneath the sheet.
-  if(v.onIce)for(const [aft,offset] of [[2.26,2.1],[2.26,-2.1],[0,1.91],[0,-1.91],[0,0]]){
-   const to=ahead(v,-aft,offset),foot={...at,y:v.y,swim:false}
-   if(walkable(world.atlas,foot,to.x,to.z,land)&&!foot.swim){
-    Object.assign(at,foot,{yaw:Math.atan2(v.x-to.x,to.z-v.z)})
-    break
-   }
-  }
-  // Try the edge of a pier on either side before climbing down a float.
-  for(let i=0;at.swim&&i<8;i++){
-   const yaw=v.yaw+i*Math.PI/4
-   const spot={...at,...ahead({...v,yaw},1.68),yaw}
-   if(world.atlas.height(spot.x,spot.z)>-.26)continue
-   const to=pierLanding(town,spot,land,world.atlas)
-   if(to){Object.assign(at,to,{swim:false,yaw});break}
-  }
-  if(at.swim)for(const offset of [1.91,-1.91,1.55,-1.55]){
-   const to=ahead(v,0,offset)
-   if(walkable(world.atlas,at,to.x,to.z,land))break
-  }
-  p.travel=at;p.district=town?.port.id||''
-  meters.delete(p);pose(world,p);return true
- }
  for(const d of [1.53,2.2,3])for(const a of [1,-1,2,-2,3]){
   const to=ahead({...v,yaw:v.yaw+a*Math.PI/2},d),at={x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,steps:q.steps}
   let valid=true
@@ -111,21 +70,7 @@ export function transportAction(world,p,a){
   }
   // Whoever has left the clan on the way can still climb down.
   if(!v||a.op!=='stop'&&!ours(v.owner,p))return
-  if(v.kind==='plane'&&a.op==='service'){
-   if(v.hp<100&&tied(v)){
-    if(!pay(p,{wood:2,ore:1}))return alert(world,p,'Repair needs 2 timber and 1 iron.')
-    v.hp=100;return world.msg('Floatplane repaired.','hammer',p.id)
-   }
-   // The fire can be fed from the seat, out of the locker first.
-   const want=Math.ceil((boiler-v.fuel)/perLog-.1),locker=trunkOf(land,v)?.goods;let n=0
-   if(want<1)return alert(world,p,'The boiler is full.')
-   while(n<want){if(locker?.wood>0)locker.wood--;else if(!pay(p,{wood:1}))break;n++}
-   if(!n)return alert(world,p,'You need timber for the boiler.')
-   v.fuel=n2(Math.min(boiler,v.fuel+n*perLog))
-   return world.msg('Boiler fed with '+n+' timber. '+steamLeft(v)+' of steam.','valve',p.id)
-  }
   if(a.op==='stop'){
-   if(v.kind==='plane'&&!tied(v))return alert(world,p,'Land on water or ice and stop first.')
    if(Math.abs(v.v)>1.7)return alert(world,p,'Brake before getting off.')
    return leave(world,p,v)
   }
@@ -151,14 +96,14 @@ export function transportAction(world,p,a){
   if(v.roadside&&!v.owner&&!wet&&closeTo(q,v)){
    v.owner=p.id;delete v.roadside
   }
-  if(!ours(v.owner,p)||driverOf(v,world.active.values())||!closeTo(q,v)||(v.kind==='plane'?!tied(v):wet))return
+  if(!ours(v.owner,p)||driverOf(v,world.active.values())||!closeTo(q,v)||wet)return
  }else{
   const item=stockAt(w,q,5.2).find(o=>o.id===a.id&&o.find)
   if(!item)return alert(world,p,'This one is no longer here.')
-  if(wet&&item.kind!=='plane')return
+  if(wet)return
   v=vehicle(w.serial+1,item.kind,p.id,item)
   Object.assign(v,{name:item.name,...(item.look?{look:item.look}:{})})
-  if(!closeTo(q,v)||(v.kind==='plane'?!world.atlas.water(v.x,v.z):!fitsOnLand(world.atlas,land,{...v,id:item.id},v,true)))return alert(world,p,'The way is blocked.')
+  if(!closeTo(q,v)||!fitsOnLand(world.atlas,land,{...v,id:item.id},v,true))return alert(world,p,'The way is blocked.')
   list[++w.serial]=v
   const pen=land.encounters?.['den-horses']
   if(pen?.horses?.includes(item))pen.horses.splice(pen.horses.indexOf(item),1)

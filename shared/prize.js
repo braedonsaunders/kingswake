@@ -1,7 +1,7 @@
 import {hulls} from './navy.js'
 // What a captain keeps in the chest under the stern lantern. Some of it is money.
 export const logs=[
- '“Day 9. Told the crew we are feared from Callander to the French. Cook asked by whom. Cook is on short rations.”',
+ '“Day 9. Told the crew we are feared from Callander Bay to the French. Cook asked by whom. Cook is on short rations.”',
  'A letter from the captain’s mother. She has heard about the piracy. She wants to know if they are eating.',
  '“Rules of this ship. 1: No quarter. 2: No whistling. 3: Whoever has been feeding the gull, stop.” Under it, in another hand: “No.”',
  'A chart of the lake with one island marked TREASURE. Then crossed out. Then marked PICNIC.',

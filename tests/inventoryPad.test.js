@@ -149,7 +149,7 @@ function makeGame(container='trunk'){
  const w={time:700,serial:1,workshop:{known:[]},province:{builds:[],piles:[],loot:[],holds:[],hearths:{},vehicles:{},trunks:{}}}
  let target=null
  if(container==='trunk'){
-  w.province.vehicles[9901]=vehicle(9901,'car',p.id,{x:0,z:0,y:0,yaw:0})
+  w.province.vehicles[9901]=vehicle(9901,'wagon',p.id,{x:0,z:0,y:0,yaw:0})
   w.province.trunks[9901]={goods:{...stock},lay:kinds.map(k=>[k,stock[k]]),rack:{}}
   target={at:'chest',id:9901}
  }else if(container==='chest'){

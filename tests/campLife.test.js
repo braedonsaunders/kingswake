@@ -222,7 +222,7 @@ test('High Skidway field gun fires on the road until spiked, and log chute crush
  assert.ok(victim.hp<victim.full,'log chute damaged defender in lane')
 })
 
-test('The Iron Grounding pressurized boiler detonates on gunshot and awards telegraph trophy',()=>{
+test('The Iron Grounding pressurized boiler detonates on gunshot and awards the bronze signal horn',()=>{
  const w=new World(),c=hideouts.find(o=>o.kind==='wreck'),p=w.add('t2','Tester')
  const approach=campPoint(c,0,26)
  const q=p.travel={x:approach.x,y:w.atlas.height(approach.x,approach.z),z:approach.z,yaw:0,pitch:0,id:p.id,hp:100}
@@ -244,7 +244,7 @@ test('The Iron Grounding pressurized boiler detonates on gunshot and awards tele
  Object.assign(q,{x:chestAt.x,y:w.atlas.height(chestAt.x,chestAt.z),z:chestAt.z})
  w.w.time+=2;occupy(w.marches,c,[q],outlawOps)
  assert.equal(s.looted,true)
- assert.equal(p.stores.telegraph,1,'telegraph trophy placed in player stores')
+ assert.equal(p.stores.telegraph,1,'the bronze signal horn placed in player stores')
  // Cannot buy trophy directly, CAN place it from stores in a home deck.
  const gy=w.atlas.height(c.x,c.z)
  const deck={id:999,kind:'cottage',x:c.x,y:gy,z:c.z,r:0,done:true,owner:p.id,furniture:[]}
