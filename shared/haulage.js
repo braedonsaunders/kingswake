@@ -1,7 +1,9 @@
 import {settleSites} from './settle/index.js'
 import {roadStops} from './sites.js'
 import {placeWorld} from './jobs.js'
-import {wagonDistance} from './roads.js'
+import {ports} from './harbors.js'
+import {reserveAt} from './reserves.js'
+import {roadLines,toRoad,wagonDistance} from './roads.js'
 import {trunks} from './trunks.js'
 import {ours} from './clans.js'
 // Loads for whoever has a horse, a cart or a wagon. Every village on a road has
@@ -33,6 +35,16 @@ export const ends=settleSites.filter(s=>stops.has(s.id)&&(s.settle?.people||[]).
  const d=(b?._d??b?.d??6)/2+2.9,a=b?.a||0,at=b?placeWorld(s.settle,(b.x||0)+sin(a)*d+cos(a)*1.3,(b.z||0)+cos(a)*d-sin(a)*1.3):{x:s.x,z:s.z}
  return {id:s.id,name:s.name,x:at.x,z:at.z,deals:from[b?.type==='mill'?'mill':shop.includes(b?.type)?'shop':'farm']}
 })
+// A team can also pick up a load at a livery gate or the outside
+// stair of a town on the road. Island towns still trade by water.
+for(const s of roadStops)if(s.id.startsWith('livery.')){
+ ends.push({id:s.id,name:s.name,x:s.x,z:s.z,deals:from.farm})
+}
+for(const [id,kind,,l] of roadLines)if(kind==='gate'){
+ const x=l[2],z=l[3]
+ if(reserveAt(x,z)||!toRoad(x,z,110))continue
+ ends.push({id:'gate.'+id,name:ports.find(p=>p.id===id).name,x,z,deals:from.shop})
+}
 export const endById=new Map(ends.map(e=>[e.id,e]))
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return (h^h>>>13)>>>0}
 const crow=(a,b)=>hypot(a.x-b.x,a.z-b.z)/1000
@@ -40,7 +52,7 @@ const crow=(a,b)=>hypot(a.x-b.x,a.z-b.z)/1000
 const pace={horse:5.46,buggy:7.14,carriage:6.392,wagon:18}
 function trip(a,b){
  const d=wagonDistance(a,b)
- return Number.isFinite(d)?d/1000:crow(a,b)*1.3
+ return d/1000
 }
 // Keep the old day's range in road kilometres. A bridge is a way across,
 // even when the straight line between the doors goes over open water.
@@ -51,10 +63,7 @@ export function reachable(chart,id){
  list=ends.filter(b=>{
   if(b===a||crow(a,b)<1.8)return false
   const road=wagonDistance(a,b)
-  if(Number.isFinite(road))return road<=16900
-  if(crow(a,b)>13)return false
-  let wet=0;const n=40;for(let i=1;i<n;i++)if(chart.height(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n)<0)wet++
-  return wet<4
+  return road<=16900
  }).map(b=>b.id)
  known.set(id,list);return list
 }
@@ -68,6 +77,7 @@ export function offerAt(chart,time,p,id,kind='buggy'){
  const to=endById.get(back?p.hauled.from:near[hash(seed)%near.length]);if(!to)return null
  const k=a.deals[hash(seed+'k')%a.deals.length],n=room(kind,k);if(!n)return null
  const km=trip(a,to)
+ if(!Number.isFinite(km))return null
  return {from:id,to:to.id,k,n,km:round(km*10)/10,seconds:round(km*1000/pace[kind]),back,pay:round((4+.0052*n*freight[k].weight*km)*(1+regular(p,to.id)))}
 }
 // The vehicle that is meant: theirs or a clan friend's, standing by the door.
