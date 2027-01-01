@@ -13,6 +13,36 @@ import {furnace} from './peoples/dwarfHold.js'
 import {builders} from './peoples/index.js'
 const {sin,cos,PI}=Math
 const bone=0xead5a3,shadow=0xb49666
+// Hewn ends turn ochre. On a snapped rib, two iron collars bind the
+// halves to a splint. Use the same curve for the cracks and the grain.
+function oldRib(b,points,i,f,stage){
+ const phase=i*3.73+f*1.76,last=points.length-1
+ const breakAt=(i*2+f+8)%5===2?5+(i%4):0
+ const width=t=>.076+(.36+.085*sin(phase))*(1-t)**1.9+.17*Math.exp(-((t-.58-.045*cos(phase))**2)*91)+.021*cos(t*27+phase)
+ if(breakAt){
+  for(let j=breakAt;j<=last;j++)points[j]=points[j].map((v,u)=>v+(u===2?.137:u===1?-.071:0)*(last-j)/(last-breakAt))
+ }
+ if(!stage){
+  const tone=[0xd6b57c,0xe3c990,0xdac391,0xcda572][(i+(f>0?1:0))%4]
+  b.tube('oak',tone,points,width,10,([,y,z],d)=>.85+.12*sin(5*d+z+phase)+.09*cos(y*2.3))
+  return
+ }
+ const seam=breakAt||4+(i%6)
+ for(const j of [seam-1,seam,seam+1]){
+  const a=points[j],c=points[j+1],r=width(j/last),s=width((j+1)/last)
+  const point=(t,u)=>a.map((v,k)=>v+(c[k]-v)*t+(k===2?(r+(s-r)*t)*.93:k===0?u:0))
+  b.tube('oak',0x5f4229,[point(0,0),point(.31,-.052*f),point(.49,.03*f),point(.64,.023*f),point(1,0)],t=>.012+.013*sin(t*PI),4)
+ }
+ if(!breakAt)return
+ const a=points[seam-2],c=points[seam+1]
+ b.beam('oak',soot,a,c,.29)
+ for(const j of [seam-2,seam]){
+  const a=points[j],c=points[j+1],r=width(j/last)
+  const at=t=>a.map((v,k)=>v+(c[k]-v)*t)
+  b.tube('brass',iron,[at(.13),at(.19),at(.47),at(.57)],t=>r+.073*sin(t*PI),10)
+ }
+}
+
 export function bones(b,d,k){
  if(k===2)return
  const ridge=[]
@@ -27,13 +57,13 @@ export function bones(b,d,k){
   for(const f of sides){
    const at=(x,h,u)=>[f*x,y+H*h,z+u+.29*sin(h*3.14)*cos(f*4+i*2.3)]
    const rib=[p,at(1.45,.966,-.17),at(R*.72,.859,.23),at(R,.654,.41),at(R+.37,.42,.27),at(5.53,.22,-.19),at(5.48,-.07,-.53)]
+   const curve=[p]
+   for(let j=1;j<rib.length;j++){
+    const a=rib[j-1],c=rib[j]
+    for(const t of [.2,.8])curve.push(a.map((v,k)=>v+(c[k]-v)*t))
+   }
+   oldRib(b,[...curve,rib[6]],i,f,k)
    if(!k){
-    const curve=[]
-    for(let j=1;j<rib.length;j++){
-     const a=rib[j-1],c=rib[j]
-     for(const t of [.2,.8])curve.push(a.map((v,k)=>v+(c[k]-v)*t))
-    }
-    b.tube('lime',bone,[p,...curve,rib[6]],t=>.089+.34*(1-t)**1.9+.17*Math.exp(-((t-.58)**2)*91)+.022*cos(t*17+i),9)
     b.tube('lime',bone,[at(.15,1,-.36),at(1,.99,-.23),at(1.51,.965,-.17)],t=>.28+.17*sin(t*PI),8)
     b.tube('lime',shadow,[rib[3],at(R*.72,.56,.21),at(3.2,.52,-.44)],t=>.22-.2*t,7)
     b.tube('oak',soot,[at(5.48,-.065,-.53),at(5.5,.26,-.42)],.25,7)
@@ -99,13 +129,18 @@ export function foundry(m,p,k){
 // An old pine by the market and the high watch beyond the houses.
 export function treetop(m,p,d,k){
  const l=builders('elf').livery(d)
- tree(m,p.rad,p.h+4,p.cap,l,k)
+ tree(m,p.rad,p.h+(d.port.id==='saint'?12:4),p.cap,l,k)
+ if(!k&&d.port.id==='saint')for(let i=0;i<10;i++){
+  const a=m.at(0,p.h+11-p.rad*.56,0,i*PI/5)
+  a.facets('lit',0xffd77e,0,0,1.21*p.rad,.29,1.18,.37,6)
+ }
 }
-export function roost(m,p,k){
- const r=Math.min(p.w,p.d)*.39,h=p.floors*3+16
+export function roost(m,p,k,high){
+ const r=Math.min(p.w,p.d)*.39,h=p.floors*3+(high?22:16)
  const n=m.at(0,0,0)
  if(k)return
  n.box('oak',soot,0,h-.46,0,2.7*r,.48,2.7*r)
+ if(high)for(const f of sides)n.facets('lit',0xffcf86,f*r,h-.92,r,.27,1.1,.51,6)
  nest(n.at(0,h,0),r*2.5,r*2.5,r*1.89,p.seed,true)
  for(const f of sides)for(const g of sides){
   n.beam('oak',oak,[f*r,-1,g*r],[f*r*.85,h,g*r*.85],.43)
@@ -266,4 +301,95 @@ export function wallIce(d){
  c.box('ice',0xcbdfed,0,y+5.23,.95,10,.27,.69)
  const palette={ice:pressureIce()}
  return {store:b.finish(palette),rim:c.finish(palette)}
+}
+
+// The southern stair runs between the great standards of the fleet.
+// A cutaway at each foot leaves the pennant tails free of the crowd.
+export function procession(b,p,l,k){
+ if(k===2)return
+ for(const {x,z,y,h} of p.standards){
+  const m=b.at(x,y-b.y,z)
+  if(!k){
+   m.facets('granite',0xb8b09f,0,-.37,0,.84,1.35,.68,8)
+   m.facets('marble',0xe3dace,0,.97,0,.75,1.86,.52,8)
+   m.facets('oak',soot,0,2.81,0,.23,h-2.81,.126,8)
+   m.facets('brass',brass,0,h,0,.39,1.1,.054,8)
+   m.box('oak',oak,0,h-1,.14,4.21,.21,.21)
+   const point=(i,v)=>[1.79*i,h-1-(h-5.8)*v-.19*cos(i*1.57)-.81*Math.abs(i)*v**5,.24+.21*sin(6*i+v*3)+v*v*.82]
+   for(let a=-6;a<6;a++)for(let n=0;n<7;n++){
+    const u=a/6,v=n/7,t=(a+1)/6,w=(n+1)/7
+    const x=Math.abs(a+.5),crown=x<4&&(n===3||n===2&&(x>3||x<1))
+    m.face('flag',x>5||n===6?brass:crown?0xffda76:l.dye,point(u,w),point(t,w),point(t,v),point(u,v),.78)
+   }
+  }else{
+   m.facets('brass',brass,0,2.46,0,.62,.36,.62,8)
+   for(const g of sides){
+    m.beam('brass',brass,[0,4.38,0],[g*1.02,4.84,0],.12)
+    m.lamp(g*1.02,4.84,0,1.7,{glow:3.2})
+   }
+  }
+ }
+}
+
+// A double stair of split cedar. The long edges follow the old slope,
+// so the rise underfoot stays the same on either side of the roots.
+export function heartTree(b,d,l,k){
+ const r=2.25,x=-1.9,z=-14,y=d.level(x,z)-b.y
+ tree(b.at(x,y,z),r,19,'watch',l,k,-2.1)
+ if(k!==1)return
+ const n=Math.ceil((d.court-d.quay)/.14),rise=t=>(d.court-d.quay)*t
+ for(const f of sides){
+  const point=(i,u,h)=>{
+   const t=i/n,s=sin(t*PI)
+   return [x+1.9*(1-s)+f*(1.64+(f<0?2.35:3.02)*s+u*(1.48+.32*s)),h,-5-18*t]
+  }
+  for(let i=0;i<n;i++){
+   const y=rise((i+.5)/n)+.066
+   const [a,c,e,g]=[point(i,-f,y),point(i,f,y),point(i+1,f,y),point(i+1,-f,y)]
+   b.face('oak',i%4?0xb78651:0xa4774b,a,c,e,g,.88)
+   b.face('oak',soot,point(i,-f,y-.18),point(i,f,y-.18),c,a)
+   b.beam('oak',honey,a,c,.06,.045)
+  }
+  const tips=[]
+  for(let j=0;j<5;j++){
+   const t=.2+.15*j,[u,h,v]=point(n*t,-1.29,rise(t))
+   const up=3.2+.64*sin(t*PI),to=[u+1.08*f,h+up+.15,v]
+   b.tube('bark',0x5b3d29,[[u,h-.13,v],[u-.1*f,h+up*.62,v],[u+.23*f,h+up,v],to,[u+1.31*f,h+up+.52,v]],a=>.158-.129*a,6)
+   b.lamp(...to,1.25,{tint:0xbde9af,glow:3.2})
+   tips.push([u-.1*f,h+.91,v])
+  }
+  b.tube('oak',oak,tips,.083,6)
+ }
+}
+
+// Loads swing in over the landing from two sheer legs. The near winch
+// has just raised a granite lintel high enough for the dray.
+export function sheers(b,k){
+ if(k===2)return
+ for(const f of sides){
+  const m=b.at(f*5.46,0,.2,-f*.29),h=f===1?13:19,H=h+3,D=h*.71
+  if(!k){
+   m.facets('granite',0x807b77,0,-.46,0,1.42,2.42,1.13,8)
+   for(const s of sides){
+    m.beam('oak',soot,[s*.73,1.91,0],[s*.34,h,-.3],.64)
+    m.beam('oak',oak,[s*.63,3,-.21],[s*.18,H,D],.54)
+    m.beam('oak',soot,[s*.47,h,-.3],[s*.18,H,D],.36)
+   }
+   m.beam('oak',oak,[0,1,-.62],[0,h,-3.6],.48)
+   m.beam('plain',iron,[0,h,-3.6],[0,H+.34,D],.13)
+   m.box('plain',iron,0,h-.41,-1.91,.42,.62,4)
+   m.box('granite',0x605b59,0,h-3.1,-3.41,1.72,3.26,1.72)
+  }else{
+   for(let i=0;i<7;i++)m.box('brass',iron,0,2.02+i*(h-2)/7,-.16,2.23-i*.115,.41,.94)
+   m.lamp(0,4.65,.64,2.1)
+   m.beam('brass',iron,[-.9,H,D],[.9,H,D],.72)
+   const r=f>0?7.1:10
+   chain(m,[0,H,D],[0,r,D],0,Math.round((H-r)*2.15))
+   for(const s of sides){
+    m.beam('hemp',0x977153,[0,r,D],[s*1.42,r-1.99,D],.12)
+    m.box('brass',iron,s*1.42,r-3.5,D,.23,1.57,1.49)
+   }
+   m.box('rock',0x977f72,0,r-3.41,D,4.35,1.41,1.44)
+  }
+ }
 }

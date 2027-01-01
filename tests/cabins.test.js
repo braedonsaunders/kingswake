@@ -26,6 +26,7 @@ function sailing(hull='frigate'){
 }
 test('Every hull has a working companionway in both directions, including when locked shut from the other side',()=>{
  for(const hull in hulls){
+  if(hulls[hull].oared)continue
   const c=cabinOf(hull),s={hull},q={x:c.x,z:c.z-1.1,y:c.sill,yaw:Math.PI},plan=hullPlan(hull)
   assert.ok(plan.free(q.x,q.z,q.y),hull)
   assert.equal(cabinUse(s,q),'open',hull)
@@ -156,6 +157,7 @@ test('Every captain has a different working keepsake with room to stand and use 
  const labels=new Set()
  const {g,p,s,use}=sailing()
  for(const hull of Object.getOwnPropertyNames(hulls)){
+  if(hulls[hull].oared)continue
   s.hull=hull
   delete s.keepsakeAt
   const q=deckhand(g,p),c=cabinOf(hull),a=keepsake(s)
@@ -238,6 +240,7 @@ test('The crew can play, cook and sleep below while a friend keeps steering',()=
 
 test('Each berth, stove and card table has a prompt from the passage and every stern can be fished',()=>{
  for(const hull of Object.getOwnPropertyNames(hulls)){
+  if(hulls[hull].oared)continue
   const ship=vessel(1,{id:'west',x:0,z:0,yaw:0},hull)
   Object.assign(ship,{active:true,wheel:2,speed:2,anchor:false})
   const g={p:{id:1,ship}},a=lowerDeck(hull),c=cabinOf(hull)

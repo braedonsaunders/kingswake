@@ -12,7 +12,7 @@ function siege(){
  const g=new World(),p=g.add('pilot','Pilot'),s=p.ship,f=g.w.fleet
  g.w.time=700;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(s,offset(fort,-6,-150),{hull:'brig',yaw:fort.yaw+Math.PI,active:true,anchor:true,grace:1e8,ambush:1e8})
- s.crew=20;s.fit.deck='falcon';s.hp=specs(s).hp
+ s.crew=20;s.powder=true;s.fit.deck='falcon';s.hp=specs(s).hp
  g.helms.get(p.id).calm=0
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
  run(1)

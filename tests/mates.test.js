@@ -204,7 +204,7 @@ test('every kind of hull has walkable positions and a physical prompt for each s
  const {hullPlan}=await import('../shared/hullDeck.js')
  for(const [h,k] of Object.entries(hulls)){
   const d=crewDeck(h),plan=hullPlan(h)
-  for(const job of ['wheel','watch','left','right','bail','mend','deck',...k.steam?[]:['trim']]){
+  for(const job of k.oared?['wheel','watch','mend','bail']:['wheel','watch','left','right','bail','mend','deck',...k.steam?[]:['trim']]){
    const ps=d.posts.filter(o=>o.job===job)
    assert.ok(ps.length&&ps.every(o=>plan.free(o.at.x,o.at.z,o.at.y)),h+' '+job)
    assert.ok(plan.spots.some(q=>Array.from({length:16},(_,i)=>i*Math.PI/8).some(yaw=>facingPost(d,q,yaw)?.job===job)),h+' cannot use '+job)

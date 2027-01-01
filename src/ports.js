@@ -1,3 +1,4 @@
+import {palisade} from './peoples/orcStockade.js'
 import {population} from './population.js'
 import {quayRoom} from '../shared/quayRoom.js'
 import {keepForPicking} from './webgpu/staticBuffers.js'
@@ -33,7 +34,7 @@ import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
 import {seasonAt} from '../shared/season.js'
-import {wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
+import {sheers,heartTree,procession,wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
 
@@ -44,9 +45,10 @@ function draw(b,p,who,k,d){
  m.style=l.style
  switch(p.type){
   case 'house':
-   if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k)
+   if(d.port.people.length===7&&p.use==='outskirts'&&p.x< -68&&p.z< -65&&p.z> -85&&(d.port.id!=='crown'||p.x< -115))roost(m,p,k,d.port.id==='saint')
    own.house(m,p,l,k)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
+   if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
@@ -56,10 +58,19 @@ function draw(b,p,who,k,d){
   case 'fishbench':fishbench(m,p,l,k);break
   case 'throat':throat(m,d,k);break
   case 'customs':customs(m,l,k,d);break
+  case 'procession':procession(m,p,l,k);break
+  case 'stakes':palisade(m,p,k);break
+  case 'sheers':sheers(m,k);break
+  case 'heartTree':heartTree(m,d,l,k);break
   case 'bones':bones(m,d,k);break
   case 'gate':own.gate(m,p,l,k);break
   case 'wall':own.wall(m,p,l,k);break
-  case 'tower':if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k);else own.tower(m,p.rad,p.h,p.cap,l,k);break
+  case 'tower':
+   if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k)
+   else if(d.port.id==='kiln')own.tower(m,p.rad,29,p.cap,l,k)
+   else if(d.port.id==='salt')own.tower(m,p.rad,37,'keep',l,k)
+   else own.tower(m,p.rad,p.h,p.cap,l,k)
+   break
   case 'monument':own.monument(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
@@ -456,7 +467,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>landing(dt,camera,g,helm,false).next().value
  function* landing(dt,camera,g,helm,slice=true){
-  const {x,z}=camera.position,t=g.clock,defer=!!update.defer,approach=g.soar?.approach
+  const {x,z}=camera.position,t=g.clock,defer=!!update.defer,approach=g.soar?.approach||helm?.bowAhead
   clock.value=t%3600;now=t
   day.value=g.day??1
   // Candlelight pales against a bright day, and has the windows to itself at night.
@@ -556,11 +567,19 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      }
     }
    }else if(site.fleet&&distance>720)disposeWharf(site)
-   if(target<165&&distance>=435&&wards[0].done&&people.length<d.npc.length&&performance.now()-start<budget){
-    people.push(actor(site,people.length,palette))
+   const street=port.kind==='capital'?435:165,count=d.npc.length+d.paths.length+site.vendors.length
+   // On a fast approach the stallholders and walkers need the same
+   // head start as the three people on the quay. Still build one at a time.
+   const expected=helm?.bowAhead?count:d.npc.length
+   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&wards[0].done&&people.length<expected&&performance.now()-start<budget){
+    const next=actor(site,people.length,palette)
+    if(helm?.bowAhead)next.clothed=next.outfitted()
+    people.push(next)
+   }else if(helm?.bowAhead&&target<street+75&&distance>=street&&performance.now()-start<budget){
+    const waiting=people.find(o=>!o.clothed)
+    if(waiting)waiting.clothed=waiting.outfitted()
    }
-   if(distance<165||port.kind==='capital'&&distance<435){
-    const count=d.npc.length+d.paths.length+site.vendors.length
+   if(distance<street){
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}

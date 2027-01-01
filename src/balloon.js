@@ -46,6 +46,22 @@ const swags=(g,c,line,y,n,drop,h)=>each(n,(x,w)=>{
 const sun=(g,x,y,r,face,gold)=>{g.fillStyle=gold;star(g,x,y,r,16,.66);ink(g,face,()=>g.arc(x,y,r*.55,0,tau));g.strokeStyle=gold;g.lineWidth=r*.05;g.beginPath();g.arc(x,y,r*.47,0,tau);g.stroke()
  g.strokeStyle='#7a4a1c';g.lineWidth=r*.045;for(const f of [-1,1]){g.beginPath();g.arc(x+f*r*.18,y-r*.08,r*.08,PI*1.1,PI*1.9);g.stroke()}g.beginPath();g.arc(x,y+r*.05,r*.22,.25,PI-.25);g.stroke()}
 const paints={
+ runed(g){
+  band(g,'#132539',0,H)
+  each(gores,(x,w,i)=>{
+   g.fillStyle=i%2?'#2a4354':'#215164'
+   g.fillRect(x,0,w,H)
+   g.fillStyle='#dfab55'
+   star(g,x+w/2,490,62,4,.34,.58)
+   g.strokeStyle='#e9d9a4';g.lineWidth=6
+   g.beginPath();g.moveTo(x+w*.5,386);g.lineTo(x+w*.5,240)
+   g.lineTo(x+w*.85,289);g.lineTo(x+w*.17,350);g.stroke()
+   g.fillStyle='#872d2b';g.fillRect(x,740,w,174)
+   g.fillStyle='#deb56b';star(g,x+w*.5,830,31,6)
+  })
+  for(const y of [143,183,604,634,735,910,945])band(g,'#e7ba69',y,12)
+  swags(g,'#822d29','#f1cd7c',616,10,125,16)
+ },
  // Hobb's. Loud, and mended.
  westair(g){
   each(gores,(x,w,i)=>{g.fillStyle=i%2?'#efdfb6':'#b2301d';g.fillRect(x,0,w+1,H)})
@@ -164,11 +180,15 @@ function rigging(b){
 }
 export const burning=t=>t<1?0:t<13?min(1,(t-1)*3)*(t<11.5?1:max(0,1-(t-11.5)/.5)):((q)=>q<2.6?min(1,q*4)*min(1,(2.6-q)*3):0)(t%15.5)
 // One whole balloon. It stands at its own origin, on the floor of the basket.
-export function makeBalloon(id,palette,{own=false}={}) {
- const root=new T.Group();root.name='Balloon'
+export function envelope(id,side=T.FrontSide) {
  shared.near??=bag(gores*6,44);shared.far??=bag(gores*2,14)
  const map=silk(id),coat=side=>new T.MeshStandardMaterial({name:'Silk',map,bumpMap:creases(),bumpScale:3,roughness:.72,side,emissive:0xffffff,emissiveMap:map,emissiveIntensity:0,color:0xffffff})
- const skin=coat(T.FrontSide),lining=coat(T.BackSide)
+ shared.near.userData.shared=true
+ return new T.Mesh(shared.near,coat(side))
+}
+export function makeBalloon(id,palette,{own=false}={}) {
+ const root=new T.Group();root.name='Balloon'
+ const skin=envelope(id).material,lining=envelope(id,T.BackSide).material
  const outer=new T.Mesh(shared.near,skin),inner=new T.Mesh(shared.near,lining),far=new T.Mesh(shared.far,skin)
  for(const m of [outer,far]){m.castShadow=true;m.receiveShadow=false;m.matrixAutoUpdate=false}
  inner.receiveShadow=false;inner.matrixAutoUpdate=false
