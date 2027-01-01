@@ -125,6 +125,7 @@ const loading=Object.create(null),books={
  elf:()=>import('./elfTalk.js'),
  gral:()=>import('./gralTalk.js'),
  vesk:()=>import('./veskTalk.js'),
+ krell:()=>import('./krellTalk.js'),
  dwarf:()=>import('./dwarfTalk.js'),
 }
 export const speaks=k=>Object.hasOwn(books,k)

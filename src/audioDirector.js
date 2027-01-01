@@ -565,7 +565,7 @@ export class Director{
    if(d>40||e.down||!old)continue
    const kind=watchVoice[e.port]||watches[e.port]?.voice||voice,id=number(e.id)
    if(!e.target&&!chased&&d<9&&now>(this.watchUntil||0)&&now>(this.freed||0)&&this.due('patrol',now,36,65)){
-    const people=e.people||shores[e.port]?.people?.[0]
+    const people=e.people||watches[e.port]?.people||shores[e.port]?.people?.[0]
     if(speaks(people)){
      if(s.bark('watch','patrol',{id,at:e,people,r:22,rest:36}))this.watchUntil=now+6
      continue
