@@ -52,6 +52,9 @@ export function quarter(port,x,z){
 const visitors=Object.keys(peoples)
 export function dweller(port,p,roll){
  if(p?.fare)return 'elf'
+ // Ivy and Kit at the Soft Shoe are locals, even when a new street
+ // changes the draw for the passing guests on their bench.
+ if(port.id==='powder'&&(p?.host||p?.rival))return 'human'
  // Innkeepers keep their original build and reach across the bar.
  if(port.people?.length===7){
   if(!p.host)return port.people[floor(roll*7)%7]
