@@ -342,7 +342,8 @@ export function survey(chart,port,bare=false){
   // Cross the drop between the shipwright and the corner of the inn.
   if(id==='drift'){
    const run=7,z=-16.6
-   const foot=bed(edge+run,z,.2,3.2).hi+.05
+   // Keep the surveyed drop even when the town loads before the relief.
+   const foot=level(edge,z)-2.205
    deck('trail',edge+run/2,run,z+1.6,z-1.6,level(edge,z),foot).cross=1
   }
   for(const f of [-1,1]){
@@ -364,8 +365,9 @@ export function survey(chart,port,bare=false){
  // a little farther down the slope. Leave the old tree clear.
  if(id==='oak'){
   const edge=back-3,foot=edge-1.5,w=r-width
-  const sill=bed(width+w/2,edge,w,.2).hi+.1
-  const lowerWidth=2.7,low=bed(width+lowerWidth/2,foot,lowerWidth,.2).hi+.1
+  // Measured from the court. Sampling the coarse ground here before
+  // the relief arrives leaves the bottom tread 42 cm too high.
+  const sill=court-.935,low=court-1.26,lowerWidth=2.7
   deck('stairs',width+w/2,w,back,edge,court,sill)
   deck('stairs',width+lowerWidth/2,lowerWidth,edge,foot,sill,low)
  }
