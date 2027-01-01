@@ -18,7 +18,7 @@ test('every ship leaves every pier from exactly where she lay, over water, and e
  for(const port of chart.ports)for(const hull in hulls){
   const s={hull,fit:{}},what=hull+' at '+port.id,p=castOff(chart,port,s,50),lay=mooring(port,s,chart),e=end(p)
   assert.ok(range(p,lay)<.01&&abs(wrap(p.yaw-lay.yaw))<.001,what);smooth(p,what)
-  assert.ok(lasts(p)<32,what+' takes '+lasts(p));assert.ok(range(e,lay)>18,what+' only went '+range(e,lay))
+  assert.ok(lasts(p)<27,what+' takes '+lasts(p));assert.ok(range(e,lay)>18,what+' only went '+range(e,lay))
   for(const far of [0,20,45]){const a=offset(e,0,-far);assert.ok(chart.height(a.x,a.z)<-1.4,what+' aground after '+far)}
   if(p.still){
    assert.equal(e.speed,0,what)
