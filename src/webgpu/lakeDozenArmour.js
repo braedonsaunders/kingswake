@@ -1,17 +1,17 @@
-// Sets 7–12 on the shared armour base: Copper Bell (diver), Lighthouse Keeper
-// (beacon), Crown Parade (parade), Antlered Guard (moose), Pond Keeper
-// (crease) and Milk-Can Knight (dairy). Each inherits armourBase and supplies
+// Sets 7–12 on the shared armour base: Deepwater Guard (diver), Lighthouse Keeper
+// (beacon), Crown Parade (parade), Antlered Guard (moose), Gate Keeper
+// (crease) and Churn Knight (dairy). Each inherits armourBase and supplies
 // only its own silhouette and craft overrides.
 import {finish,hide,welt} from './armourSmith.js'
 import {armourSet,arc,tau,sides,leather,black,iron,metal,trunk,strap,cape,crosslace,sleeve,toe} from './armourCuts.js'
 const {sin,cos,PI}=Math
-// Front-facing vertical ring in the XY plane (for lamp bezels, cages and knee rims).
+// Front-facing vertical ring in the XY plane (for lamp bezels, gems and knee rims).
 const ring=(b,m,x,y,z,rx,ry=rx,r=.42,n=b.far?8:20)=>b.wire(m,arc(n,u=>[x+rx*sin(u*tau),y+ry*cos(u*tau),z]),r)
 
-// --- Copper Bell (diver) -----------------------------------------------------
+// --- Deepwater Guard (diver) -----------------------------------------------------
 const copper=g=>metal(g,[0x874c31,0xb6693d,0xde874e])
 const brass=g=>metal(g,[0x997942,0xc89e4e,0xf2c868])
-const canvas=finish(0x41463b,.03,.86),lead=finish(0x3a4047,.62,.54),glass=finish(0x1a363c,.28,.16)
+const canvas=finish(0x41463b,.03,.86),lead=finish(0x3a4047,.62,.54),jade=finish(0x236b56,.28,.16)
 const diver=armourSet({
  room:.04,
  palette:g=>({g,steel:copper(g),trim:brass(g)}),
@@ -19,27 +19,22 @@ const diver=armourSet({
  knuckle:p=>p.trim,
  head(b,p){
   const {steel:cu,trim:br}=p
-  // Bolted spun-copper diving globe over a flared corselet neck ring.
-  b.shell(cu,[[-14,17.5,16.5,-1],[-10,13.5,14,-1],[-4,15.5,15.5,-1],[4,16.2,16.2,-1],[12,14.5,14.5,-1],[18,9.5,9.5,-1],[21,.2,.2,-1]])
-  b.oval(br,-12.5,17.2,16.2,-1,.85)
-  b.studs(br,-12.5,17.6,16.6,-1,.72,12)
-  // Front barred porthole visor.
-  b.disc(br,0,2.5,-15.8,7.3,1.5)
-  b.disc(glass,0,2.5,-16.8,5.8,.6)
+  // A fluted sallet with a long nape. The green stone over the brow
+  // holds the breath charm, and the brass ribs keep it off the rock.
+  b.shell(cu,[[-12,14,14.6,1],[-6,13.4,15,0],[5,13.1,15,0],[11,11.8,14.2],[17,7,9],[21,.25]],{warp:(a,y)=>[Math.min(y+4,0)*Math.max(0,-cos(a)),.42*cos(10*a)]})
+  b.band(black,1.7,13.6,15.6,0,3.4,{lo:-1.16,hi:1.16})
+  b.oval(br,4,14,16,0,.64)
+  b.oval(br,-10,14.6,15.1,1,.56)
+  b.wire(br,[[0,-5,-16,.48],[0,8,-16,1],[0,17,-9.8,.9],[0,21.6,0,.38]])
   if(!b.far){
-   for(const a of [0,PI/2,PI/4,-PI/4]){
-    const c=cos(a)*6.1,s=sin(a)*6.1
-    b.line(br,[-c,2.5-s,-17.5],[c,2.5+s,-17.5],.46,5)
-   }
-   // Side viewports + rear air-hose coupling + crown vent knob.
+   b.disc(br,0,8,-16,2.6,.6);b.disc(jade,0,8,-16.7,1.95,.7)
    for(const s of sides){
-    b.ball(br,s*15.3,3,-1,2.2,4.4,4.4,8)
-    b.ball(glass,s*16.2,3,-1,1.3,3.2,3.2,8)
-    b.line(br,[s*16.7,3,-4.2],[s*16.7,3,2.2],.42,5)
-    b.line(br,[s*16.7,-.2,-1],[s*16.7,6.2,-1],.42,5)
+    b.wire(br,[[s*11,4,-10,.65],[s*10,12,-8,.65],[s*6.7,17,-6,.66],[0,21.6,0,.42]])
+    for(let j=0;j<4;j++){
+     const a=.28+.16*j
+     b.line(black,[s*13.9*sin(a),-3,-15.9*cos(a)],[s*14.4*sin(a),-7,-15.5*cos(a)],.46,5)
+    }
    }
-   b.ball(br,0,21.8,-1,2.4,1.3,2.4,8)
-   b.wire(br,[[0,5,14.5,1.6],[0,2,18,1.5],[4,-5,17.5,1.3],[7,-12,15,1.2]])
   }
  },
  chest(b,p){
@@ -57,7 +52,6 @@ const diver=armourSet({
     b.wire(leather,[[s*6.5,148,11],[s*5.5,128,17],[s*5.5,112,15]],1.1)
     b.disc(br,s*5.5,122,-23.4,1.2,.4)
    }
-   b.wire(black,[[7,151,13,1.2],[12,136,18,1.1],[9,120,19.5,1.1],[-4,116,18.5,1.1]])
   }
  },
  hips(b,p){
@@ -88,8 +82,8 @@ const diver=armourSet({
  },
  greave(b,p){
   b.shell(canvas,[[10,6.6,7.8],[26,8.4,9.4],[44,9.3,10.3]])
-  b.shell(p.steel,[[12,7.1,8.3],[38,9.1,10.2]],{lo:-1.5,hi:1.5})
-  if(!b.far)for(const y of [16,32])b.band(p.trim,y,7.5+(y-16)*.12,8.9+(y-16)*.09,0,2.1)
+  b.shell(p.steel,[[12,7.6,8.8],[27,9.2,10.2],[38,9.7,10.8]],{lo:-1.5,hi:1.5})
+  if(!b.far)for(const y of [16,32])b.band(p.trim,y,8.35+(y-16)*.087,9.55+(y-16)*.08,0,2.1)
  },
  shoe(b,p,s){
   toe(b,s,p.steel,p.trim,11)
@@ -355,44 +349,42 @@ const moose=armourSet({
  }
 })
 
-// --- Pond Keeper (crease) ----------------------------------------------------
+// --- Gate Keeper (crease) ----------------------------------------------------
 const padLeather=g=>finish([0x8f5b2d,0xae6f35,0xcc8742][g-1],.04,.64-.04*g)
-const cageSteel=g=>metal(g,[0x4d535a,0x707985,0xa0aab6])
+const blueSteel=g=>metal(g,[0x4d535a,0x707985,0xa0aab6])
 const maroon=finish(0x7c1f29,0,.9),cream=finish(0xe6dcc4,0,.92)
 const crease=armourSet({
  room:.03,
- palette:g=>({g,pad:padLeather(g),steel:cageSteel(g),trim:brass(g)}),
+ palette:g=>({g,pad:padLeather(g),steel:blueSteel(g),trim:brass(g)}),
  boot:()=>black,
  bootTrim:p=>p.steel,
  head(b,p){
-  // A blued skullcap and a leather-lined cage.
-  b.shell(p.steel,[[2,11.4,14],[10,11,13.2],[15.5,6.8,8.5],[17,.15]])
-  b.band(cream,6.5,11.6,13.9,0,3.2)
-  b.band(maroon,2.5,11.8,14.3,0,3.4)
-  // Moulded pale-leather goalie face mask rim + front vertical wire cage frame.
-  b.shell(cream,[[-10.5,10.4,14.4,-1.2],[-2,11.4,15.6,-1.2],[3.5,11,14.8,-1]],{lo:-1.28,hi:1.28})
-  ring(b,p.steel,0,-3.2,-16.2,7.6,6.4,.44)
+  // The padded collar sits beneath a flared iron gorget.
+  b.shell(p.steel,[[-12.6,14.8,16.8],[-8,12.6,14.8],[9,12,14.2],[14,9.2,11.6],[18.4,.25,.25]])
+  b.oval(p.trim,-12,15,17,0,.58)
+  b.band(maroon,6.5,12.5,14.7,0,4)
+  b.band(black,1.4,12.6,15,0,3.1,{lo:-1.24,hi:1.24})
+  b.wire(p.trim,[[0,-7,-16,.52],[0,6,-15.5,.84],[0,14,-12,.64],[0,19,0,.42]])
   if(!b.far){
-   for(const y of [-7.5,-4.5,-1.5,1.2])b.wire(p.steel,[[-7.8,y,-13.8],[0,y,-16.8],[7.8,y,-13.8]],.34,5)
-   for(const x of [-5.2,-2.6,0,2.6,5.2])b.wire(p.steel,[[x,-9,-14.6],[x,-3,-16.8],[x,2.6,-15]],.32,5)
-   for(const s of sides)b.wire(leather,[[s*10,-4,-9],[s*11.6,-4,2],[s*9,-4,11]],.62)
+   b.studs(p.trim,6.5,12.7,15,0,.62,12)
+   for(const s of sides)for(let j=0;j<3;j++)b.disc(black,s*(2+j*1.7),-3.5-j*.95,-15.2+j*.31,.62,.32)
   }
  },
  chest(b,p){
-  // Bordered wool tunic over thick quilted leather goalie chest protector.
+  // Bordered wool tunic over thick quilted leather.
   b.shell(maroon,[[108,20,17.2,-3],[124,21.2,18.4,-3],[140,22.8,19.6,-3],[151,14.8,13.2,-2]])
   b.band(cream,120,21.2,18.4,-3,5.2)
   b.band(cream,134,22.6,19.6,-3,5.2)
   // Bulky stitched-leather front chest protector pad with horizontal belly ribs.
-  b.shell(p.pad,[[109,18.5,19.8,-4],[126,20.5,21.2,-4],[144,21.6,20.4,-4]],{lo:-1.18,hi:1.18,warp:(a,y)=>[0,.55*sin(y*.65)]})
+  b.shell(p.pad,[[109,19.8,20.6,-4],[126,21.8,22,-4],[144,23.2,21.6,-4]],{lo:-1.18,hi:1.18,warp:(a,y)=>[0,.55*sin(y*.65)]})
   if(!b.far){
-   for(let j=0;j<5;j++)b.oval(welt,113+j*6.6,19.8+j*.4,21.4,-4,.36,-1.12,1.12)
+   for(let j=0;j<5;j++)b.oval(welt,113+j*6.6,20.6+j*.68,22.1,-4,.36,-1.12,1.12)
    for(const s of sides)b.wire(leather,[[s*11,146,-17],[s*12,132,14],[s*9,112,14.5]],.95)
    b.disc(p.trim,0,137,-24.6,2.2,.45)
   }
  },
  hips(b,p){
-  // Padded goalie breezers with belt.
+  // Padded breeches with belt.
   b.shell(maroon,[[93,22,18.6,-2],[107,20.8,17.8,-2]])
   b.band(p.pad,98,22.5,19.2,-2,7.2,{lo:-1.35,hi:1.35})
   strap(b,102,22.4,19.4,-2,5.6,p.trim)
@@ -411,28 +403,22 @@ const crease=armourSet({
   if(!b.far)for(const y of [3.5,12.5])strap(b,y,6.4+(y-3.5)*.28,6.4+(y-3.5)*.28,0,2.2,p.trim)
  },
  glove(b,p,s){
-  // Left hand: flat stitched leather blocker; right hand: wide curved trapper mitt.
-  if(s<0){
-   b.ball(p.pad,s*2.6,-3.5,0,2.1,9.5,5.6,8)
-   b.oval(welt,-3.5,2.4,5.9,0,.36)
-  }else{
-   b.ball(p.pad,s*1.2,-5.5,-1,3.8,8.5,7.2,8)
-   b.ball(cream,s*3.2,-6.5,-2.5,1.8,5.8,5.2,8)
-   if(!b.far)crosslace(b,-9.5,-7.6,4,1.9,1.8,welt)
-  }
+  b.ball(p.pad,s*.65,-4,0,4.3,7.4,5.4,8)
+  b.ball(p.pad,s*2.7,-3.5,-4.3,2.2,4.1,2.2,8)
+  if(!b.far)for(const y of [-2,-5,-8])b.line(p.trim,[s*4,y,-3],[s*4,y,3],.53,6)
  },
  thigh(b,p,s){
   b.shell(maroon,[[60,9.8,13.2],[93,10.4,13.6]])
-  // Upper section of the iconic squared goalie leg pads on the front/outside.
+  // Quilted thigh guards on the front/outside.
   b.shell(p.pad,[[58,10.8,15.8,-1.5],[78,10.6,15.2,-1]],{lo:s*1.57-2.1,hi:s*1.57+2.1,warp:a=>[0,.55*cos(6*a)]})
   if(!b.far)b.oval(welt,77,10.8,15.4,-1,.42,s*1.57-2.1,s*1.57+2.1)
  },
  knee(b,p){
-  // Thick horizontal knee rolls on the goalie pad.
+  // Thick horizontal knee rolls.
   for(const dy of [-3.2,0,3.2])b.ball(p.pad,0,52+dy,-11.5,8.4,2.3,4.2,8)
  },
  greave(b,p,s){
-  // Bulky vintage stitched leather goalie shin pads (slim inside, thick forward).
+  // Stitched leather shin pads (slim inside, thick forward).
   b.shell(p.pad,[[9,8.4,12.8,-2.8],[27,9.8,14.2,-2.6],[46,10.4,14.6,-2.4]],{lo:s*1.57-2.25,hi:s*1.57+2.25,warp:a=>[0,.65*cos(8*a)]})
   b.shell(leather,[[10,6.8,8],[44,9.2,10.2]])
   if(!b.far)for(const y of [15,25,35])strap(b,y,8.6+(y-15)*.08,10.2+(y-15)*.08,0,2.2,p.trim)
@@ -443,19 +429,18 @@ const crease=armourSet({
  }
 })
 
-// --- Milk-Can Knight (dairy) -------------------------------------------------
-const tin=g=>metal(g,[0x8d969d,0xadb7bf,0xd1dbe2],.06)
+// --- Churn Knight (dairy) -------------------------------------------------
 const barn=finish(0x962724,.06,.68),apron=finish(0xe4dcc8,0,.9)
 const dairy=armourSet({
  room:.045,
- palette:g=>({g,steel:tin(g),trim:brass(g)}),
+ palette:g=>({g,steel:copper(g),trim:brass(g)}),
  palm:()=>leather,
  knuckle:p=>p.steel,
  boot:()=>leather,
  bootTrim:p=>p.trim,
  head(b,p){
   const {steel:t,trim:br}=p
-  // Upturned stout galvanized cream-pail helm with eye-slit, pouring spout & tilted bail handle.
+  // Upturned stout cream-pail helm with eye-slit, pouring spout & tilted bail handle.
   b.shell(t,[[-11.5,13.4,14.4],[-9,12.9,13.9],[15.5,12.3,13.3],[17.5,11.1,12.1],[18,.15,.15]])
   if(!b.far){
    b.oval(br,-11,13.7,14.7,0,.72)
@@ -466,7 +451,7 @@ const dairy=armourSet({
   b.band(black,1.2,13.1,14.2,0,2.2,{lo:-1.05,hi:1.05})
   // Protruding pouring spout near the upper-right rim.
   b.wire(t,[[12.2,6,-2,2.8],[16.4,3.5,-4.5,2.2],[19.2,1.6,-6.2,1.6]])
-  // Arched galvanized iron bail handle angled slightly back over the bucket top.
+  // Arched iron bail handle angled slightly back over the bucket top.
   b.wire(iron,arc(b.far?8:22,u=>{
    const a=u*PI
    return [cos(a)*14,11.5+sin(a)*13.2,sin(a)*5.5]
@@ -478,14 +463,14 @@ const dairy=armourSet({
  },
  chest(b,p){
   const {steel:t,trim:br}=p
-  // Tapered galvanized 10-gallon milk-can breastplate with rolled hoops & twin carrying handles.
+  // Tapered churn breastplate with rolled hoops & twin carrying handles.
   b.shell(t,[[108,21.2,18.2,-3],[124,21.8,18.8,-3],[138,22.2,19,-3],[146,18.2,15.8,-2.5],[152,14.8,13.4,-2]])
   b.band(barn,148,16.8,14.8,-2.3,3.8)
   if(!b.far)for(const [y,rx,rz] of [[109.5,21.6,18.6],[125,22.2,19.2],[139,22.6,19.4]])b.oval(br,y,rx,rz,-3,.55)
   // Embossed brass creamery medallion on the chest.
   b.disc(br,0,132,-22.2,4.4,.85)
   if(!b.far)b.disc(barn,0,132,-23.1,2.8,.4)
-  // Twin curved milk-can side handles jutting from the upper flanks.
+  // Twin curved churn handles jutting from the upper flanks.
   for(const s of sides)b.wire(t,[[s*20.5,141,-2],[s*26,138,-2],[s*26,130,-2],[s*21.8,127,-2]],1.1)
   if(!b.far)b.studs(br,137.5,22.8,19.6,-3,.48,14)
  },
@@ -496,7 +481,7 @@ const dairy=armourSet({
  },
  arm(b,p){
   if(!b.far)sleeve(b,apron,barn)
-  // Upturned tin cream-can lids as pauldrons!
+  // Upturned churn lids as pauldrons!
   b.shell(p.steel,[[131,11.2,12.2],[143,13.8,13.8],[150,9.8],[153,.15]])
   if(!b.far){
    b.oval(p.trim,132,11.6,12.6,0,.58)
@@ -513,7 +498,7 @@ const dairy=armourSet({
   if(!b.far)b.oval(p.trim,79,10.7,14.2,0,.42,s*1.57-2.1,s*1.57+2.1)
  },
  knee(b,p){
-  // Upturned tin measuring-cup knee guards with front brass rim.
+  // Upturned copper measuring-cup knee guards with front brass rim.
   b.ball(p.steel,0,52,-8.2,7.4,8,4.3)
   if(!b.far)b.disc(p.trim,0,52,-12.2,3,.65)
  },
