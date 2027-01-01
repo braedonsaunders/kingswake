@@ -7,6 +7,10 @@ import {track} from '../../shared/roads.js'
 import {siteCleared} from '../../shared/sites.js'
 import banks from '../../shared/pastures.js'
 import {herds,roam} from '../../shared/wildlife.js'
+import yards from '../../shared/stockyards.js'
+// Groves and herd tracks also ask for the district. Leave yesterday's
+// pens out of that survey or every run pushes the next one sideways.
+for(const id in yards)delete yards[id]
 const a=loadAtlas(),all={},types={
  west:'byre pigsty',oak:'sheepfold byre',veil:'goose henHouse',thorn:'goat pigsty horse',
  cairn:'pigsty henHouse horse',elm:'byre sheepfold horse',lamp:'goat sheepfold',saint:'henHouse goat',
