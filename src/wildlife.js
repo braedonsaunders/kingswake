@@ -4,6 +4,7 @@ import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
 import {makeFisher} from './fishingBirds.js'
+import {winterView} from './winter.js'
 import {lichen,approachDens,callWood,burntWatch} from './greatBeasts.js'
 import {awake,dens,groves,wildGround} from '../shared/greatBeasts.js'
 import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
@@ -95,6 +96,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette)
  warmBirds(root);warmEyes(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
@@ -149,7 +151,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
+  body=winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
@@ -171,7 +173,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   const y=level+wave+(h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(e.phase!==a.phase&&wet){
@@ -195,7 +197,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
-  const targetPitch=body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
+  const targetPitch=dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
@@ -229,7 +231,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    sit:e.sit,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
-  },d)
+  },d,e)
   if(e.den)callWood(g,a,e,q)
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
@@ -302,6 +304,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const q=camera.position,me=g.walker,far=me?230:430
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    watch(q,g.w.province,w)
+   winter(q,snow,dt)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
     approachDens(q)
@@ -353,7 +356,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(keep.has(id)||e.hp<=0)continue
+     if(keep.has(id)||e.hp<=0||g.mode==='loading'&&dens[e.den]?.ice)continue
      if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
       if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}

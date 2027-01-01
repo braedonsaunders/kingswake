@@ -1,6 +1,7 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ winterblood:{name:'Winter-Blood',cost:2.6,line:'Hold comma to turn the cold and break cursed ice with a blow.'},
  stoneskin:{name:'Stone-Skin',cost:13,line:'Hold comma to turn claws, arrows and cold. Your feet weigh a ton.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
@@ -63,6 +64,20 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={
+ frostking:{name:'The Frost-Barrow King',ice:true,gift:'winterblood',voice:'collapse',r:54,
+  hint:'Carved on the keel · Oswin, ferryman. He took the children across first.',
+  moves:['keel','keel','hewer','keel'],
+  quarry:{hp:840,body:[.64,.52,2.95],head:[.04,2.65,.4],warn:34,run:4.6}},
+ icewight:{name:'Ice-wight',ice:true,voice:'collapse',r:36,
+  hint:'Fire holds them. Iron breaks them.',
+  moves:['hewer','hewer','keel','hewer'],
+  quarry:{hp:128,body:[.42,.39,1.98],head:[.06,1.79,.26],warn:24,run:4.9}},
+ underice:{name:'Gral hunter',ice:true,voice:'slap',r:62,
+  hint:'Breathing holes. Keep moving.',
+  moves:['hookice','hookice','hookice','hookice'],
+  quarry:{hp:115,body:[.47,.44,2],head:[.07,1.78,.28],warn:16,run:5}},
+ icewolf:{name:'Lake wolf',kind:'wolf',ice:true,voice:'wolf',r:31,
+  hint:'Hold up a lantern or make for the ship.',moves:['leap','tear','rake','savage']},
  marshdrake:{...drake,x:-14957,z:93},
  silt:{...drake,x:15890,z:4315},
  rushes:{...drake,x:-8498,z:-12640},
@@ -115,6 +130,9 @@ export function granite(v,x,z,r,y,clear=false){
  return q?.blocks?.some(b=>(y==null||y<b.y+1.98&&y>b.y-.28)&&(x-b.x)**2+(z-b.z)**2<(1.07+r)**2)
 }
 export const greatBlows={
+ keel:{pose:'crush',wind:1.57,lock:.84,reach:3.15,damage:32,rest:2.1,label:'Maul',sound:'collapse',heavy:true},
+ hewer:{pose:'cut',wind:1.19,lock:.64,reach:2.47,damage:21,rest:1.55,label:'Hew',sound:'huff',arc:-.18},
+ hookice:{pose:'thrust',wind:1.72,lock:1.03,reach:2.5,damage:24,rest:2,label:'From below',sound:'slap'},
  bough:{pose:'scythe',wind:1.91,lock:1,reach:6.7,damage:49,rest:2.1,label:'Low branch',sound:'fall',arc:-.3,heavy:true},
  uproot:{pose:'quake',wind:2.39,lock:1.54,reach:6.3,damage:56,rest:2.7,label:'Roots',sound:'stomp',arc:-1,heavy:true},
  heave:{wind:2.65,lock:1.42,reach:31,damage:36,rest:2.54,label:'Thrown stone',sound:'fall',heavy:true},

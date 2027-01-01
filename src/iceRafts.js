@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {vec4,smoothstep,varyingProperty,texture,positionPrevious} from 'three/tsl'
+import {vec4,smoothstep,varyingProperty,texture,positionGeometry,positionPrevious} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {read} from './webgpu/water.js'
 import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice.js'
@@ -32,6 +32,18 @@ function slab(kind){
  for(let i=0;i<a.count;i+=3)if(Math.min(y.getY(i),y.getY(i+1),y.getY(i+2))<.45)for(let k=i;k<i+3;k++)a.setXYZ(k,b.getX(k),b.getY(k),b.getZ(k))
  g.dispose();flat.dispose();return soft
 }
+// Fixed pressure ice uses the same granular surface as the loose rafts.
+// Keep coordinates local so the frost stays sharp out on the open lake.
+function frostColour(frost,at,colour){
+ const bits=frost.sample(at.xz.mul(1.1).add(at.y.mul(.7))).g.mul(.6).add(frost.sample(at.zx.mul(.31)).b.mul(.4))
+ return colour.mul(bits.mul(.4).add(.8))
+}
+export function packedIce(grain){
+ const material=new T.MeshStandardMaterial({name:'Pressure ice',vertexColors:true,roughness:.58})
+ const frost=texture(grain)
+ material.kw={key:'Pressure ice',colour:({colour})=>frostColour(frost,positionGeometry,colour)}
+ return material
+}
 export function iceRafts(scene,chart,quality,grain){
  const reach=quality==='low'?90:quality==='high'?260:190,cells=new Map(),want=[]
  const seen={value:new T.Vector4()},meshes=[]
@@ -46,10 +58,7 @@ export function iceRafts(scene,chart,quality,grain){
   const p=position.mul(smoothstep(eye.w.mul(.62),eye.w,centre.distance(eye.xyz)).oneMinus())
   positionPrevious.assign(p)
   return p
- },colour:({colour})=>{
-  const bits=frost.sample(at.xz.mul(1.1).add(at.y.mul(.7))).g.mul(.6).add(frost.sample(at.zx.mul(.31)).b.mul(.4))
-  return colour.mul(bits.mul(.4).add(.8))
- }}
+ },colour:({colour})=>frostColour(frost,at,colour)}
  function build(){
   for(let k=0;k<kinds;k++){
    const m=new T.InstancedMesh(slab(k),material,most);m.name='Rafted ice';m.count=0;m.frustumCulled=false
@@ -72,10 +81,10 @@ export function iceRafts(scene,chart,quality,grain){
     const dx=o.x-x,dz=o.z-z,d=hypot(dx,dz);if(d>plateSize*1.35)continue
     const many=floor(1+13*chance(i*3+u,j*3+v,1)**2.2)
     for(let n=0;n<many;n++){
-     const r=k=>chance(i*9+e,j*9+n,k),big=r(2)**4,L=.16+.3*r(13)+1.5*big,thick=min(L*.55,.09+.1*r(3)),along=(r(4)-.5)*4.6,back=.08+r(5)**2*1.7
+     const r=k=>chance(i*9+e,j*9+n,k),big=r(2)**4,L=.16+.3*r(13)+1.5*big,thick=min(L*.55,.09+.1*r(3)+.14*big),along=(r(4)-.5)*4.6,back=.08+r(5)**2*1.7
      const X=x+dx*.5-dx/d*back-dz/d*along,Z=z+dz*.5-dz/d*back+dx/d*along
      // It has to lie on something that holds.
-     const tip=(r(6)<.2?.45+.5*r(7):.04+.3*r(7))*(1-.35*big),turn=Math.atan2(dx,dz)+(r(8)-.5)*1.5
+     const tip=(r(6)<.2?.45+.5*r(7):.04+.3*r(7))*(1+.12*big),turn=Math.atan2(dx,dz)+(r(8)-.5)*1.5
      R.setFromAxisAngle(up,turn);Q.setFromAxisAngle(axis.set(1,0,0),r(9)<.7?-tip:tip);R.multiply(Q)
      Q.setFromAxisAngle(axis.set(0,1,0),r(10)*6.3);R.multiply(Q)
      const y=iceHeight+sin(tip)*L*.3+thick*.2

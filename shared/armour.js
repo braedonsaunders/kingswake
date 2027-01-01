@@ -1,3 +1,4 @@
+import {windAt} from './navy.js'
 import {seasonAt} from './season.js'
 import {weatherAt} from './skies.js'
 import {betterOf} from './materials.js'
@@ -217,5 +218,7 @@ export function coldFor(time,q,p,w,sheltered=false){
  const suit=wearing(p)
  if(q.swim?suit.set==='sturgeon':suit.set==='warden'||p.fed>time&&suit.set==='stove')return 0
  const winter=w?.yearStart!=null?seasonAt(w).cold:0
- return Math.max(0,Math.min(100,(bite(time,q,suit.set==='beacon')+winter*29)*(q.swim?1:1.25-suit.warm/80)))
+ const gust=suit.set==='beacon'?0:5*Math.max(0,windAt(time).speed-8)
+ const frost=winter*(35+gust+Math.min(1,(p.wet||0)/28)*49)
+ return Math.max(0,Math.min(100,(bite(time,q,suit.set==='beacon')+frost)*(q.swim?1:1.25-suit.warm/80)))
 }

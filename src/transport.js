@@ -221,6 +221,7 @@ export function transport(g,{note,send}){
    }else m.riding=false
   }
   g.haulage?.update()
+  if(g.walker&&!riding&&seasonAt(g.w).snow>.5)(tracks??=snowTracks(scene)).walk(g.walker,g.clock,g.skating)
   tracks?.finish(g.clock);marks?.finish(g.clock);dust.update(dt,g.day)
   const source=ride||heard
   sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)

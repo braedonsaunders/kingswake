@@ -158,7 +158,7 @@ export function weather(scene,quality,renderer){
   const rain=u.rain.value=smoothstep(front,.41,1.1)
   u.bow.value=bowPower(world,x,z,sun.y,rain)*(1-clear)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
-  const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
+  const fog=u.haze.value=Math.max(.52*rain,.95*storm*weathering.snow)+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
   // Keep the eye open under a roof, underground and in heavy air.
   const clearAir=sheltered||u.submerged.value?0:
    day*(1-gold)*(1-smoothstep(Math.max(storm,fog,u.inside.value,u.wall.value.w),0,.25))
