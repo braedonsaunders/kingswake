@@ -229,7 +229,7 @@ function guardHairs(kind,g){
  return geo
 }
 const pupils={
- cinderback:[.302,2.691,-1.989,.046,-.078],
+ cinderback:[.298,2.682,-1.972,.047,-.071],
  ox:[.136,1.359,-1.184,.025,.108],
  warbear:[.165,1.093,-1.164,.018,-.021],vesksnapper:[.086,.674,-1.382,.02,-.088],
  irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.125,1.207,-.99,.014,.019],
@@ -246,7 +246,7 @@ function gaze(kind){
  if(!sockets.has(kind)){
   const [x,y,z,r,mid=0]=pupils[kind],[,hx,hy,hz]=book[kind].joints.head
   const ball=new T.SphereGeometry(r,10,7).scale(.76,.86,1)
-  const pair=[1,-1].map(side=>ball.clone().translate(mid+x*side-hx,y-hy,z-hz+(kind==='cinderback'?side*.029:0)))
+  const pair=[1,-1].map(side=>ball.clone().translate(mid+x*side-hx,y-hy,z-hz+(kind==='cinderback'?side*.023:0)))
   sockets.set(kind,mergeGeometries(pair))
  }
  return new T.Mesh(sockets.get(kind),glass)
