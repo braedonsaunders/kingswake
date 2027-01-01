@@ -1,10 +1,11 @@
+import {warrantSight} from './warrants.js'
 import {musterPoint} from '../shared/clanWars.js'
 import {struck} from './clanWars.js'
 import {helmsman} from './mates.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {rovers,roverById,rigs} from '../shared/rovers.js'
-import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft,windAt} from '../shared/navy.js'
+import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,grapple,supply,loft,windAt} from '../shared/navy.js'
 import {bearingIce} from '../shared/ice.js'
 import {pay,reward} from './goods.js'
 import {canHunt} from './anchorages.js'
@@ -161,6 +162,7 @@ function grievance(e,key){
  return 'fight.'+(e.hunt||'boat')+'.'+key.quarrel
 }
 export function provoke(w,e,s){
+ if(e.warrant)return
  if(e.battle)return struck(w,e,w.active.get(helmsman(w,s)))
  if(e.hunt==='assize'&&!smallFry(s)&&!challenged(s))return
  if(s.outsailed)delete s.outsailed[e.hunt||e.name]
@@ -212,6 +214,7 @@ export function resting(w,e,s){
  return !invited(w,e,s)
 }
 export function spared(w,e,s){
+ if(e.warrant)return e.quarry!==s.id||!e.chasing||e.withdraw||!w.active.has(e.warrant)
  if(s.outsailed?.[e.hunt||e.name]>w.w.time)return true
  return e.smuggler||smallFry(s)?!invited(w,e,s):resting(w,e,s)
 }
@@ -296,7 +299,7 @@ function challenge(world,r,s,sheltered){
 }
 function steer(world,e,step,yaw,sail,tactic){
  const rel=wrap(yaw-e.yaw),ahead=offset(e,0,-60)
- e.sail=abs(rel)>1.4?1:sail;e.oars=0;e.anchor=false;e.tactic=tactic
+ e.sail=abs(rel)>1.4?1:sail;e.oars=e.warrant&&hulls[e.hull].oared?1:0;e.anchor=false;e.tactic=tactic
  const turn=world.atlas.height(ahead.x,ahead.z)>-3?1:clamp(rel*2.5-e.turn*.7,-1,1)
  step(world,e,specs(e),turn)
 }
@@ -563,4 +566,51 @@ export function roverOrders(world,e,targets,step,sheltered){
 export function returnPurse(world,e){
  const p=e.haul&&world.active.get(e.haul.id)
  if(p){reward(world,p,{gold:e.haul.gold});world.msg('Your purse came back.','coin',p.id)}
+}
+
+// The same helmsman that breaks off a rover chase takes the watch home.
+// Only the approach differs. The navy still handles the broadside, brace,
+// boarding fight and every movement of these ships.
+export function warrantOrders(world,e,targets,step){
+ const s=targets.find(q=>q.id===e.quarry),now=world.w.time
+ const order=warrantSight(world,e,s)
+ if(order!=='fight')delete e.hooks
+ if(order==='leave'){
+  e.withdraw=true;e.aimAt=0;e.quiet=true
+  if(s)return turnAway(world,e,s,step)
+  return steer(world,e,step,e.yaw,2,'Going home')
+ }
+ if(order==='search'||order==='hail'){
+  e.aimAt=0;e.quiet=true
+  return steer(world,e,step,order==='search'?e.yaw:bearing(e,s),order==='search'?1:2,order==='search'?'Searching':'Hailing')
+ }
+ const d=range(e,s)
+ // A boarding party needs time alongside. A crew can still cut across
+ // the bow or break sight while the hooks are in the air.
+ const boat=hulls[s.hull],catching=e.warrant!==s.id||!boat.guns||boardable(s)||!hulls[e.hull].guns
+ if(catching||e.stars>=3&&d<grapple&&e.wing===1&&s.hp<s.rating*.6){
+  e.chasing=s.id;e.quiet=false;e.aimAt=0
+  if(d<grapple){
+   if(!e.hooks){
+    e.hooks=now+2.8
+    world.msg(e.name+' · Hooks out! Pull clear of '+grapple+' m.','bell',e.warrant)
+   }else if(e.hooks<=now)e.take=true
+  }else delete e.hooks
+  const mark=offset(s,0,-Math.max(0,Math.min(d*.45,s.speed*2)))
+  return steer(world,e,step,bearing(e,mark),3,e.hooks?'Hooks out':'Coming alongside')
+ }
+ delete e.hooks
+ // The crossing patrol regroups on short sail if the quarry breaks
+ // through its line. The heavy wings have a second pair already astern.
+ if(e.stars===3&&d>155&&abs(wrap(bearing(s,e)-s.yaw))>2.2){
+  e.chasing=s.id;e.quiet=false;e.aimAt=0
+  return steer(world,e,step,bearing(e,s),1,'Reforming the line')
+ }
+ if(e.wing&&d>155&&e.stars>=3){
+  const side=e.wing%2?-1:1
+  const foot=offset(s,side*(e.wing>2?118:68),e.wing>2?80:-Math.min(130,48+Math.abs(s.speed)*4))
+  e.chasing=s.id;e.quiet=false;e.aimAt=0
+  return steer(world,e,step,bearing(e,foot),3,e.wing>2?'Closing astern':'Crossing the bow')
+ }
+ return s
 }

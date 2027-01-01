@@ -126,13 +126,14 @@ export function leaveDeck(world,p){
  if(world.active.has(p.id))world.emit({type:'rejoin',only:p.id,where:q?'foot':'yard',travel:q,district:p.district,atYard:p.atYard,ship:p.own.id})
 }
 // Back to a ship of one's own, laid alongside or at the nearest pier.
-export function signOff(world,p){
+export function signOff(world,p,keepBerth=false){
  const s=p.ship,own=p.own
  if(!own)return
  if(s.wheel===p.id)s.wheel=0
  if(s.asked===p.id)s.asked=0
  if(!shipless(p))leaveDeck(world,p)
  p.ship=own;delete p.own;delete p.mate
+ if(keepBerth)return
  if(boatless(p)){
   if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;begin(world,p)}
   return

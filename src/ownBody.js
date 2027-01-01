@@ -1,3 +1,4 @@
+import {seasonAt} from '../shared/season.js'
 import {carryingBaby} from './oarWork.js'
 import {Group,Matrix4,Quaternion,Vector3} from 'three'
 import {dressed,same,eldest} from './dress.js'
@@ -42,8 +43,8 @@ export function makeOwnBody(scene,g){
  // Of one's own height: nothing may be nearer to the eye than the collar.
  function update(seat){
   const p=g.p;if(!seat||!p||p.down||g.clean&&!g.showBody){if(me)me.group.visible=false;return null}
-  const first=eldest(g.players,p);if(me&&!same(me,p,first))drop()
-  if(!me){me=dressed(p,first);me.lengthen(2.05);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});me.group.userData.caveKeep=true;scene.add(me.group)}
+  const first=eldest(g.players,p),winter=seasonAt(g.w).snow>.35;if(me&&!same(me,p,first,winter))drop()
+  if(!me){me=dressed(p,first,null,winter);me.lengthen(2.05);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});me.group.userData.caveKeep=true;scene.add(me.group)}
   me.group.visible=true;me.group.position.set(seat.x,seat.y,seat.z);me.group.quaternion.copy(seat.q)
   me.aboard=seat.strum||seat.sit?null:seat;me.time=g.w.time
   const actor={...p,tool:'hands',doing:seat.sit||null,lifting:0,justice:null,tuneEnd:seat.strum?p.tuneEnd:0,sign:null}

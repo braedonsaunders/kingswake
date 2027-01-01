@@ -1,7 +1,17 @@
+import {ports} from './harbors.js'
 import {bowLike} from './weapons.js'
 import {isGun} from './arms.js'
-// A town's watch has its own badge, call and patience. The court can
-// honour another port's warrant, but never charges a whole crew for it.
+// Use the public landings, never a harbour built by a player.
+export function territory(q){
+ let best=Infinity,port
+ for(const o of ports){
+  const d=(q.x-o.x)**2+(q.z-o.z)**2
+  if(d<best){best=d;port=o}
+ }
+ return port
+}
+export const pastChain=p=>!!(p.chainSail||p.jobs?.done?.['elm.chain'])
+// A town's watch has its own badge, call and patience.
 function watch(name,colour,patience,warning,alarm){
  return {name,colour,patience,warning,alarm}
 }
@@ -28,9 +38,7 @@ export const watches={
 // A watchman is trained and padded: a good fight by himself, a serious danger
 // in company. Forts and capitals keep the hardest.
 export const watchHp=hard=>hard?220:170
-// A tool is a tool until somebody has been hit with it.
-export const heft={axe:26,pick:24,hammer:18,shovel:15,drill:14,lantern:6}
-export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||bowLike(p.tool)&&!!p.gear?.[p.tool]||p.justice?.level>1&&p.tool in heft
+export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||bowLike(p.tool)&&!!p.gear?.[p.tool]
 export const decisionTime=9
 export const arrestMoveTime=2.2
 export const waterSearchLines=[
@@ -167,3 +175,13 @@ export const streetCalls={
   'We buried somebody on your account.','You can pay a fine. You can’t bring them back.','I know that face. Murderer.'
  ]
 }
+
+// The book lies under cover at the first lookout. Smaller watches keep
+// it where they take names at the stocks.
+export function watchDesk(d){
+ // In the capital the upper lookouts are beyond the street watch.
+ const post=d?.port.kind!=='capital'&&d?.watches?.[0]
+ return post?{...d.world(post.x,post.z),y:post.y}:d?.boards
+}
+export const bribePrice=j=>Math.ceil(j.fine*.7)
+export const sealed=t=>!!(t?.word||t?.alias||t?.copy)

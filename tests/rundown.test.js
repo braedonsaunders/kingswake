@@ -65,7 +65,7 @@ test('a traveller on the road is thrown clear of the wagon that is still on top 
  assert(hypot(hit.x-hit.from[0],hit.z-hit.from[2])>4)
  assert.equal(w.w.roadBook[j.id].hp,0)
 })
-test('a villager run down lies where they were thrown, and the village knows who did it',()=>{
+test('a villager run down lies where they were thrown, without a warrant for a collision',()=>{
  const w=new World(),p=w.add('rowan','Rowan');p.shipless=false
  w.w.time=12*100-620+2400
  const outside=s=>[...villagePoses(s,w.w)].filter(([,q])=>!q.hidden&&!q.indoors)
@@ -90,5 +90,5 @@ test('a villager run down lies where they were thrown, and the village knows who
  const cases=Object.entries(w.w.province.casualties||{}).filter(([k,c])=>k.startsWith(s.id+'.')&&c.back)
  assert(cases.length>=1,'nobody was hurt')
  assert(w.w.province.bodies.length>=1,'somebody lies there')
- assert(p.justice?.level>=1,'and it is known')
+ assert(!p.justice?.level&&!p.justice?.fine)
 })

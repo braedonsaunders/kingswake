@@ -12,6 +12,11 @@ export function townSite(step,d,w){
  }
  const shop=d.shops.find(l=>l.shop.kind===kind)
  if(shop){
+  if(step.mould!=null){
+   const x=(step.mould-2)*1.36,z=shop.d/2+5.65
+   const q=shopPoint(shop,x,z),centre=shopPoint(shop,0,z)
+   return {...d.world(q.x,q.z),bench:d.world(centre.x,centre.z),y:d.level(centre.x,centre.z),a:shop.a-d.yaw,name:step.label,area:d.port.name,r:1.22}
+  }
   const q=shopPoint(shop,0,shop.d/2+.64)
   return {...d.world(q.x,q.z),name:step.label,area:d.port.name,r:2.4}
  }

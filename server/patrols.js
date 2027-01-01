@@ -1,3 +1,4 @@
+import {dispatch} from './warrants.js'
 import {battleClock,exchange} from './clanWars.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -42,7 +43,7 @@ function sail(f,r,i,q,memory){
 }
 // Only ships in sight or about to enter it need a full crew and a gunnery simulation.
 // A loaded save must never put a new ship in the middle of somebody's view.
-export function tickPatrols(world,players){
+export function tickPatrols(world,players,spawn){
  const {w,atlas}=world,{fleet:f,time}=w
  if(!atlas.source)return
  // A standing lake keeps its clock without maintaining a combat fleet.
@@ -68,6 +69,7 @@ export function tickPatrols(world,players){
   const ice=laidUp(atlas,time),all=f.hunts??={}
   battleClock(world,people,ice)
   musterRovers(world,people,ice,last)
+  if(spawn&&!ice)dispatch(world,players,spawn)
   for(const r of hunts){
    let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
    if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{}}

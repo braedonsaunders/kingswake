@@ -2,14 +2,21 @@ import {mountArmour} from './webgpu/armour.js'
 import {makePerson} from './people.js'
 import {dyed,dressed as wearHatOf} from './figures.js'
 import {wearGlasses} from './glasses.js'
-import {lookOf,lookKey} from '../shared/looks.js'
+import {lookOf,lookKey,slotOf} from '../shared/looks.js'
 import {aboard,helmOf} from '../shared/crewmates.js'
 import {clad} from './armourFit.js'
 export {clad,dressArmour} from './armourFit.js'
-const seen=(p,first)=>clad(lookOf(p,first),p)
+// Winter outerwear is a visual layer, never a free piece of armour.
+function seen(p,first,winter){
+ const l=clad(lookOf(p,first),p)
+ if(!winter||p.worn?.body||p.worn?.cloak)return l
+ const wear=l.wear.filter(k=>!['top','over','whole'].includes(slotOf(k)))
+ if(!wear.some(k=>slotOf(k)==='legs'))wear.push('trousers')
+ return {...l,wear:[...wear,'gambeson','cloak'],hat:l.hat||{name:'fur'},glove:l.glove||0x4c3424,second:l.second||0x51382a}
+}
 // A player as others see them: a body and what it has on.
-export function dressed(p,first,shade){
- const l=shade?lookOf(p,first):seen(p,first),o=makePerson('player',bodyOf(l))
+export function dressed(p,first,shade,winter){
+ const l=shade?lookOf(p,first):seen(p,first,winter),o=makePerson('player',bodyOf(l))
  const body=o.group.children[0]
  // A borrowed shadow has the player's outline, without separate solid gear.
  if(shade){
@@ -29,7 +36,7 @@ export function paint(o,l){
  o.glasses=l.glasses?wearGlasses(o.group,l.glasses):null
  o.size=1+.07*(l.body?.tall||0);o.group.scale.setScalar(o.size)
 }
-export const same=(o,p,first)=>o.sig===lookKey(seen(p,first))
+export const same=(o,p,first,winter)=>o.sig===lookKey(seen(p,first,winter))
 // The one who has been on this lake the longest.
 export const eldest=(players,p)=>!players?.some(o=>o.id<p.id)
 // Who is on the deck of a ship: one of them at the wheel, and the rest beside it.

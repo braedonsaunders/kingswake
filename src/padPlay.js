@@ -85,13 +85,15 @@ export function makePad(g,h){
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(bowLike(tool)||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
-  if(p.awakened&&!swim&&!glass&&!g.galley?.steering()){
+  if(p.awakened&&!g.walker?.ride&&!swim&&!glass&&!g.galley?.steering()){
    if(pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
    if(pad.held('next')>195&&!heldCast){pad.take('next');g.quick.cast();heldCast=true}
    if(!pad.down('next'))heldCast=false
   }
   if(g.walker?.ride){
    out.attack=out.guard=false
+   if(pad.hit('prev'))g.transport.stoke()
+   if(pad.hit('next'))g.transport.swivel()
    if(pad.hit('wheel'))g.transport.service()
    if(pad.hit('scope'))g.transport.view()
    if(pad.hit('interact'))h.press('KeyE')
@@ -131,7 +133,7 @@ export function makePad(g,h){
    if(pad.held('food')>=300){pad.take('food');g.mineStroke();pad.rumble(.1,.25,50)}
    else if(pad.tap('food',300))h.press('KeyR')
   }else if(pad.hit('food'))h.press('KeyQ')
-  if(pad.hit('map'))h.press(p.justice?.level?'KeyP':spade?'BracketLeft':'KeyM')
+  if(pad.hit('map'))h.press(p.justice?.fine?'KeyP':spade?'BracketLeft':'KeyM')
   if(p.justice?.pursuit?pad.tap('quests',300):pad.hit('quests'))h.press(spade?'BracketRight':'KeyL')
   if(pad.hit('survey'))h.press('KeyB')
   if(pad.tap('wheel'))h.press('KeyY')
