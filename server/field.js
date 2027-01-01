@@ -175,6 +175,7 @@ export function tickField(game){
   if(f.k==='smokepot'){if(now>=f.until)f.spent=true;continue}
   const blast=f.k==='grenade'
   if(!blast&&now>=f.until){f.spent=true;continue}
+  if(f.hearth)continue
   if(!blast&&!first&&!every)continue
   if(blast){emit('burst',f);f.spent=true}
   if(game.world&&(blast||first)){

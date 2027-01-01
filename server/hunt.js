@@ -324,10 +324,14 @@ function strike(game,e,p,{defend,visible,stance}){
   const across=abs((p.x-e.x)*cos(e.yaw)+(p.z-e.z)*sin(e.yaw))
   const inPath=across<(e.kind==='wolf'?.74:1.04)
   const advance=inPath?min(m.speed*.1,max(0,d-reach+.025)):m.speed*.1
-  if(e.move==='gore'&&advance&&breakTimber(game,e)){
+  if((e.move==='gore'||e.move==='breach')&&advance&&breakTimber(game,e)){
    finish(game,e,false)
    e.next=e.open=e.caught
    return
+  }
+  if(e.move==='breach'&&advance){
+   const o=timber(game.w,e.x+sin(e.yaw)*advance,e.z-cos(e.yaw)*advance,1.06)
+   if(o)game.w.felled[o.id]=now+600
   }
   if(advance&&!stride(game,e,e.yaw,advance,true))return finish(game,e,false)
  }

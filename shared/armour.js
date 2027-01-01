@@ -158,7 +158,7 @@ export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
 // 1 as it was made, 2 well made, 3 the best there is.
 export const BEST=3,grades=['','','Fine ','Masterwork ']
 export const gradeOf=(p,k)=>hasArmour(p,k)?Math.min(BEST,+p.gear?.[k]||1):0
-export const titleOf=(p,k)=>{const n=armour[k].name,g=grades[gradeOf(p,k)]||'';return g?g+n[0].toLowerCase()+n.slice(1):n}
+export const titleOf=(p,k)=>{const n=k==='furCoat'&&p.gifts?.emberroar?'Cinder hide':armour[k].name,g=grades[gradeOf(p,k)]||'';return g?g+n[0].toLowerCase()+n.slice(1):n}
 // A better one takes something that is harder to come by, and some of the same stuff again.
 const betterCost=(k,grade)=>betterOf(armour[k].cost,grade,armour[k].make||k,armour[k].at==='body')
 export const wornOf=(p,at)=>{const k=p.worn?.[at];return isArmour(k)&&armour[k].at===at&&hasArmour(p,k)?k:at==='shield'?'buckler':null}
