@@ -1,3 +1,4 @@
+import {watchHaul,handleNet,throwLine,takeLine} from './lastHaul.js'
 import {releaseNote} from './combat.js'
 import {spreadWings} from './decks.js'
 import {wingHunt} from '../shared/wingHunts.js'
@@ -77,6 +78,7 @@ export function surveyDens(game,players){
   // can keep an existing hatch in sight but cannot wake it offshore.
   const afloat=a===dens.lasthatch&&e||a===dens.longcarry&&e?.target
   const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&(!q.swim||afloat)||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  if(a.work){watchHaul(game,local,clearDen);continue}
   // A boat caught in the line turns the shell towards the rescuer.
   // Ordinary hunts and passing boats outside this rescue keep their rules.
   if(kind==='vesksnapper'&&e)e.punt=local.some(q=>{
@@ -120,9 +122,19 @@ export function bloodKill(game,e,p){
  if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
  if(who)for(const ally of beside(world,who,55,e))ids.add(ally.id)
+ grantBlood(world,e.den,ids)
+ // A slain wolf stays down on the walk back. A new company faces a full pack.
+ for(let i=1;i<=den.pack;i++){
+  const id=e.group+'/'+i,o=game.hunt.animals[id]
+  delete w.taken[id]
+  if(o?.hp>0)game.frighten(o,e)
+ }
+}
+function grantBlood(world,kind,ids){
+ const den=dens[kind],key=den.gift,w=world.w
  for(const id of ids){
   const o=world.active.get(id)
-  const previous=remembered(o,e.den)
+  const previous=remembered(o,kind)
   if(!o||previous&&!(key==='veilsight'&&!previous.antler))continue
   if(key==='rootsnare'){
    reward(world,o,{stave:2,ribs:2})
@@ -165,12 +177,6 @@ export function bloodKill(game,e,p){
   o.blood=key;o.untilBlood=0;o.will=will(o).max
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
  }
- // A slain wolf stays down on the walk back. A new company faces a full pack.
- for(let i=1;i<=den.pack;i++){
-  const id=e.group+'/'+i,o=game.hunt.animals[id]
-  delete w.taken[id]
-  if(o?.hp>0)game.frighten(o,e)
- }
 }
 
 function mist(w,q,radius,seconds,by){
@@ -208,6 +214,8 @@ export function bloodAction(world,p,a){
  if(a.bell)return answerBell(world,p,wake)
  if(a.harpoon)return harpoon(world,p)
  if(!q&&!p.ship?.active||p.down||p.hp<=0||world.still.has(p.id))return
+ if(a.line)return takeLine(world,p,a.line)
+ if(a.net)return handleNet(world,p,a.net,clearDen,(kind,ids)=>grantBlood(world,kind,ids))
  if(a.choose){
   if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!p.gifts?.[a.choose])return
   p.blood=a.choose;p.untilBlood=0
@@ -221,6 +229,7 @@ export function bloodAction(world,p,a){
   if(gift.burst){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
+   if(p.blood==='lifeline'&&!throwLine(world,p,until))return world.msg('Stand on firm ground and face a swimmer or a fallen friend within eighteen metres.','',p.id)
    if(p.blood==='holdnote'&&(!q||q.swim||q.deck||q.aboard))return
    if(p.blood==='hatchwing'&&!spreadWings(world,p,until))return world.msg('Jump first. Open your wings in the air.','',p.id)
    if(p.blood==='drykeel'){
@@ -268,6 +277,8 @@ export function bloodAction(world,p,a){
  p.untilBlood=now+.8
 }
 export function tickBlood(world){
+ const lines=world.w.province?.encounters?.lifelines
+ if(lines)for(const id in lines)if(lines[id].until<=world.w.time)delete lines[id]
  const now=world.w.time
  for(const p of world.active.values()){
   if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note

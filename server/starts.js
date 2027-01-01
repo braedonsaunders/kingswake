@@ -235,6 +235,16 @@ for(const [id,time,line,chapter] of [
  ['frostking',510,'Face the king at the frozen ferry.','crown.keys']
 ])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
+card('Great beasts','lasthaul',dens.lasthaul.name,'Ask Sivven how many hands she needs.',5,{
+ month:2,day:1,time:158,place(world,p,i){
+  track(p,'town-haul',1)
+  const h=dens.lasthaul
+  equip(p,4,'fur')
+  p.tool='hands'
+  stand(world,p,h.x+(i%3-1)*1.25,h.z+12+Math.floor(i/3)*1.6,iceHeight)
+ }
+})
+
 function helm(world,p,hull){
  p.travel=null;p.atYard=false
  for(const ship of p.ships)layEscort(ship)

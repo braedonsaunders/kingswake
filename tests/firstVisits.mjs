@@ -24,6 +24,7 @@ const v=await voyage('first-seen',ctx=>{
  stops.unshift({id:'fleet',x:p.ship.x-75,y:17,z:p.ship.z,yaw:Math.PI/2})
  for(const [id,d] of Object.entries(dens))if(d.gift||['marshdrake','warbear','barkback','barrowhound'].includes(id)){
   const x=d.x??8500,z=d.z??0,y=Math.max(0,world.atlas.height(x,z))
+  if(d.work){stops.push({id,x,y:y+3,z,yaw:0,work:true});continue}
   stops.push({id,x,y:y+(id==='pineweaver'?3:5),z,yaw:0,e:{index:0,den:id,kind:d.kind||id,id:'den:'+id+'/0',group:'den:'+id,name:d.name,x,y,z,yaw:3.14,speed:1,scale:d.scale||1,hp:400,maxHp:400,beast:true}})
  }
 },{width:1600,height:900,quality:'low',options:{chosenFor:'benchmark'},nativeFrames:true,headed:true})
@@ -37,6 +38,7 @@ try{
   kw.safe=(name,fn,fallback)=>{
    const now=performance.now()
    const e=window.spot?.e
+   if(window.spot?.work&&name==='wildlife')kw.w.province.encounters[window.spot.id]={here:true,turn:0,hands:[]}
    if(e&&name==='wildlife')(kw.w.province.tracks??={})[e.id]=e
    try{return safe(name,fn,fallback)}finally{if(rec)rec.parts[name]=(rec.parts[name]||0)+performance.now()-now}
   }
@@ -56,7 +58,8 @@ try{
      const body=kw.wild.live.get(e.id)?.body
      rec.seen=!!body?.group.visible&&(body.mesh?.visible??true)
      rec.live=!!body
-    }else rec.seen=s.id==='fleet'?kw.w.province.berths.filter(o=>o.escort===kw.p.id).length===4:!!kw.towns.person(s.id,0)
+    }else if(s.work)rec.seen=kw.population.live.has('lasthaul.netter')
+    else rec.seen=s.id==='fleet'?kw.w.province.berths.filter(o=>o.escort===kw.p.id).length===4:!!kw.towns.person(s.id,0)
    }else if(s)rec.seen=kw.p.tool==='wand'
    requestAnimationFrame(step)
   }

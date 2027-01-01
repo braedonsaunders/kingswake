@@ -1,3 +1,4 @@
+import {watchNet} from './lastHaul.js'
 import {wingHunt,hatchTime} from '../shared/wingHunts.js'
 import {wingSigns} from './wingHunts.js'
 import {prepareHatch} from './hatch.js'
@@ -111,6 +112,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const nets=watchNet(root,g,palette)
  const wings=wingSigns(root,chart,g,palette)
  const crossing=carrySigns(root,chart,g,palette)
  const hollow=hollowSigns(root,chart,g,palette),ridge=haddo(root,chart,g,palette)
@@ -385,6 +387,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     (!me||me.swim||me.row||me.deck||range>110)&&wildGround(g.w.province,peak)
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    crossing(q,g.w.province,w)
+   nets(q,g.w.province,w)
    wings(q,g.w.province,w,snow)
    rings(q,g.w.province)
    watch(q,g.w.province,w)

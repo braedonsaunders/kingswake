@@ -101,6 +101,16 @@ export const townJobs=[
     ]}]},
    {say:'Strike twice more.',end:'The bucket line',after:'Water comes from all sides. Nobody notices a dripping woman join the line. Jon passes her a pail and a change of clothes.',reward:{dressing:2,gold:4}}
   ]}]},
+ {id:'town-haul',title:'Four Pairs of Mitts',kind:'hunt',giver:'cairn.market',
+  rumour:'Hammer Point still sets four places for the winter netters.',
+  offer:'“Sivven orders four pairs of mitts every winter. Three come back dry. Read the bill on the pier.”',
+  ask:'Who takes the fourth pair?',
+  steps:[{do:'find',site:'cairn.pier',r:7,label:'Read the mitten bill',
+   text:'Four pairs. Left thumbs patched in red. Three returned. The fourth worn through at the palms.\n\nSouth at the narrows, an hour before dawn in deep winter, listen for cork under ice. Give line when the floats stand up. Haul when they lie flat.',
+   log:'Find Sivven before dawn in deep winter. Listen for the corks.'},
+   {do:'slay',beast:'lasthaul',x:-30331,z:13942,r:26,label:'Help Sivven bring the net home',
+    text:'Three rows of wet tracks go up the bank. The fourth starts beside you.',log:'All four came ashore.'}],
+  reward:{gold:18},after:'Next winter the order comes in four different hands.'},
  {id:'town-knock',title:'The Fourth Knock',kind:'hunt',giver:'saint.court',
   rumour:'The night watch has a deserter. He sleeps in the guardroom.',
   offer:'“He won’t take the north road again. Read his statement before you laugh.”',
@@ -368,7 +378,7 @@ export const townJobs=[
 // job level so their steps, replies and old branch indices never move.
 const evidence={
  bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
- knock:'scrolls',carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ haul:'glove',knock:'scrolls',carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
  kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
  sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
  ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'

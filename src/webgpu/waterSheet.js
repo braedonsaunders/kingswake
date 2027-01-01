@@ -21,6 +21,7 @@ const iceSeed=Fn(([c])=>{
 })
 
 export function sheetMaterial(u,own){
+ const {underNet}=inputs(own,'underNet')
  const {icePlace,iceAt,iceMargin}=iceField(u)
  const {iceLevel,iceThaw}=inputs(u,'iceLevel iceThaw')
  const {iceGrain,iceBlow,iceRun,iceHull,iceSize,iceLay}=inputs(own,'iceGrain iceBlow iceRun iceHull iceSize iceLay')
@@ -388,6 +389,31 @@ export function sheetMaterial(u,own){
    const blown=smoothstep(.48,.64,a).mul(smoothstep(.42,.56,gust)).mul(iceRun.w).mul(mix(whole,1,.3)).mul(sub(1,smoothstep(1500,4000,range))).toVar()
    skin.assign(mix(skin.mul(sub(1,mul(.16,iceRun.w).mul(smoothstep(.34,.48,a)).mul(blown.oneMinus()).mul(sub(1,smoothstep(300,1500,range))))),vec3(.93,.95,.975),blown.mul(.76)))
    rough.assign(mix(rough,.97,blown.mul(.7)))
+  })
+  // Beneath the hauling net. View through the actual snow grain, with
+  // deeper, softer shadows for shoulders than for fingers on the underside.
+  If(underNet.z.greaterThan(0).and(range.lessThan(28)),()=>{
+   const offset=rel.sub(underNet.xy).toVar()
+   const side=clamp(offset.x.div(2.35).round(),-1,1).toVar()
+   const hand=side.mul(.7).add(.35).cos().mul(underNet.w.mul(1.9).add(side.mul(3)).sin()).mul(.05)
+   const d=offset.sub(vec2(side.mul(2.35),side.mul(.57).sin().add(2.1))).add(t2.rg.sub(.5).mul(.07)).toVar()
+   If(side.add(1).lessThan(underNet.z).and(length(d).lessThan(1.4)),()=>{
+    const p=d.add(normalize(vec3(rel,sub(iceHeight,cameraPosition.y))).xy.mul(.18)).toVar()
+    const shade=(v,a,b)=>smoothstep(a,b,v).oneMinus()
+    const head=shade(length(p.mul(vec2(1,.84))),.075,.24)
+    const shoulders=shade(length(p.sub(vec2(0,.46)).mul(vec2(1,.65))),.19,.48)
+    const u=d.sub(vec2(.35,hand.sub(.29))).toVar()
+    const fore=shade(length(u.sub(vec2(.018,.32)).mul(vec2(1,.226))),.042,.127)
+    const elbow=shade(length(u.sub(vec2(-.081,.54)).mul(vec2(.79,1))),.067,.228)
+    const palm=shade(length(u.mul(vec2(1,.8))),.056,.092)
+    const finger=u.x.mul(26).add(1.5).round().clamp(0,3).sub(1.5)
+    const tip=vec2(u.x.sub(finger.mul(.038)).add(u.y.mul(finger).mul(.071)),u.y.add(.098).add(abs(finger.sub(.22)).mul(.016)).mul(.242))
+    const fingers=shade(length(tip),.013,.022)
+    const thumb=shade(length(vec2(u.x.add(.071).sub(u.y.mul(.61)),u.y.add(.042).mul(.39))),.012,.027)
+    const body=max(max(head,shoulders).mul(.77),max(fore.mul(.84),elbow.mul(.65)))
+    const shadow=max(body,max(palm,max(fingers,thumb))).mul(t1.g.mul(.18).add(.76))
+    skin.assign(mix(skin,vec3(.012,.063,.087),shadow))
+   })
   })
   const back=vec2(tilt.x.mul(.84).sub(tilt.y.mul(.5426)),tilt.x.mul(.5426).add(tilt.y.mul(.84))).toVar()
   iceN.assign(normalize(vec3(back.x.negate(),1,back.y.negate())))

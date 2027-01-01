@@ -209,7 +209,7 @@ export const voiceParts={
  'qc-felix':["Réjean Dufour"],
  'vesk-f1':["Violet Bell","Elsie Moon","Dot Lake"],
  'vesk-f2':["Grace Beck","Sses Pike","Maud Kerr","Rekka Wren"],
- 'vesk-f3':["Pearl Howe","Issa Sedge"],
+ 'vesk-f3':["Pearl Howe","Issa Sedge","Sivven"],
  'vesk-f4':["Rose Webb","Emma Lamb"],
  'vesk-lead1':["Sellen"],
  'vesk-lead10':["Ussha"],
