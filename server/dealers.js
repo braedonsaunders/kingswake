@@ -82,13 +82,14 @@ export function dealerAction(world,p,a){
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+crowns(fee)+'.','money')
   const at=room(world,d,v.kind,v.id);if(!at)return fail('The yard is full. Move something out of the way first.','room')
-  pay(p,{gold:fee});Object.assign(v,{x:at.x,z:at.z,y:at.y,yaw:at.yaw,v:0,turn:0});delete v.onIce
+  pay(p,{gold:fee});Object.assign(v,{x:at.x,z:at.z,y:at.y,yaw:at.yaw,v:0,turn:0});delete v.onIce;delete v.coming
   return done({op:'fetched',id:v.id,name:what,kind:v.kind,cost:fee})
  }
  if(a.op==='sell'){
   if(hypot(v.x-d.x,v.z-d.z)>d.r+14)return fail('Bring it to the yard first.')
   if(loadedTrunk(land,v))return fail('Remove all goods and equipment before selling.')
   delete land.trunks?.[v.id]
+  if(p.mount===v.id)delete p.mount
   delete land.vehicles[v.id];give(p,{gold:worth[v.kind]})
   return done({op:'sold',name:what,kind:v.kind,cost:worth[v.kind]})
  }

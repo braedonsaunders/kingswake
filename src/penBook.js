@@ -1,14 +1,31 @@
 import {crowns} from '../shared/purse.js'
+import {nestAt,nearNest,basket,roostPrice} from '../shared/campHens.js'
 import {stockShip} from '../shared/stalls.js'
 import {absent} from '../shared/citizens.js'
 import {breeds,gate,isPen,nearGate,pairPrice,countIn} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
 import {managed,sellers,within,counter,trading,bid} from '../shared/livestock.js'
-import {landOf} from '../shared/stores.js'
+import {landOf,manages} from '../shared/stores.js'
 import {DAY} from '../shared/holds.js'
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 export function makePenBook(g,{send,modal,resume,began}){
  const act=(op,b,more={})=>{send('livestock',{op,id:b.id,...more});resume()}
+ function nest(b){
+  const s=b.roost,t=g.w.time
+  began()
+  if(!s){
+   modal('A pair of hens','<p>Build a lean-to by the fire. Two hens will forage here and lay twice a day. Leave them as long as you like.</p><button id="coop" class="action">Keep a pair · 2 wood and '+crowns(roostPrice)+'</button>','Camp')
+   document.getElementById('coop').onclick=()=>act('hens',b)
+   return
+  }
+  const {eggs,at}=basket(s,t)
+  const until=Math.ceil((at+DAY/2-t)*24/DAY)
+  modal('Camp hens','<p>'+eggs+' of 6 eggs. Each egg gives one food. '+(eggs===6?'The nest is full.':'They’ll lay again within '+until+(until===1?' hour.':' hours.'))+'</p>'+
+   '<button class="action" id="eggs" '+(!eggs?'disabled':'')+'>Gather eggs</button>'+
+   '<p>Grain doubles the next two clutches. The hens can always forage.</p><button class="secondary" id="scatter" '+(s.fed>t?'disabled>Grain scattered':'>Scatter one grain · '+g.p.goods.grain+' held')+'</button>','Camp')
+  document.getElementById('eggs').onclick=()=>act('eggs',b)
+  document.getElementById('scatter').onclick=()=>act('scatter',b)
+ }
  function open(b){
   const v=g.w.province,options=[],c=breeds[b.kind],s=b.herd,n=s?.n||0,h=landOf(v,b)
   const title=c.name+' · '+n+' of '+c.max
@@ -113,7 +130,12 @@ export function makePenBook(g,{send,modal,resume,began}){
    if(trading(g.w.time))add(3,at,{focus:true,text:'Talk to '+person.name+' · '+breeds[b.kind].many,go:()=>trade(b)})
    else add(2,at,{focus:true,text:'Read the sign',go:()=>{began();modal(person.name,'<p>Home for the night. Back at 6 am.</p>','Livestock')}})
   }
-  for(const b of g.w.province.builds)if(b.done&&isPen(b)&&nearGate(q,b)){
+  for(const b of g.w.province.builds){
+   if(nearNest(b,q)&&manages(landOf(g.w.province,b),g.p)){
+    const text=b.roost?'Camp hens · '+basket(b.roost,g.w.time).eggs+' eggs':'Keep hens by the fire'
+    add(b.roost?3:1.1,nestAt(b),{focus:true,text,go:()=>nest(b)})
+   }
+   if(!b.done||!isPen(b)||!nearGate(q,b))continue
    const c=breeds[b.kind]
    add(3,gate(b),{ahead:true,text:c.name+' · '+(b.herd?.n||0)+' of '+c.max,go:()=>open(b)})
   }

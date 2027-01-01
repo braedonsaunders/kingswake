@@ -5,6 +5,8 @@ import {toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
+import {nestX,nestZ} from '../shared/pens.js'
+import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
 import {gangway} from '../shared/gangway.js'
 import {kinfolk} from './clans.js'
@@ -53,7 +55,7 @@ import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor,lakeDay} from '../shared/season.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
-import {ahead} from '../shared/transport.js'
+import {ahead,vehicle} from '../shared/transport.js'
 import {greatFish} from '../shared/greatFish.js'
 import {footing} from '../shared/foundation.js'
 import {refit} from '../shared/joinery.js'
@@ -177,6 +179,36 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
  const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
  stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
  p.travel.pitch=-.16
+}})
+
+card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. Minus calls it back.',5,{month:7,time:470,place(world,p,i){
+ const {atlas,w}=world,track=roadAt(-31295,2438)
+ const point=ahead(track,5+i*8),lane=roadAt(point.x,point.z)
+ const h=vehicle(++w.serial,'horse',p.id,{x:lane.x,z:lane.z,y:atlas.height(lane.x,lane.z),yaw:lane.yaw})
+ h.name=i%2?'Hazel':'Chestnut';h.look={coat:i%2?'cream':'chestnut'}
+ w.province.vehicles[h.id]=h;p.goods.grain=4
+ const at=ahead(h,2.6,.47)
+ stand(world,p,at.x,at.z,undefined,h.yaw+Math.PI)
+ p.travel.pitch=-.16
+}})
+
+card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,place(world,p,i){
+ const x=-31218,z=2471,{w}=world,v=w.province
+ p.goods.grain=4
+ if(!i){
+  stand(world,p,x,z+6)
+  p.goods.wood=12
+  world.action(p,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})
+  const camp=v.builds.find(b=>b.kind==='camp')
+  stand(world,p,x+nestX,z+nestZ+2.46)
+  world.action(p,{type:'livestock',id:camp.id,op:'hens'})
+  camp.roost.eggs=4
+ }else{
+  const h=v.holds[0]
+  if(!h.with.includes(p.name))h.with.push(p.name)
+ }
+ stand(world,p,x+nestX+i%2*1.35,z+nestZ+2.46+Math.floor(i/2),undefined,i%2?-.5:0)
+ p.travel.pitch=-.42
 }})
 
 function pier(world,p){
