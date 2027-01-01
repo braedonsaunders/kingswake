@@ -6,6 +6,8 @@ Pause and choose **Invite a friend** to copy the link. Anyone with the link can 
 
 **Change game** returns to the list. The owner can rename a game or delete it there. Recently deleted games can be restored for seven days. **Save a copy** in the pause menu takes a private copy of the whole game including everyone’s characters. **Start this over** brings everyone back to the original starting point with their current looks. Save a copy first to keep the old progress.
 
+Once you’ve played on the main lake, choose **Games** and then **Save a copy** on its card to try something on your own. The copy includes everyone’s characters and progress. Only you can enter until you invite someone. Playing on the copy leaves the main lake unchanged.
+
 The main game keeps running in an empty server. It cannot be restarted or deleted from these menus. Other games stop as soon as the last person leaves. They save on departure and close after two minutes. A server holds twenty games in addition to the main game. Up to four of them can be open at once.
 
 ## Running the server
