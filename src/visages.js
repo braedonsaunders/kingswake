@@ -15,7 +15,7 @@ const roll=[{name:'Three brothers',kind:'lord'},
 // Faces go round the whole roll before anybody gets one that is taken.
 const faceOf=new Map(),about=new Map()
 // A few were cast by hand, because somebody would miss them.
-const cast={'Three brothers':'m28','Kit Gannet':'w17','Osric Grey':'m29','Nell Hake':'w12','Jan Sedge':'w14','Lark Cotton':'w03','Harl Tully':'m24','Bram Tilt':'m17','Bertil Winnow':'m18','Ansgar':'m09','Ludo Pym':'m05','Zotique':'m10','Ephraim Cobb':'m26','Télesphore Cobb':'m27',
+const cast={'Three brothers':'m28','Kit Gannet':'w17','Osric Grey':'m29','Nell Hake':'w12','Jan Sedge':'w14','Lark Hobnail':'w03','Harl Tully':'m24','Bram Tilt':'m17','Bertil Winnow':'m18','Ansgar':'m09','Ludo Pym':'m05','Zotique':'m10','Ephraim Cobb':'m26','Télesphore Cobb':'m27',
  // Across the card tables, where their portraits hang beside them.
  Baptiste:'m10','Tansy Boot':'w10','Corin Thatch':'m23',Annis:'w05',Tolliver:'m24','Gaunt Perrick':'m28',Sallow:'m02',Moth:'w16','Barnaby Rusk':'m29',Amity:'w08','Ember Dunn':'w07','Rafe Cotter':'m21',Merrow:'w22',Gannick:'m27',Stannard:'w01',Pale:'w04','Ivo Quince':'m28',Hake:'m23'}
 // And one is the marshal of the north, who does not go about in what the draw gave her.

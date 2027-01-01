@@ -55,7 +55,7 @@ const at=(list,n)=>list[((n%list.length)+list.length)%list.length]
 export const farmLines={man:[...farmers.flat(),...before,'“On the left as you go in. There is a cat in it. You will have to arrange that between you.”','“When it is dark, and welcome. On the left as you go in. There is a cat who thinks that it is hers.”','“The nearest ones first,” he says. “They all weigh the same, but the nearest ones are nearer.”'],
  wife:[...wives.flat(),...hers,'“They went that way,” she says. “And that way. And that way.”','“Sit,” she says. “Eat. Talk after.”'],elder:elders.flat(),kid:young.flat()}
 // Two farmers and two of their wives have been recorded. A house keeps the one it has.
-export const farmVoices={man:['Rufus Clay','watch-pine'],wife:['Tamsin Gill','folk-6']},farmVoice=(id,f)=>farmVoices[id]?.[f.voice]||''
+export const farmVoices={man:['Rufus Clay','watch-pine'],wife:['Ussha','folk-6']},farmVoice=(id,f)=>farmVoices[id]?.[f.voice]||''
 export function family(h){
  const s=h.seed,man=at(men,s),wife=at(women,s>>4)
  return {name:'Chez '+man,man,wife,voice:(s>>1)&1,kid:at(children,s>>9),elder:at(old,s>>8),

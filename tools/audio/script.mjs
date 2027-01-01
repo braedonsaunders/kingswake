@@ -104,7 +104,7 @@ const pending={
  "galley.folk-2":"small-9 small-13 small-15",
  "galley.folk-5":"small-9 small-13 small-15",
  "galley.Edra Flint":"yarn-1 yarn-3 yarn-4 first where taken no",
- "galley.Mag Crowle":"yarn-1 yarn-3 yarn-4 first where taken no",
+ "galley.Mogra":"yarn-1 yarn-3 yarn-4 first where taken no",
  "galley.drover":"first walk rest",
  "galley.aunt":"euphemia araminta ottilie seraphina",
  "rumour":"westair fleche",
