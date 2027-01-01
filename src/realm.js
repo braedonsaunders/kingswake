@@ -271,7 +271,7 @@ function court(w,p,s){
   ['What a seal is worth','No duty on parcels bought in that port, personal commissions at its market, and +1 with the house it belongs to.'],
   ['Duty','1 or 2 extra crowns on each parcel you buy. Forts charge it, and so does any port whose house has you at −2 or lower.'],
   ['Houses',Object.values(houses).map(h=>h.name).join(', ')+'. Each port belongs to one of the three. The letters you deliver raise one house and lower another. At +2 parcels cost 1 crown less, at −2 they cost 1 more.'],
-  ['The succession','The king died without an heir. With 5 seals, 2 letters answered and the 4 testimonies read, your crew can vote in Corvenne on who rules. The vote happens once and changes prices everywhere.']
+  ['The succession','The king died without an heir. With 5 seals, 2 letters answered and the 4 testimonies read, your crew can vote in High-Anchor on who rules. The vote happens once and changes prices everywhere.']
  ].map(([k,v])=>aside(tag(k)+copy(v))).join('')+link('Back to the court','court')
  const current=audienceLine(w,id),earlier=s.panel==='earlier'
  return row(tag(chip(h,policy)),session)+title(t.bench)+speech(earlier?t.petition:now(s,'court',current))+
@@ -331,7 +331,7 @@ function convoy(w,p){
  const q=flotilla[at],speaker=realmNPC(target,role)
  let content=row(tag('The moth boats · '+(leg+1)+' / 5'),link('All voyages','book log'))+title(q.title)
  if(!finished(r)||!carry||at!==id){
-  content+=copy('Seventeen families have passage out of Corvenne. One has no papers. Guide their little boats the length of the lake.')+
+  content+=copy('Seventeen families have passage out of High-Anchor. One has no papers. Guide their little boats the length of the lake.')+
    aside(tag(!finished(r)?'Bring one favour home first':carry?'Lead the convoy':'Join the convoy')+
     copy('Meet '+speaker.name+' in '+name(target)+'.')+trackTo(a,'moths',target,id))+
    note('The crew can change pilots at each stop. Meet them where the last leg began to take the lead.')+(history?aside(history):'')
@@ -379,7 +379,7 @@ function journal(w,p,s,players){
   if(key==='tables')return listItem('Table of friends',a.friends.length+' keepsakes · '+Object.keys(a.tables||{}).length+' / 6 suppers','entry tables',false)
   if(key==='moths'){
    const {target,end,leg}=convoyStep(r,p)
-   return listItem('The moth boats',end?positive('Home in West Reach'):name(target)+' · '+leg+'/5','entry moths',false)
+   return listItem('The moth boats',end?positive('Home in Still Water'):name(target)+' · '+leg+'/5','entry moths',false)
   }
   const t=r.tales[key],q=stories[key]
   const heading=q?q.name:key==='log'?'Ship’s company':towns[a.bale.from].ware
@@ -475,19 +475,19 @@ function housesPage(r){
    const n=influence(r,k)
    return aside(row(tag(chip(k)),dim(disposition(n)+' · '+n))+note(ids.filter(id=>chapter(id)===k).map(name).join(', '))+copy(h.benefit))
   }).join('')+
-  note('At +2, parcels cost 1 crown less. At −2, unsealed courts charge 1 more. Forts add a second duty until won over. A seal lifts all duties here. House benefits follow the vote in Corvenne.')
+  note('At +2, parcels cost 1 crown less. At −2, unsealed courts charge 1 more. Forts add a second duty until won over. A seal lifts all duties here. House benefits follow the vote in High-Anchor.')
 }
 function election(w,p,s){
  const r=w.realm,at=p.district==='crown'
  if(s.confirm&&!r.rule){
   const h=houses[s.confirm]
-  return lead('The final vote · Corvenne',h.motion)+copy(h.law)+aside(tag('Permanent law')+copy(h.benefit))+
+  return lead('The final vote · High-Anchor',h.motion)+copy(h.law)+aside(tag('Permanent law')+copy(h.benefit))+
    copy('This settles the succession for everyone on this voyage.')+
    primary('Affix the five seals','act rule '+s.confirm,succession(r,s.confirm).why)+link('Reconsider','choose')
  }
- return lead('Corvenne · The vacant chair','A kingdom by water')+copy('When the king died without an heir, the lords closed the roads. The last guilds fled by water. Now the pilots have called all eighteen shores to speak.')+
+ return lead('High-Anchor · The vacant chair','A kingdom by water')+copy('When the king died without an heir, the lords closed the roads. The last guilds fled by water. Now the pilots have called all eighteen shores to speak.')+
   aside(succession(r).tasks.map(([task,n,m])=>row(task,n>=m?positive('◆ '+m+' / '+m):dim(n+' / '+m))).join(''))+
-  note('Bring two of your five seals from your chosen house. Its standing must be neutral or better. Vote in Corvenne.')+
+  note('Bring two of your five seals from your chosen house. Its standing must be neutral or better. Vote in High-Anchor.')+
   Object.entries(houses).map(([k,h])=>{
    const why=succession(r,k).why
    return choice(h.motion,chip(k)+' · '+sealCount(r,k)+' seals · '+influence(r,k)+' voices<br>'+h.benefit,
@@ -505,11 +505,11 @@ function wake(w,p,s,g){
  if(rites.includes(k)&&k===id&&r.shrines[k]&&!r.rule){
   const q=witnesses[k],next=objectiveFor(w,p,'wake')?.[2]
   const passage=next&&rites.includes(next)?row(tag('Next testimony'),dim(road(id,next)))+copy('Find '+towns[next].court.name+' in '+name(next)+'.')+sailing()+pin(a,'wake'):''
-  return audience(w,k,'court',tag('Heard · '+q.name)+(q.choices[a.did?.[k]]?'<p class="did">'+q.choices[a.did[k]][1]+'</p>':'')+speech(q.reading)+aside(row(tag('Yours to carry'),positive('◆ '+rites.filter(key=>r.shrines[key]).length+' / '+rites.length))+title(q.relic)+note('One of the accounts that must be heard before Corvenne can vote. The others can wait until your sails take you there.')+passage)+link('All stations','wake vote'))
+  return audience(w,k,'court',tag('Heard · '+q.name)+(q.choices[a.did?.[k]]?'<p class="did">'+q.choices[a.did[k]][1]+'</p>':'')+speech(q.reading)+aside(row(tag('Yours to carry'),positive('◆ '+rites.filter(key=>r.shrines[key]).length+' / '+rites.length))+title(q.relic)+note('One of the accounts that must be heard before High-Anchor can vote. The others can wait until your sails take you there.')+passage)+link('All stations','wake vote'))
  }
  const left=row(tag('Pilgrimage'),r.rule?'':pin(a,'wake'))+rites.map(key=>
   listItem((r.shrines[key]?positive('◆ '):'')+name(key),r.shrines[key]?witnesses[key].relic:road(id,key)||witnesses[key].name,'wake '+key,key===k)).join('')+
-  listItem('Corvenne',r.rule?'The settlement':'The succession','wake vote',k==='vote')+
+  listItem('High-Anchor',r.rule?'The settlement':'The succession','wake vote',k==='vote')+
   listItem('Three houses','Standing & duties','wake houses',k==='houses')
  let body
  if(k==='houses')body=housesPage(r)
@@ -521,7 +521,7 @@ function wake(w,p,s,g){
     copy('Speak with '+towns[k].court.name+' on this shore. All four accounts can be heard in any order.')+trackTo(a,'port-'+k,k,id))
  }else if(r.rule){
   const h=houses[r.rule]
-  body=lead('Corvenne · '+h.name,h.motion)+copy(h.ending)+aside(tag('Law of the lake')+copy(h.law)+positive(h.benefit))+
+  body=lead('High-Anchor · '+h.name,h.motion)+copy(h.ending)+aside(tag('Law of the lake')+copy(h.law)+positive(h.benefit))+
    row(link('Other shores','ports'),link('Our voyage','book'))
  }else body=election(w,p,s)
  return section(left,body)

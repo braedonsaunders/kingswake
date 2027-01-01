@@ -25,24 +25,24 @@ export function plot(p){
 // Bearing correction for each promontory, quay & upper ward half-widths,
 // depth of the trading court, civic monument, watch side, height of shops.
 const surveys={
- west: [0,22,21,24,'light',-1,2],
- oak: [.38,30,27,27,'mill',1,1],
+ west: [0,20,18,22,'light',-1,1],
+ oak: [0,26,24,25,'mill',1,1],
  veil: [.24,24,22,22,'reed',-1,1],
  thorn:[0,27,28,34,'barbican',1,2],
  cairn:[0,30,28,29,'exchange',-1,3],
- elm: [.18,34,36,29,'ward',-1,2],
- lamp: [.17,29,29,28,'lantern',1,2],
- saint:[.62,24,25,25,'basilica',1,2],
+ elm: [0,34,36,29,'ward',-1,2],
+ lamp: [0,29,29,28,'lantern',1,2],
+ saint:[0,24,25,25,'basilica',1,2],
  salt: [.24,37,35,32,'steps',1,3],
  kiln: [0,22,22,22,'ovens',-1,2],
- rook: [-.05,32,42,34,'citadel',-1,2],
+ rook: [0,32,42,34,'citadel',-1,2],
  white:[.18,35,34,32,'cloister',-1,2],
  crown:[0,37,59,41,'palace',1,3],
  bell: [0,26,27,24,'chimes',-1,2],
  pine: [0,20,19,21,'lodge',-1,1],
  tarn: [-.23,26,26,27,'weir',1,1],
- drift:[0,22,20,22,'shipwright',1,2],
- ash: [-.17,23,21,24,'foundry',1,2]
+ drift:[0,35,37,34,'shipwright',1,3],
+ ash: [0,23,21,24,'foundry',1,2]
 }
 
 // How far along each side of a pier mooring posts stand. The corner where it
@@ -77,7 +77,7 @@ export function survey(chart,port,bare=false){
  const capital=kind==='capital',fort=kind==='fort',rustic=kind==='wood'||kind==='marsh'
  const lots=[],decks=[],piers=[],boats=[],paths=[],npc=[],cells=new Map()
  // Sparse spatial index. Many more vegetation tests than buildings, and no
- // need to search the length of Corvenne on every character's footstep.
+ // need to search the length of High-Anchor on every character's footstep.
  const key=(x,z)=>floor(x/8)+floor(z/8)*4096
  // over: a floor laid on another floor, which is the one that is walked on.
  function plot(x,z,w,d,solid=false,deck=null,angle=0,round=false,over=false){
@@ -515,7 +515,7 @@ export function survey(chart,port,bare=false){
   house(x,z,min(land.hi+.04,max(sill+.17,land.hi-.95)),w,d,a,max(1,min(3,stories)+floor(random()*2)-floor((far+6)/13)),'outskirts',{base:land.lo-1,sill})
   count++
  }
- // Oakmere is named after somebody, and it was not a person.
+ // Sylhaven is named after somebody, and it was not a person.
  if(id==='oak')lot('elder',25,-54.5,height(25,-54.5)-.04,3.9,3.9)
  lot('great',great.x,baseZ,top,great.w,great.d,0,{great},false).inside=great
  // Beds on either side of the way up, walled against the slope. What was one
@@ -553,7 +553,7 @@ export function survey(chart,port,bare=false){
   }
   return list
  }
- // Light the open spans. The lights on Corvenne's causeway alternate
+ // Light the open spans. The lights on High-Anchor's causeway alternate
  // with the guard towers. Keep the full cartway free beneath the flags.
  for(const span of decks){
   if(span.type!=='bridge'||span.w<8)continue

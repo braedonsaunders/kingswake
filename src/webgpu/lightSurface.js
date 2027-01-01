@@ -75,7 +75,7 @@ export function surface(m){
 export function bump(node,kw){
  if(!kw?.bump)return node
  const normal=node.transformNormalByInverseViewMatrix(cameraViewMatrix)
- // At West Reach neighbouring stitches are closer than the spacing
+ // Neighbouring stitches are closer than the spacing
  // between floats. Take slopes before adding the camera translation.
  return kw.bump({normal,at:positionWorld,relative,uv:uv()}).transformNormalByViewMatrix(cameraViewMatrix)
 }

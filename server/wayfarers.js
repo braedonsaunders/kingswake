@@ -1,6 +1,6 @@
 import {roadCompany,riderAt} from '../shared/roadPeople.js'
 import {absent} from '../shared/citizens.js'
-import {crossings,clearSpan,roadAt} from '../shared/roads.js'
+import {crossings,clearSpan,roadLines} from '../shared/roads.js'
 import {around,whereAt,craft} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
 import {hull as skiff} from '../shared/skiffs.js'
@@ -13,7 +13,7 @@ import {leaveLoot} from './loot.js'
 import {armed} from '../shared/justice.js'
 import {give,exchange} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {companyAt,travellers,wares,waiting,elapsed,byRoad,walkingLane,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
+import {travellers,wares,waiting,elapsed,byRoad,walkingLane,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
 import {machines,wrap,travelSeat,vehicle} from '../shared/transport.js'
 import {overlap} from '../shared/bodies.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -88,7 +88,6 @@ export function advance(a,others,feet,w,dt){
   if(f< -10||abs(r)>5)continue
   if(r< -1.05||cos(o.yaw-v.yaw)<0&&f>0)clear=false
   if(f<0)continue
-  if(o.kind==='car'&&f<13&&v.kind==='horse')shy=true
   if(v.kind==='walk'&&o.kind!=='walk'&&f<15&&(o.v||0)>.5)shy=true
   if(abs(r)>spec.width+(machines[o.kind]?.width||1)+.12)continue
   const gap=f-spec.front-(machines[o.kind]?.back||2)-1
@@ -96,12 +95,12 @@ export function advance(a,others,feet,w,dt){
    room=gap;slower=gap<21&&(o.v||0)<speed-.7&&cos(o.yaw-v.yaw)>.72
   }
  }
- if(!v.bridge&&!ahead.bridge&&(j.road<47||j.road>=52)&&clear&&slower&&v.end>45)a.pass=w.time+5
+ if(!v.bridge&&!ahead.bridge&&roadLines[j.road][2]>3&&clear&&slower&&v.end>45)a.pass=w.time+5
  if(!clear||v.bridge||ahead.bridge)a.pass=0
  for(const o of feet){
   if(!near(v,o,28)||abs(o.y-v.y)>3)continue
   const x=o.x-v.x,z=o.z-v.z,f=x*s-z*c
-  if(f>0&&abs(x*c+z*s)<(o.id==='moose'?3:spec.width+.53))room=min(room,f-spec.front-1.5)
+  if(f>0&&abs(x*c+z*s)<spec.width+.53)room=min(room,f-spec.front-1.5)
  }
  if(room<1.8){
   if(!v.call||w.time-v.call>14)v.call=w.time
@@ -125,25 +124,6 @@ export function advance(a,others,feet,w,dt){
 // The local fishing craft are drawn from the same timetable at both
 // ends of the wire. Their mastheads are measured above the waterline.
 const spars={yawl:8.1,barge:9.22,raft:7.6,racer:7.6,packet:10.2,trader:14.6}
-// These journeys run on the lake clock even outside the traffic bubble.
-// Shift the entire procession together, including the last pair of oxen.
-function procession(o,w,state){
- const id=o.road===63?'house':o.road===64?'moose':o.road===45||o.road===52?'race':null
- if(!id)return
- const q=companyAt(id,w)
- if(!near(q,o,80))return
- const at=roadAt(q.x,q.z)
- if(at?.road!==o.road)return
- const dir=q.dir||1,front=id==='house'?23:id==='race'?16:2,back=id==='house'?4:id==='race'?6:2
- const along=((q.at??at.at)-o.at-o.mid)*dir+(front-back)/2
- const edge=o.radius+6+(front+back)/2
- if(abs(along)>=edge-.001)return
- const step=edge*state.clear-abs(along)
- if(step>0){
-  w.roadShift={...w.roadShift,[id]:(w.roadShift?.[id]||0)+(along<0?-step:step)}
- }
- return state.clear<1
-}
 const keepers=new WeakMap(),notice=20
 export function tickBridges(world){
  const w=world.w,now=w.time
@@ -192,7 +172,7 @@ export function tickBridges(world){
   // Keep the motor on its brake after the first arm comes down. Even
   // a late snapshot cannot predict an opening with a horse on the deck.
   const state=opening(w,o)
-  let hold=!!procession(o,w,state)
+  let hold=false
   function passenger(q,a){
    if(!q||!near(q,o,60)||q.ride)return
    const spot=clearSpan(o,q,state,a&&q.at)
@@ -247,7 +227,7 @@ export function tickTraffic(world){
     const bag=w.province.loot?.find(o=>o.id===body.id)
     if(bag){delete bag.body;bag.until=b.gone}
    }
-   // Someone may have driven off in the car. Never take it back.
+   // Someone may have ridden off on it. Never take it back.
    const ride=w.province.vehicles?.[b.parked]
    if(ride?.roadside&&!ride.owner&&!occupied(world,ride)&&!eyes.some(q=>near(q,ride,110)))delete w.province.vehicles[b.parked]
    if(b.gone<=w.time)delete w.roadBook[id]
@@ -255,9 +235,6 @@ export function tickTraffic(world){
   }
  }
  if(!live.size&&!eyes.length)return
- // Drivers wait for the moose. Players still have the whole road.
- const moose=companyAt('moose',w)
- if(moose.wait)feet.push(moose)
  const vehicles=Object.values(w.province.vehicles||{})
  for(const [id,a] of live){
   if(!eyes.some(p=>near(a.v,p,300))){
@@ -301,7 +278,7 @@ export function wayAction(world,p,m){
  if(m.op==='talk'){
   if(v.talking&&v.talking.at+9>w.time&&v.talking.by!==p.id)return world.msg(who.name+' is already speaking to someone.','',p.id)
   v.talking={by:p.id,at:w.time}
-  if(j.role!=='mail'){a.pause=w.time+9;v.v=0}
+  if(j.role!=='carrier'){a.pause=w.time+9;v.v=0}
   return
  }
  if(m.op==='buy'&&wares[j.role]&&v.v<.3){
@@ -319,7 +296,7 @@ export function wayAction(world,p,m){
 function record(w,j){
  const book=w.roadBook??={}
  if(!book[j.id]){
-  const item=wares[j.role]?.[0]||({hunter:'furs',timber:'wood',hay:'grain',milk:'food',eggs:'food',doctor:'dressing',laundry:'cloth'})[j.role]
+  const item=wares[j.role]?.[0]||({hunter:'furs',timber:'wood',hay:'grain',milk:'food',eggs:'food',healer:'dressing',laundry:'cloth'})[j.role]
   const goods={gold:j.seed%7+2}
   if(item)goods[item]=wares[j.role]?5:2
   book[j.id]={goods,hp:57}
@@ -340,7 +317,7 @@ function sync(a,w){
 }
 function report(world,p,a,crime){
  const {v,j}=a,w=world.w
- const witnessed=j.role==='pair'||j.role==='patrol'||j.role==='band'||j.role==='school'||
+ const witnessed=j.role==='pair'||j.role==='patrol'||j.role==='minstrels'||j.role==='children'||
   [...world.traffic.values()].some(o=>o!==a&&near(o.v,v,55))||
   [...world.active.values()].some(o=>o!==p&&o.travel&&near(o.travel,v,45))||
   w.province.justice?.guards?.some(o=>near(v,o,45))
@@ -409,7 +386,7 @@ export function fright(world,q){
   if(a.hands>world.w.time)continue
   delete a.v.talking
   a.pause=0
-  if(a.j.role==='nerves'||a.j.seed%4===0&&a.j.kind!=='horse')a.pause=a.hands=world.w.time+6
+  if(a.j.seed%4===0&&a.j.kind!=='horse')a.pause=a.hands=world.w.time+6
   else a.run=world.w.time+8
  }
 }

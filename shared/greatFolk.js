@@ -5,7 +5,7 @@ export const company={
  west:[
   ['oar','An old oarsman','sailor',0x3f5a64,-5.01,1.9,-4.15,1.9,'sit',['“We rowed her to the French River and back for a bet. I cannot remember what the bet was.”','“Stroke side. You can tell by the shoulders. Go on. Have a look at them.”']],
   ['pilot','A pilot','merchant',0x5a4a36,-3.29,.4,-4.15,.4,'sit',['“I am waiting to be told where a rock is. I know where it is. I want it in writing.”','“Two hours I have been sitting here. The rock has not moved.”']],
-  ['clerk','The clerk of the oars','clerk',0x24485c,2.6,-2.6,0,1.5,'',['“Eighteen quays, eighteen oars. Driftwood’s is a door. We do not mention it.”','“Do wipe your feet. That is somebody’s keel you came in under.”']],
+  ['clerk','The clerk of the oars','clerk',0x24485c,2.6,-2.6,0,1.5,'',['“Eighteen quays, eighteen oars. Lungehold’s is a door. We do not mention it.”','“Do wipe your feet. That is somebody’s keel you came in under.”']],
   ['hand','A ferry hand','deckhand',0x7a4a34,5.01,2.4,4.15,2.4,'sit',['“Look up. No, higher. If that rope ever goes, we shall all have had a very short morning.”','“It is lovely when it rains. You can hear exactly where you would be, if you were a fish.”']]
  ],
  oak:[
@@ -64,7 +64,7 @@ export const company={
   ['g1','A guard','guard',null,-2,-4.3,-2,4,'',['“There were sixteen last night.” He looks up again. “I do not want to talk about it.”','“Do not feed them. They are iron. He tried.”'],{guard:true}],
   ['g2','The other guard','guard',null,2,-4.3,2,4,'',['“One of them moved. He says it did not. It <i>did.</i>”','“It ate the biscuit. That is all I am saying.”'],{guard:true}],
   ['pins','A clerk with pins','clerk',0x4a2a34,-2.95,-.3,-4.3,-.3,'tend',['“The red ones are ours. The blue ones are ours as well. We have never needed a third colour.”','“I moved that one by a finger last week. Two hundred men walked nine miles.”']],
-  ['north','A marshal','lord',0x34343e,-4.3,2.85,-4.3,.4,'lean',['“The north is no trouble at all. I have it here, on a table. It is the real one that is always moving about.”','“Somebody has put a cup on Tarnmouth.”']]
+  ['north','A marshal','lord',0x34343e,-4.3,2.85,-4.3,.4,'lean',['“The north is no trouble at all. I have it here, on a table. It is the real one that is always moving about.”','“Somebody has put a cup on Silt-Fang.”']]
  ],
  white:[
   ['sit','A pilgrim','crone',0x6a7a8a,5.72,.8,2,.8,'sit',['“I am having a little sit before the steps. I have been having it since Tuesday.”','“You go up. You can tell me what it is like, and that will do me nicely.”']],

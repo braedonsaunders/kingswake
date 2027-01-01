@@ -96,7 +96,7 @@ const works={
   })
   for(const [x,y,z] of [[-2.35,8.15,2.95],[2.45,8.35,2.95],[0,8.75,2.75]]){b.cord([[x,y+1.45,z-.5],[x,y,z]],.012,0x8a6a42,5);b.lamp(x,y,z,1.9,{glow:3})}
  },
- // The jaw of a pike. There is a man in Tarnmouth who will show you his arms
+ // The jaw of a pike. There is a man in Silt-Fang who will show you his arms
  // and tell you how long it was, and they are not long enough.
  tarn(b,l,stage){
   if(stage)return

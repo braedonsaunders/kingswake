@@ -1,4 +1,4 @@
-// Two stowaways on the night packet between Elm and Driftwood. Supper
+// Two stowaways on the night packet between Elm and Lungehold. Supper
 // comes out once a watch. Even a late arrival sees the same empty tin.
 import {isNight} from '../shared/talk.js'
 import {Mason,iron,brass,pigments} from './portsMason.js'

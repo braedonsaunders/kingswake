@@ -136,7 +136,7 @@ export function transportAction(world,p,a){
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
  if(a.op==='passenger'){
-  if(byId.get(a.id)?.role==='mail'){
+  if(byId.get(a.id)?.role==='carrier'){
    v=world.traffic?.get(a.id)?.v
    if(!v?.stop)return alert(world,p,'Wait for a scheduled stop.')
   }

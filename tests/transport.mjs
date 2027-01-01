@@ -1,6 +1,6 @@
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
-// An open stretch of the road from West Reach to Cairnmarket.
+// An open stretch of the road from Still Water to Hammer Point.
 const open={x:-22005.4,z:-889.6,yaw:.461,side:1}
 import {ahead,machines,vehicle,wrap} from '../shared/transport.js'
 import assert from 'node:assert/strict'

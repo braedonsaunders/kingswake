@@ -89,7 +89,7 @@ export const pages={
   grudge:'“Do you know what they call me now?” says Corby. “<i>Second</i>-fastest. A whole day in those boards, and children came to look at my legs.”',
   free:'“You what?” Corby waits for the rest of it, and it does not come. “Nobody has ever...” He looks at his boots. “Right. Well. If you ever want something fetched. Quickly.”',
   watch:'“They will never hold me,” says Corby, being held.',
-  again:'“Double? <i>Double?</i>” Corby is tying his bootlaces, properly this time. “I shall be in Corvenne before you have finished blinking.”',
+  again:'“Double? <i>Double?</i>” Corby is tying his bootlaces, properly this time. “I shall be in High-Anchor before you have finished blinking.”',
   twice:'“It is the boots,” says Corby. “It is this street. Who builds a street like this?” He pays up without looking at you.',
   boards:'“Do not say anything,” says Corby. “I can hear you thinking it.”',
   pear:'“I could have dodged that. If I had wanted.”',

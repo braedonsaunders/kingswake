@@ -76,7 +76,7 @@ export function createQuests(g,api){
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
   if(s===0){
    const port=api.chart()?.ports?.find(p=>p.id==='west')
-   out.push({id:'~lot',kind:'Encounter',tag:'West Reach',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track&&!jt,action:firstLightAction({step:0,osric:port})})
+   out.push({id:'~lot',kind:'Encounter',tag:'Still Water',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track&&!jt,action:firstLightAction({step:0,osric:port})})
   }
   if(s===1){
    const to=g.first.destination()

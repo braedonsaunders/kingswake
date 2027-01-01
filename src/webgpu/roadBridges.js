@@ -10,7 +10,7 @@ import {bridgePoint,archSoffit,leafAngle} from '../../shared/bridgePlan.js'
 import {reserveAt} from '../../shared/reserves.js'
 
 const {min,max,round,ceil}=Math
-const steel=0x3b5254,edge=0x607272,joint=0x28383b,bolt=0x99a59c,ochre=0xd59d4b
+const steel=0x3b5254,edge=0x607272,joint=0x28383b,ochre=0xd59d4b
 const deck=[0x997755,0x876b50,0x8d755d,0xa38463,0x967b58,0x8d7153]
 const stone=[0xa39c8c,0x968d7c,0xb7ab90,0xa69c87]
 function frame(b,o,d){
@@ -66,7 +66,7 @@ function* floor(b,o,start,end){
   }else frame(b,o,d).box('boardwood',c,0,-.12,0,o.w,.12,step-.008)
   if(i%64===63)yield
  }
- const wood=o.kind==='king'||o.kind==='covered'
+ const wood=o.kind==='king'
  const cover=wood?'boardwood':'plain',tint=wood?0x795838:steel
  const count=ceil((end-start)/3.6)
  for(let i=0;i<count;i++){
@@ -79,52 +79,6 @@ function* floor(b,o,start,end){
    m.box(cover,tint,x,0,0,.135,1.12,.135)
    for(const [h,w] of [[.13,.2],[.57,.06],[1.08,.1]])b.beam(cover,!wood&&h===1.08?edge:tint,point(o,a,x,h),point(o,z,x,h),w,w)
   }
- }
-}
-function* through(b,o,start,end){
- const count=max(6,round((end-start)/11)*2),step=(end-start)/count,r=o.w/2+.08
- const high=min(8.4,5.4+(end-start)*.024)
- const d=i=>start+step*i,H=i=>i===0||i===count?0:high-.7*((2*i/count-1)**2)
- const bar=(a,z,w,t=w,c=steel)=>b.beam('plain',c,a,z,w,t)
- for(let i=0;i<=count;i++){
-  const m=frame(b,o,d(i)),h=H(i)
-  for(const f of sides){
-   const x=r*f,pt=(j,y)=>point(o,d(j),x,y)
-   if(h){
-    for(const g of sides)m.box('plain',steel,x,0,g*.115,.22,h,.073)
-    m.box('plain',edge,x,0,0,.078,h,.21)
-   }
-   if(i<count){
-    bar(pt(i,-.27),pt(i+1,-.27),.38,.5)
-    bar(pt(i,h),pt(i+1,H(i+1)),.37,.33)
-    if(i&&i<count-1){
-     const j=i<count/2?i:i+1
-     for(const g of sides)bar(point(o,d(j),x+g*.088,H(j)),point(o,d(2*i+1-j),x+g*.088,0),.056,.112,edge)
-    }
-   }
-   // Paired gussets and the two rows of rivets facing the road.
-   for(const y of h?[.34,h-.2]:[.34]){
-    m.box('plain',joint,x,y-.39,0,.4,.78,.69)
-    for(const g of sides)for(const j of [-1,0,1])m.box('plain',bolt,x-f*.209,y+j*.246-.03,g*.24,.046,.06,.06)
-   }
-   if(!h){
-    m.box('plain',joint,x,-.48,0,.52,2.1,.5)
-    m.box('plain',ochre,x,1.29,0,.54,.16,.52)
-    if(!reserveAt(o.x,o.z))lantern(m,x,1.62)
-   }
-  }
-  if(h){
-   m.box('plain',steel,0,h-.24,0,2*r,.3,.23)
-   if(i<count-1)for(const f of sides)bar(point(o,d(i),f*r,h-.13),point(o,d(i+1),-f*r,H(i+1)-.13),.09,.09,edge)
-   for(const f of sides)m.beam('plain',edge,[r*f,h-1.54,0],[(r-1.47)*f,h-.15,0],.18,.18)
-   if(i===1||i===count-1){
-    m.box('plain',edge,0,h-.86,0,2*r,.13,.18)
-    for(let j=-5;j<5;j++)m.beam('plain',steel,[r*j/5,h-(j%2?.24:.84),0],[r*(j+1)/5,h-(j%2?.84:.24),0],.09)
-    m.box('plain',joint,0,h-.93,0,1.28,.84,.29)
-    for(const f of sides)m.box('plain',ochre,0,h-.81,f*.15,1,.09,.02)
-   }
-  }
-  yield
  }
 }
 // Read the lowest closed soffit in the channel, rounded down. Hang
@@ -141,16 +95,13 @@ function clearance(b,o){
  }
 }
 export function* crossing(kit,o){
- if(o.kind==='through'||o.kind==='arch')clearance(kit.b,o)
+ if(o.kind==='arch')clearance(kit.b,o)
  if(o.kind==='bascule')return yield* bascule(kit,o)
  const {b}=kit
  yield* floor(b,o,0,o.long)
  if(o.kind==='arch'||o.kind==='culvert')return yield* arch(b,o)
  for(const d of o.piers)pier(b,o,d)
- if(o.kind==='covered')yield* covered(b,o)
- else if(o.kind==='pony')yield* pony(b,o)
- else if(o.kind==='king')king(b,o)
- else for(let i=1;i<o.piers.length;i++)yield* through(b,o,o.piers[i-1],o.piers[i])
+ king(b,o)
 }
 export function warmBridges(stage,palette){
  const b=new Mason()
@@ -336,12 +287,6 @@ function* bascule(kit,o){
  const {b}=kit,{left,right,mid}=o
  yield* floor(b,o,0,left)
  yield* floor(b,o,right,o.long)
- if(o.piers.length===4){
-  const a=o.piers[0],z=o.piers[3]
-  pier(b,o,a);pier(b,o,z)
-  yield* through(b,o,a,left-3)
-  yield* through(b,o,right+3,z)
- }
  for(const f of sides){
   const d=f===1?left:right,leaf=new Mason(),m=frame(leaf,o,d)
   bearing(b,o,d,f)
@@ -450,64 +395,6 @@ function* arch(b,o){
   yield
  }
 }
-// Rafter pairs carry the roof of the covered crossing. The openings above
-// the siding leave a driver a glimpse of the water and the opposite shore.
-function* covered(b,o){
- const count=ceil(o.long/3),r=o.w/2
- for(let i=0;i<=count;i++){
-  const d=o.long*i/count,m=frame(b,o,d)
-  for(const f of sides){
-   m.box('boardwood',0x9d7748,f*r,0,0,.25,4.55,.25)
-   m.beam('boardwood',0xb29261,[f*r,3,0],[f*(r-1),4.45,0],.16)
-   m.beam('boardwood',0x724527,[f*(r+.38),4.34,0],[0,5.8,0],.2)
-   if(i===count)continue
-   const e=o.long*(i+1)/count
-   const pt=(s,x,y)=>point(o,s,f*x,y)
-   b.beam('boardwood',0x834128,pt(d,r,3),pt(e,r,3),.2,.18)
-   b.beam('boardwood',0xa57543,pt(d,r-.12,.24),pt(e,r-.12,3),.16)
-   const a=f>0?d:e,z=f>0?e:d
-   b.face('plain',0x503f35,pt(a,0,5.85),pt(z,0,5.85),pt(z,r+.45,4.39),pt(a,r+.45,4.39))
-   b.face('boardwood',0x795634,pt(a,r+.45,4.36),pt(z,r+.45,4.36),pt(z,0,5.82),pt(a,0,5.82))
-   const n=ceil((e-d)/.28)
-   for(let j=0;j<n;j++)frame(b,o,d+(j+.5)*(e-d)/n).box('boardwood',j%3?0x953722:0x83331e,f*(r+.13),0,0,.1,2.88,(e-d)/n-.013)
-  }
-  m.box('boardwood',0xc6ac7c,0,4.38,0,o.w+.36,.21,.22)
-  if(!i||i===count){
-   const f=i?1:-1
-   m.face('boardwood',0xa94225,[-r*f,4.55,0],[r*f,4.55,0],[0,5.8,0])
-   for(const g of sides){
-    m.box('plain',0xeadcc4,g*r,0,f*.21,.32,4.45,.16)
-    m.beam('plain',0xe9dbb4,[g*(r+.47),4.38,f*.22],[0,5.89,f*.22],.21)
-   }
-   lantern(m.at(0,0,f*.19),0,4.57)
-  }
-  yield
- }
-}
-function* pony(b,o){
- for(const f of sides){
-  const m=frame(b,o,f>0?o.long:0).at(f*(o.w/2-.1),0,0,f>0?0:Math.PI)
-  m.box('plain',joint,0,0,0,.1,2.32,.1)
-  m.box('plain',0xf8e2a3,0,1.78,0,.93,.66,.18)
-  enamel(m.at(0,0,.102),'5T',2.11,.75,.43,0x592e1d)
- }
- const n=ceil(o.long/3)
- for(let i=0;i<n;i++){
-  for(const f of sides){
-   const x=f*(o.w/2+.06),p=(j,h)=>point(o,o.long*j/n,x,h)
-   const top=j=>p(j,j===0||j===n?0:1.92)
-   b.beam('plain',0x743c27,top(i),top(i+1),.21,.17)
-   if(i){
-    b.beam('plain',0x84462b,p(i,0),top(i),.14,.17)
-    if(i+1<n){
-     b.beam('plain',0x6d372a,p(i,0),top(i+1),.09)
-     b.beam('plain',0x6d372a,p(i+1,0),top(i),.09)
-    }
-   }
-  }
-  yield
- }
-}
 function king(b,o){
  const ends=[0,...o.piers,o.long]
  for(let i=1;i<ends.length;i++)for(const f of sides){
@@ -555,21 +442,9 @@ export function roadside(stage,chart,palette){
    active.set(key,o)
    for(const q of verge(chart,a,b)){
     const m=post.at(q.x-a*256,q.y,q.z-b*256,q.a)
-    if(!q.number){
-     m.box('plain',0x745439,0,-.23,0,.17,1.11,.17)
-     m.box('plain',0xf5e6c1,0,.78,0,.18,.29,.18)
-     m.box('plain',0x211f1b,0,.84,0,.185,.07,.185)
-     continue
-    }
-    m.box('plain',0x644429,0,-.32,0,.15,2.58,.15)
-    m.box('plain',0xe7c58a,0,1.51,0,1.25,.88,.22)
-    m.box('plain',0x163334,0,1.55,0,1.16,.8,.235)
-    for(const f of sides){
-     const n=m.at(0,1.88,0,f<0?Math.PI:0)
-     n.face('plain',0xe7c58a,[-.62,-.37,.11],[0,-.62,.11],[.62,-.37,.11])
-     n.face('plain',0x163334,[-.58,-.33,.12],[0,-.56,.12],[.58,-.33,.12])
-     enamel(n.at(0,0,.13),String(q.number),.034,q.number>99?.96:.69,.48)
-    }
+    m.box('plain',0x745439,0,-.23,0,.17,1.11,.17)
+    m.box('plain',0xf5e6c1,0,.78,0,.18,.29,.18)
+    m.box('plain',0x211f1b,0,.84,0,.185,.07,.185)
    }
    if(!post.batches.plain)continue
    const mesh=o.mesh=post.finish(palette).children[0]

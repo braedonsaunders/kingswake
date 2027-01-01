@@ -286,7 +286,7 @@ function applyGeometry(position,normals,trait,uv,index){
  geometry.boundingSphere=new T.Sphere(new T.Vector3(),1e9)
 }
 
-// Sheets visible on the West Reach pier & waterfront load 256px before curtain;
+// Sheets visible on the Still Water pier & waterfront load 256px before curtain;
 // core pier sheets upgrade to full 2048px first (PRI.NEAR), rest right behind (PRI.TOWN).
 const PIER_PRE_SHEETS=new Set([0,2,6,9,10,18,19,20,21,22,25,26,27])
 const PIER_NEAR_SHEETS=new Set([0,2,9,10,18,19,22,25])

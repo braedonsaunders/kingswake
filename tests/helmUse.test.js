@@ -37,7 +37,7 @@ test('only a visible wreck, struck ship, echo or shore can take the use key',()=
  assert.equal(prompt({s:{...s,speed:17},chart:{...chart,water:(x,z)=>z>-30}}),undefined)
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at Sandy Island · 43 m')
  assert.equal(prompt({putting:true,chart:{...chart,water:(x,z)=>z>-30}}).text,'Going ashore at Sandy Island · 43 m')
- assert.equal(prompt({port:{x:0,z:-200,name:'West Reach'},chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at West Reach · 43 m')
+ assert.equal(prompt({port:{x:0,z:-200,name:'Still Water'},chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at Still Water · 43 m')
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z<1}}),undefined)
 })
 test('a boardable ship alongside is offered and shows retry timers or lock reasons',()=>{
@@ -69,7 +69,7 @@ test('boarding a steamer is close, hailing takes aim, and a whistle still reache
 })
 
 test('waiting for a berth does not invite the captain to dock again',()=>{
- const dock={near:true,port:{name:'West Reach',id:'west'},distance:22}
+ const dock={near:true,port:{name:'Still Water',id:'west'},distance:22}
  assert.equal(prompt({dock}).op,'dock')
  assert.equal(prompt({dock,s:{...s,turnIn:{port:'west'}}}),undefined)
 })

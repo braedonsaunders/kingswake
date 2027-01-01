@@ -552,7 +552,7 @@ test('Mend deducts real goods, records persistent world changes, and survives sa
 test('Escort walks along, rides in spare vehicle/boat seat, gets scared/hurt, waits, restarts cleanly, and arrives',()=>{
  const {game,p,w}=fixture()
  const startGold=p.gold
- // Place Alder Cove right on real West Reach dry land for realistic escort movement.
+ // Place Alder Cove right on real Still Water dry land for realistic escort movement.
  const landPlaces=[{...samplePlaces[0],x:-22150,z:-445}]
  setPlaces(landPlaces)
  moveToJob(game,p,'test_escort')

@@ -107,7 +107,7 @@ test('passengers and two distinct hands are on the active deck. Fallen passenger
 })
 
 import {homeAt} from '../shared/farms.js'
-import {keeperAt} from '../shared/processionPeople.js'
+import {keeperAt} from '../shared/yardKeepers.js'
 import {bystanders,justiceEvent} from '../server/justice.js'
 test('Pearl stays down until the last witness leaves, without losing her place or changing the journal',()=>{
  const {game,w,p,v}=setup()

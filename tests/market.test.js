@@ -76,7 +76,7 @@ test('nonsense is refused and changes nothing',()=>{
  for(const [id,k,n] of [['west','gold',5],['nowhere','wood',5],['west','wood',-3],['west','wood',1.5],['west','wood',NaN],['west','wood',1e9],['west','__proto__',5]]){
   assert.ok(!strike(w,id,k,n,1));assert.ok(!strike(w,id,k,n,-1))
  }
- assert.ok(!strike(w,'west','furs',10,1),'West Reach has no furs to sell')
+ assert.ok(!strike(w,'west','furs',10,1),'Still Water has no furs to sell')
  assert.deepEqual(w.market,{})
 })
 test('the news is the same for everybody, lasts a day and is worth sailing for',()=>{

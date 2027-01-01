@@ -242,7 +242,7 @@ export const MEETING_KINDS={
   lines:[
    'You haul the wooden spool in until the red box-kite dips low. Tied to the bridle: "If found past the Manitous, tell our teacher the wind took my arithmetic book too. Tommy, Callander." You loose the string and it climbs back into the clouds.',
    'The linen kite drops within arm’s reach on the chop. Pencilled on the spruce spar: "Wind gauge test #4. Hold tight if west of Iron Island." It tugs free and soars high again.',
-   'You wind in thirty yards of wet hemp to read the tag on the tail: "Launched from Pinefast pier at noon. Whoever catches this owes me a spruce beer." With a tug of the breeze, the box-kite vaults back overhead.',
+   'You wind in thirty yards of wet hemp to read the tag on the tail: "Launched from Valnairia pier at noon. Whoever catches this owes me a spruce beer." With a tug of the breeze, the box-kite vaults back overhead.',
    'The box-kite hovers bright red-and-cream beside your bow. Inside the linen cell is a folded pencil sketch of a steamer. You let the spool spin and watch it climb back into the lake wind.'
   ]
  }

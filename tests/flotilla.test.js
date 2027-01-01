@@ -120,7 +120,7 @@ test('a town can build several real piers. Recall fills a free berth with a gang
  assert.ok(range(q,p.travel)<.01)
 })
 
-test('a swimmer at West Reach can call an anchored Tern off the beach at Button Bay',()=>{
+test('a swimmer at Still Water can call an anchored Tern off the beach at Button Bay',()=>{
  const {w,p,s,notices}=start()
  swim(p,-22616.686,-331.498)
  Object.assign(s,{active:true,anchor:true,yaw:1.043978,x:-19778.455,z:-711.185})
@@ -136,7 +136,7 @@ test('a recall cannot back across a spit of land',()=>{
  const chart={ports:[],height:(x,z)=>z>=1&&z<=2?1:z<3?-1:-10,water:()=>true}
  assert.equal(passage(chart,s,{x:0,z:100,yaw:0},0),null)
 })
-test('an outside mooring leaves the West Reach pilot a way in from either approach',()=>{
+test('an outside mooring leaves the Still Water pilot a way in from either approach',()=>{
  for(const [x,z,time] of [[-22131.48,-326.27,26938.1],[-22110.60,-337.62,27071.6]]){
   const {w,p,s}=start(),port=w.atlas.ports.find(o=>o.id==='west')
   const spare=vessel(10002001,port,'swift')

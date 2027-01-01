@@ -26,9 +26,7 @@ import {makePerson} from './people.js'
 import {errand} from './errands.js'
 import {grips,grasped,L,HEAD} from './propGrips.js'
 import {present,dyed} from './figures.js'
-import {companyAt} from '../shared/wayfarers.js'
-import {streetRandom} from '../shared/streets.js'
-import {packed,complete,outfit} from './wardrobe.js'
+import {packed,complete} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
@@ -606,25 +604,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(dd){if(i<u.dynMin)u.dynMin=i;if(i>u.dynMax)u.dynMax=i}
   }
  }
- // The circus road runs miles from the town squares. The two children
- // who keep up with the last wagon are travelling with the company.
- let followers,lastShow=-Infinity
- function follow(time,eye){
-  if(!followers&&Math.abs(time-lastShow)<.6)return
-  const hour=((time-180)%2400+2400)%2400,o=hour<1050&&companyAt('circus',{time})
-  if(!o||hypot(eye.x-o.x,eye.z-o.z)>105){
-   if(followers)for(const q of followers)q.leave()
-   followers=null;lastShow=time
-   return
-  }
-  followers??=['lad','lass'].map((as,i)=>add({as,size:.71-i*.065,look:outfit(as,streetRandom(701+i))}))
-  for(const [i,q] of followers.entries()){
-   const wagon=o.part(-2.58-i*.2),s=sin(wagon.yaw),c=cos(wagon.yaw)
-   const side=-1.36+.24*sin(time*1.6+i),x=wagon.x+side*c,z=wagon.z+side*s
-   const stopped=!o.v,clip=stopped?sin(time*1.2+i)>.59?'clap':'gaze':o.v>1.6?'run':'walk'
-   q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
-  }
- }
  function writePoses(ms){
   const deadline=performance.now()+ms
   let turn=desk.length
@@ -660,7 +639,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   camera.updateMatrixWorld?.()
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
-  follow(t,spot)
   if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
   previousClock.value=prevCt
   const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct

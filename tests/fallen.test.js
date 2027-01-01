@@ -55,14 +55,14 @@ test('death text fits how you went down and never says A long way down on flat g
  try{
   const w=makeWounds({})
   for(let i=0;i<24;i++){
-   w.begin({fell:'West Reach',cause:'fight'},()=>{})
+   w.begin({fell:'Still Water',cause:'fight'},()=>{})
    assert.ok(!els[1].said.includes('A long way down'),'fight death should never say A long way down')
   }
-  w.begin({fell:'West Reach',cause:'shot'},()=>{})
+  w.begin({fell:'Still Water',cause:'shot'},()=>{})
   assert.match(els[1].said,/lead|fire|shot|smoke/i)
-  w.begin({fell:'West Reach',cause:'beast'},()=>{})
+  w.begin({fell:'Still Water',cause:'beast'},()=>{})
   assert.match(els[1].said,/beast|maul|teeth|claws/i)
-  w.begin({fell:'West Reach',cause:'fall'},()=>{})
+  w.begin({fell:'Still Water',cause:'fall'},()=>{})
   assert.match(els[1].said,/A long way down/)
  }finally{globalThis.document=origDoc}
 })

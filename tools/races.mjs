@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
 const A=loadAtlas(),{hypot,sin,cos,atan2,PI,max,min,round}=Math
 const rough={
- // West Bay, in sight of West Reach: once round the big island off the town.
+ // West Bay, in sight of Still Water: once round the big island off the town.
  town:{loop:true,every:235,p:[[-20.83,1.22],[-21.05,1.12],[-21.3,1.12],[-21.47,1.4],[-21.46,1.72],[-21.28,1.86],[-21.0,1.82],[-20.8,1.62]]},
  // The West Arm, all the way down the channel.
  arm:{every:260,p:[[-33.5,-1.72],[-33.47,-1.45],[-33.55,-1.05],[-33.85,-.5],[-34.15,-.15],[-34.25,.1],[-34.0,.5],[-33.62,.8]]},

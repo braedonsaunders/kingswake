@@ -117,7 +117,7 @@ export function requirement(w,p,entry,choice){
   const n=need==='twoFinds'?2:3,found=Object.keys(w.salvage||{}).length
   if(found<n)return 'Underwater finds · '+found+' / '+n+' recovered by the crew'
  }
- if(need==='stars'&&!p.quests?.done.star)return 'Follow the nine stars to Cairnmarket'
+ if(need==='stars'&&!p.quests?.done.star)return 'Follow the nine stars to Hammer Point'
  if(need==='quiet'||need==='public'){
   const quiet=readQuest('bowls',p.quests).last.ending==='A quiet table'
   if(quiet!==(need==='quiet'))return quiet?'You kept the children off the rolls':'The children are on the rolls'

@@ -168,7 +168,7 @@ export function mateAction(world,p,a){
  const s=p.ship,lead=world.active.get(p.mate)
  signOff(world,p)
  if(waiting(p)){
-  world.msg('You left the crew. Daybreak is still at West Reach.'+(p.district!=='west'?' Open the menu to return to Osric Grey.':''),'',p.id)
+  world.msg('You left the crew. Daybreak is still at Still Water.'+(p.district!=='west'?' Open the menu to return to Osric Grey.':''),'',p.id)
   if(lead)world.msg(p.name+' left the crew','',lead.id)
   return
  }

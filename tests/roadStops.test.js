@@ -37,12 +37,12 @@ test('No entrance sign stands in the lane it points to',()=>{
  }
 })
 
-test('Road forks including West Reach gate and Driftwood have finger posts clear of trees',()=>{
+test('Road forks including Still Water gate and Lungehold have finger posts clear of trees',()=>{
  assert.ok(posts.length>=19,`expected >= 19 fork posts, got ${posts.length}`)
  const westGate=posts.find(p=>Math.hypot(p[0]+22180.9,p[1]+547.5)<10)
  const drift=posts.find(p=>Math.hypot(p[0]+5892.3,p[1]-1802.1)<10)
- assert.ok(westGate,'missing West Reach gate fork post')
- assert.ok(drift,'missing Driftwood junction fork post')
+ assert.ok(westGate,'missing Still Water gate fork post')
+ assert.ok(drift,'missing Lungehold junction fork post')
  for(const p of posts){
   assert.ok(p[2].length>=2,'fork post must have at least 2 arms')
   for(const [, ...names] of p[2])for(const [label,km] of names){

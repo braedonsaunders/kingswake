@@ -1,22 +1,22 @@
 // The plaque in the middle of every square, and what somebody wrote under it.
 // `again` is for whoever is still standing there.
 export const squares={
- west:{verb:'Read the plaque',lines:['The Founder’s Button. Paid for the first boat ever sold in West Reach. Raised by public subscription.','On the back, in small letters: Subscription, one button.']},
- oak:{verb:'Read the plaque',lines:['The Oakmere Acorn. Solid bronze. Planted in the first spring of the town.','Underneath, a different hand has kept a careful record. It says: Nothing yet.']},
- veil:{verb:'Read the plaque',lines:['The Reeds of Veilwater. They do not grow, they do not bend, and they have never once needed cutting.','Scratched below, with a nail: Easiest day’s work in the whole marsh.']},
+ west:{verb:'Read the plaque',lines:['The Founder’s Button. Paid for the first boat ever sold in Still Water. Raised by public subscription.','On the back, in small letters: Subscription, one button.']},
+ oak:{verb:'Read the plaque',lines:['The Sylhaven Acorn. Solid bronze. Planted in the first spring of the town.','Underneath, a different hand has kept a careful record. It says: Nothing yet.']},
+ veil:{verb:'Read the plaque',lines:['The Reeds of Reed-Hold. They do not grow, they do not bend, and they have never once needed cutting.','Scratched below, with a nail: Easiest day’s work in the whole marsh.']},
  thorn:{verb:'Read the plaque',lines:['This gun was last fired at a heron. The heron was unhurt, and stayed for supper.','Please do not pick the roses. The gun is still loaded.']},
  cairn:{verb:'Read the plaque',lines:['The Honest Scales. One pike, and its weight in gold. Come back when they agree.','They have never agreed. That is called a market.']},
- elm:{verb:'Read the plaque',lines:['From the top of this mast, the watch first set eyes on the town of Elmwatch.','It was directly underneath.']},
+ elm:{verb:'Read the plaque',lines:['From the top of this mast, the watch first set eyes on the town of Narrow Port.','It was directly underneath.']},
  lamp:{verb:'Read the plaque',lines:['One lamp for every boat that found its way in through the fog. There is a new one most autumns.','There is always one more hook than there are lamps. It is yours, when you want it.']},
- saint:{verb:'Read the plaque',lines:['On this spot, Saint Orra struck the ground with an oar, and water came out.','It was a lake. But she was the first to write it down.']},
+ saint:{verb:'Read the plaque',lines:['On this spot, Orra the ferrywoman struck the ground with an oar, and water came out.','It was a lake. But she was the first to write it down.']},
  salt:{verb:'Read the plaque',lines:['This dial is exactly right at noon, and has never been sorry about the rest.','In a fog, it says whatever you like.']},
- kiln:{verb:'Read the plaque',lines:['One pot from every potter in Red Kilns. The first one each of them made that did not break.','The gap is being kept for Gerrold. He is very close.']},
+ kiln:{verb:'Read the plaque',lines:['One pot from every potter in Ash Isle. The first one each of them made that did not break.','The gap is being kept for Gerrold. He is very close.']},
  rook:{verb:'Read the plaque',lines:['The Rook. It may go as far as it likes, in a straight line.','It has not, so far, seen the need.']},
- white:{verb:'Read the plaque',lines:['The first White Stair. Eleven steps. Nobody has found out what they went up to.','Some say it used to be longer. Some say the floor used to be higher.']},
+ white:{verb:'Read the plaque',lines:['The first Drowned Reach. Eleven steps. Nobody has found out what they went up to.','Some say it used to be longer. Some say the floor used to be higher.']},
  crown:{verb:'Read the plaque',lines:['His Majesty the King. By public subscription. The rest of him is being cleaned.','The date for the rest of him has been painted over four times.']},
- bell:{verb:'Read the plaque',lines:['The Great Bell of Bellsound. It was rung once, on a Sunday. Some of the windows have still not settled.','Knock on it if you must. Gently. No. Gentler than that.'],sound:[null,'bell-town']},
+ bell:{verb:'Read the plaque',lines:['The Great Bell of Lothalen. It was rung once, on a Sunday. Some of the windows have still not settled.','Knock on it if you must. Gently. No. Gentler than that.'],sound:[null,'bell-town']},
  pine:{verb:'Count the rings',lines:['White pine. Four hundred and six rings. The brass pins are for the things that went by while it was standing here.','One pin says: a Frenchman in a canoe, in a hurry. One says: the railway. The last pin is in the bark. It says: Us.']},
- tarn:{verb:'Read the plaque',lines:['Old Bartholomew. Winner of the Tarnmouth Regatta, seven years running.','He was never in a hurry. He simply did not stop for lunch.']},
+ tarn:{verb:'Read the plaque',lines:['Old Bartholomew. Winner of the Silt-Fang Regatta, seven years running.','He was never in a hurry. He simply did not stop for lunch.']},
  drift:{verb:'Read the plaque',lines:['Nobody built this. It came in on a west wind, one morning in April, standing up.','Every spring there is a little more of the antlers.']},
  ash:{verb:'Have a go at the sword',lines:['It moves! No. That was you.','The plaque says: Whoever draws this sword from this anvil has broken it, and will be asked to pay for it.'],sound:['metal','metal']}
 }

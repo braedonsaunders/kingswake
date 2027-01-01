@@ -35,7 +35,7 @@ test('a shot, fire, panic, shared salvage once, and eventually a replacement wit
  const save=JSON.parse(JSON.stringify(g.save())),again=new World(save);assert.equal(again.w.province.damageAtSea[s.key].sunk,w.time)
  w.time+=day*2+1;tickWrecks(g);assert.equal(v.damageAtSea[s.key],undefined)
 })
-test('a pistol fired from the West Reach pier can sink the ferry',()=>{
+test('a pistol fired from the Still Water pier can sink the ferry',()=>{
  const {g,p,v}=lake(),q=p.travel,s=trafficNear(g,q).find(o=>o.key==='pwest.0')
  const town=district(g.atlas,g.atlas.ports.find(o=>o.id==='west'))
  Object.assign(q,town.world(-3.38,town.boats[0].z))

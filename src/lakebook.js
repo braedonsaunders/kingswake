@@ -173,7 +173,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   if(tab==='cards'){
    const own=p.cards||[],beat=p.beat||[],crew=(g.players||[]).filter(o=>o.id!==p.id)
-   return `<h3>Three Waters · ${new Set(own).size} / ${Object.keys(cards).length} cards</h3>`+(own.length?'<button class="secondary small" data-lb="deck">Look through your cards</button>':'<p class="desc">In every inn on the lake there is somebody with a pack of cards, looking at the door. Baptiste, at West Reach, will teach anybody.</p>')+
+   return `<h3>Three Waters · ${new Set(own).size} / ${Object.keys(cards).length} cards</h3>`+(own.length?'<button class="secondary small" data-lb="deck">Look through your cards</button>':'<p class="desc">In every inn on the lake there is somebody with a pack of cards, looking at the door. Baptiste, at Still Water, will teach anybody.</p>')+
     crew.map(o=>`<div class="lb-row"><b style="font-weight:400">${say(o.name)}</b><button class="secondary small" data-lb="ask/${o.id}">Ask for a game</button></div>`).join('')+
     `<h3>Around the lake · ${beat.length} / ${rivals.length} beaten</h3>`+rivals.map(r=>{const port=chart().ports.find(q=>q.id===r.id);return `<div class="lb-row ${beat.includes(r.id)?'been':''}"><b style="font-weight:400">${beat.includes(r.id)||r.id==='west'?r.name:'Somebody'}</b><span>${port.name}${beat.includes(r.id)?' · beaten':''}</span></div>`}).join('')
   }

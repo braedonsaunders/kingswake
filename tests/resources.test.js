@@ -67,7 +67,7 @@ test('two miners share the same outcrop and can work neighbouring rocks independ
   assert.equal(seamAt(saved,first,w.time+again),q.k)
  }
 })
-test('basic materials remain in reach, including beyond the Rookhaven reserve and on the mainland near Ashen Spit',()=>{
+test('basic materials remain in reach, including beyond the Pine-Reach reserve and on the mainland near Ashen Spit',()=>{
  for(const p of a.ports){
   const q={x:p.landX,z:p.landZ}
   // Sample around the known rim rather than loading all of the reserve.

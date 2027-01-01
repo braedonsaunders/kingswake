@@ -9,14 +9,14 @@ const w=new World(),chart=w.atlas,oak=chart.ports.find(p=>p.id==='oak')
 const p=w.add('a'.repeat(64),'Cole'),s=p.ship
 p.first={s:4};p.travel=null;p.atYard=false
 const act=(op,more={})=>w.action(p,{type:'navy',rev:s.rev,op,...more})
-test('Oakmere accepts the reported approaches even at anchor and facing away',()=>{
+test('Sylhaven accepts the reported approaches even at anchor and facing away',()=>{
  for(const anchor of [false,true])for(const [x,z] of [[-26859,1024],[-26868,1027],[-26849,950],[-26850,958],[-26868,1015],[-26881,1006]]){
   p.travel=null
   Object.assign(s,{x,z,active:true,anchor,yaw:Math.PI,speed:anchor?0:4})
   const dock=dockTarget(chart,s,chart.ports)
   assert.equal(dock.port,oak);assert.ok(dock.near)
   const offer=helmPrompt({g:{},s,chart,port:oak,captain:true,leaving:true})
-  assert.equal(offer.op,'dock');assert.match(offer.text,/Dock at Oakmere/)
+  assert.equal(offer.op,'dock');assert.match(offer.text,/Dock at Sylhaven/)
   act('dock',{port:offer.id})
   // With the packet in the way she waits where she is, and then goes in by herself.
   if(!s.pilotage)assert.ok(s.turnIn&&s.anchor)
@@ -45,7 +45,7 @@ test('the timber at every port stops a ship but leaves berths and their exits cl
   }
  }
 })
-test('Oakmere mill stops Cole on the way in and a harder strike costs more',()=>{
+test('Sylhaven mill stops Cole on the way in and a harder strike costs more',()=>{
  const damage=speed=>{
   const lake=new World(),a=lake.add('b'.repeat(64),'Arlo'),ship=a.ship
   a.travel=null;a.atYard=false;a.first={s:5}
@@ -71,7 +71,7 @@ test('freight is plotted from the end of the actual cast off, before any helm in
  for(const to of chart.ports)if(to!==west)assert.ok(plot(chart,s,to).length,to.id)
 })
 
-test('the hands pole out at West Reach and show sail while making way into Oakmere',()=>{
+test('the hands pole out at Still Water and show sail while making way into Sylhaven',()=>{
  const boat={hull:'swift',fit:{},x:-26859,z:1024,yaw:Math.PI,canvas:0,speed:0}
  const off=castOff(chart,chart.ports.find(p=>p.id==='west'),boat,0)
  const back=comeIn(chart,oak,boat,0)
@@ -84,7 +84,7 @@ test('the hands pole out at West Reach and show sail while making way into Oakme
  assert.equal(canvasOf(back,lasts(back)),0)
 })
 
-test('waiting for the Augusta at West Reach lets her clear the berth',()=>{
+test('waiting for the Augusta at Still Water lets her clear the berth',()=>{
  const lake=new World(),captain=lake.add('return','Wren'),ship=captain.ship
  captain.first={s:3};captain.travel=null
  Object.assign(ship,{active:true,x:-22129.3,z:-323.41,yaw:.918,speed:0,anchor:true})

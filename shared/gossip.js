@@ -38,7 +38,7 @@ export const gossip=[
  ['You’re up early.','I’m up late.','Then goodnight.','Good morning.'],
  ['She beat me at cards again.','How much?','I’m not to say. She’s standing behind you.'],
  ['There’s a hole in my net.','There’s meant to be holes in it.','Not one I can climb through.'],
- ['I’ve a cousin in Oakmere.','What’s she like?','Like me, but in Oakmere.'],
+ ['I’ve a cousin in Sylhaven.','What’s she like?','Like me, but in Sylhaven.'],
  ['They’ve put a clock up.','What for?','So we know how late we are.','I knew that already.'],
  ['I lent him my ladder.','When was that?','He’s still up there.'],
  ['How’s your back?','Behind me.','And your front?','Getting there first, lately.'],

@@ -305,7 +305,7 @@ if(westCairn){for(let i=0;i<westCairn[3].length;i+=2)roadPts.push([westCairn[3][
 
 const trips={
  'west-market':{
-  label:'West Reach market',
+  label:'Still Water market',
   setup({world,p,w,ashore}){
    w.time=660;p.first={s:9};p.ship.active=false
    const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))
@@ -328,7 +328,7 @@ const trips={
   }
  },
  'sail-harbour':{
-  label:'Sailing out of West Reach harbour',
+  label:'Sailing out of Still Water harbour',
   setup({world,p,w}){
    w.time=660;p.first={s:9};p.travel=null;p.atYard=false;p.district=''
    const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))

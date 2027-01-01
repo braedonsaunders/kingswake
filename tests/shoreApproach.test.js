@@ -30,7 +30,7 @@ test('the broken granite at the quay foot stays between the fenders and clear of
  g.dispose()
 })
 
-test('the granite footing meets the sloped brick wall above the wash at Red Kilns',()=>{
+test('the granite footing meets the sloped brick wall above the wash at Ash Isle',()=>{
  const chart=loadAtlas(),d=district(chart,chart.ports.find(p=>p.id==='kiln'))
  const p=d.decks.find(p=>p.kind==='brick')
  const b=new Mason().at(0,p.y,0)

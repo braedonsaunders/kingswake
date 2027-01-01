@@ -68,4 +68,4 @@ for(let i=0;i<=80;i++){
  const p=d.world(-i,d.tip+9)
  if(a.height(p.x,p.z)>-.5)throw Error('Aground at '+i)
 }
-console.log('West Reach rowing',first(d,herds(a,west.landX,west.landZ,600),course).join(':')||'-')
+console.log('Still Water rowing',first(d,herds(a,west.landX,west.landZ,600),course).join(':')||'-')

@@ -9,11 +9,11 @@ export const low=1.29
 const slope=4.2
 
 // Which side of the harbour, seen from the town looking out: 1 is to starboard.
-const sides={west:-1,oak:1,veil:-1,thorn:-1,cairn:1,elm:1,lamp:1,saint:-1,salt:-1,kiln:1,rook:-1,white:1,crown:0,bell:-1,pine:-1,tarn:-1,drift:-1,ash:1}
+const sides={west:1,oak:-1,veil:-1,thorn:-1,cairn:1,elm:1,lamp:-1,saint:-1,salt:-1,kiln:1,rook:-1,white:1,crown:0,bell:-1,pine:-1,tarn:-1,drift:-1,ash:1}
 
 // Houses along a boardwalk, with room between them.
 const row=(n,first,step)=>Array.from({length:n},(_,i)=>first+i*step)
-// The lights in the shallows at Lamplighters' Rest, from the inside out.
+// The lights in the shallows at Stone Keel, from the inside out.
 export const lights=(()=>{
  const r=streetRandom(9013),list=[]
  for(const [n,R,o] of [[7,8.2,.2],[10,11.6,.5],[13,15.4,0]])for(let i=0;i<n;i++){
@@ -134,7 +134,7 @@ const plans={
   k.spot('gaze',10.5,4.6,10.5,30,{weight:1.6});k.spot('gaze',u,8.4,u,30,{weight:2.4});k.spot('read',18.7,3.7,20.6,2.1);k.spot('chat',26,3.9,27,3.9)
   k.put('colonnade',{Y,u,R,at})
  },
- // Corvenne can close its harbour in an hour, and has, over a dinner invitation.
+ // High-Anchor can close its harbour in an hour, and has, over a dinner invitation.
  crown(k){
   const Y=k.quay,u=16,z=40;k.flat(0,u+2.6,2.2,6.8,Y,'mole');k.flat(u-2.6,u+2.6,6.8,z-5,Y,'mole');k.disc(u,z,6.6,Y,'mole')
   k.solid(u,z,8.4,8.4,0,true);for(const y of [9,18,27])k.solid(u+2.1,y,.7,.7)
@@ -159,7 +159,7 @@ const plans={
   k.solid(L+28.4,3.6,1.7,.8);k.spot('mend',L+27.2,5,L+28.4,3.6,{work:1})
   k.put('cabins',{L,at})
  },
- // The oldest thing in Tarnmouth is a hole in a fence.
+ // The oldest thing in Silt-Fang is a hole in a fence.
  tarn(k){
   const L=k.ramp();k.flat(L,L+8,2.6,5);k.flat(L+6,L+8,5,20.4);k.flat(L+8,L+20,6.4,12.6);k.flat(L+8,L+20,15,20.4)
   for(const u of [L+11.4,L+16.8])k.solid(u,8.4,3.4,3.4)

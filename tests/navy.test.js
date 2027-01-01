@@ -195,7 +195,7 @@ if(process.env.NAVY_SWEEP==='1')test('cross every ordered pair of piers under sa
  }
 })
 
-test('West Reach pilot plots every launch channel and sails the island approaches and east crossing',()=>{
+test('Still Water pilot plots every launch channel and sails the island approaches and east crossing',()=>{
  const chart=loadAtlas()
  for(const port of chart.ports.slice(1)){
   const route=plot(chart,chart.ports[0],port)
@@ -600,14 +600,14 @@ test('A harbour looks after whoever is coming in: its guns turn a hunter away an
  let at;for(let i=0;i<24&&!at;i++){const q=offset({x:s.x,z:s.z,yaw:i*Math.PI/12},0,-170);if(w.atlas.height(q.x,q.z)<-3)at=q}
  const e={...structuredClone(s),id:-9,name:'The Turncoat',company:1,hp:200,rig:100,x:at.x,z:at.z,yaw:0,ready:{left:0,right:0,deck:0,bow:0,stern:0},mag:{},fouled:0};w.w.fleet.enemies.push(e)
  const near=range(e,port);for(let i=0;i<120;i++){s.x=port.x;s.z=port.z;s.speed=0;w.tick()}
- assert.ok(said.some(t=>/harbour guns of Cairnmarket/.test(t)),said.join('|'))
+ assert.ok(said.some(t=>/harbour guns of Hammer Point/.test(t)),said.join('|'))
  assert.ok(!w.w.fleet.enemies.includes(e)||range(e,port)>near+60,'She is still there')
  assert.equal(s.hp>100,true,'She kept on firing')
  if(!w.w.fleet.enemies.includes(e))w.w.fleet.enemies.push(e)
  Object.assign(e,{x:at.x,z:at.z,hp:200});w.action(p,{type:'navy',op:'dock'});settle(w,s);assert.equal(s.active,false)
 })
 
-test('the pilot sails off the Oakmere spit and out of Keith’s Bay under fast passage',()=>{
+test('the pilot sails off the Sylhaven spit and out of Keith’s Bay under fast passage',()=>{
  const chart=loadAtlas()
  for(const [x,z,id,hull] of [[-27029,888,'oak','mackinaw'],[-27067,845,'oak','swift'],[-20106,-785,'cairn','swift'],[-20105.7,-785.4,'cairn','mackinaw'],[-21116,285,'oak','swift']]){
   const t=fixture(chart),{w,s,act}=t
@@ -887,7 +887,7 @@ test('the anchor cue catches a narrow shoal and a pin at speed but rests at anch
  assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
 })
 
-test('backing out of Button Bay restores the route to West Reach as soon as the keel clears',()=>{
+test('backing out of Button Bay restores the route to Still Water as soon as the keel clears',()=>{
  const chart=loadAtlas(),pin=chart.ports.find(h=>h.id==='west')
  const s={active:true,id:2,hull:'swift',x:-19778.455,z:-711.185,route:[]}
  assert.deepEqual(pinCourse(chart,s,pin),[])

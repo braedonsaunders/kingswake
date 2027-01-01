@@ -152,7 +152,7 @@ export function makeTollBell(scene,chart,g){
  function watch(t){
   const v=g.helm?.vessel||(!g.walker&&g.p?.ship?.active?g.p.ship:null);if(!v||!whole()||cut())return was=null
   const d=hypot(v.x-port.x,v.z-port.z)
-  if(was!=null&&was>210&&d<=210&&t-hailed>240){hailed=t;const n=(g.players?.length||1)>1?3:2;toll(n);later(1.4,()=>g.note(n>2?'Three bells from West Reach. Fen has seen you, and your friends':'Two bells from West Reach. Fen has seen you'))}
+  if(was!=null&&was>210&&d<=210&&t-hailed>240){hailed=t;const n=(g.players?.length||1)>1?3:2;toll(n);later(1.4,()=>g.note(n>2?'Three bells from Still Water. Fen has seen you, and your friends':'Two bells from Still Water. Fen has seen you'))}
   was=d
  }
  // --- With E --------------------------------------------------------------------------

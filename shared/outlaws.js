@@ -136,7 +136,7 @@ export const strongholdRumours={
  gate:'Deserters put double gates across the east cut at The Iron Toll. Watch the side gap by the stores, and keep clear of their captain’s shield.',
  keep:'Grubb’s men locked their payroll under the roof at The Company Vault. Slip past the wagons on the left before the captain draws his pistol.',
  mouth:'Smugglers palisaded the Sturgeon River mouth at Red Sluice with a jetty and an armed sloop. Cut their bell rope before she slips her cable, or blast the red kegs.',
- depot:'Deserters dragged a brass field gun onto the hill at High Skidway overlooking the Driftwood road. Flank it to spike the vent, or trip the stacked log chute above their gate.',
+ depot:'Deserters dragged a brass field gun onto the hill at High Skidway overlooking the Lungehold road. Flank it to spike the vent, or trip the stacked log chute above their gate.',
  wreck:'Pirates turned a beached lake steamer into a fort at The Iron Grounding on the east beach. Her old boiler’s still under pressure beside the oil drums.'
 }
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr','Rory Vance','Cora Whelm','Jude Cramp','Tessa Ward','Owen Rigg','Mabel Thorn','Gideon Pike','Ruth Finch','Paddy Moss','Lydia Croft','Silas Reed','Hannah Drake','Caleb Sloat','Nora Bent','Jonas Weir','Tamsin Holt','Ezra Rook','Fletcher Ward','Orla Vance','Hector Pike','Mina Crow','Bram Rook']

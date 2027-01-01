@@ -40,7 +40,7 @@ export const pages={
  again:'“Yes? What is it? Is it <i>me?</i>”',
  board:'“It has your name on it. So that people know who to look at. I painted it myself. I have painted forty.”',
  wait:'“Here? On this very spot? I shall not move. If a wave comes, I shall simply have a wave on me.”',
- home:'“Of course. You need your space. I’ll be on the quay at West Reach, telling people about you. They have asked me to stop.”',
+ home:'“Of course. You need your space. I’ll be on the quay at Still Water, telling people about you. They have asked me to stop.”',
  come:'“I’ll be right behind you! I’ll be so close behind you that you will hardly know I am there. You will know I am there.”',
  view:'“The view? From right at the very edge? Of course! Nobody else would think to show me the —”',
  theirs:'“I am waiting for <b>$</b>. Do you know them? Do you know them <i>well?</i>”',

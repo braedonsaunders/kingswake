@@ -7,7 +7,7 @@ import {fakePad} from './gamepad.mjs'
 const [W,H]=(process.env.SIZE||'3840x2160').split('x').map(Number),dpr=+(process.env.DPR||1),want=Math.max(1,Math.min(W/1440,H/810))
 process.env.VITE_DIAG='1'
 const v=await voyage('bigscreen',({w,p,world})=>{
- // Out in the woods behind West Reach, where no watchman comes to cut the notice short.
+ // Out in the woods behind Still Water, where no watchman comes to cut the notice short.
  const x=-22350,z=-900;w.time=700;p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:0,steps:0};delete p.district
  Object.assign(p.goods,{wood:120,stone:84,ore:31,food:46});p.gold=212;wanted(world,p,2,'assault')
 },{width:W,height:H,dpr,options:{hudFull:true},init:fakePad}),{page,errors}=v

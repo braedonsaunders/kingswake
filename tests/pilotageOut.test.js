@@ -6,7 +6,7 @@ import {vessel,hulls,specs,beamOf,draught,offset,drive,sailing,windAt} from '../
 import {mooring} from '../shared/harbours.js'
 import {castOff,end,lasts} from '../shared/pilotage.js'
 
-// Include Snow Goose's departure from West Reach and the busy packet crossing at Veil.
+// Include Snow Goose's departure from Still Water and the busy packet crossing at Veil.
 // Replay on the game tick, independently of the hands' coarser forecast.
 test('every port gives every hull a clear run in four winds',{timeout:120000},t=>{
  const world=new World(),{atlas,w}=world

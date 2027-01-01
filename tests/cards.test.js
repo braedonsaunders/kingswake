@@ -60,7 +60,7 @@ test('nobody can see the other hand',()=>{
  }
 })
 
-test('an evening in West Reach: cards to keep, a stake, a prize, and no way to cheat',()=>{
+test('an evening in Still Water: cards to keep, a stake, a prize, and no way to cheat',()=>{
  const {w,p,events}=party()
  w.action(p,{type:'cards',op:'sit',rival:'west'})
  assert.equal(w.tables?.size||0,0,'from across the lake')

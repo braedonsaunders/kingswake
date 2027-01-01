@@ -10,7 +10,7 @@ import {clear,jurisdiction} from '../server/justice.js'
 import {start,hitRoad,tickTraffic} from '../server/wayfarers.js'
 import {journeys} from '../shared/wayfarers.js'
 import {homeAt} from '../shared/farms.js'
-import {keeperAt} from '../shared/processionPeople.js'
+import {keeperAt} from '../shared/yardKeepers.js'
 import {absent} from '../shared/citizens.js'
 import {layDown} from '../server/loot.js'
 

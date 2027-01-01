@@ -1,4 +1,4 @@
-// West Reach, through the eyes of somebody coming in off the lake. Distances
+// Still Water, through the eyes of somebody coming in off the lake. Distances
 // are relative to the pier. Never move the character or the shared clock.
 import {lineKey,story} from './soundbank.js'
 import {hail} from '../shared/firstLight.js'
@@ -72,7 +72,7 @@ export function makeOpening(g){
   keys=[...approach,end]
   card=document.createElement('div')
   card.id='opening'
-  card.innerHTML='<h1>West Reach</h1><small>Press any key to skip</small>'
+  card.innerHTML='<h1>Still Water</h1><small>Press any key to skip</small>'
   document.body.append(card)
   document.body.classList.add('prologue')
   abort=new AbortController()

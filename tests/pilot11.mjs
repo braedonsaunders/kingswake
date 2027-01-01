@@ -25,11 +25,11 @@ try{
  await key('KeyH');await wait(550)
  await key('KeyM');await wait(900);await snap('chart')
  if(!before){
-  // West Reach and its packet are under a single badge on the full chart.
+  // Still Water and its packet are under a single badge on the full chart.
   await page.click('[data-nav="resetmap"]')
   await wait(600);await page.mouse.click(336,357)
   await page.waitForFunction(()=>!!kw.p.waypoint,null,{timeout:4000})
-  assert.equal(await page.evaluate(()=>kw.p.waypoint.name),'West Reach')
+  assert.equal(await page.evaluate(()=>kw.p.waypoint.name),'Still Water')
   await wait(250);await snap('selected')
   await page.click('[data-nav="clear"]',{timeout:5000})
   await page.waitForFunction(()=>!kw.p.waypoint,null,{timeout:4000})

@@ -1,7 +1,7 @@
 // The quickest child in every harbour, and what they keep in their pocket.
 const k=(name,as,marble,colour,line)=>({name,as,marble,colour,line})
 export const racers={
- west:k('Jot','lad','Little Sun','#e9b448','“I’m the fastest person in West Reach, and that’s counting the dogs. End of the pier. You and me.”'),
+ west:k('Jot','lad','Little Sun','#e9b448','“I’m the fastest person in Still Water, and that’s counting the dogs. End of the pier. You and me.”'),
  oak:k('Fern','lass','Fire in It','#d8542f','“See this marble? There’s a whole fire inside. Beat me to the end of the pier and it’s yours. You won’t, though.”'),
  veil:k('Fitz','cub','Slow Blue','#4b86c9','“I’ve got two speeds, and that was the slow one. The pier’s that way. I’m already winning.”'),
  thorn:k('Clover','lass','Goose Eye','#d9d2b6','“They won’t let me run on the walls, so I run on everything else. Last one to the end of the pier is a goose!”'),

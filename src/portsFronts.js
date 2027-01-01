@@ -554,7 +554,7 @@ const make={
   const stack=(u,z,w,D,h,c)=>{const m=b.at(U(u),Y,z);if(!s)m.box('brick',c,0,0,0,w,h-.1,D);if(s===1)for(let i=0;i<w/.27;i++)for(let j=0;j<D/.14;j++)if(rng()<.62)m.box('brick',pick([0xc27a58,0xb86b4b,0xcd8a66,0xa95f45],rng),(i+.5)*.27-w/2,h-.1,(j+.5)*.14-D/2,.25,.075,.12)}
   stack(3,5.6,2.6,1.3,1.35,0xbb7050);stack(21.8,5.4,2.4,1.4,1.75,0xb0654a);stack(22,-4.6,2.6,1.8,1.5,0xc27a58);stack(12,-5,2.4,1.5,1.1,0xa95f45)
   if(s===1){
-   // The barge that takes it all to Corvenne, very low in the water.
+   // The barge that takes it all to High-Anchor, very low in the water.
    hull(b,U(12),.12,10.3,PI/2,{L:11,B:3.3,D:.7,F:.62,rise:.4,stern:.7,strakes:6,paint:0x3c3a38,trim:0xb5684a,floor:.1,bench:[]})
    for(let i=0;i<8;i++)for(let j=0;j<3;j++)b.box('brick',pick([0xc27a58,0xb86b4b,0xcd8a66],rng),U(8.6+i*.86),.2,10.3+(j-1)*.62,.8,.66+.22*floor(rng()*3),.56)
    for(const u of [8,16])b.cord(hang([U(u),Y+.2,7.3],[U(u),.75,8.9],.12,6),.03);for(const u of [8,16])b.round('plain',iron,U(u),Y,7.1,.14,.42,.2,10)

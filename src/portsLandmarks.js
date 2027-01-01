@@ -305,7 +305,7 @@ function rose(b,r,l){
  }
 }
 function palace(b,l,stage,q){
- // Corvenne's spread wings, crossing dome, the seven pins of the diadem.
+ // High-Anchor's spread wings, crossing dome, the seven pins of the diadem.
  hall(b,l,32,32,32,10,stage,l.roof,q)
  for(const f of sides){
   hall(b.at(f*23,0,-1),l,18,25,19,9,stage,l.tile)

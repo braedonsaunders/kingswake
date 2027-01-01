@@ -10,7 +10,7 @@ const who=(id,o)=>({id,x:place(id).x,z:place(id).z+1.1,y:stand.y,reach:2.3,...o}
 export const fleche={
  id:'fleche',name:'The Long Shoot',kind:'Archery at Lafleche Point',big:true,view:1500,far:'Pennants on a point, and straw standing in the lake',tall:10,
  line:'Six marks, eleven arrows, and a wind that has been here longer than anybody. La flèche is the arrow. Nobody can say which was named after which.',
- rumour:'You can shoot, can you? Go along to Lafleche Point, a little south and east of the West Reach, and say that to Dibble. Everything you have to hit is out in the water. Some of it moves.',
+ rumour:'You can shoot, can you? Go along to Lafleche Point, a little south and east of the Still Water, and say that to Dibble. Everything you have to hit is out in the water. Some of it moves.',
  talk:'The Long Shoot on Lafleche Point',
  x:butts.x,z:butts.z,y:0,yaw:0,r:46,
  shape:[{x:0,z:13,w:52,d:38,y:1.3,fall:9}],

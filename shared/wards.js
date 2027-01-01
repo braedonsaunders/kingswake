@@ -7,7 +7,7 @@ const plans={
  west:['avenue'],crown:['avenue'],rook:['avenue'],
  cairn:['bend',-5.6],kiln:['bend',-5],lamp:['bend',6.3],bell:['bend',4.6],white:['bend',-7],
  oak:['green',2],veil:['green',-1.6],pine:['green',0],tarn:['green',-2.8],
- drift:['strand',1.5],ash:['strand',-2],salt:['strand',4],
+ drift:['bend',5],ash:['strand',-2],salt:['strand',4],
  thorn:['close',-1],elm:['close',1],saint:['close',-1]
 }
 export const revision=id=>roomPlan(id)!=='tap'?2:plans[id]&&plans[id][0]!=='avenue'?1:0

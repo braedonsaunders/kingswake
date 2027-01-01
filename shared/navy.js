@@ -352,7 +352,8 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  const west=end.x<start.x&&end.x<-28000
  for(const reverse of [west,!west]){
   const a=reverse?end:start,b=reverse?start:end
-  for(const hop of [120,60]){
+  // The lanes at the far end of the West Arm are narrower than a wide stride.
+  for(const hop of Math.min(start.x,end.x)<-28000?[120,60,30]:[120,60]){
    let path=search(chart,a,b,hop,need,false)
    if(!path.length)continue
    if(!path.every((q,i)=>channel(chart,path[i-1]||a,q,need))){
@@ -405,7 +406,8 @@ function search(chart,start,end,hop,need,fine){
   return top
  }
  offer({x:start.x,z:start.z,u:0,v:0,key:0,g:0,f:0})
- while(open.length&&done.size<18000){
+ const most=hop===30?60000:18000
+ while(open.length&&done.size<most){
   const q=take()
   if(done.has(q.key))continue
   done.add(q.key)
@@ -437,6 +439,8 @@ function search(chart,start,end,hop,need,fine){
    if(done.has(key))continue
    const x=q.x+i*hop,z=q.z+j*hop
    if(!safe(x,z)||chart.height(x,z)>-water)continue
+   // Short strides can creep along a shore, where a long one could not.
+   if(hop===30&&!(safe(x+berth,z)&&safe(x-berth,z)&&safe(x,z+berth)&&safe(x,z-berth)))continue
    const g=q.g+(i&&j?1.4142:1)*hop
    if(cost.get(key)<=g)continue
    const p={x,z,u,v,g,key,f:g+Math.hypot(end.x-x,end.z-z)*1.12,prev:q}

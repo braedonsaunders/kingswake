@@ -26,7 +26,7 @@ export const harbour=(v,id)=>{if(!isOwn(id))return null;const b=v?.builds?.find(
 // broad for the water beside it, stays out in the roads.
 export function pierside(chart,port,ship){
  const D=district(chart.source||chart,port),h=specs(ship)
- // West Reach has a second launch on the outside of its narrower pier.
+ // Still Water has a second launch on the outside of its narrower pier.
  const aux=ship.second&&port.id==='west'&&D.piers.find(p=>p.x>0)
  const centre=aux?aux.x:0,rim=aux?centre+aux.w/2:3.8,walk=aux?centre+.65:2.25
  const x=rim+.7+beamOf(h)/2;let z=(aux?aux.front+3:D.tip-2)-h.L/2;const bow=z-h.L/2,wide=x+beamOf(h)/2+.5

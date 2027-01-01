@@ -241,7 +241,7 @@ The recorder reads completed whole-frame GPU timings from `renderer.drainFrameTi
 
 ### Repeatability
 
-The table compares two full recordings of the same code at High, 1440 × 860. Each row names a view accepted by `--only`. The street and harbour are in West Reach and Oakmere. The autumn road covers the forest edge, and the aerial view includes the distant slopes.
+The table compares two full recordings of the same code at High, 1440 × 860. Each row names a view accepted by `--only`. The street and harbour are in Still Water and Sylhaven. The autumn road covers the forest edge, and the aerial view includes the distant slopes.
 
 The colour score is the mean Euclidean distance in OKLab multiplied by 100. The tail is the mean of the largest 5% of 16 × 16 tile scores, rounded up to whole tiles. SSIM uses OKLab lightness in those tiles with constants 0.01² and 0.03² and weights the edge tiles by pixel count. Smaller colour scores and higher SSIM are better. The limits live in one table in `tools/lib/viewsCompare.mjs`.
 

@@ -65,7 +65,7 @@ const TILE=512;let marks=null
 function survey(){
  marks=new Map()
  // So is the ground at the edge of every town, where the roads and the patrols
- // know their way, and all of West Reach's shore, where a newcomer lands first.
+ // know their way, and all of Still Water's shore, where a newcomer lands first.
  const towns=ports.map(p=>({x:p.x,z:p.z,near:p.id==='west'?950:260}))
  for(const q of [...veins,...outcrops,...stands,...towns]){
   const half=(q.length||0)/2,r=(q.near??(q.length?q.width||0:62))+48,X=half*Math.abs(q.dx||0)+r,Z=half*Math.abs(q.dz||0)+r

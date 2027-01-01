@@ -132,7 +132,7 @@ test('three separate damaging hits in a minute on the same boat count as ramming
  bump(85,'a')
  assert.equal(p.justice.charge,'piracy')
 })
-test('a Tern leaving West Reach can scrape a canoe without drawing guns or a cutter',()=>{
+test('a Tern leaving Still Water can scrape a canoe without drawing guns or a cutter',()=>{
  const w=new World(),p=w.add('first','First'),s=p.ship
  p.travel=null;p.first={s:1}
  const west=w.atlas.ports.find(o=>o.id==='west')

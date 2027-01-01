@@ -62,12 +62,12 @@ test('a fish, a place, a felled tree: what you do out there counts at home',()=>
  d.asks=[{id:83,q:d.folk[1].id,day:d.day,gold:4,text:'',hint:'',k:'stone',n:1}];s.act({op:'give',ask:83});assert.deepEqual(d.gifts,['chair']);assert.equal(s.of('gift').at(-1).gift,'chair');assert.equal(gifts[0].n,4)
 })
 test('every argument reads well whoever is in it, and every answer does something',()=>{
- const words={A:'Ansel',B:'Berit',x:'Corvenne'}
+ const words={A:'Ansel',B:'Berit',x:'High-Anchor'}
  for(const m of matters){assert.ok(m.answers.length>1);for(const o of m.answers){
   for(const t of [m.text,o.text,o.say,...(o.later||[]).map(l=>l.text),...(o.either||[]).map(l=>l.say)])assert.ok(!/[{}]|undefined/.test(fill(t||'',words)),m.id+': '+t)
   assert.ok(o.a||o.b||o.all||o.stock||o.later||o.either||o.paint||o.leaves,m.id+': “'+o.text+'” changes nothing')
  }}
- const [A,B]=d.folk;d.later=null;d.matter={id:'goose',a:A.id,b:B.id,x:'Corvenne',at:s.w.time};s.act({op:'settle',n:2});assert.equal(d.matter,null);assert.equal(s.of('settled').at(-1).title,'The goose');assert.ok(A.ups.some(u=>u.n===8)&&B.ups.some(u=>u.n===8))
+ const [A,B]=d.folk;d.later=null;d.matter={id:'goose',a:A.id,b:B.id,x:'High-Anchor',at:s.w.time};s.act({op:'settle',n:2});assert.equal(d.matter,null);assert.equal(s.of('settled').at(-1).title,'The goose');assert.ok(A.ups.some(u=>u.n===8)&&B.ups.some(u=>u.n===8))
  d.matter={id:'goose',a:A.id,b:B.id,x:'',at:s.w.time};s.v.hearths[h.id].stock.wood=1;s.act({op:'settle',n:2});assert.ok(d.matter,'built a goose house out of nothing');s.v.hearths[h.id].stock.wood=90
  s.act({op:'settle',n:0});assert.ok(d.later);s.at(1200);s.at(hours.rise,8);assert.ok(!d.later);assert.ok(d.log.some(l=>/fox/.test(l[1])))
  d.matter={id:'paint',a:A.id,b:B.id,x:'',at:s.w.time};s.act({op:'settle',n:1});assert.equal(h.paint,matterById.get('paint').answers[1].paint)

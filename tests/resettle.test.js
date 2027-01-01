@@ -17,7 +17,7 @@ function before(change){
  change?.(w,p,port)
  const saved=copy(w.save());delete saved.towns;return saved
 }
-test('whoever slept in West Reach wakes up in it, with the ship at the pier',()=>{
+test('whoever slept in Still Water wakes up in it, with the ship at the pier',()=>{
  const w=new World(before(),()=>{}),p=w.add(key,'Rowan'),port=w.atlas.ports[0]
  assert.equal(townAt(w.atlas,p.travel.x,p.travel.z)?.port.id,'west')
  assert.ok(far(p.travel,{x:port.landX,z:port.landZ})<60);assert.ok(far(p.ship,{x:port.landX,z:port.landZ})<70);assert.equal(p.ship.active,false)

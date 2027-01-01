@@ -8,7 +8,7 @@ const list=[
  ['Milk cow','west.byre',0],['Ox','west.byre',1],['Pig','west.pigsty',0],
  ['Piglet','west.pigsty',2],['Goat','thorn.goat',0],['Sheep','oak.sheepfold',1],
  ['Horse','thorn.horse',0],['Hen','cairn.henHouse',0],['Goose','veil.goose',0],
- ['West Reach','west.byre'],['Oakmere','oak.sheepfold'],['Cairnmarket','cairn.pigsty'],
+ ['Still Water','west.byre'],['Sylhaven','oak.sheepfold'],['Hammer Point','cairn.pigsty'],
  ['Clay plain','field'],...Object.entries(breeds).map(([k,b])=>[b.name,k]),['Feeding time','elm.byre']]
 export async function shoot(page,out,c){
  let field

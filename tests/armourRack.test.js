@@ -46,11 +46,11 @@ test('every set and weapon in every grade, with separate ammunition',()=>{
  }
  wardrobe(p,{kind:'sword',grade:1});assert.ok(!p.gear.steel);endFitting(p);assert.equal(p.gear.steel,3)
 })
-test('Thornweir issues the Guard uniform and the Red Kilns carry the stove',()=>{
+test('Tusk Water issues the Guard uniform and the Ash Isle carry the stove',()=>{
  const stock=(id,row)=>shopPlan({id},{w:11,d:10},row).list.map(o=>o.k)
  for(const k of suits.lakeguard){
   assert.ok(stock('thorn','R2').includes(k));assert.ok(!stock('kiln','R2').includes(k))
-  assert.match(useError({},player(),{},k),/Thornweir/);assert.ok(armour[k].desc.includes('Thornweir'))
+  assert.match(useError({},player(),{},k),/Tusk Water/);assert.ok(armour[k].desc.includes('Tusk Water'))
  }
  for(const k of suits.stove)assert.ok(stock('kiln','R2').includes(k))
 })
