@@ -276,10 +276,10 @@ export function survey(chart,port,bare=false){
   // the other side of it, so that the broadest hull has room between the two.
   if(height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
   // Keep the survey draws for the old bales and pots. House seeds are deeds.
-  if(open)random()
+  if(open||id==='salt')random()
   else cargo(f*5.9,5.8,quay)
   fire(f*3.1,tip-1.5,pierY)
-  if(open)random()
+  if(open||id==='salt')random()
   else fire(f*3.7,6.3,quay)
  }
  // Stacked along the edge, so that two people with a barrow can pass, and mostly
@@ -645,6 +645,15 @@ export function survey(chart,port,bare=false){
    plot(6*f,-1.97,5.72,5.72,true,null,0,true)
   }
   lots.push({type:'throat',x:0,y:quay,z:0,a:0,w:19,d:40})
+ }
+ if(id==='salt'){
+  const standards=[]
+  for(const f of [-1,1])for(let j=0;j<4;j++){
+   const x=f*(5.58+j*1.46),z=-3-j*6.28
+   plot(x,z,1.68,1.68,true,null,0,true)
+   standards.push({x,z,y:level(x,z),h:17-j*1.75})
+  }
+  lots.push({type:'procession',x:0,y:quay,z:0,a:0,w:26,d:46,standards})
  }
  if(toll){
   for(const f of [-1,1]){

@@ -33,7 +33,7 @@ import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
 import {seasonAt} from '../shared/season.js'
-import {wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
+import {procession,wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
 
@@ -56,10 +56,15 @@ function draw(b,p,who,k,d){
   case 'fishbench':fishbench(m,p,l,k);break
   case 'throat':throat(m,d,k);break
   case 'customs':customs(m,l,k,d);break
+  case 'procession':procession(m,p,l,k);break
   case 'bones':bones(m,d,k);break
   case 'gate':own.gate(m,p,l,k);break
   case 'wall':own.wall(m,p,l,k);break
-  case 'tower':if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k);else own.tower(m,p.rad,p.h,p.cap,l,k);break
+  case 'tower':
+   if(d.port.id==='saint'||d.port.id==='crown'&&p.x<0&&p.z<-35||d.port.id==='elm'&&p.x>0&&p.z>-32)treetop(m,p,d,k)
+   else if(d.port.id==='salt')own.tower(m,p.rad,37,'keep',l,k)
+   else own.tower(m,p.rad,p.h,p.cap,l,k)
+   break
   case 'monument':own.monument(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break

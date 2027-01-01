@@ -267,3 +267,31 @@ export function wallIce(d){
  const palette={ice:pressureIce()}
  return {store:b.finish(palette),rim:c.finish(palette)}
 }
+
+// The southern stair runs between the great standards of the fleet.
+// A cutaway at each foot leaves the pennant tails free of the crowd.
+export function procession(b,p,l,k){
+ if(k===2)return
+ for(const {x,z,y,h} of p.standards){
+  const m=b.at(x,y-b.y,z)
+  if(!k){
+   m.facets('granite',0xb8b09f,0,-.37,0,.84,1.35,.68,8)
+   m.facets('marble',0xe3dace,0,.97,0,.75,1.86,.52,8)
+   m.facets('oak',soot,0,2.81,0,.23,h-2.81,.126,8)
+   m.facets('brass',brass,0,h,0,.39,1.1,.054,8)
+   m.box('oak',oak,0,h-1,.14,4.21,.21,.21)
+   const point=(i,v)=>[1.79*i,h-1-(h-5.8)*v-.19*cos(i*1.57)-.81*Math.abs(i)*v**5,.24+.21*sin(6*i+v*3)+v*v*.82]
+   for(let a=-6;a<6;a++)for(let n=0;n<7;n++){
+    const u=a/6,v=n/7,t=(a+1)/6,w=(n+1)/7
+    const x=Math.abs(a+.5),crown=x<4&&(n===3||n===2&&(x>3||x<1))
+    m.face('flag',x>5||n===6?brass:crown?0xffda76:l.dye,point(u,w),point(t,w),point(t,v),point(u,v),.78)
+   }
+  }else{
+   m.facets('brass',brass,0,2.46,0,.62,.36,.62,8)
+   for(const g of sides){
+    m.beam('brass',brass,[0,4.38,0],[g*1.02,4.84,0],.12)
+    m.lamp(g*1.02,4.84,0,1.7,{glow:3.2})
+   }
+  }
+ }
+}
