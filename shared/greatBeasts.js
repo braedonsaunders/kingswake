@@ -1,6 +1,8 @@
 import {reserveAt} from './reserves.js'
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ rootsnare:{name:'Root-Snare',cost:24,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
+ veilsight:{name:'Veil-Sight',cost:16,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
  stoneskin:{name:'Stone-Skin',cost:13,line:'Hold comma to turn claws, arrows and cold. Your feet weigh a ton.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
@@ -63,6 +65,12 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={
+ pineweaver:{name:'Pine-Hollow Weaver',gift:'rootsnare',hollow:true,x:1466,z:5616,r:34,voice:'rope',
+  hint:'The needles stir underfoot. Step clear. Cut the cords or burn them.',
+  moves:['pin','pendulum','shroud'],quarry:{hp:760,body:[1.12,1.75,3.48],head:[1.74,2.65,.68],warn:22,run:6.4}},
+ hollowking:{name:'Hollow-King',gift:'veilsight',hollow:true,fog:true,x:31167,z:5353,r:70,voice:'bell-ship',
+  hint:'Trust the tracks. Step inside his antlers.',
+  moves:['whitehart','tines'],quarry:{hp:890,body:[.69,1.77,3.05],head:[2.04,3.65,.46],warn:24,run:9}},
  marshdrake:{...drake,x:-14957,z:93},
  silt:{...drake,x:15890,z:4315},
  rushes:{...drake,x:-8498,z:-12640},
@@ -106,7 +114,7 @@ export function timber(v,x,z,r){
 // the loose blocks on its floor can move. Keep the whole place off claims.
 export const cut=dens.quarrywarden
 export const wildGround=(v,a)=>!reserveAt(a.x,a.z)&&!v.holds?.some(h=>Math.hypot(h.x-a.x,h.z-a.z)<=400+a.r+5)&&
- !v.builds?.some(b=>Math.abs(b.x-a.x)<a.r+16&&Math.abs(b.z-a.z)<a.r+16)
+ !v.builds?.some(b=>a.hollow&&['cottage','harbour','claim'].includes(b.kind)&&Math.hypot(b.x-a.x,b.z-a.z)<=405+a.r||Math.abs(b.x-a.x)<a.r+16&&Math.abs(b.z-a.z)<a.r+16)
 export const wall={x:cut.x-4,z:cut.z}
 export function granite(v,x,z,r,y,clear=false){
  if(Math.abs(x-cut.x)>42||Math.abs(z-cut.z)>42||!clear&&!wildGround(v,cut))return false
@@ -114,7 +122,22 @@ export function granite(v,x,z,r,y,clear=false){
  if(!q?.fell&&Math.abs(x-wall.x)<1.18+r&&Math.abs(z-wall.z)<5.45+r&&(y==null||y<12.4))return true
  return q?.blocks?.some(b=>(y==null||y<b.y+1.98&&y>b.y-.28)&&(x-b.x)**2+(z-b.z)**2<(1.07+r)**2)
 }
+// Surveyed leaders around the hollow. A cord goes when either tree falls.
+export const stems=[
+ ['9jz683',1455.5,5612.5],['9jygxx',1465.5,5608.5],['9jz687',1474.5,5613.5],
+ ['9k0ksm',1468.5,5623.5],['9k0ksk',1461.5,5624.5],['9k0ksi',1452.5,5620.5],
+ ['9jx2df',1454.5,5601.5],['9jx2dj',1474.5,5599.5],['9jz689',1481.5,5612.5],
+ ['9k1zd4',1479.5,5633.5],['9k437p',1464.5,5643.5]
+].map(([id,x,z])=>({id,x,z}))
+export const cords=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4],[0,6],[6,7],[7,8],[8,9],[9,10],[10,5]].map(([a,b])=>[stems[a],stems[b]])
+export const threaded=(v,e,i)=>!(e?.cut&1<<i)&&cords[i].every(n=>!v.felled[n.id])
+export const procession=[[31115,5323],[31132,5333],[31150,5343], [31167,5353]].map(([x,z])=>({x,z}))
 export const greatBlows={
+ pin:{wind:1.2,lock:1.2,reach:32,damage:19,rest:1.67,label:'Stirring needles',sound:'rope'},
+ pendulum:{pose:'leap',wind:1.55,lock:.96,reach:3.13,damage:38,rest:2.13,label:'Swing',sound:'draw-heavy',speed:12,heavy:true},
+ shroud:{wind:1.67,lock:1.22,reach:26,damage:11,rest:2.64,label:'Cocoon',sound:'furl'},
+ whitehart:{pose:'charge',wind:1.82,lock:1.28,reach:3.07,damage:41,rest:2.34,label:'Pale charge',sound:'bell-ship',speed:13,heavy:true},
+ tines:{pose:'sweep',wind:1.31,lock:.79,reach:4.24,damage:32,rest:1.7,label:'Hook · Step in',sound:'draw-point',arc:-.26},
  bough:{pose:'scythe',wind:1.91,lock:1,reach:6.7,damage:49,rest:2.1,label:'Low branch',sound:'fall',arc:-.3,heavy:true},
  uproot:{pose:'quake',wind:2.39,lock:1.54,reach:6.3,damage:56,rest:2.7,label:'Roots',sound:'stomp',arc:-1,heavy:true},
  heave:{wind:2.65,lock:1.42,reach:31,damage:36,rest:2.54,label:'Thrown stone',sound:'fall',heavy:true},

@@ -152,6 +152,10 @@ export function hitAnimal(game,e,p,n,knife=false){
   onJobHuntKill(game.world,p,e)
  }
  if(e.den){
+  if(e.kind==='pineweaver'&&!e.hp){
+   e.y=game.t.height(e.x,e.z)
+   for(const q of game.active.values())if(distance(q,e)<70)q.bound=q.hung=0
+  }
   if(e.hp&&!e.index&&dens[e.den].gift)(w.denWounds??={})[e.id]={hp:e.hp,maxHp:e.maxHp,stage:e.stage,plates:e.plates,dry:e.dry}
   if(e.hp&&!e.target&&e.kind!=='entling'){
    if(!dens[e.den].wood)e.target=p.id
@@ -214,11 +218,13 @@ export function survey(game,players){
 }
 const clear=(game,h,x,z,job)=>job?(floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
 function stride(game,e,yaw,amount,straight=false){
+ if(e.snared>game.w.time)amount*=.36
  const {t,w,nodes}=game,h=game.hunt.herds.get(e.id),r=animalSpec(e.kind).body[0]*e.scale
  const side=e.index%2?1:-1
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.water?-.44:perchHeight(t,h,x,z)
-  if(h.water?t.height(x,z)>-.65||refuge(game.world,{x,z},true):abs(y-e.y)>.66||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
+  if(h.hollow&&distance({x,z},h)>h.r)continue
+  if(h.water?t.height(x,z)>-.65||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
@@ -295,7 +301,7 @@ function trail(game,e,h){
 function finish(game,e,hit){
  const m=attacks[e.move],now=game.w.time
  e.wind=e.launch=e.running=e.speed=0
- e.swung=now;e.next=now+m.rest
+ e.swung=now;e.next=now+m.rest*(e.burn?.53:1)
  if(!hit){
   e.open=now+m.rest*.86
   miss(game,e)
@@ -311,6 +317,7 @@ function strike(game,e,p,{defend,visible,stance}){
  if(e.launch-now>m.lock)e.yaw=heading(e,p)
  if(now+.0001<e.launch)return
  if(m.speed){
+  if(e.snared>now){e.wind+=.064;e.duration+=.064}
   if(!e.running)e.running=now
   // Stop at paw's length on a hit. Otherwise carry through the gap.
   const across=abs((p.x-e.x)*cos(e.yaw)+(p.z-e.z)*sin(e.yaw))
@@ -333,6 +340,7 @@ function strike(game,e,p,{defend,visible,stance}){
    return
   }
   finish(game,e,true)
+  if(e.move==='tines'&&gap<2.46){e.open=now+1.5;return}
   defend(game,p,e,m.damage,m.heavy?'crush':e.move)
   const s=stance(game,p)
   s.previous=e.id;s.pause=now+.64
@@ -430,6 +438,7 @@ function fleeLog(e,h,foe){
  }
 }
 function respond(game,e,players,refs,pack){
+ if(e.rooted>game.w.time){e.speed=0;calm(e);return}
  if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(e.placeAnimal)return respondPlace(game,e,players)
  const {hunt,w}=game,now=w.time,s=animalSpec(e.kind),h=hunt.herds.get(e.id)

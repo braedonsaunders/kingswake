@@ -1,3 +1,5 @@
+import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
+import {issueGear} from './workshop.js'
 import {isNight} from '../shared/talk.js'
 import {denSeason,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
@@ -41,12 +43,15 @@ export function surveyDens(game,players){
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
   if(!e&&(!local.length||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
-  const season=denSeason(game.t,a,now)&&!refuge(game.world,a,a.water)
-  const wanted=season&&(!a.wood||wildGround(w,a))&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
+  const season=(denSeason(game.t,a,now)||a.fog&&a.hollow&&e?.target)&&!refuge(game.world,a,a.water)
+  const wanted=season&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
+   const gift=remembered(game.world.active.get(q.id),kind)
+   return !gift||kind==='hollowking'&&!gift.antler
+  })
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
-  }else if(e.hp<=0?now>e.fell+2:!wanted&&(a.wood||!e.target||!dark)){
+  }else if(e.hp<=0?now>e.fell+(a.hollow?4:2):!wanted&&(a.hollow||a.wood||!e.target||!dark)){
    for(const o of Object.values(hunt.animals))if(o.group===e.group){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -65,12 +70,21 @@ export function bloodKill(game,e,p){
  if(who)for(const ally of beside(world,who,55,e))ids.add(ally.id)
  for(const id of ids){
   const o=world.active.get(id)
-  if(!o||remembered(o,e.den))continue
+  const previous=remembered(o,e.den)
+  if(!o||previous&&!(key==='veilsight'&&!previous.antler))continue
+  if(key==='rootsnare'){
+   reward(world,o,{stave:2,ribs:2})
+   world.msg('Two heartwood bow staves and two sets of living ribs.','success',id)
+  }
+  if(key==='veilsight'){
+   issueGear(o,'spear',3);o.kingSpear=true
+   world.msg('His old spear. An antler charm saves a quarter of each breath.','success',id)
+  }
   if(den===cut){
    reward(world,o,{ore:8,bar:3,stone:12})
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
-  ;(o.gifts??={})[key]={at:w.time}
+  ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
   o.blood=key;o.untilBlood=0;o.breath=100
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
  }
@@ -137,6 +151,10 @@ function focus(e,players,home){
 }
 
 export function hideDamage(e,p,n,now,kind){
+ if(e.kind==='pineweaver'&&!e.target&&!e.burn&&p.posture&&distance(p,e)<4&&kind!=='pierce'){
+  e.heart=now
+  return max(269,n*4)
+ }
  if(e.kind==='quarrywarden'){
   if(kind==='pierce'){delete e.bleed;return 1}
   const dry=e.dry>now,heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'&&['sword','axe','pick','hammer','spear'].includes(p.tool)
@@ -182,7 +200,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(!e.hp)return
  const now=game.w.time,home=e.meeting?game.hunt.herds.get(e.id):dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
- if(home.wood&&!wildGround(game.w,home)){calm(e);return}
+ if((home.wood||home.hollow)&&!wildGround(game.w,home)){calm(e);return}
  if(home===cut&&game.w.fields?.some(f=>f.k==='firepot'&&f.land<=now&&f.until>now&&distance(e,f)<3.5&&Math.abs(e.y-f.y)<4))e.dry=now+16
  if(e.calm||e.stun>now)return
  if(home.water){
@@ -210,14 +228,27 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
   players=players.filter(o=>o.id===e.enemy||hitBy(e).includes(o.id))
  }
+ const spider=e.kind==='pineweaver',king=e.kind==='hollowking'
+ if(spider)web(game,e,players)
+ let pilgrim
+ if(king&&!e.target){
+  pilgrim=pilgrims(game,e,players)
+  if(!pilgrim){
+   const guest=focus(e,players,home)
+   if(guest)e.yaw=heading(e,guest)
+   return
+  }
+ }
  const sleeping=e.kind==='barkback'&&!isNight(now)
- const p=sleeping?null:e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
+ const p=pilgrim||(sleeping?null:e.wind?players.find(q=>q.id===e.target):focus(e,spider&&!e.target?players.filter(o=>!quiet(e,o,game)):players,home))
+ if(spider)climb(game,e,p)
  if(e.index&&(!chief?.hp||e.flee>now)){
   if(distance(e,home)<home.r)stride(game,e,heading(chief||home,e),.61)
   return
  }
  if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
+  if(home.hollow){delete e.mirrors;delete e.aim;e.stage=0}
   if(home.wood){
    e.sit=sleeping||distance(e,home)<1.6||!stride(game,e,heading(e,home),s.run*.1)
    delete e.aim
@@ -235,21 +266,23 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
+  if(spider&&e.aim)return catchRoots(game,e,p,players,refs,finish,attacks[e.move])
   if(home===cut&&(e.move==='heave'||e.move==='rockfall'))return moveStone(game,e,p,players,refs,finish)
   return strike(game,e,p,refs)
  }
  if(e.open>now||e.swung+.45>now)return
  if(!e.target){
-  if(d>s.warn&&!(home.wood&&e.flash>now)||e.index&&!chief.target||!e.meeting&&!challengeAt(game.world,p,e.group,!!home.gift||!!home.mark))return
+  if(!pilgrim&&d>s.warn&&!(spider&&e.burn)&&!(home.wood&&e.flash>now)||e.index&&!chief.target||!e.meeting&&!challengeAt(game.world,p,e.group,!!home.gift||!!home.mark))return
   e.warn=now+(e.index?1.75:1.45)
   e.wait=now
   if(!e.index)game.msg(home.hint,'',p.id)
  }
  e.target=p.id
+ if(spider)e.stage=e.burn||e.hp<e.maxHp*.48?2:1
  if(home.wood)e.sit=false
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}
  e.warn=0;e.calmness=0
- if(!e.index){
+ if(!e.index&&!spider){
   const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
   if(home.gift&&stage>e.stage&&!(e.call+5>now)){
    e.stage=stage
@@ -262,8 +295,13 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  const busy=refs.stance(game,p).pause>now||pack.some(o=>o!==e&&o.wind&&o.target===p.id)||game.w.enemies.some(o=>o.target===p.id&&o.wind)
  const face=cos(heading(p,e)-p.yaw)>-.25
  const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
+ if(spider&&p.bound>now)return
  if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
-  if(home.water||home.wood)return
+  if(home.water||home.wood||spider)return
+  if(king){
+   if(d<10&&e.move==='tines')stride(game,e,a+Math.PI,.56)
+   return
+  }
   return circle(game,e,a,d,e.index?6:4.7,stride)
  }
  const bull=e.kind==='irontusk'
@@ -276,6 +314,11 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  // four metres makes every exchange another leap against a standing guard.
  const far=home.water&&p.row?3.94:bull?3:home.pack&&e.move==='bound'?6:2.58
  let move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3]
+ if(spider){
+  move=home.moves[e.beat%3]
+  if(e.stage===2&&d>5&&move==='pendulum'&&d>13)return stride(game,e,a,e.burn?.82:.54)
+ }
+ if(king)move=d>4.22?'whitehart':'tines'
  if(home.mark)move=e.beat%2?'uproot':'bough'
  if(home===cut){
   const q=game.w.quarry
@@ -291,12 +334,15 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   if(move==='rockfall')e.yaw=-Math.PI/2
  }
  const m=attacks[move]
- if(move!=='rockfall'&&(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
+ if(!spider&&move!=='rockfall'&&(d>(e.index?4.4:m.speed?king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
  if(move!=='rockfall')e.yaw=a
  delete e.aim
+ if(move==='pin'||move==='shroud')e.aim={x:p.x,y:game.t.height(p.x,p.z),z:p.z}
+ if(move==='whitehart')apparitions(game,e,p)
+ else if(king)delete e.mirrors
  e.move=move;e.beat++
  e.launch=now+m.wind
  e.duration=m.wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)

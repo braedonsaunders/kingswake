@@ -945,6 +945,9 @@ function attack(fill=false,special=false,load=false){
   if(brush.level&&g.digAt?.level!=null&&g.digAt.hi==null)return
  }
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
+ if(g.p.travel?.bound>g.w.time){
+  nextHit=g.clock+.34;g.swing=.001;send('combat',{move:'escape'});return
+ }
  // A ramp is one piece of work for one press. Held down it would start on
  // the next one from wherever the look has gone.
  if(g.p.tool==='shovel'&&climbing()){if(!lanePress)return;lanePress=false}
