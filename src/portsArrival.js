@@ -295,3 +295,34 @@ export function procession(b,p,l,k){
   }
  }
 }
+
+// A double stair of split cedar. The long edges follow the old slope,
+// so the rise underfoot stays the same on either side of the roots.
+export function heartTree(b,d,l,k){
+ const r=2.25,x=-1.9,z=-14,y=d.level(x,z)-b.y
+ tree(b.at(x,y,z),r,19,'watch',l,k,-2.1)
+ if(k!==1)return
+ const n=Math.ceil((d.court-d.quay)/.14),rise=t=>(d.court-d.quay)*t
+ for(const f of sides){
+  const point=(i,u,h)=>{
+   const t=i/n,s=sin(t*PI)
+   return [x+1.9*(1-s)+f*(1.64+(f<0?2.35:3.02)*s+u*(1.48+.32*s)),h,-5-18*t]
+  }
+  for(let i=0;i<n;i++){
+   const y=rise((i+.5)/n)+.066
+   const [a,c,e,g]=[point(i,-f,y),point(i,f,y),point(i+1,f,y),point(i+1,-f,y)]
+   b.face('oak',i%4?0xb78651:0xa4774b,a,c,e,g,.88)
+   b.face('oak',soot,point(i,-f,y-.18),point(i,f,y-.18),c,a)
+   b.beam('oak',honey,a,c,.06,.045)
+  }
+  const tips=[]
+  for(let j=0;j<5;j++){
+   const t=.2+.15*j,[u,h,v]=point(n*t,-1,rise(t))
+   const up=3.2+.64*sin(t*PI),to=[u+.61*f,h+up+.15,v]
+   b.tube('bark',0x5b3d29,[[u,h-.13,v],[u-.1*f,h+up*.62,v],[u+.23*f,h+up,v],to,[u+.89*f,h+up+.52,v]],a=>.158-.129*a,6)
+   b.lamp(...to,1.25,{tint:0xbde9af,glow:3.2})
+   tips.push([u-.1*f,h+.91,v])
+  }
+  b.tube('oak',oak,tips,.083,6)
+ }
+}
