@@ -4,6 +4,8 @@ import {toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
+import {quay} from './stockShips.js'
+import {gangway} from '../shared/gangway.js'
 import {kinfolk} from './clans.js'
 import {drove} from './flocks.js'
 import {keptAnimal,byFold} from '../shared/keptAnimals.js'
@@ -17,7 +19,6 @@ import {subscribe} from './ventures.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
 import {powderName} from '../shared/settle/powder.js'
-import {pullUp} from './navy.js'
 import {freeSkiff,buySloop,outside,fleetLog,build,layEscort} from './flotilla.js'
 import {giveFlag} from './colours.js'
 import {beside} from './rejoin.js'
@@ -129,6 +130,24 @@ card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Back
   }
  }
  stand(world,p,x+(i%2?4.8:0),z+48.5+Math.floor(i/2)*1.3,iceHeight)
+ p.travel.pitch=-.16
+}})
+
+card('Animals','stalls','All aboard at Still Water','E at the plank to load or unload. Take the wheel and find another quay.',5,{time:680,place(world,p,i){
+ const {w,atlas}=world,v=w.province
+ if(!i){
+  const s=helm(world,p,'longbarge')
+  pullUp(world,s,atlas.ports.find(o=>o.id==='west'))
+  const g=gangway(atlas,v,s),points=quay(world,g,6)
+  p.flock={heads:points.slice(0,4).map((q,k)=>({...keptAnimal(++w.serial,p,'sheep',.14+k*.23,q),r:.4})),rest:w.time+100}
+  p.companion=keptAnimal(++w.serial,p,'dog',2,points[5])
+  p.companion.wait=true
+  v.pups={2:w.time+2400}
+  p.goods.grain=4
+ }
+ const ship=Object.values(world.people).find(o=>o.ship?.hull==='longbarge').ship
+ const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
+ stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
  p.travel.pitch=-.16
 }})
 

@@ -336,7 +336,6 @@ function feedSpot(layout,a,i,n,fx,fz,out){
 }
 
 const _goal={x:0,z:0}
-// Step every animal in the yard by dt seconds. Zero heap allocations per frame.
 // The same personal space applies on either side of a gate.
 export function separation(a,o,scale=1){
  const dx=a.x-o.x,dz=a.z-o.z,space=(a.r+o.r+.14)*scale,d2=dx*dx+dz*dz
@@ -344,6 +343,7 @@ export function separation(a,o,scale=1){
  const d=sqrt(d2)
  return (space-d)/(space*d)
 }
+// Step every animal in the yard by dt seconds. Zero heap allocations per frame.
 export function stepYardHerd(herd,dt,t,opts={}){
  const {animals,layout,rnd}=herd,n=animals.length
  if(!n||!(dt>0))return
