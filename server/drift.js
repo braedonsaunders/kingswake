@@ -3,11 +3,11 @@ import {quayGuard} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
 import {newItem} from '../shared/kit.js'
 import {whereabouts} from '../shared/crewmates.js'
-import {crowns} from '../shared/purse.js'
+import {crowns,silver} from '../shared/purse.js'
 import {castDrift} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {give as credit,reward as award} from './goods.js'
-import {charts,readable,reachChest,slipsFound,missingPins,finds,fares,bottleAt,adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
+import {charts,chartWing,readable,reachChest,slipsFound,missingPins,finds,fares,bottleAt,adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
 import {siteById,sites} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {townAt} from '../shared/lakeside.js'
@@ -43,7 +43,19 @@ export function treasureAction(world,p,a){
  }
  if(typeof a.id!=='string'||!p.maps.includes(a.id)||!Object.hasOwn(hoards,a.id))return
  if(a.op==='unfold'){
-  const h=hoards[a.id]
+  const h=hoards[a.id],seam='joined.'+h.half,wing=h.half&&chartWing(p,a.id)
+  if(wing&&!p.tales.includes(seam)){
+   // Both owners must actually unfold their paper. Clan copies alone
+   // cannot supply the missing piece.
+   const spread='spread.'+a.id
+   if(!p.tales.includes(spread))p.tales.push(spread)
+   const mate=(p.kin||[]).map(id=>world.active.get(id)).find(q=>q?.maps.includes(a.id)&&q.tales.includes(spread)&&chartWing(q,a.id)===(wing==='left'?'right':'left'))
+   if(mate){
+    p.tales.push(seam)
+    world.emit({type:'map',only:p.id,id:a.id,joined:true})
+   }
+   world.tell(p)
+  }
   for(const id of p.kin||[]){
    const friend=world.active.get(id)
    if(!friend)continue
@@ -52,8 +64,10 @@ export function treasureAction(world,p,a){
     friend.maps.push(a.id);changed=true
     world.emit({type:'map',only:id,id:a.id,shared:true})
    }
-   const seam='joined.'+h.half
-   if(h.half&&p.tales.includes(seam)&&!friend.tales.includes(seam)){friend.tales.push(seam);changed=true}
+   if(h.half&&p.tales.includes(seam)&&!friend.tales.includes(seam)){
+    friend.tales.push(seam);changed=true
+    world.emit({type:'map',only:id,id:a.id,joined:true})
+   }
    if(changed)world.tell(friend)
   }
   return
@@ -106,9 +120,10 @@ export function digHoard(world,p,hit){
 const seals=['captainPouch','pursePouch','coinPouch'].map(k=>[k,valuables[k].silver/valuables.coinPouch.silver])
 export function divideChest(value,count){
  const shares=Array.from({length:count},()=>({}))
- const bar=value>=100&&2*(value-100)>=count-1
+ const total=silver(value),ingot=valuables.goldBar.silver,small=valuables.coinPouch.silver
+ const bar=total-ingot>=small*(count-1)
  if(bar)shares[0].goldBar=1
- const units=(value-(bar?100:0))*2
+ const units=(total-(bar?ingot:0))/small
  const start=bar&&count>1?1:0,crew=count-start
  for(let i=start;i<count;i++){
   let left=floor(units/crew)+(i-start<units%crew?1:0)
@@ -145,7 +160,8 @@ function uncover(world,p,id,hit){
   for(const [i,q] of near.entries()){
    if(shares){
     award(world,q,shares[i])
-    world.msg('Your share · '+Object.entries(shares[i]).map(([k,n])=>n+' × '+cargoNames[k]).join(' · '),'success',q.id)
+    const items=Object.entries(shares[i]),worth=items.reduce((sum,[k,n])=>sum+n*valuables[k].silver,0)
+    world.msg('Your share · '+worth+' silver in '+items.map(([k,n])=>n+' × '+cargoNames[k]).join(' · '),'success',q.id)
     world.tell(q)
    }else credit(q,{gold:14})
    if(h.find){

@@ -3,6 +3,7 @@
 const silverPerCrown=10
 const perSilver=100,unit=perSilver*silverPerCrown
 export const copper=n=>Math.round(n*unit)
+export const silver=n=>copper(n)/perSilver
 export const amountOf=n=>n/unit
 export const exactCoin=n=>Number.isFinite(n)&&Number.isSafeInteger(copper(n))&&amountOf(copper(n))===n
 export const plusCoin=(a,b)=>amountOf(copper(a)+copper(b))

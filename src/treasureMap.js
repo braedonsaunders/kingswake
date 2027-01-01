@@ -65,7 +65,7 @@ function courses(c,h){
 
 // Somebody's drawing of a piece of shore, in ink on a page that has been wet.
 // The coast in it is the real one. That is the whole trick.
-export function drawTreasure(canvas,id,chart,done,open=true,slips=[]){
+export function drawTreasure(canvas,id,chart,done,open=true,slips=[],wing){
  const h=hoards[id],W=canvas.width,H=canvas.height,c=canvas.getContext('2d'),seed=[...id].reduce((a,k)=>a*31+k.charCodeAt(0)|0,7)%997
  const k=2*h.r/W,cx=h.x+(hash(seed,1)-.5)*h.r*.8,cz=h.z+(hash(seed,2)-.5)*h.r*.5,X=x=>(x-cx)/k+W/2,Z=z=>(z-cz)/k+H/2
  const rough=(x,y,s=1)=>[x+(hash(x*.7,y*.3+seed)-.5)*s,y+(hash(y*.9,x*.4+seed)-.5)*s]
@@ -144,16 +144,17 @@ export function drawTreasure(canvas,id,chart,done,open=true,slips=[]){
  // --- a rose, and a bar for the distance
  {const x=W-52,y=52;c.save();c.translate(x,y);c.strokeStyle=c.fillStyle='#4a2c18';c.lineWidth=1.2;for(let i=0;i<8;i++){c.save();c.rotate(i*PI/4);const L=i%2?13:25;c.beginPath();c.moveTo(0,-L);c.lineTo(4,-5);c.lineTo(0,0);c.closePath();c.fill();c.beginPath();c.moveTo(0,-L);c.lineTo(-4,-5);c.lineTo(0,0);c.closePath();c.stroke();c.restore()}c.font='600 13px Cinzel, Georgia, serif';c.textAlign='center';c.fillText('N',0,-29);c.restore()}
  // --- the way in, and the cross
- {const x=X(h.x),y=Z(h.z);let shore=null;for(let r=1;r<90&&!shore;r++)for(let a=0;a<24;a++){const u=x+r*S*cos(a*PI/12),v=y+r*S*sin(a*PI/12);if(at(floor(u/S),floor(v/S))<-.5){shore=[u+16*cos(a*PI/12),v+16*sin(a*PI/12)];break}}
+ if(!wing||open){const x=X(h.x),y=Z(h.z);let shore=null;for(let r=1;r<90&&!shore;r++)for(let a=0;a<24;a++){const u=x+r*S*cos(a*PI/12),v=y+r*S*sin(a*PI/12);if(at(floor(u/S),floor(v/S))<-.5){shore=[u+16*cos(a*PI/12),v+16*sin(a*PI/12)];break}}
   if(shore){c.setLineDash([5,6]);c.strokeStyle='#7a2415';c.lineWidth=1.8;c.beginPath();c.moveTo(...shore);c.quadraticCurveTo((shore[0]+x)/2+12,(shore[1]+y)/2-10,x,y);c.stroke();c.setLineDash([])}
   c.strokeStyle='#8f1f12';c.lineWidth=4.2;c.beginPath();c.moveTo(x-10,y-9);c.quadraticCurveTo(x,y+1,x+11,y+10);c.moveTo(x+10,y-10);c.quadraticCurveTo(x+1,y,x-9,y+11);c.stroke()}
  for(let i=0;i<3;i++){const x=W*hash(i,seed+8),y=H*hash(i,seed+9),r=14+22*hash(i,seed+10),g=c.createRadialGradient(x,y,r*.7,x,y,r);g.addColorStop(0,'rgba(110,70,30,.05)');g.addColorStop(.86,'rgba(110,70,30,.16)');g.addColorStop(1,'rgba(110,70,30,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
  if(h.half&&!open){
   c.save();c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.beginPath()
-  c.moveTo(W,0);c.lineTo(W,H)
-  for(let i=0;i<=70;i++)c.lineTo(181+hash(i,seed)*23,H-i*6)
+  const right=wing==='right',edge=right?0:W
+  c.moveTo(edge,0);c.lineTo(edge,H)
+  for(let i=0;i<=70;i++)c.lineTo((wing?308:181)+hash(i,seed)*23,H-i*6)
   c.closePath();c.fill();c.restore()
-  c.save();c.translate(118,209);c.rotate(-PI/2);c.translate(-320,0)
+  c.save();c.translate(right?352:wing?288:118,209);c.rotate(-PI/2);c.translate(-320,0)
   letter(c,'One wing missing',0,23,'#831c12');c.restore()
  }
  if(done)stamp(c)

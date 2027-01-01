@@ -5,6 +5,7 @@ import {boulder,log,rowboat,grey} from './backwoods.js'
 import {single,has} from './props.js'
 import {makeFolk} from './folk.js'
 import {glowball} from './beacons.js'
+import {treasureHeap} from './treasureHeap.js'
 import {drawTreasure} from './treasureMap.js'
 import {charts,hoards,hoardIds} from '../shared/treasure.js'
 import {chartSite,sites,visited} from '../shared/sites.js'
@@ -16,7 +17,7 @@ const races=Object.entries(charts).filter(([,h])=>h.rival)
 // buried things, and one small light that follows whoever caught it.
 export function makeDrift(scene,chart,g,palette){
  const afloat=new Map(),spots=new Map(),shows=[]
- g.drawTreasure=(c,m)=>drawTreasure(c,m.id,chart,m.done,m.open,m.slips)
+ g.drawTreasure=(c,m)=>drawTreasure(c,m.id,chart,m.done,m.open,m.slips,m.wing)
  const built=(draw)=>{const b=new Mason();draw(b);return b.finish(palette)}
  const clear=root=>{root.traverse(m=>{if(m.isGoods||m.userData.shared)return;m.geometry?.dispose();if(m.userData.own)m.material.dispose()});root.removeFromParent()}
  function launch(o){
@@ -66,8 +67,11 @@ export function makeDrift(scene,chart,g,palette){
    }
    b.box('brass',brass,0,.33,.35,.15,.15,.04)
    b.box('plain',iron,0,.363,.374,.037,.075,.012)
-   if(open)b.box('oak',0x442e19,0,.17,0,.92,.175,.55)
-   if(open)for(let i=0;i<60;i++)b.round('brass',i%5?brass:0xd9cab1,(hash(i,2)-.5)*.78,.345+hash(i,6)*.015,(hash(i,8)-.5)*.39,.04,.014,.04,9)
+   b.box('oak',0x3c2619,0,.175,0,.88,.135,.53)
+   if(open)for(const f of [-1,1]){
+    b.box('oak',0x342116,.438*f,.427,0,.013,.061,.53)
+    b.box('oak',0x342116,0,.427,.264*f,.88,.061,.013)
+   }
   })
   const top=built(lid=>{
    const wood=0x754626,iron=0x373c36
@@ -85,6 +89,7 @@ export function makeDrift(scene,chart,g,palette){
   top.position.set(0,.515,-.31)
   if(open)top.rotation.x=-1.95
   root.add(top)
+  if(open)root.add(treasureHeap())
   return root
  }
  // Three stones and two sticks. It is easy to walk past.
@@ -139,7 +144,10 @@ export function makeDrift(scene,chart,g,palette){
    }
    const root=new T.Group();root.position.set(m.x,chart.height(m.x,m.z)-.12,m.z);root.rotation.y=g.walker?Math.atan2(g.walker.x-m.x,g.walker.z-m.z):0;scene.add(root)
    if(has('chest')){const c=single('chest',{close:true});c.children[0]?.scale.setScalar(1);c.traverse(q=>{q.userData.shared=true;q.castShadow=true});root.add(c)}
-   const top=built(b=>{b.box('oak',0x4a3423,0,-.3,0,1.05,.32,.62);for(let i=0;i<90;i++){const a=i*2.4,k=Math.sqrt(hash(i,1)),r=.4*k;b.at(1.1*r*sin(a),.6+.13*(1-k*k)+.012*(i%4),.62*r*cos(a),i,.5*(hash(i,3)-.5)).round('brass',i%3?0xffd060:0xffe79a,0,0,0,.034,.008,.034,9)}});root.children[0].add(top)
+   const heap=treasureHeap()
+   heap.position.y=.18
+   if(!root.children.length)root.add(new T.Group())
+   root.children[0].add(heap)
    root.scale.setScalar(1.3);const glow=glowball(0xffd070,2.1);glow.position.y=.95;glow.userData.own=true;root.add(glow);shows.push({root,glow,t:0})
    if(g.walker&&hypot(g.walker.x-m.x,g.walker.z-m.z)<60)g.sound?.play('treasure',1)
    if(m.by===g.p.id)g.places.say(hoards[m.id].name,'It is all still here. Somebody pushed the lid down with both hands and walked away, meaning to come back.',{big:true,kind:'Dug up',note:m.cargo?'Shared among those present':'+'+crowns(m.gold+14),time:8})

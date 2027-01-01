@@ -42,7 +42,7 @@ export const charts={
  knot:page('An empty hammock',36205,-1764,490,72,'Heyworth Island. A hammock tied at both ends and a stone in the middle. Read the tally board before you dig.',{grave:'Forty years at the oars. Let him sleep.'}),
  bell:page('The long silence',37988,4265,730,145,'Callander Narrows, four below. / Three brass pins to let me go. / West, north-west, then Iron’s shore. / Listen for a rival oar.',{verse:true,rival:true,bed:-3.81,find:'staff',pins:['toll','deepWatch','nail']}),
  fare:page('Paid in full',33120.04,-8468.98,440,82,'Put four receipts together. Take them to the watch on the main pier at High-Anchor before sundown.',{half:'crown.fare',joined:'High-Anchor. Swim beneath the left edge of the main pier, twenty-nine metres out from the quay. Four metres down, beneath the place she stands watch.',bed:-4,find:'longsword'}),
- gullWake:page('A bell without a tongue',-33315,2353,920,27,'In Warren Bay the bell went over first. The box followed. Look down four metres for the brass lock.',{bearings:['Gull Island','Blind Bay'],bed:-4.08}),
+ gullWake:page('A bell without a tongue',-33492,1238,920,27,'North-east of Gull Island the bell went over first. The box followed. Look down four metres for the brass lock.',{bearings:['Gull Island','Warren Bay'],bed:-4.10}),
  rushes:page('The short oar',-35597,9253,450,25,'Daoust Bay. Row east-north-east, 068°. When the banks fit the drawing, go another forty-seven metres straight on. Reach under the bow.',{view:23,bed:-1.14}),
  redThwart:page('A red thwart',-26185,3868,520,33,'Look due south in Rogers Bay. The man in the bow drew this. He counted forty-seven metres from here to the box, then fell in measuring the last one.',{view:25,bed:-1.4}),
  thimble:page('The sailmaker’s thimble',-25333,-84.75,680,38,'Jennings Point. A seam in the rock just above the water swallowed my thimble. On a second visit, with a mallet, it swallowed rather more.',{bearings:['Playfair Point','Merganser Bay'],cache:true}),
@@ -89,6 +89,7 @@ export const finds={
  longsword:['The Last Fare',11,'The girl from the crossing grew up to guard the quay. Her goat-hilted long sword gives reach.']
 }
 
+export const chartWing=(p,id)=>p.tales.includes('right.'+id)?'right':p.tales.includes('left.'+id)?'left':null
 export function readable(h,p,w){
  if(h.half&&!p.tales?.includes('joined.'+h.half))return false
  const clock=((w.time+620)%2400+2400)%2400

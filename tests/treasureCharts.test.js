@@ -181,3 +181,15 @@ test('crew on the bank share the thaw, the diver at the old hole does not, and a
  open()
  assert.equal(JSON.stringify([ally.goods,p.goods,ally.gold,p.gold]),take)
 })
+
+test('the two whole-degree bearings meet at the submerged bell off Gull Island',()=>{
+ const w=new World(),h=charts.gullWake
+ for(const [i,name] of h.bearings.entries()){
+  const at=places.find(p=>p.name===name),a=[44,345][i]*Math.PI/180
+  const dx=h.x-at.x,dz=h.z-at.z
+  assert.ok(Math.abs(dx*Math.cos(a)+dz*Math.sin(a))<.25)
+  assert.ok(dx*Math.sin(a)-dz*Math.cos(a)>0)
+ }
+ assert.ok(w.atlas.water(h.x,h.z))
+ assert.ok(Math.abs(w.atlas.height(h.x,h.z)-h.bed)<.05)
+})

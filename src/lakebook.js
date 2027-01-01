@@ -19,7 +19,7 @@ import {kinds} from '../shared/gazetteer.js'
 import {chartSite,sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
-import {hoards,readable,fares,finds,slipsFound,missingPins} from '../shared/treasure.js'
+import {hoards,chartWing,readable,fares,finds,slipsFound,missingPins} from '../shared/treasure.js'
 import {keeps} from '../shared/keeps.js'
 import {dogs} from '../shared/dogs.js'
 import {culprits} from '../shared/pillory.js'
@@ -435,6 +435,8 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
    const m={...hoards[id],id,done:!!g.w.province?.sites?.found?.['hoard.'+id]}
    m.open=m.done||readable(m,g.p,g.w)
    m.slips=slipsFound(g.w)
+   m.wing=m.half&&chartWing(g.p,id)
+   if(m.wing&&!m.open)m.text='You have the '+m.wing+' wing. Both of you must unfold your charts. Sailing alone? Duncan at Goose Island Landing has a tracing.'
    const hint=m.grave?'Read the board before digging.':m.frost&&g.p.tales.includes('frozen.'+id)?'Carry the frozen box to a lit fire.':m.bed!=null?(m.bed< -2?'Dive and open the chest.':'Reach down in the shallows.'):m.cache?'Open the box by hand.':'Bring a spade.'
    chosen={sheet:m,name:m.name,text:(m.verse?'The last line tells where to look.':m.open&&m.joined||m.text)+(m.done||!m.open?'':'<br><br><b>'+hint+'</b>'),
     html:'<canvas width="640" height="420" style="width:100%"></canvas>',paint:c=>g.drawTreasure?.(c,m)}
