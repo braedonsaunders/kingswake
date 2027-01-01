@@ -3,6 +3,10 @@ import {Vector3} from 'three'
 import {If,vec2,vec3,vec4,float,attribute,positionPrevious,uniform,smoothstep as step,mix,max,min,atan,texture} from 'three/tsl'
 import {grit,mottle} from './livingWeave.js'
 
+// Even the smallest lateral eye sits 44 mm from the centre line.
+// The widest forward-facing pair measures 34 mm on either side.
+export const lateral=eye=>eye.x.greaterThan(.039)
+
 // Press hair down inside the crown, allowing for the slope of the brim.
 export function press(p,at,room,low){
  const c=at.w.cos(),s=at.w.sin(),a=p.sub(at.xyz)
@@ -152,7 +156,8 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
    const pigment=tex.rgb.mul(.24).add(vec3(.037,.026,.016)).mul(fibre.mul(.68).add(.62),ring).add(.006)
    const white=tex.rgb.mul(.36).add(.068).min(vec3(.28,.25,.23))
    const eye=mix(white,mix(pigment,vec3(.003,.002,.002),pupil),iris)
-   rgb.assign(mix(tex.rgb,eye.mul(mix(.99,.41,step(-.002,.004,q.y))),u.detail))
+   // A lateral eye carries its iris in the plane of its own cornea.
+   rgb.assign(mix(tex.rgb,eye.mul(mix(.99,.41,step(-.002,.004,q.y))),lateral(u.eye).select(0,u.detail)))
    // Keep one reflection when the iris is only a few pixels across.
    const spread=q.fwidth().length().mul(.4).min(.00135)
    s.glint.assign(step(spread.add(.0015),.0004,d).mul(u.gaze.z,.68))
