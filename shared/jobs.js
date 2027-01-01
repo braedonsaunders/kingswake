@@ -146,12 +146,12 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  return {...at,act:pick?.[2]||'',hidden:false,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
 }
 // Somebody with a post in a harbour town: 'west.market', 'oak.court', 'elm.local'.
-let chart=null
+let chart=null,localLake=null
 // Games share the surveyed shore, but each has its own sheet of ice.
 const lakes=new WeakMap()
-export const setTowns=(c,w)=>{chart=c.source||c;if(w)lakes.set(w,c)}
+export const setTowns=(c,w)=>{chart=c.source||c;if(w)lakes.set(w,c);else localLake=c}
 function iceBank(step,w){
- const atlas=lakes.get(w)||chart
+ const atlas=lakes.get(w)||localLake||chart
  return step.bank&&atlas&&bearingIce(atlas,...step.bank)
 }
 function townPerson(pid,role){

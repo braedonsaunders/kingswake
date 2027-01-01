@@ -22,28 +22,43 @@ function port({part,spot,branch}){
   }
   for(let i=0;i<4;i++)b.beam('oak',i%2?0x673a2b:0x77422b,[-.51,1.57+i*.068,.09+i*.173],[.51,1.57+i*.068,.09+i*.173],.182,.09)
   b.box('oak',0x5e2a19,0,.651,.128,1.2,.12,.36)
-  b.box('plain',0x424040,0,.747,.173,.57,.067,.25)
+  b.box('plain',0x877766,0,.747,.173,.57,.067,.25)
+  b.box('plain',0xaea089,0,.81,.173,.56,.008,.24)
+  for(const f of [-1,1]){
+   b.box('plain',0x736154,f*.252,.724,.132,.044,.121,.335)
+   for(const z of [.085,.266])b.round('brass',brass,f*.252,.84,z,.012,.009,.012,6)
+   for(let i=0;i<5;i++)b.tube('plain',0x35201a,[[f*.53,.8+i*.144,.123],[f*.554,.891+i*.144,.123]],.004)
+  }
+  b.cord([[.35,1.08,-.023],[.35,1.078,.179],[.377,1.059,.198],[.427,1.073,.182],[.409,1.109,.132],[.351,1.11,.069]],.012,hemp)
   for(let j=0;j<10;j++)b.tube('plain',0x28211e,[[.22,.82,.057],[.23+.05*cos(11*j),.83+.107*sin(11*j),.056]],.005)
   for(let i=0;i<6;i++)b.round('plain',i%2?iron:0x5a5046,-.42,.737+i*.035,.144,.124-i*.007,.037,.123-i*.007,12)
   for(let i=0;i<13;i++)b.round('plain',i%2?0xe2511c:0x4c2d21,-.42+.063*cos(i*8),.919+.023*cos(i*13),.144+.06*sin(i*8),.035,.043,.033,6)
  })
  const hammer=part(b=>{
-  b.beam('oak',oak,[0,0,0],[.075,-.27,.17],.044,.038)
+  b.beam('oak',0xae7248,[0,.032,-.02],[.075,-.308,.17],.044,.038)
+  for(let i=0;i<9;i++){
+   const x=.043+i*.004,y=-.17-i*.015,z=.096+.0085*i
+   b.cord(line(12,t=>[x+.026*cos(2*PI*t),y+.014*sin(2*PI*t),z+.022*sin(2*PI*t)]),.006,0x663b23)
+  }
   b.box('plain',iron,0,0,0,.18,.068,.074)
   b.box('plain',0x948376,-.087,.002,0,.025,.062,.071)
  },.365,1.097,.137)
  const stages=line(16,t=>part(b=>{
   const a=t*t*5.3
-  b.tube('plain',hot&&t<.5?0xe26628:0x3b3833,line(23,u=>[.211-(a?.384*sin(a*u)/a:.384*u),.841+(a?.384*(1-cos(a*u))/a:0),.196+.014*sin(u*PI)]),.019,7)
-  b.tube('plain',iron,[[.197,.841,.196],[.225,.841,.196]],.047,8)
+  b.tube('plain',hot&&t<.5?0xe26628:0x928679,line(23,u=>[.211-(a?.384*sin(a*u)/a:.384*u),.841+(a?.384*(1-cos(a*u))/a:0),.196+.014*sin(u*PI)]),.019,7)
+  b.tube('plain',hot?0xe78c51:0xeee4cc,line(23,u=>[.211-(a?.384*sin(a*u)/a:.384*u),.849+(a?.384*(1-cos(a*u))/a:0),.211+.014*sin(u*PI)]),.005,5)
+  b.tube('plain',0x787474,[[.197,.841,.196],[.225,.841,.196]],.047,8)
  }))
  spot(hot?-.42:.205,hot?.95:.84,.18,hot?'Take up the hot nail':'Turn the head out')
  spot(.36,1.1,.14,'Bring the hammer down')
  return {hint:[hot?'Heat the bend':'Find the head','Strike the nail'],result:'It straightens. Watch the point.',move(n,k){
   const t=k(1),v=sin(t*PI)
   hammer.position.set(.365-.36*v,1.097-.197*v,.137+.057*v)
-  stages.forEach((o,i)=>o.visible=i===Math.round(16*(.4*(1-k(0))+t*t)))
-  if(hot){const o=stages[6];o.position.set(-.42*(1-k(0)),.19*(1-k(0)),0)}
+  const phase=Math.round(6*(1-k(0))+16*t*t)
+  stages.forEach((o,i)=>{
+   o.visible=i===phase
+   if(hot&&o.visible)o.position.set(-.56*(1-k(0)),.12*(1-k(0))+.097*sin(k(0)*PI),0)
+  })
  }}
 }
 function falcon({part,spot,plump,cold}){
@@ -51,6 +66,8 @@ function falcon({part,spot,plump,cold}){
   b.round('oak',tar,0,-.08,0,.071,1.14,.071,10)
   b.box('oak',oak,0,1.01,0,.75,.095,.103)
   for(let i=0;i<18;i++)b.tube('hemp',hemp,[[.22-i*.018,1.082,0],[.222-i*.018,1.002,.076],[.222-i*.018,.99,-.04]],.011)
+  b.beam('oak',oak,[-.251,.948,0],[-.25,.949,.072],.025)
+  b.beam('oak',oak,[0,.96,0],[-.25,.96,0],.026)
   for(let i=0;i<8;i++)b.cord(line(26,t=>[.205+.037*cos(2*PI*t),.764+.21*sin(PI*t*2),.086+i*.004]),.005,i%2?0x925237:0xb68963)
  })
  const body=part(b=>{
@@ -60,7 +77,7 @@ function falcon({part,spot,plump,cold}){
   }
   plump(b,0x584438,0,.194,-.026,.123,.166,.135)
   plump(b,0xe6c9a0,0,.191,.056,.096,.146,.084)
-  for(let j=0;j<4;j++)for(let i=-2;i<=2;i++)b.tube('plain',0x724b32,[[i*.026,.126+j*.043,.14-.005*i*i],[i*.025,.102+j*.043,.138-.004*i*i]],.006)
+  for(let j=0;j<4;j++)for(let i=-2;i<=2;i++)b.tube('plain',0x754530,[[i*.028-.009,.118+j*.043,.137-.004*i*i],[i*.027,.101+j*.043,.139-.004*i*i],[i*.026+.009,.122+j*.043,.137-.004*i*i]],.0035)
   plump(b,0x3d3936,0,.355,.058,.089,.092,.091)
   for(const f of [-1,1]){
    plump(b,brass,.062*f,.363,.123,.016,.016,.013,'plain')
@@ -80,6 +97,12 @@ function falcon({part,spot,plump,cold}){
  })
  const hood=part(b=>{
   plump(b,0x82341f,0,0,0,.105,.105,.111)
+  for(let i=0;i<3;i++)b.cord(loop(0,-.044+i*.009,0,.099+i*.002),.005,i===1?brass:tar)
+  for(const f of [-1,1]){
+   plump(b,0x593225,.066*f,.003,.057,.042,.054,.044)
+   b.cord(line(19,t=>[.096*f*sin(t*PI*.78),.094*cos(t*PI*.78),.049]),.0035,hemp)
+   b.cord([[.052*f,-.053,-.073],[.092*f,-.105,-.114],[.112*f,-.159,-.126]],.007,tar)
+  }
   for(let i=-2;i<=2;i++)b.cord([[0,.084,0],[i*.022,.17,-.02]],.009,hemp)
  },0,1.45,.077)
  const note=part(b=>{
@@ -159,7 +182,7 @@ function tally({part,spot}){
  }}
 }
 function sail({part,spot,cold}){
- const path=(t,v)=>[t, .049+.031*sin(12*t+v)+.014*cos(19*v-2*t),v]
+ const path=(t,v)=>[t, .062+.014*sin(12*t+v)+.009*cos(19*v-2*t)-(cold?0:v*.091),v]
  part(b=>{
   for(let i=-18;i<18;i++)for(let j=-12;j<11;j++){
    const x=i*.075,z=j*.0625
@@ -172,8 +195,11 @@ function sail({part,spot,cold}){
   for(let i=-1;i<=1;i++){
    const x=i*.54
    for(const f of [-1,1])b.cord(line(16,t=>[x+.23*f,.101+.054*sin(t*PI),t*.17-.11]),.014,red)
-   for(let j=0;j<11;j++)b.box('canvas',i===1?red:0x3b6270,x-.2+j*.04,.079,-.22,.039,.017,.45)
-   for(let j=0;j<18;j++)b.box('hemp',hemp,x-.193+j*.023,.097,.002,.01,.008,.017)
+   for(let j=0;j<11;j++){
+    const u=x-.2+j*.04
+    b.beam('canvas',i===1?red:0x3b6270,[u,.091,0],[u,cold?.093:.132,-.449],.04,.017)
+   }
+   for(let j=0;j<18;j++)b.box('hemp',hemp,x-.193+j*.023,.104,.002,.01,.008,.017)
   }
  })
  const pin=part(b=>{

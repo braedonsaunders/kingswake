@@ -1,3 +1,4 @@
+import {pullUp,portOf} from './navy.js'
 import {World} from './world.js'
 import {checkIce} from './ice.js'
 import {watchLake} from './iceLock.js'
@@ -82,6 +83,21 @@ function story(world,p,until){
  }
  if(p.jobs.done['oak.stone'])p.jobs.warren=true
 }
+// Use the ordinary landing. Each invited hand starts beside the first
+// speaker, with the same journal and their own boat and colours.
+for(const [id,title,chapter,port,tier,line] of [
+ ['chapter3','III · What the drum left out','thorn.oars','thorn',4,'Meet Lord Thorn in Tusk Water. Count the hired oars.'],
+ ['chapter4','IV · A good lie','lamp.glass','lamp',6,'Ask Els at Stone Keel about the missing lights.'],
+ ['chapter5','V · Who let go first','ash.nail','ash',8,'Take Old Kitto’s bet at Ashen Spit. Follow the iron ship east.']
+])card('Main story',id,title,line,50,{chapter,port,tier,place:chapterStart,time:560})
+
+function chapterStart(world,p,i,{port,tier}){
+ equip(p,tier)
+ p.jobs.flags=['elf']
+ pullUp(world,p.ship,portOf(world,port))
+ p.travel=null
+ world.action(p,{type:'expedition',op:'land',port})
+}
 function hunt(world,p,i,{id}){
  const {w}=world,h=dens[id],row=h.water&&!h.bell
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===id))
@@ -113,7 +129,9 @@ for(const [id,time,line,chapter] of [
 
 export function placePlayer(world,p,i,point){
  if(point.opening)return
- story(world,p,point.chapter||'oak.stone')
+ const fifth=point.chapter==='ash.nail'
+ story(world,p,fifth?'white.stair':point.chapter||'oak.stone')
+ if(fifth)track(p,point.chapter)
  p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
 }

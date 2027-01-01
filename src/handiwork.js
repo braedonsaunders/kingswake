@@ -378,7 +378,7 @@ export function makeHandiwork(scene,g){
    note:t=>g.note?.(t),shake:n=>g.shake?.(n),swing(){if(!g.swing)g.swing=.001},
    answer(){
     w.reply=g.clock
-    w.look=q.pitch
+    w.look=q.pitch;w.heading=q.yaw
    },
    grip(p){
     w.touch={at:g.clock,point:root.localToWorld(new T.Vector3(...p))}
@@ -421,7 +421,11 @@ export function makeHandiwork(scene,g){
   if(work.anchor?.step.post)placeWork(work.root,workPose(work.anchor,g.w))
   while(queue.length&&queue[0].at<=t)queue.shift().f()
   act.update(dt,t,true,g.holding?.())
-  if(work?.reply!=null&&t-work.reply<.72)q.pitch=work.look+(.044-work.look)*ease((t-work.reply)/.72)
+  if(work?.reply!=null&&t-work.reply<.72){
+   const k=ease((t-work.reply)/.72),bird=work.anchor?.step.work==='jess'
+   q.pitch=work.look+((bird?.19:.044)-work.look)*k
+   if(bird)q.yaw=work.heading+(work.anchor.step.yaw-work.heading)*k
+  }
  }
  function offer(){
   if(!work)return null
