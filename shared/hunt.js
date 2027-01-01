@@ -2,6 +2,7 @@
 // Body dimensions in metres (half width, half length and back height).
 // Antlers, tails and the gap under a belly don't take a shot.
 import {ANIMAL_KINDS} from './animals.js'
+import {dens,greatBlows} from './greatBeasts.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
  heron:bird(.13,.21,.83,14),eagle:bird(.19,.33,.48,20),osprey:bird(.15,.28,.28,13),cormorant:bird(.14,.28,.31,13),
@@ -19,9 +20,10 @@ export const quarry={
  hare:   {hp:13,body:[.15,.22,.3],head:[.14,.31,.11],run:5.6,meat:2,furs:1},
  raccoon:{hp:19,body:[.16,.3,.39],head:[.27,.38,.13],run:4.4,meat:1,furs:1}
 }
-export const animalSpec=kind=>quarry[kind]||ANIMAL_KINDS[kind]
+export const animalSpec=kind=>quarry[kind]||dens[kind]?.quarry||ANIMAL_KINDS[kind]
 export const beastScale=(h,k)=>(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
 export const attacks={
+ ...greatBlows,
  swipe: {wind:.83,lock:.35,reach:2.45,damage:21,rest:1.1,label:'Swipe',sound:'huff'},
  maul:  {wind:1.36,lock:.53,reach:2.72,damage:39,rest:1.72,label:'Slam',sound:'bear',heavy:true},
  leap:  {wind:.88,lock:.41,reach:1.52,damage:15,rest:1.45,label:'Pounce',sound:'huff',speed:8},
