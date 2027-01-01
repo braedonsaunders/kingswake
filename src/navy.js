@@ -39,7 +39,7 @@ import {surveyCourse} from './chartCourse.js'
 import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
-import {inRoom} from '../shared/cabins.js'
+import {shipRoom} from '../shared/shipRooms.js'
 import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
 import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
@@ -513,7 +513,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!deck.pos&&mine()&&code==='KeyE'&&!aim&&!g.scope.on&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight'))return send('cabin',{op:'walk'})
   if(deck.pos&&!g.scope.on){
    if(g.fit.on&&g.fit.key(code,keys.has('ShiftLeft')||keys.has('ShiftRight')))return
-   if(!deck.job&&['KeyB','KeyO'].includes(code)&&inRoom(s,deck.pos)){deck.flush(angle);return code==='KeyB'?g.fit.begin():shipWorkshop(g,deck.pos)}
+   if(!deck.job&&['KeyB','KeyO'].includes(code)&&shipRoom(s,deck.pos)){deck.flush(angle);return code==='KeyB'?g.fit.begin():shipWorkshop(g,deck.pos)}
    if(code==='Space'&&deck.job==='trim')return act('trim',{value:sailing(s,g.w.time).wanted})
    if(code==='Space'&&deck.job==='watch')return act('sound')
    if(code==='Space'&&!deck.job){return deck.jump()}
@@ -1060,7 +1060,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const q=deck.pos,root=marks.get(s.id).model.root
    angle+=wrap(wantedAngle-angle)*(1-Math.exp(-dt*28));tilt=damp(tilt,wantedTilt,26,dt)
    viewYaw=s.yaw+angle
-   head.set(q.x,q.y+(q.lift||0)+1.64+.021*Math.sin(deck.step*3.6),q.z)
+   if(q.seated)head.set(q.seated.x,q.y+q.seated.top+.69,q.seated.z)
+   else head.set(q.x,q.y+(q.lift||0)+1.64+.021*Math.sin(deck.step*3.6),q.z)
    camera.position.copy(root.localToWorld(head))
    deckView(s,-tilt,viewYaw,dt)
    camera.near=.055;camera.fov=g.scope.lens(dt,g.options?.fov||72)
@@ -1237,11 +1238,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
    save||fight.alert||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
-  const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
+  const context=aim?'aim':deck.pos?shipRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
    combat:[['RMB','Aim','LT']],
-   cabin:[['B','Furnish cabin','B']],
+   cabin:[['B','Furnish ship','B']],
    walking:[['WASD','Move','LS'],['Shift','Run','L3']],
    fish:[['K','Fish at the rail','Wheel'],['Space','Raise anchor','A']],
    pilot:[['P','Follow course','Wheel']],
@@ -1493,6 +1494,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const tight=()=>{const s=ship(),e=s.board&&g.w.fleet.enemies.find(q=>q.id===s.board.enemy);if(!e)return false;const a=specs(s),b=specs(e);return range(e,offset(s,s.board.side*((a.B+b.B)*.5+1.6),0))<1.3}
  const overThere=()=>shipmates(g).filter(o=>o.travel?.deck?.hull).map(o=>o.name)
  g.deck=()=>page
+ g.shipChart=()=>handle('map')
  g.deckPos=()=>deck.pos&&{...deck.pos,yaw:angle,pitch:-tilt}
  g.hullRoot=id=>marks.get(id)?.model.root
  // Leaves the helm for a page of somebody else's.

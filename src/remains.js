@@ -18,7 +18,7 @@ import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
 import {tables,Y1} from '../shared/galleyDeck.js'
 import {deckSurfaceY,isOverboard} from '../shared/deckFall.js'
 import {deckStand} from './deckPeople.js'
-import {cabinBase} from '../shared/cabins.js'
+import {shipRoom} from '../shared/shipRooms.js'
 import {anyFurniture,extents,furniture,storeysOf} from '../shared/workshop.js'
 
 const {sin,cos,min,max,hypot,abs}=Math
@@ -31,17 +31,17 @@ export function restingFloor(b,g){
  const base=deck||b,plan=deck?.hull&&hullPlan(deck.hull)
  const tops=[]
  function furnish(room){
-  if(abs(room.y-base.y)>.65)return
+  if(!room||abs(room.y-base.y)>.65)return
   for(const f of room.furniture||[]){
    const h=furniture[f.kind]?.h
    if(!h||h>1.35)continue
    const [w,d]=extents(f)
-   tops.push([f.x,f.z,w,d,room.y+h-base.y])
+   tops.push([f.x,f.z,w,d,(room.surface?.(f.z)??room.y)+h+(f.rise||0)-base.y])
   }
  }
  if(plan){
   const ship=shipOfDeck(g.w.fleet,deck.id)||g.players?.find(p=>'p:'+p.ship?.id===deck.id)?.ship
-  furnish(cabinBase(ship||deck,deck))
+  furnish(shipRoom(ship||deck,deck))
  }else if(deck&&!deck.site){
   if(abs(deck.y-Y1)<.4)for(const [x,a,z] of tables)tops.push([x,(a+z)/2,.46,(z-a)/2,Y1+.79-deck.y])
  }else if(!deck)for(const build of land.builds){
