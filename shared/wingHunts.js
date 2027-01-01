@@ -1,6 +1,6 @@
 import {daylightSpan,sinceDawn,seasonAt} from './season.js'
 import {windAt} from './navy.js'
-const {abs,sin,cos,max,min}=Math
+const {abs,sin,cos,min}=Math
 export const wingHunt=kind=>kind==='lasthatch'||kind==='reddrummer'
 export const waveSpeed=10
 export const hollowLogs=[[-5,3,.85],[6,-4,-1.2],[4,9,.42]]
