@@ -377,7 +377,8 @@ export function coasts(scene,chart,quality,sky,renderer){
   if(camp)firepit.set(camp.x,camp.z,Math.cos(camp.facing),Math.sin(camp.facing))
   else firepit.set(1e5,1e5,1,0)
   lastVersion=chart.version;far=12288+Math.min(1,up/1100)*8192
-  if(Math.abs(x-eyeX)+Math.abs(z-eyeZ)>2200)initial=true
+  // A long jump during play still has to fit in a frame. Keep streaming
+  // from the coarse outline. Only an explicit first draw may block.
   eyeX=x;eyeZ=z;cx=tx;cz=tz;altitude=height;revision++;pending=false
   const until=performance.now()
   // Somebody is waiting to see what their spade did.

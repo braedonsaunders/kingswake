@@ -168,16 +168,13 @@ const local={
   ['Is that thunder?','That’s Edra.','What’s on the anvil?','Thunder, by the sound of it.']
  ]
 }
-// Street exchanges have no written fallback. Use a complete conversation
-// from the common pool while a town waits for new voices.
-const waiting=new Set('25 37 veil0 veil1 veil2 white0 white1 white2 tarn0 tarn1 tarn2 oak1 kiln0 kiln1 pine1'.split(' '))
-export function exchanges(all=false){
+export function exchanges(){
  const byTown={}
  for(const [town,talks] of Object.entries({'':gossip,...local})){
   const topics=byTown[town]=[]
   talks.forEach((lines,i)=>{
    const list=town+i
-   if(all||!waiting.has(list))topics.push({list,lines})
+   topics.push({list,lines})
   })
  }
  return byTown

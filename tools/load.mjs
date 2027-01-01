@@ -153,16 +153,19 @@ export async function load(n,seconds,{file,large=false,roles=sets[n]}={}){
   }))
   await Promise.all(peers.map(enter))
   const begin=performance.now()
-  for(let i=0;performance.now()-begin<seconds*1000;i++){
+  // Reconnects and scheduling pauses used to advance the carriage by
+  // wall time, then send the missed inputs in a burst at the same spot.
+  // Give every step its own place on the road and time on the wire.
+  for(let i=0;i<seconds*10;i++){
    if(errors.length)throw Error(errors.join('\n'))
-   const t=(performance.now()-begin)/1000
-   for(const peer of peers)drive(peer,t,i)
+   const due=performance.now()+100
+   for(const peer of peers)drive(peer,i/10,i)
    if(i&&i%15===0){
     const peer=peers.at(-1)
     peer.bytes+=peer.ws._socket.bytesRead-peer.base
     peer.ws.close();await once(peer.ws,'close',deadline());peer.me=null;await enter(peer)
    }
-   await wait(Math.max(0,begin+(i+1)*100-performance.now()))
+   await wait(Math.max(0,due-performance.now()))
   }
   const elapsed=(performance.now()-begin)/1000
   const bytes=peers.map(o=>Math.round((o.bytes+o.ws._socket.bytesRead-o.base)/elapsed))
