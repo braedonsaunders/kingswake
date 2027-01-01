@@ -34,6 +34,19 @@ export function runCargo(world,p,action){
  const {w}=world,s=p.ship,r=rankOf(p,'shoalwalkers'),lot=s.pocket
  if(!s.active||s.hp<=0||s.board||p.mate||p.own||p.travel||s.lift||s.ballast)return
  const say=line=>world.msg(line,'cargo',p.id)
+ // Every hunted captain can close the lamps, cargo or no cargo.
+ if(action==='dark'&&(p.justice?.level||s.shutters||lot&&Math.abs(s.speed)<2.4)){
+  if(s.unlit&&!s.shutters&&!lot?.dark)return say('Another hand has the shutters.')
+  if(s.unlit){
+   if(lot)delete lot.dark
+   delete s.shutters;delete s.unlit
+  }else{
+   if(lot)lot.dark=true
+   else s.shutters=true
+   s.unlit=true
+  }
+  return say(s.unlit?'Light out.':'Light showing.')
+ }
  if(Math.abs(s.speed)>=2.4)return say('Ease below 5 mph to open the floor or speak to the watch.')
  if(!lot){
   const run=runFor(action)
@@ -45,11 +58,6 @@ export function runCargo(world,p,action){
   return say(run.name+' under the boards. Take it to '+run.buyer+'.')
  }
  const run=runFor(lot.key)
- if(action==='dark'){
-  if(s.unlit&&!lot.dark)return say('Another hand has the shutters.')
-  if(lot.dark){delete lot.dark;delete s.unlit}else lot.dark=s.unlit=true
-  return say(s.unlit?'Light out.':'Light showing.')
- }
  if(lot.hail){
   const hand=inspector(world,s)
   if(!hand)return

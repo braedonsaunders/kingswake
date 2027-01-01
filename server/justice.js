@@ -1,3 +1,4 @@
+import {district} from '../shared/streets.js'
 import {meeting} from '../shared/rook.js'
 import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
@@ -195,6 +196,14 @@ export function breakFree(w,target){
  }
  w.msg('Broke free of the watch!','page',p.id)
  return true
+}
+export function watchArrest(w,p,port){
+ const d=district(w.atlas,port)
+ delete p.yardFrom
+ p.travel={...d.spawn,pitch:0,steps:0};p.atYard=false;p.district=port.id
+ settle(w,p,d,'caught')
+ const t=Object.values(p.justice.towns||{}).find(t=>t.level===6)
+ if(t)t.nextSail=w.w.time+180
 }
 function settle(w,p,d,how,message){
  const now=w.w.time,j=p.justice,paid=how==='pay'

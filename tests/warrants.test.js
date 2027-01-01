@@ -111,7 +111,7 @@ function water(stars,late=true){
  const s=p.ship
  Object.assign(s,vessel(p.id,{x:5000,z:0,yaw:0},'brig'),{active:true,anchor:true,ambush:1e8})
  game.helms.get(p.id).calm=0
- reportCrime(game,p,s,'piracy',12,stars)
+ if(stars)reportCrime(game,p,s,'piracy',12,stars)
  w.time+=85
  const run=n=>{for(let i=0;i<n;i++){w.time+=.1;tickReputation(game);tickNavy(game)}}
  return {game,w,p,s,run,ships:()=>w.fleet.enemies.filter(e=>e.warrant)}
@@ -270,4 +270,64 @@ test('only a surviving watchman or a bystander can report the blow',()=>{
   if(seen)assert.equal(p.justice.level,3)
   else clear(p)
  }
+})
+
+test('the watch stays on a visible ship past both old clocks',()=>{
+ for(const level of [1,3,6]){
+  const {w,s,ships,run}=water(level)
+  run(3)
+  const wing=ships()
+  w.time+=310
+  run(1)
+  assert.ok(wing.some(e=>e.chasing===s.id))
+  assert.ok(wing.every(e=>!e.withdraw))
+ }
+})
+test('an unarmed boat is hailed then towed intact, with time to recover after the stocks',()=>{
+ for(const hull of ['raft','canoe']){
+  const {game,p,w,s,ships,run}=water(6)
+  Object.assign(s,vessel(p.id,s,hull),{active:true,anchor:true,ambush:1e8})
+  const t=p.justice.towns[p.justice.port],hp=s.hp
+  let warned=false
+  for(let n=0;n<650&&s.active;n++){
+   run(1)
+   if(ships().some(e=>e.hooks>w.time))warned=true
+   assert.equal(w.fleet.shots.filter(b=>ships().some(e=>e.id===b.id)).length,0)
+   assert.equal(s.hp,hp)
+  }
+  assert.ok(warned)
+  assert.equal(s.active,false)
+  assert.ok(p.travel&&p.justice.boards)
+  assert.equal(t.level,6)
+  assert.ok(t.nextSail>w.time+120)
+  for(let i=0;i<245;i++)game.tick()
+  assert.equal(p.justice.level,6)
+  assert.equal(p.ship,s)
+ }
+})
+test('shutters work under way at night without a cargo or a guild',()=>{
+ const {game,w,p,s,ships,run}=water(5)
+ w.time=1600;run(5)
+ const wing=ships()
+ s.speed=4
+ const toggle=()=>game.action(p,{type:'navy',op:'runCargo',action:'dark',rev:s.rev})
+ assert.ok(wing.length)
+ toggle();assert.equal(s.unlit,true)
+ run(90);assert.ok(wing.every(e=>e.withdraw))
+ toggle();assert.ok(!s.unlit)
+})
+
+test('the cutter takes the guilty gunner off a clean deck and leaves both ships alone',()=>{
+ const {game,w,p,s,run}=water(0),mate=game.add('second','Gull')
+ mate.travel=null;mate.atYard=false;mate.own=mate.ship;mate.ship=s;mate.mate=p.id
+ mate.jobs.done['elm.chain']=1
+ const berth=mate.own.port,hp=s.hp
+ reportCrime(game,mate,s,'piracy',12,5);w.time+=85
+ for(let k=0;k<580&&!mate.travel;k++)run(1)
+ assert.equal(mate.justice.how,'caught')
+ assert.ok(mate.travel&&mate.justice.boards)
+ assert.equal(mate.ship.port,berth)
+ assert.ok(s.active);assert.equal(s.hp,hp)
+ assert.ok(w.fleet.shots.every(shot=>shot.id>=0))
+ clear(p)
 })
