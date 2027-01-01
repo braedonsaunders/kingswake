@@ -1,3 +1,4 @@
+import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
 import {resident} from './regard.js'
 import {peoples} from './peoples.js'
@@ -122,11 +123,11 @@ function spotInPlace(p,target){
  }
  return placeWorld(p,0,0)
 }
-export function personSpot(p,person,time=0,estimate=false){
+export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time)
+  const loc=personAt(site,person,time,undefined,p.gathering?w:undefined)
   const at=placeWorld(p,loc.x||0,loc.z||0)
   const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
   return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
@@ -156,7 +157,7 @@ export function resolvePerson(ref,homePlace='',time=0,estimate=false,w=null){
  const person=p?.people?.find(o=>o.id===id)
  // A greeting holds a walker in place. The same delay applies while
  // they catch up with their rounds after the conversation.
- return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate):null
+ return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate,w):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -260,6 +261,14 @@ export function readJob(id,book){
  const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
  const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
  const flat=flattenSteps(job.steps,branches)
+ // A later scene can remember the player's decision without adding
+ // a branch to the saved route or changing another player's dialogue.
+ if(job.order)for(const [i,st] of flat.list.entries()){
+  const flag=st.ifDone
+  if(flag&&book?.done?.[flag.id]?.e===flag.end)flat.list[i]=flag.other
+  const route=(record||done)?.routes?.[i]
+  if(route&&flat.list[i][route])flat.list[i]=flat.list[i][route]
+ }
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing
@@ -397,11 +406,16 @@ export function placeChanges(w,placeId){
  return Object.entries(jobChanges(w)).filter(([,v])=>v&&v.place===placeId).map(([id,v])=>({id,...v}))
 }
 
+// Preserve the speaker's floor. At a floating settlement the lake bed
+// may be many metres below the deck on which the conversation happens.
+function speakerTarget(g,kind,r=5.5){
+ return g?{x:g.x,y:g.y,z:g.z,r,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind}:null
+}
 export function stepTarget(entry,time=0,w=null,playerId=0){
  const {job,step}=entry
  if(!step){
   const g=resolvePerson(job.giver,job._place,time,false,w)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
+  return speakerTarget(g,'giver')
  }
  if(step.do==='settle')return null
  if(step.site&&['find','mend','choose'].includes(step.do)){
@@ -415,11 +429,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
  }
  if(step.do==='ask'){
   const g=resolvePerson(step.who,job._place,time,false,w)
-  return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'ask'}:null
+  return speakerTarget(g,'ask')
  }
  if(step.do==='bring'){
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'bring'}
+  if(g)return speakerTarget(g,'bring')
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(12,(dp.r||40)*.4),name:dp.name,area:dp.name,kind:'bringPlace'}:null
  }
@@ -427,14 +441,14 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const bag=playerId&&parcelOf(w,playerId,job.id)
   if(bag?.dropped)return {x:bag.x,z:bag.z,r:3.5,name:step.parcel||'Parcel',area:byPlace.get(job._place)?.name||'Ground',kind:'parcel',parcel:bag}
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'carry'}
+  if(g)return speakerTarget(g,'carry')
   const dp=byPlace.get(step.to)
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
   if(step.who){
    const g=resolvePerson(step.who,job._place,time,false,w)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
+   return speakerTarget(g,'choose')
   }
   if(step.at||step.x!=null){
    const at=stepWorldPos(job,step)
@@ -460,18 +474,19 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
    return {x:entry.record.sx,z:entry.record.sz,r:12,name:'Start',area:home?.name||'Start',kind:'reachRetry'}
   }
   const at=stepWorldPos(job,step)
+  if(step.trick&&at)return trickTarget(entry,at,time,w)
   return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
  }
  if(step.do==='escort'){
   const esc=playerId&&escortOf(w,playerId,job.id)
   if(!esc){
    const g=resolvePerson(step.who,job._place,time,false,w)
-   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'escortStart'}:null
+   return speakerTarget(g,'escortStart')
   }
   const destPlace=byPlace.get(step.to)
   if(destPlace)return {x:destPlace.x,z:destPlace.z,r:step.r||max(16,(destPlace.r||40)*.5),name:destPlace.name,area:destPlace.name,kind:'escort'}
   const g=resolvePerson(step.to,job._place,time,false,w)
-  if(g)return {x:g.x,z:g.z,r:step.r||8,name:g.name,area:g.placeName,who:g.person,personKey:g.key,kind:'escort'}
+  if(g)return speakerTarget(g,'escort',step.r||8)
   if(step.x!=null&&step.z!=null)return {x:step.x,z:step.z,r:step.r||12,name:step.label||'Destination',area:'The wilds',kind:'escort'}
  }
  return null
@@ -536,6 +551,7 @@ export function stepTask(entry,p,w){
    return 'Escort '+who+' to '+to+note
   }
   case 'reach':{
+   if(step.trick)return stepTarget(entry,w?.time,w)?.name||step.label
    if(record?.expired)return 'Time ran out · Return to start to retry'
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
@@ -588,8 +604,25 @@ setPlaces(settlePlaces,{level:true})
 for(const j of [...townJobs,...orderJobs]){
  if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
+ if(j.contact&&!castMember(place,id))throw Error('Unknown port contact '+j.giver)
  const reward=j.order?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
  byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
+}
+// A posting uses the same eligibility, live target and journal id as
+// talking to the officer. Tracking it never signs on or pays from afar.
+export function boardJobs(place,p,w){
+ const book=p?.jobs
+ if(!book)return []
+ const out=[]
+ for(const j of orderJobs){
+  if(!j.board||!j.contact)continue
+  const job=jobById(j.id)
+  if(job._giver.place!==place||!book.open[j.id]&&!ready(job,book))continue
+  const e=readJob(j.id,book),t=stepTarget(e,w.time,w,p.id)
+  if(!t||t.anywhere)continue
+  out.push({id:j.id,name:j.title,kind:j.board,reward:j.reward?.gold||0,x:t.x,z:t.z,who:stepTask(e,p,w),journal:true})
+ }
+ return out
 }
 export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
 export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)

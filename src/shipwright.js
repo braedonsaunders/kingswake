@@ -19,8 +19,10 @@ import {burning,blaze} from './flames.js'
 import {company,staffAngle,staffGrip} from './shipCompany.js'
 export {berth} from './shipCompany.js'
 import {away} from './figures.js'
+import {peoples} from '../shared/peoples.js'
+import {colours as flagsOfLake,flying} from '../shared/colours.js'
 import {heraldry,visualTrim,sailPlan} from './navyLoft.js'
-import {shipCabin,companionway} from './shipCabin.js'
+import {deckFittings,shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
@@ -653,6 +655,32 @@ function device(g,role,ink,trim){
  }
 }
 const dye=(colour,fallback)=>Number.isInteger(colour)?'#'+(colour&0xffffff).toString(16).padStart(6,'0'):fallback
+// Paint a single, reusable stern cloth. A change at the halyard never
+// rebuilds the boat, resets a sail or changes the victory pennants.
+function paintFlag(m,id){
+ const g=m.map.image.getContext('2d'),p=peoples[id],paint=dye(p.dye),trim=dye(p.trim)
+ const mark=flagsOfLake[id].mark
+ g.save()
+ g.setTransform(.5,0,0,.5,0,0)
+ g.fillStyle=paint;g.fillRect(0,0,512,512)
+ g.fillStyle=trim;g.strokeStyle=trim
+ for(const y of [12,482])g.fillRect(0,y,512,18)
+ for(const x of [13,481])g.fillRect(x,0,18,512)
+ g.translate(256,256);g.scale(.9,1.28)
+ if(mark==='rings'){
+  for(const r of [45,94,146]){
+   g.lineWidth=21;g.beginPath();g.arc(0,0,r,0,2*pi);g.stroke()
+  }
+ }else if(mark==='quill'){
+  g.fill(new Path2D('M-144 146L128 -166Q15 -147 -9 -77L-17 -101L-52 -41L-91 -33L-95 30Z M-123 151L148 -158Q144 -57 99 -37L136 -41L90 15L31 25L68 40L-29 73Z'))
+ }else if(mark==='reeds'){
+  g.lineWidth=17
+  g.stroke(new Path2D('M-160 13Q0 153 160 13 M-160 13Q0 -97 160 13 M-92 -119L46 140 M92 -119L-46 140 M0 -141V134'))
+  for(const x of [-91,0,91]){g.beginPath();g.ellipse(x,x?-118:-141,21,40,-x*.005,0,2*pi);g.fill()}
+ }else heraldry(g,mark,trim,'#fff6d2')
+ g.restore()
+ m.map.needsUpdate=true
+}
 function ensign(s){
  const m=canvasFor(s,false,256),c=m.map.image,g=c.getContext('2d')
  const paint=dye(s.colour,'#631821'),trim=dye(s.raidTrim,'#ecb54a')
@@ -1012,9 +1040,19 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
  b.tube('oak',paint,[[0,y,z0],mix([0,y,z0],tip,.5),tip],t=>staff*.012*(1-.45*t),10)
  lathe(b,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
  flag([0,tip[1]-.08,tip[2]],badge,hoist*1.76,hoist)
- const colours=flags.at(-1).flag
+ const colours=flags.at(-1).flag,stern=flags.at(-1).cloth.mesh,home=stern.material
+ let borrowed,aloft=''
  let open=1,heading
  return Object.assign((t,s,docked,helm,dt,worldTime)=>{
+  const up=flying(s)
+  if(up!==aloft){
+   if(up){
+    if(!borrowed){borrowed=canvasFor(s,false,256);own.push(borrowed.map,borrowed)}
+    paintFlag(borrowed,up)
+   }
+   aloft=up
+   stern.material=up?borrowed:home
+  }
   const f=sailing(s,worldTime),side=clamp(sin(f.rel)*5,-1,1),air=apparentWind(s,f.wind)
   // Cloth streams along +x. In a lull it hangs before it fills on the new
   // tack, instead of flipping as the wind passes through zero.
@@ -2112,6 +2150,8 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
+  const fit=deckFittings(root,s.hull,palette),move=boat.update
+  boat.update=(q,...args)=>{fit(q,away(q.x,0,q.z));move(q,...args)}
   root.add(freezeLocal(b.finish(palette)))
   return boat
  }
@@ -2121,6 +2161,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  bow(b,s,k)
  yield
+ const fitDeck=deckFittings(root,s.hull,palette)
  const room=yield* shipCabin(root,b,s,palette,lights)
  yield
  const lower=companionway(root,b,s,palette,deck.deck)
@@ -2202,7 +2243,7 @@ function* construction(root,own,sheets,s,detail,lamps){
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    root.visible=true
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
-   room.update(s,dt,far,t);lower?.update(s,far)
+   fitDeck(s,far);room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    lift?.(s,t,dt)
    for(const m of sheets)m.emissiveIntensity=.21*day*smoothstep(far,125,410)
@@ -2271,6 +2312,16 @@ function* construction(root,own,sheets,s,detail,lamps){
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
    if(glow&&(lamp||s.lock&&s.cabinOpen)){
     if(lamp){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
+    if(far<k.half+8&&!s.unlit&&day<.92){
+     const lowerY=lower?.visible&&lowerDeck(s.hull)?.y
+     const floors=lower?.visible?[s.lowerFurniture]:[s.deckFurniture,s.quarterFurniture,s.furniture]
+     for(const pieces of floors)for(const f of pieces||[]){
+      if(f.kind!=='lamp'&&f.kind!=='candles'&&f.kind!=='brazen')continue
+      const y=lower?.visible?lowerY:pieces===s.furniture?cabinOf(s.hull).floor:pieces===s.quarterFurniture?k.floorY:k.sheer(f.z/k.half)
+      root.localToWorld(glow.set(f.x,y+(f.rise||0)+(f.kind==='lamp'?1.34:1),f.z))
+      lamps.move(glow.x,glow.y,glow.z,8*(1-day),.8)
+     }
+    }
     if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of lower?.visible?lower.lamps:below){
      root.localToWorld(glow.set(x,y,z))
      lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)

@@ -1,3 +1,4 @@
+import {hoist,passes,betray} from './colours.js'
 import {onJobShipKill} from './jobs.js'
 import {tickBridges} from './wayfarers.js'
 import {impact as pierce} from './combat.js'
@@ -35,11 +36,11 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
+import {invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {powderLearned,rebuild} from '../shared/shipTrades.js'
-import {refitCabin} from '../shared/cabins.js'
+import {returnFittings} from './shipRooms.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
@@ -462,11 +463,12 @@ function yard(world,p,a){
    s.hull=hull;s.fit=fit
    const upgraded=specs(s)
    s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp
-   s.furniture=refitCabin(s).furniture
+   if(other)returnFittings(world,p,s,true)
   }else{
    if(other)commission(world,p,d)
    Object.assign(s,{name:d.name,hull,fit})
   }
+  if(hulls[hull].oared)delete s.ensign
   const name=s.name
   if(powderLearned(world.w.workshop))s.powder=true
   if(!other)supply(s)
@@ -748,7 +750,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
+const steering=new Set(['ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -797,6 +799,7 @@ export function navyAction(world,p,a){
  }
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
+ if(a.op==='ensign')return hoist(world,p,a.flag)
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
  if((s.ballast||s.mast)&&['helm','anchor','canvas'].includes(a.op))return
@@ -991,7 +994,10 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(challenge)callOut(world,s,challenge,target)
  if(!npc&&!s.escort){
   const e=nearest(aim.mid,f.enemies)
-  if(e&&range(e,aim.mid)<42)provoke(world,e,s)
+  if(e&&range(e,aim.mid)<42){
+   betray(world,s,world.active.get(helmsman(world,s)??s.id))
+   provoke(world,e,s)
+  }
  }
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
@@ -1084,7 +1090,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
-  if(e.contract)onJobShipKill(w,e,captain(w,killer))
+  if(e.contract)onJobShipKill(w,e,captain(w,killer),prize)
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
   const part=divide(reward+(prize?3:0))
@@ -1457,6 +1463,8 @@ function skipper(w,e,targets){
  if(fields?.length)targets=targets.filter(s=>!fields.some(f=>f.mist&&f.until>w.w.time&&Math.hypot(s.x-f.x,s.z-f.z)<f.mist))
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
+ if(!e.lock&&!boardable(e)&&targets.some(s=>s.ensign))targets=targets.filter(s=>
+  !s.ensign||!s.active||invited(w,e,s)||!passes(w,e,w.active.get(helmsman(w,s)??s.id)))
  for(const s of targets){
   const q=s.pursuit,t=w.w.time
   if(q?.id===e.id&&q.start+120<=t&&q.last+45>=t&&!(q.fighting>t-30)&&!boardable(e))return breakOff(w,e,s,step)

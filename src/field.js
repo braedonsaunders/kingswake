@@ -43,7 +43,16 @@ export function fieldView(scene,game,puff){
   aim(p)
   for(const o of objects.values())o.visible=false
   for(const f of w.fields||[]){
-   if(f.k==='borrowedstep'||f.spell||distance(p,f)>68)continue
+   if(f.spell||distance(p,f)>68)continue
+   if(f.k==='borrowedstep'){
+    if(f.until>w.time&&Math.random()<dt*17){
+     const a=game.clock*12,u=Math.sin(a)*(f.row?1.85:.17),v=Math.cos(a)*(f.row?.56:.14)
+     const x=Math.sin(f.yaw),z=-Math.cos(f.yaw)
+     puff(SMOKE,f.x+x*u+z*v,f.row?.36:f.y+.76+.57*Math.sin(a*.29),f.z+z*u-x*v,
+      [-x*.28,.37,-z*.28],[.009,.007,.017],f.row?.51:.32,.69,{alpha:.41,grow:1.73,drag:.86})
+    }
+    continue
+   }
    const flying=f.land>w.time&&f.from,smoke=f.k==='smokepot',fire=f.k==='firepot'
    if(!flying&&(smoke||fire)){
     if(w.time>=f.until)continue

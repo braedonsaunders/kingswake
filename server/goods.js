@@ -1,3 +1,5 @@
+import {armedTool} from '../shared/arms.js'
+import {roomKeys} from '../shared/workshop.js'
 import {restoreShelves} from '../shared/shops.js'
 import {refined} from '../shared/refining.js'
 import {takeLoot} from './loot.js'
@@ -227,6 +229,11 @@ export function syncStorage(world,saving=false){
  for(const p of saving?Object.values(world.people):world.active.values()){
   sync(p);sync(p,p.held,'heldLay');sync(p.ship)
   if(p.own)sync(p.own)
+  // Transfers mark both lockers dirty, including changes to racked gear.
+  // Don't rebuild a weapon list for every coffer on every sailing tick.
+  if(p.ship&&!p.mate)for(const key of roomKeys)for(const f of p.ship[key]||[]){
+   if(f.goods&&(dirty.has(f.goods)||!seen.has(f.goods)))sync(f)
+  }
   const id=world.openChests.get(p.id)
   if(id&&(!(p.hp>0)||p.flight||p.travel?.swim||p.travel?.deck||p.travel?.row||!(v.vehicles?.[id]?trunkAccess(v,p,v.vehicles[id]):chestAccess(world.w,p,v.builds.find(b=>b.id===id)))))world.openChests.delete(p.id)
  }
@@ -271,7 +278,7 @@ function endpoint(world,p,a,kind,list){
   if(kind==='hold'){owner=p.ship;account=hold(owner)}
   if(kind==='held'){field='heldLay';account=waiting(p)}
   if(kind==='store'){owner=w.province.hearths[ref.hold];account=store(w,townHere(w,p))}
-  if(kind==='chest'){owner=ref.vehicle?(w.province.trunks??={})[ref.id]??={goods:{},lay:[],locked:true}:w.province.builds.find(b=>b.id===ref.id);account={goods:owner.goods,weighted:ref.weight,rack:owner.rack}}
+  if(kind==='chest'){owner=ref.fitting||(ref.vehicle?(w.province.trunks??={})[ref.id]??={goods:{},lay:[],locked:true}:w.province.builds.find(b=>b.id===ref.id));account={goods:owner.goods,weighted:ref.weight,rack:owner.rack}}
   if(kind==='pile'){owner=w.province.piles.find(o=>o.id===ref.id);account={goods:owner.goods,limit:Infinity}}
  }
  const lay=sync(owner,account.goods,field)
@@ -302,7 +309,7 @@ function operate(world,p,a,fail){
   leave(w,p,pile)
   return
  }
- const list=nearby(w,p)
+ const list=nearby(w,p,world.helms?.get(p.id)?.deck)
  if(a.to==='loot')return fail('You can only take items from a body.')
  if(a.from==='loot'||a.at==='loot'){sync(p);return takeLoot(world,p,a,list,give,fail)}
  const at=kind=>endpoint(world,p,a,kind,list)
@@ -351,6 +358,7 @@ function operate(world,p,a,fail){
  if(!from.mayTake)return fail(refused)
  const source=from.account,target=to.account
  function transfer(k,i,slot){
+  if(to.owner.kind==='rack'&&(!armedTool(k)||racked(to.owner).length>=5))return 'The stand holds five weapons.'
   if(a.to!=='pack'&&to.owner.rack?.[k])return 'There is one of those in there already.'
   if(a.from==='held')return stale
   if(a.from!=='pack'&&!from.owner.rack?.[k])return stale
@@ -373,6 +381,7 @@ function operate(world,p,a,fail){
   if(slot!=null)place(to.lay,k,1,slot)
  }
 
+ if(to.owner.kind==='rack'&&(a.op==='all'||!armedTool(a.key)))return fail('Choose a single weapon for the stand.')
  if(a.op==='all'){
   if(a.keys!==undefined&&(!Array.isArray(a.keys)||!a.keys.every(k=>good(k)||stowable(k))))return
   let moved=0,left=0

@@ -1,3 +1,5 @@
+import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
+import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
@@ -64,16 +66,18 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
- 'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
- 'near.rank.second-bell.coats':'1 2',
- 'near.rank.second-bell.ladle':'1 2',
- 'near.rank.second-bell.thimble':'1 2',
- 'near.rank.second-bell.rivet':'1 2',
- 'near.rank.second-bell.brass':'1 2',
+ 'quest.patrol.crown':'1 2 3',
+ 'quest.patrol.elm':'1 2 3',
+ 'quest.patrol.saint':'1 2',
+ 'quest.patrol.salt':'1 2 3',
+ 'quest.patrol.pine':'1 2',
+ 'quest.patrol.lamp':'1 2',
+ 'quest.patrol.kiln':'1 2 3',
+ 'near.rank.second-bell.coats':'1 2 3 4 5',
+ 'near.rank.second-bell.ladle':'1 2 3 4 5',
+ 'near.rank.second-bell.thimble':'1 2 3 4 5',
+ 'near.rank.second-bell.rivet':'1 2 3 4 5',
+ 'near.rank.second-bell.brass':'1 2 3 4 5',
  'quest.bell.coats':'1 2 3 4 5',
  'quest.bell.cuff':'1 2 3 4 5 6',
  'quest.bell.sight':'1 2 3 4',
@@ -81,6 +85,26 @@ const pending={
  'quest.bell.sledge':'1 2 3 4 5',
  'quest.bell.glass':'1 2 3 4 5',
  'quest.bell.beat':'1 2 3 4 5',
+ 'quest.bell.slack':'1 2 3 4 5 6',
+ 'quest.bell.bore':'1 2 3',
+ 'quest.bell.net':'1 2 3 4',
+ 'quest.bell.shell':'1 2 3 4 5',
+ 'quest.bell.weight':'1 2 3 4 5',
+ 'quest.bell.oarlocks':'1 2 3 4',
+ 'quest.bell.line':'1 2 3 4 5 6',
+ 'quest.bell.lamps':'1 2 3 4 5',
+ 'quest.bell.blue':'1 2 3 4 5 6',
+ 'quest.bell.store':'1 2 3 4 5 6 7 8 9',
+ 'quest.bell.last':'1 2 3 4 5',
+ 'quest.bell.chair':'1 2 3 4 5 6',
+ 'quest.bell.bowl':'1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16',
+ 'quest.bell.answer':'1 2 3 4 5 6',
+ 'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.rivet':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.second-bell.brass':'hello again evening0 rain0 winter0 trouble0 about0',
+ 'near.settle.watch-store.bess':'hello again evening0 rain0 winter0 trouble0 about0',
  'errand.town-coals':'2 1 3',
  'errand.town-toll':'1',
  'errand.town-map':'1',
@@ -765,6 +789,19 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const job of portJobs)pending['quest.'+job.id]='1 2 3'
+const shoalLines=[]
+for(const job of shoalJobs){
+ const [home,id]=job.giver.split('.'),voice=villages.find(v=>v.id===home).people.find(o=>o.id===id).name
+ const lines={offer:job.offer,...shoalLeads[job.id.split('.')[1]]}
+ pending['near.rank.'+job.giver]=shoalOrder.greetings[job.giver].map((_,i)=>i+1).join(' ')
+ for(const step of job.steps){
+  if(step.text)lines[step.do]=step.text
+  for(const o of step.options||[])lines[o.end]=o.after
+ }
+ pending[job.id]=Object.keys(lines).join(' ')
+ for(const [key,text] of Object.entries(lines))shoalLines.push([job.id+'.'+key,text,voice,voice])
+}
 for(const [speaker,entries] of Object.entries(pendingReplies())){
  pending[speaker]=[pending[speaker],entries].filter(Boolean).join(' ')
 }
@@ -947,6 +984,7 @@ export function script(){
   }
   lessonLine(null,key+'-after',job.after)
  }
+ for(const line of shoalLines)add(...line)
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.
  for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
@@ -989,27 +1027,31 @@ export function script(){
    if(!seen.has(lineKey(line,name)))add('near.rank.'+key+'.'+(i+1),line,name,name)
   })
  }
- for(const site of sites)if(site.id==='second-bell')for(const o of site.settle.people){
+ for(const site of sites)if(site.id==='second-bell'||site.id==='watch-store')for(const o of site.settle.people){
   for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
    if(!seen.has(lineKey(text,o.name)))add('near.settle.'+site.id+'.'+o.id+'.'+key+i,text,o.name,o.name)
   }
  }
  for(const job of orderJobs){
   if(lessons.includes(job))continue
+  // The roadside conversations above use exact speaker keys, including both endings.
+  if(shoalJobs.includes(job))continue
   let serial=0
-  const say=(text,ref)=>{
-   if(!text||seen.has(lineKey(text)))return
+  const say=(text,ref,guest='')=>{
+   if(!text||seen.has(lineKey(text,guest)))return
    const who=ref&&resolvePerson(ref,job.giver.split('.')[0])?.name
-   add('quest.'+job.id+'.'+(++serial),text,who&&text.includes('“')?{quote:who}:who||n)
+   add('quest.'+job.id+'.'+(++serial),text,guest||(who&&text.includes('“')?{quote:who}:who||n),guest)
   }
   function steps(list){
    for(const step of list||[]){
+    if(step.ifDone)steps([step.ifDone.other])
+    if(step.ice)steps([step.ice])
     say(step.before,step.who)
-    say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to)
+    say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to,step.guest)
     for(const opt of step.options||[]){steps(opt.then);say(opt.after)}
    }
   }
-  say(job.offer,job.giver);say(job.rumour);steps(job.steps);say(job.after)
+  say(job.offer,job.giver,job.guest);say(job.rumour);steps(job.steps);say(job.after)
  }
  // These pages use page.voice in the same conversation as the job or crew orders.
  for(const [id,text,name,people] of workScript()){

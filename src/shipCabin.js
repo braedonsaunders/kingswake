@@ -11,6 +11,34 @@ import {furnish} from './furnishings.js'
 import {fittings,rushes,trestle} from './peoples/fittings.js'
 import {band,slab} from './timbers.js'
 
+const stamp=f=>f.id+'/'+f.rev+(f.rack?'/'+Object.keys(f.rack).join('.'):'')
+// Batch the two exposed levels together in hull space. No transforms or
+// material builds per piece as the ship pitches or changes course.
+export function deckFittings(root,hull,palette){
+ const shape=form(hull)
+ let batch,key=''
+ return (s,far)=>{
+  if(batch)batch.visible=batch.matrixWorldAutoUpdate=far<145
+  if(far>=145||!batch&&!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
+  const a=s.deckFurniture||[],b=s.quarterFurniture||[]
+  let next=''
+  for(const list of [a,b])for(const f of list)next+=stamp(f)+'|'
+  if(key===next)return
+  key=next
+  if(batch){
+   batch.removeFromParent()
+   for(const o of batch.children)if(o.release)o.release();else if(o.isMesh)o.geometry.dispose()
+   batch=null
+  }
+  if(!key)return
+  const m=new Mason()
+  for(const list of [a,b])for(const f of list){
+   const y=list===a?shape.sheer(f.z/shape.half)+.05:shape.floorY+.03
+   furnish(m.at(f.x,y,f.z,f.r*Math.PI/2),f.kind,f)
+  }
+  batch=m.finish(palette);batch.name='Deck fittings';root.add(batch)
+ }
+}
 const oak=0x95603c,walnut=0x553720,maple=0xce9c6e,gilt=0xd4a558,cream=0xf3dab0
 // Keep the flame inside the cage even on decks without particle lights.
 function shipLight(m,x,y,z,s){
@@ -234,7 +262,7 @@ function runner(m,name,x,y,z,w,d){
  rushes(m,x,y,z,w,d)
  rug(m,name,x,y+.01,z,w*.81,d*.91)
 }
-const ownRug=list=>list.some(f=>f.kind==='runner'||f.kind==='carpet')
+const ownRug=list=>list.some(f=>f.kind==='mat'||f.kind==='runner'||f.kind==='carpet')
 function pilot(m,c,list){
  const {floor,end,wide,glass:{paint,cloth}}=c,seat=m.at(0,floor,end-.26)
  seat.box('plain',paint,0,0,0,2*wide,.57,.52)
@@ -1389,7 +1417,7 @@ export function* shipCabin(root,b,s,palette,lights=[]){
   if(far>f.half+12){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
   if(contents)contents.visible=contents.matrixWorldAutoUpdate=true
   const list=cabinBase(ship).furniture,prizes=ship.pennants
-  const key=list.map(f=>f.id+'/'+f.rev).join(',')+'|'+(prizes?.join(',')||'')
+  const key=list.map(f=>stamp(f)).join(',')+'|'+(prizes?.join(',')||'')
   const age=ship.keepsakeAt?(doorTime()-ship.keepsakeAt)/3600:2
   const k=Math.max(0,Math.min(1,age)),a=Math.min(1,k*3.6,(1-k)*3.6),u=a*a*(3-2*a)
   if(pet&&far<10){
@@ -1425,7 +1453,7 @@ export function* shipCabin(root,b,s,palette,lights=[]){
    else keepsakes(m,c,list)
   }
   if(s.hull==='frigate')chartRoom(m,c,list)
-  for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
+  for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind,f)
   // Fly the last captures over the inside of the companion bulkhead.
   if(prizes?.length){
    const colours=prizes.slice(-9),left=-W+.19,right=L-.18
@@ -2169,7 +2197,7 @@ export function companionway(root,b,s,palette,deck){
   const pieces=ship.lowerFurniture||[]
   let now=(ship.bill?.cargo||0)+'|'
   for(const k in ship.goods)if(ship.goods[k]>0)now+=k+':'+Math.ceil(ship.goods[k]/crateSize)+','
-  for(const f of pieces)now+='|'+f.id+'/'+f.rev
+  for(const f of pieces)now+='|'+stamp(f)
   if(now===key)return
   key=now
   if(freight){
@@ -2190,7 +2218,7 @@ export function companionway(root,b,s,palette,deck){
    m.box('brass',gilt,w-.22,glow+.388,v,.026,.12,.027)
    shipLight(m,w-.22,glow,v,.82)
   }
-  for(const f of pieces)furnish(m.at(f.x,y,f.z,f.r*Math.PI/2),f.kind)
+  for(const f of pieces)furnish(m.at(f.x,y,f.z,f.r*Math.PI/2),f.kind,f)
   for(const p of a.pens)if(penFits(p,pieces))stow(m,p,a,paint,cells,s.hull)
   pack(cells,holdCargo(ship))
   freight=m.finish(palette);room.add(freight)

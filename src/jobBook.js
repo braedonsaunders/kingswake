@@ -26,7 +26,7 @@ export function createQuests(g,api){
  function orderPage({order,rank,tag:status,card},list){
   const {id,name,colour,mark,house,ranks,line}=order,next=ranks[rank]
   const standing=card?.standing||0,expelled=card?.state==='expelled',held=Object.keys(card?.held||{}).length
-  const work=e=>e.job.order===id
+  const work=e=>e.job.order===id&&!e.job.contact
   const task=list.Active.find(work)||list.Rumours.find(work),tracked=task&&task.id===g.jobs.state().track
   const head=`<div class="q-hero q-plain q-order" style="--ink:${colour}">${icon(mark)}<div>${order.quests.length?tag(house):""}<h3>${name}</h3></div></div>`
   if(!order.quests.length)return head+'<div class="q-body"><p>'+status+'</p></div>'
@@ -36,8 +36,13 @@ export function createQuests(g,api){
   const decide='<div class="q-abandon">'+(rank?'Leave and keep your place? ':'Take the money from your purse? ')+btn((rank?'jleaveOrder ':'jatone ')+id,rank?'Leave':restore,'q-risk',!rank&&g.p.gold<reinstatement)+btn('keep','Cancel')+'</div>'
   const service=rank?'<span class="q-ranks">'+ranks.map((r,i)=>`<i class="${i<rank?'earned':''}"></i>`).join('')+'</span>'+ranks[rank-1].gives:held?held+' on hold. Return to pick up where you left off.':line
   const goal=task?'<div class="q-goal"><div>'+tag(task.job.title)+'<h4>'+task.task+'</h4></div>'+btn('jtrack '+task.id,pin()+(tracked?'Tracking':'Track'),'q-track',false,'aria-pressed="'+tracked+'"')+'</div>':rank?'<p>'+(order.quests.length&&standing>=order.quests.length?'Your work here is done.':'No call for you just yet.')+'</p>':''
+  const local=[...list.Active,...list.Rumours].filter(e=>e.job.order===id&&e.job.contact).sort((a,b)=>a.spot.range-b.spot.range)
+  const ports=local.length?'<p>Port work pays locally. Only the house story earns rank.</p>'+local.map(e=>{
+   const home=shores[e.job._giver.place],label=home.name+' · '+e.job.title
+   return '<div class="q-goal"><div>'+tag(label)+'<h4>'+e.task+'</h4></div>'+btn('jtrack '+e.id,pin()+(e.id===g.jobs.state().track?'Tracking':'Track'),'q-track')+'</div>'
+  }).join(''):''
   const step=next&&!expelled&&(!card||rank)?'<p>'+tag(rank?'Next rank · '+next.name+' · '+standing+' / '+next.need:'On joining · '+next.name)+next.gives+'</p>':''
-  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+goal+step+note+'</div>'
+  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+goal+step+note+ports+'</div>'
  }
  function errands(){
   const out=[],w=g.w,me=g.walker||g.p.ship
@@ -76,6 +81,13 @@ export function createQuests(g,api){
   let body='<div class="q-goal"><div>'+tag(loc)+'<h4>'+e.task+'</h4></div>'+trackBtn+'</div>'
   if(e.offer)return head+'<div class="q-body">'+body+'<p>'+(e.job.rumour||e.job.offer||'')+'</p></div>'
   if(pay)body+='<p class="q-job-reward">For '+pay+'</p>'
+  if(e.step?.trick==='quay'&&!e.record.impound&&!e.record.paid&&!g.walker&&g.p.ship?.active&&!g.p.own){
+   const berth=jb.done['shoal.alderman']?.e==='berth'
+   body+='<p>Ease below 5 mph. '+(berth?'Use the quiet berth 75 to 110 m off the scales.':'Show the tag when you slow.')+' Fog or a shuttered lamp after dark can hide the tray.</p>'
+   body+=btn('jhail '+e.id+' 0',e.record.stowed?'Stowed under ice':'Hide the tray · 6 hold spaces','q-alt',!!e.record.stowed)
+   body+=btn('jhail '+e.id+' 2',e.record.shutter?'Open the lamp':'Shutter the lamp','q-alt')
+   if(e.record.warn)body+=btn('jhail '+e.id+' 1','Pay the watch · 4 crowns','q-alt')
+  }
   if(e.step?.do==='choose'&&spot.here){
    body+='<section class="q-speech"><p>'+(e.step.text||'Make your choice.')+'</p></section><div class="q-choices">'+(e.step.options||[]).map((o,i)=>{
     const why=J.why(e,o)
@@ -149,7 +161,7 @@ export function createQuests(g,api){
    if(cmd==='jtrack'){g.lakePin=null;g.hunt='';g.shorePin=null}
    pending={rev:g.jobs.state().rev,cmd,expires:performance.now()+2400}
    root.setAttribute('aria-busy','true')
-   const op={jjoinOrder:'joinOrder',jleaveOrder:'leaveOrder',jatone:'atone',jtrack:'track',jabandon:'abandon',jchoose:'choose',jretry:'retry',jrestart:'restartEscort',jdrop:'dropParcel'}[cmd]
+   const op={jhail:'hail',jjoinOrder:'joinOrder',jleaveOrder:'leaveOrder',jatone:'atone',jtrack:'track',jabandon:'abandon',jchoose:'choose',jretry:'retry',jrestart:'restartEscort',jdrop:'dropParcel'}[cmd]
    g.jobs[op](arg,Number(button.dataset.q.split(' ')[2]))
    return
   }

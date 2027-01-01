@@ -1,7 +1,11 @@
+import {build,park} from './flotilla.js'
+import {design} from '../shared/navy.js'
+import {muster,officer,companyLimit,learn,roles} from '../shared/officers.js'
 import {jobById} from '../shared/jobs.js'
 import {shelveJobs,resumeJobs} from './jobs.js'
 import {orders,rankOf,reinstatement} from '../shared/orders.js'
 import {pay} from './goods.js'
+import {tell} from './places.js'
 
 // These cards travel with the saved journal and its revision. A people's
 // opinion of the player is a separate account.
@@ -31,13 +35,56 @@ export function leave(world,p,id,expelled=false){
  return true
 }
 
+// A commissioned boat has its own id and hold, just like Bell Cord.
+// Prefer a new design. Never change an existing ship or its crew.
+function reliefBoat(world,p){
+ const lead=p.own||p.ship
+ if(!lead||!p.ships)return
+ const hull=['mackinaw','scow','swift','trader'].find(k=>lead.hull!==k&&!p.ships.some(o=>o.hull===k))||'mackinaw'
+ const port=world.atlas.ports.find(o=>o.id==='veil')
+ const s=build(p,{hull,name:'Second Bell'},port)
+ park(world,p,s,port)
+ p.ships.push(s)
+ if(!lead.owned.includes(hull))lead.owned.push(hull)
+ const plans=lead.plans??={}
+ plans[hull]??=design(s)
+ muster(s).captain=officer('Brass','human','Second Bell')
+ if(p.ships.filter(o=>o.escort).length<companyLimit){
+  s.escort=p.id
+  s.signal='Defend'
+ }
+ world.msg('Brass has command of '+s.name+'. Call her from Fleet.','anchor',p.id)
+}
+
+function volunteer(world,p){
+ const lead=p.own||p.ship
+ if(!lead)return
+ const ships=[lead,...p.ships||[]]
+ const healer=p.jobs.done['bell.bowl']?.b?.[1]
+ const [name,role]=healer?['Alba Pike','mage']:['Ned Tallow','bosun']
+ const serving=ships.find(s=>roles.some(k=>s.officers?.[k]?.name===name))
+ const ship=ships.find(s=>!s.officers?.[role])
+ if(serving||!ship){
+  // An old friend can be on the muster already. No officer loses a berth.
+  const s=serving||lead,k=serving?roles.find(k=>s.officers[k]?.name===name):role
+  learn(s,k,50)
+  world.msg(name+' drills the watch on '+s.name+'. '+s.officers[k].name+' gains experience.','canvas',p.id)
+  return
+ }
+ muster(ship)[role]=officer(name,'human','Second Bell')
+ world.msg(name+' joins '+ship.name+'.','canvas',p.id)
+}
+
 export function credit(world,p,id){
  const old=rankOf(p,id)
  if(!old)return
  p.jobs.orders[id].standing++
  const rank=rankOf(p,id)
  if(rank>old){
+  if(id==='cutwardens'&&rank===4)reliefBoat(world,p)
+  if(id==='cutwardens'&&rank===5)volunteer(world,p)
   const r=orders[id].ranks[rank-1]
+  if(r.keep&&!p.keeps.includes(r.keep)){p.keeps.push(r.keep);tell(world,p)}
   world.msg(orders[id].name+' · '+r.name+' · '+r.gives,'success',p.id)
  }
 }

@@ -120,7 +120,7 @@ export function drawFurniture(g){
     for(const b of gr.list){
      const lift=b.y+(b.joinery?.floor?.032:.004)
      m.style=fittings(buildersOf(g.w.province,b))
-     for(const f of b.furniture)if(!(carried&&f.id===carried&&b.id===hand))furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind)
+     for(const f of b.furniture)if(!(carried&&f.id===carried&&b.id===hand))furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind,f)
     }
     const root=m.finish(yard()),fires=roomFires(m.fx)
     if(fires.length)root.add(burning(fires))
@@ -140,7 +140,7 @@ export function drawFurniture(g){
   }else light.intensity=0
   const p=(g.mode==='survey'||g.fit?.on)&&!g.survey.palette&&!lookingAt(g.survey)?g.survey.room:null
   if(p&&p.base){
-   const b=p.base,lift=b.y+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]
+   const b=p.base,lift=b.y+(p.rise||0)+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]
    const builders=buildersOf(g.w.province,b)
    if(placer.kind!==p.kind||placer.builders!==builders){
     placer.builders=builders
@@ -162,6 +162,7 @@ export function drawFurniture(g){
    const ship=g.rooms.hull();placer.root.matrixAutoUpdate=false;if(ship)placer.root.matrix.copy(ship.matrixWorld);else placer.root.matrix.identity();placer.root.matrixWorldNeedsUpdate=true
    // Over something that stands there only the outline is shown, and not two things in one.
    placer.mesh.visible=p.error!=='Another piece is in the way'
+   placer.room.visible=!b.weather
    const span=limit(b)*2
    if(b.runBelow&&p.bay){
     const [l,r,a,d]=p.bay

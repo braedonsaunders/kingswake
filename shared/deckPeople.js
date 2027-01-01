@@ -78,7 +78,7 @@ function shipJobClip(q,t){
  if(j==='paint')return {clip:'tend',prop:null}
  if(j==='cook')return {clip:'stir',prop:'pan'}
  if(j==='eat'||j==='bite')return {clip:'dine',prop:null}
- if(j==='nap'||j==='doze'||j==='patience')return {clip:'sit',prop:null}
+ if(j==='sit'||j==='nap'||j==='doze'||j==='patience')return {clip:'sit',prop:null}
  if(j==='cards'||j==='deal')return {clip:'chat',prop:null}
  if(j==='powder'||j==='pump'||j==='relay'||j==='douse')return {clip:'pail',prop:'bucket'}
  if(j==='cheer')return {clip:'cheer',prop:null}

@@ -14,7 +14,17 @@ const place={
  x:-26745,z:195,yaw:Math.PI/3,r:101,view:870,detail:320,
  text:'Two slips on opposite shores. Wet coats by the stove. You ring once for a boat in trouble and twice when the last hand is safe.',
  open:[{x:0,z:0,w:49,d:54},{x0:0,z0:-55,x1:0,z1:68,r:4.8}],
- paths:[[0,-55,0,67,3.3],[-17,0,17,0,2.3],[-7,-15,-7,16,2.2],[7,-15,7,16,2.2],[-15,-17,16,-17,1.9],[-16,17,17,17,1.9]],
+ paths:[
+  [0,-54,-1.5,-41,.93],[-1.5,-41,0,-24,.84],[0,-24,-1.6,-10,.95],[-1.6,-10,-1.6,5,1.23],
+  [-1.6,5,.8,12,1.04],[.8,12,0,24,.96],[0,24,1.65,38,.78],[1.65,38,-1.2,54,.86],[-1.2,54,0,67,.83],
+  [-9,-9,-1.6,-10,.98],[-1.6,-10,9,-10,.89],[-8,10,.8,12,.88],[.8,12,8.8,10,.96],
+  [-4.5,-7,-4,6,.85],[5,-10,4.56,9,.74],[-1.6,4,5,5,.78],[1.5,13,18.5,18.8,.63]
+ ],
+ // A public hearing. Once it ends, the two places at supper stay set.
+ gathering:{start:'bell.chair',end:'bell.bowl',spots:{
+  ladle:[-5.8,-5.48,0],brass:[-5.8,-3.52,Math.PI],coats:[-3.14,-5.21,-1.31],
+  thimble:[-3.14,-3.75,-1.84],rivet:[-7.15,-6.03,.72]
+ },supper:{brass:[-5.8,-3.52,Math.PI],ladle:[-5.8,-5.48,0]},removed:{ladle:[-6.91,-3.12,2.5]}},
  hearth:[-5.8,1.7],walls,buildings:[
   {id:'mess',type:'inn',name:'The Last Bowl',open:true,x:-13,z:-9,a:half,seed:416,yard:false},
   {id:'dry',type:'cookhouse',name:'The Drying Room',soup:true,open:true,x:13,z:-10,a:-half,seed:237,yard:false},
@@ -88,4 +98,40 @@ const place={
    }}
  ]
 }
-export default [place]
+// The shoal carries the wall on three sides. Only the pier has a gate.
+const store={
+ id:'watch-store',name:'The Watch Store',size:'camp',kind:'Island redoubt',on:'island',fixed:true,
+ x:-22455,z:2235,yaw:0,r:101,view:820,detail:300,
+ text:'A store for oil and spare sails. The bolt on the bunkhouse door is on the outside.',
+ open:[{x:0,z:0,w:49,d:54},{x0:0,z0:22,x1:0,z1:68,r:5}],
+ walls:[...walls.filter(o=>o.z>=0),{x:0,z:-20,a:0,w:44}],
+ paths:[[0,58,-1,41,.97],[-1,41,0,24,1.04],[0,24,1,6,1.17],[1,6,0,-7,.95],[-8,-7,8,-7,1],[1,6,9,6,.77]],
+ buildings:[
+  {id:'hold',type:'bunkhouse',name:'The lockup',open:true,x:-13,z:-7,a:half,seed:174,yard:false},
+  {id:'kitchen',type:'cookhouse',name:'Oil store',open:true,x:13,z:6,a:-half,seed:943,yard:false},
+  ...towers.filter(t=>t.z>0).map(t=>({...t,h:6.6}))
+ ],
+ props:[
+  {id:'boom',type:'jetty',x:0,z:58,to:[0,96],w:3.2},
+  {id:'post',type:'lantern',x:2,z:57},
+  {id:'boat',type:'rowboat',x:-4,z:80,a:0},
+  {id:'brazier',type:'fire',x:6,z:-5},
+  {id:'seat',type:'bench',x:9,z:-5,a:-half},
+  {id:'cloth',type:'crates',x:15,z:-10},
+  {id:'oil',type:'barrels',x:10,z:-13},
+  {id:'nets',type:'nets',x:-11,z:12,a:half},
+  {id:'stores',type:'woodpile',x:-18,z:6,a:half},
+  {id:'lamp',type:'lantern',x:-8,z:-11}
+ ],
+ people:[
+  {id:'bess',name:'Bess Fry',sex:'f',age:46,people:'human',craft:'Lamp keeper',home:'kitchen',temper:'kind',returns:'bell.store',trade:{sells:{oil:3,cloth:4,bannock:3},buys:{fish:2,wood:1}},
+   looks:'a burn across the heel of her hand',day:[[5,[3,17],'watches the lake'],[9,'seat','rests'],[16,[3,17],'stands watch'],[21,'kitchen','rests']],
+   lines:{
+    hello:['I’ve got the key. What I want is the man who had it yesterday.'],again:['I leave it open now. Both ways.'],
+    evening:['Time to light the post. Come with me if you like.'],rain:['See that dry patch? That’s where the barrel goes when it rains.'],
+    winter:['A wick will snap in the cold. Tuck it up your sleeve.'],trouble:['I could hear them trying the door. I was on the other side, trying it too.'],
+    about:['Kept a lamp for boats most of my life. One winter the wolves came to it. Padding down the pier like passengers.']
+   }}
+ ],finds:[]
+}
+export default [place,store]

@@ -22,6 +22,14 @@ test('every cast has one contact per adult, forward strides, a reaction and a st
   for(const day of [null,...days])for(const time of [120,520,910,1510,2090,2600,3610,5240,7640]){
    w.yearStart=day==null?start:-day*DAY
    w.time=time;w.province.casualties={};w.province.sites.state['mist-hook.horn']={paired:true,at:2470}
+   // Sample the watch on both sides of its rescues. Nobody should be
+   // counted on shore until the boat bringing them back has landed.
+   for(const person of c.people){
+    const key=person.person?.returns
+    if(!key)continue
+    if(time>=2600)w.province.jobs.changes[key]={rescued:true}
+    else delete w.province.jobs.changes[key]
+   }
    const plan=c.prepare?.(w,game.atlas,[])
    const list=peopleNear(game,c,c.r+10),byKey=new Map(list.map(t=>[t.key,t]))
    const roster=c.roster?.(w,game.atlas,c,c.r+10)??c.people
