@@ -557,7 +557,7 @@ test('the night bell needs fog, and all three stones must be passed with weapons
  p.tool='sword';tick(3)
  assert.equal(e.target,p.id)
  hitAnimal(game,e,p.travel,2000)
- assert.ok(p.gear.spear===3&&p.gifts.veilsight.antler)
+ assert.ok(p.gear.spear===15&&p.gifts.veilsight.antler)
  world.action(p,{type:'blood',tap:true})
  assert.equal(p.will,88)
  assert.ok(awake(p,'veilsight',w.time))

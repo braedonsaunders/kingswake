@@ -98,6 +98,28 @@ export const whenGun=(k,f)=>{const r=rack(k,true,PRI.URGENT,false);if(r.ready)f(
 export const gunReady=k=>rack(k,false).ready
 export const gunMaterial=k=>rack(k,false).material
 export const gunPiece=(k,name)=>rack(k,true,PRI.URGENT,false).near[name]
+// Fit a turned lip to the muzzle. The bell follows the hinge as the
+// blunderbuss opens. Keep its top below the bead on both barrels.
+const ferrules=new Map()
+function ferrule(k,[x,y,z]){
+ const flare=k==='scatter',small=k==='pistol'
+ if(!ferrules.has(k)){
+  const r=small?.0095:k==='musket'?.017:.015
+  const rings=flare?[[.041,0],[.046,0],[.046,.009],[.043,.012],[.039,.012],[.027,.055],[.021,.118],[.023,.122],[.023,.131],[.019,.134],[.017,.134],[.016,.065],[.041,0]]:
+    [[r*.83,0],[r*1.15,0],[r*1.15,.006],[r,.009],[r,.018],[r*1.12,.019],[r*1.12,.023],[r*.83,.023],[r*.83,0]]
+  const g=new T.LatheGeometry(rings.map(([a,b])=>new T.Vector2(a,b)),24).rotateX(Math.PI/2)
+  if(flare){
+   const a=g.attributes.position
+   for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)-.031*Math.max(0,1-a.getZ(i)/.10))
+   g.computeVertexNormals()
+  }
+  const m=new T.MeshStandardMaterial({color:0xffd080,roughness:.32,metalness:.7})
+  ferrules.set(k,new T.Mesh(g,m))
+ }
+ const ring=ferrules.get(k).clone()
+ ring.position.set(x,y,z)
+ return ring
+}
 // far: what somebody else carries, a fifth of the triangles and few draws.
 export function firearm(k,{far=false}={}){
  const defer=far||(isCurtain()&&!ownedGuns.has(k))
@@ -111,5 +133,7 @@ export function firearm(k,{far=false}={}){
   // The jaws of the flintlock were modelled for thicker fingers than ours.
   if(name==='cock'||name==='frizzen')pin.scale.set(.74,.9,.9)
  }
+ const barrel=pieces.barrels||pieces.body,ring=ferrule(k,points.muzzle)
+ ring.position.sub(barrel.position);barrel.add(ring)
  return {k,group,parts:pieces,meshes,points:Object.fromEntries(Object.entries(points).map(([q,p])=>[q,V(p)])),length:box[1][2]-box[0][2],blade:pieces.blade||new T.Group()}
 }

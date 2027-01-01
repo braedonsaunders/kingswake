@@ -24,14 +24,14 @@ test('only god mode can use Testing, with known ids and bounded choices',()=>{
  p.god=true
  const allowed=structuredClone(p)
  for(const n of [0,-1,2,1.5,'10',null,{},101,Infinity])run('goods.gold',{n})
- for(const grade of [0,null,'1',-1,1.5,4])run('gear.musket',{grade})
+ for(const tier of [0,null,'1',-1,1.5,16])run('gear.musket',{tier})
  for(const id of ['gear.constructor','goods.__proto__','vehicle.fly','weather',[],{}])run(id)
  run('vehicle.wagon',{n:10})
  run('piece.coat',{wear:1})
  assert.deepEqual(p,allowed)
  assert.equal(Object.keys(land.vehicles).length,0)
 })
-test('the whole pack, armoury and wardrobe use normal inventory slots and grades',()=>{
+test('the whole pack, armoury and wardrobe use normal inventory slots and tierLabels',()=>{
  const {p,run,world}=setup()
  const before=structuredClone(p.skills)
  for(const k of [...cargoKeys,'gold']){
@@ -43,9 +43,9 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and grades
   if(armour[k])continue
   const id='gear.'+k
   assert.ok(testingItems.has(id),id)
-  for(let grade=1;grade<=(testingItems.get(id).graded?BEST:1);grade++){
-   run(id,{grade})
-   assert.equal(+p.gear[k],grade,k)
+  for(let tier=1;tier<=(testingItems.get(id).tiered?BEST:1);tier++){
+   run(id,{tier})
+   assert.equal(+p.gear[k],tier,k)
    if(guns[k])assert.equal(p.loaded[k],guns[k].holds)
   }
  }
@@ -55,7 +55,7 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and grades
  // Everything in the catalogue together is heavier than a full pack.
  for(const k of cargoKeys)p.goods[k]=0
  for(const [k,o] of Object.entries(armour)){
-  run('piece.'+k,{grade:o.free?1:BEST})
+  run('piece.'+k,{tier:o.free?1:BEST})
   if(!o.free)assert.equal(p.gear[k],BEST,k)
   assert.ok(!p.worn[o.at])
   run('piece.'+k,{wear:true})
@@ -64,7 +64,7 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and grades
   p.worn[o.at]=null;delete p.gear[k]
  }
  for(const k of Object.keys(makes)){
-  run('set.'+k,{wear:true,grade:BEST})
+  run('set.'+k,{wear:true,tier:BEST})
   assert.equal(setOf(p),k)
   for(const a of Object.values(p.worn))delete p.gear[a]
   for(const at in p.worn)p.worn[at]=null

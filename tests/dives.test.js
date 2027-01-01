@@ -34,7 +34,7 @@ test('every find lies within reach of a diver and outside town structures',()=>{
   assert.equal(p.gold,gold)
   assert.equal(diveFind(game.w,p,t),null)
  }
- for(const k of suits.storm)assert.equal(p.gear[k],k==='stormHead'?3:1)
+ assert.deepEqual(suits.storm.map(k=>p.gear[k]),[3,3,6,8,4])
 })
 
 test('an authoritative dive pose beats a forged claim and only one crew member can recover a find',()=>{

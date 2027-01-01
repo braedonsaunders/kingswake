@@ -1,3 +1,4 @@
+import {bowLike} from './weapons.js'
 import {isGun} from './arms.js'
 // A town's watch has its own badge, call and patience. The court can
 // honour another port's warrant, but never charges a whole crew for it.
@@ -29,7 +30,7 @@ export const watches={
 export const watchHp=hard=>hard?220:170
 // A tool is a tool until somebody has been hit with it.
 export const heft={axe:26,pick:24,hammer:18,shovel:15,drill:14,lantern:6}
-export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||p.tool==='bow'&&!!p.gear?.bow||p.justice?.level>1&&p.tool in heft
+export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||bowLike(p.tool)&&!!p.gear?.[p.tool]||p.justice?.level>1&&p.tool in heft
 export const decisionTime=9
 export const arrestMoveTime=2.2
 export const waterSearchLines=[

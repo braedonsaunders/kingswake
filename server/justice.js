@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
 import {band} from '../shared/regard.js'
 import {announce,bladeNear} from './blade.js'
@@ -356,7 +357,7 @@ function aiming(d,p,list){
 function checkWeapon(w,p,post,now){
  const {d}=post,j=startWarning(w,p,d,now)
  const limit=watches[d.port.id].patience
- const aim=(p.tool==='bow'||isGun(p.tool))&&p.aim
+ const aim=(bowLike(p.tool)||isGun(p.tool))&&p.aim
  const direct=aim&&aiming(d,p,post.targets)
  if(direct&&!j.aimed&&!(j.aimCall>now)){
   callWatch(w,p,'warn',isGun(p.tool)?'I said stow it. I won’t ask again.':'Get that arrow off them! Lower the bow!')

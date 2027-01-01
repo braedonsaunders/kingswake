@@ -9,7 +9,7 @@ import './materialGuide.css'
 
 const label=k=>wares[k]?.name||cargoNames[k]||k
 const picture=k=>`<img src="/art/gear/${k}.webp" loading="lazy" alt="">`
-const grade=['','Fine ','Masterwork ']
+
 export const guided=k=>usesOf(k).length||sourcesOf(k).length
 export function materialGuide(g,k){
  const p=g.walker||g.p.travel||g.p,have=suppliesAt(g.w,g.p),ws=g.w.workshop
@@ -27,10 +27,10 @@ export function materialGuide(g,k){
   const next=r.key!==k&&cargoNames[r.key]&&usesOf(r.key).length
   const known=r.need&&learned(ws,r.need),need=r.need?tech[r.need].name:r.parents?.join(' + ')
   const art=r.key&&r.key!=='bayonet'&&r.key!=='gold'&&r.key!=='meal'
-  const previous=r.grade?'Requires '+(r.grade===2?'a fine ':'a standard ')+r.name.toLowerCase():''
+  const previous=r.tier?'Tier '+r.tier+' · Mix neighbouring materials':''
   return `<article class="mg-card">
    <small>${r.at}${r.yard?' or '+r.yard:''}${need?' · '+(known?'':'Research ')+need:''}</small>
-   <strong>${art?picture(r.key):''}${grade[r.grade||0]}${r.name}${cargoNames[r.key]&&r.n>1?' × '+r.n:''}</strong>
+   <strong>${art?picture(r.key):''}${r.tier!=null?'Tier '+r.tier+' · ':''}${r.name}${cargoNames[r.key]&&r.n>1?' × '+r.n:''}</strong>
    ${previous?`<small>${previous}</small>`:''}
    <div class="mg-cost">${Object.entries(r.cost).map(cost).join('')}</div>
    ${next?button('guide/'+r.key,'Uses of '+label(r.key).toLowerCase()+' ›'):`<button class="iv-act" data-iv="detail" aria-expanded="false"><em>Details ›</em><span hidden>${r.desc||'Complete this research to unlock new recipes.'}</span></button>`}

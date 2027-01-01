@@ -169,7 +169,7 @@ function put(world,p,o){
  })
  return machines[o.key].name+' · '+Math.round(Math.hypot(q.x-v.x,q.z-v.z))+' m ahead'
 }
-function grant(world,p,o,n,grade,wear){
+function grant(world,p,o,n,tier,wear){
  const k=o.key
  const full='No room in your pack.'
  if(o.op==='gear'||o.pieces){
@@ -226,13 +226,13 @@ function grant(world,p,o,n,grade,wear){
     if(!give(p,{ammo:10}))return full
     ;(p.loaded??={})[k]=guns[k].holds
    }
-   issueGear(p,k,o.graded?grade:undefined)
+   issueGear(p,k,o.tiered?tier:undefined)
    return o.name+' added'
   case 'set':
   case 'piece':
    if(wear&&p.travel?.swim)return 'Leave the water to put it on.'
    for(const key of o.pieces){
-    issueGear(p,key,grade,true)
+    issueGear(p,key,tier,true)
     if(wear)kitAction(world,p,{type:'wear',kind:key,on:true})
    }
    return o.name+(wear?' equipped':' added')
@@ -250,10 +250,10 @@ function grant(world,p,o,n,grade,wear){
 }
 export function testingAction(world,p,a){
  if(!p.god||p.hp<=0||p.down)return
- const {id,n=1,grade=1,wear=false}=a
+ const {id,n=1,tier=1,wear=false}=a
  if(id==='undo'||id==='clear')return world.msg(remove(p,id==='clear'),'',p.id)
  const o=testingItems.get(id)
- if(!o||!amounts.includes(n)||!o.stack&&n!==1||!Number.isInteger(grade)||grade<1||grade>(o.graded?BEST:1)||typeof wear!=='boolean'||wear&&!o.pieces)return
- const text=grant(world,p,o,n,grade,wear)
+ if(!o||!amounts.includes(n)||!o.stack&&n!==1||!Number.isInteger(tier)||tier<1||tier>(o.tiered?BEST:1)||typeof wear!=='boolean'||wear&&!o.pieces)return
+ const text=grant(world,p,o,n,tier,wear)
  if(text)world.msg(text,'',p.id)
 }

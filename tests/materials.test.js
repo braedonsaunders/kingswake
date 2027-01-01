@@ -2,13 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {World} from './sailors.js'
-import {finds,seams,seamOf,seamAt,again,share,recipes,lessons,betterOf} from '../shared/materials.js'
+import {finds,seams,seamOf,seamAt,again,share,recipes,lessons,stock} from '../shared/materials.js'
 import {recipes as all,tech,furniture,materials,costOf} from '../shared/workshop.js'
 import {cargoKeys,weights} from '../shared/goods.js'
 import {wares,trades,role} from '../shared/market.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {rockStrikes} from '../shared/woods.js'
-import {armourKeys,armour} from '../shared/armour.js'
+import {armour} from '../shared/armour.js'
 
 const world=new World(),chart=world.atlas.source||world.atlas
 const rocks=(x,z,n=6)=>{const out=new Map();for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const r of nearbyGrove(chart,x+i*90,z+j*90,62))if(r.type==='rock'&&r.s>=.7)out.set(r.id,r);return [...out.values()]}
@@ -42,12 +42,13 @@ test('a pick takes out what is in the rock, once, and it is three days before th
  assert.equal(seamAt(v,r,w.time),null);const back=new World(JSON.parse(JSON.stringify(lake.save())));assert.equal(seamAt(back.w.province,r,w.time),null,'after a restart too')
  delete v.felled[r.id];mine();assert.equal(p.goods.nickel,2,'only stone and iron the second time');w.time+=again;assert.equal(seamAt(v,r,w.time),'nickel')
 })
-test('a plain piece takes plain stuff; fine and masterwork ones take what has to be found',()=>{
- const rare=new Set([...Object.keys(finds),'nsteel','furs','pelt'])
- for(const k of armourKeys){// What is won from a great beast is never made at a bench.
-  if(!armour[k].cost)continue
-  assert.ok(!Object.keys(armour[k].cost).some(m=>finds[m]),k)
-  for(const g of [1,2]){const c=costOf({gear:{[k]:g}},k);assert.ok(Object.keys(c).some(m=>rare.has(m)),k+g);assert.ok(Object.values(c).every(n=>n>0&&Number.isInteger(n)),k)}}
- for(const [id,k] of [['bow','bow'],['sword','steel'],['boardingaxe','boardingaxe'],['spear','spear'],['knife','knife'],['maul','maul']])for(const g of [1,2])assert.ok(Object.keys(costOf({gear:{[k]:g}},id)).some(m=>rare.has(m)),id+g)
- assert.ok(costOf({gear:{coat:2}},'coat').nsteel>0);assert.deepEqual(betterOf({bar:4},1,'nothing'),{bar:2})
+test('all equipment tiers take two real materials without increasing the grind',()=>{
+ for(const [id,[,,,,k]] of Object.entries(all)){
+  if(!armour[k]?.cost&&!['bow','sword','boardingaxe','spear','knife','maul'].includes(id))continue
+  for(let t=1;t<=15;t++){
+   const c=costOf({gear:{}},id,t)
+   assert.equal(Object.keys(c).length,2)
+   for(const [key,n] of Object.entries(c))assert.ok(stock[key]&&key.endsWith(String(t))&&n>0&&n<=2,key)
+  }
+ }
 })

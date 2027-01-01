@@ -103,7 +103,7 @@ export function makeAnnouncer(g){
    if(m.haul){
     const {goods:bag,weapon,marks,trophy}=m.haul
     const list=Object.entries(bag).map(([k,n])=>n+' '+cargoNames[k])
-    if(weapon&&!isGun(weapon))list.push(weapon==='steel'?'Steel blade':names[weapon])
+    if(weapon&&!isGun(weapon))list.push(weapon==='steel'?'Refitted cutlass':names[weapon])
     if(trophy&&furniture[trophy])list.push(furniture[trophy].name+' (Trophy)')
     say(c.prize,c.name+' taken. '+list.join(' · '),{kind:trophy?'Stronghold taken':'Bounty collected',note:'+'+marks+' crowns'+(trophy?' · Trophy stored for home':'')})
     g.sound?.play('chest',1);return

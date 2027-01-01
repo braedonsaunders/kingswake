@@ -1,3 +1,5 @@
+import {tierOf} from '../shared/ladder.js'
+import {finishGear} from './tierSurface.js'
 // A gun in front of one's own eyes: at the hip, along the sights, in the kick of a
 // shot, and in both hands while it is being loaded. The numbers are in gunPoses.js.
 import * as T from 'three'
@@ -99,7 +101,7 @@ export function makeGunView(scene,pool,arms,reach){
  }
  function update(dt,g,play,o){
   const {p}=g,clock=g.clock??g.w?.time??0,{aim,x,lower,sway,step,breath,yawLag,pitchLag,fall,running}=o
-  const kind=o.kind;take(kind);const pos=poses[kind],kick=kicks[kind],age=clock-play.fired,load=play.load?.k===kind?play.load:null,A=acts[kind]
+  const kind=o.kind;take(kind);finishGear(gun.group,kind,tierOf(p,kind));const pos=poses[kind],kick=kicks[kind],age=clock-play.fired,load=play.load?.k===kind?play.load:null,A=acts[kind]
   if(play.taken!==seat){seat=play.taken;cocked=play.left(kind)>0?1:0}
   // --- what the hands are doing
   if(load){act=load;work=min(1,work+dt*(kind==='repeater'?5:30))}

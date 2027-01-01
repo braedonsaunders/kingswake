@@ -171,7 +171,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    if(style){
     model??=turntable()
     const p=style.player||g.p
-    model.attach(host,style.kind||style,p.gear,p,true)
+    model.attach(host,style.kind||style,i.tier&&!trying?{[i.id]:i.tier}:p.gear,p,true)
    }else{host.innerHTML=art(i);s.paint?.(host)}
   }
   const stats=(i.stats||[]).map(({name,value,compare,unit='',lower})=>{
