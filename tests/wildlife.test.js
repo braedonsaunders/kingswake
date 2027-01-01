@@ -309,3 +309,64 @@ test('field signs cover all sign types, stay outside reserves and point accurate
  const trLine=describeSign({type:'tracks',kind:'deer',x:0,z:0,yaw:0,mud:false},{x:0,z:-25},.8)
  assert.ok(/snow/.test(trLine)&&/north/.test(trLine),trLine)
 })
+
+test('each shepherd carries its own tree through the fall and leaves no crown behind',()=>{
+ const crowns=new Set()
+ for(const [kind,form] of [['pineent',4],['cedarent',11],['birchent',1]]){
+  const body=makeBeast(kind,{crowns})
+  const [tree]=crowns
+  assert.equal(tree.form,form)
+  body.update(1,.1,1.2)
+  tree.joint.updateWorldMatrix(true,false)
+  assert.ok(tree.shaking&&tree.pose.elements[13]>6)
+  body.update(2,.1,0,{fall:1})
+  tree.joint.updateWorldMatrix(true,false)
+  assert.ok(!tree.shaking&&tree.pose.elements[13]<4)
+  body.dispose()
+  assert.equal(crowns.size,0)
+ }
+})
+
+test('the Warden opens his eyes as he rises',()=>{
+ const body=makeBeast('quarrywarden')
+ body.update(0,.1,0,{sit:true})
+ assert.ok(body.bones.eyes.scale.y<.01)
+ body.update(1,1,0,{sit:false})
+ assert.ok(body.bones.eyes.scale.y>.99)
+ body.dispose()
+})
+
+test('quarry rubble settles once, stays put and disappears when a claim protects the cut',async()=>{
+ const {quarryFace}=await import('../src/quarryFace.js')
+ const {cut}=await import('../shared/greatBeasts.js')
+ const stones=[],batch={
+  group:name=>m=>{if(name==='Quarry granite')stones.push(m.clone())},
+  begin(){stones.length=0},end(){}
+ }
+ let dust=0
+ const draw=quarryFace(batch,{height:()=>7}),quarry={blocks:[]}
+ const e={wind:28,move:'rockfall'},province={tracks:{'den:quarrywarden/0':e},quarry}
+ const g={w:{time:26,province},rockDust(){dust++}}
+ draw(cut,g)
+ const first=stones.map(m=>m.clone())
+ g.w.time=27.63
+ draw(cut,g)
+ assert.ok(dust>0&&stones.some((m,i)=>!m.equals(first[i])))
+ e.wind=0
+ quarry.fell=g.w.time=28
+ const b={x:cut.x+3,y:7,z:cut.z-3}
+ quarry.blocks.push(b)
+ draw(cut,g)
+ g.w.time=31
+ draw(cut,g)
+ const last=stones.at(-1),settled=dust
+ assert.equal(last.elements[12],b.x)
+ assert.equal(last.elements[14],b.z)
+ g.w.time=35
+ draw(cut,g)
+ assert.equal(dust,settled)
+ assert.ok(last.equals(stones.at(-1)))
+ province.holds=[{x:cut.x+399,z:cut.z}]
+ draw(cut,g)
+ assert.equal(stones.length,0)
+})

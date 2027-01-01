@@ -125,7 +125,7 @@ function rest(b,age,g,scene,base){
   }}
  }
  if(b.beast){
-  const animal=makeBeast(b.kind,{scale:b.scale,seed:b.id%17})
+  const animal=makeBeast(b.kind,{crowns:g.crowns,scale:b.scale,seed:b.id%17})
   if(!animal)return
   root.add(animal.group)
   animal.group.rotation.y=b.angle

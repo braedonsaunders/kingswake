@@ -12,7 +12,7 @@ import {carry} from './optics.js'
 import {little} from './quayDucks.js'
 import {makeBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
-import {upright} from './oldWood.js'
+import {upright,shepherd} from './oldWood.js'
 import {gaits} from './gaits.js'
 import {makeGoose} from './goose.js'
 
@@ -130,13 +130,14 @@ function milker(g){
 }
 const skinFile=kind=>fetch(asset('/wild/'+kind+'.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
 async function load(kind,p,colour,normal){
- const [raw,c,n]=await enqueue({
+ const [raw,c,n,dry]=await enqueue({
   key:'beast:'+kind,priority:kind==='wolf'?PRI.NEAR:PRI.TOWN,afterCurtain:true,track:false,
   run:()=>{
    const ktx=transcoder(gpu)
    return Promise.all([
     skinFile(kind),
-    ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
+    ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2'),
+    kind==='quarrywarden'&&ktx.loadAsync('/wild/quarrywarden.d.ktx2')])
   }
  })
  unpack(raw,book[kind],p.levels)
@@ -148,6 +149,12 @@ async function load(kind,p,colour,normal){
  // A close animal must not spend its first frames in the grey placeholder.
  queueUpload(()=>{
   adopt(colour,c);adopt(normal,n)
+  if(dry){
+   p.dry=another(p)
+   p.dry.map=dry
+   dry.anisotropy=colour.anisotropy
+   gpu.initTexture(dry)
+  }
   p.ready=true
   for(const f of p.waiting.splice(0))f()
  })
@@ -231,7 +238,7 @@ function gaze(kind){
  }
  return new T.Mesh(sockets.get(kind),glass)
 }
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,close=detail}={}) {
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,close=detail}={}) {
  if(kind==='barkback')kind='quarrywarden'
  if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
  if(kind==='eagle'||kind==='heron'){
@@ -316,13 +323,15 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
  // the individual lengths of the four scanned legs.
  const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
  if(bones.arm1){
-  const pose=upright(bones,base,scale,seed)
+  const pose=upright(bones,base,scale,seed),crown=shepherd(kind,group,mesh,bones,crowns)
   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,high[1]*.5,0),high[1])
   return {group,mesh,bones,kind,way,rest:base,
-   dispose(){mesh.skeleton.dispose()},
+   dispose(){if(crown)crowns.delete(crown);mesh.skeleton.dispose()},
    update(t,dt,speed=0,want={},d=0){
     mesh.geometry=p.levels[d<min(40,high[1]*5)*scale?0:d<min(112,high[1]*15)*scale?1:2]
     mesh.visible=p.ready
+    if(p.dry)mesh.material=want.dry?p.dry:p.material
+    if(crown)crown.shaking=speed>.1||want.fall>0&&want.fall<1||want.swing>0
     pose(t,dt,speed,want)
    }}
  }

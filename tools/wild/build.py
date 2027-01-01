@@ -198,6 +198,10 @@ def build(name,e,rigid):
  rough=np.maximum(sheets[2][...,1],e.get('rough',150));tone=np.clip((sheets[0]/255.)**(e.get('gamma',1.))*e.get('light',1.),0,1)*255
  Image.fromarray(np.dstack([tone.astype(np.uint8),rough])).save(work/(name+'.c.png'));nn=np.asarray(Image.fromarray(sheets[1]).resize((px//2,deep//2),Image.LANCZOS));Image.fromarray(np.dstack([nn[...,0]]*3+[nn[...,1]])).save(work/(name+'.n.png'))
  encode(work/(name+'.c.png'),out/(name+'.c.ktx2'),'color',work,packer);encode(work/(name+'.n.png'),out/(name+'.n.ktx2'),'attrib',work,packer)
+ if 'dry' in e:
+  path=work/(name+'.d.png')
+  Image.fromarray(np.dstack([e['dry'](tone).astype(np.uint8),rough])).save(path)
+  encode(path,out/(name+'.d.ktx2'),'color',work,packer)
  print(f'{name:11}',*[l[1]//3 for l in lods],'tris',(hi-lo).round(2),'m',(out/(name+'.bin')).stat().st_size>>10,'KB',flush=True)
  r=lambda x:[round(float(a),4) for a in x]
  return dict(low=r(lo),high=r(hi),lods=lods,joints={k:[up[k],*r(J[k]*F)] for k in names})
