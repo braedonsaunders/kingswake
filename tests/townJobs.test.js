@@ -8,6 +8,7 @@ import {portFinds} from '../shared/dives.js'
 import {World} from './sailors.js'
 import {dens} from '../shared/greatBeasts.js'
 import {tickJobs} from '../server/jobs.js'
+import {keepsakes} from '../shared/trades.js'
 import {townJobs} from '../shared/townJobs.js'
 import {readJob,emptyJobs,allBranches,stepTarget,optionBlock} from '../shared/jobs.js'
 
@@ -47,6 +48,7 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
    assert.ok(book.rev>rev,id+' '+c.say)
    t.mock.timers.tick(51)
   }
+  world.action(p,{type:'job',op:'track',id,rev:book.rev})
   const visit=e=>{
    let t=stepTarget(e,w.time,w,p.id)
    if(t?.dive){
@@ -60,6 +62,7 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
     assert.ok(!t.dive)
    }
    assert.ok(Number.isFinite(t?.x+t?.z),id)
+   assert.deepEqual(ui.pin(),{x:t.x,z:t.z,name:e.job.title,job:true},id)
    p.travel={x:t.x,z:t.z,y:world.atlas.height(t.x,t.z),steps:80,yaw:0,pitch:0}
    if(pair)friend.travel={...p.travel}
   }
@@ -114,6 +117,9 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
   assert.ok(result.after,id)
   if(pair)assert.deepEqual(friend.jobs.done[id],book.done[id],id)
   assert.ok(library.props[result.changes?.keep],id+' '+result.changes?.keep)
+  const home=world.atlas.ports.find(o=>o.id===result.job._place)
+  const shop=district(world.atlas,home).shops.find(l=>l.shop.keeps).shop
+  assert.ok(keepsakes(w,shop).includes(w.province.jobs.changes[id]),id)
   assert.equal(w.province.jobs.changes[id].keep,result.changes.keep,id)
  }
 })
