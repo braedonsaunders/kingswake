@@ -7,6 +7,7 @@ import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {shopClock} from '../shared/shops.js'
 import {checkIce,safeThaw} from './ice.js'
 import {yearStartFor} from '../shared/season.js'
+import {restoreVehicles} from './oldVehicles.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
 import {cabinAction} from './cabins.js'
 import {resettle} from './resettle.js'
@@ -142,6 +143,7 @@ export class World{
   this.w.province.piles??=[]
   shopClock(this.w)
   this.w.province.vehicles??={}
+  if(saved)restoreVehicles(this,chart)
   if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
   if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
   refit(this.w.province.builds)

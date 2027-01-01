@@ -11,7 +11,6 @@ import {transport} from './transport.js'
 import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
 import {haulage} from './haulage.js'
-import {makePlaneYard} from './planeYard.js'
 import {gesture,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
 import {fleetMenu} from './flotilla.js'
@@ -208,7 +207,7 @@ g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.galley=makeGalleyRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
-g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note});g.planeYard=makePlaneYard(g,{modal,resume,send,btn,page:k=>menuPage=k})
+g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select
 g.sitting=makeSitting(g,{send})
 g.note=note
@@ -1471,7 +1470,6 @@ function hud(){
  g.quests.refresh()
  if(g.mode==='dialog'&&menuPage==='realm'){ocean.refresh();return}
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
- if(g.mode==='dialog'&&menuPage==='planeYard')return g.planeYard.update()
  if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
  if(g.mode==='dialog'&&menuPage==='journal'){

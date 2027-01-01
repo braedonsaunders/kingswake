@@ -231,7 +231,7 @@ export function bridgeBlocked(x,z,y,pad=.12,air=0,w){
 // As the bell sounds the keeper clears a widening strip from the centre
 // outwards. Use the same clock on a rider's machine and the server, so
 // standing still, even with no input packets, ends on the fixed road.
-const room={horse:1.44,buggy:4,carriage:4.86,car:2.15}
+const room={horse:1.44,buggy:4,carriage:4.86}
 export function clearSpan(o,q,state,station){
  if(q.swim||q.aboard||q.air||q.deck||q.row||q.y<o.channel.y-.85||q.y>o.channel.y+3)return
  const at=roadAt(q.x,q.z)

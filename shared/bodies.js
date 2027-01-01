@@ -1,4 +1,4 @@
-// Nobody walks through a horse, a cart or a car, whoever it belongs to and
+// Nobody walks through a horse or a cart, whoever it belongs to and
 // whether it stands or rolls. One plan of boxes to each kind, along and across
 // the way it faces; the server, the walker's own feet and every other set of
 // wheels ask the same question here.
@@ -10,10 +10,8 @@ const boxes={
  horse:[{from:-.85,to:.7,w:.34,top:1.62},{from:.7,to:1,w:.2,top:1.9}],
  buggy:[{from:-1.33,to:.92,w:.84,top:.98,stand:true},{from:.92,to:3.15,w:.42,top:1.62},{from:3.15,to:3.65,w:.2,top:1.9}],
  carriage:[{from:-2,to:1.5,w:.9,top:2.28,stand:true},{from:1.5,to:4.05,w:.42,top:1.62},{from:4.05,to:4.55,w:.2,top:1.9}],
- car:[{from:-1.75,to:.5,w:.92,top:1.2,stand:true},{from:.5,to:1.66,w:.84,top:.98,stand:true}],
  cart:[{from:-1.35,to:1.35,w:.82,top:.96,stand:true}],
  wagon:[{from:-2.1,to:2.1,w:.95,top:1.1,stand:true},{from:2.1,to:4.5,w:.86,top:1.62}],
- plane:[{from:-3.9,to:3,w:.42,top:1.5,stand:true}]
 }
 const long={};for(const [k,list] of Object.entries(boxes))long[k]=max(...list.map(b=>hypot(max(abs(b.from),abs(b.to)),b.w)))
 const girth=.28
@@ -22,7 +20,7 @@ const lists=[[],[]]
 // sale, and what belongs to the town. One's own mount is not in one's way.
 function about(w,x,z,ride,out){
  out.length=0
- for(const id in w?.vehicles||none){const v=w.vehicles[id];if(v.id!==ride&&abs(v.x-x)<9&&abs(v.z-z)<9&&boxes[v.kind]&&!v.air)out.push(v)}
+ for(const id in w?.vehicles||none){const v=w.vehicles[id];if(v.id!==ride&&abs(v.x-x)<9&&abs(v.z-z)<9&&boxes[v.kind])out.push(v)}
  for(const v of yardStock(x,z))if(v.id!==ride&&abs(v.x-x)<9&&abs(v.z-z)<9&&boxes[v.kind]&&!vacant(w,v))out.push(v)
  return out
 }

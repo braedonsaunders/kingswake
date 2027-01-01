@@ -58,7 +58,7 @@ export function dealerAction(world,p,a){
   return done({op:'bought',id:v.id,name:o.name,kind:o.kind,cost:o.cost})
  }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&!(a.op==='fetch'&&v.kind!=='plane'))return
+ if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
  const what=v.name||machines[v.kind].name
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+fee+' crowns.','money')
@@ -110,7 +110,7 @@ export function initDealers(world,saved){
  }
  retire(land.wayGone||[])
  if(saved&&land.roadside!==layout){
-  for(const v of Object.values(land.vehicles))if(v.kind!=='plane'&&machines[v.kind])standClear(world,v)
+  for(const v of Object.values(land.vehicles))if(machines[v.kind])standClear(world,v)
   for(const p of Object.values(world.people)){
    const q=p.travel;if(!q||q.deck||q.aboard||q.row||q.swim||q.rung||q.gang)continue
    const v=land.vehicles[q.ride];if(v){Object.assign(q,travelSeat(v,q.passenger));continue}

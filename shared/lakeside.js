@@ -406,7 +406,7 @@ export function outpostError(w,chart,b){
  for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return q.kind==='wharf'?'The barge needs that water':'The ship needs that water'}
  const mine=Number.isFinite(b.mine)
  if(mine){
-  if(isPier(b.kind)||b.kind==='camp'||b.kind==='slipway'||b.kind==='airSlip')return 'Choose a site on the surface'
+  if(isPier(b.kind)||b.kind==='camp'||b.kind==='slipway')return 'Choose a site on the surface'
   const span=Math.hypot(sx,sz)/2
   if(w.mineRails?.some(t=>trackDistance(t,b.x,b.z,site.y)<span+.65)
    ||w.mineProps?.some(t=>Math.abs(t.y-site.y)<2&&distance(t,b)<span+.2)
