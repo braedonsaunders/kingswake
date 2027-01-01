@@ -3,6 +3,9 @@ import {houseVoices} from './settle/houseVoices.js'
 // stable population key even when another village draws the same name.
 // Kes at the races and Kes the captain are different people.
 export const voiceParts={
+ // The captains have individual parts under their own names in the sea script.
+ 'Ada Wick':['Ada Wick'],
+ 'Lockjaw Bell':['Lockjaw Bell'],
  'dwarf-f1':["May Rowan","Penny Hill","Mabel Vance","Noëlla Lavoie","Madame Elodie Gagnon"],
  'dwarf-f2':["Moth","Vera Sound","Morag MacNab","Aimée McTavish","Maeve Dunn","Tamsin Reid","Nora MacAllister","Grace King"],
  'dwarf-f3':["Ulla Slate","Alice Birch","Ada Clay","Elsie Booth","Célina Fortier"],

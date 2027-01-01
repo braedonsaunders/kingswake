@@ -651,6 +651,8 @@ test('A company truce stays the guns. Both captains report only one fight betwee
 
 test('All nine skippers, two challengers and the twenty-one regulars have their own recording cues',async()=>{
  const {skipper,drop}=await import('../shared/seaTalk.js')
+ const {partOf}=await import('../shared/voiceParts.js')
+ for(const {who} of [skipper.wick,skipper.bell])assert.equal(partOf(who),who)
  const {cast,script}=await import('../tools/audio/script.mjs')
  const {lineKey}=await import('../src/soundbank.js')
  const sheet=new Map(script().map(row=>[row.id,row]))
