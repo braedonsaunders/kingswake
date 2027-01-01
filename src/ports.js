@@ -1,4 +1,4 @@
-import {homeRoom,homeFront,workyard} from './portsAnchor.js'
+import {homeRoom,homeFront,workyard,shoreHouse} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
 import {marsh} from './peoples/veskHold.js'
@@ -59,7 +59,10 @@ function draw(b,p,who,k,d){
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)
    if(p.hall)hall(m,p,l,k)
-   if(k&&p.use==='outskirts')yard(m,p,l,k,d)
+   if(k&&p.use==='outskirts'){
+    yard(m,p,l,k,d)
+    if(d.port.id==='crown')shoreHouse(m,p,l,k)
+   }
    break
   case 'notice':if(k===1)noticeBoard(m,p);break
   case 'fishbench':fishbench(m,p,l,k);break
@@ -383,6 +386,7 @@ function settlement(scene,chart,port,quality){
  }
  for(const p of parts)if(p.dwelling){
   ward(site,[{...p,type:'dwelling',home:p}],1,19).inner=true
+  site.lamps.push({type:'hearth',x:p.x+p.w/2-1.07,z:p.z-p.d/2+1.07,y:p.y+.032})
  }
  return site
 }

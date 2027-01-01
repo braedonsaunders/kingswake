@@ -1,9 +1,13 @@
+import {balance} from './portsTrades.js'
+import {chain} from './portsFronts.js'
+import {infill} from './peoples/krell.js'
+import {net,float} from './peoples/gralWreck.js'
 import {washing} from './portsYards.js'
 import {streetRandom} from '../shared/streets.js'
 // High-Anchor. Keep the lower shell in the same batch as the house. The
 // joinery and contents stream independently, like the hall behind the keep.
 import {sides,oak,honey,iron,brass,soot} from './portsMason.js'
-import {entry} from './portsStreet.js'
+import {entry,light} from './portsStreet.js'
 import {furnishRoom} from './settle/rooms.js'
 
 export function homeFront(b,p,l,k){
@@ -29,9 +33,6 @@ export function homeRoom(b,p,l){
   hearth:{x:w/2-1.07,z:-d/2+1.07},look:{wallStyle:'plaster',trim:l.style.rim}
  })
 }
-
-import {balance} from './portsTrades.js'
-import {chain} from './portsFronts.js'
 
 const {PI,sin,cos}=Math
 const fir=0x51372b,green=0x305355,cream=0xe9d4a4,rust=0x8c4932
@@ -273,4 +274,45 @@ function watch(b,p,k){
  for(let i=-4;i<=4;i++)if(east?i>0:i<2)b.put('pike',i*.49,.11,-.17,i*.41,1.04)
  for(let i=0;i<2;i++)b.put('shield',(east?-1:1)*(1.74-i*1.18),.27,.23,.03,1.16)
  b.put(east?'chest':'barrel',east?1.16:-1.32,0,.44,.09,.76)
+}
+
+// A landing spar above the door, with the same woven screens used under
+// the high nests. On the lower shore the Gral dry their nets on the wall.
+export function shoreHouse(b,p,l,k){
+ if(l.style.id==='krell'&&p.w>7.6){
+  const m=b.at(0,0,p.d/2+.07),len=p.w*.32
+  for(const f of sides){
+   const a=m.at(f*len,0,0)
+   light(a,0,1.22,.03,1.37,.98,(p.seed+f)%3!==0,k)
+   if(k===1){
+    a.box('oak',l.tile,0,1.01,.21,1.94,.14,.55)
+    a.box('oak',l.roof,0,2.46,.31,2.07,.15,.82,.77,null,null,.3)
+    for(const t of sides)a.beam('oak',l.tile,[t*.78,2,.06],[t*.78,2.49,.61],.095)
+   }else{
+    if((p.seed+f)%3)infill(a.at(0,.29,.01),p,{w:1.72,h:.72})
+    else for(const x of [-.48,.48])a.beam('oak',l.tile,[x,.36,.03],[x,1.06,.42],.095)
+    a.box('oak',l.tile,0,.22,.12,1.9,.1,.22)
+   }
+  }
+  if(k===1){
+   m.beam('oak',l.tile,[0,3.25,0],[0,3.27,2.02],.19)
+   m.beam('oak',l.tile,[-1.16,3.25,1.88],[1.16,3.25,1.88],.158)
+   for(const f of sides)m.beam('oak',l.roof,[f*1.11,2.41,.13],[f*.86,3.24,1.83],.117)
+   m.lamp(-.83,3.17,1.88,.89)
+  }else for(let i=-2;i<=2;i++)m.box('hemp',l.dye,0,3.12,1.5+i*.064,.24,.26,.05)
+ }else if(l.style.id==='gral'&&p.x<82&&p.w>7&&p.z>-18){
+  const m=b.at(0,0,p.d/2)
+  if(k===1){
+   for(const f of sides){
+    const x=f*(p.w/2-.55)
+    m.beam('oak',fir,[x,3.26,.13],[x,3.26,1.46],.17)
+    m.beam('oak',oak,[x,2.29,.23],[x,3.26,1.14],.13)
+    float(m,x,3.22,1.31,.31)
+   }
+  }else{
+   const x=p.w/2-.56,w=x*2
+   net(m.at(0,3.32,1.32),w,.58,.25)
+   for(let i=-3;i<=3;i++)float(m,i*w/8,3.08+.015*i*i,1.36,.1)
+  }
+ }
 }
