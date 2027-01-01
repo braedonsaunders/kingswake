@@ -17,6 +17,7 @@ const game=await voyage('runner-skiff',({world,w,p,ashore})=>{
  checkIce(world)
  const q=world.add('iris','Iris')
  p.shipless=q.shipless=false
+ p.goods.wood=3;p.goods.ammo=5
  p.workshop={[kitKey(tier)]:1,[rig.hut]:1}
  ashore(-21760,400,iceHeight,windAt(w.time+23).yaw-(tier>3?1.3:0));p.district=''
  q.travel={...p.travel,x:p.travel.x+Math.sin(p.travel.yaw)*(rig.half+1.3)+Math.cos(p.travel.yaw)*(rig.width+4),z:p.travel.z-Math.cos(p.travel.yaw)*(rig.half+1.3)+Math.sin(p.travel.yaw)*(rig.width+4)};q.district=''
@@ -74,8 +75,8 @@ try{
  await key('F2')
  await angle('hut',4.5,1.6,5.1,1.32);await snap(dark?'night':'canvas')
  await angle('hut',.15,1.54,1.46,.72);await snap(dark?'lamp':'inside')
- await angle('hull',4.18*scale,1.29*scale,-3.1*scale,1.8*scale);await snap(dark?'dusk':'near')
- await angle('hull',-5.85*scale,2.28*scale,3.6*scale,1.45*scale);await snap(dark?'camp-night':'camp')
+ await angle('hull',4.18*scale,1.29*scale,-3.1*scale,rig.engine?1.2:1.8*scale);await snap(dark?'dusk':'near')
+ await angle('hull',-5.85*scale,2.28*scale,3.6*scale,rig.engine?1.2:1.45*scale);await snap(dark?'camp-night':'camp')
  await angle('hull',48,1.8,36);await snap(dark?'night-60m':'60m')
  await a.evaluate(()=>{kw.night.pose=window.savedPose})
  await key('F2')
@@ -98,6 +99,7 @@ try{
   await lock(a)
   await game.face(Math.atan2(v.x-(await game.state()).travel.x,(await game.state()).travel.z-v.z))
   await key('KeyE');await until(s=>s.travel?.ride,6000)
+  if(kind==='steam'){await key('KeyB');await waitRig(o=>o.fuel>0);await key('KeyR');await waitRig(o=>o.powder)}
   if(rig.mounts){await key('KeyG');await waitRig(o=>o.reload?.length)}
   await key('KeyV');await wait(600);await snap('seat')
   await a.evaluate(()=>kw.transport.turn(0,-.42));await wait(400);await snap('tiller')
@@ -122,7 +124,7 @@ try{
     normal(cam,chart)
     const {x,z,yaw}=kw.transport.own,s=Math.sin(yaw),c=Math.cos(yaw)
     cam.position.set(x+(5.85*c+2.45*s)*scale,2.3*scale,z+(5.85*s-2.45*c)*scale)
-    cam.lookAt(x-1.83*s,1.32*scale,z+1.83*c)
+    cam.lookAt(x-1.83*s,scale>2?1.32:1.32*scale,z+1.83*c)
    }
   },scale)
   await wait(500);await snap('tow')

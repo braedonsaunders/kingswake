@@ -1,5 +1,5 @@
 import {rigOf,eachRig} from '../shared/iceFleet.js'
-import {fitRig,checkRunner,looseSwivel} from './iceRig.js'
+import {fitRig,checkRunner,looseSwivel,tendForge} from './iceRig.js'
 import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
@@ -78,6 +78,7 @@ export function transportAction(world,p,a){
    if(Math.abs(v.v)>1.7)return alert(world,p,'Brake before getting off.')
    return leave(world,p,v)
   }
+  if(a.op==='stoke'||a.op==='arm')return tendForge(world,p,v,a.op)
   if(a.op==='move')return move(world,p,v,a)
   return
  }

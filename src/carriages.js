@@ -78,7 +78,7 @@ function exhaust(root,x,y,z){
  mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
  root.add(mesh)
  let at=0,serial=0
- return {update(t,speed){
+ return {update(t,speed,wind){
   if(!speed&&!trail.length){mesh.visible=false;at=0;return false}
   root.updateMatrixWorld()
   now.set(x,y,z).applyMatrix4(root.matrixWorld)
@@ -96,7 +96,8 @@ function exhaust(root,x,y,z){
   mesh.visible=!!trail.length;mesh.geometry.instanceCount=trail.length
   for(let i=0;i<trail.length;i++){
    const o=trail[i],a=(t-o.t)/life,b=o.id*2.4,r=.128+.59*a
-   site.setXYZW(i,o.q.x+a*(.43+.16*sin(b)),o.q.y+1.22*a+.1*a*sin(b*3),o.q.z+a*(.2+.17*cos(b)),r)
+   const drift=wind?wind.speed*.33*a:0
+   site.setXYZW(i,o.q.x+a*(.43+.16*sin(b))+drift*sin(wind?.yaw||0),o.q.y+(wind?.44:1.22)*a+.1*a*sin(b*3),o.q.z+a*(.2+.17*cos(b))-drift*cos(wind?.yaw||0),r)
    habit.setXYZ(i,.32+.66*a,(o.id*.618)%1,.34*(1-a)**1.55)
   }
   habit.needsUpdate=site.needsUpdate=true
@@ -187,7 +188,7 @@ function runners(wheels){
 // what moves about it: wheels, shafts, the horse and whoever has the reins.
 export function coach(kind,look,tier){
  const runner=rigs[kind],rig=runner&&skiff(shop,tier)
- const horse=kind==='horse',wagon=kind==='wagon',spec=runner?{hip:[0,.6,.18],thigh:1.4,calf:-.97,helm:[0,.817,-.237]}:fits[kind]
+ const horse=kind==='horse',wagon=kind==='wagon',spec=runner?{hip:[0,runner.seat,runner.helmZ??.18],thigh:1.4,calf:-.97,helm:[0,runner.seat+.217,(runner.helmZ??.18)-.417]}:fits[kind]
  const mount=horse&&look?.mount==='buck'?'buck':kind==='buggy'&&look?.mount==='moose'?'moose':null
  const root=new T.Group(),animal=wagon||runner?null:makeBeast(mount||'horse',{scale:mount==='buck'?1.34:mount==='moose'?.88:1})
  const get=(k,f)=>{if(!models.has(k))models.set(k,f());return models.get(k).clone()}
@@ -237,14 +238,14 @@ export function coach(kind,look,tier){
    if(p.roadKey)reactFigure(model,reactionAt(p.lake,p.roadKey))
   }
  }
- const steam=wagon?exhaust(root,...spec.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
+ const steam=wagon?exhaust(root,...spec.vent):rig?.vent?exhaust(root,...rig.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
  const axle=spec?.wheels&&spec.wheels[2][2]-spec.wheels[0][2]
  const seat=vector(),rise=vector()
  let person,steering=0,leaning=0,still=0,lastSwing=NaN
  let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
  function update(p,t,dt,v,d,day,first,players,wind){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
-  const steaming=steam?.update(t,p?Math.max(.4,speed):0)
+  const steaming=steam?.update(t,(runner?v.fuel>0:p)?Math.max(.4,speed):0,wind)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
   if(abs(steering)<1e-5&&!(v.steer||0))steering=0
   const swing=wagon?0:-.8*steering

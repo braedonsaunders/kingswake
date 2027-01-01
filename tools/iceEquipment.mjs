@@ -19,6 +19,7 @@ try{
   const {sharedLight}=await import('/src/webgpu/light.js');sharedLight(renderer)
   const {easel}=await import('/src/easel.js'),{canvas,scene,paint}=easel()
   const {shop}=await import('/src/carriages.js'),{skiff}=await import('/src/runnerSkiff.js'),{towHut}=await import('/src/iceHut.js')
+  const {coalScuttle}=await import('/src/iceEngines.js')
   const {rigs}=await import('/shared/iceFleet.js')
   const T=await import('/node_modules/three/build/three.module.js')
   const camera=new T.OrthographicCamera(-1,1,1,-1,.05,60)
@@ -27,7 +28,7 @@ try{
   c.width=c.height=192
   for(const key of keys){
    const hut=Object.values(rigs).find(r=>key===r.hut)
-   const o=hut?towHut(true,hut):skiff(shop,Number(key.match(/\d+$/)[0])).root
+   const o=key==='forgeCoal'?coalScuttle(shop):hut?towHut(true,hut):skiff(shop,Number(key.match(/\d+$/)[0])).root
    if(hut)o.getObjectByName('night').visible=false
    const stand=new T.Group()
    stand.add(o);stand.rotation.set(.3,hut?-.68:-2.07,0,'XYZ')

@@ -49,7 +49,7 @@ export function fitRig(world,p,a){
   if(!safeStart(world,next))return say('Leave clear, thick ice ahead and behind.')
   if(v){Object.assign(v,next);delete v.hauled;delete v.haulingUntil}
   else{land.vehicles[++w.serial]=next;kit[key]--}
-  return say(spec.name+' ready. Take the tiller beside the mast.','rope')
+  return say(spec.name+(spec.engine?' ready. Take the tiller in the cab.':' ready. Take the tiller beside the mast.'),'rope')
  }
  const r=rigOf(v)
  if(!r||v.hauled||!ours(v.owner,p)||v.haulingUntil>w.time)return
@@ -83,6 +83,7 @@ export function fitRig(world,p,a){
 export function checkRunner(world,v,a,d,put,p){
  const r=rigOf(v),t=world.atlas,now=world.w.time,tow=towing(v),speed=rigSpeed(v.tier,tow)
  if(v.hauled||v.rightAt>now||v.haulingUntil>now||abs(a.v)>speed+.1||d>speed*.48+.4||abs(a.y-iceHeight)>.01)return put(world,p,v,'ice')
+ if(v.kind==='steam'&&!(v.fuel>0)&&(abs(a.v)>abs(v.v)+.001||d>abs(v.v)*.5+.005||d>.005&&abs(a.v)>=abs(v.v)))return put(world,p,v,'ice')
  a.y=iceHeight
  const bend=max(-.72,min(.72,Number.isFinite(a.articulation)?a.articulation:0))
  const trailer=tow&&towPlace({...a,kind:v.kind,articulation:bend})
@@ -123,6 +124,9 @@ export function checkRunner(world,v,a,d,put,p){
    return put(world,p,v,'ice')
   }
  }
+ // Charge by distance travelled so paused worlds, quick packets and a
+ // change of driver all draw from the same bank of coals.
+ if(v.kind==='steam'&&v.fuel>0)v.fuel=max(0,v.fuel-d/(r.fast*.44704))
  v.articulation=bend;v.throttle=max(0,min(1,Number.isFinite(a.throttle)?a.throttle:0))
  return true
 }
@@ -151,9 +155,32 @@ export function looseSwivel(world,p,v,a){
  if(i<0)return
  const [x,y,z]=r.mounts[i],at=ahead(v,-z,x)
  if(reserveAt(at.x,at.z))return
- const reach=125,speed=128
- ;(v.reload??=[])[i]=now+3.2
+ const powder=v.kind==='steam'&&v.powder
+ if(powder){
+  if(!(p.goods.ammo>0))return world.msg('Bring powder and shot, or switch to bolts.','',p.id)
+  p.goods.ammo--
+ }
+ const reach=powder?167:125,speed=powder?156:128
+ ;(v.reload??=[])[i]=now+(powder?5:3.2)
  v.aim=angle
- f.shots.push({n:++f.seq,id:p.id,gunner:p.id,iceRig:v.id,bank:'deck',kind:'bolt',i,...at,y:v.y+y,
-  yaw:v.yaw+angle,v:speed,age:0,life:reach/speed+.06,arc:.22,dmg:9})
+ f.shots.push({n:++f.seq,id:p.id,gunner:p.id,iceRig:v.id,bank:'deck',kind:powder?'round':'bolt',i,...at,y:v.y+y,
+  yaw:v.yaw+angle,v:speed,age:0,life:reach/speed+.06,arc:powder?.65:.22,dmg:powder?16:9})
+}
+
+export function tendForge(world,p,v,op){
+ if(v.kind!=='steam'||p.preview||v.haulingUntil>world.w.time)return
+ const say=msg=>world.msg(msg,'valve',p.id)
+ if(op==='arm'){
+  if(abs(v.v)>.1)return say('Stop to change the swivel.')
+  v.powder=!v.powder
+  return say(v.powder?'Powder swivel · uses one round':'Light swivel crossbow')
+ }
+ const coal=p.workshop?.forgeCoal>0
+ if(!coal&&!(p.goods.wood>0))return say('Bring timber or fire charcoal in a kiln.')
+ const charge=coal?180:60
+ if((v.fuel||0)+charge>360)return say('The firebox is full.')
+ if(coal)p.workshop.forgeCoal--
+ else p.goods.wood--
+ v.fuel=(v.fuel||0)+charge
+ say((coal?'Charcoal':'Timber')+' on the fire · cab heated')
 }

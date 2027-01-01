@@ -1273,6 +1273,7 @@ function ballistics(w,ships){
   // An answering salvo can outlive its ship. Never let it turn into
   // an unclaimed kill or a shot at a town after a change of command.
   if(b.battle&&(!f.battle||b.rival>0&&!ships.some(s=>s.id===b.rival&&s.active&&s.hp>0&&!s.board&&!refuge(w,s,true))))return false
+  if(b.iceRig&&!firer)return false
   if(b.escort&&firer?.escort!==b.escort)return false
   const old=b.age
   b.age+=dt

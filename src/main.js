@@ -1334,6 +1334,7 @@ function press(k){
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
   if(k==='KeyE')return ocean.interact()
+  if(k==='KeyB')return g.transport.stoke()
   if(k==='KeyG')return g.transport.swivel()
   if(k==='KeyR')return g.transport.service()
   if(k==='KeyV')return g.transport.view()

@@ -1,3 +1,4 @@
+import {engine} from './iceEngines.js'
 import {rigs,byTier} from '../shared/iceFleet.js'
 import * as T from 'three'
 import {tiers} from '../shared/ladder.js'
@@ -199,6 +200,7 @@ function loft(shop,n){
  return root
 }
 export function skiff(shop,n){
+ if(rigs[byTier(n)]?.engine)return engine(shop,n,swivel)
  if(!cache.has(n))cache.set(n,loft(shop,n))
  const root=cache.get(n).clone(),sail=root.getObjectByName('lug'),flag=root.getObjectByName('burgee')
  const helm=root.getObjectByName('tiller'),runner=root.getObjectByName('steering')
@@ -223,7 +225,7 @@ export function skiff(shop,n){
 export function warmSkiff(scene,shop){
  const sk=skiff(shop,1)
  const warmed=new Set()
- sk.root.traverse(o=>{
+ for(const model of [sk,skiff(shop,10)])model.root.traverse(o=>{
   if(!o.isMesh||warmed.has(o.material))return
   warmed.add(o.material)
   const sample=new T.Mesh(o.geometry.clone(),o.material)

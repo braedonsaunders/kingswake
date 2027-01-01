@@ -97,7 +97,8 @@ export function sailStep(world,s,c,dt,wind){
  const go=c.go||0,turn=c.turn||0,back=go<0,brake=c.brake||back&&s.u>.18
  const angle=wind.yaw-s.yaw,run=cos(angle),speed=abs(s.u)
  const surface=iceGoing(s.x,s.z,iceMargin(world.chart,s.x,s.z))
- const slush=surface==='slush',ridged=surface==='ridge',drift=surface==='drift'
+ const engine=r.engine,burning=r.core||v.fuel>0
+ const slush=surface==='slush',ridged=surface==='ridge',drift=!engine&&surface==='drift'
  if(ridged&&s.surface!=='ridge'){
   s.bump=min(1,speed*.084)
   s.u*=.78
@@ -105,11 +106,11 @@ export function sailStep(world,s,c,dt,wind){
  s.surface=surface
  s.pitch+=((ridged?.045:drift?.017:0)*min(1,speed*.2)-s.pitch)*min(1,h*10)
  const cross=sin(angle)
- const pull=min(1,wind.speed/10)*(reach?min(1,abs(cross)+(cutter?.28:.56)*max(0,run))*min(1,max(0,(run+.65)*2)):max(0,(run+.35)/1.35)**.65)
- const target=brake?0:back?-1.25:max(0,go)*max(1.6,rigSpeed(v.tier,tow)*pull*(slush?(reach?.88:.52):drift?(cutter?.92:.64):1))
- const rate=brake?(tow?3.6:r.brake):back?2:target>s.u?(tow?1.65:cutter?4.65:reach?3.4:2.8)*(.4+.6*pull):.65+max(0,-run)*(cutter?5.5:2)+(slush?2:drift?3:0)
+ const pull=engine?1:min(1,wind.speed/10)*(reach?min(1,abs(cross)+(cutter?.28:.56)*max(0,run))*min(1,max(0,(run+.65)*2)):max(0,(run+.35)/1.35)**.65)
+ const target=brake||engine&&!burning?0:back?-1.25:max(0,go)*max(1.6,rigSpeed(v.tier,tow)*pull*(slush?(engine?.83:reach?.88:.52):drift?(cutter?.92:.64):1))
+ const rate=brake?(tow?3.6:r.brake):back?2:target>s.u?(tow?1.65:engine?3.1:cutter?4.65:reach?3.4:2.8)*(.4+.6*pull):engine?1.6:.65+max(0,-run)*(cutter?5.5:2)+(slush?2:drift?3:0)
  s.u+=max(-rate*h,min(rate*h,target-s.u))
- s.pull=brake?0:max(0,go)
+ s.pull=brake||engine&&!burning?0:engine?abs(go):max(0,go)
  s.steer+=(turn*.55-s.steer)*min(1,h*(cutter?13:7))
  s.r=s.steer*min(cutter?2.65:reach?1.85:2.2,(cutter?19:reach?14:12)/(speed+1))*(s.u<0?-1:1)
  // Load the outside blade to release the tail, unwind to bite again.
@@ -129,7 +130,7 @@ export function sailStep(world,s,c,dt,wind){
   s.lift=abs(s.roll)
   if(s.lift>.4&&!s.capsized)s.capsized=t+4
   if(s.capsized&&s.capsized<=t)s.capsized=0
- }else s.roll+=(.052*cross*s.pull-.012*s.r*speed-s.roll)*min(1,h*5)
+ }else s.roll+=((engine?0:.052*cross*s.pull)-.012*s.r*speed-s.roll)*min(1,h*5)
  const yaw=s.yaw+s.r*h,x=s.x+(sin(yaw)*s.u+cos(yaw)*s.w)*h,z=s.z+(-cos(yaw)*s.u+sin(yaw)*s.w)*h
  const bend=tow?max(-.72,min(.72,(s.articulation||0)*(1-h*speed/(r.hz+1.35))-s.r*h)):0
  const a={kind:v.kind,x,y:s.y,z,yaw,articulation:bend}

@@ -117,6 +117,14 @@ function tent(r){
  const ridge=x=>2.53-.42*abs(x)
  const wave=(u,v)=>sin(v*PI)*(.024*sin(u*8*PI)+.008*sin(u*62+v*2))
  for(const s of [-1,1]){
+  if(r.engine){
+   for(const z of [-1.7,-.72,.72,1.7]){
+    box(iron,s*1.46,1,z,.053,1.9,.101)
+    for(const y of [.21,.67,1.6,1.9])rod(brass,[s*1.48,y,z],[s*1.51,y,z],.022)
+   }
+   for(const y of [1.23,1.76])box(tar,s*1.45,y,0,.09,.069,1.44)
+   for(const z of [-.29,.29])box(brass,s*1.44,1.5,z,.038,.49,.042)
+  }
   if(lined)for(let j=-4;j<=4;j++){
    const z=j*.37
    b.shaped(0x997556,s*1.34,.69,z,.115,1.04,.356,.053)

@@ -228,7 +228,7 @@ export function transport(g,{note,send}){
    const lift=rigOf(v)?Math.abs(sin(bank))*rigOf(v).blade:0
    m.root.position.set(a.x,a.y+lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,bank,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
-   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='wagon'||see.throttle)){
+   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='wagon'||v.fuel>0||rigOf(v)?.core||see.throttle)){
     const r=hypot(a.x-eye.x,a.y-eye.y,a.z-eye.z)
     if(r<range){heard=m;range=r}
    }
@@ -307,7 +307,7 @@ export function transport(g,{note,send}){
  function same(m,s,v){
   const a=m.at
   Object.assign(a,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pitch:s.pitch,roll:s.roll})
-  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,aim:v.aim,yaw:s.yaw,articulation:s.articulation,hike:s.hike,roll:s.roll,v:s.u,turn:s.r,steer:s.steer,onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:abs(s.pull),pitch:s.pitch,vy:s.vy})
+  m.see=Object.assign(m.see||{},{id:v.id,kind:s.kind,aim:v.aim,powder:v.powder,fuel:v.fuel,yaw:s.yaw,articulation:s.articulation,hike:s.hike,roll:s.roll,v:s.u,turn:s.r,steer:s.steer,onIce:s.y<=iceHeight+.12&&bearingIce(g.shore,s.x,s.z),wheels:s.wheels,skid:s.skid,spin:s.spin,locked:s.locked,air:s.air,throttle:abs(s.pull),pitch:s.pitch,vy:s.vy})
  }
  // What you ride along in, and whether the seat in front is empty and yours to take.
  const riding=()=>list().find(v=>v.id===g.walker?.ride)||(g.w.traffic||[]).find(v=>v.id===g.walker?.ride)
@@ -328,6 +328,6 @@ export function transport(g,{note,send}){
   const v=riding()
   if(rigOf(v)?.mounts)send('transport',{op:'swivel',yaw:chase.aim})
  }
- const self={swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

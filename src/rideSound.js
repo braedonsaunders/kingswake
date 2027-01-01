@@ -23,7 +23,7 @@ export function rideSound(g){
  }
  // An impact is heard from the driver's seat even with the camera far back.
  function impact(kind,material,k){
-  const snd=g.sound,metal=kind==='wagon',horse=kind==='horse'
+  const snd=g.sound,metal=kind==='wagon'||rigs[kind]?.engine,horse=kind==='horse'
   const play=(key,v=1,delay=0)=>snd.emit(key,{v:v*(.5+.85*k),delay})
   if(material==='person'){play('thump');return}
   play(horse?'thump':k<.25?'ride-bump':metal?'ride-crash':'split')
@@ -38,17 +38,19 @@ export function rideSound(g){
    const v=abs(s.u),wagon=s.kind==='wagon',at=m.at
    const onIce=m.see.onIce,snow=seasonAt(g.w).snow>.25
    const surface=(along=0)=>rideSurface(g.shore,at.x+Math.sin(at.yaw)*along,at.y,at.z-Math.cos(at.yaw)*along,onIce,snow).kind
-   if(wagon){
+   if(wagon||m.see.fuel>0){
     const load=min(1,abs(s.pull??s.throttle??0))
     use('ride-steam',.18+.54*load+.1*min(1,v/20),.72+v*.042+.18*load,2200+4800*load)
    }
    if(rigOf(s)){
     const draw=abs(s.pull??s.throttle??0)
     use('ride-snow',min(.63,v*.083),1.03+v*.047,2900+v*245)
-    if(draw>.1&&!m.filled)g.sound.emit('sail',{v:.45,at})
-    if(!draw&&m.filled)g.sound.emit('luff',{v:.52,at})
-    m.filled=draw>.1
-    if(v>3&&(m.creak??0)<g.clock){g.sound.emit('rope',{v:.36,at});m.creak=g.clock+1.9+1.1*Math.sin(g.clock)}
+    if(!rigOf(s).engine){
+     if(draw>.1&&!m.filled)g.sound.emit('sail',{v:.45,at})
+     if(!draw&&m.filled)g.sound.emit('luff',{v:.52,at})
+     m.filled=draw>.1
+     if(v>3&&(m.creak??0)<g.clock){g.sound.emit('rope',{v:.36,at});m.creak=g.clock+1.9+1.1*Math.sin(g.clock)}
+    }
    }else if(s.kind!=='horse'&&!s.air&&v>.1){
     const path=surface(-1),k=wheelBeds[path]||'ride-wagon'
     use(k,min(wagon?.55:.62,v*(wagon?.035:.085)),wagon?.8+v*.018:.72+v*.045,path==='dirt'?1600:path==='snow'?3500:5200)

@@ -7,6 +7,8 @@ export const rigs={
   fast:56,tow:32,brake:6.4,hut:'woodHut',house:'Wooden fishing hut',hx:1.5,hz:2,stock:[6,2,4]},
  cutter:{name:'Wind-Cutter Outrigger',first:7,half:3.5,width:2.6,blade:2.48,axle:.88,seat:.6,berths:[[-.53,.64,1.09],[.53,.64,1.09],[0,.61,1.88]],bag:215,far:11.2,
   fast:82,tow:40,brake:8.4,hut:'linedHut',house:'Insulated fishing hut',hx:1.7,hz:2.3,stock:[8,4,7],mounts:[[0,1.04,-2.68]]},
+ steam:{name:'Dwarven Steam-Sledge',engine:true,first:10,half:4,width:1.7,blade:1.48,axle:1.65,seat:1.17,berths:[[-.55,1.17,1.31],[.55,1.17,1.31],[-.55,1.17,2.38],[.55,1.17,2.38]],bag:320,far:12,
+  fast:52,tow:38,brake:7,hut:'expeditionHut',house:'Expedition hut',hx:1.9,hz:2.8,stock:[9,10,4],mounts:[[0,1.49,-2.91]]},
 }
 export const rigOf=v=>Object.hasOwn(rigs,v?.kind)?rigs[v.kind]:null
 export const byTier=n=>Number.isSafeInteger(n)&&Object.keys(rigs).find(k=>rigs[k].first<=n&&n<rigs[k].first+3)
@@ -17,7 +19,7 @@ export const rigSpeed=(n,tow)=>{
 }
 export const kitKey=n=>byTier(n)+n
 export function patterns(){
- const list={}
+ const list={forgeCoal:['kiln','Sledge charcoal','fire',{wood:2},'forgeCoal',1,'Bank the forge for three minutes. The boiler also takes loose timber.']}
  for(const r of Object.values(rigs)){
   for(let n=r.first;n<r.first+3;n++){
    const [wood,metal,cloth]=r.stock,k=kitKey(n)

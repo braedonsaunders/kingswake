@@ -15,6 +15,7 @@ function setup(kind){
  const v=vehicle(++w.w.serial,kind,p.id,{x:-22445,z:-536,yaw:-1.79,y:w.atlas.height(-22445,-536)})
  if(rigs[kind]){
   w.w.time=680;w.w.yearStart=yearStartFor(w.w.time,1,7);checkIce(w)
+  if(kind==='steam')v.fuel=60
   Object.assign(v,{tier:rigs[kind].first+2,onIce:true,x:-21760,z:400,y:iceHeight,yaw:windAt(w.w.time).yaw})
  }
  w.w.province.vehicles[v.id]=v
