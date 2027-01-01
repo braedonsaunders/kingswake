@@ -180,6 +180,7 @@ function workbench(s,port,l){
  })
  const people=s.people,[name,goods,base]=packs[people]
  list.push({k:'kit.'+people,name,goods,base,lots:2,section:'Local work'})
+ if(s.id==='crown.healer')list.push({k:'bath',heal:25,name:'Hot bath',base:2,lots:8,section:'Washhouse',desc:'Restore 25 health once the cooper’s tub holds water.'})
  if(s.kind==='stable')list.push({k:'horse',horse:true,name:'Saddle horse',base:22,lots:2,section:'Mounts',desc:'Saddled at the gate. Marks your map.'})
  if(s.kind==='charts')for(const q of portFinds)
   list.push({k:'chart.'+q.id,name:q.label,base:3,chart:q,lots:4,section:'Soundings',desc:'Mark '+q.find+' on your map. Replaces your waypoint.'})

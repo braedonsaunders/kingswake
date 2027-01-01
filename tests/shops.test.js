@@ -339,11 +339,18 @@ test('every new counter trades real cargo, a regional pack and its own services'
   const act=(o,op='buy')=>game.action(p,{type:'shop',id:s.id,op,k:o.k,lots:1})
   for(const o of s.list){
    assert.ok(o.desc||o.goods,s.id+' '+o.k)
+   if(o.heal){
+    p.hp=60
+    act(o)
+    assert.equal(p.hp,60)
+    w.province.jobs.changes['deux-boot']={place:'crown',keep:'tub'}
+   }
    const was=p.gold,left=remaining(w,s,o),old={...p.goods}
    act(o)
    assert.equal(p.gold,was-cost(s,o),s.id+' '+o.k)
    assert.equal(remaining(w,s,o),left-1)
-   if(o.horse){
+   if(o.heal)assert.equal(p.hp,85)
+   else if(o.horse){
     const horse=w.province.vehicles[w.serial]
     assert.equal(horse.kind,'horse')
     assert.equal(horse.owner,p.id)
@@ -355,4 +362,16 @@ test('every new counter trades real cargo, a regional pack and its own services'
    }
   }
  }
+})
+
+test('the five back street floors clear the land from end to end',()=>{
+ let n=0
+ for(const t of towns)for(const l of t.shops)if(l.sill!=null){
+  n++
+  for(let x=-l.w/2;x<=l.w/2;x+=.25)for(let z=-l.d/2;z<=l.d/2;z+=.25){
+   const q=shopPoint(l,x,z)
+   assert.ok(t.height(q.x,q.z)<l.y,l.shop.id)
+  }
+ }
+ assert.equal(n,5)
 })

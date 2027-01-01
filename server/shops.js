@@ -83,7 +83,7 @@ export function shopAction(world,p,a){
  }
  if(!o)return
  const {k,qty=1}=o,book=books(w,s),till={coins:book,goods:{},limit:Infinity}
- if((o.chart||o.goods||o.horse)&&a.op!=='buy')return
+ if((o.chart||o.goods||o.horse||o.heal)&&a.op!=='buy')return
  const price=cost(s,o),equipment=stowable(k)
  if(a.op==='repair'){
   if(!equipment||!hasGear(p,k)||!(p.condition?.[k]<100))return
@@ -126,6 +126,14 @@ export function shopAction(world,p,a){
  const stock=remaining(w,s,o)
  if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
+ if(o.heal){
+  if(!w.province.jobs?.changes?.['deux-boot'])return world.msg('Ask Iris about the leak.','',p.id)
+  if(p.hp>=100)return world.msg('In good health.','',p.id)
+  if(!move(p,till,{gold:price}))return reply(9)
+  p.hp=Math.min(100,p.hp+o.heal)
+  book.sold[k]=(book.sold[k]||0)+1
+  return reply(5,'Ça fait du bien ! You feel better. The tub squeaks when you move your toes.')
+ }
  if(o.horse){
   const mount=wagonSite(world,town.port.id,'horse')
   if(!mount)return world.msg('Clear a space by the gate first.','',p.id)
