@@ -89,6 +89,26 @@ import {bell,ringStones,ringFloor} from '../shared/greatBeasts.js'
 import {walkable} from '../shared/lakeside.js'
 import {fogAt} from '../shared/fog.js'
 
+test('a hunter can dive without taking a step as the bell stones flood, then stand on the ebb',()=>{
+ const world=new World(),{w}=world,p=world.add('diver','Diver')
+ w.time=2211
+ p.travel={...bell,y:-2.45,swim:true,depth:1.86,steps:0,yaw:0,pitch:0}
+ world.tick()
+ world.action(p,{type:'blood',bell:true})
+ const e=w.province.tracks['den:drowned/0']
+ const {x,z}=dens.drowned,s=ringStones[0]
+ const at={x:x+s.x,z:z+s.z}
+ Object.assign(p.travel,at,{y:ringFloor(at.x,at.z),depth:0,swim:false})
+ for(let i=0;i<360;i++){
+  world.tick()
+  world.action(p,{type:'expedition',op:'move',...at,yaw:0,pitch:0,depth:e.tide>1.7?.62:0})
+  if(e.flooded&&e.open>w.time)assert.ok(p.travel.swim&&p.travel.depth>.32)
+ }
+ assert.ok(e.beat>=3&&!e.tide)
+ assert.ok(!p.travel.swim&&!p.travel.tide)
+ assert.equal(p.travel.y,ringFloor(at.x,at.z))
+})
+
 test('the submerged bell answers only in night fog, and the tide carries two hunters off the stone',()=>{
  const world=new World(),{w}=world,home=dens.drowned
  const people=['one','two'].map(k=>{
