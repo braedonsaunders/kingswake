@@ -32,6 +32,7 @@ function launch(world,r,state,i){
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
   anchor:!q.speed,sail:q.speed?2:0,canvas:q.speed?.67:0},state.saved[i])
  reinforce(e)
+ if(r.id==='tongs'&&state.returning&&!state.saved[i])e.hp=Math.round(e.hp*.75)
  delete state.saved[i]
  f.enemies.push(e)
 }
@@ -59,7 +60,7 @@ export function musterRovers(world,people,ice,last){
  for(const r of rovers){
   let a=f.hunts[r.id]??={lost:{},saved:{},course:courseOf(r)}
   const live=f.enemies.filter(e=>e.hunt===r.id)
-  if(a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge}
+  if(a.due<=time&&!live.length&&!near(r,people,1950))a=f.hunts[r.id]={lost:{},saved:{},course:courseOf(r),grudge:a.grudge,returning:true}
   for(const e of live)if(!e.lock&&!near(e,people,2280)){
    a.saved[e.post]={id:e.id,hp:e.hp,rating:e.rating,second:e.second,crew:e.crew,rig:e.rig,mag:e.mag,missing:e.missing||0,haul:e.haul,refit:time+60+range(e,r)/9}
    f.enemies.splice(f.enemies.indexOf(e),1)
@@ -219,7 +220,7 @@ export function lookOver(w,e,s,step){
 }
 // A warning is addressed to one ship. Her mates hear the same words,
 // even when an escort was the first to see them.
-function hail(world,r,s,line){
+export function hail(world,r,s,line){
  const {fleet:f,time}=world.w
  f.events.push({n:++f.seq,t:time,id:s.id,x:s.x,z:s.z,kind:'hail',captain:r.id,line})
 }

@@ -25,7 +25,7 @@ function hangFlags(p){
  s.pennants=[...old.slice(0,old.length-shared),...flags].slice(-9)
 }
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
-function sail(f,r,i,q,memory){
+function sail(f,r,i,q,memory,returning){
  const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
  Object.assign(e.fit,{paint:r.id==='gold'?'human':'dwarf',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
   frame:r.id==='queen'?'beak':'cedar',rig:i?'lateen':'square'})
@@ -35,6 +35,7 @@ function sail(f,r,i,q,memory){
  }
  Object.assign(e,q,{hunt:r.id,post:i,active:true,anchor:!q.speed,name:i?guard?i===1?'The Bailiff':'The Turnkey':i===1?'Farthing':'Florin':r.name,
   company:i?2:1,quiet:true,unlit:r.id==='night',sail:q.speed?2:0,canvas:q.speed?.67:0,order:'steel'},memory)
+ if(returning&&!memory&&r.id==='night')e.hp=Math.round(e.hp*.75)
  f.enemies.push(e)
  return e
 }
@@ -55,7 +56,7 @@ export function tickPatrols(world,players){
   musterRovers(world,people,ice,last)
   for(const r of hunts){
    let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
-   if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{}}
+   if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{},returning:true}
    const live=f.enemies.filter(e=>e.hunt===r.id)
    for(const e of live)if(!near(e,people,2500)&&!e.lock){
     state.saved[e.post]={id:e.id,hp:e.hp,rig:e.rig,crew:e.crew,mag:e.mag,missing:e.missing||0}
@@ -65,7 +66,7 @@ export function tickPatrols(world,players){
    for(let i=0;i<formation(r);i++){
     const at=patrolAt(r,time,i)
     if(state.lost[i]||live.some(e=>e.post===i)||bearingIce(atlas,at.x,at.z))continue
-    sail(f,r,i,at,state.saved[i]);delete state.saved[i]
+    sail(f,r,i,at,state.saved[i],state.returning);delete state.saved[i]
    }
   }
   for(const p of people){
@@ -95,7 +96,7 @@ export function tickPatrols(world,players){
   const r=huntById.get(e.hunt)
   if(r.stops){
    cruise(world,e,r)
-   if(!e.iced&&!e.post&&!e.free&&!(e.nextRaid>time)&&!w.factions?.[e.faction]?.gone&&!boardable(e)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
+   if(!e.ruse&&!e.iced&&!e.post&&!e.free&&!(e.nextRaid>time)&&!w.factions?.[e.faction]?.gone&&!boardable(e)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
    continue
   }
   const at=patrolAt(r,time,e.post)

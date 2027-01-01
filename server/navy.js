@@ -1,3 +1,4 @@
+import {earnFitting,chaseStep,chaseAction,useFitting} from './seaPrizes.js'
 import {hoist,passes,betray} from './colours.js'
 import {onJobShipKill} from './jobs.js'
 import {tickBridges} from './wayfarers.js'
@@ -750,7 +751,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
+const steering=new Set(['pursue','snatch','unlock','fitting','ensign','ballast','helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post','releasePrize'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -799,6 +800,8 @@ export function navyAction(world,p,a){
  }
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
+ if(a.op==='fitting')return useFitting(world,p,a.key)
+ if(a.op==='pursue'||a.op==='snatch'||a.op==='unlock')return chaseAction(world,s,a,defeat,creditCrew)
  if(a.op==='ensign')return hoist(world,p,a.flag)
  if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
@@ -1049,13 +1052,13 @@ function claimants(w,e,killer){
  }
  return list.sort((a,b)=>Number(b.id===killer.id)-Number(a.id===killer.id)||a.id-b.id)
 }
-export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
+export function defeat(w,e,killer,prize=false,sailed=false,lost=0,released=false){
  if(killer?.escort)killer=w.active.get(killer.escort)?.ship
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
  if(!prize&&!sailed){foundering(w,e);abandon(w,e)}
- if(!sailed)fx(w,e,prize?'prize':'sink',e.raidFit?{captain:e.post?'wing':e.hunt}:{})
+ if(!sailed)fx(w,e,prize?'prize':'sink',e.raidFit&&!e.ruse?{captain:e.post?'wing':e.hunt}:{})
  if(e.testing)return
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
@@ -1072,7 +1075,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   return
  }
  // Every ship that hit her and is still about has a share of what she was worth.
- const crew=e.raidFit&&killer?.id>0?claimants(w,e,killer):null
+ const crew=(e.raidFit||e.hunt==='night')&&killer?.id>0?claimants(w,e,killer):null
  const others=!crew&&killer?.id>0?hitBy(e).map(id=>id!==killer.id&&w.active.get(id)?.ship).filter(s=>s?.id>0&&s!==killer&&s.active&&s.hp>0&&range(s,e)<600):[]
  const divide=n=>{
   if(crew?.length){
@@ -1085,6 +1088,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   splitPrize(w,killer,n-part*others.length)
   return part
  }
+ if(!e.post&&crew&&e.hunt)earnFitting(w,e,crew)
  if(e.hunt)huntPrize(w,e,killer,divide,crew)
  if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
@@ -1100,6 +1104,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
    if(p.ship!==killer)w.msg(e.name+(prize?' taken':' sunk')+' together · +'+crowns(part),'success',p.id)
   }
   for(const s of others){s.victories++;msg(w,s,e.name+(prize?' taken':' sunk')+' with '+(w.active.get(killer.id)?.name||killer.name)+'  ·  +'+crowns(part),'success')}
+  if(released)return msg(w,killer,e.hunt==='night'?'Wick strikes. The coats float free.':'The jaws close on each other. The prison hatches swing open.','haul')
   let trophy=''
   if(prize){
    const before=killer.crew
@@ -1221,7 +1226,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // for sailing alone and no unattended ship sinks from a leak.
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
- if(v.raidFit&&attacker?.id>0)creditCrew(w,v,attacker)
+ if((v.raidFit||v.hunt==='night')&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-9*rig*brace)
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
@@ -1462,6 +1467,7 @@ function skipper(w,e,targets){
  const fields=w.w.province?.fields
  if(fields?.length)targets=targets.filter(s=>!fields.some(f=>f.mist&&f.until>w.w.time&&Math.hypot(s.x-f.x,s.z-f.z)<f.mist))
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
+ if(e.ruse&&chaseStep(w,e,step))return
  if(e.merchant){e.hp=0;return}
  if(!e.lock&&!boardable(e)&&targets.some(s=>s.ensign))targets=targets.filter(s=>
   !s.ensign||!s.active||invited(w,e,s)||!passes(w,e,w.active.get(helmsman(w,s)??s.id)))
@@ -1713,6 +1719,7 @@ function changeLift(world,s,storm){
 }
 function step(w,s,h,helm,pilot){
  const ai=s.id<0||!!pilot,now=w.w.time,chart=w.atlas,stuck=!ai&&s.aground
+ if(s.snaredUntil>now)s.speed*=.82
  if(h.airship&&(s.ballast||s.lift)){
   if(!s.mast&&(!s.ballast||s.ballast.b.y===cruising)&&weatherAt(now,s.x,s.z).storm>.5)changeLift(w,s,true)
   if(s.ballast){

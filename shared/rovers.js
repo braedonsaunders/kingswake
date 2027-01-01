@@ -20,7 +20,7 @@ export const rigs={
 }
 export const rovers=[
  ['needle','The Needle','cutter','gull','float',42,1,'Keep clear of her hooks. A smoke screen fools her.',[[8550,-1900],[6100,1100],[6500,-2550],[10800,-3950]]],
- ['tongs','The Tongs','pack','chain','gaol',105,2,'Three gunboats. Cut the sails of the one coming round behind.',[[18400,-6850],[15100,-5770],[21300,-5910],[22100,-7910]],['Pincer','Anvil']],
+ ['tongs','The Tongs','pack','chain','gaol',105,2,'At first light, hail Bell at the Strongbox. Hook the key on Pincer’s yard before Anvil hauls the net tight.',[[18400,-6850],[15100,-5770],[21300,-5910],[22100,-7910]],['Pincer','Anvil']],
  ['gate','The Lock','pack','grubb','boom',125,2,'Long guns and hot shot. Break one wing first.',[[31700,1150],[29400,-1300],[30850,-2300],[33100,1900]],['Latch','Bar']],
  ['press','The Press Gang','boarders','gull','tap',145,2,'Use grape before the hooks catch. Marines guard the guns.',[[12300,1600],[9000,1500],[10700,-1800],[13500,750]]],
  ['match','The Slow Match','fire','cinder','bones',85,1,'Fire raft. Dodge the pitch and stay 35 m clear.',[[22000,2350],[21100,1100],[24600,3650],[22700,4700]]],
