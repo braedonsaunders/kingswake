@@ -355,6 +355,19 @@ export const acts={
   put(b.R,-1,[-.17,.815,-.4],{on:null,way:[.55,-.05,-.83],palm:[0,-1,0],elbow:[-.8,-.6,.2]})
   put(b.L,1,[.17-.13*up,.83+.37*up,-.41+.19*up],{on:null,way:[-.5,.05+.35*up,-.8+.5*up],palm:[-.6*up,-1+.9*up,.4*up],elbow:[.8,-.6,.2]})
  },
+ // A push on the outside edge, then a long rolling glide.
+ skate(b,t){
+  const wave=sin(t*PI*1.25)
+  bend(b,.067+.025*wave*wave)
+  b.chest.rotation.x-=.23;b.chest.rotation.z=.13*wave;b.head.rotation.x+=.17
+  for(const [i,[thigh,calf,foot]] of b.legs.entries()){
+   const s=i?1:-1,push=Math.max(0,s*wave)
+   thigh.rotation.z=s*(.075+.37*push);thigh.rotation.x=.29-.41*push
+   calf.rotation.x=-.42+.21*push;foot.rotation.x=.13+.2*push;foot.rotation.y=-s*.23
+   const arm=i?b.L:b.R
+   arm.a.rotation.set(-.29*s*wave,0,s*(.82+.18*push));arm.e.rotation.x=.27
+  }
+ },
  // Wrists turn the rope while the knees absorb the landing.
  skip(b,t){
   const phase=t*2*PI/.64,k=.5-.5*cos(phase)
