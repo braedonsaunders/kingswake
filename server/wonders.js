@@ -703,6 +703,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
  if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(s.id==='half-bridge'&&d.id==='fund-half'){const b=state['half-bridge.planks']??={by:[]};if(!b.by.includes(p.id))b.by.push(p.id)}
+ if(d.do==='shout')delete p.hushed
  if(d.do==='shout'&&typeof d.words==='string'){
   const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
   if(last)line=words(s,last)

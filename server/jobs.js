@@ -523,7 +523,8 @@ export function lessonCast(world,p,key,hit){
   }
   advance(world,p,id,book,rec,step)
   const next=readJob(id,book)?.step
-  if(next)world.msg(stepTask(readJob(id,book),p,w),'page',p.id)
+  if(key==='listen')world.msg(step.log,'page',p.id)
+  else if(next)world.msg(stepTask(readJob(id,book),p,w),'page',p.id)
   return
  }
 }
@@ -1004,7 +1005,16 @@ export function tickJobs(world){
     book.rev++
     continue
    }
-   if(['wick','dive','plate'].includes(step.rite)){
+   if(['pipes','yards'].includes(step.rite)){
+    const q=p.travel
+    if(!q||q.ride||q.row||q.deck||q.swim||p.down||p.hp<=0)continue
+    const d=distance(q,stepTarget(entry,w.time,w,p.id))
+    if(step.rite==='yards'?d>=45.72&&d<60:d<=step.r&&p.tales?.includes('stump-chord')){
+     advance(world,p,id,book,rec,step)
+     world.msg(step.log,step.rite==='yards'?'note':'page',p.id)
+    }
+   }
+   else if(['wick','dive','plate'].includes(step.rite)){
     const q=p.travel
     if(!q||q.ride||q.row||q.deck||p.down||p.hp<=0||distance(q,stepTarget(entry,w.time,w,p.id))>step.r)continue
     const onIce=!q.swim&&Math.abs(q.y-.075)<.32&&bearingIce(world.atlas,q.x,q.z)

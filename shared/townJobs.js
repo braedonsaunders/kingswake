@@ -101,6 +101,16 @@ export const townJobs=[
     ]}]},
    {say:'Strike twice more.',end:'The bucket line',after:'Water comes from all sides. Nobody notices a dripping woman join the line. Jon passes her a pail and a change of clothes.',reward:{dressing:2,gold:4}}
   ]}]},
+ {id:'town-carry',title:'A Length of Red Wool',kind:'hunt',giver:'elm.market',
+  rumour:'A boatbuilder keeps the two ends of a canoe ten miles apart.',
+  offer:'“His girl walked home with the stern. He’s still charging her rent for the bow.”',
+  ask:'Let me see the bill.',
+  steps:[{do:'find',site:'elm.pier',r:7,label:'Read the boatbuilder’s bill',
+   text:'One half canoe, on loan. My girl says a snapper walked off with the other half. I laughed. Then at dawn on the French River I saw my own stitching go by above the pines.\n\nDuck the beak. Up the tail, cut the rope. My hook has red wool on it.',
+   log:'At dawn on the French River, follow the broken bows. Climb the tail and cut the rope.'},
+   {do:'slay',beast:'longcarry',x:-12722,z:10718,r:84,label:'Free the bow from the Long Carry at dawn',
+    text:'Under the thwart, in a child’s hand, are the words I told you so.',log:'The bow is ashore again.'}],
+  reward:{gold:27},after:'The bill comes back stitched down the middle. Paid in full.'},
  {id:'town-elm',title:'Sentence in Blue',kind:'mystery',giver:'elm.local',
   rumour:'The tailor at Narrow Port makes a particular coat for men who have escaped him.',
   offer:'“I put a map inside every lining. The last fellow came back to tell me I’d put a tree on the wrong side of the road. Would you see what’s out there now?”',ask:'Let me hear more.',
@@ -348,7 +358,7 @@ export const townJobs=[
 // job level so their steps, replies and old branch indices never move.
 const evidence={
  bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
- elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
  kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
  sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
  ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'

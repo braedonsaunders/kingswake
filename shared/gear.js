@@ -21,6 +21,7 @@ export function stow(p,b,k){
   entry[5]=p.stitches[k];delete p.stitches[k]
   if(k==='cloak'&&p.wisp)delete p.wisp.tucked
   if(p.cold?.key===k)delete p.cold
+  if(p.braced?.key===k)delete p.braced
  }
  if(p.loaded)delete p.loaded[k]
  ;(b.rack??={})[k]=entry

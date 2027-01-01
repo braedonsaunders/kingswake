@@ -208,7 +208,7 @@ export function iceRafts(scene,chart,quality,grain){
  return (camera,on)=>{
   const water=iceState(chart),fields=water?.waterfront?.fields
   if(magic)magic.visible=false
-  if(fields?.some(f=>f.plate&&f.until>water.time)){
+  if(fields?.some(f=>(f.plate||f.spell==='breakwater')&&f.until>water.time)){
    if(!magic){
     magic=new T.InstancedMesh(frazil(),material,96)
     magic.frustumCulled=false;magic.receiveShadow=true;scene.add(magic)
@@ -218,6 +218,16 @@ export function iceRafts(scene,chart,quality,grain){
    for(const f of fields)if(f.plate&&f.until>water.time&&hypot(x-f.x,z-f.z)<reach&&magic.count<96){
     const r=frostRadius(f,water.time),h=.063+min(0,f.until-water.time-.62)*.24
     if(r>0)magic.setMatrixAt(magic.count++,M.compose(P.set(f.x,h,f.z),Q.setFromAxisAngle(up,f.id),S.set(r,1,r)))
+   }
+   // Raise a fan of overlapping lake plates along the same curve that
+   // stops incoming shots. Leave the ordinary ice underfoot untouched.
+   for(const f of fields)if(f.spell==='breakwater'&&f.until>water.time&&hypot(x-f.x,z-f.z)<reach){
+    const s=sin(f.yaw),c=cos(f.yaw),k=min(1,(water.time-f.land)*6)
+    for(let j=-4;j<=4&&magic.count<96;j++){
+     const dx=j*.39,dz=-.17*dx*dx,h=k*(1.94-.11*dx*dx+.09*sin(j*71))
+     Q.setFromAxisAngle(up,-f.yaw-Math.atan(.34*dx)).multiply(R.setFromAxisAngle(axis.set(1,0,0),1.51))
+     magic.setMatrixAt(magic.count++,M.compose(P.set(f.x+c*dx+s*dz,f.y+h*.43,f.z+s*dx-c*dz),Q,S.set(.42,2.61,h*.6)))
+    }
    }
    magic.instanceMatrix.needsUpdate=true;magic.visible=magic.count>0
   }

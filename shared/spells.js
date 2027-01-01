@@ -52,6 +52,12 @@ export function casterOf(e){
 export const forms={
  borrow:{...spell('Borrowed Light',16,.6,0,22,0,0xffda81,'M4 19 V9 A8 8 0 0 1 20 9 V19 Z M9 15 L12 7 15 15 Z'),tier:2,job:'tide.wash',step:0,x:-12006,z:-912},
  sound:{...spell('Sounding',12,.5,0,26,0,0x72ecff,'M3 7 Q12 12 21 7 M3 13 Q12 18 21 13 M12 2 V22 M8 18 L12 22 16 18'),job:'tide.wick',step:2,x:-16249,z:-2032},
+ ember:{...spell('Banked Ember',18,.52,0,21,0,0xff9854,'M5 17 Q2 12 11 3 Q9 8 14 10 L17 6 Q23 18 13 21 L12 14 9 20 Z'),tier:2,job:'tide.press',step:0,x:-13896,z:-8636},
+ hold:{...spell('Holdfast',28,.66,0,21,0,0x91eeff,'M3 15 H21 L16 19 M8 3 V13 M4 7 L12 11 M4 11 L12 7'),tier:2,job:'tide.shoe',step:2,x:-16893,z:-5479},
+ hush:{...spell('Hush',23,.53,0,10,0,0xc6b4ef,'M2 15 Q12 -6 22 15 M5 17 Q12 3 19 17 M8 19 H16'),job:'tide.here',step:0,x:-27249,z:2320},
+ pin:{...spell('Earth Pin',25,.74,0,22,0,0x9991ff,'M9 2 H15 L12 20 Z M3 20 H21 M6 16 H18'),tier:2,job:'tide.nail',step:2,x:-20511,z:-7411},
+ breakwater:{...spell('Breakwater',43,.66,0,14,0,0x95edff,'M2 18 L4 8 8 14 12 3 16 14 20 8 22 18 Q12 22 2 18 Z'),tier:3,job:'tide.walkers',step:2,x:1480,z:5616},
+ run:{...spell('Running Stitch',42,.61,0,19,0,0xcaafff,'M2 4 V20 M22 4 V20 M2 12 H8 L11 7 13 17 16 12 H22'),tier:3,job:'tide.reed',step:1,x:-11995,z:-923},
  relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,x:-12004,z:-919}
 }
 export const spellBook={...spells,...forms}
@@ -59,9 +65,9 @@ export function learned(p,key){
  if(Object.hasOwn(spells,key))return true
  if(!Object.hasOwn(forms,key))return false
  const a=forms[key],q=p.travel,s=p.jobs?.open?.[a.job]?.s
- return !!p.jobs?.done?.[a.job]||!!(q&&(s===a.step||key==='relief'&&s===3)&&Math.hypot(q.x-a.x,q.z-a.z)<9)
+ return !!p.jobs?.done?.[a.job]||!!(q&&(s===a.step||s===a.step+1&&['relief','pin','hush','run'].includes(key))&&Math.hypot(q.x-a.x,q.z-a.z)<9)
 }
-export const purpose={fire:'Burn on impact',frost:'Slow their advance',bolt:'Chain through water',light:'Light the way',mend:'Heal a friend',borrow:'Hold a shadow',sound:'Find climbing ledges',relief:'Take their burden'}
+export const purpose={fire:'Burn on impact',frost:'Slow their advance',bolt:'Chain through water',light:'Light the way',mend:'Heal a friend',borrow:'Hold a shadow',sound:'Find climbing ledges',relief:'Take their burden',ember:'Keep heat burning',hold:'Anchor your ice',hush:'Quiet the wood',pin:'Ground a bolt',breakwater:'Block one shot',run:'Trip a wire'}
 export const grades=[25,75,150]
 const forceGrade=n=>grades.filter(x=>n>=x).length*10
 export function forceLine(n){

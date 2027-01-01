@@ -16,6 +16,49 @@ export function heldLight(mist,g,eye,t){
  const p=g.p,{outline:o,sounding:s,relief:l}=p
  const near=q=>hypot(eye.x-q.x,eye.z-q.z)<55
  const point=(q,c,r,k)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,c)
+ const pin=p.earthPin,hush=p.hushed
+ if(pin?.until>t&&near(pin)){
+  loop(mist,pin,.22,blue,.68)
+  for(let i=0;i<9;i++){
+   const u=(i/9+t*.35)%1
+   mist.line({...pin,y:pin.y+.04},{...pin,x:pin.x+.07*sin(i*83),z:pin.z+.07*cos(i*83),y:pin.y+.49*u},.009,blue,1-u)
+  }
+ }
+ if(hush?.until>t&&near(hush)){
+  const k=fade(hush.until-t)
+  loop(mist,hush,3.45,green,.22*k)
+  loop(mist,hush,1-(t%1),green,.48*k)
+ }
+ for(const f of g.w.province.fields||[]){
+  if(!f.spell||f.until<=t||!near(f))continue
+  if(f.spell==='ember'){
+   point(f,amber,.52,.65+.11*sin(8*t))
+   for(let i=0;i<19;i++){
+    const a=i*2.4+t*.37
+    point({x:f.x+.19*sin(a),y:f.y+.04+.06*sin(i+t),z:f.z+.19*cos(a)},amber,.056,.85)
+   }
+  }
+  if(f.spell==='run'){
+   mist.line(f.pin,f,.018,blue,.71)
+   for(let i=0;i<7;i++){
+    const k=(t*.56+i/7)%1
+    point({x:f.x+k*(f.pin.x-f.x),y:f.y+k*(f.pin.y-f.y)+.033*sin(t*11+i),z:f.z+k*(f.pin.z-f.z)},blue,.101,.68)
+   }
+  }
+  if(f.spell==='breakwater'){
+   const s=sin(f.yaw),c=cos(f.yaw),left=f.until-t
+   for(let i=-17;i<=17;i++){
+    const x=i*.105,z=-.17*x*x
+    const foot={x:f.x+c*x+s*z,y:f.y,z:f.z+s*x-c*z}
+    const h=fade((6-left)*6)*(1.86-.18*x*x+.16*sin(i*74))
+    const crest={...foot,y:f.y+h}
+    mist.line(foot,crest,.026,blue,.13)
+    point(crest,blue,.13,.71)
+    if(left<2)point({...foot,y:f.y+h*(.51+.06*sin(i))},blue,.085,.91)
+    if(left<1)point({...foot,y:f.y+h*(.26+.04*sin(i*3))},blue,.074,.98)
+   }
+  }
+ }
  if(o?.until>t&&near(o)){
   const k=fade(o.until-t)
   point(o,amber,.39,.43*k)

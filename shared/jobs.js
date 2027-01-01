@@ -520,6 +520,7 @@ export const metres=n=>!Number.isFinite(n)?'':n>999?(n/1000).toFixed(1)+' km':ce
 export function stepTask(entry,p,w){
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){
   case 'find':return step.label||'Look around'
   case 'ask':{
@@ -569,6 +570,10 @@ export function stepTask(entry,p,w){
 }
 export function guideLine(entry,p,w,live,town){
  const spot=locateJob(entry,p,w?.time,w)
+ if(entry.step?.rite==='yards'&&spot.range<=60){
+  const left=Math.max(0,Math.ceil(50-spot.range/.9144))
+  return {title:entry.job.title,text:'Walk away from the pipes · '+left+' yards left',target:null,person:false,spot}
+ }
  const task=spot.target?.dive?spot.name:spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
  // The speaker may be between stops. Show the same person the player
  // can talk to, and keep the server's allowance for a delayed reply.
