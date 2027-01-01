@@ -427,7 +427,7 @@ export async function province(renderer,chart,g,api,ready){
     }
     if(!drawn){
      const q=s.lost?s:glide(models.get(id),s,dt)
-     models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s))
+     models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s),g.w.province.skiffs)
      if(s.escort&&now<s.flagAt+1)answerFlag(models.get(id),q,g)
      if(s.escort&&now<s.flagAt+7||models.get(id).signal?.g.visible)signal(models.get(id),q,now)
      if(!s.lost&&(helm.ashore||s.escort&&!s.anchor)&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {birch,paddles} from './birch.js'
 import {Mason,sides} from './portsMason.js'
-import {yard,moulding,cream,honey} from './shipwright.js'
+import {jollyBoat,yard,moulding,cream,honey} from './shipwright.js'
 import {openBoat,oar} from './boatwright.js'
 import {ropeGeometry} from './cordage.js'
 import {stock,single} from './props.js'
@@ -10,7 +10,7 @@ import {carry} from './optics.js'
 
 // The skiff somebody rows, bow to -Z and the waterline at y=0.
 const {sin,cos,min,max,exp,PI}=Math
-let clinker,bark,redSkiff
+let clinker,bark,redSkiff,tender
 function build(red=false){
  const b=new Mason(),o=openBoat(b,{L:4.5,B:1.72,D:.3,F:.5,rise:.3,stern:.66,strakes:8,paint:red?0xb92d1b:0x684732,trim:0x966a40,floor:.1,ribs:.36,head:.18,
   bench:[[-.43,.4,.26],[.245,.4,.29],[.66,.41,.27]],rowing:[THOLE/2.25]})
@@ -46,17 +46,17 @@ function oars(root,o){
   return Object.assign(g,{grip,blade})
  })
 }
-function buildCanoe(){
- const b=new Mason(),o=birch(b),wood=yard()
+function smallBoat(jolly=false){
+ const b=new Mason(),o=jolly?jollyBoat(b.at(0,-.5,0),null):birch(b),wood=yard()
  return {o,goods:b.goods,parts:Object.entries(b.batches).map(([k,v])=>[v.geometry(),wood[k]])}
 }
 export function skiffHull(){
  return clinker??=build()
 }
-export function makeSkiff(canoe=false,red=false){
- const made=red?(redSkiff??=build(true)):canoe?(bark??=buildCanoe()):skiffHull()
+export function makeSkiff(canoe=false,red=false,jolly=false){
+ const made=jolly?(tender??=smallBoat(true)):red?(redSkiff??=build(true)):canoe?(bark??=smallBoat()):skiffHull()
  const root=new T.Group()
- root.name=canoe?'Birchbark canoe':'Skiff'
+ root.name=jolly?'Jolly boat':canoe?'Birchbark canoe':'Skiff'
  for(const part of made.parts){const m=new T.Mesh(...part);m.castShadow=m.receiveShadow=true;root.add(m)}
  root.add(stock(made.goods))
  root.hull=made.o
