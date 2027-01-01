@@ -53,6 +53,8 @@ function casting({position,levels:[faces]}){
  return g
 }
 export function castHands(kit,sockets){
+ // Survey and paving passes build the masonry in Node without a browser.
+ if(typeof window==='undefined')return
  let gone=false
  kit.close=()=>{gone=true}
  barePattern('w').then(pattern=>{

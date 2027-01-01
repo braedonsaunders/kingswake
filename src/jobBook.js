@@ -26,7 +26,7 @@ export function createQuests(g,api){
  function orderPage({order,rank,tag:status,card},list){
   const {id,name,colour,mark,house,ranks,line}=order,next=ranks[rank]
   const standing=card?.standing||0,expelled=card?.state==='expelled',held=Object.keys(card?.held||{}).length
-  const work=e=>e.job.order===id
+  const work=e=>e.job.order===id&&!e.job.contact
   const task=list.Active.find(work)||list.Rumours.find(work),tracked=task&&task.id===g.jobs.state().track
   const head=`<div class="q-hero q-plain q-order" style="--ink:${colour}">${icon(mark)}<div>${order.quests.length?tag(house):""}<h3>${name}</h3></div></div>`
   if(!order.quests.length)return head+'<div class="q-body"><p>'+status+'</p></div>'
@@ -36,8 +36,13 @@ export function createQuests(g,api){
   const decide='<div class="q-abandon">'+(rank?'Leave and keep your place? ':'Take the money from your purse? ')+btn((rank?'jleaveOrder ':'jatone ')+id,rank?'Leave':restore,'q-risk',!rank&&g.p.gold<reinstatement)+btn('keep','Cancel')+'</div>'
   const service=rank?'<span class="q-ranks">'+ranks.map((r,i)=>`<i class="${i<rank?'earned':''}"></i>`).join('')+'</span>'+ranks[rank-1].gives:held?held+' on hold. Return to pick up where you left off.':line
   const goal=task?'<div class="q-goal"><div>'+tag(task.job.title)+'<h4>'+task.task+'</h4></div>'+btn('jtrack '+task.id,pin()+(tracked?'Tracking':'Track'),'q-track',false,'aria-pressed="'+tracked+'"')+'</div>':rank?'<p>'+(order.quests.length&&standing>=order.quests.length?'Your work here is done.':'No call for you just yet.')+'</p>':''
+  const local=[...list.Active,...list.Rumours].filter(e=>e.job.order===id&&e.job.contact).sort((a,b)=>a.spot.range-b.spot.range)
+  const ports=local.length?'<p>Port work pays locally. Only the house story earns rank.</p>'+local.map(e=>{
+   const home=shores[e.job._giver.place],label=home.name+' · '+e.job.title
+   return '<div class="q-goal"><div>'+tag(label)+'<h4>'+e.task+'</h4></div>'+btn('jtrack '+e.id,pin()+(e.id===g.jobs.state().track?'Tracking':'Track'),'q-track')+'</div>'
+  }).join(''):''
   const step=next&&!expelled&&(!card||rank)?'<p>'+tag(rank?'Next rank · '+next.name+' · '+standing+' / '+next.need:'On joining · '+next.name)+next.gives+'</p>':''
-  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+goal+step+note+'</div>'
+  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+goal+step+note+ports+'</div>'
  }
  function errands(){
   const out=[],w=g.w,me=g.walker||g.p.ship

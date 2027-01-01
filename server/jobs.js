@@ -1,5 +1,7 @@
+import {FERRY_ID} from '../shared/westArmFerry.js'
 import {iceState,bearingIce} from '../shared/ice.js'
-import {seenBy} from './season.js'
+import {seenBy,viewOf} from './season.js'
+import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {refuge} from '../shared/encounters.js'
 import {spawn} from './navy.js'
 import {join,leave,credit} from './orders.js'
@@ -73,6 +75,7 @@ function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
  store.changes[key]={...(typeof change==='object'?change:{value:change}),place,by,end}
+ if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
 
 export function initJobs(world){
@@ -262,11 +265,12 @@ function intercept(world,p,id,entry){
  const target=stepWorldPos(entry.job,step)
  if(!target||distance(s,target)>step.r)return
  if(w.fleet.enemies.some(e=>e.contract?.id===id&&e.hp>0&&sameCompany(w,p,world.active.get(e.contract.owner))))return
+ if(step.convoy&&!p.ships?.some(o=>o.escort===p.id&&o.active&&o.hp>0&&!o.limp&&distance(o,s)<360))return
  if((entry.record.tryAt||0)>w.time)return
  entry.record.tryAt=w.time+4
  spawn(world,s,true,undefined,undefined,{id,owner:p.id,hull:step.ship,name:step.who})
 }
-export function onJobShipKill(world,enemy,killer){
+export function onJobShipKill(world,enemy,killer,prize){
  const {id,owner}=enemy.contract,lead=world.active.get(owner)
  if(!lead||!sameCompany(world.w,lead,killer))return
  const step=readJob(id,lead.jobs)?.step
@@ -274,6 +278,11 @@ export function onJobShipKill(world,enemy,killer){
  for(const p of world.active.values()){
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||distance(q,enemy)>720||!sameCompany(world.w,lead,p)||readJob(id,p.jobs)?.step!==step)continue
+  if(step.prize&&!prize){
+   p.jobs.open[id].tryAt=world.w.time+20
+   world.msg('The evidence went down. Return to the mark to intercept the next boat. Board her this time.','',p.id)
+   continue
+  }
   advance(world,p,id,p.jobs,p.jobs.open[id],step)
  }
 }
@@ -371,6 +380,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   const compact={}
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
+  if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
@@ -401,6 +411,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(changes)recordChange(world,id,changes,job._place,p.name,flat.end||'')
  const compact={}
  if(rec.b?.length)compact.b=[...rec.b]
+ if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
@@ -419,7 +430,7 @@ function followOn(world,p,job){
   if(!p.gear.cloak)p.gear.cloak=1
   ;(p.worn??={}).cloak??='cloak'
  }
- if(job.order)credit(world,p,job.order)
+ if(job.order&&!job.contact)credit(world,p,job.order)
  if(job.id==='corkwater.line'){
   const s=siteById.get('corkwater')
   freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
@@ -447,7 +458,22 @@ function begin(world,p,id,quiet=false){
 const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
- return step?.rite||alone.has(step?.do)?[]:beside(world,p,85).filter(o=>{const r=o.jobs?.open?.[id];return r&&(r.s||0)===(rec.s||0)&&path(r)===path(rec)})
+ if(step?.rite||alone.has(step?.do)&&!step?.relay)return []
+ return beside(world,p,85).filter(o=>{
+  const r=o.jobs?.open?.[id]
+  if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
+  if(!step?.relay){
+   if(!jobById(id).order)return true
+   const own=readJob(id,o.jobs)?.step
+   return own===step||!!step.memory&&own?.memory===step.memory
+  }
+  // Let a partner wait at the other rope. The two timed records still
+  // expire independently, and neither person can answer from off site.
+  const other=readJob(id,o.jobs)
+  if(other?.step!==step||r.expired||step.within&&world.w.time-r.t>step.within)return false
+  const station=stepWorldPos(other.job,other.job.steps[r.s+(step.within?-1:1)])
+  return station&&o.travel&&distance(o.travel,station)<=step.r
+ })
 }
 function offerJob(world,p,id,list=beside(world,p,85)){
  const job=jobById(id);let n=0
@@ -899,9 +925,9 @@ function tickEscorts(world,store){
    }
   }
 
-  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row
+  const onBoat=(!p.travel&&p.ship?.active)||p.travel?.row||step.ferry&&p.travel?.rideSite?.id===FERRY_ID
   if(!esc.ride&&onBoat){
-   const b=p.travel?.row?p.travel:p.ship
+   const b=p.travel||p.ship
    if(esc.boat===p.id||distance(esc,b)<16){
     const aft=ahead({x:b.x,z:b.z,yaw:b.yaw||0},-1.5,.45)
     esc.boat=p.id;esc.x=r1(aft.x);esc.y=r1((b.y||0)+.5);esc.z=r1(aft.z);esc.yaw=b.yaw||0;esc.walk=0
@@ -956,7 +982,12 @@ export function tickJobs(world){
     const q=stepWorldPos(entry.job,step)
     return bearingIce(world.atlas,q.x,q.z)
    })){
-    rec.iced=entry.index
+    ;(rec.routes??={})[entry.index]='ice'
+    book.rev++
+    continue
+   }
+   if(step.taken&&step.den&&w.province.taken?.['den:'+step.den+'/0']>w.time){
+    ;(rec.routes??={})[entry.index]='taken'
     book.rev++
     continue
    }
@@ -1004,6 +1035,13 @@ export function tickJobs(world){
      continue
     }
     const tgt=stepTarget(entry,w.time,w,p.id)
+    if(step.light){
+     // Match the local sky. Midsummer still has full sunlight at eight.
+     if(p.tool!=='lantern')continue
+     const span=daylightSpan(seasonAt(viewOf(world,p)?.w||w).cold)
+     const pastSunset=sinceDawn(w.time,span)-span
+     if(step.light==='dusk'?pastSunset < -120||pastSunset>70:pastSunset<0)continue
+    }
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
     if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue
     if(tgt&&distance(q,tgt)<=(tgt.r||12))advance(world,p,id,book,rec,step)

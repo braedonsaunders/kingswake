@@ -1,7 +1,7 @@
 import {test,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {orders,rankOf,reinstatement} from '../shared/orders.js'
+import {contactJob,orders,rankOf,reinstatement} from '../shared/orders.js'
 import {addPlaces,offersOf,parcelOf,readJob,stepTarget} from '../shared/jobs.js'
 import {recordOffence} from '../server/reputation.js'
 
@@ -120,4 +120,15 @@ test('Two older journals survive 1200 ticks with or without an order',()=>{
   assert.deepEqual(p.jobs.open.old,{s:4,n:2,b:[1]})
   assert.equal(rankOf(p,watch),+joins)
  }
+})
+
+test('A visiting speaker borrows a post without changing the host or the rank roll',()=>{
+ const giver='pine.market',host={do:'ask',who:giver,text:'Here.'}
+ const j=contactJob(orders.cutwardens,{id:'guest',giver,guest:'Brass',steps:[host],turnIn:'We made it.'})
+ assert.equal(j.giver,giver)
+ assert.equal(j.guest,'Brass')
+ assert.equal(j.steps[0].guest,undefined)
+ assert.deepEqual(j.steps.at(-1),{do:'ask',who:giver,guest:'Brass',text:'We made it.'})
+ assert.ok(j.contact&&!j.board)
+ assert.ok(!orders.cutwardens.quests.includes(j.id))
 })

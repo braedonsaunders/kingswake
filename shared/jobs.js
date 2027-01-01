@@ -122,11 +122,11 @@ function spotInPlace(p,target){
  }
  return placeWorld(p,0,0)
 }
-export function personSpot(p,person,time=0,estimate=false){
+export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time)
+  const loc=personAt(site,person,time,undefined,p.gathering?w:undefined)
   const at=placeWorld(p,loc.x||0,loc.z||0)
   const y=site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
   return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
@@ -156,7 +156,7 @@ export function resolvePerson(ref,homePlace='',time=0,estimate=false,w=null){
  const person=p?.people?.find(o=>o.id===id)
  // A greeting holds a walker in place. The same delay applies while
  // they catch up with their rounds after the conversation.
- return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate):null
+ return person?personSpot(p,person,streetTime(w?.province?.justice,pid+'.'+id,time),estimate,w):null
 }
 export function stepWorldPos(job,step){
  const p=step.at?byPlace.get(step.at):job?byPlace.get(job._place):null
@@ -260,6 +260,14 @@ export function readJob(id,book){
  const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
  const branches=done?(Array.isArray(done)?done:done.b||[]):record?.b||[]
  const flat=flattenSteps(job.steps,branches)
+ // A later scene can remember the player's decision without adding
+ // a branch to the saved route or changing another player's dialogue.
+ if(job.order)for(const [i,st] of flat.list.entries()){
+  const flag=st.ifDone
+  if(flag&&book?.done?.[flag.id]?.e===flag.end)flat.list[i]=flag.other
+  const route=(record||done)?.routes?.[i]
+  if(route&&flat.list[i][route])flat.list[i]=flat.list[i][route]
+ }
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing
@@ -583,8 +591,25 @@ setPlaces(settlePlaces,{level:true})
 for(const j of [...townJobs,...orderJobs]){
  if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
+ if(j.contact&&!castMember(place,id))throw Error('Unknown port contact '+j.giver)
  const reward=j.order?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
  byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
+}
+// A posting uses the same eligibility, live target and journal id as
+// talking to the officer. Tracking it never signs on or pays from afar.
+export function boardJobs(place,p,w){
+ const book=p?.jobs
+ if(!book)return []
+ const out=[]
+ for(const j of orderJobs){
+  if(!j.board||!j.contact)continue
+  const job=jobById(j.id)
+  if(job._giver.place!==place||!book.open[j.id]&&!ready(job,book))continue
+  const e=readJob(j.id,book),t=stepTarget(e,w.time,w,p.id)
+  if(!t||t.anywhere)continue
+  out.push({id:j.id,name:j.title,kind:j.board,reward:j.reward?.gold||0,x:t.x,z:t.z,who:stepTask(e,p,w),journal:true})
+ }
+ return out
 }
 export const optionBlock=(w,p,e,o)=>choiceBlock(w,p,e,o)||missingText(p,o.cost)
 export const hospitality=(book,port)=>!book?.stays?.includes(port)&&Object.keys(book?.done||{}).some(id=>byJob.get(id)?._giver.place===port)
