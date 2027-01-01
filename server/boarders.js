@@ -24,7 +24,7 @@ const navs=new Map(),navOf=h=>{if(!navs.has(h))navs.set(h,chartDeck(hullPlan(h))
 // Plot the deck in the pause between ticks at the first knock. Even a
 // long hull has twelve seconds before the first hook can catch.
 export function prepareDeck(hull){
- if(!navs.has(hull))setImmediate(()=>navOf(hull).list())
+ if(!stations.has(hull))setImmediate(()=>{navOf(hull).list();rally(hull)})
 }
 const group=e=>'ship:'+e.id
 const over=p=>p?.travel?.deck?.hull?p.travel.deck:null
@@ -42,7 +42,16 @@ const ours=(s,e)=>toShip(e,s.x,s.z).x>0?1:-1
 function muster(world,s,e,keel=false){
  const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,marines=e.raidFit==='boarders',n=e.men??(marines?min(7,Math.ceil(e.crew/4)):flagship(e)?5:max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0)),lead=L>=19&&!e.headless
  const at=plan.way(ours(s,e)),apart=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*2,taken=[{...at,far:1}]
- const pick=list=>{const q=list.reduce((a,o)=>{const d=min(...taken.map(t=>apart(o,t)));return !a||d>a.d?{...o,d}:a},null);if(q)taken.push(q);return q}
+ const pick=list=>{
+  let q,far=-1
+  for(const o of list){
+   let d=Infinity
+   for(const t of taken)d=min(d,apart(o,t))
+   if(d>far){far=d;q=o}
+  }
+  if(q)taken.push(q)
+  return q
+ }
  // They stand together, further along the deck, and never on both sides of you.
  const room=[1,-1].map(f=>plan.spots.filter(o=>o.l===0&&(o.z-at.z)*f>3.1&&apart(o,at)<(e.hull==='twodeck'?12:max(7,L*.4)))),waist=flagship(e)||marines&&room[0].length||room[0].length>=room[1].length*.6?room[0]:room[1],stern=plan.spots.filter(o=>o.l===1&&abs(o.x)<1.6)
  const the=/^The /.test(e.name)?'the '+e.name.slice(4):e.name
@@ -82,12 +91,22 @@ function muster(world,s,e,keel=false){
 }
 // When the hooks come the other way, fight on the visitor deck of our own
 // ship. The muster is temporary. No opposing ship or prize enters the fleet.
-export function overTheSide(world,s,crew){
- const plan=hullPlan(s.hull),at=plan.way(-1)
+const stations=new Map()
+function rally(hull){
+ if(stations.has(hull))return stations.get(hull)
+ const plan=hullPlan(hull),at=plan.way(-1)
  const near=plan.spots.filter(q=>!q.l).sort((a,b)=>range(a,at)-range(b,at))
  const places=[at]
- for(const q of near)if(places.every(o=>range(o,q)>.9))places.push(q)
- muster(world,s,{...s,id:'keel:'+s.id,men:min(4,crew.length+1),headless:true},true)
+ for(const q of near){
+  if(places.every(o=>range(o,q)>.9))places.push(q)
+  if(places.length>=hulls[hull].hands)break
+ }
+ stations.set(hull,places)
+ return places
+}
+export function overTheSide(world,s,crew){
+ const places=rally(s.hull),at=places[0]
+ muster(world,s,{hull:s.hull,x:s.x,z:s.z,yaw:s.yaw,id:'keel:'+s.id,men:min(4,crew.length+1),headless:true},true)
  const foes=world.w.province.enemies.filter(o=>o.keel===s.id)
  s.anchor=true;s.sail=s.oars=0
  for(const [i,p] of crew.entries()){
