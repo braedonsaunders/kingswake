@@ -23,17 +23,24 @@ function setting(saved){
 }
 const s=setting(),{world}=s;s.p.goods.wood=2;world.w.time=2340
 let stock,h,d,b
-const route=bring=>world.action(s.p,{type:'hold',hold:h.id,op:'route',b:b.id,to:'elm',send:'best',bring})
+const route=(bring,send='best')=>world.action(s.p,{type:'hold',hold:h.id,op:'route',b:b.id,to:'elm',send,bring})
 const trip=()=>d.lines[b.id]
 test('a landing goes where a barge floats and nowhere else',()=>{
  s.finish(s.plan('camp',X,Z));h=s.v.holds[0];h.grade=1;d=s.v.hearths[h.id];stock=d.stock;Object.assign(stock,{wood:200,stone:60,food:80,ore:20,gold:20})
  for(const [x,z,r] of [[X,Z-20,0],[-18318,2280,2],[X+9,Z+9,1]])assert.match(outpostError(s.v,world.atlas,{kind:'wharf',x,z,r}),/\w/)
  const spots=[];for(let x=X-110;x<X+110;x+=2)for(let z=Z-110;z<Z+110;z+=2)if(world.atlas.height(x,z)>.05&&world.atlas.height(x,z)<1.7)for(let r=0;r<4;r++)if(hypot(x-X,z-Z)<112&&!outpostError(s.v,world.atlas,{kind:'wharf',x,z,r}))spots.push({x,z,r})
  // A cove cuts into this shore. The carriers have to get there dry shod.
- const walk=footpaths(world.atlas,s.v,{x:h.x,z:h.z}),dry=spots.filter(q=>walk.way({x:h.x,z:h.z+3},q,3)&&charted(world.atlas.source,{...q,...moorage(q,world.atlas)},world.atlas.ports.find(p=>p.id==='elm')))
+ // Find the shortest workable jetty and two alternatives. Charting
+ // every possible crossing to the same port used to take seconds.
+ const walk=footpaths(world.atlas,s.v,{x:h.x,z:h.z}),dry=[],elm=world.atlas.ports.find(p=>p.id==='elm')
+ const sites=spots.map(q=>({...q,...moorage(q,world.atlas)})).sort((a,b)=>a.jetty-b.jetty)
+ for(const q of sites){
+  if(walk.way({x:h.x,z:h.z+3},q,3)&&charted(world.atlas.source,q,elm))dry.push(q)
+  if(dry.length===3)break
+ }
  assert.ok(dry.length>2,'only '+dry.length+' of '+spots.length+' can be walked to')
  assert.ok(spots.length>2,'only '+spots.length)
- const o=dry.map(q=>({...q,...moorage(q,world.atlas)})).sort((a,b)=>a.jetty-b.jetty)[0]
+ const [o]=dry
  b=s.plan('wharf',o.x,o.z,o.r);assert.ok(b);assert.equal(b.jetty,o.jetty);assert.ok(b.jetty<=jetty.longest);assert.ok(b.cost.wood>10)
  const q=berthOf(b);assert.ok(world.atlas.height(q.x,q.z)<-1);assert.match(outpostError(s.v,world.atlas,{kind:'wharf',x:o.x,z:o.z,r:o.r}),/1 barge landing/)
  s.finish(b);const e=jettyEnd(b);assert.equal(nearbyGround(world.atlas,{x:e.x,y:b.y+.1,z:e.z},e.x,e.z,s.v),b.y)
@@ -57,8 +64,18 @@ test('she brings what was asked for, or people, if there are beds for them',()=>
  route('cloth');assert.equal(trip().bring,'cloth');route('moon');assert.equal(trip().bring,'cloth')
  world.w.time=2400*2+2340;Object.assign(stock,{wood:200,stone:30,ore:0,food:80})
  assert.ok(s.run(900,()=>trip().at));assert.ok(s.run(runs(trip()).all+5,()=>!trip().at));const e=s.lines('back')[1];assert.equal(e.got.k,'cloth');assert.ok(e.got.n>1);assert.ok(stock.cloth>=e.got.n)
- assert.ok(s.finish(s.plan('cabin',X+14,Z+6)));route('folk');world.w.time=2400*4+2340;d.next=1e9
- assert.ok(s.run(900,()=>trip().at));const n=d.folk.length;assert.ok(s.run(runs(trip()).all+5,()=>!trip().at));assert.ok(d.folk.length>=n);if(d.folk.length>n)assert.equal(s.lines('back')[2].folk.length,d.folk.length-n)
+ // The founders already fill an ordinary cabin. One more bed is for
+ // the passenger. Sail out empty so the trip depends on that vacancy,
+ // independent of what the workers left to sell after the cloth run.
+ const cabin=s.finish(s.plan('cabin',X+14,Z+6))
+ h.grade=2;cabin.level=1;d.next=1e9;stock.food=80
+ route('folk','none');world.w.time=2400*4+2340
+ assert.ok(s.run(900,()=>trip().at),'never left to fetch a settler')
+ const n=d.folk.length
+ assert.equal(n,2)
+ assert.ok(s.run(runs(trip()).all+5,()=>!trip().at),'never brought the settler back')
+ assert.equal(d.folk.length,n+1)
+ assert.deepEqual(s.lines('back')[2].folk,[d.folk[n].n])
 })
 test('it all survives the server going away in the middle of a voyage',()=>{
  world.w.time=2400*6+2340;route('gold');Object.assign(stock,{wood:200});assert.ok(s.run(900,()=>trip().at));s.run(20)
