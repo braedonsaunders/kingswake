@@ -1,5 +1,6 @@
 // A moored deck is part of the walk ashore. Both ends of the plank, including
 // the short steps inside the rail, are in the ship's frame.
+import {onStocks,haulPost} from './longSlip.js'
 import {paceCabin,inRoom} from './cabins.js'
 import {offset,specs} from './navy.js'
 import {hullPlan,form,waysOut,plankFoot} from './hullDeck.js'
@@ -34,7 +35,7 @@ export function gangway(chart,v,s){
  if(!port)return null
  const at=!s.waiting&&!port.own&&pierside(chart,port,s),plan=hullPlan(s.hull),f=form(s.hull)
  const offshore=!s.waiting&&port.own&&s.hull==='crown'&&mooring(port,s,chart).buoy
- const foot=!s.waiting&&port.own&&!offshore?homeFoot(port.own,s,f):at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
+ const foot=onStocks(s)?{...haulPost,x:haulPost.x-1.25}:!s.waiting&&port.own&&!offshore?homeFoot(port.own,s,f):at?{...at.D.world(at.walk,at.foot),y:at.gate.y}:null
  const o=foot&&local(s,foot),side=o?Math.sign(o.x):-1,z=o?.z||0,t=z/f.half
  const rail=f.width(t)-.12,high=f.sheer(t)+f.wall(t)+.05
  // The nearest reachable patch inside this particular opening, clear of guns.

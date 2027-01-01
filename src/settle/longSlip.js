@@ -2,7 +2,7 @@ import {castStove} from './rooms.js'
 import {makeSkiff} from '../boats.js'
 import {log,sign} from '../backwoods.js'
 import {rankOf} from '../../shared/orders.js'
-import {slip,walks,blocks,cranes,hullStage,slipJobs} from '../../shared/longSlip.js'
+import {slip,walks,blocks,cranes,hullStage,slipJobs,sundayJobs,proofJobs,onStocks} from '../../shared/longSlip.js'
 import {lines} from '../shipLines.js'
 const sides=[-1,1],stone=0x665e55,oak=0x807e79,tar=0x21212a,light=0xd4bd8d
 const iron=0x36353b,brass=0xc08839,blue=0x255260,red=0xa9341c,chalk=0xead9ae
@@ -24,7 +24,8 @@ function frame(b,t,real){
   b.beam('oak',real?light:oak,last,top,real?.38:.19,real?.42:.2)
  }
 }
-function sunday(b,stage){
+const stages=[1,4,5,7,8,9,10,11,12,13,14]
+function sunday(b,stage,far=false){
  const m=b.at(axis,keel+.5+.98*hull.H,mid,Math.PI)
  if(!stage){
   // Ribands give the moulds the full sweep of the ship before the first
@@ -45,7 +46,9 @@ function sunday(b,stage){
  else if(stage===7){
   b.beam('oak',light,[axis,keel+3.5,85.8],[axis,12.1,87],.78,.78)
   for(let i=-7;i<=7;i++)frame(m,i*.128+.037,true)
- }
+ }else if(stage===8)planking(m,0,8,1,far)
+ else if(stage===9)planking(m,8,16,1,far)
+ else gearUp(b,m,stage,far)
 }
 
 function crane(b,x,z,h,side){
@@ -99,7 +102,10 @@ function loft(b){
   b.box('oak',oak,e*14.5,7.65,-27.6,24,5.35,.2)
   b.face('oak',oak,[e*26.4,13,-41.5],[e*26.4,16,-34.5],[e*26.4,13,-27.5])
   for(let i=-5;i<=5;i++)b.box('rock',stone,i*5.16,1,-34.5+e*6.6,.72,6.4,.72)
-  b.face('oak',tar,[-27*e,16,-34.5],[27*e,16,-34.5],[27*e,12.8,-34.5+e*7.9],[-27*e,12.8,-34.5+e*7.9])
+  b.face('oak',oak,[e*26.4,13,-27.5],[e*26.4,16,-34.5],[e*26.4,13,-41.5])
+  const edge=-34.5+e*7.9
+  b.face('oak',tar,[-27*e,16,-34.5],[27*e,16,-34.5],[27*e,12.8,edge],[-27*e,12.8,edge])
+  b.face('oak',tar,[-27*e,12.8,edge],[27*e,12.8,edge],[27*e,16,-34.5],[-27*e,16,-34.5])
  }
 }
 export function longSlip(b,far=false,w){
@@ -147,8 +153,9 @@ export function longSlip(b,far=false,w){
  sunday(b,0)
  if(far){
   const n=hullStage(w)
-  for(const stage of [1,4,5,7])if(stage<=n)sunday(b,stage)
+  for(const stage of stages)if(stage<=n)sunday(b,stage,true)
  }else{
+  halfModel(b)
   loftWork(b)
   ways(b)
   workYard(b)
@@ -241,7 +248,7 @@ function ways(b){
   b.box('oak',oak,0,1.94,12+e*3.4,4.3,.25,.38)
   b.box('oak',oak,e*2.24,1.01,12,1.5,.09,8)
  }
- log(b,[-.16,2.59,6.4],[-.16,2.54,18.7],.41,{tint:0x55483a,top:.34,end:light})
+ sawlog(b,[-.16,2.59,6.4],[-.16,2.59,18.7],.41,.34,0x55483a)
  for(const e of sides){
   b.beam('oak',light,[-.16+e*.16,2.958,6.4],[-.16+e*.16,2.917,12.5],.284,.035)
   b.box('oak',light,-.16+e*.042,2.4,9.45,.035,.55,6.1)
@@ -255,7 +262,8 @@ function ways(b){
   const m=b.at(x,1.1,z,Math.PI/2+d)
   for(let i=0;i<4;i++)for(let j=0;j<4-i;j++){
    const u=(j-(3-i)/2)*.54,y=.25+i*.46
-   log(m,[u,y,-3.7+.23*Math.cos(i*3+j)],[u,y,4.4-j*.12],.27,{tint:i%2?0x69412c:0x583923,top:.24,end:light})
+   sawlog(m,[u,y,-3.7+.23*Math.cos(i*3+j)],[u,y,4.4-j*.12],.27,.24,i%2?0x69412c:0x583923)
+   if(i===3&&x>0)gull(m.at(0,y+.25,2.91,-1.9))
   }
   for(const v of [-2.25,2.25])m.cord([[-1.16,.06,v],[-1.11,.36,v],[-.2,1.84,v],[0,1.93,v],[.2,1.84,v],[1.11,.36,v],[1.16,.06,v]],.056,tar)
  }
@@ -423,10 +431,10 @@ export function workInProgress(kit){
   groups.push({part,when})
   return part
  }
- for(const n of [1,4,5,7])piece(m=>sunday(m,n),(stage)=>stage>=n)
+ for(const n of stages)piece(m=>sunday(m,n),(stage)=>stage>=n)
  // Both the first installation and a later maker's work survive. The
  // public pieces stand in the loft. The small patterns are personal.
- const chose=(n,key)=>(stage,c)=>stage>=n&&c[slipJobs[n-1]]?.end===key
+ const chose=(n,key)=>(stage,c)=>stage>=n&&c[sundayJobs[n-1]]?.end===key
  piece(m=>{penny(m);penny(m.at(.21,0,0))},chose(1,'bed'),-9.55,keel,84)
  piece(m=>{penny(m);m.box('oak',oak,0,-.14,0,.4,.14,.4)},chose(1,'door'),2.84,8.64,-27.11)
  piece(m=>{m.box('oak',light,0,0,0,2.2,.48,.49);m.box('plain',iron,.21,.36,0,.08,.35,.08)},chose(2,'loft'),4,8.54,-40.14)
@@ -435,6 +443,7 @@ export function workInProgress(kit){
  piece(m=>{m.beam('oak',light,[5.6,.6,86],[5.6,1.43,86.4],.14);m.box('oak',light,5.6,1.38,87,.14,.12,1.4)},chose(5,'rail'))
  for(const screen of [false,true])piece(m=>blueDoor(m,screen),chose(6,screen?'screen':'cabin'))
  for(const cloth of [false,true])piece(m=>redLine(m,cloth),chose(7,cloth?'cloth':'cut'))
+ const showSecond=secondAct(kit,piece,chose),trial=trials(piece)
  const name=sign(kit,(g.p?.name||'Apprentice').toUpperCase(),{x:9,y:9.8,z:-40.6,w:2.2,h:.4,px:80,border:true,double:false})
  sign(kit,'SUNDAY',{x:-10,y:9.64,z:31.21,w:5,h:.81,px:124,border:true})
  sign(kit,'MEMBERS’ BERTH',{x:14,y:1.94,z:25.94,w:4.1,h:.5,px:88,border:true})
@@ -489,6 +498,7 @@ export function workInProgress(kit){
   const changes=g.w.province.jobs?.changes||{},stage=hullStage(g.w)
   for(const {part,when} of groups)part.visible=when(stage,changes,g.p)
   for(const [i,part] of patterns.entries())if(part.visible)part.rotation.y=g.p.jobs.done[slipJobs[i]].b?.[0]?Math.PI:0
+  showSecond(g.p);trial(t)
   if(sled.visible){
    const work=g.p.jobs.open[slipJobs[0]]
    sled.position.z=work.s>2?81:Math.max(33,Math.min(81,(g.walker?.z||0)-slip.z-3))
@@ -626,13 +636,13 @@ function workYard(b){
   b.box('oak',tar,x,y-.1,z,.36,.2,.39)
   for(let j=0;j<=i;j++)b.beam('plain',chalk,[x+.186,y-.07,z-.14+j*.071],[x+.186,y+.05,z-.11+j*.071],.022)
  }
- const benchTop=b.at(-5,1.1,19)
+ const benchTop=b.at(7.44,1.1,11,Math.PI/2)
  for(const e of sides)for(const f of sides)benchTop.box('oak',tar,e*1.5,0,f*.37,.19,.8,.17)
  benchTop.box('oak',oak,0,.79,0,3.74,.14,.96)
  benchTop.box('oak',light,0,.93,-.25,3.91,.24,.33)
  knives(benchTop.at(.9,.93,.2))
  for(const x of [-1,-.62,0])benchTop.box('plain',iron,x,1.15,-.29,.045,.18,.046)
- for(const [x,z] of [[-4.6,19.8],[1.54,7.42],[-1.45,16.91],[9.29,18.25],[-13.6,24.86]])chips(b,x,1.1,z,100)
+ for(const [x,z] of [[7,10.6],[1.54,7.42],[-1.45,16.91],[9.29,18.25],[-13.6,24.86]])chips(b,x,1.1,z,100)
  // Keep both fires off the timber. Pitch in the west, supper in the east.
  const pitch=b.at(-5.6,3.16,-9.46)
  pitch.facets('rock',stone,0,-.65,0,.79,.74,.77,10)
@@ -658,4 +668,361 @@ function workYard(b){
  }
  for(const z of [-5.96,-4.95])for(const x of [5.36,8.4])b.box('oak',tar,x,1.2,z,.23,1.36,.19)
 
+}
+
+// Cut the model and the ship from the same offsets. The lands overlap,
+// exposing the lip of every plank below the rubbing strake.
+function planking(m,bottom,top,scale=1,far=false){
+ const model=scale!==1,steps=far?16:36
+ for(const e of model?[-1]:sides){
+  const point=(t,u,d)=>hull.skinAt(e,t,u,d).map(q=>q*scale)
+  for(let i=bottom;i<top;i+=far?2:1){
+   const low=i/16,high=Math.min(top,i+(far?2:1))/16
+   const tint=i<5?[0x62332a,0x81412d,0x763827][i%3]:i===5||i===14?chalk:i===6||i===15?tar:i<10?[0x17565e,0x285e64][i%2]:[0xca965b,0xe2b676,light][i%3]
+   for(let j=0;j<steps;j++){
+    const t=2*j/steps-1,u=2*(j+1)/steps-1
+    const a=point(t,low,.32),b=point(t,high,.26),c=point(u,high,.26),d=point(u,low,.32)
+    m.face('oak',tint,a,e>0?b:d,c,e>0?d:b,.93+.06*Math.sin(i+Math.floor((i+j)/5)))
+    if(far)continue
+    const f=point(t,low,.24),g=point(u,low,.24)
+    m.face('oak',tar,a,e>0?d:f,g,e>0?f:d)
+    if(!model){
+     m.face('oak',light,f,e<0?b:g,c,e<0?g:b,.75)
+     if((i===6||i===15)&&j%2===0){
+      const [x,y,z]=point(t,(low+high)/2,.34)
+      m.box('brass',brass,x,y-.055,z,.095,.11,.11)
+     }
+    }
+    if(j%6===i%6&&!model)m.beam('oak',tar,a,b,.028)
+   }
+  }
+  for(const t of [-1,1])for(let i=bottom;i<top;i++){
+   const a=point(t,i/16,.32),b=point(t,(i+1)/16,.32),c=[0,b[1],b[2]],d=[0,a[1],a[2]]
+   m.face('oak',i<6?tar:i===14?chalk:blue,a,e*t>0?b:d,c,e*t>0?d:b)
+  }
+ }
+}
+function halfModel(b){
+ const m=b.at(26.12,10.26,-34.5)
+ m.box('oak',tar,0,-1.41,0,.29,2.99,10.48)
+ for(let i=-12;i<=12;i++)m.box('oak',i%2?0x255260:0x234851,-.15,-1.3,i*.4,.05,2.74,.398)
+ for(const e of sides){
+  m.box('brass',brass,-.21,-1.34,5.04*e,.08,2.81,.077)
+  m.box('brass',brass,-.21,.04+e*1.39,0,.08,.073,10.19)
+  for(let j=-3;j<=3;j++)m.box('plain',light,-.2,j*.31,4.82*e,.03,.028,j?.21:.41)
+  m.lamp(-.86,2.04,4.58*e,1.48)
+  m.beam('plain',iron,[-.86,2.04,4.58*e],[0,2.36,e*4.58],.074)
+ }
+ planking(m.at(-.19,0,0),0,16,.18)
+ for(let j=-10;j<=10;j++){
+  const z=j*.44
+  m.box('brass',brass,-.27,-1.22,z,.16,.068,.054)
+  m.box('plain',chalk,-.195,-1.1,z,.018,j%2?.12:.22,.014)
+  const a=hull.skinAt(-1,z/4.5,1,.33)
+  m.beam('oak',light,[-.18,.18*a[1],z],[.18*a[0]-.19,.18*a[1],z],.046)
+ }
+}
+function sawlog(b,p,q,r,top,tint){
+ log(b,p,q,r,{top,tint,end:null,sides:18})
+ for(const [o,R,e] of [[p,r,-1],[q,top,1]]){
+  const [x,y,z]=o,seed=5*x+y+z
+  const point=(i,k)=>[x+R*(k*Math.cos(i)+(1-k)*.11*Math.sin(seed)),y+R*(k*Math.sin(i)+.08*(1-k)),z]
+  let last
+  for(const [k,c] of [[0,0x976638],[.29,0xdeae71],[.33,0x966142],[.57,0xe7b977],[.62,0xa57348],[.86,0xffdb93],[.91,0xc09962],[1,tint]]){
+   const edge=[]
+   for(let i=0;i<18;i++){
+    const a=e*i*Math.PI/9
+    edge.push(b.vertex('plain',c,point(a,k+.017*(k&&k<1?Math.sin(a*3+seed):0)),[0,0,e],0,0,1))
+   }
+   if(last)for(let i=0;i<18;i++){
+    const j=(i+1)%18
+    b.link('plain',last[i],edge[i],edge[j],last[i],edge[j],last[j])
+   }
+   last=edge
+  }
+  const crack=(a,k)=>{const p=point(a,k);p[2]+=.004*e;return p}
+  b.face('plain',tar,crack(seed-.054*e,1),crack(seed+.04*e,1),crack(seed+.11,.54),crack(seed,.28))
+ }
+}
+function gull(b){
+ const white=0xede8db
+ for(const e of sides){
+  b.beam('plain',brass,[e*.067,0,0],[e*.06,.21,.036],.023)
+  b.beam('plain',brass,[e*.067,.013,0],[e*.072,.013,.09],.028)
+  b.beam('plain',0xa5afb7,[e*.116,.26,.14],[e*.076,.32,-.29],.14,.086)
+  b.beam('plain',tar,[e*.075,.31,-.2],[e*.06,.35,-.39],.061,.066)
+ }
+ b.beam('plain',white,[0,.21,.16],[0,.28,-.24],.21,.18)
+ b.facets('plain',white,0,.19,.16,.11,.22,.089,9)
+ b.facets('plain',white,0,.41,.16,.092,.064,.044,9)
+ b.beam('plain',0xef9e1d,[0,.383,.24],[0,.36,.369],.034,.044)
+ b.box('plain',tar,0,.405,.198,.167,.025,.028)
+}
+
+// Two back-to-back jaws with a live swivel between them.
+function horse(b){
+ for(const e of sides){
+  b.box('plain',iron,e*.31,0,0,.19,1.18,.58)
+  b.box('brass',brass,e*.31,0,0,.38,.17,.81)
+  b.beam('brass',brass,[.22*e,1,0],[.42*e,1,0],.25)
+  b.beam('plain',iron,[.31*e,.65,0],[0,.47,.61*e],.14)
+ }
+ b.beam('plain',iron,[-.55,.83,0],[.55,.83,0],.17)
+ b.facets('brass',brass,0,.37,0,.2,.97,.18,12)
+}
+function gearUp(b,m,n,far){
+ for(const e of sides){
+  if(n===10){
+   for(const z of [54,70]){
+    const x=axis+e*5
+    b.box('oak',tar,x,10,z,1.84,.4,2.4)
+    horse(b.at(x,10.4,z))
+   }
+  }
+  if(n===11){
+   const x=axis+e*4.46
+   b.facets('plain',iron,x,10,62,.72,1.78,.61,12)
+   b.facets('brass',brass,x,11.78,62,.65,.49,.29,12)
+   b.tube('brass',0xba6132,[[x,12.2,62],[x,12.7,62],[x+e,13,62],[x+e*2,12.82,62],[x+e*2.4,11.89,62]],.21)
+   b.box('oak',red,x+e*2.4,11.69,62,.69,.21,.84)
+   for(let i=0;i<4;i++)b.facets('brass',brass,x,10.2+i*.39,62,.73-i*.023,.07,.73-i*.023,12)
+  }
+  if(n===12){
+   for(let i=-2;i<=2;i++){
+    let last
+    for(let j=0;j<=8;j++){
+     const p=hull.outer(e,(i*8+j-4)/25,1.34)
+     if(last)m.beam('oak',tar,last,p,.19)
+     if(j!==8)m.beam('oak',light,hull.skinAt(e,(i*8+j-4)/25,1),p,.12)
+     last=p
+    }
+   }
+   for(const z of [54,70])b.cord([[axis+5*e,11.4,z],[axis+e*6.24,10.8,z],[axis+e*6.6,7,z],[axis+e*5.88,4.21,z],[axis+e*2,2,z],[axis,1.41,z]],.118,light)
+  }
+  if(n===13){
+   for(const z of [54,70]){
+    const x=axis+e*5
+    for(const d of sides){
+     b.beam('oak',light,[x,11.3,z+d*.21],[axis+e*2,17,z+d*.21],.43,.37)
+     b.beam('oak',tar,[axis+e*3,15,z+d*.21],[axis+e*3,17,z+d*.21],.29)
+     b.beam('hemp',tar,[axis+e*2,17.3,z+d*.21],[x,10.44,z+d*4.7],.066)
+     b.cord([[axis+e*4.31,16.48,z+d*.23],[axis+e*5.7,15.7,z+d*.17],[axis+e*7.77,15.52,z+d*.23]],.076,light)
+    }
+    b.beam('oak',tar,[axis+e*1.6,17.1,z],[axis+e*8.38,16.92,z],.49)
+    b.beam('oak',light,[axis+e*3,15,z],[axis+e*6.7,16.92,z],.34)
+    b.beam('brass',brass,[axis+e*1.89,17.48,z],[axis+e*8.18,17.32,z],.09)
+    for(const d of sides)b.beam('hemp',light,[axis+e*8.04,17.32,z+d*.2],[axis+e*8,9.2,z+d*.23],.058)
+    b.box('oak',red,axis+e*8,8.86,z,.49,.97,.68)
+    b.box('brass',brass,axis+e*8,9.21,z,.56,.17,.73)
+    b.cord([[axis+e*8,8.9,z],[axis+e*8,8.45,z],[axis+e*8.33,8.33,z],[axis+e*8.43,8.68,z]],.081,iron)
+    if(!far)b.lamp(axis+e*8,18.07,z,1.44)
+   }
+   b.beam('oak',light,[axis+2*e,17,54],[axis+2*e,17,70],.35)
+   for(let i=0;i<8;i++){
+    const x=axis+e*2
+    b.face('canvas',i%2?chalk:red,[x,17,54+i*2],[x+.21,16.03,55+i*2],[x,17,55.95+i*2])
+   }
+  }
+ }
+ if(n===14){
+  for(let j=-12;j<=12;j++){
+   const t=j/12.5
+   m.beam('oak',light,hull.skinAt(-1,t,1),hull.skinAt(1,t,1),.22,.31)
+  }
+  for(const e of sides)for(let j=0;j<5;j++)m.box('oak',timber[j],e*(2.44+.38*j),4.27,0,.371,.11,34)
+  for(let j=-4;j<=4;j++)m.box('oak',timber[(j+5)%5],j*.78,4.42,21,.76,.14,7.6)
+ }
+}
+
+function cog(b,teeth,r){
+ b.facets('plain',iron,0,0,0,r,.12,r,teeth)
+ for(let i=0;i<teeth;i++)b.at(0,0,0,i*Math.PI*2/teeth).box('brass',brass,0,.013,r,.12,.12,.16)
+ b.facets('brass',brass,0,.12,0,.15,.13,.15,9)
+}
+function drum(b){
+ b.facets('oak',tar,0,0,0,.54,1.15,.55,16)
+ for(let j=0;j<7;j++)b.facets('hemp',light,0,.21+j*.094,0,.58,.088,.58,18)
+ cog(b,18,.66)
+ cog(b.at(0,.95,0),24,.71)
+ for(let i=0;i<4;i++)b.at(0,0,0,i*Math.PI/2).box('oak',red,0,1.09,.78,.089,.09,.77)
+}
+function cage(b){
+ b.facets('fire',0xffd25e,0,0,0,.18,.57,.18,9)
+ for(let i=0;i<8;i++)b.at(0,0,0,i*Math.PI*2/9).box('plain',tar,0,0,.25,.102,.64,.067)
+ for(const y of [-.05,.58])b.facets('brass',brass,0,y,0,.32,.072,.32,12)
+ b.facets('plain',iron,0,.65,0,.31,.18,.076,12)
+}
+function proofTank(b){
+ for(const e of sides){
+  b.box('plain',iron,e*1.19,0,0,.11,1.32,5.38)
+  b.box('brass',brass,e*1.19,1.27,0,.15,.11,5.4)
+  b.box('oak',tar,e*1.23,4.26,0,.28,.29,5.63)
+  for(let i=-2;i<=2;i++){
+   b.box('oak',red,e*1.25,.01,i*1.2,.21,1.42,.14)
+   for(const h of [.29,.78,1.25])b.box('brass',brass,e*1.36,h,i*1.2,.058,.07,.072)
+  }
+  for(const z of [-2.58,2.58]){
+   b.box('oak',tar,e*1.26,0,z,.29,4.96,.34)
+   b.beam('oak',light,[e*1.26,3.24,z],[e*1.26,4.27,z-Math.sign(z)],.19)
+   b.box('plain',iron,e*1.26,3.97,z,.32,.18,.37)
+  }
+  b.box('oak',tar,0,.01,2.62*e,2.45,1.27,.16)
+ }
+ b.box('plain',0x33626b,0,1.18,0,2.33,.05,5.12)
+ b.tube('brass',0xc06841,[[-1.23,.37,1.52],[-1.6,.37,1.52],[-1.76,.61,1.52],[-1.76,1.45,1.52]],.078)
+ cog(b.at(-1.76,1.48,1.52),10,.25)
+}
+function loadTest(b,shifted){
+ for(let j=0;j<6;j++){
+  const z=(j-2.5)*.81
+  b.box('oak',light,0,3.92,z,2.81,.31,.28)
+  const x=j===2&&shifted?-.79:.79,u=j===2&&shifted?1.21:z
+  b.box('oak',oak,x-.08,2.22,u,.71,.11,.64)
+  for(const e of sides)b.cord([[x+e*.32,4.15,z],[x+e*.37,2.68,u],[x+e*.27,2.22,u]],.028,light)
+  for(const e of sides)b.facets('oak',0x89603c,x,2.66+(e<0?-.33:0),u,e<0?.24:.31,.33,e<0?.31:.24,13)
+  for(const y of [2.37,2.64,2.91])b.facets('plain',iron,x,y,u,y===2.64?.32:.28,.05,y===2.64?.32:.28,13)
+ }
+}
+function tellCuts(b,crank,failed){
+ for(let j=0;j<6;j++){
+  const hot=failed&&j===4,z=(j-2.5)*.81
+  for(const e of sides){
+   const pt=(x,y)=>[x*e,y,z-.146]
+   const c=hot?0xfffffa:failed?red:crank?0xffb422:tar
+   for(const d of sides)b.beam(crank?'fire':'plain',c,pt(.91,3.96),pt(.91+d*.17,4.17),hot?.101:.045)
+   if(e===-1)for(const d of sides)b.beam(crank?'fire':'plain',c,[-1.416,3.96,z],[-1.416,4.18,z+d*.115],hot?.1:.053)
+  }
+ }
+}
+
+function carriage(b,sacks){
+ for(const z of [-4,4]){
+  b.box('oak',tar,0,-3.42,z,11,.45,.65)
+  for(const e of sides){
+   b.beam('oak',light,[e*1.2,-3.2,z],[e*3.49,-1.07,z],.44)
+   b.box('plain',iron,e*4.2,-3,z,.27,3.69,.38)
+   b.beam('oak',oak,[e*3.5,-1,z],[e*4.25,.47,z],.38,.86)
+   for(let i=0;i<3;i++)b.box(sacks?'canvas':'oak',sacks?chalk:light,e*(3.34+.25*i),-.81+.52*i,z,.4,.54,1.11)
+   b.box('brass',brass,e*4.2,.68,z,.33,.15,.45)
+  }
+ }
+}
+function memories(b,n){
+ b.box('oak',oak,0,0,0,.34,.04,.39)
+ b.box('brass',brass,0,.044,.16,.32,.012,.032)
+ if(n===0)for(let j=-2;j<=2;j++)b.box('oak',light,j*.062,.05,0,.061,.05+.021*j*j,.26)
+ if(n===1){
+  b.facets('plain',chalk,0,.05,0,.1,.21,.094,9)
+  for(let i=1;i<7;i++)b.at(0,0,0,i*.9).box('plain',tar,0,.05,.096,.046,.21,.024)
+  b.facets('brass',brass,0,.26,0,.14,.09,.026,9)
+ }
+ if(n===2){
+  for(const e of sides)b.box('plain',iron,e*.081,.05,0,.055,.23,.11)
+  b.box('brass',brass,0,.17,0,.29,.04,.04)
+ }
+ if(n===3){
+  b.facets('oak',red,0,.04,0,.069,.124,.138,9)
+  b.beam('brass',brass,[0,.12,0],[.11,.37,0],.032)
+ }
+ if(n===4)for(const e of sides)b.beam('oak',red,[e*.08,.11,-.14],[0,.08,.15],.056)
+ if(n===5)for(let i=0;i<6;i++)b.facets(i%5?'plain':'brass',i%5?iron:brass,0,.048+.042*i,0,i%5?.09:.143,.042,i%5?.09:.143,12)
+ if(n===6)for(const e of sides)b.beam('oak',light,[e*.128,.05,0],[0,.28,0],.059)
+}
+function secondAct(kit,piece,chose){
+ const {b}=kit
+ drum(b.at(25.21,1.1,62))
+ sign(kit,'HAUL  ·  EAST',{x:25.89,y:2.97,z:62,a:-Math.PI/2,w:1.82,h:.39,border:true})
+ b.box('oak',tar,25.95,1.1,62,.11,2.56,.12)
+ b.lamp(25.9,3.73,62)
+ sign(kit,'SUNDAY    /    1 : 5½',{x:25.79,y:8.6,z:-34.5,a:-Math.PI/2,w:2.11,h:.32,border:true})
+ proofTank(b.at(-14.5,sole,74.5))
+ const proof=p=>p?.jobs?.open?.['sunday.proof']?.s??(kit.g.w.province.sites?.state?.['long-slip.proof']>kit.g.w.time?3:0)
+ for(const failed of [false,true])piece(m=>loadTest(m,failed),(_s,_c,p)=>proof(p)>=1&&proof(p)<=5&&failed===(proof(p)>=4),-14.5,sole,74.5)
+ for(const n of [2,3,4])piece(m=>tellCuts(m,n>=3,n===4),(_s,_c,p)=>proof(p)<=5&&Math.min(4,proof(p))===n,-14.5,sole,74.5)
+ const boat=piece(m=>{
+  for(const e of sides)m.cord([[e*1.25,2.94,-1.5],[e*.69,.23,-1.4],[0,-.27,-1.4]],.044,light)
+ },(_s,_c,p)=>proof(p)>=3&&proof(p)<=5,-14.5,.24,74.5)
+ const skiff=makeSkiff(false,true)
+ skiff.oars(0,0,0)
+ boat.add(skiff)
+ const cradles=[true,false].map(sacks=>piece(m=>carriage(m,sacks),(stage,c,p)=>stage>=8&&(p?.jobs?.done?.[proofJobs[0]]?.e||c[proofJobs[0]]?.end)===(sacks?'sacks':'ash'),14,0,63))
+ for(const high of [true,false])piece(m=>{
+  m.box('plain',iron,0,.77,0,.053,high?1.39:2,.056)
+  cage(m)
+ },chose(9,high?'high':'low'),high?-18:-15.8,high?6.99:.49,70)
+ piece(m=>{m.box('oak',tar,0,0,0,.6,.47,.61);m.box('oak',light,0,.47,0,.75,.064,.75)},chose(10,'seat'),-5.51,1.1,19.6)
+ piece(m=>m.facets('brass',0xb96735,0,0,0,.99,.51,.22,12),chose(11,'hood'),-5.6,5.12,-9.46)
+ piece(m=>m.tube('brass',brass,[[0,0,0],[0,1.23,0],[.66,1.42,0],[.67,1.24,0]],.076),chose(11,'well'),-6.08,1.1,20.18)
+ for(const names of [false,true])piece(m=>{
+  m.box('oak',tar,0,0,0,5.5,1.25,.19)
+  for(let i=0;i<12;i++){
+   const x=(i-5.5)*.44
+   m.box('plain',chalk,x,.11,.12,.35,.31,.02)
+   for(let j=0;j<3;j++)m.box('plain',iron,x,.19+.066*j,.14,.14+.075*Math.cos(i+j),.024,.012)
+   for(const e of sides)m.beam(names?'oak':'plain',names?(i===11?red:light):chalk,[x+e*.142,1.07,.15],[x,.56,.16],names?.088:.026)
+  }
+ },chose(12,names?'names':'traces'),16.22,8.96,-40.74)
+ piece(m=>cog(m,26,.43),chose(13,'pin'),-18.05,.13,62)
+ piece(m=>cog(m,8,.43),chose(13,'file'),-18.05,.13,62)
+ piece(m=>{
+  for(const e of sides)m.beam('oak',light,[e*.86,0,0],[e*.08,-.18,0],.24)
+ },chose(14,'cut'),9,11,-40.84)
+ piece(m=>m.box('canvas',blue,0,0,0,.64,.95,.073),chose(14,'drain'),9,10.31,-40.84)
+ piece(m=>m.box('oak',light,0,0,0,2.93,.058,.51),s=>s>=8,9,9.18,-40.31)
+ const models=proofJobs.map((id,i)=>piece(m=>memories(m,i),(_s,_c,p)=>!!p?.jobs?.done?.[id],7.79+.4*i,9.24,-40.28))
+ return p=>{
+  for(const o of cradles)if(o.visible){
+   const type=onStocks(p?.ship)?p.ship.hull:null
+   if(o.userData.keel===type)continue
+   o.userData.keel=type
+   const h=type?lines(p.ship):null
+   o.scale.set(h?h.B/8:1,h?h.H/3.8:1,h?h.L/19:1)
+   o.position.y=h?0:-1.08
+  }
+  for(const [i,o] of models.entries())if(o.visible)o.rotation.y=p.jobs.done[proofJobs[i]].b?.[0]?Math.PI:0
+ }
+}
+
+// Loam's wet bench. All three trials use the same hanging hull and the
+// same tank. Leave the broken eye on its rope after the pump trial.
+function trials(piece){
+ const seen=(i,s)=> (stage,c,p)=>stage>i+7||(p?.jobs?.open?.[proofJobs[i]]?.s??-1)>=s
+ const frame=piece(m=>{
+  for(const e of sides){
+   m.box('oak',tar,e*1.54,0,0,.21,2.66,.27)
+   m.beam('oak',light,[e*1.54,1.71,0],[e*.81,2.38,0],.13)
+   m.box('oak',oak,0,.12,e*.49,3.28,.72,.12)
+   m.box('plain',iron,e*1.46,.17,0,.13,.63,1.12)
+  }
+  m.box('oak',light,0,2.38,0,3.7,.2,.26)
+  m.box('plain',blue,0,.68,0,2.98,.085,.93)
+  for(let i=-6;i<=6;i++)m.box('brass',brass,i*.208,.72,-.563,.033,i%3?.052:.12,.018)
+ },seen(1,3),-7.76,1.1,19.35)
+ const lamp=piece(m=>{
+  cage(m)
+  m.beam('hemp',light,[0,.79,0],[0,1.13,0],.044)
+ },seen(1,3),-8.95,2.36,19.35)
+ const twin=piece(horse,seen(2,4),-6.76,3.69,19.35)
+ twin.scale.setScalar(.48)
+ const pump=piece(m=>{
+  m.facets('oak',red,0,0,0,.16,.28,.34,12)
+  m.tube('brass',brass,[[0,0,0],[-.44,-.16,0],[-.46,-.68,0]],.066)
+  m.beam('oak',light,[0,.17,0],[-.79,.64,0],.084)
+ },seen(3,2),-9.28,2.27,19.37)
+ const boat=piece(m=>{
+  for(const e of sides){
+   for(const d of sides)m.beam('oak',red,[0,.28,.76*d],[.28*e,0,0],.12,.19)
+   m.beam('hemp',light,[0,.22,.63*e],[0,.97,.63*e],.038)
+   m.box('oak',light,0,.08,.31*e,.42,.054,.11)
+  }
+  m.beam('oak',tar,[0,.16,-.75],[0,.16,.75],.09)
+ },seen(1,3),-7.69,2.51,19.35)
+ boat.rotation.y=Math.PI/2
+ return t=>{
+  if(!frame.visible)return
+  lamp.rotation.y=t*1.62
+  if(twin.visible)twin.position.x=-6.76+.13*Math.sin(t*2)
+  boat.rotation.x=pump.visible?-.21:0
+  boat.rotation.y=Math.PI/2+.14*Math.sin(t*1.8)
+ }
 }

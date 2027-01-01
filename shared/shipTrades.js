@@ -38,3 +38,24 @@ export function alongside(s,boat){
  const a=Math.sin(s.yaw),b=Math.cos(s.yaw),dx=boat.x-s.x,dz=boat.z-s.z,h=hulls[s.hull]
  return Math.abs(dx*b+dz*a)<h.B/2+3.3&&Math.abs(dz*b-dx*a)<h.L/2+1
 }
+
+// Cut into this keel. Changing sails or fitting a prize leaves the mark alone.
+export const hullRunes={
+ tell:['Tell','Lights the last seam struck for twelve seconds.'],
+ breathe:['Breathe','Shows the pump hand the leaking seam until the bilge runs dry.'],
+ even:['Even Keel','Weigh the two halves of the hold at the blocks. Move stacks across the middle to trim her.']
+}
+export const visitingBenches={
+ salt:'Full-size scales',pine:'Bending hearth',lamp:'Swivel patterns',kiln:'Pump casting',
+ tarn:'Wet lashings',white:'Diver’s ladder',crown:'High rigging'
+}
+export function markedSide(s,time){
+ if(s.rune==='tell'&&s.hitAt>0&&s.hitAt+12>time||s.rune==='breathe'&&s.flood>0)return s.hitSide||0
+ return 0
+}
+export function reading(s,time){
+ const side=markedSide(s,time)
+ if(!side)return ''
+ const seam=s.hitZ>2?'quarter':s.hitZ< -2?'bow':'amidships'
+ return hullRunes[s.rune][0]+' · '+(side===1?'Starboard ':'Port ')+seam+(s.rune==='breathe'?' · '+Math.ceil(s.flood)+' to pump':'')
+}
