@@ -14,7 +14,7 @@ const breaks={
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
  barge:[.76,-.88,1.44,-1.55],longbarge:[.81,-1.83,1.79,0],
  gunscow:[.83,-.85,1.02,2.55],brig:[1.23,-.86,.96,3.98],
- crown:[1.75,-1.42,1.42,3.58],frigate:[1.59,-1.48,1.52,5.45],
+ crown:[2.42,-1.25,2.7,0],frigate:[1.59,-1.48,1.52,5.45],
  tug:[.89,-.8,.87,3.12],
  liner:[1.62,-1.44,1.49,6.66],packet:[1.09,-.94,1.17,6.95]
 }
@@ -89,17 +89,19 @@ export function gunMount(hull,side,i,battery){
 // the spare partners carries a cargo tackle instead of another course.
 const yards={
  swift:[[12,9.1]],
- mackinaw:[[10,6.5,'lug'],[3.4]],
- heron:[[9.8,7.6,'lateen'],[15.5,12.8,'lateen']],
- schooner:[[12.4,8.6],[17.8,15.6]],
- scow:[[6.7],[13.6,9.4,'lug']],
+ mackinaw:[[12.8,10.6,'wing'],[3.4]],
+ heron:[[15.4,7.7,'wing'],[20.8,11.6,'wing']],
+ schooner:[[19.5,12.8,'lateen'],[21,15.6,'lateen']],
+ scow:[[6.7],[15.6,16.2,'square']],
  trader:[[17.9,13.6],[11.4,7.6,'lateen']],
  barge:[[15,13.4]],
  longbarge:[[18.7,13.9],[13,10.8]],
- gunscow:[[14,12.6]],
+ gunscow:[[9.5,9,'lug']],
  brig:[[15,10.6],[20,14.4]],
- crown:[[19,13.9],[26,19.8],[16.2,11,'lateen']],
- frigate:[[15,10.2,'lateen'],[21.4,17.5],[13.2,9.4,'lateen']]
+ crown:[[34,23],[41,27],[31,19]],
+ frigate:[[15,12.2],[21.4,17.5],[13.2,9.4,'lateen']],
+ liner:[[6.7],[6.2]],
+ sovereign:[[9,6,'wing'],[23,19,'wing'],[12,9,'wing']]
 }
 // The deck plan and bridge clearances include every post. Only the
 // ones carrying a working sail can send the watch up the ratlines.
@@ -134,7 +136,7 @@ export function shrouds(hull,[m,height],head=height){
  for(const side of [-1,1])for(let i=0;i<n;i++){
   const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
   const p=[side*(f.width(t)+.14),max(shelf,f.sheer(t)+f.wall(t)-.28),zz]
-  lines.push([p,[side*r*.7,head*.72-.05-i*.05,z+r*(i-1.5)*.3]])
+  lines.push([p,[side*r*.7,head*.72-.05-i*.05,z+(h.rake||0)*(head*.72-h.H)+r*(i-1.5)*.3]])
  }
  return lines
 }
@@ -354,7 +356,7 @@ const lower={
  longbarge:[-.34,3.51,-9.5,9,0,-6.16,1.92],
  gunscow:[-.7,1.72,-4.9,4.8,0,.94,1.47],
  brig:[-.31,2.12,-6.4,6.55,0,.79,2.2],
- crown:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
+ crown:[1.69,3.09,-8.3,8,-1.34,1.8,2.38],
  frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
  tug:[-.57,1.67,-5,4.9,0,-3.14,1.59],
  liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],

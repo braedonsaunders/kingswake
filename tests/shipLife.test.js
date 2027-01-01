@@ -512,6 +512,6 @@ test('The watch climbs a working shroud even on a boat with an after derrick',()
   assert.ok(main.width,hull)
   assert.equal(main,spars(hull)[main.i])
   assert.ok(Math.abs(stay[1][1]-main.height*.72)<.32,hull)
-  assert.ok(Math.abs(stay[1][2]-main.z)<.3,hull)
+  assert.ok(Math.abs(stay[1][2]-main.z-(hulls[hull].rake||0)*(main.height*.72-hulls[hull].H))<.3,hull)
  }
 })
