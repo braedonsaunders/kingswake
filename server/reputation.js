@@ -1,3 +1,4 @@
+import {caughtOnContract} from './orders.js'
 import {earn} from '../shared/regard.js'
 import {isPeople,founders,peoples} from '../shared/peoples.js'
 import {shores} from '../shared/harbors.js'
@@ -16,6 +17,7 @@ export function recordOffence(world,p,port,crime,n,level=2,victim){
  t.fine=Math.min(180,t.fine+n);t.last=now;t.charge=crime;t.level=t.until>now?Math.max(t.level||0,level):level
  t.until=now+DAY*(t.level>=3?3:1);t.cool=480;clock.set(p,now)
  const people=isPeople(victim)?victim:founders(shores[port]||{})
+ caughtOnContract(world,p)
  earn(p,{[people]:-Math.max(2,Math.ceil(n*.65))})
  return t
 }
