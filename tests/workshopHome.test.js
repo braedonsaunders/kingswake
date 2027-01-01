@@ -280,9 +280,9 @@ test('the server spends only the two selected parts and rejects a repeated order
  assert.deepEqual([p.goods.metal5,p.goods.wood4,p.goods.wood5],[1,1,1])
 })
 test('a bellows furnace pours a bar once and never strikes money',()=>{
- const {p,ws,b,place,act}=start('deck')
+ const {p,peer,ws,b,place,act}=start('deck')
  for(const k of Object.keys(tech))ws.known[k]=true
- p.travel.z+=.83
+ p.travel.z+=.83;peer.travel.z=p.travel.z
  Object.assign(p.goods,{goldOre:3,silverOre:2,stone:8,wood:10})
  place('kiln')
  const id=b.furniture[0].id,coins=p.gold

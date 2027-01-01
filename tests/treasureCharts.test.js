@@ -158,3 +158,29 @@ test('each find has its own casting on the hand model',()=>{
  }
  assert.equal(patterns.size,12)
 })
+test('crew on the bank share the thaw, the diver at the old hole does not, and a finer pair of mitts survives',()=>{
+ const w=new World(),p=w.add('one','Pine'),ally=w.add('two','Ash'),away=w.add('three','Oak')
+ const id='twiceLeft',h=charts[id],open=()=>w.action(p,{type:'treasure',op:'open',id})
+ w.w.time=1700
+ grantMap(w,p,id)
+ dive(w,p,h);dive(w,away,h)
+ open()
+ assert.ok(p.tales.includes('frozen.'+id))
+ p.travel=stand(w,charts.boots);ally.travel=stand(w,charts.boots,6)
+ ally.gear.furMitts=7
+ w.w.province.builds.push({...p.travel,kind:'camp',done:true})
+ open()
+ assert.ok(!p.tales.includes('frozen.'+id))
+ assert.equal(p.gear.furMitts,4)
+ assert.equal(ally.gear.furMitts,7)
+ assert.ok(ally.tales.includes('relic.furMitts'))
+ assert.ok(!away.gear.furMitts)
+ if(cargoKeys.includes('coinPouch')){
+  assert.equal(p.goods.captainPouch,1)
+  assert.equal(ally.goods.captainPouch,1)
+  assert.equal(away.goods.captainPouch,0)
+ }
+ const take=JSON.stringify([ally.goods,p.goods,ally.gold,p.gold])
+ open()
+ assert.equal(JSON.stringify([ally.goods,p.goods,ally.gold,p.gold]),take)
+})
