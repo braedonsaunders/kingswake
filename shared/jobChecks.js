@@ -5,6 +5,7 @@ import {portFinds} from './dives.js'
 const diveFor={dues:'crown',seal:'saint',chest:'drift',pearl:'oak'}
 export function townSite(step,d,w){
  const [port,kind]=step.site.split('.')
+ if(step.local)return {...d.world(...step.local),r:step.r,name:step.label,area:d.port.name}
  const id=diveFor[step.options?.[0]?.need]
  if(id&&!w?.salvage?.[id]){
   const {x,z,label}=portFinds.find(q=>q.id===id)

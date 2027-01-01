@@ -5,7 +5,7 @@ import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {attend} from '../shared/attend.js'
 import {shores} from '../shared/harbors.js'
-import {hand,hands,keelJob,mark,powderJobs,powderWork,slipHeight} from '../shared/powderWork.js'
+import {hand,hands,keelJob,powderJobs,powderWork,slipHeight} from '../shared/powderWork.js'
 import {allBranches,readJob,stepTarget,parcelOf,emptyJobs} from '../shared/jobs.js'
 import {buildLock,powderLearned} from '../shared/shipTrades.js'
 import {profileOf} from '../shared/citizens.js'
@@ -53,6 +53,8 @@ test('proof at ten and four, even with no ship at sea, without combat or stray d
  assert.equal(effects().length,1)
  for(let i=0;i<14;i++)world.tick()
  assert.equal(effects().at(-1).kind,'splash')
+ const {x,z}=effects().at(-1)
+ assert.ok(world.atlas.water(x,z),'the range ends over water')
  w.time=979.9
  world.tick()
  assert.equal(effects().at(-1).kind,'gun')
@@ -102,13 +104,13 @@ test('all six contacts and both slip walks are accessible by day and night',()=>
    assert.ok(q,role)
    assert.equal(profileOf(d,q,'settler',i).name,person.name)
    assert.equal(resident('powder',role),person.people)
-   assert.deepEqual({x:q.x,z:q.z},mark(...person.at))
+   assert.deepEqual({x:q.x,z:q.z},d.world(...person.at))
    assert.ok(!d.blocked(q.x,q.z),role)
    assert.ok(Math.abs(q.y-({leth:7.9,silt:1.75}[role]||2.8))<.15,role+' '+q.y)
   }
  }
  for(const x of [-66.2,-57.8])for(let z=14;z<43;z+=.25){
-  const q=mark(x,z)
+  const q=d.world(x,z)
   assert.ok(!d.blocked(q.x,q.z),x+' '+z)
   assert.ok(Math.abs(slipHeight(z)-d.level(x,z))<.12,z+' '+d.level(x,z))
  }

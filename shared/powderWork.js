@@ -1,4 +1,4 @@
-import {powderName,powderPort} from './settle/powder.js'
+import {powderName} from './settle/powder.js'
 
 // These are regular harbour contacts. Their jobs go through the same journal,
 // partner, conversation and saved choice paths as the other town jobs.
@@ -60,11 +60,10 @@ export function powderWork({walk,lot,plot,contact,level}){
  lot('powderWork',-72,5,level(-72,5),2,1.2,0,{work:'bench'})
 }
 
-export const mark=(x,z)=>({x:powderPort.landX+x,z:powderPort.landZ+z})
 const who=role=>'powder.'+role
 const ask=(role,text,log)=>({do:'ask',who:who(role),text,log})
 const choose=(role,text,...options)=>({do:'choose',who:who(role),text,options})
-const work=(x,z,label,text,extra)=>({do:'find',...mark(x,z),label,text,log:text,r:2.1,...extra})
+const work=(x,z,label,text,extra)=>({do:'find',site:'powder.work',local:[x,z],label,text,log:text,r:2.1,...extra})
 const strike=(z,label,text,stage)=>work(-57.8,z,label,text,{stage,personal:true,...(stage===2?{work:'keelPins'}:{})})
 const lesson={
  id:keelJob,personal:true,title:'The first shilling',kind:'build',giver:who('rusk'),

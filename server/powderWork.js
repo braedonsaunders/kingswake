@@ -1,18 +1,21 @@
 import {build,outside,park} from './flotilla.js'
 import {design} from '../shared/navy.js'
-import {gun,mark} from '../shared/powderWork.js'
+import {district} from '../shared/streets.js'
+import {powderPort} from '../shared/settle/powder.js'
+import {gun} from '../shared/powderWork.js'
 import {lakeDay} from '../shared/season.js'
 
 // The proof ball is a range effect. A passing canoe cannot be hurt and
 // neither the watch nor a ship's gun crew will return fire on the town.
-const muzzle={...mark(gun.x,gun.z+2.1),y:gun.y+1.25,id:0}
-function event({w},kind,data){
- const f=w.fleet
+function event({w,atlas},kind){
+ const f=w.fleet,d=district(atlas,powderPort),shot=kind==='gun'
+ const muzzle={...d.world(gun.x,gun.z+(shot?2.1:78.1)),y:shot?gun.y+1.25:0,id:0}
+ const data=shot?{yaw:Math.PI+d.yaw,weapon:'round',bank:'deck',i:0}:{kindOf:'round'}
  f.events.push({...muzzle,n:++f.seq,t:w.time,kind,proof:true,...data})
  if(f.events.length>60)f.events.shift()
 }
 export function prove(world){
- event(world,'gun',{yaw:Math.PI,weapon:'round',bank:'deck',i:0})
+ event(world,'gun')
  ;(world.proofs??=[]).push(world.w.time+1.4)
 }
 export function proofClock(world){
@@ -24,7 +27,7 @@ export function proofClock(world){
  }
  while(world.proofs?.[0]<=t){
   world.proofs.shift()
-  event(world,'splash',{z:muzzle.z+76,kindOf:'round'})
+  event(world,'splash')
  }
 }
 

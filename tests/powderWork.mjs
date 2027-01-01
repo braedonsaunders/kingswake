@@ -1,16 +1,20 @@
 // Two captains on the same step. The first proof must leave the other cord
 // alone, and each launch must produce a separate ship with the chosen name.
 import assert from 'node:assert/strict'
-import {mark,keelJob as id} from '../shared/powderWork.js'
+import {district} from '../shared/streets.js'
+import {shores} from '../shared/harbors.js'
+import {keelJob as id} from '../shared/powderWork.js'
 import {yearStartFor} from '../shared/season.js'
 process.env.VITE_DIAG='1'
 const {voyage,known,pulse,wait}=await import('./harness.mjs')
+let d
 const v=await voyage('powder-work',({world,p,w})=>{
+ d=district(world.atlas,shores.powder)
  const friend=world.add('iris','Iris')
  w.time=720;w.yearStart=yearStartFor(w.time,7,9)
  w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,friend.id],asked:[]}]
  for(const [who,x,z] of [[p,-86.7,12],[friend,-87.5,10.8]]){
-  who.travel={...mark(x,z),y:2.8,yaw:1.99,pitch:.06,steps:0}
+  who.travel={...d.world(x,z),y:2.8,yaw:d.yaw+1.99,pitch:.06,steps:0}
   who.atYard=false;who.district='powder';who.tool='hands'
   who.jobs.open={[id]:{s:8,b:[0],n:0}}
   who.jobs.track=id;who.jobs.rev++
@@ -36,10 +40,10 @@ try{
  await Promise.all([at(a,8),at(b,8)])
  console.log('Both at the proving ground',await a.evaluate(()=>[kw.townAt()?.port.id,kw.jobs.offer()?.text,kw.walker.y]))
  await a.bringToFront()
- await a.evaluate(()=>{kw.walker.yaw=2.09;kw.walker.pitch=.11})
+ await a.evaluate(y=>{kw.walker.yaw=y+2.09;kw.walker.pitch=.11},d.yaw)
  await wait(1500)
  await snap('brig')
- await a.evaluate(()=>{kw.walker.yaw=-2.23;kw.walker.pitch=-.18})
+ await a.evaluate(y=>{kw.walker.yaw=y-2.23;kw.walker.pitch=-.18},d.yaw)
  await wait(680)
  await snap('gun')
  await step(a)
@@ -50,11 +54,11 @@ try{
  console.log('Two separate shots')
  await v.ask(`({world,arg})=>{
   for(const p of world.active.values()){
-   p.travel={...arg,x:arg.x+(p.name==='Iris'?1:-1),y:2.8,steps:0,yaw:0,pitch:-.06}
+   p.travel={...arg[p.name],y:2.8,steps:0,yaw:arg.yaw,pitch:-.06}
    world.emit({type:'expedition',only:p.id,travel:p.travel,district:'powder',atYard:false})
   }
- }`,mark(-48,8.7))
- await Promise.all([a,b].map(p=>p.waitForFunction(x=>Math.abs(kw.walker.x-x)<1.8,mark(-48,7).x)))
+ }`,{Rowan:d.world(-49,8.7),Iris:d.world(-47,8.7),yaw:d.yaw})
+ await Promise.all([a,b].map(p=>p.waitForFunction(q=>Math.hypot(kw.walker.x-q.x,kw.walker.z-q.z)<3,d.world(-48,7))))
  await wait(850)
  await v.snap('rusk')
  await step(a,0);await at(a,-1);await at(b,9)
