@@ -27,7 +27,7 @@ function beacon(b,w){
 
 // The grate is cold at the arch and white at the bed of coals. Stagger
 // the draught under each bar so they do not all burn to the same height.
-function furnace(b,w,live){
+export function furnace(b,w,live){
  const r=w*.5
  b.box('dressed',basalt,0,-.22,-.25,w+.61,2.84,.51)
  arch(b.at(0,0,.36),r,2.33,.24,.38,grey)
