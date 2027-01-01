@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera} from 'three'
+import {loadAtlas} from '../server/atlas.js'
 import {helmPrompt,looking,combatWatch,bendHint} from '../src/helmUse.js'
 import {galleyInView} from '../src/helmUse.js'
 
@@ -39,6 +40,16 @@ test('only a visible wreck, struck ship, echo or shore can take the use key',()=
  assert.equal(prompt({putting:true,chart:{...chart,water:(x,z)=>z>-30}}).text,'Going ashore at Sandy Island · 43 m')
  assert.equal(prompt({port:{x:0,z:-200,name:'Still Water'},chart:{...chart,water:(x,z)=>z>-30}}).text,'Go ashore at Still Water · 43 m')
  assert.equal(prompt({chart:{...chart,water:(x,z)=>z<1}}),undefined)
+})
+test('The landing beside the long pier names Corkwater even inside the Big Cut on the chart.',()=>{
+ const s={x:-35162.61,z:4966.77,yaw:1.48,speed:0},u=Math.sin(s.yaw),v=-Math.cos(s.yaw)
+ const camera=new PerspectiveCamera(65,16/9,.1,500)
+ camera.position.set(s.x-24*u,8,s.z-24*v)
+ camera.lookAt(s.x+12*u,1,s.z+12*v)
+ camera.updateMatrixWorld()
+ const view={s,camera,yaw:s.yaw,chart:loadAtlas()}
+ assert.equal(prompt(view).text,'Go ashore at Corkwater')
+ assert.equal(prompt({...view,putting:true}).text,'Going ashore at Corkwater')
 })
 test('a boardable ship alongside is offered and shows retry timers or lock reasons',()=>{
  const abeam=at(0,6)
