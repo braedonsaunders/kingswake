@@ -1,10 +1,11 @@
 import {bearing,wrap,clamp,offset,specs,range,nearest,draught,channel,boardable,flagship} from '../shared/navy.js'
 import {rank,talent,learn} from '../shared/officers.js'
+import {cloakPower,focusPower} from '../shared/ladder.js'
 import {will} from '../shared/will.js'
 import {refuge} from '../shared/encounters.js'
 import {pilotCourse} from './rightOfWay.js'
 import {trafficNear} from './marine.js'
-import {anchorEscort,castEscort,layEscort,park} from './flotilla.js'
+import {anchorEscort,castEscort,layEscort,limpHome} from './flotilla.js'
 
 // Record the lead ship's keel, including the approach to each bend. Distance
 // along it works even when ships of very different lengths round the same point.
@@ -49,22 +50,22 @@ export function flotilla(world,players){
  for(const p of world.active.values()){
   const s=p.ship
   if(!p.ships?.length)continue
-  let path,gap=specs(s).L/2
+  let path,gap=0
   for(const o of p.ships){
    if(!o.escort)continue
    if(p.mate||!players.includes(s)||p.travel||s.lost||p.down||p.soar){wait(o,'At anchor');continue}
+   if(!path){gap=specs(s).L/2;path=wake(s)}
    const h=specs(o)
-   gap+=h.L/2+(talent(o,'captain',5)===0?10:talent(o,'captain',5)===1?24:16)
-   path??=wake(s)
+   const station=gap+h.L/2+(talent(o,'captain',5)===0?10:talent(o,'captain',5)===1?24:16)
+   gap=station+h.L/2
    let job=pilots.get(o)
    if(!job){job={};pilots.set(o,job)}
    if(!o.active){
     if(job.again>world.w.time)continue
     job.again=world.w.time+3
-    if(!castEscort(world,p,o,gap)){o.tactic='Waiting';continue}
+    if(!castEscort(world,p,o,station)){o.tactic='Waiting';continue}
    }
-   Object.assign(job,{lead:s,path,gap})
-   gap+=h.L/2
+   Object.assign(job,{lead:s,path,gap:station})
    boats.push(o)
   }
  }
@@ -73,22 +74,26 @@ export function flotilla(world,players){
 export function beaten(world,s){
  if(!s.escort||s.hp>0)return
  const p=world.active.get(s.escort)
- const port=nearest(s,world.atlas.ports.filter(o=>!world.factionStanding?.(p,o.faction)?.hostile))
+ const foe=s.board&&world.w.fleet.enemies.find(e=>e.lock===s.id)
+ if(foe)foe.lock=0
+ s.board=null
  layEscort(s)
  Object.assign(s,{limp:true,hp:1,rig:12,fire:0,flood:0,repair:0,crew:Math.max(1,s.crew)})
- park(world,p,s,port||s)
- world.msg(s.name+' limped to '+(world.atlas.ports.find(o=>o.id===s.port)?.name||'a pier')+'. Mend her in Fleet.','anchor',p.id)
+ limpHome(world,p,s)
 }
-export function escortOrders(w,s,ships){
+export function escortOrders(w,s){
  const job=pilots.get(s),{lead,path,gap}=job,h=specs(s),now=w.w.time
  const action=s.signal,board=action==='Board',attack=action==='Attack',defend=action==='Defend'
  const at=station(path,lead,gap),chart=w.atlas
  let dest=at,pace=lead.speed
  s.tactic=action
- if(s.fire&&talent(s,'captain',10)===0)s.signal='Retreat'
+ if(s.fire&&talent(s,'captain',10)===0&&action!=='Retreat'){s.signal='Retreat';delete s.mark}
  if(s.aimAt&&s.aimAt<now-1)s.aimAt=0
  if(action==='Hold'||action==='Retreat'){
-  if(!s.mark&&action==='Retreat')s.mark=offset(lead,0,gap+160)
+  if(!s.mark&&action==='Retreat'){
+   const foe=nearest(s,w.w.fleet.enemies.filter(e=>!e.quiet&&e.hp>0))
+   s.mark=offset(foe?{...s,yaw:bearing(s,foe)}:lead,0,gap+160)
+  }
   if(!s.mark||range(s,s.mark)<6)return wait(s,'At anchor')
   dest=s.mark;pace=0
  }
@@ -172,7 +177,9 @@ export function watchWork(w,s,h,dt){
  if(captain&&!captain.travel){
   const pool=will(captain)
   if(pool.awake&&pool.now<pool.max){
-   captain.will=Math.min(pool.max,pool.now+1+rank(s,'mage')*.35+(talent(s,'mage',10)===0?4:0))
+   const focus=focusPower(captain),cloak=cloakPower(captain)
+   const restored=1+rank(s,'mage')*.35+(talent(s,'mage',10)===0?4:0)
+   captain.will=Math.min(pool.max,pool.now+restored*(1+cloak.power)/focus.thrift)
    learn(s,'mage',1)
   }
  }

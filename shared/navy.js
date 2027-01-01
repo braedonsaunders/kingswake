@@ -1,4 +1,4 @@
-import {rank,muster} from './officers.js'
+import {rank,muster,quarterPrice} from './officers.js'
 import {weatherAt} from './skies.js'
 import {founders,settled} from './peoples.js'
 import {fairways} from './roads.js'
@@ -139,8 +139,11 @@ export const ammo={
 export const special=Object.keys(ammo).filter(k=>ammo[k].lot)
 export const lockerRoom=(s,k)=>ammo[k].room*(s.fit.hold==='locker'?2:1)
 export const missing=(s,k)=>Math.max(0,lockerRoom(s,k)-(s.mag?.[k]||0))
-export const priceOf=(k,n)=>n?Math.max(1,Math.round(ammo[k].cost*n/ammo[k].lot)):0
-export const refillCost=s=>special.reduce((n,k)=>n+priceOf(k,missing(s,k)),0)
+export const priceOf=(k,n,s)=>quarterPrice(s,Math.round(ammo[k].cost*n/ammo[k].lot)||Number(n>0))
+export const refillCost=s=>special.reduce((n,k)=>{
+ const lot=ammo[k].lot,m=missing(s,k)
+ return n+Math.floor(m/lot)*priceOf(k,lot,s)+priceOf(k,m%lot,s)
+},0)
 export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Marines'}
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
@@ -246,7 +249,8 @@ export function sailing(s,t,h=specs(s)){
  const wanted=Math.sign(rel)*Math.min(75,Math.abs(rel)*31),trim=s.trim??wanted
  const efficiency=h.steam?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
  const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
- const crew=.66+.34*s.crew/h.hands
+ // The boarding master keeps a depleted watch at the braces.
+ const crew=1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands)
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))

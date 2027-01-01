@@ -39,13 +39,13 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   const list=ships.map(s=>{
    const h=specs(s),port=g.shore.ports.find(o=>o.id===s.port)||harbour(v,s.port),d=range(here,s)
    const distance=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
-   const state=s.limp?'Needs mending':s.eta?'On the way':s.active?s.tactic||s.signal||'At sea':s.waiting&&!s.rented?'At anchor':port?.name||'In port'
+   const state=s.limp&&s.eta?'Limping home':s.limp?'Needs mending':s.eta?'On the way':s.active?s.tactic||s.signal||'At sea':s.waiting&&!s.rented?'At anchor':port?.name||'In port'
    const o=s.officers?.captain
    return btn((o?face(o):'<i class="fleet-face vacant">⚓</i>')+'<span><b>'+escaped(s.name)+'</b>  ·  '+Math.ceil(100*s.hp/h.hp)+'%<small>'+escaped(state)+' · '+(s===ships[0]?'Your ship':distance)+'</small><small>'+(o?escaped(o.name)+' · '+o.level:'No captain')+'</small></span>','fleet-log-'+s.uid,'secondary '+(s===chosen?'chosen':''))
   }).join('')
   const s=chosen,h=specs(s),sunk=s.hp<=0||v.damageAtSea?.['m'+s.id]?.sunk!=null
   const why=g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
-  const change=s.limp?act('Mend · 5 crowns','mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
+  const change=s.limp&&s.eta?'':s.limp?act('Mend · 5 crowns','mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
   const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
   const actions=change+join+act('Mark on map','mark')
   const posts=roles.map(k=>{

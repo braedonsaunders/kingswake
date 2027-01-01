@@ -15,6 +15,7 @@ export function muster(ship){
 }
 export const officer=(name,people,origin)=>({name,people,origin,xp:0,level:1})
 export const rank=(ship,role)=>ship?.officers?.[role]?.level||0
+export const quarterPrice=(s,n)=>n?Math.max(1,Math.round(n*(1-.025*rank(s,'quartermaster')))):0
 export const nextRank=level=>5*level*(level+1)
 export function learn(ship,role,n){
  const o=ship.officers?.[role]
@@ -63,7 +64,7 @@ const tales={
 export function story(o){
  const lines=[...tales[o.people]]
  if(o.origin==='Chain')return ['They chained me to the windlass.','When you raised the chain, I slipped free.','Let me take the first watch. I owe you.']
- if(o.origin==='Freed')lines.splice(0,2,'I counted days by the bilge pump.','You broke the lock on '+o.from+'.')
- if(o.origin==='Prize')lines.splice(0,2,'I sailed against you on '+o.from+'.','You spared my hands. They follow you now.')
+ if(o.origin==='Freed')return ['I counted days by the bilge pump.','You broke the lock on '+o.from+'.','Let me sleep where I can see the sky.']
+ if(o.origin==='Prize')return ['I sailed against you on '+o.from+'.','You spared my hands. They follow you now.','Promise me a fair share for them.']
  return lines
 }

@@ -75,7 +75,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
  if(tab==='gun'){
   const items=special.map(k=>{
    const n=Math.min(ammo[k].lot,missing(s,k))
-   return {id:'shot/'+k,name:ammo[k].name,art:stamp(k),price:n?priceOf(k,n):undefined,disabled:n?'':'Full',
+   return {id:'shot/'+k,name:ammo[k].name,art:stamp(k),price:n?priceOf(k,n,s):undefined,disabled:n?'':'Full',
     have:s.mag[k]||0,grade:lockerRoom(s,k)+' spaces',text:ammo[k].sold,actions:{buy:'Buy '+n}}
   })
   const cost=refillCost(s)

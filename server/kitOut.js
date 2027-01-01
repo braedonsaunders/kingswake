@@ -8,7 +8,6 @@ import {manages,holdAt} from '../shared/stores.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {gunDivisions,gunDetail,watchSize,shipLife,orders,changeWatch,makeRoom,cabinWatch,companyLife} from '../shared/shipLife.js'
 import {shipLocal} from '../shared/cabins.js'
-import {specs} from '../shared/navy.js'
 import {pay,store} from './goods.js'
 
 // Pay only when a shot really leaves the weapon.

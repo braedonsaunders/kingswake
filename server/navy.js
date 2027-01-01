@@ -1,5 +1,5 @@
 import {flotilla,beaten,escortOrders,escortHelm,watchWork} from './convoy.js'
-import {learn,rank,talent} from '../shared/officers.js'
+import {quarterPrice,learn,rank,talent} from '../shared/officers.js'
 import {anchorEscort} from './flotilla.js'
 import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
@@ -327,7 +327,7 @@ function berth(world,s,port,crew=[]){
  const locker=talent(s,'quartermaster',5),reserve=talent(s,'quartermaster',10)
  if(locker!=null)stow(s,locker?{grape:2}:{chain:2})
  if(reserve===0)stow(s,{hot:2})
- if(reserve===1)s.kits++
+ if(reserve===1)s.kits=Math.max(s.kits,specs(s).kits+1)
  if(reward||restock)learn(s,'quartermaster',4)
  if(receipt){
   if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
@@ -481,7 +481,7 @@ function board(world,s,chosen){
  const e=chosen||nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
  const check=boardCheck(s,e,world.w.time)
  if(!check.ok)return msg(world,s,check.text)
- provoke(world,e,s)
+ provoke(world,e,s.escort?world.active.get(s.escort).ship:s)
  if(e.haven&&e.watch&&e.quiet&&e.crew===1&&range(e,s)<36&&Math.abs(s.speed)<4){
   const p=world.active.get(s.id)
   if(p&&!p.deckhand&&!s.bill&&hands(world,s).length===1){
@@ -512,10 +512,11 @@ function clash(world,s,choice){
  const first=talent(s,'boarding',5),last=talent(s,'boarding',10)
  if(choice<0&&b.round===0&&first!=null)choice=first
  if(last===1&&b.stance===2&&choice<0)choice=2
+ if(s.escort&&choice<0)choice=b.round%3===2?b.stance:b.round%3
  const right=choice===b.stance,steel=(s.order==='steel'?1.35:1)*(1+.03*rank(s,'boarding')),odds=clamp(b.men/Math.max(1,e.crew),.75,1.4)
  const took=Math.min(e.crew,Math.max(right?1:0,Math.round(b.foes*(right?.37:choice<0?.15:.09)*steel*odds)))
  let lost=charmed(world,s)?0:right?Number(e.crew-took>b.men):Math.max(1,Math.round(Math.min(b.men,e.crew)*(choice<0?.17:.27)/steel))
- if(last===0&&b.men-lost<=Math.floor(b.sent*.25))lost=0
+ if(last===0&&b.men-lost<=Math.floor(b.sent*.25))lost=Math.min(lost,Math.max(0,b.men-1))
  lost=Math.min(lost,b.men,s.crew-1)
  learn(s,'boarding',right?12:4)
  if(lost)note(slate(world,s),'deck','crew',lost)
@@ -599,11 +600,10 @@ function restockAlongside(world,owner,s,port){
  return text?{text,cost,taken,bought,shot}:null
 }
 // One lot of a kind, or everything there is room and money for.
-const quarterPrice=(s,n)=>Math.max(1,Math.round(n*(1-.025*rank(s,'quartermaster'))))
 function buyShot(world,p,s,kind){
  let cost=0;const got={}
  for(const k of special)while((kind==='all'||kind===k)&&missing(s,k)){
-  const n=Math.min(ammo[k].lot,missing(s,k)),price=quarterPrice(s,priceOf(k,n))
+  const n=Math.min(ammo[k].lot,missing(s,k)),price=priceOf(k,n,s)
   if(p.gold-cost<price)break
   cost+=price;s.mag[k]=(s.mag[k]||0)+n;got[k]=(got[k]||0)+n
   if(kind!=='all')break
@@ -1048,7 +1048,7 @@ export function keelHit(world,s,e,n){
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker?.escort){
   // Keep a prize afloat for her owner. Even four volleys cannot sink her.
-  if(v.hp<=1||boardable(v)||refuge(w,v,true))return
+  if(v.id>0||v.hp<=1||boardable(v)||refuge(w,v,true))return
   damage=Math.min(v.hp-1,damage)
   attacker=w.active.get(attacker.escort)?.ship
   if(!attacker)return
@@ -1924,7 +1924,7 @@ function command(w,s,ships){
  if(!move)return
  if(move.id<0){
   if(s.signal!=='Board')return engage(w,s,move,false,ships)
-  if(!s.hooks||s.hooks<=w.w.time){
+  if(s.crew>1&&(!s.hooks||s.hooks<=w.w.time)){
    board(w,s,move)
    if(s.board){sendOver(w,s);s.tactic='Boarding'}
   }

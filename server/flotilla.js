@@ -1,5 +1,5 @@
 import {huntById} from '../shared/patrols.js'
-import {isPeople} from '../shared/peoples.js'
+import {isPeople,founders} from '../shared/peoples.js'
 import {roles,signals,muster,officer,wage,recruit,companyLimit,berths as berthsOf} from '../shared/officers.js'
 import {pay} from './goods.js'
 import {district} from '../shared/streets.js'
@@ -9,7 +9,7 @@ import {mooring,harbours,harbour} from '../shared/harbours.js'
 import {canBoard,gangway} from '../shared/gangway.js'
 import {boatless,noShip} from '../shared/start.js'
 import {emptyGoods} from './goods.js'
-import {fitsPier,controlsPier,rendezvous,delivery,pilotLeg,recallBlock,soundings} from '../shared/flotilla.js'
+import {passage,floatable,fitsPier,controlsPier,rendezvous,delivery,pilotLeg,recallBlock,soundings} from '../shared/flotilla.js'
 
 const portOf=(world,id)=>harbour(world.w.province,id)||world.atlas.ports.find(o=>o.id===id)
 export function* shipsOf(world){
@@ -214,7 +214,7 @@ function destination(world,p,s,q){
 export function takeShip(world,p,s){
  const old=p.ship,{w}=world
  if(old===s)return true
- if(!p.ships.includes(s)||p.mate||boatless(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
+ if(s.limp||s.eta||!p.ships.includes(s)||p.mate||boatless(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
  if(old.active){
   if(!old.anchor||old.hitAt>w.time-12&&old.hitAt>0||w.fleet.enemies.some(e=>e.hp>0&&range(e,old)<240))return false
   settled(old,old,old.port);old.waiting=true
@@ -259,6 +259,19 @@ export function fleetAction(world,p,a,board){
  s.anchor=false;s.rev++
  fail(s.name+(to.port?' is at the pier.':' is here, with a ladder down.'))
 }
+// Use the call-out pilot in reverse. A blocked channel means a harbour
+// tow to an outside mooring, with the same need for repairs.
+export function limpHome(world,p,s){
+ const ports=world.atlas.ports
+ const port=nearest(s,homes(world,p,s).concat(ports.filter(o=>(p.standing?.[founders(o)]||0)>=-20)))||nearest(s,ports)
+ const time=world.w.time
+ const r=vacant(world,s,port)&&fitsPier(world.atlas,port,s)&&passage(world.atlas,s,{...mooring(port,s,world.atlas),port:port.id},time,{land:world.w.province,ships:moored(world,s,true)})
+ if(r){
+  world.deliveries[s.uid]=r;s.destination=port.id;s.eta=time+r.secs
+  delete s.waiting
+ }else if(!outside(world,s,port))dock(world,s,port)
+ world.msg(s.name+(r?' is limping to ':' was towed to ')+port.name+'. Mend her in Fleet.','anchor',p.id)
+}
 export function underway(world){
  const {deliveries,w}=world
  if(!deliveries||!Object.keys(deliveries).length)return
@@ -279,7 +292,9 @@ export function underway(world){
   r.checked=w.time
   if(taken||blocked){
    delete deliveries[s.uid];delete s.harbourPlan;delete s.eta;delete s.destination
-   settled(s,s,s.port);s.waiting=true;s.rev++
+   if(s.limp&&port){if(!outside(world,s,port))dock(world,s,port)}
+   else{settled(s,s,s.port);s.waiting=true}
+   s.rev++
    if(world.active.has(p.id))world.msg(s.name+' is waiting clear of the pier.','canvas',p.id)
    continue
   }
@@ -317,7 +332,9 @@ export function fleetLog(world,p,fresh){
  const lead=p.own||p.ship
  const old=!lead.officers
  for(const s of [lead,...p.ships])muster(s)
- if(!fresh&&old&&!boatless(p))world.msg('Your ships and stores are safe. The fleet book is open.','',p.id)
+ // A returning player is not connected until after the save is written.
+ const joining=!world.active.has(p.id)
+ if(joining)Object.defineProperty(p,'fleetNotice',{writable:true,configurable:true,value:!fresh&&old&&!boatless(p)?'Your ships and stores are safe. The fleet book is open.':''})
  if(!p.jobs?.done?.['elm.chain']||p.chainSail)return
  const port=portOf(world,'elm')
  if(!port)return
@@ -327,7 +344,9 @@ export function fleetLog(world,p,fresh){
  if(!lead.owned.includes(s.hull))lead.owned.push(s.hull)
  park(world,p,s,port)
  if(p.ships.filter(o=>o.escort).length<companyLimit){s.escort=p.id;s.signal='Follow'}
- world.msg('Fen Rook brings Bell Cord to your fleet. You freed her at the chain.','canvas',p.id)
+ const news='Fen Rook brings Bell Cord to your fleet. You freed her at the chain.'
+ if(joining)p.fleetNotice=(p.fleetNotice+' '+news).trim()
+ else world.msg(news,'canvas',p.id)
 }
 export function anchorEscort(s){
  if(!s.escort)return
@@ -365,7 +384,9 @@ export function castEscort(world,p,s,astern){
  if(!to)return false
  settled(s,to,s.port)
  delete s.rented;delete s.waiting
- Object.assign(s,{active:true,yaw:lead.yaw,anchor:false,flagAt:world.w.time})
+ const aligned={...to,yaw:lead.yaw}
+ if(floatable(world.atlas,aligned,specs(s))&&soundings(world.atlas,s,{land:world.w.province,ships:moored(world,s,true)})(aligned))s.yaw=lead.yaw
+ Object.assign(s,{active:true,anchor:false,flagAt:world.w.time})
  return true
 }
 function orders(world,p,a){
@@ -402,7 +423,8 @@ function orders(world,p,a){
   if(o?.level>=a.level)o['at'+a.level]??=a.i
   return
  }
- if(a.op==='mend'&&s.limp&&port&&!s.active){
+ if(a.op==='mend'&&s.limp&&!s.active){
+  if(!port)return say('Mend her at a harbour.')
   if(!pay(p,{gold:5}))return say('Mending costs 5 crowns.')
   supply(s);delete s.limp
   return say(s.name+' is fit to sail.')
