@@ -109,7 +109,13 @@ export function footpaths(chart,v,home){
   for(let k=0;k<=n;k++){
    const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n,i=ci(x),j=cj(z);if(!inside_(i,j))return false
    const id=i+j*W;if(!state[id])look(id);if(!tight[id]){was=null;continue}
-   const o=at(x,z);if(was&&(!o.ok&&(was.ok||k===n)||abs(o.y-was.y)>.62))return false;was=o
+   // A sidestep can leave a walker in the clearance around a table.
+   // A shortcut may leave that cell, never cross a second blocked one.
+   // If built in deeper, keep the steps out found by squeeze.
+   const o=at(x,z)
+   if(!o.ok&&(k===n||k>0&&o!==was))return false
+   if(was&&abs(o.y-was.y)>.62)return false
+   was=o
   }
   return true
  }
