@@ -225,7 +225,7 @@ export function iceRafts(scene,chart,quality,grain){
     const s=sin(f.yaw),c=cos(f.yaw),k=min(1,(water.time-f.land)*6)
     for(let j=-4;j<=4&&magic.count<96;j++){
      const dx=j*.39,dz=-.17*dx*dx,h=k*(1.94-.11*dx*dx+.09*sin(j*71))
-     Q.setFromAxisAngle(up,-f.yaw+.3*dx).multiply(R.setFromAxisAngle(axis.set(1,0,0),1.51))
+     Q.setFromAxisAngle(up,-f.yaw-Math.atan(.34*dx)).multiply(R.setFromAxisAngle(axis.set(1,0,0),1.51))
      magic.setMatrixAt(magic.count++,M.compose(P.set(f.x+c*dx+s*dz,f.y+h*.43,f.z+s*dx-c*dz),Q,S.set(.42,2.61,h*.6)))
     }
    }
