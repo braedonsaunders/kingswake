@@ -17,6 +17,7 @@ import {hitsPier} from '../shared/pierStrike.js'
 import {barriers,fend,bruise,touching} from '../shared/fending.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {bearingIce,iceState} from '../shared/ice.js'
+import {freezeIn,leaveFloe} from './ice.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
@@ -191,6 +192,7 @@ function resumeCrew(world,p,{s,uid,until,spot,job,across}){
 }
 export function leaveNavy(world,p,lost=false){
  if(!p.ship)return
+ leaveFloe(world,p)
  const across=p.travel?.deck?.hull&&p.travel
  if(across||p.travel?.floatPost)p.travel=null
  if(lost&&keepPlace(world,p,across))return
@@ -1586,7 +1588,7 @@ function step(w,s,h,helm){
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
   // Thin ice slows her, sound ice stops her, and the way back stays free.
-  const ice=throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
+  const ice=!(s.cutUntil>now)&&throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
   if(ice){
    const hard=Math.hypot(s.speed,s.sway);if(ice.stop&&hard>.8)impact(w,s,hard,'ice',q.x,q.z)
    q.x=ice.x;q.z=ice.z;s.yaw=ice.yaw;s.speed=slowed(s.speed,ice.top,dt);s.sway*=.8;s.passage=false;s.warp=1
@@ -1875,6 +1877,7 @@ export function tickNavy(world){
   }else{s.burst=false;s.breath=Math.min(1,(s.breath??1)+dt/burst.rest)}
   if(s.turnIn)awaitTurn(world,s)
   if(s.pilotage){if(s.hawser)letGo(world,s);piloted(world,s);continue}
+  if((s.boundUntil||now%2400>=1000&&now%2400<1771)&&freezeIn(world,s,hands(world,s)))continue
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)

@@ -88,7 +88,7 @@ export function sheetMaterial(u,own){
   const shut=max(clamp(add(.5,gap.div(max(5.2,foot))),0,1),sub(1,div(44,max(foot,44)))).mul(smoothstep(-.012,.012,base)).toVar()
   const sure=gap.greaterThan(13).and(base.greaterThan(.05)).toVar(),gone=gap.lessThan(-13).or(base.lessThan(-.06)).toVar()
   const blur=smoothstep(2.4,4.6,px).toVar(),pick=dither(pixel).toVar()
-  const holds=bool(sure).toVar()
+  const holds=bool(sure).toVar(),strength=base.toVar()
   const seed=vec3(0).toVar()
   const rim=float(9).toVar(),lip=float(99).toVar()
   const lipWay=vec2(0).toVar()
@@ -98,7 +98,8 @@ export function sheetMaterial(u,own){
    plate.assign(iceCell(at,f,seed,rim))
    rim.mulAssign(plateSize)
    If(sure.not().and(gone.not()),()=>{
-    holds.assign(iceMargin(iceAt(at,seed.xy.add(f)),seed.z.mul(ragged)).greaterThanEqual(0))
+    strength.assign(iceMargin(iceAt(at,seed.xy.add(f)),seed.z.mul(ragged)))
+    holds.assign(strength.greaterThanEqual(0))
     // How far it is to open water, for whoever stands on a sound plate.
     If(holds.and(px.lessThan(1.2)),()=>{
      Loop({start: 0,end: 9,name: 'n'},({n})=>{
@@ -212,6 +213,8 @@ export function sheetMaterial(u,own){
   const reach_=smoothstep(.4,.6,iceTex(q.add(vec2(333,91)),vec2(1440,1200)).b).toVar()
   const heavy=mix(1,mix(.22,.86,reach_),smoothstep(0,mix(13,20,reach_),inside.add(mul(26,t1.b.sub(.5))).add(mul(20,mid.sub(.5))))).mul(cold).toVar()
   heavy.assign(max(heavy,mul(.8,sub(1,smoothstep(0,.05,base.negate()))).mul(cold.oneMinus())))
+  // Dark young ice is the very same plate that gives the walker a warning.
+  skin.assign(mix(skin,vec3(.033,.085,.116).mul(add(.76,mul(.5,t2.g))),sub(1,smoothstep(0,.085,strength)).mul(.73)))
   const wake=float(0).toVar(),stroke=float(0).toVar()
   Loop(12,({i})=>{
    const h=iceHull.element(i).toVar(),z=iceSize.element(i).toVar()
@@ -219,6 +222,13 @@ export function sheetMaterial(u,own){
     Break()
    })
    const d=rel.sub(h.xy).toVar()
+   If(z.w.lessThan(-3.5),()=>{
+    If(length(d).lessThan(z.x),()=>{
+     holds.assign(true)
+     skin.assign(mix(skin,vec3(.28,.37,.43),smoothstep(24,32,length(d)).mul(.69)))
+    })
+    Continue()
+   })
    // Arms part only the floating pieces. A swimmer must still see
    // the very edge of the sound plate to climb back onto it.
    If(z.w.greaterThan(0),()=>{

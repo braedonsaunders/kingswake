@@ -1,6 +1,7 @@
+import {weatherAt} from '../shared/skies.js'
 import {exchange} from './goods.js'
-import {stallAt,fairOpen,onSheet,winterWild} from '../shared/winter.js'
-import {bearingIce,iceMargin,iceClock,iceState,iceHeight} from '../shared/ice.js'
+import {winterOf,stallAt,fairOpen,onSheet,winterWild} from '../shared/winter.js'
+import {channelGap,bearingIce,iceMargin,iceClock,iceState,iceHeight} from '../shared/ice.js'
 import {restFloats} from '../shared/floatplane.js'
 import {dayOfYear,seasonAt} from '../shared/season.js'
 import {district} from '../shared/streets.js'
@@ -66,6 +67,11 @@ export function checkIce(world){
  if(!changed&&world.lastIce===Math.floor(w.time))return
  world.lastIce=Math.floor(w.time)
  const v=w.province
+ if(v.floes?.length)for(const f of [...v.floes]){
+  const s=world.active.get(f.id)?.ship
+  if(!s?.active||!s.boundUntil)v.floes=v.floes.filter(o=>o!==f)
+  else if(f.until<=w.time||!winterWild(chart,v,f.x,f.z,45))release(world,s)
+ }
  if(v.banks?.length)v.banks=v.banks.filter(b=>b.until>w.time&&seasonAt(w).snow>.5&&winterWild(chart,v,b.x,b.z,4)&&firm(chart,b))
  // One more look after the last preview has ended.
  world.checkThaw=shown
@@ -111,4 +117,71 @@ export function winterTrade(world,p){
  const {w,atlas:t}=world,q=p.travel,o=q&&stallAt(q)
  if(!o||!onSheet(t,q)||p.preview||p.down||!fairOpen(t,w)||world.still.has(p.id))return
  world.msg(exchange(p,o.price,o.give)?'Done.':'Check your pack.','page',p.id)
+}
+
+// Only continuous time under way counts. Joining a crew, coming back from
+// shore, pausing or taking refuge at anchor all cancel the warning.
+const watches=new WeakMap()
+export function freezeIn(world,s,crew){
+ const {w,atlas:t}=world,now=w.time,v=w.province,day=dayOfYear(w),clock=now%2400
+ if(s.boundUntil){
+  if(s.boundUntil>now&&winterWild(t,v,s.x,s.z,45)){
+   s.anchor=true;s.speed=s.sway=s.oars=s.sail=s.turn=0
+   return true
+  }
+  release(world,s)
+ }
+ const watch=watches.get(s),winter=winterOf(w)
+ if(day<130||day>143||clock<1000||clock>1770||s.anchor||s.passage||s.board||s.hawser||s.fire||s.aground||
+    !crew.length||crew.some(p=>p.preview||p.down||p.travel||p.froze===winter||world.still.has(p.id))){
+  if(watch)watches.delete(s)
+  return false
+ }
+ if(!watch||now<watch.last||now-watch.last>.4||crew.length!==watch.crew.length||crew.some(p=>!watch.crew.includes(p))){
+  watches.set(s,{last:now,start:now,crew})
+  return false
+ }
+ watch.last=now
+ if(now-watch.start<90||now<(watch.check||0))return false
+ watch.check=now+1
+ const {x,z}=s
+ if(t.height(x,z)>-5||channelGap(iceState(t),x,z)<55||iceMargin(t,x,z)>.01||
+   !winterWild(t,v,x,z,45)||world.w.fleet.enemies.some(e=>Math.hypot(x-e.x,z-e.z)<620)){
+  watch.warn=0;return false
+ }
+ if(!watch.warn){
+  if(weatherAt(now+32,x,z).storm<.74)return false
+  watch.warn=now
+  for(const p of crew)world.msg('Grey wall ahead. Drop anchor or spend the night in slush.','collapse',p.id)
+  return false
+ }
+ if(now-watch.warn<30)return false
+ if(weatherAt(now,x,z).storm<.65){watch.warn=0;return false}
+ watches.delete(s)
+ s.boundUntil=now-clock+2650
+ s.speed=s.sway=s.sail=s.oars=s.turn=0;s.anchor=true
+ ;(v.floes??=[]).push({x,z,id:s.id,until:s.boundUntil})
+ for(const p of crew){
+  p.froze=winter
+  world.msg('Frozen in till dawn. Warm aboard. Wolves on the ice.','wolf',p.id)
+ }
+ return true
+}
+export function leaveFloe(world,p){
+ watches.delete(p.ship)
+ if(!p.mate&&p.ship.boundUntil)release(world,p.ship)
+}
+function release(world,s){
+ const {w}=world,v=w.province
+ delete s.boundUntil
+ s.cutUntil=w.time+100
+ v.floes=v.floes?.filter(f=>f.id!==s.id)
+ for(const p of world.active.values())if(p.ship===s){
+  const q=p.travel
+  if(q&&!q.ride&&!q.row&&!q.aboard&&Math.hypot(q.x-s.x,q.z-s.z)<36){
+   p.travel=null;delete p.onIce
+   world.emit({type:'expedition',only:p.id,travel:null,district:'',atYard:false,sailed:s})
+  }
+  world.msg('The floe has split. We can row clear.','slap',p.id)
+ }
 }

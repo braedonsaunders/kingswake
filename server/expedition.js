@@ -150,7 +150,9 @@ export function expedition(world,p,a){
  if(a.op==='land'){
   if(p.travel)return send()
   let point
-  if(s.active){
+  if(s.active&&s.boundUntil>world.w.time){
+   point={...offset(s,specs(s).B/2+2,0),y:.075,yaw:s.yaw}
+  }else if(s.active){
    delete p.yardFrom
    if(!fleet.canLand?.(world,p)){
     if(!s.anchor)return notify('Drop anchor clear of danger near a shore')

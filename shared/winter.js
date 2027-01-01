@@ -1,6 +1,6 @@
 import {reserveAt} from './reserves.js'
 import {iceMargin,iceHeight} from './ice.js'
-import {dayOfYear} from './season.js'
+import {dayOfYear,lakeDay,yearDays} from './season.js'
 
 export const deepWinter=w=>dayOfYear(w)>=6&&dayOfYear(w)<28
 export const onSheet=(t,q)=>q&&!q.swim&&!q.ride&&!q.deck&&!q.aboard&&!q.row&&Math.abs(q.y-iceHeight)<.02&&iceMargin(t,q.x,q.z)>=0
@@ -26,3 +26,6 @@ export const stalls=[
  {x:fair.x+8,z:fair.z-2,price:{fish:2},give:{gold:5},text:'Sell two fish for five crowns'}
 ]
 export const stallAt=q=>stalls.find(o=>Math.hypot(q.x-o.x,q.z-o.z)<3)
+
+// The freeze and the thaw belong to the same winter, across New Year.
+export const winterOf=w=>Math.floor(((w.time-w.yearStart)/lakeDay+30)/yearDays)

@@ -50,3 +50,35 @@ test('the spruce roads run over sound ice between cuts and the market trades onl
  w.yearStart=yearStartFor(w.time,7,1);trade()
  assert.equal(p.goods.fish,1)
 })
+
+import {freezeIn} from '../server/ice.js'
+import {expedition} from '../server/expedition.js'
+test('a warned crew can anchor, camp together or wait aboard for dawn',()=>{
+ const {world,t,w,p,v}=winter(),s=p.ship
+ w.time=1450;w.yearStart=yearStartFor(w.time,12,6)
+ Object.assign(s,{x:8500,z:0,active:true,anchor:false})
+ const other=world.add('two','Two'),crew=[p,other]
+ for(const a of crew)Object.assign(a,{travel:null,ship:s})
+ checkIce(world)
+ const until=n=>{
+  while(w.time<n){freezeIn(world,s,crew);w.time+=.1}
+ }
+ until(1598)
+ assert.ok(!s.boundUntil)
+ s.anchor=true;until(1600)
+ s.anchor=false;until(1660)
+ assert.ok(!s.boundUntil)
+ w.time=1450
+ until(1650)
+ assert.equal(s.boundUntil,2650)
+ assert.equal(p.froze,other.froze)
+ assert.equal(v.floes.length,1)
+ expedition(world,p,{op:'land'})
+ assert.ok(iceMargin(t,p.travel.x,p.travel.z)>0)
+ w.time=2651;checkIce(world)
+ assert.equal(p.travel,null)
+ assert.ok(s.cutUntil>w.time&&s.active&&!s.boundUntil)
+ assert.equal(v.floes.length,0)
+ s.anchor=false;w.time=1450;until(1700)
+ assert.ok(!s.boundUntil)
+})

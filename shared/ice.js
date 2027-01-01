@@ -207,10 +207,11 @@ export function iceFor(chart,w,plot){
  if(d>=48&&d<129){all.delete(w.yearStart);return}
  const second=floor(w.time)
  let ice=all.get(w.yearStart)
+ if(ice)ice.waterfront=w.province
  if(ice&&ice.second===second)return ice
  if(!ice){if(all.size>13)all.clear();all.set(w.yearStart,ice={})}
  const net=network(chart,w,plot)
- return Object.assign(ice,{second,key:w.yearStart,level:seasonAt(w).ice,thaw:d>28&&d<48?min(1,(d-28)/12):0,id:net.id,net,bins:net.bins,lines:net.lines})
+ return Object.assign(ice,{waterfront:w.province,second,key:w.yearStart,level:seasonAt(w).ice,thaw:d>28&&d<48?min(1,(d-28)/12):0,id:net.id,net,bins:net.bins,lines:net.lines})
 }
 // The lake's own date, for everybody who has not asked to be shown another.
 export function iceClock(chart,w,plot){
@@ -276,7 +277,9 @@ const spot={}
 export const freezeAt=(chart,ice,x,z)=>plateFreeze(chart,ice,plateAt(x,z,spot))
 export function iceMargin(chart,x,z){
  const ice=iceState(chart)
- return ice&&chart.water(x,z)?ice.level-freezeAt(chart,ice,x,z):-2
+ if(!ice||!chart.water(x,z))return -2
+ if(ice.waterfront?.floes?.some(f=>(x-f.x)**2+(z-f.z)**2<32**2))return .31
+ return ice.level-freezeAt(chart,ice,x,z)
 }
 export const bearingIce=(chart,x,z)=>iceMargin(chart,x,z)>=0
 export const iceHeight=.075
