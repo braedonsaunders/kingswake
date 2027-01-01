@@ -18,7 +18,7 @@ from scene import Scene,setup
 from remake import remake,coarser,unit,weld
 from ktx import encode
 from beasts import BEASTS,STATUES
-import beasts
+import beasts,great
 work,packer,models=Path(sys.argv[1]),sys.argv[2],Path(sys.argv[3])
 work.mkdir(parents=True,exist_ok=True);setup(work,packer);out=root/'public/wild';out.mkdir(parents=True,exist_ok=True)
 def turned(v,n,e):
@@ -117,6 +117,9 @@ def build(name,e,rigid):
   uv=None;maps=dict(colour=None,orm=None)
  elif 'of' in e:p,n,uv,k,maps=pieces(name,e)
  else:p,n,uv,k,maps=source_mesh(name,e,rigid)
+ if e.get('fit'):
+  p,n=great.fit(p,n,e)
+  painter=e.get('paint')
  tris,px=e.get('tris',9000),e.get('px',1024)
  (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter)
  if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
