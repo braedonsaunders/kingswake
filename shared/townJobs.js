@@ -1,3 +1,4 @@
+import {counterJobs} from './counterJobs.js'
 // Town work uses the same steps and saved branches as the hamlets.
 const bowlsTable={do:'choose',who:'west.local',text:'“Eight children! And here’s me sending the same porridge every day for a year.” Nell reaches for a ladle. “I could hire them on for the breakfast run. Or I could keep my mouth shut.”',options:[
  {say:'Leave the back door on the latch.',end:'A quiet table',after:'Nell sets a row of little bowls behind the flour bin. A whistle comes from the wall. She answers very badly and has to start again.',reward:{stew:2,gold:3}},
@@ -336,5 +337,6 @@ export const townJobs=[
      {say:'Let her see the moths.',end:'A wing against the glass',after:'One moth lands on the rim. The faintest hum fills the room. Her face crumples. “That was it. That was exactly it.”',reward:{oil:3,gold:18}},
      {say:'Bring the bowl back to Joy.',end:'A letter in blue',after:'You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',reward:{stew:3,gold:14}}
     ]}]}
-  ]}]}
+  ]}]},
+ ...counterJobs
 ]

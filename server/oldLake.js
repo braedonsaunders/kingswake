@@ -1,3 +1,4 @@
+import {emptyJobs,jobById} from '../shared/jobs.js'
 import {standings,earn} from '../shared/regard.js'
 import {isPort,shores} from '../shared/harbors.js'
 import {founders} from '../shared/peoples.js'
@@ -23,6 +24,7 @@ export function restoreStanding({w,people}){
   const done=new Set(old?.friends||[])
   for(const [id,t] of Object.entries(lake?.tales||{}))if(t?.closed)done.add(id)
   for(const id of done)if(isPort(id))earn(p,{[founders(shores[id])]:5})
+  restorePages(p)
   delete p.realm;delete p.quests;delete p.rumour
   if(p.justice){
    delete p.justice.renown;delete p.justice.heal
@@ -30,4 +32,26 @@ export function restoreStanding({w,people}){
   }
  }
  delete w.realm
+}
+
+// The old journal counted the first reply. Jobs count it as acceptance when
+// it was the only reply. Every subsequent choice is still in printed order.
+const forks=new Set(['toll','oak','elm','rook','crown','hook','ache','snow','charcoal'])
+function restorePages(p){
+ const old=p.quests
+ if(!old)return
+ const book=p.jobs??=emptyJobs()
+ for(const group of ['done','open'])for(const [key,record] of Object.entries(old[group]||{})){
+  const id=['crown','cairn'].includes(key)?key:'town-'+key
+  if(!jobById(id)||book.done[id]||book.open[id])continue
+  const path=group==='open'?record.path:record
+  if(!Array.isArray(path))continue
+  const b=path.slice(forks.has(key)?0:1)
+  if(group==='done')book.done[id]={b}
+  else{
+   book.open[id]={s:b.length,n:0,b,base:record.base||{}}
+   if(old.track===key&&!book.track)book.track=id
+  }
+ }
+ if(old.stays?.length)book.stays=[...new Set([...(book.stays||[]),...old.stays])]
 }

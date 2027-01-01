@@ -365,7 +365,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
  if(step.do==='settle')return null
- if(step.site&&(step.do==='find'||step.do==='choose')){
+ if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]
   const at=chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
   return at&&{...at,kind:step.do}

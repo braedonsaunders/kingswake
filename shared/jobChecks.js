@@ -21,6 +21,7 @@ export function choiceBlock(w,p,entry,option){
   if(!camp?.cleared&&!camp?.retired)return 'Clear the camp first.'
  }
  if(!need)return ''
+ if(need==='stars'&&!p.jobs?.done?.['town-star'])return 'Follow the nine stars to Hammer Point'
  if(tools[need]&&p.tool!==need)return 'Equip your '+tools[need]
  if((need==='climb'||need==='hands')&&p.tool!=='hands')return 'Free both hands'
  if(need==='climb'&&(p.travel?.steps||0)<55)return 'Walk another '+Math.ceil(55-(p.travel?.steps||0))+' m'
