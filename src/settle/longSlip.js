@@ -1,11 +1,12 @@
+import {castStove} from './rooms.js'
 import {makeSkiff} from '../boats.js'
 import {log,sign} from '../backwoods.js'
 import {rankOf} from '../../shared/orders.js'
 import {slip,walks,blocks,cranes,hullStage,slipJobs} from '../../shared/longSlip.js'
 import {lines} from '../shipLines.js'
-const sides=[-1,1],stone=0x665e55,oak=0x9a5a31,tar=0x412721,light=0xd69b55
+const sides=[-1,1],stone=0x665e55,oak=0x807e79,tar=0x21212a,light=0xd4bd8d
 const iron=0x36353b,brass=0xc08839,blue=0x255260,red=0xa9341c,chalk=0xead9ae
-const timber=[0x8c5735,0x985e38,0xad7546,0xa96b42,0xa06a44]
+const timber=[0x787c81,0x85827f,0x8b8982,0x76747a,0x92908a]
 const {axis,mid,sole,keel}=slip
 const hull=lines({hull:'crown',fit:{}})
 
@@ -16,11 +17,11 @@ function frame(b,t,real){
   let last
   for(const u of [0,.018,.07,.17,.31,.5,.7,1]){
    const p=hull.skinAt(side,t,u)
-   if(last)b.beam('oak',real?tar:oak,last,p,real?.38:.19,real?.42:.2)
+   if(last)b.beam('oak',real?light:oak,last,p,real?.38:.19,real?.42:.2)
    last=p
   }
   const top=hull.outer(side,t,hull.wall(t))
-  b.beam('oak',real?tar:oak,last,top,real?.38:.19,real?.42:.2)
+  b.beam('oak',real?light:oak,last,top,real?.38:.19,real?.42:.2)
  }
 }
 function sunday(b,stage){
@@ -38,11 +39,11 @@ function sunday(b,stage){
     last=p
    }
   }
- }else if(stage===1)b.box('oak',tar,axis,keel,84.5,1,.6,3)
- else if(stage===4)b.box('oak',tar,axis,keel,43.5,1,.6,11)
- else if(stage===5)b.beam('oak',oak,[axis,keel+.33,84],[axis,keel+3.8,85.9],.84,.88)
+ }else if(stage===1)b.box('oak',light,axis,keel,84.5,1,.6,3)
+ else if(stage===4)b.box('oak',light,axis,keel,43.5,1,.6,11)
+ else if(stage===5)b.beam('oak',light,[axis,keel+.33,84],[axis,keel+3.8,85.9],.84,.88)
  else if(stage===7){
-  b.beam('oak',tar,[axis,keel+3.5,85.8],[axis,12.1,87],.78,.78)
+  b.beam('oak',light,[axis,keel+3.5,85.8],[axis,12.1,87],.78,.78)
   for(let i=-7;i<=7;i++)frame(m,i*.128+.037,true)
  }
 }
@@ -63,12 +64,29 @@ function crane(b,x,z,h,side){
   m.beam('oak',tar,[f*.6,h-10,0],[f*.6,h-3.12,8],.44,.48)
   for(const v of [-4.5,14.5])m.beam('hemp',tar,[f*.53,h,0],[f*.53,h-7+(v+4.5)*6/19.5,v],.1)
  }
- m.box('oak',oak,0,h-11,-4,3,4,2.4)
+ // A slatted crib. The stones show through its gaps.
+ const crib=m.at(0,h-10.64,-4)
+ crib.box('oak',tar,0,0,0,3.12,.23,2.57)
+ for(let i=0;i<4;i++)for(let j=-1;j<=1;j++)for(const e of sides){
+  crib.facets('rock',[stone,0x948d80,0x777878][(i+j+1)%3],j*.9,.18+i*.68,e*.51,.61,.77,.44+(i%2)*.14,6)
+ }
+ for(const e of sides){
+  for(let i=0;i<6;i++){
+   crib.box('oak',oak,e*1.45,.24+i*.54,0,.14,.26,2.55)
+   crib.box('oak',oak,0,.23+i*.54,e*1.2,3,.27,.16)
+  }
+  for(const f of sides){
+   crib.box('plain',iron,e*1.47,0,f*1.16,.24,3.44,.25)
+   crib.beam('plain',iron,[e*1.5,.15,f*1.18],[e*1.41,3.24,-f*1.16],.125)
+   crib.beam('hemp',tar,[e*1.43,3.32,f*1.15],[e*.54,4.29,0],.09)
+  }
+  for(const y of [.08,2.96])crib.box('plain',iron,0,y,e*1.31,3.25,.19,.08)
+ }
  for(const f of sides){
   m.beam('hemp',tar,[f*.3,h-1,14.5],[f*.23,12.2,14.5],.095)
   m.beam('oak',oak,[f*1.28,2.2,0],[f*.48,h*.77,0],.19)
  }
- m.box('oak',red,0,h-9,-4,3.1,.62,2.5)
+
  m.box('oak',light,0,11.7,14.5,1.14,1.28,.84)
  m.box('plain',iron,0,12,14.5,1.18,.18,.89)
  m.beam('oak',light,[0,h,0],[0,h+2.8,0],.12)
@@ -133,6 +151,7 @@ export function longSlip(b,far=false,w){
  }else{
   loftWork(b)
   ways(b)
+  workYard(b)
   fitOut(b)
  }
 }
@@ -165,7 +184,8 @@ function loftWork(b){
    last=p
   }
  }
- m.box('plain',chalk,0,.006,0,.052,.01,50)
+ loftLines(m)
+ loftTools(b)
  for(const x of [-.18,.18]){
   m.beam('oak',light,[x,0,-25.44],[x+.18,3.6,-26.19],.064)
   m.box('oak',oak,x,.84,-25.57,.19,.075,.3)
@@ -221,7 +241,13 @@ function ways(b){
   b.box('oak',oak,0,1.94,12+e*3.4,4.3,.25,.38)
   b.box('oak',oak,e*2.24,1.01,12,1.5,.09,8)
  }
- log(b,[-.35,2.59,6],[-.31,2.54,18.7],.41,{tint:0x674531,top:.34})
+ log(b,[-.16,2.59,6.4],[-.16,2.54,18.7],.41,{tint:0x55483a,top:.34,end:light})
+ for(const e of sides){
+  b.beam('oak',light,[-.16+e*.16,2.958,6.4],[-.16+e*.16,2.917,12.5],.284,.035)
+  b.box('oak',light,-.16+e*.042,2.4,9.45,.035,.55,6.1)
+ }
+ b.box('plain',tar,-.16,2.91,9.45,.036,.036,6.1)
+ b.beam('oak',light,[-.16,2.9,7.81],[-.16,3.2,7.65],.069,.24)
  for(const e of sides)b.box('oak',light,-.16+e*.96,1.5,12.5,.074,2.48,.11)
  for(const y of [1.51,3.11,3.9])b.box('oak',oak,-.16,y,12.5,2.42,.082,.11)
  b.box('plain',iron,-.16,.46,12.5,.05,3.45,.28)
@@ -233,7 +259,7 @@ function ways(b){
   }
   for(const v of [-2.25,2.25])m.cord([[-1.16,.06,v],[-1.11,.36,v],[-.2,1.84,v],[0,1.93,v],[.2,1.84,v],[1.11,.36,v],[1.16,.06,v]],.056,tar)
  }
- for(const z of [4,7,12,15])for(const x of [3.33,7.67])b.box('oak',tar,x,-4,z,.38,4.9,.38)
+ for(const z of [7,12,15])for(const x of [3.33,7.67])b.box('oak',tar,x,-4,z,.38,4.9,.38)
  for(const [x,z] of [[7.8,8],[7.8,15.6],[-11.9,24],[21.9,24],[-22,17],[-2.86,3.86]]){
   b.box('oak',tar,x,1.09,z,.22,2.88,.24)
   b.box('oak',light,x,3.85,z,1.2,.12,.19)
@@ -389,6 +415,7 @@ function bench(m){
 
 export function workInProgress(kit){
  const {moving,g}=kit
+ kit.chimneys.push({x:-5.6,y:4.28,z:-9.46,r:.24,stoked:true},{x:9.27,y:3.06,z:17.38,r:.37,stoked:true},{x:-22.5,y:15.6,z:-39.4,r:.44,stoked:true})
  if(!moving)return
  const groups=[]
  const piece=(draw,when,x=0,y=0,z=0)=>{
@@ -469,4 +496,166 @@ export function workInProgress(kit){
   name.visible=!!rankOf(g.p,'wakewrights')
   chain.position.z=105+1.43*Math.sin(t*.9)
  }
+}
+
+// The loftsman sights down the half-breadths, then strikes through
+// the old line where he has sprung the batten fair.
+function loftLines(m){
+ const white=0xfff6db,old=0xa59e94
+ const mark=(x,z,u,v,w,c=white,y=.026)=>{
+  const r=w*.5/(Math.hypot(x-u,z-v)||1),a=(z-v)*r,d=(u-x)*r
+  m.face('plain',c,[x-a,y,z-d],[x+a,y,z+d],[u+a,y,v+d],[u-a,y,v-d])
+ }
+ mark(0,-25.5,0,25.5,.11)
+ for(let i=-12;i<=12;i++){
+  const z=i*2
+  mark(-6.05,z,6.05,z,i%2?.034:.065,i%2?chalk:white)
+  for(const e of sides){
+   const x=e*hull.width(z/hull.half)
+   mark(x-.17,z-.24,x+.17,z+.24,.07)
+   mark(x-.17,z+.24,x+.17,z-.24,.07)
+  }
+ }
+ for(const e of sides){
+  for(const [k,col,w] of [[1,white,.156],[.8,chalk,.068],[.52,white,.072],[.32,0xc98165,.082],[1.045,old,.082]]){
+   const point=t=>[e*hull.width(t)*k+(col===old?.26*Math.sin(t*8):0),t*hull.half]
+   for(let i=-36;i<36;i++){
+    if(col===old&&i%4===1)continue
+    mark(...point(i/36),...point((i+1)/36),w,col,.03+k*.005)
+   }
+  }
+  // A family of nested body sections laid over the plan amidships.
+  for(let i=1;i<=6;i++)for(let j=0;j<15;j++){
+   const p=n=>[e*Math.sin(n*.103)*i*.84,-2.7+Math.cos(n*.103)*i*.81]
+   mark(...p(j),...p(j+1),.076,white,.043)
+  }
+  for(let i=0;i<16;i++){
+   const x=e*.39+.8*Math.sin(i*.38),z=-22+i*1.15+e*.26
+   m.facets('plain',old,x,.041,z,.12,.005,.092,9)
+   m.facets('plain',0x534e46,x,.047,z,.067,.004,.071,8)
+   for(let j=0;j<3;j++)mark(x+.06*j,z+.1,x+.08*j,z+.14+.034*j,.02,white,.053)
+  }
+  for(let i=0;i<26;i++){
+   const z=-21+i*.47,x=e*(hull.width(z/hull.half)-.24)
+   mark(x-.25,z,x+.19,z+.29,.03+(i%4)*.025,i%3?old:white,.045)
+  }
+ }
+ for(let j=0;j<2;j++)for(let i=-21;i<-5;i++){
+  const x=z=>hull.width(z/hull.half)*.8+j*.12
+  m.beam('oak',light,[x(i),.116,i],[x(i+1),.116,i+1],.073,.113)
+  if(i%2){
+   const b=m.at(x(i)+.21,0,i)
+   b.box('plain',iron,0,0,0,.27,.18,.62)
+   b.box('plain',0x88877f,0,.18,0,.2,.045,.53)
+   b.beam('brass',brass,[0,.22,0],[-.26,.19,0],.036)
+  }
+ }
+}
+function chips(m,x,y,z,n){
+ for(let i=1;i<=n;i++){
+  const k=i*.763,r=.19+.067*(i%17)
+  const a=m.at(x+r*Math.sin(k*5),y+.011,z+r*.63*Math.cos(k*5),k)
+  const c=[light,0xead296,0xbf9157,0x937553][i%4]
+  a.face('plain',c,[0,.006,0],[0,.001,.087+i%6*.022],[.025,.009,.11],[.056,.014,.013])
+  if(i%4===0)a.face('plain',c,[.056,.014,.013],[.025,.009,.11],[.081,.048,.132],[.078,.053,.031])
+ }
+}
+function knives(b){
+ for(const e of sides){
+  const k=b.at(e*.39,0,.14*e,e*.63)
+  k.box('plain',0xaca99a,0,.01,0,.067,.02,.39)
+  k.box('oak',red,0,0,-.24,.086,.065,.18)
+  k.box('brass',brass,0,0,-.15,.092,.07,.027)
+ }
+ b.put('hammer',.05,.065,0,.42,1,null,0,Math.PI/2)
+}
+function loftTools(b){
+ const stove=b.at(-22.5,7.65,-39.4)
+ stove.style={id:'human',stone}
+ castStove(stove,0,0,0,6.68)
+ stove.facets('plain',tar,0,6.68,0,.15,1.23,.13,10)
+ stove.facets('plain',iron,0,7.91,0,.28,.21,.03,10)
+ stove.put('bucket',-1.06,0,.3,0,.97)
+ for(const [x,z,a] of [[-12,-40.34,0],[17,-40.34,0],[-15,-28.77,Math.PI],[12,-28.77,Math.PI]]){
+  const rack=b.at(x,7.65,z,a)
+  for(const e of sides){
+   rack.box('oak',tar,e*3,0,0,.2,3.33,.25)
+   for(const y of [.4,1.38,2.36])rack.box('oak',oak,e*3,y,.3,.18,.126,.96)
+  }
+  for(let i=0;i<3;i++)for(let j=0;j<4;j++){
+   const q=rack.at(0,.53+.98*i+j*.126,.38)
+   const p=k=>[k*.63,.29*(k/5)**2*(i+1)*.41,.02*k]
+   for(let k=-5;k<5;k++)q.beam('oak',j%2?light:oak,p(k),p(k+1),.51,.115)
+   q.box('plain',chalk,1.45,.015,.32,.36,.069,.018)
+  }
+  chips(rack,1,0,.89,68)
+ }
+ for(const x of [-23.4,23.4]){
+  const work=b.at(x,7.65,-31.2)
+  bench(work)
+  knives(work.at(0,.985,.46))
+  chips(work,0,0,1.11,128)
+ }
+}
+function workYard(b){
+ // A steam chest, with dogs on the lid and a long oak rib half out.
+ const chest=b.at(13,1.1,17.38)
+ for(const x of [-3,0,3])for(const e of sides)chest.box('oak',tar,x,0,e*.46,.16,.73,.18)
+ for(let j=-2;j<=2;j++){
+  chest.box('oak',oak,0,.58,j*.22,7.6,.17,.217)
+  chest.box('oak',timber[j+2],0,1.42,j*.22,7.6,.14,.217)
+  for(const e of sides)chest.box('oak',light,0,1.04+j*.148,e*.56,7.6,.142,.11)
+ }
+ for(let i=-3;i<=3;i++){
+  const x=i*1.11
+  for(const e of sides)chest.box('plain',iron,x,.55,e*.634,.094,1.04,.068)
+  chest.box('plain',iron,x,1.56,0,.11,.074,1.34)
+  chest.box('brass',brass,x,1.07,.69,.093,.09,.05)
+ }
+ chest.box('oak',light,-3.57,.76,.18,4.21,.2,.27)
+ chest.put('bucket',-3.71,0,1.22,0,.97)
+ chest.fire(0,.24,0,.51,.24)
+ chest.facets('plain',iron,-3.73,1.56,0,.16,.4,.145,8)
+ // The frames lie nested on skids. The chalk tally runs with the head.
+ for(const e of sides)b.box('oak',tar,-17.3+e*2.3,1.1,23,1.28,.26,4.45)
+ for(let i=0;i<4;i++){
+  const y=1.36+i*.235
+  const p=j=>[-17.3+j*.733,y,21.6+3.24*(1-(j/6)**2)]
+  for(let j=-6;j<6;j++)b.beam('oak',i%2?light:0xc4ac7d,p(j),p(j+1),.54,.225)
+  const [x,,z]=p(6)
+  b.box('oak',tar,x,y-.1,z,.36,.2,.39)
+  for(let j=0;j<=i;j++)b.beam('plain',chalk,[x+.186,y-.07,z-.14+j*.071],[x+.186,y+.05,z-.11+j*.071],.022)
+ }
+ const benchTop=b.at(-5,1.1,19)
+ for(const e of sides)for(const f of sides)benchTop.box('oak',tar,e*1.5,0,f*.37,.19,.8,.17)
+ benchTop.box('oak',oak,0,.79,0,3.74,.14,.96)
+ benchTop.box('oak',light,0,.93,-.25,3.91,.24,.33)
+ knives(benchTop.at(.9,.93,.2))
+ for(const x of [-1,-.62,0])benchTop.box('plain',iron,x,1.15,-.29,.045,.18,.046)
+ for(const [x,z] of [[-4.6,19.8],[1.54,7.42],[-1.45,16.91],[9.29,18.25],[-13.6,24.86]])chips(b,x,1.1,z,100)
+ // Keep both fires off the timber. Pitch in the west, supper in the east.
+ const pitch=b.at(-5.6,3.16,-9.46)
+ pitch.facets('rock',stone,0,-.65,0,.79,.74,.77,10)
+ pitch.fire(0,.21,0,.24,.18)
+ for(const e of sides)pitch.beam('oak',tar,[e*.66,0,0],[e*.12,1.54,0],.11)
+ pitch.box('plain',iron,0,1.41,0,.78,.09,.09)
+ pitch.facets('plain',iron,0,.32,0,.29,.52,.49,13)
+ pitch.facets('plain',0x171215,0,.84,0,.48,.04,.48,13)
+ pitch.cord([[-.46,.82,0],[-.27,1.22,0],[0,1.44,0],[.27,1.22,0],[.46,.82,0]],.029,iron)
+ pitch.put('woodpile',-1.16,.02,.14,.73,.86)
+ const table=b.at(7,2.56,-5.5)
+ for(const e of sides){
+  for(const f of sides)table.box('oak',oak,e*1.5,-.88,f*.36,.16,1.6,.16)
+  table.box('oak',tar,e*1.5,.22,0,.12,.11,1)
+ }
+ for(let j=-2;j<=2;j++)table.box('oak',light,0,.72,j*.22,3.83,.096,.215)
+ table.put('stockpot',0,.82,-.12,0,.88)
+ table.put('cheese',.67,.82,.11,.4,.97)
+ table.put('bottle',-1.41,.82,.29,.7,1)
+ for(const e of sides){
+  table.put('bowl',e*1.1,.82,-.12,.33,1.24)
+  table.put('tankard',e*1.56,.82,-.19,.5,.92)
+ }
+ for(const z of [-5.96,-4.95])for(const x of [5.36,8.4])b.box('oak',tar,x,1.2,z,.23,1.36,.19)
+
 }

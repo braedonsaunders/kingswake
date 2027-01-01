@@ -11,6 +11,8 @@ import {plot} from '../shared/navy.js'
 import {slipOf,floats} from '../shared/skiffs.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {barriers,touching} from '../shared/fending.js'
+import {roofsOf} from '../shared/settle/kit.js'
+import {villagePoses} from '../shared/villager.js'
 import {walkable} from '../shared/lakeside.js'
 
 const act=(world,p,id,op,extra)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...extra})
@@ -193,8 +195,24 @@ test('From land to the blocks, from either quay to the gallery and over the Mary
   }
   return p.y
  }
- assert.equal(walk('long-slip',7.65,[[0,-32],[0,5],[5.5,5],[5.5,19],[-10,21],[-10,37],[-8,38],[-8,84]]),-1.2)
+ for(const path of yard.settle.gangways)for(const way of [path,[...path].reverse()]){
+  const y=walk(yard.id,way[0][2],way)
+  assert.ok(Math.abs(y-way.at(-1)[2])<.4)
+ }
+ const arms=villagePoses(yard,{...w,time:780})
+ for(const [name,tool] of Object.entries({kee:'pan',doss:'saw',loam:'hammer',pipet:'broom',may:'books'})){
+  assert.equal(arms.get(name).tool,tool,name)
+ }
+ assert.equal(walk('long-slip',7.65,[[0,-32],[0,-16],[-1.85,-16],[-1.85,-5.25],[1.05,-5.25],[1.05,5],[5.5,5],[5.5,19],[-10,21],[-10,37],[-8,38],[-8,84]]),-1.2)
  assert.equal(walk('long-slip',1.1,[[5.5,19],[5,32],[5,87],[3,91],[3,97],[-3,97],[-3,85]]),-1.2)
  for(const x of [-22,2])assert.equal(walk('long-slip',1.1,[[x,51.5],[x,33],[-10,33]]),7.4)
  assert.ok(walk('pinebar-point',2.47,[[3.85,8],[3.85,-4],[.6,-4]])>6)
+})
+
+test('The loft and the funeral awning shelter the working decks without covering the bow',()=>{
+ const loft=roofsOf(siteById.get('long-slip')).find(o=>o.d===53)
+ assert.ok(loft.y0<7.65&&loft.y1>12&&loft.a===Math.PI/2)
+ const [canopy]=roofsOf(siteById.get('drifting-house'))
+ assert.ok(canopy.y0<.94&&canopy.y1>3&&canopy.y1+canopy.gable<5.45)
+ assert.ok(canopy.z+canopy.d/2<5&&canopy.z-canopy.d/2<=-9.3)
 })
