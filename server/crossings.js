@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {meetingAt} from '../shared/waterMeetings.js'
 import {distance} from '../shared/rules.js'
 import {earn} from '../shared/regard.js'
@@ -67,7 +68,7 @@ export function stepCrossing(world,st,m){
  e.crew=crew.map(p=>p.id)
  if(!e.hp){
   for(const p of near(world,m,56))reward(world,p,{fish:2,gold:6})
-  return leave(world,st,m,'The punts back off. Two fish and six crowns apiece.')
+  return leave(world,st,m,'The punts back off. Two fish and '+crowns(6)+' apiece.')
  }
  // A high rail keeps teeth off the crew. The keeper gives one run at
  // the rudder. A sailor can turn clear of the line, or brace at impact.

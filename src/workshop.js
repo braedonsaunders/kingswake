@@ -1,5 +1,6 @@
 import {iceBerth} from '../shared/iceBerth.js'
 import {rigs,rigOf,kitKey} from '../shared/iceFleet.js'
+import {crowns} from '../shared/purse.js'
 import {hutAt,towing} from '../shared/iceRig.js'
 import {ours} from '../shared/clans.js'
 import {turntable} from './pack.js'
@@ -68,7 +69,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  const available=k=>learned(ws(),k)
  const costs=cost=>`<div class="wk-cost">${list(Object.entries(cost),([k,n])=>{
   const have=count(g.w,g.p,k)
-  const text=sign(k)+called[k]+' <b>'+have+' / '+n+'</b>'
+  const text=sign(k)+called[k]+' <b>'+(k==='gold'?crowns(have,true)+' / '+crowns(n,true):have+' / '+n)+'</b>'
   const cls=have<n?'wk-short':''
   return sources[k]?button('source:'+k,text,cls):`<span class="${cls}">${text}</span>`
  })}</div>`
@@ -115,11 +116,11 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   const [,,,,key,n,desc]=recipes[recipe],has=ownedTier(g.p,recipe),best=has>=BEST,controls=selectors(key,has),need=needOf(g.p,recipe,tier),cost=costOf(g.p,recipe,tier,binding)
   const countMade=ws().made[recipe]||0
   const issue=!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe,tier,binding)
-  const output=timed(key)?clock(duration(b,n)):n>1?'× '+n:''
+  const output=key==='gold'?crowns(n):timed(key)?clock(duration(b,n)):n>1?'× '+n:''
   const choices=list(stations,o=>button('station:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===f.id?'wk-on':'')))
   const patterns=list(opts,k=>{
    const [,name,need,,key,n]=recipes[k]
-   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:ownedTier(g.p,k)?(tierLabels[ownedTier(g.p,k)]||'You have it').trim():timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
+   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:ownedTier(g.p,k)?(tierLabels[ownedTier(g.p,k)]||'You have it').trim():key==='gold'?crowns(n):timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
   })
   return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
    <aside>${runnerPlans()}${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${controls}${copy(desc)}

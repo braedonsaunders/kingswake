@@ -1,3 +1,5 @@
+import {guard} from './ferryFare.js'
+import {shopPoint} from './shops.js'
 import {castMember} from './cast.js'
 import {rivalAt} from './rivals.js'
 import {keeperOf} from './keepers.js'
@@ -55,6 +57,8 @@ export function profileOf(d,npc,kind,i,stall){
   const at=folk[d.port.id].split(' ')[roles.indexOf(npc.role)]||'sailor'
   return {name:castMember(d.port.id,npc.role).name,kind:'settler',as:at,size:women.has(at)?.95:1}
  }
+ if(stall?.fare)return {...guard,kind:'guard',size:.98}
+ if(stall?.bankGuard)return {kind:'guard',as:'guard',size:1}
  if(stall?.keeper)return {...stall.keeper,kind:'merchant',size:women.has(stall.keeper.as)?.97:1}
  const host=stall?.host&&keeperOf(d.port.id)
  if(host)return {name:host.name,kind:'merchant',as:host.as,size:women.has(host.as)?.97:1.02,dye:host.dye}
@@ -91,8 +95,21 @@ export function vendorsOf(d){
   }
  }
  // Saved witness keys use the position in this list. Append new counters.
- for(const l of [...d.shops||[]].sort((a,b)=>Number(!!a.shop.people)-Number(!!b.shop.people)))for(const c of l.shop.counters){
+ for(const l of (d.shops||[]).filter(l=>!l.shop.bank).sort((a,b)=>Number(!!a.shop.people)-Number(!!b.shop.people)))for(const c of l.shop.counters){
   vendors.push({...c,...c.at,shop:l.shop.id})
  }
+ if(d.port.id==='crown')vendors.push({fare:true,reach:0,x:-2,z:29,y:1.29,a:Math.PI/2})
+ for(const l of d.shops||[])if(l.shop.guard){
+  for(const c of l.shop.counters)vendors.push({...c,...c.at,shop:l.shop.id})
+  const {x,z}=l.shop.guard
+  vendors.push({...shopPoint(l,x,z),y:l.y,a:l.a-.55,shop:l.shop.id,bankGuard:true,reach:0})
+ }
  return vendors
+}
+export function quayGuard(d,w,q){
+ if(d?.port.id!=='crown'||!q||q.swim||Math.abs(q.y-1.29)>1.35)return
+ const at=d.world(-2,29)
+ if(Math.hypot(q.x-at.x,q.z-at.z)>talkReach)return
+ const i=d.npc.length+d.paths.length+vendorsOf(d).findIndex(v=>v.fare)
+ if(!absent(w,townKey('crown',i)))return {...at,y:1.29,i}
 }

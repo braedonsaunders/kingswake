@@ -202,21 +202,23 @@ export function furnishShop(l,site,palette,witness){
     b.box('oak',honey,end+j*gap/2,.83,last.z,gap,.05,.23)
    }
   }
-  dresser(b.at(side.x,0,side.z,-f*PI/2),side.d,look)
-  const z=counters[0].z+1.28
-  b.round('brass',brass,0,2.57,z,.015,s.ceiling-2.57,.015,7)
-  b.lamp(0,2.6,z,1.16,{glow:2})
-  if(s.kind==='gun')guns(root,b,l)
-  else if(s.kind==='hardware')hardware(b,l)
-  else if(s.kind==='cloth')cloth(root,b,l)
-  else{
-   for(const c of counters){
-    const m=b.at(c.x,0,-Z+.68)
-    dresser(m,c.w,look)
-    m.put('ledger',-.43*Math.sign(c.x),1.06,c.z+Z-.68,.22,.7,null,0,-PI/2)
+  if(!s.bank){
+   dresser(b.at(side.x,0,side.z,-f*PI/2),side.d,look)
+   const z=counters[0].z+1.28
+   b.round('brass',brass,0,2.57,z,.015,s.ceiling-2.57,.015,7)
+   b.lamp(0,2.6,z,1.16,{glow:2})
+   if(s.kind==='gun')guns(root,b,l)
+   else if(s.kind==='hardware')hardware(b,l)
+   else if(s.kind==='cloth')cloth(root,b,l)
+   else{
+    for(const c of counters){
+     const m=b.at(c.x,0,-Z+.68)
+     dresser(m,c.w,look)
+     m.put('ledger',-.43*Math.sign(c.x),1.06,c.z+Z-.68,.22,.7,null,0,-PI/2)
+    }
    }
+   if(s.kind==='general')general(b,s)
   }
-  if(s.kind==='general')general(b,s)
  }
  dressShop(root,b,l,look,witness)
  const armed=counters.find(c=>c.armed)
@@ -283,6 +285,10 @@ export function storefront(site,l,palette){
    if(room){
     room.visible=inside||swing>0
     if(room.visible){clock+=dt;tickShopDressing(room,dt,clock)}
+    if(room.visible&&l.shop.bank){
+     const scale=w.shops?.[l.shop.id]?.scale
+     for(const [k,bar] of Object.entries(room.userData.pans))bar.visible=scale?.k===k&&scale.until>w.time
+    }
     const shot=room.getObjectByName('Under the till')
     if(shot){
      const a=w.shops?.[l.shop.id]?.alarm,elapsed=a?w.time-a.at:10

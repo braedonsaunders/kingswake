@@ -1,5 +1,6 @@
 import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
+import {banks} from './banking.js'
 import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
 import {founders,quarter} from './peoples.js'
 import {taproom} from './taproom.js'
@@ -186,6 +187,7 @@ export function survey(chart,port,bare=false){
    const foot=type==='tower'?(founders(port)==='elf'?1.27:1.15):1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
    if(options.use==='outskirts')item.row=backRows[id]?.[item.seed]
+   if(banks[id]?.seed===item.seed)item.row='B'
    if(item.row)addresses.push({item,block})
   }
   item.inside=item.room||item.hall||null
@@ -829,7 +831,7 @@ export function survey(chart,port,bare=false){
   addresses[outer]=addresses[inner]
   addresses[inner]=fish
  }
- for(const {item:l,block} of addresses){
+ for(const {item:l,block} of addresses.sort((a,b)=>Number(a.item.row==='B')-Number(b.item.row==='B'))){
   if(!shopRow(port,l.row))continue
   const porch=shopPoint(l,0,l.d/2+1.65)
   const front=world(porch.x,porch.z)

@@ -1,4 +1,7 @@
 import {sundayAt,deckY} from './longSlip.js'
+import {bearingIce,iceHeight} from './ice.js'
+import {grove,firstTitle,fireTarget,fireTask} from './firstFire.js'
+import {crowns,plusCoin} from './purse.js'
 import {calendar} from './season.js'
 import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
@@ -146,8 +149,14 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  return {...at,act:pick?.[2]||'',hidden:false,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
 }
 // Somebody with a post in a harbour town: 'west.market', 'oak.court', 'elm.local'.
-let chart=null
-export const setTowns=c=>{chart=c.source||c}
+let chart=null,localLake=null
+// Games share the surveyed shore, but each has its own sheet of ice.
+const lakes=new WeakMap()
+export const setTowns=(c,w)=>{chart=c.source||c;if(w)lakes.set(w,c);else localLake=c}
+function iceBank(step,w){
+ const atlas=lakes.get(w)||localLake||chart
+ return step.bank&&atlas&&bearingIce(atlas,...step.bank)
+}
 function townPerson(pid,role){
  const port=shores[pid],who=castMember(pid,role)
  if(!who)return null
@@ -193,7 +202,7 @@ export const normalizeBundle=bundle=>{
  const out={}
  for(const [k,v] of Object.entries(bundle)){
   const key=k==='marks'?'gold':k
-  if(Number.isFinite(v)&&v>0)out[key]=(out[key]||0)+Math.floor(v)
+  if(Number.isFinite(v)&&v>0)out[key]=key==='gold'?plusCoin(out[key]||0,v):(out[key]||0)+Math.floor(v)
  }
  return out
 }
@@ -207,7 +216,6 @@ export function stepCost(step){
  return {}
 }
 function goodName(k,n=1){
- if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
  if(n===1)return base.replace(/berries$/,'berry').replace(/(tools|rations|furs|arrows|oatcakes|ribs|caltrops)$/,word=>word.slice(0,-1))
  if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='ammo'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
@@ -215,7 +223,7 @@ function goodName(k,n=1){
 }
 export const bundleText=bundle=>{
  const clean=normalizeBundle(bundle)
- const parts=Object.entries(clean).map(([k,n])=>n+' '+goodName(k,n))
+ const parts=Object.entries(clean).map(([k,n])=>k==='gold'?crowns(n):n+' '+goodName(k,n))
  for(const [k,n] of Object.entries(bundle?.standing||{}))if(peoples[k])parts.push(peoples[k].many+' '+(n>0?'+':'')+n)
  return parts.join(' · ')
 }
@@ -291,6 +299,11 @@ export function readJob(id,book,atHand=false){
  }
  if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
  const index=min(max(0,record.s||0),flat.list.length)
+ if(id===grove&&!index&&record.fire){
+  const step={do:'settle',fire:record.fire}
+  const logs=[record.fire.id?'We lit a fire in West Bay. At night you can see it from the far bank.':'The mark is a suggestion. Find free ground in West Bay and use Build to place a bonfire with two timber.']
+  return {id,job:{...job,title:firstTitle},done:null,record,step,index,total:1,reward:{},after:'',changes:null,logs}
+ }
  const first=flat.list[index]
  let step=(record.iced===index&&first?.ice)||first||null
  if(atHand&&step)step=step.or||step.peace||step
@@ -299,6 +312,7 @@ export function readJob(id,book,atHand=false){
   if(line)step={...step,text:line+'\n\n'+step.text}
  }
  const logs=buildLogs(flat.list,index,branches)
+ if(id===grove&&book.firstNight)logs.unshift('We have a camp in West Bay.')
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
 function buildLogs(list,upto,branches){
@@ -456,8 +470,12 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const pose=sundayAt(time,w)
   return {...movingToWorld(step.x,step.z,pose),y:deckY+pose.y,area:'Sunday · High gallery',name:step.label,r:step.r,kind:step.do}
  }
+ if(iceBank(step,w)){
+  const [x,z]=step.bank
+  return {x,z,y:iceHeight,r:step.r,area:'On the ice',kind:step.do,name:step.winter||step.label,ice:true}
+ }
  if(step.trace)return patternTarget(step,time,w)
- if(step.do==='settle')return null
+ if(step.do==='settle')return step.fire?fireTarget(step.fire):null
  if(step.site&&['find','mend','choose'].includes(step.do)){
   const port=shores[step.site.split('.')[0]]
   const at=chart?townSite(step,district(chart,port),w):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
@@ -550,7 +568,7 @@ export function locateJob(entry,p,time=0,w=null){
  const range=hold?.by===p?.id&&Number.isFinite(hold?.x)&&Number.isFinite(hold.z)
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
- const here=(!!p?.travel&&(!p.travel.swim||entry.step?.trick==='bid')||onBoat)&&range<=target.r
+ const here=(!!p?.travel&&(!p.travel.swim||entry.step?.wet||entry.step?.trick==='bid')||onBoat)&&range<=target.r
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
 }
 
@@ -562,7 +580,7 @@ export function stepTask(entry,p,w){
  if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
- if(step.winter&&w&&calendar(w).season==='Winter')return step.winter
+ if(step.winter&&(step.bank?iceBank(step,w):w&&calendar(w).season==='Winter'))return step.winter
  if(step.hand)return 'West winch pinned · A friend can set the east sling, or go round and set it yourself'
  if(job.id==='tide.stair'&&step.do==='slay'){
   if(w?.province?.tracks?.['den:drowned/0']?.hp>0)return 'Dive at flood · throw the harpoon at ebb'
@@ -611,7 +629,7 @@ export function stepTask(entry,p,w){
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
   }
-  case 'settle':return 'Press B and light a fire where nobody lives'
+  case 'settle':return step.fire?fireTask(step.fire,p,w):'Press B and light a fire where nobody lives'
   case 'mend':return (step.label||'Mend')+' ('+bundleText(stepCost(step))+')'
   case 'choose':return step.label||(step.who?'Talk to '+(resolvePerson(step.who,job._place,w?.time)?.name||step.who):'Make a choice')
   default:return job.title

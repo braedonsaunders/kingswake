@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {chartSite} from '../shared/sites.js'
 import {settlements,bySettlement} from './chartSettlements.js'
 import {places,kinds} from '../shared/gazetteer.js'
@@ -24,13 +25,13 @@ const names=keys=>keys.map(k=>wares[k].name).join(', ')
 export function market(id,p){
  if(!trades[id])return ''
  const log=harbourNotes(p,id),cloth=log?.offers.find(o=>o.k==='cloth')
- return 'Sells '+names(trades[id][0])+'. Wants '+names(trades[id][1])+'.'+(cloth?.n?' Cloth was '+cloth.n+' crowns a crate on day '+(log.day+1)+'.':'')
+ return 'Sells '+names(trades[id][0])+'. Wants '+names(trades[id][1])+'.'+(cloth?.n?' Cloth was '+crowns(cloth.n)+' a crate on day '+(log.day+1)+'.':'')
 }
 
 export function spoils(c,state,short=false){
  if(state?.looted||state?.retired)return ''
  const {goods,marks}=c.size==null?{goods:c.reward,marks:6+c.rank*3}:takings(c,state?.round)
- const pay=marks+(goods.gold||0)+' crowns'
+ const pay=crowns(marks+(goods.gold||0))
  if(short)return pay
  return [pay,...Object.keys(goods).filter(k=>k!=='gold').map(k=>goods[k]+' '+(wares[k]?.name||k).toLowerCase())].join(' · ')
 }

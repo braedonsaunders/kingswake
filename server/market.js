@@ -1,3 +1,4 @@
+import {crowns as coinText} from '../shared/purse.js'
 import {earn,resident} from '../shared/regard.js'
 import {quote,sale,parcels} from '../shared/parcels.js'
 // Buying and selling over a harbour's counter. The hold of your own ship at the
@@ -55,28 +56,28 @@ export function marketAction(world,p,a){
   const limit=buy?forSale(d,k,d.folk.length):wantedNow(d,k,town.room(k)-d.stock[k])
   if(n>limit)return fail('This town can '+(buy?'sell':'buy')+' only '+limit+' '+name+'.')
   const gold=buy?asksFor(d,k,n):givesFor(d,k,n)
-  if(!gold)return fail('Bring enough for at least one crown.')
+  if(!gold)return fail('Bring enough for at least '+coinText(1)+'.')
   const lot={[k]:n}
-  if(!barter(at,buy?{gold}:lot,buy?lot:{gold},town))return fail(buy?'Check your crowns and space for the goods.':'You do not have enough '+name+'.')
-  return world.msg((buy?'Bought ':'Sold ')+n+' '+name+' for '+gold+(gold===1?' crown.':' crowns.'),'coin',p.id)
+  if(!barter(at,buy?{gold}:lot,buy?lot:{gold},town))return fail(buy?'Check your purse and space for the goods.':'You do not have enough '+name+'.')
+  return world.msg((buy?'Bought ':'Sold ')+n+' '+name+' for '+coinText(gold)+'.','coin',p.id)
  }
  if(a.op==='buy'){
   const crowns=costs(w,id,k,n,p)
   if(!crowns)return fail('Nobody here sells '+name+'.')
-  if(p.gold<crowns)return fail('That costs '+crowns+' crowns and you have '+p.gold+'.')
+  if(p.gold<crowns)return fail('That costs '+coinText(crowns)+' and you have '+coinText(p.gold)+'.')
   if(!exchange(at,{gold:crowns},{[k]:n})){
    const room=fits(p,k)+(ship?holdLimit(ship)-shipLoad(ship):0)
    return fail('You have room for '+Math.max(0,room)+' more.')
   }
   strike(w,id,k,n,1,p)
-  world.msg('+'+n+' '+name+'  ·  '+crowns+' crowns','coin',p.id)
+  world.msg('+'+n+' '+name+'  ·  '+coinText(crowns),'coin',p.id)
  }else{
   const crowns=pays(w,id,k,n,p)
-  if(!crowns)return fail('That is not worth a crown yet. Bring a few more.')
+  if(!crowns)return fail('Bring enough for '+coinText(1)+'.')
   if(!exchange(at,{[k]:n},{gold:crowns}))return fail('You do not have '+n+' '+name+'.')
   strike(w,id,k,n,-1,p)
   if(role(id,k)==='wants'&&crowns>=2)earn(p,{[resident(id,'market')]:1})
-  world.msg('Sold '+n+' '+name+'  ·  +'+crowns+' crowns','coin',p.id)
+  world.msg('Sold '+n+' '+name+'  ·  +'+coinText(crowns),'coin',p.id)
  }
  remember(p,w,id)
 }

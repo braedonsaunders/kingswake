@@ -1,5 +1,6 @@
 import {warrantSight} from './warrants.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
+import {crowns} from '../shared/purse.js'
 import {musterPoint} from '../shared/clanWars.js'
 import {struck} from './clanWars.js'
 import {helmsman} from './mates.js'
@@ -385,7 +386,7 @@ function cutter(world,e,s,step,d){
   const p=world.active.get(s.id),gold=min(8,Math.floor(p.gold/5))
   if(gold&&pay(p,{gold}))e.haul={gold,id:p.id}
   e.hookAt=0;e.run=true
-  world.msg(e.haul?'She took '+gold+' crowns! Bring her down to get them back.':'Nothing to steal. She’s off.','toll',p.id)
+  world.msg(e.haul?'She took '+crowns(gold)+'! Bring her down to get them back.':'Nothing to steal. She’s off.','toll',p.id)
   return
  }
  steer(world,e,step,bearing(e,offset(s,0,19)),d<32?1:3,e.hookAt?'Throwing hooks':'Coming up astern')

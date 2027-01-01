@@ -1,4 +1,5 @@
 import {shipParts,ownsPart,rigged} from '../shared/seaPrizes.js'
+import {banned,fences,gigNear,illicit,forbidden,parcelSize} from '../shared/tradeGoods.js'
 import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
@@ -38,7 +39,7 @@ const icons={
 const icon=k=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const button=(key,label,cls='',disabled=false)=>'<button class="'+cls+'" data-nav="'+esc(key)+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
-const coin=n=>'<span class="nv-coin">'+icon('coin')+n+'</span>'
+const coin=n=>'<span class="nv-coin">'+icon('coin')+crowns(n,true)+'</span>'
 const tabs={hull:'Hull',rig:'Sails',gun:'Arms',deck:'Build',paint:'Builder',contract:'Freight'}
 const labels={rig:'Rigging',cloth:'Sailcloth',battery:'Broadside',deck:'Foredeck',frame:'Hull works',hold:'Below deck',stern:'Stern defence'}
 const onboard=(s,key,part)=>s.owned.includes(key)||!part.cost
@@ -73,7 +74,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
     const stats=hull?[stat('L','Length',' m'),stat('mph','Speed',' mph'),stat('guns','Mounts a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
     items.push({id:place+'/'+id,name:v.name,art:hull?drawing(id,v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
-     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
+     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?yardNote(id,v):v.desc,stats,actions:{buy:'Preview'},preview:true})
    }
    if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
    if(items.length)sections.push({name,items,place})
@@ -92,6 +93,11 @@ export function yardStock(s,d,tab,slot,purse,choose){
  return {title:'Shipyard',keeper:tabs[tab],purse,sections,section:slot==='hull'?0:sections.findIndex(o=>o.place===slot)+1,
   line:'Preview fittings on your ship. Pay when you commission her. Shot is bought at once.',on:{buy:choose}}
 }
+function yardNote(id,v){
+ if(id==='frigate')return 'A trader’s ship. Eight crates earn more freight than the six aboard a Man-o’-War.'
+ if(id==='crown')return 'A warship. Her guns take the space a Frigate gives to freight.'
+ return v.type
+}
 function shelves(tab,d,h){
  return byTab[tab].map(slot=>{
   const v=slot==='hull'?h:slot==='battery'?h.shot:slot==='deck'?h.gun:fittings[slot][d.fit[slot]]
@@ -103,7 +109,7 @@ function lockers(autoRefill,refillBuy){
  return '<h4 id="nv-part-shot">Shot lockers</h4><p>Round shot never runs out. The rest is counted in broadsides.</p>'+
  button('shelf/shot','Buy shot ›','nv-out')+
  button('autoRefill',(autoRefill?'◆':'◇')+' Refill supplies from hold and stores on docking','nv-link')+
- button('refill',(refillBuy?'◆':'◇')+' Spend crowns to buy missing supplies and shot on docking','nv-link')
+ button('refill',(refillBuy?'◆':'◇')+' Spend coin to buy missing supplies and shot on docking','nv-link')
 }
 function colors(d,s){
  const mine=([k])=>!spoils(k)||s?.owned.includes(k)
@@ -117,7 +123,7 @@ function freight(s,chart,ports){
  const port=ports.find(q=>q.id===s.port)||chart.ports[0],km=q=>port.own?range(port,q)/1000:distanceKm(port.id,q.id)
  if(s.bill)return '<h4>Freight sealed</h4><p>'+(hulls[s.hull].plant==='tug'?'Timber tow included. ':'')+s.bill.cargo+' crates for '+(ports.find(q=>q.id===s.bill.to)?.name||'a harbour that is gone')+' · '+crowns(s.bill.pay)+' on arrival. Your course is laid when you cast off. '+(pad.on?'Use the wheel for the pilot, or steer her yourself.':'Press P for the pilot, or steer her yourself.')+'</p>'+button('release','Release cargo','nv-out')
  const offers=chart.ports.filter(q=>q!==port).sort((a,b)=>km(a)-km(b))
- return '<h4>Harbour dispatches</h4><p>Every crown you earn pays for ships and for building ashore. Freight fills your hold until delivery.</p>'+offers.map(q=>button('charter/'+q.id,
+ return '<h4>Harbour dispatches</h4><p>Your coin pays for ships and for building ashore. Freight fills your hold until delivery.</p>'+offers.map(q=>button('charter/'+q.id,
   '<span class="nv-row"><b>'+q.name+'</b>'+coin(travelCredit(specs(s),km(q)*1000))+'</span><small>'+km(q).toFixed(1)+(port.own?' km':' km by water')+(s.known.includes(q.id)?'':' &nbsp; · &nbsp; +18 first call')+'</small>','nv-part')).join('')
 }
 export function changed(s,d){return fitKey(s)!==fitKey(d)||s.name!==d.name}
@@ -125,7 +131,7 @@ export const pinTabs={rig:'rig',deck:'gun',stern:'gun',battery:'gun',hold:'deck'
 export function invoice(s,d,stock,ws,at){
  const lock=buildLock(ws,s,d)
  const order=estimate(s,d),cost=order?.cost,short=cost>stock.gold,bill=order&&rebuild(s,order,stock)
- const hint=lock||(!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?'Earn '+crowns(cost-stock.gold)+' from freight or salvage':'')
+ const hint=lock||(!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?stock.funded?'Add '+crowns(cost-stock.gold)+' to the fleet fund at a bank':'Earn '+crowns(cost-stock.gold)+' from freight or salvage':'')
  return (changed(s,d)?(bill?button('rebuild','Refit '+esc(s.name)+' &nbsp; '+coin(bill.gold)+'<small>'+(Object.keys(bill).length>1?'Use your materials':'Includes yard materials')+' · Keep name and cargo</small>','nv-out',!!lock||stock.gold<bill.gold):'')+(hint?'<span class="nv-short">'+hint+'</span>':'')+
  button('apply',cost?'Commission &nbsp; '+coin(cost):'Fit changes','nv-out',cost==null||short||!!lock)+button('reset','Discard changes','nv-link'):
  button('exchange','Supply 8 timber & 2 ore &nbsp; +'+coin(10),'nv-link',stock.wood<8||stock.ore<2))+
@@ -168,7 +174,7 @@ export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,w
   shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Cannon from tier 5':!d.powder?' · Learn powder at Hammer Point or Stone Keel':'')+'</p>'+lockers(autoRefill,refillBuy):'')
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
- return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
+ return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+(stock.funded?' · Fleet fund':'')+'</small>'+coin(stock.gold)+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
  '<nav>'+Object.entries(tabs).filter(([k])=>(k!=='rig'||!h.steam&&!h.oared)&&(k!=='gun'||!h.oared)).map(([k,label])=>button('tab/'+k,icon(k)+label,tab===k?'on':'')).join('')+'</nav>'+
  '<section>'+list+(tab==='hull'&&s.hull===d.hull?workbench(p,s):'')+'</section><footer id="nv-invoice">'+invoice(s,d,stock,ws,at)+'</footer></aside>'+
  '<div class="nv-preview"><div class="nv-inspect">'+button('camera/0','Profile')+button('camera/1','Deck')+button('camera/2','Stern')+button('pins',icon('wheel')+' Fittings',pins?'on':'')+'<span>'+(pad.on?cap('RS')+' Turn &nbsp; '+cap('LT')+cap('RT')+' Zoom':'Drag to turn &nbsp; · &nbsp; Scroll to zoom')+'</span></div>'+
@@ -213,18 +219,44 @@ function flagUI(s,p){
   '<p>Hoist out of sight. Keep your stern away. Firing under a borrowed flag costs 8 standing.</p>'+
   (hints.length?'<details><summary>Where to find the other flags</summary>'+hints.map(([id,text])=>'<p>'+colours[id].name+' · '+text+'</p>').join('')+'</details>':'')
 }
+function yellowPurse(s,w){
+ const gig=gigNear(s),lot=s.pocket,n=parcelSize,hidden=illicit(lot?.key)
+ const held=banned.filter(k=>s.goods?.[k]>=n)
+ const spot=o=>o.name+' · '+distanceLabel(range(o,s))+' · '+degrees(Math.atan2(o.x-s.x,s.z-o.z))
+ const buttonFor=(op,label)=>button('runCargo/'+op,label)
+ const lines=[],buttons=[]
+ if(gig)lines.push('“'+gig.line+'”')
+ if(hidden&&!gig){
+  const buyer=fences.filter(f=>f.sell[lot.key]).sort((a,b)=>range(a,s)-range(b,s))[0]
+  lines.push('Nearest buyer · '+spot(buyer)+' · '+crowns(buyer.sell[lot.key]))
+ }
+ if(s.search?.until>w.time)lines.push('Narrow Port customs · '+Math.ceil(s.search.until-w.time)+' seconds to inspection.')
+ if(!lot)for(const k of held)buttons.push(buttonFor('hide:'+k,'Hide '+n+' · '+forbidden[k].name))
+ if(hidden)buttons.push(buttonFor('lift','Lift board · '+lot.n+' × '+forbidden[lot.key].name))
+ if(gig){
+  if(gig.port!=='elm'||s.search?.passed)for(const [key,price] of Object.entries(gig.sell))if(held.includes(key)||lot?.key===key)buttons.push(buttonFor('sell:'+key,'Sell '+n+' · '+forbidden[key].name+' · '+crowns(price)))
+  for(const [key,price] of Object.entries(gig.buy))buttons.push(buttonFor('buy:'+key,'Buy '+n+' · '+forbidden[key].name+' · '+crowns(price)))
+ }
+ if(buttons.length)lines.push('Ease below 5 mph. One loose board hides ten. Customs searches the hold and your pack.')
+ const list=fences.map(o=>{
+  const quote=(book,what)=>Object.entries(book).map(([k,price])=>what+' '+forbidden[k].name.toLowerCase()+' · '+crowns(price)).join(' ')
+  return '<p><b>'+spot(o)+'</b><br>'+quote(o.buy,'Sells')+' '+quote(o.sell,'Buys')+'</p>'
+ }).join('')
+ return '<h4>Yellow purse · Forbidden freight</h4>'+lines.map(line=>'<p>'+line+'</p>').join('')+
+  '<div class="nv-flags">'+buttons.join('')+'</div><details><summary>Five fences · prices per ten</summary>'+list+'</details>'
+}
 function pocketUI(s,p,w){
  const rank=rankOf(p,'shoalwalkers'),lot=s.pocket
- if(!lot&&!rank)return ''
+ if(!lot&&!rank||illicit(lot?.key))return ''
  const act=(id,text)=>button('runCargo/'+id,text)
  const n=rank>=3?100:50
  if(!lot)return '<h4>Shoalwalkers · Seal '+n+' from the hold</h4><p>Ease below 5 mph. Carry at least 1,400 m. A search risks your cargo and a fine.</p><div class="nv-flags">'+
-  runs.map(o=>act(o.key,o.name+' · '+o.buyer+' · '+offerFor(w,p,o,n)+' crowns')).join('')+'</div>'
+  runs.map(o=>act(o.key,o.name+' · '+o.buyer+' · '+crowns(offerFor(w,p,o,n)))).join('')+'</div>'
  const o=runFor(lot.key),d=range(o,s)
  const bearing=Math.round((360+Math.atan2(o.x-s.x,s.z-o.z)*180/Math.PI)%360)
- return '<h4>'+o.name+' · '+lot.n+' hidden</h4><p>'+o.buyer+' · '+distanceLabel(d)+' · '+bearing+'° · '+offerFor(w,p,o,lot.n)+' crowns</p>'+
+ return '<h4>'+o.name+' · '+lot.n+' hidden</h4><p>'+o.buyer+' · '+distanceLabel(d)+' · '+bearing+'° · '+crowns(offerFor(w,p,o,lot.n))+'</p>'+
   '<p>Ease below 5 mph. Lose a search in fog, a darkened night or shallows under '+(rank>=4||p.jobs?.done?.['shoal.onion']?.e==='free'?'4.6':'2.25')+' m.</p><div class="nv-flags">'+
-  act('dark',lot.dark?'Show light':'Douse light')+(lot.hail?act('coin','Bribe · 9 crowns')+act('lie','Claim embassy freight · Needs convincing colours'):
+  act('dark',lot.dark?'Show light':'Douse light')+(lot.hail?act('coin','Bribe · '+crowns(9))+act('lie','Claim embassy freight · Needs convincing colours'):
   (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
 }
 export function wheelUI(s,mate,p,w){
@@ -233,9 +265,9 @@ export function wheelUI(s,mate,p,w){
   return button('fitting/'+k,'<b>'+(pad.on||s.relics?.[part.end]&&!rigged(s,k)?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use)
  }).join('')
  const c=s.winterCamp,f=s.freezeWatch
- const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+breakerFare(s)+' crowns for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
+ const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+crowns(breakerFare(s))+' for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
  return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
- '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
+ '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w)+yellowPurse(s,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
  const lines=[
@@ -256,7 +288,7 @@ export function guide(s,confirm){
  })
  const rows=sections[0]+sections[1]+'<div>'+sections[2]+sections[3]+'</div>'
  return '<div class="nv-overlay"><div class="nv-guide"><small>'+esc(s.name)+' &nbsp; / &nbsp; '+distanceLabel(s.total)+' sailed &nbsp; / &nbsp; '+s.victories+' victories</small><h2>Captain’s orders</h2><div>'+rows+'</div><p>Use chain or grape to disable a ship. When she strikes, come within 70 m and press '+(pad.on?'X':'F')+' to board or send the marines.</p>'+
- '<p>While aiming, gold means ready, orange means a hit and red means out of range. The teal arrow shows the wind.</p><footer>'+button(confirm?'tow':'rescue',confirm?'Confirm tow · lose freight & up to 4 crowns':'Tow to last port',confirm?'nv-warn':'')+button('back','Return to helm','nv-gold')+'</footer></div></div>'
+ '<p>While aiming, gold means ready, orange means a hit and red means out of range. The teal arrow shows the wind.</p><footer>'+button(confirm?'tow':'rescue',confirm?'Confirm tow · lose freight & up to '+crowns(4):'Tow to last port',confirm?'nv-warn':'')+button('back','Return to helm','nv-gold')+'</footer></div></div>'
 }
 // The lines are across. Go yourself, or send somebody.
 const storming=(s,e,tight,over)=>{

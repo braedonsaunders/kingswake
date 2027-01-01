@@ -193,7 +193,7 @@ test('Play find, ask, and choose on every branch with world changes and goods ac
   // Guide line reads in plain words: what to do, how far, what for.
   const guide=guideLine(readJob('test_ledger',p.jobs),p,w)
   assert.match(guide.text,/Check the well/)
-  assert.match(guide.text,/For 10 crowns/)
+  assert.match(guide.text,/For 100 silver/)
 
   // Step 0: find at the well.
   moveToJob(game,p,'test_ledger')
@@ -815,6 +815,8 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     const tgt=stepTarget(entry,game.w.time,game.w,p.id)
     assert(tgt,'missing step target on '+job.id+' step '+entry.index)
     if(!tgt.anywhere)standAt(p,tgt)
+    if(st.post&&!tgt.ice)p.travel.floatPost=st.post
+    if(st.wet&&!tgt.ice)Object.assign(p.travel,{swim:true,depth:1.6,y:-2.19})
     if(pair)standAt(mate,p.travel)
 
     if(st.do==='find'||st.do==='ask'){
@@ -931,7 +933,7 @@ test('absolute instructions name the destination even when the chapter opens els
 })
 
 test('job rewards and missing goods distinguish a single tool or berry from several',()=>{
- assert.equal(bundleText({tools:1,ore:6,gold:20}),'1 tool · 6 iron · 20 crowns')
+ assert.equal(bundleText({tools:1,ore:6,gold:20}),'1 tool · 6 iron · 200 silver')
  assert.equal(bundleText({food:1,juniper:1}),'1 ration · 1 juniper berry')
  assert.equal(bundleText({tools:2,juniper:3}),'2 tools · 3 juniper berries')
 })

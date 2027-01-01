@@ -120,6 +120,9 @@ export function registerMovingSite(spec){
     const prev=pose(prevT,state)
     const loc=movingToLocal(q.x,q.z,prev)
     const moved=movingToWorld(loc.lx,loc.lz,cur)
+    // A slip can lower its deck by more than a step while the rider
+    // reads a dialogue. Compare the feet with the floor in its new frame.
+    q.y+=movingWaveAt(loc.lx,loc.lz,cur)-movingWaveAt(loc.lx,loc.lz,prev)
     q.x=moved.x;q.z=moved.z
     const dyaw=(cur.yaw||0)-(prev.yaw||0)
     if(abs(dyaw)>1e-6&&Number.isFinite(q.yaw))q.yaw+=dyaw

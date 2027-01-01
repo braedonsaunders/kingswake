@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
@@ -185,23 +186,23 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    if(s.t>s.T+.2){s.m.removeFromParent();pears.splice(i,1)}}
  }
  function event(m){
-  if(m.op==='nose'){g.sound?.play('coin',.7);g.places?.say('An itch seen to','A crown, somewhat warm.',{kind:'Noses scratched',note:m.n+' / 18  ·  +1 crown',time:3.4});return}
+  if(m.op==='nose'){g.sound?.play('coin',.7);g.places?.say('An itch seen to','A crown, somewhat warm.',{kind:'Noses scratched',note:m.n+' / 18  ·  +'+crowns(1),time:3.4});return}
   const mine=m.id===g.p.id||m.by===g.p.id,near=g.walker&&hypot(g.walker.x-m.x,g.walker.z-m.z)<60,s=g.sound,r=rogues[m.who];if(!near&&!mine)return
   if(m.op==='look')return cry(m.who,'look',m)
   if(m.op==='snatch'){
    s?.near?.('snatch',m,g.walker||m);cry(m.who,'bump',m,{rank:4,wait:1})
-   if(mine){feel('hit',.7);g.jolt=g.clock;setTimeout(()=>g.places?.say('Stop, thief!',m.gold+' crowns, and the purse they were in.',{kind:'Somebody has had your pocket',time:3.4,now:true}),350)}
+   if(mine){feel('hit',.7);g.jolt=g.clock;setTimeout(()=>g.places?.say('Stop, thief!',crowns(m.gold)+', and the purse they were in.',{kind:'Somebody has had your pocket',time:3.4,now:true}),350)}
    return
   }
   if(m.op==='gift'){
    cry(m.who,'gift',m,{rank:4,wait:2});s?.near?.('coin',m,g.walker||m)
-   if(mine)setTimeout(()=>g.places?.say('There is something in your pocket',m.gold?m.gold+' crowns. They were not there before.':'It is a map, folded very small. It was not there before.',{kind:r.name+' was here',time:6,note:m.map?'J · Lake Book':''}),900)
+   if(mine)setTimeout(()=>g.places?.say('There is something in your pocket',m.gold?crowns(m.gold)+'. They were not there before.':'It is a map, folded very small. It was not there before.',{kind:r.name+' was here',time:6,note:m.map?'J · Lake Book':''}),900)
    return
   }
   if(m.op==='run'||m.op==='trip')return cry(m.who,m.op,m)
-  if(m.op==='away'){cry(m.who,'away',m);if(mine)g.places?.say('Gone',m.gold+' crowns went round a corner, and did not come out of the other side.',{kind:r.name,time:5,now:true});return}
+  if(m.op==='away'){cry(m.who,'away',m);if(mine)g.places?.say('Gone',crowns(m.gold)+' went round a corner, and did not come out of the other side.',{kind:r.name,time:5,now:true});return}
   if(m.op==='slipped'){if(mine){page=null;g.places?.say(r.name+' has gone','You were thinking about it for quite a long time.',{kind:'While you were thinking',time:4})}return}
-  if(m.op==='nabbed'){s?.near?.('guard-whistle',m,g.walker||m);if(mine)setTimeout(()=>g.places?.say('The watch had an arm out',m.gold+' crowns, back again. '+r.name+' will be in the square, if you should want a word.',{kind:r.name+' ran the wrong way',time:6,now:true}),500);return}
+  if(m.op==='nabbed'){s?.near?.('guard-whistle',m,g.walker||m);if(mine)setTimeout(()=>g.places?.say('The watch had an arm out',crowns(m.gold)+', back again. '+r.name+' will be in the square, if you should want a word.',{kind:r.name+' ran the wrong way',time:6,now:true}),500);return}
   if(m.op==='caught'){
    s?.near?.('collapse',m,g.walker||m);cry(m.who,'caught',m,{rank:4,wait:1})
    if(m.by!==g.p.id)return
@@ -273,11 +274,11 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
  function talk(e,at,m){
   const r=rogues[e.who],line=at==='empty'?empty:pages[e.who][at],key=(g.p.gold||0)>=10
   const say=e.kind==='down'?['down','grudge','twice'].includes(at)?[['Whistle for the watch','watch'],['“Go on, then. Off you go.”','free'],at!=='twice'&&g.p.gold>=4&&['“Twice as much says you cannot do it again.”','again']].filter(Boolean):[]
-   :at==='boards'||at==='pear'?[has('pear')&&['Throw a pear','pear'],['Pay for the key · 10 crowns','out',!key]].filter(Boolean):[]
+   :at==='boards'||at==='pear'?[has('pear')&&['Throw a pear','pear'],['Pay for the key · '+crowns(10),'out',!key]].filter(Boolean):[]
   const back=e.kind==='down'&&say.length?'Think about it':'Carry on'
   const face=e.kind==='down'||e.kind==='gone'&&all.get(e.who)?.group.visible&&all.get(e.who)!==prisoner?all.get(e.who):prisoner
   g.converse({id:'rogue',name:town?.port.name||''},{id:'rogue',face:r&&face,talk:{name:r?r.name+', '+r.title.toLowerCase():'The stocks',title:r?r.title:'In the square',nodes:{first:{text:line,leave:back,
-   choices:say.map(([say,op,no])=>({say,op,why:no?'You have '+Math.floor(g.p.gold||0):''}))}}},pick:c=>{
+   choices:say.map(([say,op,no])=>({say,op,why:no?'You have '+crowns(g.p.gold||0):''}))}}},pick:c=>{
    const to=c.op
    send('thief',{op:to,who:e.who})
    if(to==='watch')g.sound?.play('guard-whistle',.9)

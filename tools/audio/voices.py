@@ -5,6 +5,8 @@
   python voices.py --check    list the takes that did not match their text
   python voices.py --again a/b c/d    record these again
 
+Speech ships as mono Opus in WebM. --build reads the original provider downloads from
+KW_AUDIO_WORK/takes, publishes the index, then retires the old speech files.
 Takes stay outside the repo. A take is kept while its text, direction and voice stay the same.
 """
 import concurrent.futures as pool, difflib, json, re, subprocess, sys, threading
@@ -114,38 +116,67 @@ def master(source, target, shout, pitch=1):
     w[:300] *= np.linspace(0, 1, 300)
     w[-2600:] *= np.linspace(1, 0, 2600) ** 1.5
     target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-map_metadata', '-1',
-                    '-ar', '24000', '-codec:a', 'libmp3lame', '-q:a', '7', str(target)], input=w.astype(np.float32).tobytes(), check=True)
+    # The take is the original provider download. Never feed a public master back
+    # into this encoder. Bitexact muxing keeps the WebM IDs stable for caching.
+    temp = target.with_suffix('.webm.tmp')
+    try:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-',
+                        '-map_metadata', '-1', '-ar', '24000', '-ac', '1', '-c:a', 'libopus', '-application', 'voip',
+                        '-b:a', '28k', '-vbr', 'on', '-frame_duration', '40', '-fflags', '+bitexact', '-f', 'webm', str(temp)],
+                       input=w.astype(np.float32).tobytes(), check=True)
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
     return round(len(w) / rate, 2)
 
 
 def build(script):
-    index, keep = {'lines': {}, 'barks': {}}, set()
+    index, keep = {'ext': 'webm', 'lines': {}, 'barks': {}}, set()
+    OUT.mkdir(parents=True, exist_ok=True)
+    bank = OUT / 'index.json'
+    previous = json.loads(bank.read_text()) if bank.exists() else {}
+    bank_time = bank.stat().st_mtime if previous else 0
+    durations = {c[0]: c[1] for clips in previous.get('lines', {}).values() for c in clips}
+    for events in previous.get('barks', {}).values():
+        durations.update((c[0], c[1]) for clips in events.values() for c in clips)
+    # An empty or partial KW_AUDIO_WORK must not erase already published speech.
+    missing = [f for f in durations if not (TAKES / (f + '.mp3')).is_file()]
+    if missing:
+        raise RuntimeError(f'{len(missing)} original takes missing under {TAKES}, starting with {missing[0]}')
 
-    def one(clip, shout=False):
-        source, target = paths(clip)[0], OUT / (clip['file'] + '.mp3')
+    def one(clip, shout):
+        source, target = paths(clip)[0], OUT / (clip['file'] + '.webm')
         if not source.exists(): return None
-        stamp = target.with_suffix('.mp3')
-        if not stamp.exists() or stamp.stat().st_mtime < source.stat().st_mtime or '--master' in sys.argv:
-            cast = script['cast'][clip['who']]
-            return master(source, target, shout, cast[3] if len(cast) > 3 else 1)
-        return round(float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(target)],
-                                          capture_output=True, text=True).stdout), 2)
+        if (previous.get('ext') == index['ext'] and clip['file'] in durations and '--master' not in sys.argv
+                and target.exists() and source.stat().st_mtime <= target.stat().st_mtime <= bank_time):
+            return durations[clip['file']]
+        cast = script['cast'][clip['who']]
+        return master(source, target, shout, cast[3] if len(cast) > 3 else 1)
+
+    # Several lines can share one take. Only one worker writes each path.
+    clips = {}
+    for line in script['lines']:
+        for c in line['clips']: clips.setdefault(c['file'], c)
     with pool.ThreadPoolExecutor(6) as crew:
-        for line, times in [(l, [crew.submit(one, c) for c in l['clips']]) for l in script['lines']]:
-            times = [t.result() for t in times]
+        jobs = {name: crew.submit(one, c, False) for name, c in clips.items()}
+        for line in script['lines']:
+            times = [jobs[c['file']].result() for c in line['clips']]
             if None in times: print('missing', line['id']); continue
-            keep.update(OUT / (c['file'] + '.mp3') for c in line['clips'])
+            keep.update(OUT / (c['file'] + '.webm') for c in line['clips'])
             many = len(line['clips']) > 1
             index['lines'][line['key']] = [[c['file'], t, c['who']] + ([c['text']] if many else []) for c, t in zip(line['clips'], times)]
         for cry, t in [(c, crew.submit(one, c, True)) for c in script['barks']]:
             if t.result() is None: print('missing', cry['file']); continue
-            keep.add(OUT / (cry['file'] + '.mp3'))
+            keep.add(OUT / (cry['file'] + '.webm'))
             index['barks'].setdefault(cry['who'], {}).setdefault(cry['event'], []).append([cry['file'], t.result(), cry['text']])
-    for old in OUT.rglob('*.mp3'):
-        if old not in keep: old.unlink()
-    (OUT / 'index.json').write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')))
-    print(len(index['lines']), 'lines,', len(script['barks']), 'barks,', round(sum(f.stat().st_size for f in OUT.rglob('*.mp3')) / 1e6, 1), 'MB')
+    # Publish the complete index before retiring the old format.
+    temp = bank.with_suffix('.json.tmp')
+    temp.write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')))
+    temp.replace(bank)
+    for pattern in ('*.mp3', '*.webm'):
+        for old in OUT.rglob(pattern):
+            if old not in keep: old.unlink()
+    print(len(index['lines']), 'lines,', len(script['barks']), 'barks,', round(sum(f.stat().st_size for f in keep) / 1e6, 1), 'MB')
 
 
 def main():

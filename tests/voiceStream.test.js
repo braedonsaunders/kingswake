@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync,mkdirSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {hashOf} from '../server/library.js'
 import {resolve} from 'node:path'
 import {buildVoiceShards} from '../tools/voicePlugin.mjs'
+import {assetPlugin} from '../tools/assetPlugin.mjs'
 import {unspoken} from '../tools/audio/script.mjs'
 import {Sound} from '../src/audio.js'
 import {lineKey,story} from '../src/soundbank.js'
@@ -10,6 +13,44 @@ import {lineKey,story} from '../src/soundbank.js'
 const root=resolve(import.meta.dirname,'..')
 const rawIndex=JSON.parse(readFileSync(resolve(root,'public/sound/voice/index.json'),'utf8'))
 const built=buildVoiceShards(root)
+const ext=rawIndex.ext??'mp3'
+const clipUrl=new RegExp('^/v/[A-Za-z0-9_-]{10}/sound/voice/.+[.]'+ext+'$')
+
+test('a WebM bank hashes the Opus bytes and serves the same extension in development and release',t=>{
+ const dir=mkdtempSync(resolve(tmpdir(),'kw-voice-'))
+ t.after(()=>rmSync(dir,{recursive:true,force:true}))
+ const voice=resolve(dir,'public/sound/voice')
+ mkdirSync(voice,{recursive:true})
+ const index={ext:'webm',lines:{abcd:[['one',2,'pilot'],['two',2,'mate']]},barks:{}}
+ writeFileSync(resolve(voice,'index.json'),JSON.stringify(index))
+ writeFileSync(resolve(voice,'one.webm'),'Opus')
+ writeFileSync(resolve(voice,'two.mp3'),'MP3')
+ const sound=new Sound({})
+ sound.voiceList=index
+ assert.equal(sound.voiceUrl('one'),'/sound/voice/one.webm')
+ const {shards,manifestName}=buildVoiceShards(dir)
+ sound.voiceManifest=JSON.parse(shards.get(manifestName))
+ sound.voiceList={lines:{},barks:{}}
+ sound.voiceHashes=JSON.parse(shards.get('l.d.'+sound.voiceManifest.buckets.d+'.json')).hashes
+ assert.equal(sound.voiceUrl('one'),'/v/'+hashOf('Opus')+'/sound/voice/one.webm')
+ assert.equal(sound.voiceHashes.two,hashOf('MP3'))
+ const assets=assetPlugin()
+ assets.configResolved({command:'build',publicDir:resolve(dir,'public')})
+ const {code}=assets.transform('/*__KW_ASSETS__*/{}','/src/asset.js')
+ assert.deepEqual(Object.keys(JSON.parse(code)),['/sound/voice/index.json'])
+})
+
+test('a missing WebM on a static host plays the MP3 of the same line',async t=>{
+ const sound=new Sound({}),calls=[]
+ sound.ctx=makeFakeCtx()
+ sound.voiceList={ext:'webm'}
+ t.mock.method(globalThis,'fetch',async url=>{
+  calls.push(url)
+  return url.endsWith('.webm')?new Response(null,{status:404}):new Response(new Uint8Array(2048))
+ })
+ assert.equal((await sound.decode('voice/pilot/meet')).length,2048)
+ assert.deepEqual(calls,['/sound/voice/pilot/meet.webm','/sound/voice/pilot/meet.mp3'])
+})
 
 function makeFakeCtx(){
  return {
@@ -73,7 +114,7 @@ test('Sound streams voice shards lazily, resolves immutable clip URLs, and evict
    assert.ok(body,'missing shard '+name)
    return {ok:true,status:200,headers:new Map(),async json(){return JSON.parse(body)}}
   }
-  assert.match(url,/^\/v\/[A-Za-z0-9_-]{10}\/sound\/voice\/.+\.mp3$/,'clip URL must be content-hashed: '+url)
+  assert.match(url,clipUrl,'clip URL must be content-hashed: '+url)
   return {ok:true,status:200,headers:new Map(),async arrayBuffer(){return new ArrayBuffer(2048)}}
  }
  try{
@@ -89,12 +130,12 @@ test('Sound streams voice shards lazily, resolves immutable clip URLs, and evict
   await sound.index('voice')
   assert.deepEqual(fetched,[built.manifestUrl])
 
-  // Speaking a non-story line fetches only the single bucket needed + its immutable MP3 clip.
+  // Speaking a non-story line fetches only the single bucket needed + its immutable clip.
   const sampleKey=Object.keys(rawIndex.lines).find(k=>!built.shards.get(built.manifestName).includes(k))
   const [sampleFile]=rawIndex.lines[sampleKey][0]
   // Put a known line directly via ensureVoiceBucket and verify voiceUrl is immutable.
   await sound.ensureVoiceBucket(sampleKey.slice(-1))
-  assert.match(sound.voiceUrl(sampleFile),/^\/v\/[A-Za-z0-9_-]{10}\/sound\/voice\/.+\.mp3$/)
+  assert.match(sound.voiceUrl(sampleFile),clipUrl)
   assert.equal(fetched.length,2,'only manifest + 1 bucket fetched')
 
   // Bark speaker loads only that speaker shard.
@@ -180,7 +221,7 @@ test('missing recording at runtime falls back to another recorded line of the sa
    assert.ok(body,'missing shard '+url)
    return {ok:true,status:200,headers:new Map(),async json(){return JSON.parse(body)}}
   }
-  if(url.includes('/'+broken+'.mp3'))return {ok:false,status:404,headers:new Map()}
+  if(url.includes('/'+broken+'.'+ext))return {ok:false,status:404,headers:new Map()}
   return {ok:true,status:200,headers:new Map(),async arrayBuffer(){return new ArrayBuffer(2048)}}
  }
  try{

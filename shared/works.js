@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 // What a town of one's own is made of. Metres, in the building's own frame,
 // with its front at +z. Nothing here is a mere menu entry: every place of work
 // has a spot where somebody stands and does it.
@@ -29,7 +30,7 @@ export const works={
   desc:'Move provisions below ground to make room for 250 more of each good in the town store.',
   solids:[[0,-.35,4.4,3.8,2.3],[0,1.8,2,1,1.65]]},
  shoreGun:{name:'Shore gun',group:'guard',w:5,d:5,cost:{wood:12,stone:8,ore:8},jobs:2,job:'militia',needs:'shore',grade:1,
-  desc:'Hire militia in the Town Book for 6 crowns each. Fires on raiders and hostile ships within 330 m. A second gunner reloads faster.',
+  desc:'Hire militia in the Town Book for '+crowns(6)+' each. Fires on raiders and hostile ships within 330 m. A second gunner reloads faster.',
   solids:[[0,0,1.7,2.6,1.65],[-1.9,-1.65,.8,.8,.95],[1.9,-1.65,.8,.8,.95]],
   spots:[[-1.29,-.25,1.57,'gaze'],[1.29,-.25,-1.57,'gaze']]},
  smallChest:{name:'Small chest',group:'work',w:1.2,d:.76,cost:{wood:8},capacity:400,
@@ -38,8 +39,8 @@ export const works={
  largeChest:{name:'Large chest',group:'work',w:1.8,d:.94,cost:{wood:20,ore:2},capacity:1200,
   desc:'An iron-bound chest. Holds 1,200 weight. Lock it to keep the contents private.',
   solids:[[0,0,1.78,.92,1.02]]},
- camp:{name:'Founding fire',group:'found',w:6,d:6,cost:{wood:2},beds:0,
-  desc:'Light a fire and give the place a name. A boat with two settlers will see the smoke.',
+ camp:{name:'Bonfire',group:'found',w:6,d:6,cost:{wood:2},beds:0,
+  desc:'Found a camp on free ground. Cook at the fire, build and craft nearby. Two settlers will see the smoke.',
   solids:[[0,0,1.2,1.2,.6],[-2.45,-2.3,.4,.4,4],[1.9,-2.05,2.05,1.8,1.5]],
   spots:[[0,1.75,0,'warm'],[1.75,0,1.571,'warm'],[-1.75,0,-1.571,'warm'],[1.3,1.3,.785,'warm'],[-1.3,1.3,-.785,'warm'],[0,-1.9,3.142,'warm'],[-1.35,-1.3,-2.356,'warm']]},
  cabin:{name:'Settlers’ cabin',group:'home',w:5,d:4,floor:true,cost:{wood:8,stone:2},beds:2,

@@ -1,9 +1,20 @@
+import {tradeGoods} from '../shared/tradeGoods.js'
+import {sample} from './tradeModels.js'
+import {pennies} from './pennies.js'
+import {valuables} from '../shared/goods.js'
+import {valuableModel} from './valuables.js'
 import {stock} from '../shared/materials.js'
 import * as T from 'three'
 import {firearm} from './firearms.js'
 
 // The pack turntable and the workshop share the same objects and lighting.
 export function smallGoods(k){
+ if(Object.hasOwn(tradeGoods,k))return sample(k)
+ if(Object.hasOwn(valuables,k)){
+  const m=valuableModel(k)
+  m.rotation.set(k.endsWith('Bar')?-.54:.21,-.26,k.endsWith('Bar')?.13:.51)
+  return m
+ }
  // The bayonet is the very one that goes on the musket.
  if(k==='bayonet'){const m=firearm('musket'),o=new T.Group(),b=m.parts.blade;b.visible=true;b.position.set(0,0,0);b.rotation.y=-Math.PI/2;o.add(b);return o}
  if(stock[k]){
@@ -22,7 +33,8 @@ export function smallGoods(k){
   g.rotation.set(.55,-.48,.1)
   return g
  }
- if(!['glass','gold','fed','rest','both','edge'].includes(k))return
+ if(['gold','mixedCoin','silverPenny','copperPenny'].includes(k))return pennies(k)
+ if(!['glass','fed','rest','both','edge'].includes(k))return
  const group=new T.Group(),brass=0xe39d3a,steel=0x9fb2bc,oak=0x603424
  const put=(geo,color,x,y,z,metalness=.1)=>{
   const o=new T.Mesh(geo,new T.MeshStandardMaterial({color,metalness,roughness:.39}))
@@ -35,12 +47,6 @@ export function smallGoods(k){
   const o=put(new T.SphereGeometry(.515,40,24),0x76babf,0,0,0,.42)
   o.scale.z=.29;group.rotation.y=-.46
   for(let i=1;i<7;i++)ring(0,0,.15-i*i*.0016,i*.068,.007)
- }else if(k==='gold'){
-  for(const [x,z,n] of [[-.32,-.25,7],[.31,.04,4],[-.28,.36,2]]){
-   for(let i=0;i<n;i++)cyl(i%2?0xe4a443:0xffc55d,x+.01*Math.sin(i),.071*i,z,.31,.067)
-   ring(x,n*.071-.03,z,.264,.017).rotation.x=1.571
-   put(new T.OctahedronGeometry(.17),0xffcf6a,x,n*.071-.027,z,.4).scale.y=.3
-  }
  }else if(k==='fed'){
   cyl(0x6b2635,0,0,0,.32,.64,.35);cyl(0x8e3743,0,.39,0,.35,.15,.13)
   cyl(brass,0,.53,0,.125,.22);cyl(oak,0,.7,0,.106,.14)

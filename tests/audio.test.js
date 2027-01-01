@@ -20,22 +20,27 @@ const list=k=>JSON.parse(readFileSync(new URL(k+'/index.json',home)))
 const tree=(dir='')=>readdirSync(new URL(dir,home),{withFileTypes:true}).flatMap(e=>e.isDirectory()?tree(dir+e.name+'/'):[dir+e.name])
 
 test('every written line and every cry is recorded, by the right person',()=>{
- const {lines,barks}=list('voice'),used=new Set()
+ const {lines,barks,ext='mp3'}=list('voice'),used=new Set()
+ assert.ok(['mp3','webm'].includes(ext))
+ const recorded=name=>{
+  const path='voice/'+name
+  const clip=existsSync(new URL(path+'.'+ext,home))?path+'.'+ext:path+'.mp3'
+  used.add(clip)
+  return existsSync(new URL(clip,home))
+ }
  for(const {id,key,clips} of script()){
   if(unspoken.test(id)){assert.ok(!lines[key],id+' has its voice: take it off the list');continue}
   assert.ok(lines[key],'No recording of '+id)
   assert.deepEqual(lines[key].map(c=>c[2]),clips.map(c=>c.who),id)
   for(const [name,seconds] of lines[key]){
-   used.add('voice/'+name+'.mp3')
-   assert.ok(seconds>.2&&existsSync(file('voice/'+name)),name)
+   assert.ok(seconds>.2&&recorded(name),name)
   }
  }
  assert.equal(Object.keys(lines).length,script().filter(l=>!unspoken.test(l.id)).length,'The index holds lines that are no longer in the game')
  for(const {who,event,file:name,text} of shouts()){
-  used.add('voice/'+name+'.mp3')
-  assert.ok(barks[who]?.[event]?.some(c=>c[0]===name&&c[2]===text)&&existsSync(file('voice/'+name)),name)
+  assert.ok(barks[who]?.[event]?.some(c=>c[0]===name&&c[2]===text)&&recorded(name),name)
  }
- for(const name of tree('voice/'))if(name.endsWith('.mp3'))assert.ok(used.has(name),'Nobody says '+name)
+ for(const name of tree('voice/'))if(/\.(mp3|webm)$/.test(name))assert.ok(used.has(name),'Nobody says '+name)
 })
 test('every effect, bed, track and stinger exists and nothing is left over',()=>{
  const fx=list('fx'),music=list('music'),names=new Set()

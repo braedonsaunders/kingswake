@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {caves,caveById} from '../shared/caves/index.js'
 import {hollow,caveStep,besideCart} from '../shared/caves/ground.js'
 import {railCurve,cartPose,cartDepth,liftLevels,liftY} from '../shared/caves/rails.js'
@@ -90,7 +91,7 @@ export function caveAction(world,p,a){
    else if(th.once==='player')p.caveFinds[key]=now
    world.emit({type:'cave',op:'thing',cave:c.id,id:th.id,by:p.id,only:p.id,text:th.text,give:th.give})
    const parts=[]
-   if(th.give.gold)parts.push(`+${th.give.gold} crowns`)
+   if(th.give.gold)parts.push(`+${crowns(th.give.gold)}`)
    if(th.give.ore)parts.push(`+${th.give.ore} ore`)
    if(th.give.ammo)parts.push(`+${th.give.ammo} Ammo`)
    const bonus=parts.length?` (${parts.join(', ')})`:''

@@ -134,3 +134,6 @@
 .writ span {margin-left:auto}
 .writ div {margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .writ small {display:block;margin-top:16px;color:var(--lit);line-height:1.4}
+.hearing p {border-block:1px solid #d8b16a55;padding:16px 0;font:18px/1.55 var(--body,serif);color:#f3e4be}
+.hearing div button:last-child:nth-child(odd) {grid-column:1/-1}
+@media(max-width:570px){.hearing div {grid-template-columns:1fr}}

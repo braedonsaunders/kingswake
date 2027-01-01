@@ -6,14 +6,14 @@ export const trades={
   ['L2','chandler','bellows',4],
   ['L3','charts','glasshouse',0,'krell'],
   ['L4','jeweller','bellows',0],
-  ['R1','healer','bellows',2,'elf']
+  ['R1','healer','bellows',2,'elf'],['B','bank']
  ],
  salt:[['L0','market','deux',1],['R1','stable','deux',4]],
  lamp:[['L2','jeweller','bellows',3],['R1','chandler','glasshouse',4]],
  pine:[['L1','fletcher','vieux',0],['R3','healer','vieux',2]],
  kiln:[['L2','tanner','bellows',1],['L3','market','deux',0]],
- elm:[['L1','charts','vieux',3,'elf'],['R1','stable','deux',3,'elf'],['R2','tanner','vieux',4,'orc'],['L3','chandler','glasshouse',3,'dwarf']],
- saint:[['L2','market','vieux',1,'elf'],['L3','healer','deux',2,'vesk'],['L4','baker','glasshouse',2,'elf'],['R3','fletcher','lake',0,'krell']],
+ elm:[['L1','charts','vieux',3,'elf'],['R1','stable','deux',3,'elf'],['R2','tanner','vieux',4,'orc'],['L3','chandler','glasshouse',3,'dwarf'],['B','bank']],
+ saint:[['L2','market','vieux',1,'elf'],['L3','healer','deux',2,'vesk'],['L4','baker','glasshouse',2,'elf'],['R3','fletcher','lake',0,'krell'],['B','bank']],
  drift:[['L0','chandler','lake',1],['R0','charts','lake',2,'human']],
  west:[['R2','baker','lake',3]],
  oak:[['R1','tanner','lake',4]],
@@ -32,7 +32,7 @@ export const backRows={
  kiln:{514912222:'L3'},pine:{836616951:'R3'}
 }
 export const tradeNames={
- baker:'Bakehouse',chandler:'Chandlery',charts:'Charts',jeweller:'Jeweller',healer:'Herbalist',
+ bank:'Bank',baker:'Bakehouse',chandler:'Chandlery',charts:'Charts',jeweller:'Jeweller',healer:'Herbalist',
  market:'Fish & Game',stable:'Stables',tanner:'Tannery',fletcher:'Fletcher'
 }
 const welcomes={

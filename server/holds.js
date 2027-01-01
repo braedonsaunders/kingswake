@@ -3,10 +3,11 @@ import {mineRoute,minerAt} from '../shared/mineWorks.js'
 import {claimWall} from '../shared/resources.js'
 import {bargain} from './factions.js'
 import {castOff as fishingCast,duration as tripTime} from '../shared/fishingTrip.js'
+import {litTogether} from './firstFire.js'
 import {enlist,fireBattery} from './shoreGun.js'
 import {batch,townTools,extraWood,forestProduct,inRange,locked,localError,resourcesAt,specialists} from '../shared/industry.js'
 import {reserveAt} from '../shared/reserves.js'
-import {again,seams,seamAt,yieldOf} from '../shared/materials.js'
+import {seamRest,seams,seamAt,yieldOf} from '../shared/materials.js'
 import {frozenFields} from '../shared/season.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {workerKey,absent} from '../shared/citizens.js'
@@ -54,6 +55,7 @@ export function found(world,p,b){
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
  const h={id:b.id,name,x:b.x,z:b.z,sideSign:true,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)
  const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
+ litTogether(world,b)
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
 const slim=({stock,kept,finished,provisions,waiting,ate,wear,burnt,later,stood,had,askedFor,matterAt,wedAt,occasions,arrivals,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
@@ -353,7 +355,7 @@ export function open(world,h){
    const output=mine?seam?{[seam]:yieldOf(n,seam)}:{ore:3}:{stone:round(3*(traits[q.t].load||1)),ore:random()<.7?1:0}
    if(!mine&&seam)output[seam]=yieldOf(n,seam)
    if(mine&&(!room(output)||!['rich',seam||'ore'].includes(madeAt(mine))||q.j!==mine.id||!v.builds.includes(mine)))return false
-   if(seam)(v.picked??={})['r'+n.id]=round(now()+again)
+   if(seam)(v.picked??={})['r'+n.id]=round(now()+seamRest(seam))
    delete v.damage[n.id];v.felled[n.id]=c.gone(n);c.feet.forget(n.x,n.z,3);sound(n,'shatter');blunt(c,1.1)
    q.haul=output
    if(mine)q.haulFrom=mine.id

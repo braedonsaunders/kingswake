@@ -1,3 +1,4 @@
+import {readCoins} from '../server/coinSave.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
@@ -9,7 +10,7 @@ import {startSpot} from '../shared/start.js'
 
 test('aircraft owners are paid once and wagons keep their drivers, loads and equipment',()=>{
  const world=new World(),a=world.add('a','A'),b=world.add('b','B')
- const save=JSON.parse(JSON.stringify(world.save())),land=save.w.province
+ const save=JSON.parse(JSON.stringify(readCoins(world.save()))),land=save.w.province
  const owner=save.people.a,guest=save.people.b
  for(const [id,kind,cost] of [[91,'car',147],[92,'plane',187],[93,'car'],[94,'buggy',23],[95,'tractor',15]])land.vehicles[id]={id,owner:a.id,kind,cost,x:0,y:0,z:0,yaw:0,v:0}
  land.trunks={91:{goods:{wood:14}},92:{goods:{ore:5},rack:{bow:[2,18],drill:[1,4]}},94:{goods:{ore:1}}}
@@ -45,7 +46,7 @@ test('aircraft owners are paid once and wagons keep their drivers, loads and equ
 test('an old slipway and its unfinished work are returned on the first load from disk',()=>{
  const dir=mkdtempSync(join(tmpdir(),'old-lake-')),file=join(dir,'lake.json')
  try{
-  const world=new World(),p=world.add('a','A'),saved=world.save()
+  const world=new World(),p=world.add('a','A'),saved=readCoins(world.save())
   saved.w.province.builds.push({id:81,kind:'airSlip',owner:p.id,paid:{gold:17,wood:2},planeStage:1})
   saved.w.province.vehicles={82:{id:82,kind:'plane',owner:p.id,cost:147}}
   let lake=world

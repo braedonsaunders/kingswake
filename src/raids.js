@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {crest} from './bandColours.js'
 import {safe} from './townBook.js'
 import {byRoad} from '../shared/marches.js'
@@ -47,7 +48,7 @@ export function makeRaids(g){
   if(!o.retire){
    const peace={say:'Let us have a day of peace.',op:'peace'}
    if(grubb)nodes.first.choices.push(peace)
-   else nodes.first={text:'“'+f.quip+'”',tail:assaults[u.c.stage].hint,choices:[peace,...o.gold>=o.price?[{say:'Pay '+o.price+' crowns',op:'pay'}]:[],{say:'Count how many of us there are.',op:'count'},{say:'You will have to take it.',op:'fight'}],leave:'Wait'}
+   else nodes.first={text:'“'+f.quip+'”',tail:assaults[u.c.stage].hint,choices:[peace,...o.gold>=o.price?[{say:'Pay '+crowns(o.price),op:'pay'}]:[],{say:'Count how many of us there are.',op:'count'},{say:'You will have to take it.',op:'fight'}],leave:'Wait'}
   }
   if(u.c.stage)nodes.first.tail='Refuse openly to keep the prize. Strike during talks and they keep the purse.'
   nodes.said={text:grubb?said[odds?.k]||'':'They take the crowns and leave.',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
@@ -142,7 +143,7 @@ export function makeRaids(g){
   if(m.ev==='peace')return g.note?.('A day of peace with '+f.name)
   if(['won','bluff','sunk','spilt'].includes(m.ev)){
    const title=m.ev==='bluff'?'They believed you':m.ev==='sunk'?'Boat sunk':m.ev==='spilt'?'Goods recovered':'Town defended'
-   const prize=m.broken?'Parley broken · No purse':'+'+m.gold+' crowns'
+   const prize=m.broken?'Parley broken · No purse':'+'+crowns(m.gold)
    const text=(m.thanks?'Thanks to '+safe(m.thanks)+' · ':'')+prize+' · '+(m.flags>1?m.flags+' flags at the board':'First flag at the board')
    result={title,text,until:performance.now()+15000}
    g.sound?.play('victory',.8)

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {fighterKit} from '../shared/kitOut.js'
 import {useRound,returnKit,visitingWatch} from './kitOut.js'
 import {townPlaces} from '../shared/townRoom.js'
@@ -26,7 +27,7 @@ import {log,lift,tellState} from './townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,random}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
 const facing=(a,b)=>atan2(-(b.x-a.x),-(b.z-a.z))
-const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'crowns'}
+const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'coin'}
 // Everybody who could still get here, and where they are now.
 const where=p=>p.travel||p.ship
 const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>manages(h,p)&&!p.flight&&p.hp>0&&!p.travel?.deck&&!p.resting&&distance(where(p),h)<r)
@@ -133,7 +134,7 @@ export function parley(world,p,c,a){
   s.stores=max(0,s.stores-20);r.step=6
   event(world,c,'burn',{camp:plan.camp})
  }else if(a.say==='pay'){
-  if(!pay(store(w,h),{gold:plan.price}))return say('Not enough crowns in the store.')
+  if(!pay(store(w,h),{gold:plan.price}))return say('Not enough coin in the store.')
   rewarded(world,h,id,r)
  }else if(a.say==='talk'){
   // Always free. A truce leaves the same company in the field.
@@ -149,7 +150,7 @@ export function parley(world,p,c,a){
   if(strength({souls:d.folk.length,towers:manned(c).length,players:reachable(world,h,60).length})<needed(2+plan.stage))return say('They counted your watch. Try talking.')
   r.step=min(6,plan.stage+1)
  }else return
- log(world,c,f.name+' turned back. '+({burn:'Their supplies went up in smoke.',pay:'We paid '+plan.price+' crowns.',help:'Our friends intercepted them.',talk:'We agreed to a day’s peace.',bluff:'They believed us.'})[a.say],'flag')
+ log(world,c,f.name+' turned back. '+({burn:'Their supplies went up in smoke.',pay:'We paid '+crowns(plan.price)+'.',help:'Our friends intercepted them.',talk:'We agreed to a day’s peace.',bluff:'They believed us.'})[a.say],'flag')
  r.grudge=0;clearSign(h);delete d.soon;later(d,w.time,a.say==='pay'&&greedy(id)?.5:1)
  say(f.name+' have turned back.')
 }
@@ -512,7 +513,7 @@ function carry(world,c,m){
   const q=call.militia.find(q=>!q.in&&!q.dazed)
   if(q){c.cry(q,'robbed');call.cried=true}
  }
- c.d.sacks=call.lifted;call.lifted[k]=(call.lifted[k]||0)+n;m.load={[k]:n};m.e.load=1;m.e.name=(names[m.kind]||fighters[m.kind].name)+' · '+n+' '+goods[k]
+ c.d.sacks=call.lifted;call.lifted[k]=(call.lifted[k]||0)+n;m.load={[k]:n};m.e.load=1;m.e.name=(names[m.kind]||fighters[m.kind].name)+' · '+(k==='gold'?crowns(n):n+' '+goods[k])
  world.emit({type:'hold',op:'brought',id:c.h.id,q:0,goods:{[k]:-n},x:r1(m.e.x),z:r1(m.e.z)});return true
 }
 function drop(world,c,m){
@@ -828,7 +829,7 @@ function finish(world,c){
  if(ev==='bluff')log(world,c,company+' came for the store, counted us, and went home. They left the flag.','flag')
  if(ev==='sunk')log(world,c,company+' got as far as the bar. Their boat is still down there. Somebody swam out for the flag.','flag')
  if(ev==='spilt')log(world,c,company+' got as far as open water with our things, and no further.','flag')
- if(ev==='paid'){rewarded(world,h,call.faction,ties);all(-4,'We paid them to go away');log(world,c,'We paid '+company+' '+call.price+' crowns to go away.'+(grubb?' He wrote a receipt.':''),'thieves')}
+ if(ev==='paid'){rewarded(world,h,call.faction,ties);all(-4,'We paid them to go away');log(world,c,'We paid '+company+' '+crowns(call.price)+' to go away.'+(grubb?' He wrote a receipt.':''),'thieves')}
  if(ev==='peace'){ties.truce=max(ties.truce||0,now+DAY);log(world,c,company+' agreed to a day of peace.','flag')}
  if(lost){s.stores=min(100,s.stores+lost);ties.step=max(0,call.stage-1)}
  if(ev==='settle'){r.over=1;all(2,'No more raiders');log(world,c,h.name+' is in the back of Grubb’s book now, with the lighthouses and the nuns.','flag')}

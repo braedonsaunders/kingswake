@@ -1,8 +1,11 @@
+import {shores} from '../shared/harbors.js'
+import {customs} from './customs.js'
 import {frozen,quarter} from './warrants.js'
 import {ashore} from './expedition.js'
 import {watchArrest} from './justice.js'
 import {pastChain,territory} from '../shared/justice.js'
 import {earnFitting,chaseStep,chaseAction,useFitting,chaseHit,floatHit,lostChase} from './seaPrizes.js'
+import {pirateMap} from './drift.js'
 import {answer,battleLoss,battleTows,pullLine,castaways} from './clanWars.js'
 import {runCargo,inspectCargo} from './running.js'
 import {watchBay} from './bayWatch.js'
@@ -72,6 +75,7 @@ import {layDown} from './loot.js'
 import {standOn} from './decks.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
+import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
@@ -401,11 +405,13 @@ function berth(world,s,port,crew=[]){
  let reward=firstCall(s,port)
  let receipt
  if(s.bill?.to===port.id){
-  receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+reward+' first call = '+crowns(reward+s.bill.pay):'')
+  receipt='Freight delivered to '+port.name+' · '+crowns(s.bill.pay)+(reward?' + '+crowns(reward)+' first call = '+crowns(reward+s.bill.pay):'')
   reward+=s.bill.pay
   s.bill=null
  }
  const owner=captain(world,s);credit(owner,{gold:reward})
+ if(port.id==='elm')customs(world,owner,s,true)
+ delete s.search
  const restock=restockAlongside(world,owner,s,port)
  const locker=talent(s,'quartermaster',5),reserve=talent(s,'quartermaster',10)
  if(locker!=null)stow(s,locker?{grape:2}:{chain:2})
@@ -456,12 +462,12 @@ function yard(world,p,a){
   if(!d)return
   const bill=a.rebuild?rebuild(s,d,p.goods):{gold:d.cost}
   if(!bill||a.rebuild&&p.ships.some(o=>o.hull===d.hull))return fail('That ship is already yours.')
-  if(bill.gold>p.gold)return fail('Not enough crowns')
+  if(bill.gold>(p.fleetFund||p).gold)return fail(p.fleetFund?'Top up the fleet fund at a bank.':'Not enough coin')
   const error=commissionError(world,p,d);if(error)return fail(error)
   const {hull,fit}=d,other=hull!==s.hull
   const load=other&&!a.rebuild?p.ships.find(o=>o.hull===hull):s
   if(load&&(holdLimit({...d,bill:load.bill})<shipLoad(load)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
-  if(!debit(p,bill))return fail('Check the materials in your pack.')
+  if(!debit(fleetPayFrom(p),bill))return fail('Check the materials in your pack.')
   s.owned.push(...d.items)
   ;(s.plans??={})[s.hull]=design(s)
   if(a.rebuild){
@@ -491,11 +497,11 @@ function yard(world,p,a){
   const stock=p.goods
   if(stock.wood<8||stock.ore<2)return fail('Requires 8 timber and 2 iron ore')
   exchange(p,{wood:8,ore:2},{gold:10})
-  msg(world,s,'Timber and iron delivered  ·  +10 crowns','cargo')
+  msg(world,s,'Timber and iron delivered  ·  +'+crowns(10),'cargo')
  }else if(a.op==='shot'&&(a.kind==='all'||special.includes(a.kind))){
   if(!special.some(k=>(a.kind==='all'||a.kind===k)&&missing(s,k)))return fail('The lockers are full')
   const {cost,text}=buyShot(world,p,s,a.kind)
-  if(!cost)return fail('Not enough crowns')
+  if(!cost)return fail('Not enough coin')
   msg(world,s,text+'  ·  −'+crowns(cost),'cargo')
  }else if(a.op==='refill'){
   s.refill=!s.refill;p.refillBuy=s.refill;if(s.refill)p.autoRefill=true
@@ -712,11 +718,11 @@ function buyShot(world,p,s,kind){
  let cost=0;const got={}
  for(const k of special)while((kind==='all'||kind===k)&&missing(s,k)){
   const n=Math.min(ammo[k].lot,missing(s,k)),price=priceOf(k,n,s)
-  if(p.gold-cost<price)break
+  if((p.fleetFund||p).gold-cost<price)break
   cost+=price;s.mag[k]=(s.mag[k]||0)+n;got[k]=(got[k]||0)+n
   if(kind!=='all')break
  }
- if(cost){debit(p,{gold:cost});learn(s,'quartermaster',cost)}
+ if(cost){debit(fleetPayFrom(p),{gold:cost});learn(s,'quartermaster',cost)}
  return {cost,text:Object.entries(got).map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')}
 }
 // A sound prize stays on her own keel. Leave slack for the first turn
@@ -761,7 +767,7 @@ function loot(world,s,id){
  const tier=regionTier(q.x,q.z)
  award(world,captain(world,s),{gold:q.pay,wood:4,ore:2,...bundle(tier)});s.kits=Math.min(5,s.kits+1)
  const shot=q.shot&&stow(s,{[q.shot]:3})
- msg(world,s,'Salvaged  ·  +'+q.pay+' crowns, tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
+ msg(world,s,'Salvaged  ·  +'+crowns(q.pay)+', tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function clearToLower(world,s){
  return !danger(world,s,300)
@@ -934,7 +940,7 @@ export function navyAction(world,p,a){
   case 'toll':{
    const e=world.w.fleet.enemies.find(o=>o.hunt==='toll'&&o.hp>0&&o.warned&&range(s,o)<370&&!boardable(o))
    if(!e||s.tollUntil>now||helmsman(world,s)!==p.id)return
-   if(!debit(p,{gold:12}))return msg(world,s,'The toll is 12 crowns.')
+   if(!debit(p,{gold:12}))return msg(world,s,'The toll is '+crowns(12)+'.')
    s.tollUntil=now+300
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }
@@ -1122,6 +1128,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({...e.hunt&&!e.post&&{pattern:e.hunt},x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
+  if(!e.battle&&!e.warrant&&!e.patrol&&!e.contract&&(e.haven||e.hunt||e.company<rogues))pirateMap(w,captain(w,killer),e.hunt?.32:.14)
   if(e.contract)onJobShipKill(w,e,captain(w,killer),prize)
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
@@ -2260,9 +2267,11 @@ export function tickNavy(world){
  tickCoves(world)
  tickPatrols(world,players,spawn)
  if(f.battle?.visible)battleTows(world,(_,o,to,boat)=>clearTow(world,o,to,boat))
- for(const s of players)if(s.pocket){
+ for(const s of players){
   const p=world.active.get(s.id)
-  if(p?.ship===s)inspectCargo(world,p)
+  if(p?.ship!==s)continue
+  if(s.pocket)inspectCargo(world,p)
+  if(s.search||Math.abs(s.x-shores.elm.x)<380)customs(world,p,s)
  }
  batteries(world,players)
  tickMagpies(world,players)

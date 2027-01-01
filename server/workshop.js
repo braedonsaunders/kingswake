@@ -1,6 +1,7 @@
 import {patterns} from '../shared/iceFleet.js'
 const icePatterns=patterns()
 import {hutFloors,insideHut} from '../shared/iceRig.js'
+import {valuables} from '../shared/goods.js'
 import {stock} from '../shared/materials.js'
 import {gunGoods} from '../shared/arms.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
@@ -45,7 +46,7 @@ function produce(world,p,b,id,t=nextTier(p,id),binding=t){
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
  if(Object.hasOwn(icePatterns,key))kit[key]=(kit[key]||0)+1
- else if(has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
+ else if(has(valuables,key)||has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)

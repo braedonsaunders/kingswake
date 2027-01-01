@@ -1,3 +1,4 @@
+import {crowns} from '../purse.js'
 export const order={
  id:'shoalwalkers',name:'Shoalwalkers',colour:'#89d3bb',mark:'feather',house:'Low Water',
  line:'Run a blockade with a shallow keel and a straight face. Bring back what the watch took.',
@@ -75,7 +76,7 @@ chapter('wake','Ada’s wake',island+'.eero',
 chapter('nil','Nil return',gate+'.vernon',
  'One hat over. Every day. If I report a head missing they’ll send a party out with dogs. Step on the brass pan, lift the pole, then come back under it bareheaded. I’d like to see where I’ve gone wrong.',
  'Keep your eye on the hat.',38,[
-  work('scale','Declare the hat at the scale · 1 crown',gate,0,-.6,4,'One head in the book.'),
+  work('scale','Declare the hat at the scale · '+crowns(1),gate,0,-.6,4,'One head in the book.'),
   work('pole','Lift the portage bar',gate,0,3,4,'The hat crossed alone. Two wages entered.'),
   work('hat','Remove your headgear and duck back to the pan',gate,1.6,-2,1.5,'Two wages. Somebody collects both.'),
   decide('My word. I’ve been paying the hat. If I strike the entry, there’ll be a vacancy. If I leave it, I shall have to charge it duty.',
@@ -303,7 +304,7 @@ export const contacts=[
   'What colour is it?', 'Feel along the hem of the coat at auction',
   'There’s a stitch for every crossing, in three colours. A watchman has his thumb in the other sleeve.',
   [['Slip a nail under the running stitch.','unpicked','One tug. Three years of crossings in a ball of wool.','hands'],
-   ['Buy the coat for six crowns.','bought','The watchman goes home in his shirtsleeves.',null,{gold:6}]],
+   ['Buy the coat for '+crowns(6)+'.','bought','The watchman goes home in his shirtsleeves.',null,{gold:6}]],
   'All three colours? Good. He gets my better coat this winter. No lining.',26),
  fence('elm.local','Eleven seconds',
   'The watch at Narrow Port allows eleven seconds for a barrel to roll down the plank. I timed it in the spring. It takes eight. I have sold the remaining three.',

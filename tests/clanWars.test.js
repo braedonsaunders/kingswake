@@ -19,8 +19,8 @@ function sail(g,key,x=19400,z=-6160){
  supply(p.ship)
  return p
 }
-function lake(){
- const g=new World(),{w}=g,p=sail(g,'First')
+function lake(x=19400){
+ const g=new World(),{w}=g,p=sail(g,'First',x)
  w.time=3050
  tickNavy(g)
  return {g,w,f:w.fleet,p,b:w.fleet.battle}
@@ -240,4 +240,20 @@ test('a real weather front interrupts the wedding before anyone collects the pri
  for(let i=0;i<220&&w.fleet.battle;i++){w.time++;tickPatrols(g,[p.ship])}
  assert.ok(!w.fleet.battle&&!w.fleet.wrecks.length)
  assert.match(w.rumours[0].text,/Weather/)
+})
+
+test('a watcher inside 600 m draws the two lines into the same view without snapping a hull sideways',()=>{
+ const {g,p,b,f}=lake(20500)
+ p.ship.x=b.x+620;p.ship.z=b.z
+ run(g,830)
+ assert.equal(b.closeAt,undefined)
+ p.ship.x=b.x+595
+ const span=()=>Math.max(...f.enemies.filter(e=>e.battle).map(e=>range(e,b)))
+ const wide=span()
+ run(g,10)
+ assert.ok(b.closeAt>=83)
+ assert.ok(Math.abs(wide-span())<3)
+ run(g,200)
+ assert.ok(f.enemies.filter(e=>e.battle).length>=5)
+ assert.ok(span()<wide*.8)
 })

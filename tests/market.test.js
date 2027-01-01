@@ -16,7 +16,7 @@ test('every harbour makes some things and wants others, and none has everything'
  }
  for(const k of wareKeys){
   const suppliers=ids.filter(i=>role(i,k)==='makes')
-  if(['mouldstone','wheelstone','concentrate'].includes(k))assert.deepEqual(suppliers,[],k)
+  if(['mouldstone','wheelstone','concentrate','goldOre','silverOre'].includes(k))assert.deepEqual(suppliers,[],k)
   else assert.ok(suppliers.length>=2,k+' is made in too few places')
   assert.ok(ids.filter(i=>role(i,k)==='wants').length>=3,k+' is wanted in too few places')
  }
@@ -99,10 +99,10 @@ const counterOf=async()=>{
  const make=(id,hull='swift')=>({id,name:id,hp:100,district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
  return {marketAction,world,w,said,make,loadOf,cargoKeys,holdLimit}
 }
-test('the pack holds all market wares, crafted supplies and the Weaver’s untraded staves',async()=>{
+test('the pack holds all market wares, crafted supplies and untraded staves, pouches, bars and contraband',async()=>{
  const {supplies}=await import('../shared/kit.js')
  const {cargoKeys}=await counterOf()
- assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies),'stave'].sort())
+ assert.deepEqual([...cargoKeys].sort(),[...wareKeys,...Object.keys(supplies),'stave','coinPouch','pursePouch','captainPouch','silverBar','goldBar','redWax','nightGlass'].sort())
 })
 test('a purchase goes into the ship at the pier first, and only what fits is sold',async()=>{
  const {marketAction,world,said,make,loadOf,holdLimit}=await counterOf(),p=make('ann'),n=holdLimit(p.ship)+10;p.gold=5000

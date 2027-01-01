@@ -120,7 +120,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0]
  const people=npc?resident(d.port.id,npc.role):household(d,stall||{x,z},i+109)
  look.people=people
- const named=stall?.rival||stall?.host||stall?.keeper
+ const named=stall?.rival||stall?.host||stall?.keeper||stall?.fare
  const wear=npc?visage(look.name,look.as,people):named?likeness(look.name,look.as,look.dye,null,people):
   look.kind==='guard'&&people==='human'?dye:clothes(look.as,seeded((Math.abs(d.seed)*31+i*977+13+successor)>>>0),people)
  const hat=outdoors(group,look.as,wear,npc||named?look.name:'')
@@ -360,7 +360,8 @@ export function actor(site,i,palette,successor=0){
    return false
   }
   const guard=kind==='guard'
-  if(guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
+  // The live patrol replaces the walkers on its beat, never a named post.
+  if(path&&guard&&g?.w?.province?.justice?.guards?.some(a=>a.port===d.port.id)){
    group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;lastNow=-1;nextAt=0
    return false
   }
@@ -397,6 +398,12 @@ export function actor(site,i,palette,successor=0){
   }else if(!escape&&stall){
    // Whoever is spoken to over the bar leaves the glasses alone for a minute.
    group.rotation.y=stall.a+PI+(rag||work?0:.32*sin(now*.7+i))
+   if(stall.fare){
+    const dx=home.x-eye.x,dz=home.z-eye.z
+    const target=dx*dx+dz*dz<16?atan2(dx,dz):stall.a+PI
+    const turn=target-angle
+    group.rotation.y=last<0?target:angle+atan2(sin(turn),cos(turn))*(1-Math.exp(-10*beat))
+   }
   }else if(!escape){
    const {x,z}=d.local(npc.x,npc.z)
    const elapsed=t-last

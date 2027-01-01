@@ -1,3 +1,5 @@
+import {firstFire,firstTitle,fireTask,fireTarget,tillDark,waitForNight} from '../shared/firstFire.js'
+import {crowns} from '../shared/purse.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 import {townHere} from '../shared/stores.js'
@@ -63,7 +65,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   else if(key==='who')text=traits[q.t].line
   spoken||=text
   if(key==='work'){
-   for(const s of slots(h))answers.push([`job/${s.b.id}`,`${jobs[s.job].name}${s.job==='militia'&&!q.militia?' · 6 crowns':''} <span class="lr-note">${called(s.b)} · ${s.has.length} of ${s.most}${s.has.includes(q)?' · theirs now':s.has.length>=s.most?' · takes the place of '+firstOf(s.has[0]):''}</span>`,s.has.includes(q)])
+   for(const s of slots(h))answers.push([`job/${s.b.id}`,`${jobs[s.job].name}${s.job==='militia'&&!q.militia?' · '+crowns(6):''} <span class="lr-note">${called(s.b)} · ${s.has.length} of ${s.most}${s.has.includes(q)?' · theirs now':s.has.length>=s.most?' · takes the place of '+firstOf(s.has[0]):''}</span>`,s.has.includes(q)])
    answers.push(['job/0',`${helper.name} <span class="lr-note">Builds, carries, does whatever needs doing</span>`,!q.j]);answers.push(['hello','Never mind'])
   }else{
    if(key!=='wish')answers.push(['wish',q.g?'Are you glad you stayed?':'What would make you stay?'])
@@ -181,7 +183,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
  function event(m){
   const h=hold(m.id)||m.hold,close=g.walker&&h&&distance(g.walker,h)<reach+40,say=(...a)=>g.places.say(...a)
-  const announce=(name,by)=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:bookKey(),now:true})
+  const announce=(name,by)=>say(name,'A fire of your own, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:bookKey(),now:true})
   if(m.op==='builders'&&h){h.builders=m.people;return}
   if(m.op==='found'){
    if(g.mode==='survey')resume();if(close)g.echoes?.face?.(m.hold.x,m.hold.z)
@@ -197,7 +199,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const l=m.line,n=l?.name
    if(m.ev==='off'&&close){note(n+' is off to '+m.port);g.sound?.play('gull',.4)}
    if(m.ev==='back'){
-    const got=m.got?.k==='folk'?list(m.folk):m.got?m.got.n+' '+wares[m.got.k].name.toLowerCase():'',sum=[m.gold?(m.gold>0?'+':'')+m.gold+' crowns':'',m.got&&m.got.k!=='folk'?'+'+got:''].filter(Boolean).join('  ·  ')
+    const got=m.got?.k==='folk'?list(m.folk):m.got?m.got.n+' '+wares[m.got.k].name.toLowerCase():'',sum=[m.gold?(m.gold>0?'+':'')+crowns(m.gold):'',m.got&&m.got.k!=='folk'?'+'+got:''].filter(Boolean).join('  ·  ')
     if(m.folk?.length)say(got,'They came home with '+n+', from '+m.port+'.',{kind:'Come to live in '+h.name,note:sum,time:6})
     else if(l.n===1&&l.receipt)say(n+' made the first delivery',l.receipt.n+' '+wares[l.receipt.k].name.toLowerCase()+' to '+l.receipt.port,{kind:h.name,note:sum,time:6})
     else note(n+' is home from '+m.port+(sum?'  ·  '+sum:''),'haul')
@@ -210,7 +212,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(m.op==='tag'&&m.by===g.p.id&&m.ev!=='go'){const q=d_(h).kids?.find(q=>q.id===m.q);if(q)note(m.ev==='caught'?'Caught '+firstOf(q)+(m.gift?'  ·  They give you '+m.gift:''):firstOf(q)+' got away')}
   if(m.op==='matter'){say(m.title,'Two of them have fallen out over it. They would like to know what you think.',{kind:'Something to settle in '+m.name,note:bookKey(),time:7});g.sound?.play('page',.7)}
   if(m.op==='settled'){say(m.title,m.text,{kind:'Settled',time:7});g.sound?.play('page',.6)}
-  if(m.op==='asked'){say(m.name.split(' ')[0]+' is pleased','“'+m.text+'”',{kind:'Asked for, and done',note:'+'+m.gold+' crowns',time:6});g.sound?.play('success',.7)}
+  if(m.op==='asked'){say(m.name.split(' ')[0]+' is pleased','“'+m.text+'”',{kind:'Asked for, and done',note:'+'+crowns(m.gold),time:6});g.sound?.play('success',.7)}
   if(m.op==='halfway')note(favours[m.ask.k]&&m.ask.k==='tale'?'That is a story for the fire at '+h.name:'They will want to hear about that at home');
   if(m.op==='gift'){const o=gifts.find(o=>o.id===m.gift);say(o.name,o.text,{big:true,kind:'From everybody in '+m.name,time:9});g.sound?.play('victory',.7)}
   if(m.op==='court')say(m.text,'',{kind:'They think nobody has noticed',time:6})
@@ -221,11 +223,11 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(m.op==='full'&&m.k)note('No room for more '+(wares[m.k]?.name||goods[m.k]||m.k).toLowerCase()+'. Another storeyard would help.')
   if(m.op==='boat'&&m.boat&&!m.boat.ok){note(m.boat.k==='trade'?'A trader is coming in to buy':'A sail. Somebody is coming in.');g.sound?.play('gull',.5)}
   if(m.op==='came'){const who=m.who.map(n=>n.split(' ')[0]);say(list(m.who),m.first?'The first two. They have brought an axe, a pot and very little else.':'Come to live in '+m.name+'.',{kind:'Come ashore',time:6});g.sound?.play('success',.8)}
-  if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.n>2?m.n+' people are staying for good':m.name+(m.n>1?' are':' is')+' staying for good',note:'+'+5*(m.n||1)+' crowns to the town store',time:7});g.sound?.play('success',.7)}
-  if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+m.gold+' crowns to the town store · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
+  if(m.op==='wish'){say('“'+m.text+'”','',{kind:m.n>2?m.n+' people are staying for good':m.name+(m.n>1?' are':' is')+' staying for good',note:'+'+crowns(5*(m.n||1))+' to the town store',time:7});g.sound?.play('success',.7)}
+  if(m.op==='grade'){grown.set(m.id,g.clock);say(m.name+' is a '+grades[m.grade].name.toLowerCase(),grades[m.grade].line,{big:true,kind:'The place has grown',note:'+'+crowns(m.gold)+' to the town store · room for '+grades[m.grade].most+' people · new plans in the survey',time:9});g.sound?.play('victory',.8)}
   if(m.op==='pier'){say(m.name+' has a harbour','There is a pier, and there is deep water at the end of it. Bring your ship in, whenever you like. She will be expected.',{big:true,kind:'A port of your own',note:'Dock, refit and set sail from here',time:9});g.sound?.play('bell-ship',.8)}
-  if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
-  if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
+  if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+crowns(m.gold));g.sound?.play('coin',.6)}
+  if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+crowns(m.gold));g.sound?.play('coin',.8)}
   if(m.op==='room'){const at={x:m.x,z:m.z};if(g.walker&&distance(g.walker,at)<60){say('A '+m.name.toLowerCase().replace(/^joiner/,'joiner'),[m.beds?m.beds+(m.beds===1?' bed':' beds')+'. Somebody will sleep here tonight.':'',m.jobs?'There is work for '+m.jobs+' in it.':''].filter(Boolean).join(' '),{kind:'Drawn by your own hand',time:6.5,note:'It belongs to the town now'});g.sound?.play('success',.8)}}
   if(m.op==='named'){
    const target=hold(m.id);if(target)target.name=m.name
@@ -237,7 +239,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  }
  // What somebody has just put down, said quietly over the pile.
  const floats=[]
- function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([,n])=>n>=1).map(([k,n])=>'+'+floor(n)+' '+(goods[k]?icon(k):wares[k]?.name||k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
+ function float(m){const e=document.createElement('div');e.className='hold-float';e.innerHTML=Object.entries(m.goods).filter(([,n])=>n>=1).map(([k,n])=>'+'+(k==='gold'?crowns(n,true):floor(n))+' '+(goods[k]?icon(k):wares[k]?.name||k)).join(' ');if(!e.innerHTML)return;document.body.append(e);floats.push({e,x:m.x,z:m.z,y:(chart().height(m.x,m.z)||0)+2.1,at:g.clock})}
  function drift(camera,V){
   watch()
   for(let i=floats.length;i--;){const f=floats[i],t=g.clock-f.at;if(t>2.6||g.mode!=='play'){f.e.remove();floats.splice(i,1);continue}
@@ -255,6 +257,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const who=seeking();if(who)return who
   if(!h||!data(h.id))return null
+  const fire=firstFire(g.p)
+  if(fire?.id===h.id)return {title:firstTitle,text:fireTask(fire,g.p,g.w),target:fireTarget(fire)}
   // Osric clears first.h as soon as the settlers step ashore.
   if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
    g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id){
@@ -285,7 +289,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  let dawned=null
  // Whether there is anywhere here to lie down, and whether it is time to.
  function bunk(){
-  const q=g.walker,h=near();if(!q||q.swim||!h||!data(h.id)||partOf(g.w.time)==='work'||g.p.resting)return ''
+  const q=g.walker,h=near();if(!q||q.swim||!h||!data(h.id)||g.p.resting)return ''
+  const fire=firstFire(g.p)
+  if(fire?.id===h.id){
+   const tent=tentOf(fire)
+   return tillDark(g.w)&&distance(tent,q)<3.3&&((tent.x-q.x)*sin(q.yaw)-(tent.z-q.z)*cos(q.yaw))>distance(tent,q)*.65?waitForNight:''
+  }
+  if(partOf(g.w.time)==='work')return ''
   const buildings=buildsOf(g.w.province,h,chart())
   if(buildings.some(b=>underRoof(b,q,-.1)))return buildings.some(b=>underRoof(b,q,-.1)&&!b.things&&!(b.kind==='cottage'&&b.furniture?.some(f=>f.kind==='cot'||f.kind==='bed'))&&seesBed(q,b))?'Sleep until dawn':''
   const s=sin(q.yaw),c=-cos(q.yaw),facing=(p,k)=>((p.x-q.x)*s+(p.z-q.z)*c)/max(.4,distance(p,q))>k
@@ -301,8 +311,8 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const f=forecast(g.w.time,h.x,h.z),sky=f.now==='storm'?'Wind, and plenty of it. Not a day for a small boat.':f.next.some(o=>o.what==='fog'&&o.in<90)?'Fog, or there will be by breakfast.':f.next[0]?.what==='storm'?'Fair for now. The gulls are walking, though.':'Fair. The lake is flat enough to write on.'
   const since=(d.log||[]).filter(l=>l[0]>g.w.time-DAY*.36&&l[2]!=='ask').slice(-4).map(l=>l[1]),lines=[...new Set([...m.news,...since])].slice(0,4),diff=Object.entries(m.diff).filter(([k,n])=>goods[k]&&n)
   dialog().innerHTML=`<div class="panel hb-dawn"><button class="close" data-do="back" aria-label="Close">×</button><div class="label">Morning in ${safe(h.name)}</div><h2>Day ${m.day}</h2><p class="sky">${sky}</p>${lines.length?lines.map(t=>`<p>${safe(t)}</p>`).join(''):`<p>${m.cold?'The fires went out in the night. Nobody is saying much.':m.hungry?'There is nothing for breakfast.':'Somebody has put the kettle on.'}</p>`}
-   ${diff.length?`<div class="hb-diff">${diff.map(([k,n])=>`<span class="${n<0?'bad':''}">${icon(k)}${n>0?'+':'−'}${Math.abs(n)}</span>`).join('')}<small>since yesterday morning</small></div>`:''}
-   ${d.asks?.length?`<h3>Daily requests</h3><p>These earn crowns. See People for wishes that count towards staying for good.</p>${d.asks.map(o=>{const q=d.folk.find(q=>q.id===o.q);return q?`<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.hint}</small></div>`:''}).join('')}`:''}
+   ${diff.length?`<div class="hb-diff">${diff.map(([k,n])=>`<span class="${n<0?'bad':''}">${icon(k)}${n>0?'+':'−'}${k==='gold'?crowns(Math.abs(n),true):Math.abs(n)}</span>`).join('')}<small>since yesterday morning</small></div>`:''}
+   ${d.asks?.length?`<h3>Daily requests</h3><p>These earn coin. See People for wishes that count towards staying for good.</p>${d.asks.map(o=>{const q=d.folk.find(q=>q.id===o.q);return q?`<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.hint}</small></div>`:''}).join('')}`:''}
    <div class="hb-row">${btn('Get up','back','action')}<button class="action" data-hb="book">Town book</button></div></div>`
   dialog().firstChild.onclick=e=>{if(e.target.closest('[data-hb="book"]'))book(h.id,'town')}
   g.sound?.play('page',.6)
@@ -333,13 +343,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(!lay)return
   const L=lay,rows=[]
   if(lay.found){
-   const keys=s.kind==='woodyard'?['maple','gum']:['nickel','soapstone','garnet']
+   const keys=s.kind==='woodyard'?['maple','gum']:['nickel','soapstone','garnet','goldOre','silverOre']
    for(const k of keys)if(lay.found[k])rows.push([wares[k].name,stars(min(5,ceil(lay.found[k]/6))),lay.found[k]+(s.kind==='woodyard'?' trees':' rocks')+' in reach'])
   }
   if(s.kind!=='mine'){
    rows.push(['Timber',stars(min(5,ceil(L.trees/75))),L.trees+' trees']);rows.push(['Stone',stars(min(5,ceil(L.rocks/9))),L.rocks+' outcrops']);rows.push(['Soil',stars(max(1,min(5,round(L.soil.yield*3.4)))),L.soil.name])
   }else rows.push(['Iron',stars(min(5,ceil((L.found?.ore||0)/10))),(L.found?.ore||0)+' outcrops'])
-  if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
+  if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?s.kind==='camp'?'Inland':'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?s.kind==='camp'?'Settlers walk in':'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('build-soil',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
  return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),resident,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}

@@ -132,5 +132,5 @@ test('autoRefill setting turns off refilling completely, and refillBuy only spen
  assert.equal(p.gold,80-12)
  const line=log.find(t=>t.startsWith('Restocked (hold & port):'))
  assert.ok(line,'expected paid restock summary, got: '+JSON.stringify(log))
- assert.match(line,/12 crowns/)
+ assert.match(line,/120 silver/)
 })

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {alongsidePost,rovers,served,guards,roverById} from '../shared/rovers.js'
 import {atPost,postDecks} from '../shared/seaDecks.js'
 import {floatingPoint,floatingStep} from '../shared/floatingDeck.js'
@@ -106,7 +107,7 @@ export function postAction(world,p,a){
    const n=Math.max(0,Math.min(8,specs(s).hands-s.crew))
    s.crew+=n;prize(world,s,75)
    world.factionEvent?.(p,'chain','rescue')
-   return tell(world,s,'Prisoners freed. '+(n?n+' joined you. ':'')+'75 crowns.','haul')
+   return tell(world,s,'Prisoners freed. '+(n?n+' joined you. ':'')+crowns(75)+'.','haul')
   }
   if(id==='keep'){
    for(const k of ['hot','grape','chain'])s.mag[k]+=missing(s,k)
@@ -115,12 +116,12 @@ export function postAction(world,p,a){
   }
   if(id==='boom'){
    prize(world,s,95)
-   return tell(world,s,'The gate is open. 95 crowns from the traders.','haul')
+   return tell(world,s,'The gate is open. '+crowns(95)+' from the traders.','haul')
   }
   prize(world,s,45);reward(world,p,{ore:4,tools:3})
-  return tell(world,s,'Strongbox raised. 45 crowns, four ore and three tools.','haul')
+  return tell(world,s,'Strongbox raised. '+crowns(45)+', four ore and three tools.','haul')
  }
- if(!pay(p,{gold:3}))return tell(world,s,'Three crowns for the whole crew.')
+ if(!pay(p,{gold:3}))return tell(world,s,crowns(3)+' for the whole crew.')
  s.roundAt=now+day
  for(const o of hands(world,s))if(o.travel?.floatPost===id){
   o.hp=Math.min(100,o.hp+35)

@@ -1,4 +1,5 @@
 import {ports} from './harbors.js'
+import {crowns} from './purse.js'
 import {bowLike} from './weapons.js'
 import {isGun} from './arms.js'
 // Use the public landings, never a harbour built by a player.
@@ -52,7 +53,7 @@ export function justicePhase(j,now=0){
  if(j.grab?.until>now)return {phase:'arrest',tone:'arrest',label:'Arresting  ·  '+Math.max(0,Math.ceil(j.grab.until-now))+'s',short:'Arresting'}
  if(j.pursuit&&j.searching)return {phase:'searching',tone:'search',label:'Searching  ·  Watch lost you',short:'Searching'}
  if(j.pursuit)return {phase:'chased',tone:'chased',label:'Chased  ·  '+(charges[j.charge]||'Wanted'),short:'Chased'}
- return {phase:'fine',tone:'fine',label:'Unpaid fine  ·  '+(j.fine||0)+' crowns',short:'Fine  ·  '+(j.fine||0)+'c'}
+ return {phase:'fine',tone:'fine',label:'Unpaid fine  ·  '+crowns(j.fine||0),short:'Fine  ·  '+crowns(j.fine||0,true)}
 }
 export const sentence=level=>8+level*2
 export const charges={smuggling:'Smuggling',robbery:'Armed robbery',piracy:'Attacking a vessel',sinking:'Sinking a vessel',killing:'Killing a civilian',vandalism:'Property damage',burglary:'Breaking in',brandish:'Brandishing',threat:'Armed threat',assault:'Assault',resist:'Striking the watch',galley:'Trouble aboard a galley'}
@@ -182,6 +183,12 @@ export function watchDesk(d){
  // In the capital the upper lookouts are beyond the street watch.
  const post=d?.port.kind!=='capital'&&d?.watches?.[0]
  return post?{...d.world(post.x,post.z),y:post.y}:d?.boards
+}
+// Petitions go to the town officer or the bench where the watch keeps the book.
+export function atOffice(q,d){
+ if(!q||!d||q.deck||q.row||q.ride||q.swim)return false
+ const near=at=>at&&Math.abs(q.y-at.y)<2.6&&Math.hypot(q.x-at.x,q.z-at.z)<=4.2
+ return !!(near(watchDesk(d))||near(d.npc?.find(n=>n.role==='court')))
 }
 export const bribePrice=j=>Math.ceil(j.fine*.7)
 export const sealed=t=>!!(t?.word||t?.alias||t?.copy)

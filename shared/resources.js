@@ -22,6 +22,36 @@ export const veins=[
  vein('meadow','Meadow Bay','soapstone',18380,6455,9,390,84),
  vein('durrell','Durrell’s Bay','soapstone',21017,7978,48,270,62)
 ]
+// Short stringers in exposed rock. Unlike the broad, charted workings
+// these have to be spotted on the ground. Both use the same folded seam.
+export const stringers=[
+ [-39994.72,-3251.21,-20,24,11],
+ [-32965,3188.62,25,28,9],
+ [-24587.26,-825.27,25,24,9],
+ [-21105.71,-7399.06,-20,24,3],
+ [-17546.19,-7988.54,25,28,7],
+ [-6407.42,-12493.62,25,24,4],
+ [23506.43,-11535.56,-20,24,3],
+ [15949.09,6409.04,25,24,5],
+ [31665.39,-10074.15,25,24,3],
+ [41046.52,5525.48,-20,24,7],
+ [-41617.93,-1500.75,25,24,10],
+ [-36266.27,-4539.32,25,24,3],
+ [-34530.04,8840.14,-20,28,3],
+ [-30592.21,1359.62,25,24,3],
+ [-26285.89,-1721.06,25,24,3],
+ [-22970.34,2928.53,-20,32,6],
+ [-18884.16,-2907.88,25,24,7],
+ [-11760.91,9057.36,25,24,8],
+ [-13876.59,-10749.97,-20,24,7],
+ [-9473.71,-7269.47,25,24,8],
+ [-2919.47,-11088.92,25,24,5],
+ [1101.62,4726.59,-20,28,8],
+ [18429.13,5574.76,25,36,5],
+ [24735.15,13232.84,25,28,3],
+ [35613.88,-6105.58,-20,24,11],
+ [37001.92,6627.05,25,24,11]
+].map(([x,z,a,length,width],i)=>vein('stringer'+i,i<10?'Gold in quartz':'Native silver',i<10?'goldOre':'silverOre',x,z,a,length,width))
 // The basic iron and stone yield is unchanged. Here the exposed rock
 // itself is abundant, including the outcrops within a short walk of Still Water.
 export const outcrops=[
@@ -40,7 +70,7 @@ export const stands=[
 // The trace on the map and the ore in the ground follow the same fold.
 export const bend=t=>16*Math.sin(t/75)+5*Math.sin(t/29)
 const nearby=new Map(),tile=(x,z)=>Math.floor(x/512)+256*Math.floor(z/512)
-for(const v of veins){
+for(const v of [...veins,...stringers]){
  const r=v.length/2+v.width+24
  for(let i=Math.floor((v.x-r)/512);i<=Math.floor((v.x+r)/512);i++)
   for(let j=Math.floor((v.z-r)/512);j<=Math.floor((v.z+r)/512);j++){

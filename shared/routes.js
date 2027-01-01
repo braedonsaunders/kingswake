@@ -1,5 +1,5 @@
 import {localTrade} from './refining.js'
-import {wares,wareKeys,sells,pays,costs,afford} from './market.js'
+import {minedOnly,wares,wareKeys,sells,pays,costs,afford} from './market.js'
 import {keepOf} from './townLife.js'
 import {shores} from './harbors.js'
 // What a town sends out on its barges and what comes back, what its own market
@@ -20,7 +20,7 @@ export const townId=h=>'town.'+h.id
 export const isTown=to=>typeof to==='string'&&to.startsWith('town.')
 export const townOf=(v,to)=>isTown(to)&&v.holds?.find(h=>townId(h)===to)||null
 export const sendable=['best','none',...wareKeys]
-const cargo=wareKeys.filter(k=>!wares[k].depth)
+const cargo=wareKeys.filter(k=>!minedOnly(k))
 const bringable=['gold','folk',...cargo]
 // Crowns stay behind for wages and wishes. Nobody spends the last of them on cloth.
 export const purseLeft=20
@@ -77,11 +77,11 @@ export function reckon(w,d,line,folk=0){
 export const bounds=k=>[ceil(wares[k].base*.3),wares[k].base*4]
 export const priceOf=(d,k)=>{
  const price=d.board?.[k]||{sell:wares[k].base,buy:0,to:0}
- return wares[k].depth?{...price,sell:0}:price
+ return minedOnly(k)?{...price,sell:0}:price
 }
 // A town that paid more than it asked would be emptied by the first clever visitor.
 export function setPrice(d,k,{sell,buy,to}){
- if(typeof k!=='string'||!Object.hasOwn(wares,k)||wares[k].depth&&sell>0)return false
+ if(typeof k!=='string'||!Object.hasOwn(wares,k)||minedOnly(k)&&sell>0)return false
  const was=priceOf(d,k),[low,high]=bounds(k),tidy=(n,old)=>n===undefined?old:Number.isFinite(n)?n<=0?0:max(low,min(high,round(n))):old
  const o={sell:tidy(sell,was.sell),buy:tidy(buy,was.buy),to:to===undefined?was.to:Number.isFinite(to)?max(0,min(5000,round(to))):was.to}
  if(o.sell&&o.buy>=o.sell)return false
@@ -99,7 +99,7 @@ export function wantedNow(d,k,room=Infinity){
 export const passing=(d,k,folk=0)=>priceOf(d,k).sell<=wares[k].base?min(40,forSale(d,k,folk)):0
 // ---- What the place can make --------------------------------------------------
 // The first is what they do unless they are told otherwise.
-export const makes={sawpit:['peg','maplepins'],smokeShed:['whitefish'],woodyard:['wood','sugar','maple','gum','peg','maplepins'],mine:['rich','ore','nickel','garnet','soapstone','cart'],smelter:['bar','mould','nsteel','ammo','gunparts'],fishery:['food','fish'],garden:['food','grain'],smithy:['','tools']}
+export const makes={sawpit:['peg','maplepins'],smokeShed:['whitefish'],woodyard:['wood','sugar','maple','gum','peg','maplepins'],mine:['rich','ore','nickel','garnet','soapstone','goldOre','silverOre','cart'],smelter:['bar','mould','nsteel','ammo','gunparts'],fishery:['food','fish'],garden:['food','grain'],smithy:['','tools']}
 // ground: what shared/holds.js layOfLand says, with the maples counted.
 export function makeError(kind,k,ground){
  if(!makes[kind]?.includes(k))return 'Nobody makes that here'

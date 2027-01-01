@@ -1,3 +1,5 @@
+import {gigNear} from '../shared/tradeGoods.js'
+import {makeFolk} from './folk.js'
 import {slipScene} from './slipScenes.js'
 import {procession} from './redwake.js'
 import {runFor} from '../shared/running.js'
@@ -196,6 +198,49 @@ function props(root,palette,k,target,chart){
  }else if(k!=='lamp'&&k!=='wheel')pin(draw(buoy),target)
 }
 
+function yellowBoat(root,g,gig,chart){
+ const search=!gig
+ const boat=rowboat({root},0,0,.7,{L:5.3,paint:search?0x882b21:0x125360,trim:cream,load:b=>{
+  b.box('oak',oak,0,.31,-.48,.92,.43,.75)
+  for(const x of [-.3,.3])b.box('brass',brass,x,.74,-.48,.065,.022,.75)
+  b.round('oak',oak,0,.22,-1.74,.042,2.05)
+  b.box('canvas',search?cream:yellow,.39,1.77,-1.74,.76,.5,.028)
+  for(const z of [-1.76,-1.72]){
+   b.box('canvas',search?red:oak,.39,2,z,.49,.05,.01)
+   if(search)b.box('canvas',red,.39,1.82,z,.05,.39,.012)
+   else b.box('canvas',oak,.39,1.84,z,.3,.15,.012)
+  }
+  b.lamp(0,1.16,-1.68,1.35)
+ }})
+ const kit={site:{id:search?'customs':'purse-'+gig.port},root:boat,toWorld:(x,z)=>({x:boat.position.x+x,z:boat.position.z+z})}
+ const folk=makeFolk(kit,[{id:'hand',as:search?'clerk':'docker',dye:search?red:0x3b6a73,x:0,y:.29,z:1.34,a:PI,pose:'sit',far:170}])
+ const frame=(t,eye)=>{
+  const s=g.p.ship
+  if(search){
+   const gap=Math.max(0,s.search.until-t)
+   const d=12+gap*1.65
+   const a=offset(s,d,4),b=offset(s,-d,4)
+   const q=chart.water(a.x,a.z)?a:b
+   boat.visible=chart.water(q.x,q.z)
+   boat.position.set(q.x,0,q.z)
+   boat.rotation.y=-s.yaw
+  }else boat.position.set(gig.x,0,gig.z)
+  boat.bob(t)
+  boat.position.y+=g.seaWave?.(boat.position.x,boat.position.z,g.clock)||0
+  folk.update({t:g.clock,g,camera:{position:eye},night:1-(g.day??1)})
+ }
+ frame.close=()=>{
+  folk.dispose()
+  boat.removeFromParent()
+  boat.traverse(o=>{
+   if(o.isGoods||o.userData.shared)return
+   o.geometry?.dispose()
+   if(o.userData.own)o.material.dispose()
+  })
+ }
+ return frame
+}
+
 // Only the active stretch of the job owns geometry. Retire it on step
 // change, abandonment, streaming out, or loss of the lake.
 export function shoalMarks(scene,chart,g,palette){
@@ -250,7 +295,20 @@ export function shoalMarks(scene,chart,g,palette){
   if(hint.textContent!==text)hint.textContent=text
   hint.classList.toggle('spotted',!!r.warn)
  }
+ // A search boat can come alongside while a fence or a quest is in
+ // view. Keep each hull alive independently until it leaves the area.
+ let fence,custom,at
  function end(){
+  const s=g.p?.ship,eye=g.walker||s,near=eye&&gigNear(eye,260)
+  if(at!==near){
+   fence?.close();at=near
+   fence=near?yellowBoat(scene,g,near,chart):null
+  }
+  if(s?.active&&s.search?.until>g.w.time&&hypot(s.x-eye.x,s.z-eye.z)<260){
+   custom??=yellowBoat(scene,g,null,chart)
+   custom(g.w.time,eye)
+  }else if(custom){custom.close();custom=null}
+  if(fence)fence(g.w.time,eye)
   if(pick)return show(pick)
   const ship=g.p?.ship,lot=ship?.pocket,run=lot&&runFor(lot.key)
   if(run&&ship.active&&!g.walker&&hypot(ship.x-run.x,ship.z-run.z)<250){
@@ -262,5 +320,5 @@ export function shoalMarks(scene,chart,g,palette){
    if(hint.textContent!==next)hint.textContent=next
   }else if(key)clear()
  }
- return {draw,begin(){pick=null},end,dispose(){clear();root.removeFromParent();hint.remove()}}
+ return {draw,begin(){pick=null},end,dispose(){custom?.close();fence?.close();clear();root.removeFromParent();hint.remove()}}
 }

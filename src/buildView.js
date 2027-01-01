@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {suppliesAt,cargoNames} from '../shared/goods.js'
 import './buildView.css'
 import {cap} from './pad.js'
@@ -136,7 +137,7 @@ export function buildHUD(g,write,stock,pad){
  if(cards)write('build-land',o?room(g,o):h?(houseNews(g)||'<p>'+hintFor(h)+'</p>'):'<h3>'+plans[s.kind].name+'</h3><p>'+plans[s.kind].desc+'</p><div id="build-soil"></div>')
  else write('build-land','')
 }
-const bill=(g,cost)=>`<span class="build-bill">${Object.entries(cost).map(([k,n])=>`<span class="${count(g.w,g.p,k)<n?'short':''}">${n} ${names[k]||k}</span>`).join('')}</span>`
+const bill=(g,cost)=>`<span class="build-bill">${Object.entries(cost).map(([k,n])=>`<span class="${count(g.w,g.p,k)<n?'short':''}">${k==='gold'?crowns(n):n+' '+(names[k]||k)}</span>`).join('')}</span>`
 const room=(g,o)=>{const f=furniture[o.kind];return `<h3>${f.name}</h3><p>${f.desc}</p><p>${f.w} × ${f.d} m${f.comfort?' · +'+f.comfort+' comfort':''}</p>`}
 
 export {layOn} from './buildAim.js'

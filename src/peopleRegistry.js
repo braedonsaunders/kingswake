@@ -1,3 +1,5 @@
+import {firstFire,fireVisit} from '../shared/firstFire.js'
+import {crowns} from '../shared/purse.js'
 import {reading} from '../shared/rook.js'
 import {topics,streetVoices} from './shoreTalk.js'
 import {workTalk} from '../shared/workTalk.js'
@@ -59,6 +61,7 @@ export function makePeople(g,{send,note}={}){
   if(!t)return screened(q,p.at,g.w?.province?.sites)
   return t.local&&walled(t,q,p.at)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(t,q,p.at,3,.8)
  }
+ const atFirstFire=p=>p.population?.person?.visit===fireVisit&&!!firstFire(g.p)?.guest
  function consider(p){
   const a=p.at
   if(!a||p.deck!==deck||abs(a.y-eye.y)>1.3)return
@@ -67,9 +70,10 @@ export function makePeople(g,{send,note}={}){
   const dot=d<.04?1:(dx*u+dz*v)/d
   // Allow for a market counter or an inn table when looking straight
   // at the speaker. Keep the nearer range for passing greetings.
-  if(d>2.6&&(dot<.96||!(p.role==='vendor'||p.contact&&d<=talkReach)))return
+  const contact=p.contact||atFirstFire(p)
+  if(d>2.6&&(dot<.96||!(p.role==='vendor'||contact&&d<=talkReach)))return
   if(dot<(d<1.6?.55:.77))return
-  const value=(1-dot)*12+d-(p.contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
+  const value=(1-dot)*12+d-(contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return
   warmSpeech(p.people)
   best=p;score=value;aim=dot;dist=d
@@ -106,9 +110,9 @@ export function makePeople(g,{send,note}={}){
    const k=keeperOf(p.place)
    return {text:k.name+'  ·  Innkeeper',priority:1.25,open:()=>g.keeper.open({...k,bar:p.inn})}
   }
-  if(p.scene&&p.doing==='lute')return {text:'Drop a crown in the bowl',priority:.1,open:()=>send('inn',{op:'tip'})}
+  if(p.scene&&p.doing==='lute')return {text:'Drop '+crowns(1)+' in the bowl',priority:.1,open:()=>send('inn',{op:'tip'})}
   const k=food(p)
-  if(k)return {text:'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'),priority:.1,open:()=>{seller=p;send('inn',{op:'bite',k})}}
+  if(k)return {text:'Buy '+street[k].name+'  ·  '+crowns(street[k].n),priority:.1,open:()=>{seller=p;send('inn',{op:'bite',k})}}
  }
  function offer(q,ship){
   const p=near(q,ship)
@@ -122,7 +126,8 @@ export function makePeople(g,{send,note}={}){
   choice.point=q;choice.at=a;choice.aim=aim;choice.d=dist
   // Nell stands beyond the inn fire. Looking at the marked speaker
   // should beat cooking, while looking down still lets us use the fire.
-  choice.first=!!p.contact&&facingStep(g,q,aim,p.place,p.contact)
+  choice.first=!!p.contact&&facingStep(g,q,aim,p.place,p.contact)||
+   atFirstFire(p)&&aim>.965&&(q.pitch??0)>-.5
   if(choice.first)choice.priority=4.1
   return choice
  }

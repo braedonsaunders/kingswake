@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {caughtOnContract} from './orders.js'
 import {earn} from '../shared/regard.js'
 import {isPeople,founders,peoples} from '../shared/peoples.js'
@@ -85,7 +86,7 @@ export function reportCrime(world,p,at,crime,n,level=2){
  }
  if(!(j.notice>now)||level>=3){
   j.notice=now+3
-  world.msg(charges[crime]+' · '+port.name+' · '+t.fine+' crowns · '+peoples[people].many+' '+p.standing[people],'toll',p.id)
+  world.msg(charges[crime]+' · '+port.name+' · '+crowns(t.fine)+' · '+peoples[people].many+' '+p.standing[people],'toll',p.id)
  }
 }
 // Dead watchmen and dead townsfolk bring out the garrison.
@@ -104,7 +105,7 @@ export function paidOff(j){
  const t=j.towns?.[j.port]
  if(t){
   t.fine=t.level=t.kills=t.fallen=0
-  for(const key of ['incident','word','alias','copy','cool','nextSail'])delete t[key]
+  for(const key of ['incident','word','witness','alias','copy','cool','nextSail'])delete t[key]
  }
  return j.towns?{towns:j.towns}:{}
 }

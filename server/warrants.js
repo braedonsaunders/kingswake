@@ -101,7 +101,7 @@ export function quarter(world,e,s,spared){
  for(const q of world.w.fleet.enemies)if(q.warrant===p.id)q.withdraw=true
  t.nextSail=world.w.time+120
  if(spared){
-  t.word=true
+  t.word=true;t.witness='captain'
   world.msg(e.skipper+' will speak for you. Take the pardon to the watch.','success',p.id)
  }else world.msg('The watch turns back to pick up survivors. Two minutes clear.','bell',p.id)
 }

@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {haulHere,endById,amount,regular} from '../shared/haulage.js'
 import {roadThreat} from '../shared/marches.js'
 import {ours} from '../shared/clans.js'
@@ -16,7 +17,7 @@ export function haulAction(world,p,a){
   const {from,to,k,n,pay}=o.haul,end=endById.get(to)
   p.haul={from,to,k,n,pay,ride:o.cart.id};o.cart.load={by:p.id,k,n}
   p.waypoint={x:end.x,z:end.z,name:amount(k,n)+' for '+end.name}
-  return say('Loaded '+amount(k,n)+'. '+end.name+' pays '+pay+' crowns','barrel')
+  return say('Loaded '+amount(k,n)+'. '+end.name+' pays '+crowns(pay),'barrel')
  }
  const {from,to,k,n,pay}=p.haul,end=o.end
  clear(world,p);delete p.haul
@@ -24,7 +25,7 @@ export function haulAction(world,p,a){
  p.hauls={...p.hauls,[to]:(p.hauls?.[to]||0)+1};p.hauled={from,to}
  // Whoever of the clan came along did half of the lifting, and is paid like the driver.
  const crew=[p,...[...world.active.values()].filter(f=>f!==p&&ours(f.id,p)&&f.hp>0&&f.travel&&Math.hypot(f.travel.x-end.x,f.travel.z-end.z)<45)]
- for(const f of crew){give(f,{gold:pay});say('Delivered '+amount(k,n)+' to '+end.name+'. '+pay+' crowns'+(crew.length>1?' each':''),'coin',f.id)}
+ for(const f of crew){give(f,{gold:pay});say('Delivered '+amount(k,n)+' to '+end.name+'. '+crowns(pay)+(crew.length>1?' each':''),'coin',f.id)}
  const more=Math.round(regular(p,to)*100)
  say(end.name+' pays you '+more+'% more from now on','')
 }

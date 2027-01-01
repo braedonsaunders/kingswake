@@ -1,3 +1,4 @@
+import {pirateMap} from './drift.js'
 import {struck} from './clanWars.js'
 import {bundle,regionTier} from '../shared/ladder.js'
 import {prizePiece} from './armourRack.js'
@@ -86,6 +87,7 @@ export function initMarches(world){
   // One thing to be told, for everybody who was there.
   spoils(c,who,haul){
    const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
+   if(c.members?.includes('corsair')||c.kind==='wreck'||c.sloop)pirateMap(world,p,.32)
    if(c.faction)factionEvent(world,p,c.faction,'payroll',c.id)
    reward(world,p,{...bundle(regionTier(c.x,c.z)),...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){

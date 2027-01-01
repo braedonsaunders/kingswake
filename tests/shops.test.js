@@ -410,7 +410,7 @@ test('every new counter trades real cargo, a regional pack and its own services'
  }
 })
 
-test('the five back street floors clear the land from end to end',()=>{
+test('the six back street floors clear the land from end to end',()=>{
  let n=0
  for(const t of towns)for(const l of t.shops)if(l.sill!=null){
   n++
@@ -419,5 +419,5 @@ test('the five back street floors clear the land from end to end',()=>{
    assert.ok(t.height(q.x,q.z)<l.y,l.shop.id)
   }
  }
- assert.equal(n,5)
+ assert.equal(n,6)
 })

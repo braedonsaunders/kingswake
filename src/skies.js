@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {ironPassage} from './ironPassage.js'
 import {shipless} from '../shared/start.js'
 import * as T from 'three'
@@ -14,7 +15,7 @@ export function makeSkies(g,u,{send=()=>{}}={}){
  function event(m){
   if(m.type!=='sky')return
   const o=skies[m.id]
-  g.places?.say(o.name,o.note,{kind:m.id==='lantern'||m.id==='burning'||m.id==='november'?'Seen on the water':'Seen from here',note:m.n+' of '+skyIds.length+' skies · +3 crowns',time:8.5})
+  g.places?.say(o.name,o.note,{kind:m.id==='lantern'||m.id==='burning'||m.id==='november'?'Seen on the water':'Seen from here',note:m.n+' of '+skyIds.length+' skies · +'+crowns(3),time:8.5})
   if(m.glass)g.places?.say('The weather glass','Somebody left it on your thwart, wrapped in a clean sock, with no note. It knows what is coming.',{kind:'Keepsake',note:'J · Lake Book · Skies',time:7})
   g.sound?.play('page',.8)
  }

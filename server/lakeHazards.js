@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {fogAt} from '../shared/fog.js'
 import {weatherAt} from '../shared/skies.js'
 import {hazardPoint,meetsTimber,crossesNet} from '../shared/lakeHazards.js'
@@ -58,7 +59,7 @@ export function help(world,p,pos,m,st,notify){
   if(first&&first!==p)reward(world,first,{gold:pay/2})
   reward(world,p,{gold:first&&first!==p?pay/2:pay})
   const port=world.atlas.ports.reduce((a,b)=>Math.hypot(a.x-at.x,a.z-at.z)<Math.hypot(b.x-at.x,b.z-at.z)?a:b)
-  update({state:'safe',ttl:t-m.t0+24},'“I was down to my last breath. Next stop, '+port.name+'!” '+(m.soaked?'Driver safe.':'Driver and mail safe.')+' '+pay+' crowns.','bell')
+  update({state:'safe',ttl:t-m.t0+24},'“I was down to my last breath. Next stop, '+port.name+'!” '+(m.soaked?'Driver safe.':'Driver and mail safe.')+' '+crowns(pay)+'.','bell')
   return
  }
  if(!m.held)return update({state:'holding',held:at.side,holdAt:t,by:p.id},'One end fast. Take the other flag.','creak')

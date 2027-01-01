@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 // What the papers make of you. Everything in here happened, more or less.
 import {inDays,ledgerBook,SEASONAL_BOOKS} from './wonders.js'
 import {dayOfYear,yearDays} from './season.js'
@@ -6,13 +7,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||String(n)
 const Up=s=>s.charAt(0).toUpperCase()+s.slice(1)
 export const papers={
- cairn:{title:'The Morning Chronicle',motto:'Weighed before printing',price:'One crown, or a fish of the same size'},
+ cairn:{title:'The Morning Chronicle',motto:'Weighed before printing',price:crowns(1)+', or a fish of the same size'},
  saint:{title:'The Abbey Messenger',motto:'All of it true, except for one word',price:'Free to sinners. Others by arrangement'},
- rook:{title:'The King’s Gazette',motto:'By appointment to whoever it is by now',price:'Two crowns. Cheaper if you agree with it'}
+ rook:{title:'The King’s Gazette',motto:'By appointment to whoever it is by now',price:crowns(2)+'. Cheaper if you agree with it'}
 }
 // key, how much of a story it is, picture, headline, the lake under it, the rest.
 const stories=[
- ['wanted',(p)=>p.justice?.level>0?90+p.justice.level:0,'flies',p=>'Still at large',p=>'The watch has a description. It is of somebody else.',(p,o)=>`The watch would like a word with <b>${o.me}</b>. The fine stands at ${p.justice.fine||0} crowns. “We know exactly where they are,” said a sergeant, looking the wrong way. If you are standing next to a printing press and reading this, the watch asks you to stay there.`],
+ ['wanted',(p)=>p.justice?.level>0?90+p.justice.level:0,'flies',p=>'Still at large',p=>'The watch has a description. It is of somebody else.',(p,o)=>`The watch would like a word with <b>${o.me}</b>. The fine stands at ${crowns(p.justice.fine||0)}. “We know exactly where they are,” said a sergeant, looking the wrong way. If you are standing next to a printing press and reading this, the watch asks you to stay there.`],
  ['beacon',p=>p.jobs?.done?.['town-beacon']?88:0,'sloop',()=>'Lights seen inland',()=>'Three of them. In a row. On purpose.',(p,o)=>`Boats that have come in by guesswork for years came in on Tuesday by <i>looking.</i> Asked who had lit the three lamps, the pilots all pointed at the same person. <b>${Up(o.me)}</b> is said to have been embarrassed.`],
  ['town',(p,w,o)=>o.hold?80:0,'cribs',(p,w,o)=>'There is a town there now',(p,w,o)=>`${o.hold} appears on chart. Chart has to be done again.`,(p,o)=>`A year ago there was nothing on that shore but a heron, and the heron has written in. <b>${o.hold}</b> has a street, a smell of bread and an opinion about its neighbours, which this paper understands to be the definition of a town. “We only stopped for the night,” said a resident, who has been there since spring.`],
  ['sturgeon',p=>(p.hauled?.length||0)?74+p.hauled.length:0,'sturgeon',()=>'Something came up',()=>'It had been down there longer than anybody here has been up here.',(p,o)=>`<b>${Up(o.me)}</b> has been bringing things up off the bottom of the lake: ${count(p.hauled.length)} of them, at the last count. The lake has not asked for them back. “It’s the look they give you,” said a bystander, “when the light gets to them.”`],

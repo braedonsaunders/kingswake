@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {bundle,localTier} from '../shared/ladder.js'
 import {reward} from './goods.js'
 import {prizePiece} from './armourRack.js'
@@ -18,5 +19,5 @@ export function diveAction(world,p,a){
  // The old captain's effects were scattered among the ports. No second
  // copy can replace an upgrade. The capital still sells a missing piece.
  prizePiece(world,p,'storm','Recovered from the lake bed',tier)
- world.msg(p.name+' recovered '+site.find+'  ·  +'+site.gold+' crowns','coin')
+ world.msg(p.name+' recovered '+site.find+'  ·  +'+crowns(site.gold),'coin')
 }

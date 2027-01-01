@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 // The people who raid a young town in broad daylight, with an appointment. Their
 // captain is called Grubb, and would rather it all went off quietly.
 const {min,floor,round}=Math
@@ -52,10 +53,10 @@ export function pages(o){
  const ask=[{say:'What would it cost to skip today?',to:'price'},{say:'You had better count us first.',op:'count'},{say:'What would it cost never to see you again?',to:'settle'},{say:'You will have to take it.',op:'fight'}]
  return {
   first:{text:hello,choices:ask,leave:'Keep him waiting'},
-  price:{text:gold<price?spokenPages.poor:spokenPages.price,tail:price+' crowns',
-   choices:[{say:'Pay him '+price+' crowns',op:'pay',off:gold<price},...ask.slice(1)],leave:'Keep him waiting'},
-  settle:{text:spokenPages.settle,tail:settle+' crowns, once, for '+town,
-   choices:[{say:'Put us in the back of the book · '+settle+' crowns',op:'settle',off:gold<settle},ask[0],ask[1],ask[3]],leave:'Keep him waiting'},
+  price:{text:gold<price?spokenPages.poor:spokenPages.price,tail:crowns(price),
+   choices:[{say:'Pay him '+crowns(price),op:'pay',off:gold<price},...ask.slice(1)],leave:'Keep him waiting'},
+  settle:{text:spokenPages.settle,tail:crowns(settle)+', once, for '+town,
+   choices:[{say:'Put us in the back of the book · '+crowns(settle),op:'settle',off:gold<settle},ask[0],ask[1],ask[3]],leave:'Keep him waiting'},
   odds:{text:'',choices:[]}
  }
 }

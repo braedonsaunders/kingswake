@@ -295,7 +295,7 @@ test('A false order in my own name carries the stated fine and suspends only my 
  p.jobs.orders.redwake.standing=10
  for(const j of crew.quests.slice(0,10))p.jobs.done[j]={b:[]}
  at(p,id);act(p,id,'accept');at(p,id)
- assert.match(readJob(id,p.jobs).step.text,/24 crown.*60 crowns/)
+ assert.match(readJob(id,p.jobs).step.text,/240 silver.*600 silver/)
  act(p,id,'step',1)
  assert.equal(p.justice.towns.salt.fine,24)
  assert.equal(p.jobs.orders.cutwardens.state,'expelled')

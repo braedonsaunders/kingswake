@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {goods} from '../shared/rules.js'
 // What there is to say to somebody who has been away. Only good news and plain
 // facts: nothing here is anything to be sorry for.
@@ -11,8 +12,8 @@ export function whileAway(n){
  if(n.built.length)out.push(`<p>New since you left: ${list(n.built.map(b=>(b.n>1?b.n+' × ':'')+b.what+(b.by?' by '+b.by:'')))}.</p>`)
  if(n.folk>0)out.push(`<p>${n.folk===1?'One more person lives':n.folk+' more people live'} on your shores.</p>`)
  for(const l of n.lines)out.push(`<p><i>${l.at}.</i> ${l.text}</p>`)
- const more=Object.entries(n.stock).filter(([k,v])=>v>0&&goods[k]).map(([k,v])=>`<b>+${v}</b> ${goods[k].toLowerCase()}`)
- const less=Object.entries(n.stock).filter(([k,v])=>v<0&&goods[k]).map(([k,v])=>`${-v} ${goods[k].toLowerCase()}`)
+ const more=Object.entries(n.stock).filter(([k,v])=>v>0&&goods[k]).map(([k,v])=>k==='gold'?'<b>+'+crowns(v)+'</b>':`<b>+${v}</b> ${goods[k].toLowerCase()}`)
+ const less=Object.entries(n.stock).filter(([k,v])=>v<0&&goods[k]).map(([k,v])=>k==='gold'?crowns(-v):`${-v} ${goods[k].toLowerCase()}`)
  if(more.length)out.push(`<p>In the store: ${list(more)}.</p>`)
  // Only ever because somebody was here, or something of ours was built.
  if(less.length)out.push(`<p>Used: ${list(less)}.</p>`)

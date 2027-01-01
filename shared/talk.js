@@ -1,3 +1,4 @@
+import {crowns} from './purse.js'
 import {tradeRate,speaker} from './regard.js'
 import {purse} from './stores.js'
 // People at the landmarks. A conversation is a handful of pages with choices.
@@ -37,7 +38,7 @@ export function deal(site,mark,c,p){
 export function choices(site,mark,node,p,w,night){
  return (mark.talk.nodes[node]?.choices||[]).map((raw,i)=>{
   const c=deal(site,mark,raw,p)
-  return {...c,i,...c.give?.gold&&mark.personId&&{extra:'Receive '+c.give.gold+' crowns'}}
+  return {...c,i,...c.give?.gold&&mark.personId&&{extra:'Receive '+crowns(c.give.gold)}}
  }).filter(c=>allowed(c,p,w,site,night)&&!(c.once&&p.tales?.includes(spent(site,mark,node,c.i))))
 }
 // Choices still open from the opening page after an answer with no replies of its own.

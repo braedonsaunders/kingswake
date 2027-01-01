@@ -146,7 +146,7 @@ test('a shot beside anybody anywhere sends them for cover',()=>{
 test('every person, shop, counter and ship hand across every place has a right-accent, right-sex audible voice',()=>{
  const idx=JSON.parse(readFileSync(new URL('../public/sound/voice/index.json',import.meta.url),'utf8'))
  const bySpeaker=new Map()
- const hasDisk=f=>existsSync(new URL('../public/sound/voice/'+f+'.mp3',import.meta.url))
+ const hasDisk=f=>[idx.ext,'mp3'].some(ext=>ext&&existsSync(new URL('../public/sound/voice/'+f+'.'+ext,import.meta.url)))
  for(const clips of Object.values(idx.lines||{}))for(const c of clips){
   if(!c[2]||c[2]==='narrator'||!hasDisk(c[0]))continue
   let m=bySpeaker.get(c[2]);if(!m){m=new Map();bySpeaker.set(c[2],m)}

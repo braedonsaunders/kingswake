@@ -23,7 +23,6 @@ const paths={
  ore:'M8 18L10 7 16 2 21 8 18 21 12 28ZM15 5L13 18M22 15L28 11 28 21 17 28ZM7 14L3 12 3 23 10 28',
  stone:'M2 23L7 12 18 6 26 11 30 22 22 26H9ZM7 12L18 15 26 11M18 15L22 26',
  food:'M4 25L24 5M18 10L18 4 22 2 21 8 28 6 28 10ZM13 15L11 7 14 5 16 12 24 13 23 16ZM7 21L5 13 8 11 11 18 19 19 17 23Z',
- gold:'M28 16A12 12 0 1 0 4 16 12 12 0 0 0 28 16ZM16 8L21 16 16 24 11 16Z',
  hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
  sound:'M4 13H10L17 7V25L10 19H4ZM22 12Q26 16 22 20M25 8Q32 16 25 24',
  mute:'M4 13H10L17 7V25L10 19H4ZM22 13L29 20M29 13L22 20',
@@ -57,4 +56,4 @@ const paths={
  tools:'M6 28L18 12M13 7L24 15 21 19 10 11ZM26 28L18 19M9 9L4 4 3 9 7 13',
 }
 // Goods nobody has drawn a sign for are shown as they are.
-export const icon=name=>!paths[name]&&cargoNames[name]?`<img class="icon" alt="" draggable="false" src="/art/gear/${name}.webp">`:`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${paths[name]||paths.compass}"/></svg>`
+export const icon=name=>name==='gold'?icon('silverPenny'):['silverPenny','mixedCoin','copperPenny'].includes(name)||!paths[name]&&cargoNames[name]?`<img class="icon" alt="" draggable="false" src="/art/gear/${name}.webp">`:`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${paths[name]||paths.compass}"/></svg>`

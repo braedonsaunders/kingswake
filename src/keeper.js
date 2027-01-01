@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {innReply} from '../shared/orcCounter.js'
 import {hideouts} from '../shared/marches.js'
 import {strongholdRumours} from '../shared/outlaws.js'
@@ -19,7 +20,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
  let on=null,last=null,told=''
  const bar=()=>{const t=g.townAt?.(),l=t?.lots.find(l=>l.room);if(!l)return null;const v=g.towns?.vendor?.(t.port.id);if(absent(g.w,townKey(t.port.id,v)))return null;return {t,l,...t.world(l.x+l.room.host.x,l.z+l.room.host.z),y:l.y,index:v}}
  const mark=k=>{
-  const purse=g.p.gold,cost=n=>`<span class="lr-note">${n} crowns${purse<n?'  ·  You have '+floor(purse):''}</span>`,rival=rivalAt(k.id),lead=g.jobs.lead(k.id),day=((g.w.time%2400)+2400)%2400,guest=g.p.jobs&&hospitality(g.p.jobs,k.id)
+  const purse=g.p.gold,cost=n=>`<span class="lr-note">${crowns(n)}${purse<n?'  ·  You have '+crowns(purse):''}</span>`,rival=rivalAt(k.id),lead=g.jobs.lead(k.id),day=((g.w.time%2400)+2400)%2400,guest=g.p.jobs&&hospitality(g.p.jobs,k.id)
   const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[]),{say:'Is there a mirror? <span class="lr-note">Change how you look</span>',op:'mirror'}]
   const range=q=>hypot(q.x-g.walker.x,q.z-g.walker.z)
   const open=hideouts.filter(o=>!g.w.province.encounters?.[o.id]?.cleared&&!g.w.province.encounters?.[o.id]?.retired).sort((a,b)=>range(a)-range(b))
