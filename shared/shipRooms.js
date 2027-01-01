@@ -22,8 +22,9 @@ export function allowance(s){
  }
  return {count,weight,limit:[0,1,3,8,18,32,54,80][t],kg:[0,8,36,180,380,730,1200,2000][t]}
 }
-function clearDeck(s,l,f,u,v){
+export function clearDeck(s,l,f,u,v){
  const d=hullPlan(s.hull),h=hulls[s.hull],c=cabinOf(s.hull),a=lowerDeck(s.hull)
+ if(!l&&s.stalls?.places.some(o=>abs(f.x-o.x)<u+.51&&abs(f.z-o.z)<v+.85))return 'Leave room for the sheep.'
  if(!l&&s.iceLoad&&acrossSkids(iceBerth(s.hull,s.iceLoad.kind,s.iceLoad.side),f,u,v))return 'Leave the ice skids clear.'
  const near=(x,z,w,r=w)=>abs(f.x-x)<u+w&&abs(f.z-z)<v+r
  for(const x of [f.x-u,f.x+u])for(const z of [f.z-v,f.z+v]){

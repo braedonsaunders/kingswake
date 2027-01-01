@@ -1,3 +1,4 @@
+import {stockShip} from '../shared/stalls.js'
 import {absent} from '../shared/citizens.js'
 import {breeds,gate,isPen,nearGate,pairPrice,countIn} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
@@ -84,7 +85,19 @@ export function makePenBook(g,{send,modal,resume,began}){
   speak(person,person.lines[m.op])
   if(m.op==='sell'||m.op==='buy')g.sound.play(m.op==='buy'?'hay':'coin',.7)
  }
- return {event,near(q,add){
+ function carry(q){
+  const p=g.p,s=p.ship
+  if(p.mate||p.shipless||q.swim||q.row||q.deck||q.ride||!stockShip(s)||(!p.flock&&!s.stalls))return
+  const gway=g.dock()
+  if(!gway?.foot||Math.abs(q.y-gway.foot.y)>1.5||Math.hypot(q.x-gway.foot.x,q.z-gway.foot.z)>3.4)return
+  if(s.stalls?.moving)return {text:'Sheep on the plank',go:()=>{}}
+  if(s.stalls&&p.flock)return
+  const d=p.companion,help=d&&!d.wait&&!d.hurt&&Math.hypot(d.x-gway.foot.x,d.z-gway.foot.z)<12
+  const op=s.stalls?'unload':'load'
+  const text=s.stalls?'Lead '+s.stalls.heads.length+' sheep ashore':'Load '+p.flock.heads.length+' sheep  ·  '+(help?'Dog':p.flock.feed>g.w.time?'Grain':'One grain')
+  return {text,go:()=>send('livestock',{op,uid:s.uid,rev:s.rev})}
+ }
+ return {event,carry,near(q,add){
   const f=g.p.flock
   if(f&&!q.swim&&!q.row&&!q.ride){
    for(const h of f.heads)if(Math.hypot(h.x-q.x,h.z-q.z)<4.1&&Math.abs(q.y-h.y)<2){

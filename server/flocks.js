@@ -1,3 +1,4 @@
+import {crossStock} from './stockShips.js'
 import {gate} from '../shared/pens.js'
 import {keptAnimal} from '../shared/keptAnimals.js'
 import {holdingFeed,separation} from '../shared/yardHerd.js'
@@ -132,8 +133,9 @@ function thin(world,h,x,z){
 export function tickFlocks(world){
  const {w}=world
  for(const p of world.active.values()){
+  crossStock(world,p)
   const f=p.flock
-  if(!f)continue
+  if(!f||f.rest>w.time&&p.travel&&dist(f.heads[0],p.travel)<5)continue
   const {heads}=f
   let rescued=false
   for(const h of heads)if(h.y<=iceHeight+.01&&thin(world,h,h.x,h.z)&&iceMargin(world.atlas,h.x,h.z)<0){

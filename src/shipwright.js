@@ -2192,7 +2192,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
   const fit=deckFittings(root,s.hull,palette),move=boat.update
-  boat.update=(q,...args)=>{fit(q,away(q.x,0,q.z));move(q,...args)}
+  boat.update=(q,...args)=>{fit(q,away(q.x,0,q.z),args[0],args[1]);move(q,...args)}
   if(s.id>0){
    const update=boat.update
    let tent
@@ -2312,7 +2312,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    if(cut)cut.visible=!!hit
    if(jolly)jolly.visible=!skiffs?.[jollyId(s)]
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
-   fitDeck(s,far);room.update(s,dt,far,t);lower?.update(s,far)
+   fitDeck(s,far,t,dt);room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    lift?.(s,t,dt)
    for(const m of sheets)m.emissiveIntensity=.21*day*smoothstep(far,125,410)
