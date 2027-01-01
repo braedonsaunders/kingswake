@@ -5,7 +5,7 @@
 // A save only lends the places to avoid.
 import {writeFileSync,readFileSync} from 'node:fs'
 import {loadAtlas} from '../server/atlas.js'
-import {district} from '../shared/streets.js'
+import {survey} from '../shared/streets.js'
 import {clearings} from '../shared/clearings.js'
 import {planner,ease,widen,even,thin,radius,cellOf} from './lib/roadPlan.mjs'
 import {dealers} from '../shared/dealers.js'
@@ -18,7 +18,7 @@ const holds=land?[...(land.holds||[]).map(h=>({x:h.x,z:h.z,r:190})),...land.buil
 // The way out of a town is the stair behind its great hall.
 const gates=[],camps=[],anchor={}
 for(const port of atlas.ports){
- const d=district(atlas,port),c=clearings[port.id]
+ const d=survey(atlas,port,true),c=clearings[port.id]
  const doors=d.decks.filter(k=>(k.type==='trail'||k.type==='bridge')&&k.back<d.back-10)
  // Straight on, unless that is wet: then whichever way out is the driest.
  const ways=doors.flatMap(k=>Array.from({length:15},(_,i)=>{
