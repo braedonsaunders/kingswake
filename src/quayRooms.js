@@ -1,4 +1,6 @@
 import './quayRooms.css'
+import {papers,gazette} from '../shared/gazette.js'
+import {townJobs} from '../shared/townJobs.js'
 import * as T from 'three'
 import {makeFolk} from './folk.js'
 import {district} from '../shared/streets.js'
@@ -75,7 +77,7 @@ export function makeQuayRooms(scene,chart,g){
  const mine=id=>g.p.halls?.[id],book=()=>g.p.halls||{}
  function menu(r){
   const {h}=r,kind=h.kind,n=(g.p.places?.length||0)+(g.p.sights?.length||0)+(g.p.echoes?.length||0)-(book().told||0)
-  return [kind==='lake'&&{say:n>0?`I have been to some places <span class="lr-note">${n} new since you last said</span>`:'I have been to some places',op:'report'},{say:{lake:'How does it work?',boats:'What do I do?',scales:'How does one weigh a thing?',press:'What goes in it?',glass:'How is it done?',finds:'What am I looking at?'}[kind],to:'how'},{say:{lake:'Who made it?',press:'Is any of it true?'}[kind]||'Tell me about this place',to:'house'}].filter(Boolean)
+  return [papers[h.id]&&{say:'Read '+papers[h.id].title,op:'paper'},kind==='lake'&&{say:n>0?`I have been to some places <span class="lr-note">${n} new since you last said</span>`:'I have been to some places',op:'report'},{say:{lake:'How does it work?',boats:'What do I do?',scales:'How does one weigh a thing?',press:'What goes in it?',glass:'How is it done?',finds:'What am I looking at?'}[kind],to:'how'},{say:{lake:'Who made it?',press:'Is any of it true?'}[kind]||'Tell me about this place',to:'house'}].filter(Boolean)
  }
  function pages(r){
   const {h}=r,a=h.keeper.split(' ')[0]==='Sister'?h.keeper:h.keeper.split(' ')[0],back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o}),yard=g.w.province?.halls?.[h.id],left=shop.planks-(yard?.n||0)
@@ -85,7 +87,14 @@ export function makeQuayRooms(scene,chart,g){
  }
  function chat(node){
   const r=talking||on,h=r.h
-  g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:r.keeper,pick:c=>{if(c.op!=='report')return false;send('hall',{op:'report'});return true},talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,voice:'room-'+h.id,nodes:pages(r)}},node)
+  g.converse({id:'hall-'+h.id,name:h.name},{id:'keeper',face:r.keeper,pick:c=>{if(c.op==='paper'){paper(r);return true}if(c.op!=='report')return false;send('hall',{op:'report'});return true},talk:{name:h.keeper+', '+h.title.toLowerCase(),title:h.name,voice:'room-'+h.id,nodes:pages(r)}},node)
+ }
+ function paper(r){
+  const friend=(g.players||[]).find(p=>p.id!==g.p.id)?.name,tales=Object.fromEntries(townJobs.map(s=>[s.id,s.title])),p=gazette(r.id,g.p,g.w,{friend,tales}),col=(s,n)=>`<h${n}>${s.head}</h${n}><h5>${s.sub}</h5>`
+  g.print(`<article class="gz"><header><span>Day ${p.day}</span><h1>${p.title}</h1><span>${p.price}</span><em>“${p.motto}”</em></header>
+   <section class="gz-lead">${col(p.first,2)}<div><figure><img src="/art/cards/${p.first.pic}.webp" alt=""></figure><p>${p.first.body}</p></div></section>
+   <aside><section>${col(p.second,3)}<p>${p.second.body}</p></section><section><h4>Weather</h4><p>${p.weather}</p></section></aside>
+   <footer><section><h4>Letters</h4><p>${p.letter}</p></section><section><h4>Notices</h4><p>${p.adverts.join('<br>')}</p></section><section><h4>Correction</h4><p>${p.wrong}</p></section></footer></article>`)
  }
  function talk(){talking=on;const been=mine(on.h.id)?.n;send('hall',{op:'hello'});chat(been?'again':'first')}
  function event(m){
