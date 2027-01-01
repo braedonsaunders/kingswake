@@ -1,3 +1,5 @@
+import {quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
+import {places as villages} from '../../shared/settle/index.js'
 import {pendingReplies} from './neighbours.mjs'
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
@@ -742,6 +744,18 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+const shoalLines=[]
+for(const job of shoalJobs){
+ const [home,id]=job.giver.split('.'),voice=villages.find(v=>v.id===home).people.find(o=>o.id===id).name
+ const lines={offer:job.offer,...shoalLeads[job.id.split('.')[1]]}
+ shoalOrder.greetings[job.giver].forEach((t,i)=>lines['rank'+(i+1)]=t)
+ for(const step of job.steps){
+  if(step.text)lines[step.do]=step.text
+  for(const o of step.options||[])lines[o.end]=o.after
+ }
+ pending[job.id]=Object.keys(lines).join(' ')
+ for(const [key,text] of Object.entries(lines))shoalLines.push([job.id+'.'+key,text,voice,voice])
+}
 for(const [speaker,entries] of Object.entries(pendingReplies())){
  pending[speaker]=[pending[speaker],entries].filter(Boolean).join(' ')
 }
@@ -877,6 +891,7 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ for(const line of shoalLines)add(...line)
  // Each new keeper owns a full set of lines. Do not play a different
  // person's performance just because the words or their temper match.
  for(const [town,row] of Object.entries(trades))for(const i of row.keys()){

@@ -1,3 +1,4 @@
+import {workTrick,dropLine,answerHail} from './shoal.js'
 import {join,leave,credit} from './orders.js'
 import {fleetLog} from './flotilla.js'
 import {earn} from '../shared/regard.js'
@@ -93,6 +94,8 @@ export function joinJobs(world,p){
  }
 }
 export function leaveJobs(world,p){
+ dropLine(world,p,'shoal.wake')
+ dropLine(world,p,'shoal.belly')
  const store=storeOf(world.w)
  for(const [pid,bag] of Object.entries(store.parcels)){
   if(bag.owner===p.id)delete store.parcels[pid]
@@ -494,6 +497,7 @@ export function shelveJobs(world,p,order){
  if(jobById(book.track)?.order===order)finishTracking(book,book.track)
  for(const [id,rec] of Object.entries(book.open)){
   if(jobById(id)?.order!==order)continue
+  dropLine(world,p,id)
   clearParcel(world,p,id)
   clearEscort(world,p.id,id)
   clearHunt(world,p.id,id)
@@ -542,6 +546,7 @@ export function jobAction(world,p,a){
 
  if(op==='abandon'){
   if(job.main||!book.open[id])return
+  dropLine(world,p,id)
   clearParcel(world,p,id)
   clearEscort(world,p.id,id)
   clearHunt(world,p.id,id)
@@ -581,6 +586,7 @@ export function jobAction(world,p,a){
   const from=friend.jobs.open[id],flat=flattenSteps(job.steps,from.b||[])
   p.jobs=book
   const rec=book.open[id]={s:from.s||0,b:[...from.b||[]],n:0}
+  if(from.hail)rec.hail={...from.hail}
   book.track=id
   if(job.rumour)rec.base=progressOf(p)
   enterStep(world,p,id,rec,flat.list[rec.s])
@@ -626,8 +632,10 @@ export function jobAction(world,p,a){
  const step=entry?.step
  if(!step)return
 
+ if(op==='hail'&&step.trick==='quay')return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
+
  if(op==='retry'){
-  if(step.do!=='reach')return
+  if(step.do!=='reach'||step.trick)return
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q)return
   const start=rec.sx!=null?{x:rec.sx,z:rec.sz}:locateJob({job,step:null},p,w.time,w).target
@@ -898,7 +906,7 @@ export function tickJobs(world){
      continue
     }
     const tgt=stepTarget(entry,w.time,w,p.id)
-    if(tgt&&distance(q,tgt)<=(tgt.r||12))advance(world,p,id,book,rec,step)
+    if(tgt&&(step.trick?workTrick(world,p,entry,tgt):distance(q,tgt)<=(tgt.r||12)))advance(world,p,id,book,rec,step)
    }
   }
  }

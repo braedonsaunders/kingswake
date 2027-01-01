@@ -1,3 +1,4 @@
+import {trickTarget} from './shoal.js'
 import {orderJobs,rankOf} from './orders.js'
 import {resident} from './regard.js'
 import {peoples} from './peoples.js'
@@ -453,6 +454,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
    return {x:entry.record.sx,z:entry.record.sz,r:12,name:'Start',area:home?.name||'Start',kind:'reachRetry'}
   }
   const at=stepWorldPos(job,step)
+  if(step.trick&&at)return trickTarget(entry,at,time,w)
   return at?{...at,r:step.r||12,name:step.label||'Finish',kind:'reach'}:null
  }
  if(step.do==='escort'){
@@ -523,6 +525,7 @@ export function stepTask(entry,p,w){
    return 'Escort '+who+' to '+to+note
   }
   case 'reach':{
+   if(step.trick)return stepTarget(entry,w?.time,w)?.name||step.label
    if(record?.expired)return 'Time ran out · Return to start to retry'
    const left=record?.t!=null?max(0,ceil(step.within-((w?.time||0)-record.t))):step.within
    return (step.label||'Reach the mark')+(step.within?' · '+left+' s left':'')
