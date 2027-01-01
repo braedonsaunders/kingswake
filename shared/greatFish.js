@@ -48,6 +48,34 @@ export const greatFish={
  bullhead:{
   town:'salt',x:-2112,z:-9070,
   rumour:'One white whisker sticking out of the mud, 85 metres north of Crown Shore. I gave it a worm after dark. Nearly lost my thumb.',
-  name:'Whisker',cm:37,mark:'One long ivory barbel',lure:0,light:'Night',depth:[.7,2],run:[1.07,.37,1.26,1.26]}
+  name:'Whisker',cm:37,mark:'One long ivory barbel',lure:0,light:'Night',depth:[.7,2],run:[1.07,.37,1.26,1.26]},
+ large:{
+  town:'bell',x:-31334,z:2679,
+  rumour:'At dusk the weeds part like a door and that great mouth opens. Try a minnow 640 metres west of Lothalen. Look for the gap in her stripe.',
+  name:'Open Door',cm:49,mark:'A pale gap in the dark stripe',lure:1,light:'Dusk',depth:[.6,2],cover:.55,run:[1.25,.54,.73,1.3]},
+ drum:{
+  town:'ash',x:5596,z:2883,
+  rumour:'Hear that knocking under the boat by day? The drum with a thumbprint on his shoulder. Drop a worm 385 metres southeast of Ashen Spit, just over the ledge.',
+  name:'Thumbprint',cm:61,mark:'A whorl of violet scales on the shoulder',lure:0,light:'Day',depth:[3.1,4.7],run:[.72,.72,.72,.72,1.66,1.37]},
+ muskie:{
+  town:'crown',x:32799,z:-8086,
+  rumour:'Three long bars together, black as wet rope. Throw a spoon over the ledge 430 metres southwest of High-Anchor at dusk. Leave her half the reel.',
+  name:'Three Fathoms',cm:137,mark:'Three long bars the colour of wet rope',lure:2,light:'Dusk',depth:[2.8,4.8],run:[2.94,.92,1.61,2.05]},
+ gar:{
+  town:'pine',x:28745,z:12428,
+  rumour:'I saw a stick with a white tip floating 235 metres north of Valnairia. Then it ate my minnow. Try by day in the shallows. Be quick.',
+  name:'Chalk Bill',cm:103,mark:'A chalk-white tip to the long bill',lure:1,light:'Day',depth:[.55,1.9],run:[.55,.31,1.96,1.2]},
+ bowfin:{
+  town:'kiln',x:411,z:1890,
+  rumour:'Count the eyes on the tail. Two on that one. A minnow after dark in the weeds, 205 metres southwest of Ash Isle. He turns when you think he’s done.',
+  name:'Two Lanterns',cm:68,mark:'Twin gold-rimmed eyespots at the tail',lure:1,light:'Night',depth:[.7,2],cover:.55,run:[1.77,1.3,2.16,.67]},
+ brook:{
+  town:'crown',x:31122,z:-9833,water:'Duchesnay Creek',
+  rumour:'Three red berries in a row, just like the ones on my mitten. A worm at dawn in Duchesnay Creek, 50 metres southwest of the falls.',
+  name:'Rowan Berry',cm:40,mark:'Three scarlet spots in a row, each ringed in blue',lure:0,light:'Dawn',depth:[.45,1.85],run:[.56,.48,.51,.46,.64,1.18]},
+ laker:{
+  town:'rook',x:8102,z:17987,water:'Stormy Lake',
+  rumour:'Stormy Lake, 13 and a half kilometres south of Pine-Reach and 640 metres east. Cast a spoon west from the bank at dawn. You’ll know her by the white scar.',
+  name:'First Frost',cm:87,mark:'A white scar across the spotted back',lure:2,light:'Dawn',depth:[1.45,7],run:[2.55,2.2,1.66,.74]}
 }
 export const mountKey=id=>'replica-'+id

@@ -134,7 +134,7 @@ const marks={
  brook(p){const r=abs(cloud(p.x*.075,p.y*.12,3)-.5);mix(smooth(.075,.02,r)*.75*smooth(-.12,-.34,p.v),K.worm);spots(p.x*.034,p.y*.052,6,.17,.27,.72);mix(smooth(1,.75,near.d)*.72*smooth(-.4,-.2,p.v)*smooth(.55,.35,p.v)*(1-p.head),K.worm);const d=spots(p.x*.021,p.y*.034,12,.13,.17,.42),k=smooth(-.42,-.3,p.v)*smooth(.5,.36,p.v)*(1-p.head);mix(smooth(1.75,1.25,d)*.62*k,K.halo);mix(smooth(.8,.55,d)*k,K.red)},
  laker(p){spots(p.x*.052,p.y*.075,6,.2,.34,.86);mix(smooth(1,.68,near.d)*.72*smooth(.85,.5,p.v)*(p.head>.4?.62:1),K.pale)}
 }
-function skin(a){
+function skin(a,great){
  const {b,id,SL,x0,cy,up,dn,gill}=a,X0=floor((x0-2)*S),X1=ceil((x0+SL*1.03)*S),big=max(...b.top.map(p=>p[1]),...b.bot.map(p=>p[1]))*SL
  const Y0=floor((cy-big-2)*S),w=X1-X0,h=ceil((big*2+4)*S),img=new ImageData(w,h),D=img.data
  const ramp=Array.from({length:257},(_,i)=>{const v=i/128-1,k=max(1,b.skin.findIndex(s=>s[0]>=v)),[p,m]=b.skin[k-1],[q,n]=b.skin[k],u=(v-p)/(q-p),A=rgb(m),B=rgb(n);return [0,1,2].map(j=>lerp(A[j],B[j],u*u*(3-2*u)))})
@@ -157,6 +157,12 @@ function skin(a){
     p.s.d=d;p.s.h=hh;edge=smooth(b.diamond?.72:.66,1,d);mid=1-d
    }else{p.s.d=.5;p.s.h=.5}
    mark?.(p)
+   // The break in the largemouth's stripe is a patch of ordinary
+   // scales. Leave their sheen, shading and lateral line intact.
+   if(great&&id==='large'){
+    const gap=abs(t-.6-.022*V+.016*(p.n-.5))+.009*p.s.h
+    mix(smooth(.058,.033,gap)*smooth(.62,.3,abs(V)),ramp[round(128+68*V+26)])
+   }
    const own=1-p.head,fine=b.fine?.35:1
    let k=(.8+.2*sqrt(1-V*V))*(1+(p.s.h-.5)*.12*own*fine)
    k*=1-edge*own*fine*(.3-.16*smooth(-.2,.7,V));k*=1-.1*smooth(.72,1,V)
@@ -278,7 +284,9 @@ function marking(c,{id,b,SL,up,dn,X,Y}){
  }else if(id==='bass'){
   const copper=c.createRadialGradient(.207,.018,.005,.21,.016,.071)
   copper.addColorStop(0,'#ffd993');copper.addColorStop(.46,'#d56931');copper.addColorStop(1,'#92461e00')
+  c.globalAlpha=.72
   dot(.21,.016,.074,copper)
+  for(let i=0;i<7;i++)dot(.181+.008*i,.008+.023*sin(i*.42),.004,'#ffcf8b')
  }else if(id==='rockbass'){
   const [x,y,r]=b.eye
   for(let i=0;i<=24;i++){
@@ -289,7 +297,8 @@ function marking(c,{id,b,SL,up,dn,X,Y}){
   const x=b.op+.012,y=-.1*up(b.op)
   dot(x,y,.018,'#291415');dot(x,y,.014,'#f43b17');dot(x-.004,y-.004,.005,'#ffb256')
  }else if(id==='cisco'){
-  dot(.925,-.006,.028,'#1c2b40');dot(.905,-.016,.013,'#17253d')
+  c.globalAlpha=.84
+  dot(.925,-.006,.026,'#1c2b40');dot(.905,-.016,.013,'#17253d')
   dot(.88,-.024,.005,'#233146')
  }else if(id==='sucker'){
   c.globalAlpha=.65
@@ -301,6 +310,39 @@ function marking(c,{id,b,SL,up,dn,X,Y}){
   c.restore()
   whisker(c,X(.034),Y(-.004),118,46,6.5,'#ffedbf')
   return
+ }else if(id==='drum'){
+  for(let i=0;i<54;i++){
+   const a=i*.25,r=.004+i*.0011
+   dot(.415+r*cos(a),-.055+r*1.13*sin(a),.009,'#594666bf')
+   dot(.414+r*cos(a),-.058+r*1.13*sin(a),.004,'#b4a4c6')
+  }
+ }else if(id==='muskie'){
+  for(const x of [.48,.54,.6])for(let i=1;i<30;i++){
+   const f=i/30,t=x+.017*f+.002*sin(13*f+x*23)
+   dot(t,lerp(-up(t),dn(t)*.67,f),.012*sin(f*PI)**.65,'#3d301fcc')
+  }
+ }else if(id==='gar'){
+  for(let i=0;i<14;i++){
+   const t=.007+i*.005
+   dot(t,-up(t)*.47,.01,'#fffae2')
+   dot(t,dn(t)*.6,.006,'#e3dbbd')
+  }
+ }else if(id==='bowfin'){
+  dot(.92,-.02,.026,'#f0a538')
+  dot(.92,-.02,.018,'#161509')
+ }else if(id==='brook'){
+  c.globalAlpha=.87
+  for(const x of [.42,.484,.548]){
+   dot(x,-.007,.021,'#69bfe1aa')
+   dot(x,-.007,.014,'#213b5c')
+   dot(x,-.007,.011,'#f3422c')
+   dot(x-.003,-.011,.004,'#ff9866')
+  }
+ }else if(id==='laker'){
+  for(let i=1;i<50;i++){
+   const f=i/50,t=.34+.19*f
+   dot(t,-up(t)*(.84-.89*f)+.003*sin(f*18),.01*sin(PI*f),'#fcf5dc')
+  }
  }
  c.restore()
 }
@@ -311,7 +353,7 @@ function paint(id,great){
  caudal(c,a,rand)
  for(const f of b.bot_)median(c,a,f,1,rand)
  for(const f of b.top_)median(c,a,f,-1,rand)
- const s=skin(a);c.drawImage(s.canvas,s.x,s.y,s.w,s.h);face(c,a,rand)
+ const s=skin(a,great);c.drawImage(s.canvas,s.x,s.y,s.w,s.h);face(c,a,rand)
  paired(c,b.pect,20,H+STRIP/2-6,SL,rand);if(b.pelv)paired(c,b.pelv,520,H+STRIP/2-6,SL,rand)
  if(great)marking(c,a)
  last={id:key,canvas};return canvas

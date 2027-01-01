@@ -133,24 +133,29 @@ export function spot(t,q,lane,power,time){
 function habitat(a){
  return .5+.25*(Math.sin(a.x*.142+a.z*.099)+Math.cos(a.z*.23-a.x*.08))
 }
+const surveyed=(list,s)=>list.includes(s.name.toLowerCase())||!!s.also&&list.includes(s.also.toLowerCase())
 export function feeding(a,lure){
- const cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
+ const list=a.fish?.toLowerCase(),cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
  return Object.entries(species).map(([id,s])=>{
   const light=s.light==='night'?(night?2.5:day?.012:.25):s.light==='day'?(night?.11:day?1:.78):night?.68:day?.45:1.4
   const depth=Math.exp(-Math.abs(Math.log((a.depth+.15)/(s.depth+.15)))*2.3)
   const structure=['large','pike','sunfish','bullhead','gar','bowfin'].includes(id)?.34+1.48*cover:['bass','walleye','muskie'].includes(id)?1.82-1.48*cover:1
   // Every inland water holds the fish the biologists found in it.
-  const list=a.fish?.toLowerCase(),here=list?[s.name,s.also].some(k=>k&&list.includes(k.toLowerCase()))?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
+  const here=list?surveyed(list,s)?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
   // What sturgeon there are keep to the water off Sandy Island, as they always did.
   const home=id==='sturgeon'&&Math.hypot(a.x-1300,a.z-1100)<5200?2.8:1
   return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here*home}
  }).sort((a,b)=>b.weight-a.weight)
 }
+const tales=Object.entries(greatFish)
 export function haunt(a,lure){
- if(!a||a.level!=null)return
- for(const [id,g] of Object.entries(greatFish)){
+ if(!a)return
+ for(const [id,g] of tales){
   if(g.lure!==lure||g.light&&a.light!==g.light||g.ice&&!a.ice)continue
   if(!(Math.hypot(a.x-g.x,a.z-g.z)<65)||a.depth<g.depth[0]||a.depth>g.depth[1])continue
+  if(g.water){
+   if(a.level==null||a.place!==g.water||!surveyed(a.fish?.toLowerCase()||'',species[id]))continue
+  }else if(a.level!=null)continue
   if(g.cover&&habitat(a)<g.cover)continue
   return id
  }

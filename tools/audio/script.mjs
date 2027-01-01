@@ -60,12 +60,12 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
- 'hello.folk-1':'great-1 great-4 great-7 great-10',
- 'hello.folk-2':'great-2 great-5 great-8 great-11',
- 'hello.folk-3':'year-9 great-3 great-6 great-9 great-12',
- 'hello.folk-4':'great-1 great-6 great-8 great-10',
- 'hello.folk-5':'year-9 great-2 great-4 great-9 great-11',
- 'hello.folk-6':'great-3 great-5 great-7 great-12',
+ 'hello.folk-1':'great-1 great-4 great-7 great-10 great-13 great-16 great-19',
+ 'hello.folk-2':'great-2 great-5 great-8 great-11 great-14 great-17',
+ 'hello.folk-3':'year-9 great-3 great-6 great-9 great-12 great-15 great-18',
+ 'hello.folk-4':'great-1 great-6 great-8 great-10 great-15 great-17 great-19',
+ 'hello.folk-5':'year-9 great-2 great-4 great-9 great-11 great-13 great-18',
+ 'hello.folk-6':'great-3 great-5 great-7 great-12 great-14 great-16',
  'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',

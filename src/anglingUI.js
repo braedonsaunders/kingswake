@@ -57,8 +57,9 @@ function journal(m,w){
  }
  if(page===3){
   const tales=Object.entries(greatFish),[id,f]=tales[m.tale],released=b.great?.[id]!=null
-  body='<section class="fish-species">'+tales.map(([k,x],i)=>'<div class="'+(i===m.tale?'chosen':'')+'">'+x.name+'<strong>'+(b.great?.[k]!=null?x.cm+' cm':species[k].name)+'</strong></div>').join('')+
-   '<p>Place the cast on the seam. Work the bait just as it settles. You’ll only meet the same fish once a day.</p></section>'+
+  const count=tales.filter(([k])=>b.great?.[k]!=null).length
+  body='<section class="fish-tales"><div class="fish-species">'+tales.map(([k,x],i)=>'<div class="'+(i===m.tale?'chosen':'')+'">'+x.name+'<strong>'+(b.great?.[k]!=null?x.cm+' cm':'')+'</strong></div>').join('')+
+   '<div class="fish-label">'+count+' / '+tales.length+' released</div></div><p>Cast on the seam. Work the bait as it settles. Each fish will take your line once a day.</p></section>'+
    '<section><div class="fish-label">'+species[id].name+' · '+(released?'Released':'Heard at the wharf')+'</div><h3>'+f.name+'</h3><div class="fish-plate" data-fish="'+id+'" '+(released?'data-great':'')+'></div><p>“'+f.rumour+'”</p><p class="fish-habits">'+(released?f.mark+' · '+f.cm+' cm<br>Replica · Rooms / Decor':'Release it for a life-size replica.')+'</p></section>'
  }
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+

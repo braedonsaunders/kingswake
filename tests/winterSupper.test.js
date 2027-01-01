@@ -77,18 +77,24 @@ test('wild game is scarcer through the frozen fields season',()=>{
 
 
 test('named fish have distinct surveyed haunts, fights and a replica after release only',t=>{
+ const banks={brook:[31122.25,-9850.25,Math.PI],laker:[8119.75,17986.75,-Math.PI/2]}
+ assert.deepEqual(Object.keys(greatFish).sort(),Object.keys(species).sort())
  for(const [id,g] of Object.entries(greatFish)){
+  assert.ok(g.cm>=species[id].min&&g.cm<=species[id].max)
   const world=new World(),{w,atlas}=world,p=world.add('one','One')
   world.anglerRandom=seeded(g.cm)
   w.time=({Dusk:1360,Night:1750,Dawn:20})[g.light]??680
   w.yearStart=yearStartFor(w.time,1,8)
   checkIce(world)
   p.angling.xp=84;p.district=''
-  p.travel={x:g.x,z:g.z+1.45,y:iceHeight,yaw:0,pitch:0,steps:0}
+  const [x,z,yaw]=banks[id]||[g.x,g.z+1.45,0]
+  p.travel={x,z,y:g.water?atlas.height(x,z):iceHeight,yaw,pitch:0,steps:0}
   const lane=castLane(atlas,p.travel,3)
-  assert.ok(lane?.ice,id)
+  assert.ok(lane&&!!lane.ice===!g.water,id)
   const a=spot(atlas,p.travel,lane,.5,w.time)
   assert.equal(haunt(a,g.lure),id,id+' at '+a.depth)
+  if(g.water)assert.notEqual(haunt({...a,fish:''},g.lure),id)
+  if(g.light)assert.notEqual(haunt({...a,light:''},g.lure),id)
   assert.notEqual(haunt({...a,x:a.x+120},g.lure),id)
   assert.notEqual(haunt(a,(g.lure+1)%4),id)
   if(g.ice)assert.notEqual(haunt({...a,ice:false},g.lure),id)
@@ -115,4 +121,23 @@ test('named fish have distinct surveyed haunts, fights and a replica after relea
   assert.equal(back.stores[key],1)
   assert.ok(!back.angling.catch)
  }
+})
+
+test('a second angler must wait for a named fish to swim free',()=>{
+ const world=new World(),{w}=world,first=world.add('a','A'),second=world.add('b','B')
+ const {x,z,lure}=greatFish.perch
+ world.anglerRandom=seeded(234)
+ w.time=680;w.yearStart=yearStartFor(w.time,1,8)
+ checkIce(world)
+ for(const p of [first,second]){
+  p.district=''
+  p.travel={x,z:z+1.45,y:iceHeight,yaw:0,pitch:0,steps:0}
+ }
+ assert.ok(fishAt(world,first,lure,true).great)
+ assert.ok(!fishAt(world,second,lure,true).great)
+ for(const p of [first,second])anglingAction(world,p,{op:'harvest',choice:'release'})
+ assert.ok(!fishAt(world,first,lure,true).great)
+ assert.ok(!fishAt(world,second,lure,false).great)
+ anglingAction(world,second,{op:'harvest',choice:'release'})
+ assert.ok(fishAt(world,second,lure,true).great)
 })
