@@ -190,6 +190,7 @@ Summer The frogs sing all night for free.|I know a pool with no flies.
 Spring I trade you the first green shoot.|The path is swimming away!
 Autumn I keep the dry reeds for my bed.|One brown leaf buys a ride in my boat.`,
 deck:`
+watch I watch the surface. A still place in a running stream means trouble.
 aboard I know the cost of a loose line on a moving deck.|We share a small dry place. Let us be courteous.
 row Take the water softly. Leave a narrow wake.
 rig Keep a turn in hand. The wind changes its terms.
@@ -210,6 +211,7 @@ damage Press here. The seam opens when she rolls.
 sleep I owe the next watch a quiet hour.
 rescue Take the loop. I hold the safe end.
 moor Give her room to settle against the pier.`,
+lookout:`Mist closes from the west. I advise less speed.|Inside the bank now. Sound the way ahead.|Lights in the north. We have a little sky to spare tonight.`,
 orders:`
 land Shore through the haze.|Sound the approach.
 course Keep this course.|As you wish.
