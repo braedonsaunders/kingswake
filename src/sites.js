@@ -1,3 +1,4 @@
+import {patchAway} from '../shared/driftingHouse.js'
 import {warren,posts} from '../shared/sluice.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {movingToWorld,movingToLocal,movingWaveAt} from '../shared/movingSites.js'
@@ -272,7 +273,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    if(s.gone||!s.crawler&&!s.drift&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
    for(const m of s.marks){
     const key=s.id+'.'+m.id
-    if(absent(g.w,key)||!canOfferInMode(q,m))continue
+    if(patchAway(g,key)||absent(g.w,key)||!canOfferInMode(q,m))continue
     // Let Benji's answer occupy the water where the next stone would go.
     if(key==='black-pool.do.skim-stone'&&g.p.jobs?.open?.['tide.other']?.s>=2&&g.p.outline?.until>time)continue
     // Somebody is spoken to where they are seen, not where their day has them.

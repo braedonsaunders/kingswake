@@ -1,3 +1,4 @@
+import {quarrels,iceCalls,replies} from '../../shared/clanWars.js'
 import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
@@ -45,7 +46,7 @@ import * as cut from '../../shared/cutpurse.js'
 import {watches} from '../../shared/justice.js'
 import {plain,lineKey,story,watchVoice,watchLines,watchPorts} from '../../src/soundbank.js'
 import {barks} from './barks.mjs'
-import {seaScript} from '../../shared/seaTalk.js'
+import {skipper,seaScript} from '../../shared/seaTalk.js'
 import {boatCalls} from '../../shared/afloat.js'
 import {ports} from '../../shared/harbors.js'
 import {cries} from '../../shared/ferries.js'
@@ -75,6 +76,26 @@ const pending={
  'quest.red.fees':'1 2 3 4',
  'quest.red.six':'1 2 3',
  'quest.red.funeral':'1 2 3 4 5 6 7',
+ 'quest.red.well':'1 2 3 4 5 6',
+ 'quest.red.barrel':'1 2 3',
+ 'quest.red.rate':'1 2 3 4 5',
+ 'quest.red.pine':'1 2 3 4 5',
+ 'quest.red.sock':'1 2 3',
+ 'quest.red.captain':'1 2 3 4 5 6 7 8',
+ 'quest.red.peg':'1 2 3',
+ 'quest.red.widow':'1 2 3 4 5',
+ 'quest.red.decline':'1 2 3 4 5 6 7 8 9 10 11',
+ 'quest.red.sound':'1 2 3 4 5',
+ 'quest.red.mist':'1 2 3 4 5 6 7',
+ 'quest.red.table':'1 2 3 4 5 6',
+ 'quest.red.black':'1 2 3 4 5 6',
+ 'quest.red.home':'1 2 3 4 5',
+ 'quest.red.staves':'1 2',
+ 'quest.red.print':'1 2',
+ 'quest.red.plot':'1 2',
+ 'quest.red.glass':'1 2',
+ 'quest.red.rosin':'1 2',
+ 'quest.red.collar':'1 2',
  'quest.red.sizes':'1 2',
  'hunt.carry':'offer page end after',
  'quest.patrol.crown':'1 2 3',
@@ -811,6 +832,16 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+const battleLines=[]
+for(const [i,q] of quarrels.entries())for(const [key,calls] of [[i,q.calls],['ice'+i,iceCalls[i]]]){
+ for(const [j,[,side,text]] of calls.entries())battleLines.push([key,j+1,q.columns[side][0],text])
+}
+for(const id of new Set(quarrels.flatMap(q=>q.columns.map(column=>column[0]))))
+ for(const [key,text] of Object.entries(replies))battleLines.push([id,key,id,text])
+for(const [part,key] of battleLines){
+ const name='battle.'+part
+ pending[name]=[pending[name],key].filter(Boolean).join(' ')
+}
 for(const key of Object.keys(orders.redwake.greetings)){
  pending['near.rank.'+key]='1 2 3 4 5'
  pending['near.settle.'+key]='hello again evening0 rain0 winter0 trouble0 about0'
@@ -968,6 +999,10 @@ export function script(){
  // The journal and the recorder use the very same pages. Keep old
  // recordings by text and give each new reading its own stable address.
  cast['Elven pilot']??=[null,null,'elven woman, pilot, speaking across water']
+ for(const [part,key,hunt,text] of battleLines){
+  const {who}=skipper[hunt]
+  add('battle.'+part+'.'+key,text,who,who,text,'[calling to the other crew]')
+ }
  for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
  for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
@@ -984,9 +1019,9 @@ export function script(){
   'drift.things':{0:'Lew Hart',3:'Tam Orchard',after:'Tam Orchard',afterSail:'Tam Orchard',afterGrove:'Tam Orchard'},
   'bell.blood':{offer:'Fara Nine',after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
   'thorn.oars':{0:'Lord Thorn',1:'Jon Brack'},'elm.chain':{0:'Giles Fir',1:'Lord Alder',3:n},
-  'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'salt.casks':{0:'Sim Senn',3:n},
-  'kiln.bricks':{1:residents.kiln.court.name},
-  'white.stair':{0:residents.white.court.name,1:n,after:residents.white.court.name},
+  'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'saint.graves':{2:'Sister Berta'},'salt.casks':{0:'Sim Senn',1:'Adel March',3:n},
+  'kiln.bricks':{1:residents.kiln.court.name,2:residents.kiln.court.name},
+  'white.stair':{0:residents.white.court.name,1:n,3:residents.white.local.name,after:residents.white.court.name},
   'crown.keys':{1:'Iris Quill'}
  }
  for(const j of chapters)for(const [k,speaker] of Object.entries(readings[j.id]||{})){
@@ -994,6 +1029,34 @@ export function script(){
   if(!seen.has(lineKey(text)))add('passage.'+j.id+'.'+k,text,speaker===n||Array.isArray(speaker)?speaker:{quote:speaker})
  }
 
+ // At the pier a saved reply belongs to the person who gave it.
+ // The oarsman in the litter has no part elsewhere.
+ cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
+ const voices={
+  'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
+  'carry.cradle':'Lottie Spicer','elm.lining':'Giles Fir','elm.lift':'Nan Plumb'
+ }
+ for(const job of chapters){
+  const who=voices[job.id]
+  if(!who)continue
+  const line=(key,text,part=who,voice='')=>{
+   if(!text||seen.has(lineKey(text,voice)))return
+   add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
+  }
+  if(job.personal){
+   line('offer',job.offer,who,job.id==='carry.cradle'?who:'')
+   line('lead',job.lead,who,job.id==='carry.cradle'?who:'')
+  }
+  for(const [i,page] of job.steps.entries()){
+   const step=page.or||page
+   if(!job.personal&&!page.or)continue
+   const speaker=job.id==='elm.lift'?'Injured oarsman':who
+   line(i+'-work',step.before,speaker)
+   line(i+'-read',step.text,job.id==='carry.cradle'&&i===2?n:speaker)
+   for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)
+   for(const opt of step.options||[])line(opt.end,opt.after,['pip','stay'].includes(opt.end)?n:speaker)
+  }
+ }
  // Rank lines and lessons belong to the resident speaking. Read stage
  // directions in the teller's voice, including the saved alternatives.
  function lessonLine(ref,key,text){
@@ -1078,6 +1141,11 @@ export function script(){
   function steps(list){
    for(const step of list||[]){
     if(step.ifDone)steps([step.ifDone.other])
+    if(step.unless)steps([step.unless.other])
+    if(step.yielded)steps([step.yielded])
+    if(job.order==='redwake'&&step.memory)for(const [key,text] of Object.entries(step.memory)){
+     if(key!=='id')say(text+'\n\n'+step.text,step.who,step.guest)
+    }
     if(step.ice)steps([step.ice])
     say(step.before,step.who)
     say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to,step.guest)

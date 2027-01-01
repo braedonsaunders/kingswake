@@ -23,6 +23,19 @@ import {listeners} from './peopleListeners.js'
 
 const {sin,cos,hypot,abs,max}=Math
 
+function facingStep(g,q,aim,place,person){
+ return aim>.965&&(q.pitch??0)>-.5&&g.jobs?.markOf?.(place,person)==='step'
+}
+
+// A fallen guard can land at the feet of the person we just freed.
+export function speakerBeforeLoot(g,q,danger){
+ if(danger||q.deck||q.row||q.swim||q.aboard)return
+ const spot=g.sites.at()
+ if(spot?.mark.talk&&facingStep(g,q,Math.cos(spot.turn),spot.site.id,spot.mark.id)&&!screened(q,spot.at,g.w.province.sites))return spot
+ const contact=g.people.offer(q)
+ if(contact?.first)return contact
+}
+
 // One question for a street, a room or the deck moving under both feet.
 // Sources own their actors. Only the chosen actor needs a prompt.
 export function makePeople(g,{send,note}={}){
@@ -109,7 +122,8 @@ export function makePeople(g,{send,note}={}){
   choice.point=q;choice.at=a;choice.aim=aim;choice.d=dist
   // Nell stands beyond the inn fire. Looking at the marked speaker
   // should beat cooking, while looking down still lets us use the fire.
-  if(p.contact&&aim>.965&&(q.pitch??0)>-.5&&g.jobs?.markOf?.(p.place,p.contact)==='step')choice.priority=4.1
+  choice.first=!!p.contact&&facingStep(g,q,aim,p.place,p.contact)
+  if(choice.first)choice.priority=4.1
   return choice
  }
  function deeds(t){

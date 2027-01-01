@@ -12,15 +12,15 @@ function plate(pattern){
  }
  const cloth=make(),palm=make(),wall=make()
  const path=new Path2D()
- for(const [x,y] of shirtEdge)path.lineTo(192-x*240,206-y*240)
+ for(const [x,y] of shirtEdge)path.lineTo(192-x*231,169-y*231)
  const fibre=cloth.createImageData(384,384)
  for(let i=0;i<384;i++){
-  const x=(i-192)/240
+  const x=(i-192)/231
   for(let y=0;y<384;y++){
-   const h=(206-y)/240
+   const h=(169-y)/231
    const pleat=Math.cos(26*x+h*1.8)
-   const stripe=Math.cos(31*(h-.013*pleat+.12*Math.max(0,Math.abs(x)-.31)*6))
-   const ink=179+49*stripe+23*pleat+6*Math.sin(i*32+y)
+   const stripe=Math.exp(-510*(h+.65-.016*pleat)**2)
+   const ink=192-108*stripe+38*pleat+6*Math.sin(i*32+y)
    const k=4*(i+y*384),b=fibre.data
    b[k]=ink;b[k+1]=ink+13;b[k+2]=ink+18;b[k+3]=255
   }

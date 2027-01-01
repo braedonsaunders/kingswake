@@ -135,9 +135,12 @@ export function afford(w,id,k,gold,p){
 export function strike(w,id,k,n,way,p){
  const crowns=way>0?costs(w,id,k,n,p):pays(w,id,k,n,p)
  if(!crowns)return null
+ moveStock(w,id,k,n,way)
+ return crowns
+}
+export function moveStock(w,id,k,n,way){
  const now=push(w,id,k)+way*depth(id)*n/lot
  ;((w.market??={})[id]??={})[k]=[round(now*1e4)/1e4,round(w.time*10)/10]
- return crowns
 }
 // Prices that have come to rest are not worth keeping in the save.
 export function tidy(w){
