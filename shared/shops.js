@@ -57,6 +57,10 @@ const extras=['scatter','repeater','rifle','maul','hemlockarrow','grenade','dead
 function armoury(s){
  const list=[]
  for(const [k,base] of Object.entries(prices)){
+  if(k==='bow'&&s.elven){
+   list.push({k,name:'Elven bow',grade:3,base:46,desc:'Masterwork bow of living heartwood.'})
+   continue
+  }
   const i=extras.indexOf(k)
   if(!s.large&&i>=0&&(i+s.n*3)%extras.length>4)continue
   const o=guns[k]||arms[k]||expendables[k]
@@ -82,6 +86,8 @@ function groceries(s){
   const d=dishes[k],desc=note||benefits[d.effect][1]+' for '+d.seconds/60+' minutes and restore '+d.fill+' food.'
   list.push({k,base,desc,role:1,tackle:k==='rope'||k==='spoon',name:({rope:'Braided hemp rope',spoon:'Copper spoon',bannock:'Bannock bread'})[k]})
  }
+ if(s.elven)list.push({k:'thornward',base:10,desc:medicines.thornward.desc,role:2},
+  {k:'ribs',base:28,desc:'Load in the hold for repairs at sea.',role:1})
  for(const [k,base] of Object.entries(drugPrices))list.push({k,base,desc:medicines[k].desc,role:2})
  for(const k of Object.keys(herbs))list.push({k,base:3,qty:3,desc:herbUses[k],role:2,sell:1})
  for(const [k,sell] of Object.entries(bought))list.push({k,sell,qty:k==='fish'||k==='berries'?3:k==='meat'?2:1,role:1,onlySell:true,desc:'The store buys these from travellers.'})
@@ -161,7 +167,7 @@ export function shopPlan(port,l,row,address){
   counters.push({x,z,w,d:.86,reach:.79,armed:(n+role*2)%5===0,keeper,role})
  }
  const name=counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]
- const s={id:port.id+'.'+kind,kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
+ const s={id:port.id+'.'+kind,elven:port.people?.[0]==='elf',kind,name,n,large,door,ceiling:3.22,solid,counters,f,displays:[]}
  s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})

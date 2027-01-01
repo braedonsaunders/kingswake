@@ -12,6 +12,7 @@ export const herbs={
 // somebody is away, the same as it does for a good meal.
 const make=(name,desc,cost,batch,o)=>({name,desc,cost,batch,weight:.3,...o})
 export const medicines={
+ thornward:make('Thorn ward','Rub on the resin. Ordinary beasts leave you alone for two minutes.',{resin:1,bark:1,gum:1},2,{station:'still',tech:'herb',guard:['beasts',120]}),
  poultice:make('Yarrow poultice','Stops bleeding at once and heals 60 health over 20 seconds.',{yarrow:2,cloth:1},2,{stops:['bleeding'],heal:60,rate:3}),
  salve:make('Spruce gum salve','You cannot bleed for 5 minutes. Stops a cut that is bleeding now.',{gum:2,food:1},2,{stops:['bleeding'],guard:['bleeding',300]}),
  willowtea:make('Willow bark tea','Take 15% less damage for 4 minutes.',{willow:3},2,{station:'pot',tech:'salt',guard:['pain',240]}),
@@ -25,7 +26,7 @@ export const medicines={
 }
 export const isMedicine=k=>Object.hasOwn(medicines,k)
 // What each guard is called on the screen while it lasts, and whose picture it wears.
-export const guardNames=Object.fromEntries(Object.entries(medicines).filter(([,m])=>m.guard).map(([k,m])=>[m.guard[0],[{energy:'Energised',drowsy:'Drowsy',pain:'Less pain',wet:'Greased',poison:'No poison',cold:'Warmed',night:'Night sight',bleeding:'Sealed'}[m.guard[0]],k]]))
+export const guardNames=Object.fromEntries(Object.entries(medicines).filter(([,m])=>m.guard).map(([k,m])=>[m.guard[0],[{beasts:'Thorn ward',energy:'Energised',drowsy:'Drowsy',pain:'Less pain',wet:'Greased',poison:'No poison',cold:'Warmed',night:'Night sight',bleeding:'Sealed'}[m.guard[0]],k]]))
 export const guarded=(p,k)=>p?.guards?.[k]>0
 import {awake} from './greatBeasts.js'
 export const walkingFactor=(p,now)=>awake(p,'stoneskin',now)?.49:guarded(p,'drowsy')?.58:1

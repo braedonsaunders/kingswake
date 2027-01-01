@@ -121,7 +121,7 @@ export function shopAction(world,p,a){
  if(fits(p,k)<amount)return world.msg('No room in your pack.','',p.id)
  if(equipment){
   if(!move(p,till,{gold:price}))return
-  p.gear[k]=1
+  p.gear[k]=o.grade||1
   if(isArmour(k))p.worn=tryOn(p,o).worn
  }else{
   if(!good(k))return

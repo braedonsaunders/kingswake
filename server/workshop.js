@@ -54,7 +54,7 @@ function produce(world,p,b,id){
  }else if(['both','tools','edge'].includes(key)){
   if(key!=='tools')kit.edge=Math.max(kit.edge||0,end)
   if(key!=='edge')kit.tools=Math.max(kit.tools||0,end)
- }else issueGear(p,key)
+ }else issueGear(p,key,id==='elfbow'?3:undefined)
  if(!ws.made[id])p.skills.building++
  ws.made[id]=(ws.made[id]||0)+1
  return true
