@@ -1,3 +1,4 @@
+import {lightShadow} from './borrower.js'
 import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
 import {walled} from '../shared/sightline.js'
 import {refuge} from '../shared/encounters.js'
@@ -109,7 +110,7 @@ function release(world,p,c){
  const {yaw,pitch}=q.ride&&c.yaw!=null?c:q
  const pos=point(q,h),v={x:sin(yaw)*cos(pitch),y:sin(pitch),z:-cos(yaw)*cos(pitch)}
  if(c.key==='mend')return restore(world,p,pos,v,c)
- if(c.key==='light'&&pitch<-.82){p.wisp={until:t+65};return}
+ if(c.key==='light'&&pitch<-.82){lightShadow(game,q,q);p.wisp={until:t+65};return}
  for(const k of ['x','y','z'])v[k]*=a.speed
  launchSpell(game,q,c.key,pos,v,a.range/a.speed,c.force)
 }
@@ -176,6 +177,7 @@ export function spellHit(game,shot,at,e,targets,defend){
  }
  const caster=game.world.active.get(p.id)
  if(key==='light'){
+  if(caster)lightShadow(game,at,p)
   if(caster)caster.wisp={until:t+65,at:point(at,.27)}
   return
  }
@@ -241,7 +243,7 @@ export function spellHit(game,shot,at,e,targets,defend){
   const q=b.kind==='torch'?flameOf(b):point(b,.5)
   if(!spellStop(game,shot.pos,q))b.doused=key==='frost'?t+18:0
  }
- if(e)game.hit(e,p,shot.damage,'pierce',at,.09)
+ if(e)game.hit(e,p,shot.damage,'pierce',e.kind==='borrower'?{...at,spell:key}:at,.09)
 }
 
 // Aim once. A sidestep after the tell is enough even on a slow crossing.

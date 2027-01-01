@@ -1,3 +1,4 @@
+import {onHaddo} from '../shared/greatBeasts.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {stairTurn} from '../shared/wards.js'
 import {openLedger} from './wonders/ledger.js'
@@ -864,6 +865,7 @@ export async function crossing(g,view,api){
   }
   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
  }
+ let arrivedHaddo=false
  function hud(){
   const {p,walker:q,w}=g,v=w.province
   const deck=q.deck,town=deck?null:townAt(chart,q.x,q.z)
@@ -871,7 +873,12 @@ export async function crossing(g,view,api){
   q.underground=chart.height(q.x,q.z)>q.y+2.1
   const destination=shores[p.bale?.to]
   const point=chart.nearest(q.x,q.z)
-  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:'The wilds  ·  '+point.name
+  const island=!deck&&!town&&onHaddo(chart,q.x,q.z)
+  if(island&&!arrivedHaddo&&g.places){
+   arrivedHaddo=true
+   g.places.say('Haddo Island',p.gifts?.borrowedstep?'The birds have their shadows back.':'At dusk the pines cast one shadow too many.',{spot:true,urgent:true})
+  }
+  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:island?'Haddo Island':'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
   if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
   const danger=roadThreat(w,q)

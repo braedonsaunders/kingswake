@@ -10,7 +10,7 @@ import {inShop,openShop,shopPoint} from '../shared/shops.js'
 import {books} from './shops.js'
 import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
-import {child,women} from '../shared/citizens.js'
+import {absent,child,women} from '../shared/citizens.js'
 import {muster,reinforce,ride} from './relief.js'
 import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
@@ -84,12 +84,19 @@ function greet(w,p,key){
  if(law.flights?.[key])return
  const prev=law.stops?.[key]
  if(prev?.until>now&&(prev.by!==p.id||prev.until>now+2))return
+ // The client keeps a speaker in place while reading, even as an alarm ends.
+ if(prev?.until>now&&distance(prev,p.travel)<=4.2&&abs(prev.y-p.travel.y)<=1.6&&!absent(w.w,key)){
+  prev.until=now+5
+  return
+ }
  const t=peopleNear(w,p.travel,4.2).find(t=>t.key===key)
  if(!t||!(d?t.walk||t.index<d.npc.length+d.paths.length:t.walk&&!key.startsWith('worker.'))||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
  const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+(d?.yaw||0)
  if(prev?.until>now){prev.until=now+5;return}
  const resume=streetTime(law,key,now)
- ;(law.stops??={})[key]={at:now,until:now+5,resume,by:p.id,a}
+ // A frightened speaker can be several metres from their usual round.
+ // Remember the position checked here for the duration of this conversation.
+ ;(law.stops??={})[key]={at:now,until:now+5,resume,by:p.id,a,x:t.x,y:t.y,z:t.z}
 }
 export function justiceAction(w,p,a){
  if(a?.op==='clock'&&Number.isFinite(a.sent))return w.emit({type:'clock',only:p.id,sent:a.sent})

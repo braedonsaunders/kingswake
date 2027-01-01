@@ -5,6 +5,9 @@ import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {attend} from '../shared/attend.js'
 import {townKey} from '../shared/citizens.js'
+import {readJob,stepTarget,locateJob} from '../shared/jobs.js'
+import {createJobs} from '../src/jobs.js'
+import {peopleNear} from '../server/citizens.js'
 
 test('an action finds somebody held in talk where they stopped, not where their round would be',()=>{
  const w=new World(),p=w.add('one','Marin'),port=w.atlas.ports.find(o=>o.id==='west'),d=district(w.atlas,port)
@@ -20,4 +23,60 @@ test('an action finds somebody held in talk where they stopped, not where their 
  w.action(p,{type:'prefs',autoRefill:true});w.action(p,{type:'sign'})
  const n=d.npc[i]
  assert.ok(Math.hypot(n.x-was.x,n.z-was.z)<.3,'moved '+Math.hypot(n.x-was.x,n.z-was.z))
+})
+
+test('Tam can finish his answer where he took cover after the fourth slaver fell',()=>{
+ const world=new World(),p=world.add('one','Sailor'),{w}=world
+ w.time=5291
+ p.district=''
+ const id='drift.things',key='the-pound.tam'
+ p.jobs.open[id]={s:4,b:[0],n:0}
+ const entry=readJob(id,p.jobs)
+ const home=stepTarget(entry,w.time,w,p.id)
+ assert.equal(home.personKey,key)
+ w.province.casualties??={}
+ w.province.casualties[key]={hit:w.time-6,alarm:w.time+4,ox:home.x,oz:home.z,dx:2.65,dz:-6.7,face:0}
+ const tam=peopleNear(world,home,20).find(o=>o.key===key)
+ p.travel={x:tam.x,z:tam.z,y:tam.y,yaw:0,pitch:0,steps:0}
+ assert.ok(!locateJob(entry,p,w.time,w).here)
+ world.action(p,{type:'justice',op:'greet',key})
+ assert.equal(w.province.justice.stops[key]?.by,p.id)
+ w.time+=2.5
+ assert.ok(locateJob(entry,p,w.time,w).here)
+ assert.ok(!locateJob(entry,{...p,id:p.id+1},w.time,w).here)
+ assert.ok(!locateJob(entry,p,w.time+5,w).here)
+ w.time+=1.1
+ world.action(p,{type:'justice',op:'greet',key})
+ w.time+=3
+ assert.ok(locateJob(entry,p,w.time,w).here)
+ world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
+ assert.ok(p.jobs.done[id])
+})
+
+test('the active West speaker opens the quest empty-handed or with a cutlass, with other topics still available',()=>{
+ const world=new World(),p=world.add('one','Sailor'),{w}=world
+ const g={w,p},api={chart:()=>world.atlas}
+ let page
+ api.converse=(site,mark)=>{page=mark.talk}
+ const jobs=createJobs(g,api)
+ for(const [id,s,ref] of [
+  ['shanty.cut',2,'big-cut.dorn'],['oak.stone',0,'oak.court'],['oak.stone',1,'listening-stone.linden'],
+  ['drift.things',0,'drift.market'],['drift.things',4,'the-pound.tam'],['bell.blood',0,'bell.court'],
+  ['bell.blood',1,'bell.local'],['cairn.brothers',0,'cairn.market'],['cairn.brothers',1,'cairn.court']
+ ]){
+  const [place,who]=ref.split('.')
+  p.jobs.track=id
+  p.jobs.open={[id]:{s,b:[0],n:0}}
+  const e=readJob(id,p.jobs)
+  assert.equal(e.step.who,ref)
+  for(const tool of ['hands','sword']){
+   p.tool=tool
+   page=null
+   const [answer]=jobs.conversations(place,who,null,()=>{})
+   assert.ok(answer?.current,ref)
+   answer.run()
+   assert.equal(page.nodes.first.text,e.step.text)
+   assert.ok(page.nodes.first.choices.some(c=>c.more))
+  }
+ }
 })

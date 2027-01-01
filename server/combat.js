@@ -38,6 +38,7 @@ import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
 import {cutSilk} from './hollows.js'
+import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -221,7 +222,8 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       delete e.aim
       game.emit({type:'shoreHit',sound:'snap',at})
     }
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':kind)
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':at.spell||kind)
+    if(!n&&e.den==='borrower')return
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -514,6 +516,10 @@ function intercept(a,b,target){
   const head=cylinder(a,b,{x:target.x+sin(target.yaw)*ahead,y:target.y,z:target.z-cos(target.yaw)*ahead},
     hr*s,hr*s,(y-hr)*s,(y+hr)*s,0)
   const first=head&&(!body||head.u<body.u)?{...head,snout:true}:body
+  if(target.kind==='borrower'&&target.phase==='fly'){
+    const fold=cylinder(a,b,target,2.17,.83,.66,1.14,target.yaw)
+    return fold&&(!first||fold.u<first.u)?{...fold,mend:true}:first
+  }
   if(target.kind!=='galebreaker'||target.pinned)return first
   // The middle finger carries the patch. Folded, it lies by the
   // shoulder. In a stoop it is a full arm's length beyond the wrist.
@@ -1032,6 +1038,14 @@ export function fight(game,e,c,players){
   if(e.retreat>now&&e.wound){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
+  }
+  if(!e.wind&&!e.post&&!e.danger&&!e.jobSpawn&&e.wild){
+    const shade=decoy(game,e,14)
+    if(shade&&distance(shade,c)<15&&visible(game,e,shade)){
+      e.angle=bearing(e,shade);e.walk=0
+      if(!shade.row&&distance(e,shade)>1.65)approach(game,e,shade,3.2)
+      return
+    }
   }
   // Somebody shot at from outside the camp doesn't lose the shooter for
   // being a long way from the fire: a rifle reaches further than that.

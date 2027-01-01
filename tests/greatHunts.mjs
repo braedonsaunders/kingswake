@@ -19,10 +19,10 @@ import {distance} from '../shared/rules.js'
 
 const {atan2,cos,sin,min,max}=Math
 export function play(kind,n=2,top=false,careful=true,starter=false){
- const tier=starter?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+ const tier=starter||kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
  const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
- w.time=({cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
+ w.time=({borrower:1440,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
  if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===kind))
  const row=h.water&&!h.bell
@@ -49,6 +49,10 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
   }
   if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
   if(h.fog)p.tool='hands'
+  if(kind==='borrower'){
+   p.awakened=true;p.will=100;p.spell='light';p.focus='hand';p.gear.bow=tier
+   return p
+  }
   if(starter)return p
   p.skills.fighting=4
   Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
@@ -106,6 +110,22 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
    actions.push({type:'skiff',op:'move',x:boat.x+.1*speed*sin(yaw),z:boat.z-.1*speed*cos(yaw),yaw,v:speed,look:atan2(to.x-q.x,q.z-to.z),pitch,guard,tool})
    if(e?.open>now)actions.push({type:'blood',harpoon:true})
    return actions
+  }else if(kind==='borrower'&&e&&!careful){
+   tool='bow';near=12
+   pitch=atan2(e.y+.91-q.y-1.61,distance(q,e))-.016
+   attack=true
+  }else if(kind==='borrower'&&e&&careful){
+   tool='bow';near=0
+   // Run across the mark, then take the high rock and loose from there.
+   const mark=e.aim,avoid=mark&&distance(mark,q)<2.8
+   to=avoid?{x:q.x+(mark.x>h.x?-4:4),z:q.z}:{x:h.x-4+k*2,z:h.z-3}
+   if(mark&&!avoid)to=q
+   pitch=atan2(e.y+.91-q.y-1.61,distance(q,e))-.016
+   attack=e.phase!=='fly'&&!avoid
+   if(mark&&e.move!=='castbranch'&&left>1.74&&!(e.dazzled>now)&&!p.cast&&p.will>=12)actions.push({type:'magic'})
+   if(p.cast||actions.length){
+    pitch=-1.15;attack=false
+   }
   }else if(e){
    attack=distance(q,e)<2.75&&!guard&&(!careful||e.open>now||!e.swung||e.burn||kind==='pineweaver'&&p.stamina>76)
    if(careful&&e.swung&&!(e.open>now)&&!e.wind&&!['pineweaver','redthroat','irontusk'].includes(kind))near=5
@@ -126,12 +146,12 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
     attack=air&&left<2.21||e.beat>=2
    }
   }
-  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=kind==='irontusk'&&e?atan2(e.x-q.x,q.z-e.z):dir
+  const d=distance(q,to),dir=atan2(to.x-q.x,q.z-to.z),yaw=(kind==='irontusk'||kind==='borrower')&&e?atan2(e.x-q.x,q.z-e.z):dir
   const step=min(pace,max(0,d-near))
   actions.unshift({type:'expedition',op:'move',tool,guard,aim:tool==='bow',x:q.x+step*sin(dir),z:q.z-step*cos(dir),yaw,pitch,depth})
   if(cast)actions.push({type:'blood',harpoon:true})
   const offset=h.phases&&e?.open>now?0:k
-  if(attack&&!(careful&&left>0&&left<.6)&&i%(tool==='maul'?10:tool==='bow'?7:6)===offset)actions.push({type:'combat',move:'attack'})
+  if(attack&&!(careful&&left>0&&left<.6)&&i%(tool==='maul'?10:kind==='borrower'?12:tool==='bow'?7:6)===offset)actions.push({type:'combat',move:'attack'})
   return actions
  }
  world.tick()
@@ -173,7 +193,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
  }
  if(!careful){
   assert.ok(!won&&low.every(hp=>hp===0),kind+' should punish a rush')
-  for(const p of crew)for(const key of ['steel','spear','maul','bow'])assert.equal(p.gear[key],starter?undefined:tier)
+  for(const p of crew)for(const key of kind==='borrower'?['bow']:['steel','spear','maul','bow'])assert.equal(p.gear[key],starter&&kind!=='borrower'?undefined:tier)
   return result
  }
  assert.ok(low.every(hp=>hp>0),kind+' lost a hunter')
@@ -186,7 +206,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false){
   const [minTime,maxTime]=starter&&n===1?[100,140]:[60,120]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }else if(n===1&&!top){
-  const [minTime,maxTime]=small?[60,90]:h.phases?[180,300]:[120,180]
+  const [minTime,maxTime]=kind==='borrower'?[60,240]:small?[60,90]:h.phases?[180,300]:[120,180]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }
  if(small&&top)assert.ok(i>=400)

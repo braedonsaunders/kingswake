@@ -145,7 +145,13 @@ export function oldBlood(g,send,chart){
    const a=leader,h=a.hp/a.maxHp,phase=dens[a.den].phases?.[a.stage]
    const open=a.open>t&&!(a.rolled>t)
    let line=phase|| (h===1?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing')
-   if(a.gale>t)line='Ice splitting'
+   if(a.den==='borrower'){
+    if(open)line='White throat · Shoot'
+    else if(a.stage===1)line='Climb high · Aim beneath the folds'
+    else if(a.echo)line='Your '+({fire:'fire',bolt:'bolt',frost:'frost'}[a.echo.kind]||(a.echo.melee?'blade':'arrow'))+' · Step clear'
+    else if(a.wind)line='Step off the shadow · Cast Light'
+   }
+   else if(a.gale>t)line='Ice splitting'
    else if(a.den==='galebreaker'&&(a.untilWind>t||!a.pinned))line=windSign(g,a,chart())
    else if(a.caught>t)line=a.den==='ironjaw'?'Stranded':a.den==='cinderback'?'Spear set':'Antlers caught'
    else if(a.kind==='hollowking'&&a.move==='tines'&&a.wind)line='Step inside the rack'
