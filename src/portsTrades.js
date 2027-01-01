@@ -336,15 +336,15 @@ function hammer(b,l,k){
  if(!k){
   b.facets('granite',0x605859,0,-.8,0,2.08,4.38,1.58,8)
   b.facets('brass',iron,0,3.1,0,1.84,.46,1.74,8)
-  b.beam('oak',oak,[-.62,2.89,0],[.52,11.73,0],.97)
-  b.beam('brass',iron,[-2.92,11.73,0],[3.77,10.87,0],2.84,2.42)
+  b.beam('oak',oak,[-.62,2.89,0],[.52,8.74,0],.97)
+  b.beam('brass',iron,[-2.92,8.74,0],[3.77,7.88,0],2.84,2.42)
   for(const f of sides){
-   const x=.44+f*3.2,y=11.25-f*.41
+   const x=.44+f*3.2,y=8.26-f*.41
    b.beam('brass',0xb78a53,[x-.41*f,y,0],[x+.42*f,y-.1*f,0],3.11,2.64)
   }
  }else{
   for(const f of sides)b.fire(f*.97,3.56,.89,1.14,1.87,{halo:5,smoke:.69})
-  for(let j=0;j<7;j++)b.box('brass',iron,-.47+j*.098,4.17+j*.75,0,1.21,.24,1.21)
+  for(let j=0;j<5;j++)b.box('brass',iron,-.39+j*.145,4.17+j*.75,0,1.21,.24,1.21)
  }
 }
 
