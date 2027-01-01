@@ -156,3 +156,44 @@ for(const old of [true,false])test('two open books survive 1200 ticks '+(old?'fr
   assert.equal(p.jobs.track,'crown')
  }
 })
+
+test('a court answer survives on both copies of the old lake',()=>{
+ const game=new World()
+ for(const name of ['Lee','Kit'])game.add(name,name)
+ const save=JSON.parse(JSON.stringify(game.save()))
+ save.w.realm={tales:{oak:{choice:2},west:{choice:0,closed:true},thorn:{}}}
+ for(const p of Object.values(save.people))p.realm={track:'oak'}
+ const restored=new World(save)
+ for(const p of Object.values(new World(JSON.parse(JSON.stringify(restored.save()))).people)){
+  const b=p.jobs
+  assert.equal(b.track,'letter-oak')
+  assert.equal(readJob('letter-oak',b).step.who,'oak.local')
+  assert.deepEqual(b.open['letter-oak'].b,[2])
+  assert.equal(readJob('letter-thorn',b).step.who,'veil.local')
+  assert.deepEqual(b.done['letter-west'].b,[0])
+  assert.ok(!b.open['letter-west'])
+ }
+})
+
+test('counter stamps, paid claims and the bell in the water survive a second save',()=>{
+ const game=new World()
+ game.add('a','Ena')
+ const save=JSON.parse(JSON.stringify(game.save()))
+ save.people.a.tales=['deux-boot','deux-shod','crown-short','deux-iron','deux-delivered','deux-votes',
+  'fork-paid','glasshouse/parcels/first/3','glasshouse/hotel/first/1']
+ const first=new World(save)
+ const again=new World(JSON.parse(JSON.stringify(first.save())))
+ const b=again.people.a.jobs
+ assert.equal(readJob('crown-scale',b).step.who,'crown.market')
+ assert.equal(readJob('deux-letter',b).step.who,'crown.court')
+ assert.equal(readJob('deux-iron',b).step.who,'elm.court')
+ assert.equal(readJob('deux-votes',b).step.to,'saint.court')
+ assert.equal(readJob('saint-sun',b).step.site,'saint.baker')
+ for(const id of ['fork-free','drift-bell','deux-boot']){
+  assert.ok(b.done[id])
+  assert.ok(again.w.province.jobs.changes[id].keep)
+  assert.ok(!b.open[id])
+ }
+ assert.equal(again.w.province.jobs.changes['deux-boot'].keep,'tub')
+ assert.equal(again.people.a.gold,game.people.a.gold)
+})

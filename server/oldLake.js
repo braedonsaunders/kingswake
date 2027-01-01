@@ -1,4 +1,4 @@
-import {emptyJobs,jobById} from '../shared/jobs.js'
+import {emptyJobs,jobById,readJob} from '../shared/jobs.js'
 import {standings,earn} from '../shared/regard.js'
 import {isPort,shores} from '../shared/harbors.js'
 import {founders} from '../shared/peoples.js'
@@ -39,6 +39,8 @@ export function restoreStanding({w,people}){
     if(old?.track===key&&!book.track)book.track=id
    }
   }
+  restoreCounters(w,p)
+  restoreShelves(w,p)
   delete p.realm;delete p.quests;delete p.rumour
   if(p.justice){
    delete p.justice.renown;delete p.justice.heal
@@ -68,4 +70,44 @@ function restorePages(p){
   }
  }
  if(old.stays?.length)book.stays=[...new Set([...(book.stays||[]),...old.stays])]
+}
+
+// Before the joint journal the market stalls stamped the traveller’s tales.
+// A receipt closes the page without a second payment. The old ballot recorded
+// that a vote was cast but never which candidate, so keep its sealed count.
+function restoreCounters(w,p){
+ if(!p.tales?.length)return
+ const stamps=new Set(p.tales),book=p.jobs??=emptyJobs()
+ const has=k=>stamps.has(k)
+ function restore(id,paid,...steps){
+  if(book.done[id]||book.open[id]||!jobById(id))return
+  if(paid){book.done[id]={b:paid};return}
+  for(const [flag,s,b=[]] of steps)if(has(flag)){
+   book.open[id]={s,b,n:0}
+   break
+  }
+ }
+ restore('crown-scale',has('crown-paid')&&[1,0,0],['crown-short',2,[1,0]],['crown-scale',1,[1]])
+ restore('deux-boot',has('deux-shod')&&[1],['deux-boot',1])
+ restore('deux-letter',has('deux/37-7/first/1')&&[0],['deux-delivered',2],['deux-school',1],['deux-letter',0])
+ restore('deux-iron',w.province?.sites?.open?.['deux.cloche']&&has('deux-iron')&&[0,1,0],
+  ['deux-iron',4,[0,1]],['deux-sling',3,[0]],['deux-north',has('deux-south')?2:1],['deux-south',0],['deux-quiet',0])
+ restore('deux-early',has('deux-early')&&[0],['deux-late',1])
+ restore('deux-pocket',has('deux-pocket')&&[1])
+ restore('deux-votes',has('deux-counted')&&[0,1],['deux-votes',1,[0]],['deux-minutes',0])
+ restore('fork-free',has('fork-paid')&&[0],['fork-free',1],['fork-list',0])
+ for(const [i,mark,id] of [[2,'hotel','drift-bell'],[3,'cafe','saint-sun'],[4,'shop','rook-boots']]){
+  restore(id,has('glasshouse/'+mark+'/first/1')&&[0],['glasshouse/parcels/first/'+i,mark==='shop'?0:1])
+ }
+}
+
+// Saved stories from before the shops acquired their top shelves.
+function restoreShelves(w,p){
+ for(const id of Object.keys(p.jobs?.done||{})){
+  if(w.province?.jobs?.changes?.[id])continue
+  const e=readJob(id,p.jobs)
+  if(!e?.changes?.keep||!isPort(e.job._place))continue
+  const province=w.province??={},jobs=province.jobs??={},changes=jobs.changes??={}
+  changes[id]={...e.changes,place:e.job._place,by:p.name,end:e.end}
+ }
 }
