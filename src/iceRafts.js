@@ -32,6 +32,19 @@ function slab(kind){
  for(let i=0;i<a.count;i+=3)if(Math.min(y.getY(i),y.getY(i+1),y.getY(i+2))<.45)for(let k=i;k<i+3;k++)a.setXYZ(k,b.getX(k),b.getY(k),b.getZ(k))
  g.dispose();flat.dispose();return soft
 }
+// Fixed pressure ice uses the same granular surface as the loose rafts.
+// Keep coordinates local so the frost stays sharp out on the open lake.
+function frostColour(frost,at,colour){
+ const bits=frost.sample(at.xz.mul(1.1).add(at.y.mul(.7))).g.mul(.6).add(frost.sample(at.zx.mul(.31)).b.mul(.4))
+ return colour.mul(bits.mul(.4).add(.8))
+}
+export function packedIce(grain){
+ const material=new T.MeshStandardMaterial({name:'Pressure ice',vertexColors:true,roughness:.58})
+ const at=varyingProperty('vec3'),frost=texture(grain)
+ material.kw={key:'Pressure ice',place:({position})=>{at.assign(position);return position},
+  colour:({colour})=>frostColour(frost,at,colour)}
+ return material
+}
 export function iceRafts(scene,chart,quality,grain){
  const reach=quality==='low'?90:quality==='high'?260:190,cells=new Map(),want=[]
  const seen={value:new T.Vector4()},meshes=[]
@@ -46,10 +59,7 @@ export function iceRafts(scene,chart,quality,grain){
   const p=position.mul(smoothstep(eye.w.mul(.62),eye.w,centre.distance(eye.xyz)).oneMinus())
   positionPrevious.assign(p)
   return p
- },colour:({colour})=>{
-  const bits=frost.sample(at.xz.mul(1.1).add(at.y.mul(.7))).g.mul(.6).add(frost.sample(at.zx.mul(.31)).b.mul(.4))
-  return colour.mul(bits.mul(.4).add(.8))
- }}
+ },colour:({colour})=>frostColour(frost,at,colour)}
  function build(){
   for(let k=0;k<kinds;k++){
    const m=new T.InstancedMesh(slab(k),material,most);m.name='Rafted ice';m.count=0;m.frustumCulled=false

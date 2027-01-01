@@ -1,3 +1,4 @@
+import {barrow} from './barrow.js'
 import {makePerson} from './people.js'
 import {blaze,burning} from './flames.js'
 import {beast} from './beasts.js'
@@ -130,8 +131,9 @@ export function winterView(root,chart,palette,g){
   pool.set(kind,list)
   return list.pop()||iceFighter(kind,palette,chart,list)
  }
- let bank,tomb,veil,wolves
+ let bank,tomb,far,veil,wolves
  const update=(eye,snow,dt)=>{
+  if(g.mode==='loading'||g.p.preview)return
   const site=g.w.province.barrow,wind=galeAt(g.w,g.walker)
   let fires=0
   for(const {camp} of g.w.province.floes||[]){
@@ -150,16 +152,19 @@ export function winterView(root,chart,palette,g){
    o.position.set(camp.x,camp.y,camp.z);o.rotation.y=-camp.yaw;o.visible=true
   }
   for(;fires<camps.length;fires++)camps[fires].visible=false
-  if(!wolves&&snow>.08){beast('wolf');wolves=true}
-  if(snow>.18&&!g.p.preview)for(const kind of ['underice','icewight','frostking'])if(!pool.has(kind)){
+  const range=site?hypot(site.x-eye.x,site.z-eye.z+11):Infinity
+  if(!wolves&&snow>.08&&g.walker?.aboard){beast('wolf');wolves=true}
+  if(snow>.18)for(const kind of ['underice','icewight','frostking'])if(!pool.has(kind)){
+   if(kind==='frostking'?range>470:!g.walker||!onSheet(chart,g.walker))continue
    fighter(kind).dispose()
    break
   }
-  if(site&&!g.p.preview){
-   if(!tomb){tomb=keel(palette);root.add(tomb)}
-   tomb.position.set(site.x,iceHeight,site.z-11)
-   tomb.visible=hypot(site.x-eye.x,site.z-eye.z)<1350
-  }else if(tomb)tomb.visible=false
+  if(range<1650&&!far){far=barrow(palette,false);root.add(far)}
+  if(range<520&&!tomb){tomb=barrow(palette,true);root.add(tomb)}
+  for(const o of [far,tomb])if(o){
+   o.visible=range<1350&&(o===tomb)===(range<160)
+   if(o.visible)o.position.set(site.x,iceHeight,site.z-11)
+  }
   if(wind&&!veil){
    veil=document.createElement('div')
    veil.style.cssText='position:fixed;pointer-events:none;inset:0;background:radial-gradient(ellipse,#e1effe88 9%,#f4faff 83%)'
@@ -171,9 +176,9 @@ export function winterView(root,chart,palette,g){
   breathe(g.walker,snow,dt)
   let n=0
   if(snow>.4){
-   bank??=hollow(palette)
    for(const b of g.w.province.banks||[]){
     if(hypot(eye.x-b.x,eye.z-b.z)>180)continue
+    bank??=hollow(palette)
     const m=banks[n]??=bank.clone()
     if(!m.parent)root.add(m)
     m.visible=true;m.position.set(b.x,b.y,b.z);m.rotation.y=-b.yaw;n++
@@ -279,48 +284,6 @@ function roads(root,g,chart,palette){
   for(;n<tops.length;n++)tops[n].visible=false
   for(;used<huts.length;used++)huts[used].visible=false
  }
-}
-
-// The old ferry stands on her keel with her planking torn off. A little
-// ochre still clings to the high ends of the ribs above the ice.
-function keel(palette){
- const m=new Mason()
- for(let i=-7;i<=7;i++){
-  const x=i*1.38,k=1-(i/7.7)**2,w=3.3*k,h=3.5+1.7*(1-k)
-  for(const side of [-1,1]){
-   const end=h+.57*sin(i*12.7+side)
-   const curve=[[x,-.18,0],[x,.7,w*.8*side],[x,1.92,w*side],[x+.09*i,end,w*.83*side]]
-   m.tube('oak',0x412921,curve,t=>.24-.11*t,7)
-   m.tube('oak',0x953426,[[x+.09*i,end-.46,w*.83*side],[x+.09*i,end,w*.83*side]],.148,7)
-   for(let j=0;j<5;j++){
-    const z=(w+.85*sin(i*281+j))*side,y=(.65+2.54*(.5+.5*cos(i*23+j*91)))*(.6+.4*k)
-    const a=x+j*.29
-    const b=m.at(a,-.12,z,i+j*2.41),h=y*(.44+.46*cos(i*8)+.32*sin(j*7))+.7
-    const tile=[[-.9,0,-.41],[.92,0,-.4],[1.1,0,.33],[-.7,0,.33]]
-    const top=tile.map(([x,,z],k)=>[x*.83+.39*sin(j),h*(.84+.19*cos(i+k*2+j)),z+.58])
-    for(let k=0;k<4;k++){
-     const l=(k+1)%4
-     b.face('plain',k%2?0x7897a8:0xb1c8d6,tile[k],top[k],top[l],tile[l],.84+.13*sin(i*j+k))
-    }
-    b.face('plain',0xe3edf4,top[3],top[2],top[1],top[0])
-    if(j%2)b.beam('oak',0x675044,[-1.72,.09,.1],[1.5,h*.92,.31],.16)
-   }
-  }
- }
- m.tube('oak',0x3d2117,[[-11,5,0],[-9,1.05,0],[0,.44,0],[9,1.05,0],[11,6,0]],.43,8)
- m.tube('oak',0x493227,[[0,0,0],[-1.5,13,0]],t=>.31-.21*t,8)
- m.beam('oak',0x372116,[-6,7.6,0],[4.4,10.2,0],.24)
- for(const k of [-1,1]){
-  m.tube('plain',0x382a24,[[-1.39,12,0],[k*4,5.6,.3],[k*9,1.4,0]],.044,5)
-  for(let i=0;i<9;i++){
-   const x=k*(1.4+i*.42)-1.1,y=9.47+x*.25
-   const top=[x,y,0],right=[x+.43,y+.11,0],tip=[x-.36,y-2-1.29*sin(i*93.9+k),.84]
-   const far=[tip[0]+.39,tip[1]+.64*sin(i),.79]
-   m.face('canvas',i%6===0?0xd8b15d:0x81291d,top,tip,far,right)
-   m.face('canvas',0x632317,right,far,tip,top)
-  }
- }
- return m.finish(palette)
 }
 
 // The ordinary fitted bodies, heads, clothes and weapon grips. The crown
