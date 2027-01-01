@@ -18,7 +18,10 @@ root=Path(__file__).resolve().parents[2];out=root/'public/props';book=root/'src/
 lib=json.loads(book.read_text().split('export default ',1)[1]);raw=(out/'props.bin').read_bytes()
 verts,total=struct.unpack_from('<2I',raw)
 was=lib.pop('added',None) or dict(sheets=lib['sheets'],verts=verts,index=total,names=[])
-names=was['names']+[n for n in names if n not in was['names']]
+# The whole added shelf is being replaced. A retired hat must not
+# keep a pointer into the new meshes.
+for n in was['names']:lib['props'].pop(n,None)
+names=[n for n in was['names'] if n in FORGED]+[n for n in names if n not in was['names']]
 setup(work,packer,scans);pack.start(work,packer,out)
 pack.blob.extend(raw[8:8+was['verts']*20]);pack.count=was['verts'];pack.index.extend(np.frombuffer(raw,np.uint32,was['index'],8+verts*20).tolist());pack.used.append((was['sheets']-1,))
 for name in sorted(names,key=lambda n:-FORGED[n][2]):
