@@ -43,7 +43,7 @@ function views({atlas,w},p,of,arrival){
    }
    function water(view,r,pitch,fov){
     let score=Infinity,eye
-    for(let i=0;i<=150;i++){
+    for(let i=0;i<=314;i++){
      const q=(i%2?-1:1)*Math.ceil(i/2)*.02,b=d.world(r*Math.sin(q),r*Math.cos(q))
      if(atlas.height(b.x,b.z)>-1.8)continue
      let bad=0
