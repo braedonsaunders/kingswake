@@ -1,7 +1,7 @@
 // The shared lake goes on when everybody has left it, and nobody is punished for that.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {homecoming} from '../server/homecoming.js'
 import {outpostError} from '../shared/lakeside.js'
 const X=-18350,Z=2231,{sin,cos,PI,round,floor,min}=Math

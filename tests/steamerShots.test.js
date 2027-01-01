@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {ships,steamAt} from '../shared/steamers.js'
 import {half,sheer,toWorld,toShip,steamHit,Y1} from '../shared/steamDeck.js'
 import {passengers} from '../server/passengers.js'

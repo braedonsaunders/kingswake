@@ -4,7 +4,7 @@ import {DoubleSide,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {fillTarget} from '../shared/rules.js'
 import {realmLand,square} from '../shared/lakeside.js'
 import {bankTile,landingBanks} from '../src/bank.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 test('stacked banks raise a meadow by the same step each time, and the ground is drawn where it is',()=>{
  const plain={height:()=>2,water:()=>false},t=realmLand(plain),x=8,z=8,edits=[]

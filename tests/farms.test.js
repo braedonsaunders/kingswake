@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {homeAt,yardAt,farmBlocked} from '../shared/farms.js'
 import {family,jobOf,pickings,mowPoint,hayBed,ladder,homeById,nextDoor,indoors} from '../shared/farmFolk.js'
 import {walkable,nearbyGround,outpostError} from '../shared/lakeside.js'

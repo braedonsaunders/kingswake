@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {navyAction,settle} from '../server/navy.js'
 import {newStore,emptyGoods} from '../server/goods.js'
@@ -14,7 +14,7 @@ function makeWorld(){
  const world=new World(atlas,m=>{if(m.type==='notice')log.push(m.text)})
  const p=world.add(1,'Ada')
  // Finish Osric's intro so yard actions work.
- p.first=null
+ p.shipless=false
  p.travel=null
  p.atYard=true
  p.gold=100

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {yearStartFor,frozenFields} from '../shared/season.js'
 import {checkIce} from '../server/ice.js'
 import {bearingIce,iceHeight,iceMargin,iceState,freezeAt} from '../shared/ice.js'

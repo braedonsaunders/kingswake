@@ -1,7 +1,7 @@
 // A made-up save from before the laser heights, never a real one.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand} from '../shared/lakeside.js'
 import {vehicle} from '../shared/transport.js'

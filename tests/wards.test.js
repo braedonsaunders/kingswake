@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {revision} from '../shared/wards.js'
 
 const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))

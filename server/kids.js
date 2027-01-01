@@ -8,7 +8,7 @@ import {stepOf} from '../shared/rooms.js'
 import {log,lift} from './townLife.js'
 const {min,max,hypot,sin,cos,floor,round,PI,random}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)],first=q=>q.n.split(' ')[0]
-export function child(world,c,A,at,B){
+function child(world,c,A,at,B){
  const {w}=world,{d}=c,kids=d.kids??=[],taken=new Set([...d.folk,...kids].map(first)),kinds=['lad','lass','cub','lass'].filter(k=>kidNames[k].some(n=>!taken.has(n)));if(!kinds.length)return null
  const k=any(kinds),q={id:++w.serial+c.h.id*31,kid:1,n:any(kidNames[k].filter(n=>!taken.has(n)))+' '+A.n.split(' ')[1],k,s:floor(random()*1e6),of:B?[A.id,B.id]:[A.id],x:r1(at.x),z:r1(at.z),at:w.time,a:'idle',c:round(w.time)}
  kids.push(q);c.dirty.add(q);c.start(q);return q

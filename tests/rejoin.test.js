@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {whereabouts,crewDistance} from '../shared/crewmates.js'
 const pair=()=>{
  const said=[],world=new World(null,m=>said.push(m)),a=world.add('a'.repeat(64),'Rowan'),b=world.add('b'.repeat(64),'Iris'),port=id=>world.atlas.ports.find(p=>p.id===id)
- a.first={s:3};b.first={s:3}
+ a.shipless=false;b.shipless=false
  const sail=(p,x,z)=>{p.travel=null;p.atYard=false;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw:.4,speed:5,hitAt:0})}
  const land=(p,id)=>{p.travel=null;p.ship.port=id;Object.assign(p.ship,{x:port(id).x,z:port(id).z});world.action(p,{type:'expedition',op:'land',port:id})}
  return {world,a,b,said,sail,land,port,join:(p,o)=>{world.rejoined?.clear();said.length=0;world.action(p,{type:'rejoin',id:o.id});return said.find(m=>m.type==='rejoin')}}
@@ -45,13 +45,4 @@ test('nobody can run from a fight this way, or carry freight',()=>{
  b.ship.bill=null;assert.equal(join(b,a).where,'foot')
  world.action(b,{type:'rejoin',id:a.id});assert.ok(!b.dead)
  world.action(b,{type:'rejoin',id:999});world.action(b,{type:'rejoin',id:b.id});world.action(b,{type:'rejoin'})
-})
-test('a visitor on foot can get back for the auction after their friend goes offline',()=>{
- const {world,a,b,land,join}=pair()
- land(a,'bell');land(b,'west');b.first={s:0,page:'button'}
- join(b,a);world.remove(a)
- assert.equal(b.district,'bell')
- world.action(b,{type:'mate',op:'osric'})
- assert.equal(b.district,'west')
- assert.deepEqual(b.first,{s:0,page:'button'})
 })

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {finds,seams,seamOf,seamAt,again,share,recipes,lessons,betterOf} from '../shared/materials.js'
 import {recipes as all,tech,furniture,materials,costOf} from '../shared/workshop.js'
 import {cargoKeys,weights} from '../shared/goods.js'

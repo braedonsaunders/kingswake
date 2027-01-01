@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {structureCollision} from '../shared/rules.js'
 import {floorAt} from '../shared/foundation.js'
 import {settleOn,stand,mayStand,above} from '../shared/standing.js'

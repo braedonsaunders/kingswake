@@ -1,6 +1,6 @@
 // Loaded only by the private voyage child. Place the pair between runs and
 // block the real simulation thread on request. Movement still comes over ws.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {vehicle,travelSeat,ahead} from '../shared/transport.js'
 let world
 const add=World.prototype.add

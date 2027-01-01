@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 const ashore=()=>{const world=new World(),p=world.add('k','P');if(!p.travel)world.action(p,{type:'expedition',op:'land'});return {world,p,run:s=>{for(let i=0;i<s*10;i++)world.tick()}}}
 test('wounds close by themselves once the fighting is over, faster after a meal',()=>{
  const {p,run}=ashore();run(1);p.hp=40;run(5);assert.equal(p.hp,40);run(23);const plain=p.hp-40;assert.ok(plain>7&&plain<16,'healed '+plain)

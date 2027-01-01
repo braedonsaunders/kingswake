@@ -1,0 +1,74 @@
+// The beginning: burned Shanty Bay, a canoe, and the story up to the first ship.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {distance} from '../shared/rules.js'
+import {near,ownId,reachable,floats} from '../shared/skiffs.js'
+import {allJobs,readJob,stepTarget,storyStart,flattenSteps} from '../shared/jobs.js'
+import {noShip,startPlace} from '../shared/start.js'
+import {placeById} from '../shared/jobs.js'
+import {found} from '../server/holds.js'
+import {tickJobs} from '../server/jobs.js'
+const fresh=saved=>{
+ const heard=[],world=new World(saved,m=>heard.push(m));world.w.time=640
+ const last=p=>heard.filter(m=>m.type==='notice'&&m.only===p.id).at(-1)?.text
+ const stand=(p,q)=>{p.travel={x:q.x,z:q.z,y:world.atlas.height(q.x,q.z),yaw:0,pitch:0,steps:0}}
+ // Walks a job to its end, always with the first answer.
+ function play(p,id){
+  for(let i=0;p.jobs.open[id]&&i<20;i++){
+   const e=readJob(id,p.jobs),to=stepTarget(e,world.w.time,world.w,p.id);p.jobs.rev||=0
+   stand(p,to);p.goods.wood=20
+   if(e.step.do==='clear'){p.jobs.open[id].n=e.step.n;advancePast(p,id);continue}
+   world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev,...(e.step.do==='choose'&&{choice:0})})
+  }
+ }
+ function advancePast(p,id){p.jobs.open[id].s++;p.jobs.open[id].n=0}
+ return {world,w:world.w,heard,last,stand,play}
+}
+test('a newcomer stands on the landing with a canoe of their own, and so does the next one',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),all=s.w.province.skiffs,bay=placeById(startPlace)
+ for(const p of [a,b]){
+  assert.ok(p.shipless&&p.travel&&!p.travel.swim);assert.ok(distance(p.travel,bay)<60);assert.ok(p.travel.y>.25)
+  const mine=all[ownId(p)];assert.ok(mine&&floats(s.world.atlas,s.w.province,mine));assert.ok(distance(mine,p.travel)<20)
+ }
+ assert.ok(distance(a.travel,b.travel)>1);assert.ok(distance(all[ownId(a)],all[ownId(b)])>2.5)
+ // Down the beach, and in.
+ const mine=all[ownId(a)];let in_=null
+ for(let k=0;k<1&&!in_;k+=.02){const q={x:a.travel.x+(mine.x-a.travel.x)*k,z:a.travel.z+(mine.z-a.travel.z)*k};q.y=Math.max(-.6,s.world.atlas.height(q.x,q.z));if(reachable(mine,q))in_=q}
+ assert.ok(in_,'nobody can reach the canoe from the beach');Object.assign(a.travel,in_)
+ assert.ok(near(s.world.atlas,s.w.province,a.travel,9).some(o=>o.id===ownId(a)))
+ s.world.action(a,{type:'skiff',op:'take',id:ownId(a)});assert.equal(a.travel.row,ownId(a))
+})
+test('the story starts by itself, for newcomers and for old hands',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan');assert.equal(p.jobs.track,storyStart().id)
+ s.world.remove(p);delete p.jobs.open[storyStart().id];p.jobs.track='';p.quests={track:'somewhere'};delete p.shipless
+ const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'','it pushed aside what they were doing')
+})
+test('nobody sails, and nobody takes their ship, before Osric has sold it',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),rev=p.ship.rev
+ for(const a of [{type:'expedition',op:'board',rev},{type:'expedition',op:'yard'},{type:'navy',op:'depart',rev,port:'west'}]){s.world.action(p,a);assert.ok(!p.ship.active&&!p.atYard&&p.travel);assert.equal(s.last(p),noShip)}
+})
+test('the first chapter leads from the burned house to a ship of one’s own',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),seen=[]
+ for(let id=storyStart().id;id&&p.shipless;){seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
+ assert.deepEqual(seen,['shanty.morning','shanty.cut','still.witness','still.boat']);assert.ok(!p.shipless)
+ s.world.action(p,{type:'expedition',op:'land',port:'west'})
+})
+test('whoever has a ship already is not sold another',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan');delete p.shipless;p.jobs.open={'still.witness':{s:0,b:[],n:0}};p.jobs.done={'shanty.morning':1,'shanty.cut':1}
+ s.play(p,'still.witness');assert.ok(p.jobs.done['still.boat']);assert.ok(!p.jobs.open['still.boat'])
+})
+test('a fire of one’s own finishes Osric’s errand, whoever of the clan lit it',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan');p.jobs.open={'still.smoke':{s:0,b:[],n:0}}
+ s.stand(p,{x:-4220,z:1890});tickJobs(s.world,1);assert.ok(p.jobs.open['still.smoke'])
+ found(s.world,p,{id:77,x:-4220,z:1890});tickJobs(s.world,1);assert.ok(p.jobs.done['still.smoke'])
+})
+test('a guest without a ship can always get home',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan');s.stand(p,{x:-4220,z:1890});delete s.w.province.skiffs[ownId(p)]
+ s.world.action(p,{type:'mate',op:'home'});assert.ok(distance(p.travel,placeById(startPlace))<60);assert.ok(s.w.province.skiffs[ownId(p)])
+ delete p.shipless;s.stand(p,{x:-4220,z:1890});s.world.action(p,{type:'mate',op:'home'});assert.equal(p.travel.x,-4220)
+})
+test('every job of the story is reached from the one before it',()=>{
+ const main=allJobs().filter(j=>j.main),seen=new Set();for(let j=storyStart();j&&!seen.has(j.id);j=main.find(o=>o.id===j.next))seen.add(j.id)
+ assert.deepEqual(main.map(j=>j.id).filter(id=>!seen.has(id)),[]);for(const j of main)assert.ok(flattenSteps(j.steps,[]).list.length)
+})

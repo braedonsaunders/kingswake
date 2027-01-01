@@ -1,7 +1,7 @@
 // Run against a dev client. Route only this page's socket to the real World
 // with a stocked inventory, so the test needs no save-file access or cheats.
 import {chromium} from 'playwright'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 const dir=process.env.OUT||process.env.HOME+'/.scratch/tmp/kw-joinery'

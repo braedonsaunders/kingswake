@@ -3,7 +3,7 @@
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {district} from '../shared/streets.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 
 const port=Number(process.env.PORT||0)
 if(port===4179)throw Error('Choose a free benchmark port')

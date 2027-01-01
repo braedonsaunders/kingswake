@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {carry} from '../server/marches.js'
 
 test('a rescue clears the old wounds and any pending blow before the next health tick',()=>{

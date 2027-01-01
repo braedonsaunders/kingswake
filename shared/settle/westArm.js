@@ -144,6 +144,7 @@ const westArmFerry={
 const shantyBay={
  id:'shanty-bay',size:'village',kind:'Burned village',on:'shore',
  name:'Shanty Bay',x:-36051,z:4742,yaw:.392,r:62,view:640,ruin:true,
+ open:[{x:-6,z:28,r:22},{x:6,z:4,r:26},{x:24,z:16,r:20}],
  text:'Eleven houses, one well and a landing stage. Two nights ago somebody lived in all of them.',
  buildings:[
   {id:'home',type:'house',x:-4,z:-10,a:0,name:'Your house',seed:11,open:true,ruin:.25},
@@ -252,9 +253,9 @@ const shantyBay={
    ask:'I will give you a button for it.',
    steps:[
     {do:'choose',who:'west.market',label:'Bid on Osric Grey’s boat',
-     text:'“Lot forty-one. One boat, and ten lengths of timber. Left on my beach by somebody who went out to look at a light. No bids. I have been standing here since breakfast.”',
+     text:'“Lot forty-one,” says Osric Grey, to nobody. “One boat, and ten lengths of timber. Left on my beach by somebody who went to look at a light on the water. No bids so far.” Osric sees you. “What have you got?”',
      options:[
-      {say:'I will give you a button for it.'},
+      {say:'A button. They took the rest.'},
       {say:'What is wrong with the boat?',then:[
        {do:'ask',who:'west.market',text:'“Nothing at all. That is what worries people.” Osric looks at your hands, and at the soot on them. “What have you got? A button? I am bid one button.”'}]}
      ]}

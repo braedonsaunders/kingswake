@@ -16,7 +16,7 @@ const v=await voyage('barter',({world,p,w})=>{
  const town=townAt(world.atlas,spot.x,spot.z),y=(x,z)=>town?.ground(x,z)??world.atlas.height(x,z)
  w.time=700
  for(const [o,x,yaw] of [[p,0,Math.PI/2],[q,2.6,-Math.PI/2]]){
-  if(o.first)o.first.s=9
+  o.shipless=false
   o.travel={x:spot.x+x,z:spot.z,y:y(spot.x+x,spot.z),yaw,pitch:-.04,steps:0}
   o.district='west';o.tool='hands'
  }

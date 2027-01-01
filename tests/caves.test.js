@@ -9,7 +9,7 @@ import {cartDepth,cartPose,liftLevels} from '../shared/caves/rails.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {reserveAt} from '../shared/reserves.js'
 import {DAY} from '../shared/skies.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {caveState,tickCaveEnemy,tickCaves} from '../server/caves.js'
 import {carry} from '../server/marches.js'
 

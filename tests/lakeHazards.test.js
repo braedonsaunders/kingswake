@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
 import {inSeason,roomFor} from '../server/lakeHazards.js'
 import {boomArm,crossesNet} from '../shared/lakeHazards.js'

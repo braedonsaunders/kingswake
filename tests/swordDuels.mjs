@@ -1,6 +1,6 @@
 // Repeatable bouts with a starter's gear, rank and health. Only player
 // decision time, aim and timing vary. Full watch AI and server collision.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {resetCombat} from '../server/combat.js'
 import {tickMarches} from '../server/marches.js'
 import {distance} from '../shared/rules.js'
