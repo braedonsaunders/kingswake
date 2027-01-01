@@ -649,7 +649,7 @@ export function survey(chart,port,bare=false){
  // Each stand is also a footprint in the walking survey. The first
  // two coordinates are on the landing, followed by size and turn.
  const stands={
-  west:[[-4.22,-1.7,2.22,5.21,.17],[4.17,-8.2,2.22,5.21,-.13]],
+  west:[[-3.6,-1,1.8,3.4,0]],
   oak:[[-4.31,-1.8,2.68,5.49,.13],[-4.37,-8.21,2.68,5.49,0],[5.24,-15,2.68,5.49,.07]],
   rook:[[-5,-1.61,2.8,2.8,0]],
   thorn:[[-5,-1,2.3,2.3,0],[5,-1,2.3,2.3,0],[-4.33,-13,2.3,2.3,0],[4.33,-13,2.3,2.3,0]],

@@ -251,13 +251,13 @@ export function services(b,id,l){
 }
 
 // Boats waiting on the ways. The lantern is hung on an old oar.
-function tender(b,l,k,i){
+function tender(b,l,k){
  if(!k){
-  for(const z of [-1.33,1.33]){
-   b.box('oak',soot,0,-.3,z,2.13,.77,.29)
-   for(const f of sides)b.beam('oak',oak,[f*.91,.28,z],[f*.44,.92,z],.16)
+  for(const z of [-.86,.86]){
+   b.box('oak',soot,0,-.3,z,1.76,.77,.29)
+   for(const f of sides)b.beam('oak',oak,[f*.74,.28,z],[f*.44,.92,z],.16)
   }
-  boat(b,0,.44,0,5.13,1.78,.94,[oak,i?l.dye:l.trim,lime],{n:11})
+  boat(b,0,.44,0,3.39,1.52,.86,[oak,l.dye,lime],{n:11})
   return
  }
  oar(b,[0,1.23,1.44],[.4,4.84,1.6])
