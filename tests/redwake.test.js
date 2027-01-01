@@ -31,7 +31,7 @@ function fixture(count,winter){
   tendHouse(world)
  }
  date(winter?1:7)
- attend(district(atlas,atlas.ports.find(o=>o.id==='elm')),w.time)
+ for(const port of atlas.ports)attend(district(atlas,port),w.time)
  const party=['Wren','Pike'].slice(0,count).map(name=>world.add(name.toLowerCase(),name))
  if(count===2)w.clans=[{id:++w.serial,name:'Needles',lead:party[0].id,with:party.map(p=>p.id),asked:[]}]
  const act=(p,id,op,choice)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,choice})
@@ -56,8 +56,8 @@ function fixture(count,winter){
 
 for(const count of [1,2])for(const winter of [false,true])for(const path of [0,1]){
  test('Redwake · '+count+' aboard · '+(winter?'ice':'water')+' · choice '+path,()=>{
-  const {w,party,act,at,tick}=fixture(count,winter),[first,mate]=party
-  for(const id of [...crew.quests.slice(0,7),...crew.contacts]){
+  const {world,w,party,act,at,tick,target}=fixture(count,winter),[first,mate]=party
+  for(const id of [...crew.quests,...crew.contacts]){
    for(const p of party){
     assert.ok(ready(jobById(id),p.jobs),id)
     at(p,id)
@@ -69,7 +69,7 @@ for(const count of [1,2])for(const winter of [false,true])for(const path of [0,1
     const {index,step}=current(first)
     if(step.ice&&winter)tick()
     const now=current(first).step,k=now.trick
-    if(step.ice)assert.equal(!!now.frozen,winter,k)
+    if(step.ice){const m=target(first,id);assert.equal(!!now.frozen,bearingIce(world.atlas,m.x,m.z),k)}
     if(!k){
      if(id==='red.funeral'&&!index)assert.match(now.text,path?/shirt/:/honesty/)
      if(!now.afloat)for(const p of party)at(p,id)
@@ -80,17 +80,20 @@ for(const count of [1,2])for(const winter of [false,true])for(const path of [0,1
      const row=!winter&&['stroke','lid'].includes(k)
      for(const p of party){
       p.tool='hands'
-      at(p,id,{posture:['wax','seal','dip','catch'].includes(k)?2:1})
+      at(p,id,{posture:['wax','seal','dip','catch','seam','bung','scuttle'].includes(k)?2:k==='inspect'?0:1})
       if(row){
        const q=p.travel
        q.row='punt'+first.id;q.seat=p===first?0:1
        ;(w.province.skiffs??={})[q.row]={...launch(q.x,q.z,0),of:first.id}
       }
-      if(k==='dip'&&!winter)Object.assign(p.travel,{swim:true,depth:1})
+      if(['dip','well','halyard','warp','sock','scuttle'].includes(k)&&!now.frozen)Object.assign(p.travel,{swim:true,depth:k==='scuttle'?0:1})
+      if(k==='ports'||k==='muster')p.tool='lantern'
       if(k==='sheets'&&p===mate){p.travel.x+=6;p.tool='lantern'}
      }
      for(let j=0;j<170&&party.some(p=>!p.jobs.done[id]&&current(p).index===index);j++){
       for(const p of party)if(k==='stroke'&&w.time%7<4)p.travel.x+=.04
+      if(k==='well'&&winter&&w.province.breathing?.length)for(const p of party)Object.assign(p.travel,{swim:true,depth:1})
+      if(k==='scuttle'&&!now.frozen)for(const p of party)if(p.travel.rung)p.travel.y=1
       tick()
      }
     }
@@ -99,10 +102,10 @@ for(const count of [1,2])for(const winter of [false,true])for(const path of [0,1
    for(const p of party)assert.ok(p.jobs.done[id],id)
   }
   for(const p of party){
-   assert.equal(rankOf(p,'redwake'),2)
-   assert.equal(p.jobs.orders.redwake.standing,7)
+   assert.equal(rankOf(p,'redwake'),4)
+   assert.equal(p.jobs.orders.redwake.standing,13)
    assert.ok(p.keeps.includes('red-lining')&&p.gear.cloak>=2)
-   for(const [key,ends] of Object.entries({measure:['finger','water'],wake:['lost','grave'],late:['truth','lie'],fees:['tools','both'],funeral:['wrestle','tip']}))
+   for(const [key,ends] of Object.entries({measure:['finger','water'],wake:['lost','grave'],late:['truth','lie'],fees:['tools','both'],funeral:['wrestle','tip'],well:['shelter','witness'],rate:['rate','chest'],pine:['pine','own'],captain:['block','warp']}))
     assert.equal(p.jobs.done['red.'+key].e,ends[path])
   }
  })

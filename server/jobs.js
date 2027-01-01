@@ -8,6 +8,7 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {spawn} from './navy.js'
+import {recordOffence} from './reputation.js'
 import {join,leave,credit} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
@@ -883,6 +884,7 @@ export function jobAction(world,p,a){
   if(why)return fail(why)
   if(opt.cost)pay(p,opt.cost)
   rec.b??=[]
+  if(id==='red.pine'&&opt.end==='own')recordOffence(world,p,'salt','smuggling',24)
   rec.b.push(a.choice)
   return advance(world,p,id,book,rec,{...step,log:opt.log||opt.say||step.log})
  }

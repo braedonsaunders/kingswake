@@ -67,5 +67,12 @@ try{
  await show('rescue')
  await stage({time:1080,month:1,pier:true,x:2.1,z:3.6,pitch:-.1,job:'red.funeral',s:2})
  await show('funeral')
+ const salt={time:990,pier:true,port:'salt',completed:12,x:2.1,z:5.6,pitch:-.18}
+ await stage({...salt,job:'red.rate',s:1})
+ await show('clerk')
+ await stage({...salt,time:1060,job:'red.sock',s:4,x:-9,z:4,height:-.59,pitch:.14})
+ await show('gunner')
+ await stage({...salt,time:1660,job:'red.captain',b:[0],s:1,x:-4,z:4,height:-.59,pitch:.19})
+ await show('scuttle')
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}

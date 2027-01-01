@@ -1,3 +1,5 @@
+import {rankOf} from '../shared/orders.js'
+import {house} from '../shared/driftingHouse.js'
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {snapper,dryHeight,floats} from '../shared/skiffs.js'
@@ -181,6 +183,14 @@ export function tickSkiffs(world){
   // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
   if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
   else{
+   if(s.tied?.site===house&&!q.seat&&rankOf(p,'redwake')>=3&&p.jobs.done['red.table']?.e!=='confess'){
+    if(!s.tied.covered){
+     s.tied.covered=true
+     world.msg('The hidden berth · Under cover. The hands bail you dry.','',p.id)
+    }
+    s.bilge=0
+    s.quietUntil=now+.4
+   }
    if(awake(p,'deepcurrent',now))s.quietUntil=now+.4
    occupied.set(s,occupied.get(s)||!!p.firstWatch)
    if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}

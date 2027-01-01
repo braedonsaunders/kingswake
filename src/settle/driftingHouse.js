@@ -254,6 +254,18 @@ export function funeralDeck({b,moving,lights}){
  m.round('brass',gold,0,5.61,-6.31,.21,.09,.095)
  lights?.push({x:0,y:1.49,z:-5.55,colour:0xff6523,power:7})
  if(!moving)return
+ const covers=sides.map(side=>moving(q=>{
+  for(const x of [-1.26,1.26]){
+   for(const z of [-2.36,2.36])q.round('oak',bark,x,0,z,.049,2.16,.033)
+   for(let i=-5;i<5;i++){
+    const z=i*.49
+    q.face('canvas',tar,[0,2.41,z],[x,2.07,z],[x,2.07,z+.49],[0,2.41,z+.49])
+    q.face('canvas',bark,[0,2.41,z+.49],[x,2.07,z+.49],[x,2.07,z],[0,2.41,z])
+   }
+  }
+  q.box('canvas',tar,side*1.26,.18,0,.047,1.91,4.83)
+  q.box('canvas',wine,side*1.26,.25,0,.057,.062,4.84)
+ },side*7.6,0,0))
  const prints=moving(q=>{
   for(let i=0;i<7;i++){
    const foot=q.at(.65+.09*(i%2?1:-1)-i*.091,0,4.38-i*.36,-.22+.1*(i%2?1:-1))
@@ -276,6 +288,13 @@ export function funeralDeck({b,moving,lights}){
  },-2.88,2.93,-8.25)
  const band=moving(q=>q.box('canvas',red,0,0,0,.58,.033,.29),0,1.12,2.48)
  return ({g})=>{
+  for(const cover of covers)cover.visible=false
+  for(const id in g.w.province.skiffs){
+   const tie=g.w.province.skiffs[id].tied
+   if(tie?.site!=='drifting-house'||!tie.covered)continue
+   const cover=covers[+(tie.lx>0)]
+   cover.position.z=tie.lz;cover.visible=true
+  }
   prints.visible=seasonAt(g.w).snow>.13
   const done=g.p?.jobs?.done
   safe.visible=!!done?.['red.six']

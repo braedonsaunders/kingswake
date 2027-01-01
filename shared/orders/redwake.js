@@ -21,7 +21,7 @@ order.greetings={
 function chapter(id,title,kind,giver,offer,ask,steps,reward,after){
  const prior=quests.at(-1)
  quests.push({id:'red.'+id,title,kind,giver,offer,ask,steps,reward,after,order:'redwake',
-  rank:quests.length<4?1:2,requires:prior?[prior.id]:[],together:{gold:4},changes:{redwake:true}})
+  rank:quests.length<4?1:quests.length<8?2:quests.length<13?3:quests.length<20?4:5,requires:prior?[prior.id]:[],together:{gold:4},changes:{redwake:true}})
 }
 const ask=(who,text,log)=>({do:'ask',who,text,log})
 const choose=(who,text,...options)=>({do:'choose',who,text,options})
@@ -103,6 +103,72 @@ chapter('funeral','An excellent funeral','feud',hem,
    options:[{say:'Let them wrestle over it.',end:'wrestle',after:'They agree on joint custody. The box will spend alternate weeks with each clan.'},
     {say:'Tip it off the pier. Let them see what they bought.',end:'tip',after:'The lid falls open. Nan is the first to take off her hat.'}]}
  ],{gold:70},'The agents go home without a body.')
+
+const sim='salt.market',dura='kiln.market'
+const quay=(k,x,z,label,log)=>work(k,x,z,2.2,label,log)
+const decide=(x,z,label,text,...options)=>({do:'choose',x,z,r:3.5,label,text,options})
+chapter('well','Room underneath','rescue',sounding,
+ 'A little knock. There. Below your left foot. I knock twice. He gives me three. It is getting softer. Go down by the red float. Please.',
+ 'Keep knocking. He’ll hear you.',[
+  winter(work('well',-8,-2,1.45,'Dive a metre below the red float. Lift the catch.','The man from the ferry comes up with a Lodge purse between his teeth.',house),
+   'Kneel by the red float to cut the ice. Dive a metre through the hole and lift the catch.'),
+  choose(sounding,'I feel his teeth on the cup. He is still shaking. The Lodge sends him after us. He says he can name the man who pays them.',
+   {say:'Make him a bed. He’s done following us.',end:'shelter',after:'A dry blanket. A seventh bowl. The cup goes quiet.'},
+   {say:'Send him back. I need him to pick out his man.',end:'witness',after:'He takes his wet things. Dry clothes would give him away.'}),
+  ask(hem,'You found the well. Good. Tie up alongside. We’ll run your boat aft under the black sheet. No bailiff’s going to look in there twice.','Tie a skiff at the House to use the covered berth.')
+ ],{gold:59},'The boat well is open again.')
+chapter('barrel','A barrel goes uphill','mystery',sim,
+ 'My good cask is loose. I see it fall. I see it roll. I wait below. It goes up. Please. I want to know how it does this.',
+ 'Stay here. Catch it if it comes back.',[
+  winter(quay('hoops',-2179.75,-9012.39,'Keep low by the cask. Let it pass while the line runs.','A cord goes through a hole in the boards.'),'Crouch by the ridge in the snow. A cord runs down through the boards.'),
+  quay('bung',-2195.93,-9027.29,'Lie flat. Listen at the bung when the line goes slack.','Two crews below. Crimp charges each to protect it from the other.'),
+  ask(sim,'I know both voices. They come here after work. They split a fish. How much does a man pay to be safe from his supper guest?','Crimp collects on both shores.')
+ ],{gold:44},'Sim puts a knot in the cord. The next cask stops halfway.')
+chapter('rate','The price of a day','smuggling',last,
+ 'Six chisels. Birch handles. Made them myself for the Lodge. Crimp’s got them down as wages for a day’s escort. Find his pay clerk on Crown Shore. See what a day costs.',
+ 'And if the smith sees me?',[
+  {...quay('seam',-2203.29,-9034.07,'Lie flat. Slip under the canvas behind the smith when he turns.','The smith still misses his tools.'),
+   ifDone:{id:'red.fees',end:'tools',other:quay('flap',-2203.29,-9034.07,'Step through the open flap beside the smith.','He recognises the hand that put the tools back. He holds the flap.')}} ,
+  winter(quay('count',-2195.93,-9027.29,'Kneel beside the chest. Work while the clerk counts.','One crossing costs a penny. One escort costs a boat.'),'Kneel by the haul road. The clerk counts on bare fingers. Work while he counts.'),
+  decide(-2195.93,-9027.29,'At the pay chest','Two columns. One pays the men. One buys powder. The clerk gets as far as eight and starts again.',
+   {say:'Give the escort hands the ferry rate. Put the tools back.',end:'rate',after:'Three hands walk. The smith puts all six chisels in his apron.'},
+   {say:'Take the powder money for the six.',end:'chest',after:'The smith gets his tools. The patrol gets three empty kegs.'})
+ ],{gold:58},'The clerk takes off a shoe to get past ten.')
+chapter('pine','Leave a pine in it','smuggling',hem,
+ 'Fly Split Pines green on his tender. Take this through inspection. It’ll empty his boat. The watch will take a tow for it. Pines have two. They can spare one.',
+ 'Who says they can spare it?',[
+  decide(-2168.72,-9002.22,'By the tender','The tow carries winter food. Use your own name and the Salt Scales issue a 24 crown warrant. A Cutwarden on a Redwake job loses their place. Returning costs 60 crowns.',
+   {say:'Fly the green. Let the Pines answer for it.',end:'pine',after:'One winter tow impounded. The watch chalks a price on her bow.'},
+   {say:'Sign my own name. Take the warrant and any expulsion.',end:'own',after:'The tow goes free. A copy of the order follows me home.'}),
+  winter(work('halyard',-2159.16,-8993.42,3,'Swim or row beside the tender. Haul when the inspector turns.','The colours go up.'),'Kneel beside the tender sledge. Pull when the inspector turns.'),
+  winter(quay('inspect',-2179.75,-9012.39,'Hood the lantern. Stand still for inspection.','The inspector stamps the false order.'),'Stand still on the ice road. Keep the lantern out.')
+ ],{gold:65},'The watch sends the order to muster.')
+const ports=(z,n,log)=>work('ports',-2148,z,2.45,'Port '+n+' · Stop beside the hull. Look in with the lantern.',log)
+chapter('sock','All hands ashore','rescue',patch,
+ 'Give them the paid-off call. Two short, one long. Then look through every open port. Last time a man slept through it and they found him in the mud.',
+ 'I’ll count boots before we touch a plug.',[
+  quay('muster',-2168.72,-9002.22,'At the net reels, raise a lamp for the paid-off call.','Boots hit the boards in a rush.'),
+  ports(-8985,1,'Empty hammocks.'),ports(-8977,2,'Three guns. Four stockings drying.'),
+  quay('tally',-2203.29,-9034.07,'Crouch to count the boots at the head of the pier.','One pair short. The deaf gunner.'),
+  winter(work('sock',-2148,-8977,2.45,'Go back. Swim to the last port and tap the hull.','He waves me away. Goes below. Comes back with the sock.'),'Kneel and tap at the ice ladder. Give him a moment to fetch the sock.'),
+  ask(sim,'He comes in with one sock. He sits by the stove. He has a question. Does the order to leave the ship mean he loses the wool?','Sim gives him the rest of the ball.')
+ ],{gold:61,cloth:2},'Every hand accounted for. One foot still cold.')
+const plug=z=>winter(work('scuttle',-2148,z,1.85,'After dark, surface at the rope. Climb halfway and hold in shadow.','A plug comes loose. Water comes up.'),
+ 'After dark, lie flat on the ice at the scuttle. Wait for the beam to pass.')
+chapter('captain','The dry captain','smuggling',sounding,
+ 'I can count the steps on shore. I cannot feel one foot aboard. Open her to the lake. First decide where you want her to lie. She is heavy. She stays there.',
+ 'I’ll go after dark.',[
+  {...decide(-2168.72,-9002.22,'Choose her grave','The narrow channel runs between the stakes. The levies and the winter tow must use it.',
+   {say:'Leave her across it. Trap the levies and the tow.',end:'block',after:'The tow waits with the levies. Crimp goes ashore with nothing.'},
+   {say:'Warp her clear. Give Crimp time to get his guns away.',end:'warp',
+    then:[winter(work('warp',-2148,-8988,3,'Row or swim to the head rope. Pull as it goes slack.','The ship swings out of the channel.'),'Kneel at the head rope. Saw the ice while the line is slack.')],
+    after:'The tow slips through. Crimp saves his guns.'}),
+   memory:{id:'red.rate',rate:'Only one man left on the search lamp. He has to wind it back himself.',chest:'The patrol can light you up. They have nothing to fire.'}},
+  plug(-8985),plug(-8977),
+  winter(work('founder',-2159.16,-8993.42,4,'Get clear. Watch the stern go under.','The masthead tips. A hat comes up.'),'Get clear of the split in the ice. Watch the stern go under.'),
+  ask(hem,'Crimp got off dry. His hat didn’t. You sit at my end now. Two votes split, you say who walks out. You’ll wish you were still diving.','I have the casting vote at the coffin table.')
+ ],{gold:93},'The House prepares to slip her cable.')
+
 
 export const contacts=[{
  id:'red.sizes',title:'A size too small',kind:'smuggling',giver:nan,requires:['red.sole'],

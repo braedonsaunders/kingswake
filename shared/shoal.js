@@ -58,7 +58,7 @@ export function beam(w,r){
 export const turning=t=>t%8>5.4
 export const pause=t=>t%7>4.2
 export function sweep(w,r,target){
- const diverted=!!r.shade
+ const diverted=!!r.shade||r.short&&pause(w.time)
  return {x:target.x-8,z:target.z,y:2.55,lit:true,
   angle:diverted?-.4:Math.PI/2+1.17*Math.cos(w.time*.89)}
 }
@@ -91,6 +91,13 @@ export function instruction(k,q,w,r,target,step,tool){
   case 'stroke':return pause(t)?'Quiet! Let it glide.':step.frozen?'The sledge bell rings · Pull!':'The ferry rattles · Row!'
   case 'wax':case 'seal':return low!==2?'Lie flat at the edge of the pay table':pause(t)?'Now! Press up through the knot':'Wait for the hammer to stop'
   case 'hymn':return pause(t)?'They draw breath · Hands off':'They sing · Crouch to pull the charge'
+  case 'scuttle':
+   if(!isNight(t))return 'Wait for dark to board'
+   if(sight(w,r,q,sweep(w,r,target)))return 'Search lamp · Keep below the rail'
+   return step.frozen?'Lie flat at the scuttle':q.rung?(q.y<.6?'Climb halfway up the rope':'Hold on the rope'):'Surface by the rope'
+  case 'seam':case 'halyard':return turning(t)?target.name:'Wait for him to turn'
+  case 'hoops':case 'count':return pause(t)?'Stay still · Wait for the next count':target.name
+  case 'bung':case 'warp':return pause(t)?target.name:'Wait for slack'
   case 'labels':return turning(t)?'He’s looking away · Kneel by the boots':'Wait for the clerk to turn'
   case 'nets':return low?'Keep still. Watch the bird.':'Crouch behind the nets'
   case 'corks':case 'tags':return turning(t)?'He turns! Stay still.':low?'Keep low. Move now.':'Down! The corks will rattle.'
