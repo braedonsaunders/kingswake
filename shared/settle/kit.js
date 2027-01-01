@@ -1977,7 +1977,24 @@ export function seatSite(s,baseHeight){
  for(const sl of s.solids){
   if(sl._b){const by=sl._b._y||0;sl.y=by+(sl._y0||0);sl.top=sl.y+(sl._h||3)}
   else if(sl._on){sl.y=s._ground(sl._on.x,sl._on.z)+sl._y0;sl.top=sl.y+sl._h}
-  else if(sl._prop){const py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2);sl._h=h;sl.y=py;sl.top=py+h}
+  else if(sl._prop){
+   const pr=sl._prop,py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2)
+   sl._h=h;sl.y=py;sl.top=py+h
+   // Park across the contour so the wheels touch and the shafts point
+   // downhill. Turn the solid with the cart, leaving the survey alone.
+   if(pr.type==='cart'){
+    const original=pr._heading??=pr.a||0
+    let best=Infinity
+    for(let i=0;i<48;i++){
+     const a=original+i*PI/24
+     const at=(u,v)=>s._ground(pr.x+cos(a)*u+sin(a)*v,pr.z-sin(a)*u+cos(a)*v)
+     const gap=abs(at(.82,0)-at(-.82,0))
+     if(!i&&gap<.12){sl.a=pr.a=original;break}
+     const cost=gap+max(0,at(0,2.45)-py-.36)+max(0,at(0,-1.1)-py-.56)+.002*min(i,48-i)
+     if(cost<best){best=cost;sl.a=pr.a=a}
+    }
+   }
+  }
  }
  for(const rm of s.rooms)if(rm._b){const by=rm._b._y||0;rm.y0=by+rm._y0;rm.y1=by+rm._y1}
  for(const m of s.marks){

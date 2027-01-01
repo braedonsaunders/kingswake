@@ -1,6 +1,7 @@
 // The beginning: burned Shanty Bay, a canoe, and the story up to the first ship.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {siteById,toWorld} from '../shared/sites.js'
 import {dens} from '../shared/greatBeasts.js'
 import {World} from '../server/world.js'
 import {distance} from '../shared/rules.js'
@@ -119,4 +120,14 @@ test('an old shared completion reconnects to the next chapter without another pa
  s.world.add('a','Rowan')
  assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
  assert.equal(p.goods.wood,wood)
+})
+test('a parked cart sets both wheels on the bank and turns its solid with it',()=>{
+ const {world}=fresh(),s=[...siteById.values()].find(o=>o.settle?.id===startPlace)
+ const cart=s.settle.props.find(o=>o.type==='cart')
+ const wheel=x=>{
+  const q=toWorld(s,cart.x+x*Math.cos(cart.a),cart.z-x*Math.sin(cart.a))
+  return world.atlas.height(q.x,q.z)
+ }
+ assert.ok(Math.abs(wheel(.82)-wheel(-.82))<.15)
+ assert.equal(s.solids.find(o=>o._prop===cart).a,cart.a)
 })
