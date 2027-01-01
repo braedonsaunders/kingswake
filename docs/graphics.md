@@ -233,7 +233,7 @@ SECS=5 CPU=1 QUALITY=high OUT_JSON=output/moving.json SNAP_DIR=output/moving nod
 HEADED=1 NATIVE=1 CPU=1 SECS=60 QUALITY=high SIZE=1440x900 TRIPS=west-market,deep-forest OUT_JSON=output/native.json node tools/frames.mjs
 ```
 
-Omit `TRIPS` to run west-market, sail-harbour, deep-forest, village, car-road, fly-low, fight and own-town. Defaults are 20 seconds per trip, 4× CPU throttling, balanced quality and 1600 × 900. Input steps may finish a fraction of a second late. Each trip gets a separate fixture. The last builds 68 cabins from 272 pieces. Set `SAVE` to a compatible Bear Landing save copy to use its buildings and terrain instead. Set `VILLAGE` to choose another village.
+Omit `TRIPS` to run west-market, sail-harbour, deep-forest, village, buggy-road, fly-low, fight and own-town. Defaults are 20 seconds per trip, 4× CPU throttling, balanced quality and 1600 × 900. Input steps may finish a fraction of a second late. Each trip gets a separate fixture. The last builds 68 cabins from 272 pieces. Set `SAVE` to a compatible Bear Landing save copy to use its buildings and terrain instead. Set `VILLAGE` to choose another village.
 
 Use a visible window with native animation frames and an otherwise idle machine for pacing. The JSON includes frame and CPU percentiles, frames over 25, 33⅓ and 50 ms, draw counts, triangles, resolution changes, GPU samples and errors. A headless run with the harness pulse checks the routes. Timings under contention are rough.
 
