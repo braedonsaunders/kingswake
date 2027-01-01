@@ -21,9 +21,8 @@ const forms={
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
 // Each posture has one graph. Proportions, motion and the previous
-// pose come from the individual bird, including in the shadow pass.
-// The hidden sun pass substitutes a shadow material. Pose data stays
-// on the bird's own coat even while that pass is being prepared.
+// pose come from the bird's own material. In the shadow pass the
+// renderer substitutes a caster, but the mesh still owns its pose.
 const birdField=(field,type)=>reference('material.userData.'+field,type)
 function standing(w,sample){
  const neck=birdField('neck','vec2'),back=birdField('back','vec3')
