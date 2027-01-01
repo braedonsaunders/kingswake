@@ -41,7 +41,9 @@ export const grips={
  scythe:{hold:[.04,.96,-.073],turn:[-1.1,0,0]},
  rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
  bucket:{hold:[0,.53,0],s:.82,hung:1},
- lantern:{hold:[0,.5,0],s:.9,hung:1},
+ // The arch is 13 mm behind the lamp centre. Run its crown across
+ // the curled fingers, with the near and far legs outside the fist.
+ lantern:{hold:[.003,.526,-.013],turn:[0,PI/2,0],s:.9,hung:1},
  handbasket:{hold:[0,.41,0],turn:[0,PI/2,0],hung:1},
  seed:{of:'handbasket',on:L,hold:[0,.41,0],hung:1},
  lamppole:{on:L,hold:[0,1.06,0],hung:1,also:'polelamp'},

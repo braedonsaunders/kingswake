@@ -258,7 +258,11 @@ function shape(name){
  g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true
  made.set(name,{g,m:iron});return made.get(name)
 }
-function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
+function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name
+ // The lighter cut of the wooden lantern ends at the hood. Only the
+ // original cut has the wire bail above it.
+ return has(of)?single(of,{close:of==='lantern'}):null
+}
 // A nearby worker carries the basket in one hand. A barrow rolls
 // along the ground in its own instance batch. Neither uses the
 // posed goods layout for loads that move with a distant worker.

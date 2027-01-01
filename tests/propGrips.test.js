@@ -230,3 +230,12 @@ test('a hand stays on the sailcloth, the chain smith strikes higher and the caps
  assert.ok(hit.y>1.16&&hit.y<1.23)
  assert.ok(swing(.46)[1].y>hit.y+.23)
 })
+
+test('the crown of the wooden lantern bail passes through the fist from front to back',()=>{
+ const m=grasped('lantern')
+ const at=(x,y,z)=>new Vector3(x,y,z).applyMatrix4(m)
+ assert.ok(at(.003,.526,-.013).length()<.004)
+ const a=at(-.062,.506,-.008),b=at(.066,.506,-.008)
+ assert.ok(a.z>.05&&b.z<-.05&&Math.abs(a.x-b.x)<.008)
+ assert.ok(a.y<0&&b.y<0)
+})
