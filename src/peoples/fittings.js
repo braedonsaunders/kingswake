@@ -180,7 +180,14 @@ export function marketFrame(b,style){
  const {id,rim,wood}=style
  for(const f of sides){
   const m=b.at(f*1.78,2.32,1.12)
-  if(id==='orc'||id==='krell'){
+  if(id==='krell'){
+   // Pinions spread away from the upright.
+   for(let i=0;i<5;i++){
+    const h=.69-i*.113
+    m.beam('oak',rim,[0,-.24,.018],[f*(.21+i*.121),h,.08],.057,.081)
+   }
+   m.box('oak',wood,0,-.18,0,.31,.21,.22)
+  }else if(id==='orc'){
    for(const s of sides)m.tube('oak',rim,[[0,-.25,0],[s*.14,.16,.1],[s*.39,.59,.23]],t=>.109*(1-.98*t),6)
   }else if(id==='dwarf'){
    for(const y of [-1.57,-.75,-.13])m.box('oak',0x322722,0,y,-.12,.24,.21,.29)

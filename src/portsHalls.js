@@ -90,7 +90,7 @@ function lake(b,{q,Z,X}){
 function lakeSmall(b,{q,Z,l,w}){
  const c=b.at(q.chest.x,0,q.chest.z),W=q.chest.w
  rushes(b,0,.02,.95,2.2,3.1)
- c.put('scrolls',-W*.36,1.03,0,.3,1);c.put('tomes',-W*.2,1.03,.02,1.2,1);c.put('compass',-W*.08,1.03,.05,.4,1.5);c.put('jug',W*.1,1.03,0,.1,.9);c.put('candelabra',W*.22,1.03,-.05,0,1);c.put('scrolls',W*.36,1.03,0,2,.9)
+ c.put('scrolls',-W*.36,1.03,0,.3,1);c.put('ledger',-W*.2,1.03,.02,1.2,1);c.put('compass',-W*.08,1.03,.05,.4,1.5);c.put('jug',W*.1,1.03,0,.1,.9);c.put('candelabra',W*.22,1.03,-.05,0,1);c.put('scrolls',W*.36,1.03,0,2,.9)
  c.effect('wick',W*.22,1.42,-.05,.03,.07)
  for(const [i,x] of bays(w).entries()){
   if(i%2)banner(b,x,2.83,-Z+.16,1.04,1.26,l.dye,l.port.id)
@@ -175,7 +175,7 @@ function scales(b,{q,X,Z,w,ceiling,l}){
 }
 function scalesSmall(b,{q,X,Z,w,rng,ceiling}){
  const n=b.at(q.counter.x,0,q.counter.z),W=q.counter.w
- n.put('scale',-W*.3,1.02,0,0,1);n.put('tomes',.1,1.02,.02,.5,1);n.put('candlestick',W*.24,1.02,-.05,0,1.3);n.put('scrolls',W*.36,1.02,0,.4,.7);n.effect('wick',W*.24,1.33,-.05,.03,.07);n.effect('halo',W*.24,1.36,0,1.3)
+ n.put('scale',-W*.3,1.02,0,0,1);n.put('ledger',.1,1.02,.02,.5,1);n.put('candlestick',W*.24,1.02,-.05,0,1.3);n.put('scrolls',W*.36,1.02,0,.4,.7);n.effect('wick',W*.24,1.33,-.05,.03,.07);n.effect('halo',W*.24,1.36,0,1.3)
  const h=b.at(q.heap.x,0,q.heap.z);h.put('sack',-.4,.012,-.3,.3,1);h.put('sack',.3,.012,-.35,1.4,.95);h.put('sack',.0,.5,-.35,2.2,.85);h.put('barrel',.35,.012,.3,0,.95);h.put('keg',-.35,.012,.32,1,.75);h.put('grain',-.36,.68,.3,.6,.62);h.put('pumpkin',.35,.84,.3,1,.9)
  if(q.heap2){const g=b.at(q.heap2.x,0,q.heap2.z);crate(g,0,.012,-.3,.95,.62,.6);crate(g,.05,.64,-.3,.7,.42,.46,0xb58d5c);g.put('basket',0,1.07,-.3,.4,1.5);g.put('barrel',.1,.012,.4,.4,.8);g.put('cheese',.1,.72,.4,1,1)}
  for(const [j,y] of [1.545,2.095].entries())for(let i=0,k=floor(w*.5/.36);i<k;i++){if(rng()<.16)continue;const m=['jar','pitcher','jug','box','jar','books','pitcher','bowl'][floor(rng()*8)],x=(i-(k-1)/2)*.36;if(m==='box')crate(b,x,y,-Z+.17,.26,.18,.2);else b.put(m,x,y,-Z+.17,rng()*6,.85)}

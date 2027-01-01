@@ -582,9 +582,9 @@ function furnishChapel(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.88,{glow:3.4})
  }
- // Warm interior lighting (stronger golden glow in evening/night!)
- const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ // Keep the pool low, just clear of the hood.
+ const lp=m.point(hearth?.x??0,1.24,(hearth?.z??0)-.54)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.9,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Store Builder (General Store / Trade Outfitter) ---
@@ -860,8 +860,8 @@ function furnishStore(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.86,{glow:3.5})
  }
- const lp=m.point(0,h-.6,cz+.45)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ const lp=m.point(sx,1.05,sz-.53)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.9,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Inn / Tavern Builder ---
@@ -1099,8 +1099,8 @@ function furnishInn(kit,m,b,sp,ctx,il){
   taper(m,cos(a0)*rCh,chY+.03,chZ+sin(a0)*rCh,.74,i*.9)
  }
  m.lamp(0,chY-.1,chZ,.9,{glow:3.8})
- const lp=m.point(0,h-.55,-Z*.05)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:8.5,on:g=>.58+.92*(1-(g.day??1))})
+ const lp=m.point(hx,1.03,hz+.75)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffaf58,power:6.1,on:g=>.58+.92*(1-(g.day??1))})
 }
 
 // --- Home Builder (House / Cabin / Hut) ---
@@ -1266,8 +1266,8 @@ function furnishHome(kit,m,b,sp,ctx,il){
  const topY=roofHeightAt(0,0,w,d,h,ridge,frontGable,gambrel),dropY=h-.26
  m.tube('brass',iron,[[0,topY-.06,0],[0,dropY,0]],.011,6)
  m.lamp(0,dropY,0,.82,{glow:3.4})
- const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:6.8,on:g=>.55+.9*(1-(g.day??1))})
+ const lp=m.point(sx,.98,sz+.53)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.5,on:g=>.55+.9*(1-(g.day??1))})
 }
 
 // --- Schoolhouse Builder ---
@@ -1386,8 +1386,8 @@ function furnishSchool(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.86,{glow:3.5})
  }
- const lp=m.point(0,h-.6,-Z*.1)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+ const lp=m.point(hearth?.x??0,1.12,(hearth?.z??0)-.54)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:4.9,on:g=>.55+.85*(1-(g.day??1))})
 }
 
 // --- Smithy / Forge Builder ---
@@ -1486,8 +1486,8 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
   m.tube('plain',0x22201e,[[lx,topY-.06,lz],[lx,dropY,lz]],.012,6)
   m.lamp(lx,dropY,lz,.84,{glow:3.6})
  }
- const lp=m.point(-.2,h-.55,-Z*.18)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:8.0,on:g=>.68+.82*(1-(g.day??1))})
+ const lp=m.point(hx,1.22,hz+.76)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:5.7,on:g=>.68+.82*(1-(g.day??1))})
 }
 
 // --- Bunkhouse Builder ---
@@ -1584,8 +1584,8 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[lx,topY-.06,lz],[lx,dropY,lz]],.011,6)
   m.lamp(lx,dropY,lz,.84,{glow:3.5})
  }
- const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb462,power:8.0,on:g=>.58+.88*(1-(g.day??1))})
+ const lp=m.point(sx,.94,sz+.61)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb462,power:5.7,on:g=>.58+.88*(1-(g.day??1))})
 }
 const tierBedroll=(i,f,seed)=>((i+(f>0?1:0)+seed)%2===0)
 
@@ -1691,8 +1691,8 @@ function furnishCookhouse(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
   m.lamp(0,dropY,lz,.84,{glow:3.5})
  }
- const lp=m.point(0,h-.55,-.2)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:7.8,on:g=>.58+.88*(1-(g.day??1))})
+ const lp=m.point(px,.95,pz+.69)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb25e,power:5.6,on:g=>.58+.88*(1-(g.day??1))})
 }
 
 // --- Railway Depot & Station Builder ---
@@ -1752,8 +1752,8 @@ function furnishDepot(kit,m,b,sp,ctx,il){
   m.tube('brass',iron,[[lx,topY-.06,lz],[lx,dropY,lz]],.011,6)
   m.lamp(lx,dropY,lz,.86,{glow:3.6})
  }
- const lp=m.point(0,h-.58,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:8.0,on:g=>.56+.88*(1-(g.day??1))})
+ const lp=m.point(stX,.93,stZ-.67)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:5.7,on:g=>.56+.88*(1-(g.day??1))})
 }
 
 // --- Grist & Saw Mill Builder ---
@@ -2048,8 +2048,8 @@ function furnishSugarshack(kit,m,b,sp,ctx,il){
  const topY=roofHeightAt(0,Z*.4,w,d,h,ridge,frontGable,gambrel)
  m.tube('plain',0x242220,[[0,topY-.06,Z*.4],[0,h-.28,Z*.4]],.011,6)
  m.lamp(0,h-.28,Z*.4,.82,{glow:3.5})
- const lp=m.point(0,h-.55,0)
- kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffa44c,power:7.5,on:g=>.64+.82*(1-(g.day??1))})
+ const lp=m.point(ex,.71,ez+1.22)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffa44c,power:4.9,on:g=>.64+.82*(1-(g.day??1))})
 }
 
 // --- Smokehouse Builder ---
