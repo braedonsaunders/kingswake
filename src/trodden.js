@@ -2,6 +2,7 @@ import {texture,uniform} from 'three/tsl'
 // Ground that people live on. One soft map of where it has been walked bare,
 // a metre to the texel, read by the earth itself and by whatever grows there.
 import * as T from 'three'
+import {cartBend} from './roads.js'
 import {track} from '../shared/roads.js'
 import {feet} from '../shared/holds.js'
 import {roleOf} from '../shared/works.js'
@@ -138,6 +139,22 @@ export function grassByPath(x,z,range,tuft,excluded){
  const d=home?.town
  if(!d||range<=0)return
  const r=min(range,11),step=.66
+ // A clipped crown between the wheels, taller grass on the shoulders.
+ if(d.port.id==='lamp')for(const q of cartBend(x,z,r)){
+  for(let i=.23;i<q.length;i+=.43){
+   const angle=7*Math.sin(i*4.1+q.x)
+   for(const f of [-1,0,1]){
+    const offset=f*(q.r+.25)+.084*Math.sin(angle)
+    const X=q.x+i*q.c+offset*q.t,Z=q.z+i*q.t-offset*q.c
+    const dist=(X-x)**2+(Z-z)**2
+    if(dist>=r*r||excluded({x:X,z:Z}))continue
+    const p=d.local(X,Z)
+    if(d.paved(p.x,p.z)||d.blocked(X,Z))continue
+    const h=(f?.42:.24)*(.94+.26*Math.sin(angle+f))*smooth((1-dist/(r*r))*1.9)
+    if(h>.067)tuft(X,d.height(p.x,p.z),Z,h,dist,3,angle,excluded)
+   }
+  }
+ }
  for(let i=floor((x-r)/step);i*step<x+r;i++)for(let j=floor((z-r)/step);j*step<z+r;j++){
   const angle=9*Math.sin(i*15.17+j*1.43)
   const X=i*step+.27*Math.cos(angle),Z=j*step+.27*Math.sin(angle)

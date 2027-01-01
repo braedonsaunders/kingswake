@@ -8,7 +8,7 @@ import {offPath} from '../shared/streetYards.js'
 import {deck} from '../src/portsQuay.js'
 import {grassByPath,wearTown,isBare,overgrow} from '../src/trodden.js'
 import {roadMap} from '../src/roads.js'
-import {track} from '../shared/roads.js'
+import {roadAt,track} from '../shared/roads.js'
 import {roadbed,footing,laidBy} from '../src/portsPaving.js'
 import {crew} from '../src/peoples/index.js'
 import {banner,flag} from '../src/portsStreet.js'
@@ -290,4 +290,32 @@ test('the grass around town paths stays close to the eye and off the paving and 
    assert.ok(count>0,port.id)
   }
  }finally{overgrow()}
+})
+
+test('Stone Keel carts turn on two bare wheelways with grass between them and on both banks',()=>{
+ const town=district(atlas,atlas.ports.find(p=>p.id==='lamp'))
+ const {x,z}=town.world(48,-54.78)
+ const map=roadMap()
+ map.update(x,z)
+ const {data,width}=map.uniforms.roadbed.value.image
+ const center=map.uniforms.roadCentre.value
+ const channel=(X,Z)=>{
+  const i=Math.floor((X-center.x)*2+width/2),j=Math.floor((Z-center.y)*2+width/2)
+  return data[4*(j*width+i)+3]
+ }
+ assert.equal(channel(x,z),255)
+ const count=[0,0,0]
+ try{
+  wearTown(town)
+  grassByPath(x,z,15,(X,y,Z)=>{
+   const q=roadAt(X,Z)
+   if(!q||q.edge>.45)return
+   assert.ok(q.gap<.14||q.edge>0)
+   if(q.gap<.14){
+    assert.equal(channel(X,Z),255)
+    count[1]++
+   }else count[X<q.x?0:2]++
+  },()=>false)
+ }finally{overgrow()}
+ assert.ok(count.every(n=>n>20))
 })
