@@ -1,4 +1,13 @@
 import {townAt} from './lakeside.js'
+import {threats} from './hunt.js'
+
+// The hunter can pick a target between the first stroke and the last.
+// Give the camera back at the warning, before the blow lands.
+export function landingThreat(province,id){
+ const after=e=>e.hp>0&&e.target===id
+ return threats(province).some(after)||!!province?.enemies?.some(e=>!e.calm&&!e.surrendered&&after(e))
+}
+
 // The skiff starts clear of the gunwale and noses up short of dry land.
 // Keep the two endpoints identical in either direction.
 export function rowCourse(chart,s,shore,hull){
