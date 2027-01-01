@@ -39,7 +39,7 @@ function lastCall(list){
 
 // Work in local metres. A station belongs to one household and has an
 // actual walk to the nearest front door, both before and after the shift.
-export function* evening(d,{list,dress,path,doors,free,home}){
+export function* evening(d,{list,dress,path,doors,free,home,passage}){
  if(!eveningTown(d)&&!smallTown(d))return
  if(eveningTown(d))lastCall(list)
  const crown=d.port.id==='crown',used=list.filter(q=>!q.lane&&q.x!=null)
@@ -48,6 +48,7 @@ export function* evening(d,{list,dress,path,doors,free,home}){
   for(let i=0;i<48;i++){
    const r=.38*Math.sqrt(i),u=x+r*sin(i*2.4),v=z+r*cos(i*2.4),w=d.world(u,v)
    if(!free.at(round(u/.75),round(v/.75))||d.level(u,v)<.75||d.blocked(w.x,w.z))continue
+   if(passage.some(([x,z])=>hypot(u-x,v-z)<.95))continue
    if(used.some(p=>hypot(u-p.x,v-p.z)<.92))continue
    spot={x:u,z:v};break
   }

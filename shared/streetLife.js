@@ -54,8 +54,14 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   for(let i=0;i<=5;i++)taken.push([p.x,p.z+p.d/2+i,door/2+.4])
  }
  // Whoever comes off the packet walks up to the inn, and nobody sets up shop on the way.
- const packet=wayDown(pierOf(d));yield
+ const packet=wayDown(pierOf(d)),first=taken.length;yield
  for(let i=1;i<packet.length;i++){const p=packet[i-1],q=packet[i],n=max(1,round(hypot(q.lx-p.lx,q.lz-p.lz)/.7));for(let k=0;k<=n;k++)taken.push([p.lx+(q.lx-p.lx)*k/n,p.lz+(q.lz-p.lz)*k/n,.4])}
+ // Keep these same samples for the later shift. A worker has to
+ // leave room for a passenger between two samples as well.
+ const passage=taken.slice(first)
+ for(const p of d.lots)if(p.opening){
+  for(let i=-3;i<=3;i++)passage.push([p.x,p.z+i])
+ }
  const clear=(x,z,r)=>{for(let u=-r;u<=r+.01;u+=cell)for(let v=-r;v<=r+.01;v+=cell)if(hypot(u,v)<=r+.2&&!map.at(round((x+u)/cell),round((z+v)/cell)))return false;return true}
  const room=(x,z,r)=>taken.every(([a,b,q])=>hypot(a-x,b-z)>r+q)
  // A table wants four legs on the same step.
@@ -339,7 +345,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  for(const [i,q] of list.entries())if(q.job==='stroll'&&!q.thing&&q.off<DAY){
   q.thing=['books',null,'seed',null,'handbasket',null,null][i%7]
  }
- yield* evening(d,{list,dress,path,doors,free,home})
+ yield* evening(d,{list,dress,path,doors,free,home,passage})
  return {list,goods,bodies,pots}
 }
 function onRounds(q,hour){

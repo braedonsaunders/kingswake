@@ -1,3 +1,4 @@
+import {ends,wayDown} from '../shared/ferries.js'
 import {smallTown} from '../shared/smallHours.js'
 import test from 'node:test'
 import {eveningTown} from '../shared/streetEvening.js'
@@ -244,6 +245,29 @@ test('small harbours keep local hours and walk their trades home',()=>{
     if(last)assert.ok(Math.hypot(last.x-a.x,last.z-a.z)<.6,id+' '+q.scene+' jumps at '+t)
     last=a
    }
+  }
+ }
+})
+
+test('every gate and packet walk stays clear of goods and stationary people',()=>{
+ for(const d of towns){
+  const {list,bodies}=plan(d),posts=list.filter(q=>q.kind==='scene')
+  const inspect=(x,z)=>{
+   const w=d.world(x,z),where=d.port.id+' at '+x+', '+z
+   assert.ok(d.level(x,z)>.5&&!d.blocked(w.x,w.z),where)
+   for(const q of posts)if(Math.hypot(q.x-x,q.z-z)<.45)assert.fail(q.scene+' on '+where)
+   for(const q of bodies)if(Math.hypot(q.x-x,q.z-z)<q.r+.15)assert.fail('Goods on '+where)
+  }
+  const h=ends(d),way=wayDown(h)
+  for(let i=h.inn?2:0;i<way.length-1;i++){
+   const a=way[i],b=way[i+1],n=Math.ceil(Math.hypot(b.lx-a.lx,b.lz-a.lz)/.2)
+   for(let k=0;k<=n;k++)inspect(a.lx+(b.lx-a.lx)*k/n,a.lz+(b.lz-a.lz)*k/n)
+  }
+  const gates=d.lots.filter(p=>p.opening)
+  assert.ok(gates.length,d.port.id)
+  for(const p of gates){
+   const reach=p.d/2+.75,n=Math.ceil(reach/.2)
+   for(let k=-n;k<=n;k++)inspect(p.x,p.z+reach*k/n)
   }
  }
 })
