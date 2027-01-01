@@ -2,13 +2,10 @@ import {little} from './quayDucks.js'
 import {Mason} from './portsMason.js'
 import {dens,roosts,wildGround} from '../shared/greatBeasts.js'
 import {shade} from './folk.js'
-import {makePerson} from './people.js'
 import {makeSkiff} from './boats.js'
 import {posture} from './posture.js'
 import {seats} from '../shared/skiffs.js'
-import {dyed} from './figures.js'
-import {lookOf} from '../shared/looks.js'
-import {bodyOf} from './dress.js'
+import {dressed} from './dress.js'
 
 const {sin,cos,min,max,hypot,PI}=Math
 const home=dens.borrower,clamp=k=>min(1,max(0,k))
@@ -95,11 +92,9 @@ function longShadow(chart,palette){
 }
 
 function afterImage(root,p,palette){
- const look=lookOf(p),kind=bodyOf(look),actor=makePerson('player',kind)
+ const actor=dressed(p,true,shade)
  const {group}=actor,body=group.children[0]
- body.material=shade(dyed(kind,look))
- body.material.userData.borrowed=true
- body.renderOrder=3;body.castShadow=false;group.visible=false;root.add(group)
+ group.visible=false;root.add(group)
  const boats=new Map()
  let last=0,step=0,wash=0
  function prepare(canoe){
