@@ -3,8 +3,11 @@ import {centred,instanced,nearPoint} from './eyeView.js'
 import {Fn,vec4,positionLocal,positionWorld,normalWorld,uv,specularColor,diffuseColor} from 'three/tsl'
 import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
 import {lampScene} from './lightLamps.js'
+import {LakeLighting} from './lightPoints.js'
 import {lakeModel} from './lightModel.js'
-import {surface,weather,place,bump} from './lightSurface.js'
+import {surface,weather,place,bump,detailPosition} from './lightSurface.js'
+import {isPlain,makePlain,plainSurface,coloured} from './lightPlain.js'
+import {tidyPrograms} from './tidyProgram.js'
 import {sunShadow as cascades} from './lightShadows.js'
 
 export * from './lightField.js'
@@ -19,8 +22,15 @@ const types={Standard:T.MeshStandardNodeMaterial,Physical:T.MeshPhysicalNodeMate
  Lambert:T.MeshLambertNodeMaterial,Phong:T.MeshPhongNodeMaterial,Basic:T.MeshBasicNodeMaterial}
 const flags=['KW_PACKED','KW_LEAF','SPRAYS','KW_CLOTH','KW_COAT','KW_FIGURE','KW_DRAINED','KW_BANK','KW_NO_VIEW']
 
+// The tests draw the same scene both ways.
+export const plainOff={off:false}
+
 function dress(Base){
  return class LakeMaterial extends Base{
+  setup(builder){
+   if(!plainOff.off&&isPlain(this))makePlain(this,builder)
+   super.setup(builder)
+  }
   setupPosition(builder){
    place(this.kw)
    return super.setupPosition(builder)
@@ -30,11 +40,20 @@ function dress(Base){
    return super.setupPositionView(builder)
   }
   setupDiffuseColor(builder){
+   if(this.kw?.isPlain){
+    this.surface=plainSurface(this,builder,detailPosition())
+    diffuseColor.assign(this.surface.colour)
+    return
+   }
    this.surface=surface(this)
-   super.setupDiffuseColor(builder)
+   if(!coloured(builder,this)){
+    super.setupDiffuseColor(builder)
+    if(this.kw?.dye)diffuseColor.rgb.mulAssign(this.kw.dye)
+   }
    if(this.kw?.tint)diffuseColor.rgb.assign(this.kw.tint({colour:diffuseColor.rgb,at:positionWorld,uv:uv()}))
   }
   setupNormal(builder){
+   if(this.kw?.isPlain)return bump(this.surface.normal(),{bump:this.surface.drift})
    return bump(super.setupNormal(builder),this.kw)
   }
   setupVariants(builder){
@@ -78,6 +97,8 @@ export function dressMaterials(renderer){
  if(dressed.has(renderer))return
  dressed.add(renderer)
  const {library}=renderer
+ renderer.lighting=new LakeLighting()
+ if(renderer.backend)tidyPrograms(renderer.backend)
  for(const type in types){
   const name='Mesh'+type+'Material'
   library.materialNodes.delete(name)

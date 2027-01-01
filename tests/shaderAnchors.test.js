@@ -9,7 +9,10 @@ test('The game has no GLSL or shader chunk patches',()=>{
   const path=join('src',file)
   if(/\.(glsl|vert|frag)$/.test(file))found.push(path)
   if(!/\.[cm]?js$/.test(file))continue
-  const text=readFileSync(path,'utf8')
+  const source=readFileSync(path,'utf8')
+  // tidyProgram only renames and drops declarations in WGSL that three has
+  // finished (tests/tidyProgram.test.js); it may name those two fields.
+  const text=path===join('src','webgpu','tidyProgram.js')?source.replace(/\bthis\.(vertex|fragment)Shader\b/g,''):source
   const match=/ShaderMaterial|onBeforeCompile|gl_FragColor|gl_Position|ShaderChunk|ShaderLib|\b(?:vertexShader|fragmentShader)\b/.exec(text)
   if(match)found.push(path+' contains '+match[0])
  }

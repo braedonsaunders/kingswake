@@ -3,6 +3,7 @@ import {roomSource} from './lightRooms.js'
 import {probeGrid} from './lightProbeGrid.js'
 import {localFaces} from './lightBlockers.js'
 import {lampShadows} from './lightLampShadows.js'
+import {pointLamps} from './lightPoints.js'
 import {If,Loop,Break,vec3,float,int,storage,uniform,renderGroup,smoothstep,cameraPosition} from 'three/tsl'
 
 // World-space clusters stay put as the camera turns. Each cell holds the
@@ -76,6 +77,7 @@ export function nearbyLamps(g){
  const grid=uniform(new T.Vector4()).setGroup(renderGroup)
  const data=storage(table,'vec4',table.count).toReadOnly()
  const hand=g.scene.children.find(m=>m.isPointLight&&m.distance===16&&!m.name)
+ pointLamps.held=hand
  function update(eye,list,enabled){
   if(enabled)clusters.update(eye,list)
   grid.value.set(origin.x,origin.y,origin.z,enabled?lights.length:0)

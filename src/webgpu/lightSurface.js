@@ -2,6 +2,7 @@ import {BackSide,NearestFilter} from 'three/webgpu'
 import {If,vec2,vec3,vec4,float,mix,smoothstep,min,max,uv,attribute,materialReference,uniformTexture,
  positionLocal,normalLocal,positionWorld,normalWorldGeometry,normalView,normalViewGeometry,
  cameraViewMatrix,cameraWorldMatrix,cameraPosition,positionView,negateOnBackSide,normalMap,materialMetalness,materialRoughness,diffuseColor} from 'three/tsl'
+import {receives} from './lightPlain.js'
 import {noise,roomLight,wetness,worldBias} from './lightField.js'
 
 // Run before three applies bones, batching and instance matrices. Shadow
@@ -14,7 +15,7 @@ export function place(kw){
 // lake. Ships already use all 16 varyings. Reuse the view position and
 // wrap the camera by a whole number of both the 19 m and 23 m repeats.
 const relative=cameraWorldMatrix.mul(vec4(positionView,0)).xyz
-function detailPosition(){
+export function detailPosition(){
  const cell=cameraPosition.xz.mod(19*23)
  return relative.add(vec3(cell.x,cameraPosition.y,cell.y))
 }
@@ -31,7 +32,7 @@ export function surface(m){
  const physical=!!m.isMeshStandardMaterial,lambert=!!m.isMeshLambertMaterial
  const shadowNormal=m.side===BackSide?normalWorldGeometry.negate():normalWorldGeometry
  const normal=negateOnBackSide(normalWorldGeometry)
- const state={flags,lambert,physical,shadowNormal,finish:hooks.finish}
+ const state={flags,lambert,physical,shadowNormal,receives,finish:hooks.finish}
  if(hooks.glow)m.emissiveNode=hooks.glow({at,uv:coords})
  if(flags.KW_PACKED&&m.normalMap){
   const xy=materialReference('normalMap','texture').ra.mul(2).sub(1)
@@ -87,7 +88,8 @@ export function weather(m,state,builder){
  const normal=normalView.transformNormalByInverseViewMatrix(cameraViewMatrix)
  const metal=m.kw?.metal?m.metalnessNode=m.kw.metal({metal:materialMetalness,at,normal,uv:uv()}).toVar():materialMetalness
  let rough=state.rough||materialRoughness
- if(m.kw?.rough)rough=m.kw.rough({rough,at,normal})
+ if(state.worn)rough=state.worn({rough,normal})
+ else if(m.kw?.rough)rough=m.kw.rough({rough,at,normal})
  const r=m.roughnessNode=rough.toVar(),pool=state.pool=float(0).toVar()
  const {KW_BANK,KW_DRAINED}=state.flags
  // Read the normal before smoothing it under a puddle.

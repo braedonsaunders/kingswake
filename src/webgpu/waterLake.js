@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
-import {attribute,cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
+import {attribute,cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniform,mat3} from 'three/tsl'
 import {cloudSun,cloudBand} from '../light.js'
+import {pointLamps} from './lightPoints.js'
 import {obstacles,advect} from './lakeCurrent.js'
 import {frothTile} from './lakeFroth.js'
 import {radius} from './lakeGrid.js'
@@ -71,12 +72,10 @@ export function lakeMaterial(u,quality,cast){
  const lakeShadow=detailed?shadow(cast,relative):()=>float(1)
  const windowShadow=detailed?shadow(cast,relative,true):lakeShadow
  // Carried lanterns and cannon flashes also light the water below a roof.
- const lamps=Fn(([ray,normal,foam,deep],builder)=>{
+ const lamps=Fn(([ray,normal,foam,deep])=>{
   const light=vec3(0).toVar()
-  for(const node of builder.lightsNode.getLightNodes(builder)){
-   if(!node.light?.isPointLight)continue
-   const colour=node.colorNode,cutoffDistance=node.cutoffDistanceNode,decayExponent=node.decayExponentNode
-   const delta=lightPosition(node.light).sub(cameraPosition).sub(relative),d2=delta.dot(delta)
+  pointLamps.each(({near,cutoff:cutoffDistance,colour,decay:decayExponent})=>{
+   const delta=near.sub(relative),d2=delta.dot(delta)
    If(colour.r.greaterThanEqual(.004).and(cutoffDistance.lessThanEqual(0).or(d2.lessThanEqual(cutoffDistance.pow2()))),()=>{
     const distance=d2.max(.001).sqrt(),dir=delta.div(distance)
     const flux=getDistanceAttenuation({lightDistance:distance.max(1.1),cutoffDistance,decayExponent})
@@ -84,7 +83,7 @@ export function lakeMaterial(u,quality,cast){
     const lit=normal.dot(dir).max(0).mul(foam.mul(.124).add(.018,deep.oneMinus().mul(.021)))
     light.addAssign(colour.mul(flux,lit.add(glint.mul(.56))))
    })
-  }
+  })
   return light
  })
  const depthAt=Fn(([p,r])=>{

@@ -1,13 +1,14 @@
 import {autumn} from './woodlandColour.js'
 import {shelter,noise} from './webgpu/lightField.js'
+import {winter,plainly,vouched} from './webgpu/lightPlain.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
 import {Fn,If,float,vec2,positionWorld,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
-import {Vector4,MathUtils} from 'three'
+import {MathUtils} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
 const surfaces=new WeakSet()
-const colour={value:new Vector4()}
+const colour={value:winter}
 export let weathering={leaves:0,bare:0,snow:0,cold:0,spring:0,revision:0}
 // Meadow grasses dry before the first maples turn. Cultivated wheat
 // has its own growth cycle and is deliberately excluded.
@@ -133,7 +134,10 @@ export function snowOn(m,grass=false,kind=''){
   if(builder.needsPreviousData())positionPrevious.assign(p)
   return p
  })()
+ const known=vouched(base)&&!base.tint&&!base.bump
  if(!grass)m.kw.bump=args=>mix(base.bump?base.bump(args):args.normal,face,dust.mul(.67)).normalize()
+ if(known&&(kind==='oak'||kind==='log'||kind==='deck'||!kind&&!grass&&!roof))
+  plainly(m.kw,{snow:street||cap?1:2,snowy:kind==='deck'?.78:1},m.kw.tint,m.kw.bump)
 }
 // The snag carries bare twigs on its sheet all year.
 export const hardwood=n=>n.form!==13&&(n.form%4===1||n.form%4===2)

@@ -50,10 +50,8 @@ function dressed(source,buffers,leaves,fadeLevel,solid){
    if(builder.hasGeometryAttribute('normal'))normal.assign(transformNormal(normal,matrix))
    return localPoint(matrix,point)
   })(),
-  tint:args=>{
-   const colour=args.colour.mul(dye)
-   return kw.tint?kw.tint({...args,colour}):colour
-  },
+  // The dye reaches the surface with the painter's colour.
+  dye,tint:kw.tint,
   cut:!fadeLevel?kw.cut:args=>Fn(()=>{
    const alpha=kw.cut?kw.cut(args):args.alpha
    const noise=fract(fract(screenCoordinate.xy.dot(vec2(.06711056,.00583715))).mul(52.9829189))

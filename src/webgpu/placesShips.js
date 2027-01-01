@@ -1,5 +1,6 @@
 import {Fn,If,Loop,uv,modelWorldMatrix,materialReference,varying,cameraViewMatrix,uniform,uniformArray,positionGeometry,positionPrevious,attribute,screenCoordinate,screenSize,
  vec2,vec3,vec4,float,mix,smoothstep,positionViewDirection,normalView,diffuseColor,materialEmissive} from 'three/tsl'
+import {plainly} from './lightPlain.js'
 import {noise,row,radiance,sunDir,day} from './lightField.js'
 
 const screenDoor=offset=>vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)).add(offset).dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
@@ -19,16 +20,21 @@ export function rubbed(name,tone,grain){
  const base=vec3(...tone).mul(1-grain),key='rubbed '+name
  const timber=c=>c.mul(grain).add(base)
  // Hands polish the top of the moulding and leave its underside dry.
- if(name==='oak')return {key,colour:({colour})=>timber(colour),
-  rough:({rough,normal})=>rough.mul(smoothstep(.48,.94,normal.y).mul(-.34).add(1))}
+ const rub=[...tone.map(c=>c*(1-grain)),grain]
+ if(name==='oak'){
+  const kw={key,colour:({colour})=>timber(colour),
+   rough:({rough,normal})=>rough.mul(smoothstep(.48,.94,normal.y).mul(-.34).add(1))}
+  return plainly(kw,{rub,polish:.34},kw.colour,kw.rough)
+ }
  // The scan has thirteen courses. Each board stays within one, even
  // where the deck tapers at the bow. Let the seam fade before it aliases.
  const k=uv().y.mul(13),variation=k.floor().mul(.618).fract().sub(.5)
  const seam=smoothstep(.414,.449,k.fract().sub(.5).abs()).mul(smoothstep(.04,.33,k.fwidth()).oneMinus())
- return {key,
+ const kw={key,
   colour:({colour})=>timber(colour).mul(vec3(.21,.28,.33).mul(variation).add(1),seam.mul(-.29).add(1)),
   rough:({rough})=>rough.add(variation.mul(.18),seam.mul(.12)).clamp(.12,1),
   finish:name==='hull'?waterLight:undefined}
+ return plainly(kw,{rub,planks:1},kw.colour,kw.rough)
 }
 
 // Two ripples crossing in the sun throw narrow moving arcs up the

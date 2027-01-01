@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
+import {Fn,Loop,If,instanceIndex,positionGeometry,varying,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,ivec2,textureSize,screenCoordinate} from 'three/tsl'
 import {centreView} from './eyeSpace.js'
@@ -486,7 +486,10 @@ class EyeMotion extends motion.constructor{
   const batch=instanced(builder.object)
   const now=this.currentProjectionMatrix.mul(batch?nearPoint(centred,positionLocal):modelViewMatrix.mul(vec4(positionLocal,1)))
   const was=this.previousProjectionMatrix.mul(batch?nearPoint(this.previousView,positionPrevious):this.previousView.mul(vec4(positionPrevious,1)))
-  return now.xy.div(now.w).sub(was.xy.div(was.w))
+  // Both are straight lines across the triangle. Work them out at its corners,
+  // so the picture half reads the same whatever moved the vertex.
+  const a=varying(now.xyw),b=varying(was.xyw)
+  return a.xy.div(a.z).sub(b.xy.div(b.z))
  }
 }
 const velocity=new EyeMotion()

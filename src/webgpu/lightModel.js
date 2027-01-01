@@ -131,22 +131,24 @@ function reflectedSky(builder,ray,N,r){
 // (clearcoat, sheen, etc.) selected by the source material.
 export function lakeModel(base,surface,sunlight){
  const {direct,indirect:finish}=base
- let lit=float(1),fill=vec3(0)
+ let lit=float(1)
  base.isRequired=()=>true
+ base.carried=builder=>lampScene(builder.scene)?.hand&&lampScene(builder.scene).shadows.carried(positionWorld,normalWorld)
  // The sheltered dome already supplies the sky reflection.
  base.indirectRadiance=()=>{}
  base.direct=function(sample,builder){
-  const node=sample.lightNode,lamp=node.light
-  if(lamp.isPointLight||lamp.isSpotLight){
-   const cutoff=node.cutoffDistanceNode,d=node.getLightVector(builder).length().pow(node.decayExponentNode)
+  const lamp=sample.lightNode.light
+  if(sample.lamp){
+   const {distance,cutoff,decay,fill}=sample.lamp,d=distance.pow(decay)
    const radius=cutoff.pow2().mul(light.size).min(4.5)
-   sample.lightColor=sample.lightColor.mul(d.max(.01).div(d.add(radius).max(.01)))
-   const local=lampScene(builder.scene)
-   if(local?.hand===lamp)sample.lightColor=sample.lightColor.mul(local.shadows.carried(positionWorld,normalWorld))
-   if(lamp.isPointLight)fill=fill.add(sample.lightColor.mul(light.fill))
+   sample.lightColor=sample.lightColor.mul(d.max(.01).div(d.add(radius).max(.01))).toVar()
+   fill.addAssign(sample.lightColor.mul(light.fill))
   }
   if(lamp.isDirectionalLight){
-   if(lamp.castShadow&&(builder.object.receiveShadow||lamp.userData.held))lit=sunlight(positionWorld,surface.shadowNormal)
+   if(lamp.castShadow&&surface.receives&&!lamp.userData.held){
+    lit=surface.room.x.toVar()
+    If(surface.receives.greaterThan(0),()=>{lit.assign(sunlight(positionWorld,surface.shadowNormal))})
+   }else if(lamp.castShadow&&(builder.object.receiveShadow||lamp.userData.held))lit=sunlight(positionWorld,surface.shadowNormal)
    else lit=surface.room.x
    sample.lightColor=sample.lightColor.mul(max(lit,surface.patch.x))
    // The shore already applies cloud cover to its wet and dry layers.
@@ -165,7 +167,7 @@ export function lakeModel(base,surface,sunlight){
   if(this.retroreflection){
    builder.context.radiance.addAssign(reflectedSky(builder,positionViewDirection,normalView,roughness).mul(retroreflectivity.clamp()))
   }
-  indirect(builder.context,surface,lit,fill,lampScene(builder.scene))
+  indirect(builder.context,surface,lit,this.fill||vec3(0),lampScene(builder.scene))
   finish.call(this,builder)
   surface.finish?.({reflectedLight:builder.context.reflectedLight,normal:normalWorld,at:positionWorld,room:surface.room.xy})
  }
