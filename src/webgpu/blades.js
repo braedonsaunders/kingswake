@@ -12,7 +12,7 @@ const cuts=[null,
  ['forge',.99,.73,1,0xc1bfb6,0x29292b,.8],
  ['forge',.91,.65,4,0xebe4cd,0x696456,.77],
  ['cast',1.13,.71,-2,0xcdac70,0x386559,.72],
- ['reed',1.07,.59,-5,0xe6a753,0x98814b,.09],
+ ['reed',1.07,.59,-5,0x9b6b3a,0x83724d,.09],
  ['wing',.91,.57,6,0xe0ded9,0x565954,.68],
  ['forge',.96,.72,3,0xe2e6e2,0x485361,.85],
  ['scale',1.17,.47,-4,0x729384,0x122521,.48],
@@ -25,7 +25,7 @@ const cuts=[null,
 ]
 export function finishOf(t){
  const [family,width,tip,sweep,edge,inset,metal]=cuts[t],a=tiers[t].metal
- return {family,width,tip,sweep,face:finish(a.colour,metal,a.roughness,t===6?amber:0),
+ return {family,width,tip,sweep,face:finish(a.colour,metal,a.roughness),
   rim:finish(edge,metal,.23,t===14?glassEdge:t===6?amber:0),hollow:finish(inset,t===10?.16:.48,t===10?.86:.42,t===15?inscription:0)}
 }
 export function swordModel(k,t){
@@ -67,6 +67,10 @@ export function swordModel(k,t){
     return [side*h*(.24+.46*d-.22*sin(d*PI)),y+s*r*(.86-.57*d*sin(a)),z+cos(a)*2.3*d,.54+.48*v]
    },false,side===s)
   }
+  if(t===6)for(let i=0;i<4;i++)b.wire(i%2?hollow:belt,Array.from({length:21},(_,j)=>{
+   const u=.02+j*(.033+.003*i),d=.39+i*.088+.039*sin(14*u+i)
+   return [side*h*(1.22-d*.68),center(u)+s*d*profile(u,j,s),-11-u*(length-11),.025+.048*sin(PI*j/20)]
+  }),.05,3)
   if(t===12)for(let n=0;n<3;n++)b.wire(n===1?rim:hollow,Array.from({length:55},(_,j)=>{
    const u=.04+j*.013,y=.42+n*.097+.062*sin(44*u+sin(25*u))
    return [side*h*(1.26-y*.69),center(u)+s*y*profile(u,j,s),-11-u*(length-11)]

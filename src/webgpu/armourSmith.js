@@ -61,7 +61,7 @@ export function smithMaterial(drape=false){
    const back=negateOnBackSide(normalWorldGeometry).dot(sunDir).negate().max(0)
    const thin=normalViewGeometry.z.abs().oneMinus().pow(2)
    const light=radiance.mul(back.mul(.67).add(thin.mul(.19)))
-   const edge=heat.lessThan(glassEdge-.5).select(vec3(.52,.17,.022),vec3(.098,.068,.147))
+   const edge=heat.lessThan(glassEdge-.5).select(vec3(.21,.081,.016),vec3(.098,.068,.147))
    const script=vec3(.35,.72,.64).mul(day.oneMinus().mul(.28).add(.018))
    return heat.lessThan(amber-.5).select(fire,heat.greaterThan(inscription-.5).select(script,edge.mul(light)))
   }}

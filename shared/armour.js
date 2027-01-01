@@ -47,7 +47,7 @@ export const armour={
  furCoat:piece('body','fur','Fur coat','Fur on the inside, where it does some good.',{furs:4,leather:2},'tanner','hides',{wear:'furcoat',dye:0x6b5138}),
  furMitts:piece('hands','fur','Fur mittens','You can still hold a sword in them. A teacup, no.',{furs:1,leather:1},'tanner','hides',{glove:0x6d5439}),
  furBoots:piece('feet','fur','Fur boots','Bound at the ankle over a good deal of beaver.',{furs:2,leather:1},'tanner','hides',{wear:'furboots',dye:null}),
- helm:piece('head','mail','Kettle helm','A steel hat with a brim. It keeps off rain, arrows and conversation.',{bar:2,leather:1},'bench','arms',{hat:'kettle'}),
+ helm:piece('head','mail','War helm','An open face. You can still tell who owes you money.',{bar:2,leather:1},'bench','arms',{hat:'kettle'}),
  coat:piece('body','mail','Mail hauberk','Four thousand rings, each one closed by hand.',{bar:4,cloth:1},'bench','arms',{wear:'mail',dye:0x8b9197}),
  plates:piece('hands','mail','Steel gauntlets','Eleven plates to a hand.',{bar:2,leather:1},'bench','arms',{glove:0x7f868c,steel:true}),
  greaves:piece('feet','mail','Steel-shod boots','Good leather with a plate over the shin and another over the toes.',{bar:2,leather:1},'bench','arms',{wear:'riding',dye:0x33363a,steel:true}),

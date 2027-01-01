@@ -175,6 +175,10 @@ try{
    const p=player(t,'mail','longsword');p.gear.longsword=t
    return [dressed(p,true),p]
   }))
+  const faces=all.map(t=>{
+   const p=player(t,'mail','hands')
+   return [dressed(p,true),p]
+  })
   const coats=list.map(t=>{
    const p=player(t,'hide','hands');p.gear.cloak=t;p.worn.cloak='cloak'
    return [dressed(p,true),p]
@@ -201,6 +205,18 @@ try{
    tag(line,360*col,y,360,list[col]+'  '+tiers[list[col]][p.gear.coat?'metal':'cloth'].name)
    studio.scene.remove(who.group)
   }
+  const helmets=sheet(2250,1350)
+  const close=new T.OrthographicCamera(-.263,.263,.25,-.25,.01,12)
+  close.position.set(0,1.745,5)
+  for(const [i,[who,p]] of faces.entries()){
+   const x=i%5*450,y=Math.floor(i/5)*450
+   who.group.rotation.y=Math.PI+.36
+   studio.scene.add(who.group)
+   for(let j=0;j<6;j++)who.update(.04*j,0,0,false,p,.04*j)
+   helmets.drawImage(await paint(close,540,480),x,y+50,450,400)
+   tag(helmets,x,y,450,all[i]+'  '+tiers[all[i]].metal.name)
+   studio.scene.remove(who.group)
+  }
   const hands=makeHands(),hand=sheet(2800,960)
   studio.scene.add(hands.scene)
   for(const [i,t] of list.entries()){
@@ -223,9 +239,9 @@ try{
    }
    return cloth.canvas.toDataURL().split(',')[1]
   }
-  return [detail,line,hand].map(g=>g.canvas.toDataURL().split(',')[1])
+  return [detail,line,hand,helmets].map(g=>g.canvas.toDataURL().split(',')[1])
  })
- for(const [i,name] of ['blades','people','hands'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(views[i],'base64'))
+ for(const [i,name] of ['blades','people','hands','helmets'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(views[i],'base64'))
  for(let i=0;i<(process.env.MOTION?48:1);i++){
   const f=await page.evaluate(i=>window.cloaks(i/16),i)
   writeFileSync(out+'/cloak'+i+'.png',Buffer.from(f,'base64'))

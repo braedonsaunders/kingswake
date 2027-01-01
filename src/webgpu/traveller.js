@@ -5,12 +5,12 @@ import {leather,bronze,strap,sides,arc,scales,black,both,toe,trunk,cape} from '.
 const {sin,cos,PI}=Math
 const shade=finish(0x342921,.02,.89),wool=finish(0x575047,0,.95)
 const fur=t=>[2,3,4,7,10].includes(t)
-function pile(b,p,y,x,z,at){
+function pile(b,p,y,x,z,at,scale=1){
  const pale=p.pattern===7,tuft=pale?thread:p.pattern===10?wool:p.cloth
- const n=b.far?17:51
+ const n=Math.ceil((b.far?17:51)*scale)
  for(let i=0;i<n;i++){
   const a=2*PI*i/n,h=sin(51*i),w=cos(73*i)
-  const pt=(d,u,r)=>[(x+d)*sin(a)+h*u*.4,y+u+2*w,at-(z+d)*cos(a),r]
+  const pt=(d,u,r)=>[(x+d*scale)*sin(a)+h*u*.4*scale,y+(u+2*w)*scale,at-(z+d*scale)*cos(a),r*scale]
   b.wire(i%5?tuft:pale?wool:shade,[pt(-2,3,2),pt(.8,0,b.far?4:2.2),pt(2,-4.7+h*2,.08)],1,4)
  }
 }
@@ -63,21 +63,72 @@ export function jerkin(b,p,f){
   b.disc(bronze,x,99,z-6,.73)
  }
 }
+// Cut the same puttees on the forearm and the shin. Their turns cross
+// diagonally, so the lower edge of each turn casts a shadow on the next.
+function winding(b,m,y,r,n){
+ for(let i=0;i<n;i++){
+  const d=r+i*.28,h=y+i*3.4,slip=a=>1.46*sin(a+i*.71)
+  b.band(m,h,d,d+.65,0,4.6,{warp:a=>[slip(a),0]})
+  if(!b.far)b.oval(shade,h-2.1,d,d+.65,0,.23,-PI,PI,slip)
+ }
+}
+const wrap=t=>[1,5,6,9].includes(t)
+export function bracer(b,p){
+ const {pattern:t,cloth,edge}=p
+ b.shell(t>=11?cloth:leather,[[3,5.4],[10,6.8],[18,7.5],[21,7.1]],{warp:a=>[t===12?3*cos(a):0,0]})
+ if(wrap(t))winding(b,cloth,6,6.25,5)
+ else if(fur(t)){
+  b.band(cloth,14,7.86,7.86,0,9)
+  pile(b,p,18,8,8,0,.57)
+ }else if(t===13){
+  for(let j=0;j<3;j++)b.band(j===1?edge:p.steel,7+j*5,6.8+j*.63,7+j*.63,0,4.6,{n:8})
+ }else for(const s of sides)b.wire(edge,[[0,4,-6],[4*s,12,-5.9],[0,20,-7.3]],.41)
+ for(const y of [4,19])b.band(t<5?welt:edge,y,y===4?6:7.7,y===4?6:7.7,0,1.3)
+}
 export function folds(b,p,f){
+ const {pattern:t,cloth}=p
  both(b,f,'leg',s=>{
-  b.shell(wool,[[45,7.5,8.2],[49,8.3,9],[54,9,9.4],[55,8,9],[60,9.8,10],[68,10.3,11],[81,10.9,12],[90,11,12]],{warp:(a,y)=>[1.42*cos(a+s*y*.14),.48*sin(6*a+y*.17),.82+.16*cos(y*2.1+a)]})
-  b.line(leather,[s*8.7,50,0],[s*11.3,84,0],.36)
+  const col=fur(t)||t===5||t===6?cloth:t>=12?black:wool
+  b.shell(col,[[44,7.5,8.2],[49,8.3,9],[54,9,9.4],[55,8,9],[60,9.8,10],[68,10.3,11],[81,10.9,12],[90,11,12]],{warp:(a,y)=>[1.42*cos(a+s*y*.14),.48*sin(6*a+y*.17),.82+.16*cos(y*2.1+a)]})
+  b.line(t>=11?cloth:leather,[s*8.7,50,0],[s*11.3,84,0],.57)
+  if(fur(t)){
+   pile(b,p,62,9.9,10.3,0,.77)
+   b.band(leather,64,10.25,11,0,2)
+  }else if(wrap(t))winding(b,cloth,49,8.6,3)
+  else if(t===13||t===8){
+   b.band(leather,55,9.5,10.1,0,7)
+   b.disc(p.steel,0,55,-10.1,4.65,.99,8)
+  }else if(t>=11){
+   b.shell(leather,[[44,9,10],[52,9,10],[59,10,11]],{warp:(a,y)=>[y===59?4*cos(a):0,0]})
+   b.oval(p.edge,59,10,11,0,.52,-PI,PI,a=>4*cos(a))
+  }
  })
 }
 export function boots(b,p,f){
+ const {pattern:t,cloth,edge}=p,tall=t>=11&&t!==13
  both(b,f,'boot',s=>{
-  b.shell(leather,[[7,5.7,6],[11,6.5,7],[13,6,6],[22,6.9,8],[34,7.7,8.5],[38,8.4,9],[39,8.8,9.6]])
-  b.band(shade,36,8.97,9.66,0,6)
-  b.oval(welt,39,9,9.7,0,.47)
-  b.oval(welt,19,6.94,7.9,0,.35)
+  const col=tall?black:leather
+  b.shell(col,[[7,5.7,6],[11,6.5,7],[13,6,6],[22,6.9,8],[34,7.7,8.5],[39,8.4,9.4],[47,8.5,9]])
+  if(fur(t)){
+   b.band(cloth,32,8.8,9.4,0,23)
+   for(const h of [26,37])b.band(shade,h,9,9.6,0,2.8)
+   pile(b,p,42,8.9,9.65,0,.78)
+   pile(b,p,21,8.9,9.65,0,.62)
+  }else if(wrap(t))winding(b,cloth,19,7.56,8)
+  else if(t===13){
+   b.shell(cloth,[[12,8,8],[37,10,11],[46,9,10]],{n:10})
+   for(let i=0;i<4;i++){
+    b.band(leather,17+8*i,9+i*.6,9.75+i*.6,0,4.2)
+    b.disc(edge,s*4,17+8*i,-9-i*.6,1.39,.6,6)
+   }
+  }else{
+   b.band(tall?cloth:shade,41,9,10,0,8)
+   b.oval(tall?edge:welt,45,9,10,0,.48)
+   for(const k of sides)b.wire(tall?edge:welt,[[0,14,-7.4],[k*4,26,-7.1],[k*4.6,36,-7.7],[0,42,-10]],.37)
+  }
   b.band(black,14,6.8,7.7,0,2.6)
   b.disc(bronze,s*3,15,-7,1.06)
-  toe(b,s,leather,black,11)
+  toe(b,s,col,tall?edge:black,11)
  })
 }
 export function plate(b,p,f){

@@ -41,9 +41,9 @@ export function clad(l,p){
  if(cloak){off(of('over'));(o.plates??=[]).push([cloak,armourTier(p,cloak)])}
  for(const at of bodyPlaces){
   const key=wornOf(p,at)
-  if(key&&(armour[key].show.shell||['mailLegs','coat','jerkin','hideLegs','hideBoots','hideGloves','hideCap'].includes(key)))(o.plates??=[]).push([key,armourTier(p,key)])
+  if(key&&(armour[key].show.shell||['helm','mailLegs','coat','jerkin','hideLegs','hideBoots','hideGloves','hideCap'].includes(key)))(o.plates??=[]).push([key,armourTier(p,key)])
  }
- if(head?.shell)o.forgedHat=true
+ if(head?.shell||wornOf(p,'head')==='helm')o.forgedHat=true
  return o
 }
 

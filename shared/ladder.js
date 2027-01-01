@@ -12,7 +12,7 @@ row('West Arm','Spruce','Bone and antler','Rabbit and squirrel pelt',0xb99257,0x
 row('West Arm','Red pine','Iron','Muskrat and beaver pelt',0xb96440,0x414043,0x65402a,.53)
 row('West Bay','Cedar','Nickel','Fox and raccoon pelt',0xbd7862,0xb5afa2,0xd36131,.43)
 row('West Bay','Aspen','Bronze','Woven linen',0xebdcaf,0x936c42,0xb1a991,.39)
-row('Vesk marshes','White birch','Vesk resin','Vesk marsh-weave',0xddd6c6,0x864b21,0x4c593e,.46)
+row('Vesk marshes','White birch','Vesk resin','Vesk marsh-weave',0xddd6c6,0x50392b,0x4c593e,.32)
 row('Krell cliffs','Sugar maple','Krell tin','Krell pinion-down',0xd59b4b,0xa8a8a4,0x6289ae,.36)
 row('Main lake','Red maple','Steel','Deer and elk hide',0xa24627,0x84929e,0x745339,.29)
 row('Gral shoals','White oak','Gral scale','Gral silt-skin',0xb9a581,0x203937,0x1d606c,.32)
