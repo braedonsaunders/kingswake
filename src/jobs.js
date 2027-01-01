@@ -40,8 +40,8 @@ export function createJobs(g,api){
   if(chart)setTowns(chart)
   const b=state()
   if(!b.track)return null
-  const e=readJob(b.track,b)
-  return e?.step?.or?readJob(b.track,b,true):e?.step||e?.offer?e:null
+  const e=readJob(b.track,b,true)
+  return e?.step||e?.offer?e:null
  }
 
  function guide(town){
@@ -93,7 +93,7 @@ export function createJobs(g,api){
    if(e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.open||{})){
-   const e=readJob(id,b);if(!e?.step)continue
+   const e=readJob(id,b,true);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
    Active.push(e)
@@ -554,7 +554,7 @@ export function makeJobMarks(scene,chart,g,palette){
 
   const town=g.townAt?.()
   if(town?.port.id==='thorn'&&b?.done['elm.lift']||town?.port.id==='elm'&&(b?.open['elm.chain']||b?.done['elm.chain'])){
-   const oars=town.port.id==='thorn',kind=oars?'oars':'ring',u=oars?3.55:2.98,v=oars?30:50
+   const oars=town.port.id==='thorn',kind=oars?'oars':'ring',u=oars?3.19:2.98,v=oars?30:50
    const at=town.world(u,v)
    if(hypot(q.x-at.x,q.z-at.z)<64)want.set(kind,{kind,fixed:true,...at,y:town.level(u,v),yaw:-town.yaw})
   }

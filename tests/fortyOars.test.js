@@ -9,7 +9,8 @@ import {reserveAt} from '../shared/reserves.js'
 import {yearStartFor} from '../shared/season.js'
 import {district} from '../shared/streets.js'
 import {floats,spotOn,seats} from '../shared/skiffs.js'
-import {carryingBaby} from '../src/oarWork.js'
+import {Group,MeshBasicMaterial} from 'three'
+import {carryingBaby,benchWork,crossingMark} from '../src/oarWork.js'
 const id='carry.cradle'
 const jobs=['thorn.oars','thorn.tub','veil.wire','still.coats',id,'elm.chain','elm.lining','elm.lift']
 const start=(month=7)=>{
@@ -137,4 +138,47 @@ test('A lone carrier can walk the bank between the pillows without swimming',()=
   const p={x,z,y:w.atlas.height(x,z),swim:false}
   assert.ok(p.y>0&&walkable(w.atlas,p,x,z-.25,w.w.province),'blocked at '+z)
  }
+})
+test('Work stays in order, the answer comes before the lift, and each bench clears once',()=>{
+ const paint=new MeshBasicMaterial(),palette=Object.fromEntries(['plain','oak','canvas','hemp','glass','brass'].map(key=>[key,paint]))
+ function check(model){
+  model.updateMatrixWorld()
+  model.traverse(m=>{
+   if(!m.isMesh)return
+   assert.ok(m.geometry.boundingSphere.radius>0)
+   assert.ok(m.matrixWorld.elements.every(Number.isFinite))
+   m.geometry.dispose()
+  })
+ }
+ for(const kind of ['pillow','pillow-full','ring','oars'])check(crossingMark(kind,palette))
+ for(const month of [1,7])for(const key of jobs){
+  const last=jobById(key).steps.at(-1),step=last.or||last
+  if(!step.work)continue
+  const root=new Group(),g={w:{time:720,yearStart:yearStartFor(720,month,9)},sites:{palette}}
+  let done=0
+  const sounds=[],later=[]
+  const a=benchWork.make(root,{card(){},read(){done++},sound(k){sounds.push(k)},later(t,f){later.push(f)}},g,{step})
+  const spots=a.list()
+  assert.equal(spots.length,step.work==='hem'?3:2)
+  a.use(true,0,spots.at(-1))
+  assert.equal(a.state().n,0)
+  for(const [i,spot] of spots.entries()){
+   if(step.work==='litter'&&i){
+    a.use(true,.8,spot)
+    assert.equal(a.state().n,1)
+    assert.equal(later.length,2)
+    for(const f of later)f()
+    assert.equal(sounds.length,3)
+   }
+   a.use(true,3*i,spot)
+   a.update(.05,3*i+.5)
+   assert.equal(a.state().n,i+1)
+   assert.equal(done,0)
+  }
+  assert.equal(a.list().length,0)
+  a.update(.05,12)
+  assert.equal(done,1)
+  check(root)
+ }
+ paint.dispose()
 })

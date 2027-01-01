@@ -1,3 +1,4 @@
+import {Vector3} from 'three'
 // Small work done on the town bench. Everything below is in metres.
 // The work stays under the player's eye until the last hand lets go.
 import {Mason,iron,brass} from './portsMason.js'
@@ -11,19 +12,22 @@ const strip=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
 const ring=(x,y,z,r)=>strip(20,t=>[x+r*cos(t*PI*2),y,z+r*sin(t*PI*2)])
 const clamp=k=>max(0,min(1,k))
 function plump(b,col,x,y,z,w,h,d,m='canvas'){
- const p=(i,j)=>{
-  const a=i*PI/12,t=j*PI/8
-  return [x+w*cos(a)*sin(t),y+h*cos(t),z+d*sin(a)*sin(t)]
+ // Shared rings give the cap, cheeks and bone a continuous normal.
+ for(let j=0;j<=12;j++)for(let i=0;i<=24;i++){
+  const a=i*PI/12,t=j*PI/12,u=cos(a)*sin(t),v=cos(t),l=sin(a)*sin(t)
+  const r=Math.hypot(u/w,v/h,l/d)
+  const k=b.vertex(m,col,[x+w*u,y+h*v,z+d*l],[u/w/r,v/h/r,l/d/r],a*w,t*h)
+  if(!i||!j)continue
+  if(j!==1)b.link(m,k-26,k-25,k)
+  if(j!==12)b.link(m,k-26,k,k-1)
  }
- for(let i=0;i<24;i++)for(let j=0;j<8;j++)
-  b.face(m,col,p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1))
 }
 // Wadded folds, a chain stitch running through both lips of the seam.
 function fold(b,col,x,y,z,w,d,h,trim){
  const front=z+d/2
  const at=(i,j)=>{
   const u=i/18,v=j/8
-  return [x+w*(u-.5),y+h*(.84+.13*sin(v*PI)+.064*sin(12*u+v)+.04*cos(18*u-3*v)),z+d*(v-.5)+.004*sin(8*u)]
+  return [x+w*(u-.5)+.005*sin(7*v+31*y),y+h*(.82+.19*sin(v*PI)+.1*sin(12*u+v)+.074*cos(18*u-3*v))+.004*cos(18*u-7*v),z+d*(v-.5)+.008*sin(8*u+21*y)]
  }
  for(let i=0;i<18;i++){
   for(let j=0;j<8;j++)b.face('canvas',col,at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j))
@@ -44,12 +48,16 @@ function hem({part,spot,cold}){
  counts.forEach((n,i)=>{
   const x=(i-1)*.278,h=highs[i],d=.45-i*.061,col=[pine,red,blue][i]
   part(b=>{
-   for(let j=0;j<n;j++)fold(b,j%2?col:cream,x,j*h/n,0,.247,d,h/n,j%2?cream:col)
+   for(let j=0;j<n;j++)fold(b,j%2?col:cream,x+.009*sin(17*j),j*h/n,.014*cos(12*j+i),.247,d,h/n,j%2?cream:col)
    for(const f of [-1,1])b.cord([[x+.08*f,h,-d*.5],[x+.08*f,h+.004,d*.5],[x+.08*f,.003,d*.51]],.007,0xb5996e,6)
   })
   tops.push(part(b=>{
    fold(b,col,0,0,0,.253,d,.031,cream)
-   for(let j=0;j<n;j++)b.beam('canvas',cream,[-.105+.021*j,.03,.02],[-.105+.021*j,.032,.084],.008,.005)
+   for(let j=0;j<n;j++){
+    const x=-.105+.021*j
+    b.tube('canvas',cream,strip(12,t=>[x+.0015*sin(8*t),.033+.005*sin(PI*t),.02+.064*t]),.004,5)
+   }
+   for(const z of [-d*.41,-d*.365])b.tube('canvas',cream,strip(40,t=>[.246*(t-.5),.035+.003*sin(16*t),z+.006*sin(7*t)]),.003,5)
    if(i===2){
     b.tube('plain',red,strip(17,t=>[.11-.23*t,.033,.12+.012*sin(10*t)]),.006)
    }
@@ -64,11 +72,11 @@ function hem({part,spot,cold}){
   spot(x,h+.036,.045,['Lift the long hem','Lift the middling hem','Ease out the red thread'][i])
  })
  return {hint:[cold?'Rub the frost off the long hems first':'Count the long hems first','Ten long. Now the middle bundle.','Ten and eight. Pull the little red loop.'],
-  result:'Four small. Twenty-two. A whole side comes open.',
+  result:'Four small. Twenty-two. A whole side comes open.',sound:'page',
   move:(n,k)=>{for(let i=0;i<3;i++){
-   tops[i].rotation.x=-.51*k(i)
-   tops[i].position.y=.73+highs[i]+.104*k(i)
-   tops[i].position.z=-k(i)*.075
+   tops[i].rotation.x=.98*k(i)
+   tops[i].position.y=.73+highs[i]+(.45-i*.061)*.415*k(i)
+   tops[i].position.z=-k(i)*.061
   }}}
 }
 function joint({part,spot,cold}){
@@ -117,18 +125,32 @@ function flue({part,spot,cold}){
  const pipe=part(b=>{
   lathe(b,'plain',iron,0,0,0,[[.112,0],[.082,.25],[.112,.26],[.112,.286],[.087,.287],[.068,.12]],16)
   for(const y of [.058,.23])b.round('brass',0xac633a,0,y,0,.114-y*.092,.021,.112-y*.092,18)
-  b.cord([[0,.18,0],[.14,.24,.04],[.26,.272,.1]],.014,cream)
+  b.cord([[-.091,.2,0],[0,.371,0],[.091,.2,0]],.011,cream)
  },-.22,0,.02)
  part(b=>{
   for(let i=0;i<15;i++)b.tube('oak',i%3?ash:0x77512e,strip(24,t=>[.16+(.169+.018*cos(i))*cos(t*2*PI),.025+.007*i+.023*sin(16*t+i),.135*sin(t*2*PI+i*.05)]),.009,5)
-  for(let i=0;i<3;i++)b.tube('brass',0xdf853e,strip(22,t=>[.16+.13*cos(8*t+i),.15+.044*cos(11*t),.1*sin(8*t)]),.006)
+  const post=[-.22,.647,-.218],end=[-.22,.647,.02]
+  b.beam('oak',ash,[-.22,.015,-.218],post,.044)
+  b.beam('oak',ash,post,end,.044)
+  b.beam('oak',ash,[-.22,.42,-.218],[-.22,.647,-.063],.036)
+  b.cord([end,[-.136,.653,.024],[-.047,.153,.216]],.008,cream)
+  for(let j=0;j<4;j++)b.cord(ring(-.22,.586+j*.014,-.218,.033),.008,ash)
   for(const x of [-.08,.08])b.round('oak',ash,x,.005,.216,.027,.16,.027)
   b.tube('oak',0x77512e,[[-.14,.145,.216],[.15,.145,.216]],.029)
   for(let i=-4;i<=4;i++)b.cord(strip(15,t=>[i*.014,.145+.036*cos(t*PI*2),.216+.036*sin(t*PI*2)]),.008,cream,5)
  })
+ const fall=part(b=>b.cord([[0,0,0],[0,-.276,0]],.009,cream),-.22,.647,.02)
+ const wire=part(b=>{
+  for(let i=0;i<3;i++)b.tube('brass',0xdf853e,strip(22,t=>[.13*cos(8*t+i),.044*cos(11*t),.1*sin(8*t)]),.006)
+  b.tube('plain',iron,strip(15,t=>[.087+.052*cos(5*t),.023+.056*sin(5*t),0]),.012)
+ },.16,.15,0)
  spot(0,.15,.216,'Wind the spare flue up')
  spot(.16,.144,0,'Free the copper strands')
- return {hint:[cold?'Wind slowly. The rope is stiff with frost.':'Turn the spindle between the posts','Lift the loose wire from the thatch'],result:'Half cut clean through. The rest pulled apart.',move:(n,k)=>{pipe.position.y=.73+.26*k(0)}}
+ return {hint:[cold?'Wind slowly. The rope is stiff with frost.':'Turn the spindle between the posts','Lift the loose wire from the thatch'],result:'Half cut clean through. The rest pulled apart.',sound:'rope',
+  move:(n,k)=>{
+   pipe.position.y=.73+.26*k(0);fall.scale.y=1-.26/.276*k(0)
+   wire.position.y=.88+.18*k(1);wire.rotation.x=.95*k(1)
+  }}
 }
 function coat({part,spot,cold},map=false){
  const c=map?blue:pine
@@ -140,7 +162,12 @@ function coat({part,spot,cold},map=false){
    fold(arm,0x8b643c,0,.005,.17,.13,.069,.039,cream)
   }
   if(map){
-   for(let i=0;i<8;i++)b.beam('canvas',0x66432d,[-.106+i*.015,.053,.14-i*.033],[-.035+i*.015,.053,.14-i*.033],.013)
+   for(let i=0;i<8;i++){
+    const x=-.106+i*.015,z=.14-i*.033
+    b.beam('canvas',0x66432d,[x,.058,z],[x+.071,.058,z],.011)
+    b.tube('plain',iron,ring(x+.083,.061,z,.009),.003,5)
+    if(i<5)b.beam('canvas',0x81442d,[-.154,.06,-.004-.021*i],[-.11,.06,-.004-.021*i],.007)
+   }
    b.tube('plain',blue,[[-.15,.056,.18],[-.11,.056,.14],[.01,.056,-.095],[.082,.056,-.089],[.14,.056,.091]],.008)
    b.tube('plain',red,[[.11,.06,.09],[.17,.06,.09],[.17,.06,.15],[.11,.06,.15],[.11,.06,.09]],.006)
   }else{
@@ -148,21 +175,27 @@ function coat({part,spot,cold},map=false){
    b.tube('brass',brass,ring(-.105,.064,.034,.048),.012)
    b.beam('brass',brass,[.099,.064,.034],[.099,.064,.081],.017)
    b.cord([[-.14,.071,.046],[-.18,.067,.099],[-.17,.048,.22]],.006,red)
+   plump(b,ash,-.146,.086,.162,.046,.028,.024,'oak')
+   plump(b,ash,-.113,.115,.151,.021,.021,.021,'oak')
+   b.tube('oak',0xe8a144,[[-.108,.114,.15],[-.075,.111,.151]],.008)
+   plump(b,iron,-.108,.131,.16,.004,.004,.004,'plain')
    lathe(b,'brass',brass,-.26,.086,.05,[[0,0],[.063,.004],[.037,.054],[.033,.083],[.005,.099]],16)
   }
  })
  const flaps=[-1,1].map(f=>part(b=>{
   fold(b,c,0,.001,0,.206,.429,.044,cream)
+  b.face('canvas',c,[-.102,0,-.212],[.102,0,-.212],[.102,0,.212],[-.102,0,.212])
+  b.tube('canvas',cream,[[-.084,-.002,-.204],[-.086,-.002,.188],[.09,-.002,.196],[.087,-.002,-.204]],.004)
   for(let j=-2;j<=2;j++)b.round('brass',brass,-f*.074,.043,j*.066,.012,.009,.012,8)
   b.tube('canvas',cream,[[-f*.086,.056,-.205],[f*.061,.066,-.145],[-f*.052,.053,-.022]],.015)
  },f*.104,.083,0))
  spot(-.075,.129,-.113,map?'Turn back the blue lapel':'Free the bell line')
  spot(.075,.129,.106,map?'Unfold the lining':'Unpin the other sleeve')
- return {hint:[map?(cold?'Warm the stiff collar in your hands':'Start at the collar'):cold?'Work the ice out of the cord by the collar':'Start at the bell, by the collar','Ease the right side open'],result:map?'Big stair. Little stair. The blue goes out.':'A key, sewn into the lining.',sound:map?'knock':'bell',
+ return {hint:[map?(cold?'Warm the stiff collar in your hands':'Start at the collar'):cold?'Work the ice out of the cord by the collar':'Start at the bell, by the collar','Ease the right side open'],result:map?'Big stair. Little stair. The blue goes out.':'A key, sewn into the lining.',sound:map?'page':'bell-ship',
   move:(n,k)=>flaps.forEach((o,i)=>{const f=i?1:-1,u=k(i);o.rotation.z=f*u*2.91;o.position.x=f*(.104+.17*u);o.position.y=.813+.125*sin(u*PI)+.051*u})}
 }
 function litter({part,spot,cold}){
- part(b=>{
+ const bed=part(b=>{
   fold(b,cream,0,.015,0,.69,.41,.056,ash)
   for(const f of [-1,1]){
    if(cold)b.tube('oak',0x73432c,[[-.48,.104,.186*f],[-.43,.027,.186*f],[-.33,.018,.186*f],[.43,.018,.186*f]],.026)
@@ -174,7 +207,10 @@ function litter({part,spot,cold}){
  const rope=part(b=>b.cord(strip(20,t=>[.3,.12+.22*sin(PI*t),.19-.38*t]),.014,cream))
  spot(-.303,.092,.17,cold?'Bind the runner':'Bind the pole')
  spot(.3,.18,0,'Take the weight')
- return {hint:['Bind the near pole with the red cord','Listen. Wait for two knocks before you lift.'],wait:2.5,echo:true,result:'“I’ve got you.” Now his hand opens.',move:(n,k)=>{rope.scale.y=1-.56*k(1)}}
+ return {hint:['Bind the near pole with the red cord','Listen. Wait for two knocks before you lift.'],wait:2.5,echo:true,result:'“I’ve got you.” Now his hand opens.',move:(n,k)=>{
+   bed.position.y=.73+.147*k(1);rope.position.y=bed.position.y
+   bed.rotation.z=rope.rotation.z=.084*k(1)
+  }}
 }
 const patterns={hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
 const verbs={joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
@@ -184,7 +220,8 @@ export const benchWork={thing:true,make(root,say,g,entry){
  const part=(draw,x=0,y=0,z=0)=>{
   const b=new Mason()
   draw(b)
-  const o=b.finish(g.sites.palette);o.position.set(x,.73+y,z);root.add(o)
+  const palette=g.sites.palette
+  const o=b.finish({...palette,canvas:palette.plain});o.position.set(x,.73+y,z);root.add(o)
   return o
  }
  const spot=(x,y,z,action)=>pieces.push({p:[x,.73+y,z],b:{i:pieces.length},action})
@@ -193,6 +230,7 @@ export const benchWork={thing:true,make(root,say,g,entry){
  return {
   begin:()=>say.card(a.hint[0]),
   list:()=>pieces.slice(taps.length),verb:(on,hit)=>hit.action,
+  tap:()=>until?'Wait':null,
   use(on,t,hit){
    const i=taps.length
    if(until||!hit)return
@@ -241,13 +279,14 @@ export function basket(palette){
  }
  b.tube('canvas',cream,strip(20,t=>[-.112+.059*t,.135+.108*sin(PI*t),.127*cos(PI*t)]),.013)
  for(let i=0;i<7;i++)b.cord(strip(9,t=>[.036+.07*t,.25-.08*t*t,.059+.014*sin(9*t+i)]),.003,0xe8b765)
- const o=b.finish(palette)
- o.scale.setScalar(10)
- return o
+ return b.finish({...palette,canvas:palette.plain})
 }
 export function carryingBaby(g){
- const q=g.walker,rec=g.p?.jobs?.open?.['carry.cradle']
- return rec?.s===1&&q&&!q.swim&&!q.ride&&!q.deck&&!g.p.down&&!g.conjuring&&!g.angling?.active&&
+ return !g.conjuring&&!g.angling?.active&&hasBasket(g.p,g.walker)
+}
+export function hasBasket(p,q){
+ const rec=p?.jobs?.open?.['carry.cradle']
+ return rec?.s===1&&q&&!q.swim&&!q.ride&&!q.deck&&!p.down&&!p.fishing&&!p.cast&&
   (q.row?q.seat:!rec.helping)&&Math.hypot(q.x+16784,q.z-11398)<54
 }
 
@@ -296,7 +335,26 @@ export function crossingMark(kind,palette){
  const o=b.finish(palette)
  if(kind==='pillow-full'){
   const infant=basket(palette)
-  infant.scale.setScalar(.1);infant.position.y=.124;o.add(infant)
+  infant.position.y=.124;o.add(infant)
  }
  return o
+}
+
+// The rower sees the same wicker, cap and blanket in the passenger’s lap.
+// Use the skiff’s existing two-hand grip in the seated figure’s frame.
+const palm=new Vector3(),handle=new Vector3(),fingers=new Vector3()
+export function holdBasket(actor,held,palette,t){
+ if(actor.cradle)actor.cradle.visible=held
+ if(!held)return
+ if(!actor.cradle){
+  actor.cradle=basket(palette)
+  actor.group.add(actor.cradle)
+ }
+ const y=actor.bones.hips.position.y+.128+.008*sin(t*1.7)
+ actor.cradle.position.set(0,y,-.38)
+ actor.group.updateMatrixWorld(true)
+ for(const side of [-1,1]){
+  actor.hold(side,palm.set(.357*side,y+.201,-.38),handle.set(0,0,-1),1,fingers.set(-.21*side,-.93,-.17))
+  actor.grasp(side,.94)
+ }
 }
