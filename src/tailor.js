@@ -83,6 +83,28 @@ export class Tailor{
   }
   return d
  }
+ // Cut the casting hand from the same full-resolution body as the player.
+ // Measure from the wrist along the middle finger, thumb upwards.
+ palm(sex){
+  const v=this.base[sex],mark=n=>this.mark(v,n+'1'),o=mark('hand')
+  const z=norm(sub(o,mark('curl'))),x=norm(cross(sub(mark('palm'),mark('little')),z)),y=cross(z,x)
+  const p=[],index=[],by=new Map(),full=this.b.a.full
+  function vertex(i){
+   if(by.has(i))return by.get(i)
+   const u=v[3*i]-o[0],w=v[3*i+1]-o[1],h=v[3*i+2]-o[2]
+   const along=d=>1000*(d[0]*u+d[1]*w+d[2]*h)
+   const a=along(x),b=along(y),c=along(z)
+   if(c>29||c< -234||abs(a)>102||abs(b)>105)return -1
+   const k=p.length/3;by.set(i,k);p.push(a,b,c)
+   return k
+  }
+  for(let i=0;i<full.length;i+=3){
+   const a=vertex(full[i]);if(a<0)continue
+   const b=vertex(full[i+1]),c=vertex(full[i+2])
+   if(b>=0&&c>=0)index.push(a,b,c)
+  }
+  return {position:new Float32Array(p),levels:[new Uint16Array(index)]}
+ }
  mark(V,n){const l=this.b.marks[n],o=[0,0,0];for(const v of l)for(let k=0;k<3;k++)o[k]+=V[v*3+k]/l.length;return o}
  // For each joint, how to get from this body as it stands to the pose the skeleton rests in.
  rest(V,sex,sole){

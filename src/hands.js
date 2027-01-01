@@ -1,3 +1,4 @@
+import {spellHands} from './spellHands.js'
 import {focusIn} from './spellPose.js'
 import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
@@ -428,6 +429,7 @@ export function makeHands() {
   const camera = new THREE.PerspectiveCamera(51,16/9,.035,28);
   const pool = new THREE.PointLight(0xff9c3f,0,1,1.6);
   scene.add(pool);
+  const bare=spellHands(scene);
   const mats = surfaces();
   const grip = new THREE.Group(), hand = glove('grip'), arm = sleeve();
   const cock = hand.userData.yaw, wrist = heels.grip.clone().applyAxisAngle(up,cock);
@@ -882,6 +884,7 @@ export function makeHands() {
       scene.position.y+=shake*.048*sin(67*time)+numb*.14
       scene.rotation.z+=shake*.016*sin(55*time)
     }
+    bare(p,game.conjuring,time,grip,other,left,hand,open);
     trace(grip,glow,model);
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
