@@ -77,7 +77,9 @@ test('a directed pending greeting reaches the registry and caption without borro
  const line=script().find(q=>q.key===lineKey(first.text,slot))
  assert.equal(line.clips[0].direct,first.direct)
  assert.equal(line.clips[0].who,slot)
- assert.equal(unspoken.test(line.id),cast[slot][0]===null)
+ // This fixture invents the line. Assigning a voice to the part doesn't
+ // give the new words a recording.
+ assert.equal(unspoken.test(line.id),true)
  api.offer(here).go()
  g.clock+=5
  api.offer(here).go()
