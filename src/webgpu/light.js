@@ -95,7 +95,8 @@ function prepare(m){
  const bits=flags.filter(f=>m.defines?.[f]).join(',')
  // A hook using only material references can share its graph. The
  // stage's transform and storage bindings still belong to its layout.
- const id=m.kw?.shared&&!m.kw.place?'shared':m.kw?.stageLayout??m.id
+ const sharedBindings=m.kw?.sharedPose||m.kw?.shared&&!m.kw.place
+ const id=sharedBindings?'shared':m.kw?.stageLayout??m.id
  m.kwProgram=m.kw?bits+'|'+m.kw.key+'|'+id:bits
 }
 
