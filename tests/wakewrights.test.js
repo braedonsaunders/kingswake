@@ -558,3 +558,36 @@ test('The stern hand takes a shipmate at the wheel out with them. A third member
  assert.equal(state[passage].off,off)
  assert.equal(c.jobs.open[id].s,2)
 })
+
+test('Launch Sunday starts at the stern and lands an invited hand on the moving ship',async()=>{
+ const {buildStart,starts,placePlayer}=await import('../server/starts.js')
+ const point=starts.get('sunday'),world=buildStart(point,[{key:'rowan',name:'Rowan'}]),{w}=world
+ const id='sunday.launch',state=w.province.sites.state
+ const a=world.add('rowan','Rowan')
+ assert.equal(hullStage(w),20)
+ assert.equal(a.travel.rideSite.id,'sunday')
+ act(world,a,id,'step')
+ assert.equal(a.jobs.open[id].s,3)
+ const off=state[passage].off
+ w.time+=12
+ const b=world.add('iris','Iris')
+ placePlayer(world,b,1,point)
+ assert.equal(b.travel.rideSite.id,'sunday')
+ assert.ok(b.travel.z>a.travel.z+15)
+ act(world,b,id,'step')
+ assert.equal(b.jobs.open[id].s,3)
+ assert.equal(state[passage].off,off)
+})
+
+test('A hand reading the log rides the whole vertical drop and the return to the quay',()=>{
+ const state={[planks]:true,[passage]:{off:700,gate:696}}
+ const q={x:slip.x+slip.axis,z:slip.z+slip.mid-20,y:deckY,yaw:0}
+ assert.ok(carryOnMovingSite(q,700,state))
+ for(const t of [720,890]){
+  assert.ok(carryOnMovingSite(q,t,state))
+  const pose=sundayAt(t,{province:{sites:{state}}})
+  assert.equal(q.y,deckY+pose.y)
+  assert.equal(q.z,pose.z-20)
+  assert.equal(q.x,pose.x)
+ }
+})

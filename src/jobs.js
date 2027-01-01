@@ -315,6 +315,9 @@ export function createJobs(g,api){
    if(c.more){more();return true}
    if(!c.doStep)return false
    const rev=sendOp(id,'step')
+   // Another hand can have moved this same control with the prompt
+   // still open. Don't wait for a second journal change to show the deck.
+   if(step.launchControl){api.resume();return true}
    waitChange(rev,b=>{
     const next=readJob(id,b,true)
     if(next?.done&&next.after===step.text){
@@ -413,7 +416,10 @@ export function createJobs(g,api){
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
    if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
-    consider(.8,t,{focus:true,text:'<em class="tale">'+((e.step.winter?stepTask(e,p,w):e.step.label)||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
+    // Two hands often share the same winch. Let either work it without
+    // opening a trade with the other person standing over the handle.
+    const urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45
+    consider(.8,t,{urgent,focus:true,text:'<em class="tale">'+((e.step.winter?stepTask(e,p,w):e.step.label)||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
    }else if(t.kind==='carryPlace'||t.kind==='bringPlace'){
