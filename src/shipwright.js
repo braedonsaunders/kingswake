@@ -1479,10 +1479,18 @@ function nameboard(root,b,s,k,back){
 // --- People -------------------------------------------------------------------
 export function helmPoint(k,hull){
  const staff=hull==='swift'||hull==='mackinaw'
- return [0,k.floorY+(staff?.17:1.1),k.L*.38+.09,staff]
+ // The socket and the compass beside it must clear the companion hood.
+ if(staff){
+  const {z,run}=cabinOf(hull)
+  return [0,k.floorY+.17,z+run+.4,true]
+ }
+ return [0,k.floorY+1.1,k.L*.38+.09,false]
 }
 // Where the captain's eye is, standing behind the wheel.
-export const lookout=(h,hull)=>[0,form(hull).floorY+1.66,h.L*.38+.56]
+export function lookout(h,hull){
+ const {floorY}=form(hull),wheel=helmPoint({L:h.L,floorY},hull)
+ return [0,floorY+1.66,wheel[2]+.47]
+}
 // The player's own gloves on the rim, for the view from behind the wheel, and
 // the arms that belong to them: a cuff, an elbow that hangs, and a shoulder
 // just out of sight.
