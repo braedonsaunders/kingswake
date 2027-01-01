@@ -28,6 +28,7 @@ import {district} from '../shared/streets.js'
 import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
+import {spar} from './navyLoft.js'
 import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {lakeBattle,sinkingHulls} from './navyEffects.js'
@@ -56,13 +57,14 @@ function signal(mark,s,time){
  const fallen=s.lost?clamp((time-s.lost)/4,0,1):0
  // A single-masted boat loses her signal with the spar. The ensign
  // still comes down on the stern staff as she settles.
- const broken=s.mastAt!=null&&time>=s.mastAt&&hulls[s.hull].masts.length===1
+ const h=hulls[s.hull]
+ const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spar(s.hull,h,1).width)
  const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7))
  if(!up&&!mark.signal)return
  if(!mark.signal){
-  const h=hulls[s.hull],mast=h.masts.at(-1)
+  const mast=h.masts.map((m,i)=>spar(s.hull,h,i)).filter(q=>h.steam||q.width).at(-1)
   const g=new T.Group()
-  g.position.set(0,mast[1]*.88,mast[0]*h.L)
+  g.position.set(0,mast.height*.88,mast.z)
   mark.model.root.add(g)
   mark.signal={g,height:g.position.y,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
  }

@@ -25,6 +25,17 @@ export function heraldry(c,crest,paint,trim){
    const y=57+35*i
    line([[-147,y-22],[0,y+7],[147,y-22],[0,y+35]],0,true)
   }
+ }else if(crest==='tusks'){
+  for(const e of sides){
+   c.save();c.scale(e,1)
+   c.fill(new Path2D('M8 124Q168 50 128 -142Q206 62 16 166ZM16 42L40 -98L94 -57L51 -58Z'))
+   c.restore()
+  }
+  line([[0,-167],[20,-109],[0,23],[-20,-109]],0,true)
+ }else if(crest==='anvil'){
+  line([[-174,-56],[151,-56],[151,-22],[112,-22],[112,6],[64,6],[44,74],[118,102],[118,128],[-97,128],[-97,102],[-31,74],[-47,6],[-111,-6]],0,true)
+  line([[-59,-84],[0,-151],[59,-84]],19)
+  c.fillStyle=trim;line([[-21,-34],[3,8],[27,-34]],0,true)
  }else if(crest==='star'){
   circle(0,0,103,10)
   for(let i=0;i<8;i++){
@@ -60,4 +71,34 @@ export function heraldry(c,crest,paint,trim){
 export function visualTrim(s,flow){
  const ease=s.trim==null?MathUtils.smoothstep(pi-abs(flow.rel),0,.19):1
  return flow.trim*pi/180*ease
+}
+
+// Heights above the water and widths across the yard. A short post in
+// the second partners carries a cargo tackle instead of another course.
+const spars={
+ swift:[[12,9.1]],
+ mackinaw:[[10,6.5,'lug'],[3.4]],
+ heron:[[14,11.3],[4.3]],
+ schooner:[[17.8,15.6],[5]],
+ scow:[[13.6,9.4,'lug'],[6.7]],
+ trader:[[17.9,13.6],[8.2,5.5,'lateen']],
+ barge:[[15,13.4]],
+ longbarge:[[18.7,13.9],[13,10.8]],
+ gunscow:[[14,12.6]],
+ brig:[[15,10.6],[20,14.4]],
+ crown:[[19,13.9],[26,19.8],[16.2,11,'lateen']],
+ frigate:[[15,10.2,'lateen'],[21.4,17.5],[13.2,9.4,'lateen']]
+}
+export function spar(hull,h,i){
+ const [p,top]=h.masts[i],z=p*h.L
+ const [height,width,cut='square']=spars[hull]?.[i]||[top,h.steam?0:Math.min(top*.75,h.B*2.2),i===2?'lateen':'square']
+ return {height,width,cut,z,r:.05+top*.0074}
+}
+export function sailPlan(s,h,i){
+ const q=spar(s.hull,h,i)
+ if(!q.width)return q
+ const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.step!==2
+ const wide=s.fit.rig==='square'?1.08:1
+ const low=h.H+(i===2||q.z>h.L*.2?3.1:2.25)
+ return {...q,cut:late?'lateen':q.cut,width:q.width*wide,head:q.height*.907,fall:Math.min(q.height*.631,q.height*.907-low)}
 }

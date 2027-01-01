@@ -124,7 +124,7 @@ export const liveries={
 }
 export const prows={yard:'Builder’s carving',human:'Hawk',elf:'Reed swan',dwarf:'Iron boar',orc:'Tusk'}
 export const sails={yard:'Builder’s cloth',bands:'Stripes',chevron:'Chevrons',check:'Checks',plain:'Undyed'}
-export const emblems={sun:'Rising sun',star:'North star',fir:'Pine bough',plain:'Plain',pie:'Magpie'}
+export const emblems={yard:'Builder’s mark',sun:'Rising sun',star:'North star',fir:'Pine bough',plain:'Plain',pie:'Magpie'}
 export const spoils=k=>k==='pie'||k==='warden'
 // Round shot is ballast as much as anything, and there is always more of it.
 // The rest is counted in broadsides, and bought by the lot.
@@ -141,7 +141,7 @@ export const priceOf=(k,n)=>n?Math.max(1,Math.round(ammo[k].cost*n/ammo[k].lot))
 export const refillCost=s=>special.reduce((n,k)=>n+priceOf(k,missing(s,k)),0)
 export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Marines'}
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
-export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'sun'}
+export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
 export const fitKey=s=>[s.hull,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...s.figurehead?[s.figurehead]:[]].join('/')
 export const design=s=>({hull:s.hull,fit:{...s.fit},name:s.name})

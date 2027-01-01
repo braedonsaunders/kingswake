@@ -1,3 +1,4 @@
+import {spar} from './navyLoft.js'
 import {bySettlement} from './chartSettlements.js'
 import {buildLock} from '../shared/shipTrades.js'
 import {rail} from './chartCard.js'
@@ -41,11 +42,12 @@ const gauge=(n,d)=>'<span class="nv-track"><i style="width:'+pct(n,d)+'%"></i></
 // player signs the one bill for the whole ship, including any changes of rig.
 const byTab={hull:['hull'],rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}
 const stamp=k=>icon(k).replace('<svg ','<svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" ')
-function drawing(h){
- const scale=44/Math.max(14,...h.masts.map(m=>m[1]))
- const masts=h.masts.map(([at,y])=>{
-  const x=62+at*94,top=53-y*scale
-  return '<path stroke="#dec599" d="M'+x+' 55V'+top+'"/><path fill="#dac9a5" d="M'+(x+2)+' '+(top+3)+'L'+(x+18)+' 47H'+(x+2)+'Z"/>'
+function drawing(id,h){
+ const yards=h.masts.map((m,i)=>spar(id,h,i)),scale=44/Math.max(14,...yards.map(m=>m.height))
+ const masts=yards.map(({z,height,width,cut})=>{
+  const x=62+z/h.L*94,top=53-height*scale,w=width/h.L*32,y=top+5
+  const cloth=cut==='lateen'?'M'+(x-10)+' '+y+'l22 12L'+(x-7)+' 47Z':'M'+(x-w)+' '+y+'h'+(2*w)+'L'+(x+w+1)+' 46H'+(x-w-1)+'Z'
+  return '<path stroke="#dec599" d="M'+x+' 55V'+top+'"/>'+(width?'<path fill="#dac9a5" d="'+cloth+'"/>':'')
  }).join('')
  const deck=h.steam?'<path fill="#d9c6a1" d="M34 51V39h46v12zM47 38V26h19v12z"/><path fill="#ae5d38" d="M70 38V11h8v27z"/>':''
  return '<svg viewBox="0 0 124 78"><path fill="#75422d" stroke="#e0be78" d="M9 49l97 2 11-4-10 15H20z"/>'+masts+deck+'<path stroke="#749fa7" d="M7 65h108m-90 4h40m4 0h18"/></svg>'
@@ -63,7 +65,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
     const stat=(k,name,unit='',lower=false,read=x=>x)=>({name,value:read(v[k]),compare:before&&read(before[k]),unit,lower})
     const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
-    items.push({id:place+'/'+id,name:v.name,art:hull?drawing(v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
+    items.push({id:place+'/'+id,name:v.name,art:hull?drawing(id,v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
      grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?'Step '+v.step+' · '+v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
    }
    if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
