@@ -1697,7 +1697,7 @@ export function buildTalk(place,person){
  }
  const homeB=(place.buildings||[]).find(b=>b.id===person.home)
  const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
- if(!place.town&&(homeB?.type==='inn'||/\binn/i.test(occ))){
+ if(!place.town&&(person.orderBed||homeB?.type==='inn'||/\binn/i.test(occ))){
   choices.push({say:person.orderBed?'Sleep in my bunk until morning.':'Take a bed until morning.',bed:true,flag:met,leave:true,
    ...person.orderBed&&{when:p=>p.jobs?.orders?.[person.orderBed]?.state==='joined'}})
  }

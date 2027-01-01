@@ -33,7 +33,7 @@ for(const s of landmarks)s.keepSurvey=true
 for(const s of settleSites)if(s.id==='long-slip')s.keepSurvey=true
 // Existing site indices choose the storyteller at the inn and seed parts
 // of the landscape. New shores go after the last of the old lake.
-const added=s=>s.settle.id==='corkwater'||s.settle.id==='watch-store'||s.settle.id==='long-slip'
+const added=s=>s.settle.id==='drifting-house'||s.settle.id==='corkwater'||s.settle.id==='watch-store'||s.settle.id==='long-slip'
 export const sites=[...balloons,fleche,...waySites,...settleSites.filter(s=>!added(s)),...landmarks,...settleSites.filter(added)].map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
@@ -368,6 +368,13 @@ export function siteLawn(x,z,list=sitesNear(x,z),verge=0){
 // Ground that feet and hoofs have worn bare about a place, in strokes.
 export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
+}
+// A chart entry can change berths without moving the original survey.
+// A saved pin follows the same hull as a tracked conversation.
+export function chartSite(s,w){
+ if(!s.settle?.stations||!w)return s
+ const {x,z}=s.crawler(w.time,w)
+ return {...s,x,z,track:'site'}
 }
 export const markAt=(s,m,time,w)=>{
  s.seat?.()
