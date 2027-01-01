@@ -9,6 +9,7 @@ import {allJobs,readJob,stepTarget,storyStart,flattenSteps} from '../shared/jobs
 import {noShip,startPlace} from '../shared/start.js'
 import {placeById} from '../shared/jobs.js'
 import {found} from '../server/holds.js'
+import {dug} from '../shared/fairways.js'
 import {tickJobs,onJobHuntKill,onJobClearKill} from '../server/jobs.js'
 const fresh=saved=>{
  const heard=[],world=new World(saved,m=>heard.push(m));world.w.time=640
@@ -73,4 +74,13 @@ test('a guest without a ship can always get home',()=>{
 test('every job of the story is reached from the one before it',()=>{
  const main=allJobs().filter(j=>j.main),seen=new Set();for(let j=storyStart();j&&!seen.has(j.id);j=main.find(o=>o.id===j.next))seen.add(j.id)
  assert.deepEqual(main.map(j=>j.id).filter(id=>!seen.has(id)),[]);for(const j of main)assert.ok(flattenSteps(j.steps,[]).list.length)
+})
+test('the real Big Cut is the way out, and nobody digs there',()=>{
+ const s=fresh(),chart=s.world.atlas,land=s.w.province,X=-35560,Z=4850,W=170,H=80,seen=new Uint8Array(W*H)
+ const afloat=(i,j)=>[...Array(12).keys()].some(k=>floats(chart,land,{x:X+i,z:Z+j,yaw:k*Math.PI/12,y:0}))
+ const q=[[10,8]];seen[10+8*W]=1
+ while(q.length){const [i,j]=q.pop();for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const a=i+u,b=j+v;if(a>=0&&b>=0&&a<W&&b<H&&!seen[a+b*W]&&afloat(a,b)){seen[a+b*W]=1;q.push([a,b])}}}
+ assert.ok(seen[-35400-X+(4918-Z)*W],'a canoe cannot get through the cut')
+ for(let x=-35600;x<-35410;x+=6)for(let z=4830;z<4925;z+=6)assert.equal(chart.height(x,z),chart.raw(x,z))
+ assert.ok(!dug.some(d=>Math.hypot(d.x+35465,d.z-4899)<400))
 })
