@@ -42,7 +42,7 @@ export function nextCaptain(w,p){
  }
 }
 export const challengeFrom=r=>r.name+' · '+answers[r.id]
-export const courseOf=(fleet,r,time)=>fleet.enemies.find(e=>e.hunt===r.id&&!e.post)||fleet.hunts?.[r.id]?.course||(r.stops?r:patrolAt(r,time))
+export const courseOf=(fleet,r,time)=>fleet.enemies.find(e=>e.hunt===r.id&&!e.post)||(fleet.battle?.roster.some(o=>o.hunt===r.id)?fleet.battle:null)||fleet.hunts?.[r.id]?.course||(r.stops?r:patrolAt(r,time))
 export function patrolAt(r,time,i=0){
  const night=r.id==='night',t=time%day,elapsed=night?Math.floor(time/day)*840+Math.min(840,Math.max(0,t-1440)):time
  const radius=43,arc=Math.PI*radius,half=arc+r.len

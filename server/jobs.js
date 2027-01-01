@@ -1,3 +1,7 @@
+import {slipOf} from '../shared/skiffs.js'
+import {atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
+import {hullStage,spareNote} from '../shared/longSlip.js'
+import {frozenFields} from '../shared/season.js'
 import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
@@ -8,7 +12,8 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {spawn} from './navy.js'
-import {join,leave,credit,apprentice} from './orders.js'
+import {recordOffence} from './reputation.js'
+import {join,leave,credit,apprentice,nextLesson} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
 import {earn} from '../shared/regard.js'
@@ -18,6 +23,8 @@ import {absent,escorted} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {supplies,newItem} from '../shared/kit.js'
+import {putFighter} from './muster.js'
+export {putFighter}
 import {fighters} from '../shared/combat.js'
 import {companyHealth,remembered} from '../shared/greatBeasts.js'
 import {quarry,beastScale} from '../shared/hunt.js'
@@ -78,6 +85,7 @@ export function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
 function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
+ if(change.sunday&&store.changes[key])return
  store.changes[key]={...(typeof change==='object'?change:{value:change}),place,by,end}
  if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
@@ -256,13 +264,6 @@ export function putAnimal(world,herd,spot,k,source){
  ;(world.w.province.tracks??={})[id]=e
  return e
 }
-export function putFighter(world,kind,spot,group,k,source){
- const {name,hp,gun}=fighters[kind]
- const e={...spot,id:++world.w.serial,kind,wild:true,group,index:k,name,hp,full:hp,gun,
-  angle:(k*1.7)%(2*PI),walk:0,wind:0,next:world.w.time+.7,beat:k%3,...source}
- world.w.province.enemies.push(e)
- return e
-}
 // A contract ship uses the ordinary fleet, boarding, damage and pursuit.
 function intercept(world,p,id,entry){
  const {w}=world,s=p.ship,step=entry.step
@@ -382,7 +383,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
  for(const ally of partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
-  if((job.main||job.order||id==='still.colours')&&!companions.includes(ally))continue
+  if((job.main||job.order||job.personal||id==='still.colours')&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
   if(ab.done[id]){
    world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
@@ -396,16 +397,18 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   const compact={}
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
+  if(ally.jobs.open[id]?.service)compact.service=true
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   westernEnding(ab,id,compact)
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
+  const tracked=ab.track===id
   finishTracking(ab,id)
   ab.rev++
   world.msg(job.title+' (shared with '+leader.name+')'+(text?' · Received '+text:''),'success',ally.id)
   world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:readJob(id,ab).after,end:flat.end||'',sharedWith:leader.name})
-  followOn(world,ally,job)
+  followOn(world,ally,job,tracked)
  }
 }
 
@@ -416,7 +419,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
   if(v>0||k==='standing')bundle[k]=v
  }
  // A second hand must have signed on and still be there at delivery.
- if(job.together&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id]&&(!job.order||path(a.jobs.open[id])===path(rec)))){
+ if(job.together&&!(job.order==='redwake'&&flat.reward?.gold===0)&&Array.from(partners(world,p)).some(a=>a.jobs?.open[id]&&(!job.order||path(a.jobs.open[id])===path(rec)))){
   for(const [k,n] of Object.entries(job.together))bundle[k]=(bundle[k]||0)+n
  }
  payBundle(world,p,bundle)
@@ -428,12 +431,14 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(changes)recordChange(world,id,changes,job._place,p.name,flat.end||'')
  const compact={}
  if(rec.b?.length)compact.b=[...rec.b]
+ if(rec.service)compact.service=true
  if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
  westernEnding(book,id,compact)
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
+ const tracked=book.track===id
  finishTracking(book,id)
  book.rev++
  const after=readJob(id,book).after
@@ -441,15 +446,16 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
  shareResult(world,p,id,bundle,flat,job,companions)
- followOn(world,p,job)
+ followOn(world,p,job,tracked)
 }
-function followOn(world,p,job){
+function followOn(world,p,job,tracked){
  if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){
   p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)
   ;(p.worn??={}).cloak??='cloak'
  }
  if(job.order&&!job.contact)credit(world,p,job.order)
+ if(tracked&&job.order==='tidecallers'&&!job.contact&&!job.next)nextLesson(p.jobs)
  if(job.id==='corkwater.line'){
   const s=siteById.get('corkwater')
   freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
@@ -466,7 +472,9 @@ function followOn(world,p,job){
  // A saved auction or grove can precede the still unfinished ice house.
  if(['still.boat','oak.stone'].includes(job.id)&&!b.done['drift.things'])id='drift.things'
  while(id&&b.done[id])id=jobById(id)?.next
- if(id)begin(world,p,id,!!b.track)
+ // Returning the rubbing starts the crossing immediately. Keep a
+ // tracked invitation on the compass even with the main story open.
+ if(id)begin(world,p,id,!!b.track&&!(tracked&&job.order==='tidecallers'))
 }
 // Take it on, here and now.
 function begin(world,p,id,quiet=false){
@@ -477,6 +485,10 @@ function begin(world,p,id,quiet=false){
   begin(world,p,'still.colours',quiet)
  if(job.boat&&!shipless(p)&&!p.auction){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
+ if(job.changes?.sunday<=hullStage(world.w)){
+  rec.service=true
+  world.msg(spareNote,'page',p.id)
+ }
  if(job.rumour)rec.base=progressOf(p)
  if(!quiet&&!(id==='oak.stone'&&book.open['still.colours']))book.track=id
  enterStep(world,p,id,rec,flat.list[0])
@@ -491,7 +503,7 @@ const alone=new Set(['choose','reach','hunt','slay','clear','settle'])
 const path=rec=>(rec?.b||[]).join()
 function abreast(world,p,id,rec,step){
  // A passenger and the hand at the oars share a passage, never a choice.
- if(!step?.frozen&&p.travel?.row&&['stroke','lid'].includes(step?.trick)){
+ if(!step?.frozen&&p.travel?.row&&['stroke','lid','picket','oar','halyard','warp'].includes(step?.trick)){
   return beside(world,p,6).filter(o=>{
    const r=o.jobs?.open?.[id]
    return r&&o.travel?.row===p.travel.row&&r.s===rec.s&&path(r)===path(rec)
@@ -507,6 +519,12 @@ function abreast(world,p,id,rec,step){
   const r=o.jobs?.open?.[id]
   if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
   if(id==='corkwater.line'&&rec.s===5&&r.supper!==3)return false
+  // A berth in the same skiff, or both hands at the same pillow. The
+  // other pillow is only 36 metres away, inside the usual sharing radius.
+  if(id==='carry.cradle'){
+   if(!o.travel||o.travel.swim||o.travel.row!==p.travel?.row)return false
+   return locateJob(readJob(id,o.jobs),o,world.w.time,world.w).here
+  }
   if(!step?.relay){
    if(!jobById(id).order)return true
    const own=readJob(id,o.jobs)?.step
@@ -543,6 +561,7 @@ function advance(world,p,id,book,rec,step,led=null){
  world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||'',...(led&&{by:led.name})})
  for(const o of with_){
   const mine=o.jobs.open[id]
+  if(id==='carry.cradle'&&rec.s===1)mine.helping=1
   if(step.do==='carry'){clearParcel(world,o,id);delete mine.d}
   advance(world,o,id,o.jobs,mine,step,p)
   world.msg(p.name+' went on with '+job.title+', and you with them.','page',o.id)
@@ -564,9 +583,9 @@ export function lessonCast(world,p,key,hit){
    if(!hit||distance(goal,hit)>r||id==='tide.crossing'&&hit.y>.65)return world.msg(step.label,'',p.id)
   }
   advance(world,p,id,book,rec,step)
-  const next=readJob(id,book)?.step
+  const next=readJob(id,book)
   if(key==='listen')world.msg(step.log,'page',p.id)
-  else if(next)world.msg(stepTask(readJob(id,book),p,w),'page',p.id)
+  else if(next?.step&&book.track!==id)world.msg(stepTask(next,p,w),'page',p.id)
   return
  }
 }
@@ -677,6 +696,13 @@ export function jobAction(world,p,a){
  const job=jobById(id)
  if(!job)return
 
+ if(op==='lend'&&id==='sunday.line'){
+  const lead=world.active.get(a.by),e=lead&&readJob(id,lead.jobs)
+  if(!lead||lead===p||lead.down||lead.hp<=0||!sameCompany(w,p,lead)||!e?.step?.hand||
+     !atRig(lead.travel,winch)||!atRig(p.travel,sling))return fail('One hand at the west winch, the other at the yellow sling.')
+  signalHand(world,lead,p)
+  return advance(world,lead,id,lead.jobs,e.record,e.step)
+ }
  if(op==='track'){
   if(!book.open[id]&&!ready(job,book))return
   book.track=book.track===id?'':id
@@ -725,7 +751,7 @@ export function jobAction(world,p,a){
   const friend=beside(world,p,85).filter(o=>o.jobs?.open?.[id])[0]
   if(!friend)return fail('Stand beside somebody who is doing it.')
   // Joining a lesson lends directions, never the other hand's casts or choices.
-  if(job.order==='tidecallers')return begin(world,p,id)
+  if(job.order==='tidecallers'||job.order==='redwake'&&(friend.jobs.open[id].b?.length||id==='red.widow'))return begin(world,p,id)
   const from=friend.jobs.open[id],flat=flattenSteps(job.steps,from.b||[])
   // Rehearse the manoeuvre on your own hull, or wind your own brake.
   // A fresh hand cannot inherit another boat's seal or a running clock.
@@ -774,12 +800,28 @@ export function jobAction(world,p,a){
 
  const rec=book.open[id]
  if(!rec)return
- const entry=readJob(id,book)
+ const entry=readJob(id,book,true)
  const step=entry?.step
  if(!step)return
 
+ if(op==='surrender'&&id==='red.decline'&&step.trick==='duel'){
+  // Leave the bout immediately. A delayed cut cannot reopen it.
+  ;(rec.routes??={})[rec.s+1]='yielded'
+  return advance(world,p,id,book,rec,step)
+ }
+ if(step.work&&(!p.travel||p.travel.row||p.travel.swim||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
+
  if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
+ if(op==='relaunch'&&step.row&&job.order==='wakewrights'){
+  const at=slipOf(world.atlas,step.row)
+  if(!p.travel||distance(p.travel,at)>4.5)return fail('Go back to the slip.')
+  const why=yardWork(world,p,{launch:step.row})
+  if(why)return fail(why)
+  if(step.within){rec.t=w.time;delete rec.expired}
+  book.rev++
+  return
+ }
  if(op==='retry'){
   if(step.do!=='reach'||step.trick)return
   const q=p.travel||(p.ship?.active?p.ship:null)
@@ -808,11 +850,21 @@ export function jobAction(world,p,a){
 
  if(step.do==='find'){
   if(step.rite)return fail(step.label)
+  if(id==='carry.cradle'&&p.travel?.row&&!p.travel.seat){
+   for(const mate of partners(world,p)){
+    if(mate.travel?.row===p.travel.row&&mate.travel.seat&&mate.jobs?.open[id]?.s===rec.s)
+     return fail('Keep the boat steady. Let the one in the stern take him.')
+   }
+  }
   if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
    return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
   if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
+  if(job.order==='wakewrights'){
+   const why=yardWork(world,p,step)
+   if(why)return fail(why)
+  }
   return advance(world,p,id,book,rec,step)
  }
 
@@ -884,8 +936,11 @@ export function jobAction(world,p,a){
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   const opt=opts[a.choice],why=optionBlock(w,p,entry,opt)
   if(why)return fail(why)
+  if(opt.end==='dead'&&id==='red.decline'&&!(w.time-rec.confirmAt>=1.5))return fail('Take a breath. Decide again when you are sure.')
+  if(id==='red.decline'&&opt.then?.[0]?.options?.some(o=>o.end==='dead'))rec.confirmAt=w.time
   if(opt.cost)pay(p,opt.cost)
   rec.b??=[]
+  if(id==='red.pine'&&opt.end==='own')recordOffence(world,p,'salt','smuggling',24)
   rec.b.push(a.choice)
   return advance(world,p,id,book,rec,{...step,log:opt.log||opt.say||step.log})
  }
@@ -1036,6 +1091,7 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   if(step.hand&&id==='sunday.line')inviteHand(world,p,id)
    // The water steps have no spawned enemy. Follow the current footing
    // if the lake thaws or freezes before the player reaches the mark.
    if(step.frozen||step.ice?.frozen){
@@ -1049,11 +1105,18 @@ export function tickJobs(world){
     }
    }else if(step.ice&&seenBy(world,p,()=>{
     // Combat stays pinned. A thaw must not turn a landing party into a fresh ship.
+    if(entry.job.order==='wakewrights'&&frozenFields(viewOf(world,p)?.w||w))return true
     if(step.ship)return iceState(world.atlas)?.level>.3
     const q=stepWorldPos(entry.job,step)
     return bearingIce(world.atlas,q.x,q.z)
    })){
     ;(rec.routes??={})[entry.index]='ice'
+    // Once the crew starts a haul on runners they finish it that way,
+    // even if open water returns between signing out and coming back.
+    if(entry.job.order==='wakewrights'){
+     const list=flattenSteps(entry.job.steps,rec.b).list
+     for(let i=entry.index+1;list[i]?.ice;i++)rec.routes[i]='ice'
+    }
     book.rev++
     continue
    }
@@ -1130,6 +1193,7 @@ export function tickJobs(world){
      const pastSunset=sinceDawn(w.time,span)-span
      if(step.light==='dusk'?pastSunset < -120||pastSunset>70:pastSunset<0)continue
     }
+    if(entry.job.order==='wakewrights'&&!yardReach(world,p,step))continue
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
     if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue
     if(tgt&&(step.trick?workTrick(world,p,entry,tgt):distance(q,tgt)<=(tgt.r||12)))advance(world,p,id,book,rec,step)

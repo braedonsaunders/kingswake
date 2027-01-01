@@ -1,3 +1,9 @@
+import {hasBasket,holdBasket} from './oarWork.js'
+import {snowTracks} from './snowTracks.js'
+import {burning} from './flames.js'
+import {warmSkiff} from './runnerSkiff.js'
+import {shop} from './carriages.js'
+import {warmHut} from './iceHut.js'
 import {makeManitou} from './manitou.js'
 import {mistHookFogAt,mistHookCycle,MIST_X,MIST_Z} from '../shared/mistHook.js'
 import {moving,movingEye} from './wonders/motion.js'
@@ -270,6 +276,12 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
  warmHarness(scene);warmStandard(scene)
+ warmSkiff(scene,shop);warmHut(scene)
+ // A winter start in the open can be a long way from the first lamp.
+ const tracksSample=snowTracks(scene,false,1).mesh
+ tracksSample.name='Runner marks sample'
+ warmLayout(scene,tracksSample)
+ warmLayout(scene,burning([['wick',0,0,0,.05,.1]]))
  if(g.p?.district&&g.p.travel)warmMarket(scene)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
@@ -278,7 +290,7 @@ export async function province(renderer,chart,g,api,ready){
  // and staged port buildings they arrive as ordinary meshes.
  const afloat=g.p?.ship?.active&&!g.p.travel
  const furniture=new Mason()
- for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
+ for(const key of ['plain','oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
  if(afloat)furniture.box('slate',0xffffff,0,0,0,1,1,1)
  const palette=yard()
  // The small ducks use the plain vertex colours without receiving
@@ -390,6 +402,7 @@ export async function province(renderer,chart,g,api,ready){
  const paths=new Map()
  function leaveCrew(id){
   const o=crew.get(id)
+  o.cradle?.traverse(m=>m.geometry?.dispose())
   o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
   scene.remove(o.group);crew.delete(id)
  }
@@ -427,7 +440,7 @@ export async function province(renderer,chart,g,api,ready){
     }
     if(!drawn){
      const q=s.lost?s:glide(models.get(id),s,dt)
-     models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s))
+     models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s),g.w.province.skiffs)
      if(s.escort&&now<s.flagAt+1)answerFlag(models.get(id),q,g)
      if(s.escort&&now<s.flagAt+7||models.get(id).signal?.g.visible)signal(models.get(id),q,now)
      if(!s.lost&&(helm.ashore||s.escort&&!s.anchor)&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){
@@ -490,8 +503,9 @@ export async function province(renderer,chart,g,api,ready){
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
    const busy=air||p.doing||p.down||p.lifting||aboard
-   const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
-   const actor=p.cast||p.waking!=null?{...p,tool:'hands'}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const cradle=!air&&hasBasket(p,p.travel)
+   const parcel=!cradle&&!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
+   const actor=cradle||p.cast||p.waking!=null?{...p,tool:'hands'}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    castOther(other,p,g.w.time)
@@ -502,6 +516,7 @@ export async function province(renderer,chart,g,api,ready){
    if(!busy&&path?.lift)airborne(other,path.lift)
    if(!air&&p.fishing)angleRod(other,p.fishing,g.clock,g.w.time)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
+   if(cradle||other.cradle)holdBasket(other,!!cradle,sites.palette,g.clock)
   }
   for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
   if(mine)return

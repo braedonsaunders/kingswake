@@ -101,6 +101,16 @@ export const townJobs=[
     ]}]},
    {say:'Strike twice more.',end:'The bucket line',after:'Water comes from all sides. Nobody notices a dripping woman join the line. Jon passes her a pail and a change of clothes.',reward:{dressing:2,gold:4}}
   ]}]},
+ {id:'town-knock',title:'The Fourth Knock',kind:'hunt',giver:'saint.court',
+  rumour:'The night watch has a deserter. He sleeps in the guardroom.',
+  offer:'“He won’t take the north road again. Read his statement before you laugh.”',
+  ask:'What scared him?',
+  steps:[{do:'find',site:'saint.pier',r:7,label:'Read the watchman’s statement',
+   text:'Two slow. Two quick. Only the watch knows that knock. I heard it under my feet. I knocked back with the butt of my spear.\n\nThe leaves came at me in a ring. I jumped. That great red bird stood quiet till I struck him. Then the earth answered where I stood.',
+   log:'Jump the leaves or shelter behind a hollow trunk. Strike the red breast.'},
+   {do:'slay',beast:'reddrummer',x:-2649,z:-12855,r:31,label:'Silence the Red Drummer',
+    text:'You tap a hollow trunk. For the first time you hear the wood itself.',log:'The north road is quiet.'}],
+  reward:{gold:32},after:'The watchman takes the north road. He whistles the new password.'},
  {id:'town-carry',title:'A Length of Red Wool',kind:'hunt',giver:'elm.market',
   rumour:'A boatbuilder keeps the two ends of a canoe ten miles apart.',
   offer:'“His girl walked home with the stern. He’s still charging her rent for the bow.”',
@@ -358,7 +368,7 @@ export const townJobs=[
 // job level so their steps, replies and old branch indices never move.
 const evidence={
  bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
- carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ knock:'scrolls',carry:'coil',elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
  kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
  sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
  ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'

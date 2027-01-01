@@ -1,7 +1,10 @@
+import {mark as companyTarget} from './clanWars.js'
+import {bearingIce,iceHeight} from '../shared/ice.js'
+import {musterPoint} from '../shared/clanWars.js'
 import {crossWire,sheltered} from './tideWork.js'
 import {coolCut} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
-import {spellHit,enemyCast,spellStop} from './magic.js'
+import {launchSpell,spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
 import {powerAt,regionTier,enemyPower} from '../shared/ladder.js'
 import {refuge} from '../shared/encounters.js'
@@ -47,7 +50,7 @@ import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
-import {arc,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
+import {arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
@@ -92,7 +95,7 @@ export function initCombat(game){
   game.clearTo=(a,b)=>!obstacle(game,point(a,.48),point(b,.65))
   game.combat={stances:new Map(),shots:[],cuts:[],serial:0}
 }
-function stance(game,p){
+export function stance(game,p){
   const map=game.combat.stances
   p.stamina??=100
   if(!map.has(p.id))map.set(p.id,{last:-10,guardAt:-10,ready:0,step:0,aimAt:null})
@@ -226,7 +229,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       game.emit({type:'shoreHit',sound:'snap',at})
     }
     if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':at.snout&&e.den==='longcarry'?'snout':at.spell||kind)
-    if(!n&&(e.den==='borrower'||e.den==='longcarry'))return
+    if(!n&&(e.den==='borrower'||e.den==='longcarry'||e.den==='reddrummer'||e.den==='lasthatch'))return
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -556,6 +559,28 @@ function cylinder(a,b,target,width,length,low,high,yaw){
   if(hi<lo)return null
   return {u:lo,x:a.x+x*lo,y:a.y+dy*lo,z:a.z+z*lo}
 }
+// A held shot keeps its own damage and kind, never a client-supplied
+// spell or target. Let walls and the wind take precedence over the catch.
+function catchNote(game,q,shot,at){
+  if(!q||!shot.source.wild||shot.gun||q.down)return false
+  const p=game.world.active.get(q.id)
+  if(!p||p.note||!awake(p,'holdnote',game.w.time))return false
+  const {x,y,z}=shot.v
+  p.note={arrow:shot.arrow,spell:shot.spell?.spell,damage:shot.damage,speed:hypot(x,y,z),life:shot.life,until:p.untilBlood}
+  if(shot.spell)shot.spell.until=game.w.time
+  emit(game,'stick',{shot:shot.id,at,ground:false})
+  game.emit({type:'shoreHit',sound:'knock',at})
+  return true
+}
+export function releaseNote(world,p){
+  const q=p.travel,n=p.note,game=world.marches
+  if(!q||!n||n.until<=world.w.time||q.aboard||q.deck||q.swim)return
+  const pos=point(q,1.46),a=q.yaw,b=q.pitch,r=cos(b)*n.speed
+  if(n.spell)launchSpell(game,q,n.spell,pos,{x:r*sin(a),z:-r*cos(a),y:n.speed*sin(b)},n.life,n.damage)
+  else fire(game,q,pos,bowVelocity(a,b,n.speed),n.life,n.damage,n.arrow)
+  delete p.note
+  p.untilBlood=0
+}
 function advance(game,shot){
   const {w}=game,{life,source,pos,v,id}=shot
   if(!source.wild&&!source.ally&&(!game.active.has(source.id)||game.away?.(source)))return false
@@ -586,6 +611,7 @@ function advance(game,shot){
     }
     const stop=spellStop(game,a,hit||b)
     if(!hit&&!stop&&shot.t<life)return true
+    if(!stop&&catchNote(game,victim,shot,hit))return false
     if(!stop&&victim?.contact)emit(game,'stick',{shot:id,at:hit,ground:false})
     spellHit(game,shot,stop||hit||b,stop?null:victim,targets,defend)
     return false
@@ -609,6 +635,7 @@ function advance(game,shot){
   }
   const stop=obstacle(game,a,hit||b)
   if(!hit&&!stop&&shot.t<life)return true
+  if(!stop&&catchNote(game,victim,shot,hit))return false
   emit(game,'stick',{shot:id,at:stop||hit||b,ground:!!stop})
   if(shot.arrow==='firearrow'&&!source.deck&&!victim?.deck){
     const at=stop||hit||b,y=game.t.height(at.x,at.z)
@@ -868,7 +895,7 @@ function move(game,e,dx,dz,avoid=true){
     const yard=game.yard
     if(yard&&yard.people.some(collides))continue
     const foot=yard?.feet.at(x,z)
-    const q=foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
+    const q=e.battle?bearingIce(game.t,x,z)&&{x,y:iceHeight,z}:foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
     if(!q||abs(q.y-e.y)>.47||e.people&&siteBlocked(x,q.y,z,game.w.sites))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
@@ -941,6 +968,11 @@ function aimAt(e,p){
 }
 function release(game,e,p,stats){
   const now=game.w.time
+  if(e.battle&&p.battle){
+    e.wind=0;e.next=now+3.5;e.swung=now
+    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>185?stats.damage:2)
+    return
+  }
   const rhythm=stance(game,p)
   // A seasoned solo fighter can face three watches at once. Leave time
   // to lower the shield and draw breath, even at the top fighting rank.
@@ -1193,6 +1225,18 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
 export const outlawOps={ground,approach,fight,defend,place,campRoutine,wake,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
+function onIce(game,e,players){
+  const world=game.world,b=world.w.fleet.battle
+  if(!b||e.stun>game.w.time)return
+  const target=players.find(o=>{
+    const p=world.active.get(o.id)
+    return p?.travel&&companyTarget(world,b,e,p)
+  })
+  const rival=target||b.age>60&&game.w.enemies.find(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0&&o.battle.slot===e.battle.slot)
+  if(!rival)return approach(game,e,musterPoint(b,e.battle,b.age),2.4)
+  duel(game,e,rival,{gap:distance(e,rival),same:true,
+    chase:speed=>approach(game,e,rival,speed),shift:(x,z)=>move(game,e,x,z)})
+}
 export function tickCombat(game){
   const {w,combat}=game,everyone=standing(game),players=exposed(game,everyone)
   for(const p of game.active.values())if(p.reload&&(p.down||game.away?.(p)))p.reload=null
@@ -1247,6 +1291,7 @@ export function tickCombat(game){
       e.pushX*=.42;e.pushZ*=.42
     }
     if(!e.wild||e.post)continue
+    if(e.battle){onIce(game,e,players);continue}
     if(wires)crossWire(game,e)
     const c=byRoad.get(e.group)||e.testCamp||e.handler&&{...dens[e.handler],id:e.group,radius:32,facing:0}||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
     if(c&&(fighters[e.kind]||e.beast)&&(e.sore>game.w.time||players.some(p=>distance(p,c)<70)))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)

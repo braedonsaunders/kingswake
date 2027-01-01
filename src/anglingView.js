@@ -1,3 +1,4 @@
+import {hutAt} from '../shared/iceRig.js'
 import {onRod} from './rodGrip.js'
 import {offset} from '../shared/navy.js'
 import {iceHut} from './iceHut.js'
@@ -170,7 +171,7 @@ export function fishingView(focus){
   let count=0,used=0
   for(const hut of huts)hut.visible=false
   function shelter(q,point){
-   if(!point?.ice||point.keel||!q)return
+   if(!point?.ice||point.keel||!q||hutAt(g.w.province,q))return
    const hut=huts[used++]??=iceHut()
    if(!hut.parent)root.add(hut)
    hut.visible=true

@@ -1,3 +1,4 @@
+import {patchAway} from '../shared/driftingHouse.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {likeness} from './visages.js'
 import {present} from './figures.js'
@@ -44,6 +45,7 @@ export function population(throng){
     // Landmarks draw their keepers with rigs of their own, from the same plan.
     if(p.rig)continue
     const key=p.key
+    if(patchAway(g,key))continue
     let q=live.get(key)
     if(q?.station||q?.group)q=null
     if(q&&p.deckHull?.kind==='ship'&&p.name!==q.person.name){

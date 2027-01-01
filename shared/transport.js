@@ -7,6 +7,7 @@ import {walkable,nearbyGround} from './lakeside.js'
 import {distance} from './rules.js'
 
 export const machines={
+ runner:{name:'Runner Skiff',speed:42*.44704,width:.9,front:1.8,back:1.8,seat:.58},
  horse:{name:'Saddle horse',speed:13,width:.34,front:1,back:.85,seat:1.54},
  buggy:{name:'Horse and wain',speed:10.5,width:.84,front:3.65,back:1.33,seat:1.38,team:true},
  carriage:{name:'Mail wain',speed:9.4,width:.9,front:4.55,back:2,seat:2.01,team:true},
@@ -20,6 +21,7 @@ export function vehicle(id,kind,owner,q){
 }
 // Spare seats in model space, front bench first. Seat zero is the driver.
 export const seats={
+ runner:[[0,.61,1.13]],
  buggy:[[-.21,1.375,.29]],
  carriage:[[-.3,2.01,-.72],[-.28,1.36,.75],[.28,1.36,.75]],
  wagon:[[.24,1.19,.28],[-.24,1.19,1.14],[.24,1.19,1.14]]
@@ -37,7 +39,7 @@ export function travelSeat(v,passenger){
   const [x,,z]=seats[v.kind][passenger-1]
   return {...ahead(v,-z,x),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id,passenger}
  }
- return {...ahead(v,v.kind==='wagon'?-.28:v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
+ return {...ahead(v,v.kind==='runner'?-.18:v.kind==='wagon'?-.28:v.kind==='carriage'?.72:v.kind==='buggy'?-.29:0),y:v.y,yaw:v.yaw,pitch:0,posture:0,steps:0,ride:v.id}
 }
 export const closeTo=(q,v)=>distance(q,v)<3.75&&Math.abs(q.y-v.y)<2.45
 // A trunk is a circle against the whole chassis, not just the wheel

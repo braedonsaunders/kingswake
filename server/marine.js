@@ -1,3 +1,4 @@
+import {rescued,castaways} from './clanWars.js'
 import {muster,station,passengerAt} from '../shared/galleyCrew.js'
 import {roster,floorY} from '../shared/galleyLife.js'
 import {shipsOf} from './flotilla.js'
@@ -95,7 +96,7 @@ function aboardAtLoss(world,s,d){
 export function abandon(world,s){
  if(!s.crew||!world.w.province)return
  const h=specs(s),now=world.w.time,losses=world.w.province.damageAtSea??={}
- losses['crew'+s.id]={type:'crew',crew:s.crew,x:s.x,z:s.z,B:h.B,L:h.L,H:h.H,yaw:s.yaw,side:s.id%2?1:-1,sunk:now,returns:now+90}
+ losses['crew'+s.id]={...castaways(world.w,s),type:'crew',crew:s.crew,x:s.x,z:s.z,B:h.B,L:h.L,H:h.H,yaw:s.yaw,side:s.id%2?1:-1,sunk:now,returns:now+90}
 }
 function evacuate(world,s){
  for(const p of world.active.values()){
@@ -171,6 +172,7 @@ export function tickWrecks(world){
      const x=at.x-s.x,z=at.z-s.z,h=specs(s)
      if(abs(x*cos(s.yaw)+z*sin(s.yaw))>h.B*.5+4||abs(z*cos(s.yaw)-x*sin(s.yaw))>h.L*.5+3)continue
      d.rescued=d.crew
+     rescued(world,p,d)
      world.msg('Rescued '+d.crew+' from the water.','success',p.id)
      break
     }

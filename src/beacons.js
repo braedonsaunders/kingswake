@@ -57,7 +57,7 @@ export function glowball(hex,size=15){
 
 export function makeBeacons(scene,g){
  const pairs=sites.flatMap(s=>[s.beacon||[]].flat().map(o=>[s,o]))
- for(const z of posts)pairs.push([{index:z,x:warren.x,y:0,z,c:1,n:0},{y:5.48,size:5,colour:0xff9a31,flame:true,bay:true}])
+ for(const z of posts)pairs.push([{index:z,x:warren.x,y:0,z,c:1,n:0},{y:5.48,size:5.4,colour:0xff8822,flame:true,bay:true}])
  const n=pairs.length
  // All site halos share one instanced draw so distant lights cost a single call.
  const at=new Float32Array(n*3),tint=new Float32Array(n*3),size=new Float32Array(n),pow=new Float32Array(n),col=new T.Color()
@@ -104,7 +104,12 @@ export function makeBeacons(scene,g){
    // A flame seen from beside it is only as big as it is.
    const near=q.o.far?T.MathUtils.smoothstep(dist,120,260):q.o.flame?.14+.86*T.MathUtils.smoothstep(dist,14,95):1
    let val=on?q.lit*(q.o.night?night:.1+.9*night)*flicker*near:0
-   if(q.o.bay)val*=1+1.85*T.MathUtils.smoothstep(dist,75,320)
+   if(q.o.bay){
+    // Hold the amber through the last bright haze without whitening
+    // the near lanterns or lifting the whole channel after dark.
+    const haze=T.MathUtils.smoothstep(night,.03,.22)*(1-T.MathUtils.smoothstep(night,.48,.95))
+    val*=1+(1.85+1.75*haze)*T.MathUtils.smoothstep(dist,75,320)
+   }
    if(q.o.sweep&&eye){
     const power=on?q.lit*night**1.65:0
     const a=g.clock*q.o.sweep,dx=Math.cos(a),dz=-Math.sin(a),reach=q.o.reach||2600

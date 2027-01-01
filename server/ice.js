@@ -1,3 +1,6 @@
+import {landRig} from './iceRig.js'
+import {towPlace,towing} from '../shared/iceRig.js'
+import {reserveAt} from '../shared/reserves.js'
 import {shipsOf} from './flotilla.js'
 import {weatherAt} from '../shared/skies.js'
 import {exchange} from './goods.js'
@@ -19,6 +22,16 @@ function ashore(world,o,vehicle){
    if(y<.24||y>14||chart.water(x,z))continue
    const q={x,y,z,yaw:o.yaw}
    if(vehicle){
+    if(o.kind==='runner'){
+     if(reserveAt(x,z))continue
+     if(o.hut){
+      // Face the lake. Both the folded floor and the skiff need dry ground.
+      q.yaw=-a
+      const load=towPlace({...q,articulation:0})
+      if(chart.water(load.x,load.z)||reserveAt(load.x,load.z)||Math.abs(chart.height(load.x,load.z)-y)>.26)continue
+      if(!fitsOnLand(chart,land,{...o,...load},load,true))continue
+     }
+    }
     if(Object.values(land.vehicles).some(v=>v.id!==o.id&&Math.hypot(v.x-x,v.z-z)<5.6))continue
     if(fitsOnLand(chart,land,{...o,...q},q,true))return q
    }else if(walkable(chart,q,x,z,land)&&!q.swim&&q.y>=.18)return q
@@ -52,6 +65,12 @@ export function safeThaw(world,p,joining=false,why='The ice melted. You are safe
 }
 function settle(world,v){
  const chart=world.atlas
+ if(v.kind==='runner'){
+  if(v.hauled)return
+  const h=towing(v)?towPlace(v):v.hut
+  if(!bearingIce(chart,v.x,v.z)||h&&!bearingIce(chart,h.x,h.z))landRig(world,v,ashore(world,v,true))
+  return
+ }
  // A driver's springs lift her a little, which is not leaving the ice.
  if(v.y<=iceHeight+(v.onIce||v.v?.5:0)&&bearingIce(chart,v.x,v.z)){v.onIce=true;if(!v.v)v.y=iceHeight;return}
  if(!v.onIce)return

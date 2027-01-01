@@ -1,3 +1,4 @@
+import {recoverBoat} from './skiffs.js'
 import {huntById} from '../shared/patrols.js'
 import {isPeople,founders} from '../shared/peoples.js'
 import {roles,signals,muster,officer,wage,recruit,companyLimit,berths as berthsOf} from '../shared/officers.js'
@@ -289,6 +290,7 @@ export function fleetAction(world,p,a,board){
  if(range(s,to)<2||to.port===s.port&&!s.active&&!s.waiting)return fail(s.name+' is already here.')
  // She is there at once. Nobody waits on a beach for a boat, and no bay is
  // too narrow for her to have found the way into.
+ if(!recoverBoat(world,s))return fail('Wait for the jolly boat to be empty and afloat first.')
  if(s.escort)layEscort(s)
  settled(s,to,to.port||s.port)
  delete s.rented;delete s.waiting;delete s.destination

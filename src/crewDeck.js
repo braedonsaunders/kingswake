@@ -1,3 +1,4 @@
+import {boatOffer} from './jolly.js'
 import {ours} from '../shared/clans.js'
 import {strideDeck} from '../shared/deckJump.js'
 import {cabinOffer} from './cabinUse.js'
@@ -59,7 +60,7 @@ export function walkingDeck(g,act){
   post=role||pos.seated?null:cabinOffer(g,pos)
   if(!role&&!pos.seated&&!post){
    const hand=g.people?.offer(pos,g.p.ship.id),station=facingPost(deck,pos,yaw)
-   post=hand&&(!station||hand.aim>.95)?hand:station
+   post=hand&&(!station||hand.aim>.95)?hand:station||boatOffer(g,pos)
   }
  }
  function use(){
