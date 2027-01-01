@@ -1365,6 +1365,7 @@ function press(k){
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k)){if(k==='KeyN')note('Cannot send for a ship while in custody.');return}
+ if(g.mode==='play'&&k==='Backslash'&&g.p.companion)return send('companion',{op:'whistle'})
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
  if(g.mode==='play'&&g.walker?.aboard&&k==='KeyO'&&shipWorkshop(g))return
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')

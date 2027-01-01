@@ -331,6 +331,6 @@ export function transport(g,{note,send}){
   const v=riding()
   if(rigOf(v)?.mounts)send('transport',{op:'swivel',yaw:chase.aim})
  }
- const self={stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={rootOf:id=>drawn.get(id)?.root,stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

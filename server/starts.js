@@ -1,3 +1,4 @@
+import {byFold} from '../shared/keptAnimals.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {join,credit} from './orders.js'
@@ -47,6 +48,12 @@ card(beginning,'january','Shanty Bay in January','Start with a canoe in the snow
 card(winter,'ice','Deep winter','Fish through the hut floor or sail a Runner Skiff.',10,{month:1,time:680,place:camp})
 card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
+
+card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lothalen. Whistle to call it back.',5,{month:7,time:590,place(world,p,i){
+ const q=byFold(world.atlas,i%2?1.25:-1.25,9.34+Math.floor(i/2)*1.2)
+ stand(world,p,q.x,q.z,q.y,q.yaw)
+ p.travel.pitch=-.52
+}})
 
 function pier(world,p){
  equip(p,3,'fur')
