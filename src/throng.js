@@ -600,6 +600,19 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
  }
+ const glass=new T.Vector3()
+ function lantern(q,t,d){
+  // The glass hangs 30 cm below the bail, including when a short
+  // carrier swings an arm on the way up a flight of stairs.
+  if(d?.hand){
+   root.worldToLocal(d.bones.hand1.localToWorld(glass.copy(d.hand.position)))
+  }else if(q.far<40&&palm(q,1,glass,true)){
+   const x=glass.x*q.breadth*q.width,z=glass.z*q.breadth*q.width,c=cos(q.a),s=sin(q.a)
+   glass.set(q.x+x*c+z*s,q.y+glass.y*q.size*q.height,q.z+z*c-x*s)
+  }else return carried.add(q,t)
+  glass.y-=.30*q.size*q.height
+  carried.add(q,t,glass)
+ }
  const chosen=new Set(),shining=[],carried=makeCarried(root,(x,y,z,k)=>glow.add?.(x,y,z,k)),near=[],lying=new T.Matrix4().makeRotationX(PI/2)
  let epoch=null,prevCt=0
  function writeMat(m,i,mat,q,inView){
@@ -759,7 +772,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far<q.detail+1.5||(q.bow||q.wound||q.weaponSlot)&&q.far<24)near.push(q)
    if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
    q.px=q.x;q.py=q.y;q.pz=q.z
-   if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
   }
   near.sort((a,b)=>Number(!!b.wound)-Number(!!a.wound)||a.far-b.far)
   // Pace crowd-to-actor promotions (at most one per non-shadow frame) so a group
@@ -775,9 +787,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far>reach)continue
    if(chosen.has(q)){
     double(q,t,dt)
+    if(q.prop==='lantern')lantern(q,t,doubles.get(q))
     // Keep the old body and its head for the first real colour draw.
     if(doubles.get(q).painted){shown++;q.drawn=true;continue}
-   }
+   }else if(q.prop==='lantern'&&q.far<150)lantern(q,t)
    sphere.center.set(q.x,q.y+1,q.z);const inView=q.speaking||frustum.intersectsSphere(sphere)
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
