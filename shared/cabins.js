@@ -191,12 +191,16 @@ export const plottingRoom=[-1,1].flatMap(e=>[
  {x:e*5.32,z:24.64,w:.86,d:4.04,kind:e>0?'glass':'signals'},
  ...[-1,1].map(f=>({x:e*1.89,z:23.84+f*1.58,w:.62,d:.59,kind:'chair'}))
 ])
+// Two map cabinets and four seats in the space forward of the
+// flag cabin's curtains. The owner's first fitting takes their place.
+export const flagStudy=plottingRoom.map(p=>({...p,x:Math.sign(p.x)*(p.kind==='chair'?1.68:3.68),z:p.z-5.94}))
 function occupied(c,ship,x,z){
  if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
  if(c.glass?.arch&&!ship.furniture?.length&&abs(abs(x)-1.766)<.272&&abs(z-c.end+3.147)<.274)return true
- if(ship.hull==='dreadnought'&&!ship.furniture?.length&&plottingRoom.some(p=>abs(p.x-x)<p.w/2+.16&&abs(p.z-z)<p.d/2+.16))return true
+ const study=ship.hull==='dreadnought'?plottingRoom:ship.hull==='crown'?flagStudy:null
+ if(study&&!ship.furniture?.length&&study.some(p=>abs(p.x-x)<p.w/2+.16&&abs(p.z-z)<p.d/2+.16))return true
  if(ship.hull==='liner'&&!ship.furniture?.length){
   if(abs(x-.435)<1.01&&abs(z-c.end+.872)<.531||abs(x-.435)<.404&&abs(z-c.end+1.545)<.39)return true
   if(abs(abs(x)-2.609)<.554&&abs(z-c.z-2.88)<1.58)return true

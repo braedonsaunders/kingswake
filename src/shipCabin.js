@@ -6,7 +6,7 @@ import {extents} from '../shared/workshop.js'
 import {angle,swing,doorTime} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import library from './library.js'
-import {workCabin,cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom} from '../shared/cabins.js'
+import {workCabin,cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom,flagStudy} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {fittings,rushes,trestle} from './peoples/fittings.js'
 import {band,slab} from './timbers.js'
@@ -400,7 +400,7 @@ function chartRoom(m,c,list){
 
 // The governor takes callers on a raised floor. The bed has a tester
 // and side curtains, with the valance hung from the beams above.
-function stateRoom(m,c,list){
+function stateRoom(m,c,list,study){
  const {wide,end,floor,ceiling,bed,box,glass:{cloth,paint}}=c
  const y=floor+stateStep(c,list,end),h=ceiling-y
  if(y>floor){
@@ -470,7 +470,8 @@ function stateRoom(m,c,list){
   m.put('candelabra',x,floor+1.378,z-.161,.1,1.11)
   m.box('oak',maple,x,floor+1.335,z-.133,.218,.043,.257)
  }
- if(!ownRug(list))runner(m,'kilim',0,floor+.019,c.z+1.71,1.68,2.67)
+ if(study&&!list.length)signalLockers(m,c,flagStudy)
+ else if(!ownRug(list))runner(m,'kilim',0,floor+.019,c.z+1.71,1.68,2.67)
 }
 
 function saloon(m,c,list){
@@ -638,10 +639,11 @@ function windRose(m){
  m.round('brass',gilt,0,.014,0,.094,.006,.094,16)
 }
 
-function signalLockers(m,c){
+function signalLockers(m,c,plan=plottingRoom){
  const {floor,glass:{cloth}}=c
- runner(m,'rug',0,floor+.019,23.84,4.91,7.62)
- for(const {x,z,w,d,kind} of plottingRoom){
+ if(plan===plottingRoom)runner(m,'rug',0,floor+.019,23.84,4.91,7.62)
+ else runner(m,'kilim',0,floor+.019,18.44,3.17,5.56)
+ for(const {x,z,w,d,kind} of plan){
   const yaw=-Math.sign(x)*Math.PI/2
   if(kind==='chair'){
    armchair(m,x,floor,z,cloth,yaw)
@@ -1414,7 +1416,7 @@ export function* shipCabin(root,b,s,palette,lights=[]){
   else if(s.hull==='brig')wardroom(m,c,list)
   else if(s.hull==='schooner')racer(m,c,list)
   else if(s.hull==='liner')saloon(m,c,list)
-  else if((s.hull==='crown'||s.hull==='sovereign'))stateRoom(m,c,list)
+  else if(s.hull==='crown'||s.hull==='sovereign')stateRoom(m,c,list,s.hull==='crown')
   else{
    seaChest(m.at(c.bed.x,floor,c.bed.z),c.glass.paint,c.glass.cloth)
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
