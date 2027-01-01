@@ -965,21 +965,21 @@ export function script(){
  }
  for(const job of orderJobs){
   let serial=0
-  const say=(text,ref)=>{
-   if(!text||seen.has(lineKey(text)))return
+  const say=(text,ref,guest='')=>{
+   if(!text||seen.has(lineKey(text,guest)))return
    const who=ref&&resolvePerson(ref,job.giver.split('.')[0])?.name
-   add('quest.'+job.id+'.'+(++serial),text,who&&text.includes('“')?{quote:who}:who||n)
+   add('quest.'+job.id+'.'+(++serial),text,guest||(who&&text.includes('“')?{quote:who}:who||n),guest)
   }
   function steps(list){
    for(const step of list||[]){
     if(step.ifDone)steps([step.ifDone.other])
     if(step.ice)steps([step.ice])
     say(step.before,step.who)
-    say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to)
+    say(step.text,step.do==='choose'||step.do==='ask'?step.who:step.to,step.guest)
     for(const opt of step.options||[]){steps(opt.then);say(opt.after)}
    }
   }
-  say(job.offer,job.giver);say(job.rumour);steps(job.steps);say(job.after)
+  say(job.offer,job.giver,job.guest);say(job.rumour);steps(job.steps);say(job.after)
  }
  // These pages use page.voice in the same conversation as the job or crew orders.
  for(const [id,text,name,people] of workScript()){

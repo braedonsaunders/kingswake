@@ -17,12 +17,17 @@ for(const {order,quests,contacts=[]} of [cutwardens,shoalwalkers,tidecallers,red
  // A port contact is a normal job with a compulsory local hand-in. Only
  // the house sequence counts towards the next rank. Board postings are
  // optional so private offers stay between the player and the contact.
- for(const j of contacts){
-  const rank=j.rank??1
-  if(!j.id||!j.steps?.length||!j.turnIn||!order.ranks[rank-1]||!/^\w+\.(court|local|market)$/.test(j.giver))throw Error('Check port contact '+j.id)
-  const {turnIn,...job}=j
-  orderJobs.push({...job,order:order.id,rank,contact:true,steps:[...j.steps,{do:'ask',who:j.giver,text:turnIn}]})
- }
+ for(const j of contacts)orderJobs.push(contactJob(order,j))
+}
+export function contactJob(order,j){
+ const rank=j.rank??1
+ if(!j.id||!j.steps?.length||!j.turnIn||!Number.isInteger(rank)||!order.ranks[rank-1]||!/^\w+\.(court|local|market)$/.test(j.giver))throw Error('Check port contact '+j.id)
+ const {turnIn,...job}=j
+ // The host keeps their map position and ordinary conversation. A
+ // visiting speaker owns just the offer and the last reply.
+ const finish={do:'ask',who:j.giver,text:turnIn}
+ if(j.guest)finish.guest=j.guest
+ return {...job,order:order.id,rank,contact:true,steps:[...j.steps,finish]}
 }
 export const reinstatement=60
 export function rankOf(p,order){
