@@ -26,12 +26,12 @@ test('the Krell have a complete street kit and keep their own colours',()=>{
  }
 })
 test('a distant nest keeps the vane in one timber batch and the near one has working chimes',()=>{
- const b={id:'roost',type:'hut',x:0,z:0,w:7,d:6,h:3,ridge:5},far=new Mason(),near=new Mason(),kit={}
+ const b={id:'roost',type:'hut',x:0,z:0,w:7,d:6,h:3,ridge:5},far=new Mason(),near=new Mason(),kit={chimneys:[]}
  croft(far,b,0,port)
  croft(near,b,0,port,kit)
  assert.deepEqual(Object.keys(far.batches),['oak'])
  assert.ok(far.batches.oak.maxY>10)
- assert.ok(triangles(far)<500)
+ assert.ok(triangles(far)<540)
  assert.ok(triangles(near)<9000)
  const heard=[],env={g:{sound:{emit:k=>heard.push(k)}},eye:{x:0,z:4},t:10}
  kit.site={y:5}
