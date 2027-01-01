@@ -1,3 +1,5 @@
+import {lawPart} from '../shared/orcLaw.js'
+import {shores} from '../shared/harbors.js'
 import {companyVoice,factions} from '../shared/factions.js'
 import {crewKey} from '../shared/crewCalls.js'
 import {lot,turnOf,whose} from './sameEar.js'
@@ -485,8 +487,14 @@ export class Director{
   }
   for(const e of foes){
    const d=away(e,p),at=e,id=number(e.id),kind='bandit'
-   const old=this.foes.get(e.id),now_={target:e.target,hp:e.hp,wind:e.wind,waits:e.waits,x:e.x,z:e.z}
+   const old=this.foes.get(e.id),now_={fled:e.fled,surrendered:e.surrendered,target:e.target,hp:e.hp,wind:e.wind,waits:e.waits,x:e.x,z:e.z}
    this.foes.set(e.id,now_)
+   const orc=e.people==='orc'||e.handler
+   if(orc&&old&&old.hp>0&&d<32){
+    const event=e.hp<=0?'die':e.surrendered&&!old.surrendered?'surrender':e.fled&&!old.fled?'fear':
+     e.hp<old.hp?'hurt':null
+    if(event)s.bark(kind,event,{id,at,rank:2,turn:g.w.time,rest:event==='hurt'?4:8})
+   }
    if(e.hp<=0)continue
    near=min(near,d)
    if(e.target===own)hunted=true
@@ -511,6 +519,10 @@ export class Director{
    }
    // One speaker for the whole encounter, even when the watch changes.
    const cry=(key,opts)=>{
+    if(orc){
+     const bear=e.handler&&Object.values(province.tracks||{}).find(b=>b.den===e.handler&&b.hp>0&&away(e,b)<14)
+     return s.bark(kind,bear&&key==='idle'?'bear':bear&&key==='spot'?'charge':key,{id,at,...opts})
+    }
     const event=key==='spot'?'seen':key==='idle'&&opts.turn%2?'boast':key
     const voice=companyVoice(e.faction,event,id)
     if(voice)return s.bark(voice.who,voice.event,{by:factions[e.faction].name,id,at,...opts})
@@ -538,7 +550,8 @@ export class Director{
      const guard=(j?.guards||[]).filter(e=>!e.down).sort((a,b)=>away(a,at0)-away(b,at0))[0]
      const port=r.voicePort||q.district||r.port,near=guard&&away(guard,p)<45
      this.watchUntil=now+5
-     s.say(r.line,{voice:watchVoice[port]||watches[port]?.voice||voice,at:near?{x:guard.x,y:guard.y+1.6,z:guard.z}:null,rank:3,wait:2,group:'watch',subtitle:false})
+     const call=lawPart(port,r.line)
+     s.say(call?.text||r.line,{voice:call?.voice||watchVoice[port]||watches[port]?.voice||voice,at:near?{x:guard.x,y:guard.y+1.6,z:guard.z}:null,rank:3,wait:2,group:'watch',subtitle:false})
      if(r.level>0&&!this.rang){this.rang=true;s.emit('bell-alarm',{delay:.4,at:someone(p,30,46,9)})}
     }
    }else if(!(r.silence>g.w.time))this[key]=null
@@ -551,6 +564,10 @@ export class Director{
    if(d>40||e.down||!old)continue
    const kind=watchVoice[e.port]||watches[e.port]?.voice||voice,id=number(e.id)
    if(!e.target&&!chased&&d<9&&now>(this.watchUntil||0)&&now>(this.freed||0)&&this.due('patrol',now,36,65)){
+    if((e.people||shores[e.port]?.people?.[0])==='orc'){
+     if(s.bark('watch','patrol',{id,at:e,people:'orc',r:22,rest:36}))this.watchUntil=now+6
+     continue
+    }
     const lines=s.voiceList?.barks?.[kind]?.patrol
     if(!lines)continue
     const said=this.patrol??=new Map()
@@ -681,7 +698,7 @@ export class Director{
   const crowd=s.game?.folk?.length?s.game.folk:this.crowd(town)
   const by=crowd.map(q=>({q,d:away(q,p)})).filter(e=>e.d<17)
   const q=o.turn===undefined?by.sort((a,b)=>a.d-b.d)[Math.floor(random()*2)]:whose(by.filter(e=>e.d<14),e=>e.q.who?.key??e.q.voice??0,o.turn)
-  return !!q&&s.bark('folk',event,{id:q.q.voice??Math.round(q.q.x*3+q.q.z*7),at:{x:q.q.x,y:(q.q.y||0)+1.5,z:q.q.z},...o})
+  return !!q&&s.bark('folk',event,{person:q.q.who,id:q.q.voice??Math.round(q.q.x*3+q.q.z*7),at:{x:q.q.x,y:(q.q.y||0)+1.5,z:q.q.z},...o})
  }
  crowd(town){
   if(this.crowded?.town!==town){

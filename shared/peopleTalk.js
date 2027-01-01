@@ -1,9 +1,9 @@
 import {armedTool} from './arms.js'
 import {armour} from './armour.js'
-import {greet,called,voiceOf,readings} from './strangers.js'
+import {greet,called,voiceOf,readings,ownLine,warmSpeech} from './strangers.js'
 import {officerVoice} from './officerTalk.js'
 import {story} from './officers.js'
-import {crewCast} from './crewCalls.js'
+import {crewCast,orcWatch} from './crewCalls.js'
 import {ambientVoice,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
@@ -90,18 +90,21 @@ const remarks={
 }
 const bystanders=[...new Set([...crewCast,'folk-1','folk-2','folk-3','folk-4','folk-5','folk-6','qc-maude'])]
 export function remark(key,voice,said){
+ if(readings[voice])return ownLine(voice,key,said)
  const heap=(voice.startsWith('qc-')?'fr-':'')+key
  if(!bystanders.includes(voice)||!Object.hasOwn(remarks,heap))return
  return remarks[heap].find(text=>!said.has(text))
 }
 const watch={
+ read:'chart',study:'chart',tally:'chart',net:'fish',weigh:'rig',brace:'rig',relay:'fire',chef:'cook',galley:'cook',
+ rudder:'helm',steer:'helm',lookout:'watch',clap:'victory',cheer:'victory',reel:'hurt',
  canvas:'sewing',bite:'supper',wound:'hurt',smother:'fire',hammer:'damage',lash:'rig',deal:'cards',run:'guns',aim:'guns',
  pump:'flood',douse:'fire',blaze:'fire',bandage:'damage',repair:'damage',caulk:'damage',patch:'damage',carpenter:'damage',
  sponge:'guns',load:'guns',runout:'guns',powder:'guns',gun:'guns',gunner:'guns',
  trim:'rig',coil:'rig',climb:'rig',haul:'rig',splice:'rig',mend:'rig',reef:'rig',
  cook:'cook',meal:'cook',stoke:'stove',eat:'supper',cards:'cards',patience:'cards',
  nap:'sleep',doze:'sleep',sleep:'sleep',wash:'deck',scrub:'deck',swab:'deck',stone:'deck',paint:'deck',
- sound:'sound',lead:'sound',fish:'fish',angle:'fish',wheel:'helm',piano:'song',tune:'song',chart:'chart',study:'chart'
+ sound:'sound',lead:'sound',fish:'fish',angle:'fish',wheel:'helm',piano:'song',tune:'song',chart:'chart'
 }
 export function introduction(p){
  const as=p.kind,child=!!(p.child||p.kid||as==='lad'||as==='lass'||as==='cub'||p.age!=null&&p.age<16)
@@ -109,9 +112,11 @@ export function introduction(p){
  if(p.officer)return {...o,name:p.officer.name,voice:officerVoice(p.officer)}
  // Named performances keep their cues. Generated villagers carry the old
  // folk/watch reader in p.voice just like the numeric readers on the quay.
- const slot=(!p.voice||p.generated)&&ambientVoice(p)
+ const slot=p.deck!=null&&p.people==='orc'?orcWatch[p.index%orcWatch.length]:
+  (!p.voice||p.generated)&&ambientVoice(p)
  if(slot){
   o.slot=slot
+  warmSpeech(p.people)
   if(readings[slot])return {...o,name:p.name||called(o),voice:slot,old:slot.endsWith('-old')}
  }
  // A French speaker answers in French wherever they live.
@@ -127,6 +132,17 @@ export function reply(p,c,heard){
  }
  if(p.population?.at?.answer)return {text:p.population.at.answer}
  if(c.french)return frenchReply(p,c,heard)
+ if(readings[c.voice]){
+  const s=c.ship
+  if(p.deck!=null){
+   const emergency=s?.fire?'fire':s?.flood?'flood':s?.board?'board':s?.hp<s?.rating*.85||s?.rig<75?'damage':null
+   let station=watch[p.doing]||p.doing
+   if(station==='cook'&&c.luck<.5)station='stove'
+   if(p.index===0&&s?.wheel===-1&&Math.abs(s.speed)>1&&!s.anchor&&c.luck<.35)station='helm'
+   return greet({...c,deck:true,emergency,station},c.luck,heard)
+  }
+  return greet(c,c.luck,heard)
+ }
  const order=[]
  if(p.deck!=null||/^folk-/.test(c.voice)){
   if(c.times>=2)order.push('tired')

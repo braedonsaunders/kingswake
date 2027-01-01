@@ -118,7 +118,19 @@ function readers(heap,i,text=lines[heap][i]){
 }
 // Each new cast part supplies its own heaps, in recording order. Entries
 // are a subtitle or {text,direct}. Keep the existing human take numbers.
-export const readings=Object.create(null)
+export const readings=Object.create(null),streetStories=Object.create(null)
+// The server never needs to load a shore's script to advance a watch.
+let loading
+export function warmSpeech(people){
+ if(people==='orc'&&!streetStories.orc)loading??=import('./orcTalk.js').catch(()=>{loading=null})
+ return loading
+}
+export function ownLine(voice,key,heard=new Set(),roll=Math.random()){
+ const entries=readings[voice]?.[key]
+ if(!entries?.length)return
+ const list=entries.map(subtitle),fresh=list.filter(t=>!heard.has(t))
+ if(fresh.length)return fresh[floor(roll*fresh.length)%fresh.length]
+}
 const subtitle=q=>typeof q==='string'?q:q.text
 export function greetings(){
  const takes=Object.entries(lines).flatMap(([heap,l])=>l.flatMap((text,i)=>readers(heap,i,text).map(voice=>({id:heap+'-'+(i+1),text,voice}))))
@@ -146,12 +158,33 @@ function heaps(o,luck,book=lines){
  const order=luck<.3?[season,deed,sky,mine,[o.town]]:luck<.55?[season,sky,mine,deed,[o.town]]:luck<.78?[season,mine,old,[o.town],deed,sky]:[season,[o.town],deed,mine,old,sky]
  return [...order.flat(),'common']
 }
+// Urgent things first. Let a different true detail get the first word
+// on each meeting. A quiet day still leaves work, food and local news.
+const bookTown=k=>['thorn','kiln','drift'].includes(k)&&k
+function occasions(o,luck){
+ if(o.child)return [o.news,o.sky,o.season,o.part,luck<.5?'child':'rhyme','common']
+ if(o.deck)return [o.emergency,o.station,'aboard']
+ if(o.waking)return ['wake']
+ if(o.steel)return o.gear==='arms'?['arms','steel']:['steel']
+ if(o.wanted)return ['wanted']
+ if(o.news)return [o.news]
+ if(o.sky==='storm')return ['storm','wet']
+ const sky=o.wet?'wet':o.sky||o.part
+ const deeds=o.deeds||[],deed=deeds[floor(luck*7919)%deeds.length]
+ const keys=[o.job==='guard'?'guard':o.work,sky,o.occasion||o.season,o.gear||deed,
+  o.standing,o.visitor,bookTown(o.local)||o.part,o.loaded?'loaded':o.job==='angler'?'angler':o.work,o.recent||deed,o.occasion||o.season]
+ keys.push(['guest','family','beasts','lake','blessing','curse','saying','song','mourning','feast','mine','reeds','cliff','forge','oven','clay',
+  o.season==='Winter'?'ice':'net'][floor(luck*7919)%17])
+ if(o.gifts?.length)keys.push(o.gifts[floor(luck*71429)%o.gifts.length])
+ const i=floor(luck*keys.length)
+ return [...keys.slice(i),...keys.slice(0,i)].filter(Boolean)
+}
 // The next thing to say, out of what this voice has to say, and never the same
 // thing twice running.
 export function greet(o,luck,told){
- const book=readings[o.voice],list=heaps(o,luck,book)
+ const book=readings[o.voice],list=book?occasions(o,luck):heaps(o,luck)
  if(book){
-  if(o.times)list.unshift(o.times===1?'again':'tired')
+  if(o.times&&!o.news&&!o.waking&&!o.emergency&&!o.steel&&!o.wanted)list.unshift(o.times===1?'again':'tired')
   if(!list.includes('common'))list.push('common')
  }
  function mine(k){

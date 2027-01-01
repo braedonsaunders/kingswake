@@ -1,3 +1,4 @@
+import {topics,streetVoices} from './shoreTalk.js'
 import {workTalk} from '../shared/workTalk.js'
 import {armedTool} from '../shared/arms.js'
 import {hourOf} from '../shared/attend.js'
@@ -38,7 +39,7 @@ export function makePeople(g,{send,note}={}){
    s.near(q,r,visit)
   }
  }
- const audience=listeners(g,each)
+ const audience=listeners(g,each),streetVoice=streetVoices(g,each,say,blocked,remember,recent)
  function blocked(t,q,p,d){
   if(p.deck!=null)return false
   if(!t)return screened(q,p.at,g.w?.province?.sites)
@@ -103,7 +104,7 @@ export function makePeople(g,{send,note}={}){
  }
  function deeds(t){
   const {p,w}=g,list=[],s=p.ship,hold=w.province?.holds?.find(h=>h.owner===p.id)||w.province?.holds?.[0],fish=(w.fishery?.hall||[]).find(f=>f.who===p.id)
-  if(s?.victories>1)list.push('victor');if(hold)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
+  if(s?.victories>1)list.push('victor');if(hold?.owner===p.id)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
   if(p.echoes?.length>2)list.push('stones');if(Object.keys(p.jobs?.done||{}).length)list.push('kind');if(p.gold>400)list.push('rich');else if(p.gold<2)list.push('poor')
   if(p.food<30)list.push('hungry');if(s&&!s.active&&s.hp>0&&s.port===t?.port?.id)list.push('ship');if(g.dogs?.heel?.())list.push('dog')
   return list
@@ -111,12 +112,13 @@ export function makePeople(g,{send,note}={}){
  function context(p,times,news){
   const time=g.w?.time||0,hour=hourOf(time),s=g.p.ship,q=p.deck!=null?s:p.at
   const sky=weatherAt(time,q.x,q.z)
-  return {...introduction(p),times,time,hour,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
+  return {...introduction(p),...p.people==='orc'&&topics(g,p,streetVoice.news()),times,time,hour,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
    company:p.deck!=null&&g.players?.some(o=>o.id!==g.p.id&&o.ship?.id===p.deck),
    year:p.place&&g.w?yearLine(p.place,g.w):-1,deeds:g.w?deeds(g.townAt?.()):[],wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
    sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
  }
  function use(p,q,job,news){
+  streetVoice.stop()
   const now=g.clock,stop=typeof p.id==='string'&&g.w?.province?.justice?.stops?.[p.id]
   if(stop&&stop.until>g.w.time&&stop.by!==g.p.id){note('Already speaking to somebody.');return true}
   if(job){
@@ -143,7 +145,7 @@ export function makePeople(g,{send,note}={}){
   return true
  }
  let serial=0
- function say(p,text,c=introduction(p),rank=3,secs=3,line){
+ function say(p,text,c=introduction(p),rank=3,secs=3,line,group='hello'){
   const a=p.at,at={x:a.x,y:a.y+1.45,z:a.z}
   if(p.deck!=null){
    const s=g.p.ship
@@ -153,10 +155,10 @@ export function makePeople(g,{send,note}={}){
   const call=++serial,atTime=g.clock
   const caption=()=>{
    if(call!==serial||rank===1&&(g.talking||g.sound?.talking||g.clock-atTime>3))return
-   if(g.sound?.written)g.sound.written(text,{by:c.name,rank,secs})
+   if(g.sound?.written)g.sound.written(text,{by:c.name,rank,secs,group})
    else note?.(text)
   }
-  if(g.sound?.say)return g.sound.say(line||text,{caption:line?text:undefined,voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
+  if(g.sound?.say)return g.sound.say(line||text,{caption:line?text:undefined,voice:c.voice,at,rank,wait:2.5,group,by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
  function atSea(p,c,{text,line}){
@@ -223,10 +225,15 @@ export function makePeople(g,{send,note}={}){
  const mix={next:0,cry:0,his:0,hers:0,said:{}}
  // Only those close enough to hear contribute to the mix. A cry may
  // answer another across the street, but leave room for the next words.
- function alarm(port,f,time,x,y,z,woman){
+ function alarm(port,f,time,x,y,z,woman,person){
   const age=time-f?.at
+  const orc=(person?.q?.look?.people||person?.profile?.people)==='orc'
+  function call(key){
+   g.sound?.bark?.('folk',key,{person,people:'orc',at:{x,y:y+1.42,z},by:'Townsfolk',rank:2,r:18,rest:4})
+  }
   if(f?.errand&&time>=f.errand.at&&time<f.errand.at+1&&mix.next<=time){
-   g.sound?.words?.(streetCalls.whispersMen[3],{voice:'folk-1',by:'Townsfolk',at:{x,y:y+1.4,z},rank:2})
+   if(orc)call('uneasy')
+   else g.sound?.words?.(streetCalls.whispersMen[3],{voice:'folk-1',by:'Townsfolk',at:{x,y:y+1.4,z},rank:2})
    mix.next=time+5
   }
   if(age>=0&&age<1.6&&time>=mix.cry&&time>=(woman?mix.hers:mix.his)){
@@ -243,6 +250,7 @@ export function makePeople(g,{send,note}={}){
   if(!event)return
   const words=streetCalls[event],i=(mix.said[event]??Math.floor(Math.random()*words.length))%words.length
   mix.said[event]=i+1;mix.next=time+(event==='memory'?46:4.3)
+  if(orc)return call(event==='memory'?'memory':event.startsWith('whispers')?'uneasy':'alarm')
   const base=event==='memory'?i%2*3:woman?3:0
   g.sound?.words?.(words[i],{voice:'folk-'+(base+1+i%3),by:'Townsfolk',at:{x,y:y+1.42,z},rank:2})
  }
@@ -287,14 +295,16 @@ export function makePeople(g,{send,note}={}){
   asked=g.clock
   const s=g.p?.ship,q=g.walker
   if(s?.active){
+   streetVoice.stop()
    passing(g.p.deckhand?.ship===s.id?g.p.deckhand:null,s.id)
    off=null;trip??={known:new Set(s.known||[]),rough:-999,start:g.w.time}
    if(!s.anchor&&weatherAt(g.w.time,s.x,s.z).storm>.5)trip.rough=g.clock
    return
   }
-  if(q?.aboard&&s){passing(shipLocal(s,q),s.id);return}
+  if(q?.aboard&&s){streetVoice.stop();passing(shipLocal(s,q),s.id);return}
   passing(q?.deck?null:q)
   const t=q&&!q.deck&&!q.swim&&!g.p.flight&&g.townAt?.()
+  streetVoice.update(q,t,last)
   if(!t)return
   if(trip){
    const news=g.clock-trip.rough<150?'rough':trip.known.has(t.port.id)?'':'landed'
@@ -304,7 +314,7 @@ export function makePeople(g,{send,note}={}){
   if(off.town!==t.port.id||g.clock>off.until){off=null;return}
   if(g.p.justice?.level||armedTool(g.p.tool)||g.fight||g.clock-last<4||g.sound?.main?.on?.length)return
   const p=near(q)
-  if(p&&p.place===t.port.id&&!p.busy&&!business(p)&&introduction(p).voice.startsWith('folk-')&&use(p,q,null,off.news))off=null
+  if(p&&p.place===t.port.id&&!p.busy&&!business(p)&&/^(folk|orc)-/.test(introduction(p).voice)&&use(p,q,null,off.news))off=null
  }
  // Keep page choice indices intact. A job can have rewards and saved
  // decisions tied to its original index, including on a second page.

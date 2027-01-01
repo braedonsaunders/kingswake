@@ -186,7 +186,11 @@ test('bandits notice, fight and fall, and the watch speaks with its own voice',(
  d.blow({kind:'counter',id:1,enemy:'cinder-1',at:{x:4,y:4,z:0},fatal:true});assert.ok(sound.heard('emit','last-blow'),'the last of a band goes down to a sound of its own')
  g.players=[{id:1,justice:{line:'Ease the string. There’s no hunting here.',silence:20,port:'thorn',level:0},district:'thorn'}]
  d.look(g);d.look(g)
- const said=sound.log.filter(e=>e[0]==='say');assert.equal(said.length,1);assert.equal(said[0][2].voice,'watch-fort')
+ const said=sound.log.filter(e=>e[0]==='say');assert.equal(said.length,1);assert.equal(said[0][2].voice,'orc-f4')
+ assert.equal(said[0][1],g.players[0].justice.line)
+ g.players[0]={id:1,justice:{line:'That’s better. Go in peace.',silence:20,port:'west',level:0},district:'west'}
+ d.look(g)
+ assert.equal(sound.log.filter(e=>e[0]==='say').at(-1)[2].voice,'watch-quay')
 })
 test('a bear that has noticed you is a held note, and one that is coming is a fight',()=>{
  const sound=ear(),d=new Director(sound),g=voyage();sound.game=g
