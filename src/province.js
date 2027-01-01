@@ -49,10 +49,7 @@ import {makeBalloons} from './balloons.js'
 import {makeAdmirers} from './admirer.js'
 import {makeThieves} from './cutpurse.js'
 import {makeRaces} from './races.js'
-import {makeQuestFolk} from './questFolk.js'
 import {makeJobMarks} from './jobs.js'
-import {makeTollBell} from './tollBell.js'
-import {makeHandiwork} from './handiwork.js'
 import {makeQuayRooms} from './quayRooms.js'
 import {makeGreatHalls} from './greatHalls.js'
 import {makeNovember} from './november.js'
@@ -280,7 +277,7 @@ export async function province(renderer,chart,g,api,ready){
  const meetings=g.meetings=makeWaterMeetings(scene,chart,g,sites.palette,api.send)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
- const buoys=g.races=makeRaces(scene,chart,g,sites.palette),asking=g.questFolk=makeQuestFolk(scene,chart,g),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),bell=g.toll=makeTollBell(scene,chart,g),handiwork=g.handiwork=makeHandiwork(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
+ const buoys=g.races=makeRaces(scene,chart,g,sites.palette),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
  const november=g.november=makeNovember(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
@@ -437,7 +434,7 @@ export async function province(renderer,chart,g,api,ready){
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
    const busy=air||p.doing||p.down||p.lifting||aboard
-   const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
+   const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
    const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief)
@@ -521,7 +518,7 @@ export async function province(renderer,chart,g,api,ready){
     if(landing)yield
     if(landing&&farms.landing)yield* steps('farms',farms.landing(elapsed,camera))
     else g.safe('farms',()=>farms.update(elapsed,camera))
-    g.safe('drift',()=>drift.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
+    g.safe('drift',()=>drift.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0))
    }
    if(both||!nextPlace){
     const elapsed=wildTime;wildTime=0
@@ -532,7 +529,7 @@ export async function province(renderer,chart,g,api,ready){
     g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
    }
    if(landing)yield
-   g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('november',()=>november.update(dt,camera,sea.wave))
+   g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('november',()=>november.update(dt,camera,sea.wave))
    if(alternate){
     nextPlace=!nextPlace
     lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)

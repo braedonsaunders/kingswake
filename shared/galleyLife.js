@@ -1,6 +1,6 @@
 import {ships,shipOf} from './galleys.js'
 import {Y0,Y1,Y2,bridge} from './galleyDeck.js'
-import {shores} from './realm.js'
+import {shores} from './harbors.js'
 import {hourOf} from './attend.js'
 // Who lives and works aboard the Thripp galleys, what they say, and what the
 // purser would rather they did not.

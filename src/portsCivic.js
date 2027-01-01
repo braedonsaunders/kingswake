@@ -1,33 +1,20 @@
-import {Mason,sides,soot,oak,honey,gilt,lime} from './portsMason.js'
-import {flag} from './portsStreet.js'
+import {Mason,soot,oak,honey,lime} from './portsMason.js'
 import {booth,memorial,services} from './portsTrades.js'
-import {lathe} from './timbers.js'
 import {yard} from './shipwright.js'
 import {atmosphere} from './portsAir.js'
-import {towns} from '../shared/realm.js'
 const {sin,cos,PI}=Math
 
-// The charter desk is present from the first landing. Sealed petitions
-// leave a permanent, visible change on it for everyone in the shared world.
-export function charter(site,won,palette){
+export function charter(site,palette){
  const {d,l}=site
  const p=d.lots.find(p=>p.type==='charter'),{id}=p
  const b=new Mason()
  booth(b,l)
- if(id==='west')memorial(b,won)
+ if(id==='west')memorial(b)
  else services(b,id,l)
- if(won){
-  flag(b,2.08,3.16,0,2.63,2.04,l.dye)
-  lathe(b,'brass',gilt,0,3.23,0,[[.2,0],[.2,.03],[.12,.06],[.08,.13],[.15,.24],[.16,.34],[.1,.44],[.03,.5],[.0001,.56]],14)
-  for(const f of sides){
-   if(l.candle)l.candle(b,f*2.06,3,.2,2)
-   else b.lamp(f*2.06,3,.2,1.1,{glow:2})
-  }
- }
  const group=b.finish(b.batches.hull?{...yard(),...palette}:palette)
  for(const air of atmosphere(b.fx))group.add(air)
  group.position.set(p.x,p.y,p.z);group.rotation.y=PI
- group.name=towns[id].bench
+ group.name=d.port.name+' square'
  site.root.add(group);group.updateWorldMatrix(true,true);group.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
  return group
 }
@@ -59,6 +46,6 @@ export const innNames={
  west:'The Ninth Oar',oak:'The Coppice Hen',veil:'The Copper Heron',thorn:'The Lost Spur',
  cairn:'The Broken Weight',elm:'The Fox and Key',lamp:'The Green Flame',saint:'First Light',
  salt:'The Salt Hen',kiln:'The Hollow Brick',rook:'The Empty Saddle',white:'The Last Step',
- crown:'The King’s Cup',bell:'The Silver Chime',pine:'The Crooked Spar',tarn:'The Eel Wife',
+ crown:'The Founder’s Cup',bell:'The Silver Chime',pine:'The Crooked Spar',tarn:'The Eel Wife',
  drift:'The Wreck Bell',ash:'The Dancing Spark'
 }

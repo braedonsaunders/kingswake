@@ -1,3 +1,5 @@
+import {deal} from '../shared/talk.js'
+import {speaker,earn} from '../shared/regard.js'
 import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
@@ -170,7 +172,7 @@ export function siteAction(world,p,a){
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
  if(mark.talk){
-  const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?node.choices[a.choice]:null
+  const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?deal(site,mark,node.choices[a.choice],p):null
   if(!c)return
   const key=spent(site,mark,a.node,a.choice),night=isNight(w.time)
   if(!allowed(c,p,w,site,night)||c.once&&p.tales.includes(key))return
@@ -192,6 +194,7 @@ export function siteAction(world,p,a){
    book.open[id]=p.name
   }
   reward(world,p,c);tell(world,p)
+  if(mark.personId&&site.settle&&c.give?.gold&&c.cost)earn(p,{[speaker(site,mark)]:1})
   if(c.tells)world.msg(c.tells.replace('$',p.name),'success')
   if(c.go){
    const to=markAt(site,c.go)

@@ -145,6 +145,6 @@ test('both Magpies can be struck in every part of a theft and stay down',()=>{
   world.marches.strike(boatTargets(world,p.travel).find(o=>o.id===m.actor),p,90)
   assert.equal(m.s_,'fallen')
  }
- assert.ok(p.justice.renown<0)
+ assert.ok(Object.values(p.standing).some(n=>n<0))
  assert.ok(t.run(2,()=>!t.call()));assert.ok(!crewAfloat(world,t).men.length)
 })

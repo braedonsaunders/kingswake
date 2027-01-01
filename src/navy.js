@@ -19,9 +19,8 @@ import {pad,strike,cap} from './pad.js'
 import {wheel as spokes} from './padWheel.js'
 import * as T from 'three'
 import './navy.css'
-import {realmTarget} from '../shared/realm.js'
 import {
- sinkingTime,ammo,hulls,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,escort,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ sinkingTime,ammo,hulls,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -32,7 +31,6 @@ import {spars} from '../shared/hullDeck.js'
 import {buildShip,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {lakeBattle,sinkingHulls} from './navyEffects.js'
-import {flotilla} from './navyEscort.js'
 import {surveyCourse} from './chartCourse.js'
 import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
@@ -85,7 +83,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const map=mapTools(chart)
  const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
  if(g.p.ship?.active)prepareChart(g.p.ship)
- const convoy=flotilla(scene,chart,wave,g),guns=gunsight(scene,chart,wave)
+ const guns=gunsight(scene,chart,wave)
  const head=new T.Vector3(),deckAt=new T.Vector3(),from3=new T.Vector3(),turn3=new T.Quaternion()
  const keys=new Set()
  const get=id=>ui.querySelector('#nv-'+id)
@@ -107,7 +105,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const port=id=>chart.ports.find(q=>q.id===id)||harbour(g.w.province,id)
  const havens=()=>[...chart.ports,...harbours(g.w.province)]
  const sites=()=>g.w.province?.builds||[]
- const goal=()=>port(ship().bill?.to||realmTarget(g.w,g.p))
+ const goal=()=>port(ship().bill?.to||g.p.bale?.to)
  let enabled=false,page='',events,draft,tab,departure,angle,tilt,zoom,wantedAngle,wantedTilt,wantedZoom,inspect,travel,drag
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
@@ -128,7 +126,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   ui.className=page==='yard'?'':'nv-sailing'+(losing?' nv-lost':'')
   let html=''
   if(page==='yard'){
-   lock=tiedToPort(g.w,g.p)
+   lock=tiedToPort(g.p)
    if(lock)departure=s.port
    offered=friends().map(q=>q.id+q.ship).join()
    html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
@@ -699,7 +697,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   ui.hidden=true;ui.replaceChildren();fx.group.visible=false;guns.hide();aim=null
   for(const [id,m] of marks)if(!keep?.(id,m.model,m.q))m.model.dispose()
   marks.clear()
-  convoy.reset()
   if(hawser){hawser.material.dispose();dispose(hawser);hawser=null}
   if(slipway){dispose(slipway);slipway=null}
  }
@@ -1198,7 +1195,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
    save||fight.alert||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
-  const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
@@ -1209,7 +1205,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':escortPort?'Escort to '+escortPort.name:hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
@@ -1265,7 +1261,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const port=Math.max(look(-.8,90),look(-.8,150)),star=Math.max(look(.8,90),look(.8,150))
   g.note?.('Prudence has gone quiet  ·  She is looking to '+(port<star?'port':'starboard'))
  }
- function portByConvoy(){return port(escort(g.w,g.p)?.target)}
  let heard=0
  function calls(s){
   const list=g.w.fleet.events
@@ -1305,7 +1300,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
   }
   if(losing)wantedAngle+=dt*.07
-  if(!s.active&&(s.rev!==version||lock!==tiedToPort(g.w,g.p)||offered!==friends().map(q=>q.id+q.ship).join())){
+  if(!s.active&&(s.rev!==version||lock!==tiedToPort(g.p)||offered!==friends().map(q=>q.id+q.ship).join())){
    if(s.rev!==version&&(tab!=='contract'||s.hull!==draft.hull))draft=design(s)
    version=s.rev;paint()
    if(leaving>clock&&!changed(s,draft)){leaving=0;board(departure)}
@@ -1390,7 +1385,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   {const e=s.board&&enemies().find(q=>q.id===s.board.enemy);marines.update(s,e,e&&marks.get(e.id)?.model.root,g.clock,dt)}
   if(yard){slipway.position.set(local.x,0,local.z);slipway.rotation.y=-local.yaw;slipway.userData.lit.visible=g.day<.75;slipway.visible=!pier.own}
-  const tenders=convoy.update(local,!yard&&escort(g.w,g.p),g.clock,dt,g.w.time,g.day)
   punch*=Math.exp(-dt*7)
   eye(local,h,dt)
   g.fit.frame(camera)
@@ -1429,7 +1423,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    ships:ships.map(q=>{
     const {L:length,B:beam}=specs(q)
     return {id:q.id,x:q.x,z:q.z,yaw:q.yaw,speed:q.speed,length,beam}
-   }).concat(tenders)}
+   })}
  }
  function positionOf(p){
   // At one's own pier she lies along the front of it, and the planks are the town's.

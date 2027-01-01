@@ -1,3 +1,4 @@
+import {tradeRate,speaker} from './regard.js'
 import {purse} from './stores.js'
 // People at the landmarks. A conversation is a handful of pages with choices.
 // Everything a choice changes is written on the choice, so the server can
@@ -24,8 +25,20 @@ export function opening(talk,p,w,site,night){
  for(const [id,n] of Object.entries(talk.nodes))if(n.opens&&allowed(n,p,w,site,night))return id
  return talk.nodes.first?'first':Object.keys(talk.nodes)[0]
 }
+// Quote both sides of a hamlet deal from the same terms on client and server.
+export function deal(site,mark,c,p){
+ if(!mark.personId||!site.settle||!c?.give||!c.cost)return c
+ const rate=tradeRate(p,speaker(site,mark))
+ const price=(n,by)=>Math.max(1,Math.round(n*(1+by)))
+ if(c.cost.gold)return {...c,cost:{...c.cost,gold:price(c.cost.gold,-rate)}}
+ if(c.give.gold)return {...c,give:{...c.give,gold:price(c.give.gold,rate)}}
+ return c
+}
 export function choices(site,mark,node,p,w,night){
- return (mark.talk.nodes[node]?.choices||[]).map((c,i)=>({...c,i})).filter(c=>allowed(c,p,w,site,night)&&!(c.once&&p.tales?.includes(spent(site,mark,node,c.i))))
+ return (mark.talk.nodes[node]?.choices||[]).map((raw,i)=>{
+  const c=deal(site,mark,raw,p)
+  return {...c,i,...c.give?.gold&&mark.personId&&{extra:'Receive '+c.give.gold+' crowns'}}
+ }).filter(c=>allowed(c,p,w,site,night)&&!(c.once&&p.tales?.includes(spent(site,mark,node,c.i))))
 }
 // Choices still open from the opening page after an answer with no replies of its own.
 export function followUp(site,mark,hub,at,gone,p,w,night){

@@ -1,3 +1,5 @@
+import {founders} from '../shared/peoples.js'
+import {band} from '../shared/regard.js'
 import {announce,bladeNear} from './blade.js'
 import {ballImpact} from '../shared/ballImpact.js'
 import {roadTargets} from './wayfarers.js'
@@ -40,14 +42,14 @@ export function justiceBlocked(w,p,a){
  if(!p.travel)return false
  const j=p.justice
  if(held(w,p)){
-  if(a.type==='belt'||a.type==='realm'&&a.op==='track')return false
+  if(a.type==='belt')return false
   if(a.type==='fleet')w.msg('Cannot send for a ship while in custody.','',p.id)
   if(a.type==='expedition'&&a.op==='move'&&a.tool==='hands')holdTool(p,'hands')
   return true
  }
- if(a.type!=='realm'&&a.type!=='angling')return false
+ if(a.type!=='market'&&a.type!=='angling')return false
  const drawn=armed(p)&&!!jurisdiction(w,p.travel)
- if(a.type==='realm'&&a.op!=='track'&&(j?.level||drawn)){
+ if(a.type==='market'&&a.hold===undefined&&a.op!=='look'&&(j?.level||drawn)){
   w.msg(j.level?'Clear your warrant with the watch first.':'Stow your weapon before speaking.','',p.id)
   return true
  }
@@ -386,7 +388,7 @@ function station(w,d){
  const guards=beats.map((route,i)=>{
   const path=route.map(([x,z])=>({...d.world(x,z),y:d.level(x,z)}))
   const maxHp=watchHp(kind==='fort'||kind==='capital')
-  return {...path[0],port:id,id:-((d.number??w.atlas.ports.indexOf(d.port))*100+1+i),
+  return {...path[0],entry:!d.precinct&&(i===0||i===2),port:id,id:-((d.number??w.atlas.ports.indexOf(d.port))*100+1+i),
    angle:Math.PI-d.yaw,gun:i%4===2?'pistol':undefined,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
  })
  const gate=d.lots.find(l=>l.type==='gate')
@@ -528,7 +530,7 @@ function duel(w,post,g,p,now){
   return event('miss')
  }
  if(s?.evadeUntil>now){g.open=now+.7;return event('evade')}
- const rank=rankOf(p.justice)
+ const rank=rankOf(p.justice?.level?p.justice:{level:2})
  // Black powder in a hurry: plenty of balls go wide.
  if(shot&&Math.random()>rank.aim){g.open=now+.5;return event('miss')}
  const result=meet(p,s,now,g.move,cos(q.yaw+facing(q,g))),block=result==='crack'
@@ -550,7 +552,7 @@ function duel(w,post,g,p,now){
  p.hp-=n
  interruptEating(w,p,'hit')
  event(block?'crack':'hurt',n,wound)
- if(p.hp<=9&&!p.justice?.grab&&!(p.justice?.grabCool>now))beginGrab(w,post,g,p,now)
+ if(p.justice?.level&&p.hp<=9&&!p.justice?.grab&&!(p.justice?.grabCool>now))beginGrab(w,post,g,p,now)
 }
 function swordHeld(w,p,now){
  const s=w.marches.combat.stances.get(p.id)
@@ -578,18 +580,25 @@ function patrol(w,post,g,now,engaged){
   const friend=post.guards.find(o=>o!==g&&o.hp>o.maxHp*.5&&o.target===g.target&&distance(o,g)<10)
   if(friend){friend.escort=g;g.escort=g;standDown(friend);standDown(g)}
  }
- let offender,score=-Infinity
+ let offender,score=-Infinity,grudge=false
  for(const p of post.people){
   if(g.escort||!active(w,p)||p.down||w.still.has(p.id))continue
   const j=p.justice,r=distance(g,p.travel)
   const h=post.hunts.get(p.id)
   const near=j?.level>3?200:j?.level>1||g.arrival||g.rally>now?145:g.target===p.id?110:75
+  // The watch can shadow or fight somebody without issuing a warrant.
+  const feeling=band(p.standing?.[founders(post.d.port)])
+  if(g.entry&&!j?.level&&!j?.warning&&r<32&&(feeling==='Hunted'||feeling==='Distrusted')&&sight(post,g,p.travel)){
+   const s=-r-(engaged.get(p.id)||0)*20
+   if(s>score){score=s;offender=p;grudge=feeling==='Hunted'}
+   continue
+  }
   if(j?.level?!h||h.cold||distance(g,h)>near:!j?.warning||r>18&&!(g.rally>now))continue
   const count=engaged.get(p.id)||0
   // A first offence is two officers' work.
   if(j.level===1&&count>=rankOf(j).want||!j.level&&count)continue
   const s=j.level*15-r+(p.id===g.target?5:0)-count*20
-  if(s>score){score=s;offender=p}
+  if(s>score){score=s;offender=p;grudge=false}
  }
  if(g.target&&g.target!==offender?.id)standDown(g)
  if(!offender){
@@ -626,7 +635,7 @@ function patrol(w,post,g,now,engaged){
   }
   return
  }
- const p=offender,j=p.justice,q=p.travel,r=distance(q,g)
+ const p=offender,j=p.justice??={level:0,fine:0},q=p.travel,r=distance(q,g)
  const slot=engaged.get(p.id)||0,blade=!j.level||slot<rankOf(j).blades
  engaged.set(p.id,slot+1)
  g.target=p.id
@@ -658,7 +667,7 @@ function patrol(w,post,g,now,engaged){
  if(!g.wind)g.angle=facing(g,q)
  if(!p.guard)g.guarded=null
  else g.guarded??=now
- const hostile=j.pursuit&&j.grace<=now&&(armed(p)||q.swim&&j.level>=2)
+ const hostile=grudge||j.pursuit&&j.grace<=now&&(armed(p)||q.swim&&j.level>=2)
  if(!hostile)g.wind=0
  if(g.wind){
   if(g.wind-now>blows[g.move][2]){
@@ -705,7 +714,7 @@ function patrol(w,post,g,now,engaged){
   g.aimX=q.x;g.aimZ=q.z;j.nextBlow=g.wind+.04+rankOf(j).pause
   return
  }
- if(j.level&&!close||!j.level&&r>3.7){
+ if((j.level||grudge)&&!close||!j.level&&r>3.7){
   let goal=q
   const wing=slot
   if(wing&&r>11&&h&&!post.d.reserved(q.x,q.z)){

@@ -5,7 +5,6 @@
 import {streetRandom as seeded} from './streets.js'
 import {weatherAt} from './skies.js'
 import {calendar} from './season.js'
-import {spot} from './questPeople.js'
 const {hypot,sin,cos,atan2,abs,min,max,floor,ceil,round,PI}=Math
 const cell=.75,slot=43,errands=12
 // What is worth doing after dark, and what is only worth doing then.
@@ -114,17 +113,11 @@ function reasons(d,map){
  }
  return {list,mid}
 }
-// The doorway, the middle of the bar and the places reserved for a story
+// The doorway, the middle of the bar and the seats by the fire
 // must stay clear. Spread the first few out, then fill the gaps on busy days.
 function standingRoom(d,map,inn){
  const {bar,table,fireSeats}=inn.room,s=sin(bar.a),c=cos(bar.a),places=[],floor=[]
  const keep=[...fireSeats,[bar.x+1.36*s,bar.z+1.36*c]]
- // Fen stands on the floor at Still Water and the censor at Cairn's bar.
- const by=d.port.id==='west'?'floor':d.port.id==='cairn'?'bar':null
- if(by){
-  const p=spot(d,by)
-  if(p){const q=d.local(p.x,p.z);keep.push([q.x-inn.x,q.z-inn.z])}
- }
  for(let u=-inn.w/2+.6;u<inn.w/2-.5;u+=.4)for(let v=-inn.d/2+.6;v<inn.d/2-.5;v+=.4){
   const x=inn.x+u,z=inn.z+v,across=(u-bar.x)*c-(v-bar.z)*s,front=(u-bar.x)*s+(v-bar.z)*c
   if(abs(u)<.86&&v>-.2||abs(u-table.x)<table.w/2+.28&&abs(v-table.z)<1.43)continue

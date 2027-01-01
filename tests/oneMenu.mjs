@@ -19,7 +19,7 @@ const {page,snap}=v,{press,down}=thumbs(page,snap)
 const leaf=()=>page.evaluate(()=>document.querySelector('#ledger:not([hidden]) .active')?.dataset.leaf||'')
 const till=async(f,what,t=6000)=>{const end=Date.now()+t;while(Date.now()<end){if(await f())return;await wait(60)}await snap('fail');throw Error(what+' · leaf '+await leaf()+' · '+(await v.state()).mode)}
 const side=()=>page.locator('#dialog [data-grid=side]').count(),cell=()=>page.evaluate(()=>document.querySelector('.pad-at')?.dataset.cell||'')
-const order=['map','quests','gear','crafting','skills','holdings','bounties','realm']
+const order=['map','quests','gear','crafting','skills','holdings','bounties','standing']
 async function round(where,mode,trunk){
  await press('View');await till(async()=>await leaf()==='gear',where+': View opens the menu')
  assert.equal(!!await side(),!!trunk,where+': trunk')

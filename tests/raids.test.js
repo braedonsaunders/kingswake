@@ -253,7 +253,7 @@ test('a wet crew keep their wounds, lose the sacks and face both barrels and the
   assert.ok(t.run(160,()=>last.surrendered&&last.y>=0))
   assert.equal(last.act,'surrender')
   world.marches.strike(last,p,19);assert.ok(last.hp<=0)
-  assert.ok(p.justice.renown<0)
+  assert.ok(Object.values(p.standing).some(n=>n<0))
  }
 })
 test('a company can be hit at the oars, at parley, while leaving and after surrender',()=>{
@@ -270,7 +270,7 @@ test('a company can be hit at the oars, at parley, while leaving and after surre
  for(const e of u.men()){
   assert.ok(e.leaving);hit(e,900);assert.ok(e.hp<=0)
  }
- assert.ok(u.p.justice.renown<0);assert.ok(u.d.log.some(l=>l[1].includes('given up')))
+ assert.ok(Object.values(u.p.standing).some(n=>n<0));assert.ok(u.d.log.some(l=>l[1].includes('given up')))
  assert.ok(u.run(5,()=>u.ev('won').length));assert.equal(u.ev('won').length,1)
 })
 

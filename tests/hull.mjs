@@ -7,7 +7,7 @@ import {specs} from '../shared/navy.js'
 const X=-14000,Z=-2200
 let h
 const v=await voyage('hull',({p,w,world})=>{
- w.time=+(process.env.T||640);p.shipless=false;p.quests={rev:0,track:'',open:{},done:{},stays:[]}
+ w.time=+(process.env.T||640);p.shipless=false
  Object.assign(p.ship,{active:true,anchor:true,sail:0,canvas:0,x:X,z:Z,yaw:.4,speed:0,grace:1e9,ambush:1e9,total:0});h=specs(p.ship)
  const a=.4+Math.PI/2;p.travel={x:X+Math.sin(a)*14,z:Z-Math.cos(a)*14,y:-.9,yaw:a+Math.PI,pitch:0,steps:0,swim:true,depth:0};p.district=''
 },{quality:process.env.Q||'balanced'})

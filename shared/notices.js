@@ -5,7 +5,7 @@ import {campStrength} from './campLife.js'
 import {coves,captainAt} from './anchorages.js'
 import {captains,courseOf,nextCaptain,challengeFrom} from './patrols.js'
 import {wareKeys,costs,pays,wares,lot} from './market.js'
-import {shores,ids} from './realm.js'
+import {shores,ids} from './harbors.js'
 import {callsAt} from './galleys.js'
 
 export const boardAt=p=>({x:p.x+(p.opening+p.w)/4,z:p.z+2.17})
@@ -34,9 +34,9 @@ export function notices(w,id,eye,p){
  })))
  let best=0,trade=''
  for(const k of wareKeys){
-  const price=costs(w,id,k,lot);if(!price)continue
+  const price=costs(w,id,k,lot,p);if(!price)continue
   for(const to of ids){
-   const value=pays(w,to,k,lot)
+   const value=pays(w,to,k,lot,p)
    if(to!==id&&value-price>best){
     best=value-price;trade=wares[k].name+' · Buy '+lot+' here for '+price+' crowns. '+shores[to].name+' pays '+value+' today.'
    }
