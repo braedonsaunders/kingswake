@@ -129,8 +129,12 @@ export function standard(b,w,h,c){
  const cols=[-.5,-.451,-.29,-.1,.1,.29,.451,.5]
  for(let i=1;i<cols.length;i++){
   const x=cols[i-1],y=cols[i]
-  for(const [a,d] of [[0,.42],[.42,.96],[.96,1]])
-   b.face('canvas',i===1||i===7||a===.96?brass:c,point(x,d),point(y,d),point(y,a),point(x,a),.76)
+  for(const [a,d] of [[0,.42],[.42,.96],[.96,1]]){
+   const colour=i===1||i===7||a===.96?brass:c
+   const strip=[point(x,d),point(y,d),point(y,a),point(x,a)]
+   b.face('canvas',colour,...strip,.76)
+   b.face('canvas',colour,...strip.reverse())
+  }
  }
  knot(b,0,-h*.37,.13,w*.295,gilt)
  for(const f of sides)b.panel('brass',brass,f*.08*w,-h*.81,.13,.045*w,h*.29)
