@@ -255,3 +255,12 @@ def claws(sheets):
       b=first+k;d=first+(k+1)%5
       K.extend([[b-5,d-5,d],[d,b,b-5]])
  return np.array(P),np.array(N),np.array(T),np.array(K),binding
+
+def underpad(p):
+ # In metres, facing -Z. Pare the horn level with the tree and take
+ # the projecting leather and irons back to the bear's ribs.
+ x,y,z=p.T
+ seat=fade(z,-.25,-.095)*fade(z,.8,.65)
+ y-=seat*np.maximum(0,y-1.414)
+ flank=fade(z,-.16,.01)*fade(z,.63,.48)*fade(y,.16,.34)
+ x-=flank*np.sign(x)*np.maximum(0,abs(x)-.371)

@@ -1,3 +1,6 @@
+import {makePerson} from './people.js'
+import {dressed as uniform} from './figures.js'
+import {fitTeam} from './workingBeasts.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -103,7 +106,7 @@ const reinMat=new T.MeshStandardMaterial({color:hide})
 const start=vector(),end=vector(),a=vector(),b=vector(),up=vector(0,1,0),joint=new T.Object3D()
 const hame=vector(),pad=vector()
 function rein(root,lines,s,animal,hand,over){
- root.worldToLocal(animal.bones.head.localToWorld(start.set(s*.082,-.193,-.31)))
+ root.worldToLocal(animal.bones.head.localToWorld(start.set(s*.082,-.193,animal.kind==='buck'?-.137:-.31)))
  root.worldToLocal(hand.localToWorld(end.set(0,-.083,0)))
  if(over){
   root.worldToLocal(harnessPoint(animal,hame,s*.27,1.723,-.358))
@@ -182,7 +185,8 @@ function runners(wheels){
 // what moves about it: wheels, shafts, the horse and whoever has the reins.
 export function coach(kind,look){
  const horse=kind==='horse',wagon=kind==='wagon',spec=fits[kind]
- const root=new T.Group(),animal=wagon?null:makeBeast('horse')
+ const mount=horse&&look?.mount==='buck'?'buck':kind==='buggy'&&look?.mount==='moose'?'moose':null
+ const root=new T.Group(),animal=wagon?null:makeBeast(mount||'horse',{scale:mount==='buck'?1.34:mount==='moose'?.88:1})
  const get=(k,f)=>{if(!models.has(k))models.set(k,f());return models.get(k).clone()}
  const base=horse?null:ride(kind,wagon?far=>forgeWagon(shop,spec,far):null);if(base)root.add(base.root)
  let tack,lines,traces,sled
@@ -190,7 +194,7 @@ export function coach(kind,look){
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0
  if(animal){
   root.add(team);team.position.z=spec?.shafts?.pivot||0;team.updateMatrix();team.matrixAutoUpdate=false
-  tack=dressHorse(animal,horse)
+  tack=mount?fitTeam(animal,root):dressHorse(animal,horse)
   animal.group.position.z=hitch;animal.group.updateMatrix();animal.group.matrixAutoUpdate=false;team.add(animal.group)
   if(!horse){
    traces=new T.InstancedMesh(leather,reinMat,2);traces.frustumCulled=false;traces.matrixAutoUpdate=false;team.add(traces)
@@ -286,12 +290,20 @@ export function coach(kind,look){
    return
   }
   still=0;root.matrixWorldAutoUpdate=true
-  if(!person){person=dressed(p,!!original);root.add(person.group)}
+  if(!person){
+   if(p.watch){
+    person=makePerson('settler','guard')
+    person.hat=uniform(person.group,'guard',p.watch)
+   }else person=dressed(p,!!original)
+   root.add(person.group)
+  }
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})
   const b=person.bones;leaning+=((horse?-steering*.064:-(v.turn||0)*speed*.012)-leaning)*(1-Math.exp(-dt*6))
   if(horse){
    // In the saddle: wherever it is just now, and a little forward at a gallop.
-   const h=animal.bones.hips;h.updateMatrix();seat.set(0,1.74-animal.rest.y,.17-animal.rest.z).applyMatrix4(h.matrix);rise.copy(seat)
+   const h=animal.bones.hips;h.updateMatrix();seat.set(0,(mount?1.24:1.74)-animal.rest.y,(mount?.105:.17)-animal.rest.z).applyMatrix4(h.matrix)
+   if(mount)seat.multiplyScalar(1.34)
+   rise.copy(seat)
   }
   sit(person,horse?[seat.x,seat.y,seat.z]:spec.hip,horse?{first,thigh:.62,calf:-.84,apart:.66,lean:animal.bones.hips.rotation.x,roll:animal.bones.hips.rotation.z}:{first,thigh:spec.thigh,calf:spec.calf,roll:leaning})
   b.chest.rotation.x=(horse?-.13-.014*speed:-.03)-.04*stride*(horse?1:.4);b.head.rotation.x=.09
@@ -303,11 +315,13 @@ export function coach(kind,look){
   }else for(const s of [-1,1]){
    const at=horse?[s*.1,rise.y+.22,rise.z-.42]:spec.hands[(s+1)/2]
    if(horse){b['calf'+s].rotation.z=-s*.28;b['foot'+s].rotation.z=-s*.32}
+   if(mount==='buck'&&s===1)at.splice(0,3,.57,rise.y+.39,-.19)
    take(person,s,at,[0,-.1,-1]);person.grasp(s,1)
-   rein(root,lines,s,animal,b['hand'+s],spec?.over)
+   rein(root,lines,s,animal,b['hand'+(mount==='buck'?-1:s)],spec?.over)
   }
+  tack?.perch?.(person,t)
  }
  return {root,update,passengers,get rider(){return person},
-  gather(){if(animal&&person)for(const s of [-1,1])rein(root,lines,s,animal,person.bones['hand'+s],spec?.over)},
-  dispose(){person?.hat?.release?.();for(const seat of places||[])seat.model?.hat?.release?.();base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
+  gather(){if(animal&&person)for(const s of [-1,1])rein(root,lines,s,animal,person.bones['hand'+(mount==='buck'?-1:s)],spec?.over)},
+  dispose(){tack?.dispose?.();person?.hat?.release?.();for(const seat of places||[])seat.model?.hat?.release?.();base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
 }

@@ -1,3 +1,5 @@
+import {castDrift} from './encounters.js'
+import {refuge} from '../shared/encounters.js'
 import {give as credit,reward as award} from './goods.js'
 import {bottleAt,adrift,hoards,hoardIds,letters,wishes,strays} from '../shared/treasure.js'
 import {siteById,sites} from '../shared/sites.js'
@@ -58,18 +60,16 @@ export function tickDrift(world){
   if(!boat||p.hp<=0)continue
   for(const o of list.slice())if(hypot(o.x-boat.x,o.z-boat.z)<adrift[o.k].near+(boat.length||16)*.3)meet(world,p,o)
   if(!whole)continue
-  if(s.driftAt===undefined)s.driftAt=t+70+random()*60
-  if(t<s.driftAt||Math.abs(boat.speed||0)<1.6||list.length>5||w.fleet?.enemies?.some(e=>e.hp>0&&hypot(e.x-boat.x,e.z-boat.z)<900))continue
   const night=isNight(t),kinds=Object.entries(adrift).filter(([,o])=>!o.night||night)
-  let k=random()*kinds.reduce((a,[,o])=>a+o.odds,0),kind=kinds.find(([,o])=>(k-=o.odds)<=0)?.[0]||'bottle'
+  castDrift(world,p,kinds,kind=>{
   for(let i=0;i<14;i++){
    const a=(boat.yaw||0)+(random()-.5)*1.1,d=170+random()*150,x=boat.x+sin(a)*d,z=boat.z-cos(a)*d
-   if(atlas.fast(x,z)>-1.6||townAt(atlas,x,z)||sites.some(q=>hypot(q.x-x,q.z-z)<q.r+20))continue
+   if(refuge(world,{x,z},true)||atlas.fast(x,z)>-1.6||townAt(atlas,x,z)||sites.some(q=>hypot(q.x-x,q.z-z)<q.r+20))continue
    list.push({id:floor(t*10)+'.'+floor(random()*1e4),k:kind,x:+x.toFixed(1),z:+z.toFixed(1),a:+(random()*6.28).toFixed(2),t:t+260})
    world.emit({type:'adrift',only:p.id,k:kind,x,z})
-   break
+   return true
   }
-  s.driftAt=t+190+random()*170
+  })
  }
 }
 export function takeBottle(world,p,id){

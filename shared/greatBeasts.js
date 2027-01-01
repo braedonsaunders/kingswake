@@ -13,6 +13,10 @@ const hound={kind:'barrowhound',name:'Barrow-hound',voice:'dog-bark',dark:true,r
  hint:'Something in the mist is wearing a collar.',
  moves:['leap','tear','rake','savage'],
  quarry:{hp:104,body:[.32,.63,1.09],head:[.7,1.08,.25],warn:18,run:8.2,pelt:1}}
+const drake={kind:'marshdrake',name:'Marsh-drake',water:true,r:64,voice:'huff',
+ hint:'A ridge of scales. Turn for deep water or guard against the jaws.',
+ moves:['surge','snap','lash','snap'],
+ quarry:{hp:142,body:[.39,1.04,.67],head:[1.46,.48,.32],warn:24,run:5.1,meat:7,hide:3}}
 const bark={kind:'barkback',name:'Barkback',wood:true,scale:.56,r:30,voice:'huff',
  hint:'Watch the long arm. A barkback sleeps by day.',
  moves:['swipe','maul','stamp','swipe'],
@@ -59,6 +63,9 @@ for(const [j,{x,z}] of [...Object.values(groves),{x:-30969,z:3098},{x:-30716,z:3
  for(let i=0;i<3;i++)shoots[i||j?'shoot'+j+i:'entling']={...small,x:x+2.6*Math.sin(i*2),z:z+2.6*Math.cos(i*2),scale:.88+i*.09,twig:i}
 }
 export const dens={
+ marshdrake:{...drake,x:-14957,z:93},
+ silt:{...drake,x:15890,z:4315},
+ rushes:{...drake,x:-8498,z:-12640},
  ...groves,...shoots,
  quarrywarden:{name:'Quarry-Warden',gift:'stoneskin',wood:true,x:-20525,z:-7411,r:36,voice:'fall',
   hint:'Fire dries the moss. A maul or a heavy cut breaks the plates. Hide behind fallen stone.',
@@ -72,7 +79,7 @@ export const dens={
  pound:{...bear,x:-33454,z:-3064},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
  pines:{...hound,x:-13398,z:926,fog:true},
- vesksnapper:{name:'Reed-Hold snapper',x:-28696,z:513,r:78,water:true,voice:'slap',
+ vesksnapper:{name:'Reed-Hold snapper',x:-29760,z:360,r:78,water:true,voice:'slap',
   hint:'Keep beside the shell for shelter. Pull hard at the oars to break free.',
   moves:['surge','snap','lash','buck'],
   quarry:{hp:192,body:[.73,1.03,.96],head:[1.22,.82,.25],warn:24,run:3.6,meat:9,hide:2}},

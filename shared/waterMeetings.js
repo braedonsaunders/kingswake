@@ -1,3 +1,4 @@
+import {crossings,hail} from './crossings.js'
 import {oddities,kettleAt} from './lakeOddities.js'
 import {hazards,hazardPrompt,canHelp} from './lakeHazards.js'
 import {DAY} from './skies.js'
@@ -34,6 +35,7 @@ export function compassOf(dx,dz){
 }
 
 export const MEETING_KINDS={
+ ...crossings,
  ...hazards,
  ...oddities,
  moose:{
@@ -254,7 +256,8 @@ const ease=x=>{const k=clamp(x);return k*k*(3-2*k)}
 // Significant wave height in metres, from the same forecast as the lake itself.
 export const meetingSea=(w,x,z)=>seaAt(x,z,w?.time||0).height
 
-export function meetingPrompt(m,isShip=false,playerId=0,t=0){
+export function meetingPrompt(m,isShip=false,playerId=0,t=0,speed=0){
+ if(crossings[m?.kind])return hail(m,t,speed)
  const def=MEETING_KINDS[m?.kind]
  if(!def)return ''
  if(hazards[m.kind])return hazardPrompt(m,t)
@@ -657,11 +660,12 @@ export function meetingAt(m,t,out={}){
   return out
  }
 
- out.x=m.x0;out.z=m.z0;out.yaw=baseYaw;out.speed=0;out.lookBack=0;out.submerge=0;out.fade=1;out.age=age;out.left=left
+ out.x=m.x0+(m.vx||0)*age;out.z=m.z0+(m.vz||0)*age;out.yaw=baseYaw;out.speed=0;out.lookBack=0;out.submerge=0;out.fade=1;out.age=age;out.left=left
  return out
 }
 
 export function canMeetAction(m,pos,t,isShip=false,playerId=0){
+ if(m?.kind==='reeds'&&t<m.t0+6)return false
  if(!m||!pos)return false
  if(hazards[m.kind])return canHelp(m,pos,t,isShip)
  if(m.kind==='sofa'){
@@ -685,6 +689,16 @@ export function canMeetAction(m,pos,t,isShip=false,playerId=0){
 
 // The encounter stays with the fighter, so a change of watch cannot leave
 // a second prompt on the same boat.
+export function armedAtOars(w,p){
+ if(overhead(w,p.id))return true
+ const q=p.travel
+ if(!q?.row)return false
+ for(const id in w.province.tracks){
+  const e=w.province.tracks[id]
+  if(e.hp>0&&(e.kind==='vesksnapper'||e.kind==='marshdrake')&&hypot(e.x-q.x,e.z-q.z)<38)return true
+ }
+ return false
+}
 export function overhead(w,id){
  return w.province?.enemies?.find(e=>e.hp>0&&!e.index&&e.shadow&&e.shadow.who===id&&e.shadow.phase!=='leave')
 }

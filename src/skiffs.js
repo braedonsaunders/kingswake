@@ -1,4 +1,4 @@
-import {overhead} from '../shared/waterMeetings.js'
+import {armedAtOars} from '../shared/waterMeetings.js'
 import {caveNear} from '../shared/caves/index.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
@@ -21,7 +21,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  let waterMaterial
  let boat=null,asked=0,told=-1,sent='',swell=0,shy=0,dryAt=0
  const all=()=>land().skiffs||{},rowing=()=>g.walker?.row?g.walker:null
- const free=k=>(!k||k==='sword'||k==='bow')&&!!overhead(g.w,g.p.id)
+ const free=k=>(!k||k==='sword'||k==='bow')&&!!armedAtOars(g.w,g.p)
  const armed=()=>!!rowing()&&!g.walker.seat&&g.p.tool!=='hands'&&free(g.p.tool)
  const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
  // --- Afloat ------------------------------------------------------------------
@@ -84,7 +84,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  function tell(q){
   if(g.clock-told<.074)return
   told=g.clock
-  if(q.seat)return send('expedition',{op:'move',x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch,tool:g.p.tool,guard:false,aim:!!g.aim})
+  if(q.seat)return send('expedition',{op:'move',x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch,tool:g.p.tool,guard:!!g.p.guard,aim:!!g.aim})
   const n=(v,k=1e3)=>Math.round(v*k)/k,b=boat,[a,c]=[sin(b.yaw),-cos(b.yaw)]
   send('skiff',{op:'move',tool:g.p.tool,guard:!!g.p.guard,aim:!!g.aim,...g.footsteps?.packet(q),x:n(b.x),z:n(b.z),yaw:n(b.yaw,1e4),v:n(b.vx*a+b.vz*c),l:n(b.l),r:n(b.r),look:n(q.yaw,1e4),pitch:n(q.pitch,1e4)})
  }

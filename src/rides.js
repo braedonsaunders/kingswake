@@ -5,9 +5,7 @@ import {asset} from './asset.js'
 import {bump,enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {burning} from './flames.js'
-// The carts as they were built. The models are made
-// after free ones, and public/rides/CREDITS.md says whose. Everything here is
-// measured on the model itself, in metres from its middle on the ground. Forward is -z.
+// Built by tools/wild/wain.mjs. Forward is -z.
 export const fits={
  wagon:{box:[1.1,2.24,1.95],
   wheels:[[-.81,.404,-1.25,-1],[.81,.404,-1.25,1],[-.81,.404,1.25,-1],[.81,.404,1.25,1]],
@@ -16,11 +14,11 @@ export const fits={
  buggy:{box:[1,2.4,1.5],
   wheels:[[-.722,.526,-.761,-1],[.722,.526,-.761,1],[-.722,.563,.76,-1],[.722,.563,.76,1]],
   hip:[.21,1.375,.29],thigh:1.42,calf:-1.02,hands:[[.12,1.56,-.12],[.3,1.56,-.12]],over:[0,1.4,-.83],
-  shafts:{z:-.805,y:9,pivot:-.761,horse:-2.3,hook:[.261,.714,-1.294],spread:.0655,lift:[.012,.013,0]},lamps:[[-.418,1.13,-.69,1.7],[.418,1.13,-.69,1.7]]},
+  shafts:{pivot:-.761,horse:-2.3,hook:[.261,.714,-1.294]},lamps:[[-.54,1.54,-.92,1.7],[.54,1.54,-.92,1.7]]},
  carriage:{box:[1.1,3.4,2.1],
   wheels:[[-.665,.623,-1.254,-1],[.665,.623,-1.254,1],[-.73,.76,1.256,-1],[.73,.76,1.256,1]],
   hip:[.3,2.01,-.72],thigh:1.38,calf:-1.0,hands:[[.2,2.19,-1.12],[.4,2.19,-1.12]],over:[0,2.14,-1.8],
-  shafts:{z:-1.78,y:1.1,pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303],spread:.0205,lift:[-.02,-.02,-.02]},lamps:[[-.61,2.36,-.44,2.2],[.61,2.36,-.44,2.2]]},
+  shafts:{pivot:-1.254,horse:-3.2,hook:[.299,1.007,-2.303]},lamps:[[-.54,1.79,-1.56,2.2],[.54,1.79,-1.56,2.2]]},
 }
 const names=['.glb','.1.glb','.2.glb'],shelves=new Map()
 let gpu,reader
@@ -35,45 +33,14 @@ export function requestRide(kind){
  bump('ride:'+kind+':2',PRI.FIRST)
 }
 const loader=()=>reader??=Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([{GLTFLoader},{MeshoptDecoder}])=>(()=>{const m=new T.LoadingManager();m.setURLModifier(asset);return new GLTFLoader(m).setKTX2Loader(transcoder(gpu)).setMeshoptDecoder(MeshoptDecoder)})())
-// The shafts belong to the front axle and turn with it. They are the pieces of
-// the body that lie wholly ahead of a line.
-function part(mesh,scene,{z,y,pivot,horse,hook,spread,lift},lod){
- const g=mesh.geometry,p=g.attributes.position,index=g.index.array,n=p.count,up=new Uint32Array(n),same=new Map(),v=new T.Vector3()
- mesh.updateWorldMatrix(true,false)
- const find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},far=new Float32Array(n).fill(-1e9),high=new Float32Array(n).fill(-1e9)
- for(let i=0;i<n;i++){v.fromBufferAttribute(p,i);const key=v.x+','+v.y+','+v.z,at=same.get(key);if(at==null)same.set(key,i);up[i]=at??i}
- for(let i=0;i<index.length;i+=3){const a=find(index[i]);up[find(index[i+1])]=a;up[find(index[i+2])]=a}
- for(let i=0;i<n;i++){const r=find(i);v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);far[r]=Math.max(far[r],v.z);high[r]=Math.max(high[r],v.y)}
- const lots=[[],[]];for(let i=0;i<index.length;i+=3){const r=find(index[i]);lots[+(far[r]<z&&high[r]<y)].push(index[i],index[i+1],index[i+2])}
- if(!lots[1].length)return
- // Open out the curved shafts to pass through the leather tugs. Keep the
- // crossbar, swingletree and all their fittings in their original positions.
- const inv=mesh.matrixWorld.clone().invert(),fit=new T.BufferAttribute(new Float32Array(n*3),3)
- for(let i=0;i<n;i++){
-  const r=find(i);v.fromBufferAttribute(p,i)
-  if(far[r]<z&&high[r]<y){
-   v.applyMatrix4(mesh.matrixWorld)
-   const w=T.MathUtils.smoothstep(hook[2]-.05-v.z,0,hook[2]-horse-.25)
-   v.x+=Math.sign(v.x)*spread*w;v.y+=lift[lod]*w
-   v.applyMatrix4(inv)
-  }
-  fit.setXYZ(i,v.x,v.y,v.z)
- }
- g.setAttribute('position',fit)
- const own=list=>{const o=new T.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(new T.BufferAttribute(new Uint32Array(list),1));o.computeBoundingSphere();return o}
- const node=new T.Group(),front=new T.Mesh(own(lots[1]),mesh.material);node.name='shafts';node.position.z=pivot
- front.applyMatrix4(mesh.matrixWorld);front.position.z-=pivot;node.add(front);mesh.geometry=own(lots[0]);scene.add(node)
-}
 async function open(kind,i){
  const run=async()=>(await loader()).loadAsync('/rides/'+kind+names[i])
- const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:true,track:false,run})),bodies=[]
+ const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:true,track:false,run}))
  scene.traverse(o=>{
   if(!o.isMesh)return
-  const glass=o.material.name==='glass';o.castShadow=!glass;o.receiveShadow=true;o.isGoods=true;o.renderOrder=glass?3:0
-  if(!glass){for(const k of ['map','normalMap','roughnessMap','aoMap'])if(o.material[k])o.material[k].anisotropy=i?4:8;if(o.parent?.name==='body'||o.parent?.parent?.name==='body')bodies.push(o)}
-  else{o.material.depthWrite=false;o.material.opacity=.055;o.material.roughness=.03}
+  o.castShadow=o.receiveShadow=o.isGoods=true
+  for(const k of ['map','normalMap','roughnessMap','aoMap'])if(o.material[k])o.material[k].anisotropy=i?4:8
  })
- const shafts=fits[kind]?.shafts;if(shafts)for(const m of bodies)part(m,scene,shafts,i)
  return scene
 }
 // Every copy of a model shares it. A level is fetched when somebody first comes

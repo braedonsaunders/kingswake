@@ -198,7 +198,8 @@ export class Director{
    }
   }
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
-  put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
+  const hush=g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
+  if(!hush)put('birds',(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   // A cedar swamp drips, and swallows everything else.
   if(outdoors&&!afloat&&!town&&land?.kind){
    if(this.bush===undefined||now>this.bushAt||away(this.bushP,p)>12){const st=standAt(land,p.x,p.z,p.y||0);this.bush=st.kind==='cedar_swamp'?st.strength:0;this.bushAt=now+4;this.bushP={x:p.x,z:p.z}}
@@ -274,7 +275,7 @@ export class Director{
    else if(b.kind==='cottage')put('fire',home===b?.3:.16,{x:b.x,y:(b.y??p.y)+.6,z:b.z,r:9})
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
-  if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
+  if(outdoors&&!hush)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
   if(!ship&&own.worn?.head==='stoveHead'&&g.pace>.75&&!g.swim&&this.due('stove',now,2,3.6))s.emit('hiss',{v:.16})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
@@ -619,7 +620,7 @@ export class Director{
   if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
-   const beast={vesksnapper:'slap',barrowhound:'dog-whine',warbear:'huff',irontusk:'moose',redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
+   const beast={marshdrake:'slap',vesksnapper:'slap',barrowhound:'dog-whine',warbear:'huff',irontusk:'moose',redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
    const key=beast||(m.fatal?'dying':m.wound.part==='chest'&&m.wound.hard?'winded':'pain')+'-'+voice
    put(key,1.16,{rate:beast&&['fox','hare','raccoon'].includes(voice)?1.48:1,r:60})
    if((m.gun||m.move==='shot')&&!m.told)thud()
