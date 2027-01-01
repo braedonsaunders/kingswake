@@ -535,13 +535,18 @@ const make={
   rubble(m,x,y-.28,z,2.05,1.61,2,rnd)
   for(let i=0;i<16;i++){
    const r=.9-Math.min(i,12)*.045
-   m.round('rock',i%2?0x954d35:0x874531,x,y+1.3+i*.18,z,r,.179,r-.04,12)
-   if(i%4===0)m.round('plain',iron,x,y+1.3+i*.18,z,r+.019,.065,r+.02,12)
+   // Clay throat with a dry stone jacket below the hot lip.
+   const v=y+1.3+i*.18
+   m.round('rock',i<12?dark:clay,x,v,z,r,.18,i<12?r-.042:r,10)
+   if(i<12)for(let j=0;j<9;j++){
+    const a=(j+.5*(i%2))*tau/9
+    m.at(x,v,z,a).box('rock',rock[(i+3*j)%rock.length],0,.094,r-.024,r*.701,.17,.14)
+   }
   }
   m.round('rock',old,x,y+4.15,z,.49,.2,.48,12)
   m.round('plain',0x251914,x,y+4.34,z,.31,.02)
   m.box('plain',0x150f0b,x,y+.41,z+1.015,1.05,.78,.1)
-  m.box('plain',iron,x,y+1.23,z+1.06,1.56,.14,.22)
+  m.box('rock',rock[1],x,y+1.15,z+1.06,1.58,.29,.29)
   for(const f of sides)m.box('rock',clay,x+.63*f,y+.35,z+1.06,.23,.86,.26)
   m.put('embers',x,y+.43,z+1.13,0,[.9,.65,.72]);m.fire(x,y+.47,z+1.12,.8,.55,{n:7})
   m.effect('halo',x,y+.74,z+1.17,1.35,.86)
@@ -809,11 +814,11 @@ const make={
   const y=max(g(-1.6,-.9),g(1.6,-.9),g(-1.6,.8),g(1.6,.8)),dye=flags[(b.id*3)%flags.length]
   for(const x of [-1.62,1.62]){post(m,g,x,-1,y+2.62,.075);post(m,g,x,.78,y+2.3,.065);m.beam('oak',old,[x,y+2.58,-1.05],[x,y+2.26,.86],.08,.08)}
   pole(m,[-1.8,y+2.6,-1],[1.8,y+2.6,-1],.05,old);pole(m,[-1.8,y+2.28,.8],[1.8,y+2.28,.8],.045,old)
-  marketFrame(m.at(0,y,-.32),m.style)
+  marketFrame(m.at(0,y,-.32),m.style,1.62)
   for(let j=0;j<8;j++){
-   const x=(j-4)*.45,fall=y+2.26+.022*cos(j*3)
-   m.face('canvas',m.style.cloth,[x,fall,1.1],[x+.45,fall,1.1],[x+.45,y+2.68,-1.05],[x,y+2.68,-1.05],.74)
-   m.face('canvas',dye,[x,fall,1.1],[x+.225,fall-.21,1.12],[x+.45,fall,1.1])
+   const x=(j-4)*.45,fall=y+2.26+.026*cos(j*1.5),end=y+2.26+.026*cos((j+1)*1.5)
+   m.face('canvas',m.style.cloth,[x,fall,1.1],[x+.45,end,1.1],[x+.45,y+2.68,-1.05],[x,y+2.68,-1.05],.74)
+   m.face('canvas',dye,[x,fall,1.1],[x+.225,fall-.21,1.12],[x+.45,end,1.1])
   }
   // The counter, boarded in front, and shelves of what there is.
   for(let i=0;i<20;i++)m.box('oak',pick([ash,old,shake[1]],rnd),-1.52+i*.16,y-.05,.72,.152,.86,.03,.8);for(let i=0;i<4;i++)m.box('oak',pick([raw,ash],rnd),0,y+.82,.03+i*.2,3.24,.05,.195,.9);for(const x of [-1.5,0,1.5])post(m,g,x,.1,y+.82,.045,{square:true})

@@ -176,10 +176,10 @@ export function boundary(b,style,a,e){
 }
 
 // What crowns a stall can be seen over the heads of a crowd.
-export function marketFrame(b,style){
+export function marketFrame(b,style,half=1.78){
  const {id,rim,wood}=style
  for(const f of sides){
-  const m=b.at(f*1.78,2.32,1.12)
+  const m=b.at(f*half,2.32,1.12)
   if(id==='krell'){
    // Pinions spread away from the upright.
    for(let i=0;i<5;i++){
@@ -193,7 +193,7 @@ export function marketFrame(b,style){
    for(const y of [-1.57,-.75,-.13])m.box('oak',0x322722,0,y,-.12,.24,.21,.29)
    m.beam('oak',wood,[0,-.66,0],[-f*.68,.03,0],.165)
   }else if(id==='elf'){
-   const arc=Array.from({length:13},(_,i)=>[-f*(1.78-1.78*cos(i*PI/24)),-.63+.96*sin(i*PI/24),.06])
+   const arc=Array.from({length:13},(_,i)=>[-f*(half-half*cos(i*PI/24)),-.63+.96*sin(i*PI/24),.06])
    m.tube('oak',rim,arc,.071,7)
    for(let i=1;i<5;i++)m.put('herbs',-f*i*.35,-.21,.016,i,.68)
   }else if(id==='gral'){
