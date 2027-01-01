@@ -5,6 +5,7 @@ import {fittings} from './peoples/fittings.js'
 import {drawProp} from './settle/props.js'
 import {makePerson} from './people.js'
 import {master,wear} from './figures.js'
+import {wearHat} from './hats.js'
 import {outfit} from './wardrobe.js'
 import {burning} from './flames.js'
 import {snowTracks} from './snowTracks.js'
@@ -43,11 +44,11 @@ function trampled(root){
  finish(0)
 }
 function child(i,palette){
- const p=makePerson('merchant',i?'maid':'rover')
- const look=outfit(i?'maid':'rover',()=>i?.21:.62)
- wear(p,'skater'+i,{...look,wear:['tunic','hood','trousers','boots'],beard:null,top:i?0xb13523:0x245471,second:0xdf9437})
- p.group.scale.setScalar(i?.68:.74)
- p.bones.head.scale.setScalar(1.19)
+ const kind=i?'lass':'lad',p=makePerson('merchant',kind)
+ const look=outfit(kind,()=>i?.21:.8),hat={name:i?'fur':'coif',tint:i?0x65271b:0xb69761,lean:0}
+ wear(p,'skater'+i,{...look,wear:['tunic','trousers','boots'],hat,top:i?0xb13523:0x245471,second:0xdf9437})
+ wearHat(p.group,kind,hat)
+ p.group.scale.setScalar(i?.72:.76)
  for(const s of [-1,1]){
   const blade=new Mason()
   blade.tube('plain',0x596378,[[0,-.11,.08],[0,-.13,.03],[0,-.13,-.18],[0,-.072,-.24]],.016,6)
@@ -85,6 +86,23 @@ function* dress(root,palette,people){
   m.fire(x,1.11,z,.58,.81,{smoke:.45,halo:5})
  }
  for(const [x,z,a] of [[-3.39,14,.23],[3.54,25.29,-.37],[4.1,6.35,.34]])drawProp({b:m},{type:'sledge',x,z,a,_y:.01})
+ // A meal on two barrels. People come here from the stalls to eat.
+ for(const [i,x,z] of [[0,3.32,11.67],[1,-3.26,19.57]]){
+  const b=m.at(x,0,z,i?.21:-.17)
+  for(const side of [-1,1])b.put('barrel',0,0,side*.55,.26,1)
+  for(const side of [-1,1])b.box('oak',0x804933,side*.21,.88,0,.41,.054,2.05)
+  b.box('canvas',0x9c281d,0,.94,0,.93,.014,.78)
+  for(let j=0;j<7;j++)b.put(j>4?'bowl':'loaf',.21*sin(j*3.8),.96,-.79+.25*j,j*47,1.23)
+  b.put('pitcher',-.23,.96,.02,0,1.08)
+  b.put('apple',.23,.97,.26,1,1.36)
+  for(const side of [-1,1]){
+   const p=master(makePerson('merchant',side===1?'goodwife':'sailor'),'meal'+i+side)
+   p.group.position.set(...b.point(.06*side,0,1.37*side))
+   p.group.rotation.y=b.a+(side>0?0:PI)
+   people.push({p,i:45+i+side,buy:true})
+  }
+  yield
+ }
  const {wares,covers,...fx}=m.fx
  root.add(m.finish(palette),wares.finish(palette),burning(Object.entries(fx).flatMap(([kind,list])=>list.map(q=>[kind,...q]))))
  for(const {p} of people)root.add(p.group)
@@ -124,7 +142,7 @@ export function village(palette){
    if(skate){
     const a=t*.32+i*PI,x=2.05*cos(a),z=15+10*sin(a)
     m.position.set(x,.048,z)
-    m.rotation.set(.094,atan2(2.05*sin(a),-10*cos(a)),.055*cos(t*4+i),'YXZ')
+    m.rotation.set(-.11,atan2(2.05*sin(a),-10*cos(a)),.055*cos(t*4+i),'YXZ')
     p.update(t+i,.18,0,false,{id:51+i},t,chart)
     for(const s of [-1,1]){
      p.bones['arm'+s].rotation.z=s*(.8+.24*sin(4*t))
