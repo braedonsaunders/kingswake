@@ -6,13 +6,16 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {Tailor,unfold} from '../src/tailor.js'
 import {kinds,garments,heads,measure,together,tall,wide,dress,facesFor} from '../src/kinds.js'
-import {wardrobe,decent} from '../shared/looks.js'
+import {dweller} from '../shared/peoples.js'
+import {outfit} from '../src/wardrobe.js'
+import {livery} from '../src/bandColours.js'
+import {wardrobe,decent,tidyLook} from '../shared/looks.js'
 
 const file=n=>new URL('../public/folk/'+n,import.meta.url),read=n=>unfold(new Response(readFileSync(file(n)))),kept=new Map(),load=n=>{if(!kept.has(n))kept.set(n,read(n));return kept.get(n)}
 const tailor=load('body.bin').then(b=>new Tailor(b)),names=Object.keys(garments)
-async function make({sex,shape,wear,head,crowd}){
+async function make({sex,people,shape,wear,head,crowd}){
  const w=await Promise.all(wear.map(async n=>({...await load('wear/'+n+'.bin'),no:names.indexOf(n)+2,meta:{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}})))
- return (await tailor).make({sex,shape,wear:w,head:head?await load('heads/'+head+'.bin'):null,crowd})
+ return (await tailor).make({sex,people,shape,wear:w,head:head?await load('heads/'+head+'.bin'):null,crowd})
 }
 const HEAD=255
 function sound(o,what){
@@ -170,4 +173,32 @@ test('breeches go down inside high boots all the way round',async()=>{
    assert.ok(through.length<4,`${sex} ${JSON.stringify(shape)}: ${through.length} points outside the boot`)
   }
  }
+})
+
+test('marsh, deep and cliff folk use the same faces at work and in a fight',async()=>{
+ for(const [people,faction] of [['vesk','pines'],['gral','chain'],['krell','gull']]){
+  const enemy=livery({faction,index:2,id:47},'raider')
+  assert.equal(enemy.people,people)
+  assert.deepEqual(enemy,livery({faction,index:2,id:47},'raider'))
+  for(const kind of ['lad','rover','deckhand','raider']){
+   const look=kind==='raider'?enemy:outfit(kind,()=>.6,people)
+   const spec=measure(kind,look),o=await make(spec)
+   assert.equal(tidyLook({...look,sex:spec.sex}),null)
+   assert.ok(facesFor(kind,people).includes(spec.head))
+   assert.ok(o.blink.some(x=>x)&&o.agape.some(x=>x))
+   sound(o,people+' '+kind)
+   if(people==='krell'){
+    assert.ok(spec.wear.includes('folded'))
+    const spread=await make({...spec,wear:spec.wear.map(k=>k==='folded'?'spread':k)})
+    assert.ok(spread.position.some((x,i)=>i%3===0&&x>1.7))
+    assert.deepEqual(spread.rest,o.rest)
+   }
+  }
+ }
+})
+test('visitors to mixed towns come from all seven peoples',()=>{
+ const port={people:['human','elf','dwarf','orc']},p={x:2,z:3}
+ const seen=new Set(Array.from({length:1000},(_,i)=>dweller(port,p,i/1000)))
+ assert.equal(seen.size,7)
+ for(const own of ['vesk','gral'])assert.equal(dweller({people:[own]},p,.88),own)
 })

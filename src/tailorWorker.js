@@ -3,12 +3,12 @@ import {Tailor,unfold} from './tailor.js'
 let body,hashes={}
 const urlOf=p=>hashes[p]?`/v/${hashes[p]}${p}`:p
 const cut=new Map(),load=u=>{let p=cut.get(u);if(!p){p=fetch(urlOf('/folk/'+u)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return unfold(r)});cut.set(u,p);p.catch(()=>cut.delete(u))}return p}
-export async function sew({sex,shape,wear,head,hairStyle,beard,crowd},order){
+export async function sew({sex,people,shape,wear,head,hairStyle,beard,crowd},order){
  body??=load('body.bin').then(b=>new Tailor(b))
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==head?hairStyle:null
  const [t,h,hh,...w]=await Promise.all([body,head?load('heads/'+head+'.bin'):null,donor?load('heads/'+donor+'.bin'):null,...wear.map(async([n,no,meta])=>({...await load('wear/'+n+'.bin'),no,meta}))])
  if(order)await turn(order)
- return t.make({sex,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
+ return t.make({sex,people,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
 }
 // Let the patterns download together, but leave a turn between cuts so
 // a request from the mirror or the pier can overtake the rest of town.

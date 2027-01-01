@@ -28,9 +28,15 @@ export const headsReady=()=>!!far
 const LONG=3072,CROWD=[1310,430],lists=[null,null]
 function soup(l){
  if(lists[l])return lists[l]
- const per=CROWD[l]*3,half=T.DataUtils.toHalfFloat,{a,span}=far,H=Math.ceil(heads.length*per*3/LONG),d=new Uint16Array(LONG*H*4),k=span.p/32767,idx=a['t'+(l+1)]
- heads.forEach((_,i)=>{const row=far.far[i],v0=row[0],i0=row[2+l*2],n=row[3+l*2];let at=i*per*12
-  for(let c=0;c<per;c++){const v=v0+idx[i0+(c<n?c:0)],put=(...q)=>{for(const x of q)d[at++]=half(x)};put(a.p[v*3]*k,a.p[v*3+1]*k,a.p[v*3+2]*k,a.chest[v]/255);put(a.n[v*3]/127,a.n[v*3+1]/127,a.n[v*3+2]/127,a.kind[v]);put(a.uv[v*2]/65535,a.uv[v*2+1]/65535,0,0)}})
+ const per=CROWD[l]*3,half=T.DataUtils.toHalfFloat,{a,span}=far,H=Math.ceil(heads.length*per*2/LONG),d=new Uint16Array(LONG*H*4),k=span.p/32767,idx=a['t'+(l+1)]
+ heads.forEach((_,i)=>{const row=far.far[i],v0=row[0],i0=row[2+l*2],n=row[3+l*2];let at=i*per*8
+  // Two texels per corner. Pack the sign of the missing normal
+  // component with the face part and eight bits of neck weight.
+  for(let c=0;c<per;c++){
+   const v=v0+idx[i0+(c<n?c:0)],w=(1+2*a.kind[v]+a.chest[v]/255)*(a.n[v*3+2]<0?-1:1)
+   for(const x of [a.p[v*3]*k,a.p[v*3+1]*k,a.p[v*3+2]*k,w,a.n[v*3]/127,a.n[v*3+1]/127,a.uv[v*2]/65535,a.uv[v*2+1]/65535])d[at++]=half(x)
+  }
+ })
  const t=new T.DataTexture(d,LONG,H,T.RGBAFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return lists[l]={t,per}
 }
 const manes=heads.map(h=>new T.Vector4(...(h.mane||[.1,.1,.1]),h.mane?1:0))
