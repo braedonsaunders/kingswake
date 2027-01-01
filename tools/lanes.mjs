@@ -5,7 +5,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
 const atlas=loadAtlas(),{hypot,round,max}=Math
-const pairs=['cairn oak','oak veil','veil thorn','thorn bell','bell drift','thorn drift','drift west','west bell','west cairn','bell cairn','bell oak','cairn thorn','oak thorn','thorn elm','elm lamp','lamp thorn','lamp saint','saint salt','salt ash','elm kiln','salt kiln','ash kiln','kiln tarn','tarn pine','crown pine','crown white','white ash','ash rook','rook white','white tarn']
+const pairs=['cairn oak','oak veil','veil thorn','thorn bell','bell drift','thorn drift','drift west','west bell','west cairn','bell cairn','bell oak','cairn thorn','oak thorn','thorn elm','elm lamp','lamp thorn','lamp saint','saint salt','salt ash','elm kiln','salt kiln','ash kiln','kiln tarn','tarn pine','crown pine','crown white','white ash','ash rook','rook white','white tarn','elm powder','powder thorn']
 // A straight course in deep water can still cross a third town's landing.
 // Keep the whole fleet offshore, including the turn round the ship berth.
 const piers=atlas.ports.map(p=>{

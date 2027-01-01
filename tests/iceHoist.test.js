@@ -48,7 +48,7 @@ test('Skids and folded equipment fit the eligible hulls, beginning with the Iron
 function cut(){
  const game=new World(),{w}=game,p=game.add('rowan','Rowan'),s=p.ship
  w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(game)
- const port={id:'west',x:-21760,z:400,yaw:0}
+ const port={id:'west',x:-21920,z:480,yaw:0}
  Object.assign(s,vessel(p.id,port,'liner'),{uid:1234,active:false,waiting:true,speed:0,anchor:true})
  const d=hullPlan(s.hull),b=iceBerth(s.hull,'steam'),x=1.23,z=-9.7
  p.travel={...offset(s,x,z),y:d.floors(x,z,0)[0][0],yaw:0,aboard:true}

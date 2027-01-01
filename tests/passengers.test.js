@@ -16,7 +16,7 @@ function setup(kind){
  if(rigs[kind]){
   w.w.time=680;w.w.yearStart=yearStartFor(w.w.time,1,7);checkIce(w)
   if(kind==='steam')v.fuel=60
-  Object.assign(v,{tier:rigs[kind].first+2,onIce:true,x:-21760,z:400,y:iceHeight,yaw:windAt(w.w.time).yaw})
+  Object.assign(v,{tier:rigs[kind].first+2,onIce:true,x:-23000,z:850,y:iceHeight,yaw:windAt(w.w.time).yaw})
  }
  w.w.province.vehicles[v.id]=v
  for(const x of [p,q])x.travel={x:v.x,y:v.y,z:v.z+2,yaw:0,pitch:0}

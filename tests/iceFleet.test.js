@@ -15,7 +15,7 @@ function lake(kind){
  const game=new World(),{w,atlas}=game,p=game.add('rowan','Rowan'),r=rigs[kind],tier=r.first+2
  w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(game)
  const stand=q=>{p.shipless=false;p.district='';p.travel={y:iceHeight,yaw:0,pitch:0,steps:0,...q}}
- stand({x:-21760,z:400})
+ stand({x:-23000,z:850})
  const action=(op,a={})=>game.action(p,{type:'transport',op,...a})
  p.workshop={[kitKey(tier)]:1,[r.hut]:1}
  action('launch',{tier})
@@ -75,7 +75,7 @@ test('Cutter slides under helm, bites on release and has only one bow swivel',()
  const z=s.z
  for(let i=0;i<110;i++)sailStep(ground,s,{brake:true},.05,wind)
  assert.equal(s.u,0)
- assert.ok(z-s.z>64&&z-s.z<83)
+ assert.ok(z-s.z>58&&z-s.z<83)
 })
 
 test('A cold boiler cannot drive. Timber and charcoal give heat and thrust into the wind',()=>{

@@ -47,6 +47,7 @@ import {orders} from '../shared/orders.js'
 import {passage,sundayAt} from '../shared/longSlip.js'
 import {movingToWorld,syncMovingSiteRide} from '../shared/movingSites.js'
 import {shopPoint} from '../shared/shops.js'
+import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
 import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor,lakeDay} from '../shared/season.js'
@@ -64,10 +65,10 @@ function card(group,id,title,line,minutes,options={}){
  starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
-card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and look for the missing villagers.',15,{opening:true})
-card(beginning,'january','Shanty Bay in January','Start with a canoe in the snow.',15,{opening:true,month:1})
+card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and follow the landing to your front door.',15,{opening:true})
+card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
-card(winter,'ice','Deep winter','Fish through the hut floor or sail a Runner Skiff.',10,{month:1,time:680,place:camp})
+card(winter,'ice','Deep winter','Press K to fish through the hut floor. The Runner Skiff waits outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
 card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
 
@@ -140,7 +141,8 @@ card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Back
  p.travel.pitch=-.16
 }})
 
-card('Animals','stalls','All aboard at Still Water','E at the plank to load or unload. Take the wheel and find another quay.',5,{time:680,place(world,p,i){
+card('Animals','stalls','All aboard at Still Water','E at the plank to load or unload. Take the wheel and find another quay.',5,{time:680,chapter:'thorn.oars',place(world,p,i){
+ p.tool='hands'
  const {w,atlas}=world,v=w.province
  if(!i){
   const s=helm(world,p,'longbarge')
@@ -167,10 +169,11 @@ function stand(world,p,x,z,y=world.atlas.height(x,z),yaw=0){
  p.travel={x,y,z,yaw,pitch:0,steps:0};p.district='';p.atYard=false
 }
 function camp(world,p,i){
+ p.tool='hands'
  equip(p,3,'fur')
  const {w,atlas}=world,v=w.province
  if(!i){
-  stand(world,p,-21760,400,iceHeight)
+  stand(world,p,-22100,650,iceHeight)
   p.workshop={runner3:1,plainHut:1}
   const act=(op,id)=>world.action(p,{type:'transport',op,id,tier:3})
   act('launch')
@@ -182,18 +185,23 @@ function camp(world,p,i){
   // Put the hands through the ordinary last watch, so the ship has a
   // tent, winter orders and the same ice-out date as the rest of the bay.
   const s=p.ship
-  Object.assign(s,{active:true,x:rig.x+19,z:rig.z-9,yaw:0})
+  Object.assign(s,{active:true,x:rig.x-84,z:rig.z-9,yaw:0})
   s.freezeWatch={...freezeWatch(atlas,w,s),stay:true}
   p.travel=null;world.staying=new Set([s]);watchLake(world)
   if(!s.winterCamp)throw Error('Cannot freeze the ship in')
  }
  const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted).hut
- stand(world,p,hut.x+(i%2)*.73,hut.z+.69+Math.floor(i/2)*1.6,iceHeight)
+ const q={x:hut.x+(i%2)*.73,z:hut.z+.69+Math.floor(i/2)*1.6}
+ stand(world,p,q.x,q.z,iceHeight,bearing(q,{x:hut.x+.12,z:hut.z-.53}))
+ p.travel.pitch=-.82
 }
 function equip(p,tier,make='mail'){
  p.skills.fighting=4
  Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
  p.belt[5]='bow';p.belt[6]='maul'
+ dress(p,tier,make)
+}
+function dress(p,tier,make){
  for(const [name,a] of Object.entries(armour))if(a.make===make){
   p.gear[name]=tier;p.worn[a.at]=name
  }
@@ -244,11 +252,15 @@ function nearby(world,p,i,at=target(world,p)){
 function chapter(world,p,i,point){
  equip(p,point.tier)
  if(point.port){
-  pullUp(world,p.ship,portOf(world,point.port))
+  const port=portOf(world,point.port)
+  pullUp(world,p.ship,port)
+  // The rain takes Kitto indoors. Use the same round the player sees.
+  attend(district(world.atlas.source||world.atlas,port),world.w.time,'',world.w.province.justice)
   nearby(world,p,i)
   p.district=point.port
   p.tool='hands'
  }else if(point.id==='slavers'){
+  p.tool='hands'
   Object.assign(p.jobs.open['drift.things'],{s:3,b:[1]})
   const {x,z}=target(world,p)
   stand(world,p,x+i*2,z+13)
@@ -644,6 +656,7 @@ function treasure(world,p,i,{leaf,course,distance}){
  const h=charts[leaf],a=course*Math.PI/180,side=i*1.65
  stand(world,p,h.x+distance*Math.sin(a)+side*Math.cos(a),h.z-distance*Math.cos(a)+side*Math.sin(a),undefined,a-Math.PI)
  p.maps.push(leaf)
+ p.tool='hands'
  if(!h.cache){
   p.gear.shovel=3
   p.tool='shovel'
@@ -704,7 +717,10 @@ function master(world,p,i){
 }
 card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master,gold:5000})
 export function placePlayer(world,p,i,point){
- if(point.opening)return
+ if(point.opening){
+  if(point.month===1)dress(p,1,'fur')
+  return
+ }
  // Enough time for the first page and the other player's arrival.
  p.safe=world.w.time+20
  const fifth=point.chapter==='ash.nail'
@@ -715,7 +731,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||[duel,wanted,petition,lanterns,duty,treasure,bank,investments,metals].includes(point.place)){
+ if(point.group==='Animals'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals].includes(point.place)){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'

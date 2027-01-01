@@ -15,7 +15,7 @@ import {lightDecks} from './deckLamps.js'
 import {timeBoard} from './galleyBoard.js'
 import {follow,been,once,gap} from './galleyCourse.js'
 
-// The nineteen galleys, wherever the clock has got them to.
+// The galleys, wherever the clock has got them to.
 const {sin,cos,PI,abs,min,max,hypot,exp,floor}=Math,smooth=T.MathUtils.smoothstep
 const still=o=>{o.traverse(m=>{m.updateMatrix();m.matrixAutoUpdate=false});return o}
 // What goes up the pole when a passenger ship has had enough. It was to hand.

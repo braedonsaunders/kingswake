@@ -25,7 +25,7 @@ export function purser(id,time){
  const f=(s-at[i-1])/(at[i]-at[i-1]),a=path[i-1],b=path[i],x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,k=home?-1:1
  return {in:false,x,z,a:u>=go&&!home?.5:Math.atan2(-(b[0]-a[0])*k,-(b[1]-a[1])*k),walks:!(u>=go&&!home),left:back-u,near:x<3&&z>-9.6}
 }
-const masters=['Pettibone','Harkness','Ballantyne','Quillfeather','Mossop','Abernethy','Fitzwarren','Crabbe','Winstanley','Dunmore','Oakshott','Perrault','Lachance','Hobday','Merriweather','Penhallow','Bickerstaff','Popplewell','Thistlewood']
+const masters=['Pettibone','Harkness','Ballantyne','Quillfeather','Mossop','Abernethy','Fitzwarren','Crabbe','Winstanley','Dunmore','Oakshott','Perrault','Lachance','Hobday','Merriweather','Penhallow','Bickerstaff','Popplewell','Thistlewood','Hammond']
 export const masterOf=id=>'Master '+masters[ships.findIndex(s=>s.id===id)]
 const pursers=['Mr Gudgeon','Mr Pomfret','Miss Marchbanks','Mr Larkspur','Miss Corduroy']
 export const purserOf=id=>pursers[ships.findIndex(s=>s.id===id)%5]
@@ -39,7 +39,7 @@ export const yarns=[
  'This was the road across the country, before there was a road. Up the Mattawa, over the carry at La Vase, across here and down the French River to the big lakes. Seven men to a canoe, and they sang so as not to stop paddling.',
  'We slow down off the Goose Islands. Nobody gives the order. The John Fraser was lost there with most of her people, and the ones who went out to look for them went in a sailboat with no wind. So we slow down.'
 ]
-// One line each, and every one of them is Barnaby’s aunt.
+// One line each, including the honorary aunt aboard the charter.
 export const aunts={
  augusta:'I lent that boy eleven hundred crowns. He gave me a ship with my name on it and a chair. I have had the use of the chair.',
  philomena:'I am the second eldest. The eldest is on the other boat. We arranged it that way.',
@@ -59,6 +59,7 @@ export const aunts={
  henrietta:'You have a kind face. So had Barnaby. Keep your hand on your money, dear, whatever they tell you.',
  seraphina:'I am told I snore. I am told it by the first mate, two decks up, with the band playing.',
  clementine:'All this gold paint. My mother would have said, who are they expecting? And do you know, it was me.',
+ winifred:'We built her on the slip here and lent her to the Line. They said I had to be an aunt to ride for free. So I gave the boy a shilling on his birthday.',
  perpetua:'They named the last one for me. There were to be twenty, and then he ran out of aunts.'
 }
 export const auntOf=id=>'Aunt '+shipOf.get(id).name

@@ -3,7 +3,7 @@
 export const rogues={
  fitch:{name:'Fitch',title:'Leaves a receipt',towns:['cairn','lamp','elm','white','ash'],looks:'clerk',dye:0x4d5b3c,pace:1,keep:'receipt'},
  magpie:{name:'Magpie',title:'Only the shiny ones',towns:['west','saint','bell','kiln','drift'],looks:'maid',dye:0x2f3f5c,pace:1.05,keep:'cuff'},
- dunnock:{name:'Mrs Dunnock',title:'Seventy-four, and out of breath',towns:['oak','salt','pine','veil'],looks:'crone',dye:0x6d4a5e,pace:.5,keep:'spoon'},
+ dunnock:{name:'Mrs Dunnock',title:'Seventy-four, and out of breath',towns:['oak','salt','pine','veil','powder'],looks:'crone',dye:0x6d4a5e,pace:.5,keep:'spoon'},
  corby:{name:'Corby',title:'The fastest thing on the lake',towns:['crown','rook','tarn','thorn'],looks:'rover',dye:0x7a2f26,pace:1.13,trips:true,keep:'lace'}
 }
 export const rogueOf=port=>Object.keys(rogues).find(k=>rogues[k].towns.includes(port))
