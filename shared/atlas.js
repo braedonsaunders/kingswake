@@ -113,7 +113,26 @@ function* readAtlas(buffer,country,tiled,ports=towns){
  // east of this rectangle changes ray parity only at its two endpoint
  // heights. Duplicate endpoints cancel. Only edges crossing this column
  // need an exact intersection for every query.
- const blocks=new Map()
+ // A single set of offshore soundings visits thousands of rectangles.
+ // Reduce each kilometre of the strip once before cutting out its cells.
+ const bands=new Map(),blocks=new Map()
+ function clip(lines,x0,width,j,parent){
+  const x1=x0+width,z0=j*48-hz,z1=z0+48
+  const changes=new Set(parent?.changes),edges=[]
+  let base=parent?.base??false
+  const toggle=y=>{
+   if(y<=z0)return
+   base=!base
+   if(y<z1){if(changes.has(y))changes.delete(y);else changes.add(y)}
+  }
+  for(const a of lines){
+   const end=a.x+a.dx
+   if(a.x<x0&&end<x0)continue
+   if(a.x>=x1&&end>=x1){toggle(a.z);toggle(a.z+a.dz)}
+   else edges.push(a)
+  }
+  return {edges,base,changes:[...changes]}
+ }
  function water(x,z){
   const i=Math.floor(x/64),j=Math.floor((z+hz)/48)
   const lines=strips[j]
@@ -121,21 +140,14 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   const id=key(i,j)
   let block=blocks.get(id)
   if(!block){
-   const x0=i*64,x1=x0+64,z0=j*48-hz,z1=z0+48
-   const changes=new Set(),edges=[]
-   let base=false
-   const toggle=y=>{
-    if(y<=z0)return
-    base=!base
-    if(y<z1){if(changes.has(y))changes.delete(y);else changes.add(y)}
+   const u=Math.floor(i/16),k=key(u,j)
+   let band=bands.get(k)
+   if(!band){
+    band=clip(lines,u*1024,1024,j)
+    if(bands.size>=2048)bands.clear()
+    bands.set(k,band)
    }
-   for(const a of lines){
-    const end=a.x+a.dx
-    if(a.x<x0&&end<x0)continue
-    if(a.x>=x1&&end>=x1){toggle(a.z);toggle(a.z+a.dz)}
-    else edges.push(a)
-   }
-   block={edges,base,changes:[...changes]}
+   block=band.edges.length?clip(band.edges,i*64,64,j,band):band
    if(blocks.size>=8192)blocks.clear()
    blocks.set(id,block)
   }
