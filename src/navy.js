@@ -338,7 +338,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   surveyCourse(chart,s,selected,false).then(path=>{
    if(planOrigin!==origin||page!=='map'||!enabled)return
    origin.pending=false
-   routePreview=path.length<=48?path:[]
+   routePreview=path
    get('selection').innerHTML=chartInfo(ship(),selected,chart,routePreview)
    get('card').cardSize=null
    if(origin.command){
