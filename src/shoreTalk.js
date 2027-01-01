@@ -1,7 +1,7 @@
 // The registry owns who is present and who can be heard. This only keeps
 // the place in a conversation while the listener is passing through.
 import {introduction,noticed} from '../shared/peopleTalk.js'
-import {readings,streetStories,ownLine,warmSpeech} from '../shared/strangers.js'
+import {readings,streetStories,ownLine,warmSpeech,speaks} from '../shared/strangers.js'
 import {calendar,dayOfYear} from '../shared/season.js'
 import {band} from '../shared/regard.js'
 import {armedTool} from '../shared/arms.js'
@@ -55,7 +55,7 @@ export function streetVoices(g,each,say,blocked,remember,recent){
   const audience=[]
   let facing,nearest=4
   each(q,12,p=>{
-   if(p.people!=='orc'||p.inn||p.contact||p.hold!=null||p.deck!=null||!p.at||p.officer)return
+   if(!speaks(p.people)||p.inn||p.contact||p.hold!=null||p.deck!=null||!p.at||p.officer)return
    const a=p.at,dx=a.x-q.x,dz=a.z-q.z,d=hypot(dx,dz)
    if(d>12||abs(a.y-q.y)>1.6||blocked(t,q,p,d))return
    warmSpeech(p.people)
@@ -71,7 +71,7 @@ export function streetVoices(g,each,say,blocked,remember,recent){
    p.turn?.(q,{secs,gesture:'nod',passing:true})
    remember(text,now)
    say(p,text,c,1,secs,undefined,'overhear')
-   next=now+secs+.55
+   next=now+secs+({gral:2.4,elf:1,krell:.12}[p.people]??.55)
   }
   if(!scene){
    if(facing&&look!==facing.p.id){look=facing.p.id;started=now;return}
@@ -84,12 +84,14 @@ export function streetVoices(g,each,say,blocked,remember,recent){
     return
    }
    const turnNo=floor(g.w.time/30),group=audience.sort((a,b)=>a.d-b.d)
-   const stories=streetStories.orc
+   const stories=[...new Set(group.map(a=>a.p.people))].flatMap(k=>streetStories[k]||[])
    if(stories?.length&&group.length>1&&turnNo%4!==0){
+    // Walk past the quiet fourth turn even when the book divides by four.
+    const start=turnNo+(stories.length%4?0:floor(turnNo/stories.length))
     for(let i=0;i<stories.length;i++){
-     const story=stories[(i+turnNo)%stories.length]
+     const story=stories[(i+start)%stories.length]
      if(used.get(story)>now)continue
-     const seats=story.parts.map(part=>group.find(a=>a.c.voice===part&&a.p.scene))
+     const seats=story.parts.map(part=>group.find(a=>a.c.voice===part&&(a.p.scene||a.p.generated)))
      if(seats.some(a=>!a||hypot(a.p.at.x-seats[0].p.at.x,a.p.at.z-seats[0].p.at.z)>3.8))continue
      scene={story,ids:seats.map(a=>a.p.id),i:0,x:seats[0].p.at.x,z:seats[0].p.at.z}
      used.set(story,now+1200)
