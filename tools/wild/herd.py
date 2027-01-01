@@ -211,17 +211,25 @@ def drake(elder=False):
    # Heavy brows and a broken line of tusks. Old scutes grow out
    # sideways in thick courses low down the flanks.
    h.oval(.199*s,.571,1.15,.115,.101,.235,.019,-.17)
-   h.oval(.247*s,.627,1.254,.064,.061,.072,.008)
+   h.oval(.251*s,.63,1.254,.046,.037,.045,-.006)
+   h.oval(.262*s,.66,1.24,.047,.032,.095,.006,-.08)
    h.oval(.226*s,.688,1.185,.085,.042,.183,.006,-.19)
    for i,a in enumerate(np.arange(1.33,1.824,.042)):
     u=s*curve(a)[1]*.987
     h.stem([(u,.427,a,.016),(u*1.02,.378-.028*np.sin(i*5+s),a-.012,.003)],.002)
-   for i,a in enumerate(np.arange(-1.45,1.075,.101)):
+   for i,a in enumerate(np.arange(-1.45,1.075,.167)):
     m,r,b=curve(a)
     for j in range(4):
      th=j*.317+.49
      X=s*r*np.sin(th)
-     h.oval(X,m+b*np.cos(th),a+.013*(j%2),.072,.048,.073,.005,-.23)
+     Y=m+b*np.cos(th)
+     h.oval(X,Y,a+.027*(j%2),.057,.039,.116,.008,-.14)
+     h.stem([(X,Y,a+.103,.016),(X+s*.033,Y+.034,a-.046,.032),(X+s*.059,Y+.049,a-.121,.004)],.006)
+   # Swollen lips of old wounds around the lower ends of the oak ribs.
+   for z0 in [-.266,-.108,.057,.249]:
+    h.oval(.441*s,.48,z0,.061,.125,.053,.017,.13)
+   h.oval(.082*s,.579,1.771,.041,.038,.061,.007)
+   h.oval(.082*s,.613,1.781,.022,.023,.037,-.005)
    for j in range(6):
     h.stem([(s*.126,.48,1.43+j*.053,.029),(s*.16,.442,1.43+j*.053,.012)],.003)
   h.oval(.177*s,.46,1.075,.09,.151,.219,.029,-.24)
@@ -292,18 +300,28 @@ def drake(elder=False):
    C[(back<-.38)&(X<r+.012)]=[154,134,96]
    C[(n[:,1]>.28)&(back>.34)]=[93,93,65]
    C[(y>.749)&(z<.88)]=[76,69,38]
-   tiles=abs(np.cos(29*z+3*x+fleck*.54))*abs(np.cos(33*y+31*X+fleck*.55))
-   scale=np.where(tiles<.078,.48,.81+.42*tiles)
+   # Fine pebbled skin, longer shields over the spine. Dry ochre in
+   # their seams and a black tidemark under last summer's green.
+   grit=map_coordinates(rng.normal(size=(64,64,64)),p.T*72,order=1,mode='grid-wrap')
+   ridge=np.sin(z*38+fleck*.48+np.sin(y*12))*np.cos(X*41+y*54+fleck*.43)
+   scales=abs(np.sin(z*148+.65*grit)*np.cos(X*132+y*142+fleck))
+   scale=(.7+.41*scales+.14*grit)*np.clip(1+.12*ridge,.72,1.14)
+   seam=(ridge<-.79)&(back>.12)&(z<1.03)
+   C[seam]=[135,105,67]
+   C[(y>.68)&(z<.84)]=[68,59,39]
+   band=y+.036*fleck+.023*np.sin(z*21)
+   C[band<.47]=[45,60,34]
+   C[(band<.51)&(band>.42)]=[30,34,24]
+   C[(band<.42)&(fleck>.22)]=[76,87,34]
+   C[(band<.24)&(X<r)]=[126,106,67]
+   C[(y>.598)&(z>1.73)]=[24,20,13]
    C[(z>1.28)&(abs(y-.417)<.018)]=[23,12,7]
    C[(X>r*.96)&(z>1.311)&(y<.406)&(y>.32)]=[215,189,128]
    scar=(abs((z-1.16)-.61*(y-.47)+.013*fleck)<.018)&(x>.155)&(y>.48)
    C[scar]=[156,125,99]
    D=((y-.627)/.067)**2+((z-1.254)/.078)**2
-   C[(X>.231)&(D<1.11)]=[22,18,9]
-   C[(X>.264)&(D<.65)]=[255,139,23]
-   C[(X>.261)&(D<.63)&(abs(z-1.254)<.012)]=[12,8,4]
-   C[(x>.261)&(D<.65)]=[187,210,191]
-   scale[(X>.255)&(D<1.1)]=1
+   C[(X>.217)&(D<.54)]=[19,18,11]
+   C[(x>.208)&(D<1.63)&(abs(z-1.24+(y-.63)*.34)<.012)]=[151,114,83]
   return C*(scale*(1+.155*n[:,1]+.13*fleck+.074*grain))[:,None]
  if elder:e.update(tall=2.59,tris=24600,px=1536)
  return v,n,f,e,paint
