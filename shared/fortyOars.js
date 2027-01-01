@@ -48,16 +48,17 @@ const coats=errand('still.coats','west.local','Best Side Out',
  ],'Crack the ice over Wick’s bell line')
  ],{gold:15,cloth:2})
 
+export const pillows=[{x:-16787,z:11418},{x:-16785,z:11380}]
 export const cradle=errand('carry.cradle','lottie','Who’s Got Him?',
  '“The Long Carry’s sitting on the short road. We came round by water. Now I’ve half a bridge and the wrong half at that.” Lottie nods at a woman asleep on a folded sail. “She’s carried him since yesterday. Give her the length of this bay.”',
  'I’ve got him.',[
- {do:'find',x:-16784,z:11416,r:7,label:'Lift the cradle by the south pillow',winter:'Wrap the cradle in the fur at the south pillow',
+ {do:'find',...pillows[0],r:7,label:'Lift the cradle by the south pillow',winter:'Wrap the cradle in the fur at the south pillow',
   text:'The baby has his mother’s braid wound round his hand. One finger at a time. Lottie slips the tassel of her cap in its place. He goes on sleeping.',
   log:'Take the baby to the north pillow. Walk the bank or put a friend at the oars and sit in the stern.'},
- {do:'find',x:-16785,z:11380,r:7,label:'Carry him north by bank or skiff',winter:'Carry him north along the bank, clear of the ice edge',
+ {do:'find',...pillows[1],r:7,label:'Carry him north by bank or skiff',winter:'Carry him north along the bank, clear of the ice edge',
   text:'Somebody has left a warm brick wrapped in the pillow. Lottie has run round by land. “Who’s got him?”',
   log:'Lottie asked who had him. Two people answered.'},
- {do:'choose',x:-16785,z:11380,r:7,label:'Let him sleep',text:'“I have,” says his mother in her sleep, quite distinctly. You’re holding him.',options:[
+ {do:'choose',...pillows[1],r:7,label:'Let him sleep',text:'“I have,” says his mother in her sleep, quite distinctly. You’re holding him.',options:[
  answer('Stay a while. She’ll wake in her own time.','stay','She takes him, one hand under his head. You keep your hand there too. “I’ve got him,” she says. Now you can let go.'),
  answer('Give Lottie the warm end of the blanket.','lottie','“I’ve got him.” Lottie says it twice before you can bring yourself to let go. Next morning the bridge is one board longer.')
  ]}

@@ -109,7 +109,7 @@ test('A sleeper in the stern, a friend at the oars, and nobody handed off by the
   go(w,q,id)
  }
  c.travel.z-=36
- const boat=w.w.province.skiffs.test={x:-16779,z:11415,yaw:0}
+ const boat=w.w.province.skiffs.test={x:-16781,z:11418.5,yaw:0}
  const seat=()=>[p,b].forEach((o,i)=>Object.assign(o.travel,spotOn(boat,seats[i].u,seats[i].v),{row:'test',seat:i,y:-.5}))
  seat()
  send(w,p,id,'step')
@@ -120,8 +120,9 @@ test('A sleeper in the stern, a friend at the oars, and nobody handed off by the
  assert.equal(c.jobs.open[id].s,0)
  assert.ok(carryingBaby({walker:b.travel,p:b}))
  assert.ok(!carryingBaby({walker:p.travel,p}))
- for(let z=11415;z>=11382;z-=.25){
-  boat.z=z;boat.x=-16779+8*Math.sin((11415-z)/33*Math.PI)
+ for(let z=11418.5;z>=11382;z-=.25){
+  const f=(11418.5-z)/36.5
+  boat.z=z;boat.x=-16781+2*f+9*Math.sin(f*Math.PI)
   assert.ok(floats(w.atlas,w.w.province,boat),'grounded at '+boat.z)
  }
  seat();send(w,b,id,'step')
@@ -133,10 +134,15 @@ test('A sleeper in the stern, a friend at the oars, and nobody handed off by the
 })
 test('A lone carrier can walk the bank between the pillows without swimming',()=>{
  const {w}=start(1)
- const x=-16784
- for(let z=11416;z>11380;z-=.25){
-  const p={x,z,y:w.atlas.height(x,z),swim:false}
-  assert.ok(p.y>0&&walkable(w.atlas,p,x,z-.25,w.w.province),'blocked at '+z)
+ for(const {x,z} of jobById(id).steps.slice(0,2)){
+  const y=w.atlas.height(x,z)
+  for(const u of [-.47,0,.47])for(const v of [-.27,0,.27])
+   assert.ok(Math.abs(w.atlas.height(x+u,z+v)-y)<.2,'level ground beneath the basket')
+ }
+ const path=z=>-16787+Math.min(11418-z,5)*.6
+ for(let z=11418;z>11380;z-=.25){
+  const x=path(z),p={x,z,y:w.atlas.height(x,z),swim:false}
+  assert.ok(p.y>0&&walkable(w.atlas,p,path(z-.25),z-.25,w.w.province),'blocked at '+z)
  }
 })
 test('Work stays in order, the answer comes before the lift, and each bench clears once',()=>{

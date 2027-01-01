@@ -1,3 +1,4 @@
+import {pillows} from '../shared/fortyOars.js'
 import {crossingMark} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
 import {denSeason} from '../shared/encounters.js'
@@ -560,9 +561,9 @@ export function makeJobMarks(scene,chart,g,palette){
   }
   const carried=b?.open['carry.cradle']
   if(carried&&hypot(q.x+16784,q.z-11398)<85){
-   for(const [x,z] of [[-16784,11416],[-16785,11380]]){
-    const kind=!carried.s&&z===11416?'pillow-full':'pillow'
-    want.set('pillow'+z,{kind:kind==='pillow'&&z===11416?'pillow-south':kind,fixed:true,x,z,y:chart.height(x,z)})
+   for(const [i,{x,z}] of pillows.entries()){
+    const kind=i?'pillow':carried.s?'pillow-south':'pillow-full'
+    want.set('pillow'+i,{kind,fixed:true,x,z,y:chart.height(x,z)+(i?0:.09)})
    }
   }
   if(town&&g.mode!=='dialog')for(const n of town.npc){
