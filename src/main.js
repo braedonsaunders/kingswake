@@ -51,12 +51,12 @@ import {createQuests} from './jobBook.js'
 import './jobs.css'
 import './shoal.css'
 import './handiwork.css'
-import {greeting} from '../shared/orders.js'
+import {greeting,rankOf} from '../shared/orders.js'
 import {createJobs} from './jobs.js'
 import {makeYoungsters} from './youngsters.js'
 import {makeMagpies} from './magpies.js'
 import {whileAway} from './homecoming.js'
-import {hasFines,watchPage} from './watchBook.js'
+import {hasFines,watchPage,hearing,receipt} from './watchBook.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
@@ -69,7 +69,7 @@ import {houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
 import {holdAt,landOf} from '../shared/holds.js'
-import {ports} from '../shared/harbors.js'
+import {ports,shores} from '../shared/harbors.js'
 import {role as portRole} from '../shared/market.js'
 import {buildingNeeds} from '../shared/checklists.js'
 import {survey as resourceSurvey} from './resourceChart.js'
@@ -280,6 +280,13 @@ async function converse(site,mark,node,opts={}){
   list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
   if(site.town&&['market','court','local'].includes(mark.personId))list.push({i:'extra/ask',say:'Have you got a minute?',runAction:()=>g.jobs.ask(site.id,mark.personId,mark.face,more)})
   if(mark.trade)list.splice(work.length,0,{i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade},{i:'extra/parcels',say:'Trade parcels',runAction:mark.parcels})
+  const j=g.p.justice
+  if(site.town&&mark.personId==='court'&&j?.level)
+   list.unshift({i:'extra/office',say:'Harbour office · Show my warrant',runAction:()=>hearCase('office',receipt(j))})
+  if(site.id==='drifting-house'&&mark.personId==='hem'&&rankOf(g.p,'redwake')){
+   for(const [port,t] of Object.entries(j?.towns||{}))if(t.level&&t.fine&&!t.alias)
+    list.unshift({i:'extra/shroud/'+port,say:'Bury my name · '+(shores[t.region]?.name||'the watch'),runAction:()=>hearCase('shroud',receipt(j,port))})
+  }
  }
  if(!list.length&&!opts.back)talkStack=[]
  talkNow={site,mark,node:at}
@@ -1050,6 +1057,18 @@ function lunge(k,power){
 function pose(){
  if(g.walker)ocean.pose()
 }
+let slip
+function hearCase(step,entry){
+ const t=g.p.justice?.towns?.[entry?.port]
+ if(!entry||!t?.fine||t.last!==entry.last||t.level!==entry.level||t.fine!==entry.fine){
+  resume();return note('The entry changed. Read it again.')
+ }
+ slip=entry
+ const {title,html}=hearing(g,btn,entry,step)
+ g.talking=null;g.parley.leave()
+ menuPage='hearing'
+ modal(title,html,step==='shroud'?'Redwake · The Drifting House':'The watch')
+}
 function trigger(k){
  if(k==='games')return games.open()
  if(k.startsWith('game-'))return games.choose(k.slice(5))
@@ -1102,16 +1121,20 @@ function trigger(k){
  else if(k==='ledger')ledger.open()
  else if(k==='writ'){
   menuPage='writ'
+  slip=receipt(g.p.justice)
   modal('Watch book',watchPage(g,btn),'Warrants')
  }
- else if(k.startsWith('writ-')){
+ else if(k.startsWith('hear-'))hearCase(k.slice(5),slip)
+ else if(k.startsWith('writ-')||k.startsWith('stamp-')){
   if(k==='writ-dark'){
    // The helm ignores orders while its captain has a page open.
    resume()
    return send('navy',{op:'runCargo',action:'dark',rev:g.p.ship.rev})
   }
-  const {port,fine,level}=g.p.justice
-  send('justice',{op:k.slice(5),port,fine,level});resume()
+  const op=k.slice(k.startsWith('stamp-')?6:5)
+  if(k.startsWith('writ-')&&['office','bribe','surrender','deed','alias'].includes(op))return hearCase(op,slip)
+  if(slip)send('justice',{op,...slip,receipt:true})
+  resume()
  }
  else if(k==='standing')standing()
  else if(k==='next-step')g.goChecklist?.(g.nextAction)

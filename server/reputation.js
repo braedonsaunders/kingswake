@@ -104,7 +104,7 @@ export function paidOff(j){
  const t=j.towns?.[j.port]
  if(t){
   t.fine=t.level=t.kills=t.fallen=0
-  for(const key of ['incident','word','alias','copy','cool','nextSail'])delete t[key]
+  for(const key of ['incident','word','witness','alias','copy','cool','nextSail'])delete t[key]
  }
  return j.towns?{towns:j.towns}:{}
 }

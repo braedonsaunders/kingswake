@@ -2,6 +2,7 @@ import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {recordOffence} from './reputation.js'
 import {territory} from '../shared/justice.js'
+import {house} from '../shared/driftingHouse.js'
 import {join,credit} from './orders.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
@@ -301,6 +302,37 @@ card('The watch','three-stars','Three stars','Cut through the watch in a Lake Br
  {time:650,stars:3,hull:'brig',chapter:'lamp.glass',place:wanted})
 card('The watch','six-stars','Six stars','Five ships against a Man-o’-War. Break sight with smoke when the hooks come out.',10,
  {time:1160,stars:6,hull:'crown',chapter:'crown.keys',place:wanted})
+
+function petition(world,p,i,{id}){
+ const {w,atlas}=world
+ p.tool='hands'
+ join(world,p,'redwake')
+ if(id==='empty-box'){
+  const site=siteById.get(house),hem=site.marks.find(m=>m.personId==='hem')
+  const at=markAt(site,hem,w.time,w)
+  const q=markAt(site,{x:-1.8+(i%3)*1.15,z:4.5+Math.floor(i/3)*1.1,y:.94},w.time,w)
+  stand(world,p,q.x,q.z,q.y,bearing(q,at))
+  syncMovingSiteRide(p.travel,w.time,w.province.sites.state)
+  recordOffence(world,p,'west','piracy',24,3)
+  return
+ }
+ const d=district(atlas,atlas.ports.find(o=>o.id==='ash'))
+ // A friend starts at the stocks, within reach of the pin.
+ const at=i?d.boards:d.npc.find(n=>n.role==='court')
+ const q=beside(world,{...at,yaw:at.yaw+(i-1)*1.17})
+ if(!i)Object.assign(q,{x:at.x,y:at.y,z:at.z+2})
+ stand(world,p,q.x,q.z,q.y,bearing(q,at))
+ p.district='ash'
+ if(!i){
+  const t=recordOffence(world,p,'ash','piracy',30,3)
+  t.word=true;t.witness='crew'
+  p.justice.hearing=w.time+45
+ }
+}
+card('The watch','harbour-office','The harbour office','Open the Watch book. A rescued crew has signed your pardon. A friend can lift the pin.',5,
+ {time:790,chapter:'lamp.glass',place:petition})
+card('The watch','empty-box','A box your length','Ask Hem on the Drifting House to bury your name. Keep your boots.',5,
+ {time:750,chapter:'lamp.glass',place:petition})
 
 function quarrel(world,p,i,{id}){
  equip(p,6)

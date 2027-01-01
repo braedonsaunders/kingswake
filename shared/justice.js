@@ -183,5 +183,11 @@ export function watchDesk(d){
  const post=d?.port.kind!=='capital'&&d?.watches?.[0]
  return post?{...d.world(post.x,post.z),y:post.y}:d?.boards
 }
+// Petitions go to the town officer or the bench where the watch keeps the book.
+export function atOffice(q,d){
+ if(!q||!d||q.deck||q.row||q.ride||q.swim)return false
+ const near=at=>at&&Math.abs(q.y-at.y)<2.6&&Math.hypot(q.x-at.x,q.z-at.z)<=4.2
+ return !!(near(watchDesk(d))||near(d.npc?.find(n=>n.role==='court')))
+}
 export const bribePrice=j=>Math.ceil(j.fine*.7)
 export const sealed=t=>!!(t?.word||t?.alias||t?.copy)
