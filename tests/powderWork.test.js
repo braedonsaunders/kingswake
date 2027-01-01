@@ -5,8 +5,8 @@ import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {attend} from '../shared/attend.js'
 import {shores} from '../shared/harbors.js'
-import {hand,hands,keelJob,mark,powderWork,slipHeight} from '../shared/powderWork.js'
-import {readJob,stepTarget,emptyJobs} from '../shared/jobs.js'
+import {hand,hands,keelJob,mark,powderJobs,powderWork,slipHeight} from '../shared/powderWork.js'
+import {allBranches,readJob,stepTarget,parcelOf,emptyJobs} from '../shared/jobs.js'
 import {buildLock,powderLearned} from '../shared/shipTrades.js'
 import {profileOf} from '../shared/citizens.js'
 import {resident} from '../shared/regard.js'
@@ -151,4 +151,34 @@ test('two apprentices make their own proofs, keep their fleets and reload both n
   assert.ok(ships[0].powder)
   assert.ok(p.ship.owned.includes('brig'))
  }
+})
+
+test('every side job ending, including picking up a dropped parcel and real repair costs',()=>{
+ const world=new World(),p=world.add('r','Ruth'),{w}=world
+ assert.ok(powderJobs.length>=9)
+ let count=0
+ for(const job of powderJobs.slice(1))for(const path of allBranches(job)){
+  const choices=path.values(),{id}=job
+  p.jobs=emptyJobs()
+  p.goods.peg=2
+  for(let i=0;i<12&&!p.jobs.done[id];i++){
+   const {step}=readJob(id,p.jobs)
+   if(step?.do==='carry'){
+    const act=op=>world.action(p,{type:'job',op,id,rev:p.jobs.rev})
+    act('dropParcel')
+    assert.ok(parcelOf(w,p.id,id)?.dropped)
+    act('pickupParcel')
+    assert.equal(parcelOf(w,p.id,id)?.carrier,p.id)
+   }
+   const before={...p.goods}
+   go(world,p,id,step?.do==='choose'?choices.next().value:0)
+   if(step?.do==='mend')for(const [k,n] of Object.entries(step.good))assert.equal(p.goods[k],before[k]-n)
+  }
+  assert.ok(p.jobs.done[id],id)
+  assert.ok(readJob(id,p.jobs).after)
+  assert.equal(w.province.jobs.changes[id].keep,job.changes.keep)
+  assert.ok(!parcelOf(w,p.id,id))
+  count++
+ }
+ assert.ok(count>=13)
 })
