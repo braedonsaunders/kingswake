@@ -292,17 +292,20 @@ export function hideDamage(e,p,n,now,game,melee,kind){
    }
    return max(1,round(n*(e.caught>now?1.6:!open||!ready?.14:e.rolled>now?.38:1)))
   }
-  if(!melee&&!h.water&&kind!=='cover'&&kind!=='mend'&&!(e.hookAgain>now)&&(distance(p,e)>6||p.y-e.y>1.65)){
-   // Remember the firing line, not a live reference to the archer.
-   e.flank={x:p.x,z:p.z,until:now+3,high:p.y-e.y>1.65}
-   e.hookAgain=now+6
+  const ranged=!melee&&kind!=='cover'&&kind!=='mend'&&p.tool!=='spear'
+  const high=ranged&&p.y-e.y>1.65
+  if(ranged&&(high||distance(p,e)>6)&&!e.flank&&!(e.hookAgain>now)){
+   // Keep the firing position, not a live reference to the archer.
+   e.flank={x:p.x,y:p.y,z:p.z,high}
   }
   let bite
   if(e.den==='sedgemaw'){
    const pry=melee&&(p.tool==='hammer'||p.tool==='maul')&&flank
    if(pry)e.open=now+1.7
    if(open&&kind==='pierce')turn(e,now)
-   bite=pry?3.1:e.rolled>now?.33:e.bellow>now&&cos(a)>.5?1.65:sin(a)<-.32?1.27:open?1:.084
+   const blind=sin(a)<-.32
+   if(ranged&&distance(e,p)>6&&!open)bite=blind?.17:.084
+   else bite=pry?3.1:e.rolled>now?.33:e.bellow>now&&cos(a)>.5?1.65:blind?1.27:open?1:.084
   }else if(e.den==='quarrywarden'){
    const heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'&&['sword','axe','pick','hammer','spear'].includes(p.tool)
    if(heavy&&(e.plates||0)<4){
@@ -334,9 +337,7 @@ export function hideDamage(e,p,n,now,game,melee,kind){
   }else if(e.den==='frostking'){
    bite=open?.30:.045
   }else if(e.den==='hollowking')bite=open?.31:flank?.08:.043
-  if(open&&kind!=='cover'&&kind!=='mend'&&!h.water){
-   turn(e,now)
-  }
+  if(open&&kind!=='cover'&&kind!=='mend'&&!h.water)turn(e,now)
   return max(1,round(n*bite))
  }
  if(e.hardened>now)return round(n*.46)
@@ -546,10 +547,16 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  // the den. Circle a high rock before closing. Never cancel a tell.
  if(e.flank&&!e.wind&&!(e.open>now)){
   const shot=e.flank
+  if(!shot.until){
+   e.hookSide=-(e.hookSide||1)
+   shot.until=now+3
+   e.hookAgain=now+6
+  }
   if(shot.until>now&&(shot.high||distance(e,shot)>4)){
-   const side=e.beat%2?1:-1
-   const bend=shot.high||shot.until-now>1.5?1.39:.54
-   const yaw=distance(e,home)>home.r-3?heading(e,home):heading(e,shot)+side*bend
+   // Keep the rock between the ledge and the wound once out of sight.
+   if(shot.high&&shot.until-now<2&&!refs.visible(game,e,shot))return
+   const bend=shot.high?1.91:shot.until-now>1.5?1.39:.54
+   const yaw=distance(e,home)>home.r-3?heading(e,home):heading(e,shot)+e.hookSide*bend
    if(stride(game,e,yaw,s.run*.1))return
   }
   delete e.flank
