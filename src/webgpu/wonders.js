@@ -17,9 +17,15 @@ export function warmWonders(stage,palette){
  const b=new Mason()
  b.box('plain',0xffffff,0,0,0,1,1,1)
  const geometry=b.finish(palette).children[0].geometry
- for(const key of ['plain','brass','bark','rock','oak'])stage.warm(geometry,palette[key])
+ for(const key of ['plain','brass','bark','rock','oak','lit'])stage.warm(geometry,palette[key])
  for(const key of ['plain','brass','oak','lit','green',...Object.keys(palette).filter(k=>k.startsWith('wonder'))])
   stage.warm(geometry,palette[key],{kind:'moves'})
+ // Unpainted details carry no colour attribute. Their stage layout
+ // differs from the masonry even when the surface is the same.
+ const plain=palette.plain.clone()
+ plain.vertexColors=false
+ geometry.deleteAttribute('color')
+ stage.warm(geometry,plain)
  geometry.dispose()
 }
 
