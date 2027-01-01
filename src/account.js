@@ -9,7 +9,7 @@ export function makeAccount({btn,changed,go,wake}){
  // The word a lake asks of somebody new can come with the link to it. It does
  // not stay in the address, and it is not in anybody's records.
  const given=/^#invite=(.+)$/.exec(location.hash)
- if(given){try{sessionStorage.kwWord=decodeURIComponent(given[1])}catch{}history.replaceState(null,'',location.pathname);if(!me.name)side='new'}
+ if(given){try{sessionStorage.kwWord=decodeURIComponent(given[1])}catch{}history.replaceState(null,'',location.pathname+location.search);if(!me.name)side='new'}
  const asks=()=>word&&side==='new'&&!sessionStorage.kwWord
  const look=()=>asked=fetch('/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(a=>{
   if(!a)return me
