@@ -40,10 +40,24 @@ function fork(palette,i){
 }
 function missile(palette){
  const m=new Mason()
- m.tube('oak',0x6a4025,[[-1.33,.23,-.21],[-.64,.06,-.08],[0,.04,0],[.85,-.09,.12],[1.2,0,.24]],u=>.132-.065*u,8)
- for(const b of [-1,1]){
-  m.tube('plain',0xffcf83,[[1.18*b,.07,.2*b],[1.42*b,.16,.21*b]],u=>.09*(1-u),5)
-  for(let j=1;j<5;j++)m.tube('plain',0x513828,[[b*j*.16,0,0],[b*j*.27,.19,.25],[b*(j*.28+.27),.54,.38]],u=>.046-.042*u,5)
+ // A torn heel, two crooked forks and the last needles at one tip.
+ const spine=[[-1.33,.17,-.2],[-1.09,.07,-.12],[-.77,.09,-.09],[-.48,.013,-.03],[.17,.018,.09],[.52,-.046,.092],[.95,.09,.15],[1.28,.086,.196],[1.49,.161,.216]]
+ m.tube('oak',0x654432,spine,u=>.142-.118*u,11)
+ for(let i=0;i<9;i++){
+  const a=i*2.4,y=.17+.1*sin(a),z=-.2+.1*cos(a),d=.04+.2*(.5+.5*sin(i*13))
+  m.tube('plain',i%3?0xbe9664:0xe8c996,[[-1.26,y,z],[-1.37,y+.032,z-.011],[-1.35-d,y+.08+.02*cos(i),z-.046]],u=>.036*(1-u)+.001,4)
+ }
+ const tips=[
+  [spine[2],[-.61,.26,-.18],[-.31,.37,-.39],[-.07,.39,-.46]],
+  [spine[3],[-.31,-.12,-.03],[-.24,-.14,-.065]],
+  [spine[4],[.57,.15,.32],[.76,.36,.42],[1.09,.54,.4],[1.25,.71,.47]],
+  [spine[6],[1.09,.04,.033],[1.43,-.04,-.18],[1.61,-.08,-.33]],
+  [[.76,.36,.42],[.74,.53,.38],[.86,.7,.4]]
+ ]
+ for(const [i,tip] of tips.entries())m.tube('oak',0x56382b,tip,u=>(i<3?.059:.027)*(1-u)+.006,6)
+ for(let i=0;i<36;i++){
+  const u=i/36,x=1.07+.2*u,y=.52+.19*u,z=.403+.06*u
+  m.tube('plain',i%3?0x475034:0x827448,[[x,y,z],[x+.083+.038*sin(i),y+.013+.09*cos(i*2.4),z+.08*sin(i*2.4)]],u=>.008*(1-u),3)
  }
  return m.finish(palette)
 }
@@ -90,15 +104,16 @@ function afterImage(root,p,palette){
  function prepare(canoe){
   if(boats.has(canoe))return boats.get(canoe)
   const boat=makeSkiff(canoe),mat=palette.shade.clone()
-  mat.color.setHex(0x223639);mat.opacity=.62
-  boat.traverse(m=>{if(m.isMesh){m.castShadow=false;m.material=mat}})
+  mat.color.setHex(0x93c1df);mat.opacity=.39
+  const rim=mat.clone();rim.color.setHex(0xc1e7fa);rim.opacity=.72
+  boat.traverse(m=>{if(m.isMesh){m.castShadow=false;m.material=m.parent===boat?mat:rim}})
   boat.visible=false;root.add(boat);boats.set(canoe,boat)
   return boat
  }
  return {prepare,hide(){this.used=null;this.second?.hide();group.visible=false;for(const boat of boats.values())boat.visible=false},
   release(){
    group.removeFromParent();body.material.dispose();body.skeleton.dispose()
-   for(const boat of boats.values())boat.removeFromParent()
+   for(const boat of boats.values()){boat.traverse(m=>{if(m.isMesh)m.material.dispose()});boat.removeFromParent()}
    this.second?.release()
   },
   show(g,f,t,dt,attack,q){
