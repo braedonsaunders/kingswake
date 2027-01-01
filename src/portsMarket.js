@@ -57,13 +57,13 @@ export function market(b,p,l,stage){
   for(let k=0;k<5;k++)band(b,'canvas',44,(i,e)=>{const x=-1.62+3.24*i/44,v=(k+e)/5,p=fold(x,v);return [p,norm([-.22*v*cos(x*11),.05,1]),x/2.2,v*.3,k===4||k===0&&e<0?gilt:color,.78+.22*(1-v)+.12*v*sin(x*11+1.3*sin(x*3))]})
   for(let i=0;i<54;i++){const x=-1.6+3.2*i/53,p=fold(x,1);b.tube('hemp',gilt,[p,[p[0]+.004*sin(i*3),p[1]-.05,p[2]+.004]],.0075,4)}
   // The awning sags between its rails and stirs a scalloped edge.
-  const stripes=11,cloth=(x,u)=>[x,2.33+.72*u-.1*sin(u*PI)-.018*cos(x*PI*1.05)*sin(u*PI),1.4-2.53*u]
+  const linen=l.linen?.[p.seed%l.linen.length],stripes=11,cloth=(x,u)=>[x,2.33+.72*u-.1*sin(u*PI)-.018*cos(x*PI*1.05)*sin(u*PI),1.4-2.53*u]
   for(let j=0;j<stripes;j++){
-   const x0=-2.02+4.04*j/stripes,wide=4.04/stripes,c=j%2?lime:color
+   const x0=-2.02+4.04*j/stripes,wide=4.04/stripes,c=linen??(j%2?lime:color)
    for(const f of sides)for(const half of [0,.5])band(b,'canvas',8,(i,e)=>{const u=i/8,x=x0+wide*(half+e*.5);return [cloth(x,u),norm([0,f*(.96-.12*cos(u*PI)),f*.27]),x/2.2,u*1.1,c,f>0?1:.72]})
-   const drop=.2+.012*cos(j*1.23),n=8
+   const drop=linen?.085:.2+.012*cos(j*1.23),n=8
    for(const f of sides)band(b,'canvas',n,(i,e)=>{const t=i/n,x=x0+wide*t,y=2.33-(drop*(.72+.42*sin(t*PI)))*e;return [[x,y,1.4+.022*e+.012*sin(x*5)*e],[0,.1,f],x/2.2,e*.1,c,(e?.9:1)*(f>0?1:.75)]})
-   b.cord(Array.from({length:n+1},(_,i)=>{const t=i/n;return [x0+wide*t,2.33-drop*(.72+.42*sin(t*PI)),1.424+.012*sin((x0+wide*t)*5)]}),.0085,gilt,4)
+   b.cord(Array.from({length:n+1},(_,i)=>{const t=i/n;return [x0+wide*t,2.33-drop*(.72+.42*sin(t*PI)),1.424+.012*sin((x0+wide*t)*5)]}),.0085,linen?oak:gilt,4)
   }
   for(let i=0;i<=8;i++){const x=-1.96+3.92*i/8;b.cord([[x,2.36,1.38],[x,2.24,1.15],[x+.02,2.36,1.02],[x,2.38,1.3]],.008,0xffffff,4)}
   b=display(b,3.55,1,2.3,.76)
@@ -80,7 +80,8 @@ export function market(b,p,l,stage){
  // A chain-hung lamp gives the keeper a bright edge under the awning.
  const x=p.a>0?1.51:-1.51
  b.tube('plain',iron,[[x,2.03,.52],[x,2.52,.52]],.007,5)
- b.lamp(x,2.05,.52,.95,{glow:1.6})
+ if(l.candle)l.candle(b,x,2.05,.52,1.6)
+ else b.lamp(x,2.05,.52,.95,{glow:1.6})
  b=(b.fx.wares??=new Mason()).at(b.x,b.y,b.z,b.a)
  for(let j=0;j<4;j++){
   const m=b.at((j-1.5)*.812,.987,.577)
