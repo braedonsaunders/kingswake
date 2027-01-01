@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {vec2,vec3,mix,smoothstep,max,min,uniform,positionWorld,materialEmissive,vertexColor,uv} from 'three/tsl'
+import {vec2,vec3,mix,smoothstep,max,min,uniform,normalWorldGeometry,positionWorld,materialEmissive,vertexColor,uv} from 'three/tsl'
 import {day,horizon} from './webgpu/lightField.js'
 
 // Leaded glass. The uv is in metres up and across a window, cut into lozenges
@@ -10,6 +10,22 @@ const clock=uniform(0)
 function paneHash(p){
  const q=p.xyx.mul(.1031).fract(),r=q.add(q.dot(q.yzx.add(33.33)))
  return r.x.add(r.y).mul(r.z).fract()
+}
+// A passing shadow on the room side of frosted glass. Use the sill's
+// position so the head, neck and shoulders move as one across the panes.
+// The lead, reflected sky and glass stay in front of the shadow.
+function indoors(){
+ const u=uv(),n=normalWorldGeometry
+ const sill=positionWorld.xz.sub(vec2(n.z,n.x.negate()).mul(u.x))
+ const seed=sill.dot(vec2(.87,.39)).add(positionWorld.y.sub(u.y).mul(1.9)).sin()
+ const t=clock.mul(seed.mul(.15).add(.54)).add(seed.mul(17))
+ const x=u.x.sub(.48).add(t.sin().mul(.67))
+ const y=u.y.sub(.54).add(seed.mul(.1),t.mul(5).sin().mul(.018))
+ const head=vec2(x.mul(1.25),y).length().sub(.16)
+ const neck=max(x.abs().sub(.077),y.add(.09))
+ const shoulders=vec2(x.mul(.87),y.add(.45).max(0)).length().sub(.255)
+ const shade=smoothstep(-.045,.066,min(head,min(neck,shoulders))).oneMinus()
+ return shade.mul(smoothstep(.28,.6,seed),.74).oneMinus()
 }
 function leaded(quarries,clear){
  const g=uv().mul(uniform(new T.Vector2(...quarries))),k=vec2(g.x.add(g.y),g.x.sub(g.y))
@@ -49,7 +65,7 @@ function leaded(quarries,clear){
   },
   glow:()=>{
    const flame=clock.mul(5.3).add(at.x.mul(.7),at.z).sin().mul(.07).add(1,clock.mul(11.7).add(at.z.mul(.9)).sin().mul(.05))
-   return materialEmissive.mul(vertexColor().rgb,flame,mix(1.06,.5,smoothstep(.1,1.9,uv().y)),tone.mul(.4).add(.72),lead.mul(.97).oneMinus())
+   return materialEmissive.mul(vertexColor().rgb,flame,clear?1:indoors(),mix(1.06,.5,smoothstep(.1,1.9,uv().y)),tone.mul(.4).add(.72),lead.mul(.97).oneMinus())
   }
  }
 }
