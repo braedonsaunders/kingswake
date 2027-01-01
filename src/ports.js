@@ -38,6 +38,7 @@ const {hypot,cos,sin,max}=Math
 
 function draw(b,p,who,k,d){
  const m=b.at(p.x,p.y,p.z,p.a),[own,l]=who(p)
+ m.style=l.style
  switch(p.type){
   case 'house':
    own.house(m,p,l,k)
@@ -596,7 +597,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      const range=hypot(eye.x-fire.x,eye.z-fire.z)
      if(range<lightRange){
       lightRange=range
-      lightTarget={...d.world(fire.x,fire.z),y:fire.y+2}
+      lightTarget={...d.world(fire.x,fire.z),y:fire.y+.94}
      }
     }
    }else{
@@ -630,7 +631,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
-   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:5*(1-(g.lamps?.dark||0)))*(1+.09*sin(11*t)+.03*cos(22*t))
+   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?4.6:6.4-3.6*(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
   // Redrawing the sun can defer the crowd every frame on approach.
   // Give the street itself a small turn even then.

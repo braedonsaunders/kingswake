@@ -1,10 +1,10 @@
-import {sides,soot,oak,honey,iron,brass,lime,granite,gilt} from './portsMason.js'
+import {sides,soot,oak,honey,iron,brass,lime,granite} from './portsMason.js'
 import {streetRandom} from '../shared/streets.js'
 import {banner} from './portsStreet.js'
 import {fielded} from './portsTrades.js'
 import {wrought,worn} from './portsIronwork.js'
 import {moulding,lathe,scale} from './timbers.js'
-import {rug} from './prints.js'
+import {rushes,rafters,trestle} from './peoples/fittings.js'
 import {lookOf,facing,wallSections,ground,hanging,between} from './portsInnLooks.js'
 import {has,high,size} from './props.js'
 import {keepsakes,taken,kept,clear} from './portsInnKeepsakes.js'
@@ -37,6 +37,7 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
  b.box('oak',honey,0,2.575,Z+.22,door+.29,.16,.063)
  b.box('stone',lime,0,0,Z-.051,door,.023,.679)
  b.box('oak',look.sky,0,ceiling-.084,0,w-.591,.114,d-.614)
+ rafters(b,w,d,ceiling,look.style)
  const n=max(3,floor(w/2.21))
  for(let j=0;j<=n;j++){
   const x=(w-.86)*(j/n-.5)
@@ -59,7 +60,7 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
   const open=windows&&endWall!=null
   if(facing(m,look,wide,z,ceiling,l,{windows,open}))return
   wallSections(wide,.86,ceiling-.09,open,(x,y,w,h)=>m.panel('lime',chalk,x,y,z-.022,w,h))
-  m.panel('oak',look.cap?look.wain:walnut,0,0,z,wide,.88)
+  m.panel('oak',look.wain,0,0,z,wide,.88)
   const n=max(2,round(wide/.82)),step=wide/n
   for(let i=0;i<n;i++){const x=(i+.5)*step-wide/2;if(!skip(x))fielded(m,look.wain,x-step*.42,x+step*.42,.2,.77,z+.004,.06)}
   moulding(m,'oak',cap_,[[-wide/2,.85,z],[wide/2,.85,z]],[0,0,1],cap)
@@ -76,9 +77,9 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
    const x=1.33*s
    if(endWall==null){
     side.panel('oak',soot,x,.94,.02,1.3,1.62)
-    side.panel('lit',0xe9ab63,x,1.03,.03,1.09,1.4)
+    side.panel('lit',0x83613e,x,1.03,.03,1.09,1.4)
    }else{
-    side.panel('clearPane',0xc9e0db,x,1.03,.03,1.09,1.4)
+    side.panel('clearPane',0xa69c81,x,1.03,.03,1.09,1.4)
     for(const k of sides){
      side.box('oak',walnut,x+k*.57,1.02,-.16,.06,1.42,.4)
      side.box('oak',walnut,x,1.7+k*.7,-.16,1.16,.06,.4)
@@ -89,9 +90,13 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
    moulding(side,'oak',honey,[[x-.76,.96,.03],[x+.76,.96,.03]],[0,0,1],[[-.02,-.05],[.13,-.04],[.15,-.015],[.15,.02],[.13,.03],[-.02,.03]])
    side.box('oak',soot,x,1.03,.05,.05,1.42,.05)
    side.box('oak',soot,x,1.72,.05,1.1,.046,.045)
-   // Short curtains, tied back.
-   for(const k of sides)for(let q=0;q<4;q++){const u=x+k*(.5-q*.055),r=.03;side.tube('canvas',f>0?l.trim:l.dye,[[u,2.46,.1],[u+k*.01,2,.1],[u+k*(.03+q*.03),1.6,.11],[u+k*.015,1.15,.1]],t=>r*(1+.35*sin(q*2+1)*(t>.5?.6:1)*(1-Math.abs(t-.66)*.6)),7,(p,at)=>.62+.38*(q%2))}
-   side.tube('brass',worn,[[x-.7,2.47,.1],[x+.7,2.47,.1]],.012,7)
+   // A pair of plank shutters swung back against the deep reveal.
+   for(const k of sides){
+    const shutter=side.at(x+k*.59,1.025,.088,k*1.04)
+    for(let j=0;j<3;j++)shutter.box('oak',j%2?look.beam:look.shelf,-k*(j+.5)*.155,0,0,.149,1.41,.056)
+    for(const y of [.21,1.09])shutter.box('oak',wrought,-k*.23,y,0,.47,.072,.083)
+    side.box('oak',look.beam,x+k*.45,1.03,.04,.204,1.41,.07)
+   }
   }
  }
 }
@@ -101,7 +106,7 @@ const cap=[[-.03,-.045],[.045,-.045],[.06,-.03],[.06,-.005],[.085,.012],[.085,.0
 export function taproom(b,p,l,stage){
  const ceiling=p.room.ceiling
  const {w,d,room}=p,X=w/2,Z=d/2
- const {door,table,hearth,screen,endWall}=room,look=lookOf(l.port.id)
+ const {door,table,hearth,screen,endWall}=room,look=lookOf(l)
  // Build shelves, counter, rail and contents in the frame of the serving
  // wall. The sign over the door and the furnishings stay in the room.
  const a=room.bar.a,bar=a?{x:0,z:-.89,w:room.bar.w}:room.bar
@@ -112,15 +117,10 @@ export function taproom(b,p,l,stage){
  if(!near){
   // The long oak counter and service shelves.
   counter.box('oak',walnut,bar.x,.02,bar.z,bar.w,1,.64)
-  const front=counter.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.8)),bay=bar.w/bays
-  for(let i=0;i<bays;i++)fielded(front,look.bar,(i+.5)*bay-bar.w/2-bay*.4,(i+.5)*bay-bar.w/2+bay*.4,.2,.86,.004,.07)
-  for(let i=0;i<=bays;i++){
-   const x=i*bay-bar.w/2
-   moulding(front,'oak',oak,[[x,.08,.01],[x,.95,.01]],[0,0,1],[[-.02,-.055],[.03,-.055],[.05,-.035],[.05,.035],[.03,.055],[-.02,.055]],{up:[1,0,0]})
-   lathe(front,'oak',honey,x,.88,.045,[[.03,0],[.05,.03],[.035,.06],[.06,.11],[.06,.14]],8)
-  }
-  moulding(front,'oak',oak,[[-bar.w/2,.09,0],[bar.w/2,.09,0]],[0,0,1],foot)
-  for(const f of sides){const end=counter.at(bar.x+f*bar.w/2,0,bar.z,f*PI/2);fielded(end,look.bar,-.26,.26,.2,.86,.004,.07);moulding(end,'oak',oak,[[-.34,.09,0],[.34,.09,0]],[0,0,1],foot)}
+  const front=counter.at(bar.x,0,bar.z+.322),bays=max(3,round(bar.w/.46)),bay=bar.w/bays
+  for(let i=0;i<bays;i++)front.box('oak',i%3?look.bar:oak,(i+.5)*bay-bar.w/2,.035,0,bay-.012,.99,.078)
+  for(const f of sides)front.box('oak',look.cap,f*(bar.w/2-.12),0,.045,.17,1.07,.131)
+  for(const y of [.12,.83])front.box('oak',walnut,0,y,.05,bar.w,.115,.107)
   // A slab of elm for the top, its edge rubbed round by sleeves.
   moulding(counter,'oak',0xb8854f,[[bar.x-bar.w/2-.06,1.076,bar.z],[bar.x,1.073,bar.z],[bar.x+bar.w/2+.06,1.076,bar.z]],[0,0,1],[[-.4,-.05],[.36,-.05],[.4,-.03],[.425,0],[.415,.03],[.38,.055],[-.4,.055]])
   // Dresser behind it.
@@ -133,24 +133,53 @@ export function taproom(b,p,l,stage){
   for(let i=0;i<bays;i++)fielded(counter,0x8a5c38,bar.x+(i+.5)*bay-bar.w/2-bay*.42,bar.x+(i+.5)*bay-bar.w/2+bay*.42,.14,.94,-2.378,.06)
  }
  if(!near){
-  // The sign hangs in a carved frame.
-  for(const [at,to]of[[[-.9,1.13],[.9,1.13]],[[.9,2.67],[-.9,2.67]],[[.9,1.13],[.9,2.67]],[[-.9,2.67],[-.9,1.13]]])
-   moulding(b,'oak',0x7a5230,[[...at,-2.6],[...to,-2.6]],[0,0,1],[[-.03,-.06],[.02,-.075],[.06,-.05],[.045,-.01],[.03,.03],[-.03,.04]].map(([o,u])=>[o,-u]),{up:[to[1]-at[1],at[0]-to[0],0]})
+  const {id,wood,rim,cloth}=look.style
+  const wall=b.at(0,ceiling-.47,-Z+.56)
+  if(id==='gral'){
+   // A seine hung by its head rope, still carrying its floats.
+   for(let i=0;i<12;i++){
+    const x=(i-5.5)*.19,y=-1.41+.44*x*x
+    wall.tube('oak',rim,[[x,0,0],[x*.63,y,.127],[x*.77,y-.27,.081]],.015,4)
+    if(i%3===1)wall.put('buoy',x,-.33,0,i,.83,0x48b395)
+   }
+   for(let j=0;j<11;j++){
+    const t=j*.1
+    wall.tube('oak',wood,Array.from({length:9},(_,i)=>{
+     const x=(i-4)*.26
+     return [x*(1-.37*t),(-1.41+.44*x*x)*t,.127*t]
+    }),.014,4)
+   }
+  }else if(id==='elf'||id==='vesk'){
+   for(const f of sides){
+    for(let i=0;i<5;i++){
+     const u=.21*i
+     wall.tube('oak',i%2?rim:cloth,[[0,-1.82,.02],[f*(.36+u),-1.02,.09],[f*(.39+u),-.63,.07],[f*u*.31,.04,0]],.054,6)
+    }
+    if(id==='elf')for(let j=0;j<5;j++)wall.put('herbs',f*(.23+.21*j),-.72+.24*sin(j),.16,j,.87)
+   }
+   if(id==='vesk')for(let j=0;j<8;j++)wall.box('oak',j%2?wood:rim,0,-.34-j*.151,.09,1.7-.18*cos(j),.066,.046)
+  }else{
+   banner(wall,0,0,.024,1.34,1.54,l.dye,l.port.id)
+   for(const f of sides){
+    if(id==='orc'||id==='krell')wall.tube('oak',rim,[[f*.81,0,0],[f*1.01,-.8,.08],[f*.73,-1.44,.22],[f*.39,-1.89,.26]],t=>.148*(1-.95*t),8)
+    if(id==='dwarf')for(let j=0;j<4;j++)wall.box('stone',wood,f*(.93+.09*j),-1.85+j*.49,0,.34+j*.14,.47,.33)
+   }
+  }
  }
  const rng=streetRandom(p.seed)
- bench(b.at(table.x,0,table.z),table.w,near,l,rng)
+ bench(b.at(table.x,0,table.z),table.w,near,look,rng)
  grate(b.at(hearth.x,0,hearth.z,hearth.a),near,l)
  if(room.settle)settle(b,room.settle,l,near)
  if(screen)partition(b.at(screen.x,0,screen.z),screen.d,ceiling,look,near)
  if(!near)return
  keepsakes(b,p,l)
- rug(b,['rug','kilim','faded'][p.seed%3],0,.014,.32,1.72,3.3)
+ rushes(b,0,.021,.32,1.73,3.3,p.seed)
  hanging(b.at(.04,0,.17),look,ceiling,w*.5)
  for(const y of [1.08,1.61,2.168]){
   const n=floor((bar.w-.5)/.24)
   for(let i=0;i<n;i++){
    if(rng()<.21)continue
-   bottle(counter,bar.x+(i-(n-1)*.5)*.24,y,-2.514,rng)
+   crock(counter,bar.x+(i-(n-1)*.5)*.24,y,-2.514,rng)
   }
  }
  for(let i=0;i<5;i++)if(!clear[l.port.id]?.(i))cup(counter,bar.x+(i-2)*.31,1.131,bar.z+.145,i)
@@ -160,18 +189,17 @@ export function taproom(b,p,l,stage){
  for(const f of sides)counter.tube('brass',wrought,[[bar.x+f*bar.w*.4,ceiling-.08,at],[bar.x+f*bar.w*.4,rail,at]],.009,6)
  counter.tube('brass',wrought,[[bar.x-bar.w*.44,rail,at],[bar.x+bar.w*.44,rail,at]],.014,8)
  for(const [i,[name,s]]of[['ham',.85],['garlic',.9],['ham',.7],['herbs',.9],['garlic',.8],['herbs',.8]].entries())hung(counter,name,bar.x+(i/5-.5)*bar.w*.74,rail,at,.1+.05*(i%3),i*1.3,s)
- // Whoever keeps the bar has to see what is in the bottles.
+ // The rail also carries two small lights.
  for(const f of sides){counter.cord([[bar.x+f*bar.w*.222,rail,at],[bar.x+f*bar.w*.222,rail-.12,at+.02]],.005,iron);counter.lamp(bar.x+f*bar.w*.222,rail-.12,at+.02,.62,{a:f,glow:1.75})}
- // Two charts and a hanging for the long wall.
+ // Things the keeper has hung between the shutters.
  for(const f of sides){
   if(f===endWall)continue
   const side=b.at(f*(X-.35),0,0,-f*PI/2),z=.03
-  const c=kept[l.port.id];between(side,look,f,l,p.seed,z,c?.[0]===f?c[1]:0)
+  if(kept[l.port.id]?.[0]!==f)between(side,look,f,l,z)
  }
- bottle(counter,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
- if(!clear[l.port.id])bottle(counter,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
- for(const f of sides){counter.round('brass',0xb48a4c,bar.x+bar.w*.381*f,.27,bar.z+.53,.036,.06,.036);counter.beam('brass',0xb48a4c,[bar.x+bar.w*.381*f,.3,bar.z+.53],[bar.x+bar.w*.381*f,.12,bar.z+.352],.03)}
- counter.tube('brass',0xb48a4c,[[bar.x-bar.w*.425,.3,bar.z+.53],[bar.x,.3,bar.z+.53],[bar.x+bar.w*.425,.3,bar.z+.53]],.026,10)
+ crock(counter,bar.x+bar.w*.3,1.131,bar.z-.146,rng)
+ if(!clear[l.port.id])crock(counter,bar.x-bar.w*.3,1.131,bar.z-.069,rng)
+ counter.box('oak',walnut,bar.x,.17,bar.z+.45,bar.w,.124,.16)
  if(room.barrels.length){
   for(const f of room.barrels){
    const u=b.at(f*(X-1.068),0,1.91)
@@ -230,22 +258,20 @@ function hung(b,name,x,y,z,drop,a,s){
  b.put(name,x,y-drop-high(name)*s,z,a,s)
 }
 function cup(b,x,y,z,k=0){b.put(k%4===3?'goblet':k%4===1?'mug':'tankard',x,y,z,x*9+k,1)}
-function bottle(b,x,y,z,rng){
- const k=['bottle','flask','phial','bottle','jug','ewer','jar'][floor(rng()*7)]
- b.put(k,x,y,z,rng()*6,k==='jug'?.8:k==='ewer'||k==='jar'?.78:.95)
+function crock(b,x,y,z,rng){
+ const k=['jug','jar','pewter','mug','jug','ewer','jar'][floor(rng()*7)]
+ b.put(k,x,y,z,rng()*6,min(.88,.25/size(k)[0],.38/high(k)))
 }
 function bench(b,w,near,l,rng){
  if(!near){
   // A trestle board, a cloth down the middle and a form either side.
   for(let i=0;i<3;i++)moulding(b,'oak',i===1?0xb8854f:honey,[[-w/2,.835,(i-1)*.332],[0,.831,(i-1)*.332],[w/2,.835,(i-1)*.332]],[0,0,1],[[-.163,-.045],[.163,-.045],[.166,-.03],[.166,.03],[.156,.043],[-.156,.043],[-.166,.03],[-.166,-.03]])
-  for(let k=0;k<2;k++)b.box('canvas',k?gilt:l.trim,0,.876-k*.003,0,w*.985,.005,k?.47:.43)
+  for(let k=0;k<2;k++)b.box('canvas',k?walnut:l.style.cloth,0,.876-k*.003,0,w*.985,.005,k?.47:.43)
   for(const f of sides){
    const x=f*(w/2-.24);b.seat(0,.5,f*.93,f>0?Math.PI:0,w,'table')
-   for(const k of sides)lathe(b,'oak',oak,x,0,k*.32,[[.06,0],[.075,.03],[.07,.08],[.05,.12],[.045,.2],[.075,.3],[.085,.38],[.06,.46],[.05,.5],[.07,.56],[.07,.79]],12)
-   moulding(b,'oak',oak,[[x,.76,-.42],[x,.76,.42]],[1,0,0],[[-.05,-.05],[.05,-.05],[.05,.05],[-.05,.05]])
-   moulding(b,'oak',oak,[[x,.1,-.32],[x,.1,.32]],[1,0,0],[[-.03,-.035],[.03,-.035],[.03,.035],[-.03,.035]])
+   trestle(b,x,1,.795,l.style)
    moulding(b,'oak',honey,[[-w/2,.465,f*.904],[w/2,.465,f*.904]],[0,0,1],[[-.155,-.03],[.155,-.03],[.162,-.02],[.162,.02],[.15,.032],[-.15,.032],[-.162,.02],[-.162,-.02]])
-   for(const k of sides)for(const q of sides)b.tube('oak',oak,[[k*(w/2-.22),.44,.904*f+q*.07],[k*(w/2-.19),.22,.904*f+q*.1],[k*(w/2-.16),0,.904*f+q*.13]],t=>.03-.008*t,8)
+   for(const k of sides)b.box('oak',oak,k*(w/2-.22),.01,.904*f,.14,.44,.26)
   }
   moulding(b,'oak',oak,[[-w/2+.24,.12,0],[w/2-.24,.12,0]],[0,0,1],[[-.04,-.03],[.04,-.03],[.04,.03],[-.04,.03]])
   return
@@ -258,17 +284,46 @@ function bench(b,w,near,l,rng){
   if(i%4===1){b.put('batard',x-.02,y+.03,.2,.6,.72);b.put('cheese',x+.3,y,.29,2,.55)}
   if(i%4===0)b.put('spoon',x+.19,y,.23,.2,.8)
   cup(b,x+.267,y,-.17,i);cup(b,x-.33,y,-.29,i+1)
-  if(i%2===0)bottle(b,x-.12,y,-.22,rng)
+  if(i%2===0)crock(b,x-.12,y,-.22,rng)
   else{b.put('candle',x-.1,y,-.05,i,1.1);b.put('loaf',x-.3,y,.05,i,.7)}
  }
 }
 function grate(b,near,l){
+ const id=l.style?.id
+ if(id==='orc'){
+  if(near)return
+  for(let j=0;j<11;j++){
+   const a=j*2*PI/11
+   b.facets('stone',l.rock,.78*cos(a),.02,.34*sin(a),.18,.18+.05*sin(j*4),.129,5)
+  }
+  for(const f of sides){
+   b.beam('oak',walnut,[f*.89,.04,-.08],[f*.56,1.67,-.18],.121)
+   b.beam('oak',0xc2a27a,[f*.37,1.32,-.16],[f*.86,1.66,-.21],.094)
+  }
+  b.box('oak',oak,0,1.39,-.14,1.64,.129,.18)
+  b.cord([[0,1.42,-.08],[0,.91,.04]],.018)
+  b.put('cauldron',0,.68,.035,0,1)
+  b.put('embers',0,.11,0,0,[1.15,.81,1.06])
+  b.fire(0,.15,.015,1.18,.87,{n:7,depth:.32,halo:2.58})
+  return
+ }
  if(!near){
   b.box('stone',granite,0,0,-.097,2,.181,.871)
   b.panel('plain',soot,0,.171,-.288,1.501,1.45)
   for(const f of sides)b.box('stone',l.rock,.85*f,.171,-.117,.317,1.45,.799)
   b.arch(0,.91,-.127,.706,.274,.795,l.rock,1.94,11)
-  b.box('lime',0xe9dcc2,0,1.82,-.23,1.703,1.609,.561)
+  const steel=id==='dwarf'
+  b.box(steel?'stone':'lime',steel?0x554f46:id==='vesk'?0xa35f39:0x97775b,0,1.82,-.23,1.703,1.609,.561)
+  if(steel)for(const f of sides){
+   b.box('oak',wrought,f*.82,.12,.31,.23,1.59,.124)
+   for(let j=0;j<6;j++)b.box('oak',honey,f*.82,.28+j*.24,.38,.08,.076,.033)
+   b.beam('oak',wrought,[f*.82,1.22,.28],[0,1.63,.28],.17)
+  }
+  if(id==='vesk'){
+   const m=b.at(-.76,0,.21)
+   m.facets('oak',0x8e5336,0,.05,0,.21,.18,.35,13)
+   m.facets('oak',0x44675f,0,.23,0,.307,.012,.306,13)
+  }
   moulding(b,'oak',honey,[[-1.1,1.79,-.1],[1.1,1.79,-.1]],[0,0,1],[[-.46,-.08],[.4,-.08],[.42,-.05],[.42,-.01],[.47,.03],[.49,.05],[.49,.08],[-.46,.08]])
   for(const f of sides)moulding(b,'oak',oak,[[f*.86,1.32,.27],[f*.86,1.5,.31],[f*.86,1.71,.36]],[0,0,1],[[-.06,-.07],[.03,-.07],[.05,-.05],[.05,.05],[.03,.07],[-.06,.07]],{up:[1,0,0]})
   b.put('embers',0,.181,.03,0,[1.12,1.1,1.15])

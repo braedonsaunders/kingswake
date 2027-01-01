@@ -1,4 +1,5 @@
 import {sides,oak,soot,iron} from '../portsMason.js'
+import {fittings} from './fittings.js'
 import {streetRandom} from '../../shared/streets.js'
 
 const {PI,sin,cos,min,floor,ceil,round}=Math
@@ -181,13 +182,4 @@ export function opening(b,w,h,lit,rich,shut,shade,stage,close){
  }
 }
 
-// Greased horn and a tallow candle under a peaked iron hood.
-export function candle(b,x,y,z,glow=1.82){
- const m=b.at(x,y,z)
- m.box('plain',iron,0,-.56,0,.31,.06,.31)
- m.box('fire',0xdf913d,0,-.5,0,.245,.31,.245,.39)
- m.facets('plain',iron,0,-.19,0,.267,.18,.053,4)
- for(const f of sides)for(const s of sides)m.box('plain',iron,f*.12,-.51,s*.12,.039,.36,.039)
- m.effect('wick',0,-.43,0,.05,.1)
- if(glow)m.effect('halo',0,-.31,0,glow)
-}
+export const candle=fittings('human').candle

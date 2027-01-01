@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {sides,oak,soot,honey,brass,granite} from './portsMason.js'
+import {sides,oak,soot,honey,brass} from './portsMason.js'
 import {lathe} from './timbers.js'
-import {rug} from './prints.js'
+import {rushes,cookfire} from './peoples/fittings.js'
 import {furnish as pieceOf} from './furnishings.js'
 import {firearm} from './firearms.js'
 import cast from './gunCast.js'
@@ -15,7 +15,7 @@ const walnut=0x563723,iron=0x2c292b,bone=0xdccba8,boneDark=0xbba37b
 const furDark=0x382518,furMid=0x4d3423,furBell=0x2b1b12
 const DYES=[0x8c2e32,0x2b4866,0x345e45,0xc2933a,0xd8cbb0]
 
-// --- Shared 1900s shop furniture & prop builders ---
+// --- Shared shop furniture & prop builders ---
 
 // A stuffed bull moose head on a carved oak shield plaque, with wide palmate
 // antlers and the overhanging muzzle and throat bell that set a moose apart.
@@ -56,39 +56,6 @@ function mooseTrophy(b){
  }
 }
 
-// A cast-iron 1900s potbelly stove on a stone hearth, with glowing firebox,
-// simmering kettle, stovepipe running up to the ceiling, and firewood beside it.
-function potbellyStove(b,ceiling,tight=false){
- const hw=tight?.88:1.08
- b.box('stone',granite,0,0,0,hw,.065,hw)
- b.box('stone',0x7e7669,0,.065,0,hw-.1,.025,hw-.1)
- for(const fx of sides)for(const fz of sides){
-  b.tube('brass',iron,[[fx*.25,.09,fz*.25],[fx*.22,.16,fz*.22],[fx*.19,.24,fz*.19]],.026,7)
- }
- lathe(b,'brass',iron,0,.22,0,[
-  [.001,0],[.27,.01],[.28,.06],[.23,.12],[.26,.24],[.315,.40],
-  [.32,.52],[.26,.68],[.235,.82],[.285,.91],[.29,.96],[.001,.96]
- ],20)
- for(const [y,r] of [[.28,.285],[.68,.322],[.98,.242],[1.14,.296]]){
-  lathe(b,'brass',brass,0,y,0,[[r,0],[r+.012,.01],[r+.012,.024],[r,.032]],18)
- }
- b.box('brass',iron,0,.44,.285,.28,.32,.04)
- b.box('plain',0x120704,0,.47,.296,.21,.24,.02)
- for(let i=-2;i<=2;i++)b.box('brass',iron,i*.042,.47,.314,.012,.23,.014)
- b.put('embers',0,.46,.25,0,.38)
- b.fire(0,.55,.29,.20,.20,{n:4,sparks:false,halo:3.4})
- b.put('pot',-.04,1.18,.04,.35,.46)
- b.tube('brass',0x252325,[[0,1.16,-.09],[0,ceiling-.05,-.09]],.074,12)
- lathe(b,'brass',brass,0,1.58,-.09,[[.078,0],[.092,.015],[.078,.03]],12)
- lathe(b,'brass',iron,0,ceiling-.15,-.09,[[.078,0],[.14,.04],[.14,.08]],14)
- if(!tight){
-  b.put('woodpile',-.72,0,-.12,.3,.62)
-  b.put('bucket',.64,0,.18,.4,.64)
- }else{
-  b.put('bucket',.52,0,.04,.4,.56)
- }
-}
-
 // Tall rolling oak shop ladder leaning against high shelves, with brass top hooks.
 function shopLadder(b,h=2.55,lean=.44){
  const w=.46,rungs=8
@@ -120,19 +87,19 @@ function hatTree(b,hats){
  }
 }
 
-// Standing 1900s oak-framed cheval dressing mirror for the outfitter.
-function chevalMirror(b){
- for(const s of sides){
-  b.box('oak',walnut,s*.40,0,0,.07,.08,.56)
-  b.tube('oak',oak,[[s*.40,.06,0],[s*.40,1.58,0]],.028,8)
-  lathe(b,'brass',brass,s*.43,1.58,0,[[.018,0],[.032,.03],[.001,.06]],8)
-  b.round('brass',brass,s*.42,.92,0,.028,.028,.028,8)
+// A warp-weighted loom takes the space beside the tailor.
+function loom(b){
+ for(const f of sides){
+  b.box('oak',walnut,f*.42,0,0,.09,1.85,.12)
+  b.beam('oak',oak,[f*.42,0,-.3],[f*.42,.8,0],.062)
  }
- b.box('oak',walnut,0,.18,0,.80,.05,.06)
- b.box('oak',walnut,0,.28,-.02,.72,1.38,.05)
- b.box('oak',honey,0,.32,.005,.64,1.30,.025)
- b.panel('clearPane',0xd2e4e8,0,.35,.022,.58,1.24)
- b.panel('plain',0x546268,0,.35,.018,.58,1.24)
+ for(const y of [.42,1.06,1.72])b.box('oak',honey,0,y,0,1.01,.068,.08)
+ for(let i=0;i<15;i++){
+  const x=(i-7)*.05
+  b.box('oak',0xc5ad7b,x,.22,.054,.013,1.56,.013)
+  b.facets('oak',walnut,x,.19,.054,.023,.08,.016,5)
+  b.panel('canvas',i%5===1?0xc19863:0x6c3831,x,.96+.024*sin(i),.064,.05,.802)
+ }
 }
 
 // Sturdy oak shop display table with lower shelf and optional baize/linen top cloth (top at y=.81).
@@ -278,9 +245,8 @@ export function tickShopDressing(room,dt,t){
  }
 }
 
-// Lay a woven kilim rug safely above the y=.012 shop floor boards so it never z-fights.
-const layRug=(b,x,z,w,d,a=0)=>rug(b,'kilim',x,.026,z,w,d,a)
-const layCarpet=(b,x,z,a=0)=>pieceOf(b.at(x,.016,z,a),'carpet')
+const layRug=(b,x,z,w,d,a=0)=>rushes(b.at(x,0,z,a),0,.023,0,w,d)
+const layCarpet=(b,x,z)=>layRug(b,x,z,1.53,2.88)
 
 // A natural cluster of wooden crates, barrels, kegs or sacks topped with trade goods.
 function crateCluster(b,items,withBarrel=true){
@@ -290,24 +256,6 @@ function crateCluster(b,items,withBarrel=true){
  else b.put('keg',.60,0,.06,.2,.92)
  for(const [i,[k,dx,dy,dz,rot,sc,tint]] of items.entries()){
   b.put(k,dx,dy,dz,rot??i*.5,sc??1,tint??null)
- }
-}
-
-// Warm layered brass ceiling lamps for wide/deep shop halls.
-function addShopLamps(b,l){
- const {counters,ceiling}=l.shop,cz=counters[0].z,X=l.w/2,Z=l.d/2,floor=Z-cz
- if(X<4.2||floor<4.0)return
- const spanX=min(2.75,X*.46),midZ=cz+min(2.45,floor*.40)
- for(const sx of sides){
-  b.round('brass',brass,sx*spanX,2.58,midZ,.014,ceiling-2.58,.014,7)
-  b.lamp(sx*spanX,2.61,midZ,1.08,{glow:1.7})
- }
- if(floor>6.2){
-  const frontZ=Z-2.45,frontX=min(2.45,X*.44)
-  for(const sx of sides){
-   b.round('brass',brass,sx*frontX,2.58,frontZ,.014,ceiling-2.58,.014,7)
-   b.lamp(sx*frontX,2.61,frontZ,1.04,{glow:1.6})
-  }
  }
 }
 
@@ -356,7 +304,7 @@ export const SHOP_KINDS={
   corners:[
    ['barrel','o',.92,0,.95,.4,.95],
    ['keg','o',1.56,0,.88,.1,.88],
-   ['piece:lamp','f',1.95,0,.92,0]
+   ['piece:candles','f',1.95,0,.92,0]
   ],
   compact:[
    {put:['crate','o',.72,0,'front',.82,.12,.88]},
@@ -373,8 +321,8 @@ export const SHOP_KINDS={
   stove:{yawOff:.35,compactEnd:1.45,compactBias:-.25,cat:{coat:4,stool:true}},
   ladders:{backX:.12,sideOff:.26},
   wings:{
-   minX:5.1,back:'shelf',rearZ:1.55,fPiece:'cabinet',oPiece:'still',
-   shelfGoods:[['jar','loaf','cheese','jug'],['bottle','jar','bowl','lantern']]
+   minX:5.1,back:'shelf',rearZ:1.55,fPiece:'cabinet',oPiece:'chest',
+   shelfGoods:[['jar','loaf','cheese','jug'],['jug','jar','bowl','candlestick']]
   },
   bays:[
    {kind:'table',side:'f',w:1.52,d:.78,cloth:0xc9b896,
@@ -418,8 +366,8 @@ export const SHOP_KINDS={
   minX:4.5,deepZ:5.4,bayInset:1.15,floorCover:'carpet',
   mannequins:ARMOUR_SETS,
   hatTrees:{
-   spacious:[['topper','felt','tricorne','straw','tuque'],['fur','kettle','peaked','souwester','bonnet']],
-   compact:['topper','felt','tricorne','straw','bonnet'],
+   spacious:[['fur','felt','kettle','straw','bonnet'],['fur','kettle','felt','straw','bonnet']],
+   compact:['fur','felt','kettle','straw','bonnet'],
    cat:{coat:2}
   },
   wings:{minX:4.5,cornerRear:['loom','tanner']},
@@ -438,7 +386,7 @@ export const SHOP_KINDS={
    ['crate','o',1.05,0,1.25,.15,.92],
    ['bolts','o',1.05,.43,1.25,.4,.62,DYES[3]],
    ['pelt','o',1.05,.64,1.25,-.2,.48],
-   ['piece:lamp','f',2.05,0,.88,0],
+   ['piece:candles','f',2.05,0,.88,0],
    ['piece:candles','o',2.05,0,.88,0]
   ],
   compact:[
@@ -467,7 +415,7 @@ export const SHOP_KINDS={
     around:[['lantern',.18,.845,.48,.2,.92],['barrel',-.15,0,.98,.3,.95],['coil',-.15,.87,.98,.4,.72],
      ['keg',.42,0,.92,.1,.90],['crate',-.05,0,-.96,.15,.94],['bucket',-.05,.44,-.96,.3,.78]]},
    {kind:'table',side:'o',z:'oTbl',w:1.48,d:.74,
-    top:[['hatchet',0,.815,-.38,.6,1.05],['shiplamp',.14,.815,.08,.2,.95],['jug',-.14,.815,.44,.4,.95],
+    top:[['hatchet',0,.815,-.38,.6,1.05],['candlestick',.14,.815,.08,.2,.95],['jug',-.14,.815,.44,.4,.95],
      ['coil',0,.815,-.05,.3,.65],['crate',0,.24,.08,.1,.42]],
     around:[['barrel',.48,0,.92,.5,.95],['keg',-.15,0,.94,.2,.90]]},
    {kind:'cluster',side:'f',deep:true,z:'front',barrel:true,
@@ -513,14 +461,14 @@ function dressFromSpec(root,b,l,look,spec,cats){
   }else mooseTrophy(b.at(o*(X-.30),2.08,(cz+Z)*.5,-o*PI/2))
  }
 
- // 2. Cast-iron potbelly stove (+ optional sleeping cat & stool beside it).
+ // 2. A hearth on the outer wall, with room for the cat.
  let stoveZ=null
  if(spec.stove){
   const st=spec.stove
   if(!st.deepOnly){
    stoveZ=Z>=5.5?2.55:spacious?max(cz+2.15,.05):max(cz+1.25,min(Z-(st.compactEnd??1.45),(cz+Z)*.5+(st.compactBias??-.25)))
    const stoveX=o*(tight?X-.82:min(X-1.22,4.35))
-   potbellyStove(b.at(stoveX,0,stoveZ,-o*PI/2+(tight?0:o*st.yawOff)),ceiling,tight)
+   cookfire(b.at(stoveX,0,stoveZ,-o*PI/2+(tight?0:o*st.yawOff)),ceiling,tight?.88:1.08)
    if(st.cat){
     const catX=tight?o*(X-.82):stoveX-o*.82
     const catZ=tight?min(Z-.82,stoveZ+.95):min(Z-.95,stoveZ+.68)
@@ -530,7 +478,7 @@ function dressFromSpec(root,b,l,look,spec,cats){
    }
   }else if(spacious&&deep){
    stoveZ=2.55
-   potbellyStove(b.at(o*(X-1.22),0,stoveZ,-o*PI/2+o*st.yawOff),ceiling)
+   cookfire(b.at(o*(X-1.22),0,stoveZ,-o*PI/2+o*st.yawOff),ceiling)
   }
  }
 
@@ -650,8 +598,8 @@ function dressFromSpec(root,b,l,look,spec,cats){
     const seatZ=min(Z-2.15,max(cz+2.05,side.z-side.d/2-.95))
     if(seatZ>cz+1.4){
      pieceOf(b.at(f*(X-1.05),0,seatZ,-f*PI/2),'settee')
-     chevalMirror(b.at(f*(X-.92),0,seatZ-1.25,-f*PI/2-.25))
-    }else chevalMirror(b.at(o*(X-.92),0,max(cz+1.7,mZ1-1.35),-o*PI/2+.3))
+     loom(b.at(f*(X-.92),0,seatZ-1.25,-f*PI/2-.25))
+    }else loom(b.at(o*(X-.92),0,max(cz+1.7,mZ1-1.35),-o*PI/2+.3))
     continue
    }
    const s=sgnOf(bay.side),yaw=-s*PI/2
@@ -687,7 +635,7 @@ function dressFromSpec(root,b,l,look,spec,cats){
    if(item.maxFloor&&floor>=item.maxFloor)continue
    if(item.minStoveGap&&((stoveZ??0)-cz)<item.minStoveGap)continue
    if(item.mirror){
-    if(mZ1-cz>=1.55)chevalMirror(b.at(o*(X-.74),0,cz+1.05,-o*PI/2+.25))
+    if(mZ1-cz>=1.55)loom(b.at(o*(X-.74),0,cz+1.05,-o*PI/2+.25))
     continue
    }
    const [k,sd,ins,y,zMode,dz,rot,sc,tint]=item.put
@@ -721,7 +669,6 @@ function dressFromSpec(root,b,l,look,spec,cats){
 
 export function dressShop(root,b,l,look){
  const cats=[]
- addShopLamps(b,l)
  const spec=SHOP_KINDS[l.shop.kind]
  if(spec)dressFromSpec(root,b,l,look,spec,cats)
  root.userData.cats=cats
